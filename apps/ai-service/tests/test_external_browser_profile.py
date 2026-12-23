@@ -275,12 +275,49 @@ def test_detect_login_from_profile_hit(tmp_path: Path, monkeypatch: pytest.Monke
         return None
 
     monkeypatch.setattr(scan_login, "_existing_account_row", _fake_existing_row)
+    saved_snapshots: list[dict[str, object]] = []
+
+    def _fake_save_cookies_sync(user_id: str, platform: str, account_id: int, cookies):
+        saved_snapshots.append({
+            "user_id": user_id, "platform": platform, "account_id": account_id,
+            "cookies": cookies,
+        })
+        return True
+
+    from app.services.publish import login_profile_store
+    monkeypatch.setattr(login_profile_store, "save_cookies_sync", _fake_save_cookies_sync)
 
     result = asyncio.run(scan_login.detect_login_from_profile("bilibili", "u1"))
     assert result["detected"] is True
     assert result["account_id"] == 42
     assert result["profile_available"] is True
     assert result["cookies_count"] == 3  # 统计类 _ga 被剔除
+    assert saved_snapshots and saved_snapshots[0]["account_id"] == 42
+    assert {c["domain"] for c in saved_snapshots[0]["cookies"]} == {".bilibili.com"}
+
+
+def test_verify_login_candidate_uses_web_fallback_for_cookie_account(monkeypatch: pytest.MonkeyPatch):
+    """开源中国仅 cookie 的浏览器登录态,校验也必须走网页兜底适配器而不是 native API。"""
+    import inspect
+
+    from app.services import scan_login
+    from app.services.publish.oschina_web import OSChinaWebAdapter
+
+    seen: dict[str, object] = {}
+
+    async def _fake_verify(self, credentials):
+        seen["db_account_id"] = getattr(self, "db_account_id", None)
+        seen["cookies"] = sorted(credentials.keys())
+        return True, "web cookie valid"
+
+    monkeypatch.setattr(OSChinaWebAdapter, "verify_credentials", _fake_verify)
+    ok, note = asyncio.run(
+        scan_login.verify_login_candidate("oschina", {"BEC": "x", "sl-session": "y"}, 28)
+    )
+    assert inspect.iscoroutinefunction(OSChinaWebAdapter.verify_credentials)
+    assert ok is True and "web cookie valid" in note
+    assert seen["db_account_id"] == 28
+    assert seen["cookies"] == ["BEC", "sl-session"]
 
 
 def test_detect_login_from_profile_name_miss(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
