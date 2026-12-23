@@ -2809,3 +2809,16 @@
 - **验证读数**：`relay-magpie-artifacts-places.test.ts` 与 `relay-magpie-artifacts-data-ext.test.ts` 合计 **13/13 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：原地修改既有 `writeOutDataDocs` 和 `assertOutFileConfined`，复用 `ArtifactError('bad_out_dir')` 错误通道与既有的目录解析逻辑，未新增写盘工具。
 - **边界说明**：`get`/`list`/`query` 文档导出均按同一规则拒绝覆盖不同内容；导出的 JSON 内容包含文档版本等字段，因此同一 `out_dir` 想导出更新后的文档需换目录或先删除旧文件；其余历史未完成项不变。
+
+### 第 419 批（2026-12-24）：`read_artifact` 批量读取 `paths` 与 `out_dir` 落盘
+
+- **缺口与目标**：对标上游 `artifacts_mcp.go` 的 `artifactRead`：上游 `read_artifact` 支持 `paths` 一次读最多 256 个相对路径（空串或 `index.html` 代表页面），并支持 `out_dir` 把读到的页面、辅助文件或 `/_blob/` 资产写到调用方工作目录或临时目录（已有同内容放行、不同内容拒绝覆盖）。本仓 `read_artifact` 之前只支持单 `path` 或单 `asset_id`，既不能批量读取也不能落盘，工具描述与入参也缺这两项。
+- **实现**：
+  - `relay-magpie-artifacts-mcp.ts`：`read_artifact` 入参新增 `paths`（字符串数组）与 `out_dir`，描述同步补齐；`callArtifactsMcpTool` 把 `caller` 传给 `runRead`。
+  - 抽出 `writeOutFile(outDir, name, body)` 统一独占写盘：先用既有 `assertOutFileConfined` 拒绝隐藏名、`..` 与符号链接，再以 `wx` 创建；`EEXIST` 时按字节比较已有内容，相同放行、不同抛 `ArtifactError('bad_out_dir')` 不覆盖。`writeOutDataDocs` 改为调用它，消除两份写盘逻辑。
+  - `paths` 模式：校验数组与 256 上限；空串与 `index.html` 统一读页面；其他路径先 `cleanArtifactPath` 再核对当前版本 `files` 清单，缺文件报 `not_found`；文本扩展按 UTF-8 返回 `text`，其余返回 `base64`；传 `out_dir` 时按原相对路径落盘并在结果里列出全部目标路径。
+  - 单 `path` / 页面模式：兼容 `path: "index.html"` 读页面；`out_dir` 下页面写 `index.html`，辅助文件按 `filePath` 原路径写盘；资产按 `filePath`/`assetId` 落盘并按内容类型补扩展名（`image/png`→`.png`、`text/plain`→`.txt` 等映射），无 `out_dir` 时保持原有文本或 base64 输出与结构化字段。
+  - 新增 `tests/relay-magpie-artifacts-read-paths.test.ts`（4 例）：工具定义声明、批量读页面+文本+JSON+二进制、缺文件/超 256/非数组拒绝、`paths + out_dir` 落盘与重复同内容放行/改内容拒绝、单文件/页面/单文件回显/隐藏目录拒绝、`asset_id + out_dir` 按 `.png` 写出字节一致。
+- **验证读数**：`relay-magpie-artifacts-read-paths.test.ts`、`relay-magpie-artifacts-assets-mcp.test.ts`、`relay-magpie-artifacts-mcp.test.ts` 合计 **17/17 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `resolveArtifactOutDir`、`assertOutFileConfined`、`readArtifact`、`readArtifactAsset`、`cleanArtifactPath` 与 `ArtifactError`；把原有 `writeOutDataDocs` 的独占写盘抽成 `writeOutFile` 供数据导出与文件读取共用，未新增存储或路径模块。
+- **边界说明**：`paths` 批量读取走既有 `readArtifact`，单文件仍受 `ARTIFACT_MAX_FILE` 上限约束；`out_dir` 仍受第 416 批工作目录/临时目录边界约束，隐藏名与符号链接目标不写；与上游相同，`paths` 存在且非空时优先于 `path`；`asset_id` 分支不读版本文件；其余历史未完成项不变。
