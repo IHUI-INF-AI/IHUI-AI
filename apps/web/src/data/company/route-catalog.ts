@@ -42,6 +42,8 @@ const EXCLUDED_EXACT = new Set([
   '/channel-status',
   '/gen-ui-audit-verify',
   '/m/master',
+  // 2026-12-23 页面治理:旧无限画布兼容跳转空壳(画布只在 AI 面板内),不算可办业务的独立页面。
+  '/agent-canvas',
 ])
 
 /** 多语言镜像与短链不是独立能力，避免同一页在目录里出现五遍。 */
