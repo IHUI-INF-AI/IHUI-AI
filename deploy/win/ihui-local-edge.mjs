@@ -6411,6 +6411,16 @@ function startHeavyWarmIfIdle() {
 // 切流后边缘预热与用户首访都不再为每条路由多等 0.3~0.8 秒。只读空闲槽，绝不影响当前在线流量。
 const EDGE_PROCESS_STARTED_AT = Date.now()
 const INACTIVE_TARGET_WARM_INTERVAL_MS = 2000
+// 切流前留给目标色预热的窗口实测只有 14~20 秒；4 路只能暖 84~141 条，排在后面的对比/用例/社区页
+// 切流后首访还要新进程现编译路由，实测 1.7~2.7 秒。20 核机器上提高到 8 路并优先公开内容页，
+// 让切流前把公开导航真的会点到的内容路由全部编译好。
+const INACTIVE_TARGET_WARM_CONCURRENCY = Math.max(1, Number(process.env.IHUI_LOCAL_EDGE_INACTIVE_WARM_CONCURRENCY || 8) || 8)
+const INACTIVE_TARGET_CORE_PUBLIC_ROUTES = [
+  '/', '/login', '/pricing', '/news', '/models', '/docs', '/use-cases', '/compare', '/community', '/members',
+  '/all', '/vip', '/download/desktop', '/download/android-apk', '/models/pricing', '/status',
+  '/en/agents', '/en/models', '/en/pricing', '/en/docs', '/sso/login', '/sso/register',
+  '/m/master', '/master-float', '/company-float',
+]
 let inactiveTargetWarmPromise = null
 let inactiveTargetWarmLastCheckAt = 0
 let inactiveTargetWarmSeenKey = ''
@@ -6439,10 +6449,13 @@ function inactiveTargetWarmRoutes() {
     seen.add(route)
     ordered.push(route)
   }
-  for (const route of INACTIVE_TARGET_PRIORITY_ROUTES) push(route)
-  // 公开热点与文档/对比/用例/社区内容页紧跟核心应用页：部署切流前约 20 秒只能暖约 200 条，
-  // 之前它们排在 100 多个长尾之后，切流后首访只能等新进程现编译路由（实测 3~5 秒）。
+  for (const route of INACTIVE_TARGET_CORE_PUBLIC_ROUTES) push(route)
+  const contentPriority = (route) => /^(\/docs\/|\/compare\/|\/use-cases\/|\/community\/(asks|circles)$|\/members$)/.test(route)
+  for (const route of PUBLIC_EXTRA_STATIC_ROUTES) {
+    if (contentPriority(route)) push(route)
+  }
   for (const route of PUBLIC_EXTRA_STATIC_ROUTES) push(route)
+  for (const route of INACTIVE_TARGET_PRIORITY_ROUTES) push(route)
   for (const [route] of PUBLIC_PREWARM_ROUTES) {
     if (route.startsWith('/download/')) push(route)
   }
@@ -6525,7 +6538,7 @@ function prewarmInactiveWebTarget() {
         else fail += 1
       }
     }
-    await Promise.all(Array.from({ length: 4 }, worker))
+    await Promise.all(Array.from({ length: INACTIVE_TARGET_WARM_CONCURRENCY }, worker))
     console.log(`${new Date().toISOString()} prewarm inactive target ${targetColor}:${sha.slice(0, 10)} done ${ok}/${routes.length} ok fail=${fail} stopped=${activeWebColor !== startActive} ${Date.now() - startedAt}ms`)
   })().catch(() => {}).finally(() => {
     if (inactiveTargetWarmPromise === promise) inactiveTargetWarmPromise = null
