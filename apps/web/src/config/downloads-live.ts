@@ -524,6 +524,27 @@ const DESKTOP_LIVE_FRESH_MS = 10 * 60 * 1000
 let desktopLiveCache: { info: LivePlatformInfo; at: number } | null = null
 let desktopLiveRefreshPromise: Promise<void> | null = null
 
+/**
+ * 快照回落必须带上构建期内联的版本与安装包(用户看到的必须是真实可下载的包)。
+ * 2026-12-23 修:冷启动预热 / 上游旧于本站 / 上游不可用时只回 source=snapshot,
+ * 不带 version 与 assets,导致移动端下载页把已有桌面安装包误显示成“暂无安装包”。
+ */
+function desktopSnapshotFallback(nowIso: string, reason: string): LivePlatformInfo {
+  const assets = (DESKTOP_FEED.assets ?? []).map((asset) => ({
+    ...asset,
+    href: preferMirroredDesktopAsset(asset.href),
+  }))
+  return {
+    platform: 'desktop',
+    source: 'snapshot',
+    reason: reason.slice(0, 160),
+    resolvedAt: nowIso,
+    ...(DESKTOP_FEED.version ? { version: DESKTOP_FEED.version } : {}),
+    ...(DESKTOP_FEED.releaseDate ? { releaseDate: DESKTOP_FEED.releaseDate } : {}),
+    ...(assets.length > 0 ? { assets } : {}),
+  }
+}
+
 function resolveDesktopRemote(nowIso: string): Promise<LivePlatformInfo> {
   return resolveLiveDesktopFeed().then((resolved) => {
     if (resolved.source === 'live') {
@@ -533,12 +554,10 @@ function resolveDesktopRemote(nowIso: string): Promise<LivePlatformInfo> {
       // 1.33.4 的包只发到了本站。运行期真值的职责是报最新,不能让落后的上游腿把页面拽回旧号;
       // 上游旧于本站已发布快照 ⇒ 交回底稿快照,并把谁比谁旧写进 reason(排查不用猜)。
       if (DESKTOP_FEED.version && info.version && isVersionOlder(info.version, DESKTOP_FEED.version)) {
-        return {
-          platform: 'desktop',
-          source: 'snapshot',
-          reason: `desktop-live-older-than-site-feed:${info.version}<${DESKTOP_FEED.version}`.slice(0, 160),
-          resolvedAt: nowIso,
-        }
+        return desktopSnapshotFallback(
+          nowIso,
+          `desktop-live-older-than-site-feed:${info.version}<${DESKTOP_FEED.version}`,
+        )
       }
       // 已镜像进 /downloads/desktop 的资产改走本地 CDN;未镜像的保持 GitHub 原链。
       return {
@@ -550,11 +569,8 @@ function resolveDesktopRemote(nowIso: string): Promise<LivePlatformInfo> {
       }
     }
     return {
-      platform: 'desktop',
-      source: 'snapshot',
-      reason: `desktop-feed-${resolved.source}:${resolved.reason}`.slice(0, 160),
+      ...desktopSnapshotFallback(nowIso, `desktop-feed-${resolved.source}:${resolved.reason}`),
       ...(resolved.scan === undefined ? {} : { scan: resolved.scan }),
-      resolvedAt: nowIso,
     }
   })
 }
@@ -588,21 +604,12 @@ async function resolveDesktop(nowIso: string): Promise<LivePlatformInfo> {
   // 只有快照完全不可用时才同步等待上游，避免把无版本可显示的页面变成空白。
   if (DESKTOP_FEED.version && (DESKTOP_FEED.assets?.length ?? 0) > 0) {
     void refreshDesktopLiveInBackground()
-    return {
-      platform: 'desktop',
-      source: 'snapshot',
-      reason: 'desktop-live-warming',
-      resolvedAt: nowIso,
-    }
+    return desktopSnapshotFallback(nowIso, 'desktop-live-warming')
   }
   await refreshDesktopLiveInBackground()
   return (
-    desktopLiveCache?.info ?? {
-      platform: 'desktop',
-      source: 'snapshot',
-      reason: 'desktop-live-unavailable',
-      resolvedAt: nowIso,
-    }
+    desktopLiveCache?.info ??
+    desktopSnapshotFallback(nowIso, 'desktop-live-unavailable')
   )
 }
 
@@ -676,5 +683,6 @@ export const __test__ = {
   probeSiteLeg,
   resolveAndroid,
   resolveMirroredDesktop,
+  desktopSnapshotFallback,
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

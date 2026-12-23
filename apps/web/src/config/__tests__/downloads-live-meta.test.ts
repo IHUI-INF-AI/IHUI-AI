@@ -709,3 +709,24 @@ describe('resolveMirroredDesktop —— 本地四件齐全才算 live,缺一件�
     expect(liveIo.resolveMirroredDesktop(NOW)).toBeNull()
   })
 })
+
+describe('desktopSnapshotFallback —— 快照回落必须带真实版本与安装包', () => {
+  it('冷启动预热/上游不可用/上游旧于本站时,页面仍拿得到桌面快照的版本与资产', () => {
+    for (const reason of [
+      'desktop-live-warming',
+      'desktop-feed-snapshot:no-tag',
+      'desktop-live-older-than-site-feed:0.1.96<1.34.2',
+    ]) {
+      const info = liveIo.desktopSnapshotFallback(NOW, reason)
+      expect(info.platform).toBe('desktop')
+      expect(info.source).toBe('snapshot')
+      expect(info.reason).toBe(reason)
+      expect(info.version).toBe(DESKTOP_FEED.version)
+      expect(info.releaseDate).toBe(DESKTOP_FEED.releaseDate)
+      expect(info.assets).toHaveLength(DESKTOP_FEED.assets.length)
+      expect(info.assets?.[0]?.href).toBe(
+        preferMirroredDesktopAsset(String(DESKTOP_FEED.assets[0]?.href ?? '')),
+      )
+    }
+  })
+})
