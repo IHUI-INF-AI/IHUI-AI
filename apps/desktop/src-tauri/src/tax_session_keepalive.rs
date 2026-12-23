@@ -49,6 +49,9 @@ const TAX_SSO_REDIRECT_URI: &str = "https://etax.jilin.chinatax.gov.cn:8443/mhzx
 const TAX_SSO_BOUNCE_TICKS: u32 = 3;
 /// 在统一认证主入口停留的时间：等页面脚本完成会话校验与 Cookie 刷新，再回电子税务局。
 const TAX_SSO_BOUNCE_DWELL: Duration = Duration::from_secs(15);
+/// 超过该时长没有跑过心跳，说明电脑休眠/桌面端被挂起过；恢复后立刻回访统一认证，
+/// 不再按周期计数等下一个 24 分钟，避免在睡眠恢复后的空档里把剩余主会话耗掉。
+const TAX_RESUME_GAP: Duration = Duration::from_secs(30 * 60);
 
 /// 严格按 URL 主机名判 etax 门户源：tpass 登录页的 redirect_uri 查询串里也带
 /// `etax.jilin.chinatax.gov.cn` 字样，绝不能拿 `contains` 当来源判断，否则会把
@@ -553,9 +556,12 @@ pub(crate) fn ensure_started(app: &AppHandle) {
                 });
             }
             if last_tick.elapsed() >= TAX_KEEPALIVE_INTERVAL {
+                let idle = last_tick.elapsed();
                 last_tick = Instant::now();
+                let woke_from_long_pause = idle >= TAX_RESUME_GAP;
                 ticks_since_sso_bounce += 1;
-                let bounce_sso = ticks_since_sso_bounce >= TAX_SSO_BOUNCE_TICKS;
+                let bounce_sso =
+                    woke_from_long_pause || ticks_since_sso_bounce >= TAX_SSO_BOUNCE_TICKS;
                 if bounce_sso {
                     ticks_since_sso_bounce = 0;
                 }

@@ -52,6 +52,8 @@ export const ARTIFACT_CAPABILITIES = [
   'paste',
   'permissions',
   'embed',
+  'reads',
+  'trace',
 ] as const
 
 interface ArtifactFileEntry {
@@ -396,6 +398,28 @@ export function pageTitle(html: string): string {
   return clipChars(decodeEntities(stripTags(m[1])), ARTIFACT_MAX_TITLE)
 }
 
+/**
+ * 解析 reads 能力声明的别名表：sources 为 {别名: 目标制品 id 或地址}；
+ * aliases 为直接可用的目标列表（别名即目标）。与页面运行时 readsAliases 同口径。
+ */
+export function artifactReadsTargets(raw: unknown): Map<string, string> {
+  const out = new Map<string, string>()
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out
+  const r = raw as Record<string, unknown>
+  const src = r.sources
+  if (src && typeof src === 'object' && !Array.isArray(src)) {
+    for (const [alias, target] of Object.entries(src as Record<string, unknown>)) {
+      if (alias && typeof target === 'string' && target.trim()) out.set(alias, target.trim())
+    }
+  }
+  if (Array.isArray(r.aliases)) {
+    for (const a of r.aliases) {
+      if (typeof a === 'string' && a.trim()) out.set(a, a)
+    }
+  }
+  return out
+}
+
 function validateCapabilities(
   raw: Record<string, unknown> | undefined,
 ): Record<string, Record<string, unknown>> | undefined {
@@ -440,6 +464,50 @@ function validateCapabilities(
           'bad_capabilities',
           'network.origins must be an array of at most 100 non-empty strings up to 2048 characters',
         )
+      }
+    }
+    if (key === 'reads') {
+      const cfg = val as Record<string, unknown>
+      let count = 0
+      if (cfg.sources !== undefined) {
+        const src = cfg.sources
+        const bad =
+          !src ||
+          typeof src !== 'object' ||
+          Array.isArray(src) ||
+          Object.entries(src as Record<string, unknown>).some(
+            ([alias, target]) =>
+              !alias.trim() ||
+              alias.length > 200 ||
+              typeof target !== 'string' ||
+              !target.trim() ||
+              target.length > 2048,
+          ) ||
+          Object.keys(src as Record<string, unknown>).length > 32
+        if (bad) {
+          throw new ArtifactError(
+            'bad_capabilities',
+            'reads.sources must be an object of at most 32 entries mapping non-empty aliases to non-empty artifact ids or URLs up to 2048 characters',
+          )
+        }
+        count += Object.keys(src as Record<string, unknown>).length
+      }
+      if (cfg.aliases !== undefined) {
+        const aliases = cfg.aliases
+        if (
+          !Array.isArray(aliases) ||
+          aliases.length > 32 ||
+          aliases.some((a) => typeof a !== 'string' || !a.trim() || a.length > 2048)
+        ) {
+          throw new ArtifactError(
+            'bad_capabilities',
+            'reads.aliases must be an array of at most 32 non-empty strings up to 2048 characters',
+          )
+        }
+        count += aliases.length
+      }
+      if (count > 32) {
+        throw new ArtifactError('bad_capabilities', 'reads declares at most 32 aliases in total')
       }
     }
     if (key === 'embed') {
