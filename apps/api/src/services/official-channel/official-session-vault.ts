@@ -524,7 +524,9 @@ async function loadSessionPayloads(channel: OfficialChannel): Promise<OfficialSe
         // 跳过损坏文件,继续尝试其他账号
       }
     }
-    return payloads.sort((a, b) => b.capturedAt.localeCompare(a.capturedAt))
+    return payloads.sort((a, b) =>
+      (b.lastRefreshedAt || b.capturedAt).localeCompare(a.lastRefreshedAt || a.capturedAt),
+    )
   } catch {
     return []
   }
@@ -536,6 +538,13 @@ export async function loadLatestOfficialSessionPayload(
 ): Promise<OfficialSessionPayload | null> {
   const payloads = await loadSessionPayloads(channel)
   return payloads[0] ?? null
+}
+
+/** 列出某渠道全部未过期的已保存会话，供保活逐个探测与自动切换有效账号（内容不外传） */
+export async function listOfficialSessionPayloads(
+  channel: OfficialChannel,
+): Promise<OfficialSessionPayload[]> {
+  return loadSessionPayloads(channel)
 }
 
 async function applySessionPayload(

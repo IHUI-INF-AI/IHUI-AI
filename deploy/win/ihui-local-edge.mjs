@@ -2602,7 +2602,7 @@ function runPrewarmPageJob(fn, epoch) {
     try {
       // 排队等槽位的工人也要在拿到槽位后重新看访客空闲闸，不能在真实请求期间把队列继续打出去。
       if (epoch !== undefined) {
-        while (epoch === prewarmEpoch && (Date.now() < prewarmQuietUntil || Date.now() - lastUserRequestAt < 600)) {
+        while (epoch === prewarmEpoch && Date.now() < prewarmQuietUntil) {
           await new Promise((r) => setTimeout(r, 80))
         }
         if (epoch !== prewarmEpoch) return null
@@ -4955,7 +4955,7 @@ function prewarmKeyList(keys, label) {
     while (cursor < keys.length) {
       const key = keys[cursor++]
       if (loginEntryFreshEnough(key)) continue
-      while (Date.now() < prewarmQuietUntil || Date.now() - lastUserRequestAt < 600) {
+      while (Date.now() < prewarmQuietUntil) {
         await new Promise((r) => setTimeout(r, 80))
       }
       await refreshLogin(key, prewarmHeadersForKey(key))
@@ -8051,8 +8051,23 @@ function handle(req, res) {
     const internalUrl = String(req.url || '')
     const internalPath = internalUrl.split('?')[0]
     if (internalPath === '/__edge/prewarm-status') {
+      const inactivePayload = lastInactivePrewarmState || { pending: Boolean(inactiveTargetWarmPromise), seenKey: inactiveTargetWarmSeenKey }
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
-      res.end(JSON.stringify(lastInactivePrewarmState || { pending: Boolean(inactiveTargetWarmPromise), seenKey: inactiveTargetWarmSeenKey }))
+      res.end(JSON.stringify({
+        ...inactivePayload,
+        _live: {
+          pending: Boolean(inactiveTargetWarmPromise),
+          seenKey: inactiveTargetWarmSeenKey,
+          activeColor: activeWebColor,
+          activeSignature: activeWebBuildSignature,
+          publicPrewarmRunning: Boolean(publicPrewarmPromise),
+          lastPublicPrewarmAt,
+          lastUserRequestAt,
+          publicCacheEntries: loginCache.size,
+          dynamicCacheEntries: dynamicHtmlCache.size,
+          heavyWarmRunning: Boolean(heavyWarmPromise),
+        },
+      }))
       return
     }
   }
