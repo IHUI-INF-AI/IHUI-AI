@@ -1886,3 +1886,13 @@
   - 修改 `apps/api/tests/relay-magpie-alpha-search.test.ts`：新增路由组多候选用例（首个失败第二个成功返回上游、跳过未开启搜索成员、全部失败回落本仓并带全部失败原因、空候选列表直接本仓搜索）。
 - **验证读数**：隔离 Vitest `relay-magpie-alpha-search.test.ts` **9/9 通过**；隔离 TypeScript 目标文件 **0 诊断**（`TOTAL_DIAGS 30 MY_DIAGS 0`）；Prettier 通过。
 - **边界说明**：本批无 Web/RN 管理页改动、无页面截图；复用既有路由组服务与 alpha search 转发链路，未新建组解析或搜索存储；不写生产库、不外发网络。
+
+### 第 336 批（2026-12-23）：Magpie 记忆 MCP 补 stdio 桥接命令 `ihui mcp magpie-memory`
+
+- **缺口与目标**：第 300 批的 `/mcp/magpie/memory` 只提供 HTTP 形态，只支持 stdio 的 Coding Agent（Codex、Cursor 等）无法直接接入，台账把「memory stdio 桥」列为剩余缺口。本批新增命令行桥接：从标准输入读 JSON-RPC 帧、逐条转发到已有记忆 MCP 路由、再把响应写回标准输出，不新建记忆服务、不复制工具定义或鉴权。
+- **实现**：
+  - 新增 `apps/cli/src/commands/magpie-memory-bridge.ts`：导出 `memoryBridgeHeaders`（带 Bearer 网关 Key、调用方 `X-Magpie-Mcp-Client`、工作目录 `X-Magpie-Cwd`、可选跨机项目 `X-Magpie-Memory-Project-*` 以及响应返回的 `mcp-session-id`）、`parseMemoryBridgeResponse`（兼容 JSON 与 SSE `data:` 行）、`createMemoryBridge` 与 `runMemoryStdioBridge`（按到达顺序串行转发，保证 initialize 的会话头先落袋再供后续请求使用；202/204 通知不回包；HTTP 失败与网络不可达转成 JSON-RPC 错误而不是让桥退出）；复用 `mcp-stdio-framing.ts` 的分帧解码与 NDJSON / `Content-Length` 编码，默认 NDJSON 可用 `--framing content-length` 切换；默认地址沿用 `resolveBaseUrl` 指向本机 `/mcp/magpie/memory`，密钥沿用 `resolveApiKeyAsync` 并支持 `IHUI_MAGPIE_API_KEY` / `--api-key`。
+  - 修改 `apps/cli/src/index.ts`：在既有 `mcp` 子命令组注册 `magpie-memory`（`--url`、`--api-key`、`--client`、`--project-key`、`--project-name`、`--project-root`、`--framing`）。
+  - 新增 `apps/cli/tests/magpie-memory-bridge.test.ts`：5 条用例覆盖请求头组装、JSON/SSE 响应解析、NDJSON 双向转发与会话头续传、`Content-Length` 分帧 + 通知 202 + HTTP 403 转错误、网络不可达转 JSON-RPC 错误。
+- **验证读数**：隔离 CLI Vitest `magpie-memory-bridge.test.ts` **5/5 通过**；隔离 CLI TypeScript 目标文件 **0 诊断**（`[cli] TOTAL_DIAGS 8 MY_DIAGS 0`）；Prettier 通过。
+- **边界说明**：本批为 CLI/后端桥接，无 Web/RN 页面改动、无页面截图；只做本地 stdio → 已有 HTTP 记忆 MCP 的协议转发，记忆本身仍用既有词频检索（向量语义未在本批接入）；不写生产库、不外发网络。

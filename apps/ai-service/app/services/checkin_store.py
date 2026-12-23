@@ -1916,7 +1916,7 @@ async def list_pool_accounts() -> list[dict[str, Any]]:
                 "poolCredVersion": _pool_cred_version_of(dm),
                 # 本地密文能否用当前主密钥/解密环解开:False 时号池对账会无视
                 # 版本号直接重推凭证,把旧钥遗失留下的死行自愈回来。
-                "credentialDecryptable": not _jwt_ciphertext_unreadable(r.get("jwt_enc")),
+                "decryptable": not _jwt_ciphertext_unreadable(r.get("jwt_enc")),
                 "poolPendingCred": (
                     {
                         "attempts": pending.get("attempts")
