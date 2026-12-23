@@ -2882,3 +2882,15 @@
 - **验证读数**：`relay-magpie-artifacts-asset-check.test.ts`、`relay-magpie-artifacts-svg-sanitize.test.ts`、`relay-magpie-artifacts-runtime.test.ts`、`relay-magpie-artifacts-share.test.ts` 合计 **4 文件 20/20 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：只在既有 `normalizeAssetType` 与 `uploadArtifactAsset` 原地加校验，复用既有 `looksLikeMarkup`、`ARTIFACT_MAX_SCRIPT_ASSET` 等常量与错误类型，未新增依赖或第二套上传入口。
 - **边界说明**：上游白名单没有、本仓为兼容历史已存在的音视频/字体类型保持不变；UTF-8 校验只读不改字节；其余历史未完成项不变。
+
+### 第 426 批（2026-12-24）：页面 assets 资产 API 契约、分页、限流与运行时错误对齐
+
+- **缺口与目标**：对照上游 `artifact_assets.go`、`gateway_artifacts_assets.go` 与 `upstream-runtime.js` 的 assets 区块，页面资产链路存在多处偏差：资产列表没有每页 100 条分页与 `next`；列表条目缺少页面期望的 `url`、`sizeBytes`、`createdAt` 字段；`usage` 缺少页面可读的 `files`、`maxFiles`、`maxBytes`；上传没有每制品每分钟 60 个资产的限流，响应缺少 `createdAt`；运行时 `window.claude.use("assets")` 不会自动翻页、不校验上传参数和类型，错误对象名与 `revoked` 错误码映射不一致，删除非法资产 ID 返回 200 空结果而不是 400。本批补齐整条页面资产契约，并把每分钟限流抽成单一实现供 `sample` 与上传共用。
+- **实现**：
+  - 新增 `relay-magpie-artifacts-rate.ts`：提供 `artifactMinuteRatePath(id,fileName,env)` 与 `allowArtifactMinuteRate(id,fileName,most,now,env)`，用与既有 sample 限流同款的锁文件和原子替换持久化 60 秒滑动窗口计数；`sample-api.ts` 删除本地重复的读取/写盘实现，改为委托共享限流模块，行为保持不变。
+  - `relay-magpie-artifacts-runtime.ts`：新增 `ARTIFACT_UPLOAD_MOST = 60` 与 `allowArtifactUpload`；上传在文件锁内二次确认 `meta.json` 仍在，缺失报 `quota_or_state`/409；`deleteArtifactAsset` 对非资产 ID 的 ref 返回 `invalid_request`/400；内嵌页面运行时新增 `deepFreeze`，`post` 支持错误工厂；`assets.upload` 校验参数为 `Blob`、非空、`opts` 为普通对象、`opts.type` 为字符串并提示无类型时显式传 `{type}`；`assets.list` 按 `next` 自动翻页（上限 16 页）并深冻结结果；`assets.delete` 对齐错误文案；错误对象对齐为 `AssetsError`，并把 `revoked` 映射为 `quota_or_state`。
+  - `relay-magpie-artifacts-runtime-api.ts`：上传接口先做 20 MiB 预检，再走共享的每分钟 60 个资产限流（超限 429 `rate_limited`），响应增加 `createdAt`；资产列表支持 `cursor`（字符串或非负整数），每页 100 条，条目输出 `{id,url,contentType,sizeBytes,createdAt}`，`usage` 同时提供 `files`、`maxFiles`、`maxBytes` 与历史兼容字段，并在还有剩余时返回 `next`；删除接口原样透传 `deleteArtifactAsset` 的 400 错误。
+  - 新增 `tests/relay-magpie-artifacts-assets-api.test.ts`（3 例）：覆盖上传与列表 DTO / usage / 100 条分页与 `next`、非法删除 ID 400、每分钟 60 个资产限流及窗口重置、页面运行时上传参数校验、自动翻页深冻结、413 非 JSON 错误映射和 `revoked -> quota_or_state`。
+- **验证读数**：`relay-magpie-artifacts-assets-api.test.ts`、`relay-magpie-artifacts-runtime.test.ts`、`relay-magpie-artifacts-sample.test.ts`、`relay-magpie-artifacts-asset-check.test.ts`、`relay-magpie-artifacts-svg-sanitize.test.ts` 最终 **5 文件 20/20 通过**（sample 回归 3/3）；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：从既有 `sample` 限流原地抽取为共享模块，`sample` 与资产上传共用同一套锁和计数实现；上传、删除、列表仍在既有 `uploadArtifactAsset` / `deleteArtifactAsset` 与 `handleAssets`/`handleUpload` 原地扩展，未新建第二套资产存储或第二套页面运行时。
+- **边界说明**：`usage` 同时保留历史 `count`/`limit`/`bytesLimit` 字段以兼容既有页面与测试；`next` 只在仍有下一页时返回，最后一页不带 `next`；限流按制品独立计数并落盘，`sample` 并发槽位仍为单进程内存；非法删除 ID 现在是 400，既有删除合法资产返回 `deleted:false` 的行为不变；其余历史未完成项不变。
