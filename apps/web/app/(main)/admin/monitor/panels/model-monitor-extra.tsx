@@ -1340,7 +1340,7 @@ export function ConnectivityAnalysisPanel({
         </div>
       </div>
 
-      <div className="grid gap-px border-b border-line-container bg-line-container/60 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
+      <div className="grid grid-cols-1 gap-px border-b border-line-container bg-line-container/60 min-[520px]:grid-cols-2 min-[860px]:grid-cols-4">
         <div className="relative overflow-hidden bg-shell-panel px-3 py-2 transition-colors duration-300 hover:bg-muted/20">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-size-badge font-medium text-foreground">
