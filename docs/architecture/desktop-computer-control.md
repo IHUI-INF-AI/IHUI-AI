@@ -364,7 +364,7 @@ HUD 本地口令栏不再把听不懂的话留在原地:未命中时自动送到
 
 - **Rust 窄桥**:新命令 `desktop_hud_ask(text)` 只校验非空且不超过 2000 字、取消主窗口最小化并投递 `desktop-hud-ask` 事件(载荷 `{ text }`),不自动发送、不执行任何动作;旧壳缺命令时 HUD 回落到原占位提示。
 - **Web 消费**:`web-work-panel` 的 Tauri 监听把事件转成站内 `ihui:hud-ask`;`GlobalHooksProvider` 在非对话页先存 `sessionStorage` 再 `router.push('/chat')`;`use-message-input-controller` 只在根窗格(`matchesPaneEvent`)把原话追加到输入框并聚焦,已有相同内容不重复追加、不改空草稿;不新增第二个输入框或聊天入口。
-- **验证**:Rust `normalizes_hud_ask_and_rejects_empty_or_overlong`;Web `desktop-hud-ask.test.ts`;HUD 脚本语法检查。预览模式不触发真命令,无新增截图。
+- **验证**:Rust `normalizes_hud_ask_and_rejects_empty_or_overlong`;Web `desktop-hud-ask.test.ts`;HUD 脚本语法检查;真实预览 `desktop-hud.html?preview=ask` 显示「没听懂，已放进对话框」。
 
 ## 9. 验证
 

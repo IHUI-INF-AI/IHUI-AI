@@ -51,6 +51,7 @@
   var smoothLevel = 0;
   var rafTick = 0;
   var previewCommand = /(?:\?|&)preview=command(?:&|$)/.test(window.location.search);
+  var previewAsk = /(?:\?|&)preview=ask(?:&|$)/.test(window.location.search);
   var previewPrivacy = /(?:\?|&)preview=privacy(?:&|$)/.test(window.location.search);
   var previewRollback = /(?:\?|&)preview=rollback(?:&|$)/.test(window.location.search);
   var previewLoop = /(?:\?|&)preview=loop(?:&|$)/.test(window.location.search);
@@ -61,7 +62,7 @@
   var previewLaunch = /(?:\?|&)preview=launch(?:&|$)/.test(window.location.search);
   var previewActivate = /(?:\?|&)preview=activate(?:&|$)/.test(window.location.search);
   var previewModeChip = /(?:\?|&)preview=mode(?:&|$)/.test(window.location.search);
-  var previewMode = previewCommand || previewPrivacy || previewPrivacyAction || previewRollback || previewLoop || previewMismatch || previewWait || previewWaitControl || previewLaunch || previewActivate || previewModeChip || /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
+  var previewMode = previewCommand || previewAsk || previewPrivacy || previewPrivacyAction || previewRollback || previewLoop || previewMismatch || previewWait || previewWaitControl || previewLaunch || previewActivate || previewModeChip || /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
   var commandBusy = false;
 
   function bridgeInvoke(cmd, args) {
@@ -289,7 +290,7 @@
             function () {
               commandBusy = false;
               commandInput.value = '';
-              commandInput.placeholder = '本地口令没听懂，已放进主窗口输入框';
+              commandInput.placeholder = '没听懂，已放进对话框';
               setCommandOpen(false);
             },
             function () {
@@ -538,6 +539,23 @@
           focusWindow: '1Password'
         }
       });
+      return;
+    }
+    if (previewAsk) {
+      applySnapshot({
+        voiceState: 'idle',
+        volume: 0,
+        computer: {
+          enabled: true,
+          mode: 'standard',
+          active: false,
+          stopped: false,
+          userTaken: false
+        }
+      });
+      setCommandOpen(true);
+      commandInput.value = '';
+      commandInput.placeholder = '没听懂，已放进对话框';
       return;
     }
     if (previewCommand) {
