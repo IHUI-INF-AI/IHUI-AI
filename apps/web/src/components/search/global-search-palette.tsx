@@ -197,7 +197,7 @@ export function GlobalSearchPalette({ initialOpen = false }: { initialOpen?: boo
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t('globalSearchPlaceholder')}
             aria-label={t('globalSearchPlaceholder')}
-            className="h-10 min-w-0 flex-1 rounded-md border border-line-container bg-card px-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-primary"
+            className="h-10 min-w-0 flex-1 bg-transparent px-1 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-none"
           />
           <kbd className="shrink-0 rounded border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground">
             ESC

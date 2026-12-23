@@ -117,6 +117,7 @@ export function ViewSwitcher() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('viewSwitcher.searchPlaceholder')}
             size="sm"
+            variant="bare"
             wrapperClassName="w-full"
           />
         </div>

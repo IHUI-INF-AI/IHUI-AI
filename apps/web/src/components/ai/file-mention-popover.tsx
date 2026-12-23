@@ -418,6 +418,7 @@ export function FileMentionPopover({
               : t('fileSearchPlaceholder')
         }
         clearable
+        variant="bare"
         clearAriaLabel={t('clearAriaLabel')}
         wrapperClassName="p-1.5"
       />
