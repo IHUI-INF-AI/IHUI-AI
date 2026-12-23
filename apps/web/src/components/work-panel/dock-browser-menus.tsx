@@ -104,6 +104,9 @@ export function DockContainersMenu({
   const [envColorScheme, setEnvColorScheme] = React.useState('')
   const [envReducedMotion, setEnvReducedMotion] = React.useState('')
   const [envContrast, setEnvContrast] = React.useState('')
+  const [envReducedTransparency, setEnvReducedTransparency] = React.useState('')
+  const [envForcedColors, setEnvForcedColors] = React.useState('')
+  const [envInvertedColors, setEnvInvertedColors] = React.useState('')
   const [envNotificationPermission, setEnvNotificationPermission] = React.useState('')
   const [envCameraPermission, setEnvCameraPermission] = React.useState('')
   const [envMicrophonePermission, setEnvMicrophonePermission] = React.useState('')
@@ -238,6 +241,9 @@ export function DockContainersMenu({
     setEnvColorScheme(c.colorScheme ?? '')
     setEnvReducedMotion(c.reducedMotion ?? '')
     setEnvContrast(c.contrast ?? '')
+    setEnvReducedTransparency(c.reducedTransparency ?? '')
+    setEnvForcedColors(c.forcedColors ?? '')
+    setEnvInvertedColors(c.invertedColors ?? '')
     setEnvNotificationPermission(c.notificationPermission ?? '')
     setEnvCameraPermission(c.cameraPermission ?? '')
     setEnvMicrophonePermission(c.microphonePermission ?? '')
@@ -344,6 +350,9 @@ export function DockContainersMenu({
       setEnvColorScheme('')
       setEnvReducedMotion('')
       setEnvContrast('')
+      setEnvReducedTransparency('')
+      setEnvForcedColors('')
+      setEnvInvertedColors('')
       setEnvNotificationPermission('')
       setEnvCameraPermission('')
       setEnvMicrophonePermission('')
@@ -488,6 +497,21 @@ export function DockContainersMenu({
       return
     }
     if (
+      envReducedTransparency &&
+      !['reduce', 'no-preference'].includes(envReducedTransparency)
+    ) {
+      toast.error(t('dockContainerReducedTransparencyInvalid'))
+      return
+    }
+    if (envForcedColors && !['active', 'none'].includes(envForcedColors)) {
+      toast.error(t('dockContainerForcedColorsInvalid'))
+      return
+    }
+    if (envInvertedColors && !['inverted', 'none'].includes(envInvertedColors)) {
+      toast.error(t('dockContainerInvertedColorsInvalid'))
+      return
+    }
+    if (
       envNotificationPermission &&
       !['granted', 'denied', 'default'].includes(envNotificationPermission)
     ) {
@@ -608,6 +632,11 @@ export function DockContainersMenu({
     if (envColorScheme || c.colorScheme) patch.colorScheme = envColorScheme
     if (envReducedMotion || c.reducedMotion) patch.reducedMotion = envReducedMotion
     if (envContrast || c.contrast) patch.contrast = envContrast
+    if (envReducedTransparency || c.reducedTransparency) {
+      patch.reducedTransparency = envReducedTransparency
+    }
+    if (envForcedColors || c.forcedColors) patch.forcedColors = envForcedColors
+    if (envInvertedColors || c.invertedColors) patch.invertedColors = envInvertedColors
     if (envNotificationPermission || c.notificationPermission) {
       patch.notificationPermission = envNotificationPermission
     }
@@ -1315,6 +1344,55 @@ export function DockContainersMenu({
                           <option value="no-preference">
                             {t('dockContainerContrastNoPreference')}
                           </option>
+                        </NativeSelect>
+                      </label>
+                      <label className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] text-muted-foreground">
+                          {t('dockContainerReducedTransparency')}
+                        </span>
+                        <NativeSelect
+                          value={envReducedTransparency}
+                          aria-label={t('dockContainerReducedTransparency')}
+                          onChange={(e) => setEnvReducedTransparency(e.target.value)}
+                          className="h-7 w-[132px] shrink-0 px-2 text-label"
+                        >
+                          <option value="">{t('dockContainerPlatformDefault')}</option>
+                          <option value="reduce">
+                            {t('dockContainerReducedTransparencyReduce')}
+                          </option>
+                          <option value="no-preference">
+                            {t('dockContainerReducedTransparencyNoPreference')}
+                          </option>
+                        </NativeSelect>
+                      </label>
+                      <label className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] text-muted-foreground">
+                          {t('dockContainerForcedColors')}
+                        </span>
+                        <NativeSelect
+                          value={envForcedColors}
+                          aria-label={t('dockContainerForcedColors')}
+                          onChange={(e) => setEnvForcedColors(e.target.value)}
+                          className="h-7 w-[132px] shrink-0 px-2 text-label"
+                        >
+                          <option value="">{t('dockContainerPlatformDefault')}</option>
+                          <option value="active">{t('dockContainerForcedColorsActive')}</option>
+                          <option value="none">{t('dockContainerForcedColorsNone')}</option>
+                        </NativeSelect>
+                      </label>
+                      <label className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] text-muted-foreground">
+                          {t('dockContainerInvertedColors')}
+                        </span>
+                        <NativeSelect
+                          value={envInvertedColors}
+                          aria-label={t('dockContainerInvertedColors')}
+                          onChange={(e) => setEnvInvertedColors(e.target.value)}
+                          className="h-7 w-[132px] shrink-0 px-2 text-label"
+                        >
+                          <option value="">{t('dockContainerPlatformDefault')}</option>
+                          <option value="inverted">{t('dockContainerInvertedColorsInverted')}</option>
+                          <option value="none">{t('dockContainerInvertedColorsNone')}</option>
                         </NativeSelect>
                       </label>
                     </div>

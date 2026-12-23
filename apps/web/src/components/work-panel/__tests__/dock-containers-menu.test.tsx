@@ -944,6 +944,9 @@ describe('DockContainersMenu 设备与外设指纹', () => {
       colorScheme: 'light',
       reducedMotion: 'no-preference',
       contrast: 'less',
+      reducedTransparency: 'reduce',
+      forcedColors: 'active',
+      invertedColors: 'inverted',
     }
     vi.mocked(getDockedBrowserContainers).mockResolvedValue({
       active: 'default',
@@ -965,6 +968,9 @@ describe('DockContainersMenu 设备与外设指纹', () => {
     const scheme = screen.getByLabelText('dockContainerColorScheme') as HTMLSelectElement
     const motion = screen.getByLabelText('dockContainerReducedMotion') as HTMLSelectElement
     const contrast = screen.getByLabelText('dockContainerContrast') as HTMLSelectElement
+    const transparency = screen.getByLabelText('dockContainerReducedTransparency') as HTMLSelectElement
+    const forced = screen.getByLabelText('dockContainerForcedColors') as HTMLSelectElement
+    const inverted = screen.getByLabelText('dockContainerInvertedColors') as HTMLSelectElement
     expect(scheme.value).toBe('light')
     expect(Array.from(scheme.options).map((o) => o.value)).toEqual(['', 'light', 'dark'])
     expect(motion.value).toBe('no-preference')
@@ -980,6 +986,16 @@ describe('DockContainersMenu 设备与外设指纹', () => {
       'less',
       'no-preference',
     ])
+    expect(transparency.value).toBe('reduce')
+    expect(Array.from(transparency.options).map((o) => o.value)).toEqual([
+      '',
+      'reduce',
+      'no-preference',
+    ])
+    expect(forced.value).toBe('active')
+    expect(Array.from(forced.options).map((o) => o.value)).toEqual(['', 'active', 'none'])
+    expect(inverted.value).toBe('inverted')
+    expect(Array.from(inverted.options).map((o) => o.value)).toEqual(['', 'inverted', 'none'])
     const extra = document.createElement('option')
     extra.value = 'sepia'
     extra.textContent = 'sepia'
@@ -992,6 +1008,9 @@ describe('DockContainersMenu 设备与外设指纹', () => {
     fireEvent.change(scheme, { target: { value: 'dark' } })
     fireEvent.change(motion, { target: { value: 'reduce' } })
     fireEvent.change(contrast, { target: { value: 'more' } })
+    fireEvent.change(transparency, { target: { value: 'no-preference' } })
+    fireEvent.change(forced, { target: { value: 'none' } })
+    fireEvent.change(inverted, { target: { value: 'none' } })
     fireEvent.click(screen.getByRole('button', { name: 'dockContainerEnvSave' }))
     await waitFor(() => {
       expect(dockedBrowserContainerUpdate).toHaveBeenCalledWith(
@@ -1000,6 +1019,9 @@ describe('DockContainersMenu 设备与外设指纹', () => {
           colorScheme: 'dark',
           reducedMotion: 'reduce',
           contrast: 'more',
+          reducedTransparency: 'no-preference',
+          forcedColors: 'none',
+          invertedColors: 'none',
         }),
       )
     })
