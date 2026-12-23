@@ -393,24 +393,16 @@ def _cookie_refresh_decision(failures_before: int, refreshed: bool) -> tuple[int
     return failures, failures >= _COOKIE_REFRESH_DEGRADE_AFTER
 
 
-async def _restore_credentials_from_cloud(conn: Any, row: Any) -> dict[str, Any] | None:
-    """本机密文解不开时,尝试用该账号名下的云端登录态快照重新加密恢复。
-
-    只在云端确实存有该 ``(用户,平台,账号)`` 的快照时生效;平台归属过滤后为空、
-    云端不可用或任何异常都返回 None,由调用方按原失败路径告警,绝不静默覆盖。
-    """
-    acct: Any = "?"
+async def _load_cloud_credentials(row: Any) -> dict[str, Any] | None:
+    """读取并还原该账号名下的云端登录态快照(不落库,供调用方决定是否采用)。"""
     try:
         from app.services.publish.login_profile_store import (
             build_credentials_from_profile_cookies,
             load_cookies_sync,
         )
         from app.services.publish.credential_compat import normalize_credentials
-        from app.services.publish.credential_history import apply_credentials_update
-        from app.services.publish.credentials_crypto import encrypt
 
         account_id = int(row["id"])
-        acct = account_id
         cookies = await asyncio.to_thread(
             load_cookies_sync, str(row["user_id"]), str(row["platform"]), account_id
         )
@@ -419,17 +411,37 @@ async def _restore_credentials_from_cloud(conn: Any, row: Any) -> dict[str, Any]
         credentials = build_credentials_from_profile_cookies(row["platform"], cookies)
         if not credentials:
             return None
-        credentials = normalize_credentials(row["platform"], credentials)
-        enc = encrypt(credentials)
+        return normalize_credentials(row["platform"], credentials)
+    except Exception as e:  # noqa: BLE001 —— 云端无快照/不可用按未恢复处理
+        logger.info(
+            "[session-keeper] account=%s 云端登录态读取跳过: %s",
+            row["id"], type(e).__name__,
+        )
+        return None
+
+
+async def _restore_credentials_from_cloud(conn: Any, row: Any) -> dict[str, Any] | None:
+    """本机密文解不开时,尝试用该账号名下的云端登录态快照重新加密恢复。
+
+    只在云端确实存有该 ``(用户,平台,账号)`` 的快照时生效;平台归属过滤后为空、
+    云端不可用或任何异常都返回 None,由调用方按原失败路径告警,绝不静默覆盖。
+    """
+    try:
+        credentials = await _load_cloud_credentials(row)
+        if not credentials:
+            return None
+        from app.services.publish.credential_history import apply_credentials_update
+        from app.services.publish.credentials_crypto import encrypt
+
         await apply_credentials_update(
-            conn, account_id, enc,
+            conn, int(row["id"]), encrypt(credentials),
             source_note="云端登录态自动恢复凭证",
         )
         return credentials
     except Exception as e:  # noqa: BLE001 —— 恢复失败不拦体检主路径
         logger.info(
             "[session-keeper] account=%s 云端登录态恢复凭证跳过: %s",
-            acct, type(e).__name__,
+            row["id"], type(e).__name__,
         )
         return None
 
@@ -522,6 +534,31 @@ async def probe_account(account_id: int, *, force: bool = False) -> ProbeResult:
             ok, message = await asyncio.wait_for(
                 adapter.verify_credentials(credentials), timeout=timeout
             )
+            if not ok:
+                # 本机凭证过期/被覆盖时,再给云端登录态快照一次机会;只有校验通过才写回,
+                # 避免把同样过期的快照反复覆盖进账号历史。
+                cloud_credentials = await _load_cloud_credentials(row)
+                if cloud_credentials and cloud_credentials != credentials:
+                    try:
+                        cloud_ok, cloud_message = await asyncio.wait_for(
+                            adapter.verify_credentials(cloud_credentials), timeout=timeout
+                        )
+                    except Exception:  # noqa: BLE001 —— 云端备选校验失败不影响原失败结论
+                        cloud_ok, cloud_message = False, ""
+                    if cloud_ok:
+                        from app.services.publish.credential_history import apply_credentials_update
+                        from app.services.publish.credentials_crypto import encrypt
+
+                        await apply_credentials_update(
+                            conn, account_id, encrypt(cloud_credentials),
+                            source_note="云端登录态自动恢复凭证",
+                        )
+                        credentials = cloud_credentials
+                        ok, message = cloud_ok, cloud_message
+                        logger.info(
+                            "[session-keeper] account=%s 本机凭证失效,已改用云端登录态恢复",
+                            account_id,
+                        )
             duration = int((time.monotonic() - started) * 1000)
         except TimeoutError:
             duration = int((time.monotonic() - started) * 1000)

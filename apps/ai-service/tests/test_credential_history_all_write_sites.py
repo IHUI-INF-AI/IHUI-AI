@@ -91,7 +91,8 @@ class _FakeConn:
             if self._preimage_raises:
                 raise RuntimeError('column "extra" does not exist')
             return self._preimage
-        if "SELECT * FROM publish_accounts" in sql or "SELECT credentials_enc FROM" in sql:
+        if "SELECT * FROM publish_accounts" in sql or "SELECT credentials_enc FROM" in sql \
+                or "SELECT credentials_enc, user_id FROM" in sql:
             return self._full_row
         if "UPDATE publish_accounts" in sql:
             return self._full_row
@@ -100,6 +101,11 @@ class _FakeConn:
     async def fetchval(self, sql: str, *args: Any) -> int:
         self.fetchvals.append((sql, args))
         return 987654
+
+    async def fetch(self, sql: str, *args: Any) -> list[dict[str, Any]]:
+        if "SELECT id FROM publish_accounts WHERE user_id" in sql:
+            return [{"id": 12}]
+        return []
 
     async def execute(self, sql: str, *args: Any) -> None:
         self.executed.append((sql, args))
