@@ -27,7 +27,7 @@ import { createAppControlToolSelector } from '@ihui/shared/utils/app-control-int
  * `control_autonomy.filter_unauthorized_page_tools`,查不到即摘,fail-closed)。
  * 双条件里第 ① 条就是这张清单;第 ② 条在服务端兜,客户端不复制判定。
  */
-const BROWSER_PAGE_CONTROL_TOOLS = [
+export const BROWSER_PAGE_CONTROL_TOOLS = [
   'browser_page_snapshot',
   'browser_page_click',
   'browser_page_type',

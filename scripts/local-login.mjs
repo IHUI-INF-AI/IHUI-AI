@@ -1780,7 +1780,7 @@ const DOUBAO_COOKIE_META_FALLBACK = Object.freeze({
  * Chromium 125+ 所有 cookie 明文前都带 32 字节 host_key 的 SHA-256 摘要
  * (含 .bytedance.com 的 msToken);写回端一律按各自 host 套头,与提取端同源互逆。
  */
-export function doubaoNeedsAppPrefix(_name) {
+function doubaoNeedsAppPrefix(_name) {
   return true
 }
 
