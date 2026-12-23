@@ -29,6 +29,12 @@ import {
   shouldRetryMedicalGatewayEnvelope,
 } from './medical-gateway-session.js'
 import { prepareHrssPageInfo, probeHrssInPage } from './official-page-guard.js'
+import {
+  HRSS_KEEPALIVE_SUCCESS_MESSAGE,
+  applyHrssSetCookies,
+  probeHrssServerSession,
+} from './hrss-server-client.js'
+export { isHrssProbeSuccess } from './hrss-server-client.js'
 import { isOfficialChannelUrl, type OfficialChannel } from './official-domains.js'
 import { classifyOfficialLogin } from './profile-hints.js'
 import { enterMedicalPersonalHallIfNeeded, isLoggedInOfficialPage } from './portal-reader.js'
@@ -230,21 +236,6 @@ export function isMedicalRefreshSuccess(body: unknown): boolean {
   return MEDICAL_GATEWAY_SUCCESS_CODES.has(textOf(data.code).trim())
 }
 
-/** 判断人社探活响应是否成功(getH5Url.do 认证通过时 resultData.code=1,过期时为 0) */
-export function isHrssProbeSuccess(body: unknown): boolean {
-  const record = asRecord(body)
-  if (!record) return false
-  if (String(record.serviceSuccess).toLowerCase() === 'false') return false
-  const result = asRecord(record.resultData)
-  if (result) {
-    const inner = textOf(result.code).trim()
-    // 人社 getH5Url.do 认证通过时 resultData.code=1,过期时为 0(不能把 0 当成功)
-    if (inner) return inner === '1'
-  }
-  if (record.success === true) return true
-  const code = textOf(record.code).trim()
-  return code === '1' || MEDICAL_GATEWAY_SUCCESS_CODES.has(code)
-}
 
 interface PageInfo {
   url: string
@@ -1025,11 +1016,36 @@ async function runHrssKeepalive(): Promise<OfficialKeepaliveChannelResult> {
   const payload = await loadLatestOfficialSessionPayload('hrss')
   const targets = await findChannelTargets('hrss')
   if (targets.length === 0) {
+    if (!payload) {
+      return {
+        channel: 'hrss',
+        action: 'skipped',
+        ok: false,
+        message: '没有可用的人社会话或官方页面',
+        durationMs: Date.now() - startedAt,
+      }
+    }
+    // 没有打开的人社页面时，直接由服务端按官方国密协议发认证请求，不再依赖浏览器页面保活。
+    const probed = await probeHrssServerSession(payload)
+    if (probed.ok) {
+      const updated = applyHrssSetCookies(payload, probed.setCookies)
+      const saved = await saveOfficialSessionPayload(updated)
+      return {
+        channel: 'hrss',
+        action: 'probed',
+        ok: true,
+        code: probed.code,
+        message: HRSS_KEEPALIVE_SUCCESS_MESSAGE,
+        saved: !!saved,
+        durationMs: Date.now() - startedAt,
+      }
+    }
     return {
       channel: 'hrss',
-      action: 'skipped',
+      action: probed.status === 'expired' ? 'expired' : 'error',
       ok: false,
-      message: '没有打开的人社官方页面',
+      code: probed.code,
+      message: probed.message || '人社服务端探活未通过',
       durationMs: Date.now() - startedAt,
     }
   }
