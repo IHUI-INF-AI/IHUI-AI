@@ -24,6 +24,7 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 import { formatTimeOnly } from '../utils/date-utils'
 import { getToken } from '../lib/token'
 import { WS_BASE_URL } from '../lib/config'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { rnDirectWsOptions } from '../lib/direct-ws'
 import { LiveChatClient, type ChatMessage, type ChatStatus } from '../lib/ws/chat-client'
 import { NavChrome } from '../components/NavChrome'
@@ -43,7 +44,7 @@ function mapLive(live: Live): LiveDetailItem {
     playUrl: live.playUrl,
     intro: live.intro,
     startTime: live.startTime,
-    coverUrl: live.coverImage ?? undefined,
+    coverUrl: resolveContentCoverUrl(live.coverImage),
   }
 }
 

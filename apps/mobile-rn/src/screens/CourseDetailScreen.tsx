@@ -30,6 +30,7 @@ import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { NavChrome } from '../components/NavChrome'
 import { useHostPorts } from '../host/use-host-ports'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 
 type Route = RouteProp<RootStackParamList, 'CourseDetail'>
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'CourseDetail'>
@@ -127,7 +128,7 @@ export function CourseDetailScreen() {
         price: course.price,
         isFree: course.isFree,
         isEnrolled: course.isEnrolled,
-        coverUrl: course.cover ?? undefined,
+        coverUrl: resolveContentCoverUrl(course.cover),
       }
     : null
 

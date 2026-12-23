@@ -18,6 +18,7 @@ import { formatShortDateTime } from '../utils/date-utils'
 import { buildLiveListQuery, LIVE_LIST_TABS } from '../lib/live-list-query'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { useHostPorts } from '../host/use-host-ports'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -56,7 +57,7 @@ export function LiveListScreen() {
         status: i.status,
         startAt: formatShortDateTime(i.startAt),
         viewerCount: i.viewerCount,
-        cover: i.cover,
+        cover: resolveContentCoverUrl(i.cover) ?? null,
       }))
       return { success: true as const, data: { list, total: res.data?.total ?? list.length } }
     },

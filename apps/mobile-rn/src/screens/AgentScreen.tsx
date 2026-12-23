@@ -44,7 +44,8 @@ import {
 import { tokens } from '../theme/active-tokens'
 // 头像等站内相对路径必须拼到 Web 底座才可渲染:直接传相对路径 RN <Image> 静默为空,呈现白块
 // (见 lib/web-asset-url.ts 头注)。小程序侧同一含义走 @/utils/web-asset-url。
-import { resolveAgentAvatarUrl, resolveWebAssetUrl } from '../lib/web-asset-url'
+import { resolveAgentAvatarUrl } from '../lib/web-asset-url'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import Carousel from '../components/Carousel'
 import Drawer, { type DrawerConversationItem, type DrawerTab } from '../components/Drawer'
 import FloatBox, { type FloatBoxType } from '../components/FloatBox'
@@ -398,7 +399,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
     if (bannersDismissedFor === agents) return []
     const list: CarouselItem[] = []
     for (const a of agents) {
-      const img = resolveWebAssetUrl(a.avatar)
+      const img = resolveContentCoverUrl(a.avatar)
       if (!img) continue
       list.push({ img, title: a.name, link: a.agentId })
       if (list.length >= 5) break

@@ -11,7 +11,7 @@ import { useI18n } from '../i18n'
 import { CategoryDetailScreen as SharedCategoryDetailScreen } from '@ihui/rn-app'
 import { getAgents, getCategoryDetail } from '@ihui/api-client'
 import { apiFailureToText, toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
-import { resolveWebAssetUrl } from '../lib/web-asset-url'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -83,8 +83,8 @@ export default function CategoryDetailScreen() {
           id: a.agentId,
           name: a.name,
           description: a.description,
-          cover: resolveWebAssetUrl(a.cover) ?? undefined,
-          avatar: resolveWebAssetUrl(a.avatar) ?? undefined,
+          cover: resolveContentCoverUrl(a.cover) ?? undefined,
+          avatar: resolveContentCoverUrl(a.avatar) ?? undefined,
           useCount: a.usageCount,
         }))
         return { success: true as const, data: sortItems(mapped, activeTab) }

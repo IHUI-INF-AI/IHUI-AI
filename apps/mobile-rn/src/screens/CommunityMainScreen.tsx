@@ -48,7 +48,7 @@ import { tabBarScrollReserve } from '../components/TabBar.styles'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
-import { resolveWebAssetUrl } from '../lib/web-asset-url'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import type { RootNav } from '../navigation/root-nav'
 import { navigateDrawerTab, navigateTabBar } from '../navigation/tab-utils'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -88,8 +88,8 @@ function toAgent(a: Agent): CommunityHomeAgent {
     id: a.agentId,
     name: a.name,
     description: a.description ?? undefined,
-    avatar: resolveWebAssetUrl(a.avatar),
-    cover: resolveWebAssetUrl(a.cover),
+    avatar: resolveContentCoverUrl(a.avatar),
+    cover: resolveContentCoverUrl(a.cover),
     isFree: a.isFree,
     price: a.price,
     isVipExclusive: a.isVipExclusive,
@@ -165,7 +165,7 @@ export default function CommunityMainScreen(): React.JSX.Element {
               id: String(b.id ?? i),
               title: b.title,
               description: b.description,
-              image: resolveWebAssetUrl(b.image ?? b.imageUrl ?? b.cover),
+              image: resolveContentCoverUrl(b.image ?? b.imageUrl ?? b.cover),
             })),
           )
         }
@@ -213,7 +213,7 @@ export default function CommunityMainScreen(): React.JSX.Element {
               id: a.agentId,
               name: a.name,
               description: a.description,
-              avatar: resolveWebAssetUrl(a.avatar),
+              avatar: resolveContentCoverUrl(a.avatar),
             })),
           )
         }
@@ -243,7 +243,7 @@ export default function CommunityMainScreen(): React.JSX.Element {
                   id: d.agentId,
                   name: d.name,
                   description: d.description ?? undefined,
-                  avatar: resolveWebAssetUrl(d.avatar),
+                  avatar: resolveContentCoverUrl(d.avatar),
                 })),
             )
           }

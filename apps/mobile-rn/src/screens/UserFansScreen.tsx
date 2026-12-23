@@ -26,6 +26,7 @@ import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { createDateFormatter } from '@ihui/shared/utils/date-format'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -122,7 +123,7 @@ export function UserFansScreen() {
     id: fan.id,
     userId: fan.userId,
     nickname: fan.nickname ?? t('userFans.anonymous'),
-    avatarUrl: fan.avatar,
+    avatarUrl: resolveContentCoverUrl(fan.avatar) ?? null,
     followedAtText: fmtDate(fan.createdAt),
     followed: followedIds.has(fan.userId),
   }))

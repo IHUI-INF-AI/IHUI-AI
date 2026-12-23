@@ -24,6 +24,7 @@ import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { formatShortDateWithYear } from '../utils/date-utils'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -106,7 +107,7 @@ export function SubscriptionsScreen() {
           targetId: c.id,
           createdAt: '',
           title: c.title,
-          coverUrl: c.coverImage,
+          coverUrl: resolveContentCoverUrl(c.coverImage),
           anchor: c.lecturerName,
           startTime: c.startTime,
           status: c.isLive ? 'living' : c.startTime > nowIso ? 'upcoming' : 'ended',

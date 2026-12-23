@@ -24,6 +24,7 @@ import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { useHostPorts } from '../host/use-host-ports'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 
 type Route = RouteProp<RootStackParamList, 'TeacherDetail'>
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'TeacherDetail'>
@@ -46,7 +47,7 @@ function toInfo(teacher: Teacher, following: boolean): LecturerDetailInfo {
   return {
     id: String(teacher.id),
     nickname: teacher.name,
-    avatar: teacher.avatar ?? null,
+    avatar: resolveContentCoverUrl(teacher.avatar) ?? null,
     title: teacher.title,
     intro: teacher.intro,
     fans: teacher.fans,
@@ -146,7 +147,7 @@ export function TeacherDetailScreen() {
       courses={courses.map((c) => ({
         id: String(c.id),
         title: c.title,
-        coverUrl: c.coverUrl ?? null,
+        coverUrl: resolveContentCoverUrl(c.coverUrl) ?? null,
         price: c.price,
         students: c.students,
       }))}
