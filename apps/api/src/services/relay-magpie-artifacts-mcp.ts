@@ -29,6 +29,13 @@ import {
   type ArtifactPublishInput,
 } from './relay-magpie-artifacts.js'
 import {
+  artifactTypeByID,
+  artifactTypeIDs,
+  formatTypesGuide,
+  renderTypeStarter,
+  typeCapabilities,
+} from './relay-magpie-artifacts-types.js'
+import {
   endpointConfigOfVersion,
   invokeArtifactEndpoint,
   runEndpointScript,
@@ -101,6 +108,10 @@ export const ARTIFACTS_MCP_TOOLS = [
         html: { type: 'string', description: 'The page itself, in place of file_path' },
         title: { type: 'string', description: 'Its name, when the page has no <title>' },
         description: { type: 'string', description: 'One sentence on what it is' },
+        type: {
+          type: 'string',
+          description: 'Starter template: docs, slides, design, sheets, data, whiteboard, 3d',
+        },
         id: {
           type: 'string',
           description: 'An artifact to update (its id or address); left out, a new one is made',
@@ -140,6 +151,11 @@ export const ARTIFACTS_MCP_TOOLS = [
           type: 'array',
           items: { type: 'string' },
           description: 'The ones the page uses, e.g. ["db"]',
+        },
+        type: {
+          type: 'string',
+          description:
+            'Optional artifact type manifest to inspect: docs, slides, design, sheets, data, whiteboard, 3d, or all',
         },
       },
       additionalProperties: false,
@@ -303,6 +319,7 @@ const ARTIFACT_GUIDE_TEXT = [
   'Publish declares capabilities as an object, e.g. {"db": {}}. Omitting capabilities on an update keeps the previous version; {} clears them.',
   'This deployment serves pages in a sandboxed opaque origin and stores pages/files/versions/assets/data on this computer. Pages opened by navigation get window.claude.use() with db, user, permissions, artifact (alias self), assets, room, network, paste, comments, downloads, files, mcp, dictation, tts, sample, embed, reads, trace, endpoints, server, session, call, desktop and ui (notifications is accepted as a declared but unserved capability and resolves null); window.claude also carries non-enumerable claude.hot for hot-reload state handoff across version updates (snapshot/ready/accept/restart, data and scroll/focus restoration); the agent/owner can also read and write `db` data through artifact_data.',
   'Offline bundled libraries (served from this gateway, no internet required): /a/_libs/chart.js (Chart / MagpieChart), /a/_libs/grid.js (MagpieGrid), /a/_libs/grid.css, /a/_libs/mermaid.js (mermaid / MagpieMermaid), /a/_libs/marked.js (safe marked / MagpieMarked), /a/_libs/fonts.css with /a/_libs/inter.woff2, dm-sans.woff2 and space-grotesk.woff2, plus /a/_libs/manifest.json (and any extra files placed in the artifacts _libs directory).',
+  'Built-in Artifact Types Ecosystem: publish_artifact accepts type "docs", "slides", "design", "sheets", "data", "whiteboard" or "3d" for a new artifact to seed an interactive offline starter app with recommended capabilities and offline libs/fonts; artifact_guide accepts {"type": "<id>" | "all"} (or capabilities ["types"]) to inspect their manifests.',
   '',
   '## db',
   '- Declare: {"db": {}} on publish_artifact (or keep it from the previous version).',
@@ -500,6 +517,27 @@ async function runPublish(args: Record<string, unknown>, caller: ArtifactsCaller
   }
   const version = optInt(args, 'version')
   if (version !== undefined) input.version = version
+  const typeArg = str(args, 'type').trim()
+  const hasExistingId = str(args, 'id').trim() !== ''
+  const hasFilePath = str(args, 'file_path').trim() !== ''
+  if (typeArg && !hasExistingId && !hasFilePath && args.html === undefined) {
+    const at = artifactTypeByID(typeArg)
+    if (!at) {
+      throw new ArtifactError(
+        'bad_request',
+        `unknown artifact type ${JSON.stringify(typeArg)} (available: ${artifactTypeIDs().join(', ')})`,
+      )
+    }
+    const title = str(args, 'title')
+    const desc = str(args, 'description')
+    const finalTitle = title.trim() === '' ? at.name : title
+    const finalDesc = desc.trim() === '' ? at.description : desc
+    input.title = finalTitle
+    input.description = finalDesc
+    input.html = renderTypeStarter(at, finalTitle, finalDesc)
+    input.icon = at.icon
+    input.capabilities = { ...typeCapabilities(at), ...(input.capabilities ?? {}) }
+  }
   const { meta, version: ver } = await publishArtifact(input, caller)
   const url = artifactPageUrl(meta.id, 0)
   const filesLine = ver.files.length
@@ -543,20 +581,54 @@ function guideSection(name: string): string {
 
 function runGuide(args: Record<string, unknown>) {
   const picked = args.capabilities
+  const typeArg = str(args, 'type').trim()
+  let wantTypes = typeArg !== ''
   let text = ARTIFACT_GUIDE_TEXT
-  if (Array.isArray(picked) && picked.length > 0) {
-    const names = picked.map((x) => String(x))
-    const unknown = names.filter((n) => !(ARTIFACT_CAPABILITIES as readonly string[]).includes(n))
-    if (unknown.length > 0) {
+  const rawNames = Array.isArray(picked) ? picked.map((x) => String(x)) : []
+  const names: string[] = []
+  for (const raw of rawNames) {
+    let n = raw.trim().toLowerCase()
+    if (n === 'self') n = 'artifact'
+    if (n === 'types') {
+      wantTypes = true
+      continue
+    }
+    if (n === '' || names.includes(n)) continue
+    if (!(ARTIFACT_CAPABILITIES as readonly string[]).includes(n)) {
       return textResult(
-        `unknown capabilities: ${unknown.join(', ')}; expected ${ARTIFACT_CAPABILITIES.join(', ')}`,
+        `unknown capabilities: ${n}; expected ${ARTIFACT_CAPABILITIES.join(', ')}`,
         undefined,
         true,
       )
     }
-    text = [`Capabilities asked: ${names.join(', ')}`, '', ...names.map(guideSection)].join('\n')
+    names.push(n)
   }
-  return textResult(text, { capabilities: ARTIFACT_CAPABILITIES })
+  let typesGuide = ''
+  if (wantTypes) {
+    try {
+      typesGuide = formatTypesGuide(typeArg)
+    } catch (e) {
+      return textResult(
+        e instanceof Error ? e.message : String(e),
+        { availableTypes: artifactTypeIDs() },
+        true,
+      )
+    }
+  }
+  if (rawNames.length > 0) {
+    const parts: string[] = []
+    if (names.length > 0) {
+      parts.push(`Capabilities asked: ${names.join(', ')}`, '', ...names.map(guideSection))
+    }
+    if (typesGuide) parts.push(typesGuide)
+    text = parts.join('\n')
+  } else if (wantTypes) {
+    text = typesGuide
+  }
+  return textResult(text, {
+    capabilities: ARTIFACT_CAPABILITIES,
+    ...(wantTypes ? { types: artifactTypeIDs() } : {}),
+  })
 }
 
 async function runRead(args: Record<string, unknown>) {
