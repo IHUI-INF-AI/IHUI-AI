@@ -11,6 +11,7 @@ import { CourseQAListScreen as SharedCourseQAListScreen, type CourseQAListItem }
 import { rnSpacing, rnType } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
+import { useRefreshOnFocus } from '../hooks'
 import { tokens } from '../theme/active-tokens'
 import { BottomPops } from '../components/BottomPops'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
@@ -76,6 +77,9 @@ export function CourseQAListScreen() {
   useEffect(() => {
     void load()
   }, [load])
+
+  // 从提问页返回后自动重取，刚提交的问题无需手动下拉才出现
+  useRefreshOnFocus(load)
 
   const onRefresh = useCallback(() => {
     setRefreshing(true)
