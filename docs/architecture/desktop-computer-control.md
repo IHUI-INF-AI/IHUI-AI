@@ -97,7 +97,7 @@ desktop_computer 安全内核
 - **自动收起**:语音结束当下若电脑仍在操作活跃窗口内,先保留 HUD;`desktop_hud_window` 的后台半秒巡检在活跃窗口结束且没有急停/接管/等待确认时自动隐藏,不会把一条静止的「待命」胶囊长期留在桌面上。手动点「收起」或从托盘/按钮「显示」后不触发自动隐藏,下一次语音活跃态照常自动弹出。**非语音入口**(文本对话等)触发电脑操作时也会经 `notify_computer_activity` 自动弹出 HUD,不抢焦点,并同样在操作活跃窗口结束后自动收起。
 - **实时字幕**:`desktop_hud_voice_update` 可选 `caption` 字段携带当前一句(聆听/思考时是用户说的,回答时是 AI 正在答的),Rust 侧折叠空白并截断 120 字,空闲/关闭时清空;HUD 在状态副标题里以「你说：… / 我说：…」单行省略展示,不改变胶囊尺寸。
 - **最近动作、结果与待确认**:`desktop_computer::status_json()` 新增 `lastAction`(最近一次动作中文摘要,如「在 (935, 479) 左键 点击」「滚动鼠标 竖向 -3 格」;动作真正开始前就先写入,执行/截屏期间 HUD 即显示当前这一步并清掉上一笔结果)、`lastOutcome`(`ok` 成功 / `blocked` 被仅指引或预演模式挡下 / `declined` 李总在本机确认框取消 / `timed_out` 确认框 20 秒无人操作自动取消 / `failed` 执行失败)、`lastReason`(未成功时的一句话原因,错误码统一翻成人话,不暴露内部细节)、`pendingAction`(正在等待本机确认框批准的动作摘要,确认框关闭/超时即清空)、`pendingSecondsLeft`(距确认框自动取消还剩多少秒,向上取整)与 `inFlight`(当前动作是否仍在执行;结束后转 `false`,让 HUD 分清“正在操作”与“刚做完”)与 `focusWindow`(动作开始/被挡下时前台窗口的简短标签:优先窗口标题、没有标题时用应用名,去控制字符并截断 24 字;只在本地 HUD 显示,不写入操作时间线,避免把文档标题带进导出记录);`active` 窗口外或恢复后自动清空。HUD 的「正在操作电脑」态按结果分别显示:`ok` 且 `inFlight=false` 显示「已完成 / 动作」并停下行进声纹,`ok` 且仍在执行显示「正在操作电脑 / 动作」,`blocked` 显示「没有执行 / 未执行：…」,`declined` 显示「已取消 / 未执行：…」,`timed_out` 显示「没等到确认 / 未执行：…」,`failed` 显示「操作没成功 / 原因」,不再用上一笔成功动作冒充当前状态;有 `focusWindow` 时副标题以「窗口 · 动作/待确认：…」标出在哪里操作;同时按结果切换主题色(`failed` 红、`declined`/`timed_out` 琥珀、`blocked` 中性灰、`ok` 保持蓝色)并停掉完成后的流动声纹;「等你确认」态标题显示剩余秒数(如「等你确认 18 秒」),副标题优先显示「待确认：…」。被模式挡下或取消的动作不计入成功动作,仅作短暂结果反馈并继续受急停/重试安全门约束。
-- **IPC 窄桥**:`desktop_hud_voice_update(state, volume, caption?)`、`desktop_hud_voice_close`、`desktop_hud_status`、`desktop_hud_action(action=stop|resume|hide|show|timeline)`;远程能力表只放行前两条语音同步命令,急停/恢复/收起/打开操作记录仅本地 HUD 能力可调。
+- **IPC 窄桥**:`desktop_hud_voice_update(state, volume, caption?)`、`desktop_hud_model_usage_update(...)`、`desktop_hud_voice_close`、`desktop_hud_status`、`desktop_hud_action(action=stop|resume|hide|show|timeline)`;远程能力表只放行语音同步、模型用量与关闭三条窄桥,急停/恢复/收起/打开操作记录仅本地 HUD 能力可调。
 - **Web 接线**:`apps/web/src/lib/desktop-hud-voice.ts` 动态加载 Tauri invoke,非 Tauri 环境静默 no-op;`use-realtime-voice.ts` 在状态/音量/当前一句字幕变化时同步、停止/卸载时关闭,不另建第二套语音状态机。
 - **演示取证**:仅 `IHUI_DESKTOP_HUD_DEMO=1` 时启动模拟循环,生产不设变量不启动。
 
@@ -341,6 +341,15 @@ desktop_computer 安全内核
 - **`mouse_move.absolute`**:默认 `true` 按绝对坐标 `x`/`y` 移动;传 `false` 时 `x`/`y` 变为相对当前位置的横纵位移(正右正下、负左负上),时间线显示“相对移动 (dx, dy)”。带 `displayIndex` 时只对绝对移动有意义。
 - **复用实现**:端侧 `execute_mutating` 早已支持 `count` 与 `absolute`,本次只开放 MCP schema、时间线描述与单测,不新增第二套鼠标输入代码,也不改变 `COMPUTER_ACTIONS` 十动作契约。
 
+### 8.20 模型真实 token/延迟/成本统计(平台独占:Windows 桌面端)
+
+桌面统计窗口不再只统计本机动作,新增「模型调用（真实上报）」区块:只吃后端回复流收尾处 `usage` 帧的真实数值,不估算、不补零。
+
+- **数据来源**:Web 对话层 `send-message.ts` / `send-answer.ts` 的 `onUsage` 回调调用 `reportDesktopModelUsage` → Tauri 窄桥命令 `desktop_hud_model_usage_update`,转发 `promptTokens`/`completionTokens`/`totalTokens`/`reasoningTokens`/`timing.firstTokenMs`/`timing.durationMs`/`costUsd`/`model`;普通浏览器 no-op,旧桌面壳无该命令时静默降级,不影响对话链路。
+- **汇总口径**:Rust 侧 `ModelUsageStats` 只在内存累计(进程启动起),保留最近 256 条首字与总耗时样本计算平均/P95;`totalTokens` 缺报时用输入+输出兜底;成本三态:`costUsd` 为 null 时保持 `costUsd:null` 并计缺报次数,不把没上报当作 0 元。
+- **展示**:统计窗口(780×760)在结果分布下方显示调用次数、输入/输出 token、平均首字/平均总耗时、累计成本(上报值)与最近模型;`desktop-stats.html?preview=1` 带静态样例可独立验版。远端桥暴露面预算 33→34,仅增这一条数值命令,不扩文件/键鼠等高危面。
+- **验证**:Rust 单测覆盖汇总/缺报成本/样本上限;Web `desktop-hud-usage.test.ts` 覆盖原样转发与无效 token 不发送;真实预览截图 `desktop-stats-model-usage.png`。
+
 ## 9. 验证
 
 ```powershell
@@ -361,8 +370,8 @@ node --check apps/desktop/src-tauri/shell/desktop-stats.js
 # 桌面小计划 steps 单测(MCP 层)
 apps/ai-service/.venv/Scripts/python.exe -m pytest apps/ai-service/tests/test_desktop_plan_steps.py -q -p no:cacheprovider
 
-# Web 语音接线单测
-pnpm --dir apps/web exec vitest run src/hooks/__tests__/use-realtime-voice.test.ts src/components/chat/__tests__/realtime-voice-portal.test.tsx
+# Web 语音接线与模型用量桥单测
+pnpm --dir apps/web exec vitest run src/hooks/__tests__/use-realtime-voice.test.ts src/components/chat/__tests__/realtime-voice-portal.test.tsx src/lib/__tests__/desktop-hud-usage.test.ts
 
 # API 择端测试
 pnpm --dir apps/api exec vitest run tests/agent-control-ui.test.ts

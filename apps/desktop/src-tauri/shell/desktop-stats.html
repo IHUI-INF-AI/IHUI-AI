@@ -95,8 +95,13 @@
     .rate-low { color: var(--red); }
     .empty { padding: 34px 16px 40px; text-align: center; color: var(--muted); font-size: 12px; line-height: 1.8; }
     .empty strong { display: block; color: #dfe8f4; font-size: 14px; margin-bottom: 4px; }
+    .model-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 6px 12px 10px; }
+    .model-stat { min-width: 0; padding: 6px 8px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); }
+    .model-stat span { display: block; font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .model-stat b { display: block; margin-top: 2px; font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .model-empty { padding: 0 12px 10px; font-size: 11px; color: var(--muted); }
     footer { font-size: 11px; color: var(--muted); line-height: 1.45; padding: 0 4px 0; }
-    @media (max-width: 720px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 720px) { .kpis, .model-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   </style>
 </head>
 <body>
@@ -108,7 +113,7 @@
       </div>
       <div class="header-chips">
         <span class="chip live"><span class="live-dot" id="live-dot"></span><span id="live-label">实时刷新</span></span>
-        <span class="chip">仅本机执行 · 零模型费用</span>
+        <span class="chip">本机执行统计 · 模型用量按真实上报</span>
       </div>
     </header>
 
@@ -146,6 +151,20 @@
       </div>
     </section>
 
+    <section class="card" aria-label="模型调用统计">
+      <div class="panel-title">
+        <h2>模型调用（真实上报）</h2>
+        <span id="model-note">等待对话上报</span>
+      </div>
+      <div class="model-stats">
+        <div class="model-stat"><span>调用次数</span><b id="model-calls">0</b></div>
+        <div class="model-stat"><span>输入 / 输出 token</span><b id="model-tokens">0 / 0</b></div>
+        <div class="model-stat"><span>平均首字 · 平均总耗时</span><b id="model-latency">—</b></div>
+        <div class="model-stat"><span>累计成本（上报值）</span><b id="model-cost">—</b></div>
+      </div>
+      <div class="model-empty" id="model-empty">还没有收到模型用量上报；在桌面端完成一次对话后，这里会显示后端返回的真实 token、首字与总耗时。</div>
+    </section>
+
     <section class="card" aria-label="按动作统计">
       <div class="panel-title">
         <h2>按动作统计</h2>
@@ -173,7 +192,7 @@
     </section>
 
     <footer>
-      统计口径：从本次桌面端启动起累计，所有经安全内核处理的桌面动作都计入（包括被模式挡下、用户取消与等待超时）；P95 由最近最多 256 条耗时样本计算。
+      统计口径：桌面动作从本次桌面端启动起累计，所有经安全内核处理的桌面动作都计入（包括被模式挡下、用户取消与等待超时）；P95 由最近最多 256 条耗时样本计算。模型用量只统计后端回复流实际返回的 usage 帧，成本缺失显示“—”而不是当作 0 元。
     </footer>
   </div>
   <script src="desktop-stats.js"></script>

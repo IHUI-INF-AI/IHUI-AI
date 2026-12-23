@@ -32,10 +32,9 @@ const NATIVE_MANIFEST = 'apps/desktop/src-tauri/src/native_bridge.rs'
 // 立因:这三条原本只由 Rust 托盘 match 分支直调,web 侧一条都不需要;李总定档"托盘只留
 // 偏好里勾选的项"后,「设为默认浏览器」搬到 设置 → 客户端卡,web 才第一次需要读状态/发起注册。
 // 它们是同一件事的三条生命周期命令(status/register/open_settings),不是三个新能力面。
-// 2026-12-23:增 read_opened_local_file(系统文件关联双击 → 主窗统一办公系统打开,
-// 仅读桌面壳登记白名单内文件),预算 31→32。
-// 2026-12-23:增 desktop_hud_voice_update / desktop_hud_voice_close(桌面协作条 HUD 语音态同步),
-// 预算 32→34;两枚是同一件事(语音态/关闭)的窄桥,不扩远程文件/键鼠等高危面。
+// 2026-12-23:增 desktop_hud_voice_update / desktop_hud_voice_close(桌面协作条 HUD 语音状态同步),
+// 预算 31→33;两枚是同一件事(语音态/关闭)的窄桥,不扩远程文件/键鼠等高危面。
+// 2026-12-24:增 desktop_hud_model_usage_update(对话流 usage 帧→桌面统计看板,仅数值),预算 33→34。
 const BRIDGE_BUDGET = 34
 
 function gitGrepLines(pattern, paths) {
@@ -68,7 +67,7 @@ function commandExistsInRust(name) {
   }
 }
 
-function readRegistryValues() {
+export function readRegistryValues() {
   const src = readWorktreeFile(ROOT, REGISTRY)
   const block = src.split('export const DESKTOP_COMMANDS')[1] ?? ''
   const values = []
@@ -79,13 +78,13 @@ function readRegistryValues() {
 }
 
 /** L07:壳侧 `BRIDGE_COMMANDS` 是握手清单真源,必须与 web 注册表逐名一致。 */
-function readNativeBridgeCommands() {
+export function readNativeBridgeCommands() {
   const src = readWorktreeFile(ROOT, NATIVE_MANIFEST)
   const block = (src.split('pub const BRIDGE_COMMANDS')[1] ?? '').split('];')[0]
   return [...block.matchAll(/"([a-z0-9_]+)"/g)].map((m) => m[1])
 }
 
-function main() {
+export function main() {
   const literals = gitGrepLines("invoke\\(\\s*['\"][a-z0-9_]+['\"]", ['apps/web/src']).filter(
     (line) => !line.startsWith(`${REGISTRY}:`),
   )

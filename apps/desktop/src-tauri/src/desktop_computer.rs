@@ -344,6 +344,168 @@ fn metrics_json_from(metrics: &HashMap<String, ActionMetric>, started_ms: u64) -
     })
 }
 
+/// 真实模型调用用量(来自后端回复流收尾处上报的 usage,不估算、不补零)。
+/// 只保留汇总与最近 256 条耗时样本,不落盘、不外传会话内容;成本缺报时保持 None。
+#[derive(Debug, Clone)]
+struct ModelUsageStats {
+    calls: u64,
+    prompt_tokens: u64,
+    completion_tokens: u64,
+    total_tokens: u64,
+    reasoning_tokens: u64,
+    reasoning_reported_calls: u64,
+    duration_total_ms: u64,
+    duration_samples: Vec<u64>,
+    first_token_total_ms: u64,
+    first_token_samples: Vec<u64>,
+    cost_total_usd: f64,
+    cost_reported_calls: u64,
+    cost_missing_calls: u64,
+    last_model: String,
+    started_ms: u64,
+}
+
+impl Default for ModelUsageStats {
+    fn default() -> Self {
+        Self {
+            calls: 0,
+            prompt_tokens: 0,
+            completion_tokens: 0,
+            total_tokens: 0,
+            reasoning_tokens: 0,
+            reasoning_reported_calls: 0,
+            duration_total_ms: 0,
+            duration_samples: Vec::new(),
+            first_token_total_ms: 0,
+            first_token_samples: Vec::new(),
+            cost_total_usd: 0.0,
+            cost_reported_calls: 0,
+            cost_missing_calls: 0,
+            last_model: String::new(),
+            started_ms: 0,
+        }
+    }
+}
+
+impl ModelUsageStats {
+    fn push_sample(samples: &mut Vec<u64>, value: u64) {
+        if samples.len() >= METRIC_SAMPLE_CAP {
+            samples.remove(0);
+        }
+        samples.push(value);
+    }
+
+    fn record(
+        &mut self,
+        prompt_tokens: u64,
+        completion_tokens: u64,
+        total_tokens: Option<u64>,
+        reasoning_tokens: Option<u64>,
+        duration_ms: Option<u64>,
+        first_token_ms: Option<u64>,
+        cost_usd: Option<f64>,
+        model: Option<&str>,
+        now: u64,
+    ) {
+        if self.started_ms == 0 {
+            self.started_ms = now;
+        }
+        self.calls = self.calls.saturating_add(1);
+        self.prompt_tokens = self.prompt_tokens.saturating_add(prompt_tokens);
+        self.completion_tokens = self.completion_tokens.saturating_add(completion_tokens);
+        let total = total_tokens.unwrap_or_else(|| prompt_tokens.saturating_add(completion_tokens));
+        self.total_tokens = self.total_tokens.saturating_add(total);
+        if let Some(reasoning) = reasoning_tokens {
+            self.reasoning_tokens = self.reasoning_tokens.saturating_add(reasoning);
+            self.reasoning_reported_calls = self.reasoning_reported_calls.saturating_add(1);
+        }
+        if let Some(duration) = duration_ms {
+            self.duration_total_ms = self.duration_total_ms.saturating_add(duration);
+            Self::push_sample(&mut self.duration_samples, duration);
+        }
+        if let Some(first) = first_token_ms {
+            self.first_token_total_ms = self.first_token_total_ms.saturating_add(first);
+            Self::push_sample(&mut self.first_token_samples, first);
+        }
+        if let Some(cost) = cost_usd.filter(|c| c.is_finite() && *c >= 0.0) {
+            self.cost_total_usd += cost;
+            self.cost_reported_calls = self.cost_reported_calls.saturating_add(1);
+        } else {
+            self.cost_missing_calls = self.cost_missing_calls.saturating_add(1);
+        }
+        if let Some(name) = model.map(str::trim).filter(|name| !name.is_empty()) {
+            self.last_model = name.chars().take(64).collect();
+        }
+    }
+
+    fn avg(samples: &[u64]) -> u64 {
+        if samples.is_empty() {
+            0
+        } else {
+            ((samples.iter().sum::<u64>() as f64) / (samples.len() as f64)).round() as u64
+        }
+    }
+
+    fn to_json(&self) -> Value {
+        let cost_usd = if self.cost_reported_calls > 0 {
+            json!((self.cost_total_usd * 1_000_000.0).round() / 1_000_000.0)
+        } else {
+            Value::Null
+        };
+        json!({
+            "sinceMs": self.started_ms,
+            "calls": self.calls,
+            "promptTokens": self.prompt_tokens,
+            "completionTokens": self.completion_tokens,
+            "totalTokens": self.total_tokens,
+            "reasoningTokens": self.reasoning_tokens,
+            "reasoningReportedCalls": self.reasoning_reported_calls,
+            "avgDurationMs": Self::avg(&self.duration_samples),
+            "p95DurationMs": percentile_ms(&self.duration_samples, 95),
+            "durationSamples": self.duration_samples.len(),
+            "avgFirstTokenMs": Self::avg(&self.first_token_samples),
+            "p95FirstTokenMs": percentile_ms(&self.first_token_samples, 95),
+            "firstTokenSamples": self.first_token_samples.len(),
+            "costUsd": cost_usd,
+            "costReportedCalls": self.cost_reported_calls,
+            "costMissingCalls": self.cost_missing_calls,
+            "lastModel": self.last_model,
+        })
+    }
+}
+
+/// 记录一条真实模型用量(由 Web 对话层在收到后端 usage 帧时调用,仅接受数值与模型名)。
+#[allow(clippy::too_many_arguments)]
+pub fn record_model_usage(
+    prompt_tokens: u64,
+    completion_tokens: u64,
+    total_tokens: Option<u64>,
+    reasoning_tokens: Option<u64>,
+    duration_ms: Option<u64>,
+    first_token_ms: Option<u64>,
+    cost_usd: Option<f64>,
+    model: Option<&str>,
+) -> Value {
+    let mut st = match state().lock() {
+        Ok(guard) => guard,
+        Err(_) => return json!({ "ok": false, "error": "state lock poisoned" }),
+    };
+    let now = now_ms();
+    st.model_usage.record(
+        prompt_tokens,
+        completion_tokens,
+        total_tokens,
+        reasoning_tokens,
+        duration_ms,
+        first_token_ms,
+        cost_usd,
+        model,
+        now,
+    );
+    let snapshot = st.model_usage.to_json();
+    json!({ "ok": true, "modelUsage": snapshot })
+}
+
 #[derive(Default)]
 struct LoopGuardState {
     digest: String,
@@ -410,6 +572,8 @@ struct RuntimeState {
     /// 桌面动作延迟与结果统计(按动作名累计,给 HUD/本地统计窗口展示)。
     metrics: HashMap<String, ActionMetric>,
     metrics_started_ms: u64,
+    /// 真实模型调用用量(输入/输出 token、首字与总耗时、可选成本),来自后端 usage 上报。
+    model_usage: ModelUsageStats,
 }
 
 static STATE: OnceLock<Mutex<RuntimeState>> = OnceLock::new();
@@ -639,6 +803,7 @@ pub fn status_json() -> Value {
             "repeatCount": st.loop_guard.count,
         },
         "metrics": metrics_json_from(&st.metrics, st.metrics_started_ms),
+        "modelUsage": st.model_usage.to_json(),
     })
 }
 
@@ -4275,5 +4440,61 @@ mod tests {
         assert_eq!(percentile_ms(&[], 95), 0);
         assert_eq!(percentile_ms(&[42], 95), 42);
         assert_eq!(percentile_ms(&[1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 95), 10);
+    }
+
+    #[test]
+    fn 模型用量汇总真实字段且缺报成本保持空() {
+        let mut stats = ModelUsageStats::default();
+        let empty = stats.to_json();
+        assert_eq!(empty["calls"], 0);
+        assert_eq!(empty["totalTokens"], 0);
+        assert_eq!(empty["avgDurationMs"], 0);
+        assert!(empty["costUsd"].is_null());
+        assert_eq!(empty["lastModel"], "");
+
+        stats.record(
+            120,
+            30,
+            None,
+            Some(12),
+            Some(800),
+            Some(200),
+            None,
+            Some(" deepseek-v4-flash "),
+            10_000,
+        );
+        stats.record(
+            200,
+            50,
+            Some(260),
+            None,
+            Some(1200),
+            None,
+            Some(0.0012),
+            Some("qwen3.5:4b"),
+            11_000,
+        );
+        let value = stats.to_json();
+        assert_eq!(value["sinceMs"], 10_000);
+        assert_eq!(value["calls"], 2);
+        assert_eq!(value["promptTokens"], 320);
+        assert_eq!(value["completionTokens"], 80);
+        assert_eq!(value["totalTokens"], 150 + 260);
+        assert_eq!(value["reasoningTokens"], 12);
+        assert_eq!(value["reasoningReportedCalls"], 1);
+        assert_eq!(value["avgDurationMs"], 1000);
+        assert_eq!(value["p95DurationMs"], 1200);
+        assert_eq!(value["durationSamples"], 2);
+        assert_eq!(value["avgFirstTokenMs"], 200);
+        assert_eq!(value["firstTokenSamples"], 1);
+        assert_eq!(value["costReportedCalls"], 1);
+        assert_eq!(value["costMissingCalls"], 1);
+        assert_eq!(value["costUsd"], 0.0012);
+        assert_eq!(value["lastModel"], "qwen3.5:4b");
+
+        let mut only_missing = ModelUsageStats::default();
+        only_missing.record(1, 1, Some(2), None, None, None, Some(f64::NAN), None, 1);
+        assert!(only_missing.to_json()["costUsd"].is_null());
+        assert_eq!(only_missing.to_json()["costMissingCalls"], 1);
     }
 }
