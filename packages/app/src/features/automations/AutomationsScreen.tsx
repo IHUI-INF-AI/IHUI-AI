@@ -6,7 +6,6 @@ import { useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import {
-  ICON_SIZES,
   FONT_WEIGHTS,
   type RnThemeTokens,
   rnSpacing,
@@ -23,13 +22,11 @@ import {
 import {
   badgeBox,
   cardSurface,
-  Loading,
-  Button,
   Tappable,
   Refreshable,
   badgeTextStyle,
 } from '@ihui/ui-native'
-import { ErrorToast } from '../../components/ErrorToast'
+import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 /** 自动化调度类型(字段对齐 @ihui/api-client AutomationScheduleType) */
 export type AutomationScheduleType = 'once' | 'recurring'
 
@@ -227,21 +224,18 @@ export function AutomationsScreen({
     renderEmpty ? (
       renderEmpty({ text, actionText: t('common.retry'), onAction: onRefresh })
     ) : (
-      <View style={styles.stateWrap}>
-        <ErrorToast message={text} />
-        <Button variant="outline" size="regular" onPress={onRefresh}>
-          <Text style={styles.outlineBtnText}>{t('common.retry')}</Text>
-        </Button>
-      </View>
+      <ErrorState
+        message={text}
+        onRetry={onRefresh}
+        retryLabel={t('common.retry')}
+        colorScheme={colorScheme}
+      />
     )
 
   if (loading) {
     return (
       renderLoading?.(t('common.loading')) ?? (
-        <View style={styles.stateWrap}>
-          <Loading size={ICON_SIZES.xl} color={tk.brand.DEFAULT} />
-          <Text style={styles.stateText}>{t('common.loading')}</Text>
-        </View>
+        <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
       )
     )
   }
@@ -423,23 +417,6 @@ function createStyles(tk: RnThemeTokens) {
         fontSize: rnType.label.size,
         lineHeight: rnType.label.lineHeight,
         color: tk.text.secondary,
-      },
-      stateWrap: {
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingVertical: rnSpacing['5xl'],
-        paddingHorizontal: rnSpacing['2xl'],
-        gap: rnSpacing.md,
-      },
-      stateText: {
-        fontSize: rnType.body.size,
-        lineHeight: rnType.body.lineHeight,
-        color: tk.text.secondary,
-      },
-      outlineBtnText: {
-        fontSize: rnType.body.size,
-        lineHeight: rnType.body.lineHeight,
-        color: tk.text.primary,
       },
     }),
     terminalBadgeBg,

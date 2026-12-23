@@ -37,7 +37,7 @@ import {
 import type { TFunction } from '@ihui/types'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { EmptyState, ErrorState } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { FieldError } from '../../components/FieldError'
 import { TextField } from '../../components/TextField'
@@ -366,7 +366,7 @@ export function GroupsScreen({
       ) : null}
 
       {loading ? (
-        <Loading size={ICON_SIZES.xl} style={styles.stateBox} color={tk.text.secondary} />
+        <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
       ) : error ? (
         <ErrorState
           dense
@@ -679,12 +679,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
       color: buttonForeground(tk, 'outline'),
-    },
-    stateBox: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: rnSpacing.sm,
-      paddingVertical: rnSpacing['5xl'],
     },
   })
 }

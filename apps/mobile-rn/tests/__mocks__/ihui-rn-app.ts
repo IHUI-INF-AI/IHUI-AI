@@ -151,8 +151,8 @@ export { SectionHeader } from '../../../../packages/app/src/components/SectionHe
 export type { SectionHeaderProps } from '../../../../packages/app/src/components/SectionHeader'
 // 2026-12-17:屏幕空态四件套已从共享包公开导出,替身必须镜像真实导出面,
 // 否则走别名的套件在取 EmptyState 时会抛 "No ... export is defined on the mock"。
-export { EmptyState } from '../../../../packages/app/src/components/ScreenStates'
-export type { EmptyStateProps } from '../../../../packages/app/src/components/ScreenStates'
+export { EmptyState, ScreenSkeleton } from '../../../../packages/app/src/components/ScreenStates'
+export type { EmptyStateProps, ScreenSkeletonProps } from '../../../../packages/app/src/components/ScreenStates'
 // 2026-10-30(票 L30756):回屏/回前台重取收口到共享层后,`useRefreshOnFocus` 薄壳从本包入口取
 // `useScreenReappear`。替身若漏这条出口,薄壳拿到 undefined ⇒ 20 枚消费屏挂载即崩。照上方
 // MoreLink/SectionHeader 同一条纪律:替身镜像真实导出面;但这一条**直连真源码**——它是纯 React
@@ -254,10 +254,7 @@ export { ModelPlazaScreen } from './model-plaza-mock'
  * "Element type is invalid"。
  */
 export { CategoryMenu } from '../../../../packages/app/src/components/category/CategoryMenu'
-export type {
-  CategoryItem,
-  CategoryMenuProps,
-} from '../../../../packages/app/src/components/category'
+export type { CategoryItem } from '../../../../packages/app/src/components/category/types'
 // 分段页签(全仓唯一「页面级切换」控件):同上方纪律 —— re-export 真实组件,不另写假实现。
 // 缺这条出口时,任何换用它的屏在用例里渲染到就是 "Element type is invalid: got: undefined"。
 export {
