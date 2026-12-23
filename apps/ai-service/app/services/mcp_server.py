@@ -8901,11 +8901,135 @@ async def _tool_desktop_run_steps(raw_steps: Any) -> dict[str, Any]:
     }
 
 
+async def _tool_desktop_run_goal(arguments: dict[str, Any]) -> dict[str, Any]:
+    """独立快判模型流式产出动作,凑齐一行就过安全门执行一步(Freefall 式)。
+
+    只复用现有 `_tool_desktop_act` 单步转发与 `_validate_desktop_plan` 校验,
+    不新增第二套桌面动作通道;模型拿不准、格式错、非法动作或某步失败立即停。
+    """
+    import app.services.desktop_fast_plan as fast_plan
+
+    args = dict(arguments or {})
+    goal = str(args.get("goal") or "").strip()
+    observation = str(args.get("observation") or "").strip()
+    if not goal or len(goal) > fast_plan.MAX_GOAL_CHARS:
+        return {
+            "tool": "desktop_act",
+            "ok": False,
+            "mode": "goal",
+            "error": f"goal 必填且最多 {fast_plan.MAX_GOAL_CHARS} 字",
+            "errorCode": "PARAM_INVALID",
+            "totalSteps": 0,
+            "completedSteps": 0,
+            "partial": False,
+            "steps": [],
+        }
+    executed: list[dict[str, Any]] = []
+    total_planned = 0
+    model = ""
+    pending_delay = 0.0
+
+    def failed(
+        error: str,
+        code: str,
+        *,
+        failed_action: str | None = None,
+        failed_step: int | None = None,
+        failed_entry: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        steps = [*executed, failed_entry] if failed_entry is not None else list(executed)
+        out: dict[str, Any] = {
+            "tool": "desktop_act",
+            "ok": False,
+            "mode": "goal",
+            "goal": goal,
+            "plannedBy": "fast",
+            "model": model,
+            "totalSteps": max(total_planned, len(steps)),
+            "completedSteps": len(executed),
+            "partial": bool(executed),
+            "error": error,
+            "errorCode": code,
+            "steps": steps,
+        }
+        index = failed_step if failed_step is not None else len(executed) + 1
+        if index > 0:
+            out["failedStep"] = index
+        if failed_action:
+            out["failedAction"] = failed_action
+        return out
+
+    try:
+        async for event in fast_plan.stream_desktop_plan(goal, observation=observation):
+            kind = str(event.get("type") or "")
+            if kind == "start":
+                model = str(event.get("model") or "")
+                continue
+            if kind != "step":
+                continue
+            raw_step = event.get("step")
+            plan, error = _validate_desktop_plan([raw_step])
+            if error:
+                throw_action = str(raw_step.get("action") or "") if isinstance(raw_step, dict) else ""
+                return failed(f"快判模型第 {total_planned + 1} 步不合法: {error}", "PARAM_INVALID", failed_action=throw_action, failed_step=total_planned + 1)
+            if pending_delay > 0:
+                await asyncio.sleep(pending_delay)
+                pending_delay = 0.0
+            item = plan[0]
+            action = item["action"]
+            total_planned += 1
+            result = await _tool_desktop_act({"action": action, **item["args"]})
+            ok = bool(result.get("ok"))
+            entry: dict[str, Any] = {"index": total_planned, "action": action, "ok": ok}
+            if ok:
+                if "result" in result:
+                    entry["result"] = result.get("result")
+                executed.append(entry)
+                pending_delay = item["delayMs"] / 1000.0
+                continue
+            entry["error"] = result.get("error") or f"第 {total_planned} 步执行失败"
+            entry["errorCode"] = result.get("errorCode") or "EXECUTION_FAILED"
+            return failed(entry["error"], entry["errorCode"], failed_action=action, failed_step=total_planned, failed_entry=entry)
+    except fast_plan.NotDesktopGoal as exc:
+        return failed(exc.message, exc.code)
+    except fast_plan.DesktopPlanError as exc:
+        return failed(exc.message, exc.code)
+    except Exception as exc:  # noqa: BLE001 - 流式规划异常必须如实回报,不能拖垮对话
+        return failed(f"快判模型规划失败: {str(exc)[:160]}", "PLAN_FAILED")
+    return {
+        "tool": "desktop_act",
+        "ok": True,
+        "mode": "goal",
+        "goal": goal,
+        "plannedBy": "fast",
+        "model": model,
+        "totalSteps": total_planned,
+        "completedSteps": len(executed),
+        "partial": False,
+        "steps": executed,
+    }
+
+
 async def _tool_desktop_act(arguments: dict[str, Any]) -> dict[str, Any]:
     """按白名单转发一条桌面动作或一小串步骤;未知动作直接拒绝,不转发给端侧。"""
     args = dict(arguments or {})
     has_steps = "steps" in args
+    has_goal = "goal" in args
     action = str(args.get("action", "") or "").strip()
+    if has_goal:
+        if has_steps or action:
+            return {
+                "tool": "desktop_act",
+                "ok": False,
+                "mode": "goal",
+                "error": "goal、action 与 steps 只能给一个:流式目标传 goal,单步传 action,小计划传 steps",
+                "errorCode": "PARAM_INVALID",
+                "totalSteps": 0,
+                "completedSteps": 0,
+                "partial": False,
+                "steps": [],
+            }
+        return await _tool_desktop_run_goal(args)
     if has_steps:
         if action:
             return {
@@ -18343,10 +18467,18 @@ _TOOLS: list[MCPTool] = [
     ),
     MCPTool(
         name="desktop_act",
-        description="在电脑上执行一步桌面操作,或一次提交最多 8 步的连续计划(打开安全白名单应用/切到指定窗口/最小化最大化关闭当前窗口/显示桌面/点击/拖拽/按控件标签或序号点击/输入/滚动/按键/剪贴板/屏幕标注/会话控制)。传 action 是单步,传 steps 是小计划:逐条过安全门、失败即停、高风险动作仍弹本机确认;可用 expectWindow 限定前台窗口,不匹配就不动手;可配 waitWindowMs(≤5000)等窗口出现再动手。何时用:已经看清界面、准备连续操作时;不要用:还没看清屏幕(先 desktop_observe),也不要操作网页页面(用 browser_* 动作)",
+        description="在电脑上执行一步桌面操作、一次提交最多 8 步的连续计划,或传 goal 让独立快判模型流式产出动作并逐条过安全门执行(打开安全白名单应用/切到指定窗口/最小化最大化关闭当前窗口/显示桌面/点击/拖拽/按控件标签或序号点击/输入/滚动/按键/剪贴板/屏幕标注/会话控制)。传 action 是单步,传 steps 是小计划,传 goal 是流式规划:逐条过安全门、失败即停、高风险动作仍弹本机确认;可用 expectWindow 限定前台窗口,不匹配就不动手;可配 waitWindowMs(≤5000)等窗口出现再动手。何时用:已经看清界面、准备连续操作时;不要用:还没看清屏幕(先 desktop_observe),也不要操作网页页面(用 browser_* 动作)",
         input_schema={
             "type": "object",
             "properties": {
+                "goal": {
+                    "type": "string",
+                    "description": "可选:一句自然语言桌面目标(最多500字),由独立快判模型(MASTER_FAST_MODEL)逐行流式输出最多8步动作并逐步执行;不能同时传 action/steps;拿不准或不是桌面操作会自动停",
+                },
+                "observation": {
+                    "type": "string",
+                    "description": "仅 goal 用,可选:当前屏幕/前台窗口的简短观察摘要(最多1500字),帮助快判模型写准坐标与控件标签",
+                },
                 "action": {
                     "type": "string",
                     "description": "单步桌面动作:screenshot_screen 截屏、mouse_move 移动(absolute=false 为相对移动)、mouse_click 点击(count 1-10 连点/双击)、mouse_drag 拖拽、launch_app 打开白名单应用、activate_window 切到指定窗口、minimize_window/maximize_window/close_window 窗口管理、show_desktop 显示桌面、click_label 按控件标签点击、click_index 按控件序号点击、keyboard_type 输入、mouse_scroll 滚动、keyboard_press 按键、keyboard_hotkey 组合键、active_window 前台窗口、clipboard_get/set 剪贴板、overlay_annotate 屏幕标注、session_status/resume/stop 会话控制;传 steps 时不要传 action",
@@ -18451,7 +18583,7 @@ _TOOLS: list[MCPTool] = [
                     "description": "可选,仅 click_label/click_index 用:最多等多少毫秒让目标控件出现(每 120ms 复查),超时仍返回 ELEMENT_NOT_FOUND;适合点按钮后等弹窗里的新控件",
                 },
             },
-            "anyOf": [{"required": ["action"]}, {"required": ["steps"]}],
+            "anyOf": [{"required": ["action"]}, {"required": ["steps"]}, {"required": ["goal"]}],
         },
     ),
     MCPTool(

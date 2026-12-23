@@ -383,6 +383,16 @@ HUD 本地口令条新增坐标点击口令,不调用模型即可按屏幕坐标
 - **口令链拆分修正**:`split_chain_segments` 不再拆分引号/括号内的逗号、分号与连接词,因此 `点击 (100, 200)，然后最小化窗口` 会正确拆成两步,不会把后半句吞掉。
 - **验证**:Rust `parses_coordinate_click_with_button_and_count`;相关安全内核单测 75 passed;动作契约守门 20 项。
 
+### 8.25 独立快判模型 + 流式规划 desktop_act(goal)(平台独占:Windows 桌面端)
+
+`desktop_act` 新增可选 `goal` 入参:由独立快判模型边生成边解析 JSON 动作行,每凑齐一行就过现有安全门执行一步,不再要求主模型一次看完整个计划或端侧新增第二套执行通道。
+
+- **模型复用**:`fast_plan_model()` 直接调用 `resolve_master_model("fast")`(优先 `MASTER_FAST_MODEL`),底层复用 `llm_gateway.astream(temperature=0, max_tokens=700)`,不新建模型配置或网关。
+- **流式解析**:`stream_desktop_plan` 先发 `start` 事件,按换行切分模型增量;忽略空行与代码围栏;`{"desktop":false,"reason":"..."}` 抛 `NOT_DESKTOP_GOAL`;非法 JSON、缺 `action`、嵌套 `steps`、超过 8 步、无任何动作分别给出 `PLAN_FORMAT_INVALID`/`PLAN_TOO_MANY_STEPS`/`PLAN_EMPTY`;`session_resume`/`session_stop` 与会话控制动作一律拒绝(`PLAN_ACTION_BLOCKED`),动作必须在 `_DESKTOP_ACT_ALLOWED_ACTIONS` 内。
+- **逐条过安全门与失败即停**:`_tool_desktop_run_goal` 每收到一步先复用 `_validate_desktop_plan([step])` 复核参数,再调用 `_tool_desktop_act({action, ...})` 走既有总开关、隐私拦截、`expectWindow`、四档模式与本机确认;某步失败、格式错或模型异常立即停止,返回 `{mode:"goal", plannedBy:"fast", model, totalSteps, completedSteps, partial, failedStep, failedAction, errorCode, steps}`;`completedSteps` 只计已成功步数,失败步保留在 `steps` 尾部,上一步的 `delayMs` 只在其成功且确有待执行下一步时生效。
+- **参数互斥**:`goal` 不能同时与 `action`/`steps` 出现,否则返回 `PARAM_INVALID`;goal 1–500 字,observation 最多 1500 字。
+- **验证**:`test_desktop_fast_plan.py` 覆盖快档模型选择、跨分片按行解析、非桌面目标拒绝、格式/非法动作/超 8 步/空计划、逐条执行与失败即停、参数冲突、schema 暴露与网关复用;桌面相关 Python 测试合计 27 passed。
+
 ## 9. 验证
 
 ```powershell
