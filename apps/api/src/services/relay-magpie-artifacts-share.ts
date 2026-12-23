@@ -29,6 +29,7 @@ import {
   artifactUrlBase,
   artifactsDir,
   artifactFolder,
+  deleteArtifact,
   publishArtifact,
   readArtifactMeta,
   type ArtifactMeta,
@@ -1536,6 +1537,7 @@ export async function importSharedArtifact(
         { assetId: asset.id, ...(asset.created ? { created: asset.created } : {}) },
       )
     } catch (e) {
+      await deleteArtifact(published.meta.id, env).catch(() => {})
       const why = e instanceof Error ? e.message : String(e)
       throw new ArtifactError('share_failed', `couldn't copy the shared asset ${asset.id}: ${why}`)
     }

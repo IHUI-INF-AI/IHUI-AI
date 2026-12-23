@@ -2854,3 +2854,11 @@
 - **验证读数**：`relay-magpie-artifacts-share.test.ts`、`relay-magpie-artifacts-mcp.test.ts`、`relay-magpie-own-mcp.test.ts` 合计 **3 文件 19/19 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `listArtifactAssets`、`readArtifactAsset`、`uploadArtifactAsset` 与 `publishArtifact`；只在 `uploadArtifactAsset` 原地增加可选参数与在分享服务原地扩展 bundle 字段，没有新增资产存储或第二套导入引擎。
 - **边界说明**：bundle 资产与页面文件共享 32 MB 分享上限，超限报 `too_large`；已删除但仍在清单里的资产被跳过；导入资产沿用原 ID 只在新建副本里安全使用，重复 ID 会被上传入口拒绝；其余历史未完成项不变。
+
+### 第 423 批（2026-12-24）：分享导入资产失败时回滚半成品副本
+
+- **缺口与目标**：第 422 批在 `publishArtifact` 创建导入副本后才逐个还原分享资产；若资产内容类型非法、超出配额或写盘失败，导入会抛错但留下一个页面已发布、资产不完整的半成品制品。本批补齐失败回滚边界。
+- **实现**：`relay-magpie-artifacts-share.ts` 的 `importSharedArtifact` 资产还原 `catch` 中复用既有 `deleteArtifact` 删除刚创建的制品（清理失败本身不覆盖原始错误），再抛 `share_failed`；`tests/relay-magpie-artifacts-share.test.ts` 新增用例，用假 `fetch` 返回带不支持内容类型的资产，断言导入报错且产物目录没有残留 `meta.json`。
+- **验证读数**：`relay-magpie-artifacts-share.test.ts`、`relay-magpie-artifacts-mcp.test.ts`、`relay-magpie-own-mcp.test.ts` 合计 **3 文件 20/20 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：直接复用既有 `deleteArtifact` 与 `publishArtifact`，只在导入失败分支增加回滚调用，未新建清理逻辑。
+- **边界说明**：回滚只删除本次新生成的导入副本，不影响来源分享和作者制品；若清理自身失败，保留原始资产复制错误信息；其余历史未完成项不变。

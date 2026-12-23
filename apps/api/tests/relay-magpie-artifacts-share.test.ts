@@ -1,10 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import Fastify from 'fastify'
 import magpieArtifactsPageRoutes from '../src/routes/magpie-artifacts-page.js'
-import { publishArtifact, readArtifactMeta } from '../src/services/relay-magpie-artifacts.js'
+import {
+  artifactsDir,
+  publishArtifact,
+  readArtifactMeta,
+} from '../src/services/relay-magpie-artifacts.js'
 import { callArtifactsMcpTool } from '../src/services/relay-magpie-artifacts-mcp.js'
 import {
   listArtifactAssets,
@@ -14,6 +18,7 @@ import {
 import {
   createShareInviteLink,
   fetchShareBundle,
+  importSharedArtifact,
   parseShareUrl,
   readShareBundle,
   resolveSharedArtifact,
@@ -337,6 +342,45 @@ describe('self-hosted share site, bundles and import', () => {
     } finally {
       await server.close()
     }
+  })
+
+  it('removes the half-created artifact when a shared asset cannot be copied', async () => {
+    process.env.RELAY_MAGPIE_PUBLIC_URL = 'https://share.example'
+    const fakeFetch = (async () =>
+      new Response(
+        JSON.stringify({
+          title: 'Broken assets',
+          description: '',
+          version: 1,
+          capabilities: {},
+          files: [
+            {
+              path: 'index.html',
+              contentBase64: Buffer.from('<h1>broken</h1>').toString('base64'),
+            },
+          ],
+          assets: [
+            {
+              id: 'a'.repeat(40),
+              contentType: 'application/x-msdownload',
+              contentBase64: Buffer.from('nope').toString('base64'),
+            },
+          ],
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      )) as typeof fetch
+
+    await expect(
+      importSharedArtifact(
+        'https://share.example/s/aaaaaaaaaaaaaaaaaaaa',
+        '',
+        undefined,
+        process.env,
+        fakeFetch,
+      ),
+    ).rejects.toThrow(/couldn't copy the shared asset/)
+    const dir = artifactsDir()
+    expect(readdirSync(dir).filter((name) => existsSync(join(dir, name, 'meta.json')))).toEqual([])
   })
 
   it('enforces invited-only access, invite tokens, usage limits and view compatibility', async () => {
