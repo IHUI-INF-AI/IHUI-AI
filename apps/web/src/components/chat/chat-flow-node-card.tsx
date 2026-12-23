@@ -6,11 +6,20 @@
 
 import * as React from 'react'
 import { Button } from '@ihui/ui-react'
+import { useTranslations } from 'next-intl'
 import type { InlineDiffInfo } from '@/components/ai/types'
 import { MarkdownStream } from '@/components/ai/markdown-stream'
 import { cn } from '@/lib/utils'
-import { toolStatusLabel, KIND_LABEL } from './chat-flow-canvas-model'
 import type { FlowNode } from './chat-flow-canvas-model'
+
+const KIND_KEY: Record<FlowNode['kind'], string> = {
+  user: 'flow.kindUser',
+  reasoning: 'flow.kindReasoning',
+  tool: 'flow.kindTool',
+  output: 'flow.kindOutput',
+  pending: 'flow.kindPending',
+  error: 'flow.kindError',
+}
 
 interface FlowNodeCardProps {
   node: FlowNode
@@ -31,10 +40,40 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
   onApplyDiff,
   onRejectDiff,
 }: FlowNodeCardProps) {
+  const t = useTranslations('chat')
   const tc = node.toolCall
   const diffInfo = tc?.diffInfo
   const applyStatus = tc?.applyStatus ?? diffInfo?.applyStatus ?? 'pending'
   const isStreamingNode = Boolean(node.streaming)
+  const blockMatch = /-(?:u|c)-(\d+)$/.exec(node.id)
+  const blockIndex = blockMatch ? Number(blockMatch[1]) : 0
+  const nodeTitle =
+    node.kind === 'tool'
+      ? node.title || t('flow.titleToolFallback')
+      : node.kind === 'user'
+        ? blockIndex === 0
+          ? t('flow.titleUser')
+          : t('flow.titleUserCont', { index: blockIndex + 1 })
+        : node.kind === 'reasoning'
+          ? t('flow.titleReasoning')
+          : node.kind === 'output'
+            ? blockIndex === 0
+              ? t('flow.titleOutput')
+              : t('flow.titleOutputCont', { index: blockIndex + 1 })
+            : node.kind === 'error'
+              ? t('flow.titleError')
+              : t('flow.titlePending')
+  const statusLabel = tc
+    ? tc.status === 'running'
+      ? t('flow.toolRunning')
+      : tc.status === 'error' || tc.isError
+        ? t('flow.toolFailed')
+        : tc.status === 'cancelled'
+          ? t('flow.toolCancelled')
+          : tc.retryCount && tc.retryCount > 0
+            ? t('flow.toolCompletedRetry', { count: tc.retryCount })
+            : t('flow.toolCompleted')
+    : ''
 
   return (
     <article
@@ -75,13 +114,13 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
               node.kind === 'pending' && 'bg-muted text-muted-foreground',
             )}
           >
-            {KIND_LABEL[node.kind]}
+            {t(KIND_KEY[node.kind])}
           </span>
-          <span className="min-w-0 truncate text-label font-medium">{node.title}</span>
+          <span className="min-w-0 truncate text-label font-medium">{nodeTitle}</span>
           {isStreamingNode && (
             <span className="inline-flex shrink-0 items-center gap-1 text-size-caption text-primary">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
-              {node.kind === 'tool' ? '执行中' : '流式输出中'}
+              {node.kind === 'tool' ? t('flow.running') : t('flow.streamingOutput')}
             </span>
           )}
           {node.time && (
@@ -98,10 +137,10 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
                   type="button"
                   size="2xs"
                   variant="ghost"
-                  aria-label="引用到输入框"
+                  aria-label={t('flow.quoteAria')}
                   onClick={() => onQuote(node.text)}
                 >
-                  引用
+                  {t('flow.quote')}
                 </Button>
               )}
             <Button
@@ -111,7 +150,7 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
               className="shrink-0"
               onClick={() => onCopy(node)}
             >
-              {copied ? '已复制' : '复制'}
+              {copied ? t('flow.copied') : t('copy')}
             </Button>
           </div>
         )}
@@ -130,7 +169,7 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
               style={{ animationDelay: '300ms' }}
             />
           </span>
-          等待模型输出，下一段内容会自动落成新的框…
+          {t('flow.pendingHint')}
         </div>
       )}
 
@@ -149,7 +188,7 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
           data-flow-selectable="true"
           className="mt-2 cursor-text select-text whitespace-pre-wrap break-words text-body leading-relaxed"
         >
-          {node.text || '（空输入）'}
+          {node.text || t('flow.emptyInput')}
         </div>
       )}
 
@@ -165,7 +204,7 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
                 tc.status === 'cancelled' && 'bg-muted text-muted-foreground',
               )}
             >
-              {toolStatusLabel(tc)}
+              {statusLabel}
             </span>
             {typeof tc.durationMs === 'number' && tc.durationMs >= 0 && (
               <span className="tabular-nums">{Math.round(tc.durationMs)} ms</span>
@@ -182,12 +221,12 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
           {diffInfo && node.messageId && (
             <div className="flex flex-wrap items-center gap-1.5" data-flow-no-pan>
               <span className="min-w-0 truncate text-size-caption text-muted-foreground">
-                修改文件：{diffInfo.file_path || '代码文件'}
+                {t('flow.modifiedFile', { file: diffInfo.file_path || t('flow.codeFile') })}
               </span>
               {applyStatus === 'applied' ? (
-                <span className="text-size-caption text-primary">已应用</span>
+                <span className="text-size-caption text-primary">{t('flow.applied')}</span>
               ) : applyStatus === 'rejected' ? (
-                <span className="text-size-caption text-muted-foreground">已拒绝</span>
+                <span className="text-size-caption text-muted-foreground">{t('flow.rejected')}</span>
               ) : (
                 <>
                   <Button
@@ -196,7 +235,7 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
                     variant="outline"
                     onClick={() => void onApplyDiff?.(node.messageId ?? '', tc.id, diffInfo)}
                   >
-                    应用改动
+                    {t('flow.applyChanges')}
                   </Button>
                   <Button
                     type="button"
@@ -204,7 +243,7 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
                     variant="ghost"
                     onClick={() => onRejectDiff?.(node.messageId ?? '', tc.id)}
                   >
-                    拒绝
+                    {t('flow.reject')}
                   </Button>
                 </>
               )}
