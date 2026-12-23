@@ -56,6 +56,7 @@ import { PageShell } from '@/components/common'
 
 export default function SettingsPage() {
   const t = useTranslations('settings')
+  const tTenantApps = useTranslations('tenantApps')
   const locale = useLocale()
   const [collapsed, setCollapsed] = useSidebarCollapsed()
 
@@ -114,10 +115,8 @@ export default function SettingsPage() {
               >
                 <Building2 className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
-                  <div className="text-body font-medium">企业应用凭据</div>
-                  <p className="mt-0.5 meta-text">
-                    飞书/钉钉/企微/微信自建应用按租户隔离，终端成员扫码接入
-                  </p>
+                  <div className="text-body font-medium">{tTenantApps('title')}</div>
+                  <p className="mt-0.5 meta-text">{tTenantApps('entryDesc')}</p>
                 </div>
                 <ChevronRight
                   className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"

@@ -17216,7 +17216,9 @@
       "searchHistory": "Search history",
       "subtitle": "Manage your personal data: export, portability and erasure",
       "title": "Data Rights",
-      "userInfo": "Profile"
+      "userInfo": "Profile",
+      "exportFailed": "Failed to export data",
+      "portabilityFailed": "Portability request failed"
     },
     "groups": {
       "title": "My Groups",
@@ -22479,7 +22481,7 @@
     "adminBackupJobs": "Backup jobs",
     "developerErrorCodes": "API error codes",
     "developerBenefits": "API Benefits",
-    "invoices": "Invoices",
+    "invoices": "Billing & Invoices",
     "purchase": "Buy API",
     "availableChannels": "Available channels",
     "agentTeams": "Agent Teams",
@@ -25074,7 +25076,7 @@
     "billingPageInfo": "Page {page}/{totalPages}",
     "billingPrev": "Previous",
     "billingStatus": "Status",
-    "billingTitle": "Billing Management",
+    "billingTitle": "Billing & Invoices",
     "billingTotal": "{count} total",
     "cacheCleanButton": "Clear Cache",
     "cacheCleanDesc": "Clear WebView2 cache to free up disk space (restart recommended after cleanup)",
@@ -25690,7 +25692,8 @@
     "dataExportLoginRequired": "Please sign in to export your personal data",
     "billing": {
       "loginRequired": "Sign in to view billing rules, usage, and invoices"
-    }
+    },
+    "operationFailedRetry": "Operation failed. Please try again later."
   },
   "shareContentPage": {
     "aiGenerated": "Zhihui AI Generated",
@@ -37514,7 +37517,8 @@
     "fieldRobotMode": "Robot receive mode (STREAM/HTTP)",
     "sourceTenant": "Independent application of this tenant",
     "sourcePlatformEnv": "Platform environment credentials (default tenant only)",
-    "sourceNone": "Not configured"
+    "sourceNone": "Not configured",
+    "entryDesc": "Bring your own Feishu, DingTalk, WeCom, and WeChat apps per tenant, with QR onboarding for members."
   },
   "registryPage": {
     "all": "all",

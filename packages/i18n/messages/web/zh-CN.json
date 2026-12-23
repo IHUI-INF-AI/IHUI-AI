@@ -17241,7 +17241,9 @@
       "searchHistory": "搜索历史",
       "subtitle": "管理你的个人数据：导出、转移与擦除",
       "title": "数据权利",
-      "userInfo": "账户信息"
+      "userInfo": "账户信息",
+      "exportFailed": "数据导出失败",
+      "portabilityFailed": "数据可携带性请求失败"
     },
     "groups": {
       "title": "我的群组",
@@ -22504,7 +22506,7 @@
     "adminBackupJobs": "备份作业",
     "developerErrorCodes": "API 错误码",
     "developerBenefits": "权益中心",
-    "invoices": "发票管理",
+    "invoices": "账单与发票",
     "purchase": "购买 API",
     "availableChannels": "可用渠道",
     "agentTeams": "智能体团队",
@@ -25099,7 +25101,7 @@
     "billingPageInfo": "第 {page}/{totalPages} 页",
     "billingPrev": "上一页",
     "billingStatus": "状态",
-    "billingTitle": "账单管理",
+    "billingTitle": "账单与发票",
     "billingTotal": "共 {count} 条",
     "cacheCleanButton": "清理缓存",
     "cacheCleanDesc": "清理 WebView2 缓存以释放磁盘空间(清理后建议重启应用)",
@@ -25715,7 +25717,8 @@
     "dataExportLoginRequired": "请先登录后导出个人数据",
     "billing": {
       "loginRequired": "登录后查看计费规则、用量与发票记录"
-    }
+    },
+    "operationFailedRetry": "操作失败，请稍后重试"
   },
   "shareContentPage": {
     "aiGenerated": "智汇 AI 生成",
@@ -37280,7 +37283,8 @@
     "fieldRobotMode": "机器人接收模式（STREAM/HTTP）",
     "sourceTenant": "本租户独立应用",
     "sourcePlatformEnv": "平台环境凭据（仅默认租户）",
-    "sourceNone": "未配置"
+    "sourceNone": "未配置",
+    "entryDesc": "飞书/钉钉/企微/微信自建应用按租户隔离，终端成员扫码接入"
   },
   "registryPage": {
     "all": "全部",

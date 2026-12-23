@@ -17250,7 +17250,9 @@
       "searchHistory": "検索履歴",
       "subtitle": "個人データの管理：エクスポート・転送・消去",
       "title": "データ権利",
-      "userInfo": "プロフィール"
+      "userInfo": "プロフィール",
+      "exportFailed": "データのエクスポートに失敗しました",
+      "portabilityFailed": "データポータビリティのリクエストに失敗しました"
     },
     "groups": {
       "title": "マイグループ",
@@ -22301,7 +22303,7 @@
     "adminBackupJobs": "バックアップ",
     "developerErrorCodes": "API エラーコード",
     "developerBenefits": "API 特典",
-    "invoices": "請求書管理",
+    "invoices": "請求と請求書",
     "purchase": "API 購入",
     "availableChannels": "利用可能なチャネル",
     "agentTeams": "エージェントチーム",
@@ -24898,7 +24900,7 @@
     "billingPageInfo": "{page}/{totalPages} ページ",
     "billingPrev": "前へ",
     "billingStatus": "ステータス",
-    "billingTitle": "請求管理",
+    "billingTitle": "請求と請求書",
     "billingTotal": "全 {count} 件",
     "cacheCleanButton": "キャッシュをクリア",
     "cacheCleanDesc": "WebView2 キャッシュをクリアしてディスク容量を解放(クリア後アプリの再起動を推奨)",
@@ -25514,7 +25516,8 @@
     "dataExportLoginRequired": "個人データをエクスポートするにはログインしてください",
     "billing": {
       "loginRequired": "ログインすると料金ルール、利用量、請求書を確認できます"
-    }
+    },
+    "operationFailedRetry": "操作に失敗しました。後でもう一度お試しください。"
   },
   "shareContentPage": {
     "aiGenerated": "Zhihui AI 生成",
@@ -37518,7 +37521,8 @@
     "fieldRobotMode": "ロボット受信モード(STREAM/HTTP)",
     "sourceTenant": "このテナントの独自のアプリケーション",
     "sourcePlatformEnv": "プラットフォーム環境の認証情報 (デフォルトのテナントのみ)",
-    "sourceNone": "未設定"
+    "sourceNone": "未設定",
+    "entryDesc": "Feishu、DingTalk、WeCom、WeChat の自社アプリをテナントごとに分離し、メンバーは QR コードで参加します。"
   },
   "registryPage": {
     "all": "全て",
