@@ -55,6 +55,7 @@ export interface ArtifactRuntimeConfig {
   pinned: boolean
   home: string
   viewer: { id: string; name: string; owner: boolean; guest: boolean }
+  theme?: string
 }
 
 export class ArtifactRuntimeError extends Error {
@@ -352,6 +353,13 @@ export const ARTIFACT_RUNTIME_JS = String.raw`(function(){
 "use strict";
 if(window.claude&&window.claude.use)return;
 var C=window.__MAGPIE_ARTIFACT__||{};
+var themeSet=false;
+function applyTheme(t){
+  var root=document.documentElement;if(!root)return;
+  if(t==="light"||t==="dark"){root.dataset.theme=t;root.style.colorScheme=t;themeSet=true}
+  else if(themeSet){delete root.dataset.theme;root.style.colorScheme="";themeSet=false}
+}
+applyTheme(C.theme);
 function freeze(o){return Object.freeze(o)}
 function mkErr(name,code,msg,more){var e=new Error(msg||code);e.name=name;e.code=code;if(more)for(var k in more)if(Object.prototype.hasOwnProperty.call(more,k))e[k]=more[k];return e}
 function post(what,body){
@@ -602,6 +610,7 @@ function onWindowMessage(e){
     return;
   }
   if(d.t==="comment-mode"){commentMode=!!d.on;return}
+  if(d.t==="theme"){applyTheme(d.theme);return}
   if(d.t==="pins"){
     pinsList=Array.isArray(d.list)?d.list.slice(0,500).filter(function(p){return p&&typeof p==="object"&&typeof p.id==="string"&&typeof p.path==="string"&&typeof p.x==="number"&&typeof p.y==="number"}).map(function(p){return {id:p.id,path:p.path,x:clamp01(p.x),y:clamp01(p.y)}}):[];
     placePins();return;
