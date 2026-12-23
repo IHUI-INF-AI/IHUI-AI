@@ -5,7 +5,7 @@
  * artifact_data / share_artifact / delete_artifact。存储与数据面复用 relay-magpie-artifacts。
  * 本批支持静态页面版本、辅助文件、项目数据 db、内嵌页面运行时（db/user/permissions/artifact/assets）与资产；usemagpie.ai 分享与其他页面能力不在本部署内，如实拒绝/说明。
  */
-import { statSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { extname, isAbsolute, resolve } from 'node:path'
 import {
   isMcpRecord,
@@ -25,6 +25,8 @@ import {
   parseArtifactRef,
   publishArtifact,
   readArtifact,
+  readArtifactMeta,
+  resolveArtifactLocalPath,
   setArtifactMeta,
   type ArtifactFileEdit,
   type ArtifactMetaPatch,
@@ -38,6 +40,17 @@ import {
   renderTypeStarter,
   typeCapabilities,
 } from './relay-magpie-artifacts-types.js'
+import {
+  ARTIFACT_MAX_ASSET,
+  ArtifactRuntimeError,
+  artifactAssetMimeForPath,
+  artifactAssetRefId,
+  copyArtifactAsset,
+  deleteArtifactAsset,
+  listArtifactAssets,
+  readArtifactAsset,
+  uploadArtifactAsset,
+} from './relay-magpie-artifacts-runtime.js'
 import {
   endpointConfigOfVersion,
   invokeArtifactEndpoint,
@@ -170,6 +183,36 @@ export const ARTIFACTS_MCP_TOOLS = [
           type: 'boolean',
           description: 'Pin or unpin the artifact',
         },
+        asset: {
+          type: 'boolean',
+          description: 'Upload file_path/file_paths or copy from_id/asset_ids to /_blob/',
+        },
+        file_paths: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Up to 32 local files to upload when asset:true',
+        },
+        from_id: {
+          type: 'string',
+          description: 'Source artifact id/URL to copy asset_ids from',
+        },
+        from_url: {
+          type: 'string',
+          description: 'Alias of from_id: source artifact URL to copy asset_ids from',
+        },
+        asset_ids: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Asset IDs to copy from from_id (up to 32)',
+        },
+        asset_id: {
+          type: 'string',
+          description: 'Single asset ID to copy from from_id',
+        },
+        content_type: {
+          type: 'string',
+          description: 'Override MIME type when uploading asset:true',
+        },
       },
       additionalProperties: false,
     },
@@ -200,12 +243,16 @@ export const ARTIFACTS_MCP_TOOLS = [
     name: 'read_artifact',
     title: 'Read artifact',
     description:
-      'Reads an artifact: what it is, its versions and files, its capabilities and data count, and the page as published (or one of its files, with path). Read one before changing it.',
+      'Reads an artifact: what it is, its versions and files, its capabilities and data count, and the page as published (or one of its files, with path; or one uploaded /_blob/ asset, with asset_id). Read one before changing it.',
     inputSchema: {
       type: 'object',
       properties: {
         id: refSchema,
         path: { type: 'string', description: 'One of its files instead of the page' },
+        asset_id: {
+          type: 'string',
+          description: 'Read an uploaded /_blob/ asset instead of a version file',
+        },
         version: {
           type: 'integer',
           minimum: 1,
@@ -338,10 +385,21 @@ export const ARTIFACTS_MCP_TOOLS = [
     name: 'delete_artifact',
     title: 'Delete artifact',
     description:
-      'Deletes an artifact and every version of it, for good. Only when the user asks for that artifact to be deleted.',
+      'Deletes an artifact and every version of it for good, OR with asset_id/asset_ids deletes only those uploaded /_blob/ assets from the artifact. Only when the user asks for that.',
     inputSchema: {
       type: 'object',
-      properties: { id: refSchema },
+      properties: {
+        id: refSchema,
+        asset_id: {
+          type: 'string',
+          description: 'Delete only this /_blob/ asset instead of the artifact',
+        },
+        asset_ids: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Delete only these /_blob/ assets instead of the artifact',
+        },
+      },
       required: ['id'],
       additionalProperties: false,
     },
@@ -352,7 +410,7 @@ const ARTIFACT_GUIDE_TEXT = [
   '# Magpie Artifacts capabilities guide',
   '',
   'Publish declares capabilities as an object, e.g. {"db": {}}. Omitting capabilities on an update keeps the previous version; {} clears them.',
-  'publish_artifact updates can pass edits [{path?, old_str, new_str, replace_all?}] (up to 100 targeted replacements against the latest page/files without resending the page), force/overwrite_unread to bypass version locks, root as the base folder for relative file_path/files paths, and icon/session_context/pin for artifact-level metadata. Passing an existing id with only metadata fields (icon, session_context, pin, title, description) updates metadata without creating a version; empty strings clear icon/session_context.',
+  'publish_artifact updates can pass edits [{path?, old_str, new_str, replace_all?}] (up to 100 targeted replacements against the latest page/files without resending the page), force/overwrite_unread to bypass version locks, root as the base folder for relative file_path/files paths, and icon/session_context/pin for artifact-level metadata. passing an existing id with only metadata fields (icon, session_context, pin, title, description) updates metadata without creating a version; empty strings clear icon/session_context. With asset:true, publish_artifact uploads local files from file_path/file_paths (up to 32, inferred MIME from extension or content_type override) or copies assets from another artifact with from_id/from_url + asset_ids, returning the new /_blob/ ids and asset usage; files entries also accept {"artifact": "<id-or-url>", "path": "file-or-index.html", "version": n} to copy a file from another artifact version. delete_artifact with asset_id/asset_ids deletes only those assets; without them it deletes the whole artifact.',
   'This deployment serves pages in a sandboxed opaque origin and stores pages/files/versions/assets/data on this computer. Pages opened by navigation get window.claude.use() with db, user, permissions, artifact (alias self), assets, room, network, paste, comments, downloads, files, mcp, dictation, tts, sample, embed, reads, trace, endpoints, server, session, call, desktop and ui (notifications is accepted as a declared but unserved capability and resolves null); window.claude also carries non-enumerable claude.hot for hot-reload state handoff across version updates (snapshot/ready/accept/restart, data and scroll/focus restoration); the agent/owner can also read and write `db` data through artifact_data.',
   'Offline bundled libraries (served from this gateway, no internet required): /a/_libs/chart.js (Chart / MagpieChart), /a/_libs/grid.js (MagpieGrid), /a/_libs/grid.css, /a/_libs/mermaid.js (mermaid / MagpieMermaid), /a/_libs/marked.js (safe marked / MagpieMarked), /a/_libs/fonts.css with /a/_libs/inter.woff2, dm-sans.woff2 and space-grotesk.woff2, plus /a/_libs/manifest.json (and any extra files placed in the artifacts _libs directory).',
   'Built-in Artifact Types Ecosystem: publish_artifact accepts type "docs", "slides", "design", "sheets", "data", "whiteboard" or "3d" for a new artifact to seed an interactive offline starter app with recommended capabilities and offline libs/fonts; artifact_guide accepts {"type": "<id>" | "all"} (or capabilities ["types"]) to inspect their manifests.',
@@ -458,10 +516,27 @@ function parseFiles(raw: unknown): ArtifactPublishInput['files'] | undefined {
     if (typeof o.text === 'string') out[path] = { text: o.text }
     else if (typeof o.base64 === 'string') out[path] = { base64: o.base64 }
     else if (typeof o.from === 'string') out[path] = { from: o.from }
-    else
+    else if (typeof o.artifact === 'string' && typeof o.path === 'string') {
+      const verRaw = o.version !== undefined ? o.version : o.ver
+      if (
+        verRaw !== undefined &&
+        verRaw !== null &&
+        (typeof verRaw !== 'number' || !Number.isInteger(verRaw) || verRaw < 1)
+      ) {
+        throw new ArtifactError(
+          'bad_request',
+          `files[${JSON.stringify(path)}]: version must be a positive integer`,
+        )
+      }
+      out[path] = {
+        artifact: o.artifact,
+        path: o.path,
+        ...(typeof verRaw === 'number' ? { version: verRaw } : {}),
+      }
+    } else
       throw new ArtifactError(
         'bad_file',
-        `files[${JSON.stringify(path)}] must be a path, {text}, {base64}, or null`,
+        `files[${JSON.stringify(path)}] must be a path, {text}, {base64}, {artifact, path, version?}, or null`,
       )
   }
   return out
@@ -571,6 +646,7 @@ export async function callArtifactsMcpTool(
     return textResult(`unknown artifacts tool: ${toolName}`, undefined, true)
   } catch (e) {
     if (e instanceof ArtifactError) return textResult(e.message, { code: e.code }, true)
+    if (e instanceof ArtifactRuntimeError) return textResult(e.message, { code: e.code }, true)
     return textResult(errorText(e), undefined, true)
   }
 }
@@ -598,6 +674,7 @@ function callerWithRoot(args: Record<string, unknown>, caller: ArtifactsCaller):
 
 async function runPublish(args: Record<string, unknown>, caller: ArtifactsCaller) {
   const effectiveCaller = callerWithRoot(args, caller)
+  if (parseBool(args, 'asset') === true) return await runPublishAsset(args, effectiveCaller)
   const edits = parseEdits(args.edits)
   const hasHtml = args.html !== undefined && args.html !== null
   const filePathArg = str(args, 'file_path')
@@ -725,6 +802,155 @@ async function runPublish(args: Record<string, unknown>, caller: ArtifactsCaller
   })
 }
 
+function parseAssetIds(args: Record<string, unknown>): string[] {
+  const out: string[] = []
+  if (args.asset_ids !== undefined && args.asset_ids !== null) {
+    if (!Array.isArray(args.asset_ids)) {
+      throw new ArtifactError('bad_request', 'asset_ids must be an array of strings')
+    }
+    for (const [i, item] of args.asset_ids.entries()) {
+      if (typeof item !== 'string') {
+        throw new ArtifactError('bad_request', `asset_ids[${i}] must be a string`)
+      }
+      const id = item.trim()
+      if (id) out.push(id)
+    }
+  }
+  const single = str(args, 'asset_id').trim()
+  if (single) out.push(single)
+  return out
+}
+
+async function runPublishAsset(args: Record<string, unknown>, caller: ArtifactsCaller) {
+  const ref = refOf(str(args, 'id'))
+  const meta = await readArtifactMeta(ref.id)
+  const uploaded: Array<Record<string, unknown>> = []
+  const fromRef = str(args, 'from_id').trim() || str(args, 'from_url').trim()
+  if (fromRef) {
+    const srcRef = parseArtifactRef(fromRef)
+    if (!srcRef)
+      throw new ArtifactError(
+        'bad_ref',
+        `${JSON.stringify(fromRef)} isn't an artifact's id or address`,
+      )
+    const ids = parseAssetIds(args)
+    if (ids.length === 0) {
+      throw new ArtifactError('bad_request', 'copying assets requires asset_ids (or asset_id)')
+    }
+    if (ids.length > 32) throw new ArtifactError('bad_request', 'at most 32 assets per copy call')
+    for (const rawId of ids) {
+      try {
+        const copied = await copyArtifactAsset(srcRef.id, rawId, ref.id)
+        uploaded.push({
+          id: copied.asset.id,
+          url: `/_blob/${copied.asset.id}`,
+          contentType: copied.asset.contentType,
+          sizeBytes: copied.asset.size,
+          copiedFrom: copied.copiedFrom,
+        })
+      } catch (e) {
+        throw new ArtifactError(
+          e instanceof ArtifactRuntimeError ? e.code : 'bad_request',
+          `asset ${rawId}: ${errorText(e)}`,
+        )
+      }
+    }
+  } else {
+    const paths: string[] = []
+    const single = str(args, 'file_path').trim()
+    if (single) paths.push(single)
+    if (args.file_paths !== undefined && args.file_paths !== null) {
+      if (!Array.isArray(args.file_paths)) {
+        throw new ArtifactError('bad_request', 'file_paths must be an array of strings')
+      }
+      for (const [i, item] of args.file_paths.entries()) {
+        if (typeof item !== 'string') {
+          throw new ArtifactError('bad_request', `file_paths[${i}] must be a string`)
+        }
+        const p = item.trim()
+        if (p) paths.push(p)
+      }
+    }
+    if (paths.length === 0) {
+      throw new ArtifactError(
+        'bad_request',
+        'asset upload requires file_path, file_paths, or from_id + asset_ids',
+      )
+    }
+    if (paths.length > 32) {
+      throw new ArtifactError('bad_request', 'file_paths takes at most 32 files per call')
+    }
+    const ctOverride = str(args, 'content_type').trim()
+    for (const fp of paths) {
+      let where: string
+      try {
+        where = resolveArtifactLocalPath(fp, caller.dir)
+      } catch (e) {
+        throw new ArtifactError(
+          'bad_file',
+          e instanceof Error ? e.message : `${fp}: ${errorText(e)}`,
+        )
+      }
+      let st
+      try {
+        st = statSync(where)
+      } catch (e) {
+        throw new ArtifactError('bad_file', `${fp}: ${errorText(e)}`)
+      }
+      if (!st.isFile()) throw new ArtifactError('bad_file', `${fp}: not a regular file`)
+      const ct = ctOverride || artifactAssetMimeForPath(where)
+      if (!ct) {
+        throw new ArtifactError(
+          'unsupported_type',
+          `${fp}: unsupported file extension for assets; pass content_type or use an image, audio, video, pdf, font, text, csv, markdown, json, css or js file`,
+        )
+      }
+      if (st.size > ARTIFACT_MAX_ASSET) {
+        throw new ArtifactError(
+          'too_large',
+          `${fp} is ${st.size} bytes; limit for ${ct} is ${ARTIFACT_MAX_ASSET}`,
+        )
+      }
+      let uploadedAsset
+      try {
+        uploadedAsset = await uploadArtifactAsset(ref.id, readFileSync(where), ct)
+      } catch (e) {
+        throw new ArtifactError(
+          e instanceof ArtifactRuntimeError ? e.code : 'bad_request',
+          `${fp}: ${errorText(e)}`,
+        )
+      }
+      uploaded.push({
+        id: uploadedAsset.asset.id,
+        url: `/_blob/${uploadedAsset.asset.id}`,
+        contentType: uploadedAsset.asset.contentType,
+        sizeBytes: uploadedAsset.asset.size,
+        source: fp,
+      })
+    }
+  }
+  const listed = await listArtifactAssets(ref.id)
+  const latest = meta.versions[meta.versions.length - 1]
+  const hasAssetsCap =
+    latest?.capabilities !== undefined &&
+    Object.prototype.hasOwnProperty.call(latest.capabilities, 'assets')
+  const result: Record<string, unknown> = {
+    id: ref.id,
+    assets: uploaded,
+    usage: {
+      files: listed.usage.count,
+      bytes: listed.usage.bytes,
+      maxFiles: listed.usage.limit,
+      maxBytes: listed.usage.bytesLimit,
+    },
+  }
+  if (!hasAssetsCap) {
+    result.note =
+      'This artifact does not declare the assets capability yet; publish with capabilities {"assets": {}} if the page uses claude.use("assets").'
+  }
+  return textResult(JSON.stringify(result, null, 2), result)
+}
+
 function guideSection(name: string): string {
   if (name === 'db') {
     return ARTIFACT_GUIDE_TEXT.slice(
@@ -794,6 +1020,36 @@ function runGuide(args: Record<string, unknown>) {
 
 async function runRead(args: Record<string, unknown>) {
   const idArg = str(args, 'id')
+  const rawAsset = str(args, 'asset_id').trim()
+  if (rawAsset) {
+    const ref = refOf(idArg)
+    const { asset, bytes } = await readArtifactAsset(ref.id, rawAsset)
+    const lines = [
+      `asset ${asset.id}`,
+      `url: /_blob/${asset.id}`,
+      `type: ${asset.contentType}`,
+      `size: ${asset.size} bytes`,
+    ]
+    let content: string | undefined
+    if (bytes.length <= 64 * 1024 && !bytes.includes(0)) {
+      try {
+        content = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+        lines.push('', 'content:', content)
+      } catch {
+        // 非 UTF-8 二进制资产只返回元数据
+      }
+    }
+    return textResult(lines.join('\n'), {
+      id: ref.id,
+      asset: {
+        id: asset.id,
+        url: `/_blob/${asset.id}`,
+        contentType: asset.contentType,
+        sizeBytes: asset.size,
+      },
+      ...(content !== undefined ? { content } : {}),
+    })
+  }
   const path = args.path !== undefined ? str(args, 'path') : undefined
   const version = optInt(args, 'version')
   const r = await readArtifact(idArg, {
@@ -950,6 +1206,22 @@ async function runEndpoints(args: Record<string, unknown>) {
 }
 
 async function runDelete(args: Record<string, unknown>) {
+  const targets = parseAssetIds(args)
+  if (targets.length > 0) {
+    const ref = refOf(str(args, 'id'))
+    await readArtifactMeta(ref.id)
+    const deleted: string[] = []
+    const missing: string[] = []
+    for (const raw of targets) {
+      const aid = artifactAssetRefId(raw)
+      const r = await deleteArtifactAsset(ref.id, aid)
+      if (r.deleted) deleted.push(aid)
+      else missing.push(aid)
+    }
+    const result: Record<string, unknown> = { id: ref.id, deleted }
+    if (missing.length > 0) result.not_found = missing
+    return textResult(JSON.stringify(result, null, 2), result)
+  }
   const meta = await deleteArtifact(str(args, 'id'))
   return textResult(
     `Deleted artifact ${meta.id} ("${meta.title}") with all ${meta.versions.length} version${meta.versions.length === 1 ? '' : 's'}.`,
