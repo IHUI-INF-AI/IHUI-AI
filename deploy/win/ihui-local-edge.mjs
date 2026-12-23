@@ -6514,8 +6514,10 @@ function inactiveStagedCacheKey(route) {
   if (route === '/') return `${HOME_CACHE_PREFIX}zh-CN|auto|zh|${PREWARM_HOST_TAG}`
   if (route === '/login' || route === '/login?') return `${LOGIN_CACHE_PREFIX}zh-CN|auto|zh|${PREWARM_HOST_TAG}`
   const publicRoute = publicPageRouteForUrl(route)
-  if (!publicRoute) return ''
-  return `${PUBLIC_PAGE_CACHE_PREFIX}${publicRoute}|zh-CN|auto|zh|${PREWARM_HOST_TAG}`
+  if (publicRoute) return `${PUBLIC_PAGE_CACHE_PREFIX}${publicRoute}|zh-CN|auto|zh|${PREWARM_HOST_TAG}`
+  const dynamicPublic = publicDynamicCachePath(route)
+  if (dynamicPublic) return `${PUBLIC_PAGE_CACHE_PREFIX}${dynamicPublic.path}|zh-CN|auto|zh|${PREWARM_HOST_TAG}`
+  return ''
 }
 function stagedBucketForBuild(sha) {
   let bucket = stagedInactiveHtmlByRevision.get(sha)
@@ -6532,7 +6534,7 @@ async function storeStagedInactiveHtml(sha, key, url, status, headers, raw) {
   if (raw.length > STAGED_INACTIVE_HTML_MAX_BYTES) return
   if (!/^text\/html/i.test(String(headers['content-type'] || ''))) return
   if (headers['set-cookie'] || headers['content-encoding']) return
-  const bucket = stagedBucketForBuild(sha)
+  const bucket = adoptedStagedHtml && adoptedStagedHtml.revision === sha ? adoptedStagedHtml : stagedBucketForBuild(sha)
   if (bucket.entries.size >= STAGED_INACTIVE_HTML_MAX_ROUTES && !bucket.entries.has(key)) return
   const body = await new Promise((resolve, reject) => {
     zlib.brotliCompress(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 3 } }, (err, out) => (err ? reject(err) : resolve(out)))
