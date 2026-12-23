@@ -163,7 +163,7 @@ interface LiveProfitReport {
 const WINDOWS: Array<{ key: LiveWindow; label: string }> = [
   { key: '1h', label: '近1小时' },
   { key: 'today', label: '今日' },
-  { key: '24h', label: '24h' },
+  { key: '24h', label: '24小时' },
   { key: '7d', label: '7天' },
   { key: '30d', label: '30天' },
 ]
@@ -174,6 +174,13 @@ const WINDOW_LABEL: Record<LiveWindow, string> = {
   '24h': '近 24 小时',
   '7d': '近 7 天',
   '30d': '近 30 天',
+}
+
+function localDateStamp(date = new Date()): string {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
 }
 
 function isLiveWindow(value: string | null): value is LiveWindow {
@@ -1051,7 +1058,8 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
     const url = URL.createObjectURL(blob)
     const anchor = document.createElement('a')
     anchor.href = url
-    anchor.download = `模型成本利润_${win}_${new Date().toISOString().slice(0, 10)}.csv`
+    const windowTag = WINDOW_LABEL[win].replace(/\s+/g, '')
+    anchor.download = `模型成本利润_${windowTag}_${localDateStamp()}.csv`
     document.body.appendChild(anchor)
     anchor.click()
     anchor.remove()
@@ -1278,7 +1286,11 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                 <KpiCard
                   label="全量成本留痕率"
                   value={s.calls <= 0 ? '—' : fmtPct(s.costCoverage)}
-                  hint={`${s.costedCalls}/${s.calls} 次成功调用有成本 · 有收入覆盖 ${s.revenueCents <= 0 ? '—' : fmtPct(s.revenueCostCoverage)}`}
+                  hint={
+                    s.calls <= 0
+                      ? `窗口内暂无成功调用 · 有收入覆盖 ${s.revenueCents <= 0 ? '—' : fmtPct(s.revenueCostCoverage)}`
+                      : `${s.costedCalls}/${s.calls} 次成功调用有成本 · 有收入覆盖 ${s.revenueCents <= 0 ? '—' : fmtPct(s.revenueCostCoverage)}`
+                  }
                   icon={<ShieldCheck className="h-3.5 w-3.5" />}
                   tone={fullCoverageTone}
                 />
