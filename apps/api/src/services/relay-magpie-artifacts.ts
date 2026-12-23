@@ -20,6 +20,7 @@ import {
   emitArtifactPaths,
   emitArtifactVersion,
 } from './relay-magpie-artifacts-events.js'
+import { validateCallConfig } from './relay-magpie-artifacts-call-config.js'
 import {
   acquireFileLock as acquireSharedFileLock,
   FileLockError,
@@ -69,6 +70,7 @@ export const ARTIFACT_CAPABILITIES = [
   'endpoints',
   'server',
   'session',
+  'call',
   ...ARTIFACT_DEVICE_CAPABILITIES,
 ] as const
 
@@ -566,6 +568,16 @@ function validateCapabilities(
         (typeof cfg.system !== 'string' || Buffer.byteLength(cfg.system, 'utf8') > 64 << 10)
       ) {
         throw new ArtifactError('bad_capabilities', 'session.system must be a string up to 64 KiB')
+      }
+    }
+    if (key === 'call') {
+      try {
+        validateCallConfig(val)
+      } catch (e) {
+        throw new ArtifactError(
+          'bad_capabilities',
+          e instanceof Error ? e.message : 'call capability is invalid',
+        )
       }
     }
     if (key === 'embed') {
