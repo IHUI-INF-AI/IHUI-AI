@@ -152,6 +152,8 @@ struct RuntimeState {
     pending_deadline_ms: u64,
     /// 当前动作是否仍在执行中;完成后转 false,让 HUD 分清“正在操作”与“刚做完”。
     in_flight: bool,
+    /// 动作开始/被挡下时前台窗口的简短标签(应用名或窗口标题),让 HUD 显示“在哪里操作”。
+    focus_window: String,
 }
 
 static STATE: OnceLock<Mutex<RuntimeState>> = OnceLock::new();
@@ -305,6 +307,7 @@ pub fn status_json() -> Value {
         "lastOutcome": last_outcome,
         "lastReason": last_reason,
         "inFlight": active && st.in_flight,
+        "focusWindow": if active { st.focus_window.clone() } else { String::new() },
         "actions": COMPUTER_ACTIONS,
     })
 }
@@ -328,6 +331,7 @@ pub fn resume() -> Value {
         st.last_outcome.clear();
         st.last_reason.clear();
         st.in_flight = false;
+        st.focus_window.clear();
     }
     let _ = status_json();
     status_json()
@@ -630,6 +634,7 @@ fn mark_action_running(summary: &str) {
         st.last_outcome.clear();
         st.last_reason.clear();
         st.in_flight = true;
+        st.focus_window = current_focus_label();
     }
 }
 
@@ -642,6 +647,7 @@ fn record_action_state(summary: &str, outcome: &str, reason: &str) {
         st.last_outcome = outcome.to_string();
         st.last_reason = reason.to_string();
         st.in_flight = false;
+        st.focus_window = current_focus_label();
     }
 }
 
@@ -657,6 +663,35 @@ fn finish_mutating(_action: &str, summary: &str, outcome: &str, reason: &str) {
         st.last_outcome = outcome.to_string();
         st.last_reason = reason.to_string();
         st.in_flight = false;
+    }
+}
+
+/// 把前台窗口的标题/应用名折成 HUD 能放下的一行短标签;标题优先,退而用应用名。
+fn focus_label_from(title: &str, app_name: &str) -> String {
+    let clean = |raw: &str| {
+        raw.chars()
+            .map(|c| if c.is_control() { ' ' } else { c })
+            .collect::<String>()
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    let title = clean(title);
+    let app = clean(app_name);
+    let source = if title.is_empty() { app } else { title };
+    if source.chars().count() <= 24 {
+        source
+    } else {
+        let mut short: String = source.chars().take(24).collect();
+        short.push('…');
+        short
+    }
+}
+
+fn current_focus_label() -> String {
+    match crate::active_window_impl::get() {
+        Ok(info) => focus_label_from(&info.title, &info.app_name),
+        Err(_) => String::new(),
     }
 }
 
@@ -1734,6 +1769,17 @@ mod tests {
     }
 
     #[test]
+    fn 窗口标签优先标题并按二十四字截断() {
+        assert_eq!(focus_label_from("记事本", "notepad"), "记事本");
+        assert_eq!(focus_label_from("  ", "notepad"), "notepad");
+        assert_eq!(focus_label_from("a\n b\tc", "x"), "a b c");
+        let long = "一二三四五六七八九十一二三四五六七八九十一二三四五六";
+        let short = focus_label_from(long, "");
+        assert_eq!(short.chars().count(), 25);
+        assert!(short.ends_with('…'));
+    }
+
+    #[test]
     fn 动作开始前先显示当前动作并清掉上一笔结果() {
         if let Ok(mut st) = state().lock() {
             st.last_action = "旧动作".to_string();
@@ -1760,6 +1806,7 @@ mod tests {
             st.last_reason.clear();
             st.last_activity_ms = 0;
             st.in_flight = false;
+            st.focus_window.clear();
         }
     }
 
