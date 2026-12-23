@@ -2476,3 +2476,13 @@
   - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：新增第 6 条测试，同时打开分享 db SSE 与 server SSE，调用 `share_artifact stop` 后断言两条流都在 3 秒内结束。
 - **验证读数**：`relay-magpie-artifacts-share-live.test.ts` **6/6 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：仅取消分享与原制品删除会收尾 SSE；分享已打开的房间 WebSocket 在取消分享时仍未主动断开；邮箱 ACL、`artifact_repl`、登录态查看器/`atwork`、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。
+
+### 第 387 批（2026-12-23）：会话 atwork 进程存活判定与遗留流式消息停止
+
+- **缺口与目标**：对标上游 `internal/artifact/atwork.go`。我方会话流式消息的 `by` 固定写 `'magpie'`，进程重启或崩溃后遗留的 `streaming` 消息永远不会被识别为已结束；`stop` 也只会取消本进程内存运行表中的任务。本批按进程身份 `pid@startedMs` 记录运行归属，读取时判断所属进程是否仍存活，并允许 stop 把进程重启遗留的流式消息写盘为 `stopped`。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-artifacts-session.ts`：新增 `processRunIdentity()`（`${pid}@${启动毫秒}`）、`pidAlive()`、`atWork(by, at, now)`（本进程恒在；`pid@ms` 看 pid 存活；无身份/解析失败按 25 分钟窗口兜底，同 pid 非当前身份判 false）；`readMessagesUnlocked` 对流式消息调用 `runLost`，丢失时置 `stopped`、清 `by`、补 `error: 'It quit before answering.'`；新增 `markSessionMessageStopped(id, msgId)` 加会话锁写盘停止遗留流式消息。
+  - `apps/api/src/services/relay-magpie-artifacts-runtime-api.ts`：`send` 创建流式助手消息时写 `by: processRunIdentity()`；`stop` 先 `cancelSessionRun`，未命中再 `markSessionMessageStopped`。
+  - `apps/api/tests/relay-magpie-artifacts-session.test.ts`：断言本进程身份 atWork、死 pid atWork false、畸形身份 25 分钟窗口、旧 `by:'magpie'` 短时保留、死 pid 遗留流式消息读取为 stopped 并带退出文案、本进程流式消息保持 streaming，以及 `markSessionMessageStopped` 写盘生效。
+- **验证读数**：`relay-magpie-artifacts-session.test.ts` **2/2 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
+- **边界说明**：没有读取跨平台进程启动时间（仅 pid 存活 + 同 pid 判定），pid 复用极端场景未消除；`sessionUpdate` 写盘失败导致进程退出但 pid 已复用的边界未覆盖；邮箱 ACL、`artifact_repl`、`signedin.go` 登录态远端查看器、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。

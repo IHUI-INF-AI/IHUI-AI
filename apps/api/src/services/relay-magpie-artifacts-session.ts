@@ -39,6 +39,40 @@ interface SessionRun {
 const runs = new Map<string, SessionRun>()
 const watchers = new Map<string, Set<() => void>>()
 
+const UNSAID_FOR_MS = 25 * 60_000
+const PROCESS_STARTED_MS = Math.round(Date.now() - process.uptime() * 1000)
+const THIS_PROCESS = `${process.pid}@${PROCESS_STARTED_MS}`
+
+/** 本进程的运行身份 `pid@startedMs`，写入流式消息的 by，供重启后判断该轮是否已随进程消失。 */
+export function processRunIdentity(): string {
+  return THIS_PROCESS
+}
+
+function pidAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (e) {
+    return (e as NodeJS.ErrnoException).code === 'EPERM'
+  }
+}
+
+/** 对标 atwork.go：by 指明的进程仍在跑才算 at work；无身份或查不到启动时间按 25 分钟窗口兜底。 */
+export function atWork(by: string | undefined, at: string | undefined, now = Date.now()): boolean {
+  if (by === THIS_PROCESS) return true
+  const parsedAt = at ? Date.parse(at) : NaN
+  const fresh = Number.isFinite(parsedAt) && now - parsedAt < UNSAID_FOR_MS
+  const m = by ? /^(\d+)@(\d+)$/.exec(by) : null
+  if (!m) return fresh
+  const pid = Number(m[1])
+  if (pid === process.pid) return false
+  return pidAlive(pid)
+}
+
+function runLost(m: SessionMessage, now: number): boolean {
+  return m.status === 'streaming' && !atWork(m.by, m.at, now)
+}
+
 function runKey(id: string, thread: string): string {
   return `${id}\u0000${thread}`
 }
@@ -105,8 +139,13 @@ async function readMessagesUnlocked(id: string, env: NodeJS.ProcessEnv): Promise
   try {
     const parsed = JSON.parse(text) as { messages?: unknown }
     const messages = Array.isArray(parsed.messages) ? (parsed.messages as SessionMessage[]) : []
+    const now = Date.now()
     for (const m of messages) {
-      if (m.status === 'streaming' && !m.by) m.status = 'stopped'
+      if (runLost(m, now)) {
+        m.status = 'stopped'
+        delete m.by
+        if (!m.error) m.error = 'It quit before answering.'
+      }
     }
     return messages
   } catch (e) {
@@ -293,6 +332,24 @@ export function cancelSessionRun(id: string, thread: string, msgId: string): boo
     }
   }
   return stopped
+}
+
+/** 停止一条已不在本进程运行表中的流式消息（例如进程重启遗留），写盘为 stopped。 */
+export async function markSessionMessageStopped(
+  id: string,
+  msgId: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<boolean> {
+  if (!msgId) return false
+  return await withSessionLock(env, async () => {
+    const all = await readMessagesUnlocked(id, env)
+    const cur = all.find((m) => m.id === msgId)
+    if (!cur || cur.status !== 'streaming') return false
+    cur.status = 'stopped'
+    delete cur.by
+    await writeMessagesUnlocked(id, all, env)
+    return true
+  })
 }
 
 /** 会话历史窗口：取 asstMsg 之前、在 sample 文本预算内、以 user 开头的最近消息。 */

@@ -9,6 +9,9 @@ import { publishArtifact } from '../src/services/relay-magpie-artifacts.js'
 import { ARTIFACT_RUNTIME_JS } from '../src/services/relay-magpie-artifacts-runtime.js'
 import {
   SESSION_MAX_MSG_BYTES,
+  atWork,
+  markSessionMessageStopped,
+  processRunIdentity,
   sessionAppend,
   sessionHistory,
   sessionMessages,
@@ -193,6 +196,43 @@ describe('Magpie Artifacts session capability', () => {
     const after = await sessionMessages(id, 'main')
     expect(after[1]).toMatchObject({ text: 'answer', status: 'done' })
     expect(after[1]).not.toHaveProperty('by')
+    const nowIso = new Date().toISOString()
+    expect(atWork(processRunIdentity(), nowIso)).toBe(true)
+    expect(atWork('2147483646@1000', nowIso)).toBe(false)
+    expect(atWork('garbage', new Date(Date.now() - 26 * 60_000).toISOString())).toBe(false)
+    expect(atWork('garbage', nowIso)).toBe(true)
+    const legacy = await sessionAppend(id, {
+      thread: 'main',
+      role: 'assistant',
+      text: '',
+      status: 'streaming',
+      by: 'magpie',
+    })
+    const stale = await sessionAppend(id, {
+      thread: 'main',
+      role: 'assistant',
+      text: '',
+      status: 'streaming',
+      by: '2147483646@1000',
+    })
+    const live = await sessionAppend(id, {
+      thread: 'main',
+      role: 'assistant',
+      text: '',
+      status: 'streaming',
+      by: processRunIdentity(),
+    })
+    const listed = await sessionMessages(id, 'main')
+    expect(listed.find((m) => m.id === legacy.id)).toMatchObject({ status: 'streaming' })
+    expect(listed.find((m) => m.id === stale.id)).toMatchObject({
+      status: 'stopped',
+      error: 'It quit before answering.',
+    })
+    expect(listed.find((m) => m.id === live.id)).toMatchObject({ status: 'streaming' })
+    expect(await markSessionMessageStopped(id, live.id)).toBe(true)
+    expect((await sessionMessages(id, 'main')).find((m) => m.id === live.id)).toMatchObject({
+      status: 'stopped',
+    })
     await expect(
       sessionAppend(id, { thread: 'x\ny', role: 'user', text: 'no' }),
     ).rejects.toMatchObject({ code: 'invalid_argument' })

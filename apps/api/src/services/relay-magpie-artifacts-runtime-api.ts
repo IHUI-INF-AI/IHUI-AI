@@ -35,6 +35,8 @@ import { handleArtifactDesktop } from './relay-magpie-artifacts-desktop-api.js'
 import { invokeArtifactEndpoint } from './relay-magpie-artifacts-endpoints.js'
 import {
   cancelSessionRun,
+  markSessionMessageStopped,
+  processRunIdentity,
   runSessionTurn,
   sessionAppend,
   sessionHistory,
@@ -414,7 +416,10 @@ async function handleSession(request: FastifyRequest, reply: FastifyReply, refSe
     }
     out = { ok: true, model }
   } else if (op === 'stop') {
-    out = { stopped: cancelSessionRun(open.id, thread, strField(body.id)) }
+    const msgId = strField(body.id)
+    let stopped = cancelSessionRun(open.id, thread, msgId)
+    if (!stopped) stopped = await markSessionMessageStopped(open.id, msgId)
+    out = { stopped }
   } else if (op === 'send') {
     const text = strField(body.text).trim()
     if (!text) {
@@ -446,7 +451,7 @@ async function handleSession(request: FastifyRequest, reply: FastifyReply, refSe
       role: 'assistant',
       text: '',
       status: 'streaming',
-      by: 'magpie',
+      by: processRunIdentity(),
     })
     const all = await sessionMessages(open.id, thread)
     const history = sessionHistory(all, assistantMessage.id)
