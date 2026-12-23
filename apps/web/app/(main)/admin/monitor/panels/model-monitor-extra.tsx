@@ -553,6 +553,13 @@ const CATEGORY_LABEL: Record<LiveMonitorInsight['category'], string> = {
   connectivity: '连通性',
 }
 
+const INSIGHT_SIGNAL_BAR: Record<LiveMonitorInsight['level'], { tone: string; height: string }> = {
+  bad: { tone: 'bg-danger-text', height: 'h-3' },
+  warn: { tone: 'bg-warning-text', height: 'h-2.5' },
+  info: { tone: 'bg-muted-foreground/55', height: 'h-2' },
+  good: { tone: 'bg-success-text', height: 'h-1.5' },
+}
+
 export function InsightsPanel({ insights }: { insights: LiveMonitorInsight[] }) {
   const [open, setOpen] = React.useState(false)
   const counts = {
@@ -591,6 +598,27 @@ export function InsightsPanel({ insights }: { insights: LiveMonitorInsight[] }) 
           <Activity />
         </MonitorTechIcon>
         <h2 className="text-label font-medium text-foreground">实时动态诊断</h2>
+        {insights.length > 0 ? (
+          <span
+            aria-hidden="true"
+            className="hidden h-3 shrink-0 items-end gap-[1.5px] min-[560px]:inline-flex"
+          >
+            {insights.slice(0, 10).map((item, idx) => (
+              <span
+                key={item.id}
+                className={cn(
+                  'quant-live-bar w-[2px] rounded-full opacity-80',
+                  INSIGHT_SIGNAL_BAR[item.level].height,
+                  INSIGHT_SIGNAL_BAR[item.level].tone,
+                )}
+                style={{
+                  animationDelay: `${-idx * 0.17}s`,
+                  animationDuration: `${1.6 + (idx % 3) * 0.35}s`,
+                }}
+              />
+            ))}
+          </span>
+        ) : null}
         {insights.length === 0 ? (
           <span className="text-size-badge text-muted-foreground">当前窗口平稳，暂无异常</span>
         ) : (
@@ -603,6 +631,12 @@ export function InsightsPanel({ insights }: { insights: LiveMonitorInsight[] }) 
                   item.cls,
                 )}
               >
+                {item.key === 'bad' ? (
+                  <span
+                    aria-hidden="true"
+                    className="quant-live-blip h-1.5 w-1.5 rounded-full bg-danger-text"
+                  />
+                ) : null}
                 {item.label}
                 <span className="font-semibold">{counts[item.key]}</span>
               </span>
