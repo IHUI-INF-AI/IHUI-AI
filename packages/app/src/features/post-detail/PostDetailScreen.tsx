@@ -44,7 +44,7 @@ import { PageShell } from '../../components/PageShell'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 
-import { AppImage, Button, ShareButton, ShareGlyph } from '@ihui/ui-native'
+import { AppImage, Button, ShareButton, ShareGlyph, Tappable } from '@ihui/ui-native'
 /**
  * 动态详情共享屏 — props 注入式跨端组件
  *
@@ -63,6 +63,7 @@ export function PostDetailScreen({
   onNavigate,
   onToast,
   actionHandlers,
+  onPressImage,
 }: PostDetailScreenProps & {
   onRetry?: () => void
   /**
@@ -71,6 +72,8 @@ export function PostDetailScreen({
    * 动作栏当前只有部分端有写能力,用局部可选参数表达"这端有没有这个能力"更诚实。
    */
   actionHandlers?: PostActionHandlers
+  /** 图片点击查看大图(可选);不传则保持静态展示,避免假按钮 */
+  onPressImage?: (urls: readonly string[], index: number) => void
 }) {
   assertRequiredPort('onNavigate', onNavigate)
   assertRequiredPort('onToast', onToast)
@@ -124,13 +127,22 @@ export function PostDetailScreen({
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.imageRow}
           >
-            {imageUrls.map((url, index) => (
-              // 图片同样只读:共享屏 props 里没有"看大图"端口,原先包一层 TouchableOpacity
-              // 只是让图片按下去变暗再弹回,没有任何后续。改 View 后视觉不变、不再假装可点。
-              <View key={`${url}-${index}`}>
-                <AppImage source={{ uri: url }} style={styles.detailImage} />
-              </View>
-            ))}
+            {imageUrls.map((url, index) =>
+              onPressImage ? (
+                <Tappable
+                  key={`${url}-${index}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('common.viewDetail')}
+                  onPress={() => onPressImage(imageUrls, index)}
+                >
+                  <AppImage source={{ uri: url }} style={styles.detailImage} />
+                </Tappable>
+              ) : (
+                <View key={`${url}-${index}`}>
+                  <AppImage source={{ uri: url }} style={styles.detailImage} />
+                </View>
+              ),
+            )}
           </ScrollView>
         ) : null}
         {item.types?.length || item.categories?.length ? (

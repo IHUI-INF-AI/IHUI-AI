@@ -62,6 +62,11 @@ export function CourseQAAskScreen({
         >
           <Text style={styles.btnText}>{t('courseQAAsk.submit')}</Text>
         </Button>
+        {success ? (
+          <Button style={styles.backBtn} variant="secondary" onPress={onBack}>
+            <Text style={styles.backBtnText}>{t('common.back')}</Text>
+          </Button>
+        ) : null}
       </View>
     </PageShell>
   )
@@ -99,6 +104,12 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
+    },
+    backBtn: { marginTop: rnSpacing.sm },
+    backBtnText: {
+      color: tk.text.primary,
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.medium,
     },
   })
 }

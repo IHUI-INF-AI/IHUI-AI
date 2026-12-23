@@ -1364,7 +1364,7 @@ export function LoginScreen() {
       <AppModal visible={agreementModalVisible} variant="fade" onRequestClose={closeAgreementModal}>
         <Tappable style={styles.agreementModalOverlay} onPress={closeAgreementModal}>
           {/* 内层 Pressable 拦截卡片区域点击,避免点卡片误关弹窗(对齐历史 @click.stop) */}
-          <Tappable style={styles.agreementModalCard} onPress={() => {}}>
+          <Tappable style={styles.agreementModalCard} onPress={(e) => e.stopPropagation()}>
             <View style={styles.agreementModalHeader}>
               <Text style={styles.agreementModalTitle}>{t('login.agreeTermsTitle')}</Text>
             </View>
@@ -1422,7 +1422,7 @@ export function LoginScreen() {
           {/* 外层由遮罩 Pressable 换成避让层,点遮罩取消的手势下移到这枚满屏 Pressable
               (与 BottomPops / VerifyCodeModal 同形态);不补这层,"点空白取消 2FA"会静默失效。 */}
           <Tappable style={StyleSheet.absoluteFill} onPress={cancel2fa} />
-          <Tappable style={styles.agreementModalCard} onPress={() => {}}>
+          <Tappable style={styles.agreementModalCard} onPress={(e) => e.stopPropagation()}>
             <View style={styles.agreementModalHeader}>
               <Text style={styles.agreementModalTitle}>{t('auth.twoFactorTitle')}</Text>
             </View>
