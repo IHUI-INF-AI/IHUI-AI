@@ -220,6 +220,36 @@
             "contains": "tt('sourceWeb'"
           }
         ]
+      },
+      "conversationImport.desc": {
+        "reason": "小程序 conversation-import-d28.test.ts 第⑤节把五语言 conversationImport 的 65 条键列表钉成精确形状（Object.keys 必须与 REQUIRED 完全相等）；该键无静态引用但属于契约形状键，删之会让五语言各 1 例单测失败，故保留。",
+        "evidence": [
+          {
+            "file": "apps/miniapp-taro/tests/conversation-import-d28.test.ts",
+            "line": 584,
+            "contains": "'desc',"
+          },
+          {
+            "file": "apps/miniapp-taro/tests/conversation-import-d28.test.ts",
+            "line": 656,
+            "contains": "Object.keys(ci).sort()).toEqual([...REQUIRED].sort())"
+          }
+        ]
+      },
+      "conversationImport.parse": {
+        "reason": "小程序 conversation-import-d28.test.ts 第⑤节把五语言 conversationImport 的 65 条键列表钉成精确形状（Object.keys 必须与 REQUIRED 完全相等）；该键无静态引用但属于契约形状键，删之会让五语言各 1 例单测失败，故保留。",
+        "evidence": [
+          {
+            "file": "apps/miniapp-taro/tests/conversation-import-d28.test.ts",
+            "line": 597,
+            "contains": "'parse',"
+          },
+          {
+            "file": "apps/miniapp-taro/tests/conversation-import-d28.test.ts",
+            "line": 656,
+            "contains": "Object.keys(ci).sort()).toEqual([...REQUIRED].sort())"
+          }
+        ]
       }
     },
     "mobile-rn": {
