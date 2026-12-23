@@ -24,9 +24,53 @@ import {
   hashOfficialToken,
   shouldRejectStaleBrowserSave,
 } from '../src/services/official-channel/official-session-vault.js'
-import { shouldTriggerKeepaliveWatchdog } from '../src/jobs/official-session-keepalive.js'
+import {
+  shouldRetryMedicalKeepalive,
+  shouldTriggerKeepaliveWatchdog,
+} from '../src/jobs/official-session-keepalive.js'
 
 describe('官方网厅会话保活解析', () => {
+  it('续期成功但号池未写盘时必须安排快速重试，避免已轮换票据丢失', () => {
+    expect(
+      shouldRetryMedicalKeepalive({
+        channel: 'medical',
+        action: 'refreshed',
+        ok: true,
+        saved: false,
+      }),
+    ).toBe(true)
+    expect(
+      shouldRetryMedicalKeepalive({
+        channel: 'medical',
+        action: 'refreshed',
+        ok: true,
+        saved: true,
+      }),
+    ).toBe(false)
+    expect(
+      shouldRetryMedicalKeepalive({
+        channel: 'medical',
+        action: 'refresh-failed',
+        ok: false,
+      }),
+    ).toBe(true)
+    expect(
+      shouldRetryMedicalKeepalive({
+        channel: 'medical',
+        action: 'skipped',
+        ok: false,
+      }),
+    ).toBe(false)
+    expect(
+      shouldRetryMedicalKeepalive({
+        channel: 'hrss',
+        action: 'refreshed',
+        ok: true,
+        saved: false,
+      }),
+    ).toBe(false)
+  })
+
   it('保活轮次漏跑超过 15 分钟或启动 5 分钟仍无记录时由看门狗补跑', () => {
     const nowMs = 1_800_000_000_000
     expect(

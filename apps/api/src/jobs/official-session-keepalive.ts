@@ -29,6 +29,20 @@ const WATCHDOG_INTERVAL_MS = 60_000
 const WATCHDOG_STALE_MS = 15 * 60_000
 const WATCHDOG_STARTUP_GRACE_MS = 5 * 60_000
 
+export function shouldRetryMedicalKeepalive(item: {
+  channel: string
+  action: string
+  ok: boolean
+  saved?: boolean
+}): boolean {
+  if (item.channel !== 'medical') return false
+  if (item.action === 'refreshed' && item.saved === false) return true
+  return (
+    !item.ok &&
+    (item.action === 'refresh-failed' || item.action === 'error' || item.action === 'idle')
+  )
+}
+
 export function shouldTriggerKeepaliveWatchdog(input: {
   nowMs: number
   lastRunAtMs: number | null
@@ -89,12 +103,20 @@ async function runOfficialSessionKeepaliveJob(isRetry = false): Promise<void> {
     let medicalNeedsRetry = false
     for (const item of result.results) {
       if (item.ok) {
-        logger.info('[official-keepalive] 会话已续期', {
-          channel: item.channel,
-          action: item.action,
-          saved: item.saved,
-          durationMs: item.durationMs,
-        })
+        if (item.channel === 'medical' && item.saved === false) {
+          logger.warn('[official-keepalive] 会话已续期但号池写盘待重试', {
+            channel: item.channel,
+            action: item.action,
+            durationMs: item.durationMs,
+          })
+        } else {
+          logger.info('[official-keepalive] 会话已续期', {
+            channel: item.channel,
+            action: item.action,
+            saved: item.saved,
+            durationMs: item.durationMs,
+          })
+        }
       } else if (item.action !== 'idle' && item.action !== 'skipped') {
         logger.warn('[official-keepalive] 会话续期未完成', {
           channel: item.channel,
@@ -103,11 +125,7 @@ async function runOfficialSessionKeepaliveJob(isRetry = false): Promise<void> {
           message: item.message,
         })
       }
-      if (
-        item.channel === 'medical' &&
-        !item.ok &&
-        (item.action === 'refresh-failed' || item.action === 'error' || item.action === 'idle')
-      ) {
+      if (shouldRetryMedicalKeepalive(item)) {
         medicalNeedsRetry = true
       }
     }
