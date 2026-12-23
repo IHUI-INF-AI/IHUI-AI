@@ -277,7 +277,15 @@ function handleMcpMsg(d){
     var ctl=new AbortController();mcpAborts[d.req]=ctl;
     var body={op:op,server:d.server,tool:d.tool};
     if(op==="call"){body.input=d.input===undefined?undefined:d.input;if(d.watch)body.watch=true}
-    return mcpPost(body,ctl.signal).then(function(j){delete mcpAborts[d.req];return j},function(e){delete mcpAborts[d.req];throw e});
+    return mcpPost(body,ctl.signal).catch(function(e){
+      if(op!=="call"||!e||e.code!=="files_consent_required"||body.files)throw e;
+      return ensureFilesConsent().then(function(){
+        var b2=Object.assign({},body,{files:true});
+        return mcpPost(b2,ctl.signal);
+      },function(fe){
+        throw mcpErr(fe&&fe.code?fe.code:"not_granted",fe&&fe.message?fe.message:"the viewer didn't allow reading files",{server:d.server});
+      });
+    }).then(function(j){delete mcpAborts[d.req];return j},function(e){delete mcpAborts[d.req];throw e});
   }).then(function(j){replyMcpMsg(d,j)}).catch(function(e){replyMcpMsg(d,null,e)});
 }
 function cancelMcp(req){var ctl=mcpAborts[req];if(ctl){try{ctl.abort()}catch(e){}delete mcpAborts[req]}}

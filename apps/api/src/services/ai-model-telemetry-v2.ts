@@ -833,7 +833,7 @@ function mergeTestInfo(
   map.set(key, { status: statusWinner, lastTestedAt: latestIso })
 }
 
-export interface LiveConnectivityRow {
+interface LiveConnectivityRow {
   model: string
   displayName: string | null
   providerCode: string | null

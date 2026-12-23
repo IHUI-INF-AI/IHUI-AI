@@ -1,11 +1,11 @@
 {
   "note": "Knip 棘轮基线(差值棘轮形态):counts 只作报数;判定看 items——当前面里凡是基线 items 没有的符号一律判红(只拦新增,存量不判)。",
-  "recordedFrom": "recordedFrom: ⚠️ DIRTY worktree(6 个未提交改动) —— 经 --allow-dirty 人工放行,该数与 CI 不可比,须复核；2026-12-22 按 origin/main 文件树裁剪已删除路径的陈旧键(保留可能由构建生成的 dist 键)；2026-12-23 按 origin/main 源码 AST 导出面复核并裁剪已删除/已不再导出的陈旧 exports/types 键（不新增任何豁免，仅收紧存量基线）；2026-12-23 续裁 3 条已不再重复的陈旧 duplicates 键",
+  "recordedFrom": "recordedFrom: ⚠️ DIRTY worktree(6 个未提交改动) —— 经 --allow-dirty 人工放行,该数与 CI 不可比,须复核；2026-12-22 按 origin/main 文件树裁剪已删除路径的陈旧键(保留可能由构建生成的 dist 键)；2026-12-23 按 origin/main 源码 AST 导出面复核并裁剪已删除/已不再导出的陈旧 exports/types 键（不新增任何豁免，仅收紧存量基线）；2026-12-23 续裁 3 条已不再重复的陈旧 duplicates 键；2026-12-23 将 3 个已取消导出的内部常量从存量基线剔除（只收紧不新增）",
   "generatedAt": "2026-12-09T06:26:25.577Z",
-  "total": 1127,
+  "total": 1124,
   "counts": {
     "files": 43,
-    "exports": 554,
+    "exports": 551,
     "types": 145,
     "duplicates": 275,
     "enumMembers": 0,
@@ -333,8 +333,6 @@
         "default"
       ],
       "apps/mobile-rn/src/lib/apk-download-legs.ts": [
-        "APK_CN_LEG_ASSET",
-        "APK_CN_LEG_TAG",
         "APK_PARTS_MANIFEST_URL"
       ],
       "apps/mobile-rn/src/lib/on-device/model-catalog.ts": [
@@ -371,9 +369,6 @@
       ],
       "apps/web/src/components/ai/task-status-bar.tsx": [
         "default"
-      ],
-      "apps/web/src/hooks/use-chat/tool-config.ts": [
-        "BROWSER_PAGE_CONTROL_TOOLS"
       ],
       "apps/web/src/lib/api.ts": [
         "Api.setBaseUrl",
