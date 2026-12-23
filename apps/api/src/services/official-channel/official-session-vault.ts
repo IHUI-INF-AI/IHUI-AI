@@ -329,6 +329,9 @@ export async function saveOfficialSessionFromTarget(
         )
         .map((cookie) => `${cookie.name}|${cookie.value}`),
     )
+    const currentRefreshToken =
+      channel === 'medical' ? (bestMedicalTokenCookie(cookies, 'refresh')?.value ?? '') : ''
+    const currentRefreshHash = currentRefreshToken ? hashOfficialToken(currentRefreshToken) : ''
     for (const existing of await loadSessionPayloads(channel)) {
       const sameStorage =
         storageSignature.length > 0 && JSON.stringify(existing.storages ?? []) === storageSignature
@@ -340,7 +343,18 @@ export async function saveOfficialSessionFromTarget(
             !ignoredIdentityCookies.has(cookie.name.toLowerCase()) &&
             currentSignatures.has(`${cookie.name}|${cookie.value}`),
         )
-      if (!sameStorage && !sameCookie) continue
+      // Cookie 名或票据轮换后，页面里的旧刷新票据仍可通过已轮换摘要认出同一账号
+      const existingRefreshToken =
+        channel === 'medical'
+          ? (bestMedicalTokenCookie(existing.cookies ?? [], 'refresh')?.value ?? '')
+          : ''
+      const sameAccountByToken =
+        Boolean(currentRefreshHash) &&
+        (existingRefreshToken === currentRefreshToken ||
+          (existingRefreshToken &&
+            hashOfficialToken(existingRefreshToken) === currentRefreshHash) ||
+          Boolean(existing.supersededRefreshTokenHashes?.includes(currentRefreshHash)))
+      if (!sameStorage && !sameCookie && !sameAccountByToken) continue
       if (existing.accountLabel && existing.accountLabel !== '默认登录账号') {
         matchedAccountLabel = existing.accountLabel
         break
