@@ -9,9 +9,7 @@
 
 import type * as React from 'react'
 import {
-  LayoutDashboard,
   Users,
-  ShoppingCart,
   ShieldCheck,
   Shield,
   Lock,
@@ -22,7 +20,6 @@ import {
   FileText,
   HelpCircle,
   SlidersHorizontal,
-  Plug,
   ScrollText,
   Activity,
   BadgeDollarSign,

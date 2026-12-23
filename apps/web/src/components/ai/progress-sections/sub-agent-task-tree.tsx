@@ -145,6 +145,11 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
     subagent.failureKind && subagent.failureKind in FAILURE_KIND_META
       ? FAILURE_KIND_META[subagent.failureKind]
       : undefined
+  // 失败来源标签(与 failureKind 正交;缺席或不在已知桶时不造残标)
+  const failureSourceMeta =
+    subagent.failureSource && subagent.failureSource in FAILURE_SOURCE_META
+      ? FAILURE_SOURCE_META[subagent.failureSource]
+      : undefined
   // 深化E:工具调用累计次数 —— 优先用后端权威 toolCalls,缺省回退嵌套 tools 列表长度
   const toolCallCount = subagent.toolCalls ?? subagent.tools?.length ?? 0
   // 深化F:弱证据失败标记 —— failureAttributionStrong=false 表示归因来自弱文案(猜测),
@@ -382,9 +387,9 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
           {failureMeta && (
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 pl-3.5">
               {/* 深化K:failureSource 标签 —— 独立于 failureKind,回答"是上游/网络/本地?" */}
-              {subagent.failureSource && FAILURE_SOURCE_META[subagent.failureSource] && (
+              {failureSourceMeta && (
                 <span className="shrink-0 rounded-md border border-line-divider px-1 py-0.5 text-muted-foreground">
-                  {tx(FAILURE_SOURCE_META[subagent.failureSource].labelKey)}
+                  {tx(failureSourceMeta.labelKey)}
                 </span>
               )}
               <span
