@@ -301,7 +301,7 @@ const ARTIFACT_GUIDE_TEXT = [
   '# Magpie Artifacts capabilities guide',
   '',
   'Publish declares capabilities as an object, e.g. {"db": {}}. Omitting capabilities on an update keeps the previous version; {} clears them.',
-  'This deployment serves pages in a sandboxed opaque origin and stores pages/files/versions/assets/data on this computer. Pages opened by navigation get window.claude.use() with db, user, permissions, artifact (alias self), assets, room, network, paste, comments, downloads, files, mcp, dictation, tts, sample, embed, reads, trace, endpoints, server, session, call, desktop and ui (notifications is accepted as a declared but unserved capability and resolves null); the agent/owner can also read and write `db` data through artifact_data.',
+  'This deployment serves pages in a sandboxed opaque origin and stores pages/files/versions/assets/data on this computer. Pages opened by navigation get window.claude.use() with db, user, permissions, artifact (alias self), assets, room, network, paste, comments, downloads, files, mcp, dictation, tts, sample, embed, reads, trace, endpoints, server, session, call, desktop and ui (notifications is accepted as a declared but unserved capability and resolves null); window.claude also carries non-enumerable claude.hot for hot-reload state handoff across version updates (snapshot/ready/accept/restart, data and scroll/focus restoration); the agent/owner can also read and write `db` data through artifact_data.',
   '',
   '## db',
   '- Declare: {"db": {}} on publish_artifact (or keep it from the previous version).',

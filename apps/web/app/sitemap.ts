@@ -59,7 +59,6 @@ const PAGES: Array<{
   { path: '/mcp-projects', changeFrequency: 'weekly', priority: 0.8 },
   { path: '/ai-generation', changeFrequency: 'weekly', priority: 0.8 },
   { path: '/ai-skills', changeFrequency: 'weekly', priority: 0.7 },
-  { path: '/agent-kanban', changeFrequency: 'weekly', priority: 0.7 },
   { path: '/agent-runtime', changeFrequency: 'weekly', priority: 0.7 },
   { path: '/agent-workbench', changeFrequency: 'weekly', priority: 0.7 },
 

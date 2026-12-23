@@ -75,6 +75,7 @@ export function BusinessCardScreen({
             <Avatar
               size={'lg'}
               name={card.name}
+              source={card.avatar ? { uri: card.avatar } : undefined}
               backgroundColor={tk.brand.cta}
               textColor={tk.brand.ctaForeground}
             />

@@ -10,7 +10,7 @@
  *
  * 复用现有导航定义,不重复维护:
  * - FLAT_NAV_ITEMS(主侧边栏) → ns='nav'
- * - ADMIN_NAV(AdminNav)     → ns='admin'
+ * - ADMIN_NAV_GROUPS(后台分组表) → ns='nav'
  * - EXTRA_PATH_LABELS       → 未在侧边栏/AdminNav 的 271 条独立页面路由(2026-09-03 深度审计补齐)
  *
  * 匹配策略:精确匹配优先,未命中则按最长前缀匹配回退。
@@ -18,7 +18,7 @@
  */
 
 import { FLAT_NAV_ITEMS } from '@/components/sidebar'
-import { ADMIN_NAV, ADMIN_NAV_GROUPS } from '@/components/layout/admin-nav-groups'
+import { ADMIN_NAV_GROUPS } from '@/components/layout/admin-nav-groups'
 
 interface PathLabelSpec {
   /** 翻译命名空间(对应 messages/*.json 的顶层 key,如 'nav'/'admin'/'about') */
@@ -86,25 +86,43 @@ const NAV_ENTRIES: PathLabelEntry[] = FLAT_NAV_ITEMS.filter((item) => !item.admi
 )
 
 /**
- * AdminNav 路由 → ns='nav',key=labelKey
+ * 后台导航路由 → ns='nav',key=labelKey(单一来源 = ADMIN_NAV_GROUPS 分组表)
  *
- * 2026-10-19 修复:原先写的是 ns='admin'。而 `ADMIN_NAV` 的 labelKey 是**nav 命名空间**的键
- * (见 AdminNav.tsx 的 `NAV_LABEL_KEY: Record<AdminNavItem['labelKey'], string>` 全是 'nav.xxx' 前缀),
- * `admin` 命名空间下只有 12 个字符串叶子且不含 dashboard/users —— 于是 138 条 admin 路由里
- * 135 条在 TagsView 上显示成英文兜底(deriveTitle)或**裸键名 `admin.users`**。
+ * 2026-10-19 修复:原先写的是 ns='admin'。而 labelKey 是**nav 命名空间**的键
+ * (全是 'nav.xxx' 前缀),`admin` 命名空间下只有 12 个字符串叶子且不含 dashboard/users
+ * —— 于是 138 条 admin 路由里 135 条在 TagsView 上显示成英文兜底(deriveTitle)或**裸键名 `admin.users`**。
  *
- * 取名规则与侧边栏同源(dynamicLabel 优先,否则 t(labelKey)):ADMIN_NAV_GROUPS 里那些带
- * dynamicLabel 的项(如「操作日志」)在标签栏也应显示同一个中文名,而不是 /admin/logs 的英文兜底。
+ * 取名规则与侧边栏同源(dynamicLabel 优先,否则 t(labelKey)):带 dynamicLabel 的项
+ * (如「操作日志」)在标签栏也应显示同一个中文名,而不是 /admin/logs 的英文兜底。
  */
-const ADMIN_ENTRIES: PathLabelEntry[] = ADMIN_NAV.map((item) => {
-  const groupItem = ADMIN_NAV_GROUPS.flatMap((g) => g.items).find((g) => g.href === item.href)
-  return {
-    href: item.href,
-    spec: { ns: 'nav', key: item.labelKey },
-    // dynamicLabel 是 AdminNav 的既有字段(中文名);带上它让 TagsView 与侧边栏显示同一个名字
-    dynamicLabel: groupItem?.dynamicLabel,
+const ADMIN_ENTRIES: PathLabelEntry[] = (() => {
+  const entries: PathLabelEntry[] = []
+  const seen = new Set<string>()
+  // 旧扁平表 ADMIN_NAV 已并入分组表并删除,后台路由只认这一份来源。
+  for (const group of ADMIN_NAV_GROUPS) {
+    for (const item of group.items) {
+      if (seen.has(item.href)) continue
+      seen.add(item.href)
+      entries.push({
+        href: item.href,
+        spec: { ns: 'nav', key: item.labelKey },
+        dynamicLabel: item.dynamicLabel,
+      })
+    }
   }
-})
+  // 侧栏管理域还有几枚直接写在 ADMIN_ITEMS 的静态页(数据统计、成员、AI 学院等),
+  // 两张后台表都不含它们;不补的话标签栏会掉进 /admin 前缀或英文兜底。
+  for (const item of FLAT_NAV_ITEMS) {
+    if (!item.adminOnly || seen.has(item.href)) continue
+    seen.add(item.href)
+    entries.push({
+      href: item.href,
+      spec: { ns: 'nav', key: item.labelKey },
+      dynamicLabel: item.dynamicLabel,
+    })
+  }
+  return entries
+})()
 
 /**
  * 未在侧边栏中暴露但用户可能通过 URL 直接访问的独立页面路由。
@@ -211,12 +229,12 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/admin/video-logs', spec: { ns: 'admin', key: 'videoLogs.title' } },
   // 其他独立页面
   { href: '/news/ai-world/[id]', spec: { ns: 'nav', key: 'aiWorld' } },
-  { href: '/news/ai-world/favorites', spec: { ns: 'nav', key: 'favorites' } },
+  { href: '/news/ai-world/favorites', spec: { ns: 'nav', key: 'aiWorldFavorites' } },
   { href: '/news/articles/[id]', spec: { ns: 'articles', key: 'title' } },
   { href: '/news/articles/edit', spec: { ns: 'articles', key: 'title' } },
   { href: '/news/articles/hot', spec: { ns: 'articles', key: 'title' } },
   { href: '/news/blog/[slug]', spec: { ns: 'blog', key: 'title' } },
-  { href: '/business-card/favorites', spec: { ns: 'nav', key: 'favorites' } },
+  { href: '/business-card/favorites', spec: { ns: 'businessCardPage', key: 'favorites' } },
   { href: '/certificate/download', spec: { ns: 'certificate', key: 'download.title' } },
   { href: '/community/circles/post', spec: { ns: 'circles', key: 'post.title' } },
   { href: '/commission/plan', spec: { ns: 'nav', key: 'plan' } },
@@ -226,7 +244,7 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/docs', spec: { ns: 'nav', key: 'docs' } },
   { href: '/exam/wrong-questions', spec: { ns: 'exam', key: 'wrongQuestions.title' } },
   { href: '/feature-center/agents', spec: { ns: 'nav', key: 'agents' } },
-  { href: '/image-gen/favorites', spec: { ns: 'nav', key: 'favorites' } },
+  { href: '/image-gen/favorites', spec: { ns: 'imageGenPage', key: 'favoritesTitle' } },
   { href: '/knowledge-rag/[id]/chunks', spec: { ns: 'knowledgeRag', key: 'chunks.title' } },
   { href: '/knowledge-rag/manage', spec: { ns: 'knowledgeRag', key: 'manage.title' } },
   { href: '/learn/topic', spec: { ns: 'learn', key: 'topic.title' } },
@@ -350,7 +368,6 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/admin/theme/edit/[id]', spec: { ns: 'admin', key: 'themeEdit' } },
   { href: '/admin/unauthorized', spec: { ns: 'admin', key: 'unauthorized' } },
   { href: '/admin/user-margin', spec: { ns: 'admin', key: 'userMargin' } },
-  { href: '/agent-kanban', spec: { ns: 'common', key: 'agentKanban' } },
   { href: '/agent-plan', spec: { ns: 'agentPlan', key: 'title' } },
   { href: '/agent-plan/progress', spec: { ns: 'agentPlan', key: 'progress' } },
   { href: '/agent-runtime', spec: { ns: 'agentRuntime', key: 'title' } },

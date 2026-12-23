@@ -164,13 +164,16 @@ describe('人社会话服务端直连保活', () => {
             },
           })
         }
-        return new Response(null, {
-          status: 302,
-          headers: {
-            location: 'https://ggfw.jlsi.jl.gov.cn/#/auth',
-            'set-cookie': 'TERMINAL-JTOKEN-JLRSWT=new-token; Domain=ggfw.jlsi.jl.gov.cn; Path=/; HttpOnly',
-          },
-        })
+        if (calls.length === 2) {
+          return new Response(null, {
+            status: 302,
+            headers: {
+              location: 'https://ggfw.jlsi.jl.gov.cn/#/auth',
+              'set-cookie': 'TERMINAL-JTOKEN-JLRSWT=new-token; Domain=ggfw.jlsi.jl.gov.cn; Path=/; HttpOnly',
+            },
+          })
+        }
+        return new Response('<html>ok</html>', { status: 200 })
       }),
     )
     try {

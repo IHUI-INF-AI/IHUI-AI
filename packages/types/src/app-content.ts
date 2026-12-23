@@ -523,6 +523,8 @@ export interface ActivityDetailScreenProps {
 export interface BusinessCardItem {
   id: string
   name: string
+  /** 名片头像地址(可选;缺省按姓名首字展示) */
+  avatar?: string
   position: string
   company: string
   phone: string

@@ -537,6 +537,7 @@ export async function renewHrssSessionViaSso(
   const collected: string[] = []
   let url = `${HRSS_ORIGIN}/api/login/loginByJsb.do`
   let detail = '统一认证未返回业务票据'
+  let renewedAtHop = 0
   try {
     for (let hop = 0; hop < 8; hop += 1) {
       const u = new URL(url)
@@ -565,18 +566,19 @@ export async function renewHrssSessionViaSso(
         current = applyHrssSetCookies(current, setCookies, u.hostname)
       }
       const nowToken = tokenCookieOf(current)
-      if (nowToken && nowToken !== beforeToken) {
-        return {
-          renewed: true,
-          payload: current,
-          detail: `统一认证已静默换发新业务票（${hop + 1} 跳）`,
-          setCookies: collected,
-        }
-      }
+      if (nowToken && nowToken !== beforeToken && !renewedAtHop) renewedAtHop = hop + 1
       const location = response.headers.get('location')
       if (location && response.status >= 300 && response.status < 400) {
         url = new URL(location, url).toString()
         continue
+      }
+      if (renewedAtHop) {
+        return {
+          renewed: true,
+          payload: current,
+          detail: `统一认证已静默换发新业务票（${renewedAtHop} 跳）`,
+          setCookies: collected,
+        }
       }
       if (response.status >= 200 && response.status < 300) {
         const body = await response.text().catch(() => '')
@@ -585,6 +587,14 @@ export async function renewHrssSessionViaSso(
         detail = `统一认证返回 HTTP ${response.status}`
       }
       break
+    }
+    if (renewedAtHop) {
+      return {
+        renewed: true,
+        payload: current,
+        detail: `统一认证已静默换发新业务票（${renewedAtHop} 跳）`,
+        setCookies: collected,
+      }
     }
     return { renewed: false, payload: current, detail, setCookies: collected }
   } catch (error) {
@@ -686,16 +696,29 @@ export async function invokeHrssServerApi(
   }
 }
 
-/** 读取号池最新人社会话调用接口，并把官方滚动票据写回号池 */
+/** 读取号池最新人社会话调用接口，过期时先自动静默续签再重试，并把官方滚动票据写回号池 */
 export async function invokeHrssServerApiFromVault(
   path: string,
   input: Record<string, unknown>,
 ): Promise<HrssServerApiResult | null> {
   const payload = await loadLatestOfficialSessionPayload('hrss').catch(() => null)
   if (!payload) return null
-  const result = await invokeHrssServerApi(payload, path, input)
-  if (result.setCookies.length > 0) {
-    await saveOfficialSessionPayload(applyHrssSetCookies(payload, result.setCookies)).catch(() => null)
+  let active = payload
+  let result = await invokeHrssServerApi(active, path, input)
+  const looksExpired =
+    !result.ok &&
+    (result.code === '508' || /未获取到用户信息|重新登录|登录态已失效/.test(result.message || ''))
+  if (looksExpired) {
+    const renewed = await renewHrssSessionViaSso(active)
+    if (renewed.renewed) {
+      active = renewed.payload
+      result = await invokeHrssServerApi(active, path, input)
+    }
+  }
+  if (result.setCookies.length > 0 || active !== payload) {
+    const merged = applyHrssSetCookies(active, result.setCookies)
+    merged.lastRefreshedAt = new Date().toISOString()
+    await saveOfficialSessionPayload(merged).catch(() => null)
   }
   return result
 }
