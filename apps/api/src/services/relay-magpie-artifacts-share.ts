@@ -9,6 +9,7 @@ import { randomBytes } from 'node:crypto'
 import { existsSync, promises as fs } from 'node:fs'
 import { join } from 'node:path'
 import { acquireFileLock, FileLockError } from './relay-magpie-file-lock.js'
+import { ensureSharedDataSeed, removeShareStore } from './relay-magpie-artifacts-share-store.js'
 import {
   ArtifactError,
   artifactUrlBase,
@@ -317,6 +318,7 @@ export async function shareArtifactLatest(
       requests: old?.requests ?? [],
       links: old?.links ?? [],
     }
+    if (latest.capabilities?.db) await ensureSharedDataSeed(id, shareId, env)
     await writeShareRecord(id, record, env)
     if (wasNew || !old?.url) {
       const index = await readIndex(env)
@@ -342,6 +344,7 @@ export async function unshareArtifact(
       delete index.shares[old.id]
       await writeIndex(index, env)
     }
+    await removeShareStore(id, old.id, env)
     return { removed: true, id, previous: old }
   })
 }

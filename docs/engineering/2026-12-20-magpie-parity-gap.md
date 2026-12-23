@@ -2405,3 +2405,15 @@
   - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：新增第 3 条测试，覆盖分享页注入 `endpoints`/`server` 能力、`view` 角色端点收到非 owner viewer 且 `server push` 403 `not_granted`、`get` 快照、`set_access default_role=interact` 后同一访客可写（push seq/state、file_put/file_delete 成功）与端点角色升为 `interact`。
 - **验证读数**：`relay-magpie-artifacts-share-live.test.ts` **3/3 通过**；与 `-share`、`-runtime`、`-room`、`-endpoints` 合并 **5 文件 26/26 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：分享访客仍是匿名 Cookie guest，角色取 `default_role`，未做邮箱 ACL 登录校验与访客 access 申请页；分享页 `sample`/`reads`/`assets` 等命名空间仍未开放；`artifact_repl`、登录态查看器/`atwork` 等留后续；Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。
+### 第 380 批（2026-12-23）：分享副本数据与 server 状态隔离（首次种子快照 + 取消分享清理）
+
+- **缺口与目标**：上游 Live sharing 在分享首次声明 db 的版本时把作者 `data.json` 整体复制给站点（`shareBody` 的 `data` part / `DumpDocs`），此后访客读写与 server 状态只落在分享副本，不回写作者制品；我方第 378/379 批分享运行时直接复用作者制品的 `data.json` 与 `server.json`，访客写入会污染作者数据。本批复用 `artifactData` 与 `getServerState`/`syncServerOps`/`putServerFile`/`deleteServerFile`/`watchServerSeq`/`readServerSeq` 的全部引擎逻辑，通过新增可选存储作用域把目录与事件通道指向 `<artifact>/share-store/<shareId>/`，不另建第二套数据/同步实现。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-artifacts-share-store.ts`（新增）：`shareStoreFolder`（校验分享 id 并定位 `<artifact>/share-store/<shareId>/`）、`ensureSharedDataSeed`（首次声明 db 时复制作者当前 `data.json`，无则写空数据文件，已有不覆盖）、`shareDataStoreScope` / `shareServerStoreScope`（指向副本目录与 `share:<shareId>` 事件通道）、`removeShareStore`（取消分享时清理副本目录）。
+  - `apps/api/src/services/relay-magpie-artifacts.ts`：`artifactData` 增加第 5 个可选参数 `ArtifactDataStoreScope`（自定义目录、事件通道、跳过“最新版必须声明 db”的校验），`readArtifactDataRev` 支持可选目录；普通制品页调用不传作用域，行为不变。
+  - `apps/api/src/services/relay-magpie-artifacts-server.ts`：新增 `ArtifactServerStoreScope` 可选参数贯穿 `getServerState`/`syncServerOps`/`putServerFile`/`deleteServerFile`/`readServerSeq`，`watchServerSeq` 支持事件通道，快照路径与通知按副本目录/通道隔离；普通调用不传作用域，行为不变。
+  - `apps/api/src/services/relay-magpie-artifacts-share.ts`：`shareArtifactLatest` 在版本声明 db 时调用 `ensureSharedDataSeed` 生成首份快照；`unshareArtifact` 取消分享时调用 `removeShareStore` 清理副本。
+  - `apps/api/src/services/relay-magpie-artifacts-share-live.ts`：分享 db 的 get/query/acquire/set/update/delete/meta 与 SSE 版本轮询全部改用分享数据作用域并订阅 `share:<shareId>` 事件通道（另订阅原制品删除事件收尾）；分享 server 的 get/sync/push/file_put/file_delete、server SSE 与 `watchServerSeq` 全部改用分享 server 作用域。
+  - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：更新断言验证访客写入只落分享副本、作者制品保持原值且分享创建后的作者新数据不进入分享；新增 server 隔离断言（访客 push 后作者快照仍 seq 0，作者写入不影响分享 seq/state）与取消分享后副本目录被删除。
+- **验证读数**：`relay-magpie-artifacts-share-live.test.ts` **3/3 通过**；与 `-share`、`-server`、`-endpoints` 合并 **4 文件 12/12 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
+- **边界说明**：存量第 378/379 批已创建的分享记录没有历史副本目录，需经 `share_artifact` 再次更新版本时生成快照（或取消后重新分享）；分享访客仍为匿名 Cookie guest，未做邮箱 ACL 登录校验与 access 申请页；`sample`/`reads`/`assets` 等命名空间、`artifact_repl`、登录态查看器/`atwork`、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import Fastify from 'fastify'
@@ -7,6 +7,8 @@ import magpieArtifactsPageRoutes from '../src/routes/magpie-artifacts-page.js'
 import { artifactData, publishArtifact } from '../src/services/relay-magpie-artifacts.js'
 import { callArtifactsMcpTool } from '../src/services/relay-magpie-artifacts-mcp.js'
 import { ArtifactRoomHub } from '../src/services/relay-magpie-artifacts-room.js'
+import { getServerState, syncServerOps } from '../src/services/relay-magpie-artifacts-server.js'
+import { shareStoreFolder } from '../src/services/relay-magpie-artifacts-share-store.js'
 
 let root = ''
 let work = ''
@@ -78,6 +80,9 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
       const shared = await callArtifactsMcpTool('share_artifact', { id }, caller)
       const shareId = (shared.structuredContent as { shareId: string }).shareId
 
+      // 分享数据是创建分享时的快照副本；作者之后新写的数据不进入分享。
+      await artifactData(id, 'set', { path: 'items/owner', data: { secret: 1 } })
+
       const page = await server.inject({ method: 'GET', url: `/s/${shareId}/` })
       expect(page.statusCode).toBe(200)
       expect(page.body).toContain('window.__MAGPIE_ARTIFACT__=')
@@ -96,6 +101,12 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
       const got = await dbCall(server, shareId, token, { op: 'get', path: 'items/a' })
       expect(got.status).toBe(200)
       expect(got.json).toMatchObject({ doc: { id: 'a', path: 'items/a', data: { n: 1 } } })
+      const snapshotOnly = await dbCall(server, shareId, token, {
+        op: 'query',
+        collection: 'items',
+      })
+      expect(snapshotOnly.status).toBe(200)
+      expect(snapshotOnly.json.docs).toHaveLength(1)
 
       const denied = await dbCall(server, shareId, token, {
         op: 'set',
@@ -127,7 +138,9 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
         data: { n: 2 },
       })
       expect(wrote.status).toBe(200)
-      expect(await artifactData(id, 'get', { path: 'items/a' })).toMatchObject({ n: 2 })
+      expect(await artifactData(id, 'get', { path: 'items/a' })).toMatchObject({ n: 1 })
+      const shareAfterWrite = await dbCall(server, shareId, token2, { op: 'get', path: 'items/a' })
+      expect(shareAfterWrite.json).toMatchObject({ doc: { data: { n: 2 } } })
 
       const updated = await dbCall(server, shareId, token2, {
         op: 'update',
@@ -135,10 +148,10 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
         data: { extra: { ok: true } },
       })
       expect(updated.status).toBe(200)
-      expect(await artifactData(id, 'get', { path: 'items/a' })).toMatchObject({
-        n: 2,
-        extra: { ok: true },
-      })
+      expect(await artifactData(id, 'get', { path: 'items/a' })).toMatchObject({ n: 1 })
+      expect(await artifactData(id, 'get', { path: 'items/a' })).not.toHaveProperty('extra')
+      const shareAfterUpdate = await dbCall(server, shareId, token2, { op: 'get', path: 'items/a' })
+      expect(shareAfterUpdate.json).toMatchObject({ doc: { data: { n: 2, extra: { ok: true } } } })
 
       const listed = await dbCall(server, shareId, token2, {
         op: 'query',
@@ -292,6 +305,15 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
       expect(pushed.status).toBe(200)
       expect(pushed.json).toMatchObject({ seq: 1, state: { title: 'shared write' } })
 
+      // server 状态同样隔离：作者制品的快照与写入不受分享访客影响，反之亦然。
+      expect(await getServerState(id, 1)).toMatchObject({ seq: 0, state: {} })
+      const ownerPush = await syncServerOps(id, 1, 0, [
+        { kind: 'set', key: 'title', value: 'owner' },
+      ])
+      expect(ownerPush).toMatchObject({ seq: 1, state: { title: 'owner' } })
+      const shareStill = await rtCall2('server', { op: 'get' })
+      expect(shareStill.json).toMatchObject({ seq: 1, state: { title: 'shared write' } })
+
       const put = await rtCall2('server', {
         op: 'file_put',
         name: 'note.txt',
@@ -303,6 +325,11 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
       const del = await rtCall2('server', { op: 'file_delete', name: 'note.txt' })
       expect(del.status).toBe(200)
       expect(del.json).toMatchObject({ deleted: true })
+
+      expect(existsSync(shareStoreFolder(id, shareId))).toBe(true)
+      const stopped = await callArtifactsMcpTool('share_artifact', { id, stop: true }, caller)
+      expect(stopped.isError).not.toBe(true)
+      expect(existsSync(shareStoreFolder(id, shareId))).toBe(false)
     } finally {
       await server.close()
     }
