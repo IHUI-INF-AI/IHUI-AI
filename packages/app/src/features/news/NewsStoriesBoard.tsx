@@ -16,6 +16,7 @@ import {
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { createNewsStoriesStyles } from './news-stories-styles'
+import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { NewsStoryDetailModal } from './NewsStoryDetailModal'
 
 const STATUS_OPTIONS: StatusFilter[] = ['all', 'active', 'watching', 'settled']
@@ -176,31 +177,23 @@ export function NewsStoriesBoard({ t, colorScheme = 'light', header, onOpenArtic
         </View>
 
         {showInitialSkeleton ? (
-          <View style={styles.stateCard}>
-            <Text style={styles.stateText}>{t('aiNews.newsStories.loadingAria')}</Text>
-          </View>
+          <EmptyState dense title={t('aiNews.newsStories.loadingAria')} colorScheme={colorScheme} />
         ) : archive.error && data.entries.length === 0 ? (
-          <View style={styles.stateCard}>
-            <Text style={styles.stateText}>{archive.error}</Text>
-            <View style={styles.actionRow}>
-              <Button variant="tertiary" size="mini" onPress={archive.refresh}>
-                <Text style={styles.actionText}>{t('aiNews.newsStories.retry')}</Text>
-              </Button>
-            </View>
-          </View>
+          <ErrorState
+            dense
+            message={archive.error}
+            onRetry={archive.refresh}
+            retryLabel={t('aiNews.newsStories.retry')}
+            colorScheme={colorScheme}
+          />
         ) : data.entries.length === 0 ? (
-          <View style={styles.stateCard}>
-            <Text style={styles.stateText}>
-              {hasActiveFilter ? t('aiNews.newsStories.emptyFilteredMessage') : t('aiNews.newsStories.emptyNoneMessage')}
-            </Text>
-            {hasActiveFilter ? (
-              <View style={styles.actionRow}>
-                <Button variant="tertiary" size="mini" onPress={resetFilters}>
-                  <Text style={styles.actionText}>{t('aiNews.newsStories.clearFilters')}</Text>
-                </Button>
-              </View>
-            ) : null}
-          </View>
+          <EmptyState
+            dense
+            title={hasActiveFilter ? t('aiNews.newsStories.emptyFilteredMessage') : t('aiNews.newsStories.emptyNoneMessage')}
+            actionLabel={hasActiveFilter ? t('aiNews.newsStories.clearFilters') : undefined}
+            onAction={hasActiveFilter ? resetFilters : undefined}
+            colorScheme={colorScheme}
+          />
         ) : (
           data.entries.map((entry) => (
             <StoryCard
@@ -339,3 +332,4 @@ function StoryCard({
     </View>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -21,6 +21,7 @@ import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { createNewsHubStyles } from './news-hub-styles'
 import { NewsLeaderboardAuthority } from './NewsLeaderboardAuthority'
+import { EmptyState, ErrorState } from '../../components/ScreenStates'
 
 interface Props {
   t: TFunction
@@ -112,22 +113,19 @@ export function NewsLeaderboardBoard({ t, colorScheme = 'light', header, onOpenL
             </View>
           ) : null}
           {board.isLoading && board.data.length === 0 ? (
-            <View style={styles.stateCard}>
-              <Text style={styles.stateText}>{t('aiNews.modelCenter.loading')}</Text>
-            </View>
+            <EmptyState dense title={t('aiNews.modelCenter.loading')} colorScheme={colorScheme} />
           ) : null}
           {board.error && board.data.length === 0 ? (
-            <View style={styles.stateCard}>
-              <Text style={styles.stateText}>{board.error}</Text>
-              <Button variant="secondary" size="mini" onPress={board.refresh}>
-                {t('common.retry')}
-              </Button>
-            </View>
+            <ErrorState
+              dense
+              message={board.error}
+              onRetry={board.refresh}
+              retryLabel={t('common.retry')}
+              colorScheme={colorScheme}
+            />
           ) : null}
           {!board.isLoading && !board.error && board.data.length === 0 ? (
-            <View style={styles.stateCard}>
-              <Text style={styles.stateText}>{t('aiNews.modelCenter.emptyCategory')}</Text>
-            </View>
+            <EmptyState dense title={t('aiNews.modelCenter.emptyCategory')} colorScheme={colorScheme} />
           ) : null}
           {board.data.map((entry, index) => {
             const rank = entry.arenaRank ?? index + 1
@@ -202,20 +200,20 @@ export function NewsLeaderboardBoard({ t, colorScheme = 'light', header, onOpenL
           onRefresh={authority.refresh}
           onOpenLink={(url) => openNewsUrl(url, onOpenLink)}
         />
+      ) : authority.isLoading ? (
+        <EmptyState dense title={t('aiNews.modelCenter.authorityLoading')} colorScheme={colorScheme} />
+      ) : authority.error ? (
+        <ErrorState
+          dense
+          message={authority.error}
+          onRetry={authority.refresh}
+          retryLabel={t('common.retry')}
+          colorScheme={colorScheme}
+        />
       ) : (
-        <View style={styles.stateCard}>
-          <Text style={styles.stateText}>
-            {authority.isLoading
-              ? t('aiNews.modelCenter.authorityLoading')
-              : authority.error || t('aiNews.modelCenter.authorityNoData')}
-          </Text>
-          {authority.error ? (
-            <Button variant="secondary" size="mini" onPress={authority.refresh}>
-              {t('common.retry')}
-            </Button>
-          ) : null}
-        </View>
+        <EmptyState dense title={t('aiNews.modelCenter.authorityNoData')} colorScheme={colorScheme} />
       )}
     </ScrollView>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
