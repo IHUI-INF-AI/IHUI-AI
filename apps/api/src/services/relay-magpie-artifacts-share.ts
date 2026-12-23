@@ -10,6 +10,7 @@ import { existsSync, promises as fs } from 'node:fs'
 import { join } from 'node:path'
 import { acquireFileLock, FileLockError } from './relay-magpie-file-lock.js'
 import { ensureSharedDataSeed, removeShareStore } from './relay-magpie-artifacts-share-store.js'
+import { artifactPageToken } from './relay-magpie-artifacts-runtime.js'
 import {
   emitArtifactShareAccessChanged,
   emitArtifactShareStopped,
@@ -26,6 +27,7 @@ import {
 
 export const SHARE_FILE_NAME = 'share.json'
 export const SHARE_INDEX_NAME = 'shares-index.json'
+export const SHARE_ACCOUNTS_NAME = 'visitor-accounts.json'
 export const SHARE_ROLES = ['view', 'comment', 'interact', 'edit', 'admin'] as const
 export type ShareRole = (typeof SHARE_ROLES)[number]
 export const SHARE_ACCESS_MODES = ['anyone', 'invited'] as const
@@ -812,6 +814,104 @@ export async function revokeShareDevice(
     record.revokedDevices = [...list, id].slice(-500)
     await writeShareRecord(record.artifactId, record, env)
     return { revoked: true }
+  })
+}
+interface ShareAccountEntry {
+  created: number
+}
+interface ShareAccountStore {
+  accounts: Record<string, ShareAccountEntry>
+}
+
+function accountsPath(env: NodeJS.ProcessEnv): string {
+  return join(artifactsDir(env), SHARE_ACCOUNTS_NAME)
+}
+
+async function readAccountStore(env: NodeJS.ProcessEnv): Promise<ShareAccountStore> {
+  try {
+    const raw = await fs.readFile(accountsPath(env), 'utf8')
+    const parsed = JSON.parse(raw) as { accounts?: unknown }
+    const accounts: Record<string, ShareAccountEntry> = {}
+    if (parsed && parsed.accounts && typeof parsed.accounts === 'object') {
+      for (const [k, v] of Object.entries(parsed.accounts as Record<string, unknown>)) {
+        if (/^[0-9a-f]{64}$/.test(k) && v && typeof v === 'object') {
+          const created = Number((v as { created?: unknown }).created ?? Date.now())
+          accounts[k] = { created: Number.isFinite(created) ? created : Date.now() }
+        }
+      }
+    }
+    return { accounts }
+  } catch {
+    return { accounts: {} }
+  }
+}
+
+/** 全局邮箱账号 Cookie 令牌（所有分享共用，签名绑定邮箱哈希）。 */
+export async function shareAccountToken(
+  emailHash: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<string> {
+  const sig = await artifactPageToken(`visitor-account\0${emailHash}`, env)
+  return `${emailHash}.${sig}`
+}
+
+/** 验证全局邮箱账号 Cookie，返回已验证邮箱哈希；未登记或签名不符返回 null。 */
+export async function verifyShareAccountToken(
+  tokenInput: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<string | null> {
+  const token = String(tokenInput ?? '').trim()
+  const dot = token.indexOf('.')
+  if (dot <= 0 || dot === token.length - 1) return null
+  const emailHash = token.slice(0, dot)
+  const sig = token.slice(dot + 1)
+  if (!/^[0-9a-f]{64}$/.test(emailHash)) return null
+  const expect = await artifactPageToken(`visitor-account\0${emailHash}`, env)
+  const a = Buffer.from(expect, 'utf8')
+  const b = Buffer.from(sig, 'utf8')
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null
+  const store = await readAccountStore(env)
+  if (!store.accounts[emailHash]) return null
+  return emailHash
+}
+
+/** 登记全局邮箱账号并返回可直接写入 Cookie 的签名令牌。 */
+export async function registerShareAccount(
+  emailHash: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<{ token: string }> {
+  if (!/^[0-9a-f]{64}$/.test(emailHash)) {
+    throw new ArtifactError('bad_request', 'email account hash is not valid')
+  }
+  await withShareLock(env, async () => {
+    const store = await readAccountStore(env)
+    if (!store.accounts[emailHash]) store.accounts[emailHash] = { created: Date.now() }
+    await fs.mkdir(artifactsDir(env), { recursive: true })
+    await atomicWrite(accountsPath(env), JSON.stringify(store, null, 2))
+  })
+  return { token: await shareAccountToken(emailHash, env) }
+}
+
+/** 将全局邮箱账号绑定到某分享的当前访客，使其立即获得该分享的邮箱 ACL 角色。 */
+export async function bindShareVisitorAccount(
+  shareId: string,
+  visitorId: string,
+  emailHash: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<ArtifactShareRecord> {
+  if (!/^[0-9a-f]{64}$/.test(emailHash)) {
+    throw new ArtifactError('bad_request', 'email account hash is not valid')
+  }
+  if (!/^[A-Za-z0-9_-]{16,64}$/.test(visitorId)) {
+    throw new ArtifactError('bad_request', 'visitor id is not valid')
+  }
+  return withShareLock(env, async () => {
+    const record = await resolveSharedArtifact(shareId, env)
+    if (!record) throw new ArtifactError('not_found', 'there is no such shared artifact')
+    if (record.visitorEmails?.[visitorId] === emailHash) return record
+    record.visitorEmails = { ...(record.visitorEmails ?? {}), [visitorId]: emailHash }
+    await writeShareRecord(record.artifactId, record, env)
+    return record
   })
 }
 function requireRole(raw: unknown, fallback: ShareRole, field: string): ShareRole {

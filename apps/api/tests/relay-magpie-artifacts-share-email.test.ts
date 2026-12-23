@@ -144,7 +144,11 @@ describe('shared artifact visitor email verification (batch 404)', () => {
         verified: true,
         visitor: guest,
       })
-      expect(verified.headers['set-cookie']).toBeUndefined()
+      const verifyCookies = Array.isArray(verified.headers['set-cookie'])
+        ? verified.headers['set-cookie'].join('\n')
+        : String(verified.headers['set-cookie'] ?? '')
+      expect(verifyCookies).not.toContain(`magpie_visitor_${shareId}=`)
+      expect(verifyCookies).toContain('magpie_account=')
 
       const page = await server.inject({
         method: 'GET',

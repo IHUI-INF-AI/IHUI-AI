@@ -2710,3 +2710,15 @@
 - **验证读数**：share-device/share-live/share-owner/share-email **16/16 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有访客 Cookie、运行令牌 HMAC 签名与分享锁；仅在原函数上扩展设备参数和撤销列表，旧两段令牌继续可用。
 - **边界说明**：退出清空当前设备访客与设备 Cookie，已撤销设备列表随分享记录保存；跨分享全局邮箱账号、`artifact_repl`、Web/RN 展示、真实截图验收与生产部署仍未完成。
+
+### 第 410 批（2026-12-24）：跨分享全局邮箱账号（`magpie_account` Cookie）
+
+- **缺口与目标**：此前邮箱验证只把邮箱哈希记在单个分享的 `visitorEmails`，访客在另一个分享仍需重新验证；本次实现同一部署内跨分享生效的全局邮箱账号。
+- **实现**：
+  - `relay-magpie-artifacts-share.ts`：新增 `SHARE_ACCOUNTS_NAME`（`<artifactsDir>/visitor-accounts.json`）与账号存储读取；新增 `shareAccountToken`（用部署页密钥 HMAC 签发 `emailHash.sig`）、`verifyShareAccountToken`（校验签名与账号已登记）、`registerShareAccount`（登记账号并返回 Cookie 令牌）、`bindShareVisitorAccount`（将验证邮箱绑定到指定分享的当前访客并持久化 `visitorEmails`）。
+  - `routes/magpie-artifacts-share.ts`：邮箱验证成功写 `magpie_account` HttpOnly 长 Cookie；分享页与 `_blob` 资源路由在邀请闸门前验证账号 Cookie 并绑定当前访客（`inviteGate` 增加 `visitorOverride`，首次访问无访客 Cookie 也能直接通过受邀校验）；退出当前设备时同时清除 `magpie_account`。
+  - 新增 `tests/relay-magpie-artifacts-share-account.test.ts`：在分享 A 验证 bob 邮箱取得全局账号 Cookie；携带它在另一个受邀分享 B 直接 200、访客自动绑定、`viewer.canEdit=true` 且可写数据库；未授权邮箱的分享 C 仍 403；伪造签名 Cookie 403；退出响应清除 `magpie_account`。
+  - 更新 `tests/relay-magpie-artifacts-share-email.test.ts`：验证成功且访客不变时不重设访客 Cookie，但仍下发 `magpie_account`。
+- **验证读数**：account/email/device/live/owner 五个测试文件 **17/17 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有部署页密钥 HMAC（`artifactPageToken`）、分享锁、ACL 邮箱哈希匹配与 Cookie 解析，未引入外部账号系统。
+- **边界说明**：全局账号 Cookie 为无状态签名令牌，退出仅清浏览器 Cookie 并撤销当前设备运行令牌；已签发到其他设备的账号令牌不单独撤销。`artifact_repl`、Web/RN 展示、真实截图验收与生产部署仍未完成。
