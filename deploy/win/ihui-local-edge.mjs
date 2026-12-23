@@ -2839,7 +2839,7 @@ const stagedInactiveHtmlByRevision = new Map()
 let adoptedStagedHtml = null
 let stagedDynamicHydratePromise = null
 // 公开页与首页/登录全量多语言桶约 5000 条，上限按完整工作集留余量，防止 LRU 把已预热的多语言页挤掉。
-const LOGIN_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_CACHE_MAX || 8000)
+const LOGIN_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_CACHE_MAX || 20000)
 
 // R36（2026-12-19）：蓝绿切流后旧构建的边缘内存缓存必须立即失效。
 // 之前边缘进程启动时读一次 HTML 缓存与 bundle manifest，切到新构建后仍把旧 HTML/旧 flight
@@ -4018,7 +4018,7 @@ const PUBLIC_DYNAMIC_CACHE_BUNDLE_KEYS = new Set([
   '/help/[slug]',
   '/download/[platform]',
 ])
-const PUBLIC_DYNAMIC_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_PUBLIC_DYNAMIC_CACHE_MAX || 800)
+const PUBLIC_DYNAMIC_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_PUBLIC_DYNAMIC_CACHE_MAX || 12000)
 // 只剥离明确的投放/分享追踪参数；其余 query 参数原样参与匹配，命中不了名单就绕过缓存，避免串页。
 const PUBLIC_TRACKING_PARAMS = new Set([
   'gclid', 'gbraid', 'wbraid', 'fbclid', 'msclkid', 'dclid', 'ttclid', 'twclid', 'yclid',
@@ -5421,11 +5421,11 @@ let lastPublicPrewarmAt = 0
 let publicPrewarmPromise = null
 // 头条/热门故事/热门标签等动态详情页无法写死在名单里：预热时从本机公开 API 取最新热门内容，
 // 让这些最可能被点击的详情页在边缘重启/缓存到期前就已有可命中壳，首访不再冷等 SSR。
-const PUBLIC_HOT_DYNAMIC_PREWARM_MAX_NEWS = 4
-const PUBLIC_HOT_DYNAMIC_PREWARM_MAX_STORIES = 2
-const PUBLIC_HOT_DYNAMIC_PREWARM_MAX_TAGS = 2
-const PUBLIC_HOT_DYNAMIC_PREWARM_MAX_CATEGORIES = 8
-const PUBLIC_HOT_DYNAMIC_PREWARM_MAX_ARTICLES = 4
+const PUBLIC_HOT_DYNAMIC_PREWARM_MAX_NEWS = 100
+const PUBLIC_HOT_DYNAMIC_PREWARM_MAX_STORIES = 100
+const PUBLIC_HOT_DYNAMIC_PREWARM_MAX_TAGS = 100
+const PUBLIC_HOT_DYNAMIC_PREWARM_MAX_CATEGORIES = 64
+const PUBLIC_HOT_DYNAMIC_PREWARM_MAX_ARTICLES = 100
 function fetchLocalJsonForPrewarm(pathname) {
   return new Promise((resolve) => {
     let settled = false
@@ -5459,11 +5459,11 @@ function fetchLocalJsonForPrewarm(pathname) {
 }
 async function discoverHotDynamicPrewarmRoutes() {
   const [feed, stories, tags, categories, articles] = await Promise.all([
-    fetchLocalJsonForPrewarm('/api/news/feed'),
-    fetchLocalJsonForPrewarm('/api/news/stories?limit=4'),
-    fetchLocalJsonForPrewarm('/api/tags?limit=8'),
+    fetchLocalJsonForPrewarm('/api/news/feed?limit=100'),
+    fetchLocalJsonForPrewarm('/api/news/stories?limit=100'),
+    fetchLocalJsonForPrewarm('/api/tags?limit=100'),
     fetchLocalJsonForPrewarm('/api/news/categories'),
-    fetchLocalJsonForPrewarm('/api/news/articles?pageSize=6'),
+    fetchLocalJsonForPrewarm('/api/news/articles?pageSize=100'),
   ])
   const routes = []
   const seen = new Set(PUBLIC_PREWARM_ROUTES.map(([route]) => route))
@@ -5659,7 +5659,7 @@ function prewarmHotDynamicPages(opts = {}) {
     }
     variants.sort((a, b) => (a === 'zh-CN|auto|zh' ? -1 : b === 'zh-CN|auto|zh' ? 1 : 0))
     const keys = []
-    const freshUntil = Date.now() + Math.max(15000, Math.floor(PUBLIC_CACHE_TTL_MS * 0.25))
+    const freshUntil = Date.now() + Math.max(15000, Math.floor(PUBLIC_CACHE_TTL_MS * 0.5))
     // 先给每条热门路由铺默认中文桶（访客最常用），再铺其余外语/英文桶，避免新上榜文章排在长尾桶后面。
     for (const variant of variants) {
       for (const route of routes) {
@@ -7545,83 +7545,138 @@ async function persistPreparedHtmlSnapshot(bucket, manifest) {
       flights.push({ name, live: Boolean(live), rawRef })
       return key
     }
-    const header = { v: 2, revision: bucket.revision, createdAt: Date.now(), manifest: manifest || {}, blobLens: [], public: [], dynamic: [], flights, i18n: [] }
+    const i18n = []
     for (const [name, asset] of flightI18nAssetCache) {
       if (!asset || !Buffer.isBuffer(asset.raw)) continue
       const rawRef = put(asset.raw)
-      if (rawRef >= 0) header.i18n.push({ name, rawRef })
+      if (rawRef >= 0) i18n.push({ name, rawRef })
     }
-    for (const [key, entry] of bucket.preparedPublic) {
-      if (!entry || !Buffer.isBuffer(entry.raw)) continue
-      const rawRef = put(entry.raw)
-      if (rawRef < 0) continue
-      const variants = []
-      if (entry.variants && entry.variants.size) {
-        for (const [enc, variant] of entry.variants) {
-          if (!variant || !Buffer.isBuffer(variant.body)) continue
-          // identity 变体与 raw 字节完全相同时复用同一个 blob，避免快照里每页两份原文。
-          const bodyRef = enc === 'identity' && (variant.body === entry.raw ||
-            (variant.body.length === entry.raw.length && variant.body.equals(entry.raw)))
-            ? rawRef
-            : put(variant.body)
-          if (bodyRef >= 0) variants.push({ enc, headers: variant.headers || {}, bodyRef })
+    const tmp = `${PREPARED_SNAPSHOT_FILE}.tmp-${process.pid}`
+    let handle = null
+    let publicCount = 0
+    let dynamicCount = 0
+    try {
+      handle = await fsp.open(tmp, 'w')
+      // 旧实现把 5000+ 条目的请求头/变体头拼成 63MB 对象后整段 JSON.stringify，单次同步序列化
+      // 会在写盘时卡住事件循环百毫秒级。这里改为逐条序列化、按 1MB 合批异步写入；
+      // 2GB 正文也按 16MB 缓冲合并顺序写，2.7 万次写调用降到一百多次，主线程每次只处理一小块。
+      await handle.writeFile(PREPARED_SNAPSHOT_MAGIC, 'utf8')
+      let headerBuf = `{"v":2,"revision":${JSON.stringify(bucket.revision)},"createdAt":${Date.now()},"manifest":${JSON.stringify(manifest || {})},"public":[`
+      let firstPublic = true
+      for (const [key, entry] of bucket.preparedPublic) {
+        if (!entry || !Buffer.isBuffer(entry.raw)) continue
+        const rawRef = put(entry.raw)
+        if (rawRef < 0) continue
+        const variants = []
+        if (entry.variants && entry.variants.size) {
+          for (const [enc, variant] of entry.variants) {
+            if (!variant || !Buffer.isBuffer(variant.body)) continue
+            // identity 变体与 raw 字节完全相同时复用同一个 blob，避免快照里每页两份原文。
+            const bodyRef = enc === 'identity' && (variant.body === entry.raw ||
+              (variant.body.length === entry.raw.length && variant.body.equals(entry.raw)))
+              ? rawRef
+              : put(variant.body)
+            if (bodyRef >= 0) variants.push({ enc, headers: variant.headers || {}, bodyRef })
+          }
+        }
+        let flightKey = ''
+        if (entry.flightRef && entry.flightRef.name && entry.flightRef.asset) {
+          flightKey = putFlight(entry.flightRef.asset, entry.flightRef.live, entry.flightRef.name)
+        }
+        const record = {
+          key,
+          status: entry.status || 200,
+          headers: entry.headers || {},
+          rawRef,
+          variants,
+          etag: entry.etag || '',
+          earlyHints: Array.isArray(entry.earlyHints) ? entry.earlyHints : [],
+          flightKey,
+        }
+        if (!firstPublic) headerBuf += ','
+        firstPublic = false
+        headerBuf += JSON.stringify(record)
+        publicCount += 1
+        if (headerBuf.length >= 1024 * 1024) {
+          const chunk = headerBuf
+          headerBuf = ''
+          await handle.writeFile(chunk, 'utf8')
         }
       }
-      let flightKey = ''
-      if (entry.flightRef && entry.flightRef.name && entry.flightRef.asset) {
-        flightKey = putFlight(entry.flightRef.asset, entry.flightRef.live, entry.flightRef.name)
+      headerBuf += '],"dynamic":['
+      let firstDynamic = true
+      for (const [descriptor, entry] of bucket.preparedDynamic || []) {
+        if (!entry || !Buffer.isBuffer(entry.body)) continue
+        const bodyRef = put(entry.body)
+        if (bodyRef < 0) continue
+        let flightKey = ''
+        if (entry.flightName && entry.flightAsset) flightKey = putFlight(entry.flightAsset, true, entry.flightName)
+        const record = {
+          descriptor,
+          status: entry.status || 200,
+          headers: entry.headers || {},
+          bodyRef,
+          compressible: Boolean(entry.compressible),
+          rewrote: Boolean(entry.rewrote),
+          etag: entry.etag || '',
+          flightName: entry.flightName || '',
+          flightKey,
+        }
+        if (!firstDynamic) headerBuf += ','
+        firstDynamic = false
+        headerBuf += JSON.stringify(record)
+        dynamicCount += 1
+        if (headerBuf.length >= 1024 * 1024) {
+          const chunk = headerBuf
+          headerBuf = ''
+          await handle.writeFile(chunk, 'utf8')
+        }
       }
-      header.public.push({
-        key,
-        status: entry.status || 200,
-        headers: entry.headers || {},
-        rawRef,
-        variants,
-        etag: entry.etag || '',
-        earlyHints: Array.isArray(entry.earlyHints) ? entry.earlyHints : [],
-        flightKey,
-      })
-    }
-    for (const [descriptor, entry] of bucket.preparedDynamic || []) {
-      if (!entry || !Buffer.isBuffer(entry.body)) continue
-      const bodyRef = put(entry.body)
-      if (bodyRef < 0) continue
-      let flightKey = ''
-      if (entry.flightName && entry.flightAsset) flightKey = putFlight(entry.flightAsset, true, entry.flightName)
-      header.dynamic.push({
-        descriptor,
-        status: entry.status || 200,
-        headers: entry.headers || {},
-        bodyRef,
-        compressible: Boolean(entry.compressible),
-        rewrote: Boolean(entry.rewrote),
-        etag: entry.etag || '',
-        flightName: entry.flightName || '',
-        flightKey,
-      })
-    }
-    if (!header.public.length && !header.dynamic.length) return false
-    header.blobLens = blobs.map((b) => b.length)
-    const tmp = `${PREPARED_SNAPSHOT_FILE}.tmp-${process.pid}`
-    try {
-      const handle = await fsp.open(tmp, 'w')
-      try {
-        await handle.writeFile(PREPARED_SNAPSHOT_MAGIC, 'utf8')
-        await handle.writeFile(`${JSON.stringify(header)}\n`, 'utf8')
-        for (const body of blobs) await handle.write(body)
-      } finally {
+      if (!publicCount && !dynamicCount) {
         await handle.close().catch(() => {})
+        handle = null
+        await fsp.rm(tmp, { force: true }).catch(() => {})
+        return false
       }
+      const blobLens = blobs.map((b) => b.length)
+      headerBuf += `],"flights":${JSON.stringify(flights)},"i18n":${JSON.stringify(i18n)},"blobLens":${JSON.stringify(blobLens)}}\n`
+      await handle.writeFile(headerBuf, 'utf8')
+      const WRITE_BATCH_BYTES = 16 * 1024 * 1024
+      const batch = Buffer.allocUnsafe(WRITE_BATCH_BYTES)
+      let filled = 0
+      const flushBatch = async () => {
+        let wrote = 0
+        while (wrote < filled) {
+          const res = await handle.write(batch, wrote, filled - wrote)
+          if (!res || !(res.bytesWritten > 0)) throw new Error('prepared snapshot write stalled')
+          wrote += res.bytesWritten
+        }
+        filled = 0
+      }
+      for (const body of blobs) {
+        let off = 0
+        while (off < body.length) {
+          const take = Math.min(WRITE_BATCH_BYTES - filled, body.length - off)
+          body.copy(batch, filled, off, off + take)
+          filled += take
+          off += take
+          if (filled === WRITE_BATCH_BYTES) await flushBatch()
+        }
+      }
+      if (filled) await flushBatch()
+      await handle.close()
+      handle = null
       await fsp.rename(tmp, PREPARED_SNAPSHOT_FILE)
       lastPreparedSnapshotSavedAt = Date.now()
-      lastPreparedSnapshotPublicCount = header.public.length
+      lastPreparedSnapshotPublicCount = publicCount
+      const bytes = blobLens.reduce((sum, len) => sum + len, 0)
+      console.log(`${new Date().toISOString()} prepared snapshot saved ${publicCount} public + ${dynamicCount} app-shell ${bytes} bytes for ${bucket.revision.slice(0, 10)}`)
+      return true
     } catch (err) {
+      if (handle) await handle.close().catch(() => {})
       await fsp.rm(tmp, { force: true }).catch(() => {})
       throw err
     }
-    const bytes = blobs.reduce((sum, b) => sum + b.length, 0)
-    console.log(`${new Date().toISOString()} prepared snapshot saved ${header.public.length} public + ${header.dynamic.length} app-shell ${bytes} bytes for ${bucket.revision.slice(0, 10)}`)
-    return true
   })().catch((err) => {
     if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
       console.log(`${new Date().toISOString()} prepared snapshot save failed: ${err && err.message}`)
@@ -7637,36 +7692,38 @@ async function persistPreparedHtmlSnapshot(bucket, manifest) {
 // 改为逐块读头部、逐 blob 精确分配读取，既避开单 Buffer 上限，也不再启动时整文件拷贝一份。
 function readPreparedSnapshotFileSync() {
   const fd = openSync(PREPARED_SNAPSHOT_FILE, 'r')
+  const readFully = (target, offset, length, position) => {
+    let got = 0
+    while (got < length) {
+      const n = readSync(fd, target, offset + got, length - got, position + got)
+      if (n <= 0) throw new Error('prepared snapshot truncated')
+      got += n
+    }
+  }
   try {
     const totalBytes = fstatSync(fd).size
     const magicLen = Buffer.byteLength(PREPARED_SNAPSHOT_MAGIC, 'utf8')
     if (!(totalBytes > magicLen)) return null
+    // 头部约 63MB：逐块扫描换行符，最后只拼接一次。旧实现每读 4MB 就把整段历史重新 concat，
+    // 累计复制数百 MB，白白拉长重启恢复时间。
     let chunks = []
     let collected = 0
     let offset = 0
     let head = null
     let nl = -1
     while (offset < totalBytes && collected < 128 * 1024 * 1024) {
-      const want = Math.min(4 * 1024 * 1024, totalBytes - offset)
+      const want = Math.min(8 * 1024 * 1024, totalBytes - offset)
       const chunk = Buffer.allocUnsafe(want)
-      let got = 0
-      while (got < want) {
-        const n = readSync(fd, chunk, got, want - got, offset + got)
-        if (n <= 0) return null
-        got += n
-      }
+      readFully(chunk, 0, want, offset)
+      const searchFrom = chunks.length === 0 ? magicLen : 0
+      const foundInChunk = chunk.indexOf(0x0a, searchFrom)
       chunks.push(chunk)
-      collected += got
-      offset += got
-      const joined = chunks.length === 1 ? chunks[0] : Buffer.concat(chunks, collected)
-      const found = joined.indexOf(0x0a, magicLen)
-      if (found >= magicLen) {
-        head = joined
-        nl = found
+      collected += want
+      offset += want
+      if (foundInChunk >= 0) {
+        nl = offset - want + foundInChunk
+        head = chunks.length === 1 ? chunks[0] : Buffer.concat(chunks, collected)
         break
-      }
-      if (chunks.length > 1) {
-        chunks = [joined]
       }
     }
     if (!head || nl < magicLen) return null
@@ -7682,19 +7739,31 @@ function readPreparedSnapshotFileSync() {
       if (expected > totalBytes) return null
     }
     if (expected !== totalBytes) return null
-    const blobs = []
+    // 正文按 64MB 大块连续读取后切片引用：从 2.7 万次同步小读降到几十次系统调用，
+    // 既缩短恢复耗时，也让所有缓存条目共享少量大 Buffer，减少内存碎片与垃圾回收停顿。
+    const SLAB_BYTES = 64 * 1024 * 1024
+    const blobs = new Array(lens.length)
+    let idx = 0
     let dataOffset = nl + 1
-    for (const rawLen of lens) {
-      const len = Number(rawLen)
-      const blob = Buffer.allocUnsafe(len)
-      let pos = 0
-      while (pos < len) {
-        const n = readSync(fd, blob, pos, len - pos, dataOffset + pos)
-        if (n <= 0) return null
-        pos += n
+    while (idx < lens.length) {
+      const batchStart = idx
+      let batchBytes = 0
+      while (idx < lens.length) {
+        const len = Number(lens[idx])
+        if (batchBytes > 0 && batchBytes + len > SLAB_BYTES) break
+        batchBytes += len
+        idx += 1
+        if (batchBytes >= SLAB_BYTES) break
       }
-      blobs.push(blob)
-      dataOffset += len
+      const slab = Buffer.allocUnsafe(batchBytes)
+      readFully(slab, 0, batchBytes, dataOffset)
+      dataOffset += batchBytes
+      let local = 0
+      for (let j = batchStart; j < idx; j++) {
+        const len = Number(lens[j])
+        blobs[j] = slab.subarray(local, local + len)
+        local += len
+      }
     }
     return { header, blobs, totalBytes }
   } finally {
@@ -7834,7 +7903,8 @@ function restorePreparedSnapshotForActiveBuild() {
 // 预热完成后把当前活跃构建的水合缓存写回快照：即使不走蓝绿部署，后续进程重启也能直接接管最新缓存。
 function persistActivePreparedSnapshot() {
   if (inactiveTargetWarmPromise || heavyWarmPromise || restoredPublicHydratePromise || stagedDynamicHydratePromise ||
-      publicPrewarmPromise || derivedCurrencyBackfillPromise || appShellPrewarmPromise || appShellCorePrimePromise) {
+      publicPrewarmPromise || derivedCurrencyBackfillPromise || appShellPrewarmPromise || appShellCorePrimePromise ||
+      hotDynamicPrewarmPromise) {
     return Promise.resolve(false)
   }
   const adopted = adoptedStagedHtml
