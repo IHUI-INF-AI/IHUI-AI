@@ -151,6 +151,18 @@ function main() {
     }
   }
 
+  // 2026-12-24: 生产净面构建目录无 .git(Export-CleanBuildSource 去 git 化导出),
+  // 提交面上的 route-ns-map/shell-ns 生成物会被并发 i18n 提交甩旧,导致构建反复在
+  // 路由/壳词库命名空间覆盖腿失败。净面下先按当前源码用唯一生成器重生成映射(不动提交面;
+  // 有 .git 的常规仓仍走原判据,要求提交面与生成物一致)。
+  if (!existsSync(path.join(ROOT, '.git'))) {
+    const syncRc = runStep({ label: '净面路由词库映射自动同步', script: 'gen-route-i18n-map.mjs', args: [] });
+    if (syncRc !== 0) {
+      console.error(`[i18n-preflight] 净面路由词库映射重生成失败 rc=${syncRc}`);
+      process.exit(syncRc);
+    }
+  }
+
   const steps = buildSteps(KEYS_TARGETS);
   const failed = [];
   for (const step of steps) {
