@@ -2843,3 +2843,14 @@
 - **验证读数**：`relay-magpie-artifacts-read-paths.test.ts` **4/4 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：只原地补全 `assetOutExt` 映射表，沿用第 419 批 `writeOutFile` 落盘逻辑，未新增工具或模块。
 - **边界说明**：未知内容类型仍不补扩展名（与上游 `mime.ExtensionsByType` 无结果时一致）；其余历史未完成项不变。
+
+### 第 422 批（2026-12-24）：分享 bundle 携带资产并在导入副本中保留原资产 ID
+
+- **缺口与目标**：自托管分享的 `readShareBundle` 只返回页面与辅助文件，导入（remix）后页面里的 `/_blob/<id>` 引用全部失效；此前台账已将“分享导入不复制资产文件与 `/_blob/` 引用”列为已知缺口。本批让 bundle 携带制品资产，并在导入时按原资产 ID 还原，页面与辅助文件无需改写即可继续显示图片/附件。
+- **实现**：
+  - `relay-magpie-artifacts-runtime.ts`：`uploadArtifactAsset` 增加可选第 5 参数 `{assetId?, created?}`；显式 ID 必须是 40 位小写十六进制并检查同一制品内重复，缺省仍随机生成，保持全部既有调用方不变。
+  - `relay-magpie-artifacts-share.ts`：`ShareBundle` 新增 `assets`（`{id,contentType,created?,contentBase64}`）；`readShareBundle` 通过既有 `listArtifactAssets` + `readArtifactAsset` 读取资产并计入 32 MB 分享总量上限，已从磁盘消失的资产跳过不阻断其余导出；`fetchShareBundle` 兼容旧 bundle（无 `assets` 字段按空数组）；`importSharedArtifact` 在发布页面后逐项调用 `uploadArtifactAsset` 以原 ID、原内容类型与创建时间还原资产，失败报 `share_failed`。
+  - `tests/relay-magpie-artifacts-share.test.ts`：扩展 HTTP 分享与导入用例，断言 bundle 含资产内容、导入副本可用原资产 ID 读回相同字节和类型；同时修正受邀访问用例对多条 `Set-Cookie` 的取值方式（原测试只取第一条，现按名称定位访客/邀请 Cookie）。
+- **验证读数**：`relay-magpie-artifacts-share.test.ts`、`relay-magpie-artifacts-mcp.test.ts`、`relay-magpie-own-mcp.test.ts` 合计 **3 文件 19/19 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 43 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `listArtifactAssets`、`readArtifactAsset`、`uploadArtifactAsset` 与 `publishArtifact`；只在 `uploadArtifactAsset` 原地增加可选参数与在分享服务原地扩展 bundle 字段，没有新增资产存储或第二套导入引擎。
+- **边界说明**：bundle 资产与页面文件共享 32 MB 分享上限，超限报 `too_large`；已删除但仍在清单里的资产被跳过；导入资产沿用原 ID 只在新建副本里安全使用，重复 ID 会被上传入口拒绝；其余历史未完成项不变。

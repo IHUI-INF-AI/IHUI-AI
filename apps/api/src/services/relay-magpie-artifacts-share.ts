@@ -14,7 +14,12 @@ import {
   removeShareStore,
   takeBackShareStore,
 } from './relay-magpie-artifacts-share-store.js'
-import { artifactPageToken } from './relay-magpie-artifacts-runtime.js'
+import {
+  artifactPageToken,
+  listArtifactAssets,
+  readArtifactAsset,
+  uploadArtifactAsset,
+} from './relay-magpie-artifacts-runtime.js'
 import {
   emitArtifactShareAccessChanged,
   emitArtifactShareStopped,
@@ -128,12 +133,20 @@ export interface ShareBundleFile {
   contentBase64: string
 }
 
+export interface ShareBundleAsset {
+  id: string
+  contentType: string
+  created?: string
+  contentBase64: string
+}
+
 export interface ShareBundle {
   title: string
   description: string
   version: number
   capabilities: Record<string, unknown>
   files: ShareBundleFile[]
+  assets: ShareBundleAsset[]
 }
 
 function shareBase(env: NodeJS.ProcessEnv = process.env): string {
@@ -1318,12 +1331,36 @@ export async function readShareBundle(
     }
     files.push({ path: rel, contentBase64: bytes.toString('base64') })
   }
+  const assets: ShareBundleAsset[] = []
+  for (const listed of (await listArtifactAssets(share.artifactId, env)).assets) {
+    let loaded: Awaited<ReturnType<typeof readArtifactAsset>>
+    try {
+      loaded = await readArtifactAsset(share.artifactId, listed.id, env)
+    } catch {
+      // 已从磁盘删除的资产不阻断页面和其它资产导出
+      continue
+    }
+    total += loaded.bytes.length
+    if (total > SHARE_MAX_BYTES) {
+      throw new ArtifactError(
+        'too_large',
+        `this artifact is over the ${SHARE_MAX_BYTES >> 20} MB share limit`,
+      )
+    }
+    assets.push({
+      id: listed.id,
+      contentType: loaded.asset.contentType,
+      ...(listed.created ? { created: listed.created } : {}),
+      contentBase64: loaded.bytes.toString('base64'),
+    })
+  }
   return {
     title: meta.title,
     description: meta.description,
     version: version.n,
     capabilities: filterSharedCapabilities(version.capabilities as Record<string, unknown>),
     files,
+    assets,
   }
 }
 
@@ -1449,6 +1486,14 @@ export async function fetchShareBundle(
       (f): f is ShareBundleFile =>
         !!f && typeof f.path === 'string' && typeof f.contentBase64 === 'string',
     ),
+    assets: (Array.isArray(b.assets) ? b.assets : []).filter(
+      (a): a is ShareBundleAsset =>
+        !!a &&
+        typeof a.id === 'string' &&
+        /^[a-f0-9]{40}$/.test(a.id) &&
+        typeof a.contentType === 'string' &&
+        typeof a.contentBase64 === 'string',
+    ),
   }
 }
 
@@ -1481,6 +1526,20 @@ export async function importSharedArtifact(
     { ...(agent ? { agent } : {}) },
     env,
   )
+  for (const asset of bundle.assets) {
+    try {
+      await uploadArtifactAsset(
+        published.meta.id,
+        Buffer.from(asset.contentBase64, 'base64'),
+        asset.contentType,
+        env,
+        { assetId: asset.id, ...(asset.created ? { created: asset.created } : {}) },
+      )
+    } catch (e) {
+      const why = e instanceof Error ? e.message : String(e)
+      throw new ArtifactError('share_failed', `couldn't copy the shared asset ${asset.id}: ${why}`)
+    }
+  }
   return { meta: published.meta, version: published.version.n }
 }
 

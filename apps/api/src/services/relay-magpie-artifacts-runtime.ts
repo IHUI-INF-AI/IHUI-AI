@@ -365,6 +365,7 @@ export async function uploadArtifactAsset(
   bytes: Buffer,
   rawType: string,
   env: NodeJS.ProcessEnv = process.env,
+  opts: { assetId?: string; created?: string } = {},
 ): Promise<{ asset: ArtifactAsset; usage: { count: number; bytes: number } }> {
   const contentType = normalizeAssetType(rawType)
   if (!bytes.length) throw new ArtifactRuntimeError('invalid_request', 'the file is empty')
@@ -405,7 +406,16 @@ export async function uploadArtifactAsset(
     ) {
       throw new ArtifactRuntimeError('quota_or_state', 'the artifact asset quota is exceeded', 409)
     }
-    const assetId = randomBytes(20).toString('hex')
+    const assetId = opts.assetId ?? randomBytes(20).toString('hex')
+    if (!/^[a-f0-9]{40}$/.test(assetId)) {
+      throw new ArtifactRuntimeError(
+        'invalid_request',
+        'asset id must be 40 lowercase hex characters',
+      )
+    }
+    if (manifest.assets.some((a) => a.id === assetId)) {
+      throw new ArtifactRuntimeError('quota_or_state', `asset ${assetId} is already there`, 409)
+    }
     const assetDir = join(folder, 'assets')
     await fs.mkdir(assetDir, { recursive: true, mode: 0o700 })
     await fs.writeFile(join(assetDir, assetId), payload, { mode: 0o600 })
@@ -413,7 +423,7 @@ export async function uploadArtifactAsset(
       id: assetId,
       size: payload.length,
       contentType,
-      created: new Date().toISOString(),
+      created: opts.created || new Date().toISOString(),
     }
     manifest.assets.push(asset)
     await writeAssetManifest(folder, manifest)
