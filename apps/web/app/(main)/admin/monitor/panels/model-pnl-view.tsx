@@ -540,6 +540,26 @@ function PnlTrendChart({
             />
           </g>
         ) : null}
+        {lastPoint ? (
+          <g aria-hidden="true" className="text-info-text">
+            <circle
+              cx={xOf(lastIdx)}
+              cy={padTop + 4}
+              r={1.8}
+              className="quant-live-blip fill-current"
+            />
+            <text
+              x={xOf(lastIdx) - 6}
+              y={padTop + 7}
+              textAnchor="end"
+              fontSize={9}
+              fontWeight={600}
+              className="fill-current"
+            >
+              最新
+            </text>
+          </g>
+        ) : null}
         <polyline
           points={pointsOf((p) => p.revenueCents)}
           fill="none"
@@ -759,6 +779,11 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
           aria-hidden="true"
           className="quant-live-floating-line pointer-events-none absolute inset-x-0 bottom-0 h-px opacity-95"
         />
+        <span
+          key={data?.generatedAt ?? 'live-cycle'}
+          aria-hidden="true"
+          className="quant-live-refresh-cycle pointer-events-none absolute inset-x-0 bottom-0 h-px"
+        />
         <div className="relative flex min-w-0 items-center gap-2">
           <MonitorTechIcon tone="info" size="md" active>
             <Activity />
@@ -786,13 +811,17 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             </SelectableChip>
           ))}
           <span
-            className="ml-0.5 inline-flex items-center gap-1 rounded-md border border-line-container/70 bg-muted/30 px-1.5 py-0.5 text-size-badge tabular-nums text-muted-foreground"
+            className="relative ml-0.5 inline-flex items-center gap-1 overflow-hidden rounded-md border border-line-container/70 bg-muted/30 px-1.5 py-0.5 text-size-badge tabular-nums text-muted-foreground"
             data-tooltip={
               data
                 ? `统计区间：${fmtDateTime(data.since)} 至 ${fmtDateTime(data.until)}（北京时间）`
                 : undefined
             }
           >
+            <span
+              aria-hidden="true"
+              className="quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 bg-gradient-to-r from-transparent via-info/[0.14] to-transparent [animation-duration:4.6s]"
+            />
             <LivePulse busy={query.isFetching} />
             {!query.isFetching ? (
               <span className="quant-live-signal" aria-hidden="true">
@@ -934,7 +963,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                     trendOpen && 'rotate-180',
                   )}
                 />
-                <MonitorTechIcon tone="success" size="xs">
+                <MonitorTechIcon tone="success" size="xs" active={trendOpen}>
                   <TrendingUp />
                 </MonitorTechIcon>
                 <span className="text-label font-medium text-foreground">

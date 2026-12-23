@@ -38,6 +38,7 @@ import {
   handleArtifactRuntimePost,
   serveArtifactBlob,
   serveArtifactEvents,
+  serveArtifactReadsEvents,
 } from '../services/relay-magpie-artifacts-runtime-api.js'
 import { attachArtifactRoomSocket } from '../services/relay-magpie-artifacts-room.js'
 import {
@@ -399,6 +400,7 @@ const magpieArtifactsPageRoutes: FastifyPluginAsync = async (server) => {
     )
   })
   server.get('/a/:ref/_api/events', serveArtifactEvents)
+  server.get('/a/:ref/_api/reads/events', serveArtifactReadsEvents)
   server.get('/a/:ref/_api/shell', serveArtifactShellEvents)
   if (server.websocketServer) {
     server.get('/a/:ref/_api/live', { websocket: true }, (socket: unknown, request: unknown) => {

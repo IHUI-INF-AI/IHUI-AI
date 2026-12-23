@@ -46,6 +46,7 @@ describe('官方网厅不得再创建独立浏览器窗口', () => {
     expect(keepalive).toContain('https://tpass.jilin.chinatax.gov.cn:8443/api/v1.0/auth/oauth2/login')
     expect(keepalive).toContain('tax_sso_bounce_url')
     expect(keepalive).toContain('TAX_SSO_BOUNCE_TICKS')
+    expect(keepalive).toContain('TAX_RESUME_GAP')
     expect(keepalive).toContain('ticks_since_sso_bounce')
     expect(keepalive).not.toContain('ihui-tax-sso-keepalive')
   })
