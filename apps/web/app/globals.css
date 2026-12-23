@@ -4206,6 +4206,42 @@ html.high-contrast .ink-scenery {
 .quant-live-ping-late {
   animation-delay: 1.05s;
 }
+@keyframes quant-live-signal {
+  0%,
+  100% {
+    transform: scaleY(0.38);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+.quant-live-signal {
+  display: inline-flex;
+  height: 9px;
+  align-items: center;
+  gap: 2px;
+  color: #22d3ee;
+}
+.quant-live-signal-bar {
+  width: 2px;
+  height: 7px;
+  border-radius: 999px;
+  background: currentColor;
+  transform-origin: center;
+  box-shadow: 0 0 4px rgba(34, 211, 238, 0.45);
+  animation: quant-live-signal 1.15s ease-in-out infinite;
+}
+.quant-live-signal-bar:nth-child(2) {
+  height: 9px;
+  animation-delay: 0.18s;
+  opacity: 0.85;
+}
+.quant-live-signal-bar:nth-child(3) {
+  height: 5px;
+  animation-delay: 0.36s;
+}
 @keyframes quant-live-cursor {
   0%,
   49% {
@@ -4467,6 +4503,14 @@ main[data-workspace-has-frame] {
   animation: quant-live-dash 4.6s linear infinite;
   pointer-events: none;
 }
+@keyframes quant-live-grid-dash {
+  to {
+    stroke-dashoffset: -64;
+  }
+}
+.quant-live-grid-dash {
+  animation: quant-live-grid-dash 16s linear infinite;
+}
 @keyframes quant-live-area-breathe {
   0% {
     opacity: 0.78;
@@ -4649,21 +4693,23 @@ main[data-workspace-has-frame] {
 .quant-live-icon-orbit {
   background: conic-gradient(
     from 0deg,
-    transparent 0deg 245deg,
-    color-mix(in srgb, currentColor 78%, transparent) 300deg,
-    transparent 345deg
+    transparent 0deg 70deg,
+    color-mix(in srgb, currentColor 42%, transparent) 96deg,
+    transparent 120deg 240deg,
+    color-mix(in srgb, currentColor 90%, transparent) 300deg,
+    transparent 348deg
   );
   -webkit-mask: radial-gradient(
     farthest-side,
-    transparent calc(100% - 1.4px),
-    #000 calc(100% - 1.3px)
+    transparent calc(100% - 1.7px),
+    #000 calc(100% - 1.5px)
   );
   mask: radial-gradient(
     farthest-side,
-    transparent calc(100% - 1.4px),
-    #000 calc(100% - 1.3px)
+    transparent calc(100% - 1.7px),
+    #000 calc(100% - 1.5px)
   );
-  opacity: 0.78;
+  opacity: 0.9;
   animation: quant-live-icon-orbit-spin 4.8s linear infinite;
   pointer-events: none;
 }
@@ -4691,6 +4737,21 @@ main[data-workspace-has-frame] {
   box-shadow:
     0 0 4px color-mix(in srgb, currentColor 85%, transparent),
     0 0 9px color-mix(in srgb, currentColor 52%, transparent);
+}
+.quant-live-icon-spark-2 {
+  animation-duration: 7.4s;
+  animation-direction: reverse;
+  animation-delay: -2.5s;
+  opacity: 0.68;
+}
+.quant-live-icon-spark-2::before {
+  width: 2.5px;
+  height: 2.5px;
+  margin-left: -1.25px;
+  margin-top: -0.5px;
+  box-shadow:
+    0 0 3px color-mix(in srgb, currentColor 75%, transparent),
+    0 0 6px color-mix(in srgb, currentColor 40%, transparent);
 }
 /* 全球真股票行情雷达 */
 .quant-stock-radar {
@@ -4721,6 +4782,7 @@ main[data-workspace-has-frame] {
   .quant-live-stream,
   .quant-live-beam-glow,
   .quant-live-dash,
+  .quant-live-grid-dash,
   .quant-live-area-breathe,
   .quant-live-profit-line,
   .quant-live-point-halo,
@@ -4728,6 +4790,7 @@ main[data-workspace-has-frame] {
   .quant-live-accent-pulse,
   .quant-live-accent-pulse::after,
   .quant-live-chart-sweep,
+  .quant-live-signal-bar,
   .quant-live-ping,
   .quant-live-icon-halo,
   .quant-live-icon-orbit,

@@ -467,7 +467,7 @@ function PnlTrendChart({
             x2={xOf(i)}
             y1={padTop}
             y2={height - padBottom}
-            className="stroke-current text-line-container/70"
+            className="quant-live-grid-dash stroke-current text-line-container/70"
             strokeWidth={1}
             strokeDasharray="3 5"
           />
@@ -538,6 +538,15 @@ function PnlTrendChart({
           strokeLinejoin="round"
         />
         <g className={profitTone}>
+          <polyline
+            points={profitPoints}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={7}
+            strokeOpacity={0.12}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
           <polyline
             points={profitPoints}
             fill="none"
@@ -749,6 +758,13 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             }
           >
             <LivePulse busy={query.isFetching} />
+            {!query.isFetching ? (
+              <span className="quant-live-signal" aria-hidden="true">
+                <span className="quant-live-signal-bar" />
+                <span className="quant-live-signal-bar" />
+                <span className="quant-live-signal-bar" />
+              </span>
+            ) : null}
             <span key={data?.generatedAt ?? 'loading'} className="quant-live-log-in">
               {fmtClock(data?.generatedAt)}
             </span>

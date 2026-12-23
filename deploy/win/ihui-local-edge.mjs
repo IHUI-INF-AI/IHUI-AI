@@ -7239,9 +7239,22 @@ function desktopLegRedirectCacheKey(req) {
   return desktopLegRedirectKeyValue(String(req.url || ''), geo, requestHost(req), req.headers['x-forwarded-proto'] || 'https')
 }
 
-function sendDesktopLegRedirect(res, entry, cacheState) {
+// 上游下载分流把本站回退目标写成 apex 域名 aizhs.top；外网访问 apex 还多经 Cloudflare 一跳（实测 TLS/308 达数秒）。
+// 本站自家域名的 302 统一改写成同源相对路径，让浏览器留在当前快速入口（fast/www）1ms 内继续，外链下载目标不动。
+function sameSiteRelativeDownloadLocation(location) {
+  try {
+    const u = new URL(location)
+    const host = u.hostname.toLowerCase()
+    if (host === 'aizhs.top' || host === 'www.aizhs.top' || host === 'fast.aizhs.top') {
+      return `${u.pathname}${u.search}${u.hash}`
+    }
+  } catch {}
+  return location
+}
+
+function sendDesktopLegRedirect(req, res, entry, cacheState) {
   const headers = applyAltSvc({
-    location: entry.location,
+    location: sameSiteRelativeDownloadLocation(entry.location),
     'cache-control': 'private, no-store',
     'x-ihui-edge-cache': cacheState,
     'content-length': '0',
@@ -7372,14 +7385,14 @@ function serveDesktopLegRedirect(req, res, started, cacheKey) {
   const now = Date.now()
   const hit = desktopLegRedirectCache.get(cacheKey)
   if (hit && hit.expiresAt > now) {
-    sendDesktopLegRedirect(res, hit, 'REDIRECT-HIT')
+    sendDesktopLegRedirect(req, res, hit, 'REDIRECT-HIT')
     if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
       console.log(`${new Date().toISOString()} ${req.method} ${req.url} ${hit.status} ${Date.now() - started}ms redirect-hit`)
     }
     return
   }
   if (hit && hit.staleUntil > now && hit.requestSpec) {
-    sendDesktopLegRedirect(res, hit, 'REDIRECT-STALE')
+    sendDesktopLegRedirect(req, res, hit, 'REDIRECT-STALE')
     if (now - (hit.lastRefreshAttemptAt || 0) >= 5000 && !desktopLegRedirectInflight.has(cacheKey)) {
       hit.lastRefreshAttemptAt = now
       loadDesktopLegRedirect(cacheKey, hit.requestSpec).pending.catch(() => {})
@@ -7398,7 +7411,7 @@ function serveDesktopLegRedirect(req, res, started, cacheKey) {
       proxyToUpstreamCandidates(req, res, started, webUpstreamCandidates())
       return
     }
-    sendDesktopLegRedirect(res, entry, joined ? 'REDIRECT-HIT' : 'REDIRECT-MISS')
+    sendDesktopLegRedirect(req, res, entry, joined ? 'REDIRECT-HIT' : 'REDIRECT-MISS')
     if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
       console.log(`${new Date().toISOString()} ${req.method} ${req.url} ${entry.status} ${Date.now() - started}ms redirect-miss`)
     }

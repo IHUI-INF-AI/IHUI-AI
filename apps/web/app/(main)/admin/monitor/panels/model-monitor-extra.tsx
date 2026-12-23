@@ -109,6 +109,10 @@ export function MonitorTechIcon({
             className="quant-live-icon-spark pointer-events-none absolute -inset-0.5 rounded-full"
             aria-hidden="true"
           />
+          <span
+            className="quant-live-icon-spark quant-live-icon-spark-2 pointer-events-none absolute -inset-0.5 rounded-full"
+            aria-hidden="true"
+          />
         </>
       ) : null}
       <span
