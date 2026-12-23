@@ -203,7 +203,7 @@ class CookieRefreshDaemon:
             conn = await get_db_conn()
             try:
                 row = await conn.fetchrow(
-                    "SELECT credentials_enc FROM publish_accounts WHERE id=$1",
+                    "SELECT credentials_enc, user_id FROM publish_accounts WHERE id=$1",
                     account_id,
                 )
             finally:
@@ -213,6 +213,10 @@ class CookieRefreshDaemon:
                     account_id=account_id, platform=platform, success=False,
                     message="账号不存在",
                 )
+            try:
+                owner_uid = str(row["user_id"] or "")
+            except (KeyError, IndexError, TypeError):
+                owner_uid = ""
             credentials = decrypt(row["credentials_enc"])
         except Exception as e:
             # 文案带"需重新扫码录入":这句话会原样进告警。原先只说"加载凭证失败:
@@ -269,6 +273,28 @@ class CookieRefreshDaemon:
                         "[cookie_daemon] account=%s cookie 已回写更新字段=%s",
                         account_id, sorted(changed),
                     )
+                    if owner_uid:
+                        try:
+                            from app.services.publish.login_profile_store import save_cookies_sync
+
+                            snapshot = merged.get("__cookie_jar__")
+                            if not isinstance(snapshot, list) or not snapshot:
+                                snapshot = CookieRefreshDaemon._build_playwright_cookies(
+                                    platform, merged, login_url
+                                )
+                            saved = await asyncio.to_thread(
+                                save_cookies_sync, owner_uid, platform, account_id, snapshot
+                            )
+                            if not saved:
+                                logger.info(
+                                    "[cookie_daemon] account=%s 云端登录态同步跳过(无有效快照)",
+                                    account_id,
+                                )
+                        except Exception as snap_err:  # noqa: BLE001 —— 云端同步失败不影响保活
+                            logger.warning(
+                                "[cookie_daemon] account=%s 云端登录态同步失败: %s",
+                                account_id, snap_err,
+                            )
                 except Exception as e:
                     logger.warning(
                         "[cookie_daemon] account=%s cookie 回写失败(不影响保活结论): %s",

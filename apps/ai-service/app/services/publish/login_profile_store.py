@@ -198,6 +198,49 @@ def load_cookies_sync(
         return []
 
 
+def build_credentials_from_profile_cookies(
+    platform: str, cookies: Any
+) -> dict[str, Any] | None:
+    """把云端登录态快照还原成发布账号可用的凭证字典。
+
+    复用平台 cookie 归属表过滤(只保留本站 cookie),并把完整 cookie jar 一并
+    放进 ``__cookie_jar__``,让下游适配器与 Cookie 保活拿到完整域/路径/过期语义。
+    平台未知或过滤后为空时返回 None,不拿空凭证覆盖账号。
+    """
+    normalized = normalize_cookies(cookies)
+    if not normalized:
+        return None
+    flat: dict[str, str] = {}
+    domains: dict[str, str] = {}
+    for item in normalized:
+        name = item["name"]
+        flat[name] = str(item["value"])
+        domains.setdefault(name, str(item.get("domain") or ""))
+    try:
+        from app.services.scan_login import PLATFORM_SCAN_CONFIG
+        from app.services.publish.platform_cookie_domains import filter_platform_cookies
+
+        cfg = PLATFORM_SCAN_CONFIG.get(platform)
+        if not cfg:
+            return None
+        result = filter_platform_cookies(
+            platform=platform,
+            cookies=flat,
+            domains_by_name=domains,
+            login_cookie_patterns=cfg["success_cookies"],
+        )
+        kept = dict(result.kept)
+    except Exception as e:  # noqa: BLE001 —— 归属规则缺失按无法还原处理
+        logger.info("[login-profile] 云端登录态还原凭证跳过: %s", type(e).__name__)
+        return None
+    if not kept:
+        return None
+    jar = [item for item in normalized if item.get("name") in kept]
+    if jar:
+        kept["__cookie_jar__"] = jar
+    return kept
+
+
 def reset_session_for_tests() -> None:
     """测试辅助：清掉缓存的同步会话。"""
     global _SESSION, _SESSION_DSN
