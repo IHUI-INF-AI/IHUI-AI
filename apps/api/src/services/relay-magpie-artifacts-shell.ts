@@ -27,6 +27,7 @@ interface ArtifactShellConfig {
   tts?: boolean
   paste?: boolean
   room?: boolean
+  call?: boolean
   devices?: string[]
   theme?: string
 }
@@ -58,7 +59,7 @@ function escapeHtml(s: string): string {
 
 export function artifactShellHtml(cfg: ArtifactShellConfig, nonce: string): string {
   const config = jsonForScript({ ...cfg, cspNonce: nonce })
-  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(cfg.title || cfg.id)}</title><style nonce="${nonce}">:root{color-scheme:light dark;--bg:#f7f7f5;--card:#fff;--line:rgba(0,0,0,.12);--text:#1a1a1a;--muted:#666;--accent:#2563eb}@media(prefers-color-scheme:dark){:root{--bg:#161616;--card:#202020;--line:rgba(255,255,255,.14);--text:#eee;--muted:#aaa;--accent:#7aa2ff}}:root[data-theme="light"]{color-scheme:light;--bg:#f7f7f5;--card:#fff;--line:rgba(0,0,0,.12);--text:#1a1a1a;--muted:#666;--accent:#2563eb}:root[data-theme="dark"]{color-scheme:dark;--bg:#161616;--card:#202020;--line:rgba(255,255,255,.14);--text:#eee;--muted:#aaa;--accent:#7aa2ff}*{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}#shell{display:flex;flex-direction:column;height:100%}#bar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--card);flex:none}#title{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}#bar button{font:inherit;padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}#bar button[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:transparent}#bar select{font:inherit;padding:4px 6px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit}#main{display:flex;flex:1;min-height:0}#stage{position:relative;flex:1;min-width:0;display:flex}#pinhover{position:absolute;z-index:5;pointer-events:none;max-width:240px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;box-shadow:0 6px 18px rgba(0,0,0,.22);font-size:12px}#pinhover[hidden]{display:none}#followBar{position:absolute;left:12px;bottom:12px;z-index:6;display:flex;gap:6px;flex-wrap:wrap;align-items:center;max-width:70%;padding:6px 8px;border-radius:8px;background:var(--card);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.18)}#followBar[hidden]{display:none}#followBar button{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:12px;padding:3px 8px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}#followBar button.on{background:var(--accent);color:#fff;border-color:transparent}.fdot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}.phlabel{font-weight:600;margin-bottom:2px}.phbody{white-space:pre-wrap;word-break:break-word;max-height:80px;overflow:hidden}.phmeta{color:var(--muted);margin-top:4px}#pins{position:absolute;inset:0;pointer-events:none;overflow:hidden}#pins button{position:absolute;pointer-events:auto;width:22px;height:22px;padding:0;border-radius:50%;border:2px solid #fff;background:var(--accent);color:#fff;font:700 11px/18px system-ui,sans-serif;cursor:grab;touch-action:none;transform:translate(-50%,-50%);box-shadow:0 1px 4px rgba(0,0,0,.35)}iframe{flex:1;border:0;background:var(--bg);min-width:0;width:100%;height:100%}#panel{width:360px;max-width:45vw;border-left:1px solid var(--line);background:var(--card);display:flex;flex-direction:column;min-height:0}#panel[hidden]{display:none}#panelHead{padding:10px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px;flex-wrap:wrap}#panelHead strong{flex:1}#panelHead select{font:inherit}#threads{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:12px}.thread{border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px}.thread.resolved{opacity:.72}.thread.flash{box-shadow:0 0 0 2px var(--accent)}.tlabel{font-weight:600}.tmeta{font-size:12px;color:var(--muted)}.tquote{border-left:2px solid var(--line);padding-left:8px;color:var(--muted);font-size:13px;white-space:pre-wrap}.comment{position:relative;border-top:1px solid var(--line);padding-top:6px}.cdel{position:absolute;right:4px;top:4px;border:0;background:none;color:var(--muted);cursor:pointer;font:14px system-ui,sans-serif;padding:0 4px}.cdel:hover{color:#dc2626}.cedit{margin-left:6px;border:0;background:none;color:var(--muted);cursor:pointer;font:11px system-ui,sans-serif;padding:0}.cedit:hover{color:var(--accent)}.cimgs{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}.cimgs[hidden]{display:none}.cimg{position:relative;display:inline-block}.cimg img{max-width:96px;max-height:96px;border-radius:6px;border:1px solid var(--line);display:block}.cimg button{position:absolute;right:-6px;top:-6px;width:18px;height:18px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;font:12px/14px system-ui,sans-serif;line-height:14px}.comment .who{font-size:12px;color:var(--muted)}.comment .body{white-space:pre-wrap;word-break:break-word}.trow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.trow button,.trow select{font:inherit;font-size:12px;padding:3px 8px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}textarea{width:100%;min-height:60px;resize:vertical;font:inherit;padding:6px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit}#composer{padding:10px 12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}#composer[hidden]{display:none}.row{display:flex;gap:6px;align-items:center}.row button{font:inherit;padding:5px 12px;border-radius:6px;border:1px solid var(--line);background:var(--accent);color:#fff;cursor:pointer}.row button.plain{background:transparent;color:inherit}.row select{font:inherit;font-size:12px;max-width:160px}#status{font-size:12px;color:var(--muted);padding:4px 12px;border-top:1px solid var(--line);min-height:24px}#vmenu{position:absolute;top:44px;right:12px;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px;z-index:10;min-width:220px;max-height:60vh;overflow:auto}#vmenu[hidden]{display:none}#vmenu button{display:block;width:100%;text-align:left;border:0;background:transparent;color:inherit;padding:6px 8px;border-radius:6px;cursor:pointer;font:inherit}#vmenu button:hover{background:rgba(127,127,127,.15)}#dlg,#fg,#fdlg,#mg,#dg,#pg,#perm{position:fixed;inset:0;background:rgba(0,0,0,.42);display:flex;align-items:center;justify-content:center;z-index:50}#dlg[hidden],#fg[hidden],#fdlg[hidden],#mg[hidden],#dg[hidden],#pg[hidden],#perm[hidden],#dictbar[hidden],#ttsbar[hidden]{display:none}.dlgCard{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:16px;max-width:420px;width:90%;box-shadow:0 16px 40px rgba(0,0,0,.3)}.dlgCard p{margin:8px 0 14px;color:var(--muted);word-break:break-word}.dlgCard .row{justify-content:flex-end}.dlgCard button:disabled{opacity:.5;cursor:default}.permRow{display:flex;align-items:center;gap:6px;padding:6px 0;border-top:1px solid var(--line)}.permRow .pl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.permRow .ps{font-size:12px;color:var(--muted);min-width:66px}.permRow button{font:inherit;font-size:12px;padding:3px 8px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}.permRow button.on{background:var(--accent);color:#fff;border-color:transparent}</style></head><body><div id="shell"><div id="bar"><span id="title"></span><select id="themeSel" aria-label="Theme"><option value="system">Theme: System</option><option value="light">Theme: Light</option><option value="dark">Theme: Dark</option></select><button id="add" type="button" aria-pressed="false">Add comments</button><button id="toggle" type="button" aria-pressed="true">Comments</button><button id="vbtn" type="button" hidden></button></div><div id="vmenu" hidden></div><div id="main"><div id="stage"><iframe id="frame" title="Artifact page" allow="autoplay"></iframe><div id="pins" aria-hidden="true"></div><div id="pinhover" hidden></div><div id="followBar" hidden role="region" aria-label="People"></div></div><aside id="panel" aria-label="Comments"><div id="panelHead"><strong>Comments</strong><select id="filter" aria-label="Comment filter"><option value="open">Open</option><option value="resolved">Resolved</option><option value="all">All</option></select></div><div id="threads"></div><div id="composer" hidden><div id="composerLabel" class="tmeta"></div><textarea id="composerText" placeholder="Write a comment…" aria-label="Comment text"></textarea><div id="composerImgs" class="cimgs" hidden></div><div class="row"><button id="attachImages" type="button" class="plain">Attach image</button><input id="composerImageInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden><select id="composerAgent" aria-label="Agent to send to" hidden></select><button id="postComment" type="button">Post</button><button id="sendAgent" type="button" hidden>Send to agent</button><button id="cancelComposer" type="button" class="plain">Cancel</button></div></div></aside></div><div id="status" role="status"></div></div><div id="dlg" hidden><div class="dlgCard" role="dialog" aria-modal="true" aria-labelledby="dlgTitle"><strong id="dlgTitle">Save file?</strong><p id="dlgMeta"></p><div class="row"><button id="dlgCancel" type="button" class="plain">Cancel</button><button id="dlgSave" type="button">Save</button></div></div></div><div id="fg" hidden><div class="dlgCard" role="dialog" aria-modal="true" aria-labelledby="fgTitle"><strong id="fgTitle">Let this page read files?</strong><p id="fgPath"></p><div class="row"><button id="fgDeny" type="button" class="plain">Don't allow</button><button id="fgAllow" type="button">Allow</button></div></div></div><div id="fdlg" hidden><div class="dlgCard" role="dialog" aria-modal="true" aria-labelledby="fdlgTitle"><strong id="fdlgTitle">Save file?</strong><p id="fdlgMeta"></p><div class="row"><button id="fdlgCancel" type="button" class="plain">Cancel</button><button id="fdlgSave" type="button">Save</button></div></div></div><div id="mg" hidden><div class="dlgCard" role="dialog" aria-modal="true" aria-labelledby="mgTitle"><strong id="mgTitle">Let this page use an MCP server?</strong><p id="mgMeta"></p><div class="row"><button id="mgDeny" type="button" class="plain">Don't allow</button><button id="mgAllow" type="button">Allow</button></div></div></div><div id="dg" hidden><div class="dlgCard" role="dialog" aria-modal="true" aria-labelledby="dgTitle"><strong id="dgTitle">Let this page take dictation?</strong><p id="dgMeta"></p><div class="row"><button id="dgDeny" type="button" class="plain">Don't allow</button><button id="dgAllow" type="button">Allow</button></div></div></div><div id="pg" hidden><div class="dlgCard" role="dialog" aria-modal="true" aria-labelledby="pgTitle"><strong id="pgTitle">Let this page read your clipboard?</strong><p id="pgMeta"></p><div class="row"><button id="pgDeny" type="button" class="plain">Don't allow</button><button id="pgAllow" type="button">Allow</button></div></div></div><div id="perm" hidden><div class="dlgCard" role="dialog" aria-modal="true" aria-labelledby="permTitle"><strong id="permTitle">Permissions</strong><p>Choose what this page may do in this viewer.</p><div id="permList"></div><div class="row"><button id="permClose" type="button">Done</button></div></div></div><div id="dictbar" hidden style="position:fixed;right:12px;bottom:12px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;display:flex;gap:8px;align-items:center;z-index:40"><span>Listening</span><button id="dictStop" type="button">Stop</button></div><div id="ttsbar" hidden style="position:fixed;right:12px;bottom:12px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;display:flex;gap:8px;align-items:center;z-index:41"><span id="ttsLabel">Reading aloud</span><button id="ttsStop" type="button">Stop</button></div><script nonce="${nonce}">window.__MAGPIE_SHELL__=${config};</script><script nonce="${nonce}">${ARTIFACT_SHELL_JS}</script></body></html>`
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(cfg.title || cfg.id)}</title><style nonce="${nonce}">:root{color-scheme:light dark;--bg:#f7f7f5;--card:#fff;--line:rgba(0,0,0,.12);--text:#1a1a1a;--muted:#666;--accent:#2563eb}@media(prefers-color-scheme:dark){:root{--bg:#161616;--card:#202020;--line:rgba(255,255,255,.14);--text:#eee;--muted:#aaa;--accent:#7aa2ff}}:root[data-theme="light"]{color-scheme:light;--bg:#f7f7f5;--card:#fff;--line:rgba(0,0,0,.12);--text:#1a1a1a;--muted:#666;--accent:#2563eb}:root[data-theme="dark"]{color-scheme:dark;--bg:#161616;--card:#202020;--line:rgba(255,255,255,.14);--text:#eee;--muted:#aaa;--accent:#7aa2ff}*{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}#shell{display:flex;flex-direction:column;height:100%}#bar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--card);flex:none}#title{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}#bar button{font:inherit;padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}#bar button[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:transparent}#bar select{font:inherit;padding:4px 6px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit}#main{display:flex;flex:1;min-height:0}#stage{position:relative;flex:1;min-width:0;display:flex}#pinhover{position:absolute;z-index:5;pointer-events:none;max-width:240px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;box-shadow:0 6px 18px rgba(0,0,0,.22);font-size:12px}#pinhover[hidden]{display:none}#followBar{position:absolute;left:12px;bottom:12px;z-index:6;display:flex;gap:6px;flex-wrap:wrap;align-items:center;max-width:70%;padding:6px 8px;border-radius:8px;background:var(--card);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.18)}#followBar[hidden]{display:none}#followBar button{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:12px;padding:3px 8px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}#followBar button.on{background:var(--accent);color:#fff;border-color:transparent}.fdot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}.phlabel{font-weight:600;margin-bottom:2px}.phbody{white-space:pre-wrap;word-break:break-word;max-height:80px;overflow:hidden}.phmeta{color:var(--muted);margin-top:4px}#callBar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.2);font-size:13px}#callBar[hidden]{display:none}#callBar .cdot{width:8px;height:8px;border-radius:50%;background:#16a34a;flex:none}#callBar.muted .cdot{background:var(--muted)}#callBar button{font:inherit;padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}#callBar button.primary{background:var(--accent);color:#fff;border-color:transparent}#pins{position:absolute;inset:0;pointer-events:none;overflow:hidden}#pins button{position:absolute;pointer-events:auto;width:22px;height:22px;padding:0;border-radius:50%;border:2px solid #fff;background:var(--accent);color:#fff;font:700 11px/18px system-ui,sans-serif;cursor:grab;touch-action:none;transform:translate(-50%,-50%);box-shadow:0 1px 4px rgba(0,0,0,.35)}iframe{flex:1;border:0;background:var(--bg);min-width:0;width:100%;height:100%}#panel{width:360px;max-width:45vw;border-left:1px solid var(--line);background:var(--card);display:flex;flex-direction:column;min-height:0}#panel[hidden]{display:none}#panelHead{padding:10px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px;flex-wrap:wrap}#panelHead strong{flex:1}#panelHead select{font:inherit}#threads{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:12px}.thread{border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px}.thread.resolved{opacity:.72}.thread.flash{box-shadow:0 0 0 2px var(--accent)}.tlabel{font-weight:600}.tmeta{font-size:12px;color:var(--muted)}.tquote{border-left:2px solid var(--line);padding-left:8px;color:var(--muted);font-size:13px;white-space:pre-wrap}.comment{position:relative;border-top:1px solid var(--line);padding-top:6px}.cdel{position:absolute;right:4px;top:4px;border:0;background:none;color:var(--muted);cursor:pointer;font:14px system-ui,sans-serif;padding:0 4px}.cdel:hover{color:#dc2626}.cedit{margin-left:6px;border:0;background:none;color:var(--muted);cursor:pointer;font:11px system-ui,sans-serif;padding:0}.cedit:hover{color:var(--accent)}.cimgs{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}.cimgs[hidden]{display:none}.cimg{position:relative;display:inline-block}.cimg img{max-width:96px;max-height:96px;border-radius:6px;border:1px solid var(--line);display:block}.cimg button{position:absolute;right:-6px;top:-6px;width:18px;height:18px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;font:12px/14px system-ui,sans-serif;line-height:14px}.comment .who{font-size:12px;color:var(--muted)}.comment .body{white-space:pre-wrap;word-break:break-word}.trow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.trow button,.trow select{font:inherit;font-size:12px;padding:3px 8px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}textarea{width:100%;min-height:60px;resize:vertical;font:inherit;padding:6px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit}#composer{padding:10px 12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}#composer[hidden]{display:none}.row{display:flex;gap:6px;align-items:center}.row button{font:inherit;padding:5px 12px;border-radius:6px;border:1px solid var(--line);background:var(--accent);color:#fff;cursor:pointer}.row button.plain{background:transparent;color:inherit}.row select{font:inherit;font-size:12px;max-width:160px}#status{font-size:12px;color:var(--muted);padding:4px 12px;border-top:1px solid var(--line);min-height:24px}#vmenu{position:absolute;top:44px;right:12px;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px;z-index:10;min-width:220px;max-height:60vh;overflow:auto}#vmenu[hidden]{display:none}#vmenu button{display:block;width:100%;text-align:left;border:0;background:transparent;color:inherit;padding:6px 8px;border-radius:6px;cursor:pointer;font:inherit}#vmenu button:hover{background:rgba(127,127,127,.15)}#dlg,#fg,#fdlg,#mg,#dg,#pg,#perm{position:fixed;inset:0;background:rgba(0,0,0,.42);display:flex;align-items:center;justify-content:center;z-index:50}#dlg[hidden],#fg[hidden],#fdlg[hidden],#mg[hidden],#dg[hidden],#pg[hidden],#perm[hidden],#dictbar[hidden],#ttsbar[hidden]{display:none}.dlgCard{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:16px;max-width:420px;width:90%;box-shadow:0 16px 40px rgba(0,0,0,.3)}.dlgCard p{margin:8px 0 14px;color:var(--muted);word-break:break-word}.dlgCard .row{justify-content:flex-end}.dlgCard button:disabled{opacity:.5;cursor:default}.permRow{display:flex;align-items:center;gap:6px;padding:6px 0;border-top:1px solid var(--line)}.permRow .pl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.permRow .ps{font-size:12px;color:var(--muted);min-width:66px}.permRow button{font:inherit;font-size:12px;padding:3px 8px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}.permRow button.on{background:var(--accent);color:#fff;border-color:transparent}</style></head><body><div id="shell"><div id="bar"><span id="title"></span><select id="themeSel" aria-label="Theme"><option value="system">Theme: System</option><option value="light">Theme: Light</option><option value="dark">Theme: Dark</option></select><button id="add" type="button" aria-pressed="false">Add comments</button><button id="toggle" type="button" aria-pressed="true">Comments</button><button id="vbtn" type="button" hidden></button></div><div id="vmenu" hidden></div><div id="main"><div id="stage"><iframe id="frame" title="Artifact page" allow="autoplay"></iframe><div id="pins" aria-hidden="true"></div><div id="pinhover" hidden></div><div id="followBar" hidden role="region" aria-label="People"></div><div id="callBar" hidden role="status" aria-live="polite"><span class="cdot"></span><span id="callWhat">Voice call</span><button id="callMute" type="button">Mute</button><button id="callEnd" type="button" class="primary">Hang up</button></div></div><aside id="panel" aria-label="Comments"><div id="panelHead"><strong>Comments</strong><select id="filter" aria-label="Comment filter"><option value="open">Open</option><option value="resolved">Resolved</option><option value="all">All</option></select></div><div id="threads"></div><div id="composer" hidden><div id="composerLabel" class="tmeta"></div><textarea id="composerText" placeholder="Write a comment…" aria-label="Comment text"></textarea><div id="composerImgs" class="cimgs" hidden></div><div class="row"><button id="attachImages" type="button" class="plain">Attach image</button><input id="composerImageInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden><select id="composerAgent" aria-label="Agent to send to" hidden></select><button id="postComment" type="button">Post</button><button id="sendAgent" type="button" hidden>Send to agent</button><button id="cancelComposer" type="button" class="plain">Cancel</button></div></div></aside></div><div id="status" role="status"></div></div><div id="dlg" hidden><div class="dlgCard" role="dialog" aria-modal="true" aria-labelledby="dlgTitle"><strong id="dlgTitle">Save file?</strong><p id="dlgMeta"></p><div class="row"><button id="dlgCancel" type="button" class="plain">Cancel</button><button id="dlgSave" type="button">Save</button></div></div></div><div id="fg" hidden><div class="dlgCard" role="dialog" aria-modal="true" aria-labelledby="fgTitle"><strong id="fgTitle">Let this page read files?</strong><p id="fgPath"></p><div class="row"><button id="fgDeny" type="button" class="plain">Don't allow</button><button id="fgAllow" type="button">Allow</button></div></div></div><div id="fdlg" hidden><div class="dlgCard" role="dialog" aria-modal="true" aria-labelledby="fdlgTitle"><strong id="fdlgTitle">Save file?</strong><p id="fdlgMeta"></p><div class="row"><button id="fdlgCancel" type="button" class="plain">Cancel</button><button id="fdlgSave" type="button">Save</button></div></div></div><div id="mg" hidden><div class="dlgCard" role="dialog" aria-modal="true" aria-labelledby="mgTitle"><strong id="mgTitle">Let this page use an MCP server?</strong><p id="mgMeta"></p><div class="row"><button id="mgDeny" type="button" class="plain">Don't allow</button><button id="mgAllow" type="button">Allow</button></div></div></div><div id="dg" hidden><div class="dlgCard" role="dialog" aria-modal="true" aria-labelledby="dgTitle"><strong id="dgTitle">Let this page take dictation?</strong><p id="dgMeta"></p><div class="row"><button id="dgDeny" type="button" class="plain">Don't allow</button><button id="dgAllow" type="button">Allow</button></div></div></div><div id="pg" hidden><div class="dlgCard" role="dialog" aria-modal="true" aria-labelledby="pgTitle"><strong id="pgTitle">Let this page read your clipboard?</strong><p id="pgMeta"></p><div class="row"><button id="pgDeny" type="button" class="plain">Don't allow</button><button id="pgAllow" type="button">Allow</button></div></div></div><div id="perm" hidden><div class="dlgCard" role="dialog" aria-modal="true" aria-labelledby="permTitle"><strong id="permTitle">Permissions</strong><p>Choose what this page may do in this viewer.</p><div id="permList"></div><div class="row"><button id="permClose" type="button">Done</button></div></div></div><div id="dictbar" hidden style="position:fixed;right:12px;bottom:12px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;display:flex;gap:8px;align-items:center;z-index:40"><span>Listening</span><button id="dictStop" type="button">Stop</button></div><div id="ttsbar" hidden style="position:fixed;right:12px;bottom:12px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;display:flex;gap:8px;align-items:center;z-index:41"><span id="ttsLabel">Reading aloud</span><button id="ttsStop" type="button">Stop</button></div><script nonce="${nonce}">window.__MAGPIE_SHELL__=${config};</script><script nonce="${nonce}">${ARTIFACT_SHELL_JS}</script></body></html>`
 }
 
 export const ARTIFACT_SHELL_JS = String.raw`(function(){
@@ -1117,9 +1118,159 @@ function roomSendFromPage(d){
     openComposer({text:text,label:label,room:{id:d.id,answer:function(m){m.t="room-sent";m.req=req;toPage(m)}}});
   }).catch(function(e){fail({code:"unavailable",message:(e&&e.message)||String(e)})});
 }
+var callSess=null,callBarEl=document.getElementById("callBar"),callWhatEl=document.getElementById("callWhat"),callMuteEl=document.getElementById("callMute"),callEndEl=document.getElementById("callEnd"),callAudio=null;
+var CALL_OPTS=["prompt","opening","voice","language","speed","model","replies","tools","noTools","history","timeZone","redial"];
+function callAPI(body){
+  return fetch(S.api+"/_api/call",{
+    method:"POST",
+    body:JSON.stringify(Object.assign({},body,{t:S.token,version:S.version||0})),
+    headers:{"Content-Type":"text/plain"},
+    cache:"no-store"
+  }).then(function(r){
+    return r.json().catch(function(){return {error:{code:"unavailable",message:"status "+r.status}}});
+  });
+}
+function emitCallEv(ev){toPage({t:"call-ev",ev:ev})}
+function stopCallAudio(){if(callAudio){try{callAudio.pause()}catch(e){}callAudio=null}}
+function drawCallBar(){
+  if(!callBarEl)return;
+  if(!callSess){callBarEl.hidden=true;return}
+  callBarEl.hidden=false;
+  var st=callSess.state;
+  callBarEl.classList.toggle("muted",!!callSess.muted);
+  if(callWhatEl)callWhatEl.textContent=st==="speaking"?"Speaking":st==="thinking"?"Thinking":"Voice call";
+  if(callMuteEl)callMuteEl.textContent=callSess.muted?"Unmute":"Mute";
+}
+function setCallState(st,reason){
+  if(callSess)callSess.state=st;
+  emitCallEv(reason?{type:"state",state:st,reason:reason}:{type:"state",state:st});
+  drawCallBar();
+}
+function deliverCallReply(j){
+  if(!callSess||!j)return;
+  if(j.userText)emitCallEv({type:"user",text:j.userText});
+  if(Array.isArray(j.toolCalls)&&j.toolCalls.length){
+    j.toolCalls.forEach(function(tc){emitCallEv({type:"tool",id:tc.id,name:tc.name,input:tc.input})});
+  }
+  if(j.replyText){
+    emitCallEv({type:"replyText",text:j.replyText});
+    emitCallEv({type:"reply",text:j.replyText});
+    if(j.audioBase64&&typeof Audio==="function"){
+      stopCallAudio();
+      setCallState("speaking");
+      var au=new Audio("data:"+(j.audioMime||"audio/mpeg")+";base64,"+j.audioBase64);
+      au.playbackRate=callSess.speed||1;
+      callAudio=au;
+      au.onended=au.onerror=function(){
+        if(callAudio===au)callAudio=null;
+        if(callSess)setCallState("listening");
+      };
+      try{au.play().catch(function(){if(callSess)setCallState("listening")})}catch(e){if(callSess)setCallState("listening")}
+      return;
+    }
+  }
+  if(callSess&&!(Array.isArray(j.toolCalls)&&j.toolCalls.length))setCallState("listening");
+}
+function endCallSess(reason){
+  stopCallAudio();
+  var prev=callSess;
+  callSess=null;
+  drawCallBar();
+  emitCallEv({type:"state",state:"idle",reason:reason||"ended"});
+  if(prev&&prev.id)return callAPI({op:"end",callId:prev.id}).catch(function(){});
+  return Promise.resolve();
+}
+function handleCallRPC(d){
+  var done=function(res,err){
+    toPage(err?{t:"call-done",req:d.req,error:err}:{t:"call-done",req:d.req,result:res});
+  };
+  var args=Array.isArray(d.args)?d.args:[];
+  switch(d.method){
+    case "start":
+      if(callSess)endCallSess("replaced");
+      var opts=args[0]||{};
+      callSess={id:"",state:"starting",muted:false,speed:Number(opts.speed)||1,shared:null,pendingFrame:null};
+      setCallState("starting");
+      var start={op:"start"};
+      CALL_OPTS.forEach(function(k){if(opts[k]!==undefined)start[k]=opts[k]});
+      callAPI(start).then(function(j){
+        if(j&&j.error){endCallSess(j.error.code);return done(null,j.error)}
+        if(!callSess)return done(null,{code:"ended",message:"call ended"});
+        callSess.id=j.callId;
+        callSess.canShare=!!j.canShare;
+        setCallState("listening");
+        deliverCallReply(j);
+        done({callId:j.callId});
+      },function(e){endCallSess("unavailable");done(null,{code:"unavailable",message:(e&&e.message)||String(e)})});
+      break;
+    case "end":
+      endCallSess("ended").then(function(){done(undefined)},function(){done(undefined)});
+      break;
+    case "interrupt":
+      stopCallAudio();
+      if(callSess)setCallState("listening");
+      done(undefined);
+      break;
+    case "mute":
+      if(callSess){callSess.muted=args.length?!!args[0]:!callSess.muted;drawCallBar()}
+      done(!!(callSess&&callSess.muted));
+      break;
+    case "holdTurn":
+    case "endTurn":
+      done(undefined);
+      break;
+    case "canShare":
+      done(!!(callSess&&callSess.canShare));
+      break;
+    case "share":
+      if(callSess)callSess.shared=args[0]||null;
+      done(true);
+      break;
+    case "frame":
+      if(callSess)callSess.pendingFrame=args[0]||null;
+      done(undefined);
+      break;
+    case "type":
+    case "note":
+      if(!callSess||!callSess.id)return done(null,{code:"ended",message:"no active call"});
+      if(d.method==="type")setCallState("thinking");
+      var pf=callSess.pendingFrame;
+      callSess.pendingFrame=null;
+      callAPI({op:"turn",callId:callSess.id,text:String(args[0]||""),note:d.method==="note",frameBase64:pf&&pf.data||"",frameMime:pf&&pf.mime||""}).then(function(j){
+        if(j&&j.error){if(callSess)setCallState("listening");return done(null,j.error)}
+        if(d.method==="type")deliverCallReply(j);
+        done(undefined);
+      },function(e){if(callSess)setCallState("listening");done(null,{code:"upstream_error",message:(e&&e.message)||String(e)})});
+      break;
+    case "toolResult":
+      if(!callSess||!callSess.id)return done(undefined);
+      setCallState("thinking");
+      callAPI({op:"toolResult",callId:callSess.id,results:[args[0]]}).then(function(j){
+        if(j&&!j.error)deliverCallReply(j);
+        else if(callSess)setCallState("listening");
+        done(undefined);
+      },function(){if(callSess)setCallState("listening");done(undefined)});
+      break;
+    case "setLanguage":
+    case "setVoice":
+    case "setSpeed":
+      if(!callSess||!callSess.id)return done(undefined);
+      var patch={op:"config",callId:callSess.id};
+      if(d.method==="setLanguage")patch.language=String(args[0]||"");
+      if(d.method==="setVoice")patch.voice=String(args[0]||"");
+      if(d.method==="setSpeed"){patch.speed=Number(args[0])||1;callSess.speed=patch.speed}
+      callAPI(patch).then(function(){done(undefined)},function(){done(undefined)});
+      break;
+    default:
+      done(undefined);
+  }
+}
+if(callMuteEl)callMuteEl.addEventListener("click",function(){if(callSess){callSess.muted=!callSess.muted;drawCallBar()}});
+if(callEndEl)callEndEl.addEventListener("click",function(){endCallSess("viewer_ended")});
 window.addEventListener("message",function(e){
   if(!frame.contentWindow||e.source!==frame.contentWindow)return;
   var d=e.data;if(!d||typeof d!=="object"||d.source!=="magpie-page")return;
+  if(d.t==="call-rpc"){handleCallRPC(d);return}
   if(d.t==="placed"){placed=(d.map&&typeof d.map==="object")?d.map:{};drawPins();return}
   if(d.t==="room-peers"){drawFollowBar(d.peers,d.following||null);return}
   if(d.t==="room-can-send"){var creq=d.req;loading.then(function(){toPage({t:"room-can-sent",req:creq,can:agents.length?"available":"no_session"})});return}
