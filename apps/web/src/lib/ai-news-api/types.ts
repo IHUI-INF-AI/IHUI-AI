@@ -37,12 +37,12 @@ export interface AiFundingItem {
   link?: string
 }
 
-export interface ComparisonRow {
+interface ComparisonRow {
   label: string
   values: Record<string, string>
 }
 
-export interface ComparisonModel {
+interface ComparisonModel {
   id: string
   name: string
   vendor: string
@@ -85,7 +85,7 @@ export interface TrendNotification {
   url: string | null
 }
 
-export interface TrendChartPoint {
+interface TrendChartPoint {
   snapshotDate: string
   rank: number | null
   hotValue: number | null

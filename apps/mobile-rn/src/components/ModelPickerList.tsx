@@ -27,7 +27,7 @@ import { FONT_WEIGHTS, ICON_SIZES, rnRadiusFor, rnSpacing, rnType } from '@ihui/
 // 调用方需要用它自己组装条目(category / modelTier 是 ModelListItem 的字段),此处转出
 export type { ModelListItem }
 
-export interface ModelPickerListProps {
+interface ModelPickerListProps {
   /** 当前归属档下的模型条目(缺失 category/modelTier 时按 latest+chat 兜底) */
   items: ModelListItem[]
   selectedIds: string[]

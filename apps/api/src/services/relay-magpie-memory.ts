@@ -21,14 +21,14 @@ export const MEMORY_KINDS = [
   'procedure',
   'episode',
 ] as const
-export const GLOBAL_KINDS = new Set(['profile', 'preference', 'rule'])
+const GLOBAL_KINDS = new Set(['profile', 'preference', 'rule'])
 export const MEMORY_MAX_TEXT = 2000
-export const MEMORY_GLOBAL = 'global'
+const MEMORY_GLOBAL = 'global'
 
-export type MemoryKind = (typeof MEMORY_KINDS)[number]
-export type MemoryStatus = 'active' | 'candidate' | 'archived' | 'superseded'
+type MemoryKind = (typeof MEMORY_KINDS)[number]
+type MemoryStatus = 'active' | 'candidate' | 'archived' | 'superseded'
 
-export interface MemorySource {
+interface MemorySource {
   agent?: string
   session?: string
   dir?: string
@@ -66,7 +66,7 @@ interface MemoryFile {
   projects?: Record<string, MemoryProject>
 }
 
-export interface MemoryInput {
+interface MemoryInput {
   text?: string
   kind?: string
   scope?: string
@@ -76,7 +76,7 @@ export interface MemoryInput {
   pinned?: boolean
 }
 
-export interface MemoryQuery {
+interface MemoryQuery {
   text: string
   scopes: string[]
   kinds: string[]
@@ -84,7 +84,7 @@ export interface MemoryQuery {
   limit: number
 }
 
-export interface MemoryHit {
+interface MemoryHit {
   memory: MemoryRecord
   score: number
 }
@@ -160,7 +160,7 @@ function nowIso(): string {
   return new Date().toISOString()
 }
 
-export function memoryNorm(text: string): string {
+function memoryNorm(text: string): string {
   return text
     .toLowerCase()
     .replace(/\s+/g, ' ')
@@ -444,7 +444,7 @@ function kindRank(kind: string): number {
   return i < 0 ? 99 : i
 }
 
-export function rankMemoryHits(memories: MemoryRecord[], query: MemoryQuery): MemoryHit[] {
+function rankMemoryHits(memories: MemoryRecord[], query: MemoryQuery): MemoryHit[] {
   const tags = cleanMemoryTags(query.tags)
   const pool = memories.filter(
     (m) =>

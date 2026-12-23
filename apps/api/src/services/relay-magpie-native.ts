@@ -10,14 +10,14 @@
  */
 import { PlaceholderStreamUnmasker, type PrivacyMaskSession } from './relay-privacy-mask.js'
 
-export const MAGPIE_NATIVE_PREFIX = '/v1/magpie/native/'
-export const MAGPIE_NATIVE_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const
-export type MagpieNativeMethod = (typeof MAGPIE_NATIVE_METHODS)[number]
+const MAGPIE_NATIVE_PREFIX = '/v1/magpie/native/'
+const MAGPIE_NATIVE_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const
+type MagpieNativeMethod = (typeof MAGPIE_NATIVE_METHODS)[number]
 export const MAGPIE_NATIVE_BODY_LIMIT = 32 * 1024 * 1024
 
 export type MagpieNativeProtocol = 'openai' | 'anthropic' | 'gemini'
 
-export interface MagpieNativeRawRequest {
+interface MagpieNativeRawRequest {
   provider: string
   rawPath: string
   rawQuery: string
@@ -48,7 +48,7 @@ export function parseMagpieNativeRawUrl(rawUrl: string): MagpieNativeRawRequest 
   return { provider, rawPath, rawQuery }
 }
 
-export interface MagpieNativeDecodedPath {
+interface MagpieNativeDecodedPath {
   path: string | null
   error: string | null
 }
@@ -175,7 +175,7 @@ const NATIVE_DROPPED_HEADERS = new Set([
 ])
 
 /** 这些请求头绝不带给供应商：调用方凭据、浏览器与代理身份、逐跳头、Magpie 内部头。 */
-export function isNativeRequestHeaderDropped(name: string): boolean {
+function isNativeRequestHeaderDropped(name: string): boolean {
   const k = name.toLowerCase()
   if (NATIVE_DROPPED_HEADERS.has(k)) return true
   return (

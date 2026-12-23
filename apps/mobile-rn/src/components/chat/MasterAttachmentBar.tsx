@@ -21,7 +21,7 @@ import { useI18n } from '../../i18n'
 import { masterAttachmentText as mat } from './master-attachment-text'
 import type { MasterAttachmentItem } from '../../hooks/use-master-attachments'
 
-export interface MasterAttachmentBarProps {
+interface MasterAttachmentBarProps {
   items: readonly MasterAttachmentItem[]
   onRetry: (id: string) => void
   onRemove: (id: string) => void

@@ -11,16 +11,16 @@ import { openRuntime } from './relay-magpie-artifacts-runtime-api.js'
 import { subscribeArtifactEvents } from './relay-magpie-artifacts-events.js'
 
 export const ROOM_MAX_ROOMS = 16
-export const ROOM_MAX_PEERS = 200
-export const ROOM_MAX_DATA_BYTES = 4096
-export const ROOM_MAX_DEPTH = 8
-export const ROOM_MAX_MESSAGE_BYTES = 64 * 1024
-export const ROOM_RATE_PER_SEC = 40
-export const ROOM_RATE_BURST = 80
-export const ROOM_NAME_RE = /^[a-z0-9][a-z0-9_.-]{0,47}$/
-export const ROOM_TOPIC_RE = /^[a-z][a-z0-9_.-]{0,47}$/
+const ROOM_MAX_PEERS = 200
+const ROOM_MAX_DATA_BYTES = 4096
+const ROOM_MAX_DEPTH = 8
+const ROOM_MAX_MESSAGE_BYTES = 64 * 1024
+const ROOM_RATE_PER_SEC = 40
+const ROOM_RATE_BURST = 80
+const ROOM_NAME_RE = /^[a-z0-9][a-z0-9_.-]{0,47}$/
+const ROOM_TOPIC_RE = /^[a-z][a-z0-9_.-]{0,47}$/
 
-export interface ArtifactRoomPeer {
+interface ArtifactRoomPeer {
   peer: string
   by: string | null
   kind: 'viewer'
@@ -30,11 +30,11 @@ export interface ArtifactRoomPeer {
   guest: boolean
 }
 
-export interface ArtifactRoomSender {
+interface ArtifactRoomSender {
   send: (payload: Record<string, unknown>) => void
 }
 
-export interface ArtifactRoomConnection {
+interface ArtifactRoomConnection {
   id: string
   by: string | null
   rooms: Set<string>
@@ -431,12 +431,12 @@ export class ArtifactRoomHub {
 let sharedHub: ArtifactRoomHub | null = null
 
 /** 进程内单例：所有 /a/<id>/_api/live 连接共享同一批房间。 */
-export function artifactRoomHub(): ArtifactRoomHub {
+function artifactRoomHub(): ArtifactRoomHub {
   if (!sharedHub) sharedHub = new ArtifactRoomHub()
   return sharedHub
 }
 
-export interface ArtifactRoomSocket {
+interface ArtifactRoomSocket {
   send: (data: string) => void
   close: (code?: number, reason?: string) => void
   on: (event: string, listener: (...args: unknown[]) => void) => void

@@ -18,7 +18,7 @@
  *  - 新增模板时同步更新 packages/shared/src/utils/llm-templates.ts 的两个清单。
  */
 
-export type ApiFormat = 'openai_chat' | 'anthropic_messages' | 'openai_responses'
+type ApiFormat = 'openai_chat' | 'anthropic_messages' | 'openai_responses'
 
 export interface PlatformTemplate {
   /** 唯一代码(持久化到用户配置,既有 code 不得改名) */

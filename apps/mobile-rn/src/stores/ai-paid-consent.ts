@@ -10,7 +10,7 @@ export interface PaidConsentModel {
 }
 
 /** 平台付费模型被拦截时，AI 请求的上下文；弹窗据此预选模型并在同意后原地重试。 */
-export interface AiPaidConsentRequest {
+interface AiPaidConsentRequest {
   providerCode?: string
   modelId?: string
   requiredModels?: PaidConsentModel[]

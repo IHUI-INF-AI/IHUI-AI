@@ -46,7 +46,7 @@ export const DEFAULT_MODEL_CONFIG: ModelConfig = {
   streamEnabled: true,
 }
 
-export const MODEL_CONFIG_OVERRIDE_KEYS: readonly ModelConfigOverrideKey[] = [
+const MODEL_CONFIG_OVERRIDE_KEYS: readonly ModelConfigOverrideKey[] = [
   'temperature',
   'maxTokens',
   'topP',

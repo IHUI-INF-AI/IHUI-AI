@@ -25,14 +25,14 @@ export interface MarkingRecordInput {
   createdAt: Date | string | null
 }
 
-export interface SubjectStat {
+interface SubjectStat {
   subject: string
   count: number
   avgRate: number
   wrongCount: number
 }
 
-export interface ErrorTypeStat {
+interface ErrorTypeStat {
   type: string
   count: number
   /** 占全部错题的百分比(0-100,一位小数) */
@@ -40,14 +40,14 @@ export interface ErrorTypeStat {
   advice: string
 }
 
-export interface WeakPoint {
+interface WeakPoint {
   errorType: string
   count: number
   examples: string[]
   advice: string
 }
 
-export interface WrongItemBrief {
+interface WrongItemBrief {
   recordId: string
   subject: string
   question: string
@@ -58,13 +58,13 @@ export interface WrongItemBrief {
   createdAt: string
 }
 
-export interface TrendPoint {
+interface TrendPoint {
   date: string
   count: number
   avgRate: number
 }
 
-export interface MarkingInsight {
+interface MarkingInsight {
   totalCount: number
   totalItems: number
   wrongCount: number

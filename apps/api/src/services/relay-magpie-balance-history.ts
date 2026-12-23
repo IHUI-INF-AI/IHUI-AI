@@ -30,7 +30,7 @@ export interface MagpieBalanceTrend {
   runsOut?: string
 }
 
-export interface BalanceHistoryProviderInput {
+interface BalanceHistoryProviderInput {
   id: string
   keyList?: Array<{
     id?: string
@@ -41,16 +41,16 @@ export interface BalanceHistoryProviderInput {
 
 type BalanceHistoryFile = Record<string, MagpieBalancePoint[]>
 
-export const BALANCE_HISTORY_KEPT_MS = 45 * 24 * 60 * 60 * 1000
-export const BALANCE_HISTORY_MAX_POINTS = 4000
-export const BALANCE_HISTORY_GAP_MS = 5 * 60 * 1000
-export const BALANCE_HISTORY_SHOW_SPAN_MS = 14 * 24 * 60 * 60 * 1000
-export const BALANCE_HISTORY_FIT_SPAN_MS = 7 * 24 * 60 * 60 * 1000
-export const BALANCE_HISTORY_FIT_POINTS = 3
-export const BALANCE_HISTORY_FIT_MIN_MS = 24 * 60 * 60 * 1000
-export const BALANCE_HISTORY_BUMP_SPAN_MS = 30 * 60 * 1000
-export const BALANCE_HISTORY_BUMP_SHARE = 0.001
-export const BALANCE_HISTORY_RUNS_OUT_MAX_MS = 365 * 24 * 60 * 60 * 1000
+const BALANCE_HISTORY_KEPT_MS = 45 * 24 * 60 * 60 * 1000
+const BALANCE_HISTORY_MAX_POINTS = 4000
+const BALANCE_HISTORY_GAP_MS = 5 * 60 * 1000
+const BALANCE_HISTORY_SHOW_SPAN_MS = 14 * 24 * 60 * 60 * 1000
+const BALANCE_HISTORY_FIT_SPAN_MS = 7 * 24 * 60 * 60 * 1000
+const BALANCE_HISTORY_FIT_POINTS = 3
+const BALANCE_HISTORY_FIT_MIN_MS = 24 * 60 * 60 * 1000
+const BALANCE_HISTORY_BUMP_SPAN_MS = 30 * 60 * 1000
+const BALANCE_HISTORY_BUMP_SHARE = 0.001
+const BALANCE_HISTORY_RUNS_OUT_MAX_MS = 365 * 24 * 60 * 60 * 1000
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value)

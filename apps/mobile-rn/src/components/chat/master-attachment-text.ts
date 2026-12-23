@@ -9,7 +9,7 @@
  */
 import type { Locale } from '@ihui/i18n/types'
 
-export type MasterAttachmentTextKey =
+type MasterAttachmentTextKey =
   | 'pick'
   | 'uploading'
   | 'failed'

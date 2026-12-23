@@ -11,7 +11,7 @@ import { ImageIcon } from 'lucide-react'
 import { Card, CardContent } from '@ihui/ui-react'
 import { Empty } from '@/components/common'
 
-export interface ImageRecordItem {
+interface ImageRecordItem {
   id: string
   prompt: string
   imageUrl: string

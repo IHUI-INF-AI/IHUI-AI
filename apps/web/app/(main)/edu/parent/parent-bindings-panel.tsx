@@ -39,7 +39,7 @@ interface BindingListResponse {
   list: BindingRecord[]
 }
 
-export interface ParentBindingsPanelLabels {
+interface ParentBindingsPanelLabels {
   createTitle: string
   studentIdLabel: string
   studentIdPlaceholder: string

@@ -470,7 +470,7 @@ export async function syncPublicCatalog(): Promise<{
 
 export type ProfitGroupBy = 'day' | 'model' | 'provider'
 
-export interface ProfitBucket {
+interface ProfitBucket {
   bucket: string
   calls: number
   /** 成本已知的调用数 */
@@ -487,7 +487,7 @@ export interface ProfitBucket {
   margin: number
 }
 
-export interface ProfitReport {
+interface ProfitReport {
   from: string
   to: string
   groupBy: ProfitGroupBy
@@ -594,9 +594,9 @@ export async function getProfitReport(args: {
 // 对外经营毛利 = relay 已留痕毛利 + media 已留痕毛利;gateway 是成本中心不参与毛利。
 
 export type LiveProfitWindow = 'today' | '24h' | '7d'
-export type LiveProfitSource = 'relay' | 'gateway' | 'media'
+type LiveProfitSource = 'relay' | 'gateway' | 'media'
 
-export interface LiveProfitModelRow {
+interface LiveProfitModelRow {
   source: LiveProfitSource
   model: string
   calls: number
@@ -612,7 +612,7 @@ export interface LiveProfitModelRow {
   revenueCostCoverage: number
 }
 
-export interface LiveProfitTrendPoint {
+interface LiveProfitTrendPoint {
   bucket: string
   revenueCents: number
   costedRevenueCents: number
@@ -621,7 +621,7 @@ export interface LiveProfitTrendPoint {
   gatewayCostCents: number
 }
 
-export interface LiveProfitReport {
+interface LiveProfitReport {
   generatedAt: string
   window: LiveProfitWindow
   since: string
@@ -1421,7 +1421,7 @@ export async function backfillCallCosts(args?: {
 
 export type ChannelGroupBy = 'provider' | 'keypool'
 
-export interface ChannelCostRow {
+interface ChannelCostRow {
   bucket: string
   calls: number
   errorCalls: number
@@ -1440,7 +1440,7 @@ export interface ChannelCostRow {
   costCoverage: number
 }
 
-export interface ChannelCostReport {
+interface ChannelCostReport {
   from: string
   to: string
   groupBy: ChannelGroupBy
@@ -1702,7 +1702,7 @@ function effectivePlaceholderCheck(inP: number, outP: number, tier: string): boo
   return tier === 'exact' || tier === 'alias' || tier === 'official'
 }
 
-export interface UnpricedAlertRow {
+interface UnpricedAlertRow {
   modelId: string
   configId: number
   isRelayPublic: boolean
@@ -1805,7 +1805,7 @@ export async function getMissingCostModels(args?: {
   }
 }
 
-export interface UnpricedAlertReport {
+interface UnpricedAlertReport {
   days: number
   /** 已上架且当前零价的模型数 */
   publishedUnpriced: number

@@ -98,7 +98,7 @@ export interface ModelOption {
   }
 }
 
-export interface CapsVerified {
+interface CapsVerified {
   stream: boolean | null
   tools: boolean | null
   context: { ok: boolean | null; tokens: number }

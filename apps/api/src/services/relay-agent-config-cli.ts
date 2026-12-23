@@ -25,7 +25,7 @@ function findCliUpward(start: string): string | null {
   return null
 }
 
-export function resolveRelayAgentConfigCliPath(): string {
+function resolveRelayAgentConfigCliPath(): string {
   const found = findCliUpward(HERE) ?? findCliUpward(process.cwd())
   if (found) return found
   throw new Error('找不到 scripts/relay-agent-config.mjs')

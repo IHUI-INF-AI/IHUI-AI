@@ -20,7 +20,7 @@ export function fetchOrders(params: {
   return api<OrdersData>(`/api/orders/me?${qs.toString()}`)
 }
 
-export interface OrderStatusView {
+interface OrderStatusView {
   icon: React.ComponentType<{ className?: string }>
   cls: string
   key: string

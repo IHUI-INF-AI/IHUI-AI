@@ -17,7 +17,7 @@ import { usePaneChatStore } from '@/stores/chat-pane-context'
 
 import ContextLimitAxis from '@/components/chat/context-limit-axis'
 
-export interface ContextLimitInputAxisProps {
+interface ContextLimitInputAxisProps {
   /** 当前选中的模型 ID */
   model: string
   /** auto 档下宿主解析出的实际模型 ID(只用来查容量,不改变 auto 语义) */

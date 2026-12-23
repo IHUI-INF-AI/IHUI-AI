@@ -29,7 +29,7 @@ import {
 
 export const MAGPIE_OWN_MCP_ENDPOINT = '/v1/magpie/mcp'
 
-export interface MagpieOwnMcpServer {
+interface MagpieOwnMcpServer {
   name: string
   title: string
   path: string
@@ -62,7 +62,7 @@ function toOwnServer(card: Record<string, unknown>, fallbackPath?: string): Magp
   }
 }
 
-export interface ListOwnMcpOptions {
+interface ListOwnMcpOptions {
   /** 注入插件工具清单读取（测试用）；默认复用 listPluginTools。 */
   loadPluginTools?: () => Promise<PluginToolListResult>
 }

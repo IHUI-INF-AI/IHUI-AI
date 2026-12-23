@@ -18,7 +18,7 @@ import { db } from '../db/index.js'
 import { aiServiceSystemFetch } from '../utils/ai-service-fetch.js'
 import { inlineLocalUploadImages } from '../utils/ai-marking-image-input.js'
 
-export interface AiMarkingGradeInput {
+interface AiMarkingGradeInput {
   subject?: string
   question?: string
   studentAnswer?: string
@@ -29,7 +29,7 @@ export interface AiMarkingGradeInput {
   gradeLevel?: string
 }
 
-export interface AiMarkingItem {
+interface AiMarkingItem {
   question: string
   studentAnswer: string
   correctAnswer: string

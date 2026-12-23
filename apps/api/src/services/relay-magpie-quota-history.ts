@@ -26,7 +26,7 @@ import {
   type QuotaMiss,
 } from './relay-magpie-quota-misses.js'
 
-export interface QuotaHistoryPoint {
+interface QuotaHistoryPoint {
   at: string
   left: number
   start?: string
@@ -34,19 +34,19 @@ export interface QuotaHistoryPoint {
   limit?: number
 }
 
-export interface QuotaHistoryLine {
+interface QuotaHistoryLine {
   name: string
   points: QuotaHistoryPoint[]
 }
 
-export interface QuotaHistoryAccount {
+interface QuotaHistoryAccount {
   provider: string
   user: string
   lines: QuotaHistoryLine[]
   misses?: QuotaMiss[]
 }
 
-export interface QuotaHistoryProviderInput {
+interface QuotaHistoryProviderInput {
   id: string
   accounts?: Array<{
     id?: string
@@ -62,7 +62,7 @@ export interface QuotaHistoryProviderInput {
   }>
 }
 
-export interface QuotaHistoryQuery {
+interface QuotaHistoryQuery {
   sinceMs: number
   provider?: string
   user?: string
@@ -72,10 +72,10 @@ export interface QuotaHistoryQuery {
 type QuotaHistoryFile = Record<string, Record<string, QuotaHistoryPoint[]>>
 
 export const QUOTA_HISTORY_KEPT_MS = 45 * 24 * 60 * 60 * 1000
-export const QUOTA_HISTORY_MAX_POINTS = 6000
-export const QUOTA_HISTORY_GAP_MS = 5 * 60 * 1000
-export const QUOTA_HISTORY_SAME_MS = 30 * 1000
-export const QUOTA_HISTORY_SLACK_MS = 5 * 60 * 1000
+const QUOTA_HISTORY_MAX_POINTS = 6000
+const QUOTA_HISTORY_GAP_MS = 5 * 60 * 1000
+const QUOTA_HISTORY_SAME_MS = 30 * 1000
+const QUOTA_HISTORY_SLACK_MS = 5 * 60 * 1000
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value)

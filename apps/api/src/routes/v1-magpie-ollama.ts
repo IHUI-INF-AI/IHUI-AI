@@ -21,7 +21,7 @@ import { acceptAccountPoolServiceTicket } from '../services/account-pool-gateway
 import { requireCapability } from '../utils/capability-guard.js'
 import { chatCompletionSchema, fetchV1GatewayModelCatalog, getV1ChatCore } from './v1-public.js'
 
-export const OLLAMA_VERSION = '0.12.6'
+const OLLAMA_VERSION = '0.12.6'
 const OLLAMA_ARCH = 'magpie'
 const OLLAMA_MODIFIED = '2025-01-01T00:00:00Z'
 
@@ -55,7 +55,7 @@ function capabilitySet(entry: CatalogModel): Set<string> {
 }
 
 /** 模型能力按 Ollama 词汇输出：对话与工具必选，视觉看 images，思考看 reasoning。 */
-export function ollamaCapabilities(entry: CatalogModel): string[] {
+function ollamaCapabilities(entry: CatalogModel): string[] {
   const caps = capabilitySet(entry)
   const out = ['completion', 'tools']
   if (caps.has('vision') || caps.has('image') || caps.has('images')) out.push('vision')
@@ -66,7 +66,7 @@ export function ollamaCapabilities(entry: CatalogModel): string[] {
 }
 
 /** 上下文窗口：优先 context_window；多档时取最大已知值；未知则不编数字。 */
-export function ollamaContextWindow(entry: CatalogModel): number | null {
+function ollamaContextWindow(entry: CatalogModel): number | null {
   if (typeof entry.context_window === 'number' && entry.context_window > 0) {
     return entry.context_window
   }
@@ -80,11 +80,11 @@ export function ollamaContextWindow(entry: CatalogModel): number | null {
   return null
 }
 
-export function ollamaDigest(id: string): string {
+function ollamaDigest(id: string): string {
   return createHash('sha256').update(id).digest('hex')
 }
 
-export function ollamaDetails(entry: CatalogModel): Record<string, unknown> {
+function ollamaDetails(entry: CatalogModel): Record<string, unknown> {
   const context = ollamaContextWindow(entry)
   return {
     parent_model: '',
@@ -97,7 +97,7 @@ export function ollamaDetails(entry: CatalogModel): Record<string, unknown> {
   }
 }
 
-export function toOllamaModel(entry: CatalogModel): Record<string, unknown> {
+function toOllamaModel(entry: CatalogModel): Record<string, unknown> {
   return {
     name: entry.id,
     model: entry.id,
@@ -115,7 +115,7 @@ function bareModelId(id: string): string {
 }
 
 /** 把模型名匹配到目录条目：先精确，再处理客户端自带 `:latest`，最后按裸名匹配。 */
-export function resolveOllamaEntry(
+function resolveOllamaEntry(
   models: CatalogModel[],
   rawId: string,
 ): CatalogModel | undefined {
