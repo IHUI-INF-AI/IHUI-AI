@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import Fastify from 'fastify'
 import magpieArtifactsPageRoutes from '../src/routes/magpie-artifacts-page.js'
 import {
   artifactData,
+  artifactFolder,
   deleteArtifact,
   publishArtifact,
 } from '../src/services/relay-magpie-artifacts.js'
@@ -966,6 +967,67 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
       })
       expect(limited.statusCode).toBe(429)
       expect(limited.body).toContain('too many access requests')
+    } finally {
+      await server.close()
+    }
+  })
+
+  it('keeps only the newest 500 access requests when the log overflows', async () => {
+    const { server } = await newServer()
+    try {
+      const caller = { dir: work, agent: 'claude' }
+      const pub = await publishArtifact(
+        {
+          html: '<!doctype html><title>Trim</title><p>trim</p>',
+          capabilities: { db: {} },
+        },
+        caller,
+      )
+      const shared = await callArtifactsMcpTool('share_artifact', { id: pub.meta.id }, caller)
+      const shareId = (shared.structuredContent as { shareId: string }).shareId
+      const recordPath = join(artifactFolder(pub.meta.id), 'share.json')
+      const record = JSON.parse(readFileSync(recordPath, 'utf8')) as {
+        access: string
+        requests: Array<Record<string, unknown>>
+      }
+      record.access = 'invited'
+      record.requests = Array.from({ length: 500 }, (_, i) => ({
+        id: `seed-${String(i + 1).padStart(4, '0')}`,
+        visitor: `seedvisitor${String(i + 1).padStart(8, '0')}`,
+        name: `访客${i + 1}`,
+        status: 'denied',
+        created: i + 1,
+      }))
+      writeFileSync(recordPath, JSON.stringify(record, null, 2))
+      const visitor = 'visitor-trim-0000000001'
+      const res = await server.inject({
+        method: 'POST',
+        url: `/api/shares/${shareId}/requests`,
+        headers: { cookie: `magpie_visitor_${shareId}=${visitor}` },
+        payload: { name: '最新访客' },
+      })
+      expect(res.statusCode).toBe(200)
+      expect(JSON.parse(res.body)).toMatchObject({
+        ok: true,
+        request: { status: 'pending' },
+      })
+      const after = JSON.parse(readFileSync(recordPath, 'utf8')) as {
+        requests: Array<{
+          id: string
+          visitor: string
+          name: string
+          status: string
+          created: number
+        }>
+      }
+      expect(after.requests).toHaveLength(500)
+      expect(after.requests.some((r) => r.id === 'seed-0001')).toBe(false)
+      expect(after.requests.find((r) => r.visitor === visitor)).toMatchObject({
+        status: 'pending',
+        name: '最新访客',
+      })
+      const creates = after.requests.map((r) => r.created)
+      expect(creates).toEqual([...creates].sort((a, b) => a - b))
     } finally {
       await server.close()
     }
