@@ -10,6 +10,7 @@ import { asString as stringOf } from '@ihui/shared/utils/trim-string'
 import { useMemo } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { AppImage, Button, Input } from '@ihui/ui-native'
+import { resolveContentCoverUrl } from '../../lib/api-asset-url'
 import { getTokens } from '@ihui/rn-app'
 import { rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import type { CanvasEdge, CanvasNode, CanvasStore } from '@ihui/shared/canvas'
@@ -78,8 +79,6 @@ export function CanvasNodeEditorSheet({
         onFocus={focusTransaction}
         onBlur={blurTransaction}
         placeholder="节点标题"
-       
-       
       />
       <View style={panelStyles.row}>
         <Button
@@ -151,9 +150,9 @@ export function CanvasNodeEditorSheet({
                   onFocus={focusTransaction}
                   onBlur={blurTransaction}
                   placeholder={field.placeholder}
-                 
-                 
-                 style={field.kind === 'textarea' ? panelStyles.fieldTall : undefined} />
+
+                  style={field.kind === 'textarea' ? panelStyles.fieldTall : undefined}
+                />
               </View>
             )
           })}
@@ -195,9 +194,9 @@ export function CanvasNodeEditorSheet({
             onFocus={focusTransaction}
             onBlur={blurTransaction}
             placeholder="输入文本或脚本内容"
-           
-           
-           style={panelStyles.fieldTall} />
+
+            style={panelStyles.fieldTall}
+          />
         </>
       ) : null}
 
@@ -213,9 +212,9 @@ export function CanvasNodeEditorSheet({
             onFocus={focusTransaction}
             onBlur={blurTransaction}
             placeholder="描述想要的画面、镜头或配音"
-           
-           
-           style={panelStyles.fieldTall} />
+
+            style={panelStyles.fieldTall}
+          />
           <Text style={panelStyles.fieldLabel}>素材地址(URL)</Text>
           <Input
             value={urlValue}
@@ -223,15 +222,14 @@ export function CanvasNodeEditorSheet({
             onFocus={focusTransaction}
             onBlur={blurTransaction}
             placeholder="https://"
-           
+
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="url"
-           
           />
           {node.type === 'image' && urlValue ? (
             <AppImage
-              source={{ uri: urlValue }}
+              source={{ uri: resolveContentCoverUrl(urlValue) ?? urlValue }}
               style={[localStyles.previewImage, { backgroundColor: tk.surface.muted }]}
               resizeMode="cover"
             />

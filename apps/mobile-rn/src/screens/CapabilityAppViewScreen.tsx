@@ -26,6 +26,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { getCapabilityApp } from '@ihui/api-client'
 import { PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -216,7 +217,11 @@ function renderBlock(block: CapabilityBlock, index: number) {
     case 'image':
       return str(block.src) ? (
         <View key={key}>
-          <AppImage source={{ uri: str(block.src) }} style={styles.image} resizeMode="cover" />
+          <AppImage
+            source={{ uri: resolveContentCoverUrl(str(block.src)) ?? str(block.src) }}
+            style={styles.image}
+            resizeMode="cover"
+          />
           {block.caption ? (
             <Text style={[styles.rowKey, { color: tk.text.secondary }]}>{str(block.caption)}</Text>
           ) : null}

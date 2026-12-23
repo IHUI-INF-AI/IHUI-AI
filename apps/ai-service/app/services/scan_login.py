@@ -2908,15 +2908,20 @@ async def verify_login_candidate(
       一次可用导入判死;而破坏性动作(覆盖已有密文)只由 `True` 授权,所以两者都不覆盖。
     """
     from .publish.base_adapter import get_adapter
+    from .publish.web_fallback import get_web_fallback
 
     adapter = get_adapter(platform)
     if adapter is None:
         return None, "无可用适配器,未做校验"
+    creds = dict(credentials)
+    # 与发布/体检/保活共用同一网页兜底选择器:开源中国等只存网页 cookie 的
+    # 账号,原生 API 适配器会报 missing access_token,误杀有效浏览器登录态。
+    verifier = get_web_fallback(platform, adapter, creds) or adapter
     # 行 id 是身份锚点:不注入,适配器就会退到「凭证首个值哈希」去起浏览器 ——
     # 那正是"每次刷新换一张脸"的成因,而校验本身就会起一次浏览器、落一次画像。
-    adapter.db_account_id = db_account_id
+    verifier.db_account_id = db_account_id
     try:
-        ok, msg = await adapter.verify_credentials(dict(credentials))
+        ok, msg = await verifier.verify_credentials(creds)
     except Exception as e:  # noqa: BLE001
         return None, f"校验不可用: {type(e).__name__}: {e}"
     text = str(msg or "")
@@ -3098,6 +3103,25 @@ async def detect_login_from_profile(platform: str, user_id: str) -> dict[str, An
         f"[scan_login] 用户浏览器检测成功: platform={platform}, "
         f"account_id={account_id}, cookies={len(all_relevant)}, verified={verify_ok}"
     )
+    # 与扫码登录成功路径一致:登录态随账号归档到云端,换机/本地文件丢失后仍可
+    # 由云端快照恢复;归档失败只提示,不推翻已保存的账号。
+    try:
+        from .publish.login_profile_store import save_cookies_sync
+
+        snapshot = [
+            {
+                "name": name,
+                "value": value,
+                "domain": cookie_domains.get(name, ""),
+                "path": "/",
+            }
+            for name, value in all_relevant.items()
+            if value and cookie_domains.get(name)
+        ]
+        if snapshot:
+            save_cookies_sync(str(user_id), platform, int(account_id), snapshot)
+    except Exception as snap_err:  # noqa: BLE001
+        logger.info(f"[scan_login] 用户浏览器登录态云端归档跳过: {snap_err}")
     return {
         "detected": True, "cookies_count": len(all_relevant), "account_id": account_id,
         "error": None, "profile_available": True, "matched": hit,
