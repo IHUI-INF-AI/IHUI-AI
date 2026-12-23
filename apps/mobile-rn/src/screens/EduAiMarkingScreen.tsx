@@ -20,7 +20,8 @@ import { Tappable, Button } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Camera, Check, Images, Sparkles } from 'lucide-react-native'
-import { fetchApi, resolveFileUrl, uploadFileBase64, uploadFileMultipart } from '@ihui/api-client'
+import { fetchApi, uploadFileBase64, uploadFileMultipart } from '@ihui/api-client'
+import { resolveStoredFileUrl } from '../lib/api-asset-url'
 import { ICON_SIZES, rnRadiusFor, rnType, rnSpacing } from '@ihui/design-tokens'
 import {
   EduAiMarkingScreen as SharedEduAiMarkingScreen,
@@ -162,7 +163,7 @@ export function EduAiMarkingScreen() {
           return null
         }
         const path = b64.data.file.path
-        const url = resolveFileUrl(path)
+        const url = resolveStoredFileUrl(path)
         urls.push(url)
         setPhotos((prev) => prev.map((p) => (p.id === photo.id ? { ...p, url } : p)))
         continue
@@ -176,7 +177,7 @@ export function EduAiMarkingScreen() {
         setError(`${t('eduMarking.uploadFailed')}: ${uploaded.error}`)
         return null
       }
-      const url = resolveFileUrl(uploaded.data.path)
+      const url = resolveStoredFileUrl(uploaded.data.path)
       urls.push(url)
       setPhotos((prev) => prev.map((p) => (p.id === photo.id ? { ...p, url } : p)))
     }
@@ -247,62 +248,62 @@ export function EduAiMarkingScreen() {
         extraContent={tab === 'grade' ? undefined : <EduAiMarkingInsight tab={tab} />}
         composer={
           tab === 'grade' ? (
-          <View
-            style={styles.dock}
-            onLayout={(e) => {
-              const height = Math.round(e.nativeEvent.layout.height)
-              setDockHeight((prev) => (prev === height ? prev : height))
-            }}
-          >
-            {/* 2026-12-11 真机改版:拍照/相册做成直达主按钮。
+            <View
+              style={styles.dock}
+              onLayout={(e) => {
+                const height = Math.round(e.nativeEvent.layout.height)
+                setDockHeight((prev) => (prev === height ? prev : height))
+              }}
+            >
+              {/* 2026-12-11 真机改版:拍照/相册做成直达主按钮。
                 此前只有输入条「+」里的 AddPanel 一条路 —— 批改页的核心动作被藏在二级
                 面板里,而 AddPanel 在 Android 原生 Modal 内的触摸命中曾整体错位(已修),
                 用户点三下才可能出图。Web 端批改页本就是「直接选文件」,RN 以此对齐。 */}
-            <View style={styles.quickPickRow}>
-              <Button
-                variant="tertiary"
-                size="md"
-                style={styles.quickPickBtn}
-                onPress={() => void pickPhoto('camera')}
-                accessibilityRole="button"
-                accessibilityLabel={t('eduMarking.camera')}
-              >
-                <Camera size={ICON_SIZES.md} color={tokens.text.primary} />
-                <Text style={styles.quickPickLabel}>{t('eduMarking.camera')}</Text>
-              </Button>
-              <Button
-                variant="tertiary"
-                size="md"
-                style={styles.quickPickBtn}
-                onPress={() => void pickPhoto('album')}
-                accessibilityRole="button"
-                accessibilityLabel={t('eduMarking.album')}
-              >
-                <Images size={ICON_SIZES.md} color={tokens.text.primary} />
-                <Text style={styles.quickPickLabel}>{t('eduMarking.album')}</Text>
-              </Button>
+              <View style={styles.quickPickRow}>
+                <Button
+                  variant="tertiary"
+                  size="md"
+                  style={styles.quickPickBtn}
+                  onPress={() => void pickPhoto('camera')}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('eduMarking.camera')}
+                >
+                  <Camera size={ICON_SIZES.md} color={tokens.text.primary} />
+                  <Text style={styles.quickPickLabel}>{t('eduMarking.camera')}</Text>
+                </Button>
+                <Button
+                  variant="tertiary"
+                  size="md"
+                  style={styles.quickPickBtn}
+                  onPress={() => void pickPhoto('album')}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('eduMarking.album')}
+                >
+                  <Images size={ICON_SIZES.md} color={tokens.text.primary} />
+                  <Text style={styles.quickPickLabel}>{t('eduMarking.album')}</Text>
+                </Button>
+              </View>
+              <InputArea
+                variant="ai-home"
+                value={text}
+                onChangeText={setText}
+                placeholder={t('eduMarking.inputPlaceholder')}
+                onSubmit={() => void submit()}
+                loading={grading}
+                sendLabel={t('eduMarking.gradeBtn')}
+                images={inputImages}
+                // 2026-12-11 真机缺陷修复:InputArea 的 canSend 默认要求文本非空,
+                // 批改页「只选图不打字」是主用法 —— 少这一条时用户选完图点「批改」
+                // 按钮完全无反应(按钮已被 disabled),真机上卡在最后一公里。
+                extraCanSend={photos.length > 0}
+                onImageRemove={(index) => setPhotos((prev) => prev.filter((_, i) => i !== index))}
+                onPlusToggle={() => setPanelOpen((prev) => !prev)}
+                plusActive={panelOpen}
+                onOpenModelSelect={() => setModelSheet(true)}
+                selectedModelName={modelActive?.name ?? null}
+                onClearModel={() => setModel(null)}
+              />
             </View>
-            <InputArea
-              variant="ai-home"
-              value={text}
-              onChangeText={setText}
-              placeholder={t('eduMarking.inputPlaceholder')}
-              onSubmit={() => void submit()}
-              loading={grading}
-              sendLabel={t('eduMarking.gradeBtn')}
-              images={inputImages}
-              // 2026-12-11 真机缺陷修复:InputArea 的 canSend 默认要求文本非空,
-              // 批改页「只选图不打字」是主用法 —— 少这一条时用户选完图点「批改」
-              // 按钮完全无反应(按钮已被 disabled),真机上卡在最后一公里。
-              extraCanSend={photos.length > 0}
-              onImageRemove={(index) => setPhotos((prev) => prev.filter((_, i) => i !== index))}
-              onPlusToggle={() => setPanelOpen((prev) => !prev)}
-              plusActive={panelOpen}
-              onOpenModelSelect={() => setModelSheet(true)}
-              selectedModelName={modelActive?.name ?? null}
-              onClearModel={() => setModel(null)}
-            />
-          </View>
           ) : null
         }
       />

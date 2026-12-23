@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
-import { resolveContentCoverUrl } from '../lib/api-asset-url'
+import { resolveContentCoverUrl, resolveStoredFileUrl } from '../lib/api-asset-url'
 import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -74,7 +74,6 @@ import {
   getSubscriptionStatus,
   getUserStatistics,
   listConversations,
-  resolveFileUrl,
   updateProfile,
   type AuthUser,
   type UserStatistics,
@@ -1099,7 +1098,7 @@ function EditProfileModal({
         setAvatarHint(uploadRes.error || t('profile.avatarUploadFail'))
         return
       }
-      const avatarUrl = resolveFileUrl(uploadRes.data.path)
+      const avatarUrl = resolveStoredFileUrl(uploadRes.data.path)
       const updateRes = await updateProfile({ avatar: avatarUrl })
       if (!updateRes.success) {
         setAvatarHint(updateRes.error || t('profile.avatarUpdateFail'))

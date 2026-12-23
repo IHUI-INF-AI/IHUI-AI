@@ -12,7 +12,6 @@ import * as ImagePicker from '@/platform/image-picker'
 import {
   fetchApi,
   getProfile,
-  resolveFileUrl,
   uploadBusinessCard,
   uploadFileMultipart,
   type AuthUser,
@@ -27,6 +26,7 @@ import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import { buildSiteShareUrl } from '@ihui/shared/share'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
+import { resolveStoredFileUrl } from '../lib/api-asset-url'
 
 import { useShare } from '../share/share-service'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -288,7 +288,7 @@ function BusinessCardDetail({ userId }: { userId: string }) {
         return
       }
       const cardRes = await uploadBusinessCard({
-        imageUrl: resolveFileUrl(up.data.path),
+        imageUrl: resolveStoredFileUrl(up.data.path),
         name: card?.name ?? '',
         company: card?.company ?? '',
         title: card?.position ?? '',
