@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=d99bf471c9ece9e9266ba75ed08304ee4aafa60ac116164062dc03e5d2b813ed navigator=00907d3b3316545b6b174ab417afd04b8a6b7f6be67ba24d9da56fdf71f333d2 overrides=e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4
+// inputSha256: contract=b842bc531f35077133e3d61f3e57457be2a1542b65bc26de24035370afc0f920 navigator=00907d3b3316545b6b174ab417afd04b8a6b7f6be67ba24d9da56fdf71f333d2 overrides=e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -247,7 +247,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
     ],
   },
   Affiliates: 'resources/affiliates',
-  AgentCanvas: 'agent-canvas',
   AgentCategories: { path: 'agents/categories', alias: ['agents/categories/:id'] },
   AgentCreate: 'agents/create',
   AgentDetail: 'agents/:id',

@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: 24272e137c9a0beae0a699b0c72cd2dfbb396b21
-// inputsSha256: f35afee82f17e604a70c96e7850e87f6777febdd1cbfd7f9c9dbe9156362db3a
+// sourceCommit: 76d7b8934118abbbd611816c85a639a94ade0e5a
+// inputsSha256: c7412df9e8fbd74e538b9f3f21e2efeb05ab4ca03857166a4581aa9cc56d90a6
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -248,7 +248,6 @@
 // input: apps/web/app/(main)/admin/visit-trend/page.tsx f2a4038d7ccfff6d2f492588ccb2e22f38f91a855e4832d85265248ae3596eb0
 // input: apps/web/app/(main)/admin/wechat-hub/page.tsx c2a3f089bf5b31c3a501572eb7a5615bd0c9276171c8926e73f69e8198990348
 // input: apps/web/app/(main)/admin/workflows/page.tsx 08fc72f0ccf6c2ec6c1b85e1f0b0906156bbbe6b37624a8acf130a6f45c6d898
-// input: apps/web/app/(main)/agent-canvas/page.tsx cc9d5b09768680a3dbfaa11cc41cbc8e8c07da121cbdad3f955f202189da99c3
 // input: apps/web/app/(main)/agent-plan/page.tsx b9bfb43736fa7955ec0aef8ff68c5bf1122fd3eedbe520f3e5adac1361974473
 // input: apps/web/app/(main)/agent-plan/progress/page.tsx 7f2c4c604271eceac13b554edd07830aaa317d884a671a2afb5ae4e5b67e19b1
 // input: apps/web/app/(main)/agent-runtime/page.tsx c2a3f089bf5b31c3a501572eb7a5615bd0c9276171c8926e73f69e8198990348
@@ -751,7 +750,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx ed2f6209b5b45ee1f9aeb5e016d87225e59b3442c29e00b96724542c0e67b2aa
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-23T15:59:31.993Z
+// generatedAt: 2026-12-23T16:10:06.473Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
@@ -985,7 +984,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/admin/visit-trend', param: false, group: 'admin' },
   { path: '/admin/wechat-hub', param: false, group: 'admin' },
   { path: '/admin/workflows', param: false, group: 'admin' },
-  { path: '/agent-canvas', param: false, group: 'agent-canvas' },
   { path: '/agent-plan', param: false, group: 'agent-plan' },
   { path: '/agent-plan/progress', param: false, group: 'agent-plan' },
   { path: '/agent-runtime', param: false, group: 'agent-runtime' },
