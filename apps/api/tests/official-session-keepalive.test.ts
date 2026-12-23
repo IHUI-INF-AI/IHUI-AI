@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   decodeMedicalCookieToken,
+  extractMedicalRefreshPathsFromText,
   extractMedicalRefreshTokens,
   isHrssProbeSuccess,
   isMedicalRefreshSuccess,
@@ -30,6 +31,20 @@ import {
 } from '../src/jobs/official-session-keepalive.js'
 
 describe('官方网厅会话保活解析', () => {
+  it('刷新接口路径改版时能从官方前端脚本里提取新的刷新路径', () => {
+    const bundle = `
+      P_USC_PATH:"/hsa-pss-pw/web/pw/forward",
+      d=function(e){return n["a"].post("".concat(a,"/login/refresh"),{data:e})},
+      const c="/hsa-pss-pw/static/refresh-icon.png";
+      const e="/other/api/token/refreshToken";
+    `
+    const paths = extractMedicalRefreshPathsFromText(bundle)
+    expect(paths[0]).toBe('/hsa-pss-pw/web/pw/forward/login/refresh')
+    expect(paths).toContain('/login/refresh')
+    expect(paths).toContain('/other/api/token/refreshToken')
+    expect(paths.some((item) => item.endsWith('.png'))).toBe(false)
+  })
+
   it('续期成功但号池未写盘时必须安排快速重试，避免已轮换票据丢失', () => {
     expect(
       shouldRetryMedicalKeepalive({

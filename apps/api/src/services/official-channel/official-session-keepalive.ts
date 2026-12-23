@@ -172,6 +172,105 @@ async function readPageInfo(session: CdpSession, timeoutMs = 8000): Promise<Page
 
 const MEDICAL_REFRESH_ORIGIN = 'https://wt.hs.ybj.jl.gov.cn:18443'
 const MEDICAL_COOKIE_DOMAIN_RE = /(?:^|\.)ybj\.jl\.gov\.cn$/i
+const MEDICAL_DISCOVERY_INTERVAL_MS = 10 * 60_000
+let preferredMedicalRefreshPath = MEDICAL_REFRESH_PATH
+let discoveredMedicalRefreshPaths: string[] = []
+let lastMedicalRefreshDiscoveryAtMs = 0
+
+const MEDICAL_FETCH_UA =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36 Edg/126.0.0.0'
+
+/** 从官方前端脚本里提取可能的刷新接口路径，用于接口路径改版后的自动发现 */
+export function extractMedicalRefreshPathsFromText(text: string): string[] {
+  if (!text) return []
+  const scores = new Map<string, number>()
+  const add = (pathname: string, score: number): void => {
+    scores.set(pathname, Math.max(scores.get(pathname) ?? 0, score))
+  }
+  const basePrefixes = new Set<string>()
+  for (const item of text.matchAll(/P_USC_PATH\s*:\s*["']([^"']+)["']/gi)) {
+    if (item[1]?.startsWith('/')) basePrefixes.add(item[1].replace(/\/+$/, ''))
+  }
+  for (const item of text.matchAll(/["'`](\/hsa-pss-pw\/[A-Za-z0-9/_\-.]+)["'`]/gi)) {
+    const prefix = item[1]?.replace(/\/+$/, '')
+    if (prefix && prefix.length > '/hsa-pss-pw'.length) basePrefixes.add(prefix)
+  }
+  const pattern = /["'`](\/[A-Za-z0-9/_\-.?=&%:]{2,240}refresh[A-Za-z0-9/_\-.?=&%:]{0,120})["'`]/gi
+  let match: RegExpExecArray | null
+  while ((match = pattern.exec(text))) {
+    const pathname = match[1].split(/[?#]/)[0].replace(/\/{2,}/g, '/')
+    if (!pathname.startsWith('/') || !/refresh/i.test(pathname)) continue
+    if (/\.(?:js|css|map|png|jpe?g|gif|svg|ico|woff2?)$/i.test(pathname)) continue
+    let score = 1
+    if (/\/login\//i.test(pathname)) score += 4
+    if (/^\/hsa-pss-pw\/.*\/login\/refresh$/i.test(pathname)) score += 8
+    if (/^\/hsa-pss-pw\//i.test(pathname)) score += 3
+    if (/\/refresh$/i.test(pathname)) score += 2
+    add(pathname, score)
+    if (!/^\/hsa-pss-pw\/web\/pw\/forward\//i.test(pathname)) {
+      for (const prefix of basePrefixes) {
+        add(`${prefix}${pathname}`, score + 6)
+      }
+    }
+  }
+  return [...scores.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].length - b[0].length)
+    .slice(0, 8)
+    .map(([pathname]) => pathname)
+}
+
+async function discoverMedicalRefreshPathsFromPage(): Promise<string[]> {
+  const now = Date.now()
+  if (now - lastMedicalRefreshDiscoveryAtMs < MEDICAL_DISCOVERY_INTERVAL_MS) {
+    return discoveredMedicalRefreshPaths
+  }
+  lastMedicalRefreshDiscoveryAtMs = now
+  try {
+    const pageUrl = `${MEDICAL_REFRESH_ORIGIN}/hallEnter/`
+    const htmlResponse = await fetch(pageUrl, {
+      headers: { 'User-Agent': MEDICAL_FETCH_UA, Accept: 'text/html,application/xhtml+xml' },
+      signal: AbortSignal.timeout(8000),
+    })
+    if (!htmlResponse.ok) return discoveredMedicalRefreshPaths
+    const html = await htmlResponse.text()
+    const scriptUrls: URL[] = []
+    for (const match of html.matchAll(
+      /<script[^>]+src\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/gi,
+    )) {
+      const src = match[1] || match[2] || match[3] || ''
+      try {
+        const resolved = new URL(src, pageUrl)
+        if (resolved.protocol !== 'https:') continue
+        if (!/(?:^|\.)ybj\.jl\.gov\.cn$/i.test(resolved.hostname)) continue
+        if (!/\.js$/i.test(resolved.pathname)) continue
+        if (scriptUrls.some((item) => item.href === resolved.href)) continue
+        scriptUrls.push(resolved)
+      } catch {
+        // 忽略无法解析的脚本地址
+      }
+      if (scriptUrls.length >= 12) break
+    }
+    if (scriptUrls.length === 0) return discoveredMedicalRefreshPaths
+    const texts = await Promise.all(
+      scriptUrls.map((url) =>
+        fetch(url, {
+          headers: { 'User-Agent': MEDICAL_FETCH_UA, Accept: '*/*' },
+          signal: AbortSignal.timeout(8000),
+        })
+          .then((response) => (response.ok ? response.text() : ''))
+          .catch(() => ''),
+      ),
+    )
+    const found = new Set<string>()
+    for (const text of texts) {
+      for (const pathname of extractMedicalRefreshPathsFromText(text)) found.add(pathname)
+    }
+    if (found.size > 0) discoveredMedicalRefreshPaths = [...found].slice(0, 8)
+  } catch {
+    // 页面或脚本暂不可达时保留已有候选
+  }
+  return discoveredMedicalRefreshPaths
+}
 
 interface MedicalServerRefreshResult {
   ok: boolean
@@ -209,7 +308,10 @@ async function refreshMedicalServerSide(
     .filter((cookie) => MEDICAL_COOKIE_DOMAIN_RE.test(cookie.domain))
     .map((cookie) => `${cookie.name}=${cookie.value}`)
     .join('; ')
-  const attempt = async (wrapInData: boolean): Promise<MedicalServerRefreshResult> => {
+  const attempt = async (
+    pathname: string,
+    wrapInData: boolean,
+  ): Promise<MedicalServerRefreshResult> => {
     let requestBody: string
     try {
       requestBody = buildMedicalRefreshBody(refreshToken, Date.now(), { wrapInData }).body
@@ -221,7 +323,7 @@ async function refreshMedicalServerSide(
       }
     }
     try {
-      const response = await fetch(`${MEDICAL_REFRESH_ORIGIN}${MEDICAL_REFRESH_PATH}`, {
+      const response = await fetch(`${MEDICAL_REFRESH_ORIGIN}${pathname}`, {
         method: 'POST',
         signal: AbortSignal.timeout(15000),
         headers: {
@@ -232,8 +334,7 @@ async function refreshMedicalServerSide(
           encryptFlag: 'true',
           Origin: MEDICAL_REFRESH_ORIGIN,
           Referer: `${MEDICAL_REFRESH_ORIGIN}/hallEnter/`,
-          'User-Agent':
-            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36 Edg/126.0.0.0',
+          'User-Agent': MEDICAL_FETCH_UA,
         },
         body: requestBody,
       })
@@ -282,9 +383,39 @@ async function refreshMedicalServerSide(
       }
     }
   }
-  const first = await attempt(false)
-  if (first.ok || !shouldRetryMedicalRefreshWithWrappedEnvelope(first)) return first
-  return attempt(true)
+  const tryPath = async (pathname: string): Promise<MedicalServerRefreshResult> => {
+    const first = await attempt(pathname, false)
+    if (first.ok || !shouldRetryMedicalRefreshWithWrappedEnvelope(first)) return first
+    const second = await attempt(pathname, true)
+    return second.ok ? second : second.code ? second : first
+  }
+  let result = await tryPath(preferredMedicalRefreshPath)
+  if (!result.ok && shouldRetryMedicalRefreshWithWrappedEnvelope(result)) {
+    const tried = new Set<string>([preferredMedicalRefreshPath])
+    for (const pathname of discoveredMedicalRefreshPaths) {
+      if (tried.has(pathname)) continue
+      tried.add(pathname)
+      const alternative = await tryPath(pathname)
+      if (alternative.ok) {
+        preferredMedicalRefreshPath = pathname
+        discoveredMedicalRefreshPaths = [pathname, ...discoveredMedicalRefreshPaths].filter(
+          (item, index, list) => list.indexOf(item) === index,
+        )
+        return alternative
+      }
+    }
+    const discovered = await discoverMedicalRefreshPathsFromPage()
+    for (const pathname of discovered) {
+      if (tried.has(pathname)) continue
+      tried.add(pathname)
+      const alternative = await tryPath(pathname)
+      if (alternative.ok) {
+        preferredMedicalRefreshPath = pathname
+        return alternative
+      }
+    }
+  }
+  return result
 }
 
 /** 裸信封被官方改版/拒收时，只在明确的协议/网关异常下再试一次外层 data 包裹，避免重复消耗票据 */
