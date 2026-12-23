@@ -423,7 +423,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
           ))}
           <span
             className="ml-1 inline-flex items-center gap-1 text-size-badge text-muted-foreground tabular-nums"
-            title={
+            data-tooltip={
               data
                 ? `统计区间：${fmtDateTime(data.since)} 至 ${fmtDateTime(data.until)}（北京时间）`
                 : undefined
