@@ -14502,7 +14502,8 @@
     "contextLimitLabel": "Context window",
     "contextLimitAuto": "Auto",
     "contextLimitUnsupported": "This model does not declare a context window, so tiers are unavailable.",
-    "contextLimitOutside": "The previously selected tier exceeds this model's limit; using Auto instead."
+    "contextLimitOutside": "The previously selected tier exceeds this model's limit; using Auto instead.",
+    "inlineHtmlPreviewTitle": "Inline HTML preview"
   },
   "chatHistory": {
     "moveToGroup": "Move to group",
@@ -19694,7 +19695,8 @@
     "reject": "Discard",
     "accept": "Apply",
     "hintSubmit": "Submit",
-    "hintCancel": "Cancel"
+    "hintCancel": "Cancel",
+    "dialogAriaLabel": "Inline edit"
   },
   "inquiry": {
     "errors": {

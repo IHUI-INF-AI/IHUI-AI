@@ -14512,7 +14512,8 @@
     "contextLimitLabel": "上下文窗口",
     "contextLimitAuto": "自动",
     "contextLimitUnsupported": "当前模型未声明上下文窗口，无法选择档位。",
-    "contextLimitOutside": "上次选择的档位超过当前模型上限，已按自动处理。"
+    "contextLimitOutside": "上次选择的档位超过当前模型上限，已按自动处理。",
+    "inlineHtmlPreviewTitle": "内联 HTML 预览"
   },
   "chatHistory": {
     "moveToGroup": "移动到分组",
@@ -19719,7 +19720,8 @@
     "reject": "放弃",
     "accept": "应用",
     "hintSubmit": "提交",
-    "hintCancel": "取消"
+    "hintCancel": "取消",
+    "dialogAriaLabel": "行内编辑"
   },
   "inquiry": {
     "errors": {

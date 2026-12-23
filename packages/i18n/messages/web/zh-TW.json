@@ -14502,7 +14502,8 @@
     "contextLimitLabel": "上下文視窗",
     "contextLimitAuto": "自動",
     "contextLimitUnsupported": "目前模型未宣告上下文視窗，無法選擇檔位。",
-    "contextLimitOutside": "上次選擇的檔位超過目前模型上限，已按自動處理。"
+    "contextLimitOutside": "上次選擇的檔位超過目前模型上限，已按自動處理。",
+    "inlineHtmlPreviewTitle": "內嵌 HTML 預覽"
   },
   "chatHistory": {
     "moveToGroup": "移動到分組",
@@ -19709,7 +19710,8 @@
     "reject": "放棄",
     "accept": "應用",
     "hintSubmit": "提交",
-    "hintCancel": "取消"
+    "hintCancel": "取消",
+    "dialogAriaLabel": "行內編輯"
   },
   "inquiry": {
     "errors": {

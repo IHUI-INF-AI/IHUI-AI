@@ -14532,7 +14532,8 @@
     "contextLimitLabel": "コンテキストウィンドウ",
     "contextLimitAuto": "自動",
     "contextLimitUnsupported": "このモデルはコンテキストウィンドウを宣言していないため、段階を選択できません。",
-    "contextLimitOutside": "前回選択した段階がこのモデルの上限を超えているため、自動に戻しました。"
+    "contextLimitOutside": "前回選択した段階がこのモデルの上限を超えているため、自動に戻しました。",
+    "inlineHtmlPreviewTitle": "インライン HTML プレビュー"
   },
   "chatHistory": {
     "selectModeAriaLabel": "タスクの複数選択モードを切り替え",
@@ -19728,7 +19729,8 @@
     "reject": "破棄",
     "accept": "適用",
     "hintSubmit": "送信",
-    "hintCancel": "キャンセル"
+    "hintCancel": "キャンセル",
+    "dialogAriaLabel": "インライン編集"
   },
   "inquiry": {
     "errors": {
