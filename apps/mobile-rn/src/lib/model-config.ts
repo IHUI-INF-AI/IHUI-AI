@@ -8,6 +8,7 @@
  * 抽出的原因：采样参数要按会话持久化，store 不能反向 import 一个 React Native
  * 组件文件（会把弹窗依赖带进 store / 单测）。本文件只放纯数据与纯函数。
  */
+import type { ReasoningEffort } from '@ihui/types'
 export interface ModelConfig {
   temperature: number
   maxTokens: number
@@ -16,6 +17,8 @@ export interface ModelConfig {
   topK?: number
   /** 会话级上下文窗口档位(token)；undefined = 自动跟随模型容量 */
   contextLimit?: number
+  /** 推理强度档位；undefined = 默认档（与 Web reasoningEffort 同契约） */
+  reasoningEffort?: ReasoningEffort
   systemPrompt: string
   /** 历史字段：当前发送链恒为流式，弹窗已不渲染该开关（避免假可操作）；保留字段兼容旧持久化 */
   streamEnabled: boolean
@@ -34,6 +37,7 @@ export type ModelConfigOverrideKey =
   | 'topK'
   | 'systemPrompt'
   | 'contextLimit'
+  | 'reasoningEffort'
 
 /** 只保存用户显式改过的键；未出现的键回落到模型默认 */
 export type ModelConfigOverrides = Partial<Pick<ModelConfig, ModelConfigOverrideKey>>
@@ -46,13 +50,14 @@ export const DEFAULT_MODEL_CONFIG: ModelConfig = {
   streamEnabled: true,
 }
 
-const MODEL_CONFIG_OVERRIDE_KEYS: readonly ModelConfigOverrideKey[] = [
+export const MODEL_CONFIG_OVERRIDE_KEYS: readonly ModelConfigOverrideKey[] = [
   'temperature',
   'maxTokens',
   'topP',
   'topK',
   'systemPrompt',
   'contextLimit',
+  'reasoningEffort',
 ]
 
 /** 把全局默认 + 会话覆盖叠成弹窗要展示的完整配置 */

@@ -4,6 +4,7 @@
 
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
 
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { mapMyCreationItem, formatDetailValue } from '../lib/creation-item'
 import { DIALOG_HEIGHT_RATIOS, adaptiveDialogContentHeight } from '../lib/dialog-geometry'
 import { useDialogHeightStyle, useDialogMaxHeightStyle } from '../lib/use-dialog-height'
@@ -75,6 +76,8 @@ import {
   getMyCreationDetail,
   getShareFirstStatus,
   fetchChatModels,
+  getModelContextCapacity,
+  normalizeContextLength,
   hasPersonalPoolModels,
   resolveFileUrl,
   uploadFileMultipart,
@@ -100,7 +103,7 @@ import { scrollJumpCenteredAnchor, scrollJumpInsetPx } from '@ihui/shared/ui/scr
 const JUMP_CENTER = scrollJumpCenteredAnchor((px: number): number => px)
 import { HOME_PAGE_GUTTER_X_PX } from '@ihui/shared/ui/home-layout-spec'
 import type { AiModelData, ChatModelType } from '@ihui/types'
-import { apiFailureToText, toUserFriendlyMessage, UPLOAD_DOCUMENT_MIMES, toFriendlyOr } from '@ihui/shared/utils'
+import { apiFailureToText, toUserFriendlyMessage, UPLOAD_DOCUMENT_MIMES } from '@ihui/shared/utils'
 import { AI_MARKING_QUICK_PROMPT } from '@ihui/shared/constants/edu-marking-quick-prompt'
 import { BOTTOM_ACTION_BAR_CHIP_FONT_PX } from '@ihui/shared/ui/bottom-action-bar-spec'
 import { formatZhihui } from '@ihui/shared/utils/format'
@@ -124,6 +127,8 @@ import { AddPanel } from '../components/AddPanel'
 import { useVoiceRecorder } from '../hooks/use-voice-recorder'
 import { type ModelListItem } from '../components/ModelList'
 import ModelPickerList, { ModelScopeSwitch } from '../components/ModelPickerList'
+import { ContextLimitAxis } from '../components/ContextLimitAxis'
+import { ReasoningEffortAxis } from '../components/ReasoningEffortAxis'
 import { buildRnModelPickerItems } from '../lib/model-catalog-picker'
 import MaterialList, {
   type MaterialCategory,
@@ -139,6 +144,7 @@ import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { useNotificationStore } from '../stores/notification'
 import { useAuthStore } from '../stores/auth-store'
+import { useModelConfigStore } from '../stores/model-config-store'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { DRAWER_TAB_TO_RN_TAB, mainScreenForTab, navigateTabBar } from '../navigation/tab-utils'
@@ -290,7 +296,7 @@ interface MaterialCard {
 /** 模型用途展示名(弹窗内分组标题用;文案 2026-10-24 起走 i18n,键 = home.model*) */
 
 /**
- * 模型 category(与 web 同源字段,fetchModels /llm/models 透传)→ 弹窗分类 tab 映射,
+ * 模型 category(与 web 同源字段,fetchModels /llm/models 透传)→ 端内 ModelType 近似映射,
  * 对齐 web normalizeCategory 语义;缺失兜底 chat(web 同款)。
  */
 const MODEL_CATEGORY_TO_TAB: Readonly<Record<string, ModelType>> = {
@@ -341,7 +347,6 @@ const materialApiTypeForCategory = (key: string): MyCreationType | null => {
       return null
   }
 }
-
 
 /** Local do-not-disturb flag for the first-share reward popup (timestamp string). */
 const SHARE_FIRST_DISMISSED_KEY = 'share_first_dismissed'
@@ -512,6 +517,38 @@ export function HomeScreen() {
   const [selectedModel, setSelectedModel] = useState<SelectedModel | null>(null)
   // 真实模型目录(统一 /chat/models 原始清单;按归属档 + 共享内核派生选择条目)
   const [chatCatalog, setChatCatalog] = useState<LlmModel[]>([])
+  const [modelsRefreshing, setModelsRefreshing] = useState(false)
+  const modelConfigDefaults = useModelConfigStore((s) => s.defaults)
+  const setModelConfigParam = useModelConfigStore((s) => s.setParam)
+  const selectedCatalogModel = selectedModel
+    ? chatCatalog.find((m) => m.id === selectedModel.id)
+    : undefined
+  const homeContextCapacity = selectedModel
+    ? (normalizeContextLength(selectedCatalogModel?.context_length) ??
+      getModelContextCapacity(selectedModel.id))
+    : 0
+  const homeReasoningMeta = selectedModel
+    ? {
+        name: selectedCatalogModel?.name ?? selectedModel.name,
+        capabilities: selectedCatalogModel?.capabilities,
+        efforts: Array.isArray(selectedCatalogModel?.reasoning_efforts)
+          ? selectedCatalogModel.reasoning_efforts
+          : undefined,
+      }
+    : { name: t('chat.modelAuto'), capabilities: undefined, efforts: undefined }
+  const refreshChatModels = useCallback((): void => {
+    setModelsRefreshing(true)
+    void fetchChatModels()
+      .then((res) => {
+        if (!homeAliveRef.current) return
+        const list = res?.models ?? []
+        if (list.length > 0) setChatCatalog(list)
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (homeAliveRef.current) setModelsRefreshing(false)
+      })
+  }, [])
   const [modelPoolScope, setModelPoolScope] = useState<'personal' | 'ops'>('ops')
   /**
    * 模型目录懒加载(2026-12-05 首屏取数裁剪):
@@ -843,7 +880,7 @@ export function HomeScreen() {
     })
     closeModelModal()
   }
-  /** 清除已选模型(对齐 Uniapp 切换类型时清空 modelName) */
+    /** 清除已选模型(对齐 Uniapp 切换类型时清空 modelName) */
   const handleClearModel = (): void => setSelectedModel(null)
   /** 打开/关闭模型参数配置弹窗(对齐 Uniapp showModelaConfig 开关) */
   const closeModelConfig = (): void => setShowModelConfig(false)
@@ -1136,7 +1173,7 @@ export function HomeScreen() {
         showToast('info', res.error ?? t('home.firstRewardDup'))
       }
     } catch (e: unknown) {
-      const detail = toFriendlyOr(e, typeof e === 'string' ? e : '')
+      const detail = errorMessageOr(e, typeof e === 'string' ? e : '')
       showToast('error', detail.trim() ? toUserFriendlyMessage(e) : t('home.claimRetry'))
     }
   }
@@ -1690,7 +1727,7 @@ export function HomeScreen() {
                   containerStyle={shellStyles.modelSearchBox}
                 />
               ) : null}
-            </View>
+              </View>
             {/* 列表样式:实测内容高(封顶 70% - 内边距 - 固定区)即确定像素高度的弹性契约;
                 未测得(null)时该项被 RN 忽略,列表退回自然高度以铺开并上报内容尺寸 */}
             <ModelPickerList
@@ -1702,27 +1739,44 @@ export function HomeScreen() {
               selectedIds={selectedModel ? [selectedModel.id] : []}
               onSelectItem={handleModelPickItem}
               onContentSizeChange={(_w, h) => setModelModalContentHeight(h)}
-              onSelectAuto={
-                effectiveModelScope === 'ops'
-                  ? () => {
-                      setSelectedModel(null)
-                      closeModelModal()
-                    }
-                  : undefined
-              }
-              autoSelected={!selectedModel}
+              onSelectAuto={() => {
+                if (effectiveModelScope !== 'ops') return
+                setSelectedModel(null)
+                closeModelModal()
+              }}
+              autoDisabled={effectiveModelScope === 'personal'}
+              autoSelected={effectiveModelScope === 'ops' && !selectedModel}
+              showPlatformGroups={isAdmin}
               onManageModels={() => {
                 closeModelModal()
                 rootNav?.navigate('LlmSettings')
               }}
               topContent={
-                isAdmin && hasPersonalModels ? (
-                  <ModelScopeSwitch
-                    value={effectiveModelScope}
-                    onChange={handleModelScopeChange}
-                    personalAvailable={hasPersonalModels}
+                <>
+                  {isAdmin ? (
+                    <ModelScopeSwitch
+                      value={effectiveModelScope}
+                      onChange={handleModelScopeChange}
+                      personalAvailable={hasPersonalModels}
+                    />
+                  ) : null}
+                  <ReasoningEffortAxis
+                    value={modelConfigDefaults.reasoningEffort}
+                    capabilities={homeReasoningMeta.capabilities}
+                    efforts={homeReasoningMeta.efforts}
+                    modelName={homeReasoningMeta.name}
+                    onRefreshModels={refreshChatModels}
+                    refreshingModels={modelsRefreshing}
+                    onChange={(next) => setModelConfigParam(null, 'reasoningEffort', next)}
                   />
-                ) : null
+                  {selectedModel ? (
+                    <ContextLimitAxis
+                      value={modelConfigDefaults.contextLimit}
+                      capacity={homeContextCapacity}
+                      onChange={(next) => setModelConfigParam(null, 'contextLimit', next)}
+                    />
+                  ) : null}
+                </>
               }
             />
           </View>

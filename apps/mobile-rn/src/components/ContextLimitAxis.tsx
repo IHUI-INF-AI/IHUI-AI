@@ -21,7 +21,7 @@ import { badgeBox, badgeTextStyle, Button, cardSurface } from '@ihui/ui-native'
 import { useI18n } from '../i18n'
 import { tokens } from '../theme/active-tokens'
 
-interface ContextLimitAxisProps {
+export interface ContextLimitAxisProps {
   /** 用户显式选择的上下文档位(token);undefined = 自动跟随模型容量 */
   value?: number
   /** 当前模型的最大上下文容量(token) */
@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
     top: 6,
     width: 8,
     height: 8,
-    marginLeft: -4,
+    marginLeft: -rnSpacing.xs,
     borderRadius: 4,
     backgroundColor: 'rgba(255,255,255,0.6)',
   },
@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
     top: 0,
     width: 28,
     height: 20,
-    marginLeft: -14,
+    marginLeft: -rnSpacing['md-loose'],
   },
   hint: {
     marginTop: rnSpacing['2xs'],

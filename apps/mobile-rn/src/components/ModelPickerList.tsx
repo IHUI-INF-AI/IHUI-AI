@@ -14,12 +14,12 @@
  */
 import { useMemo, useState, type ReactNode } from 'react'
 import { MODEL_CATEGORY_META } from '@ihui/shared'
-import { groupByCategory, splitByTier } from '@ihui/shared/chat/model-picker'
+import { groupByCategory, groupModelPickerOptionsByPlatform, splitByTier } from '@ihui/shared/chat/model-picker'
 import type { ModelTier, ModelUsageCategory } from '@ihui/types'
 import { tokens } from '../theme/active-tokens'
-import { Settings, Sparkles } from 'lucide-react-native'
+import { Check, Settings, Sparkles } from 'lucide-react-native'
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
-import { Checkbox, Tappable } from '@ihui/ui-native'
+import { Tappable } from '@ihui/ui-native'
 import ModelList, { type ModelListItem, type ModelListGroup } from './ModelList'
 import { useI18n } from '../i18n'
 import { FONT_WEIGHTS, ICON_SIZES, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
@@ -27,7 +27,7 @@ import { FONT_WEIGHTS, ICON_SIZES, rnRadiusFor, rnSpacing, rnType } from '@ihui/
 // 调用方需要用它自己组装条目(category / modelTier 是 ModelListItem 的字段),此处转出
 export type { ModelListItem }
 
-interface ModelPickerListProps {
+export interface ModelPickerListProps {
   /** 当前归属档下的模型条目(缺失 category/modelTier 时按 latest+chat 兜底) */
   items: ModelListItem[]
   selectedIds: string[]
@@ -46,6 +46,8 @@ interface ModelPickerListProps {
   onManageModels?: () => void
   /** 列表上方附加内容(如来源档切换、上下文滑杆) */
   topContent?: ReactNode
+  /** 管理员视图：分类内部再按接入平台分组（对齐 Web 管理员平台小标题） */
+  showPlatformGroups?: boolean
   style?: StyleProp<ViewStyle>
   onContentSizeChange?: (width: number, height: number) => void
 }
@@ -56,7 +58,7 @@ type SortableItem = ModelListItem & {
   tier: ModelTier | undefined
 }
 
-/** 模型来源档切换(与 Web 同文案:我的号池 / 智汇AI) */
+/** 模型来源档切换（文案与提示行和 Web ModelSelector 完全同源：个人 / 平台运维） */
 export function ModelScopeSwitch({
   value,
   onChange,
@@ -68,36 +70,47 @@ export function ModelScopeSwitch({
 }): React.ReactElement {
   const { t } = useI18n()
   return (
-    <View style={styles.scopeSwitch}>
-      {(
-        [
-          ['personal', t('chat.modelScopePersonal'), !personalAvailable],
-          ['ops', t('chat.modelScopePlatformOps'), false],
-        ] as const
-      ).map(([scope, label, disabled]) => {
-        const active = scope === value
-        return (
-          <Tappable
-            key={scope}
-            style={[
-              styles.scopeOption,
-              active ? styles.scopeOptionActive : null,
-              disabled ? styles.scopeOptionDisabled : null,
-            ]}
-            disabled={disabled}
-            onPress={() => {
-              if (!disabled && !active) onChange(scope)
-            }}
-            accessibilityRole="button"
-            accessibilityState={{ selected: active, disabled }}
-            accessibilityLabel={label}
-          >
-            <Text style={[styles.scopeOptionText, active ? styles.scopeOptionTextActive : null]}>
-              {label}
-            </Text>
-          </Tappable>
-        )
-      })}
+    <View style={styles.scopeWrap}>
+      <View
+        style={styles.scopeSwitch}
+        accessibilityRole="radiogroup"
+        accessibilityLabel={t('chat.modelScopeLabel')}
+      >
+        {(
+          [
+            ['personal', t('chat.modelScopePersonal'), !personalAvailable],
+            ['ops', t('chat.modelScopePlatformOps'), false],
+          ] as const
+        ).map(([scope, label, disabled]) => {
+          const active = scope === value
+          return (
+            <Tappable
+              key={scope}
+              style={[
+                styles.scopeOption,
+                active ? styles.scopeOptionActive : null,
+                disabled ? styles.scopeOptionDisabled : null,
+              ]}
+              disabled={disabled}
+              onPress={() => {
+                if (!disabled && !active) onChange(scope)
+              }}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: active, disabled }}
+              accessibilityLabel={label}
+            >
+              <Text style={[styles.scopeOptionText, active ? styles.scopeOptionTextActive : null]}>
+                {label}
+              </Text>
+            </Tappable>
+          )
+        })}
+      </View>
+      <Text style={styles.scopeHint}>
+        {value === 'personal'
+          ? t('chat.modelScopePersonalHint')
+          : t('chat.modelScopeOpsHint')}
+      </Text>
     </View>
   )
 }
@@ -113,6 +126,7 @@ export default function ModelPickerList({
   autoDisabled = false,
   onManageModels,
   topContent,
+  showPlatformGroups = false,
   style,
   onContentSizeChange,
 }: ModelPickerListProps): React.ReactElement {
@@ -139,16 +153,37 @@ export default function ModelPickerList({
     return groupByCategory(primary).map(([category, models]) => {
       const isCollapsed = collapsed.has(category)
       const title = t(`chat.${MODEL_CATEGORY_META[category].labelKey}`)
+      // 管理员在用途分类内部再按平台分组，与 Web `renderAdminPlatformGroup` 同结构
+      let listModels: SortableItem[] = models
+      if (showPlatformGroups) {
+        const platformGroups = groupModelPickerOptionsByPlatform(models)
+        if (platformGroups.length > 0) {
+          listModels = platformGroups.flatMap((group) =>
+            group.items.map((item, index) =>
+              index === 0
+                ? {
+                    ...item,
+                    platformHeader: {
+                      vendor: group.vendor,
+                      label: group.label,
+                      count: group.items.length,
+                    },
+                  }
+                : item,
+            ),
+          )
+        }
+      }
       return {
         key: category,
         title,
         collapsed: isCollapsed,
         count: models.length,
         onToggle: () => toggleCategory(category),
-        models: isCollapsed ? [] : models,
+        models: isCollapsed ? [] : listModels,
       }
     })
-  }, [items, collapsed, t])
+  }, [items, collapsed, showPlatformGroups, t])
 
   const handleSelectChange = (ids: string[]): void => {
     onSelectChange?.(ids)
@@ -160,7 +195,7 @@ export default function ModelPickerList({
   }
 
   const topRows =
-    onManageModels || onSelectAuto ? (
+    onManageModels || onSelectAuto || autoDisabled ? (
       <>
         {onManageModels ? (
           <Tappable
@@ -170,7 +205,7 @@ export default function ModelPickerList({
             accessibilityLabel={t('chat.manageModels')}
           >
             <View style={styles.entryIcon}>
-              <Settings size={ICON_SIZES.lg} color={tokens.text.secondary} />
+              <Settings size={ICON_SIZES['2xl']} color={tokens.aiInputGlow.DEFAULT} />
             </View>
             <Text style={styles.entryText} numberOfLines={1}>
               {t('chat.manageModels')}
@@ -189,17 +224,17 @@ export default function ModelPickerList({
             accessibilityLabel={t('chat.modelAuto')}
           >
             <View style={styles.entryIcon}>
-              <Sparkles size={ICON_SIZES.lg} color={tokens.text.secondary} />
+              <Sparkles
+                size={ICON_SIZES['2xl']}
+                color={autoDisabled ? tokens.text.secondary : tokens.text.primary}
+              />
             </View>
-            <View style={styles.entryBody}>
-              <Text style={styles.entryText} numberOfLines={1}>
-                {t('chat.modelAuto')}
-              </Text>
-              <Text style={styles.entrySubtitle} numberOfLines={1}>
-                {t('chat.modelAutoDescription')}
-              </Text>
-            </View>
-            {autoSelected ? <Checkbox checked /> : null}
+            <Text style={styles.entryText} numberOfLines={1}>
+              {t('chat.modelAuto')}
+            </Text>
+            {autoSelected ? (
+              <Check size={ICON_SIZES['2xl']} color={tokens.text.primary} />
+            ) : null}
           </Tappable>
         ) : null}
       </>
@@ -216,6 +251,7 @@ export default function ModelPickerList({
         selectedIds={selectedIds}
         onSelectChange={handleSelectChange}
         onContentSizeChange={onContentSizeChange}
+        pickerStyle
       />
     </View>
   )
@@ -235,14 +271,23 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexShrink: 1,
   },
+  scopeWrap: {
+    marginBottom: rnSpacing.sm,
+  },
   scopeSwitch: {
     flexDirection: 'row',
     marginHorizontal: rnSpacing.lg,
-    marginBottom: rnSpacing.sm,
     padding: 2,
     gap: 2,
     borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.muted,
+  },
+  scopeHint: {
+    marginTop: rnSpacing.xs,
+    marginHorizontal: rnSpacing.lg,
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    color: tokens.text.secondary,
   },
   scopeOption: {
     flex: 1,
@@ -278,8 +323,8 @@ const styles = StyleSheet.create({
     opacity: 0.4,
   },
   entryIcon: {
-    width: 40,
-    height: 44,
+    width: 32,
+    height: 32,
     borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.muted,
     alignItems: 'center',
@@ -289,15 +334,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   entryText: {
-    fontSize: rnType.body.size,
-    lineHeight: rnType.body.lineHeight,
+    flex: 1,
+    fontSize: rnType.subtitle.size,
+    lineHeight: rnType.subtitle.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
-  },
-  entrySubtitle: {
-    fontSize: rnType.label.size,
-    lineHeight: rnType.label.lineHeight,
-    color: tokens.text.secondary,
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

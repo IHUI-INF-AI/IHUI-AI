@@ -23,12 +23,14 @@
  * 供 ModelPickerList 做「默认列表 / 历史模型折叠区」分区。判定逻辑一律在后端
  * (ai-service model_catalog),本组件只透传字段,不重复实现分类规则。
  */
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { currentRnTheme, tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
-import { Bot, ChevronDown, ChevronUp, type LucideIcon } from 'lucide-react-native'
+import { Bot, ChevronDown, ChevronUp, Lock, type LucideIcon } from 'lucide-react-native'
 import { BrandIcon } from './brand-icon'
-import type { ModelTier, ModelUsageCategory } from '@ihui/types'
+import type { ModelCapabilities, ModelTier, ModelUsageCategory } from '@ihui/types'
+import { resolveVendorLabel } from '@ihui/shared/model-vendor'
+import { formatContextWindow } from '@ihui/shared/utils/format'
 import {
   Animated,
   SectionList,
@@ -111,6 +113,17 @@ export interface ModelListItem {
   /** 接入通道数(管理端详情用) */
   routeCount?: number
   accountCount?: number
+  /** 平台接入 code（管理员平台小标题/详情 ID 用，区别于用于图标的 vendor 资产码） */
+  provider?: string
+  capabilities?: ModelCapabilities
+  contextLength?: number
+  inputPricePerMillion?: number
+  outputPricePerMillion?: number
+  verifiedAt?: number
+  healthReason?: string
+  healthError?: string
+  /** 管理员平台小标题（挂在平台组第一行上，由 ModelPickerList 克隆注入） */
+  platformHeader?: { vendor: string; label: string; count: number }
 }
 
 /** 模型分组(legacy 按 vendor,现支持按 type 分组标题) */
@@ -132,9 +145,9 @@ export interface ModelListGroup {
 }
 
 /** 选中模式 */
-type ModelListSelectionMode = 'single' | 'multiple'
+export type ModelListSelectionMode = 'single' | 'multiple'
 
-interface ModelListProps {
+export interface ModelListProps {
   groups?: ModelListGroup[]
   /** 扁平模型目录(与小程序端同名同义):未给 groups 时由本端归档为单组渲染 */
   models?: ModelListItem[]
@@ -171,6 +184,8 @@ interface ModelListProps {
   onContentSizeChange?: (width: number, height: number) => void
   /** 列表顶部固定内容(自动/管理模型入口等,随列表滚动) */
   header?: React.ReactElement | null
+  /** 选择器形态：按 Web ModelSelector 行样式渲染（品牌图标、当前徽章、详情折叠、无复选框） */
+  pickerStyle?: boolean
 }
 
 function resolveTitle(group: ModelListGroup, t: (k: string) => string): string {
@@ -300,6 +315,177 @@ function Row({
   )
 }
 
+function formatPickerPrice(value: number): string {
+  return Number.isInteger(value) ? String(value) : value.toFixed(2)
+}
+
+function PickerRow({
+  item,
+  selected,
+  onPress,
+}: {
+  item: ModelListItem
+  selected: boolean
+  onPress: () => void
+}): React.ReactElement {
+  const { t } = useI18n()
+  const [detailsOpen, setDetailsOpen] = useState(false)
+  const priceText =
+    typeof item.pointsMultiplier === 'number'
+      ? item.pointsMultiplier === 0
+        ? t('chat.modelFree')
+        : `${formatPickerPrice(item.pointsMultiplier)}x`
+      : null
+  const caps: string[] = []
+  if (item.capabilities?.tools === true) caps.push(t('chat.capTools'))
+  if (item.contextLength && item.contextLength > 0) {
+    caps.push(`${t('chat.capContext')} ${formatContextWindow(item.contextLength)}`)
+  }
+  let priceMeta: string | null = null
+  if (
+    typeof item.inputPricePerMillion === 'number' &&
+    typeof item.outputPricePerMillion === 'number'
+  ) {
+    const fmt = (v: number) => `¥${Number.isInteger(v) ? v : v.toFixed(2)}`
+    priceMeta =
+      item.inputPricePerMillion === item.outputPricePerMillion
+        ? `${fmt(item.inputPricePerMillion)}/M`
+        : `${fmt(item.inputPricePerMillion)}–${fmt(item.outputPricePerMillion)}/M`
+  }
+  const scopeLabel =
+    item.channel === 'pool'
+      ? item.poolScope === 'personal'
+        ? t('chat.modelPoolPersonal')
+        : t('chat.modelPoolOps')
+      : null
+  const headerLabel = (() => {
+    const vendor = item.platformHeader?.vendor ?? ''
+    const { key, fallback } = resolveVendorLabel(vendor)
+    if (!key) return fallback
+    if (key.startsWith('vendor.')) {
+      const translated = t(key)
+      return translated && translated !== key ? translated : fallback
+    }
+    return key
+  })()
+  return (
+    <View style={[styles.pickerRowWrap, selected ? styles.pickerRowSelected : null]}>
+      {item.platformHeader ? (
+        <View style={styles.platformHeader}>
+          <BrandIcon
+            vendor={item.platformHeader.vendor}
+            size={ICON_SIZES.lg}
+            color={tokens.text.secondary}
+          />
+          <Text style={styles.platformHeaderText} numberOfLines={1}>
+            {headerLabel}
+          </Text>
+          <Text style={styles.platformHeaderCount}>· {item.platformHeader.count}</Text>
+        </View>
+      ) : null}
+      <View style={styles.pickerRow}>
+        <Tappable
+          style={styles.pickerMain}
+          onPress={onPress}
+          accessibilityRole="button"
+          accessibilityState={{ selected }}
+          accessibilityLabel={item.name}
+        >
+          {item.vendor ? (
+            <BrandIcon vendor={item.vendor} size={ICON_SIZES['2xl']} color={tokens.text.secondary} />
+          ) : typeof item.icon === 'string' ? (
+            <Text style={styles.iconEmoji}>{item.icon}</Text>
+          ) : (
+            <item.icon size={ICON_SIZES['2xl']} color={tokens.text.secondary} />
+          )}
+          <View style={styles.pickerNameWrap}>
+            <Text style={styles.pickerName} numberOfLines={1}>
+              {item.name}
+            </Text>
+            {selected ? (
+              <View style={styles.currentBadge}>
+                <Text style={styles.currentBadgeText}>{t('chat.modelSelected')}</Text>
+              </View>
+            ) : null}
+          </View>
+          {item.isOfficial && !item.subsidy ? (
+            <View style={styles.tagBadge}>
+              <Text style={styles.tagBadgeText}>{t('chat.modelTagOfficial')}</Text>
+            </View>
+          ) : null}
+          {item.subsidy ? (
+            <View style={styles.subsidyBadge}>
+              <Text style={styles.subsidyBadgeText}>{t('chat.modelTagSubsidy')}</Text>
+            </View>
+          ) : null}
+          {item.locked ? (
+            <Lock
+              size={ICON_SIZES.md}
+              color={tokens.text.secondary}
+              accessibilityLabel={t('chat.modelLockedHint')}
+            />
+          ) : null}
+          {priceText !== null ? (
+            <Text
+              style={[
+                styles.pickerPrice,
+                item.pointsMultiplier === 0 ? styles.pickerPriceFree : null,
+              ]}
+            >
+              {priceText}
+            </Text>
+          ) : null}
+        </Tappable>
+        <Tappable
+          style={[styles.detailBtn, detailsOpen ? styles.detailBtnOpen : null]}
+          onPress={() => setDetailsOpen((v) => !v)}
+          accessibilityRole="button"
+          accessibilityLabel={detailsOpen ? t('chat.modelDetailHide') : t('chat.modelDetailShow')}
+          accessibilityState={{ expanded: detailsOpen }}
+        >
+          {detailsOpen ? (
+            <ChevronUp size={ICON_SIZES['2xl']} color={tokens.text.secondary} />
+          ) : (
+            <ChevronDown size={ICON_SIZES['2xl']} color={tokens.text.secondary} />
+          )}
+        </Tappable>
+      </View>
+      {detailsOpen ? (
+        <View style={styles.detailPanel}>
+          {caps.length === 0 && !priceMeta ? (
+            <Text style={styles.detailMuted}>{t('chat.modelDetailEmpty')}</Text>
+          ) : (
+            <View style={styles.detailCapsRow}>
+              {caps.map((cap) => (
+                <View key={cap} style={styles.detailCapBadge}>
+                  <Text style={styles.detailCapText}>{cap}</Text>
+                </View>
+              ))}
+              {priceMeta ? (
+                <View style={styles.detailPriceBadge}>
+                  <Text style={styles.detailPriceText}>{priceMeta}</Text>
+                </View>
+              ) : null}
+            </View>
+          )}
+          <View style={styles.detailMetaRow}>
+            {scopeLabel ? <Text style={styles.detailMuted}>{scopeLabel}</Text> : null}
+            {typeof item.routeCount === 'number' && item.routeCount > 1 ? (
+              <Text style={styles.detailMuted}>
+                {t('chat.modelRouteCount', { count: item.routeCount })}
+              </Text>
+            ) : null}
+            <Text style={styles.detailMuted} numberOfLines={1}>
+              ID: {item.id}
+            </Text>
+          </View>
+          {item.healthError ? <Text style={styles.detailError}>{item.healthError}</Text> : null}
+        </View>
+      ) : null}
+    </View>
+  )
+}
+
 function AgentModeRow({
   selected,
   onPress,
@@ -349,6 +535,7 @@ export default function ModelList({
   style,
   onContentSizeChange,
   header,
+  pickerStyle = false,
 }: ModelListProps): React.ReactElement {
   const { t } = useI18n()
   /** 选择态:selectedIds(复数)优先,退化到单值 selectedId */
@@ -407,16 +594,23 @@ export default function ModelList({
     item,
     index,
     section,
-  }) => (
-    <Row
-      item={item}
-      index={index}
-      total={section.data.length}
-      selected={selectedSet.has(item.id)}
-      animate={animateEntrance}
-      onPress={() => handlePress(item)}
-    />
-  )
+  }) =>
+    pickerStyle ? (
+      <PickerRow
+        item={item}
+        selected={selectedSet.has(item.id)}
+        onPress={() => handlePress(item)}
+      />
+    ) : (
+      <Row
+        item={item}
+        index={index}
+        total={section.data.length}
+        selected={selectedSet.has(item.id)}
+        animate={animateEntrance}
+        onPress={() => handlePress(item)}
+      />
+    )
 
   const renderSectionHeader = ({
     section,
@@ -643,6 +837,152 @@ const styles = StyleSheet.create({
   paidBadgeText: {
     ...badgeTextStyle,
     color: tokens.warning.amberText,
+  },
+  // 选择器行（对齐 Web ModelSelector 行：24 图标 + 18 名称 + 当前徽章 + 纯文本倍率 + 详情折叠）
+  pickerRowWrap: {
+    marginHorizontal: rnSpacing.xs,
+    borderRadius: rnRadiusFor.card,
+    backgroundColor: 'transparent',
+  },
+  pickerRowSelected: {
+    backgroundColor: tokens.surface.muted,
+  },
+  platformHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacing['2xs'],
+    paddingHorizontal: rnSpacing.sm,
+    paddingTop: rnSpacing.sm,
+    paddingBottom: rnSpacing.xs,
+  },
+  platformHeaderText: {
+    fontSize: rnType.strong.size,
+    lineHeight: rnType.strong.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+  },
+  platformHeaderCount: {
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    color: tokens.text.secondary,
+  },
+  pickerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 48,
+  },
+  pickerMain: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacing.sm,
+    paddingHorizontal: rnSpacing.sm,
+    paddingVertical: rnSpacing.xs,
+  },
+  pickerNameWrap: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacing['2xs'],
+    minWidth: 0,
+  },
+  pickerName: {
+    fontSize: rnType.subtitle.size,
+    lineHeight: rnType.subtitle.lineHeight,
+    fontWeight: FONT_WEIGHTS.medium,
+    color: tokens.text.primary,
+    flexShrink: 1,
+  },
+  currentBadge: {
+    ...badgeBox,
+    backgroundColor: tokens.aiInputGlow.soft,
+    alignSelf: 'center',
+  },
+  currentBadgeText: {
+    ...badgeTextStyle,
+    color: tokens.aiInputGlow.DEFAULT,
+  },
+  tagBadge: {
+    ...badgeBox,
+    backgroundColor: tokens.surface.muted,
+  },
+  tagBadgeText: {
+    ...badgeTextStyle,
+    color: tokens.text.secondary,
+  },
+  subsidyBadge: {
+    ...badgeBox,
+    backgroundColor: tokens.success.lighter,
+  },
+  subsidyBadgeText: {
+    ...badgeTextStyle,
+    color: tokens.success.deepText,
+  },
+  pickerPrice: {
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
+    fontWeight: FONT_WEIGHTS.medium,
+    color: tokens.text.secondary,
+  },
+  pickerPriceFree: {
+    color: tokens.success.DEFAULT,
+  },
+  detailBtn: {
+    width: 36,
+    height: 36,
+    marginRight: rnSpacing.xs,
+    borderRadius: rnRadiusFor.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  detailBtnOpen: {
+    backgroundColor: tokens.surface.muted,
+  },
+  detailPanel: {
+    marginHorizontal: rnSpacing.sm,
+    marginBottom: rnSpacing.xs,
+    paddingHorizontal: rnSpacing.sm,
+    paddingVertical: rnSpacing.xs,
+    borderRadius: rnRadiusFor.card,
+    backgroundColor: tokens.surface.card,
+    gap: rnSpacing.xs,
+  },
+  detailCapsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: rnSpacing['2xs'],
+  },
+  detailCapBadge: {
+    ...badgeBox,
+    backgroundColor: tokens.surface.muted,
+  },
+  detailCapText: {
+    ...badgeTextStyle,
+    color: tokens.text.secondary,
+  },
+  detailPriceBadge: {
+    ...badgeBox,
+    backgroundColor: tokens.warning.amberLight,
+  },
+  detailPriceText: {
+    ...badgeTextStyle,
+    color: tokens.warning.amberText,
+  },
+  detailMetaRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: rnSpacing.sm,
+  },
+  detailMuted: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    color: tokens.text.secondary,
+  },
+  detailError: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    color: tokens.danger.DEFAULT,
   },
   // 加载态外壳(空态本体已走共享 EmptyState:bareSize=label / barePadding=xl = 原字号 12 / 留白 20)
   loadingBox: {

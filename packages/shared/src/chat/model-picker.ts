@@ -27,9 +27,12 @@ import {
 } from '../constants/model-catalog'
 import { inferPointsMultiplierFromRules } from '../constants/points-multiplier-rules'
 import {
+  VENDOR_LABEL,
+  inferVendor,
   internalCodenameLabelOf,
   modelRowLabelOf,
   publicModelLabel,
+  resolveVendorLabel,
   routeModeLabelOf,
   stripProviderCodePrefix,
 } from '../model-vendor'
@@ -221,6 +224,43 @@ export function groupByCategory<T extends PickerModelLabelCandidate>(
 
 export function sortByCategoryOrder<T extends PickerModelLabelCandidate>(options: T[]): T[] {
   return groupByCategory(options).flatMap(([, items]) => items)
+}
+
+export interface ModelPickerPlatformGroup<T> {
+  /** 归并后的展示键 / 分组键（vendorGroupKey） */
+  label: string
+  /** 组内首个原始 vendor/provider code（图标/健康点按它取） */
+  vendor: string
+  items: T[]
+}
+
+/**
+ * 管理员视图：分类内部按接入平台分组（Web `groupByVendor` 与 RN 平台小标题同源）。
+ * 同一品牌的多套接入 code 收成一组；组内按用途分类顺序排，组间按 VENDOR_LABEL 顺序排。
+ */
+export function groupModelPickerOptionsByPlatform<
+  T extends PickerModelLabelCandidate & { provider?: string; vendor?: string },
+>(options: T[]): Array<ModelPickerPlatformGroup<T>> {
+  const map = new Map<string, ModelPickerPlatformGroup<T>>()
+  for (const opt of options) {
+    const vendor = opt.provider || opt.vendor || inferVendor(opt.id ?? opt.value) || 'other'
+    const { key, fallback } = resolveVendorLabel(vendor)
+    const label = key ?? fallback
+    const group = map.get(label)
+    if (group) group.items.push(opt)
+    else map.set(label, { label, vendor, items: [opt] })
+  }
+  const order = Object.keys(VENDOR_LABEL)
+  return Array.from(map.values())
+    .map((group) => ({ ...group, items: sortByCategoryOrder(group.items) }))
+    .sort((a, b) => {
+      const ia = order.indexOf(a.vendor)
+      const ib = order.indexOf(b.vendor)
+      if (ia === -1 && ib === -1) return a.label.localeCompare(b.label)
+      if (ia === -1) return 1
+      if (ib === -1) return -1
+      return ia - ib
+    })
 }
 
 // ── 统一目录(/chat/models)→ 选择器条目(跨端共用) ──────────────────────────

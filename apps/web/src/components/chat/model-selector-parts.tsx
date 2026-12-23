@@ -5,31 +5,20 @@
 'use client'
 
 import * as React from 'react'
-import dynamic from 'next/dynamic'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { ChevronDown, Lock, TriangleAlert } from 'lucide-react'
 import { Button, Badge } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
-import { inferPointsMultiplierFromRules } from '@ihui/shared'
+import { formatCny } from '@/lib/display-currency'
+import { MODEL_CATEGORY_META, inferPointsMultiplierFromRules, normalizeCategory } from '@ihui/shared'
 import { Tooltip } from '@/components/feedback'
 import { type ProviderHealth } from '@/lib/models-api'
 import type { BrandIconProps } from '@/components/ai/brand-icon'
 import { publicModelLabel } from '@ihui/shared/model-vendor'
-import { inferVendor } from '@/components/ai/vendor-infer'
-import { VENDOR_LABEL, vendorGroupKey } from '@/components/chat/fallback-models'
+import { groupModelPickerOptionsByPlatform } from '@ihui/shared/chat/model-picker'
 import { getExactModelContextCapacity, normalizeContextLength } from '@/lib/model-context-capacity'
-import {
-  formatContextTokens,
-  modelIconVendorOf,
-  sortByCategoryOrder,
-  type ModelOption,
-  type ModelCapabilityKey,
-} from '@/components/chat/model-tier-utils'
-import {
-  formatMediaUnitPrice,
-  formatMediaUnitPriceLabel,
-} from '@/components/chat/model-price-display'
+import { formatContextTokens, modelIconVendorOf, type ModelOption, type ModelCapabilityKey, type ModelUsageCategory } from '@/components/chat/model-tier-utils'
 
 export function isBlockingReason(reason: string): boolean {
   return reason === 'quota' || reason === 'auth' || reason === 'model_missing'
@@ -44,7 +33,7 @@ export function isBlockingReason(reason: string): boolean {
  *
  * 刻意不含 `rate_limit`:限流是暂时的,禁用整行会让用户被一次抖动锁死。
  */
-function unusableReasonOf(opt: ModelOption): 'quota' | 'auth' | 'offline' | null {
+export function unusableReasonOf(opt: ModelOption): 'quota' | 'auth' | 'offline' | null {
   const reason = (opt.healthReason || '').trim()
   if (reason === 'quota') return 'quota'
   if (reason === 'auth') return 'auth'
@@ -53,22 +42,12 @@ function unusableReasonOf(opt: ModelOption): 'quota' | 'auth' | 'offline' | null
 }
 
 /**
- * 厂商图标的懒加载边界(与 ai-side-panel.helpers.tsx 同口径):
- * 只用 next/dynamic({ ssr: false }) —— 服务端直接给同尺寸占位,不抛挂起 Promise。
- * 2026-12-20 首屏 0ms 显示根治:此前用 React.lazy,面板展开态 SSR 渲染 ModelSelector 时
- * 挂起会把整个 AISidePanel 所在 Suspense 边界推成 hidden 补流段,首屏只能先看到骨架,
- * 必须等客户端 JS 执行 $RC/$RV 才出现真实面板。
+ * 厂商图标的懒加载边界(形态与 ai-side-panel.tsx:170 的 BrandIconLazy 一致):
+ * React.lazy 只出现在动态 import 里,图标全集因此不进入本路由组的初始编译图;
+ * fallback 按同一 size 占位 ⇒ 加载完成不跳动。
  */
-const BrandIconLoading = () => (
-  <span aria-hidden className="inline-block size-4 shrink-0 rounded bg-muted" />
-)
-
-const BrandIconLazy = dynamic(
-  () => import('@/components/ai/brand-icon').then((m) => m.BrandIcon),
-  {
-    ssr: false,
-    loading: BrandIconLoading,
-  },
+export const BrandIconLazy = React.lazy(() =>
+  import('@/components/ai/brand-icon').then((m) => ({ default: m.BrandIcon })),
 )
 
 export function BrandIconDeferred({ size = 16, className, ...rest }: BrandIconProps) {
@@ -92,9 +71,9 @@ export function BrandIconDeferred({ size = 16, className, ...rest }: BrandIconPr
  * 2026-07-31 i18n 修复:label/description 走 t('modelAuto')/t('modelAutoDescription'),
  *   此处 label 仅作类型必填占位,渲染处统一用 t() 覆盖 */
 
-type KnownModelBadgeMeta = Partial<Pick<ModelOption, 'isOfficial' | 'subsidy' | 'locked'>>
+export type KnownModelBadgeMeta = Partial<Pick<ModelOption, 'isOfficial' | 'subsidy' | 'locked'>>
 
-const KNOWN_MODEL_META: Record<string, KnownModelBadgeMeta> = {
+export const KNOWN_MODEL_META: Record<string, KnownModelBadgeMeta> = {
   // === Step 系(plan 套餐主力)===
   'stepfun/step-2.1-flash': { isOfficial: true },
   'stepfun/step-3.7-flash': { isOfficial: true },
@@ -128,7 +107,7 @@ const KNOWN_MODEL_META: Record<string, KnownModelBadgeMeta> = {
  * 并只剥离两类明确列举的版本后缀:日期 `-YYYYMMDD` 与 `-latest`。
  * 刻意不做任意子串包含,避免 `openai/gpt-5.4` 误命中 `openai/gpt-5` 的锁定标记。
  */
-function normalizeKnownModelId(raw: string): string {
+export function normalizeKnownModelId(raw: string): string {
   let id = (raw || '').trim().toLowerCase()
   // 号池后缀形如 `model-id [provider 备注]`
   id = id.replace(/\s+\[[^\]]*\]$/, '')
@@ -138,7 +117,7 @@ function normalizeKnownModelId(raw: string): string {
 }
 
 /** 已知模型表 → 规范化键索引(查表一次性构建,避免每次遍历子串匹配)。 */
-const KNOWN_META_BY_NORMALIZED: ReadonlyMap<string, KnownModelBadgeMeta> = new Map(
+export const KNOWN_META_BY_NORMALIZED: ReadonlyMap<string, KnownModelBadgeMeta> = new Map(
   Object.entries(KNOWN_MODEL_META).map(([key, meta]) => [normalizeKnownModelId(key), meta]),
 )
 
@@ -198,16 +177,12 @@ export function ProviderHealthDot({ health, count }: { health: ProviderHealth; c
   )
 }
 
-/** 积分倍数显示格式化(2026-12-21:后端已按展示刻度下发，前端继续直显不再换算)
+/** 积分倍数显示格式化(2026-11-23:直接显示后端 DB 值,不再做展示刻度映射)
  *  - value === 0 → i18n "modelFree"
  *  - 整数 → "1x" / "3x" / "30x"
- *  - 小数 → "1.50x" / "0.50x"(最多两位)
- *  - 极小非零值(<0.01)→ 保留最多四位小数，避免被四舍五入成 "0.00x" 看着像免费 */
-function formatMultiplier(value: number): string {
+ *  - 小数 → "1.50x" / "0.50x"(最多两位) */
+export function formatMultiplier(value: number): string {
   if (value === 0) return 'free' // i18n key,渲染处走 t()
-  if (value > 0 && value < 0.01) {
-    return value.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')
-  }
   return Number.isInteger(value) ? String(value) : value.toFixed(2)
 }
 
@@ -219,9 +194,6 @@ function formatMultiplier(value: number): string {
  * 2026-12-14:去掉常驻但透明的选中勾占位(白占 16px + 间距),
  * 改为选中行浅底,模型图标左侧不再空一块。
  * 2026-12-15:整行放大(名称 18px、图标 24px、徽章 12px/24px、详情钮 36px)。
- * 2026-12-22:随弹层统一放大的 18/16/14 字号层级(顶部当前模型名 18px、行内主信息 16px、
- * 次级信息 14px,图标 22px、详情钮 32px);活动价与划线日常价上下两行右对齐,
- * 给模型名让出宽度。
  * 徽章几何不再在本文件手写:统一走 @ihui/ui-react 的 <Badge size="md">,
  * 固定 24px 高 + leading-none + 顶部光学补偿,中文墨迹才真正居中。
  */
@@ -231,7 +203,7 @@ function formatMultiplier(value: number): string {
  * 固定 24px 高 + leading-none + 顶部光学补偿;这里只补颜色与不占边框。
  * 禁止在调用点再写 py-0.5 / leading-tight / px-* 这套手搓几何。
  */
-function ModelRowBadge({
+export function ModelRowBadge({
   className,
   ...props
 }: Omit<React.ComponentProps<typeof Badge>, 'size' | 'variant'>) {
@@ -249,12 +221,17 @@ export function ModelOptionRow({
   opt,
   active,
   warning,
+  showCategory,
   platformIconFallback = false,
   onSelect,
 }: {
   opt: ModelOption
   active: boolean
   warning: boolean
+  /** 历史模型区需要显示用途分类(嵌入/语音/图像…);
+   *  2026-11-21 起默认区也传 true —— 平台组内已按用途排序,
+   *  非对话类模型(图像/视频/语音/OCR)要能一眼认出模态。 */
+  showCategory?: boolean
   /** 仅管理员平台视图:模型品牌认不出时,允许回落到平台图标;普通用户回落统一纯图标。 */
   platformIconFallback?: boolean
   onSelect: () => void
@@ -276,25 +253,22 @@ export function ModelOptionRow({
       onSelect={unusable ? undefined : onSelect}
       disabled={unusable !== null}
       className={cn(
-        'flex cursor-pointer select-none flex-col items-stretch gap-0 rounded-lg px-2.5 py-1 text-title outline-none',
+        'flex cursor-pointer select-none flex-col items-stretch gap-0 rounded-lg px-3 py-3.5 text-title outline-none',
         'focus:bg-accent focus:text-accent-foreground',
         active && 'bg-accent/50',
         // 已判死的行:降权 + 不再随 hover 提亮(它本来就不该被点)
         unusable && 'cursor-not-allowed opacity-40 hover:opacity-40',
       )}
     >
-      <div className="flex w-full min-w-0 items-center gap-2.5">
+      <div className="flex w-full min-w-0 items-center gap-3">
         <BrandIconDeferred
           vendor={iconVendor}
           iconUrl={opt.iconUrl}
-          size={22}
+          size={24}
           className="shrink-0 text-muted-foreground"
         />
-        <div className="flex min-w-0 flex-1 items-center gap-2">
-          <span
-            className="min-w-0 flex-1 truncate text-title font-medium"
-            title={publicModelLabel(opt.label)}
-          >
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+          <span className="min-w-0 flex-1 truncate text-lg font-medium">
             {publicModelLabel(opt.label)}
           </span>
           {active && (
@@ -332,6 +306,7 @@ export function ModelOptionRow({
               aria-label={t('modelNotConfigured')}
             />
           )}
+          {showCategory && <ModelCategoryBadge category={opt.category} />}
         </div>
         {/* 右侧:正式版/补贴 徽章 + 锁 + 倍数(2026-08-06 立,2026-11-23 摘除会员折扣徽章) */}
         <ModelTierTags opt={opt} />
@@ -339,11 +314,11 @@ export function ModelOptionRow({
             避免每行都挂一条灰色说明;点按钮才展开全部能力与价格。 */}
         <Button
           type="button"
-          size="icon-sm"
+          size="icon-lg"
           variant="ghost"
           className={cn(
-            'shrink-0 text-muted-foreground hover:bg-transparent hover:text-foreground',
-            detailsOpen && 'text-foreground',
+            'shrink-0 rounded-md bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground',
+            detailsOpen && 'bg-muted text-foreground',
           )}
           aria-label={detailsOpen ? t('modelDetailHide') : t('modelDetailShow')}
           aria-expanded={detailsOpen}
@@ -363,14 +338,25 @@ export function ModelOptionRow({
           }}
         >
           <ChevronDown
-            className={cn('h-4 w-4 transition-transform', detailsOpen && 'rotate-180')}
+            className={cn('h-6 w-6 transition-transform', detailsOpen && 'rotate-180')}
             aria-hidden
           />
         </Button>
       </div>
-      {detailsOpen && <ModelDetailPanel opt={opt} />}
+      {detailsOpen && <ModelDetailPanel opt={opt} showScope={platformIconFallback} />}
     </DropdownMenu.Item>
   )
+}
+
+/** 能力摘要行末尾追加真实单价(2026-11-13 立)。
+ *  倍率只是官方对齐档位,横比模型必须看真实单价,否则会出现"倍率低但实际更贵"的误判。
+ *  单价是 CNY 元/百万 token,统一走 formatCny 按展示币种换算。 */
+export function pricePerMillionText(opt: ModelOption): string | null {
+  const inM = opt.inputPricePerMillion
+  const outM = opt.outputPricePerMillion
+  if (inM === undefined || outM === undefined) return null
+  const fmt = (v: number) => formatCny(v, { digits: 2 })
+  return inM === outM ? `${fmt(inM)}/M` : `${fmt(inM)}–${fmt(outM)}/M`
 }
 
 /**
@@ -396,8 +382,9 @@ export function ModelCapsBadges({ opt }: { opt: ModelOption }) {
       label: `${t('capContext')} ${formatContextTokens(contextLength)}`,
     })
   }
-  if (items.length === 0) {
-    return <span className="text-body text-muted-foreground">{t('modelDetailEmpty')}</span>
+  const priceText = pricePerMillionText(opt)
+  if (items.length === 0 && !priceText) {
+    return <span className="text-label text-muted-foreground">{t('modelDetailEmpty')}</span>
   }
   return (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -409,31 +396,55 @@ export function ModelCapsBadges({ opt }: { opt: ModelOption }) {
           {item.label}
         </ModelRowBadge>
       ))}
+      {priceText && (
+        <ModelRowBadge className="bg-muted text-muted-foreground">{priceText}</ModelRowBadge>
+      )}
     </div>
   )
 }
 
 /** 模型详情面板:点名称右侧的箭头展开,把能力、上下文、价格、接入档一次看全。 */
-function ModelDetailPanel({ opt }: { opt: ModelOption }) {
+export function ModelDetailPanel({ opt, showScope }: { opt: ModelOption; showScope: boolean }) {
   const t = useTranslations('chat')
   const routeCount = opt.routeCount ?? opt.routes?.length ?? 1
+  const scopeLabel =
+    showScope && opt.channel === 'pool'
+      ? opt.poolScope === 'personal'
+        ? t('modelPoolPersonal')
+        : t('modelPoolOps')
+      : null
   return (
     <div
-      // pl-8 = 图标 22px + 行内间距 10px,展开后的能力徽章与模型名左对齐。
-      className="mt-2 space-y-2 pl-8 pr-1"
+      // pl-8 = 图标 20px + 行内间距 12px,展开后的能力徽章与模型名左对齐。
+      className="mt-2.5 space-y-2.5 pl-8 pr-2"
       onPointerDown={(e) => e.stopPropagation()}
       onPointerUp={(e) => e.stopPropagation()}
     >
       <ModelCapsBadges opt={opt} />
-      {routeCount > 1 ? (
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-body text-muted-foreground/70">
-          <span>{t('modelRouteCount', { count: routeCount })}</span>
+      {showScope && (
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-label text-muted-foreground/70">
+          {scopeLabel ? <span>{scopeLabel}</span> : null}
+          {routeCount > 1 ? <span>{t('modelRouteCount', { count: routeCount })}</span> : null}
+          <span className="min-w-0 truncate">ID: {opt.value}</span>
         </div>
-      ) : null}
+      )}
       {opt.healthError ? (
-        <div className="break-words text-body text-destructive">{opt.healthError}</div>
+        <div className="break-words text-label text-destructive">{opt.healthError}</div>
       ) : null}
     </div>
+  )
+}
+
+/** 用途分类徽章(对话类不显示,避免"对话"标签满屏刷屏;
+ *  2026-11-21 起默认区也用它标注图像/视频/语音/OCR 等非对话用途) */
+export function ModelCategoryBadge({ category }: { category?: ModelUsageCategory }) {
+  const t = useTranslations('chat')
+  const cat = normalizeCategory(category)
+  if (cat === 'chat') return null
+  return (
+    <ModelRowBadge className="bg-sky-500/15 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300">
+      {t(MODEL_CATEGORY_META[cat].labelKey)}
+    </ModelRowBadge>
   )
 }
 
@@ -460,52 +471,15 @@ export interface VendorGroup {
  *  (对话 → 视觉 → 语音 → 图像…),同类再按代次/名称 —— 排序口径直接复用
  *  `groupByCategory`,不再另写一份。 */
 export function groupByVendor(options: ModelOption[]): VendorGroup[] {
-  const map = new Map<string, VendorGroup>()
-  for (const opt of options) {
-    const vendor = opt.vendor ?? inferVendor(opt.value) ?? 'other'
-    const label = vendorGroupKey(vendor)
-    const group = map.get(label)
-    if (group) group.items.push(opt)
-    else map.set(label, { label, vendor, items: [opt] })
-  }
-  const order = Object.keys(VENDOR_LABEL)
-  return Array.from(map.values())
-    .map((group) => ({ ...group, items: sortByCategoryOrder(group.items) }))
-    .sort((a, b) => {
-      const ia = order.indexOf(a.vendor)
-      const ib = order.indexOf(b.vendor)
-      if (ia === -1 && ib === -1) return a.label.localeCompare(b.label)
-      if (ia === -1) return 1
-      if (ib === -1) return -1
-      return ia - ib
-    })
+  // 分组/排序单一真相源已上收共享内核，RN 管理员平台小标题复用同一实现。
+  return groupModelPickerOptionsByPlatform(options)
 }
 
 /** 模型行右侧:倍数 + 徽章 + 锁(2026-08-06 立,workbuddy 风格)
  *  顺序:[official tag] [subsidy tag] [lock?] [multiplier] */
-function ModelTierTags({ opt }: { opt: ModelOption }) {
+export function ModelTierTags({ opt }: { opt: ModelOption }) {
   const t = useTranslations('chat')
   const value = opt.pointsMultiplier
-  const mediaUnitPrice = formatMediaUnitPrice(opt.perUnitPrice, opt.billingMode, opt.videoUnit)
-  const mediaUnitPriceLabel = formatMediaUnitPriceLabel(
-    opt.perUnitPrice,
-    opt.billingMode,
-    opt.videoUnit,
-  )
-  const promo = opt.promotion
-  const mediaBasePrice = formatMediaUnitPrice(opt.basePerUnitPrice, opt.billingMode, opt.videoUnit)
-  const hasMediaPromo =
-    Boolean(promo) &&
-    Boolean(mediaBasePrice) &&
-    opt.basePerUnitPrice !== undefined &&
-    opt.perUnitPrice !== undefined &&
-    opt.basePerUnitPrice !== opt.perUnitPrice
-  const hasMultiplierPromo =
-    Boolean(promo) &&
-    typeof opt.basePointsMultiplier === 'number' &&
-    typeof value === 'number' &&
-    opt.basePointsMultiplier !== value
-  const promoTitle = promo ? `${promo.name}（${promo.discountLabel}）` : undefined
   return (
     <div className="flex shrink-0 items-center gap-1.5">
       {/* 正式版(灰色徽章) */}
@@ -533,49 +507,17 @@ function ModelTierTags({ opt }: { opt: ModelOption }) {
           aria-label={t('modelLockedHint')}
         />
       )}
-      {/* 价格(右对齐灰色文本):按单位计费的媒体模型显示紧凑单位价 43.2/张、/秒、/次,
-          完整“智汇值”口径放在悬停提示里;其余模型显示倍率 */}
-      {mediaUnitPrice ? (
+      {/* 倍数(右对齐灰色文本) */}
+      {value !== undefined && (
         <span
-          className="flex shrink-0 items-baseline gap-1.5"
-          title={promoTitle ?? mediaUnitPriceLabel ?? undefined}
-          aria-label={mediaUnitPriceLabel ?? undefined}
+          className={cn(
+            'shrink-0 text-body tabular-nums',
+            value === 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground',
+          )}
         >
-          {hasMediaPromo && mediaBasePrice ? (
-            <span className="text-strong font-normal tabular-nums text-muted-foreground line-through">
-              {mediaBasePrice}
-            </span>
-          ) : null}
-          <span
-            className={cn(
-              'text-title tabular-nums',
-              hasMediaPromo ? 'font-medium text-foreground' : 'text-muted-foreground',
-            )}
-          >
-            {mediaUnitPrice}
-          </span>
+          {value === 0 ? t('modelFree') : `${formatMultiplier(value)}x`}
         </span>
-      ) : value !== undefined ? (
-        <span className="flex shrink-0 items-baseline gap-1.5" title={promoTitle ?? undefined}>
-          {hasMultiplierPromo && opt.basePointsMultiplier !== undefined ? (
-            <span className="text-strong font-normal tabular-nums text-muted-foreground line-through">
-              {formatMultiplier(opt.basePointsMultiplier)}x
-            </span>
-          ) : null}
-          <span
-            className={cn(
-              'text-title tabular-nums',
-              value === 0
-                ? 'text-emerald-600 dark:text-emerald-400'
-                : hasMultiplierPromo
-                  ? 'font-medium text-foreground'
-                  : 'text-muted-foreground',
-            )}
-          >
-            {value === 0 ? t('modelFree') : `${formatMultiplier(value)}x`}
-          </span>
-        </span>
-      ) : null}
+      )}
     </div>
   )
 }

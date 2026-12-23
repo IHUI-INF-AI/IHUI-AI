@@ -43,7 +43,7 @@ interface ModelConfigState {
 /** undefined / 空串 / NaN 一律视为「未设置」，从覆盖里删除 */
 function normalizeValue(key: ModelConfigOverrideKey, value: ParamValue): ParamValue {
   if (value === undefined || value === null) return undefined
-  if (key === 'systemPrompt') {
+  if (key === 'systemPrompt' || key === 'reasoningEffort') {
     if (typeof value !== 'string') return undefined
     const trimmed = value.trim()
     return trimmed.length > 0 ? trimmed : undefined

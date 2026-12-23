@@ -30,7 +30,7 @@
  *
  * 平台独占:仅 mobile-rn 端,不涉及其他端。
  */
-
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { mapMyCreationItem, formatDetailValue } from '../lib/creation-item'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useTheme } from '../context/ThemeContext'
@@ -122,10 +122,6 @@ import {
 import { AI_MARKING_QUICK_PROMPT } from '@ihui/shared/constants/edu-marking-quick-prompt'
 // D136(2026-10-01 立, 承 V4 #94/D84):高危工具审批 —— 面板 + 常驻待审批胶囊, // 三档 once/session/always 逐档对齐 web(tool-approval-dialog.tsx), 默认 once 最小特权。
 import { useToolApprovalQueue } from '../components/ai/ToolApprovalSheet'
-import {
-  openPaidConsentFromError,
-  takePaidConsentToken,
-} from '../stores/ai-paid-consent'
 // D77(承 G-106):业务表单卡 RN 腿 —— 投影与判定全部走 @ihui/shared, 端内只负责 RN 形态。
 import { useBusinessFormQueue } from '../components/ai/BusinessFormSheet'
 // D38(承 G-42):队列交互宿主 —— 排队/撤回/编辑/重排/打断并执行入口。
@@ -254,6 +250,7 @@ import ModelPickerList, {
 } from '../components/ModelPickerList'
 import { buildRnModelPickerItems } from '../lib/model-catalog-picker'
 import { ContextLimitAxis } from '../components/ContextLimitAxis'
+import { ReasoningEffortAxis } from '../components/ReasoningEffortAxis'
 import type { AgentListItem } from '../components/AgentList'
 import { BottomPops, appAlert } from '../components/BottomPops'
 import { FloatBox, type FloatBoxType } from '../components/FloatBox'
@@ -322,13 +319,11 @@ import {
 import { ELEVATION_STEPS } from '@ihui/design-tokens'
 import type { OnToast } from '@ihui/types'
 import {
-  Checkbox,
   AppImage,
   Input,
   KeyboardAware,
   Loading,
   log,
-  Radio,
   Tappable,
   openExternal,
   ShareGlyph,
@@ -577,18 +572,11 @@ function QuestionDock(props: {
                       }))
                     }
                     style={[styles.questionOption, checked && styles.questionOptionOn]}
-                    accessibilityRole={sub.allowMultiple ? 'checkbox' : 'radio'}
-                    accessibilityState={{ checked, disabled }}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: checked, disabled }}
                   >
                     <View style={styles.questionOptionRow}>
-                      <View style={styles.questionOptionLabelRow}>
-                        {sub.allowMultiple ? (
-                          <Checkbox checked={checked} disabled={disabled} />
-                        ) : (
-                          <Radio checked={checked} />
-                        )}
-                        <Text style={styles.questionOptionText}>{opt.label}</Text>
-                      </View>
+                      <Text style={styles.questionOptionText}>{opt.label}</Text>
                       {recommendedId === opt.id ? (
                         <View style={styles.questionBadge}>
                           <Text style={styles.questionBadgeText}>
@@ -612,6 +600,7 @@ function QuestionDock(props: {
               ) : null}
               {question.allowCustom ? (
                 <Input
+                  plain
                   value={draft.customText}
                   onChangeText={(text) =>
                     onChangeDraft(sub.id, (prev) => ({ ...prev, customText: text }))
@@ -622,11 +611,11 @@ function QuestionDock(props: {
                       ? t('chat.question.customOnlyPlaceholder')
                       : t('chat.question.customPlaceholder')
                   }
-                 
-                 
+                  placeholderTextColor={tokens.text.medium}
+                  style={styles.questionCustom}
                   multiline
                   textAlignVertical="top"
-                 style={styles.questionCustom} />
+                />
               ) : null}
               {!canAnswer && subs.length > 1 ? (
                 <Text style={styles.questionHint}>{t('chat.question.answerAllHint')}</Text>
@@ -959,6 +948,24 @@ export function ChatScreen() {
     const hit = models.find((m) => m.id === model)
     return normalizeContextLength(hit?.context_length) ?? getModelContextCapacity(model)
   }, [models, model])
+  // 推理强度轴：当前模型的展示名/能力位/上游声明档位与 Web reasoning-effort-input-axis 同口径
+  const reasoningAxisMeta = useMemo(() => {
+    if (model === 'auto') return { name: t('chat.modelAuto'), capabilities: undefined, efforts: undefined }
+    const hit = modelsRaw.find((m) => m.id === model)
+    const efforts = Array.isArray(hit?.reasoning_efforts) ? hit.reasoning_efforts : undefined
+    return { name: hit?.name ?? model, capabilities: hit?.capabilities, efforts }
+  }, [modelsRaw, model, t])
+  const [modelsRefreshing, setModelsRefreshing] = useState(false)
+  const refreshModelCatalog = useCallback((): void => {
+    setModelsRefreshing(true)
+    void fetchChatModels()
+      .then((res) => {
+        const list = res?.models ?? []
+        if (list.length > 0) setModelsRaw(list)
+      })
+      .catch(() => {})
+      .finally(() => setModelsRefreshing(false))
+  }, [])
   const effectiveContextLimit = useMemo(
     () => resolveEffectiveContextLimit(modelConfigOverrides.contextLimit, currentModelCapacity),
     [modelConfigOverrides.contextLimit, currentModelCapacity],
@@ -1736,8 +1743,7 @@ export function ChatScreen() {
     const aiMsg: ChatMessage = { id: nextId(), role: 'assistant', content: '' }
     // D77:本轮表单锚点在此锁定(回调里读 state 会拿到闭包旧值,与折叠键同一口径)。
     formAnchorIdRef.current = aiMsg.id
-    const historyBase = baseHistory ?? messages
-    const history = [...historyBase, userMsg]
+    const history = [...(baseHistory ?? messages), userMsg]
     setMessages([...history, aiMsg])
     // D135:折叠键在 send() 里就锁到本轮那条 assistant 消息(不在回调里现算"最后一条",
     // 否则流式期间再来一条消息,帧就会折到错误的卡上)
@@ -1814,7 +1820,6 @@ export function ChatScreen() {
     // 由共享 `createInputId()` 生成(端内不造第二源);服务端凭它回显准入回执并判 duplicate。
     // 一次 sendMessage 只生成一次 ⇒ 重连重发沿用同值,不重造(否则服务端会当成新的一条)。
     const roundInputId = createInputId()
-    const paidConsentToken = takePaidConsentToken(roundModel)
     // 容量必须跟 roundModel 走:窗口尺寸与实际发出去的模型不同源,自动压缩阈值就会算错档。
     // 聚合行发送裸名时本地表按 id 查不到,先用目录行的 context_length 兜住。
     const roundContextCapacity =
@@ -1825,8 +1830,6 @@ export function ChatScreen() {
       // 显式声明:平台行也发 platform,服务端据此跳过按 id 的号池反查。
       channel: roundChannel ?? 'platform',
       ...(roundPoolScope ? { poolScope: roundPoolScope } : {}),
-      // 管理员在确认弹窗勾选后签发的 2 分钟单次同意短票：只对票面模型生效，取走即消耗。
-      ...(paidConsentToken ? { paidChannelConsent: paidConsentToken } : {}),
       messages: apiMessages,
       // 采样参数只发当前会话真正显式覆盖的键；没改过的参数缺席，沿用模型默认。
       // 这里再做一次范围守门：弹窗允许输入中间态，非法值宁可不发也不能让整轮 400。
@@ -1880,6 +1883,9 @@ export function ChatScreen() {
         modelConfigOverrides.contextLimit,
         roundContextCapacity,
       ),
+      ...(modelConfigOverrides.reasoningEffort
+        ? { reasoningEffort: modelConfigOverrides.reasoningEffort }
+        : {}),
       onDelta: (delta) => {
         // 2026-11-13(中间态收回):首个正文 delta 到达 = 重试已成功 ⇒ 撤掉 pending 留痕。
         // 只撤我们自己标记过的那几条,不碰工具结果/处置结果等实事实行。
@@ -2245,14 +2251,6 @@ export function ChatScreen() {
         setMessages((prev) => applyStreamError(prev, formatted.message))
         setIsStreaming(false)
         abortRef.current = null
-        const paidPrompted = openPaidConsentFromError(
-          info?.errorCode ?? formatted.errorCode,
-          { providerCode: info?.providerCode, modelId: info?.modelId },
-          formatted.rawMessage ?? formatted.message,
-          () => {
-            sendRef.current(text, historyBase)
-          },
-        )
         if (formatted.severity === 'auth') {
           appAlert(formatted.title, formatted.message, [
             {
@@ -2267,7 +2265,7 @@ export function ChatScreen() {
             },
             { text: t('common.cancel'), style: 'cancel' },
           ])
-        } else if (!paidPrompted) {
+        } else {
           // 失败轮已由 applyStreamError 落成对话内错误卡片(可回看 + 重试),不再重复记一条提示
           showToast('error', formatted.message, { record: false })
         }
@@ -2736,7 +2734,7 @@ export function ChatScreen() {
       setRealtimeVoiceState('live')
     } catch (e) {
       setRealtimeVoiceState('error')
-      setRealtimeErrorText(toFriendlyOr(e, t('chat.connectFailRetry')))
+      setRealtimeErrorText(errorMessageOr(e, t('chat.connectFailRetry')))
     }
   }, [realtimeVoiceState, t])
   const handleRealtimeTalkPress = useCallback(
@@ -3124,7 +3122,7 @@ export function ChatScreen() {
         showToast('info', res.error ?? t('chat.shareClaimedOnce'))
       }
     } catch (e: unknown) {
-      const detail = toFriendlyOr(e, typeof e === 'string' ? e : '')
+      const detail = errorMessageOr(e, typeof e === 'string' ? e : '')
       showToast('error', detail.trim() ? toUserFriendlyMessage(e) : t('chat.shareClaimFailed'))
     }
   }
@@ -4532,11 +4530,12 @@ export function ChatScreen() {
       >
         <View style={styles.urlInputBody}>
           <Input
-           
+            plain
+            style={styles.urlInputField}
             value={urlInputValue}
             onChangeText={setUrlInputValue}
             placeholder={t('chat.webLinkPlaceholder')}
-           
+            placeholderTextColor={tokens.text.secondary}
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="url"
@@ -4614,6 +4613,16 @@ export function ChatScreen() {
             personalAvailable={hasPersonalModels}
           />
         ) : null}
+        <ReasoningEffortAxis
+          value={modelConfigOverrides.reasoningEffort}
+          capabilities={reasoningAxisMeta.capabilities}
+          efforts={reasoningAxisMeta.efforts}
+          disabled={isStreaming}
+          modelName={reasoningAxisMeta.name}
+          onRefreshModels={refreshModelCatalog}
+          refreshingModels={modelsRefreshing}
+          onChange={(next) => setModelConfigParam(conversationId, 'reasoningEffort', next)}
+        />
         <ContextLimitAxis
           value={modelConfigOverrides.contextLimit}
           capacity={currentModelCapacity}
@@ -4624,17 +4633,16 @@ export function ChatScreen() {
           items={modelPickerItems}
           surfaceTone="card"
           selectedIds={[model]}
-          onSelectAuto={
-            effectivePoolScope === 'ops'
-              ? () => {
-                  setModel('auto')
-                  setModelChannel('platform')
-                  setModelPoolScope('ops')
-                  setModelListVisible(false)
-                }
-              : undefined
-          }
-          autoSelected={model === 'auto'}
+          onSelectAuto={() => {
+            if (effectivePoolScope !== 'ops') return
+            setModel('auto')
+            setModelChannel('platform')
+            setModelPoolScope('ops')
+            setModelListVisible(false)
+          }}
+          autoDisabled={effectivePoolScope === 'personal'}
+          autoSelected={effectivePoolScope === 'ops' && model === 'auto'}
+          showPlatformGroups={isAdmin}
           onManageModels={() => {
             setModelListVisible(false)
             navigation.navigate('LlmSettings')
@@ -4974,12 +4982,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: rnSpacing.xs,
   },
-  questionOptionLabelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: rnSpacing.xs,
-    flex: 1,
-  },
   questionOptionText: {
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
@@ -5001,7 +5003,19 @@ const styles = StyleSheet.create({
     lineHeight: rnType.badge.lineHeight,
     color: tokens.text.medium,
   },
-  questionCustom: { minHeight: rpx(38), maxHeight: rpx(96), textAlignVertical: 'top' },
+  questionCustom: {
+    minHeight: rpx(38),
+    maxHeight: rpx(96),
+    paddingVertical: rnSpacing.xs,
+    paddingHorizontal: rnSpacing['xs-loose'],
+    borderRadius: rnRadiusFor.popover,
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: tokens.line.container,
+    backgroundColor: tokens.surface.inputBg,
+    color: tokens.text.primary,
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+  },
   questionCountdown: {
     fontSize: rnType.badge.size,
     lineHeight: rnType.badge.lineHeight,
@@ -5234,7 +5248,18 @@ const styles = StyleSheet.create({
     padding: rnSpacing.lg,
     gap: rnSpacing.md,
   },
-urlInputConfirmText: {
+  urlInputField: {
+    paddingHorizontal: rnSpacing.md,
+    paddingVertical: rnSpacing['sm-loose'],
+    borderRadius: rnRadiusFor.card,
+    borderWidth: STROKE_WIDTH.hairline,
+    borderColor: tokens.line.container,
+    backgroundColor: tokens.surface.inputBg,
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    color: tokens.text.primary,
+  },
+  urlInputConfirmText: {
     fontSize: rnType.strong.size,
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.brand.ctaForeground,

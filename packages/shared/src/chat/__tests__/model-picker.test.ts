@@ -8,6 +8,7 @@ import {
   formatModelDisplayLabel,
   groupByCategory,
   groupModelPickerOptions,
+  groupModelPickerOptionsByPlatform,
   splitByTier,
   type ModelPickerCatalogModel,
 } from '../model-picker'
@@ -121,6 +122,21 @@ describe('model-picker shared core', () => {
     ])
     expect(options.find((item) => item.id === 'paid-vision')?.pointsMultiplier).toBe(3)
     expect(options.find((item) => item.id === 'free-chat')?.pointsMultiplier).toBe(0)
+  })
+
+  it('groups admin picker options by platform in vendor order and keeps category order inside each group', () => {
+    const groups = groupModelPickerOptionsByPlatform([
+      { value: 'img', label: 'Image', category: 'image', provider: 'openai' },
+      { value: 'wb-chat', label: 'WB Chat', category: 'chat', provider: 'workbuddy' },
+      { value: 'oa-chat', label: 'OA Chat', category: 'chat', provider: 'openai' },
+      { value: 'wb-vision', label: 'WB Vision', category: 'vision', provider: 'workbuddy' },
+      { value: 'misc', label: 'Misc', category: 'chat', provider: 'unknown-vendor' },
+    ])
+    expect(groups.map((group) => [group.vendor, group.items.map((item) => item.value)])).toEqual([
+      ['workbuddy', ['wb-chat', 'wb-vision']],
+      ['openai', ['oa-chat', 'img']],
+      ['unknown-vendor', ['misc']],
+    ])
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
