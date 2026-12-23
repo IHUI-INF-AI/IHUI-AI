@@ -13,9 +13,11 @@ import {
   Maximize2,
   MessageSquare,
   Minimize2,
+  Pencil,
   Sparkles,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import dynamic from 'next/dynamic'
 import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
 import { toast } from '@/components/common'
 import { cn } from '@/lib/utils'
@@ -31,6 +33,9 @@ import type { PreviewAnnotationPin } from '@/lib/document-annotations'
 import { formatFileSize } from '@ihui/shared/utils/format'
 import { Tooltip } from '@/components/feedback'
 const MagicIcon = semanticIconComponent('aiMagic')
+const DocEditPanel = dynamic(() => import('./doc-edit-panel').then((m) => m.DocEditPanel), {
+  ssr: false,
+})
 
 /**
  * 统一文件查看器弹窗(2026-11-26 立,文档中心 / 项目文件 / IDE 共用)。
@@ -96,8 +101,8 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
   const [loading, setLoading] = React.useState(false)
   const [failed, setFailed] = React.useState(false)
   const [expanded, setExpanded] = React.useState(false)
-  /** 右侧面板:AI 解读 / AI 修订稿 / 版本历史。三者互斥,避免同一份文件出现两套请求。 */
-  const [panel, setPanel] = React.useState<'ai' | 'revision' | 'versions' | null>(null)
+  /** 右侧面板:文档编辑 / AI 解读 / AI 修订稿 / 版本历史。同一时刻只开一个。 */
+  const [panel, setPanel] = React.useState<'edit' | 'ai' | 'revision' | 'versions' | null>(null)
   const [reloadKey, setReloadKey] = React.useState(0)
   const [workspaceHost, setWorkspaceHost] = React.useState<HTMLElement | null>(null)
 
@@ -160,6 +165,18 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
     a.remove()
   }
 
+  /** 编辑稿保存后立即替换预览字节，用户不用关掉重开才能看到改后的内容。 */
+  const handleEditedSaved = (nextBlob: Blob) => {
+    const nextUrl = URL.createObjectURL(nextBlob)
+    setUrl((previous) => {
+      if (previous) URL.revokeObjectURL(previous)
+      return nextUrl
+    })
+    setBlob(nextBlob)
+    setSize(nextBlob.size)
+    setPanel(null)
+  }
+
   /**
    * 查看器 → 主 AI 对话(2026-11-27 立):
    * 不再让用户“关掉查看器 → 去聊天页 → 手动再上传一遍”,而是把当前已取到的字节
@@ -190,6 +207,8 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
   }
 
   const aiAvailable = !!target && canAnalyzeWithAi(target.name)
+  /** 当前统一办公系统的正文编辑入口先支持 OOXML Word(.docx)：读写都走段落级引擎。 */
+  const canEditDocument = !!target && previewExtOf(target.name) === 'docx'
 
   return (
     <Dialog
@@ -250,17 +269,17 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
         }
         className={cn(
           isWorkspace
-            ? (workspaceHost
-                ? '!absolute !inset-0 !z-[70]'
-                : '!fixed !z-[70]') +
+            ? (workspaceHost ? '!absolute !inset-0 !z-[70]' : '!fixed !z-[70]') +
                 ' !gap-0 !rounded-none !border-0 !bg-shell-panel !p-0 !shadow-none min-[640px]:!gap-0 min-[640px]:!rounded-none'
             : panel === 'revision'
               ? 'h-[92vh] max-w-[min(96vw,112rem)] grid-rows-[auto_minmax(0,1fr)]'
-              : expanded
-                ? 'h-[92vh] max-w-[96vw]'
-                : panel === 'ai'
-                  ? 'h-[88vh] max-w-[min(96vw,78rem)]'
-                  : 'max-w-3xl',
+              : panel === 'edit'
+                ? 'h-[90vh] max-w-[min(96vw,76rem)] grid-rows-[auto_minmax(0,1fr)]'
+                : expanded
+                  ? 'h-[92vh] max-w-[96vw]'
+                  : panel === 'ai'
+                    ? 'h-[88vh] max-w-[min(96vw,78rem)]'
+                    : 'max-w-3xl',
         )}
       >
         <DialogHeader className={isWorkspace ? 'border-b border-border px-4 py-2 pr-12' : 'pr-8'}>
@@ -317,6 +336,25 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                       <MagicIcon className="h-4 w-4 text-violet-600 dark:text-violet-400" />
                       <span className="font-[weight:inherit] hidden text-label sm:inline">
                         {t('aiRevise')}
+                      </span>
+                    </Button>
+                  </span>
+                </Tooltip>
+              ) : null}
+              {canEditDocument ? (
+                <Tooltip content="编辑文档">
+                  <span className="inline-flex">
+                    <Button
+                      variant={panel === 'edit' ? 'secondary' : 'ghost'}
+                      size="sm"
+                      disabled={!blob}
+                      onClick={() => setPanel((value) => (value === 'edit' ? null : 'edit'))}
+                      aria-label="编辑文档"
+                      className="gap-1.5"
+                    >
+                      <Pencil className="h-4 w-4" />
+                      <span className="font-[weight:inherit] hidden text-label sm:inline">
+                        编辑
                       </span>
                     </Button>
                   </span>
@@ -401,6 +439,13 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
           <div className="min-h-0 overflow-y-auto">
             <FileVersionHistory fileId={target.fileId} name={target.name} />
           </div>
+        ) : panel === 'edit' && blob && target ? (
+          <DocEditPanel
+            file={blob}
+            name={target.name}
+            onClose={() => setPanel(null)}
+            onSaved={handleEditedSaved}
+          />
         ) : panel === 'revision' && blob && target ? (
           <AiRevisionPanel
             file={blob}

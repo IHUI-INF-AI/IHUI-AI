@@ -82,4 +82,41 @@ describe('patchDocxParagraphTexts', () => {
     expect(patched.reason).toBe('not-docx')
   })
 })
+
+describe('docx 富文本编辑写回', () => {
+  it('提取正文得到编辑 HTML，并能解析回可写回段落', async () => {
+    const { extractDocxEditorSeed, parseEditorHtmlToParagraphs } = await import('../docx-revision')
+    const bytes = await makeDocx(['第一段', '第二段'])
+    const seed = await extractDocxEditorSeed(bytes)
+    expect(seed.reason).toBeUndefined()
+    expect(seed.paragraphs).toEqual(['第一段', '第二段'])
+    expect(seed.html).toContain('<strong>第一段</strong>')
+
+    const paragraphs = parseEditorHtmlToParagraphs(
+      '<h2>新标题</h2><p>正文<strong>加粗</strong><em>斜体</em></p>',
+    )
+    expect(paragraphs.map((p) => p.text)).toEqual(['新标题', '正文加粗斜体'])
+    expect(paragraphs[0]?.heading).toBe(2)
+    expect(paragraphs[1]?.runs.some((r) => r.bold)).toBe(true)
+    expect(paragraphs[1]?.runs.some((r) => r.italic)).toBe(true)
+  })
+
+  it('把编辑器 HTML 写回原 docx，保留段落并落新增粗/标题格式', async () => {
+    const { extractDocxEditorSeed, parseEditorHtmlToParagraphs, patchDocxRichParagraphs } =
+      await import('../docx-revision')
+    const original = '总则\n第一条 甲方应于三日内付款。'
+    const bytes = await makeDocx(original.split('\n'), { stylePerParagraph: true })
+    const seed = await extractDocxEditorSeed(bytes)
+    const paragraphs = parseEditorHtmlToParagraphs(
+      '<h1>总则</h1><p>第一条 甲方应于<strong>五个工作日</strong>内付款。</p>',
+    )
+    const patched = await patchDocxRichParagraphs(bytes, seed.paragraphs.join('\n'), paragraphs)
+    expect(patched.bytes).toBeTruthy()
+    const xml = await readDocumentXml(patched.bytes!)
+    expect(xml).toContain('五个工作日')
+    expect(xml).not.toContain('三日内付款')
+    expect(xml).toContain('w:val="Heading2"')
+    expect(countParagraphs(xml)).toBe(2)
+  })
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

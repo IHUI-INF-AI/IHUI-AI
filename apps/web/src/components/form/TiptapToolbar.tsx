@@ -70,7 +70,13 @@ function ToolbarBtn({
 
 const Sep = () => <span className="w-2 shrink-0" aria-hidden />
 
-export function TiptapToolbar({ editor }: { editor: Editor }) {
+export function TiptapToolbar({
+  editor,
+  docxMode = false,
+}: {
+  editor: Editor
+  docxMode?: boolean
+}) {
   const t = useTranslations('editor.toolbar')
   const { prompt, PromptDialogRenderer } = usePrompt()
   const inTable = editor.isActive('table')
@@ -172,20 +178,24 @@ export function TiptapToolbar({ editor }: { editor: Editor }) {
           onClick={() => editor.chain().focus().toggleBlockquote().run()}
           active={editor.isActive('blockquote')}
         />
-        <ToolbarBtn
-          icon={Code}
-          title={t('codeBlock')}
-          onClick={() => editor.chain().focus().toggleCodeBlock().run()}
-          active={editor.isActive('codeBlock')}
-        />
-        <Sep />
-        <ToolbarBtn
-          icon={LinkIcon}
-          title={t('link')}
-          onClick={() => void handleSetLink()}
-          active={editor.isActive('link')}
-        />
-        <ToolbarBtn icon={ImageIcon} title={t('image')} onClick={() => void handleSetImage()} />
+        {!docxMode ? (
+          <>
+            <ToolbarBtn
+              icon={Code}
+              title={t('codeBlock')}
+              onClick={() => editor.chain().focus().toggleCodeBlock().run()}
+              active={editor.isActive('codeBlock')}
+            />
+            <Sep />
+            <ToolbarBtn
+              icon={LinkIcon}
+              title={t('link')}
+              onClick={() => void handleSetLink()}
+              active={editor.isActive('link')}
+            />
+            <ToolbarBtn icon={ImageIcon} title={t('image')} onClick={() => void handleSetImage()} />
+          </>
+        ) : null}
         <Sep />
         <ToolbarBtn
           icon={AlignLeft}
@@ -205,45 +215,49 @@ export function TiptapToolbar({ editor }: { editor: Editor }) {
           onClick={() => editor.chain().focus().setTextAlign('right').run()}
           active={editor.isActive({ textAlign: 'right' })}
         />
-        <Sep />
-        <ToolbarBtn
-          icon={TableIcon}
-          title={t('insertTable')}
-          onClick={() =>
-            editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
-          }
-          active={inTable}
-        />
-        <ToolbarBtn
-          icon={Rows3}
-          title={t('addRow')}
-          onClick={() => editor.chain().focus().addRowAfter().run()}
-          disabled={!inTable}
-        />
-        <ToolbarBtn
-          icon={Columns3}
-          title={t('addColumn')}
-          onClick={() => editor.chain().focus().addColumnAfter().run()}
-          disabled={!inTable}
-        />
-        <ToolbarBtn
-          icon={Minus}
-          title={t('deleteRow')}
-          onClick={() => editor.chain().focus().deleteRow().run()}
-          disabled={!inTable}
-        />
-        <ToolbarBtn
-          icon={Minus}
-          title={t('deleteColumn')}
-          onClick={() => editor.chain().focus().deleteColumn().run()}
-          disabled={!inTable}
-        />
-        <ToolbarBtn
-          icon={Trash2}
-          title={t('deleteTable')}
-          onClick={() => editor.chain().focus().deleteTable().run()}
-          disabled={!inTable}
-        />
+        {!docxMode ? (
+          <>
+            <Sep />
+            <ToolbarBtn
+              icon={TableIcon}
+              title={t('insertTable')}
+              onClick={() =>
+                editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
+              }
+              active={inTable}
+            />
+            <ToolbarBtn
+              icon={Rows3}
+              title={t('addRow')}
+              onClick={() => editor.chain().focus().addRowAfter().run()}
+              disabled={!inTable}
+            />
+            <ToolbarBtn
+              icon={Columns3}
+              title={t('addColumn')}
+              onClick={() => editor.chain().focus().addColumnAfter().run()}
+              disabled={!inTable}
+            />
+            <ToolbarBtn
+              icon={Minus}
+              title={t('deleteRow')}
+              onClick={() => editor.chain().focus().deleteRow().run()}
+              disabled={!inTable}
+            />
+            <ToolbarBtn
+              icon={Minus}
+              title={t('deleteColumn')}
+              onClick={() => editor.chain().focus().deleteColumn().run()}
+              disabled={!inTable}
+            />
+            <ToolbarBtn
+              icon={Trash2}
+              title={t('deleteTable')}
+              onClick={() => editor.chain().focus().deleteTable().run()}
+              disabled={!inTable}
+            />
+          </>
+        ) : null}
         <Sep />
         <ToolbarBtn
           icon={Undo}

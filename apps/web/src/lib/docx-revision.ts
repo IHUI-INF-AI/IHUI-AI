@@ -118,33 +118,51 @@ function setParagraphText(xml: string, text: string): string | null {
   return `${open[0]}${pPr}<w:r><w:t xml:space="preserve">${escapeHtml(text)}</w:t></w:r></w:p>`
 }
 
-/**
- * 用修订后的行替换原段落。`originalText` 必须与 docx 正文提取结果一致
- * (即同一份文件、同一条提取链路),否则返回 `layout-mismatch`。
- */
-export async function patchDocxParagraphTexts(
+interface LoadedDocxXml {
+  readonly zip: JSZip
+  readonly xml: string
+}
+
+async function loadDocumentXml(
   data: Uint8Array,
-  originalText: string,
-  mergedText: string,
-): Promise<DocxPatchResult> {
+): Promise<LoadedDocxXml | { readonly reason: DocxPatchReason }> {
   let zip: JSZip
   try {
     // 压缩包库只在用户真正接受修订写回 Word 时才需要，按需加载避免进全站首屏包。
     const { default: JSZipImpl } = await import('jszip')
     zip = await JSZipImpl.loadAsync(data)
   } catch {
-    return { bytes: null, reason: 'not-docx' }
+    return { reason: 'not-docx' }
   }
 
   const entry = zip.file('word/document.xml')
-  if (!entry) return { bytes: null, reason: 'no-document' }
+  if (!entry) return { reason: 'no-document' }
 
-  let xml: string
   try {
-    xml = await entry.async('string')
+    const xml = await entry.async('string')
+    return { zip, xml }
   } catch {
-    return { bytes: null, reason: 'zip-failed' }
+    return { reason: 'zip-failed' }
   }
+}
+
+interface ParagraphBuilderItem {
+  readonly text: string
+}
+
+/**
+ * 按段落对齐结果写回 document.xml：原实现（纯文本替换）与富文本编辑共用这一份
+ * 校验、hunk 对齐与 zip 重组逻辑，避免两套写回算法漂移。
+ */
+async function patchDocxParagraphItems<T extends ParagraphBuilderItem>(
+  data: Uint8Array,
+  originalText: string,
+  items: readonly T[],
+  buildReplacement: (templateXml: string, item: T) => string | null,
+): Promise<DocxPatchResult> {
+  const loaded = await loadDocumentXml(data)
+  if ('reason' in loaded) return { bytes: null, reason: loaded.reason }
+  const { zip, xml } = loaded
 
   // 文本框里会出现嵌套 <w:p>,正则切分会把外层段落提前截断,直接放弃写回。
   if (xml.includes('<w:txbxContent')) {
@@ -153,7 +171,7 @@ export async function patchDocxParagraphTexts(
 
   const docParagraphs = parseParagraphs(xml).filter((node) => node.text.trim().length > 0)
   const originalLines = nonEmptyLines(originalText)
-  const mergedLines = nonEmptyLines(mergedText)
+  const mergedLines = items.map((item) => item.text).filter((line) => line.trim().length > 0)
 
   if (docParagraphs.length === 0 || mergedLines.length === 0) {
     return { bytes: null, reason: 'empty-document' }
@@ -167,6 +185,8 @@ export async function patchDocxParagraphTexts(
     }
   }
 
+  // items 与 mergedLines 一一对应（parser 已滤掉空段）；按新行号取回对应的编辑块。
+  const nonEmptyItems = items.filter((item) => item.text.trim().length > 0)
   const diff = computeHunkDiff(originalLines.join('\n'), mergedLines.join('\n'))
   if (diff.hunks.length === 0) {
     return {
@@ -186,13 +206,15 @@ export async function patchDocxParagraphTexts(
 
   for (const hunk of diff.hunks) {
     const oldCount = hunk.oldEnd - hunk.oldStart
+    const newStart = Math.max(0, hunk.newStartLine - 1)
     const newLines = hunk.newLines.map((line) => line.text)
     const pairCount = Math.min(oldCount, newLines.length)
 
     for (let offset = 0; offset < pairCount; offset += 1) {
       const node = docParagraphs[hunk.oldStart + offset]
-      if (!node) return { bytes: null, reason: 'layout-mismatch' }
-      const next = setParagraphText(node.xml, newLines[offset] ?? '')
+      const item = nonEmptyItems[newStart + offset]
+      if (!node || !item) return { bytes: null, reason: 'layout-mismatch' }
+      const next = buildReplacement(node.xml, item)
       if (next === null) return { bytes: null, reason: 'layout-mismatch' }
       finalXml[hunk.oldStart + offset] = next
       replaced += 1
@@ -212,8 +234,10 @@ export async function patchDocxParagraphTexts(
         docParagraphs[docParagraphs.length - 1]
       if (!template) return { bytes: null, reason: 'layout-mismatch' }
       const insertedXml: string[] = []
-      for (const line of extraLines) {
-        const next = setParagraphText(template.xml, line)
+      for (let offset = 0; offset < extraLines.length; offset += 1) {
+        const item = nonEmptyItems[newStart + pairCount + offset]
+        if (!item) return { bytes: null, reason: 'layout-mismatch' }
+        const next = buildReplacement(template.xml, item)
         if (next === null) return { bytes: null, reason: 'layout-mismatch' }
         insertedXml.push(next)
       }
@@ -256,6 +280,370 @@ export async function patchDocxParagraphTexts(
   } catch {
     return { bytes: null, reason: 'zip-failed' }
   }
+}
+
+/**
+ * 用修订后的行替换原段落。`originalText` 必须与 docx 正文提取结果一致
+ * (即同一份文件、同一条提取链路),否则返回 `layout-mismatch`。
+ */
+export async function patchDocxParagraphTexts(
+  data: Uint8Array,
+  originalText: string,
+  mergedText: string,
+): Promise<DocxPatchResult> {
+  return patchDocxParagraphItems(
+    data,
+    originalText,
+    nonEmptyLines(mergedText).map((text) => ({ text })),
+    (templateXml, item) => setParagraphText(templateXml, item.text),
+  )
+}
+
+/** 文档编辑器里的一段内联文字；marks 与 Tiptap 工具栏的基础格式对齐。 */
+export interface DocxEditorRun {
+  readonly text: string
+  readonly bold?: boolean
+  readonly italic?: boolean
+  readonly underline?: boolean
+  readonly strike?: boolean
+}
+
+/** 文档编辑器里的一段块级正文。 */
+export interface DocxEditorParagraph extends ParagraphBuilderItem {
+  readonly runs: readonly DocxEditorRun[]
+  readonly heading?: 1 | 2 | 3
+  readonly align?: 'left' | 'center' | 'right'
+  readonly list?: 'bullet' | 'ordered'
+  readonly ordinal?: number
+  readonly quote?: boolean
+}
+
+function tagPresent(xml: string, name: string): boolean {
+  return new RegExp(`<w:${name}(?:\\s[^>]*)?/?>`, 'i').test(xml)
+}
+
+function headingLevelOf(pPr: string): 1 | 2 | 3 | undefined {
+  const style = /<w:pStyle[^>]*w:val="([^"]*)"/.exec(pPr)?.[1] ?? ''
+  const match = /(?:heading|标题)\s*([1-6])/i.exec(style)
+  if (!match) return undefined
+  return Math.min(3, Math.max(1, Number(match[1]))) as 1 | 2 | 3
+}
+
+function alignmentOf(pPr: string): DocxEditorParagraph['align'] {
+  const jc = /<w:jc[^>]*w:val="([^"]*)"/.exec(pPr)?.[1] ?? ''
+  if (jc === 'center') return 'center'
+  if (jc === 'right' || jc === 'end') return 'right'
+  return undefined
+}
+
+/** 读出 docx 段落正文，生成可直接喂给现有富文本编辑器的初始 HTML。 */
+export async function extractDocxEditorSeed(data: Uint8Array): Promise<{
+  readonly html: string
+  readonly paragraphs: string[]
+  readonly reason?: DocxPatchReason
+}> {
+  const loaded = await loadDocumentXml(data)
+  if ('reason' in loaded) return { html: '', paragraphs: [], reason: loaded.reason }
+  const { xml } = loaded
+  if (xml.includes('<w:txbxContent')) {
+    return { html: '', paragraphs: [], reason: 'textbox-unsupported' }
+  }
+  const nodes = parseParagraphs(xml).filter((node) => node.text.trim().length > 0)
+  if (nodes.length === 0) return { html: '', paragraphs: [], reason: 'empty-document' }
+
+  const paragraphs = nodes.map((node) => node.text)
+  const html = nodes
+    .map((node) => {
+      const pPr = /<w:pPr>[\s\S]*?<\/w:pPr>/.exec(node.xml)?.[0] ?? ''
+      const run = /<w:r(?:\s+[^>]*)?>[\s\S]*?<\/w:r>/.exec(node.xml)?.[0] ?? ''
+      const rPr = /<w:rPr>[\s\S]*?<\/w:rPr>/.exec(run)?.[0] ?? ''
+      const heading = headingLevelOf(pPr)
+      const align = alignmentOf(pPr)
+      const style = align ? ` style="text-align:${align}"` : ''
+      let inner = escapeHtml(node.text).replace(/\n/g, '<br>')
+      if (!heading) {
+        if (tagPresent(rPr, 'i')) inner = `<em>${inner}</em>`
+        if (tagPresent(rPr, 'b')) inner = `<strong>${inner}</strong>`
+        if (tagPresent(rPr, 'u')) inner = `<u>${inner}</u>`
+        if (tagPresent(rPr, 'strike')) inner = `<s>${inner}</s>`
+      }
+      const tag = heading ? `h${heading}` : 'p'
+      return `<${tag}${style}>${inner}</${tag}>`
+    })
+    .join('')
+  return { html, paragraphs }
+}
+
+function styleMarkValue(el: Element, style: CSSStyleDeclaration): boolean | undefined {
+  const tag = el.tagName.toLowerCase()
+  if (tag === 'strong' || tag === 'b') return true
+  const weight = style.fontWeight
+  if (weight === 'bold' || Number(weight) >= 600) return true
+  return undefined
+}
+
+function styleItalicValue(el: Element, style: CSSStyleDeclaration): boolean | undefined {
+  const tag = el.tagName.toLowerCase()
+  if (tag === 'em' || tag === 'i') return true
+  if (style.fontStyle === 'italic' || style.fontStyle === 'oblique') return true
+  return undefined
+}
+
+function styleDecoration(el: Element, style: CSSStyleDeclaration): boolean | undefined {
+  const tag = el.tagName.toLowerCase()
+  if (tag === 'u') return true
+  if (
+    style.textDecorationLine.includes('underline') ||
+    style.textDecoration.includes('underline')
+  ) {
+    return true
+  }
+  return undefined
+}
+
+function styleStrike(el: Element, style: CSSStyleDeclaration): boolean | undefined {
+  const tag = el.tagName.toLowerCase()
+  if (tag === 's' || tag === 'strike' || tag === 'del') return true
+  if (
+    style.textDecorationLine.includes('line-through') ||
+    style.textDecoration.includes('line-through')
+  ) {
+    return true
+  }
+  return undefined
+}
+
+const BLOCK_TAGS = new Set(['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'pre'])
+
+/**
+ * 把 Tiptap 产出的 HTML 解析成可写回 docx 的段落列表；只保留正文与基础格式，
+ * 图片/链接等超出当前段落写回能力的节点按纯文字处理（不丢失文字）。
+ */
+export function parseEditorHtmlToParagraphs(html: string): DocxEditorParagraph[] {
+  if (typeof DOMParser === 'undefined') return []
+  const doc = new DOMParser().parseFromString(html, 'text/html')
+  const paragraphs: DocxEditorParagraph[] = []
+
+  const collectRuns = (el: Element): DocxEditorRun[] => {
+    const runs: DocxEditorRun[] = []
+    const push = (text: string, marks: Partial<DocxEditorRun>): void => {
+      if (!text) return
+      const prev = runs[runs.length - 1]
+      if (
+        prev &&
+        !!prev.bold === !!marks.bold &&
+        !!prev.italic === !!marks.italic &&
+        !!prev.underline === !!marks.underline &&
+        !!prev.strike === !!marks.strike
+      ) {
+        runs[runs.length - 1] = { ...prev, text: prev.text + text }
+      } else {
+        runs.push({ text, ...marks })
+      }
+    }
+
+    const walk = (node: Node, inherited: Omit<DocxEditorRun, 'text'>): void => {
+      if (node.nodeType === Node.TEXT_NODE) {
+        push(node.textContent ?? '', inherited)
+        return
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE) return
+      const element = node as Element
+      const tag = element.tagName.toLowerCase()
+      if (tag === 'br') {
+        push('\n', inherited)
+        return
+      }
+      if (tag === 'img') return
+      const style = (element as HTMLElement).style
+      const next = {
+        bold: inherited.bold || styleMarkValue(element, style) || undefined,
+        italic: inherited.italic || styleItalicValue(element, style) || undefined,
+        underline: inherited.underline || styleDecoration(element, style) || undefined,
+        strike: inherited.strike || styleStrike(element, style) || undefined,
+      }
+      for (const child of Array.from(element.childNodes)) walk(child, next)
+    }
+    for (const child of Array.from(el.childNodes)) walk(child, {})
+    return runs
+  }
+
+  interface BlockContext {
+    heading?: 1 | 2 | 3
+    align?: DocxEditorParagraph['align']
+    list?: 'bullet' | 'ordered'
+    ordinal?: number
+    quote?: boolean
+  }
+
+  const addBlock = (el: Element, options: BlockContext = {}): void => {
+    const runs = collectRuns(el)
+    const text = runs.map((run) => run.text).join('')
+    if (!text.trim()) return
+    let align = options.align
+    const rawAlign = (el as HTMLElement).style.textAlign
+    if (!align && (rawAlign === 'center' || rawAlign === 'right' || rawAlign === 'left')) {
+      align = rawAlign
+    }
+    paragraphs.push({
+      text,
+      runs,
+      heading: options.heading,
+      align,
+      list: options.list,
+      ordinal: options.ordinal,
+      quote: options.quote,
+    })
+  }
+
+  const visit = (el: Element, context: BlockContext = {}): void => {
+    const tag = el.tagName.toLowerCase()
+    if (tag === 'ul' || tag === 'ol') {
+      let ordinal = 0
+      for (const child of Array.from(el.children)) {
+        ordinal += 1
+        visit(child, {
+          ...context,
+          list: tag === 'ol' ? 'ordered' : 'bullet',
+          ordinal: tag === 'ol' ? ordinal : undefined,
+        })
+      }
+      return
+    }
+    if (tag === 'li' || tag === 'blockquote' || tag === 'div') {
+      const nextContext: BlockContext = tag === 'blockquote' ? { ...context, quote: true } : context
+      const innerBlocks = Array.from(el.children).filter((child) =>
+        BLOCK_TAGS.has(child.tagName.toLowerCase()),
+      )
+      if (innerBlocks.length > 0) {
+        for (const child of innerBlocks) visit(child, nextContext)
+      } else {
+        addBlock(el, nextContext)
+      }
+      return
+    }
+    if (BLOCK_TAGS.has(tag)) {
+      const headingMatch = /^h([1-6])$/.exec(tag)
+      const heading = headingMatch ? (Math.min(3, Number(headingMatch[1])) as 1 | 2 | 3) : undefined
+      addBlock(el, { ...context, heading: heading ?? context.heading })
+      return
+    }
+    if (tag === 'table') {
+      for (const cell of Array.from(el.querySelectorAll('td,th'))) {
+        const cellBlocks = Array.from(cell.children).filter((child) =>
+          BLOCK_TAGS.has(child.tagName.toLowerCase()),
+        )
+        if (cellBlocks.length > 0) {
+          for (const child of cellBlocks) visit(child, context)
+        } else {
+          addBlock(cell, context)
+        }
+      }
+      return
+    }
+    for (const child of Array.from(el.children)) visit(child, context)
+  }
+
+  for (const child of Array.from(doc.body.children)) visit(child)
+  return paragraphs
+}
+
+function removeWordTag(xml: string, name: string): string {
+  const pattern = new RegExp(
+    `<w:${name}(?:\\s[^>]*)?/>|<w:${name}(?:\\s[^>]*)?>[\\s\\S]*?</w:${name}>`,
+    'g',
+  )
+  return xml.replace(pattern, '')
+}
+
+function applyMark(xml: string, name: string, enabled: boolean, extra = ''): string {
+  const cleaned = removeWordTag(xml, name)
+  if (!enabled) return cleaned
+  return `${cleaned}<w:${name}${extra}/>`
+}
+
+function prefixRuns(runs: readonly DocxEditorRun[], prefix: string): readonly DocxEditorRun[] {
+  const first = runs[0]
+  if (!prefix || !first) return runs
+  return [{ ...first, text: prefix + first.text }, ...runs.slice(1)]
+}
+
+function buildRichParagraphXml(templateXml: string, paragraph: DocxEditorParagraph): string | null {
+  if (paragraph.runs.length === 0) return setParagraphText(templateXml, paragraph.text)
+  if (templateXml.trimStart().startsWith('<w:p/>') || !/^<w:p(?:\s+[^>]*)?>/.test(templateXml)) {
+    return setParagraphText(`<w:p>${templateXml.replace(/^<w:p\s*\/>/, '')}</w:p>`, paragraph.text)
+  }
+
+  let pPr = /<w:pPr>[\s\S]*?<\/w:pPr>/.exec(templateXml)?.[0] ?? ''
+  if (paragraph.align) {
+    const jcValue = paragraph.align === 'left' ? 'left' : paragraph.align
+    if (pPr) {
+      pPr = `${removeWordTag(pPr, 'jc')}<w:jc w:val="${jcValue}"/></w:pPr>`
+    } else {
+      pPr = `<w:pPr><w:jc w:val="${jcValue}"/></w:pPr>`
+    }
+  }
+
+  if (paragraph.quote || paragraph.list) {
+    if (pPr) {
+      pPr = `${removeWordTag(pPr, 'ind')}<w:ind w:left="720"/></w:pPr>`
+    } else {
+      pPr = '<w:pPr><w:ind w:left="720"/></w:pPr>'
+    }
+  }
+
+  const firstRun = /<w:r(?:\s+[^>]*)?>[\s\S]*?<\/w:r>/.exec(templateXml)?.[0] ?? ''
+  const baseRPr = /<w:rPr>([\s\S]*?)<\/w:rPr>/.exec(firstRun)?.[1] ?? ''
+  const headingSize = paragraph.heading
+    ? paragraph.heading === 1
+      ? 32
+      : paragraph.heading === 2
+        ? 28
+        : 24
+    : 0
+  const prefix =
+    paragraph.list === 'bullet'
+      ? '• '
+      : paragraph.list === 'ordered'
+        ? `${paragraph.ordinal ?? 1}. `
+        : ''
+  const displayRuns = prefixRuns(paragraph.runs, prefix)
+
+  const runXml = displayRuns
+    .map((run) => {
+      let rPr = baseRPr
+      rPr = applyMark(rPr, 'b', paragraph.heading !== undefined || !!run.bold)
+      rPr = applyMark(rPr, 'i', !!run.italic)
+      rPr = applyMark(rPr, 'u', !!run.underline, ' w:val="single"')
+      rPr = applyMark(rPr, 'strike', !!run.strike)
+      if (headingSize > 0) {
+        rPr = removeWordTag(rPr, 'sz')
+        rPr = removeWordTag(rPr, 'szCs')
+        rPr += `<w:sz w:val="${headingSize}"/><w:szCs w:val="${headingSize}"/>`
+      }
+      const rPrXml = rPr ? `<w:rPr>${rPr}</w:rPr>` : ''
+      const pieces = run.text.split('\n').map((piece) => escapeHtml(piece))
+      const textXml = pieces
+        .map(
+          (piece, index) => `${index > 0 ? '<w:br/>' : ''}<w:t xml:space="preserve">${piece}</w:t>`,
+        )
+        .join('')
+      return `<w:r>${rPrXml}${textXml}</w:r>`
+    })
+    .join('')
+
+  const open = /^<w:p(?:\s+[^>]*)?>/.exec(templateXml)?.[0] ?? '<w:p>'
+  return `${open}${pPr}${runXml}</w:p>`
+}
+
+/** 用编辑器里的富文本段落写回原 docx（保留原段落样式与结构，只改被编辑的段落）。 */
+export async function patchDocxRichParagraphs(
+  data: Uint8Array,
+  originalText: string,
+  paragraphs: readonly DocxEditorParagraph[],
+): Promise<DocxPatchResult> {
+  const nonEmpty = paragraphs.filter((paragraph) => paragraph.text.trim().length > 0)
+  return patchDocxParagraphItems(data, originalText, nonEmpty, buildRichParagraphXml)
 }
 
 /** 该段落是否属于某个 hunk 的删除区间。 */
