@@ -5787,6 +5787,11 @@ const PUBLIC_API_CACHE_PREFIXES = [
   '/api/home/overview',
   '/api/exchange-rates',
   '/api/public/status',
+  // 首屏/列表页立即拉的公开只读接口：实测 58~88ms 且漏发 cache-control，逐接口走下方默认 60s 微缓存。
+  '/api/ai-pricing',
+  '/api/llm/models',
+  '/api/home/highlights',
+  '/api/feature-center',
 ]
 // 源站 withPublicEdgeCache 因公共 CDN 缓存键不含 Origin 而统一发 private max-age=60（F-289）。
 // 本机边缘的缓存键已拼入 Origin 隔离 CORS 回显，因此这里只对已逐条确认「匿名只读、handler 不消费身份」
@@ -5805,11 +5810,26 @@ const PUBLIC_ANONYMOUS_PRIVATE_CACHE_PATHS = new Set([
   '/api/public/status/overview',
   '/api/public/status/models',
   '/api/public/status/incidents',
+  // 模型页兜底拉取推荐资讯：公开只读、不消费身份，实测每次 220ms 左右且源站发 private 60s。
+  '/api/news/articles/recommended',
 ])
 // 极少数公开只读接口（状态页总览）漏发 cache-control：只对逐条确认过的精确路径补 60s 微缓存，
 // 仍保留 200/JSON/无 Set-Cookie/Vary 不含 Cookie 等全部守卫。
 const PUBLIC_ANONYMOUS_DEFAULT_API_TTL_MS = new Map([
   ['/api/public/status/overview', 60000],
+  // AI 世界/资讯/模型目录/定价/首页动态/功能中心：handler 均为 _request 匿名只读，补齐 60s 微缓存。
+  ['/api/ai-world', 60000],
+  ['/api/ai-world/news', 60000],
+  ['/api/ai-world/news/brief', 60000],
+  ['/api/ai-world/news/facets', 60000],
+  ['/api/ai-world/apps', 60000],
+  ['/api/ai-pricing', 60000],
+  ['/api/llm/models', 60000],
+  ['/api/home/highlights', 60000],
+  ['/api/feature-center/stats', 60000],
+  ['/api/feature-center/documents', 60000],
+  ['/api/feature-center/agents', 60000],
+  ['/api/feature-center/apis', 60000],
 ])
 function isPublicApiCachePath(pathname) {
   if (PUBLIC_ANONYMOUS_PRIVATE_CACHE_PATHS.has(pathname)) return true
@@ -5919,7 +5939,7 @@ function requestApiEntry(key, req) {
             up.headers['cache-control'],
             PUBLIC_ANONYMOUS_PRIVATE_CACHE_PATHS.has(pathname),
           )
-          if (!ttlInfo) {
+          if (!ttlInfo && !/\bno-store\b/i.test(String(up.headers['cache-control'] || ''))) {
             const defaultTtlMs = PUBLIC_ANONYMOUS_DEFAULT_API_TTL_MS.get(pathname)
             if (defaultTtlMs) ttlInfo = { ttl: defaultTtlMs, stale: defaultTtlMs }
           }
@@ -6106,6 +6126,21 @@ const PUBLIC_API_PREWARM_URLS = [
   '/api/public/status/overview',
   '/api/public/status/models',
   '/api/public/status/incidents',
+  // 资讯详情右侧热榜实际请求 ?limit=5，无参 URL 预热覆盖不到；未预热首访实测 599ms。
+  '/api/news/hot?limit=5',
+  '/api/news/hot?limit=10',
+  '/api/news/articles/recommended',
+  // AI 世界/模型/定价/首页动态/功能中心首屏接口，冷回源 28~142ms，预热后 1ms。
+  '/api/ai-world',
+  '/api/ai-world/apps?limit=8',
+  '/api/ai-world/news/brief',
+  '/api/ai-world/news/facets',
+  '/api/ai-world/news?limit=18&offset=0&order=latest',
+  '/api/ai-pricing?page=1&pageSize=200',
+  '/api/llm/models',
+  '/api/home/highlights',
+  '/api/feature-center/stats',
+  '/api/feature-center/documents',
 ]
 function prewarmPublicApis() {
   if (!(LOGIN_CACHE_TTL_MS > 0)) return Promise.resolve()
