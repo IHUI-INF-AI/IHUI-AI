@@ -98,7 +98,10 @@ import {
   hasVerifiedQuotaEndpoint,
   isRefreshableProviderCode,
 } from '../../services/relay-upstream-adapters.js'
-import { healthStatusOf } from '../../services/relay-account-pool-scheduler.js'
+import {
+  healthStatusOf,
+  UNSCHEDULABLE_SOURCE_KEY,
+} from '../../services/relay-account-pool-scheduler.js'
 import { deriveCheckinStatus, todayInUtc8 } from '../../services/relay-checkin-streak.js'
 // 号池体检判据单源在 @ihui/shared(web 管理页与 CLI 同源,绝不各自抄一份枚举/阈值,§0.6)
 import { relayAccountIdleDays, resolveRelayAccountVerdict } from '@ihui/shared'
@@ -982,6 +985,13 @@ const relayAccountPoolRoutes: FastifyPluginAsync = async (server) => {
         } else if ((existing as Record<string, unknown>)[k] !== v) {
           changed[k] = v
         }
+      }
+      // 人工摘除/解除必须落来源标记(2026-12-23):否则历史 fallback 会把「无来源且失败数<阈值」
+      // 一律当人工摘除,永久保活自动解摘永远不敢碰;反之解除时清掉 manual 才允许自动续期接管。
+      if (changed.tempUnschedulable === true) {
+        changed.extraMetadata = sql`coalesce(${aiRelayAccountPool.extraMetadata}, '{}'::jsonb) || jsonb_build_object(${UNSCHEDULABLE_SOURCE_KEY}, 'manual')`
+      } else if (changed.tempUnschedulable === false) {
+        changed.extraMetadata = sql`coalesce(${aiRelayAccountPool.extraMetadata}, '{}'::jsonb) - ${UNSCHEDULABLE_SOURCE_KEY}::text`
       }
       if (Object.keys(changed).length === 0) return reply.send(success({ id: p.data.id }))
       const updated = await db

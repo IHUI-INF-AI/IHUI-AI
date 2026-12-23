@@ -2038,7 +2038,7 @@ export async function sweepAccountPool(
     failClosed: true,
   })
   if (!lock) {
-    logger.info('[relay-account-pool] 巡检分布式锁被其他实例持有,本轮跳过')
+    logger.info('[relay-account-pool] 巡检分布式锁未取得(其他实例持有或 Redis 未就绪),本轮跳过')
     return {
       refreshed: 0,
       refreshFailed: 0,

@@ -358,6 +358,32 @@ interface SharedLockHandle {
 
 const lockFallback = new Map<string, { token: string; expiresAt: number }>()
 
+const REDIS_LOCK_READY_WAIT_MS = 2_000
+
+/**
+ * 等 Redis 建连就绪(仅连接态短暂等待,不排队等锁)。
+ * 立因(2026-12-23):进程刚启动时首个巡检/换票命令容易撞上 ioredis 仍在 connecting,
+ * 因 enableOfflineQueue=false 直接抛「Stream isn't writeable」,failClosed 又被误报成
+ * 「锁被其他实例持有」而跳过整轮 —— 刚重启的实例永远错过第一轮巡检。
+ */
+async function waitForRedisReady(redis: Redis, timeoutMs: number): Promise<boolean> {
+  if (redis.status === 'ready') return true
+  return new Promise((resolve) => {
+    let settled = false
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const finish = (ok: boolean): void => {
+      if (settled) return
+      settled = true
+      if (timer) clearTimeout(timer)
+      redis.removeListener('ready', onReady)
+      resolve(ok)
+    }
+    const onReady = (): void => finish(true)
+    redis.once('ready', onReady)
+    timer = setTimeout(() => finish(redis.status === 'ready'), timeoutMs)
+  })
+}
+
 /**
  * 尝试获取锁(SET NX PX)。拿不到返回 null(调用方跳过本轮,不排队等待)。
  * Redis 命令失败 ⇒ 内存锁兜底(同进程互斥;跨进程不等价,但与改造前无锁行为一致)。
@@ -371,6 +397,7 @@ export async function tryAcquireSharedLock(
   const redis = getRedis()
   if (redis) {
     try {
+      await waitForRedisReady(redis, REDIS_LOCK_READY_WAIT_MS)
       const ok = await redis.set(KEY_PREFIX_LOCK + name, token, 'PX', ttlMs, 'NX')
       if (ok !== 'OK') return null
       return {
