@@ -403,6 +403,26 @@ async function syncEdgeScriptVersion() {
       log(`edge code synced ${current.slice(0, 12)} for ${target.service}`)
     }
   }
+  // 2026-12-24：443 常驻转发器 IHUI-EDGE-FRONT 不参与代码 hash 漂移重启（它不随业务代码变），
+  // 但被意外停掉时 443 立刻失联，按同一「连续两次确认 stopped 才自愈」口径兜底拉起。
+  if (!DRY_RUN) {
+    if (isDeployInProgress()) {
+      log('deploy in progress -> skip IHUI-EDGE-FRONT state self-heal')
+    } else {
+      let frontState = await serviceState('IHUI-EDGE-FRONT')
+      if (frontState === 'stopped') {
+        await new Promise((r) => setTimeout(r, 1500))
+        frontState = await serviceState('IHUI-EDGE-FRONT')
+      }
+      if (frontState === 'stopped') {
+        log('EDGE WATCH self-heal: IHUI-EDGE-FRONT confirmed stopped -> restart')
+        const healedFront = await restartEdgeService('IHUI-EDGE-FRONT')
+        log(`IHUI-EDGE-FRONT self-heal code=${healedFront.code} ${healedFront.code === 0 ? '' : healedFront.out}`)
+      } else if (frontState === 'unknown') {
+        log('IHUI-EDGE-FRONT state query timed out -> skip self-heal (not treating unknown as stopped)')
+      }
+    }
+  }
 }
 
 const LOCK_WAIT_MS = Math.max(0, Number(process.env.IHUI_EDGE_WATCH_LOCK_WAIT_MS ?? 180000) || 0)
