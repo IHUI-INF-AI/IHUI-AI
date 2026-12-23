@@ -6861,15 +6861,20 @@ async function persistStagedHtmlSnapshot(bucket) {
     }
     if (!bodies.length) return false
     const tmp = `${STAGED_SNAPSHOT_FILE}.tmp-${process.pid}`
-    const handle = await fsp.open(tmp, 'w')
     try {
-      await handle.writeFile(STAGED_SNAPSHOT_MAGIC, 'utf8')
-      await handle.writeFile(`${JSON.stringify(header)}\n`, 'utf8')
-      for (const body of bodies) await handle.write(body)
-    } finally {
-      await handle.close().catch(() => {})
+      const handle = await fsp.open(tmp, 'w')
+      try {
+        await handle.writeFile(STAGED_SNAPSHOT_MAGIC, 'utf8')
+        await handle.writeFile(`${JSON.stringify(header)}\n`, 'utf8')
+        for (const body of bodies) await handle.write(body)
+      } finally {
+        await handle.close().catch(() => {})
+      }
+      await fsp.rename(tmp, STAGED_SNAPSHOT_FILE)
+    } catch (err) {
+      await fsp.rm(tmp, { force: true }).catch(() => {})
+      throw err
     }
-    await fsp.rename(tmp, STAGED_SNAPSHOT_FILE)
     const bytes = bodies.reduce((sum, body) => sum + body.length, 0)
     console.log(`${new Date().toISOString()} staged snapshot saved ${header.public.length} public + ${header.dynamic.length} app-shell ${bytes} bytes for ${bucket.revision.slice(0, 10)}`)
     return true
