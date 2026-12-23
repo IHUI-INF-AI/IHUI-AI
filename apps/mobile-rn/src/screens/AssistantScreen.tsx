@@ -184,7 +184,7 @@ export default function AssistantScreen() {
     }
     const ws = wsRef.current
     if (!ws || ws.readyState !== WebSocket.OPEN) {
-      appAlert(t('common.connectFailRetry'))
+      appAlert(t('chat.connectFailRetry'))
       return
     }
     messageSeqRef.current += 1
