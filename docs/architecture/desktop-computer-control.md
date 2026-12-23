@@ -58,7 +58,7 @@ desktop_computer 安全内核
   - `standard`:普通动作直接执行;敏感文本/危险组合键仍强制本机确认。
 - **敏感文本**:`keyboard_type` 命中发送/删除/清空/格式化/付款/支付/转账/发送/提交/密码/验证码/私钥/助记词/银行卡等中英文关键词时,必须本机确认。
 - **危险组合键**:`Win+L/R/D/E/X`、`Alt+F4`、`Ctrl+Shift+Esc`、单按 `Delete` 必须本机确认。
-- **本机确认框**:`MessageBoxW` 原生模态框(置顶、默认按钮“否”、20 秒超时自动 `WM_CLOSE`)。只能由真实桌面用户点击;模型、MCP、合成输入不能代批。
+- **本机确认框**:`MessageBoxW` 原生模态框(置顶、默认按钮“否”、20 秒超时自动 `WM_CLOSE`)。只能由真实桌面用户点击;模型、MCP、合成输入不能代批。确认框返回三种结局(允许 / 点了“否” / 20 秒无人操作超时),取消原因分别记录为“你在本机确认框点了‘否’”与“确认框 20 秒没人操作，已自动取消”。
 - **物理接管**:用 `GetLastInputInfo` 在两次 AI 动作之间检测真实鼠标/键盘输入;一旦发现即转 `USER_TAKEOVER`,后续动作全部拒绝,必须用户显式恢复。AI 自己的 `SendInput` 带统一 `dwExtraInfo` 标记(`AI_INPUT_MARKER = 0x49485549`),动作收尾等 55ms 记录基线,避免误判。
 - **双击 Esc 急停**:守护线程 `GetAsyncKeyState(VK_ESCAPE)` 检测 700ms 内连按两次 Esc;仅在 30 秒内有 AI 活动时生效,不乱停正常应用。触发后置 `stopped` 并向前端广播 `desktop-computer-state`。
 - **控制命令**:`computer_control_status`、`computer_control_resume`、`computer_control_stop`(Tauri IPC)。

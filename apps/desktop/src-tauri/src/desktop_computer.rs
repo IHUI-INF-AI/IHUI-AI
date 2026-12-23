@@ -388,8 +388,9 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
             ));
         }
         ControlMode::StepConfirm => {
-            if !confirm_local(&summary, danger).await {
-                let reason = "你在本机确认框点了“否”";
+            let answer = confirm_local(&summary, danger).await;
+            if answer != ConfirmAnswer::Approved {
+                let reason = confirm_cancel_reason(answer);
                 record_action_state(&summary, "declined", reason);
                 record_timeline(action, params, started, false, Some("USER_DECLINED"), Some(reason));
                 return Err(ComputerError::new(
@@ -399,8 +400,13 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
             }
         }
         ControlMode::Standard => {
-            if danger && !confirm_local(&summary, true).await {
-                let reason = "敏感动作未获确认，已取消";
+            let answer = if danger {
+                confirm_local(&summary, true).await
+            } else {
+                ConfirmAnswer::Approved
+            };
+            if answer != ConfirmAnswer::Approved {
+                let reason = confirm_cancel_reason(answer);
                 record_action_state(&summary, "declined", reason);
                 record_timeline(action, params, started, false, Some("USER_DECLINED"), Some(reason));
                 return Err(ComputerError::new(
@@ -1340,9 +1346,25 @@ unsafe extern "system" fn close_dialog_proc(
     true.into()
 }
 
+/// 本机原生确认框的三种结局:允许、点了“否”、20 秒无人操作超时。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ConfirmAnswer {
+    Approved,
+    Declined,
+    TimedOut,
+}
+
+fn confirm_cancel_reason(answer: ConfirmAnswer) -> &'static str {
+    match answer {
+        ConfirmAnswer::Declined => "你在本机确认框点了“否”",
+        ConfirmAnswer::TimedOut => "确认框 20 秒没人操作，已自动取消",
+        ConfirmAnswer::Approved => "",
+    }
+}
+
 /// 本机原生确认框(20 秒超时自动关窗)。只能由真实桌面用户用鼠标/键盘确认,
-/// MCP/模型/合成输入无法直接批准。返回 true=用户点了“是”。
-async fn confirm_local(summary: &str, dangerous: bool) -> bool {
+/// MCP/模型/合成输入无法直接批准。
+async fn confirm_local(summary: &str, dangerous: bool) -> ConfirmAnswer {
     // 覆盖本机确认框从弹出到关闭(含 20 秒超时)的全程:函数离开时由 Drop 自动清回 false。
     if let Ok(mut st) = state().lock() {
         st.pending_action = summary.to_string();
@@ -1365,7 +1387,7 @@ async fn confirm_local(summary: &str, dangerous: bool) -> bool {
     let title_w = wide(title);
     let body_w = wide(&body);
     let (tx, rx) = tokio::sync::oneshot::channel::<u32>();
-    let (done_tx, done_rx) = tokio::sync::oneshot::channel::<bool>();
+    let (done_tx, done_rx) = tokio::sync::oneshot::channel::<ConfirmAnswer>();
     std::thread::Builder::new()
         .name("ihui-confirm-dialog".to_string())
         .spawn(move || {
@@ -1379,15 +1401,20 @@ async fn confirm_local(summary: &str, dangerous: bool) -> bool {
                     MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2 | MB_TOPMOST | MB_SETFOREGROUND,
                 )
             };
-            let _ = done_tx.send(result == IDYES);
+            let answer = if result == IDYES {
+                ConfirmAnswer::Approved
+            } else {
+                ConfirmAnswer::Declined
+            };
+            let _ = done_tx.send(answer);
         })
         .ok();
 
     let Ok(thread_id) = rx.await else {
-        return false;
+        return ConfirmAnswer::Declined;
     };
     match tokio::time::timeout(CONFIRM_TIMEOUT, done_rx).await {
-        Ok(Ok(approved)) => approved,
+        Ok(Ok(answer)) => answer,
         _ => {
             // 超时:向确认框线程的窗口发 WM_CLOSE,避免对话框长期悬挂;结果一律拒绝。
             unsafe {
@@ -1397,7 +1424,7 @@ async fn confirm_local(summary: &str, dangerous: bool) -> bool {
                     windows::Win32::Foundation::LPARAM(0),
                 );
             }
-            false
+            ConfirmAnswer::TimedOut
         }
     }
 }
@@ -1646,6 +1673,19 @@ mod tests {
             timeline_target("keyboard_hotkey", &json!({"keys": ["Ctrl", "Shift", "A"]})).as_deref(),
             Some("组合键 Ctrl+Shift+A")
         );
+    }
+
+    #[test]
+    fn 确认框取消原因区分点否与超时() {
+        assert_eq!(
+            confirm_cancel_reason(ConfirmAnswer::Declined),
+            "你在本机确认框点了“否”"
+        );
+        assert_eq!(
+            confirm_cancel_reason(ConfirmAnswer::TimedOut),
+            "确认框 20 秒没人操作，已自动取消"
+        );
+        assert_eq!(confirm_cancel_reason(ConfirmAnswer::Approved), "");
     }
 
     #[test]
