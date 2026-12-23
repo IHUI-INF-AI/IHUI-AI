@@ -10045,7 +10045,11 @@
         "toolLabel": "도구"
       },
       "progressEmpty": "아직 실행 진행 상황이 없습니다. Agent를 실행하면 여기에 표시됩니다",
-      "finalReply": "최종 응답"
+      "finalReply": "최종 응답",
+      "batchLabel": "배치 {index}",
+      "batchProgressAria": "배치 진행률 {progress}%",
+      "batchRunning": "·{count}개 실행 중",
+      "batchFailed": "·{count}개 실패"
     },
     "permissionConfirm": {
       "allow": "허용",

@@ -10045,7 +10045,11 @@
         "toolLabel": "ツール"
       },
       "progressEmpty": "実行状況はまだありません。Agent を実行するとここに表示されます",
-      "finalReply": "最終回答"
+      "finalReply": "最終回答",
+      "batchLabel": "バッチ {index}",
+      "batchProgressAria": "バッチ進捗 {progress}%",
+      "batchRunning": "·{count} 件実行中",
+      "batchFailed": "·{count} 件失敗"
     },
     "permissionConfirm": {
       "allow": "許可",

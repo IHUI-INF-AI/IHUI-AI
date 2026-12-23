@@ -10015,7 +10015,11 @@
         "toolLabel": "工具"
       },
       "progressEmpty": "暂无执行进度，运行 Agent 后在此查看",
-      "finalReply": "最终回复"
+      "finalReply": "最终回复",
+      "batchLabel": "批次 {index}",
+      "batchProgressAria": "批次进度 {progress}%",
+      "batchRunning": "·{count} 个运行中",
+      "batchFailed": "·{count} 失败"
     },
     "permissionConfirm": {
       "allow": "允许",

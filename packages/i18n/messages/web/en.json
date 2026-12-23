@@ -10015,7 +10015,11 @@
         "toolLabel": "Tool"
       },
       "progressEmpty": "No progress yet. Run an Agent to see steps here",
-      "finalReply": "Final reply"
+      "finalReply": "Final reply",
+      "batchLabel": "Batch {index}",
+      "batchProgressAria": "Batch progress {progress}%",
+      "batchRunning": "·{count} running",
+      "batchFailed": "·{count} failed"
     },
     "permissionConfirm": {
       "allow": "Allow",
