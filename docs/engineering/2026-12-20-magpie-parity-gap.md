@@ -2073,3 +2073,13 @@
   - 新增 `apps/api/tests/relay-magpie-artifacts-custom-anchors.test.ts` 2 条：发布校验接受 `{"comments":{"customAnchors":true}}` 且外壳模板接线存在；VM 运行时验证非法注册/Move 回调校验、注册/重复注册拒绝、模式与线程回调、`compose` 请求/回包配对、`open/domAnchor/placed/zoom/openClaude/stopClaude/ca-move/release` 边界。
 - **验证读数**：隔离 Vitest 13 个相关测试文件 **55/55 通过**（新增 custom-anchors 2、paste 3、mcp 8、runtime 5、comments 9、theme 2、network 2、own-mcp 5、room 7、files 3、dictation 1、tts 2、send 4、comment-images 4）；外壳脚本抽取后 `node --check` 通过（59971 字符）；隔离 TypeScript `[api] TOTAL_DIAGS 32 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：本批补齐 `comments.customAnchors` 桥接，`comments.ui`（`ca-ui`/`ca-ui-set`/`ca-ui-done` 自定义元素协议）、`permissions` 统一 grants、`trace`、`reads`、`embed`、`endpoints`、`server`、`call`、`desktop` 等更大缺口仍留后续批次；无 Web/RN 管理页改动，无真实浏览器截图（自定义锚点需制品页面侧实现，本批仅覆盖协议/状态机/边界单测）；未写生产库、未外发网络。
+
+### 第 352 批（2026-12-23）：Artifacts comments.ui 自定义元素协议
+
+- **缺口与目标**：上游在 `customAnchors` 模式下另有 `comments.ui(handlers)` 桥接，制品可主动驱动外壳评论元素/输入框的显示、悬停、定位与聚焦；我方此前只支持制品接收外壳线程列表，缺少反向 UI 控制协议。本批在既有 `ca-*` 消息通道与既有评论输入框/卡片上原地扩展，不新建第二套评论 UI。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-artifacts-runtime.ts`：新增 `cui/cuiState/cuiAt/cuiLit/cuiCompAt/cuiCompLit` 状态及 `cuiSnapshot()/cuiSyncPlaced()`；`onWindowMessage` 增加 `ca-ui`（更新状态并回调 `change`）与 `ca-ui-done`（按 req 回包）；`comments.ui(handlers)` 校验 `{change,move?}`、拒绝重复注册、发送 `{t:"ca-reg",on:true,ui:true,move:...}`，返回 `set/focus/domAnchor/release`；`set` 支持 `comments` 的 `at/hovered/display` 与 `composer` 的 `anchor/sendToClaude/at/label/detail`，发 `ca-ui-set` 并按回包更新状态；`focus` 发 `{focus:{id,on}}` 返回 `landed`；`release` 清状态并发 `ca-reg on:false`。
+  - `apps/api/src/services/relay-magpie-artifacts-shell.ts`：新增 `caBuildUI()`（为全部线程生成 `comments` map，含 `anchor/resolved/display/hovered/messageCount/claude`，`composing` 时生成 `composer`）、`caSendUI()`、`caHandleUISet(d)`（按 `display` 聚焦/关闭输入框、`composer` 开关既有输入框、`focus` 聚焦卡片或回复输入框并回 `ca-ui-done`）；`ca-reg`、加载完成、`openComposer/closeComposer` 调用 `caSendUI()`；消息入口增加 `d.t==="ca-ui-set"`。
+  - 新增 `apps/api/tests/relay-magpie-artifacts-ui.test.ts` 2 条：发布校验接受 `{"comments":{"ui":true}}` 且运行时/外壳模板接线存在；VM 运行时验证非法/重复注册、`ca-ui` 状态同步、`set` 对线程与输入框字段的校验与回包、`focus/domAnchor/release` 边界，以及 `comments.ui` 能力在 `use("comments")` 下的暴露。
+- **验证读数**：隔离 Vitest 15 个相关测试文件 **59/59 通过**（新增 ui 2、custom-anchors 2、paste 3、mcp 8、runtime 5、comments 9、theme 2、network 2、own-mcp 5、room 7、files 3、dictation 1、tts 2、send 4、comment-images 4）；外壳脚本抽取后 `node --check` 通过（61606 字符）；隔离 TypeScript `[api] TOTAL_DIAGS 32 MY_DIAGS 0`；Prettier 通过。
+- **边界说明**：本批补齐 `comments.ui` 协议与边界，`permissions` 统一 grants、`trace`、`reads`、`embed`、`endpoints`、`server`、`call`、`desktop` 等更大缺口仍留后续批次；无 Web/RN 管理页改动，无真实浏览器截图（需真实制品页面交互验证，本批覆盖协议/状态机/边界单测）；未写生产库、未外发网络。

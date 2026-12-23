@@ -618,6 +618,8 @@ function onWindowMessage(e){
   if(d.t==="ca-claude"){if(caCurrent&&caCurrent.claude&&d.info)try{caCurrent.claude(d.info)}catch(_){};return}
   if(d.t==="ca-reveal"){if(caCurrent&&caCurrent.reveal&&typeof d.id==="string")try{caCurrent.reveal(d.id)}catch(_){};return}
   if(d.t==="ca-move"){handleCaMove(d);return}
+  if(d.t==="ca-ui"){if(cui){cuiState=d.state&&typeof d.state==="object"?d.state:{comments:{},composer:null};try{cui.change(cuiSnapshot())}catch(_){}}return}
+  if(d.t==="ca-ui-done"){var uw=caReplies[d.req];if(!uw)return;delete caReplies[d.req];uw(d);return}
   if(d.t==="composed"){var cw=caReplies[d.req];if(!cw)return;delete caReplies[d.req];cw(d);return}
   if(d.t==="ca-moved"){var mw=caMoves[d.n];if(!mw)return;delete caMoves[d.n];clearTimeout(mw.timer);mw.resolve(d);return}
   if(d.t==="theme"){applyTheme(d.theme);return}
@@ -693,6 +695,26 @@ function answerSendAsk(d){
   next();
 }
 var caCurrent=null,caSeq=0,caReplies={},caMoves={},caMoveSeq=0,caThreads=[],caComposing=false,caAreas=false,caZoom,caFrames=[],caPlacedMap=null,caPlacedRAF=false;
+var cui=null,cuiState={comments:{},composer:null},cuiAt=new Map(),cuiLit=new Set(),cuiCompAt=null;
+function cuiSnapshot(){
+  var commentsOut={},src=(cuiState&&cuiState.comments)||{};
+  Object.keys(src).forEach(function(id){
+    var item=Object.assign({},src[id]);
+    if(cuiAt.has(id))item.at=Object.assign({},cuiAt.get(id));
+    if(cuiLit.has(id))item.hovered=true;
+    commentsOut[id]=item;
+  });
+  var comp=cuiState&&cuiState.composer?Object.assign({},cuiState.composer):null;
+  if(comp&&cuiCompAt&&cuiCompAt.anchor===comp.anchor&&cuiCompAt.at)comp.at=Object.assign({},cuiCompAt.at);
+  return {comments:commentsOut,composer:comp};
+}
+function cuiSyncPlaced(){
+  var map={};
+  cuiAt.forEach(function(pt,id){map[id]=pt});
+  if(cuiCompAt&&cuiCompAt.at)map.composer=cuiCompAt.at;
+  caPlacedMap=map;
+  caSchedulePlaced();
+}
 function caPost(m){
   if(!window.parent||window.parent===window)return;
   m.source="magpie-page";
@@ -884,6 +906,63 @@ var comments=(function(){
       get areas(){return alive()&&caAreas}
     };
     return Promise.resolve(handle);
+  };
+  if(cdecl.customAnchors)api.ui=function(handlers){
+    if(!handlers||typeof handlers!=="object"||typeof handlers.change!=="function"||(handlers.move!==undefined&&typeof handlers.move!=="function")){
+      return Promise.reject(commentErr("invalid","ui takes {change, move?}"));
+    }
+    if(caCurrent)return Promise.reject(commentErr("invalid","a customAnchors or ui registration is already live - release() it first"));
+    var noop=function(){};
+    var reg={mode:noop,threads:noop,reveal:noop,move:handlers.move};
+    caCurrent=reg;cui={change:handlers.change};cuiState={comments:{},composer:null};cuiAt=new Map();cuiLit=new Set();cuiCompAt=null;
+    caPost({t:"ca-reg",on:true,ui:true,move:!!handlers.move});
+    var alive=function(){return caCurrent===reg};
+    return Promise.resolve({
+      set:function(patch){
+        if(!alive())return Promise.reject(commentErr("invalid","this ui registration was released"));
+        if(!patch||typeof patch!=="object")return Promise.reject(commentErr("invalid","set takes {comments?, composer?}"));
+        var wire={};
+        if(patch.comments&&typeof patch.comments==="object"){
+          var wc={};
+          Object.keys(patch.comments).forEach(function(id){
+            var it=patch.comments[id];
+            if(!it||typeof it!=="object")return;
+            if(it.at===null)cuiAt.delete(id);
+            else if(it.at&&typeof it.at.x==="number"&&typeof it.at.y==="number")cuiAt.set(id,{x:it.at.x,y:it.at.y});
+            if(typeof it.hovered==="boolean"){if(it.hovered)cuiLit.add(id);else cuiLit.delete(id)}
+            if(it.display!==undefined)wc[id]={display:it.display};
+          });
+          if(Object.keys(wc).length)wire.comments=wc;
+        }
+        if(patch.composer===null){wire.composer=null;cuiCompAt=null}
+        else if(patch.composer&&typeof patch.composer==="object"){
+          if(!caValidName(patch.composer.anchor)||typeof patch.composer.sendToClaude!=="boolean"){
+            return Promise.reject(commentErr("invalid","composer takes {anchor, sendToClaude, at?, label?, detail?, area?} or null"));
+          }
+          var pt=patch.composer.at?{x:patch.composer.at.x,y:patch.composer.at.y}:null;
+          cuiCompAt={anchor:patch.composer.anchor,at:pt};
+          wire.composer={anchor:{name:patch.composer.anchor,x:0.5,y:0.5},at:pt?{x:pt.x-(window.scrollX||0),y:pt.y-(window.scrollY||0)}:undefined,label:patch.composer.label||"",detail:patch.composer.detail||"",sendToClaude:patch.composer.sendToClaude};
+        }
+        cuiSyncPlaced();
+        if(!Object.keys(wire).length)return Promise.resolve(cuiSnapshot());
+        return caAsk({t:"ca-ui-set",patch:wire}).then(function(d){
+          if(d.error)throw commentErr(d.error.code||"upstream_error",d.error.message);
+          if(d.state)cuiState=d.state;
+          return cuiSnapshot();
+        });
+      },
+      focus:function(id,on){
+        if(!alive())return Promise.reject(commentErr("invalid","this ui registration was released"));
+        if(typeof id!=="string"||!id||(on!=="card"&&on!=="reply"))return Promise.reject(commentErr("invalid",'focus takes (id, "card" | "reply")'));
+        return caAsk({t:"ca-ui-set",patch:{focus:{id:id,on:on}}}).then(function(d){return !!(d&&d.landed)});
+      },
+      domAnchor:caDomAnchor,
+      release:function(){
+        if(!alive())return;
+        caCurrent=null;cui=null;caPlacedMap=null;cuiAt.clear();cuiLit.clear();cuiCompAt=null;
+        caPost({t:"ca-reg",on:false});
+      }
+    });
   };
   return freeze(api);
 })();
