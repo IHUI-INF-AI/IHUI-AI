@@ -461,3 +461,27 @@ def test_generate_key_b64_usable_as_env_key(monkeypatch):
     cred = {"token": "test"}
     assert decrypt(encrypt(cred)) == cred
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+def test_cloud_key_escrow_wrap_unwrap_roundtrip(monkeypatch):
+    """云端密钥托管的加密封装应可还原同一把密钥,换错误 KEK 则解不开。"""
+    monkeypatch.setenv("CREDENTIALS_ENCRYPTION_KEY", "test-kek-" + "x" * 48)
+    key = secrets.token_bytes(_KEY_LEN)
+    wrapped = credentials_crypto._wrap_key_for_cloud(key)
+    assert wrapped
+    assert credentials_crypto._unwrap_key_from_cloud(wrapped) == key
+    monkeypatch.setenv("CREDENTIALS_ENCRYPTION_KEY", "another-kek-" + "y" * 48)
+    assert credentials_crypto._unwrap_key_from_cloud(wrapped) is None
+
+
+def test_load_keys_recovers_from_cloud_backup_when_local_missing(monkeypatch, tmp_path):
+    """新机器本地无密钥文件/环境变量时,应从云端托管恢复原密钥而不是生成新钥。"""
+    old_key = secrets.token_bytes(_KEY_LEN)
+    monkeypatch.setattr(credentials_crypto, "_load_db_key_backups", lambda: [old_key])
+    monkeypatch.setattr(credentials_crypto, "_store_db_key_backup", lambda _k: None)
+    primary, ring, source = _load_keys()
+    assert primary == old_key
+    assert source == "db-backup"
+    assert ring == []
+    # 本地密钥文件同时写回,下次启动不再依赖云端查询
+    with open(tmp_path / "credentials_key", "rb") as f:
+        assert f.read() == old_key
