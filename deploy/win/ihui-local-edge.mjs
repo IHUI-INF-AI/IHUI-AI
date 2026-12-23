@@ -3176,6 +3176,38 @@ const HOME_LOCALES = new Set(['zh-CN', 'zh-TW', 'en', 'ja', 'ko'])
 // sitemap 收录及官网公开入口页：这些页面只读匿名内容，全部进边缘公共缓存，
 // 否则每次访问都直连 Next SSR（实测 /products /developers 等首字节 0.3~1.5 秒）。
 const PUBLIC_EXTRA_STATIC_ROUTES = [
+  // 高频直达页放最前：切流清空缓存后先铺这些页面，不让实测过的重点页排在 180 个长尾页之后。
+  '/community/circles/create',
+  '/forgot-password',
+  '/gen-ui-audit-verify',
+  '/company/departments/gm',
+  '/company/departments/edu',
+  '/company/departments/content',
+  '/company/departments/marketing',
+  '/company/departments/sales',
+  '/company/departments/finance',
+  '/company/departments/hr',
+  '/company/departments/tech',
+  '/company/departments/ops',
+  '/company/departments/cs',
+  '/m/master',
+  '/master-float',
+  '/company-float',
+  '/news/blog/176-models-unified-dispatch',
+  '/news/blog/8-ends-same-source-architecture',
+  '/news/blog/ai-agent-marketplace-design',
+  '/news/blog/langgraph-agent-orchestration-patterns',
+  '/news/blog/litellm-adapter-176-llms-unified',
+  '/news/blog/mcp-protocol-deep-dive',
+  '/news/blog/mcp-protocol-implementation-guide',
+  '/news/blog/mcp-protocol-integration',
+  '/news/blog/monorepo-8-platforms-turborepo-pnpm',
+  '/news/blog/multi-end-architecture-design',
+  '/news/blog/multi-tenant-rls-postgresql-drizzle',
+  '/news/blog/open-source-monetization',
+  '/news/blog/open-source-saas-monetization',
+  '/news/blog/rag-knowledge-base-implementation',
+  '/news/blog/rag-knowledge-base-pgvector',
   '/channel-status',
   '/knowledge-base',
   '/knowledge-rag',
@@ -3343,41 +3375,6 @@ const PUBLIC_EXTRA_STATIC_ROUTES = [
   '/docs/manual/ai-chat',
   '/docs/manual/faq',
   '/docs/manual/developer-access',
-  // 社区创建圈、找回密码、生成式 UI 验签：登录页/社区页直接链接，此前每次访问直连 Next（48~73ms、约 600KB 未瘦身 HTML）。
-  '/community/circles/create',
-  '/forgot-password',
-  '/gen-ui-audit-verify',
-  // 「我的公司」10 个部门页：/company 页面全部带链接，每次访问 54~133ms、630~660KB 未瘦身 HTML。
-  '/company/departments/gm',
-  '/company/departments/edu',
-  '/company/departments/content',
-  '/company/departments/marketing',
-  '/company/departments/sales',
-  '/company/departments/finance',
-  '/company/departments/hr',
-  '/company/departments/tech',
-  '/company/departments/ops',
-  '/company/departments/cs',
-  // 手机总管入口与桌面悬浮窗/公司嵌入页：均为客户端水合薄壳，匿名 GET 返回 550~680KB 未瘦身 HTML，实测 37~158ms。
-  '/m/master',
-  '/master-float',
-  '/company-float',
-  // 博客文章详情：列表页 15 篇全部前置预热，避免点进文章冷等 SSR（高负载实测秒级）。
-  '/news/blog/176-models-unified-dispatch',
-  '/news/blog/8-ends-same-source-architecture',
-  '/news/blog/ai-agent-marketplace-design',
-  '/news/blog/langgraph-agent-orchestration-patterns',
-  '/news/blog/litellm-adapter-176-llms-unified',
-  '/news/blog/mcp-protocol-deep-dive',
-  '/news/blog/mcp-protocol-implementation-guide',
-  '/news/blog/mcp-protocol-integration',
-  '/news/blog/monorepo-8-platforms-turborepo-pnpm',
-  '/news/blog/multi-end-architecture-design',
-  '/news/blog/multi-tenant-rls-postgresql-drizzle',
-  '/news/blog/open-source-monetization',
-  '/news/blog/open-source-saas-monetization',
-  '/news/blog/rag-knowledge-base-implementation',
-  '/news/blog/rag-knowledge-base-pgvector',
 ]
 const PUBLIC_PAGE_ROUTES = new Map([
   ['/en', '/en'],
@@ -4689,6 +4686,8 @@ let publicPrewarmPromise = null
 const PUBLIC_HOT_DYNAMIC_PREWARM_MAX_NEWS = 4
 const PUBLIC_HOT_DYNAMIC_PREWARM_MAX_STORIES = 2
 const PUBLIC_HOT_DYNAMIC_PREWARM_MAX_TAGS = 2
+const PUBLIC_HOT_DYNAMIC_PREWARM_MAX_CATEGORIES = 8
+const PUBLIC_HOT_DYNAMIC_PREWARM_MAX_ARTICLES = 4
 function fetchLocalJsonForPrewarm(pathname) {
   return new Promise((resolve) => {
     let settled = false
@@ -4721,19 +4720,39 @@ function fetchLocalJsonForPrewarm(pathname) {
   })
 }
 async function discoverHotDynamicPrewarmRoutes() {
-  const [feed, stories, tags] = await Promise.all([
+  const [feed, stories, tags, categories, articles] = await Promise.all([
     fetchLocalJsonForPrewarm('/api/news/feed'),
     fetchLocalJsonForPrewarm('/api/news/stories?limit=4'),
     fetchLocalJsonForPrewarm('/api/tags?limit=8'),
+    fetchLocalJsonForPrewarm('/api/news/categories'),
+    fetchLocalJsonForPrewarm('/api/news/articles?pageSize=6'),
   ])
   const routes = []
   const seen = new Set(PUBLIC_PREWARM_ROUTES.map(([route]) => route))
-  const maxRoutes = PUBLIC_HOT_DYNAMIC_PREWARM_MAX_NEWS + PUBLIC_HOT_DYNAMIC_PREWARM_MAX_STORIES + PUBLIC_HOT_DYNAMIC_PREWARM_MAX_TAGS
+  const maxRoutes = PUBLIC_HOT_DYNAMIC_PREWARM_MAX_NEWS + PUBLIC_HOT_DYNAMIC_PREWARM_MAX_STORIES + PUBLIC_HOT_DYNAMIC_PREWARM_MAX_TAGS +
+    PUBLIC_HOT_DYNAMIC_PREWARM_MAX_CATEGORIES + PUBLIC_HOT_DYNAMIC_PREWARM_MAX_ARTICLES
   const pushRoute = (route) => {
     if (!route || seen.has(route) || routes.length >= maxRoutes) return false
     seen.add(route)
     routes.push(route)
     return true
+  }
+  // 资讯频道页与文章详情页是导航和列表点击的下一跳：冷回源各约 90ms，优先铺壳。
+  const categoryList = categories && categories.data && Array.isArray(categories.data.list) ? categories.data.list : []
+  let categoryCount = 0
+  for (const category of categoryList) {
+    if (categoryCount >= PUBLIC_HOT_DYNAMIC_PREWARM_MAX_CATEGORIES) break
+    const id = category && typeof category.id === 'string' ? category.id.trim() : ''
+    if (!/^[A-Za-z0-9_-]{8,64}$/.test(id)) continue
+    if (pushRoute(`/news/category/${encodeURIComponent(id)}`)) categoryCount++
+  }
+  const articleList = articles && articles.data && Array.isArray(articles.data.list) ? articles.data.list : []
+  let articleCount = 0
+  for (const article of articleList) {
+    if (articleCount >= PUBLIC_HOT_DYNAMIC_PREWARM_MAX_ARTICLES) break
+    const id = article && typeof article.id === 'string' ? article.id.trim() : ''
+    if (!/^[A-Za-z0-9_-]{8,64}$/.test(id)) continue
+    if (pushRoute(`/news/articles/${encodeURIComponent(id)}`)) articleCount++
   }
   const items = feed && feed.data && Array.isArray(feed.data.items) ? feed.data.items : []
   let newsCount = 0

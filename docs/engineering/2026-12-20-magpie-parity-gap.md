@@ -1805,3 +1805,12 @@
   - 修改 `apps/api/tests/relay-magpie-artifacts-room.test.ts`：新增跨进程用例，两个 hub 共用临时总线文件，验证加入房间互相看到成员、跨进程 `emit` 消息与 `presence` 同步、`leave` 广播 `gone`，以及不同制品同名房间互不串线。
 - **验证读数**：隔离 Vitest **63/63 通过**（14 个测试文件，房间用例 7/7）；隔离 TypeScript 目标文件 **0 诊断**（`TOTAL_DIAGS 30 MY_DIAGS 0`）；Prettier 通过。
 - **边界说明**：本批无 Web/RN 管理页改动、无页面截图；总线落本地共享文件（同机多进程或共享同一制品目录挂载盘的机器间生效），不是公网消息队列；远端成员依赖进程退出时写入 `gone`，进程崩溃留下的远端成员在房间清空后随房间删除；总线文件无自动压缩，超过 2MB 后读取窗口前移；不写生产库、不外发网络。
+
+### 第 328 批（2026-12-23）：Artifacts 评论外壳支持删除单条评论
+
+- **缺口与目标**：服务端 `deleteCommentThread` 与外壳接口已支持按 `cid` 删除单条评论，但外壳评论卡只有删除整条线程的按钮，用户无法只删某一条。
+- **实现**：
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-shell.ts`：评论卡右上角新增 `×` 删除按钮（`aria-label` 与悬停提示均为 Delete this comment），点击确认后调用 `api("delete",{tid,cid})` 并刷新列表；删除最后一条评论时由服务端自动删除整个线程。评论样式补 `position:relative` 与 `.cdel` 按钮样式，不改现有线程级 Delete 行为。
+  - 修改 `apps/api/tests/relay-magpie-artifacts-comments.test.ts`：外壳脚本断言补充 `cdel`、确认文案 `Delete this comment?`、`cid:c.id`。
+- **验证读数**：隔离评论测试文件通过；隔离 TypeScript 目标文件 **0 诊断**（`TOTAL_DIAGS 30 MY_DIAGS 0`）；`SHELL_JS_OK`、Prettier 通过。
+- **边界说明**：本批无 Web/RN 管理页改动、无页面截图；单条删除沿用服务端已有 `cid` 逻辑与线程级 `stopThreadAgent`，未新增接口；不写生产库、不外发网络。

@@ -524,12 +524,6 @@ export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
         ],
       },
       {
-        labelKey: 'chat.navAgent',
-        Icon: Puzzle,
-        route: 'Assistant',
-        target: { type: 'route', name: 'Assistant' },
-      },
-      {
         labelKey: 'menu.imageGen',
         Icon: Palette,
         route: 'AigcList',
