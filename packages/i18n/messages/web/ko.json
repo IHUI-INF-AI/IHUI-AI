@@ -1268,8 +1268,8 @@
     "notFound": "찾을 수 없음",
     "participants": "{count}명 참여",
     "rulesLabel": "판매 규칙",
-    "subtitle": "포괄적인의개발문서및API참조",
-    "title": "AI인마음페이스테스트",
+    "subtitle": "활동에 참여하고 보상을 받으세요",
+    "title": "활동 센터",
     "viewDetail": "View상세",
     "status": {
       "active": "활성",
@@ -1558,8 +1558,8 @@
         "page": "{page} / {total} 페이지",
         "prev": "이전",
         "searchPlaceholder": "검색문서...",
-        "subtitle": "포괄적인의개발문서및API참조",
-        "title": "AI인마음페이스테스트",
+        "subtitle": "에이전트 카테고리 관리",
+        "title": "에이전트 카테고리 관리",
         "total": "총 {total}건",
         "updateSuccess": "업데이트성공"
       },
@@ -1658,11 +1658,11 @@
         "prev": "이전",
         "settle": "정산",
         "settleSuccess": "정산 완료",
-        "subtitle": "포괄적인의개발문서및API참조",
-        "title": "AI인마음페이스테스트",
+        "subtitle": "에이전트 주문 정산 관리",
+        "title": "에이전트 정산",
         "total": "총 {total}건"
       },
-      "subtitle": "포괄적인의개발문서및API참조",
+      "subtitle": "플랫폼의 모든 에이전트 관리",
       "title": "에이전트 관리",
       "total": "총 {total}건",
       "updateSuccess": "업데이트성공",
@@ -1842,7 +1842,7 @@
       "noData": "없음데이마음",
       "published": "게시됨",
       "save": "저장",
-      "subtitle": "포괄적인의개발문서및API참조",
+      "subtitle": "플랫폼 공지 및 알림 관리",
       "title": "공지관리",
       "titlePlaceholder": "titlePlaceholder",
       "titleRequired": "titleRequired",
@@ -2154,8 +2154,8 @@
       "private": "비공개",
       "public": "공개",
       "save": "저장",
-      "subtitle": "포괄적인의개발문서및API참조",
-      "title": "AI인마음페이스테스트",
+      "subtitle": "플랫폼 키-값 설정 항목 관리",
+      "title": "시스템 설정",
       "valuePlaceholder": "입력값"
     },
     "demandAudit": {
@@ -2208,7 +2208,7 @@
       "reject": "거부됨",
       "rejectSuccess": "완료거부됨",
       "rejectTitle": "거부됨Reason",
-      "subtitle": "포괄적인의개발문서및API참조",
+      "subtitle": "수요 광장 콘텐츠 심사",
       "title": "요구광장",
       "total": "총 {total}건",
       "colTitle": "제목",
@@ -2323,7 +2323,7 @@
       "slugPlaceholder": "비워두면 자동 생성",
       "status_draft": "초안",
       "status_published": "게시됨",
-      "subtitle": "포괄적인의개발문서및API참조",
+      "subtitle": "플랫폼 문서 관리",
       "title": "docs",
       "titlePlaceholder": "문서 제목을 입력하세요",
       "titleRequired": "titleRequired"
@@ -4324,8 +4324,8 @@
       "private": "비공개",
       "public": "공개",
       "save": "저장",
-      "subtitle": "포괄적인의개발문서및API참조",
-      "title": "AI인마음페이스테스트",
+      "subtitle": "교육 플랫폼 시스템 설정",
+      "title": "교육 설정",
       "valuePlaceholder": "입력값"
     },
     "eduUserPlatform": {
@@ -4444,8 +4444,8 @@
       "messagePlaceholder": "이벤트 메시지를 입력하세요",
       "messageRequired": "메시지는 필수입니다",
       "noData": "없음데이마음",
-      "subtitle": "포괄적인의개발문서및API참조",
-      "title": "AI인마음페이스테스트",
+      "subtitle": "플랫폼 시스템 이벤트 및 실행 기록",
+      "title": "시스템 이벤트",
       "type": "유형"
     },
     "exchangeRates": {
@@ -4512,7 +4512,7 @@
       "priority": "우선순위",
       "replyPlaceholder": "답장 내용을 입력하세요",
       "status": "상태",
-      "subtitle": "포괄적인의개발문서및API참조",
+      "subtitle": "플랫폼의 모든 사용자 피드백 관리",
       "title": "피드백 관리",
       "titlePlaceholder": "제목을 입력하세요",
       "titleRequired": "제목을 입력하세요",
@@ -4557,8 +4557,8 @@
       "published": "게시됨",
       "save": "저장",
       "slugPlaceholder": "비워두면 자동 생성",
-      "subtitle": "포괄적인의개발문서및API참조",
-      "title": "AI인마음페이스테스트",
+      "subtitle": "도움말 센터 문서 관리",
+      "title": "도움말 문서 관리",
       "titlePlaceholder": "titlePlaceholder"
     },
     "identityProportion": {
@@ -4608,7 +4608,7 @@
       "nameRequired": "에이전트 이름을 입력하세요",
       "noData": "없음데이마음",
       "save": "저장",
-      "subtitle": "포괄적인의개발문서및API참조",
+      "subtitle": "서드파티 서비스 연동 관리",
       "test": "테스트",
       "title": "서드파티 통합"
     },
@@ -4749,7 +4749,7 @@
       "statLiving": "라이브 중",
       "statPublished": "게시됨",
       "statViewSum": "총 시청 수",
-      "subtitle": "포괄적인의개발문서및API참조",
+      "subtitle": "라이브 채널, 카테고리 및 강사 관리",
       "timePlaceholder": "시간을 선택하세요",
       "title": "라이브 관리",
       "titlePlaceholder": "titlePlaceholder",
@@ -4789,9 +4789,9 @@
       "statsTitle": "statsTitle",
       "statusCode": "상태Code",
       "statusPlaceholder": "상태를 선택하세요",
-      "subtitle": "포괄적인의개발문서및API참조",
+      "subtitle": "API 접근 로그 보기",
       "time": "시간",
-      "title": "AI인마음페이스테스트",
+      "title": "API 로그",
       "total": "총 {total}건",
       "user": "사용자",
       "userAgent": "UserAgent"
@@ -4909,7 +4909,7 @@
       "statusActive": "활성",
       "statusPending": "대기 중",
       "statusSealed": "차단됨",
-      "subtitle": "포괄적인의개발문서및API참조",
+      "subtitle": "회원 계정, 심사 및 차단 관리",
       "title": "회원 관리",
       "total": "총 {total}명의 회원",
       "unseal": "차단 해제",
@@ -5126,7 +5126,7 @@
       "process": "처리",
       "processDesc": "이 환불 신청을 처리하시겠습니까",
       "processTitle": "환불 처리",
-      "subtitle": "포괄적인의개발문서및API참조",
+      "subtitle": "플랫폼 주문, 환불 및 인보이스 신청 관리",
       "tabInvoices": "청구서 신청",
       "tabOrders": "주의문",
       "tabRefunds": "환불",
@@ -5169,7 +5169,7 @@
       "nameRequired": "에이전트 이름을 입력하세요",
       "noData": "없음데이마음",
       "save": "저장",
-      "subtitle": "포괄적인의개발문서및API참조",
+      "subtitle": "객체 스토리지 드라이버 관리",
       "title": "스토리지"
     },
     "permissions": {
@@ -5190,7 +5190,7 @@
       "statsActions": "작업 유형",
       "statsResources": "리소스관리",
       "statsTotal": "권한 총수",
-      "subtitle": "포괄적인의개발문서및API참조",
+      "subtitle": "모듈별로 그룹화된 플랫폼 권한 목록",
       "title": "권한관리"
     },
     "point": {
@@ -5280,8 +5280,8 @@
       "owner": "운영자",
       "page": "{page}페이지, 총 {total}페이지",
       "prev": "이전 페이지",
-      "subtitle": "포괄적인의개발문서및API참조",
-      "title": "AI인마음페이스테스트",
+      "subtitle": "플랫폼의 모든 프로젝트 관리",
+      "title": "프로젝트 관리",
       "total": "총 {total}개의 프로젝트",
       "userIdPlaceholder": "사용자 ID 입력",
       "userIdRequired": "프로젝트 소유자 ID를 입력하세요"
@@ -5329,8 +5329,8 @@
       "statsRejected": "완료거부됨",
       "statsTotal": "총 환불 수",
       "status": "상태",
-      "subtitle": "포괄적인의개발문서및API참조",
-      "title": "AI인마음페이스테스트",
+      "subtitle": "환불 신청 심사 및 환불 프로세스 관리",
+      "title": "환불 심사 관리",
       "total": "총 {total}건",
       "userId": "User Id",
       "view": "보기상세"
@@ -5452,7 +5452,7 @@
       "searchPlaceholder": "검색문서...",
       "statCategoryTotal": "카테고리 총수",
       "statResourceTotal": "리소스 총수",
-      "subtitle": "포괄적인의개발문서및API참조",
+      "subtitle": "리소스, 카테고리, 제품 및 태그 관리",
       "tags": "태그",
       "tagsSubtitle": "리소스 태그 관리",
       "tagsTitle": "리소스 태그 관리",
@@ -5484,7 +5484,7 @@
       "permissionsCount": "권한 관리",
       "save": "저장",
       "scope": "역할",
-      "subtitle": "포괄적인의개발문서및API참조",
+      "subtitle": "플랫폼 역할 및 권한 배정 관리",
       "title": "역할관리",
       "type": "유형"
     },
@@ -6603,8 +6603,8 @@
       "namePlaceholder": "이름을 입력하세요",
       "noData": "없음데이마음",
       "slug": "슬러그",
-      "subtitle": "포괄적인의개발문서및API참조",
-      "title": "AI인마음페이스테스트",
+      "subtitle": "플랫폼의 모든 태그 관리",
+      "title": "태그 관리",
       "total": "총 {total}개",
       "usageCount": "사용 횟수"
     },
@@ -6667,7 +6667,7 @@
       "statusActive": "활성",
       "statusCancelled": "탈퇴됨",
       "statusDisabled": "비활성화됨",
-      "subtitle": "포괄적인의개발문서및API참조",
+      "subtitle": "플랫폼의 모든 사용자 관리",
       "title": "사용자 관리",
       "total": "총 {total}건",
       "unban": "활성화",
@@ -6755,7 +6755,7 @@
       "stepsCount": "{count}개 단계",
       "stepsPlaceholder": "한 줄에 하나의 단계명(최소 1줄)",
       "stepsRequired": "최소 1개의 단계가 필요합니다",
-      "subtitle": "포괄적인의개발문서및API참조",
+      "subtitle": "플랫폼의 모든 워크플로 정의 관리",
       "title": "업무스트림관리",
       "total": "총 {total}건",
       "triggerType": "트리거",
@@ -7504,8 +7504,8 @@
       "response": "응답",
       "send": "전송",
       "sendSuccess": "발송 성공",
-      "subtitle": "포괄적인의개발문서및API참조",
-      "title": "AI인마음페이스테스트",
+      "subtitle": "API 엔드포인트 온라인 디버깅",
+      "title": "API 디버거",
       "urlRequired": "URL은 필수입니다",
       "waiting": "응답 대기 중..."
     },
@@ -7527,8 +7527,8 @@
       "nameRequired": "에이전트 이름을 입력하세요",
       "noData": "없음데이마음",
       "saveSuccess": "저장 성공",
-      "subtitle": "포괄적인의개발문서및API참조",
-      "title": "AI인마음페이스테스트"
+      "subtitle": "API 그룹 관리",
+      "title": "API 그룹 관리"
     },
     "apiLogs": {
       "allStatus": "모든상태",
@@ -7543,8 +7543,8 @@
       "filterStatus": "상태",
       "noData": "없음데이마음",
       "reset": "재설정",
-      "subtitle": "포괄적인의개발문서및API참조",
-      "title": "AI인마음페이스테스트",
+      "subtitle": "API 호출 로그 보기",
+      "title": "API 로그",
       "total": "총 {count}개"
     },
     "apiUsage": {
@@ -7557,8 +7557,8 @@
       "colTrend": "트렌드",
       "errorRate": "오류률",
       "noData": "없음데이마음",
-      "subtitle": "포괄적인의개발문서및API참조",
-      "title": "AI인마음페이스테스트",
+      "subtitle": "API 호출 통계 및 추세 보기",
+      "title": "API 사용량 통계",
       "todayCalls": "오늘 호출",
       "topEndpoints": "인기 API",
       "totalCalls": "총 호출 수",
@@ -7576,7 +7576,7 @@
       "responseTime": "응답시간",
       "responseTimeDesc": "최근 API 평균 응답 시간",
       "services": "서비스 목록",
-      "subtitle": "포괄적인의개발문서및API참조",
+      "subtitle": "백엔드 서비스 상태 모니터링",
       "title": "백엔드 상태 확인",
       "unhealthy": "비정상"
     },
@@ -7588,7 +7588,7 @@
       "colTable": "테이블명",
       "noData": "없음데이마음",
       "slowQueries": "슬로우 쿼리",
-      "subtitle": "포괄적인의개발문서및API참조",
+      "subtitle": "데이터베이스 테이블 사용 및 슬로우 쿼리 모니터링",
       "suggestions": "제안",
       "tableUsage": "테이블 사용 현황",
       "title": "DB 최적화 모니터"
@@ -7617,7 +7617,7 @@
       "nameRequired": "에이전트 이름을 입력하세요",
       "noData": "없음데이마음",
       "sdkDownloads": "SDK 다운로드",
-      "subtitle": "포괄적인의개발문서및API참조",
+      "subtitle": "API Key 및 Webhook 관리",
       "title": "개발게중간마음",
       "urlRequired": "URL은 필수입니다",
       "webhooks": "웹훅들",
@@ -7661,8 +7661,8 @@
       "searchPlaceholder": "사전명 / 코드 검색...",
       "statusDisabled": "비활성",
       "statusEnabled": "활성",
-      "subtitle": "포괄적인의개발문서및API참조",
-      "title": "AI인마음페이스테스트"
+      "subtitle": "시스템 사전 유형 및 항목 관리",
+      "title": "사전 관리"
     },
     "errorDash": {
       "all": "모든",
@@ -7679,7 +7679,7 @@
       "noData": "없음데이마음",
       "reset": "재설정",
       "resolved": "해결됨",
-      "subtitle": "포괄적인의개발문서및API참조",
+      "subtitle": "플랫폼 오류 및 이상 모니터링",
       "title": "오류 통계",
       "today": "오늘",
       "total": "총 오류 수"
@@ -7693,7 +7693,7 @@
       "failed": "실패",
       "noData": "없음데이마음",
       "processing": "처리중간...",
-      "subtitle": "포괄적인의개발문서및API참조",
+      "subtitle": "이벤트 버스 상태 모니터링",
       "title": "이벤트 버스 모니터",
       "today": "오늘",
       "total": "총 이벤트"
@@ -7719,7 +7719,7 @@
       "namePlaceholder": "이름을 입력하세요",
       "nameRequired": "에이전트 이름을 입력하세요",
       "noData": "없음데이마음",
-      "subtitle": "포괄적인의개발문서및API참조",
+      "subtitle": "기능 그레이 배포 정책 관리",
       "targetPlaceholder": "목표를 입력하세요",
       "title": "그레이 릴리스 관리",
       "toggleSuccess": "상태 전환 성공"
@@ -7733,8 +7733,8 @@
       "noData": "없음데이마음",
       "preview": "미리보기",
       "previewMode": "미리보기 모드",
-      "subtitle": "포괄적인의개발문서및API참조",
-      "title": "AI인마음페이스테스트"
+      "subtitle": "모바일 기기 및 미리보기 설정",
+      "title": "모바일 대응"
     },
     "monitor": {
       "alerts": "알림",
@@ -7743,7 +7743,7 @@
       "logTotal": "로그 총수",
       "logWarnings": "경고 수",
       "perf": "성능 지표",
-      "subtitle": "포괄적인의개발문서및API참조",
+      "subtitle": "플랫폼 상태 개요",
       "title": "모니터링 대시보드"
     },
     "nd": {
@@ -7837,8 +7837,8 @@
       "colStatus": "상태",
       "colTime": "시간",
       "noData": "없음데이마음",
-      "subtitle": "포괄적인의개발문서및API참조",
-      "title": "AI인마음페이스테스트",
+      "subtitle": "OAuth 인증 및 이상 모니터링",
+      "title": "OAuth 감사 대시보드",
       "todayAuth": "오늘 인증",
       "totalAuth": "총 인증"
     },
@@ -7854,7 +7854,7 @@
       "memory": "메모리",
       "noData": "없음데이마음",
       "qps": "ＱＰＳ",
-      "subtitle": "포괄적인의개발문서및API참조",
+      "subtitle": "실시간 플랫폼 성능 지표 모니터링",
       "title": "성능 분석"
     },
     "rec": {
@@ -7879,7 +7879,7 @@
       "noData": "없음데이마음",
       "required": "이름과 위치는 필수입니다",
       "saveSuccess": "저장 성공",
-      "subtitle": "포괄적인의개발문서및API참조",
+      "subtitle": "추천 위치 설정 관리",
       "title": "추천 설정",
       "toggleSuccess": "상태 전환 성공"
     }
@@ -12754,7 +12754,7 @@
     "pinned": "고정됨",
     "prev": "이전",
     "publishedAt": "게시됨",
-    "subtitle": "포괄적인의개발문서및API참조",
+    "subtitle": "최신 소식과 점검 공지를 확인하세요",
     "title": "공지관리",
     "types": {
       "info": "정보",
@@ -12816,7 +12816,7 @@
     "required": "제목과 내용은 필수입니다",
     "resolved": "해결됨",
     "searchPlaceholder": "질문 검색",
-    "subtitle": "포괄적인의개발문서및API참조",
+    "subtitle": "질문과 답변, 서로 돕는 공간",
     "title": "제목",
     "titlePlaceholder": "질문 제목을 입력해 주세요",
     "unresolved": "미해결",
@@ -13012,7 +13012,7 @@
     "noRecords": "없음스마트값사용소모기이것은",
     "overview": "개요",
     "prev": "이전 페이지",
-    "subtitle": "포괄적인의개발문서및API참조",
+    "subtitle": "사용자 학습 행동 통계",
     "title": "행동 분석",
     "topicTitle": "콘텐츠 제목",
     "topicType": "contentType",
@@ -14563,7 +14563,7 @@
     "select": "선택",
     "selectAll": "모두 선택",
     "selectedCount": "{count}개 선택됨",
-    "subtitle": "포괄적인의개발문서및API참조",
+    "subtitle": "AI 작업 기록",
     "title": "채팅 기이것은",
     "unfavorite": "미favorite",
     "viewAll": "전체 보기",
@@ -14638,7 +14638,7 @@
       "title": "게시물"
     },
     "postCount": "{count}개 게시물",
-    "subtitle": "포괄적인의개발문서및API참조",
+    "subtitle": "관심 있는 서클에 참여하고 소통하세요",
     "title": "커뮤니티",
     "detail": "그룹 세부 정보",
     "searchPlaceholder": "서클 검색",
@@ -15589,8 +15589,8 @@
       "paidCount": "수입계산",
       "pendingCount": "대기 중",
       "projectStatusTitle": "프로젝트 상태 분포",
-      "subtitle": "포괄적인의개발문서및API참조",
-      "title": "AI인마음페이스테스트",
+      "subtitle": "플랫폼 운영 데이터 개요",
+      "title": "관리자 대시보드",
       "totalAmountLabel": "누적 거래 금액",
       "totalFiles": "총 파일",
       "totalLabel": "총의",
@@ -16609,7 +16609,7 @@
     "quickEntry": "빠른 접근",
     "statusAll": "모든상태",
     "subordinates": "하위 회원",
-    "subtitle": "포괄적인의개발문서및API참조",
+    "subtitle": "배포 팀 및 수수료 관리",
     "teamCommission": "팀 수수료",
     "teamScale": "팀 규모",
     "teamSize": "팀 규모",
@@ -18536,7 +18536,7 @@
     "contentRequired": "피드백 내용을 입력하세요",
     "success": "제출 성공, 피드백 감사합니다!",
     "failed": "제출 실패, 잠시 후 다시 시도해 주세요",
-    "title": "AI인마음페이스테스트",
+    "title": "의견 피드백",
     "type": "피드백 유형",
     "content": "피드백 내용",
     "contact": "연락처",
@@ -18773,7 +18773,7 @@
   },
   "follows": {
     "loading": "로딩 중...",
-    "subtitle": "포괄적인의개발문서및API참조",
+    "subtitle": "팔로우한 사람 관리",
     "title": "완료팔로우",
     "tabs": {
       "followers": "팔로워",
@@ -18978,7 +18978,7 @@
     "toc": "목차",
     "updatedAt": "업데이트시간",
     "viewCount": "{count}회 조회",
-    "title": "AI인마음페이스테스트",
+    "title": "도움말 센터",
     "loading": "설정( S)...",
     "subtitle": "가이드, FAQ, 도움말 찾기",
     "searchPlaceholder": "도움말 검색",
@@ -19920,8 +19920,8 @@
     "signUp": "설정즉시보고이름",
     "signedUp": "완료보고이름",
     "signupCount": "{count}명 신청",
-    "subtitle": "포괄적인의개발문서및API참조",
-    "title": "AI인마음페이스테스트",
+    "subtitle": "풍부한 학습 자료로 실력 향상",
+    "title": "학습 센터",
     "topic": {
       "empty": "토픽이 없습니다",
       "free": "무료",
@@ -20114,7 +20114,7 @@
     "noCourses": "없음이익",
     "notFound": "찾을 수 없음",
     "search": "강사 검색",
-    "subtitle": "포괄적인의개발문서및API참조",
+    "subtitle": "우수한 강사, 전문 지도",
     "title": "강사관리",
     "viewDetail": "View상세",
     "liveNow": "라이브 중",
@@ -20132,8 +20132,8 @@
     "notFound": "라이브가 존재하지 않습니다",
     "search": "검색",
     "startTime": "시작시간",
-    "subtitle": "포괄적인의개발문서및API참조",
-    "title": "AI인마음페이스테스트",
+    "subtitle": "실시간 상호작용 학습",
+    "title": "라이브 강좌",
     "total": "총 {total}개",
     "unknownLecturer": "알 수 없는 강사",
     "upcoming": "시작 예정",
@@ -21275,7 +21275,7 @@
     "statusActive": "활성",
     "statusPending": "대기 중",
     "statusSealed": "차단됨",
-    "subtitle": "포괄적인의개발문서및API참조",
+    "subtitle": "플랫폼 회원 관리",
     "title": "회원 관리",
     "total": "총 {total}명",
     "unnamed": "이름 없음",
@@ -21949,7 +21949,7 @@
       "priceDesc": "가격 높은순",
       "recommended": "추천 순"
     },
-    "subtitle": "포괄적인의개발문서및API참조",
+    "subtitle": "나에게 맞는 AI 모델 선택",
     "title": "모델 마켓",
     "trajectory": {
       "collapse": "접기",
@@ -22830,7 +22830,7 @@
     "prev": "이전",
     "publishedAt": "{date}에 게시",
     "search": "뉴스 검색",
-    "subtitle": "포괄적인의개발문서및API참조",
+    "subtitle": "최신 동향 확인",
     "tags": "태그:",
     "title": "새관리",
     "total": "총 {total}편",
@@ -22850,7 +22850,7 @@
     "isPublic": "공개",
     "save": "저장",
     "search": "검색",
-    "subtitle": "포괄적인의개발문서및API참조",
+    "subtitle": "학습 소감 기록",
     "title": "내 노트",
     "titleField": "제목"
   },
@@ -22967,7 +22967,7 @@
     "hoursField": "시간",
     "occurredAtField": "날짜",
     "save": "저장",
-    "subtitle": "포괄적인의개발문서및API참조",
+    "subtitle": "오프라인 학습 활동 기록",
     "title": "오프라인 학습 기록",
     "titleField": "제목",
     "type": "유형",
@@ -23087,7 +23087,7 @@
       "shipped": "배송 준비 완료"
     },
     "statusLabel": "상태",
-    "subtitle": "포괄적인의개발문서및API참조",
+    "subtitle": "강좌 및 멤버십 카드 주문 보기",
     "target": "프로젝트",
     "title": "내주의문",
     "total": "총 {total}건",
@@ -23123,8 +23123,8 @@
     "empty": "시험이 없습니다",
     "paperTitleField": "논문 제목",
     "paperUrlField": "논문 URL",
-    "subtitle": "포괄적인의개발문서및API참조",
-    "title": "AI인마음페이스테스트",
+    "subtitle": "논문 자료 업로드 및 관리",
+    "title": "내 논문",
     "upload": "Upload"
   },
   "parentPortal": {
@@ -23300,8 +23300,8 @@
   "plaza": {
     "asksTab": "Ｑ＆Ａ",
     "circlesTab": "커뮤니티",
-    "subtitle": "포괄적인의개발문서및API참조",
-    "title": "AI인마음페이스테스트",
+    "subtitle": "서클과 Q&A를 한눈에 둘러보는 커뮤니티",
+    "title": "커뮤니티 광장",
     "viewAllAsks": "모든 Q&A 보기",
     "viewAllCircles": "모든 서클 보기",
     "publish": "게시",
@@ -23438,14 +23438,14 @@
       "alreadySigned": "오늘은 이미 출석했습니다. 내일 다시 오세요",
       "signInFailed": "출석에 실패했습니다. 잠시 후 다시 시도해 주세요",
       "signing": "체크인 중...",
-      "subtitle": "포괄적인의개발문서및API참조",
+      "subtitle": "매일 출석하고 포인트 적립, 연속 출석 시 보너스",
       "title": "매일 체크인",
       "todayReward": "오늘 보상",
       "weekCalendar": "이번 주의"
     },
     "signInLink": "매일 체크인",
     "source": "출처",
-    "subtitle": "포괄적인의개발문서및API참조",
+    "subtitle": "포인트, 등급 및 순위 보기",
     "tab": {
       "lb": "리더보드",
       "redeem": "교환",
@@ -24553,7 +24553,7 @@
     "publishedAt": "{date}에 게시",
     "relatedResources": "관련 리소스",
     "search": "검색리소스...",
-    "subtitle": "포괄적인의개발문서및API참조",
+    "subtitle": "학습 리소스 다운로드",
     "title": "리소스센터",
     "total": "총 {total}개",
     "viewCount": "{count} 조회",
@@ -24579,9 +24579,9 @@
     "neverRun": "미실행",
     "priority": "우선순위",
     "searchTask": "작업 검색",
-    "subtitle": "포괄적인의개발문서및API참조",
+    "subtitle": "예약 작업 및 실행 로그 보기",
     "taskList": "작업 목록",
-    "title": "AI인마음페이스테스트",
+    "title": "스케줄 작업",
     "total": "총 {total}개"
   },
   "search": {
@@ -24617,7 +24617,7 @@
   },
   "searchHistory": {
     "clearAll": "기록 모두 지우기",
-    "subtitle": "포괄적인의개발문서및API참조",
+    "subtitle": "최근 검색 기록",
     "title": "검색 기록",
     "loading": "불러오는 중...",
     "empty": "검색 기록 없음",
@@ -25242,7 +25242,7 @@
       "export": "내보내기",
       "import": "가져오기",
       "importFailed": "테마 설정을 가져오지 못했습니다. 백업 파일을 확인해 주세요",
-      "title": "AI인마음페이스테스트"
+      "title": "테마 백업 및 동기화"
     },
     "themeSystem": "시스템 따르기",
     "title": "설정",
@@ -25796,7 +25796,7 @@
     "signups": "신청 수",
     "snapshotType": "유형",
     "snapshots": "통계 스냅샷",
-    "subtitle": "포괄적인의개발문서및API참조",
+    "subtitle": "플랫폼 운영 데이터 개요",
     "title": "통계",
     "viewSum": "총 조회수",
     "lessonsCount": "레슨 수",
@@ -25865,9 +25865,9 @@
     "wrongBook": "오답 노트",
     "offlineRecords": "오프라인 기록",
     "myPapers": "내 시험지",
-    "subtitle": "포괄적인의개발문서및API참조",
+    "subtitle": "나의 학습 개요",
     "template": "템플릿",
-    "title": "AI인마음페이스테스트",
+    "title": "수강생 센터",
     "totalCerts": "인증서 총수",
     "totalExams": "시험 총수",
     "totalLessons": "전체 강의 수",
@@ -25978,7 +25978,7 @@
     "popular": "인기 태그",
     "resourceCount": "{count}개 리소스",
     "resourcesTitle": "관련 리소스",
-    "subtitle": "포괄적인의개발문서및API참조",
+    "subtitle": "모든 태그 둘러보기",
     "title": "태그",
     "usageCount": "{count}회 사용"
   },
@@ -26028,7 +26028,7 @@
     "slug": "팀 슬러그",
     "slugPlaceholder": "예: my-team",
     "slugRequired": "팀 슬러그는 필수입니다",
-    "subtitle": "포괄적인의개발문서및API참조",
+    "subtitle": "협업 팀 관리",
     "tabInvitations": "초대",
     "tabMembers": "회원 목록",
     "tabSettings": "설정",
@@ -26478,7 +26478,7 @@
       "pwUpdated": "비밀번호가 업데이트되었습니다",
       "resend": "{seconds}초 후 재전송",
       "sendCode": "전송인증 코드",
-      "subtitle": "포괄적인의개발문서및API참조",
+      "subtitle": "계정 안전 보호",
       "title": "보안",
       "updatePassword": "비밀번호 업데이트"
     },
@@ -26850,7 +26850,7 @@
     "rechargeSuccessDesc": "충전이 완료되었습니다",
     "rechargeTitle": "토큰 충전",
     "retryRecharge": "다시 충전",
-    "title": "AI인마음페이스테스트",
+    "title": "내 포인트",
     "viewRecords": "거래내역 보기",
     "withdraw": "출금",
     "withdrawAmount": "금액",
@@ -27025,7 +27025,7 @@
       "nameRequired": "에이전트 이름을 입력하세요",
       "steps": "단계적은",
       "submit": "생성",
-      "title": "AI인마음페이스테스트",
+      "title": "새 워크플로",
       "triggerType": "트리거 유형"
     },
     "detail": {
@@ -27114,7 +27114,7 @@
       "inactive": "비활성"
     },
     "stepsCount": "{count}개 단계",
-    "subtitle": "포괄적인의개발문서및API참조",
+    "subtitle": "자동화 워크플로 관리",
     "title": "업무스트림",
     "triggers": {
       "event": "이벤트",
@@ -27277,7 +27277,7 @@
     "recentWorkspaces": "최근 워크스페이스",
     "retry": "재시도",
     "selectWorkspace": "워크스페이스 선택",
-    "subtitle": "포괄적인의개발문서및API참조",
+    "subtitle": "프로젝트 및 파일 관리",
     "tabs": {
       "diff": "Diff 비교",
       "folders": "폴더",
@@ -27285,7 +27285,7 @@
       "tasks": "작업 목록",
       "title": "AI 워크스페이스"
     },
-    "title": "AI인마음페이스테스트",
+    "title": "워크스페이스",
     "uploadFailed": "업로드실패",
     "uploadedAt": "업로드됨"
   },
@@ -34276,8 +34276,8 @@
     "pageInfo": "{page} / {total} 페이지"
   },
   "invitationsPage": {
-    "title": "AI인마음페이스테스트",
-    "subtitle": "포괄적인의개발문서및API참조",
+    "title": "초대 혜택",
+    "subtitle": "친구 초대 시 양쪽 모두 보상",
     "generate": "생성동영상",
     "myCodes": "내 초대 코드",
     "invitees": "초대한 사용자",

@@ -1261,7 +1261,7 @@
     "descriptionLabel": "アクティビティ",
     "empty": "アクティビティなし",
     "endedHint": "アクティビティはしました",
-    "invitationsLink": "APIテスト",
+    "invitationsLink": "招待特典",
     "join": "今すぐ参加",
     "leave": "参加をキャンセル",
     "loading": "読み込み中...",
@@ -1269,7 +1269,7 @@
     "participants": "{count} 人が参加",
     "rulesLabel": "ルール",
     "subtitle": "アクティビティに参加して報酬を獲得",
-    "title": "APIテスト",
+    "title": "アクティビティセンター",
     "viewDetail": "View",
     "status": {
       "active": "アクティブ",
@@ -1659,7 +1659,7 @@
         "settle": "精算",
         "settleSuccess": "精算しました",
         "subtitle": "エージェント注文の精算を管理",
-        "title": "APIテスト",
+        "title": "エージェント精算",
         "total": "合計 {total} 件"
       },
       "subtitle": "プラットフォームの全エージェントを管理",
@@ -2155,7 +2155,7 @@
       "public": "公開",
       "save": "保存",
       "subtitle": "プラットフォームのキーバリュー設定を管理",
-      "title": "APIテスト",
+      "title": "システム設定",
       "valuePlaceholder": "入力してください設定值"
     },
     "demandAudit": {
@@ -2505,7 +2505,7 @@
         "statusValid": "有効",
         "subtitle": "受講者の証明書を発行・管理",
         "template": "テンプレート",
-        "title": "APIテスト",
+        "title": "証明書管理",
         "titleRequired": "タイトルはです",
         "totalItems": "{count}",
         "updateSuccess": "更新しました",
@@ -4325,7 +4325,7 @@
       "public": "公開",
       "save": "保存",
       "subtitle": "教育プラットフォームのシステム設定",
-      "title": "APIテスト",
+      "title": "教育設定",
       "valuePlaceholder": "入力してください設定值"
     },
     "eduUserPlatform": {
@@ -4445,7 +4445,7 @@
       "messageRequired": "メッセージはです",
       "noData": "なしデータ",
       "subtitle": "プラットフォームのシステムイベントと実行記録",
-      "title": "APIテスト",
+      "title": "システムイベント",
       "type": "タイプ"
     },
     "exchangeRates": {
@@ -4558,7 +4558,7 @@
       "save": "保存",
       "slugPlaceholder": "空欄の場合は自動生成されます",
       "subtitle": "ヘルプセンター記事を管理",
-      "title": "APIテスト",
+      "title": "ヘルプ記事管理",
       "titlePlaceholder": "titlePlaceholder"
     },
     "identityProportion": {
@@ -4791,7 +4791,7 @@
       "statusPlaceholder": "例：200",
       "subtitle": "APIアクセスログを表示",
       "time": "時間",
-      "title": "APIテスト",
+      "title": "API ログ",
       "total": "合計 {total} 件",
       "user": "ユーザー",
       "userAgent": "UserAgent"
@@ -5281,7 +5281,7 @@
       "page": "{page}ページ、{total}ページ",
       "prev": "前のページ",
       "subtitle": "プラットフォームの全プロジェクトを管理",
-      "title": "APIテスト",
+      "title": "プロジェクト管理",
       "total": "合計 {total} 件のプロジェクト",
       "userIdPlaceholder": "ユーザー UUID を入力してください",
       "userIdRequired": "プロジェクト所有者の ID を入力してください"
@@ -5330,7 +5330,7 @@
       "statsTotal": "総返金数",
       "status": "ステータス",
       "subtitle": "返金申請を審査し返金フローを管理",
-      "title": "APIテスト",
+      "title": "返金審査管理",
       "total": "合計 {total} 件",
       "userId": "User Id",
       "view": "テーブル"
@@ -6604,7 +6604,7 @@
       "noData": "なしデータ",
       "slug": "スラッグ",
       "subtitle": "プラットフォームの全タグを管理",
-      "title": "APIテスト",
+      "title": "タグ管理",
       "total": "合計 {total} 個",
       "usageCount": "せる"
     },
@@ -7505,7 +7505,7 @@
       "send": "送信",
       "sendSuccess": "送信成功",
       "subtitle": "APIエンドポイントをオンラインでデバッグ",
-      "title": "APIテスト",
+      "title": "API デバッガー",
       "urlRequired": "URLはです",
       "waiting": "ち..."
     },
@@ -7528,7 +7528,7 @@
       "noData": "なしデータ",
       "saveSuccess": "保存しました",
       "subtitle": "APIグループを管理",
-      "title": "APIテスト"
+      "title": "API グループ管理"
     },
     "apiLogs": {
       "allStatus": "てステータス",
@@ -7544,7 +7544,7 @@
       "noData": "なしデータ",
       "reset": "リセット",
       "subtitle": "API呼び出しログを表示",
-      "title": "APIテスト",
+      "title": "API ログ",
       "total": "{count}"
     },
     "apiUsage": {
@@ -7558,7 +7558,7 @@
       "errorRate": "エラー",
       "noData": "なしデータ",
       "subtitle": "API使用統計と推移を表示",
-      "title": "APIテスト",
+      "title": "API 使用量統計",
       "todayCalls": "今日コール",
       "topEndpoints": "API",
       "totalCalls": "Calls",
@@ -7662,7 +7662,7 @@
       "statusDisabled": "無効",
       "statusEnabled": "有効",
       "subtitle": "辞書の種類と項目を管理",
-      "title": "APIテスト"
+      "title": "辞書管理"
     },
     "errorDash": {
       "all": "て",
@@ -7734,7 +7734,7 @@
       "preview": "プレビュー",
       "previewMode": "プレビューモード",
       "subtitle": "モバイル端末の設定とプレビュー",
-      "title": "APIテスト"
+      "title": "モバイル対応"
     },
     "monitor": {
       "alerts": "アラート",
@@ -7838,7 +7838,7 @@
       "colTime": "時間",
       "noData": "なしデータ",
       "subtitle": "OAuth認可と異常を監視",
-      "title": "APIテスト",
+      "title": "OAuth 監査ダッシュボード",
       "todayAuth": "今日の認証",
       "totalAuth": "総認可"
     },
@@ -15590,7 +15590,7 @@
       "pendingCount": "い",
       "projectStatusTitle": "プロジェクトステータス",
       "subtitle": "プラットフォーム運用の概要",
-      "title": "APIテスト",
+      "title": "管理ダッシュボード",
       "totalAmountLabel": "累計成交金額",
       "totalFiles": "ファイル",
       "totalLabel": "合計",
@@ -18978,7 +18978,7 @@
     "toc": "目次",
     "updatedAt": "しいしい",
     "viewCount": "{count}",
-    "title": "APIテスト",
+    "title": "ヘルプセンター",
     "loading": "読み込み中...",
     "subtitle": "ガイド・よくある質問・ヘルプ記事を探す",
     "searchPlaceholder": "ヘルプ記事を検索",
@@ -19921,7 +19921,7 @@
     "signedUp": "み",
     "signupCount": "{count} 人が申込",
     "subtitle": "豊富なリソースでスキルアップ",
-    "title": "APIテスト",
+    "title": "学習センター",
     "topic": {
       "empty": "トピックがありません",
       "free": "無料",
@@ -20133,7 +20133,7 @@
     "search": "検索ライブ",
     "startTime": "開始時間",
     "subtitle": "リアルタイムのインタラクティブ学習",
-    "title": "APIテスト",
+    "title": "ライブコース",
     "total": "合計 {total} 個",
     "unknownLecturer": "不明講師",
     "upcoming": "開始予定",
@@ -23124,7 +23124,7 @@
     "paperTitleField": "タイトル",
     "paperUrlField": "URL",
     "subtitle": "論文資料をアップロードして管理",
-    "title": "APIテスト",
+    "title": "マイ論文",
     "upload": "Upload"
   },
   "parentPortal": {
@@ -23301,7 +23301,7 @@
     "asksTab": "Ｑ＆Ａ",
     "circlesTab": "コミュニティ",
     "subtitle": "サークルとQ&Aをまとめて見る",
-    "title": "APIテスト",
+    "title": "コミュニティ広場",
     "viewAllAsks": "すべての Q&A を表示",
     "viewAllCircles": "すべてのサークルを表示",
     "publish": "投稿",
@@ -24581,7 +24581,7 @@
     "searchTask": "タスクで検索",
     "subtitle": "スケジュールタスクと実行ログを表示",
     "taskList": "タスクリスト",
-    "title": "APIテスト",
+    "title": "スケジュールタスク",
     "total": "合計 {total} 個"
   },
   "search": {
@@ -25242,7 +25242,7 @@
       "export": "エクスポート",
       "import": "インポート",
       "importFailed": "テーマ設定のインポートに失敗しました。バックアップファイルを確認してください",
-      "title": "APIテスト"
+      "title": "テーマのバックアップと同期"
     },
     "themeSystem": "システム",
     "title": "設定",
@@ -25867,7 +25867,7 @@
     "myPapers": "マイ試験",
     "subtitle": "学習の全体像",
     "template": "テンプレート",
-    "title": "APIテスト",
+    "title": "受講生センター",
     "totalCerts": "証明書合計",
     "totalExams": "試験合計",
     "totalLessons": "コース",
@@ -26850,7 +26850,7 @@
     "rechargeSuccessDesc": "チャージがされました",
     "rechargeTitle": "トークンをチャージ",
     "retryRecharge": "再チャージ",
-    "title": "APIテスト",
+    "title": "マイポイント",
     "viewRecords": "記録を見る",
     "withdraw": "出金",
     "withdrawAmount": "出金金額",
@@ -27025,7 +27025,7 @@
       "nameRequired": "ごエージェント",
       "steps": "ステップない",
       "submit": "作成",
-      "title": "APIテスト",
+      "title": "ワークフロー新規作成",
       "triggerType": "トリガータイプ"
     },
     "detail": {
@@ -27285,7 +27285,7 @@
       "tasks": "タスクリスト",
       "title": "AI ワークスペース"
     },
-    "title": "APIテスト",
+    "title": "ワークスペース",
     "uploadFailed": "アップロード",
     "uploadedAt": "アップロードみ"
   },
@@ -34276,7 +34276,7 @@
     "pageInfo": "{page} / {total} ページ"
   },
   "invitationsPage": {
-    "title": "APIテスト",
+    "title": "招待特典",
     "subtitle": "友人を招待して双方に報酬",
     "generate": "招待コード生成",
     "myCodes": "マイコード",
