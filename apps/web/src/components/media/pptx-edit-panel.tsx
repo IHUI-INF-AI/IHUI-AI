@@ -10,28 +10,37 @@ import {
   AlignJustify,
   AlignLeft,
   AlignRight,
+  ArrowDown,
+  ArrowUp,
   Bold,
+  Copy,
   FileText,
   Italic,
   Loader2,
+  Plus,
   RotateCcw,
   Save,
   Table2,
+  Trash2,
   Underline,
   X,
 } from 'lucide-react'
 import { Button, Textarea } from '@ihui/ui-react'
+import { Tooltip } from '@/components/feedback'
 import { toast } from '@/components/common'
 import { downloadBlob } from '@/lib/download'
 import {
   extractPptxEditorSeed,
   patchPptxEdits,
+  type PptxDeckSlide,
   type PptxEditorSeed,
   type PptxEditorReason,
   type PptxEditableTable,
   type PptxEditableTableCell,
   type PptxEditableTextBlock,
   type PptxPatchReason,
+  type PptxSlideCellEdit,
+  type PptxSlideTextEdit,
   type PptxTableCellEdit,
   type PptxTextAlign,
   type PptxTextEdit,
@@ -47,6 +56,82 @@ const ALIGN_OPTIONS: readonly { readonly value: PptxTextAlign; readonly label: s
   { value: 'right', label: '右对齐' },
   { value: 'justify', label: '两端对齐' },
 ]
+const BLANK_TITLE_STYLE: PptxTextStyleState = {
+  fontSizePt: 32,
+  bold: true,
+  italic: false,
+  underline: false,
+  color: '#111827',
+  align: 'left',
+}
+const BLANK_BODY_STYLE: PptxTextStyleState = {
+  fontSizePt: 18,
+  bold: false,
+  italic: false,
+  underline: false,
+  color: '#111827',
+  align: 'left',
+}
+
+interface UiTextBlock extends PptxEditableTextBlock {
+  readonly patchText: string
+  readonly patchStyle: PptxTextStyleState
+}
+
+interface UiTableCell extends PptxEditableTableCell {
+  readonly patchText: string
+}
+
+interface UiTable extends Omit<PptxEditableTable, 'cells'> {
+  readonly cells: readonly UiTableCell[]
+}
+
+interface UiSlide {
+  readonly key: string
+  readonly originIndex?: number
+  readonly copyOfIndex?: number
+  readonly blank: boolean
+  readonly title: string
+  readonly blocks: readonly UiTextBlock[]
+  readonly tables: readonly UiTable[]
+  readonly notes: string | null
+  readonly otherShapeCount: number
+}
+
+function uiSlidesFromSeed(seed: PptxEditorSeed): UiSlide[] {
+  return seed.slides.map((slide) => {
+    const key = `orig-${slide.index}`
+    const blocks: UiTextBlock[] = slide.blocks.map((block) => ({
+      ...block,
+      id: `${key}:${block.sourceIndex}`,
+      patchText: block.text,
+      patchStyle: block.style,
+    }))
+    const tables: UiTable[] = slide.tables.map((table) => {
+      const tableKey = `${key}:${table.sourceIndex}`
+      return {
+        ...table,
+        id: tableKey,
+        cells: table.cells.map((cell) => ({
+          ...cell,
+          id: `${tableKey}:${cell.row}:${cell.col}`,
+          tableId: tableKey,
+          patchText: cell.text,
+        })),
+      }
+    })
+    return {
+      key,
+      originIndex: slide.index,
+      blank: false,
+      title: slide.title,
+      blocks,
+      tables,
+      notes: slide.notes,
+      otherShapeCount: slide.otherShapeCount,
+    }
+  })
+}
 
 function safeHexColor(value: string): string {
   return /^#[0-9a-fA-F]{6}$/.test(value) ? value.toLowerCase() : '#111827'
@@ -108,6 +193,8 @@ function patchReasonText(reason: PptxPatchReason | undefined): string {
     case 'table-missing':
     case 'cell-missing':
       return '表格结构发生变化，找不到要写回的单元格。'
+    case 'deck-failed':
+      return '幻灯片结构处理失败，请重试。'
     case 'xml-failed':
       return '读取幻灯片内容失败，暂时无法写回。'
     default:
@@ -122,12 +209,14 @@ function patchReasonText(reason: PptxPatchReason | undefined): string {
 export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelProps) {
   const [seed, setSeed] = React.useState<PptxEditorSeed | null>(null)
   const [originalBytes, setOriginalBytes] = React.useState<ArrayBuffer | null>(null)
+  const [slides, setSlides] = React.useState<UiSlide[]>([])
   const [drafts, setDrafts] = React.useState<Record<string, string>>({})
   const [styleDrafts, setStyleDrafts] = React.useState<Record<string, PptxTextStyleState>>({})
-  const [activeSlide, setActiveSlide] = React.useState<number>(1)
+  const [activeSlideKey, setActiveSlideKey] = React.useState<string>('')
   const [loading, setLoading] = React.useState(true)
   const [loadError, setLoadError] = React.useState('')
   const [saving, setSaving] = React.useState(false)
+  const nextSlideKey = React.useRef(1)
 
   React.useEffect(() => {
     let cancelled = false
@@ -135,8 +224,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     setLoadError('')
     setSeed(null)
     setOriginalBytes(null)
+    setSlides([])
+    setActiveSlideKey('')
     setDrafts({})
     setStyleDrafts({})
+    nextSlideKey.current = 1
     void file
       .arrayBuffer()
       .then(async (buffer) => {
@@ -146,9 +238,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           setLoadError(loadReasonText(result.reason))
           return
         }
+        const nextSlides = uiSlidesFromSeed(result)
         setOriginalBytes(buffer)
         setSeed(result)
-        setActiveSlide(result.slides[0]?.index ?? 1)
+        setSlides(nextSlides)
+        setActiveSlideKey(nextSlides[0]?.key ?? '')
       })
       .catch(() => {
         if (!cancelled) setLoadError('读取演示文稿失败，请稍后重试。')
@@ -162,14 +256,15 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
   }, [file])
 
   const active = React.useMemo(
-    () => seed?.slides.find((slide) => slide.index === activeSlide) ?? seed?.slides[0] ?? null,
-    [activeSlide, seed],
+    () => slides.find((slide) => slide.key === activeSlideKey) ?? slides[0] ?? null,
+    [activeSlideKey, slides],
   )
+  const activeIndex = active ? slides.findIndex((slide) => slide.key === active.key) : -1
+  const activeNumber = activeIndex >= 0 ? activeIndex + 1 : 0
 
-  const changedCount = React.useMemo(() => {
-    if (!seed) return 0
+  const contentChangedCount = React.useMemo(() => {
     let count = 0
-    for (const slide of seed.slides) {
+    for (const slide of slides) {
       for (const block of slide.blocks) {
         const textChanged = (drafts[block.id] ?? block.text) !== block.text
         const styleDraft = styleDrafts[block.id]
@@ -183,20 +278,68 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       }
     }
     return count
-  }, [drafts, seed, styleDrafts])
+  }, [drafts, slides, styleDrafts])
+
+  const structuralChanges = React.useMemo(() => {
+    if (!seed) return 0
+    let added = 0
+    const kept: number[] = []
+    for (const slide of slides) {
+      if (slide.blank || slide.copyOfIndex !== undefined) {
+        added += 1
+        continue
+      }
+      if (slide.originIndex !== undefined) kept.push(slide.originIndex)
+    }
+    const keptSet = new Set(kept)
+    const deleted = seed.slides.filter((slide) => !keptSet.has(slide.index)).length
+    const expectedOrder = seed.slides
+      .map((slide) => slide.index)
+      .filter((index) => keptSet.has(index))
+    const reordered = kept.some((value, index) => value !== expectedOrder[index])
+    return added + deleted + (reordered ? 1 : 0)
+  }, [seed, slides])
+
+  const changedCount = contentChangedCount + structuralChanges
+  const structureDirty = structuralChanges > 0
+
+  const slideTitleOf = (slide: UiSlide): string => {
+    const first = slide.blocks[0]
+    const text = first ? (drafts[first.id] ?? first.text) : ''
+    const line = text
+      .split('\n')
+      .find((item) => item.trim())
+      ?.trim()
+    return line || (slide.blank ? '新幻灯片' : slide.title)
+  }
+
+  const slideIsModified = (slide: UiSlide): boolean => {
+    if (slide.blank || slide.copyOfIndex !== undefined) return true
+    const blockChanged = slide.blocks.some((block) => {
+      const styleDraft = styleDrafts[block.id]
+      return (
+        (drafts[block.id] ?? block.text) !== block.text ||
+        (styleDraft ? stylePatchOf(block.style, styleDraft) !== null : false)
+      )
+    })
+    if (blockChanged) return true
+    return slide.tables.some((table) =>
+      table.cells.some((cell) => (drafts[cell.id] ?? cell.text) !== cell.text),
+    )
+  }
 
   const setDraft = (id: string, text: string) => {
     setDrafts((prev) => ({ ...prev, [id]: text }))
   }
 
-  const setBlockStyle = (block: PptxEditableTextBlock, patch: Partial<PptxTextStyleState>) => {
+  const setBlockStyle = (block: UiTextBlock, patch: Partial<PptxTextStyleState>) => {
     setStyleDrafts((prev) => {
       const base = prev[block.id] ?? block.style
       return { ...prev, [block.id]: { ...base, ...patch } }
     })
   }
 
-  const resetBlock = (block: PptxEditableTextBlock) => {
+  const resetBlock = (block: UiTextBlock) => {
     setDrafts((prev) => {
       const next = { ...prev }
       delete next[block.id]
@@ -209,7 +352,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     })
   }
 
-  const resetTable = (table: PptxEditableTable) => {
+  const resetTable = (table: UiTable) => {
     setDrafts((prev) => {
       const next = { ...prev }
       for (const cell of table.cells) delete next[cell.id]
@@ -217,47 +360,249 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     })
   }
 
+  const insertAfterActive = (nextSlide: UiSlide) => {
+    setSlides((prev) => {
+      const index = active ? prev.findIndex((slide) => slide.key === active.key) : prev.length - 1
+      const next = [...prev]
+      next.splice(index + 1, 0, nextSlide)
+      return next
+    })
+    setActiveSlideKey(nextSlide.key)
+  }
+
+  const addBlankSlide = () => {
+    const key = `new-${nextSlideKey.current++}`
+    const nextSlide: UiSlide = {
+      key,
+      blank: true,
+      title: '新幻灯片',
+      notes: null,
+      otherShapeCount: 0,
+      blocks: [
+        {
+          id: `${key}:0`,
+          slideIndex: activeNumber,
+          sourceIndex: 0,
+          name: '标题 1',
+          text: '新幻灯片',
+          paragraphCount: 1,
+          style: BLANK_TITLE_STYLE,
+          patchText: '',
+          patchStyle: BLANK_TITLE_STYLE,
+        },
+        {
+          id: `${key}:1`,
+          slideIndex: activeNumber,
+          sourceIndex: 1,
+          name: '正文 1',
+          text: '',
+          paragraphCount: 1,
+          style: BLANK_BODY_STYLE,
+          patchText: '',
+          patchStyle: BLANK_BODY_STYLE,
+        },
+      ],
+      tables: [],
+    }
+    insertAfterActive(nextSlide)
+  }
+
+  const duplicateSlide = () => {
+    if (!active) return
+    const key = `copy-${nextSlideKey.current++}`
+    const blankCopy = active.blank
+    const copyBlocks: UiTextBlock[] = active.blocks.map((block) => {
+      const currentText = drafts[block.id] ?? block.text
+      const currentStyle = styleDrafts[block.id] ?? block.style
+      return {
+        ...block,
+        id: `${key}:${block.sourceIndex}`,
+        text: currentText,
+        style: currentStyle,
+        patchText: blankCopy ? currentText : block.patchText,
+        patchStyle: blankCopy ? currentStyle : block.patchStyle,
+      }
+    })
+    const copyTables: UiTable[] = active.tables.map((table) => {
+      const tableKey = `${key}:${table.sourceIndex}`
+      return {
+        ...table,
+        id: tableKey,
+        cells: table.cells.map((cell) => {
+          const currentText = drafts[cell.id] ?? cell.text
+          return {
+            ...cell,
+            id: `${tableKey}:${cell.row}:${cell.col}`,
+            tableId: tableKey,
+            text: currentText,
+            patchText: blankCopy ? currentText : cell.patchText,
+          }
+        }),
+      }
+    })
+    const nextSlide: UiSlide = {
+      key,
+      blank: blankCopy,
+      ...(blankCopy ? {} : { copyOfIndex: active.copyOfIndex ?? active.originIndex }),
+      title: active.title,
+      blocks: copyBlocks,
+      tables: copyTables,
+      notes: null,
+      otherShapeCount: active.otherShapeCount,
+    }
+    insertAfterActive(nextSlide)
+  }
+
+  const deleteSlide = () => {
+    if (!active) return
+    if (slides.length <= 1) {
+      toast.error('至少需要保留一张幻灯片。')
+      return
+    }
+    const index = slides.findIndex((slide) => slide.key === active.key)
+    const neighbor = slides[index + 1] ?? slides[index - 1] ?? null
+    setSlides((prev) => prev.filter((slide) => slide.key !== active.key))
+    setDrafts((prev) => {
+      const next = { ...prev }
+      for (const block of active.blocks) delete next[block.id]
+      for (const table of active.tables) {
+        for (const cell of table.cells) delete next[cell.id]
+      }
+      return next
+    })
+    setStyleDrafts((prev) => {
+      const next = { ...prev }
+      for (const block of active.blocks) delete next[block.id]
+      return next
+    })
+    if (neighbor) setActiveSlideKey(neighbor.key)
+  }
+
+  const moveSlide = (direction: -1 | 1) => {
+    if (!active) return
+    const index = slides.findIndex((slide) => slide.key === active.key)
+    const target = index + direction
+    if (index < 0 || target < 0 || target >= slides.length) return
+    setSlides((prev) => {
+      const next = [...prev]
+      const [item] = next.splice(index, 1)
+      if (item) next.splice(target, 0, item)
+      return next
+    })
+  }
+
   const save = async () => {
     if (!originalBytes || !seed || saving) return
-    const textEdits: PptxTextEdit[] = []
-    const cellEdits: PptxTableCellEdit[] = []
-    for (const slide of seed.slides) {
-      for (const block of slide.blocks) {
-        const text = drafts[block.id] ?? block.text
-        const styleDraft = styleDrafts[block.id]
-        const stylePatch = styleDraft ? stylePatchOf(block.style, styleDraft) : null
-        if (text !== block.text || stylePatch) {
-          textEdits.push({
-            slideIndex: block.slideIndex,
-            sourceIndex: block.sourceIndex,
-            text,
-            ...(stylePatch ? { style: stylePatch } : {}),
+    let totalEdits = 0
+    let editsPayload: Parameters<typeof patchPptxEdits>[1]
+    if (structureDirty) {
+      const deck: PptxDeckSlide[] = []
+      for (const slide of slides) {
+        if (slide.blank) {
+          const titleBlock = slide.blocks.find((block) => block.sourceIndex === 0) ?? slide.blocks[0]
+          const bodyBlock = slide.blocks.find((block) => block.sourceIndex === 1) ?? slide.blocks[1]
+          const title = titleBlock ? (drafts[titleBlock.id] ?? titleBlock.text) : ''
+          const body = bodyBlock ? (drafts[bodyBlock.id] ?? bodyBlock.text) : ''
+          const titleStyle = titleBlock
+            ? stylePatchOf(
+                titleBlock.patchStyle,
+                styleDrafts[titleBlock.id] ?? titleBlock.style,
+              )
+            : null
+          const bodyStyle = bodyBlock
+            ? stylePatchOf(bodyBlock.patchStyle, styleDrafts[bodyBlock.id] ?? bodyBlock.style)
+            : null
+          deck.push({
+            kind: 'blank',
+            title,
+            body,
+            ...(titleStyle ? { titleStyle } : {}),
+            ...(bodyStyle ? { bodyStyle } : {}),
           })
+          continue
         }
-      }
-      for (const table of slide.tables) {
-        for (const cell of table.cells) {
-          const text = drafts[cell.id] ?? cell.text
-          if (text !== cell.text) {
-            cellEdits.push({
-              slideIndex: cell.slideIndex,
-              sourceIndex: cell.sourceIndex,
-              row: cell.row,
-              col: cell.col,
-              text,
+        const sourceIndex = slide.copyOfIndex ?? slide.originIndex
+        if (!sourceIndex) continue
+        const textEdits: PptxSlideTextEdit[] = []
+        for (const block of slide.blocks) {
+          const currentText = drafts[block.id] ?? block.text
+          const currentStyle = styleDrafts[block.id] ?? block.style
+          const textChanged = currentText !== block.patchText
+          const stylePatch = stylePatchOf(block.patchStyle, currentStyle)
+          if (textChanged || stylePatch) {
+            textEdits.push({
+              sourceIndex: block.sourceIndex,
+              text: currentText,
+              ...(stylePatch ? { style: stylePatch } : {}),
             })
           }
         }
+        const cellEdits: PptxSlideCellEdit[] = []
+        for (const table of slide.tables) {
+          for (const cell of table.cells) {
+            const currentText = drafts[cell.id] ?? cell.text
+            if (currentText !== cell.patchText) {
+              cellEdits.push({
+                sourceIndex: cell.sourceIndex,
+                row: cell.row,
+                col: cell.col,
+                text: currentText,
+              })
+            }
+          }
+        }
+        totalEdits += textEdits.length + cellEdits.length
+        deck.push({
+          kind: slide.copyOfIndex !== undefined ? 'copy' : 'keep',
+          sourceIndex,
+          ...(textEdits.length > 0 ? { textEdits } : {}),
+          ...(cellEdits.length > 0 ? { cellEdits } : {}),
+        })
       }
+      editsPayload = { deck }
+    } else {
+      const textEdits: PptxTextEdit[] = []
+      const cellEdits: PptxTableCellEdit[] = []
+      for (const slide of slides) {
+        if (slide.originIndex === undefined) continue
+        for (const block of slide.blocks) {
+          const text = drafts[block.id] ?? block.text
+          const styleDraft = styleDrafts[block.id]
+          const stylePatch = styleDraft ? stylePatchOf(block.style, styleDraft) : null
+          if (text !== block.text || stylePatch) {
+            textEdits.push({
+              slideIndex: slide.originIndex,
+              sourceIndex: block.sourceIndex,
+              text,
+              ...(stylePatch ? { style: stylePatch } : {}),
+            })
+          }
+        }
+        for (const table of slide.tables) {
+          for (const cell of table.cells) {
+            const text = drafts[cell.id] ?? cell.text
+            if (text !== cell.text) {
+              cellEdits.push({
+                slideIndex: slide.originIndex,
+                sourceIndex: cell.sourceIndex,
+                row: cell.row,
+                col: cell.col,
+                text,
+              })
+            }
+          }
+        }
+      }
+      totalEdits = textEdits.length + cellEdits.length
+      editsPayload = { textEdits, cellEdits }
     }
-    const totalEdits = textEdits.length + cellEdits.length
-    if (totalEdits === 0) {
+    if (totalEdits === 0 && structuralChanges === 0) {
       toast.error('还没有修改任何内容。')
       return
     }
     setSaving(true)
     try {
-      const result = await patchPptxEdits(originalBytes, { textEdits, cellEdits })
+      const result = await patchPptxEdits(originalBytes, editsPayload)
       if (!result.bytes) {
         toast.error(patchReasonText(result.reason))
         return
@@ -267,7 +612,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       const output = new Blob([copy], { type: PPTX_MIME })
       const outputName = editedFileName(name)
       downloadBlob(output, outputName, { revokeDelayMs: 30_000 })
-      toast.success(`已生成编辑稿：${outputName}（修改 ${totalEdits} 处内容）`)
+      const summary =
+        structuralChanges > 0
+          ? `修改 ${totalEdits} 处内容、调整 ${structuralChanges} 处幻灯片`
+          : `修改 ${totalEdits} 处内容`
+      toast.success(`已生成编辑稿：${outputName}（${summary}）`)
       onSaved?.(output, outputName)
     } catch {
       toast.error('保存失败，请稍后重试。')
@@ -283,8 +632,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           <span className="font-medium text-foreground">编辑演示文稿</span>
           <span className="mx-1.5">·</span>
           <span>
-            按幻灯片修改文本框内容与样式、表格内容，保存后导出为 PPT
-            编辑稿，原文件不被覆盖；图片与版式保持不变。
+            按幻灯片修改文本框内容与样式、表格内容，支持新增、复制、删除与调整顺序；保存后导出为
+            PPT 编辑稿，原文件不被覆盖；图片与版式保持不变。
           </span>
           {changedCount > 0 ? (
             <span className="ml-2 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
@@ -325,30 +674,86 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           </div>
         ) : (
           <>
-            <aside className="w-44 shrink-0 overflow-y-auto border-r border-border bg-background p-2">
-              <div className="mb-2 px-1 text-size-badge text-muted-foreground">
-                幻灯片 {seed?.slides.length ?? 0} 张
+            <aside className="w-52 shrink-0 overflow-y-auto border-r border-border bg-background p-2">
+              <div className="mb-1 px-1 text-size-badge text-muted-foreground">
+                幻灯片 {slides.length} 张
+              </div>
+              <div className="mb-2 flex items-center justify-between gap-0.5 px-1">
+                <Tooltip content="新增空白幻灯片">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={addBlankSlide}
+                    aria-label="新增空白幻灯片"
+                    data-testid="pptx-edit-add-slide"
+                    className="h-7 w-7 p-0"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                  </Button>
+                </Tooltip>
+                <Tooltip content="复制当前幻灯片">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={duplicateSlide}
+                    disabled={!active}
+                    aria-label="复制当前幻灯片"
+                    data-testid="pptx-edit-duplicate-slide"
+                    className="h-7 w-7 p-0"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                  </Button>
+                </Tooltip>
+                <Tooltip content="删除当前幻灯片">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={deleteSlide}
+                    disabled={!active || slides.length <= 1}
+                    aria-label="删除当前幻灯片"
+                    data-testid="pptx-edit-delete-slide"
+                    className="h-7 w-7 p-0"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </Tooltip>
+                <Tooltip content="当前幻灯片上移">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => moveSlide(-1)}
+                    disabled={!active || activeNumber <= 1}
+                    aria-label="当前幻灯片上移"
+                    data-testid="pptx-edit-move-up"
+                    className="h-7 w-7 p-0"
+                  >
+                    <ArrowUp className="h-3.5 w-3.5" />
+                  </Button>
+                </Tooltip>
+                <Tooltip content="当前幻灯片下移">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => moveSlide(1)}
+                    disabled={!active || activeNumber >= slides.length}
+                    aria-label="当前幻灯片下移"
+                    data-testid="pptx-edit-move-down"
+                    className="h-7 w-7 p-0"
+                  >
+                    <ArrowDown className="h-3.5 w-3.5" />
+                  </Button>
+                </Tooltip>
               </div>
               <div className="flex flex-col gap-1">
-                {seed?.slides.map((slide) => {
-                  const modified =
-                    slide.blocks.some((block) => {
-                      const styleDraft = styleDrafts[block.id]
-                      return (
-                        (drafts[block.id] ?? block.text) !== block.text ||
-                        (styleDraft ? stylePatchOf(block.style, styleDraft) !== null : false)
-                      )
-                    }) ||
-                    slide.tables.some((table) =>
-                      table.cells.some((cell) => (drafts[cell.id] ?? cell.text) !== cell.text),
-                    )
-                  const isActive = slide.index === active?.index
+                {slides.map((slide, position) => {
+                  const modified = slideIsModified(slide)
+                  const isActive = slide.key === active?.key
                   return (
                     <button
-                      key={slide.index}
+                      key={slide.key}
                       type="button"
-                      data-testid={`pptx-edit-slide-${slide.index}`}
-                      onClick={() => setActiveSlide(slide.index)}
+                      data-testid={`pptx-edit-slide-${position + 1}`}
+                      onClick={() => setActiveSlideKey(slide.key)}
                       aria-current={isActive ? 'true' : undefined}
                       className={
                         isActive
@@ -357,10 +762,14 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                       }
                     >
                       <span className="mt-0.5 shrink-0 tabular-nums text-size-badge">
-                        {slide.index}
+                        {position + 1}
                       </span>
-                      <span className="min-w-0 flex-1 truncate">{slide.title}</span>
-                      {modified ? (
+                      <span className="min-w-0 flex-1 truncate">{slideTitleOf(slide)}</span>
+                      {slide.blank || slide.copyOfIndex !== undefined ? (
+                        <span className="mt-0.5 shrink-0 rounded bg-primary/10 px-1 text-size-badge text-foreground">
+                          {slide.blank ? '新' : '副本'}
+                        </span>
+                      ) : modified ? (
                         <span
                           className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-primary"
                           aria-hidden
@@ -379,7 +788,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                 <div className="mx-auto flex w-full max-w-4xl flex-col gap-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <div className="text-body font-medium text-foreground">
-                      第 {active.index} 张幻灯片
+                      第 {activeNumber} 张幻灯片
                     </div>
                     <span className="text-size-badge text-muted-foreground">
                       {active.blocks.length === 0 && active.tables.length === 0
@@ -427,7 +836,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                         return (
                           <div
                             key={block.id}
-                            data-testid={`pptx-edit-block-${block.slideIndex}-${block.sourceIndex}`}
+                            data-testid={`pptx-edit-block-${activeNumber}-${block.sourceIndex}`}
                             className="rounded-lg border border-border bg-background p-3"
                           >
                             <div className="mb-1.5 flex items-center justify-between gap-2">
@@ -465,7 +874,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                 }
                                 aria-label={`${block.name} 字号`}
                                 title="字号"
-                                data-testid={`pptx-edit-fontsize-${block.slideIndex}-${block.sourceIndex}`}
+                                data-testid={`pptx-edit-fontsize-${activeNumber}-${block.sourceIndex}`}
                                 className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
                               >
                                 {sizeOptions.map((size) => (
@@ -482,7 +891,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                 aria-label={`${block.name} 加粗`}
                                 aria-pressed={style.bold}
                                 title="加粗"
-                                data-testid={`pptx-edit-bold-${block.slideIndex}-${block.sourceIndex}`}
+                                data-testid={`pptx-edit-bold-${activeNumber}-${block.sourceIndex}`}
                                 className={toggleButtonClass(style.bold)}
                               >
                                 <Bold className="h-3.5 w-3.5" />
@@ -494,7 +903,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                 aria-label={`${block.name} 斜体`}
                                 aria-pressed={style.italic}
                                 title="斜体"
-                                data-testid={`pptx-edit-italic-${block.slideIndex}-${block.sourceIndex}`}
+                                data-testid={`pptx-edit-italic-${activeNumber}-${block.sourceIndex}`}
                                 className={toggleButtonClass(style.italic)}
                               >
                                 <Italic className="h-3.5 w-3.5" />
@@ -508,7 +917,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                 aria-label={`${block.name} 下划线`}
                                 aria-pressed={style.underline}
                                 title="下划线"
-                                data-testid={`pptx-edit-underline-${block.slideIndex}-${block.sourceIndex}`}
+                                data-testid={`pptx-edit-underline-${activeNumber}-${block.sourceIndex}`}
                                 className={toggleButtonClass(style.underline)}
                               >
                                 <Underline className="h-3.5 w-3.5" />
@@ -523,7 +932,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                   aria-label={`${block.name} ${item.label}`}
                                   aria-pressed={style.align === item.value}
                                   title={item.label}
-                                  data-testid={`pptx-edit-align-${item.value}-${block.slideIndex}-${block.sourceIndex}`}
+                                  data-testid={`pptx-edit-align-${item.value}-${activeNumber}-${block.sourceIndex}`}
                                   className={toggleButtonClass(style.align === item.value)}
                                 >
                                   {alignIconOf(item.value)}
@@ -541,7 +950,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                   }
                                   aria-label={`${block.name} 文字颜色`}
                                   title="文字颜色"
-                                  data-testid={`pptx-edit-color-${block.slideIndex}-${block.sourceIndex}`}
+                                  data-testid={`pptx-edit-color-${activeNumber}-${block.sourceIndex}`}
                                   className="h-4 w-4 cursor-pointer border-0 bg-transparent p-0"
                                 />
                                 字色
@@ -551,9 +960,9 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                               value={current}
                               onChange={(event) => setDraft(block.id, event.target.value)}
                               rows={lines}
-                              aria-label={`${active.index} 页 ${block.name} 文本`}
+                              aria-label={`${activeNumber} 页 ${block.name} 文本`}
                               placeholder="输入文本框内容，换行可分段"
-                              data-testid={`pptx-edit-textarea-${block.slideIndex}-${block.sourceIndex}`}
+                              data-testid={`pptx-edit-textarea-${activeNumber}-${block.sourceIndex}`}
                               className="min-h-20 resize-y font-sans text-body leading-6"
                             />
                           </div>
@@ -567,7 +976,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                         return (
                           <div
                             key={table.id}
-                            data-testid={`pptx-edit-table-${table.slideIndex}-${table.sourceIndex}`}
+                            data-testid={`pptx-edit-table-${activeNumber}-${table.sourceIndex}`}
                             className="rounded-lg border border-border bg-background p-3"
                           >
                             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -643,9 +1052,9 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                                   4,
                                                   Math.max(1, current.split('\n').length),
                                                 )}
-                                                aria-label={`${active.index} 页 ${table.name} ${cell.name}`}
+                                                aria-label={`${activeNumber} 页 ${table.name} ${cell.name}`}
                                                 placeholder="输入内容"
-                                                data-testid={`pptx-edit-cell-${cell.slideIndex}-${cell.sourceIndex}-${cell.row}-${cell.col}`}
+                                                data-testid={`pptx-edit-cell-${activeNumber}-${cell.sourceIndex}-${cell.row}-${cell.col}`}
                                                 className="min-h-8 resize-y px-2 py-1 text-label leading-5"
                                               />
                                             </td>

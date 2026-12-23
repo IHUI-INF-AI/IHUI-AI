@@ -6,10 +6,16 @@ import type JSZip from 'jszip'
 import {
   parsePptxVisual,
   type PptxTextShape,
+  type PptxVisualDeck,
   type PptxVisualSlide,
 } from '@/components/media/pptx-visual-parser'
 
 const A_NS = 'http://schemas.openxmlformats.org/drawingml/2006/main'
+const P_NS = 'http://schemas.openxmlformats.org/presentationml/2006/main'
+const R_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+const REL_NS = 'http://schemas.openxmlformats.org/package/2006/relationships'
+const SLIDE_REL_TYPE = `${R_NS}/slide`
+const SLIDE_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.presentationml.slide+xml'
 
 export type PptxEditorReason = 'not-pptx' | 'zip-failed' | 'no-slides'
 export type PptxPatchReason =
@@ -20,6 +26,7 @@ export type PptxPatchReason =
   | 'table-missing'
   | 'cell-missing'
   | 'xml-failed'
+  | 'deck-failed'
 
 export type PptxTextAlign = 'left' | 'center' | 'right' | 'justify'
 
@@ -104,9 +111,40 @@ export interface PptxTableCellEdit {
   readonly text: string
 }
 
+export interface PptxSlideTextEdit {
+  readonly sourceIndex: number
+  readonly text: string
+  readonly style?: PptxTextStyle
+}
+
+export interface PptxSlideCellEdit {
+  readonly sourceIndex: number
+  readonly row: number
+  readonly col: number
+  readonly text: string
+}
+
+export type PptxDeckSlide =
+  | {
+      readonly kind: 'keep' | 'copy'
+      /** 原始文稿中的第几张幻灯片（1 基），复制时以它为源。 */
+      readonly sourceIndex: number
+      readonly textEdits?: readonly PptxSlideTextEdit[]
+      readonly cellEdits?: readonly PptxSlideCellEdit[]
+    }
+  | {
+      readonly kind: 'blank'
+      readonly title: string
+      readonly body?: string
+      readonly titleStyle?: PptxTextStyle
+      readonly bodyStyle?: PptxTextStyle
+    }
+
 export interface PptxContentEdits {
   readonly textEdits?: readonly PptxTextEdit[]
   readonly cellEdits?: readonly PptxTableCellEdit[]
+  /** 整份演示文稿的幻灯片结构计划；提供时按它重建顺序，支持新增、复制、删除与排序。 */
+  readonly deck?: readonly PptxDeckSlide[]
 }
 
 export interface PptxPatchResult {
@@ -400,14 +438,444 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
   return { slides }
 }
 
+function escapeXmlText(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;')
+}
+
+function resolvePartPath(baseDir: string, target: string): string {
+  const parts = baseDir.split('/').filter(Boolean)
+  for (const segment of target.replace(/\\/g, '/').split('/')) {
+    if (!segment || segment === '.') continue
+    if (segment === '..') {
+      parts.pop()
+      continue
+    }
+    parts.push(segment)
+  }
+  return parts.join('/')
+}
+
+function blankParagraphsXml(text: string, sizePt: number, bold: boolean): string {
+  const props = `lang="zh-CN" sz="${Math.round(sizePt * 100)}"${bold ? ' b="1"' : ''}`
+  return text
+    .split('\n')
+    .map((line) => {
+      if (!line) return `<a:p><a:endParaRPr ${props}/></a:p>`
+      const preserve = /^\s|\s$/.test(line) ? ' xml:space="preserve"' : ''
+      return `<a:p><a:r><a:rPr ${props}/><a:t${preserve}>${escapeXmlText(line)}</a:t></a:r></a:p>`
+    })
+    .join('')
+}
+
+function blankShapeXml(
+  id: number,
+  name: string,
+  text: string,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  sizePt: number,
+  bold: boolean,
+): string {
+  return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${escapeXmlText(name)}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${w}" cy="${h}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln></p:spPr><p:txBody><a:bodyPr wrap="square"/><a:lstStyle/>${blankParagraphsXml(text, sizePt, bold)}</p:txBody></p:sp>`
+}
+
+function blankSlideXml(cx: number, cy: number, title: string, body: string): string {
+  const marginX = Math.round(cx * 0.07)
+  const width = Math.round(cx * 0.86)
+  const titleY = Math.round(cy * 0.08)
+  const titleH = Math.round(cy * 0.18)
+  const bodyY = Math.round(cy * 0.32)
+  const bodyH = Math.round(cy * 0.55)
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sld xmlns:a="${A_NS}" xmlns:r="${R_NS}" xmlns:p="${P_NS}"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>${blankShapeXml(2, '标题 1', title, marginX, titleY, width, titleH, 32, true)}${blankShapeXml(3, '正文 1', body, marginX, bodyY, width, bodyH, 18, false)}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`
+}
+
+function buildBlankSlideXml(
+  cx: number,
+  cy: number,
+  title: string,
+  body: string,
+  titleStyle?: PptxTextStyle,
+  bodyStyle?: PptxTextStyle,
+): string | null {
+  const xml = blankSlideXml(cx, cy, title, body)
+  if (!titleStyle && !bodyStyle) return xml
+  const doc = parseXml(xml)
+  if (!doc) return null
+  const spElements = descendants(doc.documentElement, 'sp')
+  const applyOn = (index: number, style?: PptxTextStyle) => {
+    if (!style) return
+    const sp = spElements[index]
+    if (!sp) return
+    const txBody = directChildren(sp, 'txBody')[0]
+    if (txBody) applyTextStyle(doc, txBody, style)
+  }
+  applyOn(0, titleStyle)
+  applyOn(1, bodyStyle)
+  return serializeXml(doc, xml)
+}
+
+function applySlideEdits(
+  doc: Document,
+  textEdits: readonly PptxSlideTextEdit[] | undefined,
+  cellEdits: readonly PptxSlideCellEdit[] | undefined,
+): PptxPatchReason | null {
+  if (textEdits && textEdits.length > 0) {
+    const spElements = descendants(doc.documentElement, 'sp')
+    for (const edit of textEdits) {
+      const sp = spElements[edit.sourceIndex]
+      if (!sp) return 'slide-missing'
+      const txBody = directChildren(sp, 'txBody')[0]
+      if (!txBody) return 'xml-failed'
+      rewriteParagraphTexts(doc, txBody, edit.text)
+      if (edit.style) applyTextStyle(doc, txBody, edit.style)
+    }
+  }
+  if (cellEdits && cellEdits.length > 0) {
+    const frames = descendants(doc.documentElement, 'graphicFrame')
+    for (const edit of cellEdits) {
+      const frame = frames[edit.sourceIndex]
+      if (!frame) return 'table-missing'
+      const table = descendants(frame, 'tbl')[0]
+      if (!table) return 'table-missing'
+      const tr = directChildren(table, 'tr')[edit.row]
+      if (!tr) return 'cell-missing'
+      const tc = directChildren(tr, 'tc')[edit.col]
+      if (!tc) return 'cell-missing'
+      const txBody = directChildren(tc, 'txBody')[0]
+      if (!txBody) return 'cell-missing'
+      rewriteParagraphTexts(doc, txBody, edit.text)
+    }
+  }
+  return null
+}
+
+function filterCopySlideRels(raw: string | undefined): string | undefined {
+  if (!raw) return undefined
+  const doc = parseXml(raw)
+  if (!doc) return undefined
+  for (const rel of descendants(doc.documentElement, 'Relationship')) {
+    const type = rel.getAttribute('Type') ?? ''
+    if (/\/notesSlide$/.test(type) || /\/comments$/.test(type)) {
+      rel.parentNode?.removeChild(rel)
+    }
+  }
+  return serializeXml(doc, raw)
+}
+
+function layoutRelationshipXml(
+  slides: readonly PptxVisualSlide[],
+  relsByIndex: ReadonlyMap<number, string>,
+): string {
+  for (const slide of slides) {
+    const raw = relsByIndex.get(slide.index)
+    if (!raw) continue
+    const doc = parseXml(raw)
+    if (!doc) continue
+    for (const rel of descendants(doc.documentElement, 'Relationship')) {
+      const type = rel.getAttribute('Type') ?? ''
+      if (!/\/slideLayout$/.test(type)) continue
+      const id = rel.getAttribute('Id')
+      const target = rel.getAttribute('Target')
+      if (!id || !target) continue
+      return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${REL_NS}"><Relationship Id="${escapeXmlText(id)}" Type="${escapeXmlText(type)}" Target="${escapeXmlText(target)}"/></Relationships>`
+    }
+  }
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${REL_NS}"/>`
+}
+
+function collectNotesTargets(raw: string | undefined, target: Set<string>): void {
+  if (!raw) return
+  const doc = parseXml(raw)
+  if (!doc) return
+  for (const rel of descendants(doc.documentElement, 'Relationship')) {
+    if (!/\/notesSlide$/.test(rel.getAttribute('Type') ?? '')) continue
+    const path = rel.getAttribute('Target')
+    if (path) target.add(resolvePartPath('ppt/slides', path))
+  }
+}
+
+async function patchPptxDeck(
+  zip: JSZip,
+  deckSlides: readonly PptxDeckSlide[],
+  originalDeck: PptxVisualDeck,
+): Promise<PptxPatchResult> {
+  if (deckSlides.length === 0) return { changed: 0, reason: 'no-slides' }
+  const originalByIndex = new Map(originalDeck.slides.map((slide) => [slide.index, slide]))
+  const originalXmlByIndex = new Map<number, string>()
+  const originalRelsByIndex = new Map<number, string>()
+  for (const slide of originalDeck.slides) {
+    if (!slide.slidePath) continue
+    const xml = await zip.file(slide.slidePath)?.async('string')
+    if (typeof xml === 'string') originalXmlByIndex.set(slide.index, xml)
+    const base = slide.slidePath.slice(slide.slidePath.lastIndexOf('/') + 1)
+    const rels = await zip.file(`ppt/slides/_rels/${base}.rels`)?.async('string')
+    if (typeof rels === 'string') originalRelsByIndex.set(slide.index, rels)
+  }
+
+  let maxSlideNum = 0
+  zip.forEach((path, file) => {
+    if (file.dir) return
+    const match = /^ppt\/slides\/slide(\d+)\.xml$/.exec(path)
+    if (match) maxSlideNum = Math.max(maxSlideNum, Number(match[1]))
+  })
+  let nextSlideNum = maxSlideNum + 1
+  const blankLayoutRels = layoutRelationshipXml(originalDeck.slides, originalRelsByIndex)
+
+  const prepared: { path: string; xml: string; relsXml?: string }[] = []
+  const outputPaths = new Set<string>()
+  const keptOrder: number[] = []
+  let added = 0
+  let contentEdits = 0
+
+  for (const spec of deckSlides) {
+    if (spec.kind === 'blank') {
+      const path = `ppt/slides/slide${nextSlideNum++}.xml`
+      const xml = buildBlankSlideXml(
+        originalDeck.cx,
+        originalDeck.cy,
+        spec.title,
+        spec.body ?? '',
+        spec.titleStyle,
+        spec.bodyStyle,
+      )
+      if (!xml) return { changed: 0, reason: 'xml-failed' }
+      prepared.push({ path, xml, relsXml: blankLayoutRels })
+      outputPaths.add(path)
+      added += 1
+      continue
+    }
+    const source = originalByIndex.get(spec.sourceIndex)
+    const rawXml = originalXmlByIndex.get(spec.sourceIndex)
+    if (!source?.slidePath || rawXml === undefined) {
+      return { changed: 0, reason: 'slide-missing' }
+    }
+    const editCount = (spec.textEdits?.length ?? 0) + (spec.cellEdits?.length ?? 0)
+    let xml = rawXml
+    if (editCount > 0) {
+      const doc = parseXml(rawXml)
+      if (!doc) return { changed: 0, reason: 'xml-failed' }
+      const error = applySlideEdits(doc, spec.textEdits, spec.cellEdits)
+      if (error) return { changed: 0, reason: error }
+      xml = serializeXml(doc, rawXml)
+      contentEdits += editCount
+    }
+    if (spec.kind === 'keep') {
+      if (outputPaths.has(source.slidePath)) return { changed: 0, reason: 'deck-failed' }
+      prepared.push({ path: source.slidePath, xml })
+      outputPaths.add(source.slidePath)
+      keptOrder.push(spec.sourceIndex)
+    } else {
+      const path = `ppt/slides/slide${nextSlideNum++}.xml`
+      const relsXml = filterCopySlideRels(originalRelsByIndex.get(spec.sourceIndex))
+      prepared.push({ path, xml, ...(relsXml !== undefined ? { relsXml } : {}) })
+      outputPaths.add(path)
+      added += 1
+    }
+  }
+
+  const removedPaths = originalDeck.slides
+    .map((slide) => slide.slidePath)
+    .filter((path): path is string => !!path && !outputPaths.has(path))
+  const candidateNotes = new Set<string>()
+  for (const slide of originalDeck.slides) {
+    if (slide.slidePath && removedPaths.includes(slide.slidePath)) {
+      collectNotesTargets(originalRelsByIndex.get(slide.index), candidateNotes)
+    }
+  }
+  for (const path of removedPaths) {
+    zip.remove(path)
+    const base = path.slice(path.lastIndexOf('/') + 1)
+    zip.remove(`ppt/slides/_rels/${base}.rels`)
+  }
+
+  for (const item of prepared) {
+    zip.file(item.path, item.xml)
+    if (item.relsXml !== undefined) {
+      const base = item.path.slice(item.path.lastIndexOf('/') + 1)
+      zip.file(`ppt/slides/_rels/${base}.rels`, item.relsXml)
+    }
+  }
+
+  const referencedNotes = new Set<string>()
+  for (const path of Object.keys(zip.files)) {
+    if (!/^ppt\/slides\/_rels\/[^/]+\.rels$/.test(path)) continue
+    const raw = await zip.file(path)?.async('string')
+    collectNotesTargets(raw, referencedNotes)
+  }
+  const removedParts = new Set(removedPaths)
+  for (const notePath of candidateNotes) {
+    if (referencedNotes.has(notePath)) continue
+    if (zip.file(notePath)) {
+      zip.remove(notePath)
+      removedParts.add(notePath)
+    }
+    const base = notePath.slice(notePath.lastIndexOf('/') + 1)
+    const noteRels = `ppt/notesSlides/_rels/${base}.rels`
+    if (zip.file(noteRels)) zip.remove(noteRels)
+  }
+
+  const presEntry = zip.file('ppt/presentation.xml')
+  if (!presEntry) return { changed: 0, reason: 'deck-failed' }
+  const presRaw = await presEntry.async('string')
+  const presDoc = parseXml(presRaw)
+  if (!presDoc) return { changed: 0, reason: 'xml-failed' }
+
+  const relsEntry = zip.file('ppt/_rels/presentation.xml.rels')
+  const relsRaw = relsEntry
+    ? await relsEntry.async('string')
+    : `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${REL_NS}"/>`
+  const relsDoc = parseXml(relsRaw)
+  if (!relsDoc) return { changed: 0, reason: 'xml-failed' }
+  const usedRids = new Set<string>()
+  for (const rel of descendants(relsDoc.documentElement, 'Relationship')) {
+    const type = rel.getAttribute('Type') ?? ''
+    if (type === SLIDE_REL_TYPE || /\/slide$/.test(type)) {
+      rel.parentNode?.removeChild(rel)
+      continue
+    }
+    const id = rel.getAttribute('Id')
+    if (id) usedRids.add(id)
+  }
+  let nextRidNum = 1
+  const allocateRid = (): string => {
+    while (usedRids.has(`rId${nextRidNum}`)) nextRidNum += 1
+    const rid = `rId${nextRidNum}`
+    usedRids.add(rid)
+    return rid
+  }
+  const outputRids: string[] = []
+  for (const item of prepared) {
+    const rid = allocateRid()
+    outputRids.push(rid)
+    const rel = relsDoc.createElementNS(REL_NS, 'Relationship')
+    rel.setAttribute('Id', rid)
+    rel.setAttribute('Type', SLIDE_REL_TYPE)
+    rel.setAttribute('Target', item.path.startsWith('ppt/') ? item.path.slice(4) : item.path)
+    relsDoc.documentElement.appendChild(rel)
+  }
+
+  const root = presDoc.documentElement
+  const existingList = Array.from(root.children).find((el) => el.localName === 'sldIdLst')
+  const sldIdLst = existingList ?? presDoc.createElementNS(P_NS, 'p:sldIdLst')
+  if (!existingList) {
+    const before = Array.from(root.children).find((el) =>
+      [
+        'sldSz',
+        'notesSz',
+        'smartTags',
+        'embeddedFontLst',
+        'custShowLst',
+        'photoAlbum',
+        'custDataLst',
+        'kinsoku',
+        'defaultTextStyle',
+        'modifyVerifier',
+        'extLst',
+      ].includes(el.localName),
+    )
+    if (before) root.insertBefore(sldIdLst, before)
+    else root.appendChild(sldIdLst)
+  }
+  while (sldIdLst.firstChild) sldIdLst.removeChild(sldIdLst.firstChild)
+  prepared.forEach((_, index) => {
+    const el = presDoc.createElementNS(P_NS, 'p:sldId')
+    el.setAttribute('id', String(256 + index))
+    el.setAttributeNS(R_NS, 'r:id', outputRids[index] ?? '')
+    sldIdLst.appendChild(el)
+  })
+  zip.file('ppt/_rels/presentation.xml.rels', serializeXml(relsDoc, relsRaw))
+  zip.file('ppt/presentation.xml', serializeXml(presDoc, presRaw))
+
+  const ctEntry = zip.file('[Content_Types].xml')
+  if (ctEntry) {
+    const ctRaw = await ctEntry.async('string')
+    const ctDoc = parseXml(ctRaw)
+    if (ctDoc) {
+      for (const override of descendants(ctDoc.documentElement, 'Override')) {
+        const partName = override.getAttribute('PartName') ?? ''
+        if (removedParts.has(partName.replace(/^\//, ''))) {
+          override.parentNode?.removeChild(override)
+        }
+      }
+      const existing = new Set(
+        descendants(ctDoc.documentElement, 'Override').map(
+          (override) => override.getAttribute('PartName') ?? '',
+        ),
+      )
+      for (const item of prepared) {
+        const partName = `/${item.path}`
+        if (existing.has(partName)) continue
+        const override = ctDoc.createElementNS(
+          'http://schemas.openxmlformats.org/package/2006/content-types',
+          'Override',
+        )
+        override.setAttribute('PartName', partName)
+        override.setAttribute('ContentType', SLIDE_CONTENT_TYPE)
+        ctDoc.documentElement.appendChild(override)
+        existing.add(partName)
+      }
+      zip.file('[Content_Types].xml', serializeXml(ctDoc, ctRaw))
+    }
+  }
+
+  let reordered = false
+  const keptSet = new Set(keptOrder)
+  const expectedKeptOrder = originalDeck.slides
+    .map((slide) => slide.index)
+    .filter((index) => keptSet.has(index))
+  reordered = keptOrder.some((value, index) => value !== expectedKeptOrder[index])
+  const changed = contentEdits + added + removedPaths.length + (reordered ? 1 : 0)
+
+  try {
+    const bytes = await zip.generateAsync({
+      type: 'uint8array',
+      compression: 'DEFLATE',
+      compressionOptions: { level: 6 },
+    })
+    return { bytes, changed }
+  } catch {
+    return { changed: 0, reason: 'zip-failed' }
+  }
+}
+
 /**
  * 把文本框与表格单元格编辑写回 pptx：保留段落属性与首个 run 的字体样式，
- * 不重写图片/版式等其他包内容。
+ * 不重写图片/版式等其他包内容。传入 deck 时按幻灯片结构计划重建顺序，
+ * 支持新增空白页、复制、删除与调整顺序。
  */
 export async function patchPptxEdits(
   buffer: ArrayBuffer,
   edits: PptxContentEdits,
 ): Promise<PptxPatchResult> {
+  if (edits.deck) {
+    let originalDeck: PptxVisualDeck
+    try {
+      originalDeck = await parsePptxVisual(buffer)
+    } catch {
+      return { changed: 0, reason: 'zip-failed' }
+    }
+    if (originalDeck.slides.length === 0) return { changed: 0, reason: 'no-slides' }
+    let JSZipCtor: typeof JSZip
+    try {
+      JSZipCtor = await loadZip()
+    } catch {
+      return { changed: 0, reason: 'zip-failed' }
+    }
+    let zip: JSZip
+    try {
+      zip = await JSZipCtor.loadAsync(buffer)
+    } catch {
+      return { changed: 0, reason: 'zip-failed' }
+    }
+    return patchPptxDeck(zip, edits.deck, originalDeck)
+  }
   const textEdits = edits.textEdits ?? []
   const cellEdits = edits.cellEdits ?? []
   const totalEdits = textEdits.length + cellEdits.length

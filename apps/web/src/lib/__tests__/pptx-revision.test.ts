@@ -98,6 +98,51 @@ async function makePptx(): Promise<ArrayBuffer> {
   return zip.generateAsync({ type: 'arraybuffer' })
 }
 
+async function makeStructuralPptx(): Promise<ArrayBuffer> {
+  const zip = new JSZip()
+  zip.file(
+    '[Content_Types].xml',
+    `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+      <Default Extension="xml" ContentType="application/xml"/>
+      <Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>
+      <Override PartName="/ppt/slides/slide1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>
+      <Override PartName="/ppt/slides/slide2.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>
+      <Override PartName="/ppt/notesSlides/notesSlide1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml"/>
+    </Types>`,
+  )
+  zip.file(
+    'ppt/presentation.xml',
+    `<p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"
+      xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+      <p:sldIdLst><p:sldId id="256" r:id="rId1"/><p:sldId id="257" r:id="rId2"/></p:sldIdLst>
+      <p:sldSz cx="12192000" cy="6858000"/>
+    </p:presentation>`,
+  )
+  zip.file(
+    'ppt/_rels/presentation.xml.rels',
+    `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+      <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide1.xml"/>
+      <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide2.xml"/>
+      <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/presProps" Target="presProps.xml"/>
+    </Relationships>`,
+  )
+  zip.file('ppt/presProps.xml', '<p:presentationPr xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"/>')
+  zip.file(
+    'ppt/slides/slide1.xml',
+    slideXml(`${textShapeXml(2, '标题 1', '旧标题', 3600)}${textShapeXml(3, '正文 1', '旧正文')}`),
+  )
+  zip.file(
+    'ppt/slides/_rels/slide1.xml.rels',
+    `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+      <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>
+      <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesSlide" Target="../notesSlides/notesSlide1.xml"/>
+    </Relationships>`,
+  )
+  zip.file('ppt/slides/slide2.xml', slideXml(textShapeXml(2, '正文 1', '第二页内容')))
+  zip.file('ppt/notesSlides/notesSlide1.xml', '<p:notes xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"/>')
+  return zip.generateAsync({ type: 'arraybuffer' })
+}
+
 describe('pptx-revision', () => {
   it('提取每页文本框与段落文本，缺失文本框时用默认名兜底', async () => {
     const seed = await extractPptxEditorSeed(await makePptx())
@@ -296,6 +341,125 @@ describe('pptx-revision', () => {
       cellEdits: [{ slideIndex: 1, sourceIndex: 0, row: 0, col: 9, text: '不存在' }],
     })
     expect(noCol.reason).toBe('cell-missing')
+  })
+
+  it('复制幻灯片并调整顺序，复制页可单独改名与改样式且保留版式关系', async () => {
+    const original = await makeStructuralPptx()
+    const result = await patchPptxEdits(original, {
+      deck: [
+        {
+          kind: 'copy',
+          sourceIndex: 1,
+          textEdits: [
+            {
+              sourceIndex: 0,
+              text: '复制后的标题',
+              style: { bold: false, align: 'center' },
+            },
+          ],
+        },
+        { kind: 'keep', sourceIndex: 2 },
+        { kind: 'keep', sourceIndex: 1 },
+      ],
+    })
+    expect(result.reason).toBeUndefined()
+    expect(result.changed).toBeGreaterThan(0)
+    const deck = await parsePptxVisual(result.bytes!.buffer as ArrayBuffer)
+    expect(deck.slides).toHaveLength(3)
+    const copiedTitle = deck.slides[0]?.shapes[0]
+    expect(copiedTitle?.kind).toBe('text')
+    if (copiedTitle?.kind !== 'text') return
+    expect(copiedTitle.paragraphs[0]?.runs[0]?.text).toBe('复制后的标题')
+    expect(copiedTitle.paragraphs[0]?.runs[0]).toMatchObject({
+      bold: false,
+      sizePt: 36,
+    })
+    expect(copiedTitle.paragraphs[0]?.align).toBe('center')
+    expect(deck.slides[1]?.shapes[0]?.kind === 'text' && deck.slides[1].shapes[0].paragraphs[0]?.runs[0]?.text).toBe('第二页内容')
+    expect(deck.slides[2]?.shapes[0]?.kind === 'text' && deck.slides[2].shapes[0].paragraphs[0]?.runs[0]?.text).toBe('旧标题')
+
+    const zip = await JSZip.loadAsync(result.bytes!)
+    const presXml = await zip.file('ppt/presentation.xml')!.async('string')
+    const presRels = await zip.file('ppt/_rels/presentation.xml.rels')!.async('string')
+    const orderedTargets = [...presXml.matchAll(/<p:sldId[^>]*r:id="([^"]+)"/g)].map((match) => {
+      const rid = match[1] ?? ''
+      const rel = new RegExp(`<Relationship[^>]*Id="${rid}"[^>]*Target="([^"]+)"`).exec(presRels)
+      return rel?.[1]
+    })
+    expect(orderedTargets).toEqual([
+      'slides/slide3.xml',
+      'slides/slide2.xml',
+      'slides/slide1.xml',
+    ])
+    expect(presRels).toContain('Target="slides/slide3.xml"')
+    expect(presRels).toContain('Target="presProps.xml"')
+    const copyRels = await zip.file('ppt/slides/_rels/slide3.xml.rels')!.async('string')
+    expect(copyRels).toContain('slideLayout1.xml')
+    expect(copyRels).not.toContain('notesSlide')
+    const contentTypes = await zip.file('[Content_Types].xml')!.async('string')
+    expect(contentTypes).toContain('/ppt/slides/slide3.xml')
+  })
+
+  it('新增空白幻灯片并删除原页，生成可编辑标题正文且清理已删页面与备注', async () => {
+    const original = await makeStructuralPptx()
+    const result = await patchPptxEdits(original, {
+      deck: [
+        {
+          kind: 'blank',
+          title: '季度复盘',
+          body: '第一行\n第二行',
+          titleStyle: { color: '#C00000', align: 'center', fontSizePt: 28 },
+          bodyStyle: { fontSizePt: 20 },
+        },
+        { kind: 'keep', sourceIndex: 2 },
+      ],
+    })
+    expect(result.reason).toBeUndefined()
+    const deck = await parsePptxVisual(result.bytes!.buffer as ArrayBuffer)
+    expect(deck.slides).toHaveLength(2)
+    const title = deck.slides[0]?.shapes[0]
+    expect(title?.kind).toBe('text')
+    if (title?.kind !== 'text') return
+    expect(title.paragraphs[0]?.runs[0]).toMatchObject({
+      text: '季度复盘',
+      color: '#C00000',
+      sizePt: 28,
+    })
+    expect(title.paragraphs[0]?.align).toBe('center')
+    const body = deck.slides[0]?.shapes[1]
+    expect(body?.kind).toBe('text')
+    if (body?.kind !== 'text') return
+    expect(body.paragraphs.map((p) => p.runs[0]?.text)).toEqual(['第一行', '第二行'])
+    expect(body.paragraphs[0]?.runs[0]?.sizePt).toBe(20)
+    expect(deck.slides[1]?.shapes[0]?.kind === 'text' && deck.slides[1].shapes[0].paragraphs[0]?.runs[0]?.text).toBe('第二页内容')
+
+    const zip = await JSZip.loadAsync(result.bytes!)
+    expect(zip.file('ppt/slides/slide1.xml')).toBeNull()
+    expect(zip.file('ppt/slides/_rels/slide1.xml.rels')).toBeNull()
+    expect(zip.file('ppt/notesSlides/notesSlide1.xml')).toBeNull()
+    const contentTypes = await zip.file('[Content_Types].xml')!.async('string')
+    expect(contentTypes).not.toContain('/ppt/slides/slide1.xml')
+    expect(contentTypes).not.toContain('/ppt/notesSlides/notesSlide1.xml')
+    expect(contentTypes).toContain('/ppt/slides/slide3.xml')
+    const presXml = await zip.file('ppt/presentation.xml')!.async('string')
+    expect(presXml.match(/<p:sldId\b/g)).toHaveLength(2)
+  })
+
+  it('结构计划为空、源页缺失或重复保留同一页时返回可读原因', async () => {
+    const original = await makeStructuralPptx()
+    const empty = await patchPptxEdits(original, { deck: [] })
+    expect(empty.reason).toBe('no-slides')
+    const missing = await patchPptxEdits(original, {
+      deck: [{ kind: 'keep', sourceIndex: 9 }],
+    })
+    expect(missing.reason).toBe('slide-missing')
+    const duplicate = await patchPptxEdits(original, {
+      deck: [
+        { kind: 'keep', sourceIndex: 1 },
+        { kind: 'keep', sourceIndex: 1 },
+      ],
+    })
+    expect(duplicate.reason).toBe('deck-failed')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
