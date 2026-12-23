@@ -140,7 +140,8 @@ export function TextField({
         inShell
           ? { borderWidth: 0, borderColor: 'transparent', backgroundColor: 'transparent' }
           : null,
-        !inShell && focused ? { borderColor: invalid ? tk.line.danger : tk.line.focus } : null,
+        !inShell && focused && !invalid ? { borderColor: tk.line.focus } : null,
+        !inShell && focused && invalid ? { borderColor: tk.line.danger } : null,
         !inShell && focused ? focusedStyle : null,
       ]}
       onFocus={(e) => {
