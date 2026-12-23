@@ -382,6 +382,8 @@ module.exports = ({ config }) => {
       // 唯一合法自动化手段是 AccessibilityService —— 由用户一次性在系统设置启用,之后代点确认。
       // 服务只认安装器包名 + 界面出现本应用名,装别的 App 一律不碰(见插件头注的安全边界)。
       './plugins/withAutoInstaller.cjs',
+      // 原生多路 Range APK 下载器(2026-12-23 立):数据不进 JS 桥,8~12 路独立连接把手机 Wi-Fi 吃满
+      './plugins/withApkRangeDownloader.cjs',
       // 全局统一字体:对齐历史 Uniapp 项目 AlimamaFangYuanTi(2026-08-13 立,H19)
       // 字体文件:assets/fonts/AlimamaFangYuanTiVF-Thin.ttf
       // build-time linking,font-family 名称取字体内部 PostScript name

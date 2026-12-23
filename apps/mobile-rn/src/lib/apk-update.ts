@@ -48,6 +48,7 @@ import {
   type ApkLegId,
 } from './apk-download-legs'
 import { downloadApkParts } from './multipart-download'
+import { downloadApkFromNpmMirror, fetchNpmLatestApkVersion, versionCodeFromVersion, NPM_MIRROR_CONCURRENCY } from './npm-mirror-download'
 
 import { openExternal } from '@ihui/ui-native/open-external'
 export type ApkUpdateState =
@@ -343,6 +344,56 @@ export function canInstallInApp(): boolean {
  * 检查是否有更新的 APK。并发去重(同 ota-update 的 inFlight 口径)。
  * @returns 结束时的状态,不抛异常。
  */
+/** 进入 available 的公共收口:服务端链路与 npm 镜像发现链路共用,避免两份字段漂移。 */
+function patchAvailableUpdate(input: {
+  latestVersion: string
+  downloadUrl: string | null
+  releaseNotes: string | null
+  forceUpdate: boolean
+}): ApkUpdateState {
+  patch({
+    state: 'available',
+    latestVersion: input.latestVersion,
+    downloadUrl: input.downloadUrl,
+    releaseNotes: input.releaseNotes,
+    forceUpdate: input.forceUpdate,
+    progress: 0,
+    downloadedBytes: 0,
+    totalBytes: 0,
+    bytesPerSecond: 0,
+    connections: 1,
+    fileUri: null,
+    installMode: null,
+    // 新一轮更新复位一次性关闭,与 ota-update 的 ready 分支同语义
+    dismissed: false,
+  })
+  return 'available'
+}
+
+/**
+ * npm 镜像发现更新时的可用地址(2026-12-23 立):版本号按 app-version-code 同式换算 versionCode,
+ * 拼成自建快源版本化直链;下载时 npm 镜像腿只把这条 URL 当「前几片对冲源」,
+ * 文件未部署/版本不符会 404 后立刻改走 npmmirror,不会混入别的版本字节。
+ */
+function npmMirrorAvailableState(npmVersion: string): ApkUpdateState | null {
+  const buildNumber = versionCodeFromVersion(npmVersion)
+  const fastUrl = buildSelfHostedApkUrl(npmVersion, buildNumber)
+  const hasUpdate = decideHasUpdate({
+    serverHasUpdate: true,
+    latestVersion: npmVersion,
+    currentVersion: store.currentVersion,
+    latestBuildNumber: buildNumber,
+    currentBuildNumber: APP_BUILD_NUMBER,
+  })
+  if (!hasUpdate || !fastUrl) return null
+  return patchAvailableUpdate({
+    latestVersion: npmVersion,
+    downloadUrl: fastUrl,
+    releaseNotes: null,
+    forceUpdate: false,
+  })
+}
+
 export function checkApkUpdate(): Promise<ApkUpdateState> {
   if (inFlightCheck) return inFlightCheck
   inFlightCheck = runCheck().finally(() => {
@@ -363,6 +414,16 @@ async function runCheck(): Promise<ApkUpdateState> {
     return 'unsupported'
   }
   patch({ state: 'checking', lastError: null, lastCheckedAt: Date.now() })
+
+  let apiData: {
+    latestVersion?: string | null
+    latestBuildNumber?: number | null
+    hasUpdate?: boolean
+    downloadUrl?: string | null
+    releaseNotes?: string | null
+    forceUpdate?: boolean
+  } | null = null
+  let apiError: string | null = null
   try {
     const res = await checkAppVersion({
       version: store.currentVersion,
@@ -370,57 +431,62 @@ async function runCheck(): Promise<ApkUpdateState> {
       // 2026-12-09:把原生 versionCode 一并上报,服务端按 build 比较(不再单靠版本字符串)
       ...(APP_BUILD_NUMBER === null ? {} : { buildNumber: APP_BUILD_NUMBER }),
     })
-    if (!res.success) {
-      patch({ state: 'error', lastError: res.error ?? '版本检查失败' })
-      return 'error'
-    }
-    const data = res.data
-    const latestVersion = typeof data.latestVersion === 'string' ? data.latestVersion : null
+    if (res.success) apiData = res.data
+    else apiError = res.error ?? '版本检查失败'
+  } catch (e) {
+    apiError = toUserFriendlyMessage(e)
+  }
+
+  if (apiData) {
+    const latestVersion = typeof apiData.latestVersion === 'string' ? apiData.latestVersion : null
     const latestBuildNumber =
-      typeof data.latestBuildNumber === 'number' ? data.latestBuildNumber : null
+      typeof apiData.latestBuildNumber === 'number' ? apiData.latestBuildNumber : null
     const hasUpdate = decideHasUpdate({
-      serverHasUpdate: data.hasUpdate !== false,
+      serverHasUpdate: apiData.hasUpdate !== false,
       latestVersion,
       currentVersion: store.currentVersion,
       latestBuildNumber,
       currentBuildNumber: APP_BUILD_NUMBER,
     })
-    if (!hasUpdate) {
-      patch({
-        state: 'up-to-date',
+    if (hasUpdate) {
+      const serverDownloadUrl =
+        typeof apiData.downloadUrl === 'string' ? apiData.downloadUrl : null
+      // 2026-12-18:版本号 + 构建号齐全时,优先改写成生产服务器自建直出的版本化 APK。
+      // 2026-12-23 根治:不再要求服务端一定下发 downloadUrl —— 构建号是服务端必返字段,
+      // 只要版本号 + 构建号齐全就直连 fast;服务端地址只是拼不出来时的退路。
+      const fastDownloadUrl = buildSelfHostedApkUrl(latestVersion, latestBuildNumber)
+      return patchAvailableUpdate({
         latestVersion: latestVersion ?? store.currentVersion,
-        downloadUrl: null,
-        releaseNotes: null,
-        forceUpdate: false,
+        downloadUrl: fastDownloadUrl ?? serverDownloadUrl,
+        releaseNotes: typeof apiData.releaseNotes === 'string' ? apiData.releaseNotes : null,
+        forceUpdate: apiData.forceUpdate === true,
       })
-      return 'up-to-date'
     }
-    const serverDownloadUrl = typeof data.downloadUrl === 'string' ? data.downloadUrl : null
-    // 2026-12-18:版本号 + 构建号齐全时,优先改写成生产服务器自建直出的版本化 APK。
-    // 2026-12-23 根治:不再要求服务端一定下发 downloadUrl —— 构建号是服务端必返字段,
-    // 只要版本号 + 构建号齐全就直连 fast;服务端地址只是拼不出来时的退路。
-    const fastDownloadUrl = buildSelfHostedApkUrl(latestVersion, latestBuildNumber)
+    // 服务端说已最新时再问一次 npm 镜像 latest:生产 app-version 元数据有缓存或尚未登记,
+    // 而安装包已经发上 npmmirror CDN 时,仍能发现更新(纯客户端读取,不依赖管理后台)。
+    const npmLatest = await fetchNpmLatestApkVersion()
+    if (npmLatest) {
+      const npmState = npmMirrorAvailableState(npmLatest)
+      if (npmState) return npmState
+    }
     patch({
-      state: 'available',
-      latestVersion,
-      downloadUrl: fastDownloadUrl ?? serverDownloadUrl,
-      releaseNotes: typeof data.releaseNotes === 'string' ? data.releaseNotes : null,
-      forceUpdate: data.forceUpdate === true,
-      progress: 0,
-      downloadedBytes: 0,
-      totalBytes: 0,
-      bytesPerSecond: 0,
-      connections: 1,
-      fileUri: null,
-      installMode: null,
-      // 新一轮更新复位一次性关闭,与 ota-update 的 ready 分支同语义
-      dismissed: false,
+      state: 'up-to-date',
+      latestVersion: latestVersion ?? store.currentVersion,
+      downloadUrl: null,
+      releaseNotes: null,
+      forceUpdate: false,
     })
-    return 'available'
-  } catch (e) {
-    patch({ state: 'error', lastError: toUserFriendlyMessage(e) })
-    return 'error'
+    return 'up-to-date'
   }
+
+  // 服务端接口不可用时,npm 镜像若已有更新版本仍可完成更新检查与下载(镜像元数据是公开只读)。
+  const npmLatest = await fetchNpmLatestApkVersion()
+  if (npmLatest) {
+    const npmState = npmMirrorAvailableState(npmLatest)
+    if (npmState) return npmState
+  }
+  patch({ state: 'error', lastError: apiError ?? '版本检查失败' })
+  return 'error'
 }
 
 // =============================================================================
@@ -894,6 +960,56 @@ async function downloadApkHybridLeg(primaryUrl: string, version: string): Promis
 }
 
 /**
+ * npm 镜像 CDN 加速腿(2026-12-23 立):把 APK 按 768KB 切片从 npmmirror 32 路 Range 拉回,
+ * 前 4 片与自建快源并行对冲,快源慢/失败自动回镜像。12 路 1.5MB 真机实测 14.7MB/s(单连接
+ * 被 CDN 限流),32 路 × 768KB 是吃满手机 Wi-Fi 链路的主力腿;失败由 downloadApk 无缝回退旧混合腿。
+ */
+async function downloadApkNpmMirrorLeg(primaryUrl: string, version: string): Promise<string> {
+  const target = apkFileUri(version)
+  if (!target) throw new Error('设备没有可写的缓存目录')
+  const cancellation = new DownloadCancellation()
+  activeDownload = { kind: 'parts', cancellation }
+  const startedAt = Date.now()
+  try {
+    const result = await downloadApkFromNpmMirror({
+      version,
+      uri: target,
+      fastUrl: isSelfHostedApkDownloadUrl(primaryUrl) ? primaryUrl : null,
+      concurrency: NPM_MIRROR_CONCURRENCY,
+      cancellation,
+      onProgress: (p) => {
+        const elapsedMs = Math.max(1, Date.now() - startedAt)
+        patch({
+          progress:
+            p.totalBytes > 0 ? Math.min(100, Math.round((p.downloadedBytes / p.totalBytes) * 100)) : 0,
+          downloadedBytes: p.downloadedBytes,
+          totalBytes: p.totalBytes,
+          bytesPerSecond:
+            p.downloadedBytes > 0 ? Math.round((p.downloadedBytes / elapsedMs) * 1000) : 0,
+          connections: p.connections,
+        })
+      },
+    })
+    const elapsedMs = Math.max(1, Date.now() - startedAt)
+    const host = result.sources.join(' + ') || 'cdn.npmmirror.com'
+    const speed = Math.round((result.bytes / elapsedMs) * 1000)
+    console.log(
+      `[apk-update] npm-mirror ok bytes=${result.bytes} elapsedMs=${elapsedMs} bytesPerSec=${speed} sources=${host}`,
+    )
+    patch({
+      finalBytesPerSecond: speed,
+      finalElapsedMs: elapsedMs,
+      sourceHost: host,
+    })
+    return result.uri
+  } finally {
+    if (activeDownload?.kind === 'parts' && activeDownload.cancellation === cancellation) {
+      activeDownload = null
+    }
+  }
+}
+
+/**
  * 下载 APK:自建国内直出源(原生单流直写盘) → Gitee 多分片(16 路) → 服务端主腿 → Gitee 单文件。
  *
  * 2026-12-18 零成本方案:生产服务器自带 cdn-server 直接托管版本化 APK,边缘内存直出
@@ -907,9 +1023,33 @@ async function downloadApk(
   primaryUrl: string,
   version: string,
 ): Promise<{ uri: string; url: string }> {
+  const target = apkFileUri(version)
+  if (!target) throw new Error('设备没有可写的缓存目录')
+  // 第一优先:npm 国内镜像 CDN 32 路分片 + 自建快源并行对冲(2026-12-23 立)。
+  // 镜像包未同步/不可达时立刻回退下面已真机验过的「快源 + Gitee」混合腿,不阻塞更新。
+  patch({
+    downloadLeg: 'site',
+    connections: NPM_MIRROR_CONCURRENCY,
+    sourceHost: isSelfHostedApkDownloadUrl(primaryUrl)
+      ? 'cdn.npmmirror.com + fast.aizhs.top'
+      : 'cdn.npmmirror.com',
+  })
+  try {
+    const uri = await downloadApkNpmMirrorLeg(primaryUrl, version)
+    return { uri, url: primaryUrl }
+  } catch (e) {
+    if (e instanceof DownloadCancelledError) throw e
+    patch({
+      progress: 0,
+      downloadedBytes: 0,
+      totalBytes: 0,
+      bytesPerSecond: 0,
+      connections: 0,
+      sourceHost: '',
+    })
+  }
+
   if (isSelfHostedApkDownloadUrl(primaryUrl)) {
-    const target = apkFileUri(version)
-    if (!target) throw new Error('设备没有可写的缓存目录')
     // 第一步:快腿原生 Range 前缀 + Gitee 分片并发(两条独立链路上限叠加,目标吃满家庭宽带)
     patch({
       downloadLeg: 'site',
