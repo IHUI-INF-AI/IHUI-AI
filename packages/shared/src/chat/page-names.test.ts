@@ -80,7 +80,7 @@ describe('pageNameFromPath', () => {
     expect(PAGE_NAMES['/checkin']).toBe('签到助手')
     expect(PAGE_NAMES['/groups']).toBe('我的群组')
     expect(PAGE_NAMES['/invitations']).toBe('邀请有奖')
-    expect(PAGE_NAMES['/subscriptions']).toBe('我的关注')
+    expect(PAGE_NAMES['/subscriptions']).toBe('我的订阅')
     expect(PAGE_NAMES['/a2a']).toBe('智能体互联')
   })
 

@@ -252,7 +252,7 @@ export const PAGE_NAMES: Record<string, string> = {
   '/assets': '资产',
   '/design': '设计',
   '/pricing': '价格方案',
-  '/subscriptions': '我的关注',
+  '/subscriptions': '我的订阅',
   '/settings/billing': '账单与发票',
   '/refund': '退款',
   '/earnings': '收益',

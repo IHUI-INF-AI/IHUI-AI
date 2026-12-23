@@ -22923,7 +22923,7 @@
     "aiNewsDesk": "AI 情报台",
     "techBlog": "技术博客",
     "aiArticles": "AI 技术文章",
-    "subscriptionManage": "订阅管理",
+    "subscriptionManage": "我的订阅",
     "couponsNav": "优惠券",
     "myFavorites": "我的收藏",
     "browseHistory": "浏览历史",
@@ -26099,7 +26099,7 @@
       "unknown": "未知",
       "user": "用户"
     },
-    "title": "我的关注",
+    "title": "我的订阅",
     "types": {
       "category": "分类",
       "project": "项目",

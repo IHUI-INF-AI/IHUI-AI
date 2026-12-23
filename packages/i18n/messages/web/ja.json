@@ -22724,7 +22724,7 @@
     "aiNewsDesk": "AI情報デスク",
     "techBlog": "技術ブログ",
     "aiArticles": "AI技術記事",
-    "subscriptionManage": "サブスクリプション管理",
+    "subscriptionManage": "マイサブスクリプション",
     "couponsNav": "クーポン",
     "myFavorites": "お気に入り",
     "browseHistory": "閲覧履歴",
@@ -25898,7 +25898,7 @@
       "unknown": "不明",
       "user": "ユーザー"
     },
-    "title": "フォロー中",
+    "title": "マイサブスクリプション",
     "types": {
       "category": "カテゴリ",
       "project": "プロジェクト",

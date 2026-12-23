@@ -22724,7 +22724,7 @@
     "aiNewsDesk": "AI 뉴스 데스크",
     "techBlog": "기술 블로그",
     "aiArticles": "AI 아티클",
-    "subscriptionManage": "구독 관리",
+    "subscriptionManage": "내 구독",
     "couponsNav": "쿠폰",
     "myFavorites": "즐겨찾기",
     "browseHistory": "열람 기록",
@@ -25898,7 +25898,7 @@
       "unknown": "알 수 없음",
       "user": "사용자"
     },
-    "title": "내 팔로우",
+    "title": "내 구독",
     "types": {
       "category": "카테고리",
       "project": "프로젝트",

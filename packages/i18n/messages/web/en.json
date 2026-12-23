@@ -22900,7 +22900,7 @@
     "aiNewsDesk": "AI newsroom",
     "techBlog": "Tech blog",
     "aiArticles": "AI articles",
-    "subscriptionManage": "Subscriptions",
+    "subscriptionManage": "My Subscriptions",
     "couponsNav": "Coupons",
     "myFavorites": "Favorites",
     "browseHistory": "Browsing history",
@@ -26074,7 +26074,7 @@
       "unknown": "Unknown",
       "user": "Users"
     },
-    "title": "Following",
+    "title": "My Subscriptions",
     "types": {
       "category": "Category",
       "project": "Project",

@@ -22914,7 +22914,7 @@
     "aiNewsDesk": "AI 情報臺",
     "techBlog": "技術部落格",
     "aiArticles": "AI 技術文章",
-    "subscriptionManage": "訂閱管理",
+    "subscriptionManage": "我的訂閱",
     "couponsNav": "優惠券",
     "myFavorites": "我的收藏",
     "browseHistory": "瀏覽歷史",
@@ -26089,7 +26089,7 @@
       "unknown": "未知",
       "user": "用戶"
     },
-    "title": "我的關注",
+    "title": "我的訂閱",
     "types": {
       "category": "分類",
       "project": "項目",
