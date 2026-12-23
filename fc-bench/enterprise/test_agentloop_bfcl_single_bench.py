@@ -34,6 +34,14 @@ def test_js_numeric_strings_are_restored_to_number_literals():
     assert sb._js_literal({"a": 1}, {"type": "dict"}) == '{"a": 1}'
 
 
+def test_agentloop_bfcl_single_prompt_profiles_are_additive():
+    assert sb.PROMPT_PROFILES["contract"] == sb.SINGLE_TOOL_USE_SYSTEM_PROMPT
+    assert sb.PROMPT_PROFILES["strict"] == sb.STRICT_TOOL_USE_SYSTEM_PROMPT
+    assert sb.STRICT_TOOL_USE_SYSTEM_PROMPT.startswith(sb.SINGLE_TOOL_USE_SYSTEM_PROMPT)
+    for marker in ("Relevance:", "Coverage:", "Parallel matching:", "Literal schema values:"):
+        assert marker in sb.STRICT_TOOL_USE_SYSTEM_PROMPT
+
+
 def test_non_numeric_strings_stay_unchanged_and_adapt_preserves_values():
     assert sb._java_literal("not-a-number", {"type": "integer"}) == "not-a-number"
     calls = [
