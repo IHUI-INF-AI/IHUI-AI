@@ -33,6 +33,7 @@ import {
   HRSS_KEEPALIVE_SUCCESS_MESSAGE,
   applyHrssSetCookies,
   probeHrssServerSession,
+  renewHrssSessionViaSso,
 } from './hrss-server-client.js'
 export { isHrssProbeSuccess } from './hrss-server-client.js'
 import { isOfficialChannelUrl, type OfficialChannel } from './official-domains.js'
@@ -1030,18 +1031,30 @@ async function runHrssKeepalive(): Promise<OfficialKeepaliveChannelResult> {
     // 没有打开的人社页面时，直接由服务端按官方国密协议逐个探测号池账号，
     // 最近一次失效但其他已保存账号仍有效时自动切换并置顶，避免整渠道误判掉线。
     let lastResult: Awaited<ReturnType<typeof probeHrssServerSession>> | null = null
+    let lastRenewDetail = ''
     for (const candidate of payloads) {
       const probed = await probeHrssServerSession(candidate)
       lastResult = probed
-      if (probed.ok) {
-        const updated = applyHrssSetCookies(candidate, probed.setCookies)
+      let usable = probed.ok ? candidate : null
+      if (!probed.ok && probed.status === 'expired') {
+        // 业务票过期时，若号池里的吉林省统一认证 Cookie 仍有效，先走官方 loginByJsb 静默换票再复核。
+        const renewed = await renewHrssSessionViaSso(candidate)
+        lastRenewDetail = renewed.detail
+        if (renewed.renewed) {
+          const recheck = await probeHrssServerSession(renewed.payload)
+          lastResult = recheck
+          if (recheck.ok) usable = renewed.payload
+        }
+      }
+      if (usable) {
+        const updated = applyHrssSetCookies(usable, usable === candidate ? probed.setCookies : [])
         updated.lastRefreshedAt = new Date().toISOString()
         const saved = await saveOfficialSessionPayload(updated)
         return {
           channel: 'hrss',
           action: 'probed',
           ok: true,
-          code: probed.code,
+          code: probed.code || '1',
           message: HRSS_KEEPALIVE_SUCCESS_MESSAGE,
           saved: !!saved,
           durationMs: Date.now() - startedAt,
@@ -1054,7 +1067,7 @@ async function runHrssKeepalive(): Promise<OfficialKeepaliveChannelResult> {
       action: probed?.status === 'expired' ? 'expired' : 'error',
       ok: false,
       code: probed?.code,
-      message: probed?.message || '人社服务端探活未通过',
+      message: probed?.message || lastRenewDetail || '人社服务端探活未通过',
       durationMs: Date.now() - startedAt,
     }
   }
