@@ -100,10 +100,16 @@ export function MonitorTechIcon({
         aria-hidden="true"
       />
       {live ? (
-        <span
-          className="quant-live-icon-orbit pointer-events-none absolute -inset-0.5 rounded-full"
-          aria-hidden="true"
-        />
+        <>
+          <span
+            className="quant-live-icon-orbit pointer-events-none absolute -inset-0.5 rounded-full"
+            aria-hidden="true"
+          />
+          <span
+            className="quant-live-icon-spark pointer-events-none absolute -inset-0.5 rounded-full"
+            aria-hidden="true"
+          />
+        </>
       ) : null}
       <span
         className="pointer-events-none absolute inset-0 overflow-hidden rounded-full"

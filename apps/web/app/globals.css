@@ -4153,7 +4153,37 @@ html.high-contrast .ink-scenery {
   }
 }
 .quant-live-accent-pulse {
+  overflow: hidden;
   animation: quant-live-accent-pulse 3.2s ease-in-out infinite alternate;
+}
+@keyframes quant-live-accent-glint {
+  0% {
+    transform: translateX(-160%);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.95;
+  }
+  72% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translateX(320%);
+    opacity: 0;
+  }
+}
+.quant-live-accent-pulse::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 34%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.95), transparent);
+  filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.85));
+  animation: quant-live-accent-glint 4.8s ease-in-out infinite;
+  pointer-events: none;
 }
 @keyframes quant-live-ripple {
   0% {
@@ -4480,6 +4510,27 @@ main[data-workspace-has-frame] {
   transform-origin: center;
   animation: quant-live-point-halo 2.8s ease-out infinite;
 }
+@keyframes quant-live-chart-sweep {
+  0% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.72;
+  }
+  82% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translateX(892px);
+    opacity: 0;
+  }
+}
+.quant-live-chart-sweep {
+  filter: drop-shadow(0 0 4px rgba(34, 211, 238, 0.65));
+  animation: quant-live-chart-sweep 7.2s linear infinite;
+  pointer-events: none;
+}
 .quant-live-corner {
   position: absolute;
   left: 6px;
@@ -4621,6 +4672,26 @@ main[data-workspace-has-frame] {
     transform: rotate(360deg);
   }
 }
+.quant-live-icon-spark {
+  z-index: 1;
+  animation: quant-live-icon-orbit-spin 4.8s linear infinite;
+  pointer-events: none;
+}
+.quant-live-icon-spark::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 3px;
+  height: 3px;
+  margin-left: -1.5px;
+  margin-top: -1px;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 82%, #fff);
+  box-shadow:
+    0 0 4px color-mix(in srgb, currentColor 85%, transparent),
+    0 0 9px color-mix(in srgb, currentColor 52%, transparent);
+}
 /* 全球真股票行情雷达 */
 .quant-stock-radar {
   background:
@@ -4655,9 +4726,12 @@ main[data-workspace-has-frame] {
   .quant-live-point-halo,
   .quant-live-header-aura,
   .quant-live-accent-pulse,
+  .quant-live-accent-pulse::after,
+  .quant-live-chart-sweep,
   .quant-live-ping,
   .quant-live-icon-halo,
   .quant-live-icon-orbit,
+  .quant-live-icon-spark,
   .quant-live-orbit,
   .quant-live-orbit-rev,
   .quant-live-ring,
