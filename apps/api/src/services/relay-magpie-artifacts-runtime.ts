@@ -12,13 +12,20 @@ import { existsSync, promises as fs } from 'node:fs'
 import { join } from 'node:path'
 import { TextDecoder } from 'node:util'
 import { artifactsDir } from './relay-magpie-artifacts.js'
+import { allowArtifactMinuteRate } from './relay-magpie-artifacts-rate.js'
 
 export const ARTIFACT_MAX_API_BODY = 1 << 20
 export const ARTIFACT_MAX_ASSET = 20 << 20
+export const ARTIFACT_UPLOAD_MOST = 60
 const ARTIFACT_MAX_SCRIPT_ASSET = 16 << 20
 const ARTIFACT_MAX_SVG_ASSET = 2 << 20
 const ARTIFACT_MAX_ASSETS = 1000
 const ARTIFACT_MAX_ASSETS_BYTES = 1 << 30
+
+/** 每制品每分钟最多上传 60 个资产（复用 sample 同一落盘限流实现）。 */
+export async function allowArtifactUpload(artifactId: string, now = Date.now()): Promise<boolean> {
+  return allowArtifactMinuteRate(artifactId, 'upload-rate.json', ARTIFACT_UPLOAD_MOST, now)
+}
 
 const ASSET_TYPES = new Set([
   'image/png',
@@ -706,6 +713,9 @@ export async function uploadArtifactAsset(
     throw new ArtifactRuntimeError('quota_or_state', 'the artifact is gone', 409)
   }
   return withAssetLock(id, async () => {
+    if (!existsSync(join(folder, 'meta.json'))) {
+      throw new ArtifactRuntimeError('quota_or_state', 'the artifact is gone', 409)
+    }
     const manifest = await readAssetManifest(folder)
     const usedBytes = manifest.assets.reduce((sum, a) => sum + a.size, 0)
     if (
@@ -745,6 +755,9 @@ export async function deleteArtifactAsset(
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<{ deleted: boolean }> {
   const wanted = artifactAssetRefId(ref)
+  if (!/^[a-f0-9]{40}$/.test(wanted)) {
+    throw new ArtifactRuntimeError('invalid_request', "that isn't an asset id or url", 400)
+  }
   const folder = join(artifactsDir(env), id)
   return withAssetLock(id, async () => {
     const manifest = await readAssetManifest(folder)
@@ -829,14 +842,15 @@ function applyTheme(t){
 }
 applyTheme(C.theme);
 function freeze(o){return Object.freeze(o)}
+function deepFreeze(o){if(o&&typeof o==="object"&&!Object.isFrozen(o)){Object.freeze(o);for(var k in o)if(Object.prototype.hasOwnProperty.call(o,k))deepFreeze(o[k])}return o}
 function mkErr(name,code,msg,more){var e=new Error(msg||code);e.name=name;e.code=code;if(more)for(var k in more)if(Object.prototype.hasOwnProperty.call(more,k))e[k]=more[k];return e}
-function post(what,body){
+function post(what,body,errFn,netCode){
   var text;
-  try{text=JSON.stringify(body)}catch(e){return Promise.reject(mkErr("DbError","transform_error","the arguments aren't JSON: "+e.message))}
+  try{text=JSON.stringify(body)}catch(e){return Promise.reject(errFn?errFn("invalid_request","the arguments aren't JSON: "+e.message):mkErr("DbError","transform_error","the arguments aren't JSON: "+e.message))}
   return fetch(C.api+"/_api/"+what,{method:"POST",body:text,headers:{"Content-Type":"text/plain"},cache:"no-store"}).then(function(r){
     return r.text().then(function(t){try{return JSON.parse(t)}catch(e){return {error:{code:"unavailable",message:"magpie answered "+r.status}}}});
-  },function(e){throw mkErr("DbError","unavailable","magpie can't be reached: "+e.message)}).then(function(j){
-    if(j&&j.error){sendTelemetry("capability",j.error.message||j.error.code,{source:j.error.code||""});throw mkErr("DbError",j.error.code||"unavailable",j.error.message,j.error)}
+  },function(e){throw errFn?errFn(netCode||"upstream_error","magpie can't be reached: "+e.message):mkErr("DbError","unavailable","magpie can't be reached: "+e.message)}).then(function(j){
+    if(j&&j.error){sendTelemetry("capability",j.error.message||j.error.code,{source:j.error.code||""});throw errFn?errFn(j.error.code||netCode||"upstream_error",j.error.message):mkErr("DbError",j.error.code||"unavailable",j.error.message,j.error)}
     return j;
   });
 }
@@ -1151,17 +1165,43 @@ if(maySearch){
 }
 var artifact=freeze(artifactNS);
 if(C.caps&&(C.caps.artifact||C.caps.self)){try{var acss=document.createElement("style");acss.textContent="artifact-sync,artifact-local{display:contents}";(document.head||document.documentElement).appendChild(acss)}catch(_){}connect()}
+function assetsError(code,message){return mkErr("AssetsError",code==="revoked"?"quota_or_state":code,message)}
 var assets=freeze({
   upload:function(blob,opts){
-    if(typeof Blob==="undefined"||!(blob instanceof Blob))return Promise.reject(mkErr("AssetsError","invalid_request","upload takes a Blob or File"));
-    if(!blob.size)return Promise.reject(mkErr("AssetsError","invalid_request","the file is empty"));
+    if(typeof Blob==="undefined"||!(blob instanceof Blob))return Promise.reject(assetsError("invalid_request","upload takes a Blob or a File"));
+    if(!blob.size)return Promise.reject(assetsError("invalid_request","the file is empty"));
+    if(opts!=null&&(typeof opts!=="object"||Array.isArray(opts)||opts.type!==undefined&&typeof opts.type!=="string"))return Promise.reject(assetsError("invalid_request","options is {type}, a media type"));
     var t=opts&&opts.type!==undefined?opts.type:blob.type;
-    if(!t)return Promise.reject(mkErr("AssetsError","invalid_request","the file has no type"));
+    if(!t)return Promise.reject(assetsError("invalid_request","the file has no type: pass {type}, e.g. image/png"));
     var url=C.api+"/_api/upload?t="+encodeURIComponent(C.token)+"&type="+encodeURIComponent(t);
-    return fetch(url,{method:"POST",body:blob,headers:{"Content-Type":"text/plain"},cache:"no-store"}).then(function(r){return r.json()},function(e){throw mkErr("AssetsError","upstream_error","magpie can't be reached: "+e.message)}).then(function(j){if(j&&j.error)throw mkErr("AssetsError",j.error.code||"upstream_error",j.error.message);return freeze({id:j.id,url:j.url,sizeBytes:j.sizeBytes,contentType:j.contentType})});
+    return fetch(url,{method:"POST",body:blob,headers:{"Content-Type":"text/plain"},cache:"no-store"}).then(function(r){
+      return r.json().catch(function(){return {error:{code:r.status===413?"too_large":"upstream_error",message:"magpie answered "+r.status}}});
+    },function(e){throw assetsError("upstream_error","magpie can't be reached: "+e.message)}).then(function(j){
+      if(j&&j.error)throw assetsError(j.error.code||"upstream_error",j.error.message);
+      return freeze({id:j.id,url:j.url,sizeBytes:j.sizeBytes,contentType:j.contentType});
+    });
   },
-  list:function(){return post("assets",{t:C.token,op:"list"}).then(function(j){return freeze({assets:j.assets||[],usage:j.usage})})},
-  delete:function(ref){if(typeof ref!=="string"||!ref)return Promise.reject(mkErr("AssetsError","invalid_request","delete takes an asset id or url"));return post("assets",{t:C.token,op:"delete",ref:ref}).then(function(j){return freeze({deleted:!!j.deleted})})}
+  list:function(){
+    var all=[];
+    function page(cursor,depth){
+      var body={t:C.token,op:"list"};
+      if(cursor)body.cursor=cursor;
+      return post("assets",body,assetsError,"upstream_error").then(function(j){
+        var items=Array.isArray(j&&j.assets)?j.assets:[];
+        for(var i=0;i<items.length;i++)all.push(items[i]);
+        if(typeof j.next==="string"&&j.next){
+          if(depth+1>=16)throw assetsError("upstream_error","asset listing did not terminate");
+          return page(j.next,depth+1);
+        }
+        return deepFreeze({assets:all,usage:j.usage});
+      });
+    }
+    return page("",0);
+  },
+  delete:function(ref){
+    if(typeof ref!=="string"||!ref)return Promise.reject(assetsError("invalid_request","delete takes an asset's id or its url"));
+    return post("assets",{t:C.token,op:"delete",ref:ref},assetsError,"upstream_error").then(function(j){return freeze({deleted:!!j.deleted})});
+  }
 });
 function roomErr(code,message){var e=new Error(message);e.code=code;return e}
 var ROOM_RE=/^[a-z0-9][a-z0-9_.-]{0,47}$/,TOPIC_RE=/^[a-z][a-z0-9_.-]{0,47}$/;
