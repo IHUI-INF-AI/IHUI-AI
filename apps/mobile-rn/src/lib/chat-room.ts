@@ -2,11 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import {
-  detectChatRoomMediaType,
-  type ChatRoomItem,
-  type ChatRoomMessageItem,
-} from '@ihui/rn-app'
+import { detectChatRoomMediaType, type ChatRoomItem, type ChatRoomMessageItem } from '@ihui/rn-app'
+import { resolveContentCoverUrl } from './api-asset-url'
 
 export interface ChatRoomApiRoom {
   roomId?: string
@@ -46,6 +43,8 @@ export function mapChatRoomMessage(
   const content = message.text || message.url || message.filename || ''
   const messageType = rawType === 'image' ? 2 : rawType === 'file' ? 4 : 1
   const { mediaType, mediaUrl } = detectChatRoomMediaType(messageType, content)
+  const resolvedMediaUrl =
+    mediaUrl && mediaUrl.trim() ? (resolveContentCoverUrl(mediaUrl.trim()) ?? mediaUrl) : mediaUrl
   const isSystem = rawType === 'system'
   const isSelf = !isSystem && !!currentUserId && message.from === currentUserId
   return {
@@ -55,7 +54,7 @@ export function mapChatRoomMessage(
     sendTime: message.ts ? new Date(message.ts).toISOString() : '',
     messageType,
     mediaType,
-    mediaUrl,
+    mediaUrl: resolvedMediaUrl,
     avatar: '',
     read: true,
     isTemp: false,
