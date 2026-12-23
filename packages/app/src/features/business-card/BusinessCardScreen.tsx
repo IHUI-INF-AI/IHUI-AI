@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { View, Text, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { BusinessCardScreenProps } from '../../types'
@@ -35,8 +35,16 @@ export function BusinessCardScreen({
   onShareWechat,
   onShareMoments,
   onRetry,
+  /** 名片分享链接;有值时由宿主绘制真实二维码,无值不展示假二维码占位 */
+  qrValue,
+  /** 平台二维码渲染器(RN 注入 react-native-qrcode-svg) */
+  renderQr,
   colorScheme = 'light',
-}: BusinessCardScreenProps & { onRetry?: () => void }) {
+}: BusinessCardScreenProps & {
+  onRetry?: () => void
+  qrValue?: string
+  renderQr?: (value: string) => ReactNode
+}) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
 
@@ -87,12 +95,18 @@ export function BusinessCardScreen({
             ))}
           </View>
 
-          <View style={styles.qrWrap}>
-            <View style={styles.qrBox}>
-              <Text style={styles.qrPlaceholder}>QR</Text>
+          {card.id && qrValue ? (
+            <View style={styles.qrWrap}>
+              <View style={styles.qrBox}>
+                {renderQr ? (
+                  renderQr(qrValue)
+                ) : (
+                  <Text style={styles.qrPlaceholder}>QR</Text>
+                )}
+              </View>
+              <Text style={styles.qrTip}>{t('businesscard.scanTip')}</Text>
             </View>
-            <Text style={styles.qrTip}>{t('businesscard.scanTip')}</Text>
-          </View>
+          ) : null}
         </View>
       ) : null}
 

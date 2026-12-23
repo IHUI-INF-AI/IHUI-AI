@@ -1,8 +1,9 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import crypto from 'node:crypto'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import {
   HRSS_FALLBACK_PUBLIC_KEY,
@@ -13,6 +14,7 @@ import {
   extractHrssCryptoConfig,
   isHrssProbeSuccess,
   isHrssUserInfoSuccess,
+  renewHrssSessionViaSso,
 } from '../src/services/official-channel/hrss-server-client.js'
 import type { OfficialSessionPayload } from '../src/services/official-channel/official-session-vault.js'
 
@@ -120,4 +122,97 @@ describe('人社会话服务端直连保活', () => {
     expect(updated.cookies.find((cookie) => cookie.name === 'ROTATED')?.value).toBe('rotated-value')
     expect(updated.lastRefreshedAt).toBeTruthy()
   })
+
+  it('按 Set-Cookie 的 Domain 归属统一认证域与人社域，不把两个域的票据混写', () => {
+    const payload: OfficialSessionPayload = {
+      version: 1,
+      channel: 'hrss',
+      accountLabel: '测试账号',
+      accountKey: 'test-key',
+      capturedAt: '2026-12-22T02:43:30.409Z',
+      expiresAt: null,
+      cookies: [],
+      storages: [],
+    }
+    const updated = applyHrssSetCookies(
+      payload,
+      [
+        'xyack=unified; Domain=.jl.gov.cn; Path=/; HttpOnly',
+        'TERMINAL-JTOKEN-JLRSWT=fresh; Domain=ggfw.jlsi.jl.gov.cn; Path=/; HttpOnly',
+      ],
+      'user.jl.gov.cn',
+    )
+    expect(updated.cookies.find((cookie) => cookie.name === 'xyack')?.domain).toBe('jl.gov.cn')
+    expect(updated.cookies.find((cookie) => cookie.name === 'TERMINAL-JTOKEN-JLRSWT')?.domain).toBe(
+      'ggfw.jlsi.jl.gov.cn',
+    )
+  })
+
+  it('统一认证仍有效时沿官方 loginByJsb 跳转链静默换发新业务票', async () => {
+    const calls: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL) => {
+        const url = String(input)
+        calls.push(url)
+        if (calls.length === 1) {
+          return new Response(null, {
+            status: 302,
+            headers: {
+              location: 'https://user.jl.gov.cn/checklogin?appId=test',
+              'set-cookie': 'xyack=alive; Domain=.jl.gov.cn; Path=/; HttpOnly',
+            },
+          })
+        }
+        return new Response(null, {
+          status: 302,
+          headers: {
+            location: 'https://ggfw.jlsi.jl.gov.cn/#/auth',
+            'set-cookie': 'TERMINAL-JTOKEN-JLRSWT=new-token; Domain=ggfw.jlsi.jl.gov.cn; Path=/; HttpOnly',
+          },
+        })
+      }),
+    )
+    try {
+      const payload: OfficialSessionPayload = {
+        version: 1,
+        channel: 'hrss',
+        accountLabel: '测试账号',
+        accountKey: 'test-key',
+        capturedAt: '2026-12-22T02:43:30.409Z',
+        expiresAt: null,
+        cookies: [
+          {
+            name: 'TERMINAL-JTOKEN-JLRSWT',
+            value: '',
+            domain: 'ggfw.jlsi.jl.gov.cn',
+            path: '/',
+            secure: true,
+            httpOnly: true,
+            session: true,
+          },
+          {
+            name: 'xyack',
+            value: 'old',
+            domain: 'user.jl.gov.cn',
+            path: '/',
+            secure: true,
+            httpOnly: true,
+            session: true,
+          },
+        ],
+        storages: [],
+      }
+      const result = await renewHrssSessionViaSso(payload)
+      expect(result.renewed).toBe(true)
+      expect(result.payload.cookies.find((cookie) => cookie.name === 'TERMINAL-JTOKEN-JLRSWT')?.value).toBe(
+        'new-token',
+      )
+      expect(calls[0]).toContain('/api/login/loginByJsb.do')
+      expect(calls[1]).toContain('user.jl.gov.cn/checklogin')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
