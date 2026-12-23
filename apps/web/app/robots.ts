@@ -5,6 +5,8 @@
 import type { MetadataRoute } from 'next'
 import { SITE_ORIGIN } from '@/lib/site-origin'
 
+// robots/sitemap 保持静态生成；公开页由边缘预热链路承接，不在此处引入额外回源。
+
 // robots.txt 自动生成(2026-07-27 立,SEO 配套 sitemap.ts):
 // - 允许爬虫抓取所有公开营销/产品/帮助/法律/资源页(sitemap.xml 已枚举)
 // - 禁止抓取私有/登录后/敏感路由,防止被搜索引擎索引
