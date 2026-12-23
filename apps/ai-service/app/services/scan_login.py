@@ -239,6 +239,10 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "login_url": "https://mp.163.com/login.html",
         "success_cookies": ["P_INFO", "S_INFO", "NTES_CMT_USER_INFO"],
         "success_url_pattern": r"mp\.163\.com/(media|home)",
+        # 2026-12-23 实测:网易号登录页只有「邮箱登录 / 手机号登录」,
+        # 页面上不存在扫码/二维码/微信入口;继续走截图只会把整页表单当成二维码。
+        "scan_supported": False,
+        "login_hint": "网易号不支持扫码或微信登录，仅支持邮箱+密码或手机号验证码登录",
     },
     "sohu": {
         "name": "搜狐号",
@@ -1123,6 +1127,9 @@ def create_task(
     """
     if platform not in PLATFORM_SCAN_CONFIG:
         raise ValueError(f"不支持的平台: {platform},可用: {list(PLATFORM_SCAN_CONFIG.keys())}")
+    _cfg = PLATFORM_SCAN_CONFIG[platform]
+    if _cfg.get("scan_supported") is False:
+        raise ValueError(_cfg.get("login_hint") or f"{_cfg.get('name', platform)} 不支持扫码登录")
     task = ScanTask(
         task_id=str(uuid.uuid4()),
         user_id=user_id,

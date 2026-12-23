@@ -70,6 +70,8 @@ async def list_supported_platforms() -> dict[str, Any]:
     """列出支持的扫码登录平台(供前端展示)。"""
     platforms = []
     for pid, cfg in PLATFORM_SCAN_CONFIG.items():
+        if cfg.get("scan_supported") is False:
+            continue
         platforms.append({
             "platform": pid,
             "name": cfg["name"],

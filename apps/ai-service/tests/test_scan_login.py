@@ -229,6 +229,13 @@ def test_scan_tab_selectors_shape():
                 assert all(isinstance(s, str) and s for s in item), f"{pid} 计划项含非法选择器: {item!r}"
 
 
+def test_netease_is_not_a_qr_platform():
+    """网易号登录页只有邮箱/手机号表单,没有二维码入口;不得再把它列成可扫码平台出假码。"""
+    cfg = PLATFORM_SCAN_CONFIG["netease"]
+    assert cfg.get("scan_supported") is False
+    assert "邮箱" in (cfg.get("login_hint") or "") and "手机号" in cfg["login_hint"]
+
+
 def test_wechat_capable_platforms_prefer_wechat():
     """能微信登录的平台必须显式 prefer_wechat 且配置微信入口 ——
     2026-12-23 用户定规:能微信登录的一律微信登录,不得继续默认出平台 App 码。"""
