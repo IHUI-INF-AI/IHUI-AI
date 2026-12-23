@@ -42,7 +42,6 @@ import {
   KeyRound,
   Landmark,
   Layers,
-  LayoutDashboard,
   LayoutGrid,
   LayoutTemplate,
   Mail,
@@ -317,7 +316,8 @@ const EDU_ITEMS: NavItem[] = [
  * 展开 `...EDU_ITEMS` 时若 EDU_ITEMS 尚未初始化会 ReferenceError(2026-10-19 实测)。
  */
 export const EDU_HUB_ITEMS: NavItem[] = [
-  { href: '/dashboard', labelKey: 'overview', icon: LayoutDashboard },
+  // 2026-12-23 页面治理:移除误挂在教育域的通用工作台 /dashboard(原「总览」)——
+  // 它不属于教育域,会让用户在 /dashboard 时教育域入口误高亮,并在「全部功能」里重复出现。
   { href: '/learn', labelKey: 'learn', icon: GraduationCap },
   { href: '/live', labelKey: 'live', icon: PlayCircle },
   { href: '/exam', labelKey: 'exam', icon: ScrollText },
