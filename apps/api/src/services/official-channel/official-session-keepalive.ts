@@ -98,22 +98,49 @@ function textOf(value: unknown): string {
   return ''
 }
 
-/** 递归提取医保刷新响应里的新票据(只认字段名,不依赖固定包裹层级) */
-export function extractMedicalRefreshTokens(body: unknown): {
+export interface MedicalRefreshTokens {
   accessToken: string
   refreshToken: string
-} {
+  accessTokenCookieName?: string
+  refreshTokenCookieName?: string
+}
+
+function medicalTokenKindOf(key: string): { kind: 'access' | 'refresh'; score: number } | null {
+  const normalized = key.toLowerCase().replace(/[^a-z]/g, '')
+  if (normalized.startsWith('old') || normalized.includes('previous')) return null
+  const isAccess = normalized.endsWith('accesstoken')
+  const isRefresh = normalized.endsWith('refreshtoken')
+  if (!isAccess && !isRefresh) return null
+  const canonical = isAccess ? 'accesstoken' : 'refreshtoken'
+  let score = 1
+  if (normalized === canonical) score = 2
+  if (normalized === `servicemall${canonical}`) score = 3
+  if (normalized.startsWith('new') || normalized.startsWith('next')) score = 4
+  return { kind: isAccess ? 'access' : 'refresh', score }
+}
+
+/** 递归提取医保刷新响应里的新票据(兼容字段名改版,如 newAccessToken / authRefreshToken) */
+export function extractMedicalRefreshTokens(body: unknown): MedicalRefreshTokens {
   let accessToken = ''
   let refreshToken = ''
+  let accessScore = 0
+  let refreshScore = 0
   const visit = (value: unknown, depth: number): void => {
     if (depth > 4) return
     const record = asRecord(value)
     if (!record) return
     for (const [key, raw] of Object.entries(record)) {
-      const normalized = key.toLowerCase().replace(/[^a-z]/g, '')
+      const kind = medicalTokenKindOf(key)
       if (typeof raw === 'string' && raw.trim().length > 0 && raw.length <= 4096) {
-        if (!accessToken && normalized === 'accesstoken') accessToken = raw.trim()
-        if (!refreshToken && normalized === 'refreshtoken') refreshToken = raw.trim()
+        const trimmed = raw.trim()
+        if (kind?.kind === 'access' && kind.score > accessScore) {
+          accessToken = trimmed
+          accessScore = kind.score
+        }
+        if (kind?.kind === 'refresh' && kind.score > refreshScore) {
+          refreshToken = trimmed
+          refreshScore = kind.score
+        }
       } else if (raw && typeof raw === 'object') {
         visit(raw, depth + 1)
       }
@@ -125,29 +152,43 @@ export function extractMedicalRefreshTokens(body: unknown): {
 
 const MEDICAL_SUCCESS_CODES = new Set(['0', '200', '0000', '000000'])
 
-/** 官方改为通过 Set-Cookie 下发新票据时，从响应头里兜底提取 */
-export function extractMedicalRefreshTokensFromSetCookie(setCookies: string[]): {
-  accessToken: string
-  refreshToken: string
-} {
+/** 官方改为通过 Set-Cookie 下发新票据时，从响应头里兜底提取(兼容 Cookie 名改版) */
+export function extractMedicalRefreshTokensFromSetCookie(
+  setCookies: string[],
+): MedicalRefreshTokens {
   let accessToken = ''
   let refreshToken = ''
+  let accessName = ''
+  let refreshName = ''
+  let accessScore = 0
+  let refreshScore = 0
   for (const raw of setCookies) {
     const firstPart = raw.split(';', 1)[0] ?? ''
     const eq = firstPart.indexOf('=')
     if (eq <= 0) continue
-    const name = firstPart
-      .slice(0, eq)
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z]/g, '')
+    const originalName = firstPart.slice(0, eq).trim()
+    const kind = medicalTokenKindOf(originalName)
+    if (!kind) continue
     const rawValue = firstPart.slice(eq + 1).trim()
     if (!rawValue) continue
     const value = decodeMedicalCookieToken(rawValue)
-    if (!accessToken && name === 'servicemallaccesstoken') accessToken = value
-    if (!refreshToken && name === 'servicemallrefreshtoken') refreshToken = value
+    if (kind.kind === 'access' && kind.score > accessScore) {
+      accessToken = value
+      accessName = originalName
+      accessScore = kind.score
+    }
+    if (kind.kind === 'refresh' && kind.score > refreshScore) {
+      refreshToken = value
+      refreshName = originalName
+      refreshScore = kind.score
+    }
   }
-  return { accessToken, refreshToken }
+  return {
+    accessToken,
+    refreshToken,
+    ...(accessName ? { accessTokenCookieName: accessName } : {}),
+    ...(refreshName ? { refreshTokenCookieName: refreshName } : {}),
+  }
 }
 
 /** 判断医保刷新响应是否成功(官方失败时 type=error,code 如 163396) */
@@ -251,29 +292,41 @@ async function discoverMedicalRefreshPathsFromPage(): Promise<string[]> {
   }
   lastMedicalRefreshDiscoveryAtMs = now
   try {
-    const pageUrl = `${MEDICAL_REFRESH_ORIGIN}/hallEnter/`
-    const htmlResponse = await fetch(pageUrl, {
-      headers: { 'User-Agent': MEDICAL_FETCH_UA, Accept: 'text/html,application/xhtml+xml' },
-      signal: AbortSignal.timeout(8000),
-    })
-    if (!htmlResponse.ok) return discoveredMedicalRefreshPaths
-    const html = await htmlResponse.text()
+    const pageUrls = [
+      `${MEDICAL_REFRESH_ORIGIN}/hallEnter/`,
+      `${MEDICAL_REFRESH_ORIGIN}/hallPersonal/`,
+    ]
+    const pages = await Promise.all(
+      pageUrls.map((pageUrl) =>
+        fetch(pageUrl, {
+          headers: { 'User-Agent': MEDICAL_FETCH_UA, Accept: 'text/html,application/xhtml+xml' },
+          signal: AbortSignal.timeout(8000),
+        })
+          .then((response) => (response.ok ? response.text() : ''))
+          .then((html) => ({ pageUrl, html }))
+          .catch(() => ({ pageUrl, html: '' })),
+      ),
+    )
     const scriptUrls: URL[] = []
-    for (const match of html.matchAll(
-      /<script[^>]+src\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/gi,
-    )) {
-      const src = match[1] || match[2] || match[3] || ''
-      try {
-        const resolved = new URL(src, pageUrl)
-        if (resolved.protocol !== 'https:') continue
-        if (!/(?:^|\.)ybj\.jl\.gov\.cn$/i.test(resolved.hostname)) continue
-        if (!/\.js$/i.test(resolved.pathname)) continue
-        if (scriptUrls.some((item) => item.href === resolved.href)) continue
-        scriptUrls.push(resolved)
-      } catch {
-        // 忽略无法解析的脚本地址
+    for (const { pageUrl, html } of pages) {
+      if (!html) continue
+      for (const match of html.matchAll(
+        /<script[^>]+src\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/gi,
+      )) {
+        const src = match[1] || match[2] || match[3] || ''
+        try {
+          const resolved = new URL(src, pageUrl)
+          if (resolved.protocol !== 'https:') continue
+          if (!/(?:^|\.)ybj\.jl\.gov\.cn$/i.test(resolved.hostname)) continue
+          if (!/\.js$/i.test(resolved.pathname)) continue
+          if (scriptUrls.some((item) => item.href === resolved.href)) continue
+          scriptUrls.push(resolved)
+        } catch {
+          // 忽略无法解析的脚本地址
+        }
+        if (scriptUrls.length >= 24) break
       }
-      if (scriptUrls.length >= 12) break
+      if (scriptUrls.length >= 24) break
     }
     if (scriptUrls.length === 0) return discoveredMedicalRefreshPaths
     const texts = await Promise.all(
@@ -301,7 +354,23 @@ interface MedicalServerRefreshResult {
   ok: boolean
   code?: string
   message?: string
-  tokens?: { accessToken: string; refreshToken: string }
+  tokens?: MedicalRefreshTokens
+}
+
+function bestMedicalTokenCookie(
+  cookies: OfficialSessionPayload['cookies'],
+  kind: 'access' | 'refresh',
+): OfficialSessionPayload['cookies'][number] | null {
+  let best: OfficialSessionPayload['cookies'][number] | null = null
+  let bestScore = 0
+  for (const cookie of cookies) {
+    if (!cookie.value || !MEDICAL_COOKIE_DOMAIN_RE.test(cookie.domain)) continue
+    const match = medicalTokenKindOf(cookie.name)
+    if (!match || match.kind !== kind || match.score <= bestScore) continue
+    best = cookie
+    bestScore = match.score
+  }
+  return best
 }
 
 /** 医保 Cookie 里的 accessToken 带 URL 编码,官方刷新接口要求解码后的原始票据 */
@@ -318,12 +387,8 @@ export function decodeMedicalCookieToken(value: string): string {
 async function refreshMedicalServerSide(
   payload: OfficialSessionPayload,
 ): Promise<MedicalServerRefreshResult> {
-  const refreshCookie = payload.cookies.find(
-    (cookie) => cookie.name === 'service-mall-refreshtoken' && cookie.value.length > 0,
-  )
-  const accessCookie = payload.cookies.find(
-    (cookie) => cookie.name === 'service-mall-accesstoken' && cookie.value.length > 0,
-  )
+  const refreshCookie = bestMedicalTokenCookie(payload.cookies, 'refresh')
+  const accessCookie = bestMedicalTokenCookie(payload.cookies, 'access')
   const refreshToken = decodeMedicalCookieToken(refreshCookie?.value ?? '')
   if (!refreshToken) {
     return { ok: false, code: 'missing-token', message: '号池医保会话缺少刷新票据' }
@@ -408,9 +473,15 @@ async function refreshMedicalServerSide(
         }
       }
       const tokens = extractMedicalRefreshTokens(record)
-      const mergedTokens = {
+      const mergedTokens: MedicalRefreshTokens = {
         accessToken: tokens.accessToken || cookieTokens.accessToken,
         refreshToken: tokens.refreshToken || cookieTokens.refreshToken,
+        ...(cookieTokens.accessTokenCookieName
+          ? { accessTokenCookieName: cookieTokens.accessTokenCookieName }
+          : {}),
+        ...(cookieTokens.refreshTokenCookieName
+          ? { refreshTokenCookieName: cookieTokens.refreshTokenCookieName }
+          : {}),
       }
       if (!mergedTokens.accessToken && !mergedTokens.refreshToken) {
         if (hasCookieTokens) return cookieSuccess()
@@ -461,6 +532,8 @@ async function refreshMedicalServerSide(
         return alternative
       }
     }
+    // 协议异常时清掉发现缓存，下一次重试立刻重新抓取官方最新前端脚本
+    lastMedicalRefreshDiscoveryAtMs = 0
   }
   return result
 }
@@ -477,30 +550,35 @@ export function shouldRetryMedicalRefreshWithWrappedEnvelope(
 
 async function persistMedicalRefreshedPayload(
   payload: OfficialSessionPayload,
-  tokens: { accessToken: string; refreshToken: string },
+  tokens: MedicalRefreshTokens,
 ): Promise<{ saved: boolean; payload: OfficialSessionPayload }> {
   const encodedAccess = tokens.accessToken ? encodeURIComponent(tokens.accessToken) : ''
   const encodedRefresh = tokens.refreshToken ? encodeURIComponent(tokens.refreshToken) : ''
-  const updatedCookies = payload.cookies.map((cookie) => {
-    if (
-      cookie.name === 'service-mall-accesstoken' &&
-      encodedAccess &&
-      cookie.value !== encodedAccess
-    ) {
-      return { ...cookie, value: encodedAccess, expires: undefined, session: true }
+  const accessName = tokens.accessTokenCookieName || 'service-mall-accesstoken'
+  const refreshName = tokens.refreshTokenCookieName || 'service-mall-refreshtoken'
+  const updatedCookies = payload.cookies.flatMap((cookie) => {
+    if (cookie.name === accessName && encodedAccess) {
+      return cookie.value === encodedAccess
+        ? [cookie]
+        : [{ ...cookie, value: encodedAccess, expires: undefined, session: true }]
     }
-    if (
-      cookie.name === 'service-mall-refreshtoken' &&
-      encodedRefresh &&
-      cookie.value !== encodedRefresh
-    ) {
-      return { ...cookie, value: encodedRefresh, expires: undefined, session: true }
+    if (cookie.name === refreshName && encodedRefresh) {
+      return cookie.value === encodedRefresh
+        ? [cookie]
+        : [{ ...cookie, value: encodedRefresh, expires: undefined, session: true }]
     }
-    return cookie
+    // 官方更换票据 Cookie 名时清掉旧名，避免旧名的过期 Cookie 干扰读取
+    if (
+      (cookie.name === 'service-mall-accesstoken' && accessName !== cookie.name && encodedAccess) ||
+      (cookie.name === 'service-mall-refreshtoken' && refreshName !== cookie.name && encodedRefresh)
+    ) {
+      return []
+    }
+    return [cookie]
   })
   for (const [name, value] of [
-    ['service-mall-accesstoken', encodedAccess],
-    ['service-mall-refreshtoken', encodedRefresh],
+    [accessName, encodedAccess],
+    [refreshName, encodedRefresh],
   ] as const) {
     if (updatedCookies.some((cookie) => cookie.name === name) || !value) continue
     updatedCookies.push({
@@ -513,8 +591,7 @@ async function persistMedicalRefreshedPayload(
       session: true,
     })
   }
-  const previousRefreshValue =
-    payload.cookies.find((cookie) => cookie.name === 'service-mall-refreshtoken')?.value ?? ''
+  const previousRefreshValue = bestMedicalTokenCookie(payload.cookies, 'refresh')?.value ?? ''
   const supersededHashes = [...(payload.supersededRefreshTokenHashes ?? [])]
   if (previousRefreshValue && encodedRefresh && previousRefreshValue !== encodedRefresh) {
     const previousHash = hashOfficialToken(previousRefreshValue)

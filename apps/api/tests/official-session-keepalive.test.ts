@@ -32,13 +32,24 @@ import {
 } from '../src/jobs/official-session-keepalive.js'
 
 describe('官方网厅会话保活解析', () => {
-  it('官方改由 Set-Cookie 下发新票据时也能解码提取', () => {
+  it('官方改由 Set-Cookie 下发新票据时也能解码提取，兼容 Cookie 名改版', () => {
     const tokens = extractMedicalRefreshTokensFromSetCookie([
+      'oldAccessToken=stale; Path=/; Secure',
       'service-mall-refreshtoken=refresh%2B1; Path=/; Domain=.ybj.jl.gov.cn; HttpOnly; Secure',
       'service-mall-accesstoken=access%2F2; Path=/; Secure',
       'other=ignored; Path=/',
     ])
-    expect(tokens).toEqual({ accessToken: 'access/2', refreshToken: 'refresh+1' })
+    expect(tokens).toMatchObject({ accessToken: 'access/2', refreshToken: 'refresh+1' })
+    const renamed = extractMedicalRefreshTokensFromSetCookie([
+      'new_refresh_token=refresh%2B2; Path=/; Secure',
+      'authAccessToken=access%2F3; Path=/; Secure',
+    ])
+    expect(renamed).toMatchObject({
+      accessToken: 'access/3',
+      refreshToken: 'refresh+2',
+      accessTokenCookieName: 'authAccessToken',
+      refreshTokenCookieName: 'new_refresh_token',
+    })
     expect(extractMedicalRefreshTokensFromSetCookie([])).toEqual({
       accessToken: '',
       refreshToken: '',
@@ -145,6 +156,24 @@ describe('官方网厅会话保活解析', () => {
         data: { tokenInfo: { accesstoken: 'lower-access', refreshtoken: 'lower-refresh' } },
       }),
     ).toEqual({ accessToken: 'lower-access', refreshToken: 'lower-refresh' })
+
+    expect(
+      extractMedicalRefreshTokens({
+        data: {
+          oldAccessToken: 'stale-access',
+          newAccessToken: 'new-access-2',
+          authRefreshToken: 'new-refresh-2',
+        },
+      }),
+    ).toEqual({ accessToken: 'new-access-2', refreshToken: 'new-refresh-2' })
+    expect(
+      extractMedicalRefreshTokens({
+        data: {
+          accessToken: 'std-access',
+          newRefreshToken: 'preferred-refresh',
+        },
+      }),
+    ).toEqual({ accessToken: 'std-access', refreshToken: 'preferred-refresh' })
   })
 
   it('忽略空值与超长异常值，避免把错误信息当票据', () => {
