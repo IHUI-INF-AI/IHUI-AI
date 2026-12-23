@@ -401,4 +401,104 @@ describe('Magpie Artifacts viewer shell and runtime comments', () => {
     expect(html).toContain('<script nonce="nonce-123">')
     expect(html).toContain('"comments":true')
   })
+
+  it('validates and relays downloads through the viewer shell', async () => {
+    const posted: Record<string, unknown>[] = []
+    const listeners: Record<string, (e: Record<string, unknown>) => void> = {}
+    const parent = {
+      postMessage(m: Record<string, unknown>) {
+        posted.push(m)
+      },
+    }
+    const win: Record<string, unknown> = {
+      __MAGPIE_ARTIFACT__: {
+        api: '/a/downid',
+        token: 'page-tok',
+        caps: { downloads: {} },
+        version: 1,
+        pinned: false,
+        home: '/a/downid/',
+        viewer: { id: 'owner', name: '', owner: true, guest: false },
+      },
+      parent,
+      addEventListener(type: string, fn: (e: Record<string, unknown>) => void) {
+        listeners[type] = fn
+      },
+      getSelection: () => '',
+    }
+    const ctx = {
+      window: win,
+      document: {
+        addEventListener() {},
+        documentElement: { nodeType: 1, tagName: 'HTML' },
+        querySelectorAll: () => [],
+      },
+      CSS: { escape: (s: string) => s },
+      location: { reload() {} },
+      setTimeout,
+      clearTimeout,
+      Promise,
+      Map,
+      Set,
+      JSON,
+      Object,
+      Error,
+      String,
+      Array,
+      Uint8Array,
+      ArrayBuffer,
+      TextEncoder,
+      Blob,
+    }
+    runInNewContext(ARTIFACT_RUNTIME_JS, ctx)
+    const claude = win.claude as {
+      use: (name: string) => Promise<{
+        save: (input: Record<string, unknown>) => Promise<{ status: string }>
+      }>
+    }
+    const dl = await claude.use('downloads')
+    expect(dl).toBeTruthy()
+    await expect(dl.save({ filename: 'clip.mov', data: 'x' })).rejects.toMatchObject({
+      code: 'not_signed',
+    })
+    await expect(dl.save({ filename: 'tool.exe', data: 'x' })).rejects.toMatchObject({
+      code: 'rejected_extension',
+    })
+    await expect(dl.save({ filename: 'a.txt', data: 'x', request: 'r1' })).rejects.toMatchObject({
+      code: 'request_unknown',
+    })
+    await expect(dl.save({ filename: 'a.txt', data: '' })).rejects.toMatchObject({
+      code: 'bad_request',
+    })
+    const pending = dl.save({ filename: '..\\a:b?.txt', data: 'hello' })
+    const msg = posted[0]!
+    expect(msg).toMatchObject({
+      source: 'magpie-page',
+      t: 'save',
+      filename: '_a_b_.txt',
+      size: 5,
+    })
+    const req = msg.req as number
+    expect(
+      listeners.message!({
+        source: parent,
+        data: { magpie: 'artifact-shell', t: 'save-response', req, status: 'saved' },
+      }),
+    ).toBeUndefined()
+    await expect(pending).resolves.toEqual({ status: 'saved' })
+    const refused = dl.save({ filename: 'b.txt', data: 'x' })
+    const req2 = posted[1]!.req as number
+    listeners.message!({
+      source: parent,
+      data: {
+        magpie: 'artifact-shell',
+        t: 'save-response',
+        req: req2,
+        status: 'declined',
+      },
+    })
+    await expect(refused).rejects.toMatchObject({ code: 'declined' })
+    expect(ARTIFACT_SHELL_JS).toContain('save-response')
+    expect(ARTIFACT_SHELL_JS).toContain('dlgSave')
+  })
 })

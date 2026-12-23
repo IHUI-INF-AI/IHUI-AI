@@ -1616,3 +1616,14 @@
   - 合入并行提交 `dc029bfb16` 对三个共享文件的“去未使用导出”清理，避免整文件覆盖回退。
 - **验证读数**：隔离 Vitest 共 **43/43 通过**（8 个测试文件，新增 3 条）；隔离 TypeScript 目标文件 **0 新增诊断**（`TOTAL_DIAGS 22 MY_DIAGS 0`）；Prettier 通过；外壳脚本 `node --check` 通过。
 - **边界说明**：无 Web/RN 管理页改动、无截图；外壳为独立服务端 HTML/JS，不是桌面/RN 界面；评论发给代理修改页面（send/stop 运行代理队列）、评论图片、33ms 等与上游完全一致的细节尚未实现，`send` 返回 503 `claude_unavailable`；sample/downloads/tts/dictation/mcp/files 仍未实现；不写生产库、不外发网络。
+
+### 第 312 批（2026-12-23）：Artifacts 页面 `downloads.save` 下载能力与外壳确认保存
+
+- **缺口与目标**：上游 Artifacts 页面可用 `window.claude.use("downloads").save({filename, data})` 把文件交给查看器外壳，由查看器确认保存；本仓 `served.downloads` 尚未提供且 `artifact_guide` 仍声明未实现。本批补齐页面运行时文件校验与外壳确认保存弹窗，复用现有外壳 postMessage 通道与外壳页面。
+- **实现**：
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-runtime.ts`：新增 `downloads` 能力（仅版本声明 `downloads` 时 `use("downloads")` 返回对象）。`save` 非对象/文件名非字符串或超过 512 字符报 `bad_request`，带 `request` 字段报 `request_unknown`；文件名清理控制与不可见字符、把 `/ \ : * ? " < > |` 替换为 `_`、折叠空白、去掉开头点号并按 UTF-8 240 字节截断保留扩展名；扩展名白名单与上游一致（gif/png/jpg/jpeg/webp/mp4/webm/txt/json/md/docx/pptx/epub/csv/ttf/html/svg/pdf/xlsx/zip/fig，`mov` 单独报 `not_signed`），不在表内报 `rejected_extension`；接受字符串、Blob、ArrayBuffer 或视图，空数据报 `bad_request`，超过 64 MiB 报 `too_large`；没有外壳父窗口报 `unavailable`；通过 `parent.postMessage({source:"magpie-page",t:"save",req,filename,size,blob})` 发给外壳并等待 `save-response`，成功返回 `{status:"saved"}`，拒绝/限流映射为 `declined`/`rate_limited`；`served` 增加 `downloads` 并把 `downloads` 加入 `impls`。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-shell.ts`：外壳 HTML 新增保存确认弹窗（标题、文件大小与文件名、Save/Cancel 按钮）及样式；外壳脚本校验文件名与大小、同一时间只允许一个待确认文件（第二个回 `rate_limited`）、弹窗出现 400ms 内按钮不可点且忽略 Escape、60 秒无人响应自动按 `declined` 处理、Cancel/Escape 回 `declined`；Save 时强制以 `application/octet-stream` 建 Blob 并用 `<a download>` 触发浏览器保存，不按页面声明的类型打开。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-mcp.ts`：`artifact_guide` 增加 `downloads` 已实现说明，未实现清单改为 `sample, tts, dictation, mcp, files`。
+  - 修改 `apps/api/tests/relay-magpie-artifacts-comments.test.ts`：新增下载测试，验证 `mov` 为 `not_signed`、非白名单扩展名被拒、带 `request` 被拒、空数据被拒、文件名清理为 `_a_b_.txt`、postMessage 载荷内容、外壳 `saved` 与 `declined` 回包处理，以及外壳脚本含确认弹窗逻辑。
+- **验证读数**：隔离 Vitest 共 **44/44 通过**（8 个测试文件，新增 1 条）；隔离 TypeScript 目标文件 **0 新增诊断**（`TOTAL_DIAGS 22 MY_DIAGS 0`）；Prettier 通过；外壳脚本 `node --check` 通过。
+- **边界说明**：无 Web/RN 管理页改动、无截图；保存动作发生在外壳页面，由浏览器真实用户点击 Save 才会落盘；`sample/tts/dictation/mcp/files` 仍未实现；不写生产库、不外发网络。

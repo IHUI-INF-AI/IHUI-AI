@@ -571,6 +571,12 @@ function onWindowMessage(e){
     if(d.ok)w.yes(freeze(d.result||{}));else{w.no(commentErr((d.error&&d.error.code)||"unavailable",(d.error&&d.error.message)||"the shell refused"))}
     return;
   }
+  if(d.t==="save-response"){
+    var dw=downloadWait[d.req];if(!dw)return;delete downloadWait[d.req];
+    if(d.status==="saved")dw.yes(freeze({status:"saved"}));
+    else dw.no(downloadErr(d.error||"declined",d.error==="rate_limited"?"another file is waiting for the viewer":"the viewer didn't save it"));
+    return;
+  }
   if(d.t==="comment-mode"){commentMode=!!d.on;return}
 }
 if(typeof window.addEventListener==="function")window.addEventListener("message",onWindowMessage);
@@ -599,8 +605,49 @@ var comments=freeze({
   sendToClaude:function(){return Promise.reject(commentErr("consent_required","sending to an agent isn't wired in this build"))},
   canSendToClaude:function(){return Promise.resolve("unsupported")}
 });
-var served={permissions:true,user:true,db:!!(C.caps&&C.caps.db),artifact:!!(C.caps&&(C.caps.artifact||C.caps.self)),self:!!(C.caps&&(C.caps.artifact||C.caps.self)),assets:!!(C.caps&&C.caps.assets),room:!!(C.caps&&C.caps.room),comments:!!(C.caps&&C.caps.comments)};
-var impls={db:db,user:user,permissions:permissions,artifact:artifact,self:artifact,assets:assets,room:room,comments:comments};
+var downloadWait={},downloadSeq=0;
+function downloadErr(code,msg){var e=new Error(msg||code);e.name="DownloadsError";e.code=code;return e}
+var DOWNLOAD_TYPES={gif:"image/gif",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",webp:"image/webp",mp4:"video/mp4",webm:"video/webm",mov:"video/quicktime",txt:"text/plain;charset=utf-8",json:"application/json",md:"text/markdown;charset=utf-8",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation",epub:"application/epub+zip",csv:"text/csv;charset=utf-8",ttf:"font/ttf",html:"text/html;charset=utf-8",svg:"image/svg+xml",pdf:"application/pdf",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",zip:"application/zip",fig:"application/octet-stream"};
+function cleanDownloadName(n){
+  n=n.replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g,"").replace(/[\/\\:*?"<>|]/g,"_").replace(/\s+/g," ").trim().replace(/^\.+/,"");
+  if(typeof TextEncoder==="function"){
+    var enc=new TextEncoder();
+    if(enc.encode(n).length>240){
+      var dot=n.lastIndexOf("."),ext=dot>0?n.slice(dot):"",base=dot>0?n.slice(0,dot):n,chars=Array.from(base);
+      while(chars.length&&enc.encode(chars.join("")+ext).length>240)chars.pop();
+      n=chars.join("").trim()+ext;
+    }
+  }
+  return n;
+}
+var downloads=freeze({
+  save:function(o){
+    if(!o||typeof o!=="object")return Promise.reject(downloadErr("bad_request","save takes {filename, data}"));
+    if(o.request!==undefined)return Promise.reject(downloadErr("request_unknown","no export was asked of this page"));
+    if(typeof o.filename!=="string"||o.filename.length>512)return Promise.reject(downloadErr("bad_request","filename is a string of at most 512 characters"));
+    var name=cleanDownloadName(o.filename),dot=name.lastIndexOf("."),ext=dot>0?name.slice(dot+1).toLowerCase():"";
+    if(!ext||!Object.prototype.hasOwnProperty.call(DOWNLOAD_TYPES,ext))return Promise.reject(downloadErr("rejected_extension","the extension is one of "+Object.keys(DOWNLOAD_TYPES).join(" ")));
+    if(ext==="mov")return Promise.reject(downloadErr("not_signed","a mov is saved only with content credentials, which a page's own file has none of: offer mp4 or webm"));
+    var d=o.data,blob=null;
+    try{
+      if(typeof d==="string")blob=new Blob([d],{type:DOWNLOAD_TYPES[ext]});
+      else if(typeof Blob==="function"&&d instanceof Blob)blob=d.type===DOWNLOAD_TYPES[ext]?d:new Blob([d],{type:DOWNLOAD_TYPES[ext]});
+      else if(typeof ArrayBuffer==="function"&&d instanceof ArrayBuffer)blob=new Blob([d.slice(0)],{type:DOWNLOAD_TYPES[ext]});
+      else if(typeof ArrayBuffer==="function"&&ArrayBuffer.isView(d))blob=new Blob([new Uint8Array(d.buffer,d.byteOffset,d.byteLength).slice()],{type:DOWNLOAD_TYPES[ext]});
+    }catch(e){return Promise.reject(downloadErr("bad_request","the data can't be read: "+e.message))}
+    if(!blob||!blob.size)return Promise.reject(downloadErr("bad_request","data is a non-empty string, Blob, ArrayBuffer or view"));
+    if(blob.size>64<<20)return Promise.reject(downloadErr("too_large","a file is at most 64 MiB"));
+    var parent=window.parent&&window.parent!==window?window.parent:null;
+    if(!parent)return Promise.reject(downloadErr("unavailable","files are saved from magpie's viewer: open the page in its own tab"));
+    var req=++downloadSeq;
+    return new Promise(function(yes,no){
+      downloadWait[req]={yes:yes,no:no};
+      try{parent.postMessage({source:"magpie-page",t:"save",req:req,filename:name,size:blob.size,blob:blob},"*")}catch(e){delete downloadWait[req];no(downloadErr("unavailable","can't reach the viewer shell"))}
+    });
+  }
+});
+var served={permissions:true,user:true,db:!!(C.caps&&C.caps.db),artifact:!!(C.caps&&(C.caps.artifact||C.caps.self)),self:!!(C.caps&&(C.caps.artifact||C.caps.self)),assets:!!(C.caps&&C.caps.assets),room:!!(C.caps&&C.caps.room),comments:!!(C.caps&&C.caps.comments),downloads:!!(C.caps&&C.caps.downloads)};
+var impls={db:db,user:user,permissions:permissions,artifact:artifact,self:artifact,assets:assets,room:room,comments:comments,downloads:downloads};
 var memo={};
 function use(name){name=String(name);if(!Object.prototype.hasOwnProperty.call(impls,name))return Promise.resolve(null);if(memo[name])return memo[name];return (memo[name]=Promise.resolve().then(function(){if(name==="room"&&served.room)ensureLobby();return served[name]?impls[name]:null}))}
 try{Object.defineProperty(window,"claude",{value:freeze({use:use}),writable:false,configurable:false,enumerable:true})}catch(e){window.claude=freeze({use:use})}
