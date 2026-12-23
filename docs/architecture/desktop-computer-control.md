@@ -399,8 +399,8 @@ HUD 本地口令条新增坐标点击口令,不调用模型即可按屏幕坐标
 
 - **消息转换**:`OllamaProvider._to_ollama_messages` 拆分多模态内容:文本分片(含 `input_text`)合并为字符串,`image_url`/`input_image` 的 data URL 去前缀成纯 base64 放进 Ollama `message.images`;远程 http(s) 图片不代抓(防 SSRF 入口),已有 `images` 原样保留;tool 消息与 `tool_calls` 仍按原规则转换,不受影响。
 - **模型目录**:`default_models.json` 新增 `qwen-local/qwen3-vl:2b`(输入价 0,`supports_vision`/`supports_tools` 为 true,上下文 32768);`QwenLocalProvider.SUPPORTED_MODELS` 补 `qwen3-vl:2b`/`qwen3-vl:4b`,仍复用其 ChatML stop tokens 与 `num_ctx=32768`。
-- **边界**:本机 Ollama 当前只有 `qwen3.5:4b`、`qwen2.5:7b-local`、`qwen2.5:3b-local`;拉取 `qwen3-vl:2b` 权重(约 1.8GB)时遭网络限速未完成,未写入半截模型或目录残留。模型文件到位并 `ollama pull`/落盘后,配置 `qwen-local/qwen3-vl:2b` 即可,默认模型选择不变。
-- **验证**:`test_ollama_vision_messages.py` 5 项覆盖文本/多图拆分、远程 URL 不代抓、已有 images 保留、tool/tool_calls 回归、qwen-local 视觉 payload 与免费目录项;`test_model_catalog`/`test_local_providers`/`test_ais_012_ollama_stream_error` 合计 129 passed;`py_compile` 通过。
+- **本机模型落地**:`qwen3-vl:2b` 权重与配置已按官方 manifest 落盘到本机 Ollama(`qwen3-vl:2b`,约 1.8GB,sha256 校验通过),本机 `/api/tags` 现含 `qwen3-vl:2b`;默认模型选择不变,配置 `qwen-local/qwen3-vl:2b`(或 `qwen3-vl:2b`)即可使用。
+- **验证**:`test_ollama_vision_messages.py` 5 项覆盖文本/多图拆分、远程 URL 不代抓、已有 images 保留、tool/tool_calls 回归、qwen-local 视觉 payload 与免费目录项;`test_model_catalog`/`test_local_providers`/`test_ais_012_ollama_stream_error` 合计 129 passed;`py_compile` 通过。真实视觉端到端(`QwenLocalProvider` OpenAI 多模态 content 数组 + data URL 截图 → Ollama `qwen3-vl:2b`):非流式正确回答「智汇AI 4257 / 红色圆形、蓝色矩形」(usage 1123/153),流式正确回答「4257」(usage 1101/56)。
 
 ## 9. 验证
 
