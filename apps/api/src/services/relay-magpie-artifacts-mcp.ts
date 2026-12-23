@@ -56,6 +56,11 @@ import {
   invokeArtifactEndpoint,
   runEndpointScript,
 } from './relay-magpie-artifacts-endpoints.js'
+import {
+  deleteEndpointEnv,
+  endpointEnvKeys,
+  setEndpointEnv,
+} from './relay-magpie-artifacts-endpoints-env.js'
 import { checkArtifact } from './relay-magpie-artifacts-check.js'
 import {
   ARTIFACT_COMMENTS_TOOL_DEF,
@@ -417,14 +422,21 @@ export const ARTIFACTS_MCP_TOOLS = [
     name: 'artifact_endpoints',
     title: 'Artifact endpoints',
     description:
-      'Reads the OpenAPI endpoints an artifact declared, calls one of them, or runs an ad-hoc script against the artifact db. Endpoint handlers run in an isolated sandbox with db access.',
+      'Reads the OpenAPI endpoints an artifact declared, calls one of them, runs an ad-hoc script against the artifact db, or manages server-side secret env vars (list_env/set_env/delete_env; exposed only as ctx.env/env in handler and script sandboxes, never in page HTML).',
     inputSchema: {
       type: 'object',
       properties: {
         id: refSchema,
         action: {
           type: 'string',
-          enum: ['get_endpoints', 'call_endpoint', 'run_script'],
+          enum: [
+            'get_endpoints',
+            'call_endpoint',
+            'run_script',
+            'list_env',
+            'set_env',
+            'delete_env',
+          ],
         },
         version: {
           type: 'integer',
@@ -447,6 +459,12 @@ export const ARTIFACTS_MCP_TOOLS = [
           description: 'For run_script: JavaScript with db helpers in scope',
         },
         args: { description: 'For run_script: optional JSON value exposed as args' },
+        env: {
+          type: 'object',
+          additionalProperties: { type: 'string' },
+          description: 'For set_env: key-value secret entries (empty string removes a key)',
+        },
+        key: { type: 'string', description: 'For delete_env: secret env key name' },
       },
       required: ['id', 'action'],
       additionalProperties: false,
@@ -1523,9 +1541,29 @@ async function runEndpoints(args: Record<string, unknown>) {
     const text = JSON.stringify(out, null, 2)
     return textResult(text, { id, version, ...out }, Boolean(out.error))
   }
+  if (action === 'list_env') {
+    const keys = await endpointEnvKeys(id)
+    const out = { id, keys }
+    return textResult(JSON.stringify(out, null, 2), out)
+  }
+  if (action === 'set_env') {
+    if (!args.env || typeof args.env !== 'object' || Array.isArray(args.env)) {
+      throw new ArtifactError('invalid_argument', 'set_env requires env object')
+    }
+    const keys = await setEndpointEnv(id, args.env as Record<string, unknown>)
+    const out = { id, keys }
+    return textResult(JSON.stringify(out, null, 2), out)
+  }
+  if (action === 'delete_env') {
+    const key = str(args, 'key').trim()
+    if (!key) throw new ArtifactError('invalid_argument', 'delete_env requires key')
+    const deleted = await deleteEndpointEnv(id, key)
+    const out = { id, key, deleted }
+    return textResult(JSON.stringify(out, null, 2), out)
+  }
   throw new ArtifactError(
     'bad_action',
-    `artifact_endpoints action must be one of get_endpoints, call_endpoint, run_script`,
+    `artifact_endpoints action must be one of get_endpoints, call_endpoint, run_script, list_env, set_env, delete_env`,
   )
 }
 

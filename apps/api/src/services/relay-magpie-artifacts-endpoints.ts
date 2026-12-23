@@ -9,6 +9,7 @@
  * - MCP artifact_endpoints 工具提供 get_endpoints / call_endpoint / run_script。
  */
 import { runInContext, createContext } from 'node:vm'
+import { getEndpointEnv } from './relay-magpie-artifacts-endpoints-env.js'
 import type { Readable } from 'node:stream'
 import {
   ArtifactError,
@@ -418,6 +419,7 @@ export async function invokeArtifactEndpoint(
     )
   }
   const handler = await endpointHandlerSource(id, ver.n, cfg)
+  const envSecrets = await getEndpointEnv(id)
   const payload = {
     method: req.method,
     path: req.path,
@@ -439,7 +441,7 @@ const db = {
 ${normalizeHandlerModule(handler.src)};
 (async () => {
   const req = ${JSON.stringify(payload)};
-  const ctx = { db, artifact: ${JSON.stringify({ id, version: ver.n })}, env: {} };
+  const ctx = { db, artifact: ${JSON.stringify({ id, version: ver.n })}, env: ${JSON.stringify(envSecrets)} };
   const target = globalThis.__epExport || module.exports.default || module.exports;
   let res;
   if (typeof target === "function") {
@@ -503,6 +505,7 @@ export async function runEndpointScript(
   } catch {
     argsLiteral = '{}'
   }
+  const envSecrets = await getEndpointEnv(id)
   const driver = `
 const db = {
   get: async (p) => __magpieDB.get(p),
@@ -512,6 +515,7 @@ const db = {
   query: async (c, o) => __magpieDB.query(c, o),
 };
 const args = ${argsLiteral};
+const env = ${JSON.stringify(envSecrets)};
 (async () => {
 ${code}
 })()
