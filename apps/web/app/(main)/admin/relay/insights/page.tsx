@@ -39,6 +39,8 @@ import { AgentLibraryPanel } from './components/agent-library-panel'
 import { ObservabilityPanel } from './components/observability-panel'
 import { RelayImportPanel } from './components/relay-import-panel'
 import { AgentCliUpdatePanel } from './components/agent-cli-update-panel'
+import { MagpieProvidersPanel } from './components/magpie-providers-panel'
+import { MagpieMcpWhitelistPanel } from './components/magpie-mcp-whitelist-panel'
 
 type Severity = 'critical' | 'warning' | 'info'
 
@@ -177,6 +179,8 @@ export default function InsightsPage() {
       )}
 
       <RelayInsightsPanel />
+      <MagpieProvidersPanel />
+      <MagpieMcpWhitelistPanel />
       <RoutingGroupsAdminPanel />
       <ContextBreakdownPanel />
       <MagpieUsagePanel />
