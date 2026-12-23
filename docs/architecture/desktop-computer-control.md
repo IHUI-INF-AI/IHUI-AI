@@ -262,6 +262,14 @@ desktop_computer 安全内核
 - **本地专属**:只经本地 HUD 能力 `desktop_hud_action` 的 `mode:<模式名>` 分支调用 `set_control_mode`;该命令不在 remote/MCP 能力面里,模型无法自行切到更宽松的模式。运行期覆盖本次进程,重启后回到环境变量配置。
 - **结构**:`ControlMode::parse` 统一模式名解析(支持 `-`/`_` 与 `normal`/`guidance` 等别名),`MODE_OVERRIDE` 只存运行期选择;`?preview=mode` 展示「逐步确认」徽章态。
 
+### 8.11 桌面观察附带可点控件列表(平台独占:Windows 桌面端)
+
+`desktop_observe` 和 `desktop_act({action:"active_window"})` 支持可选 `includeControls: true`,复用 `desktop_uia::elements_for_window` 读取当前外部前台窗口最多 60 个可点控件,让模型从「猜坐标」升级为按标签和中心点精确定位。
+
+- **返回字段**:`activeWindow.controls[]` 每项包含从 1 开始的 `index`、控件标签 `name`、中文类型 `type`(按钮/输入框/链接/菜单项等)、屏幕物理像素包围盒 `bounds{x,y,width,height}` 与中心点 `center{x,y}`;`controlsCount` 给出数量。
+- **隐私同源**:列控件前先走 `desktop_privacy::active_input_shield_reason()`;命中隐私应用/隐私标题/密码输入框时不返回控件,只在 `controlsError` 写人话原因,和截屏屏蔽共用同一套判定。
+- **无副作用**:仍属只读观察,不触发急停/接管之外的任何输入;`desktop_observe` 把 `includeControls` 只转给 `active_window` 不传给截屏。
+
 ## 9. 验证
 
 ```powershell

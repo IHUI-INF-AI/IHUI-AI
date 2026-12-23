@@ -8775,6 +8775,7 @@ async def _tool_desktop_observe(arguments: dict[str, Any]) -> dict[str, Any]:
     """看屏幕 + 读前台窗口:只读观察,一次调用给齐定位所需的两类信息。"""
     args = dict(arguments or {})
     include_window = args.pop("includeWindow", True)
+    include_controls = bool(args.pop("includeControls", False))
     timeout = args.get("timeout")
     shot_args = {k: v for k, v in args.items() if k != "includeWindow"}
     shot = await _tool_agent_control("computer", "screenshot_screen", shot_args)
@@ -8783,6 +8784,8 @@ async def _tool_desktop_observe(arguments: dict[str, Any]) -> dict[str, Any]:
         win_args: dict[str, Any] = {}
         if timeout is not None:
             win_args["timeout"] = timeout
+        if include_controls:
+            win_args["includeControls"] = True
         win = await _tool_agent_control("computer", "active_window", win_args)
         if win.get("ok"):
             inner = win.get("result")
@@ -18308,13 +18311,14 @@ _TOOLS: list[MCPTool] = [
     # ===== 桌面协作条六个工具(2026-12-23 立:Skydive 类桌面 AI 操控的统一入口) =====
     MCPTool(
         name="desktop_observe",
-        description="看电脑当前屏幕并读前台窗口,同时返回显示器布局/DPI/坐标原点。何时用:桌面操作前先看清屏幕和目标窗口;不要用:看网页 DOM(用 browser_extract_dom)",
+        description="看电脑当前屏幕并读前台窗口,同时返回显示器布局/DPI/坐标原点;可选附带当前窗口可点控件列表(标签/类型/中心坐标)。何时用:桌面操作前先看清屏幕和目标窗口;不要用:看网页 DOM(用 browser_extract_dom)",
         input_schema={
             "type": "object",
             "properties": {
                 "displayIndex": {"type": "integer", "description": "显示器序号,从 0 开始;不填看主屏"},
                 "region": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4, "description": "只看屏幕局部 [x, y, 宽, 高]"},
                 "includeWindow": {"type": "boolean", "description": "同时返回前台窗口信息,默认 true", "default": True},
+                "includeControls": {"type": "boolean", "description": "同时列出当前前台窗口可点控件(UIA,最多 60 个,含标签/类型/中心坐标),隐私应用或密码框前会自动屏蔽;默认 false", "default": False},
                 "changedOnly": {"type": "boolean", "description": "只看变化帧:画面和上次一样时不再返回截图(省模型额度),默认 false", "default": False},
                 "maxWidth": {"type": "integer", "description": "截图最大宽度(160-2560),按比例缩小后再交给模型"},
                 "timeout": {"type": "integer", "description": "超时毫秒,默认 30000"},
@@ -18368,6 +18372,7 @@ _TOOLS: list[MCPTool] = [
                             "content": {"type": "string", "description": "剪贴板写入内容或标注文字等"},
                             "expectWindow": {"type": "string", "description": "可选前置窗口守卫:前台窗口标题或应用名(忽略大小写)包含这段文字才执行,否则返回 WINDOW_MISMATCH 不动手;适合在点击/输入前防止操作错窗口"},
                             "waitWindowMs": {"type": "integer", "minimum": 0, "maximum": 5000, "description": "可选,须与 expectWindow 同用:最多等多少毫秒让目标窗口出现,每 120ms 检查一次;超时仍不匹配返回 WINDOW_MISMATCH"},
+                            "includeControls": {"type": "boolean", "description": "仅 active_window 用:同时列出当前前台窗口可点控件,默认 false"},
                         },
                         "required": ["action"],
                     },
@@ -18385,6 +18390,7 @@ _TOOLS: list[MCPTool] = [
                 "key": {"type": "string", "description": "按键名,如 Enter、Esc、Tab"},
                 "keys": {"type": "array", "items": {"type": "string"}, "description": "组合键列表,如 Ctrl+C"},
                 "content": {"type": "string", "description": "剪贴板写入内容"},
+                "includeControls": {"type": "boolean", "description": "仅 active_window 用:同时列出当前前台窗口可点控件(标签/类型/中心坐标),默认 false"},
                 "expectWindow": {
                     "type": "string",
                     "description": "可选前置窗口守卫:前台窗口标题或应用名(忽略大小写)包含这段文字才执行,否则返回 WINDOW_MISMATCH 不动手;适合在点击/输入前防止操作错窗口",

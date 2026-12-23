@@ -1453,6 +1453,32 @@ fn window_matches_expectation(title: &str, app_name: &str, expected: &str) -> bo
     title.to_lowercase().contains(&needle) || app_name.to_lowercase().contains(&needle)
 }
 
+/// 把 UIA 可点控件折成模型可直接定位的 JSON:保留 1 起序号、标签、类型、包围盒与中心点。
+fn controls_json(elements: &[crate::desktop_uia::UiElement]) -> Value {
+    Value::Array(
+        elements
+            .iter()
+            .map(|element| {
+                json!({
+                    "index": element.index,
+                    "name": element.name,
+                    "type": crate::desktop_uia::control_type_label(element.control_type),
+                    "bounds": {
+                        "x": element.x,
+                        "y": element.y,
+                        "width": element.width,
+                        "height": element.height,
+                    },
+                    "center": {
+                        "x": (element.x + element.width / 2.0).round(),
+                        "y": (element.y + element.height / 2.0).round(),
+                    },
+                })
+            })
+            .collect(),
+    )
+}
+
 /// 打开应用后判断前台是否已切到新的外部窗口。
 fn foreground_switched_from(before_hwnd: isize, after_hwnd: isize, after_is_own: bool) -> bool {
     !after_is_own && after_hwnd != 0 && after_hwnd != before_hwnd
@@ -1549,8 +1575,54 @@ async fn execute_read_only(action: &str, params: &Value) -> Result<Value, Comput
         "active_window" => {
             let value = crate::active_window()
                 .map_err(ComputerError::execution)?;
-            serde_json::to_value(value)
-                .map_err(|e| ComputerError::execution(format!("序列化活动窗口失败: {e}")))
+            let mut value = serde_json::to_value(value)
+                .map_err(|e| ComputerError::execution(format!("序列化活动窗口失败: {e}")))?;
+            if params
+                .get("includeControls")
+                .and_then(Value::as_bool)
+                .unwrap_or(false)
+            {
+                if let Some(detail) = crate::desktop_privacy::active_input_shield_reason() {
+                    if let Some(obj) = value.as_object_mut() {
+                        obj.insert("controlsError".to_string(), Value::String(detail));
+                    }
+                } else if let Some(raw) = external_foreground_hwnd() {
+                    match tokio::task::spawn_blocking(move || {
+                        crate::desktop_uia::elements_for_window(raw, 60)
+                    })
+                    .await
+                    {
+                        Ok(Ok(elements)) => {
+                            if let Some(obj) = value.as_object_mut() {
+                                obj.insert("controls".to_string(), controls_json(&elements));
+                                obj.insert(
+                                    "controlsCount".to_string(),
+                                    Value::from(elements.len() as u64),
+                                );
+                            }
+                        }
+                        Ok(Err(message)) => {
+                            if let Some(obj) = value.as_object_mut() {
+                                obj.insert("controlsError".to_string(), Value::String(message));
+                            }
+                        }
+                        Err(err) => {
+                            if let Some(obj) = value.as_object_mut() {
+                                obj.insert(
+                                    "controlsError".to_string(),
+                                    Value::String(format!("控件读取任务失败: {err}")),
+                                );
+                            }
+                        }
+                    }
+                } else if let Some(obj) = value.as_object_mut() {
+                    obj.insert(
+                        "controlsError".to_string(),
+                        Value::String("当前没有可操作的前台窗口".to_string()),
+                    );
+                }
+            }
+            Ok(value)
         }
         "clipboard_get" => {
             let format = params.get("format").and_then(Value::as_str).map(str::to_string);
@@ -3376,6 +3448,27 @@ mod tests {
         assert!(is_known_error_code("LOOP_DETECTED"));
         assert_eq!(outcome_for_error("LOOP_DETECTED"), "blocked");
         assert_eq!(failure_reason("LOOP_DETECTED"), "动作重复太多次，已拦下");
+    }
+
+    #[test]
+    fn 控件列表输出序号标签类型包围盒与中心点() {
+        let elements = vec![crate::desktop_uia::UiElement {
+            index: 1,
+            name: "确定".to_string(),
+            control_type: 50000,
+            x: 10.0,
+            y: 20.0,
+            width: 60.0,
+            height: 30.0,
+        }];
+        let value = controls_json(&elements);
+        assert_eq!(value[0]["index"], 1);
+        assert_eq!(value[0]["name"], "确定");
+        assert_eq!(value[0]["type"], "按钮");
+        assert_eq!(value[0]["bounds"]["x"], 10.0);
+        assert_eq!(value[0]["center"]["x"], 40.0);
+        assert_eq!(value[0]["center"]["y"], 35.0);
+        assert!(controls_json(&[]).as_array().unwrap().is_empty());
     }
 
     #[test]
