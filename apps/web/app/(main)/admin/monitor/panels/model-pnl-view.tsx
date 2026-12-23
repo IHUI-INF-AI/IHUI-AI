@@ -23,6 +23,7 @@ import {
   MessageSquare,
   RefreshCw,
   Server,
+  ShieldCheck,
   TrendingUp,
   Wallet,
 } from 'lucide-react'
@@ -35,6 +36,8 @@ import { cn } from '@/lib/utils'
 import {
   ConnectivityAnalysisPanel,
   InsightsPanel,
+  LivePulse,
+  MonitorTechIcon,
   MultiplierAnalysisPanel,
   TableFilterBar,
   TableFilterChip,
@@ -220,10 +223,24 @@ function KpiCard(props: {
         : props.tone === 'bad'
           ? 'text-danger-text'
           : 'text-foreground'
+  const iconTone =
+    props.tone === 'ok'
+      ? 'success'
+      : props.tone === 'warn'
+        ? 'warning'
+        : props.tone === 'bad'
+          ? 'danger'
+          : 'info'
   return (
-    <div className="min-w-0 bg-shell-panel px-3 py-2.5">
-      <div className="flex items-center gap-1.5 text-size-badge text-muted-foreground">
-        <span className="shrink-0 [&>svg]:h-3 [&>svg]:w-3">{props.icon}</span>
+    <div className="group relative min-w-0 overflow-hidden bg-shell-panel px-3 py-2.5 transition-colors duration-300 hover:bg-muted/20">
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-info/60 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+      />
+      <div className="flex items-center gap-2 text-size-badge text-muted-foreground">
+        <MonitorTechIcon tone={iconTone} size="xs">
+          {props.icon}
+        </MonitorTechIcon>
         <span className="truncate">{props.label}</span>
       </div>
       <div
@@ -256,10 +273,24 @@ function SecondaryMetric(props: {
         : props.tone === 'bad'
           ? 'text-danger-text'
           : 'text-foreground'
+  const iconTone =
+    props.tone === 'ok'
+      ? 'success'
+      : props.tone === 'warn'
+        ? 'warning'
+        : props.tone === 'bad'
+          ? 'danger'
+          : 'info'
   return (
-    <div className="min-w-0 bg-shell-panel px-3 py-2">
-      <div className="flex items-center gap-1.5 text-size-badge text-muted-foreground">
-        <span className="shrink-0 [&>svg]:h-3 [&>svg]:w-3">{props.icon}</span>
+    <div className="group relative min-w-0 overflow-hidden bg-shell-panel px-3 py-2 transition-colors duration-300 hover:bg-muted/20">
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-info/60 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+      />
+      <div className="flex items-center gap-2 text-size-badge text-muted-foreground">
+        <MonitorTechIcon tone={iconTone} size="xs">
+          {props.icon}
+        </MonitorTechIcon>
         <span className="truncate">{props.label}</span>
       </div>
       <div className="mt-0.5 flex min-w-0 flex-wrap items-baseline gap-x-1.5">
@@ -301,13 +332,14 @@ function PnlTrendSparkline({
   const points = values
     .map((v, i) => `${(i / (values.length - 1)) * 56},${13 - ((v - min) / span) * 12}`)
     .join(' ')
+  const lastY = 13 - ((values[values.length - 1] - min) / span) * 12
   return (
     <svg
       width="56"
       height="14"
       viewBox="0 0 56 14"
       className={cn(
-        'hidden shrink-0 sm:block',
+        'hidden shrink-0 overflow-visible sm:block',
         profitCents >= 0 ? 'text-success-text' : 'text-danger-text',
       )}
       aria-hidden="true"
@@ -320,6 +352,7 @@ function PnlTrendSparkline({
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+      <circle cx="55" cy={lastY} r="1.8" fill="currentColor" className="quant-live-blip" />
     </svg>
   )
 }
@@ -544,11 +577,19 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
 
   return (
     <div className="flex min-h-full flex-col">
-      <header className="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b border-line-container bg-shell-panel px-3 py-1.5">
-        <div className="flex min-w-0 items-center gap-2">
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-info/10">
-            <Activity className="h-3.5 w-3.5 text-info-text" />
-          </div>
+      <header className="group/header relative sticky top-0 z-20 flex flex-wrap items-center gap-2 overflow-hidden border-b border-line-container bg-shell-panel px-3 py-1.5">
+        <span
+          aria-hidden="true"
+          className="quant-live-grid-bg pointer-events-none absolute inset-0 opacity-60"
+        />
+        <span
+          aria-hidden="true"
+          className="quant-live-agent-scan pointer-events-none absolute inset-y-0 left-0 bg-gradient-to-r from-transparent via-info/[0.07] to-transparent [animation-duration:9s]"
+        />
+        <div className="relative flex min-w-0 items-center gap-2">
+          <MonitorTechIcon tone="info" size="md" active>
+            <Activity />
+          </MonitorTechIcon>
           <div className="min-w-0">
             <h1 className="truncate text-size-strong font-bold leading-tight text-foreground">
               模型成本利润实时监控
@@ -559,7 +600,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
           </div>
         </div>
 
-        <div className="ml-auto flex flex-wrap items-center gap-1">
+        <div className="relative ml-auto flex flex-wrap items-center gap-1">
           {WINDOWS.map((w) => (
             <SelectableChip
               key={w.key}
@@ -572,20 +613,17 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             </SelectableChip>
           ))}
           <span
-            className="ml-0.5 inline-flex items-center gap-1 text-size-badge text-muted-foreground tabular-nums"
+            className="ml-0.5 inline-flex items-center gap-1 text-size-badge tabular-nums text-muted-foreground"
             data-tooltip={
               data
                 ? `统计区间：${fmtDateTime(data.since)} 至 ${fmtDateTime(data.until)}（北京时间）`
                 : undefined
             }
           >
-            <span
-              className={cn(
-                'inline-block h-1.5 w-1.5 rounded-full',
-                query.isFetching ? 'bg-warning' : 'bg-success',
-              )}
-            />
-            {fmtClock(data?.generatedAt)}
+            <LivePulse busy={query.isFetching} />
+            <span key={data?.generatedAt ?? 'loading'} className="quant-live-log-in">
+              {fmtClock(data?.generatedAt)}
+            </span>
           </span>
           <Button
             variant="bare"
@@ -654,7 +692,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                       ? `缺口收入 ${fmtYuan(s.gapRevenueCents)} 未计毛利`
                       : '全部实收均有成本留痕'
                   }
-                  icon={<AlertTriangle className="h-3.5 w-3.5" />}
+                  icon={<ShieldCheck className="h-3.5 w-3.5" />}
                   tone={coverageTone}
                 />
               </div>
@@ -716,6 +754,9 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                     trendOpen && 'rotate-180',
                   )}
                 />
+                <MonitorTechIcon tone="success" size="xs">
+                  <TrendingUp />
+                </MonitorTechIcon>
                 <span className="text-label font-medium text-foreground">
                   实收 / 成本 / 毛利趋势
                 </span>
@@ -738,8 +779,15 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
 
             <ConnectivityAnalysisPanel connectivity={data.connectivity} />
 
-            <div className="overflow-hidden rounded-lg border border-line-container bg-shell-panel">
+            <div className="group relative overflow-hidden rounded-lg border border-line-container bg-shell-panel transition-colors duration-300 hover:border-info/30">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-info/50 to-transparent"
+              />
               <div className="flex flex-wrap items-center gap-2 border-b border-line-container px-3 py-1.5">
+                <MonitorTechIcon tone="info" size="sm">
+                  <Coins />
+                </MonitorTechIcon>
                 <h2 className="text-label font-medium text-foreground">模型成本与利润明细</h2>
                 <span className="text-size-badge text-muted-foreground">
                   对外调用与平台自用成本分账 · 共 {data.rows.length} 个模型
