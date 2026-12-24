@@ -10639,6 +10639,26 @@
       "agentsLabel": "적용 Agent(선택 안 함 = 전체)",
       "save": "하위 에이전트 저장",
       "cancel": "편집 취소"
+    },
+    "relayRemoteMagpiePanel": {
+      "urlRequired": "원격 Magpie 주소를 입력하세요",
+      "keyRequired": "원격 Magpie 게이트웨이 Key를 입력하세요",
+      "connected": "{name}에 연결되었고 {discovered}개 모델을 발견했습니다",
+      "connectFailed": "원격 Magpie 연결 실패",
+      "title": "Remote magpie 원격 게이트웨이",
+      "platformOnly": "플랫폼 전용: Web 관리 콘솔",
+      "desc": "다른 PC나 인스턴스의 Magpie 호환 게이트웨이를 연결합니다. 주소와 게이트웨이 Key를 입력하면 원격 /v1/models를 자동 탐색해 Provider로 저장합니다. http는 로컬/LAN만 허용되며 공개 주소는 https여야 합니다.",
+      "refresh": "목록 새로고침",
+      "urlLabel": "원격 주소",
+      "keyLabel": "게이트웨이 Key",
+      "idLabel": "Provider ID(선택)",
+      "nameLabel": "표시 이름(선택)",
+      "namePlaceholder": "사무실 Magpie",
+      "connect": "연결 및 모델 탐색",
+      "keyHint": "Key는 입력한 원격 주소로만 전송되며 여기에 표시되지 않습니다.",
+      "loading": "원격 Magpie 불러오는 중…",
+      "loadFailed": "원격 Magpie를 불러오지 못했습니다",
+      "empty": "아직 연결된 원격 Magpie가 없습니다."
     }
   },
   "connectors": {

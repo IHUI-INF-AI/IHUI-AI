@@ -10609,6 +10609,26 @@
       "agentsLabel": "Applies to Agents (none selected = all)",
       "save": "Save subagent",
       "cancel": "Cancel editing"
+    },
+    "relayRemoteMagpiePanel": {
+      "urlRequired": "Enter the remote Magpie URL",
+      "keyRequired": "Enter the gateway Key for the remote Magpie",
+      "connected": "Connected to {name}, discovered {discovered} models",
+      "connectFailed": "Failed to connect to remote Magpie",
+      "title": "Remote magpie gateway",
+      "platformOnly": "Platform-only: Web admin",
+      "desc": "Connect a Magpie-compatible gateway on another machine or instance: enter its URL and gateway Key to probe remote /v1/models and save it as a Provider. http is allowed only for local/LAN addresses; public addresses must use https.",
+      "refresh": "Refresh list",
+      "urlLabel": "Remote URL",
+      "keyLabel": "Gateway Key",
+      "idLabel": "Provider ID (optional)",
+      "nameLabel": "Display name (optional)",
+      "namePlaceholder": "Office Magpie",
+      "connect": "Connect and probe models",
+      "keyHint": "The Key is sent only to the remote URL you entered and is never shown here.",
+      "loading": "Reading remote Magpie…",
+      "loadFailed": "Failed to read remote Magpie",
+      "empty": "No remote Magpie connected yet."
     }
   },
   "connectors": {

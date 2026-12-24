@@ -10639,6 +10639,26 @@
       "agentsLabel": "対象 Agent（未選択 = すべて）",
       "save": "サブエージェントを保存",
       "cancel": "編集をキャンセル"
+    },
+    "relayRemoteMagpiePanel": {
+      "urlRequired": "リモート Magpie の URL を入力してください",
+      "keyRequired": "リモート Magpie のゲートウェイ Key を入力してください",
+      "connected": "{name} に接続し、{discovered} モデルを検出しました",
+      "connectFailed": "リモート Magpie への接続に失敗しました",
+      "title": "Remote magpie リモートゲートウェイ",
+      "platformOnly": "プラットフォーム専用：Web 管理画面",
+      "desc": "別の PC やインスタンス上の Magpie 互換ゲートウェイを接続できます。URL とゲートウェイ Key を入力すると、リモートの /v1/models を自動検出して Provider として保存します。http はローカル/社内 LAN のみ許可され、公開アドレスは https が必須です。",
+      "refresh": "一覧を更新",
+      "urlLabel": "リモート URL",
+      "keyLabel": "ゲートウェイ Key",
+      "idLabel": "Provider ID（任意）",
+      "nameLabel": "表示名（任意）",
+      "namePlaceholder": "オフィス Magpie",
+      "connect": "接続してモデルを検出",
+      "keyHint": "Key は入力したリモート URL にのみ送信され、ここには表示されません。",
+      "loading": "リモート Magpie を読み込み中…",
+      "loadFailed": "リモート Magpie の読み込みに失敗しました",
+      "empty": "接続済みのリモート Magpie はまだありません。"
     }
   },
   "connectors": {
