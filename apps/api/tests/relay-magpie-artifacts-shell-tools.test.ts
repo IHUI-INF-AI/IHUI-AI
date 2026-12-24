@@ -14,6 +14,7 @@ import {
   artifactShellToken,
   uploadArtifactAsset,
 } from '../src/services/relay-magpie-artifacts-runtime.js'
+import { shareArtifactLatest } from '../src/services/relay-magpie-artifacts-share.js'
 
 let root = ''
 let prevDir: string | undefined
@@ -347,6 +348,54 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
       expect(gone.status).toBe(404)
       const originalStillThere = await postJson(base, { t: shellToken, op: 'stats' })
       expect(originalStillThere.status).toBe(200)
+
+      const pageInvite = await postJson(base, { t: pageToken, op: 'invite' })
+      expect(pageInvite.status).toBe(403)
+      const beforeShare = await postJson(base, { t: shellToken, op: 'invite' })
+      expect(beforeShare.status).toBe(200)
+      expect(beforeShare.json).toEqual({ shared: false })
+      const notShared = await postJson(base, { t: shellToken, op: 'invite-on' })
+      expect(notShared.status).toBe(409)
+      expect((notShared.json.error as Record<string, unknown>).code).toBe('not_shared')
+
+      await shareArtifactLatest(id)
+      const shared = await postJson(base, { t: shellToken, op: 'invite' })
+      expect(shared.status).toBe(200)
+      expect(shared.json).toMatchObject({
+        shared: true,
+        version: 1,
+        comments: false,
+        access: 'anyone',
+      })
+      expect(String(shared.json.url)).toContain('/s/')
+
+      await publishArtifact({ id, html: `${html}\n<p>v2</p>` })
+      const updated = await postJson(base, {
+        t: shellToken,
+        op: 'link-update',
+        version: 2,
+      })
+      expect(updated.status).toBe(200)
+      expect(updated.json).toMatchObject({ shared: true, version: 2 })
+      const missingVersion = await postJson(base, {
+        t: shellToken,
+        op: 'link-update',
+        version: 99,
+      })
+      expect(missingVersion.status).toBe(404)
+
+      const inviteOn = await postJson(base, { t: shellToken, op: 'invite-on' })
+      expect(inviteOn.status).toBe(200)
+      expect(inviteOn.json).toMatchObject({ shared: true, comments: true })
+      const inviteOff = await postJson(base, { t: shellToken, op: 'invite-off' })
+      expect(inviteOff.status).toBe(200)
+      expect(inviteOff.json).toMatchObject({ shared: true, comments: false })
+      const unshared = await postJson(base, { t: shellToken, op: 'unshare' })
+      expect(unshared.status).toBe(200)
+      expect(unshared.json).toEqual({ shared: false })
+      const afterUnshare = await postJson(base, { t: shellToken, op: 'invite' })
+      expect(afterUnshare.status).toBe(200)
+      expect(afterUnshare.json).toEqual({ shared: false })
     } finally {
       await app.close()
     }

@@ -3538,3 +3538,14 @@
 - **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` 与 `relay-magpie-artifacts-comments.test.ts` **12/12** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用 `publishArtifact`、`setArtifactMeta`、`openArtifactFile`、`deleteArtifact` 以及既有评论线程删除分支，只在 `handleArtifactComments` 外壳动作上扩展分支，没有新增复制或删除存储逻辑。
 - **边界说明**：副本不复制数据库文档、资产库与评论线程；复制标题在页面 `<title>` 优先的本地规则下用元信息标题覆盖为 `(copy)`；外壳界面尚未增加复制/删除按钮；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
+
+### 第 484 批（2026-12-24）：查看器外壳分享状态、评论邀请开关、链接版本更新与取消分享动作
+
+- **缺口与目标**：对标上游外壳接口的 `invite`、`invite-on`、`invite-off`、`link-update`、`unshare`，本地查看器外壳分支此前没有分享状态查询、评论邀请开关、分享链接版本更新与取消分享动作；同时既有分享服务只能把分享指针指向最新版本，无法按指定版本更新。
+- **实现**：
+  - `services/relay-magpie-artifacts-share.ts`：`shareArtifactLatest` 增加可选 `version` 参数，按目标版本校验并写入分享记录、按目标版本能力决定是否初始化共享数据；不传时仍指向最新版本，既有调用行为不变。
+  - `services/relay-magpie-artifacts-shell-api.ts`：外壳分支新增 `invite`（返回 `{shared:false}` 或分享地址、版本、评论开关、访问模式与默认角色）、`invite-on`/`invite-off`（复用 `setShareAccess` 开关评论）、`link-update`（复用 `shareArtifactLatest` 指向指定版本或最新版本）与 `unshare`（复用 `unshareArtifact` 取消分享并返回状态）；错误映射补充 `not_shared`/`conflict` 为 409、`bad_request` 为 400。
+  - `tests/relay-magpie-artifacts-shell-tools.test.ts`：补充页面令牌拒绝、未分享状态与 `not_shared` 409、分享后状态、发布新版本后更新分享版本与缺失版本 404、评论邀请开关、取消分享后回到未分享状态。
+- **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` 与 `relay-magpie-artifacts-share.test.ts` **14/14** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用 `sharedArtifact`、`shareCommentsOn`、`setShareAccess`、`shareArtifactLatest`、`unshareArtifact` 与既有分享锁定/记录/索引逻辑，只在 `shareArtifactLatest` 上原地增加版本参数并在外壳动作分支接线，没有新建分享存储或第二套分享状态。
+- **边界说明**：`invite-on`/`invite-off` 与 `link-update` 仍要求制品已经分享，未新增“首次分享”外壳动作；`link-update` 不重建邀请链接；外壳界面尚未增加分享/邀请按钮；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
