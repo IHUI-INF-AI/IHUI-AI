@@ -70,6 +70,16 @@ test('切色后流量优先走新活跃色,且幂等 GET 遇上游 5xx 自动补
       res.end(`${name}-html`)
       return
     }
+    if (req.url === '/_next/static/chunks/legacy-old.js') {
+      if (name === 'blue') {
+        res.writeHead(200, { 'content-type': 'application/javascript' })
+        res.end('legacy-old-chunk')
+      } else {
+        res.writeHead(404, { 'content-type': 'text/plain' })
+        res.end('not found')
+      }
+      return
+    }
     const status = req.url === '/api/health' ? 200 : modes[name]
     res.writeHead(status, { 'content-type': 'text/plain' })
     res.end(status === 200 ? name : 'unavailable')
@@ -121,6 +131,10 @@ test('切色后流量优先走新活跃色,且幂等 GET 遇上游 5xx 自动补
     assert.equal(switched.body, 'green', `切色后应走新活跃色,实际=${switched.body}`)
     const greenHtml = await request(routerPort, '/', { host: 'www.aizhs.top' })
     assert.equal(greenHtml.body, 'green-html', `新活跃色首页 HTML 应可缓存,实际=${greenHtml.body}`)
+    // 老页面懒加载旧构建 chunk 名:新活跃色 404 时应回补打待命旧色,不把 404 甩给用户。
+    const legacyChunk = await request(routerPort, '/_next/static/chunks/legacy-old.js')
+    assert.equal(legacyChunk.status, 200, `旧 chunk 应回补打旧色,实际=${legacyChunk.status}`)
+    assert.equal(legacyChunk.body, 'legacy-old-chunk')
 
     // 新活跃色偶发 503:幂等 GET 自动补打另一色,用户拿到 200。
     modes.green = 503
