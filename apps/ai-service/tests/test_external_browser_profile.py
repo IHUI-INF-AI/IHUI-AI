@@ -236,16 +236,8 @@ def test_detect_login_from_profile_hit(tmp_path: Path, monkeypatch: pytest.Monke
     """名称命中 → 无窗口取值 → 关键字段校验通过 → 入库并返回 detected=True。"""
     from app.services import scan_login
 
-    user_data = _make_user_data(tmp_path / "ud")
-    exe = tmp_path / "chrome.exe"
-    exe.write_text("x", encoding="utf-8")
-    fake_browser = SystemBrowser(name="Google Chrome", exe=exe, user_data=user_data)
-
-    monkeypatch.setattr(browser_hub, "_find_external_browser", lambda: fake_browser)
-    monkeypatch.setattr(
-        browser_hub, "read_profile_cookie_names",
-        lambda user_data, domain="": {"SESSDATA", "bili_jct", "DedeUserID"},
-    )
+    from app.services import own_browser
+    monkeypatch.setattr(own_browser, "ensure_reachable", lambda *a, **k: "http://127.0.0.1:9335")
 
     async def _fake_read(_user_data=None):
         # 真实调用方要的是 (值, 归属域名) 两份 —— 域名是"这条 cookie 属不属于这一站"的判据,
@@ -324,32 +316,27 @@ def test_detect_login_from_profile_name_miss(tmp_path: Path, monkeypatch: pytest
     """名称级未命中 → 不取值、不入库,返回未检测到且 profile_available=True。"""
     from app.services import scan_login
 
-    fake_browser = SystemBrowser(
-        name="Google Chrome", exe=tmp_path / "chrome.exe", user_data=_make_user_data(tmp_path / "ud")
-    )
-    monkeypatch.setattr(browser_hub, "_find_external_browser", lambda: fake_browser)
-    monkeypatch.setattr(
-        browser_hub, "read_profile_cookie_names", lambda user_data, domain="": {"z_c0"}
-    )  # 读到了,但没有 bilibili 的登录 cookie
-    called = {"read": False}
+    from app.services import own_browser
+    monkeypatch.setattr(own_browser, "ensure_reachable", lambda *a, **k: "http://127.0.0.1:9335")
+    async def _fake_read(_user_data=None):
+        return ({"z_c0": "1"}, {"z_c0": ".zhihu.com"})
 
-    async def _fake_read(_user_data=None) -> dict[str, str]:
-        called["read"] = True
-        return {}
-
-    monkeypatch.setattr(browser_hub.hub, "read_profile_cookies", _fake_read)
+    monkeypatch.setattr(browser_hub.hub, "read_profile_cookies_with_domains", _fake_read)
 
     result = asyncio.run(scan_login.detect_login_from_profile("bilibili", "u1"))
     assert result["detected"] is False
     assert result["profile_available"] is True
-    assert called["read"] is False  # 名称未命中就不该付出取值的代价
+    assert result["cookies_count"] == 0
 
 
 def test_detect_login_from_profile_no_browser(monkeypatch: pytest.MonkeyPatch):
-    """未安装可用浏览器 → 明确报错(前端可如实提示),不静默失败。"""
-    from app.services import scan_login
+    """内置浏览器未连接 → 明确报错(前端可如实提示),不静默失败。"""
+    from app.services import own_browser, scan_login
 
-    monkeypatch.setattr(browser_hub, "_find_external_browser", lambda: None)
+    def _raise(*a, **k):
+        raise own_browser.OwnBrowserUnavailable("未连接到项目自有浏览器（智汇AI内置浏览器）")
+
+    monkeypatch.setattr(own_browser, "ensure_reachable", _raise)
     result = asyncio.run(scan_login.detect_login_from_profile("bilibili", "u1"))
     assert result["detected"] is False
     assert result["profile_available"] is False
@@ -462,48 +449,29 @@ def test_unreadable_profile_is_not_reported_gone(tmp_path: Path, monkeypatch: py
 def test_launch_external_chrome_uses_user_browser_and_profile(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):
-    """启动参数 = 用户浏览器 exe + 普通窗口(非 --app)+ 复制后的 profile(含用户登录态)。"""
-    user_data = _make_user_data(tmp_path / "ud")
-    exe = tmp_path / "chrome.exe"
-    exe.write_text("x", encoding="utf-8")
-    fake_browser = SystemBrowser(name="Google Chrome", exe=exe, user_data=user_data)
-    monkeypatch.setattr(browser_hub, "_find_external_browser", lambda: fake_browser)
-
-    spawned: list[list[str]] = []
-
-    def _fake_popen(args: list[str], *a: object, **kw: object) -> _FakeProc:
-        spawned.append([str(x) for x in args])
-        return _FakeProc()
-
-    monkeypatch.setattr(subprocess, "Popen", _fake_popen)
+    """2026-12-24:外部 Chrome 独立窗口永久禁用,统一复用内置浏览器 create_session。"""
+    import types
+    from app.services.browser_hub import BrowserHub
 
     hub = BrowserHub()
     hub._started = True
-    hub._playwright = _FakePlaywright()
+    session = types.SimpleNamespace(session_id="s-own-1")
+    seen = {}
 
+    async def _fake_create_session(**kwargs):
+        seen.update(kwargs)
+        return session
+
+    monkeypatch.setattr(hub, "create_session", _fake_create_session)
     try:
-        _session, meta = asyncio.run(hub.launch_external_chrome("https://www.zhihu.com/signin"))
+        got, meta = asyncio.run(hub.launch_external_chrome("https://www.zhihu.com/signin", owner_user_id="u1"))
     finally:
-        for sid in list(hub._sessions):
-            hub._sessions.pop(sid, None)
         hub._executor.shutdown(wait=False)
-
-    assert meta["browser"] == "Google Chrome"
+    assert got is session
+    assert seen["url"] == "https://www.zhihu.com/signin"
+    assert seen["owner_user_id"] == "u1"
+    assert meta["browser"] == "智汇AI内置浏览器"
     assert meta["profile_used"] is True
-    assert len(spawned) == 1
-    args = spawned[0]
-    assert args[0] == str(exe)
-    assert "--new-window" in args
-    assert "https://www.zhihu.com/signin" in args
-    assert not any(a.startswith("--app=") for a in args)
-    # 启动用的 profile 目录里已经带上了用户浏览器的 cookie 库
-    profile_arg = next(a for a in args if a.startswith("--user-data-dir="))
-    profile_dir = Path(profile_arg.split("=", 1)[1])
-    try:
-        assert (profile_dir / "Default" / "Network" / "Cookies").exists()
-        assert profile_dir != user_data
-    finally:
-        shutil.rmtree(profile_dir, ignore_errors=True)
 
 
 def _old_scan_profile(root: Path, name: str) -> Path:

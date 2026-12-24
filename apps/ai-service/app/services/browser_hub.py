@@ -3241,113 +3241,27 @@ class BrowserHub:
         owner_user_id: str | None = None,
         chat_session_id: str | None = None,
     ) -> tuple[BrowserSession, dict[str, Any]]:
-        """用"用户自己的浏览器"打开 URL,并通过 CDP 附着,注册为 hub session。
+        """在项目自有浏览器(智汇AI内置浏览器)中打开登录页并注册为 hub 会话。
 
-        2026-09-16 重构(用户反馈"打开的不是我自己电脑上的浏览器"):
-        旧实现用系统 Chrome + 全新空 profile,窗口里既没有用户的书签/语言设置,也没有任何
-        已登录状态 → 用户看到"一个陌生的浏览器",且 19 个平台必须逐个重新扫码。
-        新实现:定位用户本机默认 Chromium 浏览器(Chrome/Edge)→ 复制其真实 profile 的
-        登录态最小文件集(Local State + Preferences + Network/Cookies,约 760KB)→ 以该
-        临时目录启动同一个浏览器可执行文件 → 窗口即用户自己的浏览器(已登录的平台直接命中,
-        CDP 轮询自动保存并切下一个,无需扫码)。
-
-        仍必须用独立 --user-data-dir:① Chrome 136+ 禁止在默认 profile 上开
-        --remote-debugging-port;② 默认 profile 被用户日常实例占用时调试端口不生效。
-        关闭会话时终止进程 + 删除临时 profile(含登录态副本),全程只读用户原 profile。
-
-        返回 `(session, meta)`,meta 含 `browser` / `profile_used` / `profile_name` / `error`,
-        供前端如实展示"用的是哪个浏览器、是否带上了登录态"。
+        2026-12-24:彻底移除外部 Chrome/Edge 独立窗口、临时 profile 复制与拉起进程逻辑。
+        复用既有 create_session()(内置浏览器共享上下文 + 幂等去重 + 属主登记)。
         """
-        # 2026-12-20 铁律：禁止外部 Chrome --new-window 独立窗口，也不得复制用户 profile 自起浏览器。
-        raise RuntimeError("外部浏览器独立窗口已永久禁用，请使用智汇AI桌面端右侧工作区内置浏览器")
-
-        import socket
-        import subprocess
-
-        browser = _find_external_browser()
-        if not browser:
-            raise RuntimeError("未找到可用浏览器,请先安装 Google Chrome 或 Microsoft Edge")
-
-        # 挑空闲端口
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-            s.bind(("127.0.0.1", 0))
-            port = s.getsockname()[1]
-
-        profile_dir = tempfile.mkdtemp(prefix="ihui-chrome-scan-")
-        # BUG-9:同步清理 + 复制(含 time.sleep 重试)改真异步,不阻塞事件循环。
-        profile_info = await asyncio.to_thread(
-            _prepare_scan_profile, browser.user_data, profile_dir
-        )
-        if not self._started or not self._playwright:
-            await self.start()
-        if self._playwright is None:
-            raise RuntimeError("Playwright 初始化失败,无法连接外部 Chrome")
-        self._main_loop = asyncio.get_running_loop()
-
-        def _sync_launch() -> tuple[subprocess.Popen[Any], Any, BrowserContext, Page]:
-            assert self._playwright is not None
-            # 普通窗口(而非 --app):保留地址栏/标签,已登录平台可直接切换,未登录可正常交互
-            proc = subprocess.Popen([
-                str(browser.exe),
-                "--new-window",
-                url,
-                f"--remote-debugging-port={port}",
-                f"--user-data-dir={profile_dir}",
-                "--no-first-run",
-                "--no-default-browser-check",
-                "--hide-crash-restore-bubble",
-            ])
-            # 等待 CDP 端口就绪(Chrome 启动需要一点时间)
-            ext_browser = None
-            last_err: Exception | None = None
-            for _ in range(30):
-                try:
-                    ext_browser = self._playwright.chromium.connect_over_cdp(
-                        f"http://127.0.0.1:{port}", timeout=2000
-                    )
-                    break
-                except Exception as e:  # noqa: PERF203
-                    last_err = e
-                    time.sleep(1.0)
-            if ext_browser is None:
-                proc.terminate()
-                shutil.rmtree(profile_dir, ignore_errors=True)  # 不留含登录态副本的残留目录
-                raise RuntimeError(f"连接外部 Chrome CDP 失败: {last_err}")
-            context = ext_browser.contexts[0] if ext_browser.contexts else ext_browser.new_context()
-            page = context.pages[0] if context.pages else context.new_page()
-            return proc, ext_browser, context, page
-
-        proc, ext_browser, context, page = await self._main_loop.run_in_executor(
-            self._executor, _sync_launch
-        )
-        session_id = str(uuid.uuid4())
-        ua = (
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-            "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-        )
-        session = BrowserSession(
-            session_id,
-            context,
-            page,
-            self._executor,
-            self._main_loop,
-            ua,
-            owner_user_id=owner_user_id,
-        )
-        self._sessions[session_id] = session
-        self._register_tab(session_id, owner_user_id, chat_session_id)
-        self._external_procs[session_id] = (proc, ext_browser, profile_dir)
+        from .own_browser import OwnBrowserUnavailable
+        try:
+            session = await self.create_session(
+                url=url,
+                owner_user_id=owner_user_id,
+                chat_session_id=chat_session_id,
+            )
+        except OwnBrowserUnavailable as e:
+            raise RuntimeError(str(e)) from e
         meta: dict[str, Any] = {
-            "browser": browser.name,
-            "profile_used": profile_info["profile_used"],
-            "profile_name": profile_info.get("profile_name") or "",
-            "error": profile_info.get("error"),
+            "browser": "智汇AI内置浏览器",
+            "profile_used": True,
+            "profile_name": "内置浏览器默认配置",
+            "error": None,
         }
-        logger.info(
-            f"[browser_hub] 外部浏览器 session {session_id} 已附着 "
-            f"(browser={browser.name}, url={url}, port={port}, "
-            f"profile_used={meta['profile_used']})"
-        )
+        logger.info(f"[browser_hub] 已在内置浏览器打开登录会话 {session.session_id} (url={url})")
         return session, meta
 
     async def read_profile_cookies(self, user_data: Path | None = None) -> dict[str, str]:
@@ -3385,81 +3299,26 @@ class BrowserHub:
     async def _read_profile_cookie_entries(
         self, user_data: Path | None = None
     ) -> list[dict[str, object]]:
-        """复制 profile 快照 → headless 起同一浏览器 → CDP 读出原始 cookie 条目。"""
-        import socket
-        import subprocess
-
-        browser = _find_external_browser()
-        if not browser:
-            logger.warning("[browser_hub] 读取登录态失败:未找到可用浏览器")
-            return []
-        user_data = user_data or browser.user_data
-        if not self._started or not self._playwright:
+        """从项目自有浏览器(智汇AI内置浏览器)读取现役 Cookie 条目(含域名)。"""
+        from .own_browser import OwnBrowserUnavailable
+        if not self._started or not self._browser:
             await self.start()
-        if self._playwright is None:
+        if not self._browser:
             return []
-
-        profile_dir = tempfile.mkdtemp(prefix="ihui-chrome-scan-")
-        # BUG-9:同步 profile 准备改真异步,不阻塞事件循环。
-        info = await asyncio.to_thread(
-            _prepare_scan_profile, user_data, profile_dir
-        )
-        if not info["profile_used"]:
-            logger.warning(f"[browser_hub] 读取登录态失败:profile 复制失败({info.get('error')})")
-            shutil.rmtree(profile_dir, ignore_errors=True)
-            return []
-
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-            s.bind(("127.0.0.1", 0))
-            port = s.getsockname()[1]
-
-        def _sync_read() -> list[dict[str, object]]:
-            assert self._playwright is not None
-            proc = subprocess.Popen([
-                str(browser.exe),
-                "--headless=new",
-                "--disable-gpu",
-                "--no-first-run",
-                "--no-default-browser-check",
-                f"--remote-debugging-port={port}",
-                f"--user-data-dir={profile_dir}",
-                "about:blank",
-            ])
-            try:
-                ext = None
-                last_err: Exception | None = None
-                for _ in range(20):
-                    try:
-                        ext = self._playwright.chromium.connect_over_cdp(
-                            f"http://127.0.0.1:{port}", timeout=2000
-                        )
-                        break
-                    except Exception as e:  # noqa: PERF203
-                        last_err = e
-                        time.sleep(0.5)
-                if ext is None:
-                    raise RuntimeError(f"连接读取用 Chrome 失败: {last_err}")
-                context = ext.contexts[0] if ext.contexts else ext.new_context()
-                cookies = context.cookies()
-                with contextlib.suppress(Exception):
-                    ext.close()
-                return [dict(c) for c in cookies if c.get("value")]
-            finally:
-                with contextlib.suppress(Exception):
-                    proc.terminate()
-                with contextlib.suppress(Exception):
-                    proc.wait(timeout=5)
-
-        entries: list[dict[str, object]] = []
         try:
-            entries = await asyncio.get_running_loop().run_in_executor(self._executor, _sync_read)
-            logger.info(f"[browser_hub] 已从用户浏览器读取 {len(entries)} 条 cookie 条目(含域名)")
+            ctx = self._browser.new_context()
+            raw = await asyncio.get_running_loop().run_in_executor(
+                self._executor, ctx.cookies
+            )
+            entries = [dict(c) for c in raw if c.get("value")]
+            logger.info(f"[browser_hub] 已从内置浏览器读取 {len(entries)} 条 cookie 条目(含域名)")
+            return entries
+        except OwnBrowserUnavailable as e:
+            logger.warning(f"[browser_hub] 读取内置浏览器登录态失败: {e}")
+            return []
         except Exception as e:  # noqa: BLE001
-            logger.warning(f"[browser_hub] 读取登录态失败: {e}")
-        finally:
-            # BUG-9:finally 里的 time.sleep(0.4)×5 改真异步(to_thread),不阻塞循环。
-            await asyncio.to_thread(_rmtree_retry, profile_dir)
-        return entries
+            logger.warning(f"[browser_hub] 读取内置浏览器登录态失败: {e}")
+            return []
 
     def list_sessions(self, owner_user_id: str | None = None) -> list[str]:
         return [
