@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { bizDaysAgoKey as daysAgo } from '@/lib/biz-day'
 import { useQuery } from '@tanstack/react-query'
 import { AlertCircle, Eye, Loader2, MapPin, RefreshCw, Search, Users } from 'lucide-react'
@@ -56,25 +57,25 @@ interface PageUsageRow {
 }
 
 type VisitScope = 'public' | 'admin' | 'auth' | 'all'
-const SCOPE_OPTIONS: Array<{ value: VisitScope; label: string }> = [
-  { value: 'public', label: '前台' },
-  { value: 'admin', label: '后台' },
-  { value: 'auth', label: '登录页' },
-  { value: 'all', label: '全部' },
+const SCOPE_OPTIONS: Array<{ value: VisitScope; labelKey: string }> = [
+  { value: 'public', labelKey: 'scopePublic' },
+  { value: 'admin', labelKey: 'scopeAdmin' },
+  { value: 'auth', labelKey: 'scopeAuth' },
+  { value: 'all', labelKey: 'scopeAll' },
 ]
 /** 端筛选:与 /ops-wallboard 的 platformSplit 同一分桶(web 裸路径 / rn / mp / ex 前缀)。 */
 type VisitPlatform = 'all' | 'web' | 'rn' | 'mp' | 'ex'
-const PLATFORM_OPTIONS: Array<{ value: VisitPlatform; label: string }> = [
-  { value: 'all', label: '全部端' },
-  { value: 'web', label: '网站' },
-  { value: 'rn', label: '移动端' },
-  { value: 'mp', label: '小程序' },
-  { value: 'ex', label: '插件端' },
+const PLATFORM_OPTIONS: Array<{ value: VisitPlatform; labelKey: string }> = [
+  { value: 'all', labelKey: 'platformAll' },
+  { value: 'web', labelKey: 'platformWeb' },
+  { value: 'rn', labelKey: 'platformRn' },
+  { value: 'mp', labelKey: 'platformMp' },
+  { value: 'ex', labelKey: 'platformEx' },
 ]
-const SCOPE_LABEL: Record<PageUsageRow['scope'], string> = {
-  public: '前台',
-  admin: '后台',
-  auth: '登录',
+const SCOPE_LABEL_KEY: Record<PageUsageRow['scope'], string> = {
+  public: 'scopePublic',
+  admin: 'scopeAdmin',
+  auth: 'badgeLogin',
 }
 const SCOPE_BADGE_CLASS: Record<PageUsageRow['scope'], string> = {
   public: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
@@ -82,11 +83,11 @@ const SCOPE_BADGE_CLASS: Record<PageUsageRow['scope'], string> = {
   auth: 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
 }
 /** 端徽章:与上面端筛选项同一套分桶(前缀判据在服务端 classifyVisitPlatform)。 */
-const PLATFORM_LABEL: Record<PageUsageRow['platform'], string> = {
-  web: '网站',
-  rn: '移动端',
-  mp: '小程序',
-  ex: '插件端',
+const PLATFORM_LABEL_KEY: Record<PageUsageRow['platform'], string> = {
+  web: 'platformWeb',
+  rn: 'platformRn',
+  mp: 'platformMp',
+  ex: 'platformEx',
 }
 const PLATFORM_BADGE_CLASS: Record<PageUsageRow['platform'], string> = {
   web: 'bg-muted text-foreground',
@@ -99,6 +100,7 @@ const inputCls =
   'h-9 rounded-md border border-line-container bg-transparent px-3 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 
 export default function VisitTrackingPage() {
+  const translate = useTranslations('admin.visitTracking')
   const [start, setStart] = React.useState(daysAgo(7))
   const [end, setEnd] = React.useState(daysAgo(0))
   const [keyword, setKeyword] = React.useState('')
@@ -186,10 +188,10 @@ export default function VisitTrackingPage() {
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
 
   const cards = [
-    { title: '总浏览量 PV', value: stats?.pv ?? 0, icon: Eye, loading: ls },
-    { title: '总访客数 UV', value: stats?.uv ?? 0, icon: Users, loading: ls },
-    { title: 'IP 数', value: stats?.ipCount ?? 0, icon: MapPin, loading: ls },
-    { title: '会员数', value: stats?.memberCount ?? 0, icon: RefreshCw, loading: ls },
+    { title: translate('totalPv'), value: stats?.pv ?? 0, icon: Eye, loading: ls },
+    { title: translate('totalUv'), value: stats?.uv ?? 0, icon: Users, loading: ls },
+    { title: translate('ipCount'), value: stats?.ipCount ?? 0, icon: MapPin, loading: ls },
+    { title: translate('memberCount'), value: stats?.memberCount ?? 0, icon: RefreshCw, loading: ls },
   ]
   const trendError = pvError || uvError
   const hasError = statsError || trendError || listError || pageError
@@ -206,7 +208,7 @@ export default function VisitTrackingPage() {
   const columns: Column<PageUsageRow>[] = [
     {
       key: 'c1',
-      title: '页面',
+      title: translate('colPage'),
       render: (row) => (
         <>
           <TruncatedText value={row.url} className="max-w-[320px]" />
@@ -215,26 +217,26 @@ export default function VisitTrackingPage() {
     },
     {
       key: 'c2',
-      title: '访问面',
+      title: translate('colScope'),
       render: (row) => (
         <>
           <span
             className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-label font-medium ${SCOPE_BADGE_CLASS[row.scope]}`}
           >
-            {SCOPE_LABEL[row.scope]}
+            {translate(SCOPE_LABEL_KEY[row.scope])}
           </span>
         </>
       ),
     },
     {
       key: 'c3',
-      title: '端',
+      title: translate('colPlatform'),
       render: (row) => (
         <>
           <span
             className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-label font-medium ${PLATFORM_BADGE_CLASS[row.platform]}`}
           >
-            {PLATFORM_LABEL[row.platform]}
+            {translate(PLATFORM_LABEL_KEY[row.platform])}
           </span>
         </>
       ),
@@ -253,7 +255,7 @@ export default function VisitTrackingPage() {
     },
     {
       key: 'c6',
-      title: '占区间 PV',
+      title: translate('colSharePv'),
       render: (row) => {
         const pct = pageUsage && pageUsage.totalPv > 0 ? (row.pv / pageUsage.totalPv) * 100 : 0
         return (
@@ -275,17 +277,17 @@ export default function VisitTrackingPage() {
   const columns2: Column<(typeof list)[number]>[] = [
     {
       key: 'c1',
-      title: 'IP 地址',
+      title: translate('colIp'),
       render: (row) => <>{row.ip ?? '-'}</>,
     },
     {
       key: 'c2',
-      title: '所在城市',
+      title: translate('colCity'),
       render: (row) => <>{row.ipCityName ?? row.city ?? '-'}</>,
     },
     {
       key: 'c3',
-      title: '访问路径',
+      title: translate('colPath'),
       render: (row) => (
         <>
           <TruncatedText value={row.url ?? '-'} className="max-w-[220px]" />
@@ -294,12 +296,12 @@ export default function VisitTrackingPage() {
     },
     {
       key: 'c4',
-      title: '来源',
+      title: translate('colReferer'),
       render: (row) => <>{row.referer ?? '-'}</>,
     },
     {
       key: 'c5',
-      title: '访问日期',
+      title: translate('colVisitDate'),
       render: (row) => <>{row.visitDate ?? row.createTime ?? '-'}</>,
     },
   ]
@@ -307,29 +309,28 @@ export default function VisitTrackingPage() {
   return (
     <AdminPageContainer>
       <header className="space-y-1">
-        <AdminPageTitle>访问追踪统计</AdminPageTitle>
+        <AdminPageTitle>{translate('title')}</AdminPageTitle>
         <p className="text-label text-muted-foreground">
-          日期范围筛选 · 前台/后台/登录页口径切换 · 排行可按端(网站/移动端/小程序)筛选 · PV/UV 趋势
-          · 页面使用排行 · 访问明细
+          {translate('desc')}
         </p>
       </header>
 
       {hasError && (
         <p className="flex items-center gap-1.5 text-label text-amber-600 dark:text-amber-500">
           <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden />
-          部分访问数据暂不可用，已用「—」占位或单独标注，请稍后刷新
+          {translate('partialError')}
         </p>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-body text-muted-foreground">日期范围：</span>
+        <span className="text-body text-muted-foreground">{translate('dateRange')}</span>
         <Input
           type="date"
           value={start}
           onChange={(e) => setStart(e.target.value)}
           className={`${inputCls} w-40`}
         />
-        <span className="text-body text-muted-foreground">至</span>
+        <span className="text-body text-muted-foreground">{translate('to')}</span>
         <Input
           type="date"
           value={end}
@@ -337,15 +338,15 @@ export default function VisitTrackingPage() {
           className={`${inputCls} w-40`}
         />
         <Button size="sm" onClick={refreshAll}>
-          查询
+          {translate('query')}
         </Button>
         <Button variant="outline" size="sm" onClick={() => setRecent(7)}>
-          近 7 天
+          {translate('last7')}
         </Button>
         <Button variant="outline" size="sm" onClick={() => setRecent(30)}>
-          近 30 天
+          {translate('last30')}
         </Button>
-        <span className="ml-2 text-body text-muted-foreground">访问面：</span>
+        <span className="ml-2 text-body text-muted-foreground">{translate('scopeFilter')}</span>
         {SCOPE_OPTIONS.map((o) => (
           <Button
             key={o.value}
@@ -356,7 +357,7 @@ export default function VisitTrackingPage() {
               setPage(1)
             }}
           >
-            {o.label}
+            {translate(o.labelKey)}
           </Button>
         ))}
       </div>
@@ -376,8 +377,8 @@ export default function VisitTrackingPage() {
       <div className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-2">
         {(
           [
-            { title: '浏览量趋势 (PV)', series: pvSeries, color: 'var(--primary)' },
-            { title: '访客数趋势 (UV)', series: uvSeries, color: CHART_ORANGE },
+            { title: translate('pvTrend'), series: pvSeries, color: 'var(--primary)' },
+            { title: translate('uvTrend'), series: uvSeries, color: CHART_ORANGE },
           ] as const
         ).map((c) => (
           <Card key={c.title}>
@@ -388,16 +389,16 @@ export default function VisitTrackingPage() {
               {lt ? (
                 <div className="flex items-center justify-center py-10 text-muted-foreground">
                   <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                  加载中...
+                  {translate('loading')}
                 </div>
               ) : trendError ? (
                 <p className="py-10 text-center text-body text-muted-foreground">
-                  趋势数据暂不可用，请稍后刷新
+                  {translate('trendUnavailable')}
                 </p>
               ) : c.series.length ? (
                 <BarChart data={c.series} xAxis={trendLabels} height={240} color={c.color} />
               ) : (
-                <p className="py-10 text-center text-body text-muted-foreground">暂无数据</p>
+                <p className="py-10 text-center text-body text-muted-foreground">{translate('noData')}</p>
               )}
             </CardContent>
           </Card>
@@ -407,7 +408,7 @@ export default function VisitTrackingPage() {
       <Card>
         <CardHeader className="pb-2">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <CardTitle className="text-base">页面使用排行 TOP 10</CardTitle>
+            <CardTitle className="text-base">{translate('topPages')}</CardTitle>
             <div className="flex flex-wrap items-center gap-1">
               {PLATFORM_OPTIONS.map((o) => (
                 <Button
@@ -416,14 +417,14 @@ export default function VisitTrackingPage() {
                   variant={platform === o.value ? 'default' : 'outline'}
                   onClick={() => setPlatform(o.value)}
                 >
-                  {o.label}
+                  {translate(o.labelKey)}
                 </Button>
               ))}
-              <span className="mx-1 text-label text-muted-foreground">排序</span>
+              <span className="mx-1 text-label text-muted-foreground">{translate('sort')}</span>
               {(
                 [
-                  { value: 'pv' as const, label: '按次数' },
-                  { value: 'uv' as const, label: '按人数' },
+                  { value: 'pv' as const, label: translate('sortPv') },
+                  { value: 'uv' as const, label: translate('sortUv') },
                 ] as const
               ).map((o) => (
                 <Button
@@ -438,7 +439,7 @@ export default function VisitTrackingPage() {
             </div>
             {pageUsage && (
               <span className="text-label text-muted-foreground">
-                共 {pageUsage.total} 个页面 · 区间总 PV {pageUsage.totalPv}
+                {translate('usageSummary', { pages: pageUsage.total, pv: pageUsage.totalPv })}
               </span>
             )}
           </div>
@@ -447,14 +448,14 @@ export default function VisitTrackingPage() {
           {lp ? (
             <div className="flex items-center justify-center py-10 text-muted-foreground">
               <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-              加载中...
+              {translate('loading')}
             </div>
           ) : pageError ? (
             <p className="py-10 text-center text-body text-muted-foreground">
-              页面排行暂不可用，请稍后刷新
+              {translate('pageUsageUnavailable')}
             </p>
           ) : (pageUsage?.list.length ?? 0) === 0 ? (
-            <p className="py-10 text-center text-body text-muted-foreground">暂无数据</p>
+            <p className="py-10 text-center text-body text-muted-foreground">{translate('noData')}</p>
           ) : (
             <DataTable<NonNullable<typeof pageUsage>['list'][number]>
               columns={columns}
@@ -469,18 +470,18 @@ export default function VisitTrackingPage() {
       <Card>
         <CardHeader className="pb-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle className="text-base">访问明细</CardTitle>
+            <CardTitle className="text-base">{translate('details')}</CardTitle>
             <div className="flex items-center gap-2">
               <SearchInput
                 value={keyword}
                 onChange={(e) => setKeyword(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && refreshAll()}
-                placeholder="输入 IP / 路径搜索"
-                className="{`${inputCls} w-56`}"
+                placeholder={translate('searchPlaceholder')}
+                className={`${inputCls} w-56`}
               />
               <Button size="sm" variant="outline" onClick={refreshAll}>
                 <Search className="h-4 w-4" />
-                搜索
+                {translate('search')}
               </Button>
             </div>
           </div>
@@ -491,8 +492,8 @@ export default function VisitTrackingPage() {
             data={list}
             rowKey={(row, i) => String(row.id ?? i)}
             loading={ll}
-            errorState={listError ? <>访问明细暂不可用，请稍后刷新</> : undefined}
-            emptyState={<>暂无数据</>}
+            errorState={listError ? <>{translate('detailsUnavailable')}</> : undefined}
+            emptyState={<>{translate('noData')}</>}
             rowClassName="hover:bg-muted/30"
           />
           {totalPages > 1 && (
@@ -502,8 +503,8 @@ export default function VisitTrackingPage() {
                 page={page}
                 totalPages={totalPages}
                 pageLabel={`${page} / ${totalPages}`}
-                prevLabel="上一页"
-                nextLabel="下一页"
+                prevLabel={translate('prev')}
+                nextLabel={translate('next')}
                 onPrev={() => setPage((p) => Math.max(1, p - 1))}
                 onNext={() => setPage((p) => p + 1)}
               />
