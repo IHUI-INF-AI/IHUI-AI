@@ -3318,10 +3318,12 @@ function syncEdgeManifestFiles() {
 }
 
 let edgeAsyncMajorGc = null
+let edgeAsyncMajorGcInFlight = false
 // 切流/重启后旧缓存刚清空、新缓存刚接管时，V8 往往把预热高峰留下的大堆页保留到下一次分配才做整堆回收：
 // 实测首个内容模板克隆因此偶发 630~676ms 停顿。这里在切流接管完成的同一刻主动发起异步整堆回收，
 // 让回收与后续空闲并发执行，避免拖到真实访客首访时才触发 Stop-The-World。
 function scheduleEdgeAsyncMajorGc(reason) {
+  if (edgeAsyncMajorGcInFlight) return
   try {
     if (!edgeAsyncMajorGc) {
       v8.setFlagsFromString('--expose_gc')
@@ -3329,10 +3331,15 @@ function scheduleEdgeAsyncMajorGc(reason) {
     }
     const startedAt = Date.now()
     const pending = edgeAsyncMajorGc({ type: 'major', execution: 'async' })
+    edgeAsyncMajorGcInFlight = true
     Promise.resolve(pending).then(() => {
       console.log(`${new Date().toISOString()} edge async major gc done ${reason} ${Date.now() - startedAt}ms`)
-    }).catch(() => {})
-  } catch {}
+    }).catch(() => {}).finally(() => {
+      edgeAsyncMajorGcInFlight = false
+    })
+  } catch {
+    edgeAsyncMajorGcInFlight = false
+  }
 }
 
 function syncActiveWebBuild(force = false) {
@@ -9316,7 +9323,17 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
   const dynamicItems = dynamicPriorityOrdered.slice(0, dynamicPrehydrateMax)
   const preparedPublic = new Map()
   const preparedDynamic = new Map()
-  const report = () => { if (onProgress) onProgress(preparedPublic.size, preparedDynamic.size) }
+  let lastCheckpointPrepared = 0
+  const report = () => {
+    const totalPrepared = preparedPublic.size + preparedDynamic.size
+    // 预水合会连续生成数 GB 的临时 HTML 字符串；每积累约 1024 条主动并发整堆回收一次，
+    // 避免临时垃圾堆到阶段结束才回收导致边缘内存冲到 5GB 级峰值。
+    if (totalPrepared - lastCheckpointPrepared >= 1024) {
+      lastCheckpointPrepared = totalPrepared
+      scheduleEdgeAsyncMajorGc('prehydrate-checkpoint')
+    }
+    if (onProgress) onProgress(preparedPublic.size, preparedDynamic.size)
+  }
   // 预水合与线上请求共用主线程：真实访客刚请求过 HTML 时先让路，等静默 800ms 再继续压缩/改写，
   // 避免部署等待窗口里把线上命中页拖成秒级尾延迟。
   const waitForVisitorIdle = async () => {
