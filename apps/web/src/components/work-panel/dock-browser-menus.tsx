@@ -21,6 +21,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button, Input, NativeSelect, Switch } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import {
   dockedBrowserContainerCheckProxy,
   dockedBrowserContainerCreate,
@@ -515,10 +516,7 @@ export function DockContainersMenu({
       toast.error(t('dockContainerContrastInvalid'))
       return
     }
-    if (
-      envReducedTransparency &&
-      !['reduce', 'no-preference'].includes(envReducedTransparency)
-    ) {
+    if (envReducedTransparency && !['reduce', 'no-preference'].includes(envReducedTransparency)) {
       toast.error(t('dockContainerReducedTransparencyInvalid'))
       return
     }
@@ -538,10 +536,7 @@ export function DockContainersMenu({
       toast.error(t('dockContainerDynamicRangeInvalid'))
       return
     }
-    if (
-      envPrefersReducedData &&
-      !['reduce', 'no-preference'].includes(envPrefersReducedData)
-    ) {
+    if (envPrefersReducedData && !['reduce', 'no-preference'].includes(envPrefersReducedData)) {
       toast.error(t('dockContainerPrefersReducedDataInvalid'))
       return
     }
@@ -1053,12 +1048,8 @@ export function DockContainersMenu({
                         <option value="nvidia-rtx3060">
                           {t('dockContainerWebgpuNvidiaRtx3060')}
                         </option>
-                        <option value="amd-rx6700xt">
-                          {t('dockContainerWebgpuAmdRx6700xt')}
-                        </option>
-                        <option value="intel-iris-xe">
-                          {t('dockContainerWebgpuIntelIrisXe')}
-                        </option>
+                        <option value="amd-rx6700xt">{t('dockContainerWebgpuAmdRx6700xt')}</option>
+                        <option value="intel-iris-xe">{t('dockContainerWebgpuIntelIrisXe')}</option>
                         <option value="apple-m2">{t('dockContainerWebgpuAppleM2')}</option>
                         <option value="disabled">{t('dockContainerWebgpuDisabled')}</option>
                       </NativeSelect>
@@ -1259,9 +1250,7 @@ export function DockContainersMenu({
                         className="h-7 w-[132px] shrink-0 px-2 text-label"
                       >
                         <option value="">{t('dockContainerPlatformDefault')}</option>
-                        <option value="granted">
-                          {t('dockContainerNotificationGranted')}
-                        </option>
+                        <option value="granted">{t('dockContainerNotificationGranted')}</option>
                         <option value="denied">{t('dockContainerNotificationDenied')}</option>
                         <option value="default">{t('dockContainerNotificationDefault')}</option>
                       </NativeSelect>
@@ -1277,9 +1266,7 @@ export function DockContainersMenu({
                         className="h-7 w-[132px] shrink-0 px-2 text-label"
                       >
                         <option value="">{t('dockContainerPlatformDefault')}</option>
-                        <option value="granted">
-                          {t('dockContainerNotificationGranted')}
-                        </option>
+                        <option value="granted">{t('dockContainerNotificationGranted')}</option>
                         <option value="denied">{t('dockContainerNotificationDenied')}</option>
                         <option value="default">{t('dockContainerNotificationDefault')}</option>
                       </NativeSelect>
@@ -1433,7 +1420,9 @@ export function DockContainersMenu({
                           className="h-7 w-[132px] shrink-0 px-2 text-label"
                         >
                           <option value="">{t('dockContainerPlatformDefault')}</option>
-                          <option value="inverted">{t('dockContainerInvertedColorsInverted')}</option>
+                          <option value="inverted">
+                            {t('dockContainerInvertedColorsInverted')}
+                          </option>
                           <option value="none">{t('dockContainerInvertedColorsNone')}</option>
                         </NativeSelect>
                       </label>
@@ -1479,8 +1468,12 @@ export function DockContainersMenu({
                           className="h-7 w-[132px] shrink-0 px-2 text-label"
                         >
                           <option value="">{t('dockContainerPlatformDefault')}</option>
-                          <option value="reduce">{t('dockContainerPrefersReducedDataReduce')}</option>
-                          <option value="no-preference">{t('dockContainerPrefersReducedDataNoPreference')}</option>
+                          <option value="reduce">
+                            {t('dockContainerPrefersReducedDataReduce')}
+                          </option>
+                          <option value="no-preference">
+                            {t('dockContainerPrefersReducedDataNoPreference')}
+                          </option>
                         </NativeSelect>
                       </label>
                     </div>
@@ -1594,9 +1587,7 @@ export function DockContainersMenu({
                         className="h-7 w-[132px] shrink-0 px-2 text-label"
                       >
                         <option value="">{t('dockContainerPlatformDefault')}</option>
-                        <option value="granted">
-                          {t('dockContainerNotificationGranted')}
-                        </option>
+                        <option value="granted">{t('dockContainerNotificationGranted')}</option>
                         <option value="denied">{t('dockContainerNotificationDenied')}</option>
                         <option value="default">{t('dockContainerNotificationDefault')}</option>
                       </NativeSelect>
@@ -1612,9 +1603,7 @@ export function DockContainersMenu({
                         className="h-7 w-[132px] shrink-0 px-2 text-label"
                       >
                         <option value="">{t('dockContainerPlatformDefault')}</option>
-                        <option value="granted">
-                          {t('dockContainerNotificationGranted')}
-                        </option>
+                        <option value="granted">{t('dockContainerNotificationGranted')}</option>
                         <option value="denied">{t('dockContainerNotificationDenied')}</option>
                         <option value="default">{t('dockContainerNotificationDefault')}</option>
                       </NativeSelect>
@@ -2024,7 +2013,7 @@ export function DockTabSearchMenu({
           {t('dockReopenClosedTab')}
         </Button>
       </div>
-      <Input
+      <SearchInput
         autoFocus
         value={query}
         aria-label={t('dockTabSearchTitle')}
@@ -2037,7 +2026,7 @@ export function DockTabSearchMenu({
             onSelectTab(matched[0].id)
           }
         }}
-        className="mb-1.5 h-7 w-full text-label"
+        wrapperClassName="mb-1.5 w-full"
       />
       <div className="max-h-64 space-y-0.5 overflow-y-auto">
         {matched.length === 0 ? (

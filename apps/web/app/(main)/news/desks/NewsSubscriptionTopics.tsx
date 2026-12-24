@@ -5,9 +5,9 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Search } from 'lucide-react'
 import { NEWS_TOPIC_GROUPS, type NewsFeedFormat, type NewsFeedTopicGroup } from '@ihui/shared/news'
 import { cn } from '@/lib/utils'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { NewsFeedTopicCard } from './NewsSubscriptionStreamCards'
 
 interface Props {
@@ -90,20 +90,13 @@ export function NewsSubscriptionTopics({
               },
             )}
           </div>
-          <label className="relative inline-flex items-center">
-            <Search
-              className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-muted-foreground"
-              aria-hidden
-            />
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => onQueryChange(event.target.value)}
-              placeholder={t('subscriptionTopics.searchPlaceholder')}
-              aria-label={t('subscriptionTopics.searchAria')}
-              className="h-8 w-44 rounded-md bg-card pl-8 pr-3 text-caption text-foreground shadow-sm outline-none placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-line-focus"
-            />
-          </label>
+          <SearchInput
+            value={query}
+            onChange={(event) => onQueryChange(event.target.value)}
+            placeholder={t('subscriptionTopics.searchPlaceholder')}
+            aria-label={t('subscriptionTopics.searchAria')}
+            wrapperClassName="w-44 shrink-0"
+          />
         </div>
       </div>
 

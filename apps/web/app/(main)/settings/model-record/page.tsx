@@ -33,8 +33,8 @@ import {
   TableHead,
   TableCell,
   Button,
-  Input,
 } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import type { SelectHTMLAttributes } from 'react'
 import { PageShell } from '@/components/common'
 import { fetchApi } from '@/lib/api'
@@ -253,11 +253,12 @@ export default function ModelRecordPage() {
         </CardHeader>
         <CardContent className="space-y-4">
           <form onSubmit={handleSubmit} className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <Input
+            <SearchInput
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
               placeholder={t('modelRecordSearchPlaceholder')}
-              className="h-9 min-w-[160px] flex-1"
+              aria-label={t('modelRecordSearchPlaceholder')}
+              wrapperClassName="min-w-[160px] flex-1"
             />
             <select
               value={kind}

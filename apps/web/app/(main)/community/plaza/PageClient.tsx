@@ -7,11 +7,11 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { HelpCircle, Plus, Search } from 'lucide-react'
+import { HelpCircle, Plus } from 'lucide-react'
 
 import { getAsks } from '@ihui/api-client'
 import { apiFailureToError } from '@ihui/shared/utils'
-import { Input } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { PlazaHeader } from './PlazaHeader'
 import { CirclesPanel } from './CirclesPanel'
 import { AsksPanel } from './AsksPanel'
@@ -90,19 +90,13 @@ export default function PlazaPageClient() {
         asksTotal={isAuthenticated ? asksQuery.data?.total : undefined}
       />
 
-      <div className="relative max-w-md">
-        <Search
-          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-          aria-hidden="true"
-        />
-        <Input
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-          placeholder={t('searchPlaceholder')}
-          className="pl-9"
-          aria-label={t('searchPlaceholder')}
-        />
-      </div>
+      <SearchInput
+        value={searchInput}
+        onChange={(e) => setSearchInput(e.target.value)}
+        placeholder={t('searchPlaceholder')}
+        aria-label={t('searchPlaceholder')}
+        wrapperClassName="max-w-md"
+      />
 
       <div key={tab} className="animate-in fade-in-0 duration-(--duration-unified) ease-unified">
         {tab === 'circles' && (

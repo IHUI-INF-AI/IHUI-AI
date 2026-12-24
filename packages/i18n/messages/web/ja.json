@@ -12222,6 +12222,47 @@
       "failedTitle": "生成失敗",
       "unknownError": "不明なエラー",
       "emptyReply": "(モデルが空のテキストを返しました)"
+    },
+    "wechatContactActions": {
+      "syncFromBridge": "ブリッジから同期",
+      "deleteFriend": "友だちを削除",
+      "syncDone": "同期完了：追加 {inserted}、更新 {updated}",
+      "syncSkipped": "同期未実行：{reason}",
+      "syncFailed": "同期失敗",
+      "unknownError": "不明なエラー",
+      "unsupported": "現在のバックエンドでは未対応",
+      "deleteFailed": "削除失敗",
+      "noReason": "ブリッジが理由を返しませんでした",
+      "deleteFriendFailed": "友だちの削除に失敗しました"
+    },
+    "wechatGroupActionPlan": {
+      "previewTitle": "影響範囲プレビュー：{title}",
+      "untitledGroup": "無名グループ",
+      "expired": "プレビュー期限切れ",
+      "remaining": "残り {seconds} 秒",
+      "expiredTitle": "プレビュー期限切れ。再プレビューしてください",
+      "expiredDesc": "確認トークンは一度限りで有効期限があります。期限切れの計画で新しい内容は実行できません。",
+      "writeOffTitle": "グループ書き込みアクションは現在オフ",
+      "writeOffDesc": "プレビューは影響範囲の確認用です。上記のグループ書き込みスイッチをオンにすると実行を確定できますが、1 回あたりの人数と 1 時間あたりの回数上限は引き続き適用されます。",
+      "confirm": "実行を確定（60 秒内有効）"
+    },
+    "doubaoLoginDialog": {
+      "importDone": "インポート完了:追加 {imported} / 更新 {updated} / スキップ {skipped} / 失敗 {failed}",
+      "importFailed": "インポート失敗",
+      "desktopOnlyError": "豆包 Web のアカウント追加はデスクトップメインウィンドウで使用してください:内蔵ブラウザのコンテンツページには IPC がなく、ログイン Cookie を読めません",
+      "phoneInvalid": "11 桁の中国本土携帯番号を入力してください(この番号は今回のみ入力し、ログイン確認後に自動でプールへ入ります)",
+      "dockTitle": "豆包 Web ログイン(プール追加)",
+      "windowClosed": "ログインウィンドウが閉じられ、追加は完了しませんでした",
+      "timeout": "6 分半待ってもログインが完了しないため終了しました。ネットワーク確認後に再度お試しください",
+      "title": "豆包 Web アカウント追加",
+      "desc": "携帯番号の入力はここで 1 回だけです。確認すると豆包ログインページがドッキングされ番号が自動入力されます。あとは認証コードを受け取って入力するだけです。ログイン成功でセッションを自動取得してプールへ入れ、永久キープアライブ・自動チェックイン・本番同期まで番号の再提供は不要です。",
+      "phoneLabel": "携帯番号",
+      "phonePlaceholder": "11 桁の中国本土携帯番号(この豆包アカウントのログインに使う番号)",
+      "cancel": "キャンセル",
+      "startLogin": "ログイン開始",
+      "desktopOnlyHint": "この機能はデスクトップメインウィンドウで使用してください(内蔵ブラウザの IPC でログイン Cookie を読む必要があります)",
+      "waiting": "ドッキングされたログインページで携帯番号の認証コードログインを完了してください…(最長 6 分半)",
+      "importing": "ログイン完了。セッションを取得してプールへ入れています…"
     }
   },
   "connectors": {

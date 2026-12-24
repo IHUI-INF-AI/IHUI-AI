@@ -6,7 +6,8 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Button, Input } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { EmptyState } from '@/components/chat/message-list/EmptyState'
 import { cn } from '@/lib/utils'
 import { useKeyedCopyFeedback } from '@/hooks/use-copy-feedback'
@@ -146,7 +147,8 @@ export function ChatFlowCanvas({
       const rowRect = activeRow.getBoundingClientRect()
       const boxRect = container.getBoundingClientRect()
       if (rowRect.top < boxRect.top) container.scrollTop += rowRect.top - boxRect.top - 8
-      else if (rowRect.bottom > boxRect.bottom) container.scrollTop += rowRect.bottom - boxRect.bottom + 8
+      else if (rowRect.bottom > boxRect.bottom)
+        container.scrollTop += rowRect.bottom - boxRect.bottom + 8
       return
     }
     container.scrollTop = 0
@@ -349,9 +351,7 @@ export function ChatFlowCanvas({
         return
       }
       const node = nodes.find((item) => item.id === nodeId)
-      const shouldExpand = Boolean(
-        node && flowNodeCollapsible(node) && !expandedIds.has(nodeId),
-      )
+      const shouldExpand = Boolean(node && flowNodeCollapsible(node) && !expandedIds.has(nodeId))
       if (shouldExpand) {
         setExpandedIds((prev) => {
           const next = new Set(prev)
@@ -470,11 +470,9 @@ export function ChatFlowCanvas({
       if (event.altKey || event.ctrlKey || event.metaKey) return
       const interactive = Boolean(target?.closest('button,a,[role="button"]'))
       const next =
-        event.key === 'ArrowDown' ||
-        (event.key === 'Enter' && !event.shiftKey && !interactive)
+        event.key === 'ArrowDown' || (event.key === 'Enter' && !event.shiftKey && !interactive)
       const prev =
-        event.key === 'ArrowUp' ||
-        (event.key === 'Enter' && event.shiftKey && !interactive)
+        event.key === 'ArrowUp' || (event.key === 'Enter' && event.shiftKey && !interactive)
       if (!next && !prev) return
       event.preventDefault()
       stepSearchNav(next ? 1 : -1)
@@ -708,9 +706,7 @@ export function ChatFlowCanvas({
           )}
         >
           <p className="max-w-[260px] text-size-caption leading-relaxed text-muted-foreground">
-            {isLoading
-              ? (loadingLabel ?? t('loading'))
-              : t('flow.compactHint')}
+            {isLoading ? (loadingLabel ?? t('loading')) : t('flow.compactHint')}
           </p>
         </div>
       )
@@ -803,7 +799,10 @@ export function ChatFlowCanvas({
                 variant="outline"
                 onClick={() => setVisibleFloor((prev) => Math.max(0, prev - FLOW_VISIBLE_STEP))}
               >
-                {t('flow.showEarlier', { show: Math.min(hiddenNodeCount, FLOW_VISIBLE_STEP), total: hiddenNodeCount })}
+                {t('flow.showEarlier', {
+                  show: Math.min(hiddenNodeCount, FLOW_VISIBLE_STEP),
+                  total: hiddenNodeCount,
+                })}
               </Button>
             </div>
           )}
@@ -861,7 +860,9 @@ export function ChatFlowCanvas({
           data-flow-no-pan
         >
           {!compact && (
-            <span className="text-size-caption font-medium text-foreground">{t('flow.canvasTitle')}</span>
+            <span className="text-size-caption font-medium text-foreground">
+              {t('flow.canvasTitle')}
+            </span>
           )}
           <span className="text-size-badge tabular-nums text-muted-foreground">
             {t('flow.nodeCount', { count: nodes.length })}
@@ -931,7 +932,9 @@ export function ChatFlowCanvas({
         >
           <div className="flex items-center justify-between gap-2 border-b border-line-divider px-2.5 py-1.5">
             <span className="text-size-caption font-medium text-foreground">
-              {outlineFiltered ? t('flow.searchMatches', { count: outlineHits.length }) : t('flow.outlineTitle')}
+              {outlineFiltered
+                ? t('flow.searchMatches', { count: outlineHits.length })
+                : t('flow.outlineTitle')}
             </span>
             <div className="flex shrink-0 items-center gap-1">
               <Button
@@ -939,9 +942,7 @@ export function ChatFlowCanvas({
                 size="2xs"
                 variant="ghost"
                 data-testid="flow-directory-order"
-                onClick={() =>
-                  setOutlineOrder((prev) => (prev === 'newest' ? 'oldest' : 'newest'))
-                }
+                onClick={() => setOutlineOrder((prev) => (prev === 'newest' ? 'oldest' : 'newest'))}
               >
                 {outlineOrder === 'newest' ? t('flow.orderNewest') : t('flow.orderOldest')}
               </Button>
@@ -962,12 +963,12 @@ export function ChatFlowCanvas({
             </div>
           </div>
           <div className="flex items-center gap-1 border-b border-line-divider p-1.5">
-            <Input
+            <SearchInput
               value={outlineQuery}
               onChange={(event) => setOutlineQuery(event.target.value)}
               placeholder={t('flow.searchPlaceholder')}
               aria-label={t('flow.searchPlaceholder')}
-              className="font-[weight:inherit] h-7 min-w-0 flex-1 px-2 text-label"
+              wrapperClassName="min-w-0 flex-1"
               onKeyDown={(event) => {
                 if (event.key === 'Enter') {
                   const first = outlineHits[0]
@@ -1058,7 +1059,11 @@ export function ChatFlowCanvas({
                       size="2xs"
                       variant="ghost"
                       className="min-w-0 flex-1 justify-start overflow-hidden text-left"
-                      aria-label={t('flow.jumpToAria', { index: index + 1, kind: kindLabel, excerpt })}
+                      aria-label={t('flow.jumpToAria', {
+                        index: index + 1,
+                        kind: kindLabel,
+                        excerpt,
+                      })}
                       data-testid={`flow-directory-item-${node.id}`}
                       onClick={() => jumpFromOutline(node.id)}
                     >

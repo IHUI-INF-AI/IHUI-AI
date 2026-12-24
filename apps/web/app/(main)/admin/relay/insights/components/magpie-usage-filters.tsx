@@ -7,7 +7,8 @@
  */
 import { useTranslations } from 'next-intl'
 import { Search } from 'lucide-react'
-import { Button, Input, Label } from '@ihui/ui-react'
+import { Button, Label } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 
 const PERIODS = [
   { value: 'today', labelKey: 'periodToday' },
@@ -62,12 +63,13 @@ export function MagpieUsageFilters(props: Props) {
           <Label htmlFor="magpie-usage-q" className="text-label text-muted-foreground">
             {t('keywordLabel')}
           </Label>
-          <Input
+          <SearchInput
             id="magpie-usage-q"
             value={props.qInput}
             onChange={(e) => props.onQInputChange(e.target.value)}
             placeholder={t('keywordPlaceholder')}
             aria-label={t('searchAria')}
+            wrapperClassName="w-full"
           />
         </div>
         <Button size="sm" variant="outline" type="submit">

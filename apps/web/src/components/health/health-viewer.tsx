@@ -10,7 +10,8 @@ import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import { Move3d, RotateCcw, Play, Pause } from 'lucide-react'
-import { Button, Card, CardContent, CardHeader, CardTitle, Input } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import {
   ANATOMY_LAYERS,
   FASCIA_CATEGORY_ZH,
@@ -192,17 +193,25 @@ export function HealthViewer({
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="font-[weight:inherit] text-label text-muted-foreground">
-                {t('pickFascia')} · {t('fasciaCount', { lines: FASCIA_LINES.length, structures: FASCIA_STRUCTURES.length })}
+                {t('pickFascia')} ·{' '}
+                {t('fasciaCount', {
+                  lines: FASCIA_LINES.length,
+                  structures: FASCIA_STRUCTURES.length,
+                })}
               </div>
-              <Input
+              <SearchInput
                 value={fasciaQuery}
                 onChange={(e) => setFasciaQuery(e.target.value)}
                 placeholder={t('fasciaSearchPlaceholder')}
                 aria-label={t('fasciaSearchAria')}
-                className="h-7 w-56 text-label"
+                wrapperClassName="w-56"
               />
             </div>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('fasciaCategoryAria')}>
+            <div
+              className="flex flex-wrap gap-1.5"
+              role="group"
+              aria-label={t('fasciaCategoryAria')}
+            >
               {fasciaCategories.map((cat) => {
                 const active = fasciaCategory === cat
                 return (
@@ -218,7 +227,11 @@ export function HealthViewer({
                         : 'border-line-container bg-background text-muted-foreground hover:bg-muted/60',
                     )}
                   >
-                    {cat === 'all' ? t('fasciaAll') : cat === 'chain' ? t('fasciaChain') : FASCIA_CATEGORY_ZH[cat]}
+                    {cat === 'all'
+                      ? t('fasciaAll')
+                      : cat === 'chain'
+                        ? t('fasciaChain')
+                        : FASCIA_CATEGORY_ZH[cat]}
                   </button>
                 )
               })}
