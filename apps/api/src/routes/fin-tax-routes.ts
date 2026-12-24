@@ -37,9 +37,11 @@ import {
   patchReturn,
   returnsSummary,
   reviewReturn,
+  runReturnAutoCheck,
   submitReturn,
   taskApprovalProgress,
 } from '../services/fin-accounting/filing-return-service.js'
+import { recordPrefillComparison } from '../services/fin-accounting/filing-reconcile-service.js'
 import { listEtaxFilingHistoryRecords } from '../services/fin-accounting/etax-sync-service.js'
 import {
   autoCloseFilingTasksFromHistory,
@@ -529,6 +531,43 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
       const userId = userIdOf(request) ?? undefined
       await guard(reply, () =>
         reviewReturn({ id, approve: parsed.data.approve, remark: parsed.data.remark, userId }),
+      )
+    },
+  )
+
+  server.post(
+    '/filing/returns/:id/auto-check',
+    async (request, reply) => {
+      const { id } = request.params as { id: string }
+      await guard(reply, () => runReturnAutoCheck(id))
+    },
+  )
+
+  server.post(
+    '/filing/returns/:id/prefill-compare',
+    async (request, reply) => {
+      const parsed = z
+        .object({
+          amount: money.optional(),
+          manualChecked: z.boolean().optional(),
+          note: z.string().max(1000).optional(),
+          source: z.string().max(100).optional(),
+        })
+        .safeParse(request.body ?? {})
+      if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
+      const { id } = request.params as { id: string }
+      const userId = userIdOf(request) ?? undefined
+      await guard(reply, () =>
+        recordPrefillComparison({
+          returnId: id,
+          prefill: {
+            amount: parsed.data.amount,
+            manualChecked: parsed.data.manualChecked,
+            note: parsed.data.note,
+            source: parsed.data.source,
+          },
+          userId,
+        }),
       )
     },
   )
