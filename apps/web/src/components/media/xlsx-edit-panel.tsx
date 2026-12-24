@@ -10,6 +10,7 @@ import {
   AlignJustify,
   AlignLeft,
   AlignRight,
+  BarChart3,
   Bold,
   ChevronLeft,
   ChevronRight,
@@ -31,6 +32,7 @@ import {
   Strikethrough,
   Eye,
   EyeOff,
+  Trash2,
   Underline,
   Undo2,
   WrapText,
@@ -101,11 +103,20 @@ import {
   type SpreadsheetEditExt,
   type SpreadsheetSheetModel,
 } from '@/lib/spreadsheet-workbook'
+import {
+  parseXlsxChartAnchor,
+  parseXlsxChartRange,
+  patchXlsxCharts,
+  xlsxChartPreviewData,
+  type XlsxChartDraft,
+  type XlsxChartType,
+} from '@/lib/xlsx-chart'
 import { recalculateSpreadsheetWorkbook } from '@/lib/spreadsheet-formula'
 import { computeAutoSumFormula } from '@/lib/spreadsheet-autosum'
 import { cn } from '@/lib/utils'
 import { xlsxColumnRef } from './office-preview-helpers'
 import { SpreadsheetPrintDialog } from './spreadsheet-print-dialog'
+import { XlsxChartPreview } from './xlsx-chart-view'
 
 interface XlsxEditPanelProps {
   readonly file: Blob
@@ -163,6 +174,8 @@ interface SelectionRect {
   readonly c1: number
   readonly c2: number
 }
+
+type UiChartDraft = XlsxChartDraft & { readonly sheetId: string }
 
 const EMPTY_HISTORY: HistoryState = { past: [], future: [] }
 const EMPTY_STATE: WorkbookState = { sheets: [], activeId: '' }
@@ -800,6 +813,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
   const sheetsSupported = supportsSpreadsheetSheets(ext)
   const mergesSupported = supportsSpreadsheetMerges(ext)
   const sizesSupported = ext === 'xlsx'
+  const chartsSupported = ext === 'xlsx'
 
   const [originalBytes, setOriginalBytes] = React.useState<Uint8Array | null>(null)
   const [workbookState, setWorkbookState] = React.useState<WorkbookState>(EMPTY_STATE)
@@ -832,7 +846,12 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     sheetId: string
     columns: Record<number, string[]>
   }>({ sheetId: '', columns: {} })
-  const [featurePanel, setFeaturePanel] = React.useState<'cond' | 'validate' | null>(null)
+  const [featurePanel, setFeaturePanel] = React.useState<'cond' | 'validate' | 'chart' | null>(null)
+  const [chartDrafts, setChartDrafts] = React.useState<UiChartDraft[]>([])
+  const [chartType, setChartType] = React.useState<XlsxChartType>('bar')
+  const [chartTitle, setChartTitle] = React.useState('')
+  const [chartRange, setChartRange] = React.useState('A1:C6')
+  const [chartAnchor, setChartAnchor] = React.useState('E2')
   const [formatPainter, setFormatPainter] = React.useState<SpreadsheetCellStyle | null>(null)
   const [condKind, setCondKind] = React.useState<XlsxConditionalKind>('greaterThan')
   const [condValue, setCondValue] = React.useState('')
@@ -967,6 +986,11 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     setFilterPopoverCol(null)
     setFilterCriteria({ sheetId: '', columns: {} })
     setFeaturePanel(null)
+    setChartDrafts([])
+    setChartType('bar')
+    setChartTitle('')
+    setChartRange('A1:C6')
+    setChartAnchor('E2')
     setFormatPainter(null)
     resetEditSession()
 
@@ -1114,6 +1138,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     () => (sizesSupported ? countFeatureChanges(workbookState, originRef.current) : 0),
     [sizesSupported, workbookState],
   )
+  const chartChangeCount = chartsSupported ? chartDrafts.length : 0
 
   const printInput = React.useMemo(
     () => buildSpreadsheetPrintInput(name, workbookState.sheets, activeSheet?.name),
@@ -2500,6 +2525,23 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     const mergeEdits = mergesSupported ? collectMergeEdits(state, originRef.current) : []
     const sizeEdits = sizesSupported ? collectSizeEdits(state, originRef.current) : []
     const featureEdits = sizesSupported ? collectFeatureEdits(state, originRef.current) : []
+    const resolvedChartDrafts: XlsxChartDraft[] = []
+    if (chartsSupported) {
+      for (const draft of chartDrafts) {
+        const sheet = state.sheets.find((item) => item.id === draft.sheetId)
+        if (!sheet) continue
+        const range = parseXlsxChartRange(draft.range)
+        if (!range) {
+          toast.error(t('chartInvalidRange'))
+          return
+        }
+        resolvedChartDrafts.push({
+          ...draft,
+          sheetName: sheet.name,
+          range: range.normalized,
+        })
+      }
+    }
     const hasStructure =
       (structure.rename?.length ?? 0) +
         (structure.add?.length ?? 0) +
@@ -2513,6 +2555,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
       mergeEdits.length === 0 &&
       sizeEdits.length === 0 &&
       featureEdits.length === 0 &&
+      resolvedChartDrafts.length === 0 &&
       !hasStructure
     ) {
       toast.error(t('noCellChanges'))
@@ -2580,6 +2623,14 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
         }
         if (featureEdits.length > 0) {
           const result = await patchXlsxSheetFeatures(bytes, featureEdits)
+          if (!result.bytes) {
+            toast.error(reasonText(result.reason, t))
+            return
+          }
+          bytes = result.bytes
+        }
+        if (resolvedChartDrafts.length > 0) {
+          const result = await patchXlsxCharts(bytes, resolvedChartDrafts)
           if (!result.bytes) {
             toast.error(reasonText(result.reason, t))
             return
@@ -2776,6 +2827,54 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     setFilterCriteria({ sheetId: activeSheet.id, columns: next })
     setFilterPopoverCol(null)
   }
+  const openChartPanel = (): void => {
+    if (featurePanel === 'chart') {
+      setFeaturePanel(null)
+      return
+    }
+    if (activeSheet && rect) {
+      const c1 = activeSheet.startCol + rect.c1
+      const c2 = activeSheet.startCol + rect.c2
+      const r1 = activeSheet.startRow + rect.r1 + 1
+      const r2 = activeSheet.startRow + rect.r2 + 1
+      setChartRange(
+        c2 > c1 && r2 > r1 ? `${xlsxColumnRef(c1)}${r1}:${xlsxColumnRef(c2)}${r2}` : 'A1:C6',
+      )
+      setChartAnchor(`${xlsxColumnRef(c2 + 2)}${r1}`)
+    }
+    setFeaturePanel('chart')
+  }
+  const updateChartDraft = (id: string, patch: Partial<XlsxChartDraft>): void => {
+    setChartDrafts((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)))
+  }
+  const insertChartDraft = (): void => {
+    if (!activeSheet || !chartsSupported) return
+    const range = parseXlsxChartRange(chartRange)
+    if (!range) {
+      toast.error(t('chartInvalidRange'))
+      return
+    }
+    const anchor = parseXlsxChartAnchor(chartAnchor)
+    if (!anchor) {
+      toast.error(t('chartInvalidAnchor'))
+      return
+    }
+    setChartDrafts((prev) => [
+      ...prev,
+      {
+        id: `chart-${Date.now()}-${prev.length}`,
+        sheetId: activeSheet.id,
+        sheetName: activeSheet.name,
+        type: chartType,
+        title: chartTitle.trim() || t('chart'),
+        range: range.normalized,
+        anchor,
+        widthCols: 10,
+        heightRows: 16,
+      },
+    ])
+    setChartTitle('')
+  }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-shell-panel">
@@ -2784,12 +2883,16 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
           <span className="font-medium text-foreground">{t('titleEdit')}</span>
           <span className="mx-1.5">·</span>
           <span>{formatHintText(ext, t)}</span>
-          {modifiedCount > 0 || sizeChangeCount > 0 || featureChangeCount > 0 ? (
+          {modifiedCount > 0 ||
+          sizeChangeCount > 0 ||
+          featureChangeCount > 0 ||
+          chartChangeCount > 0 ? (
             <span className="ml-2 text-foreground" data-testid="xlsx-edit-changed">
               {[
                 modifiedCount > 0 ? t('modifiedCells', { count: modifiedCount }) : '',
                 sizeChangeCount > 0 ? t('sizeChanges', { count: sizeChangeCount }) : '',
                 featureChangeCount > 0 ? t('featureChanges', { count: featureChangeCount }) : '',
+                chartChangeCount > 0 ? t('chartChanges', { count: chartChangeCount }) : '',
               ]
                 .filter(Boolean)
                 .join(t('listSep'))}
@@ -2817,6 +2920,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
             variant="default"
             size="sm"
             type="button"
+            data-testid="xlsx-edit-save"
             onClick={() => void save()}
             disabled={loading || saving || !!loadError}
             className="gap-1.5"
@@ -3650,6 +3754,17 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               <ListChecks className="h-3.5 w-3.5" />
               {t('dataValidation')}
             </ToolButton>
+            <ToolButton
+              title={t('chartInsertTitle')}
+              onClick={openChartPanel}
+              disabled={!chartsSupported || !activeSheet}
+              active={featurePanel === 'chart'}
+              testId="xlsx-edit-chart-toggle"
+            >
+              <BarChart3 className="h-3.5 w-3.5" />
+              {t('chart')}
+              {chartDrafts.length > 0 ? ` (${chartDrafts.length})` : ''}
+            </ToolButton>
           </div>
 
           {featurePanel === 'cond' ? (
@@ -3808,6 +3923,150 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               <span className="text-size-badge text-muted-foreground">
                 {t('ruleCount', { count: activeSheet?.dataValidations?.length ?? 0 })}
               </span>
+            </div>
+          ) : null}
+
+          {featurePanel === 'chart' ? (
+            <div
+              className="border-b border-border bg-muted/20 px-3 py-2 text-label"
+              data-testid="xlsx-edit-chart-panel"
+            >
+              <div className="flex flex-wrap items-center gap-1.5">
+                <BarChart3 className="h-3.5 w-3.5 text-muted-foreground" />
+                <NativeSelect
+                  aria-label={t('chartTypeLabel')}
+                  value={chartType}
+                  onChange={(event) => setChartType(event.target.value as XlsxChartType)}
+                  data-testid="xlsx-edit-chart-type"
+                  className="h-7 rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none"
+                >
+                  <option value="bar">{t('chartTypeBar')}</option>
+                  <option value="line">{t('chartTypeLine')}</option>
+                  <option value="pie">{t('chartTypePie')}</option>
+                  <option value="area">{t('chartTypeArea')}</option>
+                </NativeSelect>
+                <input
+                  value={chartTitle}
+                  onChange={(event) => setChartTitle(event.target.value)}
+                  placeholder={t('chartTitlePlaceholder')}
+                  aria-label={t('chartTitleLabel')}
+                  data-testid="xlsx-edit-chart-title-input"
+                  className="h-7 w-36 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
+                />
+                <input
+                  value={chartRange}
+                  onChange={(event) => setChartRange(event.target.value)}
+                  placeholder={t('chartRangePlaceholder')}
+                  aria-label={t('chartRangeLabel')}
+                  data-testid="xlsx-edit-chart-range-input"
+                  className="h-7 w-28 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
+                />
+                <input
+                  value={chartAnchor}
+                  onChange={(event) => setChartAnchor(event.target.value)}
+                  placeholder={t('chartAnchorPlaceholder')}
+                  aria-label={t('chartAnchorLabel')}
+                  data-testid="xlsx-edit-chart-anchor-input"
+                  className="h-7 w-20 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
+                />
+                <ToolButton
+                  title={t('chartInsert')}
+                  onClick={insertChartDraft}
+                  disabled={!chartsSupported || !activeSheet}
+                  testId="xlsx-edit-chart-insert"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  {t('chartInsert')}
+                </ToolButton>
+              </div>
+              {chartDrafts.length === 0 ? (
+                <p className="mt-2 text-size-badge text-muted-foreground">{t('chartEmpty')}</p>
+              ) : (
+                <div
+                  className="mt-2 max-h-[280px] space-y-2 overflow-auto"
+                  data-testid="xlsx-edit-chart-list"
+                >
+                  {chartDrafts.map((draft) => {
+                    const owner = workbookState.sheets.find((item) => item.id === draft.sheetId)
+                    const previewData = owner
+                      ? xlsxChartPreviewData(
+                          owner.rows,
+                          draft.range,
+                          draft.type,
+                          owner.startRow,
+                          owner.startCol,
+                        )
+                      : null
+                    return (
+                      <div
+                        key={draft.id}
+                        data-testid={`xlsx-edit-chart-item-${draft.id}`}
+                        className="rounded-md border border-border bg-background p-2"
+                      >
+                        <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
+                          <NativeSelect
+                            aria-label={t('chartTypeLabel')}
+                            value={draft.type}
+                            onChange={(event) =>
+                              updateChartDraft(draft.id, {
+                                type: event.target.value as XlsxChartType,
+                              })
+                            }
+                            data-testid={`xlsx-edit-chart-item-type-${draft.id}`}
+                            className="h-6 rounded border border-border bg-background px-1 text-size-badge text-foreground outline-none"
+                          >
+                            <option value="bar">{t('chartTypeBar')}</option>
+                            <option value="line">{t('chartTypeLine')}</option>
+                            <option value="pie">{t('chartTypePie')}</option>
+                            <option value="area">{t('chartTypeArea')}</option>
+                          </NativeSelect>
+                          <input
+                            value={draft.title}
+                            onChange={(event) =>
+                              updateChartDraft(draft.id, { title: event.target.value })
+                            }
+                            aria-label={t('chartTitleLabel')}
+                            data-testid={`xlsx-edit-chart-item-title-${draft.id}`}
+                            className="h-6 w-32 rounded border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                          />
+                          <input
+                            value={draft.range}
+                            onChange={(event) =>
+                              updateChartDraft(draft.id, { range: event.target.value })
+                            }
+                            aria-label={t('chartRangeLabel')}
+                            data-testid={`xlsx-edit-chart-item-range-${draft.id}`}
+                            className="h-6 w-24 rounded border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                          />
+                          <span className="text-size-badge text-muted-foreground">
+                            {owner?.name ?? draft.sheetName}
+                          </span>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() =>
+                              setChartDrafts((prev) => prev.filter((item) => item.id !== draft.id))
+                            }
+                            aria-label={t('chartDelete')}
+                            data-testid={`xlsx-edit-chart-delete-${draft.id}`}
+                            className="ml-auto h-6 gap-1 px-1.5 text-size-badge"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                            {t('chartDelete')}
+                          </Button>
+                        </div>
+                        <div className="max-w-[420px]">
+                          <XlsxChartPreview
+                            type={draft.type}
+                            title={draft.title}
+                            data={previewData}
+                          />
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
             </div>
           ) : null}
 
