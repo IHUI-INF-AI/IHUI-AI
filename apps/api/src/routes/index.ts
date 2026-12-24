@@ -646,6 +646,8 @@ import adminRelayMagpieProvidersRoutes from './admin/relay-magpie-providers.js'
 import adminRelayMagpieGatewayKeysRoutes from './admin/relay-magpie-gateway-keys.js'
 // 模型上游名映射 model wire（对标 Magpie model wire，2026-12-21 第 176 批）
 import adminRelayModelWireRoutes from './admin/relay-model-wire.js'
+// 本机 Magpie Artifacts 管理员接口（对标 magpie artifacts CLI，2026-12-24 第 504 批）
+import adminRelayArtifactsRoutes from './admin/relay-artifacts.js'
 // Library MCP router(2026-12-21,对标 Magpie /mcp/magpie/hub)
 import magpieLibraryHubRoutes from './magpie-library-hub.js'
 // Library 专用 API(2026-12-21,对标 Magpie /v1/magpie/admin/library/*)
@@ -1742,6 +1744,8 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(adminRelayMagpieGatewayKeysRoutes, { prefix: '/api/admin' })
   // 模型上游名映射 model wire（2026-12-21 第 176 批）
   server.register(adminRelayModelWireRoutes, { prefix: '/api/admin' })
+  // 本机 Magpie Artifacts 管理员接口（2026-12-24 第 504 批）
+  server.register(adminRelayArtifactsRoutes, { prefix: '/api/admin' })
   // Library MCP router 与 Library 专用 API(2026-12-21,对标 Magpie)
   server.register(magpieLibraryHubRoutes)
   server.register(v1MagpieLibraryRoutes)

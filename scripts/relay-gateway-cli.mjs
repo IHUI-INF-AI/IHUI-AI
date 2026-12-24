@@ -45,7 +45,13 @@ const USAGE = `用法:
   gateway-key admin <id> local|any|off
   gateway-key library <id> local|any|off
   model wires [provider] [model]
-  model wire <provider/model 或 provider/*> <上游名> [--reset]`
+  model wire <provider/model 或 provider/*> <上游名> [--reset]
+  artifacts [list]
+  artifacts pin|unpin|archive|unarchive <id>
+  artifacts rename <id> <标题>
+  artifacts folder <id> [文件夹]
+  artifacts duplicate <id>
+  artifacts clear <id> db|assets`
 
 const VALUE_OPTS = new Set([
   '--api',
@@ -143,6 +149,13 @@ function printJson(data) {
   process.stdout.write(`${JSON.stringify(data, null, 2)}\n`)
 }
 
+function formatSize(n) {
+  const bytes = Number.isFinite(Number(n)) ? Math.max(0, Number(n)) : 0
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / 1048576).toFixed(1)} MB`
+}
+
 function printRouteList(list) {
   if (!list.length) {
     process.stdout.write('暂无路由组\n')
@@ -193,6 +206,94 @@ function passphraseOf(opts) {
 
 async function run(ctx, opts, pos) {
   const [cmd, sub, ...rest] = pos
+  if (cmd === 'artifacts') {
+    const action = sub || 'list'
+    if (action === 'list') {
+      const data = await callApi(ctx, 'GET', '/api/admin/relay/artifacts')
+      const list = Array.isArray(data?.artifacts) ? data.artifacts : []
+      if (opts.json) return printJson(list)
+      if (!list.length) {
+        process.stdout.write('暂无制品\n')
+        return
+      }
+      for (const a of list) {
+        const flags = []
+        if (a.pinned) flags.push('置顶')
+        if (a.archived) flags.push('已归档')
+        if (a.shared) flags.push(a.sharedVersion ? `已分享(v${a.sharedVersion})` : '已分享')
+        const folder = a.folder ? `  文件夹=${a.folder}` : ''
+        process.stdout.write(
+          `${a.id}  ${a.title || ''}${flags.length ? `  [${flags.join(',')}]` : ''}${folder}  v${a.latestVersion ?? 0}  ${formatSize(a.totalBytes)}\n`,
+        )
+      }
+      const broken = Array.isArray(data?.broken) ? data.broken : []
+      if (broken.length) process.stdout.write(`另有 ${broken.length} 个损坏目录未列出\n`)
+      return
+    }
+    if (['pin', 'unpin', 'archive', 'unarchive'].includes(action)) {
+      const id = rest[0]
+      if (!id) throw new Error(`用法: artifacts ${action} <id>`)
+      const field = action === 'pin' || action === 'unpin' ? 'pinned' : 'archived'
+      const value = action === 'pin' || action === 'archive'
+      const out = await callApi(ctx, 'POST', '/api/admin/relay/artifacts/meta', {
+        id,
+        [field]: value,
+      })
+      if (opts.json) return printJson(out)
+      const verb =
+        action === 'pin'
+          ? '已置顶'
+          : action === 'unpin'
+            ? '已取消置顶'
+            : action === 'archive'
+              ? '已归档'
+              : '已取消归档'
+      process.stdout.write(`${verb}制品 ${out?.id || id}：${out?.title || ''}\n`)
+      return
+    }
+    if (action === 'rename') {
+      const id = rest[0]
+      const title = rest.slice(1).join(' ').trim()
+      if (!id || !title) throw new Error('用法: artifacts rename <id> <标题>')
+      const out = await callApi(ctx, 'POST', '/api/admin/relay/artifacts/meta', { id, title })
+      if (opts.json) return printJson(out)
+      process.stdout.write(`已重命名制品 ${out?.id || id}：${out?.title || title}\n`)
+      return
+    }
+    if (action === 'folder') {
+      const id = rest[0]
+      if (!id) throw new Error('用法: artifacts folder <id> [文件夹]')
+      const folder = rest.slice(1).join(' ').trim()
+      const out = await callApi(ctx, 'POST', '/api/admin/relay/artifacts/meta', { id, folder })
+      if (opts.json) return printJson(out)
+      process.stdout.write(
+        `已将制品 ${out?.id || id} 移动到${folder ? `文件夹 ${folder}` : '根目录'}\n`,
+      )
+      return
+    }
+    if (action === 'duplicate') {
+      const id = rest[0]
+      if (!id) throw new Error('用法: artifacts duplicate <id>')
+      const out = await callApi(ctx, 'POST', '/api/admin/relay/artifacts/duplicate', { id })
+      if (opts.json) return printJson(out)
+      process.stdout.write(`已复制制品：${out?.id || ''}  ${out?.title || ''}  ${out?.url || ''}\n`)
+      return
+    }
+    if (action === 'clear') {
+      const id = rest[0]
+      const what = String(rest[1] || '').toLowerCase()
+      if (!id || !['db', 'assets'].includes(what)) {
+        throw new Error('用法: artifacts clear <id> db|assets')
+      }
+      const out = await callApi(ctx, 'POST', '/api/admin/relay/artifacts/clear', { id, what })
+      if (opts.json) return printJson(out)
+      process.stdout.write(
+        `已清空制品 ${id} 的${what === 'db' ? '数据文档' : '上传资产'} ${out?.cleared ?? 0} 项，当前占用 ${formatSize(out?.stats?.totalBytes)}\n`,
+      )
+      return
+    }
+    throw new Error(`未知 artifacts 子命令: ${sub || ''}`)
+  }
   if (cmd === 'route') {
     if (sub === 'list') {
       const data = await callApi(ctx, 'GET', '/api/admin/relay/routing-groups')
