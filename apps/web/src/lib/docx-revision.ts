@@ -261,6 +261,22 @@ const DOCX_VERTICAL_ALIGNMENTS: readonly DocxVerticalAlignment[] = [
   'both',
 ]
 
+/** 行号重新编号方式，对应 Word 的 w:lnNumType w:restart。 */
+export type DocxLineNumberRestart = 'continuous' | 'newPage' | 'newSection'
+
+const DOCX_LINE_NUMBER_RESTARTS: readonly DocxLineNumberRestart[] = [
+  'continuous',
+  'newPage',
+  'newSection',
+]
+
+/** 行号设置；null 表示不显示行号。 */
+export interface DocxLineNumbering {
+  readonly restart: DocxLineNumberRestart
+  readonly countBy: number
+  readonly start: number
+}
+
 /** 文档页面设置与页眉页脚；custom 表示保留原文档自定义值。 */
 export interface DocxPageLayout {
   readonly paper: DocxPaperSize | 'custom'
@@ -302,6 +318,8 @@ export interface DocxPageLayout {
   readonly headerDistance: number
   /** 页脚距页面边界距离（单位：缇）。 */
   readonly footerDistance: number
+  /** 行号设置；null 表示不显示行号。 */
+  readonly lineNumbering: DocxLineNumbering | null
   /** 页眉居中斜向文字水印；空字符串表示无水印。 */
   readonly watermark: string
   /** 正文分栏数；默认单栏。 */
@@ -348,6 +366,8 @@ export interface DocxPageLayoutPatch {
   readonly headerDistance?: number
   /** 页脚距页面边界距离（单位：缇）。 */
   readonly footerDistance?: number
+  /** 行号设置；null 表示关闭行号。 */
+  readonly lineNumbering?: DocxLineNumbering | null
   readonly watermark?: string
   readonly columns?: DocxPageColumns
 }
@@ -3162,6 +3182,7 @@ const EMPTY_DOCX_PAGE_LAYOUT: DocxPageLayout = {
   gutter: 0,
   headerDistance: 851,
   footerDistance: 992,
+  lineNumbering: null,
   watermark: '',
   columns: 1,
 }
@@ -3359,6 +3380,23 @@ async function readDocxPageLayout(zip: JSZip, xml: string): Promise<DocxPageLayo
   const gutter = readMarginMetric('gutter', 0)
   const headerDistance = readMarginMetric('header', 851)
   const footerDistance = readMarginMetric('footer', 992)
+  const lnTag = /<w:lnNumType\b[^>]*\/?>/.exec(sect)?.[0] ?? ''
+  const lnRestartRaw = xmlAttr(lnTag, 'w:restart') ?? ''
+  const lnCountByRaw = Number(xmlAttr(lnTag, 'w:countBy') ?? '1')
+  const lnStartRaw = Number(xmlAttr(lnTag, 'w:start') ?? '1')
+  const lineNumbering: DocxLineNumbering | null = lnTag
+    ? {
+        restart: DOCX_LINE_NUMBER_RESTARTS.includes(lnRestartRaw as DocxLineNumberRestart)
+          ? (lnRestartRaw as DocxLineNumberRestart)
+          : 'newPage',
+        countBy:
+          Number.isInteger(lnCountByRaw) && lnCountByRaw >= 1 && lnCountByRaw <= 9999
+            ? lnCountByRaw
+            : 1,
+        start:
+          Number.isInteger(lnStartRaw) && lnStartRaw >= 1 && lnStartRaw <= 9999 ? lnStartRaw : 1,
+      }
+    : null
   const margin = docxMarginOf(margins)
   const backgroundColor =
     /<w:background\b[^>]*w:color="([0-9A-Fa-f]{6})"/.exec(xml)?.[1]?.toUpperCase() ?? null
@@ -3481,6 +3519,7 @@ async function readDocxPageLayout(zip: JSZip, xml: string): Promise<DocxPageLayo
     gutter,
     headerDistance,
     footerDistance,
+    lineNumbering,
     watermark: headerPart.watermark,
     columns: docxColumnsOf(sect),
   }
@@ -3686,6 +3725,7 @@ async function patchDocxPageLayout(
     patch.gutter !== undefined ||
     patch.headerDistance !== undefined ||
     patch.footerDistance !== undefined
+  const hasLineNumberingChange = patch.lineNumbering !== undefined
   const hasColumnsChange = patch.columns !== undefined
   const hasBackgroundChange = patch.backgroundColor !== undefined
   const hasPageBordersChange = patch.pageBorders !== undefined
@@ -3707,6 +3747,7 @@ async function patchDocxPageLayout(
     hasOrientationChange ||
     hasMarginChange ||
     hasMarginMetricsChange ||
+    hasLineNumberingChange ||
     hasColumnsChange ||
     hasBackgroundChange ||
     hasPageBordersChange ||
@@ -3738,6 +3779,21 @@ async function patchDocxPageLayout(
       [margins.top, margins.right, margins.bottom, margins.left].some(
         (value) => !Number.isInteger(value) || value < 0 || value > 100000,
       )
+    ) {
+      return { bytes: null, reason: 'xml-failed' }
+    }
+  }
+  if (patch.lineNumbering !== undefined && patch.lineNumbering !== null) {
+    const ln = patch.lineNumbering
+    if (
+      typeof ln !== 'object' ||
+      !DOCX_LINE_NUMBER_RESTARTS.includes(ln.restart) ||
+      !Number.isInteger(ln.countBy) ||
+      ln.countBy < 1 ||
+      ln.countBy > 9999 ||
+      !Number.isInteger(ln.start) ||
+      ln.start < 1 ||
+      ln.start > 9999
     ) {
       return { bytes: null, reason: 'xml-failed' }
     }
@@ -4131,6 +4187,28 @@ async function patchDocxPageLayout(
           const pgBordersXml = `<w:pgBorders w:offsetFrom="page">${sideXml('top', borders.top)}${sideXml('right', borders.right)}${sideXml('bottom', borders.bottom)}${sideXml('left', borders.left)}</w:pgBorders>`
           inner = insertSectPrElement(inner, 'pgBorders', pgBordersXml, [
             'lnNumType',
+            'pgNumType',
+            'cols',
+            'formProt',
+            'vAlign',
+            'noEndnote',
+            'titlePg',
+            'textDirection',
+            'bidi',
+            'rtlGutter',
+            'docGrid',
+            'printerSettings',
+          ])
+        }
+      }
+
+      if (hasLineNumberingChange) {
+        if (!patch.lineNumbering) {
+          inner = inner.replace(/<w:lnNumType\b[^>]*\/?>/g, '')
+        } else {
+          const ln = patch.lineNumbering
+          const lnXml = `<w:lnNumType w:restart="${ln.restart}" w:countBy="${ln.countBy}" w:start="${ln.start}"/>`
+          inner = insertSectPrElement(inner, 'lnNumType', lnXml, [
             'pgNumType',
             'cols',
             'formProt',

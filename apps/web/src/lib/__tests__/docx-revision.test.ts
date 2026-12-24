@@ -1406,6 +1406,7 @@ describe('docx 页面设置与页眉页脚写回', () => {
       gutter: 0,
       headerDistance: 0,
       footerDistance: 0,
+      lineNumbering: null,
       watermark: '',
       columns: 1,
     })
@@ -1469,6 +1470,7 @@ describe('docx 页面设置与页眉页脚写回', () => {
       gutter: 0,
       headerDistance: 0,
       footerDistance: 0,
+      lineNumbering: null,
       watermark: '',
       columns: 1,
     })
@@ -1497,6 +1499,7 @@ describe('docx 页面设置与页眉页脚写回', () => {
       gutter: 0,
       headerDistance: 0,
       footerDistance: 0,
+      lineNumbering: null,
       watermark: '机密 & 请勿外传',
     })
     expect(styled.bytes).toBeTruthy()
@@ -1532,6 +1535,7 @@ describe('docx 页面设置与页眉页脚写回', () => {
       gutter: 0,
       headerDistance: 0,
       footerDistance: 0,
+      lineNumbering: null,
       watermark: '机密 & 请勿外传',
       columns: 1,
     })
@@ -2071,6 +2075,76 @@ describe('docx 页面设置与页眉页脚写回', () => {
       { gutter: -1 },
     )
     expect(invalid.bytes).toBeNull()
+  })
+
+  it('支持启用行号并设置编号方式、间隔与起始行号，关闭后清理', async () => {
+    const bytes = await makeDocx(['正文内容'])
+    const seed = await extractDocxEditorSeed(bytes)
+    expect(seed.pageLayout.lineNumbering).toBeNull()
+    const paragraphs = parseEditorHtmlToParagraphs(seed.html)
+    const baseArgs = [bytes, seed.paragraphs.join('\n'), paragraphs] as const
+
+    const styled = await patchDocxRichParagraphs(...baseArgs, undefined, undefined, {
+      lineNumbering: { restart: 'newPage', countBy: 5, start: 10 },
+    })
+    expect(styled.bytes).toBeTruthy()
+    expect(await readDocumentXml(styled.bytes!)).toContain(
+      '<w:lnNumType w:restart="newPage" w:countBy="5" w:start="10"/>',
+    )
+    const afterStyled = await extractDocxEditorSeed(styled.bytes!)
+    expect(afterStyled.pageLayout.lineNumbering).toEqual({
+      restart: 'newPage',
+      countBy: 5,
+      start: 10,
+    })
+
+    const changed = await patchDocxRichParagraphs(
+      styled.bytes!,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      { lineNumbering: { restart: 'continuous', countBy: 1, start: 3 } },
+    )
+    expect(changed.bytes).toBeTruthy()
+    const changedXml = await readDocumentXml(changed.bytes!)
+    expect(changedXml).toContain('<w:lnNumType w:restart="continuous" w:countBy="1" w:start="3"/>')
+    expect((await extractDocxEditorSeed(changed.bytes!)).pageLayout.lineNumbering).toEqual({
+      restart: 'continuous',
+      countBy: 1,
+      start: 3,
+    })
+
+    const disabled = await patchDocxRichParagraphs(
+      changed.bytes!,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      { lineNumbering: null },
+    )
+    expect(disabled.bytes).toBeTruthy()
+    expect(await readDocumentXml(disabled.bytes!)).not.toContain('lnNumType')
+    expect((await extractDocxEditorSeed(disabled.bytes!)).pageLayout.lineNumbering).toBeNull()
+
+    const invalid = await patchDocxRichParagraphs(
+      bytes,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      { lineNumbering: { restart: 'newPage', countBy: 0, start: 1 } },
+    )
+    expect(invalid.bytes).toBeNull()
+    const invalidMode = await patchDocxRichParagraphs(
+      bytes,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      { lineNumbering: { restart: 'never' as 'continuous', countBy: 1, start: 1 } },
+    )
+    expect(invalidMode.bytes).toBeNull()
   })
 
   it('再次修改页眉复用已有部件，清空后移除引用与部件', async () => {
