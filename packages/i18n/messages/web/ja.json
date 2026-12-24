@@ -11407,6 +11407,34 @@
       "tooltip": "{date} PV {pv} UV {uv}",
       "sourceShare": "流入元比率",
       "topPages": "人気ページ"
+    },
+    "adminAiModels": {
+      "table": {
+        "name": "名称",
+        "openTelemetryTip": "モデルレベルのテレメトリと呼び出し詳細を開く",
+        "dupName": "重複設定",
+        "aliasConflict": "エイリアス競合 {count}",
+        "publicDisabled": "公開中だが無効",
+        "noOpsAccount": "運用アカウントなし",
+        "providerModels": "モデル {models} · 公開 {publicModels}",
+        "format": "形式",
+        "configured": "設定済み",
+        "notConfigured": "未設定",
+        "enabled": "有効",
+        "test": "テスト",
+        "connected": "接続成功",
+        "connectFailed": "接続テスト失敗",
+        "lastTestedAt": "最近のテスト {time}",
+        "successMs": "成功 {ms}ms",
+        "failed": "失敗",
+        "untested": "未テスト",
+        "actions": "操作",
+        "telemetry": "モデルテレメトリ",
+        "testConnectivity": "接続テスト",
+        "edit": "編集",
+        "delete": "削除",
+        "noData": "データなし"
+      }
     }
   },
   "connectors": {
