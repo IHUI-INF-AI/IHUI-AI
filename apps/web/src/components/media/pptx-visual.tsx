@@ -227,6 +227,14 @@ function TableShapeView({ shape }: { shape: PptxTableShape }) {
                       color: cellStyle?.color,
                       backgroundColor: cellStyle?.fill ?? undefined,
                       textAlign: cellStyle?.align,
+                      border:
+                        cellStyle?.borderWidthPt === 0
+                          ? 'none'
+                          : cellStyle?.borderWidthPt !== null &&
+                              cellStyle?.borderWidthPt !== undefined &&
+                              cellStyle.borderWidthPt > 0
+                            ? `${Math.max(0.5, (cellStyle.borderWidthPt * 100) / 720).toFixed(2)}cqw solid ${cellStyle.borderColor ?? '#94A3B8'}`
+                            : undefined,
                     }}
                   >
                     {cell}

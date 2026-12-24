@@ -1634,6 +1634,23 @@ function tableCellHex(value: string | null | undefined): string | null {
     : null
 }
 
+const TABLE_CELL_FILL_ANCHOR_NAMES = new Set([
+  'lnL',
+  'lnR',
+  'lnT',
+  'lnB',
+  'lnTlToBr',
+  'lnBlToTr',
+  'cell3D',
+])
+
+function tableCellFillAnchor(tcPr: Element): Element | null {
+  for (const child of Array.from(tcPr.children)) {
+    if (!TABLE_CELL_FILL_ANCHOR_NAMES.has(child.localName)) return child
+  }
+  return null
+}
+
 function setTableCellFill(doc: Document, tc: Element, fill: string | null): void {
   let tcPr = directChildren(tc, 'tcPr')[0]
   if (!tcPr) {
@@ -1645,15 +1662,48 @@ function setTableCellFill(doc: Document, tc: Element, fill: string | null): void
       tcPr.removeChild(child)
     }
   }
+  const anchor = tableCellFillAnchor(tcPr)
   const hex = tableCellHex(fill)
   if (hex) {
     const solid = doc.createElementNS(A_NS, 'a:solidFill')
     const clr = doc.createElementNS(A_NS, 'a:srgbClr')
     clr.setAttribute('val', hex)
     solid.appendChild(clr)
-    tcPr.insertBefore(solid, tcPr.firstChild)
+    tcPr.insertBefore(solid, anchor)
   } else {
-    tcPr.insertBefore(doc.createElementNS(A_NS, 'a:noFill'), tcPr.firstChild)
+    tcPr.insertBefore(doc.createElementNS(A_NS, 'a:noFill'), anchor)
+  }
+}
+
+function setTableCellBorders(doc: Document, tc: Element, style: PptxTableCellStyle): void {
+  if (typeof style.borderWidthPt !== 'number' && style.borderWidthPt !== null) return
+  let tcPr = directChildren(tc, 'tcPr')[0]
+  if (!tcPr) {
+    tcPr = doc.createElementNS(A_NS, 'a:tcPr')
+    tc.appendChild(tcPr)
+  }
+  const lineNames = ['lnL', 'lnR', 'lnT', 'lnB']
+  for (const child of Array.from(tcPr.children)) {
+    if (lineNames.includes(child.localName)) tcPr.removeChild(child)
+  }
+  const width = style.borderWidthPt
+  if (width === null) return
+  const anchor = tableCellFillAnchor(tcPr)
+  const widthEmu = width <= 0 ? 0 : Math.round(Math.max(0.25, Math.min(20, width)) * 12700)
+  const colorHex = tableCellHex(style.borderColor) ?? '94A3B8'
+  for (const name of lineNames) {
+    const line = doc.createElementNS(A_NS, `a:${name}`)
+    line.setAttribute('w', String(widthEmu))
+    if (widthEmu === 0) {
+      line.appendChild(doc.createElementNS(A_NS, 'a:noFill'))
+    } else {
+      const solid = doc.createElementNS(A_NS, 'a:solidFill')
+      const clr = doc.createElementNS(A_NS, 'a:srgbClr')
+      clr.setAttribute('val', colorHex)
+      solid.appendChild(clr)
+      line.appendChild(solid)
+    }
+    tcPr.insertBefore(line, anchor)
   }
 }
 
@@ -1682,6 +1732,7 @@ function applyCellRunStyle(
 
 function applyTableCellStyle(doc: Document, tc: Element, style: PptxTableCellStyle): void {
   setTableCellFill(doc, tc, style.fill)
+  setTableCellBorders(doc, tc, style)
   const txBody = directChildren(tc, 'txBody')[0]
   if (!txBody) return
   const alignRaw =

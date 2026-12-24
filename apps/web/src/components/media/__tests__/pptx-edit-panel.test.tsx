@@ -340,6 +340,12 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     fireEvent.change(screen.getByTestId('pptx-edit-cell-color-1-0'), {
       target: { value: '#c00000' },
     })
+    fireEvent.change(screen.getByTestId('pptx-edit-cell-borderwidth-1-0'), {
+      target: { value: '1.5' },
+    })
+    fireEvent.change(screen.getByTestId('pptx-edit-cell-bordercolor-1-0'), {
+      target: { value: '#2563eb' },
+    })
 
     fireEvent.click(screen.getByTestId('pptx-edit-save'))
     await waitFor(() => expect(saved).toHaveLength(1))
@@ -355,8 +361,15 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
       color: '#C00000',
       align: 'center',
       fill: '#DBEAFE',
+      borderWidthPt: 1.5,
+      borderColor: '#2563EB',
     })
-    expect(table.cellStyles?.[0]?.[0]).toMatchObject({ bold: false, fill: null })
+    expect(table.cellStyles?.[0]?.[0]).toMatchObject({
+      bold: false,
+      fill: null,
+      borderWidthPt: null,
+      borderColor: null,
+    })
   })
 
   it('支持新增文本框、修改样式、删除原有文本框并写回编辑稿', async () => {

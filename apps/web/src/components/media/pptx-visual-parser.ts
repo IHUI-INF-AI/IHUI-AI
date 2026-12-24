@@ -82,6 +82,9 @@ export interface PptxTableCellStyle {
   readonly color: string
   readonly align: 'left' | 'center' | 'right' | 'justify'
   readonly fill: string | null
+  /** 单元格四边边框宽度（磅）；null 表示沿用表格主题默认边框，0 表示明确无边框。 */
+  readonly borderWidthPt: number | null
+  readonly borderColor: string | null
 }
 
 export const DEFAULT_PPTX_TABLE_CELL_STYLE: PptxTableCellStyle = {
@@ -92,6 +95,8 @@ export const DEFAULT_PPTX_TABLE_CELL_STYLE: PptxTableCellStyle = {
   color: '#111827',
   align: 'left',
   fill: null,
+  borderWidthPt: null,
+  borderColor: null,
 }
 
 export interface PptxTableShape extends PptxBox {
@@ -809,6 +814,21 @@ function parseTableCellStyle(
   const u = rPr?.getAttribute('u')
   const tcPr = firstKid(tc, 'tcPr')
   const fill = colorOfFill(firstKid(tcPr, 'solidFill'), context) ?? null
+  const borderLine = ['lnL', 'lnR', 'lnT', 'lnB']
+    .map((name) => firstKid(tcPr, name))
+    .find((node): node is Element => !!node)
+  let borderWidthPt: number | null = null
+  let borderColor: string | null = null
+  if (borderLine) {
+    const color = colorOfFill(firstKid(borderLine, 'solidFill'), context)
+    if (color) {
+      const w = numAttr(borderLine, 'w')
+      borderWidthPt = w && w > 0 ? Math.round((w / 12700) * 100) / 100 : 1
+      borderColor = color
+    } else {
+      borderWidthPt = 0
+    }
+  }
   return {
     fontSizePt: sz && sz > 0 ? sz / 100 : DEFAULT_PPTX_TABLE_CELL_STYLE.fontSizePt,
     bold: boolAttr(rPr, 'b'),
@@ -817,6 +837,8 @@ function parseTableCellStyle(
     color: solidFillOf(rPr, context) ?? DEFAULT_PPTX_TABLE_CELL_STYLE.color,
     align,
     fill,
+    borderWidthPt,
+    borderColor,
   }
 }
 

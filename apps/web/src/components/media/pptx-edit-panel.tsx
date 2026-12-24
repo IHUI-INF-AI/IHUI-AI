@@ -129,7 +129,19 @@ const DEFAULT_TABLE_CELL_STYLE: PptxTableCellStyle = {
   color: '#111827',
   align: 'left',
   fill: null,
+  borderWidthPt: null,
+  borderColor: null,
 }
+
+const CELL_BORDER_WIDTH_OPTIONS: readonly { readonly value: string; readonly label: string }[] = [
+  { value: '', label: '默认边框' },
+  { value: '0', label: '无边框' },
+  { value: '0.5', label: '0.5 磅' },
+  { value: '1', label: '1 磅' },
+  { value: '1.5', label: '1.5 磅' },
+  { value: '2', label: '2 磅' },
+  { value: '3', label: '3 磅' },
+]
 
 function sameCellStyle(a: PptxTableCellStyle, b: PptxTableCellStyle): boolean {
   return (
@@ -139,7 +151,9 @@ function sameCellStyle(a: PptxTableCellStyle, b: PptxTableCellStyle): boolean {
     a.underline === b.underline &&
     a.color === b.color &&
     a.align === b.align &&
-    a.fill === b.fill
+    a.fill === b.fill &&
+    a.borderWidthPt === b.borderWidthPt &&
+    a.borderColor === b.borderColor
   )
 }
 
@@ -3189,6 +3203,64 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                     className="h-4 w-4 cursor-pointer border-0 bg-transparent p-0"
                                   />
                                   {t('textColorShort')}
+                                </label>
+                                <span className="mx-0.5 h-4 w-px bg-border" aria-hidden />
+                                <label className="inline-flex items-center gap-1">
+                                  <span>边框</span>
+                                  <select
+                                    value={
+                                      selectedCellStyle.borderWidthPt === null
+                                        ? ''
+                                        : String(selectedCellStyle.borderWidthPt)
+                                    }
+                                    onChange={(event) => {
+                                      const raw = event.target.value
+                                      if (raw === '') {
+                                        setCellStyle(selectedCell, {
+                                          borderWidthPt: null,
+                                          borderColor: null,
+                                        })
+                                        return
+                                      }
+                                      const width = Number(raw)
+                                      setCellStyle(selectedCell, {
+                                        borderWidthPt: width,
+                                        borderColor:
+                                          width > 0
+                                            ? (selectedCellStyle.borderColor ?? '#94A3B8')
+                                            : selectedCellStyle.borderColor,
+                                      })
+                                    }}
+                                    aria-label={`${selectedCell.name} 边框`}
+                                    data-testid={`pptx-edit-cell-borderwidth-${activeNumber}-${table.sourceIndex}`}
+                                    className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                                  >
+                                    {CELL_BORDER_WIDTH_OPTIONS.map((option) => (
+                                      <option key={option.value} value={option.value}>
+                                        {option.label}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </label>
+                                <label className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-border bg-background px-1.5 text-size-badge text-muted-foreground hover:bg-muted">
+                                  <input
+                                    type="color"
+                                    value={safeHexColor(selectedCellStyle.borderColor ?? '#94A3B8')}
+                                    onChange={(event) =>
+                                      setCellStyle(selectedCell, {
+                                        borderColor: event.target.value.toUpperCase(),
+                                        borderWidthPt:
+                                          selectedCellStyle.borderWidthPt &&
+                                          selectedCellStyle.borderWidthPt > 0
+                                            ? selectedCellStyle.borderWidthPt
+                                            : 1,
+                                      })
+                                    }
+                                    aria-label={`${selectedCell.name} 边框颜色`}
+                                    data-testid={`pptx-edit-cell-bordercolor-${activeNumber}-${table.sourceIndex}`}
+                                    className="h-4 w-4 cursor-pointer border-0 bg-transparent p-0"
+                                  />
+                                  边框色
                                 </label>
                               </div>
                             ) : null}
