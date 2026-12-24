@@ -3440,19 +3440,24 @@ fn describe_action(action: &str, params: &Value) -> String {
                 .unwrap_or_default()
         ),
         "mouse_drag" => {
+            let verb = match params.get("button").and_then(Value::as_str).unwrap_or("left") {
+                "right" => "右键拖拽鼠标",
+                "middle" => "中键拖拽鼠标",
+                _ => "拖拽鼠标",
+            };
             if params
                 .get("relative")
                 .and_then(Value::as_bool)
                 .unwrap_or(false)
             {
                 format!(
-                    "拖拽鼠标 相对位移 横向 {} 像素 / 纵向 {} 像素",
+                    "{verb} 相对位移 横向 {} 像素 / 纵向 {} 像素",
                     params.get("dx").and_then(Value::as_f64).unwrap_or(0.0),
                     params.get("dy").and_then(Value::as_f64).unwrap_or(0.0),
                 )
             } else {
                 format!(
-                    "拖拽鼠标 从 ({},{}) 到 ({},{})",
+                    "{verb} 从 ({},{}) 到 ({},{})",
                     params.get("x").and_then(Value::as_f64).unwrap_or(0.0),
                     params.get("y").and_then(Value::as_f64).unwrap_or(0.0),
                     params.get("toX").and_then(Value::as_f64).unwrap_or(0.0),
@@ -4487,6 +4492,20 @@ mod tests {
         assert_eq!(
             describe_action("mouse_drag", &json!({"dx": 100, "dy": 0, "relative": true})),
             "拖拽鼠标 相对位移 横向 100 像素 / 纵向 0 像素"
+        );
+        assert_eq!(
+            describe_action(
+                "mouse_drag",
+                &json!({"x": 10, "y": 20, "toX": 30, "toY": 40, "button": "right"})
+            ),
+            "右键拖拽鼠标 从 (10,20) 到 (30,40)"
+        );
+        assert_eq!(
+            describe_action(
+                "mouse_drag",
+                &json!({"dx": 10, "dy": 0, "relative": true, "button": "middle"})
+            ),
+            "中键拖拽鼠标 相对位移 横向 10 像素 / 纵向 0 像素"
         );
         let vs = virtual_screen();
         let from = (vs.x as f64 + 10.0, vs.y as f64 + 10.0);

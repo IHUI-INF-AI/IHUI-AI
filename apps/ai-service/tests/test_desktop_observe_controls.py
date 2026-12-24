@@ -301,6 +301,8 @@ def test_desktop_act_routes_mouse_drag_and_schema(monkeypatch) -> None:
     step_props = props["steps"]["items"]["properties"]
     assert {"toX", "toY", "durationMs"} <= set(step_props)
     assert "mouse_drag" in step_props["action"]["enum"]
+    assert "拖拽" in props["button"]["description"]
+    assert "拖拽" in step_props["button"]["description"]
 
 
 def test_desktop_act_routes_hover_label_and_schema(monkeypatch) -> None:

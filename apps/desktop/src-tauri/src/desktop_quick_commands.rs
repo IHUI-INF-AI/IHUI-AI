@@ -47,8 +47,8 @@ pub enum QuickCommand {
     MouseMove { x: i64, y: i64 },
     MouseMoveRelative { dx: i64, dy: i64 },
     ClickAt { x: i64, y: i64, button: String, count: u32 },
-    Drag { from_x: i64, from_y: i64, to_x: i64, to_y: i64 },
-    DragRelative { dx: i64, dy: i64 },
+    Drag { from_x: i64, from_y: i64, to_x: i64, to_y: i64, button: String },
+    DragRelative { dx: i64, dy: i64, button: String },
     Stop,
 }
 
@@ -171,18 +171,21 @@ impl QuickCommand {
                 from_y,
                 to_x,
                 to_y,
+                button,
             } => json!({
                 "kind": "drag",
                 "fromX": from_x,
                 "fromY": from_y,
                 "toX": to_x,
                 "toY": to_y,
+                "button": button,
             }),
-            Self::DragRelative { dx, dy } => json!({
+            Self::DragRelative { dx, dy, button } => json!({
                 "kind": "drag",
                 "dx": dx,
                 "dy": dy,
-                "relative": true
+                "relative": true,
+                "button": button,
             }),
             Self::Stop => json!({ "kind": "stop" }),
         }
@@ -256,13 +259,20 @@ impl QuickCommand {
                 from_y,
                 to_x,
                 to_y,
+                button,
             } => Some((
                 "mouse_drag",
-                json!({ "x": from_x, "y": from_y, "toX": to_x, "toY": to_y }),
+                json!({
+                    "x": from_x,
+                    "y": from_y,
+                    "toX": to_x,
+                    "toY": to_y,
+                    "button": button,
+                }),
             )),
-            Self::DragRelative { dx, dy } => Some((
+            Self::DragRelative { dx, dy, button } => Some((
                 "mouse_drag",
-                json!({ "dx": dx, "dy": dy, "relative": true }),
+                json!({ "dx": dx, "dy": dy, "relative": true, "button": button }),
             )),
             Self::Stop => None,
         }
@@ -668,8 +678,35 @@ fn parse_click_at(s: &str) -> Option<QuickCommand> {
     })
 }
 
-/// 「从 100 200 拖到 300 400」/「拖拽 (100, 200) 到 (300, 400)」/「drag 100 200 to 300 400」:
-/// 只解析四个坐标并交给已有 mouse_drag 安全内核(仍受屏幕边界/隐私/模式/确认约束)。
+/// 拖拽类口令共用的按键解析:默认左键,识别「右键拖/按住右键/用中键/right drag/middle button」等写法。
+/// 只用于拖拽,不会把「向右拖」里的方向词误当成右键。
+fn drag_button(s: &str, lower: &str) -> &'static str {
+    if s.contains("右键拖")
+        || s.contains("右击拖")
+        || s.contains("按住右键")
+        || s.contains("用右键")
+        || lower.contains("right drag")
+        || lower.contains("right-drag")
+        || lower.contains("right button")
+        || lower.contains("right-click drag")
+    {
+        "right"
+    } else if s.contains("中键拖")
+        || s.contains("按住中键")
+        || s.contains("用中键")
+        || lower.contains("middle drag")
+        || lower.contains("middle-drag")
+        || lower.contains("middle button")
+        || lower.contains("middle-click drag")
+    {
+        "middle"
+    } else {
+        "left"
+    }
+}
+
+/// 「从 100 200 拖到 300 400」/「右键从 100 200 拖到 300 400」/「right drag 100 200 to 300 400」:
+/// 只解析四个坐标与拖拽按键并交给已有 mouse_drag 安全内核(仍受屏幕边界/隐私/模式/确认约束)。
 fn parse_drag(s: &str) -> Option<QuickCommand> {
     let lower = s.to_ascii_lowercase();
     if !(s.contains("拖") || lower.contains("drag")) {
@@ -685,10 +722,11 @@ fn parse_drag(s: &str) -> Option<QuickCommand> {
         from_y,
         to_x,
         to_y,
+        button: drag_button(s, &lower).to_string(),
     })
 }
 
-/// 「把鼠标向右拖 100 像素」/「按住鼠标往左拖动 30 像素」/「drag mouse down 25」:
+/// 「把鼠标向右拖 100 像素」/「按住右键把鼠标向右拖 50 像素」/「right drag mouse down 40」:
 /// 相对当前位置拖拽,复用 mouse_drag 的 relative 模式;带「到/to」的仍走绝对坐标。
 fn parse_drag_relative(s: &str) -> Option<QuickCommand> {
     let lower = s.to_ascii_lowercase();
@@ -703,8 +741,26 @@ fn parse_drag_relative(s: &str) -> Option<QuickCommand> {
     if s.contains('到') || lower.contains(" to ") {
         return None;
     }
-    let (dx, dy) = relative_offset(s, &lower)?;
-    Some(QuickCommand::DragRelative { dx, dy })
+    // 英文 right/middle drag 里的 right/middle 是拖拽按键,不能同时当成移动方向再判一次。
+    let mut direction_lower = lower.clone();
+    for phrase in [
+        "right-click drag",
+        "right drag",
+        "right-drag",
+        "right button",
+        "middle-click drag",
+        "middle drag",
+        "middle-drag",
+        "middle button",
+    ] {
+        direction_lower = direction_lower.replace(phrase, " ");
+    }
+    let (dx, dy) = relative_offset(s, &direction_lower)?;
+    Some(QuickCommand::DragRelative {
+        dx,
+        dy,
+        button: drag_button(s, &lower).to_string(),
+    })
 }
 
 fn parse_click_index(s: &str) -> Option<QuickCommand> {
@@ -2507,19 +2563,35 @@ mod tests {
     fn parses_relative_mouse_drag() {
         assert_eq!(
             parse("把鼠标向右拖 100 像素").unwrap(),
-            QuickCommand::DragRelative { dx: 100, dy: 0 }
+            QuickCommand::DragRelative {
+                dx: 100,
+                dy: 0,
+                button: "left".to_string()
+            }
         );
         assert_eq!(
             parse("按住鼠标往左拖动 30 像素").unwrap(),
-            QuickCommand::DragRelative { dx: -30, dy: 0 }
+            QuickCommand::DragRelative {
+                dx: -30,
+                dy: 0,
+                button: "left".to_string()
+            }
         );
         assert_eq!(
             parse("鼠标向上拖 25").unwrap(),
-            QuickCommand::DragRelative { dx: 0, dy: -25 }
+            QuickCommand::DragRelative {
+                dx: 0,
+                dy: -25,
+                button: "left".to_string()
+            }
         );
         assert_eq!(
             parse("drag mouse down 40").unwrap(),
-            QuickCommand::DragRelative { dx: 0, dy: 40 }
+            QuickCommand::DragRelative {
+                dx: 0,
+                dy: 40,
+                button: "left".to_string()
+            }
         );
         // 带「到」的仍是绝对拖拽,不被相对拖拽吞掉。
         assert_eq!(
@@ -2529,13 +2601,14 @@ mod tests {
                 from_y: 200,
                 to_x: 300,
                 to_y: 400,
+                button: "left".to_string()
             }
         );
         assert_eq!(
             parse("鼠标向右拖 100").unwrap().to_desktop_action().unwrap(),
             (
                 "mouse_drag",
-                json!({ "dx": 100, "dy": 0, "relative": true })
+                json!({ "dx": 100, "dy": 0, "relative": true, "button": "left" })
             )
         );
         assert_eq!(parse("向右拖 100 像素"), None);
@@ -2546,7 +2619,11 @@ mod tests {
         assert_eq!(
             parse_chain("鼠标向右拖动 100 像素，然后点击 100 200").unwrap(),
             vec![
-                QuickCommand::DragRelative { dx: 100, dy: 0 },
+                QuickCommand::DragRelative {
+                    dx: 100,
+                    dy: 0,
+                    button: "left".to_string()
+                },
                 QuickCommand::ClickAt {
                     x: 100,
                     y: 200,
@@ -2554,6 +2631,70 @@ mod tests {
                     count: 1,
                 },
             ]
+        );
+    }
+
+    #[test]
+    fn parses_right_and_middle_button_drag() {
+        assert_eq!(
+            parse("按住右键把鼠标向右拖 50 像素").unwrap(),
+            QuickCommand::DragRelative {
+                dx: 50,
+                dy: 0,
+                button: "right".to_string()
+            }
+        );
+        assert_eq!(
+            parse("用中键从 100 200 拖到 300 400").unwrap(),
+            QuickCommand::Drag {
+                from_x: 100,
+                from_y: 200,
+                to_x: 300,
+                to_y: 400,
+                button: "middle".to_string()
+            }
+        );
+        assert_eq!(
+            parse("right drag 100 200 to 300 400").unwrap(),
+            QuickCommand::Drag {
+                from_x: 100,
+                from_y: 200,
+                to_x: 300,
+                to_y: 400,
+                button: "right".to_string()
+            }
+        );
+        assert_eq!(
+            parse("right drag mouse down 40").unwrap(),
+            QuickCommand::DragRelative {
+                dx: 0,
+                dy: 40,
+                button: "right".to_string()
+            }
+        );
+        let json = parse("按住右键把鼠标向右拖 50 像素").unwrap().to_json();
+        assert_eq!(json["kind"], "drag");
+        assert_eq!(json["button"], "right");
+        assert_eq!(
+            parse("右键拖 100 200 到 300 400")
+                .unwrap()
+                .to_desktop_action()
+                .unwrap(),
+            (
+                "mouse_drag",
+                json!({
+                    "x": 100, "y": 200, "toX": 300, "toY": 400, "button": "right"
+                })
+            )
+        );
+        // 「向右拖」是方向,不能误判成右键拖拽。
+        assert_eq!(
+            parse("把鼠标向右拖 100 像素").unwrap(),
+            QuickCommand::DragRelative {
+                dx: 100,
+                dy: 0,
+                button: "left".to_string()
+            }
         );
     }
 
@@ -2767,7 +2908,8 @@ mod tests {
                 from_x: 100,
                 from_y: 200,
                 to_x: 300,
-                to_y: 400
+                to_y: 400,
+                button: "left".to_string()
             }
         );
         assert_eq!(
@@ -2776,7 +2918,8 @@ mod tests {
                 from_x: 100,
                 from_y: 200,
                 to_x: 300,
-                to_y: 400
+                to_y: 400,
+                button: "left".to_string()
             }
         );
         assert_eq!(
@@ -2785,7 +2928,8 @@ mod tests {
                 from_x: -100,
                 from_y: -200,
                 to_x: 300,
-                to_y: 400
+                to_y: 400,
+                button: "left".to_string()
             }
         );
         // 带逗号的坐标会被口令链拆分,但整句应回落为一条拖拽,不误当成多步。
@@ -2795,7 +2939,8 @@ mod tests {
                 from_x: 100,
                 from_y: 200,
                 to_x: 300,
-                to_y: 400
+                to_y: 400,
+                button: "left".to_string()
             }]
         );
         assert_eq!(
@@ -2810,7 +2955,8 @@ mod tests {
                     from_x: 100,
                     from_y: 200,
                     to_x: 300,
-                    to_y: 400
+                    to_y: 400,
+                    button: "left".to_string()
                 }
             ]
         );
