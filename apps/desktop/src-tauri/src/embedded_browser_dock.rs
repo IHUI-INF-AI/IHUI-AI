@@ -6786,6 +6786,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   const SEED = __SEED__;
   const CANVAS = __CANVAS__, TEXT = __TEXT__, WEBGL = __WEBGL__;
   const __IHUI_BASE__ = (typeof __IHUI_ORIG_BASE_URL__ === 'string' && __IHUI_ORIG_BASE_URL__) ? __IHUI_ORIG_BASE_URL__ : '';
+  let __ihuiRawWrapperHref = '';
+  try { __ihuiRawWrapperHref = (self.location && typeof self.location.href === 'string') ? self.location.href : ''; } catch (e) {}
   const WORKER_CPU = __WCPU__, WORKER_MEM = __WMEM__;
   const WORKER_PLATFORM = __WPLATFORM__, WORKER_UA = __WUA__;
   const WORKER_LANG = __WLANG__, WORKER_LANGS = __WLANGS__;
@@ -7513,6 +7515,133 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       __ihuiGuard['__ihuiNestedWorkerPatched'] = true;
     }
   } catch (e) {}
+  // 第 102 批：经典/共享 Worker 走同源包装脚本的 importScripts 通道时，V8 异常堆栈会
+  // 带上包装脚本自身的调用帧（含 __ihui_worker_wrap 查询标记或包装 blob URL）；这里在
+  // Worker 全局拦截 Error.prepareStackTrace 过滤包装帧，并把 Error 构造器用 Proxy 还原成
+  // 原生外观（隐藏准备函数、维护页面可见的 stackTraceLimit=用户值），blob/data 兜底同口径。
+  try {
+    if (!__ihuiGuard['__ihuiWorkerErrorStackPatched'] && typeof self.Error === 'function') {
+      const __ihuiOrigError = self.Error;
+      let __ihuiErrUserLimit = (typeof __ihuiOrigError.stackTraceLimit === 'number') ? __ihuiOrigError.stackTraceLimit : 10;
+      let __ihuiErrUserPrepare = undefined;
+      let __ihuiErrProxy = null;
+      const __ihuiErrWrapperHref = __ihuiRawWrapperHref;
+      const __ihuiErrBaseHref = __IHUI_BASE__;
+      const __ihuiErrIsWrapper = function (file) {
+        if (!file || typeof file !== 'string') return false;
+        if (file.indexOf('__ihui_worker_wrap=1') >= 0) return true;
+        if (__ihuiErrWrapperHref && file === __ihuiErrWrapperHref && __ihuiErrWrapperHref !== __ihuiErrBaseHref) return true;
+        return false;
+      };
+      const __ihuiErrLimitNum = function () {
+        const v = __ihuiErrUserLimit;
+        if (v === Infinity) return Infinity;
+        if (typeof v === 'number' && v >= 0) return Math.floor(v);
+        return 10;
+      };
+      const __ihuiErrSetLimit = function (v) {
+        __ihuiErrUserLimit = v;
+        let internal = v;
+        if (v === Infinity) internal = Infinity;
+        else if (typeof v === 'number' && isFinite(v)) internal = Math.max(0, Math.floor(v)) + 8;
+        try { __ihuiOrigError.stackTraceLimit = internal; } catch (e) {}
+      };
+      const __ihuiErrPrepare = function (err, frames) {
+        const limit = __ihuiErrLimitNum();
+        const kept = [];
+        if (frames && frames.length) {
+          for (let i = 0; i < frames.length; i++) {
+            if (kept.length >= limit) break;
+            const f = frames[i];
+            let file = '';
+            try { file = f && typeof f.getFileName === 'function' ? f.getFileName() : ''; } catch (e) {}
+            if (__ihuiErrIsWrapper(file)) continue;
+            kept.push(f);
+          }
+        }
+        if (typeof __ihuiErrUserPrepare === 'function') return __ihuiErrUserPrepare.call(__ihuiErrProxy, err, kept);
+        let head = '';
+        try {
+          const nm = err && err.name != null ? String(err.name) : '';
+          const msg = err && err.message != null ? String(err.message) : '';
+          head = nm ? (msg ? nm + ': ' + msg : nm) : msg;
+        } catch (e) { head = ''; }
+        const lines = head ? [head] : [];
+        for (let i = 0; i < kept.length; i++) {
+          let s = '';
+          try { s = String(kept[i]); } catch (e) { s = ''; }
+          lines.push('    at ' + s);
+        }
+        return lines.join('\n');
+      };
+      try { Object.defineProperty(__ihuiOrigError, 'stackTraceLimit', { configurable: true, writable: true, enumerable: false, value: (__ihuiErrUserLimit === Infinity ? Infinity : __ihuiErrUserLimit + 8) }); } catch (e) {}
+      try { Object.defineProperty(__ihuiOrigError, 'prepareStackTrace', { configurable: true, writable: true, enumerable: false, value: __ihuiErrPrepare }); } catch (e) {}
+      __ihuiMarkNative(__ihuiErrPrepare, 'prepareStackTrace');
+      __ihuiErrProxy = new Proxy(__ihuiOrigError, {
+        get: function (t, p) {
+          if (p === 'prepareStackTrace') return __ihuiErrUserPrepare;
+          if (p === 'stackTraceLimit') return __ihuiErrUserLimit;
+          return Reflect.get(t, p, t);
+        },
+        set: function (t, p, v) {
+          if (p === 'prepareStackTrace') { __ihuiErrUserPrepare = (typeof v === 'function') ? v : undefined; return true; }
+          if (p === 'stackTraceLimit') { __ihuiErrSetLimit(v); return true; }
+          return Reflect.set(t, p, v, t);
+        },
+        has: function (t, p) {
+          if (p === 'prepareStackTrace') return typeof __ihuiErrUserPrepare !== 'undefined';
+          return Reflect.has(t, p);
+        },
+        getOwnPropertyDescriptor: function (t, p) {
+          if (p === 'prepareStackTrace') {
+            if (typeof __ihuiErrUserPrepare === 'undefined') return undefined;
+            return { value: __ihuiErrUserPrepare, writable: true, enumerable: false, configurable: true };
+          }
+          if (p === 'stackTraceLimit') return { value: __ihuiErrUserLimit, writable: true, enumerable: false, configurable: true };
+          return Reflect.getOwnPropertyDescriptor(t, p);
+        },
+        ownKeys: function (t) {
+          const keys = Reflect.ownKeys(t);
+          const idx = keys.indexOf('prepareStackTrace');
+          if (idx >= 0 && typeof __ihuiErrUserPrepare === 'undefined') keys.splice(idx, 1);
+          return keys;
+        },
+        defineProperty: function (t, p, d) {
+          if (p === 'prepareStackTrace') {
+            if (d && 'value' in d) __ihuiErrUserPrepare = (typeof d.value === 'function') ? d.value : undefined;
+            else __ihuiErrUserPrepare = undefined;
+            return true;
+          }
+          if (p === 'stackTraceLimit' && d && 'value' in d) { __ihuiErrSetLimit(d.value); return true; }
+          return Reflect.defineProperty(t, p, d);
+        },
+        deleteProperty: function (t, p) {
+          if (p === 'prepareStackTrace') { __ihuiErrUserPrepare = undefined; return true; }
+          return Reflect.deleteProperty(t, p);
+        },
+      });
+      __ihuiMarkNative(__ihuiErrProxy, 'Error');
+      try { Object.defineProperty(__ihuiOrigError.prototype, 'constructor', { value: __ihuiErrProxy, writable: true, enumerable: false, configurable: true }); } catch (e) {}
+      const __ihuiErrCtorNames = ['EvalError', 'RangeError', 'ReferenceError', 'SyntaxError', 'TypeError', 'URIError', 'AggregateError'];
+      for (let i = 0; i < __ihuiErrCtorNames.length; i++) {
+        try {
+          const c = self[__ihuiErrCtorNames[i]];
+          if (typeof c === 'function' && Object.getPrototypeOf(c) === __ihuiOrigError) Object.setPrototypeOf(c, __ihuiErrProxy);
+        } catch (e) {}
+      }
+      try {
+        if (self.WebAssembly) {
+          const waNames = ['CompileError', 'LinkError', 'RuntimeError'];
+          for (let i = 0; i < waNames.length; i++) {
+            const c = self.WebAssembly[waNames[i]];
+            if (typeof c === 'function' && Object.getPrototypeOf(c) === __ihuiOrigError) Object.setPrototypeOf(c, __ihuiErrProxy);
+          }
+        }
+      } catch (e) {}
+      try { Object.defineProperty(self, 'Error', { configurable: true, writable: true, enumerable: false, value: __ihuiErrProxy }); } catch (e) { try { self.Error = __ihuiErrProxy; } catch (e2) {} }
+      __ihuiGuard['__ihuiWorkerErrorStackPatched'] = true;
+    }
+  } catch (e) {}
   } finally {
     try { Object.defineProperty = __ihuiOrigDefineProperty; } catch (e) {}
   }
@@ -7547,6 +7676,13 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   if (__ihuiGuard['__ihuiWorkerNoisePatched']) return;
   const NativeWorker = window.Worker;
   if (typeof NativeWorker !== 'function') return;
+  try { if (!__ihuiGuard['__ihuiBlobWrapOrigins']) __ihuiGuard['__ihuiBlobWrapOrigins'] = Object.create(null); } catch (e) {}
+  const rememberBlobWrap = function (wrappedUrl, original) {
+    try {
+      const m = __ihuiGuard['__ihuiBlobWrapOrigins'];
+      if (m && wrappedUrl && original) m[wrappedUrl] = original;
+    } catch (e) {}
+  };
   const PRELUDE = __PRELUDE__;
   const pageOrigin = (function () {
     try {
@@ -7602,6 +7738,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   const spawnWrapped = function (url, options, target, isModule) {
     const blob = new Blob([wrapSource(target, isModule)], { type: 'text/javascript' });
     const blobUrl = URL.createObjectURL(blob);
+    rememberBlobWrap(blobUrl, target);
     try {
       const worker = new NativeWorker(blobUrl, options);
       setTimeout(function () { try { URL.revokeObjectURL(blobUrl); } catch (e) {} }, 60000);
@@ -7623,6 +7760,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         : 'importScripts(' + JSON.stringify(target) + ');');
       const blob = new Blob([source], { type: 'text/javascript' });
       const url = URL.createObjectURL(blob);
+      rememberBlobWrap(url, target);
       blobSharedCache[key] = url;
       return url;
     } catch (e) { return ''; }
@@ -7663,6 +7801,211 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
 "#
             .replace("__PRELUDE__", &prelude_json);
         js.push_str(&worker_wrap);
+        // 第 102 批：专用 Worker 走同源包装脚本 URL 会被页面 Resource Timing 记录原始包装地址
+        // （含 __ihui_worker_wrap 标记），站点可经 performance.getEntries/PerformanceObserver 读取。
+        // 这里把资源条目代理成原始 Worker 脚本地址，getEntriesByName 同时支持按原始 URL 命中。
+        js.push_str(r#"(function () {
+  if (__ihuiGuard['__ihuiPerfWrapSanitized']) return;
+  if (typeof performance !== 'object' || !performance) return;
+  const __ihuiPerfOrigFromWrapper = function (raw) {
+    if (typeof raw !== 'string' || !raw) return '';
+    if (raw.indexOf('__ihui_worker_wrap=1') >= 0) {
+      try {
+        const u = new URL(raw);
+        if (u.searchParams.get('__ihui_worker_wrap') === '1') return u.searchParams.get('__ihui_worker_orig') || '';
+      } catch (e) {}
+    }
+    try {
+      const bm = __ihuiGuard['__ihuiBlobWrapOrigins'];
+      if (bm && Object.prototype.hasOwnProperty.call(bm, raw)) return bm[raw] || '';
+    } catch (e) {}
+    return '';
+  };
+  const __ihuiPerfProxyRaw = new WeakMap();
+  const __ihuiPerfEntryCache = new WeakMap();
+  const __ihuiPerfSanitizeEntry = function (entry) {
+    try {
+      if (!entry || entry.entryType !== 'resource') return entry;
+      const orig = __ihuiPerfOrigFromWrapper(entry.name);
+      if (!orig) return entry;
+      const cached = __ihuiPerfEntryCache.get(entry);
+      if (cached) return cached;
+      const proxy = new Proxy(entry, {
+        get: function (target, prop) {
+          if (prop === 'name') return orig;
+          return Reflect.get(target, prop, target);
+        },
+      });
+      __ihuiPerfEntryCache.set(entry, proxy);
+      __ihuiPerfProxyRaw.set(proxy, entry);
+      return proxy;
+    } catch (e) { return entry; }
+  };
+  try {
+    const __ihuiPRT = self.PerformanceResourceTiming && self.PerformanceResourceTiming.prototype;
+    const __ihuiPE = self.PerformanceEntry && self.PerformanceEntry.prototype;
+    const __ihuiToJsonOwner = (__ihuiPRT && typeof __ihuiPRT.toJSON === 'function') ? __ihuiPRT : ((__ihuiPE && typeof __ihuiPE.toJSON === 'function') ? __ihuiPE : null);
+    if (__ihuiToJsonOwner) {
+      const __ihuiRawToJSON = __ihuiToJsonOwner.toJSON;
+      const __ihuiPatchedToJSON = __ihuiMarkNative(function toJSON() {
+        const raw = __ihuiPerfProxyRaw.get(this) || this;
+        const obj = __ihuiRawToJSON.call(raw);
+        if (obj && typeof obj === 'object') {
+          const orig = __ihuiPerfOrigFromWrapper(raw && raw.name);
+          if (orig) obj.name = orig;
+        }
+        return obj;
+      }, 'toJSON');
+      const td = Object.getOwnPropertyDescriptor(__ihuiToJsonOwner, 'toJSON');
+      Object.defineProperty(__ihuiToJsonOwner, 'toJSON', {
+        configurable: td ? td.configurable : true,
+        enumerable: td ? td.enumerable : false,
+        writable: td ? td.writable === true : true,
+        value: __ihuiPatchedToJSON,
+      });
+    }
+  } catch (e) {}
+  const __ihuiPerfSanitizeList = function (list) {
+    if (!list || typeof list.length !== 'number') return list;
+    const out = [];
+    for (let i = 0; i < list.length; i++) out.push(__ihuiPerfSanitizeEntry(list[i]));
+    return out;
+  };
+  const __ihuiPerfCollectByName = function (rawResources, direct, name, type) {
+    const out = [];
+    const rawName = (typeof name === 'string') ? name : String(name);
+    if (direct && typeof direct.length === 'number') {
+      for (let i = 0; i < direct.length; i++) {
+        const item = direct[i];
+        if (item && __ihuiPerfOrigFromWrapper(item.name)) continue;
+        out.push(item);
+      }
+    }
+    if ((type === undefined || type === 'resource') && rawResources && typeof rawResources.length === 'number') {
+      for (let i = 0; i < rawResources.length; i++) {
+        const rawItem = rawResources[i];
+        const orig = rawItem ? __ihuiPerfOrigFromWrapper(rawItem.name) : '';
+        if (orig && orig === rawName) out.push(rawItem);
+      }
+    }
+    try { out.sort(function (a, b) { return (Number(a && a.startTime) || 0) - (Number(b && b.startTime) || 0); }); } catch (e) {}
+    return out;
+  };
+  try {
+    const __ihuiPerfProto = self.Performance && self.Performance.prototype;
+    if (__ihuiPerfProto && typeof __ihuiPerfProto.getEntries === 'function') {
+      const __ihuiRawGetEntries = __ihuiPerfProto.getEntries;
+      const __ihuiRawGetByType = __ihuiPerfProto.getEntriesByType;
+      const __ihuiRawGetByName = __ihuiPerfProto.getEntriesByName;
+      const patchPerf = function (key, fn) {
+        const d = Object.getOwnPropertyDescriptor(__ihuiPerfProto, key);
+        Object.defineProperty(__ihuiPerfProto, key, {
+          configurable: d ? d.configurable : true,
+          enumerable: d ? d.enumerable : true,
+          writable: d ? d.writable === true : true,
+          value: fn,
+        });
+      };
+      patchPerf('getEntries', __ihuiMarkNative(function getEntries() {
+        return __ihuiPerfSanitizeList(__ihuiRawGetEntries.call(this));
+      }, 'getEntries'));
+      patchPerf('getEntriesByType', __ihuiMarkNative(function getEntriesByType(type) {
+        return __ihuiPerfSanitizeList(__ihuiRawGetByType.call(this, type));
+      }, 'getEntriesByType'));
+      patchPerf('getEntriesByName', __ihuiMarkNative(function getEntriesByName(name, type) {
+        let direct = [];
+        try { direct = __ihuiRawGetByName.call(this, name, type); } catch (e) {}
+        let rawRes = [];
+        if (type === undefined || type === 'resource') {
+          try { rawRes = __ihuiRawGetByType.call(this, 'resource'); } catch (e) {}
+        }
+        return __ihuiPerfSanitizeList(__ihuiPerfCollectByName(rawRes, direct, name, type));
+      }, 'getEntriesByName'));
+    }
+  } catch (e) {}
+  try {
+    const __ihuiNativePO = self.PerformanceObserver;
+    if (typeof __ihuiNativePO === 'function' && !__ihuiGuard['__ihuiPerfObserverPatched']) {
+      const __ihuiObserverListCache = new WeakMap();
+      const __ihuiWrapObserverList = function (list) {
+        try {
+          if (!list) return list;
+          const cached = __ihuiObserverListCache.get(list);
+          if (cached) return cached;
+          const m = Object.create(null);
+          const wrap = new Proxy(list, {
+            get: function (target, prop) {
+              if (prop === 'getEntries' || prop === 'getEntriesByType' || prop === 'getEntriesByName') {
+                if (!m[prop]) {
+                  if (prop === 'getEntries') {
+                    m[prop] = __ihuiMarkNative(function getEntries() {
+                      return __ihuiPerfSanitizeList(target.getEntries.apply(target, arguments));
+                    }, 'getEntries');
+                  } else if (prop === 'getEntriesByType') {
+                    m[prop] = __ihuiMarkNative(function getEntriesByType(type) {
+                      return __ihuiPerfSanitizeList(target.getEntriesByType.apply(target, arguments));
+                    }, 'getEntriesByType');
+                  } else {
+                    m[prop] = __ihuiMarkNative(function getEntriesByName(name, type) {
+                      let direct = [];
+                      try { direct = target.getEntriesByName(name, type); } catch (e) {}
+                      let rawRes = [];
+                      if (type === undefined || type === 'resource') {
+                        try { rawRes = target.getEntriesByType('resource'); } catch (e) {}
+                      }
+                      return __ihuiPerfSanitizeList(__ihuiPerfCollectByName(rawRes, direct, name, type));
+                    }, 'getEntriesByName');
+                  }
+                }
+                return m[prop];
+              }
+              return Reflect.get(target, prop, target);
+            },
+          });
+          __ihuiObserverListCache.set(list, wrap);
+          return wrap;
+        } catch (e) { return list; }
+      };
+      const __ihuiWrappedPO = function PerformanceObserver(callback) {
+        if (!(this instanceof __ihuiWrappedPO)) throw new TypeError("Failed to construct 'PerformanceObserver': Please use the 'new' operator, this DOM object constructor cannot be called as a function.");
+        const wrappedCallback = (typeof callback === 'function')
+          ? function (entries, observer) { return callback.call(this, __ihuiWrapObserverList(entries), observer); }
+          : callback;
+        return new __ihuiNativePO(wrappedCallback);
+      };
+      __ihuiWrappedPO.prototype = __ihuiNativePO.prototype;
+      try {
+        const sd = Object.getOwnPropertyDescriptor(__ihuiNativePO, 'supportedEntryTypes');
+        if (sd && typeof sd.get === 'function') {
+          const getter = __ihuiMarkNative(function () { return __ihuiNativePO.supportedEntryTypes; }, 'get supportedEntryTypes');
+          Object.defineProperty(__ihuiWrappedPO, 'supportedEntryTypes', { get: getter, enumerable: sd.enumerable, configurable: sd.configurable });
+        } else if (sd) {
+          Object.defineProperty(__ihuiWrappedPO, 'supportedEntryTypes', sd);
+        }
+      } catch (e) {}
+      __ihuiMarkNative(__ihuiWrappedPO, 'PerformanceObserver');
+      try {
+        const rawTake = __ihuiNativePO.prototype.takeRecords;
+        if (typeof rawTake === 'function') {
+          const trd = Object.getOwnPropertyDescriptor(__ihuiNativePO.prototype, 'takeRecords');
+          Object.defineProperty(__ihuiNativePO.prototype, 'takeRecords', {
+            configurable: trd ? trd.configurable : true,
+            enumerable: trd ? trd.enumerable : true,
+            writable: trd ? trd.writable === true : true,
+            value: __ihuiMarkNative(function takeRecords() {
+              return __ihuiPerfSanitizeList(rawTake.call(this));
+            }, 'takeRecords'),
+          });
+        }
+      } catch (e) {}
+      try { Object.defineProperty(__ihuiNativePO.prototype, 'constructor', { value: __ihuiWrappedPO, writable: true, enumerable: false, configurable: true }); } catch (e) {}
+      try { Object.defineProperty(self, 'PerformanceObserver', { configurable: true, writable: true, enumerable: false, value: __ihuiWrappedPO }); } catch (e) {}
+      __ihuiGuard['__ihuiPerfObserverPatched'] = true;
+    }
+  } catch (e) {}
+  __ihuiGuard['__ihuiPerfWrapSanitized'] = true;
+})();
+"#);
     }
     js.push_str("} finally {\n  try { Object.defineProperty = __ihuiOrigDefineProperty; } catch (e) {}\n}\n})();");
     Some(js)
@@ -22008,6 +22351,9 @@ mod tests {
         assert!(js.contains("__ihuiWorkerLocPatched"));
         assert!(js.contains("__ihuiSharedConnectBridge"));
         assert!(js.contains("Illegal invocation"));
+        assert!(js.contains("__ihuiWorkerErrorStackPatched"));
+        assert!(js.contains("__ihuiPerfWrapSanitized"));
+        assert!(js.contains("__ihuiPerfOrigFromWrapper"));
         assert!(js.contains("buildWrappedUrl(url, 'worker', isModule)"));
         assert!(!js.contains("ServiceWorkerContainer.prototype"));
 
