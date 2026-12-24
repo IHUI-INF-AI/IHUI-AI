@@ -9424,6 +9424,33 @@
       "scopeLocalShort": "仅本机",
       "createdPrefix": " · 创建于 ",
       "keyAria": "删除 Library Key {id}"
+    },
+    "relayPluginMarket": {
+      "actionFailed": "操作失败，请稍后重试",
+      "installedNotice": "已安装 {target}",
+      "uninstalledNotice": "已卸载 {name}",
+      "toggleOn": "已启用 {name}",
+      "toggleOff": "已停用 {name}",
+      "optionsSaved": "已保存 {name} 配置",
+      "refreshNotice": "已刷新社区插件列表（{count} 个）",
+      "title": "插件市场",
+      "loading": "加载中",
+      "communityCount": "{count} 个社区插件",
+      "refresh": "刷新社区列表",
+      "sourceUnavailable": "部分来源暂不可用：GitHub {github}，npm {npm}",
+      "ok": "正常",
+      "failed": "失败",
+      "searchPlaceholder": "按名称、描述或关键词筛选社区插件",
+      "search": "搜索",
+      "specPlaceholder": "github:owner/repo 或 npm:包名",
+      "installing": "安装中…",
+      "installFromUrl": "从地址安装",
+      "install": "安装",
+      "noMatch": "没有匹配的社区插件。",
+      "noPlugins": "社区目前还没有主题标注为 magpie-plugin 的插件。",
+      "installedTitle": "已安装插件（{count}）",
+      "updatedNotice": "已更新 {name}",
+      "emptyInstalled": "插件目录里还没有已安装的插件。"
     }
   },
   "connectors": {

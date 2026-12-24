@@ -9424,6 +9424,33 @@
       "scopeLocalShort": "Local only",
       "createdPrefix": " · created at ",
       "keyAria": "Delete Library Key {id}"
+    },
+    "relayPluginMarket": {
+      "actionFailed": "Operation failed, please try again later",
+      "installedNotice": "Installed {target}",
+      "uninstalledNotice": "Uninstalled {name}",
+      "toggleOn": "Enabled {name}",
+      "toggleOff": "Disabled {name}",
+      "optionsSaved": "Saved configuration for {name}",
+      "refreshNotice": "Community plugin list refreshed ({count} plugins)",
+      "title": "Plugin marketplace",
+      "loading": "Loading",
+      "communityCount": "{count} community plugins",
+      "refresh": "Refresh community list",
+      "sourceUnavailable": "Some sources are unavailable: GitHub {github}, npm {npm}",
+      "ok": "OK",
+      "failed": "failed",
+      "searchPlaceholder": "Filter community plugins by name, description or keyword",
+      "search": "Search",
+      "specPlaceholder": "github:owner/repo or npm:package",
+      "installing": "Installing…",
+      "installFromUrl": "Install from URL",
+      "install": "Install",
+      "noMatch": "No matching community plugins.",
+      "noPlugins": "No community plugins tagged with magpie-plugin yet.",
+      "installedTitle": "Installed plugins ({count})",
+      "updatedNotice": "Updated {name}",
+      "emptyInstalled": "No installed plugins in the plugin directory yet."
     }
   },
   "connectors": {

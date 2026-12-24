@@ -9454,6 +9454,33 @@
       "scopeLocalShort": "ローカルのみ",
       "createdPrefix": " · 作成日 ",
       "keyAria": "Library Key {id} を削除"
+    },
+    "relayPluginMarket": {
+      "actionFailed": "操作に失敗しました。しばらくしてから再試行してください",
+      "installedNotice": "{target} をインストールしました",
+      "uninstalledNotice": "{name} をアンインストールしました",
+      "toggleOn": "{name} を有効にしました",
+      "toggleOff": "{name} を無効にしました",
+      "optionsSaved": "{name} の設定を保存しました",
+      "refreshNotice": "コミュニティプラグイン一覧を更新しました（{count} 件）",
+      "title": "プラグインマーケット",
+      "loading": "読み込み中",
+      "communityCount": "コミュニティプラグイン {count} 件",
+      "refresh": "コミュニティ一覧を更新",
+      "sourceUnavailable": "一部のソースが利用できません：GitHub {github}、npm {npm}",
+      "ok": "正常",
+      "failed": "失敗",
+      "searchPlaceholder": "名前・説明・キーワードでコミュニティプラグインを絞り込み",
+      "search": "検索",
+      "specPlaceholder": "github:owner/repo または npm:パッケージ名",
+      "installing": "インストール中…",
+      "installFromUrl": "URL からインストール",
+      "install": "インストール",
+      "noMatch": "一致するコミュニティプラグインはありません。",
+      "noPlugins": "magpie-plugin タグのコミュニティプラグインはまだありません。",
+      "installedTitle": "インストール済みプラグイン（{count}）",
+      "updatedNotice": "{name} を更新しました",
+      "emptyInstalled": "プラグインディレクトリにインストール済みプラグインはまだありません。"
     }
   },
   "connectors": {
