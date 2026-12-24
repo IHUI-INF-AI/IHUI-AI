@@ -10447,6 +10447,19 @@
       "copied": "已複製",
       "copyMd": "複製 Markdown",
       "downloadMd": "下載 .md"
+    },
+    "wechatGroupWritePolicy": {
+      "loading": "載入群組寫入策略…",
+      "loadFailed": "群組寫入策略載入失敗",
+      "loadFailedHint": "請重新整理頁面後重試。",
+      "switchTitle": "群組寫入動作開關",
+      "summary": "單次最多 {maxTargets} 人，每小時最多 {maxActions} 次",
+      "maxTargetsLabel": "單次人數上限",
+      "maxActionsLabel": "每小時次數上限",
+      "save": "儲存上限",
+      "targetsInvalid": "單次人數需為 {min}–{max} 的整數",
+      "actionsInvalid": "每小時次數需為 {min}–{max} 的整數",
+      "disabledHint": "寫入動作預設關閉，開啟後仍受單次 {maxTargets} 人 / 每小時 {maxActions} 次限制。"
     }
   },
   "connectors": {

@@ -10477,6 +10477,19 @@
       "copied": "복사됨",
       "copyMd": "Markdown 복사",
       "downloadMd": ".md 다운로드"
+    },
+    "wechatGroupWritePolicy": {
+      "loading": "그룹 쓰기 정책 불러오는 중…",
+      "loadFailed": "그룹 쓰기 정책을 불러오지 못했습니다",
+      "loadFailedHint": "페이지를 새로고침한 후 다시 시도하세요.",
+      "switchTitle": "그룹 쓰기 동작 스위치",
+      "summary": "1회 최대 {maxTargets}명, 시간당 최대 {maxActions}회",
+      "maxTargetsLabel": "1회 인원 상한",
+      "maxActionsLabel": "시간당 횟수 상한",
+      "save": "상한 저장",
+      "targetsInvalid": "1회 인원은 {min}–{max} 사이의 정수여야 합니다",
+      "actionsInvalid": "시간당 횟수는 {min}–{max} 사이의 정수여야 합니다",
+      "disabledHint": "쓰기 동작은 기본적으로 꺼져 있으며, 켜도 1회 {maxTargets}명 / 시간당 {maxActions}회 제한이 적용됩니다."
     }
   },
   "connectors": {

@@ -10477,6 +10477,19 @@
       "copied": "コピーしました",
       "copyMd": "Markdown をコピー",
       "downloadMd": ".md をダウンロード"
+    },
+    "wechatGroupWritePolicy": {
+      "loading": "グループ書き込みポリシーを読み込み中…",
+      "loadFailed": "グループ書き込みポリシーの読み込みに失敗しました",
+      "loadFailedHint": "ページを再読み込みしてから再試行してください。",
+      "switchTitle": "グループ書き込み動作スイッチ",
+      "summary": "1 回あたり最大 {maxTargets} 人、1 時間あたり最大 {maxActions} 回",
+      "maxTargetsLabel": "1 回あたりの人数上限",
+      "maxActionsLabel": "1 時間あたりの回数上限",
+      "save": "上限を保存",
+      "targetsInvalid": "1 回あたりの人数は {min}–{max} の整数にしてください",
+      "actionsInvalid": "1 時間あたりの回数は {min}–{max} の整数にしてください",
+      "disabledHint": "書き込み動作は既定でオフです。オンにしても 1 回あたり {maxTargets} 人 / 1 時間あたり {maxActions} 回の制限が適用されます。"
     }
   },
   "connectors": {
