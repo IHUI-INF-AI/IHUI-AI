@@ -28,6 +28,11 @@ describe('getQueryClient', () => {
     expect(qc.getDefaultOptions().queries?.retry).toBe(1)
   })
 
+  it('浏览器端 gcTime 保持 10 分钟（导航回旧页不白屏）', () => {
+    const qc = getQueryClient()
+    expect(qc.getDefaultOptions().queries?.gcTime).toBe(10 * 60 * 1000)
+  })
+
   it('mutation 配置存在', () => {
     const qc = getQueryClient()
     expect(qc.getDefaultOptions().mutations).toBeDefined()
