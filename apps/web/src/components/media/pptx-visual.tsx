@@ -33,6 +33,8 @@ import {
   type PptxVisualShape,
   type PptxVisualSlide,
   type PptxVisualDeck,
+  type PptxAnimationEffect,
+  type PptxAnimationGroup,
   parsePptxVisual,
   type PptxOutlineSlide,
   parsePptx,
@@ -634,6 +636,60 @@ function ShapeHit({
   )
 }
 
+const PPTX_ENTRANCE_EFFECTS = new Set<PptxAnimationEffect>([
+  'appear',
+  'fade-in',
+  'fly-in',
+  'zoom-in',
+  'wipe-in',
+])
+
+interface ShapeAnimationView {
+  readonly phase: 'pending' | 'playing'
+  readonly style: React.CSSProperties
+}
+
+function leadingAutoAnimationGroups(slide: PptxVisualSlide | null): number {
+  const groups = slide?.animations ?? []
+  let count = 0
+  while (count < groups.length) {
+    const first = groups[count]?.steps[0]
+    if (!first || first.trigger === 'click') break
+    count += 1
+  }
+  return count
+}
+
+/** 按已触发的动画组计算每个形状的初始隐藏、入场或退场动画样式。 */
+function slideshowShapeAnimations(
+  slide: PptxVisualSlide,
+  groupsShown: number,
+): Map<number, ShapeAnimationView> {
+  const result = new Map<number, ShapeAnimationView>()
+  const groups: readonly PptxAnimationGroup[] = slide.animations ?? []
+  groups.forEach((group, groupIndex) => {
+    const triggered = groupIndex < groupsShown
+    for (const step of group.steps) {
+      for (const shapeIndex of step.shapeIndexes) {
+        if (triggered) {
+          result.set(shapeIndex, {
+            phase: 'playing',
+            style: {
+              animation: `pptx-anim-${step.effect} ${Math.max(1, step.durationMs)}ms ease-out ${Math.max(0, step.delayMs)}ms both`,
+            },
+          })
+        } else if (PPTX_ENTRANCE_EFFECTS.has(step.effect)) {
+          const existing = result.get(shapeIndex)
+          if (!existing || existing.phase === 'pending') {
+            result.set(shapeIndex, { phase: 'pending', style: { opacity: 0 } })
+          }
+        }
+      }
+    }
+  })
+  return result
+}
+
 function VisualSlideView({
   slide,
   cx,
@@ -644,10 +700,12 @@ function VisualSlideView({
   onAnnotationSelect,
   onAiReview,
   aiReviewBusy = false,
+  shapeAnimations,
 }: {
   slide: PptxVisualSlide
   cx: number
   cy: number
+  shapeAnimations?: ReadonlyMap<number, ShapeAnimationView>
   onSelect?: (slide: number, element: string) => void
   annotationPins?: readonly PreviewAnnotationPin[]
   focusedAnnotationId?: string | null
@@ -686,21 +744,39 @@ function VisualSlideView({
         }
       >
         {slide.shapes.map((shape, index) => {
-          if (shape.kind === 'text') return <TextShapeView key={index} shape={shape} />
-          if (shape.kind === 'shape') return <BasicShapeView key={index} shape={shape} />
-          if (shape.kind === 'table') return <TableShapeView key={index} shape={shape} />
-          if (shape.kind === 'chart') return <ChartShapeView key={index} shape={shape} />
-          if (shape.kind === 'diagram') return <DiagramShapeView key={index} shape={shape} />
-          const crop = shape.crop
-          if (!crop || (!crop.left && !crop.top && !crop.right && !crop.bottom)) {
+          const node = (() => {
+            if (shape.kind === 'text') return <TextShapeView key={index} shape={shape} />
+            if (shape.kind === 'shape') return <BasicShapeView key={index} shape={shape} />
+            if (shape.kind === 'table') return <TableShapeView key={index} shape={shape} />
+            if (shape.kind === 'chart') return <ChartShapeView key={index} shape={shape} />
+            if (shape.kind === 'diagram') return <DiagramShapeView key={index} shape={shape} />
+            const crop = shape.crop
+            if (!crop || (!crop.left && !crop.top && !crop.right && !crop.bottom)) {
+              return (
+                // 版式画布里的图片是 PPTX 内联的 data URL,尺寸/位置由 OOXML 决定,next/image 无法优化
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  key={index}
+                  src={shape.src}
+                  alt=""
+                  className="absolute object-contain"
+                  style={{
+                    left: `${shape.x * 100}%`,
+                    top: `${shape.y * 100}%`,
+                    width: `${shape.w * 100}%`,
+                    height: `${shape.h * 100}%`,
+                    transform: shape.rotation ? `rotate(${shape.rotation}deg)` : undefined,
+                  }}
+                />
+              )
+            }
+            const c = crop
+            const keepW = Math.max(0.01, 1 - c.left - c.right)
+            const keepH = Math.max(0.01, 1 - c.top - c.bottom)
             return (
-              // 版式画布里的图片是 PPTX 内联的 data URL,尺寸/位置由 OOXML 决定,next/image 无法优化
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <div
                 key={index}
-                src={shape.src}
-                alt=""
-                className="absolute object-contain"
+                className="absolute overflow-hidden"
                 style={{
                   left: `${shape.x * 100}%`,
                   top: `${shape.y * 100}%`,
@@ -708,38 +784,35 @@ function VisualSlideView({
                   height: `${shape.h * 100}%`,
                   transform: shape.rotation ? `rotate(${shape.rotation}deg)` : undefined,
                 }}
-              />
+              >
+                {/* 同上:PPTX 内联图片为 data URL,由 OOXML 裁剪比例决定展示区域 */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={shape.src}
+                  alt=""
+                  style={{
+                    position: 'absolute',
+                    left: `${(-c.left / keepW) * 100}%`,
+                    top: `${(-c.top / keepH) * 100}%`,
+                    width: `${(100 / keepW) * 100}%`,
+                    height: `${(100 / keepH) * 100}%`,
+                    maxWidth: 'none',
+                  }}
+                />
+              </div>
             )
-          }
-          const c = crop
-          const keepW = Math.max(0.01, 1 - c.left - c.right)
-          const keepH = Math.max(0.01, 1 - c.top - c.bottom)
+          })()
+          const animation = shapeAnimations?.get(index)
+          if (!animation) return node
           return (
             <div
-              key={index}
-              className="absolute overflow-hidden"
-              style={{
-                left: `${shape.x * 100}%`,
-                top: `${shape.y * 100}%`,
-                width: `${shape.w * 100}%`,
-                height: `${shape.h * 100}%`,
-                transform: shape.rotation ? `rotate(${shape.rotation}deg)` : undefined,
-              }}
+              key={`anim-${index}`}
+              className="absolute inset-0"
+              style={animation.style}
+              data-testid="pptx-animated-shape"
+              data-animation-phase={animation.phase}
             >
-              {/* 同上:PPTX 内联图片为 data URL,由 OOXML 裁剪比例决定展示区域 */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={shape.src}
-                alt=""
-                style={{
-                  position: 'absolute',
-                  left: `${(-c.left / keepW) * 100}%`,
-                  top: `${(-c.top / keepH) * 100}%`,
-                  width: `${(100 / keepW) * 100}%`,
-                  height: `${(100 / keepH) * 100}%`,
-                  maxWidth: 'none',
-                }}
-              />
+              {node}
             </div>
           )
         })}
@@ -880,9 +953,22 @@ export function PptxPreview({
   const [aiReviewSlide, setAiReviewSlide] = React.useState<number | null>(null)
   const [aiFullReviewBusy, setAiFullReviewBusy] = React.useState(false)
   const [slideshowIndex, setSlideshowIndex] = React.useState<number | null>(null)
+  const [animationGroupsShown, setAnimationGroupsShown] = React.useState(0)
   const playableSlides = React.useMemo(
     () => (deck ? deck.slides.filter((slide) => !slide.hidden) : []),
     [deck],
+  )
+  const slideshowPosition =
+    slideshowIndex === null || playableSlides.length === 0
+      ? -1
+      : Math.min(Math.max(0, slideshowIndex), playableSlides.length - 1)
+  const slideshowSlide = slideshowPosition >= 0 ? (playableSlides[slideshowPosition] ?? null) : null
+  const slideshowGroups = slideshowSlide?.animations ?? []
+  const shownAnimationGroups = Math.min(animationGroupsShown, slideshowGroups.length)
+  const hasPendingAnimation = shownAnimationGroups < slideshowGroups.length
+  const slideshowShapeAnimationMap = React.useMemo(
+    () => (slideshowSlide ? slideshowShapeAnimations(slideshowSlide, shownAnimationGroups) : null),
+    [shownAnimationGroups, slideshowSlide],
   )
   const [selected, setSelected] = React.useState<{
     readonly slide: number
@@ -1036,6 +1122,7 @@ export function PptxPreview({
     setFailed(false)
     setSelected(null)
     setSlideshowIndex(null)
+    setAnimationGroupsShown(0)
     parsePptxVisual(data)
       .then((d) => {
         if (!cancelled) setDeck(d)
@@ -1048,45 +1135,91 @@ export function PptxPreview({
     }
   }, [data])
 
+  const openSlideshowAt = React.useCallback(
+    (position: number, showAllAnimations = false) => {
+      const total = playableSlides.length
+      if (total === 0) return
+      const next = Math.min(Math.max(0, position), total - 1)
+      const slide = playableSlides[next] ?? null
+      const groupCount = slide?.animations?.length ?? 0
+      setSlideshowIndex(next)
+      setAnimationGroupsShown(showAllAnimations ? groupCount : leadingAutoAnimationGroups(slide))
+    },
+    [playableSlides],
+  )
+  const closeSlideshow = React.useCallback(() => {
+    setSlideshowIndex(null)
+    setAnimationGroupsShown(0)
+  }, [])
+  const advanceSlideshow = React.useCallback(() => {
+    if (slideshowPosition < 0) return
+    if (shownAnimationGroups < slideshowGroups.length) {
+      setAnimationGroupsShown(shownAnimationGroups + 1)
+      return
+    }
+    if (slideshowPosition < playableSlides.length - 1) openSlideshowAt(slideshowPosition + 1)
+  }, [
+    openSlideshowAt,
+    playableSlides.length,
+    shownAnimationGroups,
+    slideshowGroups.length,
+    slideshowPosition,
+  ])
+  const retreatSlideshow = React.useCallback(() => {
+    if (slideshowPosition < 0) return
+    const autoGroups = leadingAutoAnimationGroups(slideshowSlide)
+    if (shownAnimationGroups > autoGroups) {
+      setAnimationGroupsShown(shownAnimationGroups - 1)
+      return
+    }
+    if (slideshowPosition > 0) openSlideshowAt(slideshowPosition - 1, true)
+  }, [openSlideshowAt, shownAnimationGroups, slideshowPosition, slideshowSlide])
+
   React.useEffect(() => {
     if (slideshowIndex === null || !deck) return
-    const total = playableSlides.length
-    if (total === 0) return
+    if (playableSlides.length === 0) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setSlideshowIndex(null)
+        closeSlideshow()
         return
       }
       if (event.key === 'ArrowRight' || event.key === ' ' || event.key === 'PageDown') {
         event.preventDefault()
-        setSlideshowIndex((index) => (index === null ? null : Math.min(total - 1, index + 1)))
+        advanceSlideshow()
         return
       }
       if (event.key === 'ArrowLeft' || event.key === 'PageUp') {
         event.preventDefault()
-        setSlideshowIndex((index) => (index === null ? null : Math.max(0, index - 1)))
+        retreatSlideshow()
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [deck, playableSlides.length, slideshowIndex])
+  }, [
+    advanceSlideshow,
+    closeSlideshow,
+    deck,
+    playableSlides.length,
+    retreatSlideshow,
+    slideshowIndex,
+  ])
 
-  const advancePosition =
-    slideshowIndex === null || playableSlides.length === 0
-      ? -1
-      : Math.min(Math.max(0, slideshowIndex), playableSlides.length - 1)
   const advanceMs =
-    advancePosition >= 0 ? playableSlides[advancePosition]?.transition?.advanceMs : undefined
+    slideshowPosition >= 0 ? playableSlides[slideshowPosition]?.transition?.advanceMs : undefined
   React.useEffect(() => {
     if (slideshowIndex === null || !advanceMs || advanceMs <= 0) return
-    if (advancePosition < 0 || advancePosition >= playableSlides.length - 1) return
-    const timer = window.setTimeout(() => {
-      setSlideshowIndex((index) =>
-        index === null ? null : Math.min(playableSlides.length - 1, index + 1),
-      )
-    }, advanceMs)
+    if (hasPendingAnimation) return
+    if (slideshowPosition < 0 || slideshowPosition >= playableSlides.length - 1) return
+    const timer = window.setTimeout(() => openSlideshowAt(slideshowPosition + 1), advanceMs)
     return () => window.clearTimeout(timer)
-  }, [advanceMs, advancePosition, playableSlides.length, slideshowIndex])
+  }, [
+    advanceMs,
+    hasPendingAnimation,
+    openSlideshowAt,
+    playableSlides.length,
+    slideshowIndex,
+    slideshowPosition,
+  ])
 
   if (failed || !deck) {
     if (failed) {
@@ -1105,11 +1238,6 @@ export function PptxPreview({
     )
   }
 
-  const slideshowPosition =
-    slideshowIndex === null || playableSlides.length === 0
-      ? -1
-      : Math.min(Math.max(0, slideshowIndex), playableSlides.length - 1)
-  const slideshowSlide = slideshowPosition >= 0 ? (playableSlides[slideshowPosition] ?? null) : null
   const slideshowTransition = slideshowSlide?.transition ?? null
   const slideshowAnimation =
     slideshowTransition && slideshowTransition.effect !== 'cut'
@@ -1154,9 +1282,7 @@ export function PptxPreview({
         <Button
           variant="bare"
           type="button"
-          onClick={() => {
-            if (playableSlides.length > 0) setSlideshowIndex(0)
-          }}
+          onClick={() => openSlideshowAt(0)}
           disabled={playableSlides.length === 0}
           data-testid="pptx-slideshow-start"
           className="h-auto flex items-center gap-1 rounded-md px-2 py-1 text-size-caption font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
@@ -1196,7 +1322,7 @@ export function PptxPreview({
               data-testid="pptx-slideshow-overlay"
               className="fixed inset-0 z-[10000] flex flex-col bg-black text-white"
             >
-              <style>{`@keyframes pptx-slide-fade{from{opacity:0}to{opacity:1}}@keyframes pptx-slide-push{from{transform:translateX(10%);opacity:.4}to{transform:translateX(0);opacity:1}}@keyframes pptx-slide-wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}`}</style>
+              <style>{`@keyframes pptx-slide-fade{from{opacity:0}to{opacity:1}}@keyframes pptx-slide-push{from{transform:translateX(10%);opacity:.4}to{transform:translateX(0);opacity:1}}@keyframes pptx-slide-wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}@keyframes pptx-anim-appear{from{opacity:0}to{opacity:1}}@keyframes pptx-anim-fade-in{from{opacity:0}to{opacity:1}}@keyframes pptx-anim-fly-in{from{opacity:0;transform:translateY(18%)}to{opacity:1;transform:translateY(0)}}@keyframes pptx-anim-zoom-in{from{opacity:0;transform:scale(.72)}to{opacity:1;transform:scale(1)}}@keyframes pptx-anim-wipe-in{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}@keyframes pptx-anim-disappear{from{opacity:1}to{opacity:0}}@keyframes pptx-anim-fade-out{from{opacity:1}to{opacity:0}}@keyframes pptx-anim-fly-out{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-18%)}}@keyframes pptx-anim-zoom-out{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(.72)}}@keyframes pptx-anim-wipe-out{from{clip-path:inset(0 0 0 0)}to{clip-path:inset(0 0 0 100%)}}@keyframes pptx-anim-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}`}</style>
               <div className="flex items-center justify-between gap-3 px-4 py-3">
                 <span
                   data-testid="pptx-slideshow-counter"
@@ -1210,7 +1336,7 @@ export function PptxPreview({
                 <Button
                   variant="bare"
                   type="button"
-                  onClick={() => setSlideshowIndex(null)}
+                  onClick={closeSlideshow}
                   aria-label={t('pptxSlideshowExit')}
                   data-testid="pptx-slideshow-exit"
                   className="flex h-8 items-center gap-1 rounded-md border border-white/20 px-2.5 text-label text-white transition-colors hover:bg-white/10"
@@ -1225,13 +1351,20 @@ export function PptxPreview({
                   style={{ maxWidth: 'min(1180px, 92vw)' }}
                   data-testid="pptx-slideshow-slide"
                   data-transition={slideshowTransition?.effect ?? 'none'}
+                  data-animation-groups={slideshowGroups.length}
+                  data-animation-shown={shownAnimationGroups}
                 >
                   <div
                     key={`${slideshowPosition}-${slideshowSlide.index}-${slideshowTransition?.effect ?? 'none'}-${slideshowTransition?.speed ?? 'med'}`}
                     data-testid="pptx-slideshow-animation"
                     style={slideshowAnimation ? { animation: slideshowAnimation } : undefined}
                   >
-                    <VisualSlideView slide={slideshowSlide} cx={deck.cx} cy={deck.cy} />
+                    <VisualSlideView
+                      slide={slideshowSlide}
+                      cx={deck.cx}
+                      cy={deck.cy}
+                      shapeAnimations={slideshowShapeAnimationMap ?? undefined}
+                    />
                   </div>
                 </div>
               </div>
@@ -1239,8 +1372,11 @@ export function PptxPreview({
                 <Button
                   variant="bare"
                   type="button"
-                  onClick={() => setSlideshowIndex(Math.max(0, slideshowPosition - 1))}
-                  disabled={slideshowPosition <= 0}
+                  onClick={retreatSlideshow}
+                  disabled={
+                    slideshowPosition <= 0 &&
+                    shownAnimationGroups <= leadingAutoAnimationGroups(slideshowSlide)
+                  }
                   aria-label={t('pptxSlideshowPrev')}
                   data-testid="pptx-slideshow-prev"
                   className="flex h-9 items-center gap-1 rounded-md border border-white/20 px-3 text-label text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
@@ -1251,10 +1387,8 @@ export function PptxPreview({
                 <Button
                   variant="bare"
                   type="button"
-                  onClick={() =>
-                    setSlideshowIndex(Math.min(playableSlides.length - 1, slideshowPosition + 1))
-                  }
-                  disabled={slideshowPosition >= playableSlides.length - 1}
+                  onClick={advanceSlideshow}
+                  disabled={slideshowPosition >= playableSlides.length - 1 && !hasPendingAnimation}
                   aria-label={t('pptxSlideshowNext')}
                   data-testid="pptx-slideshow-next"
                   className="flex h-9 items-center gap-1 rounded-md border border-white/20 px-3 text-label text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
