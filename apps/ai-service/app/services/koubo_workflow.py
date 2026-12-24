@@ -33,6 +33,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, TypedDict
 
 from ..core.llm_gateway import llm_gateway
+from .prompt_supplement import append_system_prompt
 
 if TYPE_CHECKING:
     from langgraph.graph.state import CompiledStateGraph
@@ -54,6 +55,7 @@ class KouboState(TypedDict, total=False):
     model: str | None
     owner_uuid: str | None
     dry_run: bool
+    system_prompt: str  # 可选 system 补充(桌面自定义长期指令)
     run_id: str  # 本次运行的账本归属键(G-941 写账侧;空则按日期兜底)
 
     # 节点产物
@@ -250,7 +252,7 @@ class KouboWorkflowService:
             _llm_started = time.perf_counter()
             result = await llm_gateway.complete(
                 [
-                    {"role": "system", "content": HOT_SCAN_PROMPT},
+                    {"role": "system", "content": append_system_prompt(HOT_SCAN_PROMPT, state.get("system_prompt", ""))},
                     {"role": "user", "content": user_msg},
                 ],
                 model=state.get("model"),
@@ -323,7 +325,12 @@ class KouboWorkflowService:
                 _llm_started = time.perf_counter()
                 result = await llm_gateway.complete(
                     [
-                        {"role": "system", "content": WRITE_ARTICLE_PROMPT},
+                        {
+                            "role": "system",
+                            "content": append_system_prompt(
+                                WRITE_ARTICLE_PROMPT, state.get("system_prompt", "")
+                            ),
+                        },
                         {"role": "user", "content": user_msg},
                     ],
                     model=state.get("model"),
@@ -416,7 +423,8 @@ class KouboWorkflowService:
     # ===== 对外入口 =====
 
     async def run(self, date: str, topic: str = "", model: str | None = None,
-                  owner_uuid: str | None = None, dry_run: bool = True) -> dict[str, Any]:
+                  owner_uuid: str | None = None, dry_run: bool = True,
+                  system_prompt: str = "") -> dict[str, Any]:
         """运行完整 workflow,返回最终状态。"""
         initial: KouboState = {
             "date": date,
@@ -424,6 +432,7 @@ class KouboWorkflowService:
             "model": model,
             "owner_uuid": owner_uuid,
             "dry_run": dry_run,
+            "system_prompt": system_prompt,
             "run_id": _new_run_id(date),
             "hot_topics": [],
             "selected_topics": [],
@@ -461,11 +470,13 @@ class KouboWorkflowService:
     async def stream(
         self, date: str, topic: str = "", model: str | None = None,
         owner_uuid: str | None = None, dry_run: bool = True,
+        system_prompt: str = "",
     ) -> AsyncIterator[dict[str, Any]]:
         """流式 yield trace 事件(供 SSE 推送)。"""
         initial: KouboState = {
             "date": date, "topic_hint": topic, "model": model,
             "owner_uuid": owner_uuid, "dry_run": dry_run,
+            "system_prompt": system_prompt,
             "run_id": _new_run_id(date),
             "hot_topics": [], "selected_topics": [], "articles": [],
             "validated": False, "output_path": "", "error": None,
