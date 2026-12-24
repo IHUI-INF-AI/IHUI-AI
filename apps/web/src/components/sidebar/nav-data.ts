@@ -1072,6 +1072,25 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         icon: LayoutGrid,
         dynamicLabel: '功能中心',
       },
+      // 2026-12-24 体检整改(9.60):功能中心三个集市页仅在根页页签内出现，补录全部功能与搜索。
+      {
+        href: '/feature-center/agents',
+        labelKey: 'allFeatures',
+        icon: Bot,
+        dynamicLabel: 'Agent 集市',
+      },
+      {
+        href: '/feature-center/apis',
+        labelKey: 'allFeatures',
+        icon: Code,
+        dynamicLabel: 'API 集市',
+      },
+      {
+        href: '/feature-center/sdks',
+        labelKey: 'allFeatures',
+        icon: Package,
+        dynamicLabel: 'SDK 集市',
+      },
       { href: '/mcp-projects', labelKey: 'allFeatures', icon: Cable, dynamicLabel: '扩展工作台' },
       { href: '/connectors', labelKey: 'allFeatures', icon: Plug, dynamicLabel: '连接器' },
     ],
@@ -1176,6 +1195,8 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         dynamicLabel: 'Token 可视化',
       },
       { href: '/memory/new', labelKey: 'allFeatures', icon: NotebookPen, dynamicLabel: '新建记忆' },
+      // 2026-12-24 体检整改(9.61):新建计划只能从执行计划页内按钮进入，补录到自动化与智能体。
+      { href: '/plan/new', labelKey: 'allFeatures', icon: ClipboardList, dynamicLabel: '新建计划' },
     ],
   },
   {
@@ -1190,6 +1211,10 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
       { href: '/artifacts', labelKey: 'allFeatures', icon: FolderOpen, dynamicLabel: '交付物' },
       // 2026-12-24 体检整改(9.48):发布中台根总览页此前只能从子页返回，全部功能搜不到。
       { href: '/publish', labelKey: 'allFeatures', icon: Rocket, dynamicLabel: '多平台一键发布' },
+      // 2026-12-24 体检整改(9.60):AI 资讯桌藏在 /news 页内，全部功能与站内搜索补录入口。
+      { href: '/news/ai-news', labelKey: 'allFeatures', icon: Newspaper, dynamicLabel: 'AI 资讯' },
+      // 2026-12-24 体检整改(9.61):主播中心只能从直播页内进入，补录到内容与创作。
+      { href: '/live/host', labelKey: 'allFeatures', icon: PlayCircle, dynamicLabel: '主播中心' },
     ],
   },
   {
@@ -1242,6 +1267,19 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         labelKey: 'allFeatures',
         icon: Star,
         dynamicLabel: '收藏的名片',
+      },
+      // 2026-12-24 体检整改(9.61):创建名片与企业服务只能从名片页/开发者页内进入，补齐入口。
+      {
+        href: '/business-card/edit',
+        labelKey: 'allFeatures',
+        icon: FileEdit,
+        dynamicLabel: '创建名片',
+      },
+      {
+        href: '/developer/enterprise',
+        labelKey: 'allFeatures',
+        icon: Building2,
+        dynamicLabel: '企业服务',
       },
     ],
   },
@@ -1359,6 +1397,13 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         labelKey: 'allFeatures',
         icon: UserCircle,
         dynamicLabel: '我的二维码',
+      },
+      // 2026-12-24 体检整改(9.60):银行卡管理页仅在资产页内可达，补录为账户设置入口。
+      {
+        href: '/assets/bank-cards',
+        labelKey: 'allFeatures',
+        icon: CreditCard,
+        dynamicLabel: '银行卡',
       },
       {
         href: '/settings/tenant-apps',

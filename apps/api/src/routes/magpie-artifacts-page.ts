@@ -29,6 +29,12 @@ import {
   type ArtifactOgMeta,
 } from '../services/relay-magpie-artifacts-og.js'
 import {
+  ARTIFACT_SCRIPT_MAX_SOURCE,
+  compileArtifactScript,
+  isCompilableArtifactScript,
+  isTextScriptBuffer,
+} from '../services/relay-magpie-artifacts-jsx.js'
+import {
   artifactAppIconPng,
   artifactAppManifest,
   artifactAppWorkerJs,
@@ -129,7 +135,15 @@ function parseRange(
 function errorReply(reply: FastifyReply, e: unknown) {
   if (e instanceof ArtifactError) {
     const status =
-      e.code === 'not_found' ? 404 : e.code === 'bad_path' || e.code === 'bad_ref' ? 400 : 500
+      e.code === 'not_found'
+        ? 404
+        : e.code === 'bad_path' || e.code === 'bad_ref' || e.code === 'bad_request'
+          ? 400
+          : e.code === 'too_large'
+            ? 413
+            : e.code === 'busy' || e.code === 'too_many_requests'
+              ? 429
+              : 500
     return reply
       .status(status)
       .header('Content-Type', 'text/plain; charset=utf-8')
@@ -361,6 +375,33 @@ async function serveArtifact(request: FastifyRequest, reply: FastifyReply) {
           .header('Content-Type', 'text/html; charset=utf-8')
           .header('Content-Length', String(buf.length))
         return reply.status(200).send(buf)
+      }
+      // 支持文件里的 .jsx / .tsx / .ts 在请求时转译；?raw=1 返回源文件本身。
+      const query = request.query as { raw?: unknown } | undefined
+      const wantRaw = query?.raw === '1' || query?.raw === 'true'
+      if (!wantRaw && isCompilableArtifactScript(file.filePath)) {
+        if (file.size > ARTIFACT_SCRIPT_MAX_SOURCE) {
+          file.stream.destroy()
+          throw new ArtifactError('too_large', 'script source is larger than 2 MiB')
+        }
+        const chunks: Buffer[] = []
+        for await (const c of file.stream) chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c))
+        const sourceBuf = Buffer.concat(chunks)
+        if (isTextScriptBuffer(file.filePath, sourceBuf)) {
+          const compiled = await compileArtifactScript(sourceBuf.toString('utf8'), file.filePath)
+          const buf = Buffer.from(compiled, 'utf8')
+          return reply
+            .header('Content-Type', 'text/javascript; charset=utf-8')
+            .header('Content-Length', String(buf.length))
+            .status(200)
+            .send(buf)
+        }
+        return reply
+          .header('Content-Type', artifactContentType(file.filePath))
+          .header('Accept-Ranges', 'bytes')
+          .header('Content-Length', String(sourceBuf.length))
+          .status(200)
+          .send(sourceBuf)
       }
       const type = artifactContentType(file.filePath)
       const range = parseRange(request.headers.range, file.size)
