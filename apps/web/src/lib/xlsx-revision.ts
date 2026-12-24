@@ -397,6 +397,48 @@ export interface XlsxSheetSizeEdit {
   readonly autoFilter?: string | null
 }
 
+export type XlsxConditionalKind =
+  'greaterThan' | 'lessThan' | 'between' | 'equal' | 'contains' | 'duplicate'
+
+export interface XlsxConditionalRule {
+  readonly range: string
+  readonly kind: XlsxConditionalKind
+  readonly value?: string
+  readonly value2?: string
+  readonly fill: string
+  readonly color?: string
+}
+
+export type XlsxDataValidationType = 'list' | 'whole' | 'decimal' | 'textLength'
+export type XlsxDataValidationOperator =
+  | 'between'
+  | 'notBetween'
+  | 'equal'
+  | 'notEqual'
+  | 'greaterThan'
+  | 'lessThan'
+  | 'greaterThanOrEqual'
+  | 'lessThanOrEqual'
+
+export interface XlsxDataValidationRule {
+  readonly range: string
+  readonly type: XlsxDataValidationType
+  readonly operator?: XlsxDataValidationOperator
+  readonly formula1: string
+  readonly formula2?: string
+  readonly allowBlank?: boolean
+  readonly prompt?: string
+}
+
+export interface XlsxSheetFeatureEdit {
+  readonly sheet: string
+  readonly hiddenRows?: readonly number[]
+  readonly hiddenCols?: readonly number[]
+  readonly protected?: boolean
+  readonly conditionalFormats?: readonly XlsxConditionalRule[]
+  readonly dataValidations?: readonly XlsxDataValidationRule[]
+}
+
 export interface XlsxSheetStructureEdit {
   readonly rename?: ReadonlyArray<{ readonly from: string; readonly to: string }>
   readonly add?: readonly string[]
@@ -419,6 +461,7 @@ interface XlsxStylesState {
   cellXfs: string[]
   numFmts: XlsxNumFmtEntry[]
   nextNumFmtId: number
+  dxfs: string[]
 }
 
 const DEFAULT_FONT_XML = '<font><sz val="12"/><color theme="1"/><name val="Calibri"/></font>'
@@ -568,6 +611,7 @@ function parseStylesState(xml: string): XlsxStylesState {
   const bordersContainer = findContainer(xml, 'borders')
   const xfsContainer = findContainer(xml, 'cellXfs')
   const numFmtsContainer = findContainer(xml, 'numFmts')
+  const dxfsContainer = findContainer(xml, 'dxfs')
   const fonts = fontsContainer ? childTokens(fontsContainer.inner, 'font') : []
   const fills = fillsContainer ? childTokens(fillsContainer.inner, 'fill') : []
   const borders = bordersContainer ? childTokens(bordersContainer.inner, 'border') : []
@@ -592,6 +636,7 @@ function parseStylesState(xml: string): XlsxStylesState {
     cellXfs: cellXfs.length > 0 ? cellXfs : [DEFAULT_XF_XML],
     numFmts,
     nextNumFmtId: Math.max(164, maxId + 1),
+    dxfs: dxfsContainer ? childTokens(dxfsContainer.inner, 'dxf') : [],
   }
 }
 
@@ -726,6 +771,9 @@ function serializeStylesState(originalXml: string, state: XlsxStylesState): stri
   xml = upsertContainer(xml, 'fills', state.fills, ['borders', 'cellStyleXfs', 'cellXfs'])
   xml = upsertContainer(xml, 'borders', state.borders, ['cellStyleXfs', 'cellXfs'])
   xml = upsertContainer(xml, 'cellXfs', state.cellXfs, ['cellStyles', 'dxfs', 'tableStyles'])
+  if (state.dxfs.length > 0) {
+    xml = upsertContainer(xml, 'dxfs', state.dxfs, ['tableStyles', 'colors', 'extLst'])
+  }
   return xml
 }
 
@@ -1323,6 +1371,362 @@ function replaceAutoFilterXml(sheetXml: string, autoFilterRef: string | null): s
   const worksheetClose = cleaned.lastIndexOf('</worksheet>')
   if (worksheetClose < 0) return cleaned
   return cleaned.slice(0, worksheetClose) + element + cleaned.slice(worksheetClose)
+}
+
+function normalizeFeatureRange(raw: string): string | null {
+  const value = raw.trim().toUpperCase()
+  if (/^[A-Z]{1,3}[1-9]\d*$/.test(value)) return value
+  if (/^[A-Z]{1,3}[1-9]\d*:[A-Z]{1,3}[1-9]\d*$/.test(value)) return value
+  return null
+}
+
+function featureRangeTopLeft(range: string): string {
+  return range.split(':')[0] ?? range
+}
+
+function ensureDxf(state: XlsxStylesState, fill: string, color?: string): number {
+  const fillColor = normalizeColorInput(fill)
+  if (!fillColor) return 0
+  const fontColor = normalizeColorInput(color)
+  const fontXml = fontColor
+    ? `<font><color rgb="${fontColor}"/></font>`
+    : '<font><color rgb="FF111827"/></font>'
+  const dxf = `<dxf>${fontXml}<fill><patternFill patternType="solid"><fgColor rgb="${fillColor}"/><bgColor indexed="64"/></patternFill></fill></dxf>`
+  const existing = state.dxfs.indexOf(dxf)
+  if (existing >= 0) return existing
+  const index = state.dxfs.length
+  state.dxfs.push(dxf)
+  return index
+}
+
+function buildConditionalFormattingXml(
+  rules: readonly XlsxConditionalRule[],
+  state: XlsxStylesState,
+  startPriority: number,
+): { xml: string; nextPriority: number; valid: boolean } {
+  if (rules.length === 0) return { xml: '', nextPriority: startPriority, valid: true }
+  const byRange = new Map<string, string[]>()
+  let priority = startPriority
+  for (const rule of rules) {
+    const range = normalizeFeatureRange(rule.range)
+    if (!range) return { xml: '', nextPriority: priority, valid: false }
+    const dxfId = ensureDxf(state, rule.fill, rule.color)
+    const value = rule.value?.trim() ?? ''
+    const value2 = rule.value2?.trim() ?? ''
+    let cfRule = ''
+    if (rule.kind === 'duplicate') {
+      cfRule = `<cfRule type="duplicateValues" dxfId="${dxfId}" priority="${priority}"/>`
+    } else if (rule.kind === 'contains') {
+      if (!value) return { xml: '', nextPriority: priority, valid: false }
+      const topLeft = featureRangeTopLeft(range)
+      const formula = `NOT(ISERROR(SEARCH("${value.replace(/"/g, '""')}",${topLeft})))`
+      cfRule = `<cfRule type="containsText" dxfId="${dxfId}" priority="${priority}" operator="containsText" text="${escapeXmlAttr(value)}"><formula>${escapeXmlText(formula)}</formula></cfRule>`
+    } else if (rule.kind === 'between') {
+      if (
+        !value ||
+        !value2 ||
+        !Number.isFinite(Number(value)) ||
+        !Number.isFinite(Number(value2))
+      ) {
+        return { xml: '', nextPriority: priority, valid: false }
+      }
+      cfRule = `<cfRule type="cellIs" dxfId="${dxfId}" priority="${priority}" operator="between"><formula>${escapeXmlText(value)}</formula><formula>${escapeXmlText(value2)}</formula></cfRule>`
+    } else {
+      if (!value) return { xml: '', nextPriority: priority, valid: false }
+      const operator =
+        rule.kind === 'greaterThan'
+          ? 'greaterThan'
+          : rule.kind === 'lessThan'
+            ? 'lessThan'
+            : 'equal'
+      const numeric = rule.kind !== 'equal' && Number.isFinite(Number(value))
+      const formula = numeric || rule.kind !== 'equal' ? value : `"${value.replace(/"/g, '""')}"`
+      cfRule = `<cfRule type="cellIs" dxfId="${dxfId}" priority="${priority}" operator="${operator}"><formula>${escapeXmlText(formula)}</formula></cfRule>`
+    }
+    const list = byRange.get(range) ?? []
+    list.push(cfRule)
+    byRange.set(range, list)
+    priority += 1
+  }
+  const xml = [...byRange.entries()]
+    .map(
+      ([range, items]) =>
+        `<conditionalFormatting sqref="${range}">${items.join('')}</conditionalFormatting>`,
+    )
+    .join('')
+  return { xml, nextPriority: priority, valid: true }
+}
+
+function buildDataValidationsXml(rules: readonly XlsxDataValidationRule[]): {
+  xml: string
+  valid: boolean
+} {
+  if (rules.length === 0) return { xml: '', valid: true }
+  const items: string[] = []
+  for (const rule of rules) {
+    const range = normalizeFeatureRange(rule.range)
+    if (!range || !rule.formula1.trim()) return { xml: '', valid: false }
+    const operator = rule.operator ?? 'between'
+    const isRangeOp = operator === 'between' || operator === 'notBetween'
+    if (
+      (rule.type === 'whole' || rule.type === 'decimal' || rule.type === 'textLength') &&
+      isRangeOp &&
+      !rule.formula2?.trim()
+    ) {
+      return { xml: '', valid: false }
+    }
+    const attrs = [
+      `type="${rule.type}"`,
+      rule.type === 'list' ? '' : `operator="${operator}"`,
+      rule.allowBlank === false ? '' : 'allowBlank="1"',
+      'showErrorMessage="1"',
+      rule.prompt ? 'showInputMessage="1"' : '',
+      rule.prompt ? `prompt="${escapeXmlAttr(rule.prompt)}"` : '',
+      `sqref="${range}"`,
+    ]
+      .filter(Boolean)
+      .join(' ')
+    const formula1 =
+      rule.type === 'list' && !rule.formula1.trim().startsWith('"')
+        ? `"${rule.formula1.trim().replace(/"/g, '""')}"`
+        : rule.formula1.trim()
+    const formula2 = rule.formula2?.trim()
+    items.push(
+      `<dataValidation ${attrs}><formula1>${escapeXmlText(formula1)}</formula1>${
+        isRangeOp && formula2 ? `<formula2>${escapeXmlText(formula2)}</formula2>` : ''
+      }</dataValidation>`,
+    )
+  }
+  return {
+    xml: `<dataValidations count="${items.length}">${items.join('')}</dataValidations>`,
+    valid: true,
+  }
+}
+
+function updateColsHiddenXml(sheetXml: string, hiddenCols: ReadonlySet<number>): string {
+  const existing = /<cols\b[^>]*?(?:\/>|>[\s\S]*?<\/cols>)/.exec(sheetXml)
+  const tokens: string[] = []
+  const covered = new Set<number>()
+  if (existing) {
+    for (const token of childTokens(existing[0], 'col')) {
+      const attrs = /^<col\b([^>]*?)\/?>/.exec(token)?.[1] ?? ''
+      const min = Number(attrValue(attrs, 'min') ?? '0')
+      const max = Number(attrValue(attrs, 'max') ?? '0')
+      if (!Number.isInteger(min) || !Number.isInteger(max) || min < 1 || max < min) continue
+      const baseAttrs = removeAttrValue(removeAttrValue(attrs, 'min'), 'max')
+      const cleanAttrs = removeAttrValue(baseAttrs, 'hidden').trim()
+      const breakpoints = new Set<number>([min, max + 1])
+      for (const col of hiddenCols) {
+        const abs = col + 1
+        if (abs >= min && abs <= max) {
+          breakpoints.add(abs)
+          breakpoints.add(abs + 1)
+        }
+      }
+      const points = [...breakpoints].sort((a, b) => a - b)
+      for (let i = 0; i < points.length - 1; i += 1) {
+        const start = points[i]!
+        const endExclusive = points[i + 1]!
+        if (start >= endExclusive) continue
+        const end = endExclusive - 1
+        const hidden = end === start && hiddenCols.has(start - 1)
+        if (end === start) covered.add(start - 1)
+        const hiddenAttr = hidden ? ' hidden="1"' : ''
+        const attrPart = cleanAttrs ? ` ${cleanAttrs}` : ''
+        tokens.push(`<col min="${start}" max="${end}"${attrPart}${hiddenAttr}/>`)
+      }
+    }
+  }
+  for (const col of [...hiddenCols].sort((a, b) => a - b)) {
+    if (col < 0 || covered.has(col)) continue
+    tokens.push(`<col min="${col + 1}" max="${col + 1}" hidden="1"/>`)
+  }
+  const block = tokens.length > 0 ? `<cols>${tokens.join('')}</cols>` : ''
+  if (existing) {
+    return (
+      sheetXml.slice(0, existing.index) +
+      block +
+      sheetXml.slice(existing.index + existing[0].length)
+    )
+  }
+  if (!block) return sheetXml
+  if (sheetXml.includes('<sheetData')) return sheetXml.replace('<sheetData', `${block}<sheetData`)
+  return sheetXml.includes('</worksheet>')
+    ? sheetXml.replace('</worksheet>', `${block}</worksheet>`)
+    : sheetXml
+}
+
+function updateRowsHiddenXml(sheetXml: string, hiddenRows: ReadonlySet<number>): string {
+  const fullMatch = /<sheetData\b[^>]*?(?:\/>|>[\s\S]*?<\/sheetData>)/.exec(sheetXml)
+  if (!fullMatch) return sheetXml
+  const element = fullMatch[0]
+  const openEnd = element.indexOf('>') + 1
+  const openTag = element.slice(0, openEnd)
+  const selfClosing = /\/>\s*$/.test(openTag)
+  const inner = selfClosing ? '' : element.slice(openEnd, -'</sheetData>'.length)
+  const seen = new Set<number>()
+  let nextInner = inner.replace(/<row\b[^>]*?(?:\/>|>[\s\S]*?<\/row>)/g, (rowEl) => {
+    const open = /^<row\b[^>]*?\/?>/.exec(rowEl)?.[0]
+    if (!open) return rowEl
+    const rowNumber = Number(/\br="(\d+)"/.exec(open)?.[1] ?? 'NaN')
+    if (!Number.isInteger(rowNumber) || rowNumber < 1) return rowEl
+    seen.add(rowNumber)
+    const hidden = hiddenRows.has(rowNumber)
+    const headEnd = rowEl.startsWith(open) ? open.length : open.length
+    const rest = rowEl.slice(headEnd)
+    const openWithHidden = hidden
+      ? setOpenTagAttr(open, 'hidden', '1')
+      : removeAttrValue(open, 'hidden')
+    return openWithHidden + rest
+  })
+  for (const row of [...hiddenRows].sort((a, b) => a - b)) {
+    if (row < 1 || seen.has(row)) continue
+    const rowXml = `<row r="${row}" hidden="1"/>`
+    let inserted = false
+    for (const match of nextInner.matchAll(/<row\b[^>]*?\br="(\d+)"/g)) {
+      if (Number(match[1]) > row) {
+        nextInner = nextInner.slice(0, match.index) + rowXml + nextInner.slice(match.index)
+        inserted = true
+        break
+      }
+    }
+    if (!inserted) nextInner += rowXml
+  }
+  const nextOpen = selfClosing ? openTag.replace(/\/>\s*$/, '>') : openTag
+  const replacement = `${nextOpen}${nextInner}</sheetData>`
+  return (
+    sheetXml.slice(0, fullMatch.index) +
+    replacement +
+    sheetXml.slice(fullMatch.index + element.length)
+  )
+}
+
+function replaceProtectionXml(sheetXml: string, protect: boolean | undefined): string {
+  if (protect === undefined) return sheetXml
+  const cleaned = sheetXml.replace(/<sheetProtection\b[^>]*?\/>/g, '')
+  if (!protect) return cleaned
+  const block = '<sheetProtection sheet="1" objects="1" scenarios="1"/>'
+  const close = cleaned.lastIndexOf('</sheetData>')
+  if (close >= 0) {
+    const position = close + '</sheetData>'.length
+    return cleaned.slice(0, position) + block + cleaned.slice(position)
+  }
+  return cleaned.includes('</worksheet>')
+    ? cleaned.replace('</worksheet>', `${block}</worksheet>`)
+    : cleaned
+}
+
+function replaceConditionalFormattingXml(sheetXml: string, block: string): string {
+  const cleaned = sheetXml.replace(
+    /<conditionalFormatting\b[^>]*?(?:\/>|>[\s\S]*?<\/conditionalFormatting>)/g,
+    '',
+  )
+  if (!block) return cleaned
+  let position = cleaned.length
+  for (const tag of [
+    '<dataValidations',
+    '<hyperlinks',
+    '<printOptions',
+    '<pageMargins',
+    '<pageSetup',
+    '<drawing',
+    '</worksheet>',
+  ]) {
+    const index = cleaned.indexOf(tag)
+    if (index >= 0 && index < position) position = index
+  }
+  return cleaned.slice(0, position) + block + cleaned.slice(position)
+}
+
+function replaceDataValidationsXml(sheetXml: string, block: string): string {
+  const cleaned = sheetXml.replace(
+    /<dataValidations\b[^>]*?(?:\/>|>[\s\S]*?<\/dataValidations>)/g,
+    '',
+  )
+  if (!block) return cleaned
+  let position = cleaned.length
+  for (const tag of [
+    '<hyperlinks',
+    '<printOptions',
+    '<pageMargins',
+    '<pageSetup',
+    '<drawing',
+    '</worksheet>',
+  ]) {
+    const index = cleaned.indexOf(tag)
+    if (index >= 0 && index < position) position = index
+  }
+  return cleaned.slice(0, position) + block + cleaned.slice(position)
+}
+
+/** 写回隐藏行列、工作表保护、条件格式与数据验证；未传字段保持原文件不变。 */
+export async function patchXlsxSheetFeatures(
+  data: Uint8Array,
+  edits: readonly XlsxSheetFeatureEdit[],
+): Promise<XlsxPatchResult> {
+  if (edits.length === 0) return { bytes: data, changedCells: 0 }
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { bytes: null, reason: 'not-xlsx' }
+  }
+  if (!zip.file('xl/workbook.xml')) return { bytes: null, reason: 'no-workbook' }
+  const sheetPaths = await resolveSheetPaths(zip)
+  if (!sheetPaths) return { bytes: null, reason: 'no-workbook' }
+  const stylesEntry = zip.file('xl/styles.xml')
+  const originalStyles = stylesEntry ? await stylesEntry.async('string') : MINIMAL_STYLES_XML
+  const stylesState = parseStylesState(originalStyles)
+  let stylesTouched = false
+  let changed = 0
+  try {
+    for (const edit of edits) {
+      const path = sheetPaths.get(edit.sheet)
+      if (!path) return { bytes: null, reason: 'no-sheet' }
+      const entry = zip.file(path)
+      if (!entry) return { bytes: null, reason: 'no-sheet' }
+      let xml = await entry.async('string')
+      if (edit.hiddenRows !== undefined) {
+        const set = new Set(edit.hiddenRows.filter((row) => Number.isInteger(row) && row >= 1))
+        xml = updateRowsHiddenXml(xml, set)
+        changed += 1
+      }
+      if (edit.hiddenCols !== undefined) {
+        const set = new Set(edit.hiddenCols.filter((col) => Number.isInteger(col) && col >= 0))
+        xml = updateColsHiddenXml(xml, set)
+        changed += 1
+      }
+      if (edit.protected !== undefined) {
+        xml = replaceProtectionXml(xml, edit.protected)
+        changed += 1
+      }
+      if (edit.conditionalFormats !== undefined) {
+        const built = buildConditionalFormattingXml(edit.conditionalFormats, stylesState, 1)
+        if (!built.valid) return { bytes: null, reason: 'invalid-cell' }
+        if (edit.conditionalFormats.length > 0) stylesTouched = true
+        xml = replaceConditionalFormattingXml(xml, built.xml)
+        changed += 1
+      }
+      if (edit.dataValidations !== undefined) {
+        const built = buildDataValidationsXml(edit.dataValidations)
+        if (!built.valid) return { bytes: null, reason: 'invalid-cell' }
+        xml = replaceDataValidationsXml(xml, built.xml)
+        changed += 1
+      }
+      zip.file(path, xml)
+    }
+    if (
+      stylesTouched ||
+      (stylesEntry && parseStylesState(originalStyles).dxfs.length !== stylesState.dxfs.length)
+    ) {
+      zip.file('xl/styles.xml', serializeStylesState(originalStyles, stylesState))
+    }
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    return { bytes, changedCells: changed }
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
 }
 
 /** 写回列宽与行高；像素值按 Excel 列宽单位/磅值转换，保留其它工作表与单元格内容。 */

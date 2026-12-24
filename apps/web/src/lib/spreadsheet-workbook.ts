@@ -6,7 +6,13 @@ import type * as XlsxTypes from 'xlsx'
 import { loadXlsx, xlsxColumnRef } from '@/components/media/office-preview-helpers'
 import { isSpreadsheetEditExt } from './file-preview-kind'
 import { classifyCellInput, type XlsxCellInput } from './xlsx-revision'
-import type { XlsxBorderLineStyle, XlsxBorderSide, XlsxBorderSides } from './xlsx-revision'
+import type {
+  XlsxBorderLineStyle,
+  XlsxBorderSide,
+  XlsxBorderSides,
+  XlsxConditionalRule,
+  XlsxDataValidationRule,
+} from './xlsx-revision'
 import type { SpreadsheetPrintInput } from './spreadsheet-print'
 
 export type SpreadsheetEditExt = 'xlsx' | 'xls' | 'csv' | 'tsv' | 'ods'
@@ -43,6 +49,16 @@ export interface SpreadsheetSheetModel {
   readonly frozenCols?: number
   /** 自动筛选区域（如 A1:D10），仅 xlsx 持久化。 */
   readonly autoFilter?: string
+  /** 隐藏行（从 1 开始的绝对行号）。 */
+  readonly hiddenRows?: readonly number[]
+  /** 隐藏列（从 0 开始的绝对列号）。 */
+  readonly hiddenCols?: readonly number[]
+  /** 工作表是否开启保护。 */
+  readonly protected?: boolean
+  /** 条件格式高亮规则。 */
+  readonly conditionalFormats?: readonly XlsxConditionalRule[]
+  /** 数据验证规则。 */
+  readonly dataValidations?: readonly XlsxDataValidationRule[]
   readonly truncated: boolean
 }
 
@@ -446,6 +462,169 @@ interface XlsxSheetFeatures {
   readonly rows: number
   readonly cols: number
   readonly autoFilter?: string
+  readonly hiddenRows?: readonly number[]
+  readonly hiddenCols?: readonly number[]
+  readonly protected?: boolean
+  readonly conditionalFormats?: readonly XlsxConditionalRule[]
+  readonly dataValidations?: readonly XlsxDataValidationRule[]
+}
+
+function xmlFlag(value: string | undefined): boolean {
+  return value === '1' || value === 'true'
+}
+
+function decodeFeatureXml(value: string): string {
+  return value
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, '&')
+}
+
+function parseDxfPalette(stylesXml: string): { fills: string[]; colors: string[] } {
+  const fills: string[] = []
+  const colors: string[] = []
+  const block = /<dxfs\b[^>]*>([\s\S]*?)<\/dxfs>/.exec(stylesXml)?.[1] ?? ''
+  for (const match of block.matchAll(/<dxf\b[^>]*>([\s\S]*?)<\/dxf>/g)) {
+    const inner = match[1] ?? ''
+    const fillBlock = /<fill\b[^>]*>([\s\S]*?)<\/fill>/.exec(inner)?.[1] ?? ''
+    const fg = /<fgColor\b[^>]*\brgb="([0-9A-Fa-f]{6,8})"/.exec(fillBlock)?.[1]
+    const fontBlock = /<font\b[^>]*>([\s\S]*?)<\/font>/.exec(inner)?.[1] ?? ''
+    const font = /<color\b[^>]*\brgb="([0-9A-Fa-f]{6,8})"/.exec(fontBlock)?.[1]
+    fills.push(normalizeHexColor(fg) ?? '#FFF176')
+    colors.push(normalizeHexColor(font) ?? '#111827')
+  }
+  return { fills, colors }
+}
+
+function parseConditionalFormats(
+  sheetXml: string,
+  palette: { fills: string[]; colors: string[] },
+): XlsxConditionalRule[] {
+  const rules: XlsxConditionalRule[] = []
+  for (const block of sheetXml.matchAll(
+    /<conditionalFormatting\b[^>]*\bsqref="([^"]+)"[^>]*>([\s\S]*?)<\/conditionalFormatting>/g,
+  )) {
+    const range = (block[1] ?? '').trim().toUpperCase()
+    if (!range) continue
+    for (const ruleMatch of (block[2] ?? '').matchAll(
+      /<cfRule\b([^>]*?)(?:\/>|>([\s\S]*?)<\/cfRule>)/g,
+    )) {
+      const attrs = ruleMatch[1] ?? ''
+      const inner = ruleMatch[2] ?? ''
+      const type = xmlAttr(`<cfRule ${attrs}>`, 'type') ?? ''
+      const dxfId = Number(xmlAttr(`<cfRule ${attrs}>`, 'dxfId') ?? '-1')
+      const fill =
+        Number.isInteger(dxfId) && dxfId >= 0 ? (palette.fills[dxfId] ?? '#FFF176') : '#FFF176'
+      const color = Number.isInteger(dxfId) && dxfId >= 0 ? palette.colors[dxfId] : undefined
+      const formulas = [...inner.matchAll(/<formula\b[^>]*>([\s\S]*?)<\/formula>/g)].map((item) =>
+        decodeFeatureXml(item[1] ?? '').trim(),
+      )
+      const unquote = (value: string): string =>
+        /^".*"$/.test(value) ? value.slice(1, -1).replace(/""/g, '"') : value
+      if (type === 'duplicateValues') {
+        rules.push({ range, kind: 'duplicate', fill, ...(color ? { color } : {}) })
+        continue
+      }
+      if (type === 'containsText') {
+        const text =
+          xmlAttr(`<cfRule ${attrs}>`, 'text') ??
+          /SEARCH\("([^"]*)"/i.exec(formulas[0] ?? '')?.[1] ??
+          ''
+        if (text)
+          rules.push({ range, kind: 'contains', value: text, fill, ...(color ? { color } : {}) })
+        continue
+      }
+      if (type !== 'cellIs') continue
+      const operator = xmlAttr(`<cfRule ${attrs}>`, 'operator') ?? ''
+      if (operator === 'between' && formulas.length >= 2) {
+        rules.push({
+          range,
+          kind: 'between',
+          value: unquote(formulas[0]!),
+          value2: unquote(formulas[1]!),
+          fill,
+          ...(color ? { color } : {}),
+        })
+      } else if (operator === 'greaterThan' && formulas[0]) {
+        rules.push({
+          range,
+          kind: 'greaterThan',
+          value: unquote(formulas[0]),
+          fill,
+          ...(color ? { color } : {}),
+        })
+      } else if (operator === 'lessThan' && formulas[0]) {
+        rules.push({
+          range,
+          kind: 'lessThan',
+          value: unquote(formulas[0]),
+          fill,
+          ...(color ? { color } : {}),
+        })
+      } else if (operator === 'equal' && formulas[0]) {
+        rules.push({
+          range,
+          kind: 'equal',
+          value: unquote(formulas[0]),
+          fill,
+          ...(color ? { color } : {}),
+        })
+      }
+    }
+  }
+  return rules
+}
+
+function parseDataValidations(sheetXml: string): XlsxDataValidationRule[] {
+  const rules: XlsxDataValidationRule[] = []
+  for (const block of sheetXml.matchAll(/<dataValidations\b[^>]*>([\s\S]*?)<\/dataValidations>/g)) {
+    for (const match of (block[1] ?? '').matchAll(
+      /<dataValidation\b([^>]*?)(?:\/>|>([\s\S]*?)<\/dataValidation>)/g,
+    )) {
+      const open = `<dataValidation ${match[1] ?? ''}>`
+      const type = xmlAttr(open, 'type') ?? ''
+      if (type !== 'list' && type !== 'whole' && type !== 'decimal' && type !== 'textLength')
+        continue
+      const range = (xmlAttr(open, 'sqref') ?? '').trim().toUpperCase()
+      const inner = match[2] ?? ''
+      const formulas = [...inner.matchAll(/<formula(\d)\b[^>]*>([\s\S]*?)<\/formula\1>/g)].map(
+        (item) => decodeFeatureXml(item[2] ?? '').trim(),
+      )
+      const formula1 = formulas[0] ?? ''
+      if (!range || !formula1) continue
+      const operatorRaw = xmlAttr(open, 'operator')
+      const operator =
+        operatorRaw &&
+        [
+          'between',
+          'notBetween',
+          'equal',
+          'notEqual',
+          'greaterThan',
+          'lessThan',
+          'greaterThanOrEqual',
+          'lessThanOrEqual',
+        ].includes(operatorRaw)
+          ? (operatorRaw as XlsxDataValidationRule['operator'])
+          : undefined
+      const prompt = xmlAttr(open, 'prompt')
+      rules.push({
+        range,
+        type,
+        ...(operator ? { operator } : {}),
+        formula1:
+          type === 'list' && /^".*"$/.test(formula1)
+            ? formula1.slice(1, -1).replace(/""/g, '"')
+            : formula1,
+        ...(formulas[1] ? { formula2: formulas[1] } : {}),
+        ...(xmlAttr(open, 'allowBlank') === '0' ? { allowBlank: false } : {}),
+        ...(prompt ? { prompt } : {}),
+      })
+    }
+  }
+  return rules
 }
 
 function normalizeAutoFilterRef(raw: string | undefined): string | undefined {
@@ -468,6 +647,8 @@ async function readXlsxSheetFeaturesBySheet(
       relsEntry.async('string'),
     ])
     const paths = parseWorkbookSheetPaths(workbookXml, relsXml)
+    const stylesXml = (await zip.file('xl/styles.xml')?.async('string')) ?? ''
+    const palette = parseDxfPalette(stylesXml)
     const result = new Map<string, XlsxSheetFeatures>()
     for (const [sheetName, path] of paths) {
       const entry = zip.file(path)
@@ -487,11 +668,51 @@ async function readXlsxSheetFeaturesBySheet(
       const autoFilter = normalizeAutoFilterRef(
         autoFilterMatch ? xmlAttr(autoFilterMatch[0], 'ref') : undefined,
       )
-      if (rows > 0 || cols > 0 || autoFilter) {
+      const hiddenRows: number[] = []
+      for (const rowMatch of sheetXml.matchAll(/<row\b[^>]*>/g)) {
+        const open = rowMatch[0]
+        if (!xmlFlag(xmlAttr(open, 'hidden'))) continue
+        const rowNumber = Number(xmlAttr(open, 'r') ?? '')
+        if (Number.isInteger(rowNumber) && rowNumber >= 1) hiddenRows.push(rowNumber)
+      }
+      const hiddenCols: number[] = []
+      for (const colMatch of sheetXml.matchAll(/<col\b[^>]*>/g)) {
+        const open = colMatch[0]
+        if (!xmlFlag(xmlAttr(open, 'hidden'))) continue
+        const min = Number(xmlAttr(open, 'min') ?? '0')
+        const max = Math.min(200, Number(xmlAttr(open, 'max') ?? String(min)))
+        if (!Number.isInteger(min) || min < 1 || !Number.isInteger(max) || max < min) continue
+        for (let col = min; col <= max; col += 1) hiddenCols.push(col - 1)
+      }
+      const protectionMatch = /<sheetProtection\b[^>]*>/.exec(sheetXml)
+      const protectionFlag = protectionMatch
+        ? !['0', 'false'].includes((xmlAttr(protectionMatch[0], 'sheet') ?? '1').toLowerCase())
+        : false
+      const conditionalFormats = parseConditionalFormats(sheetXml, palette)
+      const dataValidations = parseDataValidations(sheetXml)
+      if (
+        rows > 0 ||
+        cols > 0 ||
+        autoFilter ||
+        hiddenRows.length > 0 ||
+        hiddenCols.length > 0 ||
+        protectionFlag ||
+        conditionalFormats.length > 0 ||
+        dataValidations.length > 0
+      ) {
         result.set(sheetName, {
           rows,
           cols,
           ...(autoFilter ? { autoFilter } : {}),
+          ...(hiddenRows.length > 0
+            ? { hiddenRows: [...new Set(hiddenRows)].sort((a, b) => a - b) }
+            : {}),
+          ...(hiddenCols.length > 0
+            ? { hiddenCols: [...new Set(hiddenCols)].sort((a, b) => a - b) }
+            : {}),
+          ...(protectionFlag ? { protected: true } : {}),
+          ...(conditionalFormats.length > 0 ? { conditionalFormats } : {}),
+          ...(dataValidations.length > 0 ? { dataValidations } : {}),
         })
       }
     }
@@ -649,6 +870,13 @@ export async function readSpreadsheetModel(
           ...(styles ? { styles } : {}),
           ...frozen,
           ...(features?.autoFilter ? { autoFilter: features.autoFilter } : {}),
+          ...(features?.hiddenRows ? { hiddenRows: features.hiddenRows } : {}),
+          ...(features?.hiddenCols ? { hiddenCols: features.hiddenCols } : {}),
+          ...(features?.protected ? { protected: true } : {}),
+          ...(features?.conditionalFormats
+            ? { conditionalFormats: features.conditionalFormats }
+            : {}),
+          ...(features?.dataValidations ? { dataValidations: features.dataValidations } : {}),
         }
       })
     }

@@ -12,6 +12,7 @@ import {
   Bold,
   Filter,
   Italic,
+  ListChecks,
   Loader2,
   Merge as MergeIcon,
   Plus,
@@ -19,6 +20,9 @@ import {
   Redo2,
   Save,
   Search,
+  ShieldCheck,
+  Sparkles,
+  EyeOff,
   Underline,
   Undo2,
   WrapText,
@@ -34,6 +38,7 @@ import {
   patchXlsxCells,
   patchXlsxCellStyles,
   patchXlsxMerges,
+  patchXlsxSheetFeatures,
   patchXlsxSheetSizes,
   patchXlsxSheetStructure,
   type XlsxCellEdit,
@@ -42,8 +47,14 @@ import {
   type XlsxBorderLineStyle,
   type XlsxBorderSide,
   type XlsxBorderSides,
+  type XlsxConditionalKind,
+  type XlsxConditionalRule,
+  type XlsxDataValidationOperator,
+  type XlsxDataValidationRule,
+  type XlsxDataValidationType,
   type XlsxMergeEdit,
   type XlsxPatchReason,
+  type XlsxSheetFeatureEdit,
   type XlsxSheetSizeEdit,
   type XlsxSheetStructureEdit,
   type XlsxStylePatch,
@@ -105,6 +116,11 @@ interface OriginSheetSnapshot {
   readonly frozenRows?: number
   readonly frozenCols?: number
   readonly autoFilter?: string
+  readonly hiddenRows?: readonly number[]
+  readonly hiddenCols?: readonly number[]
+  readonly protected?: boolean
+  readonly conditionalFormats?: readonly XlsxConditionalRule[]
+  readonly dataValidations?: readonly XlsxDataValidationRule[]
 }
 
 interface WorkbookState {
@@ -444,6 +460,99 @@ function countSizeChanges(
   return count
 }
 
+function numberListKey(list: readonly number[] | undefined): string {
+  return [...(list ?? [])].sort((a, b) => a - b).join(',')
+}
+
+function sameJson(a: unknown, b: unknown): boolean {
+  return JSON.stringify(a ?? []) === JSON.stringify(b ?? [])
+}
+
+function collectFeatureEdits(
+  state: WorkbookState,
+  originMap: ReadonlyMap<string, OriginSheetSnapshot>,
+): XlsxSheetFeatureEdit[] {
+  const edits: XlsxSheetFeatureEdit[] = []
+  for (const sheet of state.sheets) {
+    const origin = originMap.get(sheet.id)
+    const hiddenRowsChanged = numberListKey(sheet.hiddenRows) !== numberListKey(origin?.hiddenRows)
+    const hiddenColsChanged = numberListKey(sheet.hiddenCols) !== numberListKey(origin?.hiddenCols)
+    const protectedChanged = Boolean(sheet.protected) !== Boolean(origin?.protected)
+    const conditionalChanged = !sameJson(sheet.conditionalFormats, origin?.conditionalFormats)
+    const validationChanged = !sameJson(sheet.dataValidations, origin?.dataValidations)
+    if (
+      !hiddenRowsChanged &&
+      !hiddenColsChanged &&
+      !protectedChanged &&
+      !conditionalChanged &&
+      !validationChanged
+    ) {
+      continue
+    }
+    edits.push({
+      sheet: sheet.name,
+      ...(hiddenRowsChanged ? { hiddenRows: [...(sheet.hiddenRows ?? [])] } : {}),
+      ...(hiddenColsChanged ? { hiddenCols: [...(sheet.hiddenCols ?? [])] } : {}),
+      ...(protectedChanged ? { protected: Boolean(sheet.protected) } : {}),
+      ...(conditionalChanged ? { conditionalFormats: [...(sheet.conditionalFormats ?? [])] } : {}),
+      ...(validationChanged ? { dataValidations: [...(sheet.dataValidations ?? [])] } : {}),
+    })
+  }
+  return edits
+}
+
+function countFeatureChanges(
+  state: WorkbookState,
+  originMap: ReadonlyMap<string, OriginSheetSnapshot>,
+): number {
+  let count = 0
+  for (const sheet of state.sheets) {
+    const origin = originMap.get(sheet.id)
+    if (numberListKey(sheet.hiddenRows) !== numberListKey(origin?.hiddenRows)) count += 1
+    if (numberListKey(sheet.hiddenCols) !== numberListKey(origin?.hiddenCols)) count += 1
+    if (Boolean(sheet.protected) !== Boolean(origin?.protected)) count += 1
+    if (!sameJson(sheet.conditionalFormats, origin?.conditionalFormats)) count += 1
+    if (!sameJson(sheet.dataValidations, origin?.dataValidations)) count += 1
+  }
+  return count
+}
+
+function rangeContainsAbsCell(range: string, absRow: number, absCol: number): boolean {
+  const [start, end] = range.split(':')
+  const a = start ? parseCellRefAbs(start) : null
+  const b = end ? parseCellRefAbs(end) : a
+  if (!a || !b) return false
+  return (
+    absRow >= Math.min(a.row, b.row) &&
+    absRow <= Math.max(a.row, b.row) &&
+    absCol >= Math.min(a.col, b.col) &&
+    absCol <= Math.max(a.col, b.col)
+  )
+}
+
+function conditionalRuleMatches(rule: XlsxConditionalRule, raw: string, display: string): boolean {
+  if (rule.kind === 'duplicate') return false
+  const value = (rule.value ?? '').trim()
+  if (rule.kind === 'contains') return display.includes(value)
+  if (value === '') return false
+  const num = Number(raw)
+  const target = Number(value)
+  if (rule.kind === 'between') {
+    const target2 = Number((rule.value2 ?? '').trim())
+    if (![num, target, target2].every(Number.isFinite)) return false
+    const low = Math.min(target, target2)
+    const high = Math.max(target, target2)
+    return num >= low && num <= high
+  }
+  if (Number.isFinite(num) && Number.isFinite(target)) {
+    if (rule.kind === 'greaterThan') return num > target
+    if (rule.kind === 'lessThan') return num < target
+    return num === target
+  }
+  if (rule.kind === 'equal') return display.trim() === value
+  return false
+}
+
 function countModifiedCells(
   state: WorkbookState,
   originMap: ReadonlyMap<string, OriginSheetSnapshot>,
@@ -629,6 +738,18 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     sheetId: string
     columns: Record<number, string[]>
   }>({ sheetId: '', columns: {} })
+  const [featurePanel, setFeaturePanel] = React.useState<'cond' | 'validate' | null>(null)
+  const [condKind, setCondKind] = React.useState<XlsxConditionalKind>('greaterThan')
+  const [condValue, setCondValue] = React.useState('')
+  const [condValue2, setCondValue2] = React.useState('')
+  const [condFill, setCondFill] = React.useState('#FEF3C7')
+  const [condColor, setCondColor] = React.useState('#92400E')
+  const [validationType, setValidationType] = React.useState<XlsxDataValidationType>('list')
+  const [validationOperator, setValidationOperator] =
+    React.useState<XlsxDataValidationOperator>('between')
+  const [validationFormula1, setValidationFormula1] = React.useState('')
+  const [validationFormula2, setValidationFormula2] = React.useState('')
+  const [validationPrompt, setValidationPrompt] = React.useState('')
   const draggingRef = React.useRef(false)
   const editSessionRef = React.useRef<string | null>(null)
   const findCursorRef = React.useRef<CellPoint | null>(null)
@@ -746,6 +867,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     originRef.current = new Map()
     setFilterPopoverCol(null)
     setFilterCriteria({ sheetId: '', columns: {} })
+    setFeaturePanel(null)
     resetEditSession()
 
     void file
@@ -768,6 +890,11 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
             frozenRows: sheet.frozenRows,
             frozenCols: sheet.frozenCols,
             autoFilter: sheet.autoFilter,
+            hiddenRows: sheet.hiddenRows,
+            hiddenCols: sheet.hiddenCols,
+            protected: sheet.protected,
+            conditionalFormats: sheet.conditionalFormats,
+            dataValidations: sheet.dataValidations,
           })
         }
         if (cancelled) return
@@ -852,6 +979,10 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
   )
   const sizeChangeCount = React.useMemo(
     () => (sizesSupported ? countSizeChanges(workbookState, originRef.current) : 0),
+    [sizesSupported, workbookState],
+  )
+  const featureChangeCount = React.useMemo(
+    () => (sizesSupported ? countFeatureChanges(workbookState, originRef.current) : 0),
     [sizesSupported, workbookState],
   )
 
@@ -1779,6 +1910,189 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     [clearSelectionValues, moveFocus, redo, undo],
   )
 
+  const selectionAbsRange = (): { sheet: SpreadsheetSheetModel; range: string } | null => {
+    const sheet = activeSheetOf(stateRef.current)
+    const rectNow = rectOfSelection(selectionRef.current, sheet)
+    if (!sheet || !rectNow) return null
+    const start = cellRefAt(sheet, rectNow.r1, rectNow.c1)
+    const end = cellRefAt(sheet, rectNow.r2, rectNow.c2)
+    return { sheet, range: start === end ? start : `${start}:${end}` }
+  }
+
+  const toggleHiddenSelection = (kind: 'row' | 'col'): void => {
+    if (!sizesSupported) return
+    const current = stateRef.current
+    const sheet = activeSheetOf(current)
+    const rectNow = rectOfSelection(selectionRef.current, sheet)
+    if (!sheet || !rectNow) {
+      toast.error(t('selectStyleCells'))
+      return
+    }
+    resetEditSession()
+    if (kind === 'row') {
+      const absRows = Array.from(
+        { length: rectNow.r2 - rectNow.r1 + 1 },
+        (_, i) => sheet.startRow + rectNow.r1 + i + 1,
+      )
+      const hidden = new Set(sheet.hiddenRows ?? [])
+      const allHidden = absRows.every((row) => hidden.has(row))
+      for (const row of absRows) {
+        if (allHidden) hidden.delete(row)
+        else hidden.add(row)
+      }
+      if (!allHidden && hidden.size >= sheet.rows.length) {
+        toast.error(t('cannotHideAllRows'))
+        return
+      }
+      const hiddenRows = [...hidden].sort((a, b) => a - b)
+      mutate((state) => ({
+        ...state,
+        sheets: state.sheets.map((item) => (item.id === sheet.id ? { ...item, hiddenRows } : item)),
+      }))
+    } else {
+      const absCols = Array.from(
+        { length: rectNow.c2 - rectNow.c1 + 1 },
+        (_, i) => sheet.startCol + rectNow.c1 + i,
+      )
+      const hidden = new Set(sheet.hiddenCols ?? [])
+      const allHidden = absCols.every((col) => hidden.has(col))
+      for (const col of absCols) {
+        if (allHidden) hidden.delete(col)
+        else hidden.add(col)
+      }
+      const totalCols = sheet.rows[0]?.length ?? 0
+      if (!allHidden && hidden.size >= totalCols) {
+        toast.error(t('cannotHideAllCols'))
+        return
+      }
+      const hiddenCols = [...hidden].sort((a, b) => a - b)
+      mutate((state) => ({
+        ...state,
+        sheets: state.sheets.map((item) => (item.id === sheet.id ? { ...item, hiddenCols } : item)),
+      }))
+    }
+  }
+
+  const toggleSheetProtection = (): void => {
+    if (!sizesSupported) return
+    const sheet = activeSheetOf(stateRef.current)
+    if (!sheet) return
+    resetEditSession()
+    mutate((state) => ({
+      ...state,
+      sheets: state.sheets.map((item) =>
+        item.id === sheet.id ? { ...item, protected: !item.protected } : item,
+      ),
+    }))
+  }
+
+  const applyConditionalRule = (): void => {
+    if (!sizesSupported) {
+      toast.error(t('styleUnsupported'))
+      return
+    }
+    const target = selectionAbsRange()
+    if (!target) {
+      toast.error(t('selectStyleCells'))
+      return
+    }
+    const value = condValue.trim()
+    const value2 = condValue2.trim()
+    if (condKind !== 'duplicate' && !value) {
+      toast.error(t('condValueRequired'))
+      return
+    }
+    if (condKind === 'between' && !value2) {
+      toast.error(t('condValueRequired'))
+      return
+    }
+    const rule: XlsxConditionalRule = {
+      range: target.range,
+      kind: condKind,
+      ...(condKind !== 'duplicate' ? { value } : {}),
+      ...(condKind === 'between' ? { value2 } : {}),
+      fill: condFill,
+      color: condColor,
+    }
+    resetEditSession()
+    mutate((state) => ({
+      ...state,
+      sheets: state.sheets.map((item) =>
+        item.id === target.sheet.id
+          ? { ...item, conditionalFormats: [...(item.conditionalFormats ?? []), rule] }
+          : item,
+      ),
+    }))
+  }
+
+  const clearConditionalRules = (): void => {
+    if (!sizesSupported) return
+    const sheet = activeSheetOf(stateRef.current)
+    if (!sheet || (sheet.conditionalFormats?.length ?? 0) === 0) return
+    resetEditSession()
+    mutate((state) => ({
+      ...state,
+      sheets: state.sheets.map((item) =>
+        item.id === sheet.id ? { ...item, conditionalFormats: [] } : item,
+      ),
+    }))
+  }
+
+  const applyValidationRule = (): void => {
+    if (!sizesSupported) {
+      toast.error(t('styleUnsupported'))
+      return
+    }
+    const target = selectionAbsRange()
+    if (!target) {
+      toast.error(t('selectStyleCells'))
+      return
+    }
+    const formula1 = validationFormula1.trim()
+    const formula2 = validationFormula2.trim()
+    if (!formula1) {
+      toast.error(t('validationFormulaRequired'))
+      return
+    }
+    const needsTwo =
+      validationType !== 'list' &&
+      (validationOperator === 'between' || validationOperator === 'notBetween')
+    if (needsTwo && !formula2) {
+      toast.error(t('validationFormulaRequired'))
+      return
+    }
+    const rule: XlsxDataValidationRule = {
+      range: target.range,
+      type: validationType,
+      ...(validationType === 'list' ? {} : { operator: validationOperator }),
+      formula1,
+      ...(needsTwo ? { formula2 } : {}),
+      ...(validationPrompt.trim() ? { prompt: validationPrompt.trim() } : {}),
+    }
+    resetEditSession()
+    mutate((state) => ({
+      ...state,
+      sheets: state.sheets.map((item) =>
+        item.id === target.sheet.id
+          ? { ...item, dataValidations: [...(item.dataValidations ?? []), rule] }
+          : item,
+      ),
+    }))
+  }
+
+  const clearValidationRules = (): void => {
+    if (!sizesSupported) return
+    const sheet = activeSheetOf(stateRef.current)
+    if (!sheet || (sheet.dataValidations?.length ?? 0) === 0) return
+    resetEditSession()
+    mutate((state) => ({
+      ...state,
+      sheets: state.sheets.map((item) =>
+        item.id === sheet.id ? { ...item, dataValidations: [] } : item,
+      ),
+    }))
+  }
+
   const save = async (): Promise<void> => {
     if (!originalBytes || saving) return
     const state = stateRef.current
@@ -1788,6 +2102,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     const styleEdits = stylesSupported ? collectXlsxStyleEdits(state, originRef.current) : []
     const mergeEdits = mergesSupported ? collectMergeEdits(state, originRef.current) : []
     const sizeEdits = sizesSupported ? collectSizeEdits(state, originRef.current) : []
+    const featureEdits = sizesSupported ? collectFeatureEdits(state, originRef.current) : []
     const hasStructure =
       (structure.rename?.length ?? 0) +
         (structure.add?.length ?? 0) +
@@ -1798,6 +2113,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
       styleEdits.length === 0 &&
       mergeEdits.length === 0 &&
       sizeEdits.length === 0 &&
+      featureEdits.length === 0 &&
       !hasStructure
     ) {
       toast.error(t('noCellChanges'))
@@ -1857,6 +2173,14 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
         }
         if (sizeEdits.length > 0) {
           const result = await patchXlsxSheetSizes(bytes, sizeEdits)
+          if (!result.bytes) {
+            toast.error(reasonText(result.reason, t))
+            return
+          }
+          bytes = result.bytes
+        }
+        if (featureEdits.length > 0) {
+          const result = await patchXlsxSheetFeatures(bytes, featureEdits)
           if (!result.bytes) {
             toast.error(reasonText(result.reason, t))
             return
@@ -1955,10 +2279,68 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
   const autoFilterActive = Boolean(activeSheet?.autoFilter)
   const filterColumns =
     activeSheet && filterCriteria.sheetId === activeSheet.id ? filterCriteria.columns : {}
+  const hiddenRowsSet = new Set(activeSheet?.hiddenRows ?? [])
+  const hiddenColsSet = new Set(activeSheet?.hiddenCols ?? [])
+  const visibleColIndexes = Array.from({ length: colCount }, (_, col) => col).filter(
+    (col) => !hiddenColsSet.has((activeSheet?.startCol ?? 0) + col),
+  )
   const visibleRowIndexes =
     activeSheet && autoFilterActive
       ? filterSpreadsheetRowIndexes(activeSheet, filterColumns)
       : rows.map((_, rowIndex) => rowIndex)
+  const renderedRowIndexes = visibleRowIndexes.filter(
+    (rowIndex) => !hiddenRowsSet.has((activeSheet?.startRow ?? 0) + rowIndex + 1),
+  )
+  const activeRowHidden =
+    activeSheet && selection
+      ? hiddenRowsSet.has(activeSheet.startRow + selection.anchor.row + 1)
+      : false
+  const activeColHidden =
+    activeSheet && selection
+      ? hiddenColsSet.has(activeSheet.startCol + selection.anchor.col)
+      : false
+  const duplicateCounts = new Map<number, Map<string, number>>()
+  if (activeSheet) {
+    ;(activeSheet.conditionalFormats ?? []).forEach((rule, ruleIndex) => {
+      if (rule.kind !== 'duplicate') return
+      const counts = new Map<string, number>()
+      for (let r = 0; r < rows.length; r += 1) {
+        for (let c = 0; c < colCount; c += 1) {
+          const absRow = activeSheet.startRow + r + 1
+          const absCol = activeSheet.startCol + c
+          if (!rangeContainsAbsCell(rule.range, absRow, absCol)) continue
+          const value = String(rows[r]?.[c] ?? '').trim()
+          if (!value) continue
+          counts.set(value, (counts.get(value) ?? 0) + 1)
+        }
+      }
+      duplicateCounts.set(ruleIndex, counts)
+    })
+  }
+  const conditionalStyleAt = (rowIndex: number, colIndex: number): React.CSSProperties => {
+    if (!activeSheet) return {}
+    const rules = activeSheet.conditionalFormats ?? []
+    if (rules.length === 0) return {}
+    const absRow = activeSheet.startRow + rowIndex + 1
+    const absCol = activeSheet.startCol + colIndex
+    const raw = String(activeSheet.raws[rowIndex]?.[colIndex] ?? '')
+    const display = String(activeSheet.rows[rowIndex]?.[colIndex] ?? '')
+    for (let i = 0; i < rules.length; i += 1) {
+      const rule = rules[i]!
+      if (!rangeContainsAbsCell(rule.range, absRow, absCol)) continue
+      if (rule.kind === 'duplicate') {
+        const value = display.trim()
+        if (value && (duplicateCounts.get(i)?.get(value) ?? 0) > 1) {
+          return { backgroundColor: rule.fill, color: rule.color ?? '#111827' }
+        }
+        continue
+      }
+      if (conditionalRuleMatches(rule, raw, display)) {
+        return { backgroundColor: rule.fill, color: rule.color ?? '#111827' }
+      }
+    }
+    return {}
+  }
   const uniqueFilterValues = (colIndex: number): string[] => {
     const values = new Set<string>()
     for (let rowIndex = 1; rowIndex < rows.length; rowIndex += 1) {
@@ -2003,11 +2385,12 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
           <span className="font-medium text-foreground">{t('titleEdit')}</span>
           <span className="mx-1.5">·</span>
           <span>{formatHintText(ext, t)}</span>
-          {modifiedCount > 0 || sizeChangeCount > 0 ? (
+          {modifiedCount > 0 || sizeChangeCount > 0 || featureChangeCount > 0 ? (
             <span className="ml-2 text-foreground" data-testid="xlsx-edit-changed">
               {[
                 modifiedCount > 0 ? t('modifiedCells', { count: modifiedCount }) : '',
                 sizeChangeCount > 0 ? t('sizeChanges', { count: sizeChangeCount }) : '',
+                featureChangeCount > 0 ? t('featureChanges', { count: featureChangeCount }) : '',
               ]
                 .filter(Boolean)
                 .join(t('listSep'))}
@@ -2082,7 +2465,9 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                   <button
                     type="button"
                     data-testid="xlsx-edit-sheet-tab"
-                    aria-label={sheetsSupported ? t('sheetRenameAria', { name: sheet.name }) : sheet.name}
+                    aria-label={
+                      sheetsSupported ? t('sheetRenameAria', { name: sheet.name }) : sheet.name
+                    }
                     onClick={() => switchSheet(sheet.id)}
                     onDoubleClick={() => startRename(sheet)}
                     className={cn(
@@ -2123,7 +2508,10 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
             ) : null}
             {activeSheet?.truncated ? (
               <span className="ml-auto text-size-badge text-muted-foreground">
-                {t('truncatedHint', { rows: SPREADSHEET_MAX_EDIT_ROWS, cols: SPREADSHEET_MAX_EDIT_COLS })}
+                {t('truncatedHint', {
+                  rows: SPREADSHEET_MAX_EDIT_ROWS,
+                  cols: SPREADSHEET_MAX_EDIT_COLS,
+                })}
               </span>
             ) : null}
           </div>
@@ -2444,9 +2832,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               {t('deleteCol')}
             </ToolButton>
             {!stylesSupported ? (
-              <span className="ml-1 text-size-badge text-muted-foreground">
-                {t('styleHint')}
-              </span>
+              <span className="ml-1 text-size-badge text-muted-foreground">{t('styleHint')}</span>
             ) : null}
           </div>
 
@@ -2604,10 +2990,223 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                 className="text-size-badge text-muted-foreground"
                 data-testid="xlsx-edit-filter-count"
               >
-                {t('filterCount', { visible: Math.max(0, visibleRowIndexes.length - 1), total: Math.max(0, rows.length - 1) })}
+                {t('filterCount', {
+                  visible: Math.max(0, visibleRowIndexes.length - 1),
+                  total: Math.max(0, rows.length - 1),
+                })}
               </span>
             ) : null}
+            <span className="mx-0.5 h-5 w-px bg-border" />
+            <ToolButton
+              title={activeRowHidden ? t('unhideRowTitle') : t('hideRowTitle')}
+              onClick={() => toggleHiddenSelection('row')}
+              disabled={!sizesSupported || !activeSheet || !activePoint}
+              active={activeRowHidden}
+              testId="xlsx-edit-toggle-hide-row"
+            >
+              <EyeOff className="h-3.5 w-3.5" />
+              {activeRowHidden ? t('unhideRow') : t('hideRow')}
+            </ToolButton>
+            <ToolButton
+              title={activeColHidden ? t('unhideColTitle') : t('hideColTitle')}
+              onClick={() => toggleHiddenSelection('col')}
+              disabled={!sizesSupported || !activeSheet || !activePoint}
+              active={activeColHidden}
+              testId="xlsx-edit-toggle-hide-col"
+            >
+              <EyeOff className="h-3.5 w-3.5" />
+              {activeColHidden ? t('unhideCol') : t('hideCol')}
+            </ToolButton>
+            <ToolButton
+              title={activeSheet?.protected ? t('unprotectTitle') : t('protectTitle')}
+              onClick={toggleSheetProtection}
+              disabled={!sizesSupported || !activeSheet}
+              active={Boolean(activeSheet?.protected)}
+              testId="xlsx-edit-toggle-protect"
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              {activeSheet?.protected ? t('unprotect') : t('protect')}
+            </ToolButton>
+            <ToolButton
+              title={t('condFormatTitle')}
+              onClick={() => setFeaturePanel((prev) => (prev === 'cond' ? null : 'cond'))}
+              disabled={!sizesSupported || !activeSheet}
+              active={featurePanel === 'cond'}
+              testId="xlsx-edit-cond-format"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              {t('condFormat')}
+            </ToolButton>
+            <ToolButton
+              title={t('dataValidationTitle')}
+              onClick={() => setFeaturePanel((prev) => (prev === 'validate' ? null : 'validate'))}
+              disabled={!sizesSupported || !activeSheet}
+              active={featurePanel === 'validate'}
+              testId="xlsx-edit-data-validation"
+            >
+              <ListChecks className="h-3.5 w-3.5" />
+              {t('dataValidation')}
+            </ToolButton>
           </div>
+
+          {featurePanel === 'cond' ? (
+            <div
+              className="flex flex-wrap items-center gap-1.5 border-b border-border bg-muted/20 px-3 py-1.5 text-label"
+              data-testid="xlsx-edit-cond-panel"
+            >
+              <NativeSelect
+                aria-label={t('condRuleLabel')}
+                value={condKind}
+                onChange={(event) => setCondKind(event.target.value as XlsxConditionalKind)}
+                className="h-7 rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none"
+              >
+                <option value="greaterThan">{t('condGreaterThan')}</option>
+                <option value="lessThan">{t('condLessThan')}</option>
+                <option value="between">{t('condBetween')}</option>
+                <option value="equal">{t('condEqual')}</option>
+                <option value="contains">{t('condContains')}</option>
+                <option value="duplicate">{t('condDuplicate')}</option>
+              </NativeSelect>
+              {condKind !== 'duplicate' ? (
+                <input
+                  value={condValue}
+                  onChange={(event) => setCondValue(event.target.value)}
+                  placeholder={
+                    condKind === 'contains' ? t('condTextPlaceholder') : t('condValuePlaceholder')
+                  }
+                  className="h-7 w-24 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
+                />
+              ) : null}
+              {condKind === 'between' ? (
+                <input
+                  value={condValue2}
+                  onChange={(event) => setCondValue2(event.target.value)}
+                  placeholder={t('condValue2Placeholder')}
+                  className="h-7 w-24 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
+                />
+              ) : null}
+              <label className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-1.5 text-size-badge text-muted-foreground">
+                <span>{t('condFillLabel')}</span>
+                <input
+                  type="color"
+                  aria-label={t('condFillLabel')}
+                  value={condFill}
+                  onChange={(event) => setCondFill(event.target.value)}
+                  className="h-4 w-5 cursor-pointer border-0 bg-transparent p-0"
+                />
+              </label>
+              <label className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-1.5 text-size-badge text-muted-foreground">
+                <span>{t('condColorLabel')}</span>
+                <input
+                  type="color"
+                  aria-label={t('condColorLabel')}
+                  value={condColor}
+                  onChange={(event) => setCondColor(event.target.value)}
+                  className="h-4 w-5 cursor-pointer border-0 bg-transparent p-0"
+                />
+              </label>
+              <ToolButton
+                title={t('condApplyTitle')}
+                onClick={applyConditionalRule}
+                testId="xlsx-edit-cond-apply"
+              >
+                {t('applyToSelection')}
+              </ToolButton>
+              <ToolButton
+                title={t('condClearTitle')}
+                onClick={clearConditionalRules}
+                disabled={(activeSheet?.conditionalFormats?.length ?? 0) === 0}
+                testId="xlsx-edit-cond-clear"
+              >
+                {t('clearRules')}
+              </ToolButton>
+              <span className="text-size-badge text-muted-foreground">
+                {t('ruleCount', { count: activeSheet?.conditionalFormats?.length ?? 0 })}
+              </span>
+            </div>
+          ) : null}
+
+          {featurePanel === 'validate' ? (
+            <div
+              className="flex flex-wrap items-center gap-1.5 border-b border-border bg-muted/20 px-3 py-1.5 text-label"
+              data-testid="xlsx-edit-validation-panel"
+            >
+              <NativeSelect
+                aria-label={t('validationTypeLabel')}
+                value={validationType}
+                onChange={(event) =>
+                  setValidationType(event.target.value as XlsxDataValidationType)
+                }
+                className="h-7 rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none"
+              >
+                <option value="list">{t('validationList')}</option>
+                <option value="whole">{t('validationWhole')}</option>
+                <option value="decimal">{t('validationDecimal')}</option>
+                <option value="textLength">{t('validationTextLength')}</option>
+              </NativeSelect>
+              {validationType !== 'list' ? (
+                <NativeSelect
+                  aria-label={t('validationOperatorLabel')}
+                  value={validationOperator}
+                  onChange={(event) =>
+                    setValidationOperator(event.target.value as XlsxDataValidationOperator)
+                  }
+                  className="h-7 rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none"
+                >
+                  <option value="between">{t('opBetween')}</option>
+                  <option value="notBetween">{t('opNotBetween')}</option>
+                  <option value="equal">{t('opEqual')}</option>
+                  <option value="greaterThan">{t('opGreaterThan')}</option>
+                  <option value="lessThan">{t('opLessThan')}</option>
+                  <option value="greaterThanOrEqual">{t('opGte')}</option>
+                  <option value="lessThanOrEqual">{t('opLte')}</option>
+                </NativeSelect>
+              ) : null}
+              <input
+                value={validationFormula1}
+                onChange={(event) => setValidationFormula1(event.target.value)}
+                placeholder={
+                  validationType === 'list'
+                    ? t('validationListPlaceholder')
+                    : t('validationFormula1Placeholder')
+                }
+                className="h-7 w-40 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
+              />
+              {validationType !== 'list' &&
+              (validationOperator === 'between' || validationOperator === 'notBetween') ? (
+                <input
+                  value={validationFormula2}
+                  onChange={(event) => setValidationFormula2(event.target.value)}
+                  placeholder={t('validationFormula2Placeholder')}
+                  className="h-7 w-24 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
+                />
+              ) : null}
+              <input
+                value={validationPrompt}
+                onChange={(event) => setValidationPrompt(event.target.value)}
+                placeholder={t('validationPromptPlaceholder')}
+                className="h-7 w-36 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
+              />
+              <ToolButton
+                title={t('validationApplyTitle')}
+                onClick={applyValidationRule}
+                testId="xlsx-edit-validation-apply"
+              >
+                {t('applyToSelection')}
+              </ToolButton>
+              <ToolButton
+                title={t('validationClearTitle')}
+                onClick={clearValidationRules}
+                disabled={(activeSheet?.dataValidations?.length ?? 0) === 0}
+                testId="xlsx-edit-validation-clear"
+              >
+                {t('clearRules')}
+              </ToolButton>
+              <span className="text-size-badge text-muted-foreground">
+                {t('ruleCount', { count: activeSheet?.dataValidations?.length ?? 0 })}
+              </span>
+            </div>
+          ) : null}
 
           {findOpen ? (
             <div className="flex flex-wrap items-center gap-1.5 border-b border-border bg-muted/20 px-3 py-1.5 text-label">
@@ -2661,7 +3260,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               <thead className="sticky top-0 z-10">
                 <tr>
                   <th className="sticky left-0 z-20 h-7 w-10 border border-line-container bg-muted px-1 py-1 text-size-badge text-muted-foreground" />
-                  {Array.from({ length: colCount }, (_, col) => {
+                  {visibleColIndexes.map((col) => {
                     const width = activeSheet?.colWidths[(activeSheet.startCol ?? 0) + col] ?? 96
                     return (
                       <th
@@ -2744,7 +3343,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                 </tr>
               </thead>
               <tbody>
-                {visibleRowIndexes.map((rowIndex) => {
+                {renderedRowIndexes.map((rowIndex) => {
                   const row = rows[rowIndex] ?? []
                   const rowNo = (activeSheet?.startRow ?? 0) + rowIndex + 1
                   const frozenTop = frozenTopByRow.get(rowIndex)
@@ -2766,7 +3365,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                       >
                         {rowNo}
                       </th>
-                      {row.map((display, colIndex) => {
+                      {visibleColIndexes.map((colIndex) => {
+                        const display = row[colIndex] ?? ''
                         const spanKey = `${rowIndex}:${colIndex}`
                         if (mergeMaps.covered.has(spanKey)) return null
                         const span = mergeMaps.starts.get(spanKey)
@@ -2801,10 +3401,12 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                         const frozenLeft = frozenLeftByCol.get(colIndex)
                         const isFrozenCell = frozenTop !== undefined || frozenLeft !== undefined
                         const cellCss = styleToCss(style)
+                        const condCss = conditionalStyleAt(rowIndex, colIndex)
+                        const mergedCss = { ...cellCss, ...condCss }
                         const cellStyle: React.CSSProperties = isFrozenCell
                           ? {
-                              ...cellCss,
-                              ...(!cellCss.backgroundColor
+                              ...mergedCss,
+                              ...(!mergedCss.backgroundColor
                                 ? { backgroundColor: 'var(--color-background, #fff)' }
                                 : {}),
                               ...(frozenTop !== undefined ? { top: frozenTop } : {}),
@@ -2812,7 +3414,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                               position: 'sticky',
                               zIndex: frozenTop !== undefined || frozenLeft !== undefined ? 20 : 0,
                             }
-                          : cellCss
+                          : mergedCss
                         return (
                           <td
                             key={`cell-${colIndex}`}
