@@ -12,6 +12,7 @@ import {
   decryptHrssResponse,
   encryptHrssSm2,
   extractHrssCryptoConfig,
+  hasHrssSessionCookie,
   isHrssProbeSuccess,
   isHrssUserInfoSuccess,
   renewHrssSessionViaSso,
@@ -19,6 +20,38 @@ import {
 import type { OfficialSessionPayload } from '../src/services/official-channel/official-session-vault.js'
 
 describe('人社会话服务端直连保活', () => {
+  it('只把带人社业务域或统一认证域票据的号池快照认作可接管会话', () => {
+    const base: OfficialSessionPayload = {
+      version: 1,
+      channel: 'hrss',
+      accountLabel: '测试账号',
+      accountKey: 'test-key',
+      capturedAt: '2026-12-24T00:30:00.000Z',
+      expiresAt: null,
+      cookies: [
+        {
+          name: 'TERMINAL-JTOKEN-JLRSWT',
+          value: 'token',
+          domain: 'ggfw.jlsi.jl.gov.cn',
+          path: '/',
+          secure: true,
+          httpOnly: true,
+          session: true,
+        },
+      ],
+      storages: [],
+    }
+    expect(hasHrssSessionCookie(base)).toBe(true)
+    expect(hasHrssSessionCookie({ ...base, channel: 'medical' })).toBe(false)
+    expect(
+      hasHrssSessionCookie({
+        ...base,
+        cookies: [{ ...base.cookies[0]!, domain: 'example.com' }],
+      }),
+    ).toBe(false)
+    expect(hasHrssSessionCookie({ ...base, cookies: [] })).toBe(false)
+  })
+
   it('识别官方 getH5Url.do 认证通过响应，不把 0 当成功', () => {
     expect(isHrssProbeSuccess({ code: '1', resultData: { code: '1', resultMsg: '认证通过' } })).toBe(true)
     expect(isHrssProbeSuccess({ code: '0', resultData: { code: '0' } })).toBe(false)

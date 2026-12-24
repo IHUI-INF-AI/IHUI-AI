@@ -696,6 +696,36 @@ export async function invokeHrssServerApi(
   }
 }
 
+function isHrssPoolCookieDomain(domain: string): boolean {
+  const host = String(domain || '')
+    .trim()
+    .toLowerCase()
+    .replace(/^\./, '')
+  return (
+    host === 'jlsi.jl.gov.cn' ||
+    host.endsWith('.jlsi.jl.gov.cn') ||
+    host === 'user.jl.gov.cn' ||
+    host.endsWith('.user.jl.gov.cn')
+  )
+}
+
+/** 号池快照里是否还带着可用的人社业务域/统一认证域票据 */
+export function hasHrssSessionCookie(payload: OfficialSessionPayload | null | undefined): boolean {
+  if (!payload || payload.channel !== 'hrss') return false
+  return payload.cookies.some(
+    (cookie) =>
+      typeof cookie.name === 'string' &&
+      cookie.name.trim().length > 0 &&
+      isHrssPoolCookieDomain(cookie.domain),
+  )
+}
+
+/** 人社号池是否有可接管登录态的会话（接口实时探测结果由保活轮次刷新） */
+export async function hasHrssServerSession(): Promise<boolean> {
+  const payload = await loadLatestOfficialSessionPayload('hrss').catch(() => null)
+  return hasHrssSessionCookie(payload)
+}
+
 /** 读取号池最新人社会话调用接口，过期时先自动静默续签再重试，并把官方滚动票据写回号池 */
 export async function invokeHrssServerApiFromVault(
   path: string,

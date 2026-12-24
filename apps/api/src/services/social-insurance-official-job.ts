@@ -54,6 +54,8 @@ import {
 } from './official-channel/portal-reader.js'
 import { triageOfficialFailure } from './official-channel/failure-triage.js'
 import { hasMedicalServerSession } from './official-channel/medical-server-api.js'
+import { hasHrssServerSession } from './official-channel/hrss-server-client.js'
+import { officialSessionKeepaliveSnapshot } from './official-channel/official-session-keepalive.js'
 import {
   prepareHrssPageInfo,
   probeHrssInPage,
@@ -675,7 +677,33 @@ export async function probeOfficialSession() {
       ...channels.medical,
       available: true,
       loggedIn: true,
+      poolManaged: true,
       message: '医保官方会话已由号池接管并自动续期，无需保持官方页面打开',
+    }
+  }
+  if (!channels.hrss.loggedIn) {
+    const lastRun = officialSessionKeepaliveSnapshot()
+    const hrssKeepalive =
+      lastRun && Date.now() - Date.parse(lastRun.ranAt) <= 30 * 60_000
+        ? lastRun.results.find((item) => item.channel === 'hrss')
+        : undefined
+    const hrssPoolHealthy = hrssKeepalive ? hrssKeepalive.ok : await hasHrssServerSession()
+    if (hrssPoolHealthy) {
+      channels.hrss = {
+        ...channels.hrss,
+        available: true,
+        loggedIn: true,
+        poolManaged: true,
+        message: '人社官方会话已由号池接管并自动续期，无需保持官方页面打开',
+      }
+    } else if (hrssKeepalive && (await hasHrssServerSession())) {
+      channels.hrss = {
+        ...channels.hrss,
+        available: false,
+        loggedIn: false,
+        poolManaged: true,
+        message: '人社号池会话探活未通过，需要重新登录一次后才能恢复自动续期',
+      }
     }
   }
   if (!channels.tax.loggedIn) {
