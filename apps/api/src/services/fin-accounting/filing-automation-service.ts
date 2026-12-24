@@ -33,7 +33,11 @@ import { finClient, finFilingTask, finVoucher } from '@ihui/database'
 import { db } from '../../db/index.js'
 import { AppError } from '../../errors/AppError.js'
 import { ymd } from '../../utils/ymd.js'
-import { deriveFilingTask, markZeroFiling } from './filing-derive-service.js'
+import {
+  deriveFilingTask,
+  markZeroFiling,
+  supportsDeterministicFilingDerivation,
+} from './filing-derive-service.js'
 import { generateReturn, listReturns } from './filing-return-service.js'
 import { getClient, listClients, listLedgers } from './ledger-service.js'
 import { ensureFilingCalendar } from './tax-service.js'
@@ -62,7 +66,20 @@ export interface FinTaxAutomationOptions {
   withinDays?: number | undefined
 }
 
-export type FinTaxAutomationAction = 'zero_filed' | 'derived' | 'skipped'
+export type FinTaxAutomationAction = 'zero_filed' | 'derived' | 'manual_drafted' | 'skipped'
+
+export type FinTaxAutomationDerivationPath = 'auto' | 'manual_ready' | 'manual_required'
+
+/** 纯函数:决定某申报任务走自动取数、按已录入金额直接编表,还是先等手工录入金额 */
+export function resolveAutomationDerivationPath(task: {
+  taxType: string
+  taxableBase: string | null
+  taxAmount: string | null
+}): FinTaxAutomationDerivationPath {
+  if (supportsDeterministicFilingDerivation(task.taxType)) return 'auto'
+  const hasText = (value: string | null) => value !== null && value.trim() !== ''
+  return hasText(task.taxableBase) && hasText(task.taxAmount) ? 'manual_ready' : 'manual_required'
+}
 
 export interface FinTaxAutoCheckBrief {
   ok: boolean
@@ -167,6 +184,7 @@ export interface FinTaxAutomationSummary {
   calendars: number
   tasks: number
   derived: number
+  manualDrafted: number
   drafted: number
   skipped: number
   autoCheckFailed: number
@@ -320,6 +338,7 @@ export async function runFinTaxAutomationOnce(
   const ordered = sortFilingTasksForAutomation(tasks)
 
   let derived = 0
+  let manualDrafted = 0
   let drafted = 0
   let skipped = 0
   let autoCheckFailed = 0
@@ -345,6 +364,31 @@ export async function runFinTaxAutomationOnce(
           action: 'skipped',
           returnId: first.id,
           message: '申报表已提交复核或已报送,不覆盖',
+        })
+        continue
+      }
+      const derivationPath = resolveAutomationDerivationPath(task)
+      if (derivationPath === 'manual_required') {
+        skipped += 1
+        outcomes.push({
+          ...base,
+          action: 'skipped',
+          errorCode: 'FIN_MANUAL_AMOUNT_REQUIRED',
+          message: '该税种无确定性取数器，需先在申报任务中手工录入计税依据与应纳税额',
+        })
+        continue
+      }
+      if (derivationPath === 'manual_ready') {
+        const ret = await generateReturn({ taskId: task.id })
+        const autoCheck = autoCheckBriefOf(ret.payload)
+        if (autoCheck && !autoCheck.ok) autoCheckFailed += 1
+        manualDrafted += 1
+        drafted += 1
+        outcomes.push({
+          ...base,
+          action: 'manual_drafted',
+          returnId: ret.id,
+          ...(autoCheck ? { autoCheck } : {}),
         })
         continue
       }
@@ -615,6 +659,7 @@ export async function runFinTaxAutomationOnce(
     calendars,
     tasks: ordered.length,
     derived,
+    manualDrafted,
     drafted,
     skipped,
     autoCheckFailed,
