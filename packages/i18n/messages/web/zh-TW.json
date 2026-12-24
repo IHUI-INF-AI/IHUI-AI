@@ -7098,7 +7098,18 @@
       "uploadAvatar": "上傳頭像",
       "uploadAvatarHint": "支持 JPG/PNG,最大 2MB",
       "userDetail": "用戶詳情",
-      "view": "查看"
+      "view": "查看",
+      "sortDefault": "預設(手動排序)",
+      "sortNewest": "最新註冊",
+      "sortOldest": "最早註冊",
+      "sortNickAZ": "暱稱 A-Z",
+      "sortNickZA": "暱稱 Z-A",
+      "nicknameRequired": "請輸入暱稱",
+      "contactRequired": "手機號和信箱至少填一個",
+      "phoneInvalid": "手機號格式不正確",
+      "passwordMin": "密碼至少 6 位",
+      "avatarUpdated": "頭像已更新",
+      "defaultSortLabel": "預設排序"
     },
     "videoLogs": {
       "colDuration": "觀看時長",

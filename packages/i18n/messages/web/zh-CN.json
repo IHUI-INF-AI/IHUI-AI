@@ -7098,7 +7098,18 @@
       "uploadAvatar": "上传头像",
       "uploadAvatarHint": "支持 JPG/PNG,最大 2MB",
       "userDetail": "用户详情",
-      "view": "查看"
+      "view": "查看",
+      "sortDefault": "默认(手动排序)",
+      "sortNewest": "最新注册",
+      "sortOldest": "最早注册",
+      "sortNickAZ": "昵称 A-Z",
+      "sortNickZA": "昵称 Z-A",
+      "nicknameRequired": "请输入昵称",
+      "contactRequired": "手机号和邮箱至少填一个",
+      "phoneInvalid": "手机号格式不正确",
+      "passwordMin": "密码至少 6 位",
+      "avatarUpdated": "头像已更新",
+      "defaultSortLabel": "默认排序"
     },
     "videoLogs": {
       "colDuration": "观看时长",
