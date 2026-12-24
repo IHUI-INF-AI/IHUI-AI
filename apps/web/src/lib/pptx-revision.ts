@@ -1626,7 +1626,11 @@ function slideTransitionXml(transition?: PptxSlideTransition | null): string {
   const speed: PptxSlideTransitionSpeed =
     transition.speed === 'slow' || transition.speed === 'fast' ? transition.speed : 'med'
   const dir = transition.effect === 'push' || transition.effect === 'wipe' ? ' dir="l"' : ''
-  return `<p:transition spd="${speed}"><p:${transition.effect}${dir}/></p:transition>`
+  const advance =
+    typeof transition.advanceMs === 'number' && transition.advanceMs > 0
+      ? ` advTm="${Math.round(transition.advanceMs)}"`
+      : ''
+  return `<p:transition spd="${speed}"${advance}><p:${transition.effect}${dir}/></p:transition>`
 }
 
 function blankSlideXml(
@@ -2983,6 +2987,9 @@ function applySlideTransition(
     transition.speed === 'slow' || transition.speed === 'fast' ? transition.speed : 'med'
   const el = doc.createElementNS(P_NS, 'p:transition')
   el.setAttribute('spd', speed)
+  if (typeof transition.advanceMs === 'number' && transition.advanceMs > 0) {
+    el.setAttribute('advTm', String(Math.round(transition.advanceMs)))
+  }
   const effect = doc.createElementNS(P_NS, `p:${transition.effect}`)
   if (transition.effect === 'push' || transition.effect === 'wipe') effect.setAttribute('dir', 'l')
   el.appendChild(effect)

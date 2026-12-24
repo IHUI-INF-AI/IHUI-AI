@@ -527,11 +527,18 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     fireEvent.change(screen.getByTestId('pptx-edit-transition-speed-1'), {
       target: { value: 'fast' },
     })
+    fireEvent.change(screen.getByTestId('pptx-edit-transition-advance-1'), {
+      target: { value: '3.5' },
+    })
     expect(screen.getByTestId('pptx-edit-transition-reset-1')).toBeTruthy()
     fireEvent.click(screen.getByTestId('pptx-edit-save'))
     await waitFor(() => expect(saved).toHaveLength(1))
     const deck = await parsePptxVisual(await saved[0]!.blob.arrayBuffer())
-    expect(deck.slides[0]?.transition).toEqual({ effect: 'fade', speed: 'fast' })
+    expect(deck.slides[0]?.transition).toEqual({
+      effect: 'fade',
+      speed: 'fast',
+      advanceMs: 3500,
+    })
   })
 
   it('支持修改当前幻灯片背景色并写回演示文稿', async () => {
