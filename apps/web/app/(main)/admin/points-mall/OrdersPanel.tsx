@@ -176,7 +176,7 @@ export function MallOrdersPanel() {
                 <div className="space-y-0.5">
                   <div className="font-medium">
                     {row.productName || t('deletedProduct')} · {row.pointsCost} {t('pointsUnit')} ·{' '}
-                    {STATUS_KEY[row.status] ? t(STATUS_KEY[row.status]) : t('orderStatusUnknown')}
+                    {t(STATUS_KEY[row.status] ?? 'orderStatusUnknown')}
                   </div>
                   <div className="text-muted-foreground">
                     {row.userLabel} · {fmtTime(row.createdAt)} · {t('orderNoLabel', { id: row.id.slice(0, 8) })}

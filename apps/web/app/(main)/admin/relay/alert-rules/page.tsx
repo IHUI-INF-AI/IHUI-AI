@@ -241,7 +241,7 @@ export default function AlertRulesPage() {
 
   const ruleColumns: Column<AlertRule>[] = [
     { key: 'name', title: translate('colRuleName'), render: (rule) => <TruncatedText value={rule.name} /> },
-    { key: 'metric', title: translate('colMetric'), render: (rule) => METRIC_LABEL_KEY[rule.metric] ? translate(METRIC_LABEL_KEY[rule.metric]) : rule.metric },
+    { key: 'metric', title: translate('colMetric'), render: (rule) => METRIC_LABEL_KEY[rule.metric] ? translate(METRIC_LABEL_KEY[rule.metric]!) : rule.metric },
     {
       key: 'condition',
       title: translate('colCondition'),
