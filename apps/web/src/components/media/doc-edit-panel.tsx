@@ -76,6 +76,9 @@ const DEFAULT_PAGE_LAYOUT: DocxPageLayout = {
   evenFooter: '',
   verticalAlignment: 'top',
   mirrorMargins: false,
+  gutter: 0,
+  headerDistance: 851,
+  footerDistance: 992,
   watermark: '',
   columns: 1,
 }
@@ -1393,6 +1396,9 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
       evenFooter?: string
       verticalAlignment?: DocxPageLayout['verticalAlignment']
       mirrorMargins?: boolean
+      gutter?: number
+      headerDistance?: number
+      footerDistance?: number
       watermark?: string
       columns?: DocxPageLayout['columns']
       margins?: DocxPageMargins
@@ -1454,6 +1460,15 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     }
     if (pageLayout.mirrorMargins !== originalPageLayout.mirrorMargins) {
       patch.mirrorMargins = pageLayout.mirrorMargins
+    }
+    if (pageLayout.gutter !== originalPageLayout.gutter) {
+      patch.gutter = pageLayout.gutter
+    }
+    if (pageLayout.headerDistance !== originalPageLayout.headerDistance) {
+      patch.headerDistance = pageLayout.headerDistance
+    }
+    if (pageLayout.footerDistance !== originalPageLayout.footerDistance) {
+      patch.footerDistance = pageLayout.footerDistance
     }
     if (pageLayout.watermark.trim() !== originalPageLayout.watermark.trim()) {
       patch.watermark = pageLayout.watermark
@@ -1855,6 +1870,39 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                             margin: 'custom',
                             margins: { ...prev.margins, [side]: twips },
                           }))
+                        }}
+                        data-testid={testId}
+                        className="h-8 w-full rounded border border-border bg-background px-2 text-label text-foreground"
+                      />
+                      <span>{t('cm')}</span>
+                    </div>
+                  </label>
+                ))}
+              </div>
+              <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                {(
+                  [
+                    ['gutter', 'gutter', 'doc-edit-page-gutter'],
+                    ['headerDistance', 'headerDistance', 'doc-edit-page-header-distance'],
+                    ['footerDistance', 'footerDistance', 'doc-edit-page-footer-distance'],
+                  ] as const
+                ).map(([field, labelKey, testId]) => (
+                  <label
+                    key={field}
+                    className="flex flex-col gap-1 text-size-badge text-muted-foreground"
+                  >
+                    {t(labelKey)}
+                    <div className="flex items-center gap-1">
+                      <input
+                        type="number"
+                        min={0}
+                        max={20}
+                        step={0.1}
+                        value={twipsToCmValue(pageLayout[field])}
+                        onChange={(event) => {
+                          const twips = cmValueToMarginTwips(event.target.value)
+                          if (twips === null) return
+                          setPageLayout((prev) => ({ ...prev, [field]: twips }))
                         }}
                         data-testid={testId}
                         className="h-8 w-full rounded border border-border bg-background px-2 text-label text-foreground"
