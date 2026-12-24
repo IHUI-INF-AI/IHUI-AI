@@ -76,7 +76,8 @@
   var previewActivate = /(?:\?|&)preview=activate(?:&|$)/.test(window.location.search);
   var previewModeChip = /(?:\?|&)preview=mode(?:&|$)/.test(window.location.search);
   var previewBargeIn = /(?:\?|&)preview=barge-in(?:&|$)/.test(window.location.search);
-  var previewMode = previewCommand || previewDraft || previewVoiceText || previewTyping || previewTypingIdle || previewAsk || previewPrivacy || previewPrivacyAction || previewRollback || previewLoop || previewMismatch || previewWait || previewWaitControl || previewLaunch || previewActivate || previewModeChip || previewBargeIn || /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
+  var previewPaused = /(?:\?|&)preview=paused(?:&|$)/.test(window.location.search);
+  var previewMode = previewCommand || previewDraft || previewVoiceText || previewTyping || previewTypingIdle || previewAsk || previewPrivacy || previewPrivacyAction || previewRollback || previewLoop || previewMismatch || previewWait || previewWaitControl || previewLaunch || previewActivate || previewModeChip || previewBargeIn || previewPaused || /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
   var commandBusy = false;
   var lastVoiceCommandSeq = 0;
   var voiceQuickBusy = false;
@@ -150,10 +151,10 @@
       case 'stopped':
         return {
           label: '已急停',
-          sub: voiceActive ? '电脑控制已停 · 语音仍在听' : '点「恢复」或明确说“继续”'
+          sub: voiceActive ? '电脑控制已停 · 按回车恢复' : '按回车或点「恢复」继续 · 也可以说“继续”'
         };
       case 'takeover':
-        return { label: '你已接管', sub: 'AI 已暂停，点「恢复」继续' };
+        return { label: '你已接管', sub: 'AI 已暂停，按回车或点「恢复」继续' };
       case 'awaiting': {
         var pending = typeof computer.pendingAction === 'string' ? computer.pendingAction.trim() : '';
         var secondsLeft = typeof computer.pendingSecondsLeft === 'number'
@@ -347,7 +348,23 @@
   }
 
   function fireAction(action) {
-    if (previewMode) return;
+    if (previewMode) {
+      if (action === 'resume') {
+        applySnapshot({
+          voiceState: 'listening',
+          volume: 0.26,
+          caption: '继续刚才的任务',
+          computer: {
+            enabled: true,
+            mode: 'standard',
+            active: false,
+            stopped: false,
+            userTaken: false
+          }
+        });
+      }
+      return;
+    }
     bridgeInvoke('desktop_hud_action', { action: action })
       .then(applySnapshot)
       .catch(function (error) {
@@ -562,6 +579,19 @@
 
   btnStop.addEventListener('click', function () { fireAction('stop'); });
   btnResume.addEventListener('click', function () { fireAction('resume'); });
+  // 官方 Skydive 支持暂停后按回车恢复;HUD 聚焦且不在输入框/命令栏时,回车直接复用 resume 动作。
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Enter' || event.defaultPrevented || event.isComposing || event.repeat) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    if (currentPhase !== 'stopped' && currentPhase !== 'takeover') return;
+    if (hud.dataset.command === 'open' || lastTypingMode) return;
+    var target = event.target;
+    var tag = target && target.tagName ? String(target.tagName).toUpperCase() : '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON' || tag === 'A') return;
+    if (target && target.isContentEditable) return;
+    event.preventDefault();
+    fireAction('resume');
+  });
   btnClose.addEventListener('click', function () { fireAction('hide'); });
   btnTimeline.addEventListener('click', function () { fireAction('timeline'); });
   btnStats.addEventListener('click', function () { fireAction('stats'); });
@@ -626,6 +656,21 @@
   });
 
   if (previewMode) {
+    if (previewPaused) {
+      applySnapshot({
+        voiceState: 'listening',
+        volume: 0.12,
+        caption: '停',
+        computer: {
+          enabled: true,
+          mode: 'standard',
+          active: false,
+          stopped: true,
+          userTaken: false
+        }
+      });
+      return;
+    }
     if (previewPrivacyAction) {
       applySnapshot({
         voiceState: 'idle',
