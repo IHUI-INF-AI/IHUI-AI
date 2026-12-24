@@ -370,6 +370,8 @@ export interface XlsxStylePatch {
   readonly wrap?: boolean
   /** 单元格文字缩进级别（0–3，0 或 null 表示取消缩进）。 */
   readonly indent?: number | null
+  /** 单元格文字旋转角度（-90–90 度，正数逆时针；0 或 null 表示水平）。 */
+  readonly rotation?: number | null
   readonly numFmt?: string | null
   /** 传入四边完整边框集合即整体替换四边；传 null 清空全部边线。 */
   readonly borders?: XlsxBorderSides | null
@@ -596,12 +598,30 @@ function applyFillPatch(baseFill: string, fill: string | null | undefined): stri
   return `<fill><patternFill patternType="solid"><fgColor rgb="${color}"/><bgColor indexed="64"/></patternFill></fill>`
 }
 
+/** 将 OOXML `textRotation`（0–90 逆时针，91–180 顺时针）解码成 -90–90 度。 */
+export function decodeXlsxTextRotation(raw: unknown): number | undefined {
+  const value = typeof raw === 'number' ? raw : Number(raw ?? NaN)
+  if (!Number.isFinite(value)) return undefined
+  const angle = Math.round(value)
+  if (angle <= 0 || angle > 180) return undefined
+  const degrees = angle <= 90 ? angle : 90 - angle
+  return degrees === 0 ? undefined : degrees
+}
+
+function encodeXlsxTextRotation(rotation: number): number | null {
+  if (!Number.isFinite(rotation)) return null
+  const angle = Math.max(-90, Math.min(90, Math.round(rotation)))
+  if (angle === 0) return null
+  return angle < 0 ? 90 - angle : angle
+}
+
 function applyAlignmentPatch(inner: string, patch: XlsxStylePatch): string {
   if (
     patch.align === undefined &&
     patch.vertical === undefined &&
     patch.wrap === undefined &&
-    patch.indent === undefined
+    patch.indent === undefined &&
+    patch.rotation === undefined
   ) {
     return inner
   }
@@ -617,6 +637,15 @@ function applyAlignmentPatch(inner: string, patch: XlsxStylePatch): string {
   else if (typeof patch.indent === 'number' && Number.isFinite(patch.indent)) {
     const level = Math.max(1, Math.min(3, Math.round(patch.indent)))
     attrs = setAttrValue(attrs, 'indent', String(level))
+  }
+  if (patch.rotation === null || patch.rotation === 0) {
+    attrs = removeAttrValue(attrs, 'textRotation')
+  } else if (typeof patch.rotation === 'number' && Number.isFinite(patch.rotation)) {
+    const encoded = encodeXlsxTextRotation(patch.rotation)
+    attrs =
+      encoded === null
+        ? removeAttrValue(attrs, 'textRotation')
+        : setAttrValue(attrs, 'textRotation', String(encoded))
   }
   const cleaned = inner.replace(/<alignment\b[^>]*?(?:\/>|>[\s\S]*?<\/alignment>)/, '')
   return attrs.trim().length > 0 ? `${cleaned}<alignment${attrs}/>` : cleaned
@@ -756,7 +785,8 @@ function applyStylePatchToXf(
     patch.align !== undefined ||
     patch.vertical !== undefined ||
     patch.wrap !== undefined ||
-    patch.indent !== undefined
+    patch.indent !== undefined ||
+    patch.rotation !== undefined
   ) {
     inner = applyAlignmentPatch(inner, patch)
     attrs = setAttrValue(attrs, 'applyAlignment', '1')

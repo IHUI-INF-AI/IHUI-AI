@@ -113,6 +113,25 @@ describe('xlsx 单元格写回', () => {
 })
 
 describe('xlsx 样式 / 合并 / 工作表结构写回', () => {
+  it('单元格文字旋转按 OOXML 规则写成 textRotation 并可清除', async () => {
+    const tilted = await patchXlsxCellStyles(makeWorkbook(), [
+      { sheet: '成绩', ref: 'A1', patch: { rotation: -45 } },
+      { sheet: '成绩', ref: 'B1', patch: { rotation: 90 } },
+    ])
+    expect(tilted.reason).toBeUndefined()
+    let zip = await JSZip.loadAsync(tilted.bytes!)
+    let stylesXml = await zip.file('xl/styles.xml')!.async('string')
+    expect(stylesXml).toContain('textRotation="135"')
+    expect(stylesXml).toContain('textRotation="90"')
+    const cleared = await patchXlsxCellStyles(tilted.bytes!, [
+      { sheet: '成绩', ref: 'A1', patch: { rotation: null } },
+    ])
+    expect(cleared.reason).toBeUndefined()
+    zip = await JSZip.loadAsync(cleared.bytes!)
+    stylesXml = await zip.file('xl/styles.xml')!.async('string')
+    expect(stylesXml.match(/textRotation="135"/g)).toHaveLength(1)
+  })
+
   it('样式写回：字体、填充、对齐、换行、数字格式写入样式表，其它单元格不受影响', async () => {
     const patched = await patchXlsxCellStyles(makeWorkbook(), [
       {
