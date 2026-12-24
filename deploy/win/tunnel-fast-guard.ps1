@@ -57,7 +57,8 @@ param(
   # Web/API 蓝绿活跃色自愈：直接探活跃色端口，异常时优先重启活跃色，双色皆挂时再拉起备色
   [string]$WebBluegreenStatePath = 'C:\DevEnv\ihui-prod\deploy\run\web-bluegreen.json',
   [string]$ApiBluegreenStatePath = 'C:\DevEnv\ihui-prod\deploy\run\api-bluegreen.json',
-  [string]$WebHealthPath = '/',
+  # 用零依赖静态存活出口 /health（apps/web/app/health/route.ts），不用首页 SSR；首页在构建占满 CPU 时可能慢到数秒，会误报假死
+  [string]$WebHealthPath = '/health',
   [string]$ApiHealthPath = '/api/health',
   [int]$BackendFailThreshold = 3,
   [int]$BackendCooldownSec = 180,
