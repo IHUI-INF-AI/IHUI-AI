@@ -41370,7 +41370,10 @@
     "shapeDownArrow": "下箭头",
     "shapeTriangle": "三角形",
     "shapeDiamond": "菱形",
-    "shapeStar5": "五角星"
+    "shapeStar5": "五角星",
+    "shapeOpacity": "透明度",
+    "shapeOpacityAria": "{name} 的透明度",
+    "opacityValue": "{value}%"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "读取表格文件失败，请确认文件没有损坏。",
