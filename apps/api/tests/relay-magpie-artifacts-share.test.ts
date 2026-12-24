@@ -226,7 +226,11 @@ describe('self-hosted share site, bundles and import', () => {
         {
           html: '<title>Shop</title><h1>v1</h1><script src="app.js"></script>',
           description: 'demo share',
-          files: { 'app.js': { text: 'window.shop = 1\n' } },
+          files: {
+            'app.js': { text: 'window.shop = 1\n' },
+            'frag.html': { text: '<p>fragment helper</p>' },
+            'full.html': { text: '<!doctype html><html><body><p>whole helper</p></body></html>' },
+          },
           capabilities: { db: {}, desktop: {}, comments: {} },
         },
         caller,
@@ -257,6 +261,18 @@ describe('self-hosted share site, bundles and import', () => {
       expect(String(page.headers['content-security-policy'])).toContain('sandbox')
       expect(page.body).toContain(`/s/${shareId}/_blob/${assetId}`)
       expect(page.body).toContain('v2')
+      // 分享页与本地页同口径：无 doctype 的片段补全文档头，完整文档原样返回。
+      expect(page.body).toContain('<!doctype html>')
+      expect(page.body).toContain('<meta name="viewport"')
+      const frag = await server.inject({ method: 'GET', url: `/s/${shareId}/frag.html` })
+      expect(frag.statusCode).toBe(200)
+      expect(frag.body).toContain('<!doctype html>')
+      expect(frag.body).toContain('<meta name="viewport"')
+      expect(frag.body).toContain('<p>fragment helper</p>')
+      const full = await server.inject({ method: 'GET', url: `/s/${shareId}/full.html` })
+      expect(full.statusCode).toBe(200)
+      expect(full.body.match(/<!doctype html>/gi)).toHaveLength(1)
+      expect(full.body).toContain('<p>whole helper</p>')
 
       const js = await server.inject({ method: 'GET', url: `/s/${shareId}/app.js` })
       expect(js.statusCode).toBe(200)
@@ -293,7 +309,12 @@ describe('self-hosted share site, bundles and import', () => {
       expect(bundle.description).toBe('demo share')
       expect(bundle.version).toBe(2)
       expect(bundle.capabilities).toEqual({ db: {}, comments: {} })
-      expect(bundle.files.map((f) => f.path).sort()).toEqual(['app.js', 'index.html'])
+      expect(bundle.files.map((f) => f.path).sort()).toEqual([
+        'app.js',
+        'frag.html',
+        'full.html',
+        'index.html',
+      ])
       expect(bundle.assets).toMatchObject([
         {
           id: assetId,
@@ -317,7 +338,11 @@ describe('self-hosted share site, bundles and import', () => {
       expect(importedOut.version).toBe(1)
       const importedMeta = await readArtifactMeta(importedOut.id)
       expect(importedMeta.description).toBe('demo share')
-      expect(importedMeta.versions[0]!.files.map((f) => f.path)).toEqual(['app.js'])
+      expect(importedMeta.versions[0]!.files.map((f) => f.path)).toEqual([
+        'app.js',
+        'frag.html',
+        'full.html',
+      ])
       expect(importedMeta.versions[0]!.capabilities).toEqual({ db: {}, comments: {} })
       const copiedAsset = await readArtifactAsset(importedOut.id, assetId)
       expect(copiedAsset.asset.id).toBe(assetId)

@@ -16,6 +16,7 @@ import {
   type FlowBuildCache as SharedFlowBuildCache,
   type FlowNode as SharedFlowNode,
   type FlowNodeKind,
+  type FlowNodeKindFilter,
   type FlowTransform,
 } from '@ihui/shared/chat'
 

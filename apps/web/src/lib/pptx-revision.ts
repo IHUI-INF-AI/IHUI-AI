@@ -5,6 +5,7 @@
 import type JSZip from 'jszip'
 import {
   parsePptxVisual,
+  type PptxShapePreset,
   type PptxTextShape,
   type PptxVisualDeck,
   type PptxVisualSlide,
@@ -14,6 +15,8 @@ import {
   parseOfficeImageDataUrl,
   type ParsedOfficeImage,
 } from './office-image'
+
+export type { PptxShapePreset } from '@/components/media/pptx-visual-parser'
 
 const A_NS = 'http://schemas.openxmlformats.org/drawingml/2006/main'
 const P_NS = 'http://schemas.openxmlformats.org/presentationml/2006/main'
@@ -113,12 +116,53 @@ export interface PptxEditableImage {
   readonly box: PptxTextBoxGeometry
 }
 
+export interface PptxEditableShape {
+  readonly id: string
+  readonly slideIndex: number
+  readonly sourceIndex: number
+  readonly name: string
+  readonly preset: PptxShapePreset
+  readonly fill: string | null
+  readonly line: string | null
+  readonly lineWidth: number
+  readonly rotation: number
+  readonly box: PptxTextBoxGeometry
+}
+
+export interface PptxSlideShapeEdit {
+  readonly sourceIndex: number
+  readonly preset?: PptxShapePreset
+  readonly fill?: string | null
+  readonly line?: string | null
+  readonly lineWidth?: number
+  readonly rotation?: number
+  readonly box?: PptxTextBoxGeometry
+}
+
+export interface PptxNewShape {
+  readonly preset: PptxShapePreset
+  readonly name?: string
+  readonly box?: PptxTextBoxGeometry
+  readonly fill?: string | null
+  readonly line?: string | null
+  readonly lineWidth?: number
+  readonly rotation?: number
+}
+
+export type PptxShapeLayerMove = 'front' | 'back'
+
+export interface PptxSlideLayerMove {
+  readonly sourceIndex: number
+  readonly to: PptxShapeLayerMove
+}
+
 export interface PptxEditableSlide {
   readonly index: number
   readonly title: string
   readonly blocks: readonly PptxEditableTextBlock[]
   readonly tables: readonly PptxEditableTable[]
   readonly images: readonly PptxEditableImage[]
+  readonly shapes: readonly PptxEditableShape[]
   readonly notes: string | null
   readonly otherShapeCount: number
 }
@@ -208,6 +252,14 @@ export type PptxDeckSlide =
       readonly deletedImageSources?: readonly number[]
       /** 追加到该页末尾的新图片。 */
       readonly addedImages?: readonly PptxNewImage[]
+      /** 修改原有基础形状（矩形、圆角矩形、椭圆、箭头、直线）的样式、位置与旋转。 */
+      readonly shapeEdits?: readonly PptxSlideShapeEdit[]
+      /** 要删除的原有基础形状（按 `<p:sp>` 的 0 基序号）。 */
+      readonly deletedShapeSources?: readonly number[]
+      /** 追加到该页末尾的新基础形状。 */
+      readonly addedShapes?: readonly PptxNewShape[]
+      /** 调整基础形状的前后层级；在删除与新增之前按原序号应用。 */
+      readonly shapeLayerMoves?: readonly PptxSlideLayerMove[]
       /** 演讲备注；未传表示不改动，传空字符串表示清空。 */
       readonly notes?: string
     }
@@ -219,6 +271,7 @@ export type PptxDeckSlide =
       readonly bodyStyle?: PptxTextStyle
       readonly extraTextBoxes?: readonly PptxNewTextBox[]
       readonly extraImages?: readonly PptxNewImage[]
+      readonly extraShapes?: readonly PptxNewShape[]
       readonly notes?: string
     }
 
@@ -340,8 +393,7 @@ function normalizeTextBoxGeometry(
   if (!box) return null
   const values = [box.x, box.y, box.w, box.h]
   if (!values.every((value) => Number.isFinite(value))) return null
-  const clamp = (value: number, min: number, max: number) =>
-    Math.min(max, Math.max(min, value))
+  const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
   return {
     x: Math.round(clamp(box.x, 0, 1) * 10000) / 10000,
     y: Math.round(clamp(box.y, 0, 1) * 10000) / 10000,
@@ -389,16 +441,12 @@ const IMAGE_REL_TYPE = OFFICE_IMAGE_REL_TYPE
 type ParsedPptxImage = ParsedOfficeImage
 const parsePptxImageDataUrl = parseOfficeImageDataUrl
 
-function imageBoxFromAspect(
-  imageAspect: number,
-  cx: number,
-  cy: number,
-): PptxTextBoxGeometry {
+function imageBoxFromAspect(imageAspect: number, cx: number, cy: number): PptxTextBoxGeometry {
   const slideAspect = cx > 0 && cy > 0 ? cx / cy : 16 / 9
   let w = 0.5
   let h = 0.5
-  if (imageAspect > slideAspect) h = w * slideAspect / imageAspect
-  else w = h * imageAspect / slideAspect
+  if (imageAspect > slideAspect) h = (w * slideAspect) / imageAspect
+  else w = (h * imageAspect) / slideAspect
   return {
     x: Math.round((0.5 - w / 2) * 10000) / 10000,
     y: Math.round((0.5 - h / 2) * 10000) / 10000,
@@ -418,11 +466,7 @@ export function defaultPptxImageBox(
   return imageBoxFromAspect(aspect, cx, cy)
 }
 
-function storeImageAsset(
-  zip: JSZip,
-  state: PptxImageWriteState,
-  image: ParsedPptxImage,
-): string {
+function storeImageAsset(zip: JSZip, state: PptxImageWriteState, image: ParsedPptxImage): string {
   let path = ''
   do {
     path = `ppt/media/image${state.nextMediaNumber++}.${image.ext}`
@@ -523,8 +567,7 @@ function prepareSlideImages(
     rels = relation.rels
     relsChanged = true
     const box =
-      normalizeTextBoxGeometry(item.box) ??
-      imageBoxFromAspect(parsed.width / parsed.height, cx, cy)
+      normalizeTextBoxGeometry(item.box) ?? imageBoxFromAspect(parsed.width / parsed.height, cx, cy)
     added.push({ rid: relation.rid, name: item.name, box })
   }
   return {
@@ -639,8 +682,7 @@ function applySlideImageOps(
     for (const item of ops.added) {
       const id = ++maxId
       const requestedName = item.name?.trim()
-      const name =
-        requestedName && !names.has(requestedName) ? requestedName : nextImageName(names)
+      const name = requestedName && !names.has(requestedName) ? requestedName : nextImageName(names)
       names.add(name)
       const element = buildPictureElement(doc, id, name, item.rid, item.box, cx, cy)
       if (extLst) spTree.insertBefore(element, extLst)
@@ -770,9 +812,11 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
     let textOrdinal = 0
     let tableOrdinal = 0
     let imageOrdinal = 0
+    let shapeOrdinal = 0
     const blocks: PptxEditableTextBlock[] = []
     const tables: PptxEditableTable[] = []
     const images: PptxEditableImage[] = []
+    const shapes: PptxEditableShape[] = []
     for (const shape of slide.shapes) {
       if (isTextShape(shape)) {
         if (typeof shape.sourceIndex !== 'number') continue
@@ -803,6 +847,28 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
           sourceIndex: shape.sourceIndex,
           name: shape.name?.trim() || `图片 ${imageOrdinal}`,
           src: shape.src,
+          box: {
+            x: Math.round(shape.x * 10000) / 10000,
+            y: Math.round(shape.y * 10000) / 10000,
+            w: Math.round(shape.w * 10000) / 10000,
+            h: Math.round(shape.h * 10000) / 10000,
+          },
+        })
+        continue
+      }
+      if (shape.kind === 'shape') {
+        if (typeof shape.sourceIndex !== 'number') continue
+        shapeOrdinal += 1
+        shapes.push({
+          id: `${slide.index}:shape:${shapeOrdinal}`,
+          slideIndex: slide.index,
+          sourceIndex: shape.sourceIndex,
+          name: shape.name?.trim() || `形状 ${shapeOrdinal}`,
+          preset: shape.preset,
+          fill: shape.fill ?? null,
+          line: shape.line ?? null,
+          lineWidth: Math.max(1, shape.lineWidth ?? 1),
+          rotation: Math.round((shape.rotation ?? 0) * 100) / 100,
           box: {
             x: Math.round(shape.x * 10000) / 10000,
             y: Math.round(shape.y * 10000) / 10000,
@@ -855,9 +921,14 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
       blocks,
       tables,
       images,
+      shapes,
       notes: slide.notes,
       otherShapeCount: slide.shapes.filter(
-        (shape) => shape.kind !== 'text' && shape.kind !== 'table' && shape.kind !== 'image',
+        (shape) =>
+          shape.kind !== 'text' &&
+          shape.kind !== 'table' &&
+          shape.kind !== 'image' &&
+          shape.kind !== 'shape',
       ).length,
     }
   })
@@ -966,10 +1037,7 @@ function appendTextBoxes(
     if (!box) continue
     const id = ++maxId
     const requestedName = box.name?.trim()
-    const name =
-      requestedName && !names.has(requestedName)
-        ? requestedName
-        : nextTextBoxName(names)
+    const name = requestedName && !names.has(requestedName) ? requestedName : nextTextBoxName(names)
     names.add(name)
     const override = normalizeTextBoxGeometry(box.box)
     const x = override ? Math.round(override.x * cx) : marginX
@@ -977,15 +1045,273 @@ function appendTextBoxes(
     const boxWidth = override ? Math.max(1, Math.round(override.w * cx)) : width
     const boxHeight = override ? Math.max(1, Math.round(override.h * cy)) : eachHeight
     const raw = blankShapeXml(id, name, box.text, x, y, boxWidth, boxHeight, 18, false)
-    const standalone = raw.replace(
-      '<p:sp>',
-      `<p:sp xmlns:a="${A_NS}" xmlns:p="${P_NS}">`,
-    )
+    const standalone = raw.replace('<p:sp>', `<p:sp xmlns:a="${A_NS}" xmlns:p="${P_NS}">`)
     const fragment = parseXml(standalone)
     if (!fragment?.documentElement) return 'xml-failed'
     const element = doc.importNode(fragment.documentElement, true)
     const txBody = directChildren(element, 'txBody')[0]
     if (txBody && box.style) applyTextStyle(doc, txBody, box.style)
+    if (extLst) spTree.insertBefore(element, extLst)
+    else spTree.appendChild(element)
+  }
+  return null
+}
+
+const SHAPE_FILL_TAGS = new Set([
+  'noFill',
+  'solidFill',
+  'gradFill',
+  'blipFill',
+  'pattFill',
+  'grpFill',
+])
+
+function normalizeShapeColor(value: string | null | undefined): string | null {
+  if (typeof value !== 'string') return null
+  const raw = value.trim().replace(/^#/, '')
+  return /^[0-9a-fA-F]{6}$/.test(raw) ? `#${raw.toUpperCase()}` : null
+}
+
+function shapeColorXml(color: string): string {
+  return color.replace(/^#/, '').toUpperCase()
+}
+
+function normalizeShapePresetValue(value: string | undefined): PptxShapePreset {
+  switch (value) {
+    case 'roundRect':
+    case 'ellipse':
+    case 'rightArrow':
+    case 'line':
+      return value
+    default:
+      return 'rect'
+  }
+}
+
+function setShapeFill(doc: Document, spPr: Element, fill: string | null): void {
+  for (const child of Array.from(spPr.children)) {
+    if (SHAPE_FILL_TAGS.has(child.localName)) spPr.removeChild(child)
+  }
+  const node = doc.createElementNS(A_NS, fill ? 'a:solidFill' : 'a:noFill')
+  if (fill) {
+    const srgb = doc.createElementNS(A_NS, 'a:srgbClr')
+    srgb.setAttribute('val', shapeColorXml(fill))
+    node.appendChild(srgb)
+  }
+  const anchor =
+    directChildren(spPr, 'prstGeom')[0] ??
+    directChildren(spPr, 'custGeom')[0] ??
+    directChildren(spPr, 'xfrm')[0]
+  if (anchor) spPr.insertBefore(node, anchor.nextSibling)
+  else spPr.insertBefore(node, spPr.firstChild)
+}
+
+function currentShapeLineColor(spPr: Element): string | null {
+  const ln = directChildren(spPr, 'ln')[0]
+  const solid = ln ? directChildren(ln, 'solidFill')[0] : undefined
+  const srgb = solid ? directChildren(solid, 'srgbClr')[0] : undefined
+  const val = srgb?.getAttribute('val')
+  if (!val || !/^[0-9a-fA-F]{6}$/.test(val)) return null
+  return `#${val.toUpperCase()}`
+}
+
+function currentShapeLineWidth(spPr: Element): number {
+  const ln = directChildren(spPr, 'ln')[0]
+  const w = Number(ln?.getAttribute('w') ?? '')
+  return Number.isFinite(w) && w > 0 ? Math.max(1, Math.round(w / 12700)) : 1
+}
+
+function setShapeLine(doc: Document, spPr: Element, line: string | null, lineWidth: number): void {
+  let ln = directChildren(spPr, 'ln')[0]
+  if (!ln) {
+    ln = doc.createElementNS(A_NS, 'a:ln')
+    const before = Array.from(spPr.children).find((el) =>
+      ['effectLst', 'effectDag', 'scene3d', 'sp3d', 'extLst'].includes(el.localName),
+    )
+    if (before) spPr.insertBefore(ln, before)
+    else spPr.appendChild(ln)
+  }
+  ln.setAttribute('w', String(Math.round(Math.max(1, Math.min(20, lineWidth)) * 12700)))
+  for (const child of Array.from(ln.children)) {
+    if (SHAPE_FILL_TAGS.has(child.localName)) ln.removeChild(child)
+  }
+  const fillNode = doc.createElementNS(A_NS, line ? 'a:solidFill' : 'a:noFill')
+  if (line) {
+    const srgb = doc.createElementNS(A_NS, 'a:srgbClr')
+    srgb.setAttribute('val', shapeColorXml(line))
+    fillNode.appendChild(srgb)
+  }
+  ln.insertBefore(fillNode, ln.firstChild)
+}
+
+function setShapeTransform(
+  doc: Document,
+  spPr: Element,
+  box: PptxTextBoxGeometry | undefined,
+  rotation: number | undefined,
+  cx: number,
+  cy: number,
+): PptxPatchReason | null {
+  if (!box && rotation === undefined) return null
+  let xfrm = directChildren(spPr, 'xfrm')[0]
+  if (!xfrm) {
+    xfrm = doc.createElementNS(A_NS, 'a:xfrm')
+    spPr.insertBefore(xfrm, spPr.firstChild)
+  }
+  if (box) {
+    const normalized = normalizeTextBoxGeometry(box)
+    if (!normalized) return 'xml-failed'
+    let off = directChildren(xfrm, 'off')[0]
+    if (!off) {
+      off = doc.createElementNS(A_NS, 'a:off')
+      xfrm.insertBefore(off, xfrm.firstChild)
+    }
+    let ext = directChildren(xfrm, 'ext')[0]
+    if (!ext) {
+      ext = doc.createElementNS(A_NS, 'a:ext')
+      xfrm.insertBefore(ext, off.nextSibling)
+    }
+    off.setAttribute('x', String(Math.round(normalized.x * cx)))
+    off.setAttribute('y', String(Math.round(normalized.y * cy)))
+    ext.setAttribute('cx', String(Math.max(1, Math.round(normalized.w * cx))))
+    ext.setAttribute('cy', String(Math.max(1, Math.round(normalized.h * cy))))
+  }
+  if (rotation !== undefined) {
+    if (!Number.isFinite(rotation)) return 'xml-failed'
+    const rounded = Math.round(Math.max(-360, Math.min(360, rotation)) * 60000)
+    if (rounded === 0) xfrm.removeAttribute('rot')
+    else xfrm.setAttribute('rot', String(rounded))
+  }
+  return null
+}
+
+function setShapePreset(doc: Document, spPr: Element, preset: PptxShapePreset): void {
+  let geom = directChildren(spPr, 'prstGeom')[0]
+  if (!geom) {
+    geom = doc.createElementNS(A_NS, 'a:prstGeom')
+    const avLst = doc.createElementNS(A_NS, 'a:avLst')
+    geom.appendChild(avLst)
+    const xfrm = directChildren(spPr, 'xfrm')[0]
+    if (xfrm) spPr.insertBefore(geom, xfrm.nextSibling)
+    else spPr.insertBefore(geom, spPr.firstChild)
+  }
+  geom.setAttribute('prst', preset)
+}
+
+function applyBasicShapeEdits(
+  doc: Document,
+  spElements: readonly Element[],
+  edits: readonly PptxSlideShapeEdit[] | undefined,
+  cx: number,
+  cy: number,
+): PptxPatchReason | null {
+  if (!edits || edits.length === 0) return null
+  for (const edit of edits) {
+    const sp = spElements[edit.sourceIndex]
+    if (!sp || directChildren(sp, 'txBody')[0]) return 'slide-missing'
+    let spPr = directChildren(sp, 'spPr')[0]
+    if (!spPr) {
+      spPr = doc.createElementNS(P_NS, 'p:spPr')
+      const nvSpPr = directChildren(sp, 'nvSpPr')[0]
+      if (nvSpPr?.nextSibling) sp.insertBefore(spPr, nvSpPr.nextSibling)
+      else sp.appendChild(spPr)
+    }
+    if (edit.preset !== undefined) setShapePreset(doc, spPr, normalizeShapePresetValue(edit.preset))
+    if (edit.fill !== undefined) setShapeFill(doc, spPr, normalizeShapeColor(edit.fill))
+    if (edit.line !== undefined || edit.lineWidth !== undefined) {
+      const lineColor =
+        edit.line !== undefined ? normalizeShapeColor(edit.line) : currentShapeLineColor(spPr)
+      const lineWidth = edit.lineWidth ?? currentShapeLineWidth(spPr)
+      setShapeLine(doc, spPr, lineColor, lineWidth)
+    }
+    const transformError = setShapeTransform(doc, spPr, edit.box, edit.rotation, cx, cy)
+    if (transformError) return transformError
+  }
+  return null
+}
+
+function applyShapeLayerMoves(
+  doc: Document,
+  spElements: readonly Element[],
+  moves: readonly PptxSlideLayerMove[] | undefined,
+): PptxPatchReason | null {
+  if (!moves || moves.length === 0) return null
+  const spTree = descendants(doc.documentElement, 'spTree')[0]
+  if (!spTree) return 'slide-missing'
+  for (const move of moves) {
+    const sp = spElements[move.sourceIndex]
+    if (!sp || directChildren(sp, 'txBody')[0]) return 'slide-missing'
+    if (move.to === 'front') {
+      const extLst = directChildren(spTree, 'extLst')[0]
+      if (extLst) spTree.insertBefore(sp, extLst)
+      else spTree.appendChild(sp)
+    } else {
+      const firstShape = Array.from(spTree.children).find(
+        (el) =>
+          el.localName !== 'nvGrpSpPr' && el.localName !== 'grpSpPr' && el.localName !== 'extLst',
+      )
+      if (firstShape && firstShape !== sp) spTree.insertBefore(sp, firstShape)
+    }
+  }
+  return null
+}
+
+function appendBasicShapes(
+  doc: Document,
+  shapes: readonly PptxNewShape[] | undefined,
+  cx: number,
+  cy: number,
+): PptxPatchReason | null {
+  if (!shapes || shapes.length === 0) return null
+  const spTree = descendants(doc.documentElement, 'spTree')[0]
+  if (!spTree) return 'slide-missing'
+  let maxId = 1
+  const names = new Set<string>()
+  for (const cNvPr of descendants(doc.documentElement, 'cNvPr')) {
+    const numeric = Number.parseInt(cNvPr.getAttribute('id') ?? '', 10)
+    if (Number.isFinite(numeric)) maxId = Math.max(maxId, numeric)
+    const name = cNvPr.getAttribute('name')
+    if (name) names.add(name)
+  }
+  const extLst = directChildren(spTree, 'extLst')[0] ?? null
+  for (let index = 0; index < shapes.length; index += 1) {
+    const shape = shapes[index]
+    if (!shape) continue
+    const id = ++maxId
+    let ordinal = 1
+    while (names.has(`形状 ${ordinal}`)) ordinal += 1
+    const requestedName = shape.name?.trim()
+    const name = requestedName && !names.has(requestedName) ? requestedName : `形状 ${ordinal}`
+    names.add(name)
+    const override = normalizeTextBoxGeometry(shape.box)
+    const x = override ? Math.round(override.x * cx) : Math.round(cx * (0.32 + index * 0.03))
+    const y = override ? Math.round(override.y * cy) : Math.round(cy * (0.3 + index * 0.05))
+    const width = override ? Math.max(1, Math.round(override.w * cx)) : Math.round(cx * 0.28)
+    const height = override ? Math.max(1, Math.round(override.h * cy)) : Math.round(cy * 0.18)
+    const preset = normalizeShapePresetValue(shape.preset)
+    const fill =
+      preset === 'line'
+        ? null
+        : shape.fill === undefined
+          ? '#E5E7EB'
+          : normalizeShapeColor(shape.fill)
+    const line = shape.line === undefined ? '#4B5563' : normalizeShapeColor(shape.line)
+    const lineWidth = Math.max(1, Math.min(20, shape.lineWidth ?? 1))
+    const rotation = Number.isFinite(shape.rotation ?? 0)
+      ? Math.max(-360, Math.min(360, shape.rotation ?? 0))
+      : 0
+    const rotAttr = rotation ? ` rot="${Math.round(rotation * 60000)}"` : ''
+    const fillXml = fill
+      ? `<a:solidFill><a:srgbClr val="${shapeColorXml(fill)}"/></a:solidFill>`
+      : '<a:noFill/>'
+    const lineXml = line
+      ? `<a:ln w="${Math.round(lineWidth * 12700)}"><a:solidFill><a:srgbClr val="${shapeColorXml(line)}"/></a:solidFill></a:ln>`
+      : '<a:ln><a:noFill/></a:ln>'
+    const raw = `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${escapeXmlText(name)}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm${rotAttr}><a:off x="${x}" y="${y}"/><a:ext cx="${width}" cy="${height}"/></a:xfrm><a:prstGeom prst="${preset}"><a:avLst/></a:prstGeom>${fillXml}${lineXml}</p:spPr></p:sp>`
+    const standalone = raw.replace('<p:sp>', `<p:sp xmlns:a="${A_NS}" xmlns:p="${P_NS}">`)
+    const fragment = parseXml(standalone)
+    if (!fragment?.documentElement) return 'xml-failed'
+    const element = doc.importNode(fragment.documentElement, true)
     if (extLst) spTree.insertBefore(element, extLst)
     else spTree.appendChild(element)
   }
@@ -1000,9 +1326,16 @@ function buildBlankSlideXml(
   titleStyle?: PptxTextStyle,
   bodyStyle?: PptxTextStyle,
   extraTextBoxes?: readonly PptxNewTextBox[],
+  extraShapes?: readonly PptxNewShape[],
 ): string | null {
   const xml = blankSlideXml(cx, cy, title, body)
-  if (!titleStyle && !bodyStyle && (!extraTextBoxes || extraTextBoxes.length === 0)) return xml
+  if (
+    !titleStyle &&
+    !bodyStyle &&
+    (!extraTextBoxes || extraTextBoxes.length === 0) &&
+    (!extraShapes || extraShapes.length === 0)
+  )
+    return xml
   const doc = parseXml(xml)
   if (!doc) return null
   const spElements = descendants(doc.documentElement, 'sp')
@@ -1017,6 +1350,8 @@ function buildBlankSlideXml(
   applyOn(1, bodyStyle)
   const appendError = appendTextBoxes(doc, extraTextBoxes, cx, cy)
   if (appendError) return null
+  const shapesError = appendBasicShapes(doc, extraShapes, cx, cy)
+  if (shapesError) return null
   return serializeXml(doc, xml)
 }
 
@@ -1031,8 +1366,8 @@ function applySlideEdits(
 ): PptxPatchReason | null {
   const textEdits = plan.textEdits
   const cellEdits = plan.cellEdits
+  const spElements = descendants(doc.documentElement, 'sp')
   if (textEdits && textEdits.length > 0) {
-    const spElements = descendants(doc.documentElement, 'sp')
     for (const edit of textEdits) {
       const sp = spElements[edit.sourceIndex]
       if (!sp) return 'slide-missing'
@@ -1043,7 +1378,6 @@ function applySlideEdits(
     }
   }
   if (plan.boxEdits && plan.boxEdits.length > 0) {
-    const spElements = descendants(doc.documentElement, 'sp')
     for (const edit of plan.boxEdits) {
       const sp = spElements[edit.sourceIndex]
       if (!sp || !directChildren(sp, 'txBody')[0]) return 'slide-missing'
@@ -1051,6 +1385,10 @@ function applySlideEdits(
       if (error) return error
     }
   }
+  const shapeEditError = applyBasicShapeEdits(doc, spElements, plan.shapeEdits, cx, cy)
+  if (shapeEditError) return shapeEditError
+  const layerError = applyShapeLayerMoves(doc, spElements, plan.shapeLayerMoves)
+  if (layerError) return layerError
   if (cellEdits && cellEdits.length > 0) {
     const frames = descendants(doc.documentElement, 'graphicFrame')
     for (const edit of cellEdits) {
@@ -1067,16 +1405,24 @@ function applySlideEdits(
       rewriteParagraphTexts(doc, txBody, edit.text)
     }
   }
+  const toRemove: Element[] = []
   if (plan.deletedTextSources && plan.deletedTextSources.length > 0) {
-    const spElements = descendants(doc.documentElement, 'sp')
-    const toRemove: Element[] = []
     for (const sourceIndex of new Set(plan.deletedTextSources)) {
       const sp = spElements[sourceIndex]
       if (!sp || !directChildren(sp, 'txBody')[0]) return 'slide-missing'
       toRemove.push(sp)
     }
-    for (const sp of toRemove) sp.parentNode?.removeChild(sp)
   }
+  if (plan.deletedShapeSources && plan.deletedShapeSources.length > 0) {
+    for (const sourceIndex of new Set(plan.deletedShapeSources)) {
+      const sp = spElements[sourceIndex]
+      if (!sp || directChildren(sp, 'txBody')[0]) return 'slide-missing'
+      toRemove.push(sp)
+    }
+  }
+  for (const sp of toRemove) sp.parentNode?.removeChild(sp)
+  const appendShapeError = appendBasicShapes(doc, plan.addedShapes, cx, cy)
+  if (appendShapeError) return appendShapeError
   const appendError = appendTextBoxes(doc, plan.addedTextBoxes, cx, cy)
   if (appendError) return appendError
   if (imageOps) {
@@ -1149,7 +1495,9 @@ function relativePartTarget(fromDir: string, targetPath: string): string {
   const to = targetPath.split('/').filter(Boolean)
   let common = 0
   while (common < from.length && common < to.length && from[common] === to[common]) common += 1
-  return [...Array.from({ length: from.length - common }, () => '..'), ...to.slice(common)].join('/')
+  return [...Array.from({ length: from.length - common }, () => '..'), ...to.slice(common)].join(
+    '/',
+  )
 }
 
 function addNotesRelationship(raw: string | undefined, notesPath: string): string | null {
@@ -1338,6 +1686,7 @@ async function patchPptxDeck(
         spec.titleStyle,
         spec.bodyStyle,
         spec.extraTextBoxes,
+        spec.extraShapes,
       )
       if (!xml) return { changed: 0, reason: 'xml-failed' }
       let relsXml = blankLayoutRels
@@ -1373,6 +1722,7 @@ async function patchPptxDeck(
       outputPaths.add(path)
       added += 1
       contentEdits += spec.extraTextBoxes?.length ?? 0
+      contentEdits += spec.extraShapes?.length ?? 0
       continue
     }
     const source = originalByIndex.get(spec.sourceIndex)
@@ -1385,21 +1735,26 @@ async function patchPptxDeck(
       (spec.imageBoxEdits?.length ?? 0) +
       (spec.deletedImageSources?.length ?? 0) +
       (spec.addedImages?.length ?? 0)
+    const shapeEditCount =
+      (spec.shapeEdits?.length ?? 0) +
+      (spec.deletedShapeSources?.length ?? 0) +
+      (spec.addedShapes?.length ?? 0) +
+      (spec.shapeLayerMoves?.length ?? 0)
     const editCount =
       (spec.textEdits?.length ?? 0) +
       (spec.cellEdits?.length ?? 0) +
       (spec.boxEdits?.length ?? 0) +
       (spec.deletedTextSources?.length ?? 0) +
       (spec.addedTextBoxes?.length ?? 0) +
-      imageEditCount
+      imageEditCount +
+      shapeEditCount
     const targetPath =
       spec.kind === 'keep' ? source.slidePath : `ppt/slides/slide${nextSlideNum++}.xml`
     let relsXml: string | undefined =
       spec.kind === 'copy'
         ? filterCopySlideRels(originalRelsByIndex.get(spec.sourceIndex))
         : undefined
-    let workingRels: string | undefined =
-      relsXml ?? originalRelsByIndex.get(spec.sourceIndex)
+    let workingRels: string | undefined = relsXml ?? originalRelsByIndex.get(spec.sourceIndex)
     if (spec.kind === 'keep') {
       if (outputPaths.has(source.slidePath)) return { changed: 0, reason: 'deck-failed' }
       if (spec.notes !== undefined) {

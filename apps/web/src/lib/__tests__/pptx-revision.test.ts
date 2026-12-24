@@ -98,6 +98,41 @@ async function makePptx(): Promise<ArrayBuffer> {
   return zip.generateAsync({ type: 'arraybuffer' })
 }
 
+function basicShapeXml(): string {
+  return `<p:sp>
+    <p:nvSpPr><p:cNvPr id="5" name="椭圆色块"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>
+    <p:spPr>
+      <a:xfrm rot="1800000"><a:off x="2000000" y="1500000"/><a:ext cx="3000000" cy="2000000"/></a:xfrm>
+      <a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom>
+      <a:solidFill><a:srgbClr val="FFE4B5"/></a:solidFill>
+      <a:ln w="25400"><a:solidFill><a:srgbClr val="2563EB"/></a:solidFill></a:ln>
+    </p:spPr>
+  </p:sp>`
+}
+
+async function makeShapePptx(): Promise<ArrayBuffer> {
+  const zip = new JSZip()
+  zip.file(
+    'ppt/presentation.xml',
+    `<p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"
+      xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+      <p:sldIdLst><p:sldId id="256" r:id="rId1"/></p:sldIdLst>
+      <p:sldSz cx="12192000" cy="6858000"/>
+    </p:presentation>`,
+  )
+  zip.file(
+    'ppt/_rels/presentation.xml.rels',
+    `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+      <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide1.xml"/>
+    </Relationships>`,
+  )
+  zip.file(
+    'ppt/slides/slide1.xml',
+    slideXml(`${textShapeXml(2, '标题 1', '形状页', 3200)}${basicShapeXml()}`),
+  )
+  return zip.generateAsync({ type: 'arraybuffer' })
+}
+
 async function makeStructuralPptx(): Promise<ArrayBuffer> {
   const zip = new JSZip()
   zip.file(
@@ -126,7 +161,10 @@ async function makeStructuralPptx(): Promise<ArrayBuffer> {
       <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/presProps" Target="presProps.xml"/>
     </Relationships>`,
   )
-  zip.file('ppt/presProps.xml', '<p:presentationPr xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"/>')
+  zip.file(
+    'ppt/presProps.xml',
+    '<p:presentationPr xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"/>',
+  )
   zip.file(
     'ppt/slides/slide1.xml',
     slideXml(`${textShapeXml(2, '标题 1', '旧标题', 3600)}${textShapeXml(3, '正文 1', '旧正文')}`),
@@ -139,7 +177,10 @@ async function makeStructuralPptx(): Promise<ArrayBuffer> {
     </Relationships>`,
   )
   zip.file('ppt/slides/slide2.xml', slideXml(textShapeXml(2, '正文 1', '第二页内容')))
-  zip.file('ppt/notesSlides/notesSlide1.xml', '<p:notes xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"/>')
+  zip.file(
+    'ppt/notesSlides/notesSlide1.xml',
+    '<p:notes xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"/>',
+  )
   return zip.generateAsync({ type: 'arraybuffer' })
 }
 
@@ -429,8 +470,14 @@ describe('pptx-revision', () => {
       sizePt: 36,
     })
     expect(copiedTitle.paragraphs[0]?.align).toBe('center')
-    expect(deck.slides[1]?.shapes[0]?.kind === 'text' && deck.slides[1].shapes[0].paragraphs[0]?.runs[0]?.text).toBe('第二页内容')
-    expect(deck.slides[2]?.shapes[0]?.kind === 'text' && deck.slides[2].shapes[0].paragraphs[0]?.runs[0]?.text).toBe('旧标题')
+    expect(
+      deck.slides[1]?.shapes[0]?.kind === 'text' &&
+        deck.slides[1].shapes[0].paragraphs[0]?.runs[0]?.text,
+    ).toBe('第二页内容')
+    expect(
+      deck.slides[2]?.shapes[0]?.kind === 'text' &&
+        deck.slides[2].shapes[0].paragraphs[0]?.runs[0]?.text,
+    ).toBe('旧标题')
 
     const zip = await JSZip.loadAsync(result.bytes!)
     const presXml = await zip.file('ppt/presentation.xml')!.async('string')
@@ -440,11 +487,7 @@ describe('pptx-revision', () => {
       const rel = new RegExp(`<Relationship[^>]*Id="${rid}"[^>]*Target="([^"]+)"`).exec(presRels)
       return rel?.[1]
     })
-    expect(orderedTargets).toEqual([
-      'slides/slide3.xml',
-      'slides/slide2.xml',
-      'slides/slide1.xml',
-    ])
+    expect(orderedTargets).toEqual(['slides/slide3.xml', 'slides/slide2.xml', 'slides/slide1.xml'])
     expect(presRels).toContain('Target="slides/slide3.xml"')
     expect(presRels).toContain('Target="presProps.xml"')
     const copyRels = await zip.file('ppt/slides/_rels/slide3.xml.rels')!.async('string')
@@ -485,7 +528,10 @@ describe('pptx-revision', () => {
     if (body?.kind !== 'text') return
     expect(body.paragraphs.map((p) => p.runs[0]?.text)).toEqual(['第一行', '第二行'])
     expect(body.paragraphs[0]?.runs[0]?.sizePt).toBe(20)
-    expect(deck.slides[1]?.shapes[0]?.kind === 'text' && deck.slides[1].shapes[0].paragraphs[0]?.runs[0]?.text).toBe('第二页内容')
+    expect(
+      deck.slides[1]?.shapes[0]?.kind === 'text' &&
+        deck.slides[1].shapes[0].paragraphs[0]?.runs[0]?.text,
+    ).toBe('第二页内容')
 
     const zip = await JSZip.loadAsync(result.bytes!)
     expect(zip.file('ppt/slides/slide1.xml')).toBeNull()
@@ -571,10 +617,9 @@ describe('pptx-revision', () => {
 
     const secondShapes = deck.slides[1]?.shapes ?? []
     expect(secondShapes).toHaveLength(3)
-    expect(
-      secondShapes[2]?.kind === 'text' &&
-        secondShapes[2].paragraphs[0]?.runs[0]?.text,
-    ).toBe('额外文本框')
+    expect(secondShapes[2]?.kind === 'text' && secondShapes[2].paragraphs[0]?.runs[0]?.text).toBe(
+      '额外文本框',
+    )
     const extra = secondShapes[2]
     if (extra?.kind !== 'text') return
     expect(extra.paragraphs[0]?.runs[0]).toMatchObject({
@@ -604,9 +649,7 @@ describe('pptx-revision', () => {
           kind: 'keep',
           sourceIndex: 1,
           boxEdits: [{ sourceIndex: 0, box: { x: 0.12, y: 0.18, w: 0.55, h: 0.25 } }],
-          addedTextBoxes: [
-            { text: '定位文本框', box: { x: 0.2, y: 0.62, w: 0.5, h: 0.12 } },
-          ],
+          addedTextBoxes: [{ text: '定位文本框', box: { x: 0.2, y: 0.62, w: 0.5, h: 0.12 } }],
         },
         { kind: 'keep', sourceIndex: 2 },
       ],
@@ -696,9 +739,7 @@ describe('pptx-revision', () => {
     expect(revisedDeck.slides[0]?.notes).toBe('修订备注 第二段')
     expect(revisedDeck.slides[1]?.notes).toBe('第二页新增备注')
     const revisedZip = await JSZip.loadAsync(revised.bytes!)
-    const revisedNotes = await revisedZip
-      .file('ppt/notesSlides/notesSlide1.xml')!
-      .async('string')
+    const revisedNotes = await revisedZip.file('ppt/notesSlides/notesSlide1.xml')!.async('string')
     expect(revisedNotes).toContain('sz="1200"')
     expect(revisedNotes).toContain('修订备注')
 
@@ -844,6 +885,154 @@ describe('pptx-revision', () => {
     expect(zip.file('ppt/slides/slide2.xml')).toBeTruthy()
     expect(zip.file('ppt/slides/_rels/slide2.xml.rels')).toBeTruthy()
     expect(zip.file('ppt/media/image2.png')).toBeTruthy()
+  })
+
+  it('解析基础形状的几何、填充、边框与旋转并进入可编辑种子', async () => {
+    const original = await makeShapePptx()
+    const deck = await parsePptxVisual(original)
+    const shapes = deck.slides[0]?.shapes.filter((shape) => shape.kind === 'shape') ?? []
+    expect(shapes).toHaveLength(1)
+    const shape = shapes[0]
+    expect(shape?.kind).toBe('shape')
+    if (shape?.kind !== 'shape') return
+    expect(shape.preset).toBe('ellipse')
+    expect(shape.name).toBe('椭圆色块')
+    expect(shape.fill?.toLowerCase()).toBe('#ffe4b5')
+    expect(shape.line?.toLowerCase()).toBe('#2563eb')
+    expect(shape.lineWidth).toBe(2)
+    expect(shape.rotation).toBe(30)
+    expect(shape.x).toBeCloseTo(2_000_000 / 12_192_000, 3)
+    expect(shape.w).toBeCloseTo(3_000_000 / 12_192_000, 3)
+
+    const seed = await extractPptxEditorSeed(original)
+    expect(seed.slides[0]?.shapes).toHaveLength(1)
+    expect(seed.slides[0]?.shapes[0]).toMatchObject({
+      sourceIndex: 1,
+      preset: 'ellipse',
+      name: '椭圆色块',
+      rotation: 30,
+      lineWidth: 2,
+    })
+    expect(seed.slides[0]?.shapes[0]?.fill?.toLowerCase()).toBe('#ffe4b5')
+    expect(seed.slides[0]?.otherShapeCount).toBe(0)
+  })
+
+  it('写回形状样式、位置旋转，支持新增形状与置底层级', async () => {
+    const original = await makeShapePptx()
+    const result = await patchPptxEdits(original, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          shapeEdits: [
+            {
+              sourceIndex: 1,
+              preset: 'roundRect',
+              fill: '#22C55E',
+              line: '#111827',
+              lineWidth: 3,
+              rotation: -15,
+              box: { x: 0.1, y: 0.2, w: 0.3, h: 0.4 },
+            },
+          ],
+          addedShapes: [
+            {
+              preset: 'rightArrow',
+              name: '新箭头',
+              fill: '#F59E0B',
+              line: '#DC2626',
+              lineWidth: 2,
+              rotation: 0,
+              box: { x: 0.55, y: 0.6, w: 0.3, h: 0.15 },
+            },
+          ],
+          shapeLayerMoves: [{ sourceIndex: 1, to: 'back' }],
+        },
+      ],
+    })
+    expect(result.reason).toBeUndefined()
+    expect(result.bytes).toBeTruthy()
+    expect(result.changed).toBeGreaterThanOrEqual(2)
+
+    const deck = await parsePptxVisual(result.bytes!.buffer as ArrayBuffer)
+    const shapes = deck.slides[0]?.shapes.filter((shape) => shape.kind === 'shape') ?? []
+    expect(shapes).toHaveLength(2)
+    const edited = shapes.find((shape) => shape.kind === 'shape' && shape.name === '椭圆色块')
+    expect(edited?.kind).toBe('shape')
+    if (edited?.kind !== 'shape') return
+    expect(edited.preset).toBe('roundRect')
+    expect(edited.fill?.toLowerCase()).toBe('#22c55e')
+    expect(edited.line?.toLowerCase()).toBe('#111827')
+    expect(edited.lineWidth).toBe(3)
+    expect(edited.rotation).toBe(-15)
+    expect(edited.x).toBeCloseTo(0.1, 3)
+    expect(edited.y).toBeCloseTo(0.2, 3)
+    expect(edited.w).toBeCloseTo(0.3, 3)
+    expect(edited.h).toBeCloseTo(0.4, 3)
+
+    const added = shapes.find((shape) => shape.kind === 'shape' && shape.name === '新箭头')
+    expect(added?.kind).toBe('shape')
+    if (added?.kind !== 'shape') return
+    expect(added.preset).toBe('rightArrow')
+    expect(added.fill?.toLowerCase()).toBe('#f59e0b')
+    expect(added.line?.toLowerCase()).toBe('#dc2626')
+    expect(added.x).toBeCloseTo(0.55, 3)
+    expect(added.h).toBeCloseTo(0.15, 3)
+
+    const zip = await JSZip.loadAsync(result.bytes!)
+    const slide = await zip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(slide.indexOf('椭圆色块')).toBeLessThan(slide.indexOf('标题 1'))
+    expect(slide.indexOf('标题 1')).toBeLessThan(slide.indexOf('新箭头'))
+  })
+
+  it('删除原有形状并在空白幻灯片追加形状，可完整往返读写', async () => {
+    const original = await makeShapePptx()
+    const removed = await patchPptxEdits(original, {
+      deck: [{ kind: 'keep', sourceIndex: 1, deletedShapeSources: [1] }],
+    })
+    expect(removed.reason).toBeUndefined()
+    const removedDeck = await parsePptxVisual(removed.bytes!.buffer as ArrayBuffer)
+    expect(removedDeck.slides[0]?.shapes.filter((shape) => shape.kind === 'shape')).toHaveLength(0)
+    const removedZip = await JSZip.loadAsync(removed.bytes!)
+    expect(await removedZip.file('ppt/slides/slide1.xml')!.async('string')).not.toContain(
+      '椭圆色块',
+    )
+
+    const blankResult = await patchPptxEdits(original, {
+      deck: [
+        { kind: 'keep', sourceIndex: 1 },
+        {
+          kind: 'blank',
+          title: '形状新页',
+          body: '',
+          extraShapes: [
+            {
+              preset: 'ellipse',
+              name: '新圆形',
+              fill: '#DBEAFE',
+              line: '#2563EB',
+              lineWidth: 4,
+              rotation: 20,
+              box: { x: 0.15, y: 0.25, w: 0.25, h: 0.3 },
+            },
+          ],
+        },
+      ],
+    })
+    expect(blankResult.reason).toBeUndefined()
+    const blankDeck = await parsePptxVisual(blankResult.bytes!.buffer as ArrayBuffer)
+    expect(blankDeck.slides).toHaveLength(2)
+    const newShapes = blankDeck.slides[1]?.shapes.filter((shape) => shape.kind === 'shape') ?? []
+    expect(newShapes).toHaveLength(1)
+    const added = newShapes[0]
+    expect(added?.kind).toBe('shape')
+    if (added?.kind !== 'shape') return
+    expect(added.preset).toBe('ellipse')
+    expect(added.name).toBe('新圆形')
+    expect(added.fill?.toLowerCase()).toBe('#dbeafe')
+    expect(added.line?.toLowerCase()).toBe('#2563eb')
+    expect(added.lineWidth).toBe(4)
+    expect(added.rotation).toBe(20)
   })
 
   it('非法图片内容与不存在的图片序号返回可读原因', async () => {

@@ -980,6 +980,13 @@ export interface LearnDevelopCourseCard {
   price?: number | null
 }
 
+/** 底部整行入口(可选;承载小程序「学习排行榜」这类整行卡) */
+export interface LearnDevelopFooterEntry {
+  iconUri: string
+  label: string
+  onPress: () => void
+}
+
 /** 课程区四态 */
 type LearnDevelopCourseSection = 'loading' | 'error' | 'empty' | 'ready'
 
@@ -1012,6 +1019,8 @@ export interface LearnDevelopScreenProps {
   coursesEmptyLabel?: string
   /** 点击课程 */
   onCoursePress?: (id: string) => void
+  /** 底部整行入口(可选;不传不渲染,RN 现有布局不变) */
+  footerEntry?: LearnDevelopFooterEntry
 }
 
 export interface SubPackageEntry {

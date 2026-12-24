@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { publishArtifact } from '../src/services/relay-magpie-artifacts.js'
+import { artifactData, publishArtifact } from '../src/services/relay-magpie-artifacts.js'
 import { callArtifactsMcpTool } from '../src/services/relay-magpie-artifacts-mcp.js'
 
 let root = ''
@@ -59,10 +59,7 @@ describe('artifact_data db access rules and as_level simulation', () => {
       expect((err as Error).message).toContain(contains)
     }
     await bad({ rules: [{ path: 'votes', read: 'superuser' }] }, "isn't a level")
-    await bad(
-      { rules: [{ path: 'votes' }, { path: '/votes' }] },
-      'a second rule for "/votes"',
-    )
+    await bad({ rules: [{ path: 'votes' }, { path: '/votes' }] }, 'a second rule for "/votes"')
     await bad(
       { rules: [{ path: '{self}' }] },
       '{self} is the last segment of a path below a prefix',
@@ -224,6 +221,34 @@ describe('artifact_data db access rules and as_level simulation', () => {
       as_level: 'owner',
     })
     expect(ownerVault.res.isError).not.toBe(true)
+  })
+
+  it('filters meta document versions by the viewer read rules', async () => {
+    const id = await newArtifact({
+      rules: [
+        { path: 'votes', read: 'view', write: 'interact' },
+        { path: 'staff', read: 'admin', write: 'admin' },
+      ],
+    })
+    await writeDoc(id, 'votes/v1', { n: 1 })
+    await writeDoc(id, 'staff/s1', { n: 1 })
+
+    const asViewer = (await artifactData(id, 'meta', {}, process.env, undefined, {
+      id: 'alice',
+      level: 'view',
+      agent: false,
+    })) as { docs: Record<string, unknown> }
+    expect(Object.keys(asViewer.docs)).toEqual(['votes/v1'])
+
+    const asAdmin = (await artifactData(id, 'meta', {}, process.env, undefined, {
+      id: 'alice',
+      level: 'admin',
+      agent: false,
+    })) as { docs: Record<string, unknown> }
+    expect(Object.keys(asAdmin.docs).sort()).toEqual(['staff/s1', 'votes/v1'])
+
+    const asOwner = (await artifactData(id, 'meta', {})) as { docs: Record<string, unknown> }
+    expect(Object.keys(asOwner.docs).sort()).toEqual(['staff/s1', 'votes/v1'])
   })
 
   it('applies custom {self} rules only to the matching viewer subtree', async () => {

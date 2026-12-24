@@ -456,6 +456,28 @@ jobs:
           printf 'APPLE_API_KEY_PATH=%s\n' "$TARGET" >> "$GITHUB_ENV"
           echo "已落盘 .p8 到 $TARGET(权限 600;内容不打印)"
 
+      - name: Normalize Tauri updater signing key
+        shell: bash
+        env:
+          RAW_TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.DESKTOP_TAURI_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          RAW="$RAW_TAURI_SIGNING_PRIVATE_KEY"
+          if [ -z "$RAW" ]; then
+            echo '::warning::DESKTOP_TAURI_PRIVATE_KEY 未配置，跳过归一化'
+            exit 0
+          fi
+          if printf '%s' "$RAW" | grep -q 'untrusted comment:'; then
+            # 仓库 secret 可能是原始 minisign 私钥文本；Tauri 要求单行 base64。
+            NORMALIZED="$(printf '%s' "$RAW" | base64 | tr -d '\r\n')"
+            echo 'Tauri 更新私钥为原始 minisign 文本，已按 Tauri 要求转为单行 base64'
+          else
+            NORMALIZED="$(printf '%s' "$RAW" | tr -d '\r\n')"
+            echo 'Tauri 更新私钥已是单行 base64 形态'
+          fi
+          echo "::add-mask::$NORMALIZED"
+          printf 'TAURI_SIGNING_PRIVATE_KEY=%s\n' "$NORMALIZED" >> "$GITHUB_ENV"
+
       - name: Build & Release
         id: tauri
         uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0
@@ -471,7 +493,6 @@ jobs:
         # 即:打包失败=红,产物收集漏项=由兜底腿补传,两者不再混为一谈。新增 target 时必须同步改 Verify 的期望表。
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.DESKTOP_TAURI_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.DESKTOP_TAURI_KEY_PASSWORD }}
         with:
           # 2026-09-17:纯 Rust 化后无 node_modules,tauri-action 默认 `npm run tauri` 会失败——
@@ -679,7 +700,6 @@ jobs:
         if: runner.os == 'Windows' && env.SIGNPATH_CONFIGURED == 'true'
         shell: pwsh
         env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.DESKTOP_TAURI_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.DESKTOP_TAURI_KEY_PASSWORD }}
           # 期望的签名者主体子串。SignPath Foundation 的证书主体是 "SignPath Foundation";
           # 若将来换成自有 EV 证书,改这个 secret 即可,无需改 workflow。
@@ -812,7 +832,6 @@ jobs:
           IN_API_KEY: ${{ secrets.APPLE_API_KEY }}
           IN_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
           EXPECTED_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.DESKTOP_TAURI_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.DESKTOP_TAURI_KEY_PASSWORD }}
         run: |
           set -euo pipefail
@@ -1054,7 +1073,6 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.DESKTOP_TAURI_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.DESKTOP_TAURI_KEY_PASSWORD }}
         run: |
           TAG="${{ inputs.tag || github.ref_name }}"

@@ -11,7 +11,9 @@ import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import {
   ArtifactError,
   artifactContentType,
+  htmlFragment,
   openArtifactFile,
+  pageTitle,
   readArtifactMeta,
 } from '../services/relay-magpie-artifacts.js'
 import {
@@ -323,8 +325,9 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
         file.filePath === 'index.html'
       let body = bytes
       if (isHtml) {
-        let html = rewriteSharedHtml(bytes.toString('utf8'), share.id)
+        const rawHtml = rewriteSharedHtml(bytes.toString('utf8'), share.id)
         const meta = await readArtifactMeta(share.artifactId)
+        let html = htmlFragment(rawHtml, meta.title || pageTitle(rawHtml) || share.artifactId)
         html = injectArtifactRuntime(
           html,
           await sharedPageRuntimeConfig(

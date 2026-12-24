@@ -69,7 +69,19 @@ export interface PptxTableShape extends PptxBox {
   readonly cellTexts?: readonly (readonly string[])[]
 }
 
-export type PptxVisualShape = PptxTextShape | PptxImageShape | PptxTableShape
+export type PptxShapePreset = 'rect' | 'roundRect' | 'ellipse' | 'rightArrow' | 'line'
+
+export interface PptxBasicShape extends PptxBox {
+  readonly kind: 'shape'
+  /** 该形状在幻灯片 XML 中第几个 `<p:sp>`(0 基),用于编辑写回时精确定位。 */
+  readonly sourceIndex?: number
+  readonly preset: PptxShapePreset
+  readonly fill?: string
+  readonly line?: string
+  readonly lineWidth?: number
+}
+
+export type PptxVisualShape = PptxTextShape | PptxImageShape | PptxTableShape | PptxBasicShape
 
 export interface PptxVisualSlide {
   readonly index: number
@@ -607,6 +619,49 @@ async function parseTextShape(
   }
 }
 
+function normalizeShapePreset(value: string | null | undefined): PptxShapePreset {
+  switch (value) {
+    case 'roundRect':
+      return 'roundRect'
+    case 'ellipse':
+      return 'ellipse'
+    case 'rightArrow':
+      return 'rightArrow'
+    case 'line':
+    case 'straightConnector1':
+      return 'line'
+    default:
+      return 'rect'
+  }
+}
+
+async function parseBasicShape(
+  sp: Element,
+  cx: number,
+  cy: number,
+  context: ColorContext = DEFAULT_COLOR_CONTEXT,
+  zip?: JSZip,
+  rels?: Map<string, RelTarget>,
+): Promise<PptxBasicShape | null> {
+  // 带文本体的空文本框仍属于文本框，不能因为暂无文字就回落成基础形状。
+  if (firstKid(sp, 'txBody')) return null
+  const spPr = firstKid(sp, 'spPr')
+  const raw = readBox(spPr)
+  const box = raw ? toBox(raw, cx, cy) : null
+  if (!box) return null
+  const preset = normalizeShapePreset(firstDesc(spPr, 'prstGeom')?.getAttribute('prst'))
+  const fill = await fillOf(spPr, context, zip, rels)
+  return {
+    kind: 'shape',
+    ...box,
+    name: shapeName(sp),
+    rotation: rotationOf(spPr),
+    preset,
+    fill,
+    ...lineStyle(spPr, context),
+  }
+}
+
 function mimeOfPath(path: string): string {
   return imageMimeOfFile(path, 'image/png')
 }
@@ -809,7 +864,8 @@ export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDe
     for (let spIndex = 0; spIndex < spElements.length; spIndex += 1) {
       const sp = spElements[spIndex]
       if (!sp) continue
-      const shape = await parseTextShape(sp, placeholderMap, cx, cy, colorContext, zip, rels)
+      const textShape = await parseTextShape(sp, placeholderMap, cx, cy, colorContext, zip, rels)
+      const shape = textShape ?? (await parseBasicShape(sp, cx, cy, colorContext, zip, rels))
       if (shape) shapes.push({ ...shape, sourceIndex: spIndex })
     }
     const picElements = descendants(slideDoc.documentElement, 'pic')

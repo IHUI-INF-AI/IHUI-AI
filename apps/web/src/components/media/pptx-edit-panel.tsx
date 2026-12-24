@@ -40,15 +40,21 @@ import {
   type PptxEditorSeed,
   type PptxEditorReason,
   type PptxEditableImage,
+  type PptxEditableShape,
   type PptxEditableTable,
   type PptxEditableTableCell,
   type PptxEditableTextBlock,
   type PptxNewImage,
+  type PptxNewShape,
   type PptxPatchReason,
+  type PptxShapeLayerMove,
+  type PptxShapePreset,
   type PptxSlideBoxEdit,
   type PptxSlideCellEdit,
   type PptxSlideImageBoxEdit,
   type PptxSlideImageEdit,
+  type PptxSlideLayerMove,
+  type PptxSlideShapeEdit,
   type PptxSlideTextEdit,
   type PptxTableCellEdit,
   type PptxTextBoxGeometry,
@@ -114,6 +120,80 @@ interface UiImage extends PptxEditableImage {
   readonly added?: boolean
 }
 
+interface UiShape extends PptxEditableShape {
+  /** 用户在编辑面板中新增的形状，写回时追加到幻灯片末尾。 */
+  readonly added?: boolean
+}
+
+const SHAPE_PRESET_OPTIONS: readonly {
+  readonly value: PptxShapePreset
+  readonly label: string
+}[] = [
+  { value: 'rect', label: '矩形' },
+  { value: 'roundRect', label: '圆角矩形' },
+  { value: 'ellipse', label: '椭圆' },
+  { value: 'rightArrow', label: '右箭头' },
+  { value: 'line', label: '直线' },
+]
+
+const SHAPE_FILL_OPTIONS: readonly { readonly value: string; readonly label: string }[] = [
+  { value: '', label: '无填充' },
+  { value: '#E5E7EB', label: '浅灰' },
+  { value: '#DBEAFE', label: '浅蓝' },
+  { value: '#DCFCE7', label: '浅绿' },
+  { value: '#FEF3C7', label: '浅黄' },
+  { value: '#FEE2E2', label: '浅红' },
+  { value: '#3B82F6', label: '蓝色' },
+  { value: '#22C55E', label: '绿色' },
+  { value: '#F59E0B', label: '橙色' },
+  { value: '#EF4444', label: '红色' },
+  { value: '#111827', label: '深灰' },
+]
+
+const SHAPE_LINE_OPTIONS: readonly { readonly value: string; readonly label: string }[] = [
+  { value: '', label: '无边框' },
+  { value: '#4B5563', label: '深灰' },
+  { value: '#2563EB', label: '蓝色' },
+  { value: '#16A34A', label: '绿色' },
+  { value: '#D97706', label: '橙色' },
+  { value: '#DC2626', label: '红色' },
+  { value: '#111827', label: '近黑' },
+]
+
+const SHAPE_LINE_WIDTH_OPTIONS = [0.5, 1, 2, 3, 4, 6] as const
+
+function shapeDraftBase(shape: UiShape): ShapeDraftState {
+  return {
+    preset: shape.preset,
+    fill: shape.fill ?? '',
+    line: shape.line ?? '',
+    lineWidth: shape.lineWidth > 0 ? shape.lineWidth : 1,
+    rotation: shape.rotation,
+    box: shape.box,
+    layer: null,
+  }
+}
+
+function colorOptionsWith(
+  options: readonly { readonly value: string; readonly label: string }[],
+  current: string,
+): readonly { readonly value: string; readonly label: string }[] {
+  if (!current || options.some((option) => option.value.toLowerCase() === current.toLowerCase())) {
+    return options
+  }
+  return [...options, { value: current, label: '当前颜色' }]
+}
+
+interface ShapeDraftState {
+  readonly preset: PptxShapePreset
+  readonly fill: string
+  readonly line: string
+  readonly lineWidth: number
+  readonly rotation: number
+  readonly box: PptxTextBoxGeometry
+  readonly layer: PptxShapeLayerMove | null
+}
+
 interface UiSlide {
   readonly key: string
   readonly originIndex?: number
@@ -123,6 +203,7 @@ interface UiSlide {
   readonly blocks: readonly UiTextBlock[]
   readonly tables: readonly UiTable[]
   readonly images: readonly UiImage[]
+  readonly shapes: readonly UiShape[]
   readonly notes: string | null
   readonly otherShapeCount: number
 }
@@ -154,6 +235,10 @@ function uiSlidesFromSeed(seed: PptxEditorSeed): UiSlide[] {
       id: `${key}:image:${image.sourceIndex}`,
       patchSrc: image.src,
     }))
+    const shapes: UiShape[] = slide.shapes.map((shape) => ({
+      ...shape,
+      id: `${key}:shape:${shape.sourceIndex}`,
+    }))
     return {
       key,
       originIndex: slide.index,
@@ -162,6 +247,7 @@ function uiSlidesFromSeed(seed: PptxEditorSeed): UiSlide[] {
       blocks,
       tables,
       images,
+      shapes,
       notes: slide.notes,
       otherShapeCount: slide.otherShapeCount,
     }
@@ -198,9 +284,30 @@ function deletedImageSourcesOf(seed: PptxEditorSeed | null, slide: UiSlide): num
   const remaining = new Set(
     slide.images.filter((image) => !image.added).map((image) => image.sourceIndex),
   )
-  return originalImageSourcesForSlide(seed, slide).filter((sourceIndex) => !remaining.has(sourceIndex))
+  return originalImageSourcesForSlide(seed, slide).filter(
+    (sourceIndex) => !remaining.has(sourceIndex),
+  )
 }
 
+function originalShapeSourcesForSlide(
+  seed: PptxEditorSeed | null,
+  slide: UiSlide,
+): readonly number[] {
+  if (!seed || slide.blank) return []
+  const sourceIndex = slide.copyOfIndex ?? slide.originIndex
+  const sourceSlide = seed.slides.find((item) => item.index === sourceIndex)
+  return sourceSlide?.shapes.map((shape) => shape.sourceIndex) ?? []
+}
+
+function deletedShapeSourcesOf(seed: PptxEditorSeed | null, slide: UiSlide): number[] {
+  if (!seed || slide.blank) return []
+  const remaining = new Set(
+    slide.shapes.filter((shape) => !shape.added).map((shape) => shape.sourceIndex),
+  )
+  return originalShapeSourcesForSlide(seed, slide).filter(
+    (sourceIndex) => !remaining.has(sourceIndex),
+  )
+}
 
 function safeHexColor(value: string): string {
   return /^#[0-9a-fA-F]{6}$/.test(value) ? value.toLowerCase() : '#111827'
@@ -316,7 +423,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
   const [styleDrafts, setStyleDrafts] = React.useState<Record<string, PptxTextStyleState>>({})
   const [boxDrafts, setBoxDrafts] = React.useState<Record<string, PptxTextBoxGeometry>>({})
   const [imageDrafts, setImageDrafts] = React.useState<Record<string, string>>({})
-  const [imageBoxDrafts, setImageBoxDrafts] = React.useState<Record<string, PptxTextBoxGeometry>>({})
+  const [imageBoxDrafts, setImageBoxDrafts] = React.useState<Record<string, PptxTextBoxGeometry>>(
+    {},
+  )
+  const [shapeDrafts, setShapeDrafts] = React.useState<Record<string, ShapeDraftState>>({})
   const [notesDrafts, setNotesDrafts] = React.useState<Record<string, string>>({})
   const [activeSlideKey, setActiveSlideKey] = React.useState<string>('')
   const [loading, setLoading] = React.useState(true)
@@ -325,6 +435,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
   const nextSlideKey = React.useRef(1)
   const nextBlockSource = React.useRef(1000)
   const nextImageSource = React.useRef(1000)
+  const nextShapeSource = React.useRef(1000)
   const imageInputRef = React.useRef<HTMLInputElement>(null)
   const imageInputTarget = React.useRef<string | null>(null)
 
@@ -341,10 +452,12 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     setBoxDrafts({})
     setImageDrafts({})
     setImageBoxDrafts({})
+    setShapeDrafts({})
     setNotesDrafts({})
     nextSlideKey.current = 1
     nextBlockSource.current = 1000
     nextImageSource.current = 1000
+    nextShapeSource.current = 1000
     imageInputTarget.current = null
     void file
       .arrayBuffer()
@@ -470,16 +583,44 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     return count
   }, [notesDrafts, slides])
 
+  const basicShapeChanges = React.useMemo(() => {
+    if (!seed) return 0
+    let count = 0
+    for (const slide of slides) {
+      count += deletedShapeSourcesOf(seed, slide).length
+      for (const shape of slide.shapes) {
+        if (shape.added) {
+          count += 1
+          continue
+        }
+        const draft = shapeDrafts[shape.id]
+        if (!draft) continue
+        if (draft.layer) count += 1
+        const styleChanged =
+          draft.preset !== shape.preset ||
+          (draft.fill || null) !== shape.fill ||
+          (draft.line || null) !== shape.line ||
+          Math.abs(draft.lineWidth - shape.lineWidth) > 0.001 ||
+          Math.abs(draft.rotation - shape.rotation) > 0.01 ||
+          !sameBox(draft.box, shape.box)
+        if (styleChanged) count += 1
+      }
+    }
+    return count
+  }, [seed, shapeDrafts, slides])
+
   const changedCount =
     contentChangedCount +
     structuralChanges +
     shapeChanges +
+    basicShapeChanges +
     layoutChanges +
     imageChanges +
     notesChanges
   const usesDeckPlan =
     structuralChanges > 0 ||
     shapeChanges > 0 ||
+    basicShapeChanges > 0 ||
     layoutChanges > 0 ||
     imageChanges > 0 ||
     notesChanges > 0
@@ -519,6 +660,22 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       )
     })
     if (imageChanged) return true
+    if (deletedShapeSourcesOf(seed, slide).length > 0) return true
+    const shapeChanged = slide.shapes.some((shape) => {
+      if (shape.added) return true
+      const draft = shapeDrafts[shape.id]
+      if (!draft) return false
+      if (draft.layer) return true
+      return (
+        draft.preset !== shape.preset ||
+        (draft.fill || null) !== shape.fill ||
+        (draft.line || null) !== shape.line ||
+        Math.abs(draft.lineWidth - shape.lineWidth) > 0.001 ||
+        Math.abs(draft.rotation - shape.rotation) > 0.01 ||
+        !sameBox(draft.box, shape.box)
+      )
+    })
+    if (shapeChanged) return true
     if ((notesDrafts[slide.key] ?? slide.notes ?? '') !== (slide.notes ?? '')) return true
     return slide.tables.some((table) =>
       table.cells.some((cell) => (drafts[cell.id] ?? cell.text) !== cell.text),
@@ -581,11 +738,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     })
   }
 
-  const setImageBox = (
-    image: UiImage,
-    field: keyof PptxTextBoxGeometry,
-    percentValue: number,
-  ) => {
+  const setImageBox = (image: UiImage, field: keyof PptxTextBoxGeometry, percentValue: number) => {
     if (!Number.isFinite(percentValue)) return
     const min = field === 'w' || field === 'h' ? 1 : 0
     const percent = Math.min(100, Math.max(min, percentValue))
@@ -637,6 +790,125 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     imageInputRef.current?.click()
   }
 
+  const shapeStateOf = (shape: UiShape): ShapeDraftState =>
+    shapeDrafts[shape.id] ?? shapeDraftBase(shape)
+
+  const patchShapeDraft = (shape: UiShape, patch: Partial<ShapeDraftState>) => {
+    setShapeDrafts((prev) => ({
+      ...prev,
+      [shape.id]: { ...(prev[shape.id] ?? shapeDraftBase(shape)), ...patch },
+    }))
+  }
+
+  const setShapeBox = (shape: UiShape, field: keyof PptxTextBoxGeometry, percentValue: number) => {
+    if (!Number.isFinite(percentValue)) return
+    const min = field === 'w' || field === 'h' ? 1 : 0
+    const percent = Math.min(100, Math.max(min, percentValue))
+    const base = shapeStateOf(shape).box
+    patchShapeDraft(shape, {
+      box: { ...base, [field]: Math.round(percent) / 100 },
+    })
+  }
+
+  const resetShape = (shape: UiShape) => {
+    setShapeDrafts((prev) => {
+      const next = { ...prev }
+      delete next[shape.id]
+      return next
+    })
+  }
+
+  const deleteShape = (shape: UiShape) => {
+    if (!active) return
+    const slideKey = active.key
+    setSlides((prev) =>
+      prev.map((slide) =>
+        slide.key === slideKey
+          ? { ...slide, shapes: slide.shapes.filter((item) => item.id !== shape.id) }
+          : slide,
+      ),
+    )
+    setShapeDrafts((prev) => {
+      const next = { ...prev }
+      delete next[shape.id]
+      return next
+    })
+  }
+
+  const addShape = () => {
+    if (!active) return
+    const usedNames = new Set(active.shapes.map((shape) => shape.name))
+    let ordinal = 1
+    while (usedNames.has(`形状 ${ordinal}`)) ordinal += 1
+    const sourceIndex = nextShapeSource.current++
+    const addedCount = active.shapes.filter((shape) => shape.added).length
+    const offset = (addedCount % 4) * 0.03
+    const shape: UiShape = {
+      id: `${active.key}:shape:${sourceIndex}`,
+      slideIndex: activeNumber,
+      sourceIndex,
+      name: `形状 ${ordinal}`,
+      preset: 'rect',
+      fill: '#E5E7EB',
+      line: '#4B5563',
+      lineWidth: 2,
+      rotation: 0,
+      box: { x: 0.32 + offset, y: 0.3 + offset, w: 0.28, h: 0.18 },
+      added: true,
+    }
+    setSlides((prev) =>
+      prev.map((slide) =>
+        slide.key === active.key ? { ...slide, shapes: [...slide.shapes, shape] } : slide,
+      ),
+    )
+  }
+
+  const alignShape = (
+    shape: UiShape,
+    target: 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom',
+  ) => {
+    const box = shapeStateOf(shape).box
+    const next = { ...box }
+    if (target === 'left') next.x = 0
+    if (target === 'center') next.x = Math.max(0, Math.round(((1 - box.w) / 2) * 10000) / 10000)
+    if (target === 'right') next.x = Math.max(0, Math.round((1 - box.w) * 10000) / 10000)
+    if (target === 'top') next.y = 0
+    if (target === 'middle') next.y = Math.max(0, Math.round(((1 - box.h) / 2) * 10000) / 10000)
+    if (target === 'bottom') next.y = Math.max(0, Math.round((1 - box.h) * 10000) / 10000)
+    patchShapeDraft(shape, { box: next })
+  }
+
+  const distributeShapes = (axis: 'horizontal' | 'vertical') => {
+    if (!active || active.shapes.length < 3) return
+    const states = active.shapes.map((shape) => ({ shape, base: shapeStateOf(shape) }))
+    const sorted = [...states].sort((a, b) =>
+      axis === 'horizontal' ? a.base.box.x - b.base.box.x : a.base.box.y - b.base.box.y,
+    )
+    const start = axis === 'horizontal' ? sorted[0]!.base.box.x : sorted[0]!.base.box.y
+    const last = sorted[sorted.length - 1]!.base.box
+    const end = axis === 'horizontal' ? last.x + last.w : last.y + last.h
+    const total = sorted.reduce(
+      (sum, item) => sum + (axis === 'horizontal' ? item.base.box.w : item.base.box.h),
+      0,
+    )
+    const gap = (end - start - total) / (sorted.length - 1)
+    let cursor = start
+    const updates: Record<string, ShapeDraftState> = {}
+    for (const item of sorted) {
+      const size = axis === 'horizontal' ? item.base.box.w : item.base.box.h
+      const position = Math.max(0, Math.round(cursor * 10000) / 10000)
+      updates[item.shape.id] = {
+        ...item.base,
+        box:
+          axis === 'horizontal'
+            ? { ...item.base.box, x: position }
+            : { ...item.base.box, y: position },
+      }
+      cursor += size + gap
+    }
+    setShapeDrafts((prev) => ({ ...prev, ...updates }))
+  }
+
   const chooseReplaceImage = (image: UiImage) => {
     imageInputTarget.current = image.id
     imageInputRef.current?.click()
@@ -665,9 +937,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
               ? {
                   ...slide,
                   images: slide.images.map((item) =>
-                    item.id === targetId
-                      ? { ...item, src: dataUrl, patchSrc: dataUrl }
-                      : item,
+                    item.id === targetId ? { ...item, src: dataUrl, patchSrc: dataUrl } : item,
                   ),
                 }
               : slide,
@@ -803,6 +1073,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       ],
       tables: [],
       images: [],
+      shapes: [],
     }
     insertAfterActive(nextSlide)
   }
@@ -858,6 +1129,14 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         patchSrc: image.added || blankCopy ? currentSrc : image.patchSrc,
       }
     })
+    const copiedShapeDrafts: Record<string, ShapeDraftState> = {}
+    const copyShapes: UiShape[] = active.shapes.map((shape) => {
+      const shapeId = `${key}:shape:${shape.sourceIndex}`
+      const currentDraft = shapeDrafts[shape.id]
+      if (currentDraft)
+        copiedShapeDrafts[shapeId] = { ...currentDraft, box: { ...currentDraft.box } }
+      return { ...shape, id: shapeId }
+    })
     const nextSlide: UiSlide = {
       key,
       blank: blankCopy,
@@ -866,11 +1145,13 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       blocks: copyBlocks,
       tables: copyTables,
       images: copyImages,
+      shapes: copyShapes,
       notes: null,
       otherShapeCount: active.otherShapeCount,
     }
     setBoxDrafts((prev) => ({ ...prev, ...copiedBoxDrafts }))
     setImageBoxDrafts((prev) => ({ ...prev, ...copiedImageBoxDrafts }))
+    setShapeDrafts((prev) => ({ ...prev, ...copiedShapeDrafts }))
     if (currentNotes.length > 0) {
       setNotesDrafts((prev) => ({ ...prev, [key]: currentNotes }))
     }
@@ -914,6 +1195,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       for (const image of active.images) delete next[image.id]
       return next
     })
+    setShapeDrafts((prev) => {
+      const next = { ...prev }
+      for (const shape of active.shapes) delete next[shape.id]
+      return next
+    })
     setNotesDrafts((prev) => {
       const next = { ...prev }
       delete next[active.key]
@@ -949,29 +1235,41 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       const deck: PptxDeckSlide[] = []
       for (const slide of slides) {
         if (slide.blank) {
-          const titleBlock = slide.blocks.find((block) => block.sourceIndex === 0) ?? slide.blocks[0]
+          const titleBlock =
+            slide.blocks.find((block) => block.sourceIndex === 0) ?? slide.blocks[0]
           const bodyBlock = slide.blocks.find((block) => block.sourceIndex === 1) ?? slide.blocks[1]
           const title = titleBlock ? (drafts[titleBlock.id] ?? titleBlock.text) : ''
           const body = bodyBlock ? (drafts[bodyBlock.id] ?? bodyBlock.text) : ''
           const titleStyle = titleBlock
-            ? stylePatchOf(
-                titleBlock.patchStyle,
-                styleDrafts[titleBlock.id] ?? titleBlock.style,
-              )
+            ? stylePatchOf(titleBlock.patchStyle, styleDrafts[titleBlock.id] ?? titleBlock.style)
             : null
           const bodyStyle = bodyBlock
             ? stylePatchOf(bodyBlock.patchStyle, styleDrafts[bodyBlock.id] ?? bodyBlock.style)
             : null
-          const extraTextBoxes = slide.blocks
-            .filter((block) => block.added)
-            .map(addedTextBoxOf)
+          const extraTextBoxes = slide.blocks.filter((block) => block.added).map(addedTextBoxOf)
           const addedImages: PptxNewImage[] = slide.images.map((image) => ({
             name: image.name,
             dataUrl: image.added ? image.src : (imageDrafts[image.id] ?? image.src),
             box: imageBoxDrafts[image.id] ?? image.box,
           }))
+          const extraShapes: PptxNewShape[] = slide.shapes.map((shape) => {
+            const current = shapeDrafts[shape.id] ?? shapeDraftBase(shape)
+            return {
+              preset: current.preset,
+              name: shape.name,
+              box: current.box,
+              fill: current.fill || null,
+              line: current.line || null,
+              lineWidth: current.lineWidth,
+              rotation: current.rotation,
+            }
+          })
           const notes = notesDrafts[slide.key] ?? slide.notes ?? ''
-          totalEdits += extraTextBoxes.length + addedImages.length + (notes.length > 0 ? 1 : 0)
+          totalEdits +=
+            extraTextBoxes.length +
+            addedImages.length +
+            extraShapes.length +
+            (notes.length > 0 ? 1 : 0)
           deck.push({
             kind: 'blank',
             title,
@@ -980,6 +1278,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
             ...(bodyStyle ? { bodyStyle } : {}),
             ...(extraTextBoxes.length > 0 ? { extraTextBoxes } : {}),
             ...(addedImages.length > 0 ? { extraImages: addedImages } : {}),
+            ...(extraShapes.length > 0 ? { extraShapes } : {}),
             ...(notes.length > 0 ? { notes } : {}),
           })
           continue
@@ -1041,6 +1340,49 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           }
         }
         const deletedImageSources = deletedImageSourcesOf(seed, slide)
+        const shapeEdits: PptxSlideShapeEdit[] = []
+        const addedShapes: PptxNewShape[] = []
+        const shapeLayerMoves: PptxSlideLayerMove[] = []
+        for (const shape of slide.shapes) {
+          const current = shapeDrafts[shape.id] ?? shapeDraftBase(shape)
+          if (shape.added) {
+            addedShapes.push({
+              preset: current.preset,
+              name: shape.name,
+              box: current.box,
+              fill: current.fill || null,
+              line: current.line || null,
+              lineWidth: current.lineWidth,
+              rotation: current.rotation,
+            })
+            continue
+          }
+          const changed =
+            current.preset !== shape.preset ||
+            (current.fill || null) !== shape.fill ||
+            (current.line || null) !== shape.line ||
+            Math.abs(current.lineWidth - shape.lineWidth) > 0.001 ||
+            Math.abs(current.rotation - shape.rotation) > 0.01 ||
+            !sameBox(current.box, shape.box)
+          if (changed) {
+            shapeEdits.push({
+              sourceIndex: shape.sourceIndex,
+              preset: current.preset,
+              fill: current.fill || null,
+              line: current.line || null,
+              lineWidth: current.lineWidth,
+              rotation: current.rotation,
+              box: current.box,
+            })
+          }
+          if (shapeDrafts[shape.id]?.layer) {
+            shapeLayerMoves.push({
+              sourceIndex: shape.sourceIndex,
+              to: shapeDrafts[shape.id]!.layer!,
+            })
+          }
+        }
+        const deletedShapeSources = deletedShapeSourcesOf(seed, slide)
         const currentNotes = notesDrafts[slide.key] ?? slide.notes ?? ''
         const baselineNotes = slide.notes ?? ''
         const notesValue =
@@ -1061,6 +1403,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           deletedTextSources.length +
           addedImages.length +
           deletedImageSources.length +
+          shapeEdits.length +
+          addedShapes.length +
+          deletedShapeSources.length +
+          shapeLayerMoves.length +
           (notesValue !== undefined ? 1 : 0)
         deck.push({
           kind: slide.copyOfIndex !== undefined ? 'copy' : 'keep',
@@ -1074,6 +1420,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           ...(deletedImageSources.length > 0 ? { deletedImageSources } : {}),
           ...(addedTextBoxes.length > 0 ? { addedTextBoxes } : {}),
           ...(addedImages.length > 0 ? { addedImages } : {}),
+          ...(shapeEdits.length > 0 ? { shapeEdits } : {}),
+          ...(deletedShapeSources.length > 0 ? { deletedShapeSources } : {}),
+          ...(addedShapes.length > 0 ? { addedShapes } : {}),
+          ...(shapeLayerMoves.length > 0 ? { shapeLayerMoves } : {}),
           ...(notesValue !== undefined ? { notes: notesValue } : {}),
         })
       }
@@ -1119,6 +1469,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       totalEdits === 0 &&
       structuralChanges === 0 &&
       shapeChanges === 0 &&
+      basicShapeChanges === 0 &&
+      layoutChanges === 0 &&
       imageChanges === 0 &&
       notesChanges === 0
     ) {
@@ -1137,7 +1489,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       const output = new Blob([copy], { type: PPTX_MIME })
       const outputName = editedFileName(name, t('editedSuffix'))
       downloadBlob(output, outputName, { revokeDelayMs: 30_000 })
-      const adjusted = structuralChanges + shapeChanges
+      const adjusted = structuralChanges + shapeChanges + basicShapeChanges
       const summary =
         adjusted > 0
           ? t('summaryBoth', { edits: totalEdits, adjusted })
@@ -1165,9 +1517,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         <div className="min-w-0 text-label text-muted-foreground">
           <span className="font-medium text-foreground">{t('headerTitle')}</span>
           <span className="mx-1.5">·</span>
-          <span>
-            {t('supportText')}
-          </span>
+          <span>{t('supportText')}</span>
           {changedCount > 0 ? (
             <span className="ml-2 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
               {t('changedCount', { count: changedCount })}
@@ -1326,7 +1676,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                     <span className="text-size-badge text-muted-foreground">
                       {active.blocks.length === 0 &&
                       active.tables.length === 0 &&
-                      active.images.length === 0
+                      active.images.length === 0 &&
+                      active.shapes.length === 0
                         ? t('noEditableContent')
                         : [
                             active.blocks.length > 0
@@ -1338,6 +1689,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                             active.images.length > 0
                               ? t('imageCount', { count: active.images.length })
                               : null,
+                            active.shapes.length > 0 ? `${active.shapes.length} 个形状` : null,
                           ]
                             .filter(Boolean)
                             .join(' · ')}
@@ -1348,6 +1700,17 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                       </span>
                     ) : null}
                     <div className="ml-auto flex items-center gap-1">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={addShape}
+                        aria-label="插入形状"
+                        data-testid="pptx-edit-add-shape"
+                        className="h-7 gap-1"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        插入形状
+                      </Button>
                       <Button
                         variant="outline"
                         size="sm"
@@ -1413,22 +1776,327 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
 
                   {active.blocks.length === 0 &&
                   active.tables.length === 0 &&
-                  active.images.length === 0 ? (
+                  active.images.length === 0 &&
+                  active.shapes.length === 0 ? (
                     <div className="empty-state-center">
                       <FileText className="mr-2 h-5 w-5" />
                       {t('emptySlideHint')}
                     </div>
                   ) : (
                     <>
+                      {active.shapes.length > 0 ? (
+                        <div
+                          className="flex flex-col gap-2"
+                          data-testid={`pptx-edit-shapes-${activeNumber}`}
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="text-label font-medium text-foreground">
+                              形状与布局
+                              <span className="ml-1.5 font-normal text-muted-foreground">
+                                {active.shapes.length} 个形状
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-1">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => distributeShapes('horizontal')}
+                                disabled={active.shapes.length < 3}
+                                data-testid="pptx-edit-distribute-h"
+                                className="h-7"
+                              >
+                                水平等距
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => distributeShapes('vertical')}
+                                disabled={active.shapes.length < 3}
+                                data-testid="pptx-edit-distribute-v"
+                                className="h-7"
+                              >
+                                垂直等距
+                              </Button>
+                            </div>
+                          </div>
+                          {active.shapes.map((shape) => {
+                            const state = shapeStateOf(shape)
+                            const box = state.box
+                            const styleChanged =
+                              !shape.added &&
+                              (state.preset !== shape.preset ||
+                                (state.fill || null) !== shape.fill ||
+                                (state.line || null) !== shape.line ||
+                                Math.abs(state.lineWidth - shape.lineWidth) > 0.001 ||
+                                Math.abs(state.rotation - shape.rotation) > 0.01 ||
+                                !sameBox(box, shape.box))
+                            const modified = shape.added || styleChanged || state.layer !== null
+                            const fillOptions = colorOptionsWith(SHAPE_FILL_OPTIONS, state.fill)
+                            const lineOptions = colorOptionsWith(SHAPE_LINE_OPTIONS, state.line)
+                            const lineWidthValue = SHAPE_LINE_WIDTH_OPTIONS.includes(
+                              state.lineWidth as (typeof SHAPE_LINE_WIDTH_OPTIONS)[number],
+                            )
+                              ? state.lineWidth
+                              : state.lineWidth
+                            const lineWidthOptions = SHAPE_LINE_WIDTH_OPTIONS.includes(
+                              state.lineWidth as (typeof SHAPE_LINE_WIDTH_OPTIONS)[number],
+                            )
+                              ? SHAPE_LINE_WIDTH_OPTIONS
+                              : [...SHAPE_LINE_WIDTH_OPTIONS, lineWidthValue].sort((a, b) => a - b)
+                            const selectClass =
+                              'h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary'
+                            return (
+                              <div
+                                key={shape.id}
+                                data-testid={`pptx-edit-shape-${activeNumber}-${shape.sourceIndex}`}
+                                className="rounded-lg border border-border bg-background p-3"
+                              >
+                                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                                  <div className="flex min-w-0 items-center gap-1.5 text-label">
+                                    <span className="truncate font-medium text-foreground">
+                                      {shape.name}
+                                    </span>
+                                    <span className="shrink-0 text-size-badge text-muted-foreground">
+                                      {
+                                        SHAPE_PRESET_OPTIONS.find(
+                                          (option) => option.value === state.preset,
+                                        )?.label
+                                      }
+                                    </span>
+                                    {shape.added ? (
+                                      <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                                        新增
+                                      </span>
+                                    ) : modified ? (
+                                      <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                                        已修改
+                                      </span>
+                                    ) : null}
+                                  </div>
+                                  <div className="flex shrink-0 items-center gap-1">
+                                    {modified ? (
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => resetShape(shape)}
+                                        aria-label={`恢复 ${shape.name} 样式`}
+                                        data-testid={`pptx-edit-shape-reset-${activeNumber}-${shape.sourceIndex}`}
+                                        className="h-7 gap-1"
+                                      >
+                                        <RotateCcw className="h-3.5 w-3.5" />
+                                        {shape.added ? '恢复默认' : '恢复原样式'}
+                                      </Button>
+                                    ) : null}
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => deleteShape(shape)}
+                                      aria-label={`删除 ${shape.name}`}
+                                      data-testid={`pptx-edit-shape-delete-${activeNumber}-${shape.sourceIndex}`}
+                                      className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
+                                    >
+                                      <Trash2 className="h-3.5 w-3.5" />
+                                    </Button>
+                                  </div>
+                                </div>
+                                <div className="mb-2 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
+                                  <label className="inline-flex items-center gap-1">
+                                    <span>类型</span>
+                                    <select
+                                      value={state.preset}
+                                      onChange={(event) =>
+                                        patchShapeDraft(shape, {
+                                          preset: event.target.value as PptxShapePreset,
+                                        })
+                                      }
+                                      aria-label={`${shape.name} 形状类型`}
+                                      data-testid={`pptx-edit-shape-preset-${activeNumber}-${shape.sourceIndex}`}
+                                      className={selectClass}
+                                    >
+                                      {SHAPE_PRESET_OPTIONS.map((option) => (
+                                        <option key={option.value} value={option.value}>
+                                          {option.label}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </label>
+                                  <label className="inline-flex items-center gap-1">
+                                    <span>填充</span>
+                                    <select
+                                      value={state.fill}
+                                      onChange={(event) =>
+                                        patchShapeDraft(shape, { fill: event.target.value })
+                                      }
+                                      aria-label={`${shape.name} 填充颜色`}
+                                      data-testid={`pptx-edit-shape-fill-${activeNumber}-${shape.sourceIndex}`}
+                                      className={selectClass}
+                                    >
+                                      {fillOptions.map((option) => (
+                                        <option key={option.value} value={option.value}>
+                                          {option.label}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </label>
+                                  <label className="inline-flex items-center gap-1">
+                                    <span>边框</span>
+                                    <select
+                                      value={state.line}
+                                      onChange={(event) =>
+                                        patchShapeDraft(shape, { line: event.target.value })
+                                      }
+                                      aria-label={`${shape.name} 边框颜色`}
+                                      data-testid={`pptx-edit-shape-line-${activeNumber}-${shape.sourceIndex}`}
+                                      className={selectClass}
+                                    >
+                                      {lineOptions.map((option) => (
+                                        <option key={option.value} value={option.value}>
+                                          {option.label}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </label>
+                                  <label className="inline-flex items-center gap-1">
+                                    <span>粗细</span>
+                                    <select
+                                      value={state.lineWidth}
+                                      onChange={(event) =>
+                                        patchShapeDraft(shape, {
+                                          lineWidth: Number(event.target.value),
+                                        })
+                                      }
+                                      aria-label={`${shape.name} 边框粗细`}
+                                      data-testid={`pptx-edit-shape-width-${activeNumber}-${shape.sourceIndex}`}
+                                      className={selectClass}
+                                    >
+                                      {lineWidthOptions.map((option) => (
+                                        <option key={option} value={option}>
+                                          {option} 磅
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </label>
+                                  <label className="inline-flex items-center gap-1">
+                                    <span>旋转</span>
+                                    <input
+                                      type="number"
+                                      min={-360}
+                                      max={360}
+                                      step={5}
+                                      value={Math.round(state.rotation)}
+                                      onChange={(event) => {
+                                        const next = Number(event.target.value)
+                                        if (!Number.isFinite(next)) return
+                                        const rotation = Math.min(360, Math.max(-360, next))
+                                        patchShapeDraft(shape, {
+                                          rotation: Math.round(rotation * 10) / 10,
+                                        })
+                                      }}
+                                      aria-label={`${shape.name} 旋转角度`}
+                                      data-testid={`pptx-edit-shape-rotation-${activeNumber}-${shape.sourceIndex}`}
+                                      className="h-7 w-14 rounded-md border border-border bg-background px-1.5 text-right tabular-nums text-label text-foreground outline-none focus-visible:border-primary"
+                                    />
+                                    <span>°</span>
+                                  </label>
+                                </div>
+                                <div className="mb-2 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
+                                  <span className="shrink-0 font-medium text-foreground">
+                                    位置与尺寸
+                                  </span>
+                                  {GEOMETRY_FIELDS.map((field) => (
+                                    <label
+                                      key={field.key}
+                                      title={t('geometryPercentTitle', { label: t(field.ariaKey) })}
+                                      className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-border bg-background px-1.5 hover:bg-muted"
+                                    >
+                                      <span>{t(field.labelKey)}</span>
+                                      <input
+                                        type="number"
+                                        min={field.key === 'w' || field.key === 'h' ? 1 : 0}
+                                        max={100}
+                                        step={1}
+                                        value={Math.round(box[field.key] * 100)}
+                                        onChange={(event) => {
+                                          const next = Number(event.target.value)
+                                          if (Number.isFinite(next)) {
+                                            setShapeBox(shape, field.key, next)
+                                          }
+                                        }}
+                                        aria-label={`${shape.name} ${t(field.ariaKey)}`}
+                                        data-testid={`pptx-edit-shape-geometry-${field.key}-${activeNumber}-${shape.sourceIndex}`}
+                                        className="h-5 w-10 bg-transparent text-right tabular-nums text-label text-foreground outline-none"
+                                      />
+                                      <span>%</span>
+                                    </label>
+                                  ))}
+                                </div>
+                                <div className="flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
+                                  <label className="inline-flex items-center gap-1">
+                                    <span>对齐</span>
+                                    <select
+                                      value=""
+                                      onChange={(event) => {
+                                        const target = event.target.value
+                                        if (
+                                          target === 'left' ||
+                                          target === 'center' ||
+                                          target === 'right' ||
+                                          target === 'top' ||
+                                          target === 'middle' ||
+                                          target === 'bottom'
+                                        ) {
+                                          alignShape(shape, target)
+                                        }
+                                      }}
+                                      aria-label={`${shape.name} 对齐到幻灯片`}
+                                      data-testid={`pptx-edit-shape-align-${activeNumber}-${shape.sourceIndex}`}
+                                      className={selectClass}
+                                    >
+                                      <option value="">对齐到幻灯片</option>
+                                      <option value="left">靠左</option>
+                                      <option value="center">水平居中</option>
+                                      <option value="right">靠右</option>
+                                      <option value="top">靠上</option>
+                                      <option value="middle">垂直居中</option>
+                                      <option value="bottom">靠下</option>
+                                    </select>
+                                  </label>
+                                  {!shape.added ? (
+                                    <div className="flex items-center gap-1">
+                                      <span>层级</span>
+                                      <Button
+                                        variant={state.layer === 'front' ? 'default' : 'outline'}
+                                        size="sm"
+                                        onClick={() => patchShapeDraft(shape, { layer: 'front' })}
+                                        data-testid={`pptx-edit-shape-front-${activeNumber}-${shape.sourceIndex}`}
+                                        className="h-7"
+                                      >
+                                        置顶
+                                      </Button>
+                                      <Button
+                                        variant={state.layer === 'back' ? 'default' : 'outline'}
+                                        size="sm"
+                                        onClick={() => patchShapeDraft(shape, { layer: 'back' })}
+                                        data-testid={`pptx-edit-shape-back-${activeNumber}-${shape.sourceIndex}`}
+                                        className="h-7"
+                                      >
+                                        置底
+                                      </Button>
+                                    </div>
+                                  ) : null}
+                                </div>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      ) : null}
                       {active.images.map((image) => {
                         const currentSrc = imageDrafts[image.id] ?? image.src
                         const boxDraft = imageBoxDrafts[image.id]
                         const box = boxDraft ?? image.box
                         const srcModified = !image.added && currentSrc !== image.patchSrc
                         const boxModified =
-                          !image.added &&
-                          boxDraft !== undefined &&
-                          !sameBox(boxDraft, image.box)
+                          !image.added && boxDraft !== undefined && !sameBox(boxDraft, image.box)
                         const modified = srcModified || boxModified
                         return (
                           <div
@@ -1751,7 +2419,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                   {table.name}
                                 </span>
                                 <span className="shrink-0 text-size-badge text-muted-foreground">
-                                  {t('tableRowsCols', { rows: table.rowCount, cols: table.colCount })}
+                                  {t('tableRowsCols', {
+                                    rows: table.rowCount,
+                                    cols: table.colCount,
+                                  })}
                                 </span>
                                 {tableModified ? (
                                   <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
