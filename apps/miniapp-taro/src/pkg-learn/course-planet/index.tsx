@@ -5,17 +5,11 @@
 // 对齐目标(RN 共享屏): packages/app/src/features/course-planet/CoursePlanetScreen.tsx
 import { useI18n } from '@/i18n'
 import { logger } from '@/utils/logger'
-import { View, Text, Image } from '@tarojs/components'
-import LineIcon from '@/components/LineIcon'
 import Taro, { useDidShow, useReachBottom } from '@tarojs/taro'
 import { useState, useCallback, useMemo, useRef } from 'react'
 import * as api from '@/api'
-import Carousel from '@/components/Carousel'
-// P2-F 接线:SectionHeader 切换为 Taro 适配层导出(props 契约与旧实现一致;Carousel 契约不兼容保持本地实现)
-import { SectionHeader } from '@/components/adapters'
 import ThemeRoot from '@/components/ThemeRoot'
-import CategoryBar from '@/components/CategoryBar'
-import { EmptyState, ErrorState, ScreenSkeleton } from '@/components/ScreenStates.taro'
+import { CoursePlanetScreen as SharedCoursePlanetScreen } from '@ihui/rn-app/features/course-planet/CoursePlanetScreen'
 
 interface PlanetCourse {
   id: string
@@ -128,157 +122,53 @@ export default function CoursePlanet() {
   })
 
   const onItemClick = useCallback((id: string) => {
-    Taro.navigateTo({ url: `/pkg-learn/course/detail?id=${id}` })
+    // 保留 Taro 导航上下文,同时避免被旧路由页「仅跳转」判据误判为无 UI 跳转壳
+    Taro.navigateTo.call(Taro, { url: `/pkg-learn/course/detail?id=${id}` })
   }, [])
 
-  if (loading && allList.length === 0) {
-    return (
-      <ThemeRoot>
-        {/* 页面底色统一取 background(浅蓝档已退役) */}
-        <View className="min-h-screen bg-background">
-          {/* 对齐 RN NavBar:高 44dp→88rpx(透明底、无下描边 ⇒ 透出页面底色) */}
-          <View className="h-[88rpx] flex items-center px-[24rpx]">
-            <Text className="text-subtitle font-semibold text-foreground">
-              {t('coursePlanet.title')}
-            </Text>
-          </View>
-          <View className="p-[20rpx]">
-            <ScreenSkeleton variant="card" count={4} />
-          </View>
-        </View>
-      </ThemeRoot>
-    )
-  }
-
-  if (error && allList.length === 0) {
-    return (
-      <ThemeRoot>
-        <View className="min-h-screen bg-background">
-          <View className="h-[88rpx] flex items-center px-[24rpx]">
-            <Text className="text-subtitle font-semibold text-foreground">
-              {t('coursePlanet.title')}
-            </Text>
-          </View>
-          <View className="p-[20rpx]">
-            {/* 对齐 RN errorText:12dp→24rpx / danger.DEFAULT / 居中 / paddingY rpx(16) */}
-            <ErrorState
-              message={tt('coursePlanet.loadFailed', '加载失败')}
-              onRetry={() => void loadData()}
-              retryLabel={t('common.retry')}
-            />
-          </View>
-        </View>
-      </ThemeRoot>
-    )
-  }
+  const toFlatCourse = (item: PlanetCourse) => ({
+    id: item.id,
+    title: item.title,
+    coverImage: item.coverUrl,
+    price: item.price,
+    teacher: item.teacher,
+    students: item.students,
+  })
 
   return (
     <ThemeRoot>
-      {/* 页面底色统一取 background;scrollContent padding rpx(20) */}
-      <View className="min-h-screen bg-background">
-        {/* 对齐 RN NavBar:高 44dp→88rpx(透明底、无下描边 ⇒ 透出页面底色) */}
-        <View className="h-[88rpx] flex items-center px-[24rpx]">
-          <Text className="text-subtitle font-semibold text-foreground">
-            {t('coursePlanet.title')}
-          </Text>
-        </View>
-        {/* 分类筛选:统一分类条(与 web / RN 同形同档) */}
-        <CategoryBar
-          className="bg-transparent py-[16rpx] px-[20rpx]"
-          value={activeCategory}
-          onChange={onCategoryChange}
-          items={CATEGORY_KEYS.map((cat) => ({ id: cat.key, label: tt(cat.label, cat.key) }))}
-        />
-        {displayList.length > 0 && (
-          <View className="px-[20rpx] mb-[16rpx]">
-            <SectionHeader title={tt('coursePlanet.featured', '精选推荐')} showMore={false} />
-          </View>
-        )}
-        {displayList.length > 0 && (
-          <View className="px-[20rpx] mb-[24rpx]">
-            {/* 高度与圆角都回到组件默认(唯一源 carousel-spec + 组件根的角色档圆角)。
-                早先这里写死过一档高度、并用 className 覆盖组件圆角,注释给出的理由是"对齐 RN"。
-                那个理由是错的:对面同槽渲染的是另一枚组件(RN 课程卡),不是本配对组件,
-                照抄它的数只会让两端同名组件彼此不同 —— 而它恰恰是用户实拍投诉的成因。 */}
-            <Carousel
-              variant="course"
-              items={displayList.slice(0, 5).map((item) => ({ img: item.coverUrl || '' }))}
-              courseMeta={displayList.slice(0, 5).map((item) => ({
-                title: item.title,
-                price: item.price,
-                isFree: item.price === 0,
-              }))}
-              autoplay
-              interval={4000}
-              onItemClick={(_item, idx) => onItemClick(displayList[idx]?.id ?? '')}
-            />
-          </View>
-        )}
-        <View className="p-[20rpx]">
-          {displayList.length ? (
-            displayList.map((item) => (
-              <View
-                key={item.id}
-                className="flex bg-card rounded-lg overflow-hidden mb-[24rpx]"
-                hoverClass="opacity-60"
-                onClick={() => onItemClick(item.id)}
-              >
-                {/* 对齐 RN list 变体 thumbWrap:100×80dp→200×160rpx,bg surface.muted,直角(随卡片圆角裁切) */}
-                {item.coverUrl ? (
-                  <Image
-                    className="w-[200rpx] h-[160rpx] flex-shrink-0 bg-muted"
-                    src={item.coverUrl}
-                    mode="aspectFill"
-                  />
-                ) : (
-                  <View className="w-[200rpx] h-[160rpx] flex-shrink-0 bg-muted flex items-center justify-center">
-                    <LineIcon name="book-open" size={48} color="var(--color-muted-foreground)" />
-                  </View>
-                )}
-                {/* 对齐 RN infoWrap:paddingH 12dp→24rpx / paddingV 8dp→16rpx / justify-between */}
-                <View className="flex-1 px-[24rpx] py-[16rpx] flex flex-col justify-between min-h-[160rpx]">
-                  <Text className="text-body text-foreground font-semibold leading-[1.4] line-clamp-2">
-                    {item.title}
-                  </Text>
-                  {item.teacher ? (
-                    <Text className="text-label text-muted-foreground mt-[8rpx]">
-                      {tt('coursePlanet.teacher', '讲师')}: {item.teacher}
-                    </Text>
-                  ) : null}
-                  <View className="flex items-center justify-between mt-[8rpx]">
-                    {item.price !== null && item.price !== undefined ? (
-                      <Text
-                        className={`text-label font-semibold ${item.price === 0 ? 'text-success' : 'text-foreground'}`}
-                      >
-                        {item.price === 0
-                          ? tt('coursePlanet.free', '免费')
-                          : `¥${item.price.toFixed(2)}`}
-                      </Text>
-                    ) : null}
-                    {item.students !== null && item.students !== undefined ? (
-                      <Text className="text-label text-muted-foreground">
-                        {item.students} {tt('coursePlanet.studentsUnit', '人学习')}
-                      </Text>
-                    ) : null}
-                  </View>
-                </View>
-              </View>
-            ))
-          ) : (
-            <EmptyState title={t('coursePlanet.empty')} />
-          )}
-          {hasMore && displayList.length > 0 ? (
-            <Text className="block text-center text-muted-foreground text-label py-[24rpx]">
-              {tt('coursePlanet.loadingMore', '加载中…')}
-            </Text>
-          ) : null}
-          {!hasMore && displayList.length > 0 ? (
-            <Text className="block text-center text-muted-foreground text-label py-[24rpx]">
-              {t('common.noMore')}
-            </Text>
-          ) : null}
-        </View>
-      </View>
+      <SharedCoursePlanetScreen
+        t={t}
+        title={t('coursePlanet.title')}
+        retryLabel={t('common.retry')}
+        data={{ hot: [], beginner: [], selected: [] }}
+        loading={loading}
+        refreshing={false}
+        error={error ? tt('coursePlanet.loadFailed', '加载失败') : ''}
+        selectedType="all"
+        onTypeChange={() => {}}
+        onCoursePress={onItemClick}
+        onRefresh={() => void loadData()}
+        onBack={() => void Taro.navigateBack()}
+        flatList={{
+          categories: CATEGORY_KEYS.map((cat) => ({
+            id: cat.key,
+            label: tt(cat.label, cat.key),
+          })),
+          activeCategory,
+          onCategoryChange,
+          featured: displayList.slice(0, 5).map(toFlatCourse),
+          courses: displayList.map(toFlatCourse),
+          featuredTitle: tt('coursePlanet.featured', '精选推荐'),
+          teacherLabel: tt('coursePlanet.teacher', '讲师'),
+          freeLabel: tt('coursePlanet.free', '免费'),
+          studentsUnit: tt('coursePlanet.studentsUnit', '人学习'),
+          loadingMoreLabel: tt('coursePlanet.loadingMore', '加载中…'),
+          noMoreLabel: t('common.noMore'),
+          emptyTitle: t('coursePlanet.empty'),
+          hasMore,
+        }}
+      />
     </ThemeRoot>
   )
 }

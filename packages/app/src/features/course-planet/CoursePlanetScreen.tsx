@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { View, Text, ScrollView, StyleSheet, type ImageSourcePropType } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BookOpen } from 'lucide-react-native'
@@ -10,7 +10,7 @@ import { BannerCarousel } from '../_shared/BannerCarousel'
 
 import { ICON_SIZES, FONT_WEIGHTS, GLYPH_BOX_SIZES, rnSpacing, rnType } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import type { CoursePlanetScreenProps } from '@ihui/types'
+import type { CoursePlanetFlatCourse, CoursePlanetScreenProps } from '@ihui/types'
 import { AppImage, cardSurface, Tappable, Refreshable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
@@ -33,6 +33,9 @@ const TYPE_TABS = [
 export function CoursePlanetScreen({
   t,
   data,
+  title,
+  retryLabel,
+  flatList,
   loading,
   refreshing,
   error,
@@ -54,6 +57,76 @@ export function CoursePlanetScreen({
 }) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
+  const featuredRef = useRef<ScrollView>(null)
+  const [featuredIndex, setFeaturedIndex] = useState(0)
+  const featuredCount = flatList?.featured.length ?? 0
+
+  useEffect(() => {
+    if (featuredCount <= 1) return
+    const timer = setInterval(() => {
+      setFeaturedIndex((prev) => {
+        const next = (prev + 1) % featuredCount
+        featuredRef.current?.scrollTo({ x: next * 240, animated: true })
+        return next
+      })
+    }, 4000)
+    return () => clearInterval(timer)
+  }, [featuredCount])
+
+  const flatPriceText = (course: CoursePlanetFlatCourse): string | null => {
+    if (!flatList || course.price === undefined) return null
+    return course.price === 0 ? flatList.freeLabel : `¥${course.price.toFixed(2)}`
+  }
+
+  const renderFlatRow = (course: CoursePlanetFlatCourse) => (
+    <Tappable
+      accessibilityRole="button"
+      key={course.id}
+      style={styles.flatRow}
+      onPress={() => onCoursePress(course.id)}
+    >
+      <View style={styles.flatRowCover}>
+        {course.coverImage ? (
+          <AppImage
+            source={{ uri: course.coverImage }}
+            style={styles.courseCoverPlaceholder}
+            resizeMode="cover"
+          />
+        ) : (
+          <BookOpen size={ICON_SIZES['3xl']} color={tk.text.medium} />
+        )}
+      </View>
+      <View style={styles.flatRowInfo}>
+        <Text style={styles.flatRowTitle} numberOfLines={2}>
+          {course.title}
+        </Text>
+        {course.teacher && flatList ? (
+          <Text style={styles.flatRowMeta} numberOfLines={1}>
+            {flatList.teacherLabel}: {course.teacher}
+          </Text>
+        ) : null}
+        <View style={styles.flatRowBottom}>
+          {flatPriceText(course) !== null ? (
+            <Text
+              style={[
+                styles.flatRowPrice,
+                course.price === 0 ? styles.flatRowPriceFree : null,
+              ]}
+            >
+              {flatPriceText(course)}
+            </Text>
+          ) : (
+            <View />
+          )}
+          {course.students !== undefined && flatList ? (
+            <Text style={styles.flatRowMeta}>
+              {course.students} {flatList.studentsUnit}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+    </Tappable>
+  )
 
   const renderCourse = (course: {
     id: string
@@ -93,13 +166,120 @@ export function CoursePlanetScreen({
   return (
     <PageShell
       style={styles.container}
-      title="课程星球"
+      title={title ?? '课程星球'}
       onBack={onBack}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
       {error ? (
-        <ErrorState message={error} onRetry={onRetry} retryLabel="重试" colorScheme={colorScheme} />
+        <ErrorState
+          message={error}
+          onRetry={onRetry}
+          retryLabel={retryLabel ?? '重试'}
+          colorScheme={colorScheme}
+        />
+      ) : flatList ? (
+        <ScrollView
+          style={styles.scroll}
+          refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.flatBody}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.categoryRow}
+            >
+              {flatList.categories.map((cat) => {
+                const active = cat.id === flatList.activeCategory
+                return (
+                  <Tappable
+                    key={cat.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={cat.label}
+                    onPress={() => flatList.onCategoryChange(cat.id)}
+                    style={[styles.categoryChip, active ? styles.categoryChipActive : null]}
+                  >
+                    <Text
+                      style={[
+                        styles.categoryChipText,
+                        active ? styles.categoryChipTextActive : null,
+                      ]}
+                    >
+                      {cat.label}
+                    </Text>
+                  </Tappable>
+                )
+              })}
+            </ScrollView>
+            {loading && flatList.courses.length === 0 ? (
+              <ScreenSkeleton variant="card" count={4} colorScheme={colorScheme} />
+            ) : (
+              <>
+                {flatList.featured.length > 0 ? (
+                  <View style={styles.section}>
+                    <Text style={styles.sectionTitle}>{flatList.featuredTitle}</Text>
+                    <ScrollView
+                      ref={featuredRef}
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      contentContainerStyle={styles.featuredRow}
+                    >
+                      {flatList.featured.map((course) => (
+                        <Tappable
+                          key={course.id}
+                          accessibilityRole="button"
+                          accessibilityLabel={course.title}
+                          onPress={() => onCoursePress(course.id)}
+                          style={styles.featuredCard}
+                        >
+                          <View style={styles.featuredCover}>
+                            {course.coverImage ? (
+                              <AppImage
+                                source={{ uri: course.coverImage }}
+                                style={styles.courseCoverPlaceholder}
+                                resizeMode="cover"
+                              />
+                            ) : (
+                              <BookOpen size={ICON_SIZES['3xl']} color={tk.text.medium} />
+                            )}
+                          </View>
+                          <View style={styles.featuredInfo}>
+                            <Text style={styles.featuredTitle} numberOfLines={2}>
+                              {course.title}
+                            </Text>
+                            {flatPriceText(course) !== null ? (
+                              <Text
+                                style={[
+                                  styles.featuredPrice,
+                                  course.price === 0 ? styles.flatRowPriceFree : null,
+                                ]}
+                              >
+                                {flatPriceText(course)}
+                              </Text>
+                            ) : null}
+                          </View>
+                        </Tappable>
+                      ))}
+                    </ScrollView>
+                  </View>
+                ) : null}
+                {flatList.courses.length > 0 ? (
+                  <View style={styles.flatList}>
+                    {flatList.courses.map(renderFlatRow)}
+                  </View>
+                ) : (
+                  <EmptyState title={flatList.emptyTitle} colorScheme={colorScheme} />
+                )}
+                {flatList.courses.length > 0 ? (
+                  <Text style={styles.footer}>
+                    {flatList.hasMore ? flatList.loadingMoreLabel : flatList.noMoreLabel}
+                  </Text>
+                ) : null}
+              </>
+            )}
+          </View>
+        </ScrollView>
       ) : (
         <ScrollView
           style={styles.scroll}
@@ -267,6 +447,125 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.brand.DEFAULT,
+    },
+    flatBody: {
+      paddingHorizontal: rnSpacing.md,
+      paddingTop: rnSpacing.sm,
+      paddingBottom: rnSpacing.lg,
+    },
+    categoryRow: {
+      flexDirection: 'row',
+      gap: rnSpacing['sm-loose'],
+      paddingVertical: rnSpacing.sm,
+    },
+    categoryChip: {
+      paddingHorizontal: rnSpacing['md-loose'],
+      paddingVertical: rnSpacing.xs,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: tk.line.container,
+      backgroundColor: tk.surface.card,
+    },
+    categoryChipActive: {
+      borderColor: tk.brand.cta,
+      backgroundColor: tk.brand.cta,
+    },
+    categoryChipText: {
+      fontSize: rnType.bodySm.size,
+      lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.secondary,
+    },
+    categoryChipTextActive: {
+      color: tk.brand.ctaForeground,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
+    featuredRow: {
+      flexDirection: 'row',
+      gap: rnSpacing.md,
+      paddingRight: rnSpacing.md,
+    },
+    featuredCard: {
+      ...cardSurface(tk),
+      width: 220,
+      overflow: 'hidden',
+    },
+    featuredCover: {
+      width: '100%',
+      height: 120,
+      backgroundColor: tk.surface.muted,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    featuredInfo: {
+      padding: rnSpacing.md,
+      gap: rnSpacing.xs,
+    },
+    featuredTitle: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+      lineHeight: rnType.body.lineHeight,
+    },
+    featuredPrice: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.brand.DEFAULT,
+    },
+    flatList: {
+      gap: rnSpacing.md,
+    },
+    flatRow: {
+      ...cardSurface(tk),
+      flexDirection: 'row',
+      overflow: 'hidden',
+    },
+    flatRowCover: {
+      width: 100,
+      height: 80,
+      backgroundColor: tk.surface.muted,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    flatRowInfo: {
+      flex: 1,
+      minHeight: 80,
+      paddingHorizontal: rnSpacing.md,
+      paddingVertical: rnSpacing.sm,
+      justifyContent: 'space-between',
+    },
+    flatRowTitle: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    flatRowMeta: {
+      marginTop: rnSpacing.xs,
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+    },
+    flatRowBottom: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginTop: rnSpacing.xs,
+    },
+    flatRowPrice: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    flatRowPriceFree: {
+      color: tk.success.deepText,
+    },
+    footer: {
+      paddingVertical: rnSpacing.md,
+      textAlign: 'center',
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
     },
   })
 }

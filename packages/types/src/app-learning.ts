@@ -1115,6 +1115,34 @@ export interface CategoryDetailScreenProps {
 }
 
 /** 课程星球 Screen Props */
+/** 课程星球平铺列表课程(可选;仅分类分页模式使用) */
+export interface CoursePlanetFlatCourse {
+  id: string
+  title: string
+  coverImage?: string
+  price?: number
+  teacher?: string
+  students?: number
+}
+
+/** 课程星球分类分页模式(可选;缺省走 RN/Web 默认热门/新手/精选三段) */
+export interface CoursePlanetFlatList {
+  categories: { id: string; label: string }[]
+  activeCategory: string
+  onCategoryChange: (id: string) => void
+  featured: CoursePlanetFlatCourse[]
+  courses: CoursePlanetFlatCourse[]
+  featuredTitle: string
+  teacherLabel: string
+  freeLabel: string
+  studentsUnit: string
+  loadingMoreLabel: string
+  noMoreLabel: string
+  emptyTitle: string
+  hasMore?: boolean
+}
+
+/** 课程星球 Screen Props */
 export interface CoursePlanetScreenProps {
   t: TFunction
   data: {
@@ -1122,6 +1150,12 @@ export interface CoursePlanetScreenProps {
     beginner: { id: string; title: string; coverImage?: string; price: number; isFree: boolean }[]
     selected: { id: string; title: string; coverImage?: string; price: number; isFree: boolean }[]
   }
+  /** 页面标题(可选;缺省沿用「课程星球」) */
+  title?: string
+  /** 错误态重试文案(可选;缺省沿用「重试」) */
+  retryLabel?: string
+  /** 分类分页模式(可选;缺省不渲染) */
+  flatList?: CoursePlanetFlatList
   loading: boolean
   refreshing: boolean
   error: string
