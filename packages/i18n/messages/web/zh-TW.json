@@ -11231,6 +11231,22 @@
       "cancel": "取消",
       "saving": "儲存中…",
       "save": "儲存授權"
+    },
+    "invoiceTitleDialog": {
+      "editTitle": "編輯抬頭",
+      "createTitle": "新建抬頭",
+      "name": "抬頭名稱",
+      "type": "類型",
+      "company": "企業",
+      "personal": "個人",
+      "taxNo": "稅號",
+      "bank": "開戶銀行",
+      "bankAccount": "銀行帳號",
+      "address": "地址",
+      "phone": "電話",
+      "setDefault": "設為預設抬頭",
+      "cancel": "取消",
+      "save": "儲存"
     }
   },
   "connectors": {

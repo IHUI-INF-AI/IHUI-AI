@@ -11261,6 +11261,22 @@
       "cancel": "キャンセル",
       "saving": "保存中…",
       "save": "認可を保存"
+    },
+    "invoiceTitleDialog": {
+      "editTitle": "宛名を編集",
+      "createTitle": "宛名を作成",
+      "name": "宛名",
+      "type": "種類",
+      "company": "法人",
+      "personal": "個人",
+      "taxNo": "税番号",
+      "bank": "振込先銀行",
+      "bankAccount": "銀行口座番号",
+      "address": "住所",
+      "phone": "電話番号",
+      "setDefault": "既定の宛名に設定",
+      "cancel": "キャンセル",
+      "save": "保存"
     }
   },
   "connectors": {

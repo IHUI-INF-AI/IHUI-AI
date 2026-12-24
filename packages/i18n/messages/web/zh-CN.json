@@ -11231,6 +11231,22 @@
       "cancel": "取消",
       "saving": "保存中…",
       "save": "保存授权"
+    },
+    "invoiceTitleDialog": {
+      "editTitle": "编辑抬头",
+      "createTitle": "新建抬头",
+      "name": "抬头名称",
+      "type": "类型",
+      "company": "企业",
+      "personal": "个人",
+      "taxNo": "税号",
+      "bank": "开户银行",
+      "bankAccount": "银行账号",
+      "address": "地址",
+      "phone": "电话",
+      "setDefault": "设为默认抬头",
+      "cancel": "取消",
+      "save": "保存"
     }
   },
   "connectors": {
