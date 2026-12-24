@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   describeDesktopOpenFailure,
   ensureTaxPageLoggedIn,
+  isVaultReauthRequired,
   openTaxPortalTarget,
   seedVaultSessionIntoTaxPage,
   selectVaultLocalStorage,
@@ -259,6 +260,12 @@ describe('vaultSessionAvailability', () => {
         },
       }),
     ).resolves.toEqual({ hasSession: false, state: null })
+  })
+
+  it('只有号池有票据且状态为必须重新登录时才快速判定失效', () => {
+    expect(isVaultReauthRequired({ hasSession: true, state: 'reauth_required' })).toBe(true)
+    expect(isVaultReauthRequired({ hasSession: true, state: 'healthy' })).toBe(false)
+    expect(isVaultReauthRequired({ hasSession: false, state: 'reauth_required' })).toBe(false)
   })
 })
 
