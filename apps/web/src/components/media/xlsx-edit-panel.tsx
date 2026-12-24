@@ -108,8 +108,10 @@ import {
   parseXlsxChartAnchor,
   parseXlsxChartRange,
   patchXlsxCharts,
+  readXlsxCharts,
   xlsxChartPreviewData,
   type XlsxChartDraft,
+  type XlsxChartRemoval,
   type XlsxChartType,
 } from '@/lib/xlsx-chart'
 import {
@@ -184,6 +186,19 @@ interface SelectionRect {
 }
 
 type UiChartDraft = XlsxChartDraft & { readonly sheetId: string }
+
+function chartDraftChanged(baseline: UiChartDraft, next: XlsxChartDraft): boolean {
+  return (
+    baseline.sheetName !== next.sheetName ||
+    baseline.type !== next.type ||
+    baseline.title !== next.title ||
+    baseline.range !== next.range ||
+    baseline.anchor.col !== next.anchor.col ||
+    baseline.anchor.row !== next.anchor.row ||
+    baseline.widthCols !== next.widthCols ||
+    baseline.heightRows !== next.heightRows
+  )
+}
 
 const EMPTY_HISTORY: HistoryState = { past: [], future: [] }
 const EMPTY_STATE: WorkbookState = { sheets: [], activeId: '' }
@@ -863,6 +878,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     'cond' | 'validate' | 'chart' | 'pivot' | null
   >(null)
   const [chartDrafts, setChartDrafts] = React.useState<UiChartDraft[]>([])
+  const [removedChartDrafts, setRemovedChartDrafts] = React.useState<XlsxChartDraft[]>([])
+  const originalChartDraftsRef = React.useRef<Map<string, UiChartDraft>>(new Map())
   const [chartType, setChartType] = React.useState<XlsxChartType>('bar')
   const [chartTitle, setChartTitle] = React.useState('')
   const [chartRange, setChartRange] = React.useState('A1:C6')
@@ -1007,6 +1024,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     setFilterCriteria({ sheetId: '', columns: {} })
     setFeaturePanel(null)
     setChartDrafts([])
+    setRemovedChartDrafts([])
+    originalChartDraftsRef.current = new Map()
     setChartType('bar')
     setChartTitle('')
     setChartRange('A1:C6')
@@ -1044,8 +1063,25 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
             hyperlinks: sheet.hyperlinks,
           })
         }
+        let existingChartDrafts: UiChartDraft[] = []
+        if (ext === 'xlsx') {
+          try {
+            const rawCharts = await readXlsxCharts(bytes)
+            const sheetIdByName = new Map(sheets.map((sheet) => [sheet.name, sheet.id]))
+            existingChartDrafts = rawCharts.map((chart) => ({
+              ...chart,
+              sheetId: sheetIdByName.get(chart.sheetName) ?? sheets[0]!.id,
+            }))
+          } catch {
+            existingChartDrafts = []
+          }
+        }
         if (cancelled) return
         originRef.current = origins
+        originalChartDraftsRef.current = new Map(
+          existingChartDrafts.map((draft) => [draft.id, draft]),
+        )
+        setChartDrafts(existingChartDrafts)
         setOriginalBytes(bytes)
         updateWorkbookState({
           sheets,
@@ -2564,6 +2600,17 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     const sizeEdits = sizesSupported ? collectSizeEdits(state, originRef.current) : []
     const featureEdits = sizesSupported ? collectFeatureEdits(state, originRef.current) : []
     const resolvedChartDrafts: XlsxChartDraft[] = []
+    const removedCharts: XlsxChartRemoval[] = removedChartDrafts.flatMap((draft) =>
+      draft.chartPath && draft.drawingPath && draft.chartRid
+        ? [
+            {
+              chartPath: draft.chartPath,
+              drawingPath: draft.drawingPath,
+              chartRid: draft.chartRid,
+            },
+          ]
+        : [],
+    )
     if (chartsSupported) {
       for (const draft of chartDrafts) {
         const sheet = state.sheets.find((item) => item.id === draft.sheetId)
@@ -2573,11 +2620,13 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
           toast.error(t('chartInvalidRange'))
           return
         }
-        resolvedChartDrafts.push({
+        const resolved: XlsxChartDraft = {
           ...draft,
           sheetName: sheet.name,
           range: range.normalized,
-        })
+        }
+        const baseline = originalChartDraftsRef.current.get(draft.id)
+        if (!baseline || chartDraftChanged(baseline, resolved)) resolvedChartDrafts.push(resolved)
       }
     }
     const hasStructure =
@@ -2594,6 +2643,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
       sizeEdits.length === 0 &&
       featureEdits.length === 0 &&
       resolvedChartDrafts.length === 0 &&
+      removedCharts.length === 0 &&
       !hasStructure
     ) {
       toast.error(t('noCellChanges'))
@@ -2667,8 +2717,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
           }
           bytes = result.bytes
         }
-        if (resolvedChartDrafts.length > 0) {
-          const result = await patchXlsxCharts(bytes, resolvedChartDrafts)
+        if (resolvedChartDrafts.length > 0 || removedCharts.length > 0) {
+          const result = await patchXlsxCharts(bytes, resolvedChartDrafts, removedCharts)
           if (!result.bytes) {
             toast.error(reasonText(result.reason, t))
             return
@@ -2884,6 +2934,17 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
   }
   const updateChartDraft = (id: string, patch: Partial<XlsxChartDraft>): void => {
     setChartDrafts((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)))
+  }
+  const removeChartDraft = (draft: UiChartDraft): void => {
+    setChartDrafts((prev) => prev.filter((item) => item.id !== draft.id))
+    const { chartPath, drawingPath, chartRid } = draft
+    if (chartPath && drawingPath && chartRid) {
+      setRemovedChartDrafts((prev) =>
+        prev.some((item) => item.chartPath === chartPath)
+          ? prev
+          : [...prev, { chartPath, drawingPath, chartRid }],
+      )
+    }
   }
   const openPivotPanel = (): void => {
     if (featurePanel === 'pivot') {
@@ -4192,9 +4253,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() =>
-                              setChartDrafts((prev) => prev.filter((item) => item.id !== draft.id))
-                            }
+                            onClick={() => removeChartDraft(draft)}
                             aria-label={t('chartDelete')}
                             data-testid={`xlsx-edit-chart-delete-${draft.id}`}
                             className="ml-auto h-6 gap-1 px-1.5 text-size-badge"
