@@ -41289,7 +41289,11 @@
     "lineDashSolid": "实线",
     "lineDashDash": "虚线",
     "lineDashDot": "点线",
-    "lineDashDashDot": "点划线"
+    "lineDashDashDot": "点划线",
+    "shapeShadow": "阴影",
+    "shapeShadowAria": "{name} 的阴影",
+    "shadowNone": "无阴影",
+    "shadowOuter": "外阴影"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "读取表格文件失败，请确认文件没有损坏。",

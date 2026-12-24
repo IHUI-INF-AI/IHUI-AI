@@ -178,6 +178,7 @@ export interface PptxEditableShape {
   readonly lineDash?: PptxShapeLineDash
   readonly rotation: number
   readonly opacity?: number
+  readonly shadow?: boolean
   readonly box: PptxTextBoxGeometry
 }
 
@@ -190,6 +191,7 @@ export interface PptxSlideShapeEdit {
   readonly lineDash?: PptxShapeLineDash | null
   readonly rotation?: number
   readonly opacity?: number | null
+  readonly shadow?: boolean | null
   readonly box?: PptxTextBoxGeometry
 }
 
@@ -203,6 +205,7 @@ export interface PptxNewShape {
   readonly lineDash?: PptxShapeLineDash
   readonly rotation?: number
   readonly opacity?: number | null
+  readonly shadow?: boolean | null
 }
 
 export type PptxShapeLayerMove = 'front' | 'back'
@@ -1301,6 +1304,7 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
           line: shape.line ?? null,
           lineWidth: Math.max(1, shape.lineWidth ?? 1),
           ...(shape.lineDash ? { lineDash: shape.lineDash } : {}),
+          ...(shape.shadow ? { shadow: true } : {}),
           rotation: Math.round((shape.rotation ?? 0) * 100) / 100,
           ...(shape.opacity !== undefined ? { opacity: shape.opacity } : {}),
           box: {
@@ -1655,6 +1659,41 @@ function setShapeLine(
   }
 }
 
+function setShapeShadow(doc: Document, spPr: Element, shadow: boolean | null): void {
+  const existing = directChildren(spPr, 'effectLst')[0]
+  if (!shadow) {
+    if (!existing) return
+    for (const child of Array.from(existing.children)) {
+      if (child.localName === 'outerShdw') existing.removeChild(child)
+    }
+    if (!existing.children.length) spPr.removeChild(existing)
+    return
+  }
+  let effectLst = existing
+  if (!effectLst) {
+    effectLst = doc.createElementNS(A_NS, 'a:effectLst')
+    const before = Array.from(spPr.children).find((el) =>
+      ['scene3d', 'sp3d', 'extLst'].includes(el.localName),
+    )
+    if (before) spPr.insertBefore(effectLst, before)
+    else spPr.appendChild(effectLst)
+  }
+  if (directChildren(effectLst, 'outerShdw')[0]) return
+  const shadowNode = doc.createElementNS(A_NS, 'a:outerShdw')
+  shadowNode.setAttribute('blurRad', '50800')
+  shadowNode.setAttribute('dist', '25400')
+  shadowNode.setAttribute('dir', '5400000')
+  shadowNode.setAttribute('algn', 'ctr')
+  shadowNode.setAttribute('rotWithShape', '0')
+  const color = doc.createElementNS(A_NS, 'a:srgbClr')
+  color.setAttribute('val', '000000')
+  const alpha = doc.createElementNS(A_NS, 'a:alpha')
+  alpha.setAttribute('val', '35000')
+  color.appendChild(alpha)
+  shadowNode.appendChild(color)
+  effectLst.appendChild(shadowNode)
+}
+
 function setShapeOpacity(doc: Document, spPr: Element, opacity: number | null): void {
   const ln = directChildren(spPr, 'ln')[0]
   const solids = [
@@ -1762,6 +1801,7 @@ function applyBasicShapeEdits(
       setShapeLine(doc, spPr, lineColor, lineWidth, lineDash)
     }
     if (edit.opacity !== undefined) setShapeOpacity(doc, spPr, edit.opacity)
+    if (edit.shadow !== undefined) setShapeShadow(doc, spPr, edit.shadow)
     const transformError = setShapeTransform(doc, spPr, edit.box, edit.rotation, cx, cy)
     if (transformError) return transformError
   }
@@ -1864,7 +1904,10 @@ function appendBasicShapes(
     const lineXml = line
       ? `<a:ln w="${Math.round(lineWidth * 12700)}"><a:solidFill><a:srgbClr val="${shapeColorXml(line)}">${alphaXml}</a:srgbClr></a:solidFill>${dashXml}</a:ln>`
       : '<a:ln><a:noFill/></a:ln>'
-    const raw = `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${escapeXmlText(name)}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm${rotAttr}><a:off x="${x}" y="${y}"/><a:ext cx="${width}" cy="${height}"/></a:xfrm><a:prstGeom prst="${preset}"><a:avLst/></a:prstGeom>${fillXml}${lineXml}</p:spPr></p:sp>`
+    const shadowXml = shape.shadow
+      ? '<a:effectLst><a:outerShdw blurRad="50800" dist="25400" dir="5400000" algn="ctr" rotWithShape="0"><a:srgbClr val="000000"><a:alpha val="35000"/></a:srgbClr></a:outerShdw></a:effectLst>'
+      : ''
+    const raw = `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${escapeXmlText(name)}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm${rotAttr}><a:off x="${x}" y="${y}"/><a:ext cx="${width}" cy="${height}"/></a:xfrm><a:prstGeom prst="${preset}"><a:avLst/></a:prstGeom>${fillXml}${lineXml}${shadowXml}</p:spPr></p:sp>`
     const standalone = raw.replace('<p:sp>', `<p:sp xmlns:a="${A_NS}" xmlns:p="${P_NS}">`)
     const fragment = parseXml(standalone)
     if (!fragment?.documentElement) return 'xml-failed'

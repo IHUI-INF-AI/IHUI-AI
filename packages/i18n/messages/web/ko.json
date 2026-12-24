@@ -41277,7 +41277,11 @@
     "lineDashSolid": "실선",
     "lineDashDash": "파선",
     "lineDashDot": "점선",
-    "lineDashDashDot": "점쇄선"
+    "lineDashDashDot": "점쇄선",
+    "shapeShadow": "그림자",
+    "shapeShadowAria": "{name}의 그림자",
+    "shadowNone": "그림자 없음",
+    "shadowOuter": "바깥쪽 그림자"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "스프레드시트를 읽지 못했습니다. 파일이 손상되지 않았는지 확인하세요.",

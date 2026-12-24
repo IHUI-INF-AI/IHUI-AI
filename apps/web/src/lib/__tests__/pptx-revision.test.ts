@@ -1742,6 +1742,7 @@ describe('pptx-revision', () => {
               line: '#111827',
               lineWidth: 3,
               lineDash: 'dash',
+              shadow: true,
               rotation: -15,
               opacity: 60,
               box: { x: 0.1, y: 0.2, w: 0.3, h: 0.4 },
@@ -1755,6 +1756,7 @@ describe('pptx-revision', () => {
               line: '#DC2626',
               lineWidth: 2,
               lineDash: 'dot',
+              shadow: true,
               rotation: 0,
               box: { x: 0.55, y: 0.6, w: 0.3, h: 0.15 },
             },
@@ -1788,6 +1790,7 @@ describe('pptx-revision', () => {
     expect(edited.line?.toLowerCase()).toBe('#111827')
     expect(edited.lineWidth).toBe(3)
     expect(edited.lineDash).toBe('dash')
+    expect(edited.shadow).toBe(true)
     expect(edited.rotation).toBe(-15)
     expect(edited.opacity).toBe(60)
     expect(edited.x).toBeCloseTo(0.1, 3)
@@ -1802,6 +1805,7 @@ describe('pptx-revision', () => {
     expect(added.fill?.toLowerCase()).toBe('#f59e0b')
     expect(added.line?.toLowerCase()).toBe('#dc2626')
     expect(added.lineDash).toBe('dot')
+    expect(added.shadow).toBe(true)
     expect(added.x).toBeCloseTo(0.55, 3)
     expect(added.h).toBeCloseTo(0.15, 3)
 
@@ -1818,8 +1822,34 @@ describe('pptx-revision', () => {
     expect(slide).toMatch(/<alpha val="40000"\s*\/>/)
     expect(slide).toMatch(/prstDash val="dash"/)
     expect(slide).toMatch(/prstDash val="dot"/)
+    expect(slide.match(/outerShdw\s+blurRad/g)).toHaveLength(2)
     expect(slide.indexOf('椭圆色块')).toBeLessThan(slide.indexOf('标题 1'))
     expect(slide.indexOf('标题 1')).toBeLessThan(slide.indexOf('新箭头'))
+  })
+
+  it('可移除已有形状的外阴影', async () => {
+    const original = await makeShapePptx()
+    const withShadow = await patchPptxEdits(original, {
+      deck: [{ kind: 'keep', sourceIndex: 1, shapeEdits: [{ sourceIndex: 1, shadow: true }] }],
+    })
+    expect(withShadow.reason).toBeUndefined()
+    const shadowDeck = await parsePptxVisual(withShadow.bytes!.buffer as ArrayBuffer)
+    const shadowShape = shadowDeck.slides[0]?.shapes.find(
+      (shape) => shape.kind === 'shape' && shape.name === '椭圆色块',
+    )
+    expect(shadowShape?.kind === 'shape' && shadowShape.shadow).toBe(true)
+
+    const withoutShadow = await patchPptxEdits(withShadow.bytes!, {
+      deck: [{ kind: 'keep', sourceIndex: 1, shapeEdits: [{ sourceIndex: 1, shadow: false }] }],
+    })
+    expect(withoutShadow.reason).toBeUndefined()
+    const plainDeck = await parsePptxVisual(withoutShadow.bytes!.buffer as ArrayBuffer)
+    const plainShape = plainDeck.slides[0]?.shapes.find(
+      (shape) => shape.kind === 'shape' && shape.name === '椭圆色块',
+    )
+    expect(plainShape?.kind === 'shape' ? plainShape.shadow : undefined).toBeUndefined()
+    const zip = await JSZip.loadAsync(withoutShadow.bytes!)
+    expect(await zip.file('ppt/slides/slide1.xml')!.async('string')).not.toContain('outerShdw')
   })
 
   it('删除原有形状并在空白幻灯片追加形状，可完整往返读写', async () => {
