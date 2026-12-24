@@ -199,11 +199,6 @@ const duplicateCounts = (items: NavItem[]): Array<[string, number]> => {
   return [...counts.entries()].filter(([, n]) => n > 1).sort(([a], [b]) => a.localeCompare(b))
 }
 
-function setPersona(user: FakeUser | null, hiddenTiers: NavAdvancedTier[]) {
-  fakeAuth.user = user
-  useNavVisibilityStore.setState({ hydrated: true, hiddenTiers })
-}
-
 beforeEach(() => {
   useNavVisibilityStore.setState({ hydrated: true, hiddenTiers: [] })
 })
@@ -216,7 +211,8 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
   it('① 两域顶层各只剩 1 枚域入口(14→1、5→1),NAV_GROUPS 仍 11 组', () => {
     expect(aiGroup.items.map((i) => i.href)).toEqual(['/models'])
     expect(personalGroup.items.map((i) => i.href)).toEqual(['/user/profile'])
-    expect(aiGroup.items[0]?.labelKey).toBe('aiGroupLabel')
+    // 2026-12-24 体检 9.40:入口显示名对齐页面正式名「模型市场」,不得再显示成「AI 智能体」
+    expect(aiGroup.items[0]?.labelKey).toBe('models')
     expect(personalGroup.items[0]?.labelKey).toBe('user')
     // 侧边栏顶层项逐组读数(2026-10-23 本批实跑,非估算):
     //  两域收敛前 aiGroupLabel 14 / personalGroup 5,收敛后各 1;其余分组本批一条未动。
@@ -256,8 +252,9 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
     // 〔2026-12-17〕零入口孤儿页补登记:AI 域 +11,顶层 15→26;个人域 +5,顶层 6→11。
     // 〔2026-12-23〕/models/openclaw 接入 AI 域(此前全站零入口)+1 顶层 → 27;
     // 〔2026-12-23 页面治理〕摘除旧 `/agent-canvas` 兼容跳转项(画布入口在 AI 面板内)→ 26;
-    // 〔2026-12-23 页面治理〕/schedule 由教育域归位 AI 域 → 27。
-    expect(AI_HUB_ITEMS).toHaveLength(29)
+    // 〔2026-12-23 页面治理〕/schedule 由教育域归位 AI 域 → 28（顶层）。
+    // 2026-12-24 现读复核:顶层实为 28 枚、flatten 55 条仍与下方守恒快照一致,旧断言 29 为过期读数。
+    expect(AI_HUB_ITEMS).toHaveLength(28)
     // 〔2026-12-17〕同步 12-14 归位:设置入口移入个人域,顶层 5→6;本次补登记 +5 → 11。
     expect(PERSONAL_HUB_ITEMS).toHaveLength(11)
   })
@@ -340,10 +337,12 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
     // 〔2026-12-23〕/models/openclaw 接入 AI 域(未标档,四档全藏时仍可见)→ 26。
     // 〔2026-12-23 页面治理〕/schedule 由教育域归位 AI 域(未标档)→ 27。
     expect(flattenNavItems(allHidden)).toHaveLength(28)
-    // 正向对照:不藏时普通用户 52 项全在(管理员 53,多 /personas) —— 否则上面的 not.toContain 会因为"项压根不在"而空过
+    // 正向对照:不藏时普通用户 54 项全在(管理员 55,多 adminOnly 的 /personas) —— 否则上面的 not.toContain 会因为"项压根不在"而空过
     // 〔2026-12-23 页面治理〕摘除旧 /agent-canvas(experimental 档)→ 53→52。
-    // 〔2026-12-23 页面治理〕/schedule 由教育域归位 AI 域 → 54→55。
-    expect(flattenNavItems(sidebarStyleFilter(AI_HUB_ITEMS, false, [], []))).toHaveLength(55)
+    // 〔2026-12-23 页面治理〕/schedule 由教育域归位 AI 域 → 54→55（管理员）；
+    // 2026-12-24 现读复核:此处 sidebarStyleFilter(AI_HUB_ITEMS, false, [], []) 已先按非管理员过滤掉 /personas,
+    // 普通用户实为 54（旧断言 55 是漏减 /personas 的过期读数）。
+    expect(flattenNavItems(sidebarStyleFilter(AI_HUB_ITEMS, false, [], []))).toHaveLength(54)
     // role 层:管理员比普通用户只多出 /personas(内部角色契约页仅管理员可见)
     const adminAiHrefs = collectHrefs(sidebarStyleFilter(AI_HUB_ITEMS, true, ['*:*:*'], []))
     const normalAiHrefs = collectHrefs(sidebarStyleFilter(AI_HUB_ITEMS, false, [], []))
@@ -360,4 +359,3 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-

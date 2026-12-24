@@ -657,7 +657,7 @@ export const AI_HUB_ITEMS: NavItem[] = [
     icon: Palette,
     advancedOnly: 'experimental',
   },
-    // 签到助手(2026-10-03 立):账号服务端化管理(ai-service /api/checkin)
+  // 签到助手(2026-10-03 立):账号服务端化管理(ai-service /api/checkin)
   // 2026-10-20 简洁模式:`experimental` —— 服务端账号签到运维面板,与自己无关的账号状态
   { href: '/checkin', labelKey: 'checkin', icon: CalendarCheck, advancedOnly: 'experimental' },
   // 个人号池(2026-10-23 立):与签到助手同一批第三方账号,归属当前用户,可启停/立即签到/看同步态
@@ -884,13 +884,13 @@ export const NAV_GROUPS: { label: string; labelText?: string; items: NavItem[] }
     // 原 14 条顶层(连同 /models 18、/memory 14、/knowledge-base 6、/news/ai-world 1 子项,
     // flatten 53 条)全部移入 AI_HUB_ITEMS,由域入口页以卡片网格承载;侧边栏不再平铺。
     // 页面一个不删、URL 一个不改(A 方案)—— 全部旧链接仍可直接访问。
-    // labelKey = nav.aiGroupLabel。⚠️ 2026-11-22 核账:此处原写"复用既有五语言键",
-    // 实为假宣称(该键当时并不存在),已补齐并纳入 check-i18n-data-keys.mjs 判活。
-    // 「本批对 packages/i18n 无写权」不构成不落键的理由 —— 键不存在,界面上就是裸键。
+    // 入口文案改用 nav.models(模型市场),与 /models 页面标题一致;原 labelKey=aiGroupLabel
+    // 让侧栏入口显示成「AI 智能体」却跳到模型市场,和 /agents(AI应用)互相误导。
+    // 分组键 label 仍保留 aiGroupLabel,自定义导航等按域浏览的消费方不受影响。
     // 档位不标在入口上:域内 /models 总览、/agents、
     // 知识库、媒体任务都是普通用户要用的功能,入口一旦被隐藏就把它们一起锁死。
     label: 'aiGroupLabel',
-    items: [{ href: '/models', labelKey: 'aiGroupLabel', icon: Sparkles }],
+    items: [{ href: '/models', labelKey: 'models', icon: Sparkles }],
   },
   // 管理 分组(2026-07-20 重构;2026-11-16 用户反馈后收敛为单入口):
   // 与其他域同形态(单入口 → 右侧工作区页),侧边栏只留一枚「管理」(/admin);
@@ -1071,7 +1071,12 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
       { href: '/automations', labelKey: 'allFeatures', icon: Workflow, dynamicLabel: '自动化' },
       { href: '/hooks', labelKey: 'allFeatures', icon: Webhook, dynamicLabel: '钩子' },
       { href: '/agent-plan', labelKey: 'allFeatures', icon: Bot, dynamicLabel: '智能体计划' },
-      { href: '/agent-timeline', labelKey: 'allFeatures', icon: Activity, dynamicLabel: '活动时间线' },
+      {
+        href: '/agent-timeline',
+        labelKey: 'allFeatures',
+        icon: Activity,
+        dynamicLabel: '活动时间线',
+      },
       { href: '/team-memory', labelKey: 'allFeatures', icon: Brain, dynamicLabel: '团队记忆' },
       { href: '/super-agent', labelKey: 'allFeatures', icon: Bot, dynamicLabel: '超级智能体' },
     ],
@@ -1100,7 +1105,12 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         dynamicLabel: '全屏对话工作台',
       },
       { href: '/dashboard', labelKey: 'allFeatures', icon: Gauge, dynamicLabel: '工作台' },
-      { href: '/remote', labelKey: 'allFeatures', icon: MonitorSmartphone, dynamicLabel: '远程控制' },
+      {
+        href: '/remote',
+        labelKey: 'allFeatures',
+        icon: MonitorSmartphone,
+        dynamicLabel: '远程控制',
+      },
       { href: '/ranking', labelKey: 'allFeatures', icon: TrendingUp, dynamicLabel: '排行榜' },
       { href: '/use-cases', labelKey: 'allFeatures', icon: BookOpen, dynamicLabel: '场景' },
       { href: '/free-ai', labelKey: 'allFeatures', icon: Gift, dynamicLabel: '免费 AI' },
