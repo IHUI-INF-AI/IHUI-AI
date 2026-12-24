@@ -771,6 +771,12 @@ function validateCapabilities(
         )
       }
     }
+    if (key === 'sample') {
+      const cfg = val as Record<string, unknown>
+      if (cfg.shared !== undefined && typeof cfg.shared !== 'boolean') {
+        throw new ArtifactError('bad_capabilities', 'sample.shared must be true or false')
+      }
+    }
     if (key === 'room') {
       const cfg = val as Record<string, unknown>
       if (cfg.followView !== undefined && typeof cfg.followView !== 'boolean') {
