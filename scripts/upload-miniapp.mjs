@@ -21,6 +21,7 @@
  *
  * 退出码: 0 成功 / 1 参数或产物问题 / 2 缺密钥或依赖(未执行上传)
  */
+import { randomUUID } from 'node:crypto'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { failWithCross as fail } from './lib/script-utils.mjs'
 import { createRequire } from 'node:module'
@@ -123,15 +124,19 @@ try {
   // ERR_PACKAGE_PATH_NOT_EXPORTED，看起来像"依赖没装"。用 createRequire
   // 走 CJS 解析面，并把 request 仍按 uuid@3 语义调用的 `uuid/v4` 映射到
   // 当前 uuid 的 v4 导出；否则改锁文件会牵动整棵依赖树。
+  // miniprogram-ci 声明在 apps/miniapp-taro 的 devDependencies(pnpm 隔离安装),
+  // 根脚本必须从该 workspace 的 package.json 解析；从 scripts/ 解析必然 MODULE_NOT_FOUND。
+  const appRequire = createRequire(join(APP_DIR, 'package.json'))
   const Module = createRequire(import.meta.url)('node:module')
   const originalLoad = Module._load
   Module._load = function loadWithLegacyUuid(request, parent, isMain) {
     if (request === 'uuid/v4') {
-      return createRequire(import.meta.url)('uuid').v4
+      // request@2.88 仍用 uuid@3 的 uuid/v4；原生 UUIDv4 与旧 API 返回形态一致。
+      return () => randomUUID()
     }
     return originalLoad.call(this, request, parent, isMain)
   }
-  ci = createRequire(import.meta.url)('miniprogram-ci')
+  ci = appRequire('miniprogram-ci')
 } catch (err) {
   fail(
     [
