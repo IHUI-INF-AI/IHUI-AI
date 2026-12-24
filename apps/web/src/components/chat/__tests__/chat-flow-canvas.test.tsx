@@ -654,7 +654,7 @@ describe('ChatFlowCanvas · 无限画布渲染与交互', () => {
 
     const position = screen.getByTestId('flow-search-position')
     expect(position.tagName).toBe('BUTTON')
-    expect(position.getAttribute('aria-label')).toBe('定位当前命中')
+    expect(position.getAttribute('aria-label')).toBe('回到当前搜索结果')
     expect(position.textContent).toBe('第 1 / 3 个')
 
     fireEvent.keyDown(document.body, { key: 'Enter' })
@@ -737,7 +737,9 @@ describe('ChatFlowCanvas · 无限画布渲染与交互', () => {
     const { rerender } = render(
       <ChatFlowCanvas messages={[message]} isStreaming={false} onRetry={onRetry} />,
     )
-    fireEvent.click(screen.getByTestId('flow-node-error-retry-a1-e'))
+    const retryButton = screen.getByTestId('flow-node-error-retry-a1-e')
+    expect(retryButton.textContent).toBe('重试')
+    fireEvent.click(retryButton)
     expect(onRetry).toHaveBeenCalledWith('a1')
 
     rerender(<ChatFlowCanvas messages={[message]} isStreaming onRetry={onRetry} />)
