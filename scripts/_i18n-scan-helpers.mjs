@@ -71,7 +71,8 @@ const EXCLUDE_DIRS = new Set([
   '.git',
   'dist',
   'build',
-  'coverage',
+  // 2026-12-24 体检 9.33：不按目录名全局排除 coverage —— 源码目录 apps/web/src/components/connectors/coverage
+  // 是真实连接器覆盖面板组件，此前被误当测试覆盖率输出目录跳过，导致 coveragePanel.* 63 个活键被判死。
   '__tests__',
   'tests',
   'test',
@@ -1261,7 +1262,7 @@ export function main(opts) {
     }
   }
   L('## 排除项')
-  L('- 目录:node_modules / .next / dist / coverage / __tests__ / tests / __mocks__ / fixtures')
+  L('- 目录:node_modules / .next / dist / __tests__ / tests / __mocks__ / fixtures')
   L('- 文件:`*.test.ts(x)` / `*.spec.ts(x)` / `*.d.ts`')
   L('---')
   L(`_Generated at ${summary.scannedAt}_`)

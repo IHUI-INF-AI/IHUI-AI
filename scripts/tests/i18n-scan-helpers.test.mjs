@@ -40,6 +40,7 @@ import {
   flatten,
   loadJson,
   walkDir,
+  isScannableRel,
   scanCode,
   scanTexts,
   dynamicPrefixOf,
@@ -1001,14 +1002,27 @@ describe('loadJson / walkDir — 文件系统辅助函数', () => {
       fs.writeFileSync(path.join(tmp, 'b.tsx'), 'export const y = 2', 'utf8')
       fs.mkdirSync(path.join(tmp, 'node_modules'))
       fs.writeFileSync(path.join(tmp, 'node_modules', 'skip.ts'), 'should be skipped', 'utf8')
+      fs.mkdirSync(path.join(tmp, 'coverage'))
+      fs.writeFileSync(path.join(tmp, 'coverage', 'panel.tsx'), 'export const p = 3', 'utf8')
       fs.writeFileSync(path.join(tmp, 'c.test.ts'), 'should be skipped (test file)', 'utf8')
       fs.writeFileSync(path.join(tmp, 'd.d.ts'), 'should be skipped (declaration)', 'utf8')
       const result = walkDir(tmp)
       const names = result.map((p) => path.basename(p)).sort()
-      assert.deepEqual(names, ['a.ts', 'b.tsx'])
+      assert.deepEqual(names, ['a.ts', 'b.tsx', 'panel.tsx'])
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true })
     }
+  })
+
+  test('isScannableRel 不把源码目录 connectors/coverage 误当覆盖率产物', () => {
+    assert.equal(
+      isScannableRel('apps/web/src/components/connectors/coverage/coverage-panel.tsx'),
+      true,
+    )
+    assert.equal(
+      isScannableRel('apps/web/src/components/connectors/coverage/__tests__/coverage-panel.test.tsx'),
+      false,
+    )
   })
 })
 
