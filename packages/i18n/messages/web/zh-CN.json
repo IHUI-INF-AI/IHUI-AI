@@ -11080,6 +11080,28 @@
       "all": "全部",
       "total": "共 {count} 条",
       "empty": "暂无消息历史"
+    },
+    "capacityPage": {
+      "noData": "暂无数据",
+      "title": "容量与趋势",
+      "subtitle": "Key 池容量汇总与增长/调用趋势，实测聚合，辅助容量规划。",
+      "last7": "近 7 天",
+      "last14": "近 14 天",
+      "last30": "近 30 天",
+      "refresh": "刷新",
+      "loading": "加载中...",
+      "keyTotal": "Key 总数",
+      "active": "活跃",
+      "infinite": "无限额度",
+      "lowBalance": "低余额告警",
+      "lowBalanceHint": "成本余额低于 ¥10",
+      "poolBalance": "池内 token 余额",
+      "activeSumHint": "active Key 求和",
+      "calls7d": "7 天调用",
+      "avgLatency7d": "7 天平均延迟",
+      "errorRate7d": "7 天错误率",
+      "keyGrowth": "Key 增长(新建/日)",
+      "callTrend": "调用趋势(次/日)"
     }
   },
   "connectors": {

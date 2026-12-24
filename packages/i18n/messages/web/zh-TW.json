@@ -11080,6 +11080,28 @@
       "all": "全部",
       "total": "共 {count} 條",
       "empty": "暫無訊息歷史"
+    },
+    "capacityPage": {
+      "noData": "暫無資料",
+      "title": "容量與趨勢",
+      "subtitle": "Key 池容量彙總與增長/呼叫趨勢，實測彙總，輔助容量規劃。",
+      "last7": "近 7 天",
+      "last14": "近 14 天",
+      "last30": "近 30 天",
+      "refresh": "重新整理",
+      "loading": "載入中...",
+      "keyTotal": "Key 總數",
+      "active": "活躍",
+      "infinite": "無限額度",
+      "lowBalance": "低餘額告警",
+      "lowBalanceHint": "成本餘額低於 ¥10",
+      "poolBalance": "池內 token 餘額",
+      "activeSumHint": "active Key 加總",
+      "calls7d": "7 天呼叫",
+      "avgLatency7d": "7 天平均延遲",
+      "errorRate7d": "7 天錯誤率",
+      "keyGrowth": "Key 增長(新建/日)",
+      "callTrend": "呼叫趨勢(次/日)"
     }
   },
   "connectors": {

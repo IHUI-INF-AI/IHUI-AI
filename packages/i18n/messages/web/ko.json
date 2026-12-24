@@ -11110,6 +11110,28 @@
       "all": "전체",
       "total": "총 {count}개",
       "empty": "메시지 기록이 없습니다"
+    },
+    "capacityPage": {
+      "noData": "데이터가 없습니다",
+      "title": "용량 및 추세",
+      "subtitle": "Key 풀 용량 요약과 증가/호출 추세, 실측 집계로 용량 계획을 지원합니다.",
+      "last7": "최근 7일",
+      "last14": "최근 14일",
+      "last30": "최근 30일",
+      "refresh": "새로고침",
+      "loading": "불러오는 중...",
+      "keyTotal": "전체 Key",
+      "active": "활성",
+      "infinite": "무제한 한도",
+      "lowBalance": "잔액 부족 알림",
+      "lowBalanceHint": "비용 잔액 ¥10 미만",
+      "poolBalance": "풀 내 token 잔액",
+      "activeSumHint": "active Key 합계",
+      "calls7d": "7일 호출",
+      "avgLatency7d": "7일 평균 지연",
+      "errorRate7d": "7일 오류율",
+      "keyGrowth": "Key 증가(신규/일)",
+      "callTrend": "호출 추세(회/일)"
     }
   },
   "connectors": {

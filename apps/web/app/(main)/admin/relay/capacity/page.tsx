@@ -13,6 +13,7 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { Loader2, RefreshCw } from 'lucide-react'
 
 import {
@@ -69,11 +70,12 @@ function StatCard({ label, value, hint }: { label: string; value: string; hint?:
 
 /** 柱状趋势(div 高度映射,最大值归一;空数据显示占位线)。 */
 function BarChart({ points, valueKey }: { points: TrendPoint[]; valueKey: 'calls' | 'created' }) {
+  const t = useTranslations('admin.capacityPage')
   const max = Math.max(1, ...points.map((p) => Number(p[valueKey] ?? 0)))
   return (
     <div className="flex h-28 items-end gap-1">
       {points.length === 0 ? (
-        <p className="w-full text-center text-label text-muted-foreground">暂无数据</p>
+        <p className="w-full text-center text-label text-muted-foreground">{t('noData')}</p>
       ) : (
         points.map((p) => (
           <Tooltip key={p.date} content={`${p.date}: ${p[valueKey] ?? 0}`}>
@@ -89,6 +91,7 @@ function BarChart({ points, valueKey }: { points: TrendPoint[]; valueKey: 'calls
 }
 
 export default function CapacityPage() {
+  const t = useTranslations('admin.capacityPage')
   const [days, setDays] = React.useState(30)
 
   const summaryQ = useQuery({
@@ -127,8 +130,8 @@ export default function CapacityPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <AdminPageHeading
-          title="容量与趋势"
-          subtitle="Key 池容量汇总与增长/调用趋势,实测聚合,辅助容量规划。"
+          title={t('title')}
+          subtitle={t('subtitle')}
         />
         <div className="flex items-center gap-2">
           <Select value={String(days)} onValueChange={(v) => setDays(Number(v) || 30)}>
@@ -136,9 +139,9 @@ export default function CapacityPage() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="7">近 7 天</SelectItem>
-              <SelectItem value="14">近 14 天</SelectItem>
-              <SelectItem value="30">近 30 天</SelectItem>
+              <SelectItem value="7">{t('last7')}</SelectItem>
+              <SelectItem value="14">{t('last14')}</SelectItem>
+              <SelectItem value="30">{t('last30')}</SelectItem>
             </SelectContent>
           </Select>
           <Button
@@ -152,7 +155,7 @@ export default function CapacityPage() {
             disabled={busy}
           >
             <RefreshCw className={cn('h-4 w-4', busy && 'animate-spin')} aria-hidden />
-            <span>刷新</span>
+            <span>{t('refresh')}</span>
           </Button>
         </div>
       </div>
@@ -166,38 +169,38 @@ export default function CapacityPage() {
       {summaryQ.isLoading ? (
         <div className="flex items-center justify-center py-12 text-muted-foreground">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-          加载中...
+          {t('loading')}
         </div>
       ) : s ? (
         <>
           <div className="grid grid-cols-2 gap-3 min-[1024px]:grid-cols-5">
-            <StatCard label="Key 总数" value={String(s.keys.total)} />
-            <StatCard label="活跃" value={String(s.keys.active)} />
-            <StatCard label="无限额度" value={String(s.keys.infiniteBalance)} />
-            <StatCard label="低余额告警" value={String(s.keys.lowBalance)} hint="成本余额 < ¥10" />
+            <StatCard label={t('keyTotal')} value={String(s.keys.total)} />
+            <StatCard label={t('active')} value={String(s.keys.active)} />
+            <StatCard label={t('infinite')} value={String(s.keys.infiniteBalance)} />
+            <StatCard label={t('lowBalance')} value={String(s.keys.lowBalance)} hint={t('lowBalanceHint')} />
             <StatCard
-              label="池内 token 余额"
+              label={t('poolBalance')}
               value={formatTokens(s.pool.totalTokenBalance)}
-              hint="active Key 求和"
+              hint={t('activeSumHint')}
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-3">
-            <StatCard label="7 天调用" value={String(s.pool.calls7d)} />
-            <StatCard label="7 天平均延迟" value={`${s.pool.avgLatency7d}ms`} />
-            <StatCard label="7 天错误率" value={`${(s.pool.errorRate7d * 100).toFixed(2)}%`} />
+            <StatCard label={t('calls7d')} value={String(s.pool.calls7d)} />
+            <StatCard label={t('avgLatency7d')} value={`${s.pool.avgLatency7d}ms`} />
+            <StatCard label={t('errorRate7d')} value={`${(s.pool.errorRate7d * 100).toFixed(2)}%`} />
           </div>
 
           <div className="grid grid-cols-1 gap-3 min-[1024px]:grid-cols-2">
             <Card>
               <CardContent className="min-[640px]:p-3 space-y-2 p-3">
-                <p className="text-body font-medium">Key 增长(新建/日)</p>
+                <p className="text-body font-medium">{t('keyGrowth')}</p>
                 <BarChart points={keyTrendQ.data ?? []} valueKey="created" />
               </CardContent>
             </Card>
             <Card>
               <CardContent className="min-[640px]:p-3 space-y-2 p-3">
-                <p className="text-body font-medium">调用趋势(次/日)</p>
+                <p className="text-body font-medium">{t('callTrend')}</p>
                 <BarChart points={callTrendQ.data ?? []} valueKey="calls" />
               </CardContent>
             </Card>
