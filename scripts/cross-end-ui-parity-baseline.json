@@ -10,7 +10,6 @@
     "ModelList": 7,
     "NavBar": 3,
     "ScreenStates": 4,
-    "SectionHeader": 1,
     "UserInfoCard": 6,
     "VideoPlayer": 5
   },
@@ -25,7 +24,6 @@
     "ModelList": 1,
     "NavBar": 1,
     "ScreenStates": 1,
-    "SectionHeader": 0,
     "UserInfoCard": 2,
     "VideoPlayer": 0
   },
@@ -40,7 +38,6 @@
     "ModelList": 0,
     "NavBar": 0,
     "ScreenStates": 0,
-    "SectionHeader": 0,
     "UserInfoCard": 0,
     "VideoPlayer": 0
   },
