@@ -193,6 +193,21 @@ export function useOfficeCollab(
     [peerId],
   )
 
+  // 尚未发出的本地字段优先于远端快照/广播,避免用户正在输入的内容被旧状态盖回。
+  const filterPendingState = React.useCallback(
+    (scope: OfficeCollabScope, fields: Record<string, unknown>) => {
+      const pending = pendingStateRef.current.get(scope)
+      if (!pending) return fields
+      const filtered: Record<string, unknown> = {}
+      for (const [key, value] of Object.entries(fields)) {
+        if (key in pending) continue
+        filtered[key] = value
+      }
+      return filtered
+    },
+    [],
+  )
+
   // 心跳与初始快照 + 离开通知
   React.useEffect(() => {
     if (!fileId || !token) {
@@ -215,12 +230,7 @@ export function useOfficeCollab(
       >) {
         if (!fields || typeof fields !== 'object') continue
         // 尚未发出的本地字段优先级更高,不让心跳旧快照盖回去。
-        const pending = pendingStateRef.current.get(scope)
-        const filtered: Record<string, unknown> = {}
-        for (const [key, value] of Object.entries(fields)) {
-          if (pending && key in pending) continue
-          filtered[key] = value
-        }
+        const filtered = filterPendingState(scope, fields)
         if (Object.keys(filtered).length > 0) {
           onRemoteStateRef.current?.(scope, filtered)
         }
@@ -292,7 +302,7 @@ export function useOfficeCollab(
         body: JSON.stringify({ peerId }),
       }).catch(() => undefined)
     }
-  }, [fileId, token, peerId])
+  }, [fileId, token, peerId, filterPendingState])
 
   // 订阅设备级用户广播,只取当前文件的 office:collab 增量
   React.useEffect(() => {
@@ -311,7 +321,10 @@ export function useOfficeCollab(
         if (data.seq > lastSeqRef.current) lastSeqRef.current = data.seq
         if (data.peerId === peerId) return
         if (data.kind === 'state') {
-          onRemoteStateRef.current?.(data.scope, data.fields)
+          const filtered = filterPendingState(data.scope, data.fields)
+          if (Object.keys(filtered).length > 0) {
+            onRemoteStateRef.current?.(data.scope, filtered)
+          }
           return
         }
         onRemoteCellRef.current?.({
@@ -324,7 +337,23 @@ export function useOfficeCollab(
       },
     })
     return () => sub.close()
-  }, [fileId, token, peerId])
+  }, [fileId, token, peerId, filterPendingState])
+
+  // 切换文件时丢弃上一个文件尚未发出的去抖改动,避免发到新文件。
+  React.useEffect(() => {
+    return () => {
+      if (flushTimerRef.current) {
+        clearTimeout(flushTimerRef.current)
+        flushTimerRef.current = null
+      }
+      pendingRef.current.clear()
+      if (stateTimerRef.current) {
+        clearTimeout(stateTimerRef.current)
+        stateTimerRef.current = null
+      }
+      pendingStateRef.current.clear()
+    }
+  }, [fileId])
 
   // 卸载时清理未发出的防抖定时器
   React.useEffect(() => {
