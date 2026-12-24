@@ -8,6 +8,10 @@ import magpieArtifactsPageRoutes from '../src/routes/magpie-artifacts-page.js'
 import { artifactData, publishArtifact } from '../src/services/relay-magpie-artifacts.js'
 import { ARTIFACT_RUNTIME_JS } from '../src/services/relay-magpie-artifacts-runtime.js'
 import { callArtifactsMcpTool } from '../src/services/relay-magpie-artifacts-mcp.js'
+import {
+  listEndpointScheduleLogs,
+  runDueEndpointSchedules,
+} from '../src/services/relay-magpie-artifacts-endpoints.js'
 
 const SELF_ID = 'a'.repeat(26)
 
@@ -751,5 +755,44 @@ describe('Magpie Artifacts endpoints capability', () => {
       {},
     )
     expect(unnamed.isError).toBe(true)
+  })
+
+  it('runs due declarative schedules once per interval across all local artifacts', async () => {
+    const art = await publishArtifact({
+      html: '<!doctype html><title>Due</title><p>d</p>',
+      capabilities: {
+        endpoints: {
+          paths: { '/tick': { get: {} } },
+          schedules: [{ name: 'tick', path: '/tick', everySeconds: 60 }],
+        },
+      },
+      files: {
+        '_endpoints.js': {
+          text: 'export default (req) => ({ status: 200, body: { sched: req.headers["x-magpie-schedule"] } })',
+        },
+      },
+    })
+    await publishArtifact({
+      html: '<!doctype html><title>No schedule</title><p>n</p>',
+      capabilities: { endpoints: { paths: { '/ping': { get: {} } } } },
+    })
+
+    expect(await runDueEndpointSchedules(new Date())).toBe(1)
+    const firstLogs = await listEndpointScheduleLogs(art.meta.id)
+    expect(firstLogs).toHaveLength(1)
+    expect(firstLogs[0]).toMatchObject({
+      schedule: 'tick',
+      method: 'GET',
+      path: '/tick',
+      status: 200,
+    })
+
+    expect(await runDueEndpointSchedules(new Date())).toBe(0)
+    expect(await listEndpointScheduleLogs(art.meta.id)).toHaveLength(1)
+
+    expect(await runDueEndpointSchedules(new Date(Date.now() + 61_000))).toBe(1)
+    const laterLogs = await listEndpointScheduleLogs(art.meta.id)
+    expect(laterLogs).toHaveLength(2)
+    expect(laterLogs[1]).toMatchObject({ schedule: 'tick', status: 200 })
   })
 })
