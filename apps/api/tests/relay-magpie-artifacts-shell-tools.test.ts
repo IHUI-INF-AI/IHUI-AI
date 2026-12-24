@@ -277,6 +277,12 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
       expect(zipText).toContain('body { color: #111; }')
       const pageExport = await postJson(base, { t: pageToken, op: 'export' })
       expect(pageExport.status).toBe(403)
+      const badExport = await postJson(base, {
+        t: shellToken,
+        op: 'export',
+        format: 'rar',
+      })
+      expect(badExport.status).toBe(400)
 
       const meta = await postJson(base, {
         t: shellToken,
@@ -357,6 +363,13 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
       const notShared = await postJson(base, { t: shellToken, op: 'invite-on' })
       expect(notShared.status).toBe(409)
       expect((notShared.json.error as Record<string, unknown>).code).toBe('not_shared')
+      const updateUnshared = await postJson(base, {
+        t: shellToken,
+        op: 'link-update',
+        version: 1,
+      })
+      expect(updateUnshared.status).toBe(409)
+      expect((updateUnshared.json.error as Record<string, unknown>).code).toBe('not_shared')
 
       await shareArtifactLatest(id)
       const shared = await postJson(base, { t: shellToken, op: 'invite' })
