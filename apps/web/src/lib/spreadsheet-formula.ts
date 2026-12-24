@@ -564,9 +564,315 @@ function firstValue(node: FormulaNode | undefined, context: EvalContext): EvalVa
   return evaluated
 }
 
+function evalRangeArg(node: FormulaNode, context: EvalContext): EvalValue[] | FormulaError {
+  if (node.type === 'range') return evalRange(context, node)
+  const value = firstValue(node, context)
+  if (isError(value)) return value
+  return [value]
+}
+
+function evalMatrix(node: FormulaNode, context: EvalContext): EvalValue[][] | FormulaError {
+  if (node.type === 'range') {
+    const rows: EvalValue[][] = []
+    for (let row = node.r1; row <= node.r2; row += 1) {
+      const cells: EvalValue[] = []
+      for (let col = node.c1; col <= node.c2; col += 1) cells.push(evalRef(context, row, col))
+      rows.push(cells)
+    }
+    return rows
+  }
+  const value = firstValue(node, context)
+  if (isError(value)) return value
+  return [[value]]
+}
+
+function valuesEqual(left: EvalValue, right: EvalValue): boolean {
+  if (isError(left) || isError(right)) return false
+  if (typeof left === 'string' && typeof right === 'string') {
+    return left.toLowerCase() === right.toLowerCase()
+  }
+  if (typeof left === 'number' && typeof right === 'number') return left === right
+  return left === right
+}
+
+function wildcardMatches(text: string, pattern: string): boolean {
+  const escaped = pattern
+    .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+    .replace(/\*/g, '.*')
+    .replace(/\?/g, '.')
+  return new RegExp(`^${escaped}$`, 'i').test(text)
+}
+
+function matchCriteria(value: EvalValue, criteria: EvalValue): boolean | FormulaError {
+  if (isError(criteria)) return criteria
+  if (isError(value)) return false
+  if (typeof criteria === 'string') {
+    const match = /^(<=|>=|<>|=|<|>)([\s\S]*)$/.exec(criteria.trimStart())
+    const op = match?.[1] ?? '='
+    const rhs = match ? (match[2] ?? '') : criteria
+    if (rhs === '') {
+      const blank = value === null || value === ''
+      if (op === '=') return blank
+      if (op === '<>') return !blank
+      return false
+    }
+    const numericTarget = Number(rhs)
+    if (Number.isFinite(numericTarget)) {
+      let numericValue: number
+      if (typeof value === 'number') numericValue = value
+      else if (typeof value === 'boolean') numericValue = value ? 1 : 0
+      else if (typeof value === 'string' && value.trim() !== '') {
+        const parsed = Number(value)
+        if (!Number.isFinite(parsed)) return op === '<>'
+        numericValue = parsed
+      } else if (value === null) numericValue = 0
+      else return op === '<>'
+      switch (op) {
+        case '=':
+          return numericValue === numericTarget
+        case '<>':
+          return numericValue !== numericTarget
+        case '<':
+          return numericValue < numericTarget
+        case '>':
+          return numericValue > numericTarget
+        case '<=':
+          return numericValue <= numericTarget
+        default:
+          return numericValue >= numericTarget
+      }
+    }
+    if ((op === '=' || op === '<>') && /[*?]/.test(rhs)) {
+      const text = typeof value === 'string' ? value : value === null ? '' : String(value)
+      const matched = wildcardMatches(text, rhs)
+      return op === '=' ? matched : !matched
+    }
+    const text = value === null ? '' : typeof value === 'string' ? value : String(value)
+    const a = text.toLowerCase()
+    const b = rhs.toLowerCase()
+    switch (op) {
+      case '=':
+        return a === b
+      case '<>':
+        return a !== b
+      case '<':
+        return a < b
+      case '>':
+        return a > b
+      case '<=':
+        return a <= b
+      default:
+        return a >= b
+    }
+  }
+  return valuesEqual(value, criteria)
+}
+
+function compareForLookup(value: EvalValue, target: EvalValue): number | null {
+  if (isError(value) || isError(target) || value === null || target === null) return null
+  if (typeof value === 'number' && typeof target === 'number') {
+    return value === target ? 0 : value < target ? -1 : 1
+  }
+  if (typeof value === 'string' && typeof target === 'string') {
+    const a = value.toLowerCase()
+    const b = target.toLowerCase()
+    return a === b ? 0 : a < b ? -1 : 1
+  }
+  if (typeof value === 'boolean' && typeof target === 'boolean') {
+    return value === target ? 0 : value ? 1 : -1
+  }
+  return null
+}
+
+function evalLookupFunction(
+  name: string,
+  args: readonly FormulaNode[],
+  context: EvalContext,
+): EvalValue | undefined {
+  if (name === 'SUMIF' || name === 'COUNTIF' || name === 'AVERAGEIF') {
+    if (!args[0] || !args[1]) return errorOf('#VALUE!')
+    const range = evalRangeArg(args[0], context)
+    if (isError(range)) return range
+    const criteria = firstValue(args[1], context)
+    if (isError(criteria)) return criteria
+    const target = args[2] ? evalRangeArg(args[2], context) : range
+    if (isError(target)) return target
+    let total = 0
+    let count = 0
+    for (let index = 0; index < range.length; index += 1) {
+      const matched = matchCriteria(range[index] ?? null, criteria)
+      if (isError(matched)) return matched
+      if (!matched) continue
+      if (name === 'COUNTIF') {
+        count += 1
+        continue
+      }
+      const value = target[index] ?? null
+      if (typeof value !== 'number') continue
+      total += value
+      count += 1
+    }
+    if (name === 'COUNTIF') return count
+    if (name === 'AVERAGEIF') {
+      return count > 0 ? normalizeNumber(total / count) : errorOf('#DIV/0!')
+    }
+    return normalizeNumber(total)
+  }
+  if (name === 'COUNTIFS' || name === 'SUMIFS' || name === 'AVERAGEIFS') {
+    const start = name === 'COUNTIFS' ? 0 : 1
+    if (args.length < start + 2 || (args.length - start) % 2 !== 0) return errorOf('#VALUE!')
+    const sumRange = name === 'COUNTIFS' ? null : evalRangeArg(args[0]!, context)
+    if (sumRange && isError(sumRange)) return sumRange
+    const pairs: Array<{ readonly range: readonly EvalValue[]; readonly criteria: EvalValue }> = []
+    for (let index = start; index < args.length; index += 2) {
+      const range = evalRangeArg(args[index]!, context)
+      if (isError(range)) return range
+      const criteria = firstValue(args[index + 1]!, context)
+      if (isError(criteria)) return criteria
+      pairs.push({ range, criteria })
+    }
+    const firstLength = pairs[0]?.range.length ?? 0
+    let total = 0
+    let count = 0
+    for (let index = 0; index < firstLength; index += 1) {
+      let allMatch = true
+      for (const pair of pairs) {
+        const matched = matchCriteria(pair.range[index] ?? null, pair.criteria)
+        if (isError(matched)) return matched
+        if (!matched) {
+          allMatch = false
+          break
+        }
+      }
+      if (!allMatch) continue
+      if (name === 'COUNTIFS') {
+        count += 1
+        continue
+      }
+      const value = sumRange?.[index] ?? null
+      if (typeof value !== 'number') continue
+      total += value
+      count += 1
+    }
+    if (name === 'COUNTIFS') return count
+    if (name === 'AVERAGEIFS') {
+      return count > 0 ? normalizeNumber(total / count) : errorOf('#DIV/0!')
+    }
+    return normalizeNumber(total)
+  }
+  if (name === 'VLOOKUP' || name === 'HLOOKUP') {
+    if (args.length < 3) return errorOf('#VALUE!')
+    const lookup = firstValue(args[0]!, context)
+    if (isError(lookup)) return lookup
+    const matrix = evalMatrix(args[1]!, context)
+    if (isError(matrix)) return matrix
+    const indexValue = firstValue(args[2]!, context)
+    if (isError(indexValue)) return indexValue
+    const indexNumber = toNumber(indexValue)
+    if (isError(indexNumber)) return indexNumber
+    const index = Math.trunc(indexNumber)
+    const approximate = args[3] ? toBoolean(firstValue(args[3]!, context)) : true
+    if (isError(approximate)) return approximate
+    if (name === 'VLOOKUP') {
+      if (index < 1 || (matrix[0]?.length ?? 0) < index) return errorOf('#REF!')
+      let found: EvalValue | null = null
+      for (const row of matrix) {
+        const key = row[0] ?? null
+        if (!approximate) {
+          if (valuesEqual(key, lookup)) return row[index - 1] ?? null
+          continue
+        }
+        const cmp = compareForLookup(key, lookup)
+        if (cmp === null) continue
+        if (cmp <= 0) found = row[index - 1] ?? null
+        else break
+      }
+      return found ?? errorOf('#N/A')
+    }
+    if (index < 1 || matrix.length < index) return errorOf('#REF!')
+    const header = matrix[0] ?? []
+    let found: EvalValue | null = null
+    for (let col = 0; col < header.length; col += 1) {
+      const key = header[col] ?? null
+      if (!approximate) {
+        if (valuesEqual(key, lookup)) return matrix[index - 1]?.[col] ?? null
+        continue
+      }
+      const cmp = compareForLookup(key, lookup)
+      if (cmp === null) continue
+      if (cmp <= 0) found = matrix[index - 1]?.[col] ?? null
+      else break
+    }
+    return found ?? errorOf('#N/A')
+  }
+  if (name === 'MATCH') {
+    if (!args[0] || !args[1]) return errorOf('#VALUE!')
+    const lookup = firstValue(args[0], context)
+    if (isError(lookup)) return lookup
+    const range = evalRangeArg(args[1], context)
+    if (isError(range)) return range
+    const typeValue = args[2] ? firstValue(args[2], context) : 1
+    if (isError(typeValue)) return typeValue
+    const matchTypeRaw = toNumber(typeValue)
+    if (isError(matchTypeRaw)) return matchTypeRaw
+    const matchType = Math.trunc(matchTypeRaw)
+    if (matchType === 0) {
+      const index = range.findIndex((value) => valuesEqual(value, lookup))
+      return index >= 0 ? index + 1 : errorOf('#N/A')
+    }
+    let best = -1
+    for (let index = 0; index < range.length; index += 1) {
+      const cmp = compareForLookup(range[index] ?? null, lookup)
+      if (cmp === null) continue
+      if (matchType > 0) {
+        if (cmp <= 0) best = index
+        else break
+      } else if (cmp >= 0) {
+        best = index
+      } else {
+        break
+      }
+    }
+    return best >= 0 ? best + 1 : errorOf('#N/A')
+  }
+  if (name === 'INDEX') {
+    if (!args[0] || !args[1]) return errorOf('#VALUE!')
+    const matrix = evalMatrix(args[0], context)
+    if (isError(matrix)) return matrix
+    const rowValue = firstValue(args[1], context)
+    if (isError(rowValue)) return rowValue
+    const rowNumber = toNumber(rowValue)
+    if (isError(rowNumber)) return rowNumber
+    const rowIndex = Math.trunc(rowNumber)
+    let colIndex = 1
+    if (args[2]) {
+      const colValue = firstValue(args[2], context)
+      if (isError(colValue)) return colValue
+      const colNumber = toNumber(colValue)
+      if (isError(colNumber)) return colNumber
+      colIndex = Math.trunc(colNumber)
+    }
+    if (rowIndex < 1 || rowIndex > matrix.length) return errorOf('#REF!')
+    const row = matrix[rowIndex - 1] ?? []
+    if (colIndex < 1 || colIndex > row.length) return errorOf('#REF!')
+    return row[colIndex - 1] ?? null
+  }
+  return undefined
+}
+
 const SUPPORTED_FUNCTIONS = new Set([
   'IF',
   'IFERROR',
+  'SUMIF',
+  'COUNTIF',
+  'AVERAGEIF',
+  'SUMIFS',
+  'COUNTIFS',
+  'AVERAGEIFS',
+  'VLOOKUP',
+  'HLOOKUP',
+  'MATCH',
+  'INDEX',
   'SUM',
   'AVERAGE',
   'COUNT',
@@ -611,6 +917,8 @@ function evalFunction(name: string, args: readonly FormulaNode[], context: EvalC
     const primary = firstValue(args[0], context)
     return isError(primary) ? firstValue(args[1], context) : primary
   }
+  const lookupResult = evalLookupFunction(name, args, context)
+  if (lookupResult !== undefined) return lookupResult
   const values = flattenValues(args, context)
   if (isError(values)) return values
   switch (name) {
