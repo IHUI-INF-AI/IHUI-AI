@@ -331,7 +331,10 @@ if (-not (Test-Path -LiteralPath $fallbackScript)) {
     $undetCount++; $undetLines += $idD
 } else {
     try {
-        $fbRaw = @(& $nodeExe $fallbackScript --base $WebBaseUrl --json 2>$null)
+        # 并发从脚本默认 24 降到 6：切流后验收若以 24 路并发打满正在承载线上流量的活跃色，
+        # Next.js SSR 队列会被压慢，实测出现用户探针 8s 超时+切备色仍赶不上 12s 探针预算的抖动。
+        # 降到 6 既保留 651 路由全量验收，又不与真实流量抢满 SSR worker。
+        $fbRaw = @(& $nodeExe $fallbackScript --base $WebBaseUrl --concurrency 6 --json 2>$null)
         $fbRc = $LASTEXITCODE
         $fbText = (@($fbRaw) -join "`n").Trim()
         $fb = $null
