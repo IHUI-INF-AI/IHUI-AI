@@ -44,6 +44,7 @@ import {
   renderTypeStarter,
   typeCapabilities,
 } from './relay-magpie-artifacts-types.js'
+import { parseArtifactDbLevel, type ArtifactDbViewer } from './relay-magpie-artifacts-db-rules.js'
 import {
   ARTIFACT_MAX_ASSET,
   ArtifactRuntimeError,
@@ -391,7 +392,7 @@ export const ARTIFACTS_MCP_TOOLS = [
     name: 'artifact_data',
     title: 'Artifact data',
     description:
-      'Reads and writes the data of an artifact whose page declares the db capability. Paths alternate collection and document: "tasks" is a collection, "tasks/t1" a document whose body is a JSON object. Actions: get, list, query, set, update, str_replace, delete, batch, profiles. Pass if_version to fail with conflict unless the document is at that version (0 means it must not exist yet). update merges nested objects; {"__delete__": true} removes a key at any object depth. set/update/batch accept file_path instead of inline data; get/list/query accept out_dir to also write each document as a JSON file there.',
+      'Reads and writes the data of an artifact whose page declares the db capability. Paths alternate collection and document: "tasks" is a collection, "tasks/t1" a document whose body is a JSON object. Actions: get, list, query, set, update, str_replace, delete, batch, profiles. Pass if_version to fail with conflict unless the document is at that version (0 means it must not exist yet). update merges nested objects; {"__delete__": true} removes a key at any object depth. set/update/batch accept file_path instead of inline data; get/list/query accept out_dir to also write each document as a JSON file there. Pass as_level ("view"|"interact"|"admin"|"owner") with optional as_user to test the db access rules as that viewer.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -437,6 +438,15 @@ export const ARTIFACTS_MCP_TOOLS = [
           type: 'string',
           description:
             'For get/list/query: also write the returned documents as JSON files under this directory',
+        },
+        as_level: {
+          type: 'string',
+          enum: ['view', 'interact', 'admin', 'owner'],
+          description: 'Simulate db security rules at this viewer access level',
+        },
+        as_user: {
+          type: 'string',
+          description: 'Optional viewer id when simulating {self} rules with as_level',
         },
         user_ids: {
           type: 'array',
@@ -631,6 +641,7 @@ const ARTIFACT_GUIDE_TEXT = [
   '  - delete: {path}; batch: {ops:[{op:"set"|"update"|"delete", path, data, if_version}]} up to 500, all or nothing; batch also takes file_path (≤16 MiB JSON array or {"ops":[...]}).',
   '  - if_version: set/update/str_replace/delete/batch items accept it; 0 requires the document not to exist, >0 requires it at that version, otherwise conflict.',
   '  - profiles: {action:"profiles", user_ids?} → {profiles:{uid:{id,name,isOwner,isMe}}} for owner and comment authors; out_dir: get/list/query write each returned document as JSON under a local directory.',
+  '  - as_level: {action:"get", path:"tasks/t1", as_level:"interact", as_user:"u1"} simulates viewer access rules from capabilities.db.rules (view can only read; view/list/query filter unreadable documents); omit as_level to act as the owner/agent who reads and writes everything.',
   '- From page JavaScript via window.claude.use("db"): doc(path) → {id,path,get,set,update,delete,onSnapshot}; collection(path) → {doc,add,where,orderBy,limit,get,onSnapshot}. Snapshots expose id/exists/data()/metadata; db calls go to POST /a/<id>/_api/db with the page token.',
   '- Errors: bad_path, not_found, conflict, bad_data, bad_filter, no_db (artifact did not declare db), not_granted, revoked.',
   '',
@@ -1774,7 +1785,29 @@ async function runData(args: Record<string, unknown>, caller: ArtifactsCaller = 
       delete callArgs.file_path
     }
   }
-  const result = await artifactData(idArg, action, callArgs)
+  const asLevelRaw = str(args, 'as_level')
+  let viewer: ArtifactDbViewer | undefined
+  if (asLevelRaw.trim()) {
+    const level = parseArtifactDbLevel(asLevelRaw)
+    if (!level) {
+      throw new ArtifactError(
+        'bad_request',
+        `as_level ${JSON.stringify(asLevelRaw)} isn't a level: use view, interact, admin or owner`,
+      )
+    }
+    if (
+      level === 'view' &&
+      ['set', 'update', 'str_replace', 'delete', 'batch', 'acquire'].includes(action)
+    ) {
+      throw new ArtifactError(
+        'bad_request',
+        "nothing can be written at as_level 'view', your own data/users subtree included, so nothing was sent. Omit as_level to write as yourself, or pass 'interact' or 'admin' to check what that level can write",
+      )
+    }
+    const userId = str(args, 'as_user').trim() || 'owner'
+    viewer = { id: userId, level, agent: false }
+  }
+  const result = await artifactData(idArg, action, callArgs, undefined, undefined, viewer)
   const outDirRaw = str(args, 'out_dir').trim()
   if (outDirRaw && (action === 'get' || action === 'list' || action === 'query')) {
     let metaDocs: Record<string, { version?: number; updated?: number }> = {}

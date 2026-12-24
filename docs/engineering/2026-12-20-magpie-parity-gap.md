@@ -3010,3 +3010,15 @@
 - **验证读数**：`relay-magpie-artifacts-share-email.test.ts` **1 文件 5/5 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 52 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `withShareLock` 全站分享锁、`atomicWrite` 原子写盘、`ArtifactError('too_many_requests')` 与路由 429 映射、以及邮箱验证码测试夹具；没有新建第二套锁或独立限流服务。
 - **边界说明**：网络地址仍取 Fastify 的 `request.ip`，部署在反向代理后时需按既有代理信任配置得到真实访客地址；旧分享记录里已累计的 `emailNetSends` 仍会参与单分享检查，升级瞬间不会放宽旧额度；共享计数文件只保留 24 小时窗口且不自动清理无流量的键（下次写入时会修剪并删除空桶）。
+
+### 第 437 批（2026-12-24）：db 访问规则编译器与 artifact_data 的 as_level/as_user 权限模拟
+
+- **缺口与目标**：上游 `capabilities.db.rules` 支持按路径前缀声明读写最低等级（view < interact < admin < owner）及 `{self}` 自有子树，并用 `artifact_data` 的 `as_level`/`as_user` 模拟任意查看者；我方此前只有 db 能力存在性检查，没有规则校验与访问过滤。本批按上游 `ParseDBConfig`/`compileRules`/`ruleSet.can` 移植规则引擎，补齐模拟语义。
+- **实现**：
+  - 新增 `relay-magpie-artifacts-db-rules.ts`：完整校验 64 条上限、路径段字符合法性、16 段上限、重复路径、合法等级名、`{self}` 必须在非首段末尾、`self` 只允许写在 `{self}` 规则前缀、前缀必须同时声明读写、写等级不得低于读等级；默认补充 `data/users`（读写 self）与 `data/users/{self}` 两条规则，按路径段数从浅到深覆盖计算读写最低等级，支持 `{self}` 仅对匹配的查看者 id 生效；导出等级解析函数供 MCP 复用。
+  - `relay-magpie-artifacts.ts`：`validateCapabilities` 发版时校验 `db` 规则，错误码 `bad_capabilities`；`artifactData` 新增可选第 6 参数 viewer，按最新版本 `capabilities.db` 编译规则后：`get` 无读权限按不存在返回 `not_found`（不泄露文档存在性），`list`/`query` 过滤无读权限文档且先过滤再匹配与分页，`set`/`update`/`str_replace`/`delete`/`batch`/`acquire` 无写权限抛 `invalid_argument`（文案 `this viewer can't write <path>`），batch 任一条被拒则整批不落盘；不传 viewer 的 agent/owner 路径保持全量读写不受影响。
+  - `relay-magpie-artifacts-mcp.ts`：`artifact_data` 工具 schema 与说明新增 `as_level`（枚举 view/interact/admin/owner）与 `as_user`，`runData` 校验等级（非法等级原样回显 `as_level "<原值>" isn't a level: use view, interact, admin or owner`）、`as_user` 缺省取本地 owner id、`as_level=view` 写操作直接返回上游同款拒绝文案；指南补一条模拟用法。
+  - 新增 `tests/relay-magpie-artifacts-data-rules.test.ts`：覆盖 6 种非法规则发版拒绝、四级查看者对 get/list/query/set/str_replace/batch 的允许与拒绝、默认 `data/users` 归属、自定义 `{self}` 规则、非法 as_level 与 view 写拒绝文案、batch 被拒后无残留。
+- **验证读数**：`relay-magpie-artifacts-data-rules.test.ts` **3/3 通过**；`relay-magpie-artifacts-data-ext.test.ts` 与 `relay-magpie-artifacts-mcp.test.ts` 合计 **13/13 通过**；全量 artifacts 测试 54 文件 **204 通过**，`relay-magpie-artifacts-sample-slots.test.ts` 在并发全量时出现既有临时目录 rename 抖动后单独重跑 **3/3 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 52 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `publishArtifact`/`validateCapabilities` 发版校验入口、`artifactData` 数据引擎与错误类型、MCP `runData` 与工具 schema/指南、既有 data 测试夹具；新增的规则模块只做纯判定，不另建第二套数据存储或第二套 MCP 工具。
+- **边界说明**：当前规则引擎用于发版校验与 `artifact_data` 的 `as_level` 模拟；分享页运行时仍沿用第 380 批的角色写入门（view 只读、可写角色全写），尚未把访客角色映射到四级规则与 `{self}` 查看者 id，需在下一批接线到分享访问入口；`as_level=view` 的写拒绝比上游多拦了本仓扩展动作 `acquire`；`as_user` 缺省固定为本地 owner，不会伪造其他用户；规则只影响数据面读写，不改变 db 能力存在性检查与 `meta`/profiles 返回。

@@ -25,6 +25,11 @@ import { normalizeArtifactMcpManifest } from './relay-magpie-artifacts-mcp-manif
 import { validateEndpointsCapability } from './relay-magpie-artifacts-endpoints-config.js'
 import { validateServerCapability } from './relay-magpie-artifacts-server-config.js'
 import {
+  compileArtifactDbRuleSet,
+  parseArtifactDbConfig,
+  type ArtifactDbViewer,
+} from './relay-magpie-artifacts-db-rules.js'
+import {
   emitArtifactDeleted,
   emitArtifactPaths,
   emitArtifactVersion,
@@ -696,6 +701,16 @@ function validateCapabilities(
         throw new ArtifactError(
           'bad_capabilities',
           'network.origins must be an array of at most 100 non-empty strings up to 2048 characters',
+        )
+      }
+    }
+    if (key === 'db') {
+      try {
+        parseArtifactDbConfig(val)
+      } catch (e) {
+        throw new ArtifactError(
+          'bad_capabilities',
+          e instanceof Error ? e.message : 'db capability is invalid',
         )
       }
     }
@@ -1770,6 +1785,7 @@ export async function artifactData(
   args: Record<string, unknown> = {},
   env: NodeJS.ProcessEnv = process.env,
   scope?: ArtifactDataStoreScope,
+  viewer?: ArtifactDbViewer | null,
 ): Promise<unknown> {
   const ref = parseArtifactRef(idInput)
   if (!ref)
@@ -1792,15 +1808,25 @@ export async function artifactData(
   return withArtifactLock(async () => {
     const lock = await acquireFileLock(join(artifactsDir(env), '.lock'))
     try {
-      if (!scope?.skipCapabilityCheck) {
+      let latestCapabilities: Record<string, unknown> | undefined
+      if (!scope?.skipCapabilityCheck || viewer) {
         const meta = await readArtifactMeta(ref.id, env)
         const latest = meta.versions[meta.versions.length - 1]!
-        if (!latest.capabilities?.db) {
+        latestCapabilities = latest.capabilities
+        if (!scope?.skipCapabilityCheck && !latest.capabilities?.db) {
           throw new ArtifactError(
             'no_db',
             `artifact ${ref.id} doesn't declare the db capability: publish it with capabilities {"db": {}} first`,
           )
         }
+      }
+      const dbRules = viewer ? compileArtifactDbRuleSet(latestCapabilities?.db) : null
+      const viewerCanRead = (path: string): boolean =>
+        !viewer || !dbRules || dbRules.can(viewer, path.split('/'), false)
+      const viewerCanWrite = (path: string): boolean =>
+        !viewer || !dbRules || dbRules.can(viewer, path.split('/'), true)
+      const denyWrite = (path: string): never => {
+        throw new ArtifactError('invalid_argument', `this viewer can't write ${path}`)
       }
       const folder = scope?.folder ?? artifactFolder(ref.id, env)
       const channel = scope?.channel ?? ref.id
@@ -1821,6 +1847,7 @@ export async function artifactData(
             'bad_path',
             'get needs a document path (an even number of segments)',
           )
+        if (!viewerCanRead(p)) throw new ArtifactError('not_found', `no document at ${p}`)
         const doc = data.docs[p]
         if (!doc) throw new ArtifactError('not_found', `no document at ${p}`)
         result = { id: p.split('/').pop(), ...doc }
@@ -1829,7 +1856,7 @@ export async function artifactData(
           result = { collections: [...data.collections].sort() }
         } else if (!isDocPath(p)) {
           const rows = Object.entries(data.docs)
-            .filter(([k]) => collectionOf(k) === p)
+            .filter(([k]) => collectionOf(k) === p && viewerCanRead(k))
             .map(([k, doc]) => ({ id: k.split('/').pop(), ...doc }))
           result = { documents: rows }
         } else {
@@ -1853,7 +1880,7 @@ export async function artifactData(
         if (!Number.isInteger(limit) || limit < 1) limit = 100
         if (limit > 1000) limit = 1000
         let rows = Object.entries(data.docs)
-          .filter(([k]) => collectionOf(k) === p)
+          .filter(([k]) => collectionOf(k) === p && viewerCanRead(k))
           .map(([k, doc]) => ({ id: k.split('/').pop()!, doc }))
           .filter((row) => where.every((f) => matchesFilter(row.doc, f)))
         rows.sort((a, b) => {
@@ -1881,6 +1908,7 @@ export async function artifactData(
           const paths: string[] = []
           for (const one of ops) {
             const opPath = cleanDataPath(String(one.path ?? ''))
+            if (isDocPath(opPath) && !viewerCanWrite(opPath)) denyWrite(opPath)
             checkDataIfVersion(copy, opPath, one.if_version)
             applyDataWrite(copy, one.op, opPath, one.data)
             paths.push(opPath)
@@ -1895,6 +1923,7 @@ export async function artifactData(
               'bad_path',
               'acquire needs a document path (an even number of segments)',
             )
+          if (!viewerCanWrite(p)) denyWrite(p)
           const holder = typeof args.holder === 'string' ? args.holder.trim() : ''
           if (!holder || Buffer.byteLength(holder, 'utf8') > 200) {
             throw new ArtifactError('bad_data', 'acquire names its holder, at most 200 bytes')
@@ -1949,6 +1978,7 @@ export async function artifactData(
             }
           }
         } else {
+          if (isDocPath(p) && !viewerCanWrite(p)) denyWrite(p)
           checkDataIfVersion(data, p, args.if_version)
           applyDataWrite(data, action, p, args.data as Record<string, unknown> | undefined, args)
           data.rev += 1
