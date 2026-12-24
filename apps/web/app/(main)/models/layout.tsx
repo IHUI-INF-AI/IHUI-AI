@@ -54,8 +54,9 @@ export default function ModelsLayout({ children }: { children: React.ReactNode }
         { href: '/models/prompts', label: t('navPrompts'), icon: FileText },
         { href: '/models/eval', label: t('navEval'), icon: FlaskConical },
         { href: '/models/trajectory', label: t('navTrajectory'), icon: Activity },
-        // 2026-12-18:原挂在二级标签条「模型中心导航」的商务联系页,收进本布局导航
-        { href: '/models/contact', label: tNav('businessContact'), icon: Mail },
+        // 2026-12-24 体检整改(9.56):原模型域简化联系页与 /contact 重复且含占位联系方式，
+        // 已删除独立路由，统一指向全站联系页。
+        { href: '/contact', label: t('contact.title'), icon: Mail },
       ],
     },
     {
