@@ -30,7 +30,7 @@ export function ModuleEntryGrid({ items }: { items: ModuleEntryItem[] }) {
             href={item.href}
             className="group flex items-center gap-3 rounded-xs border border-line-container bg-card p-4 transition-colors hover:bg-accent"
           >
-            <Icon className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+            <Icon className="h-5 w-5 shrink-0 text-primary" aria-hidden={true} />
             <span className="min-w-0 flex-1 text-body font-medium">{item.label}</span>
             <ChevronRight
               className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
