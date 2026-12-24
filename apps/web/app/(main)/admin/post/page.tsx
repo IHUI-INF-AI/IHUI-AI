@@ -7,6 +7,7 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { openEditFormDialog, openFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
@@ -25,9 +26,11 @@ import { RESOURCE, PAGE_SIZE, EMPTY, EXPORT_COLUMNS } from './helpers'
 import type { Post, ListResp, PostForm, PostSearch } from './types'
 import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
 const EMPTY_SEARCH: PostSearch = { postCode: '', postName: '', status: '' }
 
 export default function PostPage() {
+  const t = useTranslations('admin.postPage') as unknown as TFn
   const qc = useQueryClient()
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   const [search, setSearch] = React.useState<PostSearch>(EMPTY_SEARCH)
@@ -65,7 +68,7 @@ export default function PostPage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin', 'posts'] })
       setOpen(false)
-      toast.success(editing ? '修改成功' : '新增成功')
+      toast.success(editing ? t('updateSuccess') : t('createSuccess'))
     },
     onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
@@ -74,7 +77,7 @@ export default function PostPage() {
     method: 'DELETE',
     queryKey: ['admin', 'posts'],
     ids: [...selected],
-    successMessage: '删除成功',
+    successMessage: t('deleteSuccess'),
     onSuccess: () => setSelected(new Set()),
   })
 
@@ -116,7 +119,7 @@ export default function PostPage() {
     e.preventDefault()
     setErr(null)
     if (!form.postCode.trim() || !form.postName.trim()) {
-      setErr('岗位编码和名称不能为空')
+      setErr(t('requiredError'))
       return
     }
     saveMut.mutate()
@@ -126,19 +129,19 @@ export default function PostPage() {
       `${RESOURCE}?pageSize=9999&${new URLSearchParams(applied as unknown as Record<string, string>)}`,
       'posts',
       EXPORT_COLUMNS,
-    ).then((ok) => (ok ? toast.success('导出成功') : toast.error('导出失败')))
+    ).then((ok) => (ok ? toast.success(t('exportSuccess')) : toast.error(t('exportFail'))))
 
   return (
     <AdminPageContainer>
       <div className="flex items-start justify-between">
         <AdminPageTitle className="flex items-center gap-2">
           <Briefcase className="h-6 w-6 text-primary" />
-          岗位管理
+          {t('pageTitle')}
         </AdminPageTitle>
         <HasPermi code="system:post:add">
           <Button size="sm" onClick={openCreate}>
             <Plus className="h-4 w-4" />
-            新增
+            {t('add')}
           </Button>
         </HasPermi>
       </div>
@@ -158,7 +161,7 @@ export default function PostPage() {
             disabled={selected.size === 0 || delMut.isPending}
             onClick={() => {
               void confirm({
-                title: `确认删除选中的 ${selected.size} 条记录？`,
+                title: t('confirmDeleteSelected', { count: selected.size }),
                 variant: 'destructive',
               }).then((ok) => {
                 if (ok) delMut.mutate()
@@ -167,13 +170,13 @@ export default function PostPage() {
             tone="default"
             iconClassName="h-4 w-4"
           >
-            删除
+            {t('delete')}
           </RowDeleteButton>
         </HasPermi>
         <HasPermi code="system:post:export">
           <Button size="sm" variant="outline" onClick={handleExport}>
             <Download className="h-4 w-4" />
-            导出
+            {t('export')}
           </Button>
         </HasPermi>
       </div>
@@ -189,7 +192,7 @@ export default function PostPage() {
 
       {total > 0 && (
         <ListPager
-          summary={`共 ${total} 条 · ${page}/${totalPages}`}
+          summary={t('summary', { total, page, totalPages })}
           page={page}
           totalPages={totalPages}
           onPrev={() => setPage((p) => Math.max(1, p - 1))}
