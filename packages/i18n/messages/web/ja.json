@@ -9509,6 +9509,33 @@
       "lastErrorTitle": "前回のエラー",
       "notSavedTitle": "日報スケジュールが未保存です",
       "notSavedDesc": "時刻と対象を設定して「スケジュールを保存」をクリックすると、API のプロセス内スケジューラが自動実行します。"
+    },
+    "relayBackupSync": {
+      "saved": "同期設定を保存しました",
+      "saveFailed": "保存に失敗しました",
+      "restoreTitle": "リモートからバックアップを復元",
+      "restoreDesc": "リモートのバックアップで同名ルーティンググループを上書きします（マージモード）。続行しますか？",
+      "testHas": "リモート接続成功、バックアップファイルあり",
+      "testNoFile": "リモート接続成功、バックアップファイルはまだありません",
+      "uploaded": "アップロードしました（{bytes} バイト）",
+      "remoteEmpty": "リモートにバックアップファイルはまだありません",
+      "downloaded": "リモートから取得して復元しました",
+      "exported": "暗号化バックアップをダウンロードしました（チェックサム {checksum}…）",
+      "actionFailed": "操作に失敗しました",
+      "passphraseRequired": "インポート前にバックアップパスフレーズを入力してください",
+      "imported": "インポート完了：新規 {created} 件、更新 {updated} 件のルーティンググループ",
+      "skippedSuffix": "、{count} 件スキップ",
+      "importFailed": "インポート失敗（有効な暗号化バックアップではありません）",
+      "title": "暗号化バックアップと複数 PC 同期",
+      "desc": "ルーティンググループ（ルール/セッション維持/分類器を含む）と隠し auto グループをパスフレーズで暗号化（AES-256-GCM）してエクスポート、または WebDAV / S3 / Azure / GitHub に同期し、複数 PC から取得・復元できます。",
+      "loading": "読み込み中...",
+      "autoBackup": "自動バックアップ",
+      "interval": "間隔（分）",
+      "save": "設定を保存",
+      "lastSync": "最終同期：{time} · ",
+      "ok": "成功",
+      "fail": "失敗",
+      "noRecords": "同期記録はまだありません。"
     }
   },
   "connectors": {

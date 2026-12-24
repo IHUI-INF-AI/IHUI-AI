@@ -9479,6 +9479,33 @@
       "lastErrorTitle": "上次错误",
       "notSavedTitle": "尚未保存日报计划",
       "notSavedDesc": "设置时间与目标后点「保存计划」，API 进程内调度会自动执行。"
+    },
+    "relayBackupSync": {
+      "saved": "同步设置已保存",
+      "saveFailed": "保存失败",
+      "restoreTitle": "从远端还原备份",
+      "restoreDesc": "将用远端备份覆盖同名路由组（合并模式），确定继续吗？",
+      "testHas": "远端连通，已有备份文件",
+      "testNoFile": "远端连通，但还没有备份文件",
+      "uploaded": "已上传（{bytes} 字节）",
+      "remoteEmpty": "远端还没有备份文件",
+      "downloaded": "已从远端拉取并还原",
+      "exported": "加密备份已下载（校验和 {checksum}…）",
+      "actionFailed": "操作失败",
+      "passphraseRequired": "导入前请先填写备份口令",
+      "imported": "已导入：新建 {created} 个、更新 {updated} 个路由组",
+      "skippedSuffix": "，跳过 {count} 个",
+      "importFailed": "导入失败（文件不是有效的加密备份）",
+      "title": "加密备份与多电脑同步",
+      "desc": "把路由组（含规则/会话保持/分类器）与隐藏 auto 组用口令加密（AES-256-GCM）后导出，或同步到 WebDAV / S3 / Azure / GitHub，多台电脑可拉取还原。",
+      "loading": "加载中...",
+      "autoBackup": "自动备份",
+      "interval": "周期（分钟）",
+      "save": "保存设置",
+      "lastSync": "最近同步：{time} · ",
+      "ok": "成功",
+      "fail": "失败",
+      "noRecords": "还没有同步记录。"
     }
   },
   "connectors": {

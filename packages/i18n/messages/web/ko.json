@@ -9509,6 +9509,33 @@
       "lastErrorTitle": "마지막 오류",
       "notSavedTitle": "일일 보고 일정이 아직 저장되지 않음",
       "notSavedDesc": "시간과 대상을 설정한 뒤 \"일정 저장\"을 클릭하면 API 프로세스 내 스케줄러가 자동 실행합니다."
+    },
+    "relayBackupSync": {
+      "saved": "동기화 설정 저장됨",
+      "saveFailed": "저장 실패",
+      "restoreTitle": "원격에서 백업 복원",
+      "restoreDesc": "원격 백업으로 같은 이름의 라우팅 그룹을 덮어씁니다(병합 모드). 계속하시겠습니까?",
+      "testHas": "원격 연결 가능, 백업 파일 있음",
+      "testNoFile": "원격 연결 가능하지만 백업 파일이 아직 없음",
+      "uploaded": "업로드됨({bytes}바이트)",
+      "remoteEmpty": "원격에 아직 백업 파일이 없습니다",
+      "downloaded": "원격에서 가져와 복원했습니다",
+      "exported": "암호화 백업 다운로드됨(체크섬 {checksum}…)",
+      "actionFailed": "작업 실패",
+      "passphraseRequired": "가져오기 전에 백업 패스프레이즈를 입력하세요",
+      "imported": "가져오기 완료: 라우팅 그룹 {created}개 생성, {updated}개 업데이트",
+      "skippedSuffix": ", {count}개 건너뜀",
+      "importFailed": "가져오기 실패(유효한 암호화 백업이 아닙니다)",
+      "title": "암호화 백업 및 여러 PC 동기화",
+      "desc": "라우팅 그룹(규칙/세션 유지/분류기 포함)과 숨겨진 auto 그룹을 패스프레이즈로 암호화(AES-256-GCM)해 내보내거나 WebDAV / S3 / Azure / GitHub에 동기화하여 여러 PC에서 가져와 복원할 수 있습니다.",
+      "loading": "불러오는 중...",
+      "autoBackup": "자동 백업",
+      "interval": "주기(분)",
+      "save": "설정 저장",
+      "lastSync": "마지막 동기화: {time} · ",
+      "ok": "성공",
+      "fail": "실패",
+      "noRecords": "아직 동기화 기록이 없습니다."
     }
   },
   "connectors": {

@@ -9479,6 +9479,33 @@
       "lastErrorTitle": "Last error",
       "notSavedTitle": "Daily report schedule not saved yet",
       "notSavedDesc": "Set the time and target, then click \"Save schedule\"; the API in-process scheduler will run automatically."
+    },
+    "relayBackupSync": {
+      "saved": "Sync settings saved",
+      "saveFailed": "Save failed",
+      "restoreTitle": "Restore backup from remote",
+      "restoreDesc": "Remote backup will overwrite routing groups with the same name (merge mode). Continue?",
+      "testHas": "Remote reachable, backup file exists",
+      "testNoFile": "Remote reachable, but no backup file yet",
+      "uploaded": "Uploaded ({bytes} bytes)",
+      "remoteEmpty": "No backup file on the remote yet",
+      "downloaded": "Pulled from remote and restored",
+      "exported": "Encrypted backup downloaded (checksum {checksum}…)",
+      "actionFailed": "Operation failed",
+      "passphraseRequired": "Enter the backup passphrase before importing",
+      "imported": "Imported: {created} created, {updated} routing groups updated",
+      "skippedSuffix": ", {count} skipped",
+      "importFailed": "Import failed (file is not a valid encrypted backup)",
+      "title": "Encrypted backup & multi-computer sync",
+      "desc": "Export routing groups (with rules, session affinity and classifiers) and the hidden auto group encrypted with a passphrase (AES-256-GCM), or sync to WebDAV / S3 / Azure / GitHub so multiple computers can pull and restore.",
+      "loading": "Loading...",
+      "autoBackup": "Auto backup",
+      "interval": "Interval (minutes)",
+      "save": "Save settings",
+      "lastSync": "Last sync: {time} · ",
+      "ok": "Succeeded",
+      "fail": "Failed",
+      "noRecords": "No sync records yet."
     }
   },
   "connectors": {
