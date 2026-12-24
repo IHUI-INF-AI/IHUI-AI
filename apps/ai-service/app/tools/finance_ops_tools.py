@@ -120,6 +120,7 @@ FINANCE_TAX_ROUTES: dict[str, tuple[str, str]] = {
     "filing.closeLoopFromHistory": ("POST", "/api/fin-accounting/filing/history-reconcile/close-loop"),
     "filing.coverageCheck": ("GET", "/api/fin-accounting/filing/coverage-check"),
     "filing.runAutomation": ("POST", "/api/fin-accounting/filing/automation/run"),
+    "filing.fullCycleRun": ("POST", "/api/fin-accounting/filing/full-cycle/run"),
     "filing.prepBoard": ("GET", "/api/fin-accounting/filing/prep-board"),
     "filing.return.list": ("GET", "/api/fin-accounting/filing/returns"),
     "filing.return.summary": ("GET", "/api/fin-accounting/filing/returns/summary"),
@@ -223,6 +224,11 @@ FINANCE_TAX_DESCRIPTION = (
     "nextAction 以 calibrate_ 开头时必须先按对应税种扫描真实页面、保存校准脚本并通过预检,不得跳过校准或伪造已校准;"
     "summary(客户数/任务数/逾期数/阻断数/已受理数 accepted/待缴款数 unpaid/待缴金额 unpaidAmount/待取凭证数 certificatePending/待补缴税凭证数 voucherPending/待校准脚本数 scriptPending/已完成数 completed/各动作任务数)与 clients 客户维度汇总;"
     "按 nextAction 顺序逐项调对应 filing.return.* / filing.task.* 工具即可把到期任务推进到报送、缴款与凭证归档;"
+    "全流程自动闭环可直接调 filing.fullCycleRun(payload 传 clientId/period 可选、confirm=true、expectedTotalTaxAmount=本批可缴任务应纳税额合计、withinDays 可选):"
+    "一次确认后按 备表(filing.runAutomation)→官方报送(officialBatchRun)→官方缴款(paymentBatchRun,必须给 expectedTotalTaxAmount 才执行,未传则明确跳过缴款)→取回完税凭证(certificateBatchRun) 顺序复用既有硬闸门,"
+    "任一环节失败或进入不确定状态立即停住并返回 stages 每阶段状态、stoppedAt 失败阶段原因与各阶段结果;"
+    "没有可缴任务/可取证任务会标记为 skipped 并继续后续环节,不得把 skipped 当成完成;"
+    "执行前必须先按 prepBoard 的 scriptReadiness/scriptBlockers 确认三类脚本已校准并复述金额取得确认,不得伪造校准;"
     "⑥ 电子税务局自动操作(真实操作官方页面,不是只登记人工已报):电子税务局登录态由管理员号池(tax_session_vault, accountKey=admin)后台持续保活,"
     "openTaxSession 会在内置浏览器尚未打开税局页时自动通过桌面端内置浏览器导航到税局首页(https://etax.jilin.chinatax.gov.cn:8443/loginb/),"
     "并把号池保活的 Cookie 与 localStorage 补种到页面,不要要求用户重新登录;"
@@ -299,6 +305,7 @@ async def finance_tax_ops(arguments: Any) -> dict[str, Any]:  # noqa: ARG001
         FINANCE_TAX_ROUTES,
         timeouts={
             "filing.runAutomation": 120.0,
+            "filing.fullCycleRun": 1200.0,
             "filing.return.officialScan": 60.0,
             "filing.return.officialPreflight": 120.0,
             "filing.return.officialRun": 180.0,
