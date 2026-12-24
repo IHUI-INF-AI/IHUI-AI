@@ -71,9 +71,35 @@ import http from 'node:http'
 import fs from 'node:fs'
 const ver = fs.readFileSync(${JSON.stringify(versionFile)}, 'utf8').trim()
 if (ver === 'bad') process.exit(2)
+const sockets = new Set()
+let draining = false
+let drainPending = null
+let drainReadySent = false
+function signalReady() {
+  if (!draining || drainReadySent) return
+  if (drainPending && drainPending.size > 0) return
+  drainReadySent = true
+  try { if (typeof process.send === 'function') process.send({ type: 'ihui:router-drain-ready' }) } catch {}
+}
+process.on('message', (msg) => {
+  if (!msg || msg.type !== 'ihui:router-drain' || draining) return
+  draining = true
+  server.keepAliveTimeout = 1
+  drainPending = new Set(sockets)
+  signalReady()
+})
 const server = http.createServer((req, res) => {
-  res.writeHead(200, { 'content-type': 'application/json' })
+  const headers = { 'content-type': 'application/json' }
+  if (draining) headers.connection = 'close'
+  res.writeHead(200, headers)
   res.end(JSON.stringify({ ver, pid: process.pid }))
+})
+server.on('connection', (socket) => {
+  sockets.add(socket)
+  socket.on('close', () => {
+    sockets.delete(socket)
+    if (drainPending && drainPending.delete(socket)) signalReady()
+  })
 })
 server.listen(${port}, '127.0.0.1')
 `)
@@ -88,6 +114,7 @@ server.listen(${port}, '127.0.0.1')
       IHUI_ROUTER_WORKER_ENTRY: workerFile,
       IHUI_ROUTER_DRAIN_MS: '1500',
       IHUI_ROUTER_START_TIMEOUT_MS: '5000',
+      IHUI_ROUTER_DRAIN_READY_MS: '3000',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
@@ -106,6 +133,7 @@ server.listen(${port}, '127.0.0.1')
     let probing = true
     let total = 0
     let fails = 0
+    const failDetails = []
     const vers = new Set()
     const probe = (async () => {
       while (probing) {
@@ -113,7 +141,7 @@ server.listen(${port}, '127.0.0.1')
         try {
           const r = await getJson(`http://127.0.0.1:${port}/`)
           vers.add(r.ver)
-        } catch { fails += 1 }
+        } catch (err) { fails += 1; failDetails.push(String(err && (err.code || err.message) || err)) }
         await sleep(8)
       }
     })()
@@ -159,7 +187,7 @@ server.listen(${port}, '127.0.0.1')
 
     probing = false
     await probe
-    assert.equal(fails, 0, `滚动重载期间不允许一次请求失败: ${fails}/${total}`)
+    assert.equal(fails, 0, `滚动重载期间不允许一次请求失败: ${fails}/${total} details=${JSON.stringify(failDetails)}`)
     assert.ok(vers.has('v1') && vers.has('v2') && vers.has('v3'))
   } finally {
     try { child.kill() } catch {}
@@ -179,4 +207,6 @@ test('部署脚本接线：router 哈希变化优先走 supervisor 零停机滚�
   assert.ok(block.indexOf('router-reload-$role.heartbeat.json') < block.indexOf('Restart-IhuiService -Name $t.Name'), '必须先尝试 supervisor 滚动重载，再回落旧重启通道')
   assert.match(block, /Restart-IhuiService -Name \$t\.Name/)
   assert.ok(fs.existsSync(SUPERVISOR), 'supervisor 脚本必须在位')
+  const hashBlock = src.slice(src.indexOf('function Get-EntryLayerHash'), start)
+  assert.match(hashBlock, /ihui-router-supervisor\.mjs/)
 })
