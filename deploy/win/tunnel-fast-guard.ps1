@@ -352,6 +352,7 @@ function Invoke-ActiveColorWatch([string]$key, [string]$label, [string]$statePat
   $activePort = [int]$state.$active
   $otherPort = [int]$state.$other
   if ($activePort -lt 1 -or $activePort -gt 65535) { return $false }
+  $activeSvc = $servicePrefix + $active.ToUpperInvariant()
   $code = Get-CurlHttpCodeConfirmed @('-H', 'Host: 127.0.0.1', ('http://127.0.0.1:' + $activePort + $healthPath)) 3
   if ($code -eq '200') {
     if ($fail -gt 0) {
@@ -362,6 +363,14 @@ function Invoke-ActiveColorWatch([string]$key, [string]$label, [string]$statePat
     return $false
   }
   $streak = $fail + 1
+  $activePortMissing = $false
+  if (-not (Test-ServiceTransitioning $activeSvc)) {
+    try { $activePortMissing = (-not (Test-LocalPortOpen $activePort)) } catch { $activePortMissing = $false }
+  }
+  if ($activePortMissing) {
+    Write-GuardLog ($label + " " + $active + "(" + $activePort + ") 端口无监听，跳过观察阈值直接处理")
+    $streak = $BackendFailThreshold
+  }
   if ($streak -lt $BackendFailThreshold) {
     if ($fail -eq 0) { Write-GuardLog ($label + " " + $active + "(" + $activePort + ") 健康探针 health=" + $code + " 连续异常 1/" + $BackendFailThreshold + "，观察中") }
     $states[$key] = @{ fs = $streak; rt = $lastRestart; el = $false }
@@ -375,7 +384,6 @@ function Invoke-ActiveColorWatch([string]$key, [string]$label, [string]$statePat
   if ($otherPort -gt 0 -and $otherPort -lt 65536) {
     $otherCode = Get-CurlHttpCodeConfirmed @('-H', 'Host: 127.0.0.1', ('http://127.0.0.1:' + $otherPort + $healthPath)) 3
   }
-  $activeSvc = $servicePrefix + $active.ToUpperInvariant()
   $otherSvc = $servicePrefix + $other.ToUpperInvariant()
   Write-GuardLog ($label + " " + $active + "(" + $activePort + ") 连续 " + $streak + " 次异常(备色 " + $other + "(" + $otherPort + ")=" + $otherCode + ") -> 重启服务 " + $activeSvc)
   try { Restart-Service -Name $activeSvc -Force -ErrorAction Stop | Out-Null } catch { Write-GuardLog ("重启服务 " + $activeSvc + " 失败: " + $_.Exception.Message) }
