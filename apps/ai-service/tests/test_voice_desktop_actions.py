@@ -1670,3 +1670,119 @@ def test_ws_voice_multi_screen_view_short_circuits_desktop_and_chat(monkeypatch)
     assert screen_calls == []
     assert goal_calls == []
     assert direct_calls == []
+
+
+def test_live_screen_frame_context_analyzes_latest_changed_frame(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    vision_calls: list[dict] = []
+
+    async def fake_vision(arguments: dict) -> dict:
+        vision_calls.append(dict(arguments))
+        await asyncio.sleep(0.01)
+        return {"ok": True, "analysis": f"画面里有 {len(vision_calls)} 个窗口"}
+
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    async def run() -> tuple[bool, bool, bool, str, tuple[int, int]]:
+        ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
+        accepted = await ctx.submit("data:image/png;base64,AAAA")
+        bad_scheme = await ctx.submit("data:text/html;base64,AAAA")
+        too_long = await ctx.submit("data:image/png;base64," + "A" * 5_000_001)
+        await asyncio.sleep(0.05)
+        summary = ctx.summary()
+        stats = ctx.stats
+        await ctx.close()
+        return accepted, bad_scheme, too_long, summary, stats
+
+    accepted, bad_scheme, too_long, summary, stats = asyncio.run(run())
+    assert accepted is True
+    assert bad_scheme is False
+    assert too_long is False
+    assert vision_calls and vision_calls[0]["task"] == voice_desktop_actions._SCREEN_FRAME_VISION_TASK
+    assert summary == "画面里有 1 个窗口"
+    assert stats == (1, 1)
+
+
+def test_live_screen_frame_context_cleans_up_after_close() -> None:
+    async def run() -> tuple[bool, str]:
+        ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
+        await ctx.close()
+        after_close = await ctx.submit("data:image/png;base64,AAAA")
+        return after_close, "closed:" + str(after_close)
+
+    after_close, after = asyncio.run(run())
+    assert after_close is False
+    assert after == "closed:False"
+
+
+def test_screen_frame_ws_requires_watch_enabled(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        assert ws.receive_json()["type"] == "ready"
+        ws.send_json({"type": "start"})
+        assert ws.receive_json()["type"] == "started"
+        ws.send_json(
+            {"type": "screen_frame", "image": "data:image/png;base64,AAAA", "displayIndex": 0}
+        )
+        error = ws.receive_json()
+        assert error["type"] == "error"
+        assert error["stage"] == "screen_frame"
+        ws.send_json({"type": "close"})
+        assert ws.receive_json()["type"] == "closed"
+
+
+def test_ws_screen_frame_visual_summary_enters_next_turn_context(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    app = FastAPI()
+    app.include_router(voice_stream.router, prefix="/api")
+    monkeypatch.setattr(voice_stream, "verify_access_token", lambda _t: {"userId": _USER, "roleId": 1})
+    monkeypatch.setattr(voice_desktop_actions, "SCREEN_WATCH_INTERVAL_S", 0.05)
+    _capture_watchers(monkeypatch)
+    direct_calls: list[dict] = []
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「记事本」（应用：记事本）"
+
+    async def fake_vision(_arguments: dict) -> dict:
+        return {"ok": True, "analysis": "记事本里刚打完一行待办"}
+
+    async def fake_direct(_thread_id: str, text: str, _user_id: str, _role_id: int, screen_context: str = ""):
+        direct_calls.append({"text": text, "screen_context": screen_context})
+        yield "看到了。"
+
+    async def _fake_stt(_wav: bytes, _language):
+        return "你好"
+
+    async def _fake_tts(_text: str, _voice: str) -> bytes:
+        return b"ID3-fake-mp3"
+
+    async def _fake_thread(_u: str, _r: int) -> str:
+        return "th_voice_frame"
+
+    monkeypatch.setattr(voice_stream, "_stt", _fake_stt)
+    monkeypatch.setattr(voice_stream, "_tts", _fake_tts)
+    monkeypatch.setattr(voice_stream, "_new_thread", _fake_thread)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(voice_stream, "_direct_stream", fake_direct)
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    client = TestClient(app)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        assert ws.receive_json()["type"] == "ready"
+        ws.send_json({"type": "start"})
+        assert ws.receive_json()["type"] == "started"
+        _send_text_collect(ws, "开始看屏")
+        ws.send_json(
+            {
+                "type": "screen_frame",
+                "image": "data:image/png;base64,AAAA",
+                "displayIndex": 0,
+                "changedRatio": 0.25,
+            }
+        )
+        time.sleep(0.25)
+        turn = _send_text_collect(ws, "这个页面上写了什么")
+        assert "连续看屏最新画面：记事本里刚打完一行待办" in direct_calls[-1]["screen_context"]
+        assert turn and any(e.get("type") == "final" for e in turn)
