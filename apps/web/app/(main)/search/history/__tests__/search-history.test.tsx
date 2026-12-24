@@ -55,6 +55,8 @@ vi.mock('@/hooks/use-confirm', () => ({
 vi.mock('@/components/common', () => ({
   AuthGatePrompt: ({ message }: { message: string }) =>
     React.createElement('div', { 'data-testid': 'auth-gate' }, message),
+  PageShell: ({ children }: { children?: React.ReactNode }) =>
+    React.createElement('div', null, children),
   BackButton: () => React.createElement('div', { 'data-testid': 'back' }),
 }))
 vi.mock('@/components/common/ErrorState', () => ({
@@ -84,7 +86,11 @@ vi.mock('@/lib/api', () => ({
 function renderPage() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
-    React.createElement(QueryClientProvider, { client: qc }, React.createElement(SearchHistoryPage)),
+    React.createElement(
+      QueryClientProvider,
+      { client: qc },
+      React.createElement(SearchHistoryPage),
+    ),
   )
 }
 
@@ -109,7 +115,9 @@ describe('搜索历史页（Web 原生）', () => {
     await act(async () => {
       screen.getByText('跨端共享屏').click()
     })
-    expect(mocks.push).toHaveBeenCalledWith('/search?q=%E8%B7%A8%E7%AB%AF%E5%85%B1%E4%BA%AB%E5%B1%8F')
+    expect(mocks.push).toHaveBeenCalledWith(
+      '/search?q=%E8%B7%A8%E7%AB%AF%E5%85%B1%E4%BA%AB%E5%B1%8F',
+    )
   })
 
   it('单条删除按钮常显，点击后调用 DELETE 并提示成功', async () => {

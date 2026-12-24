@@ -12,7 +12,7 @@ import { getUnreadCount, markAllNotificationsRead } from '@ihui/api-client'
 import type { NotificationPartition } from '@ihui/types'
 import { Button, SearchInput } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { AuthGatePrompt, BackButton } from '@/components/common'
+import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useDebounce } from '@/hooks/use-debounce'
 import {
@@ -190,9 +190,8 @@ export default function NotificationsPage() {
   }
 
   return (
-    <div ref={rootRef} className="mx-auto w-full max-w-5xl space-y-3 px-4 py-3">
-      <BackButton />
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <PageShell className="mx-auto w-full max-w-5xl space-y-3">
+      <div ref={rootRef} className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
           <h1 className="flex min-w-0 items-center gap-2 text-display font-bold tracking-tight">
             <Bell className="h-6 w-6 shrink-0 text-primary" />
@@ -377,7 +376,7 @@ export default function NotificationsPage() {
           </Button>
         </div>
       )}
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -8,7 +8,7 @@ import { useTranslations } from 'next-intl'
 import { Users } from 'lucide-react'
 
 import { Card, CardContent } from '@ihui/ui-react'
-import { BackButton } from '@/components/common'
+import { PageShell } from '@/components/common'
 
 /** 与原版一致的 CDN 图片资源(社群宣传卡) */
 const AVATAR_IMAGE =
@@ -19,12 +19,8 @@ const QR_IMAGE =
 export default function CartePage() {
   const t = useTranslations('carte')
   return (
-    <div className="mx-auto w-full max-w-md px-4 py-4">
-      <div className="mb-4 flex items-center justify-between">
-        <BackButton fallbackHref="/" />
-        <h1 className="text-lg font-medium">{t('title')}</h1>
-        <div className="w-10" />
-      </div>
+    <PageShell className="mx-auto w-full max-w-md" backFallbackHref="/">
+      <h1 className="text-center text-lg font-medium">{t('title')}</h1>
 
       <Card className="overflow-hidden">
         <CardContent className="p-0">
@@ -49,7 +45,7 @@ export default function CartePage() {
           </div>
         </CardContent>
       </Card>
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

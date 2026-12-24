@@ -18,7 +18,7 @@ import type { MemoryEntry, MemoryScope, MemoryEntryType } from '@ihui/types'
 import { MemoryCard } from '@/components/memory/MemoryCard'
 import { MemoryScopeTabs, type ScopeFilter } from '@/components/memory/MemoryScopeTabs'
 import { MemoryTypeFilter, type TypeFilter } from '@/components/memory/MemoryTypeFilter'
-import { BackButton, toast } from '@/components/common'
+import { PageShell, toast } from '@/components/common'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 
 /**
@@ -217,8 +217,7 @@ export default function MemoryListPage() {
   }
 
   return (
-    <div className="px-4 py-4 mx-auto w-full max-w-5xl space-y-5">
-      <BackButton />
+    <PageShell className="mx-auto w-full max-w-5xl space-y-5">
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
@@ -317,7 +316,7 @@ export default function MemoryListPage() {
           ))}
         </div>
       )}
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -46,6 +46,8 @@ vi.mock('@/lib/clipboard', () => ({
 vi.mock('@/components/common', () => ({
   AuthGatePrompt: ({ message }: { message: string }) =>
     React.createElement('div', { 'data-testid': 'auth-gate' }, message),
+  PageShell: ({ children }: { children?: React.ReactNode }) =>
+    React.createElement('div', null, children),
   BackButton: () => React.createElement('div', { 'data-testid': 'back' }),
 }))
 vi.mock('@/components/common/ErrorState', () => ({

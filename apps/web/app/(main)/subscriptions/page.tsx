@@ -12,7 +12,7 @@ import { Bell, BellOff, User, Folder, Tag, FolderTree, Loader2 } from 'lucide-re
 
 import { cancelSubscription, getSubscriptions } from '@ihui/api-client'
 import { Button } from '@ihui/ui-react'
-import { BackButton, AuthGatePrompt } from '@/components/common'
+import { PageShell, AuthGatePrompt } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { toast } from '@/components/common/Toaster'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -107,8 +107,7 @@ export default function SubscriptionsPage() {
   const items = data ?? []
 
   return (
-    <div className="px-4 py-4 mx-auto max-w-3xl space-y-4">
-      <BackButton />
+    <PageShell className="mx-auto max-w-3xl">
       <div>
         <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
           <Bell className="h-6 w-6 text-primary" />
@@ -203,6 +202,6 @@ export default function SubscriptionsPage() {
           })}
         </ul>
       )}
-    </div>
+    </PageShell>
   )
 }

@@ -43,7 +43,7 @@ import {
 import { fetchAiServiceJson, fetchApi } from '@ihui/api-client'
 import type { DeliverableKind } from '@ihui/shared/artifact'
 
-import { BackButton, AuthGatePrompt } from '@/components/common'
+import { PageShell, AuthGatePrompt } from '@/components/common'
 
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { cn } from '@/lib/utils'
@@ -171,27 +171,23 @@ export default function ArtifactsPage() {
 
   if (!ready) {
     return (
-      <div className="px-4 space-y-4 py-4">
-        <BackButton />
+      <PageShell>
         <p className="py-8 text-center text-body text-muted-foreground">{t('loading')}</p>
-      </div>
+      </PageShell>
     )
   }
   if (!allow) {
     return (
-      <div className="px-4 space-y-4 py-4">
-        <BackButton />
+      <PageShell>
         <AuthGatePrompt message={t('loginRequired')} />
-      </div>
+      </PageShell>
     )
   }
 
   const hasMore = items.length < total
 
   return (
-    <div className="px-4 space-y-4 py-4">
-      <BackButton />
-
+    <PageShell>
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
@@ -338,7 +334,7 @@ export default function ArtifactsPage() {
           )}
         </CardContent>
       </Card>
-    </div>
+    </PageShell>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
