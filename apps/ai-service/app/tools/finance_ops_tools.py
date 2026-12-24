@@ -136,6 +136,11 @@ FINANCE_TAX_ROUTES: dict[str, tuple[str, str]] = {
     "filing.return.officialPreflight": ("POST", "/api/fin-accounting/filing/returns/:id/official/preflight"),
     "filing.return.officialRun": ("POST", "/api/fin-accounting/filing/returns/:id/official/run"),
     "filing.return.officialBatchRun": ("POST", "/api/fin-accounting/filing/returns/official/batch-run"),
+    "filing.task.paymentScript": ("GET", "/api/fin-accounting/filing-tasks/:id/payment-official/script"),
+    "filing.task.paymentScriptSave": ("PUT", "/api/fin-accounting/filing-tasks/:id/payment-official/script"),
+    "filing.task.paymentScan": ("POST", "/api/fin-accounting/filing-tasks/:id/payment-official/scan"),
+    "filing.task.paymentPreflight": ("POST", "/api/fin-accounting/filing-tasks/:id/payment-official/preflight"),
+    "filing.task.paymentRun": ("POST", "/api/fin-accounting/filing-tasks/:id/payment-official/run"),
 }
 
 FINANCE_LEDGER_DESCRIPTION = (
@@ -207,7 +212,21 @@ FINANCE_TAX_DESCRIPTION = (
     "若失败在提交之前可直接修正后重试,若已进入提交阶段则返回“可能已提交”并禁止自动重试,必须先到电子税务局核对状态;"
     "多张已复核表一次批量报送可用 filing.return.officialBatchRun(payload 可传 clientId、period、confirm=true):"
     "先按单表同一套硬闸门筛出可报项,逐表执行并在任一表失败或提交阶段不确定时立即停止后续,返回 results/skipped/remaining 与 stoppedAt;"
-    "AI 不得在未向用户复述本批全部可报申报表、所属期间与应纳税额并得到明确确认前调用 officialRun 或 officialBatchRun。"
+    "AI 不得在未向用户复述本批全部可报申报表、所属期间与应纳税额并得到明确确认前调用 officialRun 或 officialBatchRun;"
+    "⑦ 电子税务局缴款自动操作(申报任务已受理 accepted 且应纳税额>0 时,把申报受理推进到实际完税并自动制单):"
+    "filing.task.paymentScript 读取该税种缴款页面脚本(pay_<税种>)与是否已校准;"
+    "filing.task.paymentScan 只读扫描当前电子税务局缴款页面的标题/文字/按钮/输入框/下拉/iframe,不点击不扣款,"
+    "返回 guidance 与 availableVars(含 taskId/period/taxType/taxAmount/paidAmount/receiptNo);"
+    "AI 先扫描真实缴款页面再写脚本,不得猜定位器;"
+    "filing.task.paymentScriptSave 保存校准后的缴款步骤:导航/查询按钮若文字含“缴款”但不是最终付款动作必须显式写 commit:false,"
+    "全脚本只能有一个最终缴款/扣款/清缴按钮标记 commit=true;脚本禁止点击作废申报/提交申报类按钮;"
+    "回执/税票号用 extract 命名 officialRef(或 receiptNo),实际缴款金额用 extract 命名 paidAmount;"
+    "filing.task.paymentPreflight 会真实打开缴款页面执行到最终缴款按钮前就停住,不付款,用于核验定位器;"
+    "filing.task.paymentRun(必须传 confirm=true 与 expectedTaxAmount=申报任务应纳税额,逐分一致)才会真实点击缴款;"
+    "成功后回写任务 paidAmount 与 officialPayment 回执,并复用现有 tax.paymentVoucher 自动生成缴税草稿凭证;"
+    "已缴、部分缴款、零税额、上次缴款不确定均会阻断;若进入缴款阶段后出错或页面回执/金额缺失、不一致,"
+    "会标记不确定并禁止自动重试,必须先到电子税务局核对缴款记录与税票;"
+    "AI 不得在未向用户复述税种、所属期间与缴款金额并得到明确确认前调用 paymentRun。"
 )
 
 
@@ -228,6 +247,9 @@ async def finance_tax_ops(arguments: Any) -> dict[str, Any]:  # noqa: ARG001
             "filing.return.officialPreflight": 120.0,
             "filing.return.officialRun": 180.0,
             "filing.return.officialBatchRun": 600.0,
+            "filing.task.paymentScan": 60.0,
+            "filing.task.paymentPreflight": 120.0,
+            "filing.task.paymentRun": 180.0,
         },
     )
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
