@@ -670,6 +670,35 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     expect(untouched?.kind === 'text' && untouched.paragraphs[0]?.runs[0]?.text).toBe('第二页标题')
   })
 
+  it('支持为新增文本框设置外部超链接并写回编辑稿', async () => {
+    const bytes = await makePptx()
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <PptxEditPanel
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
+        name="新增文本框链接.pptx"
+        onClose={() => {}}
+        onSaved={(blob, name) => {
+          saved.push({ blob, name })
+        }}
+      />,
+    )
+
+    await screen.findByTestId('pptx-edit-slide-1')
+    fireEvent.click(screen.getByTestId('pptx-edit-add-textbox'))
+    const linkInput = await screen.findByTestId('pptx-edit-text-link-1-1000')
+    fireEvent.change(linkInput, { target: { value: 'https://example.com/added-text' } })
+    fireEvent.click(screen.getByTestId('pptx-edit-save'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const deck = await parsePptxVisual(await saved[0]!.blob.arrayBuffer())
+    const added = deck.slides[0]?.shapes.find((shape) => shape.name === '文本框 1')
+    expect(added?.hyperlink).toBe('https://example.com/added-text')
+  })
+
   it('支持调整文本框位置与尺寸，并写回新增文本框的自定义位置', async () => {
     const bytes = await makePptx()
     const saved: { blob: Blob; name: string }[] = []
