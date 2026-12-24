@@ -10782,6 +10782,22 @@
       "remarkPlaceholder": "備考（任意）",
       "cancel": "キャンセル",
       "save": "保存"
+    },
+    "magpieProvidersPanel": {
+      "enabledToast": "プロバイダー内蔵検索を有効にしました",
+      "disabledToast": "プロバイダー内蔵検索を無効にしました",
+      "saveFailed": "保存に失敗しました",
+      "title": "プロバイダー内蔵検索",
+      "desc": "有効にすると、検索リクエストはまずこのプロバイダー内蔵の web 検索へ転送され、失敗した場合は本リポジトリの検索へ自動的にフォールバックします。",
+      "platformOnly": "プラットフォーム専用：Web 管理画面",
+      "loading": "プロバイダーを読み込み中…",
+      "empty": "設定可能なプロバイダーはまだありません。",
+      "disabled": "停止中",
+      "customProvider": "カスタムプロバイダー",
+      "summaryOn": "{host} · モデル {count} 件 · 内蔵検索オン",
+      "summaryOff": "{host} · モデル {count} 件 · 内蔵検索オフ",
+      "disableSearch": "内蔵検索をオフ",
+      "enableSearch": "内蔵検索をオン"
     }
   },
   "connectors": {

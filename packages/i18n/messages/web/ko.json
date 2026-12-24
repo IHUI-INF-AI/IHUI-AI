@@ -10782,6 +10782,22 @@
       "remarkPlaceholder": "비고(선택)",
       "cancel": "취소",
       "save": "저장"
+    },
+    "magpieProvidersPanel": {
+      "enabledToast": "공급자 내장 검색을 켰습니다",
+      "disabledToast": "공급자 내장 검색을 껐습니다",
+      "saveFailed": "저장 실패",
+      "title": "공급자 내장 검색",
+      "desc": "켜면 검색 요청이 먼저 해당 공급자 내장 web 검색으로 전달되며, 실패 시 이 저장소 검색으로 자동 전환됩니다.",
+      "platformOnly": "플랫폼 전용: Web 관리 콘솔",
+      "loading": "공급자 불러오는 중…",
+      "empty": "설정할 수 있는 공급자가 아직 없습니다.",
+      "disabled": "중지됨",
+      "customProvider": "사용자 지정 공급자",
+      "summaryOn": "{host} · 모델 {count}개 · 내장 검색 켜짐",
+      "summaryOff": "{host} · 모델 {count}개 · 내장 검색 꺼짐",
+      "disableSearch": "내장 검색 끄기",
+      "enableSearch": "내장 검색 켜기"
     }
   },
   "connectors": {

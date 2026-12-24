@@ -10752,6 +10752,22 @@
       "remarkPlaceholder": "备注（可空）",
       "cancel": "取消",
       "save": "保存"
+    },
+    "magpieProvidersPanel": {
+      "enabledToast": "已开启供应商自带搜索",
+      "disabledToast": "已关闭供应商自带搜索",
+      "saveFailed": "保存失败",
+      "title": "供应商自带搜索",
+      "desc": "开启后，搜索请求会优先转发给该供应商自带的 web 搜索能力，失败时自动回落本仓搜索。",
+      "platformOnly": "平台独占：Web 管理端",
+      "loading": "加载供应商中…",
+      "empty": "还没有可配置的供应商。",
+      "disabled": "已停用",
+      "customProvider": "自定义供应商",
+      "summaryOn": "{host} · 模型 {count} 个 · 自带搜索已开启",
+      "summaryOff": "{host} · 模型 {count} 个 · 自带搜索未开启",
+      "disableSearch": "关闭自带搜索",
+      "enableSearch": "开启自带搜索"
     }
   },
   "connectors": {
