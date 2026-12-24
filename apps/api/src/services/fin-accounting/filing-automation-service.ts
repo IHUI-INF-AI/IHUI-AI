@@ -7,14 +7,28 @@
  *
  * 只做确定性的事,把"人记得做"变成"系统按时备好":
  *   1) 给在服务客户补齐未来 3 个月的申报日历(依赖税种核定,没核定就不生成);
- *   2) 对窗口内到期、尚未编表的任务,先核零申报,再按账套/发票取数,生成草稿申报表。
+ *   2) 对窗口内到期、尚未编表的任务,先核零申报,再按账套/发票取数,生成草稿申报表;
+ *   3) 对近 180 天内已受理且已足额缴款、已绑账套但缺缴税凭证的任务,幂等补制缴税草稿凭证,
+ *      已归档的完税凭证同步挂为凭证附件(只制草稿,不过账、不导入账)。
  *
- * 边界:不自动提交、不自动缴款。草稿仍需人工复核;提交必须实名/CA,这是法规边界。
+ * 边界:不自动提交申报、不自动缴款。草稿仍需人工复核;提交必须实名/CA,这是法规边界。
  */
-import { and, asc, eq, gte, inArray, isNull, lte, type SQL } from 'drizzle-orm'
+import {
+  and,
+  asc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  notExists,
+  sql,
+  type SQL,
+} from 'drizzle-orm'
 import type { FastifyBaseLogger } from 'fastify'
 
-import { finClient, finFilingTask } from '@ihui/database'
+import { finClient, finFilingTask, finVoucher } from '@ihui/database'
 import { db } from '../../db/index.js'
 import { AppError } from '../../errors/AppError.js'
 import { ymd } from '../../utils/ymd.js'
@@ -22,6 +36,7 @@ import { deriveFilingTask, markZeroFiling } from './filing-derive-service.js'
 import { generateReturn, listReturns } from './filing-return-service.js'
 import { getClient, listClients, listLedgers } from './ledger-service.js'
 import { ensureFilingCalendar } from './tax-service.js'
+import { autoVoucherForFilingTaskPayment } from './tax-accrual-voucher.js'
 
 export type FinTaxAutomationLog = Pick<FastifyBaseLogger, 'info' | 'warn'>
 
@@ -55,6 +70,15 @@ export interface FinTaxAutomationOutcome {
   message?: string
 }
 
+export interface FinTaxAutomationPostFilingSummary {
+  /** 本轮扫描到的候选任务数(已受理、已足额缴款、已绑账套、缺缴税凭证、近 180 天内) */
+  candidates: number
+  voucherCreated: number
+  voucherReused: number
+  certificateAttached: number
+  skipped: number
+}
+
 export interface FinTaxAutomationSummary {
   fromMonth: string
   toMonth: string
@@ -66,10 +90,36 @@ export interface FinTaxAutomationSummary {
   drafted: number
   skipped: number
   autoCheckFailed: number
+  postFiling: FinTaxAutomationPostFilingSummary
   outcomes: FinTaxAutomationOutcome[]
 }
 
-export function autoCheckBriefOf(payload: Record<string, unknown> | null): FinTaxAutoCheckBrief | null {
+/** 缴税凭证日期:优先官方缴款回执时间,其次任务最后更新时间,最后取当天。 */
+export function resolvePaidDateOf(task: {
+  receiptPayload?: unknown
+  updatedAt?: Date | string | null
+}): string {
+  const payload = task.receiptPayload
+  if (payload && typeof payload === 'object' && !Array.isArray(payload)) {
+    const payment = (payload as Record<string, unknown>)['officialPayment']
+    if (payment && typeof payment === 'object' && !Array.isArray(payment)) {
+      const at = (payment as Record<string, unknown>)['at']
+      if (typeof at === 'string' && at.length >= 10) {
+        const date = new Date(at)
+        if (!Number.isNaN(date.getTime())) return ymd(date)
+      }
+    }
+  }
+  if (task.updatedAt) {
+    const date = task.updatedAt instanceof Date ? task.updatedAt : new Date(task.updatedAt)
+    if (!Number.isNaN(date.getTime())) return ymd(date)
+  }
+  return ymd(new Date())
+}
+
+export function autoCheckBriefOf(
+  payload: Record<string, unknown> | null,
+): FinTaxAutoCheckBrief | null {
   const raw = payload?.['autoCheck']
   if (!raw || typeof raw !== 'object') return null
   const r = raw as Record<string, unknown>
@@ -290,6 +340,88 @@ export async function runFinTaxAutomationOnce(
     }
   }
 
+  // 已受理并足额缴款、已绑账套但缺缴税凭证的任务:幂等补制缴税草稿凭证(不过账),
+  // 若完税凭证已归档,由 autoVoucherForFilingTaskPayment 同步挂到缴税凭证附件。
+  const postFilingFloor = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 180))
+  const postFilingWhere: SQL[] = [
+    eq(finFilingTask.status, 'accepted'),
+    isNotNull(finFilingTask.ledgerId),
+    gte(finFilingTask.dueDate, postFilingFloor),
+    lte(finFilingTask.dueDate, horizonDate),
+    sql`coalesce(${finFilingTask.taxAmount}, 0) > 0`,
+    sql`coalesce(${finFilingTask.paidAmount}, 0) = coalesce(${finFilingTask.taxAmount}, 0)`,
+    notExists(
+      db
+        .select({ id: finVoucher.id })
+        .from(finVoucher)
+        .where(
+          and(
+            sql`${finVoucher.sourceRef} = 'tax-payment:' || ${finFilingTask.id}`,
+            isNull(finVoucher.deletedAt),
+          ),
+        ),
+    ),
+  ]
+  if (scopedClientId) {
+    postFilingWhere.push(eq(finFilingTask.clientId, scopedClientId))
+  } else if (ownerUserId) {
+    postFilingWhere.push(
+      inArray(
+        finFilingTask.clientId,
+        db
+          .select({ id: finClient.id })
+          .from(finClient)
+          .where(and(eq(finClient.createdBy, ownerUserId), isNull(finClient.deletedAt))),
+      ),
+    )
+  }
+  const postFilingTasks = await db
+    .select({
+      id: finFilingTask.id,
+      ledgerId: finFilingTask.ledgerId,
+      receiptPayload: finFilingTask.receiptPayload,
+      updatedAt: finFilingTask.updatedAt,
+    })
+    .from(finFilingTask)
+    .where(and(...postFilingWhere))
+    .orderBy(asc(finFilingTask.dueDate), asc(finFilingTask.createdAt))
+    .limit(50)
+  const postFiling: FinTaxAutomationPostFilingSummary = {
+    candidates: postFilingTasks.length,
+    voucherCreated: 0,
+    voucherReused: 0,
+    certificateAttached: 0,
+    skipped: 0,
+  }
+  for (const task of postFilingTasks) {
+    if (!task.ledgerId) continue
+    try {
+      const result = await autoVoucherForFilingTaskPayment(
+        task.ledgerId,
+        task.id,
+        ownerUserId ?? null,
+        resolvePaidDateOf(task),
+      )
+      if (result.created) postFiling.voucherCreated += 1
+      else postFiling.voucherReused += 1
+      if (result.certificateAttachment && !result.certificateAttachment.alreadyAttached) {
+        postFiling.certificateAttached += 1
+      }
+      if (result.certificateAttachmentWarning) {
+        log?.warn(
+          { taskId: task.id, warning: result.certificateAttachmentWarning },
+          'fin tax: 缴税凭证补制成功但完税凭证附件挂接失败',
+        )
+      }
+    } catch (err) {
+      postFiling.skipped += 1
+      log?.warn(
+        { err, taskId: task.id },
+        'fin tax: 已缴款任务补制缴税凭证跳过(可能账套期间已结账或任务不支持)',
+      )
+    }
+  }
+
   const summary: FinTaxAutomationSummary = {
     fromMonth,
     toMonth,
@@ -301,6 +433,7 @@ export async function runFinTaxAutomationOnce(
     drafted,
     skipped,
     autoCheckFailed,
+    postFiling,
     outcomes,
   }
   log?.info({ ...summary, outcomes: undefined }, 'fin tax: 报税自动化一轮完成')

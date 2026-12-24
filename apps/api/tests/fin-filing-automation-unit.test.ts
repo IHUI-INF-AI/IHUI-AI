@@ -7,6 +7,7 @@ import {
   automationWindow,
   autoCheckBriefOf,
   clampWithinDays,
+  resolvePaidDateOf,
   runFinTaxAutomationOnce,
   sortFilingTasksForAutomation,
   TAX_PRIORITY,
@@ -86,6 +87,24 @@ describe('报税自动化任务排序', () => {
 describe('报税自动化单一实现', () => {
   it('后台守护与按需接口导出的是同一个函数', () => {
     expect(workerRunFinTaxAutomationOnce).toBe(runFinTaxAutomationOnce)
+  })
+
+  it('补制缴税凭证日期优先取官方缴款回执时间,其次任务更新时间', () => {
+    expect(
+      resolvePaidDateOf({
+        receiptPayload: { officialPayment: { at: '2026-04-10T08:30:00+08:00' } },
+        updatedAt: new Date('2026-05-01T10:00:00+08:00'),
+      }),
+    ).toBe('2026-04-10')
+    expect(
+      resolvePaidDateOf({
+        receiptPayload: {},
+        updatedAt: new Date('2026-05-01T10:00:00+08:00'),
+      }),
+    ).toBe('2026-05-01')
+    expect(
+      resolvePaidDateOf({ receiptPayload: { officialPayment: { at: 'bad' } }, updatedAt: null }),
+    ).toMatch(/^\d{4}-\d{2}-\d{2}$/)
   })
 
   it('自动化结果可读取申报表自动复核摘要', () => {
