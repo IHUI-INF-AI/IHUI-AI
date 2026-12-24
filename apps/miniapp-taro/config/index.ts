@@ -720,6 +720,45 @@ export default defineConfig(async (merge) => {
                       path.join(realRoot, p, 'src'),
                     ]),
                   ),
+                  // 2026-12-25 支付宝构建恢复:api-client / design-tokens / i18n / types 的
+                  // main 指向 dist(预构建 JS,仍带 ?. / ??),支付宝云端编译器不认;同时把
+                  // expo-* / zod 纳入 babel 编译面。仅 alipay 追加,weapp 构建保持现状。
+                  ...(process.env.TARO_ENV === 'alipay'
+                    ? [
+                        ...['api-client', 'design-tokens', 'i18n', 'types'].flatMap((p) => [
+                          path.join(literalRoot, p, 'dist'),
+                          path.join(realRoot, p, 'dist'),
+                        ]),
+                        ...(() => {
+                          const roots: string[] = []
+                          try {
+                            const fs = require('fs')
+                            const pnpmDir = path.resolve(
+                              __dirname,
+                              '..',
+                              '..',
+                              '..',
+                              'node_modules',
+                              '.pnpm',
+                            )
+                            for (const d of fs.readdirSync(pnpmDir)) {
+                              const wantExpo = d.startsWith('expo-')
+                              const wantZod = d.startsWith('zod@')
+                              if (!wantExpo && !wantZod) continue
+                              const nm = path.join(pnpmDir, d, 'node_modules')
+                              for (const pkg of fs.readdirSync(nm)) {
+                                if (wantExpo ? pkg.startsWith('expo-') : pkg === 'zod') {
+                                  roots.push(path.join(nm, pkg))
+                                }
+                              }
+                            }
+                          } catch {
+                            // 非 pnpm 布局:忽略
+                          }
+                          return roots
+                        })(),
+                      ]
+                    : []),
                   // 壳复用腿:RN 壳目录也在 mini 编译面里(未预编译的 TS 源,默认 exclude 会
                   // 让它落进"无 loader"而 ModuleParseError;与 @ihui/* 同一条处理法)
                   path.resolve(__dirname, '..', '..', '..', 'apps', 'mobile-rn', 'src'),
@@ -905,7 +944,7 @@ export default defineConfig(async (merge) => {
               // 插件的 class set 采集靠在本轮编译里"发现"那个 CSS 模块,发现不到时 **CSS 选择器照转写、
               // JS/WXML 侧一个名都不改** ⇒ 485 条 utility 变成谁也挂不上的死规则,而构建仍然 exit 0。
               // 由守门 check-miniapp-css-landing 的 C5(转写腿活性)结构性接住,不再靠人眼看覆盖率。
-              if (process.env.TARO_ENV === 'weapp') {
+              if (process.env.TARO_ENV !== 'h5') {
                 // 让道(2026-10-26 实测:`Cache group "common" conflicts with existing chunk`):
                 // Taro 的 MiniCombination 内置一个 cacheGroups.common(产物 dist/common.js),
                 // 而 optimizeMainPackage 也要造名为 common 的下沉 chunk ⇒ 同名相撞,webpack 直接中止。
@@ -927,6 +966,8 @@ export default defineConfig(async (merge) => {
                     `[miniapp] 未见 cacheGroups.common(现读键:${Object.keys(sc?.cacheGroups ?? {}).join(',') || '无 splitChunks'})`,
                   )
                 }
+              }
+              if (process.env.TARO_ENV === 'weapp') {
                 chain.plugin('weappTailwindcss').use(WeappTailwindcss, [
                   {
                     rem2rpx: true,
@@ -942,11 +983,14 @@ export default defineConfig(async (merge) => {
     h5: {
       publicPath: '/',
       staticDirectory: 'static',
-      output: { filename: 'js/[name].[hash:8].js', chunkFilename: 'js/[name].[chunkhash:8].js' },
+      output: {
+        filename: 'js/[name].[fullhash:8].js',
+        chunkFilename: 'js/[name].[chunkhash:8].js',
+      },
       miniCssExtractPluginOption: {
         // 同 mini 段:保持 false,理由见 mini 段那组注释(票 G-948)。
         ignoreOrder: false,
-        filename: 'css/[name].[hash].css',
+        filename: 'css/[name].[fullhash].css',
         chunkFilename: 'css/[name].[chunkhash].css',
       },
       vite: {
