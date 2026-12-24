@@ -276,6 +276,12 @@ export interface DocxPageLayout {
   readonly firstHeader: string
   /** 首页页脚文字。 */
   readonly firstFooter: string
+  /** 奇偶页是否使用不同页眉页脚。 */
+  readonly differentOddEvenPages: boolean
+  /** 偶数页页眉文字。 */
+  readonly evenHeader: string
+  /** 偶数页页脚文字。 */
+  readonly evenFooter: string
   /** 页眉居中斜向文字水印；空字符串表示无水印。 */
   readonly watermark: string
   /** 正文分栏数；默认单栏。 */
@@ -306,6 +312,12 @@ export interface DocxPageLayoutPatch {
   readonly firstHeader?: string
   /** 首页页脚文字；空字符串表示留空。 */
   readonly firstFooter?: string
+  /** 奇偶页是否使用不同页眉页脚。 */
+  readonly differentOddEvenPages?: boolean
+  /** 偶数页页眉文字；空字符串表示留空。 */
+  readonly evenHeader?: string
+  /** 偶数页页脚文字；空字符串表示留空。 */
+  readonly evenFooter?: string
   readonly watermark?: string
   readonly columns?: DocxPageColumns
 }
@@ -3078,6 +3090,10 @@ const DOCX_HEADER_CONTENT_TYPE =
   'application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml'
 const DOCX_FOOTER_CONTENT_TYPE =
   'application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml'
+const DOCX_SETTINGS_REL_TYPE =
+  'http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings'
+const DOCX_SETTINGS_CONTENT_TYPE =
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml'
 
 const DOCX_PAPER_TWIPS: Readonly<Record<DocxPaperSize, readonly [number, number]>> = {
   A4: [11906, 16838],
@@ -3108,6 +3124,9 @@ const EMPTY_DOCX_PAGE_LAYOUT: DocxPageLayout = {
   differentFirstPage: false,
   firstHeader: '',
   firstFooter: '',
+  differentOddEvenPages: false,
+  evenHeader: '',
+  evenFooter: '',
   watermark: '',
   columns: 1,
 }
@@ -3250,6 +3269,13 @@ async function readDocxHeaderFooterPart(
   }
 }
 
+function docxEvenAndOddEnabled(settingsXml: string): boolean {
+  const tag = /<w:evenAndOddHeaders\b[^>]*\/?>/.exec(settingsXml)?.[0]
+  if (!tag) return false
+  const value = (xmlAttr(tag, 'w:val') ?? '').toLowerCase()
+  return value !== '0' && value !== 'false' && value !== 'off'
+}
+
 function docxColumnsOf(sectXml: string): DocxPageColumns {
   const tag = /<w:cols\b[^>]*>/.exec(sectXml)?.[0]
   const num = Number(xmlAttr(tag ?? '', 'w:num') ?? '1')
@@ -3336,12 +3362,25 @@ async function readDocxPageLayout(zip: JSZip, xml: string): Promise<DocxPageLayo
   const firstFooterRef = docxReferenceTag(sect, 'footer', 'first')
   const firstHeaderRid = firstHeaderRef ? xmlAttr(firstHeaderRef, 'r:id') : undefined
   const firstFooterRid = firstFooterRef ? xmlAttr(firstFooterRef, 'r:id') : undefined
-  const [headerPart, footerPart, firstHeaderPart, firstFooterPart] = await Promise.all([
-    readDocxHeaderFooterPart(zip, headerRid, rels, 'header'),
-    readDocxHeaderFooterPart(zip, footerRid, rels, 'footer'),
-    readDocxHeaderFooterPart(zip, firstHeaderRid, rels, 'header'),
-    readDocxHeaderFooterPart(zip, firstFooterRid, rels, 'footer'),
-  ])
+  const evenHeaderRef = docxReferenceTag(sect, 'header', 'even')
+  const evenFooterRef = docxReferenceTag(sect, 'footer', 'even')
+  const evenHeaderRid = evenHeaderRef ? xmlAttr(evenHeaderRef, 'r:id') : undefined
+  const evenFooterRid = evenFooterRef ? xmlAttr(evenFooterRef, 'r:id') : undefined
+  const [headerPart, footerPart, firstHeaderPart, firstFooterPart, evenHeaderPart, evenFooterPart] =
+    await Promise.all([
+      readDocxHeaderFooterPart(zip, headerRid, rels, 'header'),
+      readDocxHeaderFooterPart(zip, footerRid, rels, 'footer'),
+      readDocxHeaderFooterPart(zip, firstHeaderRid, rels, 'header'),
+      readDocxHeaderFooterPart(zip, firstFooterRid, rels, 'footer'),
+      readDocxHeaderFooterPart(zip, evenHeaderRid, rels, 'header'),
+      readDocxHeaderFooterPart(zip, evenFooterRid, rels, 'footer'),
+    ])
+  let settingsXml = ''
+  try {
+    settingsXml = (await zip.file('word/settings.xml')?.async('string')) ?? ''
+  } catch {
+    settingsXml = ''
+  }
   return {
     paper: paperInfo.paper,
     orientation: paperInfo.orientation,
@@ -3357,6 +3396,9 @@ async function readDocxPageLayout(zip: JSZip, xml: string): Promise<DocxPageLayo
     differentFirstPage: /<w:titlePg\b/.test(sect),
     firstHeader: firstHeaderPart.text,
     firstFooter: firstFooterPart.text,
+    differentOddEvenPages: docxEvenAndOddEnabled(settingsXml),
+    evenHeader: evenHeaderPart.text,
+    evenFooter: evenFooterPart.text,
     watermark: headerPart.watermark,
     columns: docxColumnsOf(sect),
   }
@@ -3544,6 +3586,11 @@ async function patchDocxPageLayout(
   const { zip, xml } = loaded
   const sects = docxSectPrNodes(xml)
   if (sects.length === 0) return { bytes: null, reason: 'xml-failed' }
+  const settingsPath = 'word/settings.xml'
+  const settingsEntry = zip.file(settingsPath)
+  const originalSettingsXml = settingsEntry ? await settingsEntry.async('string') : ''
+  const originalDifferentOddEvenPages = docxEvenAndOddEnabled(originalSettingsXml)
+  const nextDifferentOddEvenPages = patch.differentOddEvenPages ?? originalDifferentOddEvenPages
 
   const hasHeaderChange = patch.header !== undefined || patch.watermark !== undefined
   const hasFooterChange = patch.footer !== undefined || patch.pageNumber !== undefined
@@ -3558,6 +3605,12 @@ async function patchDocxPageLayout(
   const hasTitlePageChange = patch.differentFirstPage !== undefined
   const hasFirstHeaderChange = patch.firstHeader !== undefined || hasTitlePageChange
   const hasFirstFooterChange = patch.firstFooter !== undefined || hasTitlePageChange
+  const hasOddEvenChange = patch.differentOddEvenPages !== undefined
+  const hasEvenHeaderChange = patch.evenHeader !== undefined || hasOddEvenChange
+  const hasEvenFooterChange =
+    patch.evenFooter !== undefined ||
+    hasOddEvenChange ||
+    (patch.pageNumber !== undefined && nextDifferentOddEvenPages)
   const hasLayoutChange =
     hasPaperChange ||
     hasOrientationChange ||
@@ -3572,7 +3625,10 @@ async function patchDocxPageLayout(
     !hasFooterChange &&
     !hasLayoutChange &&
     !hasFirstHeaderChange &&
-    !hasFirstFooterChange
+    !hasFirstFooterChange &&
+    !hasOddEvenChange &&
+    !hasEvenHeaderChange &&
+    !hasEvenFooterChange
   ) {
     return { bytes: null }
   }
@@ -3679,6 +3735,23 @@ async function patchDocxPageLayout(
   const existingFirstFooterXml =
     anyFirstPageChange && nextDifferentFirstPage
       ? await existingPartXml(firstFooterRid, 'footer')
+      : undefined
+  const evenHeaderDefaultRef = docxReferenceTag(originalSectXml, 'header', 'even')
+  const evenFooterDefaultRef = docxReferenceTag(originalSectXml, 'footer', 'even')
+  let evenHeaderRid = evenHeaderDefaultRef ? xmlAttr(evenHeaderDefaultRef, 'r:id') : undefined
+  let evenFooterRid = evenFooterDefaultRef ? xmlAttr(evenFooterDefaultRef, 'r:id') : undefined
+  const anyEvenChange = hasEvenHeaderChange || hasEvenFooterChange
+  const existingEvenHeaderXml =
+    anyEvenChange && nextDifferentOddEvenPages
+      ? await existingPartXml(evenHeaderRid, 'header')
+      : undefined
+  const existingEvenFooterXml =
+    anyEvenChange && nextDifferentOddEvenPages
+      ? await existingPartXml(evenFooterRid, 'footer')
+      : undefined
+  const defaultFooterForEvenXml =
+    hasEvenFooterChange && nextDifferentOddEvenPages && patch.pageNumber === undefined
+      ? (existingFooterXml ?? (await existingPartXml(footerRid, 'footer')))
       : undefined
 
   const ensureRelationship = (
@@ -3807,6 +3880,52 @@ async function patchDocxPageLayout(
       removePartRelationship(firstFooterRid, footerRid)
       firstHeaderRid = undefined
       firstFooterRid = undefined
+    }
+  }
+
+  if (anyEvenChange) {
+    if (nextDifferentOddEvenPages) {
+      const evenHeaderText =
+        patch.evenHeader !== undefined
+          ? patch.evenHeader.trim()
+          : docxHeaderFooterText(existingEvenHeaderXml ?? '')
+      const ensuredHeader = ensureRelationship('header', evenHeaderRid)
+      evenHeaderRid = ensuredHeader.rid
+      zip.file(
+        ensuredHeader.path,
+        rewriteHeaderFooterPartXml(
+          ensuredHeader.created ? undefined : existingEvenHeaderXml,
+          'header',
+          evenHeaderText,
+          {},
+        ),
+      )
+      const evenFooterText =
+        patch.evenFooter !== undefined
+          ? patch.evenFooter.trim()
+          : docxHeaderFooterText(existingEvenFooterXml ?? '')
+      const evenPageNumber =
+        patch.pageNumber !== undefined
+          ? patch.pageNumber
+          : existingEvenFooterXml
+            ? docxHeaderFooterHasPageNumber(existingEvenFooterXml)
+            : docxHeaderFooterHasPageNumber(defaultFooterForEvenXml)
+      const ensuredFooter = ensureRelationship('footer', evenFooterRid)
+      evenFooterRid = ensuredFooter.rid
+      zip.file(
+        ensuredFooter.path,
+        rewriteHeaderFooterPartXml(
+          ensuredFooter.created ? undefined : existingEvenFooterXml,
+          'footer',
+          evenFooterText,
+          { pageNumber: evenPageNumber },
+        ),
+      )
+    } else {
+      removePartRelationship(evenHeaderRid, headerRid)
+      removePartRelationship(evenFooterRid, footerRid)
+      evenHeaderRid = undefined
+      evenFooterRid = undefined
     }
   }
 
@@ -4045,6 +4164,24 @@ async function patchDocxPageLayout(
         )
       }
     }
+    if (hasOddEvenChange) {
+      inner = inner.replace(/<w:headerReference\b[^>]*w:type="even"[^>]*\/>/g, '')
+      inner = inner.replace(/<w:footerReference\b[^>]*w:type="even"[^>]*\/>/g, '')
+      if (nextDifferentOddEvenPages && evenHeaderRid) {
+        inner = insertSectPrReference(
+          inner,
+          'header',
+          `<w:headerReference w:type="even" r:id="${evenHeaderRid}"/>`,
+        )
+      }
+      if (nextDifferentOddEvenPages && evenFooterRid) {
+        inner = insertSectPrReference(
+          inner,
+          'footer',
+          `<w:footerReference w:type="even" r:id="${evenFooterRid}"/>`,
+        )
+      }
+    }
     rebuiltXml =
       rebuiltXml.slice(0, node.index) +
       open +
@@ -4066,6 +4203,60 @@ async function patchDocxPageLayout(
       nextXml = `${nextXml.slice(0, insertAt)}<w:background w:color="${color}"/>${nextXml.slice(insertAt)}`
     }
     rebuiltXml = nextXml
+  }
+
+  if (hasOddEvenChange) {
+    let nextSettings = originalSettingsXml
+    const evenOddTag =
+      /<w:evenAndOddHeaders\b[^>]*\/>|<w:evenAndOddHeaders\b[^>]*>[\s\S]*?<\/w:evenAndOddHeaders>/g
+    if (nextDifferentOddEvenPages) {
+      if (!nextSettings) {
+        nextSettings =
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+          '<w:evenAndOddHeaders/></w:settings>'
+      } else if (evenOddTag.test(nextSettings)) {
+        evenOddTag.lastIndex = 0
+        nextSettings = nextSettings.replace(evenOddTag, '<w:evenAndOddHeaders/>')
+      } else {
+        const closing = nextSettings.indexOf('</w:settings>')
+        if (closing >= 0) {
+          nextSettings =
+            nextSettings.slice(0, closing) + '<w:evenAndOddHeaders/>' + nextSettings.slice(closing)
+        } else if (/<w:settings\b[^>]*\/>/.test(nextSettings)) {
+          nextSettings = nextSettings.replace(
+            /<w:settings\b([^>]*)\/>/,
+            '<w:settings$1><w:evenAndOddHeaders/></w:settings>',
+          )
+        }
+      }
+    } else if (nextSettings) {
+      nextSettings = nextSettings.replace(evenOddTag, '')
+    }
+    if (nextSettings) {
+      zip.file(settingsPath, nextSettings)
+      if (!new RegExp(`<Relationship\\b[^>]*Type="${DOCX_SETTINGS_REL_TYPE}"`).test(relsXml)) {
+        if (relsXml) {
+          const rid = nextRelationshipId(relsXml)
+          const relation = `<Relationship Id="${rid}" Type="${DOCX_SETTINGS_REL_TYPE}" Target="settings.xml"/>`
+          if (relsXml.includes('</Relationships>')) {
+            relsXml = relsXml.replace('</Relationships>', `${relation}</Relationships>`)
+          }
+        } else {
+          const rid = nextRelationshipId(relsXml)
+          relsXml =
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+            `<Relationship Id="${rid}" Type="${DOCX_SETTINGS_REL_TYPE}" Target="settings.xml"/>` +
+            '</Relationships>'
+        }
+      }
+      typesXml = ensureContentTypeOverride(
+        typesXml,
+        '/word/settings.xml',
+        DOCX_SETTINGS_CONTENT_TYPE,
+      )
+    }
   }
 
   zip.file('word/document.xml', rebuiltXml)
