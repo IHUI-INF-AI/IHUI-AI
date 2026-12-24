@@ -3741,3 +3741,13 @@
 - **验证读数**：`relay-magpie-artifacts-comments.test.ts` **9/9**、`relay-magpie-artifacts-theme.test.ts` **3/3**、`relay-magpie-artifacts-shell-tools.test.ts` **3/3** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `cssPathOf`、`clamp01`、`anchorFor`、`labelOf`、`findEl`、`placePins` 和 `drawPins` 的编号/悬停/拖动框架，未新增第二套锚点存储或选区协议。
 - **边界说明**：语音听写按钮、Work › Artifacts 管理页与 `magpie artifacts` 子命令仍未实现；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
+
+### 第 503 批（2026-12-24）：评论输入框补齐浏览器语音听写按钮
+
+- **缺口与目标**：上游 Viewer Shell 在浏览器提供 `SpeechRecognition` 时，于评论输入框显示语音听写按钮；我方此前只有页面级服务端录音听写通道，评论输入框没有本地浏览器语音听写入口。
+- **实现**：
+  - `services/relay-magpie-artifacts-shell.ts`：评论输入框按钮行新增 `composerVoice` 按钮（默认隐藏，仅在存在 `window.SpeechRecognition` 或 `window.webkitSpeechRecognition` 时显示）；打开输入框时初始化按当前页面语言启动连续识别，临时结果追加在原文之后、最终结果按中英文空格规则合并；错误 `not-allowed`/`service-not-allowed`/`audio-capture`/`language-not-supported` 立即停止并提示，自然结束后自动续听，停止、关闭、取消、提交或重新打开输入框都会停止识别并复位按钮。
+  - `tests/relay-magpie-artifacts-shell-tools.test.ts`：静态断言按钮标识、无障碍名称、`SpeechRecognition` 与语音控制函数存在，并提取 `voiceJoin` 验证英文补空格、中文不补空格。
+- **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` **3/3**、`relay-magpie-artifacts-theme.test.ts` **3/3** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `.row` 按钮行、`closeComposer`/`openComposer` 生命周期、`setStatus` 状态栏和评论输入框 DOM，不新增服务端听写接口或第二套状态存储。
+- **边界说明**：Work › Artifacts 管理页与 `magpie artifacts` 子命令仍未实现；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
