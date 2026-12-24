@@ -590,7 +590,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                     value={sheetOptions.header}
                     disabled={busyAny}
                     onChange={(event) => updateSheet('header', event.target.value)}
-                    placeholder={t('headerPlaceholder')}
+                    placeholder={t.raw('headerPlaceholder')}
                   />
                 </label>
                 <label className="flex flex-col gap-1">
@@ -600,11 +600,11 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                     value={sheetOptions.footer}
                     disabled={busyAny}
                     onChange={(event) => updateSheet('footer', event.target.value)}
-                    placeholder={t('footerPlaceholder')}
+                    placeholder={t.raw('footerPlaceholder')}
                   />
                 </label>
                 <p className="text-size-badge text-muted-foreground">
-                  {t('placeholdersHint')}
+                  {t.raw('placeholdersHint')}
                 </p>
               </div>
             </>
