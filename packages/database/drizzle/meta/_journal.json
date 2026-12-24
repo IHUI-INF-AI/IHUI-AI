@@ -3959,6 +3959,13 @@
       "when": 1798077600000,
       "tag": "20261224100000_fix_swiftapi_gpt62_astra_price",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 568,
+      "when": 1798081200000,
+      "tag": "20261224110000_backfill_swiftapi_image_costs",
+      "breakpoints": true
     }
   ]
 }
