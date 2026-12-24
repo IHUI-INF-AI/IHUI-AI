@@ -7,17 +7,17 @@
 import type { DesktopFeedPayload } from './desktop-feed-payload'
 
 export const DESKTOP_LATEST: DesktopFeedPayload = {
-  version: '1.34.2',
+  version: '1.38.4',
   notes:
-    '桌面端 1.34.2：内置浏览器税局会话常驻保活与号池自动补种（免重复登录），停靠页运行时流畅度优化（事件驱动测量、隐藏态零轮询），并包含并发主线的界面与稳定性改进。',
-  pub_date: '2026-12-17T12:06:44.000Z',
+    '智汇AI 桌面端 1.38.4：后台装好、点一下重启生效。',
+  pub_date: '2026-12-24T05:17:14.472Z',
   platforms: {
     'windows-x86_64': {
       signature:
-        'dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEpEVmlLVlVxbkZOUVZrMmpxSGhTNXlxNEFPMENQb1hVT0lNcHZqUmtNU3Zvd3R5b0YyQUE3a2w1R3Y2cm9FZ0FYdFMzdlhtSU5TOGlYNDJnalJJZFFjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3NTA5MTY5CWZpbGU6aWh1aS0xLjM0LjItd2luZG93cy14ODZfNjQuemlwCldMNTFtaEY0cFlyQkJZQUxpUENjRUhZOWxmWVJYNHVZaDZmTmNmamwzaGxUczV2aDEvaUJCMUx3MnZEeDlMVklNZjEydm95eVlCYmUzQnQ3K2NUUkJBPT0K',
-      url: 'https://www.aizhs.top/dl/update?file=ihui-1.34.2-windows-x86_64.zip',
-      size: 21448017,
-      sha256: 'e5638e790881bf6dd2a6a3d748f785997b286e1620d629a1a277a8c44373b854',
+        'dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEhhUnRabGFMYjBxeUNzRVhTbHlpQW12SlJ5QU1WNGNNUkkzYitmbjFZczBUb0ljN20xZHh6WnNLV0xBcURXVDc1WWh2NW1COVE5K2JRN0V0aElHWlFNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MDgyNzIwCWZpbGU6aWh1aS0xLjM4LjQtd2luZG93cy14ODZfNjQuemlwCnR5WXozZmlDeVlkVGtpTXVaZ1VoeFQxcW1tL3BOanhrWTF3YXVnZTg2dnNOcDFMRGZzaEEzY1ZUOU1oRmJQY1ZwV0ZXZ1Z6VVBPOXoyOEVqdlh1aEJ3PT0K',
+      url: 'https://www.aizhs.top/dl/update?file=ihui-1.38.4-windows-x86_64.zip',
+      size: 52486763,
+      sha256: 'dc46706ab65b4e0e2cebabbee2465fa76c587079615a401eba548107c4d4ff8c',
     },
   },
 }

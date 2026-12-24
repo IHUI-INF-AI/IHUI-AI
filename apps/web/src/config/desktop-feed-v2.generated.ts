@@ -27,7 +27,7 @@ export interface DesktopFeedV2Payload {
 
 export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "schema": 2,
-  "version": "1.35.0",
+  "version": "1.38.4",
   "channel": "stable",
   "rollout": {
     "percent": 100
@@ -35,12 +35,12 @@ export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "minSupported": null,
   "revoked": [],
   "rollbackTo": null,
-  "notes": "桌面端 1.35.0：修复双击关联文件与外部登录授权链接唤起时主窗未置前、未自动打开统一办公预览或内置浏览器对应网页的问题。",
+  "notes": "智汇AI 桌面端 1.38.4：后台装好、点一下重启生效。",
   "payload": {
-    "url": "https://www.aizhs.top/dl/update?file=ihui-1.35.0-windows-x86_64.zip",
-    "size": 51828116,
-    "sha256": "984fdbd069c42567316997254ade1956bcacbf9985b78e5b9f7262cf8db24d93",
-    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcExuTVNmT0V5NWQ0SzdpQS9LbE4vRTJOamFNKzR1MkxYNi9qVWNEOTNwR3MvM1JSK1B2U0F5UUJ3bHRXMDQ3UGo0NVNqOXpQRzd0WEJzZlB4SDUxUEFZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3OTYxMDgyCWZpbGU6aWh1aS0xLjM1LjAtd2luZG93cy14ODZfNjQuemlwCmRXdE9xUVYzVCtTSXdRUnRVL2VRbm12ZEZFYlIzMy9hV05uK2NXOXBDWG9sWTJIVjBYZ0EzYy9hK0VST1QxTTVjdWpHMEwxRXpVWWUvTE40ME1Fb0N3PT0K",
+    "url": "https://www.aizhs.top/dl/update?file=ihui-1.38.4-windows-x86_64.zip",
+    "size": 52486763,
+    "sha256": "dc46706ab65b4e0e2cebabbee2465fa76c587079615a401eba548107c4d4ff8c",
+    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEhhUnRabGFMYjBxeUNzRVhTbHlpQW12SlJ5QU1WNGNNUkkzYitmbjFZczBUb0ljN20xZHh6WnNLV0xBcURXVDc1WWh2NW1COVE5K2JRN0V0aElHWlFNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MDgyNzIwCWZpbGU6aWh1aS0xLjM4LjQtd2luZG93cy14ODZfNjQuemlwCnR5WXozZmlDeVlkVGtpTXVaZ1VoeFQxcW1tL3BOanhrWTF3YXVnZTg2dnNOcDFMRGZzaEEzY1ZUOU1oRmJQY1ZwV0ZXZ1Z6VVBPOXoyOEVqdlh1aEJ3PT0K",
     "format": "zip",
     "platform": "windows-x86_64",
     "minLauncher": "0.1.0"
