@@ -17,6 +17,7 @@ export type QueryParams = Record<string, string | string[] | undefined>
 
 export const Linking = LinkingImpl
 export const WebBrowser = WebBrowserImpl
+export const WebBrowserResultType = WebBrowserImpl.WebBrowserResultType
 
 export const createURL = LinkingImpl.createURL
 export const getInitialURL = LinkingImpl.getInitialURL

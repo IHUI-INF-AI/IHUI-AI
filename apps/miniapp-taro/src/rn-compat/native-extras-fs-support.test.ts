@@ -44,10 +44,20 @@ describe('XUI-054 小程序 FS 能力显式 not-supported', () => {
     expect(fs.NOT_SUPPORTED_CODE).toBe('ERR_NOT_SUPPORTED')
   })
 
-  it('createDownloadResumable 抛 NotSupportedError 且带错误码', () => {
+  it('createDownloadResumable 与 legacy 目录/复制/删除成员均显式 not-supported', async () => {
     const err = thrown(() => fs.createDownloadResumable())
     expect(err).toBeInstanceOf(fs.NotSupportedError)
     expect((err as fs.NotSupportedError).code).toBe('ERR_NOT_SUPPORTED')
+    for (const call of [() => fs.makeDirectoryAsync(), () => fs.copyAsync(), () => fs.deleteAsync()]) {
+      await expect(call()).rejects.toMatchObject({ code: fs.NOT_SUPPORTED_CODE })
+    }
+  })
+
+  it('设备内存/浏览器结果枚举补齐成员,内存读不到不伪造数值', async () => {
+    expect(fs.totalMemory).toBeUndefined()
+    await expect(fs.getMaxMemoryAsync()).resolves.toBe(0)
+    expect(fs.WebBrowserResultType.OPENED).toBe('opened')
+    expect(fs.WebBrowserResultType.CANCEL).toBe('cancel')
   })
 
   it('getContentUriAsync 以同一错误码 reject', async () => {
