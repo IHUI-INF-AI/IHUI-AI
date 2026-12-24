@@ -9,6 +9,7 @@
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowUpCircle, Loader2, RefreshCw } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
@@ -36,7 +37,6 @@ interface CliRunInfo {
 }
 
 const VIA_LABEL: Record<string, string> = {
-  self: '厂商自更新',
   npm: 'npm',
   bun: 'bun',
   pnpm: 'pnpm',
@@ -44,6 +44,7 @@ const VIA_LABEL: Record<string, string> = {
 }
 
 export function AgentCliUpdatePanel() {
+  const t = useTranslations('admin.agentCliUpdatePanel')
   const [updatingId, setUpdatingId] = React.useState<string | null>(null)
   const [bulkBusy, setBulkBusy] = React.useState(false)
   const q = useQuery({
@@ -80,10 +81,10 @@ export function AgentCliUpdatePanel() {
       }>(`/api/admin/relay/agent-config/cli/${encodeURIComponent(agent.id)}/update`, {
         method: 'POST',
       })
-      toast.success(`${res.agent.name} 已更新：${res.before || '未知'} → ${res.agent.version}`)
+      toast.success(t('updated', { name: res.agent.name, before: res.before || t('unknown'), version: res.agent.version }))
       return true
     } catch (e) {
-      toast.error(e instanceof Error ? toUserFriendlyMessage(e) : `${agent.name} 更新失败`)
+      toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('updateFailed', { name: agent.name }))
       return false
     } finally {
       setUpdatingId(null)
@@ -113,14 +114,13 @@ export function AgentCliUpdatePanel() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-body font-medium">
-            Coding Agent CLI 版本与更新
+            {t('title')}
             <span className="ml-2 text-label font-normal text-muted-foreground">
-              平台独占：Web 管理端
+              {t('platformOnly')}
             </span>
           </h3>
           <p className="text-label text-muted-foreground">
-            检测本机各 Coding Agent 命令行程序的当前版本与最新版本，按原安装方式（厂商自更新 / npm /
-            bun / pnpm / Homebrew）执行更新。 找不到程序或判断不出安装方式时只显示版本，不提供更新。
+            {t('desc')}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -131,7 +131,7 @@ export function AgentCliUpdatePanel() {
               ) : (
                 <ArrowUpCircle className="h-4 w-4" aria-hidden />
               )}
-              全部更新（{updatable.length}）
+              {t('updateAll', { count: updatable.length })}
             </Button>
           )}
           <Button
@@ -141,7 +141,7 @@ export function AgentCliUpdatePanel() {
             disabled={q.isFetching}
           >
             <RefreshCw className={q.isFetching ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} aria-hidden />
-            刷新列表
+            {t('refresh')}
           </Button>
         </div>
       </div>
@@ -149,24 +149,23 @@ export function AgentCliUpdatePanel() {
       {q.isLoading ? (
         <p className="flex items-center gap-1.5 text-label text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-          正在检测本机 Coding Agent CLI 版本…
+          {t('loading')}
         </p>
       ) : q.error ? (
         <p className="rounded-md bg-destructive/5 p-3 text-body text-destructive">
-          {q.error instanceof Error ? toUserFriendlyMessage(q.error) : '读取 Agent CLI 列表失败'}
+          {q.error instanceof Error ? toUserFriendlyMessage(q.error) : t('loadFailed')}
         </p>
       ) : agents.length === 0 ? (
         <p className="text-label text-muted-foreground">
-          本机没有检测到受支持的 Coding Agent 命令行程序（检查 PATH 或是否已安装 claude / codex /
-          gemini 等）。
+          {t('empty')}
         </p>
       ) : (
         <div className="grid gap-2 min-[640px]:grid-cols-2">
           {agents.map((a) => {
             const run = runs[a.id]
             const isRunning = Boolean(run) || updatingId === a.id
-            const viaText = VIA_LABEL[a.via] || '未知安装来源'
-            const versionText = a.version || '版本未知'
+            const viaText = a.via === 'self' ? t('viaSelf') : VIA_LABEL[a.via] || t('unknownSource')
+            const versionText = a.version || t('unknownVersion')
             return (
               <Card key={a.id} data-testid={`agent-cli-${a.id}`}>
                 <CardContent className="space-y-1.5 p-3">
@@ -178,12 +177,12 @@ export function AgentCliUpdatePanel() {
                       </span>
                       {a.offPath && (
                         <span className="rounded-md bg-amber-500/10 px-1.5 py-0.5 text-label text-amber-600 dark:text-amber-400">
-                          不在 PATH
+                          {t('offPath')}
                         </span>
                       )}
                       {a.update && (
                         <span className="rounded-md bg-amber-500/10 px-1.5 py-0.5 text-label text-amber-600 dark:text-amber-400">
-                          可更新
+                          {t('updatable')}
                         </span>
                       )}
                     </div>
@@ -200,12 +199,12 @@ export function AgentCliUpdatePanel() {
                         ) : (
                           <ArrowUpCircle className="h-4 w-4" aria-hidden />
                         )}
-                        {isRunning ? '更新中…' : '更新'}
+                        {isRunning ? t('updating') : t('update')}
                       </Button>
                     ) : a.admin ? (
-                      <span className="text-label text-muted-foreground">需管理员终端更新</span>
+                      <span className="text-label text-muted-foreground">{t('adminRequired')}</span>
                     ) : a.latest && !a.update ? (
-                      <span className="text-label text-muted-foreground">已是最新</span>
+                      <span className="text-label text-muted-foreground">{t('upToDate')}</span>
                     ) : null}
                   </div>
                   <p className="text-label">
@@ -213,7 +212,7 @@ export function AgentCliUpdatePanel() {
                     {a.latest && a.update ? (
                       <span className="text-muted-foreground"> → {a.latest}</span>
                     ) : a.latest ? (
-                      <span className="text-muted-foreground"> · 最新 {a.latest}</span>
+                      <span className="text-muted-foreground">{t('latestSuffix', { version: a.latest })}</span>
                     ) : null}
                   </p>
                   <p className="truncate text-label text-muted-foreground" title={a.path}>
@@ -221,7 +220,7 @@ export function AgentCliUpdatePanel() {
                   </p>
                   {a.command && (
                     <p className="break-all text-label text-muted-foreground">
-                      更新命令：{a.command}
+                      {t('updateCommand', { command: a.command })}
                     </p>
                   )}
                   {run && (
@@ -230,7 +229,7 @@ export function AgentCliUpdatePanel() {
                       data-testid={`agent-cli-running-${a.id}`}
                     >
                       <Loader2 className="mr-1 inline h-3.5 w-3.5 animate-spin" aria-hidden />
-                      {Math.max(0, Math.round(run.elapsedMs / 1000))} 秒 · {run.line || run.command}
+                      {t('runningSeconds', { seconds: Math.max(0, Math.round(run.elapsedMs / 1000)) })} · {run.line || run.command}
                     </p>
                   )}
                 </CardContent>

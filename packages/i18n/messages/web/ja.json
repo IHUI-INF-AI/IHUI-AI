@@ -10861,6 +10861,31 @@
       "bucketTitle": "{label} {tokens} token（{share}%）",
       "bucketItem": "{label} {tokens}（{share}%）",
       "topPrefix": "上位："
+    },
+    "agentCliUpdatePanel": {
+      "viaSelf": "ベンダー自己更新",
+      "unknownSource": "不明なインストール元",
+      "updated": "{name} を更新しました：{before} → {version}",
+      "updateFailed": "{name} の更新に失敗しました",
+      "unknown": "不明",
+      "title": "Coding Agent CLI のバージョンと更新",
+      "platformOnly": "プラットフォーム専用：Web 管理画面",
+      "desc": "ローカルの各 Coding Agent コマンドラインプログラムの現在バージョンと最新バージョンを検出し、元のインストール方法（ベンダー自己更新 / npm / bun / pnpm / Homebrew）で更新します。プログラムが見つからない、またはインストール方法を判定できない場合はバージョンのみ表示し、更新は提供しません。",
+      "updateAll": "すべて更新（{count}）",
+      "refresh": "一覧を更新",
+      "loading": "ローカルの Coding Agent CLI バージョンを検出中…",
+      "loadFailed": "Agent CLI 一覧の読み込みに失敗しました",
+      "empty": "ローカルにサポート対象の Coding Agent コマンドラインプログラムが見つかりません（PATH や claude / codex / gemini などのインストールを確認してください）。",
+      "unknownVersion": "バージョン不明",
+      "offPath": "PATH にありません",
+      "updatable": "更新可能",
+      "updating": "更新中…",
+      "update": "更新",
+      "adminRequired": "管理者ターミナルでの更新が必要",
+      "upToDate": "最新です",
+      "latestSuffix": " · 最新 {version}",
+      "updateCommand": "更新コマンド：{command}",
+      "runningSeconds": "{seconds} 秒"
     }
   },
   "connectors": {

@@ -10831,6 +10831,31 @@
       "bucketTitle": "{label} {tokens} token ({share}%)",
       "bucketItem": "{label} {tokens} ({share}%)",
       "topPrefix": "Largest:"
+    },
+    "agentCliUpdatePanel": {
+      "viaSelf": "Vendor self-update",
+      "unknownSource": "Unknown install source",
+      "updated": "{name} updated: {before} → {version}",
+      "updateFailed": "{name} update failed",
+      "unknown": "Unknown",
+      "title": "Coding Agent CLI versions and updates",
+      "platformOnly": "Platform-only: Web admin",
+      "desc": "Checks the current and latest versions of local Coding Agent CLI programs and updates them via their original install method (vendor self-update / npm / bun / pnpm / Homebrew). When a program is missing or its install method cannot be determined, only the version is shown and no update is offered.",
+      "updateAll": "Update all ({count})",
+      "refresh": "Refresh list",
+      "loading": "Checking local Coding Agent CLI versions…",
+      "loadFailed": "Failed to load Agent CLI list",
+      "empty": "No supported Coding Agent CLI programs found locally (check PATH or whether claude / codex / gemini etc. are installed).",
+      "unknownVersion": "Version unknown",
+      "offPath": "Not in PATH",
+      "updatable": "Update available",
+      "updating": "Updating…",
+      "update": "Update",
+      "adminRequired": "Requires an administrator terminal to update",
+      "upToDate": "Up to date",
+      "latestSuffix": " · Latest {version}",
+      "updateCommand": "Update command: {command}",
+      "runningSeconds": "{seconds}s"
     }
   },
   "connectors": {
