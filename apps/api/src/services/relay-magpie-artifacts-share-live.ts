@@ -324,7 +324,12 @@ export function injectShareCommentsWidget(html: string, cfg: ArtifactRuntimeConf
     api: cfg.api,
     t: cfg.commentToken,
     version: cfg.version,
+    viewerId: cfg.viewer?.id ?? '',
     canComment: cfg.viewer?.canComment !== false,
+    canModerate: Boolean(
+      cfg.viewer &&
+      (cfg.viewer.owner || cfg.viewer.role === 'admin' || cfg.viewer.role === 'owner'),
+    ),
   }).replace(/</g, '\\u003c')
   const css = [
     '#magpie-share-comments{position:fixed;right:16px;bottom:16px;z-index:2147483000;font:13px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:#111}',
@@ -342,6 +347,9 @@ export function injectShareCommentsWidget(html: string, cfg: ArtifactRuntimeConf
     '.msc-thread.msc-resolved{opacity:.62}',
     '.msc-quote{border-left:3px solid #ccc;padding-left:7px;color:#555;margin-bottom:6px;white-space:pre-wrap}',
     '.msc-comment{padding:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}',
+    '.msc-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}',
+    '.msc-action{border:1px solid rgba(0,0,0,.16);background:#fff;border-radius:5px;padding:2px 7px;font:inherit;font-size:11px;cursor:pointer;color:#333}',
+    '.msc-action:hover{background:#f0f0f0}',
     '.msc-meta{font-weight:600;margin-right:6px}',
     '.msc-time{color:#888;font-size:11px}',
     '.msc-form{display:flex;gap:6px;padding:8px;border-top:1px solid rgba(0,0,0,.08);margin:0}',
@@ -397,6 +405,7 @@ function showPending(){
 }
 function fmt(t){try{return new Date(t).toLocaleString()}catch(e){return ""}}
 function say(msg){status.textContent=msg||"";status.hidden=!msg}
+function act(label,fn){var b=el("button","msc-action");b.type="button";b.textContent=label;b.onclick=fn;return b}
 function api(body){body.t=D.t;return fetch(D.api+"/comments",{method:"POST",body:JSON.stringify(body),headers:{"Content-Type":"text/plain"},cache:"no-store"}).then(function(r){return r.json().catch(function(){return {error:{message:"Comments answered "+r.status}}})}).then(function(j){if(j&&j.error)throw new Error(j.error.message||j.error.code||"Comments failed");return j})}
 function render(){
   list.textContent="";
@@ -405,8 +414,16 @@ function render(){
     var card=el("div","msc-thread"+(th.resolved?" msc-resolved":""));
     if(th.quote){var q=el("div","msc-quote");q.textContent=th.quote;card.appendChild(q)}
     (th.comments||[]).forEach(function(c){
-      var row=el("div","msc-comment");var who=el("span","msc-meta");who.textContent=c.authorName||"Guest";var when=el("span","msc-time");when.textContent=fmt(c.at);var text=d.createTextNode((c.text||"")+" ");row.appendChild(who);row.appendChild(when);row.appendChild(text);card.appendChild(row);
+      var row=el("div","msc-comment");var who=el("span","msc-meta");who.textContent=c.authorName||"Guest";var when=el("span","msc-time");when.textContent=fmt(c.at);var text=d.createTextNode((c.text||"")+" ");row.appendChild(who);row.appendChild(when);row.appendChild(text);
+      if(D.canModerate||c.authorId===D.viewerId){row.appendChild(act("Delete",function(){api({op:"delete",thread:c.id}).then(function(){return load(true)}).catch(function(e){say(e.message)})}))}
+      card.appendChild(row);
     });
+    if(D.canModerate||th.authorId===D.viewerId){
+      var ta=el("div","msc-actions");
+      if(D.canModerate){ta.appendChild(act(th.resolved?"Reopen":"Resolve",function(){api({op:"resolve",thread:th.id,resolved:!th.resolved}).then(function(){return load(true)}).catch(function(e){say(e.message)})}))}
+      ta.appendChild(act("Delete thread",function(){api({op:"delete",thread:th.id}).then(function(){return load(true)}).catch(function(e){say(e.message)})}));
+      card.appendChild(ta);
+    }
     if(D.canComment){
       var rf=el("form","msc-reply");var ri=el("textarea","msc-input");ri.placeholder="Reply…";ri.rows=1;var rb=el("button","msc-submit");rb.type="submit";rb.textContent="Reply";rf.appendChild(ri);rf.appendChild(rb);
       rf.onsubmit=function(ev){ev.preventDefault();var text=ri.value.trim();if(!text)return;rb.disabled=true;api({op:"reply",thread:th.id,text:text}).then(function(){ri.value="";return load(true)}).catch(function(e){say(e.message);rb.disabled=false})};
