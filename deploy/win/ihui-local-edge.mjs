@@ -3344,10 +3344,9 @@ function syncActiveWebBuild(force = false) {
   }
   if (next === activeWebBuildSignature) {
     activeWebBuildMtimeMs = info.mtimeMs
-    if (syncEdgeManifestFiles()) {
-      try { dynamicHtmlCache.clear() } catch {}
-      try { clearNotFoundCache() } catch {}
-    }
+    // 同签名构建下清单热重载已由 flushHtmlCachesForManifestReload 清空并恢复预水合快照（含动态应用外壳与公开页），
+    // 这里绝不能再次清 dynamicHtmlCache：否则 2695 个应用外壳被整批重拉重跑，既制造数百秒冷窗又把边缘堆到 OOM。
+    if (syncEdgeManifestFiles()) return true
     return false
   }
   const prev = activeWebBuildSignature
