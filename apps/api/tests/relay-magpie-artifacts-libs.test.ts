@@ -60,6 +60,9 @@ describe('Magpie Artifacts offline bundled libraries', () => {
         'three.js',
         'katex.js',
         'katex.css',
+        'recharts.js',
+        'papaparse.js',
+        'lodash.js',
       ]),
     )
     expect(names.filter((n) => n.startsWith('katex-') && n.endsWith('.woff2'))).toHaveLength(20)
@@ -86,6 +89,9 @@ describe('Magpie Artifacts offline bundled libraries', () => {
       ['katex.js', 200_000, 'text/javascript', 'katex', '0.16.21'],
       ['katex.css', 15_000, 'text/css', 'KaTeX_AMS', '0.16.21'],
       ['katex-KaTeX_AMS-Regular.woff2', 5_000, 'font/woff2', 'wOF2', '0.16.21'],
+      ['recharts.js', 600_000, 'text/javascript', 'Recharts', '3.11.3'],
+      ['papaparse.js', 15_000, 'text/javascript', 'Papa', '5.5.3'],
+      ['lodash.js', 60_000, 'text/javascript', 'lodash', '4.18.1'],
     ] as const
     for (const [name, minBytes, ctPrefix, marker, version] of checks) {
       const entry = byName.get(name)
@@ -121,6 +127,9 @@ describe('Magpie Artifacts offline bundled libraries', () => {
     expect(license).toContain('SIL OFL')
     expect(license).toContain('React and ReactDOM 19.2.8')
     expect(license).toContain('Sucrase 3.35.0')
+    expect(license).toContain('Recharts 3.11.3')
+    expect(license).toContain('Papaparse 5.5.3')
+    expect(license).toContain('Lodash 4.18.1')
 
     const copyAssets = readFileSync(new URL('../scripts/copy-assets.mjs', import.meta.url), 'utf8')
     expect(copyAssets).toContain('src/services/relay-magpie-artifacts-libs')
@@ -164,6 +173,31 @@ describe('Magpie Artifacts offline bundled libraries', () => {
     }
     expect(parsed.libraries.some((e) => e.name === 'chart.js')).toBe(true)
     expect(parsed.libraries.some((e) => e.name === 'manifest.json')).toBe(false)
+    const importMap = readArtifactLib('importmap.json', ARTIFACT_LIBS_PATH, true)
+    expect(importMap?.bundled).toBe(false)
+    expect(importMap?.contentType).toBe('application/json; charset=utf-8')
+    const imports = JSON.parse(importMap!.data.toString('utf8')).imports as Record<string, string>
+    expect(imports.recharts).toBe('/a/_libs/esm-recharts.mjs')
+    expect(imports.react).toBe('/a/_libs/esm-react.mjs')
+    expect(imports['react/jsx-runtime']).toBe('/a/_libs/esm-react-jsx-runtime.mjs')
+    expect(imports.lodash).toBe('/a/_libs/esm-lodash.mjs')
+    expect(imports.papaparse).toBe('/a/_libs/esm-papaparse.mjs')
+    expect(imports.d3).toBe('/a/_libs/esm-d3.mjs')
+    expect(imports.three).toBe('/a/_libs/esm-three.mjs')
+    const sharedMap = readArtifactLib('importmap.json', '/s/abc/_libs/', false)
+    expect(sharedMap!.data.toString('utf8')).toContain('"/s/abc/_libs/esm-recharts.mjs"')
+
+    const rechartsShim = readArtifactLib('esm-recharts.mjs', ARTIFACT_LIBS_PATH, false)
+    expect(rechartsShim?.contentType).toBe('text/javascript; charset=utf-8')
+    expect(rechartsShim?.data.toString('utf8')).toContain('window["Recharts"]')
+    expect(rechartsShim?.data.toString('utf8')).toContain('export const ResponsiveContainer')
+    const jsxShim = readArtifactLib('esm-react-jsx-runtime.mjs', ARTIFACT_LIBS_PATH, false)
+    expect(jsxShim?.data.toString('utf8')).toContain('export function jsx')
+    expect(
+      readArtifactLib('esm-lodash.mjs', ARTIFACT_LIBS_PATH, false)?.data.toString('utf8'),
+    ).toContain('export const debounce')
+    expect(readArtifactLib('esm-unknown.mjs', ARTIFACT_LIBS_PATH, true)).toBeNull()
+
     expect(readArtifactLib('nope.js', ARTIFACT_LIBS_PATH, true)).toBeNull()
     expect(readArtifactLib('../chart.js', ARTIFACT_LIBS_PATH, true)).toBeNull()
   })
@@ -225,6 +259,15 @@ describe('Magpie Artifacts offline bundled libraries', () => {
     expect(chart.headers['cache-control']).toBe('public, max-age=3600')
     expect(chart.body.length).toBeGreaterThan(150_000)
     expect(chart.body).toContain('Chart.js v4.5.0')
+
+    const mapRes = await app.inject({ method: 'GET', url: '/a/_libs/importmap.json' })
+    expect(mapRes.statusCode).toBe(200)
+    expect(mapRes.json().imports.recharts).toBe('/a/_libs/esm-recharts.mjs')
+    const shimRes = await app.inject({ method: 'GET', url: '/a/_libs/esm-recharts.mjs' })
+    expect(shimRes.statusCode).toBe(200)
+    expect(shimRes.headers['content-type']).toBe('text/javascript; charset=utf-8')
+    expect(shimRes.headers['content-security-policy']).toMatch(/^sandbox /)
+    expect(shimRes.body).toContain('export const LineChart')
 
     const missing = await app.inject({ method: 'GET', url: '/a/_libs/nope.js' })
     expect(missing.statusCode).toBe(404)
