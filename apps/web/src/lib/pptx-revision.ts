@@ -174,6 +174,7 @@ export interface PptxEditableShape {
   readonly line: string | null
   readonly lineWidth: number
   readonly rotation: number
+  readonly opacity?: number
   readonly box: PptxTextBoxGeometry
 }
 
@@ -184,6 +185,7 @@ export interface PptxSlideShapeEdit {
   readonly line?: string | null
   readonly lineWidth?: number
   readonly rotation?: number
+  readonly opacity?: number | null
   readonly box?: PptxTextBoxGeometry
 }
 
@@ -195,6 +197,7 @@ export interface PptxNewShape {
   readonly line?: string | null
   readonly lineWidth?: number
   readonly rotation?: number
+  readonly opacity?: number | null
 }
 
 export type PptxShapeLayerMove = 'front' | 'back'
@@ -1293,6 +1296,7 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
           line: shape.line ?? null,
           lineWidth: Math.max(1, shape.lineWidth ?? 1),
           rotation: Math.round((shape.rotation ?? 0) * 100) / 100,
+          ...(shape.opacity !== undefined ? { opacity: shape.opacity } : {}),
           box: {
             x: Math.round(shape.x * 10000) / 10000,
             y: Math.round(shape.y * 10000) / 10000,
@@ -1618,6 +1622,28 @@ function setShapeLine(doc: Document, spPr: Element, line: string | null, lineWid
   ln.insertBefore(fillNode, ln.firstChild)
 }
 
+function setShapeOpacity(doc: Document, spPr: Element, opacity: number | null): void {
+  const ln = directChildren(spPr, 'ln')[0]
+  const solids = [
+    directChildren(spPr, 'solidFill')[0],
+    ln ? directChildren(ln, 'solidFill')[0] : undefined,
+  ]
+  const level =
+    opacity === null || opacity === undefined
+      ? null
+      : Math.max(0, Math.min(100, Math.round(opacity)))
+  for (const solid of solids) {
+    if (!solid) continue
+    for (const child of Array.from(solid.children)) {
+      if (child.localName === 'alpha') solid.removeChild(child)
+    }
+    if (level === null || level >= 100) continue
+    const alpha = doc.createElementNS(A_NS, 'a:alpha')
+    alpha.setAttribute('val', String(level * 1000))
+    solid.appendChild(alpha)
+  }
+}
+
 function setShapeTransform(
   doc: Document,
   spPr: Element,
@@ -1698,6 +1724,7 @@ function applyBasicShapeEdits(
       const lineWidth = edit.lineWidth ?? currentShapeLineWidth(spPr)
       setShapeLine(doc, spPr, lineColor, lineWidth)
     }
+    if (edit.opacity !== undefined) setShapeOpacity(doc, spPr, edit.opacity)
     const transformError = setShapeTransform(doc, spPr, edit.box, edit.rotation, cx, cy)
     if (transformError) return transformError
   }
@@ -1787,11 +1814,16 @@ function appendBasicShapes(
       ? Math.max(-360, Math.min(360, shape.rotation ?? 0))
       : 0
     const rotAttr = rotation ? ` rot="${Math.round(rotation * 60000)}"` : ''
+    const opacity =
+      shape.opacity === undefined || shape.opacity === null
+        ? null
+        : Math.max(0, Math.min(100, Math.round(shape.opacity)))
+    const alphaXml = opacity !== null && opacity < 100 ? `<a:alpha val="${opacity * 1000}"/>` : ''
     const fillXml = fill
-      ? `<a:solidFill><a:srgbClr val="${shapeColorXml(fill)}"/></a:solidFill>`
+      ? `<a:solidFill><a:srgbClr val="${shapeColorXml(fill)}">${alphaXml}</a:srgbClr></a:solidFill>`
       : '<a:noFill/>'
     const lineXml = line
-      ? `<a:ln w="${Math.round(lineWidth * 12700)}"><a:solidFill><a:srgbClr val="${shapeColorXml(line)}"/></a:solidFill></a:ln>`
+      ? `<a:ln w="${Math.round(lineWidth * 12700)}"><a:solidFill><a:srgbClr val="${shapeColorXml(line)}">${alphaXml}</a:srgbClr></a:solidFill></a:ln>`
       : '<a:ln><a:noFill/></a:ln>'
     const raw = `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${escapeXmlText(name)}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm${rotAttr}><a:off x="${x}" y="${y}"/><a:ext cx="${width}" cy="${height}"/></a:xfrm><a:prstGeom prst="${preset}"><a:avLst/></a:prstGeom>${fillXml}${lineXml}</p:spPr></p:sp>`
     const standalone = raw.replace('<p:sp>', `<p:sp xmlns:a="${A_NS}" xmlns:p="${P_NS}">`)
