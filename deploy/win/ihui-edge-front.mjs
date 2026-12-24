@@ -108,121 +108,158 @@ export function createEdgeFront(options = {}) {
     if (closed) { try { client.destroy() } catch {} ; return }
     totalConnections += 1
     clients.add(client)
-    // 建好上游前先暂停读取：客户端首包（TLS ClientHello）留在读缓冲里，换源重试不会丢字节。
+    // 建好上游前先暂停读取：客户端首包（TLS ClientHello）留在读缓冲里，换源不会丢字节。
     client.pause()
     try { client.setNoDelay(true) } catch {}
-    let upstream = null
+    let winner = null
     let finished = false
     let lastErr = ''
-    // 首字节前捕获客户端已发出的字节：主源 TCP 连上但 TLS 假死时，切备源可原样重放 ClientHello。
-    let capturing = true
     let pending = []
-    const capture = (chunk) => { if (capturing) pending.push(chunk) }
-    client.on('data', capture)
+    let attempts = []
+    let orderPos = 0
+    const order = candidateOrder(Date.now())
+    if (order[0] !== 0) failoverConnections += 1
 
+    const clearAttemptTimers = (a) => {
+      if (a.connectTimer) { clearTimeout(a.connectTimer); a.connectTimer = null }
+      if (a.firstByteTimer) { clearTimeout(a.firstByteTimer); a.firstByteTimer = null }
+    }
+    const destroyAttempt = (a) => {
+      if (a.done) return
+      a.done = true
+      clearAttemptTimers(a)
+      try { a.up.destroy() } catch {}
+    }
+    const destroyAllAttempts = () => {
+      for (const a of attempts) destroyAttempt(a)
+      attempts = []
+    }
     const cleanup = () => {
       if (finished) return
       finished = true
       clients.delete(client)
+      destroyAllAttempts()
     }
 
-    client.on('error', () => { try { if (upstream) upstream.destroy() } catch {} })
-    client.on('close', () => { cleanup(); try { if (upstream) upstream.destroy() } catch {} })
+    client.on('error', () => cleanup())
+    client.on('close', () => cleanup())
 
-    const order = candidateOrder(Date.now())
-    if (order[0] !== 0) failoverConnections += 1
+    // 选出赢家前统一收集客户端字节并广播给每个已就绪的上游：慢主源继续等，同时并行拉起备源竞速，
+    // 任一源先回首个字节就选它，其他源销毁；客户端字节原样重放给后连上的源，不丢也不重复。
+    const capture = (chunk) => {
+      if (winner || finished) return
+      pending.push(chunk)
+      for (const a of attempts) {
+        if (!a.done && a.ready) { try { a.up.write(chunk) } catch {} }
+      }
+    }
+    client.on('data', capture)
 
     const giveUp = () => {
-      if (finished) return
+      if (finished || winner) return
       failedConnections += 1
-      cleanup()
       log(`all backends unavailable (${lastErr || 'connect failed'}) -> client closed`)
+      cleanup()
       try { client.destroy() } catch {}
     }
 
-    const replayPending = (up) => {
-      for (const chunk of pending) {
-        try { up.write(chunk) } catch {}
+    const winAttempt = (attempt, firstChunk) => {
+      if (finished || winner || attempt.done) return
+      winner = attempt
+      attempt.streaming = true
+      markOk(attempt.idx)
+      for (const a of attempts) {
+        clearAttemptTimers(a)
+        if (a === attempt) continue
+        if (a.timedOut) markFail(a.idx, 'first byte timeout')
+        destroyAttempt(a)
       }
+      attempts = [attempt]
+      client.removeListener('data', capture)
+      pending = []
+      try { client.write(firstChunk) } catch {}
+      try { attempt.up.pipe(client) } catch {}
+      try { client.pipe(attempt.up) } catch {}
+      if (client.readableEnded) { try { attempt.up.end() } catch {} }
     }
 
-    const tryBackend = (pos) => {
-      if (finished) return
-      if (pos >= order.length) { giveUp(); return }
-      const idx = order[pos]
-      const target = backends[idx]
-      const attempt = { streaming: false, done: false }
-      let up
-      let connectTimer = null
-      let firstByteTimer = null
-      const clearTimers = () => {
-        if (connectTimer) { clearTimeout(connectTimer); connectTimer = null }
-        if (firstByteTimer) { clearTimeout(firstByteTimer); firstByteTimer = null }
-      }
-      const failAttempt = (reason) => {
-        if (attempt.done || attempt.streaming) return
-        attempt.done = true
-        clearTimers()
-        lastErr = reason
-        markFail(idx, reason)
-        try { client.unpipe(up) } catch {}
-        try { client.pause() } catch {}
-        if (upstream === up) upstream = null
-        try { up.destroy() } catch {}
-        tryBackend(pos + 1)
-      }
-      try {
-        up = net.connect({ host: target.host, port: target.port })
-      } catch (err) {
-        lastErr = err && err.code ? err.code : 'connect'
-        markFail(idx, lastErr)
-        tryBackend(pos + 1)
+    const startNextAttempt = () => {
+      if (finished || winner) return
+      if (orderPos >= order.length) {
+        if (!attempts.some((a) => !a.done)) giveUp()
         return
       }
-      upstream = up
-      connectTimer = setTimeout(() => { failAttempt('connect timeout') }, connectTimeoutMs)
+      const idx = order[orderPos++]
+      const target = backends[idx]
+      const attempt = {
+        idx, up: null, done: false, ready: false, timedOut: false, streaming: false,
+        connectTimer: null, firstByteTimer: null,
+      }
+      attempts.push(attempt)
+      const failAttempt = (reason) => {
+        if (attempt.done || winner) return
+        attempt.done = true
+        clearAttemptTimers(attempt)
+        attempts = attempts.filter((a) => a !== attempt)
+        lastErr = reason
+        markFail(idx, reason)
+        try { attempt.up.destroy() } catch {}
+        if (finished || winner) return
+        if (attempts.some((a) => !a.done)) {
+          if (orderPos < order.length) startNextAttempt()
+          return
+        }
+        startNextAttempt()
+      }
+      try {
+        attempt.up = net.connect({ host: target.host, port: target.port })
+      } catch (err) {
+        attempt.done = true
+        attempts = attempts.filter((a) => a !== attempt)
+        lastErr = err && err.code ? err.code : 'connect'
+        markFail(idx, lastErr)
+        if (attempts.some((a) => !a.done)) { if (orderPos < order.length) startNextAttempt(); return }
+        startNextAttempt()
+        return
+      }
+      const up = attempt.up
+      attempt.connectTimer = setTimeout(() => {
+        if (attempt.done || attempt.ready || winner) return
+        failAttempt('connect timeout')
+      }, connectTimeoutMs)
       up.on('error', (err) => {
         if (attempt.streaming) {
-          if (upstream === up) { try { client.destroy() } catch {} ; try { up.destroy() } catch {} }
+          if (winner === attempt) { try { client.destroy() } catch {} }
           return
         }
         failAttempt(err && err.code ? err.code : 'connect error')
       })
       up.on('close', () => {
-        if (attempt.streaming) {
-          if (upstream === up) { try { client.destroy() } catch {} }
-          return
-        }
+        if (attempt.streaming) return // 交给 up.pipe(client) 优雅结束，避免截断最后一段响应
         if (!attempt.done) failAttempt('closed before response')
       })
       up.on('connect', () => {
-        if (attempt.done || finished) { try { up.destroy() } catch {} ; return }
-        if (connectTimer) { clearTimeout(connectTimer); connectTimer = null }
+        if (attempt.done || finished || winner) { destroyAttempt(attempt); return }
+        attempt.ready = true
+        if (attempt.connectTimer) { clearTimeout(attempt.connectTimer); attempt.connectTimer = null }
         try { up.setNoDelay(true) } catch {}
         try { up.setKeepAlive(true, 30000) } catch {}
-        // 先挂首字节监听再回放/开始透传，避免响应先到被错过；同时挂等待超时识别“TCP 连上但假死”。
-        up.once('data', (firstChunk) => {
-          if (attempt.done || finished) return
-          if (firstByteTimer) { clearTimeout(firstByteTimer); firstByteTimer = null }
-          attempt.streaming = true
-          markOk(idx)
-          if (capturing) {
-            capturing = false
-            client.removeListener('data', capture)
-            pending = []
-          }
-          try { client.write(firstChunk) } catch {}
-          up.pipe(client)
-        })
-        firstByteTimer = setTimeout(() => { failAttempt('first byte timeout') }, firstByteTimeoutMs)
-        replayPending(up)
-        try { client.unpipe() } catch {}
-        client.pipe(up)
-        client.resume()
+        // 先挂首字节监听再回放/开始广播，避免响应先到被错过。
+        up.once('data', (firstChunk) => winAttempt(attempt, firstChunk))
+        attempt.firstByteTimer = setTimeout(() => {
+          if (attempt.done || winner) return
+          attempt.timedOut = true
+          // 不杀掉慢源，只并行启动下一源竞速：备源也慢/不可达时慢主源仍可胜出，避免高负载下把慢误判成死。
+          startNextAttempt()
+        }, firstByteTimeoutMs)
+        for (const chunk of pending) {
+          try { up.write(chunk) } catch {}
+        }
+        try { client.resume() } catch {}
       })
     }
 
-    tryBackend(0)
+    startNextAttempt()
   }
 
   const servers = []

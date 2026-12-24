@@ -609,4 +609,140 @@ describe('artifact runtime HTTP api', () => {
     await new Promise((resolve) => setTimeout(resolve, 50))
     await app.close()
   })
+
+  it('derives user level, canEdit and capability names from shared viewer config', async () => {
+    const mountUser = (shared: boolean, viewer: Record<string, unknown>) => {
+      const win: Record<string, unknown> = {
+        __MAGPIE_ARTIFACT__: {
+          api: '/a/abc',
+          token: 'tok',
+          caps: { db: {}, artifact: {}, assets: {} },
+          version: 1,
+          pinned: false,
+          home: '/a/abc/',
+          shared,
+          viewer,
+        },
+      }
+      const ctx = {
+        window: win,
+        fetch: async () => ({ ok: false, status: 503, text: async () => '{}' }),
+        setTimeout,
+        setInterval,
+        clearInterval,
+        console,
+        document: { querySelector: () => null },
+        location: { reload: () => {} },
+        Promise,
+        Object,
+        Array,
+        JSON,
+        String,
+        Error,
+        Uint8Array,
+      }
+      runInNewContext(ARTIFACT_RUNTIME_JS, ctx)
+      const claude = win.claude as { use: (name: string) => Promise<Record<string, unknown>> }
+      return claude.use('user')
+    }
+    const expectUser = async (
+      shared: boolean,
+      viewer: Record<string, unknown>,
+      expected: {
+        id: string
+        owner: boolean
+        canEdit: boolean
+        can: Record<string, boolean>
+      },
+    ) => {
+      const user = (await mountUser(shared, viewer)) as unknown as {
+        id: () => Promise<string>
+        isOwner: () => Promise<boolean>
+        canEdit: () => Promise<boolean>
+        can: (name: string) => Promise<boolean>
+      }
+      expect(await user.id()).toBe(expected.id)
+      expect(await user.isOwner()).toBe(expected.owner)
+      expect(await user.canEdit()).toBe(expected.canEdit)
+      for (const [name, ok] of Object.entries(expected.can)) {
+        expect(await user.can(name), name).toBe(ok)
+      }
+    }
+
+    await expectUser(
+      false,
+      { id: 'owner', owner: true },
+      {
+        id: 'owner',
+        owner: true,
+        canEdit: true,
+        can: {
+          'data.write': true,
+          'files.write': true,
+          'assets.write': true,
+          'people.add': true,
+        },
+      },
+    )
+    await expectUser(
+      true,
+      { id: 'v-a', level: 'view', owner: false },
+      {
+        id: 'v-a',
+        owner: false,
+        canEdit: false,
+        can: {
+          'data.write': false,
+          'files.write': false,
+          'assets.write': false,
+          'people.add': false,
+        },
+      },
+    )
+    await expectUser(
+      true,
+      { id: 'v-a', level: 'interact', owner: false },
+      {
+        id: 'v-a',
+        owner: false,
+        canEdit: false,
+        can: {
+          'data.write': true,
+          'files.write': false,
+          'assets.write': false,
+          'people.add': false,
+        },
+      },
+    )
+    await expectUser(
+      true,
+      { id: 'v-a', level: 'admin', owner: false },
+      {
+        id: 'v-a',
+        owner: false,
+        canEdit: true,
+        can: {
+          'data.write': true,
+          'files.write': true,
+          'assets.write': true,
+          'people.add': true,
+        },
+      },
+    )
+    await expectUser(
+      true,
+      { id: 'owner', level: 'owner', owner: true },
+      {
+        id: 'owner',
+        owner: true,
+        canEdit: true,
+        can: {
+          'data.write': true,
+          'files.write': true,
+          'assets.write': true,
+          'people.add': true,
+        },
+      },
+    )
+  })
 })

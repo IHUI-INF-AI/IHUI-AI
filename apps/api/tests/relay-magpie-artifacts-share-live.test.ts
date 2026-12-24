@@ -72,6 +72,256 @@ async function dbCall(
   return { status: res.statusCode, json: JSON.parse(res.body) as Record<string, unknown> }
 }
 
+it('enforces share db rules across view, interact, admin and owner identities', async () => {
+  const { server } = await newServer()
+  try {
+    const caller = { dir: work, agent: 'claude' }
+    const visitor = 'visitorAAAA0000000000'
+    const pub = await publishArtifact(
+      {
+        html: '<!doctype html><html><head><title>Rules</title></head><body><p>rules</p></body></html>',
+        capabilities: {
+          db: {
+            rules: [
+              { path: 'public', read: 'view', write: 'interact' },
+              { path: 'votes', read: 'view', write: 'owner' },
+              { path: 'admin', read: 'admin', write: 'admin' },
+              { path: 'inbox', read: 'interact', write: 'interact' },
+            ],
+          },
+          endpoints: {
+            paths: {
+              '/who': { get: {} },
+              '/read-secret': { get: {} },
+              '/write-public': { post: {} },
+              '/write-secret': { post: {} },
+            },
+          },
+        },
+        files: {
+          '_endpoints.js': {
+            text: [
+              'export default async function (req, ctx) {',
+              "  if (req.path === '/read-secret') {",
+              "    const row = await ctx.db.get('admin/secret')",
+              '    return { status: 200, body: { row } }',
+              '  }',
+              "  if (req.path === '/write-public') {",
+              "    await ctx.db.set('public/from-endpoint', { ok: true })",
+              '    return { status: 200, body: { ok: true } }',
+              '  }',
+              "  if (req.path === '/write-secret') {",
+              "    await ctx.db.set('admin/from-endpoint', { ok: true })",
+              '    return { status: 200, body: { ok: true } }',
+              '  }',
+              '  return { status: 200, body: { viewer: req.viewer } }',
+              '}',
+            ].join('\n'),
+          },
+        },
+      },
+      caller,
+    )
+    const id = pub.meta.id
+    await artifactData(id, 'set', { path: 'public/p1', data: { v: 1 } })
+    await artifactData(id, 'set', { path: 'votes/v1', data: { n: 1 } })
+    await artifactData(id, 'set', { path: 'admin/secret', data: { s: 1 } })
+    await artifactData(id, 'set', { path: 'data/users/owner/note', data: { mine: 1 } })
+    await artifactData(id, 'set', { path: `data/users/v-${visitor}/note`, data: { theirs: 1 } })
+    const shared = await callArtifactsMcpTool('share_artifact', { id }, caller)
+    const shareId = (shared.structuredContent as { shareId: string }).shareId
+    const cookie = `magpie_visitor_${shareId}=${visitor}`
+    const page = await server.inject({
+      method: 'GET',
+      url: `/s/${shareId}/`,
+      headers: { cookie },
+    })
+    expect(page.statusCode).toBe(200)
+    const cfg = runtimeConfigOf(page.body)
+    expect(cfg).toMatchObject({
+      shared: true,
+      viewer: { id: `v-${visitor}`, level: 'view', owner: false, guest: true },
+    })
+    const token = String(cfg.token)
+
+    const db = async (body: Record<string, unknown>) => {
+      const res = await server.inject({
+        method: 'POST',
+        url: `/api/shares/${shareId}/rt/_api/db`,
+        headers: { 'content-type': 'text/plain', cookie },
+        payload: JSON.stringify({ t: token, ...body }),
+      })
+      return { status: res.statusCode, json: JSON.parse(res.body) as Record<string, unknown> }
+    }
+    const ep = async (method: string, path: string) => {
+      const res = await server.inject({
+        method: 'POST',
+        url: `/api/shares/${shareId}/rt/_api/endpoints`,
+        headers: { 'content-type': 'text/plain', cookie },
+        payload: JSON.stringify({ t: token, method, path }),
+      })
+      return { status: res.statusCode, json: JSON.parse(res.body) as Record<string, unknown> }
+    }
+
+    // 只读角色：公开文档可读，受限前缀被隐藏，自己的 data/users 子树可见但不可写。
+    expect((await db({ op: 'get', path: 'public/p1' })).json).toMatchObject({
+      doc: { id: 'p1', data: { v: 1 } },
+    })
+    expect((await db({ op: 'get', path: 'admin/secret' })).json).toEqual({ doc: null })
+    expect((await db({ op: 'get', path: 'data/users/owner/note' })).json).toEqual({ doc: null })
+    expect((await db({ op: 'get', path: `data/users/v-${visitor}/note` })).json).toMatchObject({
+      doc: { data: { theirs: 1 } },
+    })
+    expect((await db({ op: 'query', collection: 'admin' })).json).toEqual({ docs: [] })
+    expect((await db({ op: 'query', collection: `data/users/v-${visitor}` })).json).toMatchObject({
+      docs: [{ id: 'note' }],
+    })
+    expect(await db({ op: 'set', path: 'votes/v1', data: { n: 2 } })).toMatchObject({
+      status: 400,
+      json: {
+        error: {
+          code: 'invalid_argument',
+          message: "this viewer can't write votes/v1",
+        },
+      },
+    })
+    expect(
+      (await db({ op: 'set', path: `data/users/v-${visitor}/note`, data: { x: 1 } })).status,
+    ).toBe(400)
+    expect((await ep('GET', '/who')).json).toMatchObject({
+      body: { viewer: { id: `v-${visitor}`, level: 'view', isOwner: false } },
+    })
+    expect((await ep('GET', '/read-secret')).json).toMatchObject({ body: { row: null } })
+    const viewWrite = await ep('POST', '/write-public')
+    expect(viewWrite.status).toBe(403)
+    expect(viewWrite.json).toMatchObject({
+      error: { code: 'not_permitted', message: 'sign in to call mutating endpoints' },
+    })
+
+    // interact：可写公开区与自己的子树，仍不能写 votes 或读 / 写 admin。
+    await callArtifactsMcpTool(
+      'share_artifact',
+      { id, action: 'set_access', default_role: 'interact' },
+      caller,
+    )
+    const pageInteract = await server.inject({
+      method: 'GET',
+      url: `/s/${shareId}/`,
+      headers: { cookie },
+    })
+    expect(runtimeConfigOf(pageInteract.body)).toMatchObject({
+      viewer: { id: `v-${visitor}`, level: 'interact' },
+    })
+    expect((await ep('GET', '/who')).json).toMatchObject({
+      body: { viewer: { id: `v-${visitor}`, level: 'interact', isOwner: false } },
+    })
+    expect((await ep('POST', '/write-public')).json).toMatchObject({
+      status: 200,
+      body: { ok: true },
+    })
+    expect((await db({ op: 'get', path: 'public/from-endpoint' })).json).toMatchObject({
+      doc: { data: { ok: true } },
+    })
+    expect(
+      (await db({ op: 'set', path: `data/users/v-${visitor}/note`, data: { x: 2 } })).status,
+    ).toBe(200)
+    expect((await db({ op: 'set', path: 'votes/v1', data: { n: 2 } })).status).toBe(400)
+    expect((await ep('GET', '/read-secret')).json).toMatchObject({ body: { row: null } })
+    const interactSecret = await ep('POST', '/write-secret')
+    expect(
+      interactSecret.status === 200 ? interactSecret.json.status : interactSecret.status,
+    ).not.toBe(200)
+    expect((await db({ op: 'get', path: 'admin/from-endpoint' })).json).toEqual({ doc: null })
+
+    // admin：可读写 admin 前缀与自己的子树，仍不能写仅 owner 可写的 votes。
+    await callArtifactsMcpTool(
+      'share_artifact',
+      { id, action: 'set_access', default_role: 'admin' },
+      caller,
+    )
+    const pageAdmin = await server.inject({
+      method: 'GET',
+      url: `/s/${shareId}/`,
+      headers: { cookie },
+    })
+    expect(runtimeConfigOf(pageAdmin.body)).toMatchObject({
+      viewer: { id: `v-${visitor}`, level: 'admin' },
+    })
+    expect((await ep('GET', '/who')).json).toMatchObject({
+      body: { viewer: { id: `v-${visitor}`, level: 'admin', isOwner: false } },
+    })
+    expect((await db({ op: 'get', path: 'admin/secret' })).json).toMatchObject({
+      doc: { data: { s: 1 } },
+    })
+    expect((await ep('GET', '/read-secret')).json).toMatchObject({
+      body: { row: { id: 'secret', s: 1 } },
+    })
+    expect((await ep('POST', '/write-secret')).json).toMatchObject({
+      status: 200,
+      body: { ok: true },
+    })
+    expect((await db({ op: 'get', path: 'admin/from-endpoint' })).json).toMatchObject({
+      doc: { data: { ok: true } },
+    })
+    expect((await db({ op: 'get', path: 'data/users/owner/note' })).json).toEqual({ doc: null })
+    expect(
+      (await db({ op: 'set', path: `data/users/v-${visitor}/note`, data: { x: 3 } })).status,
+    ).toBe(200)
+    expect((await db({ op: 'set', path: 'votes/v1', data: { n: 2 } })).status).toBe(400)
+
+    // owner：通过店主链接兑换 Cookie，沿用 owner 身份，全部只读/受限前缀可读写。
+    const ownerLink = await callArtifactsMcpTool(
+      'share_artifact',
+      { id, action: 'owner_link' },
+      caller,
+    )
+    const ownerUrl = (ownerLink.structuredContent as { url: string }).url
+    const code = /#owner=([A-Za-z0-9_-]+)/.exec(ownerUrl)?.[1] ?? ''
+    expect(code).not.toBe('')
+    const exchange = await server.inject({
+      method: 'POST',
+      url: `/api/shares/${shareId}/owner`,
+      payload: { code },
+    })
+    expect(exchange.statusCode).toBe(200)
+    const ownerVisitor = (JSON.parse(exchange.body) as { visitor: string }).visitor
+    const ownerCookie = `magpie_visitor_${shareId}=${ownerVisitor}`
+    const pageOwner = await server.inject({
+      method: 'GET',
+      url: `/s/${shareId}/`,
+      headers: { cookie: ownerCookie },
+    })
+    expect(pageOwner.statusCode).toBe(200)
+    const ownerCfg = runtimeConfigOf(pageOwner.body)
+    expect(ownerCfg.viewer).toMatchObject({ id: 'owner', level: 'owner', owner: true })
+    const ownerToken = String(ownerCfg.token)
+    const ownerDb = async (body: Record<string, unknown>) => {
+      const res = await server.inject({
+        method: 'POST',
+        url: `/api/shares/${shareId}/rt/_api/db`,
+        headers: { 'content-type': 'text/plain', cookie: ownerCookie },
+        payload: JSON.stringify({ t: ownerToken, ...body }),
+      })
+      return { status: res.statusCode, json: JSON.parse(res.body) as Record<string, unknown> }
+    }
+    expect((await ownerDb({ op: 'get', path: 'admin/secret' })).json).toMatchObject({
+      doc: { data: { s: 1 } },
+    })
+    expect((await ownerDb({ op: 'get', path: 'data/users/owner/note' })).json).toMatchObject({
+      doc: { data: { mine: 1 } },
+    })
+    expect((await ownerDb({ op: 'set', path: 'votes/v1', data: { n: 2 } })).status).toBe(200)
+    expect((await ownerDb({ op: 'get', path: 'votes/v1' })).json).toMatchObject({
+      doc: { data: { n: 2 } },
+    })
+    expect((await ownerDb({ op: 'get', path: 'admin/from-endpoint' })).json).toMatchObject({
+      doc: { data: { ok: true } },
+    })
+  } finally {
+    await server.close()
+  }
+})
+
 describe('self-hosted live sharing runtime (batch 378)', () => {
   it('injects shared runtime config, serves db reads and gates writes by share role', async () => {
     const { server } = await newServer()
@@ -103,7 +353,12 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
       expect(cfg.home).toBe(`/s/${shareId}/`)
       expect(cfg.caps).toMatchObject({ db: {}, room: {} })
       expect(cfg.caps).not.toHaveProperty('desktop')
-      expect(cfg.viewer).toMatchObject({ owner: false, guest: true, canEdit: false })
+      expect(cfg.viewer).toMatchObject({
+        owner: false,
+        guest: true,
+        level: 'view',
+        canEdit: false,
+      })
       const token = String(cfg.token)
       expect(token).toContain('.')
 
@@ -122,8 +377,13 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
         path: 'items/a',
         data: { n: 2 },
       })
-      expect(denied.status).toBe(403)
-      expect(denied.json).toMatchObject({ error: { code: 'not_granted' } })
+      expect(denied.status).toBe(400)
+      expect(denied.json).toMatchObject({
+        error: {
+          code: 'invalid_argument',
+          message: "this viewer can't write items/a",
+        },
+      })
 
       const badToken = await dbCall(server, shareId, 'nope.bad', { op: 'get', path: 'items/a' })
       expect(badToken.status).toBe(403)
@@ -138,7 +398,12 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
 
       const page2 = await server.inject({ method: 'GET', url: `/s/${shareId}/` })
       const cfg2 = runtimeConfigOf(page2.body)
-      expect(cfg2.viewer).toMatchObject({ owner: false, guest: true, canEdit: true })
+      expect(cfg2.viewer).toMatchObject({
+        owner: false,
+        guest: true,
+        level: 'interact',
+        canEdit: true,
+      })
       const token2 = String(cfg2.token)
 
       const wrote = await dbCall(server, shareId, token2, {
@@ -312,7 +577,10 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
         method: 'POST',
         path: '/db-write',
       })
-      expect(endpointWriteDenied.status).not.toBe(200)
+      expect(endpointWriteDenied.status).toBe(403)
+      expect(endpointWriteDenied.json).toMatchObject({
+        error: { code: 'not_permitted', message: 'sign in to call mutating endpoints' },
+      })
       expect(await artifactData(id, 'get', { path: 'items/a' })).toMatchObject({
         source: 'owner',
       })
@@ -627,6 +895,98 @@ describe('self-hosted live sharing runtime (batch 378)', () => {
         }
         expect(ended).toBe(true)
       }
+    } finally {
+      await server.close()
+    }
+  })
+
+  it('filters shared db event paths by viewer rules', async () => {
+    const { server, base } = await newServer()
+    try {
+      const caller = { dir: work }
+      const pub = await publishArtifact(
+        {
+          html: '<!doctype html><title>Filter SSE</title><p>filter</p>',
+          capabilities: {
+            db: {
+              rules: [
+                { path: 'public', read: 'view', write: 'interact' },
+                { path: 'admin', read: 'admin', write: 'admin' },
+              ],
+            },
+          },
+        },
+        caller,
+      )
+      const id = pub.meta.id
+      await artifactData(id, 'set', { path: 'public/a', data: { n: 1 } })
+      const shared = await callArtifactsMcpTool('share_artifact', { id }, caller)
+      const shareId = (shared.structuredContent as { shareId: string }).shareId
+      const visitor = 'visitorSSE00000000000'
+      const cookie = `magpie_visitor_${shareId}=${visitor}`
+      const page = await server.inject({
+        method: 'GET',
+        url: `/s/${shareId}/`,
+        headers: { cookie },
+      })
+      const token = String(runtimeConfigOf(page.body).token)
+
+      const ownerLink = await callArtifactsMcpTool(
+        'share_artifact',
+        { id, action: 'owner_link' },
+        caller,
+      )
+      const ownerCode =
+        /#owner=([A-Za-z0-9_-]+)/.exec((ownerLink.structuredContent as { url: string }).url)?.[1] ??
+        ''
+      const exchange = await server.inject({
+        method: 'POST',
+        url: `/api/shares/${shareId}/owner`,
+        payload: { code: ownerCode },
+      })
+      const ownerVisitor = (JSON.parse(exchange.body) as { visitor: string }).visitor
+      const ownerCookie = `magpie_visitor_${shareId}=${ownerVisitor}`
+      const ownerPage = await server.inject({
+        method: 'GET',
+        url: `/s/${shareId}/`,
+        headers: { cookie: ownerCookie },
+      })
+      const ownerToken = String(runtimeConfigOf(ownerPage.body).token)
+      const ownerSet = async (path: string, n: number) => {
+        const res = await server.inject({
+          method: 'POST',
+          url: `/api/shares/${shareId}/rt/_api/db`,
+          headers: { 'content-type': 'text/plain', cookie: ownerCookie },
+          payload: JSON.stringify({ t: ownerToken, op: 'set', path, data: { n } }),
+        })
+        expect(res.statusCode).toBe(200)
+      }
+
+      const res = await fetch(
+        `${base}/api/shares/${shareId}/rt/_api/events?t=${encodeURIComponent(token)}`,
+        { headers: { cookie } },
+      )
+      expect(res.status).toBe(200)
+      const reader = res.body!.getReader()
+      const dec = new TextDecoder()
+      let acc = ''
+      const waitFor = async (needle: string) => {
+        const deadline = Date.now() + 3000
+        while (!acc.includes(needle)) {
+          if (Date.now() > deadline) throw new Error(`SSE timeout waiting ${needle}: ${acc}`)
+          const { value, done } = await reader.read()
+          if (done) break
+          acc += dec.decode(value, { stream: true })
+        }
+      }
+      await waitFor(': connected')
+      await ownerSet('public/a', 2)
+      await waitFor('"paths":["public/a"]')
+      await ownerSet('admin/secret', 1)
+      await ownerSet('public/after', 3)
+      await waitFor('"paths":["public/after"]')
+      expect(acc).not.toContain('admin/secret')
+      await reader.cancel()
     } finally {
       await server.close()
     }

@@ -108,10 +108,9 @@ export {
   SESSION_FORMAT_V0,
   SESSION_FORMAT_CURRENT_VERSION,
   SessionFormatRegistry,
-  SessionFormatRegistryError,
   createSessionFormatRegistry,
-  isSessionFormatRecord,
 } from './session-format.js'
+export { SessionFormatRegistryError, isSessionFormatRecord } from './session-format-types.js'
 export type {
   SessionFormatCodec,
   SessionFormatMigrateFail,
@@ -123,7 +122,7 @@ export type {
   SessionFormatRecord,
   SessionFormatRegistryErrorCode,
   SessionFormatStep,
-} from './session-format.js'
+} from './session-format-types.js'
 // 宿主 API 契约(2026-11-26 四程序对标 W4-07):四服务面 + 事件 payload 必绑类型 + 稳定签名比对。
 export { assertHostApiContract, validateHostApiContract } from './host-api-contract.js'
 export { diffHostApiContracts, serializeHostApiContract } from './host-api-contract-serde.js'
