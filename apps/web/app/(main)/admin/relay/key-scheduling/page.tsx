@@ -91,10 +91,11 @@ export default function KeySchedulingPage() {
       title: t('colHealth'),
       render: (row) => {
         const down = row.healthStatus === 'down'
+        const healthKey = HEALTH_KEY[row.healthStatus ?? 'unknown']
         return (
           <>
             <Badge variant={down ? 'destructive' : 'outline'}>
-              {HEALTH_KEY[row.healthStatus ?? 'unknown'] ? t(HEALTH_KEY[row.healthStatus ?? 'unknown']) : row.healthStatus ?? t('healthUnknownStatus')}
+              {healthKey ? t(healthKey) : row.healthStatus ?? t('healthUnknownStatus')}
             </Badge>
             {!row.isEnabled && <span className="ml-1 text-muted-foreground">{t('disabledSuffix')}</span>}
           </>
