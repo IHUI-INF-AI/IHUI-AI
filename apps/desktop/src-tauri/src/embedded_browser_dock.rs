@@ -2399,6 +2399,257 @@ fn webgpu_profile_preset(profile: &str) -> (&'static str, &'static str, &'static
     }
 }
 
+/// 各字体档位允许暴露的字体族清单；页面注入脚本与启动期 CSS 字体隔离共用这一份，
+/// 避免两处清单漂移导致 DOM 测宽与 queryLocalFonts / fonts.check 口径不一致。
+fn container_font_profile_families(profile: &str) -> &'static [&'static str] {
+    match profile {
+        "macos" => &[
+            "American Typewriter",
+            "Arial",
+            "Arial Black",
+            "Avenir",
+            "Avenir Next",
+            "Courier",
+            "Courier New",
+            "Georgia",
+            "Helvetica",
+            "Helvetica Neue",
+            "Hiragino Kaku Gothic ProN",
+            "Menlo",
+            "Monaco",
+            "Optima",
+            "Palatino",
+            "PingFang SC",
+            "SF Pro Display",
+            "SF Pro Text",
+            "Songti SC",
+            "STHeiti",
+            "Times New Roman",
+            "Trebuchet MS",
+            "Verdana",
+        ],
+        "minimal" => &["Arial", "Courier New", "Segoe UI", "Times New Roman"],
+        _ => &[
+            "Arial",
+            "Arial Black",
+            "Calibri",
+            "Cambria",
+            "Candara",
+            "Comic Sans MS",
+            "Consolas",
+            "Constantia",
+            "Corbel",
+            "Courier New",
+            "Georgia",
+            "Impact",
+            "Lucida Console",
+            "Microsoft JhengHei",
+            "Microsoft YaHei",
+            "MingLiU",
+            "MS Gothic",
+            "Palatino Linotype",
+            "Segoe UI",
+            "SimSun",
+            "Tahoma",
+            "Times New Roman",
+            "Trebuchet MS",
+            "Verdana",
+        ],
+    }
+}
+
+/// 把注册表里的字体名规范化为 CSS 字体族名：去掉 `(TrueType)` 等后缀，
+/// 拆分 `A & B` 复合条目并去重。
+fn parse_font_registry_names<I: IntoIterator<Item = String>>(names: I) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for raw in names {
+        let mut base = raw.as_str();
+        if let Some(pos) = base.rfind(" (") {
+            if base.ends_with(')') {
+                base = &base[..pos];
+            }
+        }
+        for part in base.split(" & ") {
+            let family = part.trim().trim_start_matches('@').trim();
+            if family.is_empty() {
+                continue;
+            }
+            if !out.iter().any(|x| x.eq_ignore_ascii_case(family)) {
+                out.push(family.to_string());
+            }
+        }
+    }
+    out.sort_by(|a, b| a.to_lowercase().cmp(&b.to_lowercase()));
+    out
+}
+
+/// 读取本机 Windows 已安装字体族（HKLM/HKCU 的 Fonts 注册表键），进程内只读一次。
+#[cfg(target_os = "windows")]
+fn container_installed_font_families() -> &'static [String] {
+    static CACHE: OnceLock<Vec<String>> = OnceLock::new();
+    CACHE.get_or_init(|| {
+        use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
+        use winreg::RegKey;
+        let mut names: Vec<String> = Vec::new();
+        for (root, sub) in [
+            (
+                HKEY_LOCAL_MACHINE,
+                r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts",
+            ),
+            (
+                HKEY_CURRENT_USER,
+                r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts",
+            ),
+        ] {
+            let Ok(key) = RegKey::predef(root).open_subkey(sub) else {
+                continue;
+            };
+            for (value_name, _) in key.enum_values().flatten() {
+                names.push(value_name);
+            }
+        }
+        parse_font_registry_names(names)
+    })
+}
+
+#[cfg(not(target_os = "windows"))]
+fn container_installed_font_families() -> &'static [String] {
+    static EMPTY: OnceLock<Vec<String>> = OnceLock::new();
+    EMPTY.get_or_init(Vec::new)
+}
+
+/// 读取 Windows 字体替换表（FontSubstitutes）里的别名（如 Helvetica -> Arial、Times -> Times New Roman）。
+/// 这些名字未安装但会被系统字体映射命中，DOM 测宽会像“已安装”，需要一并映射到等宽基线隐藏。
+#[cfg(target_os = "windows")]
+fn container_font_substitute_names() -> &'static [String] {
+    static CACHE: OnceLock<Vec<String>> = OnceLock::new();
+    CACHE.get_or_init(|| {
+        use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
+        use winreg::RegKey;
+        let mut out: Vec<String> = Vec::new();
+        for (root, sub) in [
+            (
+                HKEY_LOCAL_MACHINE,
+                r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\FontSubstitutes",
+            ),
+            (
+                HKEY_CURRENT_USER,
+                r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\FontSubstitutes",
+            ),
+        ] {
+            let Ok(key) = RegKey::predef(root).open_subkey(sub) else {
+                continue;
+            };
+            for (name, _) in key.enum_values().flatten() {
+                let trimmed = name.trim();
+                if trimmed.is_empty() || trimmed.contains(',') {
+                    continue;
+                }
+                if !out.iter().any(|x| x.eq_ignore_ascii_case(trimmed)) {
+                    out.push(trimmed.to_string());
+                }
+            }
+        }
+        out.sort_by(|a, b| a.to_lowercase().cmp(&b.to_lowercase()));
+        out
+    })
+}
+
+#[cfg(not(target_os = "windows"))]
+fn container_font_substitute_names() -> &'static [String] {
+    static EMPTY: OnceLock<Vec<String>> = OnceLock::new();
+    EMPTY.get_or_init(Vec::new)
+}
+
+fn css_quote_font_family(family: &str) -> String {
+    let mut out = String::with_capacity(family.len() + 2);
+    out.push('"');
+    for ch in family.chars() {
+        match ch {
+            '"' | '\\' => {
+                out.push('\\');
+                out.push(ch);
+            }
+            '\n' | '\r' => {}
+            _ => out.push(ch),
+        }
+    }
+    out.push('"');
+    out
+}
+
+/// 档位内缺失字体（例如 Windows 上的 Helvetica/Menlo）的近似替代字体，
+/// 让 DOM 测宽与 queryLocalFonts / document.fonts.check 的“已安装”结论一致。
+fn container_font_profile_substitute(family: &str) -> &'static str {
+    let lower = family.to_lowercase();
+    if lower.contains("menlo") || lower.contains("monaco") || lower == "courier" {
+        return "local(\"Consolas\"),local(\"Courier New\")";
+    }
+    if lower.contains("pingfang")
+        || lower.contains("hiragino")
+        || lower.contains("songti")
+        || lower.contains("stheiti")
+        || lower.contains("heiti")
+        || lower.contains("yahei")
+        || lower.contains("simsun")
+        || lower.contains("mingliu")
+        || lower.contains("jhenghei")
+        || lower.contains("gothic")
+    {
+        return "local(\"Microsoft YaHei\"),local(\"Arial\")";
+    }
+    if lower.contains("palatino") || lower.contains("typewriter") {
+        return "local(\"Georgia\"),local(\"Times New Roman\")";
+    }
+    "local(\"Arial\"),local(\"Segoe UI\")"
+}
+
+/// 生成注入 `document.adoptedStyleSheets` 的字体隔离 CSS：
+/// 1. 档位内缺失的字体用近似字体补齐（修复 DOM 字体宽与 API 口径不一致）；
+/// 2. 档位外且本机已安装的宿主字体统一映射到 Consolas 等宽基线，使 DOM 测宽
+///    与 monospace 基线一致（常见字体指纹探测会判定“未安装”）。
+/// 返回 (CSS 文本, 注入的字体族小写列表)；后者用于从 FontFaceSet 枚举中隐藏合成 face。
+fn container_font_isolation_plan(
+    profile: &str,
+    installed: &[String],
+    extra_hidden: &[String],
+) -> (String, Vec<String>) {
+    let allowed = container_font_profile_families(profile);
+    let mut aliases: Vec<(String, &'static str)> = Vec::new();
+    let mut isolated: Vec<String> = Vec::new();
+    let mut push_alias = |family: &str, source: &'static str| {
+        let key = family.to_lowercase();
+        if !isolated.contains(&key) {
+            isolated.push(key);
+            aliases.push((family.to_string(), source));
+        }
+    };
+    for family in allowed {
+        if installed.iter().any(|x| x.eq_ignore_ascii_case(family)) {
+            continue;
+        }
+        push_alias(family, container_font_profile_substitute(family));
+    }
+    for family in installed.iter().chain(extra_hidden.iter()) {
+        if allowed.iter().any(|a| a.eq_ignore_ascii_case(family)) {
+            continue;
+        }
+        push_alias(
+            family,
+            "local(\"Consolas\"),local(\"Courier New\")",
+        );
+    }
+    let mut css = String::new();
+    for (family, source) in &aliases {
+        css.push_str("@font-face{font-family:");
+        css.push_str(&css_quote_font_family(family));
+        css.push_str(";src:");
+        css.push_str(source);
+        css.push_str("}");
+    }
+    (css, isolated)
+}
+
 fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     clear_container_worker_prelude(&spec.id);
     let vendor = spec
@@ -5136,60 +5387,16 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         js.push_str(&net_js);
     }
     if let Some(profile) = font_profile {
-        let families: &[&str] = match profile {
-            "macos" => &[
-                "American Typewriter",
-                "Arial",
-                "Arial Black",
-                "Avenir",
-                "Avenir Next",
-                "Courier",
-                "Courier New",
-                "Georgia",
-                "Helvetica",
-                "Helvetica Neue",
-                "Hiragino Kaku Gothic ProN",
-                "Menlo",
-                "Monaco",
-                "Optima",
-                "Palatino",
-                "PingFang SC",
-                "SF Pro Display",
-                "SF Pro Text",
-                "Songti SC",
-                "STHeiti",
-                "Times New Roman",
-                "Trebuchet MS",
-                "Verdana",
-            ],
-            "minimal" => &["Arial", "Courier New", "Segoe UI", "Times New Roman"],
-            _ => &[
-                "Arial",
-                "Arial Black",
-                "Calibri",
-                "Cambria",
-                "Candara",
-                "Comic Sans MS",
-                "Consolas",
-                "Constantia",
-                "Corbel",
-                "Courier New",
-                "Georgia",
-                "Impact",
-                "Lucida Console",
-                "Microsoft JhengHei",
-                "Microsoft YaHei",
-                "MingLiU",
-                "MS Gothic",
-                "Palatino Linotype",
-                "Segoe UI",
-                "SimSun",
-                "Tahoma",
-                "Times New Roman",
-                "Trebuchet MS",
-                "Verdana",
-            ],
-        };
+        let families = container_font_profile_families(profile);
+        let (font_isolation_css, font_isolation_families) = container_font_isolation_plan(
+            profile,
+            container_installed_font_families(),
+            container_font_substitute_names(),
+        );
+        let isolation_css_json = serde_json::to_string(&font_isolation_css)
+            .unwrap_or_else(|_| "\"\"".to_string());
+        let isolation_families_json = serde_json::to_string(&font_isolation_families)
+            .unwrap_or_else(|_| "[]".to_string());
         let families_json =
             serde_json::to_string(&families).unwrap_or_else(|_| "[]".to_string());
         let fallback_family = if profile == "macos" { "Helvetica" } else { "Arial" };
@@ -5199,6 +5406,106 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   if (__ihuiGuard['__ihuiFontProfilePatched']) return;
   __ihuiGuard['__ihuiFontProfilePatched'] = true;
   const FAMILIES = __FAMILIES__;
+  const ISOLATION_FAMILIES = __ISOLATION_FAMILIES__;
+  const ISOLATION_CSS = __ISOLATION_CSS__;
+  const ISOLATED = new Set(ISOLATION_FAMILIES.map(function (f) { return String(f).toLowerCase(); }));
+  // 用构造样式表承载 @font-face 别名：不插入 DOM（document.styleSheets / querySelector 不可见），
+  // 同步生效（首屏脚本即命中），并把构造样式表从 document.adoptedStyleSheets 读取结果中隐藏。
+  try {
+    if (window.CSSStyleSheet && document.adoptedStyleSheets) {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(ISOLATION_CSS);
+      const desc = Object.getOwnPropertyDescriptor(Document.prototype, 'adoptedStyleSheets');
+      if (desc && typeof desc.get === 'function' && typeof desc.set === 'function') {
+        const origGet = desc.get;
+        const origSet = desc.set;
+        const visibleSheets = function (doc) {
+          const out = [];
+          try {
+            const list = origGet.call(doc) || [];
+            for (let i = 0; i < list.length; i++) {
+              if (list[i] !== sheet) out.push(list[i]);
+            }
+          } catch (e) {}
+          return out;
+        };
+        const getter = __ihuiMarkNative(function () { return visibleSheets(this); }, 'get adoptedStyleSheets');
+        const setter = __ihuiMarkNative(function (value) {
+          const list = [];
+          if (value) {
+            for (let i = 0; i < value.length; i++) {
+              if (value[i] !== sheet) list.push(value[i]);
+            }
+          }
+          list.push(sheet);
+          return origSet.call(this, list);
+        }, 'set adoptedStyleSheets');
+        Object.defineProperty(Document.prototype, 'adoptedStyleSheets', {
+          configurable: true,
+          enumerable: desc.enumerable,
+          get: getter,
+          set: setter
+        });
+        origSet.call(document, visibleSheets(document).concat([sheet]));
+      }
+    }
+  } catch (e) {}
+  // 从 FontFaceSet 枚举中隐藏隔离用合成 face（size / forEach / values / keys / entries / 迭代器），
+  // 让 document.fonts 保持页面自己声明的字体集合，不暴露宿主字体清单。
+  try {
+    const FFS = window.FontFaceSet && FontFaceSet.prototype;
+    const nativeForEach = FFS && FFS.forEach;
+    const nativeSizeDesc = FFS && Object.getOwnPropertyDescriptor(FFS, 'size');
+    const nativeIterDesc = FFS && Object.getOwnPropertyDescriptor(FFS, Symbol.iterator);
+    const showFace = function (face) {
+      const fam = String(face && face.family || '').replace(/["']/g, '').toLowerCase();
+      return !ISOLATED.has(fam);
+    };
+    const collectFaces = function (set) {
+      const out = [];
+      if (nativeForEach) {
+        nativeForEach.call(set, function (face) { if (showFace(face)) out.push(face); });
+      }
+      return out;
+    };
+    const makeIter = function (entries) {
+      let i = 0;
+      const it = {
+        next: function () { return i < entries.length ? { value: entries[i++], done: false } : { value: undefined, done: true }; },
+        return: function () { i = entries.length; return { value: undefined, done: true }; }
+      };
+      try { Object.defineProperty(it, Symbol.toStringTag, { configurable: true, value: 'FontFaceSet Iterator' }); } catch (e) {}
+      return it;
+    };
+    if (FFS && nativeForEach && !__ihuiSeen('__ihuiFontSetEnumPatched').has(FFS)) {
+      __ihuiSeen('__ihuiFontSetEnumPatched').add(FFS);
+      FFS.forEach = __ihuiMarkNative(function forEach(cb, thisArg) {
+        const list = collectFaces(this);
+        for (let i = 0; i < list.length; i++) { cb.call(thisArg, list[i], list[i], this); }
+      }, 'forEach');
+      FFS.values = __ihuiMarkNative(function values() { return makeIter(collectFaces(this)); }, 'values');
+      FFS.keys = __ihuiMarkNative(function keys() { return makeIter(collectFaces(this)); }, 'keys');
+      FFS.entries = __ihuiMarkNative(function entries() {
+        const list = collectFaces(this);
+        return makeIter(list.map(function (f) { return [f, f]; }));
+      }, 'entries');
+      if (nativeSizeDesc && typeof nativeSizeDesc.get === 'function') {
+        Object.defineProperty(FFS, 'size', {
+          configurable: true,
+          enumerable: nativeSizeDesc.enumerable,
+          get: __ihuiMarkNative(function () { return collectFaces(this).length; }, 'get size')
+        });
+      }
+      if (nativeIterDesc && typeof nativeIterDesc.value === 'function') {
+        Object.defineProperty(FFS, Symbol.iterator, {
+          configurable: true,
+          enumerable: nativeIterDesc.enumerable,
+          writable: nativeIterDesc.writable,
+          value: __ihuiMarkNative(function values() { return makeIter(collectFaces(this)); }, 'values')
+        });
+      }
+    }
+  } catch (e) {}
   const ALLOWED = new Set(FAMILIES.map(function (f) { return f.toLowerCase(); }));
   const list = FAMILIES.map(function (f) {
     return {
@@ -5230,7 +5537,12 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   };
   const loadedFamilies = function (set) {
     const out = new Set();
-    try { set.forEach(function (face) { out.add(String(face.family || '').replace(/["']/g, '').toLowerCase()); }); } catch (e) {}
+    try {
+      set.forEach(function (face) {
+        const fam = String(face.family || '').replace(/["']/g, '').toLowerCase();
+        if (!ISOLATED.has(fam)) out.add(fam);
+      });
+    } catch (e) {}
     return out;
   };
   const fontCheckVerdict = function (set, font) {
@@ -5336,7 +5648,9 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
 })();
 "#
             .replace("__FAMILIES__", &families_json)
-            .replace("__FALLBACK__", &fallback_json);
+            .replace("__FALLBACK__", &fallback_json)
+            .replace("__ISOLATION_FAMILIES__", &isolation_families_json)
+            .replace("__ISOLATION_CSS__", &isolation_css_json);
         js.push_str(&font_js);
     }
     if let Some(voices) = speech_voices {
@@ -19866,6 +20180,46 @@ mod tests {
     }
 
     #[test]
+    #[test]
+    fn container_font_isolation_aliases_host_fonts_and_missing_profile_fonts() {
+        let parsed = parse_font_registry_names(vec![
+            "Arial (TrueType)".to_string(),
+            "Microsoft YaHei & Microsoft YaHei UI (TrueType)".to_string(),
+            "Segoe UI Bold (TrueType)".to_string(),
+            "@Batang (TrueType)".to_string(),
+        ]);
+        assert!(parsed.iter().any(|f| f == "Arial"));
+        assert!(parsed.iter().any(|f| f == "Microsoft YaHei"));
+        assert!(parsed.iter().any(|f| f == "Microsoft YaHei UI"));
+        assert!(parsed.iter().any(|f| f == "Batang"));
+        assert!(!parsed.iter().any(|f| f.contains("TrueType")));
+        let installed = vec![
+            "Arial".to_string(),
+            "Microsoft YaHei".to_string(),
+            "Segoe UI".to_string(),
+            "Consolas".to_string(),
+        ];
+        let extra = vec!["Helvetica".to_string(), "Times".to_string()];
+        let (css, isolated) = container_font_isolation_plan("macos", &installed, &extra);
+        assert!(css.contains("@font-face{font-family:\"Microsoft YaHei\";src:local(\"Consolas\"),local(\"Courier New\")}"));
+        assert!(css.contains("@font-face{font-family:\"Segoe UI\";src:local(\"Consolas\"),local(\"Courier New\")}"));
+        assert!(css.contains("@font-face{font-family:\"Helvetica\";src:local(\"Arial\"),local(\"Segoe UI\")}"));
+        assert!(css.contains("@font-face{font-family:\"Menlo\";src:local(\"Consolas\"),local(\"Courier New\")}"));
+        assert!(!css.contains("font-family:\"Arial\";"));
+        assert!(isolated.iter().any(|f| f == "microsoft yahei"));
+        assert!(isolated.iter().any(|f| f == "helvetica"));
+        assert!(!isolated.iter().any(|f| f == "arial"));
+        let (win_css, _) = container_font_isolation_plan("windows", &installed, &extra);
+        assert!(!win_css.contains("font-family:\"Microsoft YaHei\""));
+        assert!(!win_css.contains("font-family:\"Arial\""));
+        assert!(win_css.contains("font-family:\"Helvetica\";src:local(\"Consolas\")"));
+        assert!(win_css.contains("font-family:\"Times\";src:local(\"Consolas\")"));
+        let (min_css, _) = container_font_isolation_plan("minimal", &installed, &extra);
+        assert!(min_css.contains("font-family:\"Microsoft YaHei\";src:local(\"Consolas\")"));
+        assert!(min_css.contains("font-family:\"Helvetica\";src:local(\"Consolas\")"));
+        assert!(!min_css.contains("font-family:\"Segoe UI\""));
+    }
+
     #[test]
     fn container_startup_user_agent_follows_custom_ua() {
         let mut c = default_container();
