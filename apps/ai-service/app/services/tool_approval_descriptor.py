@@ -285,6 +285,7 @@ _READ_ONLY_EXACT: frozenset[str] = frozenset(
         "screenshot_url",
         "computer_screenshot_screen",
         "computer_active_window",
+        "desktop_observe",
         "computer_clipboard_get",
         "computer_mouse_move",
         "computer_mouse_scroll",

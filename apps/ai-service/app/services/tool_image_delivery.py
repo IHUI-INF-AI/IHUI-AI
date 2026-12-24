@@ -281,17 +281,26 @@ def take_images_with_report(
 
 
 def collect_image_ids(results: list[Any]) -> list[str]:
-    """从一组工具结果里收集 read_image 的交付凭据(其它工具结果不命中)。"""
+    """收集一组工具结果的图片交付凭据:兼容单图 image 与多屏 images 列表,按序去重。"""
     ids: list[str] = []
+    seen: set[str] = set()
+
+    def _add(image: Any) -> None:
+        if not isinstance(image, dict):
+            return
+        content_id = image.get("content_id")
+        if isinstance(content_id, str) and content_id and content_id not in seen:
+            seen.add(content_id)
+            ids.append(content_id)
+
     for result in results:
         if not isinstance(result, dict):
             continue
-        image = result.get("image")
-        if not isinstance(image, dict):
-            continue
-        content_id = image.get("content_id")
-        if isinstance(content_id, str) and content_id:
-            ids.append(content_id)
+        images = result.get("images")
+        if isinstance(images, list):
+            for image in images:
+                _add(image)
+        _add(result.get("image"))
     return ids
 
 
