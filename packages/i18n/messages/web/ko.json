@@ -10059,6 +10059,28 @@
       "policyTip": "정책",
       "deleteAria": "{label} 삭제",
       "deleteTip": "삭제"
+    },
+    "wechatCreateAccount": {
+      "labelRequired": "계정 이름을 입력하세요",
+      "bridgeUrlRequired": "로컬 브리지에는 baseUrl이 필요합니다",
+      "createFailed": "생성 실패",
+      "addButton": "WeChat 계정 추가",
+      "title": "WeChat 계정 추가",
+      "desc": "iLink는 Tencent 공식 QR 로그인을 사용하고, 로컬 브리지는 WeChatFerry / RPA / chatlog에 연결합니다. Mock은 데모용입니다.",
+      "labelName": "계정 이름",
+      "labelPlaceholder": "예: 메인 / 운영 부계정",
+      "backend": "백엔드",
+      "ilinkOption": "iLink 공식(개인 채팅 전용)",
+      "bridgeOption": "로컬 HTTP 브리지(그룹 채팅 지원)",
+      "mockOption": "Mock(데모/테스트)",
+      "bridgeUrl": "브리지 주소",
+      "bridgeProtocol": "규약: GET /status, GET /messages?since=, POST /message, POST /typing.",
+      "bridgeToken": "브리지 Token(선택)",
+      "bridgeTokenPlaceholder": "Authorization: Bearer로 브리지에 전송",
+      "webhookSecret": "Webhook Secret(권장)",
+      "webhookSecretPlaceholder": "브리지가 인바운드 메시지를 푸시할 때의 서명 검증 키",
+      "cancel": "취소",
+      "create": "생성"
     }
   },
   "connectors": {

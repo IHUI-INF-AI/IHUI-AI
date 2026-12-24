@@ -10029,6 +10029,28 @@
       "policyTip": "Policy",
       "deleteAria": "{label} delete",
       "deleteTip": "Delete"
+    },
+    "wechatCreateAccount": {
+      "labelRequired": "Please enter an account name",
+      "bridgeUrlRequired": "The local bridge requires a baseUrl",
+      "createFailed": "Creation failed",
+      "addButton": "Add WeChat account",
+      "title": "Add WeChat account",
+      "desc": "iLink uses Tencent official QR login; the local bridge connects to WeChatFerry / RPA / chatlog; Mock is for demos.",
+      "labelName": "Account name",
+      "labelPlaceholder": "e.g. Main / Ops account",
+      "backend": "Backend",
+      "ilinkOption": "iLink official (private chats only)",
+      "bridgeOption": "Local HTTP bridge (supports group chats)",
+      "mockOption": "Mock (demo/testing)",
+      "bridgeUrl": "Bridge URL",
+      "bridgeProtocol": "Contract: GET /status, GET /messages?since=, POST /message, POST /typing.",
+      "bridgeToken": "Bridge token (optional)",
+      "bridgeTokenPlaceholder": "Sent to the bridge as Authorization: Bearer",
+      "webhookSecret": "Webhook secret (recommended)",
+      "webhookSecretPlaceholder": "Signature key for inbound messages pushed by the bridge",
+      "cancel": "Cancel",
+      "create": "Create"
     }
   },
   "connectors": {
