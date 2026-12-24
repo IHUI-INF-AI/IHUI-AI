@@ -73,6 +73,7 @@ export function WebMasterComposer({
   onNewSession,
 }: WebMasterComposerProps) {
   const t = useTranslations('chat')
+  const tm = useTranslations('masterChat')
   const [value, setValue] = React.useState('')
   const [menuOpen, setMenuOpen] = React.useState(false)
   const [voiceOpen, setVoiceOpen] = React.useState(false)
@@ -127,7 +128,7 @@ export function WebMasterComposer({
       if (files.length === 0) return
       const rejections = refs.addFileReferences(files)
       if (rejections.length > 0) {
-        toast.error('有些附件没加上', { description: describeRejections(rejections) })
+        toast.error(tm('someAttachmentsFailed'), { description: describeRejections(rejections) })
       }
     },
     [refs],
@@ -149,11 +150,9 @@ export function WebMasterComposer({
 
   const guardAttachments = React.useCallback((): boolean => {
     if (attachmentsReady) return true
-    toast.error('附件还在上传', {
+    toast.error(tm('attachmentStillUploading'), {
       description:
-        blockingReason === 'uploading'
-          ? '等全部上传完再发送，避免附件漏掉。'
-          : '移除或重试失败的附件后再发送。',
+        blockingReason === 'uploading' ? tm('attachmentUploadingDesc') : tm('attachmentErrorDesc'),
     })
     return false
   }, [attachmentsReady, blockingReason])
@@ -322,7 +321,7 @@ export function WebMasterComposer({
           <button
             type="button"
             data-testid="master-composer-plus"
-            aria-label={menuOpen ? '收起面板' : '展开面板'}
+            aria-label={menuOpen ? tm('menuCollapseAria') : tm('menuExpandAria')}
             aria-expanded={menuOpen}
             disabled={!hasMenu && !menuOpen}
             onClick={() => setMenuOpen((open) => !open)}
@@ -361,7 +360,7 @@ export function WebMasterComposer({
                     className="inline-flex h-8 items-center gap-1 rounded-md bg-primary px-2.5 text-label text-primary-foreground transition hover:opacity-90 disabled:opacity-50"
                   >
                     <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
-                    打断并发送
+                    {tm('interruptAndSend')}
                   </button>
                 ) : null}
                 <button

@@ -14,6 +14,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { ArrowUp, Sparkles } from 'lucide-react'
 
 import { PortalPanel } from '@/components/feedback/portal-panel'
@@ -60,6 +61,7 @@ function DispatchComposerPopover({
   onClose: () => void
   onSubmitted?: () => void
 }) {
+  const t = useTranslations('masterDispatch')
   const [task, setTask] = React.useState('')
   const inputRef = React.useRef<HTMLTextAreaElement | null>(null)
   const wasOpenRef = React.useRef(false)
@@ -98,7 +100,7 @@ function DispatchComposerPopover({
       testId="master-dispatch-composer"
       className="w-[320px] rounded-xl border border-line-divider bg-master-surface p-3 shadow-elevation-xl"
     >
-      <p className="text-size-label font-semibold text-master-ink">派活给「{agentName}」</p>
+      <p className="text-size-label font-semibold text-master-ink">{t('composerTitle', { name: agentName })}</p>
       <Textarea
         ref={inputRef}
         rows={3}
@@ -111,13 +113,13 @@ function DispatchComposerPopover({
             submit()
           }
         }}
-        placeholder="要它做什么？写完回车直接交给总管派发"
-        aria-label={`要派给「${agentName}」的任务`}
+        placeholder={t('composerPlaceholder')}
+        aria-label={t('composerAria', { name: agentName })}
         data-testid="master-dispatch-input"
         className={`mt-2 w-full resize-none rounded-md border border-line-container bg-master-canvas px-2.5 py-2 text-size-label leading-5 text-master-ink placeholder:text-master-ink-faint ${MASTER_FOCUS_RING}`}
       />
       <div className="mt-2 flex items-center justify-between gap-2">
-        <span className="text-size-badge text-master-ink-faint">回车直接发 · Shift+回车换行</span>
+        <span className="text-size-badge text-master-ink-faint">{t('composerHint')}</span>
         <MasterButton
           tone="inkSolid"
           size="compact"
@@ -126,7 +128,7 @@ function DispatchComposerPopover({
           className="text-size-caption"
         >
           <ArrowUp className="h-3 w-3" />
-          派活
+          {t('dispatch')}
         </MasterButton>
       </div>
     </PortalPanel>
@@ -145,9 +147,10 @@ export function MasterDispatchButton({
   agentName,
   onSubmitted,
   disabled,
-  label = '派活',
+  label,
   ...buttonProps
 }: MasterDispatchButtonProps) {
+  const t = useTranslations('masterDispatch')
   const composer = useComposer()
   return (
     <>
@@ -160,7 +163,7 @@ export function MasterDispatchButton({
         onClick={() => composer.setOpen((value) => !value)}
       >
         <Sparkles className="h-3.5 w-3.5" />
-        {label}
+        {label ?? t('dispatch')}
       </MasterButton>
       <DispatchComposerPopover
         agentName={agentName}
@@ -187,6 +190,7 @@ export function MasterDispatchTextTrigger({
   ariaLabel?: string
   children: React.ReactNode
 }) {
+  const t = useTranslations('masterDispatch')
   const composer = useComposer()
   return (
     <>
@@ -196,7 +200,7 @@ export function MasterDispatchTextTrigger({
         onClick={() => composer.setOpen((value) => !value)}
         aria-haspopup="dialog"
         aria-expanded={composer.open}
-        aria-label={ariaLabel ?? `派一件活给${agentName}`}
+        aria-label={ariaLabel ?? t('textTriggerAria', { name: agentName })}
         className={className}
       >
         {children}

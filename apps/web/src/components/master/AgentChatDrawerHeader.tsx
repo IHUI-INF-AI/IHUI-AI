@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { History, Loader2, MessageSquarePlus, Sparkles, X } from 'lucide-react'
 
 import { TapTarget } from '@ihui/ui-react'
@@ -33,6 +34,7 @@ export function AgentChatDrawerHeader({
   onNewSession: () => void
   onClose: () => void
 }) {
+  const t = useTranslations('masterChat')
   return (
     <header className="flex shrink-0 items-center gap-3 border-b border-line-divider px-4 py-3">
       <AgentAvatar name={displayName} size="md" />
@@ -42,7 +44,7 @@ export function AgentChatDrawerHeader({
           <AgentChatManageMenu items={manageItems ?? []} />
         </div>
         <p className="truncate text-size-caption text-master-ink-subtle">
-          单独对话 · 能直接动手 · 治理与发布回总管
+          {t('drawerSubtitle')}
         </p>
       </div>
       {sending && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-master-ink-faint" />}
@@ -52,16 +54,16 @@ export function AgentChatDrawerHeader({
         tone="line3"
         size="caption"
         className="h-8 shrink-0 gap-1 px-2"
-        aria-label={`交给总管派活给${displayName}`}
+        aria-label={t('handoffAria', { name: displayName })}
         onClick={onHandoff}
       >
         <Sparkles className="h-3.5 w-3.5 text-master-gold" aria-hidden />
-        交给总管
+        {t('handoff')}
       </MasterButton>
       <TapTarget
         type="button"
         onClick={onToggleHistory}
-        aria-label="历史对话"
+        aria-label={t('historyTitle')}
         aria-expanded={historyOpen}
         aria-pressed={historyOpen}
         className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition ${
@@ -75,7 +77,7 @@ export function AgentChatDrawerHeader({
       <TapTarget
         type="button"
         onClick={onNewSession}
-        aria-label="新对话"
+        aria-label={t('newChat')}
         className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-master-ink-muted transition hover:bg-master-soft-2"
       >
         <MessageSquarePlus className="h-4 w-4" />
@@ -83,7 +85,7 @@ export function AgentChatDrawerHeader({
       <TapTarget
         type="button"
         onClick={onClose}
-        aria-label="关闭"
+        aria-label={t('close')}
         className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-master-ink-muted transition hover:bg-master-soft-2"
       >
         <X className="h-4 w-4" />

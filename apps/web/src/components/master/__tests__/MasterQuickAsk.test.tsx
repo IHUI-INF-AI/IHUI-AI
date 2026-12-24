@@ -5,6 +5,20 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('next-intl', async () => {
+  const { default: zh } = await import('@ihui/i18n/messages/web/zh-CN.json')
+  const lookup = (ns: string, key: string) => {
+    let node: unknown = zh
+    for (const part of `${ns}.${key}`.split('.')) {
+      node = (node as Record<string, unknown> | undefined)?.[part]
+    }
+    return typeof node === 'string' ? node : key
+  }
+  const withNs = (ns: string) => (key: string, values?: Record<string, unknown>) =>
+    lookup(ns, key).replace(/\{(\w+)\}/g, (m, k) => (values && k in values ? String(values[k]) : m))
+  return { useTranslations: (ns = '') => withNs(ns), useLocale: () => 'zh-CN' }
+})
+
 const { openLoginMock } = vi.hoisted(() => ({ openLoginMock: vi.fn(() => true) }))
 vi.mock('@/lib/login-dialog-trigger', () => ({ openLoginDialogOnce: openLoginMock }))
 

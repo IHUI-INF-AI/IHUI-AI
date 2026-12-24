@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { X } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
@@ -36,6 +37,7 @@ export function WebMasterComposerHeader({
   onNewSession?: () => void
   onClearDraft: () => void
 }) {
+  const t = useTranslations('masterChat')
   return (
     <div className="relative">
       {references.length > 0 ? (
@@ -47,7 +49,7 @@ export function WebMasterComposerHeader({
             >
               <span className="max-w-52 truncate text-foreground">{item.label}</span>
               {item.uploadState === 'uploading' ? (
-                <span className="shrink-0 text-muted-foreground">上传中</span>
+                <span className="shrink-0 text-muted-foreground">{t('uploadInProgress')}</span>
               ) : item.uploadState === 'error' || item.uploadState === 'terminal' ? (
                 <Button
                   variant="ghost"
@@ -55,13 +57,13 @@ export function WebMasterComposerHeader({
                   className="shrink-0 text-destructive"
                   onClick={() => onRetryReference(item.id)}
                 >
-                  上传失败，重试
+                  {t('uploadFailedRetry')}
                 </Button>
               ) : null}
               <Button
                 variant="icon-muted"
                 size="icon-3xs"
-                aria-label={`移除 ${item.label}`}
+                aria-label={t('removeRefAria', { name: item.label })}
                 onClick={() => onRemoveReference(item.id)}
               >
                 <X className="h-3 w-3" />
@@ -82,7 +84,7 @@ export function WebMasterComposerHeader({
             role="menuitem"
             onClick={onPickAttachment}
           >
-            添加附件
+            {t('composerAddAttachment')}
           </Button>
           {onNewSession ? (
             <Button
@@ -92,7 +94,7 @@ export function WebMasterComposerHeader({
               role="menuitem"
               onClick={onNewSession}
             >
-              新对话
+              {t('newChat')}
             </Button>
           ) : null}
           {hasValue || references.length > 0 ? (
@@ -103,7 +105,7 @@ export function WebMasterComposerHeader({
               role="menuitem"
               onClick={onClearDraft}
             >
-              清空输入
+              {t('clearDraft')}
             </Button>
           ) : null}
         </div>

@@ -17,6 +17,7 @@
  * 改名/删除写动作进 use-master-session-mutations。
  */
 import { useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { History, Plus } from 'lucide-react'
 
 import { MasterReportInbox } from './MasterReportInbox'
@@ -49,6 +50,7 @@ export function MasterSessionBar({
   onCurrentDeleted,
   busy = false,
 }: MasterSessionBarProps) {
+  const t = useTranslations('masterChat')
   const authenticated = useAuthStore((state) => state.isAuthenticated)
   const guest = !authenticated
   const [open, setOpen] = useState(false)
@@ -122,8 +124,8 @@ export function MasterSessionBar({
 
   const switchTo = (sid: string) => {
     if (busy) {
-      toast.info('总管正在回答，等它说完再切换对话', {
-        description: '回答还在写，半路切走会让它落在错误的地方。',
+      toast.info(t('answeringSwitchTitle'), {
+        description: t('answeringSwitchDesc'),
       })
       return
     }
@@ -135,8 +137,8 @@ export function MasterSessionBar({
 
   const startNew = () => {
     if (busy) {
-      toast.info('总管正在回答，等它说完再新开对话', {
-        description: '先让它把这句说完，再开新的一段。',
+      toast.info(t('answeringNewTitle'), {
+        description: t('answeringNewDesc'),
       })
       return
     }
@@ -182,7 +184,7 @@ export function MasterSessionBar({
             className="h-auto font-[weight:inherit] relative z-50 inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
           >
             <History className="h-3.5 w-3.5" aria-hidden />
-            <span>历史对话</span>
+            <span>{t('historyTitle')}</span>
           </Button>
           {open ? (
             <div className="absolute left-0 top-full z-50 mt-1 max-h-80 w-72 overflow-y-auto rounded-lg border border-line-container bg-master-surface p-1 shadow-elevation-lg">
@@ -242,7 +244,7 @@ export function MasterSessionBar({
         className="h-auto font-[weight:inherit] inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
       >
         <Plus className="h-3.5 w-3.5" aria-hidden />
-        <span>新对话</span>
+        <span>{t('newChat')}</span>
       </Button>
     </div>
   )
