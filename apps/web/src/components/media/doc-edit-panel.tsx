@@ -40,6 +40,7 @@ import {
   type DocxImageSizeEdit,
   type DocxImageWrap,
   type DocxNewImage,
+  type DocxLineNumbering,
   type DocxPageLayout,
   type DocxPageLayoutPatch,
   type DocxPageMargins,
