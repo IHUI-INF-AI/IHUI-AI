@@ -42567,7 +42567,11 @@
     "lineEndNone": "없음",
     "lineEndArrow": "화살표",
     "lineEndTriangle": "삼각형",
-    "lineEndDot": "점"
+    "lineEndDot": "점",
+    "shapeLink": "링크",
+    "shapeLinkAria": "{name} 하이퍼링크",
+    "shapeLinkPlaceholder": "https:// 또는 mailto: 주소",
+    "shapeLinkInvalid": "링크 형식이 올바르지 않습니다. http://, https:// 또는 mailto:로 시작하는 주소를 입력하세요."
   },
   "xlsxEdit": {
     "reasonNotXlsx": "스프레드시트를 읽지 못했습니다. 파일이 손상되지 않았는지 확인하세요.",

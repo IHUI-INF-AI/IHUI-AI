@@ -42563,7 +42563,11 @@
     "lineEndNone": "No arrow",
     "lineEndArrow": "Arrow",
     "lineEndTriangle": "Triangle",
-    "lineEndDot": "Dot"
+    "lineEndDot": "Dot",
+    "shapeLink": "Link",
+    "shapeLinkAria": "{name} hyperlink",
+    "shapeLinkPlaceholder": "https:// or mailto: address",
+    "shapeLinkInvalid": "Invalid link. Enter an address starting with http://, https://, or mailto:."
   },
   "xlsxEdit": {
     "reasonNotXlsx": "Failed to read the spreadsheet. Make sure the file is not corrupted.",

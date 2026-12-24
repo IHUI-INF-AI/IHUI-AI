@@ -42578,7 +42578,11 @@
     "lineEndNone": "無箭頭",
     "lineEndArrow": "箭頭",
     "lineEndTriangle": "三角形",
-    "lineEndDot": "圓點"
+    "lineEndDot": "圓點",
+    "shapeLink": "連結",
+    "shapeLinkAria": "{name} 超連結",
+    "shapeLinkPlaceholder": "https:// 或 mailto: 位址",
+    "shapeLinkInvalid": "連結格式無效，請輸入以 http://、https:// 或 mailto: 開頭的位址。"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "讀取試算表檔案失敗，請確認檔案沒有損毀。",
