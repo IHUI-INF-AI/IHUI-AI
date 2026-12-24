@@ -7249,6 +7249,38 @@
       "missingItems": "Missing entries",
       "notRegistered": "Unregistered",
       "allGood": "Everything is in place"
+    },
+    "unauthorizedPage": {
+      "title": "Access denied",
+      "description": "Sorry, you do not have permission to access this page. Please contact an administrator for access.",
+      "backPrev": "Previous page"
+    },
+    "monitorAlerts": {
+      "title": "Alert management",
+      "subtitle": "Monitor alert handling and rule management",
+      "listLoadFailed": "Failed to load alerts",
+      "activeAlerts": "Active alerts",
+      "criticalAlerts": "Critical alerts",
+      "warningAlerts": "Warnings",
+      "rulesLoadFailed": "Failed to load alert rules",
+      "severityAria": "Severity",
+      "allSeverities": "All severities",
+      "statusAria": "Status",
+      "allStatuses": "All statuses",
+      "colSeverity": "Severity",
+      "colTitle": "Title",
+      "colSource": "Source",
+      "colStatus": "Status",
+      "colTime": "Time",
+      "colActions": "Actions",
+      "ack": "Acknowledge",
+      "resolve": "Resolve",
+      "empty": "No alerts",
+      "rulesTitle": "Alert rules",
+      "ruleSource": "Source {source} · Suppressed for {minutes} min",
+      "allSources": "All",
+      "enabled": "Enabled",
+      "disabled": "Disabled"
     }
   },
   "connectors": {
@@ -7594,7 +7626,9 @@
       "services": "Services",
       "subtitle": "Monitor backend service status",
       "title": "Backend Health Check",
-      "unhealthy": "Unhealthy"
+      "unhealthy": "Unhealthy",
+      "serviceLoadFailed": "Failed to load service status",
+      "eventsLoadFailed": "Failed to load recent events"
     },
     "dbOpt": {
       "calls": "calls",
@@ -15725,7 +15759,9 @@
     "searchFieldPlaceholder": "Search {field}",
     "richTextPlaceholder": "Enter content...",
     "richTextAria": "Rich text editor",
-    "createdAt": "Created at"
+    "createdAt": "Created at",
+    "adminRouteError": "Admin console error",
+    "errorDescription": "An error occurred while loading the page. Please try again."
   },
   "contactPage": {
     "addressTitle": "Company address",
@@ -28340,7 +28376,19 @@
     "phone": "Phone",
     "email": "Email",
     "guestShort": "G",
-    "imageAlt": "Image"
+    "imageAlt": "Image",
+    "adminPage": {
+      "loadFailed": "Failed to load support conversations",
+      "sessionList": "Conversations",
+      "noSessions": "No conversations yet",
+      "noMessages": "No messages yet",
+      "replyPlaceholder": "Type a reply...",
+      "sendReply": "Send reply",
+      "selectSession": "Select a conversation on the left to view details",
+      "statOnline": "Online agents",
+      "statWaiting": "Waiting",
+      "statProcessed": "Resolved today"
+    }
   },
   "examHistory": {
     "title": "Exam history",

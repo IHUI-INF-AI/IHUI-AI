@@ -7279,6 +7279,38 @@
       "missingItems": "누락 항목",
       "notRegistered": "미등록",
       "allGood": "모두 제자리에 있음"
+    },
+    "unauthorizedPage": {
+      "title": "접근 권한이 없습니다",
+      "description": "이 페이지에 접근할 권한이 없습니다. 관리자에게 권한을 요청하세요.",
+      "backPrev": "이전 페이지로 돌아가기"
+    },
+    "monitorAlerts": {
+      "title": "알림 관리",
+      "subtitle": "모니터링 알림 처리 및 규칙 관리",
+      "listLoadFailed": "알림 목록을 불러오지 못했습니다",
+      "activeAlerts": "활성 알림",
+      "criticalAlerts": "심각한 알림",
+      "warningAlerts": "경고",
+      "rulesLoadFailed": "알림 규칙을 불러오지 못했습니다",
+      "severityAria": "심각도",
+      "allSeverities": "모든 심각도",
+      "statusAria": "상태",
+      "allStatuses": "모든 상태",
+      "colSeverity": "심각도",
+      "colTitle": "제목",
+      "colSource": "출처",
+      "colStatus": "상태",
+      "colTime": "시간",
+      "colActions": "작업",
+      "ack": "확인",
+      "resolve": "해결",
+      "empty": "알림이 없습니다",
+      "rulesTitle": "알림 규칙",
+      "ruleSource": "출처 {source} · {minutes}분 억제",
+      "allSources": "전체",
+      "enabled": "사용",
+      "disabled": "중지"
     }
   },
   "connectors": {
@@ -7624,7 +7656,9 @@
       "services": "서비스 목록",
       "subtitle": "백엔드 서비스 상태 모니터링",
       "title": "백엔드 상태 확인",
-      "unhealthy": "비정상"
+      "unhealthy": "비정상",
+      "serviceLoadFailed": "서비스 상태를 불러오지 못했습니다",
+      "eventsLoadFailed": "최근 이벤트를 불러오지 못했습니다"
     },
     "dbOpt": {
       "calls": "호출",
@@ -15759,7 +15793,9 @@
     "searchFieldPlaceholder": "{field} 검색",
     "richTextPlaceholder": "내용을 입력하세요...",
     "richTextAria": "본문 편집기",
-    "createdAt": "생성 시간"
+    "createdAt": "생성 시간",
+    "adminRouteError": "관리자 콘솔 오류",
+    "errorDescription": "페이지를 불러오는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."
   },
   "contactPage": {
     "addressTitle": "회사 주소",
@@ -28164,7 +28200,19 @@
     "phone": "전화",
     "email": "이메일",
     "guestShort": "고객",
-    "imageAlt": "이미지"
+    "imageAlt": "이미지",
+    "adminPage": {
+      "loadFailed": "고객 지원 대화를 불러오지 못했습니다",
+      "sessionList": "대화 목록",
+      "noSessions": "아직 대화가 없습니다",
+      "noMessages": "아직 메시지가 없습니다",
+      "replyPlaceholder": "답장을 입력하세요...",
+      "sendReply": "답장 보내기",
+      "selectSession": "왼쪽에서 대화를 선택하여 자세히 보세요",
+      "statOnline": "온라인 상담원",
+      "statWaiting": "대기 중",
+      "statProcessed": "오늘 처리됨"
+    }
   },
   "examHistory": {
     "title": "시험 기록",
