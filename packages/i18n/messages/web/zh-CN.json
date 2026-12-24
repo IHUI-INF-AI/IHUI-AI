@@ -11482,6 +11482,28 @@
       "recentEvents": "最近部署事件",
       "success": "成功",
       "failed": "失败"
+    },
+    "relayOverviewPage": {
+      "momDash": "环比 —",
+      "mom": "环比 {pct}%",
+      "user": "用户",
+      "callCount": "调用次数",
+      "cost": "消费(¥)",
+      "share": "占比",
+      "today": "今日",
+      "last7d": "近 7 天",
+      "last30d": "近 30 天",
+      "rangeCalls": "{range}调用数",
+      "rangeCost": "{range}消费(¥)",
+      "rangeErrorRate": "{range}错误率",
+      "todayP95": "今日 P95 耗时(ms)",
+      "title": "实时监控",
+      "subtitle": "网关调用 / 消费 / 错误率 / 模型分布(每 30s 自动刷新)",
+      "todayModelDist": "今日模型分布",
+      "noData": "暂无数据",
+      "rangeTrend": "{range}调用趋势",
+      "trendTip": "{date} · 调用 {calls} · 错误率 {errorRate}%",
+      "topSpenders": "今日高消费用户 Top 10"
     }
   },
   "connectors": {

@@ -11512,6 +11512,28 @@
       "recentEvents": "最近のデプロイイベント",
       "success": "成功",
       "failed": "失敗"
+    },
+    "relayOverviewPage": {
+      "momDash": "前日比 —",
+      "mom": "前日比 {pct}%",
+      "user": "ユーザー",
+      "callCount": "呼び出し回数",
+      "cost": "消費(¥)",
+      "share": "比率",
+      "today": "今日",
+      "last7d": "過去 7 日間",
+      "last30d": "過去 30 日間",
+      "rangeCalls": "{range}の呼び出し数",
+      "rangeCost": "{range}の消費(¥)",
+      "rangeErrorRate": "{range}のエラー率",
+      "todayP95": "今日の P95 レイテンシ(ms)",
+      "title": "リアルタイム監視",
+      "subtitle": "ゲートウェイ呼び出し / 消費 / エラー率 / モデル分布（30秒ごとに自動更新）",
+      "todayModelDist": "今日のモデル分布",
+      "noData": "データなし",
+      "rangeTrend": "{range}の呼び出し推移",
+      "trendTip": "{date} · 呼び出し {calls} · エラー率 {errorRate}%",
+      "topSpenders": "今日の高消費ユーザー Top 10"
     }
   },
   "connectors": {
