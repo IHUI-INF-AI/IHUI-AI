@@ -60,11 +60,11 @@ const ORDER_STATUS_TABS: {
   { value: 'refunded', labelKey: 'refunded' },
 ]
 
-const PAYMENT_STATUS: Record<number, string> = {
-  0: '待支付',
-  1: '已支付',
-  2: '退款中',
-  3: '已结束',
+const PAYMENT_STATUS_KEY: Record<number, string> = {
+  0: 'payStatusPending',
+  1: 'payStatusPaid',
+  2: 'payStatusRefunding',
+  3: 'payStatusEnded',
 }
 
 interface OrderForm {
@@ -164,7 +164,7 @@ export function OrdersTab({
       })
     },
     onSuccess: () => {
-      toast.success(editing ? '更新成功' : '创建成功')
+      toast.success(editing ? t('updated') : t('created'))
       qc.invalidateQueries({ queryKey: ['admin', 'orders'] })
       closeDialog()
     },
@@ -174,7 +174,7 @@ export function OrdersTab({
   const deleteMut = useMutation({
     mutationFn: (id: string) => api(`/api/admin/orders/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
-      toast.success('删除成功')
+      toast.success(t('deleted'))
       qc.invalidateQueries({ queryKey: ['admin', 'orders'] })
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
@@ -185,7 +185,7 @@ export function OrdersTab({
   const shipMut = useMutation({
     mutationFn: (id: string) => api(`/api/admin/shop/payments/${id}/ship`, { method: 'POST' }),
     onSuccess: () => {
-      toast.success('已标记发货')
+      toast.success(t('markedShipped'))
       qc.invalidateQueries({ queryKey: ['admin', 'orders'] })
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
@@ -216,13 +216,13 @@ export function OrdersTab({
   function submit(e: React.FormEvent) {
     e.preventDefault()
     setErr(null)
-    if (!form.userId.trim()) return setErr('请输入用户ID')
-    if (!form.outTradeNo.trim()) return setErr('请输入订单号')
+    if (!form.userId.trim()) return setErr(t('userIdRequired'))
+    if (!form.outTradeNo.trim()) return setErr(t('orderNoRequired'))
     saveMut.mutate()
   }
 
   function handleDelete(o: EduOrder) {
-    void confirmDialog({ title: `确认删除订单 "${o.orderNo}" 吗?` }).then((ok) => {
+    void confirmDialog({ title: t('confirmDeleteOrder', { orderNo: o.orderNo }) }).then((ok) => {
       if (ok) deleteMut.mutate(o.id)
     })
   }
@@ -230,18 +230,18 @@ export function OrdersTab({
   function handleExport() {
     const list = (data?.list ?? []) as unknown as Record<string, unknown>[]
     exportToExcel(
-      '订单数据',
+      t('exportFileName'),
       [
         { key: 'id', title: 'ID' },
-        { key: 'userId', title: '用户ID' },
-        { key: 'orderNo', title: '订单号' },
-        { key: 'payAmount', title: '金额' },
-        { key: 'status', title: '状态' },
-        { key: 'payType', title: '支付方式' },
-        { key: 'targetTitle', title: '商品名称' },
-        { key: 'orderType', title: '订单类型' },
-        { key: 'createdAt', title: '创建时间' },
-        { key: 'payTime', title: '支付时间' },
+        { key: 'userId', title: t('userId') },
+        { key: 'orderNo', title: t('orderNo') },
+        { key: 'payAmount', title: t('amount') },
+        { key: 'status', title: t('status') },
+        { key: 'payType', title: t('payType') },
+        { key: 'targetTitle', title: t('target') },
+        { key: 'orderType', title: t('orderType') },
+        { key: 'createdAt', title: t('createdAt') },
+        { key: 'payTime', title: t('paidAt') },
       ],
       list,
     )
@@ -307,13 +307,13 @@ export function OrdersTab({
     },
     {
       key: 'actions',
-      title: '操作',
+      title: t('actions'),
       align: 'right',
       render: (o) => (
         <div className="flex items-center justify-end gap-1">
-          {o.status === 'paid' && !o.remark?.startsWith('已发货') && (
+          {o.status === 'paid' && !o.remark?.startsWith('\u5df2\u53d1\u8d27') && (
             <HasPermi code="ai:order:edit">
-              <Tooltip content="发货">
+              <Tooltip content={t('ship')}>
                 <span className="inline-flex">
                   <Button
                     variant="ghost"
@@ -328,14 +328,14 @@ export function OrdersTab({
             </HasPermi>
           )}
           <HasPermi code="ai:order:edit">
-            <Tooltip content="编辑">
+            <Tooltip content={t('edit')}>
               <Button variant="ghost" size="sm" onClick={() => openEdit(o)}>
                 <Edit className="h-4 w-4" />
               </Button>
             </Tooltip>
           </HasPermi>
           <HasPermi code="ai:order:remove">
-            <Tooltip content="删除">
+            <Tooltip content={t('delete')}>
               <span className="inline-flex">
                 <RowDeleteButton onClick={() => handleDelete(o)} disabled={deleteMut.isPending} />
               </span>
@@ -362,13 +362,13 @@ export function OrdersTab({
         <HasPermi code="ai:order:export">
           <Button variant="outline" size="sm" onClick={handleExport}>
             <Download className="h-4 w-4" />
-            导出
+            {t('export')}
           </Button>
         </HasPermi>
         <HasPermi code="ai:order:add">
           <Button size="sm" onClick={openCreate} className="ml-auto">
             <Plus className="h-4 w-4" />
-            新增订单
+            {t('newOrder')}
           </Button>
         </HasPermi>
       </div>
@@ -397,13 +397,13 @@ export function OrdersTab({
         <Input
           value={search.userId}
           onChange={(e) => setSearch({ ...search, userId: e.target.value })}
-          placeholder="用户ID"
+          placeholder={t('userId')}
           className={cn('w-28', inputSm)}
         />
         <Input
           value={search.outTradeNo}
           onChange={(e) => setSearch({ ...search, outTradeNo: e.target.value })}
-          placeholder="订单号"
+          placeholder={t('orderNo')}
           className={cn('w-32', inputSm)}
         />
         <Input
@@ -415,13 +415,13 @@ export function OrdersTab({
         <Input
           value={search.amount}
           onChange={(e) => setSearch({ ...search, amount: e.target.value })}
-          placeholder="金额"
+          placeholder={t('amount')}
           className={cn('w-24', inputSm)}
         />
         <Input
           value={search.productId}
           onChange={(e) => setSearch({ ...search, productId: e.target.value })}
-          placeholder="商品ID"
+          placeholder={t('productId')}
           className={cn('w-28', inputSm)}
         />
         <Input
@@ -429,21 +429,21 @@ export function OrdersTab({
           value={search.createdAt}
           onChange={(e) => setSearch({ ...search, createdAt: e.target.value })}
           className={cn('w-36', inputSm)}
-          aria-label="创建时间"
+          aria-label={t('createdAt')}
         />
         <Input
           type="date"
           value={search.paidAt}
           onChange={(e) => setSearch({ ...search, paidAt: e.target.value })}
           className={cn('w-36', inputSm)}
-          aria-label="支付时间"
+          aria-label={t('paidAt')}
         />
         <Input
           type="date"
           value={search.refundTime}
           onChange={(e) => setSearch({ ...search, refundTime: e.target.value })}
           className={cn('w-36', inputSm)}
-          aria-label="退款时间"
+          aria-label={t('refundTime')}
         />
         <Select
           value={paymentStatus}
@@ -452,14 +452,14 @@ export function OrdersTab({
             setPage(1)
           }}
         >
-          <SelectTrigger className={cn('w-28', selectClassCompact)} aria-label="支付状态">
+          <SelectTrigger className={cn('w-28', selectClassCompact)} aria-label={t('paymentStatus')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">全部支付</SelectItem>
-            {Object.entries(PAYMENT_STATUS).map(([k, v]) => (
+            <SelectItem value="all">{t('allPayments')}</SelectItem>
+            {Object.entries(PAYMENT_STATUS_KEY).map(([k, key]) => (
               <SelectItem key={k} value={k}>
-                {v}
+                {t(key)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -482,7 +482,7 @@ export function OrdersTab({
             }
             className="text-label"
           >
-            重置
+            {t('reset')}
           </Button>
         )}
       </div>
@@ -510,68 +510,68 @@ export function OrdersTab({
         <DialogContent className="max-w-lg">
           <form onSubmit={submit} className="space-y-4">
             <DialogHeader>
-              <DialogTitle>{editing ? '编辑订单' : '新增订单'}</DialogTitle>
+              <DialogTitle>{editing ? t('editOrder') : t('createOrder')}</DialogTitle>
             </DialogHeader>
             {err && <div className="form-error">{err}</div>}
             <div className="grid grid-cols-1 gap-3 min-[768px]:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="o-userId">用户ID *</Label>
+                <Label htmlFor="o-userId">{t('userId')} *</Label>
                 <Input
                   id="o-userId"
                   value={form.userId}
                   onChange={(e) => setForm({ ...form, userId: e.target.value })}
-                  placeholder="请输入用户ID"
+                  placeholder={t('enterUserId')}
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="o-outTradeNo">订单号 *</Label>
+                <Label htmlFor="o-outTradeNo">{t('orderNo')} *</Label>
                 <Input
                   id="o-outTradeNo"
                   value={form.outTradeNo}
                   onChange={(e) => setForm({ ...form, outTradeNo: e.target.value })}
-                  placeholder="请输入订单号"
+                  placeholder={t('enterOrderNo')}
                 />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
-                <Label htmlFor="o-openId">openId</Label>
+                <Label htmlFor="o-openId">{t('openId')}</Label>
                 <Input
                   id="o-openId"
                   value={form.openId}
                   onChange={(e) => setForm({ ...form, openId: e.target.value })}
-                  placeholder="请输入openId"
+                  placeholder={t('enterOpenId')}
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="o-amount">金额</Label>
+                <Label htmlFor="o-amount">{t('amount')}</Label>
                 <Input
                   id="o-amount"
                   type="number"
                   step="0.01"
                   value={form.amount}
                   onChange={(e) => setForm({ ...form, amount: e.target.value })}
-                  placeholder="请输入金额"
+                  placeholder={t('enterAmount')}
                 />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
-                <Label htmlFor="o-productId">商品ID</Label>
+                <Label htmlFor="o-productId">{t('productId')}</Label>
                 <Input
                   id="o-productId"
                   value={form.productId}
                   onChange={(e) => setForm({ ...form, productId: e.target.value })}
-                  placeholder="请输入商品ID"
+                  placeholder={t('enterProductId')}
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="o-refundReason">退款原因</Label>
+                <Label htmlFor="o-refundReason">{t('refundReason')}</Label>
                 <Input
                   id="o-refundReason"
                   value={form.refundReason}
                   onChange={(e) => setForm({ ...form, refundReason: e.target.value })}
-                  placeholder="请输入退款原因"
+                  placeholder={t('enterRefundReason')}
                 />
               </div>
             </div>
@@ -582,11 +582,11 @@ export function OrdersTab({
                 onClick={closeDialog}
                 disabled={saveMut.isPending}
               >
-                取消
+                {t('cancel')}
               </Button>
               <Button type="submit" disabled={saveMut.isPending}>
                 {saveMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                确认
+                {t('confirm')}
               </Button>
             </DialogFooter>
           </form>

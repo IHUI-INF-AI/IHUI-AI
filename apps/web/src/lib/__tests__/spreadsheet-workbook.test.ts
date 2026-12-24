@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import * as XLSX from 'xlsx'
 import {
   buildGridMergeMaps,
+  cellRotationCss,
   computeAutoFitColumnWidths,
   computeAutoFitRowHeights,
   deleteSpreadsheetColumn,
@@ -184,6 +185,24 @@ describe('多格式表格读取模型', () => {
     expect(styleToCss(sheets[0]?.styles['A1']).paddingLeft).toBe('24px')
     expect(styleToCss(sheets[0]?.styles['A1'], true).paddingLeft).toBe('16pt')
     expect(styleToCss({ align: 'justify' }).textAlign).toBe('justify')
+  })
+
+  it('单元格文字旋转随 xlsx 写回还原并进入屏幕与打印样式', async () => {
+    const book = XLSX.utils.book_new()
+    XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([['倾斜', '水平']]), '样式')
+    const styled = await patchXlsxCellStyles(writeXlsx(book), [
+      { sheet: '样式', ref: 'A1', patch: { rotation: -45 } },
+      { sheet: '样式', ref: 'B1', patch: { rotation: 90 } },
+    ])
+    const { sheets } = await readSpreadsheetModel(styled.bytes!, 'xlsx')
+    expect(sheets[0]?.styles['A1']?.rotation).toBe(-45)
+    expect(sheets[0]?.styles['B1']?.rotation).toBe(90)
+    expect(cellRotationCss(sheets[0]?.styles['A1'])).toMatchObject({
+      display: 'inline-block',
+      transform: 'rotate(45deg)',
+    })
+    expect(cellRotationCss(sheets[0]?.styles['B1']).transform).toBe('rotate(-90deg)')
+    expect(cellRotationCss({ rotation: 0 })).toEqual({})
   })
 
   it('忽略只覆盖单个单元格的退化合并区域，避免合并写回失败', async () => {

@@ -11,6 +11,7 @@
  * 数据源 /api/admin/relay/alert-rules*(后端 6 端点已就绪,commit 6cc5a811c4d)。
  * 交互:立即评估返回 evaluated/triggered/skipped 并 toast;启用 Switch 即时 PATCH。
  */
+import { useTranslations } from 'next-intl'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatDate } from '@/lib/date-utils'
 import { makeOpenFormHandler, openEditFormDialog } from '@/lib/form-dialog'
@@ -68,22 +69,22 @@ interface AlertEvent {
   createdAt: string
 }
 
-const METRIC_LABEL: Record<string, string> = {
-  error_rate_1h: '近 1 小时失败率',
-  avg_latency_1h: '近 1 小时平均延迟(ms)',
-  failed_calls_24h: '近 24 小时失败调用数',
-  low_balance_keys: '低余额活跃 Key 数',
-  relay_key_pool_schedulable: '渠道 Key 池可调度数',
-  relay_account_schedulable: '账号池可调度账号数',
-  relay_account_zero_providers: '账号池零容量渠道数',
-  relay_account_max_failures: '启用账号最大连续失败次数',
-  unknown_cost_calls_24h: '近 24 小时缺成本留痕调用数',
-  negative_models_24h: '近 24 小时负毛利模型数',
-  refunded_calls_24h: '近 24 小时退款调用笔数',
-  unpriced_models_24h: '近 24 小时未定价活跃模型数',
+const METRIC_LABEL_KEY: Record<string, string> = {
+  error_rate_1h: 'mErrorRate',
+  avg_latency_1h: 'mAvgLatency',
+  failed_calls_24h: 'mFailedCalls',
+  low_balance_keys: 'mLowBalanceKeys',
+  relay_key_pool_schedulable: 'mKeyPoolSchedulable',
+  relay_account_schedulable: 'mAccountSchedulable',
+  relay_account_zero_providers: 'mAccountZeroProviders',
+  relay_account_max_failures: 'mAccountMaxFailures',
+  unknown_cost_calls_24h: 'mUnknownCostCalls',
+  negative_models_24h: 'mNegativeModels',
+  refunded_calls_24h: 'mRefundedCalls',
+  unpriced_models_24h: 'mUnpricedModels',
 }
 
-const METRIC_OPTIONS = Object.entries(METRIC_LABEL).map(([value, label]) => ({ value, label }))
+const METRIC_OPTIONS = Object.entries(METRIC_LABEL_KEY).map(([value, labelKey]) => ({ value, labelKey }))
 
 const emptyForm = {
   name: '',
@@ -95,6 +96,7 @@ const emptyForm = {
 }
 
 export default function AlertRulesPage() {
+  const translate = useTranslations('admin.alertRules')
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   const qc = useQueryClient()
   const { snapshot, refresh } = useRelayOpsWs()
@@ -165,8 +167,8 @@ export default function AlertRulesPage() {
         close: () => setDialogOpen(false),
         edited: Boolean(editing),
         toast,
-        updatedText: '规则已更新',
-        createdText: '规则已创建',
+        updatedText: translate('updated'),
+        createdText: translate('created'),
       }),
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
@@ -178,7 +180,7 @@ export default function AlertRulesPage() {
     },
     onSuccess: () => {
       invalidate()
-      toast.success('规则已删除')
+      toast.success(translate('deleted'))
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
@@ -206,7 +208,7 @@ export default function AlertRulesPage() {
     onSuccess: (d) => {
       invalidate()
       toast.success(
-        `评估 ${d.evaluated} 条,触发 ${d.triggered} 条,冷却跳过 ${d.skippedCooldown} 条`,
+        translate('evaluated', { evaluated: d.evaluated, triggered: d.triggered, skipped: d.skippedCooldown }),
       )
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
@@ -238,11 +240,11 @@ export default function AlertRulesPage() {
   const busy = saveMut.isPending || deleteMut.isPending || toggleMut.isPending
 
   const ruleColumns: Column<AlertRule>[] = [
-    { key: 'name', title: '规则名', render: (rule) => <TruncatedText value={rule.name} /> },
-    { key: 'metric', title: '指标', render: (rule) => METRIC_LABEL[rule.metric] ?? rule.metric },
+    { key: 'name', title: translate('colRuleName'), render: (rule) => <TruncatedText value={rule.name} /> },
+    { key: 'metric', title: translate('colMetric'), render: (rule) => METRIC_LABEL_KEY[rule.metric] ? translate(METRIC_LABEL_KEY[rule.metric]) : rule.metric },
     {
       key: 'condition',
-      title: '条件',
+      title: translate('colCondition'),
       render: (rule) => (
         <span className="tabular-nums">
           {rule.comparison === 'gt' ? '>' : '<'} {Number(rule.threshold)}
@@ -251,28 +253,28 @@ export default function AlertRulesPage() {
     },
     {
       key: 'cooldown',
-      title: '冷却',
-      render: (rule) => <span className="tabular-nums">{rule.cooldownMinutes} 分钟</span>,
+      title: translate('colCooldown'),
+      render: (rule) => <span className="tabular-nums">{translate('cooldownMinutes', { count: rule.cooldownMinutes })}</span>,
     },
     {
       key: 'enabled',
-      title: '启用',
+      title: translate('colEnabled'),
       render: (rule) => (
         <Switch
           checked={rule.enabled}
           onCheckedChange={(v) => toggleMut.mutate({ id: rule.id, enabled: v })}
           disabled={busy}
-          aria-label={`启用 ${rule.name}`}
+          aria-label={translate('enableAria', { name: rule.name })}
         />
       ),
     },
     {
       key: 'action',
-      title: '操作',
+      title: translate('colActions'),
       render: (rule) => (
         <div className="flex gap-1">
           <Button size="xs" variant="outline" onClick={() => openEdit(rule)}>
-            <span>编辑</span>
+            <span>{translate('edit')}</span>
           </Button>
           <RowDeleteButton
             size="xs"
@@ -280,8 +282,8 @@ export default function AlertRulesPage() {
             disabled={busy}
             onClick={() => {
               void confirm({
-                title: '确认删除规则',
-                description: `确认删除「${rule.name}」?`,
+                title: translate('confirmDeleteTitle'),
+                description: translate('confirmDeleteDesc', { name: rule.name }),
                 variant: 'destructive',
               }).then((ok) => {
                 if (ok) deleteMut.mutate(rule.id)
@@ -299,23 +301,23 @@ export default function AlertRulesPage() {
   const eventColumns: Column<AlertEvent>[] = [
     {
       key: 'ruleName',
-      title: '规则',
+      title: translate('colRule'),
       render: (ev) => <span className="font-medium">{ev.ruleName}</span>,
     },
-    { key: 'message', title: '消息', render: (ev) => <TruncatedText value={ev.message} /> },
+    { key: 'message', title: translate('colMessage'), render: (ev) => <TruncatedText value={ev.message} /> },
     {
       key: 'observed',
-      title: '观测/阈值',
+      title: translate('colObserved'),
       render: (ev) => (
         <span className="tabular-nums">
           {Number(ev.observedValue)} / {Number(ev.threshold)}
         </span>
       ),
     },
-    { key: 'pushStatus', title: '推送', render: (ev) => ev.pushStatus },
+    { key: 'pushStatus', title: translate('colPush'), render: (ev) => ev.pushStatus },
     {
       key: 'createdAt',
-      title: '时间',
+      title: translate('colTime'),
       render: (ev) => (
         <span className="text-muted-foreground">{formatDate(new Date(ev.createdAt))}</span>
       ),
@@ -330,8 +332,8 @@ export default function AlertRulesPage() {
           iconClassName="h-5 w-5"
           iconAriaHidden
           titleClassName="flex items-center gap-2"
-          title="告警规则引擎"
-          subtitle="自定义指标阈值,每 5 分钟自动评估,触发即推送并记录事件流。"
+          title={translate('title')}
+          subtitle={translate('subtitle')}
         />
         <div className="flex gap-2">
           <Button
@@ -345,11 +347,11 @@ export default function AlertRulesPage() {
             ) : (
               <RefreshCw className="h-4 w-4" aria-hidden />
             )}
-            <span>立即评估</span>
+            <span>{translate('evaluateNow')}</span>
           </Button>
           <Button size="sm" onClick={openCreate}>
             <Plus className="h-4 w-4" aria-hidden />
-            <span>新建规则</span>
+            <span>{translate('newRule')}</span>
           </Button>
         </div>
       </div>
@@ -361,38 +363,38 @@ export default function AlertRulesPage() {
         loading={rulesQ.isLoading}
         loadingRows={6}
         emptyState={
-          <span className="text-muted-foreground">暂无规则，点击「新建规则」创建第一条告警</span>
+          <span className="text-muted-foreground">{translate('noRules')}</span>
         }
       />
 
-      <h2 className="pt-2 text-base font-medium">最近告警事件</h2>
+      <h2 className="pt-2 text-base font-medium">{translate('recentEvents')}</h2>
       <DataTable
         columns={eventColumns}
         data={eventsQ.data ?? []}
         rowKey={(ev) => ev.id}
         loading={eventsQ.isLoading}
         loadingRows={4}
-        emptyState={<span className="text-muted-foreground">暂无告警事件</span>}
+        emptyState={<span className="text-muted-foreground">{translate('noEvents')}</span>}
       />
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{editing ? '编辑告警规则' : '新建告警规则'}</DialogTitle>
+            <DialogTitle>{editing ? translate('editTitle') : translate('createTitle')}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <Label htmlFor="alert-name">规则名</Label>
+              <Label htmlFor="alert-name">{translate('nameLabel')}</Label>
               <Input
                 id="alert-name"
                 value={form.name}
                 onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                placeholder="如:近 1 小时失败率超 5%"
+                placeholder={translate('namePlaceholder')}
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label>指标</Label>
+                <Label>{translate('metricLabel')}</Label>
                 <Select
                   value={form.metric}
                   onValueChange={(v) => setForm((f) => ({ ...f, metric: v }))}
@@ -403,14 +405,14 @@ export default function AlertRulesPage() {
                   <SelectContent>
                     {METRIC_OPTIONS.map((o) => (
                       <SelectItem key={o.value} value={o.value}>
-                        {o.label}
+                        {translate(o.labelKey)}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label>条件</Label>
+                <Label>{translate('conditionLabel')}</Label>
                 <Select
                   value={form.comparison}
                   onValueChange={(v) => setForm((f) => ({ ...f, comparison: v }))}
@@ -419,15 +421,15 @@ export default function AlertRulesPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="gt">超过阈值</SelectItem>
-                    <SelectItem value="lt">低于阈值</SelectItem>
+                    <SelectItem value="gt">{translate('gt')}</SelectItem>
+                    <SelectItem value="lt">{translate('lt')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="alert-threshold">阈值</Label>
+                <Label htmlFor="alert-threshold">{translate('thresholdLabel')}</Label>
                 <Input
                   id="alert-threshold"
                   inputMode="decimal"
@@ -436,7 +438,7 @@ export default function AlertRulesPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="alert-cooldown">冷却(分钟)</Label>
+                <Label htmlFor="alert-cooldown">{translate('cooldownLabel')}</Label>
                 <Input
                   id="alert-cooldown"
                   inputMode="numeric"
@@ -448,7 +450,7 @@ export default function AlertRulesPage() {
               </div>
             </div>
             <div className="flex items-center justify-between">
-              <Label htmlFor="alert-enabled">启用</Label>
+              <Label htmlFor="alert-enabled">{translate('enabledLabel')}</Label>
               <Switch
                 id="alert-enabled"
                 checked={form.enabled}
@@ -462,11 +464,11 @@ export default function AlertRulesPage() {
               onClick={() => setDialogOpen(false)}
               disabled={saveMut.isPending}
             >
-              <span>取消</span>
+              <span>{translate('cancel')}</span>
             </Button>
             <Button onClick={() => saveMut.mutate()} disabled={saveMut.isPending}>
               {saveMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
-              <span>保存</span>
+              <span>{translate('save')}</span>
             </Button>
           </DialogFooter>
         </DialogContent>

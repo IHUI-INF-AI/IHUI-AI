@@ -5,7 +5,7 @@
 import type * as XlsxTypes from 'xlsx'
 import { loadXlsx, xlsxColumnRef } from '@/components/media/office-preview-helpers'
 import { isSpreadsheetEditExt } from './file-preview-kind'
-import { classifyCellInput, type XlsxCellInput } from './xlsx-revision'
+import { classifyCellInput, decodeXlsxTextRotation, type XlsxCellInput } from './xlsx-revision'
 import type {
   XlsxBorderLineStyle,
   XlsxBorderSide,
@@ -31,6 +31,8 @@ export interface SpreadsheetCellStyle {
   readonly wrap?: boolean
   /** 单元格文字缩进级别（0–3）。 */
   readonly indent?: number
+  /** 单元格文字旋转角度（-90–90 度，正数逆时针）。 */
+  readonly rotation?: number
   readonly numFmt?: string
   readonly borders?: XlsxBorderSides
 }
@@ -58,6 +60,8 @@ export interface SpreadsheetSheetModel {
   readonly hiddenCols?: readonly number[]
   /** 工作表是否开启保护。 */
   readonly protected?: boolean
+  /** 工作表标签颜色（#RRGGBB）。 */
+  readonly tabColor?: string
   /** 条件格式高亮规则。 */
   readonly conditionalFormats?: readonly XlsxConditionalRule[]
   /** 数据验证规则。 */
@@ -221,6 +225,8 @@ function styleFromSheetCell(cell: XlsxTypes.CellObject | undefined): Spreadsheet
   if (typeof raw?.alignment?.indent === 'number' && raw.alignment.indent > 0) {
     style.indent = Math.max(1, Math.min(3, Math.round(raw.alignment.indent)))
   }
+  const rotation = decodeXlsxTextRotation(raw?.alignment?.textRotation)
+  if (rotation !== undefined) style.rotation = rotation
   if (typeof cell.z === 'string' && cell.z.trim().length > 0 && cell.z !== 'General') {
     style.numFmt = cell.z
   }
@@ -386,6 +392,8 @@ function parseXlsxStylesXml(stylesXml: string): SpreadsheetCellStyle[] {
       if (Number.isFinite(indent) && indent > 0) {
         style.indent = Math.max(1, Math.min(3, Math.round(indent)))
       }
+      const rotation = decodeXlsxTextRotation(xmlAttr(alignmentTag, 'textRotation'))
+      if (rotation !== undefined) style.rotation = rotation
     }
     if (Number.isFinite(numFmtId) && numFmtId > 0) {
       const code = numFmts.get(numFmtId) ?? BUILTIN_NUM_FMT[numFmtId]
@@ -485,6 +493,7 @@ interface XlsxSheetFeatures {
   readonly hiddenRows?: readonly number[]
   readonly hiddenCols?: readonly number[]
   readonly protected?: boolean
+  readonly tabColor?: string
   readonly conditionalFormats?: readonly XlsxConditionalRule[]
   readonly dataValidations?: readonly XlsxDataValidationRule[]
   readonly hyperlinks?: Readonly<Record<string, string>>
@@ -709,6 +718,11 @@ async function readXlsxSheetFeaturesBySheet(
       const protectionFlag = protectionMatch
         ? !['0', 'false'].includes((xmlAttr(protectionMatch[0], 'sheet') ?? '1').toLowerCase())
         : false
+      const sheetPrBlock = /<sheetPr\b[^>]*>([\s\S]*?)<\/sheetPr>/.exec(sheetXml)?.[1] ?? ''
+      const tabColorMatch = /<tabColor\b[^>]*\brgb="(?:[0-9A-Fa-f]{2})?([0-9A-Fa-f]{6})"/.exec(
+        sheetPrBlock,
+      )
+      const tabColor = tabColorMatch ? `#${tabColorMatch[1]!.toUpperCase()}` : undefined
       const conditionalFormats = parseConditionalFormats(sheetXml, palette)
       const dataValidations = parseDataValidations(sheetXml)
       const hyperlinks: Record<string, string> = {}
@@ -737,6 +751,7 @@ async function readXlsxSheetFeaturesBySheet(
         hiddenRows.length > 0 ||
         hiddenCols.length > 0 ||
         protectionFlag ||
+        tabColor ||
         conditionalFormats.length > 0 ||
         dataValidations.length > 0 ||
         Object.keys(hyperlinks).length > 0
@@ -752,6 +767,7 @@ async function readXlsxSheetFeaturesBySheet(
             ? { hiddenCols: [...new Set(hiddenCols)].sort((a, b) => a - b) }
             : {}),
           ...(protectionFlag ? { protected: true } : {}),
+          ...(tabColor ? { tabColor } : {}),
           ...(conditionalFormats.length > 0 ? { conditionalFormats } : {}),
           ...(dataValidations.length > 0 ? { dataValidations } : {}),
           ...(Object.keys(hyperlinks).length > 0 ? { hyperlinks } : {}),
@@ -915,6 +931,7 @@ export async function readSpreadsheetModel(
           ...(features?.hiddenRows ? { hiddenRows: features.hiddenRows } : {}),
           ...(features?.hiddenCols ? { hiddenCols: features.hiddenCols } : {}),
           ...(features?.protected ? { protected: true } : {}),
+          ...(features?.tabColor ? { tabColor: features.tabColor } : {}),
           ...(features?.conditionalFormats
             ? { conditionalFormats: features.conditionalFormats }
             : {}),
@@ -1089,6 +1106,18 @@ export function styleToCss(
   if (style.borders?.bottom) css.borderBottom = cssBorderOf(style.borders.bottom)
   if (style.borders?.left) css.borderLeft = cssBorderOf(style.borders.left)
   return css
+}
+
+/** 单元格文字旋转样式：仅作用于文字容器，避免连带旋转单元格边框。 */
+export function cellRotationCss(
+  style: SpreadsheetCellStyle | undefined,
+): Record<string, string | number> {
+  if (!style?.rotation) return {}
+  return {
+    display: 'inline-block',
+    transform: `rotate(${-style.rotation}deg)`,
+    transformOrigin: 'center',
+  }
 }
 
 export function formatNumberForStyle(raw: string, style: SpreadsheetCellStyle | undefined): string {
