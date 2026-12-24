@@ -45,12 +45,12 @@ const userColumns: ColumnDef<AdminUser>[] = [
 ]
 
 // 默认排序选项 → SortingState 映射(空值回落到 storedOrder 手动拖拽排序)
-const USER_SORT_OPTIONS: { value: string; label: string; state: SortingState }[] = [
-  { value: '', label: '默认(手动排序)', state: [] },
-  { value: 'createdAt-desc', label: '最新注册', state: [{ id: 'createdAt', desc: true }] },
-  { value: 'createdAt-asc', label: '最早注册', state: [{ id: 'createdAt', desc: false }] },
-  { value: 'nickname-asc', label: '昵称 A-Z', state: [{ id: 'nickname', desc: false }] },
-  { value: 'nickname-desc', label: '昵称 Z-A', state: [{ id: 'nickname', desc: true }] },
+const USER_SORT_OPTIONS: { value: string; labelKey: string; state: SortingState }[] = [
+  { value: '', labelKey: 'sortDefault', state: [] },
+  { value: 'createdAt-desc', labelKey: 'sortNewest', state: [{ id: 'createdAt', desc: true }] },
+  { value: 'createdAt-asc', labelKey: 'sortOldest', state: [{ id: 'createdAt', desc: false }] },
+  { value: 'nickname-asc', labelKey: 'sortNickAZ', state: [{ id: 'nickname', desc: false }] },
+  { value: 'nickname-desc', labelKey: 'sortNickZA', state: [{ id: 'nickname', desc: true }] },
 ]
 
 const EMPTY_FORM: CreateUserForm = { nickname: '', phone: '', email: '', password: '' }
@@ -208,15 +208,15 @@ export default function AdminUsersPage() {
   }
   const handleCreateSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!createForm.nickname.trim()) return toast.error('请输入昵称')
+    if (!createForm.nickname.trim()) return toast.error(t('nicknameRequired'))
     if (!createForm.phone.trim() && !createForm.email.trim())
-      return toast.error('手机号和邮箱至少填一个')
+      return toast.error(t('contactRequired'))
     const phone = createForm.phone.trim()
     if (phone) {
       const normalized = phone.replace(/^\+86/, '')
-      if (!/^1[3-9]\d{9}$/.test(normalized)) return toast.error('手机号格式不正确')
+      if (!/^1[3-9]\d{9}$/.test(normalized)) return toast.error(t('phoneInvalid'))
     }
-    if (createForm.password.length < 6) return toast.error('密码至少 6 位')
+    if (createForm.password.length < 6) return toast.error(t('passwordMin'))
     const body: { nickname: string; phone?: string; email?: string; password: string } = {
       nickname: createForm.nickname.trim(),
       password: createForm.password,
@@ -242,7 +242,7 @@ export default function AdminUsersPage() {
   const handleAvatarUploaded = (u: AdminUser) => {
     setDetailUser(u)
     invalidateUsers()
-    toast.success('头像已更新')
+    toast.success(t('avatarUpdated'))
   }
   const handleDeptChange = (userId: string, deptId: number | null) =>
     patchMut.mutate(
@@ -299,16 +299,16 @@ export default function AdminUsersPage() {
 
           <div className="flex items-center gap-2 text-body">
             <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
-            <span className="text-muted-foreground">默认排序</span>
+            <span className="text-muted-foreground">{t('defaultSortLabel')}</span>
             <NativeSelect
               value={userSortValue}
               onChange={(e) => onUserSortChange(e.target.value)}
               className={selectClass}
-              aria-label="默认排序"
+              aria-label={t('defaultSortLabel')}
             >
               {USER_SORT_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
-                  {opt.label}
+                  {t(opt.labelKey)}
                 </option>
               ))}
             </NativeSelect>

@@ -6827,7 +6827,18 @@
       "uploadAvatar": "アバターをアップロード",
       "uploadAvatarHint": "JPG/PNG対応、最大2MB",
       "userDetail": "ユーザー",
-      "view": "テーブル"
+      "view": "テーブル",
+      "sortDefault": "既定(手動並び替え)",
+      "sortNewest": "登録が新しい順",
+      "sortOldest": "登録が古い順",
+      "sortNickAZ": "ニックネーム A-Z",
+      "sortNickZA": "ニックネーム Z-A",
+      "nicknameRequired": "ニックネームを入力してください",
+      "contactRequired": "携帯番号かメールを少なくとも一つ入力してください",
+      "phoneInvalid": "携帯番号の形式が正しくありません",
+      "passwordMin": "パスワードは 6 文字以上にしてください",
+      "avatarUpdated": "アバターを更新しました",
+      "defaultSortLabel": "既定の並び替え"
     },
     "videoLogs": {
       "colDuration": "視聴時間",

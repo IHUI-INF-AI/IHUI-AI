@@ -6827,7 +6827,18 @@
       "uploadAvatar": "아바타 업로드",
       "uploadAvatarHint": "JPG/PNG 지원, 최대 2MB",
       "userDetail": "사용자 상세",
-      "view": "보기"
+      "view": "보기",
+      "sortDefault": "기본(수동 정렬)",
+      "sortNewest": "최신 가입",
+      "sortOldest": "오래된 가입",
+      "sortNickAZ": "닉네임 A-Z",
+      "sortNickZA": "닉네임 Z-A",
+      "nicknameRequired": "닉네임을 입력하세요",
+      "contactRequired": "휴대폰 또는 이메일 중 하나는 입력하세요",
+      "phoneInvalid": "휴대폰 번호 형식이 올바르지 않습니다",
+      "passwordMin": "비밀번호는 6자 이상이어야 합니다",
+      "avatarUpdated": "아바타가 업데이트되었습니다",
+      "defaultSortLabel": "기본 정렬"
     },
     "videoLogs": {
       "colDuration": "시청 시간",

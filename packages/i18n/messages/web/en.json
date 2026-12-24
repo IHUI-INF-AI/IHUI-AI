@@ -6797,7 +6797,18 @@
       "uploadAvatar": "Upload Avatar",
       "uploadAvatarHint": "JPG/PNG, max 2MB",
       "userDetail": "User Detail",
-      "view": "View"
+      "view": "View",
+      "sortDefault": "Default (manual order)",
+      "sortNewest": "Newest registered",
+      "sortOldest": "Oldest registered",
+      "sortNickAZ": "Nickname A-Z",
+      "sortNickZA": "Nickname Z-A",
+      "nicknameRequired": "Enter a nickname",
+      "contactRequired": "Enter at least a phone or email",
+      "phoneInvalid": "Invalid phone number format",
+      "passwordMin": "Password must be at least 6 characters",
+      "avatarUpdated": "Avatar updated",
+      "defaultSortLabel": "Default Sort"
     },
     "videoLogs": {
       "colDuration": "Duration",
