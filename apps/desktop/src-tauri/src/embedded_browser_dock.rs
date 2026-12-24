@@ -3934,59 +3934,161 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
           return { next: function () { return i < count ? { value: getItem(i++), done: false } : { value: undefined, done: true }; } };
         };
       };
+      const mimeProto = (window.MimeType && window.MimeType.prototype) ? window.MimeType.prototype : null;
+      const pluginProto = (window.Plugin && window.Plugin.prototype) ? window.Plugin.prototype : null;
+      const pluginArrayProto = (window.PluginArray && window.PluginArray.prototype) ? window.PluginArray.prototype : null;
+      const mimeArrayProto = (window.MimeTypeArray && window.MimeTypeArray.prototype) ? window.MimeTypeArray.prototype : null;
+      const mimeStore = new WeakMap();
+      const pluginStore = new WeakMap();
+      const pluginArrayStore = new WeakMap();
+      const mimeArrayStore = new WeakMap();
+      const patchGetter = function (proto, field, read) {
+        if (!proto) return;
+        try {
+          const desc = Object.getOwnPropertyDescriptor(proto, field);
+          const origGet = desc && typeof desc.get === 'function' ? desc.get : null;
+          const getter = function () {
+            const value = read(this);
+            if (value !== undefined) return value;
+            return origGet ? origGet.call(this) : undefined;
+          };
+          Object.defineProperty(proto, field, { get: getter, enumerable: desc ? !!desc.enumerable : true, configurable: true });
+        } catch (e) {}
+      };
+      const patchMethod = function (proto, key, read, fallback) {
+        if (!proto) return;
+        try {
+          const orig = typeof proto[key] === 'function' ? proto[key] : null;
+          const method = function () {
+            const owner = read(this);
+            if (owner) return fallback.apply(null, [owner].concat(Array.prototype.slice.call(arguments)));
+            return orig ? orig.apply(this, arguments) : undefined;
+          };
+          Object.defineProperty(proto, key, { value: method, writable: true, configurable: true, enumerable: false });
+        } catch (e) {}
+      };
+      if (!__ihuiGuard['__ihuiPluginObjectsPatched']) {
+        __ihuiGuard['__ihuiPluginObjectsPatched'] = true;
+        if (mimeProto) {
+          ['type', 'suffixes', 'description', 'enabledPlugin'].forEach(function (field) {
+            patchGetter(mimeProto, field, function (self) {
+              const values = mimeStore.get(self);
+              return values ? values[field] : undefined;
+            });
+          });
+          try {
+            const origToJSON = typeof mimeProto.toJSON === 'function' ? mimeProto.toJSON : null;
+            const toJSON = function () {
+              const values = mimeStore.get(this);
+              if (values) return { type: values.type, suffixes: values.suffixes, description: values.description, enabledPlugin: values.enabledPlugin };
+              return origToJSON ? origToJSON.call(this) : {};
+            };
+            Object.defineProperty(mimeProto, 'toJSON', { value: toJSON, writable: true, configurable: true });
+          } catch (e) {}
+        }
+        if (pluginProto) {
+          patchGetter(pluginProto, 'name', function (self) { const v = pluginStore.get(self); return v ? v.name : undefined; });
+          patchGetter(pluginProto, 'filename', function (self) { const v = pluginStore.get(self); return v ? v.filename : undefined; });
+          patchGetter(pluginProto, 'description', function (self) { const v = pluginStore.get(self); return v ? v.description : undefined; });
+          patchGetter(pluginProto, 'length', function (self) { const v = pluginStore.get(self); return v ? v.mimes.length : undefined; });
+          patchMethod(pluginProto, 'item', function (self) { return pluginStore.get(self); }, function (values, index) { return values.mimes[index] || null; });
+          patchMethod(pluginProto, 'namedItem', function (self) { return pluginStore.get(self); }, function (values, name) {
+            const key = String(name);
+            for (let i = 0; i < values.mimes.length; i++) if (values.mimes[i].type === key) return values.mimes[i];
+            return null;
+          });
+          try {
+            const origIter = pluginProto[Symbol.iterator];
+            const iter = function () {
+              const values = pluginStore.get(this);
+              if (values) return iteratorOf(function (i) { return values.mimes[i]; }, values.mimes.length)();
+              return typeof origIter === 'function' ? origIter.call(this) : undefined;
+            };
+            Object.defineProperty(pluginProto, Symbol.iterator, { value: iter, writable: true, configurable: true });
+          } catch (e) {}
+        }
+        if (pluginArrayProto) {
+          patchGetter(pluginArrayProto, 'length', function (self) { const v = pluginArrayStore.get(self); return v ? v.plugins.length : undefined; });
+          patchMethod(pluginArrayProto, 'item', function (self) { return pluginArrayStore.get(self); }, function (values, index) { return values.plugins[index] || null; });
+          patchMethod(pluginArrayProto, 'namedItem', function (self) { return pluginArrayStore.get(self); }, function (values, name) {
+            const key = String(name);
+            for (let i = 0; i < values.plugins.length; i++) if (values.plugins[i].name === key) return values.plugins[i];
+            return null;
+          });
+          patchMethod(pluginArrayProto, 'refresh', function (self) { return pluginArrayStore.get(self); }, function () {});
+          try {
+            const origIter = pluginArrayProto[Symbol.iterator];
+            const iter = function () {
+              const values = pluginArrayStore.get(this);
+              if (values) return iteratorOf(function (i) { return values.plugins[i]; }, values.plugins.length)();
+              return typeof origIter === 'function' ? origIter.call(this) : undefined;
+            };
+            Object.defineProperty(pluginArrayProto, Symbol.iterator, { value: iter, writable: true, configurable: true });
+          } catch (e) {}
+        }
+        if (mimeArrayProto) {
+          patchGetter(mimeArrayProto, 'length', function (self) { const v = mimeArrayStore.get(self); return v ? v.mimes.length : undefined; });
+          patchMethod(mimeArrayProto, 'item', function (self) { return mimeArrayStore.get(self); }, function (values, index) { return values.mimes[index] || null; });
+          patchMethod(mimeArrayProto, 'namedItem', function (self) { return mimeArrayStore.get(self); }, function (values, name) {
+            const key = String(name);
+            for (let i = 0; i < values.mimes.length; i++) if (values.mimes[i].type === key) return values.mimes[i];
+            return null;
+          });
+          try {
+            const origIter = mimeArrayProto[Symbol.iterator];
+            const iter = function () {
+              const values = mimeArrayStore.get(this);
+              if (values) return iteratorOf(function (i) { return values.mimes[i]; }, values.mimes.length)();
+              return typeof origIter === 'function' ? origIter.call(this) : undefined;
+            };
+            Object.defineProperty(mimeArrayProto, Symbol.iterator, { value: iter, writable: true, configurable: true });
+          } catch (e) {}
+        }
+      }
       const makeMime = function (type, plugin) {
-        return { description: 'Portable Document Format', suffixes: 'pdf', type: type, enabledPlugin: plugin };
+        if (!mimeProto) return { description: 'Portable Document Format', suffixes: 'pdf', type: type, enabledPlugin: plugin };
+        const mime = Object.create(mimeProto);
+        mimeStore.set(mime, { description: 'Portable Document Format', suffixes: 'pdf', type: type, enabledPlugin: plugin });
+        return mime;
       };
       const makePlugin = function (name) {
-        const plugin = { name: name, filename: 'internal-pdf-viewer', description: 'Portable Document Format' };
+        const plugin = pluginProto ? Object.create(pluginProto) : { name: name, filename: 'internal-pdf-viewer', description: 'Portable Document Format' };
         const m1 = makeMime('application/pdf', plugin);
         const m2 = makeMime('text/pdf', plugin);
         const mimes = [m1, m2];
-        Object.defineProperty(plugin, 'length', { value: 2, configurable: true });
+        if (pluginProto) {
+          pluginStore.set(plugin, { name: name, filename: 'internal-pdf-viewer', description: 'Portable Document Format', mimes: mimes });
+        } else {
+          Object.defineProperty(plugin, 'length', { value: 2, configurable: true });
+          plugin.item = function (i) { return mimes[i] || null; };
+          plugin.namedItem = function (n) { const key = String(n); for (let i = 0; i < mimes.length; i++) if (mimes[i].type === key) return mimes[i]; return null; };
+          plugin[Symbol.iterator] = iteratorOf(function (i) { return mimes[i]; }, mimes.length);
+        }
         Object.defineProperty(plugin, 0, { value: m1, enumerable: true, configurable: true });
         Object.defineProperty(plugin, 1, { value: m2, enumerable: true, configurable: true });
-        plugin.item = function (i) { return mimes[i] || null; };
-        plugin.namedItem = function (n) {
-          const key = String(n);
-          for (let i = 0; i < mimes.length; i++) if (mimes[i].type === key) return mimes[i];
-          return null;
-        };
-        plugin[Symbol.iterator] = iteratorOf(function (i) { return mimes[i]; }, mimes.length);
         return plugin;
       };
       const plugins = pluginNames.map(makePlugin);
-      const pluginProto = window.PluginArray && window.PluginArray.prototype;
-      const pluginList = pluginProto ? Object.create(pluginProto) : {};
-      const pluginNamed = Object.create(null);
-      for (let i = 0; i < plugins.length; i++) {
-        Object.defineProperty(pluginList, i, { value: plugins[i], enumerable: true, configurable: true });
-        pluginNamed[plugins[i].name] = plugins[i];
+      const pluginList = pluginArrayProto ? Object.create(pluginArrayProto) : {};
+      for (let i = 0; i < plugins.length; i++) Object.defineProperty(pluginList, i, { value: plugins[i], enumerable: true, configurable: true });
+      if (pluginArrayProto) pluginArrayStore.set(pluginList, { plugins: plugins });
+      else {
+        Object.defineProperty(pluginList, 'length', { value: plugins.length, configurable: true });
+        pluginList.item = function (i) { return plugins[i] || null; };
+        pluginList.namedItem = function (n) { const key = String(n); for (let i = 0; i < plugins.length; i++) if (plugins[i].name === key) return plugins[i]; return null; };
+        pluginList.refresh = function () {};
+        pluginList[Symbol.iterator] = iteratorOf(function (i) { return plugins[i]; }, plugins.length);
       }
-      Object.defineProperty(pluginList, 'length', { value: plugins.length, configurable: true });
-      pluginList.item = function (i) { return plugins[i] || null; };
-      pluginList.namedItem = function (n) {
-        const key = String(n);
-        return Object.prototype.hasOwnProperty.call(pluginNamed, key) ? pluginNamed[key] : null;
-      };
-      pluginList.refresh = function () {};
-      pluginList[Symbol.iterator] = iteratorOf(function (i) { return plugins[i]; }, plugins.length);
-
       const mimeEntries = plugins.length ? [plugins[0].item(0), plugins[0].item(1)] : [];
-      const mimeProto = window.MimeTypeArray && window.MimeTypeArray.prototype;
-      const mimeList = mimeProto ? Object.create(mimeProto) : {};
-      const mimeNamed = Object.create(null);
-      for (let i = 0; i < mimeEntries.length; i++) {
-        Object.defineProperty(mimeList, i, { value: mimeEntries[i], enumerable: true, configurable: true });
-        mimeNamed[mimeEntries[i].type] = mimeEntries[i];
+      const mimeList = mimeArrayProto ? Object.create(mimeArrayProto) : {};
+      for (let i = 0; i < mimeEntries.length; i++) Object.defineProperty(mimeList, i, { value: mimeEntries[i], enumerable: true, configurable: true });
+      if (mimeArrayProto) mimeArrayStore.set(mimeList, { mimes: mimeEntries });
+      else {
+        Object.defineProperty(mimeList, 'length', { value: mimeEntries.length, configurable: true });
+        mimeList.item = function (i) { return mimeEntries[i] || null; };
+        mimeList.namedItem = function (n) { const key = String(n); for (let i = 0; i < mimeEntries.length; i++) if (mimeEntries[i].type === key) return mimeEntries[i]; return null; };
+        mimeList[Symbol.iterator] = iteratorOf(function (i) { return mimeEntries[i]; }, mimeEntries.length);
       }
-      Object.defineProperty(mimeList, 'length', { value: mimeEntries.length, configurable: true });
-      mimeList.item = function (i) { return mimeEntries[i] || null; };
-      mimeList.namedItem = function (n) {
-        const key = String(n);
-        return Object.prototype.hasOwnProperty.call(mimeNamed, key) ? mimeNamed[key] : null;
-      };
-      mimeList[Symbol.iterator] = iteratorOf(function (i) { return mimeEntries[i]; }, mimeEntries.length);
-
       defNav('plugins', function () { return pluginList; });
       defNav('mimeTypes', function () { return mimeList; });
       defNav('pdfViewerEnabled', function () { return PLUGINS === 'pdf'; });
@@ -17758,6 +17860,18 @@ mod tests {
         assert!(js.contains("Object.defineProperty(mdiProto, 'toJSON', { value: toJSON, writable: true, configurable: true });"));
         assert!(js.contains("Object.defineProperty(target, 'enumerateDevices'"));
         assert!(js.contains("devicesProtoPatched = patchDevices(MediaDevices.prototype)"));
+        assert!(js.contains("__ihuiPluginObjectsPatched"));
+        assert!(js.contains("const mimeStore = new WeakMap();"));
+        assert!(js.contains("const pluginStore = new WeakMap();"));
+        assert!(js.contains("const pluginArrayStore = new WeakMap();"));
+        assert!(js.contains("const mimeArrayStore = new WeakMap();"));
+        assert!(js.contains("Object.defineProperty(pluginProto, field, { get: getter"));
+        assert!(js.contains("Object.defineProperty(pluginArrayProto, key, { value: method"));
+        assert!(js.contains("const mime = Object.create(mimeProto);"));
+        assert!(js.contains("const plugin = pluginProto ? Object.create(pluginProto)"));
+        assert!(js.contains("const pluginList = pluginArrayProto ? Object.create(pluginArrayProto) : {};"));
+        assert!(js.contains("const mimeList = mimeArrayProto ? Object.create(mimeArrayProto) : {};"));
+        assert!(js.contains("if (pluginArrayProto) pluginArrayStore.set(pluginList, { plugins: plugins });"));
         assert!(js.contains("patchUserMedia"));
         assert!(js.contains("makeSyntheticStream"));
         assert!(js.contains("captureStream"));
