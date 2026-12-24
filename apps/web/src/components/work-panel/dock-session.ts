@@ -73,7 +73,7 @@ export function persistDockSessionEntries(
 export function prioritizeActiveSessionEntry(entries: DockSessionEntry[]): DockSessionEntry[] {
   const activeIndex = entries.findIndex((e) => e.active)
   if (activeIndex <= 0) return entries
-  return [entries[activeIndex], ...entries.slice(0, activeIndex), ...entries.slice(activeIndex + 1)]
+  return [entries[activeIndex]!, ...entries.slice(0, activeIndex), ...entries.slice(activeIndex + 1)]
 }
 
 /** 计算本次要补回的会话：跳过已存在 URL，并受“停靠标签上限”约束。 */
