@@ -11110,6 +11110,28 @@
       "all": "すべて",
       "total": "合計 {count} 件",
       "empty": "メッセージ履歴がありません"
+    },
+    "capacityPage": {
+      "noData": "データがありません",
+      "title": "容量と推移",
+      "subtitle": "Key プール容量の集計と増加・呼び出し推移。実測集計で容量計画を支援します。",
+      "last7": "直近 7 日",
+      "last14": "直近 14 日",
+      "last30": "直近 30 日",
+      "refresh": "更新",
+      "loading": "読み込み中...",
+      "keyTotal": "Key 総数",
+      "active": "有効",
+      "infinite": "無制限枠",
+      "lowBalance": "残高低下アラート",
+      "lowBalanceHint": "コスト残高が ¥10 未満",
+      "poolBalance": "プール内 token 残高",
+      "activeSumHint": "active Key の合計",
+      "calls7d": "7 日間の呼び出し",
+      "avgLatency7d": "7 日間平均遅延",
+      "errorRate7d": "7 日間エラー率",
+      "keyGrowth": "Key 増加（新規/日）",
+      "callTrend": "呼び出し推移（回/日）"
     }
   },
   "connectors": {

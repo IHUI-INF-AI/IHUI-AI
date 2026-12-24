@@ -11080,6 +11080,28 @@
       "all": "All",
       "total": "{count} messages",
       "empty": "No message history"
+    },
+    "capacityPage": {
+      "noData": "No data",
+      "title": "Capacity & trends",
+      "subtitle": "Key pool capacity summary and growth/call trends from measured aggregates to support capacity planning.",
+      "last7": "Last 7 days",
+      "last14": "Last 14 days",
+      "last30": "Last 30 days",
+      "refresh": "Refresh",
+      "loading": "Loading...",
+      "keyTotal": "Total keys",
+      "active": "Active",
+      "infinite": "Unlimited quota",
+      "lowBalance": "Low balance alerts",
+      "lowBalanceHint": "Cost balance below ¥10",
+      "poolBalance": "Token balance in pool",
+      "activeSumHint": "Sum of active keys",
+      "calls7d": "Calls in 7 days",
+      "avgLatency7d": "Avg latency in 7 days",
+      "errorRate7d": "Error rate in 7 days",
+      "keyGrowth": "Key growth (new/day)",
+      "callTrend": "Call trend (calls/day)"
     }
   },
   "connectors": {
