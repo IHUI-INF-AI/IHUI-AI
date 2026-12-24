@@ -11,9 +11,15 @@ import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihu
 import { cardSurface, Avatar, Button } from '@ihui/ui-native'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { formatPrice } from '@ihui/shared/utils/format'
+import { MoneyNumberText } from '../../components/MoneyNumberText'
+import { moneyNumberFormatMoney, moneyNumberFormatMoneyCount } from '@ihui/shared/ui'
 
 /** TeamDetailScreen props re-export(单一来源 @ihui/types) */
+
+/** 团队详情统计卡:金额卡走统一金额动效,数量卡保持静态数字。 */
+type TeamDetailStat =
+  | { kind: 'money'; label: string; value: number }
+  | { kind: 'count'; label: string; value: string }
 
 /**
  * 团队成员详情共享屏 — props 注入式跨端组件
@@ -38,19 +44,21 @@ export function TeamDetailScreen({
 
   // 统计卡(空态时不渲染;hooks 必须在所有分支相同顺序调用,故放条件 return 之前,
   // 内部用可选链避免访问空对象)
-  const stats = useMemo(
+  const stats = useMemo<TeamDetailStat[]>(
     () =>
       member
         ? [
             {
+              kind: 'money',
               label: t('teamDetail.transactionVolume'),
-              value: '¥' + formatPrice(member.transactionVolume),
+              value: member.transactionVolume,
             },
             {
+              kind: 'money',
               label: t('teamDetail.commission'),
-              value: '¥' + formatPrice(member.commission),
+              value: member.commission,
             },
-            { label: t('teamDetail.orderNum'), value: String(member.orderNum) },
+            { kind: 'count', label: t('teamDetail.orderNum'), value: String(member.orderNum) },
           ]
         : [],
     [member, t],
@@ -117,7 +125,19 @@ export function TeamDetailScreen({
         <View style={styles.statsRow}>
           {stats.map((s) => (
             <View key={s.label} style={styles.statItem}>
-              <Text style={styles.statValue}>{s.value}</Text>
+              {s.kind === 'money' ? (
+                <MoneyNumberText
+                  value={s.value}
+                  format={moneyNumberFormatMoney}
+                  formatCount={moneyNumberFormatMoneyCount}
+                  textStyle={styles.statValue}
+                  lineHeight={rnType.subtitle.lineHeight}
+                  baseColor={tk.brand.DEFAULT}
+                  tone="money"
+                />
+              ) : (
+                <Text style={styles.statValue}>{s.value}</Text>
+              )}
               <Text style={styles.statLabel}>{s.label}</Text>
             </View>
           ))}
