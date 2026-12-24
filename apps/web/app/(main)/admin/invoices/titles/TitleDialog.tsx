@@ -5,6 +5,7 @@
 'use client'
 
 import { selectClass } from '@/lib/form-styles'
+import { useTranslations } from 'next-intl'
 
 import {
   Dialog,
@@ -36,18 +37,19 @@ interface TitleDialogProps {
 }
 
 export function TitleDialog(props: TitleDialogProps) {
+  const t = useTranslations('admin.invoiceTitleDialog')
   const { open, setOpen, editing, form, setForm, err, saving, onClose, onSubmit } = props
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? setOpen(true) : onClose())}>
       <DialogContent className="max-w-xl">
         <form onSubmit={onSubmit} className="space-y-4">
           <DialogHeader>
-            <DialogTitle>{editing ? '编辑抬头' : '新建抬头'}</DialogTitle>
+            <DialogTitle>{editing ? t('editTitle') : t('createTitle')}</DialogTitle>
           </DialogHeader>
           {err && <div className="form-error">{err}</div>}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
-              <Label htmlFor="it-name">抬头名称</Label>
+              <Label htmlFor="it-name">{t('name')}</Label>
               <Input
                 id="it-name"
                 value={form.titleName}
@@ -55,7 +57,7 @@ export function TitleDialog(props: TitleDialogProps) {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="it-type">类型</Label>
+              <Label htmlFor="it-type">{t('type')}</Label>
               <Select
                 value={form.titleType}
                 onValueChange={(v) => setForm({ ...form, titleType: v as 'company' | 'personal' })}
@@ -64,14 +66,14 @@ export function TitleDialog(props: TitleDialogProps) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="company">企业</SelectItem>
-                  <SelectItem value="personal">个人</SelectItem>
+                  <SelectItem value="company">{t('company')}</SelectItem>
+                  <SelectItem value="personal">{t('personal')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="it-tax">税号</Label>
+            <Label htmlFor="it-tax">{t('taxNo')}</Label>
             <Input
               id="it-tax"
               value={form.taxNo}
@@ -80,7 +82,7 @@ export function TitleDialog(props: TitleDialogProps) {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
-              <Label htmlFor="it-bank">开户银行</Label>
+              <Label htmlFor="it-bank">{t('bank')}</Label>
               <Input
                 id="it-bank"
                 value={form.bankName}
@@ -88,7 +90,7 @@ export function TitleDialog(props: TitleDialogProps) {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="it-account">银行账号</Label>
+              <Label htmlFor="it-account">{t('bankAccount')}</Label>
               <Input
                 id="it-account"
                 value={form.bankAccount}
@@ -98,7 +100,7 @@ export function TitleDialog(props: TitleDialogProps) {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
-              <Label htmlFor="it-address">地址</Label>
+              <Label htmlFor="it-address">{t('address')}</Label>
               <Input
                 id="it-address"
                 value={form.address}
@@ -106,7 +108,7 @@ export function TitleDialog(props: TitleDialogProps) {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="it-phone">电话</Label>
+              <Label htmlFor="it-phone">{t('phone')}</Label>
               <Input
                 id="it-phone"
                 value={form.phone}
@@ -121,13 +123,13 @@ export function TitleDialog(props: TitleDialogProps) {
               onChange={(e) => setForm({ ...form, isDefault: e.target.checked })}
               className="h-4 w-4 rounded-md border-line-container"
             />
-            设为默认抬头
+            {t('setDefault')}
           </label>
           <FormDialogFooter
             pending={saving}
             onCancel={onClose}
-            cancelLabel="取消"
-            submitLabel="保存"
+            cancelLabel={t('cancel')}
+            submitLabel={t('save')}
           />
         </form>
       </DialogContent>
