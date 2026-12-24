@@ -3834,3 +3834,14 @@
 - **验证读数**：分享相关回归 `relay-magpie-artifacts-share.test.ts` 11 + `oembed.test.ts` 1 + `share-shell.test.ts` 1 = **13/13** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：二维码复用 API 已声明的 `qrcode` 库（未新增依赖、未另写编码器）；Remix 复用分享 bundle 与既有 `magpie artifacts import`；源码查看复用分享文件路由，新增 `raw=1` 作为单一原始文件出口。本能力面向分享页访客，Web 分享页与移动端浏览器同页生效。
 - **边界说明**：分享页访客外壳暂无店主访问管理面板与 `X-Owner-Key` 入口；主题通过 `data-theme` 与事件通知页面，不强制覆盖未适配页面的媒体查询；未做真实浏览器截图验收，生产独立服务器尚未部署本批。
+
+### 第 511 批（2026-12-24）：店主 `X-Owner-Key` 认证与分享页访问管理面板
+
+- **缺口与目标**：上游分享页店主可用 `X-Owner-Key` 访问受限分享与管理访问权限，面板含访问模式/角色、ACL、待审批申请与邀请链接；本仓店主管理接口只认 OwnerLink 兑换后的 Cookie，分享页外壳也没有访问管理面板。
+- **实现**：
+  - `apps/api/src/routes/magpie-artifacts-share.ts`：新增 `ownerKeyHeader` 解析 `X-Owner-Key`（格式校验后交给既有 `shareVisitorIsOwner` 常量时间语义判断），`inviteGate`、`requireOwnerShare`、分享页与 `_blob` 资产路由均支持店主长期密钥请求头；分享页外壳配置回显 `owner: true`。无效或普通访客密钥仍 401/403，不能绕过既有 ACL。
+  - `apps/api/src/services/relay-magpie-artifacts-share-shell.ts`：新增「访问管理」菜单项与弹层——查看/保存访问模式、默认角色、评论开关；待审批申请通过/拒绝；ACL 名单移除；创建邀请链接（角色/次数/有效期）与撤销；遇到 401 时弹出店主密钥输入框，用 `X-Owner-Key` 请求头重试，密钥只保留在内存变量不写 localStorage。
+  - 新增 `apps/api/tests/relay-magpie-artifacts-share-owner-key.test.ts`：覆盖店主密钥打开受邀页面并显示管理面板、无密钥/错密钥 401、仅凭请求头读取与修改访问设置、ACL、创建与撤销邀请链接；分享页外壳测试新增内联脚本 `new Function` 语法编译断言。
+- **验证读数**：`relay-magpie-artifacts-share-owner-key.test.ts` 1 + `share-shell.test.ts` 1 + `share.test.ts` 11 = **13/13** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `getShareAccess`/`setShareAccess`/`createShareInviteLink`/`revokeShareInviteLink` 与店主路由 `GET/PATCH /api/shares/:id/access`、`POST/DELETE /api/shares/:id/invite-links`，未另建访问管理接口；`X-Owner-Key` 复用既有 `ownerVisitors` 店主密钥判定。本能力面向分享页店主，浏览器端与桌面分享页同页生效。
+- **边界说明**：访问管理弹层未做访问申请实时推送（依赖打开弹层时拉取与操作后刷新）；未做真实浏览器截图验收，生产独立服务器尚未部署本批。
