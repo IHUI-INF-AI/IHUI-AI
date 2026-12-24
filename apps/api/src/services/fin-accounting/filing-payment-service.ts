@@ -15,11 +15,11 @@
  *   · 提交阶段出错或回执/金额缺失、不一致时标记不确定并禁止自动重试;
  *   · 成功后回写任务 paidAmount,并复用现有 tax-accrual-voucher 自动生成缴税草稿凭证。
  */
-import { eq } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull, type SQL } from 'drizzle-orm'
 
 import { db } from '../../db/index.js'
 import { AppError } from '../../errors/AppError.js'
-import { finFilingTask } from '@ihui/database'
+import { finClient, finFilingTask } from '@ihui/database'
 import {
   isCommitStep,
   runSteps,
@@ -55,6 +55,63 @@ export interface PaymentVarsRow {
 
 export type PaymentScriptValidation =
   { ok: true; steps: OfficialStep[] } | { ok: false; code: string; reason: string }
+
+export interface PaymentBatchRow {
+  id: string
+  taxType: string
+  period: string
+  status: string
+  taxAmount: string | null
+  paidAmount: string | null
+  receiptPayload: Record<string, unknown> | null
+}
+
+export interface PaymentBatchScript {
+  calibrated: boolean
+  steps: readonly OfficialStep[]
+}
+
+export interface PaymentBatchPlan {
+  runnable: string[]
+  skipped: Array<{
+    taskId: string
+    taxType: string
+    period: string
+    code: string
+    message: string
+  }>
+  totalAmountCents: number
+  totalAmount: string
+}
+
+export interface PaymentBatchItemResult {
+  taskId: string
+  ok: boolean
+  taxType?: string
+  period?: string
+  paidAmount?: string
+  officialRef?: string | null
+  summary?: string | null
+  paymentVoucherId?: string | null
+  paymentVoucherWarning?: string | null
+  code?: string
+  message?: string
+}
+
+export interface PaymentBatchRunResult {
+  ok: boolean
+  total: number
+  runnable: number
+  attempted: number
+  succeeded: number
+  failed: number
+  remaining: number
+  totalAmount: string
+  expectedTotalTaxAmount: string
+  results: PaymentBatchItemResult[]
+  skipped: PaymentBatchPlan['skipped']
+  stoppedAt: { taskId: string; code: string; message: string } | null
+}
 
 const PAYMENT_BUTTON_RE = /缴款|扣款|清缴/
 const FORBIDDEN_PAYMENT_BUTTON_RE = /作废申报|提交申报|申报提交/
@@ -627,6 +684,202 @@ export async function runFilingTaskPaymentOfficial(
     paymentVoucherWarning,
     logLines: result.log,
     task: updated,
+  }
+}
+
+/** 批量缴款选单:逐任务复用单任务同一套硬闸门,挑出真正可缴的并汇总合计金额 */
+export function planPaymentBatch(
+  rows: readonly PaymentBatchRow[],
+  scriptOf: (taxType: string) => PaymentBatchScript,
+): PaymentBatchPlan {
+  const runnable: string[] = []
+  const skipped: PaymentBatchPlan['skipped'] = []
+  let totalAmountCents = 0
+  for (const row of rows) {
+    let taxAmountCents: number | null = null
+    let paidAmountCents: number | null = null
+    try {
+      taxAmountCents = toCents(row.taxAmount, '应纳税额')
+      paidAmountCents = toCents(row.paidAmount, '已缴税额')
+    } catch {
+      skipped.push({
+        taskId: row.id,
+        taxType: row.taxType,
+        period: row.period,
+        code: 'FILING_PAYMENT_AMOUNT_INVALID',
+        message: '申报任务金额格式无效，无法自动缴款',
+      })
+      continue
+    }
+    const script = scriptOf(row.taxType)
+    const readiness = evaluatePaymentReadiness({
+      status: row.status,
+      calibrated: script.calibrated,
+      steps: script.steps,
+      taxAmountCents,
+      paidAmountCents,
+      expectedAmountCents: taxAmountCents,
+      uncertainPriorRun: isUncertainPaymentRun(row.receiptPayload),
+    })
+    if (readiness.ok) {
+      runnable.push(row.id)
+      totalAmountCents += taxAmountCents
+    } else {
+      skipped.push({
+        taskId: row.id,
+        taxType: row.taxType,
+        period: row.period,
+        code: readiness.code,
+        message: readiness.message,
+      })
+    }
+  }
+  return {
+    runnable,
+    skipped,
+    totalAmountCents,
+    totalAmount: fromCents(totalAmountCents),
+  }
+}
+
+/** 多任务批量自动缴款:要求确认合计金额;逐任务执行,任一失败立即停止后续 */
+export async function runFilingPaymentBatch(input: {
+  clientId?: string | undefined
+  period?: string | undefined
+  confirm: boolean
+  expectedTotalTaxAmount: string | number | null | undefined
+  userId?: string | null | undefined
+  ownerUserId?: string | null | undefined
+}): Promise<PaymentBatchRunResult> {
+  if (!input.confirm) {
+    throw new AppError(
+      '批量自动缴款前必须先向用户复述本批全部待缴任务(税种、所属期间、每笔金额)与合计金额并取得明确确认(confirm=true)',
+      400,
+      'FILING_PAYMENT_BATCH_CONFIRM_REQUIRED',
+    )
+  }
+  const rawExpected = input.expectedTotalTaxAmount
+  if (rawExpected === null || rawExpected === undefined || String(rawExpected).trim() === '') {
+    throw new AppError(
+      '批量自动缴款必须传 expectedTotalTaxAmount(与本批可缴任务应纳税额合计完全一致的确认金额)',
+      400,
+      'FILING_PAYMENT_BATCH_AMOUNT_REQUIRED',
+    )
+  }
+  let expectedCents: number
+  try {
+    expectedCents = toCents(rawExpected, 'expectedTotalTaxAmount')
+  } catch {
+    throw new AppError(
+      'expectedTotalTaxAmount 必须是两位以内小数的金额(元)',
+      400,
+      'FILING_PAYMENT_BATCH_AMOUNT_INVALID',
+    )
+  }
+
+  const filters: SQL[] = [eq(finFilingTask.status, 'accepted')]
+  if (input.clientId) filters.push(eq(finFilingTask.clientId, input.clientId))
+  if (input.period) filters.push(eq(finFilingTask.period, input.period))
+  if (input.ownerUserId) {
+    filters.push(
+      inArray(
+        finFilingTask.clientId,
+        db
+          .select({ id: finClient.id })
+          .from(finClient)
+          .where(and(eq(finClient.createdBy, input.ownerUserId), isNull(finClient.deletedAt))),
+      ),
+    )
+  }
+  const rows = await db
+    .select()
+    .from(finFilingTask)
+    .where(and(...filters))
+    .orderBy(asc(finFilingTask.dueDate), asc(finFilingTask.createdAt))
+    .limit(100)
+
+  const scripts = new Map<string, PaymentBatchScript>()
+  for (const row of rows) {
+    if (scripts.has(row.taxType)) continue
+    const loaded = await loadPaymentOfficialScript(row.taxType)
+    scripts.set(row.taxType, { calibrated: loaded.calibrated, steps: loaded.steps })
+  }
+  const plan = planPaymentBatch(
+    rows.map((row) => ({
+      id: row.id,
+      taxType: row.taxType,
+      period: row.period,
+      status: row.status,
+      taxAmount: row.taxAmount,
+      paidAmount: row.paidAmount,
+      receiptPayload: row.receiptPayload,
+    })),
+    (taxType) => scripts.get(taxType) ?? { calibrated: false, steps: [] },
+  )
+  if (plan.runnable.length === 0) {
+    const reasons = plan.skipped
+      .slice(0, 3)
+      .map((item) => `${item.taxType} ${item.period}：${item.message}`)
+      .join('；')
+    throw new AppError(
+      `本批没有可自动缴款的任务${reasons ? `（${reasons}）` : ''}`,
+      409,
+      'FILING_PAYMENT_BATCH_NOTHING_TO_PAY',
+    )
+  }
+  if (expectedCents !== plan.totalAmountCents) {
+    throw new AppError(
+      `确认合计金额 ${fromCents(expectedCents)} 与本批可缴任务应纳税额合计 ${plan.totalAmount} 不一致，禁止批量缴款`,
+      409,
+      'FILING_PAYMENT_BATCH_AMOUNT_MISMATCH',
+    )
+  }
+
+  const rowById = new Map(rows.map((row) => [row.id, row]))
+  const results: PaymentBatchItemResult[] = []
+  let stoppedAt: PaymentBatchRunResult['stoppedAt'] = null
+  for (const taskId of plan.runnable) {
+    const row = rowById.get(taskId)
+    if (!row) continue
+    try {
+      const out = await runFilingTaskPaymentOfficial(taskId, {
+        confirm: true,
+        expectedTaxAmount: row.taxAmount ?? '',
+        userId: input.userId ?? null,
+      })
+      results.push({
+        taskId,
+        ok: true,
+        taxType: row.taxType,
+        period: row.period,
+        paidAmount: out.paidAmount,
+        officialRef: out.officialRef,
+        summary: out.summary,
+        paymentVoucherId: out.paymentVoucher?.voucherId ?? null,
+        paymentVoucherWarning: out.paymentVoucherWarning ?? null,
+      })
+    } catch (err) {
+      const code = err instanceof AppError ? err.errorCode : 'FILING_PAYMENT_BATCH_ITEM_FAILED'
+      const message = err instanceof Error ? err.message : '自动缴款失败'
+      results.push({ taskId, ok: false, taxType: row.taxType, period: row.period, code, message })
+      stoppedAt = { taskId, code, message }
+      break
+    }
+  }
+  const succeeded = results.filter((item) => item.ok).length
+  return {
+    ok: stoppedAt === null,
+    total: rows.length,
+    runnable: plan.runnable.length,
+    attempted: results.length,
+    succeeded,
+    failed: results.length - succeeded,
+    remaining: plan.runnable.length - results.length,
+    totalAmount: plan.totalAmount,
+    expectedTotalTaxAmount: fromCents(expectedCents),
+    results,
+    skipped: plan.skipped,
+    stoppedAt,
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

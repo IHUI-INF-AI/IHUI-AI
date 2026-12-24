@@ -42,6 +42,7 @@ import {
   type DocxTableCellStyle,
   type DocxTableCellVertical,
   type DocxTableAlign,
+  type DocxTableBorders,
   type DocxTablePatch,
 } from '@/lib/docx-revision'
 
@@ -303,6 +304,47 @@ function tableCellBorderPresetOf(borders: DocxTableCellBorders | null | undefine
   return ''
 }
 
+function sameTableBorders(
+  left: DocxTableBorders | null | undefined,
+  right: DocxTableBorders | null | undefined,
+): boolean {
+  if (left === null || left === undefined || right === null || right === undefined) {
+    return (left ?? undefined) === (right ?? undefined)
+  }
+  return (
+    left.top === right.top &&
+    left.right === right.right &&
+    left.bottom === right.bottom &&
+    left.left === right.left &&
+    left.insideH === right.insideH &&
+    left.insideV === right.insideV
+  )
+}
+
+function tableBordersPresetOf(borders: DocxTableBorders | null | undefined): string {
+  if (!borders) return ''
+  const outer = borders.top && borders.right && borders.bottom && borders.left
+  const inside = borders.insideH && borders.insideV
+  if (outer && inside) return 'all'
+  if (!outer && !inside && !borders.insideH && !borders.insideV) return 'none'
+  if (outer && !borders.insideH && !borders.insideV) return 'outer'
+  return ''
+}
+
+function tableBordersOfPreset(preset: string): DocxTableBorders | null {
+  if (!preset) return null
+  if (preset === 'all') {
+    return { top: true, right: true, bottom: true, left: true, insideH: true, insideV: true }
+  }
+  if (preset === 'none') {
+    return { top: false, right: false, bottom: false, left: false, insideH: false, insideV: false }
+  }
+  if (preset === 'outer') {
+    return { top: true, right: true, bottom: true, left: true, insideH: false, insideV: false }
+  }
+  return null
+}
+
 function tableCellBordersOfPreset(preset: string): DocxTableCellBorders | null {
   if (!preset) return null
   const top = preset === 'all' || preset === 'top'
@@ -357,6 +399,8 @@ interface UiTableDraft {
   rowHeights: (number | null)[]
   tableAlign: DocxTableAlign | null
   repeatHeader: boolean
+  cellPadding: number | null
+  tableBorders: DocxTableBorders | null
 }
 
 function initialTableDraft(table: DocxEditableTable): UiTableDraft {
@@ -373,6 +417,8 @@ function initialTableDraft(table: DocxEditableTable): UiTableDraft {
     rowHeights: Array.from({ length: table.rowCount }, (_, row) => table.rowHeights[row] ?? null),
     tableAlign: table.tableAlign,
     repeatHeader: table.repeatHeader,
+    cellPadding: table.cellPadding,
+    tableBorders: table.tableBorders ? { ...table.tableBorders } : null,
   }
 }
 
@@ -651,6 +697,8 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
           rowHeights: [...draft.rowHeights],
           tableAlign: draft.tableAlign,
           repeatHeader: draft.repeatHeader,
+          cellPadding: draft.cellPadding,
+          tableBorders: draft.tableBorders ? { ...draft.tableBorders } : null,
         }
       : initialTableDraft(table)
   }
@@ -671,6 +719,8 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
             rowHeights: [...existing.rowHeights],
             tableAlign: existing.tableAlign,
             repeatHeader: existing.repeatHeader,
+            cellPadding: existing.cellPadding,
+            tableBorders: existing.tableBorders ? { ...existing.tableBorders } : null,
           }
         : initialTableDraft(table)
       return { ...prev, [table.sourceIndex]: updater(base) }
@@ -693,6 +743,12 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
 
   const tableRepeatHeaderOf = (table: DocxEditableTable): boolean =>
     tableDraftOf(table).repeatHeader
+
+  const tableCellPaddingOf = (table: DocxEditableTable): number | null =>
+    tableDraftOf(table).cellPadding
+
+  const tableTableBordersOf = (table: DocxEditableTable): DocxTableBorders | null =>
+    tableDraftOf(table).tableBorders
 
   const clearActiveCellOfTable = (table: DocxEditableTable) => {
     setActiveTableCell((prev) => (prev && prev.tableIndex === table.sourceIndex ? null : prev))
@@ -875,6 +931,21 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
 
   const setTableRepeatHeader = (table: DocxEditableTable, repeatHeader: boolean) => {
     updateTableDraft(table, (draft) => ({ ...draft, repeatHeader }))
+  }
+
+  const setTableCellPadding = (table: DocxEditableTable, value: string) => {
+    let padding: number | null = null
+    if (value.trim()) {
+      padding = Number(value) === 0 ? 0 : cmValueToTwips(value)
+    }
+    updateTableDraft(table, (draft) => ({ ...draft, cellPadding: padding }))
+  }
+
+  const setTableBordersPreset = (table: DocxEditableTable, preset: string) => {
+    updateTableDraft(table, (draft) => ({
+      ...draft,
+      tableBorders: tableBordersOfPreset(preset),
+    }))
   }
 
   const insertTableRowAt = (table: DocxEditableTable, insertIndex: number) => {
@@ -1099,6 +1170,8 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
           !sameTableOrigins(draft.rowHeights, initial.rowHeights) ||
           draft.tableAlign !== initial.tableAlign ||
           draft.repeatHeader !== initial.repeatHeader ||
+          draft.cellPadding !== initial.cellPadding ||
+          !sameTableBorders(draft.tableBorders, initial.tableBorders) ||
           !sameTableCellStyles(draft.cellStyles, initial.cellStyles)
         )
       }),
@@ -1227,6 +1300,8 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                   rowHeights: draft.rowHeights,
                   tableAlign: draft.tableAlign,
                   repeatHeader: draft.repeatHeader,
+                  cellPadding: draft.cellPadding,
+                  tableBorders: draft.tableBorders,
                 }
               }),
             }
@@ -1506,6 +1581,8 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                     const rowHeights = tableRowHeightsOf(table)
                     const tableAlign = tableAlignOf(table)
                     const repeatHeader = tableRepeatHeaderOf(table)
+                    const cellPadding = tableCellPaddingOf(table)
+                    const tableBorders = tableTableBordersOf(table)
                     const rowCount = rows.length
                     const colCount = rows[0]?.length ?? 0
                     const modified = modifiedTables.includes(table)
@@ -1625,6 +1702,40 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                               className="h-3.5 w-3.5 rounded border-border"
                             />
                             {t('repeatHeaderRow')}
+                          </label>
+                          <label className="flex items-center gap-1 text-muted-foreground">
+                            {t('cellPadding')}
+                            <input
+                              type="number"
+                              min={0}
+                              max={10}
+                              step={0.1}
+                              value={
+                                cellPadding === null
+                                  ? ''
+                                  : cellPadding === 0
+                                    ? '0'
+                                    : twipsToCmValue(cellPadding)
+                              }
+                              onChange={(event) => setTableCellPadding(table, event.target.value)}
+                              data-testid={`doc-edit-table-cell-padding-${table.sourceIndex}`}
+                              className="h-6 w-16 rounded border border-border bg-background px-1 text-size-badge text-foreground"
+                            />
+                            <span>{t('cm')}</span>
+                          </label>
+                          <label className="flex items-center gap-1 text-muted-foreground">
+                            {t('tableBorders')}
+                            <select
+                              value={tableBordersPresetOf(tableBorders)}
+                              onChange={(event) => setTableBordersPreset(table, event.target.value)}
+                              data-testid={`doc-edit-table-borders-${table.sourceIndex}`}
+                              className="h-6 rounded border border-border bg-background px-1 text-size-badge text-foreground"
+                            >
+                              <option value="">{t('tableAlignDefault')}</option>
+                              <option value="all">{t('borderAll')}</option>
+                              <option value="outer">{t('borderOuter')}</option>
+                              <option value="none">{t('borderNone')}</option>
+                            </select>
                           </label>
                         </div>
                         <div

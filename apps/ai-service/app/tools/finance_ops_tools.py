@@ -141,6 +141,7 @@ FINANCE_TAX_ROUTES: dict[str, tuple[str, str]] = {
     "filing.task.paymentScan": ("POST", "/api/fin-accounting/filing-tasks/:id/payment-official/scan"),
     "filing.task.paymentPreflight": ("POST", "/api/fin-accounting/filing-tasks/:id/payment-official/preflight"),
     "filing.task.paymentRun": ("POST", "/api/fin-accounting/filing-tasks/:id/payment-official/run"),
+    "filing.task.paymentBatchRun": ("POST", "/api/fin-accounting/filing-tasks/payment-official/batch-run"),
 }
 
 FINANCE_LEDGER_DESCRIPTION = (
@@ -226,7 +227,12 @@ FINANCE_TAX_DESCRIPTION = (
     "成功后回写任务 paidAmount 与 officialPayment 回执,并复用现有 tax.paymentVoucher 自动生成缴税草稿凭证;"
     "已缴、部分缴款、零税额、上次缴款不确定均会阻断;若进入缴款阶段后出错或页面回执/金额缺失、不一致,"
     "会标记不确定并禁止自动重试,必须先到电子税务局核对缴款记录与税票;"
-    "AI 不得在未向用户复述税种、所属期间与缴款金额并得到明确确认前调用 paymentRun。"
+    "AI 不得在未向用户复述税种、所属期间与缴款金额并得到明确确认前调用 paymentRun;"
+    "多张已受理任务需要一次批量缴款可用 filing.task.paymentBatchRun(payload 可传 clientId、period、confirm=true、expectedTotalTaxAmount=本批可缴任务应纳税额合计):"
+    "先按单任务同一套硬闸门筛出可缴项(已缴/部分缴款/零税额/未受理/脚本未校准/上次不确定逐条带原因跳过),"
+    "确认合计金额与本批可缴任务应纳税额合计逐分一致才执行,逐任务复用同一套缴款逻辑,"
+    "任一任务失败立即停止后续,返回 results/skipped/remaining/stoppedAt 与每笔缴款回执、自动生成的缴税凭证编号;"
+    "AI 不得在未向用户复述本批全部待缴任务(税种、所属期间、每笔金额)与合计金额并得到明确确认前调用 paymentBatchRun。"
 )
 
 
@@ -250,6 +256,7 @@ async def finance_tax_ops(arguments: Any) -> dict[str, Any]:  # noqa: ARG001
             "filing.task.paymentScan": 60.0,
             "filing.task.paymentPreflight": 120.0,
             "filing.task.paymentRun": 180.0,
+            "filing.task.paymentBatchRun": 600.0,
         },
     )
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

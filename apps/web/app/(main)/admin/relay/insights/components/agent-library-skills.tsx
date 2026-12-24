@@ -5,6 +5,7 @@
 'use client'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Download, Loader2, Plus, Trash2 } from 'lucide-react'
@@ -23,6 +24,7 @@ export function AgentLibrarySkills({
   status: LibraryStatus
   onSaved: () => void
 }) {
+  const t = useTranslations('admin.agentLibrarySkills')
   const qc = useQueryClient()
   const [name, setName] = React.useState('')
   const [description, setDescription] = React.useState('')
@@ -54,13 +56,13 @@ export function AgentLibrarySkills({
         body: JSON.stringify({ name: name.trim(), description: description.trim(), content }),
       }),
     onSuccess: () => {
-      toast.success('技能已保存到 Library')
+      toast.success(t('saved'))
       setName('')
       setDescription('')
       setContent('')
       refresh()
     },
-    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '保存失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('saveFailed')),
   })
 
   const installMut = useMutation({
@@ -70,11 +72,11 @@ export function AgentLibrarySkills({
         body: JSON.stringify({ source: source.trim() }),
       }),
     onSuccess: () => {
-      toast.success('技能已从来源安装到 Library')
+      toast.success(t('installed'))
       setSource('')
       refresh()
     },
-    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '安装失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('installFailed')),
   })
 
   const toggleMut = useMutation({
@@ -84,7 +86,7 @@ export function AgentLibrarySkills({
         body: JSON.stringify({ enabled: skill.enabled === false }),
       }),
     onSuccess: refresh,
-    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '切换失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('toggleFailed')),
   })
 
   const removeMut = useMutation({
@@ -93,25 +95,24 @@ export function AgentLibrarySkills({
         method: 'DELETE',
       }),
     onSuccess: () => {
-      toast.success('技能已从 Library 删除')
+      toast.success(t('deleted'))
       refresh()
     },
-    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '删除失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('deleteFailed')),
   })
 
   return (
     <section className="space-y-3" data-testid="agent-library-skills">
       <div>
-        <h3 className="text-body font-medium">技能 Skills</h3>
+        <h3 className="text-body font-medium">{t('title')}</h3>
         <p className="text-label text-muted-foreground">
-          技能源统一存放在 Library，应用时复制到各 Agent 的 skills
-          目录；已存在的同名用户技能不会被覆盖。
+          {t('desc')}
         </p>
         <ScanLegend off={status.skillCheckOff === true} hasWarnings={hasWarnings} />
       </div>
 
       {status.skills.length === 0 ? (
-        <p className="text-label text-muted-foreground">还没有技能。</p>
+        <p className="text-label text-muted-foreground">{t('empty')}</p>
       ) : (
         <div className="space-y-2">
           {status.skills.map((s) => (
@@ -125,31 +126,31 @@ export function AgentLibrarySkills({
                   <ScanTags report={reportByName.get(s.name)} onOpen={setScanView} />
                   {s.enabled === false && (
                     <span className="rounded bg-amber-500/10 px-2 py-0.5 text-label text-amber-600">
-                      已停用
+                      {t('disabled')}
                     </span>
                   )}
                   {s.hasSource === false && (
                     <span className="rounded bg-red-500/10 px-2 py-0.5 text-label text-red-600">
-                      源文件缺失
+                      {t('sourceMissing')}
                     </span>
                   )}
                 </div>
-                <p className="text-label text-muted-foreground">{s.description || '（无描述）'}</p>
+                <p className="text-label text-muted-foreground">{s.description || t('noDesc')}</p>
                 {s.source && (
-                  <p className="truncate text-label text-muted-foreground">来源：{s.source}</p>
+                  <p className="truncate text-label text-muted-foreground">{t('sourceLabel', { source: s.source })}</p>
                 )}
               </div>
               <div className="flex items-center gap-1.5">
                 <Switch
                   checked={s.enabled !== false}
                   onCheckedChange={() => toggleMut.mutate(s)}
-                  aria-label={`启用技能 ${s.name}`}
+                  aria-label={t('enableAria', { name: s.name })}
                 />
                 <Button
                   size="sm"
                   variant="ghost"
                   onClick={() => removeMut.mutate(s.name)}
-                  aria-label={`删除技能 ${s.name}`}
+                  aria-label={t('deleteAria', { name: s.name })}
                 >
                   <Trash2 className="h-4 w-4" aria-hidden />
                 </Button>
@@ -160,34 +161,34 @@ export function AgentLibrarySkills({
       )}
 
       <div className="space-y-2 rounded-lg bg-muted/30 p-3">
-        <p className="text-body font-medium">新建技能</p>
+        <p className="text-body font-medium">{t('createTitle')}</p>
         <div className="grid gap-2 min-[640px]:grid-cols-2">
           <div className="space-y-1">
-            <Label htmlFor="lib-skill-name">名称</Label>
+            <Label htmlFor="lib-skill-name">{t('nameLabel')}</Label>
             <Input
               id="lib-skill-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="例如 code-review"
+              placeholder={t('namePlaceholder')}
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="lib-skill-description">描述</Label>
+            <Label htmlFor="lib-skill-description">{t('descLabel')}</Label>
             <Input
               id="lib-skill-description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="一句话说明这个技能做什么"
+              placeholder={t('descPlaceholder')}
             />
           </div>
         </div>
         <div className="space-y-1">
-          <Label htmlFor="lib-skill-content">SKILL.md 正文</Label>
+          <Label htmlFor="lib-skill-content">{t('contentLabel')}</Label>
           <textarea
             id="lib-skill-content"
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            placeholder="写下技能步骤与注意事项（自动补 frontmatter）"
+            placeholder={t('contentPlaceholder')}
             className="min-h-20 w-full rounded-lg border border-line-container bg-background px-3 py-2 text-label"
           />
         </div>
@@ -197,16 +198,16 @@ export function AgentLibrarySkills({
           ) : (
             <Plus className="h-4 w-4" aria-hidden />
           )}
-          保存技能
+          {t('saveSkill')}
         </Button>
       </div>
 
       <div className="space-y-2 rounded-lg bg-muted/30 p-3">
-        <p className="text-body font-medium">从 GitHub 安装技能</p>
+        <p className="text-body font-medium">{t('installTitle')}</p>
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-60 flex-1 space-y-1">
             <Label htmlFor="lib-skill-source">
-              仓库地址（owner/repo 或 https://github.com/...）
+              {t('sourceLabelInput')}
             </Label>
             <Input
               id="lib-skill-source"
@@ -226,7 +227,7 @@ export function AgentLibrarySkills({
             ) : (
               <Download className="h-4 w-4" aria-hidden />
             )}
-            安装技能
+            {t('installSkill')}
           </Button>
         </div>
       </div>

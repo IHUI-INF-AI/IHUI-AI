@@ -144,6 +144,7 @@ def test_route_tables_cover_key_actions():
     assert "filing.task.paymentScan" in FINANCE_TAX_ROUTES
     assert "filing.task.paymentPreflight" in FINANCE_TAX_ROUTES
     assert "filing.task.paymentRun" in FINANCE_TAX_ROUTES
+    assert "filing.task.paymentBatchRun" in FINANCE_TAX_ROUTES
     assert "filing.runAutomation" in FINANCE_TAX_ROUTES
     assert "candidate.hire" in HR_LIFECYCLE_ROUTES
     assert "resign.settle" in HR_LIFECYCLE_ROUTES
@@ -174,4 +175,6 @@ def test_tool_descriptions_mention_all_actions():
     assert "expectedTaxAmount" in FINANCE_TAX_DESCRIPTION
     assert "commit:false" in FINANCE_TAX_DESCRIPTION
     assert "officialPayment" in FINANCE_TAX_DESCRIPTION
+    assert "paymentBatchRun" in FINANCE_TAX_DESCRIPTION
+    assert "expectedTotalTaxAmount" in FINANCE_TAX_DESCRIPTION
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

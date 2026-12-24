@@ -11,9 +11,13 @@ import {
   isUncertainPaymentRun,
   parseCapturedPaymentAmount,
   paymentScriptKey,
+  planPaymentBatch,
   resolvePaymentReceipt,
+  runFilingPaymentBatch,
   runFilingTaskPaymentOfficial,
   validatePaymentScriptSteps,
+  type PaymentBatchRow,
+  type PaymentBatchScript,
 } from '../src/services/fin-accounting/filing-payment-service.js'
 import { buildOfficialScanGuidance } from '../src/services/fin-accounting/filing-official-service.js'
 import type { OfficialStep } from '../src/services/official-channel/step-runner.js'
@@ -268,6 +272,149 @@ describe('缴款回执与金额判定', () => {
     await expect(
       runFilingTaskPaymentOfficial(TASK.id, { confirm: true, expectedTaxAmount: '1.999' }),
     ).rejects.toMatchObject({ errorCode: 'FILING_PAYMENT_AMOUNT_INVALID' })
+  })
+})
+
+describe('批量缴款选单与确认', () => {
+  const validScript: PaymentBatchScript = { calibrated: true, steps: VALID_PAYMENT_STEPS }
+  const scripts: Record<string, PaymentBatchScript> = {
+    VAT: validScript,
+    CIT: validScript,
+    CULTURE_FEE: validScript,
+    IIT: validScript,
+    VEHICLE_VESSEL: validScript,
+    SURTAX: { calibrated: true, steps: [{ type: 'clickText', text: '缴款' }] },
+  }
+  const scriptOf = (taxType: string): PaymentBatchScript =>
+    scripts[taxType] ?? { calibrated: false, steps: [] }
+  const rows: PaymentBatchRow[] = [
+    {
+      id: 'vat-ready',
+      taxType: 'VAT',
+      period: '2026-11',
+      status: 'accepted',
+      taxAmount: '13000.00',
+      paidAmount: null,
+      receiptPayload: {},
+    },
+    {
+      id: 'cit-ready',
+      taxType: 'CIT',
+      period: '2026-Q3',
+      status: 'accepted',
+      taxAmount: '2000.00',
+      paidAmount: null,
+      receiptPayload: {},
+    },
+    {
+      id: 'stamp-uncalibrated',
+      taxType: 'STAMP',
+      period: '2026-11',
+      status: 'accepted',
+      taxAmount: '10.00',
+      paidAmount: null,
+      receiptPayload: null,
+    },
+    {
+      id: 'surtax-bad-script',
+      taxType: 'SURTAX',
+      period: '2026-11',
+      status: 'accepted',
+      taxAmount: '10.00',
+      paidAmount: null,
+      receiptPayload: null,
+    },
+    {
+      id: 'iit-zero',
+      taxType: 'IIT',
+      period: '2026-11',
+      status: 'accepted',
+      taxAmount: '0.00',
+      paidAmount: null,
+      receiptPayload: null,
+    },
+    {
+      id: 'vehicle-submitted',
+      taxType: 'VEHICLE_VESSEL',
+      period: '2026-11',
+      status: 'submitted',
+      taxAmount: '100.00',
+      paidAmount: null,
+      receiptPayload: null,
+    },
+    {
+      id: 'culture-paid',
+      taxType: 'CULTURE_FEE',
+      period: '2026-11',
+      status: 'accepted',
+      taxAmount: '100.00',
+      paidAmount: '100.00',
+      receiptPayload: null,
+    },
+    {
+      id: 'culture-partial',
+      taxType: 'CULTURE_FEE',
+      period: '2026-10',
+      status: 'accepted',
+      taxAmount: '100.00',
+      paidAmount: '50.00',
+      receiptPayload: null,
+    },
+    {
+      id: 'culture-uncertain',
+      taxType: 'CULTURE_FEE',
+      period: '2026-09',
+      status: 'accepted',
+      taxAmount: '100.00',
+      paidAmount: null,
+      receiptPayload: { officialPayment: { ok: false, committed: true } },
+    },
+    {
+      id: 'vat-bad-amount',
+      taxType: 'VAT',
+      period: '2026-10',
+      status: 'accepted',
+      taxAmount: 'abc',
+      paidAmount: null,
+      receiptPayload: null,
+    },
+  ]
+
+  it('只挑出可缴任务并汇总合计金额，其余逐条带原因跳过', () => {
+    const plan = planPaymentBatch(rows, scriptOf)
+    expect(plan.runnable).toEqual(['vat-ready', 'cit-ready'])
+    expect(plan.totalAmountCents).toBe(1_500_000)
+    expect(plan.totalAmount).toBe('15000.00')
+    const codes = Object.fromEntries(plan.skipped.map((item) => [item.taskId, item.code]))
+    expect(codes).toEqual({
+      'stamp-uncalibrated': 'FILING_PAYMENT_SCRIPT_NOT_CALIBRATED',
+      'surtax-bad-script': 'FILING_PAYMENT_COMMIT_STEP_MISSING',
+      'iit-zero': 'FILING_PAYMENT_ZERO_AMOUNT',
+      'vehicle-submitted': 'FILING_PAYMENT_TASK_NOT_READY',
+      'culture-paid': 'FILING_PAYMENT_ALREADY_PAID',
+      'culture-partial': 'FILING_PAYMENT_PARTIAL_PAID',
+      'culture-uncertain': 'FILING_PAYMENT_PRIOR_RUN_UNCERTAIN',
+      'vat-bad-amount': 'FILING_PAYMENT_AMOUNT_INVALID',
+    })
+  })
+
+  it('没有可缴任务时汇总为 0 且全部列入跳过原因', () => {
+    const plan = planPaymentBatch(rows.slice(2), scriptOf)
+    expect(plan.runnable).toEqual([])
+    expect(plan.totalAmountCents).toBe(0)
+    expect(plan.skipped).toHaveLength(rows.length - 2)
+  })
+
+  it('批量缴款未确认或未给、给错合计金额时，不动浏览器与数据库直接拒绝', async () => {
+    await expect(
+      runFilingPaymentBatch({ confirm: false, expectedTotalTaxAmount: '15000.00' }),
+    ).rejects.toMatchObject({ errorCode: 'FILING_PAYMENT_BATCH_CONFIRM_REQUIRED' })
+    await expect(runFilingPaymentBatch({ confirm: true })).rejects.toMatchObject({
+      errorCode: 'FILING_PAYMENT_BATCH_AMOUNT_REQUIRED',
+    })
+    await expect(
+      runFilingPaymentBatch({ confirm: true, expectedTotalTaxAmount: 'abc' }),
+    ).rejects.toMatchObject({ errorCode: 'FILING_PAYMENT_BATCH_AMOUNT_INVALID' })
   })
 })
 

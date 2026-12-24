@@ -5,7 +5,6 @@
 'use client'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { Loader2, LogIn } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
@@ -32,7 +31,6 @@ import {
 
 /** Magpie 登录会话：桌面内置浏览器登录 → 号池回调导入（2026-12-21 第 172 批）。 */
 export function RelaySignInPanel() {
-  const t = useTranslations('admin.relaySigninPanel')
   const [provider, setProvider] = React.useState<RelayWebLoginProvider>('workbuddy')
   const [session, setSession] = React.useState<SignInSession | null>(null)
   const [busy, setBusy] = React.useState(false)
@@ -43,11 +41,11 @@ export function RelaySignInPanel() {
 
   const start = async () => {
     if (!browserCap) {
-      setError(cap.kind === 'none' ? cap.reason : t('probeMissing'))
+      setError(cap.kind === 'none' ? cap.reason : '该智能体尚未接入内置浏览器探针')
       return
     }
     if (!isTauri()) {
-      setError(t('desktopOnlyDesc'))
+      setError('内置浏览器登录需在桌面端使用；普通浏览器无法读取登录态。')
       return
     }
     setBusy(true)
@@ -71,13 +69,13 @@ export function RelaySignInPanel() {
       seenWindowRef.current = false
       setSession(res.session)
     } catch (e) {
-      setError(e instanceof Error ? toUserFriendlyMessage(e) : t('createFailed'))
+      setError(e instanceof Error ? toUserFriendlyMessage(e) : '创建登录会话失败')
     } finally {
       setBusy(false)
     }
   }
 
-  const cancel = async (id: string, message = t('cancelled')) => {
+  const cancel = async (id: string, message = '已取消登录') => {
     setError('')
     await closeEmbeddedBrowser().catch(() => undefined)
     try {
@@ -120,10 +118,10 @@ export function RelaySignInPanel() {
           if (imported.status !== 'ok') {
             const msg =
               imported.status === 'not_logged_in' || imported.status === 'error'
-                ? imported.message || t('verifyFailed')
+                ? imported.message || '登录态验证失败，请重试'
                 : imported.status === 'no_window'
-                  ? t('windowClosed')
-                  : t('notReady')
+                  ? '登录窗口已关闭，登录未完成'
+                  : '登录态尚未就绪，请重试'
             setSession((prev) => (prev ? { ...prev, status: 'failed', error: msg } : prev))
             toast.error(msg)
           } else {
@@ -133,16 +131,16 @@ export function RelaySignInPanel() {
               )
               setSession(out.session)
               toast.success(
-                t('importedCount', { imported: out.session.result?.imported ?? imported.imported, updated: out.session.result?.updated ?? 0 }),
+                `已写入号池：新增 ${out.session.result?.imported ?? imported.imported}，更新 ${out.session.result?.updated ?? 0}`,
               )
             } catch {
               setSession((prev) => (prev ? { ...prev, status: 'succeeded' } : prev))
-              toast.success(t('importedTotal', { count: imported.imported }))
+              toast.success(`已写入号池：共 ${imported.imported} 个账号`)
             }
           }
         } else if (probe.status === 'waiting' && probe.windowGone && seenWindowRef.current) {
           stopped = true
-          await cancel(session.id, t('windowClosed'))
+          await cancel(session.id, '登录窗已关闭，登录未完成')
         } else if (probe.status === 'error') {
           setError(toUserFriendlyMessage(probe.message))
         }
@@ -154,7 +152,7 @@ export function RelaySignInPanel() {
     }
     const timer = setInterval(() => void tick(), 2500)
     const timeout = setTimeout(() => {
-      void cancel(session.id, t('timeout'))
+      void cancel(session.id, '等待 6.5 分钟仍未完成登录，已自动取消')
     }, 390_000)
     return () => {
       stopped = true
@@ -172,19 +170,20 @@ export function RelaySignInPanel() {
     >
       <div>
         <h3 className="text-body font-medium">
-          {t('title')}
+          Magpie 登录（内置浏览器 + 号池）
           <span className="ml-2 text-label font-normal text-muted-foreground">
-            {t('exclusive')}
+            平台独占：Web 管理端
           </span>
         </h3>
         <p className="text-label text-muted-foreground">
-          {t('desc')}
+          复用桌面端内置浏览器打开厂商登录页，探针验证成功后自动回调并把账号写入运营号池； 会话 10
+          分钟过期，凭据不回显。
         </p>
       </div>
       <div className="flex flex-wrap items-end gap-2">
         <div className="space-y-1">
           <label htmlFor="magpie-signin-provider" className="text-label">
-            {t('agent')}
+            智能体
           </label>
           <select
             id="magpie-signin-provider"
@@ -199,7 +198,7 @@ export function RelaySignInPanel() {
             {RELAY_WEB_LOGIN_PROVIDERS.map((p) => (
               <option key={p} value={p}>
                 {p}
-                {signInBrowserCapabilityOf(p) ? t('capAvailable') : t('capMissing')}
+                {signInBrowserCapabilityOf(p) ? '（可用内置浏览器）' : '（未接内置浏览器探针）'}
               </option>
             ))}
           </select>
@@ -214,20 +213,20 @@ export function RelaySignInPanel() {
           ) : (
             <LogIn className="h-4 w-4" aria-hidden />
           )}
-          {t('loginButton')}
+          用内置浏览器登录并导入号池
         </Button>
         {session?.status === 'pending' ? (
           <Button size="sm" variant="outline" onClick={() => void cancel(session.id)}>
-            {t('cancelLogin')}
+            取消登录
           </Button>
         ) : null}
       </div>
       {!browserCap ? (
         <p className="rounded-md bg-muted/40 p-2 text-label text-muted-foreground">
-          {cap.kind === 'none' ? cap.reason : t('probeMissing')}
+          {cap.kind === 'none' ? cap.reason : '该智能体尚未接入内置浏览器探针'}
         </p>
       ) : !isTauri() ? (
-        <p className="text-label text-muted-foreground">{t('notDesktop')}</p>
+        <p className="text-label text-muted-foreground">当前不是桌面端，内置浏览器登录不可用。</p>
       ) : null}
       {error ? <p className="text-label text-destructive">{error}</p> : null}
       {session ? (
@@ -236,16 +235,17 @@ export function RelaySignInPanel() {
             {session.agent} · {SIGNIN_STATUS_LABEL[session.status]}
           </p>
           <p className="text-muted-foreground">
-            {t('sessionLine', { id: session.id, time: new Date(session.expiresAt).toLocaleTimeString() })}
+            会话 {session.id} · 过期时间 {new Date(session.expiresAt).toLocaleTimeString()}
           </p>
           {session.status === 'pending' ? (
             <p className="text-muted-foreground">
-              {t('pollHint')}
+              请在弹出的内置浏览器窗口完成登录，页面每 2.5 秒自动检测。
             </p>
           ) : null}
           {session.result ? (
             <p>
-              {t('resultLine', { total: session.result.total, imported: session.result.imported, updated: session.result.updated, skipped: session.result.skipped, failed: session.result.failed })}
+              共 {session.result.total} 个：新增 {session.result.imported}，更新{' '}
+              {session.result.updated}， 跳过 {session.result.skipped}，失败 {session.result.failed}
             </p>
           ) : null}
           {session.error ? <p className="text-destructive">{session.error}</p> : null}

@@ -9,6 +9,7 @@ import {
 } from '@/components/sidebar/nav-data'
 import { UI_ROUTES } from '@/lib/ui-routes.generated'
 import { collectSearchableNavItems, matchFunctionEntries } from '@/lib/search-functions'
+import { resolvePathDynamicLabel, resolvePathLabelSpec } from '@/lib/path-labels'
 
 describe('全部功能 · 补录清单（ALL_EXTRA_FEATURE_GROUPS）', () => {
   const items = ALL_EXTRA_FEATURE_GROUPS.flatMap((g) => g.items)
@@ -297,6 +298,13 @@ describe('全部功能 · 补录清单（ALL_EXTRA_FEATURE_GROUPS）', () => {
     const byHref = new Map(items.map((item) => [item.href, item]))
     expect(byHref.get('/company/capabilities')?.dynamicLabel).toBe('全公司能力库')
     expect(byHref.get('/enterprise/inquiry')?.dynamicLabel).toBe('企业咨询')
+  })
+
+  it('全部功能条目在顶栏标签都有明确中文名，不退化成英文路由段', () => {
+    const unnamed = items
+      .filter((item) => !resolvePathDynamicLabel(item.href) && !resolvePathLabelSpec(item.href))
+      .map((item) => item.href)
+    expect(unnamed).toEqual([])
   })
 
   it('新增公开静态页面必须进入全部功能或登记白名单，防止再藏入口', () => {
