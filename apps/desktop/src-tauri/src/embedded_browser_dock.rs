@@ -6431,6 +6431,8 @@ fn container_browser_args(container: Option<&DockContainer>) -> String {
                 && !token.starts_with("--force-webrtc-ip-handling-policy=")
                 && !token.starts_with("--lang=")
                 && !token.starts_with("--accept-lang=")
+                && !token.starts_with("--disable-quic")
+                && !token.starts_with("--dns-prefetch-disable")
                 && !matches!(
                     *token,
                     "--disable-gpu"
@@ -6456,7 +6458,7 @@ fn container_browser_args(container: Option<&DockContainer>) -> String {
     args.push_str(" --disable-site-isolation-trials");
     if let Some(proxy) = proxy {
         args.push_str(&format!(
-            " --proxy-server={} --proxy-bypass-list=localhost;127.0.0.1;::1 --force-webrtc-ip-handling-policy=disable_non_proxied_udp",
+            " --proxy-server={} --proxy-bypass-list=localhost;127.0.0.1;::1 --force-webrtc-ip-handling-policy=disable_non_proxied_udp --disable-quic --dns-prefetch-disable",
             proxy.server_arg()
         ));
     }
@@ -18565,6 +18567,11 @@ mod tests {
             args.matches("--force-webrtc-ip-handling-policy=").count(),
             1
         );
+        // 2026-12-24 第72批：代理容器禁用 QUIC 与 DNS 预取，避免 UDP/本地域名预解析绕过代理节点。
+        assert!(args.split_whitespace().any(|t| t == "--disable-quic"));
+        assert_eq!(args.matches("--disable-quic").count(), 1);
+        assert!(args.split_whitespace().any(|t| t == "--dns-prefetch-disable"));
+        assert_eq!(args.matches("--dns-prefetch-disable").count(), 1);
         assert!(!args.contains("*.gov.cn"));
         spec.disable_gpu = Some(true);
         let gpu_args = container_browser_args(Some(&spec));
@@ -18577,6 +18584,8 @@ mod tests {
         let gpu_only = container_browser_args(Some(&spec));
         assert!(gpu_only.split_whitespace().any(|t| t == "--disable-gpu"));
         assert!(!gpu_only.contains("--proxy-server="));
+        assert!(!gpu_only.contains("--disable-quic"));
+        assert!(!gpu_only.contains("--dns-prefetch-disable"));
     }
 
     #[test]
