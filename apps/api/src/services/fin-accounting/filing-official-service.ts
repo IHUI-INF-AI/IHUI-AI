@@ -33,6 +33,7 @@ import {
   type OfficialStep,
   type StepRunResult,
 } from '../official-channel/step-runner.js'
+import { resolveOfficialPreflightSteps } from '../official-channel/preflight-steps.js'
 import { loadOfficialScript, saveOfficialScript } from '../social-insurance-official-job.js'
 import { autoCheckBriefOf } from './filing-automation-service.js'
 import { readReconcile } from './filing-reconcile-service.js'
@@ -904,16 +905,21 @@ async function recordOfficialFailure(
     .where(eq(finFilingReturn.id, row.id))
 }
 
-/** 预检:真实打开电子税务局页面执行到提交动作之前就停住,不发送申报 */
-export async function preflightFilingReturnOfficial(returnId: string, userId?: string | null) {
+/** 预检:真实打开电子税务局页面执行到提交动作之前就停住,不发送申报;传候选步骤时不保存直接试跑 */
+export async function preflightFilingReturnOfficial(
+  returnId: string,
+  userId?: string | null,
+  candidateSteps?: unknown,
+) {
   const row = await getReturn(returnId)
   const script = await loadFilingOfficialScript(row.taxType)
-  const pre = evaluateFilingOfficialPreflight({ status: row.status, steps: script.steps })
+  const selection = resolveOfficialPreflightSteps(script.steps, candidateSteps)
+  const pre = evaluateFilingOfficialPreflight({ status: row.status, steps: selection.steps })
   if (!pre.ok) throw new AppError(pre.message, 409, pre.code)
   const session = await openTaxSession(userId)
   try {
     const vars = buildFilingOfficialVars(row)
-    const result = await runSteps(session, script.steps, vars, { stopBeforeCommit: true })
+    const result = await runSteps(session, selection.steps, vars, { stopBeforeCommit: true })
     return {
       ok: true,
       returnId: row.id,
@@ -921,6 +927,7 @@ export async function preflightFilingReturnOfficial(returnId: string, userId?: s
       scriptKey: script.key,
       calibrated: script.calibrated,
       scriptNote: script.note,
+      source: selection.source,
       stoppedBeforeCommit: result.stoppedBeforeCommit ?? null,
       logLines: result.log,
     }
