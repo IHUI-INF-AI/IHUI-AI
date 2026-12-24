@@ -43728,6 +43728,8 @@
     "borderBottom": "Bottom border",
     "borderLeft": "Left border",
     "borderRight": "Right border",
+    "colWidth": "Column width",
+    "rowHeight": "Row height",
     "imagesSection": "Document images",
     "modifiedImages": "{count} modified",
     "insertImage": "Insert image",
