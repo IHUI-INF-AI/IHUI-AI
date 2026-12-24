@@ -8,6 +8,7 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { Globe, AlertCircle, Clock, Loader2, ArrowRight } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
@@ -20,6 +21,7 @@ import { PageShell } from '@/components/common'
 import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 
 export default function I18nDashboardPage() {
+  const t = useTranslations('admin.i18nDashboard') as unknown as TFn
   const { data, isLoading, error } = useQuery<I18nOverview>({
     queryKey: ['i18n', 'overview'],
     queryFn: async () => {
@@ -35,60 +37,61 @@ export default function I18nDashboardPage() {
     d.languages.length > 0
       ? Math.round(d.languages.reduce((s, l) => s + l.completion, 0) / d.languages.length)
       : null
+type TFn = (key: string, values?: Record<string, string | number>) => string
   const avgCompletionText = avgCompletion === null ? '—' : `${avgCompletion}%`
 
   return (
     <PageShell adminSurface className="space-y-sm">
       {error && (
         <div className="rounded-md bg-destructive/5 p-3 text-body text-destructive">
-          i18n 数据加载失败:{toUserFriendlyMessage(error)}
+          {t('loadFailed', { reason: toUserFriendlyMessage(error) })}
         </div>
       )}
       <header className="space-y-1">
         <div className="flex items-center gap-2">
           <Globe className="h-6 w-6 text-primary" />
-          <AdminPageTitle>国际化数据看板</AdminPageTitle>
+          <AdminPageTitle>{t('title')}</AdminPageTitle>
         </div>
         <p className="text-label text-muted-foreground">
-          5 种语言翻译进度概览 · 平均完成度 {avgCompletionText}
+          {t('subtitle', { avg: avgCompletionText })}
         </p>
       </header>
 
       <section className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-body font-medium text-muted-foreground">语言数量</CardTitle>
+            <CardTitle className="text-body font-medium text-muted-foreground">{t('langCount')}</CardTitle>
             <Globe className="h-4 w-4 text-primary" />
           </CardHeader>
           <CardContent>
             <div className="text-display font-bold">{d.languages.length}</div>
-            <p className="text-label text-muted-foreground">支持的语言种类</p>
+            <p className="text-label text-muted-foreground">{t('langCountDesc')}</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-body font-medium text-muted-foreground">
-              缺失 Key 总数
+              {t('missingTotal')}
             </CardTitle>
             <AlertCircle className="h-4 w-4 text-amber-500" />
           </CardHeader>
           <CardContent>
             <div className="text-display font-bold text-amber-600">{d.totalMissing}</div>
-            <p className="text-label text-muted-foreground">待翻译 Key 总量</p>
+            <p className="text-label text-muted-foreground">{t('missingTotalDesc')}</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-body font-medium text-muted-foreground">
-              平均完成度
+              {t('avgCompletion')}
             </CardTitle>
             <Clock className="h-4 w-4 text-emerald-500" />
           </CardHeader>
           <CardContent>
             <div className="text-display font-bold text-emerald-600">{avgCompletionText}</div>
-            <p className="text-label text-muted-foreground">所有语言平均</p>
+            <p className="text-label text-muted-foreground">{t('avgCompletionDesc')}</p>
           </CardContent>
         </Card>
       </section>
@@ -96,7 +99,7 @@ export default function I18nDashboardPage() {
       {isLoading ? (
         <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          加载中...
+          {t('loading')}
         </div>
       ) : (
         <section className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
@@ -113,8 +116,8 @@ export default function I18nDashboardPage() {
                     <span className="text-label text-muted-foreground">{lang.locale}</span>
                   </div>
                   <div className="flex items-center gap-3 text-label text-muted-foreground">
-                    <span>已翻译 {lang.translated}</span>
-                    <span>缺失 {lang.missing}</span>
+                    <span>{t('translated', { count: lang.translated })}</span>
+                    <span>{t('missing', { count: lang.missing })}</span>
                   </div>
                   <div className="h-1.5 w-full overflow-hidden rounded-xs bg-muted">
                     <div
@@ -134,12 +137,12 @@ export default function I18nDashboardPage() {
 
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="section-title">最近更新</h2>
+          <h2 className="section-title">{t('recentUpdates')}</h2>
           <Link
             href="/admin/i18n-dashboard/missing"
             className="inline-flex items-center gap-1 text-body text-primary transition-colors hover:opacity-80"
           >
-            查看缺失列表
+            {t('viewMissing')}
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>

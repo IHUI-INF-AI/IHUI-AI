@@ -180,6 +180,42 @@ def test_preflight_route_forwards_candidate_steps():
     assert captured[0]["body"] == {"steps": steps}
 
 
+def test_calibration_apply_routes_forward_steps_and_note():
+    captured: list[dict[str, Any]] = []
+    steps = [{"type": "clickText", "text": "提交申报", "commit": True}]
+    cases = [
+        (
+            "filing.return.officialCalibrationApply",
+            "R-9",
+            "/api/fin-accounting/filing/returns/R-9/official/calibration-apply",
+        ),
+        (
+            "filing.task.paymentCalibrationApply",
+            "T-8",
+            "/api/fin-accounting/filing-tasks/T-8/payment-official/calibration-apply",
+        ),
+        (
+            "filing.task.certificateCalibrationApply",
+            "T-7",
+            "/api/fin-accounting/filing-tasks/T-7/certificate-official/calibration-apply",
+        ),
+    ]
+    for action, target_id, path in cases:
+        captured.clear()
+        res = _run(
+            "finance_tax_ops",
+            {
+                "action": action,
+                "payload": {"id": target_id, "steps": steps, "note": "真实页面校准"},
+            },
+            FINANCE_TAX_ROUTES,
+            captured,
+        )
+        assert res["ok"] is True
+        assert captured[0]["path"] == path
+        assert captured[0]["body"] == {"steps": steps, "note": "真实页面校准"}
+
+
 def test_route_tables_cover_key_actions():
     assert "client.create" in FINANCE_LEDGER_ROUTES
     assert "opening.set" in FINANCE_LEDGER_ROUTES
@@ -199,6 +235,7 @@ def test_route_tables_cover_key_actions():
     assert "filing.return.officialScan" in FINANCE_TAX_ROUTES
     assert "filing.return.officialCalibrationAudit" in FINANCE_TAX_ROUTES
     assert "filing.return.officialPreflight" in FINANCE_TAX_ROUTES
+    assert "filing.return.officialCalibrationApply" in FINANCE_TAX_ROUTES
     assert "filing.return.officialRun" in FINANCE_TAX_ROUTES
     assert "filing.return.officialBatchRun" in FINANCE_TAX_ROUTES
     assert "filing.task.paymentScript" in FINANCE_TAX_ROUTES
@@ -206,6 +243,7 @@ def test_route_tables_cover_key_actions():
     assert "filing.task.paymentScan" in FINANCE_TAX_ROUTES
     assert "filing.task.paymentCalibrationAudit" in FINANCE_TAX_ROUTES
     assert "filing.task.paymentPreflight" in FINANCE_TAX_ROUTES
+    assert "filing.task.paymentCalibrationApply" in FINANCE_TAX_ROUTES
     assert "filing.task.paymentRun" in FINANCE_TAX_ROUTES
     assert "filing.task.paymentBatchRun" in FINANCE_TAX_ROUTES
     assert "filing.task.certificateScript" in FINANCE_TAX_ROUTES
@@ -213,6 +251,7 @@ def test_route_tables_cover_key_actions():
     assert "filing.task.certificateScan" in FINANCE_TAX_ROUTES
     assert "filing.task.certificateCalibrationAudit" in FINANCE_TAX_ROUTES
     assert "filing.task.certificatePreflight" in FINANCE_TAX_ROUTES
+    assert "filing.task.certificateCalibrationApply" in FINANCE_TAX_ROUTES
     assert "filing.task.certificateRun" in FINANCE_TAX_ROUTES
     assert "filing.task.certificateBatchRun" in FINANCE_TAX_ROUTES
     assert "filing.runAutomation" in FINANCE_TAX_ROUTES
@@ -246,6 +285,10 @@ def test_tool_descriptions_mention_all_actions():
     assert "blockers" in FINANCE_TAX_DESCRIPTION
     assert "source=candidate" in FINANCE_TAX_DESCRIPTION
     assert FINANCE_TAX_DESCRIPTION.count("source=candidate") >= 3
+    assert "filing.return.officialCalibrationApply" in FINANCE_TAX_DESCRIPTION
+    assert "filing.task.paymentCalibrationApply" in FINANCE_TAX_DESCRIPTION
+    assert "filing.task.certificateCalibrationApply" in FINANCE_TAX_DESCRIPTION
+    assert "预检失败不保存且已存档脚本保持原样" in FINANCE_TAX_DESCRIPTION
     assert "禁止包含缴款/扣款/作废申报类按钮" in FINANCE_TAX_DESCRIPTION
     assert "officialBatchRun" in FINANCE_TAX_DESCRIPTION
     assert "filing.task.paymentScan" in FINANCE_TAX_DESCRIPTION
