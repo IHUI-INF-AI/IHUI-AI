@@ -10,7 +10,8 @@
  *   或第二套滚数字/扫金实现；
  * - 金色高亮只允许涉钱语义（tone="money"），默认 neutral 不扫金；组件不得接受外部任意高亮色；
  * - 唯一规范源：packages/shared/src/ui/money-number-spec.ts；
- *   唯一 RN 实现：packages/app/src/components/MoneyNumberText.tsx。
+ *   唯一 RN 实现：packages/app/src/components/MoneyNumberText.tsx；
+ *   唯一 Web 实现：apps/web/src/components/common/MoneyNumberText.tsx。
  *
  * 用法：node scripts/check-money-number-single-source.mjs [--staged]
  */
@@ -85,6 +86,11 @@ for (const full of files) {
   ) {
     violations.push(`${rel}: 发现第二套滚数字实现，动效规则必须只住 ${SPEC}`)
   }
+  if (!IMPLS.has(rel) && /(?:export\s+)?(?:function|const)\s+MoneyNumberText\b/.test(src)) {
+    violations.push(
+      `${rel}: 发现第二份 MoneyNumberText 定义，两端实现只能是 ${RN_IMPL} / ${WEB_IMPL}`,
+    )
+  }
   if (!IMPLS.has(rel) && /\bstartHighlight\b|\bhighlightColor\b/.test(src)) {
     violations.push(`${rel}: 金色高亮逻辑只允许住在金额数字唯一实现，禁止在业务侧另写扫金`)
   }
@@ -95,6 +101,9 @@ for (const full of files) {
 
 try {
   const spec = readFileSync(join(ROOT, SPEC), 'utf8')
+  if (!/export const MONEY_NUMBER_SPEC\b/.test(spec)) {
+    violations.push(`${SPEC}: 缺少 MONEY_NUMBER_SPEC 唯一时长/曲线规范导出`)
+  }
   if (!/export function moneyNumberHighlightEnabled/.test(spec)) {
     violations.push(`${SPEC}: 缺少 moneyNumberHighlightEnabled 唯一语义判据`)
   }
@@ -106,6 +115,9 @@ try {
     violations.push(
       `${RN_IMPL}: 必须用 moneyNumberHighlightEnabled(tone) 门控金色高亮（默认 neutral）`,
     )
+  }
+  if (!/MONEY_NUMBER_SPEC\.enterMs/.test(impl) || !/MONEY_NUMBER_SPEC\.rollMs/.test(impl)) {
+    violations.push(`${RN_IMPL}: 必须从共享规范读取入场/滚动时长，禁止硬编码第二份时长`)
   }
   if (
     /highlightColor\s*:/.test(
@@ -127,6 +139,9 @@ try {
     violations.push(
       `${WEB_IMPL}: 必须复用共享规范 ${SPEC} 并用 moneyNumberHighlightEnabled(tone) 门控金色高亮`,
     )
+  }
+  if (!/MONEY_NUMBER_SPEC\.enterMs/.test(webImpl) || !/MONEY_NUMBER_SPEC\.rollMs/.test(webImpl)) {
+    violations.push(`${WEB_IMPL}: 必须从共享规范读取入场/滚动时长，禁止硬编码第二份时长`)
   }
   if (
     /highlightColor\s*:/.test(
