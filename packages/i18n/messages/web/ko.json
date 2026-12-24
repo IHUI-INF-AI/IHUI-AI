@@ -29710,7 +29710,8 @@
       "project": "현재 프로젝트 범위",
       "session": "현재 세션 범위",
       "user": "사용자 수준 기본 설정"
-    }
+    },
+    "edit": "편집"
   },
   "agentPlan": {
     "title": "Agent 계획 모드",

@@ -29886,7 +29886,8 @@
       "project": "Current project scope",
       "session": "current session scope",
       "user": "User level preferences"
-    }
+    },
+    "edit": "Edit"
   },
   "agentPlan": {
     "title": "Agent Plan Mode",
