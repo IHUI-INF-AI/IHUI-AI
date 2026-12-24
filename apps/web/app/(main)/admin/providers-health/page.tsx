@@ -118,7 +118,7 @@ export default function ProvidersHealthPage() {
       title: t('colErrorType'),
       render: (p) =>
         p.error_type !== 'none' && p.error_type ? (
-          <span className="text-red-600">{ERROR_TYPE_KEY[p.error_type] ? t(ERROR_TYPE_KEY[p.error_type]) : p.error_type}</span>
+          <span className="text-red-600">{ERROR_TYPE_KEY[p.error_type] ? t(ERROR_TYPE_KEY[p.error_type]!) : p.error_type}</span>
         ) : (
           <span className="text-muted-foreground">—</span>
         ),

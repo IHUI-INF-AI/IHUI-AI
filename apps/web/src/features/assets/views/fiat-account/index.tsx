@@ -445,14 +445,14 @@ export default function FiatAccountView() {
                   <MoneyNumberText
                     value={item.cents}
                     format={fmtMoneyValue}
-                    formatCount={fmtMoneyCount}
+                    formatCount={(value) => fmtMoneyCount(value)}
                     tone="money"
                   />
                 ) : item.points !== undefined ? (
                   <MoneyNumberText
                     value={item.points}
                     format={fmtPointsValue}
-                    formatCount={fmtPointsCount}
+                    formatCount={(value) => fmtPointsCount(value)}
                     tone="neutral"
                   />
                 ) : (
