@@ -1296,7 +1296,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         !sameNumberList(table.rowHeights, table.sourceRowHeights) ||
         !sameMerges(table.merges, table.sourceMerges) ||
         (tableLinkDrafts[table.id] !== undefined &&
-          tableLinkDrafts[table.id].trim() !== (table.hyperlink ?? '')) ||
+          tableLinkDrafts[table.id]!.trim() !== (table.hyperlink ?? '')) ||
         table.cells.some((cell) => {
           const styleDraft = cellStyleDrafts[cell.id]
           return (
@@ -4663,7 +4663,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                           ((tableOpsDrafts[table.id]?.length ?? 0) > 0 ||
                             !sameMerges(table.merges, table.sourceMerges) ||
                             (tableLinkDrafts[table.id] !== undefined &&
-                              tableLinkDrafts[table.id].trim() !== (table.hyperlink ?? '')) ||
+                              tableLinkDrafts[table.id]!.trim() !== (table.hyperlink ?? '')) ||
                             table.cells.some((cell) => {
                               const styleDraft = cellStyleDrafts[cell.id]
                               return (
