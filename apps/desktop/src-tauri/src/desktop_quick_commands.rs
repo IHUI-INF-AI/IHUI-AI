@@ -1313,11 +1313,39 @@ fn split_chain_segments(text: &str) -> Vec<String> {
     segments
 }
 
+/// 「窗口放左上角」/「右下分屏」/「snap top-left」这类整句四角贴靠:
+/// 展开成 Windows 原生两步组合键(先左/右靠边,再上/下靠角),复用 keyboard_hotkey 两步安全门。
+fn parse_snap_corner_chain(s: &str) -> Option<Vec<QuickCommand>> {
+    let lower = s.to_ascii_lowercase();
+    let (horizontal, vertical) = match lower.as_str() {
+        "左上角" | "左上分屏" | "左上角分屏" | "左上四分屏" | "窗口左上角" | "窗口放左上角"
+        | "窗口放到左上角" | "把窗口放到左上角" | "top left" | "top-left" | "snap top left"
+        | "snap top-left" => ("Left", "Up"),
+        "右上角" | "右上分屏" | "右上角分屏" | "右上四分屏" | "窗口右上角" | "窗口放右上角"
+        | "窗口放到右上角" | "把窗口放到右上角" | "top right" | "top-right"
+        | "snap top right" | "snap top-right" => ("Right", "Up"),
+        "左下角" | "左下分屏" | "左下角分屏" | "左下四分屏" | "窗口左下角" | "窗口放左下角"
+        | "窗口放到左下角" | "把窗口放到左下角" | "bottom left" | "bottom-left"
+        | "snap bottom left" | "snap bottom-left" => ("Left", "Down"),
+        "右下角" | "右下分屏" | "右下角分屏" | "右下四分屏" | "窗口右下角" | "窗口放右下角"
+        | "窗口放到右下角" | "把窗口放到右下角" | "bottom right" | "bottom-right"
+        | "snap bottom right" | "snap bottom-right" => ("Right", "Down"),
+        _ => return None,
+    };
+    Some(vec![
+        hotkey_command(&["Win", horizontal]),
+        hotkey_command(&["Win", vertical]),
+    ])
+}
+
 /// 解析多步本地口令链(Freefall 式「一行一动作、每步过安全门」的本地确定层)。
 /// 只有全部分段都能解析成同一个安全捷径时才返回链;任一步不合法、含停止或超过 5 步
 /// 一律退回单句解析/交回模型,绝不半截执行。危险关键词在读入时已整句拒绝。
 pub fn parse_chain(raw: &str) -> Option<Vec<QuickCommand>> {
     let normalized = normalize_input(raw)?;
+    if let Some(commands) = parse_snap_corner_chain(&normalized) {
+        return Some(commands);
+    }
     let segments = split_chain_segments(&normalized);
     if segments.len() >= 2 {
         if segments.len() > MAX_CHAIN_STEPS {
@@ -1890,6 +1918,32 @@ mod tests {
                 },
             ]
         );
+    }
+
+    #[test]
+    fn parses_snap_corner_chain() {
+        let snap = |horizontal: &str, vertical: &str| {
+            vec![
+                QuickCommand::Hotkey {
+                    keys: vec!["Win".to_string(), horizontal.to_string()],
+                },
+                QuickCommand::Hotkey {
+                    keys: vec!["Win".to_string(), vertical.to_string()],
+                },
+            ]
+        };
+        assert_eq!(parse_chain("窗口放左上角").unwrap(), snap("Left", "Up"));
+        assert_eq!(parse_chain("右下分屏").unwrap(), snap("Right", "Down"));
+        assert_eq!(parse_chain("把窗口放到左下角").unwrap(), snap("Left", "Down"));
+        assert_eq!(parse_chain("snap top-right").unwrap(), snap("Right", "Up"));
+        // 带「点击」的仍按按标签点击处理,不会被四角贴靠整句吞掉。
+        assert_eq!(
+            parse_chain("点击左上角").unwrap(),
+            vec![QuickCommand::ClickLabel {
+                label: "左上角".to_string()
+            }]
+        );
+        assert!(parse_chain("左上角，然后最小化窗口").is_none());
     }
 
     #[test]
