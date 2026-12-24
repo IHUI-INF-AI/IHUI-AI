@@ -144,9 +144,13 @@ class ShipinhaoAdapter(BasePlatformAdapter):
                     )
                     await page.wait_for_timeout(3000)
                     url = page.url
-                    content = await page.content()
-                    if "login" in url.lower() or "/login" in url or "扫码" in content:
+                    if "login" in url.lower() or "/login" in url:
                         return False, "cookie expired (redirected to login / scan QR required)"
+                    # 只看页面可见正文是否仍露出登录提示;整页 HTML/JS 里常驻「扫码」字样,
+                    # 用 content() 子串会把手动登录成功的页面误判成过期。
+                    body = await page.inner_text("body")
+                    if any(m in body for m in ("登录视频号助手", "微信扫码登录", "请使用微信扫码")):
+                        return False, "cookie expired (login layer visible)"
                     return True, "connected (cookies valid)"
                 finally:
                     await close_stealth_context(browser, context)
