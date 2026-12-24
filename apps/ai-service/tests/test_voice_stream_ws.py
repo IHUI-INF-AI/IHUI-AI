@@ -353,6 +353,120 @@ def test_interrupt_cancels_turn(client, monkeypatch):
         assert got["type"] == "interrupted" and got["reason"] == "interrupt"
 
 
+def test_auto_commit_runs_second_voice_turn_without_manual_commit(client, monkeypatch):
+    """自动断句的连续对话:首轮自然结束后,第二轮静音间隙仍能自动提交并发新回合。"""
+    seen_texts: list[str] = []
+
+    async def _stt_by_len(wav: bytes, _language):
+        # 按有声音频帧数区分两句话:首轮 2 帧,第二轮 3 帧(尾部静音帧不计)。
+        voiced_frames = wav.count(b"\xff\x7f") // 1600
+        return "第一轮" if voiced_frames <= 2 else "第二轮"
+
+    async def _capture_direct(thread_id: str, text: str, user_id: str, role_id: int):
+        seen_texts.append(text)
+        yield f"收到{text}。"
+
+    monkeypatch.setattr(voice_stream, "_stt", _stt_by_len)
+    monkeypatch.setattr(voice_stream, "_direct_stream", _capture_direct)
+    monkeypatch.setattr(voice_stream, "_FILLER_DELAY_SECONDS", 30)
+    monkeypatch.setattr(voice_stream, "_FILLER_SECOND_DELAY_SECONDS", 60)
+
+    def _drain_turn(ws) -> list[dict]:
+        seen: list[dict] = []
+        while True:
+            msg = ws.receive()
+            assert msg.get("type") == "websocket.send", f"连接提前关闭: {msg}"
+            if msg.get("text"):
+                ev = json.loads(msg["text"])
+                seen.append(ev)
+                if ev["type"] == "turn_end":
+                    return seen
+
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        ws.receive_json()  # ready
+        ws.send_json({"type": "start", "autoCommit": True})
+        ws.receive_json()  # started
+        ws.send_bytes(b"\xff\x7f" * 1600)
+        ws.send_bytes(b"\xff\x7f" * 1600)
+        for _ in range(7):
+            ws.send_bytes(b"\x00\x00" * 1600)
+        first = _drain_turn(ws)
+        assert [e["text"] for e in first if e["type"] == "stt"] == ["第一轮"]
+        assert first[-1]["type"] == "turn_end"
+
+        # 不发送任何手动 commit:第二轮也必须由静音自动断句开启。
+        ws.send_bytes(b"\xff\x7f" * 1600)
+        ws.send_bytes(b"\xff\x7f" * 1600)
+        ws.send_bytes(b"\xff\x7f" * 1600)
+        for _ in range(7):
+            ws.send_bytes(b"\x00\x00" * 1600)
+        second = _drain_turn(ws)
+        assert [e["text"] for e in second if e["type"] == "stt"] == ["第二轮"]
+        finals = [e["text"] for e in second if e["type"] == "final"]
+        assert finals and "收到第二轮" in finals[-1]
+
+    assert seen_texts == ["第一轮", "第二轮"]
+
+
+def test_thinking_barge_in_cancels_reply_and_uses_new_speech(client, monkeypatch):
+    """思考中(尚未出声)用户再次开口:取消旧回合,保留新发言并按静音断句开新回合。"""
+    seen_texts: list[str] = []
+
+    async def _stt_by_len(wav: bytes, _language):
+        voiced_frames = wav.count(b"\xff\x7f") // 1600
+        return "第一问" if voiced_frames <= 2 else "改口问题"
+
+    async def _slow_or_fast(thread_id: str, text: str, user_id: str, role_id: int):
+        seen_texts.append(text)
+        if text == "第一问":
+            await asyncio.sleep(10)
+            yield "迟到的旧回复"
+            return
+        yield "好的，按你改口的来。"
+
+    monkeypatch.setattr(voice_stream, "_stt", _stt_by_len)
+    monkeypatch.setattr(voice_stream, "_direct_stream", _slow_or_fast)
+    # 本用例要测「尚未出声」的思考阶段,把等待填充音推迟到测试窗口之外。
+    monkeypatch.setattr(voice_stream, "_FILLER_DELAY_SECONDS", 30)
+    monkeypatch.setattr(voice_stream, "_FILLER_SECOND_DELAY_SECONDS", 60)
+
+    def _recv_type(ws, wanted: set[str], limit: int = 40) -> dict:
+        for _ in range(limit):
+            msg = ws.receive()
+            if not msg.get("text"):
+                continue
+            ev = json.loads(msg["text"])
+            if ev["type"] in wanted:
+                return ev
+        raise AssertionError(f"未收到 {wanted}")
+
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        ws.receive_json()  # ready
+        ws.send_json({"type": "start", "autoCommit": True})
+        ws.receive_json()  # started
+        ws.send_bytes(b"\xff\x7f" * 1600)
+        ws.send_bytes(b"\xff\x7f" * 1600)
+        for _ in range(7):
+            ws.send_bytes(b"\x00\x00" * 1600)
+        assert _recv_type(ws, {"stt"})["text"] == "第一问"
+
+        # 首轮还在等待模型(没有任何音频下发)时直接改口:连续 3 帧人声触发服务端打断。
+        ws.send_bytes(b"\xff\x7f" * 1600)
+        ws.send_bytes(b"\xff\x7f" * 1600)
+        ws.send_bytes(b"\xff\x7f" * 1600)
+        interrupted = _recv_type(ws, {"interrupted"})
+        assert interrupted["reason"] == "barge_in"
+        for _ in range(7):
+            ws.send_bytes(b"\x00\x00" * 1600)
+        stt = _recv_type(ws, {"stt"})
+        assert stt["text"] == "改口问题"
+        final = _recv_type(ws, {"final"})
+        assert "按你改口的来" in final["text"]
+        assert _recv_type(ws, {"turn_end"})["type"] == "turn_end"
+
+    assert seen_texts == ["第一问", "改口问题"]
+
+
 def test_unknown_text_frame_reports_error(client):
     """未知文本帧:回 error,连接存活(不静默丢弃也不断连)。"""
     with client.websocket_connect("/api/voice/stream?token=t") as ws:

@@ -16909,7 +16909,7 @@
     "realtimeVoiceHintIdle": "마이크를 눌러 바로 말하세요",
     "realtimeVoiceHintConnecting": "소리를 연결하고 있어요…",
     "realtimeVoiceHintListening": "말씀하세요, 듣고 있어요",
-    "realtimeVoiceHintThinking": "들었어요, 정리해 볼게요",
+    "realtimeVoiceHintThinking": "아직 생각 중이에요. 말하면 바로 바꿀 수 있어요",
     "realtimeVoiceHintSpeaking": "말하고 있어요. 언제든 끼어들 수 있어요",
     "realtimeVoiceHintError": "마이크나 네트워크를 확인하세요",
     "realtimeVoiceFirstAudio": "첫 응답 {ms}ms",
