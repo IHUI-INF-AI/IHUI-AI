@@ -27,6 +27,7 @@ export type XlsxPatchReason =
   | 'invalid-sheet-name'
   | 'duplicate-sheet'
   | 'last-sheet'
+  | 'no-chart'
   | 'zip-failed'
 
 export type XlsxCellInput =
