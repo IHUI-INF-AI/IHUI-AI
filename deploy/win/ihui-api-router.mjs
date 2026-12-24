@@ -229,7 +229,7 @@ function log(level, msg, extra = {}) {
   )
 }
 
-function loadState() {
+function loadState(fallback = null) {
   try {
     const raw = fs.readFileSync(STATE_FILE, 'utf8')
     const parsed = JSON.parse(raw)
@@ -241,6 +241,9 @@ function loadState() {
       source: 'file',
     }
   } catch (e) {
+    // 运行时状态文件短暂读不到/半写时保留当前状态,绝不回退默认 blue 把流量打向旧色；
+    // 只有进程启动首次加载(fallback=null)才用默认值兜底。
+    if (fallback) return fallback
     return { ...DEFAULT_PORTS, active: 'blue', source: 'default', error: String(e?.message || e) }
   }
 }
@@ -533,7 +536,7 @@ log('info', 'router started', {
 // 状态文件变化即热切换：目录 watch 在原子 rename 后毫秒级触发；1s 轮询保留作
 // fs.watch 漏事件（断线重连/网络盘）兜底，切流窗口从最长 1s 压到接近 0。
 function refreshActiveState() {
-  const next = loadState()
+  const next = loadState(state)
   if (next.active !== state.active || next.blue !== state.blue || next.green !== state.green) {
     log('info', 'active upstream switched', {
       from: `${state.active}:${state[state.active]}`,
@@ -1483,8 +1486,13 @@ function proxyHttp(
     // 2026-12-24:切流后老页面仍可能按旧 HTML 里的哈希名懒加载 chunk,新活跃色构建目录里
     // 没有旧哈希必然 404;待命旧色的构建目录未动,静态资源 404 时回补打另一色一次,避免
     // 部署瞬间已打开的页面一翻页就 chunk load 失败。仅限带哈希的 _next/static,只重试一次。
+    const standbyHealth = upstreamHealth.get(ports[1])
+    const standbyReachable = !standbyHealth || standbyHealth.ok
     const missingOldChunk =
-      upStatus === 404 && idempotent && String(req.url || '').startsWith('/_next/static/')
+      upStatus === 404 &&
+      idempotent &&
+      standbyReachable &&
+      String(req.url || '').startsWith('/_next/static/')
     if (!fixed && attempt === 0 && idempotent && (upStatus === 502 || upStatus === 503 || upStatus === 504 || missingOldChunk)) {
       log('warn', missingOldChunk ? 'active static chunk 404, retrying standby' : 'primary upstream 5xx, retrying secondary', {
         primary: ports[0],
