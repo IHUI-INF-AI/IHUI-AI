@@ -644,6 +644,20 @@ fn container_prefers_overlay_scrollbar(spec: &DockContainer) -> bool {
         || plat.contains("mac")
 }
 
+/// 容器是否需要强制 HDR10 显示色彩配置：实测 Windows WebView2 默认把 CSS
+/// `(dynamic-range: high)` 与 `(color: 10)` 判为否，且 CDP 131 没有颜色位深覆盖项、
+/// 忽略 dynamic-range 模拟；追加 `--force-color-profile=hdr10` 可让浏览器真实
+/// 屏幕信息变成 10bit/component + HDR，同步修复这两项 CSS 媒体查询与 matchMedia。
+fn container_force_color_profile(spec: &DockContainer) -> Option<&'static str> {
+    if spec.dynamic_range.as_deref().map(str::trim) == Some("high")
+        || spec.screen_color_depth == Some(30)
+    {
+        Some("hdr10")
+    } else {
+        None
+    }
+}
+
 /// 容器触控/指针 CSS 媒体特征对应的启动期 Blink 设置。
 /// 0 触摸点固定为纯鼠标（fine + hover）；>0 且移动端为触摸优先（coarse + hover:none）；
 /// >0 且桌面端为触屏笔记本形态（主指针 fine，同时可用 coarse，悬浮 hover）。
@@ -2844,9 +2858,21 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             .device_pixel_ratio
             .map(|v| format!("{v:.2}"))
             .unwrap_or_else(|| "null".to_string());
-        let color_depth = screen_color_depth
-            .map(|v| v.to_string())
-            .unwrap_or_else(|| "null".to_string());
+        let forced_color_profile = container_force_color_profile(spec);
+        // HDR10 色彩配置下浏览器真实屏幕为 10bit/component（CSS color:10、dynamic-range:high），
+        // 页面注入的 screen.colorDepth 与 matchMedia 必须同口径，避免 24/30 与 CSS 相互拆穿。
+        let color_depth = if forced_color_profile.is_some() {
+            Some(30)
+        } else {
+            screen_color_depth
+        }
+        .map(|v| v.to_string())
+        .unwrap_or_else(|| "null".to_string());
+        let dynamic_range_eff = if forced_color_profile.is_some() {
+            Some("high")
+        } else {
+            dynamic_range
+        };
         let touch_json = max_touch_points
             .map(|v| v.to_string())
             .unwrap_or_else(|| "null".to_string());
@@ -2865,7 +2891,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         let color_gamut_json =
             serde_json::to_string(&color_gamut).unwrap_or_else(|_| "null".to_string());
         let dynamic_range_json =
-            serde_json::to_string(&dynamic_range).unwrap_or_else(|_| "null".to_string());
+            serde_json::to_string(&dynamic_range_eff).unwrap_or_else(|_| "null".to_string());
         let prefers_reduced_data_json = serde_json::to_string(&prefers_reduced_data)
             .unwrap_or_else(|_| "null".to_string());
         let mobile_json = if container_spec_is_mobile(spec) { "true" } else { "false" };
@@ -3134,9 +3160,9 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
           return v === FORCED_COLORS;
         }
         if (f === 'inverted-colors') {
-          if (INVERTED_COLORS === null) return null;
-          if (v !== 'inverted' && v !== 'none') return null;
-          return v === INVERTED_COLORS;
+          // WebView2 131 的 CSS 引擎不支持该媒体特性（@media 永不命中），不能只把
+          // matchMedia 伪造成 true；交回原生实现，由原生与 CSS 同为不支持/同为 CDP 结果。
+          return null;
         }
         if (f === 'color-gamut') {
           if (COLOR_GAMUT === null) return null;
@@ -3148,12 +3174,11 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         if (f === 'dynamic-range') {
           if (DYNAMIC_RANGE === null) return null;
           if (v !== 'standard' && v !== 'high') return null;
-          return v === DYNAMIC_RANGE;
+          return DYNAMIC_RANGE === 'high' ? true : v === 'standard';
         }
         if (f === 'prefers-reduced-data') {
-          if (PREFERS_REDUCED_DATA === null) return null;
-          if (v !== 'reduce' && v !== 'no-preference') return null;
-          return v === PREFERS_REDUCED_DATA;
+          // 同上：真实 CSS 不支持时保持原生 false，避免 matchMedia 与 CSS 相互拆穿。
+          return null;
         }
         if (f === 'display-mode') {
           if (v === 'browser') return true;
@@ -6713,6 +6738,7 @@ fn container_browser_args(container: Option<&DockContainer>) -> String {
                 && !token.starts_with("--disable-quic")
                 && !token.starts_with("--dns-prefetch-disable")
                 && !token.starts_with("--blink-settings=")
+                && !token.starts_with("--force-color-profile=")
                 && !matches!(
                     *token,
                     "--disable-gpu"
@@ -6752,6 +6778,9 @@ fn container_browser_args(container: Option<&DockContainer>) -> String {
             // 两者同源同一 locale，页面内 navigator.language 仍由既有注入保持同一值。
             args.push_str(&format!(" --lang={locale} --accept-lang={langs}"));
         }
+    }
+    if let Some(profile) = container.and_then(container_force_color_profile) {
+        args.push_str(&format!(" --force-color-profile={profile}"));
     }
     if container.is_some_and(container_prefers_overlay_scrollbar) {
         // macOS/iOS/Android 容器在 Windows WebView2 上默认仍是 15px 经典滚动条，
@@ -17456,6 +17485,7 @@ pub fn embedded_browser_dock_container_update(
         .ok_or_else(|| format!("身份容器不存在: {id}"))?;
     let old_touch_blink = container_touch_media_blink_settings(&old_spec);
     let old_overlay_scrollbar = container_prefers_overlay_scrollbar(&old_spec);
+    let old_color_profile = container_force_color_profile(&old_spec);
     let merged_geo_lat = match &geo_lat_patch {
         Some(v) => *v,
         None => old_spec.geo_latitude,
@@ -17753,7 +17783,8 @@ pub fn embedded_browser_dock_container_update(
     let tab_count = tab_ids.len();
     let startup_args_changed =
         old_touch_blink != container_touch_media_blink_settings(&spec)
-            || old_overlay_scrollbar != container_prefers_overlay_scrollbar(&spec);
+            || old_overlay_scrollbar != container_prefers_overlay_scrollbar(&spec)
+            || old_color_profile != container_force_color_profile(&spec);
     if startup_args_changed && !tab_ids.is_empty() {
         // 触摸/指针 CSS 媒体特征由 WebView2 启动期 --blink-settings 决定，平台滚动条
         // 叠加模式由启动参数 --enable-features=OverlayScrollbar 决定，两者都无法在活 WebView
@@ -19785,6 +19816,32 @@ mod tests {
         linux.platform = Some("Linux x86_64".to_string());
         linux.user_agent = Some("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36".to_string());
         assert!(!container_browser_args(Some(&linux)).contains("--enable-features=OverlayScrollbar"));
+    }
+
+    #[test]
+    fn container_force_color_profile_args_follow_hdr_and_depth() {
+        let mut c = default_container();
+        let base_args = container_browser_args(Some(&c));
+        assert!(!base_args.contains("--force-color-profile="));
+
+        c.dynamic_range = Some("high".to_string());
+        let high_args = container_browser_args(Some(&c));
+        assert_eq!(high_args.matches("--force-color-profile=hdr10").count(), 1);
+
+        c.dynamic_range = Some("standard".to_string());
+        assert!(!container_browser_args(Some(&c)).contains("--force-color-profile="));
+
+        c.screen_color_depth = Some(30);
+        let depth_args = container_browser_args(Some(&c));
+        assert_eq!(depth_args.matches("--force-color-profile=hdr10").count(), 1);
+
+        c.screen_color_depth = Some(24);
+        assert!(!container_browser_args(Some(&c)).contains("--force-color-profile="));
+
+        c.screen_color_depth = Some(30);
+        c.dynamic_range = Some("high".to_string());
+        let both_args = container_browser_args(Some(&c));
+        assert_eq!(both_args.matches("--force-color-profile=hdr10").count(), 1);
     }
 
     #[test]
