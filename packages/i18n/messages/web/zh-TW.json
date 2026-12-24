@@ -14754,7 +14754,8 @@
     "pptxSlideshowExit": "退出放映",
     "pptxSlideshowPrev": "上一張",
     "pptxSlideshowNext": "下一張",
-    "pptxSlideshowHint": "方向鍵切換 · Esc 退出"
+    "pptxSlideshowHint": "方向鍵切換 · Esc 退出",
+    "viewAnnotation": "查看批註：{label}"
   },
   "chatHistory": {
     "moveToGroup": "移動到分組",
@@ -15722,7 +15723,9 @@
     "saving": "儲存中…",
     "edit": "編輯",
     "reset": "重設",
-    "searchFieldPlaceholder": "搜尋{field}"
+    "searchFieldPlaceholder": "搜尋{field}",
+    "richTextPlaceholder": "請輸入內容...",
+    "richTextAria": "正文編輯"
   },
   "contactPage": {
     "addressTitle": "公司地址",
@@ -21314,7 +21317,10 @@
       "title": "按身份選場景",
       "titleEn": "START BY ROLE",
       "subtitle": "不確定從哪開始？找到你的身份，常用功能一鍵直達。"
-    }
+    },
+    "githubStar": "去 GitHub 點 Star",
+    "githubCommunity": "社群討論",
+    "githubAwesomePr": "支持 awesome PR"
   },
   "mcp": {
     "addServer": "添加外部工具",
@@ -26056,7 +26062,9 @@
     "billing": {
       "loginRequired": "登入後查看計費規則、用量與發票記錄"
     },
-    "operationFailedRetry": "操作失敗，請稍後重試"
+    "operationFailedRetry": "操作失敗，請稍後重試",
+    "engineModeTitle": "agent 執行引擎",
+    "engineModeDesc": "選擇 agent 執行編排所在位置。「本地」在本機跑編排與工具，不佔用線上伺服器資源；瀏覽器端選擇本地需本機執行 ai-service(8803)。"
   },
   "shareContentPage": {
     "aiGenerated": "智匯 AI 生成",
@@ -41473,7 +41481,11 @@
     "fillDownTitle": "依首列規律向下填滿選取範圍",
     "fillRightTitle": "依首欄規律向右填滿選取範圍",
     "fillDownNeedsRange": "請選擇至少兩列範圍再向下填滿",
-    "fillRightNeedsRange": "請選擇至少兩欄範圍再向右填滿"
+    "fillRightNeedsRange": "請選擇至少兩欄範圍再向右填滿",
+    "autoSum": "自動求和",
+    "autoSumTitle": "自動求和（在選區下方或目前儲存格插入求和公式）",
+    "autoSumNoNumbers": "目前選區上方或左側沒有可求和的數字",
+    "autoSumNoSpace": "所選區域下方或右側沒有空位放置求和結果"
   },
   "socialInsuranceAssist": {
     "registerRef": "登記受理號",

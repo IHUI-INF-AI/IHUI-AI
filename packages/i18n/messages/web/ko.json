@@ -14784,7 +14784,8 @@
     "pptxSlideshowExit": "슬라이드 쇼 종료",
     "pptxSlideshowPrev": "이전 슬라이드",
     "pptxSlideshowNext": "다음 슬라이드",
-    "pptxSlideshowHint": "방향키로 전환 · Esc로 종료"
+    "pptxSlideshowHint": "방향키로 전환 · Esc로 종료",
+    "viewAnnotation": "댓글 보기: {label}"
   },
   "chatHistory": {
     "selectModeAriaLabel": "작업 다중 선택 모드 전환",
@@ -15741,7 +15742,9 @@
     "saving": "저장 중…",
     "edit": "편집",
     "reset": "초기화",
-    "searchFieldPlaceholder": "{field} 검색"
+    "searchFieldPlaceholder": "{field} 검색",
+    "richTextPlaceholder": "내용을 입력하세요...",
+    "richTextAria": "본문 편집기"
   },
   "contactPage": {
     "addressTitle": "회사 주소",
@@ -21333,7 +21336,10 @@
       "title": "역할별로 시작하기",
       "titleEn": "START BY ROLE",
       "subtitle": "어디서 시작할지 모르겠다면 역할을 선택해 자주 쓰는 기능으로 바로 이동하세요."
-    }
+    },
+    "githubStar": "GitHub에서 Star 누르기",
+    "githubCommunity": "커뮤니티 토론",
+    "githubAwesomePr": "awesome PR 지원"
   },
   "mcp": {
     "addServer": "외부 도구 추가",
@@ -25865,7 +25871,9 @@
     "billing": {
       "loginRequired": "로그인 후 요금 규칙, 사용량 및 청구서를 확인할 수 있습니다"
     },
-    "operationFailedRetry": "작업에 실패했습니다. 잠시 후 다시 시도해 주세요."
+    "operationFailedRetry": "작업에 실패했습니다. 잠시 후 다시 시도해 주세요.",
+    "engineModeTitle": "에이전트 실행 엔진",
+    "engineModeDesc": "에이전트 실행 오케스트레이션 위치를 선택합니다. \"로컬\"은 이 컴퓨터에서 오케스트레이션과 도구를 실행하여 온라인 서버 자원을 사용하지 않습니다. 브라우저에서 로컬을 선택하려면 ai-service(8803)가 실행 중이어야 합니다."
   },
   "shareContentPage": {
     "aiGenerated": "Zhihui AI 생성",
@@ -41462,7 +41470,11 @@
     "fillDownTitle": "첫 행 규칙으로 선택 영역을 아래로 채우기",
     "fillRightTitle": "첫 열 규칙으로 선택 영역을 오른쪽으로 채우기",
     "fillDownNeedsRange": "아래로 채우려면 최소 두 행을 선택하세요",
-    "fillRightNeedsRange": "오른쪽으로 채우려면 최소 두 열을 선택하세요"
+    "fillRightNeedsRange": "오른쪽으로 채우려면 최소 두 열을 선택하세요",
+    "autoSum": "자동 합계",
+    "autoSumTitle": "자동 합계(선택 영역 아래 또는 현재 셀에 합계 수식 삽입)",
+    "autoSumNoNumbers": "현재 선택 영역 위 또는 왼쪽에 합계할 숫자가 없습니다",
+    "autoSumNoSpace": "선택 영역 아래 또는 오른쪽에 결과를 넣을 빈 셀이 없습니다"
   },
   "socialInsuranceAssist": {
     "registerRef": "접수번호 등록",

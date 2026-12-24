@@ -519,7 +519,7 @@ export function UnifiedTaskDashboard() {
                     data-testid="unified-rename-input"
                   />
                   <Button
-                    aria-label="加载中"
+                    aria-label={tA11y('loading')}
                     variant="outline"
                     size="icon-2xs"
 
@@ -534,7 +534,7 @@ export function UnifiedTaskDashboard() {
                     )}
                   </Button>
                   <Button
-                    aria-label="关闭"
+                    aria-label={tA11y('close')}
                     variant="ghost"
                     size="icon-2xs"
                     onClick={() => setEditingKey(null)}

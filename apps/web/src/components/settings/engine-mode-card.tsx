@@ -22,6 +22,7 @@
  */
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { Cpu } from 'lucide-react'
 
 import { Card, CardContent, CardHeader, CardTitle, EngineModeToggle } from '@ihui/ui-react'
@@ -31,6 +32,7 @@ import { useEngineModeStore } from '@/stores/engine-mode'
 
 /** 设置页「agent 执行引擎」切换卡片 */
 export function EngineModeCard() {
+  const t = useTranslations('settings')
   const mode = useEngineModeStore((s) => s.mode)
   const setMode = useEngineModeStore((s) => s.setMode)
 
@@ -48,14 +50,13 @@ export function EngineModeCard() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <Cpu className="h-4 w-4" />
-          agent 执行引擎
+          {t('engineModeTitle')}
         </CardTitle>
       </CardHeader>
       <CardContent>
         <div className="flex items-center justify-between gap-3">
           <span className="font-[weight:inherit] min-w-0 flex-1 text-body text-muted-foreground">
-            选择 agent 执行编排所在位置。「本地」在本机跑编排与工具,不占用线上服务器资源;
-            浏览器端选择本地需本机运行 ai-service(8803)。
+            {t('engineModeDesc')}
           </span>
           <EngineModeToggle value={mode} onChange={handleChange} className="shrink-0" />
         </div>

@@ -14754,7 +14754,8 @@
     "pptxSlideshowExit": "Exit slideshow",
     "pptxSlideshowPrev": "Previous slide",
     "pptxSlideshowNext": "Next slide",
-    "pptxSlideshowHint": "Arrow keys to switch · Esc to exit"
+    "pptxSlideshowHint": "Arrow keys to switch · Esc to exit",
+    "viewAnnotation": "View comment: {label}"
   },
   "chatHistory": {
     "moveToGroup": "Move to group",
@@ -15707,7 +15708,9 @@
     "saving": "Saving…",
     "edit": "Edit",
     "reset": "Reset",
-    "searchFieldPlaceholder": "Search {field}"
+    "searchFieldPlaceholder": "Search {field}",
+    "richTextPlaceholder": "Enter content...",
+    "richTextAria": "Rich text editor"
   },
   "contactPage": {
     "addressTitle": "Company address",
@@ -21299,7 +21302,10 @@
       "title": "Start by role",
       "titleEn": "START BY ROLE",
       "subtitle": "Not sure where to start? Pick your role and jump straight to the features you'll use most."
-    }
+    },
+    "githubStar": "Star on GitHub",
+    "githubCommunity": "Community discussions",
+    "githubAwesomePr": "Support our awesome PR"
   },
   "mcp": {
     "addServer": "Add external tool",
@@ -26041,7 +26047,9 @@
     "billing": {
       "loginRequired": "Sign in to view billing rules, usage, and invoices"
     },
-    "operationFailedRetry": "Operation failed. Please try again later."
+    "operationFailedRetry": "Operation failed. Please try again later.",
+    "engineModeTitle": "Agent execution engine",
+    "engineModeDesc": "Choose where agent orchestration runs. \"Local\" runs orchestration and tools on this computer without using online server resources; selecting Local in the browser requires ai-service (8803) running locally."
   },
   "shareContentPage": {
     "aiGenerated": "Zhihui AI Generated",
@@ -41458,7 +41466,11 @@
     "fillDownTitle": "Fill selection downward from first row",
     "fillRightTitle": "Fill selection rightward from first column",
     "fillDownNeedsRange": "Select at least two rows to fill down",
-    "fillRightNeedsRange": "Select at least two columns to fill right"
+    "fillRightNeedsRange": "Select at least two columns to fill right",
+    "autoSum": "AutoSum",
+    "autoSumTitle": "AutoSum (insert a SUM formula below the selection or in the current cell)",
+    "autoSumNoNumbers": "No numbers to sum above or to the left of the current selection",
+    "autoSumNoSpace": "No empty cell below or to the right of the selection for the result"
   },
   "socialInsuranceAssist": {
     "registerRef": "Register receipt no.",

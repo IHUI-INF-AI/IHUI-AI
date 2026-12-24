@@ -953,7 +953,7 @@ export function parseCellRefAbs(ref: string): { row: number; col: number } | nul
 }
 
 export function cellRefAt(
-  sheet: SpreadsheetSheetModel,
+  sheet: { readonly startRow: number; readonly startCol: number },
   rowIndex: number,
   colIndex: number,
 ): string {
