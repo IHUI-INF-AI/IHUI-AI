@@ -7363,6 +7363,28 @@
       "statusAria": "ステータス",
       "allStatuses": "すべてのステータス",
       "empty": "認可記録はありません"
+    },
+    "oauthTokens": {
+      "updatedSuccess": "更新しました",
+      "createdSuccess": "作成しました",
+      "requiredField": "{field}は必須項目です",
+      "exportFilename": "ユーザートークン",
+      "exportFailed": "エクスポートに失敗しました",
+      "title": "ユーザートークン",
+      "export": "エクスポート",
+      "add": "新規追加",
+      "summary": "全 {total} 件 · {page}/{totalPages}",
+      "prev": "前へ",
+      "next": "次へ",
+      "editTitle": "ユーザートークンを編集",
+      "createTitle": "ユーザートークンを追加",
+      "editDesc": "ユーザートークンを更新",
+      "createDesc": "新しいユーザートークンを追加",
+      "cancel": "キャンセル",
+      "save": "保存",
+      "deleteTitle": "削除の確認",
+      "deleteDesc": "このレコードを削除しますか？この操作は元に戻せません。",
+      "delete": "削除"
     }
   },
   "connectors": {
