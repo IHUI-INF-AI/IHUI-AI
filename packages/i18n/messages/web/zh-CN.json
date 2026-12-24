@@ -11044,6 +11044,25 @@
       "all": "全部",
       "create": "新建文章",
       "empty": "暂无文章"
+    },
+    "distributionSettlementsPage": {
+      "stPending": "待结算",
+      "stProcessing": "结算中",
+      "stSettled": "已结算",
+      "stApproved": "已通过",
+      "stFailed": "结算失败",
+      "stRejected": "已拒绝",
+      "colSettleNo": "结算单号",
+      "colPeriod": "周期",
+      "colAmount": "金额",
+      "colStatus": "状态",
+      "colProcessedAt": "操作时间",
+      "back": "返回分销中心",
+      "title": "结算记录",
+      "subtitle": "佣金结算单与周期记录",
+      "loadFailed": "结算记录加载失败",
+      "retry": "重试",
+      "empty": "暂无结算记录"
     }
   },
   "connectors": {

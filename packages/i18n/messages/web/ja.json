@@ -11074,6 +11074,25 @@
       "all": "すべて",
       "create": "記事を作成",
       "empty": "記事がありません"
+    },
+    "distributionSettlementsPage": {
+      "stPending": "精算待ち",
+      "stProcessing": "精算中",
+      "stSettled": "精算済み",
+      "stApproved": "承認済み",
+      "stFailed": "精算失敗",
+      "stRejected": "却下",
+      "colSettleNo": "精算番号",
+      "colPeriod": "期間",
+      "colAmount": "金額",
+      "colStatus": "状態",
+      "colProcessedAt": "処理日時",
+      "back": "ディストリビューションセンターへ戻る",
+      "title": "精算記録",
+      "subtitle": "手数料精算書と期間記録",
+      "loadFailed": "精算記録の読み込みに失敗しました",
+      "retry": "再試行",
+      "empty": "精算記録がありません"
     }
   },
   "connectors": {

@@ -11044,6 +11044,25 @@
       "all": "全部",
       "create": "新建文章",
       "empty": "暫無文章"
+    },
+    "distributionSettlementsPage": {
+      "stPending": "待結算",
+      "stProcessing": "結算中",
+      "stSettled": "已結算",
+      "stApproved": "已通過",
+      "stFailed": "結算失敗",
+      "stRejected": "已拒絕",
+      "colSettleNo": "結算單號",
+      "colPeriod": "週期",
+      "colAmount": "金額",
+      "colStatus": "狀態",
+      "colProcessedAt": "操作時間",
+      "back": "返回分銷中心",
+      "title": "結算記錄",
+      "subtitle": "佣金結算單與週期記錄",
+      "loadFailed": "結算記錄載入失敗",
+      "retry": "重試",
+      "empty": "暫無結算記錄"
     }
   },
   "connectors": {
