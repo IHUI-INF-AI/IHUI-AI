@@ -61,6 +61,8 @@ import {
   type PptxSlideTableGeometryEdit,
   type PptxSlideTableStructureEdit,
   type PptxSlideTextEdit,
+  type PptxSlideTransition,
+  type PptxSlideTransitionEffect,
   type PptxTableCellStyle,
   type PptxTableStructureOp,
   type PptxTableCellEdit,
@@ -230,6 +232,30 @@ const SLIDE_BACKGROUND_OPTIONS: readonly { readonly value: string; readonly labe
   ...SHAPE_FILL_OPTIONS.filter((option) => option.value !== ''),
 ]
 
+const SLIDE_TRANSITION_OPTIONS: readonly {
+  readonly value: '' | PptxSlideTransitionEffect
+  readonly label: string
+}[] = [
+  { value: '', label: '无切换' },
+  { value: 'fade', label: '淡出' },
+  { value: 'push', label: '推进' },
+  { value: 'wipe', label: '擦除' },
+  { value: 'cut', label: '切入' },
+]
+
+const SLIDE_TRANSITION_SPEED_OPTIONS: readonly {
+  readonly value: PptxSlideTransition['speed']
+  readonly label: string
+}[] = [
+  { value: 'fast', label: '快速' },
+  { value: 'med', label: '中速' },
+  { value: 'slow', label: '慢速' },
+]
+
+function sameTransition(a: PptxSlideTransition | null, b: PptxSlideTransition | null): boolean {
+  return a?.effect === b?.effect && a?.speed === b?.speed
+}
+
 const SHAPE_LINE_OPTIONS: readonly { readonly value: string; readonly label: string }[] = [
   { value: '', label: '无边框' },
   { value: '#4B5563', label: '深灰' },
@@ -287,6 +313,7 @@ interface UiSlide {
   readonly notes: string | null
   readonly background: string | null
   readonly effectiveBackground: string
+  readonly transition: PptxSlideTransition | null
   readonly otherShapeCount: number
 }
 
@@ -336,6 +363,7 @@ function uiSlidesFromSeed(seed: PptxEditorSeed): UiSlide[] {
       notes: slide.notes,
       background: slide.background,
       effectiveBackground: slide.effectiveBackground,
+      transition: slide.transition,
       otherShapeCount: slide.otherShapeCount,
     }
   })
@@ -531,6 +559,9 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
   const [shapeDrafts, setShapeDrafts] = React.useState<Record<string, ShapeDraftState>>({})
   const [notesDrafts, setNotesDrafts] = React.useState<Record<string, string>>({})
   const [backgroundDrafts, setBackgroundDrafts] = React.useState<Record<string, string | null>>({})
+  const [transitionDrafts, setTransitionDrafts] = React.useState<
+    Record<string, PptxSlideTransition | null>
+  >({})
   const [activeSlideKey, setActiveSlideKey] = React.useState<string>('')
   const [loading, setLoading] = React.useState(true)
   const [loadError, setLoadError] = React.useState('')
@@ -562,6 +593,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     setShapeDrafts({})
     setNotesDrafts({})
     setBackgroundDrafts({})
+    setTransitionDrafts({})
     nextSlideKey.current = 1
     nextBlockSource.current = 1000
     nextImageSource.current = 1000
@@ -610,9 +642,29 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     ? (activeBackground ?? active.effectiveBackground)
     : '#FFFFFF'
   const activeBackgroundModified = active ? activeBackground !== active.background : false
+  const activeTransition = active
+    ? transitionDrafts[active.key] !== undefined
+      ? transitionDrafts[active.key]
+      : active.transition
+    : null
+  const activeTransitionModified = active
+    ? transitionDrafts[active.key] !== undefined &&
+      !sameTransition(activeTransition, active.transition)
+    : false
   const setBackgroundDraft = (slideKey: string, background: string | null) => {
     setBackgroundDrafts((prev) => ({ ...prev, [slideKey]: background }))
   }
+  const setTransitionDraft = (slideKey: string, transition: PptxSlideTransition | null) => {
+    setTransitionDrafts((prev) => ({ ...prev, [slideKey]: transition }))
+  }
+  const transitionChanges = React.useMemo(() => {
+    let count = 0
+    for (const slide of slides) {
+      const draft = transitionDrafts[slide.key]
+      if (draft !== undefined && !sameTransition(draft, slide.transition)) count += 1
+    }
+    return count
+  }, [slides, transitionDrafts])
   const backgroundChanges = React.useMemo(() => {
     let count = 0
     for (const slide of slides) {
@@ -760,7 +812,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     layoutChanges +
     imageChanges +
     notesChanges +
-    backgroundChanges
+    backgroundChanges +
+    transitionChanges
   const usesDeckPlan =
     structuralChanges > 0 ||
     shapeChanges > 0 ||
@@ -768,7 +821,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     layoutChanges > 0 ||
     imageChanges > 0 ||
     notesChanges > 0 ||
-    backgroundChanges > 0
+    backgroundChanges > 0 ||
+    transitionChanges > 0
 
   const slideTitleOf = (slide: UiSlide): string => {
     const first = slide.blocks[0]
@@ -825,6 +879,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     if (
       backgroundDrafts[slide.key] !== undefined &&
       backgroundDrafts[slide.key] !== slide.background
+    )
+      return true
+    if (
+      transitionDrafts[slide.key] !== undefined &&
+      !sameTransition(transitionDrafts[slide.key]!, slide.transition)
     )
       return true
     return slide.tables.some(
@@ -1493,6 +1552,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       notes: null,
       background: null,
       effectiveBackground: '#FFFFFF',
+      transition: null,
       otherShapeCount: 0,
       blocks: [
         {
@@ -1613,6 +1673,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       notes: null,
       background: blankCopy ? null : active.background,
       effectiveBackground: active.effectiveBackground,
+      transition: active.transition,
       otherShapeCount: active.otherShapeCount,
     }
     const copiedTableOps: Record<string, PptxTableStructureOp[]> = {}
@@ -1632,6 +1693,9 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     }
     if (backgroundDrafts[active.key] !== undefined) {
       setBackgroundDrafts((prev) => ({ ...prev, [key]: backgroundDrafts[active.key] ?? null }))
+    }
+    if (transitionDrafts[active.key] !== undefined) {
+      setTransitionDrafts((prev) => ({ ...prev, [key]: transitionDrafts[active.key] ?? null }))
     }
     insertAfterActive(nextSlide)
   }
@@ -1684,6 +1748,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       return next
     })
     setBackgroundDrafts((prev) => {
+      const next = { ...prev }
+      delete next[active.key]
+      return next
+    })
+    setTransitionDrafts((prev) => {
       const next = { ...prev }
       delete next[active.key]
       return next
@@ -1753,12 +1822,18 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
             backgroundDrafts[slide.key] !== slide.background
               ? backgroundDrafts[slide.key]
               : undefined
+          const blankTransition =
+            transitionDrafts[slide.key] !== undefined &&
+            !sameTransition(transitionDrafts[slide.key]!, slide.transition)
+              ? transitionDrafts[slide.key]
+              : undefined
           totalEdits +=
             extraTextBoxes.length +
             addedImages.length +
             extraShapes.length +
             (notes.length > 0 ? 1 : 0) +
-            (blankBackground !== undefined ? 1 : 0)
+            (blankBackground !== undefined ? 1 : 0) +
+            (blankTransition !== undefined ? 1 : 0)
           deck.push({
             kind: 'blank',
             title,
@@ -1766,6 +1841,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
             ...(titleStyle ? { titleStyle } : {}),
             ...(bodyStyle ? { bodyStyle } : {}),
             ...(blankBackground !== undefined ? { background: blankBackground } : {}),
+            ...(blankTransition !== undefined ? { transition: blankTransition } : {}),
             ...(extraTextBoxes.length > 0 ? { extraTextBoxes } : {}),
             ...(addedImages.length > 0 ? { extraImages: addedImages } : {}),
             ...(extraShapes.length > 0 ? { extraShapes } : {}),
@@ -1932,6 +2008,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           backgroundDrafts[slide.key] !== slide.background
             ? backgroundDrafts[slide.key]
             : undefined
+        const transitionValue =
+          transitionDrafts[slide.key] !== undefined &&
+          !sameTransition(transitionDrafts[slide.key]!, slide.transition)
+            ? transitionDrafts[slide.key]
+            : undefined
         totalEdits +=
           textEdits.length +
           boxEdits.length +
@@ -1951,11 +2032,13 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           deletedShapeSources.length +
           shapeLayerMoves.length +
           (backgroundValue !== undefined ? 1 : 0) +
+          (transitionValue !== undefined ? 1 : 0) +
           (notesValue !== undefined ? 1 : 0)
         deck.push({
           kind: slide.copyOfIndex !== undefined ? 'copy' : 'keep',
           sourceIndex,
           ...(backgroundValue !== undefined ? { background: backgroundValue } : {}),
+          ...(transitionValue !== undefined ? { transition: transitionValue } : {}),
           ...(textEdits.length > 0 ? { textEdits } : {}),
           ...(boxEdits.length > 0 ? { boxEdits } : {}),
           ...(cellEdits.length > 0 ? { cellEdits } : {}),
@@ -2397,6 +2480,86 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                         style={{ backgroundColor: safeHexColor(activeEffectiveBackground) }}
                         aria-hidden
                       />
+                    </div>
+                  </div>
+
+                  <div
+                    className="rounded-md border border-border bg-background px-3 py-2 text-label text-muted-foreground"
+                    data-testid={`pptx-edit-transition-card-${activeNumber}`}
+                  >
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 text-label">
+                        <span className="font-medium text-foreground">切换效果</span>
+                        {activeTransitionModified ? (
+                          <span className="rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                            {t('modifiedLabel')}
+                          </span>
+                        ) : null}
+                      </div>
+                      {activeTransitionModified ? (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setTransitionDrafts((prev) => {
+                              const next = { ...prev }
+                              delete next[active.key]
+                              return next
+                            })
+                          }}
+                          aria-label="恢复原来的切换效果"
+                          data-testid={`pptx-edit-transition-reset-${activeNumber}`}
+                          className="h-7 gap-1"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" />
+                          恢复原效果
+                        </Button>
+                      ) : null}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <select
+                        value={activeTransition?.effect ?? ''}
+                        onChange={(event) => {
+                          const value = event.target.value as '' | PptxSlideTransitionEffect
+                          if (!value) {
+                            setTransitionDraft(active.key, null)
+                            return
+                          }
+                          setTransitionDraft(active.key, {
+                            effect: value,
+                            speed: activeTransition?.speed ?? 'med',
+                          })
+                        }}
+                        aria-label={`第 ${activeNumber} 张幻灯片切换效果`}
+                        data-testid={`pptx-edit-transition-select-${activeNumber}`}
+                        className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                      >
+                        {SLIDE_TRANSITION_OPTIONS.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+                      <select
+                        value={activeTransition?.speed ?? 'med'}
+                        disabled={!activeTransition}
+                        onChange={(event) => {
+                          if (!activeTransition) return
+                          setTransitionDraft(active.key, {
+                            effect: activeTransition.effect,
+                            speed: event.target.value as PptxSlideTransition['speed'],
+                          })
+                        }}
+                        aria-label={`第 ${activeNumber} 张幻灯片切换速度`}
+                        data-testid={`pptx-edit-transition-speed-${activeNumber}`}
+                        className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {SLIDE_TRANSITION_SPEED_OPTIONS.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
                     </div>
                   </div>
 
