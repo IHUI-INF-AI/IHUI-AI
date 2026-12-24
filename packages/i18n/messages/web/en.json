@@ -10696,6 +10696,25 @@
       "retry": "Retried · {count} total",
       "reported": "Reported",
       "sessionDirect": "Session read"
+    },
+    "autoGroupsPanel": {
+      "hiddenToast": "Hidden auto/{slug}",
+      "restoredToast": "Restored auto/{slug}",
+      "actionFailed": "Operation failed",
+      "title": "Hide / restore auto groups",
+      "descPrefix": "The gateway treats ",
+      "codeExample": "auto/<model name>",
+      "descSuffix": " as an auto pool for the model of the same name. Unneeded auto groups can be hidden and will be treated as unknown models when called, and restored at any time.",
+      "placeholder": "Enter a model name manually (e.g. gpt-5.1-codex)",
+      "aria": "Model name to hide",
+      "hide": "Hide",
+      "loading": "Loading...",
+      "hiddenTitle": "Hidden ({count})",
+      "emptyHidden": "No hidden auto groups.",
+      "restore": "Restore",
+      "availableTitle": "Available ({count})",
+      "emptyAvailable": "No available models in the model catalog or routing groups.",
+      "hideTitle": "Hide auto/{slug}"
     }
   },
   "connectors": {

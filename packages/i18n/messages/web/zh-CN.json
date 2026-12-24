@@ -10696,6 +10696,25 @@
       "retry": "重试 · 共 {count} 次",
       "reported": "上报",
       "sessionDirect": "会话直读"
+    },
+    "autoGroupsPanel": {
+      "hiddenToast": "已隐藏 auto/{slug}",
+      "restoredToast": "已恢复 auto/{slug}",
+      "actionFailed": "操作失败",
+      "title": "auto 组隐藏 / 恢复",
+      "descPrefix": "网关会把 ",
+      "codeExample": "auto/<模型名>",
+      "descSuffix": " 当作同名模型自动池。不需要的自动组可隐藏，调用时按未知模型处理，随时可恢复。",
+      "placeholder": "手动输入模型名（例如 gpt-5.1-codex）",
+      "aria": "要隐藏的模型名",
+      "hide": "隐藏",
+      "loading": "加载中...",
+      "hiddenTitle": "已隐藏（{count}）",
+      "emptyHidden": "没有隐藏的自动组。",
+      "restore": "恢复",
+      "availableTitle": "可用（{count}）",
+      "emptyAvailable": "模型目录与路由组里暂无可用模型。",
+      "hideTitle": "隐藏 auto/{slug}"
     }
   },
   "connectors": {
