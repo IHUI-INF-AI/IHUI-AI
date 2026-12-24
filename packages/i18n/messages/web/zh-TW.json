@@ -10793,6 +10793,26 @@
       "iconSaved": "圖示已安全下載到本機目錄",
       "iconNotSaved": "圖示未儲存：{error}",
       "iconDownloadFailed": "下載失敗（不影響新增 provider）"
+    },
+    "relayImportGenerator": {
+      "needSomething": "請至少填寫預設、名稱或一個 API 端點",
+      "linkGenerated": "匯入連結已產生",
+      "buildFailed": "產生匯入連結失敗",
+      "linkCopied": "匯入連結已複製",
+      "copyFailed": "複製失敗，請手動選取複製",
+      "presetLabel": "內建預設（可選，選定後只需補模型）",
+      "presetCustom": "自訂 / 不使用預設",
+      "presetOption": "{name}（{id}）",
+      "nameLabel": "顯示名稱（可選，預設可覆寫預設名稱）",
+      "namePlaceholder": "例如 Acme Relay",
+      "regionLabel": "區域",
+      "defaultRegion": "預設",
+      "idLabel": "Provider ID（可選，留空自動從名稱衍生）",
+      "keyLabel": "API Key（可選，會明文寫進連結，謹慎分享）",
+      "generate": "產生匯入連結",
+      "copyLink": "複製連結",
+      "useLink": "用這個連結去匯入",
+      "outputLabel": "產生的匯入連結"
     }
   },
   "connectors": {
