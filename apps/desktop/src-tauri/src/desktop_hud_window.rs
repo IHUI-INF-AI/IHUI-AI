@@ -64,6 +64,10 @@ struct HudState {
     typing_mode: bool,
     /// 进入打字模式前用户正在用的前台窗口句柄(仅 Windows),切回语音时把焦点还回去。
     typing_prev_foreground: isize,
+    /// 实时语音里用户说“开始看屏”后的持续看屏态(由服务端 screen_watch 帧经 Web 同步)。
+    screen_watching: bool,
+    /// 当前正在看的前台窗口标题(最多 80 字,给 HUD “正在看屏”副标题用)。
+    screen_focus_window: String,
 }
 
 impl Default for HudState {
@@ -79,6 +83,8 @@ impl Default for HudState {
             muted: false,
             typing_mode: false,
             typing_prev_foreground: 0,
+            screen_watching: false,
+            screen_focus_window: String::new(),
         }
     }
 }
@@ -132,6 +138,50 @@ fn toggle_typing_mode_in_state(st: &mut HudState) -> Option<bool> {
         st.auto_hide_when_idle = false;
     }
     Some(next)
+}
+
+const MAX_SCREEN_FOCUS_CHARS: usize = 80;
+
+fn normalize_screen_focus(raw: &str) -> String {
+    let trimmed = raw.trim();
+    if trimmed.chars().count() <= MAX_SCREEN_FOCUS_CHARS {
+        trimmed.to_string()
+    } else {
+        trimmed.chars().take(MAX_SCREEN_FOCUS_CHARS).collect()
+    }
+}
+
+/// 持续看屏只允许挂在可收发语音回合的状态上(连接中/出错/空闲一律收起),
+/// 开启时记住当前前台窗口标题,关闭或语音结束时清空,避免 HUD 显示过期窗口。
+fn apply_screen_watch_state(
+    st: &mut HudState,
+    voice_state: &str,
+    screen_watching: Option<bool>,
+    screen_focus_window: Option<&str>,
+) {
+    let next = can_switch_input_mode(voice_state) && screen_watching.unwrap_or(false);
+    st.screen_watching = next;
+    if !next {
+        st.screen_focus_window.clear();
+        return;
+    }
+    if let Some(focus) = screen_focus_window {
+        st.screen_focus_window = normalize_screen_focus(focus);
+    }
+}
+
+/// HUD 页面继续读既有 `computer.watching`/`computer.focusWindow` 字段:
+/// 真正由语音看屏驱动时把状态叠到现有 computer 快照上,前端不用另写一套显示分支。
+fn attach_screen_watch_to_computer(st: &HudState, computer: &mut Value) {
+    if !st.screen_watching {
+        return;
+    }
+    if let Some(obj) = computer.as_object_mut() {
+        obj.insert("watching".to_string(), json!(true));
+        if !st.screen_focus_window.is_empty() {
+            obj.insert("focusWindow".to_string(), json!(st.screen_focus_window.clone()));
+        }
+    }
 }
 
 fn clamp_volume(raw: f32) -> f32 {
@@ -245,6 +295,8 @@ fn current_snapshot() -> Value {
     let speed = crate::desktop_skydive_settings::action_speed();
     let settings = crate::desktop_skydive_settings::current();
     let shortcut = crate::desktop_skydive_settings::effective_hud_shortcut();
+    let mut computer = crate::desktop_computer::status_json();
+    attach_screen_watch_to_computer(&st, &mut computer);
     json!({
         "ok": true,
         "voiceState": st.voice_state,
@@ -271,7 +323,7 @@ fn current_snapshot() -> Value {
             "hudModeShortcut": DEFAULT_HUD_MODE_SHORTCUT,
             "customInstructions": settings.custom_instructions,
         },
-        "computer": crate::desktop_computer::status_json(),
+        "computer": computer,
         "updatedAtMs": now_ms(),
     })
 }
@@ -855,6 +907,8 @@ pub fn desktop_hud_voice_update(
     state: String,
     volume: f32,
     caption: Option<String>,
+    screen_watching: Option<bool>,
+    screen_focus_window: Option<String>,
 ) -> Result<Value, String> {
     let normalized = normalize_voice_state(&state)
         .ok_or_else(|| format!("不支持的语音状态: {state}"))?;
@@ -872,6 +926,8 @@ pub fn desktop_hud_voice_update(
             st.muted = false;
             st.typing_mode = false;
             st.typing_prev_foreground = 0;
+            st.screen_watching = false;
+            st.screen_focus_window.clear();
         }
         // 语音离开可收发文字回合的状态(连接中/出错)时退出打字模式,避免麦克风被锁在静音;
         // 待命打字开场期间重复上报 idle 时保留打字框,不把用户刚打开的开场输入关掉。
@@ -887,6 +943,12 @@ pub fn desktop_hud_voice_update(
         st.volume = volume;
         st.caption = if normalized == "idle" { String::new() } else { caption.clone() };
         record_voice_transcript(&mut st, &prev_state, normalized, &caption);
+        apply_screen_watch_state(
+            &mut st,
+            normalized,
+            screen_watching,
+            screen_focus_window.as_deref(),
+        );
         if normalized == "idle" {
             st.dismissed = false;
             st.muted = false;
@@ -1038,6 +1100,8 @@ pub fn desktop_hud_voice_close(app: AppHandle) -> Result<Value, String> {
         st.muted = false;
         st.typing_mode = false;
         st.typing_prev_foreground = 0;
+        st.screen_watching = false;
+        st.screen_focus_window.clear();
         st.dismissed = false;
         let busy = computer_busy_or_paused();
         st.auto_hide_when_idle = busy;
@@ -1257,6 +1321,8 @@ pub fn spawn_demo_if_requested(app: AppHandle) {
                     state.to_string(),
                     volume,
                     Some(caption.to_string()),
+                    None,
+                    None,
                 );
                 tick = tick.wrapping_add(1);
                 std::thread::sleep(std::time::Duration::from_millis(80));
@@ -1276,6 +1342,38 @@ mod tests {
         assert_eq!(normalize_voice_state(" Listening "), Some("listening"));
         assert_eq!(normalize_voice_state("busy"), None);
         assert_eq!(normalize_voice_state(""), None);
+    }
+
+    #[test]
+    fn screen_watch_state_requires_active_voice_and_clips_focus() {
+        let mut st = HudState::default();
+        apply_screen_watch_state(&mut st, "listening", Some(true), Some(" 记事本 "));
+        assert!(st.screen_watching);
+        assert_eq!(st.screen_focus_window, "记事本");
+
+        let mut computer = json!({"watching": false, "focusWindow": ""});
+        attach_screen_watch_to_computer(&st, &mut computer);
+        assert_eq!(computer["watching"], json!(true));
+        assert_eq!(computer["focusWindow"], json!("记事本"));
+
+        apply_screen_watch_state(&mut st, "speaking", Some(true), None);
+        assert_eq!(st.screen_focus_window, "记事本");
+
+        let long_title = "很".repeat(MAX_SCREEN_FOCUS_CHARS + 5);
+        apply_screen_watch_state(&mut st, "thinking", Some(true), Some(&long_title));
+        assert_eq!(st.screen_focus_window.chars().count(), MAX_SCREEN_FOCUS_CHARS);
+
+        apply_screen_watch_state(&mut st, "listening", Some(false), Some("别的窗口"));
+        assert!(!st.screen_watching);
+        assert_eq!(st.screen_focus_window, "");
+        let mut computer_after = json!({"watching": false, "focusWindow": "原值"});
+        attach_screen_watch_to_computer(&st, &mut computer_after);
+        assert_eq!(computer_after["watching"], json!(false));
+        assert_eq!(computer_after["focusWindow"], json!("原值"));
+
+        apply_screen_watch_state(&mut st, "idle", Some(true), Some("记事本"));
+        assert!(!st.screen_watching);
+        assert_eq!(st.screen_focus_window, "");
     }
 
     #[test]
