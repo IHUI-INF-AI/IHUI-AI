@@ -15,6 +15,7 @@
  * 真实申报/缴款仍走电子税务局,本页不代缴、不伪造凭证。
  */
 
+import { useTranslations } from 'next-intl'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { toast } from '@/components/common/Toaster'
@@ -115,10 +116,10 @@ interface EntryInfo {
   notes: string[]
 }
 
-const STATUS_LABEL: Record<PayStatus, string> = {
-  paid: '已缴',
-  pending: '待缴',
-  failed: '失败',
+const STATUS_KEY: Record<PayStatus, 'statusPaid' | 'statusPending' | 'statusFailed'> = {
+  paid: 'statusPaid',
+  pending: 'statusPending',
+  failed: 'statusFailed',
 }
 
 function moneyText(v: string | null | undefined): string {
@@ -143,6 +144,7 @@ const emptyProfile = {
 }
 
 export default function SocialInsurancePage() {
+  const t = useTranslations('socialInsurancePersonal.page')
   const [summary, setSummary] = React.useState<Summary | null>(null)
   const [entry, setEntry] = React.useState<EntryInfo | null>(null)
   const [loading, setLoading] = React.useState(false)
@@ -197,11 +199,11 @@ export default function SocialInsurancePage() {
       setSummary(nextSummary)
       if (entryData) setEntry(entryData)
     } catch (err) {
-      toast.error(toFriendlyOr(err, '社保医保数据加载失败'))
+      toast.error(toFriendlyOr(err, t('loadFailed')))
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [t])
 
   React.useEffect(() => {
     void load()
@@ -238,10 +240,10 @@ export default function SocialInsurancePage() {
           regionName: form.regionName.trim() || '长春市',
         }),
       })
-      toast.success('已从实名认证信息自动获取参保人姓名、身份证号和手机号')
+      toast.success(t('autoFillSuccess'))
       await load()
     } catch (err) {
-      toast.error(toFriendlyOr(err, '自动获取失败'))
+      toast.error(toFriendlyOr(err, t('autoFillFailed')))
     } finally {
       setAutoFilling(false)
     }
@@ -261,19 +263,19 @@ export default function SocialInsurancePage() {
           },
         )
         if (res.applied?.length) {
-          toast.success(`已从官方网厅自动同步：${res.applied.join('、')}`)
+          toast.success(t('syncApplied', { items: res.applied.join('、') }))
           await load()
         } else if (!silent) {
-          toast.success(res.message || '官方网厅已核对，当前没有需要更新的参保信息')
+          toast.success(res.message || t('syncProfileNoChange'))
         }
       } catch (err) {
-        if (!silent) toast.error(toFriendlyOr(err, '同步官方参保信息失败'))
+        if (!silent) toast.error(toFriendlyOr(err, t('syncProfileFailed')))
       } finally {
         syncingOfficialRef.current = false
         if (!silent) setSyncingOfficial(false)
       }
     },
-    [load],
+    [load, t],
   )
 
   const syncOfficialPayments = React.useCallback(
@@ -292,22 +294,22 @@ export default function SocialInsurancePage() {
           body: JSON.stringify({}),
         })
         if (res.syncedCount > 0) {
-          toast.success(res.message || `已从官方网厅自动同步 ${res.syncedCount} 个月缴费记录`)
+          toast.success(res.message || t('syncPaymentsSuccess', { count: res.syncedCount }))
           await load()
         } else if (!silent) {
-          toast.success(res.message || '官方缴费记录已同步')
+          toast.success(res.message || t('syncPaymentsDone'))
         }
         if (res.hasArrears) {
-          toast.warning(`官方记录显示有 ${res.arrears.length} 个月欠费，请查看清欠提示`)
+          toast.warning(t('syncArrearsWarning', { count: res.arrears.length }))
         }
       } catch (err) {
-        if (!silent) toast.error(toFriendlyOr(err, '同步官方缴费记录失败'))
+        if (!silent) toast.error(toFriendlyOr(err, t('syncPaymentsFailed')))
       } finally {
         syncingPaymentsRef.current = false
         if (!silent) setSyncingPayments(false)
       }
     },
-    [load],
+    [load, t],
   )
 
   const handleOfficialSessionLoggedIn = React.useCallback(async () => {
@@ -318,7 +320,7 @@ export default function SocialInsurancePage() {
 
   const saveProfile = async () => {
     if (!form.insuredName.trim()) {
-      toast.error('请填写参保人姓名')
+      toast.error(t('nameRequired'))
       return
     }
     setSaving(true)
@@ -342,10 +344,10 @@ export default function SocialInsurancePage() {
           note: form.note.trim() || null,
         }),
       })
-      toast.success('参保信息已保存')
+      toast.success(t('profileSaved'))
       await load()
     } catch (err) {
-      toast.error(toFriendlyOr(err, '保存失败'))
+      toast.error(toFriendlyOr(err, t('saveFailed')))
     } finally {
       setSaving(false)
     }
@@ -353,7 +355,7 @@ export default function SocialInsurancePage() {
 
   const addPayment = async () => {
     if (!summary?.profile) {
-      toast.error('请先保存参保信息')
+      toast.error(t('profileRequired'))
       return
     }
     setSaving(true)
@@ -370,11 +372,11 @@ export default function SocialInsurancePage() {
           note: pay.note.trim() || null,
         }),
       })
-      toast.success('缴费记录已落账')
+      toast.success(t('paymentAdded'))
       setPay((s) => ({ ...s, voucherNo: '', note: '' }))
       await load()
     } catch (err) {
-      toast.error(toFriendlyOr(err, '落账失败'))
+      toast.error(toFriendlyOr(err, t('addFailed')))
     } finally {
       setSaving(false)
     }
@@ -383,10 +385,10 @@ export default function SocialInsurancePage() {
   const removePayment = async (id: string) => {
     try {
       await api(`${BASE}/payments/${id}`, { method: 'DELETE' })
-      toast.success('已删除')
+      toast.success(t('deleted'))
       await load()
     } catch (err) {
-      toast.error(toFriendlyOr(err, '删除失败'))
+      toast.error(toFriendlyOr(err, t('deleteFailed')))
     }
   }
 
@@ -394,9 +396,9 @@ export default function SocialInsurancePage() {
     setLaunching(true)
     try {
       await api(`${BASE}/launch-client`, { method: 'POST' })
-      toast.success('社保费管理客户端已启动')
+      toast.success(t('clientLaunched'))
     } catch (err) {
-      toast.error(toFriendlyOr(err, '客户端启动失败'))
+      toast.error(toFriendlyOr(err, t('clientLaunchFailed')))
     } finally {
       setLaunching(false)
     }
@@ -404,45 +406,45 @@ export default function SocialInsurancePage() {
 
   const statusLabel = summary
     ? summary.currentMonthStatus === 'no_profile'
-      ? '未建档'
+      ? t('statusNoProfile')
       : summary.currentMonthStatus === 'paid'
-        ? '本月已缴'
+        ? t('statusPaidThisMonth')
         : summary.currentMonthStatus === 'failed'
-          ? '本月失败'
-          : '本月待缴'
-    : '加载中'
+          ? t('statusFailedThisMonth')
+          : t('statusPendingThisMonth')
+    : t('statusLoading')
 
   const paymentColumns: Column<Payment>[] = [
-    { key: 'periodMonth', title: '月份', render: (p) => p.periodMonth },
-    { key: 'pensionAmount', title: '养老', render: (p) => `¥ ${moneyText(p.pensionAmount)}` },
-    { key: 'medicalAmount', title: '医疗', render: (p) => `¥ ${moneyText(p.medicalAmount)}` },
-    { key: 'totalAmount', title: '合计', render: (p) => `¥ ${moneyText(p.totalAmount)}` },
+    { key: 'periodMonth', title: t('colMonth'), render: (p) => p.periodMonth },
+    { key: 'pensionAmount', title: t('colPension'), render: (p) => `¥ ${moneyText(p.pensionAmount)}` },
+    { key: 'medicalAmount', title: t('colMedical'), render: (p) => `¥ ${moneyText(p.medicalAmount)}` },
+    { key: 'totalAmount', title: t('colTotal'), render: (p) => `¥ ${moneyText(p.totalAmount)}` },
     {
       key: 'status',
-      title: '状态',
+      title: t('colStatus'),
       render: (p) => (
         <Badge
-          status={p.note?.startsWith('官方欠费：') ? '欠费' : (STATUS_LABEL[p.status] ?? p.status)}
+          status={p.note?.startsWith('官方欠费：') ? t('arrearLabel') : (p.status in STATUS_KEY ? t(STATUS_KEY[p.status]) : p.status)}
         />
       ),
     },
-    { key: 'paidAt', title: '缴费日', render: (p) => p.paidAt ?? '—' },
-    { key: 'voucherNo', title: '凭证号', render: (p) => p.voucherNo || '—' },
+    { key: 'paidAt', title: t('colPaidAt'), render: (p) => p.paidAt ?? '—' },
+    { key: 'voucherNo', title: t('colVoucherNo'), render: (p) => p.voucherNo || '—' },
     {
       key: 'source',
-      title: '来源',
-      render: (p) => (p.source === 'portal' ? '官方网厅' : '手工记账'),
+      title: t('colSource'),
+      render: (p) => (p.source === 'portal' ? t('sourcePortal') : t('sourceManual')),
     },
     {
       key: 'actions',
-      title: '操作',
+      title: t('colActions'),
       render: (p) => (
         <IconDeleteButton
           className={btnGhost}
           onClick={() => void removePayment(p.id)}
           iconClassName={'h-3.5 w-3.5'}
         >
-          删除
+          {t('delete')}
         </IconDeleteButton>
       ),
     },
@@ -450,14 +452,14 @@ export default function SocialInsurancePage() {
 
   return (
     <FeaturePageShell
-      title="社保医保"
-      description="参保档案、每月实缴、断缴提醒、单位费率就绪度和官方停保代办；申报缴款仍走电子税务局，不代缴。"
+      title={t('title')}
+      description={t('description')}
     >
       <HasPermi
         code={PERM}
         fallback={
           <p className="font-[weight:inherit] py-6 text-center text-body text-muted-foreground">
-            没有社保医保查看权限
+            {t('noPermission')}
           </p>
         }
       >
@@ -468,14 +470,14 @@ export default function SocialInsurancePage() {
               variant={tab === 'unit' ? 'default' : 'outline'}
               onClick={() => setTab('unit')}
             >
-              单位业务台
+              {t('tabUnit')}
             </Button>
             <Button
               size="sm"
               variant={tab === 'personal' ? 'default' : 'outline'}
               onClick={() => setTab('personal')}
             >
-              个人台账
+              {t('tabPersonal')}
             </Button>
           </div>
           {tab === 'unit' ? (
@@ -484,18 +486,18 @@ export default function SocialInsurancePage() {
             <>
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <Card
-                  title="本月状态"
+                  title={t('cardMonthStatus')}
                   actions={<ShieldCheck className="h-4 w-4 text-muted-foreground" />}
                 >
                   <p className="text-title font-semibold">{statusLabel}</p>
                   <p className="text-label text-muted-foreground">{summary?.currentMonth ?? '—'}</p>
                 </Card>
-                <Card title={`${summary?.year ?? ''} 年累计`}>
+                <Card title={t('cardYearTotal', { year: summary?.year ?? '' })}>
                   <p className="text-title font-semibold">¥ {moneyText(summary?.yearPaid)}</p>
-                  <p className="text-label text-muted-foreground">只统计已缴月份</p>
+                  <p className="text-label text-muted-foreground">{t('onlyPaidMonths')}</p>
                 </Card>
                 <Card
-                  title="缺缴月份"
+                  title={t('cardMissingMonths')}
                   actions={
                     (summary?.missingMonths.length ?? 0) > 0 ? (
                       <AlertTriangle className="h-4 w-4 text-warning" />
@@ -505,17 +507,17 @@ export default function SocialInsurancePage() {
                   }
                 >
                   <p className="text-title font-semibold">
-                    {summary?.missingMonths.length ?? 0} 个月
+                    {t('missingMonthsCount', { count: summary?.missingMonths.length ?? 0 })}
                   </p>
                   <p className="truncate text-label text-muted-foreground">
-                    {summary?.missingMonths.length ? summary.missingMonths.join('、') : '没有断缴'}
+                    {summary?.missingMonths.length ? summary.missingMonths.join('、') : t('noMissing')}
                   </p>
                 </Card>
                 <Card
-                  title="单位费率"
+                  title={t('cardUnitRate')}
                   actions={
                     <Button
-                      aria-label="刷新单位费率"
+                      aria-label={t('refreshUnitRate')}
                       size="sm"
                       variant="ghost"
                       onClick={() => void load()}
@@ -528,24 +530,24 @@ export default function SocialInsurancePage() {
                   <p className="text-title font-semibold">
                     {summary?.profile?.insuredType === 'unit'
                       ? summary.unitRate?.ready
-                        ? '已就绪'
+                        ? t('rateReady')
                         : summary.unitRate
-                          ? '缺项'
-                          : '未配置'
-                      : '不适用'}
+                          ? t('rateMissing')
+                          : t('rateUnconfigured')
+                      : t('rateNotApplicable')}
                   </p>
                   <p className="text-label text-muted-foreground">
                     {summary?.profile?.insuredType === 'unit'
                       ? summary.unitRate
                         ? `${summary.unitRate.regionName} ${summary.unitRate.effectiveYear}`
-                        : '长春当年费率尚未写入'
-                      : '灵活就业/居民按个人台账记'}
+                        : t('rateNotWritten')
+                      : t('ratePersonalNote')}
                   </p>
                 </Card>
               </div>
 
               <Card
-                title="申报入口"
+                title={t('cardEntry')}
                 actions={<ExternalLink className="h-4 w-4 text-muted-foreground" />}
               >
                 <div className="flex flex-wrap items-center gap-2">
@@ -559,7 +561,7 @@ export default function SocialInsurancePage() {
                       )
                     }
                   >
-                    电子税务局（社保业务）
+                    {t('taxBureauButton')}
                   </Button>
                   <Button
                     size="sm"
@@ -568,21 +570,21 @@ export default function SocialInsurancePage() {
                     onClick={() => void launchClient()}
                   >
                     <Monitor className="mr-1 h-3.5 w-3.5" />
-                    {launching ? '启动中…' : '社保费管理客户端'}
+                    {launching ? t('launchingClient') : t('clientButton')}
                   </Button>
                 </div>
                 <p className="mt-2 text-label text-muted-foreground">
                   {entry
                     ? entry.client.installed
-                      ? '本机已安装客户端；首次使用地区必须选“吉林省”，选错不可修改。'
-                      : '本机未安装客户端；申报以电子税务局为准。'
-                    : '正在读取本机客户端状态…'}
+                      ? t('clientInstalledNote')
+                      : t('clientNotInstalledNote')
+                    : t('clientReading')}
                 </p>
               </Card>
 
               {summary?.unitRate && !summary.unitRate.ready && (
                 <div className="font-[weight:inherit] rounded-lg bg-warning/10 p-3 text-body">
-                  <p className="font-medium text-warning">单位费率缺口</p>
+                  <p className="font-medium text-warning">{t('rateGapTitle')}</p>
                   <ul className="mt-1 list-disc pl-5 text-label text-muted-foreground">
                     {summary.unitRate.issues.map((it) => (
                       <li key={it}>{it}</li>
@@ -596,8 +598,8 @@ export default function SocialInsurancePage() {
                   <p className="flex items-center gap-1.5 font-medium text-warning">
                     <AlertTriangle className="h-4 w-4" />
                     {summary.hasMedicalArrears
-                      ? `官方记录显示有 ${summary.arrears.length} 个月欠费（含医保欠费）`
-                      : `官方记录显示有 ${summary.arrears.length} 个月欠费`}
+                      ? t('arrearsWithMedical', { count: summary.arrears.length })
+                      : t('arrearsWithoutMedical', { count: summary.arrears.length })}
                   </p>
                   <ul className="mt-1 space-y-1 text-label">
                     {summary.arrears.map((item) => (
@@ -605,8 +607,8 @@ export default function SocialInsurancePage() {
                         <span className="font-medium">
                           {item.periodMonth} {item.label}
                         </span>
-                        {item.amount ? `，欠费 ${moneyText(String(item.amount))} 元` : ''}
-                        <span className="text-muted-foreground">：{item.guidance}</span>
+                        {item.amount ? t('arrearsItemAmount', { amount: moneyText(String(item.amount)) }) : ''}
+                        <span className="text-muted-foreground">{t('guidanceText', { guidance: item.guidance })}</span>
                       </li>
                     ))}
                   </ul>
@@ -614,7 +616,7 @@ export default function SocialInsurancePage() {
               ) : null}
 
               <Card
-                title="参保档案"
+                title={t('profileCard')}
                 actions={
                   <div className="flex items-center gap-2">
                     <Button
@@ -624,7 +626,7 @@ export default function SocialInsurancePage() {
                       disabled={autoFilling}
                       onClick={() => void autoFillProfile()}
                     >
-                      {autoFilling ? '获取中…' : '自动获取实名信息'}
+                      {autoFilling ? t('autoFillLoading') : t('autoFillButton')}
                     </Button>
                     <Button
                       type="button"
@@ -636,7 +638,7 @@ export default function SocialInsurancePage() {
                       <RefreshCw
                         className={`mr-1 h-3 w-3 ${syncingOfficial ? 'animate-spin' : ''}`}
                       />
-                      {syncingOfficial ? '同步中…' : '同步官方参保信息'}
+                      {syncingOfficial ? t('syncing') : t('syncProfileButton')}
                     </Button>
                     <Save className="h-4 w-4 text-muted-foreground" />
                   </div>
@@ -644,16 +646,16 @@ export default function SocialInsurancePage() {
               >
                 <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
                   <label className="text-label">
-                    参保人
+                    {t('insuredName')}
                     <Input
                       className={`${field} mt-1 w-full h-auto`}
                       value={form.insuredName}
                       onChange={(e) => setForm((s) => ({ ...s, insuredName: e.target.value }))}
-                      placeholder="姓名"
+                      placeholder={t('namePlaceholder')}
                     />
                   </label>
                   <label className="text-label">
-                    参保类型
+                    {t('insuredType')}
                     <NativeSelect
                       className={`${field} mt-1 w-full`}
                       value={form.insuredType}
@@ -661,40 +663,40 @@ export default function SocialInsurancePage() {
                         setForm((s) => ({ ...s, insuredType: e.target.value as InsuredType }))
                       }
                     >
-                      <option value="unit">单位职工</option>
-                      <option value="flexible">灵活就业</option>
-                      <option value="resident">城乡居民</option>
+                      <option value="unit">{t('typeUnit')}</option>
+                      <option value="flexible">{t('typeFlexible')}</option>
+                      <option value="resident">{t('typeResident')}</option>
                     </NativeSelect>
                   </label>
                   <label className="text-label">
-                    身份证号
+                    {t('idCard')}
                     <Input
                       className={`${field} mt-1 w-full h-auto`}
                       value={form.insuredIdCard}
                       onChange={(e) => setForm((s) => ({ ...s, insuredIdCard: e.target.value }))}
-                      placeholder="官方停保必需，如 2201**********"
+                      placeholder={t('idCardPlaceholder')}
                     />
                   </label>
                   <label className="text-label">
-                    手机号
+                    {t('phone')}
                     <Input
                       className={`${field} mt-1 w-full h-auto`}
                       value={form.insuredPhone}
                       onChange={(e) => setForm((s) => ({ ...s, insuredPhone: e.target.value }))}
-                      placeholder="选填，官方网厅预留手机号"
+                      placeholder={t('phonePlaceholder')}
                     />
                   </label>
                   <label className="text-label">
-                    参保地
+                    {t('region')}
                     <Input
                       className={`${field} mt-1 w-full h-auto`}
                       value={form.regionName}
                       onChange={(e) => setForm((s) => ({ ...s, regionName: e.target.value }))}
-                      placeholder="长春市"
+                      placeholder={t('regionPlaceholder')}
                     />
                   </label>
                   <label className="text-label">
-                    每月缴费日
+                    {t('payDay')}
                     <Input
                       type="number"
                       min={1}
@@ -705,67 +707,67 @@ export default function SocialInsurancePage() {
                     />
                   </label>
                   <label className="text-label">
-                    养老状态
+                    {t('pensionStatus')}
                     <NativeSelect
                       className={`${field} mt-1 w-full`}
                       value={form.pensionStatus}
                       onChange={(e) => setForm((s) => ({ ...s, pensionStatus: e.target.value }))}
                     >
-                      <option value="active">在缴</option>
-                      <option value="suspended">暂停</option>
-                      <option value="none">未参</option>
+                      <option value="active">{t('statusActive')}</option>
+                      <option value="suspended">{t('statusSuspended')}</option>
+                      <option value="none">{t('statusNone')}</option>
                     </NativeSelect>
                   </label>
                   <label className="text-label">
-                    医疗状态
+                    {t('medicalStatus')}
                     <NativeSelect
                       className={`${field} mt-1 w-full`}
                       value={form.medicalStatus}
                       onChange={(e) => setForm((s) => ({ ...s, medicalStatus: e.target.value }))}
                     >
-                      <option value="active">在缴</option>
-                      <option value="suspended">暂停</option>
-                      <option value="none">未参</option>
+                      <option value="active">{t('statusActive')}</option>
+                      <option value="suspended">{t('statusSuspended')}</option>
+                      <option value="none">{t('statusNone')}</option>
                     </NativeSelect>
                   </label>
                   <label className="text-label">
-                    养老基数
+                    {t('pensionBase')}
                     <Input
                       className={`${field} mt-1 w-full h-auto`}
                       value={form.pensionBase}
                       onChange={(e) => setForm((s) => ({ ...s, pensionBase: e.target.value }))}
-                      placeholder="选填"
+                      placeholder={t('optional')}
                     />
                   </label>
                   <label className="text-label">
-                    医疗基数
+                    {t('medicalBase')}
                     <Input
                       className={`${field} mt-1 w-full h-auto`}
                       value={form.medicalBase}
                       onChange={(e) => setForm((s) => ({ ...s, medicalBase: e.target.value }))}
-                      placeholder="选填"
+                      placeholder={t('optional')}
                     />
                   </label>
                   <label className="text-label">
-                    每月养老
+                    {t('monthlyPension')}
                     <Input
                       className={`${field} mt-1 w-full h-auto`}
                       value={form.monthlyPension}
                       onChange={(e) => setForm((s) => ({ ...s, monthlyPension: e.target.value }))}
-                      placeholder="实缴金额"
+                      placeholder={t('actualAmount')}
                     />
                   </label>
                   <label className="text-label">
-                    每月医疗
+                    {t('monthlyMedical')}
                     <Input
                       className={`${field} mt-1 w-full h-auto`}
                       value={form.monthlyMedical}
                       onChange={(e) => setForm((s) => ({ ...s, monthlyMedical: e.target.value }))}
-                      placeholder="实缴金额"
+                      placeholder={t('actualAmount')}
                     />
                   </label>
                   <label className="text-label">
-                    起缴月份
+                    {t('startMonth')}
                     <Input
                       type="month"
                       className={`${field} mt-1 w-full h-auto`}
@@ -774,19 +776,19 @@ export default function SocialInsurancePage() {
                     />
                   </label>
                   <label className="text-label">
-                    备注
+                    {t('note')}
                     <Input
                       className={`${field} mt-1 w-full h-auto`}
                       value={form.note}
                       onChange={(e) => setForm((s) => ({ ...s, note: e.target.value }))}
-                      placeholder="选填"
+                      placeholder={t('optional')}
                     />
                   </label>
                 </div>
                 <div className="mt-3 flex justify-end">
                   <Button onClick={() => void saveProfile()} disabled={saving}>
                     <Save className="mr-1 h-4 w-4" />
-                    保存参保信息
+                    {t('saveProfile')}
                   </Button>
                 </div>
               </Card>
@@ -799,7 +801,7 @@ export default function SocialInsurancePage() {
               />
 
               <Card
-                title="每月缴费台账"
+                title={t('paymentsCard')}
                 actions={
                   <div className="flex items-center gap-2">
                     <Button
@@ -812,7 +814,7 @@ export default function SocialInsurancePage() {
                       <RefreshCw
                         className={`mr-1 h-3 w-3 ${syncingPayments ? 'animate-spin' : ''}`}
                       />
-                      {syncingPayments ? '同步中…' : '自动同步缴费记录'}
+                      {syncingPayments ? t('syncing') : t('syncPaymentsButton')}
                     </Button>
                     <Plus className="h-4 w-4 text-muted-foreground" />
                   </div>
@@ -820,7 +822,7 @@ export default function SocialInsurancePage() {
               >
                 <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-6">
                   <label className="text-label">
-                    月份
+                    {t('colMonth')}
                     <Input
                       type="month"
                       className={`${field} mt-1 w-full h-auto`}
@@ -829,25 +831,25 @@ export default function SocialInsurancePage() {
                     />
                   </label>
                   <label className="text-label">
-                    养老金额
+                    {t('payPensionAmount')}
                     <Input
                       className={`${field} mt-1 w-full h-auto`}
                       value={pay.pensionAmount}
                       onChange={(e) => setPay((s) => ({ ...s, pensionAmount: e.target.value }))}
-                      placeholder="留空取档案"
+                      placeholder={t('leaveBlankUseProfile')}
                     />
                   </label>
                   <label className="text-label">
-                    医疗金额
+                    {t('payMedicalAmount')}
                     <Input
                       className={`${field} mt-1 w-full h-auto`}
                       value={pay.medicalAmount}
                       onChange={(e) => setPay((s) => ({ ...s, medicalAmount: e.target.value }))}
-                      placeholder="留空取档案"
+                      placeholder={t('leaveBlankUseProfile')}
                     />
                   </label>
                   <label className="text-label">
-                    状态
+                    {t('colStatus')}
                     <NativeSelect
                       className={`${field} mt-1 w-full`}
                       value={pay.status}
@@ -855,13 +857,13 @@ export default function SocialInsurancePage() {
                         setPay((s) => ({ ...s, status: e.target.value as PayStatus }))
                       }
                     >
-                      <option value="paid">已缴</option>
-                      <option value="pending">待缴</option>
-                      <option value="failed">失败</option>
+                      <option value="paid">{t('statusPaid')}</option>
+                      <option value="pending">{t('statusPending')}</option>
+                      <option value="failed">{t('statusFailed')}</option>
                     </NativeSelect>
                   </label>
                   <label className="text-label">
-                    缴费日期
+                    {t('payDate')}
                     <Input
                       type="date"
                       className={`${field} mt-1 w-full h-auto`}
@@ -870,19 +872,19 @@ export default function SocialInsurancePage() {
                     />
                   </label>
                   <label className="text-label">
-                    凭证号
+                    {t('colVoucherNo')}
                     <Input
                       className={`${field} mt-1 w-full h-auto`}
                       value={pay.voucherNo}
                       onChange={(e) => setPay((s) => ({ ...s, voucherNo: e.target.value }))}
-                      placeholder="选填"
+                      placeholder={t('optional')}
                     />
                   </label>
                 </div>
                 <div className="mt-3 flex justify-end">
                   <Button onClick={() => void addPayment()} disabled={saving}>
                     <Plus className="mr-1 h-4 w-4" />
-                    落账
+                    {t('postPayment')}
                   </Button>
                 </div>
 
@@ -891,14 +893,13 @@ export default function SocialInsurancePage() {
                     columns={paymentColumns}
                     data={summary?.payments ?? []}
                     rowKey={(p) => p.id}
-                    emptyState="还没有缴费记录，先保存参保档案，再把最近一个月落账。"
+                    emptyState={t('paymentsEmpty')}
                   />
                 </div>
               </Card>
 
               <p className="text-label text-muted-foreground">
-                说明：本页做台账、提醒与官方停保代办。申报、缴费仍走吉林省电子税务局「地方特色 -
-                社保费」或吉林税务社保缴费入口；凭证号以官方回执为准。个人参保选择「灵活就业」或「城乡居民」并补全身份证号后，可在「官方停保代办」按官方个人网厅流程办理养老/医保停保；单位职工请到「单位业务台」办理。
+                {t('footer')}
               </p>
             </>
           )}
