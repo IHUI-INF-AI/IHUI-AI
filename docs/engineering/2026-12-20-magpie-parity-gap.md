@@ -3972,3 +3972,15 @@
 - **验证读数**：`relay-magpie-artifacts-share-sample.test.ts`（3/3）与 `relay-magpie-artifacts-share-reads.test.ts`（1/1）通过；隔离 TypeScript `[api] TOTAL_DIAGS 53 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `sharedPageRuntimeConfig` 能力下发逻辑、`handleShareSamplePost` 角色门禁与限流、`sample` 能力校验入口；未新增接口或第二套采样实现。
 - **边界说明**：`shared:true` 只影响页面配置是否看到 `sample` 能力，不会给只读访客调用权限；未做真实浏览器分享页采样交互截图验收，生产独立服务器尚未部署本批。
+
+### 第 523 批（2026-12-25）：分享包离线捆绑 `/a/_libs/*` 资源与路径深度相对改写
+
+- **缺口与目标**：上游分享包会把页面实际引用的 `/a/_libs/*` 离线库（含 `fonts.css` → `*.woff2` 这类传递引用）一并打进 `_libs/*`，并按文件所在目录深度改写成相对路径；本仓此前 `readShareBundle` 只打包页面文件与资产，导入后的页面仍依赖宿主的全局 `/a/_libs/`。
+- **实现**：
+  - `relay-magpie-artifacts-share.ts` 新增 `shareLibRefs`/`shareTextContent`/`rewriteShareLibRefs`：从页面文本文件扫描 `/a/_libs/<name>` 引用，队列式传递扫描 CSS/JS 库内容（最多 64 个库），经 `readArtifactLib(name, ARTIFACT_LIBS_PATH, false, env)` 读取自带库内容（`mine=false`，不泄露本机覆盖文件）。
+  - 打包时把库作为 `_libs/<name>` 文件加入 bundle；原页面文件与 `_libs/*` 文件内的 `/a/_libs/x` 引用按包内目录深度改写为相对路径（根目录 `_libs/x`、子目录 `../_libs/x`），导入后直接从制品自己的 `_libs/` 加载，不依赖宿主全局库。
+  - 缺失的库引用跳过不影响打包；打包总量仍受 32MB 分享上限约束。
+  - 新增 `relay-magpie-artifacts-share-offline-libs.test.ts`：验证根页面、子页面、子样式相对改写、`fonts.css` 传递带入 3 个 woff2、缺失库跳过，以及 `importSharedArtifact` 后导入制品文件清单包含 `_libs/*`。
+- **验证读数**：新增测试 1/1 通过；`relay-magpie-artifacts-share.test.ts` 11/11 通过（既有分享/打包/导入/限流不回归）；隔离 TypeScript `[api] TOTAL_DIAGS 54 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用 `readArtifactLib`、`cleanArtifactLibName`、`importSharedArtifact` 与既有 share bundle/import 流程；未新建库存储、未新增第二套分享接口。
+- **边界说明**：只扫描字面 `/a/_libs/<name>` 文本引用，运行时动态拼接的库名无法在打包期自动带入；未在真实浏览器对导入后的离线库页面做渲染截图验收，生产独立服务器尚未部署本批。
