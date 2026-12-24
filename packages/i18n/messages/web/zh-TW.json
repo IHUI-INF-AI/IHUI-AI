@@ -11528,6 +11528,27 @@
       "pageSubtitle": "四類載體的週期任務一張表:上次執行/下次執行/成敗。排程仍由各載體自行承載,此處僅觀測與手動觸發。",
       "pageRefresh": "重新整理",
       "pageLoading": "載入中…"
+    },
+    "generatedSpecPage": {
+      "sourceConfig": "已發布版本",
+      "sourceDraft": "草稿版本",
+      "sourceFallback": "內建預設頁",
+      "genUiAdmin": "生成式 UI 管理台",
+      "sourceLabel": "來源：{source}",
+      "readErrors": "讀取/校驗錯誤 {count} 條",
+      "loadingConfig": "正在讀取頁面設定…",
+      "noPublished": "這個頁面還沒有發布版本。",
+      "noPublishedDesc": "在管理台裡生成並存草稿 → 預覽確認 → 發布後，這個網址即可存取。",
+      "goAdmin": "去管理台",
+      "driftBlocked": "表結構阻斷：已暫時停用寫入操作",
+      "driftWarning": "表結構有非阻斷警告",
+      "issueCount": "共 {count} 項",
+      "blockedDesc": "列表仍可查看；修復前不會顯示新建/編輯/刪除入口，避免寫入必然失敗的欄位。",
+      "warningDesc": "頁面仍可正常使用；建議同步頁面設定後再發布。",
+      "viewDrift": "查看表結構巡檢 →",
+      "techInfo": "技術資訊（給開發看）",
+      "pageConfigId": "頁面設定編號：",
+      "pageUrl": "頁面網址："
     }
   },
   "connectors": {

@@ -4,14 +4,15 @@
 
 // @vitest-environment happy-dom
 /**
- * 产物中心页（共享屏 Web 承载）回归：列表/空态/预览/错误/分页。
- * 共享屏的 DOM 契约用 testID 固定，动作走 Web 薄壳的 open/router 回调。
+ * 产物中心页 · Web 原生页行为测试。
+ *
+ * 覆盖：列表与空态、下载/会话链接、html 签名预览与非 html 无预览、预览/加载失败提示、
+ * 加载更多追加行。
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
 
 const tFor = vi.hoisted(() => ({ t: (key: string) => key }))
-
 vi.mock('next-intl', () => ({ useTranslations: () => tFor.t }))
 
 const router = vi.hoisted(() => ({
@@ -81,37 +82,37 @@ afterEach(() => {
   cleanup()
 })
 
-describe('产物中心页（共享屏承载）', () => {
-  it('列表渲染 + 下载/会话动作', async () => {
+describe('产物中心页（Web 原生）', () => {
+  it('列表渲染 + 下载/会话链接', async () => {
     render(<ArtifactsPage />)
     await waitFor(() =>
-      expect(api.fetchApi).toHaveBeenCalledWith('/api/artifacts?page=1&pageSize=20'),
+      expect(api.fetchApi).toHaveBeenCalledWith('/api/artifacts?page=1&pageSize=50'),
     )
 
     const rowHtml = await screen.findByTestId('artifact-row-art-html-1')
     expect(rowHtml.textContent).toContain('市场分析报告')
-    expect(rowHtml.textContent).toContain('artifacts.kindHtmlReport')
+    expect(rowHtml.textContent).toContain('kindHtmlReport')
     expect(rowHtml.textContent).toContain('v2')
-    expect(rowHtml.textContent).toContain('artifacts.minutesAgo')
+    expect(rowHtml.textContent).toContain('minutesAgo')
 
-    fireEvent.click(screen.getByTestId('download-artifact-art-html-1'))
-    expect(openSpy).toHaveBeenCalledWith('/api/artifacts/art-html-1/download', '_blank', 'noopener')
+    const download = screen.getByTestId('download-artifact-art-html-1')
+    expect(download.getAttribute('href')).toBe('/api/artifacts/art-html-1/download')
 
-    fireEvent.click(screen.getByTestId('session-link-art-html-1'))
-    expect(router.push).toHaveBeenCalledWith('/chat?conversationId=conv-9')
+    const session = screen.getByTestId('session-link-art-html-1')
+    expect(session.getAttribute('href')).toBe('/chat?conversationId=conv-9')
 
-    expect(screen.getByTestId('artifact-row-art-sheet-1').textContent).toContain('artifacts.kindSheet')
-    expect(screen.getByTestId('artifact-row-art-video-1').textContent).toContain('artifacts.daysAgo')
+    expect(screen.getByTestId('artifact-row-art-sheet-1').textContent).toContain('kindSheet')
+    expect(screen.getByTestId('artifact-row-art-video-1').textContent).toContain('daysAgo')
   })
 
   it('空态：零产物显示 empty 文案', async () => {
     api.fetchApi.mockResolvedValue(ok({ list: [], total: 0 }))
     render(<ArtifactsPage />)
-    expect(await screen.findByText('artifacts.empty')).toBeTruthy()
+    expect(await screen.findByText('empty')).toBeTruthy()
     expect(screen.queryByTestId('artifact-row-art-html-1')).toBeNull()
   })
 
-  it('html 预览换签名 URL；非 html 无预览；video 下载禁用', async () => {
+  it('html 预览换签名 URL；非 html 无预览；video 下载禁用样式', async () => {
     render(<ArtifactsPage />)
     fireEvent.click(await screen.findByTestId('preview-artifact-art-html-1'))
 
@@ -126,44 +127,44 @@ describe('产物中心页（共享屏承载）', () => {
 
     expect(screen.queryByTestId('preview-artifact-art-sheet-1')).toBeNull()
     expect(screen.queryByTestId('preview-artifact-art-video-1')).toBeNull()
-    expect(
-      screen.getByTestId('download-artifact-art-video-1').getAttribute('aria-disabled'),
-    ).toBe('true')
+    expect(screen.getByTestId('download-artifact-art-video-1').className).toContain(
+      'pointer-events-none',
+    )
   })
 
   it('预览失败：token 非 success 显示 previewFailed', async () => {
     api.fetchAiServiceJson.mockResolvedValue({ success: false, error: 'forbidden', status: 403 })
     render(<ArtifactsPage />)
     fireEvent.click(await screen.findByTestId('preview-artifact-art-html-1'))
-    expect(await screen.findByText('artifacts.previewFailed')).toBeTruthy()
+    expect(await screen.findByText('previewFailed')).toBeTruthy()
     expect(openSpy).not.toHaveBeenCalled()
   })
 
   it('列表加载失败：显示 loadFailed 且不出行', async () => {
     api.fetchApi.mockResolvedValue({ success: false, error: '', status: 500 })
     render(<ArtifactsPage />)
-    expect(await screen.findByText('artifacts.loadFailed')).toBeTruthy()
+    expect(await screen.findByText('loadFailed')).toBeTruthy()
     expect(screen.queryByTestId('artifact-row-art-html-1')).toBeNull()
   })
 
-  it('翻页：page=2 追加行，到末页 next 禁用', async () => {
+  it('加载更多：page=2 追加行，到末页后按钮隐藏', async () => {
     const many = Array.from({ length: 50 }, (_, i) => ({ ...ART_HTML, id: `art-${i}` }))
     api.fetchApi.mockImplementation((url: string) =>
       Promise.resolve(
         url.includes('page=2')
-          ? ok({ list: [ART_SHEET], total: 21 })
-          : ok({ list: many, total: 21 }),
+          ? ok({ list: [ART_SHEET], total: 51 })
+          : ok({ list: many, total: 51 }),
       ),
     )
     render(<ArtifactsPage />)
     await screen.findByTestId('artifact-row-art-0')
     expect(screen.queryByTestId('artifact-row-art-sheet-1')).toBeNull()
 
-    fireEvent.click(screen.getByLabelText('studentPage.next'))
+    fireEvent.click(screen.getByTestId('artifacts-load-more'))
     await waitFor(() =>
-      expect(api.fetchApi).toHaveBeenCalledWith('/api/artifacts?page=2&pageSize=20'),
+      expect(api.fetchApi).toHaveBeenCalledWith('/api/artifacts?page=2&pageSize=50'),
     )
     await screen.findByTestId('artifact-row-art-sheet-1')
-    expect(screen.getByLabelText('studentPage.next').getAttribute('aria-disabled')).toBe('true')
+    expect(screen.queryByTestId('artifacts-load-more')).toBeNull()
   })
 })
