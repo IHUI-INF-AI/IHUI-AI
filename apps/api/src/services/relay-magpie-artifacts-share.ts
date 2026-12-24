@@ -225,18 +225,48 @@ export function normalizeShareSite(raw: string): string {
   return `${url.protocol}//${url.host}${url.pathname.replace(/\/+$/, '')}`
 }
 
+function readConfiguredShareSite(env: NodeJS.ProcessEnv): string {
+  const path = shareSiteConfigPath(env)
+  let raw: string
+  try {
+    raw = readFileSync(path, 'utf8')
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return ''
+    throw new ArtifactError(
+      'bad_request',
+      `${SHARE_SITE_CONFIG_NAME} is unreadable: ${e instanceof Error ? e.message : String(e)}`,
+    )
+  }
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch (e) {
+    throw new ArtifactError(
+      'bad_request',
+      `${SHARE_SITE_CONFIG_NAME} is invalid JSON: ${e instanceof Error ? e.message : String(e)}`,
+    )
+  }
+  if (
+    !parsed ||
+    typeof parsed !== 'object' ||
+    typeof (parsed as { url?: unknown }).url !== 'string'
+  ) {
+    throw new ArtifactError('bad_request', `${SHARE_SITE_CONFIG_NAME} is missing its url string`)
+  }
+  try {
+    return normalizeShareSite((parsed as { url: string }).url)
+  } catch (e) {
+    throw new ArtifactError(
+      'bad_request',
+      `${SHARE_SITE_CONFIG_NAME} is invalid: ${e instanceof Error ? e.message : String(e)}`,
+    )
+  }
+}
+
 /** 读取 share_site.json 中持久化的自定义分享地址；文件缺失或损坏时回落空串。 */
 export function ConfiguredShareSite(env: NodeJS.ProcessEnv = process.env): string {
   try {
-    const parsed = JSON.parse(readFileSync(shareSiteConfigPath(env), 'utf8')) as {
-      url?: unknown
-    }
-    if (!parsed || typeof parsed.url !== 'string') return ''
-    try {
-      return normalizeShareSite(parsed.url)
-    } catch {
-      return ''
-    }
+    return readConfiguredShareSite(env)
   } catch {
     return ''
   }
@@ -269,17 +299,23 @@ export async function SetShareSite(
   return clean
 }
 
-/** 当前生效的分享基础地址：MAGPIE_SHARE_SITE 环境变量 > share_site.json > 本部署公共地址。 */
+/**
+ * 当前生效的分享基础地址：MAGPIE_SHARE_SITE 环境变量 > share_site.json > 本部署公共地址。
+ * 显式配置损坏或不合规时直接拒绝，避免把页面和令牌发到用户没有指定的站点。
+ */
 export function EffectiveShareSite(env: NodeJS.ProcessEnv = process.env): string {
   const fromEnv = String(env.MAGPIE_SHARE_SITE ?? '').trim()
   if (fromEnv) {
     try {
       return normalizeShareSite(fromEnv)
-    } catch {
-      // 无效环境变量按未配置处理，避免生成打不开的外链
+    } catch (e) {
+      throw new ArtifactError(
+        'bad_request',
+        `MAGPIE_SHARE_SITE is invalid: ${e instanceof Error ? e.message : String(e)}`,
+      )
     }
   }
-  return ConfiguredShareSite(env) || artifactUrlBase(env).replace(/\/+$/, '')
+  return readConfiguredShareSite(env) || artifactUrlBase(env).replace(/\/+$/, '')
 }
 
 function shareBase(env: NodeJS.ProcessEnv = process.env): string {
@@ -1680,6 +1716,12 @@ export function parseShareUrl(raw: string): ParsedShareUrl {
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
     throw new ArtifactError('bad_request', 'shared artifact URL must be http or https')
   }
+  if (url.protocol === 'http:' && !isPrivateShareHost(url.hostname)) {
+    throw new ArtifactError(
+      'bad_request',
+      'a share site is reached over https; plain http is for this computer and the local network only',
+    )
+  }
   const m = url.pathname.match(/^\/(s|a)\/([^/]+)\/?$/)
   if (!m || !validShareId(m[2]!)) {
     throw new ArtifactError('bad_request', 'shared artifact URL must have path /s/<share-id>')
@@ -1735,18 +1777,38 @@ export async function fetchShareBundle(
     )
   }
   const token = inviteToken.trim() || parsed.inviteToken
-  const bundleUrl = `${parsed.origin}/api/shares/${parsed.shareId}/bundle`
+  let bundleUrl = `${parsed.origin}/api/shares/${parsed.shareId}/bundle`
   let res: Response
-  try {
-    res = await fetchImpl(bundleUrl, {
-      redirect: 'manual',
-      headers: token ? { 'X-Magpie-Invite': token } : {},
-    })
-  } catch (e) {
-    throw new ArtifactError(
-      'share_unreachable',
-      `the share site didn't answer: ${e instanceof Error ? e.message : String(e)}`,
-    )
+  let hops = 0
+  for (;;) {
+    try {
+      res = await fetchImpl(bundleUrl, {
+        redirect: 'manual',
+        headers: token ? { 'X-Magpie-Invite': token } : {},
+      })
+    } catch (e) {
+      throw new ArtifactError(
+        'share_unreachable',
+        `the share site didn't answer: ${e instanceof Error ? e.message : String(e)}`,
+      )
+    }
+    if (![301, 302, 303, 307, 308].includes(res.status)) break
+    const location = res.headers.get('location')
+    if (!location) break
+    let next: URL
+    try {
+      next = new URL(location, bundleUrl)
+    } catch {
+      throw new ArtifactError('share_failed', 'the share site redirected to a bad address')
+    }
+    if (next.origin !== parsed.origin) {
+      throw new ArtifactError('share_failed', 'the share site redirected off its host')
+    }
+    if (hops >= 5) {
+      throw new ArtifactError('share_failed', 'the share site redirected too many times')
+    }
+    hops += 1
+    bundleUrl = next.toString()
   }
   const body = await res.text().catch(() => '')
   let parsedBody: unknown

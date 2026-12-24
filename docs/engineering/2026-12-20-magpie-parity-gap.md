@@ -3508,3 +3508,13 @@
 - **验证读数**：`relay-magpie-artifacts-share.test.ts` **10/10** 通过；`relay-magpie-artifacts-share-comments.test.ts` 与 `relay-magpie-artifacts-mcp.test.ts` **17/17** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有分享记录、`artifactUrlBase`、`shareOriginAllowed` 来源校验与 MCP `share_artifact` 工具入口，只扩展配置读写与动作分支，没有新增分享存储或第二套地址解析。
 - **边界说明**：自定义站点只影响此后新建的分享链接，不迁移旧链接、不托管远端静态文件、不自动探测站点可达性；HTTPS 证书与反向代理配置仍需部署侧完成；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
+
+### 第 481 批（2026-12-24）：分享站点配置严格读取与导入同源重定向
+
+- **缺口与目标**：对标上游 `TestShareSiteIsHTTPS`、`TestUnreadableShareSiteSharesNowhere`、`TestShareAskStaysOnItsHost`，本地第 480 批在 `share_site.json` 损坏或 `MAGPIE_SHARE_SITE` 不合规时会静默回落到默认地址，可能把页面和令牌发到用户未指定的站点；导入分享链接的 `fetch` 使用 `redirect: 'manual'` 却不处理同源跳转，站点自跳转时直接失败，且 `parseShareUrl` 未限制公网明文 `http`。
+- **实现**：
+  - `services/relay-magpie-artifacts-share.ts`：新增内部严格读取 `readConfiguredShareSite`（缺失返回空串；读取失败、JSON 损坏、缺 `url` 或地址不合规均抛出带 `share_site.json` 名称的 `bad_request`）；`ConfiguredShareSite` 保持宽松返回空串用于查询展示，`EffectiveShareSite` 改为严格模式，`MAGPIE_SHARE_SITE` 不合规时抛错并指出环境变量名，不再回落到默认站点；`parseShareUrl` 拒绝公网明文 `http` 分享地址，本机与私网 `http`、所有 `https` 仍放行；`fetchShareBundle` 最多跟随 5 次同源重定向，跨主机或 `https` 降级 `http` 的重定向直接拒绝，邀请令牌始终只发往原地址。
+  - `tests/relay-magpie-artifacts-share.test.ts`：补充公网 `http` 拒绝、本机 `http` 放行断言；新增严格站点配置与重定向用例，覆盖损坏 `share_site.json` 报错、`MAGPIE_SHARE_SITE` 非法阻断新建分享且不落分享记录、清空配置恢复默认、同源重定向成功、跨主机与 `https`→`http` 重定向拒绝且不发起第二次请求。
+- **验证读数**：`relay-magpie-artifacts-share.test.ts` **11/11** 通过；`relay-magpie-artifacts-share-comments.test.ts` 与 `relay-magpie-artifacts-mcp.test.ts` **17/17** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用第 480 批 `share_site.json` 配置路径、`normalizeShareSite` 规则与 `shareOriginAllowed` 来源校验，以及既有 `fetchShareBundle` 导入链路；仅补充严格错误路径、明文协议校验和同源重定向循环，没有新增分享接口或第二套 URL 解析。
+- **边界说明**：未实现上游把分享令牌与远端站点持久绑定的 `Share.Site` 字段（当前为自托管本地分享，不向远端站点发令牌）；导入重定向上限固定 5 次；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。

@@ -1,5 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import Fastify from 'fastify'
@@ -713,6 +721,11 @@ describe('self-hosted share site, bundles and import', () => {
       pathKind: 'a',
     })
     expect(() => parseShareUrl('ftp://x/s/abcdefghijklmnop')).toThrow()
+    expect(() => parseShareUrl('http://share.invalid/s/abcdefghijklmnop')).toThrow(/plain http/)
+    expect(() => parseShareUrl('http://8.8.8.8:8787/a/abcdefghijklmnop')).toThrow(/plain http/)
+    expect(parseShareUrl('http://127.0.0.1:8802/s/abcdefghijklmnop').origin).toBe(
+      'http://127.0.0.1:8802',
+    )
     expect(() => parseShareUrl('https://x/not-share/abcdefghijklmnop')).toThrow()
     expect(() => parseShareUrl('https://x/s/short')).toThrow()
     process.env.RELAY_MAGPIE_PUBLIC_URL = 'https://share.aizhs.top'
@@ -796,6 +809,93 @@ describe('self-hosted share site, bundles and import', () => {
       expect(existsSync(join(root, 'artifacts', 'share_site.json'))).toBe(false)
       delete process.env.MAGPIE_SHARE_SITE
       expect(EffectiveShareSite()).toBe('https://default.example')
+    } finally {
+      if (prevSite === undefined) delete process.env.MAGPIE_SHARE_SITE
+      else process.env.MAGPIE_SHARE_SITE = prevSite
+      if (prevPub === undefined) delete process.env.RELAY_MAGPIE_PUBLIC_URL
+      else process.env.RELAY_MAGPIE_PUBLIC_URL = prevPub
+    }
+  })
+
+  it('keeps configured share sites strict and follows only same-host redirects when importing', async () => {
+    const prevSite = process.env.MAGPIE_SHARE_SITE
+    const prevPub = process.env.RELAY_MAGPIE_PUBLIC_URL
+    const caller = { dir: root }
+    try {
+      delete process.env.MAGPIE_SHARE_SITE
+      process.env.RELAY_MAGPIE_PUBLIC_URL = 'https://default.example'
+      mkdirSync(join(root, 'artifacts'), { recursive: true })
+      writeFileSync(join(root, 'artifacts', 'share_site.json'), '{"url": "https://share.exam')
+      expect(ConfiguredShareSite()).toBe('')
+      expect(() => EffectiveShareSite()).toThrow(/share_site\.json/)
+      process.env.MAGPIE_SHARE_SITE = 'http://share.invalid'
+      expect(() => EffectiveShareSite()).toThrow(/MAGPIE_SHARE_SITE/)
+      delete process.env.MAGPIE_SHARE_SITE
+      await SetShareSite('')
+      expect(EffectiveShareSite()).toBe('https://default.example')
+
+      const calls: string[] = []
+      const bundle = {
+        title: 'Moved',
+        version: 2,
+        capabilities: {},
+        files: [{ path: 'index.html', contentBase64: Buffer.from('<p>ok</p>').toString('base64') }],
+      }
+      const fakeFetch = (async (input: RequestInfo | URL) => {
+        const url = String(input)
+        calls.push(url)
+        if (calls.length === 1) {
+          return new Response('', {
+            status: 302,
+            headers: { location: '/api/shares/abcdefghijklmnop/bundle?moved=1' },
+          })
+        }
+        return new Response(JSON.stringify(bundle), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      }) as typeof fetch
+      const got = await fetchShareBundle(
+        'https://default.example/s/abcdefghijklmnop',
+        'tok',
+        process.env,
+        fakeFetch,
+      )
+      expect(got.title).toBe('Moved')
+      expect(calls).toEqual([
+        'https://default.example/api/shares/abcdefghijklmnop/bundle',
+        'https://default.example/api/shares/abcdefghijklmnop/bundle?moved=1',
+      ])
+
+      for (const location of [
+        'https://evil.example/api/shares/abcdefghijklmnop/bundle',
+        'http://default.example/api/shares/abcdefghijklmnop/bundle',
+      ]) {
+        const redirected: string[] = []
+        const crossFetch = (async (input: RequestInfo | URL) => {
+          redirected.push(String(input))
+          return new Response('', { status: 302, headers: { location } })
+        }) as typeof fetch
+        await expect(
+          fetchShareBundle(
+            'https://default.example/s/abcdefghijklmnop',
+            '',
+            process.env,
+            crossFetch,
+          ),
+        ).rejects.toMatchObject({ code: 'share_failed' })
+        expect(redirected).toHaveLength(1)
+      }
+
+      process.env.MAGPIE_SHARE_SITE = 'http://share.invalid'
+      const blocked = await publishArtifact({ html: '<title>No plain</title><p>x</p>' }, caller)
+      const failedShare = await callArtifactsMcpTool(
+        'share_artifact',
+        { id: blocked.meta.id },
+        caller,
+      )
+      expect(failedShare.isError).toBe(true)
+      expect(await sharedArtifact(blocked.meta.id)).toBeNull()
     } finally {
       if (prevSite === undefined) delete process.env.MAGPIE_SHARE_SITE
       else process.env.MAGPIE_SHARE_SITE = prevSite
