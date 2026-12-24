@@ -228,6 +228,10 @@ describe('全部功能 · 补录清单（ALL_EXTRA_FEATURE_GROUPS）', () => {
     }
   })
 
+  it('文章发布页补齐进全部功能目录', () => {
+    expect(items.find((item) => item.href === '/news/articles/edit')?.dynamicLabel).toBe('发布文章')
+  })
+
   it('会员考试报名页补齐进全部功能目录', () => {
     expect(items.find((item) => item.href === '/member/exam/sign-up')?.dynamicLabel).toBe(
       '考试报名',
