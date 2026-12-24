@@ -18,6 +18,7 @@
  */
 
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { Loader2, PackageOpen, RefreshCw } from 'lucide-react'
 
 import { Tooltip, TooltipProvider } from '@/components/feedback'
@@ -33,9 +34,11 @@ interface MasterConversationArtifactsPanelProps {
 }
 
 export function MasterConversationArtifactsPanel({
-  masterName = '总管',
+  masterName,
   className = '',
 }: MasterConversationArtifactsPanelProps) {
+  const t = useTranslations('conversationArtifacts')
+  const name = masterName ?? t('defaultMasterName')
   const {
     error,
     items,
@@ -56,14 +59,13 @@ export function MasterConversationArtifactsPanel({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <p className="text-size-caption font-medium tracking-[0.16em] text-master-ink-subtle">
-              AI总管 · 当前对话产物
+              {t('eyebrow')}
             </p>
             <h2 className="mt-1 text-size-headline font-semibold leading-8 text-master-ink">
-              这次对话产出了什么
+              {t('title')}
             </h2>
             <p className="mt-1 max-w-[680px] text-size-label leading-5 text-master-ink-subtle">
-              只显示左边这次总管对话里，{masterName}
-              和它派出的智能体真正落盘的文件。生成后自动出现，不用手动刷新。
+              {t('subtitle', { name })}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -76,14 +78,14 @@ export function MasterConversationArtifactsPanel({
               className="px-3"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-              刷新
+              {t('refresh')}
             </MasterButton>
             <Link
               href="/artifacts"
               className="inline-flex items-center gap-1.5 rounded-md border border-line-container bg-master-canvas px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-surface hover:text-master-ink"
             >
               <PackageOpen className="h-3.5 w-3.5" />
-              产物中心
+              {t('centerLink')}
             </Link>
           </div>
         </div>
@@ -93,21 +95,21 @@ export function MasterConversationArtifactsPanel({
             data-testid="master-artifact-count"
             className="rounded-md bg-master-soft-3 px-2 py-1"
           >
-            产物 <strong className="font-medium text-master-ink-muted">{items.length}</strong>
+            {t('countLabel')} <strong className="font-medium text-master-ink-muted">{items.length}</strong>
           </span>
           <span className="rounded-md bg-master-soft-3 px-2 py-1">
-            参与运行 <strong className="font-medium text-master-ink-muted">{runCount}</strong>
+            {t('runsLabel')} <strong className="font-medium text-master-ink-muted">{runCount}</strong>
           </span>
           {masterSessionId ? (
             <TooltipProvider>
               <Tooltip content={masterSessionId}>
                 <span className="max-w-[360px] truncate px-1 py-1 text-master-ink-faint">
-                  会话 {masterSessionId.slice(0, 8)}
+                  {t('sessionTag', { id: masterSessionId.slice(0, 8) })}
                 </span>
               </Tooltip>
             </TooltipProvider>
           ) : (
-            <span className="px-1 py-1 text-master-ink-faint">等待本次对话建立会话</span>
+            <span className="px-1 py-1 text-master-ink-faint">{t('waitingSession')}</span>
           )}
         </div>
       </header>
@@ -123,7 +125,7 @@ export function MasterConversationArtifactsPanel({
                   onClick={() => void load(false)}
                   className="shrink-0 underline underline-offset-2"
                 >
-                  重试
+                  {t('retry')}
                 </button>
               ) : undefined
             }
@@ -137,18 +139,12 @@ export function MasterConversationArtifactsPanel({
         {loading && items.length === 0 ? (
           <div className="flex items-center justify-center gap-2 py-16 text-size-label text-master-ink-faint">
             <Loader2 className="h-4 w-4 animate-spin" />
-            正在读这次对话的产物…
+            {t('loading')}
           </div>
         ) : !masterSessionId ? (
-          <EmptyState
-            title="还没有开始本次对话"
-            body="在左边给总管发一句话。总管派出去的智能体生成文件后，会自动出现在这里。"
-          />
+          <EmptyState title={t('emptyTitleNone')} body={t('emptyBodyNone')} />
         ) : items.length === 0 ? (
-          <EmptyState
-            title="这次对话还没有产物"
-            body={`${masterName}派出的智能体真正落盘交付物后，这里会自动出现；不用手动刷新，也不会混入其它对话。`}
-          />
+          <EmptyState title={t('emptyTitle')} body={t('emptyBody', { name })} />
         ) : (
           <>
             <ul className="grid grid-cols-1 gap-3 pt-5 xl:grid-cols-2">
@@ -158,12 +154,13 @@ export function MasterConversationArtifactsPanel({
             </ul>
             {updatedAt && (
               <p className="mt-5 text-center text-size-caption text-master-ink-faint">
-                每 5 秒自动刷新 · 最近{' '}
-                {formatDateTimeFields(
-                  updatedAt,
-                  { hour: 'numeric', minute: '2-digit', second: '2-digit' },
-                  { locale: 'zh-CN' },
-                )}
+                {t('autoRefresh', {
+                  time: formatDateTimeFields(
+                    updatedAt,
+                    { hour: 'numeric', minute: '2-digit', second: '2-digit' },
+                    { locale: 'zh-CN' },
+                  ),
+                })}
               </p>
             )}
           </>

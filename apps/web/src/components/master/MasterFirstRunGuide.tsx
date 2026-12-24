@@ -17,18 +17,19 @@ import { Sparkles, X } from 'lucide-react'
 
 import { setPendingAiPrompt } from '@/lib/ai-handoff-pending'
 import { useAiPanelStore } from '@/stores/ai-panel'
+import { useTranslations } from 'next-intl'
+import zhCN from '@ihui/i18n/messages/web/zh-CN.json'
 import { MASTER_FOCUS_RING } from './master-form-fields'
 
 export const MASTER_FIRST_RUN_GUIDE_STORAGE_KEY = 'ihui.master.firstRunGuide.dismissed.v1'
 
-export const MASTER_FIRST_RUN_GUIDE_PROMPT =
-  '请带我跑一遍总管流程：把我最近最值得推进的一件事拆成 3 步，告诉我你准备派给哪些智能体、每一步怎么验收，然后按计划开始执行。'
+export const MASTER_FIRST_RUN_GUIDE_PROMPT = zhCN.masterCockpit.guidePrompt
 
-const STEPS: Array<{ title: string; desc: string }> = [
-  { title: '说出目标', desc: '在对话框里说清你想办成的事，不用先整理格式。' },
-  { title: '总管拆解派活', desc: '总管拆步骤、挑智能体、安排先后顺序。' },
-  { title: '在动态和任务里看结果', desc: '每一步跑到哪、交付物在哪，都留在这里。' },
-]
+const STEPS = [
+  { titleKey: 'guideStep1Title', descKey: 'guideStep1Desc' },
+  { titleKey: 'guideStep2Title', descKey: 'guideStep2Desc' },
+  { titleKey: 'guideStep3Title', descKey: 'guideStep3Desc' },
+] as const
 
 function readDismissed(): boolean {
   try {
@@ -47,6 +48,7 @@ function writeDismissed(): void {
 }
 
 export function MasterFirstRunGuide({ guest = false }: { guest?: boolean }) {
+  const t = useTranslations('masterCockpit')
   const [hidden, setHidden] = useState(true)
 
   useEffect(() => {
@@ -56,7 +58,7 @@ export function MasterFirstRunGuide({ guest = false }: { guest?: boolean }) {
   if (guest || hidden) return null
 
   const startTour = () => {
-    setPendingAiPrompt(MASTER_FIRST_RUN_GUIDE_PROMPT)
+    setPendingAiPrompt(t('guidePrompt'))
     useAiPanelStore.getState().openMaster()
     setHidden(true)
   }
@@ -68,7 +70,7 @@ export function MasterFirstRunGuide({ guest = false }: { guest?: boolean }) {
 
   return (
     <section
-      aria-label="总管新手引导"
+      aria-label={t('guideAria')}
       data-testid="master-first-run-guide"
       className="mx-3 mt-3 rounded-xl border border-line-container bg-master-surface px-3 py-2.5 shadow-elevation-sm"
     >
@@ -76,11 +78,11 @@ export function MasterFirstRunGuide({ guest = false }: { guest?: boolean }) {
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-1.5 text-size-label font-medium text-master-ink">
             <Sparkles className="h-3.5 w-3.5 text-master-ink-muted" aria-hidden />
-            第一次用总管？三步就能跑起来
+            {t('guideTitle')}
           </p>
           <ol className="mt-2 grid gap-2 sm:grid-cols-3">
             {STEPS.map((step, index) => (
-              <li key={step.title} className="flex items-start gap-2">
+              <li key={step.titleKey} className="flex items-start gap-2">
                 <span
                   aria-hidden
                   className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-master-soft text-size-badge font-medium text-master-ink-muted"
@@ -89,10 +91,10 @@ export function MasterFirstRunGuide({ guest = false }: { guest?: boolean }) {
                 </span>
                 <span className="min-w-0">
                   <span className="block text-size-caption font-medium text-master-ink">
-                    {step.title}
+                    {t(step.titleKey)}
                   </span>
                   <span className="block text-size-caption text-master-ink-subtle">
-                    {step.desc}
+                    {t(step.descKey)}
                   </span>
                 </span>
               </li>
@@ -101,7 +103,7 @@ export function MasterFirstRunGuide({ guest = false }: { guest?: boolean }) {
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
             <Button size="2xs" type="button" onClick={startTour} className="gap-1">
               <Sparkles className="h-3 w-3" aria-hidden />
-              让总管带我跑一遍
+              {t('guideStart')}
             </Button>
             <Button
               variant="bare"
@@ -110,13 +112,13 @@ export function MasterFirstRunGuide({ guest = false }: { guest?: boolean }) {
               onClick={dismissForever}
               className="text-master-ink-muted"
             >
-              不再提示
+              {t('guideDismiss')}
             </Button>
           </div>
         </div>
         <button
           type="button"
-          aria-label="关闭新手引导"
+          aria-label={t('guideCloseAria')}
           onClick={() => setHidden(true)}
           className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink ${MASTER_FOCUS_RING}`}
         >

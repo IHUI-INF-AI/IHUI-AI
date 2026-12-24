@@ -7,23 +7,35 @@ import { useI18n } from '../i18n'
 /**
  * IntelligentAssistant 智汇值卡片 (mobile-rn 端)
  *
- * 对齐 Uniapp 项目 pages/table/tools/components/Intelligent-assistant.vue:
- * - 顶部悬浮装饰机器人图(原 xiaofang.png,float 动画)
- * - 欢迎文案:"Hi, 我是您的AI助手小方👋" + "用AI.找AI.学AI到AI智汇社区就够了"
- * - 底部"剩余智汇值: xxx" + 充值按钮(点击 → 充值页)
+ * 2026-12-24 李总重新设计:旧版「白底黑字 + 右侧黑金充值钮」文字气质与按钮割裂,且小方缺席。
+ * 新版把整张卡收成一张「暖金 Ivory 助手卡」:
+ * - 右上角常驻官方小方形象(与 Web `apps/web/src/components/brand/Xiaofang.tsx` 同一份外挂资产),
+ *   带暖金柔光晕,轻微探出卡片上沿;
+ * - 左上金色胶囊眉标「小方 · AI 助手」+ 大标题「Hi，我是小方」+ 两行副标题;
+ * - 下半部分是一整块香槟金余额面板:金色标签「剩余智汇值」+ 大号余额数字,
+ *   右侧嵌入共享黑金 `MoneyCtaButton`(同一圆角/描边语言),文字、面板、按钮共用金黑两色;
+ * - 卡片本身加一圈细金描边与暖金柔影,不再是纯白素卡。
  *
- * 注意:配色遵循 web token 体系(primary 纯黑 + info 蓝),不使用原 uniapp 紫色 #517bff/#8389FF
- * (2026-08-16 定案:移动端配色 = web 端统一 token,禁 purple/indigo)。
+ * 复用既有资产:小方图沿用 Web 端已上线外挂资产 xiaofang.webp(CDN),不新造形象;
+ * 充值按钮仍是共享 `MoneyCtaButton` 单一实现;几何档仍走 `intelligent-assistant-spec` 共享表。
  * 类型零 any;圆角守门;无分割线;复用 design-tokens。
  */
+import { useId } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { cardSurface, AppImage } from '@ihui/ui-native'
+import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg'
+import { badgeBox, badgeTextStyle, cardSurface, AppImage } from '@ihui/ui-native'
 import { MoneyCtaButton } from '@ihui/rn-app'
-import { Coins } from 'lucide-react-native'
-import { formatZhihui } from '@ihui/shared/utils/format'
+import { Coins, Sparkles } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
 
-import { rnSpacing } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+  STROKE_WIDTH,
+  withAlpha,
+} from '@ihui/design-tokens'
 import {
   IA_GREETING_FONT_PX,
   IA_GREETING_TOP_PX,
@@ -41,26 +53,30 @@ import {
   IA_TOKEN_ROW_GAP_PX,
 } from '@ihui/shared/ui/intelligent-assistant-spec'
 
-interface IntelligentAssistantProps {
+/** 官方小方全身像(与 Web brand/Xiaofang.tsx 同一路径与版本号,外挂资产不入包体)。 */
+const XIAOFANG_FULL_URL = 'https://www.aizhs.top/images/xiaofang-assets/xiaofang.webp?v=20261220a'
+
+export interface IntelligentAssistantProps {
   /** 剩余智汇值(对齐原 tokenQuantity) */
   tokenQuantity?: number
   /** 是否已登录;false 时只显示登录引导文案并隐藏充值(与小程序端同名 prop 同义,默认 true) */
   isLoggedIn?: boolean
   /** 充值按钮点击(对齐原 topupClick → /pagesA/top-up/index) */
   onRecharge?: () => void
-  /** 机器人装饰图(可选,缺省隐藏;原 xiaofang.png) */
+  /** 小方形象地址(可选;缺省使用官方小方全身像) */
   robotImage?: string
 }
 
-/**
- * 智汇值：1 元 = 100 智汇值，账内 1 单位整数即 1 智汇值，统一展示两位小数。
- * 与钱包页、我的页共用同一口径，不能直接把账内数字当“元”换算。
- */
-function formatZhihuiValue(value: number | undefined): string {
+function formatTokenValue(
+  value: number | undefined,
+  t: (k: string, v?: Record<string, string | number>) => string,
+): string {
   // 2026-12-16 真机实拍:接口未回/失败时整卡显示「剩余智汇值 0」,用户会误以为余额被清零。
-  // 未加载 ≠ 余额为零,必须用占位符区分 —— 真 0 仍显示 0.00(那是有意义的余额)。
-  if (value === undefined || !Number.isFinite(value)) return '—'
-  return formatZhihui(Math.max(0, value))
+  // 未加载 ≠ 余额为零,必须用占位符区分 —— 真 0 仍显示 0(那是有意义的余额)。
+  if (value === undefined) return '—'
+  if (!value || value <= 0) return '0'
+  if (value >= 10000) return t('ranking.wanSuffix', { v: (value / 10000).toFixed(1) })
+  return String(value)
 }
 
 export default function IntelligentAssistant({
@@ -70,50 +86,88 @@ export default function IntelligentAssistant({
   robotImage,
 }: IntelligentAssistantProps) {
   const { t } = useI18n()
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
+  const washId = `iaWash${uid}`
+  const haloId = `iaHalo${uid}`
+
   return (
     <View style={styles.container}>
-      {robotImage ? (
-        <AppImage
-          source={{ uri: robotImage }}
-          style={styles.floatingDecoration}
-          resizeMode="contain"
-        />
-      ) : null}
       <View style={styles.welcomeCard}>
-        <View style={styles.welcomeContent}>
-          <View style={styles.welcomeMessage}>
-            <Text style={styles.welcomeIntro}>{'Hi, 我是您的AI助手小方'}</Text>
-            <Text style={styles.welcomeAction}>{'用AI.找AI.学AI到AI智汇社区就够了'}</Text>
+        {/* 暖金底纹 + 小方身后的柔光晕(裁在卡片圆角内,不溢出) */}
+        <View style={styles.decorClip} pointerEvents="none">
+          <Svg width="100%" height="100%" viewBox="0 0 320 180" preserveAspectRatio="none">
+            <Defs>
+              <LinearGradient
+                id={washId}
+                x1="0"
+                y1="0"
+                x2="320"
+                y2="180"
+                gradientUnits="userSpaceOnUse"
+              >
+                <Stop offset="0" stopColor={tokens.vip.gold} stopOpacity={0} />
+                <Stop offset="0.55" stopColor={tokens.vip.gold} stopOpacity={0.04} />
+                <Stop offset="1" stopColor={tokens.vip.goldEnd} stopOpacity={0.12} />
+              </LinearGradient>
+              <RadialGradient id={haloId} cx="286" cy="46" r="112" gradientUnits="userSpaceOnUse">
+                <Stop offset="0" stopColor={tokens.vip.gold} stopOpacity={0.24} />
+                <Stop offset="0.52" stopColor={tokens.vip.gold} stopOpacity={0.07} />
+                <Stop offset="1" stopColor={tokens.vip.gold} stopOpacity={0} />
+              </RadialGradient>
+            </Defs>
+            <Rect width="320" height="180" fill={`url(#${washId})`} />
+            <Rect width="320" height="180" fill={`url(#${haloId})`} />
+          </Svg>
+        </View>
+
+        {/* 小方形象:官方蓝色水晶小方,轻微探出卡片上沿,保留透明底与 3D 质感 */}
+        <View style={styles.mascotWrap}>
+          <AppImage
+            source={{ uri: robotImage ?? XIAOFANG_FULL_URL }}
+            style={styles.mascot}
+            resizeMode="contain"
+          />
+        </View>
+
+        <View style={styles.heroRow}>
+          <View style={styles.heroCopy}>
+            <View style={styles.badge}>
+              <Sparkles size={ICON_SIZES.xs} color={tokens.vip.goldText} />
+              <Text style={styles.badgeText}>{'小方 · AI 助手'}</Text>
+            </View>
+            <Text style={styles.greeting}>{'Hi，我是小方'}</Text>
+            <Text style={styles.slogan}>{'找 AI · 学 AI · 用 AI'}</Text>
+            <Text style={styles.slogan}>{'都在智汇社区'}</Text>
           </View>
         </View>
-        <View style={styles.limitInfo}>
-          <View style={styles.limitContent}>
-            <View style={styles.limitText}>
-              {isLoggedIn ? (
-                <>
-                  {/* 2026-11-26:此前 label 后面硬拼半角 `':'`,与紧跟的数值挤成「剩余智汇值:0」
-                   *  (实拍)。冒号改由间距表达 —— 中/英/日/韩都不必迁就某一种标点形态;
-                   *  间距走 rnSpacing 档(limitText.gap),不写字面量。 */}
-                  <Text style={styles.limitLabel}>{t('ia.remainingPoints')}</Text>
-                  <Text style={styles.limitCount}>{formatZhihuiValue(tokenQuantity)}</Text>
-                </>
-              ) : (
-                <Text style={styles.limitCount}>{t('ia.loginRequired')}</Text>
-              )}
-            </View>
-            {isLoggedIn && onRecharge ? (
-              <MoneyCtaButton
-                tone="obsidian"
-                size="sm"
-                fullWidth={false}
-                title={t('ia.recharge')}
-                icon={Coins}
-                onPress={onRecharge}
-                accessibilityLabel={t('ia.recharge')}
-                style={styles.rechargeAction}
-              />
-            ) : null}
+
+        {/* 香槟金余额面板:金色标签 + 大号余额数字 + 共享黑金充值钮,三者同一套金黑语言 */}
+        <View style={styles.balancePanel}>
+          <View style={styles.balanceCopy}>
+            {isLoggedIn ? (
+              <>
+                <View style={styles.balanceLabelRow}>
+                  <Coins size={ICON_SIZES.xs} color={tokens.vip.goldText} />
+                  <Text style={styles.balanceLabel}>{t('ia.remainingPoints')}</Text>
+                </View>
+                <Text style={styles.balanceCount}>{formatTokenValue(tokenQuantity, t)}</Text>
+              </>
+            ) : (
+              <Text style={styles.loginHint}>{t('ia.loginRequired')}</Text>
+            )}
           </View>
+          {isLoggedIn && onRecharge ? (
+            <MoneyCtaButton
+              tone="obsidian"
+              size="sm"
+              fullWidth={false}
+              title={t('ia.recharge')}
+              icon={Coins}
+              onPress={onRecharge}
+              accessibilityLabel={t('ia.recharge')}
+              style={styles.rechargeAction}
+            />
+          ) : null}
         </View>
       </View>
     </View>
@@ -123,14 +177,34 @@ export default function IntelligentAssistant({
 const styles = StyleSheet.create({
   container: {
     position: 'relative',
-    // 水平留白由宿主页面统一承担(页面留白单一角色),本卡片不再自带外边距,
-    // 否则 16(宿主)+8(IA_MARGIN_PX) 叠成 24,比同屏其它卡片靠内 8dp(真机实拍错位)。
     marginTop: IA_MARGIN_PX,
     marginBottom: IA_MARGIN_PX,
+    borderRadius: rnRadiusFor.panel,
+    backgroundColor: tokens.surface.card,
+    shadowColor: tokens.vip.goldEnd,
+    shadowOffset: { width: 0, height: 4 },
+    shadowRadius: 12,
+    shadowOpacity: 0.16,
+    elevation: 3,
   },
-  floatingDecoration: {
-    // 位图装饰(小程序是行内矢量墨迹,不同媒介)—— 布局盒与位置是单端档,数字住 spec
-    // (裁决与"机制差异,非取值分叉"的依据写在 IA_ROBOT_DECOR_* 注释)
+  welcomeCard: {
+    ...cardSurface(tokens),
+    borderRadius: rnRadiusFor.panel,
+    padding: IA_PADDING_PX,
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: withAlpha(tokens.vip.goldEnd, 0.36),
+    overflow: 'visible',
+  },
+  decorClip: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: rnRadiusFor.panel,
+    overflow: 'hidden',
+  },
+  mascotWrap: {
     position: 'absolute',
     top: IA_ROBOT_DECOR_TOP_PX,
     right: IA_ROBOT_DECOR_RIGHT_PX,
@@ -138,64 +212,87 @@ const styles = StyleSheet.create({
     height: IA_ROBOT_DECOR_H_PX,
     zIndex: 2,
   },
-  welcomeCard: {
-    ...cardSurface(tokens),
-    // 卡片按 2026-09-27 角色表收 card 档 lg(8)(旧裁决取 2xl 与小程序同档,卡片类已由用户定档统一为 lg)
-    padding: IA_PADDING_PX,
-    overflow: 'hidden',
+  mascot: {
+    width: '100%',
+    height: '100%',
   },
-  welcomeContent: {
+  heroRow: {
     flexDirection: 'row',
+    minHeight: IA_ROBOT_DECOR_H_PX - rnSpacing.sm,
   },
-  welcomeMessage: {
+  heroCopy: {
     flex: 1,
-    flexDirection: 'column',
     justifyContent: 'center',
-    // 左缩进:装饰走 absolute 不占流,文本左缘靠它避让(单端档,依据见 IA_TEXT_INDENT_PX);
-    // 顶偏移两端同档(小程序 .ia-content 补同值,依据见 IA_GREETING_TOP_PX)
     paddingLeft: IA_TEXT_INDENT_PX,
+    paddingRight: IA_ROBOT_DECOR_W_PX,
     paddingTop: IA_GREETING_TOP_PX,
   },
-  welcomeIntro: {
+  badge: {
+    ...badgeBox,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacing.xs,
+    backgroundColor: withAlpha(tokens.vip.gold, 0.16),
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: withAlpha(tokens.vip.goldEnd, 0.42),
+  },
+  badgeText: {
+    ...badgeTextStyle,
+    color: tokens.vip.goldText,
+  },
+  greeting: {
+    marginTop: rnSpacing['xs-loose'],
     fontSize: IA_GREETING_FONT_PX,
+    lineHeight: rnType.headingSm.lineHeight,
     fontWeight: IA_HEADING_FONT_WEIGHT,
-    color: tokens.brand.DEFAULT,
+    color: tokens.text.primary,
   },
-  welcomeAction: {
-    fontSize: IA_SUBTITLE_FONT_PX,
-    color: tokens.text.secondary,
-    fontWeight: IA_HEADING_FONT_WEIGHT,
+  slogan: {
     marginTop: IA_TEXT_GAP_PX,
+    fontSize: IA_SUBTITLE_FONT_PX,
+    lineHeight: rnType.label.lineHeight,
+    fontWeight: '600',
+    color: tokens.text.secondary,
   },
-  limitInfo: {
-    alignItems: 'stretch',
-  },
-  limitContent: {
-    // 2026-12-19 李总定调：剩余智汇值在左、充值小钮同行贴右，不再整行铺大按钮。
+  balancePanel: {
+    marginTop: IA_TOKEN_ROW_GAP_PX,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: rnSpacing.sm,
-    marginTop: IA_TOKEN_ROW_GAP_PX,
-    // 与上方文本块同档(两行左缘必须对齐,裁决依据见 IA_TEXT_INDENT_PX)
-    marginLeft: IA_TEXT_INDENT_PX,
+    paddingLeft: IA_TEXT_INDENT_PX,
+    paddingRight: rnSpacing.sm,
+    paddingVertical: rnSpacing.sm,
+    borderRadius: rnRadiusFor.panel,
+    backgroundColor: withAlpha(tokens.vip.gold, 0.1),
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: withAlpha(tokens.vip.goldEnd, 0.32),
   },
-  limitText: {
+  balanceCopy: {
     flex: 1,
     minWidth: 0,
+  },
+  balanceLabelRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    flexWrap: 'wrap',
-    // label 与数值的分隔(取代旧代码里硬拼的半角冒号,见渲染处注释)
-    gap: rnSpacing['2xs'],
+    gap: rnSpacing.xs,
   },
-  limitLabel: {
+  balanceLabel: {
     fontSize: IA_TOKEN_FONT_PX,
+    lineHeight: rnType.bodySm.lineHeight,
+    fontWeight: IA_HEADING_FONT_WEIGHT,
+    color: tokens.vip.goldText,
+  },
+  balanceCount: {
+    fontSize: rnType.displayXl.size,
+    lineHeight: rnType.displayXl.lineHeight,
     fontWeight: IA_HEADING_FONT_WEIGHT,
     color: tokens.text.primary,
+    fontVariant: ['tabular-nums'],
   },
-  limitCount: {
-    fontSize: IA_TOKEN_FONT_PX,
+  loginHint: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
     fontWeight: IA_HEADING_FONT_WEIGHT,
     color: tokens.text.primary,
   },

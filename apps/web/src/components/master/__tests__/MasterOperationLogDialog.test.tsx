@@ -8,6 +8,23 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({ masterApi: vi.fn(), login: vi.fn(() => true) }))
 vi.mock('../master-api', () => ({ masterApi: mocks.masterApi }))
 vi.mock('@/lib/login-dialog-trigger', () => ({ openLoginDialogOnce: mocks.login }))
+vi.mock('next-intl', async () => {
+  const { default: zh } = await import('@ihui/i18n/messages/web/zh-CN.json')
+  const lookup = (ns: string, key: string) => {
+    let node: unknown = zh
+    for (const part of `${ns}.${key}`.split('.')) {
+      node = (node as Record<string, unknown> | undefined)?.[part]
+    }
+    return typeof node === 'string' ? node : key
+  }
+  const withNs = (ns: string) => (key: string, values?: Record<string, unknown>) =>
+    lookup(ns, key).replace(/\{(\w+)\}/g, (m, k) => (values && k in values ? String(values[k]) : m))
+  return {
+    useTranslations: (ns = '') => withNs(ns),
+    useLocale: () => 'zh-CN',
+    NextIntlClientProvider: ({ children }: { children: unknown }) => children,
+  }
+})
 
 import { MasterOperationLogDialog } from '../MasterOperationLogDialog'
 

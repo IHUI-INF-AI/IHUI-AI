@@ -98,6 +98,7 @@ pub const DESKTOP_QUICK_ACTIONS: &[&str] = &[
     "click_index",
     "click_label",
     "hover_label",
+    "hover_index",
     "close_window",
     "minimize_window",
     "maximize_window",
@@ -313,6 +314,7 @@ fn action_label(action: &str) -> &'static str {
         "click_index" => "点第 N 个控件",
         "click_label" => "按标签点控件",
         "hover_label" => "按标签悬停控件",
+        "hover_index" => "按序号悬停控件",
         "close_window" => "关闭窗口",
         "minimize_window" => "最小化窗口",
         "maximize_window" => "最大化窗口",
@@ -1481,7 +1483,7 @@ fn timeline_target(action: &str, params: &Value) -> Option<String> {
             .get("name")
             .and_then(Value::as_str)
             .map(|name| format!("应用 {}", clipped(name, 24))),
-        "click_index" => params
+        "click_index" | "hover_index" => params
             .get("index")
             .and_then(Value::as_u64)
             .map(|index| format!("第 {} 个控件", index)),
@@ -1566,7 +1568,7 @@ const LOOP_GUARD_MAX_REPEAT: u32 = 5;
 const LOOP_GUARD_WINDOW_MS: u64 = 12_000;
 
 fn loop_guard_applies(action: &str) -> bool {
-    !is_read_only(action) && !matches!(action, "mouse_move" | "mouse_scroll" | "hover_label")
+    !is_read_only(action) && !matches!(action, "mouse_move" | "mouse_scroll" | "hover_label" | "hover_index")
 }
 
 fn action_digest(action: &str, params: &Value) -> String {
@@ -1782,10 +1784,10 @@ fn wait_control_ms(action: &str, params: &Value) -> Result<u64, ComputerError> {
                     format!("waitControlMs 最长 {CONTROL_WAIT_MAX_MS} 毫秒"),
                 ));
             }
-            if ms > 0 && !matches!(action, "click_label" | "click_index" | "hover_label") {
+            if ms > 0 && !matches!(action, "click_label" | "click_index" | "hover_label" | "hover_index") {
                 return Err(ComputerError::new(
                     "PARAM_INVALID",
-                    "waitControlMs 只能用于 click_label、click_index 或 hover_label",
+                    "waitControlMs 只能用于 click_label、click_index、hover_label 或 hover_index",
                 ));
             }
             Ok(ms)
@@ -1825,6 +1827,7 @@ fn needs_input_privacy_guard(action: &str) -> bool {
             | "click_index"
             | "click_label"
             | "hover_label"
+            | "hover_index"
             | "mouse_drag"
     )
 }
@@ -2258,15 +2261,27 @@ async fn execute_mutating(action: &str, params: &Value) -> Result<Value, Compute
                 .filter(|value| !value.is_empty() && value.chars().count() <= 24)
                 .ok_or_else(|| ComputerError::invalid("label 必填且不超过 24 字"))?
                 .to_string();
-            let target =
-                wait_for_click_control(ClickControl::Label(label), control_wait).await?;
-            let (x, y) = target.center();
-            validate_point(x, y)?;
-            move_pointer(x, y)?;
-            crate::desktop_cursor_overlay::pulse("move", x, y);
+            let (target, x, y) =
+                hover_control_center(ClickControl::Label(label), control_wait).await?;
             return Ok(json!({
                 "hovered": target.name,
                 "controlType": crate::desktop_uia::control_type_label(target.control_type),
+                "x": x,
+                "y": y,
+            }));
+        }
+        "hover_index" => {
+            let index = params
+                .get("index")
+                .and_then(Value::as_u64)
+                .filter(|n| (1..=99).contains(n))
+                .ok_or_else(|| ComputerError::invalid("index 必须是 1-99 的整数"))?;
+            let (target, x, y) =
+                hover_control_center(ClickControl::Index(index), control_wait).await?;
+            return Ok(json!({
+                "hovered": target.name,
+                "controlType": crate::desktop_uia::control_type_label(target.control_type),
+                "index": index,
                 "x": x,
                 "y": y,
             }));
@@ -2287,6 +2302,19 @@ async fn execute_mutating(action: &str, params: &Value) -> Result<Value, Compute
 enum ClickControl {
     Label(String),
     Index(u64),
+}
+
+/// 悬停类动作共用:按标签/序号等待控件出现,校验坐标后只把指针移到控件中心。
+async fn hover_control_center(
+    spec: ClickControl,
+    wait_ms: u64,
+) -> Result<(crate::desktop_uia::UiElement, f64, f64), ComputerError> {
+    let target = wait_for_click_control(spec, wait_ms).await?;
+    let (x, y) = target.center();
+    validate_point(x, y)?;
+    move_pointer(x, y)?;
+    crate::desktop_cursor_overlay::pulse("move", x, y);
+    Ok((target, x, y))
 }
 
 /// 定位点击目标;给了 waitControlMs 时每 120ms 复查一次,等控件出现再点。
@@ -3467,6 +3495,10 @@ fn describe_action(action: &str, params: &Value) -> String {
             let label = params.get("label").and_then(Value::as_str).unwrap_or("");
             format!("悬停到“{label}”")
         }
+        "hover_index" => {
+            let index = params.get("index").and_then(Value::as_u64).unwrap_or(0);
+            format!("悬停到第 {index} 个控件")
+        }
         "close_window" => "关闭当前窗口".to_string(),
         "minimize_window" => "最小化当前窗口".to_string(),
         "maximize_window" => "最大化当前窗口".to_string(),
@@ -4411,6 +4443,23 @@ mod tests {
         assert_eq!(
             wait_control_ms("hover_label", &json!({"waitControlMs": 1500})).unwrap(),
             1500
+        );
+        assert!(is_quick_action("hover_index"));
+        assert!(DESKTOP_QUICK_ACTIONS.contains(&"hover_index"));
+        assert!(needs_input_privacy_guard("hover_index"));
+        assert!(!loop_guard_applies("hover_index"));
+        assert_eq!(action_label("hover_index"), "按序号悬停控件");
+        assert_eq!(
+            timeline_target("hover_index", &json!({"index": 2})).as_deref(),
+            Some("第 2 个控件")
+        );
+        assert_eq!(
+            describe_action("hover_index", &json!({"index": 2})),
+            "悬停到第 2 个控件"
+        );
+        assert_eq!(
+            wait_control_ms("hover_index", &json!({"waitControlMs": 1200})).unwrap(),
+            1200
         );
     }
 

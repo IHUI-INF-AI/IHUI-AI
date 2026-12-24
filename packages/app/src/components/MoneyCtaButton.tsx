@@ -25,12 +25,13 @@ import {
   rnTokens,
   rnType,
   STROKE_WIDTH,
+  withAlpha,
 } from '@ihui/design-tokens'
 import { Button, useReduceMotionEnabled } from '@ihui/ui-native'
 
-type MoneyCtaTone = 'obsidian' | 'gold'
+export type MoneyCtaTone = 'obsidian' | 'gold'
 
-interface MoneyCtaButtonProps {
+export interface MoneyCtaButtonProps {
   /** obsidian = 黑金充值主操作;gold = 金色会员/权益主操作 */
   tone: MoneyCtaTone
   title: string
@@ -57,11 +58,10 @@ const styles = StyleSheet.create({
   shell: {
     minWidth: 0,
     borderRadius: RADIUS,
-    // 豁免类别:资金主操作按钮的金/黑底面浮起光效,不是卡片层级投影
-    shadowOffset: { width: 0, height: 4 },
-    shadowRadius: 10,
-    shadowOpacity: 0.28,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 3 },
+    shadowRadius: 8,
+    shadowOpacity: 0.2,
+    elevation: 3,
   },
   shellGold: {
     backgroundColor: GOLD,
@@ -69,29 +69,34 @@ const styles = StyleSheet.create({
   },
   shellObsidian: {
     backgroundColor: INK,
-    shadowColor: GOLD,
+    shadowColor: GOLD_END,
   },
   shellCompact: {
-    borderRadius: rnRadiusFor.card,
-    // 豁免类别:紧凑资金按钮的轻量浮起光效,不是卡片层级投影
     shadowOffset: { width: 0, height: 2 },
     shadowRadius: 6,
-    shadowOpacity: 0.22,
+    shadowOpacity: 0.2,
     elevation: 2,
   },
   button: {
     width: '100%',
     height: rnControlHeight.touch + rnSpacing.md,
     borderRadius: RADIUS,
+    // 描边走 RN 圆角边框(随 borderRadius 一起转圆),不再用 SVG 直角矩形裁切
+    borderWidth: STROKE_WIDTH.base,
     overflow: 'hidden',
     // 基座自带 px-4(16dp):不清零的话内容区被两侧各挤掉 16dp,
     // 绝对定位的 Svg 背景(width:100%)也跟着只铺到 90% 宽 —— 真机右侧一道硬边。
     // 置 0 后 stripOverriddenButtonClasses 会把 px-4 摘掉,背景铺满整条按钮。
     paddingHorizontal: 0,
   },
+  buttonGold: {
+    borderColor: rnCssLight.white35,
+  },
+  buttonObsidian: {
+    borderColor: withAlpha(GOLD, 0.68),
+  },
   buttonCompact: {
     height: rnControlHeight.touch,
-    borderRadius: rnRadiusFor.card,
   },
   buttonCompactAuto: {
     width: 'auto',
@@ -138,18 +143,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: rnRadiusFor.card,
+    borderWidth: STROKE_WIDTH.base,
     overflow: 'hidden',
   },
   iconTileCompact: {
     width: rnControlHeight.mini,
     height: rnControlHeight.mini,
-    borderRadius: rnRadiusFor.chip,
   },
   iconTileGold: {
     backgroundColor: INK,
+    borderColor: withAlpha(GOLD, 0.36),
   },
   iconTileObsidian: {
     backgroundColor: GOLD,
+    borderColor: rnCssLight.white35,
   },
   title: {
     flex: 1,
@@ -168,7 +175,7 @@ const styles = StyleSheet.create({
     color: INK,
   },
   titleObsidian: {
-    color: WHITE_98,
+    color: rnTokens.surface.light,
   },
   arrowTile: {
     width: rnControlHeight.compact - rnSpacing.xs,
@@ -186,7 +193,7 @@ const styles = StyleSheet.create({
   },
   arrowTileObsidian: {
     backgroundColor: rnCssLight.white12,
-    borderColor: rnCssLight.lineInverse,
+    borderColor: withAlpha(GOLD, 0.44),
   },
 })
 
@@ -215,6 +222,10 @@ export function MoneyCtaButton({
   const glowId = `mcbGlow${uid}`
   const shineId = `mcbShine${uid}`
   const tileId = `mcbTile${uid}`
+  const tileGlossId = `mcbTileGloss${uid}`
+  const tileShadeId = `mcbTileShade${uid}`
+  const glassId = `mcbGlass${uid}`
+  const shadeId = `mcbShade${uid}`
   const gold = tone === 'gold'
   const compact = size === 'sm'
   // 矢量底板的绘制高度随档位走:56dp 主钮 / 44dp 紧凑钮,避免细高光与描边被拉伸。
@@ -278,6 +289,7 @@ export function MoneyCtaButton({
         size={compact ? 'mini' : 'md'}
         style={[
           styles.button,
+          gold ? styles.buttonGold : styles.buttonObsidian,
           compact ? styles.buttonCompact : null,
           compact && !fullWidth ? styles.buttonCompactAuto : null,
         ]}
@@ -313,7 +325,7 @@ export function MoneyCtaButton({
                   <Stop offset="1" stopColor={GOLD_END} />
                 </LinearGradient>
                 <RadialGradient id={glowId} cx="40" cy="2" r="180" gradientUnits="userSpaceOnUse">
-                  <Stop offset="0" stopColor={WHITE_98} stopOpacity={0.38} />
+                  <Stop offset="0" stopColor={WHITE_98} stopOpacity={0.4} />
                   <Stop offset="0.55" stopColor={WHITE_98} stopOpacity={0.08} />
                   <Stop offset="1" stopColor={WHITE_98} stopOpacity={0} />
                 </RadialGradient>
@@ -329,44 +341,55 @@ export function MoneyCtaButton({
                   gradientUnits="userSpaceOnUse"
                 >
                   <Stop offset="0" stopColor={rnTokens.gray['800']} />
-                  <Stop offset="0.45" stopColor={INK} />
+                  <Stop offset="0.42" stopColor={INK} />
                   <Stop offset="1" stopColor={rnTokens.gray.black} />
                 </LinearGradient>
+                {/* 右下角一点收拢的暖金反光:用琥珀金(GOLD_END)压暗调和,不再和深灰混成橄榄绿 */}
                 <RadialGradient
                   id={glowId}
-                  cx="302"
-                  cy={artH - 2}
-                  r="168"
+                  cx="318"
+                  cy={artH}
+                  r={compact ? 130 : 176}
                   gradientUnits="userSpaceOnUse"
                 >
-                  <Stop offset="0" stopColor={GOLD} stopOpacity={0.34} />
-                  <Stop offset="0.45" stopColor={GOLD_END} stopOpacity={0.1} />
+                  <Stop offset="0" stopColor={GOLD_END} stopOpacity={0.3} />
+                  <Stop offset="0.45" stopColor={GOLD_END} stopOpacity={0.09} />
                   <Stop offset="1" stopColor={GOLD_END} stopOpacity={0} />
+                </RadialGradient>
+                {/* 左上冷调玻璃高光:与暖金合成黑曜石的立体倒角 */}
+                <RadialGradient
+                  id={glassId}
+                  cx="34"
+                  cy="0"
+                  r={compact ? 120 : 180}
+                  gradientUnits="userSpaceOnUse"
+                >
+                  <Stop offset="0" stopColor={WHITE_98} stopOpacity={0.17} />
+                  <Stop offset="0.6" stopColor={WHITE_98} stopOpacity={0.04} />
+                  <Stop offset="1" stopColor={WHITE_98} stopOpacity={0} />
                 </RadialGradient>
               </>
             )}
+            {/* 顶部不再叠第二道高光线:描边已由 button 的 borderWidth 负责,里面再画一条会像双线 */}
+            {/* 底部内收暗影:让按钮有厚度,不靠外发光堆体积 */}
+            <LinearGradient
+              id={shadeId}
+              x1="0"
+              y1="0"
+              x2="0"
+              y2={artH}
+              gradientUnits="userSpaceOnUse"
+            >
+              <Stop offset="0" stopColor={rnTokens.gray.black} stopOpacity={0} />
+              <Stop offset="0.58" stopColor={rnTokens.gray.black} stopOpacity={0} />
+              <Stop offset="1" stopColor={rnTokens.gray.black} stopOpacity={gold ? 0.18 : 0.32} />
+            </LinearGradient>
           </Defs>
           <Rect width="320" height={artH} fill={`url(#${bgId})`} />
           <Rect width="320" height={artH} fill={`url(#${glowId})`} />
-          {/* 顶部一线内高光:玻璃质感的起笔,压得住黄金的浮光 */}
-          <Rect
-            x="0"
-            y="0"
-            width="320"
-            height="1"
-            fill={gold ? WHITE_98 : WHITE_98}
-            opacity={gold ? 0.55 : 0.16}
-          />
-          {/* 细金边：让黑金档在深色卡面上也有一圈「贵金属」轮廓 */}
-          <Rect
-            x="0.5"
-            y="0.5"
-            width="319"
-            height={artH - 1}
-            fill="none"
-            stroke={gold ? WHITE_98 : GOLD}
-            strokeOpacity={gold ? 0.34 : 0.42}
-          />
+          {gold ? null : <Rect width="320" height={artH} fill={`url(#${glassId})`} />}
+          <Rect width="320" height={artH} fill={`url(#${shadeId})`} />
+          {/* 外圈细描边由 button 的 borderWidth/borderColor 绘制(随 borderRadius 圆角一致) */}
         </Svg>
         <Animated.View pointerEvents="none" style={[styles.shine, { opacity: sheenOpacity }]}>
           <Svg width="100%" height="100%" viewBox={`0 0 320 ${artH}`} preserveAspectRatio="none">
@@ -426,25 +449,56 @@ export function MoneyCtaButton({
                     <Stop offset="1" stopColor={rnTokens.gray['800']} />
                   </LinearGradient>
                 ) : (
-                  <LinearGradient
-                    id={tileId}
-                    x1="0"
-                    y1="0"
-                    x2="40"
-                    y2="40"
-                    gradientUnits="userSpaceOnUse"
-                  >
-                    <Stop offset="0" stopColor={WHITE_98} stopOpacity={0.55} />
-                    <Stop offset="0.35" stopColor={GOLD} />
-                    <Stop offset="1" stopColor={GOLD_END} />
-                  </LinearGradient>
+                  <>
+                    <LinearGradient
+                      id={tileId}
+                      x1="0"
+                      y1="0"
+                      x2="40"
+                      y2="40"
+                      gradientUnits="userSpaceOnUse"
+                    >
+                      <Stop offset="0" stopColor={GOLD} />
+                      <Stop offset="0.58" stopColor={GOLD} />
+                      <Stop offset="1" stopColor={GOLD_END} />
+                    </LinearGradient>
+                    {/* 金属倒角:左上集中一点高光 + 底部内收一圈暗金,不再平铺一层白雾 */}
+                    <RadialGradient
+                      id={tileGlossId}
+                      cx="9"
+                      cy="4"
+                      r="30"
+                      gradientUnits="userSpaceOnUse"
+                    >
+                      <Stop offset="0" stopColor={WHITE_98} stopOpacity={0.62} />
+                      <Stop offset="0.52" stopColor={WHITE_98} stopOpacity={0.12} />
+                      <Stop offset="1" stopColor={WHITE_98} stopOpacity={0} />
+                    </RadialGradient>
+                    <LinearGradient
+                      id={tileShadeId}
+                      x1="0"
+                      y1="0"
+                      x2="0"
+                      y2="40"
+                      gradientUnits="userSpaceOnUse"
+                    >
+                      <Stop offset="0.55" stopColor={INK} stopOpacity={0} />
+                      <Stop offset="1" stopColor={INK} stopOpacity={0.22} />
+                    </LinearGradient>
+                  </>
                 )}
               </Defs>
               <Rect width="40" height="40" fill={`url(#${tileId})`} />
+              {gold ? null : (
+                <>
+                  <Rect width="40" height="40" fill={`url(#${tileGlossId})`} />
+                  <Rect width="40" height="40" fill={`url(#${tileShadeId})`} />
+                </>
+              )}
             </Svg>
             <Icon
               size={compact ? ICON_SIZES.sm : ICON_SIZES.md}
-              color={gold ? GOLD : INK}
+              color={gold ? GOLD : rnTokens.gray.black}
               strokeWidth={2.2}
             />
           </View>
