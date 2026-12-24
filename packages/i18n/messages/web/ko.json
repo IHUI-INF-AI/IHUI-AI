@@ -7361,6 +7361,28 @@
       "statusAria": "상태",
       "allStatuses": "모든 상태",
       "empty": "승인 기록이 없습니다"
+    },
+    "oauthTokens": {
+      "updatedSuccess": "업데이트됨",
+      "createdSuccess": "생성됨",
+      "requiredField": "{field}은(는) 필수 항목입니다",
+      "exportFilename": "사용자 토큰",
+      "exportFailed": "내보내기 실패",
+      "title": "사용자 토큰",
+      "export": "내보내기",
+      "add": "추가",
+      "summary": "총 {total}개 · {page}/{totalPages}",
+      "prev": "이전",
+      "next": "다음",
+      "editTitle": "사용자 토큰 편집",
+      "createTitle": "사용자 토큰 추가",
+      "editDesc": "사용자 토큰 수정",
+      "createDesc": "새 사용자 토큰 추가",
+      "cancel": "취소",
+      "save": "저장",
+      "deleteTitle": "삭제 확인",
+      "deleteDesc": "이 기록을 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.",
+      "delete": "삭제"
     }
   },
   "connectors": {
@@ -41239,7 +41261,13 @@
     "shapeStar5": "별",
     "shapeOpacity": "투명도",
     "shapeOpacityAria": "{name}의 투명도",
-    "opacityValue": "{value}%"
+    "opacityValue": "{value}%",
+    "shapeLineDash": "선 종류",
+    "shapeLineDashAria": "{name}의 선 스타일",
+    "lineDashSolid": "실선",
+    "lineDashDash": "파선",
+    "lineDashDot": "점선",
+    "lineDashDashDot": "점쇄선"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "스프레드시트를 읽지 못했습니다. 파일이 손상되지 않았는지 확인하세요.",

@@ -160,10 +160,19 @@ function BasicShapeView({ shape }: { shape: PptxBasicShape }) {
   const fill = shape.fill ?? 'none'
   const stroke = shape.line ?? 'none'
   const strokeWidth = shape.line ? Math.max(1, shape.lineWidth ?? 1) : 0
+  const strokeDasharray =
+    shape.lineDash === 'dash'
+      ? '6 4'
+      : shape.lineDash === 'dot'
+        ? '1 4'
+        : shape.lineDash === 'dashDot'
+          ? '6 3 1 3'
+          : undefined
   const shapeProps = {
     fill,
     stroke,
     strokeWidth,
+    strokeDasharray,
     vectorEffect: 'non-scaling-stroke' as const,
   }
   return (
@@ -212,6 +221,7 @@ function BasicShapeView({ shape }: { shape: PptxBasicShape }) {
             fill="none"
             stroke={shape.line ?? '#111827'}
             strokeWidth={Math.max(1, shape.lineWidth ?? 1)}
+            strokeDasharray={strokeDasharray}
             vectorEffect="non-scaling-stroke"
           />
         ) : (

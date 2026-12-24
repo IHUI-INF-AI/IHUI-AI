@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import { Loader2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import {
   Dialog,
   DialogContent,
@@ -49,6 +50,7 @@ export function OauthTokenDialog({
   onConfirmDelete,
   onCancelDelete,
 }: Props) {
+  const t = useTranslations('admin.oauthTokens')
   return (
     <>
       <Dialog
@@ -60,8 +62,8 @@ export function OauthTokenDialog({
         <DialogContent>
           <form onSubmit={onSubmit} className="space-y-4">
             <DialogHeader>
-              <DialogTitle>{editing ? '编辑用户令牌' : '新增用户令牌'}</DialogTitle>
-              <DialogDescription>{editing ? '修改用户令牌' : '添加新的用户令牌'}</DialogDescription>
+              <DialogTitle>{editing ? t('editTitle') : t('createTitle')}</DialogTitle>
+              <DialogDescription>{editing ? t('editDesc') : t('createDesc')}</DialogDescription>
             </DialogHeader>
             <div className="space-y-3">
               {FIELDS.map((f) => (
@@ -88,8 +90,8 @@ export function OauthTokenDialog({
             <FormDialogFooter
               pending={savePending}
               onCancel={onClose}
-              cancelLabel="取消"
-              submitLabel="保存"
+              cancelLabel={t('cancel')}
+              submitLabel={t('save')}
               pendingIconClassName="mr-1.5 h-4 w-4 animate-spin"
             />
           </form>
@@ -104,12 +106,12 @@ export function OauthTokenDialog({
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>确认删除</DialogTitle>
-            <DialogDescription>确定要删除该记录吗？此操作不可撤销。</DialogDescription>
+            <DialogTitle>{t('deleteTitle')}</DialogTitle>
+            <DialogDescription>{t('deleteDesc')}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button type="button" variant="tertiary" onClick={onCancelDelete} disabled={delPending}>
-              取消
+              {t('cancel')}
             </Button>
             <Button
               type="button"
@@ -117,7 +119,7 @@ export function OauthTokenDialog({
               disabled={delPending}
               onClick={onConfirmDelete}
             >
-              {delPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}删除
+              {delPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}{t('delete')}
             </Button>
           </DialogFooter>
         </DialogContent>
