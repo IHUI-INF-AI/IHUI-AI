@@ -70,6 +70,7 @@ import {
   Sparkles,
   Square,
   X,
+  Zap,
 } from 'lucide-react-native'
 import { BrandIcon } from './brand-icon'
 import { inferVendor } from '../lib/vendor-infer'
@@ -171,6 +172,8 @@ export interface InputAreaProps {
   onStop?: () => void
   /** 打断并发送：流式态且草稿非空时显示紫罗兰发送钮；点击即停当前流并发出新消息 */
   onInterruptAndSend?: () => void
+  /** Steer(中途引导)：流式态且草稿非空时显示琥珀闪电钮，对齐 Web send cluster 第一枚 */
+  onSteer?: () => void
   /** 停止按钮文字,缺省"停止" */
   stopLabel?: string
   /** 发送按钮可访问文案(i18n 注入);未提供时回退 "send" */
@@ -331,6 +334,7 @@ export function InputArea({
   loading = false,
   onStop,
   onInterruptAndSend,
+  onSteer,
   stopLabel,
   sendLabel,
   extraCanSend = false,
@@ -520,13 +524,17 @@ export function InputArea({
   // 框内发送钮(单行/两行两种布局同一渲染,提取一次避免重复 JSX)。
   // 发送/停止与 web 输入卡同图标口径:发送 ArrowUp、停止 Square,不再用文字/纸飞机
   const hasDraft = value.trim().length > 0
-  // 流式态与 Web send cluster 对齐：有草稿时显示「打断并发送」（紫罗兰 ArrowUp），
-  // 停止钮（天蓝 Square）恒可点；没有停止回调时保留加载态发送钮（旧宿主兼容）。
+  // 流式态与 Web send cluster 对齐（唯一顺序见 MASTER_COMPOSER_STREAM_SLOTS）：
+  // Steer(琥珀 Zap) → 打断并发送(紫罗兰 ArrowUp) → Stop(天蓝 Square)。
+  // 前两枚在空输入时保持同源置灰禁用态且常驻，Stop 恒可点。
+  const streamDisabled = !hasDraft
+  const streamIconColor = streamDisabled ? rnCssLight.mutedForeground : rnCssLight.white95
   const stopButtonNode =
     loading && onStop ? (
       <Button
         variant="default"
         size="sm"
+        testID="stop-button"
         style={[styles.sendInShell, styles.stopInShell]}
         onPress={onStop}
         accessibilityRole="button"
@@ -535,22 +543,46 @@ export function InputArea({
         <Square size={ICON_SIZES.md} color={rnCssLight.white95} fill={rnCssLight.white95} />
       </Button>
     ) : null
-  const interruptButtonNode =
-    loading && onInterruptAndSend && hasDraft ? (
+  const steerButtonNode =
+    loading && onSteer ? (
       <Button
         variant="default"
         size="sm"
-        style={[styles.sendInShell, styles.interruptInShell]}
+        testID="steer-button"
+        disabled={streamDisabled}
+        style={[
+          styles.sendInShell,
+          streamDisabled ? styles.streamActionDisabledInShell : styles.steerInShell,
+        ]}
+        onPress={onSteer}
+        accessibilityRole="button"
+        accessibilityLabel={t('chat.steer')}
+      >
+        <Zap size={ICON_SIZES.md} color={streamIconColor} />
+      </Button>
+    ) : null
+  const interruptButtonNode =
+    loading && onInterruptAndSend ? (
+      <Button
+        variant="default"
+        size="sm"
+        testID="interrupt-and-send-button"
+        disabled={streamDisabled}
+        style={[
+          styles.sendInShell,
+          streamDisabled ? styles.streamActionDisabledInShell : styles.interruptInShell,
+        ]}
         onPress={onInterruptAndSend}
         accessibilityRole="button"
         accessibilityLabel="打断并发送"
       >
-        <ArrowUp size={ICON_SIZES.md} color={rnCssLight.white95} />
+        <ArrowUp size={ICON_SIZES.md} color={streamIconColor} />
       </Button>
     ) : null
   const sendInShellNode =
     loading && onStop ? (
       <View style={styles.sendCluster}>
+        {steerButtonNode}
         {interruptButtonNode}
         {stopButtonNode}
       </View>
@@ -1367,6 +1399,16 @@ const styles = StyleSheet.create({
   // button-exempt: 流式打断并发送专属状态色（对齐 Web 紫罗兰），共享 Button 暂无该实底语义档
   interruptInShell: {
     backgroundColor: tokens.brandAccent.deep,
+  },
+  /** Steer(中途引导)：对齐 Web 琥珀底白图标（tokens.warning.amber = #f59e0b）。 */
+  // button-exempt: 流式 Steer 专属状态色（对齐 Web bg-amber-500），共享 Button 暂无该实底语义档
+  steerInShell: {
+    backgroundColor: tokens.warning.amber,
+  },
+  /** 流式 Steer/打断并发送空草稿禁用态：对齐 Web bg-muted + 半透明前景。 */
+  // button-exempt: 与 Web ICON_BUTTON_ACTION_DISABLED_CLASS 同源置灰态，需压过前两枚实底状态色
+  streamActionDisabledInShell: {
+    backgroundColor: rnCssLight.muted,
   },
 
   inputColumn: {

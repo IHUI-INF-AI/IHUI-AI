@@ -103,14 +103,48 @@ describe('对话输入框底栏按钮跨端一致性锁(Web 基准)', () => {
     expect(rn).toContain('MASTER_COMPOSER_SPEC.toolbar.control')
   })
 
-  it('流式三态对齐 Web:输入框有草稿时出现「打断并执行」,ChatInputBar 透传且 ChatScreen 真实接线', () => {
+  it('流式三按钮对齐 Web:Steer(琥珀)→ 打断并执行(紫罗兰)→ Stop(天蓝),RN 真实接线', () => {
     const rnInput = stripComments(read(RN_INPUT_AREA))
+    const webInput = stripComments(read(WEB_INPUT))
+    const spec = stripComments(read('packages/shared/src/ui/master-composer-spec.ts'))
+    expect(spec).toContain("MASTER_COMPOSER_STREAM_SLOTS = ['steer', 'interrupt', 'stop']")
+    const orderOf = (src: string, tokens: string[]) =>
+      tokens
+        .map((t, i) => [t, src.indexOf(i === 0 ? tokens[0]! : tokens[i]!)] as const)
+        .filter(([, idx]) => idx >= 0)
+        .sort((a, b) => a[1] - b[1])
+        .map(([t]) => t)
+    const webOrder = orderOf(webInput, [
+      'data-testid="steer-button"',
+      'data-testid="interrupt-and-send-button"',
+      'data-testid="stop-button"',
+    ])
+    expect(webOrder).toEqual([
+      'data-testid="steer-button"',
+      'data-testid="interrupt-and-send-button"',
+      'data-testid="stop-button"',
+    ])
+    expect(rnInput).toContain('onSteer')
+    expect(rnInput).toContain('styles.steerInShell')
     expect(rnInput).toContain('onInterruptAndSend')
     expect(rnInput).toContain('styles.interruptInShell')
+    expect(rnInput).toContain('testID="steer-button"')
+    expect(rnInput).toContain('testID="interrupt-and-send-button"')
+    expect(rnInput).toContain('testID="stop-button"')
+    const cluster = rnInput.slice(rnInput.indexOf('styles.sendCluster'))
+    const rnOrder = orderOf(cluster, ['{steerButtonNode}', '{interruptButtonNode}', '{stopButtonNode}'])
+    expect(rnOrder).toEqual(['{steerButtonNode}', '{interruptButtonNode}', '{stopButtonNode}'])
     const chatBar = stripComments(read(RN_CHAT_INPUT_BAR))
     expect(chatBar).toContain('onInterruptAndSend={props.onInterruptAndSend}')
+    expect(chatBar).toContain('onSteer={props.onSteer}')
     const chatScreen = stripComments(read('apps/mobile-rn/src/screens/ChatScreen.tsx'))
-    expect(chatScreen).toMatch(/onInterruptAndSend=\{[\s\S]{0,180}void send\(\)[\s\S]{0,80}stop\(\)/)
+    expect(chatScreen).toMatch(
+      /onInterruptAndSend=\{[\s\S]{0,180}void send\([\s\S]{0,120}stop\(\)/,
+    )
+    expect(chatScreen).toContain('dispatchRunningSteer')
+    expect(chatScreen).toContain('steerChatStream(')
+    expect(chatScreen).toMatch(/messageId:\s*streamingAssistantId/)
+    expect(chatScreen).toMatch(/messageId:\s*aiMsg\.id/)
   })
 })
 

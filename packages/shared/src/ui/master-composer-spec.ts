@@ -29,6 +29,9 @@ export const MASTER_COMPOSER_TOOLBAR_SLOTS = {
   right: ['voice', 'model', 'send'],
 } as const
 
+/** 流式态发送簇唯一顺序(对齐 Web message-input)：Steer(琥珀) → 打断并发送(紫罗兰) → Stop(天蓝)。 */
+export const MASTER_COMPOSER_STREAM_SLOTS = ['steer', 'interrupt', 'stop'] as const
+
 export const MASTER_COMPOSER_SPEC = {
   shell: {
     radius: rnRadiusFor.panel,

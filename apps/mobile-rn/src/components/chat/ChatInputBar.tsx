@@ -253,6 +253,7 @@ export function ChatInputBar(props: ChatInputBarProps) {
           loading={props.isLoading === true}
           onStop={props.onStop}
           onInterruptAndSend={props.onInterruptAndSend}
+          onSteer={props.onSteer}
           stopLabel={t('chat.stop')}
           sendLabel={t('chat.send')}
           autoFocus={props.autoFocus}
