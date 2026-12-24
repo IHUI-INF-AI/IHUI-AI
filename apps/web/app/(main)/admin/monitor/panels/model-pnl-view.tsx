@@ -113,6 +113,19 @@ interface LiveProfitMinutePoint {
   profitCents: number
 }
 
+interface LiveInternalComputeSummary {
+  calls: number
+  costedCalls: number
+  unknownCostCalls: number
+  costCents: number
+  llmCalls: number
+  llmCostCents: number
+  gatewayCalls: number
+  gatewayCostCents: number
+  mediaCalls: number
+  mediaCostCents: number
+}
+
 interface LiveProfitReport {
   generatedAt: string
   window: LiveWindow
@@ -150,6 +163,8 @@ interface LiveProfitReport {
     refundedRevenueCents: number
     refundedCostCents: number
   }
+  /** 内部自用/开发算力单独成账（管理员、开发测试账号），与对外经营口径隔离 */
+  internalCompute: LiveInternalComputeSummary
   comparison: LiveProfitComparison
   multiplierAnalysis: LiveMultiplierAnalysis
   connectivity: LiveConnectivityReport
@@ -1318,6 +1333,13 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                   tone={
                     s.consumerProfitCents > 0 ? 'ok' : s.consumerProfitCents < 0 ? 'bad' : 'default'
                   }
+                />
+                <SecondaryMetric
+                  label="内部自用算力成本"
+                  value={fmtYuan(data.internalCompute.costCents)}
+                  hint={`管理员/开发/测试单独成账 · ${data.internalCompute.calls} 次调用 · 已留痕 ${data.internalCompute.costedCalls} 次${data.internalCompute.unknownCostCalls > 0 ? ` · ${data.internalCompute.unknownCostCalls} 次未留痕` : ''}`}
+                  icon={<Activity className="h-3.5 w-3.5" />}
+                  tone={data.internalCompute.costCents > 0 ? 'warn' : 'default'}
                 />
               </div>
             </div>
