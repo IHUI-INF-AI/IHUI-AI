@@ -3342,6 +3342,24 @@ function scheduleEdgeAsyncMajorGc(reason) {
   }
 }
 
+function runEdgeMajorGcSync(reason) {
+  if (edgeAsyncMajorGcInFlight) return
+  try {
+    if (!edgeAsyncMajorGc) {
+      v8.setFlagsFromString('--expose_gc')
+      edgeAsyncMajorGc = vm.runInNewContext('gc')
+    }
+    edgeAsyncMajorGcInFlight = true
+    const startedAt = Date.now()
+    edgeAsyncMajorGc({ type: 'major' })
+    const elapsed = Date.now() - startedAt
+    if (elapsed >= 20) console.log(`${new Date().toISOString()} edge major gc sync done ${reason} ${elapsed}ms`)
+  } catch {
+  } finally {
+    edgeAsyncMajorGcInFlight = false
+  }
+}
+
 function syncActiveWebBuild(force = false) {
   const now = Date.now()
   if (!force && now - activeWebBuildCheckedAt < BUILD_SIGNATURE_CHECK_MS) return false
@@ -9326,11 +9344,14 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
   let lastCheckpointPrepared = 0
   const report = () => {
     const totalPrepared = preparedPublic.size + preparedDynamic.size
-    // 预水合会连续生成数 GB 的临时 HTML 字符串；每积累约 1024 条主动并发整堆回收一次，
-    // 避免临时垃圾堆到阶段结束才回收导致边缘内存冲到 5GB 级峰值。
-    if (totalPrepared - lastCheckpointPrepared >= 1024) {
+    // 预水合会连续生成数 GB 的临时 HTML 字符串；每积累约 512 条主动回收一次。异步回收压不住分配速度时，
+    // 在无人访问间隙做一次同步整堆回收，把临时垃圾挡在约 1GB 内，避免边缘内存冲到 5GB 级峰值甚至触发堆上限。
+    if (totalPrepared - lastCheckpointPrepared >= 512) {
       lastCheckpointPrepared = totalPrepared
-      scheduleEdgeAsyncMajorGc('prehydrate-checkpoint')
+      const heapUsed = process.memoryUsage().heapUsed
+      const visitorQuietMs = Date.now() - (Number(lastUserRequestAt) || 0)
+      if (heapUsed > 512 * 1024 * 1024 && visitorQuietMs > 400) runEdgeMajorGcSync('prehydrate-checkpoint')
+      else scheduleEdgeAsyncMajorGc('prehydrate-checkpoint')
     }
     if (onProgress) onProgress(preparedPublic.size, preparedDynamic.size)
   }
