@@ -837,6 +837,9 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     fireEvent.change(screen.getByTestId('pptx-edit-image-crop-right-1-0'), {
       target: { value: '15' },
     })
+    fireEvent.change(screen.getByTestId('pptx-edit-image-link-1-0'), {
+      target: { value: 'https://example.com/pic' },
+    })
     fireEvent.click(screen.getByTestId('pptx-edit-image-back-1-0'))
     expect(screen.getByText('已修改')).toBeTruthy()
 
@@ -850,6 +853,7 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     expect(image.crop?.left).toBeCloseTo(0.1, 3)
     expect(image.crop?.top).toBeCloseTo(0.05, 3)
     expect(image.crop?.right).toBeCloseTo(0.15, 3)
+    expect(image.hyperlink).toBe('https://example.com/pic')
     const zip = await JSZip.loadAsync(buffer)
     const slideXml = await zip.file('ppt/slides/slide1.xml')!.async('string')
     expect(slideXml).toContain('rot="1800000"')

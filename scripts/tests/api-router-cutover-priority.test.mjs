@@ -33,9 +33,9 @@ async function waitFor(fn, timeoutMs = 10000) {
   throw new Error('waitFor timeout')
 }
 
-function request(port, urlPath) {
+function request(port, urlPath, headers = {}) {
   return new Promise((resolve, reject) => {
-    const req = http.get({ host: '127.0.0.1', port, path: urlPath, timeout: 5000 }, (res) => {
+    const req = http.get({ host: '127.0.0.1', port, path: urlPath, headers, timeout: 5000 }, (res) => {
       let body = ''
       res.setEncoding('utf8')
       res.on('data', (c) => { body += c })
@@ -63,6 +63,11 @@ test('切色后流量优先走新活跃色,且幂等 GET 遇上游 5xx 自动补
     }
     if (name === 'green' && req.url === '/slow') {
       slowRes = res
+      return
+    }
+    if (req.url === '/') {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+      res.end(`${name}-html`)
       return
     }
     const status = req.url === '/api/health' ? 200 : modes[name]
@@ -104,10 +109,18 @@ test('切色后流量优先走新活跃色,且幂等 GET 遇上游 5xx 自动补
     // 新活跃色已恢复,但路由器进程内还留着切色前 green 不健康的旧裁决。
     modes.green = 200
     writeState('green')
-    await sleep(1300) // 等 fs.watchFile(1s) 捕捉状态文件改名
+    // 目录 watch 应毫秒级热切,不能再等 1s 轮询兜底。
+    const cutoverStartedAt = Date.now()
+    await waitFor(async () => {
+      const r = await request(routerPort, '/__bg/status')
+      return r.status === 200 && r.body.includes('"active":"green"')
+    }, 800)
+    assert.ok(Date.now() - cutoverStartedAt < 800, `切色热切换耗时过长:${Date.now() - cutoverStartedAt}ms`)
     const switched = await request(routerPort, '/cutover-check')
     assert.equal(switched.status, 200, childLog)
     assert.equal(switched.body, 'green', `切色后应走新活跃色,实际=${switched.body}`)
+    const greenHtml = await request(routerPort, '/', { host: 'www.aizhs.top' })
+    assert.equal(greenHtml.body, 'green-html', `新活跃色首页 HTML 应可缓存,实际=${greenHtml.body}`)
 
     // 新活跃色偶发 503:幂等 GET 自动补打另一色,用户拿到 200。
     modes.green = 503
@@ -135,6 +148,16 @@ test('切色后流量优先走新活跃色,且幂等 GET 遇上游 5xx 自动补
       return Number(st.upstreamActive?.[greenPort] || 0) === 0
     }, 3000)
     slowClient.destroy()
+
+    // 再切回 blue:旧构建缓存过的 green 首页 HTML 必须立即作废,不得继续吐出带旧 chunk 引用页面。
+    modes.blue = 200
+    writeState('blue')
+    await waitFor(async () => {
+      const r = await request(routerPort, '/__bg/status')
+      return r.status === 200 && r.body.includes('"active":"blue"')
+    }, 1500)
+    const blueHtml = await request(routerPort, '/', { host: 'www.aizhs.top' })
+    assert.equal(blueHtml.body, 'blue-html', `切色后仍命中旧 HTML 缓存,实际=${blueHtml.body}`)
   } finally {
     child.kill()
     blue.close()
