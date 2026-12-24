@@ -10482,6 +10482,26 @@
       "edit": "Edit",
       "copy": "Copy",
       "del": "Delete"
+    },
+    "agentLibraryInstructions": {
+      "saved": "Instructions saved",
+      "saveFailed": "Save failed",
+      "defaultSetName": "Instruction set {n}",
+      "title": "Instructions",
+      "desc": "Shared instructions apply to every Agent; instruction sets can target specific Agents and only write to the managed block, without overwriting your existing rules.",
+      "addSet": "Add instruction set",
+      "save": "Save instructions",
+      "sharedLabel": "Shared instructions",
+      "sharedPlaceholder": "For example: all projects read AGENTS.md first, back up before changes, and reply in Chinese.",
+      "empty": "No targeted instruction sets yet.",
+      "setIdAria": "Instruction set id",
+      "setIdPlaceholder": "id (letters and digits)",
+      "setNameAria": "Instruction set name",
+      "setNamePlaceholder": "Instruction set name",
+      "deleteSetAria": "Delete instruction set {id}",
+      "setTextAria": "Instruction set {id} content",
+      "setTextPlaceholder": "These instructions are appended to the selected Agents",
+      "agentsLabel": "Applies to Agents (none checked = all):"
     }
   },
   "connectors": {
