@@ -35420,7 +35420,11 @@
     "closePersonaAria": "コミュニケーション設定を閉じる",
     "personaDesc": "表現方法のみ変更：回答の長さ、積極性、呼び方。固定人格と承認ルールは変わりません。",
     "personaGuestDesc": "ログインするとコミュニケーション設定を保存できます。呼び方、積極性、返信スタイル、モデル段位はアカウントに紐づきます。",
-    "personaGuestAction": "ログインして設定する"
+    "personaGuestAction": "ログインして設定する",
+    "moreAria": "その他の操作",
+    "more": "その他",
+    "actionProject": "プロジェクト",
+    "actionAudit": "操作履歴"
   },
   "agentBrief": {
     "statusSucceeded": "完了",
@@ -36181,7 +36185,10 @@
     "briefingCopiedDesc": "そのまま同僚に貼り付けて送るか、今日の日報に記録できます。",
     "reportCopiedTitle": "このレポートをコピーしました",
     "reportCopiedDesc": "そのまま同僚に貼り付けて送るか、チケットに貼り付けられます。",
-    "markReadFailed": "既読にできませんでした"
+    "markReadFailed": "既読にできませんでした",
+    "title": "当番レポート",
+    "guestHint": "ログインすると当番レポートを確認できます。24 時間常駐と定期タスクの各実行で何を行い、成功したか、未処理があるか。",
+    "guestLogin": "ログインして当番レポートを見る"
   },
   "masterDispatch": {
     "statusPending": "待機中",

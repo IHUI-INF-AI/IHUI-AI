@@ -35431,7 +35431,11 @@
     "closePersonaAria": "關閉溝通偏好",
     "personaDesc": "只改表達方式：回答長短、主動程度、怎麼稱呼你；固定人格與審批紀律不變。",
     "personaGuestDesc": "登入後才能儲存溝通偏好：稱呼、主動程度、回覆風格與模型檔位都會跟著你的帳號走。",
-    "personaGuestAction": "登入設定偏好"
+    "personaGuestAction": "登入設定偏好",
+    "moreAria": "更多操作",
+    "more": "更多",
+    "actionProject": "專案",
+    "actionAudit": "操作記錄"
   },
   "agentBrief": {
     "statusSucceeded": "完成",
@@ -36192,7 +36196,10 @@
     "briefingCopiedDesc": "可以直接貼上發給同事，或記到今天的日報裡。",
     "reportCopiedTitle": "這條匯報已複製",
     "reportCopiedDesc": "可以直接貼上發給同事，或貼進工單裡。",
-    "markReadFailed": "沒標成已讀"
+    "markReadFailed": "沒標成已讀",
+    "title": "值班匯報",
+    "guestHint": "登入後查看值班匯報：7×24 常駐與定時任務每輪跑了什麼、成沒成、有沒有待處理的事。",
+    "guestLogin": "登入查看值班匯報"
   },
   "masterDispatch": {
     "statusPending": "等待",

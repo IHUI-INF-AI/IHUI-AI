@@ -35431,7 +35431,11 @@
     "closePersonaAria": "关闭沟通偏好",
     "personaDesc": "只改表达方式：回答长短、主动程度、怎么称呼你；固定人格与审批纪律不变。",
     "personaGuestDesc": "登录后才能保存沟通偏好：称呼、主动程度、回复风格与模型档位都会跟着你的账号走。",
-    "personaGuestAction": "登录设置偏好"
+    "personaGuestAction": "登录设置偏好",
+    "moreAria": "更多操作",
+    "more": "更多",
+    "actionProject": "项目",
+    "actionAudit": "操作记录"
   },
   "agentBrief": {
     "statusSucceeded": "完成",
@@ -36192,7 +36196,10 @@
     "briefingCopiedDesc": "可以直接粘贴发给同事，或记到今天的日报里。",
     "reportCopiedTitle": "这条汇报已复制",
     "reportCopiedDesc": "可以直接粘贴发给同事，或贴进工单里。",
-    "markReadFailed": "没标成已读"
+    "markReadFailed": "没标成已读",
+    "title": "值班汇报",
+    "guestHint": "登录后查看值班汇报：7×24 常驻与定时任务每轮跑了什么、成没成、有没有待处理的事。",
+    "guestLogin": "登录查看值班汇报"
   },
   "masterDispatch": {
     "statusPending": "等待",

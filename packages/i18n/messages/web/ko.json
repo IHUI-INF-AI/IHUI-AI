@@ -35420,7 +35420,11 @@
     "closePersonaAria": "소통 선호 닫기",
     "personaDesc": "표현 방식만 변경합니다: 답변 길이, 적극성, 호칭. 고정 인격과 승인 규율은 그대로입니다.",
     "personaGuestDesc": "로그인하면 커뮤니케이션 선호를 저장할 수 있습니다. 호칭, 적극성, 답변 스타일, 모델 등급이 계정을 따라갑니다.",
-    "personaGuestAction": "로그인 후 설정하기"
+    "personaGuestAction": "로그인 후 설정하기",
+    "moreAria": "추가 작업",
+    "more": "더보기",
+    "actionProject": "프로젝트",
+    "actionAudit": "작업 기록"
   },
   "agentBrief": {
     "statusSucceeded": "완료",
@@ -36181,7 +36185,10 @@
     "briefingCopiedDesc": "동료에게 그대로 붙여 보내거나 오늘 일지에 적을 수 있습니다.",
     "reportCopiedTitle": "이 보고를 복사했습니다",
     "reportCopiedDesc": "동료에게 그대로 붙여 보내거나 티켓에 붙여 넣을 수 있습니다.",
-    "markReadFailed": "읽음으로 표시하지 못했습니다"
+    "markReadFailed": "읽음으로 표시하지 못했습니다",
+    "title": "당직 보고",
+    "guestHint": "로그인 후 당직 보고를 확인하세요. 24시간 상주 및 예약 작업의 각 실행에서 무엇을 했고, 성공했는지, 처리할 일이 있는지 보여줍니다.",
+    "guestLogin": "로그인 후 당직 보고 보기"
   },
   "masterDispatch": {
     "statusPending": "대기",

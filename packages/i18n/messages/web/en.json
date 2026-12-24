@@ -35416,7 +35416,11 @@
     "closePersonaAria": "Close communication preferences",
     "personaDesc": "Only changes expression: answer length, proactivity, and how to address you. Fixed persona and approval rules stay unchanged.",
     "personaGuestDesc": "Sign in to save communication preferences: how you are addressed, proactivity, reply style and model tier follow your account.",
-    "personaGuestAction": "Sign in to set preferences"
+    "personaGuestAction": "Sign in to set preferences",
+    "moreAria": "More actions",
+    "more": "More",
+    "actionProject": "Project",
+    "actionAudit": "Audit log"
   },
   "agentBrief": {
     "statusSucceeded": "Done",
@@ -36177,7 +36181,10 @@
     "briefingCopiedDesc": "Paste it to colleagues or add it to today’s report.",
     "reportCopiedTitle": "Report copied",
     "reportCopiedDesc": "Paste it to colleagues or into a ticket.",
-    "markReadFailed": "Could not mark as read"
+    "markReadFailed": "Could not mark as read",
+    "title": "Duty reports",
+    "guestHint": "Sign in to view duty reports: what each 24/7 resident and scheduled task run did, whether it succeeded, and whether anything needs attention.",
+    "guestLogin": "Sign in to view duty reports"
   },
   "masterDispatch": {
     "statusPending": "Waiting",

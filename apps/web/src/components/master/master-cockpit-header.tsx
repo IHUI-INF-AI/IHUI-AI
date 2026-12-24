@@ -22,6 +22,7 @@
  * 避免 1280 停靠档或窄桌面下顶栏被 overflow-hidden 裁掉。
  */
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import {
   Bot,
   Brain,
@@ -44,9 +45,9 @@ import { MasterButton } from '@/components/master/master-button'
 
 export type CockpitPane = 'agents' | 'pulse'
 
-const PANES: Array<{ key: CockpitPane; label: string; icon: typeof MessageSquare }> = [
-  { key: 'agents', label: '智能体', icon: LayoutGrid },
-  { key: 'pulse', label: '动态', icon: PanelRightOpen },
+const PANES: Array<{ key: CockpitPane; labelKey: string; icon: typeof MessageSquare }> = [
+  { key: 'agents', labelKey: 'paneAgents', icon: LayoutGrid },
+  { key: 'pulse', labelKey: 'panePulse', icon: PanelRightOpen },
 ]
 
 /**
@@ -102,6 +103,7 @@ export function MasterCockpitHeader({
   onOpenAudit,
   onOpenChat,
 }: MasterCockpitHeaderProps) {
+  const t = useTranslations('masterCockpit')
   // 2026-12-19：顶栏减负 —— 记忆 / 偏好 / 工作台三枚收进「更多」菜单，
   // 横栏只留「运营」这一枚直达 + 「更多」+ 唯一实底主钮「总管对话」。
   // 弹出层用全项目统一的 PortalPanel（脱离 header 的 overflow-hidden 裁剪，
@@ -171,15 +173,15 @@ export function MasterCockpitHeader({
       >
         <Bot className="h-3.5 w-3.5" />
       </span>
-      <span className="shrink-0 whitespace-nowrap section-title-sm">AI 总管</span>
+      <span className="shrink-0 whitespace-nowrap section-title-sm">{t('brand')}</span>
       {!compactDock && (
         <span className="hidden min-w-0 truncate text-size-caption text-master-ink-subtle @[840px]:inline">
-          一个入口，调度、对话、增删、操控全部智能体
+          {t('tagline')}
         </span>
       )}
 
       <nav
-        aria-label="总管工作面"
+        aria-label={t('navAria')}
         className={cn(
           'ml-auto flex shrink-0 items-center gap-0.5 rounded-lg bg-master-soft p-0.5',
           !compactDock && 'lg:hidden',
@@ -187,6 +189,7 @@ export function MasterCockpitHeader({
       >
         {PANES.map((item) => {
           const Icon = item.icon
+          const label = t(item.labelKey)
           const active = pane === item.key
           return (
             <Button
@@ -195,7 +198,7 @@ export function MasterCockpitHeader({
               type="button"
               onClick={() => onPaneChange(item.key)}
               aria-pressed={active}
-              aria-label={item.label}
+              aria-label={label}
               className={cn(
                 'h-auto',
                 'inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-size-label transition',
@@ -205,7 +208,7 @@ export function MasterCockpitHeader({
               )}
             >
               <Icon className="h-3.5 w-3.5" aria-hidden />
-              <span className="hidden @[440px]:inline">{item.label}</span>
+              <span className="hidden @[440px]:inline">{label}</span>
             </Button>
           )
         })}
@@ -222,22 +225,22 @@ export function MasterCockpitHeader({
       <div className="flex shrink-0 items-center gap-0.5 @[520px]:gap-1">
         {/* 2026-12-17：运营四屏（体检 / 经营账本 / 扩编 / 变现）此前只能从动态栏或深链进，
             页头这一棵直达入口打开同一个固定工作区面板（页签原地切换），入口不再藏在二级。 */}
-        <Button variant="bare" onClick={onOpenOps} aria-label="运营" className={ACTION_SHAPE}>
+        <Button variant="bare" onClick={onOpenOps} aria-label={t('actionOps')} className={ACTION_SHAPE}>
           <LayoutDashboard className="h-3.5 w-3.5" aria-hidden />
-          <span className="hidden @[600px]:inline">运营</span>
+          <span className="hidden @[600px]:inline">{t('actionOps')}</span>
         </Button>
 
         <span ref={moreAnchorRef} className="relative flex shrink-0">
           <Button
             variant="bare"
             onClick={() => setMoreOpen((open) => !open)}
-            aria-label="更多操作"
+            aria-label={t('moreAria')}
             aria-haspopup="menu"
             aria-expanded={moreOpen}
             className={ACTION_SHAPE}
           >
             <MoreHorizontal className="h-3.5 w-3.5" aria-hidden />
-            <span className="hidden @[600px]:inline">更多</span>
+            <span className="hidden @[600px]:inline">{t('more')}</span>
           </Button>
           <PortalPanel
             open={moreOpen}
@@ -259,7 +262,7 @@ export function MasterCockpitHeader({
               className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
             >
               <FolderGit2 className="h-3.5 w-3.5" aria-hidden />
-              项目
+              {t('actionProject')}
             </button>
             <button
               type="button"
@@ -269,7 +272,7 @@ export function MasterCockpitHeader({
               className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
             >
               <Brain className="h-3.5 w-3.5" aria-hidden />
-              记忆
+              {t('actionMemory')}
             </button>
             <button
               type="button"
@@ -279,7 +282,7 @@ export function MasterCockpitHeader({
               className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
             >
               <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
-              偏好
+              {t('actionPersona')}
             </button>
             <button
               type="button"
@@ -289,7 +292,7 @@ export function MasterCockpitHeader({
               className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
             >
               <LayoutGrid className="h-3.5 w-3.5" aria-hidden />
-              工作台
+              {t('actionWorkspace')}
             </button>
             <button
               type="button"
@@ -299,7 +302,7 @@ export function MasterCockpitHeader({
               className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
             >
               <ScrollText className="h-3.5 w-3.5" aria-hidden />
-              操作记录
+              {t('actionAudit')}
             </button>
           </PortalPanel>
         </span>
@@ -309,12 +312,12 @@ export function MasterCockpitHeader({
         tone="inkSolid"
         size="label"
         onClick={onOpenChat}
-        aria-label="打开总管对话（右侧 AI 面板）"
+        aria-label={t('openChatAria')}
         // 纯白 / 纯黑顶栏上的唯一实底主操作：墨底白字（暗档白底黑字），不再压金。
         className="h-8 shrink-0 gap-1 px-2.5 @[600px]:px-3"
       >
         <MessageSquare className="h-3.5 w-3.5" aria-hidden />
-        <span className="hidden @[600px]:inline">总管对话</span>
+        <span className="hidden @[600px]:inline">{t('openChat')}</span>
       </MasterButton>
     </header>
   )
