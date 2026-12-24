@@ -975,15 +975,15 @@ function docRef(path){
   });
 }
 function queryRef(coll,q){
-  function run(){return callDb("query",{collection:coll,where:q.where,orderBy:(q.orderBy[0]||{}).field||"",desc:!!(q.orderBy[0]||{}).desc,limit:q.limit||0}).then(function(j){return j.docs||[]})}
+  function run(){return callDb("query",{collection:coll,where:q.where,orderBy:(q.orderBy[0]||{}).field||"",desc:!!(q.orderBy[0]||{}).desc,limit:q.limit||0,startAfter:q.startAfter||""}).then(function(j){return j.docs||[]})}
   function make(docs){
     var snaps=docs.map(function(d){return snap(d.id,d,false)});
     return freeze({docs:freeze(snaps),size:snaps.length,empty:!snaps.length,docChanges:function(){return freeze(snaps.map(function(s,i){return freeze({type:"added",doc:s,oldIndex:-1,newIndex:i})}))},metadata:meta(false)});
   }
-  return {
-    where:function(field,op,value){return queryRef(coll,{where:q.where.concat([{field:String(field),op:String(op),value:value}]),orderBy:q.orderBy,limit:q.limit})},
-    orderBy:function(field,dir){if(q.orderBy.length)throw mkErr("DbError","invalid_argument","a query has at most one orderBy");return queryRef(coll,{where:q.where,orderBy:[{field:String(field),desc:dir==="desc"}],limit:q.limit})},
-    limit:function(n){return queryRef(coll,{where:q.where,orderBy:q.orderBy,limit:n})},
+  var self={
+    where:function(field,op,value){return queryRef(coll,{where:q.where.concat([{field:String(field),op:String(op),value:value}]),orderBy:q.orderBy,limit:q.limit,startAfter:q.startAfter})},
+    orderBy:function(field,dir){if(q.orderBy.length)throw mkErr("DbError","invalid_argument","a query has at most one orderBy");return queryRef(coll,{where:q.where,orderBy:[{field:String(field),desc:dir==="desc"}],limit:q.limit,startAfter:q.startAfter})},
+    limit:function(n){return queryRef(coll,{where:q.where,orderBy:q.orderBy,limit:n,startAfter:q.startAfter})},
     get:function(){return run().then(make)},
     onSnapshot:function(next,error){
       var last="",timer=null;
@@ -1002,12 +1002,96 @@ function queryRef(coll,q){
       return function(){l.dead=true;l.cleanup();disconnect()}
     }
   };
+  Object.defineProperties(self,{
+    startAfter:{value:function(docOrId){var id=docOrId&&typeof docOrId==="object"&&typeof docOrId.id==="string"?docOrId.id:String(docOrId||"");return queryRef(coll,{where:q.where,orderBy:q.orderBy,limit:q.limit,startAfter:id})},enumerable:false},
+    count:{value:function(){return callDb("count",{collection:coll,where:q.where}).then(function(j){return Number(j&&j.count)||0})},enumerable:false}
+  });
+  return self;
 }
 function collRef(path){
   checkPath(path,false);var q=queryRef(path,{where:[],orderBy:[]});
-  return freeze(Object.assign({path:path,doc:function(id){return docRef(path+"/"+(id===undefined?newId():id))},add:function(data){var r=docRef(path+"/"+newId());return r.set(data).then(function(){return r})}},q));
+  var obj=Object.assign({path:path,doc:function(id){return docRef(path+"/"+(id===undefined?newId():id))},add:function(data){var r=docRef(path+"/"+newId());return r.set(data).then(function(){return r})}},q);
+  Object.defineProperties(obj,{startAfter:{value:q.startAfter,enumerable:false},count:{value:q.count,enumerable:false}});
+  return freeze(obj);
 }
-var db=freeze({doc:function(p){return docRef(checkPath(p,true))},collection:function(p){return collRef(checkPath(p,false))}});
+var FieldValue=freeze({
+  increment:function(n){if(typeof n!=="number"||!isFinite(n))throw new TypeError("FieldValue.increment requires a finite number");return freeze({__magpie_op__:"increment",by:n})},
+  arrayUnion:function(){return freeze({__magpie_op__:"arrayUnion",elements:Array.prototype.slice.call(arguments)})},
+  arrayRemove:function(){return freeze({__magpie_op__:"arrayRemove",elements:Array.prototype.slice.call(arguments)})},
+  serverTimestamp:function(){return freeze({__magpie_op__:"serverTimestamp"})},
+  deleteField:function(){return freeze({__magpie_op__:"delete"})}
+});
+function refPathOf(ref){if(!ref||typeof ref.path!=="string")throw new TypeError("expected a document reference");return checkPath(ref.path,true)}
+function clonePlainDoc(data){
+  if(data===null||typeof data!=="object"||Array.isArray(data))throw mkErr("DbError","invalid_argument","a document's body is a JSON object");
+  try{return JSON.parse(JSON.stringify(data))}catch(e){throw mkErr("DbError","transform_error",e.message)}
+}
+function heardPaths(paths){paths.forEach(function(path){notify(path)})}
+function writeBatch(){
+  var ops=[],committed=false;
+  function push(op,ref,data){
+    if(committed)throw mkErr("DbError","invalid_argument","batch has already been committed");
+    var p=refPathOf(ref);
+    if(op!=="delete")ops.push({op:op,path:p,data:clonePlainDoc(data)});
+    else ops.push({op:"delete",path:p});
+    return batchObj;
+  }
+  var batchObj=freeze({
+    set:function(ref,data){return push("set",ref,data)},
+    update:function(ref,data){return push("update",ref,data)},
+    delete:function(ref){return push("delete",ref)},
+    commit:function(){
+      if(committed)return Promise.reject(mkErr("DbError","invalid_argument","batch has already been committed"));
+      committed=true;
+      if(!ops.length)return Promise.resolve();
+      var paths=ops.map(function(o){return o.path});
+      return callDb("batch",{ops:ops}).then(function(){heardPaths(paths)});
+    }
+  });
+  return batchObj;
+}
+function runTransaction(updateFn,opts){
+  if(typeof updateFn!=="function")return Promise.reject(new TypeError("runTransaction takes a function"));
+  var maxAttempts=Math.min(10,Math.max(1,(opts&&opts.maxAttempts)||5));
+  function attempt(n){
+    var reads=new Map(),ops=[];
+    var tx=freeze({
+      get:function(ref){
+        var p=refPathOf(ref);var id=p.slice(p.lastIndexOf("/")+1);
+        return callDb("get",{path:p}).then(function(j){
+          var d=j&&j.doc;
+          if(!reads.has(p))reads.set(p,{path:p,exists:!!d,version:d?Number(d.version)||0:0});
+          return snap(id,d,false);
+        });
+      },
+      set:function(ref,data){ops.push({op:"set",path:refPathOf(ref),data:clonePlainDoc(data)});return tx},
+      update:function(ref,data){ops.push({op:"update",path:refPathOf(ref),data:clonePlainDoc(data)});return tx},
+      delete:function(ref){ops.push({op:"delete",path:refPathOf(ref)});return tx}
+    });
+    return Promise.resolve().then(function(){return updateFn(tx)}).then(function(result){
+      var readList=Array.from(reads.values());
+      if(!readList.length&&!ops.length)return result;
+      var paths=ops.map(function(o){return o.path});
+      return callDb("commit_tx",{reads:readList,ops:ops}).then(function(){
+        if(paths.length)heardPaths(paths);
+        return result;
+      },function(err){
+        if(err&&(err.code==="aborted"||err.code==="conflict")&&n<maxAttempts){
+          return new Promise(function(res){setTimeout(res,15*n+Math.floor(Math.random()*20))}).then(function(){return attempt(n+1)});
+        }
+        throw err;
+      });
+    });
+  }
+  return attempt(1);
+}
+var dbObj={doc:function(p){return docRef(checkPath(p,true))},collection:function(p){return collRef(checkPath(p,false))}};
+Object.defineProperties(dbObj,{
+  FieldValue:{value:FieldValue,enumerable:false},
+  writeBatch:{value:writeBatch,enumerable:false},
+  runTransaction:{value:runTransaction,enumerable:false}
+});
+var db=freeze(dbObj);
 var LEVELS={view:0,interact:1,admin:2,owner:3};
 var uid=C.viewer&&C.viewer.id?C.viewer.id:"owner";
 var level=LEVELS[C.viewer&&C.viewer.level]!=null?LEVELS[C.viewer.level]:(C.shared?(C.viewer&&C.viewer.canEdit?LEVELS.interact:LEVELS.view):LEVELS.owner);

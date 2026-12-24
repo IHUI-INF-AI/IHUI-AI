@@ -686,6 +686,70 @@ describe('artifact runtime HTTP api', () => {
     expect(json(await postDb({ t: token, op: 'get', path: 'tasks/t1' }))).toMatchObject({
       doc: { data: { done: true }, version: 2 },
     })
+    const paged = json(
+      await postDb({
+        t: token,
+        op: 'query',
+        collection: 'tasks',
+        orderBy: 'n',
+        desc: true,
+        limit: 10,
+        startAfter: 't1',
+      }),
+    ) as { docs: Array<{ id: string }> }
+    expect(paged.docs.map((d) => d.id)).toEqual(['t2'])
+    expect(
+      json(
+        await postDb({
+          t: token,
+          op: 'count',
+          collection: 'tasks',
+          where: [{ field: 'done', op: '==', value: true }],
+        }),
+      ),
+    ).toEqual({ count: 2 })
+    expect(
+      (
+        await postDb({
+          t: token,
+          op: 'batch',
+          ops: [
+            {
+              op: 'update',
+              path: 'tasks/t1',
+              data: { n: { __magpie_op__: 'increment', by: 5 } },
+            },
+          ],
+        })
+      ).statusCode,
+    ).toBe(200)
+    const conflictTx = await postDb({
+      t: token,
+      op: 'commit_tx',
+      reads: [{ path: 'tasks/t1', exists: true, version: 1 }],
+      ops: [{ op: 'delete', path: 'tasks/t1' }],
+    })
+    expect(conflictTx.statusCode).toBe(409)
+    expect(json(conflictTx)).toMatchObject({ error: { code: 'aborted' } })
+    expect(
+      (
+        await postDb({
+          t: token,
+          op: 'commit_tx',
+          reads: [{ path: 'tasks/t1', exists: true, version: 3 }],
+          ops: [
+            {
+              op: 'update',
+              path: 'tasks/t1',
+              data: { n: { __magpie_op__: 'increment', by: 1 } },
+            },
+          ],
+        })
+      ).statusCode,
+    ).toBe(200)
+    expect(json(await postDb({ t: token, op: 'get', path: 'tasks/t1' }))).toMatchObject({
+      doc: { data: { n: 8, done: true }, version: 4 },
+    })
     await postDb({ t: token, op: 'delete', path: 'tasks/t2' })
     const after = json(await postDb({ t: token, op: 'get', path: 'tasks/t2' }))
     expect(after).toEqual({ doc: null })

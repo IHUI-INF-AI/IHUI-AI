@@ -265,4 +265,107 @@ describe('artifact_data extended semantics', () => {
     const subset = (filtered.structuredContent as { profiles: Record<string, unknown> }).profiles
     expect(Object.keys(subset)).toEqual(['alice'])
   })
+
+  it('resolves FieldValue operators, counts, paginates with start_after and commits transactions atomically', async () => {
+    const id = await newDbArtifact()
+    await artifactData(id, 'set', {
+      path: 'tasks/t1',
+      data: {
+        n: 1,
+        tags: ['a'],
+        score: 10,
+        nested: { keep: 1, drop: { __magpie_op__: 'delete' } },
+      },
+    })
+    await expect(
+      artifactData(id, 'set', {
+        path: 'tasks/bad',
+        data: { gone: { __delete__: true } },
+      }),
+    ).rejects.toMatchObject({ code: 'bad_data' })
+    await artifactData(id, 'update', {
+      path: 'tasks/t1',
+      data: {
+        n: { __magpie_op__: 'increment', by: 2 },
+        tags: { __magpie_op__: 'arrayUnion', elements: ['b', 'a', { k: 1 }] },
+        score: { __magpie_op__: 'arrayRemove', elements: [10] },
+        at: { __magpie_op__: 'serverTimestamp' },
+        nested: { drop: { __magpie_op__: 'delete' }, added: true },
+      },
+    })
+    const t1 = (await artifactData(id, 'get', { path: 'tasks/t1' })) as Record<string, unknown>
+    expect(t1.n).toBe(3)
+    expect(t1.tags).toEqual(['a', 'b', { k: 1 }])
+    expect(t1.score).toEqual([])
+    expect(typeof t1.at).toBe('string')
+    expect(t1.nested).toEqual({ keep: 1, added: true })
+    await expect(
+      artifactData(id, 'update', {
+        path: 'tasks/t1',
+        data: { n: { __magpie_op__: 'increment', by: 'x' } },
+      }),
+    ).rejects.toMatchObject({ code: 'bad_data' })
+
+    await artifactData(id, 'set', { path: 'tasks/t2', data: { n: 5, done: true } })
+    await artifactData(id, 'set', { path: 'tasks/t3', data: { n: 7, done: true } })
+    expect(await artifactData(id, 'count', { path: 'tasks', where: [] })).toEqual({ count: 3 })
+    expect(
+      await artifactData(id, 'count', {
+        path: 'tasks',
+        where: [{ field: 'done', op: '==', value: true }],
+      }),
+    ).toEqual({ count: 2 })
+    const page1 = (await artifactData(id, 'query', {
+      path: 'tasks',
+      order_by: 'n',
+      limit: 2,
+    })) as Array<{ id: string }>
+    expect(page1.map((r) => r.id)).toEqual(['t1', 't2'])
+    const page2 = (await artifactData(id, 'query', {
+      path: 'tasks',
+      order_by: 'n',
+      limit: 2,
+      start_after: 't1',
+    })) as Array<{ id: string }>
+    expect(page2.map((r) => r.id)).toEqual(['t2', 't3'])
+    expect(await artifactData(id, 'query', { path: 'tasks', start_after: 'ghost' })).toEqual([])
+
+    const meta = (await artifactData(id, 'meta', {})) as {
+      docs: Record<string, { version: number }>
+    }
+    const t1Version = meta.docs['tasks/t1']!.version
+    await expect(
+      artifactData(id, 'commit_tx', {
+        reads: [{ path: 'tasks/t1', exists: true, version: t1Version + 5 }],
+        ops: [
+          { op: 'update', path: 'tasks/t1', data: { n: { __magpie_op__: 'increment', by: 10 } } },
+          { op: 'set', path: 'tasks/t4', data: { n: 1 } },
+        ],
+      }),
+    ).rejects.toMatchObject({ code: 'aborted' })
+    expect(
+      (await artifactData(id, 'get', { path: 'tasks/t1' })) as Record<string, unknown>,
+    ).toMatchObject({ n: 3 })
+    await expect(artifactData(id, 'get', { path: 'tasks/t4' })).rejects.toMatchObject({
+      code: 'not_found',
+    })
+    await artifactData(id, 'commit_tx', {
+      reads: [{ path: 'tasks/t1', exists: true, version: t1Version }],
+      ops: [
+        { op: 'update', path: 'tasks/t1', data: { n: { __magpie_op__: 'increment', by: 10 } } },
+        {
+          op: 'set',
+          path: 'tasks/t4',
+          data: { n: 1, created: { __magpie_op__: 'serverTimestamp' } },
+        },
+      ],
+    })
+    expect(
+      (await artifactData(id, 'get', { path: 'tasks/t1' })) as Record<string, unknown>,
+    ).toMatchObject({ n: 13 })
+    const t4 = (await artifactData(id, 'get', { path: 'tasks/t4' })) as Record<string, unknown>
+    expect(t4).toMatchObject({ n: 1 })
+    expect(typeof t4.created).toBe('string')
+    expect(await artifactData(id, 'count', { path: 'tasks' })).toEqual({ count: 4 })
+  })
 })

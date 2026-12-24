@@ -196,6 +196,12 @@ export interface ArtifactDataOp {
   if_version?: number
 }
 
+export interface ArtifactDataReadCheck {
+  path: string
+  exists?: boolean
+  version?: number
+}
+
 interface ArtifactDocMeta {
   version: number
   updated: number
@@ -1740,25 +1746,111 @@ function hasDeleteSentinel(v: unknown): boolean {
   return Object.values(v as Record<string, unknown>).some(hasDeleteSentinel)
 }
 
-/** update 合并：嵌套对象递归，{"__delete__": true} 删除该键，数组内出现哨兵直接拒绝（对齐上游 mergeDelete）。 */
-function mergeDelete(
+function isFieldOpSentinel(v: unknown): { op: string; obj: Record<string, unknown> } | undefined {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined
+  const obj = v as Record<string, unknown>
+  return typeof obj.__magpie_op__ === 'string' && obj.__magpie_op__
+    ? { op: obj.__magpie_op__, obj }
+    : undefined
+}
+
+function jsonValueKey(v: unknown): string {
+  try {
+    return JSON.stringify(v)
+  } catch {
+    return ''
+  }
+}
+
+function finiteNumber(v: unknown): number | undefined {
+  return typeof v === 'number' && Number.isFinite(v) ? v : undefined
+}
+
+/** 解析 FieldValue 哨兵（increment/arrayUnion/arrayRemove/serverTimestamp/delete）与旧 __delete__ 哨兵，对齐上游 applyFieldOps。 */
+function applyFieldOps(
   base: Record<string, unknown>,
   patch: Record<string, unknown>,
+  nowMs: number,
+  isSet: boolean,
 ): Record<string, unknown> {
-  const out: Record<string, unknown> = { ...base }
+  const out: Record<string, unknown> = isSet ? {} : { ...base }
   for (const [k, v] of Object.entries(patch)) {
     if (isDeleteSentinel(v)) {
+      if (isSet) {
+        throw new ArtifactError('bad_data', '{"__delete__": true} is for update, not set')
+      }
       delete out[k]
+      continue
+    }
+    const sentinel = isFieldOpSentinel(v)
+    if (sentinel) {
+      const { op, obj } = sentinel
+      if (op === 'delete') {
+        delete out[k]
+      } else if (op === 'serverTimestamp') {
+        out[k] = new Date(nowMs).toISOString()
+      } else if (op === 'increment') {
+        const delta = finiteNumber(obj.by)
+        if (delta === undefined) {
+          throw new ArtifactError(
+            'bad_data',
+            `FieldValue.increment requires a finite number (field ${JSON.stringify(k)})`,
+          )
+        }
+        const cur = isSet ? 0 : (finiteNumber(out[k]) ?? 0)
+        const sum = cur + delta
+        if (!Number.isFinite(sum)) {
+          throw new ArtifactError(
+            'bad_data',
+            `FieldValue.increment overflow on field ${JSON.stringify(k)}`,
+          )
+        }
+        out[k] = sum
+      } else if (op === 'arrayUnion') {
+        const elems = obj.elements
+        if (!Array.isArray(elems)) {
+          throw new ArtifactError(
+            'bad_data',
+            `FieldValue.arrayUnion requires an elements array (field ${JSON.stringify(k)})`,
+          )
+        }
+        const cur = !isSet && Array.isArray(out[k]) ? [...(out[k] as unknown[])] : []
+        const seen = new Set(cur.map(jsonValueKey))
+        for (const item of elems) {
+          const jk = jsonValueKey(item)
+          if (!seen.has(jk)) {
+            seen.add(jk)
+            cur.push(item)
+          }
+        }
+        out[k] = cur
+      } else if (op === 'arrayRemove') {
+        const elems = obj.elements
+        if (!Array.isArray(elems)) {
+          throw new ArtifactError(
+            'bad_data',
+            `FieldValue.arrayRemove requires an elements array (field ${JSON.stringify(k)})`,
+          )
+        }
+        const drop = new Set(elems.map(jsonValueKey))
+        const existing = !isSet && Array.isArray(out[k]) ? (out[k] as unknown[]) : []
+        out[k] = existing.filter((item) => !drop.has(jsonValueKey(item)))
+      } else {
+        throw new ArtifactError(
+          'bad_data',
+          `unknown field operator ${JSON.stringify(op)} on field ${JSON.stringify(k)}`,
+        )
+      }
       continue
     }
     if (v && typeof v === 'object' && !Array.isArray(v)) {
       const pm = v as Record<string, unknown>
-      const prev = out[k]
-      if (prev && typeof prev === 'object' && !Array.isArray(prev)) {
-        out[k] = mergeDelete(prev as Record<string, unknown>, pm)
-      } else {
-        out[k] = mergeDelete({}, pm)
-      }
+      const prev = isSet ? {} : out[k]
+      const bm =
+        prev && typeof prev === 'object' && !Array.isArray(prev)
+          ? (prev as Record<string, unknown>)
+          : {}
+      out[k] = applyFieldOps(bm, pm, nowMs, isSet)
       continue
     }
     if (Array.isArray(v) && hasDeleteSentinel(v)) {
@@ -1866,11 +1958,13 @@ export async function artifactData(
     'get',
     'list',
     'query',
+    'count',
     'set',
     'update',
     'str_replace',
     'delete',
     'batch',
+    'commit_tx',
     'acquire',
     'meta',
   ]
@@ -1910,7 +2004,11 @@ export async function artifactData(
       const data = await readDataFile(folder)
       if (!data.docMeta) data.docMeta = {}
       const readOnly =
-        action === 'get' || action === 'list' || action === 'query' || action === 'meta'
+        action === 'get' ||
+        action === 'list' ||
+        action === 'query' ||
+        action === 'count' ||
+        action === 'meta'
       if (scope?.readOnly && !readOnly) {
         throw new ArtifactError('forbidden', 'this share gives visitors view access only')
       }
@@ -1957,6 +2055,12 @@ export async function artifactData(
           throw new ArtifactError('bad_query', 'query takes at most 10 filters')
         const orderBy = typeof args.order_by === 'string' ? args.order_by : ''
         const desc = args.desc === true
+        const startAfter =
+          typeof args.start_after === 'string'
+            ? args.start_after
+            : typeof args.startAfter === 'string'
+              ? args.startAfter
+              : ''
         let limit = Number(args.limit ?? 100)
         if (!Number.isInteger(limit) || limit < 1) limit = 100
         if (limit > 1000) limit = 1000
@@ -1970,34 +2074,80 @@ export async function artifactData(
           const d = compareValues(av, bv)
           return desc ? -d : d
         })
+        if (startAfter) {
+          const cut = rows.findIndex((row) => row.id === startAfter)
+          rows = cut < 0 ? [] : rows.slice(cut + 1)
+        }
         rows = rows.slice(0, limit)
         result = rows.map((r) => ({ id: r.id, ...r.doc }))
+      } else if (action === 'count') {
+        if (isDocPath(p))
+          throw new ArtifactError(
+            'bad_path',
+            'count needs a collection path (an odd number of segments)',
+          )
+        const where = Array.isArray(args.where) ? (args.where as ArtifactDataFilter[]) : []
+        if (where.length > 10)
+          throw new ArtifactError('bad_query', 'count takes at most 10 filters')
+        const count = Object.entries(data.docs).filter(
+          ([k, doc]) =>
+            collectionOf(k) === p && viewerCanRead(k) && where.every((f) => matchesFilter(doc, f)),
+        ).length
+        result = { count }
       } else {
-        if (action === 'batch') {
+        if (action === 'batch' || action === 'commit_tx') {
           const ops = Array.isArray(args.ops) ? (args.ops as ArtifactDataOp[]) : null
           if (!ops)
-            throw new ArtifactError('bad_batch', 'batch needs an ops array of {op, path, data}')
+            throw new ArtifactError('bad_batch', `${action} needs an ops array of {op, path, data}`)
           if (ops.length > 500)
-            throw new ArtifactError('bad_batch', 'batch takes at most 500 writes')
-          const copy: ArtifactDataFile = {
-            version: data.version,
-            rev: data.rev,
-            collections: [...data.collections],
-            docs: { ...data.docs },
-            docMeta: { ...(data.docMeta ?? {}) },
+            throw new ArtifactError('bad_batch', `${action} takes at most 500 writes`)
+          const reads =
+            action === 'commit_tx' && Array.isArray(args.reads)
+              ? (args.reads as ArtifactDataReadCheck[])
+              : []
+          if (reads.length > 500)
+            throw new ArtifactError('bad_batch', 'a transaction has at most 500 read preconditions')
+          for (const rc of reads) {
+            const readPath = cleanDataPath(String(rc?.path ?? ''))
+            if (!isDocPath(readPath))
+              throw new ArtifactError(
+                'bad_path',
+                'a transaction read needs a document path (an even number of segments)',
+              )
+            if (!viewerCanRead(readPath))
+              throw new ArtifactError('invalid_argument', `this viewer can't read ${readPath}`)
+            const exists = readPath in data.docs
+            const version = data.docMeta?.[readPath]?.version ?? 0
+            const wantExists = rc.exists === true
+            const wantVersion = Number(rc.version ?? 0)
+            if (exists !== wantExists || (exists && version !== wantVersion)) {
+              throw new ArtifactError('aborted', `transaction conflict on ${readPath}`)
+            }
           }
-          const paths: string[] = []
-          for (const one of ops) {
-            const opPath = cleanDataPath(String(one.path ?? ''))
-            if (isDocPath(opPath) && !viewerCanWrite(opPath)) denyWrite(opPath)
-            checkDataIfVersion(copy, opPath, one.if_version)
-            applyDataWrite(copy, one.op, opPath, one.data)
-            paths.push(opPath)
+          if (ops.length === 0) {
+            result = { ok: true, rev: data.rev, count: 0 }
+          } else {
+            const copy: ArtifactDataFile = {
+              version: data.version,
+              rev: data.rev,
+              collections: [...data.collections],
+              docs: { ...data.docs },
+              docMeta: { ...(data.docMeta ?? {}) },
+            }
+            const paths: string[] = []
+            const now = Date.now()
+            for (const one of ops) {
+              const opPath = cleanDataPath(String(one.path ?? ''))
+              if (isDocPath(opPath) && !viewerCanWrite(opPath)) denyWrite(opPath)
+              checkDataIfVersion(copy, opPath, one.if_version)
+              applyDataWrite(copy, one.op, opPath, one.data, {}, now)
+              paths.push(opPath)
+            }
+            copy.rev = data.rev + 1
+            await atomicWrite(join(folder, 'data.json'), JSON.stringify(copy))
+            emitArtifactPaths(channel, paths)
+            result = { ok: true, rev: copy.rev, count: ops.length }
           }
-          copy.rev = data.rev + 1
-          await atomicWrite(join(folder, 'data.json'), JSON.stringify(copy))
-          emitArtifactPaths(channel, paths)
-          result = { ok: true, rev: copy.rev, count: ops.length }
         } else if (action === 'acquire') {
           if (!isDocPath(p))
             throw new ArtifactError(
@@ -2082,6 +2232,7 @@ function applyDataWrite(
   p: string,
   doc?: Record<string, unknown>,
   args: Record<string, unknown> = {},
+  now = Date.now(),
 ): void {
   if (!isDocPath(p))
     throw new ArtifactError('bad_path', `${op} needs a document path (an even number of segments)`)
@@ -2092,7 +2243,7 @@ function applyDataWrite(
     const prev = data.docMeta![p]
     data.docMeta![p] = {
       version: (prev?.version ?? 0) + 1,
-      updated: Date.now(),
+      updated: now,
       ...(prev?.leaseHolder ? { leaseHolder: prev.leaseHolder } : {}),
       ...(prev?.leaseUntil ? { leaseUntil: prev.leaseUntil } : {}),
     }
@@ -2102,11 +2253,11 @@ function applyDataWrite(
       throw new ArtifactError('bad_data', `${op} needs data: a JSON object`)
     }
     if (op === 'set') {
-      data.docs[p] = doc
+      data.docs[p] = applyFieldOps({}, doc, now, true)
     } else {
       const prev = data.docs[p]
       if (!prev) throw new ArtifactError('not_found', `no document at ${p}`)
-      data.docs[p] = mergeDelete(prev, doc)
+      data.docs[p] = applyFieldOps(prev, doc, now, false)
     }
     bumpMeta()
     return
