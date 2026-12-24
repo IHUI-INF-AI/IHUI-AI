@@ -6831,13 +6831,6 @@
     },
     "title": "관리자",
     "oauthApps": {
-      "0": "O",
-      "1": "A",
-      "2": "u",
-      "3": "t",
-      "4": "h",
-      "5": " ",
-      "6": "앱",
       "title": "OAuth 앱 관리",
       "subtitle": "오픈 플랫폼 OAuth 앱 관리",
       "create": "앱 만들기",
@@ -12647,7 +12640,16 @@
     "createdLabel": "게시일",
     "updatedLabel": "업데이트",
     "favorited": "즐겨찾기됨",
-    "favoriteFailed": "즐겨찾기 작업에 실패했습니다. 나중에 다시 시도해 주세요"
+    "favoriteFailed": "즐겨찾기 작업에 실패했습니다. 나중에 다시 시도해 주세요",
+    "officialUrl": "공식 사이트",
+    "source": "출처",
+    "language": "언어 / 기술 스택",
+    "license": "라이선스",
+    "intro": "상세 소개",
+    "aiReview": "AI 한줄 평가",
+    "viewStory": "사건 흐름 보기",
+    "relatedNews": "관련 뉴스",
+    "relatedSimilar": "유사 추천"
   },
   "aiWorldEditPage": {
     "back": "뒤로",

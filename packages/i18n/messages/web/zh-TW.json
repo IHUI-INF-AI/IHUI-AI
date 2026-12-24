@@ -7102,14 +7102,6 @@
     },
     "title": "管理後臺",
     "oauthApps": {
-      "0": "O",
-      "1": "A",
-      "2": "u",
-      "3": "t",
-      "4": "h",
-      "5": " ",
-      "6": "應",
-      "7": "用",
       "title": "OAuth 應用管理",
       "subtitle": "管理開放平台 OAuth 應用",
       "create": "新建應用",
@@ -12618,7 +12610,16 @@
     "createdLabel": "發佈於",
     "updatedLabel": "更新時間",
     "favorited": "已收藏",
-    "favoriteFailed": "收藏操作失敗,請稍後重試"
+    "favoriteFailed": "收藏操作失敗,請稍後重試",
+    "officialUrl": "官網",
+    "source": "來源",
+    "language": "語言 / 技術棧",
+    "license": "授權條款",
+    "intro": "詳細介紹",
+    "aiReview": "AI 速評",
+    "viewStory": "查看事件脈絡",
+    "relatedNews": "相關情報",
+    "relatedSimilar": "同類推薦"
   },
   "aiWorldEditPage": {
     "back": "返回",
