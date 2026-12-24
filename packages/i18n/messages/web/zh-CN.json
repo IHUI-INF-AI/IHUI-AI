@@ -11120,6 +11120,27 @@
       "subtitle": "管理分销订单、佣金结算、规则配置与提现审核",
       "warn": "统计接口暂不可用，数值暂不展示，请稍后刷新",
       "quick": "快捷入口"
+    },
+    "unauditedPage": {
+      "approved": "已通过审核",
+      "rejected": "已拒绝",
+      "colUser": "用户",
+      "colContact": "联系方式",
+      "colLevel": "等级",
+      "levelNormal": "普通",
+      "levelSilver": "白银",
+      "levelGold": "黄金",
+      "levelDiamond": "钻石",
+      "colAppliedAt": "申请时间",
+      "actions": "操作",
+      "approve": "通过",
+      "reject": "拒绝",
+      "title": "未审核会员",
+      "subtitle": "审核待通过的会员注册申请",
+      "back": "返回会员列表",
+      "searchPlaceholder": "搜索昵称/手机号",
+      "loadFailed": "待审核会员加载失败",
+      "empty": "暂无待审核会员"
     }
   },
   "connectors": {

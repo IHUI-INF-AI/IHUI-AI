@@ -11120,6 +11120,27 @@
       "subtitle": "Manage distribution orders, commission settlements, rule configuration, and withdrawal review",
       "warn": "Statistics are temporarily unavailable; values are hidden until refresh",
       "quick": "Quick links"
+    },
+    "unauditedPage": {
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "colUser": "User",
+      "colContact": "Contact",
+      "colLevel": "Level",
+      "levelNormal": "Regular",
+      "levelSilver": "Silver",
+      "levelGold": "Gold",
+      "levelDiamond": "Diamond",
+      "colAppliedAt": "Applied at",
+      "actions": "Actions",
+      "approve": "Approve",
+      "reject": "Reject",
+      "title": "Pending members",
+      "subtitle": "Review pending member registration requests",
+      "back": "Back to members",
+      "searchPlaceholder": "Search nickname / phone",
+      "loadFailed": "Failed to load pending members",
+      "empty": "No pending members"
     }
   },
   "connectors": {

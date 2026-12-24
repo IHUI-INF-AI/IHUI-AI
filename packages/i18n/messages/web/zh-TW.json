@@ -11120,6 +11120,27 @@
       "subtitle": "管理分銷訂單、佣金結算、規則設定與提現審核",
       "warn": "統計介面暫不可用，數值暫不展示，請稍後重新整理",
       "quick": "快捷入口"
+    },
+    "unauditedPage": {
+      "approved": "已通過審核",
+      "rejected": "已拒絕",
+      "colUser": "使用者",
+      "colContact": "聯絡方式",
+      "colLevel": "等級",
+      "levelNormal": "一般",
+      "levelSilver": "白銀",
+      "levelGold": "黃金",
+      "levelDiamond": "鑽石",
+      "colAppliedAt": "申請時間",
+      "actions": "操作",
+      "approve": "通過",
+      "reject": "拒絕",
+      "title": "未審核會員",
+      "subtitle": "審核待通過的會員註冊申請",
+      "back": "返回會員列表",
+      "searchPlaceholder": "搜尋暱稱/手機號",
+      "loadFailed": "待審核會員載入失敗",
+      "empty": "暫無待審核會員"
     }
   },
   "connectors": {
