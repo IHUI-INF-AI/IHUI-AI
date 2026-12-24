@@ -1395,6 +1395,7 @@ describe('2026-12-18 后台旧页零保留守卫', () => {
 
 describe('2026-12-19 旧提现页零保留守卫（统一收敛到真钱账户）', () => {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+  const read = (rel: string) => readFileSync(join(root, rel), 'utf8')
   const retiredPaths = ['/assets/withdraw', '/assets/withdraw/records'] as const
 
   it('旧提现页已物理删除，不在 Web 路由清单与路由词库映射中', () => {
@@ -1464,6 +1465,7 @@ describe('2026-12-19 旧提现页零保留守卫（统一收敛到真钱账户�
 
 describe('2026-12-23 域入口中间页零保留守卫', () => {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+  const read = (rel: string) => readFileSync(join(root, rel), 'utf8')
 
   it('八个 /domains/* 中间页与 DomainHub 组件已物理删除，路由/词库/台账无残留', () => {
     expect(existsSync(join(root, 'apps/web/app/(main)/domains'))).toBe(false)
