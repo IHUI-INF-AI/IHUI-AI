@@ -108,4 +108,21 @@ describe('全部功能 · 补录清单（ALL_EXTRA_FEATURE_GROUPS）', () => {
     )
     expect(matches.some((entry) => entry.item.href === '/settings/api-keys')).toBe(true)
   })
+
+  it('工具与创作子页及我的二维码补齐进全部功能目录', () => {
+    const byHref = new Map(items.map((item) => [item.href, item]))
+    for (const [href, label] of [
+      ['/tools/pdf/merge', 'PDF 合并'],
+      ['/tools/pdf/split', 'PDF 拆分'],
+      ['/tools/pdf/watermark', 'PDF 水印'],
+      ['/tools/exchange-rates', '汇率参考与换算'],
+      ['/image-gen/templates', '提示词模板'],
+      ['/image-gen/gallery', '公开画廊'],
+      ['/image-gen/history', '生成历史'],
+      ['/image-gen/favorites', '收藏的图片'],
+      ['/user/qr-code', '我的二维码'],
+    ] as const) {
+      expect(byHref.get(href)?.dynamicLabel, href).toBe(label)
+    }
+  })
 })
