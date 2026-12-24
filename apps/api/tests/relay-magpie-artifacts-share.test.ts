@@ -313,6 +313,7 @@ describe('self-hosted share site, bundles and import', () => {
       const id = pub.meta.id
       const asset = await uploadArtifactAsset(id, Buffer.from([1, 2, 3, 4]), 'image/png')
       const assetId = asset.asset.id
+      const pdf = await uploadArtifactAsset(id, Buffer.from('%PDF-1.4\n'), 'application/pdf')
       const pub2 = await publishArtifact(
         {
           id,
@@ -363,7 +364,17 @@ describe('self-hosted share site, bundles and import', () => {
       expect(assetRes.statusCode).toBe(200)
       expect(assetRes.headers['content-type']).toBe('image/png')
       expect(String(assetRes.headers['cache-control'])).toContain('no-transform')
+      expect(String(assetRes.headers['content-security-policy'])).toContain('sandbox')
       expect([...assetRes.rawPayload]).toEqual([1, 2, 3, 4])
+
+      const pdfRes = await server.inject({
+        method: 'GET',
+        url: `/s/${shareId}/_blob/${pdf.asset.id}`,
+      })
+      expect(pdfRes.statusCode).toBe(200)
+      expect(pdfRes.headers['content-type']).toBe('application/pdf')
+      // 与上游一致：PDF 不加沙箱 CSP，其余共享资产一律不透明源沙箱。
+      expect(pdfRes.headers['content-security-policy']).toBeUndefined()
 
       const missing = await server.inject({ method: 'GET', url: `/s/${shareId}/nope.js` })
       expect(missing.statusCode).toBe(404)
@@ -393,13 +404,21 @@ describe('self-hosted share site, bundles and import', () => {
         'full.html',
         'index.html',
       ])
-      expect(bundle.assets).toMatchObject([
-        {
-          id: assetId,
-          contentType: 'image/png',
-          contentBase64: Buffer.from([1, 2, 3, 4]).toString('base64'),
-        },
-      ])
+      expect(bundle.assets).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: assetId,
+            contentType: 'image/png',
+            contentBase64: Buffer.from([1, 2, 3, 4]).toString('base64'),
+          }),
+          expect.objectContaining({
+            id: pdf.asset.id,
+            contentType: 'application/pdf',
+            contentBase64: Buffer.from('%PDF-1.4\n').toString('base64'),
+          }),
+        ]),
+      )
+      expect(bundle.assets).toHaveLength(2)
 
       const imported = await callArtifactsMcpTool(
         'share_artifact',
