@@ -8,7 +8,11 @@ import { isTauri, pickSavePath, saveDockedBrowserBase64 } from '@/lib/tauri-brid
  * 停靠浏览器调试面板的统一 JSON 导出入口：桌面端走原生保存对话框，
  * 网页端回退为浏览器下载。返回 null 表示成功，'canceled' 表示用户取消，其余为错误信息。
  */
-export async function saveDockJsonFile(fileName: string, json: string): Promise<string | null> {
+export async function saveDockJsonFile(
+  fileName: string,
+  json: string,
+  exportErrorMessage = '导出失败',
+): Promise<string | null> {
   if (!isTauri()) {
     try {
       const blob = new Blob([json], { type: 'application/json' })
@@ -20,7 +24,7 @@ export async function saveDockJsonFile(fileName: string, json: string): Promise<
       URL.revokeObjectURL(url)
       return null
     } catch (err) {
-      return toFriendlyOr(err, '导出失败')
+      return toFriendlyOr(err, exportErrorMessage)
     }
   }
   const isHar = fileName.toLowerCase().endsWith('.har')
