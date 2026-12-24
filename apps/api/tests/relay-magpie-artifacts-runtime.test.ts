@@ -238,6 +238,142 @@ describe('artifact runtime token, injection and shim', () => {
     ).rejects.toThrow()
     expect(artifact).toBeTruthy()
   })
+
+  it('supports artifact.edit self-patching with labels, conflict reload and artifact.sync live_doc regions', async () => {
+    const calls: Array<{ url: string; body: Record<string, unknown> }> = []
+    let reloads = 0
+    let reply: Record<string, unknown> = { version: 2 }
+    let failure: Record<string, unknown> | null = null
+    const win: Record<string, unknown> = {
+      __MAGPIE_ARTIFACT__: {
+        api: '/a/abc',
+        token: 'tok',
+        caps: { artifact: { kind: 'live_doc' } },
+        version: 1,
+        pinned: true,
+        home: '/a/abc/',
+        viewer: { id: 'owner' },
+      },
+    }
+    let regionHtml = '<artifact-sync id="r1">old</artifact-sync>'
+    const regionNode = {
+      getAttribute: (name: string) => (name === 'id' ? 'r1' : null),
+      get outerHTML() {
+        return regionHtml
+      },
+    }
+    const removed: string[] = []
+    const localNode = { remove: () => removed.push('local') }
+    const runtimeScript = {
+      textContent: 'if(window.claude&&window.claude.use)return;',
+      remove: () => removed.push('runtime'),
+    }
+    const configScript = {
+      textContent: 'window.__MAGPIE_ARTIFACT__={"token":"tok"};',
+      remove: () => removed.push('config'),
+    }
+    const userScript = {
+      textContent: 'console.log("keep me")',
+      remove: () => removed.push('user'),
+    }
+    const clone = {
+      querySelectorAll: (sel: string) =>
+        sel === 'script' ? [runtimeScript, userScript, configScript] : [localNode],
+      outerHTML: '<html lang="en"><head></head><body><p>hi</p></body></html>',
+    }
+    const doc = {
+      querySelector: () => null,
+      querySelectorAll: (sel: string) => (sel.includes('artifact-sync') ? [regionNode] : []),
+      getElementById: (id: string) => (id === 'r1' ? regionNode : null),
+      documentElement: { cloneNode: () => clone },
+    }
+    const ctx = {
+      window: win,
+      fetch: async (url: string, init: { body: string }) => {
+        const body = JSON.parse(init.body) as Record<string, unknown>
+        calls.push({ url, body })
+        if (failure) {
+          return {
+            ok: false,
+            status: 409,
+            text: async () => JSON.stringify({ error: failure }),
+          }
+        }
+        return { ok: true, status: 200, text: async () => JSON.stringify(reply) }
+      },
+      setTimeout: (fn: () => void) => fn(),
+      setInterval,
+      clearInterval,
+      console,
+      document: doc,
+      location: { reload: () => reloads++ },
+      Promise,
+      Object,
+      Array,
+      JSON,
+      String,
+      Error,
+      Uint8Array,
+    }
+    runInNewContext(ARTIFACT_RUNTIME_JS, ctx)
+    const claude = win.claude as { use: (name: string) => Promise<Record<string, unknown>> }
+    const artifact = (await claude.use('artifact')) as {
+      edit: (spec?: unknown) => Promise<{ version: number }>
+      sync: (fn: () => void) => Promise<unknown>
+    }
+    await expect(artifact.edit()).rejects.toMatchObject({ code: 'not_granted' })
+    await expect(artifact.edit({ edits: [] })).rejects.toMatchObject({ code: 'invalid_content' })
+    const edited = await artifact.edit({
+      edits: [{ old_str: 'old', new_str: 'new', path: 'index.html', replace_all: false }],
+      label: 'page-fix',
+    })
+    expect(edited).toEqual({ version: 2 })
+    expect(Object.isFrozen(edited)).toBe(true)
+    expect(reloads).toBe(1)
+    expect(calls.at(-1)).toMatchObject({
+      url: '/a/abc/_api/publish',
+      body: {
+        t: 'tok',
+        base: 1,
+        label: 'page-fix',
+        edits: [{ old_str: 'old', new_str: 'new', path: 'index.html', replace_all: false }],
+      },
+    })
+
+    // live_doc 区域变化时先发精确 edit（label=sync），再按需回退到整页发布。
+    const synced = await artifact.sync(() => {
+      regionHtml = '<artifact-sync id="r1">new</artifact-sync>'
+    })
+    expect(synced).toEqual({ version: 2 })
+    expect(calls.at(-1)!.body).toMatchObject({
+      base: 2,
+      label: 'sync',
+      edits: [
+        {
+          old_str: '<artifact-sync id="r1">old</artifact-sync>',
+          new_str: '<artifact-sync id="r1">new</artifact-sync>',
+        },
+      ],
+    })
+    expect(reloads).toBe(2)
+
+    // 区域没有变化时序列化整页发布：剔除运行时/配置脚本与 artifact-local，保留页面自己的脚本。
+    reply = { version: 3 }
+    const published = await artifact.sync(() => {})
+    expect(published).toEqual({ version: 3 })
+    expect(calls.at(-1)!.body).toMatchObject({
+      base: 2,
+      html: '<!doctype html>\n<html lang="en"><head></head><body><p>hi</p></body></html>',
+    })
+    expect(removed).toEqual(['local', 'runtime', 'config'])
+    expect(reloads).toBe(3)
+
+    failure = { code: 'conflict', message: 'artifact is already at version 3' }
+    await expect(artifact.edit([{ old_str: 'a', new_str: 'b' }])).rejects.toMatchObject({
+      code: 'conflict',
+    })
+    expect(reloads).toBe(4)
+  })
 })
 
 describe('artifact runtime HTTP api', () => {
@@ -536,6 +672,70 @@ describe('artifact runtime HTTP api', () => {
     })
     expect(deniedPub.statusCode).toBe(403)
     expect(json(deniedPub)).toMatchObject({ error: { code: 'not_granted' } })
+
+    // 页面自编辑：wire 形态的 edits 复用核心 publishArtifact 补丁逻辑，支持 label 与边界校验。
+    const editable = await publishArtifact({
+      html: '<!doctype html><html><head><title>Edit</title></head><body><p>Hello World</p></body></html>',
+      capabilities: { artifact: {} },
+    })
+    const editToken = await artifactPageToken(editable.meta.id)
+    const postEdit = (body: Record<string, unknown>) =>
+      app.inject({
+        method: 'POST',
+        url: `/a/${editable.meta.id}/_api/publish`,
+        headers: { 'content-type': 'text/plain' },
+        payload: JSON.stringify({ t: editToken, ...body }),
+      })
+    const badLabel = await postEdit({
+      base: 1,
+      label: 123,
+      edits: [{ old_str: 'a', new_str: 'b' }],
+    })
+    expect(badLabel.statusCode).toBe(400)
+    expect(json(badLabel)).toMatchObject({ error: { code: 'invalid_content' } })
+    const emptyEdits = await postEdit({ base: 1, edits: [] })
+    expect(emptyEdits.statusCode).toBe(400)
+    expect(json(emptyEdits)).toMatchObject({ error: { code: 'invalid_content' } })
+    const both = await postEdit({
+      base: 1,
+      html: '<!doctype html><p>x</p>',
+      edits: [{ old_str: 'a', new_str: 'b' }],
+    })
+    expect(both.statusCode).toBe(400)
+    expect(json(both)).toMatchObject({ error: { code: 'invalid_content' } })
+    const tooMany = await postEdit({
+      base: 1,
+      edits: Array.from({ length: 101 }, (_, i) => ({ old_str: `x${i}`, new_str: 'y' })),
+    })
+    expect(tooMany.statusCode).toBe(400)
+    expect(json(tooMany)).toMatchObject({ error: { code: 'invalid_content' } })
+    const badShape = await postEdit({ base: 1, edits: [{ old_str: '', new_str: 'b' }] })
+    expect(badShape.statusCode).toBe(400)
+    expect(json(badShape)).toMatchObject({ error: { code: 'invalid_content' } })
+    const editOk = await postEdit({
+      base: 1,
+      label: 'page-fix',
+      edits: [
+        { old_str: 'Hello', new_str: 'Hi', replace_all: true },
+        { old_str: 'World', new_str: 'There', path: 'index.html' },
+      ],
+    })
+    expect(editOk.statusCode).toBe(200)
+    expect(json(editOk)).toEqual({ version: 2 })
+    expect((await readArtifactMeta(editable.meta.id)).versions.at(-1)).toMatchObject({
+      n: 2,
+      label: 'page-fix',
+      agent: 'page',
+    })
+    const editedPage = await app.inject({ method: 'GET', url: `/a/${editable.meta.id}/` })
+    expect(editedPage.body).toContain('<p>Hi There</p>')
+    const staleEdit = await postEdit({ base: 1, edits: [{ old_str: 'Hi', new_str: 'Yo' }] })
+    expect(staleEdit.statusCode).toBe(409)
+    expect(json(staleEdit)).toMatchObject({ error: { code: 'conflict' } })
+    const missing = await postEdit({ base: 2, edits: [{ old_str: 'Nope', new_str: 'x' }] })
+    expect(missing.statusCode).toBe(400)
+    expect(json(missing)).toMatchObject({ error: { code: 'bad_request' } })
+    expect((await readArtifactMeta(editable.meta.id)).versions.at(-1)!.n).toBe(2)
     await app.close()
   })
 
