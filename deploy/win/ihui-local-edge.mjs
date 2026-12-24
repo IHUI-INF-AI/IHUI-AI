@@ -5923,10 +5923,14 @@ function prewarmLongTailDiskPages(opts = {}) {
     try { routes = await discoverFullPublicContentRoutes() } catch {}
     if (!routes.length || epoch !== prewarmEpoch) return
     syncDiskHtmlCacheKnownRevision()
+    const now = Date.now()
     const tasks = []
     for (const route of routes) {
       for (const [locale, lang] of DISK_LONGTAIL_VARIANTS) {
         const key = `${PUBLIC_PAGE_CACHE_PREFIX}${route}|${locale}|auto|${lang}|${PREWARM_HOST_TAG}`
+        // 已在内存且新鲜的热门页变体由内存直接服务，跳过落盘，把预热时间留给真正冷门的外语长尾。
+        const mem = loginCache.get(key)
+        if (mem && mem.expiresAt > now) continue
         const knownAt = diskHtmlCacheKnown.get(key) || 0
         if (knownAt && Date.now() - knownAt < DISK_HTML_CACHE_REFRESH_MS) continue
         tasks.push(key)
