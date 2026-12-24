@@ -24,7 +24,7 @@ pub(crate) const TOOLS_JS: &str = include_str!("../resources/ihui-agent-tools.js
 /// 运行时助手全局隐藏垫片：把宿主用到的 46 个 `__ihui*` 助手改为全局词法绑定（`let`），
 /// 不挂在 `window` 上，`Object.keys` / `for..in` / `Object.getOwnPropertyNames` / `Reflect.ownKeys`
 /// 均看不到助手；后续初始化脚本、资源脚本与 Rust 侧 eval 通过裸标识符直接访问。
-pub(crate) const HELPER_HIDE_JS: &str = "let __ihuiLexical = true, __ihuiNav, __ihuiBarInstalled, __ihuiBarRender, __ihuiPick, __ihuiPickActive, __ihuiPickOff, __ihuiAgentBadge, __ihuiAgentConfirm, __ihuiAgentBusy, __ihuiAgentObs, __ihuiAgentTools, __ihuiPageApiV1, __ihuiAgentPageApiInstall, __ihuiAgentPageApiError, __ihuiAgentToolsError, __ihuiFrameAssist, __ihuiFrameChildEls, __ihuiFrameAnnounce, __ihuiFrameRectOf, __ihuiFrameFid, __ihuiRespFloor, __ihuiNetIdleSince, __ihuiDialogShim, __ihuiDialogSync, __ihuiDialogDrain, __ihuiWindowShim, __ihuiSeq, __ihuiChildren, __ihuiChildPostMessage, __ihuiContextMenu, __ihuiOpenerBridge, __IHUI_DOCK_PICK_READY, __ihuiDockPickStart, __ihuiDockPickStop, __ihuiDockMeasure, __ihuiDockSig, __ihuiDockSentAt, __ihuiDockRo, __ihuiDockRaf, __ihuiDockSeen, __ihuiDockTimer, __ihuiSourceProbe, __ihuiTranslateState, __ihuiFind, __IHUI_READER_ON, __IHUI_READER_PREV_OVERFLOW;";
+pub(crate) const HELPER_HIDE_JS: &str = "let __ihuiLexical = true, __ihuiNav, __ihuiBarInstalled, __ihuiBarRender, __ihuiPick, __ihuiPickActive, __ihuiPickOff, __ihuiAgentBadge, __ihuiAgentConfirm, __ihuiAgentBusy, __ihuiAgentLockSync, __ihuiAgentObs, __ihuiAgentTools, __ihuiPageApiV1, __ihuiAgentPageApiInstall, __ihuiAgentPageApiError, __ihuiAgentToolsError, __ihuiFrameAssist, __ihuiFrameChildEls, __ihuiFrameAnnounce, __ihuiFrameRectOf, __ihuiFrameFid, __ihuiRespFloor, __ihuiNetIdleSince, __ihuiDialogShim, __ihuiDialogSync, __ihuiDialogDrain, __ihuiWindowShim, __ihuiSeq, __ihuiChildren, __ihuiChildPostMessage, __ihuiContextMenu, __ihuiOpenerBridge, __IHUI_DOCK_PICK_READY, __ihuiDockPickStart, __ihuiDockPickStop, __ihuiDockMeasure, __ihuiDockSig, __ihuiDockSentAt, __ihuiDockRo, __ihuiDockRaf, __ihuiDockSeen, __ihuiDockTimer, __ihuiSourceProbe, __ihuiTranslateState, __ihuiFind, __IHUI_READER_ON, __IHUI_READER_PREV_OVERFLOW;";
 /// 同步弹窗垫片：Tauri 的 dialog 插件会把 `window.confirm/alert` 全局改成返回 Promise 的
 /// 异步函数（页面拿到 `[object Promise]`，而且原生模态会卡住脚本线程）。这里改由页内
 /// 同步策略表直接裁决并记账：宿主在每个动作前把策略下发进页面、动作后收回事件日志，
@@ -2061,9 +2061,9 @@ pub(crate) async fn call_cdp_on(
 /// 在页面挂一个短时“AI 正在操作”标志：BAR_JS 的 pointerdown 用户接管监听会据此
 /// 忽略由 CDP(isTrusted=true) 产生的真实鼠标事件，避免 AI 点一下就把自己交权。
 pub(crate) async fn set_busy(wv: &tauri::webview::Webview, busy: bool) {
+    let flag = if busy { "true" } else { "false" };
     let script = format!(
-        "(function(){{try{{__ihuiAgentBusy={};}}catch(e){{}}return true;}})();",
-        if busy { "true" } else { "false" }
+        "(function(){{try{{__ihuiAgentBusy={flag};if(typeof __ihuiAgentLockSync==='function')__ihuiAgentLockSync({flag});}}catch(e){{}}return true;}})();"
     );
     let _ = eval_json_on(wv, &script, Duration::from_millis(1500)).await;
 }

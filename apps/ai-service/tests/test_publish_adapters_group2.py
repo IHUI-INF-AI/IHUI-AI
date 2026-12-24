@@ -652,6 +652,7 @@ class TestYouTubeAdapter:
             "access_token", "refresh_token", "client_id", "client_secret",
         ]
         assert YouTubeAdapter.needs_browser is False
+        assert YouTubeAdapter.accepts_cookie_credentials is True
 
     def test_instantiation(self):
         """可实例化。"""
