@@ -10579,6 +10579,29 @@
       "mcpPlaceholder": "例：ihui-magpie-search, ihui-magpie-artifacts/publish_artifact",
       "save": "保存",
       "configured": "設定済み MCP："
+    },
+    "pluginRuntimePanel": {
+      "title": "プラグインモデルと実行状態",
+      "loading": "読み込み中",
+      "summary": "{providers} プロバイダー · 負荷 {loads} 件 · ツール {tools} 件",
+      "refresh": "モデルを更新",
+      "empty": "ログイン済みのプラグインが提供するモデル一覧はまだなく、負荷やタグを報告したプラグインもありません。",
+      "modelsCount": "{count} モデル",
+      "noProviderModels": "provider.models が未提供",
+      "modelsFailed": "モデル一覧の読み込みに失敗：{error}",
+      "metaContext": "コンテキスト {value}",
+      "metaOutput": "出力 {value}",
+      "metaReasoning": "推論",
+      "metaTool": "ツール呼び出し",
+      "metaFree": "無料",
+      "metaRate": "倍率 {rate}",
+      "mcpTitle": "プラグインツール MCP",
+      "toolsCount": "ツール {count} 件",
+      "noTools": "有効なプラグインツールはまだありません",
+      "realtimeLoad": "リアルタイム負荷",
+      "noReport": "報告なし",
+      "unknown": "不明",
+      "modelTags": "モデルタグ"
     }
   },
   "connectors": {
