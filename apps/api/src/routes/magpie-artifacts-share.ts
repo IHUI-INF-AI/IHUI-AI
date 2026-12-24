@@ -32,6 +32,7 @@ import {
   ensureShareDevice,
   ensureShareVisitor,
   handleShareCommentsPost,
+  injectShareCommentsWidget,
   handleShareRuntimePost,
   handleShareSamplePost,
   serveShareCommentEvents,
@@ -396,16 +397,15 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
         const meta = await readArtifactMeta(share.artifactId)
         let html = htmlFragment(rawHtml, meta.title || pageTitle(rawHtml) || share.artifactId)
         html = injectArtifactOg(html, shareOgFor(share, meta))
-        html = injectArtifactRuntime(
-          html,
-          await sharedPageRuntimeConfig(
-            share,
-            meta,
-            visitorId,
-            requestInviteToken(request, share.id),
-            deviceId,
-          ),
+        const runtimeCfg = await sharedPageRuntimeConfig(
+          share,
+          meta,
+          visitorId,
+          requestInviteToken(request, share.id),
+          deviceId,
         )
+        html = injectArtifactRuntime(html, runtimeCfg)
+        html = injectShareCommentsWidget(html, runtimeCfg)
         body = Buffer.from(html, 'utf8')
       }
       return (

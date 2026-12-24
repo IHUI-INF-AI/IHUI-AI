@@ -3445,3 +3445,14 @@
 - **验证读数**：`relay-magpie-artifacts-desktop.test.ts` **4/4**、`relay-magpie-artifacts-mcp.test.ts` **10/10**，合计 **14/14** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `artifactFolder`、`desktop_perms.json` 的原子写入模式、`DesktopState` 与 `handleDesktopInstall` 三方法状态机、`readFileSync/writeFileSync/renameSync/unlinkSync` 既有导入；只在原模块内追加安装记录读写与状态恢复。
 - **边界说明**：当前只持久化安装记录并恢复状态，不创建或删除操作系统桌面快捷方式/开始菜单项（后端服务运行在独立服务器，不具备本机 GUI 启动项写权限语义）；`url` 写为相对路径 `/a/<id>/` 而非上游本机绝对 `localhost` 地址；未做真实浏览器/真机截图验收。
+
+### 第 475 批（2026-12-24）：分享访客页注入评论悬浮面板
+
+- **缺口与目标**：分享评论 HTTP 接口与 `sharedPageRuntimeConfig.comments/commentToken` 已具备，但访客打开 `/s/:shareId/` 的 HTML 时页面没有任何评论入口，只能手动调用接口。本批给开启评论的分享页注入原生悬浮按钮与评论面板，让访客直接查看线程、发表评论和回复。
+- **实现**：
+  - `services/relay-magpie-artifacts-share-live.ts`：新增导出 `injectShareCommentsWidget(html, cfg)`，仅在 `cfg.comments && cfg.commentToken && cfg.api` 时注入；样式与内联脚本全部使用 `textContent` 构建 DOM，注入 `#magpie-share-comments-style`、`#magpie-share-comments` 与无依赖 IIFE；悬浮按钮只保留 `aria-label`/`title="Comments"`（不常驻重复文字），带线程数量角标；面板复用现有 `/api/shares/<id>/rt/comments` 的 `list`（增量 `seq` 轮询）、`create`（携带 `version`）、`reply`（按 `thread`）三个操作，5 秒轮询、错误行内提示、支持 Ctrl/Cmd+Enter 提交。
+  - `routes/magpie-artifacts-share.ts`：分享 HTML 路由只解析一次 `sharedPageRuntimeConfig`，在 `injectArtifactRuntime` 之后调用 `injectShareCommentsWidget`，避免重复计算访客上下文。
+  - `tests/relay-magpie-artifacts-share-comments.test.ts`：新增第 7 个用例，断言开启评论时页面包含样式、容器、无障碍标签与列表请求，注入脚本可被 `new Function` 解析，关闭评论的分享页不注入组件。
+- **验证读数**：`relay-magpie-artifacts-share-comments.test.ts` **7/7** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `sharedPageRuntimeConfig`、`injectArtifactRuntime`、分享评论 `list/create/reply` 路由与 `commentToken` 鉴权，不新增评论存储、不新增评论接口；面板脚本仅做该运行时 API 的前端呈现。
+- **边界说明**：访客面板当前只展示纯文本评论线程，不提供选中文本定位/引用、编辑、删除、解决/重开与 SSE 推送，轮询间隔固定 5 秒；未做真实浏览器/真机截图验收；生产独立服务器尚未部署本批。
