@@ -4,6 +4,7 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { libraryRequest } from './agent-library-types'
 
@@ -21,6 +22,7 @@ interface RemoteMagpieQuotaCard {
   note: string | null
 }
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
 export interface RemoteMagpieView {
   id: string
   name: string
@@ -33,6 +35,7 @@ export interface RemoteMagpieView {
 
 /** 单个远程 Magpie Provider 卡片：展示模型摘要，按需读取/刷新远端配额。 */
 export function RelayRemoteMagpieCard({ p }: { p: RemoteMagpieView }) {
+  const t = useTranslations('admin.relayRemoteMagpie') as unknown as TFn
   const [state, setState] = React.useState<{
     loading: boolean
     cards: RemoteMagpieQuotaCard[]
@@ -56,7 +59,7 @@ export function RelayRemoteMagpieCard({ p }: { p: RemoteMagpieView }) {
         ...prev,
         loading: false,
         loaded: true,
-        error: toFriendlyOr(e, '读取远程配额失败'),
+        error: toFriendlyOr(e, t('quotaFetchFailed')),
       }))
     }
   }
@@ -66,13 +69,15 @@ export function RelayRemoteMagpieCard({ p }: { p: RemoteMagpieView }) {
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-body font-medium">{p.name}</span>
         <span className="text-label text-muted-foreground">{p.id}</span>
-        <span className="text-label text-muted-foreground">{p.enabled ? '启用中' : '已关闭'}</span>
+        <span className="text-label text-muted-foreground">{p.enabled ? t('enabled') : t('disabled')}</span>
       </div>
       <p className="truncate text-label text-muted-foreground">{p.rootUrl || p.baseUrl}</p>
       <p className="text-label text-muted-foreground">
-        已发现 {p.exposed} 个暴露模型
-        {p.models.length > 0 ? `：${p.models.slice(0, 4).join('、')}` : ''}
-        {p.models.length > 4 ? ` 等 ${p.models.length} 个` : ''}
+        {t('discovered', {
+          exposed: p.exposed,
+          preview: p.models.length > 0 ? t('preview', { list: p.models.slice(0, 4).join(t('listSep')) }) : '',
+          more: p.models.length > 4 ? t('more', { count: p.models.length }) : '',
+        })}
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <Button
@@ -81,7 +86,7 @@ export function RelayRemoteMagpieCard({ p }: { p: RemoteMagpieView }) {
           onClick={() => void loadQuota(false)}
           disabled={state.loading}
         >
-          查看配额
+          {t('viewQuota')}
         </Button>
         <Button
           size="sm"
@@ -89,9 +94,9 @@ export function RelayRemoteMagpieCard({ p }: { p: RemoteMagpieView }) {
           onClick={() => void loadQuota(true)}
           disabled={state.loading}
         >
-          刷新配额
+          {t('refreshQuota')}
         </Button>
-        {state.loading ? <span className="text-label text-muted-foreground">读取中…</span> : null}
+        {state.loading ? <span className="text-label text-muted-foreground">{t('loading')}</span> : null}
       </div>
       {state.error ? <p className="text-label text-destructive">{state.error}</p> : null}
       {state.cards.length > 0 ? (
@@ -99,19 +104,19 @@ export function RelayRemoteMagpieCard({ p }: { p: RemoteMagpieView }) {
           {state.cards.slice(0, 6).map((c) => (
             <li key={c.id}>
               {c.name}
-              {c.plan ? ` · ${c.plan}` : ''}
+              {c.plan ? t('planSuffix', { plan: c.plan }) : ''}
               {c.remainingPercent !== null
-                ? ` · 剩余 ${c.remainingPercent}%`
+                ? t('remaining', { percent: c.remainingPercent })
                 : c.usedPercent !== null
-                  ? ` · 已用 ${c.usedPercent}%`
+                  ? t('used', { percent: c.usedPercent })
                   : ''}
-              {c.resetsAt ? ` · 重置 ${c.resetsAt}` : ''}
-              {c.note ? ` · ${c.note}` : ''}
+              {c.resetsAt ? t('resets', { time: c.resetsAt }) : ''}
+              {c.note ? t('noteSuffix', { note: c.note }) : ''}
             </li>
           ))}
         </ul>
       ) : state.loaded && !state.loading && !state.error ? (
-        <p className="text-label text-muted-foreground">远端暂未保存任何配额卡片。</p>
+        <p className="text-label text-muted-foreground">{t('emptyQuota')}</p>
       ) : null}
     </div>
   )

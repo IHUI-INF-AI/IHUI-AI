@@ -12060,6 +12060,50 @@
       "emptyFiltered": "현재 필터 조건에 맞는 요청이 없습니다. 기간을 바꾸거나 키워드를 지워 보세요.",
       "loadMore": "더 불러오기",
       "loadNextFailed": "다음 페이지를 불러오지 못했습니다. 다시 시도하세요."
+    },
+    "relayRemoteMagpie": {
+      "quotaFetchFailed": "원격 할당량을 불러오지 못했습니다",
+      "enabled": "사용 중",
+      "disabled": "중지됨",
+      "discovered": "노출 모델 {exposed}개 발견{preview}{more}",
+      "preview": ": {list}",
+      "more": " 등 총 {count}개",
+      "listSep": ", ",
+      "viewQuota": "할당량 보기",
+      "refreshQuota": "할당량 새로고침",
+      "loading": "불러오는 중…",
+      "emptyQuota": "원격에 저장된 할당량 카드가 아직 없습니다.",
+      "planSuffix": " · {plan}",
+      "remaining": " · 남음 {percent}%",
+      "used": " · 사용 {percent}%",
+      "resets": " · 초기화 {time}",
+      "noteSuffix": " · {note}"
+    },
+    "magpieUsageFilters": {
+      "periodToday": "오늘",
+      "period7d": "최근 7일",
+      "period30d": "최근 30일",
+      "periodAll": "전체",
+      "periodLabel": "집계 기간",
+      "keywordLabel": "키워드(모델 / 출처 / Agent / 계정 / 용도)",
+      "keywordPlaceholder": "예: claude / codex / pool",
+      "searchAria": "사용 요청 검색",
+      "search": "검색",
+      "failedOnly": "실패만",
+      "retriedOnly": "재시도만"
+    },
+    "routingGroupMembers": {
+      "membersLabel": "멤버(우선순위 숫자가 작을수록 앞)",
+      "addMember": "멤버 추가",
+      "empty": "아직 멤버가 없습니다.",
+      "modelPlaceholder": "모델 이름(예: claude-opus-5-5)",
+      "modelAria": "멤버 {n} 모델",
+      "priorityAria": "멤버 {n} 우선순위",
+      "weightAria": "멤버 {n} 가중치",
+      "enabledAria": "멤버 {n} 사용",
+      "removeAria": "멤버 {n} 제거",
+      "priorityTitle": "우선순위",
+      "weightTitle": "가중치"
     }
   },
   "connectors": {

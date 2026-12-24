@@ -5,15 +5,18 @@
 /**
  * 用量账本 › 筛选条（周期 / 关键词 / 仅失败 / 仅重试）。
  */
+import { useTranslations } from 'next-intl'
 import { Search } from 'lucide-react'
 import { Button, Input, Label } from '@ihui/ui-react'
 
 const PERIODS = [
-  { value: 'today', label: '今天' },
-  { value: '7d', label: '近 7 天' },
-  { value: '30d', label: '近 30 天' },
-  { value: 'all', label: '全部' },
+  { value: 'today', labelKey: 'periodToday' },
+  { value: '7d', labelKey: 'period7d' },
+  { value: '30d', labelKey: 'period30d' },
+  { value: 'all', labelKey: 'periodAll' },
 ] as const
+
+type TFn = (key: string, values?: Record<string, string | number>) => string
 
 interface Props {
   period: string
@@ -28,11 +31,12 @@ interface Props {
 }
 
 export function MagpieUsageFilters(props: Props) {
+  const t = useTranslations('admin.magpieUsageFilters') as unknown as TFn
   return (
     <div className="flex flex-wrap items-end gap-2">
       <div className="space-y-1">
         <Label htmlFor="magpie-usage-period" className="text-label text-muted-foreground">
-          统计周期
+          {t('periodLabel')}
         </Label>
         <select
           id="magpie-usage-period"
@@ -42,7 +46,7 @@ export function MagpieUsageFilters(props: Props) {
         >
           {PERIODS.map((p) => (
             <option key={p.value} value={p.value}>
-              {p.label}
+              {t(p.labelKey)}
             </option>
           ))}
         </select>
@@ -56,19 +60,19 @@ export function MagpieUsageFilters(props: Props) {
       >
         <div className="min-w-[180px] flex-1 space-y-1">
           <Label htmlFor="magpie-usage-q" className="text-label text-muted-foreground">
-            关键词（模型 / 来源 / Agent / 账号 / 用途）
+            {t('keywordLabel')}
           </Label>
           <Input
             id="magpie-usage-q"
             value={props.qInput}
             onChange={(e) => props.onQInputChange(e.target.value)}
-            placeholder="例如 claude / codex / pool"
-            aria-label="搜索用量请求"
+            placeholder={t('keywordPlaceholder')}
+            aria-label={t('searchAria')}
           />
         </div>
         <Button size="sm" variant="outline" type="submit">
           <Search className="h-4 w-4" aria-hidden />
-          搜索
+          {t('search')}
         </Button>
       </form>
       <label className="flex h-9 items-center gap-1.5 text-label">
@@ -77,7 +81,7 @@ export function MagpieUsageFilters(props: Props) {
           checked={props.failedOnly}
           onChange={(e) => props.onFailedOnlyChange(e.target.checked)}
         />
-        仅失败
+        {t('failedOnly')}
       </label>
       <label className="flex h-9 items-center gap-1.5 text-label">
         <input
@@ -85,7 +89,7 @@ export function MagpieUsageFilters(props: Props) {
           checked={props.retriedOnly}
           onChange={(e) => props.onRetriedOnlyChange(e.target.checked)}
         />
-        仅重试
+        {t('retriedOnly')}
       </label>
     </div>
   )
