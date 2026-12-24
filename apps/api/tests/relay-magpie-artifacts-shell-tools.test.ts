@@ -290,21 +290,34 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
         title: 'Renamed',
         description: 'Fresh description',
         pinned: true,
+        folder: 'work',
+        archived: true,
       })
       expect(meta.status).toBe(200)
       expect(meta.json).toMatchObject({
         title: 'Renamed',
         description: 'Fresh description',
         pinned: true,
+        folder: 'work',
+        archived: true,
       })
-      const unsupported = await postJson(base, {
+      const afterMeta = await postJson(base, { t: shellToken, op: 'stats' })
+      expect(afterMeta.json).toMatchObject({
+        title: 'Renamed',
+        pinned: true,
+        folder: 'work',
+        archived: true,
+      })
+      const metaCleared = await postJson(base, {
         t: shellToken,
         op: 'meta',
-        folder: 'work',
+        folder: '',
+        archived: false,
       })
-      expect(unsupported.status).toBe(400)
-      const afterMeta = await postJson(base, { t: shellToken, op: 'stats' })
-      expect(afterMeta.json).toMatchObject({ title: 'Renamed', pinned: true })
+      expect(metaCleared.status).toBe(200)
+      expect(metaCleared.json).toMatchObject({ folder: '', archived: false })
+      const afterMetaCleared = await postJson(base, { t: shellToken, op: 'stats' })
+      expect(afterMetaCleared.json).toMatchObject({ folder: '', archived: false })
 
       const badClear = await postJson(base, { t: shellToken, op: 'clear', what: 'all' })
       expect(badClear.status).toBe(400)
