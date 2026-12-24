@@ -41284,7 +41284,16 @@
     "shapeShadow": "Shadow",
     "shapeShadowAria": "Shadow of {name}",
     "shadowNone": "No shadow",
-    "shadowOuter": "Outer shadow"
+    "shadowOuter": "Outer shadow",
+    "shapeGradient": "Gradient fill",
+    "shapeGradientAria": "Gradient fill of {name}",
+    "gradientNone": "No gradient",
+    "gradientOcean": "Ocean blue",
+    "gradientSunset": "Sunset orange",
+    "gradientForest": "Forest green",
+    "gradientViolet": "Violet",
+    "gradientSlate": "Graphite gray",
+    "gradientCustom": "Custom gradient"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "Failed to read the spreadsheet. Make sure the file is not corrupted.",

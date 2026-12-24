@@ -41285,7 +41285,16 @@
     "shapeShadow": "그림자",
     "shapeShadowAria": "{name}의 그림자",
     "shadowNone": "그림자 없음",
-    "shadowOuter": "바깥쪽 그림자"
+    "shadowOuter": "바깥쪽 그림자",
+    "shapeGradient": "그라데이션 채우기",
+    "shapeGradientAria": "{name}의 그라데이션 채우기",
+    "gradientNone": "그라데이션 없음",
+    "gradientOcean": "오션 블루",
+    "gradientSunset": "선셋 오렌지",
+    "gradientForest": "포레스트 그린",
+    "gradientViolet": "바이올렛",
+    "gradientSlate": "그래파이트 그레이",
+    "gradientCustom": "사용자 지정 그라데이션"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "스프레드시트를 읽지 못했습니다. 파일이 손상되지 않았는지 확인하세요.",

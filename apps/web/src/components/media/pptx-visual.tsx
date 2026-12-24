@@ -157,7 +157,8 @@ function TextShapeView({ shape }: { shape: PptxTextShape }) {
 }
 
 function BasicShapeView({ shape }: { shape: PptxBasicShape }) {
-  const fill = shape.fill ?? 'none'
+  const gradientId = `pptx-shape-grad-${React.useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
+  const fill = shape.fillGradient ? `url(#${gradientId})` : (shape.fill ?? 'none')
   const stroke = shape.line ?? 'none'
   const strokeWidth = shape.line ? Math.max(1, shape.lineWidth ?? 1) : 0
   const strokeDasharray =
@@ -194,6 +195,21 @@ function BasicShapeView({ shape }: { shape: PptxBasicShape }) {
         preserveAspectRatio="none"
         aria-hidden="true"
       >
+        {shape.fillGradient ? (
+          <defs>
+            <linearGradient
+              id={gradientId}
+              x1="0%"
+              y1="0%"
+              x2="100%"
+              y2="0%"
+              gradientTransform={`rotate(${shape.fillGradient.angle} 0.5 0.5)`}
+            >
+              <stop offset="0%" stopColor={shape.fillGradient.from} />
+              <stop offset="100%" stopColor={shape.fillGradient.to} />
+            </linearGradient>
+          </defs>
+        ) : null}
         {shape.preset === 'ellipse' ? (
           <ellipse cx="50" cy="50" rx="49" ry="49" {...shapeProps} />
         ) : shape.preset === 'roundRect' ? (

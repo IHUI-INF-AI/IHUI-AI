@@ -41297,7 +41297,16 @@
     "shapeShadow": "阴影",
     "shapeShadowAria": "{name} 的阴影",
     "shadowNone": "无阴影",
-    "shadowOuter": "外阴影"
+    "shadowOuter": "外阴影",
+    "shapeGradient": "渐变填充",
+    "shapeGradientAria": "{name} 的渐变填充",
+    "gradientNone": "无渐变",
+    "gradientOcean": "天空蓝渐变",
+    "gradientSunset": "日落橙渐变",
+    "gradientForest": "森林绿渐变",
+    "gradientViolet": "紫罗兰渐变",
+    "gradientSlate": "石墨灰渐变",
+    "gradientCustom": "自定义渐变"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "读取表格文件失败，请确认文件没有损坏。",

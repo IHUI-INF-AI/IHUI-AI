@@ -946,6 +946,9 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     fireEvent.change(screen.getByTestId('pptx-edit-shape-fill-1-1000'), {
       target: { value: '#F59E0B' },
     })
+    fireEvent.change(screen.getByTestId('pptx-edit-shape-gradient-1-1000'), {
+      target: { value: 'ocean' },
+    })
     fireEvent.change(screen.getByTestId('pptx-edit-shape-line-1-1000'), {
       target: { value: '#DC2626' },
     })
@@ -991,7 +994,8 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
       if (shape?.kind !== 'shape') return
       expect(shape.name).toBe('形状 1')
       expect(shape.preset).toBe('rightArrow')
-      expect(shape.fill?.toLowerCase()).toBe('#f59e0b')
+      expect(shape.fill).toContain('linear-gradient(')
+      expect(shape.fillGradient).toEqual({ from: '#38BDF8', to: '#1D4ED8', angle: 0 })
       expect(shape.line?.toLowerCase()).toBe('#dc2626')
       expect(shape.lineWidth).toBe(4)
       expect(shape.lineDash).toBe('dashDot')
