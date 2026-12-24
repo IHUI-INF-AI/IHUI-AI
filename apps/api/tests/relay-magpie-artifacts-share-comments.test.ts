@@ -975,6 +975,9 @@ describe('comment seal during take-down (batch 434)', () => {
       expect(page.body).toContain('Delete thread')
       expect(page.body).toContain('EventSource')
       expect(page.body).toContain('/comments/events?t=')
+      expect(page.body).toContain('revealAnchor')
+      expect(page.body).toContain('scrollIntoView')
+      expect(page.body).toContain('msc-flash')
       const m = /<div id="magpie-share-comments"[^>]*><\/div><script>([\s\S]*?)<\/script>/.exec(
         page.body,
       )

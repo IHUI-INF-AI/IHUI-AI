@@ -350,6 +350,7 @@ export function injectShareCommentsWidget(html: string, cfg: ArtifactRuntimeConf
     '.msc-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}',
     '.msc-action{border:1px solid rgba(0,0,0,.16);background:#fff;border-radius:5px;padding:2px 7px;font:inherit;font-size:11px;cursor:pointer;color:#333}',
     '.msc-action:hover{background:#f0f0f0}',
+    '.msc-flash{outline:3px solid #111!important;outline-offset:2px!important}',
     '.msc-meta{font-weight:600;margin-right:6px}',
     '.msc-time{color:#888;font-size:11px}',
     '.msc-form{display:flex;gap:6px;padding:8px;border-top:1px solid rgba(0,0,0,.08);margin:0}',
@@ -403,6 +404,17 @@ function showPending(){
   if(pending){quoteBox.textContent="“"+pending.quote+"”";quoteBox.hidden=false}
   else{quoteBox.textContent="";quoteBox.hidden=true}
 }
+function findAnchor(path){
+  if(!path)return null;
+  try{return d.querySelector(path)}catch(e){return null}
+}
+function revealAnchor(path){
+  var target=findAnchor(path);
+  if(!target){say("The anchored element is no longer on the page");return}
+  if(target.scrollIntoView)target.scrollIntoView({block:"center",behavior:"smooth"});
+  target.classList.add("msc-flash");
+  setTimeout(function(){target.classList.remove("msc-flash")},1600);
+}
 function fmt(t){try{return new Date(t).toLocaleString()}catch(e){return ""}}
 function say(msg){status.textContent=msg||"";status.hidden=!msg}
 function act(label,fn){var b=el("button","msc-action");b.type="button";b.textContent=label;b.onclick=fn;return b}
@@ -418,10 +430,11 @@ function render(){
       if(D.canModerate||c.authorId===D.viewerId){row.appendChild(act("Delete",function(){api({op:"delete",thread:c.id}).then(function(){return load(true)}).catch(function(e){say(e.message)})}))}
       card.appendChild(row);
     });
-    if(D.canModerate||th.authorId===D.viewerId){
+    if((th.anchor&&th.anchor.path)||D.canModerate||th.authorId===D.viewerId){
       var ta=el("div","msc-actions");
+      if(th.anchor&&th.anchor.path){ta.appendChild(act("Show in page",function(){revealAnchor(th.anchor.path)}))}
       if(D.canModerate){ta.appendChild(act(th.resolved?"Reopen":"Resolve",function(){api({op:"resolve",thread:th.id,resolved:!th.resolved}).then(function(){return load(true)}).catch(function(e){say(e.message)})}))}
-      ta.appendChild(act("Delete thread",function(){api({op:"delete",thread:th.id}).then(function(){return load(true)}).catch(function(e){say(e.message)})}));
+      if(D.canModerate||th.authorId===D.viewerId){ta.appendChild(act("Delete thread",function(){api({op:"delete",thread:th.id}).then(function(){return load(true)}).catch(function(e){say(e.message)})}))}
       card.appendChild(ta);
     }
     if(D.canComment){
