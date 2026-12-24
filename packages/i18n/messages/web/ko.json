@@ -9971,6 +9971,33 @@
       "loadingMessages": "메시지 불러오는 중…",
       "noMessages": "아직 메시지가 없습니다",
       "noMessagesHint": "첫 메시지를 받으면 여기에 표시됩니다. iLink는 개인 채팅만 수신하며 그룹은 로컬 브리지 백엔드를 사용하세요."
+    },
+    "wechatGroupActionCard": {
+      "actCreate": "그룹 만들기",
+      "actInvite": "멤버 초대",
+      "actKick": "멤버 제거",
+      "actRename": "그룹 이름 변경",
+      "actAnnounce": "그룹 공지 보내기",
+      "title": "그룹 관리",
+      "desc": "만들기/초대/제거/이름 변경/공지는 bridge 백엔드에서만 구현됩니다. iLink 공식 채널은 unsupported를 반환합니다.",
+      "action": "작업",
+      "target": "대상 그룹",
+      "noGroupNeeded": "만들 때는 그룹 선택 불필요",
+      "noGroups": "그룹 대화가 없습니다",
+      "pickGroup": "동기화된 그룹 선택",
+      "chatInfo": "chatId: {chatId} · 멤버 {count}명",
+      "members": "멤버 ID(쉼표 구분)",
+      "membersPlaceholder": "초대/제거 시 입력, 만들 때는 초기 멤버로 사용",
+      "groupTitle": "그룹명 / 공지 제목",
+      "titlePlaceholder": "이름 변경 또는 만들 때 입력",
+      "announce": "공지 본문(선택)",
+      "announcePlaceholder": "그룹 공지 시 입력, 다른 작업은 비워도 됩니다.",
+      "preview": "영향 범위 미리 보기",
+      "accepted": "브리지에서 수락됨",
+      "unsupported": "현재 백엔드에서 지원하지 않음",
+      "actionFailed": "작업 실패",
+      "acceptedDesc": "작업을 브리지에 전달했습니다.",
+      "noReason": "브리지가 이유를 반환하지 않았습니다"
     }
   },
   "connectors": {

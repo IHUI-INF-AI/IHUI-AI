@@ -9971,6 +9971,33 @@
       "loadingMessages": "メッセージを読み込み中…",
       "noMessages": "メッセージはまだありません",
       "noMessagesHint": "最初のメッセージを受信するとここに表示されます。iLink は個人チャットのみ受信します。グループはローカルブリッジを使用してください。"
+    },
+    "wechatGroupActionCard": {
+      "actCreate": "グループ作成",
+      "actInvite": "メンバー招待",
+      "actKick": "メンバー削除",
+      "actRename": "グループ名変更",
+      "actAnnounce": "グループ告知",
+      "title": "グループ管理",
+      "desc": "作成/招待/削除/改名/告知は bridge バックエンドのみ実装しています。iLink 公式チャネルは unsupported を返します。",
+      "action": "操作",
+      "target": "対象グループ",
+      "noGroupNeeded": "作成時はグループ選択不要",
+      "noGroups": "グループ会話はありません",
+      "pickGroup": "同期済みグループを選択",
+      "chatInfo": "chatId：{chatId} · メンバー {count}",
+      "members": "メンバー ID（カンマ区切り）",
+      "membersPlaceholder": "招待/削除時に記入。作成時は初期メンバーとして使用",
+      "groupTitle": "グループ名 / 告知タイトル",
+      "titlePlaceholder": "改名または作成時に記入",
+      "announce": "告知本文（任意）",
+      "announcePlaceholder": "グループ告知時に記入。その他の操作は空欄可。",
+      "preview": "影響範囲をプレビュー",
+      "accepted": "ブリッジが受け付けました",
+      "unsupported": "現在のバックエンドでは未対応",
+      "actionFailed": "操作に失敗しました",
+      "acceptedDesc": "操作をブリッジに渡しました。",
+      "noReason": "ブリッジから理由が返されていません"
     }
   },
   "connectors": {
