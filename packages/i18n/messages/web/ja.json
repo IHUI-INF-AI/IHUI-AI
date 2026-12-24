@@ -11036,6 +11036,27 @@
       "copyEdit": "コピーして編集",
       "applied": "適用済み",
       "apply": "適用"
+    },
+    "siteMapPage": {
+      "bucketAll": "すべてのページ",
+      "bucketAdmin": "管理画面",
+      "bucketCompany": "マイ企業",
+      "bucketUser": "その他のユーザーページ",
+      "dynamicPages": "動的ページ",
+      "depth1": "レベル 1 ページ",
+      "depth2": "レベル 2 ページ",
+      "depth3": "レベル 3 ページ",
+      "depth4": "深いページ",
+      "backToAdmin": "管理画面に戻る",
+      "pageTitle": "サイトページ索引",
+      "intro": "既存ページのみを登録し、コピー・移動・URL 変更は行いません。パスの深さでグループ化し、ページ名やパスで検索すると元のページへ直接移動できます。動的ページは実際の業務 ID が必要なため、表示のみでリンクしません。",
+      "searchPlaceholder": "ページ名またはパスを検索（例：人事、/admin/edu）",
+      "searchAria": "ページ名またはパスを検索",
+      "dynamicHint": "動的ページのため実際の業務 ID が必要です",
+      "dynamicBadge": "動的",
+      "open": "開く",
+      "emptyTitle": "一致するページがありません",
+      "emptyHint": "別のページ名やパスキーワードを試すか、「すべてのページ」に切り替えてください。"
     }
   },
   "connectors": {

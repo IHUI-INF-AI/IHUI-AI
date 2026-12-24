@@ -11006,6 +11006,27 @@
       "copyEdit": "Copy & edit",
       "applied": "Applied",
       "apply": "Apply"
+    },
+    "siteMapPage": {
+      "bucketAll": "All pages",
+      "bucketAdmin": "Admin",
+      "bucketCompany": "My company",
+      "bucketUser": "Other user pages",
+      "dynamicPages": "Dynamic pages",
+      "depth1": "Level 1 pages",
+      "depth2": "Level 2 pages",
+      "depth3": "Level 3 pages",
+      "depth4": "Deep pages",
+      "backToAdmin": "Back to admin",
+      "pageTitle": "Site page index",
+      "intro": "Lists existing pages only; does not copy, move, or change URLs. Grouped by path depth. Search by page name or path to jump to the original page. Dynamic pages need a real business ID, so they are shown without links.",
+      "searchPlaceholder": "Search page name or path, e.g. HR, /admin/edu",
+      "searchAria": "Search page name or path",
+      "dynamicHint": "Dynamic page; requires a real business ID",
+      "dynamicBadge": "Dynamic",
+      "open": "Open",
+      "emptyTitle": "No matching pages",
+      "emptyHint": "Try another page name or path keyword, or switch back to All pages."
     }
   },
   "connectors": {
