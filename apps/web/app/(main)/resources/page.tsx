@@ -70,6 +70,7 @@ function fetchResources(params: {
 export default function ResourcesPage() {
   const t = useTranslations('resources')
   const tEdit = useTranslations('resourcesEditPage')
+  const tAffiliates = useTranslations('affiliates')
   const tc = useTranslations('common')
   const isAdmin = useAuthStore((s) => (s.user?.roleId ?? 0) >= 1)
 
@@ -130,7 +131,7 @@ export default function ResourcesPage() {
           <Button asChild variant="outline" size="sm">
             <Link href="/resources/affiliates">
               <Wrench className="h-4 w-4" />
-              {t('affiliates')}
+              {tAffiliates('heroTitle')}
             </Link>
           </Button>
           {isAdmin && (

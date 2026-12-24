@@ -25,6 +25,9 @@ describe('资源中心孤岛页入口', () => {
     const list = readFileSync(join(APP, 'resources/page.tsx'), 'utf8')
     expect(list).toContain('href="/resources/affiliates"')
     expect(list).toContain('href="/resources/edit"')
+    // 2026-12-24 页面体检 9.22：入口按钮此前误用 resources.affiliates(联盟营销)，
+    // 与页面真实标题「推荐 AI 工具」不一致；现改用页面同一词条 affiliates.heroTitle。
+    expect(list).toContain("tAffiliates('heroTitle')")
     const detail = readFileSync(join(APP, 'resources/[id]/PageClient.tsx'), 'utf8')
     expect(detail).toContain('/resources/edit?id=')
   })
@@ -38,7 +41,10 @@ describe('资源中心孤岛页入口', () => {
         resources?: { affiliates?: string; edit?: string }
         resourcesEditPage?: { createTitle?: string }
       }
-      if (!json.resources?.affiliates?.trim()) missing.push(`${loc} resources.affiliates`)
+      const shared = JSON.parse(
+        readFileSync(join(REPO, 'packages/i18n/messages/shared', `${loc}.json`), 'utf8'),
+      ) as { affiliates?: { heroTitle?: string } }
+      if (!shared.affiliates?.heroTitle?.trim()) missing.push(`${loc} affiliates.heroTitle`)
       if (!json.resources?.edit?.trim()) missing.push(`${loc} resources.edit`)
       if (!json.resourcesEditPage?.createTitle?.trim()) {
         missing.push(`${loc} resourcesEditPage.createTitle`)
