@@ -36,6 +36,12 @@ export interface AdminArtifactList {
   broken: unknown[]
 }
 
+/** 制品图标：修剪空白并按字符（而非 UTF-16 码元）截到 32 个，避免把表情符号切成半个。 */
+export function artifactIconLabel(icon: string | undefined): string {
+  if (typeof icon !== 'string') return ''
+  return Array.from(icon.trim()).slice(0, 32).join('')
+}
+
 export function folderNamesOf(list: AdminArtifact[]): string[] {
   const names = new Set<string>()
   for (const item of list) {
