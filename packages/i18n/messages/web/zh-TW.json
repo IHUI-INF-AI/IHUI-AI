@@ -7568,7 +7568,25 @@
       "colCurrent": "目前值",
       "emptyData": "暫無資料",
       "boolYes": "是",
-      "boolNo": "否"
+      "boolNo": "否",
+      "viewPanels": "監控面板",
+      "viewWallboard": "資料大屏",
+      "viewPnl": "成本利潤",
+      "networkError": "網路異常:{msg}",
+      "queryFailed": "查詢失敗",
+      "collapseNav": "收合面板列表",
+      "expandNav": "展開面板列表",
+      "configLoading": "設定載入中…",
+      "filterPlaceholder": "篩選面板…",
+      "paused": "已暫停",
+      "refresh": "重新整理",
+      "updatedAt": "更新於 {time}",
+      "noMatch": "沒有符合「{filter}」的面板",
+      "range1h": "1小時",
+      "range3h": "3小時",
+      "range6h": "6小時",
+      "range24h": "24小時",
+      "range7d": "7天"
     }
   },
   "connectors": {

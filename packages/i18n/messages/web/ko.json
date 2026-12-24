@@ -7598,7 +7598,25 @@
       "colCurrent": "현재 값",
       "emptyData": "데이터 없음",
       "boolYes": "예",
-      "boolNo": "아니요"
+      "boolNo": "아니요",
+      "viewPanels": "모니터링 패널",
+      "viewWallboard": "데이터 대시보드",
+      "viewPnl": "비용·수익",
+      "networkError": "네트워크 오류: {msg}",
+      "queryFailed": "조회 실패",
+      "collapseNav": "패널 목록 접기",
+      "expandNav": "패널 목록 펼치기",
+      "configLoading": "설정 불러오는 중…",
+      "filterPlaceholder": "패널 필터…",
+      "paused": "일시 중지",
+      "refresh": "새로고침",
+      "updatedAt": "{time}에 업데이트",
+      "noMatch": "\"{filter}\"와 일치하는 패널이 없습니다",
+      "range1h": "1시간",
+      "range3h": "3시간",
+      "range6h": "6시간",
+      "range24h": "24시간",
+      "range7d": "7일"
     }
   },
   "connectors": {
