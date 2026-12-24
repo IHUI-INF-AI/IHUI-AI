@@ -69,7 +69,7 @@ IHUI-AI 采用 **Git tag 驱动**的发布模型:打 tag → 触发 GitHub Actio
 | desktop GitHub Release | ✅ 已发布(对照项) | `git tag -l 'desktop-v*'` | `desktop-v0.1.42` 等已产出(见 `release-desktop.yml`) |
 | 桌面端 updater 闭环 | ✅ 已验证(任务 2,2026-10-19) | 本机自装 0.1.76 全流程 | `checkForUpdate()` 拉 `aizhs.top/desktop-feed.json` → 比对版本 → 验签安装 → 重启,闭环绿 |
 | Android versionCode + 可上架 AAB | ⚠️ 号段在位、AAB **本机当前无产物**(2026-11-02 现读 `android/app/build/outputs/` 只有 `apk/{debug,release}`,无 `bundle/release`) | `apps/mobile-rn/android` 里 `./gradlew bundleRelease` | 10-19 那枚 AAB 是在 **EAS 云端**产出的(用 EAS 自动 keystore,与官网包不同源),不是本机产物 |
-| 小程序 weapp 产物 | ✅ 已构建(2026-12-24 恢复维护) | `pnpm --filter @ihui/miniapp-taro build:weapp` | 干净 HEAD 全链 exit 0；主包 1,846,135 B / 2,097,152 B；上传密钥缺失待补 |
+| 小程序 weapp 产物 | ✅ 已构建(2026-12-24 恢复维护) | `pnpm --filter @ihui/miniapp-taro build:weapp` | 干净 HEAD 全链 exit 0；主包 1,879,395 B / 2,097,152 B；上传密钥缺失待补 |
 | iOS 端 | ❓ **未判定**(2026-11-02 现读):EAS 身份已实测通(`eas whoami`=`ihui-ai`)、AASA 真 Team ID 已落地,但 ASC API 凭据未取到 ⇒ 提交无法验证 | `node scripts/release-mobile-rn.mjs --leg app-store --execute` | 见下节「iOS 端可行性评估」;旧行写的"待 Apple Developer + EAS 登录 + AASA 占位替换"三件里有两件已不成立 |
 
 **结论:`ihui-cli@1.0.0` 已真实发布并通过安装验证;npm 发布通道已定案为 granular token(`bypass_2fa`)。**
@@ -551,8 +551,8 @@ EXPO_TOKEN=… eas submit -p ios -e production --auto-testflight-setup --non-int
 | 项 | 状态 |
 | --- | --- |
 | 维护口径 | ✅ 李总 2026-12-24 定规：小程序不退役、恢复维护并准备上线；编译冻结配置已解除 |
-| weapp 产物构建 | ✅ 干净 HEAD 检出全链 exit 0（Taro 编译 5.03m；CSS 覆盖率 97.80%；`check-miniapp-build-artifacts` / `check-miniapp-mirror-fidelity` 通过） |
-| 体积（2026-12-24 实测） | ✅ 主包 1,846,135 B / 2,097,152 B（余量 251,017 B，88.03%）；单分包最大 `pkg-user` 2,011,848 B（限内）；整档 13,992,072 B / 20,971,520 B |
+| weapp 产物构建 | ✅ 干净 HEAD 检出全链 exit 0（Taro 编译 5.98m；CSS 覆盖率 97.80%；`check-miniapp-build-artifacts` / `check-miniapp-mirror-fidelity` 通过） |
+| 体积（2026-12-24 实测） | ✅ 主包 1,879,395 B / 2,097,152 B（余量 217,757 B，89.62%）；单分包最大 `pkg-user` 2,011,848 B（限内）；整档 14,027,676 B / 20,971,520 B |
 | 本次体积与对齐修复 | ✅ `pages/master/index` 下沉同名分包 `pages/master`（路由不变，主包回收约 20 万 B）；旧重复页 `pkg-user/square/index`（235 KB 整屏壳）改为薄跳转壳切到资讯 tab `pages/news/index`；共享 `MASTER_COMPOSER_SPEC` 输入对齐值已编入产物 |
 | 上传密钥 | ⚠️ 缺失 —— `apps/miniapp-taro/private.wx27028e276ffdbc5d.key` 不存在，`WX_MINIAPP_PRIVATE_KEY` 未设 |
 | 上传动作 | ⏳ 待下载微信小程序代码上传密钥后执行：`node scripts/upload-miniapp.mjs --version 1.38.4 --desc "小程序恢复维护并修复输入区对齐"`，再提交微信审核 |
