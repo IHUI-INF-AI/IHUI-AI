@@ -3099,3 +3099,13 @@
 - **验证读数**：`relay-magpie-artifacts-share.test.ts` **6/6 通过**、`relay-magpie-artifacts-mcp.test.ts` **9/9 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `sharedArtifact` 与第 442 批自动刷新链路，只在既有 MCP 结果构造处追加字段，没有第二套分享查询或缓存。
 - **边界说明**：未分享制品不增加字段、不改变既有文本断言；分享自动刷新失败时回显的版本仍以实际 share.json 为准，不虚报新版本；`read_artifact` 读取资产（asset_id）分支不属于制品正文读取，未新增分享字段。
+
+### 第 445 批（2026-12-24）：share.json 损坏时发布、读取与列表降级为提示而非失败
+
+- **缺口与目标**：第 444 批在发布、读取与列表结果回显分享信息时直接调用 `sharedArtifact`；若磁盘上的 share.json 损坏，发布虽已成功但结果组装会抛 `bad_share`，把整个 publish_artifact / read_artifact / list_artifacts 变成失败，属于展示层拖垮主操作的边界缺陷。上游原则是损坏的 share.json 不能被当成“未分享”而另建第二条链接，但也不应破坏制品主链路。
+- **实现**：
+  - `services/relay-magpie-artifacts-mcp.ts`：新增 `lookupShare` 统一捕获分享读取错误并区分 `share` 与 `shareError`；发布、读取（整页/批量/单文件/out_dir）与列表（含 scope=shared 过滤）均改用该降级查询，结构化结果附带 `shareError`、文本结果写 `shared: unreadable (...)`；明确的 `share_artifact` 操作继续按原样报错，不新建链接。
+  - `tests/relay-magpie-artifacts-share.test.ts`：新增损坏 share.json 用例，验证发布 v2、读取、按 shared 范围列表均成功并回显不可读提示，同时显式分享仍报错且原文件不被覆盖。
+- **验证读数**：`relay-magpie-artifacts-share.test.ts` **7/7 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `sharedArtifact` 与第 444 批结果字段，只在展示查询外包一层错误分流；没有新建分享状态存储或第二套分享识别逻辑。
+- **边界说明**：`shareError` 只出现在只读展示结果，不改变 publish/read/list 的主操作成败；`share_artifact` 的 share/unshare/access 等写操作仍保持 fail-closed；scope=shared 过滤把损坏分享记录仍计入共享条目并带出错误，便于用户看到而不是静默消失。
