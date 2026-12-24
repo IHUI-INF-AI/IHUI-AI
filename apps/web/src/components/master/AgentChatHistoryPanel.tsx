@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
 
 import { TapTarget } from '@ihui/ui-react'
@@ -66,6 +67,7 @@ export function AgentChatHistoryPanel({
   onReload: () => void
   onLoadMore: () => void
 }) {
+  const t = useTranslations('masterChat')
   return (
     <div
       data-testid="agent-chat-history-panel"
@@ -73,7 +75,7 @@ export function AgentChatHistoryPanel({
     >
       <div className="mb-1.5 flex items-center justify-between gap-2">
         <p className="text-size-caption font-medium text-master-ink-muted">
-          历史对话{sessionsTotal ? `（${sessionsTotal}）` : ''}
+          {sessionsTotal ? t('historyTitleCount', { count: sessionsTotal }) : t('historyTitle')}
         </p>
         {(sessionsLoading || historyLoading) && (
           <Loader2 className="h-3 w-3 animate-spin text-master-ink-faint" aria-hidden />
@@ -84,16 +86,16 @@ export function AgentChatHistoryPanel({
           tone="error"
           action={
             <MasterButton size="badge" type="button" onClick={onReload}>
-              重新读取
+              {t('sessionRetry')}
             </MasterButton>
           }
         >
-          历史对话没读出来
+          {t('historyFailed')}
         </MasterInlineNotice>
       ) : null}
       {sessions.length === 0 && !sessionsLoading && !sessionsFailed ? (
         <p className="px-1 py-2 text-size-caption text-master-ink-faint">
-          还没有历史对话，发第一句就会自动存下来。
+          {t('historyEmpty')}
         </p>
       ) : sessions.length === 0 ? null : (
         <>
@@ -106,9 +108,9 @@ export function AgentChatHistoryPanel({
                 onSessionFilterChange('')
               }
             }}
-            placeholder="搜索对话标题或内容"
-            aria-label="搜索历史对话"
-            clearAriaLabel="清空搜索"
+            placeholder={t('sessionSearchPlaceholder')}
+            aria-label={t('sessionSearchAria')}
+            clearAriaLabel={t('sessionClearSearch')}
             wrapperClassName="mb-1.5 w-full"
           />
           <MasterSessionList
@@ -137,10 +139,10 @@ export function AgentChatHistoryPanel({
                 onClick={onLoadMore}
                 className="rounded-md px-2 py-0.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft disabled:opacity-60"
               >
-                {sessionsLoading ? '正在读取更早的对话…' : '加载更早的对话'}
+                {sessionsLoading ? t('sessionLoadingMore') : t('sessionLoadMore')}
               </TapTarget>
               <p className="text-size-badge text-master-ink-faint">
-                已加载 {sessions.length} / 共 {sessionsTotal} 条
+                {t('sessionLoadedCount', { loaded: sessions.length, total: sessionsTotal })}
               </p>
             </div>
           ) : null}

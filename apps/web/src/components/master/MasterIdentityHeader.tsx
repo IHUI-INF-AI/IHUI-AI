@@ -12,6 +12,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Pencil, RotateCcw } from 'lucide-react'
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { TapTarget, Button, Input } from '@ihui/ui-react'
@@ -33,11 +34,13 @@ interface MasterIdentityHeaderProps {
 
 export function MasterIdentityHeader({
   name,
-  defaultName = '总管',
+  defaultName,
   maxLength = 24,
   onRename,
   onReset,
 }: MasterIdentityHeaderProps) {
+  const t = useTranslations('masterCockpit')
+  const resolvedDefaultName = defaultName ?? t('identityDefaultName')
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(name)
   const [saving, setSaving] = useState(false)
@@ -113,7 +116,7 @@ export function MasterIdentityHeader({
     if (savingRef.current) return
     const next = draft.trim()
     if (!next) {
-      setError('名字不能为空')
+      setError(t('identityNameEmpty'))
       return
     }
     if (next === name) {
@@ -129,7 +132,7 @@ export function MasterIdentityHeader({
       setEditing(false)
       renameButtonRef.current?.focus()
     } catch (err) {
-      setError(describeMasterError(err, '改名失败'))
+      setError(describeMasterError(err, t('identityRenameFailed')))
     } finally {
       savingRef.current = false
       setSaving(false)
@@ -145,7 +148,7 @@ export function MasterIdentityHeader({
       setEditing(false)
       renameButtonRef.current?.focus()
     } catch (err) {
-      setError(describeMasterError(err, '恢复默认失败'))
+      setError(describeMasterError(err, t('identityResetFailed')))
     } finally {
       setSaving(false)
     }
@@ -167,7 +170,7 @@ export function MasterIdentityHeader({
             <TapTarget
               ref={renameButtonRef}
               type="button"
-              aria-label="重命名"
+              aria-label={t('identityRenameAria')}
               aria-haspopup="dialog"
               aria-expanded={editing}
               aria-controls={editing ? 'master-identity-rename-dialog' : undefined}
@@ -176,10 +179,10 @@ export function MasterIdentityHeader({
             >
               <Pencil className="h-3 w-3" />
             </TapTarget>
-            {name !== defaultName && (
+            {name !== resolvedDefaultName && (
               <TapTarget
                 type="button"
-                aria-label="恢复默认名"
+                aria-label={t('identityResetAria')}
                 disabled={saving}
                 onClick={() => void reset()}
                 className={`flex h-6 w-6 items-center justify-center rounded-md text-master-ink-faint transition hover:bg-master-soft-3 hover:text-master-ink-muted focus-visible:bg-master-soft-3 focus-visible:text-master-ink-muted focus-visible:opacity-100 disabled:opacity-40 ${MASTER_FOCUS_RING}`}
@@ -188,7 +191,7 @@ export function MasterIdentityHeader({
               </TapTarget>
             )}
           </div>
-          <p className="text-size-body-sm leading-5 text-master-ink-subtle">跟进你的所有任务</p>
+          <p className="text-size-body-sm leading-5 text-master-ink-subtle">{t('identityTagline')}</p>
         </div>
       </div>
 
@@ -197,10 +200,10 @@ export function MasterIdentityHeader({
           ref={dialogRef}
           id="master-identity-rename-dialog"
           role="dialog"
-          aria-label="给总智能体改名"
+          aria-label={t('identityDialogAria')}
           className="absolute left-1/2 top-full z-20 mt-2 w-[300px] max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl border border-line-divider bg-master-surface p-3 text-left shadow-elevation-xl"
         >
-          <p className="mb-1.5 text-size-caption text-master-ink-subtle">改一个以后都用的名字</p>
+          <p className="mb-1.5 text-size-caption text-master-ink-subtle">{t('identityDialogHint')}</p>
           <Input
             ref={inputRef}
             value={draft}
@@ -214,7 +217,7 @@ export function MasterIdentityHeader({
               // 避免在这里直接 setEditing(false) 抢先弹栈、连带触发底层 AI 面板的 Esc。
             }}
             maxLength={maxLength}
-            aria-label="总智能体名字"
+            aria-label={t('identityNameAria')}
             className={`w-full rounded-md border border-line-container bg-master-canvas px-3 py-2 text-size-body-sm text-master-ink placeholder:text-master-ink-faint ${MASTER_FOCUS_RING} h-auto`}
           />
           <div className="mt-2 flex items-center gap-2">
@@ -224,7 +227,7 @@ export function MasterIdentityHeader({
               disabled={saving}
               onClick={() => void save()}
             >
-              {saving ? '保存中' : '保存'}
+              {saving ? t('identitySaving') : t('identitySave')}
             </MasterButton>
             <Button
               variant="tertiary"
@@ -233,7 +236,7 @@ export function MasterIdentityHeader({
               onClick={cancelEdit}
               className="h-auto rounded-md px-3 py-1.5 text-size-caption disabled:opacity-40"
             >
-              取消
+              {t('identityCancel')}
             </Button>
             <span className="ml-auto text-size-badge tabular-nums text-master-ink-faint">
               {draft.length}/{maxLength}
