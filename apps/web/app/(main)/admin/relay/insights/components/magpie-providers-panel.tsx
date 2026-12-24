@@ -6,6 +6,7 @@
  * 平台独占：Web 管理端（桌面运维后台）。
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { Loader2, Search } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 import { Button, Card, CardContent } from '@ihui/ui-react'
@@ -30,6 +31,7 @@ interface ProvidersView {
 const PROVIDERS_KEY = ['admin', 'relay', 'magpie-providers'] as const
 
 export function MagpieProvidersPanel() {
+  const t = useTranslations('admin.magpieProvidersPanel')
   const qc = useQueryClient()
   const q = useQuery({
     queryKey: PROVIDERS_KEY,
@@ -54,9 +56,9 @@ export function MagpieProvidersPanel() {
     },
     onSuccess: (data, input) => {
       qc.setQueryData<ProvidersView>(PROVIDERS_KEY, { providers: data.providers })
-      toast.success(input.search ? '已开启供应商自带搜索' : '已关闭供应商自带搜索')
+      toast.success(input.search ? t('enabledToast') : t('disabledToast'))
     },
-    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '保存失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('saveFailed')),
   })
 
   const providers = q.data?.providers ?? []
@@ -67,14 +69,14 @@ export function MagpieProvidersPanel() {
         <div>
           <h2 className="flex items-center gap-1.5 text-body font-medium">
             <Search className="h-4 w-4" aria-hidden />
-            供应商自带搜索
+            {t('title')}
           </h2>
           <p className="text-label text-muted-foreground">
-            开启后，搜索请求会优先转发给该供应商自带的 web 搜索能力，失败时自动回落本仓搜索。
+            {t('desc')}
           </p>
         </div>
         <span className="rounded bg-muted px-2 py-0.5 text-label text-muted-foreground">
-          平台独占：Web 管理端
+          {t('platformOnly')}
         </span>
       </div>
 
@@ -83,12 +85,12 @@ export function MagpieProvidersPanel() {
           {q.isLoading ? (
             <div className="flex items-center gap-2 text-label text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-              加载供应商中…
+              {t('loading')}
             </div>
           ) : q.error ? (
             <p className="text-label text-destructive">{toUserFriendlyMessage(q.error)}</p>
           ) : providers.length === 0 ? (
-            <p className="text-label text-muted-foreground">还没有可配置的供应商。</p>
+            <p className="text-label text-muted-foreground">{t('empty')}</p>
           ) : (
             providers.map((p) => {
               const pending = toggle.isPending && toggle.variables?.id === p.id
@@ -103,13 +105,14 @@ export function MagpieProvidersPanel() {
                       <code className="text-label font-normal text-muted-foreground">{p.id}</code>
                       {p.off && (
                         <span className="rounded bg-muted px-1.5 py-0.5 text-label font-normal text-muted-foreground">
-                          已停用
+                          {t('disabled')}
                         </span>
                       )}
                     </div>
                     <p className="text-label text-muted-foreground">
-                      {p.host || p.preset || '自定义供应商'} · 模型 {p.modelCount} 个 · 自带搜索
-                      {p.search ? '已开启' : '未开启'}
+                      {p.search
+                        ? t('summaryOn', { host: p.host || p.preset || t('customProvider'), count: p.modelCount })
+                        : t('summaryOff', { host: p.host || p.preset || t('customProvider'), count: p.modelCount })}
                     </p>
                   </div>
                   <Button
@@ -119,7 +122,7 @@ export function MagpieProvidersPanel() {
                     onClick={() => toggle.mutate({ id: p.id, search: !p.search })}
                   >
                     {pending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-                    {p.search ? '关闭自带搜索' : '开启自带搜索'}
+                    {p.search ? t('disableSearch') : t('enableSearch')}
                   </Button>
                 </div>
               )

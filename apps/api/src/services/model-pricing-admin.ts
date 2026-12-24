@@ -722,6 +722,9 @@ export interface LiveInternalComputeSummary {
   gatewayCostCents: number
   mediaCalls: number
   mediaCostCents: number
+  /** 消费端 AI（对话、追问建议等）内部成本，与对外消费端成本分开去重计账 */
+  consumerCalls: number
+  consumerCostCents: number
 }
 
 export interface LiveProfitMinutePoint {
@@ -737,7 +740,7 @@ const LIVE_GATEWAY_WRITER = 'ai-service.llm_gateway'
 // 不只依赖历史 metadata 标记，避免李总自用/回归测试被算成对外收入与毛利。
 // 测试/自动化账号（E2E、探针、截图与压测）也属于内部测试，不能计入对外经营口径；
 // 统一按用户名前缀识别，覆盖未来新产生的 E2E 调用，不只依赖历史 metadata 标记。
-const LIVE_INTERNAL_TEST_USERNAME_PATTERN = '^(e2e|test_e2e|zz-e2e|vshot|rt-local-bench)'
+export const LIVE_INTERNAL_TEST_USERNAME_PATTERN = '^(e2e|test_e2e|zz-e2e|vshot|rt-local-bench)'
 const LIVE_INTERNAL_TEST_FILTER = sql`and coalesce(metadata->>'internalTest', '') <> 'true' and not exists (select 1 from users u where u.id = llm_call_logs.user_id and (u.is_system_admin = true or lower(coalesce(u.username, '')) ~ ${LIVE_INTERNAL_TEST_USERNAME_PATTERN}))`
 const LIVE_COST_RECORD_INTERNAL_TEST_FILTER = sql`and coalesce(metadata::jsonb->>'internalTest', '') <> 'true' and not exists (select 1 from users u where u.id = ai_cost_records.user_id and (u.is_system_admin = true or lower(coalesce(u.username, '')) ~ ${LIVE_INTERNAL_TEST_USERNAME_PATTERN}))`
 const LIVE_CONSUMER_ADMIN_FILTER = sql`and not exists (select 1 from users u where u.id = zhihui_value_transactions.user_id and (u.is_system_admin = true or lower(coalesce(u.username, '')) ~ ${LIVE_INTERNAL_TEST_USERNAME_PATTERN}))`
@@ -1030,6 +1033,41 @@ export function buildLiveInternalComputeSql(range: Pick<LiveProfitRange, 'sinceI
           or coalesce(u.is_system_admin, false) = true
           or lower(coalesce(u.username, '')) ~ ${LIVE_INTERNAL_TEST_USERNAME_PATTERN}
         )
+    ),
+    internal_consumer_source as (
+      select
+        coalesce(
+          nullif(r.metadata::jsonb->>'billingReferenceId', ''),
+          nullif(r.metadata::jsonb->>'referenceId', ''),
+          nullif(regexp_replace(coalesce(r.metadata::jsonb->>'idempotencyKey', ''), '^llm_cost:', ''), ''),
+          r.id::text
+        ) as ref_key,
+        r.id,
+        r.cost,
+        r.cost_status,
+        r.created_at
+      from ai_cost_records r
+      left join users u on u.id = r.user_id
+      where r.created_at >= ${sinceIso}::timestamptz
+        and r.created_at <= ${untilIso}::timestamptz
+        and r.request_type not like 'media_%'
+        and (
+          coalesce(r.metadata::jsonb->>'internalTest', '') = 'true'
+          or coalesce(u.is_system_admin, false) = true
+          or lower(coalesce(u.username, '')) ~ ${LIVE_INTERNAL_TEST_USERNAME_PATTERN}
+        )
+    ),
+    internal_consumer_rows as (
+      select distinct on (ref_key) id, cost, cost_status, created_at
+      from internal_consumer_source
+      order by ref_key, created_at desc
+    ),
+    internal_consumer as (
+      select
+        count(*)::int as consumer_calls,
+        count(*) filter (where cost is not null and coalesce(cost_status, '') <> 'unknown')::int as consumer_costed_calls,
+        coalesce(sum(case when cost is not null and coalesce(cost_status, '') <> 'unknown' then cost else 0 end), 0)::numeric as consumer_cost_cents
+      from internal_consumer_rows
     )
     select
       internal_llm.llm_calls,
@@ -1040,8 +1078,11 @@ export function buildLiveInternalComputeSql(range: Pick<LiveProfitRange, 'sinceI
       internal_llm.gateway_cost_cents,
       internal_media.media_calls,
       internal_media.media_costed_calls,
-      internal_media.media_cost_cents
-    from internal_llm, internal_media
+      internal_media.media_cost_cents,
+      internal_consumer.consumer_calls,
+      internal_consumer.consumer_costed_calls,
+      internal_consumer.consumer_cost_cents
+    from internal_llm, internal_media, internal_consumer
   `
 }
 
@@ -1244,20 +1285,29 @@ export async function getLiveProfitReport(
   const internalMediaCalls = asNum(internalRaw.media_calls)
   const internalMediaCostedCalls = asNum(internalRaw.media_costed_calls)
   const internalMediaCost = asNum(internalRaw.media_cost_cents)
-  const internalCalls = internalLlmCalls + internalGatewayCalls + internalMediaCalls
+  const internalConsumerCalls = asNum(internalRaw.consumer_calls)
+  const internalConsumerCostedCalls = asNum(internalRaw.consumer_costed_calls)
+  const internalConsumerCost = asNum(internalRaw.consumer_cost_cents)
+  const internalCalls =
+    internalLlmCalls + internalGatewayCalls + internalMediaCalls + internalConsumerCalls
   const internalCostedCalls =
-    internalLlmCostedCalls + internalGatewayCostedCalls + internalMediaCostedCalls
+    internalLlmCostedCalls +
+    internalGatewayCostedCalls +
+    internalMediaCostedCalls +
+    internalConsumerCostedCalls
   const internalCompute: LiveInternalComputeSummary = {
     calls: internalCalls,
     costedCalls: internalCostedCalls,
     unknownCostCalls: Math.max(0, internalCalls - internalCostedCalls),
-    costCents: internalLlmCost + internalGatewayCost + internalMediaCost,
+    costCents: internalLlmCost + internalGatewayCost + internalMediaCost + internalConsumerCost,
     llmCalls: internalLlmCalls,
     llmCostCents: internalLlmCost,
     gatewayCalls: internalGatewayCalls,
     gatewayCostCents: internalGatewayCost,
     mediaCalls: internalMediaCalls,
     mediaCostCents: internalMediaCost,
+    consumerCalls: internalConsumerCalls,
+    consumerCostCents: internalConsumerCost,
   }
 
   const calls = relayCalls + mediaCalls

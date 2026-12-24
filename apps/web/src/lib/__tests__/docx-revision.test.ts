@@ -1401,6 +1401,11 @@ describe('docx 页面设置与页眉页脚写回', () => {
       differentOddEvenPages: false,
       evenHeader: '',
       evenFooter: '',
+      verticalAlignment: 'top',
+      mirrorMargins: false,
+      gutter: 0,
+      headerDistance: 0,
+      footerDistance: 0,
       watermark: '',
       columns: 1,
     })
@@ -1459,6 +1464,11 @@ describe('docx 页面设置与页眉页脚写回', () => {
       differentOddEvenPages: false,
       evenHeader: '',
       evenFooter: '',
+      verticalAlignment: 'top',
+      mirrorMargins: false,
+      gutter: 0,
+      headerDistance: 0,
+      footerDistance: 0,
       watermark: '',
       columns: 1,
     })
@@ -1482,6 +1492,11 @@ describe('docx 页面设置与页眉页脚写回', () => {
       differentOddEvenPages: false,
       evenHeader: '',
       evenFooter: '',
+      verticalAlignment: 'top',
+      mirrorMargins: false,
+      gutter: 0,
+      headerDistance: 0,
+      footerDistance: 0,
       watermark: '机密 & 请勿外传',
     })
     expect(styled.bytes).toBeTruthy()
@@ -1512,6 +1527,11 @@ describe('docx 页面设置与页眉页脚写回', () => {
       differentOddEvenPages: false,
       evenHeader: '',
       evenFooter: '',
+      verticalAlignment: 'top',
+      mirrorMargins: false,
+      gutter: 0,
+      headerDistance: 0,
+      footerDistance: 0,
       watermark: '机密 & 请勿外传',
       columns: 1,
     })
@@ -1910,6 +1930,147 @@ describe('docx 页面设置与页眉页脚写回', () => {
       footer: '默认页脚',
       pageNumber: false,
     })
+  })
+
+  it('支持页面垂直对齐与对称页边距，局部修改保留另一项设置', async () => {
+    const bytes = await makeDocx(['正文内容'])
+    const seed = await extractDocxEditorSeed(bytes)
+    expect(seed.pageLayout.verticalAlignment).toBe('top')
+    expect(seed.pageLayout.mirrorMargins).toBe(false)
+    const paragraphs = parseEditorHtmlToParagraphs(seed.html)
+    const baseArgs = [bytes, seed.paragraphs.join('\n'), paragraphs] as const
+
+    const styled = await patchDocxRichParagraphs(...baseArgs, undefined, undefined, {
+      verticalAlignment: 'center',
+      mirrorMargins: true,
+    })
+    expect(styled.bytes).toBeTruthy()
+    expect(await readDocumentXml(styled.bytes!)).toContain('<w:vAlign w:val="center"/>')
+    const styledZip = await JSZip.loadAsync(styled.bytes!)
+    expect(await styledZip.file('word/settings.xml')?.async('string')).toContain(
+      '<w:mirrorMargins/>',
+    )
+    const afterStyled = await extractDocxEditorSeed(styled.bytes!)
+    expect(afterStyled.pageLayout).toMatchObject({
+      verticalAlignment: 'center',
+      mirrorMargins: true,
+    })
+
+    const bottom = await patchDocxRichParagraphs(
+      styled.bytes!,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      { verticalAlignment: 'bottom' },
+    )
+    expect(bottom.bytes).toBeTruthy()
+    expect(await readDocumentXml(bottom.bytes!)).toContain('<w:vAlign w:val="bottom"/>')
+    const afterBottom = await extractDocxEditorSeed(bottom.bytes!)
+    expect(afterBottom.pageLayout.verticalAlignment).toBe('bottom')
+    expect(afterBottom.pageLayout.mirrorMargins).toBe(true)
+
+    const withOddEven = await patchDocxRichParagraphs(
+      bottom.bytes!,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      { differentOddEvenPages: true, evenHeader: '偶页眉', evenFooter: '偶页脚' },
+    )
+    expect(withOddEven.bytes).toBeTruthy()
+    const withOddEvenZip = await JSZip.loadAsync(withOddEven.bytes!)
+    const combinedSettings = await withOddEvenZip.file('word/settings.xml')?.async('string')
+    expect(combinedSettings).toContain('<w:mirrorMargins/>')
+    expect(combinedSettings).toContain('<w:evenAndOddHeaders/>')
+
+    const reset = await patchDocxRichParagraphs(
+      withOddEven.bytes!,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      { verticalAlignment: 'top', mirrorMargins: false },
+    )
+    expect(reset.bytes).toBeTruthy()
+    const resetXml = await readDocumentXml(reset.bytes!)
+    expect(resetXml).not.toContain('<w:vAlign')
+    const resetZip = await JSZip.loadAsync(reset.bytes!)
+    const resetSettings = await resetZip.file('word/settings.xml')?.async('string')
+    expect(resetSettings).not.toContain('mirrorMargins')
+    expect(resetSettings).toContain('<w:evenAndOddHeaders/>')
+    const afterReset = await extractDocxEditorSeed(reset.bytes!)
+    expect(afterReset.pageLayout.verticalAlignment).toBe('top')
+    expect(afterReset.pageLayout.mirrorMargins).toBe(false)
+
+    const invalid = await patchDocxRichParagraphs(
+      bytes,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      { verticalAlignment: 'middle' as 'center' },
+    )
+    expect(invalid.bytes).toBeNull()
+  })
+
+  it('支持装订线宽度与页眉页脚距边界，局部修改保留其余边距', async () => {
+    const bytes = await makeDocx(['正文内容'])
+    const seed = await extractDocxEditorSeed(bytes)
+    expect(seed.pageLayout.gutter).toBe(0)
+    expect(seed.pageLayout.headerDistance).toBe(0)
+    expect(seed.pageLayout.footerDistance).toBe(0)
+    const paragraphs = parseEditorHtmlToParagraphs(seed.html)
+    const baseArgs = [bytes, seed.paragraphs.join('\n'), paragraphs] as const
+
+    const styled = await patchDocxRichParagraphs(...baseArgs, undefined, undefined, {
+      gutter: 720,
+      headerDistance: 567,
+      footerDistance: 680,
+      margins: { top: 1440, right: 1800, bottom: 1440, left: 1800 },
+    })
+    expect(styled.bytes).toBeTruthy()
+    const xml = await readDocumentXml(styled.bytes!)
+    expect(xml).toContain('w:header="567"')
+    expect(xml).toContain('w:footer="680"')
+    expect(xml).toContain('w:gutter="720"')
+    const afterStyled = await extractDocxEditorSeed(styled.bytes!)
+    expect(afterStyled.pageLayout).toMatchObject({
+      gutter: 720,
+      headerDistance: 567,
+      footerDistance: 680,
+    })
+
+    const changed = await patchDocxRichParagraphs(
+      styled.bytes!,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      { gutter: 360 },
+    )
+    expect(changed.bytes).toBeTruthy()
+    const changedXml = await readDocumentXml(changed.bytes!)
+    expect(changedXml).toContain('w:gutter="360"')
+    expect(changedXml).toContain('w:header="567"')
+    expect(changedXml).toContain('w:footer="680"')
+    expect(changedXml).toContain('w:top="1440"')
+    const afterChanged = await extractDocxEditorSeed(changed.bytes!)
+    expect(afterChanged.pageLayout).toMatchObject({
+      gutter: 360,
+      headerDistance: 567,
+      footerDistance: 680,
+    })
+
+    const invalid = await patchDocxRichParagraphs(
+      bytes,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      { gutter: -1 },
+    )
+    expect(invalid.bytes).toBeNull()
   })
 
   it('再次修改页眉复用已有部件，清空后移除引用与部件', async () => {

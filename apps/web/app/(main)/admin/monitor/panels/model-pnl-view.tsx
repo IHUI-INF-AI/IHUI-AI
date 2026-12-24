@@ -124,6 +124,8 @@ interface LiveInternalComputeSummary {
   gatewayCostCents: number
   mediaCalls: number
   mediaCostCents: number
+  consumerCalls: number
+  consumerCostCents: number
 }
 
 interface LiveProfitReport {
@@ -230,7 +232,7 @@ function fmtDateTime(iso: string | undefined): string {
 
 const SOURCE_LABEL: Record<LiveProfitModelRow['source'], string> = {
   relay: '中转计费',
-  gateway: '平台自用',
+  gateway: '平台网关',
   media: '媒体生成',
 }
 
@@ -777,7 +779,7 @@ function BusinessFunnel({
   }> = [
     {
       key: 'total',
-      label: '窗口总调用',
+      label: '外部业务调用',
       value: total,
       sub: `成功 ${conn.successCalls} · 失败 ${conn.errors}${conn.errorRate === null ? '' : ` · 错误率 ${fmtPct(conn.errorRate)}`}`,
       tone: 'info',
@@ -787,7 +789,7 @@ function BusinessFunnel({
       key: 'booked',
       label: '进入经营账本',
       value: s.calls,
-      sub: `中转成功 ${relayCalls}${s.gatewayCalls > 0 ? ` · 平台自用 ${s.gatewayCalls}` : ''}${s.mediaCalls > 0 ? ` · 媒体 ${s.mediaCalls}` : ''}`,
+      sub: `中转成功 ${relayCalls}${s.gatewayCalls > 0 ? ` · 平台网关 ${s.gatewayCalls}` : ''}${s.mediaCalls > 0 ? ` · 媒体 ${s.mediaCalls}` : ''}`,
       tone: 'info',
       width: total > 0 ? Math.max(3, (s.calls / total) * 100) : 0,
     },
@@ -832,7 +834,9 @@ function BusinessFunnel({
         </MonitorTechIcon>
         <h2 className="text-size-caption font-medium text-foreground">经营转化漏斗</h2>
         <span className="text-size-badge text-muted-foreground">
-          从 {total} 次窗口调用解释到实收与成本留痕；实收与成本留痕是并行口径，不互相包含
+          从 {total} 次外部业务调用解释到实收与成本留痕；内部自用 {profit.internalCompute.calls}{' '}
+          次（{fmtYuan(profit.internalCompute.costCents)}
+          ）单独成账，不混入漏斗；实收与成本留痕是并行口径，不互相包含
         </span>
         {s.refundedCalls > 0 ? (
           <span className="ml-auto inline-flex items-center rounded-full border border-warning/30 bg-warning/10 px-1.5 py-px text-size-badge text-warning-text">
@@ -1314,7 +1318,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                 <SecondaryMetric
                   label="平台网关上游成本"
                   value={fmtYuan(s.gatewayCostCents)}
-                  hint={`${s.gatewayCalls} 次自用 · 已留痕 ${s.gatewayCostedCalls} 次${s.gatewayUnknownCostCalls > 0 ? ` · ${s.gatewayUnknownCostCalls} 次待补` : ''}`}
+                  hint={`${s.gatewayCalls} 次外部调用 · 已留痕 ${s.gatewayCostedCalls} 次${s.gatewayUnknownCostCalls > 0 ? ` · ${s.gatewayUnknownCostCalls} 次待补` : ''}`}
                   icon={<Server className="h-3.5 w-3.5" />}
                   tone={s.gatewayUnknownCostCalls > 0 ? 'warn' : 'default'}
                 />
@@ -1337,7 +1341,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                 <SecondaryMetric
                   label="内部自用算力成本"
                   value={fmtYuan(data.internalCompute.costCents)}
-                  hint={`管理员/开发/测试单独成账 · ${data.internalCompute.calls} 次调用 · 已留痕 ${data.internalCompute.costedCalls} 次${data.internalCompute.unknownCostCalls > 0 ? ` · ${data.internalCompute.unknownCostCalls} 次未留痕` : ''}`}
+                  hint={`大模型 ${fmtYuan(data.internalCompute.llmCostCents)} · 网关 ${fmtYuan(data.internalCompute.gatewayCostCents)} · 媒体 ${fmtYuan(data.internalCompute.mediaCostCents)} · 消费端 ${fmtYuan(data.internalCompute.consumerCostCents)} · 共 ${data.internalCompute.calls} 次调用${data.internalCompute.unknownCostCalls > 0 ? ` · ${data.internalCompute.unknownCostCalls} 次未留痕` : ''}`}
                   icon={<Activity className="h-3.5 w-3.5" />}
                   tone={data.internalCompute.costCents > 0 ? 'warn' : 'default'}
                 />
@@ -1489,7 +1493,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                 </MonitorTechIcon>
                 <h2 className="text-label font-medium text-foreground">模型成本与利润明细</h2>
                 <span className="text-size-badge text-muted-foreground">
-                  对外调用与平台自用成本分账 · 共 {data.rowsTotal ?? data.rows.length} 个模型
+                  对外调用与平台网关成本分账 · 共 {data.rowsTotal ?? data.rows.length} 个模型
                   {data.rows.length < (data.rowsTotal ?? data.rows.length)
                     ? ` · 当前仅返回前 ${data.rows.length} 个，聚合仍按全量计算`
                     : ''}
@@ -1562,7 +1566,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                     />
                     <TableFilterChip
                       active={rowScope === 'gateway'}
-                      label="平台自用"
+                      label="平台网关"
                       count={costSourceCounts.gateway}
                       onClick={() => setRowScope('gateway')}
                     />
@@ -1774,10 +1778,12 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               <div className="mt-2 space-y-1.5 border-t border-line-container/70 pt-2 text-size-badge leading-relaxed text-muted-foreground">
                 <p>
                   成本利润：中转计费统计模型中转成功调用，实收为对客扣费，成本为上游采购成本；
-                  平台自用统计平台网关上游成本，单列为成本中心，不参与毛利；
+                  平台网关统计平台网关上游成本，单列为成本中心，不参与毛利；
                   媒体生成统计图像、视频等媒体生成记录，实收按实际扣除的智汇值计、成本按落账采购成本计；
                   消费端 AI 单列展示用户 AI 消耗的智汇值与对应成本，重复成本自动去重，
-                  不混入对外毛利合计。成本未知的调用只计收入、不计毛利；同时展示“全量成本留痕率”
+                  不混入对外毛利合计。管理员、开发与测试账号产生的内部算力成本单独成账（大模型、平台网关、媒体与消费端
+                  AI
+                  分项可核），不混入对外收入、成本、毛利与经营转化漏斗。成本未知的调用只计收入、不计毛利；同时展示“全量成本留痕率”
                   （有成本留痕的成功调用 ÷
                   全部成功调用）与“有收入成本覆盖率”，零收入自用调用不拉低后者。
                   已退款异步任务（refunded）不计入实收、已留痕成本与毛利，并在经营转化漏斗里单独列示原金额。
@@ -1790,8 +1796,8 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                   当前有效倍率）」估算；积分活动只影响消费端积分倍率，不改变中转接口倍率。
                 </p>
                 <p>
-                  连通性：只统计真实业务调用（已排除测试调用）；错误率超过 20% 且样本不少于 3
-                  次的模型标为异常；实时吞吐以最近 1 分钟为主指标、近 5
+                  连通性：只统计外部真实业务调用（已排除管理员、开发测试账号及内部自用调用，内部算力单独成账）；错误率超过
+                  20% 且样本不少于 3 次的模型标为异常；实时吞吐以最近 1 分钟为主指标、近 5
                   分钟为参考；生成速度按成功调用的输出 Token ÷（总耗时 −
                   首字耗时）估算；探测状态来自模型配置最近一次连通性测试，超过 24 小时标记过期。
                   错误分类、延迟分位、质量评级沿用模型遥测同一套口径；页面顶部显示“窗口评级”，请结合“近

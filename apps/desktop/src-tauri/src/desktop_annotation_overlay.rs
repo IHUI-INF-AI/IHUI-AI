@@ -351,15 +351,12 @@ fn ensure_window(app: &AppHandle) -> Result<tauri::WebviewWindow, String> {
     Ok(win)
 }
 
-/// 预热窗口(建窗耗时约数百毫秒,提前建好第一次标注不迟到),并启动悬停小 × 的游标守望。
+/// 记录 AppHandle 并启动悬停小 × 的游标守望；标注窗口改为首次 `annotate` 时按需创建，
+/// 避免冷启动同时拉起一个隐藏 WebView2。
 pub fn init(app: AppHandle) {
     if APP.set(app.clone()).is_err() {
         return;
     }
-    let app_for_main = app.clone();
-    let _ = app.run_on_main_thread(move || {
-        let _ = ensure_window(&app_for_main);
-    });
     spawn_hover_watch(app);
 }
 

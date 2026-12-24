@@ -274,7 +274,7 @@ export default function DeveloperHomePageClient() {
               <MoneyNumberText
                 value={todayCostCents}
                 format={moneyNumberFormatMoney}
-                formatCount={moneyNumberFormatMoneyCount}
+                formatCount={(value) => moneyNumberFormatMoneyCount(value)}
                 tone="money"
               />
             )}
