@@ -10373,6 +10373,32 @@
       "installTitle": "從 GitHub 安裝技能",
       "sourceLabelInput": "倉庫位址（owner/repo 或 https://github.com/...）",
       "installSkill": "安裝技能"
+    },
+    "agentLibraryMcp": {
+      "nameRequired": "請填寫 MCP 名稱",
+      "updated": "MCP 伺服器已更新",
+      "added": "MCP 伺服器已新增",
+      "saveFailed": "儲存失敗",
+      "toggleFailed": "切換失敗",
+      "deleted": "MCP 伺服器已刪除",
+      "deleteFailed": "刪除失敗",
+      "title": "MCP 伺服器",
+      "desc": "統一維護 stdio 與 HTTP MCP，套用時自動寫入 Claude Code / Codex / Gemini CLI / OpenCode / Qwen Code 的原生設定。",
+      "empty": "還沒有 MCP 伺服器。",
+      "editTitle": "編輯 {name}",
+      "addTitle": "新增 MCP 伺服器",
+      "cancelEdit": "取消編輯",
+      "nameLabel": "名稱",
+      "namePlaceholder": "例如 github",
+      "transportLabel": "傳輸方式",
+      "stdioOption": "stdio（本機命令）",
+      "httpOption": "HTTP（遠端位址）",
+      "commandLabel": "命令",
+      "argsLabel": "參數（每行一個，或 JSON 陣列）",
+      "envLabel": "環境變數（每行 KEY=VALUE）",
+      "headersLabel": "請求標頭（每行 KEY=VALUE）",
+      "saveChanges": "儲存修改",
+      "addMcp": "新增 MCP"
     }
   },
   "connectors": {

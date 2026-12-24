@@ -5,6 +5,7 @@
 'use client'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Plus, Save } from 'lucide-react'
@@ -30,6 +31,7 @@ export function AgentLibraryMcp({
   status: LibraryStatus
   onSaved: () => void
 }) {
+  const t = useTranslations('admin.agentLibraryMcp')
   const qc = useQueryClient()
   const [editing, setEditing] = React.useState<LibraryMcpServer | null>(null)
   const [name, setName] = React.useState('')
@@ -64,7 +66,7 @@ export function AgentLibraryMcp({
 
   const saveMut = useMutation({
     mutationFn: async () => {
-      if (!name.trim()) throw new Error('请填写 MCP 名称')
+      if (!name.trim()) throw new Error(t('nameRequired'))
       const payload: LibraryMcpServer = {
         name: name.trim(),
         transport,
@@ -84,12 +86,12 @@ export function AgentLibraryMcp({
       })
     },
     onSuccess: () => {
-      toast.success(editing ? 'MCP 服务器已更新' : 'MCP 服务器已添加')
+      toast.success(editing ? t('updated') : t('added'))
       resetForm()
       onSaved()
       void qc.invalidateQueries({ queryKey: LIBRARY_QUERY_KEY })
     },
-    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '保存失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('saveFailed')),
   })
 
   const toggleMut = useMutation({
@@ -102,7 +104,7 @@ export function AgentLibraryMcp({
       onSaved()
       void qc.invalidateQueries({ queryKey: LIBRARY_QUERY_KEY })
     },
-    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '切换失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('toggleFailed')),
   })
   const removeMut = useMutation({
     mutationFn: async (serverName: string) =>
@@ -110,24 +112,23 @@ export function AgentLibraryMcp({
         method: 'DELETE',
       }),
     onSuccess: () => {
-      toast.success('MCP 服务器已删除')
+      toast.success(t('deleted'))
       if (editing) resetForm()
       onSaved()
       void qc.invalidateQueries({ queryKey: LIBRARY_QUERY_KEY })
     },
-    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '删除失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('deleteFailed')),
   })
   return (
     <section className="space-y-3" data-testid="agent-library-mcp">
       <div>
-        <h3 className="text-body font-medium">MCP 服务器</h3>
+        <h3 className="text-body font-medium">{t('title')}</h3>
         <p className="text-label text-muted-foreground">
-          统一维护 stdio 与 HTTP MCP，应用时自动写入 Claude Code / Codex / Gemini CLI / OpenCode /
-          Qwen Code 的原生配置。
+          {t('desc')}
         </p>
       </div>
       {status.mcpServers.length === 0 ? (
-        <p className="text-label text-muted-foreground">还没有 MCP 服务器。</p>
+        <p className="text-label text-muted-foreground">{t('empty')}</p>
       ) : (
         <div className="space-y-2">
           {status.mcpServers.map((s) => (
@@ -144,42 +145,42 @@ export function AgentLibraryMcp({
       <div className="space-y-2 rounded-lg bg-muted/30 p-3">
         <div className="flex items-center justify-between gap-2">
           <p className="text-body font-medium">
-            {editing ? `编辑 ${editing.name}` : '添加 MCP 服务器'}
+            {editing ? t('editTitle', { name: editing.name }) : t('addTitle')}
           </p>
           {editing && (
             <Button size="sm" variant="ghost" onClick={resetForm}>
-              取消编辑
+              {t('cancelEdit')}
             </Button>
           )}
         </div>
         <div className="grid gap-2 min-[640px]:grid-cols-2">
           <div className="space-y-1">
-            <Label htmlFor="lib-mcp-name">名称</Label>
+            <Label htmlFor="lib-mcp-name">{t('nameLabel')}</Label>
             <Input
               id="lib-mcp-name"
               value={name}
               readOnly={Boolean(editing)}
               onChange={(e) => setName(e.target.value)}
-              placeholder="例如 github"
+              placeholder={t('namePlaceholder')}
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="lib-mcp-transport">传输方式</Label>
+            <Label htmlFor="lib-mcp-transport">{t('transportLabel')}</Label>
             <select
               id="lib-mcp-transport"
               value={transport}
               onChange={(e) => setTransport(e.target.value as Transport)}
               className="h-9 w-full rounded-lg border border-line-container bg-background px-3 text-label"
             >
-              <option value="stdio">stdio（本地命令）</option>
-              <option value="http">HTTP（远程地址）</option>
+              <option value="stdio">{t('stdioOption')}</option>
+              <option value="http">{t('httpOption')}</option>
             </select>
           </div>
         </div>
         {transport === 'stdio' ? (
           <>
             <div className="space-y-1">
-              <Label htmlFor="lib-mcp-command">命令</Label>
+              <Label htmlFor="lib-mcp-command">{t('commandLabel')}</Label>
               <Input
                 id="lib-mcp-command"
                 value={command}
@@ -189,7 +190,7 @@ export function AgentLibraryMcp({
             </div>
             <div className="grid gap-2 min-[640px]:grid-cols-2">
               <div className="space-y-1">
-                <Label htmlFor="lib-mcp-args">参数（每行一个，或 JSON 数组）</Label>
+                <Label htmlFor="lib-mcp-args">{t('argsLabel')}</Label>
                 <textarea
                   id="lib-mcp-args"
                   value={argsText}
@@ -199,7 +200,7 @@ export function AgentLibraryMcp({
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="lib-mcp-env">环境变量（每行 KEY=VALUE）</Label>
+                <Label htmlFor="lib-mcp-env">{t('envLabel')}</Label>
                 <textarea
                   id="lib-mcp-env"
                   value={envText}
@@ -222,7 +223,7 @@ export function AgentLibraryMcp({
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="lib-mcp-headers">请求头（每行 KEY=VALUE）</Label>
+              <Label htmlFor="lib-mcp-headers">{t('headersLabel')}</Label>
               <textarea
                 id="lib-mcp-headers"
                 value={headersText}
@@ -241,7 +242,7 @@ export function AgentLibraryMcp({
           ) : (
             <Plus className="h-4 w-4" aria-hidden />
           )}
-          {editing ? '保存修改' : '添加 MCP'}
+          {editing ? t('saveChanges') : t('addMcp')}
         </Button>
       </div>
     </section>

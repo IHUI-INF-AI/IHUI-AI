@@ -10373,6 +10373,32 @@
       "installTitle": "Install skill from GitHub",
       "sourceLabelInput": "Repository (owner/repo or https://github.com/...)",
       "installSkill": "Install skill"
+    },
+    "agentLibraryMcp": {
+      "nameRequired": "Please enter an MCP name",
+      "updated": "MCP server updated",
+      "added": "MCP server added",
+      "saveFailed": "Save failed",
+      "toggleFailed": "Toggle failed",
+      "deleted": "MCP server deleted",
+      "deleteFailed": "Delete failed",
+      "title": "MCP servers",
+      "desc": "Manage stdio and HTTP MCP servers in one place; applying writes each native config for Claude Code / Codex / Gemini CLI / OpenCode / Qwen Code.",
+      "empty": "No MCP servers yet.",
+      "editTitle": "Edit {name}",
+      "addTitle": "Add MCP server",
+      "cancelEdit": "Cancel edit",
+      "nameLabel": "Name",
+      "namePlaceholder": "e.g. github",
+      "transportLabel": "Transport",
+      "stdioOption": "stdio (local command)",
+      "httpOption": "HTTP (remote URL)",
+      "commandLabel": "Command",
+      "argsLabel": "Arguments (one per line, or a JSON array)",
+      "envLabel": "Environment variables (KEY=VALUE per line)",
+      "headersLabel": "Headers (KEY=VALUE per line)",
+      "saveChanges": "Save changes",
+      "addMcp": "Add MCP"
     }
   },
   "connectors": {

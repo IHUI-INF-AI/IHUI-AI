@@ -10403,6 +10403,32 @@
       "installTitle": "GitHub からスキルをインストール",
       "sourceLabelInput": "リポジトリ（owner/repo または https://github.com/...）",
       "installSkill": "スキルをインストール"
+    },
+    "agentLibraryMcp": {
+      "nameRequired": "MCP 名を入力してください",
+      "updated": "MCP サーバーを更新しました",
+      "added": "MCP サーバーを追加しました",
+      "saveFailed": "保存に失敗しました",
+      "toggleFailed": "切り替えに失敗しました",
+      "deleted": "MCP サーバーを削除しました",
+      "deleteFailed": "削除に失敗しました",
+      "title": "MCP サーバー",
+      "desc": "stdio と HTTP の MCP を一元管理し、適用時に Claude Code / Codex / Gemini CLI / OpenCode / Qwen Code のネイティブ設定へ自動書き込みします。",
+      "empty": "MCP サーバーはまだありません。",
+      "editTitle": "{name} を編集",
+      "addTitle": "MCP サーバーを追加",
+      "cancelEdit": "編集をキャンセル",
+      "nameLabel": "名前",
+      "namePlaceholder": "例：github",
+      "transportLabel": "トランスポート",
+      "stdioOption": "stdio（ローカルコマンド）",
+      "httpOption": "HTTP（リモート URL）",
+      "commandLabel": "コマンド",
+      "argsLabel": "引数（1 行 1 個、または JSON 配列）",
+      "envLabel": "環境変数（1 行 KEY=VALUE）",
+      "headersLabel": "リクエストヘッダー（1 行 KEY=VALUE）",
+      "saveChanges": "変更を保存",
+      "addMcp": "MCP を追加"
     }
   },
   "connectors": {
