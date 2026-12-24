@@ -11,8 +11,12 @@ import * as fs from 'node:fs/promises'
 import { mimeOfFile } from '@ihui/shared/utils/file-mime'
 import {
   callHubTool,
+  getHubPrompt,
+  listHubPrompts,
+  listHubResources,
   listHubTools,
   McpHubDisabledError,
+  readHubResource,
   readLibraryDocumentForHub,
 } from './relay-mcp-hub.js'
 import {
@@ -230,6 +234,120 @@ export async function describeArtifactPageMcp(
 ): Promise<Record<string, unknown>> {
   const { info } = await requireManifestTarget(manifest, server, tool)
   return pageTool(info, true)
+}
+
+async function requireManifestServer(
+  manifest: ArtifactMcpManifest,
+  server: string,
+): Promise<{ snap: CatalogSnapshot; libName: string }> {
+  if (!manifest.servers.some((entry) => entry.server === server)) {
+    throw new ArtifactPageMcpError(
+      'not_in_manifest',
+      `${server} isn't in the page's manifest`,
+      403,
+      server,
+    )
+  }
+  const snap = await catalogSnapshot()
+  if (!snap.on) {
+    throw new ArtifactPageMcpError(
+      'server_not_connected',
+      'MCP router is off: turn on MCP router in Agent Library → MCP',
+      404,
+      server,
+    )
+  }
+  const libName = libraryServerOf(server, snap.servers)
+  if (!libName) {
+    throw new ArtifactPageMcpError(
+      'server_not_connected',
+      `no MCP server named ${server} in the Library: add it in Library → MCP`,
+      404,
+      server,
+    )
+  }
+  return { snap, libName }
+}
+
+async function hubResourceCall(
+  artifactId: string,
+  server: string,
+  label: string,
+  run: () => Promise<unknown>,
+): Promise<Record<string, unknown>> {
+  checkArtifactPageMcpRate(artifactId)
+  let result: unknown
+  try {
+    result = await run()
+  } catch (e) {
+    throw new ArtifactPageMcpError(
+      'server_unavailable',
+      `the MCP server ${server} couldn't run ${label}: ${e instanceof Error ? e.message : String(e)}`,
+      502,
+      server,
+      { retryable: true },
+    )
+  }
+  return { result: result === undefined ? {} : result }
+}
+
+export async function listArtifactPageResources(
+  artifactId: string,
+  manifest: ArtifactMcpManifest,
+  server: string,
+): Promise<Record<string, unknown>> {
+  const { libName } = await requireManifestServer(manifest, server)
+  return hubResourceCall(artifactId, server, 'list_resources', () => listHubResources(libName, ''))
+}
+
+export async function readArtifactPageResource(
+  artifactId: string,
+  manifest: ArtifactMcpManifest,
+  server: string,
+  uri: string,
+): Promise<Record<string, unknown>> {
+  if (typeof uri !== 'string' || !uri) {
+    throw new ArtifactPageMcpError('bad_request', 'server and uri are strings', 400, server)
+  }
+  const { libName } = await requireManifestServer(manifest, server)
+  return hubResourceCall(artifactId, server, 'read_resource', () =>
+    readHubResource(libName, uri, ''),
+  )
+}
+
+export async function listArtifactPagePrompts(
+  artifactId: string,
+  manifest: ArtifactMcpManifest,
+  server: string,
+): Promise<Record<string, unknown>> {
+  const { libName } = await requireManifestServer(manifest, server)
+  return hubResourceCall(artifactId, server, 'list_prompts', () => listHubPrompts(libName, ''))
+}
+
+export async function getArtifactPagePrompt(
+  artifactId: string,
+  manifest: ArtifactMcpManifest,
+  server: string,
+  prompt: string,
+  input: unknown,
+): Promise<Record<string, unknown>> {
+  if (typeof prompt !== 'string' || !prompt) {
+    throw new ArtifactPageMcpError('bad_request', 'server and prompt name are strings', 400, server)
+  }
+  let args: Record<string, unknown>
+  if (input === undefined || input === null) args = {}
+  else if (typeof input !== 'object' || Array.isArray(input)) {
+    throw new ArtifactPageMcpError('bad_request', 'prompt arguments are a JSON object', 400, server)
+  } else {
+    args = input as Record<string, unknown>
+  }
+  if (Buffer.byteLength(JSON.stringify(args), 'utf8') > ARTIFACT_PAGE_MCP_INPUT_MAX) {
+    throw new ArtifactPageMcpError('bad_request', 'prompt arguments are at most 1 MiB', 400, server)
+  }
+  const { libName } = await requireManifestServer(manifest, server)
+  return hubResourceCall(artifactId, server, 'get_prompt', () =>
+    getHubPrompt(libName, prompt, args, ''),
+  )
 }
 
 export interface ArtifactPageMcpFileContext {

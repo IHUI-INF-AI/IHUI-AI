@@ -342,7 +342,7 @@ describe('Magpie Artifacts call capability', () => {
     expect(() => new Function(ARTIFACT_SHELL_JS)).not.toThrow()
 
     const rpc: Array<Record<string, unknown>> = []
-    const evListeners: Array<Record<string, unknown>> = []
+    const evListeners: Array<(e: Record<string, unknown>) => void> = []
     const parent = {
       postMessage(m: Record<string, unknown>) {
         if (m.source !== 'magpie-page' || m.t !== 'call-rpc') return
@@ -394,7 +394,7 @@ describe('Magpie Artifacts call capability', () => {
         }
       },
     }
-    const { win, listeners } = runCallRuntime(parent, { call: {} }, evListeners)
+    const { win } = runCallRuntime(parent, { call: {} }, evListeners)
     const callRuntime = (await (win.claude as { use: (n: string) => Promise<unknown> }).use(
       'call',
     )) as {
