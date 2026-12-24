@@ -463,7 +463,7 @@ async function syncEdgeScriptVersion() {
     }
     if (saved === current) {
       if (!DRY_RUN) {
-        if (isDeployInProgress()) {
+        if (isDeployInProgress() && target.service !== 'IHUI-PUBLIC-EDGE') {
           log(`deploy in progress -> skip ${target.service} state self-heal`)
           continue
         }
