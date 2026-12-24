@@ -3423,3 +3423,14 @@
 - **验证读数**：`relay-magpie-artifacts-endpoints.test.ts` **4/4**、`relay-magpie-artifacts-runtime.test.ts` **9/9**，合计 **13/13** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `validateEndpointsCapability`/`parseEndpointsConfig`、`invokeArtifactEndpoint` 隔离沙箱、`artifactFolder` 制品目录与 `artifact_endpoints` MCP 工具；只在原配置、原执行器与原 MCP 工具上原地扩展 schedules 字段和两个动作，没有新建独立任务调度服务或第二套执行引擎。
 - **边界说明**：本批落地声明校验、手动触发、日志持久化与 MCP 查询/执行；上游 `RunDueEndpointSchedules`（进程内定时巡检所有活跃本地制品并自动执行到期计划）的服务启动接线尚未实现，因此当前 schedules 需经 MCP `run_schedule` 触发；未做真实浏览器/真机截图验收。
+
+### 第 473 批（2026-12-24）：声明式端点计划到期自动巡检接线
+
+- **缺口与目标**：第 472 批只提供手动 `run_schedule`，上游 `RunDueEndpointSchedules` 会周期性扫描所有本地活跃制品，按每个计划最近一次运行时间与 `everySeconds` 判断是否到期并自动执行。本批补上到期判定、自动执行与 API 启动/停机接线。
+- **实现**：
+  - `services/relay-magpie-artifacts-endpoints.ts`：新增 `runDueEndpointSchedules(now, env)`，复用 `listArtifactMetas` 枚举本地制品并取最近版本，复用 `endpointSchedulesOfVersion`/`listEndpointScheduleLogs` 计算每个计划最近 `ranAt`，到期则复用 `runEndpointSchedule` 执行并记录日志；单个制品/计划失败不阻断其它计划；新增 `startEndpointScheduleSweeper`（默认每 30 秒巡检一次、启动即先扫一轮、定时器 `unref`、防重叠执行）与 `stopEndpointScheduleSweeper`。
+  - `src/index.ts`：在 `startBackgroundSchedulers` 中接入 `startEndpointScheduleSweeper()`（`ENABLE_MAGPIE_ENDPOINT_SCHEDULES=false` 可禁用），并在停机相位对称调用 `stopEndpointScheduleSweeper`。
+  - `tests/relay-magpie-artifacts-endpoints.test.ts`：新增第 5 个用例，覆盖无 schedules 制品被忽略、首次巡检触发一次、间隔内再次巡检为 0、超过 `everySeconds` 后再次触发并累计两条日志。
+- **验证读数**：`relay-magpie-artifacts-endpoints.test.ts` **5/5** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：直接复用既有 `listArtifactMetas`、`endpointSchedulesOfVersion`、`listEndpointScheduleLogs`、`runEndpointSchedule` 与日志文件，没有新增第二套调度任务存储或独立 worker 进程；启动/停止沿用 `index.ts` 既有 `startBackgroundSchedulers` 与 `syncStopPhase` 模式。
+- **边界说明**：本仓制品存储没有上游 `archived` 字段，所谓“活跃制品”按本地目录内全部有效 `meta.json` 处理；巡检为单进程内 `setInterval`，依赖现有蓝绿活跃色独占启动逻辑避免双活重复执行，未接 Redis 分布式锁；单轮巡检串行执行所有到期计划，未做并发限流；未做真实浏览器/真机截图验收。

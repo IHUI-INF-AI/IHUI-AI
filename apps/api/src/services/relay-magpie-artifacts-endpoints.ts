@@ -17,6 +17,7 @@ import {
   ArtifactError,
   artifactData,
   artifactFolder,
+  listArtifactMetas,
   openArtifactFile,
   readArtifactMeta,
   type ArtifactDataStoreScope,
@@ -965,4 +966,76 @@ export async function runEndpointSchedule(
     await appendEndpointScheduleLog(id, run, env)
     throw e
   }
+}
+
+/**
+ * 扫描全部本地制品的最近版本，对声明了 endpoints.schedules 且距上次运行已超过
+ * everySeconds 的计划执行一次（对标上游 RunDueEndpointSchedules）。
+ * 返回本轮实际触发（含失败）的计划数；单个制品或单个计划失败不影响其它计划。
+ */
+export async function runDueEndpointSchedules(
+  now: Date = new Date(),
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<number> {
+  let metas: Awaited<ReturnType<typeof listArtifactMetas>>
+  try {
+    metas = await listArtifactMetas(env)
+  } catch {
+    return 0
+  }
+  const nowMs = now.getTime()
+  let ran = 0
+  for (const meta of metas.artifacts) {
+    try {
+      const version = meta.versions[meta.versions.length - 1]
+      if (!version) continue
+      const schedules = endpointSchedulesOfVersion(version)
+      if (!schedules.length) continue
+      const logs = await listEndpointScheduleLogs(meta.id, env)
+      const lastByName = new Map<string, number>()
+      for (const record of logs) {
+        const t = Date.parse(record.ranAt)
+        if (!Number.isFinite(t)) continue
+        const prev = lastByName.get(record.schedule)
+        if (prev === undefined || t > prev) lastByName.set(record.schedule, t)
+      }
+      for (const schedule of schedules) {
+        const last = lastByName.get(schedule.name)
+        if (last !== undefined && nowMs - last < schedule.everySeconds * 1000) continue
+        await runEndpointSchedule(meta.id, version.n, schedule.name, env).catch(() => undefined)
+        ran += 1
+      }
+    } catch {
+      continue
+    }
+  }
+  return ran
+}
+
+let endpointScheduleTimer: ReturnType<typeof setInterval> | null = null
+let endpointScheduleSweepInFlight = false
+
+/** 进程内到期计划巡检（默认每 30 秒；ENABLE_MAGPIE_ENDPOINT_SCHEDULES=false 时由启动入口跳过）。 */
+export function startEndpointScheduleSweeper(intervalMs?: number): void {
+  if (endpointScheduleTimer) return
+  const configured = intervalMs ?? Number(process.env.MAGPIE_ENDPOINT_SCHEDULE_TICK_MS ?? 30_000)
+  const ms = Number.isFinite(configured) && configured >= 1_000 ? configured : 30_000
+  const tick = (): void => {
+    if (endpointScheduleSweepInFlight) return
+    endpointScheduleSweepInFlight = true
+    void runDueEndpointSchedules()
+      .catch(() => undefined)
+      .finally(() => {
+        endpointScheduleSweepInFlight = false
+      })
+  }
+  endpointScheduleTimer = setInterval(tick, ms)
+  endpointScheduleTimer.unref?.()
+  tick()
+}
+
+export function stopEndpointScheduleSweeper(): void {
+  if (!endpointScheduleTimer) return
+  clearInterval(endpointScheduleTimer)
+  endpointScheduleTimer = null
 }

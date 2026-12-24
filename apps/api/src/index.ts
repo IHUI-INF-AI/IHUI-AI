@@ -105,6 +105,10 @@ import {
   startMagpieLocalSessionPoller,
   stopMagpieLocalSessionPoller,
 } from './services/relay-magpie-local-session-poller.js'
+import {
+  startEndpointScheduleSweeper,
+  stopEndpointScheduleSweeper,
+} from './services/relay-magpie-artifacts-endpoints.js'
 // Trae 上游目录自动同步(2026-12-20):直连云端 batch_get_detail_param 获取真实倍率/上下文并更新目录
 import { startTraeUpstreamCatalogSyncScheduler } from './jobs/trae-upstream-catalog-sync.js'
 // 门 121 接线(2026-11-01):四族「写了保留策略却从未有人执行」的清理作业 ——
@@ -447,6 +451,11 @@ function startBackgroundSchedulers(server: Awaited<ReturnType<typeof buildServer
   // Magpie 本地会话用量常驻轮询（每 2 秒；ENABLE_MAGPIE_LOCAL_SESSION_POLLER=false 禁用）
   startMagpieLocalSessionPoller()
 
+  // Magpie Artifacts 声明式端点计划巡检（每 30 秒；ENABLE_MAGPIE_ENDPOINT_SCHEDULES=false 禁用）
+  if (process.env.ENABLE_MAGPIE_ENDPOINT_SCHEDULES !== 'false') {
+    startEndpointScheduleSweeper()
+  }
+
   // 启动 Trae 云端目录同步(每 15 分钟,错开 7/22/37/52 分;直连上游接口,真实倍率/上下文写回 DB)
   startTraeUpstreamCatalogSyncScheduler()
 
@@ -643,6 +652,7 @@ async function start() {
       syncStopPhase('stopRelayModelsSyncScheduler', stopRelayModelsSyncScheduler),
       syncStopPhase('stopMagpieDailyWarmupScheduler', stopMagpieDailyWarmupScheduler),
       syncStopPhase('stopMagpieLocalSessionPoller', stopMagpieLocalSessionPoller),
+      syncStopPhase('stopEndpointScheduleSweeper', stopEndpointScheduleSweeper),
       syncStopPhase('stopImageTaskWorker', stopImageTaskWorker),
       syncStopPhase('stopBackupCronScheduler', stopBackupCronScheduler),
       syncStopPhase('stopHrJobsScheduler', stopHrJobsScheduler),
