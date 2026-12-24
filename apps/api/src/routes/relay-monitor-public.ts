@@ -32,6 +32,7 @@ import { dbRead } from '../db/index.js'
 import { aiRelayKeyPool, aiModelConfig, aiModelConfigModels, llmCallLogs } from '@ihui/database'
 import { success } from '../utils/response.js'
 import { resolveProviderDisplayName } from '../lib/provider-display-name.js'
+import { externalLlmCallCondition } from '../services/external-business-scope.js'
 import {
   aggregateRelayChannelStatus,
   type RelayChannelStatus,
@@ -116,6 +117,7 @@ async function buildStatusPayload(): Promise<{
         inArray(llmCallLogs.providerCode, providerCodes),
         eq(llmCallLogs.status, 'success'),
         sql`${llmCallLogs.createdAt} >= now() - interval '${sql.raw(String(LATENCY_WINDOW_MINUTES))} minutes'`,
+        externalLlmCallCondition(llmCallLogs.metadata, llmCallLogs.userId),
       ),
     )
     .groupBy(llmCallLogs.providerCode)

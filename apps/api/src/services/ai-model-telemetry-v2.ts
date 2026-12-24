@@ -21,7 +21,7 @@ import { toSafeCount } from '../utils/safe-count.js'
 import { redactCredentialText } from '../utils/redact-credential-text.js'
 import { gradeRuntime, perSecond, ratio, type RuntimeGrade } from './ai-model-telemetry.js'
 import { toIso } from '../utils/iso-date.js'
-import { notInternalUserSql } from './external-business-scope.js'
+import { externalLlmCallCondition } from './external-business-scope.js'
 import type { LiveProfitRange } from './model-pricing-admin.js'
 
 type TelemetryWindow = '1h' | '24h' | '7d'
@@ -344,12 +344,9 @@ type TelemetryCacheEntry = { expiresAt: number; data: AiModelTelemetryV2 }
 const telemetryCache = new Map<TelemetryWindow, TelemetryCacheEntry>()
 
 const errorCondition = sql`${llmCallLogs.status} = 'error'`
-const nonTestCall = sql`(${llmCallLogs.metadata} ->> 'isTestCall') is distinct from 'true'`
 // 成本利润监控页的真实业务连通性：与经营账本同源排除管理员/开发测试账号及 internalTest 调用，
 // 内部自用算力单独成账，不再混进对外调用量、成功率与经营转化漏斗。
-const liveExternalCall = sql`(${llmCallLogs.metadata} ->> 'isTestCall') is distinct from 'true'
-  and coalesce(${llmCallLogs.metadata} ->> 'internalTest', '') <> 'true'
-  and ${notInternalUserSql(llmCallLogs.userId)}`
+const liveExternalCall = externalLlmCallCondition(llmCallLogs.metadata, llmCallLogs.userId)
 const timeoutCondition = sql`(
   ${llmCallLogs.httpStatus} = 504
   or coalesce(${llmCallLogs.errorMessage}, '') ilike '%timeout%'
@@ -437,12 +434,12 @@ export async function collectAiModelTelemetryV2(
   const windowWhere = and(
     gte(llmCallLogs.createdAt, range.start),
     lte(llmCallLogs.createdAt, now),
-    nonTestCall,
+    liveExternalCall,
   )
   const realtimeWhere = and(
     gte(llmCallLogs.createdAt, range.realtimeStart),
     lte(llmCallLogs.createdAt, now),
-    nonTestCall,
+    liveExternalCall,
   )
 
   const [totalRows, configRows, realtimeRows, realtimeConfigRows, seriesRows] = await Promise.all([
@@ -629,7 +626,7 @@ export async function collectAiModelModelsTelemetryV2(
     gte(llmCallLogs.createdAt, range.start),
     lte(llmCallLogs.createdAt, now),
     eq(llmCallLogs.configId, configId),
-    nonTestCall,
+    liveExternalCall,
   )
   const rows = await dbRead
     .select({
@@ -780,7 +777,7 @@ export async function collectRecentAiModelCalls(
     gte(llmCallLogs.createdAt, range.start),
     lte(llmCallLogs.createdAt, now),
     eq(llmCallLogs.configId, configId),
-    nonTestCall,
+    liveExternalCall,
     model ? eq(llmCallLogs.model, model) : undefined,
   )
   const rows = await dbRead

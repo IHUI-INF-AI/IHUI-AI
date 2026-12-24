@@ -31,6 +31,9 @@ import {
 import { getCircuitState, getRecentCalls } from './relay-channel-router.js'
 import { listAlertRules, listRecentAlertEvents } from './relay-alert-rules-service.js'
 import { sumRelayCostCentsSql } from './relay-cost.js'
+import { externalLlmCallCondition } from './external-business-scope.js'
+
+const EXTERNAL_LLM_CALL = externalLlmCallCondition(llmCallLogs.metadata, llmCallLogs.userId)
 
 // ===== 类型(与 REST 响应逐字段一致) =====
 
@@ -137,7 +140,13 @@ async function aggregatePeriod(start: Date, end: Date): Promise<RelayOpsPeriodAg
       p95LatencyMs: sql<number>`coalesce(percentile_cont(0.95) WITHIN GROUP (ORDER BY ${llmCallLogs.latencyMs})::int, 0)`,
     })
     .from(llmCallLogs)
-    .where(and(gte(llmCallLogs.createdAt, start), lte(llmCallLogs.createdAt, end)))
+    .where(
+      and(
+        gte(llmCallLogs.createdAt, start),
+        lte(llmCallLogs.createdAt, end),
+        EXTERNAL_LLM_CALL,
+      ),
+    )
   const r = rows[0]!
   const callCount = r.callCount
   return {
@@ -159,7 +168,13 @@ async function aggregateRange(start: Date, end: Date): Promise<RelayOpsRangeAggr
       errorCount: sql<number>`count(*) filter (where ${llmCallLogs.status} = 'error')::int`,
     })
     .from(llmCallLogs)
-    .where(and(gte(llmCallLogs.createdAt, start), lte(llmCallLogs.createdAt, end)))
+    .where(
+      and(
+        gte(llmCallLogs.createdAt, start),
+        lte(llmCallLogs.createdAt, end),
+        EXTERNAL_LLM_CALL,
+      ),
+    )
   const r = rows[0]!
   const callCount = r.callCount
   return {

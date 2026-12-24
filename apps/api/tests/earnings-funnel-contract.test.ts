@@ -231,15 +231,19 @@ describe('GET /api/earnings/funnel 契约', () => {
       fileURLToPath(new URL('../src/routes/earnings-routes.ts', import.meta.url)),
       'utf8',
     )
-    const registerQ = /\(SELECT COUNT\(\*\) FROM users\) AS register_count/.test(src)
-    const activeQ = /\(SELECT COUNT\(DISTINCT user_id\) FROM llm_call_logs\) AS active_count/.test(
-      src,
+    const registerQ = src.includes(
+      'FROM users WHERE ${notInternalUserSql(sql`users.id`)}) AS register_count',
+    )
+    const activeQ = src.includes(
+      'FROM llm_call_logs WHERE true ${LIVE_INTERNAL_TEST_FILTER}) AS active_count',
     )
     const byokQ =
-      /\(SELECT COUNT\(DISTINCT user_id\) FROM llm_call_logs WHERE api_key_id IS NOT NULL[^)]*\) AS byok_count/.test(
-        src,
+      src.includes(
+        "FROM llm_call_logs WHERE api_key_id IS NOT NULL AND metadata->>'byokMode' = 'true' ${LIVE_INTERNAL_TEST_FILTER}) AS byok_count",
       )
-    const vipQ = /\(SELECT COUNT\(\*\) FROM users WHERE is_vip > 0\) AS vip_count/.test(src)
+    const vipQ = src.includes(
+      'FROM users WHERE is_vip > 0 AND ${notInternalUserSql(sql`users.id`)}) AS vip_count',
+    )
     expect({ registerQ, activeQ, byokQ, vipQ }).toEqual({
       registerQ: true,
       activeQ: true,

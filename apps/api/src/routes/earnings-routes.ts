@@ -30,6 +30,7 @@ import { dbRead } from '../db/index.js'
 import { requireAdmin } from '../plugins/require-permission.js'
 import { success, error, parseOrThrow } from '../utils/response.js'
 import { relayCostCentsColumnSql } from '../services/relay-cost.js'
+import { LIVE_INTERNAL_TEST_FILTER, notInternalUserSql } from '../services/external-business-scope.js'
 import {
   FREE_PROVIDER_PREFIXES,
   isFreeProviderModel as sharedIsFreeProviderModel,
@@ -175,6 +176,7 @@ export const earningsRoutes: FastifyPluginAsync = async (server) => {
         -- 而那种混入在条数与分面读数上全都"看起来正常"。
         WHERE api_key_id IS NOT NULL
           AND created_at >= ${yesterdayStartIso}
+          ${LIVE_INTERNAL_TEST_FILTER}
       `)
 
       const todayByokCents = Number(incomeRow?.today_byok ?? 0)
@@ -195,10 +197,10 @@ export const earningsRoutes: FastifyPluginAsync = async (server) => {
         total_count: string | null
       }>(sql`
         SELECT
-          (SELECT COUNT(*) FROM users WHERE created_at >= ${todayStartIso}) AS today_referral,
-          (SELECT COUNT(*) FROM users WHERE created_at >= ${yesterdayStartIso} AND created_at < ${yesterdayEndIso}) AS yesterday_referral,
-          (SELECT COUNT(*) FROM users WHERE is_vip > 0) AS paid_count,
-          (SELECT COUNT(*) FROM users) AS total_count
+          (SELECT COUNT(*) FROM users WHERE created_at >= ${todayStartIso} AND ${notInternalUserSql(sql`users.id`)}) AS today_referral,
+          (SELECT COUNT(*) FROM users WHERE created_at >= ${yesterdayStartIso} AND created_at < ${yesterdayEndIso} AND ${notInternalUserSql(sql`users.id`)}) AS yesterday_referral,
+          (SELECT COUNT(*) FROM users WHERE is_vip > 0 AND ${notInternalUserSql(sql`users.id`)}) AS paid_count,
+          (SELECT COUNT(*) FROM users WHERE ${notInternalUserSql(sql`users.id`)}) AS total_count
       `)
 
       const todayReferral = Number(funnelRow?.today_referral ?? 0)
@@ -260,6 +262,7 @@ export const earningsRoutes: FastifyPluginAsync = async (server) => {
         WHERE api_key_id IS NOT NULL
           AND metadata->>'byokMode' = 'true'
           AND created_at >= NOW() - MAKE_INTERVAL(days => ${days})
+          ${LIVE_INTERNAL_TEST_FILTER}
         GROUP BY 1
         ORDER BY 1 ASC
       `)
@@ -295,17 +298,19 @@ export const earningsRoutes: FastifyPluginAsync = async (server) => {
       // 1. free-model:在 llm_call_logs 中调用过免费 provider 的用户
       const where = buildFreeProviderWhereSql()
       const freeRows = await dbRead.execute<{ user_id: string }>(sql`
-        SELECT DISTINCT user_id FROM llm_call_logs WHERE ${where}
+        SELECT DISTINCT user_id FROM llm_call_logs
+        WHERE (${where}) ${LIVE_INTERNAL_TEST_FILTER}
       `)
 
       // 2. publish:配置过 publish_accounts 的用户
       const publishRows = await dbRead.execute<{ user_id: string }>(sql`
-        SELECT DISTINCT user_id FROM publish_accounts WHERE user_id IS NOT NULL
+        SELECT DISTINCT user_id FROM publish_accounts
+        WHERE user_id IS NOT NULL AND ${notInternalUserSql(sql`publish_accounts.user_id`)}
       `)
 
       // 3. direct:其他用户(总用户 - free-model - publish,避免重复)
       const [totalRow] = await dbRead.execute<{ total: string | null }>(sql`
-        SELECT COUNT(*) AS total FROM users
+        SELECT COUNT(*) AS total FROM users WHERE ${notInternalUserSql(sql`users.id`)}
       `)
       const totalCount = Number(totalRow?.total ?? 0)
 
@@ -343,11 +348,11 @@ export const earningsRoutes: FastifyPluginAsync = async (server) => {
         vip_count: string | null
       }>(sql`
         SELECT
-          (SELECT COUNT(*) FROM users) AS register_count,
-          (SELECT COUNT(DISTINCT user_id) FROM llm_call_logs) AS active_count,
+          (SELECT COUNT(*) FROM users WHERE ${notInternalUserSql(sql`users.id`)}) AS register_count,
+          (SELECT COUNT(DISTINCT user_id) FROM llm_call_logs WHERE true ${LIVE_INTERNAL_TEST_FILTER}) AS active_count,
           -- G-790 A3:漏斗里的 byok 阶段同样按内容键判类别 ⇒ 与独立判别条件同谓词。
-          (SELECT COUNT(DISTINCT user_id) FROM llm_call_logs WHERE api_key_id IS NOT NULL AND metadata->>'byokMode' = 'true') AS byok_count,
-          (SELECT COUNT(*) FROM users WHERE is_vip > 0) AS vip_count
+          (SELECT COUNT(DISTINCT user_id) FROM llm_call_logs WHERE api_key_id IS NOT NULL AND metadata->>'byokMode' = 'true' ${LIVE_INTERNAL_TEST_FILTER}) AS byok_count,
+          (SELECT COUNT(*) FROM users WHERE is_vip > 0 AND ${notInternalUserSql(sql`users.id`)}) AS vip_count
       `)
 
       const stats: ConversionStageStat[] = [
