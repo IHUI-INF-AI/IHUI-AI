@@ -5,6 +5,7 @@
 'use client'
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
+import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { formatWechatMonthDayTime } from './format-time'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -37,6 +38,7 @@ export default function ContactsPanel({
   backend: WechatBackend
   readOnly?: boolean
 }) {
+  const t = useTranslations('admin.wechatContactsPanel')
   const [query, setQuery] = React.useState('')
   const [contactId, setContactId] = React.useState<string | null>(null)
   const [remark, setRemark] = React.useState('')
@@ -85,18 +87,18 @@ export default function ContactsPanel({
     <div className="grid grid-cols-1 gap-3 min-[1100px]:grid-cols-[340px_1fr]">
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-body">联系人</CardTitle>
-          <CardDescription>入站发送者自动归档；备注、标签只存本地。</CardDescription>
+          <CardTitle className="text-body">{t('title')}</CardTitle>
+          <CardDescription>{t('desc')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-2">
           <div className="flex items-center gap-2">
             <Input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="搜昵称 / 备注 / 微信号"
+              placeholder={t('searchPlaceholder')}
             />
             <Button
-              aria-label="刷新联系人"
+              aria-label={t('refreshAria')}
               size="sm"
               variant="outline"
               onClick={() => void contactsQuery.refetch()}
@@ -107,8 +109,8 @@ export default function ContactsPanel({
           {backend === 'ilink' || readOnly ? (
             <p className="font-[weight:inherit] rounded-md bg-muted px-3 py-2 text-label text-muted-foreground">
               {readOnly
-                ? '截图 OCR 只读接入不提供平台联系人同步/删除；备注、标签与屏蔽只存本地，入站时自动归档。'
-                : 'iLink 官方通道不提供平台联系人同步/删除；备注、标签与屏蔽只存本地，入站时自动归档。'}
+                ? t('ocrOnly')
+                : t('ilinkOnly')}
             </p>
           ) : (
             <ContactPlatformActions
@@ -121,11 +123,11 @@ export default function ContactsPanel({
           {contactsQuery.isLoading ? (
             <div className="font-[weight:inherit] flex items-center gap-2 py-4 text-body text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" />
-              加载联系人…
+              {t('loading')}
             </div>
           ) : contacts.length === 0 ? (
             <p className="font-[weight:inherit] py-4 text-body text-muted-foreground">
-              暂无联系人。
+              {t('empty')}
             </p>
           ) : (
             <div className="max-h-[520px] space-y-1 overflow-y-auto pr-1">
@@ -144,12 +146,12 @@ export default function ContactsPanel({
                     </span>
                     {item.blocked ? (
                       <span className="ml-auto rounded-md bg-danger/10 px-1.5 py-0.5 text-size-badge text-danger">
-                        已屏蔽
+                        {t('blocked')}
                       </span>
                     ) : null}
                   </span>
                   <span className="font-[weight:inherit] mt-0.5 block truncate text-label text-muted-foreground">
-                    {item.platformUserId} · 最近 {formatWechatMonthDayTime(item.lastSeenAt, '从未')}
+                    {item.platformUserId} · {t('recent', { time: formatWechatMonthDayTime(item.lastSeenAt, t('never')) })}
                   </span>
                 </TapTarget>
               ))}
@@ -161,33 +163,33 @@ export default function ContactsPanel({
       <div className="space-y-3">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-body">联系人详情</CardTitle>
-            <CardDescription>备注会优先展示；标签用于后续筛选与群发分组。</CardDescription>
+            <CardTitle className="text-body">{t('detailTitle')}</CardTitle>
+            <CardDescription>{t('detailDesc')}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             {!selected ? (
               <p className="font-[weight:inherit] text-body text-muted-foreground">
-                先从左侧选择一位联系人。
+                {t('pickContact')}
               </p>
             ) : (
               <>
                 <div className="grid grid-cols-1 gap-3 min-[760px]:grid-cols-2">
                   <div className="space-y-1">
-                    <Label htmlFor="wechat-contact-remark">备注名</Label>
+                    <Label htmlFor="wechat-contact-remark">{t('remarkLabel')}</Label>
                     <Input
                       id="wechat-contact-remark"
                       value={remark}
                       onChange={(event) => setRemark(event.target.value)}
-                      placeholder="例如：A 客户-采购"
+                      placeholder={t('remarkPlaceholder')}
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label htmlFor="wechat-contact-tags">标签（逗号分隔）</Label>
+                    <Label htmlFor="wechat-contact-tags">{t('tagsLabel')}</Label>
                     <Input
                       id="wechat-contact-tags"
                       value={tags}
                       onChange={(event) => setTags(event.target.value)}
-                      placeholder="客户, 待跟进"
+                      placeholder={t('tagsPlaceholder')}
                     />
                   </div>
                 </div>
@@ -198,7 +200,7 @@ export default function ContactsPanel({
                     onCheckedChange={setBlocked}
                     size="sm"
                   />
-                  <Label htmlFor="wechat-contact-blocked">屏蔽此人（仅本地标记，不自动回复）</Label>
+                  <Label htmlFor="wechat-contact-blocked">{t('blockLabel')}</Label>
                 </div>
                 <div className="flex items-center gap-2">
                   <Button
@@ -210,24 +212,24 @@ export default function ContactsPanel({
                     ) : (
                       <Save className="mr-1 h-4 w-4" />
                     )}
-                    保存
+                    {t('save')}
                   </Button>
                   <span className="font-[weight:inherit] text-label text-muted-foreground">
-                    微信号：{selected.platformUserId}
+                    {t('wechatId', { id: selected.platformUserId })}
                   </span>
                 </div>
                 {saveMutation.isError ? (
                   <ErrorState
-                    message="保存失败"
-                    hint={toFriendlyOr(saveMutation.error, '未知错误')}
+                    message={t('saveFailed')}
+                    hint={toFriendlyOr(saveMutation.error, t('unknownError'))}
                     dense
                   />
                 ) : null}
                 {saveMutation.isSuccess ? (
                   <Alert
                     variant="success"
-                    title="已保存"
-                    description="备注/标签/屏蔽状态已落库。"
+                    title={t('saved')}
+                    description={t('savedDesc')}
                   />
                 ) : null}
               </>

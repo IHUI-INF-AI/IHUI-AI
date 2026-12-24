@@ -9769,6 +9769,33 @@
       "noItems": "暂无导入明细",
       "close": "关闭",
       "submit": "提交导入"
+    },
+    "wechatContactsPanel": {
+      "title": "联系人",
+      "desc": "入站发送者自动归档；备注、标签只存本地。",
+      "searchPlaceholder": "搜昵称 / 备注 / 微信号",
+      "refreshAria": "刷新联系人",
+      "ocrOnly": "截图 OCR 只读接入不提供平台联系人同步/删除；备注、标签与屏蔽只存本地，入站时自动归档。",
+      "ilinkOnly": "iLink 官方通道不提供平台联系人同步/删除；备注、标签与屏蔽只存本地，入站时自动归档。",
+      "loading": "加载联系人…",
+      "empty": "暂无联系人。",
+      "blocked": "已屏蔽",
+      "recent": "最近 {time}",
+      "never": "从未",
+      "detailTitle": "联系人详情",
+      "detailDesc": "备注会优先展示；标签用于后续筛选与群发分组。",
+      "pickContact": "先从左侧选择一位联系人。",
+      "remarkLabel": "备注名",
+      "remarkPlaceholder": "例如：A 客户-采购",
+      "tagsLabel": "标签（逗号分隔）",
+      "tagsPlaceholder": "客户, 待跟进",
+      "blockLabel": "屏蔽此人（仅本地标记，不自动回复）",
+      "save": "保存",
+      "wechatId": "微信号：{id}",
+      "saveFailed": "保存失败",
+      "unknownError": "未知错误",
+      "saved": "已保存",
+      "savedDesc": "备注/标签/屏蔽状态已落库。"
     }
   },
   "connectors": {
