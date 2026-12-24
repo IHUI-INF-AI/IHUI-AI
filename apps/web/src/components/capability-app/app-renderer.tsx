@@ -113,7 +113,6 @@ async function executeAction(
   values: Record<string, string>,
   deps: ActionDeps,
 ): Promise<void> {
-  const { t } = deps
   switch (action.type) {
     case 'navigate': {
       const target = interpolate(action.path, values)

@@ -842,7 +842,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
   }
   const applyBackgroundToAllSlides = () => {
     if (!active) return
-    const value = activeBackground
+    const value = activeBackground ?? null
     setBackgroundDrafts((prev) => {
       const next = { ...prev }
       for (const slide of slides) next[slide.key] = value
@@ -852,7 +852,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
   }
   const applyTransitionToAllSlides = () => {
     if (!active) return
-    const value = activeTransition
+    const value = activeTransition ?? null
     setTransitionDrafts((prev) => {
       const next = { ...prev }
       for (const slide of slides) next[slide.key] = value
@@ -4415,7 +4415,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                     <option value={selectedCellStyle.letterSpacingPt ?? 0}>
                                       {(selectedCellStyle.letterSpacingPt ?? 0) > 0
                                         ? t('spacingWide', {
-                                            value: selectedCellStyle.letterSpacingPt,
+                                            value: selectedCellStyle.letterSpacingPt ?? 0,
                                           })
                                         : t('spacingTight', {
                                             value: Math.abs(selectedCellStyle.letterSpacingPt ?? 0),
