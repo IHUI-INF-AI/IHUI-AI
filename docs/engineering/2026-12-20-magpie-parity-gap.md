@@ -3633,3 +3633,13 @@
 - **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` **3/3** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `openDrawer`、`api`、`source`/`export` 外壳动作与下载响应头，不新增后端接口。
 - **边界说明**：工具条 More 菜单中的重命名/复制/存储对话框/删除按钮与 Print 仍未接入界面；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
+
+### 第 493 批（2026-12-24）：外壳工具条 More 菜单（重命名/复制/存储与清理/删除）
+
+- **缺口与目标**：上游 Viewer Shell UI 的 More（⋯）菜单包含 Rename、Duplicate、Permissions & storage 对话框（含 DB/Assets 占用实时统计与 Clear 按钮）和 Delete；我方第 482–485 批已具备对应外壳动作，但工具条没有入口。
+- **实现**：
+  - `services/relay-magpie-artifacts-shell.ts`：工具条新增 `moreBtn`（⋯）与 `moreMenu` 弹出菜单，复用 `#vmenu` 弹出样式；菜单接入 `renameArtifact`（prompt 后调 `meta` 并同步标题）、`duplicateArtifact`（调 `duplicate` 后跳转新制品地址）、`openStorageDialog`（新增 `#storage` 对话框，调 `stats` 展示版本/文件/数据库文档/资产占用并提供 `clearDb`/`clearAssets` 调 `clear` 后刷新统计）、`deleteArtifactUi`（确认后调 `delete` 并返回 `/a/`）。
+  - `tests/relay-magpie-artifacts-shell-tools.test.ts`：断言 `moreBtn`/`moreMenu`/`storage` 控件与四个处理函数、`Permissions & storage` 文案存在。
+- **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` **3/3** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `meta`/`duplicate`/`stats`/`clear`/`delete` 外壳动作、`.dlgCard` 对话框样式与 `fmtBytes` 字节格式化，不新增后端接口。
+- **边界说明**：Permissions & storage 对话框目前未包含邀请/评论访问权限开关（仍在分享流程中）；工具条 Print 与 Find in page 未接入；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。

@@ -1892,6 +1892,8 @@ export interface DocxEditorParagraph extends ParagraphBuilderItem {
   readonly spaceAfter?: number
   /** 首行缩进（字符数）。 */
   readonly firstLineIndent?: number
+  /** 段落前是否插入分页符（段前分页）。 */
+  readonly pageBreakBefore?: boolean
 }
 
 /** 把 CSS 颜色（#rgb / #rrggbb / rgb() / rgba()）规整成大写六位十六进制。 */
@@ -2785,6 +2787,7 @@ export async function extractDocxEditorSeed(data: Uint8Array): Promise<{
       if (firstLineChars && Number(firstLineChars) > 0) {
         styleParts.push(`text-indent:${Number(firstLineChars) / 100}em`)
       }
+      if (/<w:pageBreakBefore\b/.test(pPr)) styleParts.push('break-before:page')
 
       let inner = ''
       DOCX_RUN_RE.lastIndex = 0
@@ -3037,6 +3040,10 @@ export function parseEditorHtmlToParagraphs(html: string): DocxEditorParagraph[]
       spaceBefore: parseLengthPt(blockStyle.marginTop),
       spaceAfter: parseLengthPt(blockStyle.marginBottom),
       firstLineIndent: parseIndentChars(blockStyle.textIndent),
+      pageBreakBefore:
+        blockStyle.breakBefore === 'page' || el.getAttribute('data-page-break-before') === 'true'
+          ? true
+          : undefined,
     })
   }
 
@@ -3140,6 +3147,15 @@ function serializeWordAttrs(attrs: Record<string, string>): string {
 /** 把段落级 spacing / ind 覆盖进 pPr；模板里其它既有属性保留。 */
 function applyParagraphLayout(pPr: string, paragraph: DocxEditorParagraph): string {
   let next = pPr
+  if (paragraph.pageBreakBefore) {
+    if (!/<w:pageBreakBefore\b/.test(next)) {
+      next = next
+        ? next.replace(/^<w:pPr(?:\s[^>]*)?>/, '$&<w:pageBreakBefore/>')
+        : '<w:pPr><w:pageBreakBefore/></w:pPr>'
+    }
+  } else {
+    next = next.replace(/<w:pageBreakBefore\b[^>]*\/>/g, '')
+  }
   const currentSpacing = /<w:spacing\b([^>]*)\/>/.exec(next)?.[1] ?? ''
   const spacing = parseWordAttrs(currentSpacing)
   let spacingChanged = false
