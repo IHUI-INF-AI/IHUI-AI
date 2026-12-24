@@ -10676,6 +10676,26 @@
       "loadingPresets": "正在读取插件内置提示词预设…",
       "saveConfig": "保存配置",
       "saveHint": "保存后经中间件 ctx.options 下发"
+    },
+    "magpieUsageRequestRow": {
+      "success": "成功",
+      "failed": "失败",
+      "skipped": "跳过",
+      "unknown": "未知",
+      "source": "来源 {provider}",
+      "account": "账号 {account}",
+      "queued": "排队 {ms} ms",
+      "usage": "{input} 入 / {output} 出 · 共 {total} token",
+      "ttft": "首字 {ms} ms",
+      "purpose": "用途 {purpose}",
+      "sentModel": "实际发送 {model}",
+      "status": "状态 {status}",
+      "error": "错误 {err}",
+      "attempts": "逐次尝试（{count}）",
+      "attemptsMissing": "共尝试 {count} 次，日志未记录逐次明细。",
+      "retry": "重试 · 共 {count} 次",
+      "reported": "上报",
+      "sessionDirect": "会话直读"
     }
   },
   "connectors": {

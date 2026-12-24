@@ -10706,6 +10706,26 @@
       "loadingPresets": "プラグイン組み込みのプロンプトプリセットを読み込み中…",
       "saveConfig": "設定を保存",
       "saveHint": "保存後、ミドルウェアの ctx.options 経由で配信されます"
+    },
+    "magpieUsageRequestRow": {
+      "success": "成功",
+      "failed": "失敗",
+      "skipped": "スキップ",
+      "unknown": "不明",
+      "source": "送信元 {provider}",
+      "account": "アカウント {account}",
+      "queued": "待機 {ms} ms",
+      "usage": "{input} 入力 / {output} 出力 · 合計 {total} token",
+      "ttft": "初回出力 {ms} ms",
+      "purpose": "用途 {purpose}",
+      "sentModel": "実際の送信 {model}",
+      "status": "状態 {status}",
+      "error": "エラー {err}",
+      "attempts": "各回の試行（{count}）",
+      "attemptsMissing": "合計 {count} 回試行しましたが、ログに各回の詳細はありません。",
+      "retry": "再試行 · 合計 {count} 回",
+      "reported": "報告",
+      "sessionDirect": "セッション直読"
     }
   },
   "connectors": {

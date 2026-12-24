@@ -10676,6 +10676,26 @@
       "loadingPresets": "正在讀取外掛內建提示詞預設…",
       "saveConfig": "儲存設定",
       "saveHint": "儲存後經中介層 ctx.options 下發"
+    },
+    "magpieUsageRequestRow": {
+      "success": "成功",
+      "failed": "失敗",
+      "skipped": "略過",
+      "unknown": "未知",
+      "source": "來源 {provider}",
+      "account": "帳號 {account}",
+      "queued": "排隊 {ms} ms",
+      "usage": "{input} 入 / {output} 出 · 共 {total} token",
+      "ttft": "首字 {ms} ms",
+      "purpose": "用途 {purpose}",
+      "sentModel": "實際傳送 {model}",
+      "status": "狀態 {status}",
+      "error": "錯誤 {err}",
+      "attempts": "逐次嘗試（{count}）",
+      "attemptsMissing": "共嘗試 {count} 次，日誌未記錄逐次明細。",
+      "retry": "重試 · 共 {count} 次",
+      "reported": "回報",
+      "sessionDirect": "工作階段直讀"
     }
   },
   "connectors": {

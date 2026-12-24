@@ -10676,6 +10676,26 @@
       "loadingPresets": "Loading built-in plugin prompt presets…",
       "saveConfig": "Save configuration",
       "saveHint": "Delivered to middleware ctx.options after saving"
+    },
+    "magpieUsageRequestRow": {
+      "success": "Success",
+      "failed": "Failed",
+      "skipped": "Skipped",
+      "unknown": "Unknown",
+      "source": "Source {provider}",
+      "account": "Account {account}",
+      "queued": "Queued {ms} ms",
+      "usage": "{input} in / {output} out · {total} token total",
+      "ttft": "First token {ms} ms",
+      "purpose": "Purpose {purpose}",
+      "sentModel": "Sent as {model}",
+      "status": "Status {status}",
+      "error": "Error {err}",
+      "attempts": "Attempts ({count})",
+      "attemptsMissing": "{count} attempts in total; the log has no per-attempt details.",
+      "retry": "Retried · {count} total",
+      "reported": "Reported",
+      "sessionDirect": "Session read"
     }
   },
   "connectors": {
