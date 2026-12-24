@@ -50,6 +50,7 @@ interface TreeNodeProps {
 }
 
 function TreeNode({ name, value, depth }: TreeNodeProps) {
+  const t = useTranslations('mcp')
   const [expanded, setExpanded] = React.useState(depth < 2)
   const type = getTypeLabel(value)
   const isContainer = type === 'object' || type === 'array'
@@ -65,7 +66,7 @@ function TreeNode({ name, value, depth }: TreeNodeProps) {
       <div className="flex items-center gap-1 py-0.5">
         {isContainer ? (
           <button
-            aria-label={expanded ? '收起节点' : '展开节点'}
+            aria-label={expanded ? t('collapseNode') : t('expandNode')}
             aria-expanded={expanded}
             type="button"
             onClick={() => setExpanded((p) => !p)}

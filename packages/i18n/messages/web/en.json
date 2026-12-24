@@ -12437,7 +12437,9 @@
         }
       }
     },
-    "title": "AI World"
+    "title": "AI World",
+    "loadMore": "Load more",
+    "loadFailed": "Failed to load"
   },
   "aiWorldCreatePage": {
     "back": "Back",
@@ -19932,7 +19934,11 @@
       "statusClosed": "Closed",
       "statusExited": "Exited",
       "title": "Terminal Sessions"
-    }
+    },
+    "pathOutOfBounds": "Path is out of bounds",
+    "timelineNoCommitMessage": "No commit message",
+    "timelineLoadFailed": "Failed to load Git history",
+    "statusCheckPassed": "Checks passed"
   },
   "imageGenPage": {
     "download": "Download",
@@ -21300,7 +21306,8 @@
       "title": "Start by role",
       "titleEn": "START BY ROLE",
       "subtitle": "Not sure where to start? Pick your role and jump straight to the features you'll use most."
-    }
+    },
+    "previewBanner": "Draft preview mode — this is an admin draft preview; production is unchanged"
   },
   "mcp": {
     "addServer": "Add external tool",
@@ -21365,7 +21372,9 @@
     "appResourceNoHtml": "This resource has no renderable HTML body",
     "appUnknownMethod": "Unknown method: {method}",
     "appHostNoServer": "This host has no server ownership and cannot proxy outbound requests",
-    "appToolCallMissingName": "tools/call is missing name"
+    "appToolCallMissingName": "tools/call is missing name",
+    "collapseNode": "Collapse node",
+    "expandNode": "Expand node"
   },
   "mcpStore": {
     "title": "Tool extensions",
@@ -25722,7 +25731,9 @@
       "invalid": "Please enter a valid IP address",
       "loadFailed": "Failed to load IP whitelist",
       "placeholder": "Enter IP address",
-      "title": "IP Whitelist"
+      "title": "IP Whitelist",
+      "addAria": "Add IP allowlist entry",
+      "removeAria": "Remove IP allowlist entry"
     },
     "labels": {
       "notificationSound": "Notice",
@@ -33220,7 +33231,8 @@
     "maintRestore": "Restore",
     "maintDelete": "Delete",
     "maintClose": "Close",
-    "localSession": "local session"
+    "localSession": "local session",
+    "taskPanelLoading": "Loading task panel…"
   },
   "appUpdate": {
     "gateQuitFailed": "Failed to quit",

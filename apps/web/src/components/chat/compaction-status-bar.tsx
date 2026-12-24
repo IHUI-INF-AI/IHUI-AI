@@ -149,7 +149,7 @@ export function CompactionStatusBar() {
         {!isCompacting && (
           <span className="text-muted-foreground">
             {compactionStatus.tokensBefore} → {compactionStatus.tokensAfter} tokens
-            {omittedCount > 0 ? ` (压缩 ${omittedCount} 条历史为摘要)` : ''}
+            {omittedCount > 0 ? ` ${t('compaction.omittedHistory', { count: omittedCount })}` : ''}
           </span>
         )}
 

@@ -11,10 +11,15 @@ import { ChevronDown, ListChecks } from 'lucide-react'
 
 import type { TaskPanelAccount } from './WorkbuddyTaskExpanded'
 
+function TaskPanelLoading() {
+  const t = useTranslations('checkinAssistant')
+  return <div className="px-4 py-3 text-label text-muted-foreground">{t('taskPanelLoading')}</div>
+}
+
 const WorkbuddyTaskExpanded = dynamic(
   () => import('./WorkbuddyTaskExpanded').then((m) => m.WorkbuddyTaskExpanded),
   {
-    loading: () => <div className="px-4 py-3 text-label text-muted-foreground">加载任务面板…</div>,
+    loading: () => <TaskPanelLoading />,
   },
 )
 

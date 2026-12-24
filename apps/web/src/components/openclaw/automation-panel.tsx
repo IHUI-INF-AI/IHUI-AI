@@ -166,7 +166,7 @@ function CronSection({ items }: { items: CronJobItem[] }) {
                   </span>
                 )}
                 <RowDeleteButton
-                  aria-label="删除定时任务"
+                  aria-label={t('confirmDeleteCron')}
                   variant="outline"
                   size="sm"
                   onClick={async () => {
@@ -312,7 +312,7 @@ function WebhookSection({ items }: { items: WebhookItem[] }) {
                   </p>
                 </div>
                 <RowDeleteButton
-                  aria-label="删除 Webhook"
+                  aria-label={t('confirmDeleteWebhook')}
                   variant="outline"
                   size="sm"
                   onClick={async () => {
@@ -448,7 +448,7 @@ function HookSection({ items }: { items: HookItem[] }) {
                   </p>
                 </div>
                 <RowDeleteButton
-                  aria-label="删除钩子"
+                  aria-label={t('confirmDeleteHook')}
                   variant="outline"
                   size="sm"
                   onClick={async () => {

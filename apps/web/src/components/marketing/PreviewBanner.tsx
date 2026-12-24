@@ -8,6 +8,7 @@ import * as React from 'react'
 import { Eye } from 'lucide-react'
 import { FloatingBanner } from '@/components/layout/FloatingBanner'
 import { useIsPreviewDraft } from '@/hooks/use-home-schema'
+import { useTranslations } from 'next-intl'
 
 /**
  * 草稿预览模式提示条(P3-4.6)。
@@ -17,6 +18,7 @@ import { useIsPreviewDraft } from '@/hooks/use-home-schema'
  * 非预览模式时不渲染任何内容。
  */
 export function PreviewBanner(): React.ReactElement | null {
+  const t = useTranslations('marketing')
   const isPreviewDraft = useIsPreviewDraft()
   if (!isPreviewDraft) return null
   return (
@@ -26,7 +28,7 @@ export function PreviewBanner(): React.ReactElement | null {
         style={{ color: 'var(--color-warning-text)' }}
         aria-hidden
       />
-      <span className="flex-1">草稿预览模式 — 此为 admin 草稿预览,生产环境未变化</span>
+      <span className="flex-1">{t('previewBanner')}</span>
     </FloatingBanner>
   )
 }
