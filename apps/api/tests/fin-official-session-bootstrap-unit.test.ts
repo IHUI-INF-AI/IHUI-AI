@@ -5,7 +5,9 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import {
+  describeDesktopOpenFailure,
   ensureTaxPageLoggedIn,
+  openTaxPortalTarget,
   seedVaultSessionIntoTaxPage,
   selectVaultLocalStorage,
   selectVaultTaxCookies,
@@ -257,6 +259,137 @@ describe('vaultSessionAvailability', () => {
         },
       }),
     ).resolves.toEqual({ hasSession: false, state: null })
+  })
+})
+
+describe('桌面端自动打开税局页面', () => {
+  it('已有税局页面时不派发导航', async () => {
+    const openPage = vi.fn(async () => ({ success: true }))
+    const findTarget = vi.fn(async () => ({ url: TAX_HOME_URL }))
+    const result = await openTaxPortalTarget({
+      userId: 'user-1',
+      initialTarget: { url: TAX_HOME_URL },
+      findTarget,
+      openPage,
+    })
+    expect(result).toEqual({
+      target: { url: TAX_HOME_URL },
+      opened: false,
+      attempted: false,
+      failureReason: null,
+    })
+    expect(openPage).not.toHaveBeenCalled()
+    expect(findTarget).not.toHaveBeenCalled()
+  })
+
+  it('缺少用户身份时不派发导航', async () => {
+    const openPage = vi.fn(async () => ({ success: true }))
+    const result = await openTaxPortalTarget({
+      initialTarget: null,
+      findTarget: async () => null,
+      openPage,
+    })
+    expect(result).toEqual({
+      target: null,
+      opened: false,
+      attempted: false,
+      failureReason: null,
+    })
+    expect(openPage).not.toHaveBeenCalled()
+  })
+
+  it('无页面时派发 navigate 并轮询等待税局目标出现', async () => {
+    const openPage = vi.fn(async (uid: string) => {
+      expect(uid).toBe('user-1')
+      return { success: true }
+    })
+    const findTarget = vi
+      .fn<() => Promise<{ url: string } | null>>()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ url: TAX_HOME_URL })
+    const sleep = vi.fn(async () => {})
+    const result = await openTaxPortalTarget({
+      userId: 'user-1',
+      initialTarget: null,
+      findTarget,
+      openPage,
+      sleep,
+      pollAttempts: 4,
+      pollIntervalMs: 50,
+    })
+    expect(result).toEqual({
+      target: { url: TAX_HOME_URL },
+      opened: true,
+      attempted: true,
+      failureReason: null,
+    })
+    expect(openPage).toHaveBeenCalledTimes(1)
+    expect(findTarget).toHaveBeenCalledTimes(2)
+    expect(sleep).toHaveBeenCalledTimes(1)
+  })
+
+  it('桌面端未连接时返回业务中文原因且不再轮询', async () => {
+    const openPage = vi.fn(async () => ({
+      success: false,
+      errorCode: 'TARGET_NOT_CONNECTED',
+      error: '桌面端内置浏览器未连接',
+    }))
+    const findTarget = vi.fn(async () => null)
+    const result = await openTaxPortalTarget({
+      userId: 'user-1',
+      initialTarget: null,
+      findTarget,
+      openPage,
+      sleep: async () => {},
+    })
+    expect(result).toMatchObject({
+      target: null,
+      opened: false,
+      attempted: true,
+      failureReason: '桌面端内置浏览器未连接',
+    })
+    expect(findTarget).not.toHaveBeenCalled()
+    expect(describeDesktopOpenFailure('UNSUPPORTED_ACTION')).toBe('桌面端版本过旧，不支持自动导航')
+    expect(describeDesktopOpenFailure('SOMETHING_ELSE')).toBe('自动打开税局页面失败')
+  })
+
+  it('派发成功但始终未出现税局页面时返回明确原因', async () => {
+    const findTarget = vi.fn(async () => null)
+    const sleep = vi.fn(async () => {})
+    const result = await openTaxPortalTarget({
+      userId: 'user-1',
+      initialTarget: null,
+      findTarget,
+      openPage: async () => ({ success: true }),
+      sleep,
+      pollAttempts: 3,
+      pollIntervalMs: 50,
+    })
+    expect(result).toMatchObject({
+      target: null,
+      opened: true,
+      attempted: true,
+      failureReason: '已发送打开指令但未发现电子税务局页面',
+    })
+    expect(findTarget).toHaveBeenCalledTimes(3)
+    expect(sleep).toHaveBeenCalledTimes(2)
+  })
+
+  it('派发抛错时返回失败原因而不向上抛出', async () => {
+    const result = await openTaxPortalTarget({
+      userId: 'user-1',
+      initialTarget: null,
+      findTarget: async () => null,
+      openPage: async () => {
+        throw new Error('wsclosed')
+      },
+    })
+    expect(result).toMatchObject({
+      target: null,
+      opened: false,
+      attempted: true,
+      failureReason: '自动打开税局页面失败',
+    })
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
