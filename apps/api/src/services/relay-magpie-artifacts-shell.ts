@@ -1840,6 +1840,7 @@ function roomSendFromPage(d){
   }).catch(function(e){fail({code:"unavailable",message:(e&&e.message)||String(e)})});
 }
 var callSess=null,callBarEl=document.getElementById("callBar"),callWhatEl=document.getElementById("callWhat"),callMuteEl=document.getElementById("callMute"),callEndEl=document.getElementById("callEnd"),callAudio=null;
+var callWs=null,callWsReady=false,callWsMic=null,callWsTimer=null;
 var CALL_OPTS=["prompt","opening","voice","language","speed","model","replies","tools","noTools","history","timeZone","redial"];
 function callAPI(body){
   return fetch(S.api+"/_api/call",{
@@ -1868,8 +1869,150 @@ function callMicStopRec(){
 function callMicStopAll(){
   callMic.opening=false;
   callMicStopRec();
+  if(typeof callWsStopMic==="function")callWsStopMic();
   if(callMic.stream){try{callMic.stream.getTracks().forEach(function(t){t.stop()})}catch(_){}callMic.stream=null}
   if(callMic.actx){try{callMic.actx.close()}catch(_){}callMic.actx=null}
+}
+function callWsStopMic(){
+  var m=callWsMic;if(!m)return;
+  callWsMic=null;
+  if(m.proc){m.proc.onaudioprocess=null;try{m.proc.disconnect()}catch(_){}}
+  if(m.src){try{m.src.disconnect()}catch(_){}}
+  if(m.actx){try{m.actx.close()}catch(_){}}
+  if(m.stream){try{m.stream.getTracks().forEach(function(t){t.stop()})}catch(_){}}
+}
+function callWsSend(obj){
+  if(callWs&&callWs.readyState===1){try{callWs.send(JSON.stringify(obj));return true}catch(_){}}
+  return false;
+}
+function callWsClose(){
+  if(callWsTimer){clearTimeout(callWsTimer);callWsTimer=null}
+  var w=callWs;callWs=null;callWsReady=false;
+  callWsStopMic();
+  if(callSess)callSess.ws=false;
+  if(w){w.onopen=w.onmessage=w.onerror=w.onclose=null;try{w.close()}catch(_){}}
+}
+function callWsMicStart(){
+  if(callWsMic||!callWsReady||!callMicWanted())return;
+  var md=typeof navigator!=="undefined"?navigator.mediaDevices:null;
+  var AC=window.AudioContext||window.webkitAudioContext;
+  if(!md||!md.getUserMedia||!AC)return;
+  var pending={stream:null};
+  callWsMic=pending;
+  md.getUserMedia({audio:true}).then(function(st){
+    if(callWsMic!==pending){try{st.getTracks().forEach(function(t){t.stop()})}catch(_){};return}
+    pending.stream=st;
+    try{st.getAudioTracks().forEach(function(tr){
+      if(!tr||typeof tr.addEventListener!=="function")return;
+      tr.addEventListener("ended",function(){if(callWsMic===pending)callMicFail("the microphone went away","unavailable")},{once:true});
+    })}catch(_){}
+    var ac,src,proc;
+    try{
+      ac=new AC();src=ac.createMediaStreamSource(st);
+      proc=typeof ac.createScriptProcessor==="function"?ac.createScriptProcessor(4096,1,1):null;
+      if(!proc)throw new Error("no audio processor");
+    }catch(e){
+      try{if(ac)ac.close()}catch(_){}
+      if(callWsMic===pending){callWsMic=null;try{st.getTracks().forEach(function(t){t.stop()})}catch(_){}}
+      callMicFail("microphone audio is unavailable","unavailable");
+      return;
+    }
+    pending.actx=ac;pending.src=src;pending.proc=proc;
+    var sr=ac.sampleRate||48000;
+    proc.onaudioprocess=function(ev){
+      if(callWsMic!==pending||!callWs||callWs.readyState!==1||!callSess||!callMicWanted())return;
+      var inp=ev.inputBuffer.getChannelData(0),ratio=sr/24000,n=Math.max(1,Math.round(inp.length/ratio)),out=new Int16Array(n);
+      for(var i=0;i<n;i++){
+        var pos=i*ratio,idx=Math.floor(pos),frac=pos-idx,s=inp[idx]||0;
+        if(idx+1<inp.length)s=s+(inp[idx+1]-s)*frac;
+        s=Math.max(-1,Math.min(1,s));
+        out[i]=s<0?s*32768:s*32767;
+      }
+      try{callWs.send(out.buffer)}catch(_){}
+    };
+    try{
+      src.connect(proc);
+      var sink=typeof ac.createGain==="function"?ac.createGain():null;
+      if(sink){sink.gain.value=0;proc.connect(sink);sink.connect(ac.destination)}
+    }catch(e){
+      if(callWsMic===pending){callWsMic=null;try{ac.close()}catch(_){};try{st.getTracks().forEach(function(t){t.stop()})}catch(_){}}
+      callMicFail("microphone audio is unavailable","unavailable");
+    }
+  },function(e){
+    if(callWsMic===pending)callWsMic=null;
+    callMicFail("microphone access was refused"+(e&&e.message?": "+e.message:""),"not_granted");
+  });
+}
+function callWsHandle(ev){
+  if(!ev||!callSess)return;
+  var t=ev.type;
+  if(t==="attached"||t==="started"){
+    if(callWsTimer){clearTimeout(callWsTimer);callWsTimer=null}
+    callSess.wsPending=false;callSess.ws=true;callSess.wsMode=ev.mode||"pipeline";callWsReady=true;
+    try{callMicStopAll();callMicSync()}catch(_){}
+    return;
+  }
+  if(t==="state"){if(ev.state)setCallState(ev.state,ev.reason||"");return}
+  if(t==="user"){emitCallEv({type:"user",text:ev.text||""});return}
+  if(t==="tool"){emitCallEv({type:"tool",id:ev.id,name:ev.name,input:ev.input});return}
+  if(t==="replyText"){
+    emitCallEv({type:"replyText",text:ev.text||""});
+    emitCallEv({type:"reply",text:ev.text||""});
+    return;
+  }
+  if(t==="audio"){
+    if(ev.audioBase64&&typeof Audio==="function"){
+      stopCallAudio();setCallState("speaking");
+      var au=new Audio("data:"+(ev.audioMime||"audio/mpeg")+";base64,"+ev.audioBase64);
+      au.playbackRate=callSess&&callSess.speed||1;callAudio=au;
+      au.onended=au.onerror=function(){
+        if(callAudio===au)callAudio=null;
+        if(callSess)setCallState("listening");
+      };
+      try{au.play().catch(function(){if(callSess)setCallState("listening")})}catch(e){if(callSess)setCallState("listening")}
+    }
+    return;
+  }
+  if(t==="error"){
+    emitCallEv({type:"error",code:ev.code||"unavailable",message:ev.message||"voice call error"});
+    if((ev.code==="ended"||!callWsReady)&&callWs){try{callWs.close()}catch(_){}}
+    return;
+  }
+  if(t==="ended"){endCallSess("ended");return}
+}
+function callWsOpen(){
+  if(!callSess||!callSess.id)return;
+  if(typeof WebSocket==="undefined"){callSess.wsPending=false;callSess.wsFailed=true;return}
+  var proto=location.protocol==="https:"?"wss:":"ws:";
+  var url=proto+"//"+location.host+S.api+"/_api/call/ws?t="+encodeURIComponent(S.token)+"&version="+(shown||0);
+  var ws;try{ws=new WebSocket(url)}catch(_){callSess.wsPending=false;callSess.wsFailed=true;return}
+  callWs=ws;callWsReady=false;callSess.wsPending=true;callSess.wsFailed=false;
+  try{ws.binaryType="arraybuffer"}catch(_){}
+  if(callWsTimer){clearTimeout(callWsTimer);callWsTimer=null}
+  callWsTimer=setTimeout(function(){
+    if(callWs===ws&&callSess&&callSess.wsPending){try{ws.close()}catch(_){}}
+  },2500);
+  ws.onopen=function(){
+    if(callWs!==ws)return;
+    callWsSend({type:"attach",callId:callSess&&callSess.id||""});
+  };
+  ws.onmessage=function(e){
+    if(callWs!==ws||!callSess)return;
+    var ev;try{ev=JSON.parse(String(e.data))}catch(_){return}
+    callWsHandle(ev);
+  };
+  ws.onerror=function(){};
+  ws.onclose=function(){
+    if(callWs!==ws)return;
+    if(callWsTimer){clearTimeout(callWsTimer);callWsTimer=null}
+    callWs=null;callWsReady=false;callWsStopMic();
+    if(callSess){
+      callSess.ws=false;
+      if(callSess.wsPending){callSess.wsPending=false;callSess.wsFailed=true}
+      emitCallEv({type:"switch",mode:"pipeline",reason:"ws_closed"});
+      if(callMicWanted())try{callMicSync()}catch(_){}
+    }
+  };
 }
 function callMicWanted(){
   return !!(S.call&&callSess&&callSess.id&&!callSess.muted&&!callSess.held&&callSess.state==="listening");
@@ -1883,6 +2026,7 @@ function sendCallTurn(text,note){
   if(!callSess||!callSess.id)return Promise.resolve({error:{code:"ended",message:"no active call"}});
   var pf=callSess.pendingFrame;callSess.pendingFrame=null;
   setCallState("thinking");
+  if(callWsReady&&callWsSend({type:note?"note":"type",text:String(text||""),frameBase64:pf&&pf.data||"",frameMime:pf&&pf.mime||""}))return Promise.resolve({});
   return callAPI({op:"turn",callId:callSess.id,text:String(text||""),note:!!note,frameBase64:pf&&pf.data||"",frameMime:pf&&pf.mime||""}).then(function(j){
     if(j&&j.error){if(callSess)setCallState("listening");return j}
     if(!note&&callSess)deliverCallReply(j);
@@ -1959,9 +2103,13 @@ function callMicStartRec(){
 function callMicSync(){
   if(!callMicWanted()){
     callMicStopRec();
+    callWsStopMic();
     if(!callSess||callSess.muted||callSess.held)callMicStopAll();
     return;
   }
+  if(callSess&&callSess.wsPending)return;
+  if(callWsReady){callMicStopRec();callWsMicStart();return}
+  callWsStopMic();
   if(callMic.rec||callMic.opening)return;
   if(callMic.stream){callMicStartRec();return}
   var md=typeof navigator!=="undefined"?navigator.mediaDevices:null;
@@ -2024,6 +2172,7 @@ function deliverCallReply(j){
   if(callSess&&!(Array.isArray(j.toolCalls)&&j.toolCalls.length))setCallState("listening");
 }
 function endCallSess(reason){
+  callWsClose();
   callMicStopAll();
   stopCallAudio();
   var prev=callSess;
@@ -2051,8 +2200,10 @@ function handleCallRPC(d){
         if(!callSess)return done(null,{code:"ended",message:"call ended"});
         callSess.id=j.callId;
         callSess.canShare=!!j.canShare;
+        callSess.wsPending=true;
         setCallState("listening");
         deliverCallReply(j);
+        callWsOpen();
         done({callId:j.callId});
       },function(e){endCallSess("unavailable");done(null,{code:"unavailable",message:(e&&e.message)||String(e)})});
       break;
@@ -2060,6 +2211,7 @@ function handleCallRPC(d){
       endCallSess("ended").then(function(){done(undefined)},function(){done(undefined)});
       break;
     case "interrupt":
+      if(callWsReady)callWsSend({type:"interrupt"});
       stopCallAudio();
       if(callSess)setCallState("listening");
       done(undefined);
@@ -2069,10 +2221,12 @@ function handleCallRPC(d){
       done(!!(callSess&&callSess.muted));
       break;
     case "holdTurn":
+      if(callWsReady)callWsSend({type:"holdTurn"});
       if(callSess){callSess.held=true;callMicStopAll();drawCallBar()}
       done(undefined);
       break;
     case "endTurn":
+      if(callWsReady)callWsSend({type:"endTurn"});
       if(callSess){callSess.held=false;callMicSync();drawCallBar()}
       done(undefined);
       break;
@@ -2085,6 +2239,7 @@ function handleCallRPC(d){
       break;
     case "frame":
       if(callSess)callSess.pendingFrame=args[0]||null;
+      if(callWsReady&&args[0])callWsSend({type:"frame",frameBase64:args[0].data||args[0].frameBase64||"",frameMime:args[0].mime||args[0].frameMime||"image/jpeg"});
       done(undefined);
       break;
     case "type":
@@ -2098,6 +2253,7 @@ function handleCallRPC(d){
     case "toolResult":
       if(!callSess||!callSess.id)return done(undefined);
       setCallState("thinking");
+      if(callWsReady&&callWsSend({type:"toolResult",results:[args[0]]})){done(undefined);break}
       callAPI({op:"toolResult",callId:callSess.id,results:[args[0]]}).then(function(j){
         if(j&&!j.error)deliverCallReply(j);
         else if(callSess)setCallState("listening");

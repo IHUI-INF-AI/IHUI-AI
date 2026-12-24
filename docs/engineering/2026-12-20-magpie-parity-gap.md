@@ -4006,3 +4006,27 @@
 - **验证读数**：`relay-magpie-artifacts-endpoints.test.ts` 6/6 通过；隔离 TypeScript `[api] TOTAL_DIAGS 55 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `matchEndpointPath`/端点声明校验、`invokeArtifactEndpoint` 单一执行入口和本地/分享/MCP 三条调用链；未新增接口或第二套端点执行器。
 - **边界说明**：只校验 `application/json` 与 `application/*+json` 的 `requestBody` schema，表单/二进制请求体不按 JSON schema 校验；外部 `$ref`、`format` 语义校验（如邮箱格式）与循环 `$ref` 不做拒绝；未做真实浏览器页面调用验收，生产独立服务器尚未部署本批。
+### 第 526 批（2026-12-25）：通话 WebSocket 管线 `/a/{ref}/_api/call/ws` 与页面外壳接入
+
+- **缺口与目标**：上游通话页面的语音走一条 WebSocket 管线（麦克风 PCM 字节流上行、语音活动切句、识别后进入制品模型回合、回复文本与音频回推、可打断/持麦/收麦/类型输入）；本仓此前只有 HTTP 回合接口，页面外壳靠 MediaRecorder 加轮询式 HTTP 听写，缺少长连接实时管线。
+- **实现**：
+  - 新增 `relay-magpie-artifacts-call-ws.ts`：导出 `attachArtifactCallSocket`/`resetArtifactCallSockets`/`CallWsSocket`/`CallWsRequest`。复用 `verifyArtifactShellToken`、`readArtifactMeta`、`startCall/attachCall/turnCall/endCall/configCall/holdTurnCall/endTurnCall/toolResultCall` 与 `transcribeWithGemini`。一条通话只允许一条语音 socket（重复 `start`/`attach` 得 `busy` + 4409）；坏令牌 `error` + 4403，无产物 4404；产物被删 close 4001，满 1 小时 close 4001。令牌从 query `t` 或 `x-magpie-token` 头取，版本需声明 `call` 能力；调用方必须来自回环地址（与 HTTP 通话入口一致）。
+  - 协议：`start`/`attach` 建连回 `started`/`attached`（`canShare`/`mode:'pipeline'`/`micRate:24000`），`ping`/`pong`，`share`/`frame`（缓存 `pendingFrame` 回 `frame-ack`，上限 8 MiB），`config`/`config-ok`，`holdTurn`/`endTurn`/`interrupt`/`cancel`/`bargeIn`/`commit`/`type`/`text`/`note`/`toolResult`/`end`；未知 type 回 `invalid_argument`。二进制帧按 24 kHz 单声道 PCM16LE 处理，20ms 帧能量 VAD（预录 6 帧、静音 600ms、单段最长 6s、缓存上限 1 MiB），`commit` 立即切句；切句前校验听写能力，包 44 字节 RIFF/WAVE 头后送 `transcribeWithGemini`（默认 `RELAY_MAGPIE_DICTATION_MODEL` 或 `gemini-transcribe-1`），再把识别文本交给 `turnCall`，事件顺序为 `state thinking` → `user` → `tool` → `replyText`/`reply` → `audio` → `state`（有工具调用为 thinking、有音频为 speaking，否则 listening）。回合队列串行化，避免并发语音段互相踩话。
+  - 鉴权期间早到的 socket 消息先入队，初始化完成后冲刷，避免丢首句；socket 断开只解除绑定不结束通话，可重新 `attach` 或继续 HTTP 打字；服务关闭/页面插件关闭时清理。
+  - `relay-magpie-artifacts-call.ts` 新增 `artifactCallInfo(artifactId, callId)` 查询通话语言/语音/语速/是否可分享（校验 callId 归属该产物）。
+  - `routes/magpie-artifacts-page.ts` 在 `_api/live` 旁注册 `/a/:ref/_api/call/ws`；页面外壳 `relay-magpie-artifacts-shell.ts` 接入 WebSocket 采集与事件处理（401 音频采集、重采样到 24k PCM16、发送二进制帧与 JSON 控制消息），连接失败/超时/异常断开自动回退原有 MediaRecorder + HTTP 听写链路，并保留 `call-ev switch` 提示。
+- **验证读数**：新增 `relay-magpie-artifacts-call-ws.test.ts` 1/1 通过（鉴权拒绝、双连接 busy、share/frame-ack、PCM 语音加 commit 与静音尾帧自动切句、识别音频头/采样率/语言、模型回复回推、打断/持麦/收麦/配置/打字/工具结果/结束、结束后 attach 得 ended）；`relay-magpie-artifacts-call.test.ts` 3/3 通过；`relay-magpie-own-mcp.test.ts` 5/5 通过；隔离 TypeScript `[api] TOTAL_DIAGS 65 MY_DIAGS 0`。
+- **复用说明**：复用既有通话服务与 HTTP 通话控制器、页面外壳外壳令牌、Gemini 免费听写和模型转发链路；未新增第二套通话状态机、听写服务或 WebSocket 框架。
+- **边界说明**：`mode:'pipeline'` 为本地零付费管线（能量 VAD + 听写模型 + 文本模型 + 已有语音合成），不是上游 Realtime 语音模型；未做真实浏览器/真机通话页面截图验收，生产独立服务器尚未部署本批。
+
+### 第 527 批（2026-12-25）：MCP 工具 `artifact_repl` 与只读 DOM 沙箱会话池
+
+- **缺口与目标**：上游提供一个非始终加载的 `artifact_repl` MCP 工具，让智能体在已发布制品页面里执行表达式、查询元素、点击、输入、查看状态和关闭会话，背后有最多 4 个会话、5 分钟闲置关闭、版本升级/`reset:true` 失效的浏览器池。本仓 API 进程装有 `browser-ban.ts` 硬闸（禁止自起 Chromium/Playwright/Puppeteer），不能走浏览器进程路线，需要在不新增付费和新浏览器进程的前提下补齐同一个工具面。
+- **实现**：
+  - 新增 `relay-magpie-artifacts-repl.ts`：用项目已有的直接依赖 `cheerio` 解析 HTML/DOM，加 `node:vm` 隔离上下文执行页面脚本，实现 `eval`/`query`/`click`/`type`/`state`/`close` 六个操作。页面脚本支持内联与外链（仅制品本地文件）、事件监听与内联 `on*` 处理器、`DOMContentLoaded`/`load`、表单值/勾选/单选组、`classList`/`dataset`/`style`、`querySelector(All)`/`getElementById`/`closest`/`matches`、节点增删改与 `innerHTML`/`outerHTML` 解析、`localStorage`/`sessionStorage`、`console` 捕获、`setTimeout`/`setInterval`/`requestAnimationFrame`（关闭时清理）、`fetch` 仅允许同源制品本地只读文件（写方法/外部域名/`_api` 一律拒绝）、Canvas 2D/ResizeObserver/IntersectionObserver 最小桩、`window.claude.use` 的 `db`（只读走 `artifactData get/list`）、`user`/`self`/`permissions`/`trace` 最小只读适配。ES module 的 import/export 不执行并记入 `errors`，不伪装支持。
+  - 有界会话池：`sessions` 全局最多 4 个（启动占位也计入，先占位防并发超限），按最久未用淘汰；5 分钟闲置自动关闭（定时器 `unref`）；`version` 变化或 `reset:true` 立即关闭该产物旧会话；每个操作刷新活跃时间；`closeAllArtifactReplSessions` 已接入页面路由插件 `onClose`；执行上下文禁用字符串代码生成（`codeGeneration.strings:false`），脚本与求值带超时（默认 3 秒、上限 10 秒、Promise 结算同限）。
+  - `relay-magpie-artifacts-mcp.ts`：`ARTIFACTS_MCP_TOOLS` 注册 `artifact_repl`（参数 `id`/`op`/`expression`/`selector`/`text`/`version`/`session`/`reset`/`limit`/`timeout_ms` 等），`callArtifactsMcpTool` 分派到 `runArtifactReplTool`，工具指南补充一条说明；`relay-magpie-own-mcp.test.ts` 的工具清单断言同步更新。
+  - 新增 `relay-magpie-artifacts-repl.test.ts` 5 个用例：脚本求值/异步 Promise/查询/点击/输入/状态/关闭、本地外链脚本与模块脚本错误记录、4 会话上限淘汰与版本/重置失效、只读 db 读取成功且写请求 403 与外部域名被拒、MCP 工具清单及调用分派。
+- **验证读数**：`relay-magpie-artifacts-repl.test.ts` 5/5 通过；`relay-magpie-own-mcp.test.ts` 5/5 通过；隔离 TypeScript `[api] TOTAL_DIAGS 65 MY_DIAGS 0`。
+- **复用说明**：复用制品读取 `readArtifact`/`readArtifactMeta`、只读数据查询 `artifactData`、MCP 工具注册/分派与归一化链路、既有 `cheerio` 依赖；未新增 npm 依赖、未新增浏览器进程、未新增第二套 MCP 路由或数据存储。
+- **边界说明**：这是无浏览器内核的轻量 DOM 沙箱，没有真实 CSS 布局、像素渲染、WebGL、真实网络、真实裁剪/点击坐标；模块 import/export 页面只记录错误；`vm` 上下文不是针对恶意artifact代码的强安全边界（该工具仅对持有完整网关密钥的回环 MCP 调用方开放，与发布制品同一信任级别）；未做真实浏览器页面操作截图验收，生产独立服务器尚未部署本批。

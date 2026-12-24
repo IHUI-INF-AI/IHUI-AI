@@ -105,6 +105,16 @@ export function artifactCallActive(artifactId: string): number {
   return n
 }
 
+/** 供语音 WebSocket 管线读取当前通话的语言等配置。 */
+export function artifactCallInfo(
+  artifactId: string,
+  callId: string,
+): { language: string; voice: string; speed: number; canShare: boolean } | null {
+  const s = sessions.get(callId)
+  if (!s || s.artifactId !== artifactId) return null
+  return { language: s.language, voice: s.voice, speed: s.speed, canShare: s.canShare }
+}
+
 function langOk(v: string): boolean {
   return CALL_LANG_RE.test(v)
 }
