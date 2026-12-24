@@ -6,7 +6,6 @@ import { useMemo } from 'react'
 import { StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { User } from 'lucide-react-native'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnSpacing,
@@ -15,7 +14,7 @@ import {
 } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
-import { Avatar, Dialog, Tappable } from '@ihui/ui-native'
+import { Avatar, Dialog, OptionChip, Tappable } from '@ihui/ui-native'
 
 /** 身份切换弹层的一个身份选项(数据驱动,不写死文案) */
 interface PlazaIdentityOption {
@@ -82,17 +81,27 @@ export function PlazaIdentitySheet({
         </View>
       ) : null}
       {items.map((it) => (
-        <Tappable
+        <OptionChip
           key={it.id}
-          style={[styles.item, selectedId === it.id ? styles.itemActive : null]}
-          onPress={() => onSelect(it.id)}
-          accessibilityRole="button"
+          role="radio"
+          variant="soft"
+          selected={selectedId === it.id}
+          label={it.label}
           accessibilityLabel={it.label}
-        >
-          <Text style={[styles.itemText, selectedId === it.id ? styles.itemTextActive : null]}>
-            {it.label}
-          </Text>
-        </Tappable>
+          onPress={() => onSelect(it.id)}
+          style={styles.item}
+          textStyle={styles.itemText}
+          palette={{
+            activeBg: tk.surface.muted,
+            activeBorder: tk.line.selected,
+            activeText: tk.brandAccent.deep,
+            activeWeight: FONT_WEIGHTS.semibold,
+            inactiveBg: tk.surface.card,
+            inactiveBorder: tk.line.container,
+            inactiveText: tk.text.secondary,
+            inactiveWeight: FONT_WEIGHTS.regular,
+          }}
+        />
       ))}
       {footer ? (
         <Tappable
@@ -139,24 +148,15 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     } as TextStyle,
     item: {
+      alignSelf: 'stretch',
+      alignItems: 'center',
+      justifyContent: 'center',
       paddingVertical: rnSpacing['md-loose'],
       borderRadius: rnRadiusFor.popover,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      alignItems: 'center',
-    } as ViewStyle,
-    itemActive: {
-      borderColor: tk.line.selected,
-      backgroundColor: tk.surface.muted,
     } as ViewStyle,
     itemText: {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
-      color: tk.text.secondary,
-    } as TextStyle,
-    itemTextActive: {
-      color: tk.brandAccent.deep,
-      fontWeight: FONT_WEIGHTS.semibold,
     } as TextStyle,
     footer: {
       marginTop: rnSpacing.sm,

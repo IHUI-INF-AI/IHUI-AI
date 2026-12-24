@@ -20,7 +20,7 @@ import type { CompactBoundary } from '@ihui/shared'
 import { boundaryAnchorLines, formatRemovedRange } from '../../utils/compaction-boundary'
 import { tokens } from '../../theme/active-tokens'
 import { rpx } from '../../utils/rpx'
-import { cardSurface, Tappable } from '@ihui/ui-native'
+import { Button, cardSurface } from '@ihui/ui-native'
 import { EmptyState } from '@ihui/rn-app'
 
 interface CompactionBoundaryNoteProps {
@@ -34,15 +34,16 @@ export function CompactionBoundaryNote({ boundary }: CompactionBoundaryNoteProps
   if (lines.length === 0 && !removedText) return null
   return (
     <View style={styles.card} testID="compaction-boundary-note">
-      <Tappable
-        accessibilityRole="button"
+      <Button
+        variant="ghost"
+        size="mini"
         accessibilityState={{ expanded }}
         style={styles.header}
         onPress={() => setExpanded((value) => !value)}
       >
         <Text style={styles.title}>{tStatic('uiText.compactionKeySnippets')}</Text>
         <Text style={styles.toggle}>{expanded ? '收起' : '查看压缩前关键片段'}</Text>
-      </Tappable>
+      </Button>
       {expanded ? (
         <View style={styles.body}>
           {removedText ? <Text style={styles.removed}>{removedText}</Text> : null}

@@ -20,6 +20,11 @@ import {
   injectArtifactRuntime,
   openArtifactAsset,
 } from '../services/relay-magpie-artifacts-runtime.js'
+import {
+  injectArtifactOg,
+  renderArtifactOgSvg,
+  type ArtifactOgMeta,
+} from '../services/relay-magpie-artifacts-og.js'
 import { ARTIFACT_BLOB_CSP } from '../services/relay-magpie-artifacts-runtime-api.js'
 import {
   appendSetCookie,
@@ -197,6 +202,27 @@ function rewriteSharedHtml(html: string, shareId: string): string {
   return html.split('/_blob/').join(`/s/${shareId}/_blob/`)
 }
 
+/** 分享页 Open Graph：邀请制分享只说 “Shared page”，不泄露标题与描述。 */
+function shareOgFor(share: ArtifactShareRecord, meta?: { title?: string; description?: string }) {
+  const restricted = share.access === 'invited'
+  const url = share.url.replace(/\/+$/, '')
+  const metaTags: ArtifactOgMeta = restricted
+    ? {
+        title: 'Shared page',
+        url: `${url}/`,
+        image: `${url}/og.svg`,
+        siteName: 'IHUI AI',
+      }
+    : {
+        title: meta?.title || share.artifactId,
+        description: meta?.description,
+        url: `${url}/`,
+        image: `${url}/og.svg`,
+        siteName: 'IHUI AI',
+      }
+  return metaTags
+}
+
 async function loadShareOr404(
   shareId: string,
   reply: FastifyReply,
@@ -286,6 +312,37 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
     return reply.redirect(`/s/${shareId}/${qs}`, 302)
   })
 
+  server.get('/s/:shareId/og.svg', async (request, reply) => {
+    const shareId = String((request.params as { shareId?: string }).shareId ?? '')
+    const share = await loadShareOr404(shareId, reply)
+    if ('statusCode' in share) return share
+    const restricted = share.access === 'invited'
+    let title = 'Shared page'
+    let description: string | undefined
+    if (!restricted) {
+      try {
+        const meta = await readArtifactMeta(share.artifactId)
+        title = meta.title || share.artifactId
+        description = meta.description
+      } catch (e) {
+        if (e instanceof ArtifactError && e.code === 'not_found') {
+          return textReply(reply, 404, 'there is no such shared artifact')
+        }
+        throw e
+      }
+    }
+    const svg = renderArtifactOgSvg({ id: share.id, title, description })
+    const buf = Buffer.from(svg, 'utf8')
+    return reply
+      .status(200)
+      .header('Content-Type', 'image/svg+xml; charset=utf-8')
+      .header('Content-Length', String(buf.length))
+      .header('X-Content-Type-Options', 'nosniff')
+      .header('Cache-Control', 'no-cache, no-transform')
+      .header('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'")
+      .send(buf)
+  })
+
   server.get('/s/:shareId/*', async (request, reply) => {
     const shareId = String((request.params as { shareId?: string }).shareId ?? '')
     let share = await loadShareOr404(shareId, reply)
@@ -330,6 +387,7 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
         const rawHtml = rewriteSharedHtml(bytes.toString('utf8'), share.id)
         const meta = await readArtifactMeta(share.artifactId)
         let html = htmlFragment(rawHtml, meta.title || pageTitle(rawHtml) || share.artifactId)
+        html = injectArtifactOg(html, shareOgFor(share, meta))
         html = injectArtifactRuntime(
           html,
           await sharedPageRuntimeConfig(

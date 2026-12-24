@@ -341,11 +341,25 @@ export function RemoteScreen() {
               </Button>
             </View>
             {hostRunning && !a11yReady ? (
-              <Tappable onPress={() => void openAccessibilitySettings()}>
-                <Text className="text-xs" style={{ color: tokens.warning.amberText }}>
+              <Button
+                variant="ghost"
+                size="mini"
+                onPress={() => void openAccessibilitySettings()}
+                style={{
+                  alignSelf: 'stretch',
+                  height: 'auto',
+                  paddingHorizontal: 0,
+                  paddingVertical: 0,
+                  justifyContent: 'flex-start',
+                }}
+              >
+                <Text
+                  className="text-xs"
+                  style={{ color: tokens.warning.amberText, flexShrink: 1, textAlign: 'left' }}
+                >
                   无障碍服务还没开：电脑能看画面但点不动屏幕，点这里去开启
                 </Text>
-              </Tappable>
+              </Button>
             ) : null}
             {hostRunning ? (
               <>
@@ -354,11 +368,24 @@ export function RemoteScreen() {
                     ? '后台常驻已开启：关闭 App 界面也会保持待命；手机重启后点系统通知重新允许一次屏幕共享即可恢复上线。'
                     : '推流期间保持屏幕常亮；电脑可远程点按、滑动与输入文字（密码框与组合键除外）'}
                 </Text>
-                <Tappable onPress={() => void openBatterySettings()}>
-                  <Text style={[faint, { fontSize: rnType.caption.size }]}>
+                <Button
+                  variant="ghost"
+                  size="mini"
+                  onPress={() => void openBatterySettings()}
+                  style={{
+                    alignSelf: 'stretch',
+                    height: 'auto',
+                    paddingHorizontal: 0,
+                    paddingVertical: 0,
+                    justifyContent: 'flex-start',
+                  }}
+                >
+                  <Text
+                    style={[faint, { fontSize: rnType.caption.size, flexShrink: 1, textAlign: 'left' }]}
+                  >
                     息屏后系统可能掐断共享：点这里把智汇AI 加进电池后台白名单
                   </Text>
-                </Tappable>
+                </Button>
               </>
             ) : null}
           </View>

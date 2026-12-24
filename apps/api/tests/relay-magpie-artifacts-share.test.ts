@@ -342,6 +342,21 @@ describe('self-hosted share site, bundles and import', () => {
       // 分享页与本地页同口径：无 doctype 的片段补全文档头，完整文档原样返回。
       expect(page.body).toContain('<!doctype html>')
       expect(page.body).toContain('<meta name="viewport"')
+      expect(page.body).toContain('<meta property="og:title" content="Shop">')
+      expect(page.body).toContain(
+        `<meta property="og:image" content="${base}/s/${shareId}/og.svg">`,
+      )
+      expect(page.body).toContain(`<meta property="og:url" content="${base}/s/${shareId}/">`)
+      expect(page.body).toContain('<meta name="twitter:card" content="summary_large_image">')
+      const og = await server.inject({ method: 'GET', url: `/s/${shareId}/og.svg` })
+      expect(og.statusCode).toBe(200)
+      expect(og.headers['content-type']).toContain('image/svg+xml')
+      expect(String(og.headers['cache-control'])).toContain('no-transform')
+      expect(og.body).toContain('<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"')
+      expect(og.body).toContain('>Shop<')
+      expect(
+        (await server.inject({ method: 'GET', url: '/s/not-a-share/og.svg' })).statusCode,
+      ).toBe(404)
       const frag = await server.inject({ method: 'GET', url: `/s/${shareId}/frag.html` })
       expect(frag.statusCode).toBe(200)
       expect(frag.body).toContain('<!doctype html>')
@@ -596,6 +611,11 @@ describe('self-hosted share site, bundles and import', () => {
       const blocked = await server.inject({ method: 'GET', url: `/s/${shareId}/` })
       expect(blocked.statusCode).toBe(403)
       expect(blocked.body).toContain('invite')
+      const privateOg = await server.inject({ method: 'GET', url: `/s/${shareId}/og.svg` })
+      expect(privateOg.statusCode).toBe(200)
+      expect(privateOg.headers['content-type']).toContain('image/svg+xml')
+      expect(privateOg.body).toContain('Shared page')
+      expect(privateOg.body).not.toContain('Private')
 
       const link = await createShareInviteLink(id, { role: 'view', maxUses: 1 })
       const token = link.token!
@@ -605,6 +625,8 @@ describe('self-hosted share site, bundles and import', () => {
         url: `/s/${shareId}/?invite=${encodeURIComponent(token)}`,
       })
       expect(opened.statusCode).toBe(200)
+      expect(opened.body).toContain('<meta property="og:title" content="Shared page">')
+      expect(opened.body).not.toContain('<meta property="og:title" content="Private">')
       const setCookies = opened.headers['set-cookie']
       const cookie = (Array.isArray(setCookies) ? setCookies : [String(setCookies ?? '')])
         .map((v) => String(v).split(';')[0]!)

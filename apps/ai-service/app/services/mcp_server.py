@@ -18487,7 +18487,7 @@ _TOOLS: list[MCPTool] = [
                 },
                 "action": {
                     "type": "string",
-                    "description": "单步桌面动作:screenshot_screen 截屏、mouse_move 移动(absolute=false 为相对移动)、mouse_click 点击(count 1-10 连点/双击)、mouse_drag 拖拽、drag_label 按控件标签从起点拖到终点标签或坐标(durationMs/button 可选)、launch_app 打开白名单应用、activate_window 切到指定窗口、minimize_window/maximize_window/restore_window/close_window 窗口管理、topmost_window 置顶/取消置顶(可选 enabled,不传切换)、move_window 移动或调整窗口(x/y/width/height)、show_desktop 显示桌面、click_label 按控件标签点击、click_index 按控件序号点击、hover_label 按控件标签悬停(不点击)、hover_index 按控件序号悬停(不点击)、keyboard_type 输入、mouse_scroll 滚动、keyboard_press 按键、keyboard_hotkey 组合键、active_window 前台窗口、clipboard_get/set 剪贴板、overlay_annotate 屏幕标注、session_status/resume/stop 会话控制;传 steps 时不要传 action",
+                    "description": "单步桌面动作:screenshot_screen 截屏、mouse_move 移动(absolute=false 为相对移动)、mouse_click 点击(count 1-10 连点/双击)、mouse_drag 拖拽、drag_label 按控件标签从起点拖到终点标签或坐标(durationMs/button 可选)、launch_app 打开白名单应用、activate_window 切到指定窗口、minimize_window/maximize_window/restore_window/close_window 窗口管理、topmost_window 置顶/取消置顶(可选 enabled,不传切换)、move_window 移动或调整窗口(x/y/width/height/dx/dy/center;center=true 居中可用 width/height 同时改大小,dx/dy 相对平移,绝对位置 x/y 与相对位移 dx/dy 不能混用)、show_desktop 显示桌面、click_label 按控件标签点击、click_index 按控件序号点击、hover_label 按控件标签悬停(不点击)、hover_index 按控件序号悬停(不点击)、keyboard_type 输入、mouse_scroll 滚动、keyboard_press 按键、keyboard_hotkey 组合键、active_window 前台窗口、clipboard_get/set 剪贴板、overlay_annotate 屏幕标注、session_status/resume/stop 会话控制;传 steps 时不要传 action",
                     "enum": [
                         "screenshot_screen", "mouse_move", "mouse_click", "mouse_drag", "launch_app", "activate_window",
                         "minimize_window", "maximize_window", "restore_window", "topmost_window", "move_window", "close_window", "show_desktop",
@@ -18546,6 +18546,9 @@ _TOOLS: list[MCPTool] = [
                             "enabled": {"type": "boolean", "description": "仅 topmost_window 用:true 置顶当前窗口,false 取消置顶;不传则切换当前置顶状态"},
                             "width": {"type": "number", "description": "仅 move_window 用:窗口新宽度(100-10000 物理像素),不传保持当前宽度"},
                             "height": {"type": "number", "description": "仅 move_window 用:窗口新高度(100-10000 物理像素),不传保持当前高度"},
+                            "dx": {"type": "number", "description": "仅 move_window 用:窗口相对当前位置的水平位移物理像素(-10000 到 10000,正整数向右、负整数向左,不能为 0);不能与 x/y/center 同用"},
+                            "dy": {"type": "number", "description": "仅 move_window 用:窗口相对当前位置的垂直位移物理像素(-10000 到 10000,正整数向下、负整数向上,不能为 0);不能与 x/y/center 同用"},
+                            "center": {"type": "boolean", "description": "仅 move_window 用:true 把当前窗口居中到它所在显示器的工作区(避开任务栏),可与 width/height 同用;不能与 x/y/dx/dy 同用"},
                             "fromLabel": {"type": "string", "description": "仅 drag_label 用:拖拽起点控件标签(可见文字),最多 24 字"},
                             "toLabel": {"type": "string", "description": "仅 drag_label 用:拖拽终点控件标签(最多 24 字),与 toX/toY 二选一"},
                         },
@@ -18580,6 +18583,9 @@ _TOOLS: list[MCPTool] = [
                 "enabled": {"type": "boolean", "description": "仅 topmost_window 用:true 置顶当前窗口,false 取消置顶;不传则切换当前置顶状态"},
                 "width": {"type": "number", "description": "仅 move_window 用:窗口新宽度(100-10000 物理像素),不传保持当前宽度"},
                 "height": {"type": "number", "description": "仅 move_window 用:窗口新高度(100-10000 物理像素),不传保持当前高度"},
+                "dx": {"type": "number", "description": "仅 move_window 用:窗口相对当前位置的水平位移物理像素(-10000 到 10000,正整数向右、负整数向左,不能为 0);不能与 x/y/center 同用"},
+                "dy": {"type": "number", "description": "仅 move_window 用:窗口相对当前位置的垂直位移物理像素(-10000 到 10000,正整数向下、负整数向上,不能为 0);不能与 x/y/center 同用"},
+                "center": {"type": "boolean", "description": "仅 move_window 用:true 把当前窗口居中到它所在显示器的工作区(避开任务栏),可与 width/height 同用;不能与 x/y/dx/dy 同用"},
                 "fromLabel": {"type": "string", "description": "仅 drag_label 用:拖拽起点控件标签(可见文字),最多 24 字"},
                 "toLabel": {"type": "string", "description": "仅 drag_label 用:拖拽终点控件标签(最多 24 字),与 toX/toY 二选一"},
                 "expectWindow": {

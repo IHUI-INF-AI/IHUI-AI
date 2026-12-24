@@ -1825,5 +1825,51 @@ describe('pptx-revision', () => {
     })
     expect(missing.reason).toBe('image-missing')
   })
+
+  it('支持切换幻灯片页面尺寸并按比例缩放全部页面内容', async () => {
+    const original = await makeTablePptx()
+    const originalDeck = await parsePptxVisual(original)
+    const result = await patchPptxEdits(original, {
+      slideSize: { cx: 9144000, cy: 6858000 },
+      deck: originalDeck.slides.map((slide) => ({
+        kind: 'keep' as const,
+        sourceIndex: slide.index,
+      })),
+    })
+    expect(result.reason).toBeUndefined()
+    expect(result.changed).toBe(1)
+    const resized = await parsePptxVisual(result.bytes!.buffer as ArrayBuffer)
+    expect(resized.cx).toBe(9144000)
+    expect(resized.cy).toBe(6858000)
+    const zip = await JSZip.loadAsync(result.bytes!)
+    const slideXml = await zip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(slideXml).toContain('cx="9144000"')
+    expect(slideXml).not.toContain('cx="12192000"')
+    expect(slideXml).toContain('w="2250000"')
+    const headings = resized.slides[0]?.shapes.find((shape) => shape.kind === 'text')
+    expect(headings?.kind === 'text' && headings.w).toBeCloseTo(1, 5)
+  })
+
+  it('整稿计划内同时修改文字与页面尺寸时两项改动都会保留', async () => {
+    const original = await makePptx()
+    const result = await patchPptxEdits(original, {
+      slideSize: { cx: 12192000, cy: 7620000 },
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          textEdits: [{ sourceIndex: 0, text: '新标题' }],
+        },
+        { kind: 'keep', sourceIndex: 2 },
+      ],
+    })
+    expect(result.reason).toBeUndefined()
+    const resized = await parsePptxVisual(result.bytes!.buffer as ArrayBuffer)
+    expect(resized.cy).toBe(7620000)
+    const zip = await JSZip.loadAsync(result.bytes!)
+    const slideXml = await zip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(slideXml).toContain('新标题')
+    expect(slideXml).toContain('cy="7620000"')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

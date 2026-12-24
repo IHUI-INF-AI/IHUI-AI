@@ -423,6 +423,11 @@ export type PptxDeckSlide =
       readonly notes?: string
     }
 
+export interface PptxSlideSize {
+  readonly cx: number
+  readonly cy: number
+}
+
 export interface PptxContentEdits {
   readonly textEdits?: readonly PptxTextEdit[]
   readonly cellEdits?: readonly PptxTableCellEdit[]
@@ -432,6 +437,8 @@ export interface PptxContentEdits {
   readonly tableMerges?: readonly PptxSlideTableMergesEdit[]
   /** 整份演示文稿的幻灯片结构计划；提供时按它重建顺序，支持新增、复制、删除与排序。 */
   readonly deck?: readonly PptxDeckSlide[]
+  /** 幻灯片页面尺寸（EMU）；提供时按比例缩放全部页面内容并更新页面宽高。 */
+  readonly slideSize?: PptxSlideSize
 }
 
 export interface PptxPatchResult {
@@ -2765,12 +2772,65 @@ function buildNotesMasterRelsXml(themePath: string): string {
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${REL_NS}"><Relationship Id="rId1" Type="${THEME_REL_TYPE}" Target="${escapeXmlText(relativePartTarget('ppt/notesMasters', themePath))}"/></Relationships>`
 }
 
+function scaleSlideXmlToSize(
+  xml: string,
+  fromCx: number,
+  fromCy: number,
+  toCx: number,
+  toCy: number,
+): string | null {
+  const doc = parseXml(xml)
+  if (!doc) return null
+  const sx = toCx / fromCx
+  const sy = toCy / fromCy
+  const scaleAttr = (el: Element, attr: string, factor: number): void => {
+    const raw = el.getAttribute(attr)
+    if (raw === null) return
+    const value = Number(raw)
+    if (!Number.isFinite(value)) return
+    el.setAttribute(attr, String(Math.round(value * factor)))
+  }
+  for (const el of Array.from(doc.getElementsByTagName('*'))) {
+    switch (el.localName) {
+      case 'off':
+      case 'chOff':
+        scaleAttr(el, 'x', sx)
+        scaleAttr(el, 'y', sy)
+        break
+      case 'ext':
+      case 'chExt':
+        scaleAttr(el, 'cx', sx)
+        scaleAttr(el, 'cy', sy)
+        break
+      case 'gridCol':
+        scaleAttr(el, 'w', sx)
+        break
+      case 'tr':
+        scaleAttr(el, 'h', sy)
+        break
+      default:
+        break
+    }
+  }
+  return serializeXml(doc, xml)
+}
+
 async function patchPptxDeck(
   zip: JSZip,
   deckSlides: readonly PptxDeckSlide[],
   originalDeck: PptxVisualDeck,
+  slideSize?: PptxSlideSize,
 ): Promise<PptxPatchResult> {
   if (deckSlides.length === 0) return { changed: 0, reason: 'no-slides' }
+  const requestedCx = Math.round(slideSize?.cx ?? originalDeck.cx)
+  const requestedCy = Math.round(slideSize?.cy ?? originalDeck.cy)
+  const validSlideSize = requestedCx > 0 && requestedCy > 0
+  if (slideSize && !validSlideSize) return { changed: 0, reason: 'xml-failed' }
+  const targetCx = validSlideSize ? requestedCx : originalDeck.cx
+  const targetCy = validSlideSize ? requestedCy : originalDeck.cy
+  const sizeChanged =
+    Boolean(slideSize) &&
+    (Math.abs(targetCx - originalDeck.cx) > 1 || Math.abs(targetCy - originalDeck.cy) > 1)
   const originalByIndex = new Map(originalDeck.slides.map((slide) => [slide.index, slide]))
   const originalXmlByIndex = new Map<number, string>()
   const originalRelsByIndex = new Map<number, string>()
@@ -3041,6 +3101,19 @@ async function patchPptxDeck(
     zip.remove(`ppt/slides/_rels/${base}.rels`)
   }
 
+  if (sizeChanged) {
+    for (const item of prepared) {
+      const scaled = scaleSlideXmlToSize(
+        item.xml,
+        originalDeck.cx,
+        originalDeck.cy,
+        targetCx,
+        targetCy,
+      )
+      if (!scaled) return { changed: 0, reason: 'xml-failed' }
+      item.xml = scaled
+    }
+  }
   for (const item of prepared) {
     zip.file(item.path, item.xml)
     if (item.relsXml !== undefined) {
@@ -3184,6 +3257,30 @@ async function patchPptxDeck(
     el.setAttributeNS(R_NS, 'r:id', outputRids[index] ?? '')
     sldIdLst.appendChild(el)
   })
+  if (sizeChanged) {
+    let sldSz = Array.from(root.children).find((el) => el.localName === 'sldSz')
+    if (!sldSz) {
+      sldSz = presDoc.createElementNS(P_NS, 'p:sldSz')
+      const before = Array.from(root.children).find((el) =>
+        [
+          'notesSz',
+          'smartTags',
+          'embeddedFontLst',
+          'custShowLst',
+          'photoAlbum',
+          'custDataLst',
+          'kinsoku',
+          'defaultTextStyle',
+          'modifyVerifier',
+          'extLst',
+        ].includes(el.localName),
+      )
+      if (before) root.insertBefore(sldSz, before)
+      else root.appendChild(sldSz)
+    }
+    sldSz.setAttribute('cx', String(targetCx))
+    sldSz.setAttribute('cy', String(targetCy))
+  }
   zip.file('ppt/_rels/presentation.xml.rels', serializeXml(relsDoc, relsRaw))
   zip.file('ppt/presentation.xml', serializeXml(presDoc, presRaw))
 
@@ -3255,7 +3352,8 @@ async function patchPptxDeck(
     .map((slide) => slide.index)
     .filter((index) => keptSet.has(index))
   reordered = keptOrder.some((value, index) => value !== expectedKeptOrder[index])
-  const changed = contentEdits + added + removedPaths.length + (reordered ? 1 : 0)
+  const changed =
+    contentEdits + added + removedPaths.length + (reordered ? 1 : 0) + (sizeChanged ? 1 : 0)
 
   try {
     const bytes = await zip.generateAsync({
@@ -3298,7 +3396,7 @@ export async function patchPptxEdits(
     } catch {
       return { changed: 0, reason: 'zip-failed' }
     }
-    return patchPptxDeck(zip, edits.deck, originalDeck)
+    return patchPptxDeck(zip, edits.deck, originalDeck, edits.slideSize)
   }
   const textEdits = edits.textEdits ?? []
   const cellEdits = edits.cellEdits ?? []
@@ -3312,7 +3410,9 @@ export async function patchPptxEdits(
     cellStyleEdits.length +
     structureOpCount +
     tableGeometry.length
-  if (totalEdits === 0) return { bytes: new Uint8Array(buffer), changed: 0 }
+  if (totalEdits === 0 && !edits.slideSize) {
+    return { bytes: new Uint8Array(buffer), changed: 0 }
+  }
   let deck
   try {
     deck = await parsePptxVisual(buffer)
@@ -3334,6 +3434,14 @@ export async function patchPptxEdits(
     return { changed: 0, reason: 'zip-failed' }
   }
 
+  if (totalEdits === 0 && edits.slideSize) {
+    return patchPptxDeck(
+      zip,
+      deck.slides.map((slide) => ({ kind: 'keep' as const, sourceIndex: slide.index })),
+      deck,
+      edits.slideSize,
+    )
+  }
   const slidesByIndex = new Map(deck.slides.map((slide) => [slide.index, slide]))
   const textBySlide = new Map<number, PptxTextEdit[]>()
   for (const edit of textEdits) {

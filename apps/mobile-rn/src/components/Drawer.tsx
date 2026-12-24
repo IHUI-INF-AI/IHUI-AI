@@ -1758,15 +1758,17 @@ export function Drawer(props: DrawerProps) {
                         </Button>
                       </View>
                       {customOpen ? (
-                        <Tappable
+                        <Button
+                          variant="ghost"
+                          size="mini"
                           onPress={openAllFunctions}
-                          accessibilityRole="button"
-                          className="flex-row items-center active:opacity-60"
+                          accessibilityLabel={t('drawer.customEmptyHint')}
                           style={{
+                            alignSelf: 'stretch',
                             height: 36,
                             paddingHorizontal: rnSpacing['sm-loose'],
                             columnGap: rnSpacing['sm-loose'],
-                            borderRadius: rnRadiusFor.control,
+                            justifyContent: 'flex-start',
                           }}
                         >
                           <Plus size={ICON_SIZES.xl} color={tokens.text.secondary} />
@@ -1782,7 +1784,7 @@ export function Drawer(props: DrawerProps) {
                           >
                             {t('drawer.customEmptyHint')}
                           </Text>
-                        </Tappable>
+                        </Button>
                       ) : null}
                     </View>
                   ) : null}

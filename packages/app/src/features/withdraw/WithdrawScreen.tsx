@@ -12,7 +12,7 @@ import { TextField } from '../../components/TextField'
 import { resolveWithdrawSegments } from './view-model'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurface, Button, OptionChip, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button, OptionChip } from '@ihui/ui-native'
 import { ErrorToast } from '../../components/ErrorToast'
 import { FieldError } from '../../components/FieldError'
 /** 提现共享屏 — props 注入式跨端组件(表单状态由 wrapper 管理) */
@@ -214,9 +214,9 @@ export function WithdrawScreen({
             <Text style={styles.hint}>{tx.feeHint ?? t('withdraw.feeHint', { fee: '0' })}</Text>
           )}
           {seg.showRecords ? (
-            <Tappable accessibilityRole="button" onPress={onRecords} style={styles.recordsRow}>
+            <Button variant="ghost" size="mini" onPress={onRecords} style={styles.recordsRow}>
               <Text style={styles.recordsText}>{recordsLabel}</Text>
-            </Tappable>
+            </Button>
           ) : null}
         </View>
 
@@ -325,7 +325,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     submitText: { ...rnType.title, color: tk.brand.ctaForeground },
     hint: { ...rnType.caption, color: tk.text.medium, marginTop: rnSpacing.sm },
-    recordsRow: { marginTop: rnSpacing.md, alignItems: 'center' },
+    recordsRow: { marginTop: rnSpacing.md, alignSelf: 'center' },
     recordsText: { ...rnType.body, color: tk.brand.DEFAULT },
   })
 }
