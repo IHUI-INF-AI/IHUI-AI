@@ -215,7 +215,7 @@ export function AiCursorOverlay() {
               gap: 4,
               height: 22,
               padding: '0 8px',
-              borderRadius: 999,
+              borderRadius: 'var(--radius-md)',
               background: 'rgba(15, 23, 42, 0.88)',
               color: '#e0f2fe',
               border: '1px solid rgba(125, 211, 252, 0.48)',
