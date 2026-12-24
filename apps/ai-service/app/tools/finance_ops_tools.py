@@ -132,6 +132,7 @@ FINANCE_TAX_ROUTES: dict[str, tuple[str, str]] = {
     "filing.return.prefillCompare": ("POST", "/api/fin-accounting/filing/returns/:id/prefill-compare"),
     "filing.return.officialScript": ("GET", "/api/fin-accounting/filing/returns/:id/official/script"),
     "filing.return.officialScriptSave": ("PUT", "/api/fin-accounting/filing/returns/:id/official/script"),
+    "filing.return.officialScan": ("POST", "/api/fin-accounting/filing/returns/:id/official/scan"),
     "filing.return.officialPreflight": ("POST", "/api/fin-accounting/filing/returns/:id/official/preflight"),
     "filing.return.officialRun": ("POST", "/api/fin-accounting/filing/returns/:id/official/run"),
 }
@@ -194,8 +195,11 @@ FINANCE_TAX_DESCRIPTION = (
     "⑥ 电子税务局自动操作(真实操作官方页面,不是只登记人工已报):先确认内置浏览器已在右侧工作区打开并登录电子税务局企业端"
     "(含实名/CA/扫码,登录失效时让用户完成这一次登录后 AI 接管);"
     "filing.return.officialScript 读取该税种申报表的官方页面步骤脚本与是否已校准;"
+    "filing.return.officialScan 只读扫描当前电子税务局页面的标题/文字/按钮/输入框/下拉/同源与跨域 iframe,"
+    "返回 guidance 定位提示与 availableVars 可填变量(页面按钮可用于 clickText/clickAnyText,输入项用 typeByLabel,下拉用 selectByLabel);"
+    "AI 先调 officialScan 依据真实页面编写步骤,不得凭猜测编造页面文字或定位器;"
     "filing.return.officialScriptSave 保存校准后的步骤(steps 为官方渠道步骤数组,含 click/typeByLabel/selectByLabel/assertAnyText/extract 等,"
-    "最终提交按钮步骤必须带 commit=true,页面回执编号用 extract 命名为 officialRef);"
+    "最终提交按钮步骤必须带 commit=true,页面回执编号用 extract 命名为 officialRef;脚本禁止包含缴款/扣款/作废申报类按钮);"
     "filing.return.officialPreflight 会真实打开电子税务局页面按脚本执行到提交前一步就停住,不提交,用于核对定位器与页面文字;"
     "filing.return.officialRun(必须传 confirm=true,且只能在本表已复核通过 approved、autoCheck 通过、已完成税局预填比对一致、脚本已校准时执行)"
     "会真实执行页面填报并点击最终提交,成功后回写申报表 filed、申报任务 accepted 与回执号;"
@@ -217,6 +221,7 @@ async def finance_tax_ops(arguments: Any) -> dict[str, Any]:  # noqa: ARG001
         FINANCE_TAX_ROUTES,
         timeouts={
             "filing.runAutomation": 120.0,
+            "filing.return.officialScan": 60.0,
             "filing.return.officialPreflight": 120.0,
             "filing.return.officialRun": 180.0,
         },
