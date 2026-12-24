@@ -86,9 +86,9 @@ def test_session_keeper_adapter_matches_publish_fallback() -> None:
 
 
 def test_cloud_credentials_only_usable_when_adapter_can_drive() -> None:
-    """云端快照必须真能驱动适配器:开源中国 cookie 可用,YouTube 只有 cookie 不可覆盖 API 凭据。"""
+    """云端快照必须真能驱动适配器:开源中国与 YouTube 的网页 cookie 都已被原生校验链路接受。"""
     from app.services.publish.session_keeper import _cloud_credentials_usable
 
     assert _cloud_credentials_usable("oschina", {"BEC": "x", "sl-session": "y"}) is True
-    assert _cloud_credentials_usable("youtube", {"SID": "x", "__cookie_jar__": []}) is False
+    assert _cloud_credentials_usable("youtube", {"SID": "x", "__cookie_jar__": []}) is True
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

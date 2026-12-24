@@ -347,45 +347,45 @@ class CookieRefreshDaemon:
 
     @staticmethod
     def _visit_and_check(platform: str, login_url: str, credentials: dict[str, Any]) -> tuple[bool, dict[str, str]]:
-        """同步版保活:注入 cookies 访问平台首页/后台,返回(登录态是否仍有效, 平台最终下发的 cookie 值)。"""
+        """同步版保活：在项目自有浏览器（智汇AI内置浏览器）里开受控标签访问后台，
+        返回(登录态是否仍有效, 平台最终下发的 cookie 值)。
+
+        2026-12-24 定规：不再自动拉起系统 Chrome / Playwright Chromium。
+        """
         from playwright.sync_api import sync_playwright
 
+        from app.services.own_browser import connect_sync
         from app.services.publish.cookie_session import (
             COOKIE_HOME_URLS,
             LOGIN_BODY_MARKERS,
             _login_redirect,
         )
-        from app.services.scan_login import PLATFORM_SCAN_CONFIG, _find_chromium_executable
+        from app.services.scan_login import PLATFORM_SCAN_CONFIG
+
         cfg = PLATFORM_SCAN_CONFIG[platform]
         visit_url = CookieRefreshDaemon._visit_url(platform, login_url)
         with sync_playwright() as p:
-            chromium_path = _find_chromium_executable()
-            browser = p.chromium.launch(
-                executable_path=chromium_path,
-                headless=True,
-                args=["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu"],
-            )
+            browser, context = connect_sync(p, label=f"cookie_refresh:{platform}")
             try:
-                context = browser.new_context(
-                    viewport={"width": 1280, "height": 800},
-                    locale="zh-CN",
-                    timezone_id="Asia/Shanghai",
-                    user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-                )
-                # 注入已有 cookies(优先复用 cookie_session 的 __cookie_jar__ 完整域/路径解析)
+                # 优先使用内置浏览器 profile 的现役登录态；现役没有该平台登录 Cookie
+                # 时再把账号快照补种进去，避免旧快照覆盖用户刚在里面登录的新会话。
                 cookies_list = CookieRefreshDaemon._build_playwright_cookies(
                     platform, credentials, visit_url
                 )
-                if cookies_list:
+                live_cookies = context.cookies()
+                live_names = {str(c.get("name") or "") for c in (live_cookies or [])}
+                if platform == "youtube":
+                    auth_names = {"SID", "HSID", "SSID", "SAPISID", "__Secure-1PSID", "__Secure-3PSID", "LOGIN_INFO"}
+                    should_seed = not bool(auth_names & live_names)
+                else:
+                    expected_names = {str(c.get("name") or "") for c in cookies_list}
+                    should_seed = not bool(expected_names & live_names)
+                if should_seed and cookies_list:
                     context.add_cookies(cookies_list)
                 page = context.new_page()
                 try:
                     page.goto(visit_url, wait_until="domcontentloaded", timeout=30000)
                     page.wait_for_timeout(_VISIT_WAIT_SECONDS * 1000)
-                    # 检查登录态是否仍有效,并收集平台最终下发的值。
-                    # 有真实后台入口的平台按"是否被踢回登录页/露出登录层"判定
-                    # (与 cookie_session.verify_cookie_session 同一口径),不再只认
-                    # 可能随平台改名的目标 cookie;无后台入口的平台保留 cookie 名兜底。
                     final_cookies = context.cookies()
                     final_names = {c["name"] for c in final_cookies}
                     target = cfg["success_cookies"][0]
@@ -405,7 +405,7 @@ class CookieRefreshDaemon:
                 finally:
                     context.close()
             finally:
-                browser.close()
+                pass
 
     @staticmethod
     def _build_playwright_cookies(

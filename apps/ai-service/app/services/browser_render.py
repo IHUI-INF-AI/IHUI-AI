@@ -69,21 +69,15 @@ def _pick_proxy() -> str:
 
 
 def _ensure_browser() -> Any:
-    """在渲染线程内惰性创建 Playwright + Chromium 单例(线程亲和正确的前提)。"""
+    """在渲染线程内惰性启动 Playwright 客户端（不启动任何外部浏览器）。"""
     global _playwright, _browser
     with _browser_lock:
-        if _browser is None:
+        if _playwright is None:
             from playwright.sync_api import sync_playwright
 
             _playwright = sync_playwright().start()
-            launch_kwargs: dict[str, Any] = {"headless": True}
-            proxy = _pick_proxy()
-            if proxy:
-                # 代理放在 browser 级(Chromium 不读环境变量代理),context 无需重复传
-                launch_kwargs["proxy"] = {"server": proxy}
-            _browser = _playwright.chromium.launch(**launch_kwargs)
-            logger.info("[browser_render] chromium launched on dedicated render thread (proxy=%s)", bool(proxy))
-    return _browser
+            logger.info("[browser_render] Playwright 已启动，渲染将连接智汇AI内置浏览器")
+    return _playwright
 
 
 def _render_page_sync(url: str, timeout_ms: int = 30000) -> dict[str, Any]:
@@ -113,19 +107,10 @@ def _guard_request(route: Any) -> None:
 
 
 def _render_page_locked(url: str, timeout_ms: int) -> dict[str, Any]:
-    browser = _ensure_browser()
-    context_kwargs: dict[str, Any] = {
-        "viewport": {"width": 1280, "height": 900},
-        "locale": "zh-CN",
-        "timezone_id": "Asia/Shanghai",
-        "user_agent": (
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-            "AppleWebKit/537.36 (KHTML, like Gecko) "
-            "Chrome/120.0.0.0 Safari/537.36"
-        ),
-    }
+    from .own_browser import connect_sync
 
-    context = browser.new_context(**context_kwargs)
+    playwright = _ensure_browser()
+    _browser_obj, context = connect_sync(playwright, label="browser_render")
     context.route("**/*", _guard_request)
     page = context.new_page()
     try:

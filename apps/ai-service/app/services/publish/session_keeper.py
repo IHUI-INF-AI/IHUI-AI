@@ -468,6 +468,14 @@ def _cloud_credentials_usable(platform: str, credentials: dict[str, Any]) -> boo
     # 发布链已支持网页 cookie 兜底的平台(开源中国/头条/抖音等),cookie 快照即有效。
     if get_web_fallback(platform, native, credentials) is not None:
         return True
+    # 原生适配器自身支持网页 Cookie 校验时(如 YouTube 用 Google 网页登录态
+    # 判定在线),纯 Cookie 快照同样可以驱动体检,不能按 OAuth 必填字段判死。
+    if getattr(native, "accepts_cookie_credentials", False):
+        from app.services.publish.cookie_session import cookie_platform
+        from app.services.publish.web_fallback import _has_cookie_material
+
+        if cookie_platform(platform) and _has_cookie_material(platform, credentials):
+            return True
     required = getattr(native, "requires_credentials", ()) or ()
     return all(str(credentials.get(field) or "").strip() for field in required)
 

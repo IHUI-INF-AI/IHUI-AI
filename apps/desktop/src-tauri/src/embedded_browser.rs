@@ -561,6 +561,172 @@ const BAR_JS: &str = r#"(function () {
     agentConfirm.style.setProperty('top', (TOP0 + (hintOn ? 32 : 0)) + 'px');
   }
 
+  // AI 操作光标与页面锁(2026-12-24):此前内置浏览器只有状态胶囊,没有任何页面内
+  // 视觉落点;AI 用 CDP 真实鼠键操作时用户只看到页面自己动。这里补一套纯 CSSOM
+  // 注入(不建 style 标签、不走 IPC,遵守 BAR_JS 的安全约束):
+  // ① 蓝白 AI 光标 + 动作标签,跟随 AI 的 hover/click/type 目标移动,点击有回弹;
+  // ② 全页透明锁罩:AI 操作中拦截真实鼠标/触摸/悬停,首次点击只触发接管、不落到页面;
+  // ③ 键盘/滚轮在捕获阶段拦截,同样只接管 AI 或静默拦住,不把输入交给页面;
+  // ④ AI 自己的 CDP 真鼠键通过 __ihuiAgentBusy 短暂放行锁罩,JS 合成事件(isTrusted=false)天然放行。
+  var agentCursor = el('div', {
+    position: 'fixed', left: '0', top: '0', width: '44px', height: '44px',
+    display: 'none', 'pointer-events': 'none', 'z-index': '2147483647',
+    'will-change': 'transform'
+  });
+  agentCursor.id = '__ihui_agent_cursor';
+  var agentCursorInner = el('div', {
+    position: 'absolute', left: '0', top: '0', width: '44px', height: '44px',
+    'transform-origin': '4px 4px'
+  });
+  agentCursorInner.innerHTML = [
+    "<svg width='44' height='44' viewBox='0 0 64 64' aria-hidden='true'>",
+    "<defs>",
+    "<linearGradient id='__ihuiAiBody' x1='0' y1='0' x2='0.9' y2='1'>",
+    "<stop offset='0' stop-color='#f0f9ff'/>",
+    "<stop offset='0.3' stop-color='#bae6fd'/>",
+    "<stop offset='0.58' stop-color='#38bdf8'/>",
+    "<stop offset='0.82' stop-color='#3b82f6'/>",
+    "<stop offset='1' stop-color='#1d4ed8'/>",
+    "</linearGradient>",
+    "<filter id='__ihuiAiGlow' x='-60%' y='-60%' width='220%' height='220%'>",
+    "<feGaussianBlur stdDeviation='2.6'/>",
+    "</filter>",
+    "</defs>",
+    "<path d='M 2.53 1.20 Q 0.00 0.00 0.89 2.66 L 16.54 49.62 Q 18.50 55.50 22.04 50.41 L 26.89 43.41 Q 31.00 37.50 37.38 34.17 L 48.50 28.37 Q 54.00 25.50 48.39 22.85 Z' fill='#38bdf8' opacity='0.62' filter='url(#__ihuiAiGlow)'/>",
+    "<path d='M 2.53 1.20 Q 0.00 0.00 0.89 2.66 L 16.54 49.62 Q 18.50 55.50 22.04 50.41 L 26.89 43.41 Q 31.00 37.50 37.38 34.17 L 48.50 28.37 Q 54.00 25.50 48.39 22.85 Z' fill='url(#__ihuiAiBody)' stroke='#ffffff' stroke-width='2.5' stroke-linejoin='round'/>",
+    "<path d='M 3 3 L 16 41 L 21 31 Z' fill='#ffffff' opacity='0.36'/>",
+    "<text x='41' y='55' text-anchor='middle' font-size='21' font-weight='900' font-family='ui-sans-serif, system-ui, -apple-system, Segoe UI, Arial, sans-serif' fill='#ffffff' stroke='#0c4a6e' stroke-width='1.6' paint-order='stroke'>AI</text>",
+    "</svg>"
+  ].join('');
+  var agentCursorPulse = el('span', {
+    position: 'absolute', left: '3px', top: '3px', width: '26px', height: '26px',
+    'border-radius': '999px', border: '1.5px solid rgba(125,211,252,0.75)',
+    'box-sizing': 'border-box', display: 'none', 'pointer-events': 'none'
+  });
+  agentCursorInner.insertBefore(agentCursorPulse, agentCursorInner.firstChild);
+  var agentCursorLabel = el('div', {
+    position: 'absolute', left: '34px', top: '28px',
+    display: 'inline-flex', 'align-items': 'center', gap: '4px',
+    height: '22px', padding: '0 8px', 'border-radius': '999px',
+    background: 'rgba(15,23,42,0.88)', color: '#e0f2fe',
+    border: '1px solid rgba(125,211,252,0.48)',
+    'font-size': '11px', 'line-height': '20px', 'white-space': 'nowrap',
+    'box-shadow': '0 4px 14px rgba(2,6,23,0.35)', 'box-sizing': 'border-box'
+  }, 'AI 正在操作');
+  agentCursorInner.appendChild(agentCursorLabel);
+  agentCursor.appendChild(agentCursorInner);
+
+  var agentLockShield = el('div', {
+    position: 'fixed', left: '0', right: '0', top: TOP0 + 'px', bottom: '0',
+    display: 'none', 'pointer-events': 'none', 'z-index': '2147483645',
+    background: 'rgba(99,102,241,0.025)',
+    'box-shadow': 'inset 0 0 0 2px rgba(99,102,241,0.42)',
+    'box-sizing': 'border-box', cursor: 'default'
+  });
+  agentLockShield.id = '__ihui_agent_shield';
+  var agentCursorPos = { x: 0, y: 0 };
+  var agentCursorPulseAnim = null;
+  var agentCursorShown = false;
+  var agentLockBusy = false;
+  var lastAgentAction = '';
+
+  function agentActionLabel(action) {
+    var map = {
+      navigate: '正在打开页面', back: '正在返回', forward: '正在前进', reload: '正在刷新',
+      home: '正在打开主页', new_tab: '正在打开标签页', switch_tab: '正在切换标签页',
+      click: '正在点击', type: '正在输入', hover: '正在定位元素', scroll: '正在滚动',
+      press_key: '正在按键', select_option: '正在选择', drag: '正在拖动',
+      upload_file: '正在上传文件', fill_form: '正在填写表单', wait_for_element: '正在等待元素',
+      wait_for: '正在等待页面', screenshot: '正在查看页面', extract_dom: '正在读取页面',
+      handoff: '等待你接手', confirm: '等待你确认', resume: '正在收回控制',
+      session: '正在处理登录态'
+    };
+    return map[String(action || '')] || '正在操作';
+  }
+
+  function isAgentUiTarget(t) {
+    try {
+      return !!(t && ((bar && bar.contains(t)) || (agentBadge && agentBadge.contains(t))
+        || (agentHint && agentHint.contains(t)) || (agentConfirm && agentConfirm.contains(t))));
+    } catch (_) { return false; }
+  }
+
+  function syncAgentCursorLock() {
+    var active = agentPhase === 'operating';
+    var busy = agentLockBusy === true || __ihuiAgentBusy === true;
+    if (agentLockShield) {
+      agentLockShield.style.setProperty('display', active ? 'block' : 'none');
+      agentLockShield.style.setProperty('pointer-events', active && !busy ? 'auto' : 'none');
+    }
+    if (!agentCursor) return;
+    agentCursor.style.setProperty('display', active ? 'block' : 'none');
+    if (active) {
+      agentCursorLabel.textContent = 'AI ' + agentActionLabel(lastAgentAction);
+      if (!agentCursorShown) {
+        agentCursorShown = true;
+        if (!agentCursorPos.x && !agentCursorPos.y) {
+          var w = window.innerWidth || 1280, h = window.innerHeight || 800;
+          agentCursorPos = { x: Math.round(w * 0.5), y: Math.round(h * 0.42) };
+        }
+        agentCursor.style.setProperty('transform', 'translate(' + Math.round(agentCursorPos.x) + 'px,' + Math.round(agentCursorPos.y) + 'px)');
+        try {
+          agentCursorInner.animate([
+            { transform: 'scale(0.72)', opacity: 0 },
+            { transform: 'scale(1.06)', opacity: 1 },
+            { transform: 'scale(1)', opacity: 1 }
+          ], { duration: 230, easing: 'cubic-bezier(0.22,1,0.36,1)' });
+        } catch (_) {}
+        try {
+          agentCursorPulse.style.setProperty('display', 'block');
+          if (!agentCursorPulseAnim && agentCursorPulse.animate) {
+            agentCursorPulseAnim = agentCursorPulse.animate([
+              { transform: 'scale(0.55)', opacity: 0.72 },
+              { transform: 'scale(1.55)', opacity: 0 }
+            ], { duration: 1600, iterations: Infinity, easing: 'ease-out' });
+          }
+        } catch (_) {}
+      }
+    } else if (agentCursorShown) {
+      agentCursorShown = false;
+      try { if (agentCursorPulseAnim) { agentCursorPulseAnim.cancel(); agentCursorPulseAnim = null; } } catch (_) {}
+      try { agentCursorPulse.style.setProperty('display', 'none'); } catch (_) {}
+    }
+  }
+
+  __ihuiAgentLockSync = function (busy) {
+    agentLockBusy = busy === true;
+    try { syncAgentCursorLock(); } catch (_) {}
+  };
+
+  function moveAgentCursor(x, y, click) {
+    if (agentPhase !== 'operating' || !agentCursor) return;
+    x = Number(x); y = Number(y);
+    if (!isFinite(x) || !isFinite(y)) return;
+    var w = window.innerWidth || 1280, h = window.innerHeight || 800;
+    x = Math.max(2, Math.min(w - 4, x));
+    y = Math.max(2, Math.min(h - 4, y));
+    agentCursorPos = { x: x, y: y };
+    agentCursor.style.setProperty('transform', 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)');
+    if (click) {
+      try {
+        agentCursorInner.animate([
+          { transform: 'scale(1)' }, { transform: 'scale(0.84)' },
+          { transform: 'scale(1.07)' }, { transform: 'scale(1)' }
+        ], { duration: 260, easing: 'ease-out' });
+      } catch (_) {}
+    }
+  }
+
+  function centerOfElement(t) {
+    try {
+      if (!t || t === document || t === document.documentElement || t === document.body) return null;
+      if (isAgentUiTarget(t) || (t.closest && t.closest('#__ihui_agent_shield,#__ihui_agent_cursor'))) return null;
+      var r = t.getBoundingClientRect ? t.getBoundingClientRect() : null;
+      if (!r || !(r.width > 0 && r.height > 0)) return null;
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    } catch (_) { return null; }
+  }
+
   toolbar.appendChild(pipBtn);
   toolbar.appendChild(roBadge);
   // 停靠形态没有工具条 toolbar 在文档里:胶囊必须直接挂 body,否则 fixed 也不渲染。
@@ -627,6 +793,8 @@ const BAR_JS: &str = r#"(function () {
     // 提示条独立挂载:不随工具条存在性判断,否则 bar 已在而提示条永远不上屏
     if (!document.getElementById('__ihui_agent_hint')) document.body.appendChild(agentHint);
     if (!document.getElementById('__ihui_agent_confirm')) document.body.appendChild(agentConfirm);
+    if (!document.getElementById('__ihui_agent_shield')) document.body.appendChild(agentLockShield);
+    if (!document.getElementById('__ihui_agent_cursor')) document.body.appendChild(agentCursor);
   }
   if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
 
@@ -691,10 +859,11 @@ const BAR_JS: &str = r#"(function () {
   function applyAgentBadge(p) {
     p = p || {};
     agentPhase = p.phase || 'idle';
+    lastAgentAction = p.lastAction || '';
     var msg = p.message || '';
     var cfg = {
       idle:         { show: false, bg: 'transparent', bd: 'transparent', fg: '#9ca3af', dot: '#6b7280', text: '' },
-      operating:    { show: true, bg: 'rgba(99,102,241,0.16)', bd: 'rgba(129,140,248,0.45)', fg: '#c7d2fe', dot: '#818cf8', text: 'AI 操作中' },
+      operating:    { show: true, bg: 'rgba(99,102,241,0.16)', bd: 'rgba(129,140,248,0.45)', fg: '#c7d2fe', dot: '#818cf8', text: 'AI 操作中 · 已锁定' },
       waiting_user: { show: true, bg: 'rgba(245,158,11,0.16)', bd: 'rgba(245,158,11,0.45)', fg: '#fcd34d', dot: '#f59e0b', text: '等你操作' },
       user_taken:   { show: true, bg: 'rgba(156,163,175,0.14)', bd: 'rgba(156,163,175,0.38)', fg: '#d1d5db', dot: '#9ca3af', text: '你已接管' }
     };
@@ -723,7 +892,7 @@ const BAR_JS: &str = r#"(function () {
       }
     } catch (e) { pulseAnim = null; }
     agentText.textContent = c.text;
-    agentBadge.title = agentPhase === 'operating' ? 'AI 正在操作当前页面,点一下接管'
+    agentBadge.title = agentPhase === 'operating' ? 'AI 正在操作当前页面，页面已锁定；点一下接管'
       : agentPhase === 'user_taken' ? '你已接管,点一下交还 AI'
       : agentPhase === 'waiting_user' ? 'AI 在等你完成当前步骤' : '';
     // 交权提示条只在等待态且有话要说时出现;其余状态一律收起
@@ -731,6 +900,8 @@ const BAR_JS: &str = r#"(function () {
     hintText.textContent = msg;
     agentHint.style.setProperty('display', showHint ? 'flex' : 'none');
     layoutConfirm();
+    // 2026-12-24:AI 光标与页面锁跟控制态同帧切换,不依赖宿主额外指令。
+    try { syncAgentCursorLock(); } catch (_) {}
     // 兜底(2026-12-03):AI 断线/崩溃/超时后不会再推快照,胶囊不能永远亮「AI 操作中」。
     // operating 档 120s 没新推送就自动回 idle;waiting_user/user_taken 是「等人」,
     // 那是真实状态,不自动收。
@@ -789,16 +960,75 @@ const BAR_JS: &str = r#"(function () {
   // 2026-12-21 CDP 真鼠键(isTrusted=true)由宿主前后短暂置 __ihuiAgentBusy,同样跳过。
   document.addEventListener('pointerdown', function (e) {
     try {
-      if (!e.isTrusted) return;
-      if (__ihuiAgentBusy === true) return;
+      var trusted = e.isTrusted === true;
+      var busy = (__ihuiAgentBusy === true) || (agentLockBusy === true);
+      if (agentPhase === 'operating' && (!trusted || busy)) {
+        moveAgentCursor(e.clientX, e.clientY, true);
+      }
+      if (!trusted) return;
+      if (busy) return;
       if (agentPhase !== 'operating') return;
-      if (bar.contains(e.target)) return;
-      // 停靠形态的胶囊/提示条/确认条不在 bar 里,点它们不能算"碰页面接管"。
-      if (agentBadge.contains(e.target) || agentHint.contains(e.target)
-          || agentConfirm.contains(e.target)) return;
+      if (isAgentUiTarget(e.target)) return;
+      // 2026-12-24 页面锁:AI 操作中真实点页面 = 只表达接管,不把这一下点进页面。
+      // 锁罩通常已经挡住并让 target 落在锁罩上;这里兜底处理锁罩 pointer-events=none
+      // 的瞬间(和画中画/旧页面缓存),保证不会穿透成一次误点。
+      e.preventDefault();
+      e.stopImmediatePropagation();
       __ihuiNav('agent-control', 'to=user');
     } catch (_) {}
   }, true);
+
+  // 2026-12-24:AI 操作中跟踪 AI 真实鼠键与输入焦点,让光标落在动作目标上。
+  window.addEventListener('mousemove', function (e) {
+    try {
+      if (agentPhase !== 'operating' || e.isTrusted !== true) return;
+      if ((__ihuiAgentBusy === true) || (agentLockBusy === true)) {
+        moveAgentCursor(e.clientX, e.clientY, false);
+      }
+    } catch (_) {}
+  }, true);
+  document.addEventListener('mousedown', function (e) {
+    try {
+      if (agentPhase !== 'operating') return;
+      if ((!e.isTrusted) || (__ihuiAgentBusy === true) || (agentLockBusy === true)) {
+        moveAgentCursor(e.clientX, e.clientY, false);
+      }
+    } catch (_) {}
+  }, true);
+  document.addEventListener('focusin', function (e) {
+    try {
+      if (agentPhase !== 'operating') return;
+      var pt = centerOfElement(e.target);
+      if (pt) moveAgentCursor(pt.x, pt.y, false);
+    } catch (_) {}
+  }, true);
+
+  // 2026-12-24 锁键盘/滚轮/触摸:真实用户的输入在捕获阶段就拦住,不给页面触发任何
+  // 点击、滚动、快捷键;键盘第一次按下只用于接管 AI,不会误触页面控件。
+  // AI 自己的 CDP 鼠键在 __ihuiAgentBusy 窗口内放行;合成事件 isTrusted=false 天然放行。
+  window.addEventListener('keydown', function (e) {
+    try {
+      if (agentPhase !== 'operating' || e.isTrusted !== true) return;
+      if ((__ihuiAgentBusy === true) || (agentLockBusy === true)) return;
+      if (isAgentUiTarget(e.target)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      __ihuiNav('agent-control', 'to=user');
+    } catch (_) {}
+  }, true);
+  ['keyup', 'keypress', 'wheel', 'touchstart', 'touchmove', 'pointermove', 'mousemove',
+    'pointerover', 'mouseover', 'mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu',
+    'dragstart'].forEach(function (name) {
+    window.addEventListener(name, function (e) {
+      try {
+        if (agentPhase !== 'operating' || e.isTrusted !== true) return;
+        if ((__ihuiAgentBusy === true) || (agentLockBusy === true)) return;
+        if (isAgentUiTarget(e.target)) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      } catch (_) {}
+    }, { capture: true, passive: false });
+  });
 
   var lastState = { tabs: [], picking: false };
   __ihuiBarRender = function (s) {
@@ -2807,6 +3037,38 @@ mod tests {
         assert!(BAR_JS.contains("syncShield"));
         assert!(BAR_JS.contains("只读"));
         assert!(BAR_JS.contains("退出画中画并接管"));
+    }
+
+    #[test]
+    fn ai_cursor_and_page_lock_contract() {
+        // 2026-12-24:AI 操作必须让用户看得见光标、摸不动页面,且不允许新增 style 标签绕过 CSP。
+        for needle in [
+            "__ihui_agent_cursor",
+            "__ihui_agent_shield",
+            "AI 操作中 · 已锁定",
+            "__ihuiAgentLockSync",
+            "syncAgentCursorLock",
+            "moveAgentCursor",
+            "agentActionLabel",
+            "正在点击",
+            "正在输入",
+            "isTrusted",
+            "__ihuiAgentBusy",
+            "stopImmediatePropagation",
+            "to=user",
+        ] {
+            assert!(BAR_JS.contains(needle), "AI 光标/页面锁契约缺少: {needle}");
+        }
+        // 光标与锁罩必须真挂载到文档里,不能只定义不上屏。
+        assert!(BAR_JS.contains("document.body.appendChild(agentLockShield)"));
+        assert!(BAR_JS.contains("document.body.appendChild(agentCursor)"));
+        // 页面锁不能靠盖住工具栏挡住接管按钮:锁罩从 TOP0 以下开始,胶囊在它之上。
+        assert!(BAR_JS.contains("top: TOP0 + 'px', bottom: '0'"));
+        assert!(BAR_JS.contains("'z-index': '2147483645'"));
+        assert!(BAR_JS.contains("pointer-events', active && !busy ? 'auto' : 'none'"));
+        // 仍遵守 BAR_JS 不建 style 标签、不写 style 属性的约束。
+        assert!(!BAR_JS.contains("createElement('style')"));
+        assert!(!BAR_JS.contains("style=\""));
     }
 
     #[test]

@@ -215,10 +215,7 @@ _playwright_async: Any = None
 
 
 def _get_browser_sync() -> Any:
-    """获取单例 sync Browser(首次调用启动 Playwright + Chromium)。
-
-    sync API 在线程池中运行,不受 EventLoop policy 限制。
-    """
+    """获取连接项目自有浏览器的 sync Browser 门面（不再拉起 Chromium）。"""
     global _browser, _playwright
     if _browser and _browser.is_connected():
         return _browser
@@ -230,25 +227,13 @@ def _get_browser_sync() -> Any:
         try:
             from playwright.sync_api import sync_playwright
         except ImportError as e:
-            raise RuntimeError(
-                "Playwright 未安装。请在 ai-service 目录执行: "
-                "pip install playwright && playwright install chromium"
-            ) from e
+            raise RuntimeError("Playwright 未安装，无法连接智汇AI内置浏览器") from e
+
+        from .own_browser import OwnBrowserSyncBrowser
 
         _playwright = sync_playwright().start()
-        _browser = _playwright.chromium.launch(
-            headless=True,
-            args=[
-                "--no-sandbox",
-                "--disable-setuid-sandbox",
-                "--disable-dev-shm-usage",
-                "--disable-gpu",
-                "--disable-extensions",
-                "--disable-plugins",
-                "--disable-default-apps",
-            ],
-        )
-        logger.info("[screenshot_service] sync Playwright Chromium 启动成功")
+        _browser = OwnBrowserSyncBrowser(_playwright)
+        logger.info("[screenshot_service] 已改用项目自有浏览器（智汇AI内置浏览器）")
         return _browser
 
 
@@ -551,12 +536,7 @@ async def probe_can_embed(url: str) -> dict[str, Any]:
 
 
 async def _get_browser() -> Any:
-    """获取单例 async Browser(向后兼容,用 async_playwright)。
-
-    注意:Windows + python-socketio 环境下可能因 EventLoop 不支持
-    subprocess_exec 而报 NotImplementedError。新代码应使用
-    _get_browser_sync + run_in_executor 代替。
-    """
+    """获取连接项目自有浏览器的 async Browser 门面（不再拉起 Chromium）。"""
     global _browser_async, _playwright_async
     if _browser_async and _browser_async.is_connected():
         return _browser_async
@@ -567,20 +547,11 @@ async def _get_browser() -> Any:
 
         from playwright.async_api import async_playwright
 
+        from .own_browser import OwnBrowserAsyncBrowser
+
         _playwright_async = await async_playwright().start()
-        _browser_async = await _playwright_async.chromium.launch(
-            headless=True,
-            args=[
-                "--no-sandbox",
-                "--disable-setuid-sandbox",
-                "--disable-dev-shm-usage",
-                "--disable-gpu",
-                "--disable-extensions",
-                "--disable-plugins",
-                "--disable-default-apps",
-            ],
-        )
-        logger.info("[screenshot_service] async Playwright Chromium 启动成功")
+        _browser_async = OwnBrowserAsyncBrowser(_playwright_async)
+        logger.info("[screenshot_service] async 已改用项目自有浏览器（智汇AI内置浏览器）")
         return _browser_async
 
 
