@@ -42567,7 +42567,11 @@
     "lineEndNone": "なし",
     "lineEndArrow": "矢印",
     "lineEndTriangle": "三角形",
-    "lineEndDot": "円"
+    "lineEndDot": "円",
+    "shapeLink": "リンク",
+    "shapeLinkAria": "{name} のハイパーリンク",
+    "shapeLinkPlaceholder": "https:// または mailto: のアドレス",
+    "shapeLinkInvalid": "リンク形式が無効です。http://、https://、mailto: で始まるアドレスを入力してください。"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "スプレッドシートの読み込みに失敗しました。ファイルが破損していないか確認してください。",

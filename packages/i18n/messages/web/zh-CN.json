@@ -42578,7 +42578,11 @@
     "lineEndNone": "无箭头",
     "lineEndArrow": "箭头",
     "lineEndTriangle": "三角形",
-    "lineEndDot": "圆点"
+    "lineEndDot": "圆点",
+    "shapeLink": "链接",
+    "shapeLinkAria": "{name} 超链接",
+    "shapeLinkPlaceholder": "https:// 或 mailto: 地址",
+    "shapeLinkInvalid": "链接格式无效，请输入以 http://、https:// 或 mailto: 开头的地址。"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "读取表格文件失败，请确认文件没有损坏。",
