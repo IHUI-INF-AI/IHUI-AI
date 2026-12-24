@@ -1104,6 +1104,13 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
       // 2026-12-24 体检整改(G5+G7):教育模块总览与 4 个学员个人页此前不在全部功能清单里,
       // 只能从学员中心或教育页内间接进入;补齐后 /all 可搜可点,页面与 URL 均保持原样。
       { href: '/edu', labelKey: 'allFeatures', icon: GraduationCap, dynamicLabel: '教育' },
+      // 2026-12-24 体检整改(9.63):考试报名页只在会员页与导航栏出现，补录到学习与成长。
+      {
+        href: '/member/exam/sign-up',
+        labelKey: 'allFeatures',
+        icon: ClipboardList,
+        dynamicLabel: '考试报名',
+      },
       {
         href: '/student/certificates',
         labelKey: 'allFeatures',
