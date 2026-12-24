@@ -62,6 +62,7 @@ import {
   getFilingTaskCertificateScript,
   preflightFilingTaskCertificate,
   readFilingTaskCertificateFile,
+  runFilingCertificateBatch,
   runFilingTaskCertificateOfficial,
   saveFilingTaskCertificateOfficialScript,
   scanFilingTaskCertificatePage,
@@ -778,6 +779,25 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
   )
 
   // ============================ 电子税务局完税凭证自动取回归档 ============================
+  server.post('/filing-tasks/certificate-official/batch-run', async (request, reply) => {
+    const parsed = z
+      .object({
+        clientId: z.string().uuid().optional(),
+        period: PERIOD.optional(),
+      })
+      .safeParse(request.body ?? {})
+    if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
+    const userId = userIdOf(request) ?? undefined
+    await guard(reply, () =>
+      runFilingCertificateBatch({
+        clientId: parsed.data.clientId,
+        period: parsed.data.period,
+        userId,
+        ownerUserId: finOwnerId(request),
+      }),
+    )
+  })
+
   server.get('/filing-tasks/:id/certificate-official/script', async (request, reply) => {
     const { id } = request.params as { id: string }
     await guard(reply, () => getFilingTaskCertificateScript(id))

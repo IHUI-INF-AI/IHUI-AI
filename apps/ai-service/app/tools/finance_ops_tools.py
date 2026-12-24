@@ -147,6 +147,7 @@ FINANCE_TAX_ROUTES: dict[str, tuple[str, str]] = {
     "filing.task.certificateScan": ("POST", "/api/fin-accounting/filing-tasks/:id/certificate-official/scan"),
     "filing.task.certificatePreflight": ("POST", "/api/fin-accounting/filing-tasks/:id/certificate-official/preflight"),
     "filing.task.certificateRun": ("POST", "/api/fin-accounting/filing-tasks/:id/certificate-official/run"),
+    "filing.task.certificateBatchRun": ("POST", "/api/fin-accounting/filing-tasks/certificate-official/batch-run"),
 }
 
 FINANCE_LEDGER_DESCRIPTION = (
@@ -250,7 +251,10 @@ FINANCE_TAX_DESCRIPTION = (
     "filing.task.certificatePreflight 会真实执行下载到内存并用官方证据闸门校验电子税务局 https 域名、非空与 PDF 文件头,不落盘不改数据;"
     "filing.task.certificateRun 执行下载并在校验通过后原样归档官方 PDF 到私有存证目录,在申报任务 receiptPayload.taxCertificate 写入 sha256/来源地址/官方编号/时间,"
     "返回 certificate.downloadPath 供下载原件;重复执行可刷新归档,失败不触碰缴款与申报状态;"
-    "AI 不得伪造、重排或用系统自排凭证代替官方完税凭证;若页面下载地址不是电子税务局 https 官方域名或不是 PDF,会直接拒收。"
+    "AI 不得伪造、重排或用系统自排凭证代替官方完税凭证;若页面下载地址不是电子税务局 https 官方域名或不是 PDF,会直接拒收;"
+    "历史已缴或脚本后补校准的任务可批量补取: filing.task.certificateBatchRun(payload 可传 clientId、period,单批最多 50 条)"
+    "先筛选已受理、已缴税且尚未归档的任务,逐条复用单任务同一套门槛与官方证据校验,已归档/未缴/部分缴/金额不一致/脚本未校准逐条带原因跳过;"
+    "取回为只读操作,单条失败不终止后续,返回 results/skipped 与每条 taxCertificate,失败项可再次执行重试。"
 )
 
 
@@ -278,6 +282,7 @@ async def finance_tax_ops(arguments: Any) -> dict[str, Any]:  # noqa: ARG001
             "filing.task.certificateScan": 60.0,
             "filing.task.certificatePreflight": 180.0,
             "filing.task.certificateRun": 180.0,
+            "filing.task.certificateBatchRun": 600.0,
         },
     )
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

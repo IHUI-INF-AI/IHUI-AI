@@ -13,9 +13,12 @@ import {
   certificateScriptKey,
   evaluateCertificateReadiness,
   isPathInsideDir,
+  planCertificateBatch,
   publicCertificateMeta,
   readTaxCertificateMeta,
   validateCertificateScriptSteps,
+  type CertificateBatchRow,
+  type CertificateBatchScript,
   type TaxCertificateMeta,
 } from '../src/services/fin-accounting/filing-certificate-service.js'
 import {
@@ -266,6 +269,65 @@ describe('完税凭证官方证据闸门', () => {
       channel: 'tax',
     })
     expect(empty.ok).toBe(false)
+  })
+})
+
+describe('批量完税凭证补取选单', () => {
+  const script: CertificateBatchScript = { calibrated: true, steps: VALID_CERTIFICATE_STEPS }
+  const row = (overrides: Partial<CertificateBatchRow> = {}): CertificateBatchRow => ({
+    id: 'task-default',
+    taxType: 'VAT',
+    period: '2026-11',
+    status: 'accepted',
+    taxAmount: '13000.00',
+    paidAmount: '13000.00',
+    receiptPayload: null,
+    ...overrides,
+  })
+
+  it('只把已缴、未归档且脚本已校准的任务列入可执行并保持原顺序', () => {
+    const a = row({ id: 'task-a' })
+    const b = row({ id: 'task-b', taxType: 'CIT', period: '2026-10' })
+    const plan = planCertificateBatch([a, b], () => script)
+    expect(plan.total).toBe(2)
+    expect(plan.runnable).toEqual(['task-a', 'task-b'])
+    expect(plan.skipped).toHaveLength(0)
+  })
+
+  it('已归档任务跳过并给出明确原因', () => {
+    const archived = row({ id: 'task-archived', receiptPayload: { taxCertificate: VALID_META } })
+    const plan = planCertificateBatch([archived], () => script)
+    expect(plan.runnable).toHaveLength(0)
+    expect(plan.skipped[0]?.taskId).toBe('task-archived')
+    expect(plan.skipped[0]?.code).toBe('FILING_CERTIFICATE_ALREADY_ARCHIVED')
+  })
+
+  it('未受理、未缴、部分缴与金额异常逐条带原因跳过', () => {
+    const rows = [
+      row({ id: 'task-unpaid', paidAmount: null }),
+      row({ id: 'task-partial', paidAmount: '5000.00' }),
+      row({ id: 'task-bad-amount', taxAmount: 'not-a-number' }),
+      row({ id: 'task-draft', status: 'draft' }),
+    ]
+    const plan = planCertificateBatch(rows, () => script)
+    expect(plan.runnable).toHaveLength(0)
+    expect(plan.skipped.map((item) => item.code)).toEqual([
+      'FILING_CERTIFICATE_NOT_PAID',
+      'FILING_CERTIFICATE_PARTIAL_PAID',
+      'FILING_CERTIFICATE_AMOUNT_INVALID',
+      'FILING_CERTIFICATE_TASK_NOT_READY',
+    ])
+  })
+
+  it('对应税种脚本未校准时跳过，不影响其他已校准税种', () => {
+    const rows = [row({ id: 'task-vat', taxType: 'VAT' }), row({ id: 'task-cit', taxType: 'CIT' })]
+    const plan = planCertificateBatch(rows, (taxType) =>
+      taxType === 'VAT' ? script : { calibrated: false, steps: [] },
+    )
+    expect(plan.runnable).toEqual(['task-vat'])
+    expect(plan.skipped).toHaveLength(1)
+    expect(plan.skipped[0]?.taskId).toBe('task-cit')
+    expect(plan.skipped[0]?.code).toBe('FILING_CERTIFICATE_SCRIPT_NOT_CALIBRATED')
   })
 })
 
