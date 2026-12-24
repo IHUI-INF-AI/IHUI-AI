@@ -5105,7 +5105,10 @@
       "total": "合計 {total} 件",
       "unpublished": "未公開",
       "updateSuccess": "更新しました",
-      "export": "エクスポート"
+      "export": "エクスポート",
+      "tabArticles": "記事",
+      "tabInformation": "情報ライブラリ",
+      "deleteInfoConfirm": "情報「{title}」を削除しますか？"
     },
     "notificationLogs": {
       "all": "すべて",

@@ -5376,7 +5376,10 @@
       "total": "共 {total} 条",
       "unpublished": "未发布",
       "updateSuccess": "更新成功",
-      "export": "导出"
+      "export": "导出",
+      "tabArticles": "文章",
+      "tabInformation": "信息库",
+      "deleteInfoConfirm": "确认删除信息 \"{title}\" 吗?"
     },
     "notificationLogs": {
       "all": "全部",

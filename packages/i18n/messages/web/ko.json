@@ -5105,7 +5105,10 @@
       "total": "총 {total}건",
       "unpublished": "미발행",
       "updateSuccess": "업데이트성공",
-      "export": "내보내기"
+      "export": "내보내기",
+      "tabArticles": "기사",
+      "tabInformation": "정보 라이브러리",
+      "deleteInfoConfirm": "정보 \"{title}\"을(를) 삭제할까요?"
     },
     "notificationLogs": {
       "all": "전체",

@@ -6,6 +6,7 @@
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
@@ -20,6 +21,7 @@ import {
 } from './types'
 
 export function useNewsInformation(enabled: boolean) {
+  const t = useTranslations('admin.news')
   const qc = useQueryClient()
 
   const [infoSearch, setInfoSearch] = React.useState({
@@ -101,7 +103,7 @@ export function useNewsInformation(enabled: boolean) {
       })
     },
     onSuccess: () => {
-      toast.success(editingInfo ? '更新成功' : '创建成功')
+      toast.success(editingInfo ? t('updateSuccess') : t('createSuccess'))
       qc.invalidateQueries({ queryKey: ['admin', 'news', 'information'] })
       closeInfoDialog()
     },
@@ -111,7 +113,7 @@ export function useNewsInformation(enabled: boolean) {
   const deleteInfoMut = useMutation({
     mutationFn: (id: string) => api(`/api/admin/news/information/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
-      toast.success('删除成功')
+      toast.success(t('deleteSuccess'))
       qc.invalidateQueries({ queryKey: ['admin', 'news', 'information'] })
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
@@ -155,14 +157,14 @@ export function useNewsInformation(enabled: boolean) {
     e.preventDefault()
     setInfoErr(null)
     if (!infoForm.title.trim()) {
-      setInfoErr('请输入标题')
+      setInfoErr(t('titleRequired'))
       return
     }
     saveInfoMut.mutate()
   }
 
   function handleDeleteInfo(info: Information) {
-    void confirmDialog({ title: `确认删除信息 "${info.title}" 吗?` }).then((ok) => {
+    void confirmDialog({ title: t('deleteInfoConfirm', { title: info.title }) }).then((ok) => {
       if (ok) deleteInfoMut.mutate(info.id)
     })
   }
