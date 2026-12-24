@@ -19,6 +19,7 @@ import { CdpSession, findOfficialTarget } from '../official-channel/cdp-client.j
 import { isOfficialTaxUrl } from '../official-channel/official-domains.js'
 import {
   ensureTaxPageLoggedIn,
+  isVaultReauthRequired,
   openTaxPortalTarget,
   readTaxPageInfo,
   TAX_HOME_URL,
@@ -808,6 +809,16 @@ export async function openTaxSession(userId?: string | null): Promise<CdpSession
   let target = await findOfficialTarget((url) => isOfficialTaxUrl(url))
   let autoOpenFailure: string | null = null
   if (!target) {
+    // 号池已被税局判为失效时，再派发桌面导航或重复探活只会拖到上游超时；
+    // 直接返回明确的重新登录指引，登录成功后桌面端会自动回写号池继续自动操作。
+    const availability = await vaultSessionAvailability()
+    if (isVaultReauthRequired(availability)) {
+      throw new AppError(
+        `管理员号池的电子税务局会话已失效，自动保活暂不能恢复登录态；请保持智汇AI桌面端在线，在内置浏览器打开 ${TAX_HOME_URL} 完成一次企业登录（登录成功后号池会自动恢复保活），再重试当前操作。`,
+        409,
+        'FILING_OFFICIAL_SESSION_MISSING',
+      )
+    }
     const opened = await openTaxPortalTarget({
       userId,
       initialTarget: target,
