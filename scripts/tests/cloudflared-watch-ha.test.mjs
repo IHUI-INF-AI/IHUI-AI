@@ -89,3 +89,13 @@ test('回归锁：scripts/ops 转发壳原样透传参数，不再用旧默认�
   assert.ok(shim.includes('http://127.0.0.1:20244/ready|IHUI-Cloudflared-D|http2|6'), '壳默认副本规格要包含 http2/IPv6 副本 D')
   assert.ok(shim.includes('[int]$CooldownSec = 300'), '壳默认值要与真相源一致（300s）')
 })
+
+test('回归锁：单域名探针 000 而其他域名与源站均 200 时，只记边缘波动不得重启主连接器', () => {
+  const w = read('deploy/win/watch-cloudflared-tunnel.ps1')
+  assert.ok(w.includes('PartialPublic = ($hasPublicBad -and ($publicOkCount -gt 0))'), '要识别部分域名异常')
+  assert.ok(
+    w.includes('if ($health.PartialPublic -and (-not $health.LocalBad) -and (-not $health.OriginBad))'),
+    '部分域名异常且本机源站/localReady 正常时不得进入重启分支',
+  )
+  assert.ok(w.includes('判定边缘探针波动不重启'), '日志要明确记录不重启原因')
+})
