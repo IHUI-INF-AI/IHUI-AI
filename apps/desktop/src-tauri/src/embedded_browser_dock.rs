@@ -968,6 +968,17 @@ fn dock_worker_wrapper_script(tab_id: u64, uri: &str) -> Option<String> {
     Some(body)
 }
 
+fn service_worker_prelude_hashes() -> &'static Mutex<HashMap<String, u64>> {
+    static MAP: OnceLock<Mutex<HashMap<String, u64>>> = OnceLock::new();
+    MAP.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn worker_prelude_hash(prelude: &str) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    prelude.hash(&mut hasher);
+    hasher.finish()
+}
 fn dock_format_brand_list(list: &[Value], version_key: &str) -> Option<String> {
     let parts: Vec<String> = list
         .iter()
@@ -14209,7 +14220,33 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Res
                         apply_site_mode_for_url(&app_mode, id, &url_mode, true);
                     });
                 }
-                // 店铺后台标签：CoreWebView2 此时才真正就绪，种子注入必须在这一刻
+                // 容器 ServiceWorker 指纹：WebView2 的 SW 脚本下载绕过请求拦截层，页面文档就绪后
+                // 在短窗口内轮询该 WebView 的调试目标，把容器 Worker prelude 通过 CDP 会话注入
+                // 已启动的 service_worker 目标（覆盖首屏及加载后十余秒内注册的 SW）。
+                #[cfg(target_os = "windows")]
+                {
+                    let app_sw = app.clone();
+                    tauri::async_runtime::spawn(async move {
+                        for attempt in 0..18 {
+                            std::thread::sleep(Duration::from_millis(if attempt == 0 { 350 } else { 700 }));
+                            let Some(spec_sw) = tab_container_spec(&app_sw, id) else {
+                                break;
+                            };
+                            let Some(wv_sw) = app_sw.get_webview(&tab_label(id)) else {
+                                break;
+                            };
+                            match patch_container_service_workers(&wv_sw, &spec_sw.id).await {
+                                Ok(n) if n > 0 => log::info!(
+                                    "[embedded-browser-dock] 标签 {id} 已注入容器 ServiceWorker 指纹 {n} 个"
+                                ),
+                                Ok(_) => {}
+                                Err(e) => log::debug!(
+                                    "[embedded-browser-dock] 标签 {id} ServiceWorker 指纹轮询未命中: {e}"
+                                ),
+                            }
+                        }
+                    });
+                }                // 店铺后台标签：CoreWebView2 此时才真正就绪，种子注入必须在这一刻
                 // （与旧独立窗 on_browser_page_loaded 同一语义）。Cookie 调用不能
                 // 留在 on_page_load 回调线程上，投递到异步任务并延后一拍。
                 {
@@ -14876,6 +14913,96 @@ async fn call_dock_cdp_method(
     serde_json::from_str(&raw).map_err(|e| format!("{method} 返回无法解析: {e}"))
 }
 
+/// 通过 WebView2 调试协议把容器 Worker 前置脚本注入该 WebView 下已启动的 ServiceWorker。
+/// WebView2 的 ServiceWorker 脚本下载不经过 per-webview 请求拦截层，因此改用根目标上的
+/// `Target.getTargets` 发现 service_worker 目标，`Target.attachToTarget`（非扁平）拿会话，
+/// 再用 `Target.sendMessageToTarget` 向该会话投递 `Runtime.evaluate` 执行同一份容器 prelude。
+/// 按 targetId + prelude 指纹去重，避免页面多次加载时对同一 Worker 重复注入。
+#[cfg(target_os = "windows")]
+async fn patch_container_service_workers(
+    wv: &Webview,
+    container_id: &str,
+) -> Result<usize, String> {
+    let prelude = container_worker_preludes()
+        .lock()
+        .ok()
+        .and_then(|m| m.get(container_id).cloned())
+        .unwrap_or_default();
+    if prelude.is_empty() {
+        return Ok(0);
+    }
+    let hash = worker_prelude_hash(&prelude);
+    let targets = call_dock_cdp_method(wv, "Target.getTargets", "{}".to_string()).await?;
+    let infos = targets
+        .get("targetInfos")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let live_ids: std::collections::HashSet<String> = infos
+        .iter()
+        .filter_map(|t| t.get("targetId").and_then(Value::as_str).map(String::from))
+        .collect();
+    {
+        let mut map = service_worker_prelude_hashes()
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        map.retain(|id, _| live_ids.contains(id));
+    }
+    let mut patched = 0usize;
+    for info in infos {
+        if info.get("type").and_then(Value::as_str) != Some("service_worker") {
+            continue;
+        }
+        let Some(target_id) = info.get("targetId").and_then(Value::as_str) else {
+            continue;
+        };
+        {
+            let map = service_worker_prelude_hashes()
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            if map.get(target_id).copied() == Some(hash) {
+                continue;
+            }
+        }
+        let attach_params = json!({ "targetId": target_id, "flatten": false }).to_string();
+        let attach = match call_dock_cdp_method(
+            wv,
+            "Target.attachToTarget",
+            attach_params,
+        )
+        .await
+        {
+            Ok(v) => v,
+            Err(e) => {
+                log::debug!("[embedded-browser-dock] ServiceWorker 目标附加失败 {target_id}: {e}");
+                continue;
+            }
+        };
+        let Some(session_id) = attach.get("sessionId").and_then(Value::as_str) else {
+            continue;
+        };
+        let message = json!({
+            "id": 7400,
+            "method": "Runtime.evaluate",
+            "params": { "expression": prelude, "returnByValue": false, "awaitPromise": false }
+        })
+        .to_string();
+        let send_params = json!({ "sessionId": session_id, "message": message }).to_string();
+        match call_dock_cdp_method(wv, "Target.sendMessageToTarget", send_params).await {
+            Ok(_) => {
+                service_worker_prelude_hashes()
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .insert(target_id.to_string(), hash);
+                patched += 1;
+            }
+            Err(e) => {
+                log::debug!("[embedded-browser-dock] ServiceWorker 注入失败 {target_id}: {e}");
+            }
+        }
+    }
+    Ok(patched)
+}
 fn full_page_capture_params(width: f64, height: f64) -> String {
     serde_json::json!({
         "format": "png",
@@ -19372,6 +19499,11 @@ mod tests {
         .is_none());
         sync_dock_request_identity(tab_id, None, None);
         assert!(dock_worker_wrapper_script(tab_id, shared_uri).is_none());
+        assert_eq!(worker_prelude_hash("a"), worker_prelude_hash("a"));
+        assert_ne!(worker_prelude_hash("a"), worker_prelude_hash("b"));
+        let dock_src = include_str!("embedded_browser_dock.rs");
+        assert!(dock_src.contains("Target.sendMessageToTarget"));
+        assert!(dock_src.contains("patch_container_service_workers"));
     }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
