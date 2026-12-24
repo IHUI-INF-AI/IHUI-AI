@@ -1881,6 +1881,8 @@ export interface DocxEditorParagraph extends ParagraphBuilderItem {
   readonly align?: 'left' | 'center' | 'right' | 'justify'
   readonly list?: 'bullet' | 'ordered'
   readonly ordinal?: number
+  /** 列表层级（0 为顶层，依次递增）。 */
+  readonly listLevel?: number
   readonly quote?: boolean
   /** 行距倍数（1 / 1.15 / 1.5 / 2 ...）。 */
   readonly lineHeight?: number
@@ -3002,6 +3004,7 @@ export function parseEditorHtmlToParagraphs(html: string): DocxEditorParagraph[]
     align?: DocxEditorParagraph['align']
     list?: 'bullet' | 'ordered'
     ordinal?: number
+    listLevel?: number
     quote?: boolean
   }
 
@@ -3028,6 +3031,7 @@ export function parseEditorHtmlToParagraphs(html: string): DocxEditorParagraph[]
       align,
       list: options.list,
       ordinal: options.ordinal,
+      listLevel: options.listLevel,
       quote: options.quote,
       lineHeight: parseLineHeight(blockStyle.lineHeight),
       spaceBefore: parseLengthPt(blockStyle.marginTop),
@@ -3039,6 +3043,7 @@ export function parseEditorHtmlToParagraphs(html: string): DocxEditorParagraph[]
   const visit = (el: Element, context: BlockContext = {}): void => {
     const tag = el.tagName.toLowerCase()
     if (tag === 'ul' || tag === 'ol') {
+      const depth = Math.min(8, (context.listLevel ?? -1) + 1)
       let ordinal = 0
       for (const child of Array.from(el.children)) {
         ordinal += 1
@@ -3046,15 +3051,17 @@ export function parseEditorHtmlToParagraphs(html: string): DocxEditorParagraph[]
           ...context,
           list: tag === 'ol' ? 'ordered' : 'bullet',
           ordinal: tag === 'ol' ? ordinal : undefined,
+          listLevel: depth,
         })
       }
       return
     }
     if (tag === 'li' || tag === 'blockquote' || tag === 'div') {
       const nextContext: BlockContext = tag === 'blockquote' ? { ...context, quote: true } : context
-      const innerBlocks = Array.from(el.children).filter((child) =>
-        BLOCK_TAGS.has(child.tagName.toLowerCase()),
-      )
+      const innerBlocks = Array.from(el.children).filter((child) => {
+        const childTag = child.tagName.toLowerCase()
+        return BLOCK_TAGS.has(childTag) || childTag === 'ul' || childTag === 'ol'
+      })
       if (innerBlocks.length > 0) {
         for (const child of innerBlocks) visit(child, nextContext)
       } else {
@@ -3161,7 +3168,8 @@ function applyParagraphLayout(pPr: string, paragraph: DocxEditorParagraph): stri
   if (needsIndent) {
     const currentInd = /<w:ind\b([^>]*)\/>/.exec(next)?.[1] ?? ''
     const ind = parseWordAttrs(currentInd)
-    if (paragraph.quote || paragraph.list) ind.left = '720'
+    const level = Math.max(0, Math.min(8, paragraph.listLevel ?? 0))
+    if (paragraph.quote || paragraph.list) ind.left = String(720 + level * 360)
     if (paragraph.firstLineIndent !== undefined) {
       const chars = Math.max(0, paragraph.firstLineIndent)
       if (chars === 0) {
@@ -3212,9 +3220,10 @@ function buildRichParagraphXml(templateXml: string, paragraph: DocxEditorParagra
         ? 28
         : 24
     : 0
+  const bulletMarks = ['• ', '◦ ', '▪ ', '▫ ']
   const prefix =
     paragraph.list === 'bullet'
-      ? '• '
+      ? bulletMarks[Math.max(0, Math.min(7, paragraph.listLevel ?? 0)) % bulletMarks.length]!
       : paragraph.list === 'ordered'
         ? `${paragraph.ordinal ?? 1}. `
         : ''
