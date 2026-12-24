@@ -124,3 +124,13 @@ test('HTTP/3 Caddy 优雅停机必须有上限，避免滚动更新拖成三十�
   const caddy = readText('deploy/win/Caddyfile-quic')
   assert.match(caddy, /^\s*grace_period\s+[1-9]\d*s\b/m)
 })
+
+test('清单同构建热重载必须保留预水合快照里的动态应用外壳', () => {
+  const edge = readText('deploy/win/ihui-local-edge.mjs')
+  assert.doesNotMatch(
+    edge,
+    /if \(syncEdgeManifestFiles\(\)\) \{\s*try \{ dynamicHtmlCache\.clear\(\) \}/,
+    '热重载恢复预水合快照后又清空 dynamicHtmlCache 会重跑 2695 个应用外壳并导致内存溢出',
+  )
+  assert.match(edge, /if \(syncEdgeManifestFiles\(\)\) return true/)
+})
