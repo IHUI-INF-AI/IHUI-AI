@@ -124,6 +124,17 @@ function Get-CurlHttpCode([string[]]$CurlArgs, [int]$MaxSec) {
   return '000'
 }
 
+# 单次瞬时超时（并发构建/GC 抖动时实测出现过 1 次 000 随即恢复）不算故障：
+# 首次非 200 立即复测一次，复测 200 直接按健康处理，只有连续两次失败才计入异常次数，
+# 避免看门在部署高负载窗口误重启健康服务反而造成中断。
+function Get-CurlHttpCodeConfirmed([string[]]$CurlArgs, [int]$MaxSec) {
+  $first = Get-CurlHttpCode $CurlArgs $MaxSec
+  if ($first -eq '200') { return $first }
+  $second = Get-CurlHttpCode $CurlArgs $MaxSec
+  if ($second -eq '200') { return $second }
+  return $first
+}
+
 function Test-LocalPortOpen([int]$Port) {
   $c = $null
   try {
@@ -141,7 +152,7 @@ function Invoke-EdgeFrontWatch([int64]$nowTs) {
   $fail = if ($st) { [int]$st.fs } else { 0 }
   $lastRestart = if ($st) { [int64]$st.rt } else { [int64]0 }
   $noted = if ($st) { [bool]$st.el } else { $false }
-  $code = Get-CurlHttpCode @('-H', ('Host: ' + $EdgeProbeHost), $EdgeProbeUrl) 3
+  $code = Get-CurlHttpCodeConfirmed @('-H', ('Host: ' + $EdgeProbeHost), $EdgeProbeUrl) 3
   if ($code -eq '200') {
     if ($fail -gt 0 -or $noted) {
       Write-GuardLog ("入口转发器 443 链路已恢复 health=200（此前连续异常 " + $fail + " 次）")
@@ -163,8 +174,8 @@ function Invoke-EdgeFrontWatch([int64]$nowTs) {
     $states[$key] = @{ fs = $EdgeFailThreshold; rt = $lastRestart; el = $noted }
     return $true
   }
-  $localCode = Get-CurlHttpCode @('-H', ('Host: ' + $EdgeProbeHost), $EdgeLocalProbeUrl) 2
-  $backupCode = Get-CurlHttpCode @('-H', ('Host: ' + $EdgeBackupProbeHost), $EdgeBackupProbeUrl) 2
+  $localCode = Get-CurlHttpCodeConfirmed @('-H', ('Host: ' + $EdgeProbeHost), $EdgeLocalProbeUrl) 2
+  $backupCode = Get-CurlHttpCodeConfirmed @('-H', ('Host: ' + $EdgeBackupProbeHost), $EdgeBackupProbeUrl) 2
   if (($localCode -ne '200') -and ($backupCode -ne '200')) {
     if (-not $noted) {
       Write-GuardLog ("入口 443 链路 health=" + $code + " 异常，主源1443=" + $localCode + "、备源8443=" + $backupCode + " 也异常，判定非入口转发器问题，跳过重启")
@@ -208,7 +219,7 @@ function Invoke-RouterWatch([string]$key, [string]$label, [string]$probeUrl, [st
   $st = $states[$key]
   $fail = if ($st) { [int]$st.fs } else { 0 }
   $lastRestart = if ($st) { [int64]$st.rt } else { [int64]0 }
-  $code = Get-CurlHttpCode @('-H', 'Host: 127.0.0.1', $probeUrl) 3
+  $code = Get-CurlHttpCodeConfirmed @('-H', 'Host: 127.0.0.1', $probeUrl) 3
   if ($code -eq '200') {
     if ($fail -gt 0) {
       Write-GuardLog ($label + " 状态探针已恢复 health=200（此前连续异常 " + $fail + " 次）")
@@ -254,7 +265,7 @@ function Invoke-ActiveColorWatch([string]$key, [string]$label, [string]$statePat
   $activePort = [int]$state.$active
   $otherPort = [int]$state.$other
   if ($activePort -lt 1 -or $activePort -gt 65535) { return $false }
-  $code = Get-CurlHttpCode @('-H', 'Host: 127.0.0.1', ('http://127.0.0.1:' + $activePort + $healthPath)) 3
+  $code = Get-CurlHttpCodeConfirmed @('-H', 'Host: 127.0.0.1', ('http://127.0.0.1:' + $activePort + $healthPath)) 3
   if ($code -eq '200') {
     if ($fail -gt 0) {
       Write-GuardLog ($label + " " + $active + "(" + $activePort + ") 已恢复 health=200（此前连续异常 " + $fail + " 次）")
@@ -275,7 +286,7 @@ function Invoke-ActiveColorWatch([string]$key, [string]$label, [string]$statePat
   }
   $otherCode = '000'
   if ($otherPort -gt 0 -and $otherPort -lt 65536) {
-    $otherCode = Get-CurlHttpCode @('-H', 'Host: 127.0.0.1', ('http://127.0.0.1:' + $otherPort + $healthPath)) 3
+    $otherCode = Get-CurlHttpCodeConfirmed @('-H', 'Host: 127.0.0.1', ('http://127.0.0.1:' + $otherPort + $healthPath)) 3
   }
   $activeSvc = $servicePrefix + $active.ToUpperInvariant()
   $otherSvc = $servicePrefix + $other.ToUpperInvariant()
@@ -368,6 +379,10 @@ while ($true) {
       $lastRestart = if ($st) { [int64]$st.rt } else { [int64]0 }
       $edgeNoted = if ($st) { [bool]$st.el } else { $false }
       $r = Get-ConnectorReady $readyUrl
+      if (-not $r.Ok) {
+        $r2 = Get-ConnectorReady $readyUrl
+        if ($r2.Ok) { $r = $r2 }
+      }
       if ($r.Ok) {
         if ($fail -gt 0 -or $edgeNoted) {
           Write-GuardLog ("连接器 " + $task + " 已恢复 ready=200" + $(if ($r.Rc -ge 0) { " (readyConnections=" + $r.Rc + ")" } else { '' }))
