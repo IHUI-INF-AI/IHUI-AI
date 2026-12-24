@@ -108,6 +108,23 @@ describe('FamilyNavBar', () => {
     expect(current[0]?.textContent).toBe('知识库管理')
   })
 
+  it('学习导航与学员导航互相提供跨族入口（学习中心 ↔ 学员中心）', () => {
+    mockPathname.value = '/learn'
+    const learn = render(<FamilyNavBar />)
+    const learnLinks = [...learn.container.querySelectorAll('a')]
+    const toStudent = learnLinks.find((a) => a.getAttribute('href') === '/student')
+    expect(toStudent?.textContent).toBe('学员中心')
+    expect(toStudent?.getAttribute('aria-current')).toBeNull()
+    cleanup()
+
+    mockPathname.value = '/student'
+    const student = render(<FamilyNavBar />)
+    const studentLinks = [...student.container.querySelectorAll('a')]
+    const toLearn = studentLinks.find((a) => a.getAttribute('href') === '/learn')
+    expect(toLearn?.textContent).toBe('学习')
+    expect(toLearn?.getAttribute('aria-current')).toBeNull()
+  })
+
   it('简洁模式隐藏档位入口:知识导航只余三枚主干,智能体导航只余智能体与超级智能体两枚', () => {
     useNavVisibilityStore.setState({
       hiddenTiers: ['developer', 'relayOps', 'advancedAi', 'experimental'],

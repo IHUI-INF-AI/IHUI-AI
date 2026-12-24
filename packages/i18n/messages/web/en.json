@@ -35482,7 +35482,14 @@
     "auditLoading": "Loading operation history…",
     "auditEmptyError": "Couldn't load operation history. Use Retry above to try again.",
     "auditEmptyAll": "No server operation history yet. Adding, editing, enabling/disabling, deleting, or rolling back an agent will leave a timestamped record here.",
-    "auditEmptyFiltered": "No records in this category. Try another category."
+    "auditEmptyFiltered": "No records in this category. Try another category.",
+    "pendingConfirmAnnounce": "{count} items need your confirmation",
+    "auditFilterAria": "Filter by operation category",
+    "auditListAria": "Server operation log list",
+    "auditCount": "{total} total, {shown} shown",
+    "auditLoadingMore": "Loading…",
+    "auditLoadMore": "Load more ({count} left)",
+    "workspaceTabsAria": "Master workspace tabs"
   },
   "agentBrief": {
     "statusSucceeded": "Done",
@@ -35595,7 +35602,15 @@
     "historyTitle": "Conversation history",
     "historyTitleCount": "Conversation history ({count})",
     "historyFailed": "Couldn't load conversation history",
-    "historyEmpty": "No conversation history yet. Send your first message and it will be saved automatically."
+    "historyEmpty": "No conversation history yet. Send your first message and it will be saved automatically.",
+    "sessionDeleteFailedTitle": "Couldn't delete this chat",
+    "answeringDeleteTitle": "Master is answering — wait until it finishes before deleting this chat",
+    "rejectMoreFiles": " and {count} files",
+    "rejectUnsupported": "{names}{more} — this file type isn't supported",
+    "rejectTooLarge": "{names}{more} exceeds 50MB",
+    "rejectTooMany": "{names}{more} exceeds the attachment limit per message",
+    "rejectNamesSeparator": ", ",
+    "rejectReasonSeparator": "; "
   },
   "masterSchedule": {
     "kindAlways": "24/7 always on",

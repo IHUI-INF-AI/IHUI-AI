@@ -35486,7 +35486,14 @@
     "auditLoading": "操作履歴を読み込み中…",
     "auditEmptyError": "操作履歴を読み込めませんでした。上の再試行をもう一度押してください。",
     "auditEmptyAll": "サーバーの操作履歴はまだありません。エージェントの追加・変更・有効化/無効化・削除・ロールバック後、ここに日時付きの記録が残ります。",
-    "auditEmptyFiltered": "このカテゴリにはまだ記録がありません。別のカテゴリを見てください。"
+    "auditEmptyFiltered": "このカテゴリにはまだ記録がありません。別のカテゴリを見てください。",
+    "pendingConfirmAnnounce": "{count} 件の確認待ちがあります",
+    "auditFilterAria": "操作カテゴリで絞り込む",
+    "auditListAria": "サーバー操作記録の一覧",
+    "auditCount": "全 {total} 件、{shown} 件表示中",
+    "auditLoadingMore": "読み込み中…",
+    "auditLoadMore": "さらに読み込む（残り {count} 件）",
+    "workspaceTabsAria": "総管ワークスペースのタブ"
   },
   "agentBrief": {
     "statusSucceeded": "完了",
@@ -35599,7 +35606,15 @@
     "historyTitle": "会話履歴",
     "historyTitleCount": "会話履歴（{count}）",
     "historyFailed": "会話履歴を読み込めませんでした",
-    "historyEmpty": "まだ会話履歴はありません。最初のメッセージを送ると自動で保存されます。"
+    "historyEmpty": "まだ会話履歴はありません。最初のメッセージを送ると自動で保存されます。",
+    "sessionDeleteFailedTitle": "この会話を削除できませんでした",
+    "answeringDeleteTitle": "総管が回答中です。終わってからこの会話を削除してください",
+    "rejectMoreFiles": " ほか {count} 件のファイル",
+    "rejectUnsupported": "{names}{more} はこのファイル形式に対応していません",
+    "rejectTooLarge": "{names}{more} は 50MB を超えています",
+    "rejectTooMany": "{names}{more} は 1 メッセージの添付上限を超えています",
+    "rejectNamesSeparator": "、",
+    "rejectReasonSeparator": "；"
   },
   "masterSchedule": {
     "kindAlways": "7×24 常時稼働",

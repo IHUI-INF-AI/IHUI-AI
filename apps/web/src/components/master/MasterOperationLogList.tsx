@@ -3,6 +3,7 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import {
@@ -33,13 +34,14 @@ export function MasterOperationLogList({
   loadingMore: boolean
   onLoadMore: () => void
 }) {
+  const t = useTranslations('masterCockpit')
   const remaining = Math.max(0, total - entries.length)
   return (
     <>
       <ul
         className="min-h-0 flex-1 space-y-1 overflow-y-auto pr-0.5"
         data-testid="master-operation-log-list"
-        aria-label="服务端操作记录列表"
+        aria-label={t('auditListAria')}
       >
         {entries.map((entry) => {
           const detail = summarizeMasterAudit(entry)
@@ -77,7 +79,7 @@ export function MasterOperationLogList({
       </ul>
       <div className="mt-2 flex items-center justify-between gap-2 px-1">
         <span className="text-size-badge text-master-ink-faint">
-          共 {total} 条，已显示 {entries.length} 条
+          {t('auditCount', { total, shown: entries.length })}
         </span>
         {remaining > 0 ? (
           <Button
@@ -87,7 +89,7 @@ export function MasterOperationLogList({
             onClick={onLoadMore}
             disabled={loadingMore}
           >
-            {loadingMore ? '正在加载…' : `加载更多（还有 ${remaining} 条）`}
+            {loadingMore ? t('auditLoadingMore') : t('auditLoadMore', { count: remaining })}
           </Button>
         ) : null}
       </div>

@@ -35497,7 +35497,14 @@
     "auditLoading": "正在读取操作记录…",
     "auditEmptyError": "操作记录暂时没有读到，点上面的重试再试一次。",
     "auditEmptyAll": "还没有服务端操作记录。新增、修改、启停、删除或回滚智能体后，这里会留下带时间的凭据。",
-    "auditEmptyFiltered": "这个类别下还没有记录，换一个类别看看。"
+    "auditEmptyFiltered": "这个类别下还没有记录，换一个类别看看。",
+    "pendingConfirmAnnounce": "有 {count} 条待你确认",
+    "auditFilterAria": "按操作类别筛选",
+    "auditListAria": "服务端操作记录列表",
+    "auditCount": "共 {total} 条，已显示 {shown} 条",
+    "auditLoadingMore": "正在加载…",
+    "auditLoadMore": "加载更多（还有 {count} 条）",
+    "workspaceTabsAria": "总管工作区页签"
   },
   "agentBrief": {
     "statusSucceeded": "完成",
@@ -35610,7 +35617,15 @@
     "historyTitle": "历史对话",
     "historyTitleCount": "历史对话（{count}）",
     "historyFailed": "历史对话没读出来",
-    "historyEmpty": "还没有历史对话，发第一句就会自动存下来。"
+    "historyEmpty": "还没有历史对话，发第一句就会自动存下来。",
+    "sessionDeleteFailedTitle": "没删掉这段对话",
+    "answeringDeleteTitle": "总管正在回答，等它说完再删这段对话",
+    "rejectMoreFiles": " 等 {count} 个文件",
+    "rejectUnsupported": "{names}{more}这种文件不支持",
+    "rejectTooLarge": "{names}{more}超过 50MB",
+    "rejectTooMany": "{names}{more}超出单条消息附件数量上限",
+    "rejectNamesSeparator": "、",
+    "rejectReasonSeparator": "；"
   },
   "masterSchedule": {
     "kindAlways": "7×24 常驻",

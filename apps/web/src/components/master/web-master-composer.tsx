@@ -128,7 +128,7 @@ export function WebMasterComposer({
       if (files.length === 0) return
       const rejections = refs.addFileReferences(files)
       if (rejections.length > 0) {
-        toast.error(tm('someAttachmentsFailed'), { description: describeRejections(rejections) })
+        toast.error(tm('someAttachmentsFailed'), { description: describeRejections(rejections, tm) })
       }
     },
     [refs],

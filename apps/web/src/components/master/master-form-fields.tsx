@@ -13,6 +13,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { Button, Input } from '@ihui/ui-react'
 import { Plus, X } from 'lucide-react'
 
@@ -56,6 +57,7 @@ export function TokenListField({
   disabled?: boolean
   onChange: (next: string[]) => void
 }) {
+  const t = useTranslations('masterAgentForm')
   const [draft, setDraft] = React.useState('')
   const listId = `token-options-${label}`
 
@@ -86,7 +88,7 @@ export function TokenListField({
               {!disabled && (
                 <button
                   type="button"
-                  aria-label={`移除 ${name}`}
+                  aria-label={t('removeItem', { name })}
                   onClick={() => onChange(value.filter((item) => item !== name))}
                   className="text-master-ink-faint transition hover:text-master-red"
                 >
@@ -100,7 +102,7 @@ export function TokenListField({
       {/* 只读态收掉输入框与添加键:抽屉是"看配置",不是"填表单"。 */}
       {disabled ? (
         value.length === 0 ? (
-          <p className="text-size-caption text-master-ink-faint">无</p>
+          <p className="text-size-caption text-master-ink-faint">{t('none')}</p>
         ) : null
       ) : (
         <div className="flex gap-1.5">
@@ -114,8 +116,8 @@ export function TokenListField({
               }
             }}
             list={listId}
-            aria-label={`${label}：输名字后回车添加`}
-            placeholder="输名字后回车添加"
+            aria-label={t('tokenAria', { label })}
+            placeholder={t('tokenPlaceholder')}
             className={`${inputClass} h-auto`}
           />
           <datalist id={listId}>
@@ -127,7 +129,7 @@ export function TokenListField({
             variant="outline"
             type="button"
             onClick={add}
-            aria-label={`添加${label}`}
+            aria-label={t('tokenAddAria', { label })}
             className="inline-flex shrink-0 items-center rounded-md border border-line-container px-2.5 text-master-ink-muted transition hover:bg-master-soft-2"
           >
             <Plus className="h-3.5 w-3.5" />

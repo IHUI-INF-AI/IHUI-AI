@@ -35497,7 +35497,14 @@
     "auditLoading": "正在讀取操作記錄…",
     "auditEmptyError": "操作記錄暫時沒有讀到，點上面的重試再試一次。",
     "auditEmptyAll": "還沒有伺服器操作記錄。新增、修改、啟停、刪除或回滾智慧體後，這裡會留下帶時間的憑據。",
-    "auditEmptyFiltered": "這個類別下還沒有記錄，換一個類別看看。"
+    "auditEmptyFiltered": "這個類別下還沒有記錄，換一個類別看看。",
+    "pendingConfirmAnnounce": "有 {count} 條待你確認",
+    "auditFilterAria": "按操作類別篩選",
+    "auditListAria": "伺服器操作記錄列表",
+    "auditCount": "共 {total} 條，已顯示 {shown} 條",
+    "auditLoadingMore": "正在載入…",
+    "auditLoadMore": "載入更多（還有 {count} 條）",
+    "workspaceTabsAria": "總管工作區頁籤"
   },
   "agentBrief": {
     "statusSucceeded": "完成",
@@ -35610,7 +35617,15 @@
     "historyTitle": "歷史對話",
     "historyTitleCount": "歷史對話（{count}）",
     "historyFailed": "歷史對話沒讀出來",
-    "historyEmpty": "還沒有歷史對話，發第一句就會自動存下來。"
+    "historyEmpty": "還沒有歷史對話，發第一句就會自動存下來。",
+    "sessionDeleteFailedTitle": "沒刪掉這段對話",
+    "answeringDeleteTitle": "總管正在回答，等它說完再刪這段對話",
+    "rejectMoreFiles": " 等 {count} 個檔案",
+    "rejectUnsupported": "{names}{more}這種檔案不支援",
+    "rejectTooLarge": "{names}{more}超過 50MB",
+    "rejectTooMany": "{names}{more}超出單則訊息附件數量上限",
+    "rejectNamesSeparator": "、",
+    "rejectReasonSeparator": "；"
   },
   "masterSchedule": {
     "kindAlways": "7×24 常駐",

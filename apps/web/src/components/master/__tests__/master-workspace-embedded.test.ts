@@ -25,7 +25,7 @@ describe('总管工作区固定嵌在主工作区（防回退锁）', () => {
     const source = readMasterFile('master-cockpit-workspace.tsx')
 
     expect(source).toContain('role="region"')
-    expect(source).toContain('aria-label="总管工作区"')
+    expect(source).toContain("aria-label={t('workspaceAria')}")
     expect(source).toContain('data-workspace-embedded="true"')
     expect(source).toContain('useMasterLayerEscape(true')
 
@@ -61,7 +61,7 @@ describe('总管工作区固定嵌在主工作区（防回退锁）', () => {
   it('全仓 master 组件里只有唯一一处总管工作区 region，杜绝复制第二套浮层实现', () => {
     const owners = readdirSync(MASTER_DIR, { withFileTypes: true })
       .filter((entry) => entry.isFile() && entry.name.endsWith('.tsx'))
-      .filter((entry) => readMasterFile(entry.name).includes('aria-label="总管工作区"'))
+      .filter((entry) => readMasterFile(entry.name).includes("aria-label={t('workspaceAria')}"))
       .map((entry) => entry.name)
 
     expect(owners).toEqual(['master-cockpit-workspace.tsx'])

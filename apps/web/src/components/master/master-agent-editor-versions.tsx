@@ -8,6 +8,7 @@
  */
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { RotateCcw } from 'lucide-react'
 import { formatDateTimeWithSeconds } from '@/lib/format'
 import { MasterButton } from './master-button'
@@ -21,13 +22,14 @@ export function AgentEditorVersions({
   src: AgentEditorModel
   readOnly?: boolean
 }) {
+  const t = useTranslations('agentEditor')
   const { detail, setRollbackTarget, versions, versionsLoading } = src
   return (
     <div>
       {versionsLoading ? (
-        <p className="py-16 text-center text-size-label text-master-ink-faint">正在读取版本…</p>
+        <p className="py-16 text-center text-size-label text-master-ink-faint">{t('loadingVersions')}</p>
       ) : versions.length === 0 ? (
-        <p className="py-16 text-center text-size-label text-master-ink-faint">还没有历史版本。</p>
+        <p className="py-16 text-center text-size-label text-master-ink-faint">{t('noVersions')}</p>
       ) : (
         <ul className="space-y-2">
           {versions.map((item) => {
@@ -40,10 +42,10 @@ export function AgentEditorVersions({
                 <div className="min-w-0">
                   <p className="text-size-label font-medium text-master-ink">
                     v{item.version}
-                    {current ? ' · 当前' : ''}
+                    {current ? t('currentTag') : ''}
                   </p>
                   <p className="mt-0.5 line-clamp-2 text-size-caption leading-5 text-master-ink-subtle">
-                    {item.changeSummary || '无变更说明'}
+                    {item.changeSummary || t('noSummary')}
                   </p>
                   <p className="mt-0.5 text-size-badge text-master-ink-faint">
                     {formatDateTimeWithSeconds(item.createdAt, { locale: 'zh-CN' })}
@@ -52,7 +54,7 @@ export function AgentEditorVersions({
                 {!current && !readOnly && (
                   <MasterButton onClick={() => setRollbackTarget(item)} className="shrink-0">
                     <RotateCcw className="h-3 w-3" />
-                    回到这版
+                    {t('rollbackToThis')}
                   </MasterButton>
                 )}
               </li>

@@ -4,6 +4,7 @@
 'use client'
 
 import { useCallback, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useQueryClient } from '@tanstack/react-query'
 
 import { apiOrThrow } from '@ihui/api-client'
@@ -28,6 +29,7 @@ export function useMasterSessionMutations({
   onPendingDeleteChange: (id: string | null) => void
   onRenamed: () => void
 }) {
+  const t = useTranslations('masterChat')
   const [renameBusy, setRenameBusy] = useState(false)
   const queryClient = useQueryClient()
 
@@ -47,19 +49,21 @@ export function useMasterSessionMutations({
         onRenamed()
       } catch (err) {
         // 失败保留行内输入让用户重试，同时明确告诉他没改成，不要静默吞掉。
-        toast.error('名称没改成', { description: describeMasterError(err, '稍后再试一次') })
+        toast.error(t('subAgentRenameFailedTitle'), {
+          description: describeMasterError(err, t('retryLaterDesc')),
+        })
       } finally {
         setRenameBusy(false)
       }
     },
-    [queryClient, renameBusy, onRenamed],
+    [queryClient, renameBusy, onRenamed, t],
   )
 
   /** 删一段总管会话：成功后失效列表；正删的是当前会话就通知面板清屏。 */
   const deleteSession = useCallback(
     async (sid: string) => {
       if (busy) {
-        toast.info('总管正在回答，等它说完再删这段对话')
+        toast.info(t('answeringDeleteTitle'))
         onPendingDeleteChange(null)
         return
       }
@@ -76,12 +80,14 @@ export function useMasterSessionMutations({
         await queryClient.invalidateQueries({ queryKey: ['master-chat-sessions'] })
       } catch (err) {
         // 失败保持列表原样，并给一句明确反馈。
-        toast.error('没删掉这段对话', { description: describeMasterError(err, '稍后再试一次') })
+        toast.error(t('sessionDeleteFailedTitle'), {
+          description: describeMasterError(err, t('retryLaterDesc')),
+        })
       } finally {
         onPendingDeleteChange(null)
       }
     },
-    [busy, onCurrentDeleted, onPendingDeleteChange, queryClient, sessionId],
+    [busy, onCurrentDeleted, onPendingDeleteChange, queryClient, sessionId, t],
   )
 
   return { renameBusy, renameSession, deleteSession }
