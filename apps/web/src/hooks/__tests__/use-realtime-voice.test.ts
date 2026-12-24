@@ -28,6 +28,11 @@ const { quickHandlerRef } = vi.hoisted(() => ({
 }))
 
 vi.mock('@/lib/desktop-hud-voice', () => ({
+  getDesktopSkydiveSettings: vi.fn(async () => ({
+    actionSpeed: 'balanced',
+    hudCorner: 'left',
+    customInstructions: '回答尽量简短',
+  })),
   syncDesktopHudVoice: vi.fn().mockResolvedValue(undefined),
   closeDesktopHudVoice: vi.fn().mockResolvedValue(undefined),
   onDesktopHudVoiceQuickMatch: vi.fn(async (handler: () => void) => {
@@ -151,6 +156,7 @@ describe('useRealtimeVoice', () => {
     const first = JSON.parse(String(sock.sent[0])) as Record<string, unknown>
     expect(first.type).toBe('start')
     expect(first.autoCommit).toBe(true)
+    expect(first.customInstructions).toBe('回答尽量简短')
     expect(result.current.state).toBe('listening')
 
     act(() => sock.emit({ type: 'ready', sessionId: 'vsl_test', sampleRate: 16000, frameMs: 100, frameBytes: 3200 }))

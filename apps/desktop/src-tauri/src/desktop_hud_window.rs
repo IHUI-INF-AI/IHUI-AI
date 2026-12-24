@@ -29,7 +29,7 @@ use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, WebviewUrl, WebviewWi
 /// HUD 窗口 label(能力文件 `capabilities/desktop-hud.json` 按此授权)。
 pub const HUD_WINDOW_LABEL: &str = "desktop-hud";
 /// 胶囊外框尺寸(逻辑像素);内容区与胶囊一致,透明圆角由页面自己裁。
-const HUD_WIDTH: f64 = 540.0;
+const HUD_WIDTH: f64 = 580.0;
 const HUD_HEIGHT: f64 = 72.0;
 /// 距离显示器顶部的呼吸距离(逻辑像素)。
 const HUD_TOP_MARGIN: f64 = 14.0;
@@ -208,6 +208,7 @@ fn current_snapshot() -> Value {
         Err(_) => HudState::default(),
     };
     let speed = crate::desktop_skydive_settings::action_speed();
+    let settings = crate::desktop_skydive_settings::current();
     json!({
         "ok": true,
         "voiceState": st.voice_state,
@@ -219,6 +220,12 @@ fn current_snapshot() -> Value {
         "dismissed": st.dismissed,
         "actionSpeed": speed.as_str(),
         "actionSpeedLabel": speed.label(),
+        "settings": {
+            "actionSpeed": settings.action_speed.as_str(),
+            "actionSpeedLabel": settings.action_speed.label(),
+            "hudCorner": settings.hud_corner.as_str(),
+            "customInstructions": settings.custom_instructions,
+        },
         "computer": crate::desktop_computer::status_json(),
         "updatedAtMs": now_ms(),
     })
@@ -241,6 +248,9 @@ fn computer_busy_or_paused() -> bool {
 const HUD_PROFILE_DIR: &str = "desktop-hud-profile";
 pub const STATS_WINDOW_LABEL: &str = "desktop-stats";
 const STATS_PROFILE_DIR: &str = "desktop-stats-profile";
+/// 桌面操控设置窗口 label(能力文件 `capabilities/desktop-settings.json` 按此授权)。
+pub const SETTINGS_WINDOW_LABEL: &str = "desktop-skydive-settings";
+const SETTINGS_PROFILE_DIR: &str = "desktop-skydive-settings-profile";
 
 fn hud_profile_dir(app: &AppHandle) -> Option<std::path::PathBuf> {
     let dir = app.path().app_local_data_dir().ok()?.join(HUD_PROFILE_DIR);
@@ -250,6 +260,16 @@ fn hud_profile_dir(app: &AppHandle) -> Option<std::path::PathBuf> {
 
 fn stats_profile_dir(app: &AppHandle) -> Option<std::path::PathBuf> {
     let dir = app.path().app_local_data_dir().ok()?.join(STATS_PROFILE_DIR);
+    std::fs::create_dir_all(&dir).ok()?;
+    Some(dir)
+}
+
+fn settings_profile_dir(app: &AppHandle) -> Option<std::path::PathBuf> {
+    let dir = app
+        .path()
+        .app_local_data_dir()
+        .ok()?
+        .join(SETTINGS_PROFILE_DIR);
     std::fs::create_dir_all(&dir).ok()?;
     Some(dir)
 }
@@ -280,6 +300,37 @@ fn open_stats_window(app: &AppHandle) -> Result<(), String> {
     let win = builder
         .build()
         .map_err(|e| format!("打开桌面操作统计窗口失败: {e}"))?;
+    let _ = win.show();
+    let _ = win.set_focus();
+    Ok(())
+}
+
+/// 打开(或激活)本地桌面操控设置窗口:读写速度、HUD 贴角与自定义长期指令。
+/// 窗口只走本机能力 `desktop-settings.json`,不开放远程 origin。
+fn open_settings_window(app: &AppHandle) -> Result<(), String> {
+    if let Some(win) = app.get_webview_window(SETTINGS_WINDOW_LABEL) {
+        let _ = win.unminimize();
+        let _ = win.show();
+        let _ = win.set_focus();
+        return Ok(());
+    }
+    let mut builder = WebviewWindowBuilder::new(
+        app,
+        SETTINGS_WINDOW_LABEL,
+        WebviewUrl::App("desktop-settings.html".into()),
+    )
+    .title("IHUI 桌面操控设置")
+    .inner_size(560.0, 660.0)
+    .min_inner_size(500.0, 560.0)
+    .resizable(true)
+    .focused(true)
+    .center();
+    if let Some(dir) = settings_profile_dir(app) {
+        builder = builder.data_directory(dir);
+    }
+    let win = builder
+        .build()
+        .map_err(|e| format!("打开桌面操控设置窗口失败: {e}"))?;
     let _ = win.show();
     let _ = win.set_focus();
     Ok(())
@@ -697,10 +748,14 @@ pub fn desktop_hud_status() -> Value {
     current_snapshot()
 }
 
-/// HUD 按钮动作:stop(急停)/ resume(恢复)/ hide(收起不退出语音)/ show(重新显示)/ timeline(打开已有 AI 操作记录)/ stats(打开桌面操作统计)。
+/// HUD/设置按钮动作:stop(急停)/ resume(恢复)/ hide(收起不退出语音)/ show(重新显示)/
+/// timeline(打开已有 AI 操作记录)/ stats(打开桌面操作统计)/ settings(打开桌面操控设置)/
+/// speed(:值) / corner(:值) / instructions(:文本) / mode(:值)。
 #[tauri::command]
 pub fn desktop_hud_action(app: AppHandle, action: String) -> Result<Value, String> {
-    match action.trim().to_ascii_lowercase().as_str() {
+    let raw = action.trim();
+    let lower = raw.to_ascii_lowercase();
+    match lower.as_str() {
         "stop" => {
             crate::desktop_computer::stop();
         }
@@ -742,6 +797,9 @@ pub fn desktop_hud_action(app: AppHandle, action: String) -> Result<Value, Strin
         "stats" => {
             open_stats_window(&app)?;
         }
+        "settings" => {
+            open_settings_window(&app)?;
+        }
         "mute" => {
             let muted = match HUD_STATE.lock() {
                 Ok(mut st) => {
@@ -772,6 +830,17 @@ pub fn desktop_hud_action(app: AppHandle, action: String) -> Result<Value, Strin
         other if other.starts_with("speed:") => {
             let target = other.strip_prefix("speed:").unwrap_or("").trim();
             crate::desktop_skydive_settings::set_action_speed(target)?;
+        }
+        other if other.starts_with("corner:") => {
+            let target = other.strip_prefix("corner:").unwrap_or("").trim();
+            crate::desktop_skydive_settings::set_hud_corner(target)?;
+        }
+        other if other.starts_with("instructions:") => {
+            // 自定义指令保留原始大小写与换行,不能从 lower 里取正文。
+            let text = raw
+                .get("instructions:".len()..)
+                .unwrap_or("");
+            crate::desktop_skydive_settings::set_custom_instructions(text)?;
         }
         other if other.starts_with("mode:") => {
             let target = other.strip_prefix("mode:").unwrap_or("").trim();

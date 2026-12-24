@@ -1,0 +1,12 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "desktop-settings",
+  "description": "桌面操控设置本地窗口能力:只读本机 Skydive 设置并经 desktop_hud_action 保存速度/HUD 贴角/自定义长期指令,不开放远程 origin。",
+  "windows": ["desktop-skydive-settings"],
+  "local": true,
+  "permissions": [
+    "core:default",
+    "allow-desktop-skydive-settings-get",
+    "allow-desktop-hud-action"
+  ]
+}

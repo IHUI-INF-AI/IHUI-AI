@@ -92,14 +92,15 @@ desktop_computer 安全内核
 
 `desktop_hud_window.rs` + 本地静态页面 `shell/desktop-hud.html` / `desktop-hud.js` 提供 Skydive 类顶部悬浮胶囊:
 
-- **窗口形态**:540×72 逻辑像素(页面内宽 524),默认目标显示器顶部水平居中;置顶、不进任务栏、不抢焦点(复用 `browser_pip_window` 的 `apply_pip_window_styles` / `show_pip_window_without_activating`);Windows 下用 `WDA_EXCLUDEFROMCAPTURE` 从截屏/录屏排除,避免模型截到协作条;独立 WebView2 profile `desktop-hud-profile` 避免与主窗/画中画抢默认用户数据目录。
+- **窗口形态**:580×72 逻辑像素(页面内宽 564;随操作记录/统计/设置等按钮逐步加宽),默认目标显示器顶部水平居中;置顶、不进任务栏、不抢焦点(复用 `browser_pip_window` 的 `apply_pip_window_styles` / `show_pip_window_without_activating`);Windows 下用 `WDA_EXCLUDEFROMCAPTURE` 从截屏/录屏排除,避免模型截到协作条;独立 WebView2 profile `desktop-hud-profile` 避免与主窗/画中画抢默认用户数据目录。
 - **贴角记忆**:用户把 HUD 拖到左侧或右侧后,收起时由 `remember_hud_corner` 按窗口中心与当前显示器中心比较归类为 `left / right / center`(居中 10% 死区避免小抖动粘角),只改变时写入 `skydive-settings.json` 的 `hud_corner`;下次唤起 `place_window_on_monitor` 按记忆贴顶部左/右上角并保留 14px 边距,窄屏与负坐标副屏自动收进屏内;默认仍居中。
 - **状态与动作**:支持 `listening / thinking / speaking / working / awaiting / takeover / stopped / error / idle` 九态、7 根音量声纹、模式标签;`awaiting` 与本机 `MessageBoxW` 安全确认框同生命周期(`status_json().awaiting`);按钮提供恢复、急停、收起、查看操作记录。急停直连 `desktop_computer::stop()`,恢复调用 `desktop_computer::resume()`,查看操作记录会还原并聚焦主窗口、发出 `desktop-ai-timeline-open` 事件打开现有 `DockAiTimelineModal`;语音已结束且电脑未在操作时恢复后自动收起。
 - **自动收起**:语音结束当下若电脑仍在操作活跃窗口内,先保留 HUD;`desktop_hud_window` 的后台半秒巡检在活跃窗口结束且没有急停/接管/等待确认时自动隐藏,不会把一条静止的「待命」胶囊长期留在桌面上。手动点「收起」或从托盘/按钮「显示」后不触发自动隐藏,下一次语音活跃态照常自动弹出。**非语音入口**(文本对话等)触发电脑操作时也会经 `notify_computer_activity` 自动弹出 HUD,不抢焦点,并同样在操作活跃窗口结束后自动收起。
 - **实时字幕**:`desktop_hud_voice_update` 可选 `caption` 字段携带当前一句(聆听/思考时是用户说的,回答时是 AI 正在答的),Rust 侧折叠空白并截断 120 字,空闲/关闭时清空;HUD 在状态副标题里以「你说：… / 我说：…」单行省略展示,不改变胶囊尺寸。
 - **最近动作、结果与待确认**:`desktop_computer::status_json()` 新增 `lastAction`(最近一次动作中文摘要,如「在 (935, 479) 左键 点击」「滚动鼠标 竖向 -3 格」;动作真正开始前就先写入,执行/截屏期间 HUD 即显示当前这一步并清掉上一笔结果)、`lastOutcome`(`ok` 成功 / `blocked` 被仅指引或预演模式挡下 / `declined` 李总在本机确认框取消 / `timed_out` 确认框 20 秒无人操作自动取消 / `failed` 执行失败)、`lastReason`(未成功时的一句话原因,错误码统一翻成人话,不暴露内部细节)、`pendingAction`(正在等待本机确认框批准的动作摘要,确认框关闭/超时即清空)、`pendingSecondsLeft`(距确认框自动取消还剩多少秒,向上取整)与 `inFlight`(当前动作是否仍在执行;结束后转 `false`,让 HUD 分清“正在操作”与“刚做完”)与 `focusWindow`(动作开始/被挡下时前台窗口的简短标签:优先窗口标题、没有标题时用应用名,去控制字符并截断 24 字;只在本地 HUD 显示,不写入操作时间线,避免把文档标题带进导出记录);`active` 窗口外或恢复后自动清空。HUD 的「正在操作电脑」态按结果分别显示:`ok` 且 `inFlight=false` 显示「已完成 / 动作」并停下行进声纹,`ok` 且仍在执行显示「正在操作电脑 / 动作」,`blocked` 显示「没有执行 / 未执行：…」,`declined` 显示「已取消 / 未执行：…」,`timed_out` 显示「没等到确认 / 未执行：…」,`failed` 显示「操作没成功 / 原因」,不再用上一笔成功动作冒充当前状态;有 `focusWindow` 时副标题以「窗口 · 动作/待确认：…」标出在哪里操作;同时按结果切换主题色(`failed` 红、`declined`/`timed_out` 琥珀、`blocked` 中性灰、`ok` 保持蓝色)并停掉完成后的流动声纹;「等你确认」态标题显示剩余秒数(如「等你确认 18 秒」),副标题优先显示「待确认：…」。被模式挡下或取消的动作不计入成功动作,仅作短暂结果反馈并继续受急停/重试安全门约束。
-- **IPC 窄桥**:`desktop_hud_voice_update(state, volume, caption?)`、`desktop_hud_model_usage_update(...)`、`desktop_hud_voice_close`、`desktop_hud_status`、`desktop_hud_action(action=stop|resume|hide|show|timeline)`;远程能力表只放行语音同步、模型用量与关闭三条窄桥,急停/恢复/收起/打开操作记录仅本地 HUD 能力可调。
-- **Web 接线**:`apps/web/src/lib/desktop-hud-voice.ts` 动态加载 Tauri invoke,非 Tauri 环境静默 no-op;`use-realtime-voice.ts` 在状态/音量/当前一句字幕变化时同步、停止/卸载时关闭,不另建第二套语音状态机。
+- **IPC 窄桥**:`desktop_hud_voice_update(state, volume, caption?)`、`desktop_hud_model_usage_update(...)`、`desktop_hud_voice_close`、`desktop_hud_status`、`desktop_hud_action(action=stop|resume|hide|show|timeline|stats|settings|mute|speed:|corner:|instructions:|mode:)`、`desktop_skydive_settings_get`;远程能力表只放行语音同步、模型用量、关闭与只读设置读取四条窄桥,急停/恢复/收起/打开操作记录/保存设置仅本地 HUD 或设置窗口能力可调。
+- **Web 接线**:`apps/web/src/lib/desktop-hud-voice.ts` 动态加载 Tauri invoke,非 Tauri 环境静默 no-op;`use-realtime-voice.ts` 在状态/音量/当前一句字幕变化时同步、停止/卸载时关闭,启动前用 `getDesktopSkydiveSettings()` 读取自定义长期指令并随 `start` 帧上送,不另建第二套语音状态机。
+- **集中设置窗口**:`desktop-skydive-settings` 独立本地窗口(页面 `shell/desktop-settings.html/js`,能力 `capabilities/desktop-settings.json`,独立 profile `desktop-skydive-settings-profile`)从 HUD 齿轮按钮打开;一页管理操作速度三档、协作条位置、自定义长期指令(1200 字计数)与快捷键一览,底部显示“仅保存在本机”与保存状态;`desktop_hud_action` 新增 `corner:/instructions:` 保存到现有 `skydive-settings.json`。
 - **演示取证**:仅 `IHUI_DESKTOP_HUD_DEMO=1` 时启动模拟循环,生产不设变量不启动。
 
 ### 7.1 AI 指针高亮层
@@ -659,7 +660,7 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **HUD 全局快捷键**:启动时注册系统级 `Ctrl+Alt+H` 切换 HUD 显隐(`IHUI_DESKTOP_HUD_SHORTCUT` 可覆盖,注册失败只记日志不阻断启动);隐藏复用现有 `mark_dismissed`,再次显示清 dismissed 并 `ensure_hud_window`,与 X 最小化、双击 Esc 急停共存。
 - **HUD 宽度**:随静音按钮与速度徽章,窗口宽 492→540、页面内宽 476→524,保持顶部居中与拖拽/贴角不变。
 - **验证**:Rust 7 个模块单测 109 项通过(另 2 项真实窗口端到端验收默认忽略)——`desktop_skydive_settings` 2、`desktop_quick_commands` 37、`desktop_computer` 48、`desktop_hud_window` 10、`desktop_annotation_overlay` 4、`desktop_privacy` 4、`desktop_uia` 4;真实窗口 E2E 1 项通过(含贴右/贴右下回读);Web 实时语音 hook 测试 12 项通过(新增静音切换不关闭连接断言);AI 服务四文件测试 35 项通过(含新增 `test_desktop_act_routes_overlay_clear_and_persist_schema`);HUD/标注/统计脚本 `node --check`、动作契约守门 20 项(动作 10 个)、桌面通道注册表 34/34 通过。
-- **已知边界(未自称与官方逐项一致)**:连续视频流式看屏、边说边执行、自由绘图与悬停单独删、模型速度档、用量阈值提示、独立鼠标速度、自定义指令接入 prompt 仍未实现;详见官方对照文档。
+- **已知边界(第一批收官时口径;设置面板与自定义指令的语音注入已在 §8.54 补齐,其余仍缺)**:连续视频流式看屏、边说边执行、自由绘图与悬停单独删、模型速度档、用量阈值提示、独立鼠标速度仍未实现;详见官方对照文档。
 
 ### 8.53 官方 Skydive 对齐第二批:HUD 贴角记忆、标注自定义配色(平台独占:Windows 桌面端)
 
@@ -669,6 +670,16 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **标注自定义配色**:`desktop_annotation_overlay.rs` 为 `AnnotationSpec` 增加 `accent_color / text_color / background_color`,统一 `color_param` 值校验,只放行 `#RGB` / `#RRGGBB` 并转小写;`payload`/回执透传三色;`desktop-annotation.js` 增加 `hexRgb/rgbaOf/colorOf`,在框、聚光、箭头(线+箭头与光晕)、圆点、文字标签(背景/字色/描边)上应用,预览新增 `?preview=custom`。MCP `overlay_annotate` schema 增加三色属性(`pattern` 与 Rust 校验一致),同时去掉 `desktop_act` 枚举里重复的 `overlay_clear`。不触碰标注层点击穿透、截屏排除与零 IPC 边界。
 - **验证(2026-12-24 现读)**:Rust 7 个桌面模块单测 **115 passed, 2 ignored**——`desktop_skydive_settings` 5、`desktop_annotation_overlay` 5、`desktop_hud_window` 13、`desktop_quick_commands` 37、`desktop_computer` 48、`desktop_privacy` 4、`desktop_uia` 4;AI 服务四文件测试 **35 passed**;`node --check` 标注脚本通过;动作契约守门 20 项(动作 10 个)、桌面通道注册表 34/34 通过;内置浏览器真实打开 `desktop-annotation.html?preview=custom` 读取计算样式确认橙色框与深色文字标签生效并截图验收。
 - **复用说明**:未新建第二套设置或标注通道,全部扩展现有 `desktop_skydive_settings` 持久化、`desktop_hud_window` 定位/收起路径、`desktop_annotation_overlay` 参数校验与 `desktop-annotation.js` 渲染层;未新增 Tauri 命令、能力权限或桌面动作。
+
+### 8.54 官方 Skydive 对齐第三批:集中设置面板与自定义长期指令(平台独占:Windows 桌面端)
+
+沿官方对照表第 9、10、14 项继续原地补齐,不改网页十动作契约,不新增模型工具名:
+
+- **设置窗口**:新增 `shell/desktop-settings.html/js` 与 `capabilities/desktop-settings.json`(仅 `desktop-skydive-settings` 本地窗口,不开放远程 origin);复用 `open_stats_window` 的独立 profile 窗口模式新增 `open_settings_window`;HUD 末尾新增齿轮按钮 `btn-settings`(外框 540→580、内宽 524→564),调用 `desktop_hud_action("settings")`。页面在 `?preview=1` 下展示示例数据且不写入本机设置,真实窗口通过 `desktop_skydive_settings_get` 读、经 `desktop_hud_action` 的 `speed:<值>` / `corner:<值>` / `instructions:<原文>` 保存。
+- **持久化与边界**:`desktop_skydive_settings.rs` 的 `SkydiveSettings` 新增 `custom_instructions`(默认空字符串,兼容旧配置缺字段),`normalized()` 统一 `\r\n`/`\r` 换行、去首尾空白并截断到 1200 字,`set_custom_instructions` 写盘;新增只读命令 `desktop_skydive_settings_get` 返回 `actionSpeed/actionSpeedLabel/hudCorner/customInstructions`,同步登记到 `lib.rs`、`build.rs` 命令表、`native_bridge.rs`(36 项,摘要 `f3ad0336`)、Web 注册表(预算 36)与默认能力。`desktop_hud_action` 的匹配改用小写副本,但 `instructions:` 正文从原始 `raw` 切片,保留大小写与换行。
+- **自定义长期指令注入**:`desktop-hud-voice.ts` 新增 `getDesktopSkydiveSettings()` 只读桥;`use-realtime-voice.ts` 启动连接前读取本机指令,非空时随 `VoiceStreamClient.start({ autoCommit: true, customInstructions })` 首帧上送(类型同批补进 `packages/api-client` 的 `voice-stream.ts`);`voice_stream.py` 的 `start` 帧按 `thread_id` 绑定指令并记录所属语音会话,退出时只清自己写的那份;直连模型把指令拼进 system prompt 末尾并写明“仅作偏好补充、不得覆盖身份/安全/工具/权限规则、与当轮冲突以当轮为准”,引擎回落路径把指令包在本轮输入前;指令文本不写日志。
+- **验证(2026-12-24 现读)**:Rust 8 模块单测 **118 passed, 2 ignored**——`desktop_skydive_settings` 5、`desktop_hud_window` 13、`desktop_annotation_overlay` 5、`native_bridge` 2、`desktop_quick_commands` 37、`desktop_computer` 48、`desktop_privacy` 4、`desktop_uia` 4;AI 服务四文件 **47 passed**(新增 `test_voice_custom_instructions.py` 5 项与 WS start 绑定/清理 1 项);Web 两文件 **19 passed**(`use-realtime-voice` 12 项含自定义指令入首帧断言、`native-bridge-handshake` 7 项);动作契约守门 20 项(动作 10 个)、桌面通道注册表 36/36、`node --check` 设置/HUD 脚本通过;内置浏览器真实打开 `desktop-settings.html?preview=1` 核对 528 宽内容区与 597 高无滚动、切换“快速”后 `aria-checked=true` 且保存按钮给出预览态提示,并打开新版 HUD 预览确认 564 内宽、齿轮等 7 个按钮全部可见。
+- **复用说明**:设置窗口复用现有 HUD 动作通道、`skydive-settings.json` 持久化与统计窗口的独立 profile 窗口模式;语音桥复用 `desktop-hud-voice.ts` 的动态 invoke 与探测方式;指令注入扩展现有 `_VOICE_LIGHT_SYSTEM_PROMPT` 拼接与 `_engine_prompt` 回落路径,未另建会话存储或第二套实时语音协议。
 
 ## 9. 验证
 
@@ -684,6 +695,7 @@ cargo test --lib remote::capture
 
 # HUD 脚本语法检查
 node --check apps/desktop/src-tauri/shell/desktop-hud.js
+node --check apps/desktop/src-tauri/shell/desktop-settings.js
 node --check apps/desktop/src-tauri/shell/desktop-annotation.js
 node --check apps/desktop/src-tauri/shell/desktop-stats.js
 

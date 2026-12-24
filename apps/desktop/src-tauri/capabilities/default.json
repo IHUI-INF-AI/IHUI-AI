@@ -58,6 +58,7 @@
     "allow-desktop-hud-voice-update",
     "allow-desktop-hud-model-usage-update",
     "allow-desktop-hud-voice-close",
+    "allow-desktop-skydive-settings-get",
     "allow-query-notification-permission",
     "allow-set-sleep-prevention",
     "allow-update-v2-sync-autostart",

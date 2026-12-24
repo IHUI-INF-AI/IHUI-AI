@@ -25,8 +25,8 @@ function manifest(overrides: Partial<NativeBridgeManifest> = {}): NativeBridgeMa
 }
 
 describe('native bridge handshake', () => {
-  it('摘要与 Rust 侧常量一致(b3bfa561)', () => {
-    expect(bridgeMethodDigest(DESKTOP_COMMAND_VALUES)).toBe('b3bfa561')
+  it('摘要与 Rust 侧常量一致(f3ad0336)', () => {
+    expect(bridgeMethodDigest(DESKTOP_COMMAND_VALUES)).toBe('f3ad0336')
   })
 
   it('协议/清单/摘要全一致才放行', () => {
