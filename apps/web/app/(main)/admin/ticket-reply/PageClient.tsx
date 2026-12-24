@@ -5,16 +5,18 @@
 'use client'
 import { unwrapApiResult } from '@/lib/api-result'
 import { useQuery } from '@tanstack/react-query'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useSearchParams } from 'next/navigation'
 import { MessageSquare } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import type { TicketReply, TicketReplyListData } from './types'
 import { PageShell, AdminPageTitle } from '@/components/common'
 import { DataTable, type Column } from '@/components/data/DataTable'
+type TFn = (key: string, values?: Record<string, string | number>) => string
 import { createDateFormatter } from '@/lib/date-format'
 
 export default function AdminTicketReplyPage() {
+  const t = useTranslations('admin.ticketReplyPage') as unknown as TFn
   const locale = useLocale()
   const sp = useSearchParams()
   const ticketId = sp.get('ticketId') ?? ''
@@ -36,12 +38,12 @@ export default function AdminTicketReplyPage() {
   const columns: Column<TicketReply>[] = [
     {
       key: 'userName',
-      title: '回复人',
+      title: t('replier'),
       render: (r) => <span className="font-medium">{r.userName ?? r.userId}</span>,
     },
     {
       key: 'identity',
-      title: '身份',
+      title: t('identity'),
       render: (r) => (
         <span
           className={
@@ -49,18 +51,18 @@ export default function AdminTicketReplyPage() {
             (r.isAdmin ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground')
           }
         >
-          {r.isAdmin ? '客服' : '用户'}
+          {r.isAdmin ? t('customerService') : t('user')}
         </span>
       ),
     },
     {
       key: 'content',
-      title: '内容',
+      title: t('content'),
       render: (r) => <div className="max-w-xl whitespace-pre-wrap">{r.content}</div>,
     },
     {
       key: 'createdAt',
-      title: '时间',
+      title: t('time'),
       render: (r) => (
         <span className="text-muted-foreground">
           {r.createdAt ? dtf.format(new Date(r.createdAt)) : '-'}
@@ -73,10 +75,10 @@ export default function AdminTicketReplyPage() {
     <PageShell adminSurface className="space-y-sm">
       <AdminPageTitle className="flex items-center gap-2">
         <MessageSquare className="h-6 w-6 text-primary" />
-        工单回复
+        {t('title')}
       </AdminPageTitle>
       <p className="text-body text-muted-foreground">
-        工单 ID:{ticketId || '—'} · 共 {total} 条回复
+        {t('summary', { id: ticketId || '—', total })}
       </p>
       {ticketId ? (
         <DataTable
@@ -84,11 +86,11 @@ export default function AdminTicketReplyPage() {
           data={list}
           rowKey={(r) => r.id}
           loading={isLoading}
-          emptyState="暂无回复"
+          emptyState={t('noReplies')}
         />
       ) : (
         <div className="rounded-md px-4 py-8 text-center text-muted-foreground">
-          请通过工单页面进入查看回复
+          {t('enterFromTicket')}
         </div>
       )}
     </PageShell>

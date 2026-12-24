@@ -11831,6 +11831,46 @@
       "delete": "Delete",
       "copyAsNew": "Copy as New Theme",
       "save": "Save"
+    },
+    "ticketReplyPage": {
+      "replier": "Replier",
+      "identity": "Identity",
+      "content": "Content",
+      "time": "Time",
+      "customerService": "Support",
+      "user": "User",
+      "title": "Ticket Replies",
+      "summary": "Ticket ID: {id} · {total} replies",
+      "noReplies": "No replies",
+      "enterFromTicket": "Open a ticket to view its replies"
+    },
+    "memberStudyReportPage": {
+      "member": "Member",
+      "signupCourses": "Enrolled Courses",
+      "completed": "Completed",
+      "avgProgress": "Avg. Progress",
+      "title": "Member Learning Report",
+      "subtitle": "Enrolled courses, completions and average progress by member",
+      "pageSignups": "Enrollments on this page",
+      "pageAvgProgress": "Avg. progress on this page",
+      "back": "Back",
+      "searchPlaceholder": "Search member name",
+      "noEndpoint": "Report endpoint not configured",
+      "loadFailed": "Failed to load member learning report",
+      "noData": "No data"
+    },
+    "companyStudyReportPage": {
+      "totalLessons": "Total Courses",
+      "totalSignups": "Total Enrollments",
+      "completed": "Completed",
+      "activeMembers": "Active Learners",
+      "avgProgress": "Avg. Progress",
+      "refundedCount": "Refunded",
+      "title": "Company Learning Report",
+      "subtitle": "Company-wide course enrollments, completions, active learners and average progress",
+      "back": "Back",
+      "loading": "Loading...",
+      "noEndpoint": "Report endpoint not configured"
     }
   },
   "connectors": {
