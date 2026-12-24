@@ -14,6 +14,7 @@
  * 安全:表名走后端白名单(前端只发白名单内的 key);清理按 created_at < now() - keepDays 天,
  * 单批上限 50000 行;页面强制「先预览再执行」,执行前二次确认。
  */
+import { useTranslations } from 'next-intl'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatDate } from '@/lib/date-utils'
 import { unwrapApiResult } from '@/lib/api-result'
@@ -51,6 +52,7 @@ interface CleanupResult {
 }
 
 export default function DataManagementPage() {
+  const t = useTranslations('admin.relayDataManagement')
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   const qc = useQueryClient()
   const [keepDays, setKeepDays] = React.useState<Record<string, string>>({})
@@ -77,9 +79,9 @@ export default function DataManagementPage() {
     onSuccess: (d) => {
       setLastResult(d)
       if (d.dryRun) {
-        toast.success(`预览:将删除 ${d.wouldDelete} 行(未实际删除)`)
+        toast.success(t('previewToast', { count: d.wouldDelete }))
       } else {
-        toast.success(`已删除 ${d.deleted} 行`)
+        toast.success(t('deletedToast', { count: d.deleted }))
         void qc.invalidateQueries({ queryKey: ['admin', 'relay', 'data-management', 'stats'] })
       }
     },
@@ -91,7 +93,7 @@ export default function DataManagementPage() {
   const runPreview = (row: TableStat) => {
     const days = Number(daysOf(row.table))
     if (!Number.isInteger(days) || days < 1 || days > 3650) {
-      toast.error('保留天数需为 1-3650 的整数')
+      toast.error(t('keepDaysInvalid'))
       return
     }
     cleanupMut.mutate({ table: row.table, days, dryRun: true })
@@ -100,12 +102,12 @@ export default function DataManagementPage() {
   const runCleanup = (row: TableStat) => {
     const days = Number(daysOf(row.table))
     if (!Number.isInteger(days) || days < 1 || days > 3650) {
-      toast.error('保留天数需为 1-3650 的整数')
+      toast.error(t('keepDaysInvalid'))
       return
     }
     void confirm({
-      title: `确认清理「${row.desc}」`,
-      description: `将永久删除该表 ${days} 天前的记录(单批上限 50000 行,超量可重复执行)。此操作不可撤销,建议先点「预览」确认行数。`,
+      title: t('deleteTitle', { desc: row.desc }),
+      description: t('deleteDesc', { days }),
       variant: 'destructive',
     }).then((ok) => {
       if (ok) cleanupMut.mutate({ table: row.table, days, dryRun: false })
@@ -116,38 +118,38 @@ export default function DataManagementPage() {
   const totalRows = tables.reduce((sum, t) => sum + (t.rows > 0 ? t.rows : 0), 0)
 
   const columns: Column<TableStat>[] = [
-    { key: 'table', title: '表', render: (row) => <span className="font-mono">{row.table}</span> },
-    { key: 'desc', title: '说明', render: (row) => row.desc },
+    { key: 'table', title: t('colTable'), render: (row) => <span className="font-mono">{row.table}</span> },
+    { key: 'desc', title: t('colDesc'), render: (row) => row.desc },
     {
       key: 'rows',
-      title: '行数',
+      title: t('colRows'),
       render: (row) => (
         <span className="tabular-nums">
-          {row.rows < 0 ? <span className="text-muted-foreground">不可用</span> : row.rows}
+          {row.rows < 0 ? <span className="text-muted-foreground">{t('unavailable')}</span> : row.rows}
         </span>
       ),
     },
     {
       key: 'oldest',
-      title: '最老记录',
+      title: t('colOldest'),
       render: (row) => <span className="text-muted-foreground">{row.oldest ?? '—'}</span>,
     },
     {
       key: 'keepDays',
-      title: '保留天数',
+      title: t('colKeepDays'),
       render: (row) => (
         <Input
           className="h-7 w-20"
           inputMode="numeric"
           value={daysOf(row.table)}
-          aria-label={`${row.desc} 保留天数`}
+          aria-label={t('keepDaysAria', { desc: row.desc })}
           onChange={(e) => setKeepDays((prev) => ({ ...prev, [row.table]: e.target.value }))}
         />
       ),
     },
     {
       key: 'action',
-      title: '操作',
+      title: t('colActions'),
       render: (row) => (
         <div className="flex gap-1">
           <Button
@@ -156,7 +158,7 @@ export default function DataManagementPage() {
             disabled={busy || row.rows < 0}
             onClick={() => runPreview(row)}
           >
-            <span>预览</span>
+            <span>{t('preview')}</span>
           </Button>
           <Button
             size="xs"
@@ -165,7 +167,7 @@ export default function DataManagementPage() {
             onClick={() => runCleanup(row)}
           >
             <Eraser className="h-3 w-3" aria-hidden />
-            <span>清理</span>
+            <span>{t('cleanup')}</span>
           </Button>
         </div>
       ),
@@ -180,8 +182,8 @@ export default function DataManagementPage() {
           iconClassName="h-5 w-5"
           iconAriaHidden
           titleClassName="flex items-center gap-2"
-          title="数据保留与清理"
-          subtitle="日志与事件流保留期管理:按表统计行数与最老记录,按保留天数批量清理,防磁盘膨胀。"
+          title={t('pageTitle')}
+          subtitle={t('pageSubtitle')}
         />
         <div className="flex gap-2">
           <Button
@@ -195,18 +197,18 @@ export default function DataManagementPage() {
             ) : (
               <RefreshCw className="h-4 w-4" aria-hidden />
             )}
-            <span>刷新统计</span>
+            <span>{t('refresh')}</span>
           </Button>
         </div>
       </div>
 
       <div className="flex flex-wrap gap-3 text-label text-muted-foreground">
         <span>
-          可清理表 {tables.length} 张,合计行数{' '}
+          {t('summaryTables', { count: tables.length })}{' '}
           <span className="font-medium tabular-nums text-foreground">{totalRows}</span>
         </span>
         {statsQ.data?.generatedAt && (
-          <span>统计时间 {formatDate(new Date(statsQ.data.generatedAt))}</span>
+          <span>{t('statsTime', { time: formatDate(new Date(statsQ.data.generatedAt)) })}</span>
         )}
       </div>
 
@@ -216,28 +218,25 @@ export default function DataManagementPage() {
         rowKey={(row) => row.table}
         loading={statsQ.isLoading}
         loadingRows={6}
-        emptyState={<span className="text-muted-foreground">暂无统计数据</span>}
+        emptyState={<span className="text-muted-foreground">{t('empty')}</span>}
       />
       {lastResult && (
         <div className="rounded-lg p-3 text-label">
           <div className="font-medium">
-            最近一次操作:{lastResult.table}(保留 {lastResult.keepDays} 天,
-            {lastResult.dryRun ? '仅预览' : '已执行'})
+            {t('recentTitle', { table: lastResult.table, days: lastResult.keepDays, status: lastResult.dryRun ? t('previewOnly') : t('executed') })}
           </div>
           <div className="mt-1 text-muted-foreground">
-            命中 {lastResult.wouldDelete} 行,
-            {lastResult.dryRun ? '未实际删除' : `实际删除 ${lastResult.deleted} 行`}
-            {!lastResult.dryRun && lastResult.wouldDelete > lastResult.deleted
-              ? '(超出单批上限,可再次执行直至清空)'
-              : ''}
+            {t('matchedRows', { count: lastResult.wouldDelete })}
+            {lastResult.dryRun ? t('notDeleted') : t('actuallyDeleted', { count: lastResult.deleted })}
+            {!lastResult.dryRun && lastResult.wouldDelete > lastResult.deleted ? t('overflowHint') : ''}
           </div>
         </div>
       )}
 
       <div className="space-y-1 text-label text-muted-foreground">
-        <Label className="text-label font-normal">注意事项</Label>
-        <p>单批删除上限 50000 行,超量请重复执行;清理按 created_at 判定,不可撤销。</p>
-        <p>llm_call_logs 是计费与对账依据,请确认保留期符合对账周期后再清理。</p>
+        <Label className="text-label font-normal">{t('notesTitle')}</Label>
+        <p>{t('noteBatch')}</p>
+        <p>{t('noteBilling')}</p>
       </div>
 
       <ConfirmDialogRenderer />
