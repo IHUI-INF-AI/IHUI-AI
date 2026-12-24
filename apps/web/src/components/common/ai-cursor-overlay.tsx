@@ -174,13 +174,16 @@ export function AiCursorOverlay() {
               pointerEvents: 'none',
             }}
           />
-          {/* 非模态悬浮控件统一投影：取 design-tokens 的 --shadow-elevation-xl */}
+          {/* 非模态悬浮控件统一投影：44px 指针上单档 xl 几乎看不见，按 design-tokens 四档 sm+md+lg+xl 叠出悬浮感 */}
           <svg
             width="44"
             height="44"
             viewBox="0 0 64 64"
             aria-hidden="true"
-            style={{ filter: 'drop-shadow(var(--shadow-elevation-xl))' }}
+            style={{
+              filter:
+                'drop-shadow(var(--shadow-elevation-sm)) drop-shadow(var(--shadow-elevation-md)) drop-shadow(var(--shadow-elevation-lg)) drop-shadow(var(--shadow-elevation-xl))',
+            }}
           >
             <defs>
               <linearGradient id="__ihuiWebAiBody" x1="0" y1="0" x2="0.9" y2="1">
