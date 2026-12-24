@@ -11558,6 +11558,27 @@
       "pageSubtitle": "네 가지 캐리어의 주기 작업을 한 표로 확인: 최근 실행/다음 실행/성패. 스케줄링은 각 캐리어가 담당하며 이곳은 관측과 수동 트리거만 수행합니다.",
       "pageRefresh": "새로고침",
       "pageLoading": "불러오는 중…"
+    },
+    "generatedSpecPage": {
+      "sourceConfig": "게시된 버전",
+      "sourceDraft": "초안 버전",
+      "sourceFallback": "내장 기본 페이지",
+      "genUiAdmin": "생성형 UI 관리 콘솔",
+      "sourceLabel": "출처: {source}",
+      "readErrors": "읽기/검증 오류 {count}건",
+      "loadingConfig": "페이지 설정 읽는 중…",
+      "noPublished": "이 페이지에는 아직 게시된 버전이 없습니다.",
+      "noPublishedDesc": "관리 콘솔에서 생성 후 초안 저장 → 미리보기 확인 → 게시하면 이 주소로 접근할 수 있습니다.",
+      "goAdmin": "관리 콘솔로",
+      "driftBlocked": "스키마 차단: 쓰기 작업이 일시적으로 비활성화됨",
+      "driftWarning": "스키마에 비차단 경고가 있습니다",
+      "issueCount": "총 {count}건",
+      "blockedDesc": "목록은 계속 볼 수 있습니다. 수정 전까지 새로 만들기/편집/삭제 입구는 숨겨 반드시 실패할 쓰기를 방지합니다.",
+      "warningDesc": "페이지는 계속 사용할 수 있습니다. 페이지 설정을 동기화한 후 게시하세요.",
+      "viewDrift": "스키마 점검 보기 →",
+      "techInfo": "기술 정보(개발자용)",
+      "pageConfigId": "페이지 설정 번호:",
+      "pageUrl": "페이지 주소:"
     }
   },
   "connectors": {
