@@ -7,8 +7,11 @@
 import { useEffect, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { usePathname } from 'next/navigation'
-import { Settings2 } from 'lucide-react'
+import { Building2, Settings2 } from 'lucide-react'
 import { CategoryShell, type CategoryNavGroup } from '@/components/layout'
+import { canSeeTenantAdminEntry } from '@/components/sidebar/use-nav-visibility'
+import { useMyTenantRoles } from '@/hooks/use-my-tenant-roles'
+import { useAuthStore } from '@/stores/auth'
 import { NAV_GROUPS } from './helpers'
 
 /** 设置中心各子页标题词条(与侧栏菜单同一套翻译键),未列出的段回落为「设置」。 */
@@ -39,6 +42,12 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
   const tTenantApps = useTranslations('tenantApps')
   const pathname = usePathname()
   const ownsTitleRef = useRef(false)
+  const roleId = useAuthStore((s) => s.user?.roleId)
+  const { roles, loaded } = useMyTenantRoles()
+  const canManageTenantApps = canSeeTenantAdminEntry({
+    isSystemAdmin: (roleId ?? 0) >= 1,
+    tenantRoles: loaded ? roles : undefined,
+  })
 
   const segment = pathname.replace(/^\/settings\/?/, '').split('/')[0] ?? ''
   const titleKey = SETTINGS_PAGE_TITLE_KEYS[segment]
@@ -82,14 +91,25 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
   ])
   const cleanPath = pathname.replace(/\/+$/, '')
   const shellOwnsHeading = shellTitledPaths.has(cleanPath)
-  const navGroups: CategoryNavGroup[] = NAV_GROUPS.map((group) => ({
-    label: group.labelKey ? t(group.labelKey) : undefined,
-    items: group.items.map((item) => ({
+  const navGroups: CategoryNavGroup[] = NAV_GROUPS.map((group) => {
+    const items = group.items.map((item) => ({
       href: item.href,
       label: t(item.labelKey),
       icon: item.icon,
-    })),
-  }))
+    }))
+    // 企业应用凭据是管理员专属页:与设置总览同一套可见性谓词,只在有权时补进开发者分组。
+    if (canManageTenantApps && group.labelKey === 'navDeveloper') {
+      items.push({
+        href: '/settings/tenant-apps',
+        label: tTenantApps('title'),
+        icon: Building2,
+      })
+    }
+    return {
+      label: group.labelKey ? t(group.labelKey) : undefined,
+      items,
+    }
+  })
 
   return (
     <CategoryShell
