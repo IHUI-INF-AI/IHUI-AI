@@ -3945,6 +3945,13 @@
       "when": 1797966000000,
       "tag": "20261222233000_zhipu_free_zero_cost",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 566,
+      "when": 1798074000000,
+      "tag": "20261224090000_fix_glm4_flash_display_name",
+      "breakpoints": true
     }
   ]
 }
