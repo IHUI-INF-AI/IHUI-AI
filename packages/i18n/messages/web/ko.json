@@ -41261,7 +41261,13 @@
     "shapeStar5": "별",
     "shapeOpacity": "투명도",
     "shapeOpacityAria": "{name}의 투명도",
-    "opacityValue": "{value}%"
+    "opacityValue": "{value}%",
+    "shapeLineDash": "선 종류",
+    "shapeLineDashAria": "{name}의 선 스타일",
+    "lineDashSolid": "실선",
+    "lineDashDash": "파선",
+    "lineDashDot": "점선",
+    "lineDashDashDot": "점쇄선"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "스프레드시트를 읽지 못했습니다. 파일이 손상되지 않았는지 확인하세요.",
