@@ -758,6 +758,16 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **验证(2026-12-24 现读)**:AI 服务 `tests/test_voice_stream_ws.py` **11 passed**(新增文字回合跳过 STT、文字打断旧语音回合、开始前/空文字/超长校验;因并发会话改坏 `tests/conftest.py`,用 `--noconftest -o addopts=""` 单文件运行,不声称整套 AI 测试通过);Web `realtime-voice-draft.test.ts` **3 passed** + `realtime-voice-portal.test.tsx` **7 passed**(合计 **10 passed**);api-client `tests/voice-stream-text.test.ts` **2 passed**;8 个改动/新 Web 文件 ESLint 退出码 0、Prettier 通过。内置浏览器真实打开本地隔离 Vite 组件预览台(真实组件/真实样式,仅用聆听态模拟与草稿响应模拟)核对展开打字行、带入草稿后发送清空,截图 `voice-capsule-type-empty.png` / `voice-capsule-type-draft.png`;未做真实麦克风端到端语音会话验收。
 - **复用说明**:复用既有 `VoiceStreamClient` WebSocket、`useRealtimeVoice` 状态机、服务端 `_run_turn` 与分句 TTS、输入区 paneId 匹配与草稿状态;新增的只是 `sendTextTurn`/`sendText` 与 `realtime-voice-draft.ts` 窄桥,未新增 Tauri 命令/权限或 GUI 工具名。平台边界:实时语音流属 Web/Windows 桌面端,RN `VoicePanel.tsx` 只有三态 UI、无 `VoiceStreamClient`,不添加假按钮。
 
+### 8.62 官方 Skydive 对齐第十一批:HUD 本地文字框接入实时语音文字回合(平台独占:Windows 桌面端 HUD + Web 实时语音)
+
+沿官方对照表第 2 项“同一会话文字与语音自由切换”继续收口,复用既有 `desktop_hud_action` 通道、`useRealtimeVoice.sendText` 与 VoiceStream `text` 帧,不新增 Tauri 命令、权限或第二套语音协议:
+
+- **HUD 入口与布局**:`apps/desktop/src-tauri/shell/desktop-hud.html/js` 在本地口令输入框右侧新增「发给语音」按钮(`#command-voice`,标题提示 `Shift+Enter`),仅在语音会话 `listening/thinking/speaking` 时可用(idle 隐藏、connecting/error 置灰);口令输入框 `maxlength` 从 48 放宽到 4000(与文字回合上限一致);口令栏展开时临时隐藏记录/统计/设置三枚按钮给输入框让出宽度,静音/口令开关/急停/收起保留。点击或 `Shift+Enter` 调用既有 `desktop_hud_action` 的 `voice-text:<原文>` 分支,成功清空输入框并提示“已发给语音助手，等它回应”,失败保留原文并提示重试;本地口令(回车执行)和转草稿(`Ctrl+Enter`)原行为不变;新增 `?preview=voice-text` 静态预览态。
+- **Rust 窄桥**:`apps/desktop/src-tauri/src/desktop_hud_window.rs` 新增 `normalize_hud_voice_text`(去首尾空白、非空、上限 4000 字与 ai-service `_MAX_TEXT_TURN_CHARS` 对齐);`desktop_hud_action` 的 `voice-text:` 分支检查 `HUD_STATE.voice_state`:idle 报“语音会话未开始”、connecting 报“语音还在连接，稍后再发”、error 报“语音出了点问题，先重试连接”,其余状态只校验文本并向主窗 `emit("desktop-hud-voice-text", {text})`,不切主窗焦点、不自动发送别的内容。
+- **Web 订阅**:`apps/web/src/lib/desktop-hud-voice.ts` 新增 `onDesktopHudVoiceText(handler)`,过滤空白后回传文本;`apps/web/src/hooks/use-realtime-voice.ts` 在 `start` 建立客户端后订阅该事件,回调复用 `sendText`(与胶囊打字同一个 VoiceStream 文字回合:停播、清空旧回复、写 `transcript`、`sendTextTurn`、进入 `thinking`),`stop`/卸载时注销监听,旧壳或普通浏览器静默降级。
+- **验证(2026-12-24 现读)**:Web `desktop-hud-voice.test.ts` **3 passed**(新增“订阅 HUD 文字事件并过滤空白内容”) + `use-realtime-voice.test.ts` **13 passed**(新增“HUD 本地文字框发来的文字走同一 VoiceStream 文字回合”),合计 **16 passed**;4 个改动/新 Web 文件 ESLint 退出码 0、Prettier 已格式化;`node --check apps/desktop/src-tauri/shell/desktop-hud.js` 通过。Rust `cargo test --lib desktop_hud_window::tests` 已编译通过,但本机测试可执行文件启动报 `0xc0000139 STATUS_ENTRYPOINT_NOT_FOUND`(系统 DLL 入口点环境问题,非用例断言失败),因此不把 Rust 单测写成 passed。内置浏览器真实打开本地静态服务托管的 `desktop-hud.html?preview=voice-text`(模拟聆听态,仅验证 HUD 页面与按钮交互)核对:输入“把三条要点整理成待办”显示「发给语音」,点击后清空输入框并显示“已发给语音助手（预览）”,截图 `hud-voice-text-before.png` / `hud-voice-text-after.png`;未做真实麦克风到语音服务端的端到端验收,不把隔离预览当端到端实拍。
+- **复用说明**:复用既有 `desktop_hud_action` 窄桥、`onDesktopHud*` 事件订阅模式、`useRealtimeVoice.sendText`、VoiceStream `text` 帧与现有 HUD 按钮/面板布局;未新增 Tauri 命令/权限、未建第二套语音客户端或输入框写入逻辑。平台边界:Windows 桌面端 HUD 与主窗实时语音 hook(Web/桌面端共用),RN `VoicePanel.tsx` 无 `VoiceStreamClient`,不加假入口。
+
 ## 9. 验证
 
 ```powershell

@@ -11,7 +11,7 @@ const { listenMock, isTauriMock } = vi.hoisted(() => ({
 vi.mock('@tauri-apps/api/event', () => ({ listen: listenMock }))
 vi.mock('@/lib/api-base-url', () => ({ isTauriRuntime: isTauriMock }))
 
-import { onDesktopHudVoiceQuickMatch } from '@/lib/desktop-hud-voice'
+import { onDesktopHudVoiceQuickMatch, onDesktopHudVoiceText } from '@/lib/desktop-hud-voice'
 
 describe('HUD 本地口令命中事件桥', () => {
   beforeEach(() => {
@@ -31,6 +31,27 @@ describe('HUD 本地口令命中事件桥', () => {
     expect(listenMock).toHaveBeenCalledWith('desktop-hud-voice-quick-match', expect.any(Function))
     captured?.()
     expect(onMatch).toHaveBeenCalledTimes(1)
+    off()
+    expect(unlisten).toHaveBeenCalledTimes(1)
+  })
+
+  it('订阅 HUD 文字事件并过滤空白内容', async () => {
+    const unlisten = vi.fn()
+    let captured: ((event: { payload?: { text?: string } }) => void) | null = null
+    listenMock.mockImplementation(
+      async (_event: string, handler: (event: { payload?: { text?: string } }) => void) => {
+        captured = handler
+        return unlisten
+      },
+    )
+    const onText = vi.fn()
+    const off = await onDesktopHudVoiceText(onText)
+    expect(listenMock).toHaveBeenCalledWith('desktop-hud-voice-text', expect.any(Function))
+    captured?.({ payload: { text: '  把三条要点整理成待办 \n' } })
+    expect(onText).toHaveBeenCalledWith('把三条要点整理成待办')
+    captured?.({ payload: { text: '   ' } })
+    captured?.({ payload: {} })
+    expect(onText).toHaveBeenCalledTimes(1)
     off()
     expect(unlisten).toHaveBeenCalledTimes(1)
   })
