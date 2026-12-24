@@ -55,18 +55,18 @@ export function NewsArticleTable(props: Props) {
   function handleExport() {
     const list = (articles as unknown as Record<string, unknown>[]).map((r) => ({
       ...r,
-      published: (r as { isPublished?: boolean }).isPublished ? '已发布' : '未发布',
+      published: (r as { isPublished?: boolean }).isPublished ? t('published') : t('unpublished'),
     }))
     exportToExcel(
-      '新闻文章',
+      t('articlesTitle'),
       [
         { key: 'id', title: 'ID' },
-        { key: 'title', title: '标题' },
-        { key: 'categoryName', title: '分类' },
-        { key: 'authorName', title: '作者' },
-        { key: 'viewCount', title: '浏览量' },
-        { key: 'published', title: '状态' },
-        { key: 'createdAt', title: '创建时间' },
+        { key: 'title', title: t('colTitle') },
+        { key: 'categoryName', title: t('colCategory') },
+        { key: 'authorName', title: t('colAuthor') },
+        { key: 'viewCount', title: t('colViewCount') },
+        { key: 'published', title: t('colStatus') },
+        { key: 'createdAt', title: t('colCreatedAt') },
       ],
       list,
     )
@@ -219,7 +219,7 @@ export function NewsArticleTable(props: Props) {
         <HasPermi code="system:news:export">
           <Button variant="outline" size="sm" onClick={handleExport}>
             <Download className="h-4 w-4" />
-            导出
+            {t('export')}
           </Button>
         </HasPermi>
         <HasPermi code="system:news:add">

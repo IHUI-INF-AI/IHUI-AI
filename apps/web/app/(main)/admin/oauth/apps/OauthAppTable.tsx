@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Power, ShieldCheck } from 'lucide-react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { Button } from '@ihui/ui-react'
@@ -21,10 +22,11 @@ interface Props {
 }
 
 export function OauthAppTable({ list, isLoading, togglePending, onToggle, onDelete }: Props) {
+  const t = useTranslations('admin.oauthApps')
   const columns: Column<(typeof list)[number]>[] = [
     {
       key: 'c1',
-      title: '应用名称',
+      title: t('colName'),
       render: (a) => <>{a.name}</>,
     },
     {
@@ -34,12 +36,12 @@ export function OauthAppTable({ list, isLoading, togglePending, onToggle, onDele
     },
     {
       key: 'c3',
-      title: '所属用户',
+      title: t('colOwner'),
       render: (a) => <>{a.ownerName || a.ownerId}</>,
     },
     {
       key: 'c4',
-      title: '回调地址',
+      title: t('colRedirect'),
       render: (a) => (
         <>
           <div className="space-y-0.5 text-label text-muted-foreground">
@@ -57,7 +59,7 @@ export function OauthAppTable({ list, isLoading, togglePending, onToggle, onDele
     },
     {
       key: 'c5',
-      title: '权限',
+      title: t('colScopes'),
       render: (a) => (
         <>
           <div className="flex flex-wrap gap-1">
@@ -72,7 +74,7 @@ export function OauthAppTable({ list, isLoading, togglePending, onToggle, onDele
     },
     {
       key: 'c6',
-      title: '状态',
+      title: t('colStatus'),
       render: (a) => (
         <>
           <span
@@ -89,17 +91,17 @@ export function OauthAppTable({ list, isLoading, togglePending, onToggle, onDele
     },
     {
       key: 'c7',
-      title: '操作',
+      title: t('colActions'),
       align: 'right',
       render: (a) => (
         <>
           <div className="flex justify-end gap-1">
             <Button size="sm" variant="ghost" onClick={() => onToggle(a)} disabled={togglePending}>
               <Power className="h-3.5 w-3.5" />
-              {a.status === 'active' ? '禁用' : '启用'}
+              {a.status === 'active' ? t('disable') : t('enable')}
             </Button>
             <RowDeleteButton
-              aria-label="删除应用"
+              aria-label={t('deleteApp')}
               size="sm"
               variant="ghost"
               onClick={() => onDelete(a)}
@@ -118,7 +120,7 @@ export function OauthAppTable({ list, isLoading, togglePending, onToggle, onDele
       data={list}
       rowKey={(a, index) => String(a.id ?? index)}
       loading={isLoading}
-      emptyState={<>暂无应用</>}
+      emptyState={<>{t('empty')}</>}
       rowClassName="hover:bg-muted/30"
     />
   )

@@ -5375,7 +5375,8 @@
       "titleRequired": "标题不能为空",
       "total": "共 {total} 条",
       "unpublished": "未发布",
-      "updateSuccess": "更新成功"
+      "updateSuccess": "更新成功",
+      "export": "导出"
     },
     "notificationLogs": {
       "all": "全部",
@@ -7074,7 +7075,39 @@
       "viewTitle": "工作流详情"
     },
     "title": "管理后台",
-    "oauthApps": "OAuth 应用",
+    "oauthApps": {
+      "0": "O",
+      "1": "A",
+      "2": "u",
+      "3": "t",
+      "4": "h",
+      "5": " ",
+      "6": "应",
+      "7": "用",
+      "title": "OAuth 应用管理",
+      "subtitle": "管理开放平台 OAuth 应用",
+      "create": "新建应用",
+      "nameRequired": "请输入应用名称",
+      "ownerIdRequired": "请输入所属用户ID",
+      "colName": "应用名称",
+      "colOwner": "所属用户",
+      "colRedirect": "回调地址",
+      "colScopes": "权限",
+      "colStatus": "状态",
+      "colActions": "操作",
+      "enable": "启用",
+      "disable": "禁用",
+      "deleteApp": "删除应用",
+      "empty": "暂无应用",
+      "createTitle": "新建 OAuth 应用",
+      "createDesc": "创建开放平台 OAuth 应用",
+      "fieldRedirect": "回调地址（逗号分隔）",
+      "fieldScopes": "权限（逗号分隔）",
+      "cancel": "取消",
+      "createSubmit": "创建",
+      "deleteDesc": "该操作不可恢复",
+      "deleteConfirm": "删除"
+    },
     "pointsMall": "智汇值商城",
     "post": "帖子管理",
     "promotionRule": "推广规则",
@@ -7281,6 +7314,24 @@
       "allSources": "全部",
       "enabled": "启用",
       "disabled": "停用"
+    },
+    "oauthAudit": {
+      "statusSuccess": "成功",
+      "statusDenied": "拒绝",
+      "statusRevoked": "已撤销",
+      "colUser": "用户",
+      "colApp": "应用",
+      "colScopes": "权限",
+      "colStatus": "状态",
+      "colAuthorizedAt": "授权时间",
+      "colExpiresAt": "过期时间",
+      "permanent": "永久",
+      "title": "授权记录审计",
+      "subtitle": "审计用户授权 OAuth 应用的历史记录",
+      "searchPlaceholder": "搜索用户/应用",
+      "statusAria": "状态",
+      "allStatuses": "全部状态",
+      "empty": "暂无授权记录"
     }
   },
   "connectors": {
@@ -41453,7 +41504,14 @@
     "indent": "缩进",
     "indentNone": "无缩进",
     "indentLevel": "缩进 {level} 级",
-    "alignJustify": "两端对齐"
+    "alignJustify": "两端对齐",
+    "hyperlinkTitle": "超链接",
+    "hyperlink": "超链接",
+    "openLink": "打开链接",
+    "linkPlaceholder": "输入网址（如 https://example.com）或 #工作表!A1",
+    "linkSave": "保存链接",
+    "linkRemove": "移除链接",
+    "linkInvalid": "链接格式无法识别，请输入 http/https 网址、邮箱地址或 #工作表!单元格"
   },
   "socialInsuranceAssist": {
     "registerRef": "登记受理号",

@@ -71,3 +71,13 @@ test('HTTP/3 Alt-Svc 广播端口必须与 Caddy 监听端口一致', () => {
     `install-public-edge.ps1 的默认 Alt-Svc 端口必须指向 ${port}`,
   )
 })
+
+test('HTTP/3 Caddy 必须主备双上游且主源故障时同请求内重试', () => {
+  const caddy = readText('deploy/win/Caddyfile-quic')
+  assert.match(caddy, /reverse_proxy\s+https:\/\/127\.0\.0\.1:1443\s+https:\/\/192\.168\.1\.37:8443\b/)
+  assert.match(caddy, /lb_policy\s+first\b/)
+  assert.match(caddy, /lb_try_duration\s+5s\b/)
+  assert.match(caddy, /fail_duration\s+10s\b/)
+  assert.match(caddy, /tls_insecure_skip_verify\b/)
+  assert.doesNotMatch(caddy, /reverse_proxy\s+http:\/\/127\.0\.0\.1:8445\b/)
+})

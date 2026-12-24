@@ -5104,7 +5104,8 @@
       "titleRequired": "제목을 입력하세요",
       "total": "총 {total}건",
       "unpublished": "미발행",
-      "updateSuccess": "업데이트성공"
+      "updateSuccess": "업데이트성공",
+      "export": "내보내기"
     },
     "notificationLogs": {
       "all": "전체",
@@ -6803,7 +6804,38 @@
       "viewTitle": "워크플로우 상세"
     },
     "title": "관리자",
-    "oauthApps": "OAuth 앱",
+    "oauthApps": {
+      "0": "O",
+      "1": "A",
+      "2": "u",
+      "3": "t",
+      "4": "h",
+      "5": " ",
+      "6": "앱",
+      "title": "OAuth 앱 관리",
+      "subtitle": "오픈 플랫폼 OAuth 앱 관리",
+      "create": "앱 만들기",
+      "nameRequired": "앱 이름을 입력하세요",
+      "ownerIdRequired": "소유 사용자 ID를 입력하세요",
+      "colName": "앱 이름",
+      "colOwner": "소유자",
+      "colRedirect": "콜백 주소",
+      "colScopes": "권한",
+      "colStatus": "상태",
+      "colActions": "작업",
+      "enable": "사용",
+      "disable": "사용 중지",
+      "deleteApp": "앱 삭제",
+      "empty": "앱이 없습니다",
+      "createTitle": "OAuth 앱 만들기",
+      "createDesc": "오픈 플랫폼 OAuth 앱 만들기",
+      "fieldRedirect": "콜백 주소(쉼표로 구분)",
+      "fieldScopes": "권한(쉼표로 구분)",
+      "cancel": "취소",
+      "createSubmit": "만들기",
+      "deleteDesc": "이 작업은 되돌릴 수 없습니다",
+      "deleteConfirm": "삭제"
+    },
     "pointsMall": "포인트몰",
     "post": "포스트 관리",
     "promotionRule": "프로모션 규칙",
@@ -7311,6 +7343,24 @@
       "allSources": "전체",
       "enabled": "사용",
       "disabled": "중지"
+    },
+    "oauthAudit": {
+      "statusSuccess": "성공",
+      "statusDenied": "거부됨",
+      "statusRevoked": "취소됨",
+      "colUser": "사용자",
+      "colApp": "앱",
+      "colScopes": "권한",
+      "colStatus": "상태",
+      "colAuthorizedAt": "승인 시간",
+      "colExpiresAt": "만료 시간",
+      "permanent": "영구",
+      "title": "OAuth 승인 기록 감사",
+      "subtitle": "사용자의 OAuth 앱 승인 이력 감사",
+      "searchPlaceholder": "사용자/앱 검색",
+      "statusAria": "상태",
+      "allStatuses": "모든 상태",
+      "empty": "승인 기록이 없습니다"
     }
   },
   "connectors": {
@@ -41442,7 +41492,14 @@
     "indent": "들여쓰기",
     "indentNone": "들여쓰기 없음",
     "indentLevel": "들여쓰기 {level}단계",
-    "alignJustify": "양쪽 맞춤"
+    "alignJustify": "양쪽 맞춤",
+    "hyperlinkTitle": "하이퍼링크",
+    "hyperlink": "하이퍼링크",
+    "openLink": "링크 열기",
+    "linkPlaceholder": "URL(예: https://example.com) 또는 #시트!A1 입력",
+    "linkSave": "링크 저장",
+    "linkRemove": "링크 제거",
+    "linkInvalid": "링크 형식을 인식할 수 없습니다. http/https URL, 이메일 주소 또는 #시트!셀을 입력하세요."
   },
   "socialInsuranceAssist": {
     "registerRef": "접수번호 등록",
