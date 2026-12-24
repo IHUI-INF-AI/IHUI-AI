@@ -221,6 +221,20 @@ const FAMILIES: Family[] = [
       { href: '/assets/bank-cards', labelKey: 'bankCards' },
     ],
   },
+  // 2026-12-24 页面体检 9.21：人力资源六个员工自助页（考勤/请假/工资条/绩效/培训/报销）
+  // 此前各自孤立，页内没有任何互跳入口，用户在工资条想查考勤只能退回侧栏重新找。
+  // 词条复用既有 nav.hrGroup 与六枚 hrMy*（五语言齐备）；管理端 /admin/hr-* 需 HR 权限，不进公开族条。
+  {
+    ariaLabelKey: 'hrGroup',
+    items: [
+      { href: '/hr/my-attendance', labelKey: 'hrMyAttendance' },
+      { href: '/hr/my-leave', labelKey: 'hrMyLeave' },
+      { href: '/hr/my-payroll', labelKey: 'hrMyPayroll' },
+      { href: '/hr/my-perf', labelKey: 'hrMyPerf' },
+      { href: '/hr/my-training', labelKey: 'hrMyTraining' },
+      { href: '/hr/my-expense', labelKey: 'hrMyExpense' },
+    ],
+  },
 ]
 
 /** 语言前缀(app/(main)/en、/ja、/ko、/zh-TW、/zh-CN 是独立目录),匹配前先剥掉 */

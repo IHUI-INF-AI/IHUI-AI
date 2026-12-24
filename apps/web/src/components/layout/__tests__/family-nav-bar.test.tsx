@@ -125,6 +125,32 @@ describe('FamilyNavBar', () => {
     expect(toLearn?.getAttribute('aria-current')).toBeNull()
   })
 
+  it('/hr/my-payroll 归人事族:六个员工自助页互相可达且仅当前页高亮', () => {
+    mockPathname.value = '/hr/my-payroll'
+    const { container } = render(<FamilyNavBar />)
+    expect(container.querySelector('nav')?.getAttribute('aria-label')).toBe('人事部')
+    const links = [...container.querySelectorAll('a')]
+    expect(links.map((a) => a.getAttribute('href'))).toEqual([
+      '/hr/my-attendance',
+      '/hr/my-leave',
+      '/hr/my-payroll',
+      '/hr/my-perf',
+      '/hr/my-training',
+      '/hr/my-expense',
+    ])
+    expect(links.map((a) => a.textContent)).toEqual([
+      '员工考勤',
+      '我的请假',
+      '我的工资条',
+      '我的绩效',
+      '我的培训',
+      '我的报销',
+    ])
+    const current = container.querySelectorAll('[aria-current="page"]')
+    expect(current).toHaveLength(1)
+    expect(current[0]?.textContent).toBe('我的工资条')
+  })
+
   it('简洁模式隐藏档位入口:知识导航只余三枚主干,智能体导航只余智能体与超级智能体两枚', () => {
     useNavVisibilityStore.setState({
       hiddenTiers: ['developer', 'relayOps', 'advancedAi', 'experimental'],
