@@ -10,6 +10,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Users } from 'lucide-react'
 import {
@@ -35,13 +36,7 @@ import GroupActionPlanCard from './GroupActionPlanCard'
 import { describeGroupActionError, type GroupActionErrorView } from './group-action-errors'
 import { AiAlert } from '@/components/ai/ai-assist'
 
-const GROUP_ACTIONS: Array<{ value: WechatGroupActionInput['action']; label: string }> = [
-  { value: 'create', label: '建群' },
-  { value: 'invite', label: '邀请成员' },
-  { value: 'kick', label: '移出成员' },
-  { value: 'rename', label: '改群名' },
-  { value: 'announce', label: '发群公告' },
-]
+const GROUP_ACTION_KEYS = [['create', 'actCreate'], ['invite', 'actInvite'], ['kick', 'actKick'], ['rename', 'actRename'], ['announce', 'actAnnounce']] as const
 
 export default function GroupActionCard({
   accountId,
@@ -50,6 +45,7 @@ export default function GroupActionCard({
   accountId: string
   writeEnabled?: boolean
 }) {
+  const t = useTranslations('admin.wechatGroupActionCard')
   const qc = useQueryClient()
   const [action, setAction] = React.useState<WechatGroupActionInput['action']>('create')
   const [conversationId, setConversationId] = React.useState('')
@@ -151,17 +147,17 @@ export default function GroupActionCard({
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-body">
           <Users className="h-4 w-4" />
-          <span>群管理</span>
+          <span>{t('title')}</span>
         </CardTitle>
         <CardDescription>
-          建群/邀请/移人/改名/公告只对 bridge 后端实现；iLink 官方通道会返回 unsupported。
+          {t('desc')}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <>
           <div className="grid grid-cols-1 gap-3 min-[800px]:grid-cols-2">
             <div className="space-y-1">
-              <Label>动作</Label>
+              <Label>{t('action')}</Label>
               <Select
                 value={action}
                 onValueChange={(v) => {
@@ -173,16 +169,16 @@ export default function GroupActionCard({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {GROUP_ACTIONS.map((item) => (
-                    <SelectItem key={item.value} value={item.value}>
-                      {item.label}
+                  {GROUP_ACTION_KEYS.map(([value, key]) => (
+                    <SelectItem key={value} value={value}>
+                      {t(key)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1">
-              <Label>目标群</Label>
+              <Label>{t('target')}</Label>
               <Select
                 value={conversationId}
                 onValueChange={(v) => {
@@ -195,10 +191,10 @@ export default function GroupActionCard({
                   <SelectValue
                     placeholder={
                       action === 'create'
-                        ? '建群不需要选群'
+                        ? t('noGroupNeeded')
                         : groups.length === 0
-                          ? '暂无群会话'
-                          : '选择已同步的群'
+                          ? t('noGroups')
+                          : t('pickGroup')
                     }
                   />
                 </SelectTrigger>
@@ -212,14 +208,14 @@ export default function GroupActionCard({
               </Select>
               {selected ? (
                 <p className="font-[weight:inherit] text-label text-muted-foreground">
-                  chatId：{selected.platformChatId} · 成员 {selected.memberCount}
+                  {t('chatInfo', { chatId: selected.platformChatId, count: selected.memberCount })}
                 </p>
               ) : null}
             </div>
           </div>
           <div className="grid grid-cols-1 gap-3 min-[800px]:grid-cols-2">
             <div className="space-y-1">
-              <Label htmlFor="wechat-group-members">成员 ID（逗号分隔）</Label>
+              <Label htmlFor="wechat-group-members">{t('members')}</Label>
               <Input
                 id="wechat-group-members"
                 value={memberIds}
@@ -227,11 +223,11 @@ export default function GroupActionCard({
                   discardPlan()
                   setMemberIds(e.target.value)
                 }}
-                placeholder="邀请/移人时填写；建群时作为初始成员"
+                placeholder={t('membersPlaceholder')}
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="wechat-group-title">群名 / 公告标题</Label>
+              <Label htmlFor="wechat-group-title">{t('groupTitle')}</Label>
               <Input
                 id="wechat-group-title"
                 value={title}
@@ -239,12 +235,12 @@ export default function GroupActionCard({
                   discardPlan()
                   setTitle(e.target.value)
                 }}
-                placeholder="改名或建群时填写"
+                placeholder={t('titlePlaceholder')}
               />
             </div>
           </div>
           <div className="space-y-1">
-            <Label htmlFor="wechat-group-text">公告正文（可选）</Label>
+            <Label htmlFor="wechat-group-text">{t('announce')}</Label>
             <Textarea
               id="wechat-group-text"
               value={text}
@@ -254,7 +250,7 @@ export default function GroupActionCard({
               }}
               rows={3}
               className="font-[weight:inherit] w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-body outline-none focus:border-line-focus"
-              placeholder="发群公告时填写；其余动作可留空。"
+              placeholder={t('announcePlaceholder')}
             />
           </div>
           <Button
@@ -266,7 +262,7 @@ export default function GroupActionCard({
             disabled={previewDisabled}
           >
             {planMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-            <span>预览影响面</span>
+            <span>{t('preview')}</span>
           </Button>
           {plan ? (
             <GroupActionPlanCard
@@ -285,12 +281,12 @@ export default function GroupActionCard({
               }
               title={
                 result.ok
-                  ? '桥已接受'
+                  ? t('accepted')
                   : result.status === 'unsupported'
-                    ? '当前后端不支持'
-                    : '动作失败'
+                    ? t('unsupported')
+                    : t('actionFailed')
               }
-              description={result.reason ?? (result.ok ? '动作已交给桥执行。' : '桥未返回原因')}
+              description={result.reason ?? (result.ok ? t('acceptedDesc') : t('noReason'))}
             />
           ) : null}
           {error ? (
