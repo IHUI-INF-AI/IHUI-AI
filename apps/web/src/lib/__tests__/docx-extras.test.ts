@@ -82,6 +82,40 @@ describe('docx 批注、脚注与目录域', () => {
     expect(removedXml).toContain('第一章 总则')
   })
 
+  it('按标题样式与分页标记生成目录条目和页码，并可重复更新不累积目录', async () => {
+    const bytes = await makeDocx([], {
+      rawParagraphs: [
+        '<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>第一章 总则</w:t></w:r></w:p>',
+        '<w:p><w:r><w:t>正文内容</w:t></w:r></w:p>',
+        '<w:p><w:r><w:br w:type="page"/></w:r></w:p>',
+        '<w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>第一节 范围</w:t></w:r></w:p>',
+        '<w:p><w:r><w:t>范围说明内容</w:t></w:r></w:p>',
+        '<w:p><w:pPr><w:pStyle w:val="Heading3"/><w:pageBreakBefore/></w:pPr><w:r><w:t>1.1 细则</w:t></w:r></w:p>',
+        '<w:p><w:r><w:t>细则内容</w:t></w:r></w:p>',
+      ],
+    })
+    const inserted = await patchDocxExtras(bytes, { insertToc: true })
+    expect(inserted.bytes).toBeTruthy()
+    const xml = await readDocumentXml(inserted.bytes!)
+    expect(xml).toMatch(/<w:pStyle w:val="TOC1"\/>[\s\S]*?第一章 总则[\s\S]*?<w:t>1<\/w:t><\/w:r>/)
+    expect(xml).toMatch(/<w:pStyle w:val="TOC2"\/>[\s\S]*?第一节 范围[\s\S]*?<w:t>2<\/w:t><\/w:r>/)
+    expect(xml).toMatch(/<w:pStyle w:val="TOC3"\/>[\s\S]*?1\.1 细则[\s\S]*?<w:t>3<\/w:t><\/w:r>/)
+    const updated = await patchDocxExtras(inserted.bytes!, { updateToc: true })
+    expect(updated.bytes).toBeTruthy()
+    expect(updated.changedToc).toBe(true)
+    const updatedXml = await readDocumentXml(updated.bytes!)
+    expect(updatedXml.match(/<w:instrText\b/g) ?? []).toHaveLength(1)
+    expect(updatedXml.match(/w:pStyle w:val="TOCHeading"/g) ?? []).toHaveLength(1)
+    expect(updatedXml.match(/第一节 范围/g) ?? []).toHaveLength(2)
+
+    const removed = await patchDocxExtras(updated.bytes!, { removeToc: true })
+    expect(removed.bytes).toBeTruthy()
+    const removedXml = await readDocumentXml(removed.bytes!)
+    expect(removedXml).not.toContain('w:instrText')
+    expect(removedXml).not.toContain('TOCHeading')
+    expect(removedXml.match(/第一节 范围/g) ?? []).toHaveLength(1)
+  })
+
   it('支持编辑已有批注与脚注，并删除脚注引用及部件', async () => {
     const bytes = await makeDocx(['第一段内容', '第二段内容'])
     const seeded = await patchDocxExtras(bytes, {

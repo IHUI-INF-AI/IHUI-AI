@@ -10,6 +10,7 @@ import {
   FileDiff,
   ImagePlus,
   Loader2,
+  RefreshCw,
   RotateCcw,
   Save,
   Search,
@@ -570,6 +571,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
   const [footnoteParagraph, setFootnoteParagraph] = React.useState(1)
   const [footnoteText, setFootnoteText] = React.useState('')
   const [tocEnabled, setTocEnabled] = React.useState(false)
+  const [tocUpdateRequested, setTocUpdateRequested] = React.useState(false)
   const [contentControls, setContentControls] = React.useState<DocxContentControl[]>([])
   const [controlDrafts, setControlDrafts] = React.useState<
     Record<number, { checked?: boolean; value?: string }>
@@ -625,6 +627,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     setFootnoteParagraph(1)
     setFootnoteText('')
     setTocEnabled(false)
+    setTocUpdateRequested(false)
     setContentControls([])
     setControlDrafts({})
     setNewControlKind('checkbox')
@@ -677,6 +680,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
         if (cancelled) return
         setExtras(loadedExtras)
         setTocEnabled(loadedExtras.hasToc)
+        setTocUpdateRequested(false)
         setContentControls(loadedControls)
       })
       .catch(() => {
@@ -1539,6 +1543,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
       deletedFootnoteIds?: number[]
       insertToc?: boolean
       removeToc?: boolean
+      updateToc?: boolean
     } = {}
     if (deletedCommentIds.length > 0) patch.deletedCommentIds = [...deletedCommentIds]
     const changedComments = extras.comments
@@ -1583,6 +1588,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     }
     if (tocEnabled && !extras.hasToc) patch.insertToc = true
     if (!tocEnabled && extras.hasToc) patch.removeToc = true
+    if (tocUpdateRequested && tocEnabled && extras.hasToc) patch.updateToc = true
     return Object.keys(patch).length > 0 ? patch : undefined
   }, [
     commentEdits,
@@ -1597,6 +1603,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     footnoteParagraph,
     footnoteText,
     tocEnabled,
+    tocUpdateRequested,
   ])
 
   const controlCheckedOf = (control: DocxContentControl): boolean =>
@@ -3460,12 +3467,33 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                   <input
                     type="checkbox"
                     checked={tocEnabled}
-                    onChange={(event) => setTocEnabled(event.target.checked)}
+                    onChange={(event) => {
+                      setTocEnabled(event.target.checked)
+                      if (!event.target.checked) setTocUpdateRequested(false)
+                    }}
                     data-testid="doc-edit-toc-toggle"
                     className="h-3.5 w-3.5 rounded border-border"
                   />
                   {t('tocToggle')}
                 </label>
+                {tocEnabled && extras.hasToc ? (
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setTocUpdateRequested(true)}
+                      disabled={tocUpdateRequested}
+                      data-testid="doc-edit-toc-update"
+                      className="h-7 gap-1 px-2 text-size-badge"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      {tocUpdateRequested ? t('tocUpdateQueued') : t('tocUpdate')}
+                    </Button>
+                    <span className="text-size-badge text-muted-foreground">
+                      {t('tocUpdateHint')}
+                    </span>
+                  </div>
+                ) : null}
               </div>
             </div>
 

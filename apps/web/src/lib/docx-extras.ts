@@ -52,6 +52,8 @@ export interface DocxExtrasPatch {
   readonly deletedFootnoteIds?: readonly number[]
   readonly insertToc?: boolean
   readonly removeToc?: boolean
+  /** 按正文标题与页面估算重建目录缓存条目与页码。 */
+  readonly updateToc?: boolean
 }
 
 export interface DocxExtrasPatchResult {
@@ -234,6 +236,278 @@ function parseFootnoteEntries(xml: string): Array<{ id: number; text: string }> 
   return entries
 }
 
+interface SectionMetrics {
+  readonly pageWidth: number
+  readonly pageHeight: number
+  readonly marginTop: number
+  readonly marginBottom: number
+  readonly marginLeft: number
+  readonly marginRight: number
+}
+
+interface TocEntry {
+  readonly level: number
+  readonly text: string
+  readonly page: number
+}
+
+const TOC_INSTR_TEXT = ' TOC \\o "1-3" \\h \\z \\u '
+
+function readTwipAttr(xml: string, tag: string, attr: string, fallback: number): number {
+  const block = new RegExp(`<w:${tag}\\b[^>]*>`).exec(xml)?.[0]
+  const raw = block ? new RegExp(`\\bw:${attr}="(-?\\d+)"`).exec(block)?.[1] : undefined
+  const value = raw === undefined ? NaN : Number(raw)
+  return Number.isFinite(value) && value > 0 ? value : fallback
+}
+
+function parseSectionMetrics(sectPr: string | undefined): SectionMetrics {
+  const xml = sectPr ?? ''
+  const landscape = /<w:pgSz\b[^>]*\bw:orient="landscape"/.test(xml)
+  const width = readTwipAttr(xml, 'pgSz', 'w', landscape ? 16838 : 11906)
+  const height = readTwipAttr(xml, 'pgSz', 'h', landscape ? 11906 : 16838)
+  return {
+    pageWidth: width,
+    pageHeight: height,
+    marginTop: readTwipAttr(xml, 'pgMar', 'top', 1440),
+    marginBottom: readTwipAttr(xml, 'pgMar', 'bottom', 1440),
+    marginLeft: readTwipAttr(xml, 'pgMar', 'left', 1440),
+    marginRight: readTwipAttr(xml, 'pgMar', 'right', 1440),
+  }
+}
+
+function finalSectionMetrics(xml: string): SectionMetrics {
+  const matches = [...xml.matchAll(/<w:sectPr\b[^>]*>[\s\S]*?<\/w:sectPr>/g)]
+  return parseSectionMetrics(matches[matches.length - 1]?.[0])
+}
+
+function levelFromStyleName(value: string): number | null {
+  const match =
+    /(?:heading|标题|標題|titre|überschrift|見出し|제목)\s*([1-9])/i.exec(value.trim()) ??
+    /^(?:Heading|标题|標題)([1-9])$/i.exec(value.trim())
+  if (!match) return null
+  const level = Number(match[1])
+  return level >= 1 && level <= 9 ? level : null
+}
+
+function parseHeadingStyles(stylesXml: string): Map<string, number> {
+  const map = new Map<string, number>()
+  if (!stylesXml) return map
+  for (const match of stylesXml.matchAll(/<w:style\b([^>]*)>([\s\S]*?)<\/w:style>/g)) {
+    const attrs = match[1] ?? ''
+    if (/w:type="(?:character|table|numbering)"/.test(attrs)) continue
+    const styleId = /w:styleId="([^"]+)"/.exec(attrs)?.[1]
+    if (!styleId) continue
+    const body = match[2] ?? ''
+    const name = decodeXmlText(/<w:name\b[^>]*w:val="([^"]+)"/.exec(body)?.[1] ?? '')
+    const outlineRaw = /<w:outlineLvl\b[^>]*w:val="(\d)"/.exec(body)?.[1]
+    const outlineLevel = outlineRaw === undefined ? null : Number(outlineRaw) + 1
+    const level = levelFromStyleName(name) ?? levelFromStyleName(styleId) ?? outlineLevel
+    if (level !== null && level >= 1 && level <= 9) map.set(styleId, level)
+  }
+  return map
+}
+
+function paragraphPropertiesOf(paragraphXml: string): string {
+  return /<w:pPr(?:\s[^>]*)?>([\s\S]*?)<\/w:pPr>/.exec(paragraphXml)?.[1] ?? ''
+}
+
+function headingLevelOfParagraph(
+  paragraphXml: string,
+  styles: ReadonlyMap<string, number>,
+): number | null {
+  const pPr = paragraphPropertiesOf(paragraphXml)
+  const styleId = /<w:pStyle\b[^>]*w:val="([^"]+)"/.exec(pPr)?.[1]
+  if (styleId) {
+    const level = styles.get(styleId) ?? levelFromStyleName(styleId)
+    if (level !== null && level !== undefined) return level
+  }
+  const outlineRaw = /<w:outlineLvl\b[^>]*w:val="([0-8])"/.exec(pPr)?.[1]
+  if (outlineRaw !== undefined) return Number(outlineRaw) + 1
+  return null
+}
+
+function isOnElement(xml: string, tag: string): boolean {
+  const block = new RegExp(`<w:${tag}\\b[^>]*/?>`).exec(xml)?.[0]
+  if (!block) return false
+  const val = /\bw:val="([^"]+)"/.exec(block)?.[1]
+  return val !== '0' && val !== 'false' && val !== 'off'
+}
+
+function paragraphHeightTwips(paragraphXml: string, metrics: SectionMetrics): number {
+  const pPr = paragraphPropertiesOf(paragraphXml)
+  const szRaw = /<w:sz\b[^>]*w:val="(\d+)"/.exec(paragraphXml)?.[1]
+  const sz = szRaw === undefined ? 21 : Math.max(8, Math.min(200, Number(szRaw)))
+  const fontSizeTwips = sz * 10
+  const spacingTag = /<w:spacing\b[^>]*>/.exec(pPr)?.[0] ?? ''
+  const lineRaw = /\bw:line="(\d+)"/.exec(spacingTag)?.[1]
+  const lineRule = /\bw:lineRule="([a-zA-Z]+)"/.exec(spacingTag)?.[1] ?? 'auto'
+  let lineHeight = fontSizeTwips * 1.3
+  if (lineRaw !== undefined) {
+    const line = Number(lineRaw)
+    if (lineRule === 'exact') lineHeight = line
+    else if (lineRule === 'atLeast') lineHeight = Math.max(lineHeight, line)
+    else lineHeight = fontSizeTwips * 1.3 * (line / 240)
+  }
+  const usableWidth = Math.max(2400, metrics.pageWidth - metrics.marginLeft - metrics.marginRight)
+  const text = paragraphText(paragraphXml)
+  let textWidth = 0
+  for (const char of text) {
+    const code = char.codePointAt(0) ?? 0
+    if (code >= 0x2e80) textWidth += fontSizeTwips
+    else if (char === ' ' || char === '\t') textWidth += fontSizeTwips * 0.32
+    else textWidth += fontSizeTwips * 0.55
+  }
+  const lines = Math.max(1, Math.ceil(textWidth / usableWidth))
+  let imageTwips = 0
+  for (const match of paragraphXml.matchAll(/<wp:extent\b[^>]*\bcy="(\d+)"/g)) {
+    imageTwips += Number(match[1]) / 635
+  }
+  const before = Number(/\bw:before="(\d+)"/.exec(spacingTag)?.[1] ?? 0)
+  const after = Number(/\bw:after="(\d+)"/.exec(spacingTag)?.[1] ?? 0)
+  return (
+    lines * lineHeight +
+    imageTwips +
+    (Number.isFinite(before) ? before : 0) +
+    (Number.isFinite(after) ? after : 0)
+  )
+}
+
+interface TocRegion {
+  readonly start: number
+  readonly end: number
+  readonly headingText: string
+}
+
+function findTocRegion(xml: string, spans: readonly ParagraphSpan[]): TocRegion | null {
+  const fieldIndex = spans.findIndex((paragraph) => hasTocField(paragraph.xml))
+  if (fieldIndex < 0) return null
+  let regionStartIndex = fieldIndex
+  let headingText = '目录'
+  const previous = spans[fieldIndex - 1]
+  if (previous && !hasTocField(previous.xml)) {
+    const prevStyle = /<w:pStyle\b[^>]*w:val="([^"]+)"/.exec(previous.xml)?.[1]
+    const prevText = previous.text.trim()
+    if (
+      prevStyle === 'TOCHeading' ||
+      /^(?:目录|目錄|contents|table of contents)$/i.test(prevText)
+    ) {
+      regionStartIndex = fieldIndex - 1
+      if (prevText) headingText = prevText
+    }
+  }
+  let endIndex = fieldIndex
+  if (!/<w:fldSimple\b/.test(spans[fieldIndex]!.xml)) {
+    let depth = 0
+    let started = false
+    let found = false
+    for (let index = fieldIndex; index < spans.length; index += 1) {
+      const paragraph = spans[index]!.xml
+      for (const match of paragraph.matchAll(
+        /<w:fldChar\b[^>]*w:fldCharType="(begin|end|separate)"[^>]*\/?>/g,
+      )) {
+        const kind = match[1]
+        if (kind === 'begin') {
+          depth += 1
+          started = true
+        } else if (kind === 'end' && started) {
+          depth -= 1
+          if (depth <= 0) {
+            endIndex = index
+            found = true
+            break
+          }
+        }
+      }
+      if (found) break
+    }
+    if (!found) endIndex = fieldIndex
+  }
+  return {
+    start: spans[regionStartIndex]!.start,
+    end: spans[endIndex]!.end,
+    headingText,
+  }
+}
+
+function buildTocMarkup(
+  xml: string,
+  stylesXml: string,
+): { readonly markup: string; readonly entries: readonly TocEntry[] } {
+  const spans = scanParagraphs(xml)
+  const region = findTocRegion(xml, spans)
+  const styles = parseHeadingStyles(stylesXml)
+  let metrics = finalSectionMetrics(xml)
+  let page = 1
+  let used = 0
+  const entries: TocEntry[] = []
+  for (const span of spans) {
+    if (region && span.start >= region.start && span.end <= region.end) continue
+    const pPr = paragraphPropertiesOf(span.xml)
+    const sectionBreak = /<w:sectPr\b[^>]*>[\s\S]*?<\/w:sectPr>/.exec(pPr)?.[0]
+    if (isOnElement(pPr, 'pageBreakBefore') && used > 0) {
+      page += 1
+      used = 0
+    }
+    const level = headingLevelOfParagraph(span.xml, styles)
+    if (level !== null && level <= 3 && span.text) {
+      entries.push({ level, text: span.text, page })
+    }
+    const usableHeight = Math.max(
+      2000,
+      metrics.pageHeight - metrics.marginTop - metrics.marginBottom,
+    )
+    const height = paragraphHeightTwips(span.xml, metrics)
+    if (used > 0 && used + height > usableHeight) {
+      page += 1
+      used = 0
+    }
+    used += height
+    const pageBreaks = (span.xml.match(/<w:br\b[^>]*\bw:type="page"[^>]*\/>/g) ?? []).length
+    if (pageBreaks > 0) {
+      page += pageBreaks
+      used = 0
+    }
+    if (sectionBreak) {
+      const nextMetrics = parseSectionMetrics(sectionBreak)
+      metrics = nextMetrics
+      const type = /<w:type\b[^>]*w:val="([^"]+)"/.exec(sectionBreak)?.[1] ?? 'nextPage'
+      if (type !== 'continuous' && type !== 'nextColumn') {
+        page += 1
+        used = 0
+      }
+    }
+  }
+  const headingText = region?.headingText || '目录'
+  const headingParagraph = `<w:p><w:pPr><w:pStyle w:val="TOCHeading"/></w:pPr><w:r><w:t xml:space="preserve">${escapeXmlText(headingText)}</w:t></w:r></w:p>`
+  const beginRuns =
+    '<w:r><w:fldChar w:fldCharType="begin"/></w:r>' +
+    `<w:r><w:instrText xml:space="preserve">${TOC_INSTR_TEXT}</w:instrText></w:r>` +
+    '<w:r><w:fldChar w:fldCharType="separate"/></w:r>'
+  const endRun = '<w:r><w:fldChar w:fldCharType="end"/></w:r>'
+  const tabPos = Math.max(
+    4000,
+    Math.round(metrics.pageWidth - metrics.marginLeft - metrics.marginRight),
+  )
+  if (entries.length === 0) {
+    const fallback = `<w:p><w:pPr><w:pStyle w:val="TOC1"/></w:pPr>${beginRuns}<w:r><w:t>未找到标题，请先为正文段落设置标题样式后重新更新目录</w:t></w:r>${endRun}</w:p>`
+    return { markup: `${headingParagraph}${fallback}`, entries }
+  }
+  const paragraphs = entries.map((entry, index) => {
+    const first = index === 0
+    const last = index === entries.length - 1
+    return (
+      `<w:p><w:pPr><w:pStyle w:val="TOC${entry.level}"/><w:tabs><w:tab w:val="right" w:leader="dot" w:pos="${tabPos}"/></w:tabs></w:pPr>` +
+      `${first ? beginRuns : ''}` +
+      `<w:r><w:t xml:space="preserve">${escapeXmlText(entry.text)}</w:t></w:r>` +
+      '<w:r><w:tab/></w:r>' +
+      `<w:r><w:t>${entry.page}</w:t></w:r>` +
+      `${last ? endRun : ''}` +
+      '</w:p>'
+    )
+  })
+  return { markup: `${headingParagraph}${paragraphs.join('')}`, entries }
+}
+
 function hasTocField(xml: string): boolean {
   return (
     /<w:instrText\b[^>]*>\s*TOC\b/i.test(xml) ||
@@ -288,7 +562,9 @@ export async function patchDocxExtras(
   data: Uint8Array,
   patch: DocxExtrasPatch,
 ): Promise<DocxExtrasPatchResult> {
-  if (patch.insertToc && patch.removeToc) return { bytes: null, reason: 'xml-failed' }
+  if ((patch.insertToc && patch.removeToc) || (patch.updateToc && patch.removeToc)) {
+    return { bytes: null, reason: 'xml-failed' }
+  }
   const commentsToAdd = patch.commentsToAdd ?? []
   const deletedCommentIds = patch.deletedCommentIds ?? []
   const footnotesToAdd = patch.footnotesToAdd ?? []
@@ -367,6 +643,7 @@ export async function patchDocxExtras(
   const footnotesXmlPath = 'word/footnotes.xml'
   let commentsXml = (await zip.file(commentsXmlPath)?.async('string')) ?? ''
   let footnotesXml = (await zip.file(footnotesXmlPath)?.async('string')) ?? ''
+  const stylesXml = (await zip.file('word/styles.xml')?.async('string')) ?? ''
 
   // 1. 清理指定批注：正文范围标记 + comments.xml 条目。
   const removedIds = new Set<number>()
@@ -534,20 +811,43 @@ export async function patchDocxExtras(
     footnotesXml = footnotesXml.replace(/<\/w:footnotes>/, `${entries.join('')}</w:footnotes>`)
   }
 
-  // 4. 目录域：插入到正文最前；或移除已有目录域所在段落。
-  if (patch.insertToc && !hasTocField(xml)) {
+  // 4. 目录域：生成或刷新带标题条目与估算页码的目录缓存；或移除整个目录域区域。
+  const insertBuiltToc = (): boolean => {
     const bodyOpen = /<w:body(?:\s[^>]*)?>/.exec(xml)
-    if (!bodyOpen) return { bytes: null, reason: 'xml-failed' }
-    const tocParagraph = `<w:p><w:pPr><w:pStyle w:val="TOCHeading"/></w:pPr><w:r><w:fldChar w:fldCharType="begin" w:dirty="true"/></w:r><w:r><w:instrText xml:space="preserve"> TOC \\o "1-3" \\h \\z \\u </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>目录将在 Word 中更新域后生成</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>`
+    if (!bodyOpen) return false
+    const { markup } = buildTocMarkup(xml, stylesXml)
     const insertAt = bodyOpen.index + bodyOpen[0].length
-    xml = `${xml.slice(0, insertAt)}${tocParagraph}${xml.slice(insertAt)}`
+    xml = `${xml.slice(0, insertAt)}${markup}${xml.slice(insertAt)}`
     changedToc = true
     changed = true
+    return true
+  }
+  if (patch.insertToc && !hasTocField(xml)) {
+    if (!insertBuiltToc()) return { bytes: null, reason: 'xml-failed' }
+  }
+  if (patch.updateToc) {
+    if (!hasTocField(xml)) {
+      if (!insertBuiltToc()) return { bytes: null, reason: 'xml-failed' }
+    } else {
+      const spans = scanParagraphs(xml)
+      const region = findTocRegion(xml, spans)
+      if (!region) return { bytes: null, reason: 'xml-failed' }
+      const { markup } = buildTocMarkup(xml, stylesXml)
+      xml = `${xml.slice(0, region.start)}${markup}${xml.slice(region.end)}`
+      changedToc = true
+      changed = true
+    }
   }
   if (patch.removeToc && hasTocField(xml)) {
-    const spans = scanParagraphs(xml).filter((paragraph) => hasTocField(paragraph.xml))
-    for (const span of [...spans].reverse()) {
-      xml = `${xml.slice(0, span.start)}${xml.slice(span.end)}`
+    const spans = scanParagraphs(xml)
+    const region = findTocRegion(xml, spans)
+    if (region) {
+      xml = `${xml.slice(0, region.start)}${xml.slice(region.end)}`
+    } else {
+      const tocSpans = spans.filter((paragraph) => hasTocField(paragraph.xml))
+      for (const span of [...tocSpans].reverse()) {
+        xml = `${xml.slice(0, span.start)}${xml.slice(span.end)}`
+      }
     }
     changedToc = true
     changed = true
@@ -590,7 +890,7 @@ export async function patchDocxExtras(
   }
 
   // 让 Word 打开文档时自动更新目录域。
-  if (changedToc && patch.insertToc) {
+  if (changedToc && (patch.insertToc || patch.updateToc)) {
     const settingsPath = 'word/settings.xml'
     const settings = await zip.file(settingsPath)?.async('string')
     if (settings && /<w:settings\b/.test(settings) && !/<w:updateFields\b/.test(settings)) {
