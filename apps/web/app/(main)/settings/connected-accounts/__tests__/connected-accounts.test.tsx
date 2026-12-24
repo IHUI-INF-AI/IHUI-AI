@@ -190,7 +190,7 @@ describe('已连接账号页 · 登录三态与可用性', () => {
 
     await waitFor(() => expect(screen.getByTestId('error-state')).toBeTruthy())
     expect(screen.getByText('settings.connectedAccountsLoadFailed')).toBeTruthy()
-    expect(screen.getByText('network down')).toBeTruthy()
+    expect(screen.getByTestId('error-state').textContent).toContain('网络连接异常')
 
     fireEvent.click(screen.getByText('common.retry'))
     await waitFor(() => expect(screen.getByText('微信')).toBeTruthy())
@@ -198,10 +198,12 @@ describe('已连接账号页 · 登录三态与可用性', () => {
   })
 
   it('绑定时间异常时保留原文，不因日期格式化抛错', async () => {
-    fetchApi.mockResolvedValue({
-      success: true,
-      data: { items: [{ id: 'b1', platform: 'wechat', createdAt: 'bad-date' }] },
-    })
+    fetchApi.mockImplementation(() =>
+      Promise.resolve({
+        success: true,
+        data: { items: [{ id: 'b1', platform: 'wechat', createdAt: 'bad-date' }] },
+      }),
+    )
     renderPage()
 
     await waitFor(() => expect(screen.getByText(/bad-date/)).toBeTruthy())
