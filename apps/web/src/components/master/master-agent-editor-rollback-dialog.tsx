@@ -6,6 +6,7 @@
 'use client'
 
 import { useCallback, useRef } from 'react'
+import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
 
 import type { AgentEditorModel } from './master-agent-editor-model'
@@ -37,6 +38,7 @@ function AgentEditorRollbackDialogBody({
   rollback: () => Promise<void>
   saving: boolean
 }) {
+  const t = useTranslations('agentEditor')
   const { rollbackTarget, setRollbackTarget } = src
   const panelRef = useRef<HTMLDivElement>(null)
   // 嵌套确认自己进栈：Esc 只退确认框，不把整个编辑器一起关掉；Tab 圈在确认框内，
@@ -51,7 +53,7 @@ function AgentEditorRollbackDialogBody({
     <div className="absolute inset-0 z-10 flex items-center justify-center px-4">
       <button
         type="button"
-        aria-label="关闭回滚确认"
+        aria-label={t('closeRollbackAria')}
         className="absolute inset-0 bg-black/35"
         onClick={close}
       />
@@ -66,10 +68,10 @@ function AgentEditorRollbackDialogBody({
           id="agent-editor-rollback-title"
           className="text-size-strong font-semibold text-master-ink"
         >
-          回到 v{rollbackTarget.version}？
+          {t('rollbackTitle', { version: rollbackTarget.version })}
         </h4>
         <p className="mt-1.5 text-size-label leading-5 text-master-ink-muted">
-          会把这一版的内容复制成新的一版，当前版本和中间版本都保留，不会丢。
+          {t('rollbackBody')}
         </p>
         <div className="mt-4 flex justify-end gap-2">
           <Button
@@ -78,7 +80,7 @@ function AgentEditorRollbackDialogBody({
             onClick={() => setRollbackTarget(null)}
             className="h-auto rounded-md border border-line-container px-3 py-1.5 text-size-label text-master-ink-muted"
           >
-            取消
+            {t('cancel')}
           </Button>
           <MasterButton
             tone="inkSolid"
@@ -88,7 +90,7 @@ function AgentEditorRollbackDialogBody({
             className="text-size-label"
           >
             {saving && <Loader2 className="h-3 w-3 animate-spin" />}
-            确认回滚
+            {t('confirmRollback')}
           </MasterButton>
         </div>
       </div>

@@ -3,6 +3,7 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { MASTER_FOCUS_RING } from './master-form-fields'
 import { MASTER_AUDIT_FILTERS, type MasterAuditFilterKey } from './master-operation-log-model'
@@ -15,8 +16,9 @@ export function MasterOperationLogFilters({
   value: MasterAuditFilterKey
   onChange: (next: MasterAuditFilterKey) => void
 }) {
+  const t = useTranslations('masterCockpit')
   return (
-    <div className="mb-2 flex flex-wrap gap-1 px-0.5" role="group" aria-label="按操作类别筛选">
+    <div className="mb-2 flex flex-wrap gap-1 px-0.5" role="group" aria-label={t('auditFilterAria')}>
       {MASTER_AUDIT_FILTERS.map((item) => {
         const active = value === item.key
         return (

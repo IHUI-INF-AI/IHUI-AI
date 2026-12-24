@@ -15,6 +15,7 @@
  */
 
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { X } from 'lucide-react'
 
 import type { WebMasterTaskStatusGroup as MasterTaskStatusGroup } from './WebMasterTasksPanel'
@@ -40,6 +41,7 @@ export function MasterCockpitWorkspace({
   onClose,
   onViewChange,
 }: MasterCockpitWorkspaceProps) {
+  const t = useTranslations('masterCockpit')
   // 页面内工作区不是模态框：不再圈定 Tab 焦点，但 Esc 仍走浮层层栈只退最上面这层。
   useMasterLayerEscape(true, WORKSPACE_LAYER_ID, onClose)
 
@@ -48,22 +50,22 @@ export function MasterCockpitWorkspace({
       data-testid="master-workspace-panel"
       data-workspace-embedded="true"
       role="region"
-      aria-label="总管工作区"
+      aria-label={t('workspaceAria')}
       className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden bg-master-surface text-master-ink"
     >
       <div className="flex h-10 shrink-0 items-center justify-between gap-2 px-3">
-        <span className="text-body font-medium">总管工作区</span>
+        <span className="text-body font-medium">{t('workspaceTitle')}</span>
         <div className="flex items-center gap-2">
           <Link
             href="/workspace"
             className="text-caption text-master-ink-subtle underline-offset-2 hover:underline"
           >
-            回工作空间
+            {t('backToWorkspace')}
           </Link>
           <TapTarget
             type="button"
             onClick={onClose}
-            aria-label="收起工作区"
+            aria-label={t('collapseWorkspaceAria')}
             className="flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft"
           >
             <X className="h-4 w-4" aria-hidden />

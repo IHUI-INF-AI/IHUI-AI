@@ -11,6 +11,7 @@
  */
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Bot } from 'lucide-react'
 import {
   Fragment,
@@ -46,6 +47,7 @@ export function MasterConsoleNav<K extends string>({
   onSelect,
   variant,
 }: MasterConsoleNavProps<K>) {
+  const t = useTranslations('masterCockpit')
   const navRef = useRef<HTMLElement | null>(null)
 
   // 2026-12-19：工作区页签多于一个屏宽时会横向滚动（工作区三项 + 运营四屏），
@@ -101,7 +103,7 @@ export function MasterConsoleNav<K extends string>({
     return (
       <nav
         ref={navRef}
-        aria-label="总管工作区页签"
+        aria-label={t('workspaceTabsAria')}
         className="flex min-w-0 items-center gap-0.5 overflow-x-auto text-size-label"
       >
         {items.map((item) => {

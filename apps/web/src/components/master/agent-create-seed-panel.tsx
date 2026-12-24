@@ -5,6 +5,7 @@
 /** 总管 · 新建智能体的一句话起草区（2026-12-10 O76 第十七刀），从表单原样抽出。 */
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { AGENT_TEMPLATES, seedAgentDraft } from './master-agent-draft'
 import { inputClass } from './master-form-fields'
 import { MasterButton } from '@/components/master/master-button'
@@ -21,20 +22,21 @@ export function AgentCreateSeedPanel({
   applySeed: (seed: ReturnType<typeof seedAgentDraft>) => void
   draftNote: string
 }) {
+  const t = useTranslations('masterAgentForm')
   return (
     <div className="mt-3 rounded-xl bg-master-surface p-2.5">
       <label
         htmlFor="master-agent-one-liner"
         className="mb-1 block text-size-caption font-medium text-master-ink-muted"
       >
-        一句话说你要它干什么
+        {t('seedTitle')}
       </label>
       <div className="flex flex-wrap gap-2">
         <Input
           id="master-agent-one-liner"
           value={oneLiner}
           onChange={(event) => setOneLiner(event.target.value)}
-          placeholder="例如：把一周的群消息整理成一份周报"
+          placeholder={t('seedPlaceholder')}
           maxLength={120}
           className={`${inputClass} min-w-0 flex-1 h-auto`}
         />
@@ -43,7 +45,7 @@ export function AgentCreateSeedPanel({
           size="compact"
           onClick={() => applySeed(seedAgentDraft(oneLiner))}
         >
-          生成草案
+          {t('seedGenerate')}
         </MasterButton>
       </div>
       <div className="mt-2 flex flex-wrap gap-1">

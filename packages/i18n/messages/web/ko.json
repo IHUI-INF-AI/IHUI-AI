@@ -35486,7 +35486,14 @@
     "auditLoading": "작업 기록을 불러오는 중…",
     "auditEmptyError": "작업 기록을 불러오지 못했습니다. 위의 다시 시도를 눌러 주세요.",
     "auditEmptyAll": "아직 서버 작업 기록이 없습니다. 에이전트를 추가, 수정, 활성화/비활성화, 삭제, 롤백하면 시간이 포함된 기록이 여기에 남습니다.",
-    "auditEmptyFiltered": "이 분류에는 아직 기록이 없습니다. 다른 분류를 확인해 보세요."
+    "auditEmptyFiltered": "이 분류에는 아직 기록이 없습니다. 다른 분류를 확인해 보세요.",
+    "pendingConfirmAnnounce": "{count}건 확인 대기 중입니다",
+    "auditFilterAria": "작업 유형별 필터",
+    "auditListAria": "서버 작업 기록 목록",
+    "auditCount": "전체 {total}건, {shown}건 표시",
+    "auditLoadingMore": "불러오는 중…",
+    "auditLoadMore": "더 불러오기 ({count}건 남음)",
+    "workspaceTabsAria": "총관 워크스페이스 탭"
   },
   "agentBrief": {
     "statusSucceeded": "완료",
@@ -35599,7 +35606,15 @@
     "historyTitle": "대화 기록",
     "historyTitleCount": "대화 기록({count})",
     "historyFailed": "대화 기록을 불러오지 못했습니다",
-    "historyEmpty": "아직 대화 기록이 없습니다. 첫 메시지를 보내면 자동으로 저장됩니다."
+    "historyEmpty": "아직 대화 기록이 없습니다. 첫 메시지를 보내면 자동으로 저장됩니다.",
+    "sessionDeleteFailedTitle": "이 대화를 삭제하지 못했습니다",
+    "answeringDeleteTitle": "총관이 답변 중입니다. 끝난 뒤에 이 대화를 삭제하세요",
+    "rejectMoreFiles": " 외 {count}개 파일",
+    "rejectUnsupported": "{names}{more} 형식은 지원하지 않습니다",
+    "rejectTooLarge": "{names}{more}은 50MB를 초과합니다",
+    "rejectTooMany": "{names}{more}은 메시지당 첨부 한도를 초과합니다",
+    "rejectNamesSeparator": ", ",
+    "rejectReasonSeparator": "; "
   },
   "masterSchedule": {
     "kindAlways": "7×24 상시 가동",

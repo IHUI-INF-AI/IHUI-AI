@@ -19,6 +19,7 @@
 
 import * as React from 'react'
 import dynamic from 'next/dynamic'
+import { useTranslations } from 'next-intl'
 import { usePathname, useRouter } from 'next/navigation'
 
 import type { WebMasterTaskStatusGroup as MasterTaskStatusGroup } from './WebMasterTasksPanel'
@@ -124,6 +125,7 @@ export function MasterCockpit({
   const [auditOpen, setAuditOpen] = React.useState(false)
   const { persona, save: savePersona, guest: personaGuest } = useMasterPersona()
   // 深链 ?view=schedule 直接弹「待办」，与动态栏里那颗待办按钮读同一份待确认计数。
+  const t = useTranslations('masterCockpit')
   const pendingCount = useMasterPendingCount()
   // 只剩右栏可拖(2026-12-11):对话收进全局面板后,这一页是「智能体库 | 动态」两栏,
   // 右边宽度仍记在本地,大屏不必被迫接受 320 的固定比例。
@@ -264,7 +266,7 @@ export function MasterCockpit({
 
       {/* 待确认条数变化用读屏播报（视觉上不占位）；数字仍由状态条与动态栏负责展示。 */}
       <p className="sr-only" role="status" aria-live="polite">
-        {(pendingCount ?? 0) > 0 ? `有 ${pendingCount} 条待你确认` : ''}
+        {(pendingCount ?? 0) > 0 ? t('pendingConfirmAnnounce', { count: pendingCount }) : ''}
       </p>
 
       <div
@@ -286,7 +288,7 @@ export function MasterCockpit({
             'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-line-divider bg-master-surface shadow-elevation-sm',
             pane !== 'agents' && (compactDock ? 'hidden' : 'max-lg:hidden'),
           )}
-          aria-label="智能体库"
+          aria-label={t('libraryAria')}
         >
           <MasterCreatedAgentsPanel className="rounded-xl" />
         </section>
