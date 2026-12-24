@@ -400,6 +400,18 @@ async function shellShareLinks(id: string): Promise<Array<Record<string, unknown
   }))
 }
 
+async function shellShareRequests(id: string): Promise<Array<Record<string, unknown>>> {
+  const share = await sharedArtifact(id)
+  if (!share) return []
+  return (share.requests ?? []).map((request) => ({
+    id: request.id,
+    name: request.name,
+    note: request.note ?? '',
+    status: request.status,
+    created: request.created,
+  }))
+}
+
 export async function handleArtifactComments(
   request: FastifyRequest,
   reply: FastifyReply,
@@ -790,6 +802,29 @@ export async function handleArtifactComments(
       return jsonReply(reply, 200, {
         revoked: out.revoked,
         links: await shellShareLinks(resolved.id),
+      })
+    }
+    if (op === 'requests') {
+      return jsonReply(reply, 200, { requests: await shellShareRequests(resolved.id) })
+    }
+    if (op === 'request-decide') {
+      const requestId = str(body.requestId)
+      const decision = str(body.decision)
+      if (!requestId) {
+        throw new ArtifactRuntimeError('invalid_argument', 'requestId is required', 400)
+      }
+      if (decision !== 'approve' && decision !== 'deny') {
+        throw new ArtifactRuntimeError('invalid_argument', 'decision must be approve or deny', 400)
+      }
+      const patch: {
+        decideRequestId: string
+        decision: string
+        inviteRole?: string
+      } = { decideRequestId: requestId, decision }
+      if (typeof body.role === 'string') patch.inviteRole = body.role
+      await setShareAccess(resolved.id, patch)
+      return jsonReply(reply, 200, {
+        requests: await shellShareRequests(resolved.id),
       })
     }
     if (op === 'invite') {
