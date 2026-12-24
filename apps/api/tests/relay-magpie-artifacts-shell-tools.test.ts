@@ -129,6 +129,17 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
     expect(ARTIFACT_SHELL_JS).toContain('pinarea')
     expect(ARTIFACT_SHELL_JS).toContain('w:t.anchor.w')
     expect(ARTIFACT_SHELL_JS).toContain('p.w=t.anchor.w')
+    expect(html).toContain('id="composerVoice"')
+    expect(html).toContain('Voice dictation')
+    expect(ARTIFACT_SHELL_JS).toContain('SpeechRecognition')
+    expect(ARTIFACT_SHELL_JS).toContain('voiceToggle')
+    expect(ARTIFACT_SHELL_JS).toContain('voiceSync')
+    expect(ARTIFACT_SHELL_JS).toContain('voiceStop()')
+    const voiceJoinSrc = /function voiceJoin\(a,b\)\{[\s\S]*?\n\}/.exec(ARTIFACT_SHELL_JS)?.[0]
+    expect(voiceJoinSrc).toBeTruthy()
+    const voiceJoin = new Function(`return (${voiceJoinSrc})`)() as (a: string, b: string) => string
+    expect(voiceJoin('hello', 'world')).toBe('hello world')
+    expect(voiceJoin('你好', '世界')).toBe('你好世界')
     expect(() => new Function(ARTIFACT_SHELL_JS)).not.toThrow()
   })
 
