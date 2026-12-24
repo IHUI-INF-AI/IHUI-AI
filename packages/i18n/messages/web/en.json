@@ -8538,6 +8538,39 @@
       "empty": "No Key entries in the pool",
       "noteLabel": "Note",
       "noteText": "Temporary removal does not change health status; it only skips the account during routing. Use it for upstream jitter when you do not want to mark it unhealthy."
+    },
+    "relayEnterprise": {
+      "tabProfiles": "Enterprise verification",
+      "tabInvoices": "Invoicing",
+      "tabContracts": "Enterprise contracts",
+      "tabCorporate": "Corporate settlement",
+      "opSuccess": "Success",
+      "pageTitle": "Enterprise compliance",
+      "pageSubtitle": "Enterprise verification / invoices / contracts / corporate settlement. Confirming a corporate payment completes the order and activates the subscription automatically.",
+      "refresh": "Refresh",
+      "invoiceNoPlaceholder": "Invoice number (required when issuing)",
+      "reasonPlaceholder": "Rejection reason (used for reject actions)",
+      "userIdPlaceholder": "User ID (uuid)",
+      "contractTitlePlaceholder": "Contract title",
+      "amountPlaceholder": "Amount (CNY)",
+      "createContract": "Create contract (must be verified)",
+      "loading": "Loading...",
+      "empty": "No records",
+      "metaCreditCode": "Credit code",
+      "metaContact": "Contact",
+      "metaUserId": "userId",
+      "metaLicense": "License",
+      "metaOrder": "Order",
+      "metaTaxId": "Tax ID",
+      "metaEmail": "Email",
+      "metaContractNo": "Contract No.",
+      "metaAmount": "Amount",
+      "metaVoucher": "Receipt",
+      "approve": "Approve",
+      "reject": "Reject",
+      "issue": "Issue",
+      "terminate": "Terminate contract",
+      "confirmPayment": "Confirm payment and activate"
     }
   },
   "connectors": {
@@ -42566,7 +42599,11 @@
     "lineEndNone": "No arrow",
     "lineEndArrow": "Arrow",
     "lineEndTriangle": "Triangle",
-    "lineEndDot": "Dot"
+    "lineEndDot": "Dot",
+    "shapeLink": "Link",
+    "shapeLinkAria": "{name} hyperlink",
+    "shapeLinkPlaceholder": "https:// or mailto: address",
+    "shapeLinkInvalid": "Invalid link. Enter an address starting with http://, https://, or mailto:."
   },
   "xlsxEdit": {
     "reasonNotXlsx": "Failed to read the spreadsheet. Make sure the file is not corrupted.",

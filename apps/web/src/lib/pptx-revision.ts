@@ -46,6 +46,7 @@ const P_NS = 'http://schemas.openxmlformats.org/presentationml/2006/main'
 const R_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
 const REL_NS = 'http://schemas.openxmlformats.org/package/2006/relationships'
 const SLIDE_REL_TYPE = `${R_NS}/slide`
+const HYPERLINK_REL_TYPE = `${R_NS}/hyperlink`
 const SLIDE_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.presentationml.slide+xml'
 const NOTES_SLIDE_REL_TYPE = `${R_NS}/notesSlide`
 const NOTES_MASTER_REL_TYPE = `${R_NS}/notesMaster`
@@ -66,6 +67,7 @@ export type PptxPatchReason =
   | 'cell-missing'
   | 'image-invalid'
   | 'image-missing'
+  | 'hyperlink-invalid'
   | 'xml-failed'
   | 'deck-failed'
 
@@ -188,6 +190,8 @@ export interface PptxEditableShape {
   readonly shadow?: boolean
   readonly flipH?: boolean
   readonly flipV?: boolean
+  /** 形状外部超链接地址（http/https/mailto）。 */
+  readonly hyperlink?: string
   readonly box: PptxTextBoxGeometry
 }
 
@@ -206,6 +210,8 @@ export interface PptxSlideShapeEdit {
   readonly shadow?: boolean | null
   readonly flipH?: boolean | null
   readonly flipV?: boolean | null
+  /** 形状外部超链接；null 表示移除链接。 */
+  readonly hyperlink?: string | null
   readonly box?: PptxTextBoxGeometry
 }
 
@@ -225,6 +231,8 @@ export interface PptxNewShape {
   readonly shadow?: boolean | null
   readonly flipH?: boolean
   readonly flipV?: boolean
+  /** 新形状外部超链接地址（http/https/mailto）。 */
+  readonly hyperlink?: string
 }
 
 export type PptxShapeLayerMove = 'front' | 'back'
@@ -837,6 +845,43 @@ function addImageRelationship(
   return { rels: serializeXml(doc, source), rid }
 }
 
+function normalizePptxHyperlink(value: string | null): string | null | undefined {
+  if (value === null) return null
+  const trimmed = value.trim()
+  if (!trimmed) return null
+  if (!/^(https?:\/\/|mailto:)\S+$/i.test(trimmed)) return undefined
+  return trimmed
+}
+
+function addHyperlinkRelationship(
+  raw: string | undefined,
+  target: string,
+): { rels: string; rid: string } | null {
+  const fallback = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${REL_NS}"/>`
+  const source = raw ?? fallback
+  const doc = parseXml(source)
+  if (!doc) return null
+  const root = doc.documentElement
+  const usedRids = new Set<string>()
+  let maxRid = 0
+  for (const rel of descendants(root, 'Relationship')) {
+    const id = rel.getAttribute('Id') ?? ''
+    if (id) usedRids.add(id)
+    const numeric = /^rId(\d+)$/.exec(id)
+    if (numeric?.[1]) maxRid = Math.max(maxRid, Number(numeric[1]))
+  }
+  let nextRid = maxRid + 1
+  while (usedRids.has(`rId${nextRid}`)) nextRid += 1
+  const rid = `rId${nextRid}`
+  const rel = doc.createElementNS(REL_NS, 'Relationship')
+  rel.setAttribute('Id', rid)
+  rel.setAttribute('Type', HYPERLINK_REL_TYPE)
+  rel.setAttribute('Target', target)
+  rel.setAttribute('TargetMode', 'External')
+  root.appendChild(rel)
+  return { rels: serializeXml(doc, source), rid }
+}
+
 function normalizeImageRotation(value: number | undefined): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) return 0
   return Math.round(Math.min(360, Math.max(-360, value)) * 100) / 100
@@ -1329,6 +1374,7 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
           ...(shape.shadow ? { shadow: true } : {}),
           ...(shape.flipH ? { flipH: true } : {}),
           ...(shape.flipV ? { flipV: true } : {}),
+          ...(shape.hyperlink ? { hyperlink: shape.hyperlink } : {}),
           rotation: Math.round((shape.rotation ?? 0) * 100) / 100,
           ...(shape.opacity !== undefined ? { opacity: shape.opacity } : {}),
           box: {
@@ -1869,17 +1915,39 @@ function setShapePreset(doc: Document, spPr: Element, preset: PptxShapePreset): 
   geom.setAttribute('prst', preset)
 }
 
+function setShapeHyperlink(doc: Document, sp: Element, rid: string | null): boolean {
+  const cNvPr = descendants(sp, 'cNvPr')[0]
+  if (!cNvPr) return false
+  for (const existing of directChildren(cNvPr, 'hlinkClick')) {
+    cNvPr.removeChild(existing)
+  }
+  if (!rid) return true
+  const hlink = doc.createElementNS(A_NS, 'a:hlinkClick')
+  hlink.setAttributeNS(R_NS, 'r:id', rid)
+  const extLst = directChildren(cNvPr, 'extLst')[0]
+  if (extLst) cNvPr.insertBefore(hlink, extLst)
+  else cNvPr.appendChild(hlink)
+  return true
+}
+
 function applyBasicShapeEdits(
   doc: Document,
   spElements: readonly Element[],
   edits: readonly PptxSlideShapeEdit[] | undefined,
   cx: number,
   cy: number,
+  hyperlinkRids?: ReadonlyMap<number, string | null>,
 ): PptxPatchReason | null {
   if (!edits || edits.length === 0) return null
   for (const edit of edits) {
     const sp = spElements[edit.sourceIndex]
     if (!sp || directChildren(sp, 'txBody')[0]) return 'slide-missing'
+    if (
+      edit.hyperlink !== undefined &&
+      !setShapeHyperlink(doc, sp, hyperlinkRids?.get(edit.sourceIndex) ?? null)
+    ) {
+      return 'xml-failed'
+    }
     let spPr = directChildren(sp, 'spPr')[0]
     if (!spPr) {
       spPr = doc.createElementNS(P_NS, 'p:spPr')
@@ -1968,6 +2036,7 @@ function appendBasicShapes(
   shapes: readonly PptxNewShape[] | undefined,
   cx: number,
   cy: number,
+  hyperlinkRids?: readonly (string | null)[],
 ): PptxPatchReason | null {
   if (!shapes || shapes.length === 0) return null
   const spTree = descendants(doc.documentElement, 'spTree')[0]
@@ -2035,8 +2104,13 @@ function appendBasicShapes(
     const shadowXml = shape.shadow
       ? '<a:effectLst><a:outerShdw blurRad="50800" dist="25400" dir="5400000" algn="ctr" rotWithShape="0"><a:srgbClr val="000000"><a:alpha val="35000"/></a:srgbClr></a:outerShdw></a:effectLst>'
       : ''
-    const raw = `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${escapeXmlText(name)}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm${rotAttr}${flipAttr}><a:off x="${x}" y="${y}"/><a:ext cx="${width}" cy="${height}"/></a:xfrm><a:prstGeom prst="${preset}"><a:avLst/></a:prstGeom>${fillXml}${lineXml}${shadowXml}</p:spPr></p:sp>`
-    const standalone = raw.replace('<p:sp>', `<p:sp xmlns:a="${A_NS}" xmlns:p="${P_NS}">`)
+    const hyperlinkRid = hyperlinkRids?.[index] ?? null
+    const hyperlinkXml = hyperlinkRid ? `<a:hlinkClick r:id="${escapeXmlText(hyperlinkRid)}"/>` : ''
+    const raw = `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${escapeXmlText(name)}">${hyperlinkXml}</p:cNvPr><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm${rotAttr}${flipAttr}><a:off x="${x}" y="${y}"/><a:ext cx="${width}" cy="${height}"/></a:xfrm><a:prstGeom prst="${preset}"><a:avLst/></a:prstGeom>${fillXml}${lineXml}${shadowXml}</p:spPr></p:sp>`
+    const standalone = raw.replace(
+      '<p:sp>',
+      `<p:sp xmlns:a="${A_NS}" xmlns:p="${P_NS}" xmlns:r="${R_NS}">`,
+    )
     const fragment = parseXml(standalone)
     if (!fragment?.documentElement) return 'xml-failed'
     const element = doc.importNode(fragment.documentElement, true)
@@ -2256,6 +2330,7 @@ function buildBlankSlideXml(
   background?: string | null,
   transition?: PptxSlideTransition | null,
   hidden?: boolean,
+  extraShapeHyperlinkRids?: readonly (string | null)[],
 ): string | null {
   const xml = blankSlideXml(cx, cy, title, body, background, transition, hidden)
   if (
@@ -2280,7 +2355,7 @@ function buildBlankSlideXml(
   applyOn(1, bodyStyle)
   const appendError = appendTextBoxes(doc, extraTextBoxes, cx, cy)
   if (appendError) return null
-  const shapesError = appendBasicShapes(doc, extraShapes, cx, cy)
+  const shapesError = appendBasicShapes(doc, extraShapes, cx, cy, extraShapeHyperlinkRids)
   if (shapesError) return null
   const tablesError = appendNewTables(doc, addedTables, cx, cy)
   if (tablesError) return null
@@ -2804,6 +2879,8 @@ function applySlideEdits(
   cx: number,
   cy: number,
   imageOps?: PptxSlideImageOps,
+  shapeHyperlinkRids?: ReadonlyMap<number, string | null>,
+  addedShapeHyperlinkRids?: readonly (string | null)[],
 ): PptxPatchReason | null {
   if (!applySlideBackground(doc, plan.background)) return 'xml-failed'
   if (!applySlideTransition(doc, plan.transition)) return 'xml-failed'
@@ -2829,7 +2906,14 @@ function applySlideEdits(
       if (error) return error
     }
   }
-  const shapeEditError = applyBasicShapeEdits(doc, spElements, plan.shapeEdits, cx, cy)
+  const shapeEditError = applyBasicShapeEdits(
+    doc,
+    spElements,
+    plan.shapeEdits,
+    cx,
+    cy,
+    shapeHyperlinkRids,
+  )
   if (shapeEditError) return shapeEditError
   const layerError = applyShapeLayerMoves(doc, spElements, plan.shapeLayerMoves)
   if (layerError) return layerError
@@ -2873,7 +2957,7 @@ function applySlideEdits(
     }
   }
   for (const sp of toRemove) sp.parentNode?.removeChild(sp)
-  const appendShapeError = appendBasicShapes(doc, plan.addedShapes, cx, cy)
+  const appendShapeError = appendBasicShapes(doc, plan.addedShapes, cx, cy, addedShapeHyperlinkRids)
   if (appendShapeError) return appendShapeError
   const appendError = appendTextBoxes(doc, plan.addedTextBoxes, cx, cy)
   if (appendError) return appendError
@@ -3185,6 +3269,27 @@ async function patchPptxDeck(
   for (const spec of deckSlides) {
     if (spec.kind === 'blank') {
       const path = `ppt/slides/slide${nextSlideNum++}.xml`
+      let relsXml = blankLayoutRels
+      let blankShapeHyperlinkRids: (string | null)[] | undefined
+      if (spec.extraShapes?.some((shape) => shape.hyperlink !== undefined)) {
+        blankShapeHyperlinkRids = []
+        for (const shape of spec.extraShapes) {
+          if (shape.hyperlink === undefined) {
+            blankShapeHyperlinkRids.push(null)
+            continue
+          }
+          const normalized = normalizePptxHyperlink(shape.hyperlink)
+          if (normalized === undefined) return { changed: 0, reason: 'hyperlink-invalid' }
+          if (normalized === null) {
+            blankShapeHyperlinkRids.push(null)
+            continue
+          }
+          const added = addHyperlinkRelationship(relsXml, normalized)
+          if (!added) return { changed: 0, reason: 'xml-failed' }
+          relsXml = added.rels
+          blankShapeHyperlinkRids.push(added.rid)
+        }
+      }
       let xml = buildBlankSlideXml(
         originalDeck.cx,
         originalDeck.cy,
@@ -3198,9 +3303,9 @@ async function patchPptxDeck(
         spec.background,
         spec.transition,
         spec.hidden,
+        blankShapeHyperlinkRids,
       )
       if (!xml) return { changed: 0, reason: 'xml-failed' }
-      let relsXml = blankLayoutRels
       if (spec.background && tableCellHex(spec.background)) contentEdits += 1
       if (spec.transition) contentEdits += 1
       if (spec.hidden) contentEdits += 1
@@ -3326,11 +3431,57 @@ async function patchPptxDeck(
       if (preparedImages.rels !== undefined) relsXml = preparedImages.rels
       imageOps = preparedImages.ops
     }
+    const shapeHyperlinkRids = new Map<number, string | null>()
+    if (spec.shapeEdits?.some((edit) => edit.hyperlink !== undefined)) {
+      for (const edit of spec.shapeEdits) {
+        if (edit.hyperlink === undefined) continue
+        const normalized = normalizePptxHyperlink(edit.hyperlink)
+        if (normalized === undefined) return { changed: 0, reason: 'hyperlink-invalid' }
+        if (normalized === null) {
+          shapeHyperlinkRids.set(edit.sourceIndex, null)
+          continue
+        }
+        const added = addHyperlinkRelationship(workingRels, normalized)
+        if (!added) return { changed: 0, reason: 'xml-failed' }
+        workingRels = added.rels
+        relsXml = added.rels
+        shapeHyperlinkRids.set(edit.sourceIndex, added.rid)
+      }
+    }
+    let addedShapeHyperlinkRids: (string | null)[] | undefined
+    if (spec.addedShapes?.some((shape) => shape.hyperlink !== undefined)) {
+      addedShapeHyperlinkRids = []
+      for (const shape of spec.addedShapes) {
+        if (shape.hyperlink === undefined) {
+          addedShapeHyperlinkRids.push(null)
+          continue
+        }
+        const normalized = normalizePptxHyperlink(shape.hyperlink)
+        if (normalized === undefined) return { changed: 0, reason: 'hyperlink-invalid' }
+        if (normalized === null) {
+          addedShapeHyperlinkRids.push(null)
+          continue
+        }
+        const added = addHyperlinkRelationship(workingRels, normalized)
+        if (!added) return { changed: 0, reason: 'xml-failed' }
+        workingRels = added.rels
+        relsXml = added.rels
+        addedShapeHyperlinkRids.push(added.rid)
+      }
+    }
     let xml = rawXml
     if (editCount > 0) {
       const doc = parseXml(rawXml)
       if (!doc) return { changed: 0, reason: 'xml-failed' }
-      const error = applySlideEdits(doc, spec, originalDeck.cx, originalDeck.cy, imageOps)
+      const error = applySlideEdits(
+        doc,
+        spec,
+        originalDeck.cx,
+        originalDeck.cy,
+        imageOps,
+        shapeHyperlinkRids,
+        addedShapeHyperlinkRids,
+      )
       if (error) return { changed: 0, reason: error }
       xml = serializeXml(doc, rawXml)
       contentEdits += editCount
