@@ -136,37 +136,21 @@ def _sem() -> asyncio.Semaphore:
     return _SEM
 
 
-def _chrome_exe() -> str | None:
-    candidates = [
-        os.environ.get("DOUBAO_WEB_CHROME") or "",
-        r"D:\DevCaches\playwright\chromium-1255\chrome-win64\chrome.exe",
-        r"C:\Users\Administrator\AppData\Local\ms-playwright\chromium-1255\chrome-win64\chrome.exe",
-        r"C:\Users\Administrator\AppData\Local\ms-playwright\chromium-1234\chrome-win64\chrome.exe",
-        r"C:\Users\Administrator\AppData\Local\ms-playwright\chromium-1223\chrome-win64\chrome.exe",
-    ]
-    for p in candidates:
-        if p and Path(p).is_file():
-            return p
-    return None
-
-
 def _do_checkin(cookie_header: str, scene: str, proxy: str, timeout: float) -> dict[str, Any]:
     """同步执行一次网页签到；由 async 外层用 to_thread 调。"""
     from playwright.sync_api import sync_playwright
 
-    chrome = _chrome_exe()
-    if not chrome:
-        return {"code": None, "message": "未找到无头 Chromium", "ok": False, "status": "fail", "action": "checkin"}
+    from app.services.own_browser import OwnBrowserSyncBrowser, OwnBrowserUnavailable
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(
-            headless=True,
-            executable_path=chrome,
-            proxy={"server": proxy} if proxy else None,
-            args=["--disable-blink-features=AutomationControlled", "--no-first-run"],
-        )
+        # 2026-12-24 李总定规:网页签到只在项目自有浏览器(智汇AI内置浏览器)里跑,
+        # 不再查找或启动系统 Chromium/Playwright 自带内核。
+        browser = OwnBrowserSyncBrowser(p)
         try:
             ctx = browser.new_context(locale="zh-CN", viewport={"width": 1440, "height": 900})
+        except OwnBrowserUnavailable as e:
+            return {"code": None, "message": str(e), "ok": False, "status": "fail", "action": "checkin"}
+        try:
             page = ctx.new_page()
             page.set_default_timeout(int(timeout * 1000))
             page.goto("https://www.doubao.com/chat/", wait_until="domcontentloaded", timeout=int(timeout * 1000))
@@ -183,6 +167,7 @@ def _do_checkin(cookie_header: str, scene: str, proxy: str, timeout: float) -> d
             result = page.evaluate(_CALL_JS, {"scene": scene, "query": _WEB_QUERY})
             return result if isinstance(result, dict) else {"code": None, "message": str(result), "ok": False}
         finally:
+            ctx.close()
             browser.close()
 
 
