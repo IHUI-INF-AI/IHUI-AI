@@ -14,10 +14,7 @@ import {
   removeShareStore,
   takeBackShareStore,
 } from './relay-magpie-artifacts-share-store.js'
-import {
-  clearShareComments,
-  readShareCommentsSeq,
-} from './relay-magpie-artifacts-share-comments.js'
+import { clearShareComments, sealShareComments } from './relay-magpie-artifacts-share-comments.js'
 import {
   artifactPageToken,
   listArtifactAssets,
@@ -444,11 +441,21 @@ export async function unshareArtifact(
     await readArtifactMeta(id, env)
     const old = await readShareRecord(id, env)
     if (!old) return { removed: false, id }
-    if (options.expectedCommentsSeq !== undefined) {
-      const seq = await readShareCommentsSeq(id)
-      if (seq !== options.expectedCommentsSeq) {
-        throw new ArtifactError('conflict', 'a comment was written since; read them again')
+    try {
+      await sealShareComments(id, options.expectedCommentsSeq)
+    } catch (e) {
+      if (
+        e &&
+        typeof e === 'object' &&
+        'code' in e &&
+        (e as { code: unknown }).code === 'conflict'
+      ) {
+        throw new ArtifactError(
+          'conflict',
+          e instanceof Error ? e.message : 'a comment was written since',
+        )
       }
+      throw e
     }
     await writeShareRecord(id, null, env)
     const index = await readIndex(env)

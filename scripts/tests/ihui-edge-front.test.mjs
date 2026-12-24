@@ -65,6 +65,7 @@ test('回归锁：本机加速器已迁到 1443，守望/部署脚本不再把 4
   assert.ok(watch.includes('port: PUBLIC_EDGE_PORT, host: PUBLIC_EDGE_PROBE_HOST, timeoutMs: 30000'), '备源要等 8443 真正监听（恢复快照约 14s）')
   assert.ok(watch.includes('waitPortListening(probe.port, probe.timeoutMs, probe.host)'), '重启后必须等端口就绪才返回')
   assert.ok(watch.includes('if (target.service === LOCAL_EDGE_SERVICE && !backupReady)'), '备源没就绪时不得重启主源')
+  assert.ok(watch.includes('let backupReady = false') && watch.includes("backupReady = await probeEdgeHealth('IHUI-PUBLIC-EDGE')"), '备源就绪标记默认必须为未就绪，且版本已对齐时也要实测 /api/health 才可放行主源')
   assert.ok(watch.includes('backupReady = restart.code === 0'), '备源重启结果要写回就绪标记')
   assert.ok(watch.includes('async function waitEdgeHealthy') && watch.includes("path: '/api/health'") && watch.includes('if (await waitEdgeHealthy(serviceName, probe.timeoutMs)) return last'), '重启后不仅等端口，还必须等 /api/health=200 才算就绪')
   assert.ok(watch.includes('port ${probe.port} listening but /api/health not 200 after restart'), '端口已起但 HTTP 未恢复必须按未就绪处理，阻止继续重启主源')

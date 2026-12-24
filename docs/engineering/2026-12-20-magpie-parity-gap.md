@@ -2978,3 +2978,14 @@
 - **验证读数**：`relay-magpie-artifacts-share-comments.test.ts`、`relay-magpie-artifacts-share.test.ts` 合计 **2 文件 11/11 通过**（评论单文件 5/5）；隔离 TypeScript `[api] TOTAL_DIAGS 52 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有制品目录持久化、`withCommentsLock` 评论文件锁与状态机、`emitShareComments` 事件格式、`serveShareCommentEvents` 的 SSE 头/心跳/收尾形态与 `resolveSharedArtifact`/`visitorMayAccess` 访问判定；没有新增外部消息队列或第二套评论存储。
 - **边界说明**：跨进程延迟取决于 150ms 日志轮询，非即时推送；事件日志为追加文件，未做体积压缩（单分享最多 1000 条评论并受写入频率限制，体量可控）；分享状态轮询为 1 秒，跨进程下线/关评论最多延迟约 1 秒收尾；离线页面壳评论区 UI 仍未建设，留待后续批次。
+
+### 第 434 批（2026-12-24）：分享下线前评论原子封印（sealed）60 秒宽限
+
+- **缺口与目标**：第 431 批下线校验评论序号与随后清空评论之间存在时间窗，校验通过后、清空前仍可能有新评论写入；上游用 `seal` 在同一评论存储内原子校验序号并封印 60 秒，期间拒绝一切非 `list` 操作（403 `comments_off`，文案 `the page is being taken down`），取消失败或未下线时 60 秒后自动恢复评论。本批补齐该并发边界。
+- **实现**：
+  - `relay-magpie-artifacts-share-comments.ts`：评论状态新增 `sealedUntil` 可选字段并随 JSON 持久化；新增 `sealShareComments(artifactId, expectedSeq?, now?)`，在评论文件锁内先校验序号（不符抛 409 `conflict` 且不封印），通过后写入 `now + 60_000` 到期时间；`handleShareComments` 在 `list` 分支之后、限流与任何写操作之前检查封印，未过期时拒绝非 `list` 操作并返回 403 `comments_off` / `the page is being taken down`；`list` 仍可读取。
+  - `relay-magpie-artifacts-share.ts`：`unshareArtifact` 改为调用 `sealShareComments(id, expectedCommentsSeq)` 原子封印后再移除分享记录与清理评论，冲突时转换为 `ArtifactError('conflict')` 以保持 HTTP 409 与 MCP 冲突语义；取消失败时封印 60 秒后自动解除，不影响链接继续可读。
+  - `tests/relay-magpie-artifacts-share-comments.test.ts`：新增第 6 例，覆盖错误序号封印被拒且不阻塞写入、过期封印自动恢复写入、新封印后创建/删除均 403 `comments_off` 且文案为下线中、`list` 仍返回全部线程。
+- **验证读数**：`relay-magpie-artifacts-share-comments.test.ts`、`relay-magpie-artifacts-share.test.ts` 合计 **2 文件 12/12 通过**（评论单文件 6/6）；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有评论状态文件/文件锁、`fail` 错误工厂、`handleShareComments` 入口守卫、`unshareArtifact` 分享锁与 `ArtifactError('conflict')` 路由映射；未另建封印文件或第二套锁。
+- **边界说明**：封印粒度是整个制品的评论状态，重新分享前的评论清空会同时清掉封印；下线失败后的 60 秒窗口只阻止写操作，读与列表不受影响；内部评论 watch 等其它评论体系不在本封印范围；离线页面壳评论区 UI 仍未建设。

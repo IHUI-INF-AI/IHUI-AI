@@ -56,6 +56,8 @@ interface ShareCommentsState {
   seq: number
   rows: ShareCommentRow[]
   netWrites: Array<{ ipHash: string; at: number }>
+  /** 下线前封印到期时间：到期前拒绝一切非 list 操作，60 秒后自动恢复（上游 sealed 语义）。 */
+  sealedUntil?: number
 }
 
 export interface ShareCommentsViewer {
@@ -226,6 +228,9 @@ async function readState(path: string): Promise<ShareCommentsState> {
       seq: typeof parsed.seq === 'number' && Number.isFinite(parsed.seq) ? parsed.seq : 0,
       rows,
       netWrites,
+      ...(typeof parsed.sealedUntil === 'number' && Number.isFinite(parsed.sealedUntil)
+        ? { sealedUntil: parsed.sealedUntil }
+        : {}),
     }
   } catch {
     return emptyState()
@@ -265,6 +270,25 @@ async function withCommentsLock<T>(
 /** 读取评论序号（不存在时为 0），供分享下线前按 `?comments=<seq>` 防漏拷贝。 */
 export async function readShareCommentsSeq(artifactId: string): Promise<number> {
   return withCommentsLock(artifactId, async (state) => state.seq)
+}
+
+/**
+ * 下线前在同一评论锁内校验序号并封印 60 秒，阻止校验后又有新评论写入（上游 `sealed`）。
+ * 序号不符抛 409 conflict 且不封印；封印后 60 秒自动恢复，用于取消下线未成功的宽限。
+ */
+export async function sealShareComments(
+  artifactId: string,
+  expectedSeq?: number,
+  now: number = Date.now(),
+): Promise<{ seq: number; sealedUntil: number }> {
+  return withCommentsLock(artifactId, async (state, path, folder) => {
+    if (expectedSeq !== undefined && state.seq !== expectedSeq) {
+      fail(409, 'conflict', 'a comment was written since; read them again')
+    }
+    state.sealedUntil = now + 60_000
+    await writeState(path, folder, state)
+    return { seq: state.seq, sealedUntil: state.sealedUntil }
+  })
 }
 
 /** 链接被取下后清空评论与事件日志，避免同一制品重新分享时旧评论/旧增量串到新链接。 */
@@ -358,6 +382,9 @@ export async function handleShareComments(
     }
     const count = (pred: (row: ShareCommentRow) => boolean): number =>
       state.rows.reduce((n, row) => (pred(row) ? n + 1 : n), 0)
+    if (op !== 'list' && typeof state.sealedUntil === 'number' && now < state.sealedUntil) {
+      fail(403, 'comments_off', 'the page is being taken down')
+    }
     if (op === 'list') {
       const said = { seq: state.seq, on: viewer.on }
       if (body.seq === said.seq) return { ...said, same: true }

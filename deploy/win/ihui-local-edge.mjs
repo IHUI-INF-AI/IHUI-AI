@@ -5849,6 +5849,8 @@ function prewarmHotDynamicPages(opts = {}) {
 }
 let longTailPrewarmPromise = null
 let lastLongTailPrewarmAt = 0
+let longTailDiskPrewarmPromise = null
+let lastLongTailDiskPrewarmAt = 0
 let startupCorePrewarmDone = false
 const LONG_TAIL_PREWARM_INTERVAL_MS = 30000
 // 全部历史公开详情页（故事两千余条、文章一千余条）默认中文桶的轮转预热：
@@ -5866,8 +5868,6 @@ function prewarmLongTailPublicPages(opts = {}) {
   if (!(LOGIN_CACHE_TTL_MS > 0) || !(PUBLIC_CACHE_TTL_MS > 0) || !startupCorePrewarmDone) return Promise.resolve()
   if (longTailPrewarmPromise) return longTailPrewarmPromise
   const now = Date.now()
-  // 热门动态补热可能因真实访客空闲闸长时间占着 Promise，长尾磁盘预铺不能因此永远排不上；
-  // 两者共用同一个上游并发闸，后续排队会自动让给先到先服务，访客请求也始终优先回源。
   if (!opts.force && now - lastLongTailPrewarmAt < LONG_TAIL_PREWARM_INTERVAL_MS) return Promise.resolve()
   lastLongTailPrewarmAt = now
   const epoch = prewarmEpoch
@@ -5875,22 +5875,61 @@ function prewarmLongTailPublicPages(opts = {}) {
     let routes = []
     try { routes = await discoverFullPublicContentRoutes() } catch {}
     if (!routes.length || epoch !== prewarmEpoch) return
-    syncDiskHtmlCacheKnownRevision()
     const tasks = []
     const freshUntil = Date.now() + Math.max(15000, Math.floor(PUBLIC_CACHE_TTL_MS * 0.5))
     for (const route of routes) {
       const key = `${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|zh|${PREWARM_HOST_TAG}`
       const existing = loginCache.get(key)
       if (existing && existing.expiresAt > freshUntil) continue
-      tasks.push({ key, diskOnly: false })
+      tasks.push(key)
     }
-    const zhTaskCount = tasks.length
+    if (!tasks.length) return
+    const startedAt = Date.now()
+    let cursor = 0
+    let ok = 0
+    let fail = 0
+    const worker = async () => {
+      while (cursor < tasks.length && epoch === prewarmEpoch) {
+        const key = tasks[cursor++]
+        try {
+          const result = await runPrewarmPageJob(() => refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true, deriveCurrency: false }), epoch)
+          if (result && result.entry) ok++
+          else fail++
+        } catch { fail++ }
+      }
+    }
+    await Promise.all(Array.from({ length: 4 }, () => worker()))
+    if (epoch !== prewarmEpoch) return
+    console.log(`${new Date().toISOString()} prewarm longtail public done ${routes.length} routes zh ${ok}/${tasks.length} ok fail=${fail} ${Date.now() - startedAt}ms`)
+  })().catch((err) => {
+    console.log(`${new Date().toISOString()} prewarm longtail public error ${(err && err.message) || err}`)
+  }).finally(() => {
+    if (longTailPrewarmPromise === p) longTailPrewarmPromise = null
+  })
+  longTailPrewarmPromise = p
+  return p
+}
+// 外语长尾落盘预铺独立运行：不等重型启动预热（它可能被真实访客空闲闸拉长数分钟），
+// 只用 2 路并发与全局预热闸共享额度，访客请求始终优先；每个键落盘后 6 小时内不重复回源。
+function prewarmLongTailDiskPages(opts = {}) {
+  if (!(LOGIN_CACHE_TTL_MS > 0) || !(PUBLIC_CACHE_TTL_MS > 0)) return Promise.resolve()
+  if (longTailDiskPrewarmPromise) return longTailDiskPrewarmPromise
+  const now = Date.now()
+  if (!opts.force && now - lastLongTailDiskPrewarmAt < LONG_TAIL_PREWARM_INTERVAL_MS) return Promise.resolve()
+  lastLongTailDiskPrewarmAt = now
+  const epoch = prewarmEpoch
+  const p = (async () => {
+    let routes = []
+    try { routes = await discoverFullPublicContentRoutes() } catch {}
+    if (!routes.length || epoch !== prewarmEpoch) return
+    syncDiskHtmlCacheKnownRevision()
+    const tasks = []
     for (const route of routes) {
       for (const [locale, lang] of DISK_LONGTAIL_VARIANTS) {
         const key = `${PUBLIC_PAGE_CACHE_PREFIX}${route}|${locale}|auto|${lang}|${PREWARM_HOST_TAG}`
         const knownAt = diskHtmlCacheKnown.get(key) || 0
         if (knownAt && Date.now() - knownAt < DISK_HTML_CACHE_REFRESH_MS) continue
-        tasks.push({ key, diskOnly: true })
+        tasks.push(key)
       }
     }
     if (!tasks.length) return
@@ -5898,47 +5937,35 @@ function prewarmLongTailPublicPages(opts = {}) {
     let cursor = 0
     let ok = 0
     let fail = 0
-    let diskOk = 0
-    let diskFail = 0
-    let diskSkipped = 0
+    let skipped = 0
     const worker = async () => {
       while (cursor < tasks.length && epoch === prewarmEpoch) {
-        const task = tasks[cursor++]
-        if (task.diskOnly) {
-          const savedAt = diskHtmlCacheKnown.get(task.key) || await diskHtmlCacheEntrySavedAt(task.key)
-          if (savedAt) {
-            diskHtmlCacheKnown.set(task.key, savedAt)
-            if (Date.now() - savedAt < DISK_HTML_CACHE_REFRESH_MS) { diskSkipped++; continue }
-          }
+        const key = tasks[cursor++]
+        const savedAt = diskHtmlCacheKnown.get(key) || await diskHtmlCacheEntrySavedAt(key)
+        if (savedAt) {
+          diskHtmlCacheKnown.set(key, savedAt)
+          if (Date.now() - savedAt < DISK_HTML_CACHE_REFRESH_MS) { skipped++; continue }
         }
         try {
-          const refreshOpts = task.diskOnly
-            ? { lowPriority: true, deriveCurrency: false, diskOnly: true }
-            : { lowPriority: true, deriveCurrency: false }
-          const result = await runPrewarmPageJob(() => refreshLogin(task.key, prewarmHeadersForKey(task.key), refreshOpts), epoch)
+          const result = await runPrewarmPageJob(() => refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true, deriveCurrency: false, diskOnly: true }), epoch)
           if (result && result.entry) {
-            if (task.diskOnly) diskOk++
-            else ok++
-            if (task.diskOnly && diskOk % 500 === 0) {
-              console.log(`${new Date().toISOString()} prewarm longtail disk progress ${diskOk} ok cursor=${cursor}/${tasks.length} ${Date.now() - startedAt}ms`)
+            ok++
+            if (ok % 500 === 0) {
+              console.log(`${new Date().toISOString()} prewarm longtail disk progress ${ok} ok cursor=${cursor}/${tasks.length} fail=${fail} skipped=${skipped} ${Date.now() - startedAt}ms`)
             }
-          } else if (task.diskOnly) diskFail++
-          else fail++
-        } catch {
-          if (task.diskOnly) diskFail++
-          else fail++
-        }
+          } else fail++
+        } catch { fail++ }
       }
     }
-    await Promise.all(Array.from({ length: 4 }, () => worker()))
+    await Promise.all(Array.from({ length: 2 }, () => worker()))
     if (epoch !== prewarmEpoch) return
-    console.log(`${new Date().toISOString()} prewarm longtail public done ${routes.length} routes zh ${ok}/${zhTaskCount} ok fail=${fail} disk ${diskOk} ok fail=${diskFail} skipped=${diskSkipped} ${Date.now() - startedAt}ms`)
+    console.log(`${new Date().toISOString()} prewarm longtail disk done ${routes.length} routes disk ${ok}/${tasks.length - skipped} ok fail=${fail} skipped=${skipped} ${Date.now() - startedAt}ms`)
   })().catch((err) => {
-    console.log(`${new Date().toISOString()} prewarm longtail public error ${(err && err.message) || err}`)
+    console.log(`${new Date().toISOString()} prewarm longtail disk error ${(err && err.message) || err}`)
   }).finally(() => {
-    if (longTailPrewarmPromise === p) longTailPrewarmPromise = null
+    if (longTailDiskPrewarmPromise === p) longTailDiskPrewarmPromise = null
   })
-  longTailPrewarmPromise = p
+  longTailDiskPrewarmPromise = p
   return p
 }
 // 登录后核心工作页与高频应用页的匿名外壳预热：这些页面不在公开页缓存名单，首次访问（以及边缘重启/蓝绿切流后的首位访客）
@@ -9382,6 +9409,7 @@ function handle(req, res) {
           dynamicCacheEntries: dynamicHtmlCache.size,
           heavyWarmRunning: Boolean(heavyWarmPromise),
           longTailPrewarmRunning: Boolean(longTailPrewarmPromise),
+          longTailDiskPrewarmRunning: Boolean(longTailDiskPrewarmPromise),
           inactiveWarmRunning: Boolean(inactiveTargetWarmPromise),
           hotDynamicWarmRunning: Boolean(hotDynamicPrewarmPromise),
           appShellWarmRunning: Boolean(appShellPrewarmPromise),
@@ -9897,6 +9925,9 @@ if (LOGIN_CACHE_TTL_MS > 0) {
     setTimeout(() => { prewarmHotDynamicPages({ force: true }).catch(() => {}) }, 100).unref?.()
     setInterval(() => { prewarmHotDynamicPages().catch(() => {}) }, HOT_DYNAMIC_PREWARM_INTERVAL_MS).unref?.()
     setInterval(() => { prewarmLongTailPublicPages().catch(() => {}) }, LONG_TAIL_PREWARM_INTERVAL_MS).unref?.()
+    setInterval(() => { prewarmLongTailDiskPages().catch(() => {}) }, LONG_TAIL_PREWARM_INTERVAL_MS).unref?.()
+    // 重启/切流恢复快照后先留 2.5 秒静默窗，再独立启动外语长尾落盘预铺，不等重型启动预热。
+    setTimeout(() => { prewarmLongTailDiskPages({ force: true }).catch(() => {}) }, 2500).unref?.()
   }
   // 公开 JSON 独立短节拍刷新:不被长耗时的静态资源/公开页预热拖住,避免 60 秒 TTL 过期后掉到 STALE。
   const apiWarmEvery = Math.max(5000, Math.min(15000, refreshEvery))

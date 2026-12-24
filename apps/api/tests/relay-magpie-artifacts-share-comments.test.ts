@@ -7,6 +7,7 @@ import magpieArtifactsPageRoutes from '../src/routes/magpie-artifacts-page.js'
 import { publishArtifact } from '../src/services/relay-magpie-artifacts.js'
 import { callArtifactsMcpTool } from '../src/services/relay-magpie-artifacts-mcp.js'
 import { resolveSharedArtifact } from '../src/services/relay-magpie-artifacts-share.js'
+import { sealShareComments } from '../src/services/relay-magpie-artifacts-share-comments.js'
 
 let root = ''
 let work = ''
@@ -846,6 +847,92 @@ describe('cross-process comment events journal (batch 433)', () => {
       await waitFor('journaled local comment')
     } finally {
       abort.abort()
+      await server.close()
+    }
+  })
+})
+
+describe('comment seal during take-down (batch 434)', () => {
+  it('seals writes for 60 seconds atomically while keeping list readable and recovers after expiry', async () => {
+    const server = await newServer()
+    try {
+      const caller = { dir: work, agent: 'claude' }
+      const pub = await publishArtifact(
+        { html: '<!doctype html><title>Seal</title><p>Take-down seal</p>' },
+        caller,
+      )
+      const shared = await callArtifactsMcpTool(
+        'share_artifact',
+        { id: pub.meta.id, comments: true, action: 'share' },
+        caller,
+      )
+      const shareId = (shared.structuredContent as { shareId: string }).shareId
+      const record = await resolveSharedArtifact(shareId)
+      const artifactId = record!.artifactId
+      await callArtifactsMcpTool(
+        'share_artifact',
+        { id: pub.meta.id, action: 'set_access', default_role: 'comment' },
+        caller,
+      )
+      const page = await pageConfig(server, shareId)
+      const token = page.cfg.commentToken!
+
+      await expect(sealShareComments(artifactId, 5)).rejects.toMatchObject({
+        code: 'conflict',
+        message: 'a comment was written since; read them again',
+      })
+      const afterFailedSeal = await commentCall(server, shareId, {
+        t: token,
+        op: 'create',
+        text: 'still allowed after failed seal',
+      })
+      expect(afterFailedSeal.statusCode).toBe(200)
+
+      const listed = await commentCall(server, shareId, { t: token, op: 'list' })
+      const seq = (JSON.parse(listed.body) as { seq: number }).seq
+      await sealShareComments(artifactId, seq, Date.now() - 61_000)
+      const afterExpired = await commentCall(server, shareId, {
+        t: token,
+        op: 'create',
+        text: 'allowed once the seal lapsed',
+      })
+      expect(afterExpired.statusCode).toBe(200)
+
+      const listedAgain = await commentCall(server, shareId, { t: token, op: 'list' })
+      const parsedAgain = JSON.parse(listedAgain.body) as {
+        seq: number
+        threads: Array<{ id: string }>
+      }
+      expect(parsedAgain.threads).toHaveLength(2)
+
+      const sealed = await sealShareComments(artifactId, parsedAgain.seq)
+      expect(sealed.seq).toBe(parsedAgain.seq)
+      expect(sealed.sealedUntil).toBeGreaterThan(Date.now())
+      expect(sealed.sealedUntil).toBeLessThanOrEqual(Date.now() + 60_000)
+
+      const blockedCreate = await commentCall(server, shareId, {
+        t: token,
+        op: 'create',
+        text: 'blocked during seal',
+      })
+      expect(blockedCreate.statusCode).toBe(403)
+      expect(JSON.parse(blockedCreate.body)).toMatchObject({
+        error: { code: 'comments_off', message: 'the page is being taken down' },
+      })
+      const blockedDelete = await commentCall(server, shareId, {
+        t: token,
+        op: 'delete',
+        thread: parsedAgain.threads[0]!.id,
+      })
+      expect(blockedDelete.statusCode).toBe(403)
+      expect(JSON.parse(blockedDelete.body)).toMatchObject({
+        error: { code: 'comments_off', message: 'the page is being taken down' },
+      })
+
+      const stillListed = await commentCall(server, shareId, { t: token, op: 'list' })
+      expect(stillListed.statusCode).toBe(200)
+      expect(JSON.parse(stillListed.body).threads).toHaveLength(2)
+    } finally {
       await server.close()
     }
   })
