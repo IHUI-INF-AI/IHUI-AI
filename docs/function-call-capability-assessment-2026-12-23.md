@@ -165,11 +165,17 @@
 
 ### P11 DSV4.1 Flash 评测接入与豆包规范误拦截重试（2026-12-24）
 
-- **模型约束**：李总明确停用 GLM 5.4（token 消耗过高），后续评测只用 DeepSeek V4.1 Flash，零付费、仅走本机 admin 账号池反代 `http://127.0.0.1:18815/v1`。本轮选定账号池路由 `doubao/person-deepseek-v4-1-flash-261017`（`trae/deepseek-v4.1-flash-1214` 表现相同且历史用过，但统一先用 doubao person 路由）；不调用任何 GLM 或付费模型。
+- **模型约束**：李总明确停用 GLM 5.4（token 消耗过高），后续评测只用 DeepSeek V4.1 Flash，零付费、仅走本机 admin 账号池反代 `http://127.0.0.1:18815/v1`。本轮选定账号池路由 `doubao/person-deepseek-v4-1-flash-261017`（该路由后续被 P12 单题隔离发现存在丢工具调用/串答问题，后续评测改用 `trae/deepseek-v4.1-flash-1214`）；不调用任何 GLM 或付费模型。
 - **13 类 × 10 题首轮基线**（`single-all13-limit10-ds41-20261224.json`）：**88/130，macro 0.6769，infra 0**。分类：simple_python 6/10、simple_java 6/10、simple_javascript 5/10、multiple 9/10、parallel 6/10、parallel_multiple 7/10、irrelevance 10/10、live_simple 7/10、live_multiple 6/10、live_parallel 5/10、live_parallel_multiple 4/10、live_irrelevance 10/10、live_relevance 7/10。对比旧 GLM contract 111/130（macro 0.8538）低 21 题，差距不仅来自模型本身：22/130 条 `finalText` 命中豆包上游固定拒答模板“该内容涉嫌违反[豆包使用规范]…”（其中 5 条 irrelevance 因零调用仍判 valid，实际约 17 条可用题被误拦截）。
 - **误拦截隔离与通用重试机制**：隔离确认无 tools 的纯文本请求正常，带 tools+schema 时特定正常题固定返回该模板；同一题换题可过、加“benign benchmark”系统提示无效、`trae/deepseek-v4.1-flash-1214` 同样被拦，判定为上游对 tools schema 文本的误拦截。单轮脚本新增通用处理：`PROVIDER_POLICY_REFUSAL_MARKER = "豆包使用规范"`、`_is_provider_policy_refusal()`、递归 `_strip_tool_descriptions()`（原 schema 不动）；仅当非 irrelevance 类题目、且有工具、且返回内容精确命中该模板时，用去掉全部 `description` 字段的 tools 重试一次，并在逐题结果记录 `providerRefusalRetry`。irrelevance 类不重试以省 token；无模板的其它模型输出零改写。
 - **重跑 13 类 × 10 题验证**（`single-all13-limit10-ds41-retry-20261224.json`）：**90/130，macro 0.6923，infra 0**；触发重试 21 题，最终 9 条 `finalText` 仍带模板。分类：simple_python 9/10、simple_java 5/10、simple_javascript 5/10、multiple 9/10、parallel 6/10、parallel_multiple 8/10、irrelevance 10/10、live_simple 6/10、live_multiple 6/10、live_parallel 5/10、live_parallel_multiple 4/10、live_irrelevance 10/10、live_relevance 7/10。说明：手工对 22 条旧被拦题用去描述 tools 重试一次曾恢复 12/22（其中 7 条为新转 valid）；自动批跑因账号池路由与上游误拦截触发不稳定，部分原本通过的题本次反而被拦，整体仅 +2，不能把偶然恢复当稳定增益。离线单测 `fc-bench/enterprise/test_agentloop_bfcl_single_bench.py` 增至 **8 passed**（覆盖拒答模板识别、递归去描述不改原对象、非 irrelevance 触发重试、irrelevance 不重试）。
 - **全量 3641 题复测边界**：曾启动 DSV4.1 Flash 全量 3641 题试跑，但上游误拦截与账号池吞吐下降导致前 400 题运行约 10 分钟仅推进约一半且伴随大量重试等待，为避免继续消耗 DS Flash 配额已主动停止；`single-all13-full-ds41-20261224.json` 尚未生成，当前**没有 DSV4.1 Flash 的全量 3641 成绩**，只有上述 130 题抽样结果；报告中的 2986/3641 是历史 GLM 5.4 全量成绩，不能当作 DSV4.1 Flash 成绩。
+
+### P12 DSV4.1 Flash 路由隔离与评测重试收敛（2026-12-25）
+
+- **路由质量隔离（关键更正）**：对 P11 抽样中零调用失败题做单题原始请求复测，发现 `doubao/person-deepseek-v4-1-flash-261017` 路由会把工具调用丢掉并吐出无关内容甚至拒绝：`live_multiple_2-1-0` 返回越南语“Xin lỗi, tôi vẫn đang học hỏi…”且无 `tool_calls`，`simple_javascript_1` 返回“该内容涉嫌违反[豆包使用规范]…”且无 `tool_calls`；同题改用 `trae/deepseek-v4.1-flash-1214`（同为 DeepSeek V4.1 Flash，仍只走本机账号池、零付费）则正常返回 `tool_calls`（`live_multiple_2-1-0`、`simple_javascript_1` 均 1 个调用）。因此 P11 中 90/130 的低分包含**路由侧丢调用/串答**污染，不能全部算作 DSV4.1 Flash 模型能力差距；后续 DSV4.1 Flash 评测统一改用 `trae/deepseek-v4.1-flash-1214` 路由，并需在网关恢复后重跑 13 类抽样。P11 中 31 道非拒答失败里至少 12 道是零调用题，其 `finalText` 为无关回答（车价、韩语、天气文本等），也属于该路由异常表现。
+- **评测重试层收敛**：`_score_one` 外层已有 3 次异常重试，而 `run_once` 内部 `SingleTurnLLM` 默认又重试 3 次，实际最坏会叠成 9 次超时等待，是 P11 全量试跑长尾卡顿的直接原因之一。已将 `run_once` 构造 `SingleTurnLLM` 时固定 `attempts=1`，只保留外层统一重试；新增 `test_run_once_uses_single_http_attempt_to_avoid_nested_retry_timeout` 单测，`test_agentloop_bfcl_single_bench.py` 增至 **9 passed**。
+- **当前未完成与阻塞**：停止批量请求后 2026-12-25 01:20 复查，两条 DSV4.1 Flash 路由的单条 20 秒探针均 `ReadTimeout`，账号池网关暂不可用；使用 trae 路由重跑 13 类抽样/40 道失分定向复测均未拿到完整结果文件，故本报告当前没有新的完整 DSV4.1 Flash 分数。网关恢复后应先用 `trae/deepseek-v4.1-flash-1214` 重跑 13 类 × 10 题（`--timeout 30 --concurrency 3`），再决定是否推进全量 3641。
 
 ## 四、还差在哪（客观差距与未完成边界）
 
