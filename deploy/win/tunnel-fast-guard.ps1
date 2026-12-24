@@ -9,7 +9,8 @@
 # 连续 3 次（约 30 秒）不是 200 就重启对应计划任务（主连接器 + B/C/D 三个备用连接器，
 # 覆盖 HTTP2/IPv4、QUIC/IPv4、QUIC/IPv6、HTTP2/IPv6 四条独立路径），单个连接器故障不中断整站；
 # 重启前先探测 Cloudflare 边缘 7844 是否可达，本机断网时不盲目重启；每个任务冷却 180 秒。
-# 同时把 cloudflared 进程与本守护自身提到 AboveNormal 优先级，降低满负载时被构建任务饿死的概率。
+# 同时把 cloudflared、本守护自身以及监听核心端口(443/1443/8443/8801/8802/8803/8842/8843/8851/8852)的
+# 在线服务进程全部提到 High 优先级，避免并发构建(构建进程同样 High)与多会话满载时被饿死导致 502/断连。
 # 另外每轮经 127.0.0.1:443 探一次入口转发器端到端健康（/api/health，Host: api.aizhs.top）：
 # 连续 3 次异常先直连主源 1443 与备源 8443 分辨——主源健康而 443 不通 => 重启 IHUI-EDGE-FRONT；
 # 主源端口在监听但 HTTPS 无响应(假死)且备源健康 => 重启 IHUI-LOCAL-EDGE；主源未监听且备源健康但 443 不通
@@ -183,14 +184,29 @@ function Invoke-EdgeFrontWatch([int64]$nowTs) {
   return $true
 }
 
+$CoreServicePorts = @(443, 1443, 8443, 8801, 8802, 8803, 8842, 8843, 8851, 8852)
+
 function Optimize-ProcessPriority {
-  try {
-    $self = Get-Process -Id $PID
-    if ($self -and $self.PriorityClass -ne 'AboveNormal') { $self.PriorityClass = 'AboveNormal' }
-  } catch {}
+  try { $self = Get-Process -Id $PID; if ($self.PriorityClass -ne 'High') { $self.PriorityClass = 'High' } } catch {}
   foreach ($p in (Get-Process -Name 'cloudflared' -ErrorAction SilentlyContinue)) {
-    try { if ($p.PriorityClass -ne 'AboveNormal') { $p.PriorityClass = 'AboveNormal' } } catch {}
+    try { if ($p.PriorityClass -ne 'High') { $p.PriorityClass = 'High' } } catch {}
   }
+  try {
+    $seen = @{}
+    $rows = & "$env:SystemRoot\System32\netstat.exe" -ano -p tcp 2>$null
+    foreach ($row in $rows) {
+      if ($row -match '^\s*TCP\s+\S+:(\d+)\s+\S+\s+LISTENING\s+(\d+)\s*$') {
+        $port = [int]$Matches[1]; $procId = [int]$Matches[2]
+        if (($CoreServicePorts -contains $port) -and ($procId -gt 4) -and ($procId -ne $PID) -and (-not $seen.ContainsKey($procId))) {
+          $seen[$procId] = $true
+          try {
+            $pr = Get-Process -Id $procId -ErrorAction Stop
+            if ($pr.PriorityClass -ne 'High') { $pr.PriorityClass = 'High' }
+          } catch {}
+        }
+      }
+    }
+  } catch {}
 }
 
 $states = @{}
