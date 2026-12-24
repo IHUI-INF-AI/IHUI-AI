@@ -156,7 +156,7 @@ export function patchPptxChartXml(xml: string, data: PptxChartData): string | nu
       typeof series.name !== 'string' ||
       !Array.isArray(series.values) ||
       series.values.length !== data.categories.length ||
-      series.values.some((value) => typeof value !== 'number' || !Number.isFinite(value))
+      series.values.some((value: unknown) => typeof value !== 'number' || !Number.isFinite(value))
     ) {
       return null
     }

@@ -225,7 +225,7 @@ function nextPartIndex(zip: JSZip, prefix: string, suffix: string): number {
   return max + 1
 }
 
-function sheetPathsMap(zip: JSZip, workbookXml: string, workbookRels: string): Map<string, string> {
+function sheetPathsMap(workbookXml: string, workbookRels: string): Map<string, string> {
   const rels = relsMap(workbookRels)
   const map = new Map<string, string>()
   let index = 0
@@ -301,7 +301,6 @@ export async function patchXlsxCharts(
   const workbookXml = await workbookEntry.async('string')
   const workbookRelsEntry = zip.file('xl/_rels/workbook.xml.rels')
   const sheetPaths = sheetPathsMap(
-    zip,
     workbookXml,
     workbookRelsEntry ? await workbookRelsEntry.async('string') : '',
   )
