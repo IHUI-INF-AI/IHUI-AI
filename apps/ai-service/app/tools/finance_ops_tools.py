@@ -134,18 +134,21 @@ FINANCE_TAX_ROUTES: dict[str, tuple[str, str]] = {
     "filing.return.officialScript": ("GET", "/api/fin-accounting/filing/returns/:id/official/script"),
     "filing.return.officialScriptSave": ("PUT", "/api/fin-accounting/filing/returns/:id/official/script"),
     "filing.return.officialScan": ("POST", "/api/fin-accounting/filing/returns/:id/official/scan"),
+    "filing.return.officialCalibrationAudit": ("POST", "/api/fin-accounting/filing/returns/:id/official/calibration-audit"),
     "filing.return.officialPreflight": ("POST", "/api/fin-accounting/filing/returns/:id/official/preflight"),
     "filing.return.officialRun": ("POST", "/api/fin-accounting/filing/returns/:id/official/run"),
     "filing.return.officialBatchRun": ("POST", "/api/fin-accounting/filing/returns/official/batch-run"),
     "filing.task.paymentScript": ("GET", "/api/fin-accounting/filing-tasks/:id/payment-official/script"),
     "filing.task.paymentScriptSave": ("PUT", "/api/fin-accounting/filing-tasks/:id/payment-official/script"),
     "filing.task.paymentScan": ("POST", "/api/fin-accounting/filing-tasks/:id/payment-official/scan"),
+    "filing.task.paymentCalibrationAudit": ("POST", "/api/fin-accounting/filing-tasks/:id/payment-official/calibration-audit"),
     "filing.task.paymentPreflight": ("POST", "/api/fin-accounting/filing-tasks/:id/payment-official/preflight"),
     "filing.task.paymentRun": ("POST", "/api/fin-accounting/filing-tasks/:id/payment-official/run"),
     "filing.task.paymentBatchRun": ("POST", "/api/fin-accounting/filing-tasks/payment-official/batch-run"),
     "filing.task.certificateScript": ("GET", "/api/fin-accounting/filing-tasks/:id/certificate-official/script"),
     "filing.task.certificateScriptSave": ("PUT", "/api/fin-accounting/filing-tasks/:id/certificate-official/script"),
     "filing.task.certificateScan": ("POST", "/api/fin-accounting/filing-tasks/:id/certificate-official/scan"),
+    "filing.task.certificateCalibrationAudit": ("POST", "/api/fin-accounting/filing-tasks/:id/certificate-official/calibration-audit"),
     "filing.task.certificatePreflight": ("POST", "/api/fin-accounting/filing-tasks/:id/certificate-official/preflight"),
     "filing.task.certificateRun": ("POST", "/api/fin-accounting/filing-tasks/:id/certificate-official/run"),
     "filing.task.certificateBatchRun": ("POST", "/api/fin-accounting/filing-tasks/certificate-official/batch-run"),
@@ -241,6 +244,9 @@ FINANCE_TAX_DESCRIPTION = (
     "带唯一 id/name/data-testid 的按钮和输入项会返回 selector 稳定定位器并在 guidance 列出,可用 click/type 指定 selector 精确操作;"
     "输入项用 typeByLabel,下拉用 selectByLabel);"
     "AI 先调 officialScan 依据真实页面编写步骤,不得凭猜测编造页面文字或定位器;"
+    "保存前调 filing.return.officialCalibrationAudit(可传候选 steps,省略则体检已存档脚本):只读扫描当前税局页面并复用申报硬校验做静态体检,"
+    "返回 blockers/warnings/safety/scanAudit/guidance;缺最终提交动作、含缴款/扣款/作废按钮、页面跳转前定位不到元素或变量未定义等会进入 blockers,"
+    "跳转后的步骤标为无法核对而不误报;该体检不点击不保存,按 blockers 修正后再保存与 preflight;"
     "filing.return.officialScriptSave 保存校准后的步骤(steps 为官方渠道步骤数组,含 click/typeByLabel/selectByLabel/assertAnyText/extract 等,"
     "最终提交按钮步骤必须带 commit=true,页面回执编号用 extract 命名为 officialRef;脚本禁止包含缴款/扣款/作废申报类按钮);"
     "filing.return.officialPreflight 会真实打开电子税务局页面按脚本执行到提交前一步就停住,不提交,用于核对定位器与页面文字;"
@@ -256,6 +262,8 @@ FINANCE_TAX_DESCRIPTION = (
     "返回 guidance 与 availableVars(含 taskId/period/taxType/taxAmount/paidAmount/receiptNo),"
     "按钮与输入项的稳定定位器 selector 同申报扫描规则返回;"
     "AI 先扫描真实缴款页面再写脚本,不得猜定位器;"
+    "保存前调 filing.task.paymentCalibrationAudit(可传候选 steps 或省略体检已存档脚本):只读扫描当前页面并复用缴款硬校验,"
+    "检查唯一 commit:true 缴款按钮、paidAmount 实缴金额提取、当前页按钮/字段匹配与变量定义,返回 blockers/warnings/scanAudit;不点击不扣款;"
     "filing.task.paymentScriptSave 保存校准后的缴款步骤:导航/查询按钮若文字含“缴款”但不是最终付款动作必须显式写 commit:false,"
     "全脚本只能有一个最终缴款/扣款/清缴按钮标记 commit=true;脚本禁止点击作废申报/提交申报类按钮;"
     "回执/税票号用 extract 命名 officialRef(或 receiptNo),实际缴款金额用 extract 命名 paidAmount;"
@@ -277,6 +285,8 @@ FINANCE_TAX_DESCRIPTION = (
     "filing.task.certificateScan 只读扫描当前电子税务局完税证明/证明开具页面,返回 guidance 与 availableVars,"
     "按钮与输入项的稳定定位器 selector 同申报扫描规则返回,不点击不下载;"
     "AI 先扫描真实页面再写脚本,不得猜定位器;"
+    "保存前调 filing.task.certificateCalibrationAudit(可传候选 steps 或省略体检已存档脚本):只读扫描当前页面并复用完税凭证硬校验,"
+    "检查只读限制、name:\"certificate\" 下载步骤、certificateUrl 等变量是否已提取、当前页按钮/字段匹配,返回 blockers/warnings/scanAudit;不点击不下载;"
     "filing.task.certificateScriptSave 保存校准后的下载步骤:只允许查询/开具/下载动作,禁止缴款/扣款/作废/提交申报类按钮,"
     "脚本不能包含任何提交动作(导航按钮含提交/保存字样必须显式 commit:false),必须包含命名 name:\"certificate\" 的 fetchFile 步骤"
     "(通常先 extract 命名 certificateUrl 再 fetchFile url:\"${certificateUrl}\",官方编号可 extract 命名 officialRef);"
@@ -307,14 +317,17 @@ async def finance_tax_ops(arguments: Any) -> dict[str, Any]:  # noqa: ARG001
             "filing.runAutomation": 120.0,
             "filing.fullCycleRun": 1200.0,
             "filing.return.officialScan": 60.0,
+            "filing.return.officialCalibrationAudit": 60.0,
             "filing.return.officialPreflight": 120.0,
             "filing.return.officialRun": 180.0,
             "filing.return.officialBatchRun": 600.0,
             "filing.task.paymentScan": 60.0,
+            "filing.task.paymentCalibrationAudit": 60.0,
             "filing.task.paymentPreflight": 120.0,
             "filing.task.paymentRun": 180.0,
             "filing.task.paymentBatchRun": 600.0,
             "filing.task.certificateScan": 60.0,
+            "filing.task.certificateCalibrationAudit": 60.0,
             "filing.task.certificatePreflight": 180.0,
             "filing.task.certificateRun": 180.0,
             "filing.task.certificateBatchRun": 600.0,
