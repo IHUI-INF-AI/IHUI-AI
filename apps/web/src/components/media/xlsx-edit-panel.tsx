@@ -878,7 +878,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     'cond' | 'validate' | 'chart' | 'pivot' | null
   >(null)
   const [chartDrafts, setChartDrafts] = React.useState<UiChartDraft[]>([])
-  const [removedChartDrafts, setRemovedChartDrafts] = React.useState<XlsxChartDraft[]>([])
+  const [removedChartDrafts, setRemovedChartDrafts] = React.useState<XlsxChartRemoval[]>([])
   const originalChartDraftsRef = React.useRef<Map<string, UiChartDraft>>(new Map())
   const [chartType, setChartType] = React.useState<XlsxChartType>('bar')
   const [chartTitle, setChartTitle] = React.useState('')
@@ -1199,7 +1199,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     () => (activeSheet ? xlsxPivotFields(activeSheet.rows, pivotRange) : []),
     [activeSheet, pivotRange],
   )
-  const pivotConfig = React.useMemo<XlsxPivotConfig | null>(
+  const pivotConfig = React.useMemo<XlsxPivotConfig>(
     () => ({
       range: pivotRange,
       rowField: pivotRowField,
