@@ -110,6 +110,31 @@ describe('后台工作台标签解析', () => {
     expect(missing).toEqual([])
   })
 
+  it('后台页面内所有硬编码 /admin 链接都指向真实页面', () => {
+    const adminRoot = join(APP, 'admin')
+    const files: string[] = []
+    const gather = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name)
+        if (entry.isDirectory()) gather(full)
+        else if (entry.name.endsWith('.tsx')) files.push(full)
+      }
+    }
+    gather(adminRoot)
+    const dead: string[] = []
+    for (const file of files) {
+      const src = readFileSync(file, 'utf8')
+      for (const m of src.matchAll(/href\s*[:=]\s*['"`](\/admin[^'"`]*?)['"`]/g)) {
+        const href = String(m[1] ?? '').split('?')[0] ?? ''
+        if (!href || href.includes('[') || href.includes('$')) continue
+        if (!existsSync(join(APP, href.slice(1), 'page.tsx'))) {
+          dead.push(`${file.replace(adminRoot, '/admin')} -> ${href}`)
+        }
+      }
+    }
+    expect(dead).toEqual([])
+  })
+
   it('网关枢纽页的全部分区来自页签单一来源，运行总览与参数运维不再漏链', () => {
     const dataSrc = readFileSync(join(here, '../admin-workspace-tabs-data.ts'), 'utf8')
     expect(dataSrc).toContain('export const ADMIN_RELAY_SUB_TABS')
