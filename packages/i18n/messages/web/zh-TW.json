@@ -10399,6 +10399,33 @@
       "headersLabel": "請求標頭（每行 KEY=VALUE）",
       "saveChanges": "儲存修改",
       "addMcp": "新增 MCP"
+    },
+    "agentLibraryRemoteMarket": {
+      "kindInstructions": "指令",
+      "kindMcp": "MCP",
+      "kindSkills": "技能",
+      "kindSubagents": "子代理",
+      "installed": "已從遠端市場下載並安裝：{name}（{kind}）",
+      "installFailed": "遠端安裝失敗",
+      "urlRequired": "請填寫遠端市場目錄位址",
+      "title": "遠端市場（下載安裝）",
+      "exclusive": "平台獨佔：Web 管理端",
+      "desc": "填寫遠端市場目錄 JSON 的 HTTPS 位址，下載條目並先做本機安全預檢，確認後才寫入 Library；MCP 憑證欄位一律剝離，重新導向逐跳驗證。",
+      "urlAria": "遠端市場目錄位址",
+      "loadButton": "載入遠端市場",
+      "clear": "清空",
+      "filterAria": "篩選遠端條目類型",
+      "allTypes": "全部類型",
+      "searchPlaceholder": "在遠端條目中搜尋",
+      "searchAria": "搜尋遠端條目",
+      "count": "共 {shown} / {total} 筆",
+      "loadFailed": "載入失敗：{error}",
+      "unknownError": "未知錯誤",
+      "loading": "正在下載遠端市場目錄並做安全預檢…",
+      "empty": "遠端市場沒有符合的條目。",
+      "sourceLine": "目錄來源：{url} · 取得於 {time}",
+      "confirmTitle": "{name}（確認安裝前先看安全提醒）",
+      "installAnyway": "仍然安裝"
     }
   },
   "connectors": {
