@@ -10290,7 +10290,8 @@
       "copyJson": "JSON をコピー",
       "copied": "分析結果をコピーしました",
       "copyFailed": "コピーに失敗しました",
-      "close": "閉じる"
+      "close": "閉じる",
+      "replaySafe": "再送可能"
     }
   },
   "connectors": {

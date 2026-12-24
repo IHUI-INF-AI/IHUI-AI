@@ -10260,7 +10260,8 @@
       "copyJson": "Copy JSON",
       "copied": "Analysis copied",
       "copyFailed": "Copy failed",
-      "close": "Close"
+      "close": "Close",
+      "replaySafe": "Replayable"
     }
   },
   "connectors": {
