@@ -136,6 +136,8 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 const PUBLIC_PREFIXES = [
   // 认证类（登录/注册/重置/刷新/登出/验证码/SSO/PAT）
   '/api/auth/',
+  // Artifacts 自托管分享：访客与店主凭邀请令牌/OwnerLink Cookie 自验，不携带平台 CSRF 令牌。
+  '/api/shares/',
   // SMS Proxy
   '/api/sms-proxy/',
   // OAuth2 token 端点（RFC 6749）

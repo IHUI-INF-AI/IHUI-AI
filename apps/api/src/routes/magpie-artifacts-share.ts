@@ -232,6 +232,56 @@ function shareOgFor(share: ArtifactShareRecord, meta?: { title?: string; descrip
   return metaTags
 }
 
+function sharePageCsp(share: Pick<ArtifactShareRecord, 'access'>): string {
+  // 公开分享允许被任意外部站点内嵌；受邀分享禁止被任何页面框住，避免泄露受限内容。
+  const ancestors = share.access === 'invited' ? "frame-ancestors 'none'" : 'frame-ancestors *'
+  return `${SHARE_PAGE_CSP}; ${ancestors}`
+}
+
+function escapeHtmlAttr(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+}
+
+function shareIdFromUrl(raw: string): string {
+  const match = raw.match(/\/s\/([A-Za-z0-9_-]{16,64})(?:[/?#]|$)/)
+  return match ? match[1]! : ''
+}
+
+function shareOembed(
+  share: ArtifactShareRecord,
+  title: string,
+  description: string | undefined,
+): Record<string, unknown> {
+  const url = share.url.replace(/\/+$/, '')
+  const embedUrl = `${url}/?embed=1`
+  const iframe = `<iframe src="${escapeHtmlAttr(embedUrl)}" width="960" height="640" style="border:0;border-radius:12px;max-width:100%" loading="lazy" allowfullscreen title="${escapeHtmlAttr(title)}"></iframe>`
+  let origin = url
+  try {
+    origin = new URL(url).origin
+  } catch {
+    // 非法 url 保留原值
+  }
+  return {
+    version: '1.0',
+    type: 'rich',
+    provider_name: 'IHUI AI',
+    provider_url: origin,
+    title,
+    ...(description ? { description } : {}),
+    url: `${url}/`,
+    thumbnail_url: `${url}/og.svg`,
+    thumbnail_width: 1200,
+    thumbnail_height: 630,
+    width: 960,
+    height: 640,
+    html: iframe,
+  }
+}
+
 async function loadShareOr404(
   shareId: string,
   reply: FastifyReply,
@@ -315,6 +365,50 @@ function shareRouteError(reply: FastifyReply, error: unknown): FastifyReply {
 }
 
 const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
+  server.get('/api/oembed', async (request, reply) => {
+    const raw = (request.query as { url?: unknown } | undefined)?.url
+    if (typeof raw !== 'string' || !raw.trim()) {
+      return shareJson(reply, 400, {
+        ok: false,
+        error: { code: 'bad_request', message: 'url is required' },
+      })
+    }
+    const shareId = shareIdFromUrl(raw.trim())
+    if (!shareId) {
+      return shareJson(reply, 404, {
+        ok: false,
+        error: { code: 'not_found', message: 'there is no such shared artifact' },
+      })
+    }
+    const share = await resolveSharedArtifact(shareId)
+    if (!share || share.access === 'invited') {
+      return shareJson(reply, 404, {
+        ok: false,
+        error: { code: 'not_found', message: 'there is no such shared artifact' },
+      })
+    }
+    let meta: { title?: string; description?: string } = {}
+    try {
+      meta = await readArtifactMeta(share.artifactId)
+    } catch (e) {
+      if (e instanceof ArtifactError && e.code === 'not_found') {
+        return shareJson(reply, 404, {
+          ok: false,
+          error: { code: 'not_found', message: 'there is no such shared artifact' },
+        })
+      }
+      throw e
+    }
+    const title = meta.title || share.artifactId
+    return reply
+      .status(200)
+      .header('Content-Type', 'application/json; charset=utf-8')
+      .header('X-Content-Type-Options', 'nosniff')
+      .header('Access-Control-Allow-Origin', '*')
+      .header('Cache-Control', 'public, max-age=300')
+      .send(JSON.stringify(shareOembed(share, title, meta.description)))
+  })
+
   server.get('/s/:shareId', async (request, reply) => {
     const shareId = String((request.params as { shareId?: string }).shareId ?? '')
     const qs = request.url.includes('?') ? request.url.slice(request.url.indexOf('?')) : ''
@@ -413,7 +507,7 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
           .status(200)
           .header('Content-Type', artifactContentType(file.filePath))
           .header('Content-Length', String(body.length))
-          .header('Content-Security-Policy', SHARE_PAGE_CSP)
+          .header('Content-Security-Policy', sharePageCsp(share))
           .header('X-Content-Type-Options', 'nosniff')
           .header('Referrer-Policy', 'no-referrer')
           // Cloudflare 会往未声明 no-transform 的 HTML 响应里注入 Web Analytics 脚本。
