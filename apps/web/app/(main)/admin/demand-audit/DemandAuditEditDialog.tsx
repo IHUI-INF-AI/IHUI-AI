@@ -38,6 +38,7 @@ export function DemandAuditEditDialog({
 }: DemandAuditEditDialogProps) {
   const t = useTranslations('admin.demandAudit')
   const tc = useTranslations('common')
+  const tf = useTranslations('admin.demandAuditFields')
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? null : !isPending && onClose())}>
       <DialogContent className="max-h-[80vh] max-w-2xl overflow-y-auto">
@@ -54,7 +55,7 @@ export function DemandAuditEditDialog({
           <div className="grid grid-cols-2 gap-3">
             {EDIT_FIELDS.map((f) => (
               <div key={f.key} className={f.type === 'textarea' ? 'col-span-2' : ''}>
-                <Label className="text-label">{f.label}</Label>
+                <Label className="text-label">{tf(f.labelKey)}</Label>
                 {f.type === 'textarea' ? (
                   <Textarea
                     className={`${textareaClass} mt-1`}

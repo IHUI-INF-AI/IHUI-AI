@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Input, Label } from '@ihui/ui-react'
 import { SEARCH_FIELDS } from './helpers'
 
@@ -13,16 +14,17 @@ interface DemandAuditFilterProps {
 }
 
 export function DemandAuditFilter({ value, onChange }: DemandAuditFilterProps) {
+  const tf = useTranslations('admin.demandAuditFields')
   return (
     <div className="grid grid-cols-2 gap-2 rounded-lg p-3 min-[640px]:grid-cols-4">
       {SEARCH_FIELDS.map((f) => (
         <div key={f.key}>
-          <Label className="text-label">{f.label}</Label>
+          <Label className="text-label">{tf(f.labelKey)}</Label>
           <Input
             className="mt-1 h-8 text-body"
             value={value[f.key] ?? ''}
             onChange={(e) => onChange({ ...value, [f.key]: e.target.value })}
-            placeholder={f.label}
+            placeholder={tf(f.labelKey)}
           />
         </div>
       ))}
