@@ -56,6 +56,10 @@ test('切色后流量优先走新活跃色,且幂等 GET 遇上游 5xx 自动补
   const modes = { blue: 200, green: 503 }
   const makeUpstream = (name, port) => http.createServer((req, res) => {
     hits[name] += 1
+    if (name === 'green' && req.url === '/cutover-reset') {
+      req.socket.destroy()
+      return
+    }
     const status = req.url === '/api/health' ? 200 : modes[name]
     res.writeHead(status, { 'content-type': 'text/plain' })
     res.end(status === 200 ? name : 'unavailable')
@@ -105,6 +109,11 @@ test('切色后流量优先走新活跃色,且幂等 GET 遇上游 5xx 自动补
     const failedOver = await request(routerPort, '/cutover-503')
     assert.equal(failedOver.status, 200, childLog)
     assert.equal(failedOver.body, 'blue', `活跃色 503 应补打备色,实际=${failedOver.body}`)
+
+    // 新活跃色在切流停机边缘把连接 reset:幂等 GET 同样补打备色,不把 502 甩给用户。
+    const resetFailover = await request(routerPort, '/cutover-reset')
+    assert.equal(resetFailover.status, 200, childLog)
+    assert.equal(resetFailover.body, 'blue', `活跃色连接重置应补打备色,实际=${resetFailover.body}`)
   } finally {
     child.kill()
     blue.close()

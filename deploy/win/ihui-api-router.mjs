@@ -1469,6 +1469,20 @@ function proxyHttp(
       proxyHttp(req, res, 1, edgeReason, replay, bodyScanner, fixed)
       return
     }
+    // 2026-12-24:切流停机边缘旧连接也会以 ECONNRESET/EPIPE 断开(尚未收到响应头)。
+    // 仅对幂等 GET/HEAD 补打另一色;有副作用的请求仍直接 502,不冒重复执行风险。
+    const idempotentReset = req.method === 'GET' || req.method === 'HEAD'
+    if (idempotentReset && (err.code === 'ECONNRESET' || err.code === 'EPIPE' || err.code === 'ECONNABORTED') && attempt === 0 && !fixed) {
+      log('warn', 'primary upstream reset, retrying secondary', {
+        primary: ports[0],
+        secondary: ports[1],
+        code: err.code,
+        url: req.url,
+      })
+      settled = true
+      proxyHttp(req, res, 1, edgeReason, replay, bodyScanner, fixed)
+      return
+    }
     log('error', 'proxy error', { port, url: req.url, code: err.code, message: err.message })
     settled = true
     sendJson(res, 502, { code: 502, message: 'api upstream unavailable' })
