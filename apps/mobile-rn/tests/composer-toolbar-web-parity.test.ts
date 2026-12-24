@@ -19,6 +19,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { rnHue, rnLightTokens } from '@ihui/design-tokens'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(HERE, '..', '..', '..')
@@ -145,6 +146,29 @@ describe('对话输入框底栏按钮跨端一致性锁(Web 基准)', () => {
     expect(chatScreen).toContain('steerChatStream(')
     expect(chatScreen).toMatch(/messageId:\s*streamingAssistantId/)
     expect(chatScreen).toMatch(/messageId:\s*aiMsg\.id/)
+  })
+
+  it('流式三按钮配色与文案跨端同值:Web amber/violet/sky-500 = RN 三个真实令牌,禁止皮肤色冒充', () => {
+    const rnInput = stripComments(read(RN_INPUT_AREA))
+    const webInput = stripComments(read(WEB_INPUT))
+    const styleOf = (name: string) =>
+      rnInput.match(new RegExp(`\\b${name}:\\s*\\{([\\s\\S]*?)\\}`))?.[1] ?? ''
+    // Web 基准色板
+    expect(webInput).toContain("'bg-amber-500 text-white hover:bg-amber-600'")
+    expect(webInput).toContain("'bg-violet-500 text-white hover:bg-violet-600'")
+    expect(webInput).toContain("'relative bg-sky-500 text-white hover:bg-sky-600'")
+    // RN 三个样式必须绑定与 Web 同值的令牌
+    expect(styleOf('steerInShell')).toContain('tokens.warning.amber')
+    expect(styleOf('interruptInShell')).toContain('tokens.aiInputGlow.DEFAULT')
+    expect(styleOf('interruptInShell')).not.toContain('brandAccent')
+    expect(styleOf('stopInShell')).toContain('rnHue.sky.dot')
+    // 令牌真实取值 = Tailwind amber-500 / violet-500 / sky-500(防令牌被改值或被皮肤覆盖)
+    expect(rnLightTokens.warning.amber).toBe('#f59e0b')
+    expect(rnLightTokens.aiInputGlow.DEFAULT).toBe('#8b5cf6')
+    expect(rnHue.sky.dot).toBe('#0ea5e9')
+    // 无障碍标签/提示对齐 Web:打断并发送必须消费共享 i18n,不得写死中文
+    expect(rnInput).toContain("accessibilityLabel={t('ai.pane.queueOps.interruptAndRun')}")
+    expect(rnInput).not.toContain('accessibilityLabel="打断并发送"')
   })
 })
 

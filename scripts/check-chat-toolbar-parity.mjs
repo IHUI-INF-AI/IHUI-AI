@@ -156,6 +156,32 @@ function extractRnStreamTokens(raw) {
   return seq.length === 3 ? seq : null
 }
 
+/** Web 流式按钮开标签(按 data-testid 定位,用于核对底色类与无障碍标签) */
+function extractWebStreamButton(raw, testid) {
+  const src = stripComments(raw)
+  const at = src.indexOf(`data-testid="${testid}"`)
+  if (at < 0) return ''
+  const start = src.lastIndexOf('<button', at)
+  const end = src.indexOf('>', at)
+  return start >= 0 && end > start ? src.slice(start, end + 1) : ''
+}
+
+/** RN 流式按钮块(按 testID 定位到闭合标签,用于核对无障碍标签与样式锚点) */
+function extractRnStreamButton(raw, testid) {
+  const src = stripComments(raw)
+  const at = src.indexOf(`testID="${testid}"`)
+  if (at < 0) return ''
+  const start = src.lastIndexOf('<Button', at)
+  const end = src.indexOf('</Button>', at)
+  return start >= 0 && end > start ? src.slice(start, end + '</Button>'.length) : ''
+}
+
+/** RN 样式对象源码(按样式名截到第一个闭合花括号) */
+function extractRnStyle(raw, name) {
+  const m = stripComments(raw).match(new RegExp(`\\b${name}:\\s*\\{([\\s\\S]*?)\\}`))
+  return m ? m[1] : ''
+}
+
 /** Web 画布顶栏右簇:zoom-out → zoom-reset → zoom-in → fit */
 function extractWebFlowTokens(raw) {
   const src = stripComments(raw)
@@ -268,6 +294,57 @@ export function evaluateToolbarParity(sources) {
   }
   if (webStream && rnStream && webStream.join('>') !== rnStream.join('>')) {
     violations.push(`流式发送簇漂移:Web=${webStream.join(' > ')} / RN=${rnStream.join(' > ')}`)
+  }
+
+  // 流式三按钮配色与无障碍标签:只对顺序不够,颜色/文案曾经各自手抄后漂移
+  // (Web bg-violet-500 紫罗兰,RN 误用会被皮肤改成墨绿的 brandAccent.deep)。
+  const webSteer = extractWebStreamButton(s.webInput, 'steer-button')
+  const webInterrupt = extractWebStreamButton(s.webInput, 'interrupt-and-send-button')
+  const webStop = extractWebStreamButton(s.webInput, 'stop-button')
+  for (const [label, block, need] of [
+    ['Steer 琥珀底', webSteer, 'bg-amber-500'],
+    ['打断并发送紫罗兰底', webInterrupt, 'bg-violet-500'],
+    ['Stop 天蓝底', webStop, 'bg-sky-500'],
+  ]) {
+    if (!block || !block.includes(need)) {
+      violations.push(`Web 流式${label}未对齐基准类 ${need}(改 Web 配色须同批改 RN 与判据)`)
+    }
+  }
+  if (!webInterrupt.includes("tq('interruptAndRun')")) {
+    violations.push('Web 打断并发送按钮 aria/tooltip 未用共享 i18n 的 tq(interruptAndRun)')
+  }
+  const rnSteerStyle = extractRnStyle(s.rnInput, 'steerInShell')
+  const rnInterruptStyle = extractRnStyle(s.rnInput, 'interruptInShell')
+  const rnStopStyle = extractRnStyle(s.rnInput, 'stopInShell')
+  const rnSteerBtn = extractRnStreamButton(s.rnInput, 'steer-button')
+  const rnInterruptBtn = extractRnStreamButton(s.rnInput, 'interrupt-and-send-button')
+  const rnStopBtn = extractRnStreamButton(s.rnInput, 'stop-button')
+  for (const [label, styleSrc, need] of [
+    ['Steer', rnSteerStyle, 'tokens.warning.amber'],
+    ['打断并发送', rnInterruptStyle, 'tokens.aiInputGlow.DEFAULT'],
+    ['Stop', rnStopStyle, 'rnHue.sky.dot'],
+  ]) {
+    if (!styleSrc || !styleSrc.includes(need)) {
+      violations.push(`RN 流式${label}样式未对齐 Web 同值色 ${need}(不得改回会被皮肤覆盖的品牌语义色)`)
+    }
+  }
+  if (rnInterruptStyle.includes('brandAccent')) {
+    violations.push('RN 打断并发送样式回到 brandAccent(皮肤会改成墨绿,与 Web 紫罗兰 bg-violet-500 漂移)')
+  }
+  for (const [label, block, styleName] of [
+    ['Steer', rnSteerBtn, 'styles.steerInShell'],
+    ['打断并发送', rnInterruptBtn, 'styles.interruptInShell'],
+    ['Stop', rnStopBtn, 'styles.stopInShell'],
+  ]) {
+    if (!block || !block.includes(styleName)) {
+      violations.push(`RN 流式${label}按钮未绑定 ${styleName}(底色契约失效)`)
+    }
+  }
+  if (!rnInterruptBtn.includes('ai.pane.queueOps.interruptAndRun')) {
+    violations.push('RN 打断并发送按钮无障碍标签未用共享 i18n(ai.pane.queueOps.interruptAndRun)')
+  }
+  if (rnInterruptBtn.includes('打断并发送')) {
+    violations.push('RN 打断并发送按钮重新写死中文文案(必须消费共享 i18n)')
   }
   if (!/onSteer=\{props\.onSteer\}/.test(s.rnChatBar)) {
     violations.push('RN ChatInputBar 未把 onSteer 透传给 InputArea(流式三按钮缺 Steer)')
@@ -416,9 +493,9 @@ function selfTest() {
         <MemoRealtimeVoiceButton disabled={isStreaming} />
         <MemoModelSelector value={model} />
       </div>
-      <button onClick={() => void steer()} data-testid="steer-button" />
-      <button onClick={() => void interruptAndSend()} data-testid="interrupt-and-send-button" />
-      <button onClick={onStop} data-testid="stop-button" />
+      <button onClick={() => void steer()} className="bg-amber-500 text-white" aria-label={t('steer')} data-testid="steer-button" />
+      <button onClick={() => void interruptAndSend()} className="bg-violet-500 text-white" aria-label={tq('interruptAndRun')} data-testid="interrupt-and-send-button" />
+      <button onClick={onStop} className="relative bg-sky-500 text-white" aria-label={t('stop')} data-testid="stop-button" />
       <div className="ai-input-toolbar-send"><button data-testid="send" /></div>`,
     rnInput: `
       // toolbarRow
@@ -428,11 +505,16 @@ function selfTest() {
         {resolvedModelButtonNode}
         {sendInShellNode}
       </View>
-      <Button testID="steer-button" />
-      <Button testID="interrupt-and-send-button" />
-      <Button testID="stop-button" />
+      <Button testID="steer-button" style={styles.steerInShell} accessibilityLabel={t('chat.steer')}><Zap /></Button>
+      <Button testID="interrupt-and-send-button" style={styles.interruptInShell} accessibilityLabel={t('ai.pane.queueOps.interruptAndRun')}><ArrowUp /></Button>
+      <Button testID="stop-button" style={styles.stopInShell} accessibilityLabel={stopLabel ?? t('iaa.stop')}><Square /></Button>
       <View style={styles.sendCluster}>{steerButtonNode}{interruptButtonNode}{stopButtonNode}</View>
-      const catChip = { maxWidth: 160 };`,
+      const catChip = { maxWidth: 160 };
+      const styles = {
+        steerInShell: { backgroundColor: tokens.warning.amber },
+        interruptInShell: { backgroundColor: tokens.aiInputGlow.DEFAULT },
+        stopInShell: { backgroundColor: rnHue.sky.dot },
+      };`,
     rnChatBar: `const item = { key: 'voice-note' }; <VoiceNote hideTrigger visible={voiceNoteVisible} /><InputArea onInterruptAndSend={props.onInterruptAndSend} onSteer={props.onSteer} />`,
     rnChatScreen: `const p = <ChatInputBar onInterruptAndSend={isStreaming ? () => { void send(undefined, undefined, true); stop() } : undefined} onSteer={isStreaming ? () => void dispatchRunningSteer(prompt.trim()) : undefined} />; const sendSteer = () => steerChatStream({ conversationId, messageId: streamingAssistantId, text }); metadata: { conversationId, messageId: aiMsg.id }`,
     rnHome: `const item = { key: 'voice-note' }; <VoiceNote hideTrigger />`,
@@ -503,7 +585,10 @@ function selfTest() {
     ['RN ChatScreen 漏接「打断并执行」', { ...base, rnChatScreen: `const stop = () => {}` }, 1],
     [
       'RN 流式发送簇漏掉 Steer',
-      { ...base, rnInput: base.rnInput.replace('      <Button testID="steer-button" />\n', '') },
+      {
+        ...base,
+        rnInput: base.rnInput.replace(/\s*<Button testID="steer-button"[\s\S]*?<\/Button>/, ''),
+      },
       1,
     ],
     [
@@ -511,8 +596,38 @@ function selfTest() {
       {
         ...base,
         webInput: base.webInput.replace(
-          '      <button onClick={() => void steer()} data-testid="steer-button" />\n      <button onClick={() => void interruptAndSend()} data-testid="interrupt-and-send-button" />',
-          '      <button onClick={() => void interruptAndSend()} data-testid="interrupt-and-send-button" />\n      <button onClick={() => void steer()} data-testid="steer-button" />',
+          '      <button onClick={() => void steer()} className="bg-amber-500 text-white" aria-label={t(\'steer\')} data-testid="steer-button" />\n      <button onClick={() => void interruptAndSend()} className="bg-violet-500 text-white" aria-label={tq(\'interruptAndRun\')} data-testid="interrupt-and-send-button" />',
+          '      <button onClick={() => void interruptAndSend()} className="bg-violet-500 text-white" aria-label={tq(\'interruptAndRun\')} data-testid="interrupt-and-send-button" />\n      <button onClick={() => void steer()} className="bg-amber-500 text-white" aria-label={t(\'steer\')} data-testid="steer-button" />',
+        ),
+      },
+      1,
+    ],
+    [
+      'RN 打断并发送颜色回退 brandAccent(会随皮肤变墨绿)',
+      {
+        ...base,
+        rnInput: base.rnInput.replace(
+          'backgroundColor: tokens.aiInputGlow.DEFAULT',
+          'backgroundColor: tokens.brandAccent.deep',
+        ),
+      },
+      1,
+    ],
+    [
+      'Web 打断并发送颜色漂移(violet-500 → indigo-500)',
+      {
+        ...base,
+        webInput: base.webInput.replace('bg-violet-500', 'bg-indigo-500'),
+      },
+      1,
+    ],
+    [
+      'RN 打断并发送无障碍标签写死中文',
+      {
+        ...base,
+        rnInput: base.rnInput.replace(
+          "accessibilityLabel={t('ai.pane.queueOps.interruptAndRun')}",
+          'accessibilityLabel="打断并发送"',
         ),
       },
       1,
