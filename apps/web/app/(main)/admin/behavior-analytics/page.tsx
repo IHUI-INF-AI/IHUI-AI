@@ -8,7 +8,7 @@ import { formatDate } from '@/lib/date-utils'
 import * as React from 'react'
 import { bizDaysAgoKey as daysAgo } from '@/lib/biz-day'
 import { useQuery } from '@tanstack/react-query'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { AlertCircle, BarChart3, MousePointerClick, RefreshCw, Loader2, Users2 } from 'lucide-react'
 import { eduApi } from '@/lib/edu'
 import { StatCard } from '@/components/data'
@@ -47,30 +47,44 @@ interface EventRow {
   createdAt: string
 }
 
-const EVENT_LABELS: Record<string, { label: string; color: string }> = {
-  page_view: { label: '页面访问', color: 'text-blue-600 dark:text-blue-400' },
-  page_time: { label: '页面停留', color: 'text-indigo-600 dark:text-indigo-400' },
-  route_change: { label: '路由切换', color: 'text-cyan-600 dark:text-cyan-400' },
-  click: { label: '点击', color: 'text-emerald-600 dark:text-emerald-400' },
-  search: { label: '搜索', color: 'text-orange-600 dark:text-orange-400' },
-  download: { label: '下载', color: 'text-rose-600 dark:text-rose-400' },
-  form_submit: { label: '表单提交', color: 'text-violet-600 dark:text-violet-400' },
-  link_out: { label: '站外跳转', color: 'text-amber-600 dark:text-amber-400' },
-  login: { label: '登录', color: 'text-teal-600 dark:text-teal-400' },
+const EVENT_COLORS: Record<string, string> = {
+  page_view: 'text-blue-600 dark:text-blue-400',
+  page_time: 'text-indigo-600 dark:text-indigo-400',
+  route_change: 'text-cyan-600 dark:text-cyan-400',
+  click: 'text-emerald-600 dark:text-emerald-400',
+  search: 'text-orange-600 dark:text-orange-400',
+  download: 'text-rose-600 dark:text-rose-400',
+  form_submit: 'text-violet-600 dark:text-violet-400',
+  link_out: 'text-amber-600 dark:text-amber-400',
+  login: 'text-teal-600 dark:text-teal-400',
 }
 
-function evLabel(name: string): string {
-  return EVENT_LABELS[name]?.label ?? name
+const EVENT_KEY: Record<string, string> = {
+  page_view: 'evPageView',
+  page_time: 'evPageTime',
+  route_change: 'evRouteChange',
+  click: 'evClick',
+  search: 'evSearch',
+  download: 'evDownload',
+  form_submit: 'evFormSubmit',
+  link_out: 'evLinkOut',
+  login: 'evLogin',
 }
+
 function evColor(name: string): string {
-  return EVENT_LABELS[name]?.color ?? 'text-foreground'
+  return EVENT_COLORS[name] ?? 'text-foreground'
 }
 
 const inputCls =
   'h-9 rounded-md border border-line-container bg-transparent px-3 text-sm shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 
 export default function BehaviorAnalyticsPage() {
+  const translate = useTranslations('admin.behaviorAnalytics')
   const locale = useLocale()
+  const evLabel = (name: string): string => {
+    const key = EVENT_KEY[name]
+    return key ? translate(key) : name
+  }
   const [start, setStart] = React.useState(daysAgo(7))
   const [end, setEnd] = React.useState(daysAgo(0))
   const numFmt = createNumberFormatter(locale)
@@ -130,7 +144,7 @@ export default function BehaviorAnalyticsPage() {
   const columns: Column<EventRow>[] = [
     {
       key: 'c1',
-      title: '事件',
+      title: translate('colEvent'),
       render: (row) => (
         <>
           <span className={evColor(row.event)}>{evLabel(row.event)}</span>
@@ -139,7 +153,7 @@ export default function BehaviorAnalyticsPage() {
     },
     {
       key: 'c2',
-      title: '标签/内容',
+      title: translate('colLabel'),
       render: (row) => (
         <>
           {typeof row.properties?.label === 'string'
@@ -150,12 +164,12 @@ export default function BehaviorAnalyticsPage() {
     },
     {
       key: 'c3',
-      title: '用户',
-      render: (row) => <>{row.userId ? String(row.userId).slice(0, 8) : '匿名'}</>,
+      title: translate('colUser'),
+      render: (row) => <>{row.userId ? String(row.userId).slice(0, 8) : translate('anonymous')}</>,
     },
     {
       key: 'c4',
-      title: '时间',
+      title: translate('colTime'),
       render: (row) => <>{formatDate(new Date(row.createdAt))}</>,
     },
   ]
@@ -164,8 +178,8 @@ export default function BehaviorAnalyticsPage() {
     <AdminPageContainer>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <AdminPageHeading
-          title={<>行为埋点分析</>}
-          subtitle={'用户行为事件统计:点击 / 搜索 / 下载 / 表单 / 停留'}
+          title={<>{translate('title')}</>}
+          subtitle={translate('subtitle')}
           subtitleClassName="text-body text-muted-foreground"
         />
         <div className="flex items-center gap-2">
@@ -175,7 +189,7 @@ export default function BehaviorAnalyticsPage() {
             onChange={(e) => setStart(e.target.value)}
             className={`${inputCls} w-auto`}
           />
-          <span className="text-muted-foreground">至</span>
+          <span className="text-muted-foreground">{translate('dateTo')}</span>
           <Input
             type="date"
             value={end}
@@ -194,7 +208,7 @@ export default function BehaviorAnalyticsPage() {
             }}
           >
             <RefreshCw className="h-3.5 w-3.5" />
-            刷新
+            {translate('refresh')}
           </Button>
         </div>
       </div>
@@ -202,31 +216,31 @@ export default function BehaviorAnalyticsPage() {
       {hasError && (
         <p className="flex items-center gap-1.5 text-label text-amber-600 dark:text-amber-500">
           <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden />
-          部分行为数据暂不可用，已用「—」占位或单独标注，请稍后刷新
+          {translate('partialError')}
         </p>
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          title="事件总数"
+          title={translate('statTotal')}
           value={summaryQ.isError ? '—' : numFmt.format(summary?.summary?.totalEvents ?? 0)}
           icon={BarChart3}
           loading={summaryQ.isLoading}
         />
         <StatCard
-          title="事件类型"
+          title={translate('statTypes')}
           value={summaryQ.isError ? '—' : numFmt.format(summary?.summary?.eventTypes ?? 0)}
           icon={MousePointerClick}
           loading={summaryQ.isLoading}
         />
         <StatCard
-          title="今日事件"
+          title={translate('statToday')}
           value={summaryQ.isError ? '—' : numFmt.format(summary?.todayEvents ?? 0)}
           icon={RefreshCw}
           loading={summaryQ.isLoading}
         />
         <StatCard
-          title="活跃用户"
+          title={translate('statActive')}
           value={summaryQ.isError ? '—' : numFmt.format(summary?.summary?.uniqueUsers ?? 0)}
           icon={Users2}
           loading={summaryQ.isLoading}
@@ -236,24 +250,24 @@ export default function BehaviorAnalyticsPage() {
       {loading ? (
         <div className="flex items-center justify-center py-16 text-muted-foreground">
           <Loader2 className="h-5 w-5 animate-spin" />
-          加载中...
+          {translate('loading')}
         </div>
       ) : (
         <>
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
               <CardHeader>
-                <CardTitle className="text-body font-medium">事件类型排行</CardTitle>
+                <CardTitle className="text-body font-medium">{translate('rankTitle')}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
                 {rankQ.isError ? (
                   <p className="py-6 text-center text-body text-muted-foreground">
-                    事件排行暂不可用，请稍后刷新
+                    {translate('rankError')}
                   </p>
                 ) : (
                   rank.length === 0 && (
                     <p className="py-6 text-center text-body text-muted-foreground">
-                      暂无数据(埋点自 08-10 起采集)
+                      {translate('rankEmpty')}
                     </p>
                   )
                 )}
@@ -262,7 +276,7 @@ export default function BehaviorAnalyticsPage() {
                     <div className="flex items-center justify-between text-body">
                       <span className={`font-medium ${evColor(r.event)}`}>{evLabel(r.event)}</span>
                       <span className="text-muted-foreground">
-                        {numFmt.format(r.count)} 次 / {numFmt.format(r.uniqueUsers)} 用户
+                        {translate('countUsers', { count: numFmt.format(r.count), users: numFmt.format(r.uniqueUsers) })}
                       </span>
                     </div>
                     <div className="h-2 overflow-hidden rounded-xs bg-muted">
@@ -278,16 +292,16 @@ export default function BehaviorAnalyticsPage() {
 
             <Card>
               <CardHeader>
-                <CardTitle className="text-body font-medium">页面行为热度 Top 10</CardTitle>
+                <CardTitle className="text-body font-medium">{translate('pagesTitle')}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
                 {pagesQ.isError ? (
                   <p className="py-6 text-center text-body text-muted-foreground">
-                    页面热度暂不可用，请稍后刷新
+                    {translate('pagesError')}
                   </p>
                 ) : (
                   pages.length === 0 && (
-                    <p className="py-6 text-center text-body text-muted-foreground">暂无数据</p>
+                    <p className="py-6 text-center text-body text-muted-foreground">{translate('pagesEmpty')}</p>
                   )
                 )}
                 {pages.slice(0, 10).map((p, i) => (
@@ -301,7 +315,7 @@ export default function BehaviorAnalyticsPage() {
                       </span>
                       <span className="truncate">{p.path}</span>
                     </span>
-                    <span className="shrink-0 text-muted-foreground">{numFmt.format(p.pv)} 次</span>
+                    <span className="shrink-0 text-muted-foreground">{translate('times', { count: numFmt.format(p.pv) })}</span>
                   </div>
                 ))}
               </CardContent>
@@ -310,7 +324,7 @@ export default function BehaviorAnalyticsPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-body font-medium">按天事件趋势</CardTitle>
+              <CardTitle className="text-body font-medium">{translate('trendTitle')}</CardTitle>
             </CardHeader>
             <CardContent>
               {(() => {
@@ -321,12 +335,12 @@ export default function BehaviorAnalyticsPage() {
                 if (trendQ.isError)
                   return (
                     <p className="py-4 text-center text-body text-muted-foreground">
-                      趋势数据暂不可用，请稍后刷新
+                      {translate('trendError')}
                     </p>
                   )
                 if (days.length === 0)
                   return (
-                    <p className="py-4 text-center text-body text-muted-foreground">暂无趋势数据</p>
+                    <p className="py-4 text-center text-body text-muted-foreground">{translate('trendEmpty')}</p>
                   )
                 return (
                   <div className="flex items-end gap-1.5" style={{ height: 80 }}>
@@ -355,15 +369,15 @@ export default function BehaviorAnalyticsPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-body font-medium">最近事件明细</CardTitle>
+              <CardTitle className="text-body font-medium">{translate('recentTitle')}</CardTitle>
             </CardHeader>
             <CardContent>
               <DataTable<EventRow>
                 columns={columns}
                 data={evList.slice(0, 10)}
                 rowKey={(row, index) => String(row.id ?? index)}
-                errorState={listQ.isError ? <>事件明细暂不可用，请稍后刷新</> : undefined}
-                emptyState={<>暂无事件记录</>}
+                errorState={listQ.isError ? <>{translate('recentError')}</> : undefined}
+                emptyState={<>{translate('recentEmpty')}</>}
                 rowClassName="hover:bg-muted/30"
               />
             </CardContent>
