@@ -10763,6 +10763,25 @@
       "upToDate": "최신 상태",
       "editedLocally": "로컬에서 수정됨(자동 덮어쓰기 건너뜀)",
       "checkError": "확인 실패: {error}"
+    },
+    "routingGroupEditorDialog": {
+      "slugRequired": "slug를 입력하세요",
+      "invalidJson": "규칙이 올바른 JSON이 아닙니다. 형식을 확인하세요",
+      "mustArray": "규칙은 JSON 배열이어야 합니다",
+      "updated": "라우팅 그룹이 업데이트되었습니다",
+      "copied": "라우팅 그룹이 복사되었습니다",
+      "created": "라우팅 그룹이 생성되었습니다",
+      "saveFailed": "저장 실패",
+      "editTitle": "라우팅 그룹 편집 {slug}",
+      "copyTitle": "라우팅 그룹 복사 {slug}",
+      "newTitle": "새 라우팅 그룹",
+      "copyName": "{name} 사본",
+      "classifyImage": "판단 시 첫 번째 작은 이미지 첨부",
+      "enableGroup": "이 라우팅 그룹 사용",
+      "remark": "비고",
+      "remarkPlaceholder": "비고(선택)",
+      "cancel": "취소",
+      "save": "저장"
     }
   },
   "connectors": {
