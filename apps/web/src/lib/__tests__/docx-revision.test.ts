@@ -808,7 +808,7 @@ describe('Word 表格编辑写回', () => {
     expect((xml.match(/<w:tr>/g) ?? []).length).toBe(4)
   })
 
-  it('提取并写回表格单元格对齐、加粗与底纹', async () => {
+  it('提取并写回表格单元格对齐、垂直对齐、加粗与底纹', async () => {
     const bytes = await makeTableDocx()
     const initial = await extractDocxEditorSeed(bytes)
     expect(initial.tables[0]!.cellStyles).toEqual([
@@ -824,12 +824,16 @@ describe('Word 表格编辑写回', () => {
           rows,
           cellStyles: [
             [
-              { align: 'center', bold: true, shade: 'E8EEF7' },
-              { align: 'center', bold: true, shade: 'E8EEF7' },
-              { align: 'center', bold: true, shade: 'E8EEF7' },
+              { align: 'center', bold: true, shade: 'E8EEF7', vertical: 'center' },
+              { align: 'center', bold: true, shade: 'E8EEF7', vertical: 'center' },
+              { align: 'center', bold: true, shade: 'E8EEF7', vertical: 'center' },
             ],
             [null, null, { align: 'right' }],
-            [{ bold: true, shade: 'FEF3C7' }, null, { align: 'right', bold: true }],
+            [
+              { bold: true, shade: 'FEF3C7', vertical: 'bottom' },
+              null,
+              { align: 'right', bold: true },
+            ],
           ],
         },
       ],
@@ -842,17 +846,19 @@ describe('Word 表格编辑写回', () => {
     expect((xml.match(/w:fill="E8EEF7"/g) ?? []).length).toBe(3)
     expect((xml.match(/w:fill="FEF3C7"/g) ?? []).length).toBe(1)
     expect((xml.match(/<w:b\/>/g) ?? []).length).toBe(5)
+    expect((xml.match(/<w:vAlign w:val="center"\/>/g) ?? []).length).toBe(3)
+    expect((xml.match(/<w:vAlign w:val="bottom"\/>/g) ?? []).length).toBe(1)
     expect(xml).toContain('w:tblBorders')
     const seed = await extractDocxEditorSeed(patched.bytes!)
     expect(seed.tables[0]!.rows).toEqual(rows)
     expect(seed.tables[0]!.cellStyles).toEqual([
       [
-        { align: 'center', bold: true, shade: 'E8EEF7' },
-        { align: 'center', bold: true, shade: 'E8EEF7' },
-        { align: 'center', bold: true, shade: 'E8EEF7' },
+        { align: 'center', bold: true, shade: 'E8EEF7', vertical: 'center' },
+        { align: 'center', bold: true, shade: 'E8EEF7', vertical: 'center' },
+        { align: 'center', bold: true, shade: 'E8EEF7', vertical: 'center' },
       ],
       [null, null, { align: 'right' }],
-      [{ bold: true, shade: 'FEF3C7' }, null, { align: 'right', bold: true }],
+      [{ bold: true, shade: 'FEF3C7', vertical: 'bottom' }, null, { align: 'right', bold: true }],
     ])
   })
 
@@ -870,12 +876,16 @@ describe('Word 表格编辑写回', () => {
           rows,
           cellStyles: [
             [
-              { align: 'center', bold: true, shade: 'E8EEF7' },
-              { align: 'center', bold: true, shade: 'E8EEF7' },
-              { align: 'center', bold: true, shade: 'E8EEF7' },
+              { align: 'center', bold: true, shade: 'E8EEF7', vertical: 'center' },
+              { align: 'center', bold: true, shade: 'E8EEF7', vertical: 'center' },
+              { align: 'center', bold: true, shade: 'E8EEF7', vertical: 'center' },
             ],
             [null, null, { align: 'right' }],
-            [{ bold: true, shade: 'FEF3C7' }, null, { align: 'right', bold: true }],
+            [
+              { bold: true, shade: 'FEF3C7', vertical: 'bottom' },
+              null,
+              { align: 'right', bold: true },
+            ],
           ],
         },
       ],
@@ -886,7 +896,7 @@ describe('Word 表格编辑写回', () => {
           tableIndex: 0,
           rows,
           cellStyles: [
-            [{ align: 'left', bold: false, shade: null }, null, null],
+            [{ align: 'left', bold: false, shade: null, vertical: null }, null, null],
             [null, null, null],
             [null, null, null],
           ],
@@ -902,12 +912,15 @@ describe('Word 表格编辑写回', () => {
     expect((xml.match(/w:fill="E8EEF7"/g) ?? []).length).toBe(2)
     expect((xml.match(/w:fill="FEF3C7"/g) ?? []).length).toBe(1)
     expect((xml.match(/<w:b\/>/g) ?? []).length).toBe(4)
+    expect((xml.match(/<w:vAlign w:val="center"\/>/g) ?? []).length).toBe(2)
+    expect((xml.match(/<w:vAlign w:val="bottom"\/>/g) ?? []).length).toBe(1)
     const seed = await extractDocxEditorSeed(cleared.bytes!)
     expect(seed.tables[0]!.cellStyles[0]![0]).toEqual({ align: 'left' })
     expect(seed.tables[0]!.cellStyles[0]![1]).toEqual({
       align: 'center',
       bold: true,
       shade: 'E8EEF7',
+      vertical: 'center',
     })
   })
 
@@ -960,6 +973,17 @@ describe('Word 表格编辑写回', () => {
     })
     expect(badShade.bytes).toBeNull()
     expect(badShade.reason).toBe('table-invalid')
+    const badVertical = await patchDocxTables(bytes, {
+      tables: [
+        {
+          tableIndex: 0,
+          rows: [['a']],
+          cellStyles: [[{ vertical: 'middle' as never }]],
+        },
+      ],
+    })
+    expect(badVertical.bytes).toBeNull()
+    expect(badVertical.reason).toBe('table-invalid')
     const badStyleShape = await patchDocxTables(bytes, {
       tables: [
         {
