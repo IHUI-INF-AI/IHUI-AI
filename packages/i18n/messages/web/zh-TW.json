@@ -10426,6 +10426,27 @@
       "sourceLine": "目錄來源：{url} · 取得於 {time}",
       "confirmTitle": "{name}（確認安裝前先看安全提醒）",
       "installAnyway": "仍然安裝"
+    },
+    "wechatReportPanel": {
+      "kindAnnual": "年度報告（全帳號）",
+      "kindPair": "雙人對話報告",
+      "kindGroup": "群組活躍報告",
+      "generateFailed": "產生報告失敗",
+      "title": "微信報告",
+      "desc": "年度 / 雙人 / 群組三類報告，全部依本機訊息彙總；數字不經過模型，模型不參與統計。",
+      "errorTitle": "產生失敗",
+      "reportType": "報告類型",
+      "year": "年份",
+      "conversation": "工作階段",
+      "selectConversation": "先選一個工作階段",
+      "generate": "產生報告",
+      "statMessages": "訊息總數",
+      "statParticipants": "參與者",
+      "statActiveDays": "有聊天日數",
+      "statReply": "回覆中位數",
+      "copied": "已複製",
+      "copyMd": "複製 Markdown",
+      "downloadMd": "下載 .md"
     }
   },
   "connectors": {

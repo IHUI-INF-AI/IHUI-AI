@@ -10426,6 +10426,27 @@
       "sourceLine": "Catalog source: {url} · fetched at {time}",
       "confirmTitle": "{name} (review the security warning before installing)",
       "installAnyway": "Install anyway"
+    },
+    "wechatReportPanel": {
+      "kindAnnual": "Annual report (all accounts)",
+      "kindPair": "Two-person chat report",
+      "kindGroup": "Group activity report",
+      "generateFailed": "Failed to generate report",
+      "title": "WeChat reports",
+      "desc": "Annual, two-person and group reports, all aggregated from local messages; numbers never pass through the model and the model does not participate in statistics.",
+      "errorTitle": "Generation failed",
+      "reportType": "Report type",
+      "year": "Year",
+      "conversation": "Conversation",
+      "selectConversation": "Select a conversation first",
+      "generate": "Generate report",
+      "statMessages": "Total messages",
+      "statParticipants": "Participants",
+      "statActiveDays": "Active chat days",
+      "statReply": "Median reply time",
+      "copied": "Copied",
+      "copyMd": "Copy Markdown",
+      "downloadMd": "Download .md"
     }
   },
   "connectors": {
