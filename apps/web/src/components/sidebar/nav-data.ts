@@ -1155,6 +1155,27 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         icon: FileText,
         dynamicLabel: '规格模板',
       },
+      // 2026-12-24 体检整改(9.59):上下文工具与新建记忆藏在 /context、/memory 页内，
+      // 全部功能与站内搜索没有入口，补录为公开入口。
+      {
+        href: '/context/compression',
+        labelKey: 'allFeatures',
+        icon: PieChart,
+        dynamicLabel: '压缩统计',
+      },
+      {
+        href: '/context/mentions',
+        labelKey: 'allFeatures',
+        icon: FileText,
+        dynamicLabel: '@ 提及检索',
+      },
+      {
+        href: '/context/visualization',
+        labelKey: 'allFeatures',
+        icon: BarChart3,
+        dynamicLabel: 'Token 可视化',
+      },
+      { href: '/memory/new', labelKey: 'allFeatures', icon: NotebookPen, dynamicLabel: '新建记忆' },
     ],
   },
   {
@@ -1207,6 +1228,21 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         dynamicLabel: '模型定价',
       },
       { href: '/contact', labelKey: 'allFeatures', icon: Mail, dynamicLabel: '联系我们' },
+      // 2026-12-24 体检整改(9.59):客服中心与电子名片族页只能从页内入口进入，
+      // 全部功能与站内搜索搜不到，补齐三个公开子页。
+      { href: '/support', labelKey: 'allFeatures', icon: PhoneCall, dynamicLabel: '客服中心' },
+      {
+        href: '/business-card',
+        labelKey: 'allFeatures',
+        icon: CreditCard,
+        dynamicLabel: '电子名片',
+      },
+      {
+        href: '/business-card/favorites',
+        labelKey: 'allFeatures',
+        icon: Star,
+        dynamicLabel: '收藏的名片',
+      },
     ],
   },
   {
@@ -1448,6 +1484,13 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         labelKey: 'allFeatures',
         icon: Landmark,
         dynamicLabel: '公司主体',
+      },
+      // 2026-12-24 体检整改(9.59):技能收益页仅在技能市场页内皮可见，补录入全部功能。
+      {
+        href: '/skills/market/earnings',
+        labelKey: 'allFeatures',
+        icon: Receipt,
+        dynamicLabel: '技能收益',
       },
     ],
   },
