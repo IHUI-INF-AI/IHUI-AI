@@ -27,7 +27,7 @@
  * 所有异常只 log.warn,不影响启动。
  */
 import { errorMessage } from '@ihui/shared/utils/error-messages'
-import { and, desc, inArray, isNull, sql } from 'drizzle-orm'
+import { and, desc, gt, inArray, isNull, lte, or, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { aiPricing } from '@ihui/database'
 import { logger } from '../utils/logger.js'
@@ -158,6 +158,23 @@ export function mapLiteLLMEntry(
 }
 
 /**
+ * 跳过已被按单位计费(per_image/per_video/per_call)接管的模型，
+ * 避免 LiteLLM token 价表为同一模型再生成第二套互相冲突的 pricing 行。
+ */
+export function filterOutUnitPricedModels<T extends { modelId: string }>(
+  mapped: T[],
+  unitPricedModelIds: Iterable<string>,
+): T[] {
+  const reserved = new Set<string>()
+  for (const id of unitPricedModelIds) {
+    const key = id.trim().toLowerCase()
+    if (key) reserved.add(key)
+  }
+  if (reserved.size === 0) return mapped
+  return mapped.filter((m) => !reserved.has(m.modelId.trim().toLowerCase()))
+}
+
+/**
  * 同步 LiteLLM 价表进 ai_pricing。
  * 事务内对每个 modelId 查最新生效行(expiresAt 为空且 effectiveAt 最新):
  * 有则 update(价格 + updatedAt),无则 insert;不删旧行(保留历史价)。
@@ -198,8 +215,24 @@ export async function syncLiteLLMPricing(): Promise<SyncStats> {
     const now = new Date()
     // DB-43:模型数 400+ 时逐条 SELECT/UPDATE 是 800+ 次往返的长事务。
     // 改为「一次预取 + 一次批量 INSERT + 一条 VALUES UPDATE」，事务内只 3 条语句。
-    const modelIds = mapped.map((m) => m.modelId)
     await db.transaction(async (tx) => {
+      // 已被媒体/语音按单位计费接管的模型，不允许 token 价表再插入或改写第二套行。
+      const unitPricedRows = await tx
+        .select({ modelId: aiPricing.modelId })
+        .from(aiPricing)
+        .where(
+          and(
+            inArray(aiPricing.billingMode, ['per_image', 'per_video', 'per_call']),
+            lte(aiPricing.effectiveAt, now),
+            or(isNull(aiPricing.expiresAt), gt(aiPricing.expiresAt, now)),
+          ),
+        )
+      const eligible = filterOutUnitPricedModels(
+        mapped,
+        unitPricedRows.map((r) => r.modelId),
+      )
+      skipped += mapped.length - eligible.length
+      const modelIds = eligible.map((m) => m.modelId)
       if (modelIds.length === 0) return
       // 同一模型可能有多条未过期行(历史重复),按 effectiveAt DESC 取最新一条。
       const existingRows = await tx
@@ -212,7 +245,7 @@ export async function syncLiteLLMPricing(): Promise<SyncStats> {
         if (!existingIds.has(row.modelId)) existingIds.set(row.modelId, row.id)
       }
 
-      const inserts = mapped
+      const inserts = eligible
         .filter((m) => !existingIds.has(m.modelId))
         .map((m) => ({
           modelId: m.modelId,
@@ -223,7 +256,7 @@ export async function syncLiteLLMPricing(): Promise<SyncStats> {
           expiresAt: null,
         }))
       const updates: Array<{ id: string; inputTokenPrice: number; outputTokenPrice: number }> = []
-      for (const m of mapped) {
+      for (const m of eligible) {
         const id = existingIds.get(m.modelId)
         if (id) {
           updates.push({

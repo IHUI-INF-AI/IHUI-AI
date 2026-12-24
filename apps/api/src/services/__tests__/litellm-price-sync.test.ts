@@ -4,6 +4,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  filterOutUnitPricedModels,
   getUsdToCnyRate,
   mapLiteLLMEntry,
   resetFxRateCacheForTests,
@@ -154,6 +155,23 @@ describe('litellm-price-sync — mapLiteLLMEntry', () => {
       expect(getUsdToCnyRate()).toBe(7.2)
       delete process.env[RATE_ENV]
       expect(getUsdToCnyRate()).toBe(7.2)
+    })
+  })
+
+  describe('按单位计费模型冲突过滤', () => {
+    it('已被 per_call/per_image/per_video 接管的模型不再写入 token 定价', () => {
+      const mapped = [
+        { modelId: 'gpt-4o-mini-tts', inputTokenPrice: 0.4, outputTokenPrice: 6.6 },
+        { modelId: 'gpt-4o', inputTokenPrice: 1.8, outputTokenPrice: 7.2 },
+      ]
+      expect(filterOutUnitPricedModels(mapped, ['GPT-4O-MINI-TTS'])).toEqual([
+        { modelId: 'gpt-4o', inputTokenPrice: 1.8, outputTokenPrice: 7.2 },
+      ])
+    })
+
+    it('没有按单位计费模型时保持原列表不变', () => {
+      const mapped = [{ modelId: 'gpt-4o', inputTokenPrice: 1.8, outputTokenPrice: 7.2 }]
+      expect(filterOutUnitPricedModels(mapped, [])).toEqual(mapped)
     })
   })
 
