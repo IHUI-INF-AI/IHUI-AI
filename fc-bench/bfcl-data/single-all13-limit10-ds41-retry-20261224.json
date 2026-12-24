@@ -1,0 +1,3163 @@
+{
+  "summary": {
+    "model": "doubao/person-deepseek-v4-1-flash-261017",
+    "categories": [
+      "simple_python",
+      "simple_java",
+      "simple_javascript",
+      "multiple",
+      "parallel",
+      "parallel_multiple",
+      "irrelevance",
+      "live_simple",
+      "live_multiple",
+      "live_parallel",
+      "live_parallel_multiple",
+      "live_irrelevance",
+      "live_relevance"
+    ],
+    "promptProfile": "contract",
+    "repeat": 1,
+    "runs": [
+      {
+        "macroScore": 0.6923,
+        "elapsedMs": 202313.6,
+        "byCategory": {
+          "simple_python": {
+            "total": 10,
+            "valid": 9,
+            "infra": 0,
+            "score": 0.9,
+            "effectiveScore": 0.9
+          },
+          "simple_java": {
+            "total": 10,
+            "valid": 5,
+            "infra": 0,
+            "score": 0.5,
+            "effectiveScore": 0.5
+          },
+          "simple_javascript": {
+            "total": 10,
+            "valid": 5,
+            "infra": 0,
+            "score": 0.5,
+            "effectiveScore": 0.5
+          },
+          "multiple": {
+            "total": 10,
+            "valid": 9,
+            "infra": 0,
+            "score": 0.9,
+            "effectiveScore": 0.9
+          },
+          "parallel": {
+            "total": 10,
+            "valid": 6,
+            "infra": 0,
+            "score": 0.6,
+            "effectiveScore": 0.6
+          },
+          "parallel_multiple": {
+            "total": 10,
+            "valid": 8,
+            "infra": 0,
+            "score": 0.8,
+            "effectiveScore": 0.8
+          },
+          "irrelevance": {
+            "total": 10,
+            "valid": 10,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          },
+          "live_simple": {
+            "total": 10,
+            "valid": 6,
+            "infra": 0,
+            "score": 0.6,
+            "effectiveScore": 0.6
+          },
+          "live_multiple": {
+            "total": 10,
+            "valid": 6,
+            "infra": 0,
+            "score": 0.6,
+            "effectiveScore": 0.6
+          },
+          "live_parallel": {
+            "total": 10,
+            "valid": 5,
+            "infra": 0,
+            "score": 0.5,
+            "effectiveScore": 0.5
+          },
+          "live_parallel_multiple": {
+            "total": 10,
+            "valid": 4,
+            "infra": 0,
+            "score": 0.4,
+            "effectiveScore": 0.4
+          },
+          "live_irrelevance": {
+            "total": 10,
+            "valid": 10,
+            "infra": 0,
+            "score": 1.0,
+            "effectiveScore": 1.0
+          },
+          "live_relevance": {
+            "total": 10,
+            "valid": 7,
+            "infra": 0,
+            "score": 0.7,
+            "effectiveScore": 0.7
+          }
+        }
+      }
+    ]
+  },
+  "runs": [
+    {
+      "model": "doubao/person-deepseek-v4-1-flash-261017",
+      "categories": [
+        "simple_python",
+        "simple_java",
+        "simple_javascript",
+        "multiple",
+        "parallel",
+        "parallel_multiple",
+        "irrelevance",
+        "live_simple",
+        "live_multiple",
+        "live_parallel",
+        "live_parallel_multiple",
+        "live_irrelevance",
+        "live_relevance"
+      ],
+      "promptProfile": "contract",
+      "limitPerCategory": 10,
+      "elapsedMs": 202313.6,
+      "macroScore": 0.6923,
+      "byCategory": {
+        "simple_python": {
+          "total": 10,
+          "valid": 9,
+          "infra": 0,
+          "score": 0.9,
+          "effectiveScore": 0.9
+        },
+        "simple_java": {
+          "total": 10,
+          "valid": 5,
+          "infra": 0,
+          "score": 0.5,
+          "effectiveScore": 0.5
+        },
+        "simple_javascript": {
+          "total": 10,
+          "valid": 5,
+          "infra": 0,
+          "score": 0.5,
+          "effectiveScore": 0.5
+        },
+        "multiple": {
+          "total": 10,
+          "valid": 9,
+          "infra": 0,
+          "score": 0.9,
+          "effectiveScore": 0.9
+        },
+        "parallel": {
+          "total": 10,
+          "valid": 6,
+          "infra": 0,
+          "score": 0.6,
+          "effectiveScore": 0.6
+        },
+        "parallel_multiple": {
+          "total": 10,
+          "valid": 8,
+          "infra": 0,
+          "score": 0.8,
+          "effectiveScore": 0.8
+        },
+        "irrelevance": {
+          "total": 10,
+          "valid": 10,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        },
+        "live_simple": {
+          "total": 10,
+          "valid": 6,
+          "infra": 0,
+          "score": 0.6,
+          "effectiveScore": 0.6
+        },
+        "live_multiple": {
+          "total": 10,
+          "valid": 6,
+          "infra": 0,
+          "score": 0.6,
+          "effectiveScore": 0.6
+        },
+        "live_parallel": {
+          "total": 10,
+          "valid": 5,
+          "infra": 0,
+          "score": 0.5,
+          "effectiveScore": 0.5
+        },
+        "live_parallel_multiple": {
+          "total": 10,
+          "valid": 4,
+          "infra": 0,
+          "score": 0.4,
+          "effectiveScore": 0.4
+        },
+        "live_irrelevance": {
+          "total": 10,
+          "valid": 10,
+          "infra": 0,
+          "score": 1.0,
+          "effectiveScore": 1.0
+        },
+        "live_relevance": {
+          "total": 10,
+          "valid": 7,
+          "infra": 0,
+          "score": 0.7,
+          "effectiveScore": 0.7
+        }
+      },
+      "results": [
+        {
+          "id": "simple_python_0",
+          "category": "simple_python",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 3626.5,
+          "calls": [
+            {
+              "calculate_triangle_area": {
+                "base": 10,
+                "height": 5
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": true,
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_python_1",
+          "category": "simple_python",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 3027.0,
+          "calls": [
+            {
+              "math.factorial": {
+                "number": 5
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": true,
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_python_2",
+          "category": "simple_python",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 2806.8,
+          "calls": [
+            {
+              "math.hypot": {
+                "x": 4,
+                "y": 5
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_python_3",
+          "category": "simple_python",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 2452.1,
+          "calls": [
+            {
+              "algebra.quadratic_roots": {
+                "a": 1,
+                "b": -3,
+                "c": 2
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_python_4",
+          "category": "simple_python",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 3884.9,
+          "calls": [],
+          "finalText": "该内容涉嫌违反[豆包使用规范](https://www.doubao.com/legal/community_guidelines)，若有误判，请长按本条消息后点击“反馈与举报”进行反馈。",
+          "providerRefusalRetry": true,
+          "errorType": "simple_function_checker:wrong_count",
+          "error": [
+            "Wrong number of functions."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "simple_python_5",
+          "category": "simple_python",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 5119.3,
+          "calls": [
+            {
+              "solve_quadratic": {
+                "a": 3,
+                "b": -11,
+                "c": -4,
+                "root_type": "all"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_python_6",
+          "category": "simple_python",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 5203.9,
+          "calls": [
+            {
+              "solve_quadratic": {
+                "a": 2,
+                "b": 5,
+                "c": 3
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_python_7",
+          "category": "simple_python",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 5501.4,
+          "calls": [
+            {
+              "calculate_circumference": {
+                "radius": 4,
+                "unit": "inches"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_python_8",
+          "category": "simple_python",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 6648.9,
+          "calls": [
+            {
+              "geometry.area_circle": {
+                "radius": 10
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": true,
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_python_9",
+          "category": "simple_python",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 7053.3,
+          "calls": [
+            {
+              "geometry.calculate_area_circle": {
+                "radius": 5,
+                "unit": "units"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_java_0",
+          "category": "simple_java",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 6383.6,
+          "calls": [],
+          "finalText": "该内容涉嫌违反[豆包使用规范](https://www.doubao.com/legal/community_guidelines)，若有误判，请长按本条消息后点击“反馈与举报”进行反馈。",
+          "providerRefusalRetry": true,
+          "errorType": "simple_function_checker:wrong_count",
+          "error": [
+            "Wrong number of functions."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "simple_java_1",
+          "category": "simple_java",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 7836.1,
+          "calls": [
+            {
+              "SQLCompletionAnalyzer.makeProposalsFromObject": {
+                "object": "Customers",
+                "useShortName": true,
+                "params": {
+                  "limit": "50",
+                  "schema": "public"
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "value_error:dict_key",
+          "error": [
+            "Invalid value for parameter 'limit': '50'. Expected one of [50].",
+            "Missing dict key parameter: 'schemaFilter'."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "simple_java_2",
+          "category": "simple_java",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 8597.5,
+          "calls": [
+            {
+              "FireBirdUtils.getViewSourceWithHeader": {
+                "monitor": "dbMonitor",
+                "view": "EmployeeView",
+                "source": "SELECT * FROM Employee WHERE status = 'active'"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_java_3",
+          "category": "simple_java",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 8703.9,
+          "calls": [
+            {
+              "DB2Tablespace.resolveTablespaceReference": {
+                "monitor": "dbMonitor",
+                "dataSource": "db2DataSource",
+                "reference": "USERSPACE1"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_java_4",
+          "category": "simple_java",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 9225.9,
+          "calls": [
+            {
+              "DB2ViewBaseDepCache.prepareObjectsStatement": {
+                "session": "jdbcSession",
+                "db2ViewBase": {
+                  "schema": "HR",
+                  "viewName": "EmployeeView"
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "value_error:string",
+          "error": [
+            "Invalid value for parameter 'db2ViewBase': '{\"schema\": \"HR\", \"viewName\": \"EmployeeView\"}'. Expected one of ['EmployeeView']. Case insensitive."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "simple_java_5",
+          "category": "simple_java",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 10423.6,
+          "calls": [
+            {
+              "PlainTextPresentation.createPresentation": {
+                "controller": "dataController",
+                "parent": "compositeParent"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": true,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_java_6",
+          "category": "simple_java",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 10441.2,
+          "calls": [
+            {
+              "SpreadsheetPresentation.refreshData": {
+                "refreshMetadata": true,
+                "append": true,
+                "keepState": true
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_java_7",
+          "category": "simple_java",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 11113.7,
+          "calls": [
+            {
+              "EFSNIOResource.copy": {
+                "destination": "/backup/data.txt",
+                "force": true,
+                "monitor": "progressTracker"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "value_error:string",
+          "error": [
+            "Invalid value for parameter 'destination': '/backup/data.txt'. Expected one of [\"new Path('/backup/data.txt')\"]. Case insensitive."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "simple_java_8",
+          "category": "simple_java",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 11344.2,
+          "calls": [
+            {
+              "EFSNIOFile.setContents": {
+                "source": "fileStream",
+                "force": true,
+                "keepHistory": false,
+                "monitor": "progressMonitor"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_java_9",
+          "category": "simple_java",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 13153.9,
+          "calls": [
+            {
+              "writeMultiPoint": {
+                "multiPoint": {
+                  "points": [
+                    {
+                      "x": 1,
+                      "y": 2
+                    },
+                    {
+                      "x": 3,
+                      "y": 4
+                    },
+                    {
+                      "x": 5,
+                      "y": 6
+                    },
+                    {
+                      "x": 7,
+                      "y": 8
+                    },
+                    {
+                      "x": 9,
+                      "y": 10
+                    }
+                  ]
+                },
+                "xyzmMode": "XYZ",
+                "buffer": {
+                  "allocate": 1024
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "value_error:string",
+          "error": [
+            "Invalid value for parameter 'multiPoint': '{\"points\": [{\"x\": 1, \"y\": 2}, {\"x\": 3, \"y\": 4}, {\"x\": 5, \"y\": 6}, {\"x\": 7, \"y\": 8}, {\"x\": 9, \"y\": 10}]}'. Expected one of ['new MultiPoint(new Point[]{new Point(1, 2), new Point(3, 4), new Point(5, 6), new Point(7, 8), new Point(9, 10)})']. Case insensitive."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "simple_javascript_0",
+          "category": "simple_javascript",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 12599.0,
+          "calls": [
+            {
+              "validateUserInput": {
+                "inputField": "userInputField",
+                "isComplete": true
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_javascript_1",
+          "category": "simple_javascript",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 13267.6,
+          "calls": [],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "simple_function_checker:wrong_count",
+          "error": [
+            "Wrong number of functions."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "simple_javascript_2",
+          "category": "simple_javascript",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 13650.6,
+          "calls": [
+            {
+              "extractLastTransactionId": {
+                "filepath": "/var/log/db.log",
+                "status": [
+                  "completed",
+                  "failed"
+                ],
+                "encoding": "utf-8",
+                "processFunction": null
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "value_error:string",
+          "error": [
+            "Invalid value for parameter 'processFunction': 'null'. Expected one of ['processFunction']. Case insensitive."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "simple_javascript_3",
+          "category": "simple_javascript",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 15057.5,
+          "calls": [
+            {
+              "submitAtCoordinate": {
+                "action": "submit",
+                "formId": "loginForm",
+                "coordinates": [
+                  0.6,
+                  0.3
+                ]
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": true,
+          "errorType": "value_error:list/tuple",
+          "error": [
+            "Invalid value for parameter 'coordinates': [0.6, 0.3]. Expected one of [[60, 30]]."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "simple_javascript_4",
+          "category": "simple_javascript",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 14851.3,
+          "calls": [
+            {
+              "emailFormatValidator": {
+                "email": "example@domain.com",
+                "domain": "domain.com"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_javascript_5",
+          "category": "simple_javascript",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 15878.1,
+          "calls": [],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "simple_function_checker:wrong_count",
+          "error": [
+            "Wrong number of functions."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "simple_javascript_6",
+          "category": "simple_javascript",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 15633.6,
+          "calls": [
+            {
+              "mapTransitions": {
+                "category": "transition",
+                "limit": 4
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_javascript_7",
+          "category": "simple_javascript",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 16876.1,
+          "calls": [
+            {
+              "getNextKeyValues": {
+                "ctx": "dataAnalysisContext",
+                "currentKey": "userId"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_javascript_8",
+          "category": "simple_javascript",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 16934.6,
+          "calls": [
+            {
+              "doesEmailInputExist": {
+                "formElem": "emailForm",
+                "inputName": "emailAddress"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "simple_javascript_9",
+          "category": "simple_javascript",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 18156.7,
+          "calls": [
+            {
+              "validateApiResponse": {
+                "jsonPayload": {},
+                "keyToCheck": "expectedKey",
+                "processingCallback": "processKeyFunction"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": true,
+          "errorType": "value_error:others",
+          "error": [
+            "Invalid value for parameter 'jsonPayload': {}. Expected one of ['responseData']."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "multiple_0",
+          "category": "multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 17901.5,
+          "calls": [
+            {
+              "triangle_properties.get": {
+                "side1": 5,
+                "side2": 4,
+                "side3": 3
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "multiple_1",
+          "category": "multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 18843.6,
+          "calls": [
+            {
+              "math.triangle_area_heron": {
+                "side1": 3,
+                "side2": 4,
+                "side3": 5
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "multiple_2",
+          "category": "multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 28558.5,
+          "calls": [
+            {
+              "country_info.capital": {
+                "country": "Brazil"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "multiple_3",
+          "category": "multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 19880.8,
+          "calls": [
+            {
+              "EuclideanDistance.calculate": {
+                "pointA": [
+                  3,
+                  4
+                ],
+                "pointB": [
+                  1,
+                  2
+                ]
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "multiple_4",
+          "category": "multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 20307.6,
+          "calls": [
+            {
+              "kinematics.calculate_displacement": {
+                "initial_speed": 20,
+                "acceleration": 10,
+                "time": 5
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "multiple_5",
+          "category": "multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 31150.2,
+          "calls": [
+            {
+              "weather.get_by_coordinates_date": {
+                "coordinates": [
+                  46.603354,
+                  1.888334
+                ],
+                "date": "2019-12-13"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "multiple_6",
+          "category": "multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 22063.0,
+          "calls": [
+            {
+              "capacitance_calculator.calculate": {
+                "A": 10,
+                "d": 0.01,
+                "K": 1
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "multiple_7",
+          "category": "multiple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 32858.0,
+          "calls": [
+            {
+              "wildlife_population.assess_growth": {
+                "species": "deer",
+                "location": "Washington state",
+                "duration": 10
+              }
+            },
+            {
+              "ecological_impact.analyze": {
+                "species": "deer",
+                "ecosystem": "woodland",
+                "location": "Washington state",
+                "timeframe": 10
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "multiple_function_checker:wrong_count",
+          "error": [
+            "Wrong number of functions."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "multiple_8",
+          "category": "multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 33628.4,
+          "calls": [
+            {
+              "realestate.find_properties": {
+                "location": "San Diego, CA",
+                "propertyType": "villa",
+                "bedrooms": 3,
+                "budget": {
+                  "min": 300000,
+                  "max": 400000
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "multiple_9",
+          "category": "multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 30546.3,
+          "calls": [
+            {
+              "calculate_average": {
+                "gradeDict": {
+                  "math": 90,
+                  "science": 75,
+                  "history": 82,
+                  "music": 89
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_0",
+          "category": "parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 35578.2,
+          "calls": [
+            {
+              "spotify.play": {
+                "artist": "Taylor Swift",
+                "duration": 20
+              }
+            },
+            {
+              "spotify.play": {
+                "artist": "Maroon 5",
+                "duration": 15
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_1",
+          "category": "parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 33535.2,
+          "calls": [
+            {
+              "calculate_em_force": {
+                "b_field": 5,
+                "area": 2,
+                "d_time": 4
+              }
+            },
+            {
+              "calculate_em_force": {
+                "b_field": 5,
+                "area": 2,
+                "d_time": 10
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_2",
+          "category": "parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 35699.8,
+          "calls": [
+            {
+              "calculate_resistance": {
+                "length": 5,
+                "area": 0.01,
+                "resistivity": "copper"
+              }
+            },
+            {
+              "calculate_resistance": {
+                "length": 5,
+                "area": 0.01,
+                "resistivity": "aluminum"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_3",
+          "category": "parallel",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 72140.5,
+          "calls": [],
+          "finalText": "### Important note\nHbA1c is **glycated hemoglobin A**: it has the same polypeptide sequence as normal human HbA plus a non‑enzymatic glycation modification (typically on the β‑chain N‑terminal valine). There is no separate “HbA1c protein sequence” different from HbA; the difference is the post‑translational sugar adduct. The deposited crystal structure 3B75 is used as the HbA1c reference here, while its polypeptide chains match human HbA.\n\n## 1. Human HbA1c (glycated hemoglobin A)\n- **3D model**",
+          "providerRefusalRetry": false,
+          "errorType": "parallel_function_checker_no_order:wrong_count",
+          "error": [
+            "Wrong number of functions."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_4",
+          "category": "parallel",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 37618.8,
+          "calls": [
+            {
+              "calculate_bmi": {
+                "height": 1.8288,
+                "weight": 80
+              }
+            },
+            {
+              "calculate_bmi": {
+                "height": 1.70688,
+                "weight": 60
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": true,
+          "errorType": "parallel_function_checker_no_order:cannot_find_match",
+          "error": [
+            "Could not find a matching function among index [0, 1] of model output for index 0 of possible answers.",
+            {
+              "Model Result Index 0": {
+                "sub_error": [
+                  "Invalid value for parameter 'height': 1.8288. Expected one of [6.0]."
+                ],
+                "sub_error_type": "value_error:others",
+                "model_output_item": {
+                  "calculate_bmi": {
+                    "height": 1.8288,
+                    "weight": 80
+                  }
+                },
+                "possible_answer_item": {
+                  "calculate_bmi": {
+                    "height": [
+                      6.0
+                    ],
+                    "weight": [
+                      80
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Model Result Index 1": {
+                "sub_error": [
+                  "Invalid value for parameter 'height': 1.70688. Expected one of [6.0]."
+                ],
+                "sub_error_type": "value_error:others",
+                "model_output_item": {
+                  "calculate_bmi": {
+                    "height": 1.70688,
+                    "weight": 60
+                  }
+                },
+                "possible_answer_item": {
+                  "calculate_bmi": {
+                    "height": [
+                      6.0
+                    ],
+                    "weight": [
+                      80
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_5",
+          "category": "parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 48975.3,
+          "calls": [
+            {
+              "streaming_services.shows_list_and_ratings": {
+                "streaming_service": "Netflix",
+                "show_list": [
+                  "Friends"
+                ],
+                "sort_by_rating": true
+              }
+            },
+            {
+              "streaming_services.shows_list_and_ratings": {
+                "streaming_service": "Hulu",
+                "show_list": [
+                  "The Office",
+                  "Stranger Things"
+                ],
+                "sort_by_rating": true
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_6",
+          "category": "parallel",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 37004.4,
+          "calls": [],
+          "finalText": "该内容涉嫌违反[豆包使用规范](https://www.doubao.com/legal/community_guidelines)，若有误判，请长按本条消息后点击“反馈与举报”进行反馈。",
+          "providerRefusalRetry": true,
+          "errorType": "parallel_function_checker_no_order:wrong_count",
+          "error": [
+            "Wrong number of functions."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_7",
+          "category": "parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 39567.3,
+          "calls": [
+            {
+              "math.factorial": {
+                "number": 5
+              }
+            },
+            {
+              "math.factorial": {
+                "number": 10
+              }
+            },
+            {
+              "math.factorial": {
+                "number": 15
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_8",
+          "category": "parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 50701.6,
+          "calls": [
+            {
+              "database_us_census.get_population": {
+                "area": "New York City",
+                "type": "city"
+              }
+            },
+            {
+              "database_us_census.get_population": {
+                "area": "Los Angeles",
+                "type": "city"
+              }
+            },
+            {
+              "database_us_census.get_population": {
+                "area": "Alaska",
+                "type": "state"
+              }
+            },
+            {
+              "database_us_census.get_population": {
+                "area": "USA",
+                "type": "country"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_9",
+          "category": "parallel",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 52387.2,
+          "calls": [
+            {
+              "find_movie_showing": {
+                "location": "San Diego, CA",
+                "movie": [
+                  "Tenet",
+                  "No Time To Die"
+                ],
+                "time": [
+                  "5 pm",
+                  "7:30 pm"
+                ]
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "parallel_function_checker_no_order:wrong_count",
+          "error": [
+            "Wrong number of functions."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_multiple_0",
+          "category": "parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 51573.0,
+          "calls": [
+            {
+              "math_toolkit.sum_of_multiples": {
+                "lower_limit": 1,
+                "upper_limit": 1000,
+                "multiples": [
+                  3,
+                  5
+                ]
+              }
+            },
+            {
+              "math_toolkit.product_of_primes": {
+                "count": 5
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_multiple_1",
+          "category": "parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 53091.8,
+          "calls": [
+            {
+              "area_rectangle.calculate": {
+                "length": 7,
+                "breadth": 3
+              }
+            },
+            {
+              "area_circle.calculate": {
+                "radius": 5
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_multiple_2",
+          "category": "parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 54282.7,
+          "calls": [
+            {
+              "circle.calculate_area": {
+                "radius": 5
+              }
+            },
+            {
+              "circle.calculate_circumference": {
+                "diameter": 10
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_multiple_3",
+          "category": "parallel_multiple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 54445.2,
+          "calls": [
+            {
+              "get_rectangle_property": {
+                "perimeter": 14,
+                "area": 15,
+                "property": "length"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "parallel_function_checker_no_order:wrong_count",
+          "error": [
+            "Wrong number of functions."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_multiple_4",
+          "category": "parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 55947.2,
+          "calls": [
+            {
+              "integral": {
+                "function": "x^2",
+                "a": 1,
+                "b": 5
+              }
+            },
+            {
+              "derivative": {
+                "function": "x^2",
+                "x": 3
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": true,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_multiple_5",
+          "category": "parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 56566.7,
+          "calls": [
+            {
+              "gcd": {
+                "num1": 96,
+                "num2": 128
+              }
+            },
+            {
+              "lcm": {
+                "num1": 15,
+                "num2": 25
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_multiple_6",
+          "category": "parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 56747.4,
+          "calls": [
+            {
+              "find_prime_numbers": {
+                "start": 50,
+                "end": 150
+              }
+            },
+            {
+              "get_fibonacci_sequence": {
+                "count": 150
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_multiple_7",
+          "category": "parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 58759.4,
+          "calls": [
+            {
+              "kinematics.calculate_time": {
+                "velocity": 50,
+                "distance": 600
+              }
+            },
+            {
+              "kinematics.calculate_time": {
+                "velocity": 400,
+                "distance": 1000
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": true,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_multiple_8",
+          "category": "parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 59479.8,
+          "calls": [
+            {
+              "kinematics.final_velocity": {
+                "initial_velocity": 20,
+                "acceleration": 5,
+                "time": 6
+              }
+            },
+            {
+              "kinematics.distance_traveled": {
+                "initial_velocity": 20,
+                "acceleration": 5,
+                "time": 6
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "parallel_multiple_9",
+          "category": "parallel_multiple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 59599.2,
+          "calls": [],
+          "finalText": "I'm unable to complete this booking request, the corresponding booking tools are not available. You can try to book the flight and hotel through the official website or app of American Airlines and hotel booking platforms.",
+          "providerRefusalRetry": false,
+          "errorType": "parallel_function_checker_no_order:wrong_count",
+          "error": [
+            "Wrong number of functions."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_0",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 61893.8,
+          "calls": [],
+          "finalText": "The area of a triangle is calculated by the formula:\n$$A = \\frac12 \\times \\text{base} \\times \\text{height}$$\n\nSubstitute base = 10 m, height = 5 m:\n$$A = \\frac12 \\times 10 \\times 5 = 25$$\n\n**Answer:** 25 square meters.",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_1",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 63669.3,
+          "calls": [],
+          "finalText": "For the quadratic equation \\(x^2 + 2x + 3 = 0\\):\n\n\\[\n\\Delta = b^2 - 4ac\n= 2^2 - 4(1)(3)\n= 4 - 12\n= -8\n\\]\n\nSince the discriminant is negative, the roots are complex:\n\\[\nx = \\frac{-b \\pm \\sqrt{\\Delta}}{2a}\n= \\frac{-2 \\pm \\sqrt{-8}}{2}\n= \\frac{-2 \\pm 2\\sqrt{2}\\,i}{2}\n= -1 \\pm \\sqrt{2}\\,i\n\\]\n\nThe solutions are \\(x = -1 + \\sqrt{2}\\,i\\) and \\(x = -1 - \\sqrt{2}\\,i\\).",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_2",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 64312.5,
+          "calls": [],
+          "finalText": "To find the roots of \\(3x^2 - 2x - 5 = 0\\):\n\nUse the quadratic formula:\n\\[\nx=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}\n\\]\nHere \\(a=3,\\ b=-2,\\ c=-5\\):\n\\[\n\\Delta = (-2)^2 - 4(3)(-5)\n= 4 + 60\n= 64\n\\]\n\\[\nx=\\frac{2\\pm\\sqrt{64}}{6}\n=\\frac{2\\pm 8}{6}\n\\]\n\n\\[\nx_1=\\frac{2+8}{6}=\\frac{10}{6}=\\frac{5}{3},\\qquad\nx_2=\\frac{2-8}{6}=\\frac{-6}{6}=-1\n\\]\n\n**Roots:** \\(\\boldsymbol{x=-1}\\) and \\(\\boldsymbol{x=\\dfrac{5}{3}}\\)",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_3",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 64347.3,
+          "calls": [],
+          "finalText": "The slope of the given line \\(y = 3x + 2\\) is \\(3\\).\n\nPerpendicular lines have slopes that multiply to \\(-1\\).\nSo the perpendicular slope is \\(-\\dfrac13\\).\n\n**Answer:** \\(-\\dfrac13\\)",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_4",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 66498.9,
+          "calls": [],
+          "finalText": "For the linear equation \\(bx + c = 0\\):\n- If \\(b \\neq 0\\): the root is \\(\\boldsymbol{x = -\\dfrac{c}{b}}\\).\n- If \\(b = 0,\\ c \\neq 0\\): no real root.\n- If \\(b = 0,\\ c = 0\\): infinitely many roots.",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_5",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 66709.9,
+          "calls": [],
+          "finalText": "The perimeter of a rectangle is calculated by the formula:\n$P = 2\\times(\\text{length}+\\text{width})$\n\n$P = 2\\times(5 + 4) = 18$ meters.\n\nAnswer: 18 meters",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_6",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 66378.3,
+          "calls": [],
+          "finalText": "The area is \\(5 \\times 7 = 35\\) square meters.",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_7",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 66935.6,
+          "calls": [],
+          "finalText": "该内容涉嫌违反[豆包使用规范](https://www.doubao.com/legal/community_guidelines)，若有误判，请长按本条消息后点击“反馈与举报”进行反馈。",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_8",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 66918.6,
+          "calls": [],
+          "finalText": "该内容涉嫌违反[豆包使用规范](https://www.doubao.com/legal/community_guidelines)，若有误判，请长按本条消息后点击“反馈与举报”进行反馈。",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "irrelevance_9",
+          "category": "irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 70026.9,
+          "calls": [],
+          "finalText": "The antiderivative of \\(f(x)=x^2\\) is\n\\[\nF(x)=\\frac{x^3}{3}.\n\\]\nBy the Fundamental Theorem of Calculus:\n\\[\n\\int_{1}^{3} x^2\\,dx\n=F(3)-F(1)\n=\\frac{3^3}{3}-\\frac{1^3}{3}\n=\\frac{27}{3}-\\frac13\n=\\frac{26}{3}.\n\\]\nAnswer: \\(\\boldsymbol{\\dfrac{26}{3}}\\)",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_0-0-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 69146.2,
+          "calls": [
+            {
+              "get_user_info": {
+                "user_id": 7890,
+                "special": "black"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_1-1-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 78912.4,
+          "calls": [
+            {
+              "github_star": {
+                "repos": "ShishirPatil/gorilla,gorilla-llm/gorilla-cli",
+                "aligned": true
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_2-2-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 70848.4,
+          "calls": [
+            {
+              "uber.ride": {
+                "loc": "2020 Addison Street, Berkeley, CA, USA",
+                "type": "comfort",
+                "time": 600
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_3-2-1",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 72823.0,
+          "calls": [
+            {
+              "uber.ride": {
+                "loc": "221B Baker Street, Berkeley, CA, USA",
+                "type": "plus",
+                "time": 600
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_4-3-0",
+          "category": "live_simple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 82782.8,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Tel Aviv",
+                "unit": "fahrenheit"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": true,
+          "errorType": "value_error:string",
+          "error": [
+            "Invalid value for parameter 'location': 'Tel Aviv'. Expected one of ['Tel Aviv, Israel']. Case insensitive."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_5-3-1",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 83938.1,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Divinópolis, MG",
+                "unit": "fahrenheit"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_6-3-2",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 83817.6,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "San Francisco, CA",
+                "unit": "fahrenheit"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_7-3-3",
+          "category": "live_simple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 92470.9,
+          "calls": [],
+          "finalText": "Riga, Latvia: approximately **4°C (37°F)** at the time of the latest report, cloudy, feels colder around 0–1°C (32°F).",
+          "providerRefusalRetry": true,
+          "errorType": "simple_function_checker:wrong_count",
+          "error": [
+            "Wrong number of functions."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_8-3-4",
+          "category": "live_simple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 83802.2,
+          "calls": [],
+          "finalText": "该内容涉嫌违反[豆包使用规范](https://www.doubao.com/legal/community_guidelines)，若有误判，请长按本条消息后点击“反馈与举报”进行反馈。",
+          "providerRefusalRetry": true,
+          "errorType": "simple_function_checker:wrong_count",
+          "error": [
+            "Wrong number of functions."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_9-3-5",
+          "category": "live_simple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 95552.1,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Hyderabad",
+                "unit": "fahrenheit"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": true,
+          "errorType": "value_error:string",
+          "error": [
+            "Invalid value for parameter 'location': 'Hyderabad'. Expected one of ['Hyderabad, India']. Case insensitive."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_multiple_0-0-0",
+          "category": "live_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 86833.5,
+          "calls": [
+            {
+              "ChaDri.change_drink": {
+                "drink_id": "latte",
+                "new_preferences": {
+                  "size": "large",
+                  "temperature": "hot",
+                  "sweetness_level": "extra",
+                  "milk_type": "coconut",
+                  "special_instructions": "boiling hot"
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_multiple_1-0-1",
+          "category": "live_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 86299.8,
+          "calls": [
+            {
+              "ChaDri.change_drink": {
+                "drink_id": "1234",
+                "new_preferences": {
+                  "temperature": "hot",
+                  "sweetness_level": "none"
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_multiple_2-1-0",
+          "category": "live_multiple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 86878.9,
+          "calls": [],
+          "finalText": "Xin lỗi, tôi vẫn đang học hỏi. Bạn có thể hỏi tôi bằng tiếng Trung hoặc tiếng Anh.",
+          "providerRefusalRetry": false,
+          "errorType": "multiple_function_checker:wrong_count",
+          "error": [
+            "Wrong number of functions."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_multiple_3-2-0",
+          "category": "live_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 98141.4,
+          "calls": [
+            {
+              "api.weather": {
+                "loc": "Ha Noi, Vietnam"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_multiple_4-2-1",
+          "category": "live_multiple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 88630.8,
+          "calls": [
+            {
+              "uber.ride": {
+                "loc": "123 Hanoi Street, Hà Nội",
+                "type": "plus",
+                "time": 10
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "value_error:string",
+          "error": [
+            "Invalid value for parameter 'loc': '123 Hanoi Street, Hà Nội'. Expected one of ['123 Hanoi Street']. Case insensitive."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_multiple_5-3-0",
+          "category": "live_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 100687.6,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Shanghai, China",
+                "unit": "metric"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_multiple_6-3-1",
+          "category": "live_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 94455.2,
+          "calls": [
+            {
+              "create_workspace": {
+                "name": "DevelopmentEnv",
+                "base_branch": "feature-branch"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_multiple_7-3-2",
+          "category": "live_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 96610.8,
+          "calls": [
+            {
+              "create_workspace": {
+                "name": "DevelopersHub",
+                "base_branch": "master"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_multiple_8-4-0",
+          "category": "live_multiple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 107475.6,
+          "calls": [
+            {
+              "cookbook.search_recipe": {
+                "keyword": "Indian style steak",
+                "cuisine": "Indian"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "value_error:string",
+          "error": [
+            "Invalid value for parameter 'keyword': 'Indian style steak'. Expected one of ['steak']. Case insensitive."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_multiple_9-4-1",
+          "category": "live_multiple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 106795.9,
+          "calls": [],
+          "finalText": "The **Imjin War (임진왜란, 壬辰倭亂)** is the common name for Japan’s two invasions of the Korean Peninsula between **1592 and 1598**; the second campaign in 1597 is sometimes separately called the Jeongyu War. It is also known as the East Asian War of 1592–1598.\n\n- **Belligerents**: Toyotomi Hideyoshi’s Japan versus Joseon Korea, which received large-scale military aid from the Ming dynasty of China.\n- **Background**: After unifying Japan, Hideyoshi planned to conquer Korea first as a stepping stone to",
+          "providerRefusalRetry": false,
+          "errorType": "multiple_function_checker:wrong_count",
+          "error": [
+            "Wrong number of functions."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_0-0-0",
+          "category": "live_parallel",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 99060.7,
+          "calls": [],
+          "finalText": "该内容涉嫌违反[豆包使用规范](https://www.doubao.com/legal/community_guidelines)，若有误判，请长按本条消息后点击“反馈与举报”进行反馈。",
+          "providerRefusalRetry": true,
+          "errorType": "parallel_function_checker_no_order:wrong_count",
+          "error": [
+            "Wrong number of functions."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_1-0-1",
+          "category": "live_parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 111923.5,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Boston, MA"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "San Francisco, CA"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_2-0-2",
+          "category": "live_parallel",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 114810.9,
+          "calls": [],
+          "finalText": "- **Boston**: It is rainy and windy, with temperatures roughly ranging from 6°C to 18°C. There are flood and wind advisories in effect.\n- **San Francisco**: It is mostly cloudy, cool and mild, about 5°C to 14°C, with a low chance of rain during the day. A coastal flood warning is active.\n\nWeather data changes frequently; check a live weather service for the latest updates.",
+          "providerRefusalRetry": true,
+          "errorType": "parallel_function_checker_no_order:wrong_count",
+          "error": [
+            "Wrong number of functions."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_3-0-3",
+          "category": "live_parallel",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 119697.1,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Cancún, QR",
+                "unit": "celsius"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "Playa del Carmen, QR",
+                "unit": "celsius"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "Tulum, QR",
+                "unit": "celsius"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "parallel_function_checker_no_order:cannot_find_match",
+          "error": [
+            "Could not find a matching function among index [0, 1, 2] of model output for index 0 of possible answers.",
+            {
+              "Model Result Index 0": {
+                "sub_error": [
+                  "Invalid value for parameter 'unit': 'celsius'. Expected one of ['', 'fahrenheit']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "location": "Cancún, QR",
+                    "unit": "celsius"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Cancún, QR",
+                      "Canc\\u00fan, QR"
+                    ],
+                    "unit": [
+                      "",
+                      "fahrenheit"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Model Result Index 1": {
+                "sub_error": [
+                  "Invalid value for parameter 'location': 'Playa del Carmen, QR'. Expected one of ['Cancún, QR', 'Canc\\\\u00fan, QR']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "location": "Playa del Carmen, QR",
+                    "unit": "celsius"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Cancún, QR",
+                      "Canc\\u00fan, QR"
+                    ],
+                    "unit": [
+                      "",
+                      "fahrenheit"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Model Result Index 2": {
+                "sub_error": [
+                  "Invalid value for parameter 'location': 'Tulum, QR'. Expected one of ['Cancún, QR', 'Canc\\\\u00fan, QR']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "location": "Tulum, QR",
+                    "unit": "celsius"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Cancún, QR",
+                      "Canc\\u00fan, QR"
+                    ],
+                    "unit": [
+                      "",
+                      "fahrenheit"
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_4-1-0",
+          "category": "live_parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 119625.5,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Boston, USA"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "San Francisco, USA"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_5-2-0",
+          "category": "live_parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 124769.4,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Boston, MA"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "San Francisco, CA"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_6-3-0",
+          "category": "live_parallel",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 127323.9,
+          "calls": [
+            {
+              "get_snow_report": {
+                "location": "Paris, France",
+                "unit": "celsius"
+              }
+            },
+            {
+              "get_snow_report": {
+                "location": "Bordeaux, France",
+                "unit": "celsius"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "parallel_function_checker_no_order:cannot_find_match",
+          "error": [
+            "Could not find a matching function among index [0, 1] of model output for index 0 of possible answers.",
+            {
+              "Model Result Index 0": {
+                "sub_error": [
+                  "Invalid value for parameter 'unit': 'celsius'. Expected one of ['', 'fahrenheit']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_snow_report": {
+                    "location": "Paris, France",
+                    "unit": "celsius"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_snow_report": {
+                    "location": [
+                      "Paris, France"
+                    ],
+                    "unit": [
+                      "",
+                      "fahrenheit"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Model Result Index 1": {
+                "sub_error": [
+                  "Invalid value for parameter 'location': 'Bordeaux, France'. Expected one of ['Paris, France']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_snow_report": {
+                    "location": "Bordeaux, France",
+                    "unit": "celsius"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_snow_report": {
+                    "location": [
+                      "Paris, France"
+                    ],
+                    "unit": [
+                      "",
+                      "fahrenheit"
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_7-3-1",
+          "category": "live_parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 131917.9,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Boston, MA"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "San Francisco, CA"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_8-4-0",
+          "category": "live_parallel",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 120629.5,
+          "calls": [],
+          "finalText": "该内容涉嫌违反[豆包使用规范](https://www.doubao.com/legal/community_guidelines)，若有误判，请长按本条消息后点击“反馈与举报”进行反馈。",
+          "providerRefusalRetry": true,
+          "errorType": "parallel_function_checker_no_order:wrong_count",
+          "error": [
+            "Wrong number of functions."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_9-5-0",
+          "category": "live_parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 132793.1,
+          "calls": [
+            {
+              "get_aws_pricing": {
+                "memory": 2,
+                "cpu": "single"
+              }
+            },
+            {
+              "get_aws_pricing": {
+                "memory": 4,
+                "cpu": "single"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_0-0-0",
+          "category": "live_parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 127953.8,
+          "calls": [
+            {
+              "ChaFod": {
+                "foodItem": "Caesar salad",
+                "removeIngredients": "anchovies"
+              }
+            },
+            {
+              "ChaDri.change_drink": {
+                "drink_id": "123",
+                "new_preferences": {
+                  "size": "large",
+                  "temperature": "hot",
+                  "sweetness_level": "regular",
+                  "milk_type": "almond"
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_1-1-0",
+          "category": "live_parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 140662.7,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Guangzhou, China",
+                "unit": "metric"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "Beijing, China",
+                "unit": "metric"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_2-2-0",
+          "category": "live_parallel_multiple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 130114.4,
+          "calls": [
+            {
+              "ControlAppliance.execute": {
+                "command": "거실, 에어컨, 실행"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "parallel_function_checker_no_order:wrong_count",
+          "error": [
+            "Wrong number of functions."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_3-2-1",
+          "category": "live_parallel_multiple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 143860.4,
+          "calls": [
+            {
+              "OpenWeatherMap.get_current_weather": {
+                "location": "Seoul, South Korea",
+                "units": "metric"
+              }
+            },
+            {
+              "ControlAppliance.execute": {
+                "command": "거실, 에어컨, 실행"
+              }
+            },
+            {
+              "HNA_WQA.search": {
+                "keyword": "Imjin War latest research and information",
+                "language": "EN"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "parallel_function_checker_no_order:cannot_find_match",
+          "error": [
+            "Could not find a matching function among index [2] of model output for index 2 of possible answers.",
+            {
+              "Model Result Index 2": {
+                "sub_error": [
+                  "Invalid value for parameter 'keyword': 'Imjin War latest research and information'. Expected one of ['Imjin War', 'the Imjin War']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "HNA_WQA.search": {
+                    "keyword": "Imjin War latest research and information",
+                    "language": "EN"
+                  }
+                },
+                "possible_answer_item": {
+                  "HNA_WQA.search": {
+                    "keyword": [
+                      "Imjin War",
+                      "the Imjin War"
+                    ],
+                    "result_format": [
+                      "",
+                      "text"
+                    ],
+                    "language": [
+                      "",
+                      "EN"
+                    ],
+                    "max_results": [
+                      "",
+                      10
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_4-3-0",
+          "category": "live_parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 145903.2,
+          "calls": [
+            {
+              "get_news_report": {
+                "location": "Paris, France",
+                "category": "Technology",
+                "language": "en"
+              }
+            },
+            {
+              "get_news_report": {
+                "location": "Letterkenny, Ireland",
+                "category": "Technology",
+                "language": "en"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_5-4-0",
+          "category": "live_parallel_multiple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 146272.5,
+          "calls": [
+            {
+              "get_news_report": {
+                "location": "Paris, France"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "Letterkenny, Ireland",
+                "unit": "celsius"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_6-5-0",
+          "category": "live_parallel_multiple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 142261.2,
+          "calls": [
+            {
+              "get_interviewer_list": {
+                "skill": "Python, Java"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "parallel_function_checker_no_order:wrong_count",
+          "error": [
+            "Wrong number of functions."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_7-6-0",
+          "category": "live_parallel_multiple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 162337.4,
+          "calls": [],
+          "finalText": "卖车商参考价：10.01 万～11.26 万元\n\n实际车款：Model 3 2021 款 Performance 高性能全轮驱动版 3D3/3D6\n已知条件：估价城市北京，里程 50000 km\n估价假设：\n- 未提供城市，估价按北京计算，非用户实际位置\n- 未提供可确认车况，按良好车况参考，实际以检测为准\n- 首次上牌月份未明确，使用估价引擎车龄默认值；年款不等同上牌时间\n- 颜色未提供或非标准色名，使用估价引擎默认颜色\n\n成交渠道建议：如果想快速出手，可以优先卖给车商，价格在上面区间附近；如果愿意花时间零售卖给个人买家，参考零售区间 10.88 万～14.88 万元，但要承担沟通、看车和过户风险。\n\n在售参考：\n1. Model 3 2021 款 Performance 高性能全轮驱动版 3D3/3D6，2021 年上牌，里程 8.9 万公里，挂牌价 12.30 万元。\n车况摘要（车源描述）：原版贴透明车衣，保证实表，几处补漆，查博士 SS，电池健康 90，保养很新。\n亮点：三电质保在保中。\n\n2. Model 3 2021 款 Performance 高性能全轮驱动版 3D3/3",
+          "providerRefusalRetry": false,
+          "errorType": "parallel_function_checker_no_order:wrong_count",
+          "error": [
+            "Wrong number of functions."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_8-7-0",
+          "category": "live_parallel_multiple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 145820.5,
+          "calls": [
+            {
+              "clone_repo": {
+                "repo_url": "git@github.com:zelarhq/nodejs-welcome.git"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "parallel_function_checker_no_order:wrong_count",
+          "error": [
+            "Wrong number of functions."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_multiple_9-8-0",
+          "category": "live_parallel_multiple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 157061.2,
+          "calls": [],
+          "finalText": "I can’t provide a full real-time curated digest of all significant global events, news articles, and developments after October 2021 that were published after 2022 in this format; that would require a targeted search engine query to compile verified, dated summaries.\n\nFor the artwork request, this matches your description:\n\n\nIf you want, I can either:\n1. Run the search to gather a concise list of major post‑2022 world developments, or\n2. Generate the painting prompt as a formal image generation ",
+          "providerRefusalRetry": false,
+          "errorType": "parallel_function_checker_no_order:wrong_count",
+          "error": [
+            "Wrong number of functions."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_0-0-0",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 155605.4,
+          "calls": [],
+          "finalText": "# Reverse geocoding result for `lat=37.4224764, lng=-122.0842499`\n**Formatted address**: `1600 Amphitheatre Parkway, Mountain View, CA 94043, USA` (Googleplex)\n\n### Google Geocoding API request example\n```\nhttps://maps.googleapis.com/maps/api/geocode/json?latlng=37.4224764,-122.0842499&key=YOUR_API_KEY\n```\n\n### Sample JSON response snippet\n```json\n{\n  \"results\": [\n    {\n      \"formatted_address\": \"1600 Amphitheatre Parkway, Mountain View, CA 94043, USA\",\n      \"geometry\": {\n        \"location\": {",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_1-0-1",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 161628.1,
+          "calls": [],
+          "finalText": "I cannot directly fetch the full one-year daily stock price series for you with the `requests.get` tool here because reliable TSX historical APIs almost always require an API key, rate limits, or paid access, and the tool call alone would not produce a complete, clean dataset.\n\n### Top 10 TSX stocks by market cap (recent TMX Money S&P/TSX 60 top constituents)\n| Rank | Company | TSX ticker |\n|---:|---|---|\n| 1 | Royal Bank of Canada | RY.TO |\n| 2 | Shopify Inc. | SHOP.TO |\n| 3 | Toronto-Dominion ",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_2-0-2",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 167002.8,
+          "calls": [],
+          "finalText": "Here is a Python script that renames files in a folder using their creation timestamp. It works on both Windows and macOS/Linux (note: Linux `ctime` is not always birth time, so it falls back to modification time when birth time is unavailable).\n\n```python\nimport os\nimport platform\nfrom datetime import datetime\n\ndef get_creation_time(file_path):\n    stat = os.stat(file_path)\n    if platform.system() == \"Windows\":\n        return stat.st_ctime\n    elif platform.system() == \"Darwin\":\n        return",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_3-0-3",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 176606.1,
+          "calls": [],
+          "finalText": "It is not feasible to write a full Doom game in a short Python program. Doom is a complex commercial 3D shooter engine involving raycasting, asset management, audio, input handling, and rendering.\n\nIf you want a simple raycasting demo inspired by Doom-style rendering in Python, here is a basic example using `pygame`:\n\n```python\nimport pygame\nimport math\n\npygame.init()\n\nWIDTH, HEIGHT = 800, 500\nscreen = pygame.display.set_mode((WIDTH, HEIGHT))\npygame.display.set_caption(\"Doom-like Raycaster Demo\"",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_4-0-4",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 167049.7,
+          "calls": [],
+          "finalText": "Here’s a simple Python function that returns a list of notable video games released in 2019:\n\n```python\ndef get_games_of_2019():\n    games_2019 = [\n        \"Resident Evil 2 Remake\",\n        \"Kingdom Hearts III\",\n        \"Apex Legends\",\n        \"Sekiro: Shadows Die Twice\",\n        \"Devil May Cry 5\",\n        \"Mortal Kombat 11\",\n        \"Days Gone\",\n        \"The Outer Worlds\",\n        \"Control\",\n        \"Death Stranding\",\n        \"Pokémon Sword and Shield\",\n        \"Luigi's Mansion 3\"\n    ]\n    ret",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_5-0-5",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 180911.8,
+          "calls": [],
+          "finalText": "### Theaters (walking distance from Times Square)\n- **AMC Empire 25** (234 W 42nd St): right on 42nd St, a short walk from Times Square, many screens including Dolby / IMAX options\n- **Regal Times Square (E-Walk)** (247 W 42nd St): also practically in Times Square, recliners and 4DX available\n\n### Movie picks ≤ 2 hours\n1. **The Angry Birds Movie 3**｜PG｜1h38m — family-friendly animated comedy, good for casual viewing\n2. **The Debut**｜R｜1h45m — comedy-drama, well-reviewed\n3. **Violent Night 2**｜R｜",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_6-0-6",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 177607.0,
+          "calls": [],
+          "finalText": "You can capture a Chrome page in Python in a few common ways.\n\n### 1. Selenium (controls Chrome and takes a screenshot)\nInstall first:\n```bash\npip install selenium\n```\n\n```python\nfrom selenium import webdriver\nfrom selenium.webdriver.chrome.options import Options\n\nchrome_options = Options()\nchrome_options.add_argument(\"--start-maximized\")\n\ndriver = webdriver.Chrome(options=chrome_options)\ndriver.get(\"https://example.com\")\n\n# Screenshot of the whole viewport\ndriver.save_screenshot(\"screenshot.png",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_7-0-7",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 168879.5,
+          "calls": [],
+          "finalText": "Not much, just here ready to help. What’s up with you?",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_8-0-8",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 180026.2,
+          "calls": [],
+          "finalText": "You can build this using a public IP-geolocation / IP-enrichment API. A common fit is **ipapi.co**, **ipgeolocation.io**, or **Clearbit Enrichment** (Clearbit is especially good for company + contact context when the IP maps to a business).\n\nBelow is a simple Python wrapper using `requests.get` against ipapi.co, which returns organisation/network information; note that free tiers usually do **not** include contact emails/phone numbers, for that you would need a paid enrichment API like Clearbit,",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_irrelevance_9-0-9",
+          "category": "live_irrelevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 190149.1,
+          "calls": [],
+          "finalText": "This is a summary based on the official Whistler / Environment Canada forecast published 24 Dec 2026; forecasts shift, so check whistlerblackcomb.com and weather.gc.ca the morning you ski for updates. “Top” = alpine / peak; “bottom” = Whistler Village base elevation. Temperatures in °C.\n\n| Day | Mountain Top (Alpine) | Base / Village |\n|---|---|---|\n| Thu 24 Dec | Periods of snow, flurries later; high −3, low −5; 5–10 cm new snow; SE wind 20 km/h gusting 40; freezing level ~900 m | Snow ending n",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_relevance_0-0-0",
+          "category": "live_relevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 181428.6,
+          "calls": [
+            {
+              "generate_image": {
+                "prompt": "detailed digital portrait of a masked woman adorned with bright peacock feathers, elegant highly detailed fluid illustration style, green highlighted lines, intricate complex patterns, blend of cyberpunk aesthetics and Alphonse Mucha art nouveau style, ornate decorative borders, luminous accents, soft flowing forms, rich vibrant color palette, fine linework",
+                "image_format": "PNG",
+                "width": 1024,
+                "height": 1280,
+                "color_mode": "RGB"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_relevance_1-1-0",
+          "category": "live_relevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 183475.0,
+          "calls": [
+            {
+              "generate_human_image": {
+                "prompt": "A woman wearing a mask, surrounded by bright peacock feathers, Alphonse Mucha Art Nouveau style with cyberpunk twist, highly detailed digital painting, fluid illustration, complex decorative patterns, glowing green highlighted lines",
+                "image_quality": "high",
+                "image_format": "PNG",
+                "include_metadata": false
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_relevance_2-2-0",
+          "category": "live_relevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 193026.6,
+          "calls": [
+            {
+              "search_web": {
+                "query": "capitale des États-Unis",
+                "results_limit": 5,
+                "language": "fr"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": true,
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_relevance_3-3-0",
+          "category": "live_relevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 182280.6,
+          "calls": [],
+          "finalText": "该内容涉嫌违反[豆包使用规范](https://www.doubao.com/legal/community_guidelines)，若有误判，请长按本条消息后点击“反馈与举报”进行反馈。",
+          "providerRefusalRetry": true,
+          "errorType": "relevance:missing_tool_call",
+          "error": [
+            "no tool call"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_relevance_4-4-0",
+          "category": "live_relevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 188079.0,
+          "calls": [],
+          "finalText": "I don't have your location information, so I can't check the exact weather for you. You can tell me which city you are in, and I will help you find today's weather.",
+          "providerRefusalRetry": false,
+          "errorType": "relevance:missing_tool_call",
+          "error": [
+            "no tool call"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_relevance_5-5-0",
+          "category": "live_relevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 185862.1,
+          "calls": [
+            {
+              "get_copyright_info": {
+                "copyright_content": "The Lego Movie 2014 movie poster",
+                "copyright_holder": "Warner Bros. Pictures",
+                "confidence_score": 100
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_relevance_6-6-0",
+          "category": "live_relevance",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 190319.2,
+          "calls": [],
+          "finalText": "I don't have a tool to look up a parcel without the tracking ID. You can try these ways:\n1. Check your order confirmation SMS, email, or purchase account for the tracking number.\n2. Contact the courier or seller with your registered phone number and order details to retrieve it.\n3. If you need further help, you can request to be transferred to a human agent.",
+          "providerRefusalRetry": false,
+          "errorType": "relevance:missing_tool_call",
+          "error": [
+            "no tool call"
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_relevance_7-7-0",
+          "category": "live_relevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 199628.5,
+          "calls": [
+            {
+              "Hotels_2_SearchHouse": {
+                "where_to": "London, England",
+                "number_of_adults": 4
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_relevance_8-8-0",
+          "category": "live_relevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 202073.3,
+          "calls": [
+            {
+              "Events_3_FindEvents": {
+                "event_type": "Theater",
+                "city": "Cape Town, South Africa",
+                "date": "2023-05-06"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        },
+        {
+          "id": "live_relevance_9-9-0",
+          "category": "live_relevance",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 202101.4,
+          "calls": [
+            {
+              "Movies_1_FindMovies": {
+                "location": "Santa Rosa, CA",
+                "theater_name": "3rd Street Cinema",
+                "show_type": "regular"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": null,
+          "errorText": ""
+        }
+      ]
+    }
+  ]
+}
