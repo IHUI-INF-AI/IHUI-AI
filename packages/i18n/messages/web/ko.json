@@ -11597,6 +11597,23 @@
       "techInfo": "기술 정보(개발자용)",
       "pageConfigId": "페이지 설정 번호:",
       "pageUrl": "페이지 주소:"
+    },
+    "lessonStudyReportPage": {
+      "course": "과정",
+      "category": "분류",
+      "signups": "신청 인원",
+      "views": "조회수",
+      "completed": "완료",
+      "avgProgress": "평균 진도",
+      "title": "과정 학습 보고서",
+      "subtitle": "과정별 신청·조회·완료 현황 및 평균 진도",
+      "pageSignups": "이 페이지 신청 인원",
+      "pageCompleted": "이 페이지 완료",
+      "pageAvgProgress": "이 페이지 평균 진도",
+      "back": "뒤로",
+      "endpointMissing": "보고서 API가 설정되지 않았습니다",
+      "loadFailed": "과정 학습 보고서를 불러오지 못했습니다",
+      "noData": "데이터 없음"
     }
   },
   "connectors": {

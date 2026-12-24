@@ -11567,6 +11567,23 @@
       "techInfo": "Technical info (for developers)",
       "pageConfigId": "Page configuration ID:",
       "pageUrl": "Page URL:"
+    },
+    "lessonStudyReportPage": {
+      "course": "Course",
+      "category": "Category",
+      "signups": "Signups",
+      "views": "Views",
+      "completed": "Completed",
+      "avgProgress": "Average progress",
+      "title": "Course Learning Report",
+      "subtitle": "Signups, views, completions, and average progress by course",
+      "pageSignups": "Signups on this page",
+      "pageCompleted": "Completed on this page",
+      "pageAvgProgress": "Average progress on this page",
+      "back": "Back",
+      "endpointMissing": "Report endpoint not configured",
+      "loadFailed": "Failed to load course learning report",
+      "noData": "No data"
     }
   },
   "connectors": {
