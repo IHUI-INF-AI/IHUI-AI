@@ -9424,6 +9424,33 @@
       "scopeLocalShort": "僅本機",
       "createdPrefix": " · 建立於 ",
       "keyAria": "刪除 Library Key {id}"
+    },
+    "relayPluginMarket": {
+      "actionFailed": "操作失敗，請稍後重試",
+      "installedNotice": "已安裝 {target}",
+      "uninstalledNotice": "已解除安裝 {name}",
+      "toggleOn": "已啟用 {name}",
+      "toggleOff": "已停用 {name}",
+      "optionsSaved": "已儲存 {name} 設定",
+      "refreshNotice": "已重新整理社群外掛列表（{count} 個）",
+      "title": "外掛市集",
+      "loading": "載入中",
+      "communityCount": "{count} 個社群外掛",
+      "refresh": "重新整理社群列表",
+      "sourceUnavailable": "部分來源暫不可用：GitHub {github}，npm {npm}",
+      "ok": "正常",
+      "failed": "失敗",
+      "searchPlaceholder": "依名稱、描述或關鍵字篩選社群外掛",
+      "search": "搜尋",
+      "specPlaceholder": "github:owner/repo 或 npm:套件名",
+      "installing": "安裝中…",
+      "installFromUrl": "從網址安裝",
+      "install": "安裝",
+      "noMatch": "沒有符合的社群外掛。",
+      "noPlugins": "社群目前還沒有主題標註為 magpie-plugin 的外掛。",
+      "installedTitle": "已安裝外掛（{count}）",
+      "updatedNotice": "已更新 {name}",
+      "emptyInstalled": "外掛目錄裡還沒有已安裝的外掛。"
     }
   },
   "connectors": {

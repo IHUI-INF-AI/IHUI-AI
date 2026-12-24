@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   automationWindow,
+  autoCheckBriefOf,
   clampWithinDays,
   runFinTaxAutomationOnce,
   sortFilingTasksForAutomation,
@@ -85,5 +86,15 @@ describe('报税自动化任务排序', () => {
 describe('报税自动化单一实现', () => {
   it('后台守护与按需接口导出的是同一个函数', () => {
     expect(workerRunFinTaxAutomationOnce).toBe(runFinTaxAutomationOnce)
+  })
+
+  it('自动化结果可读取申报表自动复核摘要', () => {
+    expect(autoCheckBriefOf({ autoCheck: { ok: false, errorCount: 2, warningCount: 1 } })).toEqual({
+      ok: false,
+      errorCount: 2,
+      warningCount: 1,
+    })
+    expect(autoCheckBriefOf({})).toBeNull()
+    expect(autoCheckBriefOf(null)).toBeNull()
   })
 })

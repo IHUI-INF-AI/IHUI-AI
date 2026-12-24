@@ -4,6 +4,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { Store } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
@@ -38,6 +39,7 @@ const FIELD_CLASS =
   'rounded-md border border-line-container bg-surface-inputBg px-2 py-1 text-label text-foreground outline-none focus:outline-none focus:ring-2 focus:ring-line-focus'
 
 export function PluginMarketPanel() {
+  const t = useTranslations('admin.relayPluginMarket')
   const [query, setQuery] = React.useState('')
   const [submitted, setSubmitted] = React.useState('')
   const [spec, setSpec] = React.useState('')
@@ -80,7 +82,7 @@ export function PluginMarketPanel() {
       if (!r.success) throw apiFailureToError(r)
       return true
     } catch (e) {
-      setErr(toFriendlyOr(e, '操作失败，请稍后重试'))
+      setErr(toFriendlyOr(e, t('actionFailed')))
       return false
     } finally {
       setBusy('')
@@ -90,7 +92,7 @@ export function PluginMarketPanel() {
   const install = async (target: string) => {
     const ok = await post(`install:${target}`, 'install', { spec: target })
     if (ok) {
-      setNotice(`已安装 ${target}`)
+      setNotice(t('installedNotice', { target }))
       setSpec('')
       await installed.refetch()
     }
@@ -99,21 +101,21 @@ export function PluginMarketPanel() {
   const uninstall = async (name: string) => {
     const ok = await post(`uninstall:${name}`, 'uninstall', { name })
     if (ok) {
-      setNotice(`已卸载 ${name}`)
+      setNotice(t('uninstalledNotice', { name }))
       await installed.refetch()
     }
   }
 
   const toggle = async (name: string, enabled: boolean) => {
     if (!(await post(`toggle:${name}`, 'toggle', { name, enabled }))) return
-    setNotice(`${enabled ? '已启用' : '已停用'} ${name}`)
+    setNotice(t(enabled ? 'toggleOn' : 'toggleOff', { name }))
     await installed.refetch()
   }
 
   const saveOptions = async (name: string, options: Record<string, unknown>): Promise<boolean> => {
     const ok = await post(`options:${name}`, 'options', { name, options })
     if (!ok) return false
-    setNotice(`已保存 ${name} 配置`)
+    setNotice(t('optionsSaved', { name }))
     await installed.refetch()
     return true
   }
@@ -125,10 +127,10 @@ export function PluginMarketPanel() {
     try {
       const r = await fetchApi<MarketSearchData>(`${BASE}/refresh`, { method: 'POST', body: '{}' })
       if (!r.success) throw apiFailureToError(r)
-      setNotice(`已刷新社区插件列表（${r.data.items.length} 个）`)
+      setNotice(t('refreshNotice', { count: r.data.items.length }))
       await market.refetch()
     } catch (e) {
-      setErr(toFriendlyOr(e, '操作失败，请稍后重试'))
+      setErr(toFriendlyOr(e, t('actionFailed')))
     } finally {
       setBusy('')
     }
@@ -143,9 +145,9 @@ export function PluginMarketPanel() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-body font-medium">
             <Store className="h-4 w-4 text-muted-foreground" aria-hidden />
-            插件市场
+            {t('title')}
             <span className="rounded bg-muted px-2 py-0.5 text-label text-muted-foreground">
-              {market.isLoading ? '加载中' : `${items.length} 个社区插件`}
+              {market.isLoading ? t('loading') : t('communityCount', { count: items.length })}
             </span>
           </div>
           <Button
@@ -154,7 +156,7 @@ export function PluginMarketPanel() {
             onClick={() => void refresh()}
             disabled={busy === 'refresh'}
           >
-            刷新社区列表
+            {t('refresh')}
           </Button>
         </div>
         {err ? <p className="text-label text-destructive">{err}</p> : null}
@@ -164,15 +166,14 @@ export function PluginMarketPanel() {
         ) : null}
         {sources && (!sources.github.ok || !sources.npm.ok) ? (
           <p className="text-label text-muted-foreground">
-            部分来源暂不可用：GitHub {sources.github.ok ? '正常' : (sources.github.error ?? '失败')}
-            ，npm {sources.npm.ok ? '正常' : (sources.npm.error ?? '失败')}
+            {t('sourceUnavailable', { github: sources.github.ok ? t('ok') : (sources.github.error ?? t('failed')), npm: sources.npm.ok ? t('ok') : (sources.npm.error ?? t('failed')) })}
           </p>
         ) : null}
 
         <div className="flex flex-wrap items-center gap-2">
           <input
             type="search"
-            placeholder="按名称、描述或关键词筛选社区插件"
+            placeholder={t('searchPlaceholder')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
@@ -181,14 +182,14 @@ export function PluginMarketPanel() {
             className={`min-w-[220px] flex-1 ${FIELD_CLASS}`}
           />
           <Button size="sm" variant="outline" onClick={() => setSubmitted(query.trim())}>
-            搜索
+            {t('search')}
           </Button>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <input
             type="text"
-            placeholder="github:owner/repo 或 npm:包名"
+            placeholder={t('specPlaceholder')}
             value={spec}
             onChange={(e) => setSpec(e.target.value)}
             className={`min-w-[220px] flex-1 ${FIELD_CLASS}`}
@@ -198,7 +199,7 @@ export function PluginMarketPanel() {
             onClick={() => void install(spec.trim())}
             disabled={!spec.trim() || busy.startsWith('install:')}
           >
-            {busy.startsWith('install:') ? '安装中…' : '从地址安装'}
+            {busy.startsWith('install:') ? t('installing') : t('installFromUrl')}
           </Button>
         </div>
         <div className="space-y-2">
@@ -238,22 +239,22 @@ export function PluginMarketPanel() {
                 onClick={() => void install(item.installSpec)}
                 disabled={busy.startsWith('install:')}
               >
-                {busy === `install:${item.installSpec}` ? '安装中…' : '安装'}
+                {busy === `install:${item.installSpec}` ? t('installing') : t('install')}
               </Button>
             </div>
           ))}
           {!market.isLoading && items.length === 0 ? (
             <p className="text-label text-muted-foreground">
               {submitted
-                ? '没有匹配的社区插件。'
-                : '社区目前还没有主题标注为 magpie-plugin 的插件。'}
+                ? t('noMatch')
+                : t('noPlugins')}
             </p>
           ) : null}
         </div>
 
         <div className="space-y-2 border-t border-line-divider pt-3">
           <div className="text-label font-medium text-muted-foreground">
-            已安装插件（{installed.isLoading ? '加载中' : installedList.length}）
+            {t('installedTitle', { count: installed.isLoading ? t('loading') : installedList.length })}
           </div>
           {installed.error ? (
             <p className="text-label text-destructive">{toUserFriendlyMessage(installed.error)}</p>
@@ -267,14 +268,14 @@ export function PluginMarketPanel() {
               onSaveOptions={saveOptions}
               onUpdate={async (name) => {
                 if (!(await post(`update:${name}`, 'update', { name }))) return
-                setNotice(`已更新 ${name}`)
+                setNotice(t('updatedNotice', { name }))
                 await installed.refetch()
               }}
               onUninstall={uninstall}
             />
           ))}
           {!installed.isLoading && installedList.length === 0 ? (
-            <p className="text-label text-muted-foreground">插件目录里还没有已安装的插件。</p>
+            <p className="text-label text-muted-foreground">{t('emptyInstalled')}</p>
           ) : null}
         </div>
       </CardContent>

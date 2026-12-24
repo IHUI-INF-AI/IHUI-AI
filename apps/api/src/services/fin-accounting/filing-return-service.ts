@@ -23,6 +23,7 @@ import { AppError } from '../../errors/AppError.js'
 import { finClient, finFilingReturn, finFilingTask, type FinFilingReturn } from '@ihui/database'
 import { deriveFilingTask } from './filing-derive-service.js'
 import { materializeLines, templateFor } from './filing-form-templates.js'
+import { autoCheckReturn, type ReturnAutoCheckResult } from './filing-return-auto-check.js'
 
 /** 表型默认映射:税种 → 该税种主表代号与名称(附表由人按需生成) */
 const DEFAULT_FORM: Record<string, { code: string; name: string }> = {
@@ -56,6 +57,27 @@ function num(v: string | null | undefined): number | null {
   if (v === null || v === undefined || v === '') return null
   const n = Number(v)
   return Number.isFinite(n) ? n : null
+}
+
+interface TaskAmounts {
+  taxableBase: string | null
+  taxAmount: string | null
+}
+
+async function loadTaskAmounts(taskId: string): Promise<TaskAmounts | null> {
+  const [row] = await db
+    .select({ taxableBase: finFilingTask.taxableBase, taxAmount: finFilingTask.taxAmount })
+    .from(finFilingTask)
+    .where(eq(finFilingTask.id, taskId))
+    .limit(1)
+  return row ?? null
+}
+
+function errorSummary(result: ReturnAutoCheckResult): string {
+  return result.findings
+    .filter((f) => f.severity === 'error')
+    .map((f) => f.message)
+    .join('；')
 }
 
 function buildPayload(
@@ -144,6 +166,18 @@ export async function generateReturn(params: {
   if (!formCode || !formName) throw new AppError('表代号/表名不能为空', 400, 'FILING_FORM_BAD')
 
   const payload = buildPayload(task, formCode)
+  const checkedPayload = {
+    ...payload,
+    autoCheck: autoCheckReturn({
+      formCode,
+      taxType: task.taxType,
+      period: task.period,
+      taxableBase: task.taxableBase,
+      taxAmount: task.taxAmount,
+      payload: payload as unknown as Record<string, unknown>,
+      task: { taxableBase: task.taxableBase, taxAmount: task.taxAmount },
+    }),
+  }
   const now = new Date()
   /**
    * 表生成成功后把任务推进到 drafted 并绑定草稿。
@@ -178,7 +212,7 @@ export async function generateReturn(params: {
       .update(finFilingReturn)
       .set({
         formName,
-        payload: payload as unknown as Record<string, unknown>,
+        payload: checkedPayload as unknown as Record<string, unknown>,
         taxableBase: task.taxableBase,
         taxAmount: task.taxAmount,
         status: 'draft',
@@ -207,7 +241,7 @@ export async function generateReturn(params: {
       period: task.period,
       formCode,
       formName,
-      payload: payload as unknown as Record<string, unknown>,
+      payload: checkedPayload as unknown as Record<string, unknown>,
       taxableBase: task.taxableBase,
       taxAmount: task.taxAmount,
       status: 'draft',
@@ -262,10 +296,24 @@ export async function patchReturn(params: {
     return merged
   })()
 
+  const taskAmounts = await loadTaskAmounts(row.taskId)
+  const checkedPayload = {
+    ...nextPayload,
+    autoCheck: autoCheckReturn({
+      formCode: row.formCode,
+      taxType: row.taxType,
+      period: row.period,
+      taxableBase: effBase,
+      taxAmount: effTax,
+      payload: nextPayload as unknown as Record<string, unknown>,
+      task: taskAmounts,
+    }),
+  }
+
   const [updated] = await db
     .update(finFilingReturn)
     .set({
-      payload: nextPayload as unknown as Record<string, unknown>,
+      payload: checkedPayload as unknown as Record<string, unknown>,
       taxableBase: effBase,
       taxAmount: effTax,
       ...(params.formName !== undefined ? { formName: params.formName } : {}),
@@ -336,10 +384,33 @@ export async function submitReturn(params: {
     throw new AppError(`当前状态(${row.status})不能提交复核`, 409, 'FILING_RETURN_BAD_STATE')
   }
   const now = new Date()
+  const taskAmounts = await loadTaskAmounts(row.taskId)
+  const autoCheck = autoCheckReturn({
+    formCode: row.formCode,
+    taxType: row.taxType,
+    period: row.period,
+    taxableBase: row.taxableBase,
+    taxAmount: row.taxAmount,
+    payload: row.payload,
+    task: taskAmounts,
+  })
+  const checkedPayload = { ...(row.payload ?? {}), autoCheck }
+  if (!autoCheck.ok) {
+    await db
+      .update(finFilingReturn)
+      .set({ payload: checkedPayload, updatedAt: now })
+      .where(eq(finFilingReturn.id, params.id))
+    throw new AppError(
+      `申报表自动复核未通过：${errorSummary(autoCheck)}`,
+      409,
+      'FILING_RETURN_AUTOCHECK_FAILED',
+    )
+  }
   const [updated] = await db
     .update(finFilingReturn)
     .set({
       status: 'submitted',
+      payload: checkedPayload,
       submittedBy: params.userId ?? row.submittedBy,
       submittedAt: now,
       // 重提时清掉上一轮驳回结论,避免"驳回理由"跟着新稿走
@@ -368,10 +439,33 @@ export async function reviewReturn(params: {
     throw new AppError('驳回必须写理由', 400, 'FILING_RETURN_REMARK_REQUIRED')
   }
   const now = new Date()
+  const taskAmounts = await loadTaskAmounts(row.taskId)
+  const autoCheck = autoCheckReturn({
+    formCode: row.formCode,
+    taxType: row.taxType,
+    period: row.period,
+    taxableBase: row.taxableBase,
+    taxAmount: row.taxAmount,
+    payload: row.payload,
+    task: taskAmounts,
+  })
+  const checkedPayload = { ...(row.payload ?? {}), autoCheck }
+  if (params.approve && !autoCheck.ok) {
+    await db
+      .update(finFilingReturn)
+      .set({ payload: checkedPayload, updatedAt: now })
+      .where(eq(finFilingReturn.id, params.id))
+    throw new AppError(
+      `申报表自动复核未通过：${errorSummary(autoCheck)}`,
+      409,
+      'FILING_RETURN_AUTOCHECK_FAILED',
+    )
+  }
   const [updated] = await db
     .update(finFilingReturn)
     .set({
       status: params.approve ? 'approved' : 'rejected',
+      payload: checkedPayload,
       reviewedBy: params.userId ?? null,
       reviewedAt: now,
       reviewRemark: params.remark?.trim() || null,
@@ -380,6 +474,32 @@ export async function reviewReturn(params: {
     .where(eq(finFilingReturn.id, params.id))
     .returning()
   return updated as FinFilingReturn
+}
+
+/** 按需重跑并落痕自动复核(不改变状态机;已通过/已报送的表只读不改) */
+export async function runReturnAutoCheck(
+  id: string,
+): Promise<ReturnAutoCheckResult & { returnId: string; status: string }> {
+  const row = await getReturn(id)
+  const taskAmounts = await loadTaskAmounts(row.taskId)
+  const autoCheck = autoCheckReturn({
+    formCode: row.formCode,
+    taxType: row.taxType,
+    period: row.period,
+    taxableBase: row.taxableBase,
+    taxAmount: row.taxAmount,
+    payload: row.payload,
+    task: taskAmounts,
+  })
+  if (row.status === 'approved' || row.status === 'filed') {
+    return { ...autoCheck, returnId: row.id, status: row.status }
+  }
+  const checkedPayload = { ...(row.payload ?? {}), autoCheck }
+  await db
+    .update(finFilingReturn)
+    .set({ payload: checkedPayload, updatedAt: new Date() })
+    .where(eq(finFilingReturn.id, row.id))
+  return { ...autoCheck, returnId: row.id, status: row.status }
 }
 
 /** 表级复核看板:各状态计数 + 是否"全部表已批" */
