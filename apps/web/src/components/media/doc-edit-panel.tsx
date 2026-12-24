@@ -41,6 +41,7 @@ import {
   type DocxTableCellBorders,
   type DocxTableCellStyle,
   type DocxTableCellVertical,
+  type DocxTableAlign,
   type DocxTablePatch,
 } from '@/lib/docx-revision'
 
@@ -324,6 +325,8 @@ interface UiTableDraft {
   cellStyles: (DocxTableCellStyle | null)[][]
   colWidths: (number | null)[]
   rowHeights: (number | null)[]
+  tableAlign: DocxTableAlign | null
+  repeatHeader: boolean
 }
 
 function initialTableDraft(table: DocxEditableTable): UiTableDraft {
@@ -338,6 +341,8 @@ function initialTableDraft(table: DocxEditableTable): UiTableDraft {
     ),
     colWidths: Array.from({ length: table.colCount }, (_, col) => table.colWidths[col] ?? null),
     rowHeights: Array.from({ length: table.rowCount }, (_, row) => table.rowHeights[row] ?? null),
+    tableAlign: table.tableAlign,
+    repeatHeader: table.repeatHeader,
   }
 }
 
@@ -614,6 +619,8 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
           cellStyles: cloneTableCellStyles(draft.cellStyles),
           colWidths: [...draft.colWidths],
           rowHeights: [...draft.rowHeights],
+          tableAlign: draft.tableAlign,
+          repeatHeader: draft.repeatHeader,
         }
       : initialTableDraft(table)
   }
@@ -632,6 +639,8 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
             cellStyles: cloneTableCellStyles(existing.cellStyles),
             colWidths: [...existing.colWidths],
             rowHeights: [...existing.rowHeights],
+            tableAlign: existing.tableAlign,
+            repeatHeader: existing.repeatHeader,
           }
         : initialTableDraft(table)
       return { ...prev, [table.sourceIndex]: updater(base) }
@@ -648,6 +657,12 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
 
   const tableRowHeightsOf = (table: DocxEditableTable): (number | null)[] =>
     tableDraftOf(table).rowHeights
+
+  const tableAlignOf = (table: DocxEditableTable): DocxTableAlign | null =>
+    tableDraftOf(table).tableAlign
+
+  const tableRepeatHeaderOf = (table: DocxEditableTable): boolean =>
+    tableDraftOf(table).repeatHeader
 
   const clearActiveCellOfTable = (table: DocxEditableTable) => {
     setActiveTableCell((prev) => (prev && prev.tableIndex === table.sourceIndex ? null : prev))
@@ -777,6 +792,16 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
         index === rowIndex ? cmValueToTwips(value) : height,
       ),
     }))
+  }
+
+  const setTableAlign = (table: DocxEditableTable, value: string) => {
+    const align: DocxTableAlign | null =
+      value === 'left' || value === 'center' || value === 'right' ? value : null
+    updateTableDraft(table, (draft) => ({ ...draft, tableAlign: align }))
+  }
+
+  const setTableRepeatHeader = (table: DocxEditableTable, repeatHeader: boolean) => {
+    updateTableDraft(table, (draft) => ({ ...draft, repeatHeader }))
   }
 
   const insertTableRowAt = (table: DocxEditableTable, insertIndex: number) => {
@@ -999,6 +1024,8 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
           !sameTableOrigins(draft.colOrigins, initial.colOrigins) ||
           !sameTableOrigins(draft.colWidths, initial.colWidths) ||
           !sameTableOrigins(draft.rowHeights, initial.rowHeights) ||
+          draft.tableAlign !== initial.tableAlign ||
+          draft.repeatHeader !== initial.repeatHeader ||
           !sameTableCellStyles(draft.cellStyles, initial.cellStyles)
         )
       }),
@@ -1125,6 +1152,8 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                   cellStyles: draft.cellStyles,
                   colWidths: draft.colWidths,
                   rowHeights: draft.rowHeights,
+                  tableAlign: draft.tableAlign,
+                  repeatHeader: draft.repeatHeader,
                 }
               }),
             }
@@ -1402,6 +1431,8 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                     const cellStyles = tableCellStylesOf(table)
                     const colWidths = tableColWidthsOf(table)
                     const rowHeights = tableRowHeightsOf(table)
+                    const tableAlign = tableAlignOf(table)
+                    const repeatHeader = tableRepeatHeaderOf(table)
                     const rowCount = rows.length
                     const colCount = rows[0]?.length ?? 0
                     const modified = modifiedTables.includes(table)
@@ -1494,6 +1525,34 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                               {t('deleteLastCol')}
                             </Button>
                           </div>
+                        </div>
+                        <div className="mb-2 flex flex-wrap items-center gap-2 text-size-badge">
+                          <label className="flex items-center gap-1 text-muted-foreground">
+                            {t('tableAlign')}
+                            <select
+                              value={tableAlign ?? ''}
+                              onChange={(event) => setTableAlign(table, event.target.value)}
+                              data-testid={`doc-edit-table-align-${table.sourceIndex}`}
+                              className="h-6 rounded border border-border bg-background px-1 text-size-badge text-foreground"
+                            >
+                              <option value="">{t('tableAlignDefault')}</option>
+                              <option value="left">{t('alignLeft')}</option>
+                              <option value="center">{t('alignCenter')}</option>
+                              <option value="right">{t('alignRight')}</option>
+                            </select>
+                          </label>
+                          <label className="flex items-center gap-1 text-muted-foreground">
+                            <input
+                              type="checkbox"
+                              checked={repeatHeader}
+                              onChange={(event) =>
+                                setTableRepeatHeader(table, event.target.checked)
+                              }
+                              data-testid={`doc-edit-table-repeat-header-${table.sourceIndex}`}
+                              className="h-3.5 w-3.5 rounded border-border"
+                            />
+                            {t('repeatHeaderRow')}
+                          </label>
                         </div>
                         <div
                           className="mb-2 flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted/20 px-2 py-1.5 text-size-badge"
@@ -1671,7 +1730,16 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                           )}
                         </div>
                         <div className="overflow-x-auto">
-                          <table className="w-full border-collapse text-label">
+                          <table
+                            className={`${tableAlign ? 'w-auto' : 'w-full'} border-collapse text-label`}
+                            style={
+                              tableAlign === 'center'
+                                ? { marginLeft: 'auto', marginRight: 'auto' }
+                                : tableAlign === 'right'
+                                  ? { marginLeft: 'auto' }
+                                  : undefined
+                            }
+                          >
                             <colgroup>
                               {colWidths.map((width, colIndex) => (
                                 <col

@@ -76,6 +76,8 @@ export interface DocxTableCellStyle {
   readonly borders?: DocxTableCellBorders | null
 }
 
+export type DocxTableAlign = 'left' | 'center' | 'right'
+
 export interface DocxEditableTable {
   /** 在 document.xml 全部顶层 `<w:tbl>` 中的顺序号。 */
   readonly sourceIndex: number
@@ -89,6 +91,10 @@ export interface DocxEditableTable {
   readonly colWidths: readonly (number | null)[]
   /** 各行固定最小高度（单位：缇）；null 表示跟随内容自动高度。 */
   readonly rowHeights: readonly (number | null)[]
+  /** 整表对齐方式；null 表示使用表格默认对齐。 */
+  readonly tableAlign: DocxTableAlign | null
+  /** 首行是否在跨页时重复作为标题行。 */
+  readonly repeatHeader: boolean
 }
 
 export interface DocxTableEdit {
@@ -105,6 +111,10 @@ export interface DocxTableEdit {
   readonly colWidths?: readonly (number | null)[]
   /** 按保存后的行位置给出行高（单位：缇）；不传时保留原行高，null 清除行高。 */
   readonly rowHeights?: readonly (number | null)[]
+  /** 整表对齐方式；null 表示清除，undefined 表示不改动。 */
+  readonly tableAlign?: DocxTableAlign | null
+  /** 首行是否跨页重复作为标题行；不传时保留原设置。 */
+  readonly repeatHeader?: boolean
 }
 
 export interface DocxTablePatch {
@@ -1406,6 +1416,23 @@ function docxRowHeightOf(rowXml: string): number | null {
   return Number.isFinite(value) && value > 0 ? value : null
 }
 
+function docxTableAlignOf(tableXml: string): DocxTableAlign | null {
+  const tblPr = /<w:tblPr>[\s\S]*?<\/w:tblPr>/.exec(tableXml)?.[0] ?? ''
+  const value = /<w:jc\b[^>]*w:val="([^"]+)"/.exec(tblPr)?.[1]?.toLowerCase()
+  if (value === 'center') return 'center'
+  if (value === 'right' || value === 'end') return 'right'
+  if (value === 'left' || value === 'start') return 'left'
+  return null
+}
+
+function docxRowRepeatHeaderOf(rowXml: string): boolean {
+  const trPr = /<w:trPr>[\s\S]*?<\/w:trPr>/.exec(rowXml)?.[0] ?? ''
+  const tag = /<w:tblHeader\b[^>]*?\/?>/.exec(trPr)?.[0]
+  if (!tag) return false
+  const value = /w:val="([^"]*)"/.exec(tag)?.[1]?.toLowerCase()
+  return !value || !['false', '0', 'off'].includes(value)
+}
+
 function extractDocxTables(xml: string): DocxEditableTable[] {
   const tables: DocxEditableTable[] = []
   for (const table of parseDocxTableNodes(xml)) {
@@ -1425,6 +1452,8 @@ function extractDocxTables(xml: string): DocxEditableTable[] {
       cellStyles,
       colWidths: docxTableColWidthsOf(table.xml, colCount),
       rowHeights: table.rows.map((row) => docxRowHeightOf(row.xml)),
+      tableAlign: docxTableAlignOf(table.xml),
+      repeatHeader: docxRowRepeatHeaderOf(table.rows[0]!.xml),
     })
   }
   return tables
@@ -1587,6 +1616,46 @@ function applyDocxRowHeight(rowXml: string, height: number | null): string {
   return `${openMatch[0]}${nextPr}${rowXml.slice(openMatch[0].length)}`
 }
 
+function applyDocxTableAlign(prefix: string, align: DocxTableAlign | null | undefined): string {
+  if (align === undefined) return prefix
+  const match = /<w:tblPr>([\s\S]*?)<\/w:tblPr>/.exec(prefix)
+  const base = match ? removeWordTag(match[1]!, 'jc') : ''
+  const jc = align ? `<w:jc w:val="${align}"/>` : ''
+  let inner = base
+  if (jc) {
+    const insertAt = base.search(
+      /<w:(?:tblCellSpacing|tblInd|tblBorders|shd|tblLayout|tblCellMar|tblLook|tblCaption|tblDescription)\b/,
+    )
+    inner =
+      insertAt >= 0 ? `${base.slice(0, insertAt)}${jc}${base.slice(insertAt)}` : `${base}${jc}`
+  }
+  const nextPr = inner ? `<w:tblPr>${inner}</w:tblPr>` : ''
+  if (match) return prefix.replace(match[0], nextPr)
+  if (!nextPr) return prefix
+  return `${nextPr}${prefix}`
+}
+
+function applyDocxRowRepeatHeader(rowXml: string, repeat: boolean | undefined): string {
+  if (repeat === undefined) return rowXml
+  const openMatch = /^<w:tr(?:\s[^>]*)?>/.exec(rowXml)
+  if (!openMatch) return rowXml
+  const trPrMatch = /<w:trPr>([\s\S]*?)<\/w:trPr>/.exec(rowXml)
+  const base = trPrMatch ? removeWordTag(trPrMatch[1]!, 'tblHeader') : ''
+  let inner = base
+  if (repeat) {
+    const header = '<w:tblHeader/>'
+    const insertAt = base.search(/<w:(?:tblCellSpacing|jc|hidden|ins|del|trPrChange)\b/)
+    inner =
+      insertAt >= 0
+        ? `${base.slice(0, insertAt)}${header}${base.slice(insertAt)}`
+        : `${base}${header}`
+  }
+  const nextPr = inner ? `<w:trPr>${inner}</w:trPr>` : ''
+  if (trPrMatch) return rowXml.replace(trPrMatch[0], nextPr)
+  if (!nextPr) return rowXml
+  return `${openMatch[0]}${nextPr}${rowXml.slice(openMatch[0].length)}`
+}
+
 function updateDocxTableGrid(
   prefix: string,
   colOrigins: readonly (number | null)[],
@@ -1679,6 +1748,8 @@ function transformDocxTableXml(
   cellStyles?: readonly (readonly (DocxTableCellStyle | null | undefined)[] | undefined)[],
   colWidths?: readonly (number | null)[],
   rowHeights?: readonly (number | null)[],
+  tableAlign?: DocxTableAlign | null,
+  repeatHeader?: boolean,
 ): string | null {
   const openMatch = /^<w:tbl(?:\s[^>]*)?>/.exec(tableXml)
   const closeIndex = tableXml.lastIndexOf('</w:tbl>')
@@ -1718,11 +1789,12 @@ function transformDocxTableXml(
 
   const firstRow = nodes[0]!
   const lastRow = nodes[nodes.length - 1]!
-  const prefix = updateDocxTableGrid(
+  let prefix = updateDocxTableGrid(
     tableXml.slice(openMatch[0].length, firstRow.start),
     colOrigins,
     colWidths,
   )
+  prefix = applyDocxTableAlign(prefix, tableAlign)
   const suffix = tableXml.slice(lastRow.end, closeIndex)
   const rebuiltRows: string[] = []
 
@@ -1789,6 +1861,9 @@ function transformDocxTableXml(
     )
   }
 
+  if (rebuiltRows.length > 0 && repeatHeader !== undefined) {
+    rebuiltRows[0] = applyDocxRowRepeatHeader(rebuiltRows[0]!, repeatHeader)
+  }
   const next =
     tableXml.slice(0, openMatch[0].length) + prefix + rebuiltRows.join('') + suffix + '</w:tbl>'
   return next
@@ -1929,6 +2004,18 @@ export async function patchDocxTables(
     if (!validTableSizes(edit.colWidths, cols) || !validTableSizes(edit.rowHeights, rows.length)) {
       return { bytes: null, reason: 'table-invalid' }
     }
+    if (
+      edit.tableAlign !== undefined &&
+      edit.tableAlign !== null &&
+      edit.tableAlign !== 'left' &&
+      edit.tableAlign !== 'center' &&
+      edit.tableAlign !== 'right'
+    ) {
+      return { bytes: null, reason: 'table-invalid' }
+    }
+    if (edit.repeatHeader !== undefined && typeof edit.repeatHeader !== 'boolean') {
+      return { bytes: null, reason: 'table-invalid' }
+    }
   }
 
   let nextXml = xml
@@ -1945,6 +2032,8 @@ export async function patchDocxTables(
       edit.cellStyles,
       edit.colWidths,
       edit.rowHeights,
+      edit.tableAlign,
+      edit.repeatHeader,
     )
     if (nextTable === null) return { bytes: null, reason: 'table-invalid' }
     if (nextTable === tableXml) continue

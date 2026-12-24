@@ -475,6 +475,40 @@ describe('DocEditPanel 文档表格编辑', () => {
     expect((xml.match(/<w:trHeight w:val="567"[^>]*\/>/g) ?? []).length).toBe(1)
   })
 
+  it('支持设置表格对齐与跨页重复标题行并写回文档', async () => {
+    const bytes = await makeTableDocx()
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <DocEditPanel
+        file={docxBlob(bytes)}
+        name="表格属性.docx"
+        onClose={() => {}}
+        onSaved={(blob, name) => saved.push({ blob, name })}
+      />,
+    )
+
+    await screen.findByTestId('doc-edit-table-0')
+    const alignSelect = screen.getByTestId('doc-edit-table-align-0') as HTMLSelectElement
+    const repeatBox = screen.getByTestId('doc-edit-table-repeat-header-0') as HTMLInputElement
+    expect(alignSelect.value).toBe('')
+    expect(repeatBox.checked).toBe(false)
+    fireEvent.change(alignSelect, { target: { value: 'right' } })
+    fireEvent.click(repeatBox)
+    expect(alignSelect.value).toBe('right')
+    expect(repeatBox.checked).toBe(true)
+    expect(screen.getByText('已修改 1 张')).toBeTruthy()
+
+    fireEvent.click(screen.getByText('保存为 Word'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const buffer = await saved[0]!.blob.arrayBuffer()
+    const zip = await JSZip.loadAsync(buffer)
+    const xml = await zip.file('word/document.xml')!.async('string')
+    const tblPr = /<w:tblPr>[\s\S]*?<\/w:tblPr>/.exec(xml)?.[0] ?? ''
+    expect(tblPr).toContain('<w:jc w:val="right"/>')
+    const firstRow = /<w:tr>[\s\S]*?<\/w:tr>/.exec(xml)?.[0] ?? ''
+    expect(firstRow).toContain('<w:tblHeader/>')
+  })
+
   it('支持删除末尾行、列以及恢复表格原样', async () => {
     const bytes = await makeTableDocx()
     const saved: { blob: Blob; name: string }[] = []

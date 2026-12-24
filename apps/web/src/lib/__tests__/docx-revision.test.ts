@@ -1004,6 +1004,52 @@ describe('Word 表格编辑写回', () => {
     expect(badHeightValue).toEqual({ bytes: null, reason: 'table-invalid' })
   })
 
+  it('提取并写回整表对齐与跨页重复标题行并支持清除', async () => {
+    const bytes = await makeTableDocx()
+    const before = await extractDocxEditorSeed(bytes)
+    expect(before.tables[0]!.tableAlign).toBeNull()
+    expect(before.tables[0]!.repeatHeader).toBe(false)
+
+    const rows = [
+      ['项目', '数量', '金额'],
+      ['办公桌', '2', '800'],
+      ['办公椅', '4', '600'],
+    ]
+    const patched = await patchDocxTables(bytes, {
+      tables: [{ tableIndex: 0, rows, tableAlign: 'center', repeatHeader: true }],
+    })
+    expect(patched.bytes).toBeTruthy()
+    const xml = await readDocumentXml(patched.bytes!)
+    const tblPr = /<w:tblPr>[\s\S]*?<\/w:tblPr>/.exec(xml)?.[0] ?? ''
+    expect(tblPr).toContain('<w:jc w:val="center"/>')
+    const firstRow = /<w:tr>[\s\S]*?<\/w:tr>/.exec(xml)?.[0] ?? ''
+    expect(firstRow).toContain('<w:tblHeader/>')
+    const seed = await extractDocxEditorSeed(patched.bytes!)
+    expect(seed.tables[0]!.tableAlign).toBe('center')
+    expect(seed.tables[0]!.repeatHeader).toBe(true)
+
+    const cleared = await patchDocxTables(patched.bytes!, {
+      tables: [{ tableIndex: 0, rows, tableAlign: null, repeatHeader: false }],
+    })
+    expect(cleared.bytes).toBeTruthy()
+    const clearedXml = await readDocumentXml(cleared.bytes!)
+    const clearedTblPr = /<w:tblPr>[\s\S]*?<\/w:tblPr>/.exec(clearedXml)?.[0] ?? ''
+    expect(clearedTblPr).not.toContain('<w:jc')
+    expect(clearedXml).not.toContain('<w:tblHeader')
+    const clearedSeed = await extractDocxEditorSeed(cleared.bytes!)
+    expect(clearedSeed.tables[0]!.tableAlign).toBeNull()
+    expect(clearedSeed.tables[0]!.repeatHeader).toBe(false)
+
+    const badAlign = await patchDocxTables(bytes, {
+      tables: [{ tableIndex: 0, rows, tableAlign: 'justify' as never }],
+    })
+    expect(badAlign).toEqual({ bytes: null, reason: 'table-invalid' })
+    const badRepeat = await patchDocxTables(bytes, {
+      tables: [{ tableIndex: 0, rows, repeatHeader: 'yes' as never }],
+    })
+    expect(badRepeat).toEqual({ bytes: null, reason: 'table-invalid' })
+  })
+
   it('清除单元格底纹与加粗并改回左对齐时只影响目标单元格', async () => {
     const bytes = await makeTableDocx()
     const rows = [
