@@ -3399,3 +3399,15 @@
 - **验证读数**：`relay-magpie-artifacts-trace.test.ts` **5/5**、`relay-magpie-artifacts-desktop.test.ts` **4/4**、`relay-magpie-artifacts-runtime.test.ts` **9/9**，合计 **18/18** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `trace` 能力声明与 TraceNode、`isInspecting`/`onInspect`、外壳消息通道与 `toPage`/`postMessage` 模式、`wrapMethods` 所在桌面命名空间及 `rpc` 通道、桌面安装状态机与测试夹具；只在原运行时和外壳上追加检视交互与 `uninstall` 方法，没有新建第二套 trace 渲染或桌面安装协议。
 - **边界说明**：浮层只对页面上已有 trace 节点或 trace `data-*` 属性生效，不自动探测任意 DOM；`trace-inspect` 与工具条文案为英文，尚未做中文界面本地化；外壳顶栏入口为单按钮，不是上游版本 diff/DB 浏览器等一体化菜单；桌面 `uninstall` 目前仅翻转内存安装状态并返回 `available`，未创建或删除真实系统安装文件（持久化安装器待后续批次）；未做真实浏览器/真机截图验收。
+
+### 第 471 批（2026-12-24）：外壳版本差异抽屉与图形化数据库浏览器对齐上游
+
+- **缺口与目标**：上游最新 `shell.js` 与 `artifacts_shell_api.go` 为查看器外壳提供 ShellToken 独占的版本差异抽屉（`op: "diff"`，按文件输出 `added/removed/modified` 与逐行 `rows`，过长或二进制标记 `much`）和图形化数据库浏览器（`op: "db_browse"/"db_put"/"db_delete"`，支持路径过滤、列表上限 500、JSON 对象保存与删除）。本仓外壳版本菜单此前只有版本跳转，后端评论接口也没有这些外壳工具操作。
+- **实现**：
+  - `services/relay-magpie-artifacts.ts`：新增导出 `dumpArtifactDocs(id, env)`，按路径排序导出 `data.json` 全部文档，读取失败按空表处理，供外壳浏览复用现有数据文件。
+  - `services/relay-magpie-artifacts-shell-api.ts`：新增 `diffRows`（LCS 行级差异、超过 200 万格判 `much`、连续未变更超过 8 行折叠为 `…` 行、超长行截断并记录前后省略字符数）、`readVersionSource`（经 `openArtifactFile` 读取指定版本文件，单文件上限 512 KiB，含 NUL 或非合法 UTF-8 判二进制）与 `errorReply` 对 `ArtifactError` 的状态映射；`/a/<ref>/_api/comments` 外壳角色新增 `diff`（默认对比当前版本的上一版本，返回 `fromVersion/toVersion/files`）、`db_browse`（路径过滤、total 与最多 500 条）、`db_put`（校验路径与非数组 JSON 对象，经 `artifactData` 复用现有锁/写入/广播，跳过能力检查）、`db_delete`（经 `artifactData` 删除并映射缺失文档 404）；页面令牌调用仍被统一拒绝为 `not_granted`。
+  - `services/relay-magpie-artifacts-shell.ts`：新增右侧 `#drawer` 抽屉 DOM 与样式；版本菜单在多于一个版本时显示 `Compare versions`，始终显示 `Browse data`；实现 `openDiffDrawer`（版本下拉、切换即请求 `diff`、文件状态徽标与逐行高亮/折叠展示）与 `openDBBrowser`（路径过滤、文档列表、新建/编辑 JSON、保存与删除、状态提示）。
+  - `tests/relay-magpie-artifacts-shell-tools.test.ts`：新增 2 个用例，覆盖外壳抽屉/脚本语法、页面令牌拒绝、双版本 diff 增删行与默认对比/缺失版本 404、`db_browse` 过滤、`db_put` 非法数组拒绝、`db_delete` 与再删 404。
+- **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` **2/2**、`relay-magpie-artifacts-comments.test.ts` **9/9**、`relay-magpie-artifacts-runtime.test.ts` **9/9**，合计 **20/20** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `handleArtifactComments` 外壳令牌鉴权与 `/a/<ref>/_api/comments` 通道、`artifactData` 单存储写入与广播、`openArtifactFile`/`readArtifactMeta` 版本文件读取、`artifactShellHtml`/`ARTIFACT_SHELL_JS` 外壳模板与 `el`/`api` 前端工具；仅在原接口上追加外壳工具操作与抽屉，没有新建第二套数据存储、差异引擎或外壳接口。
+- **边界说明**：差异行算法为自有 LCS 实现（长行截断与 4M 级复杂度判定阈值与上游内部细节未逐字节对齐）；`db_put/db_delete` 以内壳令牌跳过 db 能力声明检查，等价于上游 agent 级数据库写入；`db_browse` 只返回排序后的前 500 条并给 total，未做分页；`Browse data` 入口始终显示（与上游一致），不含表结构/索引/嵌套子集合视图；未做真实浏览器/真机截图验收。

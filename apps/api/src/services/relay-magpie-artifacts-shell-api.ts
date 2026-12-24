@@ -29,7 +29,14 @@ import {
   stopThreadAgent,
 } from './relay-magpie-artifacts-send.js'
 import { subscribeArtifactEvents } from './relay-magpie-artifacts-events.js'
-import { readArtifactMeta } from './relay-magpie-artifacts.js'
+import {
+  ArtifactError,
+  artifactData,
+  artifactFolder,
+  dumpArtifactDocs,
+  openArtifactFile,
+  readArtifactMeta,
+} from './relay-magpie-artifacts.js'
 import {
   ArtifactRuntimeError,
   verifyArtifactPageToken,
@@ -83,6 +90,17 @@ function errorReply(reply: FastifyReply, e: unknown) {
     status = e.status
     code = e.code
     message = e.message
+  } else if (e instanceof ArtifactError) {
+    code = e.code
+    message = e.message
+    if (e.code === 'not_found') status = 404
+    else if (
+      e.code === 'invalid_argument' ||
+      e.code === 'bad_path' ||
+      e.code === 'bad_data' ||
+      e.code === 'bad_ref'
+    )
+      status = 400
   }
   return jsonReply(reply, status, { error: { code, message } })
 }
@@ -156,6 +174,103 @@ async function resolveRole(
     }
   }
   throw new ArtifactRuntimeError('not_granted', "this isn't the artifact's own page", 403)
+}
+
+const SHELL_MAX_SOURCE_BYTES = 512 << 10
+const SHELL_DIFF_CELL_LIMIT = 2_000_000
+
+interface ShellDiffRow {
+  k: string
+  n?: number
+  t?: string
+  before?: number
+  after?: number
+}
+
+function clipDiffLine(line: string): { t: string; before?: number; after?: number } {
+  if (line.length <= 240) return { t: line }
+  return { t: line.slice(0, 160), before: 0, after: line.length - 160 }
+}
+
+function diffRows(was: string, now: string): { ok: boolean; rows: ShellDiffRow[] } {
+  const split = (s: string) => (s.length ? s.replace(/\n$/, '').split('\n') : [])
+  const a = split(was)
+  const b = split(now)
+  const n = a.length
+  const m = b.length
+  if (n * m > SHELL_DIFF_CELL_LIMIT) return { ok: false, rows: [] }
+  const dp: Int32Array[] = Array.from({ length: n + 1 }, () => new Int32Array(m + 1))
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) {
+      dp[i]![j] = a[i] === b[j] ? dp[i + 1]![j + 1]! + 1 : Math.max(dp[i + 1]![j]!, dp[i]![j + 1]!)
+    }
+  }
+  const ops: Array<{ k: string; t: string }> = []
+  let i = 0
+  let j = 0
+  while (i < n && j < m) {
+    if (a[i] === b[j]) {
+      ops.push({ k: ' ', t: a[i]! })
+      i++
+      j++
+    } else if (dp[i + 1]![j]! >= dp[i]![j + 1]!) {
+      ops.push({ k: '-', t: a[i]! })
+      i++
+    } else {
+      ops.push({ k: '+', t: b[j]! })
+      j++
+    }
+  }
+  while (i < n) ops.push({ k: '-', t: a[i++]! })
+  while (j < m) ops.push({ k: '+', t: b[j++]! })
+  const rows: ShellDiffRow[] = []
+  for (let at = 0; at < ops.length;) {
+    const op = ops[at]!
+    if (op.k !== ' ') {
+      rows.push({ k: op.k, ...clipDiffLine(op.t) })
+      at++
+      continue
+    }
+    let end = at
+    while (end < ops.length && ops[end]!.k === ' ') end++
+    const run = end - at
+    if (run > 8) {
+      for (let x = at; x < at + 2; x++) rows.push({ k: ' ', ...clipDiffLine(ops[x]!.t) })
+      rows.push({ k: '…', n: run - 4 })
+      for (let x = end - 2; x < end; x++) rows.push({ k: ' ', ...clipDiffLine(ops[x]!.t) })
+    } else {
+      for (let x = at; x < end; x++) rows.push({ k: ' ', ...clipDiffLine(ops[x]!.t) })
+    }
+    at = end
+  }
+  return { ok: true, rows }
+}
+
+async function readVersionSource(
+  id: string,
+  version: number,
+  name: string,
+): Promise<{ had: boolean; bin: boolean; text: string }> {
+  try {
+    const file = await openArtifactFile(id, version, name === 'index.html' ? undefined : name)
+    if (file.size > SHELL_MAX_SOURCE_BYTES) return { had: true, bin: true, text: '' }
+    const buf = await fs.readFile(file.absolutePath)
+    if (buf.includes(0)) return { had: true, bin: true, text: '' }
+    try {
+      return {
+        had: true,
+        bin: false,
+        text: new TextDecoder('utf-8', { fatal: true }).decode(buf),
+      }
+    } catch {
+      return { had: true, bin: true, text: '' }
+    }
+  } catch (e) {
+    if (e instanceof ArtifactError && e.code === 'not_found') {
+      return { had: false, bin: false, text: '' }
+    }
+    throw e
+  }
 }
 
 export async function handleArtifactComments(
@@ -326,6 +441,98 @@ export async function handleArtifactComments(
       const target = resolveSendAgent(meta, str(body.agent) || undefined, thread)
       const state = await sendThreadToAgent(resolved.id, tid, target)
       return jsonReply(reply, 200, { ok: true, agent: target, state })
+    }
+    if (op === 'diff') {
+      const latestV = meta.versions[meta.versions.length - 1]?.n ?? 0
+      const wantTo = Number(body.version) > 0 ? Number(body.version) : resolved.version || latestV
+      const toV = meta.versions.find((v) => v.n === wantTo)
+      if (!toV) throw new ArtifactRuntimeError('not_found', 'no such version', 404)
+      let fromN = Number(body.compareVersion) > 0 ? Number(body.compareVersion) : 0
+      if (!fromN) {
+        const lower = meta.versions.filter((v) => v.n < toV.n).sort((a, b) => b.n - a.n)
+        fromN = lower[0]?.n ?? toV.n
+      }
+      const fromV = meta.versions.find((v) => v.n === fromN)
+      if (!fromV) throw new ArtifactRuntimeError('not_found', 'no such compare version', 404)
+      const nameSet = new Set<string>(['index.html'])
+      for (const f of fromV.files ?? []) nameSet.add(f.path)
+      for (const f of toV.files ?? []) nameSet.add(f.path)
+      const others = [...nameSet].filter((n) => n !== 'index.html').sort()
+      const outFiles: Array<{
+        name: string
+        status: string
+        much?: boolean
+        rows?: ShellDiffRow[]
+      }> = []
+      for (const name of ['index.html', ...others]) {
+        const oldSrc = await readVersionSource(resolved.id, fromV.n, name)
+        const newSrc = await readVersionSource(resolved.id, toV.n, name)
+        if (!oldSrc.had && !newSrc.had) continue
+        const status = !oldSrc.had ? 'added' : !newSrc.had ? 'removed' : 'modified'
+        if (oldSrc.bin || newSrc.bin) {
+          outFiles.push({ name, status, much: true })
+          continue
+        }
+        if (oldSrc.text === newSrc.text && oldSrc.had === newSrc.had) continue
+        const diff = diffRows(oldSrc.text, newSrc.text)
+        if (diff.ok && diff.rows.length === 0 && oldSrc.had === newSrc.had) continue
+        outFiles.push(
+          diff.ok
+            ? { name, status, ...(diff.rows.length ? { rows: diff.rows } : {}) }
+            : { name, status, much: true },
+        )
+      }
+      return jsonReply(reply, 200, {
+        fromVersion: fromV.n,
+        toVersion: toV.n,
+        files: outFiles,
+      })
+    }
+    if (op === 'db_browse') {
+      const all = await dumpArtifactDocs(resolved.id)
+      const q = str(body.q).trim().toLowerCase()
+      const filtered = all.filter((d) => !q || d.path.toLowerCase().includes(q))
+      return jsonReply(reply, 200, {
+        total: filtered.length,
+        docs: filtered.slice(0, 500),
+      })
+    }
+    if (op === 'db_put') {
+      const path = str(body.path).trim()
+      const data = body.data
+      if (!path || !data || typeof data !== 'object' || Array.isArray(data)) {
+        throw new ArtifactRuntimeError(
+          'invalid_argument',
+          'path and JSON object data are required',
+          400,
+        )
+      }
+      const out = await artifactData(
+        resolved.id,
+        'set',
+        { path, data: data as Record<string, unknown> },
+        process.env,
+        {
+          skipCapabilityCheck: true,
+          folder: artifactFolder(resolved.id),
+          channel: resolved.id,
+        },
+      )
+      const rev = (out as { rev?: number } | undefined)?.rev
+      return jsonReply(reply, 200, { ok: true, path, ...(rev !== undefined ? { rev } : {}) })
+    }
+    if (op === 'db_delete') {
+      const path = str(body.path).trim()
+      if (!path) {
+        throw new ArtifactRuntimeError('invalid_argument', 'path is required', 400)
+      }
+      const out = await artifactData(resolved.id, 'delete', { path }, process.env, {
+        skipCapabilityCheck: true,
+        folder: artifactFolder(resolved.id),
+        channel: resolved.id,
+      })
+      const rev = (out as { rev?: number } | undefined)?.rev
+      return jsonReply(reply, 200, { ok: true, path, ...(rev !== undefined ? { rev } : {}) })
     }
     throw new ArtifactRuntimeError(
       'invalid_request',
