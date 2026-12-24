@@ -11247,6 +11247,23 @@
       "setDefault": "Set as default title",
       "cancel": "Cancel",
       "save": "Save"
+    },
+    "articleDialog": {
+      "edit": "Edit article",
+      "create": "New article",
+      "title": "Title",
+      "titlePlaceholder": "Enter article title",
+      "author": "Author",
+      "authorPlaceholder": "Author name",
+      "summary": "Summary",
+      "summaryPlaceholder": "Article summary",
+      "content": "Body",
+      "contentPlaceholder": "Article body",
+      "publish": "Publish",
+      "published": "Published",
+      "draft": "Draft",
+      "cancel": "Cancel",
+      "save": "Save"
     }
   },
   "connectors": {

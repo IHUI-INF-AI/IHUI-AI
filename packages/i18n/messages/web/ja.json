@@ -11277,6 +11277,23 @@
       "setDefault": "既定の宛名に設定",
       "cancel": "キャンセル",
       "save": "保存"
+    },
+    "articleDialog": {
+      "edit": "記事を編集",
+      "create": "記事を作成",
+      "title": "タイトル",
+      "titlePlaceholder": "記事タイトルを入力",
+      "author": "著者",
+      "authorPlaceholder": "著者名",
+      "summary": "要約",
+      "summaryPlaceholder": "記事の要約",
+      "content": "本文",
+      "contentPlaceholder": "記事本文",
+      "publish": "公開",
+      "published": "公開済み",
+      "draft": "下書き",
+      "cancel": "キャンセル",
+      "save": "保存"
     }
   },
   "connectors": {

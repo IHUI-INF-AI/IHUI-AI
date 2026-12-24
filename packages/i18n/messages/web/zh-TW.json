@@ -11247,6 +11247,23 @@
       "setDefault": "設為預設抬頭",
       "cancel": "取消",
       "save": "儲存"
+    },
+    "articleDialog": {
+      "edit": "編輯文章",
+      "create": "新建文章",
+      "title": "標題",
+      "titlePlaceholder": "請輸入文章標題",
+      "author": "作者",
+      "authorPlaceholder": "作者名稱",
+      "summary": "摘要",
+      "summaryPlaceholder": "文章摘要",
+      "content": "正文",
+      "contentPlaceholder": "文章正文",
+      "publish": "發布",
+      "published": "已發布",
+      "draft": "草稿",
+      "cancel": "取消",
+      "save": "儲存"
     }
   },
   "connectors": {

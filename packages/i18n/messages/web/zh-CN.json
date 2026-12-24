@@ -11247,6 +11247,23 @@
       "setDefault": "设为默认抬头",
       "cancel": "取消",
       "save": "保存"
+    },
+    "articleDialog": {
+      "edit": "编辑文章",
+      "create": "新建文章",
+      "title": "标题",
+      "titlePlaceholder": "请输入文章标题",
+      "author": "作者",
+      "authorPlaceholder": "作者名称",
+      "summary": "摘要",
+      "summaryPlaceholder": "文章摘要",
+      "content": "正文",
+      "contentPlaceholder": "文章正文",
+      "publish": "发布",
+      "published": "已发布",
+      "draft": "草稿",
+      "cancel": "取消",
+      "save": "保存"
     }
   },
   "connectors": {
