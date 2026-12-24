@@ -33,6 +33,7 @@ import { readTextFromClipboard } from '@/lib/clipboard'
 import { PasswordInput } from '@/components/ui/password-input'
 import { getPlatformSchema, type PlatformCredentialField } from '@/lib/publish/platform-schemas'
 import { BrowserAuthHelper } from './BrowserAuthHelper'
+import { useTranslations } from 'next-intl'
 
 interface PlatformCredentialFormProps {
   platformId: string
@@ -47,12 +48,13 @@ export function PlatformCredentialForm({
   onChange,
   disabled,
 }: PlatformCredentialFormProps) {
+  const t = useTranslations('publishCredentials')
   const schema = getPlatformSchema(platformId)
 
   if (!schema) {
     return (
       <p className="font-[weight:inherit] text-label text-muted-foreground">
-        暂不支持该平台的可视化配置,请使用 JSON 模式或联系管理员补 schema。
+        {t('unsupportedVisual')}
       </p>
     )
   }
@@ -111,6 +113,7 @@ interface FieldRendererProps {
 }
 
 function FieldRenderer({ field, value, onChange, onPaste, onClear, disabled }: FieldRendererProps) {
+  const t = useTranslations('publishCredentials')
   const [show, setShow] = React.useState(false)
   const isPassword = field.type === 'password'
   const isTextarea = field.type === 'textarea'
@@ -129,7 +132,7 @@ function FieldRenderer({ field, value, onChange, onPaste, onClear, disabled }: F
             <button
               type="button"
               className="text-muted-foreground hover:text-foreground"
-              aria-label={`帮助:${field.label}`}
+              aria-label={t('helpAria', { field: field.label })}
             >
               <Info className="h-3 w-3" />
             </button>
@@ -148,7 +151,7 @@ function FieldRenderer({ field, value, onChange, onPaste, onClear, disabled }: F
         {labelEl}
         <Select value={value} onValueChange={onChange} disabled={disabled}>
           <SelectTrigger className="font-[weight:inherit] h-8 text-label">
-            <SelectValue placeholder={field.placeholder ?? '请选择'} />
+            <SelectValue placeholder={field.placeholder ?? t('selectPlaceholder')} />
           </SelectTrigger>
           <SelectContent>
             {(field.options ?? []).map((opt) => (
@@ -182,7 +185,7 @@ function FieldRenderer({ field, value, onChange, onPaste, onClear, disabled }: F
               variant="ghost"
               onClick={onPaste}
               disabled={disabled}
-              aria-label="粘贴"
+              aria-label={t('paste')}
             >
               <ClipboardPaste className="h-3 w-3" />
             </Button>
@@ -193,7 +196,7 @@ function FieldRenderer({ field, value, onChange, onPaste, onClear, disabled }: F
                 variant="ghost"
                 onClick={onClear}
                 disabled={disabled}
-                aria-label="清空"
+                aria-label={t('clear')}
               >
                 <Eraser className="h-3 w-3" />
               </Button>
@@ -224,7 +227,7 @@ function FieldRenderer({ field, value, onChange, onPaste, onClear, disabled }: F
                 variant="ghost"
                 onClick={onPaste}
                 disabled={disabled}
-                aria-label="粘贴"
+                aria-label={t('paste')}
               >
                 <ClipboardPaste className="h-3 w-3" />
               </Button>
@@ -235,7 +238,7 @@ function FieldRenderer({ field, value, onChange, onPaste, onClear, disabled }: F
                   variant="ghost"
                   onClick={onClear}
                   disabled={disabled}
-                  aria-label="清空"
+                  aria-label={t('clear')}
                 >
                   <Eraser className="h-3 w-3" />
                 </Button>
@@ -266,7 +269,7 @@ function FieldRenderer({ field, value, onChange, onPaste, onClear, disabled }: F
             variant="ghost"
             onClick={onPaste}
             disabled={disabled}
-            aria-label="粘贴"
+            aria-label={t('paste')}
           >
             <ClipboardPaste className="h-3 w-3" />
           </Button>
@@ -277,7 +280,7 @@ function FieldRenderer({ field, value, onChange, onPaste, onClear, disabled }: F
               variant="ghost"
               onClick={onClear}
               disabled={disabled}
-              aria-label="清空"
+              aria-label={t('clear')}
             >
               <Eraser className="h-3 w-3" />
             </Button>
