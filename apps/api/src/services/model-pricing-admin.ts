@@ -1529,6 +1529,8 @@ function callModelLookupKey(modelExpr: ReturnType<typeof sql>) {
     when lower(${modelExpr}) like 'openrouter/%' then substring(lower(${modelExpr}) from 12)
     when lower(${modelExpr}) like 'agnes/%' then substring(lower(${modelExpr}) from 7)
     when lower(${modelExpr}) like 'stepfun/%' then substring(lower(${modelExpr}) from 9)
+    when position('/' in lower(${modelExpr})) > 0
+      then substring(lower(${modelExpr}) from position('/' in lower(${modelExpr})) + 1)
     else lower(${modelExpr})
   end`
 }
