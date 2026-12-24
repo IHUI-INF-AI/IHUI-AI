@@ -11,6 +11,7 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Button,
@@ -58,6 +59,7 @@ export function useCrudResource<T extends { id: string }>(opts: {
   onSaved?: (mode: 'create' | 'edit') => void
 }) {
   const qc = useQueryClient()
+  const t = useTranslations('common')
   const [search, setSearch] = React.useState('')
   const [page, setPage] = React.useState(1)
   const [dialog, setDialog] = React.useState<{ mode: 'create' | 'edit'; row?: T } | null>(null)
@@ -113,7 +115,7 @@ export function useCrudResource<T extends { id: string }>(opts: {
   })
 
   const remove = async (id: string) => {
-    const ok = await confirmDialog({ title: '确认删除该条记录?删除后不可恢复' })
+    const ok = await confirmDialog({ title: t('crudDeleteConfirm') })
     if (ok) removeMut.mutate(id)
   }
 
@@ -156,6 +158,7 @@ export function CrudFormDialog(props: {
   onSubmit: (values: Record<string, unknown>) => void
   onClose: () => void
 }) {
+  const t = useTranslations('common')
   const [values, setValues] = React.useState<Record<string, string>>({})
 
   React.useEffect(() => {
@@ -216,7 +219,7 @@ export function CrudFormDialog(props: {
               {f.type === 'select' ? (
                 <Select value={values[f.key] ?? ''} onValueChange={(v) => set(f.key, v)}>
                   <SelectTrigger className={inputCls}>
-                    <SelectValue placeholder={f.placeholder ?? '请选择'} />
+                    <SelectValue placeholder={f.placeholder ?? t('selectPlaceholder')} />
                   </SelectTrigger>
                   <SelectContent>
                     {(f.options ?? []).map((o) => (
@@ -248,10 +251,10 @@ export function CrudFormDialog(props: {
         </div>
         <DialogFooter className="gap-2">
           <Button variant="tertiary" size="sm" onClick={props.onClose} disabled={props.pending}>
-            取消
+            {t('cancel')}
           </Button>
           <Button size="sm" onClick={submit} disabled={props.pending}>
-            {props.pending ? '保存中…' : '保存'}
+            {props.pending ? t('saving') : t('save')}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -7485,7 +7485,18 @@
     "yes": "是"
   },
   "adminTool": {
-    "usernamePlaceholder": "用戶名"
+    "usernamePlaceholder": "用戶名",
+    "fieldsLabel": "欄位",
+    "addField": "新增欄位",
+    "fieldName": "名稱",
+    "fieldDisplayName": "顯示名稱",
+    "fieldType": "類型",
+    "fieldRequired": "必填",
+    "emptyFieldsHint": "點擊「新增欄位」新增第一個欄位",
+    "templateType": "範本類型",
+    "genResultTitle": "生成結果",
+    "genResultSummary": "共 {count} 個檔案，模組：{module}",
+    "download": "下載"
   },
   "adminTools": {
     "apiDebug": {
@@ -15705,7 +15716,11 @@
     "capabilityMountedView": "掛載視圖:",
     "capabilityEmpty": "沒有符合的能力，請調整篩選條件。",
     "capabilityFooterPrefix": "{lead}的靜態展示，不含執行時期程式碼；每條能力的實際實作進度以",
-    "capabilityFooterSuffix": "對應登記列為準。"
+    "capabilityFooterSuffix": "對應登記列為準。",
+    "crudDeleteConfirm": "確認刪除該筆記錄？刪除後無法復原",
+    "selectPlaceholder": "請選擇",
+    "saving": "儲存中…",
+    "edit": "編輯"
   },
   "contactPage": {
     "addressTitle": "公司地址",

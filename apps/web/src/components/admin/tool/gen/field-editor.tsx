@@ -68,10 +68,10 @@ export function FieldEditor({ fields, onChange, fieldTypes, disabled }: FieldEdi
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <Label>字段</Label>
+        <Label>{t('fieldsLabel')}</Label>
         <Button type="button" variant="outline" size="sm" onClick={add} disabled={disabled}>
           <Plus className="h-4 w-4" />
-          <span>新增字段</span>
+          <span>{t('addField')}</span>
         </Button>
       </div>
       <div className="space-y-2">
@@ -82,7 +82,7 @@ export function FieldEditor({ fields, onChange, fieldTypes, disabled }: FieldEdi
               <CardContent className="flex items-end gap-2 pt-3">
                 <div className="flex-1 min-w-0 space-y-1">
                   <Label htmlFor={`f-name-${uid}`} className="text-label">
-                    名称
+                    {t('fieldName')}
                   </Label>
                   <Input
                     id={`f-name-${uid}`}
@@ -94,7 +94,7 @@ export function FieldEditor({ fields, onChange, fieldTypes, disabled }: FieldEdi
                 </div>
                 <div className="w-32 space-y-1">
                   <Label htmlFor={`f-label-${uid}`} className="text-label">
-                    显示名
+                    {t('fieldDisplayName')}
                   </Label>
                   <Input
                     id={`f-label-${uid}`}
@@ -106,7 +106,7 @@ export function FieldEditor({ fields, onChange, fieldTypes, disabled }: FieldEdi
                 </div>
                 <div className="w-32 space-y-1">
                   <Label htmlFor={`f-type-${uid}`} className="text-label">
-                    类型
+                    {t('fieldType')}
                   </Label>
                   <Select
                     value={f.type}
@@ -133,7 +133,7 @@ export function FieldEditor({ fields, onChange, fieldTypes, disabled }: FieldEdi
                       onChange={(e) => update(i, { required: e.target.checked })}
                       disabled={disabled}
                     />
-                    必填
+                    {t('fieldRequired')}
                   </label>
                 </div>
                 <RowDeleteButton
@@ -151,7 +151,7 @@ export function FieldEditor({ fields, onChange, fieldTypes, disabled }: FieldEdi
           )
         })}
         {fields.length === 0 && (
-          <p className="text-label text-muted-foreground">点击「新增字段」添加第一个字段</p>
+          <p className="text-label text-muted-foreground">{t('emptyFieldsHint')}</p>
         )}
       </div>
     </div>
@@ -173,9 +173,10 @@ export function TemplateSelector({
   disabled,
   getLabel,
 }: TemplateSelectorProps) {
+  const t = useTranslations('adminTool')
   return (
     <div className="space-y-2">
-      <Label htmlFor="gen-type">模板类型</Label>
+      <Label htmlFor="gen-type">{t('templateType')}</Label>
       <Select value={value} onValueChange={(v) => onChange(v as GenType)} disabled={disabled}>
         <SelectTrigger id="gen-type" className="w-full max-w-md">
           <SelectValue />

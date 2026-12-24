@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@ihui/ui-react'
 import { Check, Copy, Download } from 'lucide-react'
 import type { GenResult } from '@ihui/api-client'
@@ -16,6 +17,8 @@ interface GenResultViewerProps {
 }
 
 export function GenResultViewer({ result }: GenResultViewerProps) {
+  const tAdmin = useTranslations('adminTool')
+  const tCommon = useTranslations('common')
   const { copied, copy: copyText } = useCopyFeedback()
   const [activePath, setActivePath] = React.useState(result.files[0]?.path ?? '')
 
@@ -43,9 +46,9 @@ export function GenResultViewer({ result }: GenResultViewerProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>生成结果</CardTitle>
+        <CardTitle>{tAdmin('genResultTitle')}</CardTitle>
         <CardDescription>
-          共 {result.files.length} 个文件,模块: {result.moduleName}
+          {tAdmin('genResultSummary', { count: result.files.length, module: result.moduleName })}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -67,11 +70,11 @@ export function GenResultViewer({ result }: GenResultViewerProps) {
         <div className="flex gap-2">
           <Button type="button" variant="outline" size="sm" onClick={copy}>
             {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-            <span>{copied ? '已复制' : '复制'}</span>
+            <span>{copied ? tCommon('copied') : tCommon('copy')}</span>
           </Button>
           <Button type="button" variant="outline" size="sm" onClick={download}>
             <Download className="h-4 w-4" />
-            <span>下载</span>
+            <span>{tAdmin('download')}</span>
           </Button>
         </div>
         <div className="overflow-hidden rounded-md bg-muted/50">

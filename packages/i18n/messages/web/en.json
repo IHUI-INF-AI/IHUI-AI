@@ -7485,7 +7485,18 @@
     "yes": "Yes"
   },
   "adminTool": {
-    "usernamePlaceholder": "Username"
+    "usernamePlaceholder": "Username",
+    "fieldsLabel": "Fields",
+    "addField": "Add field",
+    "fieldName": "Name",
+    "fieldDisplayName": "Display name",
+    "fieldType": "Type",
+    "fieldRequired": "Required",
+    "emptyFieldsHint": "Click “Add field” to add the first field",
+    "templateType": "Template type",
+    "genResultTitle": "Generated result",
+    "genResultSummary": "{count} files, module: {module}",
+    "download": "Download"
   },
   "adminTools": {
     "apiDebug": {
@@ -15690,7 +15701,11 @@
     "capabilityMountedView": "Mounted view:",
     "capabilityEmpty": "No matching capabilities. Adjust the filters.",
     "capabilityFooterPrefix": "Static display of {lead}, without runtime code; check the corresponding entry in",
-    "capabilityFooterSuffix": "for the actual implementation status of each capability."
+    "capabilityFooterSuffix": "for the actual implementation status of each capability.",
+    "crudDeleteConfirm": "Delete this record? This cannot be undone",
+    "selectPlaceholder": "Select",
+    "saving": "Saving…",
+    "edit": "Edit"
   },
   "contactPage": {
     "addressTitle": "Company address",

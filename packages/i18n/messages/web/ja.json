@@ -7515,7 +7515,18 @@
     "yes": "はい"
   },
   "adminTool": {
-    "usernamePlaceholder": "ユーザー名"
+    "usernamePlaceholder": "ユーザー名",
+    "fieldsLabel": "フィールド",
+    "addField": "フィールドを追加",
+    "fieldName": "名前",
+    "fieldDisplayName": "表示名",
+    "fieldType": "型",
+    "fieldRequired": "必須",
+    "emptyFieldsHint": "「フィールドを追加」をクリックして最初のフィールドを追加します",
+    "templateType": "テンプレートの種類",
+    "genResultTitle": "生成結果",
+    "genResultSummary": "計 {count} ファイル、モジュール：{module}",
+    "download": "ダウンロード"
   },
   "adminTools": {
     "apiDebug": {
@@ -15724,7 +15735,11 @@
     "capabilityMountedView": "マウントビュー:",
     "capabilityEmpty": "一致する機能はありません。フィルター条件を調整してください。",
     "capabilityFooterPrefix": "{lead} の静的な表示であり、実行時コードは含みません。各機能の実際の実装状況は",
-    "capabilityFooterSuffix": "の該当登録行をご確認ください。"
+    "capabilityFooterSuffix": "の該当登録行をご確認ください。",
+    "crudDeleteConfirm": "このレコードを削除しますか？削除後は復元できません",
+    "selectPlaceholder": "選択してください",
+    "saving": "保存中…",
+    "edit": "編集"
   },
   "contactPage": {
     "addressTitle": "会社住所",

@@ -7515,7 +7515,18 @@
     "yes": "예"
   },
   "adminTool": {
-    "usernamePlaceholder": "사용자 이름"
+    "usernamePlaceholder": "사용자 이름",
+    "fieldsLabel": "필드",
+    "addField": "필드 추가",
+    "fieldName": "이름",
+    "fieldDisplayName": "표시 이름",
+    "fieldType": "유형",
+    "fieldRequired": "필수",
+    "emptyFieldsHint": "“필드 추가”를 클릭해 첫 필드를 추가하세요",
+    "templateType": "템플릿 유형",
+    "genResultTitle": "생성 결과",
+    "genResultSummary": "총 {count}개 파일, 모듈: {module}",
+    "download": "다운로드"
   },
   "adminTools": {
     "apiDebug": {
@@ -15724,7 +15735,11 @@
     "capabilityMountedView": "마운트 보기:",
     "capabilityEmpty": "일치하는 기능이 없습니다. 필터를 조정하세요.",
     "capabilityFooterPrefix": "{lead}의 정적 표시이며 런타임 코드는 포함되지 않습니다. 각 기능의 실제 구현 진행 상황은",
-    "capabilityFooterSuffix": "의 해당 등록 행을 기준으로 합니다."
+    "capabilityFooterSuffix": "의 해당 등록 행을 기준으로 합니다.",
+    "crudDeleteConfirm": "이 레코드를 삭제하시겠습니까? 삭제 후에는 복구할 수 없습니다",
+    "selectPlaceholder": "선택하세요",
+    "saving": "저장 중…",
+    "edit": "편집"
   },
   "contactPage": {
     "addressTitle": "회사 주소",

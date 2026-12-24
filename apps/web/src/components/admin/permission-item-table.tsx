@@ -5,6 +5,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import type { LucideIcon } from 'lucide-react'
 import { Empty } from '@/components/common'
 import { HasPermi } from '@/components/auth/HasPermi'
@@ -41,6 +42,7 @@ export function PermissionItemTable<T extends PermissionItem>({
   actionClassName = 'flex items-center gap-3',
   emptyState,
 }: PermissionItemTableProps<T>) {
+  const t = useTranslations('common')
   const columns: Column<T>[] = [
     { key: 'id', title: 'ID', render: (item) => String(item.id) },
     ...allKeys.map((k) => ({
@@ -50,12 +52,12 @@ export function PermissionItemTable<T extends PermissionItem>({
     })),
     {
       key: 'actions',
-      title: '操作',
+      title: t('actions'),
       render: (item) => (
         <div className={actionClassName}>
           <HasPermi code={perm + ':edit'}>
             <button className="text-primary hover:underline" onClick={() => onEdit(item)}>
-              编辑
+              {t('edit')}
             </button>
           </HasPermi>
           <HasPermi code={perm + ':remove'}>
@@ -63,7 +65,7 @@ export function PermissionItemTable<T extends PermissionItem>({
               className="text-destructive hover:underline"
               onClick={() => onDelete(String(item.id))}
             >
-              删除
+              {t('delete')}
             </button>
           </HasPermi>
         </div>
@@ -76,7 +78,7 @@ export function PermissionItemTable<T extends PermissionItem>({
       data={list}
       rowKey={(item) => String(item.id)}
       loading={isLoading}
-      emptyState={emptyState ?? <Empty variant="bare" icon={emptyIcon} title="暂无数据" />}
+      emptyState={emptyState ?? <Empty variant="bare" icon={emptyIcon} title={t('noData')} />}
     />
   )
 }

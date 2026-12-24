@@ -7485,7 +7485,18 @@
     "yes": "是"
   },
   "adminTool": {
-    "usernamePlaceholder": "用户名"
+    "usernamePlaceholder": "用户名",
+    "fieldsLabel": "字段",
+    "addField": "新增字段",
+    "fieldName": "名称",
+    "fieldDisplayName": "显示名",
+    "fieldType": "类型",
+    "fieldRequired": "必填",
+    "emptyFieldsHint": "点击「新增字段」添加第一个字段",
+    "templateType": "模板类型",
+    "genResultTitle": "生成结果",
+    "genResultSummary": "共 {count} 个文件,模块: {module}",
+    "download": "下载"
   },
   "adminTools": {
     "apiDebug": {
@@ -15715,7 +15726,11 @@
     "capabilityMountedView": "挂载视图:",
     "capabilityEmpty": "无匹配能力,请调整筛选条件。",
     "capabilityFooterPrefix": "{lead}的静态展示,不含运行时代码;每条能力的实际实现进度以",
-    "capabilityFooterSuffix": "对应登记行为准。"
+    "capabilityFooterSuffix": "对应登记行为准。",
+    "crudDeleteConfirm": "确认删除该条记录?删除后不可恢复",
+    "selectPlaceholder": "请选择",
+    "saving": "保存中…",
+    "edit": "编辑"
   },
   "contactPage": {
     "addressTitle": "公司地址",
