@@ -716,6 +716,16 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **验证(2026-12-24 现读)**:`tests/test_ai_assistant.py` **59 passed**(含新增批量分析 system_prompt 透传 5 子调用与空白 system 不发消息);`py_compile` 通过;因并发会话改坏 `tests/conftest.py`,`test_publish_ai_endpoints.py` 无法整文件运行,改为直调 7 个路由处理函数确认 `system_prompt` 全部透传且超 4000 字被 Pydantic 拒绝(退出码 0);Web `desktop-custom-instructions.test.ts` **4 passed**(含新增写作助手/行内改写接线断言)。
 - **复用说明**:复用既有 `loadDesktopCustomInstructionsDirective`(同一份 `skydive-settings.json` 读取)、`streamChat` 的 `extraBody` 通道、`api-client` 发布端点和 `AiWritingService._complete/_astream` 的 system 参数;未新增设置存储、第二套指令文案或模型工具名。平台独占:Windows 桌面端设置来源;Web 文字对话/写作助手链路仍在 Web 端运行,RN 端不读取本机桌面设置。
 
+### 8.58 官方 Skydive 对齐第七批:自定义长期指令覆盖 Best-of-N 零散工具(平台独占:Windows 桌面端设置来源)
+
+沿官方对照表第 10 项补齐输入框零散工具,复用既有 `loadDesktopCustomInstructionsDirective` 与 `runBestOfN` 单一 REST 出口,零后端改动:
+
+- **单一通道覆盖**:`apps/web/src/api/best-of-api.ts` 的 `runBestOfN` 为 `/polish`、`/btw`、`/side`、`/commit`、`/goal`、分支试跑(`worlds.ts`)和仓库 wiki(`repo-wiki.ts`)共用;执行前读取桌面自定义指令,非空时把 helper 生成的带边界补充段作为 `role: 'system'` 消息插在原 `user` 任务之前。
+- **空指令兼容**:普通浏览器/旧桌面壳/RN 端无本机设置时返回空串,`messages` 仍为原来的单条 `user` 消息,`n`/`model` 等请求体字段不变。
+- **服务端**:`POST /api/best-of-n/run` 接受标准 `messages` 并原样交给候选模型,不新增字段、不新增工具名。
+- **验证(2026-12-24 现读)**:新增 `apps/web/src/api/best-of-api.test.ts` **2 passed**(有指令前置 system 消息、无指令原请求体不变);`desktop-custom-instructions.test.ts` **5 passed**(新增 `/polish`/`runBestOfN` 接线断言),合计 **7 passed**;改动三文件 ESLint 通过。
+- **复用说明**:复用同一份桌面设置读取 helper 与 `runBestOfN` 统一通道,不新建第二套 Best-of-N 客户端;平台独占:Windows 桌面端设置来源。
+
 ## 9. 验证
 
 ```powershell

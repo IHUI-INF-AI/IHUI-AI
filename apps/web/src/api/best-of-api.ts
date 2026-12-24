@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { fetchApi } from '@/lib/api'
+import { loadDesktopCustomInstructionsDirective } from '@/lib/desktop-custom-instructions'
 
 /**
  * Best-of-N 前端 API 客户端(W23,2026-09-14 立,遵循统一工程规范)。
@@ -43,11 +44,20 @@ export interface BestOfNResultData {
 
 /** 运行 Best-of-N:同任务 N 副本并行执行 + LLM 评审自动择优 */
 export async function runBestOfN(task: string, n = 3, model?: string): Promise<BestOfNResultData> {
+  // 2026-12-24(官方 Skydive 对齐第七批):/polish、/btw、/side、/commit、/goal、
+  // 分支试跑、仓库 wiki 等零散工具都走这条统一通道;桌面端有自定义长期指令时,
+  // 以标准 system 消息放在任务前,交给服务端原样透传给候选模型;空指令保持原请求体。
+  const desktopCustomInstructions = await loadDesktopCustomInstructionsDirective()
   const r = await fetchApi<BestOfNResultData>('/api/best-of-n/run', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      messages: [{ role: 'user', content: task }],
+      messages: [
+        ...(desktopCustomInstructions
+          ? [{ role: 'system', content: desktopCustomInstructions }]
+          : []),
+        { role: 'user', content: task },
+      ],
       n,
       ...(model ? { model } : {}),
     }),
