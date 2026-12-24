@@ -149,6 +149,18 @@ describe('CommandPalette 全站功能直达', () => {
     expect(mocks.navigate).toHaveBeenCalledWith('/hooks')
   })
 
+  it('支持空格多关键词并可用分组名命中：「学习 证书」找到我的证书', () => {
+    const { getByPlaceholderText, getByText } = render(
+      <CommandPalette open onOpenChange={mocks.onOpenChange} />,
+    )
+    const input = getByPlaceholderText('搜索功能或命令')
+    fireEvent.change(input, { target: { value: '学习 证书' } })
+
+    expect(getByText('功能直达')).toBeTruthy()
+    expect(getByText('我的证书')).toBeTruthy()
+    expect(getByText('/student/certificates')).toBeTruthy()
+  })
+
   it('没有命中功能页时不渲染功能直达分组，仍保留去搜索页搜', () => {
     const { getByPlaceholderText, getByText, queryByText } = render(
       <CommandPalette open onOpenChange={mocks.onOpenChange} />,
