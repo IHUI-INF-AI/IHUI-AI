@@ -472,6 +472,20 @@ async function attachCertificateToPaymentVoucher(
   }
 }
 
+/**
+ * 对已归档完税凭证的任务，补挂到其缴税凭证附件(幂等)。
+ * 供缴税凭证生成/复用时反向调用，覆盖「先归档凭证、后生成缴税凭证」的补制场景。
+ */
+export async function attachArchivedCertificateToPaymentVoucher(
+  taskId: string,
+  userId?: string | null,
+): Promise<{ attachment: CertificateVoucherAttachmentResult | null; warning: string | null }> {
+  const task = await getTask(taskId)
+  const meta = readTaxCertificateMeta(task.receiptPayload)
+  if (!meta) return { attachment: null, warning: null }
+  return attachCertificateToPaymentVoucher(task, meta, userId ?? null)
+}
+
 async function getTask(taskId: string): Promise<CertificateTask> {
   const [row] = await db.select().from(finFilingTask).where(eq(finFilingTask.id, taskId)).limit(1)
   if (!row) throw new AppError('申报任务不存在', 404, 'FIN_FILING_TASK_NOT_FOUND')

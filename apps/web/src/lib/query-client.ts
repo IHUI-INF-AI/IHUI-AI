@@ -23,8 +23,13 @@ function makeQueryClient() {
         // + useQuery 拉数据。旧 staleTime=60s 导致离开 1 分钟再回来就 refetch,
         // 页面先显示 loading 态再渲染数据,用户感知"切换慢"。
         // gcTime 同步提升到 10 分钟,防止缓存过早 GC 导致导航回旧页面时白屏加载。
+        // 2026-12-25 根治 SSR 堆泄漏：服务端每次请求都会 new 一个独立 QueryClient，
+        // 若沿用有限 gcTime，TanStack Query 在每次创建 Query 时就 setTimeout；
+        // React/Next 会把本次 SSR 的渲染请求（整条 Flight 流）挂到定时器上，
+        // 导致每个请求的整棵页面数据被强引用 10 分钟，预热/高并发下堆内存线性涨到 OOM。
+        // 服务端客户端本就只服务这一次请求，生命周期随请求结束，绝不能留定时器。
         staleTime: 5 * 60 * 1000,
-        gcTime: 10 * 60 * 1000,
+        gcTime: isServer ? Number.POSITIVE_INFINITY : 10 * 60 * 1000,
         // 页面切换场景:切换 tab 回来不要触发 refetch(旧默认 true),避免不必要网络请求
         refetchOnWindowFocus: false,
         retry: 1,

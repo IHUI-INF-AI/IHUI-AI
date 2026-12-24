@@ -33,7 +33,25 @@ function parseFrontmatter(raw) {
       data[key] = rawValue.replace(/^["']|["']$/g, '')
     }
   }
-  return { data, content: match[2] }
+  return { data, content: stripProvenanceFooter(match[2]) }
+}
+
+/**
+ * 去掉 Markdown 文件自带的水印尾注(含零宽字符的 HTML 注释)。这些尾注若嵌进生成的 TS
+ * 字符串常量，会让 watermark.mjs 的 cleanText 把整行 content 当成水印行删掉，导致博客正文丢失。
+ */
+function stripProvenanceFooter(content) {
+  return content
+    .split(/\r?\n/)
+    .filter((line) => {
+      if (/^\s*<!--[\s\S]*-->\s*$/.test(line) && /[\u200b-\u200f\u2060-\u2064\ufeff]/.test(line)) {
+        return false
+      }
+      if (/^[\u200b-\u200f\u2060-\u2064\ufeff]+$/.test(line.trim())) return false
+      if (line.includes('[IHUI-AI-PROVENANCE]')) return false
+      return true
+    })
+    .join('\n')
 }
 
 function estimateReadMinutes(content) {
