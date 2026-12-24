@@ -50,6 +50,13 @@ import {
   saveFilingOfficialScriptForReturn,
   scanFilingOfficialPage,
 } from '../services/fin-accounting/filing-official-service.js'
+import {
+  getFilingTaskPaymentOfficialScript,
+  preflightFilingTaskPaymentOfficial,
+  runFilingTaskPaymentOfficial,
+  saveFilingTaskPaymentOfficialScript,
+  scanFilingTaskPaymentPage,
+} from '../services/fin-accounting/filing-payment-service.js'
 import { listEtaxFilingHistoryRecords } from '../services/fin-accounting/etax-sync-service.js'
 import {
   autoCloseFilingTasksFromHistory,
@@ -661,6 +668,75 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
           confirm: parsed.data.confirm === true,
           userId,
           ownerUserId: finOwnerId(request),
+        }),
+      )
+    },
+  )
+
+  // ============================ 电子税务局缴款自动操作 ============================
+  server.get(
+    '/filing-tasks/:id/payment-official/script',
+    async (request, reply) => {
+      const { id } = request.params as { id: string }
+      await guard(reply, () => getFilingTaskPaymentOfficialScript(id))
+    },
+  )
+
+  server.put(
+    '/filing-tasks/:id/payment-official/script',
+    async (request, reply) => {
+      const parsed = z
+        .object({
+          steps: z.array(z.unknown()).min(1).max(80),
+          note: z.string().max(1000).optional(),
+        })
+        .safeParse(request.body ?? {})
+      if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
+      const { id } = request.params as { id: string }
+      const userId = userIdOf(request) ?? undefined
+      await guard(reply, () =>
+        saveFilingTaskPaymentOfficialScript(id, {
+          steps: parsed.data.steps,
+          note: parsed.data.note,
+          operatorId: userId,
+        }),
+      )
+    },
+  )
+
+  server.post(
+    '/filing-tasks/:id/payment-official/scan',
+    async (request, reply) => {
+      const { id } = request.params as { id: string }
+      await guard(reply, () => scanFilingTaskPaymentPage(id))
+    },
+  )
+
+  server.post(
+    '/filing-tasks/:id/payment-official/preflight',
+    async (request, reply) => {
+      const { id } = request.params as { id: string }
+      await guard(reply, () => preflightFilingTaskPaymentOfficial(id))
+    },
+  )
+
+  server.post(
+    '/filing-tasks/:id/payment-official/run',
+    async (request, reply) => {
+      const parsed = z
+        .object({
+          confirm: z.boolean().optional(),
+          expectedTaxAmount: money.optional(),
+        })
+        .safeParse(request.body ?? {})
+      if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
+      const { id } = request.params as { id: string }
+      const userId = userIdOf(request) ?? undefined
+      await guard(reply, () =>
+        runFilingTaskPaymentOfficial(id, {
+          confirm: parsed.data.confirm === true,
+          expectedTaxAmount: parsed.data.expectedTaxAmount ?? '',
+          userId,
         }),
       )
     },

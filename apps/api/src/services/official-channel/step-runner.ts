@@ -190,6 +190,8 @@ export function validateSteps(steps: unknown): { ok: true } | { ok: false; reaso
 /** 识别“点了就会提交业务”的步骤;预检必须停在它前面 */
 export function isCommitStep(step: OfficialStep): boolean {
   if (step.commit === true) return true
+  // 显式 commit:false 表示非提交动作(如缴款流程里的“去缴款”导航按钮),不得让预检提前停住
+  if (step.commit === false) return false
   const words = ['提交', '保存', '确认停保', '确认申请', '确认办理', '缴款', '扣款']
   const texts =
     step.type === 'clickText'
@@ -919,7 +921,7 @@ export async function runSteps(
           const value = await session.evaluate<unknown>(
             `(() => { ${FRAME_HELPER} return (${crossFrameExpression(expression)}); })()`,
           )
-          const text = value == null ? '' : String(value).trim()
+          const text = value === null || value === undefined ? '' : String(value).trim()
           if (!text && step.optional) {
             log.push(`${label} 页面没有官方编号，已跳过`)
             break
