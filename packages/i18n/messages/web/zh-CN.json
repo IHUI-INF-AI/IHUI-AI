@@ -10986,6 +10986,26 @@
       "delete": "删除",
       "loadFailed": "单位类型加载失败",
       "empty": "暂无数据"
+    },
+    "themePresetsPage": {
+      "nameDefault": "默认",
+      "nameOcean": "海洋",
+      "nameForest": "森林",
+      "nameSunset": "日落",
+      "nameAurora": "极光",
+      "nameRetro": "复古",
+      "nameMinimal": "极简",
+      "nameBusiness": "商务",
+      "nameVibrant": "活力",
+      "nameElegant": "优雅",
+      "applyFailed": "应用失败",
+      "copyFailed": "复制失败",
+      "copyName": "{name} (副本)",
+      "pageTitle": "预设主题",
+      "subtitle": "一键应用内置主题",
+      "copyEdit": "复制编辑",
+      "applied": "已应用",
+      "apply": "应用"
     }
   },
   "connectors": {

@@ -9,6 +9,7 @@
 import * as React from 'react'
 import { Check, Copy, Loader2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
@@ -27,10 +28,12 @@ interface Preset {
   radius: number
 }
 
-const DEFAULT_PRESETS: Preset[] = [
+type PresetDef = Omit<Preset, 'name'> & { nameKey: string }
+
+const DEFAULT_PRESETS: PresetDef[] = [
   {
     id: 'default',
-    name: '默认',
+    nameKey: 'nameDefault',
     baseColor: '#ffffff',
     accentColor: '#456f88',
     bgColor: '#ffffff',
@@ -40,7 +43,7 @@ const DEFAULT_PRESETS: Preset[] = [
   },
   {
     id: 'ocean',
-    name: '海洋',
+    nameKey: 'nameOcean',
     baseColor: '#e0e0e0',
     accentColor: '#456f88',
     bgColor: '#ebebeb',
@@ -50,7 +53,7 @@ const DEFAULT_PRESETS: Preset[] = [
   },
   {
     id: 'forest',
-    name: '森林',
+    nameKey: 'nameForest',
     baseColor: '#dcfce7',
     accentColor: '#16a34a',
     bgColor: '#f0fdf4',
@@ -60,7 +63,7 @@ const DEFAULT_PRESETS: Preset[] = [
   },
   {
     id: 'sunset',
-    name: '日落',
+    nameKey: 'nameSunset',
     baseColor: '#fed7aa',
     accentColor: '#f97316',
     bgColor: '#fff7ed',
@@ -70,7 +73,7 @@ const DEFAULT_PRESETS: Preset[] = [
   },
   {
     id: 'aurora',
-    name: '极光',
+    nameKey: 'nameAurora',
     baseColor: '#ddd6fe',
     accentColor: '#8b5cf6',
     bgColor: '#f5f3ff',
@@ -80,7 +83,7 @@ const DEFAULT_PRESETS: Preset[] = [
   },
   {
     id: 'retro',
-    name: '复古',
+    nameKey: 'nameRetro',
     baseColor: '#fef3c7',
     accentColor: '#a16207',
     bgColor: '#fffbeb',
@@ -90,7 +93,7 @@ const DEFAULT_PRESETS: Preset[] = [
   },
   {
     id: 'minimal',
-    name: '极简',
+    nameKey: 'nameMinimal',
     baseColor: '#ffffff',
     accentColor: '#000000',
     bgColor: '#ffffff',
@@ -100,7 +103,7 @@ const DEFAULT_PRESETS: Preset[] = [
   },
   {
     id: 'business',
-    name: '商务',
+    nameKey: 'nameBusiness',
     baseColor: '#e2e8f0',
     accentColor: '#475569',
     bgColor: '#f8fafc',
@@ -110,7 +113,7 @@ const DEFAULT_PRESETS: Preset[] = [
   },
   {
     id: 'vibrant',
-    name: '活力',
+    nameKey: 'nameVibrant',
     baseColor: '#fce7f3',
     accentColor: '#ec4899',
     bgColor: '#fdf2f8',
@@ -120,7 +123,7 @@ const DEFAULT_PRESETS: Preset[] = [
   },
   {
     id: 'elegant',
-    name: '优雅',
+    nameKey: 'nameElegant',
     baseColor: '#f5f5f4',
     accentColor: '#78716c',
     bgColor: '#fafaf9',
@@ -131,8 +134,13 @@ const DEFAULT_PRESETS: Preset[] = [
 ]
 
 export default function PresetsPage() {
+  const t = useTranslations('admin.themePresetsPage')
   const router = useRouter()
-  const [presets, setPresets] = React.useState<Preset[]>(DEFAULT_PRESETS)
+  const defaultPresets: Preset[] = React.useMemo(
+    () => DEFAULT_PRESETS.map(({ nameKey, ...p }) => ({ ...p, name: t(nameKey) })),
+    [t],
+  )
+  const [presets, setPresets] = React.useState<Preset[]>(defaultPresets)
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
   const [appliedId, setAppliedId] = React.useState<string | null>(null)
@@ -151,17 +159,17 @@ export default function PresetsPage() {
       body: JSON.stringify({ presetId: p.id }),
     })
     if (r.success) setAppliedId(p.id)
-    else setError(r.error ?? '应用失败')
+    else setError(r.error ?? t('applyFailed'))
   }
 
   async function copyEdit(p: Preset) {
     const r = await fetchApi<{ id?: string }>('/api/admin/themes', {
       method: 'POST',
-      body: JSON.stringify({ ...p, name: `${p.name} (副本)` }),
+      body: JSON.stringify({ ...p, name: t('copyName', { name: p.name }) }),
     })
     if (r.success && r.data?.id) router.push(`/admin/theme/edit/${r.data.id}`)
     else if (r.success) router.push('/admin/theme')
-    else setError(r.error ?? '复制失败')
+    else setError(r.error ?? t('copyFailed'))
   }
 
   if (loading)
@@ -173,7 +181,7 @@ export default function PresetsPage() {
 
   return (
     <AdminPageContainer>
-      <AdminPageHeading title="预设主题" subtitle="一键应用内置主题" />
+      <AdminPageHeading title={t('pageTitle')} subtitle={t('subtitle')} />
 
       {error && (
         <AiAlert
@@ -217,11 +225,11 @@ export default function PresetsPage() {
               <div className="flex gap-1">
                 <Button variant="outline" size="sm" onClick={() => copyEdit(p)}>
                   <Copy className="h-3.5 w-3.5" />
-                  复制编辑
+                  {t('copyEdit')}
                 </Button>
                 <Button size="sm" onClick={() => apply(p)}>
                   {appliedId === p.id ? <Check className="h-3.5 w-3.5" /> : null}
-                  {appliedId === p.id ? '已应用' : '应用'}
+                  {appliedId === p.id ? t('applied') : t('apply')}
                 </Button>
               </div>
             </CardContent>
