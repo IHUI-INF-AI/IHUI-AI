@@ -146,4 +146,14 @@ test('边缘切流与热重载必须释放旧快照缓存并暴露内存诊断',
   assert.match(edge, /IMG_OPT_CACHE_MAX_ENTRIES = \d+/, '图片优化缓存必须有上限')
   assert.match(edge, /memory: \(\(\) => \{/, '预热状态接口必须输出内存与缓存条目诊断')
   assert.match(edge, /staged\.body = null/, '切流前预水合必须及时释放暂存压缩体，避免与预水合正文叠加导致内存溢出')
+  assert.match(
+    edge,
+    /diskReady && webBuildRevision\(activeWebBuildSignature\) !== sha/,
+    '备色预热快照落盘成功后必须释放内存副本，避免部署失败重试时上一版暂存与新构建叠加',
+  )
+  assert.match(
+    edge,
+    /preparedRestoredFromDisk = restorePreparedSnapshotForActiveBuild\(\)/,
+    '切流时内存副本已释放必须能按同构建磁盘快照恢复缓存',
+  )
 })
