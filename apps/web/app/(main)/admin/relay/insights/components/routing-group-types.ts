@@ -16,27 +16,27 @@ export type RoutingStrategy =
   | 'manual'
   | 'intent'
 
-export const ROUTING_STRATEGY_OPTIONS: Array<{ value: RoutingStrategy; label: string }> = [
-  { value: 'order', label: 'order · 按优先级顺序失败切换' },
-  { value: 'rotate', label: 'rotate · 轮转' },
-  { value: 'weight', label: 'weight · 按权重抽样' },
-  { value: 'cheap', label: 'cheap · 单价低优先' },
-  { value: 'fast', label: 'fast · 延迟低优先' },
-  { value: 'usage', label: 'usage · 用量少优先' },
-  { value: 'smart', label: 'smart · 综合打分' },
-  { value: 'pace', label: 'pace · 按节奏/额度消耗' },
-  { value: 'manual', label: 'manual · 手动指定' },
-  { value: 'intent', label: 'intent · 意图判断选路' },
+export const ROUTING_STRATEGY_OPTIONS: Array<{ value: RoutingStrategy; labelKey: string }> = [
+  { value: 'order', labelKey: 'strategyOrder' },
+  { value: 'rotate', labelKey: 'strategyRotate' },
+  { value: 'weight', labelKey: 'strategyWeight' },
+  { value: 'cheap', labelKey: 'strategyCheap' },
+  { value: 'fast', labelKey: 'strategyFast' },
+  { value: 'usage', labelKey: 'strategyUsage' },
+  { value: 'smart', labelKey: 'strategySmart' },
+  { value: 'pace', labelKey: 'strategyPace' },
+  { value: 'manual', labelKey: 'strategyManual' },
+  { value: 'intent', labelKey: 'strategyIntent' },
 ]
 
 export type RoutingStays = 'auto' | 'session' | 'turn' | 'off' | 'strict'
 
-export const ROUTING_STAYS_OPTIONS: Array<{ value: RoutingStays; label: string }> = [
-  { value: 'auto', label: 'auto · 一轮内保持 + 30 分钟空闲保持' },
-  { value: 'session', label: 'session · 整个会话保持' },
-  { value: 'turn', label: 'turn · 只在同一轮内保持' },
-  { value: 'off', label: 'off · 每次重新选路' },
-  { value: 'strict', label: 'strict · 锁定成员，不做故障转移' },
+export const ROUTING_STAYS_OPTIONS: Array<{ value: RoutingStays; labelKey: string }> = [
+  { value: 'auto', labelKey: 'staysAuto' },
+  { value: 'session', labelKey: 'staysSession' },
+  { value: 'turn', labelKey: 'staysTurn' },
+  { value: 'off', labelKey: 'staysOff' },
+  { value: 'strict', labelKey: 'staysStrict' },
 ]
 
 interface RoutingGroupMemberRow {
