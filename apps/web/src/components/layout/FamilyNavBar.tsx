@@ -197,12 +197,13 @@ const FAMILIES: Family[] = [
   // 2026-12-18 页面治理：原「会员服务导航」与「会员与定价导航」两条并列会员标签条
   // 在 /member 与 /vip、/pricing 之间互不可见、各叫各的「会员」，现合并为一条
   // 「会员与订阅导航」：从任一会员/定价页都能直达概览、权益、订阅、优惠券与定价。
+  // 2026-12-24 体检 9.26：/models/pricing 归模型中心 CategoryShell 单主（模型域纵向侧栏已含它），
+  // 不再挂进会员族；否则该页会同时出现模型中心侧栏与会员横条两套二级导航，且横条其余模型页不出现。
   {
     ariaLabelKey: 'membershipNavAria',
     items: [
       { href: '/vip', labelKey: 'membershipCenter' },
       { href: '/pricing', labelKey: 'membershipPricing' },
-      { href: '/models/pricing', labelKey: 'modelPricingNav' },
       { href: '/member/coupons', labelKey: 'couponsNav' },
       { href: '/vip/referral', labelKey: 'referralCenter' },
       { href: '/member/history', labelKey: 'browseHistory' },
