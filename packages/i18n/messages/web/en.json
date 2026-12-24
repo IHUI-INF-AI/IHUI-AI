@@ -11231,6 +11231,22 @@
       "cancel": "Cancel",
       "saving": "Saving…",
       "save": "Save authorization"
+    },
+    "invoiceTitleDialog": {
+      "editTitle": "Edit title",
+      "createTitle": "New title",
+      "name": "Title name",
+      "type": "Type",
+      "company": "Company",
+      "personal": "Individual",
+      "taxNo": "Tax ID",
+      "bank": "Bank",
+      "bankAccount": "Bank account",
+      "address": "Address",
+      "phone": "Phone",
+      "setDefault": "Set as default title",
+      "cancel": "Cancel",
+      "save": "Save"
     }
   },
   "connectors": {
