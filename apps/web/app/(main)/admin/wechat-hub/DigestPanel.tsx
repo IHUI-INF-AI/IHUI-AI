@@ -5,6 +5,7 @@
 'use client'
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
+import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { formatWechatMonthDayTime } from './format-time'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -26,6 +27,7 @@ import { wechatHubApi } from './wechat-hub-api'
 import { ErrorState } from '@/components/common/ErrorState'
 
 export default function DigestPanel({ accountId }: { accountId: string }) {
+  const t = useTranslations('admin.wechatDigest')
   const [enabled, setEnabled] = React.useState(false)
   const [hour, setHour] = React.useState('9')
   const [minute, setMinute] = React.useState('0')
@@ -81,17 +83,16 @@ export default function DigestPanel({ accountId }: { accountId: string }) {
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-body">
           <Clock className="h-4 w-4" />
-          定时日报
+          {t('title')}
         </CardTitle>
         <CardDescription>
-          进程内调度（不用 Windows
-          计划任务）：每天到点生成跨会话日报并推送到目标；目标为空只生成不发送。
+          {t('desc')}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid grid-cols-1 gap-3 min-[900px]:grid-cols-4">
           <div className="space-y-1">
-            <Label htmlFor="wechat-digest-hour">小时</Label>
+            <Label htmlFor="wechat-digest-hour">{t('hour')}</Label>
             <Input
               id="wechat-digest-hour"
               type="number"
@@ -102,7 +103,7 @@ export default function DigestPanel({ accountId }: { accountId: string }) {
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="wechat-digest-minute">分钟</Label>
+            <Label htmlFor="wechat-digest-minute">{t('minute')}</Label>
             <Input
               id="wechat-digest-minute"
               type="number"
@@ -113,7 +114,7 @@ export default function DigestPanel({ accountId }: { accountId: string }) {
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="wechat-digest-timezone">时区</Label>
+            <Label htmlFor="wechat-digest-timezone">{t('timezone')}</Label>
             <Input
               id="wechat-digest-timezone"
               value={timezone}
@@ -128,16 +129,16 @@ export default function DigestPanel({ accountId }: { accountId: string }) {
               onCheckedChange={setEnabled}
               size="sm"
             />
-            <Label htmlFor="wechat-digest-enabled">启用</Label>
+            <Label htmlFor="wechat-digest-enabled">{t('enable')}</Label>
           </div>
         </div>
         <div className="space-y-1">
-          <Label htmlFor="wechat-digest-target">推送目标（可选）</Label>
+          <Label htmlFor="wechat-digest-target">{t('targetLabel')}</Label>
           <Input
             id="wechat-digest-target"
             value={target}
             onChange={(event) => setTarget(event.target.value)}
-            placeholder="私聊 user_id / 群 chat_id；留空只生成不发送"
+            placeholder={t('targetPlaceholder')}
           />
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -147,7 +148,7 @@ export default function DigestPanel({ accountId }: { accountId: string }) {
             ) : (
               <Save className="mr-1 h-4 w-4" />
             )}
-            保存计划
+            {t('savePlan')}
           </Button>
           <Button
             variant="outline"
@@ -159,51 +160,48 @@ export default function DigestPanel({ accountId }: { accountId: string }) {
             ) : (
               <Play className="mr-1 h-4 w-4" />
             )}
-            立即生成并发送
+            {t('runNow')}
           </Button>
           {current?.lastRunAt ? (
             <span className="font-[weight:inherit] text-label text-muted-foreground">
-              上次 {formatWechatMonthDayTime(current.lastRunAt, '从未执行')} ·{' '}
-              {current.lastStatus ?? '未知'}
+              {t('lastRun', { time: formatWechatMonthDayTime(current.lastRunAt, t('neverRun')), status: current.lastStatus ?? t('unknown') })}
             </span>
           ) : null}
         </div>
         {current ? (
           <div className="font-[weight:inherit] rounded-md bg-muted/40 px-3 py-2 text-label text-muted-foreground">
-            每天 {String(current.hour).padStart(2, '0')}:{String(current.minute).padStart(2, '0')} ·{' '}
-            {current.timezone} · {current.enabled ? '已启用' : '未启用'} ·{' '}
-            {current.target ? `推送到 ${current.target}` : '目标为空，只生成不发送'}
+            {t('dailyAt', { hour: String(current.hour).padStart(2, '0'), minute: String(current.minute).padStart(2, '0'), timezone: current.timezone, state: current.enabled ? t('enabled') : t('disabled'), target: current.target ? t('pushTo', { target: current.target }) : t('targetEmpty') })}
           </div>
         ) : null}
         {saveMutation.isError ? (
           <ErrorState
-            message="保存失败"
-            hint={toFriendlyOr(saveMutation.error, '未知错误')}
+            message={t('saveFailed')}
+            hint={toFriendlyOr(saveMutation.error, t('unknownError'))}
             dense
           />
         ) : null}
         {runMutation.isError ? (
           <ErrorState
-            message="日报执行失败"
-            hint={toFriendlyOr(runMutation.error, '未知错误')}
+            message={t('runFailed')}
+            hint={toFriendlyOr(runMutation.error, t('unknownError'))}
             dense
           />
         ) : null}
         {runMutation.isSuccess ? (
           <Alert
             variant="success"
-            title="日报已执行"
-            description={`状态：${current?.lastStatus ?? 'success'}`}
+            title={t('runSuccessTitle')}
+            description={t('runStatus', { status: current?.lastStatus ?? 'success' })}
           />
         ) : null}
         {current?.lastError ? (
-          <Alert variant="warning" title="上次错误" description={current.lastError} />
+          <Alert variant="warning" title={t('lastErrorTitle')} description={current.lastError} />
         ) : null}
         {!scheduleQuery.isLoading && !current ? (
           <Alert
             variant="info"
-            title="尚未保存日报计划"
-            description="设置时间与目标后点「保存计划」，API 进程内调度会自动执行。"
+            title={t('notSavedTitle')}
+            description={t('notSavedDesc')}
           />
         ) : null}
       </CardContent>
