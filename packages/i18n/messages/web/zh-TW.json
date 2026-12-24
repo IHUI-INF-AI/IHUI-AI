@@ -5375,7 +5375,8 @@
       "titleRequired": "標題不能為空",
       "total": "共 {total} 條",
       "unpublished": "未發布",
-      "updateSuccess": "更新成功"
+      "updateSuccess": "更新成功",
+      "export": "匯出"
     },
     "notificationLogs": {
       "all": "全部",
@@ -7074,7 +7075,31 @@
       "viewTitle": "工作流詳情"
     },
     "title": "管理後臺",
-    "oauthApps": "OAuth 應用",
+    "oauthApps": {
+      "0": "O",
+      "1": "A",
+      "2": "u",
+      "3": "t",
+      "4": "h",
+      "5": " ",
+      "6": "應",
+      "7": "用",
+      "title": "OAuth 應用管理",
+      "subtitle": "管理開放平台 OAuth 應用",
+      "create": "新建應用",
+      "nameRequired": "請輸入應用名稱",
+      "ownerIdRequired": "請輸入所屬使用者 ID",
+      "colName": "應用名稱",
+      "colOwner": "所屬使用者",
+      "colRedirect": "回調地址",
+      "colScopes": "權限",
+      "colStatus": "狀態",
+      "colActions": "操作",
+      "enable": "啟用",
+      "disable": "停用",
+      "deleteApp": "刪除應用",
+      "empty": "暫無應用"
+    },
     "pointsMall": "智匯值商城",
     "post": "帖子管理",
     "promotionRule": "推廣規則",

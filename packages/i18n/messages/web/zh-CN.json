@@ -5375,7 +5375,8 @@
       "titleRequired": "标题不能为空",
       "total": "共 {total} 条",
       "unpublished": "未发布",
-      "updateSuccess": "更新成功"
+      "updateSuccess": "更新成功",
+      "export": "导出"
     },
     "notificationLogs": {
       "all": "全部",
@@ -7074,7 +7075,31 @@
       "viewTitle": "工作流详情"
     },
     "title": "管理后台",
-    "oauthApps": "OAuth 应用",
+    "oauthApps": {
+      "0": "O",
+      "1": "A",
+      "2": "u",
+      "3": "t",
+      "4": "h",
+      "5": " ",
+      "6": "应",
+      "7": "用",
+      "title": "OAuth 应用管理",
+      "subtitle": "管理开放平台 OAuth 应用",
+      "create": "新建应用",
+      "nameRequired": "请输入应用名称",
+      "ownerIdRequired": "请输入所属用户ID",
+      "colName": "应用名称",
+      "colOwner": "所属用户",
+      "colRedirect": "回调地址",
+      "colScopes": "权限",
+      "colStatus": "状态",
+      "colActions": "操作",
+      "enable": "启用",
+      "disable": "禁用",
+      "deleteApp": "删除应用",
+      "empty": "暂无应用"
+    },
     "pointsMall": "智汇值商城",
     "post": "帖子管理",
     "promotionRule": "推广规则",

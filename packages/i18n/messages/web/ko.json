@@ -5104,7 +5104,8 @@
       "titleRequired": "제목을 입력하세요",
       "total": "총 {total}건",
       "unpublished": "미발행",
-      "updateSuccess": "업데이트성공"
+      "updateSuccess": "업데이트성공",
+      "export": "내보내기"
     },
     "notificationLogs": {
       "all": "전체",
@@ -6803,7 +6804,30 @@
       "viewTitle": "워크플로우 상세"
     },
     "title": "관리자",
-    "oauthApps": "OAuth 앱",
+    "oauthApps": {
+      "0": "O",
+      "1": "A",
+      "2": "u",
+      "3": "t",
+      "4": "h",
+      "5": " ",
+      "6": "앱",
+      "title": "OAuth 앱 관리",
+      "subtitle": "오픈 플랫폼 OAuth 앱 관리",
+      "create": "앱 만들기",
+      "nameRequired": "앱 이름을 입력하세요",
+      "ownerIdRequired": "소유 사용자 ID를 입력하세요",
+      "colName": "앱 이름",
+      "colOwner": "소유자",
+      "colRedirect": "콜백 주소",
+      "colScopes": "권한",
+      "colStatus": "상태",
+      "colActions": "작업",
+      "enable": "사용",
+      "disable": "사용 중지",
+      "deleteApp": "앱 삭제",
+      "empty": "앱이 없습니다"
+    },
     "pointsMall": "포인트몰",
     "post": "포스트 관리",
     "promotionRule": "프로모션 규칙",
