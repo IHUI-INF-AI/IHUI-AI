@@ -98,6 +98,7 @@ export default function DeveloperLayout({ children }: { children: React.ReactNod
       icon={Terminal}
       navGroups={navGroups}
       contentOwnsH1={!shellOwnsHeading}
+      manageDocumentTitle
     >
       {children}
     </CategoryShell>
