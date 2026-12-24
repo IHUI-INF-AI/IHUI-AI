@@ -15678,7 +15678,13 @@
     "searchNoMatch": "No results for “{query}” · Press Enter to search directly",
     "searchPanelHintNav": "↑↓ to select · Enter to search · Esc to close",
     "searchPanelHintSubmit": "Enter to search · Esc to close",
-    "searchPopular": "Popular searches"
+    "searchPopular": "Popular searches",
+    "processing": "Processing...",
+    "capabilityCopyPathAria": "Copy target path {target}",
+    "capabilityMountedView": "Mounted view:",
+    "capabilityEmpty": "No matching capabilities. Adjust the filters.",
+    "capabilityFooterPrefix": "Static display of {lead}, without runtime code; check the corresponding entry in",
+    "capabilityFooterSuffix": "for the actual implementation status of each capability."
   },
   "contactPage": {
     "addressTitle": "Company address",
@@ -21320,7 +21326,12 @@
     "retry": "Reload",
     "selectResource": "Select a resource to view its content",
     "noServers": "No external tools connected. Add one under \"Connected tools\" first.",
-    "noTools": "This external tool does not provide any capabilities yet."
+    "noTools": "This external tool does not provide any capabilities yet.",
+    "appResourceNoServer": "This resource has no server ownership, so its body cannot be read",
+    "appResourceNoHtml": "This resource has no renderable HTML body",
+    "appUnknownMethod": "Unknown method: {method}",
+    "appHostNoServer": "This host has no server ownership and cannot proxy outbound requests",
+    "appToolCallMissingName": "tools/call is missing name"
   },
   "mcpStore": {
     "title": "Tool extensions",

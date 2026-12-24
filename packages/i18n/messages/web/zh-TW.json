@@ -15693,7 +15693,13 @@
     "searchNoMatch": "找不到「{query}」· 按 Enter 直接搜尋",
     "searchPanelHintNav": "↑↓ 選擇 · Enter 搜尋 · Esc 關閉",
     "searchPanelHintSubmit": "Enter 搜尋 · Esc 關閉",
-    "searchPopular": "熱門搜尋"
+    "searchPopular": "熱門搜尋",
+    "processing": "處理中...",
+    "capabilityCopyPathAria": "複製落位路徑 {target}",
+    "capabilityMountedView": "掛載視圖:",
+    "capabilityEmpty": "沒有符合的能力，請調整篩選條件。",
+    "capabilityFooterPrefix": "{lead}的靜態展示，不含執行時期程式碼；每條能力的實際實作進度以",
+    "capabilityFooterSuffix": "對應登記列為準。"
   },
   "contactPage": {
     "addressTitle": "公司地址",
@@ -21335,7 +21341,12 @@
     "retry": "重新載入",
     "selectResource": "選擇一項資源檢視內容",
     "noServers": "尚未接入外部工具，請先在「已接入工具」中新增",
-    "noTools": "此外部工具尚未提供可呼叫的能力"
+    "noTools": "此外部工具尚未提供可呼叫的能力",
+    "appResourceNoServer": "此資源沒有 server 歸屬，無法讀取內容",
+    "appResourceNoHtml": "此資源沒有可渲染的 HTML 內容",
+    "appUnknownMethod": "未知方法: {method}",
+    "appHostNoServer": "此宿主沒有 server 歸屬，無法代理對外連線",
+    "appToolCallMissingName": "tools/call 缺少 name"
   },
   "mcpStore": {
     "title": "工具擴充",

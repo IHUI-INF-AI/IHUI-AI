@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Code, Copy, ExternalLink, Filter } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
@@ -68,6 +69,7 @@ export function CapabilityDirectory<T extends CapabilityDirectoryItem>({
   renderMetaBeforeTarget,
   footerLead,
 }: CapabilityDirectoryProps<T>) {
+  const t = useTranslations('common')
   const copyTarget = (target: string) => {
     void copyTextToClipboard(target)
   }
@@ -146,7 +148,7 @@ export function CapabilityDirectory<T extends CapabilityDirectoryItem>({
                       <Button
                         variant="ghost"
                         size="icon-sm"
-                        aria-label={`复制落位路径 ${c.target}`}
+                        aria-label={t('capabilityCopyPathAria', { target: c.target })}
                         onClick={() => copyTarget(c.target)}
                       >
                         <Copy className="h-3.5 w-3.5" />
@@ -159,7 +161,7 @@ export function CapabilityDirectory<T extends CapabilityDirectoryItem>({
                     <div className="font-[weight:inherit] flex items-center gap-1.5 text-label">
                       <ExternalLink className="h-3 w-3 text-primary" />
                       <span className="text-muted-foreground">
-                        挂载视图:
+                        {t('capabilityMountedView')}
                         <a
                           href={c.view.src}
                           target="_blank"
@@ -181,16 +183,16 @@ export function CapabilityDirectory<T extends CapabilityDirectoryItem>({
         })}
         {items.length === 0 && (
           <li className="font-[weight:inherit] rounded-md border border-line-container border-dashed p-8 text-center text-body text-muted-foreground">
-            无匹配能力,请调整筛选条件。
+            {t('capabilityEmpty')}
           </li>
         )}
       </ul>
 
       <footer className="font-[weight:inherit] pt-2 text-label text-muted-foreground">
         <p>
-          {footerLead}的静态展示,不含运行时代码;每条能力的实际实现进度以
+          {t('capabilityFooterPrefix', { lead: footerLead })}
           <code className="mx-1 font-mono">PROJECT_PLAN.md</code>
-          对应登记行为准。
+          {t('capabilityFooterSuffix')}
         </p>
       </footer>
     </>
