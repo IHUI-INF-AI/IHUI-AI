@@ -3167,3 +3167,13 @@
 - **验证读数**：`relay-magpie-artifacts-publish-meta.test.ts` **5/5**、`relay-magpie-artifacts-mcp.test.ts` **9/9** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有发布锁、临时目录改名流程与 `listArtifactMetas` 排序，没有另建版本清理任务或第二套时间戳来源。
 - **边界说明**：清理只在持有制品锁时执行，不影响正常已登记版本与上一版文件硬链接；同毫秒发布不再并列，历史制品仍按既有 `updated` 与 id 顺序展示；崩溃后同名版本目录可被下一次发布自动回收，不再需要人工删盘。
+
+### 第 451 批（2026-12-24）：read_artifact 摘要补齐资产用量与未解决评论数
+
+- **缺口与目标**：上游 `read_artifact` 返回内容包含资产（assets）与未解决评论数（open comment count），让智能体读一次就能判断是否要取资产或处理评论；本仓摘要只列标题、版本、能力、文件、数据与共享状态，缺这两项，智能体只能额外调 `list_artifacts(scope=assets)` 或评论列表再拼状态。
+- **实现**：
+  - `services/relay-magpie-artifacts-mcp.ts`：新增 `artifactReadExtras`，复用 `listArtifactAssets` 与 `listCommentThreads` 汇总资产数量/字节数与未解决线程数；`readHeadLines` 增加 `assets:` 与 `open comments:` 两行，文本结果与结构化结果同步携带 `assets: { count, bytes }`、`openComments`。评论或资产读取失败时退回 0，不让摘要读取失败挡住页面正文。
+  - `tests/relay-magpie-artifacts-mcp.test.ts`：读取前断言无资产/无评论；上传 1 个 4 字节资产并建立 3 条评论线程、解决其中 2 条后，断言摘要显示 `assets: 1 (4 bytes)`、`open comments: 1` 且结构化字段一致。
+- **验证读数**：`relay-magpie-artifacts-mcp.test.ts` **9/9 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：直接复用既有资产列表与评论线程列表函数，在现有 `read_artifact` 摘要链路原地扩展，没有新增接口或第二套统计。
+- **边界说明**：资产只返回数量与总字节，不把完整资产清单塞进摘要，避免大制品输出膨胀；评论按 `resolved !== true` 计未解决；多文件读取（`paths`）、单文件读取、写盘 `out_dir` 与页面读取四条分支都带同样字段。
