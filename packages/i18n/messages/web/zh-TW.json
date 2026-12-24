@@ -1103,7 +1103,13 @@
     "netLoadFailed": "載入失敗",
     "netRequestFailed": "請求失敗",
     "netExportFailed": "匯出失敗",
-    "netExportMissing": "匯出內容缺失"
+    "netExportMissing": "匯出內容缺失",
+    "refPageHeader": "[瀏覽器頁面]",
+    "refTitle": "標題：{value}",
+    "refUrl": "網址：{value}",
+    "refDescription": "簡介：{value}",
+    "refSelectionHeader": "[頁面選取文字]",
+    "refBodyHeader": "[頁面正文摘錄]"
   },
   "a11y": {
     "previewLoadFailed": "預覽載入失敗。",

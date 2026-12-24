@@ -1103,7 +1103,13 @@
     "netLoadFailed": "불러오기 실패",
     "netRequestFailed": "요청 실패",
     "netExportFailed": "내보내기 실패",
-    "netExportMissing": "내보내기 내용이 없습니다"
+    "netExportMissing": "내보내기 내용이 없습니다",
+    "refPageHeader": "[브라우저 페이지]",
+    "refTitle": "제목: {value}",
+    "refUrl": "URL: {value}",
+    "refDescription": "설명: {value}",
+    "refSelectionHeader": "[페이지 선택 텍스트]",
+    "refBodyHeader": "[페이지 본문 발췌]"
   },
   "a11y": {
     "download": "다운로드",

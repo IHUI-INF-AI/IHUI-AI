@@ -1103,7 +1103,13 @@
     "netLoadFailed": "Failed to load",
     "netRequestFailed": "Request failed",
     "netExportFailed": "Export failed",
-    "netExportMissing": "Export content is missing"
+    "netExportMissing": "Export content is missing",
+    "refPageHeader": "[Browser page]",
+    "refTitle": "Title: {value}",
+    "refUrl": "URL: {value}",
+    "refDescription": "Description: {value}",
+    "refSelectionHeader": "[Selected page text]",
+    "refBodyHeader": "[Page body excerpt]"
   },
   "a11y": {
     "previewLoadFailed": "Preview failed to load.",

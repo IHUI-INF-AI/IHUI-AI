@@ -1891,7 +1891,14 @@ export function WebWorkPanel() {
       toast.error(twRef.current('sendPageFailed', { error: res.error ?? '' }))
       return
     }
-    const text = buildDockedPageReference(res.context, { title, url })
+    const text = buildDockedPageReference(res.context, { title, url }, {
+      pageHeader: tr('refPageHeader'),
+      title: tr('refTitle', { value: '{value}' }),
+      url: tr('refUrl', { value: '{value}' }),
+      description: tr('refDescription', { value: '{value}' }),
+      selectionHeader: tr('refSelectionHeader'),
+      bodyHeader: tr('refBodyHeader'),
+    })
     if (!text) {
       toast.info(twRef.current('sendPageEmpty'))
       return
@@ -2196,7 +2203,14 @@ export function WebWorkPanel() {
       toast.info(twRef.current('sendPageEmpty'))
       return
     }
-    const text = buildDockedSelectionReference(selection, { title, url })
+    const text = buildDockedSelectionReference(selection, { title, url }, {
+      pageHeader: tr('refPageHeader'),
+      title: tr('refTitle', { value: '{value}' }),
+      url: tr('refUrl', { value: '{value}' }),
+      description: tr('refDescription', { value: '{value}' }),
+      selectionHeader: tr('refSelectionHeader'),
+      bodyHeader: tr('refBodyHeader'),
+    })
     if (!text) {
       toast.info(twRef.current('sendPageEmpty'))
       return

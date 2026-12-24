@@ -1103,7 +1103,13 @@
     "netLoadFailed": "読み込みに失敗しました",
     "netRequestFailed": "リクエストに失敗しました",
     "netExportFailed": "エクスポートに失敗しました",
-    "netExportMissing": "エクスポート内容がありません"
+    "netExportMissing": "エクスポート内容がありません",
+    "refPageHeader": "[ブラウザページ]",
+    "refTitle": "タイトル：{value}",
+    "refUrl": "URL：{value}",
+    "refDescription": "概要：{value}",
+    "refSelectionHeader": "[ページ選択テキスト]",
+    "refBodyHeader": "[ページ本文抜粋]"
   },
   "a11y": {
     "download": "ダウンロード",

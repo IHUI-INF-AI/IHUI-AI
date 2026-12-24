@@ -1103,7 +1103,13 @@
     "netLoadFailed": "加载失败",
     "netRequestFailed": "请求失败",
     "netExportFailed": "导出失败",
-    "netExportMissing": "导出内容缺失"
+    "netExportMissing": "导出内容缺失",
+    "refPageHeader": "[浏览器页面]",
+    "refTitle": "标题：{value}",
+    "refUrl": "网址：{value}",
+    "refDescription": "简介：{value}",
+    "refSelectionHeader": "[页面选中文本]",
+    "refBodyHeader": "[页面正文摘录]"
   },
   "a11y": {
     "previewLoadFailed": "预览加载失败。",
