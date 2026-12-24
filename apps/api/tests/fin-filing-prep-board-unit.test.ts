@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import {
   PREP_NEXT_ACTION_LABELS,
   buildPrepScriptReadiness,
+  collectPendingPrepScriptKeys,
   derivePrepNextAction,
   summarizePrepReturns,
   type PrepReturnBrief,
@@ -286,6 +287,16 @@ describe('办税总控:官方页面脚本校准状态', () => {
     expect(view.certificate.calibrated).toBe(false)
     expect(blockers).toHaveLength(1)
     expect(blockers[0]).toContain('cert_CIT')
+  })
+
+  it('待校准脚本数按当前任务涉及脚本去重汇总,不因尚未走到校准动作而漏计', () => {
+    const vat = buildPrepScriptReadiness('VAT', {}).view
+    const cit = buildPrepScriptReadiness('CIT', {
+      tx_CIT: { calibrated: true, version: 1, calibratedAt: null },
+      cert_CIT: { calibrated: true, version: 1, calibratedAt: null },
+    }).view
+    const items = [{ scriptReadiness: vat }, { scriptReadiness: vat }, { scriptReadiness: cit }]
+    expect(collectPendingPrepScriptKeys(items)).toEqual(['cert_VAT', 'pay_CIT', 'pay_VAT', 'tx_VAT'])
   })
 })
 
