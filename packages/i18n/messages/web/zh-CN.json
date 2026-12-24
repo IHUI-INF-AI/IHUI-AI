@@ -45187,7 +45187,15 @@
     "monoPrint": "黑白",
     "printRange": "打印区域",
     "printRangePlaceholder": "例如 A1:F20，留空打印全部",
-    "printRangeHint": "填写起始单元格和结束单元格（如 A1:F20）；留空按实际内容范围打印。"
+    "printRangeHint": "填写起始单元格和结束单元格（如 A1:F20）；留空按实际内容范围打印。",
+    "slideNotesPrint": "同时打印演讲备注",
+    "slideNotesLabel": "备注",
+    "slideLayoutLabel": "幻灯片版式",
+    "slideLayoutStandard": "标准（每页 1 张）",
+    "slideLayoutNotes": "演讲备注（每页 1 张）",
+    "slideLayoutHandout2": "讲义（每页 2 张）",
+    "slideLayoutHandout4": "讲义（每页 4 张）",
+    "slideLayoutHandout6": "讲义（每页 6 张）"
   },
   "docxReview": {
     "title": "审阅与文档比较",

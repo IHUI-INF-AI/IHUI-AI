@@ -57,6 +57,8 @@ import {
   serveArtifactSessionEvents,
 } from '../services/relay-magpie-artifacts-runtime-api.js'
 import { attachArtifactRoomSocket } from '../services/relay-magpie-artifacts-room.js'
+import { attachArtifactCallSocket } from '../services/relay-magpie-artifacts-call-ws.js'
+import { closeAllArtifactReplSessions } from '../services/relay-magpie-artifacts-repl.js'
 import magpieArtifactsShareRoutes from './magpie-artifacts-share.js'
 import { serveArtifactDesktopEvents } from '../services/relay-magpie-artifacts-desktop-api.js'
 import {
@@ -527,6 +529,9 @@ async function serveArtifactPwa(
 }
 
 const magpieArtifactsPageRoutes: FastifyPluginAsync = async (server) => {
+  server.addHook('onClose', async () => {
+    closeAllArtifactReplSessions()
+  })
   await server.register(magpieArtifactsShareRoutes)
   // 页面运行时以 text/plain POST JSON 或原始二进制上传，避免不透明源预检；按 Buffer 收包。
   server.addContentTypeParser('text/plain', { parseAs: 'buffer' }, (_request, body, done) => {
@@ -564,6 +569,9 @@ const magpieArtifactsPageRoutes: FastifyPluginAsync = async (server) => {
   server.get('/a/:ref/og.svg', serveArtifactOg)
   server.get('/a/:ref/_api/events', serveArtifactEvents)
   server.get('/a/:ref/_api/reads/events', serveArtifactReadsEvents)
+  server.get('/a/:ref/_api/call/ws', { websocket: true }, (socket: unknown, request: unknown) => {
+    void attachArtifactCallSocket(socket as never, request as never)
+  })
   server.get('/a/:ref/_api/server/events', serveArtifactServerEvents)
   server.get('/a/:ref/_api/session/events', serveArtifactSessionEvents)
   server.get('/a/:ref/_api/desktop/events', serveArtifactDesktopEvents)

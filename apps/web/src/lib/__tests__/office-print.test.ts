@@ -11,6 +11,8 @@ import {
   paperSizeMm,
   parsePrintPageRange,
   selectPrintPages,
+  slideHandoutGrid,
+  slideNotesPageLayout,
 } from '../print-pages'
 import { preferredPrinterName, type LocalPrinter } from '../office-print'
 
@@ -151,6 +153,28 @@ describe('办公打印基础能力', () => {
       'data:image/jpeg;base64,page3',
     ])
     expect(selectPrintPages(pages, [9])).toEqual([])
+  })
+
+  it('演讲备注页按纸张方向计算页面画布尺寸与页边距', () => {
+    const landscape = slideNotesPageLayout('A4', 'landscape')
+    expect(landscape.width).toBe(1400)
+    expect(landscape.height).toBe(990)
+    expect(landscape.margin).toBe(Math.round(1400 * 0.04))
+    const portrait = slideNotesPageLayout('A4', 'portrait')
+    expect(portrait.width).toBe(1400)
+    expect(portrait.height).toBe(1980)
+    expect(portrait.height).toBeGreaterThan(portrait.width)
+    expect(landscape.height).toBeLessThan(landscape.width)
+  })
+
+  it('讲义打印按每页张数排布网格', () => {
+    expect(slideHandoutGrid(2)).toEqual({ columns: 1, rows: 2 })
+    expect(slideHandoutGrid(4)).toEqual({ columns: 2, rows: 2 })
+    expect(slideHandoutGrid(6)).toEqual({ columns: 2, rows: 3 })
+    for (const slots of [2, 4, 6] as const) {
+      const grid = slideHandoutGrid(slots)
+      expect(grid.columns * grid.rows).toBe(slots)
+    }
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

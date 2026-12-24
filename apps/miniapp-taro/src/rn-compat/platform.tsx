@@ -151,7 +151,42 @@ export const ImagePicker = {
   ImageQuality: { Lowest: 0.3, Low: 0.5, Medium: 0.7, High: 0.8, Max: 1 },
 }
 
+/**
+ * expo-media-library.Asset 的小程序等价壳:RN 侧 `@/platform/media-library` 会
+ * `export { Asset }`,垫片缺它会在打包期告警并把运行时引用变成 undefined。
+ * 小程序按 uri/id 定位相册资源,不臆造宽高与云端状态。
+ */
+export class Asset {
+  readonly id: string
+  readonly uri: string
+  readonly width = 0
+  readonly height = 0
+
+  constructor(input: string | { id?: string; uri?: string } = {}) {
+    const uri = typeof input === 'string' ? input : (input.uri ?? '')
+    this.uri = uri
+    this.id = typeof input === 'string' ? input : (input.id ?? uri)
+  }
+
+  async getMediaSubtypes(): Promise<unknown[]> {
+    return []
+  }
+
+  async getLivePhotoVideoUri(): Promise<string | null> {
+    return null
+  }
+
+  async getIsInCloud(): Promise<boolean> {
+    return false
+  }
+
+  async getOrientation(): Promise<number | null> {
+    return null
+  }
+}
+
 export const MediaLibrary = {
+  Asset,
   requestPermissionsAsync: async () => ({ granted: true, status: 'granted' }),
   getAsync: async () => ({ totalCount: 0, assets: [] }),
   // XUI-052:调用方会读 `asset.uri` 再交给 saveToLibraryAsync;旧实现返回 void ⇒ uri 为 undefined,
