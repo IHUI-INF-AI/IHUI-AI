@@ -662,16 +662,60 @@ describe('G-790 失败态条目不得从读面被筛掉(conversation-import 读�
 // 切句单位 = 文件里的每个 sql`…` 模板字面量(每个就是一条语句)。
 describe('G-790 A3 口径对齐(earnings-routes 的 byok 过滤)', () => {
   const SRC = readFileSync(new URL('../earnings-routes.ts', import.meta.url), 'utf8')
-  const statements = SRC.match(/sql`[\s\S]*?`/g) ?? []
+  // 顶层 sql`…` 模板可能包含 `${notInternalUserSql(sql`users.id`)}` 这类嵌套模板，
+  // 简单正则会在内层反引号处截断；按 ${…} 深度扫描，保证每条顶层语句完整。
+  const extractTopLevelSqlTemplates = (source: string): string[] => {
+    const out: string[] = []
+    let i = 0
+    while (i < source.length) {
+      const start = source.indexOf('sql`', i)
+      if (start < 0) break
+      let j = start + 4
+      let depth = 0
+      let body = ''
+      while (j < source.length) {
+        const ch = source[j]
+        if (ch === '\\') {
+          body += ch + (source[j + 1] ?? '')
+          j += 2
+          continue
+        }
+        if (ch === '$' && source[j + 1] === '{') {
+          depth += 1
+          body += '${'
+          j += 2
+          continue
+        }
+        if (depth > 0) {
+          if (ch === '{') depth += 1
+          else if (ch === '}') depth -= 1
+          body += ch
+          j += 1
+          continue
+        }
+        if (ch === '`') {
+          j += 1
+          break
+        }
+        body += ch
+        j += 1
+      }
+      out.push(body)
+      i = j
+    }
+    return out
+  }
+  const statements = extractTopLevelSqlTemplates(SRC)
   const byokStatements = statements.filter((s) => s.includes("metadata->>'byokMode'"))
 
   it('取证面自证:量到 ≥3 条按 byokMode 判类别的语句(0 条就是尺子空转,不得当作通过)', () => {
     expect(byokStatements.length).toBeGreaterThanOrEqual(3)
   })
 
-  it('每条都同谓词带 api_key_id 判别条件(收入段/趋势/漏斗 byok 阶段)', () => {
+  it('每条都同谓词带 api_key_id 判别条件与内部自用排除(收入段/趋势/漏斗 byok 阶段)', () => {
     for (const s of byokStatements) {
       expect(s).toContain('api_key_id IS NOT NULL')
+      expect(s).toContain('LIVE_INTERNAL_TEST_FILTER')
     }
   })
 

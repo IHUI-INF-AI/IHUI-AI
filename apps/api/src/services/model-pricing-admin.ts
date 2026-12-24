@@ -33,6 +33,8 @@ import {
   LIVE_CONSUMER_ADMIN_FILTER,
   LIVE_COST_RECORD_INTERNAL_TEST_FILTER,
   LIVE_INTERNAL_TEST_FILTER,
+  externalLlmCallCondition,
+  notInternalUserSql,
 } from './external-business-scope.js'
 
 export { INTERNAL_TEST_USERNAME_PATTERN as LIVE_INTERNAL_TEST_USERNAME_PATTERN } from './external-business-scope.js'
@@ -540,6 +542,7 @@ export async function getProfitReport(args: {
     and created_at < (${args.to}::date + interval '1 day')
     and status in ('success', 'partial')
     and coalesce(metadata->>'writer', '') <> 'ai-service.llm_gateway'
+    ${LIVE_INTERNAL_TEST_FILTER}
   `
 
   const totalRes = await db.execute(sql`
@@ -1994,6 +1997,7 @@ export async function getChannelCostReport(args: {
   const whereExpr = sql`
     l.created_at >= ${args.from}::date
     and l.created_at < (${args.to}::date + interval '1 day')
+    and ${externalLlmCallCondition(sql`l.metadata`, sql`l.user_id`)}
   `
   // 当前售价(用于给「零实收」行重算应计未计收入):历史上模型未定价时系统按 0 记账,
   // 不是免费调用 —— 用当前价 × 当时 token 量化漏计费金额,单独一列暴露。
@@ -2050,9 +2054,11 @@ export async function getChannelCostReport(args: {
   const reconRes = await db.execute(sql`
     select
       (select coalesce(sum(cost_cents), 0)::numeric
-         from llm_call_logs where status in ('success', 'partial')) as logs_revenue_cents,
-      (select coalesce(sum(cost_used_total_cents), 0)::numeric
-         from developer_api_keys) as keys_used_total_cents
+         from llm_call_logs where status in ('success', 'partial')
+         ${LIVE_INTERNAL_TEST_FILTER}) as logs_revenue_cents,
+      (select coalesce(sum(k.cost_used_total_cents), 0)::numeric
+         from developer_api_keys k
+         where ${notInternalUserSql(sql`k.user_id`)}) as keys_used_total_cents
   `)
   const recon = rowsOf<Record<string, unknown>>(reconRes)[0] ?? {}
   const logsRevenueCents = asNum(recon['logs_revenue_cents'])
@@ -2255,6 +2261,7 @@ export async function getMissingCostModels(args?: {
       from llm_call_logs
       where created_at >= now() - (${span}::int * interval '1 day')
         and status in ('success', 'partial')
+        ${LIVE_INTERNAL_TEST_FILTER}
       group by 1
     ) u on u.mid = lower(m.model_id)
     where m.enabled = true
@@ -2279,6 +2286,7 @@ export async function getMissingCostModels(args?: {
       from llm_call_logs
       where created_at >= now() - (${span}::int * interval '1 day')
         and status in ('success', 'partial')
+        ${LIVE_INTERNAL_TEST_FILTER}
       group by 1
     ) u on u.mid = lower(m.model_id)
     where m.enabled = true
@@ -2359,6 +2367,7 @@ export async function getUnpricedAlerts(days = 30): Promise<UnpricedAlertReport>
       from llm_call_logs
       where created_at >= now() - (${span}::int * interval '1 day')
         and status in ('success', 'partial')
+        ${LIVE_INTERNAL_TEST_FILTER}
       group by 1
     )
     select

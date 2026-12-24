@@ -21,6 +21,10 @@ import { sql } from 'drizzle-orm'
 import { dbRead } from '../../db/index.js'
 import { success, error } from '../../utils/response.js'
 import { requireAdmin } from '../../plugins/require-permission.js'
+import {
+  LIVE_INTERNAL_TEST_FILTER,
+  notInternalUserSql,
+} from '../../services/external-business-scope.js'
 
 const daysSchema = z.object({
   days: z.coerce.number().int().min(1).max(90).default(30),
@@ -42,6 +46,7 @@ const adminRelayCapacityRoutes: FastifyPluginAsync = async (server) => {
           poolTokenBalance: sql<number>`COALESCE(sum(CASE WHEN status = 'active' AND token_balance > 0 THEN token_balance ELSE 0 END), 0)::bigint`,
         })
         .from(sql`developer_api_keys`)
+        .where(notInternalUserSql(sql`developer_api_keys.user_id`))
       const [callAgg] = await dbRead
         .select({
           total: sql<number>`count(*)::int`,
@@ -49,7 +54,7 @@ const adminRelayCapacityRoutes: FastifyPluginAsync = async (server) => {
           avgLatency: sql<number>`COALESCE(AVG(latency_ms), 0)`,
         })
         .from(sql`llm_call_logs`)
-        .where(sql`created_at >= now() - interval '7 days'`)
+        .where(sql`created_at >= now() - interval '7 days' ${LIVE_INTERNAL_TEST_FILTER}`)
       const total7d = Number(callAgg?.total ?? 0)
       const failed7d = Number(callAgg?.failed ?? 0)
       return reply.send(
@@ -88,7 +93,7 @@ const adminRelayCapacityRoutes: FastifyPluginAsync = async (server) => {
           active: sql<number>`sum(CASE WHEN status = 'active' THEN 1 ELSE 0 END)::int`,
         })
         .from(sql`developer_api_keys`)
-        .where(sql`created_at >= now() - (${days} || ' days')::interval`)
+        .where(sql`created_at >= now() - (${days} || ' days')::interval and ${notInternalUserSql(sql`developer_api_keys.user_id`)}`)
         .groupBy(sql`to_char(created_at AT TIME ZONE 'Asia/Shanghai', 'YYYY-MM-DD')`)
         .orderBy(sql`to_char(created_at AT TIME ZONE 'Asia/Shanghai', 'YYYY-MM-DD')`)
       return reply.send(
@@ -123,7 +128,7 @@ const adminRelayCapacityRoutes: FastifyPluginAsync = async (server) => {
           avgLatencyMs: sql<number>`COALESCE(AVG(latency_ms), 0)`,
         })
         .from(sql`llm_call_logs`)
-        .where(sql`created_at >= now() - (${days} || ' days')::interval`)
+        .where(sql`created_at >= now() - (${days} || ' days')::interval ${LIVE_INTERNAL_TEST_FILTER}`)
         .groupBy(sql`to_char(created_at AT TIME ZONE 'Asia/Shanghai', 'YYYY-MM-DD')`)
         .orderBy(sql`to_char(created_at AT TIME ZONE 'Asia/Shanghai', 'YYYY-MM-DD')`)
       return reply.send(
