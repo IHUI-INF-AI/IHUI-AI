@@ -7598,7 +7598,25 @@
       "colCurrent": "現在値",
       "emptyData": "データなし",
       "boolYes": "はい",
-      "boolNo": "いいえ"
+      "boolNo": "いいえ",
+      "viewPanels": "監視パネル",
+      "viewWallboard": "データ大屏",
+      "viewPnl": "コスト・利益",
+      "networkError": "ネットワーク異常：{msg}",
+      "queryFailed": "クエリに失敗しました",
+      "collapseNav": "パネル一覧を折りたたむ",
+      "expandNav": "パネル一覧を展開",
+      "configLoading": "設定を読み込み中…",
+      "filterPlaceholder": "パネルを絞り込み…",
+      "paused": "一時停止",
+      "refresh": "更新",
+      "updatedAt": "{time} に更新",
+      "noMatch": "「{filter}」に一致するパネルがありません",
+      "range1h": "1時間",
+      "range3h": "3時間",
+      "range6h": "6時間",
+      "range24h": "24時間",
+      "range7d": "7日"
     }
   },
   "connectors": {
