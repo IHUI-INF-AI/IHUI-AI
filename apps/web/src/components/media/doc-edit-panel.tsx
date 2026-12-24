@@ -71,6 +71,9 @@ const DEFAULT_PAGE_LAYOUT: DocxPageLayout = {
   differentFirstPage: false,
   firstHeader: '',
   firstFooter: '',
+  differentOddEvenPages: false,
+  evenHeader: '',
+  evenFooter: '',
   watermark: '',
   columns: 1,
 }
@@ -1383,6 +1386,9 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
       differentFirstPage?: boolean
       firstHeader?: string
       firstFooter?: string
+      differentOddEvenPages?: boolean
+      evenHeader?: string
+      evenFooter?: string
       watermark?: string
       columns?: DocxPageLayout['columns']
       margins?: DocxPageMargins
@@ -1429,6 +1435,15 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     }
     if (pageLayout.firstFooter.trim() !== originalPageLayout.firstFooter.trim()) {
       patch.firstFooter = pageLayout.firstFooter
+    }
+    if (pageLayout.differentOddEvenPages !== originalPageLayout.differentOddEvenPages) {
+      patch.differentOddEvenPages = pageLayout.differentOddEvenPages
+    }
+    if (pageLayout.evenHeader.trim() !== originalPageLayout.evenHeader.trim()) {
+      patch.evenHeader = pageLayout.evenHeader
+    }
+    if (pageLayout.evenFooter.trim() !== originalPageLayout.evenFooter.trim()) {
+      patch.evenFooter = pageLayout.evenFooter
     }
     if (pageLayout.watermark.trim() !== originalPageLayout.watermark.trim()) {
       patch.watermark = pageLayout.watermark
@@ -2101,6 +2116,48 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                         setPageLayout((prev) => ({ ...prev, firstFooter: event.target.value }))
                       }
                       data-testid="doc-edit-first-footer"
+                      className="h-8 rounded border border-border bg-background px-2 text-label text-foreground"
+                    />
+                  </label>
+                </div>
+              ) : null}
+              <div className="mt-3 flex flex-wrap items-center gap-3 text-label text-foreground">
+                <label className="inline-flex h-8 items-center gap-1.5">
+                  <input
+                    type="checkbox"
+                    checked={pageLayout.differentOddEvenPages}
+                    onChange={(event) =>
+                      setPageLayout((prev) => ({
+                        ...prev,
+                        differentOddEvenPages: event.target.checked,
+                      }))
+                    }
+                    data-testid="doc-edit-different-odd-even-page"
+                  />
+                  {t('differentOddEvenPages')}
+                </label>
+              </div>
+              {pageLayout.differentOddEvenPages ? (
+                <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                  <label className="flex flex-col gap-1 text-size-badge text-muted-foreground">
+                    {t('evenHeader')}
+                    <input
+                      value={pageLayout.evenHeader}
+                      onChange={(event) =>
+                        setPageLayout((prev) => ({ ...prev, evenHeader: event.target.value }))
+                      }
+                      data-testid="doc-edit-even-header"
+                      className="h-8 rounded border border-border bg-background px-2 text-label text-foreground"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1 text-size-badge text-muted-foreground">
+                    {t('evenFooter')}
+                    <input
+                      value={pageLayout.evenFooter}
+                      onChange={(event) =>
+                        setPageLayout((prev) => ({ ...prev, evenFooter: event.target.value }))
+                      }
+                      data-testid="doc-edit-even-footer"
                       className="h-8 rounded border border-border bg-background px-2 text-label text-foreground"
                     />
                   </label>
