@@ -1046,6 +1046,21 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         icon: LayoutGrid,
         dynamicLabel: '生成应用广场',
       },
+      // 2026-12-24 页面体检 9.22：资源中心两个入口 9.18 已补到 /resources 列表与详情，
+      // 但「全部功能」仍搜不到；推荐工具页公开可见，发布资源仅管理员可见（与资源列表同口径）。
+      {
+        href: '/resources/affiliates',
+        labelKey: 'allFeatures',
+        icon: Package,
+        dynamicLabel: '推荐 AI 工具',
+      },
+      {
+        href: '/resources/edit',
+        labelKey: 'allFeatures',
+        icon: Package,
+        dynamicLabel: '发布资源',
+        adminOnly: true,
+      },
     ],
   },
   {
@@ -1078,6 +1093,12 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
     labelText: '更多入口',
     items: [
       { href: '/chat', labelKey: 'allFeatures', icon: MessageSquare, dynamicLabel: 'AI 对话' },
+      {
+        href: '/chat/workbench',
+        labelKey: 'allFeatures',
+        icon: MessageSquare,
+        dynamicLabel: '全屏对话工作台',
+      },
       { href: '/dashboard', labelKey: 'allFeatures', icon: Gauge, dynamicLabel: '工作台' },
       { href: '/remote', labelKey: 'allFeatures', icon: MonitorSmartphone, dynamicLabel: '远程控制' },
       { href: '/ranking', labelKey: 'allFeatures', icon: TrendingUp, dynamicLabel: '排行榜' },

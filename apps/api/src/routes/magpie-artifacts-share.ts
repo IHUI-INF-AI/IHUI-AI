@@ -124,7 +124,7 @@ function inviteGate(
       String(request.headers.accept ?? '')
         .toLowerCase()
         .includes('text/html')
-    if (acceptsHtml) return accessRequestReply(reply, share.id)
+    if (acceptsHtml) return accessRequestReply(reply, share.id, share.url)
     return textReply(reply, 403, 'this shared artifact needs an invite link')
   }
   const query = (request.query as { invite?: unknown } | undefined)?.invite
@@ -159,10 +159,11 @@ function ownerExchangeReply(reply: FastifyReply, shareId: string) {
     .send(html)
 }
 
-function accessRequestReply(reply: FastifyReply, shareId: string) {
+function accessRequestReply(reply: FastifyReply, shareId: string, shareUrl: string) {
   const nonce = randomBytes(16).toString('base64')
   const idJson = JSON.stringify(shareId).replace(/</g, '\\u003c')
-  const html = `<!doctype html>
+  const shareRoot = shareUrl.replace(/\/+$/, '')
+  let html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Shared page</title>
 <style>body{margin:0;display:grid;place-items:center;min-height:100vh;font:15px/1.5 system-ui,sans-serif;background:#f5f5f5;color:#111}
@@ -186,6 +187,12 @@ button:disabled{opacity:.5}#msg,#emsg{margin-top:12px;font-size:13px;color:#555}
 var ef=document.getElementById('ef');var cf=document.getElementById('cf');var em=document.getElementById('emsg');var email='';var challenge='';
 ef.addEventListener('submit',function(e){e.preventDefault();var b=ef.querySelector('button');b.disabled=true;em.textContent='Sending...';email=document.getElementById('email').value;fetch('/api/shares/'+encodeURIComponent(id)+'/visitors/email',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:email})}).then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j}})}).then(function(x){b.disabled=false;if(!x.ok){em.textContent=(x.j&&x.j.error&&x.j.error.message)||'Could not send the code.';return}if(!x.j.mail){em.textContent='Email sign-in is not available on this server.';return}challenge=x.j.challenge||'';cf.style.display='block';em.textContent='We sent a 6-digit code to your email.'}).catch(function(){b.disabled=false;em.textContent='Network error. Try again.'})});
 cf.addEventListener('submit',function(e){e.preventDefault();var b=cf.querySelector('button');b.disabled=true;em.textContent='Verifying...';fetch('/api/shares/'+encodeURIComponent(id)+'/visitors/email/verify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:email,code:document.getElementById('code').value,challenge:challenge})}).then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j}})}).then(function(x){if(!x.ok){b.disabled=false;em.textContent=(x.j&&x.j.error&&x.j.error.message)||'Could not verify the code.';return}em.textContent='Email verified. Reloading...';location.reload()}).catch(function(){b.disabled=false;em.textContent='Network error. Try again.'})})})();</script>${ownerExchangeScript(shareId, nonce)}</body></html>`
+  html = injectArtifactOg(html, {
+    title: 'Shared page',
+    url: `${shareRoot}/`,
+    image: `${shareRoot}/og.svg`,
+    siteName: 'IHUI AI',
+  })
   return reply
     .status(403)
     .header('Content-Type', 'text/html; charset=utf-8')
