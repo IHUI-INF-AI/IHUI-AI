@@ -106,6 +106,16 @@ export function TiptapToolbar({
       .updateAttributes('heading', { [name]: value })
       .run()
   }
+  const pageBreakBefore = Boolean(blockAttrs.pageBreakBefore)
+  const togglePageBreakBefore = () => {
+    const value = !pageBreakBefore
+    editor
+      .chain()
+      .focus()
+      .updateAttributes('paragraph', { pageBreakBefore: value ? true : null })
+      .updateAttributes('heading', { pageBreakBefore: value ? true : null })
+      .run()
+  }
   const textStyleAttrs = editor.getAttributes('docxTextStyle')
   const applyTextStyle = (patch: Record<string, string | null>) => {
     const current = editor.getAttributes('docxTextStyle') as Record<string, unknown>
@@ -420,6 +430,12 @@ export function TiptapToolbar({
                 </select>
               )
             })}
+            <ToolbarBtn
+              icon={Minus}
+              title={t('pageBreakBefore')}
+              onClick={togglePageBreakBefore}
+              active={pageBreakBefore}
+            />
           </>
         ) : null}
         {!docxMode ? (
