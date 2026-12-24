@@ -69,7 +69,7 @@ export function OauthTokenDialog({
               {FIELDS.map((f) => (
                 <div key={f.key} className="space-y-1.5">
                   <Label>
-                    {f.label}
+                    {t(f.label)}
                     {f.required ? ' *' : ''}
                   </Label>
                   <Input
@@ -81,7 +81,7 @@ export function OauthTokenDialog({
               {DATE_FIELDS.map((d) => (
                 <DatePicker
                   key={d.key}
-                  label={`${d.label}${d.required ? ' *' : ''}`}
+                  label={`${t(d.label)}${d.required ? ' *' : ''}`}
                   value={form[d.key]}
                   onChange={(v) => setForm({ ...form, [d.key]: v })}
                 />

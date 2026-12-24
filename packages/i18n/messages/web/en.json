@@ -6807,7 +6807,10 @@
       "cancel": "Cancel",
       "createSubmit": "Create",
       "deleteDesc": "This action cannot be undone",
-      "deleteConfirm": "Delete"
+      "deleteConfirm": "Delete",
+      "statusActive": "Active",
+      "statusDisabled": "Disabled",
+      "statusPending": "Pending review"
     },
     "pointsMall": "Points Mall",
     "post": "Post Management",
@@ -7355,7 +7358,14 @@
       "save": "Save",
       "deleteTitle": "Confirm deletion",
       "deleteDesc": "Delete this record? This action cannot be undone.",
-      "delete": "Delete"
+      "delete": "Delete",
+      "fieldUserUuid": "User UUID",
+      "fieldToken": "Token",
+      "fieldRefreshToken": "Refresh token",
+      "fieldTokenType": "Token type",
+      "fieldExpiresAt": "Expires at",
+      "fieldRefreshExpiresAt": "Refresh expires at",
+      "fieldCreatedAt": "Created at"
     }
   },
   "connectors": {

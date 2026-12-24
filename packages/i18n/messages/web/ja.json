@@ -6836,7 +6836,10 @@
       "cancel": "キャンセル",
       "createSubmit": "作成",
       "deleteDesc": "この操作は元に戻せません",
-      "deleteConfirm": "削除"
+      "deleteConfirm": "削除",
+      "statusActive": "正常",
+      "statusDisabled": "無効",
+      "statusPending": "審査待ち"
     },
     "pointsMall": "ポイントショップ",
     "post": "帖子管理",
@@ -7384,7 +7387,14 @@
       "save": "保存",
       "deleteTitle": "削除の確認",
       "deleteDesc": "このレコードを削除しますか？この操作は元に戻せません。",
-      "delete": "削除"
+      "delete": "削除",
+      "fieldUserUuid": "ユーザー UUID",
+      "fieldToken": "トークン",
+      "fieldRefreshToken": "リフレッシュトークン",
+      "fieldTokenType": "トークン種別",
+      "fieldExpiresAt": "有効期限",
+      "fieldRefreshExpiresAt": "リフレッシュ有効期限",
+      "fieldCreatedAt": "作成日時"
     }
   },
   "connectors": {
