@@ -9,6 +9,7 @@
 'use client'
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
+import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BookOpen, Loader2, Search } from 'lucide-react'
@@ -39,17 +40,18 @@ function DocRow({
   deleting: boolean
   onDelete: () => void
 }) {
+  const t = useTranslations('admin.wechatKnowledgeDocs')
   return (
     <div className="flex items-center justify-between gap-3 rounded-md px-3 py-2">
       <div className="min-w-0">
         <p className="truncate text-body font-medium">{doc.title}</p>
         <p className="font-[weight:inherit] text-label text-muted-foreground">
-          {doc.chunkCount} 个切片
+          {t('chunkCount', { count: doc.chunkCount })}
           {doc.createdAt ? ` · ${formatWechatMonthDayTime(doc.createdAt)}` : ''}
         </p>
       </div>
       <RowDeleteButton
-        aria-label="加载中"
+        aria-label={t('loading')}
         size="icon-sm"
         tone="default"
         onClick={onDelete}
@@ -62,6 +64,7 @@ function DocRow({
 }
 
 export default function KnowledgeDocsCard({ accountId }: { accountId: string }) {
+  const t = useTranslations('admin.wechatKnowledgeDocs')
   const qc = useQueryClient()
   const [title, setTitle] = React.useState('')
   const [text, setText] = React.useState('')
@@ -98,33 +101,33 @@ export default function KnowledgeDocsCard({ accountId }: { accountId: string }) 
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-body">
           <BookOpen className="h-4 w-4" />
-          <span>知识库</span>
+          <span>{t('title')}</span>
         </CardTitle>
         <CardDescription>
-          按账号隔离 collection，复用站内 RAG 切片与检索；自动回复写
+          {t('descBefore')}
           <code className="mx-1 rounded-md bg-muted px-1">{'{{knowledge}}'}</code>
-          时会检索这里的前 3 条。
+          {t('descAfter')}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="space-y-1">
-          <Label htmlFor="wechat-kb-title">文档标题</Label>
+          <Label htmlFor="wechat-kb-title">{t('docTitle')}</Label>
           <Input
             id="wechat-kb-title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="例如：2026 年报价单 / 售后政策"
+            placeholder={t('titlePlaceholder')}
           />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="wechat-kb-text">正文</Label>
+          <Label htmlFor="wechat-kb-text">{t('body')}</Label>
           <Textarea
             id="wechat-kb-text"
             value={text}
             onChange={(e) => setText(e.target.value)}
             rows={6}
             className="font-[weight:inherit] w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-body outline-none focus:border-line-focus"
-            placeholder="粘贴制度、价格表、FAQ；入库后按切片检索。"
+            placeholder={t('bodyPlaceholder')}
           />
           <p className="font-[weight:inherit] text-label text-muted-foreground">
             {text.length} / 200000
@@ -136,11 +139,11 @@ export default function KnowledgeDocsCard({ accountId }: { accountId: string }) 
             disabled={ingestMutation.isPending || !title.trim() || !text.trim()}
           >
             {ingestMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-            <span>入库</span>
+            <span>{t('ingest')}</span>
           </Button>
           {ingestMutation.data ? (
             <span className="font-[weight:inherit] text-label text-muted-foreground">
-              已切 {ingestMutation.data.chunkCount} 片
+              {t('ingested', { count: ingestMutation.data.chunkCount })}
             </span>
           ) : null}
         </div>
@@ -148,17 +151,17 @@ export default function KnowledgeDocsCard({ accountId }: { accountId: string }) 
           <AiAlert
             ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
             variant="danger"
-            title="入库失败"
-            description={toFriendlyOr(ingestMutation.error, '未知错误')}
+            title={t('ingestFailed')}
+            description={toFriendlyOr(ingestMutation.error, t('unknownError'))}
           />
         ) : null}
 
         <div className="space-y-2">
           {docsQuery.isLoading ? (
-            <p className="font-[weight:inherit] text-body text-muted-foreground">加载文档…</p>
+            <p className="font-[weight:inherit] text-body text-muted-foreground">{t('docsLoading')}</p>
           ) : docs.length === 0 ? (
             <p className="font-[weight:inherit] text-body text-muted-foreground">
-              还没有文档，先入库一份。
+              {t('docsEmpty')}
             </p>
           ) : (
             docs.map((doc) => (
@@ -176,7 +179,7 @@ export default function KnowledgeDocsCard({ accountId }: { accountId: string }) 
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="用一句话检索知识库，例如：退换货多久到账"
+            placeholder={t('searchPlaceholder')}
           />
           <Button
             variant="outline"
@@ -188,12 +191,12 @@ export default function KnowledgeDocsCard({ accountId }: { accountId: string }) 
             ) : (
               <Search className="mr-2 h-4 w-4" />
             )}
-            <span>检索</span>
+            <span>{t('search')}</span>
           </Button>
         </div>
         {hits ? (
           hits.length === 0 ? (
-            <p className="font-[weight:inherit] text-body text-muted-foreground">没有命中。</p>
+            <p className="font-[weight:inherit] text-body text-muted-foreground">{t('noHits')}</p>
           ) : (
             <div className="space-y-2">
               {hits.map((hit) => (
@@ -203,7 +206,7 @@ export default function KnowledgeDocsCard({ accountId }: { accountId: string }) 
                 >
                   <p className="whitespace-pre-wrap">{hit.content}</p>
                   <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
-                    doc {hit.docId} · 切片 {hit.chunkIndex} · score {hit.score.toFixed(3)}
+                    {t('hitMeta', { docId: hit.docId, chunkIndex: hit.chunkIndex, score: hit.score.toFixed(3) })}
                   </p>
                 </div>
               ))}
