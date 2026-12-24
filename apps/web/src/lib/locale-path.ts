@@ -4,7 +4,7 @@ import { UI_LOCALES } from '@ihui/types'
 export function stripLocalePrefix(pathname: string): string {
   const segments = pathname.split('/').filter(Boolean)
   const first = segments[0]
-  if (first && UI_LOCALES.includes(first)) {
+  if (first && (UI_LOCALES as readonly string[]).includes(first)) {
     return `/${segments.slice(1).join('/')}`
   }
   return pathname || '/'
