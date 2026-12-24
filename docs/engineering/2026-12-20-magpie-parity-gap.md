@@ -3664,3 +3664,13 @@
 - **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` **3/3** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用现有 More 菜单 `addMore` 入口与状态栏提示，不新增第三方打印库。
 - **边界说明**：未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
+
+### 第 496 批（2026-12-24）：存储与权限对话框补充分享评论权限区
+
+- **缺口与目标**：上游 Permissions & storage 对话框除存储占用与清理外还承载权限信息；我方第 493 批只实现了存储统计与清理。
+- **实现**：
+  - `services/relay-magpie-artifacts-shell.ts`：`#storage` 对话框新增 `storagePerm` 区；`openStorageDialog` 并行调用 `invite` 读取分享状态；新增 `renderStoragePerm`：未分享时提示需先创建分享链接，已分享时展示分享地址、访问模式、默认角色、分享版本，并提供 `Allow comments on share` 复选框，切换时调用 `invite-on` / `invite-off` 即时生效并回报状态。
+  - `tests/relay-magpie-artifacts-shell-tools.test.ts`：断言 `storagePerm`、`renderStoragePerm` 与邀请动作存在。
+- **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` **3/3** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `invite`/`invite-on`/`invite-off` 外壳动作与 `.tmeta` 文本样式，不新增后端接口。
+- **边界说明**：对话框不提供新建/撤销分享链接或访问模式切换（仍由分享流程管理）；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
