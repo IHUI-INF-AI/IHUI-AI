@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -33,6 +34,8 @@ import { useWorkPanelStore } from '@/stores/work-panel'
 
 import { importRelayAccounts } from '../account-import'
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
+
 /**
  * 豆包网页加号(2026-12-12 从 3000 行页面抽出)
  *
@@ -54,6 +57,7 @@ export function DoubaoLoginDialog({
   available: boolean
   onImported?: () => void
 }) {
+  const t = useTranslations('admin.doubaoLoginDialog') as unknown as TFn
   const qc = useQueryClient()
   const [phase, setPhase] = React.useState<'idle' | 'waiting' | 'importing'>('idle')
   const [phone, setPhone] = React.useState('')
@@ -73,7 +77,7 @@ export function DoubaoLoginDialog({
     onSuccess: (d) => {
       setPhase('idle')
       toast.success(
-        `导入完成:新增 ${d.imported} / 更新 ${d.updated} / 跳过 ${d.skipped} / 失败 ${d.failed}`,
+        t('importDone', { imported: d.imported, updated: d.updated, skipped: d.skipped, failed: d.failed }),
       )
       onImported?.()
       void qc.invalidateQueries({ queryKey: ['admin', 'relay', 'account-pool'] })
@@ -81,7 +85,7 @@ export function DoubaoLoginDialog({
     },
     onError: (e: Error) => {
       setPhase('idle')
-      toast.error(toUserFriendlyMessage(e) || '导入失败')
+      toast.error(toUserFriendlyMessage(e) || t('importFailed'))
     },
   })
 
@@ -95,19 +99,19 @@ export function DoubaoLoginDialog({
 
   const start = () => {
     if (!available) {
-      toast.error('豆包网页加号要在桌面主窗里用:内嵌浏览器内容页没有 IPC,读不到登录 Cookie')
+      toast.error(t('desktopOnlyError'))
       return
     }
     const normalized = phone.replace(/[\s-]/g, '')
     if (!/^1[3-9]\d{9}$/.test(normalized)) {
-      toast.error('请先填写 11 位中国大陆手机号(这个号只填这一次,登录核验后自动入池)')
+      toast.error(t('phoneInvalid'))
       return
     }
     endDock()
     setPhase('waiting')
     dockTabRef.current = useWorkPanelStore
       .getState()
-      .openDockedTab(DOUBAO_WEB_LOGIN_URL, '豆包网页登录(号池加号)')
+      .openDockedTab(DOUBAO_WEB_LOGIN_URL, t('dockTitle'))
     // 代填尽力而为:页面渲染有先后,没填上也只是多敲一次手机号,不影响后续核验。
     void doubaoWebLoginAutofill(normalized).catch(() => {})
   }
@@ -132,7 +136,7 @@ export function DoubaoLoginDialog({
             stopped = true
             endDock()
             setPhase('idle')
-            toast.error('登录窗已关闭,加号未完成')
+            toast.error(t('windowClosed'))
           }
           return
         }
@@ -164,7 +168,7 @@ export function DoubaoLoginDialog({
       clearInterval(timer)
       endDock()
       setPhase('idle')
-      toast.error('等了 6 分半还没等到登录完成,已退出;确认网络后可再点一次重试')
+      toast.error(t('timeout'))
     }, 390_000)
     return () => {
       stopped = true
@@ -185,38 +189,36 @@ export function DoubaoLoginDialog({
     >
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>豆包网页加号</DialogTitle>
+          <DialogTitle>{t('title')}</DialogTitle>
         </DialogHeader>
         {phase === 'idle' && (
           <div className="space-y-4">
             <p className="text-body text-muted-foreground">
-              手机号只在这里填一次:确认后会停靠豆包登录页(自动代填手机号),
-              你只需接收并输入验证码。登录成功即自动抓会话入池 ——
-              永久保活、自动签到、同步生产,全程不用再单独提供号码。
+              {t('desc')}
             </p>
             <div className="space-y-2">
-              <Label htmlFor="doubao-add-phone">手机号</Label>
+              <Label htmlFor="doubao-add-phone">{t('phoneLabel')}</Label>
               <Input
                 id="doubao-add-phone"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="11 位中国大陆手机号(该豆包号登录使用的号码)"
+                placeholder={t('phonePlaceholder')}
                 inputMode="tel"
                 maxLength={13}
               />
             </div>
             <DialogFooter>
               <Button variant="tertiary" onClick={close}>
-                取消
+                {t('cancel')}
               </Button>
               <Button onClick={start} disabled={!available}>
                 <LogIn className="h-4 w-4" />
-                开始登录
+                {t('startLogin')}
               </Button>
             </DialogFooter>
             {!available && (
               <p className="text-label text-muted-foreground">
-                此功能要在桌面主窗里用(需要内嵌浏览器 IPC 读登录 Cookie)
+                {t('desktopOnlyHint')}
               </p>
             )}
           </div>
@@ -225,8 +227,8 @@ export function DoubaoLoginDialog({
           <div className="flex items-center gap-2 py-4 text-body">
             <Loader2 className="h-4 w-4 animate-spin text-primary" />
             {phase === 'waiting'
-              ? '等待你在停靠的登录页完成手机号验证码登录…(最长 6 分半)'
-              : '登录完成,正在抓取会话并入池…'}
+              ? t('waiting')
+              : t('importing')}
           </div>
         )}
       </DialogContent>

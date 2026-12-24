@@ -9,11 +9,13 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { AlertTriangle, Loader2, Users } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import type { WechatGroupActionPlan } from '@ihui/types'
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
 interface GroupActionPlanCardProps {
   plan: WechatGroupActionPlan
   remainingSeconds: number
@@ -31,16 +33,17 @@ export default function GroupActionPlanCard({
   writeEnabled,
   onConfirm,
 }: GroupActionPlanCardProps) {
+  const t = useTranslations('admin.wechatGroupActionPlan') as unknown as TFn
   // 角色档:外层卡按 card 角色取 lg 圆角(半径角色门 150)。
   return (
     <div className="space-y-2 rounded-lg p-3">
       <div className="flex items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-body font-medium">
           <Users className="h-4 w-4" />
-          <span>预览影响面：{plan.chatTitle || '未命名群'}</span>
+          <span>{t('previewTitle', { title: plan.chatTitle || t('untitledGroup') })}</span>
         </p>
         <span className="font-[weight:inherit] text-label text-muted-foreground">
-          {expired ? '预览已过期' : `剩余 ${remainingSeconds} 秒`}
+          {expired ? t('expired') : t('remaining', { seconds: remainingSeconds })}
         </span>
       </div>
       <p className="font-[weight:inherit] text-body text-foreground/90">{plan.effect}</p>
@@ -74,20 +77,20 @@ export default function GroupActionPlanCard({
       {expired ? (
         <Alert
           variant="warning"
-          title="预览已过期，请重新预览"
-          description="确认令牌一次性且有时效，过期后不能用旧单子执行新内容。"
+          title={t('expiredTitle')}
+          description={t('expiredDesc')}
         />
       ) : null}
       {!writeEnabled ? (
         <Alert
           variant="warning"
-          title="群写动作当前关闭"
-          description="预览仅供查看影响面；打开上方群写开关后才能确认执行，执行仍受单次人数与每小时次数上限约束。"
+          title={t('writeOffTitle')}
+          description={t('writeOffDesc')}
         />
       ) : null}
       <Button onClick={onConfirm} disabled={expired || confirming || !writeEnabled}>
         {confirming ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-        <span>确认执行（60 秒内有效）</span>
+        <span>{t('confirm')}</span>
       </Button>
     </div>
   )

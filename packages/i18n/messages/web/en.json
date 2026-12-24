@@ -12192,6 +12192,47 @@
       "failedTitle": "Generation Failed",
       "unknownError": "Unknown error",
       "emptyReply": "(Model returned empty text)"
+    },
+    "wechatContactActions": {
+      "syncFromBridge": "Sync from Bridge",
+      "deleteFriend": "Delete Friend",
+      "syncDone": "Sync complete: {inserted} added, {updated} updated",
+      "syncSkipped": "Sync skipped: {reason}",
+      "syncFailed": "Sync failed",
+      "unknownError": "Unknown error",
+      "unsupported": "Not supported by this backend",
+      "deleteFailed": "Delete failed",
+      "noReason": "Bridge returned no reason",
+      "deleteFriendFailed": "Failed to delete friend"
+    },
+    "wechatGroupActionPlan": {
+      "previewTitle": "Preview Impact: {title}",
+      "untitledGroup": "Untitled Group",
+      "expired": "Preview expired",
+      "remaining": "{seconds}s left",
+      "expiredTitle": "Preview expired, please preview again",
+      "expiredDesc": "The confirmation token is one-time and time-limited; an expired plan cannot execute new content.",
+      "writeOffTitle": "Group write actions are currently off",
+      "writeOffDesc": "Preview is for reviewing impact only; turn on the group write switch above to confirm execution, which is still capped per run and per hour.",
+      "confirm": "Confirm Execution (valid for 60s)"
+    },
+    "doubaoLoginDialog": {
+      "importDone": "Import complete: {imported} added / {updated} updated / {skipped} skipped / {failed} failed",
+      "importFailed": "Import failed",
+      "desktopOnlyError": "Doubao web add-account must be used in the main desktop window: the embedded browser content page has no IPC and cannot read login cookies",
+      "phoneInvalid": "Enter an 11-digit mainland China mobile number (entered only once; added to the pool after login verification)",
+      "dockTitle": "Doubao Web Login (Pool Add)",
+      "windowClosed": "Login window closed; add-account not completed",
+      "timeout": "Timed out after 6.5 minutes waiting for login and exited; check your network and try again",
+      "title": "Add Doubao Web Account",
+      "desc": "Enter the mobile number only once here: after confirming, the Doubao login page docks and autofills it; you only receive and enter the verification code. On success, sessions are captured into the pool automatically — permanent keep-alive, auto check-in and production sync, with no need to provide the number again.",
+      "phoneLabel": "Mobile Number",
+      "phonePlaceholder": "11-digit mainland China mobile number (used for this Doubao login)",
+      "cancel": "Cancel",
+      "startLogin": "Start Login",
+      "desktopOnlyHint": "This feature must be used in the main desktop window (requires embedded browser IPC to read login cookies)",
+      "waiting": "Waiting for you to complete mobile verification code login in the docked page… (up to 6.5 min)",
+      "importing": "Login complete, capturing sessions into the pool…"
     }
   },
   "connectors": {
