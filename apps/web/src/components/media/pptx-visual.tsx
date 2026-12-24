@@ -830,6 +830,10 @@ export function PptxPreview({
   const [aiReviewSlide, setAiReviewSlide] = React.useState<number | null>(null)
   const [aiFullReviewBusy, setAiFullReviewBusy] = React.useState(false)
   const [slideshowIndex, setSlideshowIndex] = React.useState<number | null>(null)
+  const playableSlides = React.useMemo(
+    () => (deck ? deck.slides.filter((slide) => !slide.hidden) : []),
+    [deck],
+  )
   const [selected, setSelected] = React.useState<{
     readonly slide: number
     readonly element: string
@@ -996,7 +1000,8 @@ export function PptxPreview({
 
   React.useEffect(() => {
     if (slideshowIndex === null || !deck) return
-    const total = deck.slides.length
+    const total = playableSlides.length
+    if (total === 0) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setSlideshowIndex(null)
@@ -1014,7 +1019,24 @@ export function PptxPreview({
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [deck, slideshowIndex])
+  }, [deck, playableSlides.length, slideshowIndex])
+
+  const advancePosition =
+    slideshowIndex === null || playableSlides.length === 0
+      ? -1
+      : Math.min(Math.max(0, slideshowIndex), playableSlides.length - 1)
+  const advanceMs =
+    advancePosition >= 0 ? playableSlides[advancePosition]?.transition?.advanceMs : undefined
+  React.useEffect(() => {
+    if (slideshowIndex === null || !advanceMs || advanceMs <= 0) return
+    if (advancePosition < 0 || advancePosition >= playableSlides.length - 1) return
+    const timer = window.setTimeout(() => {
+      setSlideshowIndex((index) =>
+        index === null ? null : Math.min(playableSlides.length - 1, index + 1),
+      )
+    }, advanceMs)
+    return () => window.clearTimeout(timer)
+  }, [advanceMs, advancePosition, playableSlides.length, slideshowIndex])
 
   if (failed || !deck) {
     if (failed) {
@@ -1034,8 +1056,21 @@ export function PptxPreview({
   }
 
   const slideshowPosition =
-    slideshowIndex === null ? -1 : Math.min(Math.max(0, slideshowIndex), deck.slides.length - 1)
-  const slideshowSlide = slideshowPosition >= 0 ? (deck.slides[slideshowPosition] ?? null) : null
+    slideshowIndex === null || playableSlides.length === 0
+      ? -1
+      : Math.min(Math.max(0, slideshowIndex), playableSlides.length - 1)
+  const slideshowSlide = slideshowPosition >= 0 ? (playableSlides[slideshowPosition] ?? null) : null
+  const slideshowTransition = slideshowSlide?.transition ?? null
+  const slideshowAnimation =
+    slideshowTransition && slideshowTransition.effect !== 'cut'
+      ? `pptx-slide-${slideshowTransition.effect} ${
+          slideshowTransition.speed === 'fast'
+            ? 200
+            : slideshowTransition.speed === 'slow'
+              ? 700
+              : 400
+        }ms ease-out both`
+      : undefined
 
   return (
     <div data-testid="pptx-visual-deck">
@@ -1069,9 +1104,12 @@ export function PptxPreview({
         <Button
           variant="bare"
           type="button"
-          onClick={() => setSlideshowIndex(0)}
+          onClick={() => {
+            if (playableSlides.length > 0) setSlideshowIndex(0)
+          }}
+          disabled={playableSlides.length === 0}
           data-testid="pptx-slideshow-start"
-          className="h-auto flex items-center gap-1 rounded-md px-2 py-1 text-size-caption font-medium text-foreground transition-colors hover:bg-muted"
+          className="h-auto flex items-center gap-1 rounded-md px-2 py-1 text-size-caption font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Play className="h-3.5 w-3.5" />
           {t('pptxSlideshow')}
@@ -1108,12 +1146,13 @@ export function PptxPreview({
               data-testid="pptx-slideshow-overlay"
               className="fixed inset-0 z-[10000] flex flex-col bg-black text-white"
             >
+              <style>{`@keyframes pptx-slide-fade{from{opacity:0}to{opacity:1}}@keyframes pptx-slide-push{from{transform:translateX(10%);opacity:.4}to{transform:translateX(0);opacity:1}}@keyframes pptx-slide-wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}`}</style>
               <div className="flex items-center justify-between gap-3 px-4 py-3">
                 <span
                   data-testid="pptx-slideshow-counter"
                   className="text-label font-medium tabular-nums"
                 >
-                  {`${slideshowPosition + 1} / ${deck.slides.length}`}
+                  {`${slideshowPosition + 1} / ${playableSlides.length}`}
                 </span>
                 <span className="hidden text-size-caption text-white/60 sm:inline">
                   {t('pptxSlideshowHint')}
@@ -1135,8 +1174,15 @@ export function PptxPreview({
                   className="w-full [&_figure]:max-w-none"
                   style={{ maxWidth: 'min(1180px, 92vw)' }}
                   data-testid="pptx-slideshow-slide"
+                  data-transition={slideshowTransition?.effect ?? 'none'}
                 >
-                  <VisualSlideView slide={slideshowSlide} cx={deck.cx} cy={deck.cy} />
+                  <div
+                    key={`${slideshowPosition}-${slideshowSlide.index}-${slideshowTransition?.effect ?? 'none'}-${slideshowTransition?.speed ?? 'med'}`}
+                    data-testid="pptx-slideshow-animation"
+                    style={slideshowAnimation ? { animation: slideshowAnimation } : undefined}
+                  >
+                    <VisualSlideView slide={slideshowSlide} cx={deck.cx} cy={deck.cy} />
+                  </div>
                 </div>
               </div>
               <div className="flex items-center justify-center gap-3 px-4 py-3">
@@ -1156,9 +1202,9 @@ export function PptxPreview({
                   variant="bare"
                   type="button"
                   onClick={() =>
-                    setSlideshowIndex(Math.min(deck.slides.length - 1, slideshowPosition + 1))
+                    setSlideshowIndex(Math.min(playableSlides.length - 1, slideshowPosition + 1))
                   }
-                  disabled={slideshowPosition >= deck.slides.length - 1}
+                  disabled={slideshowPosition >= playableSlides.length - 1}
                   aria-label={t('pptxSlideshowNext')}
                   data-testid="pptx-slideshow-next"
                   className="flex h-9 items-center gap-1 rounded-md border border-white/20 px-3 text-label text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"

@@ -211,6 +211,8 @@ export type PptxSlideTransitionSpeed = 'slow' | 'med' | 'fast'
 export interface PptxSlideTransition {
   readonly effect: PptxSlideTransitionEffect
   readonly speed: PptxSlideTransitionSpeed
+  /** 自动换片时间（毫秒）；未设置表示手动换片。 */
+  readonly advanceMs?: number
 }
 
 export interface PptxVisualSlide {
@@ -1184,11 +1186,16 @@ function parseSlideTransition(slideDoc: Document): PptxSlideTransition | null {
   if (!transition) return null
   const effects: readonly PptxSlideTransitionEffect[] = ['fade', 'push', 'wipe', 'cut']
   const effect = effects.find((name) => kids(transition, name).length > 0)
-  if (!effect) return null
   const rawSpeed = transition.getAttribute('spd')
   const speed: PptxSlideTransitionSpeed =
     rawSpeed === 'slow' || rawSpeed === 'fast' ? rawSpeed : 'med'
-  return { effect, speed }
+  const rawAdvance = Number(transition.getAttribute('advTm'))
+  const advanceMs =
+    Number.isFinite(rawAdvance) && rawAdvance > 0 ? Math.round(rawAdvance) : undefined
+  if (!effect) {
+    return advanceMs ? { effect: 'cut', speed, advanceMs } : null
+  }
+  return advanceMs ? { effect, speed, advanceMs } : { effect, speed }
 }
 
 export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDeck> {
