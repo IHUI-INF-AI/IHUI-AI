@@ -1,0 +1,89 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { describe, expect, it } from 'vitest'
+
+import {
+  automationWindow,
+  clampWithinDays,
+  runFinTaxAutomationOnce,
+  sortFilingTasksForAutomation,
+  TAX_PRIORITY,
+} from '../src/services/fin-accounting/filing-automation-service.js'
+import { runFinTaxAutomationOnce as workerRunFinTaxAutomationOnce } from '../src/workers/fin-tax-automation-worker.js'
+
+/**
+ * 报税自动化服务纯口径单测(2026-12-24 立)。
+ * 只测时间窗口、到期天数夹取、税种依赖排序与守护/按需入口共用同一实现;不连库。
+ */
+
+describe('报税自动化到期窗口', () => {
+  it('默认 7 天窗口:跨月、跨年都能正确算出起止月份与到期上限', () => {
+    const w = automationWindow(new Date(2026, 11, 28), undefined)
+    expect(w.fromMonth).toBe('2026-12')
+    expect(w.toMonth).toBe('2027-02')
+    expect(w.today).toBe('2026-12-28')
+    expect(w.horizonDate).toBe('2027-01-04')
+    expect(w.withinDays).toBe(7)
+  })
+
+  it('窗口天数按 1-30 天夹取,非法值回落到默认 7 天', () => {
+    expect(clampWithinDays(undefined)).toBe(7)
+    expect(clampWithinDays(Number.NaN)).toBe(7)
+    expect(clampWithinDays(0)).toBe(1)
+    expect(clampWithinDays(-5)).toBe(1)
+    expect(clampWithinDays(7.9)).toBe(7)
+    expect(clampWithinDays(30)).toBe(30)
+    expect(clampWithinDays(31)).toBe(30)
+  })
+
+  it('支持闰年 2 月末到期上限', () => {
+    const w = automationWindow(new Date(2024, 1, 27), 2)
+    expect(w.horizonDate).toBe('2024-02-29')
+  })
+})
+
+describe('报税自动化任务排序', () => {
+  it('办税依赖顺序为 VAT→IIT→CIT→STAMP→SURTAX,未知税种排最后', () => {
+    expect(TAX_PRIORITY.VAT).toBeLessThan(TAX_PRIORITY.IIT)
+    expect(TAX_PRIORITY.IIT).toBeLessThan(TAX_PRIORITY.CIT)
+    expect(TAX_PRIORITY.CIT).toBeLessThan(TAX_PRIORITY.STAMP)
+    expect(TAX_PRIORITY.STAMP).toBeLessThan(TAX_PRIORITY.SURTAX)
+
+    const input = [
+      { id: 'surtax', taxType: 'SURTAX' },
+      { id: 'stamp', taxType: 'STAMP' },
+      { id: 'vat-1', taxType: 'VAT' },
+      { id: 'other', taxType: 'OTHER' },
+      { id: 'iit', taxType: 'IIT' },
+      { id: 'cit', taxType: 'CIT' },
+      { id: 'vat-2', taxType: 'VAT' },
+    ]
+    const ordered = sortFilingTasksForAutomation(input)
+    expect(ordered.map((t) => t.id)).toEqual([
+      'vat-1',
+      'vat-2',
+      'iit',
+      'cit',
+      'stamp',
+      'surtax',
+      'other',
+    ])
+    // 不就地改调用方数组
+    expect(input.map((t) => t.id)).toEqual([
+      'surtax',
+      'stamp',
+      'vat-1',
+      'other',
+      'iit',
+      'cit',
+      'vat-2',
+    ])
+  })
+})
+
+describe('报税自动化单一实现', () => {
+  it('后台守护与按需接口导出的是同一个函数', () => {
+    expect(workerRunFinTaxAutomationOnce).toBe(runFinTaxAutomationOnce)
+  })
+})

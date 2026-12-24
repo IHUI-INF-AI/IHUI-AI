@@ -1,0 +1,115 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import fs from 'node:fs'
+import http from 'node:http'
+import net from 'node:net'
+import os from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
+const ROUTER = path.join(ROOT, 'deploy', 'win', 'ihui-api-router.mjs')
+
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const s = net.createServer()
+    s.on('error', reject)
+    s.listen(0, '127.0.0.1', () => {
+      const port = s.address().port
+      s.close(() => resolve(port))
+    })
+  })
+}
+
+function sleep(ms) { return new Promise((r) => setTimeout(r, ms)) }
+
+async function waitFor(fn, timeoutMs = 10000) {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    try { const v = await fn(); if (v) return v } catch {}
+    await sleep(50)
+  }
+  throw new Error('waitFor timeout')
+}
+
+function request(port, urlPath) {
+  return new Promise((resolve, reject) => {
+    const req = http.get({ host: '127.0.0.1', port, path: urlPath, timeout: 5000 }, (res) => {
+      let body = ''
+      res.setEncoding('utf8')
+      res.on('data', (c) => { body += c })
+      res.on('end', () => resolve({ status: res.statusCode, body }))
+    })
+    req.on('timeout', () => req.destroy(new Error('timeout')))
+    req.on('error', reject)
+  })
+}
+
+test('切色后流量优先走新活跃色,且幂等 GET 遇上游 5xx 自动补打备色', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ihui-router-priority-'))
+  const stateFile = path.join(tmpDir, 'api-bluegreen.json')
+  const bluePort = await freePort()
+  const greenPort = await freePort()
+  const routerPort = await freePort()
+  const hits = { blue: 0, green: 0 }
+  const modes = { blue: 200, green: 503 }
+  const makeUpstream = (name, port) => http.createServer((req, res) => {
+    hits[name] += 1
+    const status = req.url === '/api/health' ? 200 : modes[name]
+    res.writeHead(status, { 'content-type': 'text/plain' })
+    res.end(status === 200 ? name : 'unavailable')
+  })
+  const blue = makeUpstream('blue', bluePort).listen(bluePort, '127.0.0.1')
+  const green = makeUpstream('green', greenPort).listen(greenPort, '127.0.0.1')
+  const writeState = (active) => {
+    fs.writeFileSync(`${stateFile}.tmp`, JSON.stringify({ active, blue: bluePort, green: greenPort }))
+    fs.renameSync(`${stateFile}.tmp`, stateFile)
+  }
+  writeState('blue')
+
+  const child = spawn(process.execPath, [ROUTER], {
+    cwd: path.join(ROOT, 'deploy', 'win'),
+    env: {
+      ...process.env,
+      IHUI_API_ROUTER_PORT: String(routerPort),
+      IHUI_BG_ROUTER_HOST: '127.0.0.1',
+      IHUI_BG_UPSTREAM_HOST: '127.0.0.1',
+      IHUI_API_BG_STATE: stateFile,
+      IHUI_BG_PORT_BLUE: String(bluePort),
+      IHUI_BG_PORT_GREEN: String(greenPort),
+      IHUI_BG_HEALTH_PATH: '/api/health',
+      IHUI_BG_HEALTH_PROBE_INTERVAL_MS: '60000',
+      IHUI_BG_HEALTH_PROBE_TIMEOUT_MS: '1000',
+      IHUI_EDGE_MODE: 'off',
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+  let childLog = ''
+  child.stdout.on('data', (d) => { childLog += d })
+  child.stderr.on('data', (d) => { childLog += d })
+  try {
+    await waitFor(async () => (await request(routerPort, '/__bg/status')).status === 200)
+    // 初始状态:blue 活跃且健康,green 尚未健康(503)被探活记为不健康。
+    await waitFor(() => hits.blue >= 1 && hits.green >= 1)
+    // 新活跃色已恢复,但路由器进程内还留着切色前 green 不健康的旧裁决。
+    modes.green = 200
+    writeState('green')
+    await sleep(1300) // 等 fs.watchFile(1s) 捕捉状态文件改名
+    const switched = await request(routerPort, '/cutover-check')
+    assert.equal(switched.status, 200, childLog)
+    assert.equal(switched.body, 'green', `切色后应走新活跃色,实际=${switched.body}`)
+
+    // 新活跃色偶发 503:幂等 GET 自动补打另一色,用户拿到 200。
+    modes.green = 503
+    const failedOver = await request(routerPort, '/cutover-503')
+    assert.equal(failedOver.status, 200, childLog)
+    assert.equal(failedOver.body, 'blue', `活跃色 503 应补打备色,实际=${failedOver.body}`)
+  } finally {
+    child.kill()
+    blue.close()
+    green.close()
+    await sleep(150)
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+  }
+})

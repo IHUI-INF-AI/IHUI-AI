@@ -3613,3 +3613,23 @@
 - **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` **3/3** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：沿用既有 `#themeSel` 的本地偏好与 `postMessage` 机制，复用现有 `#bar` 工具条与 `#frame` 预览区，不新增第二套预览容器。
 - **边界说明**：尚未实现工具条 More 菜单中的重命名/复制/存储对话框/删除按钮与打印、源码抽屉按钮（后端动作已具备）；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
+
+### 第 491 批（2026-12-24）：外壳评论抽屉作者/文本筛选与评论深链
+
+- **缺口与目标**：上游 Viewer Shell UI 评论增强包含作者筛选（All / You / Agents）、文本筛选、Copy comment deep-link（`#comment=<threadId>`）及加载时自动打开对应线程；我方第 482 批前已有 Open/Resolved/All 状态筛选与评论编辑删除，但缺少作者/文本筛选与深链能力。
+- **实现**：
+  - `services/relay-magpie-artifacts-shell.ts`：`#panelHead` 新增 `authorFilter`（All / You / Agents）与 `searchFilter` 搜索框；新增 `threadMatchesFilter` 联合状态、作者、文本三重过滤，`renderThreads` 复用它；每条线程工具行新增 `Copy link` 按钮，调用 `copyCommentLink` 生成并复制 `<origin><path>#comment=<threadId>`；新增 `openHashThread` 在首次加载后解析 `#comment=` 深链，展开评论面板、重置筛选、滚动到对应线程并闪烁高亮。
+  - `tests/relay-magpie-artifacts-shell-tools.test.ts`：断言 `authorFilter`、`searchFilter` 控件与 `threadMatchesFilter`/`openHashThread`/`copyCommentLink`/`#comment=` 脚本函数存在。
+- **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` **3/3** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `renderThreads`、`threadEls`、`.thread.flash` 高亮样式与 `setStatus` 状态栏，不新增第二套评论列表渲染。
+- **边界说明**：未实现评论拖框区域评论（`>= 12px` 拖拽生成 `{path,x,y,w,h}`）与浏览器端实机交互验收；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
+
+### 第 492 批（2026-12-24）：外壳版本菜单源码抽屉与 HTML/ZIP 导出入口
+
+- **缺口与目标**：上游 Viewer Shell UI 工具条含 Source viewer 抽屉与 Export HTML / ZIP 入口；我方第 482 批已具备 `source`/`export` 外壳动作，但版本菜单里没有对应按钮，用户无法从界面触发。
+- **实现**：
+  - `services/relay-magpie-artifacts-shell.ts`：版本菜单新增 `View source`、`Export HTML`、`Export ZIP` 按钮；新增 `openSourceDrawer` 复用 `openDrawer`、`diff-list` 样式与 `api("source")`，支持文件下拉切换、文本展示/二进制与超大文件提示、`Copy file` 复制；新增 `downloadExport` 直接 `fetch` 导出接口，按 `X-Magpie-Filename` 下载附件并回收对象 URL。
+  - `tests/relay-magpie-artifacts-shell-tools.test.ts`：断言源码抽屉、导出函数与三个菜单项文案存在。
+- **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` **3/3** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `openDrawer`、`api`、`source`/`export` 外壳动作与下载响应头，不新增后端接口。
+- **边界说明**：工具条 More 菜单中的重命名/复制/存储对话框/删除按钮与 Print 仍未接入界面；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。

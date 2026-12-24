@@ -1021,31 +1021,12 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
     label: 'allExtraCapability',
     labelText: 'AI 能力与扩展',
     items: [
+      // 2026-12-24 体检整改(G1):本组只留主入口市场(插件/技能/MCP 工具扩展);
+      // 自建应用、预置技能库、连接器、扩展工作台、能力管理等附属能力移到下一组
+      // 「应用与工具扩展」,保留全部页面与入口,避免十几个页面挤在同一市场分组里。
       { href: '/plugins', labelKey: 'allFeatures', icon: Package, dynamicLabel: '插件' },
       { href: '/skills/market', labelKey: 'allFeatures', icon: Sparkles, dynamicLabel: '技能市场' },
-      { href: '/ai-skills', labelKey: 'allFeatures', icon: Sparkles, dynamicLabel: 'AI 技能' },
       { href: '/mcp-store', labelKey: 'allFeatures', icon: Cable, dynamicLabel: 'MCP 商店' },
-      { href: '/mcp-projects', labelKey: 'allFeatures', icon: Cable, dynamicLabel: '扩展工作台' },
-      { href: '/connectors', labelKey: 'allFeatures', icon: Plug, dynamicLabel: '连接器' },
-      {
-        href: '/capability-market',
-        labelKey: 'allFeatures',
-        icon: LayoutGrid,
-        dynamicLabel: '能力管理',
-      },
-      {
-        href: '/feature-center',
-        labelKey: 'allFeatures',
-        icon: LayoutGrid,
-        dynamicLabel: '功能中心',
-      },
-      { href: '/apps', labelKey: 'allFeatures', icon: LayoutGrid, dynamicLabel: '我的应用' },
-      {
-        href: '/app-square',
-        labelKey: 'allFeatures',
-        icon: LayoutGrid,
-        dynamicLabel: '生成应用广场',
-      },
       // 2026-12-24 页面体检 9.22：资源中心两个入口 9.18 已补到 /resources 列表与详情，
       // 但「全部功能」仍搜不到；推荐工具页公开可见，发布资源仅管理员可见（与资源列表同口径）。
       {
@@ -1060,6 +1041,67 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         icon: Package,
         dynamicLabel: '发布资源',
         adminOnly: true,
+      },
+    ],
+  },
+  {
+    label: 'allExtraAppsTools',
+    labelText: '应用与工具扩展',
+    items: [
+      { href: '/apps', labelKey: 'allFeatures', icon: LayoutGrid, dynamicLabel: '我的应用' },
+      {
+        href: '/app-square',
+        labelKey: 'allFeatures',
+        icon: LayoutGrid,
+        dynamicLabel: '生成应用广场',
+      },
+      { href: '/ai-skills', labelKey: 'allFeatures', icon: Sparkles, dynamicLabel: 'AI 技能库' },
+      {
+        href: '/capability-market',
+        labelKey: 'allFeatures',
+        icon: LayoutGrid,
+        dynamicLabel: '能力管理',
+      },
+      {
+        href: '/feature-center',
+        labelKey: 'allFeatures',
+        icon: LayoutGrid,
+        dynamicLabel: '功能中心',
+      },
+      { href: '/mcp-projects', labelKey: 'allFeatures', icon: Cable, dynamicLabel: '扩展工作台' },
+      { href: '/connectors', labelKey: 'allFeatures', icon: Plug, dynamicLabel: '连接器' },
+    ],
+  },
+  {
+    label: 'allExtraLearning',
+    labelText: '学习与成长',
+    items: [
+      // 2026-12-24 体检整改(G5+G7):教育模块总览与 4 个学员个人页此前不在全部功能清单里,
+      // 只能从学员中心或教育页内间接进入;补齐后 /all 可搜可点,页面与 URL 均保持原样。
+      { href: '/edu', labelKey: 'allFeatures', icon: GraduationCap, dynamicLabel: '教育' },
+      {
+        href: '/student/certificates',
+        labelKey: 'allFeatures',
+        icon: Award,
+        dynamicLabel: '我的证书',
+      },
+      {
+        href: '/student/papers',
+        labelKey: 'allFeatures',
+        icon: FileText,
+        dynamicLabel: '我的试卷',
+      },
+      {
+        href: '/student/my-articles',
+        labelKey: 'allFeatures',
+        icon: FileText,
+        dynamicLabel: '我的文章',
+      },
+      {
+        href: '/student/offline-records',
+        labelKey: 'allFeatures',
+        icon: NotebookPen,
+        dynamicLabel: '线下记录',
       },
     ],
   },
