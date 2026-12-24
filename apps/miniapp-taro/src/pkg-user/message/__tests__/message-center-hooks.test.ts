@@ -69,9 +69,9 @@ describe('消息中心数据钩子接线锁', () => {
     expect(pageSrc).toContain(norm('del(`/notifications/${encodeURIComponent(detail.id)}`)'))
   })
   it('C spec 四键由端内/共享屏消费并带无障碍标签', () => {
-    // 搜索占位词改走 sharedT(2026-11 五语言同源),markRead 仍是端内 t 键。
+    // 搜索占位词与已读标签改走 sharedT(2026-11 五语言同源),共享屏经 conversationMarkReadLabel 消费。
     expect(pageSrc).toContain(norm("sharedT('messageCenter.searchPh')"))
-    expect(pageSrc).toContain(norm("markReadLabel={t('messageCenter.markRead')}"))
+    expect(pageSrc).toContain(norm("conversationMarkReadLabel={sharedT('messageCenter.markRead')}"))
     expect(sharedScreenSrc).toContain(norm("accessibilityLabel={t('messageCenter.deleteConv')}"))
     expect(paneSrc).toContain(norm("t('messageCenter.loadMore')"))
     expect(actionsSrc).toContain(norm('aria-label={markReadLabel'))
