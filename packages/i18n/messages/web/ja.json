@@ -40493,6 +40493,12 @@
     "generatedCopy": "編集稿を生成しました：{name}"
   },
   "pptxEdit": {
+    "tableInsertRowAbove": "上に行を挿入",
+    "tableInsertRowBelow": "下に行を挿入",
+    "tableDeleteRow": "行を削除",
+    "tableInsertColLeft": "左に列を挿入",
+    "tableInsertColRight": "右に列を挿入",
+    "tableDeleteCol": "列を削除",
     "lineSpacing": "行間",
     "lineSpacingAria": "{name} 行間",
     "bullet": "箇条書き",
