@@ -82,32 +82,26 @@ const items = [
   { id: 'q2', text: '第二条' },
 ]
 
-/** 六种拒绝条件(互不相同的 denyReason;全走 D69 queueInteractionPerms 真实判定) */
+/** 拒绝条件上下文构造(全走 D69 queueInteractionPerms 真实判定) */
 const ctxOf = (over: Partial<QueueInteractionContext>): QueueInteractionContext => ({
   runtimeSupportsInterjection: true,
   streaming: false,
   hasQueuedMessages: true,
   ...over,
 })
+
+/** 队列条仍渲染的三个可拒绝动作条件(流式锁定重排 / 空队列撤回 / 队列并发变更) */
 const ARMS = {
   streaming: ctxOf({ streaming: true }),
-  runtimeNoInterject: ctxOf({ runtimeSupportsInterjection: false }),
   emptyQueue: ctxOf({ hasQueuedMessages: false }),
-  // G-171a 三新因(经真实来源喂入可选输入:queueChanged=编辑漂移实测,
-  // awaitingApproval=审批待决,controlCommand=控制命令撞运行中 Turn)
   queueChanged: ctxOf({ queueChanged: true }),
-  controlCommand: ctxOf({ streaming: true, isControlCommand: true }),
-  awaitingApproval: ctxOf({ streaming: true, awaitingApproval: true }),
 } satisfies Record<string, QueueInteractionContext>
 
 /** 各臂下携带目标 cause 的拒绝提示位置(哪个动作被同一拒因拦下) */
 const ARM_TARGET: Record<keyof typeof ARMS, string> = {
   streaming: 'reorder',
-  runtimeNoInterject: 'interruptAndRun',
   emptyQueue: 'undo',
   queueChanged: 'reorder',
-  controlCommand: 'interruptAndRun',
-  awaitingApproval: 'interruptAndRun',
 }
 
 describe('G-937950 bar 渲染 / cause 串独立渲染 + data 属性', () => {
@@ -132,20 +126,41 @@ describe('G-937950 bar 渲染 / cause 串独立渲染 + data 属性', () => {
     }
   }
 
-  it('六个不同拒绝条件:causeKey 各自正确(denied.cause.<reason>)', () => {
+  it('三个可渲染拒绝条件:causeKey 各自正确(denied.cause.<reason>)', () => {
     for (const arm of Object.keys(ARMS) as (keyof typeof ARMS)[]) {
       const { causeKey } = renderArm(arm)
       expect(causeKey, `arm=${arm}`).toBe(`denied.cause.${arm}`)
     }
   })
 
-  it('六臂 data-queue-denied-cause 文案互不相同(G-171a 起含三新因)', () => {
+  it('三臂 data-queue-denied-cause 文案互不相同', () => {
     const texts = (Object.keys(ARMS) as (keyof typeof ARMS)[]).map(
       (arm) => renderArm(arm).causeText,
     )
     for (const [i, text] of texts.entries())
       expect(text?.length ?? 0, `臂 ${Object.keys(ARMS)[i]} cause 文案不得为空`).toBeGreaterThan(0)
-    expect(new Set(texts).size, `六臂文案应互不相同,实际:${JSON.stringify(texts)}`).toBe(6)
+    expect(new Set(texts).size, `三臂文案应互不相同,实际:${JSON.stringify(texts)}`).toBe(3)
+  })
+
+  it('插话类拒因不再在队列条渲染任何入口(打断并执行/模式切换已收口)', () => {
+    for (const ctx of [
+      ctxOf({ runtimeSupportsInterjection: false }),
+      ctxOf({ streaming: true, isControlCommand: true }),
+      ctxOf({ streaming: true, awaitingApproval: true }),
+    ]) {
+      const { container, unmount } = render(
+        <QueueInteractionBar
+          items={items}
+          perms={queueInteractionPerms(ctx)}
+          mode={'steer' as FollowUpMode}
+          runtimeSupportsInterjection={ctx.runtimeSupportsInterjection}
+        />,
+      )
+      expect(container.querySelector('[data-queue-op="interruptAndRun"]')).toBeNull()
+      expect(container.querySelector('[data-queue-op="mode"]')).toBeNull()
+      expect(container.querySelector('[data-queue-denied="interruptAndRun"]')).toBeNull()
+      unmount()
+    }
   })
 
   it('cause 串是独立元素(不与 deniedKey 合成一句"当前不可用")', () => {

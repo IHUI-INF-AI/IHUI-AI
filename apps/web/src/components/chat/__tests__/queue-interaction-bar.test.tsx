@@ -69,14 +69,14 @@ describe('D38 QueueInteractionBar / 渲染结构与四动作', () => {
     expect(container.querySelector('[data-queue-ops]')).toBeNull()
   })
 
-  it('每项渲染重排把手 + 正文 + 撤回 + 编辑;尾部渲染打断执行 + 模式两钮', () => {
+  it('每项渲染重排把手 + 正文 + 撤回 + 编辑;不再渲染打断执行/模式切换等底部控件', () => {
     const { container } = render(<QueueInteractionBar {...baseProps()} />)
     expect(container.querySelectorAll('[data-queue-op="reorderHandle"]')).toHaveLength(2)
     expect(container.querySelectorAll('[data-queue-op="undo"]')).toHaveLength(2)
     expect(container.querySelectorAll('[data-queue-op="edit"]')).toHaveLength(2)
-    expect(container.querySelector('[data-queue-op="interruptAndRun"]')).not.toBeNull()
-    expect(container.querySelector('[data-queue-op="mode"][data-mode="steer"]')).not.toBeNull()
-    expect(container.querySelector('[data-queue-op="mode"][data-mode="queue"]')).not.toBeNull()
+    expect(container.querySelector('[data-queue-op="interruptAndRun"]')).toBeNull()
+    expect(container.querySelector('[data-queue-op="mode"]')).toBeNull()
+    expect(container.querySelector('[data-queue-ops-mode]')).toBeNull()
     // 正文有值(不得留空壳)
     const text = container.querySelector('[data-queued-item="q1"] [data-queued-text="第一条"]')
     expect(text).not.toBeNull()
@@ -91,35 +91,19 @@ describe('D38 QueueInteractionBar / 渲染结构与四动作', () => {
     expect(onUndo).toHaveBeenCalledWith('q2')
   })
 
-  it('「打断并执行」上抛 interruptPlan:流式中 stopFirst=true、thenRun=队首(不自行选择队首)', () => {
+  it('即使传入打断/模式回调,队列条也不渲染入口、不触发回调', () => {
     const onInterruptAndRun = vi.fn()
-    const { container } = render(
-      <QueueInteractionBar {...baseProps({ streaming: true, onInterruptAndRun })} />,
-    )
-    ;(container.querySelector('[data-queue-op="interruptAndRun"]') as HTMLButtonElement).click()
-    expect(onInterruptAndRun).toHaveBeenCalledWith({ stopFirst: true, thenRun: 'q1' })
-  })
-
-  it('非流式打断计划 stopFirst=false', () => {
-    const onInterruptAndRun = vi.fn()
-    const { container } = render(
-      <QueueInteractionBar {...baseProps({ streaming: false, onInterruptAndRun })} />,
-    )
-    ;(container.querySelector('[data-queue-op="interruptAndRun"]') as HTMLButtonElement).click()
-    expect(onInterruptAndRun).toHaveBeenCalledWith({ stopFirst: false, thenRun: 'q1' })
-  })
-
-  it('模式切换:点击回调目标模式;当前模式 aria-pressed=true', () => {
     const onModeChange = vi.fn()
     const { container } = render(
-      <QueueInteractionBar {...baseProps({ mode: 'steer', onModeChange })} />,
+      <QueueInteractionBar
+        {...baseProps({ streaming: true, onInterruptAndRun, onModeChange })}
+      />,
     )
-    const steerBtn = container.querySelector('[data-queue-op="mode"][data-mode="steer"]')
-    expect(steerBtn?.getAttribute('aria-pressed')).toBe('true')
-    ;(
-      container.querySelector('[data-queue-op="mode"][data-mode="queue"]') as HTMLButtonElement
-    ).click()
-    expect(onModeChange).toHaveBeenCalledWith('queue')
+    expect(container.querySelector('[data-queue-op="interruptAndRun"]')).toBeNull()
+    expect(container.querySelector('[data-queue-op="mode"]')).toBeNull()
+    expect(container.querySelector('[data-queue-ops-mode]')).toBeNull()
+    expect(onInterruptAndRun).not.toHaveBeenCalled()
+    expect(onModeChange).not.toHaveBeenCalled()
   })
 
   it('编辑流:点编辑 → 行内输入出现 → 确认回调(已 trim);取消不回调', () => {
@@ -313,59 +297,30 @@ describe('D38 QueueInteractionBar / 许可拒绝 deniedKey 显式渲染', () => 
     expect(onUndo).toHaveBeenCalledWith('q1')
   })
 
-  it('Runtime 不支持插话:interruptAndRun 被拒 → data-denied-key="denied.interject",点击不回调', () => {
-    const onInterruptAndRun = vi.fn()
-    const { container } = render(
-      <QueueInteractionBar
-        {...baseProps({
-          perms: queueInteractionPerms({
-            runtimeSupportsInterjection: false,
-            streaming: false,
-            hasQueuedMessages: true,
-          }),
-          onInterruptAndRun,
-        })}
-      />,
-    )
-    const hint = container.querySelector('[data-queue-denied="interruptAndRun"]')
-    expect(hint?.getAttribute('data-denied-key')).toBe('denied.interject')
-    ;(container.querySelector('[data-queue-op="interruptAndRun"]') as HTMLButtonElement).click()
-    expect(onInterruptAndRun).not.toHaveBeenCalled()
-  })
-
   it('全绿许可时不渲染任何拒绝提示', () => {
     const { container } = render(<QueueInteractionBar {...baseProps()} />)
     expect(container.querySelector('[data-queue-denied]')).toBeNull()
   })
 })
 
-describe('D38 QueueInteractionBar / 模式降级提示', () => {
-  it('steer 偏好 + Runtime 不支持插话 → 降级键显式渲染(不得静默降级)', () => {
-    const { container } = render(
-      <QueueInteractionBar {...baseProps({ mode: 'steer', runtimeSupportsInterjection: false })} />,
-    )
-    const degraded = container.querySelector('[data-mode-degraded="degraded.runtimeNoInterject"]')
-    expect(degraded).not.toBeNull()
-    expect((degraded?.textContent ?? '').length).toBeGreaterThan(0)
-  })
-
-  it('queue 偏好 + Runtime 不支持 → 不降级不提示;全绿 → 无降级提示', () => {
-    const a = render(
-      <QueueInteractionBar {...baseProps({ mode: 'queue', runtimeSupportsInterjection: false })} />,
-    )
-    expect(a.container.querySelector('[data-mode-degraded]')).toBeNull()
-    a.unmount()
-    const b = render(
-      <QueueInteractionBar {...baseProps({ mode: 'steer', runtimeSupportsInterjection: true })} />,
-    )
-    expect(b.container.querySelector('[data-mode-degraded]')).toBeNull()
-  })
-
-  it('生效模式落在根节点 data-queue-ops-mode 上(降级后为 queue)', () => {
-    const { container } = render(
-      <QueueInteractionBar {...baseProps({ mode: 'steer', runtimeSupportsInterjection: false })} />,
-    )
-    expect(container.querySelector('[data-queue-ops-mode="queue"]')).not.toBeNull()
+describe('D38 QueueInteractionBar / 底部打断与模式控件已收口', () => {
+  it('各种模式/能力组合下都不渲染打断入口、模式切换、降级句与 data-queue-ops-mode', () => {
+    const combos = [
+      { mode: 'steer' as FollowUpMode, runtimeSupportsInterjection: false },
+      { mode: 'queue' as FollowUpMode, runtimeSupportsInterjection: false },
+      { mode: 'steer' as FollowUpMode, runtimeSupportsInterjection: true },
+    ]
+    for (const override of combos) {
+      const { container, unmount } = render(
+        <QueueInteractionBar {...baseProps(override)} />,
+      )
+      expect(container.querySelector('[data-queue-op="interruptAndRun"]')).toBeNull()
+      expect(container.querySelector('[data-queue-op="mode"]')).toBeNull()
+      expect(container.querySelector('[data-mode-degraded]')).toBeNull()
+      expect(container.querySelector('[data-queue-ops-mode]')).toBeNull()
+      expect(container.querySelector('[data-queue-denied="interruptAndRun"]')).toBeNull()
+      unmount()
+    }
   })
 })
 

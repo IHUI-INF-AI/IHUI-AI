@@ -48,9 +48,7 @@ import {
 } from '@ihui/shared/chat/input-notices'
 import {
   QUEUE_OPS_NAMESPACE,
-  effectiveMode,
   interactionAllowed,
-  interruptPlan,
   type FollowUpMode,
 } from '@ihui/shared/chat/queue-interactions'
 import { Input } from '@ihui/ui-react'
@@ -67,11 +65,11 @@ interface QueueInteractionBarProps {
   items: readonly QueuedItemView[]
   /** D69 排队交互许可判定结果(queueInteractionPerms 产出) */
   perms: QueueInteractionPerms
-  /** 当前队列模式偏好(steer / queue) */
-  mode: FollowUpMode
-  /** 当前 Runtime 是否支持插话(能力协商结果) */
-  runtimeSupportsInterjection: boolean
-  /** 是否流式生成中(「打断并执行」计划的 stopFirst 依据) */
+  /** 兼容保留：模式偏好已不在队列条展示（由设置页/宿主承接），组件不消费 */
+  mode?: FollowUpMode
+  /** 兼容保留：队列条不再展示插话入口，组件不消费 */
+  runtimeSupportsInterjection?: boolean
+  /** 兼容保留：队列条不再展示打断入口，组件不消费 */
   streaming?: boolean
   /** 重排回调(fromIndex → toIndex,先摘后插);被拒时不回调 */
   onReorder?: (fromIndex: number, toIndex: number) => void
@@ -79,12 +77,12 @@ interface QueueInteractionBarProps {
   onUndo?: (itemId: string) => void
   /** 编辑回调(已 trim);被拒/空文本不回调 */
   onEdit?: (itemId: string, text: string) => void
-  /** 「打断并执行」回调:上抛 interruptPlan,停流与执行由调用方负责 */
+  /** 兼容保留：队列条不再渲染打断并执行入口，组件不消费 */
   onInterruptAndRun?: (plan: {
     readonly stopFirst: boolean
     readonly thenRun: string | null
   }) => void
-  /** 模式切换回调(setMode 恒可切) */
+  /** 兼容保留：队列条不再渲染模式切换，组件不消费 */
   onModeChange?: (mode: FollowUpMode) => void
   /**
    * D162:队列动作「为什么现在不能按」六格拒因判定上下文(Runtime 能力 / 有无运行中 Turn /
@@ -104,24 +102,19 @@ interface QueueInteractionBarProps {
 }
 
 /** 三条被拒提示的展示顺序(D69 动作序) */
-const DENIED_HINT_KINDS = ['reorder', 'undo', 'edit', 'interruptAndRun'] as const
+const DENIED_HINT_KINDS = ['reorder', 'undo', 'edit'] as const
 
 /**
  * QueueInteractionBar — 队列项交互条。
- * 每项一行:重排把手(拖拽 + ↑↓ 键盘)/ 正文 / 撤回 / 编辑(行内输入);
- * 尾部:「打断并执行」入口 + 模式切换(插话优先 / 排队优先)。
+ * 每项一行:重排把手(拖拽 + ↑↓ 键盘)/ 正文 / 撤回 / 编辑(行内输入)/ 插到队首。
+ * 底部不再常驻「打断并执行」或模式切换(对齐豆包工作、Trae、Qoder 的紧凑队列条)。
  */
 export function QueueInteractionBar({
   items,
   perms,
-  mode,
-  runtimeSupportsInterjection,
-  streaming = false,
   onReorder,
   onUndo,
   onEdit,
-  onInterruptAndRun,
-  onModeChange,
   blockCtx,
   onEditDriftChange,
   className,
@@ -218,11 +211,6 @@ export function QueueInteractionBar({
     return view && view.blocked ? (view.reason ?? undefined) : undefined
   }
 
-  const modeResolution = React.useMemo(
-    () => effectiveMode(mode, runtimeSupportsInterjection),
-    [mode, runtimeSupportsInterjection],
-  )
-
   if (items.length === 0) return null
 
   const tryReorder = (fromIndex: number, toIndex: number) => {
@@ -283,13 +271,6 @@ export function QueueInteractionBar({
     onEdit?.(editingId, text)
   }
 
-  const handleInterrupt = () => {
-    if (!actionAllowed('interruptAndRun')) return
-    // 队首只读不改:items[0] 由调用方按既有队列顺序传入(W27:选择逻辑不在此)
-    const plan = interruptPlan({ streaming, streamingMessageId: null }, items[0] ?? null)
-    onInterruptAndRun?.(plan)
-  }
-
   return (
     <div
       role="group"
@@ -297,7 +278,6 @@ export function QueueInteractionBar({
       className={cn('flex flex-col gap-1 rounded-md bg-muted/30 p-2', className)}
       data-testid={testId}
       data-queue-ops=""
-      data-queue-ops-mode={modeResolution.mode}
     >
       {items.map((item, index) => {
         const editing = editingId === item.id
@@ -420,50 +400,6 @@ export function QueueInteractionBar({
           </div>
         )
       })}
-
-      <div className="flex flex-wrap items-center gap-1.5">
-        <Tooltip content={blockedTitleOf('interruptAndRun')}>
-          <button
-            type="button"
-            className="text-label text-primary"
-            aria-disabled={!actionAllowed('interruptAndRun')}
-            data-blocked-reason={blockedReasonOf('interruptAndRun')}
-            data-queue-op="interruptAndRun"
-            onClick={handleInterrupt}
-          >
-            {t('interruptAndRun')}
-          </button>
-        </Tooltip>
-        <span className="text-size-caption text-muted-foreground" data-queue-mode-label>
-          {t('mode.label')}
-        </span>
-        {(['steer', 'queue'] as const).map((m) => (
-          <button
-            key={m}
-            type="button"
-            className={cn(
-              'text-label',
-              mode === m ? 'font-medium text-foreground' : 'text-muted-foreground',
-            )}
-            data-queue-op="mode"
-            data-mode={m}
-            aria-pressed={mode === m}
-            onClick={() => onModeChange?.(m)}
-          >
-            {t(`mode.${m}`)}
-          </button>
-        ))}
-      </div>
-
-      {/* 降级句:steer 偏好遇到不支持插话的 Runtime —— 必须显式渲染,不得静默降级 */}
-      {modeResolution.degraded && modeResolution.degradedKey ? (
-        <span
-          className="text-size-caption text-amber-600 dark:text-amber-500"
-          data-mode-degraded={modeResolution.degradedKey}
-        >
-          {t(modeResolution.degradedKey)}
-        </span>
-      ) : null}
 
       {/* 被拒动作显式渲染 deniedKey(D69 同键;静默 = 把"为什么不行"藏起来) */}
       {DENIED_HINT_KINDS.map((kind) => {
