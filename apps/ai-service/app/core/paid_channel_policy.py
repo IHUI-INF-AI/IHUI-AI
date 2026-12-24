@@ -74,6 +74,18 @@ NON_PAID_PROVIDER_CODES = frozenset(
     }
 )
 
+# 平台采购成本为 0 的具体模型（智谱官方长期免费档，ai_model_config_models 成本为 0）。
+# 智谱同一 provider 下还有 glm-5.2/glm-5 等付费模型，不能放行整个 provider 或 glm- 前缀。
+FREE_MODEL_NAMES = frozenset(
+    {
+        "glm-4.5-flash",
+        "glm-4-flash-250414",
+        "glm-4.1v-thinking-flash",
+        "glm-4v-flash",
+        "glm-z1-flash",
+    }
+)
+
 FREE_MODEL_PREFIXES = (
     "cloudflare/",
     "@cf/",
@@ -233,6 +245,12 @@ def is_non_paid_provider(provider_code: str, model: str = "") -> bool:
         return True
     lowered_model = (model or "").strip().lower()
     if any(lowered_model.startswith(prefix) for prefix in FREE_MODEL_PREFIXES):
+        return True
+    # OpenRouter 等聚合渠道的零价变体（与 apps/api free-provider-prefixes.ts 同口径）。
+    if lowered_model.endswith(":free"):
+        return True
+    # 精确命中平台零采购成本模型（带不带 provider 前缀都放行，避免误放行同厂商付费模型）。
+    if lowered_model in FREE_MODEL_NAMES or lowered_model.rsplit("/", 1)[-1] in FREE_MODEL_NAMES:
         return True
     # 模型前缀显式属于免费/本地 provider 时同样放行。
     if "/" in lowered_model and lowered_model.split("/", 1)[0] in NON_PAID_PROVIDER_CODES:

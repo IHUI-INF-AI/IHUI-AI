@@ -9,6 +9,7 @@ import { loadPdfjs } from './pdfjs'
 
 export type PrintPaper = 'A4' | 'A3' | 'Letter'
 export type PrintOrientation = 'portrait' | 'landscape'
+export type PrintPageNumberMode = 'none' | 'page' | 'page-total' | 'slash-total'
 
 export interface PrintPageImage {
   /** data:image/jpeg;base64,...，可直接交给本机打印桥或系统打印窗口。 */
@@ -50,6 +51,124 @@ export function paperSizeMm(
 
 function mmToCssPx(mm: number): number {
   return (mm / 25.4) * 96
+}
+
+/** 打印页码文案；不显示时返回空字符串。 */
+export function formatPageNumberLabel(
+  mode: PrintPageNumberMode,
+  pageNumber: number,
+  totalPages: number,
+): string {
+  if (mode === 'none') return ''
+  const current = Math.max(1, Math.trunc(pageNumber))
+  const total = Math.max(current, Math.trunc(totalPages))
+  if (mode === 'page') return `第 ${current} 页`
+  if (mode === 'slash-total') return `${current} / ${total}`
+  return `第 ${current} 页 / 共 ${total} 页`
+}
+
+/**
+ * 解析页码范围，例如“1-3,5”。返回升序去重后的 1 基页码；
+ * 空字符串或格式不合法时抛出中文错误，方便直接提示给用户。
+ */
+export function parsePrintPageRange(spec: string, totalPages: number): number[] {
+  const trimmed = spec.trim()
+  if (!trimmed) throw new Error('请输入要打印的页码范围，例如 1-3,5')
+  const total = Math.max(0, Math.trunc(totalPages))
+  if (total <= 0) throw new Error('没有可打印的页面')
+  const pages = new Set<number>()
+  for (const part of trimmed.split(/[，,]/)) {
+    const token = part.trim()
+    if (!token) continue
+    const match = /^(\d+)(?:\s*[-–—]\s*(\d+))?$/.exec(token)
+    if (!match) throw new Error(`页码格式不正确：${token}，请使用 1-3,5 这样的写法`)
+    const start = Number.parseInt(match[1] ?? '', 10)
+    const end = match[2] ? Number.parseInt(match[2], 10) : start
+    if (!Number.isFinite(start) || !Number.isFinite(end) || start < 1 || end < 1) {
+      throw new Error(`页码需要从 1 开始：${token}`)
+    }
+    if (start > end) throw new Error(`页码范围起始页不能大于结束页：${token}`)
+    if (end > total) throw new Error(`页码 ${end} 超出总页数（共 ${total} 页）`)
+    for (let page = start; page <= end; page += 1) pages.add(page)
+  }
+  if (pages.size === 0) throw new Error('请至少填写一个要打印的页码')
+  return Array.from(pages).sort((a, b) => a - b)
+}
+
+/** 按 1 基页码选择要打印的页面；页码顺序以用户填写顺序的升序结果为准。 */
+export function selectPrintPages(
+  pages: readonly PrintPageImage[],
+  pageNumbers: readonly number[],
+): PrintPageImage[] {
+  const seen = new Set<number>()
+  const selected: PrintPageImage[] = []
+  for (const pageNumber of [...pageNumbers].sort((a, b) => a - b)) {
+    if (seen.has(pageNumber)) continue
+    seen.add(pageNumber)
+    const page = pages[pageNumber - 1]
+    if (page) selected.push(page)
+  }
+  return selected
+}
+
+function loadPrintPageImage(dataUrl: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image()
+    image.onload = () => resolve(image)
+    image.onerror = () => reject(new Error('加载打印页面失败'))
+    image.src = dataUrl
+  })
+}
+
+/**
+ * 在每页底部居中叠加页码。页码画进页面图里，本机直连打印和系统打印窗口
+ * 都会得到同一份带页码的输出，不依赖打印机驱动是否支持页脚。
+ */
+export async function stampPageNumbers(
+  pages: readonly PrintPageImage[],
+  mode: PrintPageNumberMode,
+): Promise<PrintPageImage[]> {
+  if (mode === 'none' || pages.length === 0) return [...pages]
+  if (typeof document === 'undefined') throw new Error('当前环境无法生成打印页码')
+  const total = pages.length
+  const stamped: PrintPageImage[] = []
+  for (let index = 0; index < pages.length; index += 1) {
+    const page = pages[index]
+    const label = formatPageNumberLabel(mode, index + 1, total)
+    if (!page || !label) continue
+    const image = await loadPrintPageImage(page.dataUrl)
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, page.width || image.naturalWidth || image.width)
+    canvas.height = Math.max(1, page.height || image.naturalHeight || image.height)
+    const ctx = canvas.getContext('2d')
+    if (!ctx) throw new Error('浏览器无法创建打印页码画布')
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
+    const fontSize = Math.max(12, Math.round(canvas.width * 0.0115))
+    ctx.font = `${fontSize}px "Microsoft YaHei","PingFang SC",Arial,sans-serif`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    const textWidth = ctx.measureText(label).width
+    const bottomMargin = Math.max(fontSize * 1.3, canvas.height * 0.024)
+    const centerX = canvas.width / 2
+    const centerY = canvas.height - bottomMargin
+    const paddingX = Math.max(8, Math.round(fontSize * 0.55))
+    const boxHeight = Math.round(fontSize * 1.45)
+    ctx.fillStyle = 'rgba(255,255,255,0.82)'
+    ctx.fillRect(
+      Math.round(centerX - textWidth / 2 - paddingX),
+      Math.round(centerY - boxHeight / 2),
+      Math.round(textWidth + paddingX * 2),
+      boxHeight,
+    )
+    ctx.fillStyle = '#4b5563'
+    ctx.fillText(label, centerX, centerY)
+    stamped.push(canvasToPageImage(canvas))
+    canvas.width = 0
+    canvas.height = 0
+  }
+  return stamped
 }
 
 function canvasToPageImage(canvas: HTMLCanvasElement): PrintPageImage {

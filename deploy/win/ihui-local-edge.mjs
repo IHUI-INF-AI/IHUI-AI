@@ -5864,8 +5864,17 @@ const DISK_LONGTAIL_VARIANTS = [
   ['ko', 'zh'], ['ko', 'en'],
   ['zh-TW', 'zh'], ['zh-TW', 'en'],
 ]
+function orderLongTailContentRoutes(routes) {
+  const stories = []
+  const rest = []
+  for (const route of routes) {
+    if (String(route).startsWith('/news/story/')) stories.push(route)
+    else rest.push(route)
+  }
+  return stories.concat(rest)
+}
 function prewarmLongTailPublicPages(opts = {}) {
-  if (!(LOGIN_CACHE_TTL_MS > 0) || !(PUBLIC_CACHE_TTL_MS > 0) || !startupCorePrewarmDone) return Promise.resolve()
+  if (!(LOGIN_CACHE_TTL_MS > 0) || !(PUBLIC_CACHE_TTL_MS > 0)) return Promise.resolve()
   if (longTailPrewarmPromise) return longTailPrewarmPromise
   const now = Date.now()
   if (!opts.force && now - lastLongTailPrewarmAt < LONG_TAIL_PREWARM_INTERVAL_MS) return Promise.resolve()
@@ -5874,6 +5883,7 @@ function prewarmLongTailPublicPages(opts = {}) {
   const p = (async () => {
     let routes = []
     try { routes = await discoverFullPublicContentRoutes() } catch {}
+    routes = orderLongTailContentRoutes(routes)
     if (!routes.length || epoch !== prewarmEpoch) return
     const tasks = []
     const freshUntil = Date.now() + Math.max(15000, Math.floor(PUBLIC_CACHE_TTL_MS * 0.5))
@@ -5921,6 +5931,7 @@ function prewarmLongTailDiskPages(opts = {}) {
   const p = (async () => {
     let routes = []
     try { routes = await discoverFullPublicContentRoutes() } catch {}
+    routes = orderLongTailContentRoutes(routes)
     if (!routes.length || epoch !== prewarmEpoch) return
     syncDiskHtmlCacheKnownRevision()
     const now = Date.now()
@@ -9930,7 +9941,8 @@ if (LOGIN_CACHE_TTL_MS > 0) {
     setInterval(() => { prewarmHotDynamicPages().catch(() => {}) }, HOT_DYNAMIC_PREWARM_INTERVAL_MS).unref?.()
     setInterval(() => { prewarmLongTailPublicPages().catch(() => {}) }, LONG_TAIL_PREWARM_INTERVAL_MS).unref?.()
     setInterval(() => { prewarmLongTailDiskPages().catch(() => {}) }, LONG_TAIL_PREWARM_INTERVAL_MS).unref?.()
-    // 重启/切流恢复快照后先留 2.5 秒静默窗，再独立启动外语长尾落盘预铺，不等重型启动预热。
+    // 重启/切流恢复快照后先留 2.5 秒静默窗，再独立启动中文长尾内存预热与外语长尾落盘预铺，不等重型启动预热。
+    setTimeout(() => { prewarmLongTailPublicPages({ force: true }).catch(() => {}) }, 4000).unref?.()
     setTimeout(() => { prewarmLongTailDiskPages({ force: true }).catch(() => {}) }, 2500).unref?.()
   }
   // 公开 JSON 独立短节拍刷新:不被长耗时的静态资源/公开页预热拖住,避免 60 秒 TTL 过期后掉到 STALE。
