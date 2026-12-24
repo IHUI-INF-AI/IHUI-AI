@@ -3306,11 +3306,13 @@ class BrowserHub:
         if not self._browser:
             return []
         try:
-            ctx = self._browser.new_context()
-            raw = await asyncio.get_running_loop().run_in_executor(
-                self._executor, ctx.cookies
-            )
-            entries = [dict(c) for c in raw if c.get("value")]
+            browser = self._browser
+            def _read_sync() -> list[dict[str, object]]:
+                # 必须在创建 browser 的同一执行线程内 new_context + cookies,
+                # 否则 Playwright 同步 greenlet 会报 "Cannot switch to a different thread"。
+                ctx = browser.new_context()
+                return [dict(c) for c in ctx.cookies() if c.get("value")]
+            entries = await asyncio.get_running_loop().run_in_executor(self._executor, _read_sync)
             logger.info(f"[browser_hub] 已从内置浏览器读取 {len(entries)} 条 cookie 条目(含域名)")
             return entries
         except OwnBrowserUnavailable as e:
