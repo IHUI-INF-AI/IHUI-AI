@@ -89,4 +89,33 @@ describe('share bundle offline libraries', () => {
     expect(importedPaths).toContain('_libs/fonts.css')
     expect(importedPaths).toContain('_libs/inter.woff2')
   })
+
+  it('precompiles supporting tsx/ts script files into plain JavaScript in the bundle', async () => {
+    const caller = { dir: root, agent: 'claude' }
+    const pub = await publishArtifact(
+      {
+        html: '<!doctype html><html><body><script src="app.tsx"></script></body></html>',
+        files: {
+          'app.tsx': {
+            text: [
+              'const count: number = 2',
+              'const el = <div id="counter">{count}</div>',
+              '(window as unknown as { __el: unknown }).__el = el',
+            ].join('\n'),
+          },
+        },
+      },
+      caller,
+    )
+    const shared = await callArtifactsMcpTool('share_artifact', { id: pub.meta.id }, caller)
+    const shareId = (shared.structuredContent as { shareId: string }).shareId
+    const bundle = await readShareBundle(shareId)
+    const app = bundle.files.find((f) => f.path === 'app.tsx')
+    expect(app).toBeTruthy()
+    const text = textOf(app!.contentBase64)
+    expect(text).not.toContain(': number')
+    expect(text).not.toContain('<div')
+    expect(text).toContain('React.createElement("div"')
+    expect(text).toContain('id: "counter"')
+  })
 })

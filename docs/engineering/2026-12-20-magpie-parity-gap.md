@@ -3984,3 +3984,14 @@
 - **验证读数**：新增测试 1/1 通过；`relay-magpie-artifacts-share.test.ts` 11/11 通过（既有分享/打包/导入/限流不回归）；隔离 TypeScript `[api] TOTAL_DIAGS 54 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用 `readArtifactLib`、`cleanArtifactLibName`、`importSharedArtifact` 与既有 share bundle/import 流程；未新建库存储、未新增第二套分享接口。
 - **边界说明**：只扫描字面 `/a/_libs/<name>` 文本引用，运行时动态拼接的库名无法在打包期自动带入；未在真实浏览器对导入后的离线库页面做渲染截图验收，生产独立服务器尚未部署本批。
+
+### 第 524 批（2026-12-25）：分享包预编译 `.jsx`/`.tsx`/`.ts` 辅助脚本
+
+- **缺口与目标**：上游分享包在上传前把页面引用的 `.jsx/.tsx/.ts` 辅助脚本预编译成普通 JavaScript；本仓分享包此前只原样打包源码，导入后的下游服务需要自己再编译，离线包并非真正自包含。
+- **实现**：
+  - `relay-magpie-artifacts-share.ts` 接入既有 `compileArtifactScript`/`isCompilableArtifactScript`/`isTextScriptBuffer`/`ARTIFACT_SCRIPT_MAX_SOURCE`，`readShareBundle` 打包每个受支持脚本时按页面路由同一套 Sucrase 配置（`jsx: transform`、`React.createElement`、`es2020`）预编译，再对编译产物做 `/a/_libs/` 相对路径改写；超 2 MiB 或编译失败时保留原文件不阻断打包。
+  - `shareTextContent` 文本扩展名补上 `jsx`/`ts`/`tsx`，让这些文件也参与离线库引用扫描与相对改写。
+  - 新增用例：`app.tsx` 经打包后不再含 TypeScript 类型标注与 JSX 标签，产出 `React.createElement("div"` 与 `id: "counter"`。
+- **验证读数**：`relay-magpie-artifacts-share-offline-libs.test.ts` 2/2 通过；`relay-magpie-artifacts-share.test.ts` 11/11 通过；隔离 TypeScript `[api] TOTAL_DIAGS 54 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用 `compileArtifactScript`（与 `/a/<ref>/`、`/s/<id>/` 页面路由同一编译实现）和分享包既有文件收集/改写流程；未新增第二套 JSX 编译器或接口。
+- **边界说明**：仅预编译受支持的 `.jsx/.tsx/.ts`，包内仍保留原扩展名路径（HTML 引用无需改写）；编译失败文件保留原样，和在线分享页一样在访问时再报错；未做真实浏览器渲染截图验收，生产独立服务器尚未部署本批。

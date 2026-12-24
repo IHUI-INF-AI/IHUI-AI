@@ -41,6 +41,12 @@ import {
   cleanArtifactLibName,
   readArtifactLib,
 } from './relay-magpie-artifacts-libs.js'
+import {
+  ARTIFACT_SCRIPT_MAX_SOURCE,
+  compileArtifactScript,
+  isCompilableArtifactScript,
+  isTextScriptBuffer,
+} from './relay-magpie-artifacts-jsx.js'
 
 export const SHARE_FILE_NAME = 'share.json'
 export const SHARE_SITE_CONFIG_NAME = 'share_site.json'
@@ -1650,7 +1656,10 @@ function shareLibRefs(text: string): string[] {
 
 /** 文本类文件按 UTF-8 解码；二进制（含 NUL 或非文本扩展名）返回 null。 */
 function shareTextContent(path: string, bytes: Buffer): string | null {
-  if (!/\.(?:html?|css|m?js|cjs|json|svg|txt|xml|map|md)$/i.test(path) || bytes.includes(0)) {
+  if (
+    !/\.(?:html?|css|m?js|cjs|jsx|tsx?|json|svg|txt|xml|map|md)$/i.test(path) ||
+    bytes.includes(0)
+  ) {
     return null
   }
   return bytes.toString('utf8')
@@ -1733,7 +1742,20 @@ export async function readShareBundle(
   const originalPaths = new Set(paths)
   for (const { path, bytes } of rawFiles) {
     const text = shareTextContent(path, bytes)
-    const out = text === null ? bytes : Buffer.from(rewriteShareLibRefs(text, path), 'utf8')
+    let out = text === null ? bytes : Buffer.from(rewriteShareLibRefs(text, path), 'utf8')
+    if (
+      text !== null &&
+      isCompilableArtifactScript(path) &&
+      bytes.length <= ARTIFACT_SCRIPT_MAX_SOURCE &&
+      isTextScriptBuffer(path, bytes)
+    ) {
+      try {
+        const compiled = await compileArtifactScript(text, path)
+        out = Buffer.from(rewriteShareLibRefs(compiled, path), 'utf8')
+      } catch {
+        // 编译失败时保留原文件，导入后仍由页面路由按原样报错
+      }
+    }
     total += Math.max(0, out.length - bytes.length)
     if (total > SHARE_MAX_BYTES) {
       throw new ArtifactError(
