@@ -15,6 +15,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Check, SlidersHorizontal } from 'lucide-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
 import { TapTarget, Input } from '@ihui/ui-react'
@@ -57,27 +58,29 @@ const EMPTY_PERSONA: MasterPersonaValue = {
   modelTier: null,
 }
 
-const STYLE_OPTIONS: Array<{ value: MasterStyle; label: string; hint: string }> = [
-  { value: 'brief', label: '简短', hint: '先给结论，细节按需展开' },
-  { value: 'detailed', label: '详细', hint: '把依据和步骤说清' },
-]
+const STYLE_OPTIONS = [
+  { value: 'brief', labelKey: 'personaStyleBrief', hintKey: 'personaStyleBriefHint' },
+  { value: 'detailed', labelKey: 'personaStyleDetailed', hintKey: 'personaStyleDetailedHint' },
+] as const
 
-const PROACTIVITY_OPTIONS: Array<{ value: MasterProactivity; label: string; hint: string }> = [
-  { value: 'proactive', label: '主动', hint: '小事直接做，做完回报' },
-  { value: 'passive', label: '先问再做', hint: '每一步都等你点头' },
-]
+const PROACTIVITY_OPTIONS = [
+  { value: 'proactive', labelKey: 'personaProactive', hintKey: 'personaProactiveHint' },
+  { value: 'passive', labelKey: 'personaPassive', hintKey: 'personaPassiveHint' },
+] as const
 
-function summaryOf(value: MasterPersonaValue): string {
+type PersonaTranslator = ReturnType<typeof useTranslations<'masterCockpit'>>
+
+function summaryOf(value: MasterPersonaValue, t: PersonaTranslator): string {
   const bits: string[] = []
   const style = STYLE_OPTIONS.find((item) => item.value === value.style)
   const proactivity = PROACTIVITY_OPTIONS.find((item) => item.value === value.proactivity)
   const tier = MODEL_TIER_OPTIONS.find((item) => item.value === value.modelTier)
-  if (style) bits.push(style.label)
-  if (proactivity) bits.push(proactivity.label)
+  if (style) bits.push(t(style.labelKey))
+  if (proactivity) bits.push(t(proactivity.labelKey))
   // 自动也要说出来：用户看不到「自动」，就会以为档位设置没生效。
-  if (tier) bits.push(tier.value === 'auto' ? '自动档' : tier.label)
-  if (value.preferredName) bits.push(`称呼「${value.preferredName}」`)
-  return bits.length > 0 ? bits.join(' · ') : '默认'
+  if (tier) bits.push(tier.value === 'auto' ? t('personaAutoTier') : tier.label)
+  if (value.preferredName) bits.push(t('personaCall', { name: value.preferredName }))
+  return bits.length > 0 ? bits.join(' · ') : t('personaDefault')
 }
 
 export function MasterPersonaSettings({
@@ -85,6 +88,7 @@ export function MasterPersonaSettings({
   onSave,
   defaultOpen = false,
 }: MasterPersonaSettingsProps) {
+  const t = useTranslations('masterCockpit')
   const [open, setOpen] = useState(defaultOpen)
   const [draft, setDraft] = useState<MasterPersonaValue>(value)
   const [saving, setSaving] = useState(false)
@@ -118,11 +122,11 @@ export function MasterPersonaSettings({
     setNotice('')
     try {
       await onSave(draft)
-      setNotice('已保存，下一句对话就按新偏好')
+      setNotice(t('personaSaved'))
       setOpen(false)
       toggleRef.current?.focus()
     } catch (err) {
-      setError(describeMasterError(err, '保存失败'))
+      setError(describeMasterError(err, t('personaSaveFailed')))
     } finally {
       setSaving(false)
     }
@@ -137,11 +141,11 @@ export function MasterPersonaSettings({
     try {
       await onSave(EMPTY_PERSONA)
       setDraft(EMPTY_PERSONA)
-      setNotice('已恢复默认，下一句对话就按默认来')
+      setNotice(t('personaResetDone'))
       setOpen(false)
       toggleRef.current?.focus()
     } catch (err) {
-      setError(describeMasterError(err, '恢复默认失败'))
+      setError(describeMasterError(err, t('personaResetFailed')))
     } finally {
       setSaving(false)
     }
@@ -158,7 +162,7 @@ export function MasterPersonaSettings({
         aria-expanded={open}
       >
         <SlidersHorizontal className="h-3.5 w-3.5 text-master-gold" aria-hidden />
-        <span className="min-w-0 flex-1 truncate">沟通偏好：{summaryOf(value)}</span>
+        <span className="min-w-0 flex-1 truncate">{t('personaSummary', { summary: summaryOf(value, t) })}</span>
         {notice ? (
           <span role="status" className="text-size-badge text-master-green">
             {notice}
@@ -173,7 +177,7 @@ export function MasterPersonaSettings({
       {open ? (
         <div className="space-y-3 px-3 pb-3">
           <div>
-            <p className="mb-1.5 text-size-caption text-master-ink-faint">回答长短</p>
+            <p className="mb-1.5 text-size-caption text-master-ink-faint">{t('personaStyleLabel')}</p>
             <div className="flex flex-wrap gap-1.5">
               {STYLE_OPTIONS.map((option) => {
                 const active = draft.style === option.value
@@ -186,7 +190,7 @@ export function MasterPersonaSettings({
                     onClick={() => toggleStyle(option.value)}
                     className="px-2.5 py-1"
                   >
-                    {option.label}
+                    {t(option.labelKey)}
                   </MasterButton>
                 )
               })}
@@ -194,13 +198,13 @@ export function MasterPersonaSettings({
             {/* 说明不靠原生 title（鼠标悬停才看得到、触屏没有）：选中后直接写在下面 */}
             {draft.style ? (
               <p className="mt-1 text-size-badge text-master-ink-faint">
-                {STYLE_OPTIONS.find((item) => item.value === draft.style)?.hint}
+                {t(STYLE_OPTIONS.find((item) => item.value === draft.style)?.hintKey ?? 'personaStyleBriefHint')}
               </p>
             ) : null}
           </div>
 
           <div>
-            <p className="mb-1.5 text-size-caption text-master-ink-faint">主动程度</p>
+            <p className="mb-1.5 text-size-caption text-master-ink-faint">{t('personaProactivityLabel')}</p>
             <div className="flex flex-wrap gap-1.5">
               {PROACTIVITY_OPTIONS.map((option) => {
                 const active = draft.proactivity === option.value
@@ -213,22 +217,22 @@ export function MasterPersonaSettings({
                     onClick={() => toggleProactivity(option.value)}
                     className="px-2.5 py-1"
                   >
-                    {option.label}
+                    {t(option.labelKey)}
                   </MasterButton>
                 )
               })}
             </div>
             {draft.proactivity ? (
               <p className="mt-1 text-size-badge text-master-ink-faint">
-                {PROACTIVITY_OPTIONS.find((item) => item.value === draft.proactivity)?.hint}
+                {t(PROACTIVITY_OPTIONS.find((item) => item.value === draft.proactivity)?.hintKey ?? 'personaProactiveHint')}
               </p>
             ) : null}
           </div>
 
           <div>
-            <p className="mb-1 text-size-caption text-master-ink-faint">模型档位</p>
+            <p className="mb-1 text-size-caption text-master-ink-faint">{t('personaModelLabel')}</p>
             <p className="mb-1.5 text-size-badge text-master-ink-faint">
-              总管和它派出去的智能体都按这一档跑，不改说话风格
+              {t('personaModelHint')}
             </p>
             <div className="flex flex-wrap gap-1.5">
               {MODEL_TIER_OPTIONS.map((option) => {
@@ -261,7 +265,7 @@ export function MasterPersonaSettings({
               className="mb-1.5 block text-size-caption text-master-ink-faint"
               htmlFor="master-preferred-name"
             >
-              怎么称呼你（留空按默认）
+              {t('personaNameLabel')}
             </label>
             <Input
               id="master-preferred-name"
@@ -273,7 +277,7 @@ export function MasterPersonaSettings({
                 }))
               }
               maxLength={12}
-              placeholder="例如：李总"
+              placeholder={t('personaNamePlaceholder')}
               className={`h-8 w-full rounded-md border border-line-container bg-master-surface px-2.5 text-size-caption text-master-ink ${MASTER_FOCUS_RING}`}
             />
           </div>
@@ -289,7 +293,7 @@ export function MasterPersonaSettings({
               disabled={saving}
               className="py-1 disabled:opacity-60"
             >
-              恢复默认
+              {t('personaReset')}
             </MasterButton>
             <MasterButton
               tone="goldLine"
@@ -300,7 +304,7 @@ export function MasterPersonaSettings({
               className="px-3 py-1 font-medium text-master-gold disabled:opacity-60"
             >
               <Check className="h-3.5 w-3.5" aria-hidden />
-              {saving ? '保存中…' : '保存'}
+              {saving ? t('personaSaving') : t('personaSave')}
             </MasterButton>
           </div>
         </div>

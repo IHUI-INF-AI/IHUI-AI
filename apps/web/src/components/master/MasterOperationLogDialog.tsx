@@ -11,6 +11,7 @@
  * 只读展示；弹层统一走 useMasterOverlayTrap（Tab 圈定 / Esc 只退自己 / 关闭还焦点）。
  */
 import { useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { LogIn, RefreshCw, ScrollText, X } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
@@ -53,6 +54,7 @@ export function MasterOperationLogDialog({
   /** 未登录访客不读服务端审计链，直接给登录出口，避免拿 401 当空记录展示。 */
   guest?: boolean
 }) {
+  const t = useTranslations('masterCockpit')
   const panelRef = useRef<HTMLDivElement>(null)
   const requestSeq = useRef(0)
   const [filter, setFilter] = useState<MasterAuditFilterKey>('all')
@@ -83,7 +85,7 @@ export function MasterOperationLogDialog({
         if (seq !== requestSeq.current) return
         setEntries([])
         setTotal(0)
-        setError(describeMasterError(err, '操作记录读取失败'))
+        setError(describeMasterError(err, t('auditLoadFailed')))
       })
       .finally(() => {
         if (seq === requestSeq.current) setLoading(false)
@@ -107,7 +109,7 @@ export function MasterOperationLogDialog({
       setPage(nextPage)
     } catch (err) {
       if (seq !== requestSeq.current) return
-      setError(describeMasterError(err, '更多操作记录读取失败'))
+      setError(describeMasterError(err, t('auditMoreLoadFailed')))
     } finally {
       setLoadingMore(false)
     }
@@ -120,7 +122,7 @@ export function MasterOperationLogDialog({
       <button
         type="button"
         tabIndex={-1}
-        aria-label="关闭操作记录弹层背景"
+        aria-label={t('auditBackdropAria')}
         className="absolute inset-0 bg-black/25"
         onClick={onClose}
       />
@@ -128,14 +130,14 @@ export function MasterOperationLogDialog({
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-label="操作记录"
+        aria-label={t('auditTitle')}
         tabIndex={-1}
         className={PANEL}
       >
         <div className="mb-1 flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-sm font-medium text-master-ink">
             <ScrollText className="h-4 w-4 text-master-ink-muted" aria-hidden />
-            操作记录
+            {t('auditTitle')}
           </span>
           <div className="flex items-center gap-1">
             {guest ? null : (
@@ -143,7 +145,7 @@ export function MasterOperationLogDialog({
                 type="button"
                 onClick={() => setRefreshTick((tick) => tick + 1)}
                 disabled={loading}
-                aria-label="刷新操作记录"
+                aria-label={t('auditRefreshAria')}
                 className={cn(
                   'flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft disabled:opacity-50',
                   MASTER_FOCUS_RING,
@@ -155,7 +157,7 @@ export function MasterOperationLogDialog({
             <button
               type="button"
               onClick={onClose}
-              aria-label="关闭操作记录"
+              aria-label={t('auditCloseAria')}
               className={cn(
                 'flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft',
                 MASTER_FOCUS_RING,
@@ -166,12 +168,12 @@ export function MasterOperationLogDialog({
           </div>
         </div>
         <p className="mb-2 px-1 text-size-caption text-master-ink-subtle">
-          你在总管里对智能体的新增、修改、启停、删除、恢复与回滚都会写入服务端审计链，换设备也能查到。
+          {t('auditDesc')}
         </p>
 
         {guest ? (
           <div className="rounded-lg bg-master-soft px-3 py-5 text-center text-size-label text-master-ink-muted">
-            <p>登录后可以查看你对智能体做过的操作记录，换设备也能查到。</p>
+            <p>{t('auditGuestDesc')}</p>
             <Button
               size="xs"
               type="button"
@@ -179,7 +181,7 @@ export function MasterOperationLogDialog({
               className="mt-2 gap-1"
             >
               <LogIn className="h-3 w-3" aria-hidden />
-              登录后查看
+              {t('auditGuestLogin')}
             </Button>
           </div>
         ) : (
@@ -199,7 +201,7 @@ export function MasterOperationLogDialog({
                       MASTER_FOCUS_RING,
                     )}
                   >
-                    重试
+                    {t('auditRetry')}
                   </button>
                 }
               >
@@ -212,15 +214,15 @@ export function MasterOperationLogDialog({
                 role="status"
                 className="rounded-lg bg-master-soft px-3 py-5 text-center text-size-label text-master-ink-muted"
               >
-                正在读取操作记录…
+                {t('auditLoading')}
               </div>
             ) : entries.length === 0 ? (
               <div className="rounded-lg bg-master-soft px-3 py-5 text-center text-size-label text-master-ink-muted">
                 {error
-                  ? '操作记录暂时没有读到，点上面的重试再试一次。'
+                  ? t('auditEmptyError')
                   : filter === 'all'
-                    ? '还没有服务端操作记录。新增、修改、启停、删除或回滚智能体后，这里会留下带时间的凭据。'
-                    : '这个类别下还没有记录，换一个类别看看。'}
+                    ? t('auditEmptyAll')
+                    : t('auditEmptyFiltered')}
               </div>
             ) : (
               <MasterOperationLogList
