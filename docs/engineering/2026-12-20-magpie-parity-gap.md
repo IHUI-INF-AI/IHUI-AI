@@ -3079,3 +3079,13 @@
 - **验证读数**：`relay-magpie-artifacts-share.test.ts` **6/6 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `shareArtifactLatest`（含同链接保留、ACL/评论/设备状态继承与数据种子逻辑）与 `shareFileExistsCheck`；通过动态导入避开制品服务与分享服务的模块环，没有新建第二套分享刷新实现。
 - **边界说明**：仅对已存在且仍分享的制品生效；新发布与取消分享后发布不会自动分享；分享刷新沿用分享锁；分享副本数据种子仍只在首次声明 db 时复制，不因自动刷新覆盖访客已写入的副本数据。
+
+### 第 443 批（2026-12-24）：分享页面与资源响应声明 no-transform 防代理注入
+
+- **缺口与目标**：上游文档明确分享链接页与内容页均返回 Cache-Control: no-transform（否则 Cloudflare 会在 HTML 中注入 Web Analytics 脚本，违背共享页不运行站点脚本的边界）。本仓分享页此前返回 no-cache、共享资源返回 public, max-age=300，均缺 no-transform；分享运行时页面会加载平台自身脚本，但代理注入的站点分析脚本仍不应进入访客页面。
+- **实现**：
+  - `routes/magpie-artifacts-share.ts`：`/s/:shareId/*` 页面、辅助 HTML 与静态文件响应改为 `Cache-Control: no-cache, no-transform`；`/s/:shareId/_blob/:assetId` 共享资源响应改为 `Cache-Control: public, max-age=300, no-transform`。
+  - `tests/relay-magpie-artifacts-share.test.ts`：分享首页、辅助 JS 与共享资源三处响应补测 `cache-control` 含 `no-transform`。
+- **验证读数**：`relay-magpie-artifacts-share.test.ts` **6/6 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 54 MY_DIAGS 0`（并发主线新增 3 条既有诊断，非本批文件）；Prettier 通过。
+- **复用说明**：只在既有分享路由的两条响应链路上补缓存头，未新建代理层或第二套响应包装。
+- **边界说明**：`no-transform` 只约束会改写内容的中间代理，不改变状态码、CSP、内容类型、缓存时长与门禁逻辑；元数据与管理 API 的 `no-store` 响应保持不变。
