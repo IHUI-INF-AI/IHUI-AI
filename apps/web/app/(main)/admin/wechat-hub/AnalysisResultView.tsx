@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Card, CardContent } from '@ihui/ui-react'
 import type { ReactNode } from 'react'
 import type { WechatAnalysisResult } from '@ihui/types'
@@ -44,6 +45,7 @@ function Bars({ rows }: { rows: BarRow[] }) {
 }
 
 export default function AnalysisResultView({ result }: { result: WechatAnalysisResult }) {
+  const t = useTranslations('admin.wechatAnalysis')
   const keywordBars = buildBarRows(
     result.keywords.map((item) => ({ key: item.word, label: item.word, value: item.count })),
     10,
@@ -60,17 +62,17 @@ export default function AnalysisResultView({ result }: { result: WechatAnalysisR
   return (
     <div className="space-y-4">
       <div className="font-[weight:inherit] flex flex-wrap items-center gap-2 text-label text-muted-foreground">
-        <span>来源：{result.generatedBy === 'llm' ? '模型生成' : '本地规则'}</span>
-        <span>· 消息 {result.stats.messageCount} 条</span>
-        <span>· 参与者 {result.stats.participantCount} 人</span>
+        <span>{t('source', { source: result.generatedBy === 'llm' ? t('sourceLlm') : t('sourceRules') })}</span>
+        <span>{t('messages', { count: result.stats.messageCount })}</span>
+        <span>{t('participantsStat', { count: result.stats.participantCount })}</span>
       </div>
-      <Section title="摘要">
+      <Section title={t('summary')}>
         <p className="font-[weight:inherit] whitespace-pre-wrap text-body leading-relaxed">
           {result.summary}
         </p>
       </Section>
       {result.highlights.length > 0 ? (
-        <Section title="要点">
+        <Section title={t('highlights')}>
           <ul className="font-[weight:inherit] list-disc space-y-1 pl-5 text-body">
             {result.highlights.map((item) => (
               <li key={item}>{item}</li>
@@ -79,14 +81,14 @@ export default function AnalysisResultView({ result }: { result: WechatAnalysisR
         </Section>
       ) : null}
       {result.todos.length > 0 ? (
-        <Section title="待办">
+        <Section title={t('todos')}>
           <ul className="font-[weight:inherit] space-y-1 text-body">
             {result.todos.map((todo, index) => (
               <li key={`${todo.text}-${String(index)}`} className="rounded-md bg-muted px-3 py-2">
                 <span className="font-medium">{todo.text}</span>
                 <span className="font-[weight:inherit] ml-2 text-label text-muted-foreground">
-                  {todo.owner ? `负责人：${todo.owner}` : '未指派'}
-                  {todo.due ? ` · 截止：${todo.due}` : ''}
+                  {todo.owner ? t('owner', { owner: todo.owner }) : t('unassigned')}
+                  {todo.due ? t('due', { due: todo.due }) : ''}
                 </span>
               </li>
             ))}
@@ -94,28 +96,28 @@ export default function AnalysisResultView({ result }: { result: WechatAnalysisR
         </Section>
       ) : null}
       {keywordBars.length > 0 ? (
-        <Section title="关键词">
+        <Section title={t('keywords')}>
           <Bars rows={keywordBars} />
         </Section>
       ) : null}
       {participantBars.length > 0 ? (
-        <Section title="参与者">
+        <Section title={t('participantsTitle')}>
           <Bars rows={participantBars} />
         </Section>
       ) : null}
       {result.relations && result.relations.length > 0 ? (
-        <Section title="互动关系">
+        <Section title={t('relations')}>
           <div className="font-[weight:inherit] space-y-1 text-body">
             {result.relations.slice(0, 20).map((item) => (
               <p key={`${item.from}-${item.to}`} className="text-muted-foreground">
-                {item.from} → {item.to}：{item.count} 次
+                {t('relationItem', { from: item.from, to: item.to, count: item.count })}
               </p>
             ))}
           </div>
         </Section>
       ) : null}
       {result.risks.length > 0 ? (
-        <Section title="风险提示">
+        <Section title={t('risks')}>
           <ul className="font-[weight:inherit] list-disc space-y-1 pl-5 text-body text-red-600 dark:text-red-400">
             {result.risks.map((item) => (
               <li key={item}>{item}</li>
@@ -125,7 +127,7 @@ export default function AnalysisResultView({ result }: { result: WechatAnalysisR
       ) : null}
       <Card>
         <CardContent className="font-[weight:inherit] p-3 min-[640px]:p-3 text-label text-muted-foreground">
-          时间窗：{result.stats.startAt ?? '—'} ~ {result.stats.endAt ?? '—'}
+          {t('timeWindow', { start: result.stats.startAt ?? '—', end: result.stats.endAt ?? '—' })}
         </CardContent>
       </Card>
     </div>
