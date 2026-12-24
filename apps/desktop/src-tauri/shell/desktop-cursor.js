@@ -7,16 +7,16 @@
 // visibilitychange 也会兜底重播,因此首次预热未就绪时的 eval 丢失不影响观感。
 (function () {
   var stage = document.getElementById('stage');
-  var label = document.getElementById('label');
+  var label = document.getElementById('label-text');
   var lastKind = 'click';
   var lastSeq = 0;
   var preview = new URLSearchParams(location.search).get('preview');
   var labels = {
     click: '正在点击',
-    scroll: '正在滚动',
-    move: '正在定位',
-    drag: '正在拖动',
-    type: '正在输入'
+    scroll: '正在滚动页面',
+    move: '正在定位目标',
+    drag: '正在拖动内容',
+    type: '正在输入内容'
   };
   function normalized(kind) {
     return ['click', 'scroll', 'move', 'drag', 'type'].indexOf(kind) >= 0 ? kind : 'click';

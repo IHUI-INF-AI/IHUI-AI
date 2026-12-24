@@ -51,20 +51,37 @@
     }
     .label {
       position: absolute;
-      left: 68px;
-      top: 38px;
+      left: 66px;
+      top: 36px;
       display: inline-flex;
       align-items: center;
-      height: 26px;
-      padding: 0 10px;
+      gap: 8px;
+      height: 30px;
+      padding: 0 12px;
       border-radius: 6px;
-      background: rgba(8, 15, 30, 0.92);
-      color: var(--accent-strong);
+      background: linear-gradient(180deg, rgba(17, 31, 56, 0.96) 0%, rgba(7, 13, 26, 0.96) 100%);
+      color: #f2f9ff;
       border: 1px solid var(--label-border);
-      font: 600 12px/24px -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
-      letter-spacing: 0.2px;
+      font: 600 13px/28px -apple-system, "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+      letter-spacing: 0.4px;
+      text-shadow: 0 1px 1px rgba(2, 6, 23, 0.6);
       white-space: nowrap;
-      box-shadow: 0 6px 18px rgba(2, 6, 23, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      box-shadow: 0 10px 26px rgba(2, 6, 23, 0.5), 0 0 18px var(--accent-soft), inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -1px 0 rgba(2, 6, 23, 0.4);
+    }
+    .label-bar {
+      flex: none;
+      width: 3px;
+      height: 14px;
+      border-radius: 2px;
+      background: linear-gradient(180deg, #e0f2fe 0%, var(--accent) 100%);
+      box-shadow: 0 0 8px var(--accent-soft);
+      transform-origin: center;
+    }
+    .stage.play .label-bar { animation: bar-breathe 760ms ease-in-out both; }
+    @keyframes bar-breathe {
+      0% { opacity: 0.45; transform: scaleY(0.55); }
+      45% { opacity: 1; transform: scaleY(1); }
+      100% { opacity: 0.82; transform: scaleY(0.82); }
     }
     .stage[data-kind="scroll"] {
       --accent: #9b8cff;
@@ -142,7 +159,7 @@
         <text x="41" y="55" text-anchor="middle" font-size="21" font-weight="900" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Arial, sans-serif" fill="#ffffff" stroke="#0c4a6e" stroke-width="1.6" paint-order="stroke">AI</text>
       </svg>
     </div>
-    <div id="label" class="label">正在点击</div>
+    <div id="label" class="label"><span class="label-bar" aria-hidden="true"></span><span id="label-text" class="label-text">正在点击</span></div>
   </div>
   <script src="desktop-cursor.js"></script>
 </body>
