@@ -376,7 +376,7 @@ var status=el("div","msc-status");status.hidden=true;
 panel.appendChild(head);panel.appendChild(list);panel.appendChild(quoteBox);panel.appendChild(form);panel.appendChild(status);
 root.appendChild(btn);root.appendChild(panel);
 form.hidden=!D.canComment;
-var threads=[],seq=0,open=false,loading=false,pending=null,captured=false;
+var threads=[],seq=0,open=false,loading=false,pending=null,captured=false,es=null,esRetry=0;
 function clamp(v){return Math.max(0,Math.min(1,Number.isFinite(v)?v:.5))}
 function pathOf(e){
   var parts=[],n=e,guard=0;
@@ -444,6 +444,13 @@ function toggle(on){if(!on){pending=null;showPending()}open=on;panel.hidden=!on;
 close.onclick=function(){toggle(false)};
 btn.addEventListener("mousedown",function(){if(!open){pending=selectionInfo();captured=true}});
 btn.setAttribute("aria-expanded","false");btn.onclick=function(){if(!open&&!captured)pending=selectionInfo();captured=false;showPending();toggle(!open)};
+function listen(){
+  if(!window.EventSource||es)return;
+  try{es=new window.EventSource(D.api+"/comments/events?t="+encodeURIComponent(D.t))}catch(e){return}
+  es.onmessage=function(){load(false)};
+  es.onerror=function(){if(es){es.close();es=null}clearTimeout(esRetry);esRetry=setTimeout(listen,7000)};
+}
+listen();
 setInterval(function(){if(open)load(false)},5000);
 load(true);
 })(document);`
