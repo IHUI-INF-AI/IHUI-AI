@@ -21,6 +21,8 @@ import {
   type PptxVisualDeck,
   type PptxVisualSlide,
 } from '@/components/media/pptx-visual-parser'
+import { patchPptxChartData, type PptxChartData, type PptxChartEdit } from './pptx-chart'
+export type { PptxChartData, PptxChartEdit } from './pptx-chart'
 import {
   OFFICE_IMAGE_REL_TYPE,
   parseOfficeImageDataUrl,
@@ -70,6 +72,8 @@ export type PptxPatchReason =
   | 'hyperlink-invalid'
   | 'xml-failed'
   | 'deck-failed'
+  | 'chart-missing'
+  | 'chart-invalid'
 
 export type PptxTextAlign = 'left' | 'center' | 'right' | 'justify'
 export type PptxVerticalAlign = 'top' | 'center' | 'bottom'
@@ -240,6 +244,15 @@ export interface PptxNewShape {
   readonly hyperlink?: string
 }
 
+export interface PptxEditableChart {
+  readonly id: string
+  readonly slideIndex: number
+  readonly name: string
+  /** 图表部件在 pptx 包内的 XML 路径。 */
+  readonly chartPath: string
+  readonly data: PptxChartData
+}
+
 export type PptxShapeLayerMove = 'front' | 'back'
 
 export interface PptxSlideLayerMove {
@@ -253,6 +266,7 @@ export interface PptxEditableSlide {
   readonly blocks: readonly PptxEditableTextBlock[]
   readonly tables: readonly PptxEditableTable[]
   readonly images: readonly PptxEditableImage[]
+  readonly charts: readonly PptxEditableChart[]
   readonly shapes: readonly PptxEditableShape[]
   readonly notes: string | null
   /** 幻灯片自身设置的背景色；null 表示沿用版式或母版背景。 */
@@ -489,6 +503,7 @@ export interface PptxSlideSize {
 }
 
 export interface PptxContentEdits {
+  readonly chartEdits?: readonly PptxChartEdit[]
   readonly textEdits?: readonly PptxTextEdit[]
   readonly cellEdits?: readonly PptxTableCellEdit[]
   readonly cellStyleEdits?: readonly PptxTableCellStyleEdit[]
@@ -1369,10 +1384,12 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
     let textOrdinal = 0
     let tableOrdinal = 0
     let imageOrdinal = 0
+    let chartOrdinal = 0
     let shapeOrdinal = 0
     const blocks: PptxEditableTextBlock[] = []
     const tables: PptxEditableTable[] = []
     const images: PptxEditableImage[] = []
+    const charts: PptxEditableChart[] = []
     const shapes: PptxEditableShape[] = []
     for (const shape of slide.shapes) {
       if (isTextShape(shape)) {
@@ -1448,6 +1465,25 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
         })
         continue
       }
+      if (shape.kind === 'chart') {
+        chartOrdinal += 1
+        charts.push({
+          id: `${slide.index}:chart:${chartOrdinal}`,
+          slideIndex: slide.index,
+          name: shape.name?.trim() || `图表 ${chartOrdinal}`,
+          chartPath: shape.chartPath,
+          data: {
+            chartType: shape.data.chartType,
+            title: shape.data.title,
+            categories: [...shape.data.categories],
+            series: shape.data.series.map((series) => ({
+              name: series.name,
+              values: [...series.values],
+            })),
+          },
+        })
+        continue
+      }
       if (shape.kind !== 'table' || typeof shape.sourceIndex !== 'number') continue
       tableOrdinal += 1
       const cellTexts = shape.cellTexts ?? shape.rows
@@ -1509,6 +1545,7 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
       blocks,
       tables,
       images,
+      charts,
       shapes,
       notes: slide.notes,
       background: slide.backgroundOverride ?? null,
@@ -1520,7 +1557,8 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
           shape.kind !== 'text' &&
           shape.kind !== 'table' &&
           shape.kind !== 'image' &&
-          shape.kind !== 'shape',
+          shape.kind !== 'shape' &&
+          shape.kind !== 'chart',
       ).length,
     }
   })
@@ -3978,6 +4016,36 @@ export async function patchPptxEdits(
   buffer: ArrayBuffer,
   edits: PptxContentEdits,
 ): Promise<PptxPatchResult> {
+  const chartEdits = edits.chartEdits ?? []
+  if (chartEdits.length > 0) {
+    const chartResult = await patchPptxChartData(buffer, chartEdits)
+    if (!chartResult.bytes) {
+      return {
+        changed: 0,
+        reason: chartResult.reason === 'chart-missing' ? 'chart-missing' : 'chart-invalid',
+      }
+    }
+    const rest = { ...edits, chartEdits: undefined }
+    const hasRest =
+      (rest.textEdits?.length ?? 0) > 0 ||
+      (rest.cellEdits?.length ?? 0) > 0 ||
+      (rest.cellStyleEdits?.length ?? 0) > 0 ||
+      (rest.tableStructures?.length ?? 0) > 0 ||
+      (rest.tableGeometry?.length ?? 0) > 0 ||
+      (rest.tableMerges?.length ?? 0) > 0 ||
+      (rest.deck?.length ?? 0) > 0 ||
+      Boolean(rest.slideSize)
+    if (!hasRest || chartResult.changed === 0) {
+      return { bytes: chartResult.bytes, changed: chartResult.changed }
+    }
+    const nextBuffer = chartResult.bytes.buffer.slice(
+      chartResult.bytes.byteOffset,
+      chartResult.bytes.byteOffset + chartResult.bytes.byteLength,
+    ) as ArrayBuffer
+    const next = await patchPptxEdits(nextBuffer, rest)
+    if (!next.bytes) return next
+    return { ...next, changed: chartResult.changed + next.changed }
+  }
   if (edits.deck) {
     let originalDeck: PptxVisualDeck
     try {
