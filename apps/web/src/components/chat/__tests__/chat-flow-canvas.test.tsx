@@ -577,9 +577,15 @@ describe('ChatFlowCanvas · 无限画布渲染与交互', () => {
     expect((screen.getByPlaceholderText('搜索节点内容…') as HTMLInputElement).value).toBe('苹果')
     expect(screen.getAllByTestId(/^flow-directory-item-/)).toHaveLength(2)
     expect(screen.getByRole('button', { name: '输入' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByTestId('flow-directory-current-u2-u-0')).toBeTruthy()
+    expect(screen.queryByTestId('flow-directory-current-u1-u-0')).toBeNull()
 
     fireEvent.click(screen.getByTestId('flow-directory-item-u1-u-0'))
     expect(screen.getByTestId('flow-search-position').textContent).toBe('第 2 / 2 个')
+
+    fireEvent.click(screen.getByTestId('flow-search-results'))
+    expect(screen.getByTestId('flow-directory-current-u1-u-0')).toBeTruthy()
+    expect(screen.queryByTestId('flow-directory-current-u2-u-0')).toBeNull()
   })
 })
 
