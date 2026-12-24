@@ -99,6 +99,9 @@ export interface DocxImageCrop {
   readonly bottom: number
 }
 
+/** 图片文字环绕方式：嵌入、四周、紧密、上下、衬于文字下方、浮于文字上方。 */
+export type DocxImageWrap = 'inline' | 'square' | 'tight' | 'topBottom' | 'behind' | 'inFront'
+
 export interface DocxEditableImage {
   /** 在 document.xml 全部 `<w:drawing>` 中的顺序号。 */
   readonly sourceIndex: number
@@ -109,6 +112,7 @@ export interface DocxEditableImage {
   readonly heightCm: number
   readonly rotation: number
   readonly crop: DocxImageCrop
+  readonly wrap: DocxImageWrap
 }
 
 export interface DocxImageEdit {
@@ -122,6 +126,7 @@ export interface DocxImageSizeEdit {
   readonly heightCm?: number
   readonly rotation?: number
   readonly crop?: DocxImageCrop
+  readonly wrap?: DocxImageWrap
 }
 
 export interface DocxNewImage {
@@ -131,6 +136,7 @@ export interface DocxNewImage {
   readonly heightCm?: number
   readonly rotation?: number
   readonly crop?: DocxImageCrop
+  readonly wrap?: DocxImageWrap
 }
 
 export interface DocxImagePatch {
@@ -373,6 +379,93 @@ function docxDrawingRotation(drawingXml: string): number {
   return Number.isFinite(value) ? normalizeDocxImageRotation(value / 60000) : 0
 }
 
+function docxDrawingWrap(drawingXml: string): DocxImageWrap {
+  const anchorTag = /<wp:anchor\b[^>]*>/.exec(drawingXml)?.[0]
+  if (!anchorTag) return 'inline'
+  if (/<wp:wrapTopAndBottom\b/.test(drawingXml)) return 'topBottom'
+  if (/<wp:wrapSquare\b/.test(drawingXml)) return 'square'
+  if (/<wp:wrapTight\b|<wp:wrapThrough\b/.test(drawingXml)) return 'tight'
+  if (/<wp:wrapNone\b/.test(drawingXml)) {
+    return /\bbehindDoc="(?:1|true)"/.test(anchorTag) ? 'behind' : 'inFront'
+  }
+  return /\bbehindDoc="(?:1|true)"/.test(anchorTag) ? 'behind' : 'inFront'
+}
+
+function docxImageWrapIsValid(value: unknown): value is DocxImageWrap {
+  return (
+    value === 'inline' ||
+    value === 'square' ||
+    value === 'tight' ||
+    value === 'topBottom' ||
+    value === 'behind' ||
+    value === 'inFront'
+  )
+}
+
+function removeDocxWrapTags(xml: string): string {
+  return xml
+    .replace(/<wp:wrapSquare\b[^>]*\/>/g, '')
+    .replace(/<wp:wrapTight\b[^>]*>[\s\S]*?<\/wp:wrapTight>/g, '')
+    .replace(/<wp:wrapThrough\b[^>]*>[\s\S]*?<\/wp:wrapThrough>/g, '')
+    .replace(/<wp:wrapTopAndBottom\b[^>]*\/>/g, '')
+    .replace(/<wp:wrapNone\b[^>]*\/>/g, '')
+}
+
+function docxWrapMarkup(wrap: DocxImageWrap): string {
+  if (wrap === 'square') return '<wp:wrapSquare wrapText="bothSides"/>'
+  if (wrap === 'tight') {
+    return (
+      '<wp:wrapTight wrapText="bothSides">' +
+      '<wp:wrapPolygon edited="0">' +
+      '<wp:start x="0" y="0"/><wp:lineTo x="0" y="21600"/>' +
+      '<wp:lineTo x="21600" y="21600"/><wp:lineTo x="21600" y="0"/>' +
+      '<wp:lineTo x="0" y="0"/>' +
+      '</wp:wrapPolygon></wp:wrapTight>'
+    )
+  }
+  if (wrap === 'topBottom') return '<wp:wrapTopAndBottom/>'
+  return '<wp:wrapNone/>'
+}
+
+function applyDocxImageWrapToDrawing(drawingXml: string, wrap: DocxImageWrap): string {
+  const inlineTag = /<wp:inline\b[^>]*>/.exec(drawingXml)?.[0]
+  const anchorTag = /<wp:anchor\b[^>]*>/.exec(drawingXml)?.[0]
+  if (!inlineTag && !anchorTag) return drawingXml
+  if (wrap === 'inline') {
+    if (inlineTag) return drawingXml
+    const ns = /xmlns:wp="[^"]*"/.exec(anchorTag!)?.[0]
+    let next = removeDocxWrapTags(drawingXml)
+      .replace(/<wp:simplePos\b[^>]*\/>/g, '')
+      .replace(/<wp:positionH\b[^>]*>[\s\S]*?<\/wp:positionH>/g, '')
+      .replace(/<wp:positionV\b[^>]*>[\s\S]*?<\/wp:positionV>/g, '')
+    const inlineOpen = `<wp:inline${ns ? ` ${ns}` : ''} distT="0" distB="0" distL="0" distR="0">`
+    next = next.replace(anchorTag!, inlineOpen).replace('</wp:anchor>', '</wp:inline>')
+    return next
+  }
+  const behind = wrap === 'behind' ? '1' : '0'
+  let next = removeDocxWrapTags(drawingXml)
+  if (inlineTag) {
+    const ns = /xmlns:wp="[^"]*"/.exec(inlineTag)?.[0]
+    const anchorOpen =
+      `<wp:anchor${ns ? ` ${ns}` : ''} distT="0" distB="0" distL="114300" distR="114300" ` +
+      `simplePos="0" relativeHeight="251658240" behindDoc="${behind}" locked="0" ` +
+      `layoutInCell="1" allowOverlap="1">` +
+      `<wp:simplePos x="0" y="0"/>` +
+      `<wp:positionH relativeFrom="column"><wp:posOffset>0</wp:posOffset></wp:positionH>` +
+      `<wp:positionV relativeFrom="paragraph"><wp:posOffset>0</wp:posOffset></wp:positionV>`
+    next = next.replace(inlineTag, anchorOpen).replace('</wp:inline>', '</wp:anchor>')
+  } else {
+    const anchorOpen = anchorTag!.replace(/\bbehindDoc="[^"]*"/, `behindDoc="${behind}"`)
+    const withBehind = /\bbehindDoc=/.test(anchorOpen)
+      ? anchorOpen
+      : insertTagAttribute(anchorOpen, 'behindDoc', behind)
+    next = next.replace(anchorTag!, withBehind)
+  }
+  const wrapMarkup = docxWrapMarkup(wrap)
+  next = next.replace(/(<wp:docPr\b)/, `${wrapMarkup}$1`)
+  return next
+}
+
 function docxDrawingCrop(drawingXml: string): DocxImageCrop {
   const tag = /<a:srcRect\b[^>]*\/?>/.exec(drawingXml)?.[0]
   if (!tag) return { left: 0, top: 0, right: 0, bottom: 0 }
@@ -427,6 +520,7 @@ async function extractDocxImages(zip: JSZip, xml: string): Promise<DocxEditableI
       heightCm,
       rotation: docxDrawingRotation(drawing.xml),
       crop: docxDrawingCrop(drawing.xml),
+      wrap: docxDrawingWrap(drawing.xml),
     })
   }
   return images
@@ -667,7 +761,11 @@ function buildDocxImageParagraphXml(
   docPrId: number,
   name: string,
   size: { readonly widthCm: number; readonly heightCm: number },
-  style: { readonly rotation?: number; readonly crop?: DocxImageCrop } = {},
+  style: {
+    readonly rotation?: number
+    readonly crop?: DocxImageCrop
+    readonly wrap?: DocxImageWrap
+  } = {},
 ): string {
   const cx = Math.max(1, Math.round(size.widthCm * DOCX_EMU_PER_CM))
   const cy = Math.max(1, Math.round(size.heightCm * DOCX_EMU_PER_CM))
@@ -678,7 +776,7 @@ function buildDocxImageParagraphXml(
   const srcRect = docxImageCropIsEmpty(crop)
     ? ''
     : `<a:srcRect l="${Math.round(crop.left * 100000)}" t="${Math.round(crop.top * 100000)}" r="${Math.round(crop.right * 100000)}" b="${Math.round(crop.bottom * 100000)}"/>`
-  return (
+  const built =
     `<w:p><w:r><w:drawing>` +
     `<wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" distT="0" distB="0" distL="0" distR="0">` +
     `<wp:extent cx="${cx}" cy="${cy}"/>` +
@@ -692,7 +790,8 @@ function buildDocxImageParagraphXml(
     `<pic:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="${rid}"/>${srcRect}<a:stretch><a:fillRect/></a:stretch></pic:blipFill>` +
     `<pic:spPr><a:xfrm${rotAttr}><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>` +
     `</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`
-  )
+  const wrap = style.wrap && style.wrap !== 'inline' ? style.wrap : null
+  return wrap ? applyDocxImageWrapToDrawing(built, wrap) : built
 }
 
 /** 仅改写 Word 文档中的图片（替换、尺寸、删除、插入），段落文字原样保留。 */
@@ -764,6 +863,7 @@ async function applyDocxImagePatch(
       readonly heightCm?: number
       readonly rotation?: number
       readonly crop?: DocxImageCrop
+      readonly wrap?: DocxImageWrap
     }
   >()
   for (const edit of rawSizes) {
@@ -782,6 +882,9 @@ async function applyDocxImagePatch(
     if (edit.rotation !== undefined && edit.rotation !== null && !Number.isFinite(edit.rotation)) {
       return { bytes: null, reason: 'image-invalid' }
     }
+    if (edit.wrap !== undefined && !docxImageWrapIsValid(edit.wrap)) {
+      return { bytes: null, reason: 'image-invalid' }
+    }
     sizeEdits.set(edit.sourceIndex, {
       ...(widthCm !== undefined && widthCm !== null ? { widthCm } : {}),
       ...(heightCm !== undefined && heightCm !== null ? { heightCm } : {}),
@@ -789,13 +892,18 @@ async function applyDocxImagePatch(
         ? { rotation: normalizeDocxImageRotation(edit.rotation) }
         : {}),
       ...(edit.crop ? { crop: normalizeDocxImageCrop(edit.crop) } : {}),
+      ...(edit.wrap ? { wrap: edit.wrap } : {}),
     })
   }
   const parsedAdds: Array<{
     readonly parsed: ParsedOfficeImage
     readonly name?: string
     readonly size: { readonly widthCm: number; readonly heightCm: number }
-    readonly style: { readonly rotation?: number; readonly crop?: DocxImageCrop }
+    readonly style: {
+      readonly rotation?: number
+      readonly crop?: DocxImageCrop
+      readonly wrap?: DocxImageWrap
+    }
   }> = []
   for (const item of rawAdds) {
     const parsed = parseOfficeImageDataUrl(item.dataUrl)
@@ -810,6 +918,9 @@ async function applyDocxImagePatch(
     ) {
       return { bytes: null, reason: 'image-invalid' }
     }
+    if (item.wrap !== undefined && !docxImageWrapIsValid(item.wrap)) {
+      return { bytes: null, reason: 'image-invalid' }
+    }
     parsedAdds.push({
       parsed,
       name: item.name,
@@ -819,6 +930,7 @@ async function applyDocxImagePatch(
           ? { rotation: normalizeDocxImageRotation(item.rotation) }
           : {}),
         ...(item.crop ? { crop: normalizeDocxImageCrop(item.crop) } : {}),
+        ...(item.wrap ? { wrap: item.wrap } : {}),
       },
     })
   }
@@ -850,7 +962,11 @@ async function applyDocxImagePatch(
     readonly rid: string
     readonly name?: string
     readonly size: { readonly widthCm: number; readonly heightCm: number }
-    readonly style: { readonly rotation?: number; readonly crop?: DocxImageCrop }
+    readonly style: {
+      readonly rotation?: number
+      readonly crop?: DocxImageCrop
+      readonly wrap?: DocxImageWrap
+    }
   }> = []
   for (const item of parsedAdds) {
     const rid = storeAndRelate(item.parsed)
@@ -890,6 +1006,7 @@ async function applyDocxImagePatch(
         ...(size.rotation !== undefined ? { rotation: size.rotation } : {}),
         ...(size.crop ? { crop: size.crop } : {}),
       })
+      if (size.wrap) next = applyDocxImageWrapToDrawing(next, size.wrap)
     }
     spanEdits.push({ start: drawing.start, end: drawing.end, replacement: next })
   }

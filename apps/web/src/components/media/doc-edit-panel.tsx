@@ -21,6 +21,7 @@ import {
   type DocxImageCrop,
   type DocxImagePatch,
   type DocxImageSizeEdit,
+  type DocxImageWrap,
   type DocxNewImage,
   type DocxPageLayout,
   type DocxPageLayoutPatch,
@@ -77,6 +78,7 @@ interface UiDocImage {
   readonly heightCm: number
   readonly rotation: number
   readonly crop: DocxImageCrop
+  readonly wrap: DocxImageWrap
   readonly added?: boolean
 }
 
@@ -85,6 +87,7 @@ interface UiDocImageDraft {
   readonly heightCm: number
   readonly rotation: number
   readonly crop: DocxImageCrop
+  readonly wrap: DocxImageWrap
 }
 
 const EMPTY_IMAGE_CROP: DocxImageCrop = { left: 0, top: 0, right: 0, bottom: 0 }
@@ -322,6 +325,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
             heightCm: image.heightCm,
             rotation: image.rotation,
             crop: image.crop,
+            wrap: image.wrap,
           })),
         )
         setOriginalImageSources(seed.images.map((image) => image.sourceIndex))
@@ -347,6 +351,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
       heightCm: image.heightCm,
       rotation: image.rotation,
       crop: image.crop,
+      wrap: image.wrap,
     }
 
   const resetImage = (image: UiDocImage) => {
@@ -427,6 +432,13 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     })
   }
 
+  const setImageWrap = (image: UiDocImage, wrap: DocxImageWrap) => {
+    setImageSizeDrafts((prev) => {
+      const base = prev[image.id] ?? imageDraftOf(image)
+      return { ...prev, [image.id]: { ...base, wrap } }
+    })
+  }
+
   const handleImageInputChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const input = event.currentTarget
     const fileToRead = input.files?.[0]
@@ -456,6 +468,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
           heightCm: size.heightCm,
           rotation: 0,
           crop: EMPTY_IMAGE_CROP,
+          wrap: 'inline' as const,
           added: true,
         },
       ])
@@ -480,7 +493,8 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
           size.widthCm !== image.widthCm ||
           size.heightCm !== image.heightCm ||
           size.rotation !== image.rotation ||
-          !sameCrop(size.crop, image.crop)
+          !sameCrop(size.crop, image.crop) ||
+          size.wrap !== image.wrap
         ) {
           count += 1
         }
@@ -863,6 +877,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
             heightCm: size.heightCm,
             rotation: size.rotation,
             crop: size.crop,
+            wrap: size.wrap,
           })
           continue
         }
@@ -874,7 +889,8 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
           size.widthCm !== image.widthCm ||
           size.heightCm !== image.heightCm ||
           size.rotation !== image.rotation ||
-          !sameCrop(size.crop, image.crop)
+          !sameCrop(size.crop, image.crop) ||
+          size.wrap !== image.wrap
         ) {
           imageSizeEdits.push({
             sourceIndex,
@@ -882,6 +898,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
             heightCm: size.heightCm,
             rotation: size.rotation,
             crop: size.crop,
+            wrap: size.wrap,
           })
         }
       }
@@ -1513,7 +1530,8 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                       (size.widthCm !== image.widthCm ||
                         size.heightCm !== image.heightCm ||
                         size.rotation !== image.rotation ||
-                        !sameCrop(size.crop, image.crop))
+                        !sameCrop(size.crop, image.crop) ||
+                        size.wrap !== image.wrap)
                     const modified = srcModified || sizeModified
                     return (
                       <div
@@ -1678,6 +1696,39 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                               <span>%</span>
                             </label>
                           ))}
+                          <label
+                            title={t('imageFieldAria', { name: image.name, label: t('wrap') })}
+                            className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-background px-1.5 text-size-badge text-muted-foreground hover:bg-muted"
+                          >
+                            <span className="font-medium text-foreground">{t('wrap')}</span>
+                            <select
+                              value={size.wrap}
+                              onChange={(event) =>
+                                setImageWrap(image, event.target.value as DocxImageWrap)
+                              }
+                              aria-label={t('imageFieldAria', {
+                                name: image.name,
+                                label: t('wrap'),
+                              })}
+                              data-testid={`doc-edit-image-wrap-${key}`}
+                              className="h-5 bg-transparent text-label text-foreground outline-none"
+                            >
+                              {(
+                                [
+                                  ['inline', 'wrapInline'],
+                                  ['square', 'wrapSquare'],
+                                  ['tight', 'wrapTight'],
+                                  ['topBottom', 'wrapTopBottom'],
+                                  ['behind', 'wrapBehind'],
+                                  ['inFront', 'wrapInFront'],
+                                ] as const
+                              ).map(([value, labelKey]) => (
+                                <option key={value} value={value}>
+                                  {t(labelKey)}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
                         </div>
                       </div>
                     )
