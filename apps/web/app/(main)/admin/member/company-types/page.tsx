@@ -108,14 +108,14 @@ export default function AdminMemberCompanyTypesPage() {
   const types = data?.list ?? []
 
   const columns: Column<CompanyType>[] = [
-    { key: 'name', title: t('colName'), render: (t) => <span className="font-medium">{t.name}</span> },
-    { key: 'description', title: t('colDesc'), render: (t) => t.description ?? '—' },
-    { key: 'sort', title: t('colSort'), render: (t) => t.sort },
+    { key: 'name', title: t('colName'), render: (row) => <span className="font-medium">{row.name}</span> },
+    { key: 'description', title: t('colDesc'), render: (row) => row.description ?? '—' },
+    { key: 'sort', title: t('colSort'), render: (row) => row.sort },
     {
       key: 'status',
       title: t('colStatus'),
-      render: (t) => {
-        const enabled = t.status === 1
+      render: (row) => {
+        const enabled = row.status === 1
         return (
           <span
             className={cn(
@@ -139,9 +139,9 @@ export default function AdminMemberCompanyTypesPage() {
     {
       key: 'createdAt',
       title: t('colCreatedAt'),
-      render: (t) => (
+      render: (row) => (
         <span className="text-label text-muted-foreground">
-          {t.createdAt ? formatDateOnly(t.createdAt) : '-'}
+          {row.createdAt ? formatDateOnly(row.createdAt) : '-'}
         </span>
       ),
     },
@@ -149,16 +149,16 @@ export default function AdminMemberCompanyTypesPage() {
       key: 'actions',
       title: t('actions'),
       align: 'right',
-      render: (t) => (
+      render: (row) => (
         <div className="flex items-center justify-end gap-1">
           <Tooltip content={t('edit')}>
-            <Button variant="ghost" size="sm" onClick={() => openEdit(t)}>
+            <Button variant="ghost" size="sm" onClick={() => openEdit(row)}>
               <Edit className="h-4 w-4" />
             </Button>
           </Tooltip>
           <Tooltip content={t('delete')}>
             <span className="inline-flex">
-              <RowDeleteButton onClick={() => handleDelete(t)} disabled={deleteMut.isPending} />
+              <RowDeleteButton onClick={() => handleDelete(row)} disabled={deleteMut.isPending} />
             </span>
           </Tooltip>
         </div>
