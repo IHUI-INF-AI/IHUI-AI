@@ -10,6 +10,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2, ShieldCheck } from 'lucide-react'
 import { Button, Input, Label, Switch } from '@ihui/ui-react'
@@ -39,6 +40,7 @@ export default function GroupWritePolicyCard({
   policy,
   loading,
 }: GroupWritePolicyCardProps) {
+  const t = useTranslations('admin.wechatGroupWritePolicy')
   const qc = useQueryClient()
   const [targetsDraft, setTargetsDraft] = React.useState('')
   const [actionsDraft, setActionsDraft] = React.useState('')
@@ -73,12 +75,12 @@ export default function GroupWritePolicyCard({
     return (
       <div className="font-[weight:inherit] flex items-center gap-2 py-2 text-body text-muted-foreground">
         <Loader2 className="h-4 w-4 animate-spin" />
-        <span>加载群写策略…</span>
+        <span>{t('loading')}</span>
       </div>
     )
   }
   if (!policy) {
-    return <ErrorState message="群写策略加载失败" hint="请刷新页面后重试。" dense />
+    return <ErrorState message={t('loadFailed')} hint={t('loadFailedHint')} dense />
   }
 
   const targetsLimit = parseLimit(targetsDraft)
@@ -93,19 +95,19 @@ export default function GroupWritePolicyCard({
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <ShieldCheck className="h-4 w-4" />
-          <p className="text-body font-medium">群写动作开关</p>
+          <p className="text-body font-medium">{t('switchTitle')}</p>
         </div>
         <Switch
           checked={policy.enabled}
           onCheckedChange={(enabled) => mutation.mutate({ enabled })}
-          aria-label="群写动作开关"
+          aria-label={t('switchTitle')}
           disabled={mutation.isPending}
         />
       </div>
       {policy.enabled ? (
         <>
           <p className="font-[weight:inherit] text-body text-muted-foreground">
-            单次最多 {policy.maxTargetsPerAction} 人，每小时最多 {policy.maxActionsPerHour} 次
+            {t('summary', { maxTargets: policy.maxTargetsPerAction, maxActions: policy.maxActionsPerHour })}
           </p>
           <div className="grid grid-cols-1 gap-3 min-[800px]:grid-cols-2">
             <div className="space-y-1">
@@ -113,7 +115,7 @@ export default function GroupWritePolicyCard({
                 htmlFor="wechat-group-max-targets"
                 className="font-[weight:inherit] text-label text-muted-foreground"
               >
-                单次人数上限
+                {t('maxTargetsLabel')}
               </Label>
               <Input
                 id="wechat-group-max-targets"
@@ -133,7 +135,7 @@ export default function GroupWritePolicyCard({
                 htmlFor="wechat-group-max-actions"
                 className="font-[weight:inherit] text-label text-muted-foreground"
               >
-                每小时次数上限
+                {t('maxActionsLabel')}
               </Label>
               <Input
                 id="wechat-group-max-actions"
@@ -163,24 +165,23 @@ export default function GroupWritePolicyCard({
               }}
             >
               {mutation.isPending ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : null}
-              <span>保存上限</span>
+              <span>{t('save')}</span>
             </Button>
             {targetsDraft && targetsLimit === null ? (
               <span className="font-[weight:inherit] text-label text-red-500 dark:text-red-400">
-                单次人数需为 {MIN_LIMIT}–{MAX_LIMIT} 的整数
+                {t('targetsInvalid', { min: MIN_LIMIT, max: MAX_LIMIT })}
               </span>
             ) : null}
             {actionsDraft && actionsLimit === null ? (
               <span className="font-[weight:inherit] text-label text-red-500 dark:text-red-400">
-                每小时次数需为 {MIN_LIMIT}–{MAX_LIMIT} 的整数
+                {t('actionsInvalid', { min: MIN_LIMIT, max: MAX_LIMIT })}
               </span>
             ) : null}
           </div>
         </>
       ) : (
         <p className="font-[weight:inherit] text-body text-muted-foreground">
-          写动作默认关闭，打开后仍受单次 {policy.maxTargetsPerAction} 人 / 每小时{' '}
-          {policy.maxActionsPerHour} 次限制。
+          {t('disabledHint', { maxTargets: policy.maxTargetsPerAction, maxActions: policy.maxActionsPerHour })}
         </p>
       )}
       {policyError ? (

@@ -10447,6 +10447,19 @@
       "copied": "Copied",
       "copyMd": "Copy Markdown",
       "downloadMd": "Download .md"
+    },
+    "wechatGroupWritePolicy": {
+      "loading": "Loading group write policy…",
+      "loadFailed": "Failed to load group write policy",
+      "loadFailedHint": "Refresh the page and try again.",
+      "switchTitle": "Group write switch",
+      "summary": "At most {maxTargets} recipients per action and {maxActions} actions per hour",
+      "maxTargetsLabel": "Max recipients per action",
+      "maxActionsLabel": "Max actions per hour",
+      "save": "Save limits",
+      "targetsInvalid": "Recipients per action must be an integer from {min} to {max}",
+      "actionsInvalid": "Actions per hour must be an integer from {min} to {max}",
+      "disabledHint": "Write actions are off by default. When enabled, they are still limited to {maxTargets} recipients per action and {maxActions} actions per hour."
     }
   },
   "connectors": {
