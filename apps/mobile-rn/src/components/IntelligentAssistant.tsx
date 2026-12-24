@@ -16,12 +16,12 @@ import { useI18n } from '../i18n'
  *   右侧嵌入共享黑金 `MoneyCtaButton`(同一圆角/描边语言),文字、面板、按钮共用金黑两色;
  * - 卡片本身加一圈细金描边与暖金柔影,不再是纯白素卡。
  *
- * 复用既有资产:小方图沿用 Web 端已上线外挂资产 xiaofang.webp(CDN),不新造形象;
+ * 复用既有资产:小方图沿用 Web 端已上线外挂资产 xiaofang-wave-still.webp(CDN 招手首帧),不新造形象;
  * 充值按钮仍是共享 `MoneyCtaButton` 单一实现;几何档仍走 `intelligent-assistant-spec` 共享表。
  * 类型零 any;圆角守门;无分割线;复用 design-tokens。
  */
-import { useId } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { useEffect, useId, useRef, useState } from 'react'
+import { Animated, Easing, StyleSheet, Text, View } from 'react-native'
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg'
 import { badgeBox, badgeTextStyle, cardSurface, AppImage } from '@ihui/ui-native'
 import { MoneyCtaButton } from '@ihui/rn-app'
@@ -53,8 +53,14 @@ import {
   IA_TOKEN_ROW_GAP_PX,
 } from '@ihui/shared/ui/intelligent-assistant-spec'
 
-/** 官方小方全身像(与 Web brand/Xiaofang.tsx 同一路径与版本号,外挂资产不入包体)。 */
-const XIAOFANG_FULL_URL = 'https://www.aizhs.top/images/xiaofang-assets/xiaofang.webp?v=20261220a'
+/** 官方招手小方静态首帧(与 Web brand/Xiaofang.tsx wave 同一资源路径与版本号);动效由原生驱动摇摆。 */
+const XIAOFANG_WAVE_URL =
+  'https://www.aizhs.top/images/xiaofang-assets/xiaofang-wave-still.webp?v=20261220a'
+/** 招手图多次重试仍失败时的官方小方兜底,避免卡片右上角只剩灰块。 */
+const XIAOFANG_FALLBACK_URL =
+  'https://www.aizhs.top/images/xiaofang-assets/xiaofang.webp?v=20261220a'
+/** 首帧偶发弱网失败时最多重挂三次,随后才切旧版官方小方兜底。 */
+const MASCOT_MAX_RETRIES = 2
 
 export interface IntelligentAssistantProps {
   /** 剩余智汇值(对齐原 tokenQuantity) */
@@ -63,7 +69,7 @@ export interface IntelligentAssistantProps {
   isLoggedIn?: boolean
   /** 充值按钮点击(对齐原 topupClick → /pagesA/top-up/index) */
   onRecharge?: () => void
-  /** 小方形象地址(可选;缺省使用官方小方全身像) */
+  /** 小方形象地址(可选;缺省使用官方招手小方) */
   robotImage?: string
 }
 
@@ -89,6 +95,59 @@ export default function IntelligentAssistant({
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
   const washId = `iaWash${uid}`
   const haloId = `iaHalo${uid}`
+  const bob = useRef(new Animated.Value(0)).current
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [mascotTry, setMascotTry] = useState(0)
+
+  // 小方上下浮动 + 左右轻摆:原生驱动不压 JS 线程,循环带一点弹跳的呼吸式节奏。
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(bob, {
+          toValue: 1,
+          duration: 480,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(bob, {
+          toValue: -1,
+          duration: 720,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(bob, {
+          toValue: 0,
+          duration: 480,
+          easing: Easing.in(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ]),
+    )
+    loop.start()
+    return () => loop.stop()
+  }, [bob])
+
+  useEffect(
+    () => () => {
+      if (retryTimer.current) clearTimeout(retryTimer.current)
+    },
+    [],
+  )
+
+  const mascotTranslateY = bob.interpolate({
+    inputRange: [-1, 0, 1],
+    outputRange: [3, 0, -6],
+  })
+  const mascotRotate = bob.interpolate({
+    inputRange: [-1, 0, 1],
+    outputRange: ['-3.4deg', '0deg', '3.6deg'],
+  })
+  const mascotScale = bob.interpolate({
+    inputRange: [-1, 0, 1],
+    outputRange: [0.98, 1, 1.045],
+  })
+  const mascotUri =
+    robotImage ?? (mascotTry > MASCOT_MAX_RETRIES ? XIAOFANG_FALLBACK_URL : XIAOFANG_WAVE_URL)
 
   return (
     <View style={styles.container}>
@@ -120,13 +179,35 @@ export default function IntelligentAssistant({
           </Svg>
         </View>
 
-        {/* 小方形象:官方蓝色水晶小方,轻微探出卡片上沿,保留透明底与 3D 质感 */}
+        {/* 招手小方:官方蓝色水晶小方招手形象,原生驱动上下浮动 + 左右轻摆 */}
         <View style={styles.mascotWrap}>
-          <AppImage
-            source={{ uri: robotImage ?? XIAOFANG_FULL_URL }}
-            style={styles.mascot}
-            resizeMode="contain"
-          />
+          <Animated.View
+            style={[
+              styles.mascot,
+              {
+                transform: [
+                  { translateY: mascotTranslateY },
+                  { rotate: mascotRotate },
+                  { scale: mascotScale },
+                ],
+              },
+            ]}
+          >
+            <AppImage
+              key={mascotTry}
+              source={{ uri: mascotUri }}
+              style={styles.mascotImage}
+              resizeMode="contain"
+              onError={() => {
+                if (mascotTry > MASCOT_MAX_RETRIES) return
+                if (retryTimer.current) clearTimeout(retryTimer.current)
+                retryTimer.current = setTimeout(
+                  () => setMascotTry((attempt) => attempt + 1),
+                  550 * (mascotTry + 1),
+                )
+              }}
+            />
+          </Animated.View>
         </View>
 
         <View style={styles.heroRow}>
@@ -208,11 +289,19 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: IA_ROBOT_DECOR_TOP_PX,
     right: IA_ROBOT_DECOR_RIGHT_PX,
-    width: IA_ROBOT_DECOR_W_PX,
+    width: IA_ROBOT_DECOR_W_PX + rnSpacing.md * 2,
     height: IA_ROBOT_DECOR_H_PX,
+    alignItems: 'center',
+    justifyContent: 'center',
     zIndex: 2,
   },
   mascot: {
+    width: '100%',
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mascotImage: {
     width: '100%',
     height: '100%',
   },
