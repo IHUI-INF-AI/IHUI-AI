@@ -260,6 +260,22 @@ export function summarizePrepReturns(returns: PrepReturnBrief[]): PrepReturnSumm
   }
 }
 
+/** 汇总当前看板涉及的未校准官方页面脚本键(跨任务按脚本键去重,供待校准数口径使用) */
+export function collectPendingPrepScriptKeys(
+  items: ReadonlyArray<{ scriptReadiness: PrepScriptReadiness }>,
+): string[] {
+  const keys = new Set<string>()
+  for (const item of items) {
+    const gates = [
+      item.scriptReadiness.filing,
+      item.scriptReadiness.payment,
+      item.scriptReadiness.certificate,
+    ]
+    for (const gate of gates) if (!gate.calibrated) keys.add(gate.key)
+  }
+  return [...keys].sort()
+}
+
 export interface FilingPrepClientSummary {
   clientId: string
   clientName: string
@@ -572,7 +588,7 @@ export async function filingPrepBoard(params?: {
     voucherPending: items.filter(
       (i) => i.nextAction === 'bind_ledger' || i.nextAction === 'book_payment_voucher',
     ).length,
-    scriptPending: items.filter((i) => i.nextAction.startsWith('calibrate_')).length,
+    scriptPending: collectPendingPrepScriptKeys(items).length,
     completed: items.filter((i) => i.nextAction === 'completed').length,
     byNextAction,
   }
