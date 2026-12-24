@@ -208,11 +208,22 @@ export type DocxPageOrientation = 'portrait' | 'landscape'
 export type DocxPageMargin = 'narrow' | 'normal' | 'wide'
 export type DocxPageColumns = 1 | 2 | 3
 
+export interface DocxPageMargins {
+  readonly top: number
+  readonly right: number
+  readonly bottom: number
+  readonly left: number
+}
+
 /** 文档页面设置与页眉页脚；custom 表示保留原文档自定义值。 */
 export interface DocxPageLayout {
   readonly paper: DocxPaperSize | 'custom'
   readonly orientation: DocxPageOrientation
   readonly margin: DocxPageMargin | 'custom'
+  /** 当前页边距（单位：缇），用于自定义页边距回显。 */
+  readonly margins: DocxPageMargins
+  /** 文档页面背景色（六位十六进制）；null 表示无背景色。 */
+  readonly backgroundColor: string | null
   readonly header: string
   readonly footer: string
   /** 页脚是否追加自动页码域。 */
@@ -228,6 +239,10 @@ export interface DocxPageLayoutPatch {
   readonly paper?: DocxPaperSize
   readonly orientation?: DocxPageOrientation
   readonly margin?: DocxPageMargin
+  /** 自定义页边距（单位：缇）；传入时优先于 margin 预设。 */
+  readonly margins?: DocxPageMargins
+  /** 页面背景色（六位十六进制）；null 表示移除背景色。 */
+  readonly backgroundColor?: string | null
   readonly header?: string
   readonly footer?: string
   readonly pageNumber?: boolean
@@ -2801,6 +2816,8 @@ const EMPTY_DOCX_PAGE_LAYOUT: DocxPageLayout = {
   paper: 'A4',
   orientation: 'portrait',
   margin: 'custom',
+  margins: { top: 1440, right: 1800, bottom: 1440, left: 1800 },
+  backgroundColor: null,
   header: '',
   footer: '',
   pageNumber: false,
@@ -2958,7 +2975,10 @@ async function readDocxPageLayout(zip: JSZip, xml: string): Promise<DocxPageLayo
   const width = Number(xmlAttr(pgSzTag ?? '', 'w:w') ?? DOCX_PAPER_TWIPS.A4[0])
   const height = Number(xmlAttr(pgSzTag ?? '', 'w:h') ?? DOCX_PAPER_TWIPS.A4[1])
   const paperInfo = docxPaperOf(width, height)
-  const margin = docxMarginOf(parseDocxMarginAttrs(/<w:pgMar\b[^>]*>/.exec(sect)?.[0]))
+  const margins = parseDocxMarginAttrs(/<w:pgMar\b[^>]*>/.exec(sect)?.[0])
+  const margin = docxMarginOf(margins)
+  const backgroundColor =
+    /<w:background\b[^>]*w:color="([0-9A-Fa-f]{6})"/.exec(xml)?.[1]?.toUpperCase() ?? null
 
   const rels = new Map<string, { readonly type: string; readonly target: string }>()
   const relsEntry = zip.file('word/_rels/document.xml.rels')
@@ -2987,6 +3007,8 @@ async function readDocxPageLayout(zip: JSZip, xml: string): Promise<DocxPageLayo
     paper: paperInfo.paper,
     orientation: paperInfo.orientation,
     margin,
+    margins,
+    backgroundColor,
     header: headerPart.text,
     footer: footerPart.text,
     pageNumber: footerPart.pageNumber,
@@ -3182,12 +3204,40 @@ async function patchDocxPageLayout(
   const hasFooterChange = patch.footer !== undefined || patch.pageNumber !== undefined
   const hasPaperChange = patch.paper !== undefined
   const hasOrientationChange = patch.orientation !== undefined
-  const hasMarginChange = patch.margin !== undefined
+  const hasMarginChange = patch.margin !== undefined || patch.margins !== undefined
   const hasColumnsChange = patch.columns !== undefined
+  const hasBackgroundChange = patch.backgroundColor !== undefined
   const hasLayoutChange =
-    hasPaperChange || hasOrientationChange || hasMarginChange || hasColumnsChange
+    hasPaperChange ||
+    hasOrientationChange ||
+    hasMarginChange ||
+    hasColumnsChange ||
+    hasBackgroundChange
   if (!hasHeaderChange && !hasFooterChange && !hasLayoutChange) {
     return { bytes: null }
+  }
+  if (patch.margins !== undefined) {
+    const margins = patch.margins
+    if (
+      !margins ||
+      typeof margins !== 'object' ||
+      typeof margins.top !== 'number' ||
+      typeof margins.right !== 'number' ||
+      typeof margins.bottom !== 'number' ||
+      typeof margins.left !== 'number' ||
+      [margins.top, margins.right, margins.bottom, margins.left].some(
+        (value) => !Number.isInteger(value) || value < 0 || value > 100000,
+      )
+    ) {
+      return { bytes: null, reason: 'xml-failed' }
+    }
+  }
+  if (
+    patch.backgroundColor !== undefined &&
+    patch.backgroundColor !== null &&
+    (typeof patch.backgroundColor !== 'string' || !/^[0-9A-Fa-f]{6}$/.test(patch.backgroundColor))
+  ) {
+    return { bytes: null, reason: 'xml-failed' }
   }
 
   const originalRelsXml = await loadDocumentRelationships(zip)
@@ -3342,29 +3392,32 @@ async function patchDocxPageLayout(
         'printerSettings',
       ])
 
-      if (hasMarginChange && patch.margin) {
+      if (hasMarginChange) {
         const marTag = /<w:pgMar\b[^>]*>/.exec(inner)?.[0]
-        const margins = DOCX_MARGIN_TWIPS[patch.margin]
+        const margins = patch.margins ?? (patch.margin ? DOCX_MARGIN_TWIPS[patch.margin] : null)
         const headerMargin = xmlAttr(marTag ?? '', 'w:header') ?? '851'
         const footerMargin = xmlAttr(marTag ?? '', 'w:footer') ?? '992'
         const gutter = xmlAttr(marTag ?? '', 'w:gutter') ?? '0'
-        const pgMarXml = `<w:pgMar w:top="${margins.top}" w:right="${margins.right}" w:bottom="${margins.bottom}" w:left="${margins.left}" w:header="${headerMargin}" w:footer="${footerMargin}" w:gutter="${gutter}"/>`
-        inner = insertSectPrElement(inner, 'pgMar', pgMarXml, [
-          'paperSrc',
-          'pgBorders',
-          'lnNumType',
-          'pgNumType',
-          'cols',
-          'formProt',
-          'vAlign',
-          'noEndnote',
-          'titlePg',
-          'textDirection',
-          'bidi',
-          'rtlGutter',
-          'docGrid',
-          'printerSettings',
-        ])
+        const pgMarXml = margins
+          ? `<w:pgMar w:top="${margins.top}" w:right="${margins.right}" w:bottom="${margins.bottom}" w:left="${margins.left}" w:header="${headerMargin}" w:footer="${footerMargin}" w:gutter="${gutter}"/>`
+          : ''
+        if (pgMarXml)
+          inner = insertSectPrElement(inner, 'pgMar', pgMarXml, [
+            'paperSrc',
+            'pgBorders',
+            'lnNumType',
+            'pgNumType',
+            'cols',
+            'formProt',
+            'vAlign',
+            'noEndnote',
+            'titlePg',
+            'textDirection',
+            'bidi',
+            'rtlGutter',
+            'docGrid',
+            'printerSettings',
+          ])
       }
 
       if (patch.columns !== undefined) {
@@ -3431,6 +3484,21 @@ async function patchDocxPageLayout(
       inner +
       '</w:sectPr>' +
       rebuiltXml.slice(node.index + node.xml.length)
+  }
+
+  if (hasBackgroundChange) {
+    let nextXml = rebuiltXml.replace(
+      /<w:background\b[^>]*\/>|<w:background\b[^>]*>[\s\S]*?<\/w:background>/g,
+      '',
+    )
+    if (patch.backgroundColor) {
+      const open = /<w:document\b[^>]*>/.exec(nextXml)
+      if (!open) return { bytes: null, reason: 'xml-failed' }
+      const color = patch.backgroundColor.toUpperCase()
+      const insertAt = open.index + open[0].length
+      nextXml = `${nextXml.slice(0, insertAt)}<w:background w:color="${color}"/>${nextXml.slice(insertAt)}`
+    }
+    rebuiltXml = nextXml
   }
 
   zip.file('word/document.xml', rebuiltXml)

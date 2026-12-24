@@ -623,4 +623,46 @@ describe('DocEditPanel 文档表格编辑', () => {
     expect(xml).not.toContain('办公椅')
   })
 })
+
+describe('DocEditPanel 页面设置', () => {
+  it('支持自定义四边页边距与页面背景色写回', async () => {
+    const bytes = await makeImageDocx({ paragraphs: ['正文'] })
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <DocEditPanel
+        file={docxBlob(bytes)}
+        name="页面设置.docx"
+        onClose={() => {}}
+        onSaved={(blob, name) => saved.push({ blob, name })}
+      />,
+    )
+
+    await screen.findByTestId('doc-edit-page-margin-top')
+    fireEvent.change(screen.getByTestId('doc-edit-page-margin-top'), {
+      target: { value: '2.5' },
+    })
+    fireEvent.change(screen.getByTestId('doc-edit-page-margin-bottom'), {
+      target: { value: '1.5' },
+    })
+    fireEvent.change(screen.getByTestId('doc-edit-page-margin-left'), {
+      target: { value: '3' },
+    })
+    fireEvent.change(screen.getByTestId('doc-edit-page-margin-right'), {
+      target: { value: '4' },
+    })
+    fireEvent.change(screen.getByTestId('doc-edit-page-background-color'), {
+      target: { value: '#ffd966' },
+    })
+    expect(screen.getByTestId('doc-edit-page-background-clear')).toBeTruthy()
+    expect(screen.getByText('页面背景色')).toBeTruthy()
+
+    fireEvent.click(screen.getByText('保存为 Word'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const buffer = await saved[0]!.blob.arrayBuffer()
+    const zip = await JSZip.loadAsync(buffer)
+    const xml = await zip.file('word/document.xml')!.async('string')
+    expect(xml).toContain('<w:pgMar w:top="1417" w:right="2268" w:bottom="850" w:left="1701"')
+    expect(xml).toContain('<w:background w:color="FFD966"/>')
+  })
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

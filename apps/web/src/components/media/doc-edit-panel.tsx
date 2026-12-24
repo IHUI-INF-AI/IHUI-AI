@@ -36,6 +36,7 @@ import {
   type DocxNewImage,
   type DocxPageLayout,
   type DocxPageLayoutPatch,
+  type DocxPageMargins,
   type DocxPatchReason,
   type DocxTableCellAlign,
   type DocxTableCellBorders,
@@ -52,6 +53,8 @@ const DEFAULT_PAGE_LAYOUT: DocxPageLayout = {
   paper: 'A4',
   orientation: 'portrait',
   margin: 'custom',
+  margins: { top: 1440, right: 1800, bottom: 1440, left: 1800 },
+  backgroundColor: null,
   header: '',
   footer: '',
   pageNumber: false,
@@ -70,8 +73,31 @@ const TABLE_SHADE_OPTIONS = [
 
 const TWIPS_PER_CM = 1440 / 2.54
 
+const PAGE_MARGIN_PRESETS: Record<'narrow' | 'normal' | 'wide', DocxPageMargins> = {
+  narrow: { top: 720, right: 720, bottom: 720, left: 720 },
+  normal: { top: 1440, right: 1800, bottom: 1440, left: 1800 },
+  wide: { top: 1800, right: 2880, bottom: 1800, left: 2880 },
+}
+
+function samePageMargins(left: DocxPageMargins, right: DocxPageMargins): boolean {
+  return (
+    left.top === right.top &&
+    left.right === right.right &&
+    left.bottom === right.bottom &&
+    left.left === right.left
+  )
+}
+
+function cmValueToMarginTwips(value: string): number | null {
+  if (!value.trim()) return null
+  const cm = Number(value)
+  if (!Number.isFinite(cm) || cm < 0) return null
+  const twips = Math.round(cm * TWIPS_PER_CM)
+  return twips >= 0 && twips <= 100000 ? twips : null
+}
+
 function twipsToCmValue(twips: number | null | undefined): string {
-  if (!twips) return ''
+  if (twips === null || twips === undefined) return ''
   return String(Number((twips / TWIPS_PER_CM).toFixed(2)))
 }
 
@@ -1188,6 +1214,8 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
       pageNumber?: boolean
       watermark?: string
       columns?: DocxPageLayout['columns']
+      margins?: DocxPageMargins
+      backgroundColor?: string | null
     } = {}
     if (pageLayout.paper !== originalPageLayout.paper && pageLayout.paper !== 'custom') {
       patch.paper = pageLayout.paper
@@ -1197,6 +1225,11 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     }
     if (pageLayout.margin !== originalPageLayout.margin && pageLayout.margin !== 'custom') {
       patch.margin = pageLayout.margin
+    } else if (!samePageMargins(pageLayout.margins, originalPageLayout.margins)) {
+      patch.margins = pageLayout.margins
+    }
+    if (pageLayout.backgroundColor !== originalPageLayout.backgroundColor) {
+      patch.backgroundColor = pageLayout.backgroundColor
     }
     if (pageLayout.header.trim() !== originalPageLayout.header.trim()) {
       patch.header = pageLayout.header
@@ -1456,12 +1489,17 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                   {t('margin')}
                   <select
                     value={pageLayout.margin}
-                    onChange={(event) =>
+                    onChange={(event) => {
+                      const value = event.target.value as DocxPageLayout['margin']
                       setPageLayout((prev) => ({
                         ...prev,
-                        margin: event.target.value as DocxPageLayout['margin'],
+                        margin: value,
+                        margins:
+                          value === 'narrow' || value === 'normal' || value === 'wide'
+                            ? { ...PAGE_MARGIN_PRESETS[value] }
+                            : prev.margins,
                       }))
-                    }
+                    }}
                     data-testid="doc-edit-page-margin"
                     className="h-8 rounded border border-border bg-background px-2 text-label text-foreground"
                   >
@@ -1491,6 +1529,76 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                     <option value="3">{t('columnsThree')}</option>
                   </select>
                 </label>
+              </div>
+              <div className="mt-3 grid gap-3 sm:grid-cols-4">
+                {(
+                  [
+                    ['top', 'marginTop', 'doc-edit-page-margin-top'],
+                    ['bottom', 'marginBottom', 'doc-edit-page-margin-bottom'],
+                    ['left', 'marginLeft', 'doc-edit-page-margin-left'],
+                    ['right', 'marginRight', 'doc-edit-page-margin-right'],
+                  ] as const
+                ).map(([side, labelKey, testId]) => (
+                  <label
+                    key={side}
+                    className="flex flex-col gap-1 text-size-badge text-muted-foreground"
+                  >
+                    {t(labelKey)}
+                    <div className="flex items-center gap-1">
+                      <input
+                        type="number"
+                        min={0}
+                        max={20}
+                        step={0.1}
+                        value={twipsToCmValue(pageLayout.margins[side])}
+                        onChange={(event) => {
+                          const twips = cmValueToMarginTwips(event.target.value)
+                          if (twips === null) return
+                          setPageLayout((prev) => ({
+                            ...prev,
+                            margin: 'custom',
+                            margins: { ...prev.margins, [side]: twips },
+                          }))
+                        }}
+                        data-testid={testId}
+                        className="h-8 w-full rounded border border-border bg-background px-2 text-label text-foreground"
+                      />
+                      <span>{t('cm')}</span>
+                    </div>
+                  </label>
+                ))}
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-3 text-size-badge text-muted-foreground">
+                <label className="flex items-center gap-1">
+                  {t('pageBackground')}
+                  <input
+                    type="color"
+                    value={`#${pageLayout.backgroundColor ?? 'FFFFFF'}`}
+                    onChange={(event) =>
+                      setPageLayout((prev) => ({
+                        ...prev,
+                        backgroundColor: event.target.value.slice(1).toUpperCase(),
+                      }))
+                    }
+                    data-testid="doc-edit-page-background-color"
+                    className="h-6 w-8 cursor-pointer rounded border border-border bg-background p-0"
+                  />
+                </label>
+                {pageLayout.backgroundColor ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPageLayout((prev) => ({
+                        ...prev,
+                        backgroundColor: null,
+                      }))
+                    }
+                    data-testid="doc-edit-page-background-clear"
+                    className="rounded border border-border px-2 py-1 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
+                  >
+                    {t('colorDefault')}
+                  </button>
+                ) : null}
               </div>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <label className="flex flex-col gap-1 text-size-badge text-muted-foreground">
