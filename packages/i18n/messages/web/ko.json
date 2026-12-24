@@ -11311,6 +11311,22 @@
       "chooseJson": ".json 파일을 클릭하여 선택",
       "cancel": "취소",
       "confirmImport": "가져오기 확인"
+    },
+    "userStatPage": {
+      "title": "사용자 통계",
+      "subtitle": "사용자 성장·활동·유지 지표",
+      "totalUsers": "전체 사용자",
+      "todayNew": "오늘 신규",
+      "weekNew": "이번 주 신규",
+      "monthNew": "이번 달 신규",
+      "dau": "일간 활성",
+      "mau": "월간 활성",
+      "retention7d": "7일 유지율",
+      "retention30d": "30일 유지율",
+      "growthTrend": "사용자 성장 추세",
+      "noData": "데이터 없음",
+      "roleDist": "역할 분포",
+      "regionTop": "지역 상위"
     }
   },
   "connectors": {
