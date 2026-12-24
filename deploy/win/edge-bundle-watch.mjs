@@ -448,7 +448,7 @@ async function syncEdgeScriptVersion() {
   // 2026-12-24：备源没确认就绪（重启失败、端口没起或 /api/health≠200）就绝不动主源：
   // 主源此刻仍在正常服务，硬重启它会把流量推给一个还不存在的备源 ⇒ 两源同空窗。
   // 备源 hash 未写回，下一分钟自然会再试， succeeds 后再重启主源。
-  let backupReady = true
+  let backupReady = false
   for (const target of edgeTargets) {
     let saved = ''
     try { saved = readFileSync(target.state, 'utf8').trim() } catch {}
@@ -458,6 +458,7 @@ async function syncEdgeScriptVersion() {
         writeFileSync(target.state, current, 'utf8')
       } catch {}
       log(`edge code baseline recorded ${current.slice(0, 12)} for ${target.service}`)
+      if (target.service === 'IHUI-PUBLIC-EDGE') backupReady = await probeEdgeHealth('IHUI-PUBLIC-EDGE')
       continue
     }
     if (saved === current) {
@@ -479,12 +480,18 @@ async function syncEdgeScriptVersion() {
           log(`${target.service} state query timed out -> skip self-heal (not treating unknown as stopped)`)
         }
       }
+      // 备源版本已对齐时也必须确认它此刻真的能返回 200，才允许继续动主源；
+      // 否则备源被部署/异常停在不可用状态会被误当成“已就绪”。
+      if (!DRY_RUN && target.service === 'IHUI-PUBLIC-EDGE') {
+        backupReady = await probeEdgeHealth('IHUI-PUBLIC-EDGE')
+        if (!backupReady) log('backup IHUI-PUBLIC-EDGE health check not 200 -> skip restarting primary this round')
+      }
       continue
     }
     log(`EDGE CODE DRIFT: ${saved.slice(0, 12)} -> ${current.slice(0, 12)} -> restart ${target.service}`)
     if (DRY_RUN) { log(`DRY_RUN skipped edge code restart ${target.service}`); continue }
     if (target.service === LOCAL_EDGE_SERVICE && !backupReady) {
-      log('backup IHUI-PUBLIC-EDGE not ready -> skip restarting primary IHUI-LOCAL-EDGE this round')
+      log('backup IHUI-PUBLIC-EDGE not ready/unhealthy -> skip restarting primary IHUI-LOCAL-EDGE this round')
       continue
     }
     if (!(await waitDeployIdle(300000))) {
@@ -621,10 +628,10 @@ async function main() {
     if (hotReloadCapable) {
       log('rebuild ok -> edge hot reload picks up new manifest (no restart)')
     } else {
-      let publicReady = true
+      let publicReady = false
       for (const serviceName of ['IHUI-PUBLIC-EDGE', LOCAL_EDGE_SERVICE]) {
         if (serviceName === LOCAL_EDGE_SERVICE && !publicReady) {
-          log('rebuild ok -> backup IHUI-PUBLIC-EDGE not ready -> skip restarting primary IHUI-LOCAL-EDGE')
+          log('rebuild ok -> backup IHUI-PUBLIC-EDGE not ready/unhealthy -> skip restarting primary IHUI-LOCAL-EDGE')
           continue
         }
         log(`rebuild ok -> restart ${serviceName}`)
