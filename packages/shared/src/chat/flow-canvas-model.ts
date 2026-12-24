@@ -403,6 +403,95 @@ export function flowNodeExcerpt(node: FlowNode<FlowToolCallLike>): string {
   return flat.length > 36 ? `${flat.slice(0, 36)}…` : flat
 }
 
+/** 关键词搜索的统一分词口径:空白分隔、小写、去空 */
+function flowSearchTokens(query: string): string[] {
+  return String(query ?? '')
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+}
+
+export interface FlowHighlightSegment {
+  text: string
+  match: boolean
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+/**
+ * 把一段文本按搜索关键词切成「命中 / 未命中」片段(Web / RN 共用一份高亮判据):
+ *  - 空白关键词或空文本返回整段未命中片段;
+ *  - 多个关键词按 AND 语义匹配,长短词重叠时优先长词,避免拆碎命中词;
+ *  - 大小写不敏感,输出片段拼回去必须与原文逐字符相等。
+ */
+export function flowHighlightSegments(text: string, query: string): FlowHighlightSegment[] {
+  const raw = String(text ?? '')
+  if (!raw) return []
+  const tokens = flowSearchTokens(query)
+  if (tokens.length === 0) return [{ text: raw, match: false }]
+  const pattern = tokens
+    .slice()
+    .sort((a, b) => b.length - a.length)
+    .map(escapeRegExp)
+    .join('|')
+  if (!pattern) return [{ text: raw, match: false }]
+  const regex = new RegExp(pattern, 'gi')
+  const segments: FlowHighlightSegment[] = []
+  let cursor = 0
+  let hit = regex.exec(raw)
+  while (hit) {
+    if (hit[0].length === 0) {
+      regex.lastIndex += 1
+    } else {
+      if (hit.index > cursor) {
+        segments.push({ text: raw.slice(cursor, hit.index), match: false })
+      }
+      segments.push({ text: hit[0], match: true })
+      cursor = hit.index + hit[0].length
+    }
+    hit = regex.exec(raw)
+  }
+  if (cursor < raw.length) segments.push({ text: raw.slice(cursor), match: false })
+  return segments.length > 0 ? segments : [{ text: raw, match: false }]
+}
+
+/**
+ * 目录搜索摘要(Web / RN 单一真相源):
+ *  - 无匹配或未搜索时与原 flowNodeExcerpt 完全一致;
+ *  - 有关键词命中时把命中词移到摘要中部并保留前后文,让用户一眼看出为什么命中;
+ *  - 命中标题/类型但正文没有时回落标准摘要,标题本身由端侧高亮。
+ */
+export function flowNodeSnippet(
+  node: FlowNode<FlowToolCallLike>,
+  query: string,
+  maxLength = 36,
+): string {
+  const tokens = flowSearchTokens(query)
+  if (tokens.length === 0) return flowNodeExcerpt(node)
+  const flat = node.text.replace(/\s+/g, ' ').trim()
+  const candidates = flat ? [flat] : []
+  const titleLead = node.title.replace(/\s+/g, ' ').trim()
+  if (flat && titleLead) candidates.push(`${titleLead} · ${flat}`)
+  else if (!flat && titleLead) candidates.push(titleLead)
+  for (const candidate of candidates) {
+    const first = flowHighlightSegments(candidate, query).find((segment) => segment.match)
+    if (!first) continue
+    const firstIndex = candidate.indexOf(first.text)
+    if (firstIndex < 0) continue
+    const before = 12
+    let start = Math.max(0, firstIndex - before)
+    let end = Math.min(candidate.length, start + maxLength)
+    if (end - start < maxLength) start = Math.max(0, end - maxLength)
+    const prefix = start > 0 ? '…' : ''
+    const suffix = end < candidate.length ? '…' : ''
+    return `${prefix}${candidate.slice(start, end)}${suffix}`
+  }
+  return flowNodeExcerpt(node)
+}
+
 /** 折叠摘要去掉最外层代码围栏标记,避免预览第一行显示 ```ts */
 export function flowNodeCollapsePreview(text: string): string {
   const raw = String(text ?? '')
@@ -447,11 +536,7 @@ export function searchFlowNodes<TCall extends FlowToolCallLike>(
   options?: { kind?: FlowNodeKindFilter },
 ): FlowNodeSearchHit<TCall>[] {
   const kind = options?.kind ?? 'all'
-  const tokens = String(query ?? '')
-    .trim()
-    .toLowerCase()
-    .split(/\s+/)
-    .filter(Boolean)
+  const tokens = flowSearchTokens(query)
   const hits: FlowNodeSearchHit<TCall>[] = []
   nodes.forEach((node, index) => {
     if (kind !== 'all' && node.kind !== kind) return

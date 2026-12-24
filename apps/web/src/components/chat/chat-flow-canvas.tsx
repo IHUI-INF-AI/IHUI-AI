@@ -20,8 +20,9 @@ import {
   clamp,
   buildFlowNodes,
   flowConversationMarkdown,
+  flowHighlightSegments,
   flowNodeCollapsible,
-  flowNodeExcerpt,
+  flowNodeSnippet,
   searchFlowNodes,
 } from './chat-flow-canvas-model'
 import type {
@@ -41,6 +42,9 @@ const KIND_KEY: Record<FlowNode['kind'], string> = {
   pending: 'flow.kindPending',
   error: 'flow.kindError',
 }
+
+/** 占位符只用来定位 i18n 模板里的摘要槽位,渲染时切成前后两段加高亮片段 */
+const OUTLINE_EXCERPT_SLOT = '\uE000'
 
 export { splitFlowContentBlocks, buildFlowNodes } from './chat-flow-canvas-model'
 export type { ChatFlowCanvasProps, FlowBuildCache } from './chat-flow-canvas-model'
@@ -830,6 +834,17 @@ export function ChatFlowCanvas({
                   Boolean(onQuote) &&
                   node.text.trim().length > 0 &&
                   (node.kind === 'user' || node.kind === 'output' || node.kind === 'reasoning')
+                const excerpt = flowNodeSnippet(node, outlineQuery)
+                const kindLabel = t(KIND_KEY[node.kind])
+                const lineTemplate = t('flow.outlineItem', {
+                  index: index + 1,
+                  kind: kindLabel,
+                  excerpt: OUTLINE_EXCERPT_SLOT,
+                })
+                const slotAt = lineTemplate.indexOf(OUTLINE_EXCERPT_SLOT)
+                const lineLead = slotAt >= 0 ? lineTemplate.slice(0, slotAt) : ''
+                const lineTail = slotAt >= 0 ? lineTemplate.slice(slotAt + 1) : lineTemplate
+                const excerptSegments = flowHighlightSegments(excerpt, outlineQuery)
                 return (
                   <div key={node.id} className="flex min-w-0 items-center">
                     <Button
@@ -837,14 +852,30 @@ export function ChatFlowCanvas({
                       size="2xs"
                       variant="ghost"
                       className="min-w-0 flex-1 justify-start overflow-hidden text-left"
-                      aria-label={t('flow.jumpToAria', { index: index + 1, kind: t(KIND_KEY[node.kind]), excerpt: flowNodeExcerpt(node) })}
+                      aria-label={t('flow.jumpToAria', { index: index + 1, kind: kindLabel, excerpt })}
+                      data-testid={`flow-directory-item-${node.id}`}
                       onClick={() => {
                         closeOutline()
                         jumpToNode(node.id)
                       }}
                     >
                       <span className="min-w-0 truncate">
-                        {t('flow.outlineItem', { index: index + 1, kind: t(KIND_KEY[node.kind]), excerpt: flowNodeExcerpt(node) })}
+                        {lineLead}
+                        {excerptSegments.map((segment, segmentIndex) =>
+                          segment.match ? (
+                            <mark
+                              key={`outline-hit-${segmentIndex}`}
+                              className="rounded-sm bg-secondary px-0.5 text-foreground"
+                            >
+                              {segment.text}
+                            </mark>
+                          ) : (
+                            <React.Fragment key={`outline-text-${segmentIndex}`}>
+                              {segment.text}
+                            </React.Fragment>
+                          ),
+                        )}
+                        {lineTail}
                       </span>
                     </Button>
                     {canQuote && (

@@ -8,7 +8,7 @@
  * 交互:
  * - 空白处单指拖动平移、双指捏合缩放(共享 touchMetrics / viewportForPinch),画布无边界;
  * - 新一轮消息 / 流式增量自动跟随最新输出,用户手动拖走即暂停跟随,点「回到最新输出」恢复;
- * - 顶部「节点目录」可一键跳到任意框并高亮,每项可直接引用或复制(不必先跳转),「适配」查看全图,百分比一键回到 100%;
+ * - 顶部「节点目录」可一键跳到任意框并高亮,每项可直接引用或复制(不必先跳转),搜索命中词自动居中并高亮,「适配」查看全图,百分比一键回到 100%;
  * - 每个框提供「引用」把内容写回输入框、「复制」走宿主剪贴板;
  * - 只渲染视口附近的节点,长会话不会把全部消息一次性挂到 RN 视图树。
  */
@@ -46,9 +46,10 @@ import {
   buildFlowNodes,
   clamp,
   flowConversationMarkdown,
+  flowHighlightSegments,
   flowNodeCollapsePreview,
   flowNodeCollapsible,
-  flowNodeExcerpt,
+  flowNodeSnippet,
   searchFlowNodes,
   toolStatusLabel,
   type FlowBuildCache,
@@ -1231,6 +1232,12 @@ export function ChatFlowCanvas({
                     hasText &&
                     (node.kind === 'user' || node.kind === 'output' || node.kind === 'reasoning')
                   const copied = copiedId === node.id
+                  const excerpt = flowNodeSnippet(node, dirQuery)
+                  const titleSegments = flowHighlightSegments(
+                    `${index + 1}. ${node.title}`,
+                    dirQuery,
+                  )
+                  const excerptSegments = flowHighlightSegments(excerpt, dirQuery)
                   return (
                     <View
                       key={node.id}
@@ -1238,7 +1245,7 @@ export function ChatFlowCanvas({
                     >
                       <Tappable
                         accessibilityRole="button"
-                        accessibilityLabel={`${index + 1}. ${nodeKindLabel} ${flowNodeExcerpt(node)}`}
+                        accessibilityLabel={`${index + 1}. ${nodeKindLabel} ${excerpt}`}
                         testID={`flow-directory-item-${node.id}`}
                         onPress={() => jumpToNode(node.id)}
                         style={stylesStatic.dirItemMain}
@@ -1258,13 +1265,41 @@ export function ChatFlowCanvas({
                             style={[stylesStatic.dirItemTitle, { color: tk.text.primary }]}
                             numberOfLines={1}
                           >
-                            {`${index + 1}. ${node.title}`}
+                            {titleSegments.map((segment, segmentIndex) =>
+                              segment.match ? (
+                                <Text
+                                  key={`title-${segmentIndex}`}
+                                  style={[
+                                    stylesStatic.searchHit,
+                                    { color: tk.text.primary, backgroundColor: tk.surface.muted },
+                                  ]}
+                                >
+                                  {segment.text}
+                                </Text>
+                              ) : (
+                                segment.text
+                              ),
+                            )}
                           </Text>
                           <Text
                             style={[stylesStatic.dirItemHint, { color: tk.text.secondary }]}
                             numberOfLines={2}
                           >
-                            {flowNodeExcerpt(node)}
+                            {excerptSegments.map((segment, segmentIndex) =>
+                              segment.match ? (
+                                <Text
+                                  key={`excerpt-${segmentIndex}`}
+                                  style={[
+                                    stylesStatic.searchHit,
+                                    { color: tk.text.primary, backgroundColor: tk.surface.muted },
+                                  ]}
+                                >
+                                  {segment.text}
+                                </Text>
+                              ) : (
+                                segment.text
+                              ),
+                            )}
                           </Text>
                         </View>
                         {node.time ? (
@@ -1500,6 +1535,9 @@ const stylesStatic = StyleSheet.create({
   dirItemHint: {
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
+  },
+  searchHit: {
+    fontWeight: FONT_WEIGHTS.semibold,
   },
   dirItemTime: {
     fontSize: rnType.label.size,

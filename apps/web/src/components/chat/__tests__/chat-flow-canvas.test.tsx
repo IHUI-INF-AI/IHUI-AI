@@ -417,6 +417,24 @@ describe('ChatFlowCanvas · 无限画布渲染与交互', () => {
     expect(onQuote).toHaveBeenCalledWith('第一个问题')
     expect(screen.queryByPlaceholderText('搜索节点内容…')).toBeNull()
   })
+
+  it('目录搜索把命中词移到摘要中部并用 mark 高亮', () => {
+    const longText = `${'铺垫内容'.repeat(20)}目标关键词${'收束内容'.repeat(20)}`
+    render(
+      <ChatFlowCanvas
+        messages={[assistantMessage({ id: 'a1', content: longText })]}
+        isStreaming={false}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: '节点目录' }))
+    fireEvent.change(screen.getByPlaceholderText('搜索节点内容…'), {
+      target: { value: '目标关键词' },
+    })
+    const item = screen.getByTestId('flow-directory-item-a1-c-0')
+    expect(item.textContent).toContain('…')
+    expect(item.textContent).toContain('目标关键词')
+    expect(item.querySelector('mark')?.textContent).toBe('目标关键词')
+  })
 })
 
 describe('流式画布性能 · 节点复用(2026-12-17 对标 Chrome)', () => {

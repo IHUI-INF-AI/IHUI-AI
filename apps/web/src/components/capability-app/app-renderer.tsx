@@ -122,8 +122,8 @@ async function executeAction(
     case 'copy': {
       const text = interpolate(action.text, values)
       void copyTextToClipboard(text).then((ok) => {
-        if (ok) toast.success('已复制')
-        else toast.error('复制失败')
+        if (ok) toast.success(t('copied'))
+        else toast.error(t('copyFail'))
       })
       return
     }
@@ -151,9 +151,9 @@ async function executeAction(
       try {
         const payload = await invokeCapabilityApp(deps.appId, action.call, args)
         if (action.into) deps.writeBinding(action.into, payload.result)
-        toast.success(`调用完成 · ${payload.elapsedMs}ms`)
+        toast.success(t('callDone', { elapsedMs: payload.elapsedMs }))
       } catch (err) {
-        toast.error(toFriendlyOr(err, '调用失败'))
+        toast.error(toFriendlyOr(err, t('callFailed')))
       }
       return
     }
@@ -188,9 +188,9 @@ interface BindingState {
 const BINDING_CACHE_TTL = 30_000
 const bindingCache = new Map<string, { at: number; value: unknown }>()
 
-async function fetchBinding(source: { path: string; pick?: string }): Promise<unknown> {
+async function fetchBinding(source: { path: string; pick?: string }, t: (key: string) => string): Promise<unknown> {
   if (!source.path.startsWith('/api/') || source.path.includes('..')) {
-    throw Object.assign(new Error('路径不在允许范围'), { bindingKind: 'rejected' as const })
+    throw Object.assign(new Error(t('pathNotAllowed')), { bindingKind: 'rejected' as const })
   }
   const cached = bindingCache.get(source.path)
   if (cached && Date.now() - cached.at < BINDING_CACHE_TTL) return cached.value
@@ -203,7 +203,7 @@ async function fetchBinding(source: { path: string; pick?: string }): Promise<un
       credentials: 'include',
     })
   } catch (err) {
-    throw Object.assign(err instanceof Error ? err : new Error('网络请求失败'), {
+    throw Object.assign(err instanceof Error ? err : new Error(t('networkFailed')), {
       bindingKind: 'network' as const,
     })
   }
@@ -214,7 +214,7 @@ async function fetchBinding(source: { path: string; pick?: string }): Promise<un
   try {
     json = await response.json()
   } catch {
-    throw Object.assign(new Error('响应不是合法 JSON'), { bindingKind: 'parse' as const })
+    throw Object.assign(new Error(t('responseNotJson')), { bindingKind: 'parse' as const })
   }
   const value = source.pick
     ? (json as Record<string, unknown> | null)?.[source.pick]
@@ -231,6 +231,7 @@ async function fetchCallBinding(
   appId: string,
   call: CapabilityAppCallName,
   args: Record<string, string> | undefined,
+  t: (key: string) => string,
 ): Promise<unknown> {
   const cacheKey = `${appId}|${call}|${JSON.stringify(args ?? {})}`
   const cached = bindingCache.get(cacheKey)
@@ -239,7 +240,7 @@ async function fetchCallBinding(
   try {
     payload = await invokeCapabilityApp(appId, call, args)
   } catch (err) {
-    throw Object.assign(err instanceof Error ? err : new Error('调用失败'), {
+    throw Object.assign(err instanceof Error ? err : new Error(t('callFailed')), {
       bindingKind: 'call' as const,
     })
   }
@@ -250,6 +251,9 @@ async function fetchCallBinding(
 function useBindings(
   app: CapabilityAppRecord,
 ): BindingState & { reload: () => void; writeBinding: (key: string, value: unknown) => void } {
+  const t = useTranslations('apps')
+  const tRef = React.useRef(t)
+  tRef.current = t
   const data = app.spec.data
   const [values, setValues] = React.useState<Record<string, unknown>>({})
   const [loading, setLoading] = React.useState(false)
@@ -266,11 +270,14 @@ function useBindings(
       entries.map(async ([key, source]: [string, CapabilityAppDataSource]) => {
         try {
           next[key] = source.call
-            ? await fetchCallBinding(app.id, source.call, source.args)
-            : await fetchBinding({
-                path: source.path ?? '',
-                ...(source.pick ? { pick: source.pick } : {}),
-              })
+            ? await fetchCallBinding(app.id, source.call, source.args, tRef.current)
+            : await fetchBinding(
+                {
+                  path: source.path ?? '',
+                  ...(source.pick ? { pick: source.pick } : {}),
+                },
+                tRef.current,
+              )
         } catch (err) {
           const kind =
             typeof err === 'object' && err !== null && 'bindingKind' in err
@@ -279,7 +286,7 @@ function useBindings(
           errors.push({
             source: key,
             kind,
-            message: toFriendlyOr(err, '加载失败'),
+            message: toFriendlyOr(err, tRef.current('loadFailed')),
           })
         }
       }),
@@ -630,13 +637,14 @@ function ChartBlock({ block, bindings }: BlockProps) {
 }
 
 function PieChart({ items }: { items: Array<{ label: string; value: number }> }) {
+  const t = useTranslations('apps')
   const total = items.reduce((sum, item) => sum + Math.max(0, item.value), 0) || 1
   const colors = ['#6366f1', '#22c55e', '#f59e0b', '#ef4444', '#06b6d4', '#a855f7']
   let offset = 0
   const radius = 32
   const circumference = 2 * Math.PI * radius
   return (
-    <svg viewBox="0 0 80 80" className="h-24 w-24 shrink-0" role="img" aria-label="饼图">
+    <svg viewBox="0 0 80 80" className="h-24 w-24 shrink-0" role="img" aria-label={t('pieChartAria')}>
       {items.map((item, index) => {
         const ratio = Math.max(0, item.value) / total
         const dash = ratio * circumference
@@ -746,7 +754,7 @@ function FieldControl({
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >
-        <option value="">请选择</option>
+        <option value="">{t('selectPlaceholder')}</option>
         {field.options.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
@@ -766,6 +774,7 @@ function FieldControl({
       />
     )
   }
+  const t = useTranslations('apps')
   return (
     <Input
       id={field.name}
@@ -778,6 +787,7 @@ function FieldControl({
 }
 
 function FormBlock({ block, runAction }: BlockProps) {
+  const t = useTranslations('apps')
   const [values, setValues] = React.useState<Record<string, string>>(() => {
     const initial: Record<string, string> = {}
     if (block.kind === 'form') {
@@ -800,7 +810,7 @@ function FormBlock({ block, runAction }: BlockProps) {
           (field) => field.required && !(values[field.name] ?? '').trim(),
         )
         if (missing) {
-          toast.error(`请填写「${missing.label}」`)
+          toast.error(t('fieldRequired', { label: missing.label }))
           return
         }
         setPending(true)
