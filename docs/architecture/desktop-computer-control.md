@@ -60,7 +60,7 @@ desktop_computer 安全内核
 - **危险组合键**:`Win+L/R/D/E/X`、`Alt+F4`、`Ctrl+Shift+Esc`、单按 `Delete` 必须本机确认。
 - **本机确认框**:`MessageBoxW` 原生模态框(置顶、默认按钮“否”、20 秒超时自动 `WM_CLOSE`)。只能由真实桌面用户点击;模型、MCP、合成输入不能代批。确认框返回三种结局(允许 / 点了“否” / 20 秒无人操作超时),取消原因分别记录为“你在本机确认框点了‘否’”与“确认框 20 秒没人操作，已自动取消”;HUD 标题同步显示剩余秒数,超时结果标记为 `timed_out`。
 - **物理接管**:用 `GetLastInputInfo` 在两次 AI 动作之间检测真实鼠标/键盘输入;一旦发现即转 `USER_TAKEOVER`,后续动作全部拒绝,必须用户显式恢复。AI 自己的 `SendInput` 带统一 `dwExtraInfo` 标记(`AI_INPUT_MARKER = 0x49485549`),动作收尾等 55ms 记录基线,避免误判。
-- **双击 Esc 急停**:守护线程 `GetAsyncKeyState(VK_ESCAPE)` 检测 700ms 内连按两次 Esc;仅在 30 秒内有 AI 活动时生效,不乱停正常应用。触发后置 `stopped` 并向前端广播 `desktop-computer-state`。
+- **双击 Esc 急停**:守护线程 `GetAsyncKeyState(VK_ESCAPE)` 检测 1 秒内连按两次 Esc;首次 Esc 超过 1 秒时按新的第一次重新计时,避免早先一次误按让急停失效。仅在 30 秒内有 AI 活动时生效,不乱停正常应用。触发后置 `stopped` 并向前端广播 `desktop-computer-state`。
 - **控制命令**:`computer_control_status`、`computer_control_resume`、`computer_control_stop`(Tauri IPC)。
 
 ## 4. 错误码与回执
@@ -788,6 +788,16 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **设置页与冲突保护**:`apps/desktop/src-tauri/shell/desktop-settings.html` 快捷键卡片新增固定项「切换语音 / 打字 `Ctrl+Alt+D`」及边界说明;`install_initial_hud_shortcut`/`apply_hud_shortcut` 增加 `ensure_not_reserved_mode_shortcut`,拒绝把协作条显示/收起键改成 `Ctrl+Alt+D`,避免两个全局快捷键互抢注册。
 - **验证(2026-12-24 现读)**:`cargo test --lib desktop_hud_window::tests --no-run` 在 MSVC 环境**编译通过**(新增“仅语音态 listening/thinking/speaking 允许切换打字模式并同步静音/解除静音”“Ctrl+Alt+D 不可被协作条改键复用”两条单测);本机测试可执行文件启动仍报 `0xc0000139 STATUS_ENTRYPOINT_NOT_FOUND`(系统 DLL 入口点环境问题,非用例断言失败),因此不写成 Rust 单测 passed。`node --check apps/desktop/src-tauri/shell/desktop-hud.js` 与 `desktop-settings.js` 通过;相关 Web 回归 `desktop-hud-voice.test.ts` **3 passed** + `use-realtime-voice.test.ts` **13 passed**,合计 **16 passed**。内置浏览器真实打开本地静态服务托管的 `desktop-hud.html?preview=typing` 与 `desktop-settings.html?preview=1` 截图 `hud-typing-mode.png`、`desktop-settings-mode-shortcut.png`。该 HUD 预览为静态聆听态模拟,不是真实 Tauri 全局快捷键/真实语音服务端到端验收。
 - **复用说明**:复用既有 `desktop_hud_action` 窄桥、`desktop-hud-toggle-mute` 静音事件、`useRealtimeVoice` 静音逻辑、`desktop-hud-voice-text` 与 VoiceStream `text` 帧、HUD 口令栏和设置页快捷键卡片;新增仅为固定模式快捷键注册、打字模式状态、前台窗口还原与两个纯函数单测,未新增 Tauri 命令/权限、第二套输入框或第二套语音协议。平台边界:Windows 桌面端 HUD(主窗静音链路为 Web/桌面端共用)。
+
+### 8.65 官方 Skydive 对齐第十四批:双击 Esc 急停对齐 1 秒并修复计时重臂(平台独占:Windows 桌面端)
+
+沿官方对照表第 7 项“停止:连按两次 Esc”对齐官方帮助的“1 秒内连按两次”,同时修复旧实现的一个真实安全缺陷。复用既有 `desktop_computer.rs` 守护线程、`desktop-computer-state` 事件与设置页快捷键卡片,不新增 Tauri 命令、权限或第二套急停通道:
+
+- **旧缺陷**:`DOUBLE_ESC_WINDOW` 为 700ms,且守护线程只在 `last_press` 为空时记录第一次按下;首次 Esc 一旦超过窗口,`last_press` 仍保留旧时间,之后每次按下都因 `t.elapsed() > DOUBLE_ESC_WINDOW` 被忽略,双击急停会长期失效,只能等状态重置。
+- **修复**:`DOUBLE_ESC_WINDOW` 改为 `Duration::from_millis(1000)`;抽出纯函数 `note_double_escape_press(last_press, now)`:窗口内第二次按下返回 true 并清空 `last_press`;超过窗口则把这次按下作为新的第一次写回，后续 1 秒内再按即可触发。守护线程改调该纯函数,继续遵循“30 秒内有 AI 活动才生效”与“AI 注入 Esc 不误停”边界。
+- **文案**:`apps/desktop/src-tauri/shell/desktop-settings.html` 快捷键卡片文案改为「1 秒内连按两次立即急停」。
+- **验证(2026-12-24 现读)**:`cargo test --lib desktop_computer::tests --no-run` 在 MSVC 环境**编译通过**(新增“双击 Esc 在一秒窗内触发且过期后重新计时”单测,覆盖 1001ms 过期后重臂、恰好 1000ms 触发);本机测试可执行文件启动仍报 `0xc0000139 STATUS_ENTRYPOINT_NOT_FOUND`(系统 DLL 入口点环境问题,非用例断言失败),不写成 Rust 单测 passed。内置浏览器真实打开本地静态服务托管的 `desktop-settings.html?preview=1`,核对快捷键卡片显示「1 秒内连按两次立即急停 Esc Esc」且布局未挤压,截图 `desktop-settings-esc-window.png`。未做真实 Tauri 守护线程按键端到端验收。
+- **复用说明**:复用既有 `desktop_computer.rs` 后台守护线程、`desktop-computer-state` 事件与设置页快捷键卡片;新增仅为 1 个内部纯函数、常量窗口调整和 1 条单测,未新增 Tauri 命令/权限、配置字段或第二套停止链路。平台独占:Windows 桌面端。
 
 ## 9. 验证
 
