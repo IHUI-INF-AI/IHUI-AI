@@ -129,9 +129,25 @@ export function ChatFlowCanvas({
     [nodes, outlineQuery, outlineKind, outlineOrder],
   )
   const outlineFiltered = outlineQuery.trim().length > 0 || outlineKind !== 'all'
+  const activeSearchNodeId = searchNav?.ids[searchNav.index] ?? null
   React.useEffect(() => {
-    if (outlineListRef.current) outlineListRef.current.scrollTop = 0
-  }, [outlineOpen, outlineQuery, outlineKind, outlineOrder])
+    const container = outlineListRef.current
+    if (!container) return
+    const activeRow =
+      outlineOpen && activeSearchNodeId
+        ? container.querySelector<HTMLElement>(
+            `[data-testid="flow-directory-item-${activeSearchNodeId}"]`,
+          )
+        : null
+    if (activeRow) {
+      const rowRect = activeRow.getBoundingClientRect()
+      const boxRect = container.getBoundingClientRect()
+      if (rowRect.top < boxRect.top) container.scrollTop += rowRect.top - boxRect.top - 8
+      else if (rowRect.bottom > boxRect.bottom) container.scrollTop += rowRect.bottom - boxRect.bottom + 8
+      return
+    }
+    container.scrollTop = 0
+  }, [outlineOpen, outlineQuery, outlineKind, outlineOrder, activeSearchNodeId])
   const copyAllText = React.useMemo(() => flowConversationMarkdown(nodes), [nodes])
   const copiedAll = copiedId === '__flow_all__'
 
@@ -966,6 +982,7 @@ export function ChatFlowCanvas({
             ) : (
               outlineHits.map(({ node, index }) => {
                 const copied = copiedId === node.id
+                const current = activeSearchNodeId === node.id
                 const canQuote =
                   Boolean(onQuote) &&
                   node.text.trim().length > 0 &&
@@ -1011,6 +1028,14 @@ export function ChatFlowCanvas({
                         {lineTail}
                       </span>
                     </Button>
+                    {current && (
+                      <span
+                        className="ml-1 shrink-0 rounded-sm bg-secondary px-1 text-size-badge text-foreground"
+                        data-testid={`flow-directory-current-${node.id}`}
+                      >
+                        {t('flow.searchCurrent')}
+                      </span>
+                    )}
                     {canQuote && (
                       <Button
                         type="button"

@@ -742,6 +742,7 @@
       "searchPrev": "Previous",
       "searchNext": "Next",
       "searchResults": "Results",
+      "searchCurrent": "Current",
       "searchHit": "Matched excerpt",
       "copyAll": "Copy all",
       "copyAllDone": "Copied all",

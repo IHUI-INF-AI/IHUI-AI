@@ -556,6 +556,7 @@ export function ChatFlowCanvas({
     order: FlowDirectoryOrder
   } | null>(null)
   const dirListRef = useRef<ScrollView | null>(null)
+  const dirItemOffsetsRef = useRef<Record<string, number>>({})
   const [copiedAll, setCopiedAll] = useState(false)
   const [highlightId, setHighlightId] = useState<string | null>(null)
   const [highlightQuery, setHighlightQuery] = useState('')
@@ -592,11 +593,16 @@ export function ChatFlowCanvas({
     [nodes, dirQuery, dirKind, dirOrder],
   )
   const dirFiltered = dirQuery.trim().length > 0 || dirKind !== 'all'
+  const activeSearchNodeId = searchNav?.ids[searchNav.index] ?? null
   const copyAllText = useMemo(() => flowConversationMarkdown(nodes), [nodes])
   useEffect(() => {
     if (!dirOpen) return
-    dirListRef.current?.scrollTo?.({ y: 0, animated: false })
-  }, [dirOpen, dirQuery, dirKind, dirOrder])
+    const offset = activeSearchNodeId ? dirItemOffsetsRef.current[activeSearchNodeId] : undefined
+    dirListRef.current?.scrollTo?.({
+      y: offset == null ? 0 : Math.max(0, offset - 8),
+      animated: false,
+    })
+  }, [dirOpen, dirQuery, dirKind, dirOrder, activeSearchNodeId])
 
   const worldWidth = Math.max(canvasSize.width || VIEWPORT_FALLBACK_WIDTH, WORLD_MIN_WIDTH)
   const cardWidth = Math.min(
@@ -1463,6 +1469,7 @@ export function ChatFlowCanvas({
                     hasText &&
                     (node.kind === 'user' || node.kind === 'output' || node.kind === 'reasoning')
                   const copied = copiedId === node.id
+                  const current = activeSearchNodeId === node.id
                   const excerpt = flowNodeSnippet(node, dirQuery)
                   const titleSegments = flowHighlightSegments(
                     `${index + 1}. ${node.title}`,
@@ -1473,6 +1480,16 @@ export function ChatFlowCanvas({
                     <View
                       key={node.id}
                       style={[stylesStatic.dirItem, { borderColor: tk.line.divider }]}
+                      onLayout={(event) => {
+                        const y = event.nativeEvent.layout.y
+                        dirItemOffsetsRef.current[node.id] = y
+                        if (current) {
+                          dirListRef.current?.scrollTo?.({
+                            y: Math.max(0, y - 8),
+                            animated: false,
+                          })
+                        }
+                      }}
                     >
                       <Tappable
                         accessibilityRole="button"
@@ -1533,6 +1550,21 @@ export function ChatFlowCanvas({
                             )}
                           </Text>
                         </View>
+                        {current ? (
+                          <View
+                            style={[
+                              stylesStatic.dirCurrentBadge,
+                              { backgroundColor: tk.surface.muted },
+                            ]}
+                          >
+                            <Text
+                              style={[stylesStatic.dirCurrentBadgeText, { color: tk.text.primary }]}
+                              testID={`flow-directory-current-${node.id}`}
+                            >
+                              {t('chat.flowCanvas.searchCurrent')}
+                            </Text>
+                          </View>
+                        ) : null}
                         {node.time ? (
                           <Text style={[stylesStatic.dirItemTime, { color: tk.text.tertiary }]}>
                             {node.time}
@@ -1835,6 +1867,16 @@ const stylesStatic = StyleSheet.create({
     flex: 1,
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
+  },
+  dirCurrentBadge: {
+    borderRadius: rnRadius.sm,
+    paddingHorizontal: rnSpacing.xs,
+    paddingVertical: 1,
+  },
+  dirCurrentBadgeText: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    fontWeight: FONT_WEIGHTS.medium,
   },
   dirItemTime: {
     fontSize: rnType.label.size,

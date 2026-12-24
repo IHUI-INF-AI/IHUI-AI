@@ -416,9 +416,15 @@ describe('RN 原生流式无限画布 ChatFlowCanvas', () => {
     fireEvent.click(view.getByTestId('flow-search-results'))
     expect(view.getByTestId('flow-directory-search')).toBeTruthy()
     expect(view.getAllByTestId(/^flow-directory-item-/)).toHaveLength(2)
+    expect(view.getByTestId('flow-directory-current-u2-u-0')).toBeTruthy()
+    expect(view.queryByTestId('flow-directory-current-u1-u-0')).toBeNull()
 
     fireEvent.click(view.getByTestId('flow-directory-item-u1-u-0'))
     expect(view.getByTestId('flow-search-position').textContent).toContain('"current":2')
     expect(view.getByTestId('flow-search-position').textContent).toContain('"total":2')
+
+    fireEvent.click(view.getByTestId('flow-search-results'))
+    expect(view.getByTestId('flow-directory-current-u1-u-0')).toBeTruthy()
+    expect(view.queryByTestId('flow-directory-current-u2-u-0')).toBeNull()
   })
 })
