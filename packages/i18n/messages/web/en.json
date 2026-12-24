@@ -10526,6 +10526,29 @@
       "queryPlaceholder": "Test query",
       "test": "Test search",
       "noResults": "No results returned"
+    },
+    "magpieMcpWhitelist": {
+      "allowedAllToast": "This Key is now allowed to call all MCP",
+      "savedToast": "MCP whitelist saved",
+      "saveFailed": "Save failed",
+      "title": "Gateway Key MCP whitelist",
+      "descPrefix": "Each gateway Key can separately restrict which MCP servers/tools it may call; leave blank to allow all. Accepts ",
+      "descOr": " or ",
+      "serverName": "server name",
+      "serverToolName": "server name/tool name",
+      "platformOnly": "Platform-only: Web admin",
+      "loading": "Loading gateway Keys…",
+      "noKeys": "The current administrator has no gateway Key yet. Create one in API Key management first.",
+      "disabled": "Disabled",
+      "modelAll": "All",
+      "modelCount": "{count}",
+      "mcpAll": "All (unrestricted)",
+      "mcpWhitelist": "{count} whitelisted",
+      "summary": "Models: {models} · MCP: {mcp}",
+      "mcpLabel": "MCP whitelist (comma or space separated, blank = all)",
+      "mcpPlaceholder": "e.g. ihui-magpie-search, ihui-magpie-artifacts/publish_artifact",
+      "save": "Save",
+      "configured": "Configured MCP:"
     }
   },
   "connectors": {
