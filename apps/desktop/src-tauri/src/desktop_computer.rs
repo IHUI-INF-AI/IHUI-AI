@@ -126,7 +126,7 @@ const CONTROL_WAIT_POLL_MS: u64 = 120;
 const LAUNCH_WINDOW_WAIT_MAX_MS: u64 = 2500;
 const LAUNCH_WINDOW_POLL_MS: u64 = 80;
 const GUARD_TICK_MS: u64 = 40;
-const DOUBLE_ESC_WINDOW: Duration = Duration::from_millis(700);
+const DOUBLE_ESC_WINDOW: Duration = Duration::from_millis(1000);
 const ACTIVITY_ARM_WINDOW: Duration = Duration::from_secs(30);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -767,6 +767,21 @@ pub(crate) fn external_foreground_hwnd() -> Option<isize> {
     }
 }
 
+/// 记录一次 Esc 按下并判断是否构成窗口内连按:过期后的按键会作为新的第一次重新计时,
+/// 避免早先一次误按让双击急停长期失效。
+fn note_double_escape_press(last_press: &mut Option<Instant>, now: Instant) -> bool {
+    match *last_press {
+        Some(prev) if now.saturating_duration_since(prev) <= DOUBLE_ESC_WINDOW => {
+            *last_press = None;
+            true
+        }
+        _ => {
+            *last_press = Some(now);
+            false
+        }
+    }
+}
+
 pub fn spawn_guard(app: AppHandle) {
     if GUARD_STARTED.swap(true, Ordering::SeqCst) {
         return;
@@ -799,19 +814,14 @@ pub fn spawn_guard(app: AppHandle) {
                                 <= ACTIVITY_ARM_WINDOW.as_millis() as u64
                     };
                     if armed {
-                        if let Some(t) = last_press {
-                            if t.elapsed() <= DOUBLE_ESC_WINDOW {
-                                if let Ok(mut st) = state().lock() {
-                                    st.stopped = true;
-                                }
-                                last_press = None;
-                                let _ = app.emit(
-                                    "desktop-computer-state",
-                                    json!({ "state": "stopped", "reason": "double_escape" }),
-                                );
+                        if note_double_escape_press(&mut last_press, Instant::now()) {
+                            if let Ok(mut st) = state().lock() {
+                                st.stopped = true;
                             }
-                        } else {
-                            last_press = Some(Instant::now());
+                            let _ = app.emit(
+                                "desktop-computer-state",
+                                json!({ "state": "stopped", "reason": "double_escape" }),
+                            );
                         }
                     }
                 } else if !down && prev_down {
@@ -6340,6 +6350,30 @@ mod tests {
         assert_eq!(value["chains"], 1);
         assert_eq!(value["lastKind"], "chain");
         assert_eq!(value["lastOutcome"], "partial");
+    }
+
+    #[test]
+    fn 双击Esc在一秒窗内触发且过期后重新计时() {
+        let start = Instant::now();
+        let mut last = None;
+        assert!(!note_double_escape_press(&mut last, start));
+        assert!(!note_double_escape_press(
+            &mut last,
+            start + Duration::from_millis(1001)
+        ));
+        assert!(note_double_escape_press(
+            &mut last,
+            start + Duration::from_millis(2001)
+        ));
+        assert!(last.is_none());
+        assert!(!note_double_escape_press(
+            &mut last,
+            start + Duration::from_millis(2002)
+        ));
+        assert!(note_double_escape_press(
+            &mut last,
+            start + Duration::from_millis(3002)
+        ));
     }
 
     /// 真实桌面端到端验收(默认忽略,需交互桌面与真实鼠标):起一个独立进程的
