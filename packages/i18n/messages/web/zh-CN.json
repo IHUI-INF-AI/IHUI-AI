@@ -11102,6 +11102,24 @@
       "errorRate7d": "7 天错误率",
       "keyGrowth": "Key 增长(新建/日)",
       "callTrend": "调用趋势(次/日)"
+    },
+    "distributionPage": {
+      "totalCommission": "总佣金",
+      "settled": "已结算",
+      "pending": "待结算",
+      "monthNew": "本月新增",
+      "orders": "分销订单",
+      "ordersDesc": "查看佣金订单明细与状态",
+      "settlements": "结算记录",
+      "settlementsDesc": "佣金结算单与周期记录",
+      "rules": "佣金规则",
+      "rulesDesc": "配置分级佣金比例",
+      "withdrawals": "提现管理",
+      "withdrawalsDesc": "审核用户提现请求（统一在商城提现管理处理）",
+      "title": "分销中心",
+      "subtitle": "管理分销订单、佣金结算、规则配置与提现审核",
+      "warn": "统计接口暂不可用，数值暂不展示，请稍后刷新",
+      "quick": "快捷入口"
     }
   },
   "connectors": {

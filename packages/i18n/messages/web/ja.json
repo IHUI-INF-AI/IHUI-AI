@@ -11132,6 +11132,24 @@
       "errorRate7d": "7 日間エラー率",
       "keyGrowth": "Key 増加（新規/日）",
       "callTrend": "呼び出し推移（回/日）"
+    },
+    "distributionPage": {
+      "totalCommission": "総手数料",
+      "settled": "精算済み",
+      "pending": "精算待ち",
+      "monthNew": "今月の新規",
+      "orders": "ディストリビューション注文",
+      "ordersDesc": "手数料注文の詳細と状態を確認",
+      "settlements": "精算記録",
+      "settlementsDesc": "手数料精算書と期間記録",
+      "rules": "手数料ルール",
+      "rulesDesc": "段階的な手数料率を設定",
+      "withdrawals": "出金管理",
+      "withdrawalsDesc": "ユーザーの出金リクエストを審査（ショップ出金管理で統合処理）",
+      "title": "ディストリビューションセンター",
+      "subtitle": "ディストリビューション注文、手数料精算、ルール設定、出金審査を管理",
+      "warn": "統計 API が一時的に利用できないため、数値を表示していません。後で更新してください",
+      "quick": "クイックリンク"
     }
   },
   "connectors": {

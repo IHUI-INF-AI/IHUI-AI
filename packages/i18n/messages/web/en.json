@@ -11102,6 +11102,24 @@
       "errorRate7d": "Error rate in 7 days",
       "keyGrowth": "Key growth (new/day)",
       "callTrend": "Call trend (calls/day)"
+    },
+    "distributionPage": {
+      "totalCommission": "Total commission",
+      "settled": "Settled",
+      "pending": "Pending",
+      "monthNew": "New this month",
+      "orders": "Distribution orders",
+      "ordersDesc": "View commission order details and status",
+      "settlements": "Settlement records",
+      "settlementsDesc": "Commission settlements and period records",
+      "rules": "Commission rules",
+      "rulesDesc": "Configure tiered commission rates",
+      "withdrawals": "Withdrawals",
+      "withdrawalsDesc": "Review user withdrawal requests (handled in shop withdrawal management)",
+      "title": "Distribution center",
+      "subtitle": "Manage distribution orders, commission settlements, rule configuration, and withdrawal review",
+      "warn": "Statistics are temporarily unavailable; values are hidden until refresh",
+      "quick": "Quick links"
     }
   },
   "connectors": {

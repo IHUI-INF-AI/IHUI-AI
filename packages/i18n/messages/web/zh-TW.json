@@ -11102,6 +11102,24 @@
       "errorRate7d": "7 天錯誤率",
       "keyGrowth": "Key 增長(新建/日)",
       "callTrend": "呼叫趨勢(次/日)"
+    },
+    "distributionPage": {
+      "totalCommission": "總佣金",
+      "settled": "已結算",
+      "pending": "待結算",
+      "monthNew": "本月新增",
+      "orders": "分銷訂單",
+      "ordersDesc": "查看佣金訂單明細與狀態",
+      "settlements": "結算記錄",
+      "settlementsDesc": "佣金結算單與週期記錄",
+      "rules": "佣金規則",
+      "rulesDesc": "設定分級佣金比例",
+      "withdrawals": "提現管理",
+      "withdrawalsDesc": "審核使用者提現請求（統一在商城提現管理處理）",
+      "title": "分銷中心",
+      "subtitle": "管理分銷訂單、佣金結算、規則設定與提現審核",
+      "warn": "統計介面暫不可用，數值暫不展示，請稍後重新整理",
+      "quick": "快捷入口"
     }
   },
   "connectors": {

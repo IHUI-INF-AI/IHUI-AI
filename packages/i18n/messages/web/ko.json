@@ -11132,6 +11132,24 @@
       "errorRate7d": "7일 오류율",
       "keyGrowth": "Key 증가(신규/일)",
       "callTrend": "호출 추세(회/일)"
+    },
+    "distributionPage": {
+      "totalCommission": "총 수수료",
+      "settled": "정산 완료",
+      "pending": "정산 대기",
+      "monthNew": "이번 달 신규",
+      "orders": "유통 주문",
+      "ordersDesc": "수수료 주문 상세 및 상태 보기",
+      "settlements": "정산 기록",
+      "settlementsDesc": "수수료 정산서 및 기간 기록",
+      "rules": "수수료 규칙",
+      "rulesDesc": "등급별 수수료율 설정",
+      "withdrawals": "출금 관리",
+      "withdrawalsDesc": "사용자 출금 요청 심사(쇼핑몰 출금 관리에서 통합 처리)",
+      "title": "유통 센터",
+      "subtitle": "유통 주문, 수수료 정산, 규칙 설정 및 출금 심사 관리",
+      "warn": "통계 API를 일시적으로 사용할 수 없어 값을 표시하지 않습니다. 나중에 새로고침하세요",
+      "quick": "바로가기"
     }
   },
   "connectors": {
