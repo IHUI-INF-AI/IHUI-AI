@@ -11,7 +11,7 @@ import * as React from 'react'
 import { createRequiredFormSubmit } from '@/lib/form-dialog'
 import { formatLocalDateTime } from '@/lib/date-utils'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 import { Loader2, FileText } from 'lucide-react'
 
@@ -59,21 +59,21 @@ interface AppsData {
 
 const PAGE_SIZE = 10
 
-const STATUS_CFG: Record<InvoiceAppStatus, { label: string; cls: string }> = {
-  pending: { label: '待审核', cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-500' },
-  approved: { label: '已通过', cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500' },
-  rejected: { label: '已拒绝', cls: 'bg-red-500/10 text-red-600 dark:text-red-500' },
-  invoicing: { label: '开票中', cls: 'bg-sky-500/10 text-sky-600 dark:text-sky-500' },
-  invoiced: { label: '已开票', cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500' },
-  canceled: { label: '已取消', cls: 'bg-muted text-muted-foreground' },
+const STATUS_CFG: Record<InvoiceAppStatus, { labelKey: string; cls: string }> = {
+  pending: { labelKey: 'statusPending', cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-500' },
+  approved: { labelKey: 'statusApproved', cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500' },
+  rejected: { labelKey: 'statusRejected', cls: 'bg-red-500/10 text-red-600 dark:text-red-500' },
+  invoicing: { labelKey: 'statusInvoicing', cls: 'bg-sky-500/10 text-sky-600 dark:text-sky-500' },
+  invoiced: { labelKey: 'statusInvoiced', cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500' },
+  canceled: { labelKey: 'statusCanceled', cls: 'bg-muted text-muted-foreground' },
 }
 
-const STATUS_TABS: { value: 'all' | InvoiceAppStatus; label: string }[] = [
-  { value: 'all', label: '全部' },
-  { value: 'pending', label: '待审核' },
-  { value: 'approved', label: '已通过' },
-  { value: 'rejected', label: '已拒绝' },
-  { value: 'invoiced', label: '已开票' },
+const STATUS_TABS: { value: 'all' | InvoiceAppStatus; labelKey: string }[] = [
+  { value: 'all', labelKey: 'statusAll' },
+  { value: 'pending', labelKey: 'statusPending' },
+  { value: 'approved', labelKey: 'statusApproved' },
+  { value: 'rejected', labelKey: 'statusRejected' },
+  { value: 'invoiced', labelKey: 'statusInvoiced' },
 ]
 
 const STATUS_ORDER: InvoiceAppStatus[] = [
@@ -87,6 +87,7 @@ const STATUS_ORDER: InvoiceAppStatus[] = [
 
 export default function AdminInvoiceApplicationsPage() {
   const locale = useLocale()
+  const t = useTranslations('admin.invoiceApplicationsPage')
   const qc = useQueryClient()
   const [status, setStatus] = React.useState<'all' | InvoiceAppStatus>('all')
   const [page, setPage] = React.useState(1)
@@ -111,7 +112,7 @@ export default function AdminInvoiceApplicationsPage() {
         body: JSON.stringify({ status: newStatus }),
       }),
     onSuccess: () => {
-      toast.success('状态已更新')
+      toast.success(t('updated'))
       qc.invalidateQueries({ queryKey: ['admin', 'invoice-apps'] })
       closeDialog()
     },
@@ -133,6 +134,8 @@ export default function AdminInvoiceApplicationsPage() {
     onSubmit: () => mut.mutate(),
   })
 
+  const typeLabelOf = (v: string) => (v === 'company' ? t('typeCompany') : v === 'personal' ? t('typePersonal') : v)
+
   const rows = data?.list ?? []
   const total = data?.total ?? 0
   const currencyFmt = createCurrencyFormatter()
@@ -140,14 +143,9 @@ export default function AdminInvoiceApplicationsPage() {
   const columns: Column<InvoiceApplication>[] = [
     {
       key: 'invoiceType',
-      title: '发票类型',
+      title: t('colInvoiceType'),
       render: (a) => {
-        const typeLabel =
-          a.invoiceType === 'company'
-            ? '企业'
-            : a.invoiceType === 'personal'
-              ? '个人'
-              : a.invoiceType
+        const typeLabel = typeLabelOf(a.invoiceType)
         return (
           <span className="inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-label font-medium">
             {typeLabel}
@@ -157,17 +155,17 @@ export default function AdminInvoiceApplicationsPage() {
     },
     {
       key: 'amount',
-      title: '金额',
+      title: t('colAmount'),
       render: (a) => <span className="font-medium">{currencyFmt.format(Number(a.amount))}</span>,
     },
     {
       key: 'email',
-      title: '邮箱',
+      title: t('colEmail'),
       render: (a) => <span className="text-muted-foreground">{a.email ?? '—'}</span>,
     },
     {
       key: 'status',
-      title: '状态',
+      title: t('colStatus'),
       render: (a) => {
         const sc = STATUS_CFG[a.status] ?? STATUS_CFG.pending
         return (
@@ -177,14 +175,14 @@ export default function AdminInvoiceApplicationsPage() {
               sc.cls,
             )}
           >
-            {sc.label}
+            {t(sc.labelKey)}
           </span>
         )
       },
     },
     {
       key: 'createdAt',
-      title: '申请时间',
+      title: t('colCreatedAt'),
       render: (a) => (
         <span className="text-label text-muted-foreground">
           {formatLocalDateTime(a.createdAt, locale)}
@@ -193,11 +191,11 @@ export default function AdminInvoiceApplicationsPage() {
     },
     {
       key: 'actions',
-      title: '操作',
+      title: t('colActions'),
       align: 'right',
       render: (a) => (
         <Button size="sm" variant="outline" onClick={() => openStatus(a)}>
-          审核
+          {t('review')}
         </Button>
       ),
     },
@@ -205,7 +203,7 @@ export default function AdminInvoiceApplicationsPage() {
 
   return (
     <AdminPageContainer>
-      <AdminPageHeading title="发票申请管理" subtitle="审核用户发票申请并管理开票流程" />
+      <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
 
       <div className="flex flex-wrap items-center gap-1 rounded-lg bg-muted/30 p-1">
         {STATUS_TABS.map((tb) => (
@@ -222,7 +220,7 @@ export default function AdminInvoiceApplicationsPage() {
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
-            {tb.label}
+            {t(tb.labelKey)}
           </TapTarget>
         ))}
       </div>
@@ -234,11 +232,11 @@ export default function AdminInvoiceApplicationsPage() {
         loading={isLoading}
         emptyState={
           error ? (
-            <div className="text-destructive">接口未配置或加载失败</div>
+            <div className="text-destructive">{t('loadFailed')}</div>
           ) : (
             <div className="py-3">
               <FileText className="empty-state-icon" />
-              暂无发票申请
+              {t('empty')}
             </div>
           )
         }
@@ -250,19 +248,19 @@ export default function AdminInvoiceApplicationsPage() {
         <DialogContent>
           <form onSubmit={submit} className="space-y-4">
             <DialogHeader>
-              <DialogTitle>审核发票申请</DialogTitle>
+              <DialogTitle>{t('dialogTitle')}</DialogTitle>
             </DialogHeader>
             {err && <div className="form-error">{err}</div>}
             {target && (
               <div className="rounded-md bg-muted/40 px-3 py-2 text-body">
                 <div className="font-medium">{currencyFmt.format(Number(target.amount))}</div>
                 <div className="mt-0.5 text-label text-muted-foreground">
-                  {target.invoiceType} · {STATUS_CFG[target.status]?.label}
+                  {typeLabelOf(target.invoiceType)} · {t((STATUS_CFG[target.status] ?? STATUS_CFG.pending).labelKey)}
                 </div>
               </div>
             )}
             <div className="space-y-2">
-              <Label htmlFor="inv-status">状态</Label>
+              <Label htmlFor="inv-status">{t('statusLabel')}</Label>
               <Select value={newStatus} onValueChange={(v) => setNewStatus(v as InvoiceAppStatus)}>
                 <SelectTrigger className={selectClass} id="inv-status">
                   <SelectValue />
@@ -270,7 +268,7 @@ export default function AdminInvoiceApplicationsPage() {
                 <SelectContent>
                   {STATUS_ORDER.map((s) => (
                     <SelectItem key={s} value={s}>
-                      {STATUS_CFG[s].label}
+                      {t(STATUS_CFG[s].labelKey)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -283,10 +281,10 @@ export default function AdminInvoiceApplicationsPage() {
                 onClick={closeDialog}
                 disabled={mut.isPending}
               >
-                取消
+                {t('cancel')}
               </Button>
               <Button type="submit" disabled={mut.isPending}>
-                {mut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}保存
+                {mut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}{t('save')}
               </Button>
             </DialogFooter>
           </form>

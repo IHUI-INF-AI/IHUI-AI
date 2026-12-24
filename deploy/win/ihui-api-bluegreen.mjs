@@ -32,7 +32,7 @@
  * 失败语义:目标色起不来 ⇒ 状态文件不动、旧色继续服务、exit 1(部署失败但线上无损)。
  *
  * 用法:node ihui-api-bluegreen.mjs [--target auto|blue|green] [--health-timeout 120]
- *        [--drain 20] [--state-file <p>] [--log-file <p>] [--dry-run]
+ *        [--drain 200] [--state-file <p>] [--log-file <p>] [--dry-run]
  *        [--gate-cmd <命令>] [--gate-timeout <秒>]
  *
  * ── 切流前置闸(2026-11-01 CANARYWIN2 加)──────────────────────────────────────
@@ -78,7 +78,9 @@ function parseArgs(argv) {
   const out = {
     target: 'auto',
     healthTimeoutSec: 120,
-    drainSec: 20,
+    // 自适应排空上限:旧色在途连接清零后 1.5s 即进入待命恢复;仍有长流式请求时最多等 200s
+    // (覆盖路由器长请求 180s 上限),避免切流即断线。
+    drainSec: 200,
     stateFile: path.join(repoRoot, 'deploy', 'run', 'api-bluegreen.json'),
     logFile: path.join(repoRoot, '..', 'logs', 'api-bluegreen.log'),
     dryRun: false,
@@ -330,6 +332,72 @@ export function makeProbe({
 
 function probeHealthy(port) {
   return makeProbe({ healthPath: args.healthPath, healthMatch: args.healthMatch })(port)
+}
+
+function fetchRouterStatus(routerPort) {
+  return new Promise((resolve) => {
+    let settled = false
+    const done = (v) => {
+      if (settled) return
+      settled = true
+      resolve(v)
+    }
+    const req = http.get(
+      { host: '127.0.0.1', port: routerPort, path: '/__bg/status', timeout: 1500 },
+      (res) => {
+        let body = ''
+        res.setEncoding('utf8')
+        res.on('data', (c) => {
+          if (body.length < 65536) body += c
+        })
+        res.on('end', () => {
+          try {
+            done(res.statusCode === 200 ? JSON.parse(body) : null)
+          } catch {
+            done(null)
+          }
+        })
+        res.on('aborted', () => done(null))
+        res.on('error', () => done(null))
+      },
+    )
+    req.on('timeout', () => {
+      req.destroy()
+      done(null)
+    })
+    req.on('error', () => done(null))
+  })
+}
+
+/** 排空旧色:读取路由器在途上游连接数,清零后提前进入待命恢复;有长请求则等到上限。 */
+async function waitDrainOldColor(oldPort, maxSec) {
+  const maxMs = Math.max(0, Number(maxSec) * 1000)
+  if (!maxMs) return
+  const routerPort = args.svcBlue === 'IHUI-WEB-BLUE' ? 8801 : 8802
+  const startedAt = Date.now()
+  const minMs = Math.min(1500, maxMs)
+  let lastActive = null
+  while (Date.now() - startedAt < maxMs) {
+    const step = Math.min(300, Math.max(50, maxMs - (Date.now() - startedAt)))
+    await new Promise((r) => setTimeout(r, step))
+    const status = await fetchRouterStatus(routerPort)
+    const map = status && status.upstreamActive
+    if (map && typeof map === 'object') {
+      const n = Number(map[oldPort] ?? 0)
+      lastActive = Number.isFinite(n) ? n : null
+      if (lastActive === 0 && Date.now() - startedAt >= minMs) {
+        log(
+          'INFO',
+          `旧色 ${oldPort} 在途连接已清零(耗时 ${((Date.now() - startedAt) / 1000).toFixed(1)}s)⇒ 提前结束排空`,
+        )
+        return
+      }
+    }
+  }
+  log(
+    'WARN',
+    `旧色 ${oldPort} 排空达到上限 ${maxSec}s(在途连接=${lastActive === null ? '未知' : lastActive})⇒ 进入待命恢复`,
+  )
 }
 
 const FATAL_STARTUP_RE =
@@ -608,8 +676,8 @@ async function main() {
       return 2
     }
     if (args.drainSec > 0) {
-      log('INFO', `[async-old] 旧色 ${oc} 排空 ${args.drainSec}s(继续承接已建立连接)...`)
-      await new Promise((r) => setTimeout(r, args.drainSec * 1000))
+      log('INFO', `[async-old] 旧色 ${oc} 自适应排空(上限 ${args.drainSec}s,在途清零即收尾)...`)
+      await waitDrainOldColor(ports[oc], args.drainSec)
     }
     if (readState().active === oc) {
       log('WARN', `[async-old] 状态已变:${oc} 当前是活跃色 ⇒ 跳过待命重启,不中断线上服务`)
@@ -777,8 +845,8 @@ async function main() {
     }
     if (!args.deferDrain) {
       if (args.drainSec > 0) {
-        log('INFO', `排空 ${args.drainSec}s(旧色继续承接已建立连接)...`)
-        await new Promise((r) => setTimeout(r, args.drainSec * 1000))
+        log('INFO', `自适应排空(上限 ${args.drainSec}s,在途清零即收尾)...`)
+        await waitDrainOldColor(oldPort, args.drainSec)
       }
       try {
         startService(oldSvc)
