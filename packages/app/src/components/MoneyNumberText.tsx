@@ -3,6 +3,7 @@
 
 /**
  * MoneyNumberText — 全项目金额数字动效的 RN 唯一实现（2026-12-24 李总定稿方案 A）。
+ * Web 原生唯一实现在 `apps/web/src/components/common/MoneyNumberText.tsx`，两端共用同一份共享规范。
  *
  * - 首次进入：0 → 实际金额（约 0.8 秒缓出）；
  * - 金额变化：逐位纵向滚轮切换（约 0.6 秒缓出）+ 一次轻微金色高亮；

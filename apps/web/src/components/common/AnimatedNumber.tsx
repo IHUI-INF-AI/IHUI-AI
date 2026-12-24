@@ -5,9 +5,11 @@
 'use client'
 
 import * as React from 'react'
+import { MoneyNumberText } from './MoneyNumberText'
 
 interface AnimatedNumberProps {
   value: number
+  /** 兼容旧调用方保留；动效时长统一取共享规范 money-number-spec */
   duration?: number
   decimals?: number
   prefix?: string
@@ -15,51 +17,43 @@ interface AnimatedNumberProps {
   className?: string
 }
 
+/**
+ * 兼容旧营销统计计数器的薄壳（不再保留第二套动画实现）。
+ * 新代码请直接使用 {@link MoneyNumberText}；这里内部委托 Web 唯一实现，
+ * 保持“挂载显示终值、数值变化才滚动”的旧行为，且 neutral 语义不扫金。
+ */
 export function AnimatedNumber({
   value,
-  duration = 800,
   decimals = 0,
   prefix = '',
   suffix = '',
   className,
 }: AnimatedNumberProps) {
-  // 首帧直接显示终值,避免每次挂载都从 0 滚一遍(rAF 48 帧 × 多个实例的无意义浪费)
-  const [display, setDisplay] = React.useState(value)
-  const fromRef = React.useRef(value)
-  const rafRef = React.useRef<number>(0)
-
-  React.useEffect(() => {
-    const from = fromRef.current
-    // 首次挂载时 from === value,动画一帧即结束(立即显示终值,无跳动)
-    if (from === value) return
-    const start = performance.now()
-
-    const tick = (now: number) => {
-      const elapsed = now - start
-      const progress = Math.min(1, elapsed / duration)
-      const eased = 1 - Math.pow(1 - progress, 3)
-      const current = from + (value - from) * eased
-      setDisplay(current)
-      if (progress < 1) {
-        rafRef.current = requestAnimationFrame(tick)
-      } else {
-        fromRef.current = value
-      }
-    }
-
-    rafRef.current = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(rafRef.current)
-  }, [value, duration])
-
-  return (
-    <span className={className}>
-      {prefix}
-      {display.toLocaleString('zh-CN', {
+  const format = React.useCallback(
+    (v: number | undefined) => {
+      const num = v ?? 0
+      return `${prefix}${num.toLocaleString('zh-CN', {
         minimumFractionDigits: decimals,
         maximumFractionDigits: decimals,
-      })}
-      {suffix}
-    </span>
+      })}${suffix}`
+    },
+    [prefix, suffix, decimals],
+  )
+  const formatCount = React.useCallback(
+    (v: number) =>
+      `${prefix}${v.toLocaleString('zh-CN', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+      })}${suffix}`,
+    [prefix, suffix, decimals],
+  )
+  return (
+    <MoneyNumberText
+      value={value}
+      format={format}
+      formatCount={formatCount}
+      className={className}
+      enterFromZero={false}
+    />
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
