@@ -3812,3 +3812,14 @@
 - **验证读数**：`relay-magpie-artifacts-admin-route.test.ts` **3/3**、`scripts/tests/relay-gateway-cli.test.mjs` **8/8** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `relay-magpie-artifacts-share.ts` 的 `getShareAccess`/`setShareAccess`/`createShareInviteLink`/`revokeShareInviteLink` 与 `artifactManageErrorStatus`，未新增第二套 ACL、邀请链接或审批逻辑；CLI 复用既有 `callApi` 与参数解析。本能力为管理员运维接口与 CLI，平台独占：管理端/命令行。
 - **边界说明**：管理员界面暂未嵌入分享访问编辑器；分享页访客侧余下的二维码/`oembed`/菜单交互与登录态查看器仍未落地；未做真实浏览器截图验收，生产独立服务器尚未部署本批。
+
+### 第 509 批（2026-12-24）：分享页 oEmbed 发现接口与外部嵌入边界
+
+- **缺口与目标**：上游支持 `GET /api/oembed?url=...` 与分享页 `?embed=1` 外部嵌入；本仓分享页已有 Open Graph 元信息与 `og.svg`，但缺少 oEmbed 发现接口、嵌入边界控制，分享 API 也未进入公开路径/CSRF 白名单。
+- **实现**：
+  - `apps/api/src/routes/magpie-artifacts-share.ts`：新增 `GET /api/oembed`，解析分享 URL 中的分享 ID，仅对公开分享（`access: anyone`）读取标题与描述并返回 oEmbed 1.0 `rich` 卡片（内嵌 `?embed=1` iframe、`og.svg` 缩略图、CORS `*`、5 分钟缓存）；受邀分享与不存在/非法链接统一返回 404，不泄露标题与描述；分享页 CSP 按访问模式追加 `frame-ancestors *`（公开）或 `frame-ancestors 'none'`（受邀），访问申请页保持禁止内嵌。
+  - `apps/api/src/plugins/public-paths.ts`、`apps/api/src/plugins/csrf.ts`：把 `/api/shares` 与 `/api/oembed` 纳入公开面/免租户/分享写端点免 CSRF 名单，使访客、店主与外部站点在兜底鉴权开启时可正常访问分享面。
+  - `apps/api/tests/relay-magpie-artifacts-oembed.test.ts`（新增）：覆盖缺参 400、未知分享 404、公开分享 oEmbed 字段与 iframe/缩略图、公开页 `frame-ancestors *`、转受邀后 oEmbed 404、受邀页与申请页 `frame-ancestors 'none'`。
+- **验证读数**：`relay-magpie-artifacts-oembed.test.ts` **1/1**、`relay-magpie-artifacts-share.test.ts` **11/11** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `resolveSharedArtifact`、`readArtifactMeta`、`injectArtifactOg` 与分享页 CSP 生成位置，未新增第二套分享解析或元信息读取；公开路径沿用 `plugins/public-paths.ts` 单一真相源。
+- **边界说明**：分享页访客侧菜单（主题/视口/源码/Remix/二维码/店主访问管理）仍未注入；未做真实浏览器截图验收，生产独立服务器尚未部署本批。

@@ -42,6 +42,12 @@ import {
   taskApprovalProgress,
 } from '../services/fin-accounting/filing-return-service.js'
 import { recordPrefillComparison } from '../services/fin-accounting/filing-reconcile-service.js'
+import {
+  getFilingOfficialScriptForReturn,
+  preflightFilingReturnOfficial,
+  runFilingReturnOfficial,
+  saveFilingOfficialScriptForReturn,
+} from '../services/fin-accounting/filing-official-service.js'
 import { listEtaxFilingHistoryRecords } from '../services/fin-accounting/etax-sync-service.js'
 import {
   autoCloseFilingTasksFromHistory,
@@ -566,6 +572,60 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
             note: parsed.data.note,
             source: parsed.data.source,
           },
+          userId,
+        }),
+      )
+    },
+  )
+
+  server.get(
+    '/filing/returns/:id/official/script',
+    async (request, reply) => {
+      const { id } = request.params as { id: string }
+      await guard(reply, () => getFilingOfficialScriptForReturn(id))
+    },
+  )
+
+  server.put(
+    '/filing/returns/:id/official/script',
+    async (request, reply) => {
+      const parsed = z
+        .object({
+          steps: z.array(z.unknown()).min(1).max(80),
+          note: z.string().max(1000).optional(),
+        })
+        .safeParse(request.body ?? {})
+      if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
+      const { id } = request.params as { id: string }
+      const userId = userIdOf(request) ?? undefined
+      await guard(reply, () =>
+        saveFilingOfficialScriptForReturn(id, {
+          steps: parsed.data.steps,
+          note: parsed.data.note,
+          operatorId: userId,
+        }),
+      )
+    },
+  )
+
+  server.post(
+    '/filing/returns/:id/official/preflight',
+    async (request, reply) => {
+      const { id } = request.params as { id: string }
+      await guard(reply, () => preflightFilingReturnOfficial(id))
+    },
+  )
+
+  server.post(
+    '/filing/returns/:id/official/run',
+    async (request, reply) => {
+      const parsed = z.object({ confirm: z.boolean().optional() }).safeParse(request.body ?? {})
+      if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
+      const { id } = request.params as { id: string }
+      const userId = userIdOf(request) ?? undefined
+      await guard(reply, () =>
+        runFilingReturnOfficial(id, {
+          confirm: parsed.data.confirm === true,
           userId,
         }),
       )

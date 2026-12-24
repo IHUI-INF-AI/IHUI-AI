@@ -50,7 +50,6 @@ const MUST_BE_CONTAINER_GRID = [
   'apps/web/app/(main)/models/AiNewsStrip.tsx',
   'apps/web/app/(main)/models/usage/page.tsx',
   'apps/web/app/(main)/models/openclaw/page.tsx',
-  'apps/web/app/(main)/models/contact/page.tsx',
   'apps/web/app/(main)/models/eval/RunDetailDialog.tsx',
   'apps/web/app/(main)/available-channels/PageClient.tsx',
   'apps/web/app/(main)/channel-status/PageClient.tsx',

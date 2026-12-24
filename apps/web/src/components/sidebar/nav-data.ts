@@ -1181,6 +1181,15 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
       { href: '/use-cases', labelKey: 'allFeatures', icon: BookOpen, dynamicLabel: '场景' },
       { href: '/free-ai', labelKey: 'allFeatures', icon: Gift, dynamicLabel: '免费 AI' },
       { href: '/compare', labelKey: 'allFeatures', icon: BarChart3, dynamicLabel: '对比' },
+      // 2026-12-24 体检整改(9.57):模型定价与联系我们此前只能从模型域侧栏或页脚进入，
+      // 全部功能与站内搜索搜不到，补录为公开入口。
+      {
+        href: '/models/pricing',
+        labelKey: 'allFeatures',
+        icon: CreditCard,
+        dynamicLabel: '模型定价',
+      },
+      { href: '/contact', labelKey: 'allFeatures', icon: Mail, dynamicLabel: '联系我们' },
     ],
   },
   {

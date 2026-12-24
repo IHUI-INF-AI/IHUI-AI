@@ -4,14 +4,14 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=be3857b1218d3ffe79f62eed91b838b3f1c9a51d26d420899e780db5b450c409 navigator=14d434814be87e33760ee0bff29fe4c627d7b54034ad6a38d7077ef6a21313c4 overrides=e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4
+// inputSha256: contract=18107eae0111906d1a703d1af73b3e4c5c143971a44760b32feaafcd0a58b0db navigator=14d434814be87e33760ee0bff29fe4c627d7b54034ad6a38d7077ef6a21313c4 overrides=e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4
 
 import type { RootStackParamList } from './RootNavigator'
 
 /** 只放契约内确认有 RN 承载的 Web 路径；Main 的 tab 子路由仍写在 linking.ts 手写段。 */
 export const LINKING_SCREENS: Record<string, string | { path: string; alias?: string[] }> = {
   A2AConsole: 'a2a',
-  About: { path: 'about', alias: ['models/contact'] },
+  About: 'about',
   AccountCancel: 'settings/account-deletion',
   AccountPool: { path: 'account-pool', alias: ['publish/account-pool'] },
   Activity: 'activities',
