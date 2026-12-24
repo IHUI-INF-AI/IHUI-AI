@@ -136,7 +136,10 @@ function prependInsideParagraph(paragraph: string, prefix: string): string {
   const expanded = expandedParagraph(paragraph)
   const open = /^<w:p(?:\s[^>]*)?>/.exec(expanded)
   if (!open) return expanded
-  return `${open[0]}${prefix}${expanded.slice(open[0].length)}`
+  let insertAt = open[0].length
+  const pPr = /^<w:pPr>[\s\S]*?<\/w:pPr>/.exec(expanded.slice(insertAt))
+  if (pPr) insertAt += pPr[0].length
+  return `${expanded.slice(0, insertAt)}${prefix}${expanded.slice(insertAt)}`
 }
 
 function maxRelationshipId(relsXml: string): number {
