@@ -13,7 +13,12 @@
     :root {
       --accent: #38bdf8;
       --accent-soft: rgba(56, 189, 248, 0.3);
-      --accent-strong: #e0f2fe;
+      --accent-strong: #eaf7ff;
+      --label-border: rgba(125, 211, 252, 0.42);
+      --ai-from: #f0f9ff;
+      --ai-mid: #7dd3fc;
+      --ai-to: #38bdf8;
+      --ai-ink: #082f49;
     }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body {
@@ -50,25 +55,55 @@
     }
     .label {
       position: absolute;
-      left: 54px;
-      top: 46px;
+      left: 62px;
+      top: 42px;
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      height: 22px;
-      padding: 0 8px;
+      gap: 6px;
+      height: 26px;
+      padding: 0 10px 0 5px;
       border-radius: 6px;
-      background: rgba(15, 23, 42, 0.9);
+      background: rgba(8, 15, 30, 0.92);
       color: var(--accent-strong);
-      border: 1px solid rgba(125, 211, 252, 0.48);
-      font: 600 11px/20px -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+      border: 1px solid var(--label-border);
+      font: 600 12px/24px -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+      letter-spacing: 0.2px;
       white-space: nowrap;
-      box-shadow: 0 4px 14px rgba(2, 6, 23, 0.35);
+      box-shadow: 0 6px 18px rgba(2, 6, 23, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
     }
-    .stage[data-kind="scroll"] { --accent: #9b8cff; --accent-soft: rgba(155, 140, 255, 0.3); --accent-strong: #efeaff; }
-    .stage[data-kind="move"] { --accent: #3ee0a1; --accent-soft: rgba(62, 224, 161, 0.26); --accent-strong: #dcfff2; }
-    .stage[data-kind="move"] .label { border-color: rgba(110, 231, 183, 0.48); color: #dcfff2; }
-    .stage[data-kind="scroll"] .label { border-color: rgba(196, 181, 253, 0.48); color: #efeaff; }
+    .label-ai {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, var(--ai-from) 0%, var(--ai-mid) 48%, var(--ai-to) 100%);
+      color: var(--ai-ink);
+      font: 800 10px/18px -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+      letter-spacing: 0.3px;
+    }
+    .label-text { padding-right: 1px; }
+    .stage[data-kind="scroll"] {
+      --accent: #9b8cff;
+      --accent-soft: rgba(155, 140, 255, 0.3);
+      --accent-strong: #f3efff;
+      --label-border: rgba(196, 181, 253, 0.42);
+      --ai-from: #f5f3ff;
+      --ai-mid: #c4b5fd;
+      --ai-to: #8b7cf6;
+      --ai-ink: #1e1b4b;
+    }
+    .stage[data-kind="move"] {
+      --accent: #3ee0a1;
+      --accent-soft: rgba(62, 224, 161, 0.26);
+      --accent-strong: #eafff6;
+      --label-border: rgba(110, 231, 183, 0.42);
+      --ai-from: #ecfdf5;
+      --ai-mid: #6ee7b7;
+      --ai-to: #2dd4a0;
+      --ai-ink: #053d2a;
+    }
     .stage.play .ripple { animation: ripple 620ms cubic-bezier(0.16, 1, 0.3, 1) both; }
     .stage.play .ripple-echo { animation: ripple-echo 700ms cubic-bezier(0.16, 1, 0.3, 1) 70ms both; }
     .stage.play[data-kind="click"] .pointer { animation: press 260ms ease-out both; }
@@ -130,10 +165,9 @@
         <path d="M 2.53 1.20 Q 0.00 0.00 0.89 2.66 L 16.54 49.62 Q 18.50 55.50 22.04 50.41 L 26.89 43.41 Q 31.00 37.50 37.38 34.17 L 48.50 28.37 Q 54.00 25.50 48.39 22.85 Z" fill="#38bdf8" opacity="0.62" filter="url(#aiGlow)"/>
         <path d="M 2.53 1.20 Q 0.00 0.00 0.89 2.66 L 16.54 49.62 Q 18.50 55.50 22.04 50.41 L 26.89 43.41 Q 31.00 37.50 37.38 34.17 L 48.50 28.37 Q 54.00 25.50 48.39 22.85 Z" fill="url(#aiBody)" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"/>
         <path d="M 3 3 L 16 41 L 21 31 Z" fill="#ffffff" opacity="0.36"/>
-        <text x="41" y="55" text-anchor="middle" font-size="21" font-weight="900" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Arial, sans-serif" fill="#ffffff" stroke="#0c4a6e" stroke-width="1.6" paint-order="stroke">AI</text>
       </svg>
     </div>
-    <div id="label" class="label">AI 正在点击</div>
+    <div id="label" class="label"><span class="label-ai">AI</span><span class="label-text">正在点击</span></div>
   </div>
   <script src="desktop-cursor.js"></script>
 </body>
