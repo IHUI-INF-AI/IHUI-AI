@@ -142,7 +142,11 @@ export function StudyRecordScreen({
           onEndReached={onEndReached}
           onEndReachedThreshold={0.3}
           ListEmptyComponent={
-            <EmptyState title={t('studyRecord.empty')} colorScheme={colorScheme} />
+            <EmptyState
+              title={t('studyRecord.empty')}
+              colorScheme={colorScheme}
+              aiPrompt="我在「智汇AI」App 的「学习记录」页点了「问 AI」：页面显示「暂无学习记录」，累计时长、课程总数、已完成课程、课时总数、已完成课时、连续学习天数均为 0。该页只展示当前账号已报名课程产生的学习记录，本页没有新建记录入口。请直接用简短中文分两点说明：为什么为空、现在该去哪里（报名课程：全部功能 → 学习 → 课程）；不要编造刷新按钮、学习提问或本页不存在的操作，不要反问，也不要让我联系客服、重装或换 App。"
+            />
           }
           renderItem={({ item }) => {
             if (renderItem) return <>{renderItem(item)}</>
