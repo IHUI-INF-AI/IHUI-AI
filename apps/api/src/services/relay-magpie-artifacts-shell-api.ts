@@ -48,6 +48,13 @@ import {
   verifyArtifactPageToken,
   verifyArtifactShellToken,
 } from './relay-magpie-artifacts-runtime.js'
+import {
+  setShareAccess,
+  shareArtifactLatest,
+  shareCommentsOn,
+  sharedArtifact,
+  unshareArtifact,
+} from './relay-magpie-artifacts-share.js'
 
 const REF_RE = /^([a-z2-7]{26})(?:@(\d+))?$/
 
@@ -100,8 +107,10 @@ function errorReply(reply: FastifyReply, e: unknown) {
     code = e.code
     message = e.message
     if (e.code === 'not_found') status = 404
+    else if (e.code === 'not_shared' || e.code === 'conflict') status = 409
     else if (
       e.code === 'invalid_argument' ||
+      e.code === 'bad_request' ||
       e.code === 'bad_path' ||
       e.code === 'bad_data' ||
       e.code === 'bad_ref'
@@ -360,6 +369,19 @@ function safeExportName(title: string, ext: string): string {
 }
 
 const SHELL_MAX_EXPORT_BYTES = 64 << 20
+
+async function shellShareState(id: string): Promise<Record<string, unknown>> {
+  const share = await sharedArtifact(id)
+  if (!share) return { shared: false }
+  return {
+    shared: true,
+    url: share.url,
+    version: share.version,
+    comments: shareCommentsOn(share),
+    access: share.access,
+    defaultRole: share.defaultRole,
+  }
+}
 
 export async function handleArtifactComments(
   request: FastifyRequest,
@@ -740,6 +762,27 @@ export async function handleArtifactComments(
           asset_bytes: assets.usage.bytes,
         },
       })
+    }
+    if (op === 'invite') {
+      return jsonReply(reply, 200, await shellShareState(resolved.id))
+    }
+    if (op === 'invite-on' || op === 'invite-off') {
+      await setShareAccess(resolved.id, { comments: op === 'invite-on' })
+      return jsonReply(reply, 200, await shellShareState(resolved.id))
+    }
+    if (op === 'link-update') {
+      const want = Number(body.version)
+      await shareArtifactLatest(
+        resolved.id,
+        process.env,
+        undefined,
+        want > 0 ? { version: want } : {},
+      )
+      return jsonReply(reply, 200, await shellShareState(resolved.id))
+    }
+    if (op === 'unshare') {
+      await unshareArtifact(resolved.id)
+      return jsonReply(reply, 200, await shellShareState(resolved.id))
     }
     if (op === 'diff') {
       const latestV = meta.versions[meta.versions.length - 1]?.n ?? 0

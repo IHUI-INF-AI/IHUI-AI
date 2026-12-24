@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Mark, mergeAttributes } from '@tiptap/core'
+import { Extension, Mark, mergeAttributes } from '@tiptap/core'
 import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Image from '@tiptap/extension-image'
@@ -45,6 +45,73 @@ const SubscriptMark = Mark.create({
   },
   renderHTML({ HTMLAttributes }) {
     return ['sub', mergeAttributes(HTMLAttributes), 0]
+  },
+})
+
+function parseInlinePt(raw: string): number | null {
+  const match = /^([0-9.]+)\s*(pt|px)?$/i.exec(raw.trim())
+  if (!match) return null
+  const value = Number(match[1])
+  if (!Number.isFinite(value) || value < 0) return null
+  const pt = match[2]?.toLowerCase() === 'px' ? value * 0.75 : value
+  return Math.round(pt * 10) / 10
+}
+
+function hasValue(value: unknown): boolean {
+  return value !== null && value !== undefined
+}
+
+/** 文档段落排版：行距、段前段后、首行缩进，读写与 Word 写回引擎共用同一套内联样式。 */
+const DocxParagraphFormat = Extension.create({
+  name: 'docxParagraphFormat',
+  addGlobalAttributes() {
+    return [
+      {
+        types: ['paragraph', 'heading'],
+        attributes: {
+          lineHeight: {
+            default: null,
+            parseHTML: (element) => {
+              const value = Number(element.style.lineHeight)
+              return Number.isFinite(value) && value > 0 ? Math.round(value * 100) / 100 : null
+            },
+            renderHTML: (attributes) =>
+              hasValue(attributes.lineHeight)
+                ? { style: `line-height:${attributes.lineHeight}` }
+                : {},
+          },
+          spaceBefore: {
+            default: null,
+            parseHTML: (element) => parseInlinePt(element.style.marginTop),
+            renderHTML: (attributes) =>
+              hasValue(attributes.spaceBefore)
+                ? { style: `margin-top:${attributes.spaceBefore}pt` }
+                : {},
+          },
+          spaceAfter: {
+            default: null,
+            parseHTML: (element) => parseInlinePt(element.style.marginBottom),
+            renderHTML: (attributes) =>
+              hasValue(attributes.spaceAfter)
+                ? { style: `margin-bottom:${attributes.spaceAfter}pt` }
+                : {},
+          },
+          firstLineIndent: {
+            default: null,
+            parseHTML: (element) => {
+              const match = /^([0-9.]+)\s*em$/i.exec(element.style.textIndent.trim())
+              if (!match) return null
+              const value = Number(match[1])
+              return Number.isFinite(value) && value >= 0 ? value : null
+            },
+            renderHTML: (attributes) =>
+              hasValue(attributes.firstLineIndent)
+                ? { style: `text-indent:${attributes.firstLineIndent}em` }
+                : {},
+          },
+        },
+      },
+    ]
   },
 })
 
@@ -97,6 +164,7 @@ export const TiptapRichText = React.memo(
         StarterKit.configure({ horizontalRule: false, link: { openOnClick: false } }),
         SuperscriptMark,
         SubscriptMark,
+        DocxParagraphFormat,
         Image,
         Placeholder.configure({ placeholder: placeholder || t('richTextPlaceholder') }),
         TextAlign.configure({ types: ['heading', 'paragraph'] }),

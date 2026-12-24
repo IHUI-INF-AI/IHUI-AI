@@ -156,6 +156,13 @@ function Test-ServiceTransitioning([string]$Name) {
   } catch { return $false }
 }
 
+function Test-ScheduledTaskNotRunning([string]$Name) {
+  try {
+    $state = [string](Get-ScheduledTask -TaskName $Name -ErrorAction Stop).State
+    return ($state -notin @('Running', 'Queued', 'Unknown'))
+  } catch { return $false }
+}
+
 function Invoke-EdgeFrontWatch([int64]$nowTs) {
   if ($SkipEdgeProbe) { return $false }
   $key = '__edge__'
@@ -487,6 +494,10 @@ while ($true) {
         continue
       }
       $streak = $fail + 1
+      if (Test-ScheduledTaskNotRunning $task) {
+        Write-GuardLog ("连接器 " + $task + " 计划任务未运行且 /ready=" + $r.Code + "，跳过观察阈值立即处理")
+        $streak = $FailThreshold
+      }
       if ($streak -lt $FailThreshold) {
         if ($fail -eq 0) {
           Write-GuardLog ("连接器 " + $task + " /ready=" + $r.Code + " 连续异常 1/" + $FailThreshold + "，快速看门观察中")
