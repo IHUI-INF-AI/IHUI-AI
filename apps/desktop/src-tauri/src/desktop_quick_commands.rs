@@ -688,6 +688,29 @@ fn parse_shortcut_alias(s: &str) -> Option<QuickCommand> {
         "新建" | "new" => return Some(hotkey_command(&["Ctrl", "N"])),
         "查找" | "find" => return Some(hotkey_command(&["Ctrl", "F"])),
         "打印" | "print" => return Some(hotkey_command(&["Ctrl", "P"])),
+        "刷新" | "刷新页面" | "重新加载" | "refresh" | "reload" => {
+            return Some(QuickCommand::PressKey {
+                key: "F5".to_string(),
+            })
+        }
+        "全屏" | "退出全屏" | "切换全屏" | "fullscreen" => {
+            return Some(QuickCommand::PressKey {
+                key: "F11".to_string(),
+            })
+        }
+        "放大" | "放大页面" | "zoom in" => return Some(hotkey_command(&["Ctrl", "="])),
+        "缩小" | "缩小页面" | "zoom out" => return Some(hotkey_command(&["Ctrl", "-"])),
+        "默认大小" | "恢复默认大小" | "原始大小" | "实际大小" | "zoom reset" => {
+            return Some(hotkey_command(&["Ctrl", "0"]))
+        }
+        "后退" | "返回上一页" | "go back" => return Some(hotkey_command(&["Alt", "Left"])),
+        "前进" | "前进一页" | "go forward" => return Some(hotkey_command(&["Alt", "Right"])),
+        "下一个标签页" | "下一个标签" | "下一标签页" | "next tab" => {
+            return Some(hotkey_command(&["Ctrl", "Tab"]))
+        }
+        "上一个标签页" | "上一个标签" | "上一标签页" | "previous tab" => {
+            return Some(hotkey_command(&["Ctrl", "Shift", "Tab"]))
+        }
         _ => {}
     }
     let key = match lower.as_str() {
@@ -696,6 +719,10 @@ fn parse_shortcut_alias(s: &str) -> Option<QuickCommand> {
         "空格" | "空格键" | "space" => "Space",
         "退格" | "退格键" | "backspace" => "Backspace",
         "制表符" | "tab" => "Tab",
+        "上一页" | "向上翻页" | "往上翻一页" | "往前翻一页" | "page up" | "pgup" => "PageUp",
+        "下一页" | "向下翻页" | "往下翻一页" | "往后翻一页" | "page down" | "pgdn" => "PageDown",
+        "回到顶部" | "到顶部" | "滚到顶部" | "去顶部" | "顶部" | "top" => "Home",
+        "回到底部" | "到底部" | "滚到底部" | "去底部" | "底部" | "bottom" => "End",
         _ => return None,
     };
     Some(QuickCommand::PressKey {
@@ -1450,6 +1477,100 @@ mod tests {
     }
 
     #[test]
+    fn parses_navigation_zoom_and_tab_aliases() {
+        assert_eq!(
+            parse("上一页").unwrap(),
+            QuickCommand::PressKey {
+                key: "PageUp".to_string()
+            }
+        );
+        assert_eq!(
+            parse("向下翻页").unwrap(),
+            QuickCommand::PressKey {
+                key: "PageDown".to_string()
+            }
+        );
+        assert_eq!(
+            parse("回到顶部").unwrap(),
+            QuickCommand::PressKey {
+                key: "Home".to_string()
+            }
+        );
+        assert_eq!(
+            parse("到底部").unwrap(),
+            QuickCommand::PressKey {
+                key: "End".to_string()
+            }
+        );
+        assert_eq!(
+            parse("刷新").unwrap(),
+            QuickCommand::PressKey {
+                key: "F5".to_string()
+            }
+        );
+        assert_eq!(
+            parse("退出全屏").unwrap(),
+            QuickCommand::PressKey {
+                key: "F11".to_string()
+            }
+        );
+        assert_eq!(
+            parse("放大页面").unwrap(),
+            QuickCommand::Hotkey {
+                keys: vec!["Ctrl".to_string(), "=".to_string()]
+            }
+        );
+        assert_eq!(
+            parse("缩小").unwrap(),
+            QuickCommand::Hotkey {
+                keys: vec!["Ctrl".to_string(), "-".to_string()]
+            }
+        );
+        assert_eq!(
+            parse("恢复默认大小").unwrap(),
+            QuickCommand::Hotkey {
+                keys: vec!["Ctrl".to_string(), "0".to_string()]
+            }
+        );
+        assert_eq!(
+            parse("返回上一页").unwrap(),
+            QuickCommand::Hotkey {
+                keys: vec!["Alt".to_string(), "Left".to_string()]
+            }
+        );
+        assert_eq!(
+            parse("上一个标签页").unwrap(),
+            QuickCommand::Hotkey {
+                keys: vec![
+                    "Ctrl".to_string(),
+                    "Shift".to_string(),
+                    "Tab".to_string()
+                ]
+            }
+        );
+        // 交给 desktop_computer 的键名都能被真实按键解析器识别。
+        for cmd in [
+            parse("上一页").unwrap(),
+            parse("向下翻页").unwrap(),
+            parse("回到顶部").unwrap(),
+            parse("到底部").unwrap(),
+            parse("刷新").unwrap(),
+            parse("全屏").unwrap(),
+            parse("放大").unwrap(),
+            parse("缩小").unwrap(),
+            parse("恢复默认大小").unwrap(),
+            parse("后退").unwrap(),
+            parse("前进").unwrap(),
+            parse("下一个标签页").unwrap(),
+            parse("上一个标签页").unwrap(),
+        ] {
+            assert!(cmd.to_desktop_action().is_some(), "{cmd:?} 应映射到既有桌面动作");
+        }
+        assert!(parse_chain("回到顶部，然后向下翻页").is_some());
+        assert_eq!(parse("恢复所有设置"), None);
+    }
+
+    #[test]
     fn parses_window_controls_and_stop() {
         assert_eq!(parse("关掉当前窗口").unwrap(), QuickCommand::CloseWindow);
         assert_eq!(parse("最小化").unwrap(), QuickCommand::MinimizeWindow);
@@ -1506,6 +1627,19 @@ mod tests {
             ("按 Ctrl+A", "keyboard_hotkey"),
             ("按回车", "keyboard_press"),
             ("回车", "keyboard_press"),
+            ("上一页", "keyboard_press"),
+            ("向下翻页", "keyboard_press"),
+            ("回到顶部", "keyboard_press"),
+            ("到底部", "keyboard_press"),
+            ("刷新", "keyboard_press"),
+            ("全屏", "keyboard_press"),
+            ("放大", "keyboard_hotkey"),
+            ("缩小", "keyboard_hotkey"),
+            ("恢复默认大小", "keyboard_hotkey"),
+            ("后退", "keyboard_hotkey"),
+            ("前进", "keyboard_hotkey"),
+            ("下一个标签页", "keyboard_hotkey"),
+            ("上一个标签页", "keyboard_hotkey"),
             ("关闭窗口", "close_window"),
             ("最小化", "minimize_window"),
             ("最大化", "maximize_window"),

@@ -162,7 +162,7 @@ desktop_computer 安全内核
 
 `desktop_quick_commands.rs` 是 Skydive 类「先本地动手、解析不了再问模型」的确定层;`desktop_uia.rs` 用 Windows UI Automation 读取前台窗口控件树。
 
-- **支持**:截图(可指定屏幕)、上下左右滚动(可带行数/一屏)、点第 N 个/双击第 N 个、按标签点击、输入文本、写剪贴板(「把“…”复制到剪贴板」)、常用编辑快捷键别名(复制/粘贴/剪切/全选/撤销/重做/保存/新建/查找/打印/回车/取消/空格/退格/制表符)、组合键/单键、打开应用、关闭/最小化/最大化窗口、显示桌面、停止。
+- **支持**:截图(可指定屏幕)、上下左右滚动(可带行数/一屏)、翻页与首尾导航(上一页/下一页/回到顶部/到底部)、刷新/全屏/缩放/前进后退/标签切换、点第 N 个/双击第 N 个、按标签点击、输入文本、写剪贴板(「把“…”复制到剪贴板」)、常用编辑快捷键别名(复制/粘贴/剪切/全选/撤销/重做/保存/新建/查找/打印/回车/取消/空格/退格/制表符)、组合键/单键、打开应用、关闭/最小化/最大化窗口、显示桌面、停止。
 - **唤醒词与前缀**:剥离「小汇/智汇/ihui/嘿/请/帮我」等口头前缀与句末标点。
 - **本地执行**:`desktop_quick_command_execute(text)` 解析后零模型调用交给 `desktop_computer::execute_quick_action` → `execute_action` 全量安全门(总开关/四档模式/急停/接管/危险确认/物理接管/重复守卫/时间线);「停」直接触发急停。未匹配返回 `matched:false` 交回模型,不执行任何副作用。
 - **桌面动作**:在网页十动作与四个会话动作之外新增 7 个本地快捷动作 `launch_app` / `click_index` / `click_label` / `close_window` / `minimize_window` / `maximize_window` / `show_desktop`(只进 `DESKTOP_QUICK_ACTIONS`,不改变 `COMPUTER_ACTIONS` 十动作契约)。应用名在解析与执行两端共用 `safe_app_name`(白名单短名称 + `ShellExecuteW open`,拒绝路径/URL/命令分隔符/危险关键词);控件点击经独立 MTA 线程 `IUIAutomation` 读取当前外部前台窗口最多 60 个可点控件,按 `index` 或标签(完全匹配 > 前缀 > 包含,取最短)取包围盒中心再走真实鼠标注入;窗口关闭/最小化/最大化只作用于 `LAST_EXTERNAL_FOREGROUND` 记录的非自身进程前台窗口,避免把 HUD 自己当目标;`close_window` 命中危险确认。
@@ -418,6 +418,16 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **剪贴板写入**:支持「把“…”复制到剪贴板」「将…复制/拷贝到剪贴板」「复制到剪贴板：…」「复制 … 到剪贴板」及英文「copy … to clipboard」「copy to clipboard …」,映射到既有 `clipboard_set`(参数 `content`)。正文去首尾空白/冒号并剥成对引号;空正文或超过 `MAX_TYPE_CHARS` 拒绝;含密码/验证码/发送等危险或敏感关键词时仍按既有解析拒绝、交回模型确认。`desktop_computer.rs` 的 `is_quick_action` 白名单纳入 `clipboard_set`,执行仍走总开关/四档模式/急停/接管/危险确认/隐私守卫/时间线,时间线不记录剪贴板原文;正文含逗号或连接词时 `parse_chain` 走单句兜底,保住整段不拆链。
 - **编辑快捷键别名**:整句精确匹配「复制/拷贝/copy→Ctrl+C、粘贴/贴上/paste→Ctrl+V、剪切/剪下/cut→Ctrl+X、全选/select all→Ctrl+A、撤销/撤回/undo→Ctrl+Z、重做/恢复/redo→Ctrl+Y、保存/save→Ctrl+S、新建/new→Ctrl+N、查找/find→Ctrl+F、打印/print→Ctrl+P」以及「回车/换行/enter/return→Enter、取消/取消键/esc/escape→Esc、空格/空格键/space→Space、退格/退格键/backspace→Backspace、制表符/tab→Tab」,复用既有 `Hotkey`/`PressKey` 映射;「按 Ctrl+A」「按回车」等旧口令保持不变。单个「复制」只走 Ctrl+C,只有明确提到「剪贴板」才写系统剪贴板。
 - **验证**:Rust `desktop_quick_commands` 19 项(新增 `parses_shortcut_aliases_and_clipboard_set`)、`desktop_computer` 39 项、`desktop_hud_window` 10 项、`desktop_privacy` 4 项、`desktop_uia` 4 项合计 76 项通过;动作契约守门 20 项、桌面通道注册表 34/34 通过。本批为本地口令解析与动作白名单扩展,无界面样式变化,未改 HUD/Web 视图。
+
+### 8.29 本地快捷口令支持翻页导航、刷新缩放与标签切换别名(平台独占:Windows 桌面端)
+
+延续 §8.28 的整句快捷键别名,继续把语音/口令里高频的阅读与浏览控制收进本地确定层;仍复用既有 `PressKey`/`Hotkey` → `keyboard_press`/`keyboard_hotkey` 动作与完整安全内核,不新增桌面动作、不新增执行通道,也不改变任何界面样式。
+
+- **翻页与首尾导航**:「上一页 / 向上翻页 / 往上翻一页 / 往前翻一页 / page up / pgup」→ `PageUp`;「下一页 / 向下翻页 / 往下翻一页 / 往后翻一页 / page down / pgdn」→ `PageDown`;「回到顶部 / 到顶部 / 滚到顶部 / 去顶部 / 顶部 / top」→ `Home`;「回到底部 / 到底部 / 滚到底部 / 去底部 / 底部 / bottom」→ `End`。「回到桌面」仍优先命中显示桌面,不受影响。
+- **刷新与全屏**:「刷新 / 刷新页面 / 重新加载 / refresh / reload」→ `F5`;「全屏 / 退出全屏 / 切换全屏 / fullscreen」→ `F11`(同一键由应用自行切换进出全屏)。
+- **缩放**:「放大 / 放大页面 / zoom in」→ `Ctrl+=`;「缩小 / 缩小页面 / zoom out」→ `Ctrl+-`;「默认大小 / 恢复默认大小 / 原始大小 / 实际大小 / zoom reset」→ `Ctrl+0`。避开危险关键词「重置」,不使用「重置缩放」说法。
+- **前进后退与标签切换**:「后退 / 返回上一页 / go back」→ `Alt+Left`;「前进 / 前进一页 / go forward」→ `Alt+Right`;「下一个标签页 / 下一个标签 / 下一标签页 / next tab」→ `Ctrl+Tab`;「上一个标签页 / 上一个标签 / 上一标签页 / previous tab」→ `Ctrl+Shift+Tab`。以上均为整句精确匹配,未命中不吞普通话语,交回模型。
+- **验证**:Rust `desktop_quick_commands` 20 项(新增 `parses_navigation_zoom_and_tab_aliases`,并校验多步链可用)、`desktop_computer` 39 项(补 `PageUp/PageDown/Home/End/F5/F11/=/ -/0` 虚拟键解析断言)、`desktop_hud_window` 10 项、`desktop_privacy` 4 项、`desktop_uia` 4 项合计 77 项通过;动作契约守门 20 项、桌面通道注册表 34/34 通过。本批为本地口令解析扩展,无界面样式变化,未改 HUD/Web 视图。
 
 ## 9. 验证
 

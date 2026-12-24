@@ -3781,6 +3781,15 @@ mod tests {
         assert_eq!(parse_vk("a").unwrap(), (0x41, false));
         assert_eq!(parse_vk("F12").unwrap(), (0x7B, false));
         assert_eq!(parse_vk("Delete").unwrap(), (0x2E, true));
+        assert_eq!(parse_vk("PageUp").unwrap(), (0x21, true));
+        assert_eq!(parse_vk("PageDown").unwrap(), (0x22, true));
+        assert_eq!(parse_vk("Home").unwrap(), (0x24, true));
+        assert_eq!(parse_vk("End").unwrap(), (0x23, true));
+        assert_eq!(parse_vk("F5").unwrap(), (0x74, false));
+        assert_eq!(parse_vk("F11").unwrap(), (0x7A, false));
+        assert_eq!(parse_vk("=").unwrap(), (0xBB, false));
+        assert_eq!(parse_vk("-").unwrap(), (0xBD, false));
+        assert_eq!(parse_vk("0").unwrap(), (0x30, false));
         assert!(parse_vk("NotAKey").is_err());
     }
 
