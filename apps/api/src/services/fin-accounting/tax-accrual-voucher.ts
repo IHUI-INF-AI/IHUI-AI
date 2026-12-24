@@ -1,0 +1,259 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+/**
+ * 税金计提自动制单(2026-12-24 立)。
+ *
+ * 立因:申报任务算出应纳税额后,账上仍要会计手工做一笔"计提税金"凭证
+ * (借 税金及附加/所得税费用,贷 应交税费)。本文件把「申报取数 → 计提入账」
+ * 这最后一公里接上,与发票/工资自动制单同型:
+ *
+ *   · 只落草稿(post=false),不自动过账——过账仍走账套的复核闸与结账期约束;
+ *   · 幂等:同一申报任务只有一张计提凭证(sourceRef = tax-accrual:<taskId>),重复触发返回原凭证;
+ *   · 只支持科目口径唯一、不会猜错的税种:
+ *       印花税 STAMP    借 5403 税金及附加 / 贷 222110 应交税费—印花税
+ *       企业所得税 CIT  借 5701 所得税费用 / 贷 222111 应交税费—企业所得税
+ *     附加税(城建/教育/地方教育按纳税人所在地 7/5/1 与 3/2 分摊,不猜)、
+ *     增值税(价外税,月末转出未交增值税另有结账流程)、个税(工资自动制单已贷 222112)
+ *     等一律不在这里生成,避免重复或错分。
+ *   · 期间归属:按月/季/年任务取「所属期最后一个月」作为计提月(如 2026-Q1 → 2026-03,
+ *     2025 年度 → 2025-12),凭证日期取该月最后一天;
+ *   · 只在任务状态为 computed/drafted/submitted/accepted 且应纳税额 > 0 时生成;
+ *     已结账期间由 createVoucher 拒绝,调用方拿到明确错误而不是硬写。
+ */
+
+import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { and, eq, isNull } from 'drizzle-orm'
+
+import { db } from '../../db/index.js'
+import { finFilingTask, finVoucher } from '@ihui/database'
+import { AppError } from '../../errors/AppError.js'
+import { fromCents, toCents } from './money.js'
+import { assertPeriod, lastDayOf } from './period.js'
+import { periodLastMonth } from './tax-period.js'
+import { createVoucher } from './voucher-service.js'
+
+const ACCRUAL_RULES: Record<string, { label: string; debit: string; credit: string }> = {
+  STAMP: { label: '印花税', debit: '5403', credit: '222110' },
+  CIT: { label: '企业所得税', debit: '5701', credit: '222111' },
+}
+
+const ELIGIBLE_STATUSES: ReadonlySet<string> = new Set([
+  'computed',
+  'drafted',
+  'submitted',
+  'accepted',
+])
+
+export interface TaxAccrualTaskLike {
+  id: string
+  taxType: string
+  period: string
+  status: string
+  taxAmount: string | null
+}
+
+export interface TaxAccrualDraftLine {
+  accountCode: string
+  direction: 'debit' | 'credit'
+  amount: string
+  summary: string
+  aux: Record<string, string>
+}
+
+export interface TaxAccrualDraft {
+  taxType: string
+  taxLabel: string
+  voucherPeriod: string
+  voucherDate: string
+  amount: string
+  summary: string
+  lines: TaxAccrualDraftLine[]
+}
+
+export interface TaxAccrualVoucherResult {
+  created: boolean
+  voucherId: string
+  voucherNo: string
+  period: string
+  totalDebit: string
+  totalCredit: string
+  lineCount: number
+  taxType: string
+  taskId: string
+}
+
+export function taxAccrualSourceRef(taskId: string): string {
+  return `tax-accrual:${taskId}`
+}
+
+/**
+ * 纯函数:申报任务 → 税金计提草稿凭证。零 IO,单测直接钉口径。
+ * 不支持的税种 / 未算出税额 / 状态未到 / 金额非正一律抛明确错误,不猜不静默跳过。
+ */
+export function buildTaxAccrualDraft(task: TaxAccrualTaskLike): TaxAccrualDraft {
+  const rule = ACCRUAL_RULES[task.taxType]
+  if (!rule) {
+    throw new AppError(
+      `${task.taxType} 暂不支持自动计提税金(仅印花税、企业所得税有确定科目口径)`,
+      409,
+      'TAX_ACCRUAL_UNSUPPORTED',
+    )
+  }
+  if (!ELIGIBLE_STATUSES.has(task.status)) {
+    throw new AppError(
+      `申报任务状态为 ${task.status},尚未算出应纳税额,不能计提`,
+      409,
+      'TAX_ACCRUAL_TASK_NOT_READY',
+    )
+  }
+  const cents = toCents(task.taxAmount, '应纳税额')
+  if (cents <= 0) {
+    throw new AppError('应纳税额为 0(或未填),无需计提税金', 409, 'TAX_ACCRUAL_AMOUNT_EMPTY')
+  }
+  const voucherPeriod = periodLastMonth(task.period)
+  assertPeriod(voucherPeriod, 'voucherPeriod')
+  const amount = fromCents(cents)
+  const voucherDate = `${voucherPeriod}-${lastDayOf(voucherPeriod)}`
+  const summary = `${voucherPeriod} 计提${rule.label}(所属期 ${task.period})`
+  const aux: Record<string, string> = {
+    source: 'tax-accrual',
+    taskId: task.id,
+    taxType: task.taxType,
+    taskPeriod: task.period,
+  }
+  return {
+    taxType: task.taxType,
+    taxLabel: rule.label,
+    voucherPeriod,
+    voucherDate,
+    amount,
+    summary,
+    lines: [
+      { accountCode: rule.debit, direction: 'debit', amount, summary, aux },
+      { accountCode: rule.credit, direction: 'credit', amount, summary, aux },
+    ],
+  }
+}
+
+async function findAccrualVoucher(ledgerId: string, sourceRef: string) {
+  const [row] = await db
+    .select({
+      id: finVoucher.id,
+      voucherNo: finVoucher.voucherNo,
+      period: finVoucher.period,
+      totalDebit: finVoucher.totalDebit,
+      totalCredit: finVoucher.totalCredit,
+    })
+    .from(finVoucher)
+    .where(
+      and(
+        eq(finVoucher.ledgerId, ledgerId),
+        eq(finVoucher.sourceRef, sourceRef),
+        isNull(finVoucher.deletedAt),
+      ),
+    )
+    .limit(1)
+  return row ?? null
+}
+
+function toResult(
+  created: boolean,
+  row: { id: string; voucherNo: string; period: string; totalDebit: string; totalCredit: string },
+  task: { id: string; taxType: string },
+  lineCount: number,
+): TaxAccrualVoucherResult {
+  return {
+    created,
+    voucherId: row.id,
+    voucherNo: row.voucherNo,
+    period: row.period,
+    totalDebit: row.totalDebit,
+    totalCredit: row.totalCredit,
+    lineCount,
+    taxType: task.taxType,
+    taskId: task.id,
+  }
+}
+
+/**
+ * 为指定账套里的某条申报任务生成税金计提草稿凭证。幂等:
+ * 已有同任务计提凭证直接返回(created=false),不重复入账。
+ */
+export async function autoVoucherForFilingTaskAccrual(
+  ledgerId: string,
+  taskId: string,
+  userId?: string | null,
+): Promise<TaxAccrualVoucherResult> {
+  const [task] = await db
+    .select({
+      id: finFilingTask.id,
+      ledgerId: finFilingTask.ledgerId,
+      taxType: finFilingTask.taxType,
+      period: finFilingTask.period,
+      status: finFilingTask.status,
+      taxAmount: finFilingTask.taxAmount,
+    })
+    .from(finFilingTask)
+    .where(eq(finFilingTask.id, taskId))
+  if (!task) throw new AppError('申报任务不存在', 404, 'FIN_FILING_TASK_NOT_FOUND')
+  if (task.ledgerId !== ledgerId) {
+    throw new AppError(
+      '该申报任务未绑定到此账套,不能在当前账套计提(先给客户绑定账套或重选任务)',
+      409,
+      'TAX_ACCRUAL_LEDGER_MISMATCH',
+    )
+  }
+
+  const sourceRef = taxAccrualSourceRef(task.id)
+  const existing = await findAccrualVoucher(ledgerId, sourceRef)
+  if (existing) return toResult(false, existing, task, 0)
+
+  const draft = buildTaxAccrualDraft(task)
+  try {
+    const voucher = await createVoucher(
+      ledgerId,
+      {
+        period: draft.voucherPeriod,
+        voucherDate: draft.voucherDate,
+        summary: draft.summary,
+        source: 'auto',
+        sourceRef,
+        post: false,
+        lines: draft.lines,
+      },
+      userId ?? null,
+    )
+    return toResult(true, voucher, task, draft.lines.length)
+  } catch (err) {
+    // 并发双击:另一路已把同任务计提凭证落下 → 返回那张,不报错也不重造
+    const again = await findAccrualVoucher(ledgerId, sourceRef)
+    if (again) return toResult(false, again, task, 0)
+    throw err
+  }
+}
+
+/**
+ * 申报取数后的挂接入口:不因计提失败回滚取数结果。
+ * 返回 null 表示该任务无需计提(税种不支持/零税额/状态未到);其余失败写入 warning。
+ */
+export async function tryAccrualAfterDerive(
+  task: TaxAccrualTaskLike & { ledgerId: string | null },
+  userId?: string | null,
+): Promise<{ voucher: TaxAccrualVoucherResult | null; warning: string | null }> {
+  if (!task.ledgerId) return { voucher: null, warning: null }
+  try {
+    const voucher = await autoVoucherForFilingTaskAccrual(task.ledgerId, task.id, userId ?? null)
+    return { voucher, warning: null }
+  } catch (err) {
+    if (
+      err instanceof AppError &&
+      (err.errorCode === 'TAX_ACCRUAL_UNSUPPORTED' ||
+        err.errorCode === 'TAX_ACCRUAL_AMOUNT_EMPTY' ||
+        err.errorCode === 'TAX_ACCRUAL_TASK_NOT_READY')
+    ) {
+      return { voucher: null, warning: null }
+    }
+    return { voucher: null, warning: `税金计提凭证未生成:${errorMessage(err)}` }
+  }
+}
