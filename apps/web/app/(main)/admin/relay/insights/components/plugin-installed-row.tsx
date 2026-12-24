@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { Button, NativeSelect } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError } from '@ihui/shared/utils'
@@ -48,6 +49,7 @@ export function PluginInstalledRow({
   onUpdate,
   onUninstall,
 }: PluginInstalledRowProps) {
+  const t = useTranslations('admin.pluginInstalledRow')
   const [editing, setEditing] = React.useState(false)
   const [draft, setDraft] = React.useState(() => JSON.stringify(item.options ?? {}, null, 2))
   const [err, setErr] = React.useState('')
@@ -138,11 +140,11 @@ export function PluginInstalledRow({
     try {
       parsed = JSON.parse(draft)
     } catch {
-      setErr('options 不是合法 JSON')
+      setErr(t('invalidJson'))
       return
     }
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      setErr('options 必须是 JSON 对象')
+      setErr(t('mustObject'))
       return
     }
     const ok = await onSaveOptions(item.name, parsed as Record<string, unknown>)
@@ -156,7 +158,7 @@ export function PluginInstalledRow({
           <div className="flex flex-wrap items-center gap-1.5 text-label font-medium">
             <span>{item.name}</span>
             <span className="rounded bg-muted px-1.5 py-0.5 text-caption text-muted-foreground">
-              {item.enabled ? '已启用' : '已停用'}
+              {item.enabled ? t('enabled') : t('disabled')}
             </span>
           </div>
           <code className="text-caption text-muted-foreground">{item.path}</code>
@@ -168,7 +170,7 @@ export function PluginInstalledRow({
             onClick={() => void onToggle(item.name, !item.enabled)}
             disabled={busy === `toggle:${item.name}`}
           >
-            {busy === `toggle:${item.name}` ? '保存中…' : item.enabled ? '停用' : '启用'}
+            {busy === `toggle:${item.name}` ? t('saving') : item.enabled ? t('disable') : t('enable')}
           </Button>
           <Button
             size="sm"
@@ -181,7 +183,7 @@ export function PluginInstalledRow({
               setEditing((v) => !v)
             }}
           >
-            {editing ? '收起配置' : '配置'}
+            {editing ? t('collapse') : t('configure')}
           </Button>
           {item.source ? (
             <Button
@@ -190,7 +192,7 @@ export function PluginInstalledRow({
               onClick={() => void onUpdate(item.name)}
               disabled={busy === `update:${item.name}`}
             >
-              {busy === `update:${item.name}` ? '更新中…' : '更新'}
+              {busy === `update:${item.name}` ? t('updating') : t('update')}
             </Button>
           ) : null}
           <Button
@@ -199,7 +201,7 @@ export function PluginInstalledRow({
             onClick={() => void onUninstall(item.name)}
             disabled={busy === `uninstall:${item.name}`}
           >
-            {busy === `uninstall:${item.name}` ? '卸载中…' : '卸载'}
+            {busy === `uninstall:${item.name}` ? t('uninstalling') : t('uninstall')}
           </Button>
         </div>
       </div>
@@ -208,21 +210,20 @@ export function PluginInstalledRow({
           {presets.length > 0 ? (
             <div className="space-y-1">
               <div className="text-caption text-muted-foreground">
-                内置提示词预设（选一套自动填入 system_prompt、preset_id 并启用；mode / agents
-                等可在下方 JSON 里继续改）
+                {t('presetHelp')}
               </div>
               <NativeSelect
                 value={presetId}
                 disabled={presetBusy}
-                aria-label={`${item.name} 提示词预设`}
+                aria-label={t('presetAria', { name: item.name })}
                 onChange={(e) => void choosePreset(e.target.value)}
               >
-                <option value="">手动填写（不使用预设）</option>
+                <option value="">{t('manualOption')}</option>
                 {presetGroups.map(([group, list]) => (
                   <optgroup key={group} label={group}>
                     {list.map((preset) => (
                       <option key={preset.id} value={preset.id}>
-                        {preset.name}（{preset.chars} 字）
+                        {t('presetOption', { name: preset.name, chars: preset.chars })}
                       </option>
                     ))}
                   </optgroup>
@@ -230,7 +231,7 @@ export function PluginInstalledRow({
               </NativeSelect>
             </div>
           ) : presetsLoading ? (
-            <p className="text-caption text-muted-foreground">正在读取插件内置提示词预设…</p>
+            <p className="text-caption text-muted-foreground">{t('loadingPresets')}</p>
           ) : null}
           <textarea
             rows={4}
@@ -247,10 +248,10 @@ export function PluginInstalledRow({
               onClick={() => void save()}
               disabled={busy === `options:${item.name}`}
             >
-              {busy === `options:${item.name}` ? '保存中…' : '保存配置'}
+              {busy === `options:${item.name}` ? t('saving') : t('saveConfig')}
             </Button>
             <span className="text-caption text-muted-foreground">
-              保存后经中间件 ctx.options 下发
+              {t('saveHint')}
             </span>
           </div>
         </div>

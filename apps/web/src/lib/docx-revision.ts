@@ -239,6 +239,18 @@ export interface DocxPageMargins {
   readonly left: number
 }
 
+/** 页码编号格式，对应 Word 的 w:fmt。 */
+export type DocxPageNumberFormat =
+  'decimal' | 'upperRoman' | 'lowerRoman' | 'upperLetter' | 'lowerLetter'
+
+const DOCX_PAGE_NUMBER_FORMATS: readonly DocxPageNumberFormat[] = [
+  'decimal',
+  'upperRoman',
+  'lowerRoman',
+  'upperLetter',
+  'lowerLetter',
+]
+
 /** 文档页面设置与页眉页脚；custom 表示保留原文档自定义值。 */
 export interface DocxPageLayout {
   readonly paper: DocxPaperSize | 'custom'
@@ -254,6 +266,16 @@ export interface DocxPageLayout {
   readonly footer: string
   /** 页脚是否追加自动页码域。 */
   readonly pageNumber: boolean
+  /** 页码编号格式；默认阿拉伯数字。 */
+  readonly pageNumberFormat: DocxPageNumberFormat
+  /** 起始页码；null 表示沿用文档默认。 */
+  readonly pageNumberStart: number | null
+  /** 首页是否使用独立的页眉页脚。 */
+  readonly differentFirstPage: boolean
+  /** 首页页眉文字。 */
+  readonly firstHeader: string
+  /** 首页页脚文字。 */
+  readonly firstFooter: string
   /** 页眉居中斜向文字水印；空字符串表示无水印。 */
   readonly watermark: string
   /** 正文分栏数；默认单栏。 */
@@ -274,6 +296,16 @@ export interface DocxPageLayoutPatch {
   readonly header?: string
   readonly footer?: string
   readonly pageNumber?: boolean
+  /** 页码编号格式；默认阿拉伯数字。 */
+  readonly pageNumberFormat?: DocxPageNumberFormat
+  /** 起始页码；传 null 恢复默认。 */
+  readonly pageNumberStart?: number | null
+  /** 首页是否使用独立的页眉页脚。 */
+  readonly differentFirstPage?: boolean
+  /** 首页页眉文字；空字符串表示留空。 */
+  readonly firstHeader?: string
+  /** 首页页脚文字；空字符串表示留空。 */
+  readonly firstFooter?: string
   readonly watermark?: string
   readonly columns?: DocxPageColumns
 }
@@ -3071,6 +3103,11 @@ const EMPTY_DOCX_PAGE_LAYOUT: DocxPageLayout = {
   header: '',
   footer: '',
   pageNumber: false,
+  pageNumberFormat: 'decimal',
+  pageNumberStart: null,
+  differentFirstPage: false,
+  firstHeader: '',
+  firstFooter: '',
   watermark: '',
   columns: 1,
 }
@@ -3279,13 +3316,31 @@ async function readDocxPageLayout(zip: JSZip, xml: string): Promise<DocxPageLayo
       // 关系文件损坏时仍展示页面设置，页眉页脚为空。
     }
   }
+  const pgNumTypeTag = /<w:pgNumType\b[^>]*\/?>/.exec(sect)?.[0] ?? ''
+  const rawPageNumberFormat = xmlAttr(pgNumTypeTag, 'w:fmt') ?? ''
+  const pageNumberFormat: DocxPageNumberFormat = DOCX_PAGE_NUMBER_FORMATS.includes(
+    rawPageNumberFormat as DocxPageNumberFormat,
+  )
+    ? (rawPageNumberFormat as DocxPageNumberFormat)
+    : 'decimal'
+  const rawPageNumberStart = Number(xmlAttr(pgNumTypeTag, 'w:start') ?? '')
+  const pageNumberStart =
+    Number.isInteger(rawPageNumberStart) && rawPageNumberStart >= 1 && rawPageNumberStart <= 9999
+      ? rawPageNumberStart
+      : null
   const headerRef = docxReferenceTag(sect, 'header')
   const footerRef = docxReferenceTag(sect, 'footer')
   const headerRid = headerRef ? xmlAttr(headerRef, 'r:id') : undefined
   const footerRid = footerRef ? xmlAttr(footerRef, 'r:id') : undefined
-  const [headerPart, footerPart] = await Promise.all([
+  const firstHeaderRef = docxReferenceTag(sect, 'header', 'first')
+  const firstFooterRef = docxReferenceTag(sect, 'footer', 'first')
+  const firstHeaderRid = firstHeaderRef ? xmlAttr(firstHeaderRef, 'r:id') : undefined
+  const firstFooterRid = firstFooterRef ? xmlAttr(firstFooterRef, 'r:id') : undefined
+  const [headerPart, footerPart, firstHeaderPart, firstFooterPart] = await Promise.all([
     readDocxHeaderFooterPart(zip, headerRid, rels, 'header'),
     readDocxHeaderFooterPart(zip, footerRid, rels, 'footer'),
+    readDocxHeaderFooterPart(zip, firstHeaderRid, rels, 'header'),
+    readDocxHeaderFooterPart(zip, firstFooterRid, rels, 'footer'),
   ])
   return {
     paper: paperInfo.paper,
@@ -3297,6 +3352,11 @@ async function readDocxPageLayout(zip: JSZip, xml: string): Promise<DocxPageLayo
     header: headerPart.text,
     footer: footerPart.text,
     pageNumber: footerPart.pageNumber,
+    pageNumberFormat,
+    pageNumberStart,
+    differentFirstPage: /<w:titlePg\b/.test(sect),
+    firstHeader: firstHeaderPart.text,
+    firstFooter: firstFooterPart.text,
     watermark: headerPart.watermark,
     columns: docxColumnsOf(sect),
   }
@@ -3493,14 +3553,27 @@ async function patchDocxPageLayout(
   const hasColumnsChange = patch.columns !== undefined
   const hasBackgroundChange = patch.backgroundColor !== undefined
   const hasPageBordersChange = patch.pageBorders !== undefined
+  const hasPageNumberStyleChange =
+    patch.pageNumberFormat !== undefined || patch.pageNumberStart !== undefined
+  const hasTitlePageChange = patch.differentFirstPage !== undefined
+  const hasFirstHeaderChange = patch.firstHeader !== undefined || hasTitlePageChange
+  const hasFirstFooterChange = patch.firstFooter !== undefined || hasTitlePageChange
   const hasLayoutChange =
     hasPaperChange ||
     hasOrientationChange ||
     hasMarginChange ||
     hasColumnsChange ||
     hasBackgroundChange ||
-    hasPageBordersChange
-  if (!hasHeaderChange && !hasFooterChange && !hasLayoutChange) {
+    hasPageBordersChange ||
+    hasPageNumberStyleChange ||
+    hasTitlePageChange
+  if (
+    !hasHeaderChange &&
+    !hasFooterChange &&
+    !hasLayoutChange &&
+    !hasFirstHeaderChange &&
+    !hasFirstFooterChange
+  ) {
     return { bytes: null }
   }
   if (patch.margins !== undefined) {
@@ -3550,6 +3623,22 @@ async function patchDocxPageLayout(
     }
   }
 
+  if (
+    patch.pageNumberFormat !== undefined &&
+    !DOCX_PAGE_NUMBER_FORMATS.includes(patch.pageNumberFormat)
+  ) {
+    return { bytes: null, reason: 'xml-failed' }
+  }
+  if (
+    patch.pageNumberStart !== undefined &&
+    patch.pageNumberStart !== null &&
+    (!Number.isInteger(patch.pageNumberStart) ||
+      patch.pageNumberStart < 1 ||
+      patch.pageNumberStart > 9999)
+  ) {
+    return { bytes: null, reason: 'xml-failed' }
+  }
+
   const originalRelsXml = await loadDocumentRelationships(zip)
   let relsXml = originalRelsXml
   const typesEntry = zip.file('[Content_Types].xml')
@@ -3573,8 +3662,24 @@ async function patchDocxPageLayout(
     const entry = zip.file(normalizeDocxMediaTarget(target))
     return entry ? entry.async('string') : undefined
   }
+  const originalSectXml = sects.at(-1)?.xml ?? ''
+  const originalDifferentFirstPage = /<w:titlePg\b/.test(originalSectXml)
+  const nextDifferentFirstPage = patch.differentFirstPage ?? originalDifferentFirstPage
+  const firstHeaderDefaultRef = docxReferenceTag(originalSectXml, 'header', 'first')
+  const firstFooterDefaultRef = docxReferenceTag(originalSectXml, 'footer', 'first')
+  let firstHeaderRid = firstHeaderDefaultRef ? xmlAttr(firstHeaderDefaultRef, 'r:id') : undefined
+  let firstFooterRid = firstFooterDefaultRef ? xmlAttr(firstFooterDefaultRef, 'r:id') : undefined
   const existingHeaderXml = hasHeaderChange ? await existingPartXml(headerRid, 'header') : undefined
   const existingFooterXml = hasFooterChange ? await existingPartXml(footerRid, 'footer') : undefined
+  const anyFirstPageChange = hasFirstHeaderChange || hasFirstFooterChange
+  const existingFirstHeaderXml =
+    anyFirstPageChange && nextDifferentFirstPage
+      ? await existingPartXml(firstHeaderRid, 'header')
+      : undefined
+  const existingFirstFooterXml =
+    anyFirstPageChange && nextDifferentFirstPage
+      ? await existingPartXml(firstFooterRid, 'footer')
+      : undefined
 
   const ensureRelationship = (
     kind: 'header' | 'footer',
@@ -3654,6 +3759,54 @@ async function patchDocxPageLayout(
       if (target) zip.remove(normalizeDocxMediaTarget(target))
       relsXml = relsXml.replace(new RegExp(`<Relationship\\b[^>]*Id="${footerRid}"[^>]*/>`, ''), '')
       footerRid = undefined
+    }
+  }
+
+  const removePartRelationship = (rid: string | undefined, keepRid: string | undefined): void => {
+    if (!rid || rid === keepRid) return
+    const relation = new RegExp(`<Relationship\\b[^>]*Id="${rid}"[^>]*>`).exec(relsXml)
+    const target = relation ? xmlAttr(relation[0], 'Target') : undefined
+    if (target) zip.remove(normalizeDocxMediaTarget(target))
+    relsXml = relsXml.replace(new RegExp(`<Relationship\\b[^>]*Id="${rid}"[^>]*/>`, ''), '')
+  }
+
+  if (hasFirstHeaderChange || hasFirstFooterChange) {
+    if (nextDifferentFirstPage) {
+      const firstHeaderText =
+        patch.firstHeader !== undefined
+          ? patch.firstHeader.trim()
+          : docxHeaderFooterText(existingFirstHeaderXml ?? '')
+      const ensuredHeader = ensureRelationship('header', firstHeaderRid)
+      firstHeaderRid = ensuredHeader.rid
+      zip.file(
+        ensuredHeader.path,
+        rewriteHeaderFooterPartXml(
+          ensuredHeader.created ? undefined : existingFirstHeaderXml,
+          'header',
+          firstHeaderText,
+          {},
+        ),
+      )
+      const firstFooterText =
+        patch.firstFooter !== undefined
+          ? patch.firstFooter.trim()
+          : docxHeaderFooterText(existingFirstFooterXml ?? '')
+      const ensuredFooter = ensureRelationship('footer', firstFooterRid)
+      firstFooterRid = ensuredFooter.rid
+      zip.file(
+        ensuredFooter.path,
+        rewriteHeaderFooterPartXml(
+          ensuredFooter.created ? undefined : existingFirstFooterXml,
+          'footer',
+          firstFooterText,
+          {},
+        ),
+      )
+    } else {
+      removePartRelationship(firstHeaderRid, headerRid)
+      removePartRelationship(firstFooterRid, footerRid)
+      firstHeaderRid = undefined
+      firstFooterRid = undefined
     }
   }
 
@@ -3761,6 +3914,61 @@ async function patchDocxPageLayout(
         }
       }
 
+      if (hasPageNumberStyleChange) {
+        const existingTag = /<w:pgNumType\b[^>]*\/?>/.exec(inner)?.[0] ?? ''
+        const existingAttrs = /^<w:pgNumType\b([^>]*?)\/?>$/.exec(existingTag)?.[1]?.trim() ?? ''
+        const currentFormatRaw = xmlAttr(existingTag, 'w:fmt') ?? ''
+        const currentFormat = DOCX_PAGE_NUMBER_FORMATS.includes(
+          currentFormatRaw as DocxPageNumberFormat,
+        )
+          ? (currentFormatRaw as DocxPageNumberFormat)
+          : 'decimal'
+        const currentStartRaw = Number(xmlAttr(existingTag, 'w:start') ?? '')
+        const currentStart =
+          Number.isInteger(currentStartRaw) && currentStartRaw >= 1 && currentStartRaw <= 9999
+            ? currentStartRaw
+            : null
+        const nextFormat = patch.pageNumberFormat ?? currentFormat
+        const nextStart = patch.pageNumberStart !== undefined ? patch.pageNumberStart : currentStart
+        let attrs = existingAttrs
+          .replace(/\bw:fmt="[^"]*"/g, '')
+          .replace(/\bw:start="[^"]*"/g, '')
+          .replace(/\s+/g, ' ')
+          .trim()
+        if (nextFormat !== 'decimal') attrs = `${attrs} w:fmt="${nextFormat}"`.trim()
+        if (nextStart !== null) attrs = `${attrs} w:start="${nextStart}"`.trim()
+        if (!attrs) {
+          inner = inner.replace(/<w:pgNumType\b[^>]*\/?>/g, '')
+        } else {
+          inner = insertSectPrElement(inner, 'pgNumType', `<w:pgNumType ${attrs}/>`, [
+            'cols',
+            'formProt',
+            'vAlign',
+            'noEndnote',
+            'titlePg',
+            'textDirection',
+            'bidi',
+            'rtlGutter',
+            'docGrid',
+            'printerSettings',
+          ])
+        }
+      }
+
+      if (hasTitlePageChange) {
+        if (patch.differentFirstPage) {
+          inner = insertSectPrElement(inner, 'titlePg', '<w:titlePg/>', [
+            'textDirection',
+            'bidi',
+            'rtlGutter',
+            'docGrid',
+            'printerSettings',
+          ])
+        } else {
+          inner = inner.replace(/<w:titlePg\b[^>]*\/>|<w:titlePg\b[^>]*>[\s\S]*?<\/w:titlePg>/g, '')
+        }
+      }
+
       if (patch.columns !== undefined) {
         const existingCols = /<w:cols\b[^>]*>/.exec(inner)?.[0] ?? ''
         const space = xmlAttr(existingCols, 'w:space') ?? '425'
@@ -3816,6 +4024,24 @@ async function patchDocxPageLayout(
           inner,
           'footer',
           `<w:footerReference w:type="default" r:id="${footerRid}"/>`,
+        )
+      }
+    }
+    if (hasTitlePageChange) {
+      inner = inner.replace(/<w:headerReference\b[^>]*w:type="first"[^>]*\/>/g, '')
+      inner = inner.replace(/<w:footerReference\b[^>]*w:type="first"[^>]*\/>/g, '')
+      if (nextDifferentFirstPage && firstHeaderRid) {
+        inner = insertSectPrReference(
+          inner,
+          'header',
+          `<w:headerReference w:type="first" r:id="${firstHeaderRid}"/>`,
+        )
+      }
+      if (nextDifferentFirstPage && firstFooterRid) {
+        inner = insertSectPrReference(
+          inner,
+          'footer',
+          `<w:footerReference w:type="first" r:id="${firstFooterRid}"/>`,
         )
       }
     }

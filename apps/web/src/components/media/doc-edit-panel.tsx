@@ -66,6 +66,11 @@ const DEFAULT_PAGE_LAYOUT: DocxPageLayout = {
   header: '',
   footer: '',
   pageNumber: false,
+  pageNumberFormat: 'decimal',
+  pageNumberStart: null,
+  differentFirstPage: false,
+  firstHeader: '',
+  firstFooter: '',
   watermark: '',
   columns: 1,
 }
@@ -1373,6 +1378,11 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
       header?: string
       footer?: string
       pageNumber?: boolean
+      pageNumberFormat?: DocxPageLayout['pageNumberFormat']
+      pageNumberStart?: number | null
+      differentFirstPage?: boolean
+      firstHeader?: string
+      firstFooter?: string
       watermark?: string
       columns?: DocxPageLayout['columns']
       margins?: DocxPageMargins
@@ -1404,6 +1414,21 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     }
     if (pageLayout.pageNumber !== originalPageLayout.pageNumber) {
       patch.pageNumber = pageLayout.pageNumber
+    }
+    if (pageLayout.pageNumberFormat !== originalPageLayout.pageNumberFormat) {
+      patch.pageNumberFormat = pageLayout.pageNumberFormat
+    }
+    if (pageLayout.pageNumberStart !== originalPageLayout.pageNumberStart) {
+      patch.pageNumberStart = pageLayout.pageNumberStart
+    }
+    if (pageLayout.differentFirstPage !== originalPageLayout.differentFirstPage) {
+      patch.differentFirstPage = pageLayout.differentFirstPage
+    }
+    if (pageLayout.firstHeader.trim() !== originalPageLayout.firstHeader.trim()) {
+      patch.firstHeader = pageLayout.firstHeader
+    }
+    if (pageLayout.firstFooter.trim() !== originalPageLayout.firstFooter.trim()) {
+      patch.firstFooter = pageLayout.firstFooter
     }
     if (pageLayout.watermark.trim() !== originalPageLayout.watermark.trim()) {
       patch.watermark = pageLayout.watermark
@@ -1993,7 +2018,94 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                   />
                   {t('footerPageNumber')}
                 </label>
+                {pageLayout.pageNumber ? (
+                  <>
+                    <label className="flex items-center gap-1 text-label text-foreground">
+                      {t('pageNumberFormat')}
+                      <select
+                        value={pageLayout.pageNumberFormat}
+                        onChange={(event) =>
+                          setPageLayout((prev) => ({
+                            ...prev,
+                            pageNumberFormat: event.target
+                              .value as DocxPageLayout['pageNumberFormat'],
+                          }))
+                        }
+                        data-testid="doc-edit-page-number-format"
+                        className="h-8 rounded border border-border bg-background px-1 text-label text-foreground"
+                      >
+                        <option value="decimal">{t('pageNumDecimal')}</option>
+                        <option value="upperRoman">{t('pageNumUpperRoman')}</option>
+                        <option value="lowerRoman">{t('pageNumLowerRoman')}</option>
+                        <option value="upperLetter">{t('pageNumUpperLetter')}</option>
+                        <option value="lowerLetter">{t('pageNumLowerLetter')}</option>
+                      </select>
+                    </label>
+                    <label className="flex items-center gap-1 text-label text-foreground">
+                      {t('pageNumberStart')}
+                      <input
+                        type="number"
+                        min={1}
+                        max={9999}
+                        value={pageLayout.pageNumberStart ?? ''}
+                        placeholder={t('pageNumberStartDefault')}
+                        onChange={(event) => {
+                          const raw = event.target.value.trim()
+                          if (raw === '') {
+                            setPageLayout((prev) => ({ ...prev, pageNumberStart: null }))
+                            return
+                          }
+                          const value = Number(raw)
+                          if (!Number.isInteger(value) || value < 1 || value > 9999) return
+                          setPageLayout((prev) => ({ ...prev, pageNumberStart: value }))
+                        }}
+                        data-testid="doc-edit-page-number-start"
+                        className="h-8 w-20 rounded border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
+                      />
+                    </label>
+                  </>
+                ) : null}
+                <label className="inline-flex h-8 items-center gap-1.5 text-label text-foreground">
+                  <input
+                    type="checkbox"
+                    checked={pageLayout.differentFirstPage}
+                    onChange={(event) =>
+                      setPageLayout((prev) => ({
+                        ...prev,
+                        differentFirstPage: event.target.checked,
+                      }))
+                    }
+                    data-testid="doc-edit-different-first-page"
+                  />
+                  {t('differentFirstPage')}
+                </label>
               </div>
+              {pageLayout.differentFirstPage ? (
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <label className="flex flex-col gap-1 text-size-badge text-muted-foreground">
+                    {t('firstHeader')}
+                    <input
+                      value={pageLayout.firstHeader}
+                      onChange={(event) =>
+                        setPageLayout((prev) => ({ ...prev, firstHeader: event.target.value }))
+                      }
+                      data-testid="doc-edit-first-header"
+                      className="h-8 rounded border border-border bg-background px-2 text-label text-foreground"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1 text-size-badge text-muted-foreground">
+                    {t('firstFooter')}
+                    <input
+                      value={pageLayout.firstFooter}
+                      onChange={(event) =>
+                        setPageLayout((prev) => ({ ...prev, firstFooter: event.target.value }))
+                      }
+                      data-testid="doc-edit-first-footer"
+                      className="h-8 rounded border border-border bg-background px-2 text-label text-foreground"
+                    />
+                  </label>
+                </div>
+              ) : null}
               <p className="mt-2 text-size-badge text-muted-foreground">{t('pageHint')}</p>
             </div>
             {tables.length > 0 ? (

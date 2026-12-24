@@ -11,6 +11,7 @@ import { useTranslations } from 'next-intl'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { PageIndexSwitcher } from '@/components/common/page-index-switcher'
 import { matchesKeywordQuery } from '@/lib/company-search'
+import { scoreFunctionMatch } from '@/lib/search-functions'
 import {
   ALL_EXTRA_FEATURE_GROUPS,
   DOMAIN_HUB_GROUPS,
@@ -121,9 +122,7 @@ export default function AllFeaturesPage() {
         })
         return { ...item, children: children.length > 0 ? children : undefined }
       })
-      out.push(
-        g.suffixKey ? { ...g, items } : { label: g.label, labelText: g.labelText, items },
-      )
+      out.push(g.suffixKey ? { ...g, items } : { label: g.label, labelText: g.labelText, items })
     }
     return out
   }, [filterNav])
@@ -140,13 +139,10 @@ export default function AllFeaturesPage() {
         const groupLabel = g.labelText ?? t(g.label)
         // 输入分组名(如「教育」「AI 域」)时整组展示,不必先猜中某个条目名。
         if (hit(groupLabel)) return g
-        // 条目匹配把分组名也算进搜索文本:输入「教育 证书」这类"域 + 功能"组合词时,
-        // 不必要求条目名里同时出现域名称。
+        // 条目匹配与 /search、顶栏命令面板共用 scoreFunctionMatch 同一口径：
+        // 多关键词全部命中、且把分组名与条目名/路径放在同一匹配面里。
         const matches = (item: NavItem) =>
-          matchesKeywordQuery(
-            [groupLabel, item.dynamicLabel ?? t(item.labelKey), item.href],
-            q,
-          )
+          scoreFunctionMatch(item, q, item.dynamicLabel ?? t(item.labelKey), groupLabel) > 0
         return {
           ...g,
           items: g.items
