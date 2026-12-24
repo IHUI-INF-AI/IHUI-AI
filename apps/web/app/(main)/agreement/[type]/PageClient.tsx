@@ -152,7 +152,7 @@ export default function AgreementTypePage() {
                         ? 'text-heading font-semibold'
                         : block.level === 2
                           ? 'text-title font-semibold'
-                          : 'text-body font-semibold'
+                          : 'section-title-sm'
                     }
                   >
                     {block.text}

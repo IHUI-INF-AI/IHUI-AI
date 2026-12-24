@@ -200,7 +200,7 @@ export function HealthTracker({
                             </span>
                           ) : null}
                         </div>
-                        <div className="mt-1 text-body font-semibold text-foreground">
+                        <div className="mt-1 section-title-sm text-foreground">
                           {def.text ? (latest.valueText ?? '—') : `${latest.value}${def.unit}`}
                         </div>
                         {m.avg7d !== null ? (

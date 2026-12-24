@@ -160,7 +160,7 @@ export function NewsSubscriptionsDesk() {
           <section aria-label={t('subscriptionDesk.streamsAria')} className="space-y-2.5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div>
-                <h2 className="text-body font-semibold tracking-tight text-foreground">
+                <h2 className="section-title-sm tracking-tight text-foreground">
                   {t('subscriptionDesk.streamsTitle')}
                 </h2>
                 <p className="text-caption text-muted-foreground">

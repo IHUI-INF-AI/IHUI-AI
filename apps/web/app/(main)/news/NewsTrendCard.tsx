@@ -76,7 +76,7 @@ export function NewsTrendCard({ onSelectTopic, compact = false }: Props) {
   return (
     <section aria-label={t('title', { days })} className="rounded-2xl bg-card p-4 shadow-elevation-sm">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <h3 className="inline-flex items-center gap-1.5 text-body font-semibold text-foreground">
+        <h3 className="inline-flex items-center gap-1.5 section-title-sm text-foreground">
           <Activity className="h-4 w-4 text-amber-500" aria-hidden />
           {t('title', { days })}
         </h3>

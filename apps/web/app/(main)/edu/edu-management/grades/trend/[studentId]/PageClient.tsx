@@ -291,7 +291,7 @@ export default function TrendPage() {
         </CardHeader>
         <CardContent>
           {weakness.length === 0 ? (
-            <div className="flex items-center justify-center py-8 text-muted-foreground">
+            <div className="empty-state-center">
               <p className="text-body">{t('emptyData')}</p>
             </div>
           ) : (

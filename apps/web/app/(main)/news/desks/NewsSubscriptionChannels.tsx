@@ -38,7 +38,7 @@ export function NewsSubscriptionChannels({
     <section aria-label="频道订阅流" className="space-y-2.5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <h2 className="text-body font-semibold tracking-tight text-foreground">频道流</h2>
+          <h2 className="section-title-sm tracking-tight text-foreground">频道流</h2>
           <p className="text-caption text-muted-foreground">
             与站内频道条同一份筛选口径，每个频道同时提供普通版与带正文、推荐理由的全文版。
           </p>

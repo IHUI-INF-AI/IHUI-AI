@@ -77,7 +77,7 @@ export default function HospitalPage() {
   return (
     <PageShell className="mx-auto w-full max-w-[1280px]">
       <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <HeartPulse className="h-6 w-6 text-primary" aria-hidden />
           {t('title')}
         </h1>

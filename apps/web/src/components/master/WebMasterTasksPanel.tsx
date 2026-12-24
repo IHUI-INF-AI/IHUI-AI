@@ -513,7 +513,7 @@ export function WebMasterTasksPanel({
               <Card className="space-y-3 p-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <GitBranchPlus className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                  <h2 className="text-body font-semibold">{t('masterTasks.hierarchyTitle')}</h2>
+                  <h2 className="section-title-sm">{t('masterTasks.hierarchyTitle')}</h2>
                   <span className="text-label text-muted-foreground">
                     {t('masterTasks.taskCount', { count: hierarchy.children.length })}
                   </span>

@@ -85,7 +85,7 @@ export function AboutContent(): React.JSX.Element {
           <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
           {t('about.heroBadge')}
         </div>
-        <h1 className="text-display font-bold tracking-tight min-[768px]:text-4xl min-[1024px]:text-6xl">
+        <h1 className="page-title min-[768px]:text-4xl min-[1024px]:text-6xl">
           {t('about.heroTitle')}
         </h1>
         <p className="mx-auto max-w-3xl text-base text-muted-foreground min-[768px]:text-lg">
@@ -99,7 +99,7 @@ export function AboutContent(): React.JSX.Element {
             <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
             {t('about.storyBadge')}
           </div>
-          <h2 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+          <h2 className="page-heading">
             {t('about.storyTitle')}
           </h2>
           <div className="space-y-4 text-body leading-relaxed text-muted-foreground">
@@ -123,7 +123,7 @@ export function AboutContent(): React.JSX.Element {
       </section>
 
       <section className="space-y-5">
-        <h2 className="text-center text-heading font-bold tracking-tight min-[768px]:text-display">
+        <h2 className="text-center page-heading">
           {t('about.platformTitle')}
         </h2>
         <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-2 min-[1024px]:grid-cols-3">
@@ -140,13 +140,13 @@ export function AboutContent(): React.JSX.Element {
 
       <Card>
         <CardContent className="space-y-6 p-4 min-[640px]:p-5">
-          <h2 className="text-center text-heading font-bold tracking-tight min-[768px]:text-display">
+          <h2 className="text-center page-heading">
             {t('about.numbersTitle')}
           </h2>
           <div className="grid grid-cols-1 gap-6 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
             {ABOUT_STATS.map((stat) => (
               <div key={stat.valueKey} className="text-center">
-                <div className="text-display font-bold tracking-tight text-primary min-[768px]:text-4xl min-[1024px]:text-5xl">
+                <div className="page-title text-primary min-[768px]:text-4xl min-[1024px]:text-5xl">
                   {t(stat.valueKey)}
                 </div>
                 <div className="mt-2 text-body text-muted-foreground">{t(stat.descKey)}</div>
@@ -159,7 +159,7 @@ export function AboutContent(): React.JSX.Element {
       <Card>
         <CardContent className="flex flex-col items-center space-y-4 p-4 text-center min-[640px]:p-5">
           <Rocket className="h-10 w-10 text-primary" aria-hidden="true" />
-          <h2 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+          <h2 className="page-heading">
             {t('about.ctaTitle')}
           </h2>
           <p className="max-w-xl text-body text-muted-foreground">{t('about.ctaDesc')}</p>

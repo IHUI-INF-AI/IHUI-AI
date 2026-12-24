@@ -187,7 +187,7 @@ function EntryCard({
           <div className={layout === 'list' ? 'w-full shrink-0 min-[640px]:w-56' : ''}>{cover}</div>
         ) : null}
         <div className="min-w-0 flex-1 space-y-1.5">
-          <h3 className="line-clamp-2 text-body font-semibold">{item.title}</h3>
+          <h3 className="line-clamp-2 section-title-sm">{item.title}</h3>
           {item.summary ? (
             <p className="line-clamp-2 text-label text-muted-foreground">{item.summary}</p>
           ) : null}
@@ -336,7 +336,7 @@ export function SharedAiWorldPage() {
     <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-4" data-testid="ai-world-hero">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-display font-bold tracking-tight">{t('aiWorld.title')}</h1>
+          <h1 className="page-title">{t('aiWorld.title')}</h1>
         </div>
         <Button variant="outline" size="sm" onClick={() => router.push('/news/ai-world/favorites')}>
           <Star className="h-4 w-4" aria-hidden="true" />
@@ -352,7 +352,7 @@ export function SharedAiWorldPage() {
             <Trophy className="h-4 w-4" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <p className="text-body font-semibold">{t('aiWorld.benchmark')}</p>
+            <p className="section-title-sm">{t('aiWorld.benchmark')}</p>
             <p className="mt-0.5 text-label leading-relaxed text-muted-foreground">
               {t('aiWorld.benchmarkHint')}
             </p>

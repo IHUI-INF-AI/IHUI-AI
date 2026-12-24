@@ -15,7 +15,7 @@ export function NewsResetActivityList({ activities }: { activities: NewsResetAct
   if (visible.length === 0) return null
   return (
     <section className="rounded-2xl bg-card px-4 py-3" aria-label={t('resetMonitor.activityAria')}>
-      <h3 className="flex items-center gap-1.5 text-body font-semibold text-foreground">
+      <h3 className="flex items-center gap-1.5 section-title-sm text-foreground">
         <Radio className="h-4 w-4 text-emerald-600" aria-hidden />
         {t('resetMonitor.activityTitle')}
       </h3>

@@ -50,7 +50,7 @@ export function NewsSubscriptionTopics({
     <section aria-label={t('subscriptionTopics.aria')} className="space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-body font-semibold tracking-tight text-foreground">
+          <h2 className="section-title-sm tracking-tight text-foreground">
             {t('subscriptionTopics.title')}
           </h2>
           <p className="text-caption text-muted-foreground">

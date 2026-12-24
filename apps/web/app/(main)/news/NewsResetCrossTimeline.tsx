@@ -30,7 +30,7 @@ export function NewsResetCrossTimeline({ overview, onSwitchProvider }: Props) {
   if (overview.timeline.length === 0) return null
   return (
     <section className="rounded-2xl bg-card px-4 py-3" aria-label={t('resetMonitor.timelineAria')}>
-      <h3 className="flex items-center gap-1.5 text-body font-semibold text-foreground">
+      <h3 className="flex items-center gap-1.5 section-title-sm text-foreground">
         <Layers className="h-4 w-4 text-sky-600" aria-hidden />
         {t('resetMonitor.timelineTitle')}
       </h3>

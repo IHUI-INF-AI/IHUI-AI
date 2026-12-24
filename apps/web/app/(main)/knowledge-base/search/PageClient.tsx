@@ -104,7 +104,7 @@ function SearchContent() {
       </Link>
 
       <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+        <h1 className="flex items-center gap-2 page-title">
           <Search className="h-6 w-6 text-primary" />
           {t('title')}
         </h1>
@@ -126,7 +126,7 @@ function SearchContent() {
       </form>
 
       {!ready ? (
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
+        <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {tCommon('loading')}
         </div>
@@ -138,12 +138,12 @@ function SearchContent() {
           <p className="text-body text-muted-foreground">{t('inputKeyword')}</p>
         </div>
       ) : isLoading ? (
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
+        <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('searching')}
         </div>
       ) : error ? (
-        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+        <div className="form-error-box">
           {toUserFriendlyMessage(error)}
         </div>
       ) : items.length === 0 ? (

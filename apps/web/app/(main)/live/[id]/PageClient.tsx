@@ -65,7 +65,7 @@ export default function LiveDetailPage() {
     return (
       <div className="mx-auto w-full max-w-6xl space-y-4">
         {backLink}
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
+        <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
         </div>
@@ -85,7 +85,7 @@ export default function LiveDetailPage() {
             <p className="text-body text-muted-foreground">{t('notFound')}</p>
           </div>
         ) : (
-          <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+          <div className="form-error-box">
             {errMsg}
           </div>
         )}
@@ -159,7 +159,7 @@ export default function LiveDetailPage() {
           </div>
         )}
         <CardContent className="min-[640px]:p-3 space-y-4 p-3">
-          <h1 className="text-display font-bold tracking-tight">{channel.title}</h1>
+          <h1 className="page-title">{channel.title}</h1>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-body text-muted-foreground">
             <span>{channel.lecturerName ?? t('unknownLecturer')}</span>
             <span className="flex items-center gap-1">
