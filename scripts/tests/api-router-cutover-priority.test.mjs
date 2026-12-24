@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
@@ -43,6 +47,23 @@ function request(port, urlPath, headers = {}) {
     })
     req.on('timeout', () => req.destroy(new Error('timeout')))
     req.on('error', reject)
+  })
+}
+
+function postRequest(port, urlPath, body = '') {
+  return new Promise((resolve, reject) => {
+    const req = http.request(
+      { host: '127.0.0.1', port, path: urlPath, method: 'POST', headers: { 'content-type': 'text/plain', 'content-length': Buffer.byteLength(body) }, timeout: 5000 },
+      (res) => {
+        let out = ''
+        res.setEncoding('utf8')
+        res.on('data', (c) => { out += c })
+        res.on('end', () => resolve({ status: res.statusCode, body: out }))
+      },
+    )
+    req.on('timeout', () => req.destroy(new Error('timeout')))
+    req.on('error', reject)
+    req.end(body)
   })
 }
 
@@ -205,6 +226,22 @@ test('切色后流量优先走新活跃色,且幂等 GET 遇上游 5xx 自动补
     assert.ok(Number(aggJson.upstreamActive?.[greenPort] || 0) >= 2, `未汇总旧 worker 在途数:${JSON.stringify(aggJson)}`)
     fs.rmSync(fakeReport, { force: true })
 
+    // 活跃色 502/503/504 时 POST 不在同请求重放(避免重复副作用),但必须立即把活跃色降级,
+    // 让下一次 POST 直接优先走健康备色,而不是等 10s 探活两轮/30s 看门切流期间持续吃 5xx。
+    modes.green = 503
+    const firstPost = await postRequest(routerPort, '/active-503-post', 'payload')
+    assert.equal(firstPost.status, 503, childLog)
+    const secondPost = await postRequest(routerPort, '/active-503-post', 'payload')
+    assert.equal(secondPost.status, 200, childLog)
+    assert.equal(secondPost.body, 'blue', `活跃色 5xx 后下一次 POST 应直接走备色,实际=${secondPost.body}`)
+    modes.green = 200
+    // 通过一次切色往返触发立刻探活,让恢复 200 的 green 重新回到活跃优先。
+    writeState('blue')
+    await waitFor(async () => (await request(routerPort, '/__bg/status')).body.includes('"active":"blue"'), 1500)
+    writeState('green')
+    await waitFor(async () => (await request(routerPort, '/__bg/status')).body.includes('"active":"green"'), 1500)
+    await sleep(250)
+
     // 再切回 blue:旧构建缓存过的 green 首页 HTML 必须立即作废,不得继续吐出带旧 chunk 引用页面。
     modes.blue = 200
     writeState('blue')
@@ -222,3 +259,4 @@ test('切色后流量优先走新活跃色,且幂等 GET 遇上游 5xx 自动补
     fs.rmSync(tmpDir, { recursive: true, force: true })
   }
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

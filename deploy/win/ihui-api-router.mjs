@@ -228,6 +228,14 @@ function probeOnePort(port) {
   })
 }
 
+function noteUpstreamFailure(port, detail) {
+  if (!port) return
+  const prev = upstreamHealth.get(port)
+  const failStreak = Math.max(prev && !prev.ok ? (prev.failStreak || 1) + 1 : 1, 2)
+  upstreamHealth.set(port, { ok: false, checkedAt: Date.now(), detail, failStreak })
+  if (!prev || prev.ok) log('warn', 'upstream marked unhealthy by request', { port, detail, failStreak })
+}
+
 async function probeUpstreams() {
   const ports = [state.blue, state.green].filter(Boolean)
   await Promise.all(ports.map((p) => probeOnePort(p)))
@@ -1559,6 +1567,12 @@ function proxyHttp(
       standbyReachable &&
       String(req.url || '').startsWith('/_next/static/')
     const transient5xx = upStatus === 502 || upStatus === 503 || upStatus === 504
+    // 2026-12-24:非幂等请求(如 POST)遇活跃色 502/503/504 不会同请求重放(避免重复副作用),
+    // 但必须立刻把活跃色记为不健康,让后续请求(含 POST)直接优先走健康备色,不再等 10s 探活
+    // 累计两轮(20s)或外观看门切流(30s)期间持续撞 5xx。健康探针下一次成功会恢复活跃色优先。
+    if (!fixed && attempt === 0 && transient5xx && !idempotent) {
+      noteUpstreamFailure(port, `status=${upStatus}`)
+    }
     if (!fixed && attempt === 0 && idempotent && (transient5xx || missingOldChunk)) {
       log('warn', missingOldChunk ? 'active static chunk 404, retrying standby' : 'primary upstream 5xx, retrying secondary', {
         primary: ports[0],
