@@ -38007,7 +38007,14 @@
     "workerStatus": "Worker 运行状态",
     "workerProcessed": "已处理: {processed} 次 | 失败: {failed} 次",
     "workerLast": "最近处理: {time}",
-    "never": "从未"
+    "never": "从未",
+    "syncLogCollapse": "收起日志",
+    "syncLogExpand": "查看同步日志",
+    "syncLogEmpty": "暂无同步记录",
+    "syncLogStatusSuccess": "成功",
+    "syncLogStatusFail": "失败",
+    "syncLogStatusSkipped": "跳过",
+    "syncLogStatusRunning": "运行中"
   },
   "publishAcceptance": {
     "verified": "已验证",
