@@ -2540,6 +2540,22 @@ export function ChatScreen() {
     void sendRef.current(text, base)
   }, [messages])
 
+  /** 画布错误节点重试:按消息定位上一条用户输入,截断失败轮后重发 */
+  const retryFlowMessage = useCallback(
+    (messageId: string): void => {
+      const targetIdx = messages.findIndex((m) => m.id === messageId)
+      const target = targetIdx >= 0 ? messages[targetIdx] : undefined
+      if (!target || target.role !== 'assistant' || !target.error) return
+      let userIdx = targetIdx - 1
+      while (userIdx >= 0 && messages[userIdx]?.role !== 'user') userIdx -= 1
+      if (userIdx < 0) return
+      const text = messages[userIdx]?.content?.trim()
+      if (!text) return
+      void sendRef.current(text, messages.slice(0, userIdx))
+    },
+    [messages],
+  )
+
   // ── 素材库(「我的创作」) ──
   /** 按分类加载素材库(对齐 Uniapp loadMaterialContent;数据源 getMyCreation,按分类映射 API type;
    *  audio 无对应类型 → 空态) */
@@ -4245,6 +4261,7 @@ export function ChatScreen() {
             flowConversationKey={conversationId ?? 'new'}
             flowQuote={handleFlowQuote}
             flowCopy={handleFlowCopy}
+            flowRetry={retryFlowMessage}
             onFlowCanvasToggle={() => setFlowCanvasMode((v) => !v)}
             renderMessage={renderMessage}
             renderListHeader={
