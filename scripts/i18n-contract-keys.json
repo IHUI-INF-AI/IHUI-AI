@@ -250,6 +250,126 @@
             "contains": "Object.keys(ci).sort()).toEqual([...REQUIRED].sort())"
           }
         ]
+      },
+      "level.0": {
+        "reason": "小程序 miniapp-i18n-backfill18-keys.test.ts L3 把 level.* 段位族钉成五语形状族（成员数≥2 且族内取值不得重复）；本端段位文案按 level.${段位} 动态取词无静态字面引用，删之会让五语言各 1 例单测失败，故保留。",
+        "evidence": [
+          {
+            "file": "apps/miniapp-taro/tests/miniapp-i18n-backfill18-keys.test.ts",
+            "line": 71,
+            "contains": "{ ns: 'level', prefix: '' }"
+          },
+          {
+            "file": "apps/miniapp-taro/tests/miniapp-i18n-backfill18-keys.test.ts",
+            "line": 231,
+            "contains": "const members = familyValues('zh-CN', fam.ns, fam.prefix)"
+          }
+        ]
+      },
+      "level.1": {
+        "reason": "小程序 miniapp-i18n-backfill18-keys.test.ts L3 把 level.* 段位族钉成五语形状族（成员数≥2 且族内取值不得重复）；本端段位文案按 level.${段位} 动态取词无静态字面引用，删之会让五语言各 1 例单测失败，故保留。",
+        "evidence": [
+          {
+            "file": "apps/miniapp-taro/tests/miniapp-i18n-backfill18-keys.test.ts",
+            "line": 71,
+            "contains": "{ ns: 'level', prefix: '' }"
+          },
+          {
+            "file": "apps/miniapp-taro/tests/miniapp-i18n-backfill18-keys.test.ts",
+            "line": 231,
+            "contains": "const members = familyValues('zh-CN', fam.ns, fam.prefix)"
+          }
+        ]
+      },
+      "level.2": {
+        "reason": "小程序 miniapp-i18n-backfill18-keys.test.ts L3 把 level.* 段位族钉成五语形状族（成员数≥2 且族内取值不得重复）；本端段位文案按 level.${段位} 动态取词无静态字面引用，删之会让五语言各 1 例单测失败，故保留。",
+        "evidence": [
+          {
+            "file": "apps/miniapp-taro/tests/miniapp-i18n-backfill18-keys.test.ts",
+            "line": 71,
+            "contains": "{ ns: 'level', prefix: '' }"
+          },
+          {
+            "file": "apps/miniapp-taro/tests/miniapp-i18n-backfill18-keys.test.ts",
+            "line": 231,
+            "contains": "const members = familyValues('zh-CN', fam.ns, fam.prefix)"
+          }
+        ]
+      },
+      "level.3": {
+        "reason": "小程序 miniapp-i18n-backfill18-keys.test.ts L3 把 level.* 段位族钉成五语形状族（成员数≥2 且族内取值不得重复）；本端段位文案按 level.${段位} 动态取词无静态字面引用，删之会让五语言各 1 例单测失败，故保留。",
+        "evidence": [
+          {
+            "file": "apps/miniapp-taro/tests/miniapp-i18n-backfill18-keys.test.ts",
+            "line": 71,
+            "contains": "{ ns: 'level', prefix: '' }"
+          },
+          {
+            "file": "apps/miniapp-taro/tests/miniapp-i18n-backfill18-keys.test.ts",
+            "line": 231,
+            "contains": "const members = familyValues('zh-CN', fam.ns, fam.prefix)"
+          }
+        ]
+      },
+      "level.4": {
+        "reason": "小程序 miniapp-i18n-backfill18-keys.test.ts L3 把 level.* 段位族钉成五语形状族（成员数≥2 且族内取值不得重复）；本端段位文案按 level.${段位} 动态取词无静态字面引用，删之会让五语言各 1 例单测失败，故保留。",
+        "evidence": [
+          {
+            "file": "apps/miniapp-taro/tests/miniapp-i18n-backfill18-keys.test.ts",
+            "line": 71,
+            "contains": "{ ns: 'level', prefix: '' }"
+          },
+          {
+            "file": "apps/miniapp-taro/tests/miniapp-i18n-backfill18-keys.test.ts",
+            "line": 231,
+            "contains": "const members = familyValues('zh-CN', fam.ns, fam.prefix)"
+          }
+        ]
+      },
+      "level.5": {
+        "reason": "小程序 miniapp-i18n-backfill18-keys.test.ts L3 把 level.* 段位族钉成五语形状族（成员数≥2 且族内取值不得重复）；本端段位文案按 level.${段位} 动态取词无静态字面引用，删之会让五语言各 1 例单测失败，故保留。",
+        "evidence": [
+          {
+            "file": "apps/miniapp-taro/tests/miniapp-i18n-backfill18-keys.test.ts",
+            "line": 71,
+            "contains": "{ ns: 'level', prefix: '' }"
+          },
+          {
+            "file": "apps/miniapp-taro/tests/miniapp-i18n-backfill18-keys.test.ts",
+            "line": 231,
+            "contains": "const members = familyValues('zh-CN', fam.ns, fam.prefix)"
+          }
+        ]
+      },
+      "level.6": {
+        "reason": "小程序 miniapp-i18n-backfill18-keys.test.ts L3 把 level.* 段位族钉成五语形状族（成员数≥2 且族内取值不得重复）；本端段位文案按 level.${段位} 动态取词无静态字面引用，删之会让五语言各 1 例单测失败，故保留。",
+        "evidence": [
+          {
+            "file": "apps/miniapp-taro/tests/miniapp-i18n-backfill18-keys.test.ts",
+            "line": 71,
+            "contains": "{ ns: 'level', prefix: '' }"
+          },
+          {
+            "file": "apps/miniapp-taro/tests/miniapp-i18n-backfill18-keys.test.ts",
+            "line": 231,
+            "contains": "const members = familyValues('zh-CN', fam.ns, fam.prefix)"
+          }
+        ]
+      },
+      "level.distance": {
+        "reason": "小程序 miniapp-i18n-backfill18-keys.test.ts L3 把 level.* 段位族钉成五语形状族（成员数≥2 且族内取值不得重复）；本端段位文案按 level.${段位} 动态取词无静态字面引用，删之会让五语言各 1 例单测失败，故保留。",
+        "evidence": [
+          {
+            "file": "apps/miniapp-taro/tests/miniapp-i18n-backfill18-keys.test.ts",
+            "line": 71,
+            "contains": "{ ns: 'level', prefix: '' }"
+          },
+          {
+            "file": "apps/miniapp-taro/tests/miniapp-i18n-backfill18-keys.test.ts",
+            "line": 231,
+            "contains": "const members = familyValues('zh-CN', fam.ns, fam.prefix)"
+          }
+        ]
       }
     },
     "mobile-rn": {
