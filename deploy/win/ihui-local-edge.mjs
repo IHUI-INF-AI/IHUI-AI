@@ -8418,13 +8418,13 @@ function armPreparedSnapshotPersistTimer(delayMs) {
       if (preparedSnapshotDirtyCount >= 32) armPreparedSnapshotPersistTimer(5000)
       return
     }
-    // 长尾全量预热期间条目每几秒新增一批，若按 64 条增量立刻落盘会把 2~3GB 快照写成每十几秒一次；
-    // 限制为最多每 5 分钟落一次，既保证长尾逐步进快照，又不给磁盘和事件循环持续压力。
-    const longTailDefer = longTailPrewarmPromise
-      ? (lastPreparedSnapshotSavedAt ? PREPARED_SNAPSHOT_PREWARM_WRITE_INTERVAL_MS - (Date.now() - lastPreparedSnapshotSavedAt) : 0)
-      : 0
-    if (longTailDefer > 0) {
-      if (preparedSnapshotDirtyCount >= 32) armPreparedSnapshotPersistTimer(Math.min(300000, Math.max(5000, longTailDefer + 1000)))
+    // 任何阶段（启动预热、热门补热、长尾预铺）都至少间隔 5 分钟落盘一次：
+    // 否则每新增 64 条就重写数百 MB 快照，实测会连续抢占磁盘和主线程，拖慢同时进行的公网命中请求。
+    const sinceSaved = lastPreparedSnapshotSavedAt ? Date.now() - lastPreparedSnapshotSavedAt : Infinity
+    if (sinceSaved < PREPARED_SNAPSHOT_PREWARM_WRITE_INTERVAL_MS) {
+      if (preparedSnapshotDirtyCount >= 32) {
+        armPreparedSnapshotPersistTimer(Math.min(300000, Math.max(5000, PREPARED_SNAPSHOT_PREWARM_WRITE_INTERVAL_MS - sinceSaved + 1000)))
+      }
       return
     }
     const remain = lastPreparedSnapshotSavedAt
