@@ -739,6 +739,29 @@ describe('xlsx 表格特性写回', () => {
     const clearedModel = await readSpreadsheetModel(cleared.bytes!, 'xlsx')
     expect(clearedModel.sheets[0]?.hyperlinks).toBeUndefined()
   })
+
+  it('工作表标签颜色写入 sheetPr/tabColor，可读取还原并清除', async () => {
+    const patched = await patchXlsxSheetFeatures(makeWorkbook(), [
+      { sheet: '成绩', tabColor: '#3B82F6' },
+    ])
+    expect(patched.reason).toBeUndefined()
+    const zip = await JSZip.loadAsync(patched.bytes!)
+    const sheetXml = await zip.file('xl/worksheets/sheet1.xml')!.async('string')
+    expect(sheetXml).toMatch(/<sheetPr[^>]*>[\s\S]*?<tabColor rgb="FF3B82F6"\/>[\s\S]*?<\/sheetPr>/)
+    const model = await readSpreadsheetModel(patched.bytes!, 'xlsx')
+    expect(model.sheets[0]?.tabColor).toBe('#3B82F6')
+    const cleared = await patchXlsxSheetFeatures(patched.bytes!, [
+      { sheet: '成绩', tabColor: null },
+    ])
+    expect(cleared.reason).toBeUndefined()
+    const clearedModel = await readSpreadsheetModel(cleared.bytes!, 'xlsx')
+    expect(clearedModel.sheets[0]?.tabColor).toBeUndefined()
+    const invalid = await patchXlsxSheetFeatures(makeWorkbook(), [
+      { sheet: '成绩', tabColor: 'not-a-color' },
+    ])
+    expect(invalid.bytes).toBeNull()
+    expect(invalid.reason).toBe('invalid-cell')
+  })
 })
 
 describe('classifyCellInput', () => {

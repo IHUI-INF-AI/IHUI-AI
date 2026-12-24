@@ -443,6 +443,8 @@ export interface XlsxSheetFeatureEdit {
   readonly conditionalFormats?: readonly XlsxConditionalRule[]
   readonly dataValidations?: readonly XlsxDataValidationRule[]
   readonly hyperlinks?: Readonly<Record<string, string>>
+  /** 工作表标签颜色（十六进制颜色）；null 表示清除标签颜色。 */
+  readonly tabColor?: string | null
 }
 
 export interface XlsxSheetStructureEdit {
@@ -1689,6 +1691,24 @@ function replaceProtectionXml(sheetXml: string, protect: boolean | undefined): s
     : cleaned
 }
 
+function replaceSheetTabColorXml(sheetXml: string, color: string | null): string | null {
+  const normalized = normalizeColorInput(color)
+  if (normalized === undefined) return null
+  const existing = /<sheetPr\b([^>]*?)(?:\/>|>([\s\S]*?)<\/sheetPr>)/.exec(sheetXml)
+  if (existing) {
+    const attrs = existing[1] ?? ''
+    let inner = (existing[2] ?? '').replace(/<tabColor\b[^>]*?(?:\/>|>[\s\S]*?<\/tabColor>)/g, '')
+    if (normalized) inner = `<tabColor rgb="${normalized}"/>${inner}`
+    const replacement = inner ? `<sheetPr${attrs}>${inner}</sheetPr>` : `<sheetPr${attrs}/>`
+    return sheetXml.replace(existing[0], replacement)
+  }
+  if (!normalized) return sheetXml
+  return sheetXml.replace(
+    /(<worksheet\b[^>]*>)/,
+    `$1<sheetPr><tabColor rgb="${normalized}"/></sheetPr>`,
+  )
+}
+
 function replaceConditionalFormattingXml(sheetXml: string, block: string): string {
   const cleaned = sheetXml.replace(
     /<conditionalFormatting\b[^>]*?(?:\/>|>[\s\S]*?<\/conditionalFormatting>)/g,
@@ -1827,6 +1847,12 @@ export async function patchXlsxSheetFeatures(
       }
       if (edit.protected !== undefined) {
         xml = replaceProtectionXml(xml, edit.protected)
+        changed += 1
+      }
+      if (edit.tabColor !== undefined) {
+        const nextTabColor = replaceSheetTabColorXml(xml, edit.tabColor)
+        if (nextTabColor === null) return { bytes: null, reason: 'invalid-cell' }
+        xml = nextTabColor
         changed += 1
       }
       if (edit.conditionalFormats !== undefined) {
