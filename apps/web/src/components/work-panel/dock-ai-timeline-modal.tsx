@@ -21,7 +21,8 @@ import {
   XCircle,
 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Button, Input, InputShell } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { Empty } from '@/components/common/Empty'
 import { cn } from '@/lib/utils'
 import { embeddedBrowserAgent, isTauri } from '@/lib/tauri-bridge'
@@ -241,11 +242,7 @@ const RANGE_MS: Record<Exclude<TimelineRange, 'all'>, number> = {
   '7d': 7 * 24 * 60 * 60 * 1000,
 }
 
-function matchesTimelineQuery(
-  item: DockAiTimelineEntry,
-  query: string,
-  t: Translate,
-): boolean {
+function matchesTimelineQuery(item: DockAiTimelineEntry, query: string, t: Translate): boolean {
   const q = query.trim().toLowerCase()
   if (!q) return true
   const haystack = [
@@ -260,7 +257,11 @@ function matchesTimelineQuery(
   return haystack.includes(q)
 }
 
-function withinTimelineRange(item: DockAiTimelineEntry, range: TimelineRange, now: number): boolean {
+function withinTimelineRange(
+  item: DockAiTimelineEntry,
+  range: TimelineRange,
+  now: number,
+): boolean {
   if (range === 'all') return true
   if (typeof item.ts !== 'number' || !Number.isFinite(item.ts)) return false
   return item.ts >= now - RANGE_MS[range]
@@ -397,9 +398,7 @@ export function DockAiTimelineModal({
         } else {
           const saved = parseWorkflowSummary(res.summary ?? res.workflow)
           const count = typeof res.steps === 'number' ? res.steps : (saved?.stepCount ?? 0)
-          toast.success(
-            t('aiWorkflowRecordSaved', { name: saved?.name ?? '', count }),
-          )
+          toast.success(t('aiWorkflowRecordSaved', { name: saved?.name ?? '', count }))
         }
       } else {
         const res = await wfRequest('record_start', {})
@@ -501,7 +500,8 @@ export function DockAiTimelineModal({
       }
       const fileName = `ihui-ai-timeline-${stamp}.json`
       const saver =
-        saveExport ?? ((name: string, data: string) => saveDockJsonFile(name, data, t('netExportFailed')))
+        saveExport ??
+        ((name: string, data: string) => saveDockJsonFile(name, data, t('netExportFailed')))
       const err = await saver(fileName, JSON.stringify(payload, null, 2))
       if (err === 'canceled') return
       if (err) {
@@ -605,28 +605,25 @@ export function DockAiTimelineModal({
           </div>
           <div className="mt-2 flex flex-col gap-2">
             <div className="flex items-center gap-2">
-              <InputShell className="flex h-8 min-w-0 flex-1 items-center rounded-md bg-background px-0">
-                <Search
-                  aria-hidden="true"
-                  className="ml-2.5 h-3.5 w-3.5 shrink-0 text-muted-foreground"
-                />
-                <Input
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder={t('aiTimelineSearchPlaceholder')}
-                  aria-label={t('aiTimelineSearchAria')}
-                  data-testid="dock-ai-timeline-search"
-                  className="h-full min-w-0 flex-1 px-0 text-label"
-                />
-              </InputShell>
+              <SearchInput
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t('aiTimelineSearchPlaceholder')}
+                aria-label={t('aiTimelineSearchAria')}
+                data-testid="dock-ai-timeline-search"
+                wrapperClassName="min-w-0 flex-1"
+              />
               <span className="inline-flex shrink-0 items-center gap-1 text-[10px] text-muted-foreground">
                 <Clock3 aria-hidden="true" className="h-3 w-3" />
                 {t('aiTimelineNewestFirst')}
               </span>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1" role="group" aria-label={t('aiTimelineFilter')}>
+              <div
+                className="flex items-center gap-1"
+                role="group"
+                aria-label={t('aiTimelineFilter')}
+              >
                 <Button
                   type="button"
                   size="2xs"
@@ -675,10 +672,7 @@ export function DockAiTimelineModal({
           </div>
         </div>
 
-        <div
-          className="border-b border-line-container px-4 py-2.5"
-          data-testid="dock-ai-workflows"
-        >
+        <div className="border-b border-line-container px-4 py-2.5" data-testid="dock-ai-workflows">
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-1.5 text-label font-medium text-foreground">
               <Workflow aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
@@ -699,10 +693,7 @@ export function DockAiTimelineModal({
               {wfRecording ? (
                 <Square aria-hidden="true" className="h-3 w-3" />
               ) : (
-                <span
-                  aria-hidden="true"
-                  className="h-2 w-2 shrink-0 rounded-full bg-danger"
-                />
+                <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-danger" />
               )}
               {wfRecording ? t('aiWorkflowRecordStop') : t('aiWorkflowRecordStart')}
             </Button>
@@ -801,16 +792,17 @@ export function DockAiTimelineModal({
               <div className="text-label text-danger">
                 {t('aiTimelineLoadFailed', { error: loadError })}
               </div>
-              <Button type="button" size="2xs" variant="tertiary" onClick={() => void refresh(true)}>
+              <Button
+                type="button"
+                size="2xs"
+                variant="tertiary"
+                onClick={() => void refresh(true)}
+              >
                 {t('aiTimelineRetry')}
               </Button>
             </div>
           ) : visible.length === 0 ? (
-            <Empty
-              variant="dense"
-              icon={hasActiveFilter ? Search : History}
-              title={emptyTitle}
-            />
+            <Empty variant="dense" icon={hasActiveFilter ? Search : History} title={emptyTitle} />
           ) : (
             <ol className="space-y-1.5" data-testid="dock-ai-timeline-list">
               {visible.map((item, index) => {

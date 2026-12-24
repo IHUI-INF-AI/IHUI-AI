@@ -25,7 +25,8 @@ import {
   Volume2,
   X,
 } from 'lucide-react'
-import { Button, Input } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import {
   buildNewsArticleMarkdown,
   countNewsReadingStats,
@@ -357,17 +358,16 @@ export function NewsReaderBar({
 
         {find.findOpen && (
           <div className="mt-2 flex items-center gap-1.5 rounded-lg bg-muted/50 p-2">
-            <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
-            <div className="min-w-0 flex-1">
-              <Input
-                ref={find.inputRef}
-                value={find.query}
-                onChange={(event) => find.setQuery(event.target.value)}
-                onKeyDown={find.onFindKeyDown}
-                placeholder="查找正文关键词，回车跳到下一处"
-                aria-label="文内查找"
-              />
-            </div>
+            <SearchInput
+              ref={find.inputRef}
+              value={find.query}
+              onChange={(event) => find.setQuery(event.target.value)}
+              onKeyDown={find.onFindKeyDown}
+              placeholder="查找正文关键词，回车跳到下一处"
+              aria-label="文内查找"
+              variant="bare"
+              wrapperClassName="min-w-0 flex-1"
+            />
             <span
               role="status"
               className="shrink-0 min-w-[52px] text-caption tabular-nums text-muted-foreground"

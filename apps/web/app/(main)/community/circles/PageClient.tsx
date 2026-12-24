@@ -8,10 +8,11 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Circle, Loader2, Plus, Search, Users } from 'lucide-react'
+import { Circle, Loader2, Plus, Users } from 'lucide-react'
 
 import { FeaturePageShell } from '@/components/layout'
-import { Button, Card, CardContent, Input } from '@ihui/ui-react'
+import { Button, Card, CardContent } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
@@ -39,7 +40,8 @@ export default function CirclesPageClient() {
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['circles', page, search],
-    queryFn: () => fetchCircles({ page, pageSize: CIRCLE_GRID_PAGE_SIZE, search: search || undefined }),
+    queryFn: () =>
+      fetchCircles({ page, pageSize: CIRCLE_GRID_PAGE_SIZE, search: search || undefined }),
     placeholderData: (prev) => prev,
   })
 
@@ -69,19 +71,13 @@ export default function CirclesPageClient() {
         </div>
       }
     >
-      <div className="relative max-w-md">
-        <Search
-          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-          aria-hidden="true"
-        />
-        <Input
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-          placeholder={tCircles('searchPlaceholder')}
-          className="pl-9"
-          aria-label={tCircles('searchPlaceholder')}
-        />
-      </div>
+      <SearchInput
+        value={searchInput}
+        onChange={(e) => setSearchInput(e.target.value)}
+        placeholder={tCircles('searchPlaceholder')}
+        aria-label={tCircles('searchPlaceholder')}
+        wrapperClassName="max-w-md"
+      />
 
       {isLoading ? (
         <div className="flex items-center justify-center py-12 text-muted-foreground">
@@ -120,7 +116,9 @@ export default function CirclesPageClient() {
                       ) : null}
                     </div>
                     {c.description ? (
-                      <p className="line-clamp-2 text-label text-muted-foreground">{c.description}</p>
+                      <p className="line-clamp-2 text-label text-muted-foreground">
+                        {c.description}
+                      </p>
                     ) : null}
                     <div className="flex flex-wrap items-center gap-3 pt-1 text-label text-muted-foreground">
                       <span className="inline-flex items-center gap-1">

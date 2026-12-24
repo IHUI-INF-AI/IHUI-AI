@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Compass, Search } from 'lucide-react'
+import { Compass } from 'lucide-react'
 import { useNewsTrends } from '@ihui/shared/hooks/use-news-trends'
 import { NEWS_TOPIC_GROUPS, buildNewsTopicOverview } from '@ihui/shared/news'
 import { PageShell } from '@/components/common'
@@ -14,6 +14,7 @@ import { NewsDeskTop } from './NewsDeskTop'
 import { TopicChronicleDialog } from '../TopicChronicleDialog'
 import { NewsTopicCard } from './NewsTopicCard'
 import { cn } from '@/lib/utils'
+import { SearchInput } from '@ihui/ui-react/search-input'
 
 const RANGE_OPTIONS = [7, 14, 30] as const
 type TopicRangeDays = (typeof RANGE_OPTIONS)[number]
@@ -183,20 +184,13 @@ export function NewsTopicsDesk() {
                 )
               })}
             </div>
-            <label className="relative inline-flex items-center">
-              <Search
-                className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-muted-foreground"
-                aria-hidden
-              />
-              <input
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder={t('newsTopics.searchPlaceholder')}
-                aria-label={t('newsTopics.searchAria')}
-                className="h-8 w-52 rounded-md bg-card pl-8 pr-3 text-caption text-foreground shadow-elevation-sm outline-none placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-line-focus"
-              />
-            </label>
+            <SearchInput
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={t('newsTopics.searchPlaceholder')}
+              aria-label={t('newsTopics.searchAria')}
+              wrapperClassName="w-52 shrink-0"
+            />
           </div>
         </div>
 
@@ -271,9 +265,7 @@ export function NewsTopicsDesk() {
             {groups.map((group) => (
               <section key={group.id} aria-label={group.label}>
                 <div className="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <h2 className="section-title-sm tracking-tight text-foreground">
-                    {group.label}
-                  </h2>
+                  <h2 className="section-title-sm tracking-tight text-foreground">{group.label}</h2>
                   <span className="text-caption text-muted-foreground">{group.description}</span>
                   <span className="ml-auto text-caption text-muted-foreground tabular-nums">
                     {t('newsTopics.groupCount', { count: group.topics.length })}

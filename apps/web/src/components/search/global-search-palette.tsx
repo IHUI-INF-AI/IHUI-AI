@@ -30,6 +30,7 @@ import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { OPEN_KNOWLEDGE_SEARCH_EVENT } from '@/lib/shortcut-events'
 import { Highlighted } from './highlighted'
 import { TapTarget } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { useFocusOnArrival } from '@/hooks/use-focus-on-arrival'
 /** 层栈 id(见 @/lib/overlay-stack):本弹层的 Esc 只在栈顶时消费 */
 const GLOBAL_SEARCH_OVERLAY_ID = 'global-search-palette'
@@ -188,16 +189,16 @@ export function GlobalSearchPalette({ initialOpen = false }: { initialOpen?: boo
         onKeyDown={onPanelKey}
       >
         <div className="flex items-center gap-2 px-4 py-2">
-          {/* 本面板自带浮层与键盘导航，搜索框用原生 input(不挂 SearchInput 的搜索面板,
-              否则会再叠一层 Radix 弹窗、把检索框变成二级弹窗)。 */}
-          <input
+          {/* 统一搜索框走内联形态（不传面板模式），自带放大镜与清空按钮，
+              不会叠第二层弹窗；键盘导航仍由面板统一处理。 */}
+          <SearchInput
             ref={inputRef}
-            type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t('globalSearchPlaceholder')}
             aria-label={t('globalSearchPlaceholder')}
-            className="h-10 min-w-0 flex-1 bg-transparent px-1 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-none"
+            variant="bare"
+            wrapperClassName="min-w-0 flex-1"
           />
           <kbd className="shrink-0 rounded border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground">
             ESC

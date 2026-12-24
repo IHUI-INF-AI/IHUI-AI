@@ -24,6 +24,7 @@ import {
   Label,
   Textarea,
 } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 
 import type { WechatKnowledgeDocView, WechatKnowledgeHit } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
@@ -158,7 +159,9 @@ export default function KnowledgeDocsCard({ accountId }: { accountId: string }) 
 
         <div className="space-y-2">
           {docsQuery.isLoading ? (
-            <p className="font-[weight:inherit] text-body text-muted-foreground">{t('docsLoading')}</p>
+            <p className="font-[weight:inherit] text-body text-muted-foreground">
+              {t('docsLoading')}
+            </p>
           ) : docs.length === 0 ? (
             <p className="font-[weight:inherit] text-body text-muted-foreground">
               {t('docsEmpty')}
@@ -176,10 +179,12 @@ export default function KnowledgeDocsCard({ accountId }: { accountId: string }) 
         </div>
 
         <div className="grid grid-cols-1 gap-2 min-[700px]:grid-cols-[1fr_auto]">
-          <Input
+          <SearchInput
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('searchPlaceholder')}
+            aria-label={t('searchPlaceholder')}
+            wrapperClassName="w-full"
           />
           <Button
             variant="outline"
@@ -206,7 +211,11 @@ export default function KnowledgeDocsCard({ accountId }: { accountId: string }) 
                 >
                   <p className="whitespace-pre-wrap">{hit.content}</p>
                   <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
-                    {t('hitMeta', { docId: hit.docId, chunkIndex: hit.chunkIndex, score: hit.score.toFixed(3) })}
+                    {t('hitMeta', {
+                      docId: hit.docId,
+                      chunkIndex: hit.chunkIndex,
+                      score: hit.score.toFixed(3),
+                    })}
                   </p>
                 </div>
               ))}

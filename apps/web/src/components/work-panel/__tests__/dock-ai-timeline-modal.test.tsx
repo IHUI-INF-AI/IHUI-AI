@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { DockAiTimelineModal } from '../dock-ai-timeline-modal'
 
-vi.mock('sonner', () => ({
+vi.mock('@/components/common/Toaster', () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }))
 
@@ -126,9 +126,7 @@ describe('DockAiTimelineModal', () => {
       ],
     }))
 
-    render(
-      <DockAiTimelineModal t={t} onClose={onClose} loadHistory={loadHistory} pollMs={0} />,
-    )
+    render(<DockAiTimelineModal t={t} onClose={onClose} loadHistory={loadHistory} pollMs={0} />)
 
     expect(await screen.findByText('点击元素')).toBeTruthy()
     expect(screen.getByText('等待条件满足')).toBeTruthy()
@@ -168,9 +166,7 @@ describe('DockAiTimelineModal', () => {
         actions: [{ seq: 3, action: 'click', ok: true, durationMs: 80 }],
       })
 
-    render(
-      <DockAiTimelineModal t={t} onClose={() => {}} loadHistory={loadHistory} pollMs={0} />,
-    )
+    render(<DockAiTimelineModal t={t} onClose={() => {}} loadHistory={loadHistory} pollMs={0} />)
 
     expect(await screen.findByText('读取 AI 操作记录失败：桥接断开')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '重试' }))
@@ -189,18 +185,65 @@ describe('DockAiTimelineModal', () => {
         { seq: 4, ts: 4000, action: 'library', ok: true, durationMs: 14 },
         { seq: 5, ts: 5000, action: 'request_rules', ok: true, durationMs: 11 },
         { seq: 6, ts: 6000, action: 'wait_for_response', ok: true, durationMs: 16 },
-        { seq: 7, ts: 7000, action: 'selection', ok: true, durationMs: 13, target: 'selector=#quote' },
-        { seq: 8, ts: 8000, action: 'highlight', ok: true, durationMs: 17, target: 'selector=#card-order' },
-        { seq: 9, ts: 9000, action: 'clipboard', ok: true, durationMs: 8, target: 'operation=write' },
-        { seq: 10, ts: 10000, action: 'inspect', ok: true, durationMs: 11, target: 'selector=#title' },
-        { seq: 11, ts: 11000, action: 'emulate', ok: true, durationMs: 19, target: 'operation=set' },
-        { seq: 12, ts: 12000, action: 'wait_for_download', ok: true, durationMs: 21, target: 'id=7-1-1' },
-        { seq: 13, ts: 13000, action: 'audit', ok: true, durationMs: 27, target: 'categories=a11y,seo,performance' },
+        {
+          seq: 7,
+          ts: 7000,
+          action: 'selection',
+          ok: true,
+          durationMs: 13,
+          target: 'selector=#quote',
+        },
+        {
+          seq: 8,
+          ts: 8000,
+          action: 'highlight',
+          ok: true,
+          durationMs: 17,
+          target: 'selector=#card-order',
+        },
+        {
+          seq: 9,
+          ts: 9000,
+          action: 'clipboard',
+          ok: true,
+          durationMs: 8,
+          target: 'operation=write',
+        },
+        {
+          seq: 10,
+          ts: 10000,
+          action: 'inspect',
+          ok: true,
+          durationMs: 11,
+          target: 'selector=#title',
+        },
+        {
+          seq: 11,
+          ts: 11000,
+          action: 'emulate',
+          ok: true,
+          durationMs: 19,
+          target: 'operation=set',
+        },
+        {
+          seq: 12,
+          ts: 12000,
+          action: 'wait_for_download',
+          ok: true,
+          durationMs: 21,
+          target: 'id=7-1-1',
+        },
+        {
+          seq: 13,
+          ts: 13000,
+          action: 'audit',
+          ok: true,
+          durationMs: 27,
+          target: 'categories=a11y,seo,performance',
+        },
       ],
     }))
-    render(
-      <DockAiTimelineModal t={t} onClose={() => {}} loadHistory={loadHistory} pollMs={0} />,
-    )
+    render(<DockAiTimelineModal t={t} onClose={() => {}} loadHistory={loadHistory} pollMs={0} />)
     expect(await screen.findByText('提取结构化数据')).toBeTruthy()
     expect(screen.getByText('批量填写表单')).toBeTruthy()
     expect(screen.getByText('管理页面存储')).toBeTruthy()
@@ -221,18 +264,14 @@ describe('DockAiTimelineModal', () => {
       control: { owner: 'agent', phase: 'idle', lastAction: 'failed' },
       actions: [],
     }))
-    render(
-      <DockAiTimelineModal t={t} onClose={() => {}} loadHistory={loadHistory} pollMs={0} />,
-    )
+    render(<DockAiTimelineModal t={t} onClose={() => {}} loadHistory={loadHistory} pollMs={0} />)
     expect(await screen.findByText('最近动作：操作失败')).toBeTruthy()
     expect(screen.getByText('空闲')).toBeTruthy()
   })
 
   it('无操作记录时显示空态', async () => {
     const loadHistory = vi.fn(async () => ({ control: null, actions: [] }))
-    render(
-      <DockAiTimelineModal t={t} onClose={() => {}} loadHistory={loadHistory} pollMs={0} />,
-    )
+    render(<DockAiTimelineModal t={t} onClose={() => {}} loadHistory={loadHistory} pollMs={0} />)
     expect(await screen.findByText('暂无 AI 操作记录')).toBeTruthy()
   })
 
@@ -268,9 +307,7 @@ describe('DockAiTimelineModal', () => {
         },
       ],
     }))
-    render(
-      <DockAiTimelineModal t={t} onClose={() => {}} loadHistory={loadHistory} pollMs={0} />,
-    )
+    render(<DockAiTimelineModal t={t} onClose={() => {}} loadHistory={loadHistory} pollMs={0} />)
     await screen.findByText('点击元素')
     expect(screen.getAllByRole('listitem')).toHaveLength(3)
 
@@ -337,7 +374,7 @@ describe('DockAiTimelineModal', () => {
   })
 
   it('工作流区可开始录制、停止保存、回放与删除', async () => {
-    const { toast } = await import('sonner')
+    const { toast } = await import('@/components/common/Toaster')
     vi.mocked(toast.success).mockClear()
     vi.mocked(toast.error).mockClear()
     const loadHistory = vi.fn(async () => ({
@@ -406,6 +443,8 @@ describe('DockAiTimelineModal', () => {
     fireEvent.click(screen.getByRole('button', { name: '删除工作流「每日签到」' }))
     await waitFor(() => expect(workflowAction).toHaveBeenCalledWith('delete', { id: 'wf-1' }))
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('已删除工作流'))
-    expect(await screen.findByText('还没有工作流：点「开始录制」把接下来的页面操作录成可回放流程')).toBeTruthy()
+    expect(
+      await screen.findByText('还没有工作流：点「开始录制」把接下来的页面操作录成可回放流程'),
+    ).toBeTruthy()
   })
 })

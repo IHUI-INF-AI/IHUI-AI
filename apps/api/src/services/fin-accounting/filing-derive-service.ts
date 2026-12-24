@@ -445,6 +445,13 @@ export async function markZeroFilingBulk(taskIds: readonly string[], userId?: st
   return { total: results.length, succeeded, blocked, note: 'blocked 为空才可宣称整批完成' }
 }
 
+/** 是否具备确定性自动取数器(唯一判据;无取数器的税种需先手工录入计税依据与税额) */
+const DETERMINISTIC_DERIVE_TAX_TYPES = new Set(['VAT', 'SURTAX', 'STAMP', 'CIT', 'IIT'])
+
+export function supportsDeterministicFilingDerivation(taxType: string): boolean {
+  return DETERMINISTIC_DERIVE_TAX_TYPES.has(taxType)
+}
+
 export async function deriveFilingTask(taskId: string, userId?: string | null) {
   const [task] = await db.select().from(finFilingTask).where(eq(finFilingTask.id, taskId))
   if (!task) throw new AppError('申报任务不存在', 404, 'FIN_FILING_TASK_NOT_FOUND')

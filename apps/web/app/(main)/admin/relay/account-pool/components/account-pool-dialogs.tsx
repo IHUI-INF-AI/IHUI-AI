@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
@@ -35,6 +36,8 @@ import {
 } from '../account-pool-shared'
 import { Tooltip } from '@/components/feedback'
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
+
 /**
  * 补全手机号:掩码名账号回填官方绑定全号。
  *
@@ -49,6 +52,7 @@ export function CompletePhoneDialog({
   onOpenChange: (open: boolean) => void
   onDone: () => void
 }) {
+  const t = useTranslations('admin.accountPoolDialogs') as unknown as TFn
   const [phone, setPhone] = React.useState('')
 
   React.useEffect(() => {
@@ -68,12 +72,12 @@ export function CompletePhoneDialog({
       return unwrapApiResult(r)
     },
     onSuccess: (d) => {
-      const msg = d.message || `已补全为 ${d.name},签到副本已同步`
-      toast.success(d.checkinSync?.pending ? `${msg};签到同步待重试` : msg)
+      const msg = d.message || t('completeSuccessFallback', { name: d.name })
+      toast.success(d.checkinSync?.pending ? t('checkinPendingSuffix', { msg }) : msg)
       onOpenChange(false)
       onDone()
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '补全手机号失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('completeFailed')),
   })
 
   const submit = (e: React.FormEvent) => {
@@ -81,7 +85,7 @@ export function CompletePhoneDialog({
     if (!account) return
     const value = phone.trim()
     if (!FULL_PHONE_CN.test(value)) {
-      toast.error('请输入 11 位大陆手机号全号(1[3-9] 开头,掩码不接受)')
+      toast.error(t('phoneInvalid'))
       return
     }
     mut.mutate({ id: account.id, phone: value })
@@ -92,30 +96,30 @@ export function CompletePhoneDialog({
       <DialogContent>
         <form onSubmit={submit} className="space-y-4">
           <DialogHeader>
-            <DialogTitle>补全手机号{account ? `:${account.name}` : ''}</DialogTitle>
+            <DialogTitle>{t('completeTitle', { suffix: account ? `:${account.name}` : '' })}</DialogTitle>
           </DialogHeader>
           <div className="space-y-2">
-            <Label htmlFor="a-complete-phone">官方绑定手机号(11 位全号)</Label>
+            <Label htmlFor="a-complete-phone">{t('officialPhoneLabel')}</Label>
             <Input
               id="a-complete-phone"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="如 18012345669"
+              placeholder={t('officialPhonePlaceholder')}
               autoComplete="off"
               spellCheck={false}
               required
             />
             <p className="text-size-caption text-muted-foreground">
-              号池命名规约 = 官方绑定手机号全号;全号前 3 后 2 需与该掩码名吻合,不吻合会被拒绝。
+              {t('officialPhoneHint')}
             </p>
           </div>
           <DialogFooter>
             <Button type="button" variant="tertiary" onClick={() => onOpenChange(false)}>
-              取消
+              {t('cancel')}
             </Button>
             <Button type="submit" disabled={mut.isPending}>
               {mut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-              提交补全
+              {t('submitComplete')}
             </Button>
           </DialogFooter>
         </form>
@@ -136,6 +140,7 @@ export function MatchPhoneDialog({
   onOpenChange: (open: boolean) => void
   onDone: () => void
 }) {
+  const t = useTranslations('admin.accountPoolDialogs') as unknown as TFn
   const [text, setText] = React.useState('')
 
   React.useEffect(() => {
@@ -152,13 +157,13 @@ export function MatchPhoneDialog({
       return unwrapApiResult(r)
     },
     onSuccess: (d) => {
-      const summary = `归位 ${d.matched.length} 条,歧义 ${d.ambiguous.length},无命中 ${d.unmatched.length},非法 ${d.rejected.length}`
+      const summary = t('matchSummary', { matched: d.matched.length, ambiguous: d.ambiguous.length, unmatched: d.unmatched.length, rejected: d.rejected.length })
       if (d.matched.length > 0) toast.success(summary)
       else toast(summary)
       onOpenChange(false)
       onDone()
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '批量归位失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('matchFailed')),
   })
 
   const submit = (e: React.FormEvent) => {
@@ -168,11 +173,11 @@ export function MatchPhoneDialog({
       .map((x) => x.trim())
       .filter(Boolean)
     if (phones.length === 0) {
-      toast.error('每行一个手机号全号,至少填一行')
+      toast.error(t('matchEmpty'))
       return
     }
     if (phones.length > 200) {
-      toast.error(`单次最多提交 200 个候选号,当前 ${phones.length} 个`)
+      toast.error(t('matchTooMany', { count: phones.length }))
       return
     }
     mut.mutate(phones)
@@ -183,29 +188,29 @@ export function MatchPhoneDialog({
       <DialogContent className="max-w-2xl">
         <form onSubmit={submit} className="space-y-4">
           <DialogHeader>
-            <DialogTitle>批量归位手机号</DialogTitle>
+            <DialogTitle>{t('matchTitle')}</DialogTitle>
           </DialogHeader>
           <div className="space-y-2">
-            <Label htmlFor="a-match-phones">候选手机号(每行一个 11 位全号,1~200 个)</Label>
+            <Label htmlFor="a-match-phones">{t('matchLabel')}</Label>
             <Textarea
               id="a-match-phones"
               rows={10}
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder="每行粘贴一个手机号全号,如:18012345669"
+              placeholder={t('matchPlaceholder')}
               className={textareaClass}
             />
             <p className="text-label text-muted-foreground">
-              后端按掩码前 3 后 2 归位号池内掩码名账号并统一改名为全号;歧义/无命中/非法只汇总报数。
+              {t('matchHint')}
             </p>
           </div>
           <DialogFooter>
             <Button type="button" variant="tertiary" onClick={() => onOpenChange(false)}>
-              取消
+              {t('cancel')}
             </Button>
             <Button type="submit" disabled={mut.isPending}>
               {mut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-              提交归位
+              {t('submitMatch')}
             </Button>
           </DialogFooter>
         </form>
@@ -222,23 +227,24 @@ export function ModelsDialog({
   view: { name: string; result: ModelsResult } | null
   onOpenChange: (open: boolean) => void
 }) {
+  const t = useTranslations('admin.accountPoolDialogs') as unknown as TFn
   return (
     <Dialog open={view !== null} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>可用模型{view?.name ? `:${view.name}` : ''}</DialogTitle>
+          <DialogTitle>{t('modelsTitle', { suffix: view?.name ? `:${view.name}` : '' })}</DialogTitle>
         </DialogHeader>
         {view && (
           <div className="space-y-3">
             <p className="text-label text-muted-foreground">
               {view.result.scope === 'local-cli-login'
-                ? '清单来源:本机 Qoder CLI 登录态(当前登录账号;自定义模型 ID 因 CLI 显示上限截断,转发请用名称或 auto)'
-                : '清单来源:上游账号凭据点查'}
+                ? t('sourceCli')
+                : t('sourceUpstream')}
               {' · '}
               {new Date(view.result.queriedAt).toLocaleString()}
             </p>
             {view.result.models.length === 0 ? (
-              <p className="py-4 text-center text-body text-muted-foreground">清单为空</p>
+              <p className="py-4 text-center text-body text-muted-foreground">{t('emptyList')}</p>
             ) : (
               <div className="max-h-80 space-y-1 overflow-auto rounded-md p-2">
                 {view.result.models.map((m, i) => (
@@ -248,7 +254,7 @@ export function ModelsDialog({
                     </Tooltip>
                     {m.idTruncated ? (
                       <span className="whitespace-nowrap rounded bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
-                        ID 截断
+                        {t('idTruncated')}
                       </span>
                     ) : null}
                   </div>
@@ -272,6 +278,7 @@ export function ClaimDialog({
   onOpenChange: (open: boolean) => void
   onDone: () => void
 }) {
+  const t = useTranslations('admin.accountPoolDialogs') as unknown as TFn
   const [note, setNote] = React.useState('')
   const [force, setForce] = React.useState(false)
 
@@ -304,30 +311,30 @@ export function ClaimDialog({
       return { total: vars.ids.length, failed }
     },
     onSuccess: (d, vars) => {
-      const label = vars.action === 'claim' ? '认领' : '释放'
-      if (d.failed === 0) toast.success(`已${label} ${d.total} 个账号`)
-      else toast.error(`${label}:成功 ${d.total - d.failed} / 失败 ${d.failed}`)
+      const label = vars.action === 'claim' ? t('claim') : t('release')
+      if (d.failed === 0) toast.success(t('claimedDone', { label, total: d.total }))
+      else toast.error(t('claimPartial', { label, ok: d.total - d.failed, failed: d.failed }))
       onOpenChange(false)
       onDone()
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '操作失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('opFailed')),
   })
 
   return (
     <Dialog open={request !== null} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{request?.action === 'claim' ? '批量认领账号' : '批量释放认领'}</DialogTitle>
+          <DialogTitle>{request?.action === 'claim' ? t('claimTitle') : t('releaseTitle')}</DialogTitle>
         </DialogHeader>
         {request?.action === 'claim' ? (
           <div className="space-y-2">
-            <Label htmlFor="claim-note">备注(可选,最多 500 字)</Label>
+            <Label htmlFor="claim-note">{t('noteLabel')}</Label>
             <Input
               id="claim-note"
               value={note}
               maxLength={500}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="认领原因,记录到账号认领信息"
+              placeholder={t('notePlaceholder')}
             />
           </div>
         ) : (
@@ -338,16 +345,16 @@ export function ClaimDialog({
               onCheckedChange={(v) => setForce(v === true)}
             />
             <div className="space-y-1">
-              <Label htmlFor="release-force">强制释放他人认领</Label>
+              <Label htmlFor="release-force">{t('forceLabel')}</Label>
               <p className="font-[weight:inherit] text-label text-muted-foreground">
-                默认仅能释放本人认领的账号;勾选后可强制释放他人认领(操作会记 warn 审计日志)。
+                {t('forceHint')}
               </p>
             </div>
           </div>
         )}
         <DialogFooter>
           <Button variant="tertiary" onClick={() => onOpenChange(false)}>
-            取消
+            {t('cancel')}
           </Button>
           <Button
             disabled={mut.isPending || !request}
@@ -364,9 +371,9 @@ export function ClaimDialog({
             {mut.isPending ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : request?.action === 'claim' ? (
-              '确认认领'
+              t('confirmClaim')
             ) : (
-              '确认释放'
+              t('confirmRelease')
             )}
           </Button>
         </DialogFooter>
