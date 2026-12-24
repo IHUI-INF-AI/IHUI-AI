@@ -24,6 +24,7 @@ import {
   Strikethrough,
   Table2,
   Trash2,
+  BarChart3,
   Underline,
   X,
 } from 'lucide-react'
@@ -37,9 +38,12 @@ import {
   defaultPptxImageBox,
   extractPptxEditorSeed,
   patchPptxEdits,
+  type PptxChartData,
+  type PptxChartEdit,
   type PptxDeckSlide,
   type PptxEditorSeed,
   type PptxEditorReason,
+  type PptxEditableChart,
   type PptxEditableImage,
   type PptxEditableShape,
   type PptxEditableTable,
@@ -504,6 +508,35 @@ interface ShapeDraftState {
   readonly layer: PptxShapeLayerMove | null
 }
 
+type UiChart = PptxEditableChart
+
+function cloneChartData(data: PptxChartData): PptxChartData {
+  return {
+    chartType: data.chartType,
+    title: data.title,
+    categories: [...data.categories],
+    series: data.series.map((series) => ({ name: series.name, values: [...series.values] })),
+  }
+}
+
+function sameChartData(a: PptxChartData, b: PptxChartData): boolean {
+  if (a.chartType !== b.chartType || a.title !== b.title) return false
+  if (a.categories.length !== b.categories.length) return false
+  for (let i = 0; i < a.categories.length; i += 1) {
+    if (a.categories[i] !== b.categories[i]) return false
+  }
+  if (a.series.length !== b.series.length) return false
+  for (let s = 0; s < a.series.length; s += 1) {
+    const sa = a.series[s]!
+    const sb = b.series[s]!
+    if (sa.name !== sb.name || sa.values.length !== sb.values.length) return false
+    for (let i = 0; i < sa.values.length; i += 1) {
+      if (Math.abs(sa.values[i]! - sb.values[i]!) > 1e-6) return false
+    }
+  }
+  return true
+}
+
 interface UiSlide {
   readonly key: string
   readonly originIndex?: number
@@ -513,6 +546,7 @@ interface UiSlide {
   readonly blocks: readonly UiTextBlock[]
   readonly tables: readonly UiTable[]
   readonly images: readonly UiImage[]
+  readonly charts: readonly UiChart[]
   readonly shapes: readonly UiShape[]
   readonly notes: string | null
   readonly background: string | null
@@ -553,6 +587,11 @@ function uiSlidesFromSeed(seed: PptxEditorSeed): UiSlide[] {
       id: `${key}:image:${image.sourceIndex}`,
       patchSrc: image.src,
     }))
+    const charts: UiChart[] = slide.charts.map((chart, index) => ({
+      ...chart,
+      id: `${key}:chart:${index}`,
+      data: cloneChartData(chart.data),
+    }))
     const shapes: UiShape[] = slide.shapes.map((shape) => ({
       ...shape,
       id: `${key}:shape:${shape.sourceIndex}`,
@@ -565,6 +604,7 @@ function uiSlidesFromSeed(seed: PptxEditorSeed): UiSlide[] {
       blocks,
       tables,
       images,
+      charts,
       shapes,
       notes: slide.notes,
       background: slide.background,
@@ -773,6 +813,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     {},
   )
   const [shapeDrafts, setShapeDrafts] = React.useState<Record<string, ShapeDraftState>>({})
+  const [chartDrafts, setChartDrafts] = React.useState<Record<string, PptxChartData>>({})
   const [notesDrafts, setNotesDrafts] = React.useState<Record<string, string>>({})
   const [backgroundDrafts, setBackgroundDrafts] = React.useState<Record<string, string | null>>({})
   const [transitionDrafts, setTransitionDrafts] = React.useState<
@@ -815,6 +856,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     setImageBoxDrafts({})
     setImageDraftStates({})
     setShapeDrafts({})
+    setChartDrafts({})
     setNotesDrafts({})
     setBackgroundDrafts({})
     setTransitionDrafts({})
@@ -1175,8 +1217,24 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     return count
   }, [slides, tableLinkDrafts])
 
+  const chartChanges = React.useMemo(() => {
+    const seen = new Set<string>()
+    let count = 0
+    for (const slide of slides) {
+      if (slide.blank || slide.copyOfIndex !== undefined) continue
+      for (const chart of slide.charts) {
+        if (seen.has(chart.chartPath)) continue
+        seen.add(chart.chartPath)
+        const draft = chartDrafts[chart.chartPath]
+        if (draft && !sameChartData(draft, chart.data)) count += 1
+      }
+    }
+    return count
+  }, [slides, chartDrafts])
+
   const changedCount =
     contentChangedCount +
+    chartChanges +
     textLinkChanges +
     tableLinkChanges +
     newTablesCount +
@@ -1235,6 +1293,14 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       )
     })
     if (blockChanged) return true
+    if (
+      slide.charts.some((chart) => {
+        const draft = chartDrafts[chart.chartPath]
+        return Boolean(draft && !sameChartData(draft, chart.data))
+      })
+    ) {
+      return true
+    }
     const imageChanged = slide.images.some((image) => {
       if (image.added) return true
       const srcDraft = imageDrafts[image.id]
@@ -2189,6 +2255,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       ],
       tables: [],
       images: [],
+      charts: [],
       shapes: [],
     }
     insertAfterActive(nextSlide)
@@ -2283,6 +2350,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       blocks: copyBlocks,
       tables: copyTables,
       images: copyImages,
+      charts: [],
       shapes: copyShapes,
       notes: null,
       background: blankCopy ? null : active.background,
@@ -2413,6 +2481,19 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     if (!originalBytes || !seed || saving) return
     let totalEdits = 0
     let editsPayload: Parameters<typeof patchPptxEdits>[1]
+    const chartEdits: PptxChartEdit[] = []
+    const seenChartPaths = new Set<string>()
+    for (const slide of slides) {
+      if (slide.blank || slide.copyOfIndex !== undefined) continue
+      for (const chart of slide.charts) {
+        if (seenChartPaths.has(chart.chartPath)) continue
+        seenChartPaths.add(chart.chartPath)
+        const draft = chartDrafts[chart.chartPath]
+        if (draft && !sameChartData(draft, chart.data)) {
+          chartEdits.push({ chartPath: chart.chartPath, data: draft })
+        }
+      }
+    }
     const addedTextBoxOf = (block: UiTextBlock) => {
       const linkDraft = blockLinkDrafts[block.id]
       const link = (linkDraft ?? block.hyperlink ?? '').trim()
@@ -2802,7 +2883,9 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           ...(notesValue !== undefined ? { notes: notesValue } : {}),
         })
       }
+      totalEdits += chartEdits.length
       editsPayload = {
+        ...(chartEdits.length > 0 ? { chartEdits } : {}),
         ...(slideSizeChanges > 0 ? { slideSize: activeSlideSize } : {}),
         deck,
       }
@@ -2881,8 +2964,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         cellEdits.length +
         cellStyleEdits.length +
         tableStructures.reduce((sum, item) => sum + item.ops.length, 0) +
-        tableGeometry.length
+        tableGeometry.length +
+        chartEdits.length
       editsPayload = {
+        ...(chartEdits.length > 0 ? { chartEdits } : {}),
         textEdits,
         cellEdits,
         ...(cellStyleEdits.length > 0 ? { cellStyleEdits } : {}),
@@ -2892,6 +2977,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     }
     if (
       totalEdits === 0 &&
+      chartEdits.length === 0 &&
       newTablesCount === 0 &&
       structuralChanges === 0 &&
       shapeChanges === 0 &&
@@ -5267,6 +5353,190 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                           </div>
                         )
                       })}
+
+                      {active.copyOfIndex === undefined
+                        ? active.charts.map((chart, chartIndex) => {
+                            const draft = chartDrafts[chart.chartPath] ?? chart.data
+                            const modified = !sameChartData(draft, chart.data)
+                            const updateChart = (
+                              updater: (current: PptxChartData) => PptxChartData,
+                            ) =>
+                              setChartDrafts((prev) => ({
+                                ...prev,
+                                [chart.chartPath]: updater(
+                                  prev[chart.chartPath] ?? cloneChartData(chart.data),
+                                ),
+                              }))
+                            return (
+                              <div
+                                key={chart.id}
+                                data-testid={`pptx-edit-chart-${activeNumber}-${chartIndex}`}
+                                className="rounded-lg border border-border bg-background p-3"
+                              >
+                                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                                  <div className="flex min-w-0 items-center gap-1.5 text-label">
+                                    <BarChart3 className="h-4 w-4 shrink-0 text-muted-foreground" />
+                                    <span className="truncate font-medium text-foreground">
+                                      {chart.name}
+                                    </span>
+                                    <span className="shrink-0 text-size-badge text-muted-foreground">
+                                      {t('chartCount', {
+                                        categories: draft.categories.length,
+                                        series: draft.series.length,
+                                      })}
+                                    </span>
+                                    {modified ? (
+                                      <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                                        {t('modifiedLabel')}
+                                      </span>
+                                    ) : null}
+                                  </div>
+                                  {modified ? (
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() =>
+                                        setChartDrafts((prev) => {
+                                          const next = { ...prev }
+                                          delete next[chart.chartPath]
+                                          return next
+                                        })
+                                      }
+                                      data-testid={`pptx-edit-chart-reset-${activeNumber}-${chartIndex}`}
+                                      className="h-7 gap-1"
+                                    >
+                                      <RotateCcw className="h-3.5 w-3.5" />
+                                      {t('restoreOriginal')}
+                                    </Button>
+                                  ) : null}
+                                </div>
+                                <p className="mb-2 text-size-badge text-muted-foreground">
+                                  {t('chartHint')}
+                                </p>
+                                <label className="mb-2 flex items-center gap-2 text-size-badge text-muted-foreground">
+                                  <span className="shrink-0">{t('chartTitle')}</span>
+                                  <input
+                                    type="text"
+                                    value={draft.title}
+                                    onChange={(event) =>
+                                      updateChart((current) => ({
+                                        ...current,
+                                        title: event.target.value,
+                                      }))
+                                    }
+                                    data-testid={`pptx-edit-chart-title-${activeNumber}-${chartIndex}`}
+                                    className="h-7 min-w-[180px] flex-1 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:border-primary"
+                                  />
+                                </label>
+                                <div className="overflow-x-auto">
+                                  <table className="w-full border-collapse text-size-badge">
+                                    <thead>
+                                      <tr>
+                                        <th className="border border-border bg-muted/40 px-2 py-1 text-left font-normal text-muted-foreground">
+                                          {t('chartSeries')}
+                                        </th>
+                                        {draft.categories.map((_, categoryIndex) => (
+                                          <th
+                                            key={categoryIndex}
+                                            className="min-w-[88px] border border-border bg-muted/40 p-1 font-normal"
+                                          >
+                                            <input
+                                              type="text"
+                                              value={draft.categories[categoryIndex] ?? ''}
+                                              onChange={(event) =>
+                                                updateChart((current) => ({
+                                                  ...current,
+                                                  categories: current.categories.map(
+                                                    (item, index) =>
+                                                      index === categoryIndex
+                                                        ? event.target.value
+                                                        : item,
+                                                  ),
+                                                }))
+                                              }
+                                              aria-label={t('chartCategoryAria', {
+                                                index: categoryIndex + 1,
+                                              })}
+                                              data-testid={`pptx-edit-chart-cat-${activeNumber}-${chartIndex}-${categoryIndex}`}
+                                              className="h-6 w-full rounded border border-border bg-background px-1 text-label text-foreground outline-none focus-visible:border-primary"
+                                            />
+                                          </th>
+                                        ))}
+                                      </tr>
+                                    </thead>
+                                    <tbody>
+                                      {draft.series.map((series, seriesIndex) => (
+                                        <tr key={seriesIndex}>
+                                          <td className="border border-border p-1">
+                                            <input
+                                              type="text"
+                                              value={series.name}
+                                              onChange={(event) =>
+                                                updateChart((current) => ({
+                                                  ...current,
+                                                  series: current.series.map((item, index) =>
+                                                    index === seriesIndex
+                                                      ? { ...item, name: event.target.value }
+                                                      : item,
+                                                  ),
+                                                }))
+                                              }
+                                              aria-label={t('chartSeriesNameAria', {
+                                                index: seriesIndex + 1,
+                                              })}
+                                              data-testid={`pptx-edit-chart-series-name-${activeNumber}-${chartIndex}-${seriesIndex}`}
+                                              className="h-6 w-full rounded border border-border bg-background px-1 text-label text-foreground outline-none focus-visible:border-primary"
+                                            />
+                                          </td>
+                                          {draft.categories.map((_, categoryIndex) => (
+                                            <td
+                                              key={categoryIndex}
+                                              className="border border-border p-1"
+                                            >
+                                              <input
+                                                type="text"
+                                                inputMode="decimal"
+                                                value={String(series.values[categoryIndex] ?? 0)}
+                                                onChange={(event) =>
+                                                  updateChart((current) => {
+                                                    const raw = event.target.value.trim()
+                                                    const parsed = Number(raw)
+                                                    const value = Number.isFinite(parsed)
+                                                      ? parsed
+                                                      : 0
+                                                    return {
+                                                      ...current,
+                                                      series: current.series.map((item, index) =>
+                                                        index === seriesIndex
+                                                          ? {
+                                                              ...item,
+                                                              values: item.values.map((v, i) =>
+                                                                i === categoryIndex ? value : v,
+                                                              ),
+                                                            }
+                                                          : item,
+                                                      ),
+                                                    }
+                                                  })
+                                                }
+                                                aria-label={t('chartValueAria', {
+                                                  series: seriesIndex + 1,
+                                                  category: categoryIndex + 1,
+                                                })}
+                                                data-testid={`pptx-edit-chart-value-${activeNumber}-${chartIndex}-${seriesIndex}-${categoryIndex}`}
+                                                className="h-6 w-full min-w-[72px] rounded border border-border bg-background px-1 text-right tabular-nums text-label text-foreground outline-none focus-visible:border-primary"
+                                              />
+                                            </td>
+                                          ))}
+                                        </tr>
+                                      ))}
+                                    </tbody>
+                                  </table>
+                                </div>
+                              </div>
+                            )
+                          })
+                        : null}
                     </>
                   )}
                 </div>

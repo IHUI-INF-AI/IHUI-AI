@@ -7,6 +7,7 @@
 
 import type JSZip from 'jszip'
 import { imageMimeOfFile } from '@ihui/shared/utils'
+import { parsePptxChartXml, type PptxChartData } from '@/lib/pptx-chart'
 
 const R_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
 const DEFAULT_CX = 12192000
@@ -190,7 +191,19 @@ export interface PptxBasicShape extends PptxBox {
   readonly flipV?: boolean
 }
 
-export type PptxVisualShape = PptxTextShape | PptxImageShape | PptxTableShape | PptxBasicShape
+export interface PptxChartShape extends PptxBox {
+  readonly kind: 'chart'
+  /** 该图表在幻灯片 XML 中第几个 graphicFrame(0 基)。 */
+  readonly sourceIndex?: number
+  readonly name?: string
+  readonly rotation?: number
+  /** 图表部件在 pptx 包内的 XML 路径。 */
+  readonly chartPath: string
+  readonly data: PptxChartData
+}
+
+export type PptxVisualShape =
+  PptxTextShape | PptxImageShape | PptxTableShape | PptxBasicShape | PptxChartShape
 
 export type PptxSlideTransitionEffect = 'fade' | 'push' | 'wipe' | 'cut'
 export type PptxSlideTransitionSpeed = 'slow' | 'med' | 'fast'
@@ -1128,6 +1141,44 @@ function parseTableShape(
   }
 }
 
+async function parseChartShape(
+  frame: Element,
+  cx: number,
+  cy: number,
+  zip: JSZip,
+  rels: ReadonlyMap<string, RelTarget>,
+): Promise<PptxChartShape | null> {
+  const raw = readBox(frame)
+  const box = raw ? toBox(raw, cx, cy) : null
+  if (!box) return null
+  const chartRef = firstDesc(frame, 'chart')
+  if (!chartRef) return null
+  const rid = relAttr(chartRef, 'id')
+  if (!rid) return null
+  const rel = rels.get(rid)
+  if (!rel || rel.external) return null
+  const chartPath = rel.target.replace(/^\//, '')
+  if (!/^ppt\/charts\/[^/]+\.xml$/i.test(chartPath)) return null
+  const file = zip.file(chartPath)
+  if (!file) return null
+  let xml = ''
+  try {
+    xml = await file.async('string')
+  } catch {
+    return null
+  }
+  const data = parsePptxChartXml(xml)
+  if (!data) return null
+  return {
+    kind: 'chart',
+    ...box,
+    name: shapeName(frame),
+    rotation: rotationOf(frame),
+    chartPath,
+    data,
+  }
+}
+
 function parseSlideTransition(slideDoc: Document): PptxSlideTransition | null {
   const transition = kids(slideDoc.documentElement, 'transition')[0]
   if (!transition) return null
@@ -1290,13 +1341,15 @@ export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDe
     for (let frameIndex = 0; frameIndex < frameElements.length; frameIndex += 1) {
       const frame = frameElements[frameIndex]
       if (!frame) continue
-      const shape = parseTableShape(frame, cx, cy, colorContext)
+      const shape =
+        parseTableShape(frame, cx, cy, colorContext) ??
+        (await parseChartShape(frame, cx, cy, zip, rels))
       const hyperlink = shapeHyperlinkOf(frame, rels)
       if (shape) {
         shapes.push({
           ...shape,
           sourceIndex: frameIndex,
-          ...(hyperlink ? { hyperlink } : {}),
+          ...(shape.kind !== 'chart' && hyperlink ? { hyperlink } : {}),
         })
       }
     }
