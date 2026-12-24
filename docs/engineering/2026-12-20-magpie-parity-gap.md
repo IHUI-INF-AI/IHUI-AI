@@ -3136,3 +3136,13 @@
 - **验证读数**：`relay-magpie-artifacts-share.test.ts` **8/8 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：直接复用既有 `unshareArtifact` 全套下线流程（封存评论、写回副本数据、清索引、删分享副本目录、清评论、发停止事件），没有另写第二套删除分享逻辑；沿用发布路径的动态 import 规避模块循环依赖。
 - **边界说明**：先下线再取制品锁，避免与分享锁形成锁顺序冲突；下线成功而删除目录失败时制品仍在但链接已下线；下线失败或分享记录损坏时 fail-closed 保留制品与 `share.json`，不丢令牌；未分享制品仍按原路径直接删除。
+
+### 第 448 批（2026-12-24）：out_dir 落盘收紧真实路径与符号链接防线
+
+- **缺口与目标**：上游把 `out_dir` 持有为 `os.Root`，确保后续创建的链接不能把写入带出目录；本仓虽已校验隐藏目录、家目录 AppData/Library 与逐段 `lstat` 链接，但 `mkdirSync`/`writeFileSync` 仍按路径字符串跟随链接，存在检查后符号链接替换窗口，且已有同名文件按内容比对时也会跟随链接读取。
+- **实现**：
+  - `services/relay-magpie-artifacts-mcp.ts`：`writeOutFile` 在 `mkdirSync` 后再次逐段校验并核对父目录真实路径必须等于预期目录；目标文件改用 `O_CREAT|O_EXCL|O_NOFOLLOW` 独占打开，遇 `ELOOP` 判为符号链接拒绝；已存在文件同样 `O_NOFOLLOW` 打开，先核对普通文件与长度再比对内容，不跟随链接、不整读超大文件。
+  - `tests/relay-magpie-artifacts-places.test.ts`：新增 `out_dir` 目标文件为符号链接的用例，断言拒绝写入且链接指向的外部文件保持原样。
+- **验证读数**：`relay-magpie-artifacts-places.test.ts` **10/10**、`relay-magpie-artifacts-read-paths.test.ts` **4/4**、`relay-magpie-artifacts-data-ext.test.ts` **4/4** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：沿用既有 `resolveArtifactOutDir` 目录边界与 `assertOutFileConfined` 名称/逐段链接校验，只在其上补真实路径复核和 `O_NOFOLLOW` 独占打开；没有另建第二套出目录解析逻辑。
+- **边界说明**：已有同内容文件仍幂等放行，不同内容仍拒绝覆盖；父目录真实路径不一致直接拒绝，目标为链接（含悬空或指向别处）一律拒绝；不改变 `read_artifact`/`artifact_data` 的既有成功路径与报错口径。
