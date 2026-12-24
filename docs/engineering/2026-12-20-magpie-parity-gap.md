@@ -3257,3 +3257,14 @@
 - **验证读数**：`relay-magpie-artifacts-server.test.ts` **3/3** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 48 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：全部在既有 `server` IIFE 上原地扩展，继续复用现有 `state/texts/files/seq`、`enqueue`、`doSync`、`deepFreeze` 与服务端 OT 入口，没有新增第二套同步或存储实现。
 - **边界说明**：`digest` 在无 WebCrypto 的嵌入式/测试环境回落 FNV-1a 摘要（前缀 `fnv_`），浏览器环境使用 SHA-256；`capture.restore` 与上游一致只恢复 state 与 texts，不重写 files/computed（由后续同步或 reducer 更新）；`lazy` 缓存 Promise 失败时与上游一致保留失败缓存，需 `invalidate` 后重试；`follow` 仅保存/广播跟随对象 id，不创建网络连接，实际跟随渲染由页面自行实现。
+
+### 第 459 批（2026-12-24）：页面运行时补齐 `artifact.edit` / `artifact.sync` 自编辑与本地发布 `edits` 接口
+
+- **缺口与目标**：上游 Magpie 的页面可以用 `artifact.edit({edits,label})` 对当前制品做精确的 `old_str/new_str` 替换而不重发整页，`artifact.sync(fn)` 在 `live_doc` 类型下只同步发生变化的 `artifact-sync` 区域、无变化时序列化整页发布；本仓运行时的 `edit` 只是永久拒绝、`sync` 只是空跑，本地 `/a/<ref>/_api/publish` 也只接受整页 html 或 files，导致页面自编辑能力实际不可用。
+- **实现**：
+  - `services/relay-magpie-artifacts-runtime-api.ts`：新增 `parseRuntimeEdits` 把页面传入的 `{old_str,new_str,path?,replace_all?}`（兼容驼峰写法）校验并映射为内部 `ArtifactFileEdit`，限制最多 100 条、拒绝空数组/空 `old_str`/非字符串 `path` 或 `replace_all`；`handlePublish` 支持 `edits` 与可选 `label`，拒绝 `edits` 与 `html`/`files` 混传，复用核心 `publishArtifact` 的补丁与版本冲突检测逻辑。
+  - `services/relay-magpie-artifacts-runtime.ts`：新增 `artifactKind`（读取 `caps.artifact.kind` 或 `caps.self.kind`）、`artifactError`、`reloadPageSoon`、`publishLost`（遇 `conflict` 自动重载最新版）与 `serializeLiveDoc`（克隆文档、剔除 `artifact-local`/`data-artifact-local`/`style[data-magpie-sync]` 及运行时、配置脚本）；`artifact.edit` 校验补丁数组并携带 `base=version`、`label` 调用 `publish`；`artifact.sync` 在 `live_doc` 下记录变化前的 `artifact-sync[id]` 外框，运行回调后只把变化的区域作为 `edits` 提交（失败回落整页发布），无变化则发布序列化后的整页；发布错误统一为 `ArtifactError` 并带版本冲突重载。
+  - `tests/relay-magpie-artifacts-runtime.test.ts`：新增运行时 VM 用例覆盖 `artifact.edit` 无参/空补丁拒绝、带 label 请求体与版本推进、冲突重载，`artifact.sync` 的 `live_doc` 精确区域补丁与整页序列化回退（确认运行时/配置脚本与本地节点被剔除、页面脚本保留）；HTTP 用例覆盖 `edits` 成功改写页面与版本 label/agent、版本冲突 409、`old_str` 不存在 400、非字符串 label/空 edits/与 html 混传/超过 100 条/空 `old_str` 均 400。
+- **验证读数**：`relay-magpie-artifacts-runtime.test.ts` **7/7** 通过（原 6 例 + 新增 1 例，HTTP 用例在同一文件内扩展）；隔离 TypeScript `[api] TOTAL_DIAGS 48 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：后端直接复用核心 `publishArtifact`、`applyPublishEdits` 及既有版本冲突/标签/审计字段，没有另写补丁引擎或第二个发布接口；运行时继续通过现有 `post("publish", ...)`、`reloadPageSoon`、`artifactNS` 挂载，不新增协议端点。
+- **边界说明**：`edits` 为空/超过 100 条/字段类型不对一律在 HTTP 入口拒绝且不产生新版本；`edits` 只能改已有文本文件，二进制、文件不存在、`old_str` 匹配多处且未设 `replace_all` 由核心返回 400 且版本号不变；`live_doc` 区域补丁失败（如区域内有重复片段）自动回落整页发布；非 `live_doc` 页面若含 `artifact-sync` 仍按上游语义拒绝保存；冲突时自动重载页面但调用方 Promise 仍收到 `conflict` 错误，避免误以为保存成功。

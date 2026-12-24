@@ -15,6 +15,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify'
 import {
   ArtifactError,
   ARTIFACT_ID_LEN,
+  type ArtifactFileEdit,
   artifactData,
   artifactReadsTargets,
   listArtifactMetas,
@@ -720,6 +721,50 @@ function publishAllowed(caps: Record<string, Record<string, unknown>>): boolean 
   return true
 }
 
+function parseRuntimeEdits(raw: unknown): ArtifactFileEdit[] {
+  if (!Array.isArray(raw)) {
+    throw new ArtifactRuntimeError('invalid_content', 'edits must be an array', 400)
+  }
+  if (!raw.length) {
+    throw new ArtifactRuntimeError('invalid_content', 'edits cannot be empty', 400)
+  }
+  if (raw.length > 100) {
+    throw new ArtifactRuntimeError('invalid_content', 'at most 100 edits per call', 400)
+  }
+  return raw.map((item, i) => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      throw new ArtifactRuntimeError('invalid_content', `edit ${i} must be an object`, 400)
+    }
+    const o = item as Record<string, unknown>
+    const oldStr =
+      typeof o.old_str === 'string' ? o.old_str : typeof o.oldStr === 'string' ? o.oldStr : ''
+    if (!oldStr) {
+      throw new ArtifactRuntimeError('invalid_content', `edit ${i}: old_str cannot be empty`, 400)
+    }
+    const newStr = typeof o.new_str === 'string' ? o.new_str : o.newStr
+    if (typeof newStr !== 'string') {
+      throw new ArtifactRuntimeError('invalid_content', `edit ${i}: new_str must be a string`, 400)
+    }
+    if (o.path !== undefined && typeof o.path !== 'string') {
+      throw new ArtifactRuntimeError('invalid_content', `edit ${i}: path must be a string`, 400)
+    }
+    const replaceAll = o.replace_all !== undefined ? o.replace_all : o.replaceAll
+    if (replaceAll !== undefined && typeof replaceAll !== 'boolean') {
+      throw new ArtifactRuntimeError(
+        'invalid_content',
+        `edit ${i}: replace_all must be a boolean`,
+        400,
+      )
+    }
+    return {
+      ...(typeof o.path === 'string' && o.path.trim() ? { path: o.path } : {}),
+      oldStr,
+      newStr,
+      ...(replaceAll === true ? { replaceAll: true } : {}),
+    }
+  })
+}
+
 async function handlePublish(request: FastifyRequest, reply: FastifyReply, refSeg: string) {
   const body = parseBody(request)
   const open = await openRuntime(request, refSeg, strField(body.t), ['artifact', 'self'])
@@ -744,9 +789,18 @@ async function handlePublish(request: FastifyRequest, reply: FastifyReply, refSe
       { live: latest },
     )
   }
+  if (body.label !== undefined && typeof body.label !== 'string') {
+    throw new ArtifactRuntimeError('invalid_content', 'label must be a string', 400)
+  }
+  const label = typeof body.label === 'string' ? body.label : undefined
+  const edits = body.edits !== undefined ? parseRuntimeEdits(body.edits) : []
   let html: string | undefined
   const files: Record<string, { text?: string; base64?: string; remove?: boolean } | null> = {}
-  if (body.html !== undefined) {
+  if (edits.length > 0) {
+    if (body.html !== undefined || body.files !== undefined) {
+      throw new ArtifactRuntimeError('invalid_content', 'give edits or html/files, not both', 400)
+    }
+  } else if (body.html !== undefined) {
     if (typeof body.html !== 'string' || !/^\s*<!doctype\s+html/i.test(body.html)) {
       throw new ArtifactRuntimeError(
         'invalid_content',
@@ -807,10 +861,21 @@ async function handlePublish(request: FastifyRequest, reply: FastifyReply, refSe
       )
     }
   } else {
-    throw new ArtifactRuntimeError('invalid_content', 'publish takes html or files by path', 400)
+    throw new ArtifactRuntimeError(
+      'invalid_content',
+      'publish takes html, files by path, or edits',
+      400,
+    )
   }
   const res = await publishArtifact(
-    { id: open.id, version: base, html, files: Object.keys(files).length ? files : undefined },
+    {
+      id: open.id,
+      version: base,
+      html,
+      files: Object.keys(files).length ? files : undefined,
+      edits: edits.length ? edits : undefined,
+      ...(label !== undefined ? { label } : {}),
+    },
     { agent: 'page' },
   )
   return reply
