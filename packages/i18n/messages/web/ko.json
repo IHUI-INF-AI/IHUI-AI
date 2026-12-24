@@ -11016,6 +11016,26 @@
       "delete": "삭제",
       "loadFailed": "조직 유형을 불러오지 못했습니다",
       "empty": "데이터가 없습니다"
+    },
+    "themePresetsPage": {
+      "nameDefault": "기본",
+      "nameOcean": "오션",
+      "nameForest": "포레스트",
+      "nameSunset": "선셋",
+      "nameAurora": "오로라",
+      "nameRetro": "레트로",
+      "nameMinimal": "미니멀",
+      "nameBusiness": "비즈니스",
+      "nameVibrant": "바이브런트",
+      "nameElegant": "엘레건트",
+      "applyFailed": "적용 실패",
+      "copyFailed": "복사 실패",
+      "copyName": "{name} (사본)",
+      "pageTitle": "테마 프리셋",
+      "subtitle": "내장 테마 원클릭 적용",
+      "copyEdit": "복사 및 편집",
+      "applied": "적용됨",
+      "apply": "적용"
     }
   },
   "connectors": {
