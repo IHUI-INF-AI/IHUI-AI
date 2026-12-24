@@ -5,9 +5,11 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { PasswordInput } from '@/components/ui/password-input'
 import { Modal } from '@/components/feedback'
+type TFn = (key: string, values?: Record<string, string | number>) => string
 import type { AdminUser } from './types'
 
 interface Props {
@@ -18,6 +20,7 @@ interface Props {
 }
 
 export function ResetPasswordDialog({ user, pending, onConfirm, onCancel }: Props) {
+  const t = useTranslations('admin.usersDialogs') as unknown as TFn
   const [pwd, setPwd] = React.useState('')
   const [confirm, setConfirm] = React.useState('')
   const [err, setErr] = React.useState<string | null>(null)
@@ -34,9 +37,9 @@ export function ResetPasswordDialog({ user, pending, onConfirm, onCancel }: Prop
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (pwd.length < 6 || pwd.length > 20) return setErr('密码长度需为 6-20 位')
-    if (!/[A-Za-z]/.test(pwd) || !/\d/.test(pwd)) return setErr('密码需同时包含字母和数字')
-    if (pwd !== confirm) return setErr('两次输入不一致')
+    if (pwd.length < 6 || pwd.length > 20) return setErr(t('errLen'))
+    if (!/[A-Za-z]/.test(pwd) || !/\d/.test(pwd)) return setErr(t('errMix'))
+    if (pwd !== confirm) return setErr(t('errMismatch'))
     onConfirm(pwd)
   }
 
@@ -44,16 +47,16 @@ export function ResetPasswordDialog({ user, pending, onConfirm, onCancel }: Prop
     <Modal
       open={!!user}
       onClose={onCancel}
-      title="重置密码"
-      description={user ? `为 "${user.nickname || user.phone || user.id}" 设置新密码` : undefined}
+      title={t('resetTitle')}
+      description={user ? t('resetDesc', { name: user.nickname || user.phone || user.id }) : undefined}
       size="sm"
       footer={
         <>
           <Button type="button" variant="tertiary" onClick={onCancel} disabled={pending}>
-            取消
+            {t('cancel')}
           </Button>
           <Button type="submit" form="reset-pwd-form" disabled={pending}>
-            {pending ? '提交中…' : '确认重置'}
+            {pending ? t('submitting') : t('confirmReset')}
           </Button>
         </>
       }
@@ -61,25 +64,25 @@ export function ResetPasswordDialog({ user, pending, onConfirm, onCancel }: Prop
       <form id="reset-pwd-form" onSubmit={submit} className="space-y-3">
         <div className="space-y-1">
           <label htmlFor="reset-pwd" className="text-body font-medium">
-            新密码(6-20 位, 需含字母和数字)
+            {t('newPasswordLabel')}
           </label>
           <PasswordInput
             id="reset-pwd"
             ref={inputRef}
             value={pwd}
             onChange={(e) => setPwd(e.target.value)}
-            placeholder="请输入新密码"
+            placeholder={t('newPasswordPlaceholder')}
           />
         </div>
         <div className="space-y-1">
           <label htmlFor="reset-pwd-confirm" className="text-body font-medium">
-            确认新密码
+            {t('confirmNewPassword')}
           </label>
           <PasswordInput
             id="reset-pwd-confirm"
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
-            placeholder="请再次输入"
+            placeholder={t('confirmPlaceholder')}
           />
         </div>
         {err && <p className="text-label text-destructive">{err}</p>}

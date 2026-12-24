@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { KeyRound, Loader2 } from 'lucide-react'
 import {
   Button,
@@ -50,10 +51,11 @@ interface Props {
 // 2026-08-30 教师角色入口:教师为 RBAC 角色(roles.name='teacher'),用特殊值区分数值 roleId
 const TEACHER_VALUE = 'teacher'
 
-const ROLE_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: '0', label: '普通用户' },
-  { value: '1', label: '管理员' },
-  { value: TEACHER_VALUE, label: '教师' },
+type TFn = (key: string, values?: Record<string, string | number>) => string
+const ROLE_OPTIONS: Array<{ value: string; labelKey: string }> = [
+  { value: '0', labelKey: 'roleNormal' },
+  { value: '1', labelKey: 'roleAdmin' },
+  { value: TEACHER_VALUE, labelKey: 'roleTeacher' },
 ]
 
 export function RoleAssignDialog({
@@ -65,6 +67,7 @@ export function RoleAssignDialog({
   onRemoveTeacher,
   onCancel,
 }: Props) {
+  const t = useTranslations('admin.usersDialogs') as unknown as TFn
   const [role, setRole] = React.useState<string>('0')
 
   // 复用 RBAC 角色列表作为参考展示(只读,与 users.roleId 体系独立)
@@ -118,16 +121,16 @@ export function RoleAssignDialog({
     <Modal
       open={!!user}
       onClose={onCancel}
-      title="分配角色"
-      description={user ? `设置 "${user.nickname || user.phone || user.id}" 的角色` : undefined}
+      title={t('assignTitle')}
+      description={user ? t('assignDesc', { name: user.nickname || user.phone || user.id }) : undefined}
       size="sm"
       footer={
         <>
           <Button type="button" variant="tertiary" onClick={onCancel} disabled={busy}>
-            取消
+            {t('cancel')}
           </Button>
           <Button type="button" disabled={busy} onClick={handleConfirm}>
-            {busy ? '提交中…' : '确认分配'}
+            {busy ? t('submitting') : t('confirmAssign')}
           </Button>
         </>
       }
@@ -135,10 +138,10 @@ export function RoleAssignDialog({
       <div className="space-y-3">
         <div className="space-y-1">
           <label htmlFor="role-select" className="text-body font-medium">
-            系统角色
+            {t('systemRole')}
           </label>
           <Select value={role} onValueChange={setRole}>
-            <SelectTrigger id="role-select" className="h-9 w-full" aria-label="选择角色">
+            <SelectTrigger id="role-select" className="h-9 w-full" aria-label={t('selectRole')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -149,7 +152,7 @@ export function RoleAssignDialog({
                   value={o.value}
                   disabled={o.value === TEACHER_VALUE && !teacherRole}
                 >
-                  {o.label}
+                  {t(o.labelKey)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -159,12 +162,12 @@ export function RoleAssignDialog({
         <div className="rounded-md bg-muted/30 p-2.5">
           <p className="flex items-center gap-1.5 text-label font-medium text-muted-foreground">
             <KeyRound className="h-3.5 w-3.5" />
-            RBAC 细粒度角色(参考)
+            {t('rbacRef')}
           </p>
           {rbacQ.isLoading ? (
             <div className="mt-1.5 flex items-center gap-1 text-label text-muted-foreground">
               <Loader2 className="h-3 w-3 animate-spin" />
-              加载中…
+              {t('loading')}
             </div>
           ) : rbacQ.data?.list?.length ? (
             <div className="mt-1.5 flex flex-wrap gap-1">
@@ -177,7 +180,7 @@ export function RoleAssignDialog({
               ))}
             </div>
           ) : (
-            <p className="mt-1.5 text-label text-muted-foreground/80">暂无 RBAC 角色</p>
+            <p className="mt-1.5 text-label text-muted-foreground/80">{t('noRbacRoles')}</p>
           )}
         </div>
       </div>

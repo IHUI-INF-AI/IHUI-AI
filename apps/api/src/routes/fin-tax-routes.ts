@@ -81,6 +81,11 @@ import {
   auditFilingTaskCertificateCalibration,
   auditFilingTaskPaymentCalibration,
 } from '../services/fin-accounting/filing-calibration-audit-service.js'
+import {
+  applyFilingReturnOfficialCalibration,
+  applyFilingTaskCertificateCalibration,
+  applyFilingTaskPaymentCalibration,
+} from '../services/fin-accounting/filing-calibration-apply-service.js'
 import { deriveFilingTask, markZeroFiling, markZeroFilingBulk } from '../services/fin-accounting/filing-derive-service.js'
 import { remindFilingDeadlinesNow } from '../services/fin-filing-watch.js'
 
@@ -90,6 +95,10 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', finGuard)
   const officialStepsBody = z.object({
     steps: z.array(z.unknown()).min(1).max(80).optional(),
+  })
+  const officialCalibrationBody = z.object({
+    steps: z.array(z.unknown()).min(1).max(80),
+    note: z.string().max(1000).optional(),
   })
   // ============================ 税种核定 ============================
   const taxProfileBody = z.object({
@@ -702,6 +711,23 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
   )
 
   server.post(
+    '/filing/returns/:id/official/calibration-apply',
+    async (request, reply) => {
+      const parsed = officialCalibrationBody.safeParse(request.body ?? {})
+      if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
+      const { id } = request.params as { id: string }
+      const userId = userIdOf(request) ?? undefined
+      await guard(reply, () =>
+        applyFilingReturnOfficialCalibration(id, {
+          steps: parsed.data.steps,
+          note: parsed.data.note,
+          userId,
+        }),
+      )
+    },
+  )
+
+  server.post(
     '/filing/returns/:id/official/run',
     async (request, reply) => {
       const parsed = z.object({ confirm: z.boolean().optional() }).safeParse(request.body ?? {})
@@ -803,6 +829,23 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
       const userId = userIdOf(request) ?? undefined
       await guard(reply, () =>
         preflightFilingTaskPaymentOfficial(id, userId, parsed.data.steps),
+      )
+    },
+  )
+
+  server.post(
+    '/filing-tasks/:id/payment-official/calibration-apply',
+    async (request, reply) => {
+      const parsed = officialCalibrationBody.safeParse(request.body ?? {})
+      if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
+      const { id } = request.params as { id: string }
+      const userId = userIdOf(request) ?? undefined
+      await guard(reply, () =>
+        applyFilingTaskPaymentCalibration(id, {
+          steps: parsed.data.steps,
+          note: parsed.data.note,
+          userId,
+        }),
       )
     },
   )
@@ -922,6 +965,20 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
     const userId = userIdOf(request) ?? undefined
     await guard(reply, () =>
       preflightFilingTaskCertificate(id, userId, parsed.data.steps),
+    )
+  })
+
+  server.post('/filing-tasks/:id/certificate-official/calibration-apply', async (request, reply) => {
+    const parsed = officialCalibrationBody.safeParse(request.body ?? {})
+    if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
+    const { id } = request.params as { id: string }
+    const userId = userIdOf(request) ?? undefined
+    await guard(reply, () =>
+      applyFilingTaskCertificateCalibration(id, {
+        steps: parsed.data.steps,
+        note: parsed.data.note,
+        userId,
+      }),
     )
   })
 
