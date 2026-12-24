@@ -33,13 +33,6 @@ const OK_RESULT = {
         category: 'ai',
       },
       {
-        id: 'builtin-mcp',
-        name: 'MCP 插件商店',
-        description: '给智能体接入外部工具',
-        url: '/mcp-store',
-        category: 'dev',
-      },
-      {
         id: 'bad-category',
         name: '未知分类工具',
         description: '不该显示',
@@ -61,17 +54,16 @@ describe('工具中心（Web 原生）', () => {
     push.mockReset()
   })
 
-  it('工具清单取自统一接口，三分类全部渲染，脏数据被丢弃', async () => {
+  it('工具清单取自统一接口，两分类全部渲染，脏数据被丢弃', async () => {
     fetchApi.mockResolvedValue(OK_RESULT)
     render(<ToolsPage />)
 
     await waitFor(() => expect(screen.getByTestId('tool-card-builtin-pdf')).toBeTruthy())
     expect(fetchApi).toHaveBeenCalledWith('/api/tools?pageSize=100')
     expect(screen.getByTestId('tools-section-ai')).toBeTruthy()
-    expect(screen.getByTestId('tools-section-dev')).toBeTruthy()
     expect(screen.getByTestId('tools-section-efficiency')).toBeTruthy()
+    expect(screen.queryByTestId('tools-section-dev')).toBeNull()
     expect(screen.getByTestId('tool-card-builtin-stt')).toBeTruthy()
-    expect(screen.getByTestId('tool-card-builtin-mcp')).toBeTruthy()
     expect(screen.queryByTestId('tool-card-bad-category')).toBeNull()
   })
 

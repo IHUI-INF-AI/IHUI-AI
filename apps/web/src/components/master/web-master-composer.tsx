@@ -26,7 +26,10 @@ import {
   shouldSubmitOnEnter,
   type CompositionLatch,
 } from '@ihui/shared/chat/enter-submit'
-import { MASTER_COMPOSER_SPEC } from '@ihui/shared/ui/master-composer-spec'
+import {
+  MASTER_COMPOSER_SPEC,
+  MASTER_COMPOSER_STREAM_SLOTS,
+} from '@ihui/shared/ui/master-composer-spec'
 
 import { toast } from '@/components/common/Toaster'
 import { subscribePendingAiPrompt, takePendingAiPrompt } from '@/lib/ai-handoff-pending'
@@ -182,7 +185,24 @@ export function WebMasterComposer({
     const attachments = buildAttachments()
     acceptSent(onSend(text, attachments.length > 0 ? attachments : undefined))
   }, [acceptSent, buildAttachments, guardAttachments, onSend, value])
-  submitRef.current = submit
+
+  const handleQueueFollowUp = React.useCallback(() => {
+    if (!onQueueFollowUp) return
+    const text = value.trim()
+    if (!text || !guardAttachments()) return
+    const attachments = buildAttachments()
+    acceptSent(onQueueFollowUp(text, attachments.length > 0 ? attachments : undefined))
+  }, [acceptSent, buildAttachments, guardAttachments, onQueueFollowUp, value])
+
+  // 流式态 Enter = 排队跟进(对齐共享 MasterComposer),空闲态 Enter = 发送。
+  const submitOrQueue = React.useCallback(() => {
+    if (isStreaming && value.trim().length > 0 && onQueueFollowUp) {
+      handleQueueFollowUp()
+      return
+    }
+    submit()
+  }, [handleQueueFollowUp, isStreaming, onQueueFollowUp, submit, value])
+  submitRef.current = submitOrQueue
 
   const handleCompositionStart = React.useCallback(() => {
     latchRef.current = noteCompositionStart()
@@ -213,14 +233,6 @@ export function WebMasterComposer({
     event.preventDefault()
     submitRef.current()
   }, [])
-
-  const handleQueueFollowUp = React.useCallback(() => {
-    if (!onQueueFollowUp) return
-    const text = value.trim()
-    if (!text || !guardAttachments()) return
-    const attachments = buildAttachments()
-    acceptSent(onQueueFollowUp(text, attachments.length > 0 ? attachments : undefined))
-  }, [acceptSent, buildAttachments, guardAttachments, onQueueFollowUp, value])
 
   const hasMenu = Boolean(onNewSession) || refs.references.length > 0 || value.length > 0
   const showHeader = refs.references.length > 0 || menuOpen
@@ -350,33 +362,16 @@ export function WebMasterComposer({
               </span>
             ) : null}
             {isStreaming ? (
-              <>
-                {onQueueFollowUp && value.trim().length > 0 ? (
-                  <button
-                    type="button"
-                    data-testid="master-composer-send"
-                    aria-label={t('send')}
-                    disabled={!attachmentsReady}
-                    onClick={handleQueueFollowUp}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground transition hover:opacity-90 disabled:opacity-40"
-                  >
-                    <ArrowUp className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                ) : null}
-                <button
-                  type="button"
-                  data-testid="master-composer-stop"
-                  aria-label={t('stop')}
-                  onClick={() => onStop?.()}
-                  className={
-                    value.trim().length > 0
-                      ? 'inline-flex h-8 w-8 items-center justify-center rounded-md border border-line-container bg-card text-foreground transition hover:bg-secondary'
-                      : 'inline-flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground transition hover:opacity-90'
-                  }
-                >
-                  <Square className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </>
+              <button
+                type="button"
+                data-testid="master-composer-stop"
+                data-stream-slot={MASTER_COMPOSER_STREAM_SLOTS[0]}
+                aria-label={t('stop')}
+                onClick={() => onStop?.()}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground transition hover:opacity-90"
+              >
+                <Square className="h-4 w-4" aria-hidden="true" />
+              </button>
             ) : (
               <button
                 type="button"

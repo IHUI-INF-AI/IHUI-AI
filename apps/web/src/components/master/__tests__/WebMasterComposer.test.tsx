@@ -98,7 +98,7 @@ describe('WebMasterComposer（跨端共享 MasterComposer 的 Web 薄壳）', ()
     expect((input as HTMLTextAreaElement).value).toBe('')
   })
 
-  it('流式态恒常驻停止，草稿非空时出现发送（排队跟进，不打断）', () => {
+  it('流式态只保留一枚停止按钮，草稿不新增长出按钮，Enter 走排队跟进', () => {
     const onQueueFollowUp = vi.fn(() => true)
     const { onStop } = renderComposer({ isStreaming: true, onQueueFollowUp })
     const input = screen.getByPlaceholderText('给总管发消息') as HTMLTextAreaElement
@@ -106,9 +106,11 @@ describe('WebMasterComposer（跨端共享 MasterComposer 的 Web 薄壳）', ()
     expect(screen.queryByTestId('master-composer-send')).toBeNull()
     expect(screen.queryByTestId('master-composer-interrupt')).toBeNull()
     fireEvent.change(input, { target: { value: '换个问题' } })
-    const send = screen.getByTestId('master-composer-send')
-    fireEvent.click(send)
+    // 李总二次收口:流式草稿非空也不得并排长出第二枚发送按钮
+    expect(screen.queryByTestId('master-composer-send')).toBeNull()
+    fireEvent.keyDown(input, { key: 'Enter' })
     expect(onQueueFollowUp).toHaveBeenCalledWith('换个问题', undefined)
+    expect((input as HTMLTextAreaElement).value).toBe('')
     fireEvent.click(screen.getByTestId('master-composer-stop'))
     expect(onStop).toHaveBeenCalledTimes(1)
   })

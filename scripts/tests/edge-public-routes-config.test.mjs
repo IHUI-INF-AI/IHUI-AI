@@ -168,3 +168,17 @@ test('边缘切流与热重载必须释放旧快照缓存并暴露内存诊断',
     '切流时内存副本已释放必须能按同构建磁盘快照恢复缓存',
   )
 })
+
+test('快照恢复后的应用外壳缺桶补齐必须只处理应用外壳白名单路由', () => {
+  const edge = readText('deploy/win/ihui-local-edge.mjs')
+  assert.match(
+    edge,
+    /const appShellRoutes = new Set\(APP_SHELL_PREWARM_ROUTES\)/,
+    '缺桶补齐必须先建立应用外壳路由白名单',
+  )
+  assert.match(
+    edge,
+    /if \(!appShellRoutes\.has\(route\.split\('\?'\)\[0\]\)\) continue/,
+    '准备快照包含普通动态页，重启后不能把全部动态路由按应用外壳桶重拉数千次',
+  )
+})

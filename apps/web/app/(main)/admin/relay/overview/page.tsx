@@ -7,7 +7,7 @@
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Activity, Coins, AlertTriangle, Timer, ArrowUp, ArrowDown } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
@@ -98,8 +98,9 @@ function Delta({
   value: number
   positiveIsGood?: boolean
 }): React.ReactElement {
+  const t = useTranslations('admin.relayOverviewPage')
   if (!Number.isFinite(value) || value === 0)
-    return <span className="text-label text-muted-foreground">环比 —</span>
+    return <span className="text-label text-muted-foreground">{t('momDash')}</span>
   const up = value > 0
   const good = positiveIsGood ? up : !up
   return (
@@ -107,7 +108,7 @@ function Delta({
       className={`flex items-center gap-0.5 text-label ${good ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}
     >
       {up ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />}
-      环比 {(Math.abs(value) * 100).toFixed(1)}%
+      {t('mom', { pct: (Math.abs(value) * 100).toFixed(1) })}
     </span>
   )
 }
@@ -145,6 +146,7 @@ function Donut({ data }: { data: ModelDist[] }): React.ReactElement {
 }
 
 export default function AdminRelayOverviewDashboardPage(): React.ReactElement {
+  const t = useTranslations('admin.relayOverviewPage')
   const locale = useLocale()
   const [range, setRange] = React.useState<Range>('today')
   const trendDays = range === 'today' ? 1 : range === '7d' ? 7 : 30
@@ -212,7 +214,7 @@ export default function AdminRelayOverviewDashboardPage(): React.ReactElement {
   const topUserColumns: Column<TopUser>[] = [
     {
       key: 'user',
-      title: '用户',
+      title: t('user'),
       render: (u, i) => (
         <>
           <span className="mr-2 text-label text-muted-foreground">{rankBadgeText(i + 1)}</span>
@@ -222,19 +224,19 @@ export default function AdminRelayOverviewDashboardPage(): React.ReactElement {
     },
     {
       key: 'callCount',
-      title: '调用次数',
+      title: t('callCount'),
       align: 'right',
       render: (u) => <span className="tabular-nums">{numFmt.format(u.callCount)}</span>,
     },
     {
       key: 'cost',
-      title: '消费(¥)',
+      title: t('cost'),
       align: 'right',
       render: (u) => <span className="tabular-nums">{(u.totalCostCents / 100).toFixed(2)}</span>,
     },
     {
       key: 'share',
-      title: '占比',
+      title: t('share'),
       align: 'right',
       render: (u) => (
         <span className="tabular-nums text-muted-foreground">
@@ -245,25 +247,25 @@ export default function AdminRelayOverviewDashboardPage(): React.ReactElement {
   ]
   const maxCall = Math.max(1, ...trend.map((d) => d.callCount))
   const totalTopCost = topUsers.reduce((s, x) => s + x.totalCostCents, 0)
-  const rangeLabel = range === 'today' ? '今日' : range === '7d' ? '近 7 天' : '近 30 天'
+  const rangeLabel = range === 'today' ? t('today') : range === '7d' ? t('last7d') : t('last30d')
 
   const kpis = [
     {
-      label: `${rangeLabel}调用数`,
+      label: t('rangeCalls', { range: rangeLabel }),
       value: callCount !== undefined ? numFmt.format(callCount) : undefined,
       icon: Activity,
       color: 'text-primary',
       delta: isToday && ov ? <Delta value={ov.delta.callCountDelta} /> : null,
     },
     {
-      label: `${rangeLabel}消费(¥)`,
+      label: t('rangeCost', { range: rangeLabel }),
       value: totalCostCents !== undefined ? (totalCostCents / 100).toFixed(2) : undefined,
       icon: Coins,
       color: 'text-amber-600 dark:text-amber-400',
       delta: isToday && ov ? <Delta value={ov.delta.totalCostCentsDelta} /> : null,
     },
     {
-      label: `${rangeLabel}错误率`,
+      label: t('rangeErrorRate', { range: rangeLabel }),
       value: errorRate !== undefined ? `${(errorRate * 100).toFixed(2)}%` : undefined,
       icon: AlertTriangle,
       color: 'text-red-600 dark:text-red-400',
@@ -271,7 +273,7 @@ export default function AdminRelayOverviewDashboardPage(): React.ReactElement {
         isToday && ov ? <Delta value={ov.delta.errorRateDelta} positiveIsGood={false} /> : null,
     },
     {
-      label: '今日 P95 耗时(ms)',
+      label: t('todayP95'),
       value: p95LatencyMs !== undefined ? numFmt.format(p95LatencyMs) : '—',
       icon: Timer,
       color: 'text-violet-600 dark:text-violet-400',
@@ -285,8 +287,8 @@ export default function AdminRelayOverviewDashboardPage(): React.ReactElement {
         <AdminPageHeading
           icon={Activity}
           titleClassName="flex items-center gap-2"
-          title="实时监控"
-          subtitle="网关调用 / 消费 / 错误率 / 模型分布(每 30s 自动刷新)"
+          title={t('title')}
+          subtitle={t('subtitle')}
         />
         <div className="flex items-center gap-1 ui-card rounded-lg bg-card p-0.5">
           {(['today', '7d', '30d'] as const).map((r) => (
@@ -298,7 +300,7 @@ export default function AdminRelayOverviewDashboardPage(): React.ReactElement {
               className="px-3 text-label"
               onClick={() => setRange(r)}
             >
-              {r === 'today' ? '今日' : r === '7d' ? '7d' : '30d'}
+              {r === 'today' ? t('today') : r}
             </Button>
           ))}
         </div>
@@ -328,13 +330,13 @@ export default function AdminRelayOverviewDashboardPage(): React.ReactElement {
       <div className="grid grid-cols-1 gap-3 min-[1024px]:grid-cols-2">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-body">今日模型分布</CardTitle>
+            <CardTitle className="text-body">{t('todayModelDist')}</CardTitle>
           </CardHeader>
           <CardContent>
             {distQ.isLoading ? (
               <Skeleton className="h-40 w-full" />
             ) : dist.length === 0 ? (
-              <p className="py-10 text-center text-body text-muted-foreground">暂无数据</p>
+              <p className="py-10 text-center text-body text-muted-foreground">{t('noData')}</p>
             ) : (
               <div className="flex items-center gap-4">
                 <Donut data={dist} />
@@ -362,19 +364,19 @@ export default function AdminRelayOverviewDashboardPage(): React.ReactElement {
 
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-body">{rangeLabel}调用趋势</CardTitle>
+            <CardTitle className="text-body">{t('rangeTrend', { range: rangeLabel })}</CardTitle>
           </CardHeader>
           <CardContent>
             {trendQ.isLoading ? (
               <Skeleton className="h-40 w-full" />
             ) : trend.length === 0 ? (
-              <p className="py-10 text-center text-body text-muted-foreground">暂无数据</p>
+              <p className="py-10 text-center text-body text-muted-foreground">{t('noData')}</p>
             ) : (
               <div className="flex h-40 items-end gap-1">
                 {trend.map((d) => (
                   <Tooltip
                     key={d.date}
-                    content={`${d.date} · 调用 ${d.callCount} · 错误率 ${(d.errorRate * 100).toFixed(1)}%`}
+                    content={t('trendTip', { date: d.date, calls: d.callCount, errorRate: (d.errorRate * 100).toFixed(1) })}
                   >
                     <div className="flex flex-1 flex-col items-center justify-end gap-1">
                       <span className="text-size-badge tabular-nums text-muted-foreground">
@@ -406,13 +408,13 @@ export default function AdminRelayOverviewDashboardPage(): React.ReactElement {
 
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-body">今日高消费用户 Top 10</CardTitle>
+          <CardTitle className="text-body">{t('topSpenders')}</CardTitle>
         </CardHeader>
         <CardContent>
           {topQ.isLoading ? (
             <Skeleton className="h-40 w-full" />
           ) : topUsers.length === 0 ? (
-            <p className="py-8 text-center text-body text-muted-foreground">暂无数据</p>
+            <p className="py-8 text-center text-body text-muted-foreground">{t('noData')}</p>
           ) : (
             <DataTable columns={topUserColumns} data={topUsers} rowKey={(u) => u.userId} />
           )}

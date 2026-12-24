@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import { ArrowRight, Code, Wrench, Zap } from 'lucide-react-native'
+import { ArrowRight, Wrench, Zap } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
@@ -15,7 +15,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { Tappable, Refreshable } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
 /** 工具分类(与 web /api/tools 的 category 字段同枚举)。 */
-export type ToolCategory = 'ai' | 'dev' | 'efficiency'
+export type ToolCategory = 'ai' | 'efficiency'
 
 /** 工具行(形状对齐 @ihui/api-client ToolItem,共享层独立声明不依赖 api-client)。 */
 export interface ToolRow {
@@ -55,21 +55,20 @@ function chunkRows<T>(arr: readonly T[], n: number): T[][] {
   return out
 }
 
-/** 三分类渲染序与图标(按行为规格 web CATEGORIES:ai/dev/efficiency + Zap/Code/Wrench)。 */
+/** 两分类渲染序与图标(按行为规格 web CATEGORIES:ai/efficiency + Zap/Wrench)。 */
 const CATEGORIES: {
   key: ToolCategory
-  labelKey: 'toolsPage.categoryAi' | 'toolsPage.categoryDev' | 'toolsPage.categoryEfficiency'
+  labelKey: 'toolsPage.categoryAi' | 'toolsPage.categoryEfficiency'
   Icon: typeof Zap
 }[] = [
   { key: 'ai', labelKey: 'toolsPage.categoryAi', Icon: Zap },
-  { key: 'dev', labelKey: 'toolsPage.categoryDev', Icon: Code },
   { key: 'efficiency', labelKey: 'toolsPage.categoryEfficiency', Icon: Wrench },
 ]
 
 /**
  * 工具中心共享屏(Wave2 2026-10-26,tools 域;对齐 web apps/web/app/(main)/tools/page.tsx)。
  *
- * 结构:页头(返回 + 标题)+ hero(标题/副题)+ 三分类区块,每区块按 category 过滤渲染
+ * 结构:页头(返回 + 标题)+ hero(标题/副题)+ 两分类区块,每区块按 category 过滤渲染
  * 卡片(图标块 + 名称 + 描述 + 右箭头),点卡片经 onOpenTool 打开 tool.url;
  * loading/error/empty 三态与 status 样板屏同构。取数(GET /api/tools)由平台薄壳承担。
  */
