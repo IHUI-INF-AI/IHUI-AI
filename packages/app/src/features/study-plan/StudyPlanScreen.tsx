@@ -350,7 +350,6 @@ function createStyles(tk: AppThemeTokens) {
       height: 50,
       justifyContent: 'center',
       alignItems: 'center',
-      borderRadius: rnRadiusFor.control,
     },
     modalOverlay: {
       flex: 1,

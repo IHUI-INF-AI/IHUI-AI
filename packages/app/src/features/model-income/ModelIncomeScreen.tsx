@@ -98,13 +98,14 @@ export function ModelIncomeScreen({
         colorScheme={colorScheme}
       >
         <ScrollView contentContainerStyle={styles.cashListBody}>
-          <Pressable
-            accessibilityRole="button"
+          <Button
+            variant="ghost"
+            size="mini"
             onPress={cashDetail.onBack}
             style={styles.cashBackLink}
           >
             <Text style={styles.cashBackText}>{cashDetail.backLabel}</Text>
-          </Pressable>
+          </Button>
           {cashDetail.loading ? (
             <Text style={styles.cashLoading}>{cashDetail.loadingText}</Text>
           ) : cashDetail.items.length > 0 ? (
@@ -193,14 +194,15 @@ export function ModelIncomeScreen({
       <Text style={styles.tip}>{t('modelIncome.tip')}</Text>
       {feeTip ? <Text style={styles.feeTip}>{feeTip}</Text> : null}
       {cashEntry ? (
-        <Pressable
-          accessibilityRole="button"
+        <Button
+          variant="ghost"
+          size="mini"
           onPress={cashEntry.onPress}
           style={styles.cashEntry}
         >
           <Text style={styles.cashEntryLabel}>{cashEntry.label}</Text>
           <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
-        </Pressable>
+        </Button>
       ) : null}
 
       {/* 收益状态切换走全仓唯一分段页签 */}
@@ -359,13 +361,14 @@ export function ModelIncomeScreen({
                   style={styles.amountInput}
                 />
               </View>
-              <Pressable
-                accessibilityRole="button"
+              <Button
+                variant="ghost"
+                size="mini"
                 onPress={withdrawAmountModal.onAll}
                 style={styles.allRow}
               >
                 <Text style={styles.allText}>{withdrawAmountModal.allLabel}</Text>
-              </Pressable>
+              </Button>
               <View style={styles.modalActions}>
                 <Button
                   variant="tertiary"
@@ -512,6 +515,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'space-between',
       marginTop: rnSpacing.sm,
+      paddingHorizontal: 0,
       paddingVertical: rnSpacing.sm,
     },
     cashEntryLabel: {
@@ -619,6 +623,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     allRow: {
       alignSelf: 'flex-end',
+      paddingHorizontal: 0,
       paddingVertical: rnSpacing.sm,
       marginTop: rnSpacing.xs,
     },

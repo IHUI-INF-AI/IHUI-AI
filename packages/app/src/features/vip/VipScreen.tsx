@@ -44,6 +44,7 @@ import {
   DIALOG_HEIGHT_RATIOS,
   Button,
   Checkbox,
+  OptionChip,
   Tappable,
   Refreshable,
   useDialogMaxHeightStyle,
@@ -233,19 +234,29 @@ export function VipScreen({
             <Text style={styles.payMethodTitle}>{payMethodSection.title}</Text>
             <View style={styles.payMethods}>
               {payMethodSection.options.map((option) => (
-                <Tappable
+                <OptionChip
                   key={option.value}
-                  accessibilityRole="button"
-                  style={[
-                    styles.payMethodOption,
-                    payMethodSection?.value === option.value ? styles.payMethodOptionActive : null,
-                  ]}
+                  role="radio"
+                  variant="soft"
+                  selected={payMethodSection?.value === option.value}
+                  label={option.label}
+                  accessibilityLabel={option.label}
                   onPress={() => {
                     payMethodSection?.onChange(option.value)
                   }}
-                >
-                  <Text style={styles.payMethodText}>{option.label}</Text>
-                </Tappable>
+                  style={styles.payMethodOption}
+                  textStyle={styles.payMethodText}
+                  palette={{
+                    activeBg: tk.surface.muted,
+                    activeBorder: tk.line.selected,
+                    activeText: tk.text.primary,
+                    activeWeight: FONT_WEIGHTS.regular,
+                    inactiveBg: tk.surface.card,
+                    inactiveBorder: tk.line.divider,
+                    inactiveText: tk.text.primary,
+                    inactiveWeight: FONT_WEIGHTS.regular,
+                  }}
+                />
               ))}
             </View>
           </View>
@@ -401,17 +412,12 @@ function createStyles(tk: AppThemeTokens) {
     payMethods: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing.md },
     payMethodOption: {
       flex: 1,
-      alignItems: 'center',
+      justifyContent: 'center',
       paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadiusFor.card,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.divider,
     },
-    payMethodOptionActive: { borderColor: tk.line.selected, backgroundColor: tk.surface.muted },
     payMethodText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
-      color: tk.text.primary,
     },
     introduceRow: { alignSelf: 'flex-end', paddingVertical: rnSpacing.xs },
     introduceLink: {

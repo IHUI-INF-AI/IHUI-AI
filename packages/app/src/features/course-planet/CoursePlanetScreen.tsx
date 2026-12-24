@@ -11,7 +11,7 @@ import { BannerCarousel } from '../_shared/BannerCarousel'
 import { ICON_SIZES, FONT_WEIGHTS, GLYPH_BOX_SIZES, rnSpacing, rnType } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { CoursePlanetFlatCourse, CoursePlanetScreenProps } from '@ihui/types'
-import { AppImage, cardSurface, Tappable, Refreshable } from '@ihui/ui-native'
+import { AppImage, cardSurface, OptionChip, Tappable, Refreshable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
@@ -190,27 +190,17 @@ export function CoursePlanetScreen({
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.categoryRow}
             >
-              {flatList.categories.map((cat) => {
-                const active = cat.id === flatList.activeCategory
-                return (
-                  <Tappable
-                    key={cat.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={cat.label}
-                    onPress={() => flatList.onCategoryChange(cat.id)}
-                    style={[styles.categoryChip, active ? styles.categoryChipActive : null]}
-                  >
-                    <Text
-                      style={[
-                        styles.categoryChipText,
-                        active ? styles.categoryChipTextActive : null,
-                      ]}
-                    >
-                      {cat.label}
-                    </Text>
-                  </Tappable>
-                )
-              })}
+              {flatList.categories.map((cat) => (
+                <OptionChip
+                  key={cat.id}
+                  role="tab"
+                  selected={cat.id === flatList.activeCategory}
+                  label={cat.label}
+                  accessibilityLabel={cat.label}
+                  onPress={() => flatList.onCategoryChange(cat.id)}
+                  palette={{ activeWeight: FONT_WEIGHTS.semibold }}
+                />
+              ))}
             </ScrollView>
             {loading && flatList.courses.length === 0 ? (
               <ScreenSkeleton variant="card" count={4} colorScheme={colorScheme} />
@@ -457,27 +447,6 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       gap: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.sm,
-    },
-    categoryChip: {
-      paddingHorizontal: rnSpacing['md-loose'],
-      paddingVertical: rnSpacing.xs,
-      borderRadius: 999,
-      borderWidth: 1,
-      borderColor: tk.line.container,
-      backgroundColor: tk.surface.card,
-    },
-    categoryChipActive: {
-      borderColor: tk.brand.cta,
-      backgroundColor: tk.brand.cta,
-    },
-    categoryChipText: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.text.secondary,
-    },
-    categoryChipTextActive: {
-      color: tk.brand.ctaForeground,
-      fontWeight: FONT_WEIGHTS.semibold,
     },
     featuredRow: {
       flexDirection: 'row',

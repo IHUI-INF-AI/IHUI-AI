@@ -16,7 +16,7 @@ import {
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 
-import { CloseButton, cardSurface, ProgressBar, Tappable } from '@ihui/ui-native'
+import { Button, CloseButton, cardSurface, ProgressBar, Tappable } from '@ihui/ui-native'
 import { MoreLink } from '../../components/MoreLink'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 /** 学习进度行(与 GET /api/study/progress/all 的字段一一对应) */
@@ -195,14 +195,15 @@ export function HomeDashboardScreen({
           {progress.loading ? (
             <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
           ) : progress.items.length === 0 ? (
-            <Tappable
+            <Button
+              variant="ghost"
+              size="mini"
               onPress={progress.onPressMore}
-              accessibilityRole="button"
               accessibilityLabel={progress.emptyText}
               style={styles.placeholder}
             >
               <Text style={styles.placeholderText}>{progress.emptyText}</Text>
-            </Tappable>
+            </Button>
           ) : (
             progress.items.map((item) => {
               const pct = Math.max(0, Math.min(100, Math.round((item.progress ?? 0) * 100)))
