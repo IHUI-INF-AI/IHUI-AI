@@ -86,6 +86,9 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         # 2026-12-24:未登录访问 /explore 会跳 /login 且同样下发游客 web_session;必须同时命中登录后 URL,
         # 否则强制新扫码时会立刻把游客 cookie 误判成登录成功。
         "require_url_match": True,
+        # 2026-12-24:游客进 /explore 时页面仍显示「登录探索更多内容」,仅有 web_session 不算登录;
+        # 命中 cookie 还必须确认页面没有登录层文字,避免二维码过期回跳后又被误判成功。
+        "require_login_layer_absent": True,
         # 2026-09-30 探针实测:登录层有 .tip-text.wechat 微信入口(图标+文本)
         "prefer_wechat": True,
         "scan_tab_selectors": ('.tip-text.wechat',),
@@ -512,6 +515,22 @@ def _url_matches_success(config: dict[str, Any], url: str) -> bool:
         return False
     pattern = config.get("success_url_pattern", "")
     return bool(pattern and re.search(pattern, url) and not _url_is_login_page(url))
+
+
+def _login_layer_blocks_success(platform: str, config: dict[str, Any], page: Any) -> bool:
+    """平台要求确认页面已退出登录层时,检查页面正文是否仍露出登录提示。"""
+    if not config.get("require_login_layer_absent"):
+        return False
+    try:
+        from app.services.publish.cookie_session import LOGIN_BODY_MARKERS
+
+        markers = LOGIN_BODY_MARKERS.get(platform, ())
+        if not markers:
+            return False
+        body = page.inner_text("body")
+        return any(marker in body for marker in markers)
+    except Exception:
+        return False
 
 
 def _cookie_hits(
@@ -2176,10 +2195,12 @@ def _run_scan_task(task: ScanTask) -> None:
                 try:
                     _reuse_cookies = context.cookies()
                     _reuse_dict = {c["name"]: c["value"] for c in _reuse_cookies if c.get("value")}
+                    _reuse_login_blocked = _login_layer_blocks_success(task.platform, config, page)
                     _reuse_matched = [
                         t
                         for t in _cookie_hits(config, _reuse_dict)
-                        if _url_matches_success(config, page.url) or not config.get("require_url_match")
+                        if (_url_matches_success(config, page.url) or not config.get("require_url_match"))
+                        and not _reuse_login_blocked
                     ]
                 except Exception:  # noqa: BLE001 — 探测失败绝不影响主流程
                     _reuse_matched = []
@@ -2495,7 +2516,8 @@ def _run_scan_task(task: ScanTask) -> None:
                 # 命中目标 cookie?(2026-09-16:改用 _cookie_hits,支持前缀通配)
                 _matched = [
                     t for t in _cookie_hits(config, cookies_dict)
-                    if _url_ok or not _require_url_match
+                    if (_url_ok or not _require_url_match)
+                    and not _login_layer_blocks_success(task.platform, config, page)
                 ]
                 if _matched:
                     logger.info(f"[scan_login] 任务 {task.task_id} 检测到登录 cookie: {_matched[0]}")
@@ -2523,7 +2545,7 @@ def _run_scan_task(task: ScanTask) -> None:
 
                 # 检查 URL 跳转(2026-09-15 终审:改用统一的 _url_matches_success 判定)
                 current_url = page.url
-                if _url_matches_success(config, current_url):
+                if _url_matches_success(config, current_url) and not _login_layer_blocks_success(task.platform, config, page):
                     # URL 已跳转,可能已登录
                     logger.info(f"[scan_login] 任务 {task.task_id} URL 跳转: {current_url}")
                     # 再检查一次 cookies(可能还没设置;2026-09-16:通配感知,min_len=0)
