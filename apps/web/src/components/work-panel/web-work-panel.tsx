@@ -1004,6 +1004,8 @@ export function WebWorkPanel() {
           let anchorId = dockTabs.find(
             (t) => t.active && /^https?:/i.test(t.url || ''),
           )?.id
+          // 启动参数/外部链接已打开目标页时，整套恢复都围绕它进行，结束时也必须回到它。
+          const startupAnchorId = anchorId
           // 启动参数已打开真实页面时，同样先等它完成加载与首绘再开始补回后台标签。
           if (anchorId) await waitForAnchorReady(anchorId)
           for (const entry of restoreOrder) {
@@ -1042,13 +1044,18 @@ export function WebWorkPanel() {
             }
             if (orderedIds.length === nowTabs.length) await dockedBrowserReorderTabs(orderedIds)
           }
-          // 优先切回上次的激活标签；没有记录时落到最后恢复的真实页面。
-          const activeEntry = saved.find((e) => e.active)
-          let target = activeEntry
-            ? created.find((c) => c.entry.url === activeEntry.url)
-            : undefined
-          if (!target) target = created[created.length - 1]
-          if (target) await dockedBrowserSwitchTab(target.id)
+          // 启动参数/外部链接指定了页面时，恢复完后台标签仍保持该页面在前台；否则优先切回上次激活页。
+          const target = startupAnchorId
+            ? undefined
+            : (() => {
+                const activeEntry = saved.find((e) => e.active)
+                const hit = activeEntry
+                  ? created.find((c) => c.entry.url === activeEntry.url)
+                  : undefined
+                return hit ?? created[created.length - 1]
+              })()
+          if (startupAnchorId) await dockedBrowserSwitchTab(startupAnchorId)
+          else if (target) await dockedBrowserSwitchTab(target.id)
           const latest = await getDockedBrowserTabs()
           const currentActive = latest.find((t) => t.active)
           if (!currentActive || !/^https?:/i.test(currentActive.url || '')) {

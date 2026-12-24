@@ -17,6 +17,19 @@ export interface DockSessionEntry {
   active?: boolean
 }
 
+/** 桌面壳内部效果预览页（指针/标注/HUD）不属于用户浏览会话，冷启动恢复它们会抢走首屏并拖慢首绘。 */
+export function isRestorableDockUrl(raw: string): boolean {
+  const url = String(raw || '').trim()
+  if (!/^https?:/i.test(url)) return false
+  try {
+    const parsed = new URL(url)
+    const loopback = /^(127\.0\.0\.1|localhost|\[::1\])$/i.test(parsed.hostname)
+    return !(loopback && /^desktop-(cursor|annotation|hud)\.html$/i.test(parsed.pathname.split('/').pop() || ''))
+  } catch {
+    return false
+  }
+}
+
 /** 读取上次会话；v2 优先，缺失/损坏时回退 v1 的 URL 数组。 */
 export function readDockSessionEntries(): DockSessionEntry[] {
   try {
@@ -27,7 +40,7 @@ export function readDockSessionEntries(): DockSessionEntry[] {
         return parsed
           .filter(
             (x): x is DockSessionEntry =>
-              !!x && typeof x === 'object' && typeof x.url === 'string' && /^https?:/i.test(x.url),
+              !!x && typeof x === 'object' && typeof x.url === 'string' && isRestorableDockUrl(x.url),
           )
           .slice(0, DOCK_SESSION_MAX_TABS)
       }
@@ -37,7 +50,7 @@ export function readDockSessionEntries(): DockSessionEntry[] {
       const parsed = JSON.parse(rawV1)
       if (Array.isArray(parsed)) {
         return parsed
-          .filter((u): u is string => typeof u === 'string' && /^https?:/i.test(u))
+          .filter((u): u is string => typeof u === 'string' && isRestorableDockUrl(u))
           .slice(0, DOCK_SESSION_MAX_TABS)
           .map((url) => ({ url }))
       }
@@ -48,13 +61,13 @@ export function readDockSessionEntries(): DockSessionEntry[] {
   return []
 }
 
-/** 写入当前停靠标签（仅 http/https，按上限截断），包含固定/静音/激活状态。 */
+/** 写入当前停靠标签（仅可恢复的 http/https，按上限截断），包含固定/静音/激活状态。 */
 export function persistDockSessionEntries(
   tabs: Array<Pick<DockedBrowserTab, 'url' | 'title' | 'pinned' | 'muted' | 'active'>>,
 ) {
   try {
     const entries: DockSessionEntry[] = tabs
-      .filter((t) => /^https?:/i.test(t.url || ''))
+      .filter((t) => isRestorableDockUrl(t.url || ''))
       .slice(0, DOCK_SESSION_MAX_TABS)
       .map((t) => ({
         url: t.url,
