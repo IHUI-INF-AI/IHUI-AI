@@ -555,6 +555,32 @@ export function searchFlowNodes<TCall extends FlowToolCallLike>(
   return options?.order === 'newest' ? hits.reverse() : hits
 }
 
+export interface FlowSearchNodeFocus {
+  highlighted: boolean
+  matchQuery?: string
+}
+
+/**
+ * 搜索浏览时的节点高亮判据(Web / RN 单一真相源):
+ *  - 一次性跳转高亮优先(目录直接跳转 / 上一个 / 下一个);
+ *  - 一次性高亮的 1.8 秒计时结束后,只要搜索导航条仍停在当前命中,
+ *    该节点继续保持高亮并展示命中片段,方便逐条细看;
+ *  - 关闭导航条或不在当前命中上的节点不显示高亮与命中片段。
+ */
+export function flowSearchNodeFocus(
+  nodeId: string,
+  transientNodeId: string | null,
+  transientQuery: string,
+  activeSearchNodeId: string | null,
+  activeSearchQuery: string,
+): FlowSearchNodeFocus {
+  if (transientNodeId === nodeId) return { highlighted: true, matchQuery: transientQuery }
+  if (activeSearchNodeId === nodeId && activeSearchQuery.trim()) {
+    return { highlighted: true, matchQuery: activeSearchQuery }
+  }
+  return { highlighted: false }
+}
+
 /**
  * 引用内容写入输入框草稿(Web / RN 单一真相源):
  *  - 草稿为空:直接填入引用正文(保持「引用到输入框」原行为);

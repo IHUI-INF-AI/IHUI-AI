@@ -1,5 +1,5 @@
 import { createElement } from 'react'
-import { fireEvent, render, within } from '@testing-library/react'
+import { act, fireEvent, render, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ChatFlowCanvas } from '../src/features/chat/ChatFlowCanvas'
 import { ChatScreen } from '../src/features/chat/ChatScreen'
@@ -388,6 +388,48 @@ describe('RN 原生流式无限画布 ChatFlowCanvas', () => {
 
     fireEvent.click(view.getByTestId('flow-search-close'))
     expect(view.queryByTestId('flow-search-position')).toBeNull()
+  })
+
+  it('搜索导航条逐条查看时，计时结束后当前命中仍保持高亮和命中片段，关闭后恢复', () => {
+    vi.useFakeTimers()
+    try {
+      const r = render(
+        createElement(ChatFlowCanvas, {
+          t,
+          messages: [
+            { id: 'u1', role: 'user', content: '请帮我查苹果的价格' },
+            { id: 'a1', role: 'assistant', content: '第一段苹果很甜\n\n第二段没有' },
+            { id: 'a2', role: 'assistant', content: '第三段苹果很脆' },
+          ],
+          isStreaming: false,
+        }),
+      )
+      const view = within(r.container)
+      fireEvent.click(view.getByTestId('flow-directory-button'))
+      fireEvent.change(view.getByTestId('flow-directory-search'), {
+        target: { value: '苹果' },
+      })
+      fireEvent.click(view.getByTestId('flow-directory-item-a2-c-0'))
+
+      expect(view.getByTestId('flow-node-match-a2-c-0').textContent).toContain('苹果')
+
+      act(() => {
+        vi.advanceTimersByTime(2500)
+      })
+      expect(view.getByTestId('flow-node-match-a2-c-0').textContent).toContain('苹果')
+
+      fireEvent.click(view.getByTestId('flow-search-next'))
+      act(() => {
+        vi.advanceTimersByTime(2500)
+      })
+      expect(view.getByTestId('flow-node-match-a1-c-0').textContent).toContain('苹果')
+      expect(view.queryByTestId('flow-node-match-a2-c-0')).toBeNull()
+
+      fireEvent.click(view.getByTestId('flow-search-close'))
+      expect(view.queryByTestId('flow-node-match-a1-c-0')).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('搜索导航条可返回结果列表并保留关键词与类型筛选', () => {

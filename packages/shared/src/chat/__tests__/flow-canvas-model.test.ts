@@ -10,6 +10,7 @@ import {
   flowNodeCollapsible,
   flowNodeExcerpt,
   flowNodeSnippet,
+  flowSearchNodeFocus,
   reuseFlowNodes,
   searchFlowNodes,
   splitFlowContentBlocks,
@@ -148,6 +149,26 @@ describe('shared flow canvas model', () => {
     expect(
       searchFlowNodes(nodes, '回答', { order: 'newest' }).map((hit) => hit.index),
     ).toEqual([1])
+  })
+
+  it('flowSearchNodeFocus 优先一次性跳转高亮,计时结束后由当前搜索命中保持高亮', () => {
+    expect(flowSearchNodeFocus('a1-c-0', 'a1-c-0', '苹果', 'a2-c-0', '苹果')).toEqual({
+      highlighted: true,
+      matchQuery: '苹果',
+    })
+    expect(flowSearchNodeFocus('a2-c-0', null, '', 'a2-c-0', '苹果')).toEqual({
+      highlighted: true,
+      matchQuery: '苹果',
+    })
+    expect(flowSearchNodeFocus('a1-c-0', null, '', 'a2-c-0', '苹果')).toEqual({
+      highlighted: false,
+    })
+    expect(flowSearchNodeFocus('a2-c-0', null, '', 'a2-c-0', '   ')).toEqual({
+      highlighted: false,
+    })
+    expect(flowSearchNodeFocus('a2-c-0', null, '', null, '苹果')).toEqual({
+      highlighted: false,
+    })
   })
 
   it('appendFlowQuote 空草稿直接填入,已有草稿换行追加且不重复追加同一引用', () => {

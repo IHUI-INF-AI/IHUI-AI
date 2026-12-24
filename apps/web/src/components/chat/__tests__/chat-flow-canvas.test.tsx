@@ -8,7 +8,7 @@
  *
  * 钉住用户要的形态:AI 面板不是死消息流,而是无限画布里一个一个框往下流式输出。
  */
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ChatMessage } from '@/stores/chat'
 import { copyTextToClipboard } from '@/lib/clipboard'
@@ -552,6 +552,52 @@ describe('ChatFlowCanvas · 无限画布渲染与交互', () => {
 
     fireEvent.click(screen.getByTestId('flow-search-close'))
     expect(screen.queryByTestId('flow-search-position')).toBeNull()
+  })
+
+  it('搜索导航条逐条查看时，计时结束后当前命中仍保持高亮和命中片段，关闭后恢复普通卡片', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      render(
+        <ChatFlowCanvas
+          messages={[
+            { id: 'u1', role: 'user', content: '请帮我查苹果的价格', createdAt: 1 } as ChatMessage,
+            assistantMessage({ id: 'a1', content: '第一段苹果很甜\n\n第二段没有' }),
+            assistantMessage({ id: 'a2', content: '第三段苹果很脆' }),
+          ]}
+          isStreaming={false}
+        />,
+      )
+      const node = (id: string) => document.querySelector(`[data-flow-node="${id}"]`)
+      fireEvent.click(screen.getByRole('button', { name: '节点目录' }))
+      fireEvent.change(screen.getByPlaceholderText('搜索节点内容…'), {
+        target: { value: '苹果' },
+      })
+      fireEvent.click(screen.getByTestId('flow-directory-item-a2-c-0'))
+
+      expect(node('a2-c-0')?.getAttribute('data-flow-highlighted')).toBe('1')
+      expect(screen.getByTestId('flow-node-match-a2-c-0').textContent).toContain('苹果')
+
+      act(() => {
+        vi.advanceTimersByTime(2500)
+      })
+      expect(node('a2-c-0')?.getAttribute('data-flow-highlighted')).toBe('1')
+      expect(screen.getByTestId('flow-node-match-a2-c-0').textContent).toContain('苹果')
+
+      fireEvent.click(screen.getByTestId('flow-search-next'))
+      act(() => {
+        vi.advanceTimersByTime(2500)
+      })
+      expect(node('a1-c-0')?.getAttribute('data-flow-highlighted')).toBe('1')
+      expect(screen.getByTestId('flow-node-match-a1-c-0').textContent).toContain('苹果')
+      expect(node('a2-c-0')?.getAttribute('data-flow-highlighted')).toBeNull()
+      expect(screen.queryByTestId('flow-node-match-a2-c-0')).toBeNull()
+
+      fireEvent.click(screen.getByTestId('flow-search-close'))
+      expect(node('a1-c-0')?.getAttribute('data-flow-highlighted')).toBeNull()
+      expect(screen.queryByTestId('flow-node-match-a1-c-0')).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('搜索导航条可返回结果列表并保留关键词、类型筛选与排序', () => {

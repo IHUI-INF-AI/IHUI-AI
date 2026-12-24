@@ -50,6 +50,7 @@ import {
   flowNodeCollapsePreview,
   flowNodeCollapsible,
   flowNodeSnippet,
+  flowSearchNodeFocus,
   searchFlowNodes,
   toolStatusLabel,
   type FlowBuildCache,
@@ -1096,6 +1097,13 @@ export function ChatFlowCanvas({
 
       {visibleLayout.map((item) => {
         const collapsible = flowNodeCollapsible(item.node)
+        const focus = flowSearchNodeFocus(
+          item.node.id,
+          highlightId,
+          highlightQuery,
+          activeSearchNodeId,
+          searchNav?.query ?? '',
+        )
         return (
           <FlowNodeCard
             key={item.node.id}
@@ -1105,13 +1113,13 @@ export function ChatFlowCanvas({
             t={t}
             tk={tk}
             cardStyles={cardStyles}
-            highlighted={highlightId === item.node.id}
+            highlighted={focus.highlighted}
             copied={copiedId === item.node.id}
             canQuote={Boolean(onQuote)}
             canCopy={Boolean(onCopy)}
             collapsed={collapsible && !expandedIds[item.node.id]}
             collapsible={collapsible}
-            matchQuery={highlightId === item.node.id ? highlightQuery : undefined}
+            matchQuery={focus.matchQuery}
             onQuote={handleQuote}
             onCopy={handleCopy}
             onToggleCollapse={toggleNodeCollapsed}
