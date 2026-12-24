@@ -96,6 +96,10 @@ export const TARGETS = {
       'apps/miniapp-taro/src', // React Native 端,2026-07-26 mobile-rn 子任务补扫(与 web 共享部分 leaf key)
       'apps/mobile-rn/src', // React Native 端,2026-07-26 mobile-rn 子任务补扫(与 web 共享部分 leaf key)
       'packages/app/src', // @ihui/rn-app 共享屏,web/mobile-rn/miniapp-taro 共用 messages/web(2026-08-20 修假阳性 bug: 此前漏扫导致 865 误报)
+      // 2026-12-24:关于页通过 ABOUT_* 常量表以 t(feature.titleKey)/t(stat.valueKey) 取词,
+      // 键名只出现在共享常量文件里;整目录拉 packages/shared/src 会把别端专属键倒灌成活键,
+      // 故只登记这份被 web 直接消费的常量文件,避免 28 枚 about.* 再被误判死键。
+      'packages/shared/src/constants/about-sections.ts',
     ],
   },
   'miniapp-taro': {
