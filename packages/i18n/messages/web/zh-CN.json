@@ -10654,6 +10654,28 @@
       "selectPlaceholder": "请选择",
       "submitting": "提交中…",
       "submit": "提交"
+    },
+    "pluginInstalledRow": {
+      "invalidJson": "options 不是合法 JSON",
+      "mustObject": "options 必须是 JSON 对象",
+      "enabled": "已启用",
+      "disabled": "已停用",
+      "saving": "保存中…",
+      "disable": "停用",
+      "enable": "启用",
+      "collapse": "收起配置",
+      "configure": "配置",
+      "updating": "更新中…",
+      "update": "更新",
+      "uninstalling": "卸载中…",
+      "uninstall": "卸载",
+      "presetHelp": "内置提示词预设（选一套自动填入 system_prompt、preset_id 并启用；mode / agents 等可在下方 JSON 里继续改）",
+      "presetAria": "{name} 提示词预设",
+      "manualOption": "手动填写（不使用预设）",
+      "presetOption": "{name}（{chars} 字）",
+      "loadingPresets": "正在读取插件内置提示词预设…",
+      "saveConfig": "保存配置",
+      "saveHint": "保存后经中间件 ctx.options 下发"
     }
   },
   "connectors": {

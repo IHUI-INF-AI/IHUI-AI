@@ -10684,6 +10684,28 @@
       "selectPlaceholder": "선택하세요",
       "submitting": "제출 중…",
       "submit": "제출"
+    },
+    "pluginInstalledRow": {
+      "invalidJson": "options가 올바른 JSON이 아닙니다",
+      "mustObject": "options는 JSON 객체여야 합니다",
+      "enabled": "사용 중",
+      "disabled": "중지됨",
+      "saving": "저장 중…",
+      "disable": "중지",
+      "enable": "사용",
+      "collapse": "설정 접기",
+      "configure": "설정",
+      "updating": "업데이트 중…",
+      "update": "업데이트",
+      "uninstalling": "제거 중…",
+      "uninstall": "제거",
+      "presetHelp": "내장 프롬프트 프리셋(하나를 선택하면 system_prompt, preset_id가 자동 입력되고 활성화됩니다. mode / agents 등은 아래 JSON에서 계속 수정할 수 있습니다)",
+      "presetAria": "{name} 프롬프트 프리셋",
+      "manualOption": "직접 입력(프리셋 사용 안 함)",
+      "presetOption": "{name}({chars}자)",
+      "loadingPresets": "플러그인 내장 프롬프트 프리셋 불러오는 중…",
+      "saveConfig": "설정 저장",
+      "saveHint": "저장 후 미들웨어 ctx.options를 통해 전달됩니다"
     }
   },
   "connectors": {
