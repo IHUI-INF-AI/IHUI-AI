@@ -10659,6 +10659,31 @@
       "loading": "リモート Magpie を読み込み中…",
       "loadFailed": "リモート Magpie の読み込みに失敗しました",
       "empty": "接続済みのリモート Magpie はまだありません。"
+    },
+    "pluginPiRow": {
+      "statusDone": "完了",
+      "statusFailed": "失敗",
+      "statusPrompt": "入力が必要",
+      "statusPending": "待機中",
+      "signedIn": "ログイン済み（{method}）",
+      "notSignedIn": "未ログイン",
+      "modelCount": "{count} モデル",
+      "pluginPrefix": "プラグイン ",
+      "gatewayModels": "ゲートウェイ呼び出しモデル：{models}",
+      "gatewayModelsMore": " ほか計 {count} 件",
+      "refreshing": "更新中…",
+      "refresh": "モデルを更新",
+      "testing": "テスト中…",
+      "testRequest": "リクエストをテスト",
+      "logout": "ログアウト",
+      "starting": "起動中…",
+      "loginWith": "ログイン（{name}）",
+      "login": "ログイン",
+      "loginStatus": "ログイン状態：{status}",
+      "authLink": "認証リンク：",
+      "selectPlaceholder": "選択してください",
+      "submitting": "送信中…",
+      "submit": "送信"
     }
   },
   "connectors": {
