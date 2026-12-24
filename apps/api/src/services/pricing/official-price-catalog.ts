@@ -546,13 +546,6 @@ const siliconflow: OfficialPriceEntry[] = [
     source: SILICONFLOW_PRICING,
     retrievedAt: AT,
   },
-  {
-    providerCode: 'siliconflow',
-    modelId: 'funaudiollm/sensevoicesmall',
-    billingMode: 'free',
-    source: SILICONFLOW_PRICING,
-    retrievedAt: AT,
-  },
 ]
 
 const huggingface: OfficialPriceEntry[] = [
@@ -698,22 +691,6 @@ const mimo: OfficialPriceEntry[] = [
     source: MIMO_PRICING,
     retrievedAt: AT,
     note: '官方 TTS 系列限时免费(0x 智汇值)',
-  },
-  {
-    providerCode: 'mimo',
-    modelId: 'mimo-v2.5-tts-voiceclone',
-    billingMode: 'free',
-    source: MIMO_PRICING,
-    retrievedAt: AT,
-    note: '官方 TTS 系列限时免费',
-  },
-  {
-    providerCode: 'mimo',
-    modelId: 'mimo-v2.5-tts-voicedesign',
-    billingMode: 'free',
-    source: MIMO_PRICING,
-    retrievedAt: AT,
-    note: '官方 TTS 系列限时免费',
   },
 ]
 
@@ -924,14 +901,6 @@ const dynamicCost: OfficialPriceEntry[] = [
   {
     providerCode: 'siliconflow',
     modelId: 'fnlp/moss-ttsd-v0.5',
-    billingMode: 'dynamic_cost',
-    source: SILICONFLOW_PRICING,
-    retrievedAt: AT,
-    note: '官方价目未列该 TTS 型号',
-  },
-  {
-    providerCode: 'siliconflow',
-    modelId: 'funaudiollm/cosyvoice2-0.5b',
     billingMode: 'dynamic_cost',
     source: SILICONFLOW_PRICING,
     retrievedAt: AT,
