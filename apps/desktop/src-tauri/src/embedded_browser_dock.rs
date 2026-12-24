@@ -4009,38 +4009,85 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       if (kind === 'audioinput' && MIC_PERM === 'granted') return 'Internal Microphone';
       return '';
     };
+    const mdiProto = (window.MediaDeviceInfo && window.MediaDeviceInfo.prototype) ? window.MediaDeviceInfo.prototype : null;
+    const mdiStore = new WeakMap();
+    if (mdiProto && !__ihuiGuard['__ihuiMediaDeviceInfoPatched']) {
+      __ihuiGuard['__ihuiMediaDeviceInfoPatched'] = true;
+      ['deviceId', 'groupId', 'kind', 'label'].forEach(function (field) {
+        try {
+          const desc = Object.getOwnPropertyDescriptor(mdiProto, field);
+          const origGet = desc && typeof desc.get === 'function' ? desc.get : null;
+          const getter = function () {
+            const values = mdiStore.get(this);
+            if (values) return values[field];
+            return origGet ? origGet.call(this) : undefined;
+          };
+          Object.defineProperty(mdiProto, field, {
+            get: getter,
+            enumerable: desc ? !!desc.enumerable : true,
+            configurable: true,
+          });
+        } catch (e) {}
+      });
+      try {
+        const origToJSON = typeof mdiProto.toJSON === 'function' ? mdiProto.toJSON : null;
+        const toJSON = function () {
+          const values = mdiStore.get(this);
+          if (values) return { deviceId: values.deviceId, groupId: values.groupId, kind: values.kind, label: values.label };
+          return origToJSON ? origToJSON.call(this) : {};
+        };
+        Object.defineProperty(mdiProto, 'toJSON', { value: toJSON, writable: true, configurable: true });
+      } catch (e) {}
+    }
     const makeDevices = function (kind, count) {
       const out = [];
       for (let i = 0; i < count; i++) {
-        out.push({
+        const values = {
           deviceId: hex64(kind, i),
           groupId: hex64(kind + ':group', 0),
           kind: kind,
           label: deviceLabel(kind),
-          toJSON: function () { return { deviceId: this.deviceId, groupId: this.groupId, kind: this.kind, label: this.label }; }
-        });
+        };
+        if (mdiProto) {
+          const item = Object.create(mdiProto);
+          mdiStore.set(item, values);
+          out.push(item);
+        } else {
+          out.push({
+            deviceId: values.deviceId,
+            groupId: values.groupId,
+            kind: values.kind,
+            label: values.label,
+            toJSON: function () { return { deviceId: this.deviceId, groupId: this.groupId, kind: this.kind, label: this.label }; }
+          });
+        }
       }
       return out;
     };
     const patchDevices = function (target) {
-      if (!target || __ihuiSeen('__ihuiMediaPatched').has(target)) return;
+      if (!target || __ihuiSeen('__ihuiMediaPatched').has(target)) return false;
+      if (typeof target.enumerateDevices !== 'function') return false;
       __ihuiSeen('__ihuiMediaPatched').add(target);
-      if (typeof target.enumerateDevices === 'function') {
-        const orig = target.enumerateDevices;
-        target.enumerateDevices = function () {
-          const self = this, args = arguments;
-          return orig.apply(self, args).then(function (native) {
-            let out = Array.prototype.slice.call(native || []);
-            const override = { videoinput: CAMERAS, audioinput: MICS, audiooutput: SPEAKERS };
-            Object.keys(override).forEach(function (kind) {
-              const count = override[kind];
-              if (count === null) return;
-              out = out.filter(function (d) { return !d || d.kind !== kind; });
-              out = out.concat(makeDevices(kind, count));
-            });
-            return out;
+      const orig = target.enumerateDevices;
+      const patched = function () {
+        const self = this, args = arguments;
+        return orig.apply(self, args).then(function (native) {
+          let out = Array.prototype.slice.call(native || []);
+          const override = { videoinput: CAMERAS, audioinput: MICS, audiooutput: SPEAKERS };
+          Object.keys(override).forEach(function (kind) {
+            const count = override[kind];
+            if (count === null) return;
+            out = out.filter(function (d) { return !d || d.kind !== kind; });
+            out = out.concat(makeDevices(kind, count));
           });
-        };
+          return out;
+        });
+      };
+      try {
+        Object.defineProperty(target, 'enumerateDevices', { value: patched, writable: true, configurable: true, enumerable: true });
+        return true;
+      } catch (e) {
+        try { target.enumerateDevices = patched; return true; } catch (e2) { return false; }
       }
     };
     const makeFakeVideoTrack = function () {
@@ -4175,8 +4222,9 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         return origGum.apply(this, arguments);
       };
     };
-    try { if (window.MediaDevices) patchDevices(MediaDevices.prototype); } catch (e) {}
-    try { if (navigator.mediaDevices) patchDevices(navigator.mediaDevices); } catch (e) {}
+    let devicesProtoPatched = false;
+    try { if (window.MediaDevices && MediaDevices.prototype) devicesProtoPatched = patchDevices(MediaDevices.prototype); } catch (e) {}
+    if (!devicesProtoPatched) { try { if (navigator.mediaDevices) patchDevices(navigator.mediaDevices); } catch (e) {} }
     try { if (window.MediaDevices) patchUserMedia(MediaDevices.prototype); } catch (e) {}
     try { if (navigator.mediaDevices) patchUserMedia(navigator.mediaDevices); } catch (e) {}
   }
@@ -17701,6 +17749,15 @@ mod tests {
         assert!(js.contains("Microsoft Edge PDF Viewer"));
         assert!(js.contains("enumerateDevices"));
         assert!(js.contains("__ihuiMediaPatched"));
+        assert!(js.contains("__ihuiMediaDeviceInfoPatched"));
+        assert!(js.contains("const mdiProto = (window.MediaDeviceInfo && window.MediaDeviceInfo.prototype) ? window.MediaDeviceInfo.prototype : null;"));
+        assert!(js.contains("const mdiStore = new WeakMap();"));
+        assert!(js.contains("const item = Object.create(mdiProto);"));
+        assert!(js.contains("mdiStore.set(item, values);"));
+        assert!(js.contains("Object.defineProperty(mdiProto, field,"));
+        assert!(js.contains("Object.defineProperty(mdiProto, 'toJSON', { value: toJSON, writable: true, configurable: true });"));
+        assert!(js.contains("Object.defineProperty(target, 'enumerateDevices'"));
+        assert!(js.contains("devicesProtoPatched = patchDevices(MediaDevices.prototype)"));
         assert!(js.contains("patchUserMedia"));
         assert!(js.contains("makeSyntheticStream"));
         assert!(js.contains("captureStream"));
