@@ -18,6 +18,10 @@
   var hideTimer = 0;
   var persistentItems = [];
   var transientItem = null;
+  /* 与 Rust desktop_annotation_overlay::MAX_PERSISTENT 同值 */
+  var MAX_PERSISTENT = 24;
+  /* 当前鼠标悬停的常驻标注 id(0 = 没有);由 Rust 游标守望经 __ihuiHoverAnnotation 同步 */
+  var hoverId = 0;
 
   function cssPoint(payload, x, y) {
     var scale = typeof payload.scale === 'number' && payload.scale > 0 ? payload.scale : 1;
@@ -72,7 +76,62 @@
     }
     persistentItems = [];
     transientItem = null;
+    hoverId = 0;
     layer.innerHTML = '';
+  }
+
+  function updateHover() {
+    var buttons = layer.querySelectorAll('.ann-delete');
+    for (var i = 0; i < buttons.length; i += 1) {
+      var match = hoverId && buttons[i].getAttribute('data-ann-id') === String(hoverId);
+      if (match) buttons[i].classList.add('is-visible');
+      else buttons[i].classList.remove('is-visible');
+    }
+  }
+
+  function removeLocal(id) {
+    var key = String(id);
+    var next = [];
+    for (var i = 0; i < persistentItems.length; i += 1) {
+      if (String(persistentItems[i].id) !== key) next.push(persistentItems[i]);
+    }
+    persistentItems = next;
+    if (String(hoverId) === key) hoverId = 0;
+    renderAll();
+  }
+
+  function requestRemove(id) {
+    var internals = window.__TAURI_INTERNALS__;
+    if (internals && typeof internals.invoke === 'function') {
+      try {
+        internals.invoke('desktop_hud_action', { action: 'annotation-remove:' + id }).catch(function () {});
+        return;
+      } catch (err) {
+        /* 预览/旧壳没有 Tauri 时落到本地删除 */
+      }
+    }
+    removeLocal(id);
+  }
+
+  function makeDeleteButton(payload) {
+    var hx = typeof payload.handleX === 'number' ? payload.handleX : (payload.x || 0);
+    var hy = typeof payload.handleY === 'number' ? payload.handleY : (payload.y || 0);
+    var hp = cssPoint(payload, hx, hy);
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ann-delete';
+    btn.setAttribute('data-ann-id', String(payload.id));
+    btn.setAttribute('aria-label', '删除这条标注');
+    btn.title = '删除这条标注';
+    btn.textContent = '×';
+    btn.style.left = hp.x + 'px';
+    btn.style.top = hp.y + 'px';
+    btn.addEventListener('click', function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      requestRemove(payload.id);
+    });
+    layer.appendChild(btn);
   }
 
   function drawOne(payload) {
@@ -80,6 +139,49 @@
     var p = cssPoint(payload, payload.x || 0, payload.y || 0);
     var label = typeof payload.label === 'string' ? payload.label : '';
     var accent = colorOf(payload, 'accentColor');
+    if (payload.persist && payload.id) makeDeleteButton(payload);
+    if (kind === 'freehand') {
+      var rawPoints = Array.isArray(payload.points) ? payload.points : [];
+      if (rawPoints.length < 2) return;
+      var svgNS = 'http://www.w3.org/2000/svg';
+      var trail = document.createElementNS(svgNS, 'svg');
+      trail.setAttribute('class', 'ann-arrow ann-freehand');
+      var stroke = document.createElementNS(svgNS, 'path');
+      var coords = [];
+      var minX = Infinity;
+      var minY = Infinity;
+      var maxX = -Infinity;
+      for (var i = 0; i < rawPoints.length; i += 1) {
+        var raw = rawPoints[i];
+        var px = Array.isArray(raw) ? raw[0] : raw && raw.x;
+        var py = Array.isArray(raw) ? raw[1] : raw && raw.y;
+        if (typeof px !== 'number' || typeof py !== 'number') continue;
+        var cp = cssPoint(payload, px, py);
+        coords.push(cp);
+        if (cp.x < minX) minX = cp.x;
+        if (cp.y < minY) minY = cp.y;
+        if (cp.x > maxX) maxX = cp.x;
+      }
+      if (coords.length < 2) return;
+      /* 用相邻点中位点做二次曲线平滑,稀疏轨迹点也能画出顺滑笔画 */
+      var d = 'M ' + coords[0].x.toFixed(1) + ' ' + coords[0].y.toFixed(1);
+      for (var j = 1; j < coords.length - 1; j += 1) {
+        var mx = (coords[j].x + coords[j + 1].x) / 2;
+        var my = (coords[j].y + coords[j + 1].y) / 2;
+        d += ' Q ' + coords[j].x.toFixed(1) + ' ' + coords[j].y.toFixed(1) + ' ' + mx.toFixed(1) + ' ' + my.toFixed(1);
+      }
+      var last = coords[coords.length - 1];
+      d += ' L ' + last.x.toFixed(1) + ' ' + last.y.toFixed(1);
+      stroke.setAttribute('d', d);
+      if (accent) {
+        stroke.style.stroke = accent;
+        stroke.style.filter = 'drop-shadow(0 0 6px ' + rgbaOf(accent, 0.75) + ')';
+      }
+      trail.appendChild(stroke);
+      layer.appendChild(trail);
+      if (label) layer.appendChild(makeLabel(label, maxX + 12, minY - 10, payload));
+      return;
+    }
     if (kind === 'box' || kind === 'spotlight') {
       var q = cssPoint(payload, (payload.x || 0) + (payload.width || 0), (payload.y || 0) + (payload.height || 0));
       var left = Math.min(p.x, q.x);
@@ -155,13 +257,14 @@
     layer.innerHTML = '';
     for (var i = 0; i < persistentItems.length; i += 1) drawOne(persistentItems[i]);
     if (transientItem) drawOne(transientItem);
+    updateHover();
   }
 
   function render(payload) {
     if (!payload || typeof payload !== 'object') return;
     if (payload.persist) {
       persistentItems.push(payload);
-      if (persistentItems.length > 12) persistentItems.shift();
+      if (persistentItems.length > MAX_PERSISTENT) persistentItems.shift();
       renderAll();
       return;
     }
@@ -193,6 +296,15 @@
     render(payload);
   };
 
+  window.__ihuiHoverAnnotation = function (id, visible) {
+    hoverId = visible ? Number(id) || 0 : 0;
+    updateHover();
+  };
+
+  window.__ihuiRemoveAnnotation = function (id) {
+    removeLocal(id);
+  };
+
   var preview = /(?:\?|&)preview=([a-z]+)/.exec(window.location.search);
   if (preview) {
     var demoKind = preview[1];
@@ -205,8 +317,26 @@
         kind: 'box', x: 320, y: 240, width: 360, height: 180, label: '点这里',
         accentColor: '#f97316', backgroundColor: '#1f2937', textColor: '#fff7ed',
         originX: 0, originY: 0, scale: 1, seq: 1
+      },
+      freehand: {
+        kind: 'freehand', x: 310, y: 372, persist: true, id: 6, seq: 6,
+        points: [[310, 372], [350, 338], [392, 326], [434, 344], [458, 386], [472, 430]],
+        label: '沿着这条线拖动', accentColor: '#f97316', backgroundColor: '#1f2937', textColor: '#fff7ed',
+        originX: 0, originY: 0, scale: 1, handleX: 472, handleY: 326 - 12
       }
     };
-    render(demo[demoKind] || demo.box);
+    var chosen = demo[demoKind] || demo.box;
+    if (demoKind === 'freehand') {
+      var backdrop = {
+        kind: 'box', x: 300, y: 210, width: 260, height: 110, label: '目标按钮', persist: true, id: 5, seq: 5,
+        accentColor: '#38bdf8', backgroundColor: '#0f172a', textColor: '#e0f2fe',
+        originX: 0, originY: 0, scale: 1, handleX: 560, handleY: 210
+      };
+      render(backdrop);
+      render(chosen);
+      window.__ihuiHoverAnnotation(chosen.id, true);
+    } else {
+      render(chosen);
+    }
   }
 })();

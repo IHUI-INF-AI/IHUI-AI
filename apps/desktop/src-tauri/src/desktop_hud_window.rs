@@ -803,9 +803,10 @@ pub fn desktop_hud_status() -> Value {
     current_snapshot()
 }
 
-/// HUD/设置按钮动作:stop(急停)/ resume(恢复)/ hide(收起不退出语音)/ show(重新显示)/
+/// HUD/设置/标注窗口动作:stop(急停)/ resume(恢复)/ hide(收起不退出语音)/ show(重新显示)/
 /// timeline(打开已有 AI 操作记录)/ stats(打开桌面操作统计)/ settings(打开桌面操控设置)/
-/// speed(:值) / pointer(:值) / corner(:值) / shortcut(:值) / instructions(:文本) / mode(:值)。
+/// speed(:值) / pointer(:值) / corner(:值) / shortcut(:值) / instructions(:文本) / mode(:值) /
+/// annotation-remove(:id)(点标注右上角小 × 单独删除一条常驻标注)。
 #[tauri::command]
 pub fn desktop_hud_action(app: AppHandle, action: String) -> Result<Value, String> {
     let raw = action.trim();
@@ -909,6 +910,15 @@ pub fn desktop_hud_action(app: AppHandle, action: String) -> Result<Value, Strin
         other if other.starts_with("mode:") => {
             let target = other.strip_prefix("mode:").unwrap_or("").trim();
             crate::desktop_computer::set_control_mode(target)?;
+        }
+        other if other.starts_with("annotation-remove:") => {
+            let id = other
+                .strip_prefix("annotation-remove:")
+                .unwrap_or("")
+                .trim()
+                .parse::<u64>()
+                .map_err(|_| "标注编号无效".to_string())?;
+            return crate::desktop_annotation_overlay::remove(id);
         }
         other => return Err(format!("不支持的 HUD 动作: {other}")),
     }
