@@ -1428,6 +1428,63 @@ describe('pptx-revision', () => {
     expect(missingDelete.bytes).toBeUndefined()
   })
 
+  it('新增文本框与空白页文本框支持外部超链接并写回关系', async () => {
+    const original = await makeStructuralPptx()
+    const result = await patchPptxEdits(original, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          addedTextBoxes: [
+            {
+              name: '链接文本',
+              text: '访问官网',
+              hyperlink: 'https://example.com/new-text',
+            },
+          ],
+        },
+        {
+          kind: 'blank',
+          title: '链接页',
+          extraTextBoxes: [{ text: '空白页链接', hyperlink: 'mailto:blank@example.com' }],
+        },
+      ],
+    })
+    expect(result.reason).toBeUndefined()
+    const deck = await parsePptxVisual(result.bytes!.buffer as ArrayBuffer)
+    const addedText = deck.slides[0]?.shapes.find((shape) => shape.name === '链接文本')
+    expect(addedText?.hyperlink).toBe('https://example.com/new-text')
+    const blankExtra = deck.slides[1]?.shapes.find(
+      (shape) =>
+        shape.kind === 'text' &&
+        shape.paragraphs.some((p) => p.runs.some((run) => run.text === '空白页链接')),
+    )
+    expect(blankExtra?.hyperlink).toBe('mailto:blank@example.com')
+    const zip = await JSZip.loadAsync(result.bytes!)
+    expect(await zip.file('ppt/slides/_rels/slide1.xml.rels')!.async('string')).toContain(
+      'relationships/hyperlink',
+    )
+    const blankPath = deck.slides[1]?.slidePath ?? ''
+    const blankBase = blankPath.slice(blankPath.lastIndexOf('/') + 1)
+    expect(blankPath).not.toBe('')
+    expect(await zip.file(`ppt/slides/_rels/${blankBase}.rels`)!.async('string')).toContain(
+      'relationships/hyperlink',
+    )
+    expect(await zip.file(blankPath)!.async('string')).toContain('a:hlinkClick')
+
+    const invalid = await patchPptxEdits(original, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          addedTextBoxes: [{ text: '坏链接', hyperlink: 'javascript:alert(1)' }],
+        },
+      ],
+    })
+    expect(invalid.changed).toBe(0)
+    expect(invalid.reason).toBe('hyperlink-invalid')
+  })
+
   it('调整文本框位置与尺寸：只改几何不改文字格式，新增文本框也可指定位置尺寸', async () => {
     const original = await makeStructuralPptx()
     const result = await patchPptxEdits(original, {

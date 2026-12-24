@@ -2413,12 +2413,17 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     if (!originalBytes || !seed || saving) return
     let totalEdits = 0
     let editsPayload: Parameters<typeof patchPptxEdits>[1]
-    const addedTextBoxOf = (block: UiTextBlock) => ({
-      text: drafts[block.id] ?? block.text,
-      style: stylePatchOf(block.patchStyle, styleDrafts[block.id] ?? block.style) ?? undefined,
-      name: block.name,
-      box: boxDrafts[block.id] ?? block.box,
-    })
+    const addedTextBoxOf = (block: UiTextBlock) => {
+      const linkDraft = blockLinkDrafts[block.id]
+      const link = (linkDraft ?? block.hyperlink ?? '').trim()
+      return {
+        text: drafts[block.id] ?? block.text,
+        style: stylePatchOf(block.patchStyle, styleDrafts[block.id] ?? block.style) ?? undefined,
+        name: block.name,
+        box: boxDrafts[block.id] ?? block.box,
+        ...(link ? { hyperlink: link } : {}),
+      }
+    }
     const newTablePayloadOf = (table: UiTable): PptxNewTable => ({
       name: table.name,
       rowCount: table.rowCount,
@@ -4253,7 +4258,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                         const modified =
                           current !== block.text || styleModified || boxModified || linkModified
                         const canAdjustBox = !active.blank || Boolean(block.added)
-                        const canEditLink = !active.blank && !block.added
+                        const canEditLink = !active.blank || Boolean(block.added)
                         const lines = Math.min(12, Math.max(2, current.split('\n').length + 1))
                         const sizeValue = Number.isInteger(style.fontSizePt)
                           ? style.fontSizePt
