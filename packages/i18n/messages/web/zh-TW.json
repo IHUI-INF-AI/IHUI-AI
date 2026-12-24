@@ -11831,6 +11831,46 @@
       "delete": "刪除",
       "copyAsNew": "複製為新主題",
       "save": "儲存"
+    },
+    "ticketReplyPage": {
+      "replier": "回覆人",
+      "identity": "身分",
+      "content": "內容",
+      "time": "時間",
+      "customerService": "客服",
+      "user": "使用者",
+      "title": "工單回覆",
+      "summary": "工單 ID:{id} · 共 {total} 筆回覆",
+      "noReplies": "暫無回覆",
+      "enterFromTicket": "請透過工單頁面進入查看回覆"
+    },
+    "memberStudyReportPage": {
+      "member": "會員",
+      "signupCourses": "報名課程",
+      "completed": "已完成",
+      "avgProgress": "平均進度",
+      "title": "學員學習報表",
+      "subtitle": "依學員統計報名課程、完成數與平均進度",
+      "pageSignups": "本頁報名課程",
+      "pageAvgProgress": "本頁平均進度",
+      "back": "返回",
+      "searchPlaceholder": "搜尋會員名稱",
+      "noEndpoint": "報表介面未設定",
+      "loadFailed": "學員學習報表載入失敗",
+      "noData": "暫無資料"
+    },
+    "companyStudyReportPage": {
+      "totalLessons": "課程總數",
+      "totalSignups": "報名總數",
+      "completed": "已完成",
+      "activeMembers": "在學人數",
+      "avgProgress": "平均進度",
+      "refundedCount": "退款人數",
+      "title": "公司學習報表",
+      "subtitle": "彙總全公司課程報名、完成、在學與平均進度",
+      "back": "返回",
+      "loading": "載入中...",
+      "noEndpoint": "報表介面未設定"
     }
   },
   "connectors": {
