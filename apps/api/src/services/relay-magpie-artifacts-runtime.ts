@@ -903,6 +903,45 @@ function disconnect(){
   if(source){source.close();source=null}
   if(poll){clearInterval(poll);poll=null}
 }
+function snapshotFail(error,e){
+  if(error){try{error(e)}catch(_){ }return}
+  if(typeof reportError==="function"){reportError(e);return}
+  setTimeout(function(){throw e},0);
+}
+function snapshotReader(read,error){
+  var l={busy:false,again:false,dead:false,cleanup:null};
+  var winStart=0,winCount=0,stormWarned=false,stormTimer=0;
+  function runRead(){
+    if(l.dead)return;
+    if(l.busy){l.again=true;return}
+    l.busy=true;
+    read().then(function(){
+      l.busy=false;
+      if(l.again){l.again=false;l.refresh()}
+    },function(e){
+      l.busy=false;
+      if(l.dead)return;
+      if(e&&e.code==="unavailable"){l.again=false;return}
+      l.dead=true;
+      try{if(l.cleanup)l.cleanup()}catch(_){}
+      disconnect();
+      snapshotFail(error,e);
+    });
+  }
+  l.refresh=function(){
+    if(l.dead)return;
+    var now=Date.now();
+    if(now-winStart>=1000){winStart=now;winCount=0;stormWarned=false}
+    winCount++;
+    if(winCount>50){
+      if(!stormWarned){stormWarned=true;try{console.warn("db.onSnapshot: high-frequency refresh storm detected (>50/sec); throttling listener")}catch(_){}}
+      if(!stormTimer){stormTimer=setTimeout(function(){stormTimer=0;runRead()},50)}
+      return;
+    }
+    runRead();
+  };
+  return l;
+}
 function docRef(path){
   checkPath(path,true);var id=path.slice(path.lastIndexOf("/")+1);var polls=[];
   function write(op,data){
@@ -917,10 +956,20 @@ function docRef(path){
     delete:function(){return write("delete")},
     acquire:function(o){o=o||{};return callDb("acquire",{path:path,holder:String(o.holder==null?"":o.holder),ttlMs:o.ttlMs|0,data:o.data||{}}).then(function(j){notify(path);return freeze(j.lease)})},
     onSnapshot:function(next,error){
-      var last=null,dead=false;
-      function read(){if(dead)return;callDb("get",{path:path}).then(function(j){if(dead)return;var s=snap(id,j.doc||null,false);var k=JSON.stringify(s.data());if(k===last)return;last=k;next(s)},function(e){if(!dead&&error)error(e)})}
-      var off=this.touch;listeners.add(refresh);function refresh(p){if(!p||p===path)read()}read();connect();
-      return function(){dead=true;listeners.delete(refresh);disconnect()}
+      var last=null;
+      var l=snapshotReader(function(){
+        return callDb("get",{path:path}).then(function(j){
+          if(l.dead)return;
+          var s=snap(id,j.doc||null,false);
+          var k=JSON.stringify(s.data());
+          if(k===last)return;
+          last=k;next(s);
+        });
+      },error);
+      function refresh(p){if(!p||p===path)l.refresh()}
+      l.cleanup=function(){listeners.delete(refresh);disconnect()};
+      listeners.add(refresh);l.refresh();connect();
+      return function(){l.dead=true;l.cleanup();disconnect()}
     },
     collection:function(sub){return collRef(path+"/"+checkPath(sub,false))}
   });
@@ -937,11 +986,20 @@ function queryRef(coll,q){
     limit:function(n){return queryRef(coll,{where:q.where,orderBy:q.orderBy,limit:n})},
     get:function(){return run().then(make)},
     onSnapshot:function(next,error){
-      var dead=false,last="";
-      function read(){if(dead)return;run().then(function(docs){if(dead)return;var s=make(docs);var k=s.docs.map(function(d){return d.id+":"+JSON.stringify(d.data())}).join("|");if(k===last)return;last=k;next(s)},function(e){if(!dead&&error)error(e)})}
-      function refresh(p){read()}
-      listeners.add(refresh);read();connect();var timer=setInterval(read,5000);
-      return function(){dead=true;clearInterval(timer);listeners.delete(refresh);disconnect()}
+      var last="",timer=null;
+      var l=snapshotReader(function(){
+        return run().then(function(docs){
+          if(l.dead)return;
+          var s=make(docs);
+          var k=s.docs.map(function(d){return d.id+":"+JSON.stringify(d.data())}).join("|");
+          if(k===last)return;
+          last=k;next(s);
+        });
+      },error);
+      function refresh(){l.refresh()}
+      l.cleanup=function(){if(timer!==null){clearInterval(timer);timer=null}listeners.delete(refresh);disconnect()};
+      listeners.add(refresh);l.refresh();connect();timer=setInterval(function(){l.refresh()},5000);
+      return function(){l.dead=true;l.cleanup();disconnect()}
     }
   };
 }
