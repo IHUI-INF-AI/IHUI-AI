@@ -50,6 +50,35 @@ test('四条登录后静态应用外壳页保持在合并包清单中（避免�
   }
 })
 
+test('登录后管理/教务外壳清单只列受保护静态页且不与公开路由重叠', () => {
+  const authRoutes = JSON.parse(readText('deploy/win/edge-auth-app-routes.json'))
+  const pages = actualPageRoutes()
+  assert.ok(authRoutes.length >= 200, `登录后外壳清单过少: ${authRoutes.length}`)
+  assert.equal(new Set(authRoutes).size, authRoutes.length, '登录后外壳清单存在重复路由')
+  const invalid = authRoutes.filter((route) => !(
+    /^\/admin(?:\/|$)/.test(route) || /^\/edu\/edu-management(?:\/|$)/.test(route)
+  ) || route === '/admin/unauthorized' || route.includes('[') || !pages.has(route))
+  assert.deepEqual(invalid, [], `登录后外壳清单含不合格路由: ${invalid.join(', ')}`)
+  const overlap = authRoutes.filter((route) => staticRoutes.includes(route))
+  assert.deepEqual(overlap, [], `登录后外壳不得混入公开路由清单: ${overlap.join(', ')}`)
+})
+
+test('合并包构建器将登录后路由排除在公开核心包交集之外', () => {
+  const builder = readText('deploy/win/build-edge-js-bundles.mjs')
+  assert.match(builder, /AUTH_ROUTE_FILE = join\(HERE, 'edge-auth-app-routes\.json'\)/)
+  assert.match(builder, /publicBuiltRoutes = builtRoutes\.filter\(\(r\) => !AUTH_ROUTE_SET\.has\(r\)\)/)
+  assert.match(builder, /const sets = publicBuiltRoutes\.map\(/)
+  const edge = readText('deploy/win/ihui-local-edge.mjs')
+  assert.match(edge, /function authShellRouteFor\(req\)/)
+  assert.match(edge, /if \(isAuthShellPathname\(pathname\)\) return null/)
+  assert.match(edge, /verifyAuthShellAccessToken/)
+  assert.match(edge, /AUTH:\$\{authRoute\.principalKey\}/)
+  assert.match(edge, /prewarmAuthShells/)
+  assert.match(edge, /受保护页面外壳的 RSC 预取必须验签并按角色分桶/)
+  assert.match(edge, /const principal = token \? verifyAuthShellAccessToken\(token\) : null[\s\S]*?authBucket = `\\nAUTH:\$\{principal\.principalKey\}`/)
+  assert.match(edge, /\$\{rewriteFlag\}\$\{authBucket\}`/)
+})
+
 test('静态路由不得与公开动态模板重叠（防预热缓存键错配）', () => {
   const edgeSource = readText('deploy/win/ihui-local-edge.mjs')
   const block = edgeSource.match(/const PUBLIC_DYNAMIC_CACHE_BUNDLE_KEYS = new Set\(\[([\s\S]*?)\]\)/)?.[1] || ''

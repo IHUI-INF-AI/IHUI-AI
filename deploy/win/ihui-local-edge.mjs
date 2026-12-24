@@ -662,6 +662,7 @@ function staleAppBundleRoutePath(req) {
   if (req.headers.authorization || req.headers.rsc || req.headers['next-router-state-tree'] ||
       req.headers['next-router-prefetch'] || req.headers.purpose) return null
   const pathname = String(req.url || '').split('?')[0]
+  if (isAuthShellPathname(pathname)) return null
   if (staleBundleRouteIndex.keys.has(pathname)) return { pathname, key: pathname }
   for (const item of staleBundleRouteIndex.patterns) {
     if (item && item.regex && item.regex.test(pathname)) return { pathname, key: item.key }
@@ -673,12 +674,106 @@ function staleAppBundleRoutePath(req) {
 // 带登录 Cookie 访问会绕过 Next 静态缓存落回逐请求 SSR（/edu 实测 0.37s，并发时放大到秒级）。
 // 纳入同一套动态外壳缓存与预热，复用既有无个人数据缓存键（登录 Cookie 不进桶）。
 const APP_SHELL_UNBUNDLED_ROUTES = new Set(['/edu', '/hr', '/member', '/publish'])
+
+// 2026-12-24：登录后才可访问的后台/教务外壳页（/admin/**、/edu/edu-management/**，226 条）也合并首屏脚本并缓存，
+// 但缓存路由必须先通过访问令牌签名校验，且缓存键绑定登录主体；匿名/过期/伪造令牌一律回源交给站点既有守卫处理。
+// 这样既不会把管理页外壳暴露给未登录访客，也避免多用户之间串页。
+function isAuthShellPathname(pathname) {
+  const p = String(pathname || '')
+  if (p === '/admin/unauthorized') return false
+  return p === '/admin' || p.startsWith('/admin/') || p === '/edu/edu-management' || p.startsWith('/edu/edu-management/')
+}
+let authShellJwtSecretCache
+let authShellJwtSecretLoaded = false
+function authShellJwtSecret() {
+  if (authShellJwtSecretLoaded) return authShellJwtSecretCache || ''
+  authShellJwtSecretLoaded = true
+  let secret = String(process.env.JWT_SECRET || '').trim()
+  if (!secret) {
+    try {
+      const envText = readFileSync(resolve(HERE, '..', '..', 'apps', 'api', '.env'), 'utf8')
+      for (const rawLine of envText.split(/\r?\n/)) {
+        const line = rawLine.trim().replace(/^export\s+/, '')
+        if (!line.startsWith('JWT_SECRET=')) continue
+        let value = line.slice('JWT_SECRET='.length).trim()
+        if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+          value = value.slice(1, -1)
+        }
+        if (value) { secret = value; break }
+      }
+    } catch {}
+  }
+  authShellJwtSecretCache = secret
+  if (!secret) console.warn(`${new Date().toISOString()} auth shell cache disabled: JWT_SECRET unavailable`)
+  return secret
+}
+function authShellPrincipalKey(roleId) {
+  return crypto.createHash('sha256').update(`auth-shell-role:${Number(roleId) || 0}`).digest('hex').slice(0, 16)
+}
+let authShellPrewarmTokenCache = null
+function authShellPrewarmToken() {
+  const secret = authShellJwtSecret()
+  if (!secret) return ''
+  const now = Math.floor(Date.now() / 1000)
+  if (authShellPrewarmTokenCache && authShellPrewarmTokenCache.expiresAt > now + 120) return authShellPrewarmTokenCache.token
+  const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url')
+  const payload = Buffer.from(JSON.stringify({
+    sub: 'ihui-edge-prewarm',
+    roleId: 1,
+    type: 'access',
+    iss: 'ihui-ai',
+    aud: 'ihui-ai-users',
+    iat: now,
+    exp: now + 3600,
+  })).toString('base64url')
+  const sig = crypto.createHmac('sha256', secret).update(`${header}.${payload}`).digest('base64url')
+  authShellPrewarmTokenCache = { token: `${header}.${payload}.${sig}`, expiresAt: now + 3600 }
+  return authShellPrewarmTokenCache.token
+}
+function verifyAuthShellAccessToken(token) {
+  const secret = authShellJwtSecret()
+  if (!secret || !token) return null
+  const parts = String(token).split('.')
+  if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) return null
+  try {
+    const header = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'))
+    if (!header || header.alg !== 'HS256') return null
+    const expected = crypto.createHmac('sha256', secret).update(`${parts[0]}.${parts[1]}`).digest()
+    const actual = Buffer.from(parts[2], 'base64url')
+    if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) return null
+    const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'))
+    if (!payload || typeof payload !== 'object') return null
+    if (typeof payload.exp !== 'number' || payload.exp <= Math.floor(Date.now() / 1000)) return null
+    if (payload.iss !== 'ihui-ai' || payload.aud !== 'ihui-ai-users') return null
+    if (payload.type === 'refresh') return null
+    if (typeof payload.sub !== 'string' || !payload.sub) return null
+    return { principalKey: authShellPrincipalKey(payload.roleId ?? 0) }
+  } catch {
+    return null
+  }
+}
+function authShellRouteFor(req) {
+  if (!jsBundleManifest || !jsBundleManifest.routes) return null
+  if (req.method !== 'GET' || req.headers.authorization) return null
+  if (req.headers.rsc || req.headers['next-router-state-tree'] || req.headers['next-router-prefetch'] || req.headers.purpose) return null
+  const rawUrl = String(req.url || '')
+  if (!rawUrl.startsWith('/') || rawUrl.length > 2048) return null
+  const pathname = rawUrl.split('?')[0]
+  if (!isAuthShellPathname(pathname)) return null
+  const route = jsBundleManifest.routes[pathname]
+  if (!route || !route.head || !route.tail) return null
+  const token = parseCookieMap(req.headers.cookie).auth_token
+  const principal = token ? verifyAuthShellAccessToken(token) : null
+  if (!principal) return null
+  return { pathname, key: pathname, principalKey: principal.principalKey }
+}
 function dynamicBundleRoutePath(req) {
   if (!jsBundleManifest || !jsBundleManifest.routes) return null
   if (req.method !== 'GET') return null
   if (req.headers.authorization || req.headers.rsc || req.headers['next-router-state-tree'] ||
       req.headers['next-router-prefetch'] || req.headers.purpose) return null
   const pathname = String(req.url || '').split('?')[0]
+  if (isAuthShellPathname(pathname)) return null
   const key = resolveBundleRouteKey(pathname)
   if (!key) {
     if (APP_SHELL_UNBUNDLED_ROUTES.has(pathname)) return { pathname, key: pathname }
@@ -971,6 +1066,14 @@ function rscPrefetchCacheKey(req) {
   // 不依赖单包清单新鲜度：蓝绿切流后的单包重建空窗期也要继续给预取加速。
   if (pathname === '/api' || pathname.startsWith('/api/') || pathname === '/ws' || pathname.startsWith('/ws/')) return ''
   if (pathname.startsWith('/_next/') || pathname.startsWith('/__edge/')) return ''
+  // 受保护页面外壳的 RSC 预取必须验签并按角色分桶；匿名/伪造令牌直接绕过缓存回到原鉴权链路。
+  let authBucket = ''
+  if (isAuthShellPathname(pathname)) {
+    const token = parseCookieMap(req.headers.cookie).auth_token
+    const principal = token ? verifyAuthShellAccessToken(token) : null
+    if (!principal) return ''
+    authBucket = `\nAUTH:${principal.principalKey}`
+  }
   const stateTree = String(req.headers['next-router-state-tree'] || '')
   const segment = String(req.headers['next-router-segment-prefetch'] || '')
   const nextUrl = String(req.headers['next-url'] || '')
@@ -979,7 +1082,7 @@ function rscPrefetchCacheKey(req) {
     ? (webBuildRevision(activeWebBuildSignature) || activeWebBuildSignature)
     : String(jsBundleManifest?.builtAt || jsBundleManifest?.head || '')
   const rewriteFlag = rscChunkRewriteEnabled(req) ? 'rsc-rewrite' : 'rsc-raw'
-  return `${buildKey}\n${requestHost(req)}\n${url}\n${dynamicHtmlCacheCookieKey(req.headers.cookie)}\n${dynamicHtmlLanguageBucket(req.headers['accept-language'])}\n${segment}\n${nextUrl}\n${stateTree}\n${rewriteFlag}`
+  return `${buildKey}\n${requestHost(req)}\n${url}\n${dynamicHtmlCacheCookieKey(req.headers.cookie)}\n${dynamicHtmlLanguageBucket(req.headers['accept-language'])}\n${segment}\n${nextUrl}\n${stateTree}\n${rewriteFlag}${authBucket}`
 }
 
 function readRscPrefetchCache(key) {
@@ -1637,9 +1740,10 @@ function isInternalPrewarmRequest(req) {
   return addr === '127.0.0.1' || addr === '::ffff:127.0.0.1' || addr === '::1'
 }
 
-function serveDynamicBundleHtml(req, res, started, match) {
+function serveDynamicBundleHtml(req, res, started, match, cacheKeySuffix = '') {
   const bundleKey = match.key
-  const cacheKey = dynamicHtmlCacheKey(req)
+  const baseCacheKey = dynamicHtmlCacheKey(req)
+  const cacheKey = baseCacheKey ? baseCacheKey + (cacheKeySuffix || '') : ''
   const prewarmRefresh = isInternalPrewarmRequest(req)
   if (cacheKey) {
     const hit = readDynamicHtmlCache(cacheKey)
@@ -1720,7 +1824,7 @@ function serveDynamicBundleHtml(req, res, started, match) {
     }
     // 切流前备色实例已渲染好应用外壳：切流后首个请求直接水合暂存原始 HTML 入内存缓存，
     // 不必让真实访客或应用壳预热再吃一次 0.3~1.8 秒的新进程 SSR。
-    const staged = takeAdoptedStagedDynamicHtml(req)
+    const staged = cacheKeySuffix ? null : takeAdoptedStagedDynamicHtml(req)
     if (staged) hydrateDynamicHtmlTransformed(req, bundleKey, cacheKey, staged, finishInflight)
     else fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, finishInflight)
     return
@@ -6483,13 +6587,17 @@ function requestInternalAppShellPrewarm(route, bucket) {
       'user-agent': 'ihui-edge-prewarm/1',
       'x-ihui-edge-prewarm': '1',
     }
-    if (bucket.cookie) headers.cookie = bucket.cookie
+    if (bucket.auth) {
+      const token = authShellPrewarmToken()
+      if (!token) { resolve(null); return }
+      headers.cookie = `auth_token=${token}`
+    } else if (bucket.cookie) headers.cookie = bucket.cookie
     const req = http.request(
       { host: '127.0.0.1', port: INTERNAL_HTTP_PORT, method: 'GET', path: route, headers, timeout: 20000 },
-      (res) => { res.resume(); res.on('end', resolve); res.on('error', resolve) },
+      (res) => { res.resume(); res.on('end', () => resolve({ status: res.statusCode || 0 })); res.on('error', () => resolve(null)) },
     )
     req.on('timeout', () => req.destroy())
-    req.on('error', resolve)
+    req.on('error', () => resolve(null))
     req.end()
   })
 }
@@ -6498,10 +6606,57 @@ function dynamicShellFreshEnough(route, bucket, now = Date.now()) {
     ? (webBuildRevision(activeWebBuildSignature) || activeWebBuildSignature)
     : String(jsBundleManifest?.builtAt || jsBundleManifest?.head || '')
   if (!buildKey) return false
-  const key = `${buildKey}\n${dynamicStagedDescriptor(HOST, route, bucket.lang, bucket.cookie || '')}`
+  let key = `${buildKey}\n${dynamicStagedDescriptor(HOST, route, bucket.lang, bucket.cookie || '')}`
+  if (bucket && bucket.auth) key += `\nAUTH:${authShellPrincipalKey(1)}`
   const entry = dynamicHtmlCache.get(key)
   if (!entry || !Number.isFinite(entry.expiresAt)) return false
   return entry.expiresAt > now + Math.max(1000, Math.floor(DYNAMIC_HTML_CACHE_TTL_MS * 0.25))
+}
+// 登录后管理/教务外壳（226 条）默认中文桶预热：只在验签通过的缓存桶里铺底，
+// 边缘重启/切流/清单热加载后第一位管理员打开任意后台页不再吃逐请求 SSR 与并发排队。
+let authShellPrewarmPromise = null
+let authShellPrewarmSignature = ''
+let lastAuthShellPrewarmAt = 0
+function prewarmAuthShells() {
+  if (!(DYNAMIC_HTML_CACHE_TTL_MS > 0) || !(INTERNAL_HTTP_PORT > 0)) return Promise.resolve()
+  if (authShellPrewarmPromise) return authShellPrewarmPromise
+  const manifest = activeJsBundleManifest()
+  if (!manifest || !manifest.routes) return Promise.resolve()
+  const sig = `${activeWebBuildSignature}|${String(manifest.builtAt || manifest.build || '')}`
+  const now = Date.now()
+  if (authShellPrewarmSignature === sig && now - lastAuthShellPrewarmAt < 60000) return Promise.resolve()
+  const routes = Object.keys(manifest.routes).filter((route) => {
+    if (!isAuthShellPathname(route)) return false
+    const item = manifest.routes[route]
+    return Boolean(item && item.head && item.tail)
+  })
+  if (!routes.length || !authShellJwtSecret()) return Promise.resolve()
+  authShellPrewarmSignature = sig
+  lastAuthShellPrewarmAt = now
+  const bucket = { auth: true, cookie: '', lang: 'zh-CN,zh;q=0.9' }
+  const epoch = prewarmEpoch
+  const startedAt = Date.now()
+  let cursor = 0
+  let skipped = 0
+  let fail = 0
+  const worker = async () => {
+    while (cursor < routes.length && epoch === prewarmEpoch) {
+      const route = routes[cursor++]
+      if (dynamicShellFreshEnough(route, bucket)) { skipped += 1; continue }
+      const result = await runPrewarmPageJob(() => requestInternalAppShellPrewarm(route, bucket), epoch).catch(() => null)
+      if (!result || result.status !== 200) fail += 1
+      if (epoch !== prewarmEpoch) break
+    }
+  }
+  const p = Promise.all(Array.from({ length: 4 }, worker)).then(() => {
+    if (epoch === prewarmEpoch) {
+      console.log(`${new Date().toISOString()} prewarm auth shells done ${routes.length - skipped - fail}/${routes.length} ok skipped=${skipped} fail=${fail} ${Date.now() - startedAt}ms`)
+    }
+  }).catch(() => {}).finally(() => {
+    if (authShellPrewarmPromise === p) authShellPrewarmPromise = null
+  })
+  authShellPrewarmPromise = p
+  return p
 }
 // 边缘重启后应用壳全量预热排在公开页长队列后面（约 60 秒）；先把登录后最常去的核心工作页铺进缓存，
 // 避免重启后第一分钟内访客打开 /dashboard 等页面还要现场 SSR。
@@ -7887,6 +8042,9 @@ function prewarmNotFoundRoute() {
   return notFoundPrewarmPromise
 }
 function startHeavyWarmIfIdle() {
+  // 登录后管理/教务外壳预热独立于重型公开页队列与备色预热：清单热加载/守护重启后几十秒内铺满，
+  // 只走本机内网预热端口与验签缓存桶，不对公网暴露，也不等待备色预热结束。
+  if (INTERNAL_HTTP_PORT > 0) prewarmAuthShells().catch(() => {})
   if (heavyWarmPromise) return heavyWarmPromise
   // 快照恢复后仍要做增量补齐：现网快照只覆盖基础桶，旧逻辑整段跳过重型预热会让显式币种/缺桶首访持续冷回源。
   // 预热队列只挑缺失/陈旧项并通过访客空闲闸让路，不会重扫已有新鲜缓存。
@@ -9998,6 +10156,11 @@ function handle(req, res) {
       serveNotFoundCacheHit(req, res, notFoundHit, started)
       return
     }
+  }
+  const authRoute = authShellRouteFor(req)
+  if (authRoute) {
+    serveDynamicBundleHtml(req, res, started, authRoute, `\nAUTH:${authRoute.principalKey}`)
+    return
   }
   const dynamicRoute = dynamicBundleRoutePath(req) || staleAppBundleRoutePath(req)
   if (dynamicRoute) {

@@ -135,7 +135,14 @@ const EXTRA_ROUTE_FILE = join(HERE, 'edge-bundle-app-routes.json')
 const EXTRA_ROUTES = existsSync(EXTRA_ROUTE_FILE)
   ? JSON.parse(readFileSync(EXTRA_ROUTE_FILE, 'utf8'))
   : []
-const ROUTES = Array.from(new Set([...BASE_ROUTES, ...EXTRA_ROUTES]))
+// 2026-12-24：登录后才可访问的后台/教务外壳页（226 条）也做首屏合并包，但必须排除在核心包交集之外，
+// 避免个别管理页缺某核心分片时拖瘦全站公开页核心包；这些页面由边缘在验签通过后单独缓存，匿名请求绝不命中。
+const AUTH_ROUTE_FILE = join(HERE, 'edge-auth-app-routes.json')
+const AUTH_ROUTES = existsSync(AUTH_ROUTE_FILE)
+  ? JSON.parse(readFileSync(AUTH_ROUTE_FILE, 'utf8'))
+  : []
+const AUTH_ROUTE_SET = new Set(AUTH_ROUTES)
+const ROUTES = Array.from(new Set([...BASE_ROUTES, ...EXTRA_ROUTES, ...AUTH_ROUTES]))
 // 2026-12-19 第八轮：动态详情模板（/news/[id]、/tags/[slug]、/help/[slug] 等）用真实样例页
 // 生成同一份 head/tail/extra 单包，边缘按正则匹配具体地址下发，覆盖无穷多详情页。
 const PATTERN_ROUTE_FILE = join(HERE, 'edge-bundle-pattern-routes.json')
@@ -542,11 +549,13 @@ async function main() {
     mark(`routes scanned over HTTP count=${builtRoutes.length}/${ROUTES.length}`)
   }
 
-  const sets = builtRoutes.map((r) => new Set(scriptsByRoute.get(r)))
+  // 核心包只按公开页求交集；登录后页面只复用这份核心，不反向影响全站 head/tail 拆分。
+  const publicBuiltRoutes = builtRoutes.filter((r) => !AUTH_ROUTE_SET.has(r))
+  const sets = publicBuiltRoutes.map((r) => new Set(scriptsByRoute.get(r)))
   const coreSet = new Set([...sets[0]].filter((url) => sets.every((s) => s.has(url))))
   if (coreSet.size < 20) throw new Error(`shared core too small: ${coreSet.size}`)
   const core = []
-  for (const route of builtRoutes) {
+  for (const route of publicBuiltRoutes) {
     for (const url of scriptsByRoute.get(route)) {
       if (coreSet.has(url) && !core.includes(url)) core.push(url)
     }

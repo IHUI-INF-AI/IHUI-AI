@@ -230,7 +230,7 @@ describe('docx 字符与段落格式写回', () => {
     expect(paragraphs[0]?.runs[1]?.text).toBe('正文')
   })
 
-  it('解析嵌套列表层级并写回对应符号与缩进', async () => {
+  it('解析嵌套列表层级并写回 Word 真实编号定义', async () => {
     const { parseEditorHtmlToParagraphs } = await import('../docx-revision')
     const paragraphs = parseEditorHtmlToParagraphs(
       '<ul><li><p>一级条目</p><ul><li><p>二级条目</p></li></ul></li>' +
@@ -246,14 +246,40 @@ describe('docx 字符与段落格式写回', () => {
     const bytes = await makeDocx(['占位'])
     const seed = await extractDocxEditorSeed(bytes)
     const patched = await patchDocxRichParagraphs(bytes, seed.paragraphs.join('\n'), paragraphs)
+    expect(patched.reason).toBeUndefined()
     expect(patched.bytes).toBeTruthy()
     const xml = await readDocumentXml(patched.bytes!)
-    expect(xml).toContain('• 一级条目')
-    expect(xml).toContain('◦ 二级条目')
-    expect(xml).toContain('• 同级条目')
-    expect(xml).toContain('1. 第一步')
-    expect(xml).toContain('2. 第二步')
-    expect(xml).toContain('w:left="1080"')
+    expect(xml.match(/<w:numPr>/g)).toHaveLength(5)
+    expect(xml.match(/<w:numId w:val="1"\/>/g)).toHaveLength(3)
+    expect(xml.match(/<w:numId w:val="2"\/>/g)).toHaveLength(2)
+    expect(xml).toContain('<w:ilvl w:val="1"/>')
+    expect(xml).toContain('一级条目')
+    expect(xml).not.toContain('• 一级条目')
+    expect(xml).not.toContain('1. 第一步')
+    const zip = await JSZip.loadAsync(patched.bytes!)
+    const numbering = await zip.file('word/numbering.xml')!.async('string')
+    expect(numbering).toContain('<w:abstractNum w:abstractNumId="0">')
+    expect(numbering).toContain('<w:abstractNum w:abstractNumId="1">')
+    expect(numbering).toContain('<w:num w:numId="1">')
+    expect(numbering).toContain('<w:num w:numId="2">')
+    expect(numbering).toContain('w:numFmt w:val="bullet"')
+    expect(numbering).toContain('w:numFmt w:val="decimal"')
+    const rels = await zip.file('word/_rels/document.xml.rels')!.async('string')
+    expect(rels).toContain('/relationships/numbering')
+    expect(rels).toContain('Target="numbering.xml"')
+    const types = await zip.file('[Content_Types].xml')!.async('string')
+    expect(types).toContain('wordprocessingml.numbering+xml')
+    const roundTrip = await extractDocxEditorSeed(patched.bytes!)
+    expect(roundTrip.html).toContain('<ul>')
+    expect(roundTrip.html).toContain('<ol>')
+    const reparsed = parseEditorHtmlToParagraphs(roundTrip.html)
+    expect(reparsed.map((p) => [p.text, p.list, p.listLevel])).toEqual([
+      ['一级条目', 'bullet', 0],
+      ['二级条目', 'bullet', 1],
+      ['同级条目', 'bullet', 0],
+      ['第一步', 'ordered', 0],
+      ['第二步', 'ordered', 0],
+    ])
   })
 
   it('段前分页可在解析、写回与再次提取之间往返，并可取消', async () => {

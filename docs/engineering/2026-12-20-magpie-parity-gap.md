@@ -3729,3 +3729,25 @@
 - **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` **3/3** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `setShareAccess` 的 ACL 更新/移除逻辑与 `.trow` 控件样式，未新增 ACL 存储或第二套权限接口。
 - **边界说明**：对话框仍不提供按邮箱直接发送邀请邮件或逐条访问申请历史；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
+
+### 第 502 批（2026-12-24）：评论区补齐拖框区域评论
+
+- **缺口与目标**：上游 Artifacts 评论增强要求评论模式下指针拖动至少 12 像素可框选区域并生成 `{path,x,y,w,h}` 归一化锚点，且由锚点校验链路接受；我方此前只支持点击生成单点 `{path,x,y}`，服务端锚点模型也会丢弃 `w/h`。
+- **实现**：
+  - `services/relay-magpie-artifacts-comments.ts`：`ShellAnchor` 增加可选归一化 `w`/`h`；`checkCommentAnchor` 要求区域锚点 `w`/`h` 成对出现、`w/h` 必须为不小于 0 的有限数字并截顶到 1，点锚行为保持不变；移动线程时若未提供新宽高会保留原有区域尺寸。
+  - `services/relay-magpie-artifacts-runtime.ts`：新增 `anchorAreaFor(el,x1,y1,x2,y2)` 并暴露到页面评论 API；评论模式下监听 `pointerdown/pointermove/pointerup/pointercancel`，位移达到 12 像素才进入框选、显示选区预览并回传 `{path,x,y,w,h}`，小于阈值仍按原点击单点拾取；拖动结束后抑制随后的 `click` 误触；`pins` 消息与 `placePins` 透传宽高，`checkAnchorObj` 校验区域宽高，`sendToClaude` 保留 `w/h`。
+  - `services/relay-magpie-artifacts-shell.ts`：`pushPins` 透传 `w/h`；`drawPins` 为区域锚点绘制半透明选区框（`.pinarea`）并把编号按钮放在选区中心，拖动选区时保持原有宽高并把新位置写回 `anchor` 动作。
+  - `tests/relay-magpie-artifacts-comments.test.ts`、`tests/relay-magpie-artifacts-shell-tools.test.ts`：覆盖区域锚点创建与移动保留宽高、缺高或负宽校验拒绝、运行时 `anchorAreaFor` 排序归一化、小于 12 像素拖动不触发框选、24×50 像素拖动生成 `{x:0.1,y:0.1,w:0.5,h:0.5}`、拖动后点击不重复拾取、`placed` 透传区域宽高及外壳静态断言。
+- **验证读数**：`relay-magpie-artifacts-comments.test.ts` **9/9**、`relay-magpie-artifacts-theme.test.ts` **3/3**、`relay-magpie-artifacts-shell-tools.test.ts` **3/3** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `cssPathOf`、`clamp01`、`anchorFor`、`labelOf`、`findEl`、`placePins` 和 `drawPins` 的编号/悬停/拖动框架，未新增第二套锚点存储或选区协议。
+- **边界说明**：语音听写按钮、Work › Artifacts 管理页与 `magpie artifacts` 子命令仍未实现；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
+
+### 第 503 批（2026-12-24）：评论输入框补齐浏览器语音听写按钮
+
+- **缺口与目标**：上游 Viewer Shell 在浏览器提供 `SpeechRecognition` 时，于评论输入框显示语音听写按钮；我方此前只有页面级服务端录音听写通道，评论输入框没有本地浏览器语音听写入口。
+- **实现**：
+  - `services/relay-magpie-artifacts-shell.ts`：评论输入框按钮行新增 `composerVoice` 按钮（默认隐藏，仅在存在 `window.SpeechRecognition` 或 `window.webkitSpeechRecognition` 时显示）；打开输入框时初始化按当前页面语言启动连续识别，临时结果追加在原文之后、最终结果按中英文空格规则合并；错误 `not-allowed`/`service-not-allowed`/`audio-capture`/`language-not-supported` 立即停止并提示，自然结束后自动续听，停止、关闭、取消、提交或重新打开输入框都会停止识别并复位按钮。
+  - `tests/relay-magpie-artifacts-shell-tools.test.ts`：静态断言按钮标识、无障碍名称、`SpeechRecognition` 与语音控制函数存在，并提取 `voiceJoin` 验证英文补空格、中文不补空格。
+- **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` **3/3**、`relay-magpie-artifacts-theme.test.ts` **3/3** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `.row` 按钮行、`closeComposer`/`openComposer` 生命周期、`setStatus` 状态栏和评论输入框 DOM，不新增服务端听写接口或第二套状态存储。
+- **边界说明**：Work › Artifacts 管理页与 `magpie artifacts` 子命令仍未实现；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。

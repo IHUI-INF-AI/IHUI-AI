@@ -10,6 +10,7 @@
 'use client'
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
+import { useTranslations } from 'next-intl'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
@@ -23,13 +24,14 @@ import { ErrorState } from '@/components/common/ErrorState'
 
 const ARCHIVE_PAGE_SIZE = 50
 
-const STORAGE_LABELS: Record<WechatMomentArchiveView['storage'], string> = {
-  database: '数据库',
-  bridge: '桥本地 JSONL',
-  none: '不可用',
+const STORAGE_KEYS: Record<WechatMomentArchiveView['storage'], 'storageDatabase' | 'storageBridge' | 'storageNone'> = {
+  database: 'storageDatabase',
+  bridge: 'storageBridge',
+  none: 'storageNone',
 }
 
 export default function MomentArchivePanel({ accountId }: { accountId: string }) {
+  const t = useTranslations('admin.wechatMomentArchive')
   const archiveQuery = useInfiniteQuery({
     queryKey: ['wechat-hub', 'moments-archive', accountId, 'pages'],
     initialPageParam: 0,
@@ -47,23 +49,23 @@ export default function MomentArchivePanel({ accountId }: { accountId: string })
   const pages = archiveQuery.data?.pages ?? []
   const archive = pages[0] ?? null
   const moments = pages.flatMap((page) => page.moments)
-  const storageLabel = archive ? (STORAGE_LABELS[archive.storage] ?? '不可用') : null
+  const storageLabel = archive ? t(STORAGE_KEYS[archive.storage] ?? 'storageNone') : null
   const canPage = archive?.storage === 'database'
 
   return (
     <div className="space-y-2 rounded-xl p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-body font-medium">朋友圈归档</p>
+          <p className="text-body font-medium">{t('title')}</p>
           <p className="font-[weight:inherit] text-label text-muted-foreground">
-            读取已落库或桥本地留存的历史动态，只读不回写。
+            {t('desc')}
           </p>
         </div>
         {archive ? (
           <span className="font-[weight:inherit] text-label text-muted-foreground">
-            来源 {storageLabel} · 已显示 {moments.length} / 共 {archive.total} 条
+            {t('sourceSummary', { storage: storageLabel ?? '', shown: moments.length, total: archive.total })}
             {archive.mediaStats
-              ? ` · 媒体原件可读 ${archive.mediaStats.available} / 声明 ${archive.mediaStats.declared}（不可得 ${archive.mediaStats.missing}）`
+              ? t('mediaStats', { available: archive.mediaStats.available, declared: archive.mediaStats.declared, missing: archive.mediaStats.missing })
               : ''}
           </span>
         ) : null}
@@ -72,26 +74,26 @@ export default function MomentArchivePanel({ accountId }: { accountId: string })
       {archiveQuery.isLoading ? (
         <div className="font-[weight:inherit] flex items-center gap-2 text-label text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
-          <span>加载归档中…</span>
+          <span>{t('loading')}</span>
         </div>
       ) : null}
 
       {archiveQuery.isError ? (
         <ErrorState
-          message="归档加载失败"
-          hint={toFriendlyOr(archiveQuery.error, '未知错误')}
+          message={t('loadFailed')}
+          hint={toFriendlyOr(archiveQuery.error, t('unknownError'))}
           onRetry={() => void archiveQuery.refetch()}
-          retryLabel="重试"
+          retryLabel={t('retry')}
           dense
         />
       ) : null}
 
       {archive?.reason ? (
-        <Alert variant="warning" title="归档来源降级" description={archive.reason} />
+        <Alert variant="warning" title={t('degradedTitle')} description={archive.reason} />
       ) : null}
 
       {archive && moments.length === 0 && !archiveQuery.isLoading ? (
-        <p className="font-[weight:inherit] text-label text-muted-foreground">归档里还没有动态。</p>
+        <p className="font-[weight:inherit] text-label text-muted-foreground">{t('empty')}</p>
       ) : null}
 
       {archive && moments.length > 0 ? (
@@ -107,36 +109,36 @@ export default function MomentArchivePanel({ accountId }: { accountId: string })
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium">
-                    {moment.authorName.trim() || '未命名'}
+                    {moment.authorName.trim() || t('unnamed')}
                     {moment.authorResolved ? null : (
                       <span className="font-[weight:inherit] ml-1 text-label text-muted-foreground">
-                        （未映射身份）
+                        {t('unmapped')}
                       </span>
                     )}
                   </span>
                   <span className="font-[weight:inherit] shrink-0 text-label text-muted-foreground">
                     {formatWechatMonthDayTime(
                       moment.lastSeenAt || moment.firstSeenAt,
-                      '时间未识别',
+                      t('timeUnknown'),
                     )}
                   </span>
                 </div>
                 <p className="mt-1 whitespace-pre-wrap break-words">
-                  {moment.content.trim() || '（无正文）'}
+                  {moment.content.trim() || t('noContent')}
                 </p>
                 <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
-                  被抓到 {moment.seenCount} 次
+                  {t('seenCount', { count: moment.seenCount })}
                   {moment.mediaUrls.length > 0
-                    ? ` · ${moment.mediaCount ?? moment.mediaUrls.length} 个媒体`
+                    ? t('mediaCount', { count: moment.mediaCount ?? moment.mediaUrls.length })
                     : ''}
                   {moment.mediaAvailableCount !== undefined
-                    ? ` · 本地可读 ${moment.mediaAvailableCount}/${moment.mediaCount ?? moment.mediaUrls.length}`
+                    ? t('mediaLocalRead', { available: moment.mediaAvailableCount, total: moment.mediaCount ?? moment.mediaUrls.length })
                     : ''}
                   {likes.length > 0
-                    ? ` · 点赞 ${likes.length} 人：${likes.slice(0, 6).join('、')}${likes.length > 6 ? ` 等 ${likes.length} 人` : ''}`
+                    ? t('likes', { count: likes.length, names: likes.slice(0, 6).join(t('listSep')) }) + (likes.length > 6 ? t('likesMore', { count: likes.length }) : '')
                     : ''}
                   {commentView.total > 0
-                    ? ` · 评论 ${commentView.total} 条（显示前 ${Math.min(commentView.total, previewLines.length)} 条）`
+                    ? t('comments', { count: commentView.total, shown: Math.min(commentView.total, previewLines.length) })
                     : ''}
                 </p>
                 {commentView.total > 0 ? (
@@ -150,13 +152,12 @@ export default function MomentArchivePanel({ accountId }: { accountId: string })
                 ) : null}
                 {moment.mediaMissingCount && moment.mediaMissingCount > 0 ? (
                   <p className="font-[weight:inherit] mt-1 text-label text-amber-700 dark:text-amber-400">
-                    {moment.mediaMissingCount}{' '}
-                    个媒体原件已过期，微信服务器不再提供；未使用占位图或伪造图片。
+                    {t('mediaExpired', { count: moment.mediaMissingCount })}
                   </p>
                 ) : null}
                 {moment.mediaLocalDir ? (
                   <p className="font-[weight:inherit] mt-1 break-all text-label text-muted-foreground">
-                    本地媒体：{moment.mediaLocalDir}
+                    {t('localDir', { dir: moment.mediaLocalDir })}
                   </p>
                 ) : null}
                 {moment.mediaLocalDir ? (
@@ -174,7 +175,7 @@ export default function MomentArchivePanel({ accountId }: { accountId: string })
       {canPage && archiveQuery.hasNextPage ? (
         <div className="flex items-center justify-between gap-2">
           <span className="font-[weight:inherit] text-label text-muted-foreground">
-            每页 {ARCHIVE_PAGE_SIZE} 条，可继续读取更早动态
+            {t('pageHint', { size: ARCHIVE_PAGE_SIZE })}
           </span>
           <Button
             type="button"
@@ -183,13 +184,13 @@ export default function MomentArchivePanel({ accountId }: { accountId: string })
             disabled={archiveQuery.isFetchingNextPage}
             onClick={() => void archiveQuery.fetchNextPage()}
           >
-            {archiveQuery.isFetchingNextPage ? '加载中…' : '加载更多'}
+            {archiveQuery.isFetchingNextPage ? t('loadingMore') : t('loadMore')}
           </Button>
         </div>
       ) : null}
       {canPage && !archiveQuery.hasNextPage && moments.length > 0 ? (
         <p className="font-[weight:inherit] text-label text-muted-foreground">
-          已显示全部 {archive?.total ?? moments.length} 条。
+          {t('allShown', { total: archive?.total ?? moments.length })}
         </p>
       ) : null}
     </div>

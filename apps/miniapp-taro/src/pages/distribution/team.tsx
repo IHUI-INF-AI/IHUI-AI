@@ -88,6 +88,7 @@ export default function DistributionTeam() {
           createdAt,
           createdAtLabel: formatDateByTemplate(createdAt, 'YYYY-MM-DD'),
           transactionVolume: Number(u.transactionVolume ?? 0),
+          commission: Number(u.commission ?? 0),
           orderNum: Number(u.orderNum ?? 0),
         }
       })
