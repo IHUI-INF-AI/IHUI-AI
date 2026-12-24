@@ -7587,6 +7587,18 @@
       "deleteTitle": "SMSテンプレートを削除",
       "deleteConfirm": "「{title}」を削除しますか？削除後は元に戻せません。",
       "confirmDelete": "削除"
+    },
+    "monitorPanels": {
+      "queryError": "クエリ異常",
+      "loading": "読み込み中…",
+      "upstreamFailed": "上流クエリに失敗しました",
+      "noData": "現在の時間範囲にデータがありません",
+      "statsMore": "全 {count} 件、先頭 6 件のみ表示",
+      "colSeries": "シリーズ",
+      "colCurrent": "現在値",
+      "emptyData": "データなし",
+      "boolYes": "はい",
+      "boolNo": "いいえ"
     }
   },
   "connectors": {
@@ -17593,9 +17605,9 @@
       "clearFormatting": "書式をクリア",
       "defaultOption": "既定",
       "fontFamily": "フォント",
-      "fontSize": "フォントサイズ",
+      "fontSize": "文字サイズ",
       "textColor": "文字色",
-      "highlightColor": "背景ハイライト",
+      "highlightColor": "ハイライト色",
       "lineHeight": "行間",
       "spaceBefore": "段落前の間隔",
       "spaceAfter": "段落後の間隔",
@@ -41503,7 +41515,9 @@
     "gradientForest": "フォレストグリーン",
     "gradientViolet": "バイオレット",
     "gradientSlate": "グラファイトグレー",
-    "gradientCustom": "カスタムグラデーション"
+    "gradientCustom": "カスタムグラデーション",
+    "flipHorizontal": "左右反転",
+    "flipVertical": "上下反転"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "スプレッドシートの読み込みに失敗しました。ファイルが破損していないか確認してください。",

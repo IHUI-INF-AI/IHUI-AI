@@ -7557,6 +7557,18 @@
       "deleteTitle": "删除短信模板",
       "deleteConfirm": "确认删除「{title}」？删除后无法恢复。",
       "confirmDelete": "删除"
+    },
+    "monitorPanels": {
+      "queryError": "查询异常",
+      "loading": "加载中…",
+      "upstreamFailed": "上游查询失败",
+      "noData": "当前时间窗内暂无数据",
+      "statsMore": "共 {count} 项，仅显示前 6 项",
+      "colSeries": "序列",
+      "colCurrent": "当前值",
+      "emptyData": "暂无数据",
+      "boolYes": "是",
+      "boolNo": "否"
     }
   },
   "connectors": {
@@ -17586,7 +17598,7 @@
       "fontFamily": "字体",
       "fontSize": "字号",
       "textColor": "文字颜色",
-      "highlightColor": "背景高亮",
+      "highlightColor": "高亮颜色",
       "lineHeight": "行距",
       "spaceBefore": "段前间距",
       "spaceAfter": "段后间距",
@@ -41514,7 +41526,9 @@
     "gradientForest": "森林绿渐变",
     "gradientViolet": "紫罗兰渐变",
     "gradientSlate": "石墨灰渐变",
-    "gradientCustom": "自定义渐变"
+    "gradientCustom": "自定义渐变",
+    "flipHorizontal": "水平翻转",
+    "flipVertical": "垂直翻转"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "读取表格文件失败，请确认文件没有损坏。",

@@ -659,17 +659,18 @@ export async function handleArtifactComments(
         .send(zip)
     }
     if (op === 'meta') {
-      const patch: { title?: string; description?: string; pinned?: boolean } = {}
+      const patch: {
+        title?: string
+        description?: string
+        pinned?: boolean
+        folder?: string
+        archived?: boolean
+      } = {}
       if (typeof body.title === 'string') patch.title = body.title
       if (typeof body.description === 'string') patch.description = body.description
       if (typeof body.pinned === 'boolean') patch.pinned = body.pinned
-      if (body.folder !== undefined || body.archived !== undefined) {
-        throw new ArtifactRuntimeError(
-          'invalid_argument',
-          'folder and archived are not part of the local artifact metadata',
-          400,
-        )
-      }
+      if (typeof body.folder === 'string') patch.folder = body.folder
+      if (typeof body.archived === 'boolean') patch.archived = body.archived
       const updated =
         Object.keys(patch).length > 0 ? await setArtifactMeta(resolved.id, patch) : meta
       return jsonReply(reply, 200, {
@@ -677,6 +678,8 @@ export async function handleArtifactComments(
         description: updated.description ?? '',
         pinned: updated.pinned === true,
         icon: updated.icon ?? '',
+        folder: updated.folder ?? '',
+        archived: updated.archived === true,
       })
     }
     if (op === 'duplicate') {
@@ -703,7 +706,11 @@ export async function handleArtifactComments(
         label: 'duplicate',
       })
       // 新制品标题默认取页面 <title>，复制后用原元信息标题覆盖成可区分的“(copy)”。
-      const dupMeta = await setArtifactMeta(created.meta.id, { title })
+      const dupMeta = await setArtifactMeta(created.meta.id, {
+        title,
+        ...(meta.folder ? { folder: meta.folder } : {}),
+        ...(meta.archived ? { archived: true } : {}),
+      })
       return jsonReply(reply, 200, {
         id: dupMeta.id,
         title: dupMeta.title,
@@ -723,7 +730,9 @@ export async function handleArtifactComments(
       }
       return jsonReply(reply, 200, {
         title: meta.title,
+        folder: meta.folder ?? '',
         pinned: meta.pinned === true,
+        archived: meta.archived === true,
         versions: meta.versions.length,
         stats: {
           files,

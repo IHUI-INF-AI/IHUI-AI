@@ -297,7 +297,7 @@ export default function SmsTemplatesPage() {
               id="sms-content"
               value={form.content}
               onChange={(e) => setForm((prev) => ({ ...prev, content: e.target.value }))}
-              placeholder={t('contentPlaceholder')}
+              placeholder={t('contentPlaceholder', { var: '{var}', code: '{code}' })}
               rows={5}
             />
           </div>
