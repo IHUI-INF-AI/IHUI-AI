@@ -12,6 +12,8 @@
  * - 不翻牌、不做第二套并行实现；RN / Web 各自原生渲染时统一 import 本 spec。
  */
 
+import { formatPrice, formatZhihui } from '../utils/format'
+
 export type MoneyNumberTone = 'money' | 'neutral'
 
 export const MONEY_NUMBER_SPEC = {
@@ -67,4 +69,46 @@ export function moneyNumberCanRollDigitByDigit(from: string, to: string): boolea
     if (next === undefined) return false
     return ch === next || (moneyNumberIsDigit(ch) && moneyNumberIsDigit(next))
   })
+}
+/** 元值 → 两位小数纯文本（不带货币符号；非有限值显示占位符）。 */
+export function moneyNumberFormatYuan(value: number | undefined): string {
+  if (value === undefined || !Number.isFinite(value)) return '—'
+  return formatPrice(Math.round(value * 100))
+}
+
+/** 分 → 人民币文本（带 ¥，两位小数）；统一给 RN/Web 的 MoneyNumberText 当 format。 */
+export function moneyNumberFormatMoney(
+  cents: number | undefined,
+  options: { currency?: boolean; empty?: string } = {},
+): string {
+  if (cents === undefined || !Number.isFinite(cents)) return options.empty ?? '—'
+  const text = formatPrice(Math.round(cents))
+  return options.currency === false ? text : `¥${text}`
+}
+
+/** 滚动过程中的分值格式化（与最终值同口径，保证滚轮逐位对齐）。 */
+export function moneyNumberFormatMoneyCount(
+  cents: number,
+  options: { currency?: boolean } = {},
+): string {
+  const text = formatPrice(Math.round(cents))
+  return options.currency === false ? text : `¥${text}`
+}
+
+/** 智汇值文本（整数、可带单位后缀）；非有限值显示占位符。 */
+export function moneyNumberFormatPoints(
+  points: number | undefined,
+  options: { unit?: string; empty?: string } = {},
+): string {
+  if (points === undefined || !Number.isFinite(points)) return options.empty ?? '—'
+  const text = formatZhihui(points)
+  return options.unit ? `${text} ${options.unit}` : text
+}
+
+export function moneyNumberFormatPointsCount(
+  points: number,
+  options: { unit?: string } = {},
+): string {
+  const text = formatZhihui(points)
+  return options.unit ? `${text} ${options.unit}` : text
 }

@@ -3613,3 +3613,13 @@
 - **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` **3/3** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：沿用既有 `#themeSel` 的本地偏好与 `postMessage` 机制，复用现有 `#bar` 工具条与 `#frame` 预览区，不新增第二套预览容器。
 - **边界说明**：尚未实现工具条 More 菜单中的重命名/复制/存储对话框/删除按钮与打印、源码抽屉按钮（后端动作已具备）；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
+
+### 第 491 批（2026-12-24）：外壳评论抽屉作者/文本筛选与评论深链
+
+- **缺口与目标**：上游 Viewer Shell UI 评论增强包含作者筛选（All / You / Agents）、文本筛选、Copy comment deep-link（`#comment=<threadId>`）及加载时自动打开对应线程；我方第 482 批前已有 Open/Resolved/All 状态筛选与评论编辑删除，但缺少作者/文本筛选与深链能力。
+- **实现**：
+  - `services/relay-magpie-artifacts-shell.ts`：`#panelHead` 新增 `authorFilter`（All / You / Agents）与 `searchFilter` 搜索框；新增 `threadMatchesFilter` 联合状态、作者、文本三重过滤，`renderThreads` 复用它；每条线程工具行新增 `Copy link` 按钮，调用 `copyCommentLink` 生成并复制 `<origin><path>#comment=<threadId>`；新增 `openHashThread` 在首次加载后解析 `#comment=` 深链，展开评论面板、重置筛选、滚动到对应线程并闪烁高亮。
+  - `tests/relay-magpie-artifacts-shell-tools.test.ts`：断言 `authorFilter`、`searchFilter` 控件与 `threadMatchesFilter`/`openHashThread`/`copyCommentLink`/`#comment=` 脚本函数存在。
+- **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` **3/3** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `renderThreads`、`threadEls`、`.thread.flash` 高亮样式与 `setStatus` 状态栏，不新增第二套评论列表渲染。
+- **边界说明**：未实现评论拖框区域评论（`>= 12px` 拖拽生成 `{path,x,y,w,h}`）与浏览器端实机交互验收；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。

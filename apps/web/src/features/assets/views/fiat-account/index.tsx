@@ -6,6 +6,13 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { formatZhihui } from '@ihui/shared/utils/format'
+import {
+  moneyNumberFormatMoney,
+  moneyNumberFormatMoneyCount,
+  moneyNumberFormatPoints,
+  moneyNumberFormatPointsCount,
+  moneyNumberFormatYuan,
+} from '@ihui/shared/ui'
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { QRCodeSVG } from 'qrcode.react'
@@ -17,7 +24,6 @@ import { MoneyNumberText } from '@/components/common/MoneyNumberText'
 import { fetchApi } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { downloadBlob } from '@/lib/download'
-import { formatNumber } from '@/lib/format'
 import { saveRechargeQr } from '@/lib/recharge-qr-session'
 import { useToast } from '@/hooks/use-toast'
 import { fiatTxSourceLabel, fiatTxTypeLabel, fiatWithdrawStatusLabel } from '@/lib/fiat-labels'
@@ -100,15 +106,12 @@ interface UsdtCreateData {
   amountCents: number
 }
 
-const formatYuanPlain = (value: number) =>
-  formatNumber(value, { group: false, minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const fmt = (cents: number) => `¥${formatYuanPlain(cents / 100)}`
-const fmtMoneyValue = (cents: number | undefined) =>
-  cents === undefined ? '—' : fmt(Math.round(cents))
-const fmtMoneyCount = (cents: number) => fmt(Math.round(cents))
-const fmtPointsValue = (points: number | undefined) =>
-  points === undefined ? '—' : formatZhihui(points)
-const fmtPointsCount = (points: number) => formatZhihui(points)
+const formatYuanPlain = moneyNumberFormatYuan
+const fmt = moneyNumberFormatMoney
+const fmtMoneyValue = moneyNumberFormatMoney
+const fmtMoneyCount = moneyNumberFormatMoneyCount
+const fmtPointsValue = moneyNumberFormatPoints
+const fmtPointsCount = moneyNumberFormatPointsCount
 const toCents = (raw: string) => {
   const value = Number(raw)
   return Number.isFinite(value) ? Math.round(value * 100) : 0
