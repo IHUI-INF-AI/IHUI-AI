@@ -22,6 +22,7 @@ import {
   Switch,
   TapTarget,
 } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { Alert } from '@/components/feedback'
 import type { WechatBackend, WechatContactView } from '@ihui/types'
 import GroupMembersCard from './GroupMembersCard'
@@ -92,10 +93,12 @@ export default function ContactsPanel({
         </CardHeader>
         <CardContent className="space-y-2">
           <div className="flex items-center gap-2">
-            <Input
+            <SearchInput
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder={t('searchPlaceholder')}
+              aria-label={t('searchPlaceholder')}
+              wrapperClassName="min-w-0 flex-1"
             />
             <Button
               aria-label={t('refreshAria')}
@@ -108,9 +111,7 @@ export default function ContactsPanel({
           </div>
           {backend === 'ilink' || readOnly ? (
             <p className="font-[weight:inherit] rounded-md bg-muted px-3 py-2 text-label text-muted-foreground">
-              {readOnly
-                ? t('ocrOnly')
-                : t('ilinkOnly')}
+              {readOnly ? t('ocrOnly') : t('ilinkOnly')}
             </p>
           ) : (
             <ContactPlatformActions
@@ -151,7 +152,8 @@ export default function ContactsPanel({
                     ) : null}
                   </span>
                   <span className="font-[weight:inherit] mt-0.5 block truncate text-label text-muted-foreground">
-                    {item.platformUserId} · {t('recent', { time: formatWechatMonthDayTime(item.lastSeenAt, t('never')) })}
+                    {item.platformUserId} ·{' '}
+                    {t('recent', { time: formatWechatMonthDayTime(item.lastSeenAt, t('never')) })}
                   </span>
                 </TapTarget>
               ))}
@@ -226,11 +228,7 @@ export default function ContactsPanel({
                   />
                 ) : null}
                 {saveMutation.isSuccess ? (
-                  <Alert
-                    variant="success"
-                    title={t('saved')}
-                    description={t('savedDesc')}
-                  />
+                  <Alert variant="success" title={t('saved')} description={t('savedDesc')} />
                 ) : null}
               </>
             )}

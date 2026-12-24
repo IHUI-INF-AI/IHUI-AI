@@ -12222,6 +12222,47 @@
       "failedTitle": "생성 실패",
       "unknownError": "알 수 없는 오류",
       "emptyReply": "(모델이 빈 텍스트를 반환했습니다)"
+    },
+    "wechatContactActions": {
+      "syncFromBridge": "브리지에서 동기화",
+      "deleteFriend": "친구 삭제",
+      "syncDone": "동기화 완료: 추가 {inserted}, 업데이트 {updated}",
+      "syncSkipped": "동기화 미실행: {reason}",
+      "syncFailed": "동기화 실패",
+      "unknownError": "알 수 없는 오류",
+      "unsupported": "현재 백엔드에서 지원하지 않음",
+      "deleteFailed": "삭제 실패",
+      "noReason": "브리지가 이유를 반환하지 않음",
+      "deleteFriendFailed": "친구 삭제 실패"
+    },
+    "wechatGroupActionPlan": {
+      "previewTitle": "영향 범위 미리보기: {title}",
+      "untitledGroup": "이름 없는 그룹",
+      "expired": "미리보기 만료됨",
+      "remaining": "{seconds}초 남음",
+      "expiredTitle": "미리보기가 만료되었습니다. 다시 미리보기하세요",
+      "expiredDesc": "확인 토큰은 일회용이며 유효 시간이 있습니다. 만료된 계획으로는 새 내용을 실행할 수 없습니다.",
+      "writeOffTitle": "그룹 쓰기 작업이 현재 꺼져 있습니다",
+      "writeOffDesc": "미리보기는 영향 범위 확인용입니다. 위의 그룹 쓰기 스위치를 켜야 실행을 확인할 수 있으며, 실행은 여전히 1회 인원 및 시간당 횟수 제한을 받습니다.",
+      "confirm": "실행 확인(60초 내 유효)"
+    },
+    "doubaoLoginDialog": {
+      "importDone": "가져오기 완료: 추가 {imported} / 업데이트 {updated} / 건너뜀 {skipped} / 실패 {failed}",
+      "importFailed": "가져오기 실패",
+      "desktopOnlyError": "Doubao 웹 계정 추가는 데스크톱 메인 창에서 사용해야 합니다: 내장 브라우저 콘텐츠 페이지에는 IPC가 없어 로그인 Cookie를 읽을 수 없습니다",
+      "phoneInvalid": "11자리 중국 본토 휴대폰 번호를 입력하세요(이 번호는 이번 한 번만 입력하며 로그인 확인 후 자동으로 풀에 들어갑니다)",
+      "dockTitle": "Doubao 웹 로그인(풀 추가)",
+      "windowClosed": "로그인 창이 닫혀 계정 추가가 완료되지 않았습니다",
+      "timeout": "6분 30초를 기다려도 로그인이 완료되지 않아 종료했습니다. 네트워크를 확인한 뒤 다시 시도하세요",
+      "title": "Doubao 웹 계정 추가",
+      "desc": "휴대폰 번호는 여기서 한 번만 입력합니다. 확인하면 Doubao 로그인 페이지가 도킹되고 번호가 자동 입력되며, 인증 코드만 받아 입력하면 됩니다. 로그인 성공 시 세션을 자동으로 가져와 풀에 넣습니다 — 영구 유지, 자동 출석, 운영 동기화까지 번호를 다시 제공할 필요가 없습니다.",
+      "phoneLabel": "휴대폰 번호",
+      "phonePlaceholder": "11자리 중국 본토 휴대폰 번호(이 Doubao 계정 로그인에 사용)",
+      "cancel": "취소",
+      "startLogin": "로그인 시작",
+      "desktopOnlyHint": "이 기능은 데스크톱 메인 창에서 사용해야 합니다(내장 브라우저 IPC로 로그인 Cookie 필요)",
+      "waiting": "도킹된 로그인 페이지에서 휴대폰 인증 코드 로그인을 완료하세요…(최대 6분 30초)",
+      "importing": "로그인 완료, 세션을 가져와 풀에 넣는 중…"
     }
   },
   "connectors": {

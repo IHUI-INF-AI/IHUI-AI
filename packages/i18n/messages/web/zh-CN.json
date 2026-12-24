@@ -12192,6 +12192,47 @@
       "failedTitle": "生成失败",
       "unknownError": "未知错误",
       "emptyReply": "(模型返回空文本)"
+    },
+    "wechatContactActions": {
+      "syncFromBridge": "从桥同步",
+      "deleteFriend": "删除好友",
+      "syncDone": "同步完成：新增 {inserted}，更新 {updated}",
+      "syncSkipped": "同步未执行：{reason}",
+      "syncFailed": "同步失败",
+      "unknownError": "未知错误",
+      "unsupported": "当前后端不支持",
+      "deleteFailed": "删除失败",
+      "noReason": "桥未返回原因",
+      "deleteFriendFailed": "删除好友失败"
+    },
+    "wechatGroupActionPlan": {
+      "previewTitle": "预览影响面：{title}",
+      "untitledGroup": "未命名群",
+      "expired": "预览已过期",
+      "remaining": "剩余 {seconds} 秒",
+      "expiredTitle": "预览已过期，请重新预览",
+      "expiredDesc": "确认令牌一次性且有时效，过期后不能用旧单子执行新内容。",
+      "writeOffTitle": "群写动作当前关闭",
+      "writeOffDesc": "预览仅供查看影响面；打开上方群写开关后才能确认执行，执行仍受单次人数与每小时次数上限约束。",
+      "confirm": "确认执行（60 秒内有效）"
+    },
+    "doubaoLoginDialog": {
+      "importDone": "导入完成:新增 {imported} / 更新 {updated} / 跳过 {skipped} / 失败 {failed}",
+      "importFailed": "导入失败",
+      "desktopOnlyError": "豆包网页加号要在桌面主窗里用:内嵌浏览器内容页没有 IPC,读不到登录 Cookie",
+      "phoneInvalid": "请先填写 11 位中国大陆手机号(这个号只填这一次,登录核验后自动入池)",
+      "dockTitle": "豆包网页登录(号池加号)",
+      "windowClosed": "登录窗已关闭,加号未完成",
+      "timeout": "等了 6 分半还没等到登录完成,已退出;确认网络后可再点一次重试",
+      "title": "豆包网页加号",
+      "desc": "手机号只在这里填一次:确认后会停靠豆包登录页(自动代填手机号),你只需接收并输入验证码。登录成功即自动抓会话入池 —— 永久保活、自动签到、同步生产,全程不用再单独提供号码。",
+      "phoneLabel": "手机号",
+      "phonePlaceholder": "11 位中国大陆手机号(该豆包号登录使用的号码)",
+      "cancel": "取消",
+      "startLogin": "开始登录",
+      "desktopOnlyHint": "此功能要在桌面主窗里用(需要内嵌浏览器 IPC 读登录 Cookie)",
+      "waiting": "等待你在停靠的登录页完成手机号验证码登录…(最长 6 分半)",
+      "importing": "登录完成,正在抓取会话并入池…"
     }
   },
   "connectors": {

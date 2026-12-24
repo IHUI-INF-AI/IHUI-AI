@@ -18,6 +18,7 @@ import { toast } from '@/components/common/Toaster'
 import { Download, RefreshCw, Upload, UserPlus } from 'lucide-react'
 
 import { Button, Textarea, NativeSelect, Input } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { useTranslations } from 'next-intl'
 import { apiOrThrow as api } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth'
@@ -255,7 +256,11 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
         { method: 'POST', body: JSON.stringify({ rows: rowsPayload }) },
       )
       toast.success(
-        t('importDone', { created: result.created, updated: result.updated, skipped: result.skipped }),
+        t('importDone', {
+          created: result.created,
+          updated: result.updated,
+          skipped: result.skipped,
+        }),
       )
       setImportText('')
       setImportOpen(false)
@@ -313,11 +318,12 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <Input
-          className={`${field} h-8 w-52`}
+        <SearchInput
           placeholder={t('searchPlaceholder')}
+          aria-label={t('searchPlaceholder')}
           value={keyword}
           onChange={(e) => setKeyword(e.target.value)}
+          wrapperClassName="w-52 shrink-0"
         />
         <NativeSelect
           className={`${field} h-8`}
@@ -349,9 +355,7 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
 
       {importOpen ? (
         <div className="rounded-md bg-surface-muted p-2">
-          <p className="text-label text-muted-foreground">
-            {t('importHint')}
-          </p>
+          <p className="text-label text-muted-foreground">{t('importHint')}</p>
           <Textarea
             className={`font-[weight:inherit] ${field} mt-1 h-24 w-full font-mono text-label`}
             value={importText}
@@ -545,7 +549,9 @@ function WagePanel({ period, onChanged }: { period: string; onChanged: () => Pro
     {
       key: 'status',
       title: t('colStatus'),
-      render: (row) => <Badge status={row.status === 'submitted' ? t('statusSubmitted') : t('statusDraft')} />,
+      render: (row) => (
+        <Badge status={row.status === 'submitted' ? t('statusSubmitted') : t('statusDraft')} />
+      ),
     },
     { key: 'officialRef', title: t('colOfficialRef'), render: (row) => row.officialRef || '—' },
     {
@@ -581,9 +587,7 @@ function WagePanel({ period, onChanged }: { period: string; onChanged: () => Pro
         <Button size="sm" onClick={() => void create()}>
           {t('generateBtn')}
         </Button>
-        <span className="text-label text-muted-foreground">
-          {t('generateHint')}
-        </span>
+        <span className="text-label text-muted-foreground">{t('generateHint')}</span>
       </div>
 
       <DataTable<WageDeclarationRow>
@@ -596,7 +600,9 @@ function WagePanel({ period, onChanged }: { period: string; onChanged: () => Pro
       {detail ? (
         <div className="rounded-md bg-surface-muted p-2">
           <div className="flex items-center justify-between">
-            <p className="text-label font-medium">{t('detailTitle', { count: detail.items.length })}</p>
+            <p className="text-label font-medium">
+              {t('detailTitle', { count: detail.items.length })}
+            </p>
             <Button size="sm" variant="ghost" onClick={() => setDetail(null)}>
               {t('collapse')}
             </Button>

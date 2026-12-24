@@ -648,7 +648,7 @@ export function ArtifactsAdminPanel() {
                 id="artifact-icon-input"
                 value={iconValue}
                 maxLength={32}
-                placeholder="表情符号或短关键词，留空清除"
+                placeholder="表情符号或简短标识，留空清除"
                 onChange={(e) => setIconValue(e.target.value)}
               />
             </div>

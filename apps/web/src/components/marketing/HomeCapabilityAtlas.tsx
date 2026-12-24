@@ -7,8 +7,9 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { ArrowUpRight, Search, Sparkles, X } from 'lucide-react'
-import { Button, Input } from '@ihui/ui-react'
+import { ArrowUpRight, Sparkles } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import {
   CAPABILITY_DOMAINS,
   CAPABILITY_TOTAL,
@@ -118,32 +119,17 @@ export function HomeCapabilityAtlas() {
 
       {/* 搜索 + 领域筛选（≥840px 同排，窄屏自动换行） */}
       <div className="mx-auto flex w-full max-w-5xl flex-col items-center gap-1 min-[840px]:flex-row min-[840px]:justify-center min-[840px]:gap-2">
-        <div className="relative w-full min-[840px]:w-52">
-          <Search
-            className="pointer-events-none absolute left-2.5 top-1/2 z-10 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <Input
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value)
-              setHovered(null)
-            }}
-            placeholder={t('searchPlaceholder')}
-            aria-label={t('searchPlaceholder')}
-            className="h-8 w-full rounded-lg border-line-divider bg-card pl-8 pr-8 text-size-caption shadow-sm min-[768px]:text-label"
-          />
-          {query ? (
-            <button
-              type="button"
-              onClick={clearQuery}
-              aria-label={t('clear')}
-              className="absolute right-1.5 top-1/2 z-10 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground"
-            >
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          ) : null}
-        </div>
+        <SearchInput
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value)
+            setHovered(null)
+          }}
+          placeholder={t('searchPlaceholder')}
+          aria-label={t('searchPlaceholder')}
+          clearAriaLabel={t('clear')}
+          wrapperClassName="w-full min-[840px]:w-52"
+        />
         <div
           className="flex flex-wrap items-center justify-center gap-1 min-[840px]:justify-start"
           role="group"

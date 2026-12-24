@@ -24,14 +24,14 @@ import {
   FileText,
   Newspaper,
   RefreshCw,
-  Search,
   Star,
   Trophy,
   Wrench,
   X,
 } from 'lucide-react'
 
-import { Button, Card, Input } from '@ihui/ui-react'
+import { Button, Card } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { resolveAiWorldCover } from '@ihui/shared/constants'
 import type { TFunction } from '@ihui/types'
 
@@ -393,19 +393,13 @@ export function SharedAiWorldPage() {
       {isItemTab ? (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative w-full max-w-sm">
-              <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <Input
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder={t('aiWorld.searchPlaceholder')}
-                aria-label={t('aiWorld.searchPlaceholder')}
-                className="pl-9"
-              />
-            </div>
+            <SearchInput
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder={t('aiWorld.searchPlaceholder')}
+              aria-label={t('aiWorld.searchPlaceholder')}
+              wrapperClassName="w-full max-w-sm"
+            />
             {filterActive ? (
               <Button
                 variant="ghost"

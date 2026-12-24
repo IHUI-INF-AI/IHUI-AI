@@ -7,6 +7,7 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Check, Copy, Play, Terminal } from 'lucide-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { cn } from '@/lib/utils'
 import {
@@ -64,7 +65,11 @@ export function NewsAgentPlayground() {
       })
       setCopied(false)
     } catch (err) {
-      setError(t('playground.error', { message: err instanceof Error ? toUserFriendlyMessage(err) : String(err) }))
+      setError(
+        t('playground.error', {
+          message: err instanceof Error ? toUserFriendlyMessage(err) : String(err),
+        }),
+      )
     } finally {
       setLoading(false)
     }
@@ -147,19 +152,16 @@ export function NewsAgentPlayground() {
 
       <div className="flex flex-wrap items-center gap-2">
         {endpoint === 'search' ? (
-          <label className="min-w-[180px] flex-1">
-            <span className="sr-only">{t('playground.queryAria')}</span>
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') void run()
-              }}
-              placeholder={t('playground.queryPlaceholder')}
-              className="h-9 w-full rounded-lg bg-muted/55 px-3 text-body-sm text-foreground outline-none ring-0 transition-shadow placeholder:text-muted-foreground focus:ring-2 focus:ring-line-focus"
-            />
-          </label>
+          <SearchInput
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') void run()
+            }}
+            placeholder={t('playground.queryPlaceholder')}
+            aria-label={t('playground.queryAria')}
+            wrapperClassName="min-w-[180px] flex-1"
+          />
         ) : (
           <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap rounded-lg bg-muted/55 px-3 py-2 font-mono text-caption text-muted-foreground">
             GET {newsAgentPlaygroundPath(endpoint, query)}
