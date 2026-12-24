@@ -143,6 +143,12 @@ test('切色后流量优先走新活跃色,且幂等 GET 遇上游 5xx 自动补
     const legacyChunk = await request(routerPort, '/_next/static/chunks/legacy-old.js')
     assert.equal(legacyChunk.status, 200, `旧 chunk 应回补打旧色,实际=${legacyChunk.status}`)
     assert.equal(legacyChunk.body, 'legacy-old-chunk')
+    // 状态文件瞬时损坏/半写不得回退默认 blue,必须保持当前活跃色继续服务。
+    fs.writeFileSync(stateFile, '{broken')
+    await sleep(200)
+    const afterCorrupt = await request(routerPort, '/corrupt-state-check')
+    assert.equal(afterCorrupt.status, 200, childLog)
+    assert.equal(afterCorrupt.body, 'green', `状态文件损坏后应保持当前活跃色,实际=${afterCorrupt.body}`)
 
     // 新活跃色偶发 503:幂等 GET 自动补打另一色,用户拿到 200。
     modes.green = 503
