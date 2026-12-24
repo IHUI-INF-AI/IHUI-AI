@@ -5,6 +5,7 @@
 'use client'
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
+import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Brain, Loader2 } from 'lucide-react'
@@ -30,17 +31,18 @@ import AnalysisResultView from './AnalysisResultView'
 import { wechatHubApi } from './wechat-hub-api'
 import { ErrorState } from '@/components/common/ErrorState'
 
-const KIND_OPTIONS: Array<{ value: WechatAnalysisKind; label: string }> = [
-  { value: 'summary', label: '会话总结' },
-  { value: 'daily', label: '当日汇总' },
-  { value: 'todos', label: '待办提取' },
-  { value: 'keywords', label: '关键词' },
-  { value: 'relations', label: '互动关系' },
-  { value: 'sentiment', label: '情绪倾向' },
-  { value: 'profile', label: '联系人画像' },
+const KIND_KEYS: Array<{ value: WechatAnalysisKind; labelKey: 'kindSummary' | 'kindDaily' | 'kindTodos' | 'kindKeywords' | 'kindRelations' | 'kindSentiment' | 'kindProfile' }> = [
+  { value: 'summary', labelKey: 'kindSummary' },
+  { value: 'daily', labelKey: 'kindDaily' },
+  { value: 'todos', labelKey: 'kindTodos' },
+  { value: 'keywords', labelKey: 'kindKeywords' },
+  { value: 'relations', labelKey: 'kindRelations' },
+  { value: 'sentiment', labelKey: 'kindSentiment' },
+  { value: 'profile', labelKey: 'kindProfile' },
 ]
 
 export default function AnalysisPanel({ accountId }: { accountId: string }) {
+  const t = useTranslations('admin.wechatAnalysis')
   const [kind, setKind] = React.useState<WechatAnalysisKind>('summary')
   const [conversationId, setConversationId] = React.useState('all')
   const [limit, setLimit] = React.useState('200')
@@ -67,7 +69,7 @@ export default function AnalysisPanel({ accountId }: { accountId: string }) {
     },
     onError: (e) => {
       setRun(null)
-      setError(toFriendlyOr(e, '分析失败'))
+      setError(toFriendlyOr(e, t('analyzeFailed')))
     },
   })
 
@@ -79,38 +81,38 @@ export default function AnalysisPanel({ accountId }: { accountId: string }) {
         <CardHeader className="pb-2">
           <CardTitle className="flex items-center gap-2 text-body">
             <Brain className="h-4 w-4 text-primary" />
-            微信 AI 分析
+            {t('title')}
           </CardTitle>
           <CardDescription>
-            本地规则基线 + 可选 LLM 增强；相同消息集合命中缓存会直接复用，force 可强制重算。
+            {t('desc')}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
-          {error ? <ErrorState message="分析失败" hint={error} dense /> : null}
+          {error ? <ErrorState message={t('analyzeFailed')} hint={error} dense /> : null}
           <div className="grid grid-cols-1 gap-3 min-[800px]:grid-cols-3">
             <div className="space-y-1">
-              <Label>分析类型</Label>
+              <Label>{t('analysisType')}</Label>
               <Select value={kind} onValueChange={(v) => setKind(v as WechatAnalysisKind)}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {KIND_OPTIONS.map((item) => (
+                  {KIND_KEYS.map((item) => (
                     <SelectItem key={item.value} value={item.value}>
-                      {item.label}
+                      {t(item.labelKey)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1">
-              <Label>范围</Label>
+              <Label>{t('scope')}</Label>
               <Select value={conversationId} onValueChange={setConversationId}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">全部会话</SelectItem>
+                  <SelectItem value="all">{t('allConversations')}</SelectItem>
                   {conversations.map((item) => (
                     <SelectItem key={item.id} value={item.id}>
                       {item.title || item.platformChatId}
@@ -120,7 +122,7 @@ export default function AnalysisPanel({ accountId }: { accountId: string }) {
               </Select>
             </div>
             <div className="space-y-1">
-              <Label htmlFor="wechat-analysis-limit">消息条数</Label>
+              <Label htmlFor="wechat-analysis-limit">{t('limit')}</Label>
               <Input
                 id="wechat-analysis-limit"
                 type="number"
@@ -144,7 +146,7 @@ export default function AnalysisPanel({ accountId }: { accountId: string }) {
               ) : (
                 <Brain className="mr-1 h-4 w-4" />
               )}
-              开始分析
+              {t('start')}
             </Button>
             <div className="flex items-center gap-2">
               <Switch
@@ -153,11 +155,11 @@ export default function AnalysisPanel({ accountId }: { accountId: string }) {
                 onCheckedChange={setForce}
                 size="sm"
               />
-              <Label htmlFor="wechat-analysis-force">强制重算（忽略缓存）</Label>
+              <Label htmlFor="wechat-analysis-force">{t('forceLabel')}</Label>
             </div>
             {run ? (
               <span className="font-[weight:inherit] text-label text-muted-foreground">
-                状态：{run.status}
+                {t('statusLabel', { status: run.status })}
                 {run.model ? ` · ${run.model}` : ''}
                 {run.tokens ? ` · ${run.tokens} tokens` : ''}
               </span>
@@ -166,7 +168,7 @@ export default function AnalysisPanel({ accountId }: { accountId: string }) {
         </CardContent>
       </Card>
       {run?.result ? <AnalysisResultView result={run.result} /> : null}
-      {run?.error ? <ErrorState message="模型调用失败" hint={run.error} dense /> : null}
+      {run?.error ? <ErrorState message={t('modelFailed')} hint={run.error} dense /> : null}
     </div>
   )
 }
