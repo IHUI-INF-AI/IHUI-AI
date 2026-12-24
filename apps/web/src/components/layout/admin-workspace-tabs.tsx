@@ -13,7 +13,11 @@ import { useTranslations } from 'next-intl'
 
 import { MENU_ITEM_CLASS } from '@/lib/menu-item'
 import { PageTabBar, pageTabItemClass } from '@ihui/ui-react'
-import { ADMIN_WORKSPACE_GROUPS, type AdminWorkspaceTab } from './admin-workspace-tabs-data'
+import {
+  resolveActiveAdminWorkspaceTab,
+  resolveAdminWorkspaceTabs,
+  type AdminWorkspaceTab,
+} from './admin-workspace-tabs-data'
 
 const MAX_VISIBLE_TABS = 9
 
@@ -21,14 +25,15 @@ export function AdminWorkspaceTabs({ items }: { items?: AdminWorkspaceTab[] }) {
   const rawT = useTranslations('adminWorkspace')
   const t = rawT as unknown as (key: string, values?: Record<string, string | number>) => string
   const pathname = usePathname()
-  const tabs = items ?? ADMIN_WORKSPACE_GROUPS.find((group) => group.some((item) => item.href === pathname))
+  const tabs = items ?? resolveAdminWorkspaceTabs(pathname)
   if (!tabs) return null
+  const activeHref = resolveActiveAdminWorkspaceTab(pathname, tabs)?.href
 
   // 超过阈值才折叠（10 项及以内原样平铺）；当前页若落在折叠区，提到可见区末尾，保证用户始终看得见自己在哪一页。
   let visible = tabs
   let hidden: AdminWorkspaceTab[] = []
   if (tabs.length > MAX_VISIBLE_TABS + 1) {
-    const activeIndex = tabs.findIndex((item) => item.href === pathname)
+    const activeIndex = tabs.findIndex((item) => item.href === activeHref)
     if (activeIndex >= MAX_VISIBLE_TABS) {
       visible = [...tabs.slice(0, MAX_VISIBLE_TABS - 1), tabs[activeIndex]!]
       hidden = tabs.filter((tab) => !visible.some((item) => item.href === tab.href))
@@ -47,7 +52,7 @@ export function AdminWorkspaceTabs({ items }: { items?: AdminWorkspaceTab[] }) {
     >
       <PageTabBar>
         {visible.map((item) => {
-          const active = pathname === item.href
+          const active = item.href === activeHref
           return (
             <Link
               key={item.href}
@@ -81,7 +86,7 @@ export function AdminWorkspaceTabs({ items }: { items?: AdminWorkspaceTab[] }) {
                   <DropdownMenu.Item key={item.href} asChild>
                     <Link
                       href={item.href}
-                      aria-current={pathname === item.href ? 'page' : undefined}
+                      aria-current={item.href === activeHref ? 'page' : undefined}
                       className={MENU_ITEM_CLASS}
                     >
                       {t(item.labelKey)}

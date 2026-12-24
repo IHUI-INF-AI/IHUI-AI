@@ -407,3 +407,38 @@ export const ADMIN_DASHBOARD_MODULE_SHORTCUTS: AdminWorkspaceTab[] = [
   SMS_TABS[0],
   SECURITY_TABS[0],
 ].filter((tab): tab is AdminWorkspaceTab => Boolean(tab))
+
+/** 按当前后台路径解析应展示的页签组：精确命中优先，否则按最长父路径归属，详情页也能保留所在分组页签条。 */
+export function resolveAdminWorkspaceTabs(
+  pathname: string,
+  groups: readonly (readonly AdminWorkspaceTab[])[] = ADMIN_WORKSPACE_GROUPS,
+): readonly AdminWorkspaceTab[] | undefined {
+  let byPrefix: readonly AdminWorkspaceTab[] | undefined
+  let bestPrefixLength = -1
+  for (const group of groups) {
+    for (const tab of group) {
+      if (tab.href === pathname) return group
+      if (
+        tab.href !== '/admin' &&
+        pathname.startsWith(`${tab.href}/`) &&
+        tab.href.length > bestPrefixLength
+      ) {
+        byPrefix = group
+        bestPrefixLength = tab.href.length
+      }
+    }
+  }
+  return byPrefix
+}
+
+/** 当前页签组中应高亮的页签：精确命中优先，否则取最长父路径。 */
+export function resolveActiveAdminWorkspaceTab(
+  pathname: string,
+  tabs: readonly AdminWorkspaceTab[],
+): AdminWorkspaceTab | undefined {
+  const exact = tabs.find((tab) => tab.href === pathname)
+  if (exact) return exact
+  return tabs
+    .filter((tab) => tab.href !== '/admin' && pathname.startsWith(`${tab.href}/`))
+    .sort((a, b) => b.href.length - a.href.length)[0]
+}

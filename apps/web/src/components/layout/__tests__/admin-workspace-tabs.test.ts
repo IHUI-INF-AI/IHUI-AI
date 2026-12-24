@@ -8,7 +8,11 @@ import { describe, expect, it } from 'vitest'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-import { ADMIN_DASHBOARD_MODULE_SHORTCUTS } from '../admin-workspace-tabs-data'
+import {
+  ADMIN_DASHBOARD_MODULE_SHORTCUTS,
+  resolveActiveAdminWorkspaceTab,
+  resolveAdminWorkspaceTabs,
+} from '../admin-workspace-tabs-data'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const REPO = join(here, '../../../../../..')
@@ -157,6 +161,23 @@ describe('后台工作台标签解析', () => {
     ]) {
       expect(monitorSrc).toContain(`'${href}'`)
     }
+  })
+
+  it('学员/教师详情页按父路径保留所属页签组并高亮父页签', () => {
+    const studentTabs = resolveAdminWorkspaceTabs('/admin/edu/student/detail')
+    expect(studentTabs).toBeDefined()
+    expect(studentTabs?.some((tab) => tab.href === '/admin/edu/student')).toBe(true)
+    expect(resolveActiveAdminWorkspaceTab('/admin/edu/student/detail', studentTabs ?? [])?.href).toBe(
+      '/admin/edu/student',
+    )
+    const teacherTabs = resolveAdminWorkspaceTabs('/admin/edu/teacher/detail')
+    expect(teacherTabs?.some((tab) => tab.href === '/admin/edu/teacher')).toBe(true)
+    expect(
+      resolveActiveAdminWorkspaceTab('/admin/edu/teacher/detail', teacherTabs ?? [])?.href,
+    ).toBe('/admin/edu/teacher')
+    const categoriesTabs = resolveAdminWorkspaceTabs('/admin/edu/course/categories')
+    expect(categoriesTabs?.some((tab) => tab.href === '/admin/edu/course/categories')).toBe(true)
+    expect(resolveAdminWorkspaceTabs('/admin')).toBeUndefined()
   })
 
   it('网关枢纽页的全部分区来自页签单一来源，运行总览与参数运维不再漏链', () => {
