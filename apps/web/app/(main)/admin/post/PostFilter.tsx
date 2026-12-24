@@ -5,6 +5,7 @@
 'use client'
 
 import { Search } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 import {
   Button,
@@ -16,6 +17,7 @@ import {
   SelectItem,
   SelectValue,
 } from '@ihui/ui-react'
+type TFn = (key: string, values?: Record<string, string | number>) => string
 import { inputCls } from './helpers'
 import type { PostSearch } from './types'
 
@@ -27,49 +29,50 @@ interface PostFilterProps {
 }
 
 export function PostFilter({ search, onSearchChange, onSearch, onReset }: PostFilterProps) {
+  const t = useTranslations('admin.postPage') as unknown as TFn
   return (
     <div className="flex flex-wrap items-end gap-3 rounded-lg p-3">
       <div className="space-y-1.5">
-        <Label className="text-label">岗位编码</Label>
+        <Label className="text-label">{t('postCode')}</Label>
         <Input
           value={search.postCode}
           onChange={(e) => onSearchChange({ ...search, postCode: e.target.value })}
-          placeholder="岗位编码"
+          placeholder={t('postCode')}
           className={inputCls}
         />
       </div>
       <div className="space-y-1.5">
-        <Label className="text-label">岗位名称</Label>
+        <Label className="text-label">{t('postName')}</Label>
         <Input
           value={search.postName}
           onChange={(e) => onSearchChange({ ...search, postName: e.target.value })}
-          placeholder="岗位名称"
+          placeholder={t('postName')}
           className={inputCls}
         />
       </div>
       <div className="space-y-1.5">
-        <Label className="text-label">状态</Label>
+        <Label className="text-label">{t('status')}</Label>
         <Select
           value={search.status || 'all'}
           onValueChange={(v) => onSearchChange({ ...search, status: v === 'all' ? '' : v })}
         >
           <SelectTrigger className={inputCls}>
-            <SelectValue placeholder="全部" />
+            <SelectValue placeholder={t('all')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">全部</SelectItem>
-            <SelectItem value="0">正常</SelectItem>
-            <SelectItem value="1">停用</SelectItem>
+            <SelectItem value="all">{t('all')}</SelectItem>
+            <SelectItem value="0">{t('normal')}</SelectItem>
+            <SelectItem value="1">{t('disabled')}</SelectItem>
           </SelectContent>
         </Select>
       </div>
       <div className="flex gap-2">
         <Button size="sm" onClick={onSearch}>
           <Search className="h-4 w-4" />
-          搜索
+          {t('search')}
         </Button>
         <Button size="sm" variant="outline" onClick={onReset}>
-          重置
+          {t('reset')}
         </Button>
       </div>
     </div>
