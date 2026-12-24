@@ -54,6 +54,8 @@ param(
   # AI 服务存活探针（8803 单实例，无蓝绿；进程僵死或端口无响应时重启服务）
   [string]$AiHealthUrl = 'http://127.0.0.1:8803/health',
   [string]$AiServiceName = 'IHUI-AI-SERVICE',
+  # AI 服务进程刚重启(部署换码)时启动可能超过 RouterFailThreshold×IntervalSec，宽限期内不抢着重启，交由包装器看门狗接管
+  [int]$AiStartupGraceSec = 180,
   # Web/API 蓝绿活跃色自愈：直接探活跃色端口，异常时优先重启活跃色，双色皆挂时再拉起备色
   [string]$WebBluegreenStatePath = 'C:\DevEnv\ihui-prod\deploy\run\web-bluegreen.json',
   [string]$ApiBluegreenStatePath = 'C:\DevEnv\ihui-prod\deploy\run\api-bluegreen.json',
@@ -237,6 +239,23 @@ function Invoke-RouterWatch([string]$key, [string]$label, [string]$probeUrl, [st
   if (($nowTs - $lastRestart) -lt $RouterCooldownSec) {
     $states[$key] = @{ fs = $RouterFailThreshold; rt = $lastRestart; el = $false }
     return $true
+  }
+  if ($serviceName -eq $AiServiceName -and $AiStartupGraceSec -gt 0) {
+    $inStartupGrace = $false
+    try {
+      $wmiSvc = Get-CimInstance Win32_Service -Filter "Name='$serviceName'" -ErrorAction Stop
+      $svcPid = [int]$wmiSvc.ProcessId
+      if ($svcPid -gt 0) {
+        $svcProc = Get-Process -Id $svcPid -ErrorAction Stop
+        $svcAge = ((Get-Date) - $svcProc.StartTime).TotalSeconds
+        if ($svcAge -lt $AiStartupGraceSec) {
+          $inStartupGrace = $true
+          Write-GuardLog ($label + " 服务进程仅启动 " + [int]$svcAge + "s(≤" + $AiStartupGraceSec + "s 启动宽限),暂不重启,交由包装器看门狗接管")
+          $states[$key] = @{ fs = ($RouterFailThreshold - 1); rt = $lastRestart; el = $false }
+        }
+      }
+    } catch {}
+    if ($inStartupGrace) { return $true }
   }
   Write-GuardLog ($label + " 状态探针 health=" + $code + " 连续 " + $streak + " 次异常 -> 重启服务 " + $serviceName)
   try { Restart-Service -Name $serviceName -Force -ErrorAction Stop | Out-Null } catch { Write-GuardLog ("重启服务 " + $serviceName + " 失败: " + $_.Exception.Message) }
