@@ -1050,6 +1050,99 @@ describe('Word 表格编辑写回', () => {
     expect(badRepeat).toEqual({ bytes: null, reason: 'table-invalid' })
   })
 
+  it('提取并写回表格单元格斜体、下划线、删除线、字号与文字颜色', async () => {
+    const bytes = await makeTableDocx()
+    const before = await extractDocxEditorSeed(bytes)
+    expect(before.tables[0]!.cellStyles[0]![0]).toBeNull()
+
+    const rows = [
+      ['项目', '数量', '金额'],
+      ['办公桌', '2', '800'],
+      ['办公椅', '4', '600'],
+    ]
+    const styled = await patchDocxTables(bytes, {
+      tables: [
+        {
+          tableIndex: 0,
+          rows,
+          cellStyles: [
+            [
+              {
+                italic: true,
+                underline: true,
+                strike: true,
+                fontSize: 14,
+                color: 'FF0000',
+              },
+              null,
+              null,
+            ],
+            [null, null, null],
+            [null, null, null],
+          ],
+        },
+      ],
+    })
+    expect(styled.bytes).toBeTruthy()
+    const styledXml = await readDocumentXml(styled.bytes!)
+    const firstCell = /<w:tc>[\s\S]*?<\/w:tc>/.exec(styledXml)?.[0] ?? ''
+    expect(firstCell).toContain('<w:i/>')
+    expect(firstCell).toContain('<w:u w:val="single"/>')
+    expect(firstCell).toContain('<w:strike/>')
+    expect(firstCell).toContain('<w:sz w:val="28"/>')
+    expect(firstCell).toContain('<w:color w:val="FF0000"/>')
+    const seed = await extractDocxEditorSeed(styled.bytes!)
+    const style = seed.tables[0]!.cellStyles[0]![0]
+    expect(style?.italic).toBe(true)
+    expect(style?.underline).toBe(true)
+    expect(style?.strike).toBe(true)
+    expect(style?.fontSize).toBe(14)
+    expect(style?.color).toBe('FF0000')
+
+    const cleared = await patchDocxTables(styled.bytes!, {
+      tables: [
+        {
+          tableIndex: 0,
+          rows,
+          cellStyles: [
+            [
+              {
+                italic: false,
+                underline: false,
+                strike: false,
+                fontSize: null,
+                color: null,
+              },
+              null,
+              null,
+            ],
+            [null, null, null],
+            [null, null, null],
+          ],
+        },
+      ],
+    })
+    expect(cleared.bytes).toBeTruthy()
+    const clearedXml = await readDocumentXml(cleared.bytes!)
+    const clearedCell = /<w:tc>[\s\S]*?<\/w:tc>/.exec(clearedXml)?.[0] ?? ''
+    expect(clearedCell).not.toContain('<w:i/>')
+    expect(clearedCell).not.toContain('<w:u ')
+    expect(clearedCell).not.toContain('<w:strike/>')
+    expect(clearedCell).not.toContain('<w:sz ')
+    expect(clearedCell).not.toContain('<w:color ')
+    const clearedSeed = await extractDocxEditorSeed(cleared.bytes!)
+    expect(clearedSeed.tables[0]!.cellStyles[0]![0]).toBeNull()
+
+    const badSize = await patchDocxTables(bytes, {
+      tables: [{ tableIndex: 0, rows, cellStyles: [[{ fontSize: 200 }, null, null]] }],
+    })
+    expect(badSize).toEqual({ bytes: null, reason: 'table-invalid' })
+    const badColor = await patchDocxTables(bytes, {
+      tables: [{ tableIndex: 0, rows, cellStyles: [[{ color: 'red' }, null, null]] }],
+    })
+    expect(badColor).toEqual({ bytes: null, reason: 'table-invalid' })
+  })
+
   it('清除单元格底纹与加粗并改回左对齐时只影响目标单元格', async () => {
     const bytes = await makeTableDocx()
     const rows = [
