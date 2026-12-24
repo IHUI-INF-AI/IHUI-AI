@@ -3278,3 +3278,13 @@
 - **验证读数**：`relay-magpie-artifacts-runtime.test.ts` **9/9** 通过（原 7 例 + 新增 2 例）；隔离 TypeScript `[api] TOTAL_DIAGS 48 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：在既有 `docRef`/`queryRef` 的 `onSnapshot` 与 `listeners`/`connect`/`disconnect` 基础设施上原地接入统一 `snapshotReader`，没有另建订阅层或第二套事件通道；错误模型沿用现有 `DbError` 的 `e.code`。
 - **边界说明**：风暴窗口为滑动重置的固定 1 秒桶（与上游一致：距上次窗口起点满 1 秒即重置计数与告警标记）；`promise` 读取中合并为末次补读，不会并发重入；`unavailable` 时不自动重试，等待下一次事件/查询 5 秒轮询；其它错误按上游语义永久停止该监听并清理轮询，退订函数重复调用安全；正常速率（≤50 次/秒）行为与上一批完全一致。
+
+### 第 461 批（2026-12-24）：页面运行时 MCP 兼容 `artifactServers` 清单与 `fileArgs` 透传
+
+- **缺口与目标**：上游最新运行时把 `C.caps.mcp.servers` 与 `C.caps.mcp.artifactServers` 合并为页面可调用的 MCP 清单（`MAN = [].concat(caps.mcp.servers, caps.mcp.artifactServers)`），且只要声明了 `caps.mcp` 就视为提供 MCP 能力；`listTools()` 在不指定 server 时把后端返回的 `fileArgs: true` 透传给页面。本仓只读取 `caps.mcp.servers`，且 `served.mcp` 还要求 `servers` 非空，导致仅通过 `artifactServers` 下发的制品 MCP 服务器在页面里既不可见也无法通过权限面板授权，`fileArgs` 标记也被丢弃。
+- **实现**：
+  - `services/relay-magpie-artifacts-runtime.ts`：`MAN` 合并 `caps.mcp.servers` 与 `caps.mcp.artifactServers` 并继续过滤合法 `server` 字符串；`served.mcp` 改为 `!!(C.caps && C.caps.mcp && window.parent !== window)`（与上游按能力对象判定一致，不再要求 `servers` 数组非空）；`mcp.listTools` 在未指定 server 且上游返回 `j.fileArgs === true` 时，在结果中保留 `fileArgs: true`，指定 server 查询时忽略该字段。
+  - `tests/relay-magpie-artifacts-page-mcp.test.ts`：新增用例以仅含 `artifactServers`（无 `servers`）的能力配置启动页面运行时，验证 `claude.use('mcp')` 可用、`listTools()` 结果包含服务器与 `fileArgs: true`、`listTools('art')` 不透传 `fileArgs`、`callTool` 正常经消息桥转发并解析 `structuredContent` 为 `payload`、`invalidate` 正常返回。
+- **验证读数**：`relay-magpie-artifacts-page-mcp.test.ts` **6/6** 通过（原 5 例 + 新增 1 例）；`relay-magpie-artifacts-runtime.test.ts` **9/9** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 48 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：直接在既有 `MAN`、`served.mcp`、`listTools` 及消息桥/权限判定链路上原地扩展，没有新增 MCP 客户端、清单格式或第二条转发通道；`artifactServers` 与 `servers` 共用同一权限、缓存、watch 与调用逻辑。
+- **边界说明**：`servers` 与 `artifactServers` 合并后仍按原始顺序并仅接受 `server` 为字符串的项；`fileArgs` 只在无参 `listTools()` 且上游明确返回布尔 `true` 时出现，不伪造也不在按服务器查询时泄露；`served.mcp` 仍要求运行在查看器外壳 iframe 内（`window.parent !== window`），直接打开页面地址时不会暴露 MCP 能力。

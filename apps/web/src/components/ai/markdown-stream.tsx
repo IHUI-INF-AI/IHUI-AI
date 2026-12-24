@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import ReactMarkdown, { type Components, type Options } from 'react-markdown'
 import { hasMarkdownMath, useMarkdownRehypePlugins } from './markdown-katex-lazy'
 import { cn } from '@/lib/utils'
@@ -188,6 +189,7 @@ function MarkdownStreamImpl({
   collapseLines = 5,
   fileMention,
 }: MarkdownStreamProps) {
+  const tA11y = useTranslations('a11y')
   // G-737 同型纪律:解析上下文不进 components 身份 —— toolCalls 流式增长会让
   // fileMention 引用逐拍变化,若进 deps,稳定前缀的 memo 每拍失效、整段重 parse。
   // 用 ref 在渲染 pass 前同步,身份仍只由 collapseLines 决定。
@@ -435,7 +437,7 @@ function MarkdownStreamImpl({
             checked={checked}
             disabled
             className="mr-1.5 h-3.5 w-3.5 rounded-md align-middle accent-primary"
-            aria-label={checked ? '已完成' : '未完成'}
+            aria-label={checked ? tA11y('taskCompleted') : tA11y('taskIncomplete')}
             readOnly
           />
         )
@@ -516,7 +518,7 @@ function MarkdownStreamImpl({
     // G-737(2026-09-28):isStreaming **移出 deps** —— 解析模式不得进入渲染器身份,
     // 否则它一翻 components 新引用 ⇒ StableBlock memo 失效、冻结前缀整段重 parse。
     // a 组件改读 isStreamingRef(渲染 pass 前已同步),语义不变、身份不再抖动。
-    [collapseLines, bionicReading],
+    [collapseLines, bionicReading, tA11y],
   )
 
   // P3 #35(2026-09-16 立):稳定段/活跃段切分。

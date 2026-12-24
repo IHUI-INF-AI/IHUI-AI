@@ -179,7 +179,7 @@ export function AiPipMonitor({
     setTauriHost(host)
     if (!host) return
     void import('@tauri-apps/api/window')
-      .then(({ getCurrentWindow }) => getCurrentWindow().setTitle('AI 画中画监看'))
+      .then(({ getCurrentWindow }) => getCurrentWindow().setTitle(labelsRef.current.title))
       .catch(() => {
         /* 标题只是外观,失败不影响监看 */
       })
@@ -828,8 +828,8 @@ export function AiPipMonitor({
               type="button"
               onClick={onToggleMaximize}
               disabled={maxBusy}
-              aria-label={maximized ? (labels.restore ?? '还原') : (labels.maximize ?? '最大化')}
-              title={maximized ? (labels.restore ?? '还原') : (labels.maximize ?? '最大化')}
+              aria-label={maximized ? labels.restore : labels.maximize}
+              title={maximized ? labels.restore : labels.maximize}
               className="grid h-6 w-6 place-items-center rounded-md text-slate-400 transition-colors hover:bg-white/10 hover:text-slate-200 disabled:opacity-50"
             >
               {maximized ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}

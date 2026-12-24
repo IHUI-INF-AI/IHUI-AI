@@ -2222,7 +2222,7 @@ function filesTools(){
   return Promise.resolve(freeze([freeze(listTool),freeze(readTool)]));
 }
 var files=freeze({list:filesList,read:filesRead,download:filesDownload,asSampleTools:filesTools});
-var MAN=(C.caps&&C.caps.mcp&&Array.isArray(C.caps.mcp.servers)?C.caps.mcp.servers:[]).filter(function(s){return s&&typeof s.server==="string"});
+var MAN=[].concat(C.caps&&C.caps.mcp&&Array.isArray(C.caps.mcp.servers)?C.caps.mcp.servers:[],C.caps&&C.caps.mcp&&Array.isArray(C.caps.mcp.artifactServers)?C.caps.mcp.artifactServers:[]).filter(function(s){return s&&typeof s.server==="string"});
 var mgrant={},mwait={},mreq=0,mnotes={},mcache={},mflights={},mwatches={},mwatchN=0;
 var MDENIALS={not_in_manifest:1,needs_reauth:1,server_not_connected:1,blocked_by_policy:1,approval_required:1};
 var MREPLY=130000,MWEEK=604800000,MGC=300000,MFLOOR=30000,MWATCHES=64,MINPUT=1<<20;
@@ -2452,7 +2452,9 @@ function listTools(server){
       var st=s.authStatus==="connected"||s.authStatus==="needs_reauth"?s.authStatus:"unknown";
       return {server:String(s.server),kind:"connector",authStatus:st,tools:tools};
     });
-    return mDeep({servers:out});
+    var res={servers:out};
+    if(server===undefined&&j.fileArgs===true)res.fileArgs=true;
+    return mDeep(res);
   });
 }
 function describeTool(server,tool){
@@ -4470,7 +4472,7 @@ if(C.caps&&C.caps.embed&&typeof customElements!=="undefined"&&typeof HTMLElement
     }
     return ns;
   })();
-  var served={permissions:true,user:true,db:!!(C.caps&&C.caps.db),artifact:!!(C.caps&&(C.caps.artifact||C.caps.self)),self:!!(C.caps&&(C.caps.artifact||C.caps.self)),assets:!!(C.caps&&C.caps.assets),mcp:!!(C.caps&&C.caps.mcp&&C.caps.mcp.servers&&C.caps.mcp.servers.length&&window.parent!==window),room:!!(C.caps&&C.caps.room),network:!!(C.caps&&C.caps.network),paste:!!(C.caps&&C.caps.paste&&window.parent!==window),comments:!!(C.caps&&C.caps.comments),downloads:!!(C.caps&&C.caps.downloads),files:!!(C.caps&&C.caps.files),dictation:!!(C.caps&&C.caps.dictation&&window.parent!==window),tts:!!(C.caps&&C.caps.tts&&window.parent!==window&&typeof Audio==="function"),sample:!!(C.caps&&C.caps.sample),embed:!!(C.caps&&C.caps.embed),reads:!!(C.caps&&C.caps.reads),trace:!!(C.caps&&C.caps.trace),endpoints:!!(C.caps&&C.caps.endpoints),server:!!(C.caps&&C.caps.server),session:!!(C.caps&&C.caps.session),call:!!(C.caps&&C.caps.call&&window.parent!==window),desktop:desktopServed,ui:uiServed};
+  var served={permissions:true,user:true,db:!!(C.caps&&C.caps.db),artifact:!!(C.caps&&(C.caps.artifact||C.caps.self)),self:!!(C.caps&&(C.caps.artifact||C.caps.self)),assets:!!(C.caps&&C.caps.assets),mcp:!!(C.caps&&C.caps.mcp&&window.parent!==window),room:!!(C.caps&&C.caps.room),network:!!(C.caps&&C.caps.network),paste:!!(C.caps&&C.caps.paste&&window.parent!==window),comments:!!(C.caps&&C.caps.comments),downloads:!!(C.caps&&C.caps.downloads),files:!!(C.caps&&C.caps.files),dictation:!!(C.caps&&C.caps.dictation&&window.parent!==window),tts:!!(C.caps&&C.caps.tts&&window.parent!==window&&typeof Audio==="function"),sample:!!(C.caps&&C.caps.sample),embed:!!(C.caps&&C.caps.embed),reads:!!(C.caps&&C.caps.reads),trace:!!(C.caps&&C.caps.trace),endpoints:!!(C.caps&&C.caps.endpoints),server:!!(C.caps&&C.caps.server),session:!!(C.caps&&C.caps.session),call:!!(C.caps&&C.caps.call&&window.parent!==window),desktop:desktopServed,ui:uiServed};
 var impls={db:db,user:user,permissions:permissions,artifact:artifact,self:artifact,assets:assets,room:room,network:network,paste:paste,comments:comments,downloads:downloads,files:files,mcp:mcp,dictation:dictation,tts:tts,sample:sample,embed:embed,reads:reads,trace:trace,endpoints:endpoints,server:server,session:session,call:voiceCall,desktop:desktop,ui:ui};
 var memo={};
 function use(name){name=String(name);if(!Object.prototype.hasOwnProperty.call(impls,name))return Promise.resolve(null);if(memo[name])return memo[name];return (memo[name]=Promise.resolve().then(function(){if(name==="room"&&served.room)ensureLobby();return served[name]?impls[name]:null}))}

@@ -98,7 +98,7 @@ export function MemoryPanel() {
               wrapperClassName="min-w-0 flex-1"
             />
             <Button
-              aria-label="搜索记忆"
+              aria-label={t('searchMemory')}
               type="submit"
               variant="outline"
               disabled={searchQuery.isFetching}

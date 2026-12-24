@@ -1208,7 +1208,13 @@
     "mermaidImageCopied": "チャートの画像をコピーしました",
     "mermaidExpandPreview": "単独プレビューに展開",
     "mermaidPreviewTitle": "チャートプレビュー",
-    "mermaidPreviewCanvas": "チャートプレビューキャンバス"
+    "mermaidPreviewCanvas": "チャートプレビューキャンバス",
+    "expandCode": "コードを展開",
+    "collapseCode": "コードを折りたたむ",
+    "imageWithAlt": "画像: {alt}",
+    "clickEnlargeImage": "クリックして画像を拡大",
+    "taskCompleted": "完了",
+    "taskIncomplete": "未完了"
   },
   "about": {
     "ctaDesc": "登録で毎日 100 クレジットを獲得、全モデル無料体験、クレジットカード不要。",
@@ -8175,7 +8181,8 @@
       "execution_failed": "実行失敗",
       "preempted": "プレエンプト",
       "quota_exceeded": "クォータ超過",
-      "terminatedFailed": "実行失敗"
+      "terminatedFailed": "実行失敗",
+      "refreshBoard": "ボードを更新"
     }
   },
   "agentsCategoriesPage": {
@@ -10787,7 +10794,8 @@
       "unsupported": "この言語はまだ実行できません",
       "noWorkspace": "ワークスペースを選択するとコードブロックを実行できます",
       "requestFailed": "実行リクエストに失敗しました"
-    }
+    },
+    "deleteTemplate": "テンプレートを削除"
   },
   "aiCost": {
     "budgetAlerts": "予算アラート",
@@ -14784,7 +14792,9 @@
     "pptxSlideshowExit": "スライドショーを終了",
     "pptxSlideshowPrev": "前のスライド",
     "pptxSlideshowNext": "次のスライド",
-    "pptxSlideshowHint": "矢印キーで切り替え · Esc で終了"
+    "pptxSlideshowHint": "矢印キーで切り替え · Esc で終了",
+    "viewAnnotation": "コメントを表示：{label}",
+    "sessionFallbackTitle": "会話"
   },
   "chatHistory": {
     "selectModeAriaLabel": "タスクの複数選択モードを切り替え",
@@ -15741,7 +15751,10 @@
     "saving": "保存中…",
     "edit": "編集",
     "reset": "リセット",
-    "searchFieldPlaceholder": "{field}を検索"
+    "searchFieldPlaceholder": "{field}を検索",
+    "richTextPlaceholder": "内容を入力...",
+    "richTextAria": "本文エディター",
+    "createdAt": "作成日時"
   },
   "contactPage": {
     "addressTitle": "会社住所",
@@ -19965,7 +19978,8 @@
       "fulltextClear": "全文検索をクリア",
       "fulltextNoHits": "ヒットなし、{total} 件をインデックス済み",
       "fulltextHitCount": "{count} 件ヒット、全 {total} 件"
-    }
+    },
+    "openFileFirst": "先にエディターでファイルを開いてください"
   },
   "imageGenPage": {
     "download": "ダウンロード",
@@ -21333,7 +21347,10 @@
       "title": "役割から選ぶ",
       "titleEn": "START BY ROLE",
       "subtitle": "どこから始めるか迷ったら、あなたの役割を選んでよく使う機能へ直接移動。"
-    }
+    },
+    "githubStar": "GitHub で Star を付ける",
+    "githubCommunity": "コミュニティ議論",
+    "githubAwesomePr": "awesome PR を応援"
   },
   "mcp": {
     "delete": "削除",
@@ -23219,7 +23236,8 @@
     "adminNavAgents": "エージェント管理",
     "learnNavAria": "学習ナビゲーション",
     "eduAiNavAria": "AI 教授ツールナビゲーション",
-    "eduServicesNavAria": "教育サービスナビゲーション"
+    "eduServicesNavAria": "教育サービスナビゲーション",
+    "pendingCountAria": "確認待ち {count} 件"
   },
   "news": {
     "allCategories": "All categories",
@@ -25831,7 +25849,9 @@
       "diffAcceptSelected": "選択した {count} 件を適用",
       "diffRejectAll": "すべて拒否",
       "navTitle": "デバイス",
-      "navDesc": "ログイン中のデバイスを確認し、セッションを管理します"
+      "navDesc": "ログイン中のデバイスを確認し、セッションを管理します",
+      "executorDeviceName": "{host} · デスクトップ",
+      "executorIssueFailed": "デバイストークンの発行に失敗しました"
     },
     "analyticsEnabled": "利用状況分析",
     "analyticsEnabledDesc": "有効化すると、機能利用統計（クリック、ページアクセス、所要時間などの匿名イベント）を記録して製品の改善に活用します。入力内容、コード、ファイルパスは記録されません。無効化すると即座に報告が停止し、機能には影響しません。",
@@ -25865,7 +25885,9 @@
     "billing": {
       "loginRequired": "ログインすると料金ルール、利用量、請求書を確認できます"
     },
-    "operationFailedRetry": "操作に失敗しました。後でもう一度お試しください。"
+    "operationFailedRetry": "操作に失敗しました。後でもう一度お試しください。",
+    "engineModeTitle": "エージェント実行エンジン",
+    "engineModeDesc": "エージェントの実行・編排を行う場所を選択します。「ローカル」はこの PC で編排とツールを実行し、オンラインサーバー資源を使いません。ブラウザーでローカルを選ぶには ai-service（8803）が起動している必要があります。"
   },
   "shareContentPage": {
     "aiGenerated": "Zhihui AI 生成",
@@ -34680,7 +34702,8 @@
     "planRolledBack": "ロールバック済み",
     "planRollbackFailed": "ロールバック失敗",
     "planClose": "閉じる",
-    "stuckTitle": "{seconds} 秒を超えてもまだ読み込まれていません"
+    "stuckTitle": "{seconds} 秒を超えてもまだ読み込まれていません",
+    "pageLoadStuckError": "ページの読み込みが {seconds} 秒以上完了しません"
   },
   "plazaMarket": {
     "detailTitle": "募集詳細",
@@ -41462,7 +41485,11 @@
     "fillDownTitle": "先頭行の規則で選択範囲を下方向へコピー",
     "fillRightTitle": "先頭列の規則で選択範囲を右方向へコピー",
     "fillDownNeedsRange": "下方向へコピーするには 2 行以上選択してください",
-    "fillRightNeedsRange": "右方向へコピーするには 2 列以上選択してください"
+    "fillRightNeedsRange": "右方向へコピーするには 2 列以上選択してください",
+    "autoSum": "オート SUM",
+    "autoSumTitle": "オート SUM（選択範囲の下または現在のセルに合計式を挿入）",
+    "autoSumNoNumbers": "現在の選択範囲の上または左に合計できる数値がありません",
+    "autoSumNoSpace": "選択範囲の下または右に結果を入れる空きセルがありません"
   },
   "socialInsuranceAssist": {
     "registerRef": "受理番号を登録",

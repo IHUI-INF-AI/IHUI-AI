@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Image from '@tiptap/extension-image'
@@ -60,6 +61,7 @@ export const TiptapRichText = React.memo(
     },
     ref,
   ) {
+    const t = useTranslations('common')
     const onChangeRef = React.useRef(onChange)
     onChangeRef.current = onChange
     const lastHtmlRef = React.useRef(value ?? '')
@@ -71,7 +73,7 @@ export const TiptapRichText = React.memo(
         // 关闭该扩展,分隔改段落间距。
         StarterKit.configure({ horizontalRule: false, link: { openOnClick: false } }),
         Image,
-        Placeholder.configure({ placeholder: placeholder || '请输入内容...' }),
+        Placeholder.configure({ placeholder: placeholder || t('richTextPlaceholder') }),
         TextAlign.configure({ types: ['heading', 'paragraph'] }),
         Table.configure({ resizable: true }),
         TableRow,
@@ -85,7 +87,7 @@ export const TiptapRichText = React.memo(
           ...(id ? { id } : {}),
           role: 'textbox',
           'aria-multiline': 'true',
-          'aria-label': ariaLabel || placeholder || '正文编辑',
+          'aria-label': ariaLabel || placeholder || t('richTextAria'),
         },
       },
       // v3: shouldRerenderOnTransaction 默认 false 会导致 toolbar 不刷新;开启保证按钮 active 状态实时更新

@@ -814,7 +814,7 @@ export function ChatFlowCanvas({
                 variant="ghost"
                 data-testid="flow-directory-order"
                 onClick={() =>
-                  setOutlineOrder((prev) => (prev === 'newest' ? 'oldest' : 'newest'))
+                  setOutlineOrder((prev: FlowDirectoryOrder) => (prev === 'newest' ? 'oldest' : 'newest'))
                 }
               >
                 {outlineOrder === 'newest' ? t('flow.orderNewest') : t('flow.orderOldest')}

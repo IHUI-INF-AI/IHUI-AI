@@ -46,6 +46,7 @@ import {
   reconcileClientFilingHistory,
 } from '../services/fin-accounting/filing-history-reconcile-service.js'
 import { filingPrepBoard } from '../services/fin-accounting/filing-prep-board.js'
+import { checkFilingCoverage } from '../services/fin-accounting/filing-coverage-service.js'
 import { deriveFilingTask, markZeroFiling, markZeroFilingBulk } from '../services/fin-accounting/filing-derive-service.js'
 import { remindFilingDeadlinesNow } from '../services/fin-filing-watch.js'
 
@@ -348,6 +349,20 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
     const q = request.query as { clientId?: string }
     await guard(reply, () =>
       reconcileClientFilingHistory({ clientId: q.clientId, ownerUserId: finOwnerId(request) }),
+    )
+  })
+
+  // ==================== 申报覆盖体检(疑似漏报,2026-12-24 立) ====================
+  // 按生效税种核定展开已过截止日的期间,对照税局申报历史与平台已受理任务,只读不写。
+  server.get('/filing/coverage-check', async (request, reply) => {
+    const q = request.query as { clientId?: string; today?: string; lookbackMonths?: string }
+    await guard(reply, () =>
+      checkFilingCoverage({
+        clientId: q.clientId,
+        today: q.today,
+        lookbackMonths: q.lookbackMonths ? Number(q.lookbackMonths) : undefined,
+        ownerUserId: finOwnerId(request),
+      }),
     )
   })
 

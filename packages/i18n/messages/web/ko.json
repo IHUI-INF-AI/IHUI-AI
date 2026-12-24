@@ -1208,7 +1208,13 @@
     "mermaidImageCopied": "차트 이미지 복사 완료",
     "mermaidExpandPreview": "독립 미리보기로 확장",
     "mermaidPreviewTitle": "차트 미리보기",
-    "mermaidPreviewCanvas": "차트 미리보기 캔버스"
+    "mermaidPreviewCanvas": "차트 미리보기 캔버스",
+    "expandCode": "코드 펼치기",
+    "collapseCode": "코드 접기",
+    "imageWithAlt": "이미지: {alt}",
+    "clickEnlargeImage": "클릭하여 이미지 확대",
+    "taskCompleted": "완료됨",
+    "taskIncomplete": "미완료"
   },
   "about": {
     "ctaDesc": "매일 100 크레딧 제공, 모든 모델 무료 체험, 신용 카드 불필요.",
@@ -8175,7 +8181,8 @@
       "execution_failed": "실행 실패",
       "preempted": "강제 중단됨",
       "quota_exceeded": "쿼터 초과",
-      "terminatedFailed": "실행 실패"
+      "terminatedFailed": "실행 실패",
+      "refreshBoard": "보드 새로고침"
     }
   },
   "agentsCategoriesPage": {
@@ -10787,7 +10794,8 @@
       "unsupported": "현재 언어는 아직 실행할 수 없습니다",
       "noWorkspace": "작업 공간을 연결해야 코드 블록을 실행할 수 있습니다",
       "requestFailed": "실행 요청 실패"
-    }
+    },
+    "deleteTemplate": "템플릿 삭제"
   },
   "aiCost": {
     "budgetAlerts": "예산 경고",
@@ -14784,7 +14792,9 @@
     "pptxSlideshowExit": "슬라이드 쇼 종료",
     "pptxSlideshowPrev": "이전 슬라이드",
     "pptxSlideshowNext": "다음 슬라이드",
-    "pptxSlideshowHint": "방향키로 전환 · Esc로 종료"
+    "pptxSlideshowHint": "방향키로 전환 · Esc로 종료",
+    "viewAnnotation": "댓글 보기: {label}",
+    "sessionFallbackTitle": "대화"
   },
   "chatHistory": {
     "selectModeAriaLabel": "작업 다중 선택 모드 전환",
@@ -15741,7 +15751,10 @@
     "saving": "저장 중…",
     "edit": "편집",
     "reset": "초기화",
-    "searchFieldPlaceholder": "{field} 검색"
+    "searchFieldPlaceholder": "{field} 검색",
+    "richTextPlaceholder": "내용을 입력하세요...",
+    "richTextAria": "본문 편집기",
+    "createdAt": "생성 시간"
   },
   "contactPage": {
     "addressTitle": "회사 주소",
@@ -19965,7 +19978,8 @@
       "fulltextClear": "전체 텍스트 검색 지우기",
       "fulltextNoHits": "일치 항목 없음, {total}개 색인됨",
       "fulltextHitCount": "{count}건 일치, 전체 {total}개"
-    }
+    },
+    "openFileFirst": "편집기에서 먼저 파일을 열어 주세요"
   },
   "imageGenPage": {
     "download": "다운로드",
@@ -21333,7 +21347,10 @@
       "title": "역할별로 시작하기",
       "titleEn": "START BY ROLE",
       "subtitle": "어디서 시작할지 모르겠다면 역할을 선택해 자주 쓰는 기능으로 바로 이동하세요."
-    }
+    },
+    "githubStar": "GitHub에서 Star 누르기",
+    "githubCommunity": "커뮤니티 토론",
+    "githubAwesomePr": "awesome PR 지원"
   },
   "mcp": {
     "addServer": "외부 도구 추가",
@@ -23219,7 +23236,8 @@
     "adminNavAgents": "에이전트 관리",
     "learnNavAria": "학습 내비게이션",
     "eduAiNavAria": "AI 교육 도구 내비게이션",
-    "eduServicesNavAria": "교육 서비스 내비게이션"
+    "eduServicesNavAria": "교육 서비스 내비게이션",
+    "pendingCountAria": "확인 대기 {count}건"
   },
   "news": {
     "allCategories": "All categories",
@@ -25831,7 +25849,9 @@
       "diffAcceptSelected": "선택한 {count}개 적용",
       "diffRejectAll": "모두 거부",
       "navTitle": "기기",
-      "navDesc": "로그인된 기기를 확인하고 세션을 관리합니다"
+      "navDesc": "로그인된 기기를 확인하고 세션을 관리합니다",
+      "executorDeviceName": "{host} · 데스크톱",
+      "executorIssueFailed": "기기 토큰 발급에 실패했습니다"
     },
     "analyticsEnabled": "사용량 분석",
     "analyticsEnabledDesc": "활성화 시, 플랫폼이 기능 사용 통계(클릭, 페이지 방문, 소요 시간 등 익명 이벤트)를 기록하여 제품 개선에 사용합니다. 사용자 입력, 코드, 파일 경로 등은 기록하지 않습니다. 비활성화 시 즉시 수집이 중단되며, 기능에는 영향이 없습니다.",
@@ -25865,7 +25885,9 @@
     "billing": {
       "loginRequired": "로그인 후 요금 규칙, 사용량 및 청구서를 확인할 수 있습니다"
     },
-    "operationFailedRetry": "작업에 실패했습니다. 잠시 후 다시 시도해 주세요."
+    "operationFailedRetry": "작업에 실패했습니다. 잠시 후 다시 시도해 주세요.",
+    "engineModeTitle": "에이전트 실행 엔진",
+    "engineModeDesc": "에이전트 실행 오케스트레이션 위치를 선택합니다. \"로컬\"은 이 컴퓨터에서 오케스트레이션과 도구를 실행하여 온라인 서버 자원을 사용하지 않습니다. 브라우저에서 로컬을 선택하려면 ai-service(8803)가 실행 중이어야 합니다."
   },
   "shareContentPage": {
     "aiGenerated": "Zhihui AI 생성",
@@ -34680,7 +34702,8 @@
     "planRolledBack": "롤백됨",
     "planRollbackFailed": "롤백 실패",
     "planClose": "닫기",
-    "stuckTitle": "{seconds}초가 지나도 아직 로드되지 않았습니다"
+    "stuckTitle": "{seconds}초가 지나도 아직 로드되지 않았습니다",
+    "pageLoadStuckError": "페이지 로딩이 {seconds}초 이상 완료되지 않았습니다"
   },
   "plazaMarket": {
     "detailTitle": "요구사항 상세",
@@ -41462,7 +41485,11 @@
     "fillDownTitle": "첫 행 규칙으로 선택 영역을 아래로 채우기",
     "fillRightTitle": "첫 열 규칙으로 선택 영역을 오른쪽으로 채우기",
     "fillDownNeedsRange": "아래로 채우려면 최소 두 행을 선택하세요",
-    "fillRightNeedsRange": "오른쪽으로 채우려면 최소 두 열을 선택하세요"
+    "fillRightNeedsRange": "오른쪽으로 채우려면 최소 두 열을 선택하세요",
+    "autoSum": "자동 합계",
+    "autoSumTitle": "자동 합계(선택 영역 아래 또는 현재 셀에 합계 수식 삽입)",
+    "autoSumNoNumbers": "현재 선택 영역 위 또는 왼쪽에 합계할 숫자가 없습니다",
+    "autoSumNoSpace": "선택 영역 아래 또는 오른쪽에 결과를 넣을 빈 셀이 없습니다"
   },
   "socialInsuranceAssist": {
     "registerRef": "접수번호 등록",

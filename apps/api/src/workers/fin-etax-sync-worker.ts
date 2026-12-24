@@ -14,7 +14,8 @@
  *   - 网关拦截 / 网络异常 → 只记日志跳过,不动会话状态(不是会话过期的证据)。
  *
  * 边界:只备台账(核定/日历/草稿),不代提交、不代缴款;申报历史落库后按税局已申报事实
- * 把金额一致的平台任务自动回填为 accepted(对账闭环在 filing-history-reconcile-service)。
+ * 把金额一致的平台任务自动回填为 accepted(对账闭环在 filing-history-reconcile-service);
+ * 并按税种核定做申报覆盖体检,疑似漏报期间只记日志/汇总数(filing-coverage-service),不改数据。
  * 开关:FIN_ETAX_SYNC=0 关闭;FIN_ETAX_AUTO_CLOSE=0 关闭自动闭环;FIN_ETAX_SYNC_INTERVAL_MS 调间隔(默认 6 小时)。
  */
 
@@ -32,6 +33,7 @@ import {
   syncEtaxTaxProfiles,
 } from '../services/fin-accounting/etax-sync-service.js'
 import { autoCloseFilingTasksFromHistory } from '../services/fin-accounting/filing-history-reconcile-service.js'
+import { checkFilingCoverage } from '../services/fin-accounting/filing-coverage-service.js'
 import {
   listTaxSessions,
   markTaxSessionState,
@@ -53,6 +55,8 @@ interface EtaxSyncRunSummary {
   historyInserted: number
   /** 按税局申报历史自动回填为已受理(accepted)的平台任务数 */
   autoClosed: number
+  /** 覆盖体检:核定应报但税局历史与平台已受理任务都没有的疑似漏报期间数 */
+  missedFiling: number
   needReauth: number
   skipped: number
 }
@@ -67,6 +71,7 @@ async function runFinEtaxSyncOnce(log: FastifyBaseLogger): Promise<EtaxSyncRunSu
     historyFetched: 0,
     historyInserted: 0,
     autoClosed: 0,
+    missedFiling: 0,
     needReauth: 0,
     skipped: 0,
   }
@@ -189,6 +194,28 @@ async function runFinEtaxSyncOnce(log: FastifyBaseLogger): Promise<EtaxSyncRunSu
         } catch (err) {
           log.warn({ err, accountKey: s.accountKey }, 'fin etax sync: 申报任务自动闭环异常,跳过')
         }
+      }
+
+      // 申报覆盖体检:按生效税种核定展开已过截止日的期间,对照刚同步的税局历史与平台已受理任务,
+      // 疑似漏报只记日志与汇总数,不改任何数据(处置交人工/AI 核实)。
+      try {
+        const coverage = await checkFilingCoverage({ clientId: target.clientId, today })
+        summary.missedFiling += coverage.summary.missed
+        if (coverage.summary.missed > 0) {
+          log.warn(
+            {
+              accountKey: s.accountKey,
+              clientId: target.clientId,
+              missed: coverage.summary.missed,
+              noRecord: coverage.summary.noRecord,
+              taskUnfinished: coverage.summary.taskUnfinished,
+              samples: coverage.missed.slice(0, 10),
+            },
+            'fin etax sync: 发现疑似漏报期间,请人工或 AI 核实',
+          )
+        }
+      } catch (err) {
+        log.warn({ err, accountKey: s.accountKey }, 'fin etax sync: 申报覆盖体检异常,跳过')
       }
     } catch (err) {
       summary.skipped += 1
