@@ -1098,7 +1098,12 @@
     "pickedPage": "頁面：{page}",
     "pickedPosition": "位置：{position}",
     "pickedRect": "x={x}, y={y}, {w}×{h}",
-    "pickedDialogClosed": "已選取頁面元素，但對話框未開啟，請開啟 AI 對話後重試"
+    "pickedDialogClosed": "已選取頁面元素，但對話框未開啟，請開啟 AI 對話後重試",
+    "netActionFailed": "操作失敗",
+    "netLoadFailed": "載入失敗",
+    "netRequestFailed": "請求失敗",
+    "netExportFailed": "匯出失敗",
+    "netExportMissing": "匯出內容缺失"
   },
   "a11y": {
     "previewLoadFailed": "預覽載入失敗。",

@@ -1098,7 +1098,12 @@
     "pickedPage": "페이지: {page}",
     "pickedPosition": "위치: {position}",
     "pickedRect": "x={x}, y={y}, {w}×{h}",
-    "pickedDialogClosed": "페이지 요소를 선택했지만 대화상자가 열려 있지 않습니다. AI 대화를 연 뒤 다시 시도하세요"
+    "pickedDialogClosed": "페이지 요소를 선택했지만 대화상자가 열려 있지 않습니다. AI 대화를 연 뒤 다시 시도하세요",
+    "netActionFailed": "작업 실패",
+    "netLoadFailed": "불러오기 실패",
+    "netRequestFailed": "요청 실패",
+    "netExportFailed": "내보내기 실패",
+    "netExportMissing": "내보내기 내용이 없습니다"
   },
   "a11y": {
     "download": "다운로드",

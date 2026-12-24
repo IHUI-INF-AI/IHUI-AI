@@ -238,7 +238,7 @@ export function DockNetworkDebugPanel({
         const res = await request('request_rules', { operation: 'list' })
         if (!mountedRef.current) return
         if (res.ok === false) {
-          setLoadError(errorText(res, '操作失败'))
+          setLoadError(errorText(res, t('netActionFailed')))
           return
         }
         const list = Array.isArray(res.rules)
@@ -255,7 +255,7 @@ export function DockNetworkDebugPanel({
         }
       } catch (err) {
         if (mountedRef.current) {
-          setLoadError(toFriendlyOr(err, '加载失败'))
+          setLoadError(toFriendlyOr(err, t('netLoadFailed')))
         }
       } finally {
         if (mountedRef.current) {
@@ -335,7 +335,7 @@ export function DockNetworkDebugPanel({
     try {
       const res = await request('request_rules', params)
       if (res.ok === false) {
-        toast.error(t('aiNetworkRuleSaveFailed', { error: errorText(res, '操作失败') }))
+        toast.error(t('aiNetworkRuleSaveFailed', { error: errorText(res, t('netActionFailed')) }))
         return
       }
       toast.success(t('aiNetworkRuleSaved'))
@@ -344,7 +344,7 @@ export function DockNetworkDebugPanel({
     } catch (err) {
       toast.error(
         t('aiNetworkRuleSaveFailed', {
-          error: toFriendlyOr(err, '请求失败'),
+          error: toFriendlyOr(err, t('netRequestFailed')),
         }),
       )
     } finally {
@@ -358,7 +358,7 @@ export function DockNetworkDebugPanel({
     try {
       const res = await request('request_rules', { operation: 'remove', id: rule.id })
       if (res.ok === false) {
-        toast.error(t('aiNetworkRuleDeleteFailed', { error: errorText(res, '操作失败') }))
+        toast.error(t('aiNetworkRuleDeleteFailed', { error: errorText(res, t('netActionFailed')) }))
       } else {
         toast.success(t('aiNetworkRuleDeleted'))
       }
@@ -366,7 +366,7 @@ export function DockNetworkDebugPanel({
     } catch (err) {
       toast.error(
         t('aiNetworkRuleDeleteFailed', {
-          error: toFriendlyOr(err, '请求失败'),
+          error: toFriendlyOr(err, t('netRequestFailed')),
         }),
       )
     } finally {
@@ -385,12 +385,12 @@ export function DockNetworkDebugPanel({
         redactQuery: true,
       })
       if (res.ok === false) {
-        toast.error(t('aiNetworkExportFailed', { error: errorText(res, '导出失败') }))
+        toast.error(t('aiNetworkExportFailed', { error: errorText(res, t('netExportFailed')) }))
         return
       }
       const har = res.har
       if (!isRecord(har)) {
-        toast.error(t('aiNetworkExportFailed', { error: '导出内容缺失' }))
+        toast.error(t('aiNetworkExportFailed', { error: t('netExportMissing') }))
         return
       }
       const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19)
@@ -407,7 +407,7 @@ export function DockNetworkDebugPanel({
     } catch (err) {
       toast.error(
         t('aiNetworkExportFailed', {
-          error: toFriendlyOr(err, '请求失败'),
+          error: toFriendlyOr(err, t('netRequestFailed')),
         }),
       )
     } finally {

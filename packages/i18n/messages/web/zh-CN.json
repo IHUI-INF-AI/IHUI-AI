@@ -1098,7 +1098,12 @@
     "pickedPage": "页面：{page}",
     "pickedPosition": "位置：{position}",
     "pickedRect": "x={x}, y={y}, {w}×{h}",
-    "pickedDialogClosed": "已选中页面元素，但对话框未打开，请打开 AI 对话后重试"
+    "pickedDialogClosed": "已选中页面元素，但对话框未打开，请打开 AI 对话后重试",
+    "netActionFailed": "操作失败",
+    "netLoadFailed": "加载失败",
+    "netRequestFailed": "请求失败",
+    "netExportFailed": "导出失败",
+    "netExportMissing": "导出内容缺失"
   },
   "a11y": {
     "previewLoadFailed": "预览加载失败。",

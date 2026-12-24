@@ -1098,7 +1098,12 @@
     "pickedPage": "Page: {page}",
     "pickedPosition": "Position: {position}",
     "pickedRect": "x={x}, y={y}, {w}×{h}",
-    "pickedDialogClosed": "A page element was selected, but the dialog is not open. Open the AI chat and try again."
+    "pickedDialogClosed": "A page element was selected, but the dialog is not open. Open the AI chat and try again.",
+    "netActionFailed": "Operation failed",
+    "netLoadFailed": "Failed to load",
+    "netRequestFailed": "Request failed",
+    "netExportFailed": "Export failed",
+    "netExportMissing": "Export content is missing"
   },
   "a11y": {
     "previewLoadFailed": "Preview failed to load.",
