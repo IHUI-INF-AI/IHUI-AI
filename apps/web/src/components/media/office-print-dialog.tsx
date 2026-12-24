@@ -35,12 +35,17 @@ import {
 import {
   buildImagePrintHtml,
   detectPdfOrientation,
+  parsePrintPageRange,
   renderConvertedOfficeToPageImages,
   renderDocxElementToPageImages,
   renderHtmlToPageImages,
   renderPdfToPageImages,
   renderSlideElementsToPageImages,
+  selectPrintPages,
+  stampPageNumbers,
   type PrintOrientation,
+  type PrintPageImage,
+  type PrintPageNumberMode,
   type PrintPagesResult,
   type PrintPaper,
 } from '@/lib/print-pages'
@@ -97,6 +102,9 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
   const [orientation, setOrientation] = React.useState<PrintOrientation>('portrait')
   const [copies, setCopies] = React.useState(1)
   const [duplex, setDuplex] = React.useState<PrintDuplex>('simplex')
+  const [pageNumberMode, setPageNumberMode] = React.useState<PrintPageNumberMode>('none')
+  const [pageRangeMode, setPageRangeMode] = React.useState<'all' | 'custom'>('all')
+  const [pageRangeText, setPageRangeText] = React.useState('')
   const [sheetOptions, setSheetOptions] = React.useState<SpreadsheetPrintOptions>(
     DEFAULT_SPREADSHEET_PRINT_OPTIONS,
   )
@@ -132,6 +140,9 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
     orientationTouchedRef.current = false
     setCopies(1)
     setDuplex('simplex')
+    setPageNumberMode('none')
+    setPageRangeMode('all')
+    setPageRangeText('')
     setBusy(null)
     setPrinterError(null)
     if (source.kind === 'spreadsheet') {
@@ -205,6 +216,23 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
     return renderSlideElementsToPageImages(slides, { paper, orientation })
   }, [orientation, paper, sheetOptions, source])
 
+  const prepareFinalPages = React.useCallback(async (): Promise<{
+    pages: PrintPageImage[]
+    result: PrintPagesResult
+  }> => {
+    const result = await preparePages()
+    if (result.pages.length === 0) throw new Error('没有可打印的页面')
+    let pages = result.pages
+    if (source?.kind !== 'spreadsheet' && pageNumberMode !== 'none') {
+      pages = await stampPageNumbers(pages, pageNumberMode)
+    }
+    if (pageRangeMode === 'custom') {
+      pages = selectPrintPages(pages, parsePrintPageRange(pageRangeText, result.pages.length))
+    }
+    if (pages.length === 0) throw new Error('没有可打印的页面')
+    return { pages, result }
+  }, [pageNumberMode, pageRangeMode, pageRangeText, preparePages, source?.kind])
+
   const finalizeOrientation = (result: PrintPagesResult): PrintOrientation => {
     if (
       !orientationTouchedRef.current &&
@@ -226,8 +254,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
     }
     setBusy('local')
     try {
-      const result = await preparePages()
-      if (result.pages.length === 0) throw new Error('没有可打印的页面')
+      const { pages, result } = await prepareFinalPages()
       const effectiveOrientation = finalizeOrientation(result)
       const safeCopies = Math.max(1, Math.min(99, Math.trunc(copies || 1)))
       await submitLocalPrintJob({
@@ -237,10 +264,10 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
         orientation: effectiveOrientation,
         copies: safeCopies,
         duplex: duplexSupported ? duplex : 'simplex',
-        pages: result.pages.map((page) => page.dataUrl),
+        pages: pages.map((page) => page.dataUrl),
       })
       rememberPrinter(currentPrinter.name)
-      toast.success(`已发送到 ${currentPrinter.name}，共 ${result.pages.length} 页`)
+      toast.success(`已发送到 ${currentPrinter.name}，共 ${pages.length} 页`)
       onClose()
     } catch (error) {
       toast.error(error instanceof Error ? error.message : '提交打印任务失败')
@@ -253,10 +280,9 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
     if (!source) return
     setBusy('system')
     try {
-      const result = await preparePages()
-      if (result.pages.length === 0) throw new Error('没有可打印的页面')
+      const { pages, result } = await prepareFinalPages()
       const effectiveOrientation = finalizeOrientation(result)
-      const html = buildImagePrintHtml(result.pages, paper, effectiveOrientation, fileName)
+      const html = buildImagePrintHtml(pages, paper, effectiveOrientation, fileName)
       const started = await printHtmlDocument(html, `${title} · ${fileName}`)
       if (!started) throw new Error('当前环境无法打开系统打印窗口，请下载文件后打印')
       onClose()
@@ -427,6 +453,59 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
               </NativeSelect>
             </label>
           </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <label className="flex flex-col gap-1">
+              <span className="text-muted-foreground">页码范围</span>
+              <NativeSelect
+                className={SELECT_CLASS}
+                value={pageRangeMode}
+                disabled={busyAny}
+                onChange={(event) => setPageRangeMode(event.target.value as 'all' | 'custom')}
+                data-testid="office-print-page-range-mode"
+              >
+                <option value="all">全部页面</option>
+                <option value="custom">指定页码</option>
+              </NativeSelect>
+            </label>
+            {source?.kind !== 'spreadsheet' ? (
+              <label className="flex flex-col gap-1">
+                <span className="text-muted-foreground">页码</span>
+                <NativeSelect
+                  className={SELECT_CLASS}
+                  value={pageNumberMode}
+                  disabled={busyAny}
+                  onChange={(event) => setPageNumberMode(event.target.value as PrintPageNumberMode)}
+                  data-testid="office-print-page-number"
+                >
+                  <option value="none">不显示</option>
+                  <option value="page">第 X 页</option>
+                  <option value="page-total">第 X 页 / 共 N 页</option>
+                  <option value="slash-total">X / N</option>
+                </NativeSelect>
+              </label>
+            ) : null}
+            {pageRangeMode === 'custom' ? (
+              <label className="flex flex-col gap-1">
+                <span className="text-muted-foreground">要打印的页码</span>
+                <input
+                  className={SELECT_CLASS}
+                  value={pageRangeText}
+                  disabled={busyAny}
+                  onChange={(event) => setPageRangeText(event.target.value)}
+                  placeholder="例如 1-3,5"
+                  data-testid="office-print-page-range"
+                />
+              </label>
+            ) : null}
+          </div>
+          <p className="text-size-badge text-muted-foreground">
+            {pageRangeMode === 'custom'
+              ? '页码范围支持 1-3,5 这样的写法；页码会按原始页面顺序计算。'
+              : source?.kind === 'spreadsheet'
+                ? '表格可在下方页脚里用占位符显示工作表与页码。'
+                : '可选择在每页底部居中显示页码，本机打印与系统打印窗口都会生效。'}
+          </p>
 
           {source?.kind === 'spreadsheet' ? (
             <>

@@ -3,7 +3,13 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { describe, expect, it } from 'vitest'
-import { buildImagePrintHtml, paperSizeMm } from '../print-pages'
+import {
+  buildImagePrintHtml,
+  formatPageNumberLabel,
+  paperSizeMm,
+  parsePrintPageRange,
+  selectPrintPages,
+} from '../print-pages'
 import { preferredPrinterName, type LocalPrinter } from '../office-print'
 
 function printer(partial: Partial<LocalPrinter> & { name: string }): LocalPrinter {
@@ -64,6 +70,36 @@ describe('办公打印基础能力', () => {
     expect(html).toContain('src="data:image/jpeg;base64,aaa"')
     expect(html).toContain('page-break-after:always;')
     expect(html.match(/section class="print-page"/g)).toHaveLength(2)
+  })
+
+  it('打印页码支持四种显示文案与不显示', () => {
+    expect(formatPageNumberLabel('none', 2, 5)).toBe('')
+    expect(formatPageNumberLabel('page', 2, 5)).toBe('第 2 页')
+    expect(formatPageNumberLabel('page-total', 2, 5)).toBe('第 2 页 / 共 5 页')
+    expect(formatPageNumberLabel('slash-total', 2, 5)).toBe('2 / 5')
+  })
+
+  it('页码范围支持单页、区间、多段与中文逗号，并拒绝非法输入', () => {
+    expect(parsePrintPageRange('1-3, 5', 8)).toEqual([1, 2, 3, 5])
+    expect(parsePrintPageRange('7，2-4，4', 8)).toEqual([2, 3, 4, 7])
+    expect(() => parsePrintPageRange('', 5)).toThrow('请输入要打印的页码范围')
+    expect(() => parsePrintPageRange('0-2', 5)).toThrow('页码需要从 1 开始')
+    expect(() => parsePrintPageRange('3-1', 5)).toThrow('起始页不能大于结束页')
+    expect(() => parsePrintPageRange('1-9', 5)).toThrow('超出总页数')
+    expect(() => parsePrintPageRange('1;3', 5)).toThrow('页码格式不正确')
+  })
+
+  it('按页码筛选打印页面时保持升序并自动去重', () => {
+    const pages = [1, 2, 3, 4].map((value) => ({
+      dataUrl: `data:image/jpeg;base64,page${value}`,
+      width: 100,
+      height: 140,
+    }))
+    expect(selectPrintPages(pages, [3, 1, 3]).map((page) => page.dataUrl)).toEqual([
+      'data:image/jpeg;base64,page1',
+      'data:image/jpeg;base64,page3',
+    ])
+    expect(selectPrintPages(pages, [9])).toEqual([])
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
