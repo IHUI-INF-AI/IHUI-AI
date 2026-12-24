@@ -397,9 +397,6 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
     void load()
   }, [load])
 
-  // 回屏即重取(对齐小程序 useDidShow 的每次显示刷新;首次挂载由上面的 useEffect 负责)
-  useRefreshOnFocus(load)
-
   /** 顶部轮播(对齐 Uniapp tools/index.vue banner_carousel):
    * 直接由已加载的智能体列表派生(只取有可用头像的前 5 条)。此前这里又单独打了一次
    * `GET /api/agents?pageSize=50`,与主列表请求并发重复;头像不可用时也不再生成空白 slide。 */
@@ -417,22 +414,28 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
   }, [agents, bannersDismissedFor])
 
   /** 智汇值卡余额(对齐 Uniapp Intelligent-assistant.vue getTokenCount):
-   *  调 getTokenBalance 取真实余额,失败保持 0 */
-  useEffect(() => {
+   *  调 getTokenBalance 取真实余额,失败保持 0。回屏时随 load 一起重取,
+   *  充值返回后余额变化才能触发滚动刷新动效。 */
+  const loadTokenBalance = useCallback(async (): Promise<void> => {
     if (!token) return
-    let cancelled = false
-    void (async () => {
-      try {
-        const res = await getTokenBalance()
-        if (!cancelled && res.success) setTokenQuantity(res.data.balanceCents)
-      } catch {
-        // 失败保持 0(未登录/网络异常/接口不可用均静默,不阻塞页面)
-      }
-    })()
-    return () => {
-      cancelled = true
+    try {
+      const res = await getTokenBalance()
+      if (res.success) setTokenQuantity(res.data.balanceCents)
+    } catch {
+      // 失败保持 0(未登录/网络异常/接口不可用均静默,不阻塞页面)
     }
   }, [token])
+
+  useEffect(() => {
+    void loadTokenBalance()
+  }, [loadTokenBalance])
+
+  const refreshOnFocus = useCallback(async (): Promise<void> => {
+    await Promise.allSettled([load(), loadTokenBalance()])
+  }, [load, loadTokenBalance])
+
+  // 回屏即重取(对齐小程序 useDidShow 的每次显示刷新;首次挂载由上面的 useEffect 负责)
+  useRefreshOnFocus(refreshOnFocus)
 
   const localModelItems = useMemo<ModelListItem[]>(
     () => aiModels.map(toModelListItem),

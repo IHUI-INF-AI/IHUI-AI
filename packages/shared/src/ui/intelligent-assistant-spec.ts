@@ -160,10 +160,12 @@ export const IA_ROBOT_ICON_INK_PX = ICON_SIZES['4xl']
  * 机制差异,非取值分叉:小程序同一位置是行内矢量(上方 `IA_ROBOT_ICON_INK_PX`),
  * 不占 absolute 层,也没有"贴卡右上方"这一落点,故不为其在小程序端造对应档。
  */
-export const IA_ROBOT_DECOR_W_PX = 107
-export const IA_ROBOT_DECOR_H_PX = 110
-export const IA_ROBOT_DECOR_TOP_PX = -8
-export const IA_ROBOT_DECOR_RIGHT_PX = 9
+// 2026-12-24 李总要求小方形象再大一点:107×110 → 136×140(约 +27%),贴卡位置 top -8→-10、right 9→4;
+// 文本右避让仍随 IA_ROBOT_DECOR_W_PX 联动,heroRow 最小高度随 H 联动,不另写裸数字。
+export const IA_ROBOT_DECOR_W_PX = 136
+export const IA_ROBOT_DECOR_H_PX = 140
+export const IA_ROBOT_DECOR_TOP_PX = -10
+export const IA_ROBOT_DECOR_RIGHT_PX = 4
 
 /**
  * 【B 单端档·RN】文本块左缩进(逻辑 px)。机制差异,非取值分叉:RN 装饰走 absolute 不占流,

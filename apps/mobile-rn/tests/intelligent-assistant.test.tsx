@@ -2,8 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { describe, it, expect, vi } from 'vitest'
-import { render } from '@testing-library/react'
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
+import { act, render } from '@testing-library/react'
 import { type ReactNode } from 'react'
 import { I18nProvider } from '../src/i18n'
 
@@ -21,7 +21,14 @@ vi.mock('react-native', async (importOriginal) => {
       const mergedStyle = Array.isArray(style)
         ? Object.assign({}, ...(style.filter(Boolean) as Record<string, unknown>[]))
         : style
-      return h(name, { ...rest, onClick: onPress, style: mergedStyle }, props.children)
+      // RN 的 Image 用 source={{ uri }};DOM 的 img 只认 src,不映射会让 url 断言落空
+      const imgExtra: Record<string, unknown> = {}
+      if (name === 'img' && rest.source && typeof rest.source === 'object') {
+        const uri = (rest.source as { uri?: unknown }).uri
+        if (typeof uri === 'string') imgExtra.src = uri
+        delete rest.source
+      }
+      return h(name, { ...rest, ...imgExtra, onClick: onPress, style: mergedStyle }, props.children)
     }
   return {
     ...actual,
@@ -43,6 +50,15 @@ import IntelligentAssistant from '../src/components/IntelligentAssistant'
 const wrapper = ({ children }: { children: ReactNode }) => <I18nProvider>{children}</I18nProvider>
 
 describe('IntelligentAssistant (mobile-rn)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.clearAllTimers()
+    vi.useRealTimers()
+  })
+
   it('renders without crashing with default props', () => {
     const { container } = render(<IntelligentAssistant />, { wrapper })
     expect(container).toBeTruthy()
@@ -61,9 +77,50 @@ describe('IntelligentAssistant (mobile-rn)', () => {
     expect(getByText('0')).toBeTruthy()
   })
 
-  it('formats token quantity >= 10000 as "万"', () => {
-    const { getByText } = render(<IntelligentAssistant tokenQuantity={15000} />, { wrapper })
+  it('formats token quantity >= 10000 as "万" after the entry count-up', () => {
+    const { getByText, queryByText, rerender } = render(
+      <IntelligentAssistant tokenQuantity={15000} />,
+      { wrapper },
+    )
+    // 2026-12-24 方案 A:入场先 0.0万 滚动，约 0.8 秒后落位到实际余额
+    expect(getByText('0.0万')).toBeTruthy()
+    expect(queryByText('1.5万')).toBeNull()
+    act(() => {
+      vi.advanceTimersByTime(900)
+    })
     expect(getByText('1.5万')).toBeTruthy()
+    // 刷新为同形数字时逐位滚动，不瞬间跳字
+    rerender(<IntelligentAssistant tokenQuantity={22600} />)
+    expect(queryByText('2.3万')).toBeNull()
+    act(() => {
+      vi.advanceTimersByTime(700)
+    })
+    expect(getByText('2.3万')).toBeTruthy()
+  })
+
+  it('counts up on first load, then rolls digits on balance refresh', () => {
+    const { container, getByText, queryByText, rerender } = render(
+      <IntelligentAssistant tokenQuantity={501000} />,
+      { wrapper },
+    )
+    expect(container.textContent).toContain('0.0万')
+    act(() => {
+      vi.advanceTimersByTime(400)
+    })
+    expect(queryByText('50.1万')).toBeNull()
+    act(() => {
+      vi.advanceTimersByTime(500)
+    })
+    expect(getByText('50.1万')).toBeTruthy()
+
+    rerender(<IntelligentAssistant tokenQuantity={586000} />)
+    // 滚动进行中：旧值已收起，目标值尚未落位
+    expect(queryByText('50.1万')).toBeNull()
+    expect(queryByText('58.6万')).toBeNull()
+    act(() => {
+      vi.advanceTimersByTime(700)
+    })
+    expect(getByText('58.6万')).toBeTruthy()
   })
 
   it('shows recharge button when onRecharge is provided', () => {

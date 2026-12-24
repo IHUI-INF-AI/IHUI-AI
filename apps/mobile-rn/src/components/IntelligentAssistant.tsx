@@ -27,6 +27,7 @@ import { badgeBox, badgeTextStyle, cardSurface, AppImage } from '@ihui/ui-native
 import { MoneyCtaButton } from '@ihui/rn-app'
 import { Coins, Sparkles } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
+import RollingBalanceText from './RollingBalanceText'
 
 import {
   ICON_SIZES,
@@ -83,6 +84,18 @@ function formatTokenValue(
   if (!value || value <= 0) return '0'
   if (value >= 10000) return t('ranking.wanSuffix', { v: (value / 10000).toFixed(1) })
   return String(value)
+}
+
+/** 入场/换挡滚动时的中间值格式:目标为「万」档时按一位小数滚动,避免 0→5000→1.5万 的跳变。 */
+function formatTokenCount(
+  value: number,
+  target: number,
+  t: (k: string, v?: Record<string, string | number>) => string,
+): string {
+  if (target >= 10000) {
+    return t('ranking.wanSuffix', { v: (Math.max(0, value) / 10000).toFixed(1) })
+  }
+  return String(Math.max(0, Math.round(value)))
 }
 
 export default function IntelligentAssistant({
@@ -168,7 +181,7 @@ export default function IntelligentAssistant({
                 <Stop offset="0.55" stopColor={tokens.vip.gold} stopOpacity={0.04} />
                 <Stop offset="1" stopColor={tokens.vip.goldEnd} stopOpacity={0.12} />
               </LinearGradient>
-              <RadialGradient id={haloId} cx="286" cy="46" r="112" gradientUnits="userSpaceOnUse">
+              <RadialGradient id={haloId} cx="262" cy="54" r="128" gradientUnits="userSpaceOnUse">
                 <Stop offset="0" stopColor={tokens.vip.gold} stopOpacity={0.24} />
                 <Stop offset="0.52" stopColor={tokens.vip.gold} stopOpacity={0.07} />
                 <Stop offset="1" stopColor={tokens.vip.gold} stopOpacity={0} />
@@ -231,7 +244,15 @@ export default function IntelligentAssistant({
                   <Coins size={ICON_SIZES.xs} color={tokens.vip.goldText} />
                   <Text style={styles.balanceLabel}>{t('ia.remainingPoints')}</Text>
                 </View>
-                <Text style={styles.balanceCount}>{formatTokenValue(tokenQuantity, t)}</Text>
+                <RollingBalanceText
+                  value={tokenQuantity}
+                  format={(v) => formatTokenValue(v, t)}
+                  formatCount={(v, target) => formatTokenCount(v, target, t)}
+                  textStyle={styles.balanceCount}
+                  lineHeight={rnType.displayXl.lineHeight}
+                  baseColor={tokens.text.primary}
+                  highlightColor={tokens.vip.goldText}
+                />
               </>
             ) : (
               <Text style={styles.loginHint}>{t('ia.loginRequired')}</Text>

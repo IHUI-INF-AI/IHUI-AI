@@ -57,13 +57,14 @@ const mk = (tag: string) =>
       style,
       onPress,
       onStartShouldSetResponder,
-      onResponderRelease,
+      onResponderRelease: _onResponderRelease,
       onChangeText,
       onSubmitEditing,
       onLongPress,
       accessibilityLabel,
       accessibilityRole,
       accessibilityState,
+      source,
       ref,
       ...rest
     } = props
@@ -132,6 +133,16 @@ const mk = (tag: string) =>
      * 的接线判据(如 ChatMessageItem 错误卡 message-error-* 三枚)在测试里永远查不到元素。
      */
     if (typeof props.testID === 'string') extra['data-testid'] = props.testID
+    /**
+     * RN Image 的远程图以 `source={{ uri }}` 传入;DOM 的 img 只认 src。
+     * 不映射的话测试里拿到的永远是 `<img source="[object Object]">`,url 断言全落空。
+     */
+    if (tag === 'img' && source && typeof source === 'object') {
+      const uri = (source as { uri?: unknown }).uri
+      if (typeof uri === 'string') extra.src = uri
+    } else if (tag === 'img' && typeof source === 'string') {
+      extra.src = source
+    }
     /**
      * RN 的 onLongPress 在 DOM 侧最近的对应事件是 contextMenu(桌面右键 / 移动长按)。
      * 不映射则"长按二维码保存到相册"这一类判据在测试里根本点不着 —— 而"这枚二维码真的能长按"
@@ -505,6 +516,12 @@ export const Easing = {
   inOut: (easing: unknown) => easing,
 }
 
+/** 减少动态效果设置:RollingBalanceText 等动效组件读它决定是否跳过动画。 */
+export const AccessibilityInfo = {
+  isReduceMotionEnabled: () => Promise.resolve(false),
+  addEventListener: () => ({ remove: () => {} }),
+}
+
 const ReactNative = {
   Platform,
   Appearance,
@@ -531,6 +548,7 @@ const ReactNative = {
   AppState,
   PanResponder,
   Easing,
+  AccessibilityInfo,
   Linking,
 }
 
