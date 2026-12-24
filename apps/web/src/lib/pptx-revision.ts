@@ -4,10 +4,35 @@
 
 import type JSZip from 'jszip'
 import {
+  DEFAULT_PPTX_TABLE_CELL_STYLE,
   parsePptxVisual,
+  type PptxBulletStyle,
+  type PptxImageCrop,
+  type PptxShapePreset,
+  type PptxSlideTransition,
+  type PptxSlideTransitionEffect,
+  type PptxSlideTransitionSpeed,
+  type PptxTableMerge,
+  type PptxTableCellStyle,
   type PptxTextShape,
   type PptxVisualDeck,
   type PptxVisualSlide,
+} from '@/components/media/pptx-visual-parser'
+import {
+  OFFICE_IMAGE_REL_TYPE,
+  parseOfficeImageDataUrl,
+  type ParsedOfficeImage,
+} from './office-image'
+
+export type {
+  PptxBulletStyle,
+  PptxImageCrop,
+  PptxShapePreset,
+  PptxSlideTransition,
+  PptxSlideTransitionEffect,
+  PptxSlideTransitionSpeed,
+  PptxTableMerge,
+  PptxTableCellStyle,
 } from '@/components/media/pptx-visual-parser'
 
 const A_NS = 'http://schemas.openxmlformats.org/drawingml/2006/main'
@@ -16,6 +41,13 @@ const R_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationship
 const REL_NS = 'http://schemas.openxmlformats.org/package/2006/relationships'
 const SLIDE_REL_TYPE = `${R_NS}/slide`
 const SLIDE_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.presentationml.slide+xml'
+const NOTES_SLIDE_REL_TYPE = `${R_NS}/notesSlide`
+const NOTES_MASTER_REL_TYPE = `${R_NS}/notesMaster`
+const THEME_REL_TYPE = `${R_NS}/theme`
+const NOTES_SLIDE_CONTENT_TYPE =
+  'application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml'
+const NOTES_MASTER_CONTENT_TYPE =
+  'application/vnd.openxmlformats-officedocument.presentationml.notesMaster+xml'
 
 export type PptxEditorReason = 'not-pptx' | 'zip-failed' | 'no-slides'
 export type PptxPatchReason =
@@ -24,7 +56,10 @@ export type PptxPatchReason =
   | 'no-slides'
   | 'slide-missing'
   | 'table-missing'
+  | 'table-last-cell'
   | 'cell-missing'
+  | 'image-invalid'
+  | 'image-missing'
   | 'xml-failed'
   | 'deck-failed'
 
@@ -37,6 +72,9 @@ export interface PptxTextStyle {
   readonly underline?: boolean
   readonly color?: string
   readonly align?: PptxTextAlign
+  /** 行距百分比（100 = 单倍行距）。 */
+  readonly lineSpacing?: number
+  readonly bullet?: PptxBulletStyle
 }
 
 export interface PptxTextStyleState {
@@ -46,6 +84,16 @@ export interface PptxTextStyleState {
   readonly underline: boolean
   readonly color: string
   readonly align: PptxTextAlign
+  readonly lineSpacing: number
+  readonly bullet: PptxBulletStyle
+}
+
+export interface PptxTextBoxGeometry {
+  /** 相对幻灯片宽高的比例(0–1),例如 0.07 表示距左缘 7%。 */
+  x: number
+  y: number
+  w: number
+  h: number
 }
 
 export interface PptxEditableTextBlock {
@@ -56,6 +104,7 @@ export interface PptxEditableTextBlock {
   readonly text: string
   readonly paragraphCount: number
   readonly style: PptxTextStyleState
+  readonly box: PptxTextBoxGeometry
 }
 
 export interface PptxEditableTableCell {
@@ -69,6 +118,7 @@ export interface PptxEditableTableCell {
   readonly colCount: number
   readonly name: string
   readonly text: string
+  readonly style: PptxTableCellStyle
 }
 
 export interface PptxEditableTable {
@@ -78,7 +128,64 @@ export interface PptxEditableTable {
   readonly name: string
   readonly rowCount: number
   readonly colCount: number
+  /** 各列宽度（EMU），与表格列一一对应。 */
+  readonly columnWidths: readonly number[]
+  /** 各行高度（EMU），与表格行一一对应。 */
+  readonly rowHeights: readonly number[]
+  /** 合并单元格区域；无合并时为空数组。 */
+  readonly merges: readonly PptxTableMerge[]
   readonly cells: readonly PptxEditableTableCell[]
+}
+
+export interface PptxEditableImage {
+  readonly id: string
+  readonly slideIndex: number
+  readonly sourceIndex: number
+  readonly name: string
+  readonly src: string
+  readonly box: PptxTextBoxGeometry
+  readonly rotation: number
+  readonly crop: PptxImageCrop
+}
+
+export interface PptxEditableShape {
+  readonly id: string
+  readonly slideIndex: number
+  readonly sourceIndex: number
+  readonly name: string
+  readonly preset: PptxShapePreset
+  readonly fill: string | null
+  readonly line: string | null
+  readonly lineWidth: number
+  readonly rotation: number
+  readonly box: PptxTextBoxGeometry
+}
+
+export interface PptxSlideShapeEdit {
+  readonly sourceIndex: number
+  readonly preset?: PptxShapePreset
+  readonly fill?: string | null
+  readonly line?: string | null
+  readonly lineWidth?: number
+  readonly rotation?: number
+  readonly box?: PptxTextBoxGeometry
+}
+
+export interface PptxNewShape {
+  readonly preset: PptxShapePreset
+  readonly name?: string
+  readonly box?: PptxTextBoxGeometry
+  readonly fill?: string | null
+  readonly line?: string | null
+  readonly lineWidth?: number
+  readonly rotation?: number
+}
+
+export type PptxShapeLayerMove = 'front' | 'back'
+
+export interface PptxSlideLayerMove {
+  readonly sourceIndex: number
+  readonly to: PptxShapeLayerMove
 }
 
 export interface PptxEditableSlide {
@@ -86,12 +193,22 @@ export interface PptxEditableSlide {
   readonly title: string
   readonly blocks: readonly PptxEditableTextBlock[]
   readonly tables: readonly PptxEditableTable[]
+  readonly images: readonly PptxEditableImage[]
+  readonly shapes: readonly PptxEditableShape[]
   readonly notes: string | null
+  /** 幻灯片自身设置的背景色；null 表示沿用版式或母版背景。 */
+  readonly background: string | null
+  /** 解析后的有效背景色（已叠加版式与母版回退），用于编辑面板展示。 */
+  readonly effectiveBackground: string
+  /** 幻灯片切换效果；null 表示无切换效果。 */
+  readonly transition: PptxSlideTransition | null
   readonly otherShapeCount: number
 }
 
 export interface PptxEditorSeed {
   readonly slides: readonly PptxEditableSlide[]
+  readonly cx?: number
+  readonly cy?: number
   readonly reason?: PptxEditorReason
 }
 
@@ -111,6 +228,25 @@ export interface PptxTableCellEdit {
   readonly text: string
 }
 
+export type PptxTableStructureOpKind = 'insertRow' | 'deleteRow' | 'insertCol' | 'deleteCol'
+
+export interface PptxTableStructureOp {
+  readonly kind: PptxTableStructureOpKind
+  /** 插入时的起始下标；删除时为目标行列下标。 */
+  readonly index: number
+}
+
+export interface PptxSlideTableStructureEdit {
+  /** 按页写回载荷中使用；整份演示文稿计划中由外层幻灯片决定页码。 */
+  readonly slideIndex?: number
+  readonly sourceIndex: number
+  readonly ops: readonly PptxTableStructureOp[]
+}
+
+export interface PptxTableStructureEdit extends PptxSlideTableStructureEdit {
+  readonly slideIndex: number
+}
+
 export interface PptxSlideTextEdit {
   readonly sourceIndex: number
   readonly text: string
@@ -124,10 +260,69 @@ export interface PptxSlideCellEdit {
   readonly text: string
 }
 
+export interface PptxSlideTableCellStyleEdit {
+  readonly sourceIndex: number
+  readonly row: number
+  readonly col: number
+  readonly style: PptxTableCellStyle
+}
+
+export interface PptxTableCellStyleEdit extends PptxSlideTableCellStyleEdit {
+  readonly slideIndex: number
+}
+
+export interface PptxSlideTableGeometryEdit {
+  /** 按页写回载荷中使用；整份演示文稿计划中由外层幻灯片决定页码。 */
+  readonly slideIndex?: number
+  readonly sourceIndex: number
+  /** 调整后的列宽（EMU）；未传表示保持原列宽。 */
+  readonly columnWidths?: readonly number[]
+  /** 调整后的行高（EMU）；未传表示保持原行高。 */
+  readonly rowHeights?: readonly number[]
+}
+
+export interface PptxSlideTableMergesEdit {
+  /** 按页写回载荷中使用；整份演示文稿计划中由外层幻灯片决定页码。 */
+  readonly slideIndex?: number
+  readonly sourceIndex: number
+  /** 表格最终保留的合并区域；空数组表示全部拆分为普通单元格。 */
+  readonly merges: readonly PptxTableMerge[]
+}
+
+export interface PptxTableGeometryEdit extends PptxSlideTableGeometryEdit {
+  readonly slideIndex: number
+}
+
+export interface PptxSlideBoxEdit {
+  readonly sourceIndex: number
+  readonly box: PptxTextBoxGeometry
+}
+
 export interface PptxNewTextBox {
   readonly text: string
   readonly style?: PptxTextStyle
   readonly name?: string
+  readonly box?: PptxTextBoxGeometry
+}
+
+export interface PptxSlideImageEdit {
+  readonly sourceIndex: number
+  readonly dataUrl: string
+}
+
+export interface PptxSlideImageBoxEdit {
+  readonly sourceIndex: number
+  readonly box?: PptxTextBoxGeometry
+  readonly rotation?: number
+  readonly crop?: PptxImageCrop
+}
+
+export interface PptxNewImage {
+  readonly dataUrl: string
+  readonly name?: string
+  readonly box?: PptxTextBoxGeometry
+  readonly rotation?: number
+  readonly crop?: PptxImageCrop
 }
 
 export type PptxDeckSlide =
@@ -137,10 +332,43 @@ export type PptxDeckSlide =
       readonly sourceIndex: number
       readonly textEdits?: readonly PptxSlideTextEdit[]
       readonly cellEdits?: readonly PptxSlideCellEdit[]
+      /** 修改表格选中单元格的字体、对齐与底纹。 */
+      readonly cellStyleEdits?: readonly PptxSlideTableCellStyleEdit[]
+      /** 调整原有表格的行列结构；先于单元格文本编辑应用。 */
+      readonly tableStructures?: readonly PptxSlideTableStructureEdit[]
+      readonly tableGeometry?: readonly PptxSlideTableGeometryEdit[]
+      /** 调整原有表格的合并单元格区域；在行列结构与几何之后应用。 */
+      readonly tableMerges?: readonly PptxSlideTableMergesEdit[]
+      /** 只调整文本框位置与尺寸，不改动文字与段落格式。 */
+      readonly boxEdits?: readonly PptxSlideBoxEdit[]
       /** 要删除的原有文本框（按幻灯片 XML 中 `<p:sp>` 的 0 基序号）。 */
       readonly deletedTextSources?: readonly number[]
       /** 追加到该页末尾的新文本框。 */
       readonly addedTextBoxes?: readonly PptxNewTextBox[]
+      /** 替换原有图片内容（按幻灯片 XML 中 `<p:pic>` 的 0 基序号）。 */
+      readonly imageEdits?: readonly PptxSlideImageEdit[]
+      /** 调整原有图片位置、尺寸、旋转与裁剪。 */
+      readonly imageBoxEdits?: readonly PptxSlideImageBoxEdit[]
+      /** 调整原有图片的前后层级；在删除与新增之前按原序号应用。 */
+      readonly imageLayerMoves?: readonly PptxSlideLayerMove[]
+      /** 要删除的原有图片（按 `<p:pic>` 的 0 基序号）。 */
+      readonly deletedImageSources?: readonly number[]
+      /** 追加到该页末尾的新图片。 */
+      readonly addedImages?: readonly PptxNewImage[]
+      /** 修改原有基础形状（矩形、圆角矩形、椭圆、箭头、直线）的样式、位置与旋转。 */
+      readonly shapeEdits?: readonly PptxSlideShapeEdit[]
+      /** 要删除的原有基础形状（按 `<p:sp>` 的 0 基序号）。 */
+      readonly deletedShapeSources?: readonly number[]
+      /** 追加到该页末尾的新基础形状。 */
+      readonly addedShapes?: readonly PptxNewShape[]
+      /** 调整基础形状的前后层级；在删除与新增之前按原序号应用。 */
+      readonly shapeLayerMoves?: readonly PptxSlideLayerMove[]
+      /** 演讲备注；未传表示不改动，传空字符串表示清空。 */
+      readonly notes?: string
+      /** 幻灯片背景色；未传表示不改动，传 null 表示恢复沿用母版背景。 */
+      readonly background?: string | null
+      /** 幻灯片切换效果；未传表示不改动，传 null 表示取消切换效果。 */
+      readonly transition?: PptxSlideTransition | null
     }
   | {
       readonly kind: 'blank'
@@ -149,11 +377,20 @@ export type PptxDeckSlide =
       readonly titleStyle?: PptxTextStyle
       readonly bodyStyle?: PptxTextStyle
       readonly extraTextBoxes?: readonly PptxNewTextBox[]
+      readonly extraImages?: readonly PptxNewImage[]
+      readonly extraShapes?: readonly PptxNewShape[]
+      readonly background?: string | null
+      readonly transition?: PptxSlideTransition | null
+      readonly notes?: string
     }
 
 export interface PptxContentEdits {
   readonly textEdits?: readonly PptxTextEdit[]
   readonly cellEdits?: readonly PptxTableCellEdit[]
+  readonly cellStyleEdits?: readonly PptxTableCellStyleEdit[]
+  readonly tableStructures?: readonly PptxSlideTableStructureEdit[]
+  readonly tableGeometry?: readonly PptxSlideTableGeometryEdit[]
+  readonly tableMerges?: readonly PptxSlideTableMergesEdit[]
   /** 整份演示文稿的幻灯片结构计划；提供时按它重建顺序，支持新增、复制、删除与排序。 */
   readonly deck?: readonly PptxDeckSlide[]
 }
@@ -174,6 +411,8 @@ function blockStyle(shape: PptxTextShape): PptxTextStyleState {
     underline: firstRun?.underline ?? false,
     color: firstRun?.color ?? '#111827',
     align: firstParagraph?.align ?? 'left',
+    lineSpacing: firstParagraph?.lineSpacing ?? 100,
+    bullet: firstParagraph?.bulletStyle ?? 'none',
   }
 }
 
@@ -198,15 +437,67 @@ function applyTextStyle(doc: Document, txBody: Element, style: PptxTextStyle): v
           : style.align === 'left'
             ? 'l'
             : null
+  const lineSpacing =
+    typeof style.lineSpacing === 'number' && Number.isFinite(style.lineSpacing)
+      ? Math.max(50, Math.min(400, style.lineSpacing))
+      : null
+  const bullet =
+    style.bullet === 'none' || style.bullet === 'dot' || style.bullet === 'dash'
+      ? style.bullet
+      : null
 
   for (const paragraph of paragraphs) {
-    if (align) {
-      let pPr = Array.from(paragraph.children).find((el) => el.localName === 'pPr')
-      if (!pPr) {
-        pPr = doc.createElementNS(A_NS, 'a:pPr')
-        paragraph.insertBefore(pPr, paragraph.firstChild)
+    let pPr = Array.from(paragraph.children).find((el) => el.localName === 'pPr')
+    if ((align || lineSpacing !== null || bullet !== null) && !pPr) {
+      pPr = doc.createElementNS(A_NS, 'a:pPr')
+      paragraph.insertBefore(pPr, paragraph.firstChild)
+    }
+    if (pPr) {
+      if (align) pPr.setAttribute('algn', align)
+      if (lineSpacing !== null) {
+        for (const child of Array.from(pPr.children)) {
+          if (child.localName === 'lnSpc') pPr.removeChild(child)
+        }
+        const lnSpc = doc.createElementNS(A_NS, 'a:lnSpc')
+        const spcPct = doc.createElementNS(A_NS, 'a:spcPct')
+        spcPct.setAttribute('val', String(Math.round(lineSpacing * 1000)))
+        lnSpc.appendChild(spcPct)
+        pPr.insertBefore(lnSpc, pPr.firstChild)
       }
-      pPr.setAttribute('algn', align)
+      if (bullet !== null) {
+        for (const child of Array.from(pPr.children)) {
+          if (
+            child.localName === 'buNone' ||
+            child.localName === 'buAutoNum' ||
+            child.localName === 'buChar' ||
+            child.localName === 'buBlip' ||
+            child.localName === 'buFont'
+          ) {
+            pPr.removeChild(child)
+          }
+        }
+        const anchor =
+          Array.from(pPr.children).find(
+            (child) =>
+              child.localName === 'tabLst' ||
+              child.localName === 'defRPr' ||
+              child.localName === 'extLst',
+          ) ?? null
+        if (bullet === 'none') {
+          pPr.removeAttribute('marL')
+          pPr.removeAttribute('indent')
+          pPr.insertBefore(doc.createElementNS(A_NS, 'a:buNone'), anchor)
+        } else {
+          pPr.setAttribute('marL', '342900')
+          pPr.setAttribute('indent', '-342900')
+          const buFont = doc.createElementNS(A_NS, 'a:buFont')
+          buFont.setAttribute('typeface', 'Arial')
+          const buChar = doc.createElementNS(A_NS, 'a:buChar')
+          buChar.setAttribute('char', bullet === 'dot' ? '•' : '–')
+          pPr.insertBefore(buFont, anchor)
+          pPr.insertBefore(buChar, anchor)
+        }
+      }
     }
     for (const run of Array.from(paragraph.children)) {
       if (run.localName !== 'r') continue
@@ -261,6 +552,431 @@ function applyTextStyle(doc: Document, txBody: Element, style: PptxTextStyle): v
       }
     }
   }
+}
+
+function normalizeTextBoxGeometry(
+  box: PptxTextBoxGeometry | undefined,
+): PptxTextBoxGeometry | null {
+  if (!box) return null
+  const values = [box.x, box.y, box.w, box.h]
+  if (!values.every((value) => Number.isFinite(value))) return null
+  const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
+  return {
+    x: Math.round(clamp(box.x, 0, 1) * 10000) / 10000,
+    y: Math.round(clamp(box.y, 0, 1) * 10000) / 10000,
+    w: Math.round(clamp(box.w, 0.01, 1) * 10000) / 10000,
+    h: Math.round(clamp(box.h, 0.01, 1) * 10000) / 10000,
+  }
+}
+
+/** 把相对比例的位置与尺寸写到形状的 `<a:xfrm>`，保留旋转/翻转等原有属性。 */
+function applyTextBoxGeometry(
+  doc: Document,
+  sp: Element,
+  box: PptxTextBoxGeometry,
+  cx: number,
+  cy: number,
+): PptxPatchReason | null {
+  const normalized = normalizeTextBoxGeometry(box)
+  if (!normalized) return 'xml-failed'
+  const spPr = directChildren(sp, 'spPr')[0]
+  if (!spPr) return 'xml-failed'
+  let xfrm = directChildren(spPr, 'xfrm')[0]
+  if (!xfrm) {
+    xfrm = doc.createElementNS(A_NS, 'a:xfrm')
+    spPr.insertBefore(xfrm, spPr.firstChild)
+  }
+  let off = directChildren(xfrm, 'off')[0]
+  if (!off) {
+    off = doc.createElementNS(A_NS, 'a:off')
+    xfrm.insertBefore(off, xfrm.firstChild)
+  }
+  let ext = directChildren(xfrm, 'ext')[0]
+  if (!ext) {
+    ext = doc.createElementNS(A_NS, 'a:ext')
+    xfrm.appendChild(ext)
+  }
+  off.setAttribute('x', String(Math.round(normalized.x * cx)))
+  off.setAttribute('y', String(Math.round(normalized.y * cy)))
+  ext.setAttribute('cx', String(Math.max(1, Math.round(normalized.w * cx))))
+  ext.setAttribute('cy', String(Math.max(1, Math.round(normalized.h * cy))))
+  return null
+}
+
+const IMAGE_REL_TYPE = OFFICE_IMAGE_REL_TYPE
+
+type ParsedPptxImage = ParsedOfficeImage
+const parsePptxImageDataUrl = parseOfficeImageDataUrl
+
+function imageBoxFromAspect(imageAspect: number, cx: number, cy: number): PptxTextBoxGeometry {
+  const slideAspect = cx > 0 && cy > 0 ? cx / cy : 16 / 9
+  let w = 0.5
+  let h = 0.5
+  if (imageAspect > slideAspect) h = (w * slideAspect) / imageAspect
+  else w = (h * imageAspect) / slideAspect
+  return {
+    x: Math.round((0.5 - w / 2) * 10000) / 10000,
+    y: Math.round((0.5 - h / 2) * 10000) / 10000,
+    w: Math.round(w * 10000) / 10000,
+    h: Math.round(h * 10000) / 10000,
+  }
+}
+
+/** 按图片真实宽高比在幻灯片中部给出默认位置与尺寸，供编辑面板预填。 */
+export function defaultPptxImageBox(
+  dataUrl: string,
+  cx = 12192000,
+  cy = 6858000,
+): PptxTextBoxGeometry {
+  const parsed = parsePptxImageDataUrl(dataUrl)
+  const aspect = parsed && parsed.height > 0 ? parsed.width / parsed.height : 1
+  return imageBoxFromAspect(aspect, cx, cy)
+}
+
+function storeImageAsset(zip: JSZip, state: PptxImageWriteState, image: ParsedPptxImage): string {
+  let path = ''
+  do {
+    path = `ppt/media/image${state.nextMediaNumber++}.${image.ext}`
+  } while (zip.file(path))
+  zip.file(path, image.bytes)
+  state.defaults.set(image.ext, image.mime)
+  return path
+}
+
+function addImageRelationship(
+  raw: string | undefined,
+  mediaPath: string,
+): { rels: string; rid: string } | null {
+  const fallback = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${REL_NS}"/>`
+  const source = raw ?? fallback
+  const doc = parseXml(source)
+  if (!doc) return null
+  const root = doc.documentElement
+  const usedRids = new Set<string>()
+  let maxRid = 0
+  for (const rel of descendants(root, 'Relationship')) {
+    const id = rel.getAttribute('Id') ?? ''
+    if (id) usedRids.add(id)
+    const numeric = /^rId(\d+)$/.exec(id)
+    if (numeric?.[1]) maxRid = Math.max(maxRid, Number(numeric[1]))
+  }
+  let nextRid = maxRid + 1
+  while (usedRids.has(`rId${nextRid}`)) nextRid += 1
+  const rid = `rId${nextRid}`
+  const rel = doc.createElementNS(REL_NS, 'Relationship')
+  rel.setAttribute('Id', rid)
+  rel.setAttribute('Type', IMAGE_REL_TYPE)
+  rel.setAttribute('Target', relativePartTarget('ppt/slides', mediaPath))
+  root.appendChild(rel)
+  return { rels: serializeXml(doc, source), rid }
+}
+
+function normalizeImageRotation(value: number | undefined): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return 0
+  return Math.round(Math.min(360, Math.max(-360, value)) * 100) / 100
+}
+
+function normalizeImageCrop(crop: PptxImageCrop | undefined): PptxImageCrop {
+  const side = (value: number | undefined): number => {
+    if (typeof value !== 'number' || !Number.isFinite(value)) return 0
+    return Math.round(Math.min(0.98, Math.max(0, value)) * 10000) / 10000
+  }
+  const left = side(crop?.left)
+  const top = side(crop?.top)
+  let right = side(crop?.right)
+  let bottom = side(crop?.bottom)
+  if (left + right > 0.98) right = Math.round((0.98 - left) * 10000) / 10000
+  if (top + bottom > 0.98) bottom = Math.round((0.98 - top) * 10000) / 10000
+  return { left, top, right, bottom }
+}
+
+function imageCropIsEmpty(crop: PptxImageCrop): boolean {
+  return crop.left === 0 && crop.top === 0 && crop.right === 0 && crop.bottom === 0
+}
+
+function setPictureRotation(doc: Document, pic: Element, rotation: number): PptxPatchReason | null {
+  const spPr = directChildren(pic, 'spPr')[0]
+  if (!spPr) return 'xml-failed'
+  let xfrm = directChildren(spPr, 'xfrm')[0]
+  if (!xfrm) {
+    xfrm = doc.createElementNS(A_NS, 'a:xfrm')
+    spPr.insertBefore(xfrm, spPr.firstChild)
+  }
+  const normalized = normalizeImageRotation(rotation)
+  if (normalized === 0) xfrm.removeAttribute('rot')
+  else xfrm.setAttribute('rot', String(Math.round(normalized * 60000)))
+  return null
+}
+
+function setPictureCrop(doc: Document, pic: Element, crop: PptxImageCrop): PptxPatchReason | null {
+  const blipFill = directChildren(pic, 'blipFill')[0]
+  if (!blipFill) return 'xml-failed'
+  let rect = directChildren(blipFill, 'srcRect')[0]
+  const normalized = normalizeImageCrop(crop)
+  if (imageCropIsEmpty(normalized)) {
+    if (rect) blipFill.removeChild(rect)
+    return null
+  }
+  if (!rect) {
+    rect = doc.createElementNS(A_NS, 'a:srcRect')
+    const blip = directChildren(blipFill, 'blip')[0]
+    if (blip?.nextSibling) blipFill.insertBefore(rect, blip.nextSibling)
+    else blipFill.appendChild(rect)
+  }
+  rect.setAttribute('l', String(Math.round(normalized.left * 100000)))
+  rect.setAttribute('t', String(Math.round(normalized.top * 100000)))
+  rect.setAttribute('r', String(Math.round(normalized.right * 100000)))
+  rect.setAttribute('b', String(Math.round(normalized.bottom * 100000)))
+  return null
+}
+
+interface PptxImageWriteState {
+  nextMediaNumber: number
+  readonly defaults: Map<string, string>
+}
+
+interface PptxResolvedAddedImage {
+  readonly rid: string
+  readonly name?: string
+  readonly box: PptxTextBoxGeometry
+  readonly rotation: number
+  readonly crop: PptxImageCrop
+}
+
+interface PptxSlideImageOps {
+  readonly replacements: ReadonlyMap<number, string>
+  readonly deletedSources: ReadonlySet<number>
+  readonly boxEdits: readonly PptxSlideImageBoxEdit[]
+  readonly layerMoves?: readonly PptxSlideLayerMove[]
+  readonly added: readonly PptxResolvedAddedImage[]
+}
+
+interface PptxSlideImageSpec {
+  readonly imageEdits?: readonly PptxSlideImageEdit[]
+  readonly imageBoxEdits?: readonly PptxSlideImageBoxEdit[]
+  readonly imageLayerMoves?: readonly PptxSlideLayerMove[]
+  readonly deletedImageSources?: readonly number[]
+  readonly addedImages?: readonly PptxNewImage[]
+}
+
+function prepareSlideImages(
+  zip: JSZip,
+  state: PptxImageWriteState,
+  rawRels: string | undefined,
+  spec: PptxSlideImageSpec,
+  cx: number,
+  cy: number,
+):
+  | { readonly ops: PptxSlideImageOps; readonly rels?: string; readonly count: number }
+  | { readonly error: PptxPatchReason } {
+  const imageEdits = spec.imageEdits ?? []
+  const addedImages = spec.addedImages ?? []
+  const deleted = spec.deletedImageSources ?? []
+  const boxEdits = spec.imageBoxEdits ?? []
+  const layerMoves = spec.imageLayerMoves ?? []
+  const count =
+    imageEdits.length + addedImages.length + deleted.length + boxEdits.length + layerMoves.length
+  let rels = rawRels
+  let relsChanged = false
+  const replacements = new Map<number, string>()
+  const added: PptxResolvedAddedImage[] = []
+  for (const edit of imageEdits) {
+    const parsed = parsePptxImageDataUrl(edit.dataUrl)
+    if (!parsed) return { error: 'image-invalid' }
+    const mediaPath = storeImageAsset(zip, state, parsed)
+    const relation = addImageRelationship(rels, mediaPath)
+    if (!relation) return { error: 'xml-failed' }
+    rels = relation.rels
+    relsChanged = true
+    replacements.set(edit.sourceIndex, relation.rid)
+  }
+  for (const item of addedImages) {
+    const parsed = parsePptxImageDataUrl(item.dataUrl)
+    if (!parsed) return { error: 'image-invalid' }
+    const mediaPath = storeImageAsset(zip, state, parsed)
+    const relation = addImageRelationship(rels, mediaPath)
+    if (!relation) return { error: 'xml-failed' }
+    rels = relation.rels
+    relsChanged = true
+    const box =
+      normalizeTextBoxGeometry(item.box) ?? imageBoxFromAspect(parsed.width / parsed.height, cx, cy)
+    added.push({
+      rid: relation.rid,
+      name: item.name,
+      box,
+      rotation: normalizeImageRotation(item.rotation),
+      crop: normalizeImageCrop(item.crop),
+    })
+  }
+  return {
+    ops: {
+      replacements,
+      deletedSources: new Set(deleted),
+      boxEdits,
+      ...(layerMoves.length > 0 ? { layerMoves } : {}),
+      added,
+    },
+    ...(relsChanged ? { rels } : {}),
+    count,
+  }
+}
+
+function nextImageName(existing: ReadonlySet<string>): string {
+  let ordinal = 1
+  while (existing.has(`图片 ${ordinal}`)) ordinal += 1
+  return `图片 ${ordinal}`
+}
+
+function buildPictureElement(
+  doc: Document,
+  id: number,
+  name: string,
+  rid: string,
+  box: PptxTextBoxGeometry,
+  cx: number,
+  cy: number,
+  rotation = 0,
+  crop?: PptxImageCrop,
+): Element {
+  const normalized = normalizeTextBoxGeometry(box) ?? { x: 0.25, y: 0.25, w: 0.5, h: 0.5 }
+  const el = (ns: string, tag: string): Element => doc.createElementNS(ns, tag)
+  const pic = el(P_NS, 'p:pic')
+  const nvPicPr = el(P_NS, 'p:nvPicPr')
+  const cNvPr = el(P_NS, 'p:cNvPr')
+  cNvPr.setAttribute('id', String(id))
+  cNvPr.setAttribute('name', name)
+  const cNvPicPr = el(P_NS, 'p:cNvPicPr')
+  const picLocks = el(A_NS, 'a:picLocks')
+  picLocks.setAttribute('noChangeAspect', '1')
+  cNvPicPr.appendChild(picLocks)
+  nvPicPr.appendChild(cNvPr)
+  nvPicPr.appendChild(cNvPicPr)
+  nvPicPr.appendChild(el(P_NS, 'p:nvPr'))
+  const blipFill = el(P_NS, 'p:blipFill')
+  const blip = el(A_NS, 'a:blip')
+  blip.setAttributeNS(R_NS, 'r:embed', rid)
+  const normalizedCrop = normalizeImageCrop(crop)
+  if (!imageCropIsEmpty(normalizedCrop)) {
+    const srcRect = el(A_NS, 'a:srcRect')
+    srcRect.setAttribute('l', String(Math.round(normalizedCrop.left * 100000)))
+    srcRect.setAttribute('t', String(Math.round(normalizedCrop.top * 100000)))
+    srcRect.setAttribute('r', String(Math.round(normalizedCrop.right * 100000)))
+    srcRect.setAttribute('b', String(Math.round(normalizedCrop.bottom * 100000)))
+    blipFill.appendChild(blip)
+    blipFill.appendChild(srcRect)
+  } else {
+    blipFill.appendChild(blip)
+  }
+  const stretch = el(A_NS, 'a:stretch')
+  stretch.appendChild(el(A_NS, 'a:fillRect'))
+  blipFill.appendChild(stretch)
+  const spPr = el(P_NS, 'p:spPr')
+  const xfrm = el(A_NS, 'a:xfrm')
+  const normalizedRotation = normalizeImageRotation(rotation)
+  if (normalizedRotation !== 0) {
+    xfrm.setAttribute('rot', String(Math.round(normalizedRotation * 60000)))
+  }
+  const off = el(A_NS, 'a:off')
+  off.setAttribute('x', String(Math.round(normalized.x * cx)))
+  off.setAttribute('y', String(Math.round(normalized.y * cy)))
+  const ext = el(A_NS, 'a:ext')
+  ext.setAttribute('cx', String(Math.max(1, Math.round(normalized.w * cx))))
+  ext.setAttribute('cy', String(Math.max(1, Math.round(normalized.h * cy))))
+  xfrm.appendChild(off)
+  xfrm.appendChild(ext)
+  const prstGeom = el(A_NS, 'a:prstGeom')
+  prstGeom.setAttribute('prst', 'rect')
+  prstGeom.appendChild(el(A_NS, 'a:avLst'))
+  spPr.appendChild(xfrm)
+  spPr.appendChild(prstGeom)
+  pic.appendChild(nvPicPr)
+  pic.appendChild(blipFill)
+  pic.appendChild(spPr)
+  return pic
+}
+
+function applySlideImageOps(
+  doc: Document,
+  ops: PptxSlideImageOps,
+  cx: number,
+  cy: number,
+): PptxPatchReason | null {
+  const pics = descendants(doc.documentElement, 'pic')
+  const toRemove: Element[] = []
+  for (const sourceIndex of ops.deletedSources) {
+    const pic = pics[sourceIndex]
+    if (!pic) return 'image-missing'
+    if (ops.replacements.has(sourceIndex)) return 'image-missing'
+    if (ops.boxEdits.some((edit) => edit.sourceIndex === sourceIndex)) return 'image-missing'
+    if (ops.layerMoves?.some((move) => move.sourceIndex === sourceIndex)) return 'image-missing'
+    toRemove.push(pic)
+  }
+  if (ops.layerMoves && ops.layerMoves.length > 0) {
+    for (const move of ops.layerMoves) {
+      if (!pics[move.sourceIndex]) return 'image-missing'
+    }
+  }
+  for (const [sourceIndex, rid] of ops.replacements) {
+    const pic = pics[sourceIndex]
+    if (!pic) return 'image-missing'
+    const blip = descendants(pic, 'blip')[0]
+    if (!blip) return 'image-missing'
+    blip.setAttributeNS(R_NS, 'r:embed', rid)
+  }
+  for (const edit of ops.boxEdits) {
+    const pic = pics[edit.sourceIndex]
+    if (!pic) return 'image-missing'
+    if (edit.box) {
+      const error = applyTextBoxGeometry(doc, pic, edit.box, cx, cy)
+      if (error) return error
+    }
+    if (edit.rotation !== undefined) {
+      const error = setPictureRotation(doc, pic, edit.rotation)
+      if (error) return error
+    }
+    if (edit.crop !== undefined) {
+      const error = setPictureCrop(doc, pic, edit.crop)
+      if (error) return error
+    }
+  }
+  if (ops.layerMoves && ops.layerMoves.length > 0) {
+    const layerError = moveElementLayer(doc, pics, ops.layerMoves)
+    if (layerError) return layerError
+  }
+  if (ops.added.length > 0) {
+    const spTree = descendants(doc.documentElement, 'spTree')[0]
+    if (!spTree) return 'slide-missing'
+    let maxId = 1
+    const names = new Set<string>()
+    for (const cNvPr of descendants(doc.documentElement, 'cNvPr')) {
+      const numeric = Number.parseInt(cNvPr.getAttribute('id') ?? '', 10)
+      if (Number.isFinite(numeric)) maxId = Math.max(maxId, numeric)
+      const existingName = cNvPr.getAttribute('name')
+      if (existingName) names.add(existingName)
+    }
+    const extLst = directChildren(spTree, 'extLst')[0] ?? null
+    for (const item of ops.added) {
+      const id = ++maxId
+      const requestedName = item.name?.trim()
+      const name = requestedName && !names.has(requestedName) ? requestedName : nextImageName(names)
+      names.add(name)
+      const element = buildPictureElement(
+        doc,
+        id,
+        name,
+        item.rid,
+        item.box,
+        cx,
+        cy,
+        item.rotation,
+        item.crop,
+      )
+      if (extLst) spTree.insertBefore(element, extLst)
+      else spTree.appendChild(element)
+    }
+  }
+  for (const pic of toRemove) pic.parentNode?.removeChild(pic)
+  return null
 }
 
 function shapeText(shape: PptxTextShape): string {
@@ -381,8 +1097,12 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
   const slides: PptxEditableSlide[] = deck.slides.map((slide) => {
     let textOrdinal = 0
     let tableOrdinal = 0
+    let imageOrdinal = 0
+    let shapeOrdinal = 0
     const blocks: PptxEditableTextBlock[] = []
     const tables: PptxEditableTable[] = []
+    const images: PptxEditableImage[] = []
+    const shapes: PptxEditableShape[] = []
     for (const shape of slide.shapes) {
       if (isTextShape(shape)) {
         if (typeof shape.sourceIndex !== 'number') continue
@@ -395,6 +1115,54 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
           text: shapeText(shape),
           paragraphCount: shape.paragraphs.length,
           style: blockStyle(shape),
+          box: {
+            x: Math.round(shape.x * 10000) / 10000,
+            y: Math.round(shape.y * 10000) / 10000,
+            w: Math.round(shape.w * 10000) / 10000,
+            h: Math.round(shape.h * 10000) / 10000,
+          },
+        })
+        continue
+      }
+      if (shape.kind === 'image') {
+        if (typeof shape.sourceIndex !== 'number') continue
+        imageOrdinal += 1
+        images.push({
+          id: `${slide.index}:image:${shape.sourceIndex}`,
+          slideIndex: slide.index,
+          sourceIndex: shape.sourceIndex,
+          name: shape.name?.trim() || `图片 ${imageOrdinal}`,
+          src: shape.src,
+          box: {
+            x: Math.round(shape.x * 10000) / 10000,
+            y: Math.round(shape.y * 10000) / 10000,
+            w: Math.round(shape.w * 10000) / 10000,
+            h: Math.round(shape.h * 10000) / 10000,
+          },
+          rotation: Math.round((shape.rotation ?? 0) * 100) / 100,
+          crop: normalizeImageCrop(shape.crop),
+        })
+        continue
+      }
+      if (shape.kind === 'shape') {
+        if (typeof shape.sourceIndex !== 'number') continue
+        shapeOrdinal += 1
+        shapes.push({
+          id: `${slide.index}:shape:${shapeOrdinal}`,
+          slideIndex: slide.index,
+          sourceIndex: shape.sourceIndex,
+          name: shape.name?.trim() || `形状 ${shapeOrdinal}`,
+          preset: shape.preset,
+          fill: shape.fill ?? null,
+          line: shape.line ?? null,
+          lineWidth: Math.max(1, shape.lineWidth ?? 1),
+          rotation: Math.round((shape.rotation ?? 0) * 100) / 100,
+          box: {
+            x: Math.round(shape.x * 10000) / 10000,
+            y: Math.round(shape.y * 10000) / 10000,
+            w: Math.round(shape.w * 10000) / 10000,
+            h: Math.round(shape.h * 10000) / 10000,
+          },
         })
         continue
       }
@@ -418,9 +1186,23 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
             colCount,
             name: `第 ${rowIndex + 1} 行第 ${colIndex + 1} 列`,
             text,
+            style: shape.cellStyles?.[rowIndex]?.[colIndex] ?? DEFAULT_PPTX_TABLE_CELL_STYLE,
           })
         })
       })
+      const fallbackColumnWidth = Math.max(
+        1,
+        Math.round((shape.w * deck.cx) / Math.max(1, colCount)),
+      )
+      const fallbackRowHeight = Math.max(1, Math.round((shape.h * deck.cy) / Math.max(1, rowCount)))
+      const columnWidths =
+        shape.columnWidths?.length === colCount
+          ? [...shape.columnWidths]
+          : Array.from({ length: colCount }, () => fallbackColumnWidth)
+      const rowHeights =
+        shape.rowHeights?.length === rowCount
+          ? [...shape.rowHeights]
+          : Array.from({ length: rowCount }, () => fallbackRowHeight)
       tables.push({
         id: tableId,
         slideIndex: slide.index,
@@ -428,6 +1210,9 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
         name: shape.name?.trim() || `表格 ${tableOrdinal}`,
         rowCount,
         colCount,
+        columnWidths,
+        rowHeights,
+        merges: shape.merges ? shape.merges.map((merge) => ({ ...merge })) : [],
         cells,
       })
     }
@@ -440,13 +1225,22 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
       title: firstLine || `第 ${slide.index} 张`,
       blocks,
       tables,
+      images,
+      shapes,
       notes: slide.notes,
+      background: slide.backgroundOverride ?? null,
+      effectiveBackground: slide.background,
+      transition: slide.transition ?? null,
       otherShapeCount: slide.shapes.filter(
-        (shape) => shape.kind !== 'text' && shape.kind !== 'table',
+        (shape) =>
+          shape.kind !== 'text' &&
+          shape.kind !== 'table' &&
+          shape.kind !== 'image' &&
+          shape.kind !== 'shape',
       ).length,
     }
   })
-  return { slides }
+  return { slides, cx: deck.cx, cy: deck.cy }
 }
 
 function escapeXmlText(value: string): string {
@@ -497,14 +1291,37 @@ function blankShapeXml(
   return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${escapeXmlText(name)}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${w}" cy="${h}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln></p:spPr><p:txBody><a:bodyPr wrap="square"/><a:lstStyle/>${blankParagraphsXml(text, sizePt, bold)}</p:txBody></p:sp>`
 }
 
-function blankSlideXml(cx: number, cy: number, title: string, body: string): string {
+function slideBackgroundXml(background: string | null | undefined): string {
+  const hex = tableCellHex(background)
+  if (!hex) return ''
+  return `<p:bg><p:bgPr><a:solidFill><a:srgbClr val="${hex}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>`
+}
+
+function slideTransitionXml(transition?: PptxSlideTransition | null): string {
+  if (!transition) return ''
+  const effects: readonly PptxSlideTransitionEffect[] = ['fade', 'push', 'wipe', 'cut']
+  if (!effects.includes(transition.effect)) return ''
+  const speed: PptxSlideTransitionSpeed =
+    transition.speed === 'slow' || transition.speed === 'fast' ? transition.speed : 'med'
+  const dir = transition.effect === 'push' || transition.effect === 'wipe' ? ' dir="l"' : ''
+  return `<p:transition spd="${speed}"><p:${transition.effect}${dir}/></p:transition>`
+}
+
+function blankSlideXml(
+  cx: number,
+  cy: number,
+  title: string,
+  body: string,
+  background?: string | null,
+  transition?: PptxSlideTransition | null,
+): string {
   const marginX = Math.round(cx * 0.07)
   const width = Math.round(cx * 0.86)
   const titleY = Math.round(cy * 0.08)
   const titleH = Math.round(cy * 0.18)
   const bodyY = Math.round(cy * 0.32)
   const bodyH = Math.round(cy * 0.55)
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sld xmlns:a="${A_NS}" xmlns:r="${R_NS}" xmlns:p="${P_NS}"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>${blankShapeXml(2, '标题 1', title, marginX, titleY, width, titleH, 32, true)}${blankShapeXml(3, '正文 1', body, marginX, bodyY, width, bodyH, 18, false)}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sld xmlns:a="${A_NS}" xmlns:r="${R_NS}" xmlns:p="${P_NS}"><p:cSld>${slideBackgroundXml(background)}<p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>${blankShapeXml(2, '标题 1', title, marginX, titleY, width, titleH, 32, true)}${blankShapeXml(3, '正文 1', body, marginX, bodyY, width, bodyH, 18, false)}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>${slideTransitionXml(transition)}</p:sld>`
 }
 
 function nextTextBoxName(existing: ReadonlySet<string>): string {
@@ -551,22 +1368,293 @@ function appendTextBoxes(
     if (!box) continue
     const id = ++maxId
     const requestedName = box.name?.trim()
-    const name =
-      requestedName && !names.has(requestedName)
-        ? requestedName
-        : nextTextBoxName(names)
+    const name = requestedName && !names.has(requestedName) ? requestedName : nextTextBoxName(names)
     names.add(name)
-    const y = top + index * (eachHeight + gap)
-    const raw = blankShapeXml(id, name, box.text, marginX, y, width, eachHeight, 18, false)
-    const standalone = raw.replace(
-      '<p:sp>',
-      `<p:sp xmlns:a="${A_NS}" xmlns:p="${P_NS}">`,
-    )
+    const override = normalizeTextBoxGeometry(box.box)
+    const x = override ? Math.round(override.x * cx) : marginX
+    const y = override ? Math.round(override.y * cy) : top + index * (eachHeight + gap)
+    const boxWidth = override ? Math.max(1, Math.round(override.w * cx)) : width
+    const boxHeight = override ? Math.max(1, Math.round(override.h * cy)) : eachHeight
+    const raw = blankShapeXml(id, name, box.text, x, y, boxWidth, boxHeight, 18, false)
+    const standalone = raw.replace('<p:sp>', `<p:sp xmlns:a="${A_NS}" xmlns:p="${P_NS}">`)
     const fragment = parseXml(standalone)
     if (!fragment?.documentElement) return 'xml-failed'
     const element = doc.importNode(fragment.documentElement, true)
     const txBody = directChildren(element, 'txBody')[0]
     if (txBody && box.style) applyTextStyle(doc, txBody, box.style)
+    if (extLst) spTree.insertBefore(element, extLst)
+    else spTree.appendChild(element)
+  }
+  return null
+}
+
+const SHAPE_FILL_TAGS = new Set([
+  'noFill',
+  'solidFill',
+  'gradFill',
+  'blipFill',
+  'pattFill',
+  'grpFill',
+])
+
+function normalizeShapeColor(value: string | null | undefined): string | null {
+  if (typeof value !== 'string') return null
+  const raw = value.trim().replace(/^#/, '')
+  return /^[0-9a-fA-F]{6}$/.test(raw) ? `#${raw.toUpperCase()}` : null
+}
+
+function shapeColorXml(color: string): string {
+  return color.replace(/^#/, '').toUpperCase()
+}
+
+function normalizeShapePresetValue(value: string | undefined): PptxShapePreset {
+  switch (value) {
+    case 'roundRect':
+    case 'ellipse':
+    case 'rightArrow':
+    case 'line':
+      return value
+    default:
+      return 'rect'
+  }
+}
+
+function setShapeFill(doc: Document, spPr: Element, fill: string | null): void {
+  for (const child of Array.from(spPr.children)) {
+    if (SHAPE_FILL_TAGS.has(child.localName)) spPr.removeChild(child)
+  }
+  const node = doc.createElementNS(A_NS, fill ? 'a:solidFill' : 'a:noFill')
+  if (fill) {
+    const srgb = doc.createElementNS(A_NS, 'a:srgbClr')
+    srgb.setAttribute('val', shapeColorXml(fill))
+    node.appendChild(srgb)
+  }
+  const anchor =
+    directChildren(spPr, 'prstGeom')[0] ??
+    directChildren(spPr, 'custGeom')[0] ??
+    directChildren(spPr, 'xfrm')[0]
+  if (anchor) spPr.insertBefore(node, anchor.nextSibling)
+  else spPr.insertBefore(node, spPr.firstChild)
+}
+
+function currentShapeLineColor(spPr: Element): string | null {
+  const ln = directChildren(spPr, 'ln')[0]
+  const solid = ln ? directChildren(ln, 'solidFill')[0] : undefined
+  const srgb = solid ? directChildren(solid, 'srgbClr')[0] : undefined
+  const val = srgb?.getAttribute('val')
+  if (!val || !/^[0-9a-fA-F]{6}$/.test(val)) return null
+  return `#${val.toUpperCase()}`
+}
+
+function currentShapeLineWidth(spPr: Element): number {
+  const ln = directChildren(spPr, 'ln')[0]
+  const w = Number(ln?.getAttribute('w') ?? '')
+  return Number.isFinite(w) && w > 0 ? Math.max(1, Math.round(w / 12700)) : 1
+}
+
+function setShapeLine(doc: Document, spPr: Element, line: string | null, lineWidth: number): void {
+  let ln = directChildren(spPr, 'ln')[0]
+  if (!ln) {
+    ln = doc.createElementNS(A_NS, 'a:ln')
+    const before = Array.from(spPr.children).find((el) =>
+      ['effectLst', 'effectDag', 'scene3d', 'sp3d', 'extLst'].includes(el.localName),
+    )
+    if (before) spPr.insertBefore(ln, before)
+    else spPr.appendChild(ln)
+  }
+  ln.setAttribute('w', String(Math.round(Math.max(1, Math.min(20, lineWidth)) * 12700)))
+  for (const child of Array.from(ln.children)) {
+    if (SHAPE_FILL_TAGS.has(child.localName)) ln.removeChild(child)
+  }
+  const fillNode = doc.createElementNS(A_NS, line ? 'a:solidFill' : 'a:noFill')
+  if (line) {
+    const srgb = doc.createElementNS(A_NS, 'a:srgbClr')
+    srgb.setAttribute('val', shapeColorXml(line))
+    fillNode.appendChild(srgb)
+  }
+  ln.insertBefore(fillNode, ln.firstChild)
+}
+
+function setShapeTransform(
+  doc: Document,
+  spPr: Element,
+  box: PptxTextBoxGeometry | undefined,
+  rotation: number | undefined,
+  cx: number,
+  cy: number,
+): PptxPatchReason | null {
+  if (!box && rotation === undefined) return null
+  let xfrm = directChildren(spPr, 'xfrm')[0]
+  if (!xfrm) {
+    xfrm = doc.createElementNS(A_NS, 'a:xfrm')
+    spPr.insertBefore(xfrm, spPr.firstChild)
+  }
+  if (box) {
+    const normalized = normalizeTextBoxGeometry(box)
+    if (!normalized) return 'xml-failed'
+    let off = directChildren(xfrm, 'off')[0]
+    if (!off) {
+      off = doc.createElementNS(A_NS, 'a:off')
+      xfrm.insertBefore(off, xfrm.firstChild)
+    }
+    let ext = directChildren(xfrm, 'ext')[0]
+    if (!ext) {
+      ext = doc.createElementNS(A_NS, 'a:ext')
+      xfrm.insertBefore(ext, off.nextSibling)
+    }
+    off.setAttribute('x', String(Math.round(normalized.x * cx)))
+    off.setAttribute('y', String(Math.round(normalized.y * cy)))
+    ext.setAttribute('cx', String(Math.max(1, Math.round(normalized.w * cx))))
+    ext.setAttribute('cy', String(Math.max(1, Math.round(normalized.h * cy))))
+  }
+  if (rotation !== undefined) {
+    if (!Number.isFinite(rotation)) return 'xml-failed'
+    const rounded = Math.round(Math.max(-360, Math.min(360, rotation)) * 60000)
+    if (rounded === 0) xfrm.removeAttribute('rot')
+    else xfrm.setAttribute('rot', String(rounded))
+  }
+  return null
+}
+
+function setShapePreset(doc: Document, spPr: Element, preset: PptxShapePreset): void {
+  let geom = directChildren(spPr, 'prstGeom')[0]
+  if (!geom) {
+    geom = doc.createElementNS(A_NS, 'a:prstGeom')
+    const avLst = doc.createElementNS(A_NS, 'a:avLst')
+    geom.appendChild(avLst)
+    const xfrm = directChildren(spPr, 'xfrm')[0]
+    if (xfrm) spPr.insertBefore(geom, xfrm.nextSibling)
+    else spPr.insertBefore(geom, spPr.firstChild)
+  }
+  geom.setAttribute('prst', preset)
+}
+
+function applyBasicShapeEdits(
+  doc: Document,
+  spElements: readonly Element[],
+  edits: readonly PptxSlideShapeEdit[] | undefined,
+  cx: number,
+  cy: number,
+): PptxPatchReason | null {
+  if (!edits || edits.length === 0) return null
+  for (const edit of edits) {
+    const sp = spElements[edit.sourceIndex]
+    if (!sp || directChildren(sp, 'txBody')[0]) return 'slide-missing'
+    let spPr = directChildren(sp, 'spPr')[0]
+    if (!spPr) {
+      spPr = doc.createElementNS(P_NS, 'p:spPr')
+      const nvSpPr = directChildren(sp, 'nvSpPr')[0]
+      if (nvSpPr?.nextSibling) sp.insertBefore(spPr, nvSpPr.nextSibling)
+      else sp.appendChild(spPr)
+    }
+    if (edit.preset !== undefined) setShapePreset(doc, spPr, normalizeShapePresetValue(edit.preset))
+    if (edit.fill !== undefined) setShapeFill(doc, spPr, normalizeShapeColor(edit.fill))
+    if (edit.line !== undefined || edit.lineWidth !== undefined) {
+      const lineColor =
+        edit.line !== undefined ? normalizeShapeColor(edit.line) : currentShapeLineColor(spPr)
+      const lineWidth = edit.lineWidth ?? currentShapeLineWidth(spPr)
+      setShapeLine(doc, spPr, lineColor, lineWidth)
+    }
+    const transformError = setShapeTransform(doc, spPr, edit.box, edit.rotation, cx, cy)
+    if (transformError) return transformError
+  }
+  return null
+}
+
+function moveElementLayer(
+  doc: Document,
+  elements: readonly Element[],
+  moves: readonly PptxSlideLayerMove[],
+): PptxPatchReason | null {
+  const spTree = descendants(doc.documentElement, 'spTree')[0]
+  if (!spTree) return 'slide-missing'
+  for (const move of moves) {
+    const element = elements[move.sourceIndex]
+    if (!element) return 'slide-missing'
+    if (move.to === 'front') {
+      const extLst = directChildren(spTree, 'extLst')[0]
+      if (extLst) spTree.insertBefore(element, extLst)
+      else spTree.appendChild(element)
+    } else {
+      const firstShape = Array.from(spTree.children).find(
+        (el) =>
+          el.localName !== 'nvGrpSpPr' && el.localName !== 'grpSpPr' && el.localName !== 'extLst',
+      )
+      if (firstShape && firstShape !== element) spTree.insertBefore(element, firstShape)
+    }
+  }
+  return null
+}
+
+function applyShapeLayerMoves(
+  doc: Document,
+  spElements: readonly Element[],
+  moves: readonly PptxSlideLayerMove[] | undefined,
+): PptxPatchReason | null {
+  if (!moves || moves.length === 0) return null
+  for (const move of moves) {
+    const sp = spElements[move.sourceIndex]
+    if (!sp || directChildren(sp, 'txBody')[0]) return 'slide-missing'
+  }
+  return moveElementLayer(doc, spElements, moves)
+}
+
+function appendBasicShapes(
+  doc: Document,
+  shapes: readonly PptxNewShape[] | undefined,
+  cx: number,
+  cy: number,
+): PptxPatchReason | null {
+  if (!shapes || shapes.length === 0) return null
+  const spTree = descendants(doc.documentElement, 'spTree')[0]
+  if (!spTree) return 'slide-missing'
+  let maxId = 1
+  const names = new Set<string>()
+  for (const cNvPr of descendants(doc.documentElement, 'cNvPr')) {
+    const numeric = Number.parseInt(cNvPr.getAttribute('id') ?? '', 10)
+    if (Number.isFinite(numeric)) maxId = Math.max(maxId, numeric)
+    const name = cNvPr.getAttribute('name')
+    if (name) names.add(name)
+  }
+  const extLst = directChildren(spTree, 'extLst')[0] ?? null
+  for (let index = 0; index < shapes.length; index += 1) {
+    const shape = shapes[index]
+    if (!shape) continue
+    const id = ++maxId
+    let ordinal = 1
+    while (names.has(`形状 ${ordinal}`)) ordinal += 1
+    const requestedName = shape.name?.trim()
+    const name = requestedName && !names.has(requestedName) ? requestedName : `形状 ${ordinal}`
+    names.add(name)
+    const override = normalizeTextBoxGeometry(shape.box)
+    const x = override ? Math.round(override.x * cx) : Math.round(cx * (0.32 + index * 0.03))
+    const y = override ? Math.round(override.y * cy) : Math.round(cy * (0.3 + index * 0.05))
+    const width = override ? Math.max(1, Math.round(override.w * cx)) : Math.round(cx * 0.28)
+    const height = override ? Math.max(1, Math.round(override.h * cy)) : Math.round(cy * 0.18)
+    const preset = normalizeShapePresetValue(shape.preset)
+    const fill =
+      preset === 'line'
+        ? null
+        : shape.fill === undefined
+          ? '#E5E7EB'
+          : normalizeShapeColor(shape.fill)
+    const line = shape.line === undefined ? '#4B5563' : normalizeShapeColor(shape.line)
+    const lineWidth = Math.max(1, Math.min(20, shape.lineWidth ?? 1))
+    const rotation = Number.isFinite(shape.rotation ?? 0)
+      ? Math.max(-360, Math.min(360, shape.rotation ?? 0))
+      : 0
+    const rotAttr = rotation ? ` rot="${Math.round(rotation * 60000)}"` : ''
+    const fillXml = fill
+      ? `<a:solidFill><a:srgbClr val="${shapeColorXml(fill)}"/></a:solidFill>`
+      : '<a:noFill/>'
+    const lineXml = line
+      ? `<a:ln w="${Math.round(lineWidth * 12700)}"><a:solidFill><a:srgbClr val="${shapeColorXml(line)}"/></a:solidFill></a:ln>`
+      : '<a:ln><a:noFill/></a:ln>'
+    const raw = `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${escapeXmlText(name)}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm${rotAttr}><a:off x="${x}" y="${y}"/><a:ext cx="${width}" cy="${height}"/></a:xfrm><a:prstGeom prst="${preset}"><a:avLst/></a:prstGeom>${fillXml}${lineXml}</p:spPr></p:sp>`
+    const standalone = raw.replace('<p:sp>', `<p:sp xmlns:a="${A_NS}" xmlns:p="${P_NS}">`)
+    const fragment = parseXml(standalone)
+    if (!fragment?.documentElement) return 'xml-failed'
+    const element = doc.importNode(fragment.documentElement, true)
     if (extLst) spTree.insertBefore(element, extLst)
     else spTree.appendChild(element)
   }
@@ -581,9 +1669,18 @@ function buildBlankSlideXml(
   titleStyle?: PptxTextStyle,
   bodyStyle?: PptxTextStyle,
   extraTextBoxes?: readonly PptxNewTextBox[],
+  extraShapes?: readonly PptxNewShape[],
+  background?: string | null,
+  transition?: PptxSlideTransition | null,
 ): string | null {
-  const xml = blankSlideXml(cx, cy, title, body)
-  if (!titleStyle && !bodyStyle && (!extraTextBoxes || extraTextBoxes.length === 0)) return xml
+  const xml = blankSlideXml(cx, cy, title, body, background, transition)
+  if (
+    !titleStyle &&
+    !bodyStyle &&
+    (!extraTextBoxes || extraTextBoxes.length === 0) &&
+    (!extraShapes || extraShapes.length === 0)
+  )
+    return xml
   const doc = parseXml(xml)
   if (!doc) return null
   const spElements = descendants(doc.documentElement, 'sp')
@@ -598,21 +1695,467 @@ function buildBlankSlideXml(
   applyOn(1, bodyStyle)
   const appendError = appendTextBoxes(doc, extraTextBoxes, cx, cy)
   if (appendError) return null
+  const shapesError = appendBasicShapes(doc, extraShapes, cx, cy)
+  if (shapesError) return null
   return serializeXml(doc, xml)
 }
 
 type PptxExistingSlidePlan = Extract<PptxDeckSlide, { kind: 'keep' | 'copy' }>
+
+function blankTableCellClone(tc: Element, doc: Document): void {
+  for (const attr of ['gridSpan', 'rowSpan', 'hMerge', 'vMerge']) tc.removeAttribute(attr)
+  const txBody = directChildren(tc, 'txBody')[0]
+  if (!txBody) return
+  const paragraphs = directChildren(txBody, 'p')
+  const template = paragraphs[0]?.cloneNode(true) as Element | undefined
+  for (const paragraph of paragraphs) txBody.removeChild(paragraph)
+  const blank = template ?? doc.createElementNS(A_NS, 'a:p')
+  for (const child of Array.from(blank.children)) {
+    if (child.localName === 'r' || child.localName === 'fld' || child.localName === 'br') {
+      blank.removeChild(child)
+    }
+  }
+  txBody.appendChild(blank)
+}
+
+function adjustTableFrameExt(frame: Element, axis: 'cx' | 'cy', delta: number): void {
+  if (!Number.isFinite(delta) || delta === 0) return
+  const xfrm = directChildren(frame, 'xfrm')[0]
+  const ext = xfrm ? directChildren(xfrm, 'ext')[0] : undefined
+  if (!ext) return
+  const current = Number(ext.getAttribute(axis)) || 0
+  ext.setAttribute(axis, String(Math.max(0, Math.round(current + delta))))
+}
+
+function tableCellHex(value: string | null | undefined): string | null {
+  return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value)
+    ? value.slice(1).toUpperCase()
+    : null
+}
+
+const TABLE_CELL_FILL_ANCHOR_NAMES = new Set([
+  'lnL',
+  'lnR',
+  'lnT',
+  'lnB',
+  'lnTlToBr',
+  'lnBlToTr',
+  'cell3D',
+])
+
+function tableCellFillAnchor(tcPr: Element): Element | null {
+  for (const child of Array.from(tcPr.children)) {
+    if (!TABLE_CELL_FILL_ANCHOR_NAMES.has(child.localName)) return child
+  }
+  return null
+}
+
+function setTableCellFill(doc: Document, tc: Element, fill: string | null): void {
+  let tcPr = directChildren(tc, 'tcPr')[0]
+  if (!tcPr) {
+    tcPr = doc.createElementNS(A_NS, 'a:tcPr')
+    tc.appendChild(tcPr)
+  }
+  for (const child of Array.from(tcPr.children)) {
+    if (child.localName === 'solidFill' || child.localName === 'noFill') {
+      tcPr.removeChild(child)
+    }
+  }
+  const anchor = tableCellFillAnchor(tcPr)
+  const hex = tableCellHex(fill)
+  if (hex) {
+    const solid = doc.createElementNS(A_NS, 'a:solidFill')
+    const clr = doc.createElementNS(A_NS, 'a:srgbClr')
+    clr.setAttribute('val', hex)
+    solid.appendChild(clr)
+    tcPr.insertBefore(solid, anchor)
+  } else {
+    tcPr.insertBefore(doc.createElementNS(A_NS, 'a:noFill'), anchor)
+  }
+}
+
+function setTableCellBorders(doc: Document, tc: Element, style: PptxTableCellStyle): void {
+  if (typeof style.borderWidthPt !== 'number' && style.borderWidthPt !== null) return
+  let tcPr = directChildren(tc, 'tcPr')[0]
+  if (!tcPr) {
+    tcPr = doc.createElementNS(A_NS, 'a:tcPr')
+    tc.appendChild(tcPr)
+  }
+  const lineNames = ['lnL', 'lnR', 'lnT', 'lnB']
+  for (const child of Array.from(tcPr.children)) {
+    if (lineNames.includes(child.localName)) tcPr.removeChild(child)
+  }
+  const width = style.borderWidthPt
+  if (width === null) return
+  const anchor = tableCellFillAnchor(tcPr)
+  const widthEmu = width <= 0 ? 0 : Math.round(Math.max(0.25, Math.min(20, width)) * 12700)
+  const colorHex = tableCellHex(style.borderColor) ?? '94A3B8'
+  for (const name of lineNames) {
+    const line = doc.createElementNS(A_NS, `a:${name}`)
+    line.setAttribute('w', String(widthEmu))
+    if (widthEmu === 0) {
+      line.appendChild(doc.createElementNS(A_NS, 'a:noFill'))
+    } else {
+      const solid = doc.createElementNS(A_NS, 'a:solidFill')
+      const clr = doc.createElementNS(A_NS, 'a:srgbClr')
+      clr.setAttribute('val', colorHex)
+      solid.appendChild(clr)
+      line.appendChild(solid)
+    }
+    tcPr.insertBefore(line, anchor)
+  }
+}
+
+function applyCellRunStyle(
+  doc: Document,
+  rPr: Element,
+  style: PptxTableCellStyle,
+  fontSize: number | null,
+  colorHex: string | null,
+): void {
+  rPr.setAttribute('b', style.bold ? '1' : '0')
+  rPr.setAttribute('i', style.italic ? '1' : '0')
+  rPr.setAttribute('u', style.underline ? 'sng' : 'none')
+  if (fontSize !== null) rPr.setAttribute('sz', String(Math.round(fontSize * 100)))
+  if (colorHex) {
+    for (const child of Array.from(rPr.children)) {
+      if (child.localName === 'solidFill') rPr.removeChild(child)
+    }
+    const solid = doc.createElementNS(A_NS, 'a:solidFill')
+    const clr = doc.createElementNS(A_NS, 'a:srgbClr')
+    clr.setAttribute('val', colorHex)
+    solid.appendChild(clr)
+    rPr.insertBefore(solid, rPr.firstChild)
+  }
+}
+
+function applyTableCellStyle(doc: Document, tc: Element, style: PptxTableCellStyle): void {
+  setTableCellFill(doc, tc, style.fill)
+  setTableCellBorders(doc, tc, style)
+  const txBody = directChildren(tc, 'txBody')[0]
+  if (!txBody) return
+  const alignRaw =
+    style.align === 'center'
+      ? 'ctr'
+      : style.align === 'right'
+        ? 'r'
+        : style.align === 'justify'
+          ? 'just'
+          : 'l'
+  const fontSize =
+    typeof style.fontSizePt === 'number' && Number.isFinite(style.fontSizePt)
+      ? Math.max(1, Math.min(400, style.fontSizePt))
+      : null
+  const colorHex = tableCellHex(style.color)
+  for (const paragraph of directChildren(txBody, 'p')) {
+    let pPr = directChildren(paragraph, 'pPr')[0]
+    if (!pPr) {
+      pPr = doc.createElementNS(A_NS, 'a:pPr')
+      paragraph.insertBefore(pPr, paragraph.firstChild)
+    }
+    pPr.setAttribute('algn', alignRaw)
+    const runs = Array.from(paragraph.children).filter(
+      (child) => child.localName === 'r' || child.localName === 'fld',
+    )
+    if (runs.length === 0) {
+      let end = directChildren(paragraph, 'endParaRPr')[0]
+      if (!end) {
+        end = doc.createElementNS(A_NS, 'a:endParaRPr')
+        paragraph.appendChild(end)
+      }
+      applyCellRunStyle(doc, end, style, fontSize, colorHex)
+      continue
+    }
+    for (const run of runs) {
+      let rPr = directChildren(run, 'rPr')[0]
+      if (!rPr) {
+        rPr = doc.createElementNS(A_NS, 'a:rPr')
+        run.insertBefore(rPr, run.firstChild)
+      }
+      applyCellRunStyle(doc, rPr, style, fontSize, colorHex)
+    }
+  }
+}
+
+function applyTableCellStyleEdits(
+  doc: Document,
+  frames: readonly Element[],
+  edits: readonly PptxSlideTableCellStyleEdit[] | undefined,
+): PptxPatchReason | null {
+  if (!edits || edits.length === 0) return null
+  for (const edit of edits) {
+    const frame = frames[edit.sourceIndex]
+    if (!frame) return 'table-missing'
+    const table = descendants(frame, 'tbl')[0]
+    if (!table) return 'table-missing'
+    const tr = directChildren(table, 'tr')[edit.row]
+    if (!tr) return 'cell-missing'
+    const tc = directChildren(tr, 'tc')[edit.col]
+    if (!tc) return 'cell-missing'
+    applyTableCellStyle(doc, tc, edit.style)
+  }
+  return null
+}
+
+function applyTableStructures(
+  doc: Document,
+  frames: readonly Element[],
+  structures: readonly PptxSlideTableStructureEdit[] | undefined,
+): PptxPatchReason | null {
+  if (!structures || structures.length === 0) return null
+  for (const structure of structures) {
+    const frame = frames[structure.sourceIndex]
+    if (!frame) return 'table-missing'
+    const table = descendants(frame, 'tbl')[0]
+    if (!table) return 'table-missing'
+    for (const op of structure.ops) {
+      if (!Number.isInteger(op.index) || op.index < 0) return 'cell-missing'
+      const rows = directChildren(table, 'tr')
+      const grid = directChildren(table, 'tblGrid')[0]
+      const cols = grid ? directChildren(grid, 'gridCol') : []
+      if (op.kind === 'insertRow') {
+        if (rows.length === 0 || op.index > rows.length) return 'cell-missing'
+        const templateIndex = Math.max(0, Math.min(op.index - 1, rows.length - 1))
+        const template = rows[templateIndex]
+        if (!template) return 'cell-missing'
+        const clone = template.cloneNode(true) as Element
+        for (const tc of directChildren(clone, 'tc')) blankTableCellClone(tc, doc)
+        const anchor = rows[op.index] ?? null
+        table.insertBefore(clone, anchor)
+        adjustTableFrameExt(frame, 'cy', Number(clone.getAttribute('h')) || 0)
+      } else if (op.kind === 'deleteRow') {
+        if (op.index >= rows.length) return 'cell-missing'
+        if (rows.length <= 1) return 'table-last-cell'
+        const target = rows[op.index]
+        if (!target) return 'cell-missing'
+        const height = Number(target.getAttribute('h')) || 0
+        table.removeChild(target)
+        adjustTableFrameExt(frame, 'cy', -height)
+      } else if (op.kind === 'insertCol') {
+        if (!grid || cols.length === 0 || op.index > cols.length) return 'cell-missing'
+        const templateIndex = Math.max(0, Math.min(op.index - 1, cols.length - 1))
+        const templateCol = cols[templateIndex]
+        if (!templateCol) return 'cell-missing'
+        const width = Number(templateCol.getAttribute('w')) || 0
+        const newCol = doc.createElementNS(A_NS, 'a:gridCol')
+        newCol.setAttribute('w', String(width))
+        grid.insertBefore(newCol, cols[op.index] ?? null)
+        for (const tr of rows) {
+          const tcs = directChildren(tr, 'tc')
+          if (tcs.length === 0) continue
+          const templateTc = tcs[Math.min(templateIndex, tcs.length - 1)]
+          if (!templateTc) continue
+          const clone = templateTc.cloneNode(true) as Element
+          blankTableCellClone(clone, doc)
+          tr.insertBefore(clone, tcs[op.index] ?? null)
+        }
+        adjustTableFrameExt(frame, 'cx', width)
+      } else if (op.kind === 'deleteCol') {
+        if (!grid || cols.length === 0 || op.index >= cols.length) return 'cell-missing'
+        if (cols.length <= 1) return 'table-last-cell'
+        const targetCol = cols[op.index]
+        if (!targetCol) return 'cell-missing'
+        const width = Number(targetCol.getAttribute('w')) || 0
+        grid.removeChild(targetCol)
+        for (const tr of rows) {
+          const tcs = directChildren(tr, 'tc')
+          const targetTc = tcs[op.index]
+          if (!targetTc) return 'cell-missing'
+          tr.removeChild(targetTc)
+        }
+        adjustTableFrameExt(frame, 'cx', -width)
+      } else {
+        return 'cell-missing'
+      }
+    }
+  }
+  return null
+}
+
+function applyTableMerges(
+  doc: Document,
+  frames: readonly Element[],
+  edits: readonly PptxSlideTableMergesEdit[] | undefined,
+): PptxPatchReason | null {
+  if (!edits || edits.length === 0) return null
+  for (const edit of edits) {
+    const frame = frames[edit.sourceIndex]
+    if (!frame) return 'table-missing'
+    const table = descendants(frame, 'tbl')[0]
+    if (!table) return 'table-missing'
+    const rows = directChildren(table, 'tr')
+    const rowCells = rows.map((tr) => directChildren(tr, 'tc'))
+    const rowCount = rowCells.length
+    const colCount = rowCells[0]?.length ?? 0
+    if (rowCount === 0 || colCount === 0) return 'cell-missing'
+    for (const cells of rowCells) {
+      for (const tc of cells) {
+        tc.removeAttribute('gridSpan')
+        tc.removeAttribute('rowSpan')
+        tc.removeAttribute('hMerge')
+        tc.removeAttribute('vMerge')
+      }
+    }
+    const claimed = new Set<string>()
+    for (const merge of edit.merges) {
+      if (
+        !Number.isInteger(merge.row) ||
+        !Number.isInteger(merge.col) ||
+        !Number.isInteger(merge.rowSpan) ||
+        !Number.isInteger(merge.colSpan) ||
+        merge.row < 0 ||
+        merge.col < 0 ||
+        merge.rowSpan < 1 ||
+        merge.colSpan < 1 ||
+        merge.row + merge.rowSpan > rowCount ||
+        merge.col + merge.colSpan > colCount
+      ) {
+        return 'cell-missing'
+      }
+      const origin = rowCells[merge.row]?.[merge.col]
+      if (!origin) return 'cell-missing'
+      for (let r = merge.row; r < merge.row + merge.rowSpan; r += 1) {
+        for (let c = merge.col; c < merge.col + merge.colSpan; c += 1) {
+          const key = `${r}:${c}`
+          if (claimed.has(key)) return 'cell-missing'
+          claimed.add(key)
+        }
+      }
+      if (merge.colSpan > 1) origin.setAttribute('gridSpan', String(merge.colSpan))
+      if (merge.rowSpan > 1) origin.setAttribute('rowSpan', String(merge.rowSpan))
+      for (let r = merge.row; r < merge.row + merge.rowSpan; r += 1) {
+        for (let c = merge.col; c < merge.col + merge.colSpan; c += 1) {
+          if (r === merge.row && c === merge.col) continue
+          const tc = rowCells[r]?.[c]
+          if (!tc) return 'cell-missing'
+          blankTableCellClone(tc, doc)
+          if (r > merge.row) tc.setAttribute('vMerge', '1')
+          if (c > merge.col) tc.setAttribute('hMerge', '1')
+        }
+      }
+    }
+  }
+  return null
+}
+
+function applyTableGeometryEdits(
+  frames: readonly Element[],
+  edits: readonly PptxSlideTableGeometryEdit[] | undefined,
+): PptxPatchReason | null {
+  if (!edits || edits.length === 0) return null
+  for (const edit of edits) {
+    const frame = frames[edit.sourceIndex]
+    if (!frame) return 'table-missing'
+    const table = descendants(frame, 'tbl')[0]
+    if (!table) return 'table-missing'
+    if (edit.columnWidths) {
+      const grid = directChildren(table, 'tblGrid')[0]
+      const cols = grid ? directChildren(grid, 'gridCol') : []
+      if (!grid || cols.length === 0 || edit.columnWidths.length !== cols.length) {
+        return 'cell-missing'
+      }
+      if (
+        edit.columnWidths.some(
+          (width) => !Number.isFinite(width) || width <= 0 || width > 50_000_000,
+        )
+      ) {
+        return 'cell-missing'
+      }
+      let delta = 0
+      cols.forEach((col, index) => {
+        const next = Math.round(edit.columnWidths![index]!)
+        const old = Number(col.getAttribute('w')) || 0
+        col.setAttribute('w', String(next))
+        delta += next - old
+      })
+      adjustTableFrameExt(frame, 'cx', delta)
+    }
+    if (edit.rowHeights) {
+      const rows = directChildren(table, 'tr')
+      if (rows.length === 0 || edit.rowHeights.length !== rows.length) return 'cell-missing'
+      if (
+        edit.rowHeights.some(
+          (height) => !Number.isFinite(height) || height <= 0 || height > 50_000_000,
+        )
+      ) {
+        return 'cell-missing'
+      }
+      let delta = 0
+      rows.forEach((row, index) => {
+        const next = Math.round(edit.rowHeights![index]!)
+        const old = Number(row.getAttribute('h')) || 0
+        row.setAttribute('h', String(next))
+        delta += next - old
+      })
+      adjustTableFrameExt(frame, 'cy', delta)
+    }
+  }
+  return null
+}
+
+function applySlideTransition(
+  doc: Document,
+  transition: PptxSlideTransition | null | undefined,
+): boolean {
+  if (transition === undefined) return true
+  const root = doc.documentElement
+  for (const child of Array.from(root.children)) {
+    if (child.localName === 'transition') root.removeChild(child)
+  }
+  if (transition === null) return true
+  const effects: readonly PptxSlideTransitionEffect[] = ['fade', 'push', 'wipe', 'cut']
+  if (!effects.includes(transition.effect)) return false
+  const speed: PptxSlideTransitionSpeed =
+    transition.speed === 'slow' || transition.speed === 'fast' ? transition.speed : 'med'
+  const el = doc.createElementNS(P_NS, 'p:transition')
+  el.setAttribute('spd', speed)
+  const effect = doc.createElementNS(P_NS, `p:${transition.effect}`)
+  if (transition.effect === 'push' || transition.effect === 'wipe') effect.setAttribute('dir', 'l')
+  el.appendChild(effect)
+  const anchor =
+    Array.from(root.children).find(
+      (child) => child.localName === 'timing' || child.localName === 'extLst',
+    ) ?? null
+  root.insertBefore(el, anchor)
+  return true
+}
+
+function applySlideBackground(doc: Document, background: string | null | undefined): boolean {
+  if (background === undefined) return true
+  const cSld = descendants(doc.documentElement, 'cSld')[0]
+  if (!cSld) return false
+  for (const child of Array.from(cSld.children)) {
+    if (child.localName === 'bg') cSld.removeChild(child)
+  }
+  if (background === null) return true
+  const hex = tableCellHex(background)
+  if (!hex) return false
+  const bg = doc.createElementNS(P_NS, 'p:bg')
+  const bgPr = doc.createElementNS(P_NS, 'p:bgPr')
+  const solid = doc.createElementNS(A_NS, 'a:solidFill')
+  const clr = doc.createElementNS(A_NS, 'a:srgbClr')
+  clr.setAttribute('val', hex)
+  solid.appendChild(clr)
+  bgPr.appendChild(solid)
+  bgPr.appendChild(doc.createElementNS(A_NS, 'a:effectLst'))
+  bg.appendChild(bgPr)
+  cSld.insertBefore(bg, cSld.firstChild)
+  return true
+}
 
 function applySlideEdits(
   doc: Document,
   plan: PptxExistingSlidePlan,
   cx: number,
   cy: number,
+  imageOps?: PptxSlideImageOps,
 ): PptxPatchReason | null {
+  if (!applySlideBackground(doc, plan.background)) return 'xml-failed'
+  if (!applySlideTransition(doc, plan.transition)) return 'xml-failed'
   const textEdits = plan.textEdits
   const cellEdits = plan.cellEdits
+  const spElements = descendants(doc.documentElement, 'sp')
   if (textEdits && textEdits.length > 0) {
-    const spElements = descendants(doc.documentElement, 'sp')
     for (const edit of textEdits) {
       const sp = spElements[edit.sourceIndex]
       if (!sp) return 'slide-missing'
@@ -622,8 +2165,26 @@ function applySlideEdits(
       if (edit.style) applyTextStyle(doc, txBody, edit.style)
     }
   }
+  if (plan.boxEdits && plan.boxEdits.length > 0) {
+    for (const edit of plan.boxEdits) {
+      const sp = spElements[edit.sourceIndex]
+      if (!sp || !directChildren(sp, 'txBody')[0]) return 'slide-missing'
+      const error = applyTextBoxGeometry(doc, sp, edit.box, cx, cy)
+      if (error) return error
+    }
+  }
+  const shapeEditError = applyBasicShapeEdits(doc, spElements, plan.shapeEdits, cx, cy)
+  if (shapeEditError) return shapeEditError
+  const layerError = applyShapeLayerMoves(doc, spElements, plan.shapeLayerMoves)
+  if (layerError) return layerError
+  const frames = descendants(doc.documentElement, 'graphicFrame')
+  const structureError = applyTableStructures(doc, frames, plan.tableStructures)
+  if (structureError) return structureError
+  const geometryError = applyTableGeometryEdits(frames, plan.tableGeometry)
+  if (geometryError) return geometryError
+  const mergeError = applyTableMerges(doc, frames, plan.tableMerges)
+  if (mergeError) return mergeError
   if (cellEdits && cellEdits.length > 0) {
-    const frames = descendants(doc.documentElement, 'graphicFrame')
     for (const edit of cellEdits) {
       const frame = frames[edit.sourceIndex]
       if (!frame) return 'table-missing'
@@ -638,18 +2199,32 @@ function applySlideEdits(
       rewriteParagraphTexts(doc, txBody, edit.text)
     }
   }
+  const cellStyleError = applyTableCellStyleEdits(doc, frames, plan.cellStyleEdits)
+  if (cellStyleError) return cellStyleError
+  const toRemove: Element[] = []
   if (plan.deletedTextSources && plan.deletedTextSources.length > 0) {
-    const spElements = descendants(doc.documentElement, 'sp')
-    const toRemove: Element[] = []
     for (const sourceIndex of new Set(plan.deletedTextSources)) {
       const sp = spElements[sourceIndex]
       if (!sp || !directChildren(sp, 'txBody')[0]) return 'slide-missing'
       toRemove.push(sp)
     }
-    for (const sp of toRemove) sp.parentNode?.removeChild(sp)
   }
+  if (plan.deletedShapeSources && plan.deletedShapeSources.length > 0) {
+    for (const sourceIndex of new Set(plan.deletedShapeSources)) {
+      const sp = spElements[sourceIndex]
+      if (!sp || directChildren(sp, 'txBody')[0]) return 'slide-missing'
+      toRemove.push(sp)
+    }
+  }
+  for (const sp of toRemove) sp.parentNode?.removeChild(sp)
+  const appendShapeError = appendBasicShapes(doc, plan.addedShapes, cx, cy)
+  if (appendShapeError) return appendShapeError
   const appendError = appendTextBoxes(doc, plan.addedTextBoxes, cx, cy)
   if (appendError) return appendError
+  if (imageOps) {
+    const imageError = applySlideImageOps(doc, imageOps, cx, cy)
+    if (imageError) return imageError
+  }
   return null
 }
 
@@ -698,6 +2273,115 @@ function collectNotesTargets(raw: string | undefined, target: Set<string>): void
   }
 }
 
+function notesTargetFromRels(raw: string | undefined): { path: string; relId: string } | null {
+  if (!raw) return null
+  const doc = parseXml(raw)
+  if (!doc) return null
+  for (const rel of descendants(doc.documentElement, 'Relationship')) {
+    if (!/\/notesSlide$/.test(rel.getAttribute('Type') ?? '')) continue
+    const id = rel.getAttribute('Id')
+    const target = rel.getAttribute('Target')
+    if (id && target) return { path: resolvePartPath('ppt/slides', target), relId: id }
+  }
+  return null
+}
+
+function relativePartTarget(fromDir: string, targetPath: string): string {
+  const from = fromDir.split('/').filter(Boolean)
+  const to = targetPath.split('/').filter(Boolean)
+  let common = 0
+  while (common < from.length && common < to.length && from[common] === to[common]) common += 1
+  return [...Array.from({ length: from.length - common }, () => '..'), ...to.slice(common)].join(
+    '/',
+  )
+}
+
+function addNotesRelationship(raw: string | undefined, notesPath: string): string | null {
+  const fallback = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${REL_NS}"/>`
+  const source = raw ?? fallback
+  const doc = parseXml(source)
+  if (!doc) return null
+  const root = doc.documentElement
+  const usedRids = new Set<string>()
+  let maxRid = 0
+  for (const rel of descendants(root, 'Relationship')) {
+    const id = rel.getAttribute('Id') ?? ''
+    if (id) usedRids.add(id)
+    const numeric = /^rId(\d+)$/.exec(id)
+    if (numeric?.[1]) maxRid = Math.max(maxRid, Number(numeric[1]))
+    if (/\/notesSlide$/.test(rel.getAttribute('Type') ?? '')) {
+      rel.parentNode?.removeChild(rel)
+    }
+  }
+  let nextRid = maxRid + 1
+  while (usedRids.has(`rId${nextRid}`)) nextRid += 1
+  const rel = doc.createElementNS(REL_NS, 'Relationship')
+  rel.setAttribute('Id', `rId${nextRid}`)
+  rel.setAttribute('Type', NOTES_SLIDE_REL_TYPE)
+  rel.setAttribute('Target', relativePartTarget('ppt/slides', notesPath))
+  root.appendChild(rel)
+  return serializeXml(doc, source)
+}
+
+function buildNotesSlideRelsXml(slidePath: string, masterPath: string): string {
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${REL_NS}"><Relationship Id="rId1" Type="${R_NS}/slide" Target="${escapeXmlText(relativePartTarget('ppt/notesSlides', slidePath))}"/><Relationship Id="rId2" Type="${NOTES_MASTER_REL_TYPE}" Target="${escapeXmlText(relativePartTarget('ppt/notesSlides', masterPath))}"/></Relationships>`
+}
+
+function notesBodyShapeXml(id: number, text: string): string {
+  return `<p:sp xmlns:a="${A_NS}" xmlns:p="${P_NS}"><p:nvSpPr><p:cNvPr id="${id}" name="备注占位符 ${id - 1}"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/>${blankParagraphsXml(text, 12, false)}</p:txBody></p:sp>`
+}
+
+function buildNotesSlideXml(text: string): string {
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:notes xmlns:a="${A_NS}" xmlns:r="${R_NS}" xmlns:p="${P_NS}"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>${notesBodyShapeXml(2, text)}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>`
+}
+
+function rewriteNotesXml(xml: string, text: string): string | null {
+  const doc = parseXml(xml)
+  if (!doc) return null
+  const spTree = descendants(doc.documentElement, 'spTree')[0]
+  if (!spTree) return buildNotesSlideXml(text)
+  let target: Element | null = null
+  let fallback: Element | null = null
+  for (const sp of descendants(doc.documentElement, 'sp')) {
+    const txBody = directChildren(sp, 'txBody')[0]
+    if (!txBody) continue
+    const phType = descendants(sp, 'ph')[0]?.getAttribute('type') ?? ''
+    if (['sldNum', 'hdr', 'ftr', 'dt', 'sldImg'].includes(phType)) continue
+    if (phType === 'body') {
+      target = sp
+      break
+    }
+    if (!fallback) fallback = sp
+  }
+  target ??= fallback
+  if (target) {
+    const txBody = directChildren(target, 'txBody')[0]
+    if (!txBody) return null
+    rewriteParagraphTexts(doc, txBody, text)
+    return serializeXml(doc, xml)
+  }
+  let maxId = 1
+  for (const cNvPr of descendants(doc.documentElement, 'cNvPr')) {
+    const numeric = Number.parseInt(cNvPr.getAttribute('id') ?? '', 10)
+    if (Number.isFinite(numeric)) maxId = Math.max(maxId, numeric)
+  }
+  const fragment = parseXml(notesBodyShapeXml(maxId + 1, text))
+  if (!fragment?.documentElement) return null
+  const element = doc.importNode(fragment.documentElement, true)
+  const extLst = directChildren(spTree, 'extLst')[0]
+  if (extLst) spTree.insertBefore(element, extLst)
+  else spTree.appendChild(element)
+  return serializeXml(doc, xml)
+}
+
+function buildNotesMasterXml(): string {
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:notesMaster xmlns:a="${A_NS}" xmlns:r="${R_NS}" xmlns:p="${P_NS}"><p:cSld><p:bg><p:bgRef idx="1001"><a:schemeClr val="bg1"/></p:bgRef></p:bg><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr></p:spTree></p:cSld><p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:notesStyle/></p:notesMaster>`
+}
+
+function buildNotesMasterRelsXml(themePath: string): string {
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${REL_NS}"><Relationship Id="rId1" Type="${THEME_REL_TYPE}" Target="${escapeXmlText(relativePartTarget('ppt/notesMasters', themePath))}"/></Relationships>`
+}
+
 async function patchPptxDeck(
   zip: JSZip,
   deckSlides: readonly PptxDeckSlide[],
@@ -723,18 +2407,74 @@ async function patchPptxDeck(
     if (match) maxSlideNum = Math.max(maxSlideNum, Number(match[1]))
   })
   let nextSlideNum = maxSlideNum + 1
+  let maxNotesNum = 0
+  zip.forEach((path, file) => {
+    if (file.dir) return
+    const match = /^ppt\/notesSlides\/notesSlide(\d+)\.xml$/.exec(path)
+    if (match) maxNotesNum = Math.max(maxNotesNum, Number(match[1]))
+  })
+  let nextNotesNum = maxNotesNum + 1
   const blankLayoutRels = layoutRelationshipXml(originalDeck.slides, originalRelsByIndex)
+  let maxMediaNum = 0
+  zip.forEach((path, file) => {
+    if (file.dir) return
+    const match = /^ppt\/media\/image(\d+)\./.exec(path)
+    if (match) maxMediaNum = Math.max(maxMediaNum, Number(match[1]))
+  })
+  const imageState: PptxImageWriteState = {
+    nextMediaNumber: maxMediaNum + 1,
+    defaults: new Map<string, string>(),
+  }
 
   const prepared: { path: string; xml: string; relsXml?: string }[] = []
   const outputPaths = new Set<string>()
   const keptOrder: number[] = []
   let added = 0
   let contentEdits = 0
+  let notesMasterPath: string | null = null
+  let createdNotesMasterPath = ''
+  const newNotesWrites: { path: string; xml: string }[] = []
+  const newContentOverrides = new Map<string, string>()
+
+  const ensureNotesMaster = (): string => {
+    if (notesMasterPath) return notesMasterPath
+    const existing = Object.keys(zip.files).find((path) =>
+      /^ppt\/notesMasters\/notesMaster\d+\.xml$/.test(path),
+    )
+    if (existing) {
+      notesMasterPath = existing
+      return existing
+    }
+    const path = 'ppt/notesMasters/notesMaster1.xml'
+    zip.file(path, buildNotesMasterXml())
+    const themePath =
+      Object.keys(zip.files).find((entry) => /^ppt\/theme\/theme\d+\.xml$/.test(entry)) ?? null
+    if (themePath) {
+      zip.file('ppt/notesMasters/_rels/notesMaster1.xml.rels', buildNotesMasterRelsXml(themePath))
+    }
+    notesMasterPath = path
+    createdNotesMasterPath = path
+    newContentOverrides.set(path, NOTES_MASTER_CONTENT_TYPE)
+    return path
+  }
+
+  const createNotesSlide = (slidePath: string, text: string): string | null => {
+    const masterPath = ensureNotesMaster()
+    const path = `ppt/notesSlides/notesSlide${nextNotesNum++}.xml`
+    const base = path.slice(path.lastIndexOf('/') + 1)
+    newNotesWrites.push({ path, xml: buildNotesSlideXml(text) })
+    newNotesWrites.push({
+      path: `ppt/notesSlides/_rels/${base}.rels`,
+      xml: buildNotesSlideRelsXml(slidePath, masterPath),
+    })
+    newContentOverrides.set(path, NOTES_SLIDE_CONTENT_TYPE)
+    return path
+  }
 
   for (const spec of deckSlides) {
     if (spec.kind === 'blank') {
       const path = `ppt/slides/slide${nextSlideNum++}.xml`
-      const xml = buildBlankSlideXml(
+      let xml = buildBlankSlideXml(
         originalDeck.cx,
         originalDeck.cy,
         spec.title,
@@ -742,12 +2482,47 @@ async function patchPptxDeck(
         spec.titleStyle,
         spec.bodyStyle,
         spec.extraTextBoxes,
+        spec.extraShapes,
+        spec.background,
+        spec.transition,
       )
       if (!xml) return { changed: 0, reason: 'xml-failed' }
-      prepared.push({ path, xml, relsXml: blankLayoutRels })
+      let relsXml = blankLayoutRels
+      if (spec.background && tableCellHex(spec.background)) contentEdits += 1
+      if (spec.transition) contentEdits += 1
+      if (spec.notes && spec.notes.length > 0) {
+        const notesPath = createNotesSlide(path, spec.notes)
+        if (!notesPath) return { changed: 0, reason: 'xml-failed' }
+        const nextRels = addNotesRelationship(relsXml, notesPath)
+        if (!nextRels) return { changed: 0, reason: 'xml-failed' }
+        relsXml = nextRels
+        contentEdits += 1
+      }
+      if (spec.extraImages && spec.extraImages.length > 0) {
+        const preparedImages = prepareSlideImages(
+          zip,
+          imageState,
+          relsXml,
+          { addedImages: spec.extraImages },
+          originalDeck.cx,
+          originalDeck.cy,
+        )
+        if ('error' in preparedImages) {
+          return { changed: 0, reason: preparedImages.error }
+        }
+        if (preparedImages.rels !== undefined) relsXml = preparedImages.rels
+        const doc = parseXml(xml)
+        if (!doc) return { changed: 0, reason: 'xml-failed' }
+        const error = applySlideImageOps(doc, preparedImages.ops, originalDeck.cx, originalDeck.cy)
+        if (error) return { changed: 0, reason: error }
+        xml = serializeXml(doc, xml)
+        contentEdits += preparedImages.count
+      }
+      prepared.push({ path, xml, relsXml })
       outputPaths.add(path)
       added += 1
       contentEdits += spec.extraTextBoxes?.length ?? 0
+      contentEdits += spec.extraShapes?.length ?? 0
       continue
     }
     const source = originalByIndex.get(spec.sourceIndex)
@@ -755,30 +2530,109 @@ async function patchPptxDeck(
     if (!source?.slidePath || rawXml === undefined) {
       return { changed: 0, reason: 'slide-missing' }
     }
+    const imageEditCount =
+      (spec.imageEdits?.length ?? 0) +
+      (spec.imageBoxEdits?.length ?? 0) +
+      (spec.imageLayerMoves?.length ?? 0) +
+      (spec.deletedImageSources?.length ?? 0) +
+      (spec.addedImages?.length ?? 0)
+    const shapeEditCount =
+      (spec.shapeEdits?.length ?? 0) +
+      (spec.deletedShapeSources?.length ?? 0) +
+      (spec.addedShapes?.length ?? 0) +
+      (spec.shapeLayerMoves?.length ?? 0)
     const editCount =
       (spec.textEdits?.length ?? 0) +
       (spec.cellEdits?.length ?? 0) +
+      (spec.cellStyleEdits?.length ?? 0) +
+      (spec.tableStructures?.reduce((sum, item) => sum + item.ops.length, 0) ?? 0) +
+      (spec.tableGeometry?.length ?? 0) +
+      (spec.tableMerges?.length ?? 0) +
+      (spec.background !== undefined ? 1 : 0) +
+      (spec.transition !== undefined ? 1 : 0) +
+      (spec.boxEdits?.length ?? 0) +
       (spec.deletedTextSources?.length ?? 0) +
-      (spec.addedTextBoxes?.length ?? 0)
+      (spec.addedTextBoxes?.length ?? 0) +
+      imageEditCount +
+      shapeEditCount
+    const targetPath =
+      spec.kind === 'keep' ? source.slidePath : `ppt/slides/slide${nextSlideNum++}.xml`
+    let relsXml: string | undefined =
+      spec.kind === 'copy'
+        ? filterCopySlideRels(originalRelsByIndex.get(spec.sourceIndex))
+        : undefined
+    let workingRels: string | undefined = relsXml ?? originalRelsByIndex.get(spec.sourceIndex)
+    if (spec.kind === 'keep') {
+      if (outputPaths.has(source.slidePath)) return { changed: 0, reason: 'deck-failed' }
+      if (spec.notes !== undefined) {
+        const sourceRels = originalRelsByIndex.get(spec.sourceIndex)
+        const existingTarget = notesTargetFromRels(sourceRels)
+        const existingFile = existingTarget ? zip.file(existingTarget.path) : null
+        if (existingTarget && existingFile) {
+          const currentXml = await existingFile.async('string')
+          const updatedXml = rewriteNotesXml(currentXml, spec.notes)
+          if (updatedXml === null) return { changed: 0, reason: 'xml-failed' }
+          newNotesWrites.push({ path: existingTarget.path, xml: updatedXml })
+          contentEdits += 1
+        } else if (spec.notes.length > 0) {
+          const notesPath = createNotesSlide(source.slidePath, spec.notes)
+          if (!notesPath) return { changed: 0, reason: 'xml-failed' }
+          const nextRels = addNotesRelationship(workingRels, notesPath)
+          if (!nextRels) return { changed: 0, reason: 'xml-failed' }
+          relsXml = nextRels
+          workingRels = nextRels
+          contentEdits += 1
+        }
+      }
+    } else if (spec.notes && spec.notes.length > 0) {
+      const notesPath = createNotesSlide(targetPath, spec.notes)
+      if (!notesPath) return { changed: 0, reason: 'xml-failed' }
+      const nextRels = addNotesRelationship(workingRels, notesPath)
+      if (!nextRels) return { changed: 0, reason: 'xml-failed' }
+      relsXml = nextRels
+      workingRels = nextRels
+      contentEdits += 1
+    }
+    let imageOps: PptxSlideImageOps | undefined
+    if (imageEditCount > 0) {
+      const preparedImages = prepareSlideImages(
+        zip,
+        imageState,
+        workingRels,
+        spec,
+        originalDeck.cx,
+        originalDeck.cy,
+      )
+      if ('error' in preparedImages) {
+        return { changed: 0, reason: preparedImages.error }
+      }
+      if (preparedImages.rels !== undefined) relsXml = preparedImages.rels
+      imageOps = preparedImages.ops
+    }
     let xml = rawXml
     if (editCount > 0) {
       const doc = parseXml(rawXml)
       if (!doc) return { changed: 0, reason: 'xml-failed' }
-      const error = applySlideEdits(doc, spec, originalDeck.cx, originalDeck.cy)
+      const error = applySlideEdits(doc, spec, originalDeck.cx, originalDeck.cy, imageOps)
       if (error) return { changed: 0, reason: error }
       xml = serializeXml(doc, rawXml)
       contentEdits += editCount
     }
     if (spec.kind === 'keep') {
-      if (outputPaths.has(source.slidePath)) return { changed: 0, reason: 'deck-failed' }
-      prepared.push({ path: source.slidePath, xml })
-      outputPaths.add(source.slidePath)
+      prepared.push({
+        path: targetPath,
+        xml,
+        ...(relsXml !== undefined ? { relsXml } : {}),
+      })
+      outputPaths.add(targetPath)
       keptOrder.push(spec.sourceIndex)
     } else {
-      const path = `ppt/slides/slide${nextSlideNum++}.xml`
-      const relsXml = filterCopySlideRels(originalRelsByIndex.get(spec.sourceIndex))
-      prepared.push({ path, xml, ...(relsXml !== undefined ? { relsXml } : {}) })
-      outputPaths.add(path)
+      prepared.push({
+        path: targetPath,
+        xml,
+        ...(relsXml !== undefined ? { relsXml } : {}),
+      })
+      outputPaths.add(targetPath)
       added += 1
     }
   }
@@ -804,6 +2658,9 @@ async function patchPptxDeck(
       const base = item.path.slice(item.path.lastIndexOf('/') + 1)
       zip.file(`ppt/slides/_rels/${base}.rels`, item.relsXml)
     }
+  }
+  for (const item of newNotesWrites) {
+    zip.file(item.path, item.xml)
   }
 
   const referencedNotes = new Set<string>()
@@ -863,8 +2720,53 @@ async function patchPptxDeck(
     rel.setAttribute('Target', item.path.startsWith('ppt/') ? item.path.slice(4) : item.path)
     relsDoc.documentElement.appendChild(rel)
   }
+  let notesMasterRelId: string | null = null
+  if (createdNotesMasterPath) {
+    notesMasterRelId = allocateRid()
+    const rel = relsDoc.createElementNS(REL_NS, 'Relationship')
+    rel.setAttribute('Id', notesMasterRelId)
+    rel.setAttribute('Type', NOTES_MASTER_REL_TYPE)
+    rel.setAttribute(
+      'Target',
+      createdNotesMasterPath.startsWith('ppt/')
+        ? createdNotesMasterPath.slice(4)
+        : createdNotesMasterPath,
+    )
+    relsDoc.documentElement.appendChild(rel)
+  }
 
   const root = presDoc.documentElement
+  if (notesMasterRelId) {
+    let notesMasterList = Array.from(root.children).find(
+      (el) => el.localName === 'notesMasterIdLst',
+    )
+    if (!notesMasterList) {
+      notesMasterList = presDoc.createElementNS(P_NS, 'p:notesMasterIdLst')
+      const before = Array.from(root.children).find((el) =>
+        [
+          'handoutMasterIdLst',
+          'sldIdLst',
+          'sldSz',
+          'notesSz',
+          'smartTags',
+          'embeddedFontLst',
+          'custShowLst',
+          'photoAlbum',
+          'custDataLst',
+          'kinsoku',
+          'defaultTextStyle',
+          'modifyVerifier',
+          'extLst',
+        ].includes(el.localName),
+      )
+      if (before) root.insertBefore(notesMasterList, before)
+      else root.appendChild(notesMasterList)
+    }
+    while (notesMasterList.firstChild) notesMasterList.removeChild(notesMasterList.firstChild)
+    const notesMasterId = presDoc.createElementNS(P_NS, 'p:notesMasterId')
+    notesMasterId.setAttributeNS(R_NS, 'r:id', notesMasterRelId)
+    notesMasterList.appendChild(notesMasterId)
+  }
   const existingList = Array.from(root.children).find((el) => el.localName === 'sldIdLst')
   const sldIdLst = existingList ?? presDoc.createElementNS(P_NS, 'p:sldIdLst')
   if (!existingList) {
@@ -907,6 +2809,24 @@ async function patchPptxDeck(
           override.parentNode?.removeChild(override)
         }
       }
+      const existingExtensions = new Set(
+        descendants(ctDoc.documentElement, 'Default').map((entry) =>
+          (entry.getAttribute('Extension') ?? '').toLowerCase(),
+        ),
+      )
+      const firstOverride = descendants(ctDoc.documentElement, 'Override')[0] ?? null
+      for (const [extension, contentType] of imageState.defaults) {
+        if (existingExtensions.has(extension.toLowerCase())) continue
+        const defaultEntry = ctDoc.createElementNS(
+          'http://schemas.openxmlformats.org/package/2006/content-types',
+          'Default',
+        )
+        defaultEntry.setAttribute('Extension', extension)
+        defaultEntry.setAttribute('ContentType', contentType)
+        if (firstOverride) ctDoc.documentElement.insertBefore(defaultEntry, firstOverride)
+        else ctDoc.documentElement.appendChild(defaultEntry)
+        existingExtensions.add(extension.toLowerCase())
+      }
       const existing = new Set(
         descendants(ctDoc.documentElement, 'Override').map(
           (override) => override.getAttribute('PartName') ?? '',
@@ -921,6 +2841,18 @@ async function patchPptxDeck(
         )
         override.setAttribute('PartName', partName)
         override.setAttribute('ContentType', SLIDE_CONTENT_TYPE)
+        ctDoc.documentElement.appendChild(override)
+        existing.add(partName)
+      }
+      for (const [path, contentType] of newContentOverrides) {
+        const partName = `/${path}`
+        if (existing.has(partName)) continue
+        const override = ctDoc.createElementNS(
+          'http://schemas.openxmlformats.org/package/2006/content-types',
+          'Override',
+        )
+        override.setAttribute('PartName', partName)
+        override.setAttribute('ContentType', contentType)
         ctDoc.documentElement.appendChild(override)
         existing.add(partName)
       }
@@ -981,7 +2913,16 @@ export async function patchPptxEdits(
   }
   const textEdits = edits.textEdits ?? []
   const cellEdits = edits.cellEdits ?? []
-  const totalEdits = textEdits.length + cellEdits.length
+  const cellStyleEdits = edits.cellStyleEdits ?? []
+  const tableStructures = edits.tableStructures ?? []
+  const tableGeometry = edits.tableGeometry ?? []
+  const structureOpCount = tableStructures.reduce((sum, item) => sum + item.ops.length, 0)
+  const totalEdits =
+    textEdits.length +
+    cellEdits.length +
+    cellStyleEdits.length +
+    structureOpCount +
+    tableGeometry.length
   if (totalEdits === 0) return { bytes: new Uint8Array(buffer), changed: 0 }
   let deck
   try {
@@ -1017,7 +2958,33 @@ export async function patchPptxEdits(
     list.push(edit)
     cellBySlide.set(edit.slideIndex, list)
   }
-  const slideIndexes = new Set<number>([...textBySlide.keys(), ...cellBySlide.keys()])
+  const cellStyleBySlide = new Map<number, PptxTableCellStyleEdit[]>()
+  for (const edit of cellStyleEdits) {
+    const list = cellStyleBySlide.get(edit.slideIndex) ?? []
+    list.push(edit)
+    cellStyleBySlide.set(edit.slideIndex, list)
+  }
+  const tableStructureBySlide = new Map<number, PptxTableStructureEdit[]>()
+  for (const edit of tableStructures) {
+    if (edit.slideIndex === undefined) continue
+    const list = tableStructureBySlide.get(edit.slideIndex) ?? []
+    list.push(edit as PptxTableStructureEdit)
+    tableStructureBySlide.set(edit.slideIndex, list)
+  }
+  const tableGeometryBySlide = new Map<number, PptxTableGeometryEdit[]>()
+  for (const edit of tableGeometry) {
+    if (edit.slideIndex === undefined) continue
+    const list = tableGeometryBySlide.get(edit.slideIndex) ?? []
+    list.push(edit as PptxTableGeometryEdit)
+    tableGeometryBySlide.set(edit.slideIndex, list)
+  }
+  const slideIndexes = new Set<number>([
+    ...textBySlide.keys(),
+    ...cellBySlide.keys(),
+    ...cellStyleBySlide.keys(),
+    ...tableStructureBySlide.keys(),
+    ...tableGeometryBySlide.keys(),
+  ])
 
   const dirtyPaths = new Set<string>()
   for (const slideIndex of slideIndexes) {
@@ -1042,9 +3009,19 @@ export async function patchPptxEdits(
       }
     }
 
+    const frames = descendants(doc.documentElement, 'graphicFrame')
+    const slideStructures = tableStructureBySlide.get(slideIndex) ?? []
+    if (slideStructures.length > 0) {
+      const structureError = applyTableStructures(doc, frames, slideStructures)
+      if (structureError) return { changed: 0, reason: structureError }
+    }
+    const slideGeometry = tableGeometryBySlide.get(slideIndex) ?? []
+    if (slideGeometry.length > 0) {
+      const geometryError = applyTableGeometryEdits(frames, slideGeometry)
+      if (geometryError) return { changed: 0, reason: geometryError }
+    }
     const slideCellEdits = cellBySlide.get(slideIndex) ?? []
     if (slideCellEdits.length > 0) {
-      const frames = descendants(doc.documentElement, 'graphicFrame')
       for (const edit of slideCellEdits) {
         const frame = frames[edit.sourceIndex]
         if (!frame) return { changed: 0, reason: 'table-missing' }
@@ -1058,6 +3035,11 @@ export async function patchPptxEdits(
         if (!txBody) return { changed: 0, reason: 'cell-missing' }
         rewriteParagraphTexts(doc, txBody, edit.text)
       }
+    }
+    const slideCellStyles = cellStyleBySlide.get(slideIndex) ?? []
+    if (slideCellStyles.length > 0) {
+      const styleError = applyTableCellStyleEdits(doc, frames, slideCellStyles)
+      if (styleError) return { changed: 0, reason: styleError }
     }
 
     zip.file(slide.slidePath, serializeXml(doc, xml))
