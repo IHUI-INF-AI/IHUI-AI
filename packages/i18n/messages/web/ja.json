@@ -9799,6 +9799,33 @@
       "noItems": "インポート詳細はありません",
       "close": "閉じる",
       "submit": "インポートを実行"
+    },
+    "wechatContactsPanel": {
+      "title": "連絡先",
+      "desc": "受信した送信者は自動でアーカイブされます。メモとタグはローカルにのみ保存されます。",
+      "searchPlaceholder": "ニックネーム / メモ / WeChat ID を検索",
+      "refreshAria": "連絡先を更新",
+      "ocrOnly": "スクリーンショット OCR の読み取り専用接続では、プラットフォーム連絡先の同期・削除はできません。メモ、タグ、ブロックはローカルのみに保存され、受信時に自動でアーカイブされます。",
+      "ilinkOnly": "iLink 公式チャネルではプラットフォーム連絡先の同期・削除はできません。メモ、タグ、ブロックはローカルのみに保存され、受信時に自動でアーカイブされます。",
+      "loading": "連絡先を読み込み中…",
+      "empty": "連絡先はまだありません。",
+      "blocked": "ブロック中",
+      "recent": "最終 {time}",
+      "never": "なし",
+      "detailTitle": "連絡先の詳細",
+      "detailDesc": "メモは優先して表示されます。タグは後の絞り込みや一斉送信のグループ分けに使います。",
+      "pickContact": "左側から連絡先を選んでください。",
+      "remarkLabel": "メモ名",
+      "remarkPlaceholder": "例：A 顧客-購買",
+      "tagsLabel": "タグ（カンマ区切り）",
+      "tagsPlaceholder": "顧客, 要フォロー",
+      "blockLabel": "この人をブロック（ローカル印のみ、自動返信しない）",
+      "save": "保存",
+      "wechatId": "WeChat ID：{id}",
+      "saveFailed": "保存に失敗しました",
+      "unknownError": "不明なエラー",
+      "saved": "保存しました",
+      "savedDesc": "メモ/タグ/ブロック状態を保存しました。"
     }
   },
   "connectors": {

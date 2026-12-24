@@ -9799,6 +9799,33 @@
       "noItems": "가져오기 내역이 없습니다",
       "close": "닫기",
       "submit": "가져오기 제출"
+    },
+    "wechatContactsPanel": {
+      "title": "연락처",
+      "desc": "인바운드 발신자는 자동 보관됩니다. 비고와 태그는 로컬에만 저장됩니다.",
+      "searchPlaceholder": "닉네임 / 비고 / WeChat ID 검색",
+      "refreshAria": "연락처 새로 고침",
+      "ocrOnly": "스크린샷 OCR 읽기 전용 연결에서는 플랫폼 연락처 동기화/삭제를 제공하지 않습니다. 비고, 태그, 차단은 로컬에만 저장되며 인바운드 시 자동 보관됩니다.",
+      "ilinkOnly": "iLink 공식 채널에서는 플랫폼 연락처 동기화/삭제를 제공하지 않습니다. 비고, 태그, 차단은 로컬에만 저장되며 인바운드 시 자동 보관됩니다.",
+      "loading": "연락처 불러오는 중…",
+      "empty": "연락처가 아직 없습니다.",
+      "blocked": "차단됨",
+      "recent": "최근 {time}",
+      "never": "없음",
+      "detailTitle": "연락처 상세",
+      "detailDesc": "비고가 우선 표시되며 태그는 이후 필터링과 단체 전송 그룹에 사용됩니다.",
+      "pickContact": "왼쪽에서 연락처를 먼저 선택하세요.",
+      "remarkLabel": "비고명",
+      "remarkPlaceholder": "예: A 고객-구매",
+      "tagsLabel": "태그(쉼표 구분)",
+      "tagsPlaceholder": "고객, 후속 조치",
+      "blockLabel": "이 사람 차단(로컬 표시만, 자동 응답 안 함)",
+      "save": "저장",
+      "wechatId": "WeChat ID: {id}",
+      "saveFailed": "저장 실패",
+      "unknownError": "알 수 없는 오류",
+      "saved": "저장됨",
+      "savedDesc": "비고/태그/차단 상태가 저장되었습니다."
     }
   },
   "connectors": {
