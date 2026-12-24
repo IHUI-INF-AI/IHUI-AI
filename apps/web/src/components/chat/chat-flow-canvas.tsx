@@ -111,6 +111,11 @@ export function ChatFlowCanvas({
   const [outlineQuery, setOutlineQuery] = React.useState('')
   const [outlineKind, setOutlineKind] = React.useState<FlowNodeKindFilter>('all')
   const [outlineOrder, setOutlineOrder] = React.useState<FlowDirectoryOrder>('newest')
+  const [searchNav, setSearchNav] = React.useState<{
+    query: string
+    ids: string[]
+    index: number
+  } | null>(null)
   const outlineListRef = React.useRef<HTMLDivElement | null>(null)
   const [expandedIds, setExpandedIds] = React.useState<Set<string>>(() => new Set())
   const [highlightedId, setHighlightedId] = React.useState<string | null>(null)
@@ -220,6 +225,7 @@ export function ChatFlowCanvas({
     setOutlineQuery('')
     setOutlineKind('all')
     setOutlineOrder('newest')
+    setSearchNav(null)
     setExpandedIds(new Set())
     setHighlightQuery('')
     scheduleFollow()
@@ -363,6 +369,41 @@ export function ChatFlowCanvas({
       }, 1800)
     },
     [nodes, expandedIds],
+  )
+
+  /** 从目录搜索结果跳转:多命中时保留搜索结果导航条,不用重开目录就能逐个看 */
+  const jumpFromOutline = React.useCallback(
+    (nodeId: string) => {
+      const rawQuery = outlineQuery
+      const query = rawQuery.trim()
+      if (query && outlineHits.length > 1) {
+        const index = outlineHits.findIndex((hit) => hit.node.id === nodeId)
+        if (index >= 0) {
+          setSearchNav({ query, ids: outlineHits.map((hit) => hit.node.id), index })
+        } else {
+          setSearchNav(null)
+        }
+      } else {
+        setSearchNav(null)
+      }
+      setOutlineOpen(false)
+      setOutlineQuery('')
+      jumpToNode(nodeId, rawQuery)
+    },
+    [outlineQuery, outlineHits, jumpToNode],
+  )
+
+  const stepSearchNav = React.useCallback(
+    (delta: number) => {
+      if (!searchNav || searchNav.ids.length < 2) return
+      const total = searchNav.ids.length
+      const index = (searchNav.index + delta + total) % total
+      const nodeId = searchNav.ids[index]
+      if (!nodeId) return
+      setSearchNav({ ...searchNav, index })
+      jumpToNode(nodeId, searchNav.query)
+    },
+    [searchNav, jumpToNode],
   )
 
   /** 画布聚焦时的键盘快捷键:+ / - 缩放、0 重置 100%、F 或 End 回到最新输出 */
@@ -847,9 +888,7 @@ export function ChatFlowCanvas({
                   const first = outlineHits[0]
                   if (!first) return
                   event.preventDefault()
-                  const query = outlineQuery
-                  closeOutline()
-                  jumpToNode(first.node.id, query)
+                  jumpFromOutline(first.node.id)
                 } else if (event.key === 'Escape' && outlineQuery) {
                   event.preventDefault()
                   event.stopPropagation()
@@ -935,11 +974,7 @@ export function ChatFlowCanvas({
                       className="min-w-0 flex-1 justify-start overflow-hidden text-left"
                       aria-label={t('flow.jumpToAria', { index: index + 1, kind: kindLabel, excerpt })}
                       data-testid={`flow-directory-item-${node.id}`}
-                      onClick={() => {
-                        const query = outlineQuery
-                        closeOutline()
-                        jumpToNode(node.id, query)
-                      }}
+                      onClick={() => jumpFromOutline(node.id)}
                     >
                       <span className="min-w-0 truncate">
                         {lineLead}
@@ -988,6 +1023,53 @@ export function ChatFlowCanvas({
                 )
               })
             )}
+          </div>
+        </div>
+      )}
+
+      {searchNav && (
+        <div
+          className="pointer-events-none absolute inset-x-0 top-12 z-30 flex justify-center"
+          data-flow-no-pan
+        >
+          <div className="pointer-events-auto flex items-center gap-1 rounded-lg border border-line-container bg-card px-2 py-1 shadow-elevation-md">
+            <span
+              className="text-size-caption tabular-nums text-foreground"
+              data-testid="flow-search-position"
+            >
+              {t('flow.searchPosition', {
+                current: searchNav.index + 1,
+                total: searchNav.ids.length,
+              })}
+            </span>
+            <Button
+              type="button"
+              size="2xs"
+              variant="ghost"
+              data-testid="flow-search-prev"
+              onClick={() => stepSearchNav(-1)}
+            >
+              {t('flow.searchPrev')}
+            </Button>
+            <Button
+              type="button"
+              size="2xs"
+              variant="ghost"
+              data-testid="flow-search-next"
+              onClick={() => stepSearchNav(1)}
+            >
+              {t('flow.searchNext')}
+            </Button>
+            <Button
+              type="button"
+              size="2xs"
+              variant="ghost"
+              aria-label={tCommon('close')}
+              data-testid="flow-search-close"
+              onClick={() => setSearchNav(null)}
+            >
+              ×
+            </Button>
           </div>
         </div>
       )}
