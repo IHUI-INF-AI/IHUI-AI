@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
   DOCK_SESSION_KEY,
   DOCK_SESSION_KEY_LEGACY,
+  isRestorableDockUrl,
   persistDockSessionEntries,
   pickMissingSessionEntries,
   prioritizeActiveSessionEntry,
@@ -86,6 +87,27 @@ describe('dock-session 会话持久化与恢复', () => {
     expect(restoredTabReady({ url: 'https://a.example/', title: 'about:blank' })).toBe(false)
     expect(restoredTabReady({ url: 'about:blank', title: '新标签页' })).toBe(false)
     expect(restoredTabReady({ url: 'https://a.example/', title: '已加载页面' })).toBe(true)
+  })
+
+  it('桌面壳内部效果预览页不进入会话恢复，避免冷启动抢占首屏', () => {
+    expect(isRestorableDockUrl('http://127.0.0.1:8765/desktop-cursor.html?preview=click')).toBe(false)
+    expect(isRestorableDockUrl('http://localhost:8765/desktop-annotation.html')).toBe(false)
+    expect(isRestorableDockUrl('http://127.0.0.1:8765/desktop-hud.html')).toBe(false)
+    expect(isRestorableDockUrl('https://fast.aizhs.top:8443/download/desktop')).toBe(true)
+    expect(isRestorableDockUrl('http://127.0.0.1:8765/user-page.html')).toBe(true)
+    persistDockSessionEntries([
+      { url: 'https://fast.aizhs.top:8443/download/desktop', title: '下载客户端', active: true },
+      { url: 'http://127.0.0.1:8765/desktop-cursor.html?preview=click', title: '指针预览', active: false },
+    ])
+    expect(readDockSessionEntries()).toEqual([
+      {
+        url: 'https://fast.aizhs.top:8443/download/desktop',
+        title: '下载客户端',
+        pinned: false,
+        muted: false,
+        active: true,
+      },
+    ])
   })
 
   it('损坏的会话 JSON 按空会话处理', () => {
