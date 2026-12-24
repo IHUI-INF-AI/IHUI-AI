@@ -484,6 +484,41 @@ describe('DocEditPanel 文档表格编辑', () => {
     expect(headerCell).toContain('<w:color w:val="FF0000"/>')
   })
 
+  it('支持设置表格单元格边距与整表边框并写回文档', async () => {
+    const bytes = await makeTableDocx()
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <DocEditPanel
+        file={docxBlob(bytes)}
+        name="表格边距边框.docx"
+        onClose={() => {}}
+        onSaved={(blob, name) => saved.push({ blob, name })}
+      />,
+    )
+
+    await screen.findByTestId('doc-edit-table-0')
+    const paddingInput = screen.getByTestId('doc-edit-table-cell-padding-0') as HTMLInputElement
+    const bordersSelect = screen.getByTestId('doc-edit-table-borders-0') as HTMLSelectElement
+    expect(paddingInput.value).toBe('')
+    expect(bordersSelect.value).toBe('all')
+    fireEvent.change(paddingInput, { target: { value: '0.2' } })
+    fireEvent.change(bordersSelect, { target: { value: 'outer' } })
+    expect(paddingInput.value).toBe('0.2')
+    expect(bordersSelect.value).toBe('outer')
+    expect(screen.getByText('已修改 1 张')).toBeTruthy()
+
+    fireEvent.click(screen.getByText('保存为 Word'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const buffer = await saved[0]!.blob.arrayBuffer()
+    const zip = await JSZip.loadAsync(buffer)
+    const xml = await zip.file('word/document.xml')!.async('string')
+    expect(xml).toContain('<w:tblCellMar><w:top w:w="113" w:type="dxa"/>')
+    const tblBorders = /<w:tblBorders>[\s\S]*?<\/w:tblBorders>/.exec(xml)?.[0] ?? ''
+    expect(tblBorders).toContain('<w:top w:val="single"')
+    expect(tblBorders).toContain('<w:insideH w:val="nil"/>')
+    expect(tblBorders).toContain('<w:insideV w:val="nil"/>')
+  })
+
   it('支持设置表格列宽与行高并写回文档', async () => {
     const bytes = await makeTableDocx()
     const saved: { blob: Blob; name: string }[] = []
