@@ -130,8 +130,10 @@
     if (computer.stopped) return 'stopped';
     if (computer.userTaken) return 'takeover';
     if (computer.awaiting) return 'awaiting';
-    if (computer.watching) return 'watching';
+    // 语音持续看屏期间仍可能触发桌面动作:操作进行中优先显示“正在操作”，
+    // 操作结束回到“正在看屏”，不让看屏状态盖掉动作进度/确认提示。
     if (computer.active) return 'working';
+    if (computer.watching) return 'watching';
     if (voice === 'connecting') return 'connecting';
     if (voice === 'listening') return 'listening';
     if (voice === 'thinking') return 'thinking';

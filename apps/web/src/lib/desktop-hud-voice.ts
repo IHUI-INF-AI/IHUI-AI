@@ -30,21 +30,33 @@ function loadInvoke(): Promise<TauriInvoke | null> {
   return invokePromise
 }
 
-/** 把实时语音状态与 0~1 音量同步到桌面 HUD;任何失败静默忽略,不影响语音主链路。 */
+/** 持续看屏的外显状态(来自语音流 screen_watch 帧,不是本地猜口令)。 */
+export interface DesktopHudScreenWatch {
+  enabled: boolean
+  focusWindow?: string
+}
+
+/** 把实时语音状态、0~1 音量与持续看屏状态同步到桌面 HUD;任何失败静默忽略,不影响语音主链路。 */
 export async function syncDesktopHudVoice(
   state: Exclude<DesktopHudVoiceState, 'idle'>,
   volume: number,
   caption?: string,
+  screenWatch?: DesktopHudScreenWatch,
 ): Promise<void> {
   const invoke = await loadInvoke()
   if (!invoke) return
   const safeVolume = Number.isFinite(volume) ? Math.max(0, Math.min(1, volume)) : 0
+  const payload: Record<string, unknown> = {
+    state,
+    volume: safeVolume,
+    caption: caption ?? '',
+  }
+  if (screenWatch) {
+    payload.screenWatching = screenWatch.enabled === true
+    payload.screenFocusWindow = screenWatch.enabled ? (screenWatch.focusWindow ?? '') : ''
+  }
   try {
-    await invoke(DESKTOP_COMMANDS.desktopHudVoiceUpdate, {
-      state,
-      volume: safeVolume,
-      caption: caption ?? '',
-    })
+    await invoke(DESKTOP_COMMANDS.desktopHudVoiceUpdate, payload)
   } catch {
     /* 旧桌面壳没有该命令时静默降级;语音链路继续 */
   }

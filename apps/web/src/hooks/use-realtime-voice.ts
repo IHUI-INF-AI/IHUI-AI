@@ -37,6 +37,7 @@ import {
   onDesktopHudVoiceQuickMatch,
   onDesktopHudVoiceText,
   syncDesktopHudVoice,
+  type DesktopHudScreenWatch,
 } from '@/lib/desktop-hud-voice'
 import { useAuthStore } from '@/stores/auth'
 
@@ -148,6 +149,10 @@ export function useRealtimeVoice(
   /** 当前正在播的那一句(segment_start 下发),用于"它正在说什么" */
   const [speakingText, setSpeakingText] = React.useState('')
   const [muted, setMuted] = React.useState(false)
+  const [screenWatch, setScreenWatch] = React.useState<DesktopHudScreenWatch>({
+    enabled: false,
+    focusWindow: '',
+  })
 
   const clientRef = React.useRef<VoiceStreamClient | null>(null)
   const captureCtxRef = React.useRef<AudioContext | null>(null)
@@ -323,11 +328,18 @@ export function useRealtimeVoice(
           setSpeakingText('')
           setState((prev) => (prev === 'listening' ? prev : 'listening'))
           break
+        case 'screen_watch':
+          setScreenWatch({
+            enabled: ev.enabled === true,
+            focusWindow: typeof ev.focusWindow === 'string' ? ev.focusWindow : '',
+          })
+          break
         case 'error':
           setErrorText(toUserFriendlyMessage(ev.message))
           setState('error')
           break
         case 'closed':
+          setScreenWatch({ enabled: false, focusWindow: '' })
           setState('idle')
           break
         default:
@@ -362,6 +374,7 @@ export function useRealtimeVoice(
     setErrorText('')
     setTranscript('')
     setReply('')
+    setScreenWatch({ enabled: false, focusWindow: '' })
     applyMuted(false)
     setState('connecting')
     stoppedRef.current = false
@@ -567,6 +580,7 @@ export function useRealtimeVoice(
     loudFramesRef.current = 0
     setVolume(0)
     setSpeakingText('')
+    setScreenWatch({ enabled: false, focusWindow: '' })
     setState('idle')
     void closeDesktopHudVoice()
   }, [applyMuted, stopAllAudio])
@@ -613,8 +627,8 @@ export function useRealtimeVoice(
       void closeDesktopHudVoice()
       return
     }
-    void syncDesktopHudVoice(state, volume, hudCaption)
-  }, [state, volume, hudCaption])
+    void syncDesktopHudVoice(state, volume, hudCaption, screenWatch)
+  }, [state, volume, hudCaption, screenWatch])
 
   React.useEffect(() => {
     return () => {

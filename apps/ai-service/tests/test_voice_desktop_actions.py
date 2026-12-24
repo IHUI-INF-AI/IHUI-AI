@@ -999,6 +999,48 @@ def test_screen_watcher_polls_on_cadence_wakes_and_stops_cleanly() -> None:
     asyncio.run(scenario())
 
 
+def test_screen_watcher_announces_state_on_start_focus_change_and_stop() -> None:
+    async def scenario() -> None:
+        states: list[tuple[bool, str]] = []
+        value = [
+            "前台窗口：「记事本」（应用：记事本）\n可见控件（序号对应 click_index）：1:按钮「确定」"
+        ]
+
+        async def reader(_user_id: str) -> str:
+            return value[0]
+
+        async def on_state(enabled: bool, focus_window: str) -> None:
+            states.append((enabled, focus_window))
+
+        cache = voice_desktop_actions.ScreenContextCache(ttl_s=30.0)
+        watcher = voice_desktop_actions.ScreenWatcher(
+            cache, user_id=_USER, interval_s=60.0, reader=reader, on_state=on_state
+        )
+        assert await watcher.start() == value[0]
+        assert states == [(True, "记事本")]
+        assert watcher.focus_window == "记事本"
+        value[0] = (
+            "前台窗口：「记事本」（应用：记事本）\n可见控件（序号对应 click_index）：1:按钮「保存」"
+        )
+        await watcher.poll_once()
+        assert states == [(True, "记事本")]
+        value[0] = "前台窗口：「另存为」（应用：记事本）"
+        await watcher.poll_once()
+        assert states == [(True, "记事本"), (True, "另存为")]
+        assert watcher.focus_window == "另存为"
+        value[0] = ""
+        await watcher.poll_once()
+        assert states[-1] == (True, "")
+        await watcher.stop()
+        assert states[-1] == (False, "")
+        assert watcher.focus_window == ""
+        before = list(states)
+        await watcher.stop()
+        assert states == before
+
+    asyncio.run(scenario())
+
+
 def test_run_desktop_watch_start_and_stop_replies_and_clears_cache() -> None:
     async def scenario() -> None:
         value = [""]
@@ -1075,6 +1117,12 @@ def test_ws_continuous_watch_injects_latest_screen_context_into_chat_and_stops(m
         assert [e["text"] for e in started if e["type"] == "final"] == [
             "好，我盯着屏幕了；不想让我看就说“别看了”。"
         ]
+        assert any(
+            e.get("type") == "screen_watch"
+            and e.get("enabled") is True
+            and e.get("focusWindow") == "记事本"
+            for e in started
+        )
         watcher = created[0]
         assert watcher.enabled and "记事本" in watcher._cache.get()
         assert _wait_until(lambda: "另存为" in watcher._cache.get())
@@ -1082,8 +1130,18 @@ def test_ws_continuous_watch_injects_latest_screen_context_into_chat_and_stops(m
         assert [e["text"] for e in first if e["type"] == "final"] == ["好的。"]
         assert "另存为" in direct_calls[-1]["screen_context"]
         assert "最近变化：前台窗口从「记事本」（记事本）切到「另存为」（记事本）" in direct_calls[-1]["screen_context"]
+        assert any(
+            e.get("type") == "screen_watch" and e.get("focusWindow") == "另存为"
+            for e in first
+        )
         stopped = _send_text_collect(ws, "别看了")
         assert [e["text"] for e in stopped if e["type"] == "final"] == ["好，不看了。"]
+        assert any(
+            e.get("type") == "screen_watch"
+            and e.get("enabled") is False
+            and e.get("focusWindow") == ""
+            for e in stopped
+        )
         assert not watcher.enabled and watcher._cache.get() == ""
         calls_at_stop = len(screen_calls)
         time.sleep(0.08)

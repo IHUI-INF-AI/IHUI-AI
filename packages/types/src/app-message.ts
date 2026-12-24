@@ -481,6 +481,8 @@ export interface ChatScreenProps {
   flowQuote?: (text: string) => void
   /** 画布节点「复制」(不传则隐藏复制按钮) */
   flowCopy?: (text: string) => void
+  /** 画布错误节点「重试」(传了才在错误卡片上显示重试按钮) */
+  flowRetry?: (messageId: string) => void
   /** 画布 ↔ 经典消息列表切换;传了才显示切换入口(宿主持久化自己的偏好) */
   onFlowCanvasToggle?: () => void
   /** 自定义消息渲染(覆盖默认气泡) */

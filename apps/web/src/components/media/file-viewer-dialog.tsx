@@ -554,6 +554,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
               <XlsxEditPanel
                 file={blob}
                 name={target.name}
+                collabFileId={target.fileId}
                 onClose={() => setPanel(null)}
                 onSaved={handleEditedSaved}
               />
