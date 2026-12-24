@@ -9,6 +9,7 @@
  * 隐藏后网关不再把 auto/<model> 交回自动池，按未知模型处理；恢复即重新生效。
  */
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Eye, EyeOff, Loader2, Plus } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
@@ -24,6 +25,7 @@ interface AutoGroupsView {
 const AUTO_GROUPS_KEY = ['admin', 'relay', 'auto-groups'] as const
 
 export function AutoGroupsPanel() {
+  const t = useTranslations('admin.autoGroupsPanel')
   const qc = useQueryClient()
   const [manual, setManual] = React.useState('')
 
@@ -47,12 +49,12 @@ export function AutoGroupsPanel() {
     },
     onSuccess: (data, input) => {
       toast.success(
-        input.action === 'hide' ? `已隐藏 auto/${data.slug}` : `已恢复 auto/${data.slug}`,
+        input.action === 'hide' ? t('hiddenToast', { slug: data.slug }) : t('restoredToast', { slug: data.slug }),
       )
       setManual('')
       void qc.invalidateQueries({ queryKey: AUTO_GROUPS_KEY })
     },
-    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '操作失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('actionFailed')),
   })
 
   const busy = mutate.isPending
@@ -61,10 +63,11 @@ export function AutoGroupsPanel() {
   return (
     <div className="space-y-3">
       <div>
-        <h2 className="text-body font-medium">auto 组隐藏 / 恢复</h2>
+        <h2 className="text-body font-medium">{t('title')}</h2>
         <p className="text-label text-muted-foreground">
-          网关会把 <code>auto/&lt;模型名&gt;</code>{' '}
-          当作同名模型自动池。不需要的自动组可隐藏，调用时按未知模型处理，随时可恢复。
+          {t('descPrefix')}
+          <code>{t('codeExample')}</code>
+          {t('descSuffix')}
         </p>
       </div>
 
@@ -74,8 +77,8 @@ export function AutoGroupsPanel() {
             <Input
               value={manual}
               onChange={(e) => setManual(e.target.value)}
-              placeholder="手动输入模型名（例如 gpt-5.1-codex）"
-              aria-label="要隐藏的模型名"
+              placeholder={t('placeholder')}
+              aria-label={t('aria')}
               className="max-w-xs"
             />
             <Button
@@ -85,14 +88,14 @@ export function AutoGroupsPanel() {
               onClick={() => mutate.mutate({ action: 'hide', slug: manual.trim() })}
             >
               <Plus className="h-4 w-4" aria-hidden />
-              隐藏
+              {t('hide')}
             </Button>
           </div>
 
           {q.isLoading ? (
             <div className="flex items-center gap-2 text-label text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-              加载中...
+              {t('loading')}
             </div>
           ) : q.error ? (
             <p className="text-label text-destructive">{toUserFriendlyMessage(q.error)}</p>
@@ -100,10 +103,10 @@ export function AutoGroupsPanel() {
             <div className="grid gap-3 md:grid-cols-2">
               <div className="space-y-1.5">
                 <div className="text-label font-medium text-muted-foreground">
-                  已隐藏（{view?.hidden.length ?? 0}）
+                  {t('hiddenTitle', { count: view?.hidden.length ?? 0 })}
                 </div>
                 {(view?.hidden.length ?? 0) === 0 ? (
-                  <p className="text-label text-muted-foreground">没有隐藏的自动组。</p>
+                  <p className="text-label text-muted-foreground">{t('emptyHidden')}</p>
                 ) : (
                   view?.hidden.map((slug) => (
                     <div
@@ -118,7 +121,7 @@ export function AutoGroupsPanel() {
                         onClick={() => mutate.mutate({ action: 'restore', slug })}
                       >
                         <Eye className="h-3.5 w-3.5" aria-hidden />
-                        恢复
+                        {t('restore')}
                       </Button>
                     </div>
                   ))
@@ -126,11 +129,11 @@ export function AutoGroupsPanel() {
               </div>
               <div className="space-y-1.5">
                 <div className="text-label font-medium text-muted-foreground">
-                  可用（{view?.available.length ?? 0}）
+                  {t('availableTitle', { count: view?.available.length ?? 0 })}
                 </div>
                 {(view?.available.length ?? 0) === 0 ? (
                   <p className="text-label text-muted-foreground">
-                    模型目录与路由组里暂无可用模型。
+                    {t('emptyAvailable')}
                   </p>
                 ) : (
                   <div className="flex flex-wrap gap-1.5">
@@ -141,7 +144,7 @@ export function AutoGroupsPanel() {
                         variant="outline"
                         disabled={busy}
                         onClick={() => mutate.mutate({ action: 'hide', slug })}
-                        title={`隐藏 auto/${slug}`}
+                        title={t('hideTitle', { slug })}
                       >
                         <EyeOff className="h-3.5 w-3.5" aria-hidden />
                         {slug}
