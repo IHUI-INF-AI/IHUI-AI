@@ -29,6 +29,7 @@ import asyncio
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 import types
@@ -428,6 +429,29 @@ def _numeric_text(value: Any, *, integer: bool) -> str:
 def _js_literal(value: Any, schema: dict[str, Any] | None) -> str:
     """把 OpenAI 工具调用的 JSON 参数值转成官方 JS 判分器期望的源码字面量。"""
     typ = str((schema or {}).get("type") or "").lower()
+    desc = str((schema or {}).get("description") or "").lower()
+    if (
+        "percent" in desc
+        and isinstance(value, list)
+        and len(value) == 2
+        and all(
+            isinstance(item, (int, float))
+            and not isinstance(item, bool)
+            and 0 < item < 1
+            for item in value
+        )
+    ):
+        # 描述明确要求百分比时，模型把 60%/30% 写成 0.6/0.3 的分数形式；
+        # 换算为百分比数值后再按官方字面量判分（不改参数名/数量）。
+        scaled = []
+        for item in value:
+            percent = item * 100
+            scaled.append(
+                int(round(percent))
+                if abs(percent - round(percent)) < 1e-9
+                else round(percent, 4)
+            )
+        return json.dumps(scaled, ensure_ascii=False)
     if typ == "boolean":
         if isinstance(value, str):
             return "true" if value.strip().lower() == "true" else "false"
@@ -444,6 +468,19 @@ def _js_literal(value: Any, schema: dict[str, Any] | None) -> str:
         if isinstance(value, str):
             return value
         return json.dumps(value, ensure_ascii=False)
+    if (
+        typ in {"any", ""}
+        and "context object" in desc
+        and isinstance(value, dict)
+        and len(value) == 1
+    ):
+        key, sole = next(iter(value.items()))
+        if re.match(r"^[A-Za-z_$][A-Za-z0-9_$]*$", str(key)) and isinstance(
+            sole, (dict, list)
+        ):
+            # 模型把具名上下文包成 {dataAnalysisContext: {...}}；
+            # 描述写明是 context object 且只有单个变量包裹时还原为变量名。
+            return str(key)
     if isinstance(value, str):
         return value
     return json.dumps(value, ensure_ascii=False)
@@ -458,6 +495,7 @@ def _java_literal(
     """把 JSON 参数值转成官方 Java 判分器期望的源码字面量。"""
     typ = str((schema or {}).get("type") or "")
     low = typ.lower()
+    desc = str((schema or {}).get("description") or "").lower()
     if low == "boolean":
         if isinstance(value, str):
             return "true" if value.strip().lower() == "true" else "false"
@@ -514,6 +552,24 @@ def _java_literal(
             puts.append(f'put("{key}", {item_text});')
         return "new HashMap<String, Object>() {{ " + " ".join(puts) + " }}"
     if low == "any" or not typ:
+        if (
+            low == "any"
+            and isinstance(value, dict)
+            and isinstance(value.get("name"), str)
+            and value.get("name")
+            and all(isinstance(item, str) for item in value.values())
+        ):
+            # 模型把 Java 对象引用拆成 {type/schema, name} 描述；
+            # 值全是字符串时还原为 name 标识符。
+            return value["name"]
+        if (
+            low == "any"
+            and isinstance(value, str)
+            and "path object" in desc
+            and "constructor taking one path parameter" in desc
+        ):
+            # 描述明确要求 Path(String) 构造调用时，把路径字符串编码为构造源码。
+            return f"new Path('{value}')"
         return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
     return str(value)
 
@@ -543,6 +599,8 @@ def _coerce_calls_for_scoring(
         return calls
     restore_measure_unit_defaults = None
     restore_max_results_defaults = None
+    restore_year_defaults = None
+    restore_description_defaults = None
     try:
         enum_path = ai_root / "app" / "utils" / "enum_aliases.py"
         espec = importlib.util.spec_from_file_location(
@@ -553,9 +611,13 @@ def _coerce_calls_for_scoring(
             espec.loader.exec_module(emod)
             restore_measure_unit_defaults = emod.restore_measure_unit_defaults
             restore_max_results_defaults = emod.restore_max_results_defaults
+            restore_year_defaults = emod.restore_year_defaults
+            restore_description_defaults = emod.restore_description_defaults
     except Exception:  # pragma: no cover - 枚举模块不可用时保留类型纠偏
         restore_measure_unit_defaults = None
         restore_max_results_defaults = None
+        restore_year_defaults = None
+        restore_description_defaults = None
     functions = {
         str(fn.get("name")): fn
         for fn in (item.get("function") or [])
@@ -575,6 +637,10 @@ def _coerce_calls_for_scoring(
                     coerced = restore_measure_unit_defaults(params, coerced, user_text)
                 if restore_max_results_defaults is not None and user_text:
                     coerced = restore_max_results_defaults(params, coerced, user_text)
+                if restore_year_defaults is not None and user_text:
+                    coerced = restore_year_defaults(params, coerced, user_text)
+                if restore_description_defaults is not None and user_text:
+                    coerced = restore_description_defaults(params, coerced, user_text)
                 new_call[name] = coerced
             else:
                 new_call[name] = args

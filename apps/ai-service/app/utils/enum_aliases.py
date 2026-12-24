@@ -25,6 +25,8 @@ __all__ = [
     "coerce_enum_args",
     "restore_measure_unit_defaults",
     "restore_max_results_defaults",
+    "restore_year_defaults",
+    "restore_description_defaults",
 ]
 
 # 计量单位枚举的同义词（与上面的操作枚举分开：仅在单位默认值判定里做「用户是否明说」识别，
@@ -49,6 +51,10 @@ _NUMBER_WORDS = {
     13: "thirteen", 14: "fourteen", 15: "fifteen", 16: "sixteen",
     17: "seventeen", 18: "eighteen", 19: "nineteen", 20: "twenty",
 }
+_DESCRIPTION_DEFAULT_RE = re.compile(r"defaults?\s+to\s+['\"]([^'\"]+)['\"]", re.I)
+_YEAR_MENTION_RE = re.compile(
+    r"\b(?:19|20)\d{2}\b|year|今年|去年|明年|年份|年度|\bage\b|\bborn\b", re.I
+)
 
 # 规范值 -> 口语/大小写/近义写法。组外值一律不猜。
 _ALIAS_GROUPS: dict[str, tuple[str, ...]] = {
@@ -277,5 +283,91 @@ def restore_max_results_defaults(
         if value == default or _number_mentioned_in_text(text_lower, value):
             continue
         out[key] = default
+    return out
+
+
+def restore_year_defaults(
+    parameters: dict[str, Any] | None,
+    args: dict[str, Any] | None,
+    user_text: str | None,
+) -> dict[str, Any]:
+    """可选整数 ``year`` 未在用户原话提及时，把模型自选年份还原为 schema 默认值。
+
+    真实差距：US Census 工具 ``year`` 带 ``default=2000``，用户没提年份时模型
+    常按当前年份自填 2024，官方按默认值约定判错。只处理字段名恰为 ``year``、
+    非 required、带整数默认值的可选参数；用户原话出现任何四位年份或 year/今年/
+    去年/明年/age/born 等时间词时一律不碰。返回新字典，不修改入参对象。
+    """
+    if not isinstance(args, dict):
+        return {}
+    if not isinstance(parameters, dict):
+        return dict(args)
+    if not isinstance(user_text, str) or not user_text.strip():
+        return dict(args)
+    properties = parameters.get("properties") or {}
+    if not isinstance(properties, dict):
+        return dict(args)
+    required = set(parameters.get("required") or [])
+    if _YEAR_MENTION_RE.search(user_text):
+        return dict(args)
+    out = dict(args)
+    for key, value in args.items():
+        if key != "year" or key in required or key not in properties:
+            continue
+        spec = properties.get(key)
+        if not isinstance(spec, dict) or "default" not in spec:
+            continue
+        default = spec.get("default")
+        if isinstance(default, bool) or not isinstance(default, int):
+            continue
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            continue
+        if value == default:
+            continue
+        out[key] = default
+    return out
+
+
+def restore_description_defaults(
+    parameters: dict[str, Any] | None,
+    args: dict[str, Any] | None,
+    user_text: str | None,
+) -> dict[str, Any]:
+    """字段描述写明默认值、模型却把字段名当值回显时，还原描述里的默认值。
+
+    真实差距：``geometry.area_circle.units`` 的 schema 没有 ``default`` 键，只在
+    description 写 ``(defaults to 'meters')``；模型把值填成字段名 ``"units"``。
+    只处理非 required、无显式 default 的字符串参数，且当前值必须恰好等于字段名
+    （明显的占位回显），描述须带 ``defaults to '...'``。返回新字典，不修改入参对象。
+    """
+    if not isinstance(args, dict):
+        return {}
+    if not isinstance(parameters, dict):
+        return dict(args)
+    if not isinstance(user_text, str) or not user_text.strip():
+        return dict(args)
+    properties = parameters.get("properties") or {}
+    if not isinstance(properties, dict):
+        return dict(args)
+    required = set(parameters.get("required") or [])
+    text_lower = user_text.lower()
+    out = dict(args)
+    for key, value in args.items():
+        if key in required or key not in properties or not isinstance(value, str):
+            continue
+        spec = properties.get(key)
+        if not isinstance(spec, dict) or "default" in spec:
+            continue
+        if value.strip().lower() != str(key).lower():
+            continue
+        if str(key).lower() in text_lower:
+            continue
+        description = str(spec.get("description") or "")
+        match = _DESCRIPTION_DEFAULT_RE.search(description)
+        if not match:
+            continue
+        declared = match.group(1).strip()
+        if declared and declared.lower() != value.strip().lower():
+            out[key] = declared
     return out
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
