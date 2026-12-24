@@ -220,6 +220,96 @@ export async function seedVaultSessionIntoTaxPage(
   }
 }
 
+export interface OpenTaxPortalOptions<T> {
+  userId?: string | null | undefined
+  initialTarget: T | null
+  findTarget: () => Promise<T | null>
+  openPage: (
+    userId: string,
+  ) => Promise<{ success: boolean; errorCode?: string | undefined; error?: string | undefined }>
+  sleep?: (ms: number) => Promise<void>
+  pollAttempts?: number
+  pollIntervalMs?: number
+}
+
+export interface OpenTaxPortalResult<T> {
+  target: T | null
+  opened: boolean
+  attempted: boolean
+  failureReason: string | null
+}
+
+export function describeDesktopOpenFailure(errorCode?: string): string {
+  switch (errorCode) {
+    case 'TARGET_NOT_CONNECTED':
+      return '桌面端内置浏览器未连接'
+    case 'UNSUPPORTED_ACTION':
+      return '桌面端版本过旧，不支持自动导航'
+    case 'TIMEOUT':
+      return '桌面端自动打开税局页面超时'
+    case 'EXECUTION_FAILED':
+      return '桌面端自动打开税局页面失败'
+    default:
+      return '自动打开税局页面失败'
+  }
+}
+
+/**
+ * 没有已打开的税局页面时,通过桌面端内置浏览器自动导航到税局首页并等待 CDP 目标出现。
+ * 未传用户身份或已有目标时不派发任何指令;失败原因用业务中文返回,不暴露内部错误码。
+ */
+export async function openTaxPortalTarget<T>(
+  opts: OpenTaxPortalOptions<T>,
+): Promise<OpenTaxPortalResult<T>> {
+  if (opts.initialTarget) {
+    return { target: opts.initialTarget, opened: false, attempted: false, failureReason: null }
+  }
+  const userId = String(opts.userId ?? '').trim()
+  if (!userId) {
+    return { target: null, opened: false, attempted: false, failureReason: null }
+  }
+  let dispatched: { success: boolean; errorCode?: string | undefined; error?: string | undefined }
+  try {
+    dispatched = await opts.openPage(userId)
+  } catch {
+    return {
+      target: null,
+      opened: false,
+      attempted: true,
+      failureReason: '自动打开税局页面失败',
+    }
+  }
+  if (!dispatched?.success) {
+    return {
+      target: null,
+      opened: false,
+      attempted: true,
+      failureReason: describeDesktopOpenFailure(dispatched?.errorCode),
+    }
+  }
+  const sleep = opts.sleep ?? sleepDefault
+  const attempts = Math.max(1, Math.min(30, Math.trunc(opts.pollAttempts ?? 15)))
+  const interval = Math.max(50, Math.trunc(opts.pollIntervalMs ?? 400))
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    let found: T | null = null
+    try {
+      found = await opts.findTarget()
+    } catch {
+      found = null
+    }
+    if (found) {
+      return { target: found, opened: true, attempted: true, failureReason: null }
+    }
+    if (attempt < attempts - 1) await sleep(interval)
+  }
+  return {
+    target: null,
+    opened: true,
+    attempted: true,
+    failureReason: '已发送打开指令但未发现电子税务局页面',
+  }
+}
+
 export async function vaultSessionAvailability(
   deps: { readVault?: (accountKey?: string) => Promise<VaultReadResult> } = {},
 ): Promise<{ hasSession: boolean; state: string | null }> {

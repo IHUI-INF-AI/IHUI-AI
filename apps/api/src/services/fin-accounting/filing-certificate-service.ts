@@ -570,11 +570,11 @@ export async function saveFilingTaskCertificateOfficialScript(
 }
 
 /** 只读扫描当前电子税务局完税证明页面,供 AI 依据真实页面编写/校准下载脚本 */
-export async function scanFilingTaskCertificatePage(taskId: string) {
+export async function scanFilingTaskCertificatePage(taskId: string, userId?: string | null) {
   const task = await getTask(taskId)
   const script = await loadCertificateOfficialScript(task.taxType)
   const archived = readTaxCertificateMeta(task.receiptPayload)
-  const session = await openTaxSession()
+  const session = await openTaxSession(userId)
   try {
     const raw = await session.evaluate<unknown>(TAX_PAGE_SCAN_EXPRESSION)
     const scan = normalizeTaxPageScan(raw)
@@ -608,8 +608,9 @@ async function captureOfficialCertificate(
   task: CertificateTask,
   steps: OfficialStep[],
   failureCode: string,
+  userId?: string | null,
 ) {
-  const session = await openTaxSession()
+  const session = await openTaxSession(userId)
   try {
     const result = await runSteps(session, steps, buildCertificateVars(task))
     const file = result.files['certificate']
@@ -663,7 +664,7 @@ async function captureOfficialCertificate(
 }
 
 /** 完税凭证预检:真实下载到内存并通过官方证据闸门,不落盘、不改申报任务数据 */
-export async function preflightFilingTaskCertificate(taskId: string) {
+export async function preflightFilingTaskCertificate(taskId: string, userId?: string | null) {
   const task = await getTask(taskId)
   const script = await loadCertificateOfficialScript(task.taxType)
   const readiness = evaluateCertificateReadiness({
@@ -678,6 +679,7 @@ export async function preflightFilingTaskCertificate(taskId: string) {
     task,
     script.steps,
     'FILING_CERTIFICATE_PREFLIGHT_FAILED',
+    userId,
   )
   const archived = readTaxCertificateMeta(task.receiptPayload)
   const officialRef =
@@ -731,6 +733,7 @@ export async function runFilingTaskCertificateOfficial(
     task,
     script.steps,
     'FILING_CERTIFICATE_RUN_FAILED',
+    input.userId,
   )
   const now = new Date()
   const root = privateUploadsDir()
