@@ -11584,6 +11584,23 @@
       "endpointMissing": "Report endpoint not configured",
       "loadFailed": "Failed to load course learning report",
       "noData": "No data"
+    },
+    "adapterConfigForm": {
+      "mustEnable": "{label} must be enabled",
+      "requiredField": "{label} is required",
+      "saved": "{name} adapter saved",
+      "saveFailed": "Save failed",
+      "testSent": "Test message sent to {name}",
+      "testSendFailedPrefix": "Test send failed: {reason}",
+      "unknownError": "Unknown error",
+      "testSendFailed": "Test send failed",
+      "inbound": "Inbound: {type}",
+      "signatureVerify": " · Signature {header} ({encoding})",
+      "noSignature": " · No signature",
+      "enable": "Enabled",
+      "enableName": "Enable {name}",
+      "saveConfig": "Save configuration",
+      "testSend": "Send test"
     }
   },
   "connectors": {
