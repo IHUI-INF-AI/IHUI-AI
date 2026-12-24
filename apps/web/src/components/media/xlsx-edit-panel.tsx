@@ -210,6 +210,7 @@ const STYLE_FIELDS: ReadonlyArray<keyof SpreadsheetCellStyle> = [
   'align',
   'vertical',
   'wrap',
+  'indent',
   'numFmt',
   'borders',
 ]
@@ -225,6 +226,7 @@ const CLEAR_FORMAT_PATCH: XlsxStylePatch = {
   align: null,
   vertical: null,
   wrap: false,
+  indent: null,
   numFmt: null,
   borders: null,
 }
@@ -3032,6 +3034,25 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               <option value="top">{t('verticalTop')}</option>
               <option value="center">{t('verticalCenter')}</option>
               <option value="bottom">{t('verticalBottom')}</option>
+            </NativeSelect>
+            <NativeSelect
+              title={t('indent')}
+              aria-label={t('indent')}
+              value={String(currentStyle?.indent ?? 0)}
+              disabled={!stylesSupported || !activeSheet}
+              onChange={(event) => {
+                const level = Number(event.target.value)
+                applyStylePatchFromSelection({ indent: level > 0 ? level : null })
+              }}
+              className="h-7 max-w-[96px] rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
+              data-testid="xlsx-edit-indent"
+            >
+              <option value="0">{t('indentNone')}</option>
+              {[1, 2, 3].map((level) => (
+                <option key={level} value={String(level)}>
+                  {t('indentLevel', { level })}
+                </option>
+              ))}
             </NativeSelect>
             <NativeSelect
               title={t('numFormat')}

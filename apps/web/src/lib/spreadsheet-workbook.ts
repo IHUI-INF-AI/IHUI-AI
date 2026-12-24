@@ -29,6 +29,8 @@ export interface SpreadsheetCellStyle {
   readonly align?: 'left' | 'center' | 'right'
   readonly vertical?: 'top' | 'center' | 'bottom'
   readonly wrap?: boolean
+  /** 单元格文字缩进级别（0–3）。 */
+  readonly indent?: number
   readonly numFmt?: string
   readonly borders?: XlsxBorderSides
 }
@@ -179,6 +181,7 @@ function styleFromSheetCell(cell: XlsxTypes.CellObject | undefined): Spreadsheet
           horizontal?: string
           vertical?: string
           wrapText?: boolean
+          indent?: number
         }
         patternType?: string
         fgColor?: { rgb?: string }
@@ -209,6 +212,9 @@ function styleFromSheetCell(cell: XlsxTypes.CellObject | undefined): Spreadsheet
     style.vertical = vertical
   }
   if (raw?.alignment?.wrapText) style.wrap = true
+  if (typeof raw?.alignment?.indent === 'number' && raw.alignment.indent > 0) {
+    style.indent = Math.max(1, Math.min(3, Math.round(raw.alignment.indent)))
+  }
   if (typeof cell.z === 'string' && cell.z.trim().length > 0 && cell.z !== 'General') {
     style.numFmt = cell.z
   }
@@ -370,6 +376,10 @@ function parseXlsxStylesXml(stylesXml: string): SpreadsheetCellStyle[] {
       }
       const wrap = xmlAttr(alignmentTag, 'wrapText')
       if (wrap === '1' || wrap === 'true') style.wrap = true
+      const indent = Number(xmlAttr(alignmentTag, 'indent') ?? NaN)
+      if (Number.isFinite(indent) && indent > 0) {
+        style.indent = Math.max(1, Math.min(3, Math.round(indent)))
+      }
     }
     if (Number.isFinite(numFmtId) && numFmtId > 0) {
       const code = numFmts.get(numFmtId) ?? BUILTIN_NUM_FMT[numFmtId]
@@ -1038,6 +1048,9 @@ export function styleToCss(
   if (style.fill) css.backgroundColor = style.fill
   if (style.align) css.textAlign = style.align
   if (style.vertical) css.verticalAlign = style.vertical
+  if (style.indent && style.indent > 0) {
+    css.paddingLeft = forPrint ? `${style.indent * 8}pt` : `${style.indent * 12}px`
+  }
   if (style.wrap) {
     css.whiteSpace = 'pre-wrap'
     css.wordBreak = 'break-word'
