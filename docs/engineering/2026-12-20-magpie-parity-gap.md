@@ -2384,6 +2384,7 @@
   - `apps/api/tests/relay-magpie-artifacts-env-watch.test.ts`（新增 3 条）：① `set_env`/`list_env`/`delete_env` 键值与数量限制、0600 权限、空值删键与空 map 移除文件；② 密钥注入端点处理器 `ctx.env` 与 `run_script` 的 `env`，响应与列表不泄漏值；③ watch 状态写入 `comment_watch.json` 且 `status` 从磁盘读回。
 - **验证读数**：新增 `relay-magpie-artifacts-env-watch.test.ts` **3/3 通过**；与 `relay-magpie-artifacts-comments-room-mcp`、`-endpoints`、`-mcp`、`relay-magpie-own-mcp` 合并 **5 文件 22/22 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 41 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：`env.json` 与 `comment_watch.json` 仅服务端本地文件，未提供 Web 管理页面；`set_env` 值仅接受字符串（与上游 schema 一致）；watch 仍以 100ms 轮询本地 commentsStamp（未接文件事件唤醒）；分享页面实时运行时/资产复制、`artifact_repl`、登录态查看器/`atwork` 等仍留后续批次；Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。
+
 ### 第 378 批（2026-12-23）：分享页实时运行时（db / user / room）
 
 - **缺口与目标**：上游 Live sharing 让声明 `db`/`room`/`user` 的分享页获得 `window.claude` 运行时：访客经分享链接读取/写入数据、`user` 返回非 owner 身份、房间可多人协作。我方第 376 批分享页仍是纯静态 HTML，无运行时注入与实时接口。本批复用现有 `injectArtifactRuntime` 运行时脚本、`artifactData` 数据面与事件总线、`ArtifactRoomHub` 房间中心、`artifactPageToken` HMAC 票据与 `ArtifactRuntimeError`/`apiError` 错误映射，不另建第二套存储、房间或运行时。
@@ -2395,6 +2396,7 @@
   - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`（新增 2 条）：① 分享页注入配置/Cookie/非 owner viewer，view 角色读成功写 403、坏令牌 403、`set_access default_role=interact` 后可写入/更新/查询且落到制品数据、未知动作与未知 rt 接口拒绝；② 未声明 db 的分享拒绝 db 运行时，房间 guest 连接在 peer 列表标记 `guest:true`。
 - **验证读数**：新增 `relay-magpie-artifacts-share-live.test.ts` **2/2 通过**；与 `relay-magpie-artifacts-share`、`-runtime`、`-room` 合并 **4 文件 23/23 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：自托管分享无登录/邮箱验证码体系，访客身份为 Cookie 匿名 guest，角色取 `default_role`（默认 view，可经 `set_access` 调为 interact/edit 等），未做按邮箱 ACL 登录校验与访客 access 申请页面；分享页 `endpoints`/`server` 实时接口与 `sample` 等未开放；分享导入不复制资产文件与 `/_blob/` 引用；`artifact_repl`、登录态查看器/`atwork` 等仍留后续批次；Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。
+
 ### 第 379 批（2026-12-23）：分享页实时 endpoints 与 server 同步（含访客身份与角色闸门）
 
 - **缺口与目标**：上游 Live sharing 文档说明共享副本同样服务 `endpoints` 与 `server`（第 381、397 行），声明 `endpoints`/`server` 能力的分享页应能调用端点处理器、同步服务端状态与读写服务端文件；我方第 378 批分享页只开放 `db`/`room`。本批复用 `invokeArtifactEndpoint` 端点执行器、`getServerState`/`syncServerOps`/`putServerFile`/`deleteServerFile`/`watchServerSeq`/`readServerSeq` 服务端状态与文件层、`serveArtifactServerEvents` 同构 SSE 实现，不新增第二套端点或服务端存储。
@@ -2405,6 +2407,7 @@
   - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：新增第 3 条测试，覆盖分享页注入 `endpoints`/`server` 能力、`view` 角色端点收到非 owner viewer 且 `server push` 403 `not_granted`、`get` 快照、`set_access default_role=interact` 后同一访客可写（push seq/state、file_put/file_delete 成功）与端点角色升为 `interact`。
 - **验证读数**：`relay-magpie-artifacts-share-live.test.ts` **3/3 通过**；与 `-share`、`-runtime`、`-room`、`-endpoints` 合并 **5 文件 26/26 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：分享访客仍是匿名 Cookie guest，角色取 `default_role`，未做邮箱 ACL 登录校验与访客 access 申请页；分享页 `sample`/`reads`/`assets` 等命名空间仍未开放；`artifact_repl`、登录态查看器/`atwork` 等留后续；Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。
+
 ### 第 380 批（2026-12-23）：分享副本数据与 server 状态隔离（首次种子快照 + 取消分享清理）
 
 - **缺口与目标**：上游 Live sharing 在分享首次声明 db 的版本时把作者 `data.json` 整体复制给站点（`shareBody` 的 `data` part / `DumpDocs`），此后访客读写与 server 状态只落在分享副本，不回写作者制品；我方第 378/379 批分享运行时直接复用作者制品的 `data.json` 与 `server.json`，访客写入会污染作者数据。本批复用 `artifactData` 与 `getServerState`/`syncServerOps`/`putServerFile`/`deleteServerFile`/`watchServerSeq`/`readServerSeq` 的全部引擎逻辑，通过新增可选存储作用域把目录与事件通道指向 `<artifact>/share-store/<shareId>/`，不另建第二套数据/同步实现。
@@ -2417,6 +2420,7 @@
   - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：更新断言验证访客写入只落分享副本、作者制品保持原值且分享创建后的作者新数据不进入分享；新增 server 隔离断言（访客 push 后作者快照仍 seq 0，作者写入不影响分享 seq/state）与取消分享后副本目录被删除。
 - **验证读数**：`relay-magpie-artifacts-share-live.test.ts` **3/3 通过**；与 `-share`、`-server`、`-endpoints` 合并 **4 文件 12/12 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：存量第 378/379 批已创建的分享记录没有历史副本目录，需经 `share_artifact` 再次更新版本时生成快照（或取消后重新分享）；分享访客仍为匿名 Cookie guest，未做邮箱 ACL 登录校验与 access 申请页；`sample`/`reads`/`assets` 等命名空间、`artifact_repl`、登录态查看器/`atwork`、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。
+
 ### 第 381 批（2026-12-23）：邀请链接角色生效与邀请 Cookie 贯通运行时
 
 - **缺口与目标**：上游邀请链接带 `role` 并限制使用次数/有效期，访客经邀请链接进入共享页后按该角色获得写权限；我方第 376 批生成的邀请链接是 `#invite=<token>`（# 片段不会发给服务端，受邀模式页面实际打不开），邀请 Cookie 作用域只到 `/s/<shareId>`（运行时 `/api/shares/<shareId>/rt/...` 收不到），且分享运行时写权限只看 `defaultRole`，邀请链接授予的 `interact` 等角色不生效。本批复用 `shareInviteUsableForView` 增加角色解析，复用分享页 `inviteGate` Cookie 与运行时角色闸门，不新增第二套鉴权。
@@ -2427,6 +2431,7 @@
   - `apps/api/tests/relay-magpie-artifacts-share.test.ts`：邀请链接 URL 断言改为 `?invite=`；`apps/api/tests/relay-magpie-artifacts-share-live.test.ts` 新增第 4 条：受邀模式无邀请 403、带邀请打开设置 `Path=/` Cookie 且运行时 `canEdit:true`、无 Cookie 写 403 `not_granted`、带邀请 Cookie 写成功并可读回。
 - **验证读数**：`relay-magpie-artifacts-share-live.test.ts` **4/4 通过**；`relay-magpie-artifacts-share.test.ts` **5/5 通过**；合并 **2 文件 9/9 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：邀请次数上限仍只在 bundle 导入消耗计数，页面查看按“最后一次仍可看”放行；邮箱 ACL 登录校验与 access 申请页仍未做；分享访客仍为匿名 Cookie guest；`sample`/`reads`/`assets` 等命名空间、`artifact_repl`、登录态查看器/`atwork`、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。
+
 ### 第 382 批（2026-12-23）：分享端点 ctx.db 改用分享副本并禁止只读角色经端点写入
 
 - **缺口与目标**：第 379 批让分享页可调用 `endpoints`，但端点处理器里的 `ctx.db` 仍直接调用 `artifactData(artifactId)` 读写作者制品数据，绕过第 380 批的分享副本；只读 `view` 访客也可借端点处理器写作者数据。本批复用 `artifactData` 第 5 个存储作用域与 `dbHelpers`，给 `invokeArtifactEndpoint` 增加可选数据作用域参数，并在作用域上增加只读闸门。
@@ -2437,6 +2442,7 @@
   - `apps/api/tests/relay-magpie-artifacts-share-live.test.ts`：第 3 条测试扩展 `/db-read`、`/db-write` 端点：view 读回分享种子（作者快照）且写被拒绝、作者原数据不变；提升为 interact 后端点写只落分享副本，作者保持 `source:'owner'`，分享 db 读到 `source:'endpoint'`。
 - **验证读数**：`relay-magpie-artifacts-share-live.test.ts` **4/4 通过**；与 `-endpoints`、`-server`、`-share` 合并 **4 文件 13/13 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 42 MY_DIAGS 0`；Prettier 通过。
 - **边界说明**：分享端点的 `ctx.env` 仍取作者制品的端点密钥（按制品维度，不按访客隔离）；邀请次数上限只计 bundle 导入，邮箱 ACL 登录校验与 access 申请页、`sample`/`reads`/`assets` 等命名空间、`artifact_repl`、登录态查看器/`atwork`、Web/RN 列表 icon 展示、真实浏览器/真机截图验收与生产部署仍未完成；未写生产库、未外发网络。
+
 ### 第 383 批（2026-12-23）：`list_artifacts` 对齐上游 scope、图标搜索与游标分页
 
 - **缺口与目标**：上游 `list_artifacts` 支持 `scope`（all/mine/shared/pinned/files/assets）、按图标搜索以及 `cursor` 不透明分页；我方此前只有 query 与 limit，无法按置顶/共享/含文件/含资产筛选，也不能稳定翻页。本批复用现有 `listArtifactMetas`、`sharedArtifact`、`listArtifactAssets`，在原有 MCP 工具内原地扩展，不新增第二套列表入口。
@@ -3120,3 +3126,13 @@
 - **验证读数**：`relay-magpie-artifacts-share.test.ts` **7/7 通过**、`relay-magpie-artifacts-mcp.test.ts` **9/9 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用本地 `/_blob` 既有沙箱 CSP 字符串，抽成单一常量供本地与分享路由共用；没有另写第二套 CSP 规则或资产响应器。
 - **边界说明**：沙箱不含 `allow-same-origin`，共享资产页读不到站点 Cookie/存储且无法执行同源脚本；PDF 例外用于浏览器内置 PDF 查看器正常打开；内容类型、缓存头、nosniff、referrer 策略与门禁不变。
+
+### 第 447 批（2026-12-24）：删除已分享制品先下线分享并清理分享状态
+
+- **缺口与目标**：上游文档要求“Unshare and Delete take the link down first; a 404 counts as done. Any other failure keeps the artifact and share.json, so the token isn't lost with it.”本仓 `deleteArtifact` 之前只删制品目录，不先取消分享，会留下 `shares-index.json` 指向已删除制品、分享评论状态未清，公开链接与索引脏数据残留。
+- **实现**：
+  - `services/relay-magpie-artifacts.ts`：`deleteArtifact` 在取得制品锁之前动态复用 `unshareArtifact` 下线分享、写回分享副本数据并清理索引/评论/副本目录；下线失败（含 `share.json` 损坏）时不删制品，保留分享记录与令牌。
+  - `tests/relay-magpie-artifacts-share.test.ts`：新增已分享制品删除用例，断言删除成功、制品目录移除、分享索引条目清除、`resolveSharedArtifact` 返回空，且分享链接页由 200 变为 404。
+- **验证读数**：`relay-magpie-artifacts-share.test.ts` **8/8 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：直接复用既有 `unshareArtifact` 全套下线流程（封存评论、写回副本数据、清索引、删分享副本目录、清评论、发停止事件），没有另写第二套删除分享逻辑；沿用发布路径的动态 import 规避模块循环依赖。
+- **边界说明**：先下线再取制品锁，避免与分享锁形成锁顺序冲突；下线成功而删除目录失败时制品仍在但链接已下线；下线失败或分享记录损坏时 fail-closed 保留制品与 `share.json`，不丢令牌；未分享制品仍按原路径直接删除。

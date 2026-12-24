@@ -466,6 +466,39 @@ describe('self-hosted share site, bundles and import', () => {
     }
   })
 
+  it('takes the shared link down and cleans share state when deleting a shared artifact', async () => {
+    const { server } = await newServer()
+    try {
+      const caller = { dir: root }
+      const pub = await publishArtifact(
+        {
+          html: '<title>Delete shared</title><h1>bye</h1>',
+          capabilities: { db: {}, comments: {} },
+        },
+        caller,
+      )
+      const id = pub.meta.id
+      const shared = await callArtifactsMcpTool('share_artifact', { id }, caller)
+      const shareId = (shared.structuredContent as { shareId: string }).shareId
+      const before = await server.inject({ method: 'GET', url: `/s/${shareId}/` })
+      expect(before.statusCode).toBe(200)
+
+      const deleted = await callArtifactsMcpTool('delete_artifact', { id }, caller)
+      expect(deleted.isError).not.toBe(true)
+      expect(deleted.structuredContent).toMatchObject({ deleted: true, id })
+      expect(existsSync(join(root, 'artifacts', id))).toBe(false)
+      expect(await resolveSharedArtifact(shareId)).toBeNull()
+      const index = JSON.parse(
+        readFileSync(join(root, 'artifacts', 'shares-index.json'), 'utf8'),
+      ) as { shares: Record<string, string> }
+      expect(index.shares[shareId]).toBeUndefined()
+      const after = await server.inject({ method: 'GET', url: `/s/${shareId}/` })
+      expect(after.statusCode).toBe(404)
+    } finally {
+      await server.close()
+    }
+  })
+
   it('removes the half-created artifact when a shared asset cannot be copied', async () => {
     process.env.RELAY_MAGPIE_PUBLIC_URL = 'https://share.example'
     const fakeFetch = (async () =>
