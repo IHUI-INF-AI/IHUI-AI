@@ -6,7 +6,6 @@
 
 // ai-entry-exempt: 空态由 TeamScreen 的共享 EmptyState 渲染,AI 出口在该组件 until 2027-03-08
 import { useTt, useI18n } from '@/i18n'
-import { View, Text } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
 import { useState, useRef, useEffect, useMemo } from 'react'
 import { getDistributionTeam } from '@/api'
@@ -157,21 +156,17 @@ export default function DistributionTeam() {
 
   /**
    * 手工迁移(批 5, A 方案):原 339 行复制页 → 直载 team/TeamScreen 共享屏。
-   * 团队总人数行留在本页(共享屏统计卡已有团队人数);排序胶囊/日期弹层/成员指标/名次徽标
-   * 以显式 props 注入 —— 这些数据 RN 同样拿得到并真消费,不是小程序独有代码搬进共享包。
+   * 团队总人数行改由共享屏可选 summaryLabel/summaryValue 渲染(RN 不传不变);
+   * 排序胶囊/日期弹层/成员指标/名次徽标以显式 props 注入 —— 这些数据 RN 同样拿得到并真消费,
+   * 不是小程序独有代码搬进共享包。
    */
   return (
     <ThemeRoot className="min-h-screen bg-background">
-      {/* 团队总人数 — 小程序特有统计行(本页内渲染,不进共享屏) */}
-      <View className="mx-[20rpx] mt-[16rpx]">
-        <Text className="text-body text-muted-foreground">
-          {tt('distribution.team.totalMembers', '团队总人数')}:
-          <Text className="font-semibold text-foreground">{teamTotal}</Text>
-        </Text>
-      </View>
       <SharedTeamScreen
         t={t}
         stats={undefined}
+        summaryLabel={`${tt('distribution.team.totalMembers', '团队总人数')}:`}
+        summaryValue={teamTotal}
         members={displayList}
         activeTab="all"
         loading={loading && displayList.length === 0}
