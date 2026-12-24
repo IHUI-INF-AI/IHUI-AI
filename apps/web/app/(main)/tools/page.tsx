@@ -15,13 +15,13 @@
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { ArrowRight, Code, Wrench, Zap } from 'lucide-react'
+import { ArrowRight, Wrench, Zap } from 'lucide-react'
 
 import { PageShell } from '@/components/common'
 import { Button, Card } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 
-type ToolCategory = 'ai' | 'dev' | 'efficiency'
+type ToolCategory = 'ai' | 'efficiency'
 
 interface ToolRow {
   id: string
@@ -41,19 +41,18 @@ interface ToolListPayload {
   }>
 }
 
-const KNOWN_CATEGORIES = new Set<ToolCategory>(['ai', 'dev', 'efficiency'])
+const KNOWN_CATEGORIES = new Set<ToolCategory>(['ai', 'efficiency'])
 
 const CATEGORIES: {
   key: ToolCategory
-  labelKey: 'categoryAi' | 'categoryDev' | 'categoryEfficiency'
+  labelKey: 'categoryAi' | 'categoryEfficiency'
   Icon: typeof Zap
 }[] = [
   { key: 'ai', labelKey: 'categoryAi', Icon: Zap },
-  { key: 'dev', labelKey: 'categoryDev', Icon: Code },
   { key: 'efficiency', labelKey: 'categoryEfficiency', Icon: Wrench },
 ]
 
-/** 接口行 → 页面行：缺 id/name 或分类不在三档内的脏数据直接丢弃（与移动端同口径）。 */
+/** 接口行 → 页面行：缺 id/name 或分类不在两档内的脏数据直接丢弃（与移动端同口径）。 */
 function mapToolRows(payload: ToolListPayload | undefined): ToolRow[] {
   const list = Array.isArray(payload?.list) ? payload.list : []
   const rows: ToolRow[] = []
