@@ -11264,6 +11264,23 @@
       "draft": "Draft",
       "cancel": "Cancel",
       "save": "Save"
+    },
+    "themeExportPage": {
+      "genFailed": "Generation failed",
+      "exportFailed": "Export failed",
+      "invalidJson": "Invalid JSON file",
+      "importFailed": "Import failed",
+      "title": "Export / Import",
+      "subtitle": "Export and import theme configuration",
+      "export": "Export",
+      "selectTheme": "Select theme",
+      "format": "Format",
+      "preview": "Preview",
+      "download": "Download",
+      "import": "Import",
+      "chooseJson": "Click to choose a .json file",
+      "cancel": "Cancel",
+      "confirmImport": "Confirm import"
     }
   },
   "connectors": {

@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { Download, Upload, Loader2 } from 'lucide-react'
 
 import {
@@ -35,6 +36,7 @@ const FORMAT_LABELS: { value: ExportFormat; label: string }[] = [
 ]
 
 export default function ExportPage() {
+  const t = useTranslations('admin.themeExportPage')
   const [themes, setThemes] = React.useState<Theme[]>([])
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
@@ -60,7 +62,7 @@ export default function ExportPage() {
     const r = await fetchApi<{ content: string }>(
       `/api/admin/themes/export?themeId=${themeId}&format=${format}`,
     )
-    if (!r.success) setError(r.error ?? '生成失败')
+    if (!r.success) setError(r.error ?? t('genFailed'))
     else if (r.data) setPreview(r.data.content)
   }
 
@@ -71,7 +73,7 @@ export default function ExportPage() {
       `/api/admin/themes/export?themeId=${themeId}&format=${format}`,
     )
     if (!r.success || !r.data) {
-      setError(!r.success ? (r.error ?? '导出失败') : '导出失败')
+      setError(!r.success ? (r.error ?? t('exportFailed')) : t('exportFailed'))
       return
     }
     const ext = format === 'json' ? 'json' : format === 'css' ? 'css' : 'js'
@@ -92,7 +94,7 @@ export default function ExportPage() {
         JSON.parse(text)
         setImportPreview(text)
       } catch {
-        setError('无效的 JSON 文件')
+        setError(t('invalidJson'))
       }
     }
     reader.readAsText(file)
@@ -110,7 +112,7 @@ export default function ExportPage() {
       const rr = await fetchApi<Theme[]>('/api/admin/themes')
       if (rr.success && rr.data) setThemes(rr.data)
     } else {
-      setError(r.error ?? '导入失败')
+      setError(r.error ?? t('importFailed'))
     }
   }
 
@@ -123,7 +125,7 @@ export default function ExportPage() {
 
   return (
     <AdminPageContainer>
-      <AdminPageHeading title="导出 / 导入" subtitle="主题配置的导出与导入" />
+      <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
 
       {error && (
         <AiAlert
@@ -136,11 +138,11 @@ export default function ExportPage() {
       <div className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">导出</CardTitle>
+            <CardTitle className="text-base">{t('export')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="space-y-1.5">
-              <Label className="text-label">选择主题</Label>
+              <Label className="text-label">{t('selectTheme')}</Label>
               <NativeSelect
                 value={themeId}
                 onChange={(e) => setThemeId(e.target.value)}
@@ -154,7 +156,7 @@ export default function ExportPage() {
               </NativeSelect>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-label">格式</Label>
+              <Label className="text-label">{t('format')}</Label>
               <div className="flex gap-2">
                 {FORMAT_LABELS.map((f) => (
                   <Button
@@ -171,11 +173,11 @@ export default function ExportPage() {
             </div>
             <div className="flex gap-2">
               <Button type="button" variant="outline" size="sm" onClick={genPreview}>
-                预览
+                {t('preview')}
               </Button>
               <Button type="button" size="sm" onClick={download}>
                 <Download className="h-4 w-4" />
-                下载
+                {t('download')}
               </Button>
             </div>
             {preview && (
@@ -188,7 +190,7 @@ export default function ExportPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">导入</CardTitle>
+            <CardTitle className="text-base">{t('import')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <div
@@ -204,7 +206,7 @@ export default function ExportPage() {
               }}
             >
               <Upload className="h-6 w-6" />
-              <span>点击选择 .json 文件</span>
+              <span>{t('chooseJson')}</span>
               <input
                 ref={fileRef}
                 type="file"
@@ -229,10 +231,10 @@ export default function ExportPage() {
                     size="sm"
                     onClick={() => setImportPreview(null)}
                   >
-                    取消
+                    {t('cancel')}
                   </Button>
                   <Button type="button" size="sm" onClick={confirmImport}>
-                    确认导入
+                    {t('confirmImport')}
                   </Button>
                 </div>
               </>

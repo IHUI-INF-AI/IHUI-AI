@@ -11264,6 +11264,23 @@
       "draft": "草稿",
       "cancel": "取消",
       "save": "保存"
+    },
+    "themeExportPage": {
+      "genFailed": "生成失败",
+      "exportFailed": "导出失败",
+      "invalidJson": "无效的 JSON 文件",
+      "importFailed": "导入失败",
+      "title": "导出 / 导入",
+      "subtitle": "主题配置的导出与导入",
+      "export": "导出",
+      "selectTheme": "选择主题",
+      "format": "格式",
+      "preview": "预览",
+      "download": "下载",
+      "import": "导入",
+      "chooseJson": "点击选择 .json 文件",
+      "cancel": "取消",
+      "confirmImport": "确认导入"
     }
   },
   "connectors": {
