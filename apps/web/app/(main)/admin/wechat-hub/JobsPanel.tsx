@@ -5,6 +5,7 @@
 'use client'
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
+import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -31,35 +32,22 @@ import { wechatHubApi } from './wechat-hub-api'
 import { formatWechatMonthDayTime } from './format-time'
 import { AiAlert } from '@/components/ai/ai-assist'
 
-const WEEKDAYS = ['每天', '周日', '周一', '周二', '周三', '周四', '周五', '周六']
-
-function describe(job: WechatJobView): string {
-  const day = job.weekly === null ? '每天' : (WEEKDAYS[job.weekly] ?? `周${job.weekly}`)
-  const time = `${String(job.hour).padStart(2, '0')}:${String(job.minute).padStart(2, '0')}`
-  if (job.kind === 'report') {
-    const kindLabel =
-      job.payload.reportKind === 'pair'
-        ? '双人报告'
-        : job.payload.reportKind === 'group'
-          ? '群聊报告'
-          : '年度报告'
-    return `${day} ${time} · 生成${kindLabel}并推送到 ${job.payload.targets?.[0] ?? '（未设目标）'}`
-  }
-  if (job.kind === 'moment') {
-    return `${day} ${time} · 发布朋友圈（${job.payload.mediaUrls?.length ?? 0} 个媒体）`
-  }
-  if (job.kind === 'transcribe') {
-    return `${day} ${time} · 语音转写（每轮最多 ${job.payload.limit ?? 20} 条）`
-  }
-  const scope = job.payload.targets?.length
-    ? `${job.payload.targets.length} 个指定目标`
-    : job.payload.tags?.length
-      ? `标签 ${job.payload.tags.join('、')}`
-      : '全部联系人'
-  return `${day} ${time} · 群发到${scope}`
-}
+const WEEKDAY_KEYS = ['day0', 'day1', 'day2', 'day3', 'day4', 'day5', 'day6', 'day7'] as const
 
 export default function JobsPanel({ accountId }: { accountId: string }) {
+  const t = useTranslations('admin.wechatJobs')
+  const describe = (job: WechatJobView): string => {
+    const day = job.weekly === null ? t('day0') : (job.weekly >= 0 && job.weekly <= 6 ? t(WEEKDAY_KEYS[job.weekly]) : t('weekFallback', { day: job.weekly }))
+    const time = `${String(job.hour).padStart(2, '0')}:${String(job.minute).padStart(2, '0')}`
+    if (job.kind === 'report') {
+      const kindLabel = job.payload.reportKind === 'pair' ? t('reportPair') : job.payload.reportKind === 'group' ? t('reportGroup') : t('reportAnnual')
+      return t('reportLine', { day, time, kind: kindLabel, target: job.payload.targets?.[0] ?? t('noTarget') })
+    }
+    if (job.kind === 'moment') return t('momentLine', { day, time, count: job.payload.mediaUrls?.length ?? 0 })
+    if (job.kind === 'transcribe') return t('transcribeLine', { day, time, limit: job.payload.limit ?? 20 })
+    const scope = job.payload.targets?.length ? t('scopeTargets', { count: job.payload.targets.length }) : job.payload.tags?.length ? t('scopeTags', { tags: job.payload.tags.join('、') }) : t('scopeAll')
+    return t('broadcastLine', { day, time, scope })
+  }
   const qc = useQueryClient()
   const [kind, setKind] = React.useState<'broadcast' | 'report' | 'moment' | 'transcribe'>(
     'broadcast',
@@ -111,12 +99,12 @@ export default function JobsPanel({ accountId }: { accountId: string }) {
       })
     },
     onSuccess: (job) => {
-      setMessage(`已保存：${describe(job)}`)
+      setMessage(t('saved', { desc: describe(job) }))
       setError(null)
       refresh()
     },
     onError: (e) => {
-      setError(toFriendlyOr(e, '保存定时任务失败'))
+      setError(toFriendlyOr(e, t('saveFailed')))
       setMessage(null)
     },
   })
@@ -124,13 +112,13 @@ export default function JobsPanel({ accountId }: { accountId: string }) {
   const toggleMutation = useMutation({
     mutationFn: (job: WechatJobView) => wechatHubApi.toggleJob(accountId, job.id, !job.enabled),
     onSuccess: () => refresh(),
-    onError: (e) => setError(toFriendlyOr(e, '切换失败')),
+    onError: (e) => setError(toFriendlyOr(e, t('toggleFailed'))),
   })
 
   const deleteMutation = useMutation({
     mutationFn: (jobId: string) => wechatHubApi.deleteJob(accountId, jobId),
     onSuccess: () => refresh(),
-    onError: (e) => setError(toFriendlyOr(e, '删除失败')),
+    onError: (e) => setError(toFriendlyOr(e, t('deleteFailed'))),
   })
 
   const runNowMutation = useMutation({
@@ -138,15 +126,15 @@ export default function JobsPanel({ accountId }: { accountId: string }) {
     onSuccess: (results) => {
       setMessage(
         results.length === 0
-          ? '本轮没有到点的任务（只在设定分钟触发，不会补发）'
+          ? t('noDueJobs')
           : results
-              .map((item) => `${item.jobId}：${item.ok ? '成功' : '失败'} ${item.detail}`)
+              .map((item) => t('resultItem', { jobId: item.jobId, status: item.ok ? t('success') : t('failed'), detail: item.detail }))
               .join('；'),
       )
       setError(null)
       refresh()
     },
-    onError: (e) => setError(toFriendlyOr(e, '执行失败')),
+    onError: (e) => setError(toFriendlyOr(e, t('runFailed'))),
   })
 
   return (
@@ -155,10 +143,10 @@ export default function JobsPanel({ accountId }: { accountId: string }) {
         <CardHeader className="pb-2">
           <CardTitle className="flex items-center gap-2 text-body">
             <CalendarClock className="h-4 w-4 text-primary" />
-            定时群发与定时报告
+            {t('cardTitle')}
           </CardTitle>
           <CardDescription>
-            按账号所在时区每天或每周固定时刻触发；执行时仍走白名单、敏感词、限流与审计，只读账号会被直接拒绝。
+            {t('cardDesc')}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -166,15 +154,15 @@ export default function JobsPanel({ accountId }: { accountId: string }) {
             <AiAlert
               ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
               variant="danger"
-              title="操作失败"
+              title={t('opFailed')}
               description={error}
             />
           ) : null}
-          {message ? <Alert variant="info" title="执行结果" description={message} /> : null}
+          {message ? <Alert variant="info" title={t('execResult')} description={message} /> : null}
 
           <div className="grid grid-cols-2 gap-3 min-[900px]:grid-cols-4">
             <div className="space-y-1">
-              <Label>任务类型</Label>
+              <Label>{t('taskType')}</Label>
               <Select
                 value={kind}
                 onValueChange={(value) =>
@@ -193,34 +181,34 @@ export default function JobsPanel({ accountId }: { accountId: string }) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="broadcast">定时群发</SelectItem>
-                  <SelectItem value="report">定时报告</SelectItem>
-                  <SelectItem value="moment">定时朋友圈</SelectItem>
-                  <SelectItem value="transcribe">定时语音转写</SelectItem>
+                  <SelectItem value="broadcast">{t('kindBroadcast')}</SelectItem>
+                  <SelectItem value="report">{t('kindReport')}</SelectItem>
+                  <SelectItem value="moment">{t('kindMoment')}</SelectItem>
+                  <SelectItem value="transcribe">{t('kindTranscribe')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1">
-              <Label>星期</Label>
+              <Label>{t('weekday')}</Label>
               <Select value={weekly} onValueChange={setWeekly}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {WEEKDAYS.map((label, index) => (
-                    <SelectItem key={label} value={index === 0 ? 'every' : String(index - 1)}>
-                      {label}
+                  {WEEKDAY_KEYS.map((labelKey, index) => (
+                    <SelectItem key={labelKey} value={index === 0 ? 'every' : String(index - 1)}>
+                      {t(labelKey)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1">
-              <Label>时</Label>
+              <Label>{t('hour')}</Label>
               <Input value={hour} onChange={(e) => setHour(e.target.value)} inputMode="numeric" />
             </div>
             <div className="space-y-1">
-              <Label>分</Label>
+              <Label>{t('minute')}</Label>
               <Input
                 value={minute}
                 onChange={(e) => setMinute(e.target.value)}
@@ -231,7 +219,7 @@ export default function JobsPanel({ accountId }: { accountId: string }) {
 
           {kind === 'report' ? (
             <div className="space-y-1">
-              <Label>报告类型</Label>
+              <Label>{t('reportType')}</Label>
               <Select
                 value={reportKind}
                 onValueChange={(value) =>
@@ -242,15 +230,15 @@ export default function JobsPanel({ accountId }: { accountId: string }) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="annual">年度报告</SelectItem>
-                  <SelectItem value="pair">双人报告</SelectItem>
-                  <SelectItem value="group">群聊报告</SelectItem>
+                  <SelectItem value="annual">{t('reportAnnual')}</SelectItem>
+                  <SelectItem value="pair">{t('reportPair')}</SelectItem>
+                  <SelectItem value="group">{t('reportGroup')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           ) : kind === 'transcribe' ? (
             <div className="space-y-1">
-              <Label>每轮最多扫多少条（1–50）</Label>
+              <Label>{t('batchLimitLabel')}</Label>
               <Input
                 value={batchLimit}
                 onChange={(e) => setBatchLimit(e.target.value)}
@@ -258,21 +246,19 @@ export default function JobsPanel({ accountId }: { accountId: string }) {
                 placeholder="20"
               />
               <p className="font-[weight:inherit] text-label text-muted-foreground">
-                只转写 content 为空或桥接占位（如「[语音]」）的语音；STT 未就绪时回 stub，不写库。
+                {t('batchLimitHint')}
               </p>
             </div>
           ) : (
             <div className="space-y-1">
-              <Label>{kind === 'moment' ? '朋友圈正文' : '群发正文'}</Label>
+              <Label>{kind === 'moment' ? t('momentTextLabel') : t('broadcastTextLabel')}</Label>
               <Textarea
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 rows={3}
                 className="font-[weight:inherit] w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-body"
                 placeholder={
-                  kind === 'moment'
-                    ? '到点发布到朋友圈；可只发图不写文字'
-                    : '到点发给每个目标；单条超过 4500 字会被截断'
+                  kind === 'moment' ? t('momentPlaceholder') : t('broadcastPlaceholder')
                 }
               />
             </div>
@@ -280,22 +266,22 @@ export default function JobsPanel({ accountId }: { accountId: string }) {
 
           {kind === 'transcribe' ? null : (
             <div className="space-y-1">
-              <Label>目标（可选，逗号或换行分隔；留空=按标签/全部联系人）</Label>
+              <Label>{t('targetsLabel')}</Label>
               <Input
                 value={targets}
                 onChange={(e) => setTargets(e.target.value)}
-                placeholder="wxid_xxx, 群名或会话标识"
+                placeholder={t('targetsPlaceholder')}
               />
             </div>
           )}
 
           {kind === 'moment' ? (
             <div className="space-y-1">
-              <Label>朋友圈媒体地址（可选，最多 9 个，逗号或换行分隔）</Label>
+              <Label>{t('mediaLabel')}</Label>
               <Input
                 value={mediaUrls}
                 onChange={(e) => setMediaUrls(e.target.value)}
-                placeholder="https://...jpg, https://...mp4，本地路径需在桥的媒体根内"
+                placeholder={t('mediaPlaceholder')}
               />
             </div>
           ) : null}
@@ -307,7 +293,7 @@ export default function JobsPanel({ accountId }: { accountId: string }) {
               ) : (
                 <Plus className="mr-2 h-4 w-4" />
               )}
-              新增任务
+              {t('addTask')}
             </Button>
             <Button
               variant="outline"
@@ -319,7 +305,7 @@ export default function JobsPanel({ accountId }: { accountId: string }) {
               ) : (
                 <Play className="mr-2 h-4 w-4" />
               )}
-              立刻扫一轮
+              {t('scanNow')}
             </Button>
           </div>
         </CardContent>
@@ -327,17 +313,17 @@ export default function JobsPanel({ accountId }: { accountId: string }) {
 
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-body">已配置任务（{jobs.length}）</CardTitle>
-          <CardDescription>同一分钟内只执行一次；服务重启不会补发当天错过的任务。</CardDescription>
+          <CardTitle className="text-body">{t('jobsTitle', { count: jobs.length })}</CardTitle>
+          <CardDescription>{t('jobsDesc')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-2">
           {jobsQuery.isLoading ? (
             <div className="font-[weight:inherit] flex items-center gap-2 text-body text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" /> 加载中…
+              <Loader2 className="h-4 w-4 animate-spin" /> {t('loading')}
             </div>
           ) : jobs.length === 0 ? (
             <div className="font-[weight:inherit] text-body text-muted-foreground">
-              还没有定时任务。
+              {t('empty')}
             </div>
           ) : (
             jobs.map((job) => (
@@ -347,24 +333,24 @@ export default function JobsPanel({ accountId }: { accountId: string }) {
               >
                 <div className="min-w-0">
                   <div className="text-body font-medium">
-                    {job.kind === 'report' ? '定时报告' : '定时群发'}
+                    {job.kind === 'report' ? t('jobReport') : t('jobBroadcast')}
                     <span className="font-[weight:inherit] ml-2 text-label text-muted-foreground">
                       {describe(job)}
                     </span>
                   </div>
                   <div className="font-[weight:inherit] text-label text-muted-foreground">
-                    最近执行 {formatWechatMonthDayTime(job.lastRunAt, '尚未执行')}
+                    {t('recentRun', { time: formatWechatMonthDayTime(job.lastRunAt, t('neverRun')) })}
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
                   <Button size="sm" variant="outline" onClick={() => toggleMutation.mutate(job)}>
-                    {job.enabled ? '停用' : '启用'}
+                    {job.enabled ? t('disable') : t('enable')}
                   </Button>
                   <RowDeleteButton
                     size="sm"
                     variant="ghost"
                     onClick={() => deleteMutation.mutate(job.id)}
-                    aria-label="删除任务"
+                    aria-label={t('deleteTask')}
                     tone="default"
                     iconClassName="h-4 w-4"
                   />
