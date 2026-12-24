@@ -66,7 +66,7 @@ describe('表格公式重算', () => {
   it('循环引用显示错误，未支持的函数保留已有缓存显示', () => {
     const result = recalculateSpreadsheetSheet({
       ...makeSheet([
-        ['=B1', '=A1', '=VLOOKUP(A1,A1:B1,2,0)'],
+        ['=B1', '=A1', '=XLOOKUP(A1,A1:B1,B1)'],
         ['=ROUND(1.25,2)', '=MID("abcdef",2,3)', '=LEFT("中文abc",2)'],
       ]),
       rows: [
@@ -76,5 +76,69 @@ describe('表格公式重算', () => {
     })
     expect(result.rows[0]).toEqual(['#CIRC!', '#CIRC!', '已有缓存'])
     expect(result.rows[1]).toEqual(['1.25', 'bcd', '中文'])
+  })
+
+  it('支持条件统计、多条件汇总与通配符条件', () => {
+    const result = recalculateSpreadsheetSheet(
+      makeSheet([
+        ['苹果', '10', '=SUMIF(A1:A5,"苹果",B1:B5)', '=COUNTIF(A1:A5,"苹果")'],
+        ['香蕉', '20', '=AVERAGEIF(A1:A5,"苹果",B1:B5)', '=COUNTIF(B1:B5,">=30")'],
+        ['苹果', '30', '=SUMIF(B1:B5,"<>30")', '=COUNTIF(A1:A5,"香*")'],
+        [
+          '橙子',
+          '40',
+          '=SUMIFS(B1:B5,A1:A5,"苹果",B1:B5,">=20")',
+          '=COUNTIFS(A1:A5,"苹果",B1:B5,">10")',
+        ],
+        ['香蕉', '50', '=AVERAGEIFS(B1:B5,A1:A5,"香蕉")', '=SUMIFS(B1:B5,A1:B5)'],
+      ]),
+    )
+    expect(result.rows[0]?.[2]).toBe('40')
+    expect(result.rows[0]?.[3]).toBe('2')
+    expect(result.rows[1]?.[2]).toBe('20')
+    expect(result.rows[1]?.[3]).toBe('3')
+    expect(result.rows[2]?.[2]).toBe('120')
+    expect(result.rows[2]?.[3]).toBe('2')
+    expect(result.rows[3]?.[2]).toBe('30')
+    expect(result.rows[3]?.[3]).toBe('1')
+    expect(result.rows[4]?.[2]).toBe('35')
+    expect(result.rows[4]?.[3]).toBe('#VALUE!')
+  })
+
+  it('支持查找引用函数与行列矩阵匹配', () => {
+    const result = recalculateSpreadsheetSheet(
+      makeSheet([
+        ['苹果', '10', '10', '低', '', '10', '20', '30'],
+        ['香蕉', '20', '20', '中', '', '低', '中', '高'],
+        ['苹果', '30', '30', '高', '', '', '', ''],
+        [
+          '橙子',
+          '40',
+          '=VLOOKUP("香蕉",A1:B5,2,0)',
+          '=VLOOKUP(25,C1:D3,2)',
+          '=VLOOKUP(20,C1:D3,2,0)',
+        ],
+        [
+          '香蕉',
+          '50',
+          '=HLOOKUP(20,F1:H2,2,0)',
+          '=MATCH("香蕉",A1:A5,0)',
+          '=INDEX(B1:B5,MATCH("橙子",A1:A5,0))',
+        ],
+      ]),
+    )
+    expect(result.rows[3]?.[2]).toBe('20')
+    expect(result.rows[3]?.[3]).toBe('中')
+    expect(result.rows[3]?.[4]).toBe('中')
+    expect(result.rows[4]?.[2]).toBe('中')
+    expect(result.rows[4]?.[3]).toBe('2')
+    expect(result.rows[4]?.[4]).toBe('40')
+    const errors = recalculateSpreadsheetSheet(
+      makeSheet([
+        ['=VLOOKUP("不存在",A2:B2,2,0)', '=INDEX(A2:B2,9,1)', '=INDEX(A2:B2,1,2)'],
+        ['甲', '10', '=MATCH("乙",A2:A2,0)'],
+      ]),
+    )
+    expect(errors.rows[0]).toEqual(['#N/A', '#REF!', '10'])
   })
 })
