@@ -10139,6 +10139,17 @@
       "sampleBody": "現在のテーマの見た目を示すサンプル本文です。",
       "primary": "プライマリボタン",
       "secondary": "セカンダリボタン"
+    },
+    "wechatCommon": {
+      "statusDisconnected": "未接続",
+      "statusConnecting": "接続中",
+      "statusAwaitingScan": "QR スキャン待ち",
+      "statusOnline": "オンライン",
+      "statusExpired": "期限切れ",
+      "statusError": "異常",
+      "backendIlink": "iLink 公式",
+      "backendBridge": "ローカルブリッジ",
+      "backendMock": "Mock"
     }
   },
   "connectors": {
