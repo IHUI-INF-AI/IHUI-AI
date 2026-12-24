@@ -1169,7 +1169,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     position: 'relative',
-    // 对齐 web 文本区包裹层 `px-1 pt-2`(4 / 8),由 inputBare 再补左右 12 到 16px
+    // 对齐 web 文本区包裹层 `px-1 pt-2`(4 / 8);RN 左侧由 inputBare 补 6dp,与外层合 10dp(+字形边距约 1dp)对齐首个 `icon-sm` 工具钮可见左缘;右侧仍补 12dp 对齐清除钮/字符计数/发送钮
     paddingHorizontal: MASTER_COMPOSER_SPEC.input.wrapperPadX,
     paddingTop: MASTER_COMPOSER_SPEC.input.wrapperPadTop,
   },
