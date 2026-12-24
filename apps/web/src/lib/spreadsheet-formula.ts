@@ -793,7 +793,6 @@ function evalLookupFunction(
   if (name === 'ISBLANK' || name === 'ISNUMBER' || name === 'ISTEXT') {
     if (!args[0]) return errorOf('#VALUE!')
     const value = firstValue(args[0], context)
-    if (name === 'ISERROR') return isError(value)
     if (isError(value)) return false
     if (name === 'ISBLANK') return value === null || value === ''
     if (name === 'ISNUMBER') return typeof value === 'number'
