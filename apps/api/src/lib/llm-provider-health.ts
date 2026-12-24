@@ -59,7 +59,7 @@ type ProviderAvailability = 'available' | 'unavailable' | 'unknown'
 
 /**
  * 拉取 ai-service provider 可用性。
- * GET ${config.AI_SERVICE_URL}/llm/providers/availability
+ * GET ${config.AI_SERVICE_URL}/api/llm/providers/availability
  * 响应形如 { providers: [{ provider_code, status, error_type }] } 或 { code, data, message } 包裹。
  *
  * 失败(非 2xx / 网络 / 超时 / 解析失败)返回 `known:false` 的空快照:
@@ -70,7 +70,7 @@ export async function fetchProviderHealth(): Promise<ProviderHealthSnapshot> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), 5000)
   try {
-    const resp = await aiServiceSystemFetch('/llm/providers/availability', {
+    const resp = await aiServiceSystemFetch('/api/llm/providers/availability', {
       method: 'GET',
       signal: controller.signal,
     })

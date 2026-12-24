@@ -92,6 +92,10 @@ describe('G-726 provider 健康度三态可知', () => {
 
     const snapshot = await fetchProviderHealth()
 
+    expect(mocks.fetch).toHaveBeenCalledWith(
+      '/api/llm/providers/availability',
+      expect.objectContaining({ method: 'GET' }),
+    )
     expect(snapshot.known).toBe(true)
     expect(isProviderHardUnavailable('deepseek', snapshot.providers)).toBe(true)
     expect(resolveProviderAvailability('deepseek', snapshot)).toBe('unavailable')
