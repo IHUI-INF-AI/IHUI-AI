@@ -63,39 +63,67 @@ interface DocxBodyProps {
   readonly onParagraphsChange?: (paragraphs: readonly string[]) => void
 }
 
-/** 让 Word 预览页按容器宽度等比适配，横向/大幅纸张也不需要横向滚动。 */
-function fitDocxPreviewToWidth(container: HTMLDivElement): void {
-  let host = container.querySelector<HTMLElement>(':scope > [data-docx-fit-host]')
-  let page = host?.querySelector<HTMLElement>('section.docx') ?? null
-  if (!page) {
-    page = container.querySelector<HTMLElement>(':scope > section.docx')
-    if (!page) return
-    host = container.ownerDocument.createElement('div')
-    host.setAttribute('data-docx-fit-host', '')
-    page.before(host)
-    host.appendChild(page)
+function isDocxPage(element: Element): element is HTMLElement {
+  return (
+    element instanceof HTMLElement &&
+    element.localName === 'section' &&
+    element.classList.contains('docx')
+  )
+}
+
+function docxPagesOf(container: HTMLElement): HTMLElement[] {
+  const pages: HTMLElement[] = []
+  for (const child of Array.from(container.children)) {
+    if (!(child instanceof HTMLElement)) continue
+    if (child.hasAttribute('data-docx-fit-host')) {
+      for (const nested of Array.from(child.children)) {
+        if (isDocxPage(nested)) pages.push(nested)
+      }
+    } else if (isDocxPage(child)) {
+      pages.push(child)
+    }
   }
-  if (!host) return
-  page.style.removeProperty('zoom')
-  page.style.transform = 'none'
-  page.style.transformOrigin = 'top left'
-  const naturalWidth = page.scrollWidth
-  const naturalHeight = page.scrollHeight
+  return pages
+}
+
+/** 让 Word 预览各页按容器宽度等比适配，多页文档逐页占位，窄容器下也不横向溢出。 */
+export function fitDocxPreviewToWidth(container: HTMLDivElement): void {
+  const pages = docxPagesOf(container)
+  if (pages.length === 0) return
+  for (const page of pages) {
+    let host = page.parentElement
+    if (!host || !host.hasAttribute('data-docx-fit-host')) {
+      host = container.ownerDocument.createElement('div')
+      host.setAttribute('data-docx-fit-host', '')
+      page.before(host)
+      host.appendChild(page)
+    }
+    page.style.removeProperty('zoom')
+    page.style.transform = 'none'
+    page.style.transformOrigin = 'top left'
+  }
   const availableWidth = container.clientWidth - 24
+  const maxWidth = Math.max(...pages.map((page) => page.scrollWidth))
   const scale =
-    availableWidth > 0 && naturalWidth > availableWidth + 1
-      ? Math.max(0.25, availableWidth / naturalWidth)
+    availableWidth > 0 && maxWidth > availableWidth + 1
+      ? Math.max(0.25, availableWidth / maxWidth)
       : 1
-  if (scale >= 1) {
-    host.style.width = ''
-    host.style.height = ''
-    host.style.overflow = ''
-    return
+  for (const page of pages) {
+    const host = page.parentElement
+    if (!host) continue
+    if (scale >= 1) {
+      host.style.width = ''
+      host.style.height = ''
+      host.style.overflow = ''
+      continue
+    }
+    const naturalWidth = page.scrollWidth || maxWidth
+    const naturalHeight = page.scrollHeight
+    page.style.transform = `scale(${scale})`
+    host.style.width = `${Math.floor(naturalWidth * scale)}px`
+    host.style.height = `${Math.ceil(naturalHeight * scale)}px`
+    host.style.overflow = 'hidden'
   }
-  page.style.transform = `scale(${scale})`
-  host.style.width = `${Math.floor(naturalWidth * scale)}px`
-  host.style.height = `${Math.ceil(naturalHeight * scale)}px`
-  host.style.overflow = 'hidden'
 }
 
 function DocxBody({
