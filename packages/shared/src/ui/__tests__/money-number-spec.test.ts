@@ -11,6 +11,7 @@ import {
   moneyNumberFormatPoints,
   moneyNumberFormatPointsCount,
   moneyNumberFormatYuan,
+  moneyNumberFormatYuanCount,
   moneyNumberHighlightEnabled,
   moneyNumberRollSequence,
 } from '../money-number-spec'
@@ -54,6 +55,7 @@ describe('money-number-spec (金额数字动效单一真相源)', () => {
     expect(moneyNumberFormatPoints(520, { unit: '智汇值' })).toBe('520 智汇值')
     expect(moneyNumberFormatPointsCount(520, { unit: '智汇值' })).toBe('520 智汇值')
     expect(moneyNumberFormatYuan(1234.5)).toBe('1234.50')
+    expect(moneyNumberFormatYuanCount(1234.56)).toBe('1234.56')
     expect(moneyNumberFormatYuan(Number.NaN)).toBe('—')
   })
 
