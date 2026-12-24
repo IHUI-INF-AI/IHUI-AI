@@ -350,6 +350,9 @@ describe('DocEditPanel 文档表格编辑', () => {
       fireEvent.change(screen.getByTestId('doc-edit-table-cell-shade-0'), {
         target: { value: 'E8EEF7' },
       })
+      fireEvent.change(screen.getByTestId('doc-edit-table-cell-vertical-0'), {
+        target: { value: 'center' },
+      })
     }
     fireEvent.focus(screen.getByTestId('doc-edit-table-cell-0-1-2'))
     fireEvent.click(screen.getByTestId('doc-edit-table-cell-align-right-0'))
@@ -358,6 +361,9 @@ describe('DocEditPanel 文档表格编辑', () => {
     fireEvent.change(screen.getByTestId('doc-edit-table-cell-shade-0'), {
       target: { value: 'FEF3C7' },
     })
+    fireEvent.change(screen.getByTestId('doc-edit-table-cell-vertical-0'), {
+      target: { value: 'bottom' },
+    })
     fireEvent.focus(screen.getByTestId('doc-edit-table-cell-0-2-2'))
     fireEvent.click(screen.getByTestId('doc-edit-table-cell-align-right-0'))
     fireEvent.click(screen.getByTestId('doc-edit-table-cell-bold-0'))
@@ -365,6 +371,9 @@ describe('DocEditPanel 文档表格编辑', () => {
     expect(screen.getByText('已修改 1 张')).toBeTruthy()
     expect(screen.getByTestId('doc-edit-table-cell-0-0-0').style.textAlign).toBe('center')
     expect(screen.getByTestId('doc-edit-table-cell-0-0-0').style.fontWeight).toBe('700')
+    expect(screen.getByTestId('doc-edit-table-cell-0-0-0').parentElement?.style.verticalAlign).toBe(
+      'center',
+    )
 
     fireEvent.click(screen.getByTestId('doc-edit-table-row-below-0-0'))
     expect(screen.getByText('4 行 × 3 列')).toBeTruthy()
@@ -377,6 +386,9 @@ describe('DocEditPanel 文档表格编辑', () => {
     )
     expect((screen.getByTestId('doc-edit-table-cell-shade-0') as HTMLSelectElement).value).toBe(
       'E8EEF7',
+    )
+    expect((screen.getByTestId('doc-edit-table-cell-vertical-0') as HTMLSelectElement).value).toBe(
+      'center',
     )
     fireEvent.click(screen.getByTestId('doc-edit-table-row-delete-0-1'))
     expect(screen.getByText('3 行 × 3 列')).toBeTruthy()
@@ -399,6 +411,8 @@ describe('DocEditPanel 文档表格编辑', () => {
     expect((xml.match(/<w:jc w:val="right"\/>/g) ?? []).length).toBe(2)
     expect((xml.match(/w:fill="E8EEF7"/g) ?? []).length).toBe(3)
     expect((xml.match(/w:fill="FEF3C7"/g) ?? []).length).toBe(1)
+    expect((xml.match(/<w:vAlign w:val="center"\/>/g) ?? []).length).toBe(3)
+    expect((xml.match(/<w:vAlign w:val="bottom"\/>/g) ?? []).length).toBe(1)
     expect((xml.match(/<w:b\/>/g) ?? []).length).toBe(5)
     const cells = xml.match(/<w:tc(?:\s[^>]*)?>[\s\S]*?<\/w:tc>/g) ?? []
     const chairCell = cells.find((cell) => cell.includes('办公椅')) ?? ''
