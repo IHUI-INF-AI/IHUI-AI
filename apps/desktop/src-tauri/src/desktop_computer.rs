@@ -5395,4 +5395,205 @@ mod tests {
         assert_eq!(value["lastKind"], "chain");
         assert_eq!(value["lastOutcome"], "partial");
     }
+
+    /// 真实桌面端到端验收(默认忽略,需交互桌面与真实鼠标):起一个独立进程的
+    /// WinForms 两按钮窗口「文件」「归档」,由 `drag_label` 经 UIAutomation 找控件并通过
+    /// SendInput 真拖一次,确认目标按钮收到 OLE 拖放数据。
+    #[test]
+    #[ignore = "真实桌面端到端验收:需要交互桌面与真实鼠标,按需手动运行"]
+    fn 按标签拖拽真实窗口端到端验收() {
+        use std::os::windows::process::CommandExt;
+        use std::process::{Command, Stdio};
+        use std::time::{Duration, Instant};
+
+        let stamp = now_ms();
+        let log_path = std::env::temp_dir().join(format!("ihui-drag-label-e2e-{stamp}.log"));
+        let err_path = std::env::temp_dir().join(format!("ihui-drag-label-e2e-{stamp}.err"));
+        let script_path = std::env::temp_dir().join(format!("ihui-drag-label-e2e-{stamp}.ps1"));
+        let script = r#"
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+Add-Type @"
+using System;
+using System.Runtime.InteropServices;
+public static class IhuiDragFixture {
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern void SwitchToThisWindow(IntPtr hWnd, bool altTab);
+    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int cmdShow);
+    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
+    [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
+    [DllImport("user32.dll")] public static extern bool AttachThreadInput(uint attach, uint attachTo, bool on);
+    [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+    public static void Activate(IntPtr hwnd) {
+        IntPtr fg = GetForegroundWindow();
+        if (fg == hwnd) return;
+        uint pid;
+        uint fgThread = GetWindowThreadProcessId(fg, out pid);
+        uint cur = GetCurrentThreadId();
+        AttachThreadInput(cur, fgThread, true);
+        ShowWindow(hwnd, 5);
+        BringWindowToTop(hwnd);
+        SetForegroundWindow(hwnd);
+        AttachThreadInput(cur, fgThread, false);
+        if (GetForegroundWindow() != hwnd) {
+            keybd_event(0x12, 0, 0, UIntPtr.Zero);
+            SetForegroundWindow(hwnd);
+            keybd_event(0x12, 0, 2, UIntPtr.Zero);
+        }
+        if (GetForegroundWindow() != hwnd) SwitchToThisWindow(hwnd, true);
+    }
+}
+"@
+$script:logFile = '__LOG__'
+$script:focus = { [IhuiDragFixture]::Activate($script:form.Handle) }
+$script:form = New-Object System.Windows.Forms.Form
+$script:form.Text = 'IHUI拖拽验收'
+$script:form.StartPosition = 'Manual'
+$script:form.Location = New-Object System.Drawing.Point(260, 180)
+$script:form.ClientSize = New-Object System.Drawing.Size(640, 320)
+$script:form.TopMost = $true
+$script:from = New-Object System.Windows.Forms.Button
+$script:from.Text = '文件'
+$script:from.Location = New-Object System.Drawing.Point(80, 110)
+$script:from.Size = New-Object System.Drawing.Size(170, 76)
+$script:to = New-Object System.Windows.Forms.Button
+$script:to.Text = '归档'
+$script:to.Location = New-Object System.Drawing.Point(390, 110)
+$script:to.Size = New-Object System.Drawing.Size(170, 76)
+$script:to.AllowDrop = $true
+$script:form.Controls.Add($script:from)
+$script:form.Controls.Add($script:to)
+$script:from.Add_MouseDown({
+    param($sender, $e)
+    Add-Content -Encoding UTF8 -LiteralPath $script:logFile "DOWN:$($e.Button)"
+    try { [void]$sender.DoDragDrop('文件', [System.Windows.Forms.DragDropEffects]::Move) }
+    catch { Add-Content -Encoding UTF8 -LiteralPath $script:logFile "ERR:$_"; $script:form.Close() }
+})
+$script:to.Add_DragEnter({
+    param($sender, $e)
+    if ($e.Data.GetDataPresent([System.Windows.Forms.DataFormats]::UnicodeText)) {
+        $e.Effect = [System.Windows.Forms.DragDropEffects]::Move
+    }
+})
+$script:to.Add_DragDrop({
+    param($sender, $e)
+    try {
+        $value = $e.Data.GetData([System.Windows.Forms.DataFormats]::UnicodeText)
+        Add-Content -Encoding UTF8 -LiteralPath $script:logFile "DROP:$value"
+    } catch { Add-Content -Encoding UTF8 -LiteralPath $script:logFile "DROP_ERR:$_" }
+    $script:form.Close()
+})
+$script:form.Add_Shown({
+    $script:form.Activate()
+    & $script:focus
+    Add-Content -Encoding UTF8 -LiteralPath $script:logFile 'READY'
+})
+$script:focusTimer = New-Object System.Windows.Forms.Timer
+$script:focusTimer.Interval = 250
+$script:focusTimer.Add_Tick({ & $script:focus })
+$script:focusTimer.Start()
+$script:watch = New-Object System.Windows.Forms.Timer
+$script:watch.Interval = 12000
+$script:watch.Add_Tick({
+    Add-Content -Encoding UTF8 -LiteralPath $script:logFile 'TIMEOUT'
+    $script:watch.Stop()
+    $script:form.Close()
+})
+$script:watch.Start()
+[System.Windows.Forms.Application]::Run($script:form)
+"#.replace("__LOG__", &log_path.to_string_lossy().replace('\\', "/"));
+        let mut script_bytes = vec![0xEF, 0xBB, 0xBF];
+        script_bytes.extend_from_slice(script.as_bytes());
+        std::fs::write(&script_path, script_bytes).expect("写入拖拽验收夹具脚本");
+        let stderr_file = std::fs::File::create(&err_path).expect("创建夹具错误日志");
+        let mut child = Command::new("C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe")
+            .args([
+                "-NoProfile",
+                "-STA",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+            ])
+            .arg(&script_path)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::from(stderr_file))
+            .creation_flags(0x0800_0000)
+            .spawn()
+            .expect("启动拖拽验收夹具");
+        let read_log = || std::fs::read_to_string(&log_path).unwrap_or_default();
+        let deadline = Instant::now() + Duration::from_secs(8);
+        while !read_log().contains("READY") && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        let ready_log = read_log();
+        assert!(
+            ready_log.contains("READY"),
+            "夹具窗口未就绪:log={ready_log} err={}",
+            std::fs::read_to_string(&err_path).unwrap_or_default()
+        );
+        // 等夹具成为外部前台窗口并被 UIA 识别出两个按钮。
+        let mut located = false;
+        let mut last_probe = String::new();
+        let locate_deadline = Instant::now() + Duration::from_secs(5);
+        while Instant::now() < locate_deadline {
+            match tauri::async_runtime::block_on(resolve_uia_elements()) {
+                Ok(elements) => {
+                    last_probe = format!(
+                        "elements={:?}",
+                        elements.iter().map(|e| e.name.as_str()).collect::<Vec<_>>()
+                    );
+                    if elements.iter().any(|e| e.name == "文件") && elements.iter().any(|e| e.name == "归档") {
+                        located = true;
+                        break;
+                    }
+                }
+                Err(err) => last_probe = format!("{} {}", err.code, err.message),
+            }
+            std::thread::sleep(Duration::from_millis(150));
+        }
+        if !located {
+            let _ = child.kill();
+            let _ = child.wait();
+            let fg = unsafe { GetForegroundWindow() };
+            let (title, app) = current_target_window();
+            panic!("未在前台窗口找到「文件」「归档」控件:fg={fg:?} title={title} app={app} probe={last_probe} log={} err={}", read_log(), std::fs::read_to_string(&err_path).unwrap_or_default());
+        }
+        let result = tauri::async_runtime::block_on(drag_label(
+            &json!({"fromLabel": "文件", "toLabel": "归档", "durationMs": 450}),
+            0,
+        ));
+        let receipt = match result {
+            Ok(value) => value,
+            Err(err) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                panic!("drag_label 失败:{} {}", err.code, err.message);
+            }
+        };
+        let drop_deadline = Instant::now() + Duration::from_secs(4);
+        while !read_log().contains("DROP:文件") && Instant::now() < drop_deadline {
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        let final_log = read_log();
+        let exit_deadline = Instant::now() + Duration::from_secs(3);
+        while Instant::now() < exit_deadline && matches!(child.try_wait(), Ok(None)) {
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        let _ = child.kill();
+        let _ = child.wait();
+        let _ = std::fs::remove_file(&log_path);
+        let _ = std::fs::remove_file(&err_path);
+        let _ = std::fs::remove_file(&script_path);
+        eprintln!("drag_label e2e receipt={receipt} log={final_log}");
+        assert_eq!(receipt["dragged"], "文件");
+        assert_eq!(receipt["toLabel"], "归档");
+        assert_eq!(receipt["fromControlType"], "按钮");
+        assert_eq!(receipt["toControlType"], "按钮");
+        assert_eq!(receipt["button"], "left");
+        assert!(final_log.contains("DOWN:Left"), "源按钮未收到真实按下: {final_log}");
+        assert!(final_log.contains("DROP:文件"), "目标按钮未收到拖放数据: {final_log}");
+    }
 }
