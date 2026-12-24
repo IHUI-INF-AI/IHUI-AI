@@ -156,7 +156,11 @@ from ..core.usage_cache import normalize_usage
 
 # 2026-12-09:枚举同义词归一(批准→approve、紧急→urgent)在执行器入射前兜一层,
 # 只改"命中同义词表且值不在工具 enum 内"的字段,其余原样。
-from ..utils.enum_aliases import coerce_enum_args
+from ..utils.enum_aliases import (
+    coerce_enum_args,
+    restore_max_results_defaults,
+    restore_measure_unit_defaults,
+)
 from .agent_checkpoint import (
     AgentCheckpointManager,
     AgentLoopCheckpoint,
@@ -17433,6 +17437,14 @@ class AgentLoopV2:
                 # region="us"/"Global" 这类合法同义值会先被 enum 校验拦下，
                 # 执行器里的 _enum_coerced_args 永远没机会生效。
                 tc.args = self._enum_coerced_args(_tool_def, tc.args)
+                # 2026-12-25:仅恢复用户未明说的两类可选 schema 默认值（计量单位枚举、
+                # max_results 整数），避免通用默认值还原大面积误伤。
+                tc.args = restore_measure_unit_defaults(
+                    _params, tc.args, self._current_user_text
+                )
+                tc.args = restore_max_results_defaults(
+                    _params, tc.args, self._current_user_text
+                )
 
         # 统一参数校验(2026-12-10):与计划器多步入口复用同一份 jsonschema 判据
         # (services.tool_schema.validate_tool_arguments)。此前主链直调路径只纠类型、

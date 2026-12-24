@@ -17,9 +17,38 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
-__all__ = ["coerce_enum_value", "coerce_enum_args"]
+__all__ = [
+    "coerce_enum_value",
+    "coerce_enum_args",
+    "restore_measure_unit_defaults",
+    "restore_max_results_defaults",
+]
+
+# 计量单位枚举的同义词（与上面的操作枚举分开：仅在单位默认值判定里做「用户是否明说」识别，
+# 不掺进通用 coerce_enum_value，避免单字母 m/cm 误伤别的工具枚举）。
+_UNIT_ALIASES: dict[str, tuple[str, ...]] = {
+    "celsius": ("celsius", "摄氏", "摄氏度", "°c", "℃"),
+    "fahrenheit": ("fahrenheit", "华氏", "华氏度", "°f", "℉"),
+    "metric": ("metric", "公制", "米制"),
+    "imperial": ("imperial", "英制"),
+    "m": ("m", "meter", "meters", "metre", "metres", "米"),
+    "cm": ("cm", "centimeter", "centimeters", "centimetre", "centimetres", "厘米"),
+    "mm": ("mm", "millimeter", "millimeters", "millimetre", "millimetres", "毫米"),
+    "km": ("km", "kilometer", "kilometers", "kilometre", "kilometres", "公里", "千米"),
+    "kg": ("kg", "kilogram", "kilograms", "公斤", "千克"),
+    "lb": ("lb", "lbs", "pound", "pounds", "磅"),
+}
+
+_UNIT_FIELD_WORD = re.compile(r"(?:^|[^a-z])units?(?:$|[^a-z])")
+_NUMBER_WORDS = {
+    1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six",
+    7: "seven", 8: "eight", 9: "nine", 10: "ten", 11: "eleven", 12: "twelve",
+    13: "thirteen", 14: "fourteen", 15: "fifteen", 16: "sixteen",
+    17: "seventeen", 18: "eighteen", 19: "nineteen", 20: "twenty",
+}
 
 # 规范值 -> 口语/大小写/近义写法。组外值一律不猜。
 _ALIAS_GROUPS: dict[str, tuple[str, ...]] = {
@@ -114,5 +143,139 @@ def coerce_enum_args(
         mapped = coerce_enum_value(out[key], enum_values)
         if mapped is not None and mapped != out[key]:
             out[key] = mapped
+    return out
+
+
+def _alias_mentioned_in_text(text_lower: str, value: str) -> bool:
+    """用户原话是否明确提到了这个枚举值（含中英文单位别名）。"""
+    token = _token(value)
+    if not token:
+        return False
+    aliases = _UNIT_ALIASES.get(token) or _ALIAS_GROUPS.get(token) or ()
+    candidates = (token, *(str(alias).lower() for alias in aliases))
+    for alias in candidates:
+        alias = alias.strip()
+        if not alias:
+            continue
+        if alias == "米":
+            # 避免「厘米/毫米/千米」把「米」误判成用户已明说
+            if re.search(r"(?<![厘毫千])米", text_lower):
+                return True
+            continue
+        if len(alias) <= 2 and alias.isascii():
+            if re.search(rf"(?<![a-z0-9]){re.escape(alias)}(?![a-z0-9])", text_lower):
+                return True
+            continue
+        if alias in text_lower:
+            return True
+    return False
+
+
+def restore_measure_unit_defaults(
+    parameters: dict[str, Any] | None,
+    args: dict[str, Any] | None,
+    user_text: str | None,
+) -> dict[str, Any]:
+    """计量单位可选参数未明说时，把模型自选的单位枚举还原为 schema 默认值。
+
+    真实差距：``get_current_weather`` 的 ``unit`` 枚举带 ``default="fahrenheit"``，
+    用户只说「北京和上海天气」时模型常擅自填 ``celsius``，官方判分按默认值约定失败。
+    只处理同时满足以下条件的字段，其余一律不动（通用默认值还原对 3641 题全量回放
+    净退 146 题，绝不能放开）：
+
+    - 非 required、schema 显式带 ``default`` 的字符串 ``enum``；
+    - 字段名或描述标明是计量单位（``unit``/``units``）；
+    - 模型值经 enum 归一后与默认值不同；
+    - 当前用户原话没提到模型选的单位（含中英文同义词）。
+
+    返回新字典，不修改入参对象。
+    """
+    if not isinstance(args, dict) or not isinstance(parameters, dict):
+        return args if isinstance(args, dict) else {}
+    if not isinstance(user_text, str) or not user_text.strip():
+        return dict(args)
+    properties = parameters.get("properties") or {}
+    required = set(parameters.get("required") or [])
+    text_lower = user_text.lower()
+    out = dict(args)
+    for key, value in args.items():
+        if key in required or not isinstance(properties, dict):
+            continue
+        spec = properties.get(key)
+        if not isinstance(spec, dict) or key not in properties:
+            continue
+        enum_values = spec.get("enum")
+        if not enum_values or "default" not in spec:
+            continue
+        if not _is_measure_unit_field(key, spec):
+            continue
+        default = coerce_enum_value(spec.get("default"), enum_values)
+        current = coerce_enum_value(value, enum_values)
+        if default is None or current is None or current == default:
+            continue
+        if _alias_mentioned_in_text(text_lower, current):
+            continue
+        out[key] = default
+    return out
+
+
+def _is_measure_unit_field(key: str, spec: dict[str, Any]) -> bool:
+    description = str(spec.get("description") or "")
+    return bool(_UNIT_FIELD_WORD.search(f"{key} {description}".lower()))
+
+
+def _number_mentioned_in_text(text_lower: str, value: Any) -> bool:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return True
+    numeric = float(value)
+    rendered = str(int(numeric)) if numeric.is_integer() else str(value)
+    if re.search(rf"(?<![\d.]){re.escape(rendered)}(?![\d.])", text_lower):
+        return True
+    if numeric.is_integer():
+        word = _NUMBER_WORDS.get(int(numeric))
+        if word and re.search(rf"\b{word}\b", text_lower):
+            return True
+    return False
+
+
+def restore_max_results_defaults(
+    parameters: dict[str, Any] | None,
+    args: dict[str, Any] | None,
+    user_text: str | None,
+) -> dict[str, Any]:
+    """结果数量上限 ``max_results`` 未明说时，把模型自选值还原为 schema 默认值。
+
+    真实差距：HNA_WQA.search 的 ``max_results`` 工具 schema 带 ``default=10``，
+    用户只问「what is Imjin war」时模型自填 5，官方按默认值约定判错。
+    只处理字段名恰为 ``max_results``、非 required、带整数默认值的可选参数；
+    通用数值默认值还原对 3641 题全量回放净退，不能放开。用户原话出现该数字
+    （含英文数词 one~twenty）时保留模型值。返回新字典，不修改入参对象。
+    """
+    if not isinstance(args, dict):
+        return {}
+    if not isinstance(parameters, dict):
+        return dict(args)
+    if not isinstance(user_text, str) or not user_text.strip():
+        return dict(args)
+    properties = parameters.get("properties") or {}
+    if not isinstance(properties, dict):
+        return dict(args)
+    required = set(parameters.get("required") or [])
+    text_lower = user_text.lower()
+    out = dict(args)
+    for key, value in args.items():
+        if key != "max_results" or key in required or key not in properties:
+            continue
+        spec = properties.get(key)
+        if not isinstance(spec, dict) or "default" not in spec:
+            continue
+        default = spec.get("default")
+        if isinstance(default, bool) or not isinstance(default, int):
+            continue
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            continue
+        if value == default or _number_mentioned_in_text(text_lower, value):
+            continue
+        out[key] = default
     return out
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

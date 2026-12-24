@@ -6931,7 +6931,10 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
               Object.defineProperty(__ihuiLocProto, key, {
                 configurable: d.configurable,
                 enumerable: d.enumerable,
-                get: __ihuiMarkNative(function () { return __ihuiLocValues[key]; }, 'get ' + key),
+                get: __ihuiMarkNative(function () {
+                  if (this !== __ihuiLocRef) throw new TypeError('Illegal invocation');
+                  return __ihuiLocValues[key];
+                }, 'get ' + key),
               });
             } catch (e) {}
           });
@@ -6942,7 +6945,10 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
                 configurable: td.configurable,
                 enumerable: td.enumerable,
                 writable: td.writable === true,
-                value: __ihuiMarkNative(function () { return __ihuiRealLoc.href; }, 'toString'),
+                value: __ihuiMarkNative(function () {
+                  if (this !== __ihuiLocRef) throw new TypeError('Illegal invocation');
+                  return __ihuiRealLoc.href;
+                }, 'toString'),
               });
             }
           } catch (e) {}
@@ -22001,6 +22007,7 @@ mod tests {
         assert!(js.contains("buildWrappedUrl"));
         assert!(js.contains("__ihuiWorkerLocPatched"));
         assert!(js.contains("__ihuiSharedConnectBridge"));
+        assert!(js.contains("Illegal invocation"));
         assert!(js.contains("buildWrappedUrl(url, 'worker', isModule)"));
         assert!(!js.contains("ServiceWorkerContainer.prototype"));
 

@@ -1,0 +1,664 @@
+{
+  "summary": {
+    "model": "trae/deepseek-v4.1-flash-1214",
+    "categories": [
+      "live_parallel"
+    ],
+    "promptProfile": "contract",
+    "repeat": 1,
+    "runs": [
+      {
+        "macroScore": 0.4,
+        "elapsedMs": 64269.2,
+        "byCategory": {
+          "live_parallel": {
+            "total": 10,
+            "valid": 4,
+            "infra": 0,
+            "score": 0.4,
+            "effectiveScore": 0.4
+          }
+        }
+      }
+    ]
+  },
+  "runs": [
+    {
+      "model": "trae/deepseek-v4.1-flash-1214",
+      "categories": [
+        "live_parallel"
+      ],
+      "promptProfile": "contract",
+      "limitPerCategory": 10,
+      "elapsedMs": 64269.2,
+      "macroScore": 0.4,
+      "byCategory": {
+        "live_parallel": {
+          "total": 10,
+          "valid": 4,
+          "infra": 0,
+          "score": 0.4,
+          "effectiveScore": 0.4
+        }
+      },
+      "results": [
+        {
+          "id": "live_parallel_0-0-0",
+          "category": "live_parallel",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 12494.4,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "北京",
+                "unit": "celsius"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "上海",
+                "unit": "celsius"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "parallel_function_checker_no_order:cannot_find_match",
+          "error": [
+            "Could not find a matching function among index [0, 1] of model output for index 0 of possible answers.",
+            {
+              "Model Result Index 0": {
+                "sub_error": [
+                  "Invalid value for parameter 'location': '北京'. Expected one of ['Beijing, China']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "location": "北京",
+                    "unit": "fahrenheit"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Beijing, China"
+                    ],
+                    "unit": [
+                      "",
+                      "fahrenheit"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Model Result Index 1": {
+                "sub_error": [
+                  "Invalid value for parameter 'location': '上海'. Expected one of ['Beijing, China']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "location": "上海",
+                    "unit": "fahrenheit"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Beijing, China"
+                    ],
+                    "unit": [
+                      "",
+                      "fahrenheit"
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_1-0-1",
+          "category": "live_parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 14615.3,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Boston, MA",
+                "unit": "fahrenheit"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "San Francisco, CA",
+                "unit": "fahrenheit"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_2-0-2",
+          "category": "live_parallel",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 24995.2,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Boston, Massachusetts",
+                "unit": "fahrenheit"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "San Francisco, California",
+                "unit": "fahrenheit"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "parallel_function_checker_no_order:cannot_find_match",
+          "error": [
+            "Could not find a matching function among index [0, 1] of model output for index 0 of possible answers.",
+            {
+              "Model Result Index 0": {
+                "sub_error": [
+                  "Invalid value for parameter 'location': 'Boston, Massachusetts'. Expected one of ['Boston, MA']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "location": "Boston, Massachusetts",
+                    "unit": "fahrenheit"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Boston, MA"
+                    ],
+                    "unit": [
+                      "",
+                      "fahrenheit"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Model Result Index 1": {
+                "sub_error": [
+                  "Invalid value for parameter 'location': 'San Francisco, California'. Expected one of ['Boston, MA']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "location": "San Francisco, California",
+                    "unit": "fahrenheit"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Boston, MA"
+                    ],
+                    "unit": [
+                      "",
+                      "fahrenheit"
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_3-0-3",
+          "category": "live_parallel",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 26838.2,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Cancún, Quintana Roo, México",
+                "unit": "celsius"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "Playa del Carmen, Quintana Roo, México",
+                "unit": "celsius"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "Tulum, Quintana Roo, México",
+                "unit": "celsius"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "parallel_function_checker_no_order:cannot_find_match",
+          "error": [
+            "Could not find a matching function among index [0, 1, 2] of model output for index 0 of possible answers.",
+            {
+              "Model Result Index 0": {
+                "sub_error": [
+                  "Invalid value for parameter 'location': 'Cancún, Quintana Roo, México'. Expected one of ['Cancún, QR', 'Canc\\\\u00fan, QR']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "location": "Cancún, Quintana Roo, México",
+                    "unit": "fahrenheit"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Cancún, QR",
+                      "Canc\\u00fan, QR"
+                    ],
+                    "unit": [
+                      "",
+                      "fahrenheit"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Model Result Index 1": {
+                "sub_error": [
+                  "Invalid value for parameter 'location': 'Playa del Carmen, Quintana Roo, México'. Expected one of ['Cancún, QR', 'Canc\\\\u00fan, QR']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "location": "Playa del Carmen, Quintana Roo, México",
+                    "unit": "fahrenheit"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Cancún, QR",
+                      "Canc\\u00fan, QR"
+                    ],
+                    "unit": [
+                      "",
+                      "fahrenheit"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Model Result Index 2": {
+                "sub_error": [
+                  "Invalid value for parameter 'location': 'Tulum, Quintana Roo, México'. Expected one of ['Cancún, QR', 'Canc\\\\u00fan, QR']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "location": "Tulum, Quintana Roo, México",
+                    "unit": "fahrenheit"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Cancún, QR",
+                      "Canc\\u00fan, QR"
+                    ],
+                    "unit": [
+                      "",
+                      "fahrenheit"
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_4-1-0",
+          "category": "live_parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 36842.7,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Boston, USA"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "San Francisco, USA"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_5-2-0",
+          "category": "live_parallel",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 40631.5,
+          "calls": [
+            {
+              "get_current_weather": {
+                "url": "https://api.open-meteo.com/v1/forecast?latitude=42.3601&longitude=-71.0589&current=temperature_2m",
+                "location": "Boston, MA",
+                "unit": "fahrenheit"
+              }
+            },
+            {
+              "get_current_weather": {
+                "url": "https://api.open-meteo.com/v1/forecast?latitude=37.7749&longitude=-122.4194&current=temperature_2m",
+                "location": "San Francisco, CA",
+                "unit": "fahrenheit"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "parallel_function_checker_no_order:cannot_find_match",
+          "error": [
+            "Could not find a matching function among index [0, 1] of model output for index 0 of possible answers.",
+            {
+              "Model Result Index 0": {
+                "sub_error": [
+                  "Invalid value for parameter 'url': 'https://api.open-meteo.com/v1/forecast?latitude=42.3601&longitude=-71.0589&current=temperature_2m'. Expected one of ['', 'https://api.open-meteo.com/v1/forecast']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "url": "https://api.open-meteo.com/v1/forecast?latitude=42.3601&longitude=-71.0589&current=temperature_2m",
+                    "location": "Boston, MA",
+                    "unit": "celsius"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Boston, MA"
+                    ],
+                    "unit": [
+                      "",
+                      "fahrenheit"
+                    ],
+                    "url": [
+                      "",
+                      "https://api.open-meteo.com/v1/forecast"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Model Result Index 1": {
+                "sub_error": [
+                  "Invalid value for parameter 'url': 'https://api.open-meteo.com/v1/forecast?latitude=37.7749&longitude=-122.4194&current=temperature_2m'. Expected one of ['', 'https://api.open-meteo.com/v1/forecast']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "url": "https://api.open-meteo.com/v1/forecast?latitude=37.7749&longitude=-122.4194&current=temperature_2m",
+                    "location": "San Francisco, CA",
+                    "unit": "celsius"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Boston, MA"
+                    ],
+                    "unit": [
+                      "",
+                      "fahrenheit"
+                    ],
+                    "url": [
+                      "",
+                      "https://api.open-meteo.com/v1/forecast"
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_6-3-0",
+          "category": "live_parallel",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 48748.8,
+          "calls": [
+            {
+              "get_snow_report": {
+                "location": "Paris",
+                "unit": "celsius"
+              }
+            },
+            {
+              "get_snow_report": {
+                "location": "Bordeaux",
+                "unit": "celsius"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "parallel_function_checker_no_order:cannot_find_match",
+          "error": [
+            "Could not find a matching function among index [0, 1] of model output for index 0 of possible answers.",
+            {
+              "Model Result Index 0": {
+                "sub_error": [
+                  "Invalid value for parameter 'location': 'Paris'. Expected one of ['Paris, France']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_snow_report": {
+                    "location": "Paris",
+                    "unit": "fahrenheit"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_snow_report": {
+                    "location": [
+                      "Paris, France"
+                    ],
+                    "unit": [
+                      "",
+                      "fahrenheit"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Model Result Index 1": {
+                "sub_error": [
+                  "Invalid value for parameter 'location': 'Bordeaux'. Expected one of ['Paris, France']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_snow_report": {
+                    "location": "Bordeaux",
+                    "unit": "fahrenheit"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_snow_report": {
+                    "location": [
+                      "Paris, France"
+                    ],
+                    "unit": [
+                      "",
+                      "fahrenheit"
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_7-3-1",
+          "category": "live_parallel",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 53102.5,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Boston",
+                "unit": "celsius"
+              }
+            },
+            {
+              "get_current_weather": {
+                "location": "San Francisco",
+                "unit": "celsius"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "parallel_function_checker_no_order:cannot_find_match",
+          "error": [
+            "Could not find a matching function among index [0, 1] of model output for index 0 of possible answers.",
+            {
+              "Model Result Index 0": {
+                "sub_error": [
+                  "Invalid value for parameter 'location': 'Boston'. Expected one of ['Boston, MA']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "location": "Boston",
+                    "unit": "fahrenheit"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Boston, MA"
+                    ],
+                    "unit": [
+                      "",
+                      "fahrenheit"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "Model Result Index 1": {
+                "sub_error": [
+                  "Invalid value for parameter 'location': 'San Francisco'. Expected one of ['Boston, MA']. Case insensitive."
+                ],
+                "sub_error_type": "value_error:string",
+                "model_output_item": {
+                  "get_current_weather": {
+                    "location": "San Francisco",
+                    "unit": "fahrenheit"
+                  }
+                },
+                "possible_answer_item": {
+                  "get_current_weather": {
+                    "location": [
+                      "Boston, MA"
+                    ],
+                    "unit": [
+                      "",
+                      "fahrenheit"
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_8-4-0",
+          "category": "live_parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 60141.8,
+          "calls": [
+            {
+              "todo": {
+                "type": "add",
+                "content": "Machine Learning Study Session"
+              }
+            },
+            {
+              "todo": {
+                "type": "delete",
+                "content": "todo random"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_parallel_9-5-0",
+          "category": "live_parallel",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 64120.6,
+          "calls": [
+            {
+              "get_aws_pricing": {
+                "memory": 2,
+                "cpu": "single"
+              }
+            },
+            {
+              "get_aws_pricing": {
+                "memory": 4,
+                "cpu": "single"
+              }
+            }
+          ],
+          "finalText": "",
+          "providerRefusalRetry": false,
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        }
+      ]
+    }
+  ]
+}

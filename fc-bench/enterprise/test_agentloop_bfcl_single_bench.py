@@ -96,6 +96,80 @@ def test_production_arg_coercion_is_reused_before_scoring():
     assert out == [{"calc": {"interval": [1.0, 3.0]}}]
 
 
+def test_scoring_reuses_production_measure_unit_default_guard():
+    item = {
+        "question": [[{"role": "user", "content": "北京今天天气怎么样？"}]],
+        "function": [
+            {
+                "name": "get_current_weather",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "location": {"type": "string"},
+                        "unit": {
+                            "type": "string",
+                            "enum": ["celsius", "fahrenheit"],
+                            "default": "fahrenheit",
+                            "description": "temperature unit",
+                        },
+                    },
+                    "required": ["location"],
+                },
+            }
+        ],
+    }
+    text = sb._item_user_text(item)
+    assert text == "北京今天天气怎么样？"
+    out = sb._coerce_calls_for_scoring(
+        item,
+        [{"get_current_weather": {"location": "北京", "unit": "celsius"}}],
+        user_text=text,
+    )
+    assert out == [
+        {"get_current_weather": {"location": "北京", "unit": "fahrenheit"}}
+    ]
+
+    explicit = {
+        "question": [[{"role": "user", "content": "北京天气，请用摄氏度"}]],
+        "function": item["function"],
+    }
+    out2 = sb._coerce_calls_for_scoring(
+        explicit,
+        [{"get_current_weather": {"location": "北京", "unit": "celsius"}}],
+        user_text=sb._item_user_text(explicit),
+    )
+    assert out2 == [
+        {"get_current_weather": {"location": "北京", "unit": "celsius"}}
+    ]
+
+
+def test_scoring_reuses_production_max_results_default_guard():
+    item = {
+        "question": [[{"role": "user", "content": "what is Imjin war"}]],
+        "function": [
+            {
+                "name": "HNA_WQA.search",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "query": {"type": "string"},
+                        "max_results": {"type": "integer", "default": 10},
+                    },
+                    "required": ["query"],
+                },
+            }
+        ],
+    }
+    out = sb._coerce_calls_for_scoring(
+        item,
+        [{"HNA_WQA.search": {"query": "Imjin war", "max_results": 5}}],
+        user_text=sb._item_user_text(item),
+    )
+    assert out == [
+        {"HNA_WQA.search": {"query": "Imjin war", "max_results": 10}}
+    ]
+
+
 def test_provider_refusal_detection_and_description_strip_are_non_destructive():
     assert sb._is_provider_policy_refusal(
         {"content": "该内容涉嫌违反[豆包使用规范](https://www.doubao.com/legal)"}
