@@ -18,7 +18,9 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import inspect
+import io
 import logging
 import re
 import time
@@ -57,6 +59,18 @@ _SCREEN_VIEW_VISION_TASK = (
     "最主要打开的是什么应用或窗口、当前显示的大致内容;只描述看得见的内容,不要猜"
     "屏幕外的信息,不要分点,不要用 Markdown。"
 )
+_SCREEN_MOSAIC_VISION_TASK = (
+    "这是一张把多块 Windows 显示器画面按顺序拼在一起的图:从左到右、从上到下依次是"
+    "第 1 块、第 2 块……每块左上角有数字编号。请用不超过 140 个字的中文口语,按编号"
+    "逐块说清每块屏幕最主要打开的应用或内容,格式像“第1块屏……;第2块屏……”。"
+    "只描述看得见的内容,不要分点,不要用 Markdown。"
+)
+_SCREEN_MOSAIC_MAX_WIDTH = 1600
+_SCREEN_MOSAIC_MAX_HEIGHT = 1000
+_SCREEN_MOSAIC_GAP = 12
+_SCREEN_MOSAIC_BG = (18, 24, 38)
+_SCREEN_MOSAIC_FG = (245, 248, 255)
+_SCREEN_MOSAIC_MAX_INPUT_BYTES = 6 * 1024 * 1024
 _READ_WINDOW_TIMEOUT_S = 2.6
 _CONTROL_STATUS_TIMEOUT_S = 1.2
 _CONTROL_STOP_TIMEOUT_S = 3.0
@@ -810,6 +824,88 @@ def _screen_view_number(entry: dict[str, Any], order: int) -> int:
     return order
 
 
+def _decode_screen_data_url(data_url: str) -> Any | None:
+    """把 data:image/...;base64 解成 PIL 图片;格式不对/数据坏了返回 None 走逐屏回落。"""
+    if not isinstance(data_url, str) or not data_url.startswith("data:image/"):
+        return None
+    head, sep, payload = data_url.partition(";base64,")
+    if not sep or not payload:
+        return None
+    try:
+        raw = base64.b64decode(payload, validate=True)
+    except Exception:  # noqa: BLE001 - 假图/截断数据一律回落
+        return None
+    if not raw or len(raw) > _SCREEN_MOSAIC_MAX_INPUT_BYTES:
+        return None
+    try:
+        from PIL import Image
+
+        image = Image.open(io.BytesIO(raw))
+        image.load()
+        return image.convert("RGB")
+    except Exception:  # noqa: BLE001 - 非图片字节一律回落
+        return None
+
+
+def build_screen_mosaic(labelled_images: list[tuple[str, str]]) -> str | None:
+    """把多块屏幕截图按编号从左到右、从上到下拼成一张图(返回 PNG data URL)。
+
+    复用 Pillow 做纯 CPU 缩放与拼接,不依赖本机显示器布局;任意一张解不出来就返回
+    None,由调用方回落到原有的逐屏分析,避免因为拼图失败把整轮看屏拖死。
+    """
+    if len(labelled_images) < 2:
+        return None
+    decoded: list[tuple[str, Any]] = []
+    for label, data_url in labelled_images:
+        image = _decode_screen_data_url(data_url)
+        if image is None:
+            return None
+        decoded.append((str(label), image))
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+
+        cols = 2
+        rows = (len(decoded) + cols - 1) // cols
+        cell_w = max(1, (_SCREEN_MOSAIC_MAX_WIDTH - _SCREEN_MOSAIC_GAP * (cols + 1)) // cols)
+        cell_h = max(1, (_SCREEN_MOSAIC_MAX_HEIGHT - _SCREEN_MOSAIC_GAP * (rows + 1)) // rows)
+        resized: list[tuple[str, Any]] = []
+        for label, image in decoded:
+            scale = min(cell_w / image.width, cell_h / image.height, 1.0)
+            width = max(1, int(image.width * scale))
+            height = max(1, int(image.height * scale))
+            resized.append((label, image.resize((width, height), Image.Resampling.LANCZOS)))
+        grid_w = cols * cell_w + _SCREEN_MOSAIC_GAP * (cols + 1)
+        grid_h = rows * cell_h + _SCREEN_MOSAIC_GAP * (rows + 1)
+        canvas = Image.new("RGB", (grid_w, grid_h), _SCREEN_MOSAIC_BG)
+        draw = ImageDraw.Draw(canvas)
+        try:
+            font = ImageFont.truetype("C:/Windows/Fonts/msyhbd.ttc", 28)
+        except Exception:  # noqa: BLE001 - 非 Windows/缺字体时用内置字体
+            font = ImageFont.load_default()
+        for index, (label, image) in enumerate(resized):
+            row, col = divmod(index, cols)
+            x = _SCREEN_MOSAIC_GAP + col * (cell_w + _SCREEN_MOSAIC_GAP)
+            y = _SCREEN_MOSAIC_GAP + row * (cell_h + _SCREEN_MOSAIC_GAP)
+            off_x = x + max(0, (cell_w - image.width) // 2)
+            off_y = y + max(0, (cell_h - image.height) // 2)
+            canvas.paste(image, (off_x, off_y))
+            badge_x = off_x + 10
+            badge_y = off_y + 8
+            text_w = max(30, 14 * len(label) + 16)
+            draw.rounded_rectangle(
+                (badge_x, badge_y, badge_x + text_w, badge_y + 38),
+                radius=8,
+                fill=(0, 0, 0),
+            )
+            draw.text((badge_x + 8, badge_y + 2), label, fill=_SCREEN_MOSAIC_FG, font=font)
+        buf = io.BytesIO()
+        canvas.save(buf, format="PNG", optimize=True)
+        encoded = base64.b64encode(buf.getvalue()).decode("ascii")
+        return f"data:image/png;base64,{encoded}"
+    except Exception:  # noqa: BLE001 - 拼图失败一律回落逐屏
+        return None
+
+
 def _compose_screen_view_reply(
     entries: list[dict[str, Any]],
     results: list[dict[str, Any]],
@@ -917,12 +1013,9 @@ async def run_desktop_screen_view(user_id: str) -> str | None:
         if items:
             taken[content_id] = items[0]
 
-    async def analyze(entry: dict[str, Any]) -> dict[str, Any]:
+    def resolve_data_url(entry: dict[str, Any]) -> str:
         if not entry.get("ok"):
-            return {
-                "ok": False,
-                "errorCode": entry.get("errorCode") or "SCREENSHOT_FAILED",
-            }
+            return ""
         image = entry.get("image")
         data_url = ""
         if isinstance(image, dict):
@@ -935,6 +1028,16 @@ async def run_desktop_screen_view(user_id: str) -> str | None:
                 stashed = item.get("data_url")
                 if isinstance(stashed, str) and stashed.startswith("data:"):
                     data_url = stashed
+        return data_url
+
+    data_urls = [resolve_data_url(entry) for entry in entries]
+
+    async def analyze(entry: dict[str, Any], data_url: str) -> dict[str, Any]:
+        if not entry.get("ok"):
+            return {
+                "ok": False,
+                "errorCode": entry.get("errorCode") or "SCREENSHOT_FAILED",
+            }
         if not data_url:
             return {"ok": False, "errorCode": "IMAGE_MISSING"}
         try:
@@ -961,7 +1064,50 @@ async def run_desktop_screen_view(user_id: str) -> str | None:
             return {"ok": False, "errorCode": "VISION_EMPTY"}
         return {"ok": True, "summary": summary}
 
-    results = await asyncio.gather(*(analyze(entry) for entry in entries))
+    # 多块屏优先拼成一张带编号的拼图,只调用一次视觉模型,让模型能同时看全所有屏;
+    # 任意一张解不出来、拼图失败或视觉失败时,回落到原有的逐屏分析(行为不变)。
+    if len(entries) >= 2:
+        labelled: list[tuple[str, str]] = []
+        for index, entry in enumerate(entries):
+            if entry.get("ok") and data_urls[index]:
+                labelled.append((str(_screen_view_number(entry, index + 1)), data_urls[index]))
+        if len(labelled) >= 2:
+            mosaic = build_screen_mosaic(labelled)
+            if mosaic:
+                try:
+                    with security_principal_scope(user_id):
+                        mosaic_vision = await asyncio.wait_for(
+                            vision_tool(
+                                {"image_url": mosaic, "task": _SCREEN_MOSAIC_VISION_TASK}
+                            ),
+                            timeout=SCREEN_VIEW_VISION_TIMEOUT_S,
+                        )
+                except asyncio.CancelledError:
+                    raise
+                except Exception as exc:  # noqa: BLE001 - 拼图失败回落逐屏
+                    logger.info("[voice-desktop] 多屏拼图看图失败,回落逐屏: %s", exc)
+                    mosaic_vision = None
+                if isinstance(mosaic_vision, dict) and mosaic_vision.get("ok"):
+                    mosaic_summary = _clip(
+                        mosaic_vision.get("analysis"), SCREEN_VIEW_SUMMARY_MAX_CHARS * 2
+                    ).rstrip("。！？!?；;，, ")
+                    if mosaic_summary:
+                        if len(labelled) == len(entries):
+                            return (
+                                f"现在看到 {len(entries)} 块屏，拼成一张图一起看的："
+                                f"{mosaic_summary}。"
+                            )
+                        return (
+                            f"一共 {len(entries)} 块屏，看清了 {len(labelled)} 块，"
+                            f"拼成一张图一起看的：{mosaic_summary}。"
+                        )
+
+    results = await asyncio.gather(
+        *(
+            analyze(entry, data_urls[index])
+            for index, entry in enumerate(entries)
+        )
+    )
     return _compose_screen_view_reply(
         entries, list(results), single_fallback=single_fallback
     )
