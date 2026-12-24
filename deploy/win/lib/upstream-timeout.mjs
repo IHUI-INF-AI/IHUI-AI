@@ -35,16 +35,18 @@ function isLongRunningUpstreamPath(pathname) {
 }
 
 // AI 服务(8803)代理路径：与 apps/web/next.config.ts 里转发到 IHUI_AI_PROXY_TARGET(8803)
-// 的 rewrites 保持同表。这些路径在 AI 后端部署重启时由常驻入口转发器排队(最长约 45s)，
+// 的 rewrites 保持同表。这些路径在 AI 后端部署重启时由常驻入口转发器排队(最长约 90s)，
 // 首字节不可能在默认 8s 内返回；若仍按短超时处理，路由会先超时重试另一色再回 504，
 // 把排队中的正常请求提前截断(端到端实测 16.0s 504)。
 // 注意：只按路径前缀/精确路径登记，不放宽普通非 AI 接口。
 const AI_SERVICE_PATH_PREFIXES = Object.freeze([
   '/api/ai-skills',
   '/api/llm',
+  '/api/master/chat',
   '/api/lsp',
   '/api/self-healing',
   '/api/mcp',
+  '/api/mcp-official',
   '/api/patch',
   '/api/sandbox-exec',
   '/api/connectors',

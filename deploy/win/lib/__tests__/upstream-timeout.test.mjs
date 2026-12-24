@@ -22,13 +22,15 @@ test('健康问答长请求放宽到 180s(含查询串与绝对 URL)', () => {
   assert.equal(upstreamTimeoutMsFor('https://fast.aizhs.top:8443/api/health/chat?x=1'), 180000)
 })
 
-test('总管对话流式请求放宽到 180s,避免首字超过 8s 被截成 504', () => {
+test('总管对话流式与全部 /api/master/chat/* 子路径放宽到 180s,避免首字超过 8s 被截成 504', () => {
   assert.equal(upstreamTimeoutMsFor('/api/master/chat/stream'), 180000)
   assert.equal(upstreamTimeoutMsFor('/api/master/chat/stream?fresh=1'), 180000)
   assert.equal(upstreamTimeoutMsFor('/api/master/chat/abc-123/chat/stream'), 180000)
   assert.equal(upstreamTimeoutMsFor('/api/master/agents/abc-123/chat/stream'), 180000)
-  assert.equal(upstreamTimeoutMsFor('/api/master/chat/history'), 8000)
-  assert.equal(upstreamTimeoutMsFor('/api/master/chat/stream/extra'), 8000)
+  // Next rewrite `/api/master/chat/:path*` 把 history 等全部子路径都直转 AI 8803,
+  // 后端重启排队时必须与其他 AI 路径一样等待，不能 16s 截成 504。
+  assert.equal(upstreamTimeoutMsFor('/api/master/chat/history'), 180000)
+  assert.equal(upstreamTimeoutMsFor('/api/master/chat/stream/extra'), 180000)
 })
 
 test('超时值可由部署环境覆盖,且只影响登记路径', () => {
@@ -41,6 +43,8 @@ test('AI 服务代理路径首字节放宽到 180s,避免后端重启排队时�
   for (const p of [
     '/api/llm/models?probe=1',
     '/api/llm/chat/completions',
+    '/api/mcp-official/tools',
+    '/api/master/chat/history',
     '/api/ai-skills',
     '/api/ai-skills/demo/invoke',
     '/api/agents/execute/stream',
