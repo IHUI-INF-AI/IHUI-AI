@@ -21,12 +21,15 @@
     guide: '仅指引'
   };
   var MODE_ORDER = ['standard', 'step_confirm', 'dry_run', 'guide'];
+  var SPEED_ORDER = ['deliberate', 'balanced', 'fast'];
+  var SPEED_LABELS = { deliberate: '慢速', balanced: '均衡', fast: '快速' };
   var BAR_WEIGHTS = [0.32, 0.55, 0.78, 0.94, 1, 0.9, 0.72, 0.5, 0.3];
 
   var hud = document.getElementById('hud');
   var stateLabel = document.getElementById('state-label');
   var stateSub = document.getElementById('state-sub');
   var modeChip = document.getElementById('mode-chip');
+  var speedChip = document.getElementById('speed-chip');
   var waveEl = document.getElementById('wave');
   var orbRing = document.getElementById('orb-ring');
   var orbCore = document.getElementById('orb-core');
@@ -36,6 +39,7 @@
   var btnTimeline = document.getElementById('btn-timeline');
   var btnStats = document.getElementById('btn-stats');
   var btnCommand = document.getElementById('btn-command');
+  var btnMute = document.getElementById('btn-mute');
   var commandInput = document.getElementById('command-input');
 
   var bars = BAR_WEIGHTS.map(function (weight) {
@@ -209,8 +213,24 @@
       ? computer.lastOutcome
       : '';
     var text = copyFor(snap, phase);
+    var voiceActive = !!VOICE_ACTIVE[snap.voiceState || 'idle'];
+    if (snap.muted && voiceActive) {
+      if (phase === 'speaking') text = { label: text.label, sub: '已静音 · ' + text.sub };
+      else text = { label: '已静音', sub: '麦克风已关闭，点麦克风按钮恢复' };
+    }
     stateLabel.textContent = text.label;
     stateSub.textContent = text.sub;
+
+    var speed = typeof snap.actionSpeed === 'string' && SPEED_LABELS[snap.actionSpeed]
+      ? snap.actionSpeed
+      : 'balanced';
+    speedChip.textContent = SPEED_LABELS[speed];
+    speedChip.title = '当前操作速度：' + SPEED_LABELS[speed] + '，点击切换';
+    btnMute.hidden = !voiceActive;
+    btnMute.dataset.muted = snap.muted ? 'true' : 'false';
+    btnMute.setAttribute('aria-pressed', snap.muted ? 'true' : 'false');
+    btnMute.title = snap.muted ? '已静音，点击取消静音' : '静音麦克风';
+    btnMute.setAttribute('aria-label', btnMute.title);
 
     if (computer.enabled && MODE_LABELS[computer.mode]) {
       modeChip.hidden = false;
@@ -366,6 +386,20 @@
       modeChip.click();
     }
   });
+  speedChip.addEventListener('click', function () {
+    if (previewMode) return;
+    var current = snapshot && snapshot.actionSpeed ? snapshot.actionSpeed : 'balanced';
+    var index = SPEED_ORDER.indexOf(current);
+    var next = SPEED_ORDER[(index + 1) % SPEED_ORDER.length];
+    fireAction('speed:' + next);
+  });
+  speedChip.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      speedChip.click();
+    }
+  });
+  btnMute.addEventListener('click', function () { fireAction('mute'); });
   btnCommand.addEventListener('click', function () {
     var open = hud.dataset.command !== 'open';
     setCommandOpen(open);

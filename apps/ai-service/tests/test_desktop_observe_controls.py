@@ -726,3 +726,37 @@ def test_desktop_act_routes_drag_label_and_schema(monkeypatch) -> None:
         assert "drag_label" in holder["durationMs"]["description"]
         assert "drag_label" in holder["waitControlMs"]["description"]
     assert "drag_label" in props["action"]["description"]
+
+
+def test_desktop_act_routes_overlay_clear_and_persist_schema(monkeypatch) -> None:
+    import app.services.mcp_server as mcp_server
+
+    calls: list[tuple[str, str, dict]] = []
+
+    async def fake_agent_control(category: str, action: str, arguments: dict) -> dict:
+        calls.append((category, action, dict(arguments)))
+        return {"ok": True, "result": {"cleared": True}}
+
+    monkeypatch.setattr(mcp_server, "_tool_agent_control", fake_agent_control)
+    single = asyncio.run(mcp_server._tool_desktop_act({"action": "overlay_clear"}))
+    plan = asyncio.run(
+        mcp_server._tool_desktop_act(
+            {"steps": [{"action": "overlay_clear"}, {"action": "overlay_clear"}]}
+        )
+    )
+    assert calls == [
+        ("computer", "overlay_clear", {}),
+        ("computer", "overlay_clear", {}),
+        ("computer", "overlay_clear", {}),
+    ]
+    assert single["ok"] and plan["ok"] and plan["completedSteps"] == 2
+    assert "overlay_clear" in mcp_server._DESKTOP_ACT_ALLOWED_ACTIONS
+    tool = next(t for t in mcp_server._TOOLS if t.name == "desktop_act")
+    props = tool.input_schema["properties"]
+    step_props = props["steps"]["items"]["properties"]
+    for holder in (props, step_props):
+        assert "overlay_clear" in holder["action"]["enum"]
+    overlay = next(t for t in mcp_server._TOOLS if t.name == "overlay_annotate")
+    persist = overlay.input_schema["properties"]["persist"]
+    assert persist["type"] == "boolean"
+    assert "overlay_clear" in persist["description"]

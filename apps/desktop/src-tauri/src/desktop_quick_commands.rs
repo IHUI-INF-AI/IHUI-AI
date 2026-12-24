@@ -78,6 +78,7 @@ pub enum QuickCommand {
         to_y: Option<i64>,
         button: String,
     },
+    ClearOverlay,
     Stop,
 }
 
@@ -114,6 +115,7 @@ impl QuickCommand {
             Self::Drag { .. } => "drag",
             Self::DragRelative { .. } => "drag",
             Self::DragLabel { .. } => "drag_label",
+            Self::ClearOverlay => "overlay_clear",
             Self::Stop => "stop",
         }
     }
@@ -329,6 +331,7 @@ impl QuickCommand {
                 map.insert("button".to_string(), json!(button));
                 Value::Object(map)
             }
+            Self::ClearOverlay => json!({ "kind": "overlay_clear" }),
             Self::Stop => json!({ "kind": "stop" }),
         }
     }
@@ -515,6 +518,7 @@ impl QuickCommand {
                 params.insert("button".to_string(), json!(button));
                 Some(("drag_label", Value::Object(params)))
             }
+            Self::ClearOverlay => None,
             Self::Stop => None,
         }
     }
@@ -2950,6 +2954,22 @@ fn parse_single_normalized(input: &str) -> Option<QuickCommand> {
 
     if matches!(
         lower.as_str(),
+        "清除标注"
+            | "清除屏幕标注"
+            | "清掉标注"
+            | "清空标注"
+            | "清除所有标注"
+            | "擦掉标注"
+            | "把标注清掉"
+            | "把屏幕上的标注清掉"
+            | "clear annotations"
+            | "clear overlay"
+            | "clear annotations on screen"
+    ) {
+        return Some(QuickCommand::ClearOverlay);
+    }
+    if matches!(
+        lower.as_str(),
         "停" | "停下" | "停一下" | "停止" | "别动" | "暂停" | "stop" | "pause" | "停下别动"
     ) {
         return Some(QuickCommand::Stop);
@@ -3244,6 +3264,36 @@ pub async fn desktop_quick_command_execute(text: String) -> Value {
 
 async fn execute_single_command(cmd: &QuickCommand) -> Value {
     let kind = cmd.kind();
+    if matches!(cmd, QuickCommand::ClearOverlay) {
+        return match crate::desktop_computer::execute_session_action(
+            "overlay_clear",
+            &json!({}),
+        )
+        .await
+        {
+            Ok(result) => {
+                crate::desktop_computer::record_quick_command(kind, "ok", false);
+                json!({
+                    "matched": true,
+                    "executed": true,
+                    "kind": kind,
+                    "action": "overlay_clear",
+                    "result": result,
+                })
+            }
+            Err(err) => {
+                crate::desktop_computer::record_quick_command(kind, "not_executed", false);
+                json!({
+                    "matched": true,
+                    "executed": false,
+                    "kind": kind,
+                    "action": "overlay_clear",
+                    "errorCode": err.code,
+                    "message": crate::desktop_computer::failure_reason(err.code),
+                })
+            }
+        };
+    }
     if matches!(cmd, QuickCommand::Stop) {
         let status = crate::desktop_computer::stop();
         crate::desktop_computer::record_quick_command(kind, "ok", false);
@@ -3292,7 +3342,7 @@ async fn execute_quick_chain(commands: &[QuickCommand]) -> Value {
     for (index, cmd) in commands.iter().enumerate() {
         let kind = cmd.kind();
         let Some((action, params)) = cmd.to_desktop_action() else {
-            let message = "多步口令里不支持停止，请单独说“停止”".to_string();
+            let message = "多步口令里不支持停止或清除标注，请单独说".to_string();
             steps.push(json!({
                 "index": index + 1,
                 "kind": kind,
@@ -4394,6 +4444,12 @@ mod tests {
         assert_eq!(parse("把鼠标移到 100 200"), Some(QuickCommand::MouseMove { x: 100, y: 200 }));
         assert_eq!(parse("回到桌面").unwrap(), QuickCommand::ShowDesktop);
         assert_eq!(parse("停下").unwrap(), QuickCommand::Stop);
+        assert_eq!(parse("清除标注").unwrap(), QuickCommand::ClearOverlay);
+        assert_eq!(parse("把屏幕上的标注清掉").unwrap(), QuickCommand::ClearOverlay);
+        assert_eq!(parse("clear annotations").unwrap(), QuickCommand::ClearOverlay);
+        assert_eq!(parse("清除标注").unwrap().kind(), "overlay_clear");
+        assert_eq!(parse("清除标注").unwrap().to_json()["kind"], "overlay_clear");
+        assert!(parse("清除标注").unwrap().to_desktop_action().is_none());
     }
 
     #[test]

@@ -69,6 +69,25 @@ export async function onDesktopHudVoiceQuickMatch(handler: () => void): Promise<
   }
 }
 
+/**
+ * 订阅 HUD 麦克风静音切换(仅桌面壳有事件;普通浏览器静默返回空清理函数)。
+ * handler 收到宿主给出的目标静音态;旧桌面壳不传布尔值时按 toggling 由调用方处理。
+ */
+export async function onDesktopHudToggleMute(
+  handler: (muted?: boolean) => void,
+): Promise<() => void> {
+  if (!isTauriRuntime()) return () => undefined
+  try {
+    const { listen } = await import('@tauri-apps/api/event')
+    return await listen<{ muted?: boolean }>('desktop-hud-toggle-mute', (event) => {
+      const value = event.payload?.muted
+      handler(typeof value === 'boolean' ? value : undefined)
+    })
+  } catch {
+    return () => undefined
+  }
+}
+
 /** 语音会话结束/组件卸载时收起协作条;电脑控制仍在急停/接管时由 Rust 侧保留 HUD。 */
 export async function closeDesktopHudVoice(): Promise<void> {
   const invoke = await loadInvoke()
