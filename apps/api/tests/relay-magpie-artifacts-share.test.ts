@@ -16,6 +16,7 @@ import {
   uploadArtifactAsset,
 } from '../src/services/relay-magpie-artifacts-runtime.js'
 import {
+  allowShareAddressRate,
   createShareInviteLink,
   fetchShareBundle,
   importSharedArtifact,
@@ -494,6 +495,40 @@ describe('self-hosted share site, bundles and import', () => {
       expect(index.shares[shareId]).toBeUndefined()
       const after = await server.inject({ method: 'GET', url: `/s/${shareId}/` })
       expect(after.statusCode).toBe(404)
+    } finally {
+      await server.close()
+    }
+  })
+
+  it('rates share bundle and asset requests per address per hour', async () => {
+    const now = 1_800_000_000_000
+    expect(await allowShareAddressRate('203.0.113.9', 'assets', 2, now, process.env)).toBe(true)
+    expect(await allowShareAddressRate('203.0.113.9', 'assets', 2, now, process.env)).toBe(true)
+    expect(await allowShareAddressRate('203.0.113.9', 'assets', 2, now, process.env)).toBe(false)
+    expect(await allowShareAddressRate('203.0.113.10', 'assets', 2, now, process.env)).toBe(true)
+    expect(
+      await allowShareAddressRate('203.0.113.9', 'assets', 2, now + 3600_001, process.env),
+    ).toBe(true)
+
+    const { server } = await newServer()
+    try {
+      const caller = { dir: root }
+      const pub = await publishArtifact(
+        { html: '<title>Rate limited</title><p>hi</p>', capabilities: {} },
+        caller,
+      )
+      const shared = await callArtifactsMcpTool('share_artifact', { id: pub.meta.id }, caller)
+      const shareId = (shared.structuredContent as { shareId: string }).shareId
+      for (let i = 0; i < 120; i++) {
+        const ok = await server.inject({ method: 'GET', url: `/api/shares/${shareId}/bundle` })
+        expect(ok.statusCode).toBe(200)
+      }
+      const limited = await server.inject({
+        method: 'GET',
+        url: `/api/shares/${shareId}/bundle`,
+      })
+      expect(limited.statusCode).toBe(429)
+      expect(limited.body).toContain('too many bundle requests')
     } finally {
       await server.close()
     }

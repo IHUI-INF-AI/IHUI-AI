@@ -3146,3 +3146,14 @@
 - **验证读数**：`relay-magpie-artifacts-places.test.ts` **10/10**、`relay-magpie-artifacts-read-paths.test.ts` **4/4**、`relay-magpie-artifacts-data-ext.test.ts` **4/4** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：沿用既有 `resolveArtifactOutDir` 目录边界与 `assertOutFileConfined` 名称/逐段链接校验，只在其上补真实路径复核和 `O_NOFOLLOW` 独占打开；没有另建第二套出目录解析逻辑。
 - **边界说明**：已有同内容文件仍幂等放行，不同内容仍拒绝覆盖；父目录真实路径不一致直接拒绝，目标为链接（含悬空或指向别处）一律拒绝；不改变 `read_artifact`/`artifact_data` 的既有成功路径与报错口径。
+
+### 第 449 批（2026-12-24）：分享导入包与共享资产按地址每小时限流
+
+- **缺口与目标**：上游规定每个地址每小时最多 120 次导入 bundle（Remix）与 600 次共享资产调用，防止公开分享链接被批量抓取或刷流量；本仓已有访客验证码联网计数（只存地址摘要），但 bundle 与共享资产路由没有任何限流。
+- **实现**：
+  - `services/relay-magpie-artifacts-share.ts`：复用既有 `share-visitor-net.json` 联网计数与 `withShareLock`，把计数桶从验证码扩展为 `codes/checks/bundles/assets`（验证码保留 24 小时窗口，bundle/资产用 1 小时窗口），新增导出 `allowShareAddressRate`；仍只落地址 SHA-256 摘要，不存原始地址。
+  - `routes/magpie-artifacts-share.ts`：共享资产 `/s/<shareId>/_blob/<assetId>` 限每小时 600 次，导入包 `/api/shares/<shareId>/bundle` 限每小时 120 次，超限返回 429 与明确文案。
+  - `tests/relay-magpie-artifacts-share.test.ts`：新增限流用例，验证同地址超限拒绝、不同地址独立、一小时后恢复，以及 bundle 第 121 次返回 429。
+- **验证读数**：`relay-magpie-artifacts-share.test.ts` **9/9 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：直接扩展现有访客联网计数状态文件与 `consumeShareVisitorNet` 内部函数、复用 `withShareLock` 跨进程锁，没有另建第二套限流文件或内存计数器。
+- **边界说明**：历史 `codes/checks` 字段与窗口保持不变并兼容旧文件；bundle 被限流时不消耗邀请链接次数（在 `readShareBundle` 之前判断）；共享资产被限流时不读取磁盘文件，也不影响已获邀访客的门禁判定顺序。
