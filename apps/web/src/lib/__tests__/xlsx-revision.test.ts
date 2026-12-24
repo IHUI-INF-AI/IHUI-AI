@@ -434,6 +434,35 @@ describe('xlsx 样式 / 合并 / 工作表结构写回', () => {
     expect(book.Sheets['说明']?.['A2']?.v).toBe('保留我')
   })
 
+  it('隐藏与取消隐藏工作表写入 state，可读取还原并拒绝全部隐藏', async () => {
+    const hidden = await patchXlsxSheetStructure(makeWorkbook(), { hidden: { 说明: true } })
+    expect(hidden.reason).toBeUndefined()
+    expect(hidden.bytes).toBeTruthy()
+    const hiddenZip = await JSZip.loadAsync(hidden.bytes!)
+    const hiddenBookXml = await hiddenZip.file('xl/workbook.xml')!.async('string')
+    expect(hiddenBookXml).toMatch(/<sheet\b[^>]*name="说明"[^>]*state="hidden"/)
+    const hiddenModel = await readSpreadsheetModel(hidden.bytes!, 'xlsx')
+    expect(hiddenModel.sheets.find((sheet) => sheet.name === '说明')?.hidden).toBe(true)
+    expect(hiddenModel.sheets.find((sheet) => sheet.name === '成绩')?.hidden).toBeUndefined()
+
+    const shown = await patchXlsxSheetStructure(hidden.bytes!, { hidden: { 说明: false } })
+    expect(shown.reason).toBeUndefined()
+    const shownZip = await JSZip.loadAsync(shown.bytes!)
+    const shownBookXml = await shownZip.file('xl/workbook.xml')!.async('string')
+    expect(shownBookXml).not.toMatch(/<sheet\b[^>]*name="说明"[^>]*state=/)
+    const shownModel = await readSpreadsheetModel(shown.bytes!, 'xlsx')
+    expect(shownModel.sheets.find((sheet) => sheet.name === '说明')?.hidden).toBeUndefined()
+
+    const allHidden = await patchXlsxSheetStructure(makeWorkbook(), {
+      hidden: { 成绩: true, 说明: true },
+    })
+    expect(allHidden.bytes).toBeNull()
+    expect(allHidden.reason).toBe('last-sheet')
+    const missing = await patchXlsxSheetStructure(makeWorkbook(), { hidden: { 不存在: true } })
+    expect(missing.bytes).toBeNull()
+    expect(missing.reason).toBe('no-sheet')
+  })
+
   it('非法表名与删除最后一张表明确拒绝', async () => {
     const invalid = await patchXlsxSheetStructure(makeWorkbook(), { add: ['重复/名称'] })
     expect(invalid.bytes).toBeNull()
