@@ -15844,7 +15844,15 @@
     },
     "customFallback": "カスタム式",
     "customHint": "この式は可視化エディタでは完全に表示できません。原文をそのまま保持します:",
-    "switchToVisual": "可視化編集に切替"
+    "switchToVisual": "可視化編集に切替",
+    "describeInvalid": "無効な式",
+    "describeEveryDay": "毎日 {time} に実行",
+    "describeWeekRange": "毎週{start}～{end} {time} に実行",
+    "describeWeekday": "毎週{weekday} {time} に実行",
+    "describeWeekdays": "毎週{weekdays} {time} に実行",
+    "describeMonthly": "毎月 {days} 日 {time} に実行",
+    "describeYearly": "毎年 {months} 月 {time} に実行",
+    "describeCustom": "{expr} に従って実行"
   },
   "crypto": {
     "bitcoin": {
@@ -25072,7 +25080,20 @@
     "subtitle": "スケジュールタスクと実行ログを表示",
     "taskList": "タスクリスト",
     "title": "スケジュールタスク",
-    "total": "合計 {total} 個"
+    "total": "合計 {total} 個",
+    "cronTitle": "定期タスク",
+    "cronSubtitle": "Cron スケジュールを視覚的に編集",
+    "cronNew": "新規作成",
+    "cronLoadFailed": "読み込み失敗",
+    "cronLoadFailedDesc": "定期タスク一覧を取得できません。後でもう一度お試しください",
+    "cronEmpty": "定期タスクはありません。右上の「新規作成」から作成してください",
+    "cronEnabled": "有効",
+    "cronDisabled": "停止中",
+    "cronTaskStatus": "タスク状態",
+    "cronEdit": "編集",
+    "cronNextPreview": "次回実行プレビュー",
+    "cronEditing": "編集中",
+    "cronInvalidHint": "無効な式のため、実行時間を計算できません"
   },
   "search": {
     "clear": "クリア",
@@ -40597,7 +40618,14 @@
     "keepLocalOverwrite": "ローカルを保持してクラウドを上書き",
     "adoptCloud": "クラウド版を採用",
     "saveFailed": "保存に失敗しました",
-    "retry": "再試行"
+    "retry": "再試行",
+    "adapterActivateFailed": "現在のキャンバスの同期に失敗しました",
+    "adapterActiveFailed": "現在のキャンバスの読み込みに失敗しました",
+    "adapterListFailed": "キャンバス一覧の読み込みに失敗しました",
+    "adapterCreateFailed": "キャンバスの作成に失敗しました",
+    "adapterOpenFailed": "キャンバスを開くのに失敗しました",
+    "adapterSaveFailed": "キャンバスの保存に失敗しました",
+    "adapterDeleteFailed": "キャンバスの削除に失敗しました"
   },
   "coveragePanel": {
     "platformFeishu": "Feishu",

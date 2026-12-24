@@ -15835,7 +15835,15 @@
       "step": "每隔",
       "range": "范围",
       "specific": "指定"
-    }
+    },
+    "describeInvalid": "无效表达式",
+    "describeEveryDay": "每天 {time} 执行",
+    "describeWeekRange": "每{start}至{end} {time} 执行",
+    "describeWeekday": "每{weekday} {time} 执行",
+    "describeWeekdays": "每{weekdays} {time} 执行",
+    "describeMonthly": "每月 {days} 日 {time} 执行",
+    "describeYearly": "每年 {months} 月 {time} 执行",
+    "describeCustom": "按 {expr} 执行"
   },
   "crypto": {
     "bitcoin": {
@@ -25273,7 +25281,20 @@
     "subtitle": "查看定时任务和执行日志",
     "taskList": "任务列表",
     "title": "任务调度",
-    "total": "共 {total} 个"
+    "total": "共 {total} 个",
+    "cronTitle": "定时任务",
+    "cronSubtitle": "可视化编排 Cron 调度",
+    "cronNew": "新建",
+    "cronLoadFailed": "加载失败",
+    "cronLoadFailedDesc": "无法获取定时任务列表，请稍后重试",
+    "cronEmpty": "暂无定时任务，点击右上角「新建」创建",
+    "cronEnabled": "启用",
+    "cronDisabled": "停用",
+    "cronTaskStatus": "任务状态",
+    "cronEdit": "编辑",
+    "cronNextPreview": "下次执行预览",
+    "cronEditing": "编辑中",
+    "cronInvalidHint": "无效表达式，无法计算执行时间"
   },
   "search": {
     "clear": "清除",
@@ -40608,7 +40629,14 @@
     "keepLocalOverwrite": "保留本地并覆盖云端",
     "adoptCloud": "采用云端版本",
     "saveFailed": "保存失败",
-    "retry": "重试"
+    "retry": "重试",
+    "adapterActivateFailed": "同步当前画布失败",
+    "adapterActiveFailed": "读取当前画布失败",
+    "adapterListFailed": "加载画布列表失败",
+    "adapterCreateFailed": "创建画布失败",
+    "adapterOpenFailed": "打开画布失败",
+    "adapterSaveFailed": "保存画布失败",
+    "adapterDeleteFailed": "删除画布失败"
   },
   "coveragePanel": {
     "platformFeishu": "飞书",

@@ -64,7 +64,7 @@ import { CanvasSidebar } from './canvas-sidebar'
 import { CanvasInspector } from './canvas-inspector'
 import { CanvasSelectionBar } from './canvas-selection-bar'
 import { CanvasToolbar } from './canvas-toolbar'
-import { webCanvasSyncAdapter } from './web-canvas-adapter'
+import { createWebCanvasSyncAdapter } from './web-canvas-adapter'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { createDateFormatter } from '@/lib/date-format'
 
@@ -135,9 +135,10 @@ function buildFlowNode(
 export function InfiniteCanvasWorkbench() {
   const t = useTranslations('canvasUi')
   const store = React.useMemo(() => createCanvasStore(createAiPanelBoardDocument()), [])
+  const syncAdapter = React.useMemo(() => createWebCanvasSyncAdapter(t), [t])
   const controller = React.useMemo(
-    () => new CanvasSyncController(store, webCanvasSyncAdapter, { pollIntervalMs: 2500 }),
-    [store],
+    () => new CanvasSyncController(store, syncAdapter, { pollIntervalMs: 2500 }),
+    [store, syncAdapter],
   )
   const { doc, selectedNodeIds, selectedEdgeId, dirty, canUndo, canRedo } =
     useCanvasStoreState(store)
@@ -393,7 +394,7 @@ export function InfiniteCanvasWorkbench() {
       if (board) {
         await controller.openProject(board.id)
         if (cancelled) return
-        void webCanvasSyncAdapter.activateProject(board.id).catch(() => null)
+        void syncAdapter.activateProject(board.id).catch(() => null)
         const added = store.importAiPanelComponents()
         if (added > 0) await controller.saveNow()
         return
@@ -407,7 +408,7 @@ export function InfiniteCanvasWorkbench() {
       try {
         const created = await controller.createProject(AI_BOARD_TITLE, store.getState().doc)
         if (created && !cancelled) {
-          void webCanvasSyncAdapter.activateProject(created.id).catch(() => null)
+          void syncAdapter.activateProject(created.id).catch(() => null)
         }
       } catch {
         /* 保持本地草稿,登录/网络恢复后可点保存 */
@@ -562,7 +563,7 @@ export function InfiniteCanvasWorkbench() {
     const starter = createStarterCanvasDocument(t('newCanvasTitle'))
     try {
       const created = await controller.createProject(t('newCanvasTitle'), starter)
-      if (created) void webCanvasSyncAdapter.activateProject(created.id).catch(() => null)
+      if (created) void syncAdapter.activateProject(created.id).catch(() => null)
       toast.success(t('starterCreated'))
     } catch {
       store.replaceDocument(starter, { markClean: false, resetHistory: true })
@@ -573,7 +574,7 @@ export function InfiniteCanvasWorkbench() {
     const workflow = createWorkflowCanvasDocument(t('workflowCanvasTitle'))
     try {
       const created = await controller.createProject(t('workflowCanvasTitle'), workflow)
-      if (created) void webCanvasSyncAdapter.activateProject(created.id).catch(() => null)
+      if (created) void syncAdapter.activateProject(created.id).catch(() => null)
       toast.success(t('workflowCreatedDetail'))
     } catch {
       store.replaceDocument(workflow, { markClean: false, resetHistory: true })
@@ -584,7 +585,7 @@ export function InfiniteCanvasWorkbench() {
     const board = createAiPanelBoardDocument()
     try {
       const created = await controller.createProject(t('aiBoardTitle'), board)
-      if (created) void webCanvasSyncAdapter.activateProject(created.id).catch(() => null)
+      if (created) void syncAdapter.activateProject(created.id).catch(() => null)
       toast.success(t('aiBoardCreatedDetail'))
     } catch {
       store.replaceDocument(board, { markClean: false, resetHistory: true })
@@ -605,7 +606,7 @@ export function InfiniteCanvasWorkbench() {
         }
       }
       const opened = await controller.openProject(id)
-      if (opened) void webCanvasSyncAdapter.activateProject(id).catch(() => null)
+      if (opened) void syncAdapter.activateProject(id).catch(() => null)
     },
     [controller, store, t],
   )
@@ -626,7 +627,7 @@ export function InfiniteCanvasWorkbench() {
     if (syncInFlightRef.current) return
     syncInFlightRef.current = true
     try {
-      const activeId = await webCanvasSyncAdapter.getActiveProjectId().catch(() => null)
+      const activeId = await syncAdapter.getActiveProjectId().catch(() => null)
       const currentId = controller.getState().currentProjectId
       if (activeId && activeId !== currentId) {
         await handleOpenProject(activeId)
