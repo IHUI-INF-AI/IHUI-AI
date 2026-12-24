@@ -2562,8 +2562,11 @@ var dictation=freeze({
   onState:dictSub("state")
 });
 var TVOICES=["buttery","airy","glassy","rounded"];
+var TTS_LANGS=freeze(["en","zh","ja","ko","es","fr","de","it","pt","ru","ar","hi","nl","pl","sv","tr","vi","th","id","uk"]);
 var ttsState="idle",ttsReading=null,ttsSeq=0,ttsWait={},ttsRate=1,ttsCoolUntil=0;
-var ttsOn={state:[],line:[],position:[]};
+var ttsOn={state:[],line:[],position:[],sound:[]};
+var ttsSoundState=null,ttsSoundWatch=null,ttsSoundSeq=0,ttsSoundWait={};
+function ttsSoundUpdate(drawn,on){ttsSoundState=freeze({drawn:!!drawn,on:!!on});ttsEmit("sound",ttsSoundState)}
 function ttsErr(code,msg,more){var e=new Error(msg||code);e.name="TTSError";e.code=code;if(more)Object.keys(more).forEach(function(k){e[k]=more[k]});return e}
 function ttsEmit(k,v){ttsOn[k].slice().forEach(function(f){try{f(v)}catch(e){setTimeout(function(){throw e})}})}
 function ttsSub(k){return function(fn){if(typeof fn!=="function")throw ttsErr("invalid_argument","pass a function");ttsOn[k].push(fn);return function(){var i=ttsOn[k].indexOf(fn);if(i>=0)ttsOn[k].splice(i,1)}}}
@@ -2630,7 +2633,12 @@ function onTtsMsg(d){
     else{w.res({error:String(d.error||"upstream_error"),message:String(d.message||""),retryAfterMs:Number(d.retryAfterMs)||0})}
     return;
   }
-  if(d.event==="stop")ttsViewerStop();
+  if(d.event==="stop"){ttsViewerStop();return}
+  if(d.event==="sound"){ttsSoundUpdate(!!d.drawn,!!d.on);return}
+  if(d.event==="soundDone"){
+    var sw=ttsSoundWait[d.req];if(sw){delete ttsSoundWait[d.req];sw(!!d.drawn)}
+    return;
+  }
 }
 var ttsFailReasons={rate_limited:1,not_granted:1,unavailable:1,upstream_error:1};
 function ttsPlayFrom(r,i){
@@ -2710,6 +2718,48 @@ var tts=freeze({
   setRate:function(rate){try{ttsRate=ttsClampRate(rate,"rate")}catch(e){return Promise.reject(e)}if(ttsReading&&ttsReading.el)ttsReading.el.playbackRate=ttsRate;return Promise.resolve(ttsRate)},
   active:function(){return Promise.resolve(ttsState!=="idle")},
   voices:function(){return Promise.resolve(freeze(TVOICES.map(function(v){return freeze({id:v,default:v==="buttery"})})))},
+  languages:function(){return Promise.resolve(freeze(TTS_LANGS))},
+  soundButton:function(el,opts){
+    if(el!==null&&!(typeof Element==="function"&&el instanceof Element))return Promise.reject(ttsErr("invalid_argument","soundButton() takes an element or null"));
+    var tone=opts&&typeof opts==="object"?opts.tone:undefined;
+    if(tone!==undefined&&tone!=="light"&&tone!=="dark")return Promise.reject(ttsErr("invalid_argument","tone must be \"light\" or \"dark\""));
+    if(ttsSoundWatch!==null){clearInterval(ttsSoundWatch);ttsSoundWatch=null}
+    var rectOf=function(){
+      var r=el&&el.isConnected?el.getBoundingClientRect():null;
+      return r&&r.width>0&&r.height>0?{x:r.x,y:r.y,w:r.width,h:r.height,tone:tone}:null;
+    };
+    var last=JSON.stringify(rectOf());
+    if(!window.parent||window.parent===window)return Promise.resolve(false);
+    var req=++ttsSoundSeq;
+    return new Promise(function(res){
+      ttsSoundWait[req]=function(drawn){
+        delete ttsSoundWait[req];
+        if(drawn&&el!==null){
+          ttsSoundWatch=setInterval(function(){
+            var r=rectOf(),cur=JSON.stringify(r);
+            if(cur!==last){last=cur;ttsToShell({op:"soundRect",rect:r})}
+          },100);
+        }
+        res(!!drawn);
+      };
+      ttsToShell({op:"soundButton",req:req,rect:rectOf()});
+    });
+  },
+  mute:function(){
+    if(ttsReading)ttsEndReading(ttsReading,"stopped");
+    ttsToShell({op:"mute"});
+    ttsSoundUpdate(!!(ttsSoundState&&ttsSoundState.drawn),false);
+    return Promise.resolve();
+  },
+  onSound:function(fn){
+    if(typeof fn!=="function")throw new TypeError("handler must be a function");
+    ttsOn.sound.push(fn);
+    var alive=true;
+    Promise.resolve().then(function(){
+      if(alive&&ttsSoundState!==null)try{fn(ttsSoundState)}catch(e){setTimeout(function(){throw e})}
+    });
+    return function(){alive=false;var i=ttsOn.sound.indexOf(fn);if(i>=0)ttsOn.sound.splice(i,1)};
+  },
   onState:ttsSub("state"),onLine:ttsSub("line"),onPosition:ttsSub("position")
 });
 if(typeof window.addEventListener==="function")window.addEventListener("keydown",function(e){
