@@ -15,7 +15,7 @@
  *             {type:'text',text}(文字回合:跳过转写,直接生成并语音回复) / commit / interrupt / close
  *   上行二进制: PCM 16kHz 单声道 16bit 小端,建议 100ms 一帧(3200 字节)
  *   下行文本: ready / started / frame / stt / final / segment_start / segment_end /
- *             turn_end / interrupted / closed / error
+ *             turn_end / interrupted / closed / error / screen_watch(持续看屏状态与当前前台窗口)
  *   下行二进制: 逐段音频块(piper 出 WAV / edge-tts 出 MP3,按 audio/* 解码)
  *
  * 关键指标:`turn_end.metrics.firstAudioMs` = commit → 第一段音频下发的毫秒数,
@@ -63,6 +63,7 @@ export type VoiceStreamEvent =
   | { type: 'segment_end'; index: number }
   | { type: 'turn_end'; metrics: VoiceTurnMetrics }
   | { type: 'interrupted'; reason: string }
+  | { type: 'screen_watch'; enabled: boolean; focusWindow?: string }
   | { type: 'closed'; sessionId: string }
   | { type: 'error'; stage: string; message: string }
 

@@ -940,6 +940,19 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **验证(2026-12-25 现读)**:隔离目录 `pytest --noconftest -o addopts="" -q tests/test_voice_desktop_actions.py tests/test_voice_stream_ws.py tests/test_voice_custom_instructions.py tests/test_voice_first_segment.py` → **78 passed**(新增变化描述窗口切换/控件增删、缓存 12 秒变化提示与过期 2 条;现有持续看屏 WS 用例补断言“最近变化”进入语音上下文);`py_compile`、`node --check desktop-settings.js`、动作契约守门通过;内置浏览器真实打开 `desktop-settings.html?preview=1` 核对并截图 `desktop-settings-watch-change.png`(真实静态页面预览;未做真实语音连接端到端,不是视频流/逐帧理解)。
 - **复用说明**:复用既有 `ScreenWatcher`/`ScreenContextCache`/`resolve_screen_context`、`_voice_turn_stream` 语音上下文注入、`_compose_voice_user_prompt` 与设置页卡片;未新增工具名、桌面动作、Tauri 命令/权限、帧类型、后台定时器或第二套截屏。平台独占:Windows 桌面端 + ai-service。
 
+
+### 8.79 官方 Skydive 对齐第二十八批:实时看屏状态真正接入 HUD 并保留动作进度(平台独占:Windows 桌面端 + ai-service + Web)
+
+第二十二批的持续看屏只在 HUD 的 `?preview=watch` 静态预览里显示“正在看屏”,真实语音会话开启看屏后 Rust 侧 `HudState` 与 `current_snapshot()` 从未收到状态。本批沿既有语音流、`desktop_hud_voice_update` 与 HUD 快照原地打通真实链路,不新增 Tauri 命令、屏幕采集或第二套看屏通道:
+
+- **看屏状态回调**:`apps/ai-service/app/services/voice_desktop_actions.py` 的 `ScreenWatcher` 新增可选 `on_state(enabled, focus_window)` 回调、`focus_window` 属性与 `_notify_state`(同步/异步回调都支持,异常只记日志不打断轮询);`poll_once` 读到摘要时解析前台窗口标题,首次或窗口切换时先通知状态再写缓存,读不到摘要时清空窗口并通知 `(True, "")`;`stop()` 只在曾宣告过开启状态时通知 `(False, "")`,重复停止不重复发帧。
+- **服务端下行帧**:`apps/ai-service/app/routers/voice_stream.py` 创建 `ScreenWatcher` 时注入 `on_state=_sync_screen_watch_state`,向语音 WebSocket 客户端发送新的下行文本帧 `{"type":"screen_watch","enabled":bool,"focusWindow":str}`;连接关闭或发送失败只记日志,不影响会话收尾;协议注释同步登记 `screen_watch`。
+- **跨端客户端与 Web 同步**:`packages/api-client/src/endpoints/voice-stream.ts` 的 `VoiceStreamEvent` 新增 `screen_watch` 事件;`apps/web/src/hooks/use-realtime-voice.ts` 新增 `screenWatch` state,收到帧即更新,`start`/`stop`/`closed` 重置,并把该状态作为第四参传给既有 HUD 同步函数;`apps/web/src/lib/desktop-hud-voice.ts` 新增 `DesktopHudScreenWatch`,`syncDesktopHudVoice(state, volume, caption?, screenWatch?)` 在传入时往既有 `desktop_hud_voice_update` 调用载荷补 `screenWatching` 与 `screenFocusWindow`,不传时保持旧载荷。
+- **HUD 状态与叠加**:`apps/desktop/src-tauri/src/desktop_hud_window.rs` 的 `HudState` 新增 `screen_watching`、`screen_focus_window`(最多 80 字,去首尾空白),`apply_screen_watch_state` 只在语音处于 `listening`/`thinking`/`speaking` 且显式开启时置位,空闲/连接中/出错/关闭一律清空;`current_snapshot()` 在既有 `computer` 快照上叠加 `watching=true` 与当前 `focusWindow`,HUD 页面继续读原字段无需第二套显示分支;`desktop_hud_voice_update` 新增可选 `screen_watching`/`screen_focus_window`,语音关闭或重开时清空旧状态,避免残留过期窗口。
+- **动作进度优先**:`apps/desktop/src-tauri/shell/desktop-hud.js` 的 `derivePhase` 把 `computer.active` 判断移到 `computer.watching` 之前,持续看屏期间一旦触发桌面动作,HUD 优先显示“正在操作…”进度或确认提示,动作结束后再回到“正在看屏”,不会被看屏态盖住。
+- **验证(2026-12-25 现读)**:隔离目录四文件回归(`test_voice_desktop_actions.py`、`test_voice_stream_ws.py`、`test_voice_custom_instructions.py`、`test_voice_first_segment.py`)→ **79 passed, 1 warning**(新增 `ScreenWatcher` 开始/窗口切换/停止通知顺序测试,既有持续看屏 WS 用例补 `screen_watch` 帧断言);隔离 Web 单测(`desktop-hud-voice.test.ts` 3、`use-realtime-voice.test.ts` 15)→ **18 passed**;`py_compile`、`node --check desktop-hud.js` 通过;Rust 桌面端 `cargo check --lib --offline` 通过(26.77s);完整 `cargo test --lib screen_watch_state` 测试二进制编译通过(51.70s),本机仍因 VC 运行库入口点错误 `0xc0000139` 无法启动,改用从本批源码原样抽取的同源函数与单测在独立 Rust 工程跑通 **1 passed**;内置浏览器真实打开 `desktop-hud.html?preview=watch` 核对并截图 `hud-voice-watching-b28.png`(仍是静态页面预览,真实语音连接端到端未跑)。
+- **复用说明**:复用既有 `ScreenWatcher`/`poll_once`/`stop`、语音 WebSocket 文本帧通道与 `VoiceStreamEvent`、`useRealtimeVoice` 的 HUD 同步 effect、`syncDesktopHudVoice`/`desktop_hud_voice_update`、HUD `computer.watching`/`focusWindow` 快照字段与 `derivePhase`;未新增 Tauri 命令/权限、桌面动作、工具名、第二套看屏或第二套 HUD 状态存储。平台独占:Windows 桌面端 + ai-service + Web。
+
 ## 9. 验证
 
 ```powershell

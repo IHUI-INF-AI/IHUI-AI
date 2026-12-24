@@ -39,7 +39,7 @@
               {"type":"commit"} / {"type":"interrupt"} / {"type":"close"}
     上行二进制: PCM 16kHz 单声道 16bit 小端(每次 100ms = 3200 字节为佳,不强制)
     下行文本: ready / frame / stt / final / segment_start / segment_end / turn_end /
-              interrupted / error
+              interrupted / error / screen_watch(持续看屏开关与当前前台窗口变化)
     下行二进制: 逐段音频块(piper 出 WAV、edge-tts 出 MP3,客户端按 `audio/*` 解码)
 """
 
@@ -782,11 +782,25 @@ async def voice_stream_ws(ws: WebSocket) -> None:
     session_id = f"vsl_{uuid.uuid4().hex[:12]}"
     # 同一连接内复用最近一次前台窗口摘要(短 TTL,桌面动作执行后清空),连接结束自然释放
     screen_cache = voice_desktop_actions.ScreenContextCache()
+    async def _sync_screen_watch_state(enabled: bool, focus_window: str) -> None:
+        """把持续看屏状态同步给桌面 HUD;连接已断/发送失败不影响看屏本身。"""
+        try:
+            await conn.text(
+                {
+                    "type": "screen_watch",
+                    "enabled": bool(enabled),
+                    "focusWindow": focus_window if enabled else "",
+                }
+            )
+        except Exception as exc:  # noqa: BLE001 - 外显状态失败不能打断语音会话
+            logger.info("[voice-stream] 同步看屏状态失败: %s", exc)
+
     # 用户说“开始看屏”才开启的会话级持续看屏;连接/窗口关闭、说“别看了”或“停”立即停表
     screen_watcher = voice_desktop_actions.ScreenWatcher(
         screen_cache,
         user_id=user_id,
         interval_s=voice_desktop_actions.SCREEN_WATCH_INTERVAL_S,
+        on_state=_sync_screen_watch_state,
     )
     # 帧审计账本:每帧一行,可逐行回放(见 realtime_voice_session 模块)
     ledger: list[dict[str, Any]] = []
