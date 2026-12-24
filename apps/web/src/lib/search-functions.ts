@@ -34,7 +34,8 @@ export function collectSearchableNavItems(): NavItem[] {
  * 在已过滤的导航项里按关键词匹配功能入口。
  *
  * - 匹配面与旧 /search 页逐字一致:`<i18n 标签> <动态标签> <href>` 小写包含;
- * - 同一 href 只出一次(重复登记的历史包袱不把结果列表撑爆);
+ * - 同一 href 只出一次;若同一 href 在清单里有多个名称(后台分组父项与首子项共用地址等),
+ *   组内任一名称命中即返回命中的条目与名称,避免后登记的页面名搜不到;
  * - 命中数达到 limit 即停。
  *
  * @param items   已按权限 / 档位过滤后的导航项
@@ -49,15 +50,28 @@ export function matchFunctionEntries(
 ): { item: NavItem; label: string }[] {
   const q = query.trim().toLowerCase()
   if (!q) return []
-  const seen = new Set<string>()
-  const matched: { item: NavItem; label: string }[] = []
+  // 同一 href 可能登记多次（后台分组父项与首子项共用地址、域入口与域清单重叠等）。
+  // 先按 href 分组并保留首次出现顺序，再在组内逐条尝试：任一名称命中即返回命中的
+  // 变体与名称，不能像旧实现那样见到 href 就跳过，否则后面那条的中文名永远搜不到。
+  const groups = new Map<string, NavItem[]>()
   for (const item of items) {
-    if (seen.has(item.href)) continue
-    seen.add(item.href)
-    const label = labelOf(item)
-    const haystack = `${label} ${item.dynamicLabel ?? ''} ${item.href}`.toLowerCase()
-    if (!haystack.includes(q)) continue
-    matched.push({ item, label })
+    const list = groups.get(item.href)
+    if (list) list.push(item)
+    else groups.set(item.href, [item])
+  }
+  const matched: { item: NavItem; label: string }[] = []
+  for (const variants of groups.values()) {
+    let hit: { item: NavItem; label: string } | null = null
+    for (const item of variants) {
+      const label = labelOf(item)
+      const haystack = `${label} ${item.dynamicLabel ?? ''} ${item.href}`.toLowerCase()
+      if (haystack.includes(q)) {
+        hit = { item, label }
+        break
+      }
+    }
+    if (!hit) continue
+    matched.push(hit)
     if (matched.length >= limit) break
   }
   return matched
