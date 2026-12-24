@@ -489,6 +489,59 @@ def test_desktop_act_routes_window_center_and_relative_schema(monkeypatch) -> No
     assert "center=true" in props["action"]["description"]
 
 
+def test_desktop_act_routes_window_monitor_move_schema(monkeypatch) -> None:
+    import app.services.mcp_server as mcp_server
+
+    calls: list[tuple[str, str, dict]] = []
+
+    async def fake_agent_control(category: str, action: str, arguments: dict) -> dict:
+        calls.append((category, action, dict(arguments)))
+        return {"ok": True, "result": {"windowAction": "move_window"}}
+
+    monkeypatch.setattr(mcp_server, "_tool_agent_control", fake_agent_control)
+    next_screen = asyncio.run(
+        mcp_server._tool_desktop_act({"action": "move_window", "monitor": "next"})
+    )
+    indexed = asyncio.run(
+        mcp_server._tool_desktop_act(
+            {"action": "move_window", "displayIndex": 1, "width": 800, "height": 600}
+        )
+    )
+    plan = asyncio.run(
+        mcp_server._tool_desktop_act(
+            {
+                "steps": [
+                    {"action": "move_window", "monitor": "primary"},
+                    {"action": "move_window", "displayIndex": 0},
+                ]
+            }
+        )
+    )
+    assert calls[0] == ("computer", "move_window", {"monitor": "next"})
+    assert calls[1] == (
+        "computer",
+        "move_window",
+        {"displayIndex": 1, "width": 800, "height": 600},
+    )
+    assert calls[2] == ("computer", "move_window", {"monitor": "primary"})
+    assert calls[3] == ("computer", "move_window", {"displayIndex": 0})
+    assert next_screen["ok"] and indexed["ok"]
+    assert plan["ok"] and plan["completedSteps"] == 2
+    tool = next(t for t in mcp_server._TOOLS if t.name == "desktop_act")
+    props = tool.input_schema["properties"]
+    step_props = props["steps"]["items"]["properties"]
+    for holder in (props, step_props):
+        assert "monitor" in holder
+        assert holder["monitor"]["type"] == "string"
+        assert holder["monitor"]["enum"] == ["next", "prev", "primary", "left", "right"]
+        assert "move_window" in holder["monitor"]["description"]
+        assert "displayIndex" in holder
+        assert "move_window" in holder["displayIndex"]["description"]
+    description = props["action"]["description"]
+    assert "monitor" in description
+    assert "displayIndex" in description
+
+
 def test_desktop_act_routes_drag_label_and_schema(monkeypatch) -> None:
     import app.services.mcp_server as mcp_server
 

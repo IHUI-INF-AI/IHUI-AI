@@ -52,6 +52,8 @@ pub enum QuickCommand {
         dy: Option<i64>,
         center: bool,
     },
+    MoveWindowToMonitor { monitor: String },
+    MoveWindowToDisplay { display: i64 },
     ShowDesktop,
     ActivateWindow { window: String },
     MouseMove { x: i64, y: i64 },
@@ -88,7 +90,9 @@ impl QuickCommand {
             Self::MaximizeWindow => "maximize_window",
             Self::RestoreWindow => "restore_window",
             Self::TopmostWindow { .. } => "topmost_window",
-            Self::MoveWindow { .. } => "move_window",
+            Self::MoveWindow { .. }
+            | Self::MoveWindowToMonitor { .. }
+            | Self::MoveWindowToDisplay { .. } => "move_window",
             Self::ShowDesktop => "show_desktop",
             Self::ActivateWindow { .. } => "activate_window",
             Self::MouseMove { .. } => "mouse_move",
@@ -199,6 +203,12 @@ impl QuickCommand {
                     map.insert("center".to_string(), json!(true));
                 }
                 Value::Object(map)
+            }
+            Self::MoveWindowToMonitor { monitor } => {
+                json!({ "kind": "move_window", "monitor": monitor })
+            }
+            Self::MoveWindowToDisplay { display } => {
+                json!({ "kind": "move_window", "displayIndex": display })
             }
             Self::ShowDesktop => json!({ "kind": "show_desktop" }),
             Self::ActivateWindow { window } => {
@@ -342,6 +352,12 @@ impl QuickCommand {
                     params.insert("center".to_string(), json!(true));
                 }
                 Some(("move_window", Value::Object(params)))
+            }
+            Self::MoveWindowToMonitor { monitor } => {
+                Some(("move_window", json!({ "monitor": monitor })))
+            }
+            Self::MoveWindowToDisplay { display } => {
+                Some(("move_window", json!({ "displayIndex": display })))
             }
             Self::ShowDesktop => Some(("show_desktop", json!({}))),
             Self::ActivateWindow { window } => {
@@ -1894,6 +1910,178 @@ fn parse_topmost_window(s: &str) -> Option<QuickCommand> {
     None
 }
 
+/// 从口令里取目标显示器序号(0 起):支持「第 2 块屏幕」「第二台显示器」「2 号屏」
+/// 「屏幕 2 / 显示器 3 / display 2 / monitor 2 / second monitor」,复用既有中文数字解析。
+fn numbered_display_index(s: &str, lower: &str) -> Option<i64> {
+    let checked = |n: u32| -> Option<i64> {
+        (1..=16).contains(&n).then_some((n as i64) - 1)
+    };
+    if let Some(pos) = s.find("第") {
+        if let Some(n) = extract_number_before_unit(s, pos + "第".len()) {
+            return checked(n);
+        }
+    }
+    if let Some(pos) = s.find('号') {
+        let before = s[..pos].trim_end();
+        let digits: String = before
+            .chars()
+            .rev()
+            .take_while(|c| c.is_ascii_digit())
+            .collect::<String>()
+            .chars()
+            .rev()
+            .collect();
+        if let Ok(n) = digits.parse::<u32>() {
+            return checked(n);
+        }
+    }
+    for keyword in ["显示屏", "显示器", "屏幕", "display", "monitor", "screen"] {
+        let source = if keyword.is_ascii() { lower } else { s };
+        if let Some(pos) = source.find(keyword) {
+            if let Some(n) = extract_number_before_unit(s, pos + keyword.len()) {
+                return checked(n);
+            }
+        }
+    }
+    if lower.contains("monitor") || lower.contains("screen") || lower.contains("display") {
+        for (word, n) in [
+            ("first", 1),
+            ("1st", 1),
+            ("second", 2),
+            ("2nd", 2),
+            ("third", 3),
+            ("3rd", 3),
+            ("fourth", 4),
+            ("4th", 4),
+            ("fifth", 5),
+            ("5th", 5),
+            ("sixth", 6),
+            ("6th", 6),
+            ("seventh", 7),
+            ("7th", 7),
+            ("eighth", 8),
+            ("8th", 8),
+        ] {
+            if lower.contains(word) {
+                return checked(n);
+            }
+        }
+    }
+    None
+}
+
+/// 「把窗口移到下一块屏幕」/「移到主屏」/「移到左边显示器」/「移到第 2 块屏幕」:
+/// 只接管明确提到窗口与屏幕/显示器的句子;多个方向词或无方向词不猜,「屏幕中央」仍交居中解析。
+fn parse_window_monitor(s: &str) -> Option<QuickCommand> {
+    let lower = s.to_ascii_lowercase();
+    if !(s.contains("窗口") || lower.contains("window")) {
+        return None;
+    }
+    if s.contains("鼠标")
+        || s.contains("指针")
+        || lower.contains("mouse")
+        || lower.contains("cursor")
+    {
+        return None;
+    }
+    if s.contains("拖")
+        || lower.contains("drag")
+        || s.contains("点")
+        || s.contains("击")
+        || lower.contains("click")
+        || s.contains("滚")
+        || lower.contains("scroll")
+        || s.contains("居中")
+        || lower.contains("center")
+        || s.contains("大小")
+        || s.contains("尺寸")
+        || s.contains("宽")
+        || s.contains("高")
+        || lower.contains("width")
+        || lower.contains("height")
+        || lower.contains("resize")
+        || s.contains("同时")
+        || s.contains('并')
+        || s.contains("然后")
+    {
+        return None;
+    }
+    let mentions_screen = s.contains("屏幕")
+        || s.contains("显示器")
+        || s.contains("显示屏")
+        || s.contains("主屏")
+        || s.contains("副屏")
+        || s.contains("左屏")
+        || s.contains("右屏")
+        || s.contains("下一屏")
+        || s.contains("上一屏")
+        || s.contains("下个屏")
+        || s.contains("上个屏")
+        || s.contains("下一块屏")
+        || s.contains("上一块屏")
+        || s.contains("号屏")
+        || lower.contains("monitor")
+        || lower.contains("display")
+        || lower.contains("screen");
+    if !mentions_screen {
+        return None;
+    }
+    if let Some(display) = numbered_display_index(s, &lower) {
+        return Some(QuickCommand::MoveWindowToDisplay { display });
+    }
+    let next = s.contains("下一")
+        || s.contains("下个")
+        || s.contains("下块")
+        || s.contains("另一")
+        || lower.contains("next")
+        || lower.contains("another");
+    let prev = s.contains("上一")
+        || s.contains("上个")
+        || s.contains("前一块")
+        || s.contains("前一个")
+        || s.contains("前一屏")
+        || lower.contains("previous")
+        || lower.contains("prev ")
+        || lower.ends_with("prev");
+    let primary = s.contains("主屏")
+        || s.contains("主显示器")
+        || s.contains("主屏幕")
+        || lower.contains("primary")
+        || lower.contains("main monitor")
+        || lower.contains("main display")
+        || lower.contains("main screen");
+    let left = lower.contains("left")
+        || s.contains("左边")
+        || s.contains("左侧")
+        || s.contains("左屏")
+        || s.contains("左显示器")
+        || s.contains("左显示屏");
+    let right = lower.contains("right")
+        || s.contains("右边")
+        || s.contains("右侧")
+        || s.contains("右屏")
+        || s.contains("右显示器")
+        || s.contains("右显示屏");
+    let targets = [
+        ("next", next),
+        ("prev", prev),
+        ("primary", primary),
+        ("left", left),
+        ("right", right),
+    ];
+    let matched: Vec<&str> = targets
+        .iter()
+        .filter(|(_, hit)| *hit)
+        .map(|(name, _)| *name)
+        .collect();
+    if matched.len() != 1 {
+        return None;
+    }
+    Some(QuickCommand::MoveWindowToMonitor {
+        monitor: matched[0].to_string(),
+    })
+}
+
 /// 「把窗口居中」/「窗口居中」/「center window」:只认明确提到窗口的固定说法,
 /// 避免和正文输入、标注文字等指令抢语义;居中基准与任务栏避让由桌面动作 native 侧计算。
 fn parse_window_center(s: &str) -> Option<QuickCommand> {
@@ -2136,6 +2324,9 @@ fn parse_single_normalized(input: &str) -> Option<QuickCommand> {
     if let Some(cmd) = parse_topmost_window(&input) {
         return Some(cmd);
     }
+    if let Some(cmd) = parse_window_monitor(&input) {
+        return Some(cmd);
+    }
     if let Some(cmd) = parse_window_center(&input) {
         return Some(cmd);
     }
@@ -2325,7 +2516,9 @@ pub fn parse_chain(raw: &str) -> Option<Vec<QuickCommand>> {
                 | QuickCommand::Drag { .. }
                 | QuickCommand::DragRelative { .. }
                 | QuickCommand::DragLabel { .. }
-                | QuickCommand::MoveWindow { .. }),
+                | QuickCommand::MoveWindow { .. }
+                | QuickCommand::MoveWindowToMonitor { .. }
+                | QuickCommand::MoveWindowToDisplay { .. }),
             ) => Some(vec![cmd]),
             _ => None,
         };
@@ -3634,6 +3827,88 @@ mod tests {
         let (_, rel_params) = relative.to_desktop_action().unwrap();
         assert_eq!(rel_params["dx"], 100);
         assert!(rel_params.get("center").is_none());
+    }
+
+    #[test]
+    fn parses_window_monitor_move_aliases() {
+        for (text, monitor) in [
+            ("把窗口移到下一块屏幕", "next"),
+            ("把窗口移到下一个显示器", "next"),
+            ("把窗口移到另一块屏幕", "next"),
+            ("move window to next monitor", "next"),
+            ("把窗口移到上一块屏幕", "prev"),
+            ("把窗口移到上一台显示器", "prev"),
+            ("move window to previous monitor", "prev"),
+            ("把窗口移到主屏", "primary"),
+            ("把窗口移回主显示器", "primary"),
+            ("move window to primary monitor", "primary"),
+            ("把窗口移到左边的显示器", "left"),
+            ("窗口移到左侧屏幕", "left"),
+            ("move window to left monitor", "left"),
+            ("把窗口移到右边的显示器", "right"),
+            ("窗口移到右侧屏幕", "right"),
+            ("move window to right monitor", "right"),
+        ] {
+            assert_eq!(
+                parse(text),
+                Some(QuickCommand::MoveWindowToMonitor {
+                    monitor: monitor.to_string()
+                }),
+                "{text}"
+            );
+        }
+        for (text, display) in [
+            ("把窗口移到第 2 块屏幕", 1),
+            ("把窗口移到第二台显示器", 1),
+            ("把窗口移到2号屏", 1),
+            ("把窗口移到显示器 3", 2),
+            ("把窗口移到屏幕2", 1),
+            ("move window to display 2", 1),
+            ("move window to second monitor", 1),
+            ("move window to 3rd screen", 2),
+        ] {
+            assert_eq!(
+                parse(text),
+                Some(QuickCommand::MoveWindowToDisplay { display }),
+                "{text}"
+            );
+        }
+        assert_eq!(
+            parse("把窗口移到屏幕中央"),
+            Some(QuickCommand::MoveWindow {
+                x: None,
+                y: None,
+                width: None,
+                height: None,
+                dx: None,
+                dy: None,
+                center: true,
+            })
+        );
+        assert_eq!(parse("把窗口移到下一块屏幕并最大化"), None);
+        assert_eq!(parse("把窗口移到左边的主屏"), None);
+        assert_eq!(parse("把窗口移到下一块"), None);
+        assert_eq!(parse("把窗口移到第 17 块屏幕"), None);
+        assert_eq!(parse("把窗口移到第 0 块屏幕"), None);
+        assert!(matches!(
+            parse("把鼠标移到下一块屏幕"),
+            Some(QuickCommand::HoverLabel { .. })
+        ));
+        let next = QuickCommand::MoveWindowToMonitor {
+            monitor: "next".to_string(),
+        };
+        assert_eq!(next.kind(), "move_window");
+        assert_eq!(next.to_json()["kind"], "move_window");
+        assert_eq!(next.to_json()["monitor"], "next");
+        let (action, params) = next.to_desktop_action().unwrap();
+        assert_eq!(action, "move_window");
+        assert_eq!(params["monitor"], "next");
+        let display = QuickCommand::MoveWindowToDisplay { display: 1 };
+        assert_eq!(display.kind(), "move_window");
+        assert_eq!(display.to_json()["displayIndex"], 1);
+        let (_, params) = display.to_desktop_action().unwrap();
+        assert_eq!(params["displayIndex"], 1);
+        assert!(parse_chain("把窗口移到下一块屏幕").is_some());
     }
 
     #[test]

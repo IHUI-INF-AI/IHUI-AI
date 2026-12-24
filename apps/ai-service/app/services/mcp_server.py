@@ -18487,7 +18487,7 @@ _TOOLS: list[MCPTool] = [
                 },
                 "action": {
                     "type": "string",
-                    "description": "单步桌面动作:screenshot_screen 截屏、mouse_move 移动(absolute=false 为相对移动)、mouse_click 点击(count 1-10 连点/双击)、mouse_drag 拖拽、drag_label 按控件标签从起点拖到终点标签或坐标(durationMs/button 可选)、launch_app 打开白名单应用、activate_window 切到指定窗口、minimize_window/maximize_window/restore_window/close_window 窗口管理、topmost_window 置顶/取消置顶(可选 enabled,不传切换)、move_window 移动或调整窗口(x/y/width/height/dx/dy/center;center=true 居中可用 width/height 同时改大小,dx/dy 相对平移,绝对位置 x/y 与相对位移 dx/dy 不能混用)、show_desktop 显示桌面、click_label 按控件标签点击、click_index 按控件序号点击、hover_label 按控件标签悬停(不点击)、hover_index 按控件序号悬停(不点击)、keyboard_type 输入、mouse_scroll 滚动、keyboard_press 按键、keyboard_hotkey 组合键、active_window 前台窗口、clipboard_get/set 剪贴板、overlay_annotate 屏幕标注、session_status/resume/stop 会话控制;传 steps 时不要传 action",
+                    "description": "单步桌面动作:screenshot_screen 截屏、mouse_move 移动(absolute=false 为相对移动)、mouse_click 点击(count 1-10 连点/双击)、mouse_drag 拖拽、drag_label 按控件标签从起点拖到终点标签或坐标(durationMs/button 可选)、launch_app 打开白名单应用、activate_window 切到指定窗口、minimize_window/maximize_window/restore_window/close_window 窗口管理、topmost_window 置顶/取消置顶(可选 enabled,不传切换)、move_window 移动或调整窗口(x/y/width/height/dx/dy/center/monitor/displayIndex;center=true 在当前屏工作区居中可用 width/height 同时改大小,dx/dy 相对平移,monitor=next/prev/primary/left/right 或 displayIndex(0 起)可把窗口移到并居中到目标显示器,绝对位置 x/y 与相对位移 dx/dy 不能混用)、show_desktop 显示桌面、click_label 按控件标签点击、click_index 按控件序号点击、hover_label 按控件标签悬停(不点击)、hover_index 按控件序号悬停(不点击)、keyboard_type 输入、mouse_scroll 滚动、keyboard_press 按键、keyboard_hotkey 组合键、active_window 前台窗口、clipboard_get/set 剪贴板、overlay_annotate 屏幕标注、session_status/resume/stop 会话控制;传 steps 时不要传 action",
                     "enum": [
                         "screenshot_screen", "mouse_move", "mouse_click", "mouse_drag", "launch_app", "activate_window",
                         "minimize_window", "maximize_window", "restore_window", "topmost_window", "move_window", "close_window", "show_desktop",
@@ -18518,7 +18518,7 @@ _TOOLS: list[MCPTool] = [
                                 ],
                             },
                             "delayMs": {"type": "integer", "minimum": 0, "maximum": 3000, "description": "这一步成功后的等待毫秒,最后一步忽略"},
-                            "displayIndex": {"type": "integer", "description": "显示器序号,配合 x/y 使用局部坐标"},
+                            "displayIndex": {"type": "integer", "description": "显示器序号(从 0 开始):move_window 时把当前窗口移动并居中到该显示器工作区(可与 width/height 同用);其他动作配合 x/y 使用局部坐标"},
                             "x": {"type": "number", "description": "屏幕横坐标(物理像素);move_window 时为窗口左上角横坐标(不传保持原位)"},
                             "y": {"type": "number", "description": "屏幕纵坐标(物理像素);move_window 时为窗口左上角纵坐标(不传保持原位)"},
                             "toX": {"type": "number", "description": "仅 mouse_drag/drag_label 用:拖拽终点横坐标(与起点同一坐标系;带 displayIndex 时为该显示器局部坐标)"},
@@ -18549,6 +18549,7 @@ _TOOLS: list[MCPTool] = [
                             "dx": {"type": "number", "description": "仅 move_window 用:窗口相对当前位置的水平位移物理像素(-10000 到 10000,正整数向右、负整数向左,不能为 0);不能与 x/y/center 同用"},
                             "dy": {"type": "number", "description": "仅 move_window 用:窗口相对当前位置的垂直位移物理像素(-10000 到 10000,正整数向下、负整数向上,不能为 0);不能与 x/y/center 同用"},
                             "center": {"type": "boolean", "description": "仅 move_window 用:true 把当前窗口居中到它所在显示器的工作区(避开任务栏),可与 width/height 同用;不能与 x/y/dx/dy 同用"},
+                            "monitor": {"type": "string", "enum": ["next", "prev", "primary", "left", "right"], "description": "仅 move_window 用:把当前窗口移到并居中到目标显示器工作区,next/prev 按枚举循环切相邻屏,primary 主屏,left/right 按屏幕中心方向找最近显示器;不能与 x/y/dx/dy/center/displayIndex 同用"},
                             "fromLabel": {"type": "string", "description": "仅 drag_label 用:拖拽起点控件标签(可见文字),最多 24 字"},
                             "toLabel": {"type": "string", "description": "仅 drag_label 用:拖拽终点控件标签(最多 24 字),与 toX/toY 二选一"},
                         },
@@ -18557,7 +18558,7 @@ _TOOLS: list[MCPTool] = [
                 },
                 "displayIndex": {
                     "type": "integer",
-                    "description": "配合 x/y 使用:把 x/y 当作该显示器内的局部像素坐标(从截图左上角起算),原生侧自动换算到虚拟桌面坐标;不填时 x/y 为整个虚拟桌面坐标",
+                    "description": "显示器序号(从 0 开始):move_window 时把当前窗口移动并居中到该显示器工作区(可与 width/height 同用);其他动作配合 x/y 使用局部坐标:把 x/y 当作该显示器内的局部像素坐标(从截图左上角起算),原生侧自动换算到虚拟桌面坐标;不填时 x/y 为整个虚拟桌面坐标",
                 },
                 "x": {"type": "number", "description": "屏幕横坐标(物理像素);move_window 时为窗口左上角横坐标(不传保持原位);带 displayIndex 时为该显示器局部横坐标"},
                 "y": {"type": "number", "description": "屏幕纵坐标(物理像素);move_window 时为窗口左上角纵坐标(不传保持原位);带 displayIndex 时为该显示器局部纵坐标"},
@@ -18586,6 +18587,7 @@ _TOOLS: list[MCPTool] = [
                 "dx": {"type": "number", "description": "仅 move_window 用:窗口相对当前位置的水平位移物理像素(-10000 到 10000,正整数向右、负整数向左,不能为 0);不能与 x/y/center 同用"},
                 "dy": {"type": "number", "description": "仅 move_window 用:窗口相对当前位置的垂直位移物理像素(-10000 到 10000,正整数向下、负整数向上,不能为 0);不能与 x/y/center 同用"},
                 "center": {"type": "boolean", "description": "仅 move_window 用:true 把当前窗口居中到它所在显示器的工作区(避开任务栏),可与 width/height 同用;不能与 x/y/dx/dy 同用"},
+                "monitor": {"type": "string", "enum": ["next", "prev", "primary", "left", "right"], "description": "仅 move_window 用:把当前窗口移到并居中到目标显示器工作区,next/prev 按枚举循环切相邻屏,primary 主屏,left/right 按屏幕中心方向找最近显示器;不能与 x/y/dx/dy/center/displayIndex 同用"},
                 "fromLabel": {"type": "string", "description": "仅 drag_label 用:拖拽起点控件标签(可见文字),最多 24 字"},
                 "toLabel": {"type": "string", "description": "仅 drag_label 用:拖拽终点控件标签(最多 24 字),与 toX/toY 二选一"},
                 "expectWindow": {

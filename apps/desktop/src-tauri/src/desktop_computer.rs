@@ -2790,6 +2790,48 @@ fn window_control(action: &str) -> Result<(), ComputerError> {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum MonitorMoveTarget {
+    Next,
+    Prev,
+    Primary,
+    Left,
+    Right,
+}
+
+impl MonitorMoveTarget {
+    fn parse(raw: &str) -> Option<Self> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "next" => Some(Self::Next),
+            "prev" | "previous" => Some(Self::Prev),
+            "primary" | "main" => Some(Self::Primary),
+            "left" => Some(Self::Left),
+            "right" => Some(Self::Right),
+            _ => None,
+        }
+    }
+
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Next => "next",
+            Self::Prev => "prev",
+            Self::Primary => "primary",
+            Self::Left => "left",
+            Self::Right => "right",
+        }
+    }
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::Next => "下一块屏幕",
+            Self::Prev => "上一块屏幕",
+            Self::Primary => "主屏",
+            Self::Left => "左边的屏幕",
+            Self::Right => "右边的屏幕",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct WindowMoveSpec {
     x: Option<i32>,
     y: Option<i32>,
@@ -2798,6 +2840,30 @@ struct WindowMoveSpec {
     dx: Option<i32>,
     dy: Option<i32>,
     center: bool,
+    monitor: Option<MonitorMoveTarget>,
+    display_index: Option<usize>,
+}
+
+fn parse_monitor_move_target(
+    params: &Value,
+) -> Result<Option<MonitorMoveTarget>, ComputerError> {
+    match params.get("monitor") {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(raw)) => MonitorMoveTarget::parse(raw)
+            .map(Some)
+            .ok_or_else(|| ComputerError::invalid("monitor 只能是 next/prev/primary/left/right")),
+        Some(_) => Err(ComputerError::invalid("monitor 必须是字符串")),
+    }
+}
+
+fn optional_display_index(params: &Value) -> Result<Option<usize>, ComputerError> {
+    let Some(value) = optional_window_number(params, "displayIndex")? else {
+        return Ok(None);
+    };
+    if !(0..=15).contains(&value) {
+        return Err(ComputerError::invalid("displayIndex 必须在 0-15 之间"));
+    }
+    Ok(Some(value as usize))
 }
 
 fn parse_window_center_flag(params: &Value) -> Result<bool, ComputerError> {
@@ -2876,16 +2942,37 @@ fn parse_window_move_spec(params: &Value) -> Result<WindowMoveSpec, ComputerErro
         dx: optional_relative_window_offset(params, "dx")?,
         dy: optional_relative_window_offset(params, "dy")?,
         center: parse_window_center_flag(params)?,
+        monitor: parse_monitor_move_target(params)?,
+        display_index: optional_display_index(params)?,
     };
     let has_size = spec.width.is_some() || spec.height.is_some();
     let has_absolute = spec.x.is_some() || spec.y.is_some();
     let has_relative = spec.dx.is_some() || spec.dy.is_some();
+    let has_monitor = spec.monitor.is_some() || spec.display_index.is_some();
+    if spec.monitor.is_some() && spec.display_index.is_some() {
+        return Err(ComputerError::invalid(
+            "monitor 与 displayIndex 只能给一个",
+        ));
+    }
+    if spec.center && has_monitor {
+        return Err(ComputerError::invalid(
+            "center 不能与 monitor、displayIndex 同时使用",
+        ));
+    }
+    if has_monitor && (has_absolute || has_relative) {
+        return Err(ComputerError::invalid(
+            "目标显示器居中不能与 x、y、dx、dy 同时使用",
+        ));
+    }
     if spec.center {
         if has_absolute || has_relative {
             return Err(ComputerError::invalid(
                 "center 居中不能与 x、y、dx、dy 同时使用",
             ));
         }
+        return Ok(spec);
+    }
+    if has_monitor {
         return Ok(spec);
     }
     if has_absolute && has_relative {
@@ -2895,38 +2982,132 @@ fn parse_window_move_spec(params: &Value) -> Result<WindowMoveSpec, ComputerErro
     }
     if !has_size && !has_absolute && !has_relative {
         return Err(ComputerError::invalid(
-            "x、y、width、height、dx、dy、center 至少提供一个",
+            "x、y、width、height、dx、dy、center、monitor、displayIndex 至少提供一个",
         ));
     }
     Ok(spec)
 }
 
-/// 找到窗口中心点所在的那台显示器;窗口跨屏或不在任何屏内时回落到主屏(再退回第一台)。
+/// 单台显示器的工作区矩形(优先取 work_* 避开任务栏,缺失时退回整块显示器矩形)。
+fn monitor_work_area(monitor: &MonitorDescriptor) -> (i32, i32, i32, i32) {
+    let work = if monitor.work_width > 0 && monitor.work_height > 0 {
+        (
+            monitor.work_x,
+            monitor.work_y,
+            monitor.work_width,
+            monitor.work_height,
+        )
+    } else {
+        (monitor.x, monitor.y, monitor.width, monitor.height)
+    };
+    (work.0, work.1, work.2.max(1), work.3.max(1))
+}
+
+/// 找到窗口中心点所在显示器在枚举列表里的位置;跨屏或离屏时回落主屏,再退回第一台。
+fn monitor_index_for_window(
+    monitors: &[MonitorDescriptor],
+    current: (i32, i32, i32, i32),
+) -> Option<usize> {
+    let cx = current.0.saturating_add(current.2 / 2);
+    let cy = current.1.saturating_add(current.3 / 2);
+    let inside = |m: &MonitorDescriptor| {
+        cx >= m.x && cx < m.x + m.width && cy >= m.y && cy < m.y + m.height
+    };
+    monitors
+        .iter()
+        .position(inside)
+        .or_else(|| monitors.iter().position(|m| m.primary))
+        .or_else(|| (!monitors.is_empty()).then_some(0))
+}
+
 fn monitor_work_area_for_window(
     monitors: &[MonitorDescriptor],
     current: (i32, i32, i32, i32),
 ) -> Option<(i32, i32, i32, i32)> {
-    let cx = current.0 + current.2 / 2;
-    let cy = current.1 + current.3 / 2;
-    let inside = |m: &&MonitorDescriptor| {
-        cx >= m.x && cx < m.x + m.width && cy >= m.y && cy < m.y + m.height
+    let index = monitor_index_for_window(monitors, current)?;
+    monitors.get(index).map(monitor_work_area)
+}
+
+/// 解析 move_window 的目标显示器:displayIndex 直接选序号(0 起),monitor 支持相邻/主屏/左右方向。
+/// 左右方向按显示器中心水平距离找最近的一块,只选严格在目标一侧的屏幕;单屏时相邻切换明确报错。
+fn resolve_move_target_monitor(
+    monitors: &[MonitorDescriptor],
+    current: (i32, i32, i32, i32),
+    spec: WindowMoveSpec,
+) -> Result<Option<(usize, (i32, i32, i32, i32))>, ComputerError> {
+    if spec.monitor.is_none() && spec.display_index.is_none() {
+        return Ok(None);
+    }
+    if monitors.is_empty() {
+        return Err(ComputerError::execution("没有枚举到可用显示器"));
+    }
+    if let Some(index) = spec.display_index {
+        let target = select_display(monitors, Some(index))?;
+        return Ok(Some((target.index, monitor_work_area(&target))));
+    }
+    let direction = spec.monitor.expect("已检查 monitor");
+    let target = match direction {
+        MonitorMoveTarget::Primary => select_display(monitors, None)?,
+        MonitorMoveTarget::Next | MonitorMoveTarget::Prev => {
+            if monitors.len() < 2 {
+                return Err(ComputerError::execution(if direction == MonitorMoveTarget::Next {
+                    "当前只有一台显示器，没有下一块屏幕可移"
+                } else {
+                    "当前只有一台显示器，没有上一块屏幕可移"
+                }));
+            }
+            let current_index = monitor_index_for_window(monitors, current).unwrap_or(0);
+            let index = if direction == MonitorMoveTarget::Next {
+                (current_index + 1) % monitors.len()
+            } else {
+                (current_index + monitors.len() - 1) % monitors.len()
+            };
+            monitors[index].clone()
+        }
+        MonitorMoveTarget::Left | MonitorMoveTarget::Right => {
+            let current_index = monitor_index_for_window(monitors, current).unwrap_or(0);
+            let current_monitor = &monitors[current_index];
+            let cur_x = current_monitor.x as i64 + current_monitor.width as i64 / 2;
+            let cur_y = current_monitor.y as i64 + current_monitor.height as i64 / 2;
+            let mut best: Option<(i64, i64, &MonitorDescriptor)> = None;
+            for (index, monitor) in monitors.iter().enumerate() {
+                if index == current_index {
+                    continue;
+                }
+                let other_x = monitor.x as i64 + monitor.width as i64 / 2;
+                let other_y = monitor.y as i64 + monitor.height as i64 / 2;
+                let horizontal = match direction {
+                    MonitorMoveTarget::Left => cur_x - other_x,
+                    MonitorMoveTarget::Right => other_x - cur_x,
+                    _ => 0,
+                };
+                if horizontal <= 0 {
+                    continue;
+                }
+                let vertical = (other_y - cur_y).abs();
+                let better = match best {
+                    None => true,
+                    Some((best_h, best_v, _)) => {
+                        horizontal < best_h || (horizontal == best_h && vertical < best_v)
+                    }
+                };
+                if better {
+                    best = Some((horizontal, vertical, monitor));
+                }
+            }
+            match best {
+                Some((_, _, monitor)) => monitor.clone(),
+                None => {
+                    return Err(ComputerError::execution(if direction == MonitorMoveTarget::Left {
+                        "窗口左边没有其他显示器"
+                    } else {
+                        "窗口右边没有其他显示器"
+                    }))
+                }
+            }
+        }
     };
-    let chosen = monitors
-        .iter()
-        .find(inside)
-        .or_else(|| monitors.iter().find(|m| m.primary))
-        .or_else(|| monitors.first())?;
-    let work = if chosen.work_width > 0 && chosen.work_height > 0 {
-        (
-            chosen.work_x,
-            chosen.work_y,
-            chosen.work_width,
-            chosen.work_height,
-        )
-    } else {
-        (chosen.x, chosen.y, chosen.width, chosen.height)
-    };
-    Some((work.0, work.1, work.2.max(1), work.3.max(1)))
+    Ok(Some((target.index, monitor_work_area(&target))))
 }
 
 /// 计算窗口新矩形:未提供的字段沿用当前值;`center` 在当前显示器工作区(避开任务栏)
@@ -3034,8 +3215,26 @@ fn move_window(params: &Value) -> Result<Value, ComputerError> {
             let vs = virtual_screen();
             (vs.x, vs.y, vs.w, vs.h)
         });
-    let work = monitor_work_area_for_window(&monitors, current).unwrap_or(screen);
-    let (x, y, width, height) = window_move_bounds(current, spec, screen, work);
+    let target_monitor = resolve_move_target_monitor(&monitors, current, spec)?;
+    let work = match &target_monitor {
+        Some((_, work)) => *work,
+        None => monitor_work_area_for_window(&monitors, current).unwrap_or(screen),
+    };
+    let placement = if target_monitor.is_some() {
+        WindowMoveSpec {
+            x: None,
+            y: None,
+            dx: None,
+            dy: None,
+            center: true,
+            monitor: None,
+            display_index: None,
+            ..spec
+        }
+    } else {
+        spec
+    };
+    let (x, y, width, height) = window_move_bounds(current, placement, screen, work);
     unsafe {
         SetWindowPos(
             hwnd,
@@ -3057,6 +3256,15 @@ fn move_window(params: &Value) -> Result<Value, ComputerError> {
     });
     if spec.center {
         receipt["center"] = json!(true);
+    }
+    if let Some(monitor) = spec.monitor {
+        receipt["monitor"] = json!(monitor.as_str());
+    }
+    if let Some(display_index) = spec.display_index {
+        receipt["displayIndex"] = json!(display_index as i64);
+    }
+    if let Some((target_index, _)) = target_monitor {
+        receipt["targetDisplayIndex"] = json!(target_index as i64);
     }
     if let Some(dx) = spec.dx {
         receipt["dx"] = json!(dx);
@@ -3948,6 +4156,16 @@ fn describe_action(action: &str, params: &Value) -> String {
             let dy = params.get("dy").and_then(Value::as_f64);
             let center = params.get("center").and_then(Value::as_bool).unwrap_or(false);
             let mut parts = Vec::new();
+            if let Some(monitor) = params.get("monitor").and_then(Value::as_str) {
+                let label = MonitorMoveTarget::parse(monitor)
+                    .map(MonitorMoveTarget::label)
+                    .unwrap_or("目标显示器");
+                parts.push(format!("移到{label}"));
+            } else if let Some(display_index) = params.get("displayIndex").and_then(Value::as_i64) {
+                if display_index >= 0 {
+                    parts.push(format!("移到第 {} 块屏幕", display_index + 1));
+                }
+            }
             if center {
                 parts.push("居中".to_string());
             }
@@ -5042,6 +5260,8 @@ mod tests {
                 dx: None,
                 dy: None,
                 center: false,
+                monitor: None,
+                display_index: None,
             }
         );
         assert!(parse_window_move_spec(&json!({})).is_err());
@@ -5190,6 +5410,126 @@ mod tests {
             ),
             (2800, 400, 800, 600)
         );
+    }
+
+    #[test]
+    fn 窗口跨显示器移动参数校验与目标选择() {
+        assert_eq!(
+            parse_window_move_spec(&json!({"monitor": "next"})).unwrap().monitor,
+            Some(MonitorMoveTarget::Next)
+        );
+        assert_eq!(
+            parse_window_move_spec(&json!({"monitor": "previous"})).unwrap().monitor,
+            Some(MonitorMoveTarget::Prev)
+        );
+        assert_eq!(
+            parse_window_move_spec(&json!({"monitor": "primary"})).unwrap().monitor,
+            Some(MonitorMoveTarget::Primary)
+        );
+        assert_eq!(
+            parse_window_move_spec(&json!({"monitor": "left"})).unwrap().monitor,
+            Some(MonitorMoveTarget::Left)
+        );
+        assert_eq!(
+            parse_window_move_spec(&json!({"monitor": "right"})).unwrap().monitor,
+            Some(MonitorMoveTarget::Right)
+        );
+        assert_eq!(
+            parse_window_move_spec(&json!({"displayIndex": 1})).unwrap().display_index,
+            Some(1)
+        );
+        assert!(parse_window_move_spec(&json!({"displayIndex": 0, "width": 800})).is_ok());
+        assert!(parse_window_move_spec(&json!({"monitor": "diagonal"})).is_err());
+        assert!(parse_window_move_spec(&json!({"monitor": 1})).is_err());
+        assert!(parse_window_move_spec(&json!({"displayIndex": -1})).is_err());
+        assert!(parse_window_move_spec(&json!({"displayIndex": 16})).is_err());
+        assert!(parse_window_move_spec(&json!({"displayIndex": 1.5})).is_err());
+        assert!(parse_window_move_spec(&json!({"monitor": "next", "displayIndex": 1})).is_err());
+        assert!(parse_window_move_spec(&json!({"monitor": "next", "x": 10})).is_err());
+        assert!(parse_window_move_spec(&json!({"monitor": "next", "dx": 10})).is_err());
+        assert!(parse_window_move_spec(&json!({"monitor": "next", "center": true})).is_err());
+        assert!(parse_window_move_spec(&json!({"monitor": "primary", "width": 800, "height": 600})).is_ok());
+
+        assert_eq!(describe_action("move_window", &json!({"monitor": "next"})), "把当前窗口移到下一块屏幕");
+        assert_eq!(describe_action("move_window", &json!({"monitor": "prev"})), "把当前窗口移到上一块屏幕");
+        assert_eq!(describe_action("move_window", &json!({"monitor": "primary"})), "把当前窗口移到主屏");
+        assert_eq!(describe_action("move_window", &json!({"monitor": "left"})), "把当前窗口移到左边的屏幕");
+        assert_eq!(describe_action("move_window", &json!({"monitor": "right"})), "把当前窗口移到右边的屏幕");
+        assert_eq!(
+            describe_action("move_window", &json!({"displayIndex": 1})),
+            "把当前窗口移到第 2 块屏幕"
+        );
+        assert_eq!(
+            describe_action("move_window", &json!({"monitor": "next", "width": 800, "height": 600})),
+            "把当前窗口移到下一块屏幕，大小 800×600"
+        );
+
+        let monitor = |index: usize, x: i32, y: i32, w: i32, h: i32, primary: bool| {
+            MonitorDescriptor {
+                index,
+                name: format!("DISPLAY{index}"),
+                x,
+                y,
+                width: w,
+                height: h,
+                work_x: x,
+                work_y: y,
+                work_width: w,
+                work_height: h - 40,
+                dpi_x: 96,
+                dpi_y: 96,
+                scale_percent: 100,
+                primary,
+            }
+        };
+        let monitors = vec![
+            monitor(0, 0, 0, 1920, 1080, true),
+            monitor(1, 1920, 0, 2560, 1440, false),
+        ];
+        let on_zero = (500, 100, 640, 480);
+        let on_one = (2200, 100, 640, 480);
+        let work0 = (0, 0, 1920, 1040);
+        let work1 = (1920, 0, 2560, 1400);
+        let resolve = |current, params: Value| {
+            let spec = parse_window_move_spec(&params).unwrap();
+            resolve_move_target_monitor(&monitors, current, spec)
+        };
+        assert_eq!(resolve(on_zero, json!({"monitor": "next"})).unwrap(), Some((1, work1)));
+        assert_eq!(resolve(on_one, json!({"monitor": "next"})).unwrap(), Some((0, work0)));
+        assert_eq!(resolve(on_zero, json!({"monitor": "prev"})).unwrap(), Some((1, work1)));
+        assert_eq!(resolve(on_one, json!({"monitor": "prev"})).unwrap(), Some((0, work0)));
+        assert_eq!(resolve(on_one, json!({"monitor": "primary"})).unwrap(), Some((0, work0)));
+        assert_eq!(resolve(on_zero, json!({"monitor": "right"})).unwrap(), Some((1, work1)));
+        assert!(resolve(on_zero, json!({"monitor": "left"})).is_err());
+        assert_eq!(resolve(on_one, json!({"monitor": "left"})).unwrap(), Some((0, work0)));
+        assert!(resolve(on_one, json!({"monitor": "right"})).is_err());
+        assert_eq!(resolve(on_zero, json!({"displayIndex": 1})).unwrap(), Some((1, work1)));
+        assert!(resolve(on_zero, json!({"displayIndex": 2})).is_err());
+
+        let three = vec![
+            monitor(0, 0, 0, 1920, 1080, true),
+            monitor(1, 1920, 0, 1920, 1080, false),
+            monitor(2, 3840, 0, 1920, 1080, false),
+        ];
+        let spec_left = parse_window_move_spec(&json!({"monitor": "left"})).unwrap();
+        assert_eq!(
+            resolve_move_target_monitor(&three, on_one, spec_left).unwrap(),
+            Some((0, (0, 0, 1920, 1040)))
+        );
+        let single = vec![monitor(0, 0, 0, 1920, 1080, true)];
+        let spec_next = parse_window_move_spec(&json!({"monitor": "next"})).unwrap();
+        assert!(resolve_move_target_monitor(&single, on_zero, spec_next).is_err());
+        let spec_primary = parse_window_move_spec(&json!({"monitor": "primary"})).unwrap();
+        assert_eq!(
+            resolve_move_target_monitor(&single, on_zero, spec_primary).unwrap(),
+            Some((0, work0))
+        );
+        assert_eq!(
+            monitor_index_for_window(&monitors, on_one),
+            Some(1)
+        );
+        assert_eq!(monitor_index_for_window(&monitors, (-5000, -5000, 640, 480)), Some(0));
+        assert_eq!(monitor_index_for_window(&[], on_zero), None);
     }
 
     #[test]
@@ -5990,6 +6330,12 @@ $script:watch.Start()
             }
             None => None,
         };
+        let primary_exec = crate::desktop_quick_commands::parse_chain("把窗口移到主屏")
+            .and_then(|commands| commands.first().and_then(|cmd| cmd.to_desktop_action()));
+        let primary_exec = match primary_exec {
+            Some((action, params)) => Some((action, move_window(&params))),
+            None => None,
+        };
         let monitors = crate::remote::capture::list_monitors();
         let centered = match &center_result {
             Ok(value) => value.clone(),
@@ -6025,11 +6371,20 @@ $script:watch.Start()
             Some(Err(err)) => panic!("向上移动执行失败:{} {}", err.code, err.message),
             None => panic!("「窗口向上移 40」未解析成桌面动作"),
         };
+        let (primary_action, primary_receipt) = match primary_exec {
+            Some((action, Ok(value))) => (action, value),
+            Some((_, Err(err))) => panic!("移到主屏执行失败:{} {}", err.code, err.message),
+            None => panic!("「把窗口移到主屏」未解析成桌面动作"),
+        };
         let work = work.expect("应能取到窗口所在显示器工作区");
         let expected_x = work.0 + (work.2 - width).max(0) / 2;
         let expected_y = work.1 + (work.3 - height).max(0) / 2;
+        let primary_monitor = select_display(&monitors, None).expect("应有主显示器");
+        let primary_work = monitor_work_area(&primary_monitor);
+        let expected_primary_x = primary_work.0 + (primary_work.2 - width).max(0) / 2;
+        let expected_primary_y = primary_work.1 + (primary_work.3 - height).max(0) / 2;
         eprintln!(
-            "window layout e2e center={centered_receipt} relative={relative_receipt} up={up_receipt} rect={after_rect:?}"
+            "window layout e2e center={centered_receipt} relative={relative_receipt} up={up_receipt} primary={primary_receipt} rect={after_rect:?}"
         );
         assert_eq!(centered_receipt["center"], true);
         assert_eq!(centered_receipt["x"].as_i64(), Some(expected_x as i64));
@@ -6045,9 +6400,17 @@ $script:watch.Start()
         assert_eq!(up_receipt["y"].as_i64(), Some(expected_y as i64 - 40));
         assert_eq!(up_receipt["width"], centered_receipt["width"]);
         assert_eq!(up_receipt["height"], centered_receipt["height"]);
-        // 回读真实窗口矩形,确认 SetWindowPos 确实把窗口放到了目标位置(允许 2px 边框误差)。
-        assert!((after_rect.0 - up_receipt["x"].as_i64().unwrap() as i32).abs() <= 2);
-        assert!((after_rect.1 - up_receipt["y"].as_i64().unwrap() as i32).abs() <= 2);
+        assert_eq!(primary_action, "move_window");
+        assert_eq!(primary_receipt["monitor"], "primary");
+        assert_eq!(
+            primary_receipt["targetDisplayIndex"].as_u64(),
+            Some(primary_monitor.index as u64)
+        );
+        assert_eq!(primary_receipt["x"].as_i64(), Some(expected_primary_x as i64));
+        assert_eq!(primary_receipt["y"].as_i64(), Some(expected_primary_y as i64));
+        // 回读真实窗口矩形,确认 SetWindowPos 确实把窗口放到了主屏居中位置(允许 2px 边框误差)。
+        assert!((after_rect.0 - primary_receipt["x"].as_i64().unwrap() as i32).abs() <= 2);
+        assert!((after_rect.1 - primary_receipt["y"].as_i64().unwrap() as i32).abs() <= 2);
         assert!((after_rect.2 - centered_receipt["width"].as_i64().unwrap() as i32).abs() <= 2);
         assert!((after_rect.3 - centered_receipt["height"].as_i64().unwrap() as i32).abs() <= 2);
     }
