@@ -142,4 +142,20 @@ describe('全部功能 · 补录清单（ALL_EXTRA_FEATURE_GROUPS）', () => {
       expect(byHref.get(href)?.dynamicLabel, href).toBe(label)
     }
   })
+
+  it('发布中台子页补齐进全部功能目录', () => {
+    const byHref = new Map(items.map((item) => [item.href, item]))
+    for (const [href, label] of [
+      ['/publish/accounts', '账号管理'],
+      ['/publish/account-pool', '账号池'],
+      ['/publish/new', '新建任务'],
+      ['/publish/ai-draft', 'AI 一句话出稿'],
+      ['/publish/calendar', '发布日历'],
+      ['/publish/analytics', '数据分析'],
+      ['/publish/workspace', '作品库'],
+      ['/publish/monitor', '发布监测'],
+    ] as const) {
+      expect(byHref.get(href)?.dynamicLabel, href).toBe(label)
+    }
+  })
 })
