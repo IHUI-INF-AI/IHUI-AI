@@ -16,7 +16,7 @@
 # 主源端口在监听但 HTTPS 无响应(假死)且备源健康 => 重启 IHUI-LOCAL-EDGE；主源未监听且备源健康但 443 不通
 # 说明转发器没切到备源 => 重启 IHUI-EDGE-FRONT；主备源同时异常则不盲目重启（交给 edge-bundle-watch 恢复边缘）。
 # 与分钟级深度看门（watch-cloudflared-tunnel.ps1，负责真实公网探针、源站辨别、自动补装任务）互补：
-# 本脚本只做本机 metrics 快速存活、443 入口链路健康、WEB/API 路由存活与重启，不探测公网、不自动补装任务。
+# 本脚本只做本机 metrics 快速存活、443 入口链路健康、WEB/API 路由与 AI 服务(8803)存活与重启，不探测公网、不自动补装任务。
 param(
   [int]$IntervalSec = 10,
   [int]$ProbeTimeoutSec = 2,
@@ -51,6 +51,9 @@ param(
   [int]$RouterFailThreshold = 3,
   [int]$RouterCooldownSec = 180,
   [int]$RouterRestartWaitSec = 20,
+  # AI 服务存活探针（8803 单实例，无蓝绿；进程僵死或端口无响应时重启服务）
+  [string]$AiHealthUrl = 'http://127.0.0.1:8803/health',
+  [string]$AiServiceName = 'IHUI-AI-SERVICE',
   [switch]$SkipEdgeReachCheck,
   [switch]$SkipEdgeProbe,
   [switch]$Once
@@ -349,6 +352,7 @@ while ($true) {
     if (Invoke-EdgeFrontWatch $now) { $dirty = $true }
     if (Invoke-RouterWatch '__webrouter__' 'Web 路由(8801)' $WebRouterStatusUrl $WebRouterServiceName $now) { $dirty = $true }
     if (Invoke-RouterWatch '__apirouter__' 'API 路由(8802)' $ApiRouterStatusUrl $ApiRouterServiceName $now) { $dirty = $true }
+    if (Invoke-RouterWatch '__aiservice__' 'AI 服务(8803)' $AiHealthUrl $AiServiceName $now) { $dirty = $true }
     if ($dirty) { Save-GuardState }
   } catch {
     Write-GuardLog ("fast-guard loop error: " + [string]$_.Exception.Message)

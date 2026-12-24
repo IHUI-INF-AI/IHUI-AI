@@ -5,7 +5,8 @@
 # 隧道快速看门常驻任务（IHUI-Tunnel-FastGuard）安装 / 卸载脚本 —— 幂等，可重复运行
 # 作用：以 SYSTEM 开机启动并常驻运行 deploy/win/tunnel-fast-guard.ps1（每 10 秒直读四个连接器
 # 的 metrics /ready，连续 30 秒异常即重启对应计划任务；同时经 127.0.0.1:443 探入口转发器端到端
-# 健康，连续异常且主/备源任一健康时重启 IHUI-EDGE-FRONT 服务），把故障恢复时间压到约半分钟。
+# 健康，连续异常且主/备源任一健康时重启 IHUI-EDGE-FRONT 服务），把故障恢复时间压到约半分钟；
+# 同时守护 Web(8801)/API(8802) 路由与 AI 服务(8803)，任务每 2 分钟重复触发（防重入）实现看门自身异常退出后的自动拉起。
 # 用法：
 #   pwsh -File deploy/win/install-tunnel-fast-guard.ps1
 #   pwsh -File deploy/win/install-tunnel-fast-guard.ps1 -Uninstall
@@ -41,7 +42,7 @@ $xml = @"
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo>
     <Author>服务器\Administrator</Author>
-    <Description>IHUI 隧道与入口快速看门常驻任务：每 10 秒直读四个 cloudflared 连接器 metrics /ready，连续异常约 30 秒即重启对应任务；并经 443 入口探健康，按主/备源探针分辨重启 IHUI-EDGE-FRONT 或假死的 IHUI-LOCAL-EDGE；同时探测 Web(8801)/API(8802) 路由 /__bg/status，僵死时自动重启对应路由服务，并把 cloudflared、看门自身与核心在线服务进程提升为 High 优先级，避免构建/满载时饿死，缩短整组掉线与入口假死恢复时间。</Description>
+    <Description>IHUI 隧道与入口快速看门常驻任务：每 10 秒直读四个 cloudflared 连接器 metrics /ready，连续异常约 30 秒即重启对应任务；并经 443 入口探健康，按主/备源探针分辨重启 IHUI-EDGE-FRONT 或假死的 IHUI-LOCAL-EDGE；同时探测 Web(8801)/API(8802) 路由 /__bg/status 与 AI 服务(8803，IHUI-AI-SERVICE) /health，僵死时自动重启对应服务，并把 cloudflared、看门自身与核心在线服务进程提升为 High 优先级；任务每 2 分钟重复触发并 IgnoreNew 防重入，看门异常退出后可在 2 分钟内自动恢复。</Description>
     <URI>\$TaskName</URI>
   </RegistrationInfo>
   <Principals>
@@ -70,6 +71,10 @@ $xml = @"
   <Triggers>
     <BootTrigger>
       <Enabled>true</Enabled>
+      <Repetition>
+        <Interval>PT2M</Interval>
+        <StopAtDurationEnd>false</StopAtDurationEnd>
+      </Repetition>
     </BootTrigger>
   </Triggers>
   <Actions Context="Author">
