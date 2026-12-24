@@ -47,6 +47,8 @@ import {
   Refreshable,
 } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
+import { MoneyNumberText } from '../../components/MoneyNumberText'
+import { moneyNumberFormatMoney, moneyNumberFormatMoneyCount } from '@ihui/shared/ui'
 import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 export type { TeamStats, TeamMember }
@@ -210,7 +212,15 @@ export function TeamScreen({
                 <Text style={styles.statLabel}>{compactStatsLabels?.monthNew ?? ''}</Text>
               </View>
               <View style={styles.statItem}>
-                <Text style={styles.statValue}>¥{stats.totalContribution}</Text>
+                <MoneyNumberText
+                  value={stats.totalContribution}
+                  format={moneyNumberFormatMoney}
+                  formatCount={moneyNumberFormatMoneyCount}
+                  textStyle={styles.statValue}
+                  lineHeight={rnType.heading.lineHeight}
+                  baseColor={tk.success.deepText}
+                  tone="money"
+                />
                 <Text style={styles.statLabel}>
                   {compactStatsLabels?.totalContribution ?? t('team.totalContribution')}
                 </Text>
@@ -238,7 +248,17 @@ export function TeamScreen({
               </View>
               <View style={styles.contributionBox}>
                 <Text style={styles.contributionLabel}>{t('team.totalContribution')}</Text>
-                <Text style={styles.contributionValue}>¥{stats.totalContribution}</Text>
+                <View style={styles.contributionValueWrap}>
+                  <MoneyNumberText
+                    value={stats.totalContribution}
+                    format={moneyNumberFormatMoney}
+                    formatCount={moneyNumberFormatMoneyCount}
+                    textStyle={[styles.contributionValue, { marginTop: 0 }]}
+                    lineHeight={rnType.heading.lineHeight}
+                    baseColor={tk.success.deepText}
+                    tone="money"
+                  />
+                </View>
               </View>
             </>
           )}
@@ -661,6 +681,9 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
+    },
+    contributionValueWrap: {
+      marginTop: rnSpacing.sm,
     },
     contributionValue: {
       marginTop: rnSpacing.sm,
