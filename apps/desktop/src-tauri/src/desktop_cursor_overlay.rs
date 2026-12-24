@@ -126,7 +126,7 @@ pub fn cursor_position() -> Option<(f64, f64)> {
     }
 }
 
-/// 在物理坐标 `(x, y)` 处亮起一次指针高亮;`kind` 仅 `click` / `scroll`。
+/// 在物理坐标 `(x, y)` 处亮起一次指针高亮;`kind` 支持 `click` / `scroll` / `move` / `drag` / `type`。
 /// 未初始化(单测/无桌面壳)时静默 no-op,不影响动作结果。
 pub fn pulse(kind: &'static str, x: f64, y: f64) {
     if !x.is_finite() || !y.is_finite() {
