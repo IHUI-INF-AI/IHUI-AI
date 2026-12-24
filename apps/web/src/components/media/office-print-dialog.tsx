@@ -107,6 +107,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
   const [pageNumberMode, setPageNumberMode] = React.useState<PrintPageNumberMode>('none')
   const [pageRangeMode, setPageRangeMode] = React.useState<'all' | 'custom'>('all')
   const [pageRangeText, setPageRangeText] = React.useState('')
+  const [includeSlideNotes, setIncludeSlideNotes] = React.useState(false)
   const [sheetOptions, setSheetOptions] = React.useState<SpreadsheetPrintOptions>(
     DEFAULT_SPREADSHEET_PRINT_OPTIONS,
   )
@@ -145,6 +146,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
     setPageNumberMode('none')
     setPageRangeMode('all')
     setPageRangeText('')
+    setIncludeSlideNotes(false)
     setBusy(null)
     setPrinterError(null)
     if (source.kind === 'spreadsheet') {
@@ -215,8 +217,13 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
       document.querySelectorAll<HTMLElement>('[data-testid="pptx-visual-slide"]'),
     )
     if (slides.length === 0) throw new Error(t('slidesNotReady'))
-    return renderSlideElementsToPageImages(slides, { paper, orientation })
-  }, [orientation, paper, sheetOptions, source, t])
+    return renderSlideElementsToPageImages(slides, {
+      paper,
+      orientation,
+      includeNotes: includeSlideNotes,
+      notesLabel: t('slideNotesLabel'),
+    })
+  }, [includeSlideNotes, orientation, paper, sheetOptions, source, t])
 
   const prepareFinalPages = React.useCallback(async (): Promise<{
     pages: PrintPageImage[]
@@ -659,6 +666,20 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                   : t('sourceDefaultHint')}
             </p>
           )}
+
+          {source?.kind === 'pptx' ? (
+            <label className="flex cursor-pointer items-center gap-2 text-label">
+              <input
+                type="checkbox"
+                className="h-4 w-4 rounded border-border accent-primary"
+                checked={includeSlideNotes}
+                disabled={busyAny}
+                onChange={(event) => setIncludeSlideNotes(event.target.checked)}
+                data-testid="office-print-slide-notes"
+              />
+              <span>{t('slideNotesPrint')}</span>
+            </label>
+          ) : null}
 
           <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-3">
             <Button variant="ghost" size="sm" disabled={busyAny} onClick={onClose}>
