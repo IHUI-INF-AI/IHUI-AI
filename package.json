@@ -168,6 +168,7 @@
     "check:share-single-source:self-test": "node scripts/check-share-single-source.mjs --self-test",
     "check:tooltip-single-source": "node scripts/check-tooltip-single-source.mjs",
     "check:tooltip-single-source:self-test": "node scripts/check-tooltip-single-source.mjs --self-test",
+    "check:money-number-single-source": "node scripts/check-money-number-single-source.mjs",
     "tokens:css": "node scripts/sync-css-tokens.mjs",
     "check:tokens-css": "node scripts/sync-css-tokens.mjs --check",
     "check:adapter-parity": "node scripts/check-adapter-style-parity.mjs",
