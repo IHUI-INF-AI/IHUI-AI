@@ -12,7 +12,9 @@ interface Props {
   patch: (next: Partial<RelayImportGeneratorForm>) => void
 }
 
-type TFn = (key: string, values?: Record<string, string | number>) => string
+type TFn = ((key: string, values?: Record<string, string | number>) => string) & {
+  raw: (key: string) => string
+}
 const ENDPOINT_FIELDS = [
   ['chat', 'endpointChat'],
   ['responses', 'endpointResponses'],
@@ -77,7 +79,7 @@ export function RelayImportEndpointFields({ form, patch }: Props) {
         />
       </div>
       <div className="space-y-1">
-        <Label htmlFor="relay-gen-balance">{t('balanceLabel')}</Label>
+        <Label htmlFor="relay-gen-balance">{t.raw('balanceLabel')}</Label>
         <Input
           id="relay-gen-balance"
           value={form.balance}
@@ -86,9 +88,7 @@ export function RelayImportEndpointFields({ form, patch }: Props) {
         />
       </div>
       <div className="space-y-1">
-        <Label htmlFor="relay-gen-balance-path">
-          {t('balancePathLabel')}
-        </Label>
+        <Label htmlFor="relay-gen-balance-path">{t('balancePathLabel')}</Label>
         <Input
           id="relay-gen-balance-path"
           value={form.balancePath}
