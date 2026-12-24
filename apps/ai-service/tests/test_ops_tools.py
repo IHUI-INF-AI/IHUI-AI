@@ -150,6 +150,36 @@ def test_calibration_audit_route_forwards_candidate_steps():
     assert captured[0]["body"] == {}
 
 
+def test_preflight_route_forwards_candidate_steps():
+    captured: list[dict[str, Any]] = []
+    steps = [{"type": "clickText", "text": "提交申报", "commit": True}]
+    res = _run(
+        "finance_tax_ops",
+        {
+            "action": "filing.return.officialPreflight",
+            "payload": {"id": "R-1", "steps": steps},
+        },
+        FINANCE_TAX_ROUTES,
+        captured,
+    )
+    assert res["ok"] is True
+    assert captured[0]["path"] == "/api/fin-accounting/filing/returns/R-1/official/preflight"
+    assert captured[0]["body"] == {"steps": steps}
+
+    captured.clear()
+    _run(
+        "finance_tax_ops",
+        {
+            "action": "filing.task.certificatePreflight",
+            "payload": {"id": "T-3", "steps": steps},
+        },
+        FINANCE_TAX_ROUTES,
+        captured,
+    )
+    assert captured[0]["path"] == "/api/fin-accounting/filing-tasks/T-3/certificate-official/preflight"
+    assert captured[0]["body"] == {"steps": steps}
+
+
 def test_route_tables_cover_key_actions():
     assert "client.create" in FINANCE_LEDGER_ROUTES
     assert "opening.set" in FINANCE_LEDGER_ROUTES
@@ -214,6 +244,8 @@ def test_tool_descriptions_mention_all_actions():
     assert "filing.task.certificateCalibrationAudit" in FINANCE_TAX_DESCRIPTION
     assert "scanAudit" in FINANCE_TAX_DESCRIPTION
     assert "blockers" in FINANCE_TAX_DESCRIPTION
+    assert "source=candidate" in FINANCE_TAX_DESCRIPTION
+    assert FINANCE_TAX_DESCRIPTION.count("source=candidate") >= 3
     assert "禁止包含缴款/扣款/作废申报类按钮" in FINANCE_TAX_DESCRIPTION
     assert "officialBatchRun" in FINANCE_TAX_DESCRIPTION
     assert "filing.task.paymentScan" in FINANCE_TAX_DESCRIPTION
