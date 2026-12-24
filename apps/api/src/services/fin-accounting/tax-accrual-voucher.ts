@@ -97,6 +97,24 @@ const ELIGIBLE_STATUSES: ReadonlySet<string> = new Set([
   'accepted',
 ])
 
+/** 计提/结转凭证支持的任务状态与税种口径(自动化补制与制单实现共用此单一真相源)。 */
+export const TAX_VOUCHER_ELIGIBLE_STATUSES: readonly string[] = [...ELIGIBLE_STATUSES]
+export const TAX_ACCRUAL_SUPPORTED_TYPES: readonly string[] = Object.keys(ACCRUAL_RULES)
+export const VAT_TRANSFER_TAX_TYPE = 'VAT'
+export const TAX_VAT_TRANSFER_SUPPORTED_TYPES: readonly string[] = [VAT_TRANSFER_TAX_TYPE]
+
+export function canAutoAccrueTaxType(taxType: string): boolean {
+  return Boolean(ACCRUAL_RULES[taxType])
+}
+
+export function canAutoTransferVatTaxType(taxType: string): boolean {
+  return taxType === VAT_TRANSFER_TAX_TYPE
+}
+
+export function isTaxVoucherEligibleStatus(status: string): boolean {
+  return ELIGIBLE_STATUSES.has(status)
+}
+
 export interface TaxAccrualTaskLike {
   id: string
   taxType: string
@@ -347,7 +365,7 @@ export function taxVatTransferSourceRef(taskId: string): string {
  * 只认 VAT 任务且已算出正税额;留抵/零税额无需结转,非增值税任务一律拒绝。
  */
 export function buildVatTransferDraft(task: TaxVatTransferTaskLike): TaxAccrualDraft {
-  if (task.taxType !== 'VAT') {
+  if (!canAutoTransferVatTaxType(task.taxType)) {
     throw new AppError(
       `${task.taxType} 不是增值税任务,不能生成结转未交增值税凭证`,
       409,
