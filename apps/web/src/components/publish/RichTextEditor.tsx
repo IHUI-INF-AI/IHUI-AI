@@ -319,7 +319,7 @@ export function RichTextEditor({ value, onChange, placeholder, maxLength }: Rich
           value={richHtml}
           onChange={handleRichChange}
           placeholder={placeholder}
-          ariaLabel={placeholder || '正文编辑'}
+          ariaLabel={placeholder || t('editor.bodyAria')}
           variant="embedded"
           markdownMode
         />
