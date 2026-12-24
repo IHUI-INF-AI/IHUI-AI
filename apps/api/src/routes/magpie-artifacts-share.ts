@@ -340,15 +340,18 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
         )
         body = Buffer.from(html, 'utf8')
       }
-      return reply
-        .status(200)
-        .header('Content-Type', artifactContentType(file.filePath))
-        .header('Content-Length', String(body.length))
-        .header('Content-Security-Policy', SHARE_PAGE_CSP)
-        .header('X-Content-Type-Options', 'nosniff')
-        .header('Referrer-Policy', 'no-referrer')
-        .header('Cache-Control', 'no-cache')
-        .send(body)
+      return (
+        reply
+          .status(200)
+          .header('Content-Type', artifactContentType(file.filePath))
+          .header('Content-Length', String(body.length))
+          .header('Content-Security-Policy', SHARE_PAGE_CSP)
+          .header('X-Content-Type-Options', 'nosniff')
+          .header('Referrer-Policy', 'no-referrer')
+          // Cloudflare 会往未声明 no-transform 的 HTML 响应里注入 Web Analytics 脚本。
+          .header('Cache-Control', 'no-cache, no-transform')
+          .send(body)
+      )
     } catch (e) {
       if (e instanceof ArtifactError && e.code === 'not_found') {
         return textReply(reply, 404, 'no such file in this shared artifact')
@@ -389,7 +392,7 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
         .header('Content-Length', String(bytes.length))
         .header('X-Content-Type-Options', 'nosniff')
         .header('Referrer-Policy', 'no-referrer')
-        .header('Cache-Control', 'public, max-age=300')
+        .header('Cache-Control', 'public, max-age=300, no-transform')
         .send(bytes)
     } catch {
       return textReply(reply, 404, 'no such asset in this shared artifact')

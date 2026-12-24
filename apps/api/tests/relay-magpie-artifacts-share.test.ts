@@ -264,6 +264,7 @@ describe('self-hosted share site, bundles and import', () => {
       expect(page.statusCode).toBe(200)
       expect(page.headers['content-type']).toContain('text/html')
       expect(String(page.headers['content-security-policy'])).toContain('sandbox')
+      expect(String(page.headers['cache-control'])).toContain('no-transform')
       expect(page.body).toContain(`/s/${shareId}/_blob/${assetId}`)
       expect(page.body).toContain('v2')
       // 分享页与本地页同口径：无 doctype 的片段补全文档头，完整文档原样返回。
@@ -282,6 +283,7 @@ describe('self-hosted share site, bundles and import', () => {
       const js = await server.inject({ method: 'GET', url: `/s/${shareId}/app.js` })
       expect(js.statusCode).toBe(200)
       expect(js.headers['content-type']).toContain('javascript')
+      expect(String(js.headers['cache-control'])).toContain('no-transform')
       expect(js.body).toContain('window.shop = 1')
 
       const assetRes = await server.inject({
@@ -290,6 +292,7 @@ describe('self-hosted share site, bundles and import', () => {
       })
       expect(assetRes.statusCode).toBe(200)
       expect(assetRes.headers['content-type']).toBe('image/png')
+      expect(String(assetRes.headers['cache-control'])).toContain('no-transform')
       expect([...assetRes.rawPayload]).toEqual([1, 2, 3, 4])
 
       const missing = await server.inject({ method: 'GET', url: `/s/${shareId}/nope.js` })
