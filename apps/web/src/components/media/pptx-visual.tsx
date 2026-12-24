@@ -338,14 +338,33 @@ function VisualSlideView({
           if (shape.kind === 'text') return <TextShapeView key={index} shape={shape} />
           if (shape.kind === 'shape') return <BasicShapeView key={index} shape={shape} />
           if (shape.kind === 'table') return <TableShapeView key={index} shape={shape} />
+          const crop = shape.crop
+          if (!crop || (!crop.left && !crop.top && !crop.right && !crop.bottom)) {
+            return (
+              // 版式画布里的图片是 PPTX 内联的 data URL,尺寸/位置由 OOXML 决定,next/image 无法优化
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                key={index}
+                src={shape.src}
+                alt=""
+                className="absolute object-contain"
+                style={{
+                  left: `${shape.x * 100}%`,
+                  top: `${shape.y * 100}%`,
+                  width: `${shape.w * 100}%`,
+                  height: `${shape.h * 100}%`,
+                  transform: shape.rotation ? `rotate(${shape.rotation}deg)` : undefined,
+                }}
+              />
+            )
+          }
+          const c = crop
+          const keepW = Math.max(0.01, 1 - c.left - c.right)
+          const keepH = Math.max(0.01, 1 - c.top - c.bottom)
           return (
-            // 版式画布里的图片是 PPTX 内联的 data URL,尺寸/位置由 OOXML 决定,next/image 无法优化
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <div
               key={index}
-              src={shape.src}
-              alt=""
-              className="absolute object-contain"
+              className="absolute overflow-hidden"
               style={{
                 left: `${shape.x * 100}%`,
                 top: `${shape.y * 100}%`,
@@ -353,7 +372,22 @@ function VisualSlideView({
                 height: `${shape.h * 100}%`,
                 transform: shape.rotation ? `rotate(${shape.rotation}deg)` : undefined,
               }}
-            />
+            >
+              {/* 同上:PPTX 内联图片为 data URL,由 OOXML 裁剪比例决定展示区域 */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={shape.src}
+                alt=""
+                style={{
+                  position: 'absolute',
+                  left: `${(-c.left / keepW) * 100}%`,
+                  top: `${(-c.top / keepH) * 100}%`,
+                  width: `${(100 / keepW) * 100}%`,
+                  height: `${(100 / keepH) * 100}%`,
+                  maxWidth: 'none',
+                }}
+              />
+            </div>
           )
         })}
         {onSelect

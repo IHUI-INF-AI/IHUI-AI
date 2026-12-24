@@ -432,6 +432,58 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     expect(zip.file('ppt/media/image2.png')).toBeTruthy()
   })
 
+  it('支持调整图片旋转、四边裁剪与前后层级并写回编辑稿', async () => {
+    const bytes = await makeImagePptx()
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <PptxEditPanel
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
+        name="图片样式.pptx"
+        onClose={() => {}}
+        onSaved={(blob, name) => {
+          saved.push({ blob, name })
+        }}
+      />,
+    )
+
+    await screen.findByTestId('pptx-edit-image-1-0')
+    fireEvent.change(screen.getByTestId('pptx-edit-image-rotation-1-0'), {
+      target: { value: '30' },
+    })
+    fireEvent.change(screen.getByTestId('pptx-edit-image-crop-left-1-0'), {
+      target: { value: '10' },
+    })
+    fireEvent.change(screen.getByTestId('pptx-edit-image-crop-top-1-0'), {
+      target: { value: '5' },
+    })
+    fireEvent.change(screen.getByTestId('pptx-edit-image-crop-right-1-0'), {
+      target: { value: '15' },
+    })
+    fireEvent.click(screen.getByTestId('pptx-edit-image-back-1-0'))
+    expect(screen.getByText('已修改')).toBeTruthy()
+
+    fireEvent.click(screen.getByTestId('pptx-edit-save'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const buffer = await saved[0]!.blob.arrayBuffer()
+    const deck = await parsePptxVisual(buffer)
+    const image = deck.slides[0]?.shapes.find((shape) => shape.kind === 'image')
+    expect(image?.kind === 'image' && image.rotation).toBe(30)
+    if (image?.kind !== 'image') return
+    expect(image.crop?.left).toBeCloseTo(0.1, 3)
+    expect(image.crop?.top).toBeCloseTo(0.05, 3)
+    expect(image.crop?.right).toBeCloseTo(0.15, 3)
+    const zip = await JSZip.loadAsync(buffer)
+    const slideXml = await zip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(slideXml).toContain('rot="1800000"')
+    expect(slideXml).toContain('l="10000"')
+    expect(slideXml).toContain('t="5000"')
+    expect(slideXml.indexOf('原有图')).toBeLessThan(slideXml.indexOf('图片页'))
+  })
+
   it('支持插入图片、随页复制图片、删除原有图片并写回编辑稿', async () => {
     const bytes = await makeImagePptx()
     const saved: { blob: Blob; name: string }[] = []

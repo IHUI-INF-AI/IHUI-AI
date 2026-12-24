@@ -766,6 +766,68 @@ describe('pptx-revision', () => {
     expect(clearedDeck.slides[0]?.notes).toBeNull()
   })
 
+  it('调整已有图片旋转、裁剪与层级，并为新增图片写回旋转裁剪', async () => {
+    const original = await makeImagePptx()
+    const revised = await patchPptxEdits(original, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          imageBoxEdits: [
+            {
+              sourceIndex: 0,
+              rotation: 45,
+              crop: { left: 0.1, top: 0.05, right: 0.15, bottom: 0 },
+            },
+          ],
+          imageLayerMoves: [{ sourceIndex: 0, to: 'back' }],
+        },
+      ],
+    })
+    expect(revised.reason).toBeUndefined()
+    expect(revised.changed).toBe(2)
+    const deck = await parsePptxVisual(revised.bytes!.buffer as ArrayBuffer)
+    const image = deck.slides[0]?.shapes.find((shape) => shape.kind === 'image')
+    expect(image?.kind === 'image' && image.rotation).toBe(45)
+    if (image?.kind !== 'image') return
+    expect(image.crop?.left).toBeCloseTo(0.1, 3)
+    expect(image.crop?.top).toBeCloseTo(0.05, 3)
+    expect(image.crop?.right).toBeCloseTo(0.15, 3)
+    const zip = await JSZip.loadAsync(revised.bytes!)
+    const slideXml = await zip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(slideXml).toContain('rot="2700000"')
+    expect(slideXml).toContain('srcRect')
+    expect(slideXml).toContain('l="10000"')
+    expect(slideXml.indexOf('原有图')).toBeLessThan(slideXml.indexOf('图片页'))
+
+    const added = await patchPptxEdits(original, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          addedImages: [
+            {
+              name: '旋转新图',
+              dataUrl: PNG_B_URL,
+              box: { x: 0.2, y: 0.2, w: 0.3, h: 0.3 },
+              rotation: -15,
+              crop: { left: 0.05, top: 0, right: 0.05, bottom: 0.1 },
+            },
+          ],
+        },
+      ],
+    })
+    expect(added.reason).toBeUndefined()
+    const addedDeck = await parsePptxVisual(added.bytes!.buffer as ArrayBuffer)
+    const addedImage = addedDeck.slides[0]?.shapes.find(
+      (shape) => shape.kind === 'image' && shape.name === '旋转新图',
+    )
+    expect(addedImage?.kind === 'image' && addedImage.rotation).toBe(-15)
+    if (addedImage?.kind !== 'image') return
+    expect(addedImage.crop?.left).toBeCloseTo(0.05, 3)
+    expect(addedImage.crop?.bottom).toBeCloseTo(0.1, 3)
+  })
+
   it('提取幻灯片图片、位置尺寸与原始序号，不再计入其他元素', async () => {
     const seed = await extractPptxEditorSeed(await makeImagePptx())
     expect(seed.reason).toBeUndefined()

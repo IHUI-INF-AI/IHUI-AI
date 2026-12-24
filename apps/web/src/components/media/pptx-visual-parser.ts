@@ -53,11 +53,20 @@ export interface PptxTextShape extends PptxBox {
   readonly color: string
 }
 
+/** 图片裁剪比例(0–1,相对原图四边),对应 OOXML `a:srcRect`。 */
+export interface PptxImageCrop {
+  readonly left: number
+  readonly top: number
+  readonly right: number
+  readonly bottom: number
+}
+
 interface PptxImageShape extends PptxBox {
   readonly kind: 'image'
   /** 该图片在幻灯片 XML 中第几个 `<p:pic>`(0 基),用于替换、删除与调整图片时精确定位。 */
   readonly sourceIndex?: number
   readonly src: string
+  readonly crop?: PptxImageCrop
 }
 
 export interface PptxTableShape extends PptxBox {
@@ -666,6 +675,24 @@ function mimeOfPath(path: string): string {
   return imageMimeOfFile(path, 'image/png')
 }
 
+function imageCropOf(pic: Element): PptxImageCrop | undefined {
+  const rect = firstDesc(pic, 'srcRect')
+  if (!rect) return undefined
+  const read = (name: string): number => {
+    const raw = Number.parseFloat(rect.getAttribute(name) ?? '0')
+    return Number.isFinite(raw) ? Math.min(0.99, Math.max(0, raw / 100000)) : 0
+  }
+  const crop = {
+    left: Math.round(read('l') * 10000) / 10000,
+    top: Math.round(read('t') * 10000) / 10000,
+    right: Math.round(read('r') * 10000) / 10000,
+    bottom: Math.round(read('b') * 10000) / 10000,
+  }
+  if (crop.left + crop.right >= 0.99) crop.left = 0
+  if (crop.top + crop.bottom >= 0.99) crop.top = 0
+  return crop.left || crop.top || crop.right || crop.bottom ? crop : undefined
+}
+
 async function parsePictureShape(
   zip: JSZip,
   pic: Element,
@@ -684,11 +711,13 @@ async function parsePictureShape(
   const file = zip.file(rel.target)
   if (!file) return null
   const base64 = await file.async('base64')
+  const crop = imageCropOf(pic)
   return {
     kind: 'image',
     ...box,
     name: shapeName(pic),
     rotation: rotationOf(pic),
+    ...(crop ? { crop } : {}),
     src: `data:${mimeOfPath(rel.target)};base64,${base64}`,
   }
 }
