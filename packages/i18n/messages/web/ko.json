@@ -10706,6 +10706,26 @@
       "loadingPresets": "플러그인 내장 프롬프트 프리셋 불러오는 중…",
       "saveConfig": "설정 저장",
       "saveHint": "저장 후 미들웨어 ctx.options를 통해 전달됩니다"
+    },
+    "magpieUsageRequestRow": {
+      "success": "성공",
+      "failed": "실패",
+      "skipped": "건너뜀",
+      "unknown": "알 수 없음",
+      "source": "출처 {provider}",
+      "account": "계정 {account}",
+      "queued": "대기 {ms} ms",
+      "usage": "{input} 입력 / {output} 출력 · 총 {total} token",
+      "ttft": "첫 토큰 {ms} ms",
+      "purpose": "용도 {purpose}",
+      "sentModel": "실제 전송 {model}",
+      "status": "상태 {status}",
+      "error": "오류 {err}",
+      "attempts": "시도별 상세({count})",
+      "attemptsMissing": "총 {count}회 시도했지만 로그에 시도별 상세가 없습니다.",
+      "retry": "재시도 · 총 {count}회",
+      "reported": "보고",
+      "sessionDirect": "세션 직접 읽기"
     }
   },
   "connectors": {
