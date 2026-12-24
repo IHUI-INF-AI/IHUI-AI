@@ -10684,6 +10684,28 @@
       "selectPlaceholder": "選択してください",
       "submitting": "送信中…",
       "submit": "送信"
+    },
+    "pluginInstalledRow": {
+      "invalidJson": "options は有効な JSON ではありません",
+      "mustObject": "options は JSON オブジェクトである必要があります",
+      "enabled": "有効",
+      "disabled": "停止中",
+      "saving": "保存中…",
+      "disable": "停止",
+      "enable": "有効化",
+      "collapse": "設定を閉じる",
+      "configure": "設定",
+      "updating": "更新中…",
+      "update": "更新",
+      "uninstalling": "アンインストール中…",
+      "uninstall": "アンインストール",
+      "presetHelp": "組み込みプロンプトプリセット（1 つ選ぶと system_prompt と preset_id が自動入力され有効になります。mode / agents などは下の JSON で引き続き編集できます）",
+      "presetAria": "{name} プロンプトプリセット",
+      "manualOption": "手動入力（プリセットなし）",
+      "presetOption": "{name}（{chars} 文字）",
+      "loadingPresets": "プラグイン組み込みのプロンプトプリセットを読み込み中…",
+      "saveConfig": "設定を保存",
+      "saveHint": "保存後、ミドルウェアの ctx.options 経由で配信されます"
     }
   },
   "connectors": {

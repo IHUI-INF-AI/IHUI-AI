@@ -10654,6 +10654,28 @@
       "selectPlaceholder": "Select",
       "submitting": "Submitting…",
       "submit": "Submit"
+    },
+    "pluginInstalledRow": {
+      "invalidJson": "options is not valid JSON",
+      "mustObject": "options must be a JSON object",
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "saving": "Saving…",
+      "disable": "Disable",
+      "enable": "Enable",
+      "collapse": "Collapse configuration",
+      "configure": "Configure",
+      "updating": "Updating…",
+      "update": "Update",
+      "uninstalling": "Uninstalling…",
+      "uninstall": "Uninstall",
+      "presetHelp": "Built-in prompt presets (choosing one fills system_prompt and preset_id and enables the plugin; mode, agents and more can still be edited in the JSON below)",
+      "presetAria": "{name} prompt preset",
+      "manualOption": "Enter manually (no preset)",
+      "presetOption": "{name} ({chars} chars)",
+      "loadingPresets": "Loading built-in plugin prompt presets…",
+      "saveConfig": "Save configuration",
+      "saveHint": "Delivered to middleware ctx.options after saving"
     }
   },
   "connectors": {
