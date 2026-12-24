@@ -264,6 +264,22 @@
       </div>
     </section>
 
+    <section class="card" aria-labelledby="title-model-speed">
+      <div class="card-title">
+        <h2 id="title-model-speed">模型速度</h2>
+        <span class="hint">影响实时语音回答速度</span>
+      </div>
+      <div class="seg" role="radiogroup" aria-labelledby="title-model-speed">
+        <button type="button" data-model-speed="default" role="radio" aria-checked="false">
+          <strong>默认</strong><span>默认模型，质量优先</span>
+        </button>
+        <button type="button" data-model-speed="fastest" role="radio" aria-checked="false">
+          <strong>最快</strong><span>切到快档模型，回答更快</span>
+        </button>
+      </div>
+      <p class="note">只作用于实时语音回答（含语音回落引擎），不改网页文字对话里已有的总管模型档位；最快档走现有免费快档模型，不提供订阅付费档。</p>
+    </section>
+
     <section class="card" aria-labelledby="title-corner">
       <div class="card-title">
         <h2 id="title-corner">协作条位置</h2>

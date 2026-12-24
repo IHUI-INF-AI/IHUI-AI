@@ -93,6 +93,122 @@ def test_start_custom_instructions_bound_and_cleared_on_close(client):
     assert thread_id not in voice_stream._VOICE_CUSTOM_INSTRUCTIONS
 
 
+
+def test_start_model_speed_bound_and_cleared_on_close(client):
+    """start 帧的 modelSpeed 绑定到当前会话;选 default 或会话收尾会清掉。"""
+    thread_id = "th_test"
+    voice_stream._VOICE_MODEL_SPEED.pop(thread_id, None)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        ws.receive_json()  # ready
+        ws.send_json({"type": "start", "modelSpeed": "fastest"})
+        assert ws.receive_json() == {"type": "started", "threadId": thread_id}
+        entry = voice_stream._VOICE_MODEL_SPEED.get(thread_id)
+        assert entry is not None and entry[1] == "fastest"
+        ws.send_json({"type": "close"})
+        assert ws.receive_json()["type"] == "closed"
+    assert thread_id not in voice_stream._VOICE_MODEL_SPEED
+
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        ws.receive_json()
+        ws.send_json({"type": "start", "modelSpeed": "fastest"})
+        ws.receive_json()
+        assert voice_stream._voice_model_speed(thread_id) == "fastest"
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        ws.receive_json()
+        ws.send_json({"type": "start", "modelSpeed": "default"})
+        ws.receive_json()
+        assert thread_id not in voice_stream._VOICE_MODEL_SPEED
+        ws.send_json({"type": "close"})
+        ws.receive_json()
+
+
+def test_model_speed_normalization():
+    assert voice_stream._normalize_model_speed("fastest") == "fastest"
+    assert voice_stream._normalize_model_speed(" 最快 ") == "fastest"
+    assert voice_stream._normalize_model_speed("default") == "default"
+    assert voice_stream._normalize_model_speed("pro500") == "default"
+    assert voice_stream._normalize_model_speed(None) == "default"
+
+
+def test_fastest_model_speed_uses_fast_model_for_direct_stream(monkeypatch):
+    """最快档:直连可用性检查与 stream_reply 都吃快档模型;默认档沿用旧无参调用。"""
+    from app.core import llm_direct
+    from app.services import master_model_tier
+
+    seen: dict[str, object] = {}
+    monkeypatch.setattr(
+        master_model_tier, "resolve_master_model", lambda tier: f"fast/{tier}-model"
+    )
+
+    def _fake_available(*args):
+        seen["available_args"] = args
+        return True
+
+    monkeypatch.setattr(llm_direct, "available", _fake_available)
+
+    async def _fake_stream(messages, **kwargs):
+        seen["stream_kwargs"] = kwargs
+        yield "快档回答"
+
+    monkeypatch.setattr(llm_direct, "stream_reply", _fake_stream)
+    thread_id = "th_fast_direct"
+    voice_stream._VOICE_HISTORY.pop(thread_id, None)
+    voice_stream._VOICE_MODEL_SPEED[thread_id] = ("vsl_1", "fastest")
+    try:
+        async def _collect():
+            parts = []
+            async for piece in voice_stream._direct_stream(
+                thread_id, "你好", "u1", 1
+            ):
+                parts.append(piece)
+            return "".join(parts)
+
+        reply = asyncio.run(_collect())
+        assert reply == "快档回答"
+        assert seen["available_args"] == ("fast/fast-model",)
+        assert seen["stream_kwargs"] == {"model": "fast/fast-model"}
+
+        seen.clear()
+        voice_stream._VOICE_MODEL_SPEED[thread_id] = ("vsl_1", "default")
+        voice_stream._VOICE_HISTORY.pop(thread_id, None)
+        reply = asyncio.run(_collect())
+        assert reply == "快档回答"
+        assert seen["available_args"] == ()
+        assert seen["stream_kwargs"] == {}
+    finally:
+        voice_stream._VOICE_MODEL_SPEED.pop(thread_id, None)
+        voice_stream._VOICE_HISTORY.pop(thread_id, None)
+
+
+def test_fastest_model_speed_sets_engine_tier(monkeypatch):
+    """最快档回落引擎时共享上下文切到 fast,结束后恢复 auto;默认档不动。"""
+    from app.services.master_model_tier import current_tier
+
+    seen: list[str] = []
+
+    async def _fake_engine_prompt(thread_id, text, user_id, role_id, screen_context=""):
+        seen.append(current_tier())
+        return "ok"
+
+    monkeypatch.setattr(voice_stream, "_engine_prompt", _fake_engine_prompt)
+    thread_id = "th_fast_engine"
+    voice_stream._VOICE_MODEL_SPEED[thread_id] = ("vsl_2", "fastest")
+    try:
+        assert asyncio.run(
+            voice_stream._voice_engine_prompt(thread_id, "你好", "u1", 1)
+        ) == "ok"
+        assert seen == ["fast"]
+        assert current_tier() == "auto"
+
+        voice_stream._VOICE_MODEL_SPEED[thread_id] = ("vsl_2", "default")
+        assert asyncio.run(
+            voice_stream._voice_engine_prompt(thread_id, "你好", "u1", 1)
+        ) == "ok"
+        assert seen == ["fast", "auto"]
+    finally:
+        voice_stream._VOICE_MODEL_SPEED.pop(thread_id, None)
+
+
 def test_happy_path_commit_and_stream(client):
     """主链路:ready → started → 音频帧 → commit → stt/final/逐段音频/turn_end。"""
     with client.websocket_connect("/api/voice/stream?token=t") as ws:

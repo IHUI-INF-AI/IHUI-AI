@@ -130,6 +130,40 @@ async def _stt(wav_bytes: bytes, language: str | None) -> str:
 _MAX_CUSTOM_INSTRUCTIONS_CHARS = 1200
 _VOICE_CUSTOM_INSTRUCTIONS: dict[str, tuple[str, str]] = {}
 
+# 模型速度档(2026-12-25):桌面设置页写入本机,语音启动帧随 start 带上来。
+# 只存在本进程内存,按 thread_id 绑定 voice session;默认档不改变现有选模型行为,
+# 最快档让直连/回落引擎走既有免费快档模型(零付费,不引入 Pro 500 付费档)。
+_VOICE_MODEL_SPEEDS = ("default", "fastest")
+_VOICE_MODEL_SPEED: dict[str, tuple[str, str]] = {}
+
+
+def _normalize_model_speed(raw: object) -> str:
+    """把模型速度值归一到 default / fastest,不认识的值按默认档。"""
+    if not isinstance(raw, str):
+        return "default"
+    value = raw.strip().lower()
+    if value in ("fastest", "fast", "极速", "最快"):
+        return "fastest"
+    return "default"
+
+
+def _voice_model_speed(thread_id: str) -> str:
+    entry = _VOICE_MODEL_SPEED.get(thread_id)
+    return entry[1] if entry and entry[1] in _VOICE_MODEL_SPEEDS else "default"
+
+
+def _voice_model_override(thread_id: str) -> str | None:
+    """最快档解析为现有总管快档模型;其他情况返回 None 保持原选模型行为。"""
+    if _voice_model_speed(thread_id) != "fastest":
+        return None
+    try:
+        from app.services.master_model_tier import resolve_master_model
+
+        return resolve_master_model("fast") or None
+    except Exception as e:  # noqa: BLE001 - 快档解析失败不阻断语音,回落默认模型
+        logger.warning("[voice-stream] 解析快档模型失败,按默认档继续: %s", e)
+        return None
+
 
 def _normalize_custom_instructions(raw: object) -> str:
     """把用户自定义指令整理成单份文本:统一换行、去首尾空白、截断到 1200 字。"""
@@ -219,12 +253,33 @@ _VOICE_HISTORY_TURNS = 12  # 12 条消息 = 6 轮问答
 async def _voice_engine_prompt(
     thread_id: str, text: str, user_id: str, role_id: int, screen_context: str = ""
 ) -> str:
-    """兼容旧测试夹具(4 参假引擎)与带看屏上下文的新调用。"""
-    if screen_context:
-        return await _engine_prompt(
-            thread_id, text, user_id, role_id, screen_context=screen_context
-        )
-    return await _engine_prompt(thread_id, text, user_id, role_id)
+    """兼容旧测试夹具(4 参假引擎)与带看屏上下文的新调用。
+
+    最快档同时给引擎回合打上 fast 档上下文,让引擎侧 agent_model_for_tier / 子智能体
+    也走免费快档模型;调用结束立刻 reset,不串到别的会话。
+    """
+    tier_token = None
+    if _voice_model_speed(thread_id) == "fastest":
+        try:
+            from app.services.master_model_tier import set_current_tier
+
+            tier_token = set_current_tier("fast")
+        except Exception as e:  # noqa: BLE001 - 档位上下文失败不阻断回落引擎
+            logger.warning("[voice-stream] 设置快档上下文失败,按默认档继续: %s", e)
+    try:
+        if screen_context:
+            return await _engine_prompt(
+                thread_id, text, user_id, role_id, screen_context=screen_context
+            )
+        return await _engine_prompt(thread_id, text, user_id, role_id)
+    finally:
+        if tier_token is not None:
+            try:
+                from app.services.master_model_tier import reset_current_tier
+
+                reset_current_tier(tier_token)
+            except Exception:  # noqa: BLE001
+                pass
 
 
 async def _direct_stream(
@@ -243,7 +298,11 @@ async def _direct_stream(
     from app.core import llm_direct
     from app.services.agent_engine import _VOICE_LIGHT_SYSTEM_PROMPT
 
-    if not llm_direct.available():
+    turn_model = _voice_model_override(thread_id)
+    direct_available = (
+        llm_direct.available() if turn_model is None else llm_direct.available(turn_model)
+    )
+    if not direct_available:
         # 静默回落会导致 metrics 出现 engineMs 与 firstAudioMs 只差一个固定量的怪象
         # （实测 engineMs ≈ firstAudioMs + 0.16 秒），排查时看不到任何线索。留一行。
         logger.warning("[voice-stream] 直连不可用，回落引擎整段（首响会明显变慢）")
@@ -264,7 +323,11 @@ async def _direct_stream(
     ]
     parts: list[str] = []
     try:
-        async for piece in llm_direct.stream_reply(messages):
+        if turn_model is None:
+            stream_iter = llm_direct.stream_reply(messages)
+        else:
+            stream_iter = llm_direct.stream_reply(messages, model=turn_model)
+        async for piece in stream_iter:
             if not piece:
                 continue
             parts.append(piece)
@@ -280,7 +343,12 @@ async def _direct_stream(
             # 主通道挂了以后先试本机 llama(2026-12-03):引擎用的是同一份
             # LLM_PROVIDERS,主通道欠费/限流时它必然再挂一次,用户听到的是沉默。
             # 本机这条路不依赖外网与余额,只在"主通道本来就不是本机"时才有意义。
-            if llm_direct.local_fallback_worth_trying():
+            fallback_worth = (
+                llm_direct.local_fallback_worth_trying()
+                if turn_model is None
+                else llm_direct.local_fallback_worth_trying(turn_model)
+            )
+            if fallback_worth:
                 try:
                     async for piece in llm_direct.stream_reply_local(messages):
                         if not piece:
@@ -1137,6 +1205,12 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                         _VOICE_CUSTOM_INSTRUCTIONS[thread_id] = (session_id, cleaned)
                     else:
                         _VOICE_CUSTOM_INSTRUCTIONS.pop(thread_id, None)
+                if "modelSpeed" in payload_obj:
+                    speed = _normalize_model_speed(payload_obj.get("modelSpeed"))
+                    if speed == "fastest":
+                        _VOICE_MODEL_SPEED[thread_id] = (session_id, speed)
+                    else:
+                        _VOICE_MODEL_SPEED.pop(thread_id, None)
                 await conn.text({"type": "started", "threadId": thread_id})
                 continue
 
@@ -1218,6 +1292,9 @@ async def voice_stream_ws(ws: WebSocket) -> None:
             entry = _VOICE_CUSTOM_INSTRUCTIONS.get(thread_id)
             if entry and entry[0] == session_id:
                 _VOICE_CUSTOM_INSTRUCTIONS.pop(thread_id, None)
+            speed_entry = _VOICE_MODEL_SPEED.get(thread_id)
+            if speed_entry and speed_entry[0] == session_id:
+                _VOICE_MODEL_SPEED.pop(thread_id, None)
         logger.info(
             "[voice-stream] 会话结束 sid=%s frames=%s ledger=%s 时长=%.1fs",
             session_id,

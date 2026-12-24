@@ -372,9 +372,11 @@ export function useRealtimeVoice(
       return
     }
     let customInstructions = ''
+    let modelSpeed: 'default' | 'fastest' = 'default'
     try {
       const settings = await getDesktopSkydiveSettings()
       customInstructions = (settings?.customInstructions ?? '').trim()
+      modelSpeed = settings?.modelSpeed === 'fastest' ? 'fastest' : 'default'
     } catch {
       /* 读不到设置时按空指令继续,语音主链路不能被桌面设置拖住 */
     }
@@ -446,6 +448,7 @@ export function useRealtimeVoice(
       client.start({
         autoCommit: true,
         ...(customInstructions ? { customInstructions } : {}),
+        ...(modelSpeed === 'fastest' ? { modelSpeed } : {}),
       })
     } catch (e) {
       setErrorText(toFriendlyOr(e, '连接失败'))
