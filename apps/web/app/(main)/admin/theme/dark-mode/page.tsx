@@ -7,6 +7,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { Save, Loader2, Moon } from 'lucide-react'
 
 import {
@@ -70,6 +71,7 @@ function ColorField({
 }
 
 export default function DarkModePage() {
+  const t = useTranslations('admin.themeDarkMode')
   const [cfg, setCfg] = React.useState<DarkConfig>(DEFAULT)
   const [loading, setLoading] = React.useState(true)
   const [saving, setSaving] = React.useState(false)
@@ -81,7 +83,7 @@ export default function DarkModePage() {
   React.useEffect(() => {
     fetchApi<DarkConfig>('/api/admin/themes/dark-mode').then((r) => {
       if (r.success && r.data) setCfg({ ...DEFAULT, ...r.data })
-      else if (!r.success) setError(r.error ?? '加载失败')
+      else if (!r.success) setError(r.error ?? t('loadFailed'))
       setLoading(false)
     })
   }, [])
@@ -95,7 +97,7 @@ export default function DarkModePage() {
       body: JSON.stringify(cfg),
     })
     setSaving(false)
-    if (!r.success) setError(r.error ?? '保存失败')
+    if (!r.success) setError(r.error ?? t('saveFailed'))
   }
 
   if (loading)
@@ -111,10 +113,10 @@ export default function DarkModePage() {
     <PageShell adminSurface className="space-y-sm">
       <form onSubmit={save} className="space-y-4">
         <div className="flex items-center justify-between">
-          <AdminPageHeading title="暗色模式" subtitle="配置站点暗色主题" />
+          <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
           <Button type="submit" size="sm" disabled={saving}>
             <Save className="h-4 w-4" />
-            保存
+            {t('save')}
           </Button>
         </div>
 
@@ -123,8 +125,8 @@ export default function DarkModePage() {
             <div className="flex items-center gap-2">
               <Moon className="h-4 w-4 text-primary" />
               <div>
-                <p className="text-body font-medium">全局启用暗色模式</p>
-                <p className="text-label text-muted-foreground">关闭后用户无法切换至暗色</p>
+                <p className="text-body font-medium">{t('globalEnable')}</p>
+                <p className="text-label text-muted-foreground">{t('globalEnableDesc')}</p>
               </div>
             </div>
             <Switch checked={cfg.enabled} onCheckedChange={(v) => set('enabled', v)} />
@@ -133,22 +135,22 @@ export default function DarkModePage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">暗色配色</CardTitle>
+            <CardTitle className="text-base">{t('colors')}</CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-4">
-            <ColorField label="背景色" value={cfg.bgColor} onChange={(v) => set('bgColor', v)} />
+            <ColorField label={t('bg')} value={cfg.bgColor} onChange={(v) => set('bgColor', v)} />
             <ColorField
-              label="文字色"
+              label={t('text')}
               value={cfg.textColor}
               onChange={(v) => set('textColor', v)}
             />
             <ColorField
-              label="边框色"
+              label={t('border')}
               value={cfg.borderColor}
               onChange={(v) => set('borderColor', v)}
             />
             <ColorField
-              label="强调色"
+              label={t('accent')}
               value={cfg.accentColor}
               onChange={(v) => set('accentColor', v)}
             />
@@ -157,14 +159,14 @@ export default function DarkModePage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">亮色 / 暗色对比预览</CardTitle>
+            <CardTitle className="text-base">{t('previewTitle')}</CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-2 gap-4">
             <div className="space-y-2 rounded-lg bg-white p-3 text-slate-900">
-              <p className="section-title-sm">亮色模式</p>
-              <p className="text-label opacity-80">示例正文内容</p>
+              <p className="section-title-sm">{t('light')}</p>
+              <p className="text-label opacity-80">{t('sample')}</p>
               <span className="inline-block rounded-md bg-cta px-2 py-1 text-label text-cta-foreground">
-                主按钮
+                {t('primary')}
               </span>
             </div>
             <div
@@ -176,13 +178,13 @@ export default function DarkModePage() {
                 borderWidth: 1,
               }}
             >
-              <p className="section-title-sm">暗色模式</p>
-              <p className="text-label opacity-80">示例正文内容</p>
+              <p className="section-title-sm">{t('dark')}</p>
+              <p className="text-label opacity-80">{t('sample')}</p>
               <span
                 className="inline-block rounded-md px-2 py-1 text-label text-white"
                 style={{ backgroundColor: cfg.accentColor }}
               >
-                主按钮
+                {t('primary')}
               </span>
             </div>
           </CardContent>
