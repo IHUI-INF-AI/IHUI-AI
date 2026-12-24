@@ -11,7 +11,7 @@
 
 import * as React from 'react'
 import { createPortal } from 'react-dom'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import dynamic from 'next/dynamic'
 // BrandIcon 的**类型**走 type-only 导入(编译期擦除,不会把 95+ 个 @lobehub/icons 拖回主 chunk)
@@ -520,6 +520,7 @@ function AISidePanelWsBridge(): null {
 }
 
 export function AISidePanel() {
+  const router = useRouter()
   const t = useTranslations('chat')
   const tc = useTranslations('aiChat')
   // 2026-12-20 首屏 0ms 显示：store 配置了 skipHydration，SSR 与首次水合都用初始
@@ -1333,7 +1334,9 @@ export function AISidePanel() {
   // 提到调用点，只在真正打开时挂载；空会话静置不再下载这些低频分包。
   const toolsPanelStore = usePaneAiToolsPanelStore()
   const toolsPanelOpen = toolsPanelStore((s) => s.open)
-  const compactionStatusActive = useChatStore((s) => s.compactionStatus != null)
+  const compactionStatusActive = useChatStore(
+    (s) => s.compactionStatus !== null && s.compactionStatus !== undefined,
+  )
 
   // 手机 / 平板 / 桌面三档一律由 bucket 派生(2026-11-11):此前 <640 用 useMediaQuery,
   // 640–1279 又单独一条 matchMedia,与 globals.css 的 media query 三处各自为政。
@@ -3886,6 +3889,18 @@ export function AISidePanel() {
                         <LayoutGrid className={MENU_ITEM_ICON_CLASS} />
                         <span className={MENU_ITEM_LABEL_CLASS}>
                           {canvasOpen ? tc('backToChat') : tc('headerActions.openInCanvas')}
+                        </span>
+                      </DropdownMenu.Item>
+                      {/* 2026-12-24 页面体检 9.20：/chat/workbench 全屏对话工作台此前只能靠深链进入，
+                          面板菜单补一个常驻入口；工作台顶栏对应提供返回普通对话的出口。 */}
+                      <DropdownMenu.Item
+                        data-testid="ai-panel-open-workbench"
+                        className={MENU_ITEM_CLASS}
+                        onSelect={() => router.push('/chat/workbench')}
+                      >
+                        <MessageSquare className={MENU_ITEM_ICON_CLASS} />
+                        <span className={MENU_ITEM_LABEL_CLASS}>
+                          {tc('headerActions.openWorkbench')}
                         </span>
                       </DropdownMenu.Item>
                       {/* 浮窗模式切换(原头部第一枚):docked → 浮窗折叠态;float → 停靠。

@@ -10486,6 +10486,7 @@
       "groupTools": "Tools",
       "groupSession": "Session",
       "openInCanvas": "Open in infinite canvas",
+      "openWorkbench": "Full-screen chat workbench",
       "openWorkbench": "Full-screen chat workbench"
     },
     "floatMode": "Float Mode",
