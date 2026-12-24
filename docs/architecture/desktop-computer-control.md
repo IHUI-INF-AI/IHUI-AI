@@ -726,6 +726,16 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **验证(2026-12-24 现读)**:新增 `apps/web/src/api/best-of-api.test.ts` **2 passed**(有指令前置 system 消息、无指令原请求体不变);`desktop-custom-instructions.test.ts` **5 passed**(新增 `/polish`/`runBestOfN` 接线断言),合计 **7 passed**;改动三文件 ESLint 通过。
 - **复用说明**:复用同一份桌面设置读取 helper 与 `runBestOfN` 统一通道,不新建第二套 Best-of-N 客户端;平台独占:Windows 桌面端设置来源。
 
+### 8.59 官方 Skydive 对齐第八批:自定义长期指令覆盖自媒体专用生成(平台独占:Windows 桌面端设置来源)
+
+沿官方对照表第 10 项继续扩展,复用既有桌面指令 helper 与自媒体斜杠命令,不新增设置存储或第二套分发:
+
+- **斜杠命令**:`tryHandleSelfMediaSlash`(`/wechat-article`、`/koubo-script`)在命中后读取 `loadDesktopCustomInstructionsDirective()`,非空时把带边界的补充段作为 `system_prompt` 附加到既有两个自媒体生成请求体;空指令不写该字段,普通浏览器/RN 端请求体不变。
+- **公众号文章生成**:`WechatGenerateRequest` 新增可选 `system_prompt`(默认空串、限长 4000 字);`_generate_md_with_llm` 经 `prompt_supplement.append_system_prompt` 把补充段拼到 `WECHAT_SYSTEM_PROMPT` 末尾,空串保持原提示词;已有 `mdPath`/`mdContent` 不入 LLM 的分支不变。
+- **口播稿生成**:`KouboGenerateRequest` 新增同一可选字段,`koubo_generate` 透传给 `koubo_workflow_service.run`;`KouboState` 新增 `system_prompt`,`run`/`stream` 初始状态携带,`_hot_scan_node` 与 `_write_articles_node` 分别拼到 `HOT_SCAN_PROMPT`、`WRITE_ARTICLE_PROMPT` 末尾;调度器等既有调用不传时为空串,原 prompt 不变。
+- **验证(2026-12-24 现读)**:新增 `tests/test_self_media_custom_instructions.py` **9 passed**;`py_compile` 通过;回归 `test_koubo_workflow.py` **114 passed**(另 1 条既有跨盘临时目录用例失败,与本次改动无关),`test_ai_assistant.py` **59 passed**;因并发会话改坏 `tests/conftest.py`,AI 测试用 `--noconftest` 运行。Web `self-media-slash-custom-instructions.test.ts` **2 passed**、`desktop-custom-instructions.test.ts` **6 passed**,合计 **8 passed**;改动与新测试三文件 ESLint 通过。
+- **复用说明**:复用既有 `loadDesktopCustomInstructionsDirective`、`tryHandleSelfMediaSlash` 与两个自媒体端点;新增 `app/services/prompt_supplement.py` 作为可选 `system_prompt` 归一化/拼接的单一来源,未新增工具名、设置存储或第二套斜杠分发。平台独占:Windows 桌面端设置来源。
+
 ## 9. 验证
 
 ```powershell

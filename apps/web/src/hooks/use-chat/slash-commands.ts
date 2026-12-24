@@ -20,6 +20,7 @@ import { fetchApi } from '@/lib/api'
 // 而这一票要修的正是"换浏览器/换端看不见目标")。走端内唯一 logger,不裸 console。
 import { logger } from '@/lib/logger'
 import { runBestOfN } from '@/api/best-of-api'
+import { loadDesktopCustomInstructionsDirective } from '@/lib/desktop-custom-instructions'
 import { useBestOfStore } from '@/stores/best-of'
 import type { SlashCommandData, SlashCommandResult } from './types'
 import type { WorkspacePermissionMode } from '@ihui/api-client/endpoints/workspace'
@@ -783,10 +784,15 @@ export async function tryHandleSelfMediaSlash(
   const cfg = SELF_MEDIA_SLASH_MAP[matched as keyof typeof SELF_MEDIA_SLASH_MAP]
   const rest = trimmed.slice(matched.length).trim()
   const body = cfg.parseArgs(rest)
+  const systemPrompt = await loadDesktopCustomInstructionsDirective()
   try {
     const r = await fetchApi<SlashCommandData>(cfg.endpoint, {
       method: 'POST',
-      body: JSON.stringify({ ...body, dryRun: true }),
+      body: JSON.stringify({
+        ...body,
+        dryRun: true,
+        ...(systemPrompt ? { system_prompt: systemPrompt } : {}),
+      }),
     })
     onResult(cfg.format(r))
   } catch (e: unknown) {

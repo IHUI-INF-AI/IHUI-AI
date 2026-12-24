@@ -70,4 +70,28 @@ describe('desktop custom instructions directive', () => {
     )
     expect(slashCommands).toContain('runBestOfN(')
   })
+
+  it('自媒体 /wechat-article 与 /koubo-script 经斜杠命令携带桌面自定义指令', () => {
+    const slashCommands = readFileSync(
+      resolve(process.cwd(), 'src/hooks/use-chat/slash-commands.ts'),
+      'utf8',
+    )
+    expect(slashCommands).toContain('loadDesktopCustomInstructionsDirective')
+    expect(slashCommands).toContain('system_prompt: systemPrompt')
+
+    const selfMedia = readFileSync(
+      resolve(process.cwd(), '../../apps/ai-service/app/routers/self_media.py'),
+      'utf8',
+    )
+    expect(selfMedia).toContain('system_prompt: str = Field(default="", max_length=4000)')
+    expect(selfMedia).toContain('append_system_prompt(WECHAT_SYSTEM_PROMPT, system_prompt)')
+    expect(selfMedia).toContain('system_prompt=req.system_prompt')
+
+    const kouboWorkflow = readFileSync(
+      resolve(process.cwd(), '../../apps/ai-service/app/services/koubo_workflow.py'),
+      'utf8',
+    )
+    expect(kouboWorkflow).toContain('append_system_prompt(HOT_SCAN_PROMPT')
+    expect(kouboWorkflow).toContain('WRITE_ARTICLE_PROMPT, state.get("system_prompt", "")')
+  })
 })

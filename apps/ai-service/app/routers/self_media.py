@@ -32,6 +32,7 @@ from app.core.db import get_db_conn
 from app.core.jwt_auth import resolve_request_role_id
 from app.core.llm_gateway import llm_gateway
 from app.services.koubo_workflow import koubo_workflow_service
+from app.services.prompt_supplement import append_system_prompt
 
 logger = logging.getLogger(__name__)
 
@@ -113,6 +114,7 @@ class WechatGenerateRequest(BaseModel):
     model: str | None = None  # 模型名(空走默认)
     ownerUuid: str | None = None  # 用户 UUID(匹配 ai_model_config 表私有配置)
     dryRun: bool = True  # 默认 dry-run,避免误推草稿箱
+    system_prompt: str = Field(default="", max_length=4000)  # 可选 system 补充(桌面自定义长期指令)
 
 
 class WechatValidateRequest(BaseModel):
@@ -133,6 +135,7 @@ class KouboGenerateRequest(BaseModel):
     model: str | None = None  # 模型名(空走默认)
     ownerUuid: str | None = None  # 用户 UUID(匹配 ai_model_config 表私有配置)
     dryRun: bool = True
+    system_prompt: str = Field(default="", max_length=4000)  # 可选 system 补充(桌面自定义长期指令)
 
 
 class KouboValidateRequest(BaseModel):
@@ -468,6 +471,7 @@ async def _generate_md_with_llm(
     topic: str,
     model: str | None,
     owner_uuid: str | None,
+    system_prompt: str = "",
 ) -> tuple[bool, str, str]:
     """调 llm_gateway 生成公众号文章 md 内容。
 
@@ -481,7 +485,7 @@ async def _generate_md_with_llm(
         user_lines.append(f"选题方向:{topic}")
     user_lines.append("请生成 2000-3500 字的完整 Markdown 正文。")
     messages = [
-        {"role": "system", "content": WECHAT_SYSTEM_PROMPT},
+        {"role": "system", "content": append_system_prompt(WECHAT_SYSTEM_PROMPT, system_prompt)},
         {"role": "user", "content": "\n".join(user_lines)},
     ]
     try:
@@ -536,7 +540,7 @@ async def wechat_generate(req: WechatGenerateRequest) -> dict[str, Any]:
     elif not md_path.is_file():
         # 走 LLM 生成
         ok, md_content, err_msg = await _generate_md_with_llm(
-            req.title, req.digest, req.topic, req.model, req.ownerUuid
+            req.title, req.digest, req.topic, req.model, req.ownerUuid, req.system_prompt
         )
         if not ok:
             return {"ok": False, "error": err_msg, "stage": "llm_generate"}
@@ -667,6 +671,7 @@ async def koubo_generate(req: KouboGenerateRequest) -> dict[str, Any]:
         model=req.model,
         owner_uuid=req.ownerUuid,
         dry_run=req.dryRun,
+        system_prompt=req.system_prompt,
     )
     duration_ms = int((time.monotonic() - t0) * 1000)
     articles = final_state.get("articles", [])
