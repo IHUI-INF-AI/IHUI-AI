@@ -1,0 +1,110 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​‌​​​​‍‍‌​‌‌​‌‌‌‍‍‍​‌​​‌‌‌​‍​‌‌‌​‌​‌​‌‍​​‌​‌‌​‌‍‍‌​‌​​‌‌​​​​​‌‍‍‌​‌‌​‌‌‌‍​‌‌​‌‌​‍‍‌​‌‌​‌‌‌‍​​‌​‌‌​‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌‌​‌‌‌‌​‌‍​‌⁠
+
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import JSZip from 'jszip'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+const downloadBlobMock = vi.fn()
+vi.mock('@/lib/download', () => ({
+  downloadBlob: (...args: unknown[]) => downloadBlobMock(...args),
+}))
+vi.mock('@/components/common', () => ({
+  toast: { success: vi.fn(), error: vi.fn() },
+}))
+vi.mock('next-intl', async () => {
+  const mod = await import('@ihui/i18n/messages/web/zh-CN.json')
+  const data = (mod.default ?? mod) as Record<string, unknown>
+  const lookup = (ns: string, key: string): string => {
+    let cur: unknown = data
+    for (const part of `${ns}.${key}`.split('.')) {
+      if (cur && typeof cur === 'object' && part in cur)
+        cur = (cur as Record<string, unknown>)[part]
+      else return `${ns}.${key}`
+    }
+    return typeof cur === 'string' ? cur : `${ns}.${key}`
+  }
+  const cache = new Map<string, (key: string, values?: Record<string, unknown>) => string>()
+  return {
+    useTranslations: (ns: string) => {
+      let cached = cache.get(ns)
+      if (!cached) {
+        cached = (key: string, values?: Record<string, unknown>) => {
+          const tpl = lookup(ns, key)
+          return values
+            ? tpl.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? `{${k}}`))
+            : tpl
+        }
+        cache.set(ns, cached)
+      }
+      return cached
+    },
+  }
+})
+
+import { XlsxEditPanel } from '../xlsx-edit-panel'
+
+async function makeWorkbook(): Promise<Uint8Array> {
+  const zip = new JSZip()
+  zip.file(
+    '[Content_Types].xml',
+    `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`,
+  )
+  zip.file(
+    '_rels/.rels',
+    `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+  )
+  zip.file(
+    'xl/workbook.xml',
+    `<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="销售表" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+  )
+  zip.file(
+    'xl/_rels/workbook.xml.rels',
+    `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`,
+  )
+  zip.file(
+    'xl/worksheets/sheet1.xml',
+    `<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><dimension ref="A1:C4"/><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>月份</t></is></c><c r="B1" t="inlineStr"><is><t>销量</t></is></c><c r="C1" t="inlineStr"><is><t>利润</t></is></c></row><row r="2"><c r="A2" t="inlineStr"><is><t>一月</t></is></c><c r="B2"><v>100</v></c><c r="C2"><v>30</v></c></row><row r="3"><c r="A3" t="inlineStr"><is><t>二月</t></is></c><c r="B3"><v>200</v></c><c r="C3"><v>50</v></c></row><row r="4"><c r="A4" t="inlineStr"><is><t>三月</t></is></c><c r="B4"><v>150</v></c><c r="C4"><v>40</v></c></row></sheetData></worksheet>`,
+  )
+  return zip.generateAsync({ type: 'uint8array' })
+}
+
+afterEach(() => {
+  cleanup()
+  downloadBlobMock.mockReset()
+})
+
+describe('XlsxEditPanel 图表插入', () => {
+  it('插入图表并在保存编辑稿时写回图表部件', async () => {
+    const bytes = await makeWorkbook()
+    const file = new File([bytes], '销售.xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    })
+    render(<XlsxEditPanel file={file} name="销售.xlsx" onClose={() => undefined} />)
+    const toggle = await screen.findByTestId('xlsx-edit-chart-toggle')
+    await waitFor(() => expect((toggle as HTMLButtonElement).disabled).toBe(false))
+    fireEvent.click(toggle)
+    fireEvent.change(await screen.findByTestId('xlsx-edit-chart-title-input'), {
+      target: { value: '季度销量' },
+    })
+    fireEvent.change(screen.getByTestId('xlsx-edit-chart-range-input'), {
+      target: { value: 'A1:B4' },
+    })
+    fireEvent.change(screen.getByTestId('xlsx-edit-chart-anchor-input'), {
+      target: { value: 'E2' },
+    })
+    fireEvent.click(screen.getByTestId('xlsx-edit-chart-insert'))
+    expect(await screen.findByTestId('xlsx-chart-preview')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('xlsx-edit-save'))
+    await waitFor(() => expect(downloadBlobMock).toHaveBeenCalled())
+    const blob = downloadBlobMock.mock.calls[0][0] as Blob
+    const zip = await JSZip.loadAsync(await blob.arrayBuffer())
+    const chartXml = await zip.file('xl/charts/chart1.xml')!.async('string')
+    expect(chartXml).toContain('季度销量')
+    expect(chartXml).toContain('&apos;销售表&apos;!$B$2:$B$4')
+    expect(await zip.file('xl/drawings/drawing1.xml')!.async('string')).toContain(
+      '<xdr:col>4</xdr:col>',
+    )
+  })
+})
