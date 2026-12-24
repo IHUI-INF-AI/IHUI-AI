@@ -34,6 +34,7 @@ import { AuthProvider, useAuth } from './src/context/AuthContext'
 import { ThemeProvider, useTheme } from './src/context/ThemeContext'
 import { I18nProvider, detectDeviceLocale } from './src/i18n'
 import { NetworkProvider, useNetwork } from './src/context/NetworkContext'
+import { LaunchRevealContext } from './src/context/LaunchRevealContext'
 import { OfflineBanner } from './src/components/OfflineBanner'
 import { LaunchScreen } from './src/components/LaunchScreen'
 import { DevErrorToast } from './src/components/DevErrorToast'
@@ -976,10 +977,12 @@ export default function App() {
         <View style={{ flex: 1 }}>
           <View style={{ flex: 1 }}>
             {fontReady ? (
-              <AppContent
-                onAppReady={() => setAppReady(true)}
-                privacyGateOpen={launchGatePassed || !launchVisible}
-              />
+              <LaunchRevealContext.Provider value={!launchVisible}>
+                <AppContent
+                  onAppReady={() => setAppReady(true)}
+                  privacyGateOpen={launchGatePassed || !launchVisible}
+                />
+              </LaunchRevealContext.Provider>
             ) : null}
           </View>
           {launchVisible ? (

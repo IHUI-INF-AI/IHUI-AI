@@ -46,6 +46,7 @@ vi.mock('react-native', async (importOriginal) => {
 })
 
 import IntelligentAssistant from '../src/components/IntelligentAssistant'
+import { LaunchRevealContext } from '../src/context/LaunchRevealContext'
 
 const wrapper = ({ children }: { children: ReactNode }) => <I18nProvider>{children}</I18nProvider>
 
@@ -121,6 +122,32 @@ describe('IntelligentAssistant (mobile-rn)', () => {
       vi.advanceTimersByTime(700)
     })
     expect(getByText('58.6万')).toBeTruthy()
+  })
+
+  it('holds the entry count-up until the launch screen has fully faded out', () => {
+    const screen = (revealed: boolean) => (
+      <LaunchRevealContext.Provider value={revealed}>
+        <IntelligentAssistant tokenQuantity={501000} />
+      </LaunchRevealContext.Provider>
+    )
+    const { getByText, queryByText, rerender } = render(screen(false), { wrapper })
+    // 启动屏仍在遮挡：即使数据早已返回、等待超过入场时长，也停在起跑线不偷跑
+    act(() => {
+      vi.advanceTimersByTime(1200)
+    })
+    expect(getByText('0.0万')).toBeTruthy()
+    expect(queryByText('50.1万')).toBeNull()
+    // 启动屏淡出完成：从 0 开始完整播 0.8 秒入场滚动
+    rerender(screen(true))
+    expect(getByText('0.0万')).toBeTruthy()
+    act(() => {
+      vi.advanceTimersByTime(400)
+    })
+    expect(queryByText('50.1万')).toBeNull()
+    act(() => {
+      vi.advanceTimersByTime(500)
+    })
+    expect(getByText('50.1万')).toBeTruthy()
   })
 
   it('shows recharge button when onRecharge is provided', () => {
