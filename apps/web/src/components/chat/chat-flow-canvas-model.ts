@@ -28,9 +28,11 @@ export {
   WORLD_MAX_WIDTH,
   WORLD_MIN_WIDTH,
   clamp,
+  flowConversationMarkdown,
   flowNodeExcerpt,
   formatClock,
   safePreview,
+  searchFlowNodes,
   splitFlowContentBlocks,
   toolStatusLabel,
 } from '@ihui/shared/chat'

@@ -734,7 +734,14 @@
       "copied": "コピー済み",
       "thinkingHint": "思考中 — 次のブロックがここに表示されます…",
       "classic": "メッセージ",
-      "canvas": "キャンバス"
+      "canvas": "キャンバス",
+      "searchPlaceholder": "ノードの内容を検索…",
+      "searchEmpty": "一致するノードはありません",
+      "searchMatches": "{{count}} 件一致",
+      "copyAll": "全文をコピー",
+      "copyAllDone": "全文をコピーしました",
+      "clearSearch": "検索をクリア",
+      "gestureHint": "1 本指で移動 · 2 本指でズーム · ノード内のボタンで引用またはコピー"
     },
     "modelScopeLabel": "モデル提供元の範囲",
     "modelScopePersonalHint": "ご自身のモデル枠のみ使用",

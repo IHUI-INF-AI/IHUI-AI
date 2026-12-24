@@ -734,7 +734,14 @@
       "copied": "已複製",
       "thinkingHint": "正在思考，下一秒就落成新的框…",
       "classic": "訊息",
-      "canvas": "畫布"
+      "canvas": "畫布",
+      "searchPlaceholder": "搜尋節點內容…",
+      "searchEmpty": "沒有符合的節點",
+      "searchMatches": "符合 {{count}} 個",
+      "copyAll": "複製全文",
+      "copyAllDone": "已複製全文",
+      "clearSearch": "清除搜尋",
+      "gestureHint": "單指拖動畫面 · 雙指縮放 · 點節點內按鈕可引用或複製"
     },
     "modelScopeLabel": "模型來源範圍",
     "modelScopePersonalHint": "僅消耗你名下的模型額度",

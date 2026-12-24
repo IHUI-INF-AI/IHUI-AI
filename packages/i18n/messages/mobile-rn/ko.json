@@ -734,7 +734,14 @@
       "copied": "복사됨",
       "thinkingHint": "생각 중 — 다음 블록이 곧 여기에 나타납니다…",
       "classic": "메시지",
-      "canvas": "캔버스"
+      "canvas": "캔버스",
+      "searchPlaceholder": "노드 내용 검색…",
+      "searchEmpty": "일치하는 노드가 없습니다",
+      "searchMatches": "{{count}}개 일치",
+      "copyAll": "전체 복사",
+      "copyAllDone": "전체 복사됨",
+      "clearSearch": "검색 지우기",
+      "gestureHint": "한 손가락으로 이동 · 두 손가락으로 확대/축소 · 노드 버튼으로 인용 또는 복사"
     },
     "modelScopeLabel": "모델 공급 범위",
     "modelScopePersonalHint": "내 모델 할당량만 사용",

@@ -14725,7 +14725,14 @@
       "titleOutput": "AI 输出",
       "titleOutputCont": "AI 输出 · 续 {index}",
       "titleError": "出错了",
-      "titlePending": "AI 正在思考"
+      "titlePending": "AI 正在思考",
+      "searchPlaceholder": "搜索节点内容…",
+      "searchEmpty": "没有匹配的节点",
+      "searchMatches": "匹配 {count} 个",
+      "copyAll": "复制全文",
+      "copyAllDone": "已复制全文",
+      "clearSearch": "清除搜索",
+      "gestureHint": "单指拖动画面 · 双指缩放 · 点节点内按钮可引用或复制"
     },
     "promotionsActiveCount": "{count} 项限时活动进行中",
     "promotionEndsAt": "{time} 结束",

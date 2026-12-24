@@ -8,9 +8,12 @@
  *
  * 钉住用户要的形态:AI 面板不是死消息流,而是无限画布里一个一个框往下流式输出。
  */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ChatMessage } from '@/stores/chat'
+import { copyTextToClipboard } from '@/lib/clipboard'
+
+vi.mock('@/lib/clipboard', () => ({ copyTextToClipboard: vi.fn(async () => true) }))
 
 vi.mock('next-intl', async () => {
   const { default: zh } = await import('@ihui/i18n/messages/web/zh-CN.json')
@@ -291,6 +294,46 @@ describe('ChatFlowCanvas · 无限画布渲染与交互', () => {
     expect(screen.queryByRole('button', { name: /跳转到第 2 个框/ })).toBeNull()
     const target = document.querySelector('[data-flow-node="a1-c-0"]')
     expect(target?.getAttribute('data-flow-highlighted')).toBe('1')
+  })
+
+  it('节点目录支持搜索过滤、空结果提示、保留原始序号与一键复制全文', async () => {
+    vi.mocked(copyTextToClipboard).mockClear()
+    render(
+      <ChatFlowCanvas
+        messages={[
+          { id: 'u1', role: 'user', content: '第一个问题', createdAt: 1 } as ChatMessage,
+          assistantMessage({ id: 'a1', content: '第一段回答\n\n第二段回答' }),
+        ]}
+        isStreaming={false}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: '节点目录' }))
+    const search = screen.getByPlaceholderText('搜索节点内容…')
+    fireEvent.change(search, { target: { value: '第二段' } })
+    expect(screen.queryByRole('button', { name: /跳转到第 1 个框/ })).toBeNull()
+    expect(screen.getByRole('button', { name: /跳转到第 3 个框/ })).toBeTruthy()
+    expect(screen.getByText('匹配 1 个')).toBeTruthy()
+
+    fireEvent.change(search, { target: { value: '不存在的关键词' } })
+    expect(screen.getByText('没有匹配的节点')).toBeTruthy()
+
+    fireEvent.change(search, { target: { value: '' } })
+    expect(screen.getByRole('button', { name: /跳转到第 1 个框/ })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '复制全文' }))
+    await waitFor(() => expect(copyTextToClipboard).toHaveBeenCalledTimes(1))
+    const copied = vi.mocked(copyTextToClipboard).mock.calls[0]?.[0] ?? ''
+    expect(copied).toContain('### 你输入')
+    expect(copied).toContain('第一段回答')
+    expect(copied).toContain('第二段回答')
+    await waitFor(() => expect(screen.getByRole('button', { name: '已复制全文' })).toBeTruthy())
+
+    fireEvent.change(screen.getByPlaceholderText('搜索节点内容…'), { target: { value: '第二段' } })
+    fireEvent.click(screen.getByRole('button', { name: /跳转到第 3 个框/ }))
+    expect(screen.queryByRole('button', { name: /跳转到第 3 个框/ })).toBeNull()
+    expect(
+      document.querySelector('[data-flow-node="a1-c-1"]')?.getAttribute('data-flow-highlighted'),
+    ).toBe('1')
   })
 
   it('画布聚焦后支持键盘 + / 0 快速缩放与复位', () => {

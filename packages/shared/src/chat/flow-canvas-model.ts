@@ -389,3 +389,51 @@ export function flowNodeExcerpt(node: FlowNode<FlowToolCallLike>): string {
   if (!flat) return node.title
   return flat.length > 36 ? `${flat.slice(0, 36)}…` : flat
 }
+
+export interface FlowNodeSearchHit<TCall extends FlowToolCallLike = FlowToolCallLike> {
+  node: FlowNode<TCall>
+  /** 节点在完整对话里的原始下标(从 0 起),目录序号与跳转都以它为准 */
+  index: number
+}
+
+/**
+ * 节点目录搜索(Web / RN 单一判据):
+ *  - 空白关键词返回全部节点并保留原始下标;
+ *  - 多个关键词用空白分隔,按 AND 匹配标题、正文、时间、类型标签;
+ *  - 不区分大小写,结果保持原对话顺序(由端侧决定正序或倒序展示)。
+ */
+export function searchFlowNodes<TCall extends FlowToolCallLike>(
+  nodes: readonly FlowNode<TCall>[],
+  query: string,
+): FlowNodeSearchHit<TCall>[] {
+  const tokens = String(query ?? '')
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+  if (tokens.length === 0) return nodes.map((node, index) => ({ node, index }))
+  const hits: FlowNodeSearchHit<TCall>[] = []
+  nodes.forEach((node, index) => {
+    const haystack = `${node.title}\n${node.text}\n${node.time}\n${KIND_LABEL[node.kind]}\n${node.kind}`.toLowerCase()
+    if (tokens.every((token) => haystack.includes(token))) hits.push({ node, index })
+  })
+  return hits
+}
+
+/**
+ * 把整张画布的节点拼成一段可粘贴的 Markdown:
+ *  - 每个有正文的框一个小标题(标题 + 时间)加正文;
+ *  - 等待框/空框不输出,避免复制出无意义占位。
+ */
+export function flowConversationMarkdown<TCall extends FlowToolCallLike>(
+  nodes: readonly FlowNode<TCall>[],
+): string {
+  return nodes
+    .filter((node) => node.text.trim().length > 0)
+    .map((node) => {
+      const title = node.title.trim() || KIND_LABEL[node.kind]
+      const stamp = node.time ? ` · ${node.time}` : ''
+      return `### ${title}${stamp}\n\n${node.text.trim()}`
+    })
+    .join('\n\n')
+}

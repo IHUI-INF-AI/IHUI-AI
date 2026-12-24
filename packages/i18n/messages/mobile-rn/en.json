@@ -734,7 +734,14 @@
       "copied": "Copied",
       "thinkingHint": "Thinking — the next block will appear here…",
       "classic": "Messages",
-      "canvas": "Canvas"
+      "canvas": "Canvas",
+      "searchPlaceholder": "Search node text…",
+      "searchEmpty": "No matching nodes",
+      "searchMatches": "{{count}} matches",
+      "copyAll": "Copy all",
+      "copyAllDone": "Copied all",
+      "clearSearch": "Clear search",
+      "gestureHint": "Drag to pan · Pinch to zoom · Use node buttons to quote or copy"
     },
     "modelScopeLabel": "Model source scope",
     "modelScopePersonalHint": "Uses only your model quota",

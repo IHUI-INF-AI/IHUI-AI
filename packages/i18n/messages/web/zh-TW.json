@@ -14715,7 +14715,14 @@
       "titleOutput": "AI 輸出",
       "titleOutputCont": "AI 輸出 · 續 {index}",
       "titleError": "出錯了",
-      "titlePending": "AI 正在思考"
+      "titlePending": "AI 正在思考",
+      "searchPlaceholder": "搜尋節點內容…",
+      "searchEmpty": "沒有符合的節點",
+      "searchMatches": "符合 {count} 個",
+      "copyAll": "複製全文",
+      "copyAllDone": "已複製全文",
+      "clearSearch": "清除搜尋",
+      "gestureHint": "單指拖動畫面 · 雙指縮放 · 點節點內按鈕可引用或複製"
     },
     "promotionsActiveCount": "{count} 項限時活動進行中",
     "promotionEndsAt": "{time} 結束",

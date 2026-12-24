@@ -117,4 +117,47 @@ describe('RN 原生流式无限画布 ChatFlowCanvas', () => {
     )
     expect(r.getByText('chat.flowCanvas.thinkingHint')).toBeTruthy()
   })
+
+  it('节点目录支持搜索、空结果提示、原始序号与一键复制全文', () => {
+    const onCopy = vi.fn()
+    const r = render(
+      createElement(ChatFlowCanvas, {
+        t,
+        messages: [
+          { id: 'u1', role: 'user', content: '帮我写个脚本' },
+          { id: 'a1', role: 'assistant', content: '第一段\n\n第二段' },
+        ],
+        isStreaming: false,
+        onCopy,
+      }),
+    )
+
+    const view = within(r.container)
+    fireEvent.click(view.getByTestId('flow-directory-button'))
+    expect(view.getByTestId('flow-directory-item-u1-u-0').textContent).toContain('1. 你输入')
+    expect(view.getByTestId('flow-directory-item-a1-c-1').textContent).toContain('3. AI 输出')
+
+    const search = view.getByTestId('flow-directory-search')
+    fireEvent.change(search, { target: { value: '第二段' } })
+    expect(view.queryByTestId('flow-directory-item-u1-u-0')).toBeNull()
+    expect(view.queryByTestId('flow-directory-item-a1-c-0')).toBeNull()
+    expect(view.getByTestId('flow-directory-item-a1-c-1').textContent).toContain('3. AI 输出')
+
+    fireEvent.change(search, { target: { value: '找不到的词' } })
+    expect(view.getByTestId('chat-flow-canvas').textContent).toContain(
+      'chat.flowCanvas.searchEmpty',
+    )
+    fireEvent.click(view.getByTestId('flow-directory-search-clear'))
+    expect(view.getByTestId('flow-directory-item-u1-u-0')).toBeTruthy()
+
+    fireEvent.click(view.getByTestId('flow-directory-copy-all'))
+    expect(onCopy).toHaveBeenCalledTimes(1)
+    const copied = String(onCopy.mock.calls[0]?.[0] ?? '')
+    expect(copied).toContain('### 你输入')
+    expect(copied).toContain('### AI 输出')
+    expect(copied).toContain('第二段')
+    expect(view.getByTestId('chat-flow-canvas').textContent).toContain(
+      'chat.flowCanvas.copyAllDone',
+    )
+  })
 })

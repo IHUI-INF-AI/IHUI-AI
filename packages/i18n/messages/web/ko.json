@@ -14745,7 +14745,14 @@
       "titleOutput": "AI 출력",
       "titleOutputCont": "AI 출력 · 이어서 {index}",
       "titleError": "오류가 발생했습니다",
-      "titlePending": "AI가 생각 중입니다"
+      "titlePending": "AI가 생각 중입니다",
+      "searchPlaceholder": "노드 내용 검색…",
+      "searchEmpty": "일치하는 노드가 없습니다",
+      "searchMatches": "{count}개 일치",
+      "copyAll": "전체 복사",
+      "copyAllDone": "전체 복사됨",
+      "clearSearch": "검색 지우기",
+      "gestureHint": "한 손가락으로 이동 · 두 손가락으로 확대/축소 · 노드 버튼으로 인용 또는 복사"
     },
     "promotionsActiveCount": "기간 한정 프로모션 {count}개 진행 중",
     "promotionEndsAt": "{time} 종료",

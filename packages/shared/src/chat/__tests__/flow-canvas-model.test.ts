@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildFlowNodes,
+  flowConversationMarkdown,
   reuseFlowNodes,
+  searchFlowNodes,
   splitFlowContentBlocks,
   type FlowBuildCache,
   type FlowMessageLike,
@@ -80,5 +82,40 @@ describe('shared flow canvas model', () => {
   it('reuseFlowNodes 对未变化节点返回原引用', () => {
     const nodes = buildFlowNodes([{ id: 'u1', role: 'user', content: '你好' }], false)
     expect(reuseFlowNodes(nodes, nodes)[0]).toBe(nodes[0])
+  })
+
+  it('searchFlowNodes 支持多关键词、大小写无关并保留原始序号', () => {
+    const nodes = buildFlowNodes(
+      [
+        { id: 'u1', role: 'user', content: '帮我写 TypeScript 脚本' },
+        { id: 'a1', role: 'assistant', content: '第一段\n\n第二段里也有脚本' },
+        { id: 'a2', role: 'assistant', content: '', error: '网络中断' },
+      ],
+      false,
+    )
+    const all = searchFlowNodes(nodes, '   ')
+    expect(all.map((hit) => hit.index)).toEqual(nodes.map((_, index) => index))
+    const typed = searchFlowNodes(nodes, 'TYPEscript 脚本')
+    expect(typed.map((hit) => hit.index)).toEqual([0])
+    const byKind = searchFlowNodes(nodes, '错误 网络')
+    expect(byKind.map((hit) => hit.node.kind)).toEqual(['error'])
+    expect(searchFlowNodes(nodes, '不存在的内容')).toEqual([])
+  })
+
+  it('flowConversationMarkdown 输出可粘贴的整段对话并跳过空节点', () => {
+    const nodes = buildFlowNodes(
+      [
+        { id: 'u1', role: 'user', content: '问一个问题', createdAt: 1_700_000_000_000 },
+        { id: 'a1', role: 'assistant', content: '```ts\nconst a = 1\n```\n\n第二段' },
+      ],
+      true,
+    )
+    const markdown = flowConversationMarkdown(nodes)
+    expect(markdown).toContain('### 你输入')
+    expect(markdown).toContain('问一个问题')
+    expect(markdown).toContain('```ts\nconst a = 1\n```')
+    expect(markdown).toContain('### AI 输出')
+    expect(markdown).not.toContain('AI 正在思考')
+    expect(flowConversationMarkdown([{ ...nodes[0]!, text: '   ' }])).toBe('')
   })
 })

@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Button } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 import { EmptyState } from '@/components/chat/message-list/EmptyState'
 import { cn } from '@/lib/utils'
 import { useKeyedCopyFeedback } from '@/hooks/use-copy-feedback'
@@ -18,7 +18,9 @@ import {
   MAX_SCALE,
   clamp,
   buildFlowNodes,
+  flowConversationMarkdown,
   flowNodeExcerpt,
+  searchFlowNodes,
 } from './chat-flow-canvas-model'
 import type {
   FlowNode,
@@ -98,8 +100,16 @@ export function ChatFlowCanvas({
   const followRef = React.useRef(true)
   const { copiedKey: copiedId, copy: copyKey } = useKeyedCopyFeedback<string>(1600)
   const [outlineOpen, setOutlineOpen] = React.useState(false)
+  const [outlineQuery, setOutlineQuery] = React.useState('')
   const [highlightedId, setHighlightedId] = React.useState<string | null>(null)
   const highlightTimerRef = React.useRef<number | null>(null)
+
+  const outlineHits = React.useMemo(
+    () => searchFlowNodes(nodes, outlineQuery),
+    [nodes, outlineQuery],
+  )
+  const copyAllText = React.useMemo(() => flowConversationMarkdown(nodes), [nodes])
+  const copiedAll = copiedId === '__flow_all__'
 
   const resetKey = conversationKey ?? messages[0]?.id ?? ''
   /** 超长会话只铺开最近的窗口,往上可一键展开更早的节点(避免几百个框同时挂载卡顿)。
@@ -189,6 +199,8 @@ export function ChatFlowCanvas({
     followRef.current = true
     setFollow(true)
     setTransform({ x: 0, y: 16, scale: 1 })
+    setOutlineOpen(false)
+    setOutlineQuery('')
     scheduleFollow()
   }, [resetKey, scheduleFollow])
 
@@ -490,6 +502,16 @@ export function ChatFlowCanvas({
     [copyKey],
   )
 
+  const handleCopyAll = React.useCallback(() => {
+    if (!copyAllText) return
+    void copyKey('__flow_all__', copyAllText)
+  }, [copyAllText, copyKey])
+
+  const closeOutline = React.useCallback(() => {
+    setOutlineOpen(false)
+    setOutlineQuery('')
+  }, [])
+
   React.useEffect(
     () => () => {
       if (highlightTimerRef.current !== null) window.clearTimeout(highlightTimerRef.current)
@@ -663,7 +685,10 @@ export function ChatFlowCanvas({
             variant={outlineOpen ? 'default' : 'ghost'}
             aria-label={t('flow.outlineAria')}
             aria-expanded={outlineOpen}
-            onClick={() => setOutlineOpen((open) => !open)}
+            onClick={() => {
+              if (outlineOpen) closeOutline()
+              else setOutlineOpen(true)
+            }}
           >
             {t('flow.outlineShort')}
           </Button>
@@ -712,31 +737,61 @@ export function ChatFlowCanvas({
           data-flow-no-pan
         >
           <div className="flex items-center justify-between gap-2 border-b border-line-divider px-2.5 py-1.5">
-            <span className="text-size-caption font-medium text-foreground">{t('flow.outlineTitle')}</span>
-            <span className="text-size-badge tabular-nums text-muted-foreground">
-              {t('flow.outlineTotal', { count: nodes.length })}
+            <span className="text-size-caption font-medium text-foreground">
+              {outlineQuery.trim() ? t('flow.searchMatches', { count: outlineHits.length }) : t('flow.outlineTitle')}
             </span>
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto p-1">
-            {nodes.map((node, index) => (
-              <div key={node.id} className="flex min-w-0">
+            <div className="flex shrink-0 items-center gap-1">
+              {copyAllText && (
                 <Button
                   type="button"
                   size="2xs"
                   variant="ghost"
-                  className="min-w-0 flex-1 justify-start overflow-hidden text-left"
-                  aria-label={t('flow.jumpToAria', { index: index + 1, kind: t(KIND_KEY[node.kind]), excerpt: flowNodeExcerpt(node) })}
-                  onClick={() => {
-                    setOutlineOpen(false)
-                    jumpToNode(node.id)
-                  }}
+                  aria-label={copiedAll ? t('flow.copyAllDone') : t('flow.copyAll')}
+                  onClick={handleCopyAll}
                 >
-                  <span className="min-w-0 truncate">
-                    {t('flow.outlineItem', { index: index + 1, kind: t(KIND_KEY[node.kind]), excerpt: flowNodeExcerpt(node) })}
-                  </span>
+                  {copiedAll ? t('flow.copyAllDone') : t('flow.copyAll')}
                 </Button>
-              </div>
-            ))}
+              )}
+              <span className="text-size-badge tabular-nums text-muted-foreground">
+                {t('flow.outlineTotal', { count: nodes.length })}
+              </span>
+            </div>
+          </div>
+          <div className="border-b border-line-divider p-1.5">
+            <Input
+              value={outlineQuery}
+              onChange={(event) => setOutlineQuery(event.target.value)}
+              placeholder={t('flow.searchPlaceholder')}
+              aria-label={t('flow.searchPlaceholder')}
+              className="h-7 px-2 text-xs"
+            />
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto p-1">
+            {outlineHits.length === 0 ? (
+              <p className="px-2 py-6 text-center text-size-caption text-muted-foreground">
+                {t('flow.searchEmpty')}
+              </p>
+            ) : (
+              outlineHits.map(({ node, index }) => (
+                <div key={node.id} className="flex min-w-0">
+                  <Button
+                    type="button"
+                    size="2xs"
+                    variant="ghost"
+                    className="min-w-0 flex-1 justify-start overflow-hidden text-left"
+                    aria-label={t('flow.jumpToAria', { index: index + 1, kind: t(KIND_KEY[node.kind]), excerpt: flowNodeExcerpt(node) })}
+                    onClick={() => {
+                      closeOutline()
+                      jumpToNode(node.id)
+                    }}
+                  >
+                    <span className="min-w-0 truncate">
+                      {t('flow.outlineItem', { index: index + 1, kind: t(KIND_KEY[node.kind]), excerpt: flowNodeExcerpt(node) })}
+                    </span>
+                  </Button>
+                </div>
+              ))
+            )}
           </div>
         </div>
       )}

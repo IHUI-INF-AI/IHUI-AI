@@ -45,7 +45,9 @@ import {
   WORLD_MIN_WIDTH,
   buildFlowNodes,
   clamp,
+  flowConversationMarkdown,
   flowNodeExcerpt,
+  searchFlowNodes,
   toolStatusLabel,
   type FlowBuildCache,
   type FlowMessageLike,
@@ -60,7 +62,7 @@ import {
   type CanvasPoint,
 } from '@ihui/shared/canvas'
 import { stripInlineMarkdown } from '@ihui/shared/utils/strip-inline-markdown'
-import { AppModal, Button, Tappable } from '@ihui/ui-native'
+import { AppModal, Button, Input, Tappable } from '@ihui/ui-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 
@@ -435,15 +437,19 @@ export function ChatFlowCanvas({
   followRef.current = followLatest
   const [measuredHeights, setMeasuredHeights] = useState<Record<string, number>>({})
   const [dirOpen, setDirOpen] = useState(false)
+  const [dirQuery, setDirQuery] = useState('')
+  const [copiedAll, setCopiedAll] = useState(false)
   const [highlightId, setHighlightId] = useState<string | null>(null)
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const copiedAllTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
     return () => {
       if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current)
       if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current)
+      if (copiedAllTimerRef.current) clearTimeout(copiedAllTimerRef.current)
     }
   }, [])
 
@@ -452,8 +458,16 @@ export function ChatFlowCanvas({
     setMeasuredHeights({})
     setHighlightId(null)
     setDirOpen(false)
+    setDirQuery('')
+    setCopiedAll(false)
     applyViewport({ x: 0, y: 0, zoom: 1 })
   }, [conversationKey, applyViewport])
+
+  const directoryHits = useMemo(
+    () => searchFlowNodes(nodes, dirQuery).reverse(),
+    [nodes, dirQuery],
+  )
+  const copyAllText = useMemo(() => flowConversationMarkdown(nodes), [nodes])
 
   const worldWidth = Math.max(canvasSize.width || VIEWPORT_FALLBACK_WIDTH, WORLD_MIN_WIDTH)
   const cardWidth = Math.min(
@@ -595,11 +609,29 @@ export function ChatFlowCanvas({
     })
   }, [applyViewport, bottomYForZoom])
 
+  const closeDirectory = useCallback(() => {
+    setDirOpen(false)
+    setDirQuery('')
+  }, [])
+
+  const openDirectory = useCallback(() => {
+    setDirQuery('')
+    setDirOpen(true)
+  }, [])
+
+  const handleCopyAll = useCallback(() => {
+    if (!onCopy || !copyAllText) return
+    onCopy(copyAllText)
+    setCopiedAll(true)
+    if (copiedAllTimerRef.current) clearTimeout(copiedAllTimerRef.current)
+    copiedAllTimerRef.current = setTimeout(() => setCopiedAll(false), 1600)
+  }, [copyAllText, onCopy])
+
   const jumpToNode = useCallback(
     (nodeId: string) => {
       const item = layoutRef.current.find((entry) => entry.node.id === nodeId)
       if (!item) return
-      setDirOpen(false)
+      closeDirectory()
       followRef.current = false
       setFollowLatest(false)
       const { width, height } = canvasSizeRef.current
@@ -614,7 +646,7 @@ export function ChatFlowCanvas({
       if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current)
       highlightTimerRef.current = setTimeout(() => setHighlightId(null), 1800)
     },
-    [applyViewport],
+    [applyViewport, closeDirectory],
   )
 
   const handleQuote = useCallback(
@@ -843,6 +875,9 @@ export function ChatFlowCanvas({
             <Text style={[stylesStatic.emptyHint, { color: tk.text.secondary }]}>
               {t('chat.flowCanvas.emptyHint')}
             </Text>
+            <Text style={[stylesStatic.emptyGesture, { color: tk.text.tertiary }]}>
+              {t('chat.flowCanvas.gestureHint')}
+            </Text>
             <ArrowDown size={ICON_SIZES.md} color={tk.text.tertiary} strokeWidth={1.6} />
           </View>
         </View>
@@ -873,7 +908,7 @@ export function ChatFlowCanvas({
             accessibilityRole="button"
             accessibilityLabel={t('chat.flowCanvas.directory')}
             testID="flow-directory-button"
-            onPress={() => setDirOpen(true)}
+            onPress={openDirectory}
             style={[
               stylesStatic.chip,
               { backgroundColor: tk.surface.card, borderColor: tk.line.container },
@@ -979,51 +1014,121 @@ export function ChatFlowCanvas({
         </Tappable>
       ) : null}
 
-      <AppModal visible={dirOpen} variant="fade" onRequestClose={() => setDirOpen(false)}>
-        <Tappable
-          accessibilityRole="button"
-          feedback={false}
-          style={[stylesStatic.dirOverlay, { backgroundColor: rnCssLight.black20 }]}
-          onPress={() => setDirOpen(false)}
-          accessibilityViewIsModal
-          onAccessibilityEscape={() => setDirOpen(false)}
-        >
-          <View style={[stylesStatic.dirSheet, { backgroundColor: tk.surface.card }]}>
+      <AppModal visible={dirOpen} variant="fade" onRequestClose={closeDirectory}>
+        <View style={stylesStatic.dirRoot}>
+          <Tappable
+            accessibilityRole="button"
+            accessibilityLabel={t('common.close')}
+            feedback={false}
+            style={[StyleSheet.absoluteFill, { backgroundColor: rnCssLight.black20 }]}
+            onPress={closeDirectory}
+            testID="flow-directory-backdrop"
+          />
+          <View
+            accessibilityViewIsModal
+            onAccessibilityEscape={closeDirectory}
+            style={[stylesStatic.dirSheet, { backgroundColor: tk.surface.card }]}
+          >
             <View style={[stylesStatic.dirHead, { borderBottomColor: tk.line.divider }]}>
               <View style={stylesStatic.dirHeadText}>
                 <Text style={[stylesStatic.dirTitle, { color: tk.text.primary }]}>
                   {t('chat.flowCanvas.directory')}
                 </Text>
                 <Text style={[stylesStatic.dirSubtitle, { color: tk.text.secondary }]}>
-                  {t('chat.flowCanvas.directoryCount', { count: nodes.length })}
+                  {dirQuery.trim()
+                    ? t('chat.flowCanvas.searchMatches', { count: directoryHits.length })
+                    : t('chat.flowCanvas.directoryCount', { count: nodes.length })}
                 </Text>
               </View>
-              <Button
-                variant="ghost"
-                size="mini"
-                onPress={() => setDirOpen(false)}
-                accessibilityLabel={t('common.close')}
-                testID="flow-directory-close"
-              >
-                <X size={ICON_SIZES.sm} color={tk.text.secondary} />
-              </Button>
+              <View style={stylesStatic.dirHeadActions}>
+                {onCopy && copyAllText ? (
+                  <Button
+                    variant="ghost"
+                    size="mini"
+                    onPress={handleCopyAll}
+                    accessibilityLabel={
+                      copiedAll
+                        ? t('chat.flowCanvas.copyAllDone')
+                        : t('chat.flowCanvas.copyAll')
+                    }
+                    testID="flow-directory-copy-all"
+                  >
+                    <View style={stylesStatic.dirCopyLabel}>
+                      {copiedAll ? (
+                        <Check size={ICON_SIZES.xs} color={tk.success.DEFAULT} strokeWidth={2} />
+                      ) : (
+                        <Copy size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={1.8} />
+                      )}
+                      <Text
+                        style={[
+                          stylesStatic.dirCopyText,
+                          { color: copiedAll ? tk.success.DEFAULT : tk.text.primary },
+                        ]}
+                      >
+                        {copiedAll
+                          ? t('chat.flowCanvas.copyAllDone')
+                          : t('chat.flowCanvas.copyAll')}
+                      </Text>
+                    </View>
+                  </Button>
+                ) : null}
+                <Button
+                  variant="ghost"
+                  size="mini"
+                  onPress={closeDirectory}
+                  accessibilityLabel={t('common.close')}
+                  testID="flow-directory-close"
+                >
+                  <X size={ICON_SIZES.sm} color={tk.text.secondary} />
+                </Button>
+              </View>
+            </View>
+            <View style={[stylesStatic.dirSearchRow, { borderBottomColor: tk.line.divider }]}>
+              <View style={stylesStatic.dirSearchGrow}>
+                <Input
+                  value={dirQuery}
+                  onChangeText={setDirQuery}
+                  placeholder={t('chat.flowCanvas.searchPlaceholder')}
+                  accessibilityLabel={t('chat.flowCanvas.searchPlaceholder')}
+                  placeholderTextColor={tk.text.tertiary}
+                  testID="flow-directory-search"
+                  style={[stylesStatic.dirSearchInput, { color: tk.text.primary }]}
+                  returnKeyType="search"
+                  autoCorrect={false}
+                  autoCapitalize="none"
+                />
+              </View>
+              {dirQuery ? (
+                <Button
+                  variant="ghost"
+                  size="mini"
+                  onPress={() => setDirQuery('')}
+                  accessibilityLabel={t('chat.flowCanvas.clearSearch')}
+                  testID="flow-directory-search-clear"
+                >
+                  <X size={ICON_SIZES.sm} color={tk.text.secondary} />
+                </Button>
+              ) : null}
             </View>
             <ScrollView
               style={stylesStatic.dirList}
               contentContainerStyle={stylesStatic.dirListContent}
+              keyboardShouldPersistTaps="handled"
             >
-              {nodes.length === 0 ? (
+              {directoryHits.length === 0 ? (
                 <Text style={[stylesStatic.dirEmpty, { color: tk.text.secondary }]}>
-                  {t('chat.flowCanvas.directoryEmpty')}
+                  {dirQuery.trim()
+                    ? t('chat.flowCanvas.searchEmpty')
+                    : t('chat.flowCanvas.directoryEmpty')}
                 </Text>
               ) : (
-                [...nodes].reverse().map((node) => {
+                directoryHits.map(({ node, index }) => {
                   const tone = kindTone(node.kind, tk)
                   return (
                     <Tappable
                       key={node.id}
                       accessibilityRole="button"
-                      accessibilityLabel={`${KIND_LABEL[node.kind]} ${flowNodeExcerpt(node)}`}
+                      accessibilityLabel={`${index + 1}. ${KIND_LABEL[node.kind]} ${flowNodeExcerpt(node)}`}
                       testID={`flow-directory-item-${node.id}`}
                       onPress={() => jumpToNode(node.id)}
                       style={[stylesStatic.dirItem, { borderColor: tk.line.divider }]}
@@ -1043,7 +1148,7 @@ export function ChatFlowCanvas({
                           style={[stylesStatic.dirItemTitle, { color: tk.text.primary }]}
                           numberOfLines={1}
                         >
-                          {node.title}
+                          {`${index + 1}. ${node.title}`}
                         </Text>
                         <Text
                           style={[stylesStatic.dirItemHint, { color: tk.text.secondary }]}
@@ -1063,7 +1168,7 @@ export function ChatFlowCanvas({
               )}
             </ScrollView>
           </View>
-        </Tappable>
+        </View>
       </AppModal>
     </View>
   )
@@ -1112,6 +1217,11 @@ const stylesStatic = StyleSheet.create({
   emptyHint: {
     fontSize: rnType.bodySm.size,
     lineHeight: rnType.bodySm.lineHeight,
+    textAlign: 'center',
+  },
+  emptyGesture: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
     textAlign: 'center',
   },
   liveDot: {
@@ -1179,11 +1289,11 @@ const stylesStatic = StyleSheet.create({
     lineHeight: rnType.label.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
   },
-  dirOverlay: {
+  dirRoot: {
     flex: 1,
+    justifyContent: 'flex-end',
   },
   dirSheet: {
-    marginTop: 'auto',
     maxHeight: '78%',
     borderTopLeftRadius: rnRadius['2xl'],
     borderTopRightRadius: rnRadius['2xl'],
@@ -1208,6 +1318,36 @@ const stylesStatic = StyleSheet.create({
   dirSubtitle: {
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
+  },
+  dirHeadActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacingFor.gapTight,
+  },
+  dirCopyLabel: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacing['2xs'],
+  },
+  dirCopyText: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    fontWeight: FONT_WEIGHTS.medium,
+  },
+  dirSearchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacingFor.gapTight,
+    paddingHorizontal: rnSpacingFor.pagePadX,
+    paddingVertical: rnSpacing.sm,
+    borderBottomWidth: 1,
+  },
+  dirSearchGrow: {
+    flex: 1,
+  },
+  dirSearchInput: {
+    fontSize: rnType.bodySm.size,
+    lineHeight: rnType.bodySm.lineHeight,
   },
   dirList: {
     flexGrow: 0,
