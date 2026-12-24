@@ -120,6 +120,10 @@ export interface PptxEditableTable {
   readonly name: string
   readonly rowCount: number
   readonly colCount: number
+  /** 各列宽度（EMU），与表格列一一对应。 */
+  readonly columnWidths: readonly number[]
+  /** 各行高度（EMU），与表格行一一对应。 */
+  readonly rowHeights: readonly number[]
   readonly cells: readonly PptxEditableTableCell[]
 }
 
@@ -249,6 +253,18 @@ export interface PptxTableCellStyleEdit extends PptxSlideTableCellStyleEdit {
   readonly slideIndex: number
 }
 
+export interface PptxSlideTableGeometryEdit {
+  readonly sourceIndex: number
+  /** 调整后的列宽（EMU）；未传表示保持原列宽。 */
+  readonly columnWidths?: readonly number[]
+  /** 调整后的行高（EMU）；未传表示保持原行高。 */
+  readonly rowHeights?: readonly number[]
+}
+
+export interface PptxTableGeometryEdit extends PptxSlideTableGeometryEdit {
+  readonly slideIndex: number
+}
+
 export interface PptxSlideBoxEdit {
   readonly sourceIndex: number
   readonly box: PptxTextBoxGeometry
@@ -292,6 +308,8 @@ export type PptxDeckSlide =
       readonly cellStyleEdits?: readonly PptxSlideTableCellStyleEdit[]
       /** 调整原有表格的行列结构；先于单元格文本编辑应用。 */
       readonly tableStructures?: readonly PptxSlideTableStructureEdit[]
+      /** 调整原有表格的列宽与行高（EMU）；在行列结构变化之后应用。 */
+      readonly tableGeometry?: readonly PptxSlideTableGeometryEdit[]
       /** 只调整文本框位置与尺寸，不改动文字与段落格式。 */
       readonly boxEdits?: readonly PptxSlideBoxEdit[]
       /** 要删除的原有文本框（按幻灯片 XML 中 `<p:sp>` 的 0 基序号）。 */
@@ -336,6 +354,7 @@ export interface PptxContentEdits {
   readonly cellEdits?: readonly PptxTableCellEdit[]
   readonly cellStyleEdits?: readonly PptxTableCellStyleEdit[]
   readonly tableStructures?: readonly PptxTableStructureEdit[]
+  readonly tableGeometry?: readonly PptxTableGeometryEdit[]
   /** 整份演示文稿的幻灯片结构计划；提供时按它重建顺序，支持新增、复制、删除与排序。 */
   readonly deck?: readonly PptxDeckSlide[]
 }
@@ -1135,6 +1154,19 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
           })
         })
       })
+      const fallbackColumnWidth = Math.max(
+        1,
+        Math.round((shape.w * deck.cx) / Math.max(1, colCount)),
+      )
+      const fallbackRowHeight = Math.max(1, Math.round((shape.h * deck.cy) / Math.max(1, rowCount)))
+      const columnWidths =
+        shape.columnWidths?.length === colCount
+          ? [...shape.columnWidths]
+          : Array.from({ length: colCount }, () => fallbackColumnWidth)
+      const rowHeights =
+        shape.rowHeights?.length === rowCount
+          ? [...shape.rowHeights]
+          : Array.from({ length: rowCount }, () => fallbackRowHeight)
       tables.push({
         id: tableId,
         slideIndex: slide.index,
@@ -1142,6 +1174,8 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
         name: shape.name?.trim() || `表格 ${tableOrdinal}`,
         rowCount,
         colCount,
+        columnWidths,
+        rowHeights,
         cells,
       })
     }
@@ -1865,6 +1899,62 @@ function applyTableStructures(
   return null
 }
 
+function applyTableGeometryEdits(
+  doc: Document,
+  frames: readonly Element[],
+  edits: readonly PptxSlideTableGeometryEdit[] | undefined,
+): PptxPatchReason | null {
+  if (!edits || edits.length === 0) return null
+  for (const edit of edits) {
+    const frame = frames[edit.sourceIndex]
+    if (!frame) return 'table-missing'
+    const table = descendants(frame, 'tbl')[0]
+    if (!table) return 'table-missing'
+    if (edit.columnWidths) {
+      const grid = directChildren(table, 'tblGrid')[0]
+      const cols = grid ? directChildren(grid, 'gridCol') : []
+      if (!grid || cols.length === 0 || edit.columnWidths.length !== cols.length) {
+        return 'cell-missing'
+      }
+      if (
+        edit.columnWidths.some(
+          (width) => !Number.isFinite(width) || width <= 0 || width > 50_000_000,
+        )
+      ) {
+        return 'cell-missing'
+      }
+      let delta = 0
+      cols.forEach((col, index) => {
+        const next = Math.round(edit.columnWidths![index]!)
+        const old = Number(col.getAttribute('w')) || 0
+        col.setAttribute('w', String(next))
+        delta += next - old
+      })
+      adjustTableFrameExt(frame, 'cx', delta)
+    }
+    if (edit.rowHeights) {
+      const rows = directChildren(table, 'tr')
+      if (rows.length === 0 || edit.rowHeights.length !== rows.length) return 'cell-missing'
+      if (
+        edit.rowHeights.some(
+          (height) => !Number.isFinite(height) || height <= 0 || height > 50_000_000,
+        )
+      ) {
+        return 'cell-missing'
+      }
+      let delta = 0
+      rows.forEach((row, index) => {
+        const next = Math.round(edit.rowHeights![index]!)
+        const old = Number(row.getAttribute('h')) || 0
+        row.setAttribute('h', String(next))
+        delta += next - old
+      })
+      adjustTableFrameExt(frame, 'cy', delta)
+    }
+  }
+  return null
+}
+
 function applySlideEdits(
   doc: Document,
   plan: PptxExistingSlidePlan,
@@ -1900,6 +1990,8 @@ function applySlideEdits(
   const frames = descendants(doc.documentElement, 'graphicFrame')
   const structureError = applyTableStructures(doc, frames, plan.tableStructures)
   if (structureError) return structureError
+  const geometryError = applyTableGeometryEdits(doc, frames, plan.tableGeometry)
+  if (geometryError) return geometryError
   if (cellEdits && cellEdits.length > 0) {
     for (const edit of cellEdits) {
       const frame = frames[edit.sourceIndex]
@@ -2258,6 +2350,7 @@ async function patchPptxDeck(
       (spec.cellEdits?.length ?? 0) +
       (spec.cellStyleEdits?.length ?? 0) +
       (spec.tableStructures?.reduce((sum, item) => sum + item.ops.length, 0) ?? 0) +
+      (spec.tableGeometry?.length ?? 0) +
       (spec.boxEdits?.length ?? 0) +
       (spec.deletedTextSources?.length ?? 0) +
       (spec.addedTextBoxes?.length ?? 0) +
@@ -2623,8 +2716,14 @@ export async function patchPptxEdits(
   const cellEdits = edits.cellEdits ?? []
   const cellStyleEdits = edits.cellStyleEdits ?? []
   const tableStructures = edits.tableStructures ?? []
+  const tableGeometry = edits.tableGeometry ?? []
   const structureOpCount = tableStructures.reduce((sum, item) => sum + item.ops.length, 0)
-  const totalEdits = textEdits.length + cellEdits.length + cellStyleEdits.length + structureOpCount
+  const totalEdits =
+    textEdits.length +
+    cellEdits.length +
+    cellStyleEdits.length +
+    structureOpCount +
+    tableGeometry.length
   if (totalEdits === 0) return { bytes: new Uint8Array(buffer), changed: 0 }
   let deck
   try {
@@ -2672,11 +2771,18 @@ export async function patchPptxEdits(
     list.push(edit)
     tableStructureBySlide.set(edit.slideIndex, list)
   }
+  const tableGeometryBySlide = new Map<number, PptxTableGeometryEdit[]>()
+  for (const edit of tableGeometry) {
+    const list = tableGeometryBySlide.get(edit.slideIndex) ?? []
+    list.push(edit)
+    tableGeometryBySlide.set(edit.slideIndex, list)
+  }
   const slideIndexes = new Set<number>([
     ...textBySlide.keys(),
     ...cellBySlide.keys(),
     ...cellStyleBySlide.keys(),
     ...tableStructureBySlide.keys(),
+    ...tableGeometryBySlide.keys(),
   ])
 
   const dirtyPaths = new Set<string>()
@@ -2707,6 +2813,11 @@ export async function patchPptxEdits(
     if (slideStructures.length > 0) {
       const structureError = applyTableStructures(doc, frames, slideStructures)
       if (structureError) return { changed: 0, reason: structureError }
+    }
+    const slideGeometry = tableGeometryBySlide.get(slideIndex) ?? []
+    if (slideGeometry.length > 0) {
+      const geometryError = applyTableGeometryEdits(doc, frames, slideGeometry)
+      if (geometryError) return { changed: 0, reason: geometryError }
     }
     const slideCellEdits = cellBySlide.get(slideIndex) ?? []
     if (slideCellEdits.length > 0) {

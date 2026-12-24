@@ -108,6 +108,10 @@ export interface PptxTableShape extends PptxBox {
   readonly cellTexts?: readonly (readonly string[])[]
   /** 每个单元格的字体、对齐与填充样式，与 `rows` 的行列一一对应。 */
   readonly cellStyles?: readonly (readonly PptxTableCellStyle[])[]
+  /** 各列宽度（EMU），与 `rows[0]` 的列一一对应。 */
+  readonly columnWidths?: readonly number[]
+  /** 各行高度（EMU），与 `rows` 的行一一对应。 */
+  readonly rowHeights?: readonly number[]
 }
 
 export type PptxShapePreset = 'rect' | 'roundRect' | 'ellipse' | 'rightArrow' | 'line'
@@ -865,6 +869,17 @@ function parseTableShape(
   const cellStyles = tableRows.map((tr) =>
     kids(tr, 'tc').map((tc) => parseTableCellStyle(tc, context)),
   )
+  const grid = firstKid(table, 'tblGrid')
+  const rawColumnWidths = grid ? kids(grid, 'gridCol').map((col) => numAttr(col, 'w') ?? 0) : []
+  const columnWidths =
+    rawColumnWidths.length > 0 && rawColumnWidths.every((width) => width > 0)
+      ? rawColumnWidths
+      : undefined
+  const rawRowHeights = tableRows.map((tr) => numAttr(tr, 'h') ?? 0)
+  const rowHeights =
+    rawRowHeights.length > 0 && rawRowHeights.every((height) => height > 0)
+      ? rawRowHeights
+      : undefined
   if (rows.length === 0) return null
   return {
     kind: 'table',
@@ -874,6 +889,8 @@ function parseTableShape(
     rows,
     cellTexts,
     cellStyles,
+    ...(columnWidths ? { columnWidths } : {}),
+    ...(rowHeights ? { rowHeights } : {}),
   }
 }
 

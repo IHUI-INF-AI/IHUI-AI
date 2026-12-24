@@ -308,7 +308,7 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     expect(savedXml).toContain('cx="9000000" cy="2000000"')
   })
 
-  it('支持设置选中表格单元格的加粗、对齐、字号、文字色与底纹并写回', async () => {
+  it('支持设置选中表格单元格样式、列宽与行高并写回', async () => {
     const bytes = await makeTablePptx()
     const saved: { blob: Blob; name: string }[] = []
     render(
@@ -346,6 +346,12 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     fireEvent.change(screen.getByTestId('pptx-edit-cell-bordercolor-1-0'), {
       target: { value: '#2563eb' },
     })
+    fireEvent.change(screen.getByTestId('pptx-edit-table-colwidth-1-0'), {
+      target: { value: '5' },
+    })
+    fireEvent.change(screen.getByTestId('pptx-edit-table-rowheight-1-0'), {
+      target: { value: '3' },
+    })
 
     fireEvent.click(screen.getByTestId('pptx-edit-save'))
     await waitFor(() => expect(saved).toHaveLength(1))
@@ -370,6 +376,8 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
       borderWidthPt: null,
       borderColor: null,
     })
+    expect(table.columnWidths).toEqual([3000000, 1800000])
+    expect(table.rowHeights).toEqual([1080000, 1000000])
   })
 
   it('支持新增文本框、修改样式、删除原有文本框并写回编辑稿', async () => {

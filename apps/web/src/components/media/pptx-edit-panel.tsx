@@ -57,6 +57,7 @@ import {
   type PptxSlideLayerMove,
   type PptxSlideShapeEdit,
   type PptxSlideTableCellStyleEdit,
+  type PptxSlideTableGeometryEdit,
   type PptxSlideTableStructureEdit,
   type PptxSlideTextEdit,
   type PptxTableCellStyle,
@@ -159,6 +160,13 @@ function sameCellStyle(a: PptxTableCellStyle, b: PptxTableCellStyle): boolean {
 
 interface UiTable extends Omit<PptxEditableTable, 'cells'> {
   readonly cells: readonly UiTableCell[]
+  /** 原始列宽与行高（EMU），用于判断用户是否改过表格几何。 */
+  readonly sourceColumnWidths: readonly number[]
+  readonly sourceRowHeights: readonly number[]
+}
+
+function sameNumberList(a: readonly number[], b: readonly number[]): boolean {
+  return a.length === b.length && a.every((value, index) => value === b[index])
 }
 
 interface UiImage extends PptxEditableImage {
@@ -288,6 +296,8 @@ function uiSlidesFromSeed(seed: PptxEditorSeed): UiSlide[] {
       return {
         ...table,
         id: tableKey,
+        sourceColumnWidths: [...table.columnWidths],
+        sourceRowHeights: [...table.rowHeights],
         cells: table.cells.map((cell) => ({
           ...cell,
           id: `${tableKey}:${cell.row}:${cell.col}`,
@@ -591,6 +601,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         if (textChanged || styleChanged) count += 1
       }
       for (const table of slide.tables) {
+        if (!sameNumberList(table.columnWidths, table.sourceColumnWidths)) count += 1
+        if (!sameNumberList(table.rowHeights, table.sourceRowHeights)) count += 1
         for (const cell of table.cells) {
           const styleDraft = cellStyleDrafts[cell.id]
           if ((drafts[cell.id] ?? cell.text) !== cell.text) count += 1
@@ -779,6 +791,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     return slide.tables.some(
       (table) =>
         (tableOpsDrafts[table.id]?.length ?? 0) > 0 ||
+        !sameNumberList(table.columnWidths, table.sourceColumnWidths) ||
+        !sameNumberList(table.rowHeights, table.sourceRowHeights) ||
         table.cells.some((cell) => {
           const styleDraft = cellStyleDrafts[cell.id]
           return (
@@ -874,6 +888,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       ...table,
       rowCount: baselineTable.rowCount,
       colCount: baselineTable.colCount,
+      columnWidths: [...baselineTable.columnWidths],
+      rowHeights: [...baselineTable.rowHeights],
       cells: baselineTable.cells.map((cell) => ({
         ...cell,
         id: `${table.id}:${cell.row}:${cell.col}`,
@@ -899,6 +915,39 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       ...prev,
       [cell.id]: { ...(prev[cell.id] ?? cell.style), ...patch },
     }))
+  }
+
+  const setTableDimension = (
+    table: UiTable,
+    dimension: 'columnWidth' | 'rowHeight',
+    index: number,
+    valueCm: number,
+  ) => {
+    if (!Number.isFinite(valueCm)) return
+    const cm = Math.max(0.3, Math.min(50, valueCm))
+    const emu = Math.round(cm * 360000)
+    setSlides((prev) =>
+      prev.map((slide) =>
+        slide.key === active?.key
+          ? {
+              ...slide,
+              tables: slide.tables.map((item) => {
+                if (item.id !== table.id) return item
+                if (dimension === 'columnWidth') {
+                  if (index < 0 || index >= item.columnWidths.length) return item
+                  const columnWidths = [...item.columnWidths]
+                  columnWidths[index] = emu
+                  return { ...item, columnWidths }
+                }
+                if (index < 0 || index >= item.rowHeights.length) return item
+                const rowHeights = [...item.rowHeights]
+                rowHeights[index] = emu
+                return { ...item, rowHeights }
+              }),
+            }
+          : slide,
+      ),
+    )
   }
 
   const applyTableOp = (table: UiTable, op: PptxTableStructureOp) => {
@@ -985,7 +1034,41 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         }
       }),
     )
-    const nextTable: UiTable = { ...table, rowCount, colCount, cells }
+    let columnWidths = [...table.columnWidths]
+    let rowHeights = [...table.rowHeights]
+    if (op.kind === 'insertRow') {
+      const templateHeight =
+        rowHeights[Math.max(0, Math.min(index - 1, rowHeights.length - 1))] ?? 1000000
+      rowHeights.splice(index, 0, templateHeight)
+    } else if (op.kind === 'deleteRow') {
+      rowHeights.splice(index, 1)
+    } else if (op.kind === 'insertCol') {
+      const templateWidth =
+        columnWidths[Math.max(0, Math.min(index - 1, columnWidths.length - 1))] ?? 2000000
+      columnWidths.splice(index, 0, templateWidth)
+    } else {
+      columnWidths.splice(index, 1)
+    }
+    if (columnWidths.length !== colCount) {
+      columnWidths = Array.from(
+        { length: colCount },
+        (_, i) => columnWidths[i] ?? Math.round(table.columnWidths[0] ?? 2000000),
+      )
+    }
+    if (rowHeights.length !== rowCount) {
+      rowHeights = Array.from(
+        { length: rowCount },
+        (_, i) => rowHeights[i] ?? Math.round(table.rowHeights[0] ?? 1000000),
+      )
+    }
+    const nextTable: UiTable = {
+      ...table,
+      rowCount,
+      colCount,
+      columnWidths,
+      rowHeights,
+      cells,
+    }
     setSlides((prev) =>
       prev.map((slide) =>
         slide.key === active.key
@@ -1431,6 +1514,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       return {
         ...table,
         id: tableKey,
+        columnWidths: [...table.columnWidths],
+        rowHeights: [...table.rowHeights],
+        sourceColumnWidths: [...table.sourceColumnWidths],
+        sourceRowHeights: [...table.sourceRowHeights],
         cells: table.cells.map((cell) => {
           const currentText = drafts[cell.id] ?? cell.text
           const currentStyle = cellStyleDrafts[cell.id] ?? cell.style
@@ -1653,10 +1740,20 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         const cellEdits: PptxSlideCellEdit[] = []
         const cellStyleEdits: PptxSlideTableCellStyleEdit[] = []
         const tableStructures: PptxSlideTableStructureEdit[] = []
+        const tableGeometry: PptxSlideTableGeometryEdit[] = []
         for (const table of slide.tables) {
           const ops = tableOpsDrafts[table.id]
           if (ops?.length) {
             tableStructures.push({ sourceIndex: table.sourceIndex, ops })
+          }
+          const columnsChanged = !sameNumberList(table.columnWidths, table.sourceColumnWidths)
+          const rowsChanged = !sameNumberList(table.rowHeights, table.sourceRowHeights)
+          if (columnsChanged || rowsChanged) {
+            tableGeometry.push({
+              sourceIndex: table.sourceIndex,
+              ...(columnsChanged ? { columnWidths: [...table.columnWidths] } : {}),
+              ...(rowsChanged ? { rowHeights: [...table.rowHeights] } : {}),
+            })
           }
           for (const cell of table.cells) {
             const currentText = drafts[cell.id] ?? cell.text
@@ -1778,6 +1875,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           cellEdits.length +
           cellStyleEdits.length +
           tableStructures.reduce((sum, item) => sum + item.ops.length, 0) +
+          tableGeometry.length +
           imageEdits.length +
           imageBoxEdits.length +
           imageLayerMoves.length +
@@ -1798,6 +1896,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           ...(cellEdits.length > 0 ? { cellEdits } : {}),
           ...(cellStyleEdits.length > 0 ? { cellStyleEdits } : {}),
           ...(tableStructures.length > 0 ? { tableStructures } : {}),
+          ...(tableGeometry.length > 0 ? { tableGeometry } : {}),
           ...(imageEdits.length > 0 ? { imageEdits } : {}),
           ...(imageBoxEdits.length > 0 ? { imageBoxEdits } : {}),
           ...(imageLayerMoves.length > 0 ? { imageLayerMoves } : {}),
@@ -1818,6 +1917,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       const cellEdits: PptxTableCellEdit[] = []
       const cellStyleEdits: PptxSlideTableCellStyleEdit[] = []
       const tableStructures: PptxSlideTableStructureEdit[] = []
+      const tableGeometry: PptxSlideTableGeometryEdit[] = []
       for (const slide of slides) {
         if (slide.originIndex === undefined) continue
         for (const block of slide.blocks) {
@@ -1841,6 +1941,16 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
               slideIndex: slide.originIndex,
               sourceIndex: table.sourceIndex,
               ops,
+            })
+          }
+          const columnsChanged = !sameNumberList(table.columnWidths, table.sourceColumnWidths)
+          const rowsChanged = !sameNumberList(table.rowHeights, table.sourceRowHeights)
+          if (columnsChanged || rowsChanged) {
+            tableGeometry.push({
+              slideIndex: slide.originIndex,
+              sourceIndex: table.sourceIndex,
+              ...(columnsChanged ? { columnWidths: [...table.columnWidths] } : {}),
+              ...(rowsChanged ? { rowHeights: [...table.rowHeights] } : {}),
             })
           }
           for (const cell of table.cells) {
@@ -1871,12 +1981,14 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         textEdits.length +
         cellEdits.length +
         cellStyleEdits.length +
-        tableStructures.reduce((sum, item) => sum + item.ops.length, 0)
+        tableStructures.reduce((sum, item) => sum + item.ops.length, 0) +
+        tableGeometry.length
       editsPayload = {
         textEdits,
         cellEdits,
         ...(cellStyleEdits.length > 0 ? { cellStyleEdits } : {}),
         ...(tableStructures.length > 0 ? { tableStructures } : {}),
+        ...(tableGeometry.length > 0 ? { tableGeometry } : {}),
       }
     }
     if (
@@ -3261,6 +3373,55 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                     className="h-4 w-4 cursor-pointer border-0 bg-transparent p-0"
                                   />
                                   边框色
+                                </label>
+                                <span className="mx-0.5 h-4 w-px bg-border" aria-hidden />
+                                <label className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-border bg-background px-1.5 hover:bg-muted">
+                                  <span>列宽</span>
+                                  <input
+                                    type="number"
+                                    min={0.3}
+                                    max={50}
+                                    step={0.5}
+                                    value={
+                                      Math.round(
+                                        ((table.columnWidths[selectedCol] ?? 0) / 360000) * 100,
+                                      ) / 100
+                                    }
+                                    onChange={(event) => {
+                                      const next = Number(event.target.value)
+                                      if (Number.isFinite(next)) {
+                                        setTableDimension(table, 'columnWidth', selectedCol, next)
+                                      }
+                                    }}
+                                    aria-label={`${table.name} 第 ${selectedCol + 1} 列列宽`}
+                                    data-testid={`pptx-edit-table-colwidth-${activeNumber}-${table.sourceIndex}`}
+                                    className="h-5 w-12 bg-transparent text-right tabular-nums text-label text-foreground outline-none"
+                                  />
+                                  <span>厘米</span>
+                                </label>
+                                <label className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-border bg-background px-1.5 hover:bg-muted">
+                                  <span>行高</span>
+                                  <input
+                                    type="number"
+                                    min={0.3}
+                                    max={50}
+                                    step={0.5}
+                                    value={
+                                      Math.round(
+                                        ((table.rowHeights[selectedRow] ?? 0) / 360000) * 100,
+                                      ) / 100
+                                    }
+                                    onChange={(event) => {
+                                      const next = Number(event.target.value)
+                                      if (Number.isFinite(next)) {
+                                        setTableDimension(table, 'rowHeight', selectedRow, next)
+                                      }
+                                    }}
+                                    aria-label={`${table.name} 第 ${selectedRow + 1} 行行高`}
+                                    data-testid={`pptx-edit-table-rowheight-${activeNumber}-${table.sourceIndex}`}
+                                    className="h-5 w-12 bg-transparent text-right tabular-nums text-label text-foreground outline-none"
+                                  />
+                                  <span>厘米</span>
                                 </label>
                               </div>
                             ) : null}

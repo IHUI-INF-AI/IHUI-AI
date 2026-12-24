@@ -197,6 +197,15 @@ function BasicShapeView({ shape }: { shape: PptxBasicShape }) {
 }
 
 function TableShapeView({ shape }: { shape: PptxTableShape }) {
+  const colCount = shape.rows[0]?.length ?? 0
+  const columnWidths =
+    shape.columnWidths?.length === colCount && colCount > 0 ? shape.columnWidths : null
+  const colTotal = columnWidths?.reduce((sum, width) => sum + width, 0) ?? 0
+  const rowHeights =
+    shape.rowHeights?.length === shape.rows.length && shape.rows.length > 0
+      ? shape.rowHeights
+      : null
+  const rowTotal = rowHeights?.reduce((sum, height) => sum + height, 0) ?? 0
   return (
     <div
       className="absolute overflow-hidden"
@@ -209,9 +218,23 @@ function TableShapeView({ shape }: { shape: PptxTableShape }) {
       }}
     >
       <table className="h-full w-full table-fixed border-collapse">
+        {columnWidths && colTotal > 0 ? (
+          <colgroup>
+            {columnWidths.map((width, index) => (
+              <col key={index} style={{ width: `${(width / colTotal) * 100}%` }} />
+            ))}
+          </colgroup>
+        ) : null}
         <tbody>
           {shape.rows.map((row, ri) => (
-            <tr key={ri}>
+            <tr
+              key={ri}
+              style={
+                rowHeights && rowTotal > 0
+                  ? { height: `${(rowHeights[ri]! / rowTotal) * 100}%` }
+                  : undefined
+              }
+            >
               {row.map((cell, ci) => {
                 const cellStyle = shape.cellStyles?.[ri]?.[ci]
                 return (
