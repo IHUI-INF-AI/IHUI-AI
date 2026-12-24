@@ -27,7 +27,7 @@ if(/bot|crawl|spider|slurp|bingpreview|facebookexternalhit|embedly|quora link pr
 var host=String(loc.hostname||'').toLowerCase();
 var tauriLabel='';
 try{tauriLabel=String(window.__TAURI_INTERNALS__&&window.__TAURI_INTERNALS__.metadata&&window.__TAURI_INTERNALS__.metadata.currentWebview&&window.__TAURI_INTERNALS__.metadata.currentWebview.label||'');}catch(e){}
-var tauriDockTab=/^ihui-dock-tab-/.test(tauriLabel);
+var tauriDockTab=/^(?:ihui-dock-tab-|browser-tab-|embedded-browser$)/.test(tauriLabel);
 if(('__TAURI_INTERNALS__' in window)&&!tauriDockTab&&!/IHUI-DESKTOP-DIRECT/.test(ua)){
 if(loc.protocol==='https:'&&host==='fast.aizhs.top'&&loc.port==='8443'){
 var p=String(loc.pathname||'/');var q=String(loc.search||'');var h=String(loc.hash||'');
