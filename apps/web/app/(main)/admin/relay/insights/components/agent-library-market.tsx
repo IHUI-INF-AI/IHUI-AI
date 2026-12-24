@@ -4,6 +4,7 @@
 'use client'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Search, Share2 } from 'lucide-react'
@@ -15,22 +16,23 @@ import { AgentLibraryMarketCard } from './agent-library-market-card'
 import { AgentLibraryScanSheet } from './agent-library-scan-sheet'
 import { ScanLegend } from './agent-library-scan-ui'
 
-const KINDS: Array<{ value: string; label: string }> = [
-  { value: '', label: '全部类型' },
-  { value: 'instructions', label: '指令' },
-  { value: 'mcp', label: 'MCP' },
-  { value: 'skills', label: '技能' },
-  { value: 'subagents', label: '子代理' },
+const KINDS: Array<{ value: string; labelKey: 'kindAll' | 'kindInstructions' | 'kindMcp' | 'kindSkills' | 'kindSubagents' }> = [
+  { value: '', labelKey: 'kindAll' },
+  { value: 'instructions', labelKey: 'kindInstructions' },
+  { value: 'mcp', labelKey: 'kindMcp' },
+  { value: 'skills', labelKey: 'kindSkills' },
+  { value: 'subagents', labelKey: 'kindSubagents' },
 ]
 
-const SORTS: Array<{ value: string; label: string }> = [
-  { value: 'popular', label: '最热（综合）' },
-  { value: 'most-used', label: '使用最多' },
-  { value: 'liked', label: '点赞最多' },
-  { value: 'newest', label: '最新' },
+const SORTS: Array<{ value: string; labelKey: 'sortPopular' | 'sortMostUsed' | 'sortLiked' | 'sortNewest' }> = [
+  { value: 'popular', labelKey: 'sortPopular' },
+  { value: 'most-used', labelKey: 'sortMostUsed' },
+  { value: 'liked', labelKey: 'sortLiked' },
+  { value: 'newest', labelKey: 'sortNewest' },
 ]
 
 export function AgentLibraryMarket() {
+  const t = useTranslations('admin.agentLibraryMarket')
   const qc = useQueryClient()
   const [tab, setTab] = React.useState<'market' | 'shared'>('market')
   const [kind, setKind] = React.useState('')
@@ -83,10 +85,10 @@ export function AgentLibraryMarket() {
     },
     onSuccess: (item) => {
       setPendingInstall(null)
-      toast.success(`已安装到 Library：${item.name}（${item.kind}）`)
+      toast.success(t('installed', { name: item.name, kind: item.kind }))
       refresh()
     },
-    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '安装失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('installFailed')),
   })
 
   const handleInstall = (item: LibraryMarketItem) => {
@@ -110,10 +112,10 @@ export function AgentLibraryMarket() {
         }),
       }),
     onSuccess: () => {
-      toast.success('已登记到本地分享')
+      toast.success(t('sharedToast'))
       refresh()
     },
-    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '分享失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('shareFailed')),
   })
 
   const likeMut = useMutation({
@@ -122,7 +124,7 @@ export function AgentLibraryMarket() {
         method: 'POST',
       }),
     onSuccess: refresh,
-    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '点赞失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('likeFailed')),
   })
 
   const deleteMut = useMutation({
@@ -131,10 +133,10 @@ export function AgentLibraryMarket() {
         method: 'DELETE',
       }),
     onSuccess: () => {
-      toast.success('已删除本地分享')
+      toast.success(t('deletedToast'))
       refresh()
     },
-    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '删除失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('deleteFailed')),
   })
 
   const items = listQ.data?.items ?? []
@@ -144,11 +146,10 @@ export function AgentLibraryMarket() {
       <div>
         <h3 className="flex items-center gap-1.5 text-body font-medium">
           <Share2 className="h-4 w-4" aria-hidden />
-          Library 市场与分享
+          {t('title')}
         </h3>
         <p className="text-label text-muted-foreground">
-          内置零付费目录（指令 / MCP / 技能 / 子代理）可一键安装；也可把条目登记到本地分享，再导入到
-          Library。MCP 分享不会写入密钥或认证头。
+          {t('desc')}
         </p>
         <ScanLegend off={scanQ.data?.off} hasWarnings={hasWarnings} />
       </div>
@@ -161,7 +162,7 @@ export function AgentLibraryMarket() {
               onClick={() => setTab(v)}
               className={`rounded-md px-3 py-1 text-label ${tab === v ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground'}`}
             >
-              {v === 'market' ? '内置市场' : '本地分享'}
+              {v === 'market' ? t('tabMarket') : t('tabShared')}
             </button>
           ))}
         </div>
@@ -169,11 +170,11 @@ export function AgentLibraryMarket() {
           value={kind}
           onChange={(e) => setKind(e.target.value)}
           className="h-8 rounded-lg border border-line-container bg-background px-2 text-label"
-          aria-label="筛选类型"
+          aria-label={t('filterAria')}
         >
           {KINDS.map((k) => (
             <option key={k.value} value={k.value}>
-              {k.label}
+              {t(k.labelKey)}
             </option>
           ))}
         </select>
@@ -181,11 +182,11 @@ export function AgentLibraryMarket() {
           value={sort}
           onChange={(e) => setSort(e.target.value)}
           className="h-8 rounded-lg border border-line-container bg-background px-2 text-label"
-          aria-label="排序方式"
+          aria-label={t('sortAria')}
         >
           {SORTS.map((s) => (
             <option key={s.value} value={s.value}>
-              {s.label}
+              {t(s.labelKey)}
             </option>
           ))}
         </select>
@@ -197,7 +198,7 @@ export function AgentLibraryMarket() {
           <Input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="搜索市场或分享"
+            placeholder={t('searchPlaceholder')}
             className="h-8 pl-7 text-label"
           />
         </div>
@@ -206,11 +207,11 @@ export function AgentLibraryMarket() {
       {listQ.isLoading ? (
         <p className="flex items-center gap-2 text-label text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-          读取中…
+          {t('loading')}
         </p>
       ) : items.length === 0 ? (
         <p className="text-label text-muted-foreground">
-          {tab === 'shared' ? '暂无本地分享，可从内置市场条目点“分享到本地”。' : '没有匹配的条目。'}
+          {tab === 'shared' ? t('emptyShared') : t('emptyNoMatch')}
         </p>
       ) : (
         <div className="grid gap-2 min-[900px]:grid-cols-2">
@@ -238,9 +239,9 @@ export function AgentLibraryMarket() {
       <AgentLibraryScanSheet report={viewReport} onClose={() => setViewReport(null)} />
       <AgentLibraryScanSheet
         report={pendingInstall?.report ?? null}
-        title={pendingInstall ? `${pendingInstall.item.name}（确认安装前先看安全提醒）` : undefined}
+        title={pendingInstall ? t('confirmInstallTitle', { name: pendingInstall.item.name }) : undefined}
         onClose={() => setPendingInstall(null)}
-        actionLabel="仍然安装"
+        actionLabel={t('installAnyway')}
         actionPending={installMut.isPending}
         onAction={() => pendingInstall && installMut.mutate(pendingInstall.item)}
       />
