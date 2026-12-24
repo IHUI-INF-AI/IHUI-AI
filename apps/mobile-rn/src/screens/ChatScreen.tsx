@@ -113,6 +113,7 @@ import {
   rateChatMessage,
   resolveFileUrl,
   setMessageFlags,
+  steerChatStream,
   streamChat,
   uploadFileMultipart,
   type Agent,
@@ -133,8 +134,12 @@ import { useBusinessFormQueue } from '../components/ai/BusinessFormSheet'
 // 组件形态对齐 web queue-interaction-bar.tsx(hover → 按压态, 拖拽 → ↑/↓ 重排)。
 import { QueueInteractionBar } from '../components/ai/QueueInteractionBar'
 import {
+  admitRunningSteer,
+  runningSteerRejectCopyKey,
+  steerCapabilityOf,
+} from '@ihui/shared/chat/steer-admission'
+import {
   applyQueueEdit,
-  effectiveMode,
   interruptPlan,
   reorderQueue,
   type FollowUpMode,
@@ -914,6 +919,8 @@ export function ChatScreen() {
   })
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [isStreaming, setIsStreaming] = useState(false)
+  /** 本轮流式 assistant 消息 ID（对齐 Web streamingAssistantId，Steer 寻址与「打断并发送」许可门共用）。 */
+  const [streamingAssistantId, setStreamingAssistantId] = useState<string | null>(null)
   // 消息富内容状态:代码块展开(msgId-partIndex) + 图片全屏预览(对齐 ai_index2 toggleCodeBlock/previewImage)
   const [expandedCodeBlocks, setExpandedCodeBlocks] = useState<Set<string>>(new Set())
   // 思考过程展开状态(msgId,对齐 ai_index2 thinking-process:默认收起,点击标题展开/收起)
@@ -1718,7 +1725,57 @@ export function ChatScreen() {
     [questionDrafts, questionSubmitting, showToast, t],
   )
 
-  const send = async (overrideText?: string, baseHistory?: ChatMessage[]): Promise<void> => {
+  /** 运行中入队（W27 侧问队列唯一写点）：供流式发送与「打断并发送」共用。 */
+  const enqueueRunningFollowUp = (text: string): void => {
+    queueIdCounter.current += 1
+    setSideQueue((prev) => [
+      ...prev,
+      { id: `sq-${queueIdCounter.current}`, text, createdAt: Date.now() },
+    ])
+    setPrompt('')
+  }
+
+  /** Steer(中途引导)唯一出口：与 Web use-message-send.dispatchRunningSteer 共用同一准入表。 */
+  const dispatchRunningSteer = async (text: string): Promise<void> => {
+    if (!text || !isStreaming) return
+    const admission = admitRunningSteer({
+      capability: steerCapabilityOf(undefined),
+      awaitingApproval: toolApproval.awaitingApproval,
+      isControlCommand: false,
+      queueChanged: false,
+      hasRunningTurn: Boolean(conversationId && streamingAssistantId),
+    })
+    if (admission.disposition === 'hold') {
+      showToast('warning', t(`ai.pane.inputNotices.${runningSteerRejectCopyKey(admission.reason)}`))
+      return
+    }
+    if (admission.disposition === 'queue') {
+      enqueueRunningFollowUp(text)
+      showToast('warning', t(`ai.pane.inputNotices.${runningSteerRejectCopyKey(admission.reason)}`))
+      return
+    }
+    if (!conversationId || !streamingAssistantId) return
+    try {
+      const result = await steerChatStream({
+        conversationId,
+        messageId: streamingAssistantId,
+        text,
+      })
+      if (!result.success) {
+        showToast('warning', t('chat.steerFailed'))
+        return
+      }
+      setPrompt('')
+    } catch {
+      showToast('warning', t('chat.steerFailed'))
+    }
+  }
+
+  const send = async (
+    overrideText?: string,
+    baseHistory?: ChatMessage[],
+    forceQueue = false,
+  ): Promise<void> => {
     // 发送即收起滑出面板(对齐 Uniapp handleSendMessageabc:isShowIcon = false)
     setInputPanelVisible(false)
     // 登录校验:未登录提示并跳转 Login。
@@ -1757,13 +1814,13 @@ export function ChatScreen() {
     const text = (typeof overrideText === 'string' ? overrideText : prompt).trim()
     if (!text) return
     if (isStreaming) {
+      // 对齐 Web：followUpMode='steer' 时回车走插话；显式「打断并发送」强制入队，不能被模式劫持。
+      if (!forceQueue && followUpMode === 'steer') {
+        await dispatchRunningSteer(text)
+        return
+      }
       // D38:流式中发送不再静默丢弃 —— 入侧问队列,本轮结束由下方流结束 effect 出队补答
-      queueIdCounter.current += 1
-      setSideQueue((prev) => [
-        ...prev,
-        { id: `sq-${queueIdCounter.current}`, text, createdAt: Date.now() },
-      ])
-      setPrompt('')
+      enqueueRunningFollowUp(text)
       return
     }
     setPrompt('')
@@ -1784,6 +1841,7 @@ export function ChatScreen() {
       }))
     }
     setIsStreaming(true)
+    setStreamingAssistantId(aiMsg.id)
     const controller = new AbortController()
     abortRef.current = controller
     // D3(2026-11-12 修"逐 token 全列表重渲染卡顿",与 web #16/#9 同谱):SSE 帧只入泵 buffer,
@@ -1899,7 +1957,7 @@ export function ChatScreen() {
         mode: 'build',
         ...(mergedSystemPrompt ? { systemPrompt: mergedSystemPrompt } : {}),
       },
-      ...(conversationId ? { metadata: { conversationId } } : {}),
+      ...(conversationId ? { metadata: { conversationId, messageId: aiMsg.id } } : {}),
       // 不命中意图时连字段都不出现,请求体与改造前逐字节一致
       ...(agentTools.length > 0 ? { agentTools } : {}),
       signal: controller.signal,
@@ -2278,6 +2336,7 @@ export function ChatScreen() {
         // 界面上看成一轮"回答完了"。标记后由 renderMessage 渲染错误卡片 + 重试。
         setMessages((prev) => applyStreamError(prev, formatted.message))
         setIsStreaming(false)
+        setStreamingAssistantId(null)
         abortRef.current = null
         if (formatted.severity === 'auth') {
           appAlert(formatted.title, formatted.message, [
@@ -2378,6 +2437,7 @@ export function ChatScreen() {
         contentBatcher.flush()
         reasoningBatcher.flush()
         setIsStreaming(false)
+        setStreamingAssistantId(null)
         abortRef.current = null
       },
     })
@@ -2399,7 +2459,10 @@ export function ChatScreen() {
       streamBatchersRef.current?.reasoning.flush()
       return terminateActiveStream({
         abortRef,
-        reclaimStreaming: () => setIsStreaming(false),
+        reclaimStreaming: () => {
+          setIsStreaming(false)
+          setStreamingAssistantId(null)
+        },
         ...(notice ? { notice, showNotice: (message: string) => showToast('info', message) } : {}),
       })
     },
@@ -2439,18 +2502,16 @@ export function ChatScreen() {
     sendRef.current = send
   })
 
-  // D38/W27:流结束自动补答 —— 队列非空且生效模式为 queue 时出队队首重发
-  // (web message-input 流结束 effect 同形)。RN Runtime 暂无插话能力,effectiveMode
-  // 解析恒 queue(steer 偏好显式降级,降级句由队列条渲染)。
+  // D38/W27:流结束自动补答 —— 队列非空即出队队首重发（对齐 Web controller，不区分
+  // 模式；steer 模式下显式「打断并发送」入队的条目同样由这里补答）。
   useEffect(() => {
     if (isStreaming) return
     if (sideQueue.length === 0) return
-    if (effectiveMode(followUpMode, false).mode !== 'queue') return
     const head = sideQueue[0]
     if (!head) return
     setSideQueue((prev) => prev.filter((q) => q.id !== head.id))
     void sendRef.current(head.text)
-  }, [isStreaming, sideQueue, followUpMode])
+  }, [isStreaming, sideQueue])
 
   // ── D38 队列交互动作(许可判定在 QueueInteractionBar 内复用 D69/D38,这里只做状态写) ──
   const handleQueueReorder = (fromIndex: number, toIndex: number): void => {
@@ -2466,10 +2527,10 @@ export function ChatScreen() {
     setSideQueue((prev) => [...applyQueueEdit(prev, itemId, { text })])
   }
   const handleInterruptAndRun = (): void => {
-    // 计划由 interruptPlan 产出(stopFirst/thenRun);RN Runtime 暂无插话能力,
-    // 许可门恒拒 ⇒ 此回调当前不可达;停流走 W2 abort 通道,队首由上方流结束 effect 补答。
+    // 计划由 interruptPlan 产出(stopFirst/thenRun);停流走 W2 abort 通道,
+    // 队首由上方流结束 effect 补答。
     const plan = interruptPlan(
-      { streaming: isStreaming, streamingMessageId: null },
+      { streaming: isStreaming, streamingMessageId: streamingAssistantId },
       sideQueue[0] ?? null,
     )
     if (!plan.thenRun) return
@@ -4255,6 +4316,7 @@ export function ChatScreen() {
                   items={sideQueue}
                   streaming={isStreaming}
                   mode={followUpMode}
+                  runtimeSupportsInterjection={Boolean(conversationId && streamingAssistantId)}
                   // G-171a:待决审批事实喂入许可门(真实来源 = useToolApprovalQueue 的 pending 非空)
                   awaitingApproval={toolApproval.awaitingApproval}
                   onReorder={handleQueueReorder}
@@ -4309,11 +4371,13 @@ export function ChatScreen() {
           onInterruptAndSend={
             isStreaming
               ? () => {
-                  void send()
+                  void send(undefined, undefined, true)
                   stop()
                 }
               : undefined
           }
+          // 对齐 Web 流式三按钮第一枚:Steer(琥珀闪电,不打断本轮直接注入)
+          onSteer={isStreaming ? () => void dispatchRunningSteer(prompt.trim()) : undefined}
           modelName={models.find((m) => m.id === model)?.name}
           onShowModelList={showModelList}
           onShowModelConfig={showModelConfig}

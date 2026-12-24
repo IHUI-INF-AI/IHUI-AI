@@ -94,6 +94,8 @@ export interface BottomActionBarProps {
   onStop?: () => void
   /** 打断并发送(对齐 Web 流式三按钮):有草稿时把停止钮换成琥珀「打断并执行」 */
   onInterruptAndSend?: () => void
+  /** Steer(中途引导):对齐 Web 流式三按钮第一枚(琥珀闪电)，不打断本轮直接注入 */
+  onSteer?: () => void
   /** 显示图标按钮组(相机/相册/文件)*/
   isShowIcon?: boolean
   /** 输入框占位文案(小程序端同名 prop 的 RN 落点;未传时沿用 chat.inputPlaceholder) */

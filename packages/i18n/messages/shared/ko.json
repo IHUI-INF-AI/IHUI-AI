@@ -1160,7 +1160,9 @@
       "reloadPluginsCommandList": "사용 가능한 커맨드",
       "reloadPluginsNoCommand": "사용 가능한 명령 없음"
     },
-    "workbenchBackToChat": "일반 채팅으로 돌아가기"
+    "workbenchBackToChat": "일반 채팅으로 돌아가기",
+    "steer": "즉시 유도(현재 도구 완료 후 적용)",
+    "steerFailed": "유도 실패(큐가 가득 찼거나 스트림이 종료됨). 나중에 다시 시도해 주세요"
   },
   "richAnchorProbe": {
     "flow": "<detail>{target}</detail> <action>주입 중</action>"
@@ -3889,6 +3891,14 @@
               "controlCommand": "제어 명령은 실행 중인 Turn에 삽입할 수 없어 대기열에 남아 순서를 기다립니다",
               "awaitingApproval": "승인 대기 중인 위험 작업이 있어 끼어들기가 결정까지 잠시 양보합니다"
             }
+          },
+          "blocked": {
+            "runtimeNoInterject": "현재 Runtime 인터랙션 지원 안 함",
+            "noRunningTurn": "실행 중인 Turn 없음",
+            "waitingRequestFirst": "대기 요청 처리 후 재시도",
+            "controlCommandNoInterject": "제어 명령은 Turn 종료 후 전송",
+            "queueChanged": "큐가 변경되었습니다. 최신 상태를 확인하세요",
+            "sourceMismatch": "소스 불일치: 해당 동작은 음성 위임 작업에만 적용됩니다"
           }
         }
       },

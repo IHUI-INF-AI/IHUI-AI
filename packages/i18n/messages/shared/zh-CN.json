@@ -1274,7 +1274,9 @@
       "reloadPluginsCommandList": "可用命令",
       "reloadPluginsNoCommand": "未找到可用命令"
     },
-    "workbenchBackToChat": "返回普通对话"
+    "workbenchBackToChat": "返回普通对话",
+    "steer": "立即引导（当前工具完成后生效）",
+    "steerFailed": "引导失败(队列已满或流已结束),请稍后重试"
   },
   "richAnchorProbe": {
     "flow": "<action>正在注入</action><detail>{target}</detail>"
@@ -4003,6 +4005,14 @@
               "controlCommand": "控制命令不能插入运行中的 Turn，消息会留在队列里按顺序处理",
               "awaitingApproval": "有待批准的高危操作，插话将让行，请先完成决策"
             }
+          },
+          "blocked": {
+            "runtimeNoInterject": "当前 Runtime 不支持插话，无法注入运行中的 Turn",
+            "noRunningTurn": "当前没有运行中的 Turn，没有可插话的对象",
+            "waitingRequestFirst": "需先处理等待中的请求，请稍后再试",
+            "controlCommandNoInterject": "控制命令不能插入运行中的 Turn，请在本轮结束后发送",
+            "queueChanged": "队列已发生变化，请确认最新状态后再操作",
+            "sourceMismatch": "来源不符：该动作仅适用于语音委派任务"
           }
         }
       },

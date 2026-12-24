@@ -1160,7 +1160,9 @@
       "reloadPluginsCommandList": "利用可能なコマンド",
       "reloadPluginsNoCommand": "利用可能なコマンドはありません"
     },
-    "workbenchBackToChat": "通常のチャットに戻る"
+    "workbenchBackToChat": "通常のチャットに戻る",
+    "steer": "今すぐ誘導(現在のツール完了後に反映)",
+    "steerFailed": "誘導に失敗しました(キュー満杯またはストリーム終了)。後でもう一度お試しください"
   },
   "richAnchorProbe": {
     "flow": "<detail>{target}</detail>を<action>注入中</action>"
@@ -3889,6 +3891,14 @@
               "controlCommand": "制御コマンドは実行中の Turn に割り込めないため、待機列のまま順番を待ちます",
               "awaitingApproval": "承認待ちの危険な操作があるため、割り込みは判断が終わるまで譲ります"
             }
+          },
+          "blocked": {
+            "runtimeNoInterject": "現在のRuntimeは割り込みをサポートせず、実行中のターンにメッセージを注入できません",
+            "noRunningTurn": "実行中のターンがなく、割り込み先がいません",
+            "waitingRequestFirst": "待機中のリクエストを先に処理し、しばらくしてから再度お試しください",
+            "controlCommandNoInterject": "制御コマンドは実行中のターンに割り込めず、ターン完了後に送信してください",
+            "queueChanged": "キューが変更されました。最新状態を確認してください",
+            "sourceMismatch": "ソース不一致: このアクションは音声委譲タスクのみ適用"
           }
         }
       },
