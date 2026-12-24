@@ -88,6 +88,13 @@ function cookieValue(request: FastifyRequest, name: string): string {
   return ''
 }
 
+/** 上游兼容的店主长期密钥请求头：与 OwnerLink 兑换后的店主访客密钥等值。 */
+function ownerKeyHeader(request: FastifyRequest): string {
+  const raw = request.headers['x-owner-key']
+  const value = (Array.isArray(raw) ? String(raw[0] ?? '') : String(raw ?? '')).trim()
+  return /^[A-Za-z0-9_-]{16,128}$/.test(value) ? value : ''
+}
+
 function requestInviteToken(request: FastifyRequest, shareId: string): string {
   const headers = request.headers as Record<string, unknown>
   const headerRaw = headers['x-magpie-invite']
@@ -115,7 +122,8 @@ function inviteGate(
 ): boolean | FastifyReply {
   if (share.access !== 'invited') return true
   const token = requestInviteToken(request, share.id)
-  const visitor = visitorOverride ?? cookieValue(request, `magpie_visitor_${share.id}`)
+  const visitor =
+    visitorOverride ?? ownerKeyHeader(request) ?? cookieValue(request, `magpie_visitor_${share.id}`)
   const viewOk =
     shareInviteUsableForView(share, token) ||
     shareInviteTokenValid(share, token) ||
@@ -301,7 +309,7 @@ function shareJson(reply: FastifyReply, status: number, body: unknown): FastifyR
     .send(JSON.stringify(body))
 }
 
-/** 店主管理接口：只认 OwnerLink 兑换后的店主访客 Cookie，不信任查询参数或请求体。 */
+/** 店主管理接口：认 OwnerLink 兑换后的店主访客 Cookie，或显式 X-Owner-Key 请求头（店主长期访客密钥）。 */
 async function requireOwnerShare(
   request: FastifyRequest,
   reply: FastifyReply,
@@ -309,7 +317,7 @@ async function requireOwnerShare(
 ): Promise<ArtifactShareRecord | FastifyReply> {
   const share = await loadShareOr404(shareId, reply)
   if ('statusCode' in share) return share
-  const visitor = cookieValue(request, `magpie_visitor_${shareId}`)
+  const visitor = ownerKeyHeader(request) || cookieValue(request, `magpie_visitor_${shareId}`)
   if (!visitor || !shareVisitorIsOwner(share, visitor)) {
     return shareJson(reply, 401, {
       ok: false,
@@ -455,7 +463,11 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
     if (ownerMark === '1' || ownerMark === 'true') {
       return ownerExchangeReply(reply, share.id)
     }
-    const visitorId = ensureShareVisitor(request, reply, share.id)
+    const marker = ownerKeyHeader(request)
+    const visitorId =
+      marker && shareVisitorIsOwner(share, marker)
+        ? marker
+        : ensureShareVisitor(request, reply, share.id)
     const deviceId = ensureShareDevice(request, reply, share.id)
     const accountToken = cookieValue(request, 'magpie_account')
     if (accountToken) {
@@ -516,6 +528,7 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
             access: share.access,
             files: (latest?.files ?? []).map((f) => ({ path: f.path, size: f.size })),
             invite: requestInviteToken(request, share.id),
+            owner: shareVisitorIsOwner(share, visitorId),
           })
         }
         body = Buffer.from(html, 'utf8')
@@ -547,7 +560,11 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
     const shareId = String(params.shareId ?? '')
     let share = await loadShareOr404(shareId, reply)
     if ('statusCode' in share) return share
-    const visitorId = ensureShareVisitor(request, reply, share.id)
+    const marker = ownerKeyHeader(request)
+    const visitorId =
+      marker && shareVisitorIsOwner(share, marker)
+        ? marker
+        : ensureShareVisitor(request, reply, share.id)
     ensureShareDevice(request, reply, share.id)
     const accountToken = cookieValue(request, 'magpie_account')
     if (accountToken) {
