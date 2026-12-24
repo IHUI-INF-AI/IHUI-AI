@@ -11458,6 +11458,30 @@
       "visitsCount": "{count} 次",
       "quickEntries": "資料監測快捷入口",
       "moreModules": "更多管理模組"
+    },
+    "deployProgressCard": {
+      "title": "部署與啟動",
+      "unreadable": "讀不到",
+      "active": "進行中",
+      "closed": "已收尾",
+      "reading": "讀取部署狀態…",
+      "unreadableTitle": "部署狀態讀不到",
+      "noBackendFile": "後端未回傳部署狀態檔案",
+      "deployOngoing": "部署進行中",
+      "taskId": "任務號",
+      "targetCommit": "目標提交",
+      "startTime": "開始時間",
+      "lastHeartbeat": "最近心跳",
+      "expectedEnd": "預計結束",
+      "readTime": "讀取時間",
+      "lastDeploy": "最近一次部署：{result}",
+      "closedLine": "{head} · 收尾 {closedAt} · 任務號 {runId}",
+      "noWindow": "目前沒有部署視窗記錄",
+      "noWindowDesc": "部署視窗檔案尚未產生或已被清理，不展示推測讀數。",
+      "lastBuildFailed": "最近一次建置失敗",
+      "recentEvents": "最近部署事件",
+      "success": "成功",
+      "failed": "失敗"
     }
   },
   "connectors": {

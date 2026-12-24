@@ -11458,6 +11458,30 @@
       "visitsCount": "{count} 次",
       "quickEntries": "数据监测快捷入口",
       "moreModules": "更多管理模块"
+    },
+    "deployProgressCard": {
+      "title": "部署与启动",
+      "unreadable": "读不到",
+      "active": "进行中",
+      "closed": "已收尾",
+      "reading": "读取部署状态…",
+      "unreadableTitle": "部署状态读不到",
+      "noBackendFile": "后端未返回部署状态文件",
+      "deployOngoing": "部署进行中",
+      "taskId": "任务号",
+      "targetCommit": "目标提交",
+      "startTime": "开始时间",
+      "lastHeartbeat": "最近心跳",
+      "expectedEnd": "预计结束",
+      "readTime": "读取时间",
+      "lastDeploy": "最近一次部署：{result}",
+      "closedLine": "{head} · 收尾 {closedAt} · 任务号 {runId}",
+      "noWindow": "当前没有部署窗口记录",
+      "noWindowDesc": "部署窗口文件尚未生成或已被清理，不展示推测读数。",
+      "lastBuildFailed": "最近一次构建失败",
+      "recentEvents": "最近部署事件",
+      "success": "成功",
+      "failed": "失败"
     }
   },
   "connectors": {
