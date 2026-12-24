@@ -13,6 +13,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { cardSurface, AppImage, Button, ProgressBar, Tappable } from '@ihui/ui-native'
+import { ChevronRight } from 'lucide-react-native'
 import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { LearnDevelopEntry, LearnDevelopScreenProps } from '../../types'
 
@@ -50,6 +51,7 @@ export function LearnDevelopScreen({
   onRetry,
   coursesEmptyLabel,
   onCoursePress,
+  footerEntry,
 }: LearnDevelopScreenProps) {
   assertRequiredPort('onNavigate', onNavigate)
 
@@ -172,6 +174,20 @@ export function LearnDevelopScreen({
             </Text>
           </Button>
         ) : null}
+        {footerEntry ? (
+          <Tappable
+            style={styles.footerEntry}
+            onPress={footerEntry.onPress}
+            accessibilityRole="button"
+            accessibilityLabel={footerEntry.label}
+          >
+            <View style={styles.footerEntryLeft}>
+              <AppImage source={{ uri: footerEntry.iconUri }} style={styles.footerEntryIcon} />
+              <Text style={styles.footerEntryLabel}>{footerEntry.label}</Text>
+            </View>
+            <ChevronRight size={ICON_SIZES.sm} color={tk.text.medium} />
+          </Tappable>
+        ) : null}
       </ScrollView>
     </PageShell>
   )
@@ -259,6 +275,26 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing['2xs'],
     } as ViewStyle,
     courseList: { gap: rnSpacingFor.cardGap } as ViewStyle,
+    footerEntry: {
+      ...cardSurface(tk),
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      padding: rnSpacing.md,
+      marginTop: rnSpacing.md,
+    } as ViewStyle,
+    footerEntryLeft: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.sm,
+    } as ViewStyle,
+    footerEntryIcon: { width: 20, height: 20 } as ImageStyle,
+    footerEntryLabel: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    } as TextStyle,
     courseCard: {
       ...cardSurface(tk),
       flexDirection: 'row',

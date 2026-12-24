@@ -4,8 +4,8 @@
 
 // 镜像 packages/app/src/features/learn-develop/LearnDevelopScreen.tsx
 //
-// 薄壳(2026-11-14 收敛):学习路径卡与推荐课程区委托共享屏 `LearnDevelopScreen`,
-// 本端只保留平台职责:
+// 薄壳(2026-12-24 收敛):学习路径卡、推荐课程区与学习排行榜整行入口均委托共享屏
+// `LearnDevelopScreen`(排行榜走可选 footerEntry);本端只保留平台职责:
 //   ① 取数 —— GET /api/content/course/list;② 生命周期 —— useDidShow;
 //   ③ 导航 —— 课程详情 / 排行榜 / 创客名片(联系李总)。
 // 路径卡走共享 entries(含 meta + progress 进度条),课程区走 courses 段(含三态 + 重试),
@@ -13,14 +13,11 @@
 import { aizhsUrl } from '@/constants/icon-urls'
 import { useI18n, type TtFn } from '@/i18n'
 import { logger } from '@/utils/logger'
-import { View, Text, Image } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
 import { useState, useCallback } from 'react'
 import * as api from '@/api'
 import type { Course } from '@/api'
 import ThemeRoot from '@/components/ThemeRoot'
-import LineIcon from '@/components/LineIcon'
-import { PressableCard } from '@/components/ScreenStates.taro'
 import { LearnDevelopScreen } from '@ihui/rn-app/features/learn-develop/LearnDevelopScreen'
 import { useAppTheme } from '@/lib/theme'
 import type { LearnDevelopCourseCard, LearnDevelopEntry } from '@ihui/types'
@@ -144,24 +141,12 @@ export default function LearnDevelop() {
         // 本页依赖原生导航栏:隐藏共享屏内置 header,避免双标题/双返回
         hideHeader
         colorScheme={resolved}
+        footerEntry={{
+          iconUri: rankoneIcon,
+          label: tt('learnDevelop.rankEntry', '学习排行榜'),
+          onPress: onGoRank,
+        }}
       />
-
-      {/* 排行榜入口:共享屏 entries 是两列栅格,这一条需要整行形态 ⇒ 留在页面层渲染
-          (样式与共享卡的卡片语言一致:卡片底 + 边框 + 圆角)。 */}
-      <View className="px-[20rpx] pb-[48rpx]">
-        <PressableCard
-          className="flex items-center justify-between p-[24rpx] bg-card rounded-lg mt-[24rpx]"
-          onClick={onGoRank}
-        >
-          <View className="flex items-center">
-            <Image src={rankoneIcon} className="w-[40rpx] h-[40rpx] mr-[16rpx]" mode="aspectFit" />
-            <Text className="text-body text-foreground font-semibold">
-              {tt('learnDevelop.rankEntry', '学习排行榜')}
-            </Text>
-          </View>
-          <LineIcon name="chevron-right" size={24} color="var(--color-muted-foreground)" />
-        </PressableCard>
-      </View>
     </ThemeRoot>
   )
 }
