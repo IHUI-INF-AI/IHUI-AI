@@ -130,7 +130,7 @@ export async function readDocxRevisions(data: Uint8Array): Promise<DocxRevisionS
   let match: RegExpExecArray | null
   let order = 0
   while ((match = re.exec(xml)) !== null) {
-    const tag = match[1] as DocxRevisionKind
+    const tag = match[1] as 'ins' | 'del'
     const attrs = match[2] ?? ''
     const body = match[3] ?? ''
     const text = extractFragmentText(body)
