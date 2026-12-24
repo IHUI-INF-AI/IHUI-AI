@@ -24,6 +24,10 @@ const MAX_VISIBLE_TABS = 9
 export function AdminWorkspaceTabs({ items }: { items?: AdminWorkspaceTab[] }) {
   const rawT = useTranslations('adminWorkspace')
   const t = rawT as unknown as (key: string, values?: Record<string, string | number>) => string
+  const rawNavT = useTranslations('nav')
+  const navT = rawNavT as unknown as (key: string) => string
+  const labelOf = (item: AdminWorkspaceTab) =>
+    item.labelNamespace === 'nav' ? navT(item.labelKey) : t(item.labelKey)
   const pathname = usePathname()
   const tabs = items ?? resolveAdminWorkspaceTabs(pathname)
   if (!tabs) return null
@@ -60,7 +64,7 @@ export function AdminWorkspaceTabs({ items }: { items?: AdminWorkspaceTab[] }) {
               aria-current={active ? 'page' : undefined}
               className={pageTabItemClass(active)}
             >
-              {t(item.labelKey)}
+              {labelOf(item)}
             </Link>
           )
         })}
@@ -89,7 +93,7 @@ export function AdminWorkspaceTabs({ items }: { items?: AdminWorkspaceTab[] }) {
                       aria-current={item.href === activeHref ? 'page' : undefined}
                       className={MENU_ITEM_CLASS}
                     >
-                      {t(item.labelKey)}
+                      {labelOf(item)}
                     </Link>
                   </DropdownMenu.Item>
                 ))}

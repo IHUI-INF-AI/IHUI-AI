@@ -40,7 +40,6 @@ describe('后台工作台标签解析', () => {
     expect(missing).toEqual([])
   })
 
-
   it('后台静态子页入口全覆盖：除需参数的详情页与 401 页外，每个静态页都必须进侧栏、工作台页签或 /admin 域入口清单', () => {
     const navSrc = readFileSync(join(here, '../admin-nav-groups.ts'), 'utf8')
     // 2026-12-24 第 8 批:页签分组数据抽到 admin-workspace-tabs-data.ts(组件与顶栏标签共用一份)。
@@ -50,8 +49,8 @@ describe('后台工作台标签解析', () => {
     // 三处都是真实可点的入口,一并计入。
     const hubSrc = readFileSync(join(here, '../../sidebar/nav-data.ts'), 'utf8')
     const linked = new Set<string>(
-      [...`${navSrc}\n${tabSrc}\n${hubSrc}`.matchAll(/href:\s*'(\/admin[^']*)'/g)].map((m) =>
-        String(m[1] ?? '').split('?')[0] ?? '',
+      [...`${navSrc}\n${tabSrc}\n${hubSrc}`.matchAll(/href:\s*'(\/admin[^']*)'/g)].map(
+        (m) => String(m[1] ?? '').split('?')[0] ?? '',
       ),
     )
     // 详情页依赖列表行携带 id，403/未授权页是系统错误页，不应硬塞进业务导航。
@@ -67,7 +66,8 @@ describe('后台工作台标签解析', () => {
         const full = join(dir, entry.name)
         if (entry.isDirectory()) walk(full)
         else if (entry.name === 'page.tsx') {
-          const route = '/admin' + full.slice(adminRoot.length, -'/page.tsx'.length).replaceAll('\\', '/')
+          const route =
+            '/admin' + full.slice(adminRoot.length, -'/page.tsx'.length).replaceAll('\\', '/')
           if (!route.includes('[')) staticPages.push(route)
         }
       }
@@ -98,21 +98,51 @@ describe('后台工作台标签解析', () => {
   })
   // 2026-12-24 全站页面体检:补词条后曾被并发同步整文件覆盖,页签会静默回显裸键(如 adminWorkspace.aiCost)。
   // 加一把词条齐全锁:页签条里每个 labelKey,五语言 adminWorkspace 都必须有非空译文。
-  it('页签词条五语言齐全：admin-workspace-tabs-data.ts 的每个 labelKey 都能在 adminWorkspace 解析到译文', () => {
+  it('页签词条五语言齐全：每个 labelKey 都能在其声明的命名空间解析到译文', () => {
     const src = readFileSync(join(here, '../admin-workspace-tabs-data.ts'), 'utf8')
-    const keys = [...new Set([...src.matchAll(/labelKey:\s*'([^']+)'/g)].map((m) => String(m[1] ?? '')))]
-    expect(keys.length).toBeGreaterThan(50)
+    const keysByNs: Record<'adminWorkspace' | 'nav', Set<string>> = {
+      adminWorkspace: new Set(),
+      nav: new Set(),
+    }
+    for (const m of src.matchAll(/\{[^}]*labelKey:\s*'([^']+)'[^}]*\}/g)) {
+      const block = m[0]
+      const key = String(m[1] ?? '')
+      const ns = /labelNamespace:\s*'nav'/.test(block) ? 'nav' : 'adminWorkspace'
+      keysByNs[ns].add(key)
+    }
+    expect(keysByNs.adminWorkspace.size).toBeGreaterThan(50)
     const missing: string[] = []
     for (const loc of ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']) {
       const json = JSON.parse(
         readFileSync(join(REPO, 'packages/i18n/messages/web', `${loc}.json`), 'utf8'),
-      ) as { adminWorkspace?: Record<string, string> }
-      for (const key of keys) {
-        const value = json.adminWorkspace?.[key]
-        if (typeof value !== 'string' || !value.trim()) missing.push(`${loc} ${key}`)
+      ) as { adminWorkspace?: Record<string, string>; nav?: Record<string, string> }
+      for (const ns of ['adminWorkspace', 'nav'] as const) {
+        for (const key of keysByNs[ns]) {
+          const value = ns === 'nav' ? json.nav?.[key] : json.adminWorkspace?.[key]
+          if (typeof value !== 'string' || !value.trim()) missing.push(`${loc} ${ns}.${key}`)
+        }
       }
     }
     expect(missing).toEqual([])
+  })
+
+  it('菜单与存储两对配置页并入同一配置页签组，同组四页可一键互达', () => {
+    const menuGroup = resolveAdminWorkspaceTabs('/admin/menu')?.map((tab) => tab.href)
+    expect(menuGroup).toEqual(
+      expect.arrayContaining([
+        '/admin/menu',
+        '/admin/menu-permission',
+        '/admin/oss',
+        '/admin/oss-config',
+      ]),
+    )
+    expect(resolveAdminWorkspaceTabs('/admin/menu-permission')?.map((tab) => tab.href)).toEqual(
+      menuGroup,
+    )
+    expect(resolveAdminWorkspaceTabs('/admin/oss')?.map((tab) => tab.href)).toEqual(menuGroup)
+    expect(resolveAdminWorkspaceTabs('/admin/oss-config')?.map((tab) => tab.href)).toEqual(
+      menuGroup,
+    )
   })
 
   it('后台页面内所有硬编码 /admin 链接都指向真实页面', () => {
@@ -167,9 +197,9 @@ describe('后台工作台标签解析', () => {
     const studentTabs = resolveAdminWorkspaceTabs('/admin/edu/student/detail')
     expect(studentTabs).toBeDefined()
     expect(studentTabs?.some((tab) => tab.href === '/admin/edu/student')).toBe(true)
-    expect(resolveActiveAdminWorkspaceTab('/admin/edu/student/detail', studentTabs ?? [])?.href).toBe(
-      '/admin/edu/student',
-    )
+    expect(
+      resolveActiveAdminWorkspaceTab('/admin/edu/student/detail', studentTabs ?? [])?.href,
+    ).toBe('/admin/edu/student')
     const teacherTabs = resolveAdminWorkspaceTabs('/admin/edu/teacher/detail')
     expect(teacherTabs?.some((tab) => tab.href === '/admin/edu/teacher')).toBe(true)
     expect(
