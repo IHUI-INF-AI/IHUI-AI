@@ -14,7 +14,13 @@ import type { ChatAttachmentInput } from '@ihui/types'
 
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { appendHudAsk, takePendingHudAsk } from '@/lib/desktop-hud-ask'
-import { VOICE_DRAFT_QUERY_EVENT, type VoiceDraftQueryDetail } from '@/lib/realtime-voice-draft'
+import {
+  matchesVoiceDraftSnapshot,
+  VOICE_DRAFT_CONSUME_EVENT,
+  VOICE_DRAFT_QUERY_EVENT,
+  type VoiceDraftConsumeDetail,
+  type VoiceDraftQueryDetail,
+} from '@/lib/realtime-voice-draft'
 import { MENU_ITEM_CLASS, MENU_ITEM_ICON_CLASS } from '@/lib/menu-item'
 
 import { readHandsFree } from '@/components/chat/voice-stream-speaker'
@@ -435,7 +441,7 @@ export function useMessageInputController(props: MessageInputProps) {
     return () => window.removeEventListener('ihui:hud-ask', onHudAsk as EventListener)
   }, [paneId])
 
-  // 语音胶囊把主输入框草稿带进语音会话:只读回填,不清空、不自动发送。
+  // 语音胶囊←主输入框草稿:查询只读回填;语音文字回合发送成功后再按窗格+原文核对清空(迁走草稿)。
   React.useEffect(() => {
     const onVoiceDraftQuery = (event: Event) => {
       const detail = (event as CustomEvent<VoiceDraftQueryDetail>).detail
@@ -443,9 +449,20 @@ export function useMessageInputController(props: MessageInputProps) {
       const next = value.trim()
       if (next) detail?.onDraft?.(next)
     }
+    const onVoiceDraftConsume = (event: Event) => {
+      const detail = (event as CustomEvent<VoiceDraftConsumeDetail>).detail
+      if (!matchesPaneEvent(detail?.paneId, paneId)) return
+      if (!matchesVoiceDraftSnapshot(value, detail?.expectedText ?? '')) return
+      setValue('')
+      detail?.onConsumed?.()
+      requestAnimationFrame(() => inputCoreRef.current?.resize())
+    }
     window.addEventListener(VOICE_DRAFT_QUERY_EVENT, onVoiceDraftQuery as EventListener)
-    return () =>
+    window.addEventListener(VOICE_DRAFT_CONSUME_EVENT, onVoiceDraftConsume as EventListener)
+    return () => {
       window.removeEventListener(VOICE_DRAFT_QUERY_EVENT, onVoiceDraftQuery as EventListener)
+      window.removeEventListener(VOICE_DRAFT_CONSUME_EVENT, onVoiceDraftConsume as EventListener)
+    }
   }, [paneId, value])
 
   React.useEffect(() => {
@@ -778,7 +795,9 @@ export function useMessageInputController(props: MessageInputProps) {
       const rejections = addFileReferences([file])
       if (rejections.some((r) => r.code === 'max_files')) {
         toast.error(
-          t('selectionActions.attachmentLimitReached', { limit: CHAT_ATTACHMENT_MAX_FILES }),
+          t('selectionActions.attachmentLimitReached', {
+            limit: CHAT_ATTACHMENT_MAX_FILES,
+          }),
         )
       }
     }
@@ -805,7 +824,9 @@ export function useMessageInputController(props: MessageInputProps) {
       for (const rejection of rejections) {
         if (rejection.code === 'max_files') {
           toast.error(
-            t('selectionActions.attachmentLimitReached', { limit: CHAT_ATTACHMENT_MAX_FILES }),
+            t('selectionActions.attachmentLimitReached', {
+              limit: CHAT_ATTACHMENT_MAX_FILES,
+            }),
           )
         } else if (rejection.code === 'accept') {
           toast.error(
@@ -880,7 +901,10 @@ export function useMessageInputController(props: MessageInputProps) {
         const refTitle = plainTitleText(conv.title ?? '') ?? t('sessionFallbackTitle')
         void (async () => {
           try {
-            const result = await getMessages(conv.id, { direction: 'initial', pageSize: 50 })
+            const result = await getMessages(conv.id, {
+              direction: 'initial',
+              pageSize: 50,
+            })
             const msgs = result.success && result.data ? result.data.messages : []
             if (msgs.length === 0) throw new Error('empty')
             // 对话快照:role 标注 + 内容逐条拼接,整体截断 4000 字符防超长
@@ -930,7 +954,10 @@ export function useMessageInputController(props: MessageInputProps) {
         if (cancelled) return
         const map = new Map<string, { name: string; integration: boolean | 'model' | undefined }>()
         for (const plugin of [...PROJECT_PLUGINS, ...MARKET_PLUGINS]) {
-          map.set(plugin.id, { name: plugin.name, integration: getPluginIntegration(plugin.id) })
+          map.set(plugin.id, {
+            name: plugin.name,
+            integration: getPluginIntegration(plugin.id),
+          })
         }
         setPluginCatalog((prev) => (prev.size === map.size ? prev : map))
       })
@@ -1108,7 +1135,13 @@ export function useMessageInputController(props: MessageInputProps) {
       // 复用既有 /polish 命令文案(chat.cmdPolish)+ 既有 best-of-n 单副本通道(不新建提示词栈)
       const result = await runBestOfN(`${t('cmdPolish')}\n\n${value}`, 1)
       const text = result.candidates[0]?.content ?? ''
-      setPolish((prev) => applyPolishResult(prev, { kind: 'succeeded', text, restartReason: null }))
+      setPolish((prev) =>
+        applyPolishResult(prev, {
+          kind: 'succeeded',
+          text,
+          restartReason: null,
+        }),
+      )
       // 就地改写:成功替换草稿(判定层对空结果另有「不覆盖原稿」守护)
       if (text.trim()) setValue(text)
     } catch (error: unknown) {

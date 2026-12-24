@@ -15683,7 +15683,9 @@
     "viewAnnotation": "コメントを表示：{label}",
     "sessionFallbackTitle": "会話",
     "realtimeVoiceType": "テキスト入力に切り替え",
-    "realtimeVoiceLoadDraft": "入力欄の下書きを読み込む",
+    "realtimeVoiceSendDraft": "入力欄の下書きを音声に送信",
+    "realtimeVoiceDraftSendFailed": "送信できませんでした。下書きは入力欄に残っています",
+    "realtimeVoiceDraftSent": "入力欄の下書きを音声アシスタントに送信しました",
     "realtimeVoiceTypePlaceholder": "メッセージを入力して Enter で送信",
     "realtimeVoiceSendText": "テキストを送信",
     "realtimeVoiceNoDraft": "入力欄にまだ下書きがありません"
