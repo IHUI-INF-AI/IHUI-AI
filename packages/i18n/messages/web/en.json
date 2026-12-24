@@ -7557,6 +7557,18 @@
       "deleteTitle": "Delete SMS template",
       "deleteConfirm": "Delete \"{title}\"? This cannot be undone.",
       "confirmDelete": "Delete"
+    },
+    "monitorPanels": {
+      "queryError": "Query error",
+      "loading": "Loading…",
+      "upstreamFailed": "Upstream query failed",
+      "noData": "No data in the current time range",
+      "statsMore": "{count} items in total, showing the first 6",
+      "colSeries": "Series",
+      "colCurrent": "Current value",
+      "emptyData": "No data",
+      "boolYes": "Yes",
+      "boolNo": "No"
     }
   },
   "connectors": {

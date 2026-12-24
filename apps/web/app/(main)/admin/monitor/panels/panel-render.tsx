@@ -9,6 +9,7 @@
  * 表达式物化/单位格式化/六种面板的原生 EChart 渲染。
  * 消费方:/admin/monitor/panels 主页 与 /admin/saas 的原生化面板包装组件。
  */
+import { useTranslations } from 'next-intl'
 import { clampNumber } from '@ihui/shared/utils/clamp'
 import { formatDate } from '@/lib/date-utils'
 import { AlertTriangle } from 'lucide-react'
@@ -63,6 +64,13 @@ export function stepFor(rangeSec: number): number {
 
 // ---------- 数值格式化(面板 unit 语义子集) ----------
 
+type BoolText = { yes: string; no: string }
+
+function usePanelText() {
+  const t = useTranslations('admin.monitorPanels')
+  return { translate: t, boolText: { yes: t('boolYes'), no: t('boolNo') } }
+}
+
 function fmtCompact(v: number): string {
   const a = Math.abs(v)
   if (a >= 1e9) return `${(v / 1e9).toFixed(2)}B`
@@ -93,7 +101,7 @@ function fmtDuration(v: number): string {
   return `${(v / 86400).toFixed(1)}d`
 }
 
-function fmtValue(v: number | null | undefined, unit?: string): string {
+function fmtValue(v: number | null | undefined, unit: string | undefined, boolText: BoolText): string {
   if (v === null || v === undefined || Number.isNaN(v)) return '—'
   switch (unit) {
     case 'percent':
@@ -114,7 +122,7 @@ function fmtValue(v: number | null | undefined, unit?: string): string {
     case 'decgbytes':
       return fmtBytes(v * 1e9)
     case 'bool':
-      return v > 0 ? '是' : '否'
+      return v > 0 ? boolText.yes : boolText.no
     case 'ops':
     case 'reqps':
     case 'cps':
@@ -181,6 +189,7 @@ function infoColor(isDark: boolean): string {
 function baseTimeOption(
   unit: string | undefined,
   colors: ReturnType<typeof monitorChartColors>,
+  boolText: BoolText,
 ): EChartsOption {
   return {
     backgroundColor: 'transparent',
@@ -190,7 +199,7 @@ function baseTimeOption(
       backgroundColor: colors.tooltipBg,
       borderColor: colors.tooltipBorder, // stroke-exempt: 图表提示框配置(数据可视化,非 UI 容器描边)
       textStyle: { color: colors.tooltipText, fontSize: TYPE_STEPS.caption.size },
-      valueFormatter: (v) => fmtValue(typeof v === 'number' ? v : Number(v), unit),
+      valueFormatter: (v) => fmtValue(typeof v === 'number' ? v : Number(v), unit, boolText),
     },
     xAxis: {
       type: 'time',
@@ -204,7 +213,7 @@ function baseTimeOption(
         color: colors.text,
         fontSize: TYPE_STEPS.badge.size,
         // 统一走 fmtValue:percentunit 自动 ×100,bytes/duration/速率族全部同源
-        formatter: (v: number) => fmtValue(v, unit),
+        formatter: (v: number) => fmtValue(v, unit, boolText),
       },
       splitLine: { lineStyle: { color: colors.gridLine } },
     },
@@ -227,6 +236,7 @@ function PanelCard({
   results: Map<number, QueryResult>
   loading: boolean
 }) {
+  const { translate, boolText } = usePanelText()
   const errs = panel.targets
     .map((_, i) => results.get(rkey(panelIdx, i))?.error)
     .filter(Boolean) as string[]
@@ -251,15 +261,15 @@ function PanelCard({
           <Tooltip content={errs.join('; ')}>
             <span className="inline-flex shrink-0 items-center gap-0.5 text-size-badge text-warning-text">
               <AlertTriangle className="h-3 w-3" />
-              查询异常
+              {translate('queryError')}
             </span>
           </Tooltip>
         )}
       </div>
       {loading && !hasData ? (
-        <PanelPlaceholder text="加载中…" />
+        <PanelPlaceholder text={translate('loading')} />
       ) : !hasData ? (
-        <PanelPlaceholder text={errs[0] ? '上游查询失败' : '当前时间窗内暂无数据'} />
+        <PanelPlaceholder text={errs[0] ? translate('upstreamFailed') : translate('noData')} />
       ) : (
         <PanelBody panel={panel} panelIdx={panelIdx} results={results} />
       )}
@@ -285,6 +295,7 @@ function PanelBody({
   panelIdx: number
   results: Map<number, QueryResult>
 }) {
+  const { boolText } = usePanelText()
   const { resolvedTheme } = useTheme()
   const isDark = resolvedTheme === 'dark'
   const colors = monitorChartColors(isDark)
@@ -323,7 +334,7 @@ function PanelBody({
   })
   if (!series.length) return <EmptyBody />
   const option: EChartsOption = {
-    ...baseTimeOption(panel.unit, colors),
+    ...baseTimeOption(panel.unit, colors, boolText),
     legend: {
       show: series.length > 1,
       type: 'scroll',
@@ -342,7 +353,8 @@ function PanelBody({
 }
 
 function EmptyBody() {
-  return <PanelPlaceholder text="当前时间窗内暂无数据" />
+  const { translate } = usePanelText()
+  return <PanelPlaceholder text={translate('noData')} />
 }
 
 function StatBody({
@@ -356,6 +368,7 @@ function StatBody({
   results: Map<number, QueryResult>
   unit?: string
 }) {
+  const { translate, boolText } = usePanelText()
   const stats: Array<{ name: string; value: number }> = []
   panel.targets.forEach((t, ti) => {
     const r = results.get(rkey(panelIdx, ti))
@@ -374,14 +387,14 @@ function StatBody({
           <div key={i} className="rounded-lg bg-muted/60 px-3 py-2">
             <div className="truncate text-size-caption text-muted-foreground">{s.name}</div>
             <div className="mt-0.5 font-mono text-display font-semibold tabular-nums text-info-text">
-              {fmtValue(s.value, unit)}
+              {fmtValue(s.value, unit, boolText)}
             </div>
           </div>
         ))}
       </div>
       {stats.length > 6 && (
         <div className="text-size-badge text-muted-foreground">
-          共 {stats.length} 项，仅显示前 6 项
+          {translate('statsMore', { count: stats.length })}
         </div>
       )}
     </div>
@@ -422,6 +435,7 @@ function GaugeBody({
   results: Map<number, QueryResult>
   unit?: string
 }) {
+  const { boolText } = usePanelText()
   const { resolvedTheme } = useTheme()
   const isDark = resolvedTheme === 'dark'
   const gauges: Array<{ name: string; value: number; max: number; min: number }> = []
@@ -475,7 +489,7 @@ function GaugeBody({
                   detail: {
                     valueAnimation: false,
                     offsetCenter: [0, '35%'],
-                    formatter: () => fmtValue(g.value, unit),
+                    formatter: () => fmtValue(g.value, unit, boolText),
                     color: infoColor(isDark),
                     fontSize: TYPE_STEPS.subtitle.size,
                     fontWeight: FONT_WEIGHTS.semibold,
@@ -500,6 +514,7 @@ function PieBody({
   panelIdx: number
   results: Map<number, QueryResult>
 }) {
+  const { boolText } = usePanelText()
   const { resolvedTheme } = useTheme()
   const isDark = resolvedTheme === 'dark'
   const colors = monitorChartColors(isDark)
@@ -525,7 +540,7 @@ function PieBody({
             backgroundColor: colors.tooltipBg,
             borderColor: colors.tooltipBorder, // stroke-exempt: 图表提示框配置(数据可视化,非 UI 容器描边)
             textStyle: { color: colors.tooltipText, fontSize: TYPE_STEPS.caption.size },
-            valueFormatter: (v) => fmtValue(typeof v === 'number' ? v : Number(v), panel.unit),
+            valueFormatter: (v) => fmtValue(typeof v === 'number' ? v : Number(v), panel.unit, boolText),
           },
           legend: {
             orient: 'vertical',
@@ -564,13 +579,14 @@ function TableBody({
   results: Map<number, QueryResult>
   unit?: string
 }) {
+  const { translate, boolText } = usePanelText()
   const rows: Array<{ name: string; value: string; raw: number | null }> = []
   panel.targets.forEach((t, ti) => {
     const r = results.get(rkey(panelIdx, ti))
     r?.series.forEach((s) => {
       const last = lastVal(s.points)
       if (last !== null)
-        rows.push({ name: legendOf(t, s.labels), value: fmtValue(last, unit), raw: last })
+        rows.push({ name: legendOf(t, s.labels), value: fmtValue(last, unit, boolText), raw: last })
     })
   })
   if (!rows.length) return <EmptyBody />
@@ -580,12 +596,12 @@ function TableBody({
   const columns: Column<{ name: string; value: string; raw: number | null }>[] = [
     {
       key: 'name',
-      title: '序列',
+      title: translate('colSeries'),
       render: (r) => <span className="block max-w-[280px] truncate font-mono">{r.name}</span>,
     },
     {
       key: 'value',
-      title: '当前值',
+      title: translate('colCurrent'),
       align: 'right',
       render: (r) => <span className="font-mono tabular-nums text-info-text">{r.value}</span>,
     },
@@ -596,7 +612,7 @@ function TableBody({
       columns={columns}
       data={rows.slice(0, 40)}
       rowKey={(_, i) => String(i)}
-      emptyState="暂无数据"
+      emptyState={translate('emptyData')}
       maxHeight={220}
     />
   )
