@@ -137,9 +137,6 @@ describe('getLiveProfitReport 模型经营实时大屏口径', () => {
           media_calls: 1,
           media_costed_calls: 1,
           media_cost_cents: '20',
-          consumer_calls: 3,
-          consumer_costed_calls: 2,
-          consumer_cost_cents: '5.5',
         },
       ])
 
@@ -177,19 +174,17 @@ describe('getLiveProfitReport 模型经营实时大屏口径', () => {
     expect(report.summary.revenueCostCoverage).toBeCloseTo(110 / 180, 6)
     expect(report.summary.margin).toBeCloseTo(60 / 110, 6)
     expect(report.internalCompute).toMatchObject({
-      calls: 11,
-      costedCalls: 9,
-      unknownCostCalls: 2,
+      calls: 8,
+      costedCalls: 7,
+      unknownCostCalls: 1,
       llmCalls: 5,
       llmCostCents: 100,
       gatewayCalls: 2,
       gatewayCostCents: internalGatewayCny,
       mediaCalls: 1,
       mediaCostCents: 20,
-      consumerCalls: 3,
-      consumerCostCents: 5.5,
     })
-    expect(report.internalCompute.costCents).toBeCloseTo(125.5 + internalGatewayCny, 6)
+    expect(report.internalCompute.costCents).toBeCloseTo(120 + internalGatewayCny, 6)
 
     const gatewayRow = report.rows.find((r) => r.source === 'gateway')
     expect(gatewayRow?.profitCents).toBeNull()
@@ -231,8 +226,8 @@ describe('getLiveProfitReport 模型经营实时大屏口径', () => {
     expect(sqlText).toContain('is_system_admin = true')
     expect(sqlText).toContain('^(e2e|test_e2e|zz-e2e|vshot|rt-local-bench)')
     expect(sqlText).toContain("not like '%revoke%'")
-    expect(sqlText).toContain('internal_consumer')
-    expect(sqlText).toContain('consumer_cost_cents')
+    // 内部算力只计上游 llm_call_logs 与媒体成本，不把同源消费端成本记录重复加一遍
+    expect(sqlText).not.toContain('internal_consumer')
     // 未传 limit 时不再注入 limit 截断,全量返回所有模型行
     expect(sqlText).not.toContain('limit 40')
   })
@@ -361,8 +356,6 @@ describe('getLiveProfitReport 模型经营实时大屏口径', () => {
       gatewayCostCents: 0,
       mediaCalls: 0,
       mediaCostCents: 0,
-      consumerCalls: 0,
-      consumerCostCents: 0,
     })
     expect(report.rows).toEqual([])
     expect(report.trend.length).toBeGreaterThan(0)
