@@ -7491,6 +7491,9 @@ function apiCacheTtlOf(cacheControl, allowPrivate = false) {
   return { ttl, stale }
 }
 
+// 公开 API 冷回源要覆盖 AI 入口的 90s 排队窗口：AI 后端重启时 /api/llm/models 若缓存已过期，
+// 旧 30s 超时会在排队请求成功前提前返回 502；95s 留出释放与响应余量，同时低于 Cloudflare 100s 超时。
+const PUBLIC_API_UPSTREAM_TIMEOUT_MS = 95000
 function requestApiEntry(key, req) {
   return new Promise((resolve, reject) => {
     const [url, origin] = key.split(API_CACHE_SEP)
@@ -7516,7 +7519,7 @@ function requestApiEntry(key, req) {
     }
     headers['accept-encoding'] = 'identity'
     const upstream = http.request(
-      { host: UPSTREAM_HOST, port: upstreamPortFor(url), method: 'GET', path: url, headers, timeout: 30000 },
+      { host: UPSTREAM_HOST, port: upstreamPortFor(url), method: 'GET', path: url, headers, timeout: PUBLIC_API_UPSTREAM_TIMEOUT_MS },
       (up) => {
         const chunks = []
         let total = 0
