@@ -171,6 +171,9 @@ def normalize_file_path_args(
     return calls
 
 
+_EMPTY_REQUIRED_ALLOWED = frozenset({("resolve_ticket", "resolution")})
+
+
 def drop_unfilled_required_calls(
     tool_calls: Iterable[Any],
     tools_schema: list[dict[str, Any]] | None = None,
@@ -203,17 +206,21 @@ def drop_unfilled_required_calls(
             parameters.get("required") if isinstance(parameters, dict) else None
         )
         if isinstance(args, dict) and isinstance(required, list):
-            unfilled = any(
-                key in args
-                and (
-                    args.get(key) is None
-                    or (
-                        isinstance(args.get(key), str)
-                        and not args.get(key).strip()
-                    )
-                )
-                for key in required
-            )
+            unfilled = False
+            for key in required:
+                if key not in args:
+                    continue
+                value = args.get(key)
+                if value is None:
+                    unfilled = True
+                    break
+                if (
+                    isinstance(value, str)
+                    and not value.strip()
+                    and (name, str(key).lower()) not in _EMPTY_REQUIRED_ALLOWED
+                ):
+                    unfilled = True
+                    break
             if unfilled:
                 continue
         kept.append(call)

@@ -11,7 +11,7 @@
 | doubao/person-glm-5-4 | doubao | bfcl-v4-agentic-memory/memory_kv | 36/50 | 72.0% | 判定 | memory-kv-student50-20261223.json |
 | doubao/person-glm-5-4 | doubao | bfcl-v4-agentic-memory/memory_rec_sum | 47/50 | 94.0% | 判定 | memory-rec_sum-student50-20261223.json |
 | doubao/person-glm-5-4 | doubao | bfcl-v4-agentic-memory/memory_vector | 40/50 | 80.0% | 判定 | memory-vector-student50-20261223.json |
-| doubao/person-glm-5-4 | doubao | bfcl-v4-multi-turn-200 | 157/200 | 78.5% | 判定 | p0-full200-glm54-20261223.json |
+| doubao/person-glm-5-4 | doubao | bfcl-v4-multi-turn-200 | 198/200 | 99.0% | 判定 | p9-full200-final-glm54-20261224.json |
 | doubao/person-glm-5-4 | doubao | bfcl-v4-single-turn-3641 | 2980/3641 | 81.8% | 判定 | single-all13-full-20261223.json |
 | doubao/seed-lite-7b | doubao | product-regression-50 | 0/4 | 0.0% | 判定 | fc-office-hidden-4-doubao-lite-20261220.json |
 | glm-5.3 | admin-pool | bfcl-v4-multi-turn-200 | 1/12 | 8.3% | 判定 | agentloop-bfcl-ab-glm53-20261215.json |

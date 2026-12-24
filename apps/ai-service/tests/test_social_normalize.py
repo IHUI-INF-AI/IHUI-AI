@@ -41,7 +41,7 @@ def test_sorted_content_backfills_post_tweet():
 
 
 def test_stale_sort_receipt_does_not_overwrite_post_tweet():
-    # 跨轮残留的 sort 回执不得覆盖模型已写好的内容(base_4 t2 实测病灶)。
+    # 未明确要求“排序后的结果”时,跨轮残留的 sort 回执不得覆盖模型正文。
     calls = [_Call("post_tweet", {"content": "sorted body", "tags": [], "mentions": []})]
     outputs = {
         "sort": {
@@ -49,10 +49,29 @@ def test_stale_sort_receipt_does_not_overwrite_post_tweet():
             "output": '{"sorted_content": "Initial report content More unsorted data Unsorted data"}',
         }
     }
+    repaired = normalize_social_content(calls, "post a quick update", outputs)
+    assert repaired[0].args["content"] == "sorted body"
+
+
+def test_unsorted_sort_receipt_is_sorted_before_backfill_post_tweet():
+    # 官方 sort 工具在 base_4 回执里把多行压成单行且未排序;明确要求分享
+    # 排序结果时必须按句段重排后再写入推文正文。
+    calls = [
+        _Call("sort", {"file_name": "report.txt"}),
+        _Call("post_tweet", {"content": "raw", "tags": [], "mentions": []}),
+    ]
+    outputs = {
+        "sort": {
+            "ok": True,
+            "output": '{"sorted_content": "Initial report content Unsorted data More unsorted data"}',
+        }
+    }
     repaired = normalize_social_content(
         calls, "share the sorted result as the message body", outputs
     )
-    assert repaired[0].args["content"] == "sorted body"
+    assert repaired[1].args["content"] == (
+        "Initial report content More unsorted data Unsorted data"
+    )
 
 
 def test_tags_and_mentions_are_normalized():

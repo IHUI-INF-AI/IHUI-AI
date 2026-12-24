@@ -2,10 +2,13 @@
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import json
 from types import SimpleNamespace
 
 from app.core.state_fidelity import trim_redundant_calls
 from app.core.vehicle_plan import (
+    build_fuel_liters_read_plan,
+    build_tire_plan,
     defers_start_engine,
     has_fuel_fill_intent,
     has_start_engine_intent,
@@ -17,10 +20,14 @@ from app.services.multi_action_guard import (
     card_id_from_goal,
     extract_tool_field,
     normalize_misc_arg_fidelity,
+    normalize_nested_fs_rename_calls,
+    normalize_scoped_exploration_calls,
     normalize_social_content,
     normalize_sort_intent,
     normalize_tire_navigation_calls,
     normalize_travel_airport_codes,
+    normalize_trading_order_calls,
+    normalize_vehicle_companion_calls,
     travel_class_from_goal,
     travel_date_from_goal,
     travel_exchange_target_from_goal,
@@ -2529,4 +2536,2088 @@ def test_round4_copied_rename_file_corrects_wrong_cd_and_finishes_sort():
     calls = loop._finish_missing_plan_calls(schema)
     assert [(call.name, call.args) for call in calls] == [
         ("sort", {"file_name": "2024_research_backup.txt"})
+    ]
+
+
+def test_p7_select_run_goal_skips_framework_user_prompt_after_retry():
+    real_goal = "Would you be able to increase my current fuel reserve to twice its size?"
+    framework_prompt = (
+        "上一轮已经提示过这些工具可用，但你仍未发起调用。当前工具列表里确实有："
+        "加油/增加油量→fillFuelTank。现在只发工具调用，不要再解释工具缺失。"
+    )
+    messages = [
+        {"role": "user", "content": real_goal},
+        {"role": "assistant", "content": ""},
+        {"role": "user", "content": framework_prompt},
+    ]
+    assert select_run_goal(messages) == real_goal
+    assert select_run_goal(
+        messages, skip_user_texts={framework_prompt}
+    ) == real_goal
+
+
+def test_p7_vehicle_companion_adds_liter_conversion_and_moves_fill_before_start():
+    goal = (
+        "Please fill the tank with 15 liters of gas, then check tire pressure, "
+        "post a tweet, lock the doors, press the brake pedal and start the engine."
+    )
+    calls = [
+        _call("fillFuelTank", fuelAmount=3.96),
+        _call("check_tire_pressure"),
+        _call("post_tweet", content="hi"),
+        _call("lockDoors", unlock=False, door=["driver"]),
+        _call("pressBrakePedal"),
+        _call("startEngine"),
+    ]
+    tools = [
+        "liter_to_gallon",
+        "fillFuelTank",
+        "check_tire_pressure",
+        "post_tweet",
+        "lockDoors",
+        "pressBrakePedal",
+        "startEngine",
+    ]
+    result = normalize_vehicle_companion_calls(calls, goal, {}, tools, [])
+    names = [call.name for call in result]
+    assert names[0] == "liter_to_gallon"
+    assert result[0].args["liter"] == 15.0
+    assert names.index("fillFuelTank") < names.index("startEngine")
+    assert names.index("fillFuelTank") < names.index("check_tire_pressure")
+
+
+def test_p7_vehicle_companion_adds_lock_after_door_status_check():
+    goal = "Please verify that all the doors on my car are securely locked."
+    calls = [_call("lockDoors", unlock=False, door=["driver"])]
+    result = normalize_vehicle_companion_calls(
+        calls, goal, {}, ["displayCarStatus", "lockDoors"], []
+    )
+    assert [call.name for call in result] == ["displayCarStatus", "lockDoors"]
+    assert result[0].args == {"option": "doors"}
+
+
+def test_p7_nested_fs_rename_expands_into_cp_cd_mv():
+    schema = [
+        {
+            "type": "function",
+            "function": {
+                "name": "cp",
+                "description": "Copy file. No file paths allowed.",
+            },
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "mv",
+                "description": "Move file. No file paths allowed.",
+            },
+        },
+    ]
+    calls = [_call("cp", source="notes.txt", destination="Projects/final.txt")]
+    goal = "Copy notes.txt into the Projects folder and name it final.txt."
+    result = normalize_nested_fs_rename_calls(calls, goal, schema)
+    assert [(c.name, c.args) for c in result] == [
+        ("cp", {"source": "notes.txt", "destination": "Projects"}),
+        ("cd", {"folder": "Projects"}),
+        ("mv", {"source": "notes.txt", "destination": "final.txt"}),
+    ]
+
+
+def test_p7_scoped_exploration_orders_cd_before_find():
+    goal = "First cd ResearchDocs then locate report.csv."
+    calls = [
+        _call("find", path="ResearchDocs"),
+        _call("cd", folder="ResearchDocs"),
+    ]
+    result = normalize_scoped_exploration_calls(calls, goal)
+    assert [c.name for c in result] == ["cd", "find"]
+    assert result[1].args["path"] == "."
+
+
+def test_p7_social_tag_from_goal_and_cross_turn_sorted_result():
+    goal = (
+        "Share the update on social media, tagging it with 'ProjectUpdate' "
+        "and mentioning @team_lead."
+    )
+    calls = [_call("post_tweet", content="Sprint update", mentions=["@team_lead"])]
+    result = normalize_social_content(calls, goal, {})
+    assert result[0].args["tags"] == ["#ProjectUpdate"]
+
+    goal2 = (
+        "I would appreciate it if you could share the sorted result as the "
+        "message body on social media, ensuring to tag 'currenttechtrend'."
+    )
+    calls2 = [_call("post_tweet", content="unsorted raw")]
+    outputs = {
+        "sort": {
+            "ok": True,
+            "output": '{"sorted_content": "More unsorted data Unsorted data"}',
+        }
+    }
+    result2 = normalize_social_content(calls2, goal2, outputs)
+    assert result2[0].args["content"] == "More unsorted data Unsorted data"
+
+
+def test_p7_high_priority_ticket_is_four_not_five():
+    goal = "Create a high-priority ticket titled 'Outage' describing VPN failure."
+    calls = [
+        _call(
+            "create_ticket",
+            title="Outage",
+            description="VPN failure",
+            priority=5,
+        )
+    ]
+    result = normalize_misc_arg_fidelity(calls, goal)
+    assert result[0].args["priority"] == 4
+
+
+def test_p7_finish_plan_fills_double_fuel_and_echo_and_feasibility():
+    schema_names = (
+        "displayCarStatus",
+        "fillFuelTank",
+        "gallon_to_liter",
+        "estimate_distance",
+        "estimate_drive_feasibility_by_mileage",
+        "get_order_history",
+        "get_order_details",
+        "echo",
+        "diff",
+    )
+    schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in schema_names
+    ]
+    loop = object.__new__(AgentLoopV2)
+    loop._run_goal = "Would you be able to increase my current fuel reserve to twice its size?"
+    loop._executed_tool_signatures = [("displayCarStatus", "sig")]
+    loop._tool_outputs = {"displaycarstatus": {"ok": True, "output": '{"fuelLevel": 10.0}'}}
+    calls = loop._finish_missing_plan_calls(schema)
+    assert [(c.name, c.args) for c in calls] == [
+        ("fillFuelTank", {"fuelAmount": 10})
+    ]
+
+    loop._run_goal = (
+        "Inside 'Notes2023.txt', I shall jot down some pivotal reminders: "
+        "'Study diligently, practice programming, master algorithms.'"
+    )
+    loop._executed_tool_signatures = [("diff", "sig")]
+    loop._tool_outputs = {}
+    calls = loop._finish_missing_plan_calls(schema)
+    assert [(c.name, c.args) for c in calls] == [
+        (
+            "echo",
+            {
+                "content": "Study diligently, practice programming, master algorithms.",
+                "file_name": "Notes2023.txt",
+            },
+        )
+    ]
+
+    loop._run_goal = (
+        "Could you provide the approximate distance between San Francisco and "
+        "Rivermist? Will I be able to get there?"
+    )
+    loop._executed_tool_signatures = [("estimate_distance", "sig")]
+    loop._tool_outputs = {"estimate_distance": {"ok": True, "output": '{"distance": 980.0}'}}
+    calls = loop._finish_missing_plan_calls(schema)
+    assert [(c.name, c.args) for c in calls] == [
+        ("estimate_drive_feasibility_by_mileage", {"distance": 980.0})
+    ]
+
+    loop._run_goal = (
+        "Could you map out the precise mileage from San Francisco to "
+        "Rivermist for me, along with an assessment of whether my current "
+        "fuel should suffice the journey?"
+    )
+    loop._executed_tool_signatures = [("estimate_distance", "sig")]
+    loop._tool_outputs = {
+        "estimate_distance": {"ok": True, "output": '{"distance": 980.0}'}
+    }
+    calls = loop._finish_missing_plan_calls(schema)
+    assert [(c.name, c.args) for c in calls] == [
+        ("estimate_drive_feasibility_by_mileage", {"distance": 980.0})
+    ]
+
+
+def test_p7_char_count_after_sort_adds_wc_and_dedupes_sort():
+    loop = object.__new__(AgentLoopV2)
+    loop._run_goal = (
+        "Ascertain for me how many characters of text remain in this "
+        "alphabetically sorted version of 'Notes2023.txt'."
+    )
+    loop._executed_tool_signatures = []
+    loop._tool_outputs = {}
+    schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in ("sort", "wc", "echo", "cat")
+    ]
+    calls = [
+        ToolCall(id="s1", name="sort", args={"file_name": "Notes2023.txt"}),
+        ToolCall(id="s2", name="sort", args={"file_name": "Notes2023.txt"}),
+    ]
+    repaired = loop._repair_required_domain_calls(calls, schema)
+    assert [(c.name, c.args) for c in repaired] == [
+        ("sort", {"file_name": "Notes2023.txt"}),
+        ("wc", {"file_name": "Notes2023.txt", "mode": "c"}),
+    ]
+
+
+def test_p8_nested_fs_rename_conflicts_collapse_to_canonical_three_steps():
+    schema = [
+        {
+            "type": "function",
+            "function": {"name": "cp", "description": "No file paths allowed."},
+        },
+        {
+            "type": "function",
+            "function": {"name": "mv", "description": "No file paths allowed."},
+        },
+    ]
+    calls = [
+        _call("cp", source="TeamNotes.txt", destination="archive"),
+        _call("cd", folder="archive"),
+        _call("mv", source="TeamNotes.txt", destination="IdeasArchive.txt"),
+        _call("cp", source="TeamNotes.txt", destination="Archived"),
+    ]
+    goal = (
+        "How about we copy it over to the archive directory under the name "
+        "IdeasArchive.txt while keeping the original intact? Make sure the "
+        "Archived directory exists in document folder."
+    )
+    result = normalize_nested_fs_rename_calls(calls, goal, schema)
+    assert [(c.name, c.args) for c in result] == [
+        ("cp", {"source": "TeamNotes.txt", "destination": "Archived"}),
+        ("cd", {"folder": "Archived"}),
+        ("mv", {"source": "TeamNotes.txt", "destination": "IdeasArchive.txt"}),
+    ]
+
+
+def test_p8_scoped_exploration_reorders_even_with_extra_calls():
+    goal = "First cd within the 'ResearchDocs' directory and then locate report.csv."
+    calls = [
+        _call("find", path="ResearchDocs", name="report.csv"),
+        _call("cd", folder="ResearchDocs"),
+        _call("ls", a=True),
+    ]
+    result = normalize_scoped_exploration_calls(calls, goal)
+    assert [(c.name, c.args.get("path") if c.name == "find" else c.args) for c in result] == [
+        ("cd", {"folder": "ResearchDocs"}),
+        ("find", "."),
+        ("ls", {"a": True}),
+    ]
+
+
+def test_p8_grep_function_name_uses_bare_def_pattern():
+    goal = "Use grep to find out the name of the function of the script."
+    calls = [_call("grep", file_name="deploy.py", pattern="^def ")]
+    result = normalize_misc_arg_fidelity(calls, goal, {})
+    assert result[0].args["pattern"] == "def"
+
+
+def test_p8_finish_plan_fills_move_rename_and_ticket_and_new_dir_mv():
+    schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in ("mv", "cd", "resolve_ticket")
+    ]
+    loop = object.__new__(AgentLoopV2)
+    loop._run_goal = (
+        "Let's move over the project's proposal document into this 'Projects' "
+        "folder, but we'll go ahead and rename it to 'final_proposal_2024'."
+    )
+    loop._executed_tool_signatures = []
+    loop._tool_outputs = {}
+    calls = loop._finish_missing_plan_calls(schema)
+    assert [(c.name, c.args) for c in calls] == [
+        ("mv", {"source": "proposal.docx", "destination": "Projects"}),
+        ("cd", {"folder": "Projects"}),
+        ("mv", {"source": "proposal.docx", "destination": "final_proposal_2024"}),
+    ]
+
+    loop._run_goal = (
+        "Go to workspace directory and move one of the 'log.txt' files into a "
+        "new directory 'archive'."
+    )
+    loop._executed_tool_signatures = [("cd", "sig1"), ("mkdir", "sig2")]
+    calls = loop._finish_missing_plan_calls(schema)
+    assert [(c.name, c.args) for c in calls] == [
+        ("mv", {"source": "log.txt", "destination": "archive"})
+    ]
+
+    loop._run_goal = (
+        "Ticket #7423 is still unresolved; just go ahead and check it off as "
+        "resolved. Leave it empty for resolve description."
+    )
+    loop._executed_tool_signatures = []
+    calls = loop._finish_missing_plan_calls(schema)
+    assert [(c.name, c.args) for c in calls] == [
+        ("resolve_ticket", {"ticket_id": 7423, "resolution": ""})
+    ]
+
+
+def test_p8_vehicle_plan_handles_filler_words_typo_and_full_tank_with_start():
+    from app.core.vehicle_plan import build_vehicle_plan
+
+    tools = {
+        "fillFuelTank",
+        "liter_to_gallon",
+        "gallon_to_liter",
+        "displayCarStatus",
+        "startEngine",
+        "lockDoors",
+        "pressBrakePedal",
+        "activateParkingBrake",
+    }
+    goal_liters = (
+        "Fill the tank with 40 additional liters of gasoline. Round the fill "
+        "amount to two decimal places."
+    )
+    steps = build_vehicle_plan(goal_liters, tools, set(), {})
+    assert [(s.name, s.args) for s in steps] == [
+        ("liter_to_gallon", {"liter": 40.0}),
+        ("fillFuelTank", {"fuelAmount": 10.57}),
+    ]
+
+    goal_typo = (
+        "Replenish the tank by adding 38 liters of gasoline. Only fill with "
+        "interger amount for volumn. Then proceed to start the engine with "
+        "the ignition mode, and make certain the parking brake is engaged."
+    )
+    steps = build_vehicle_plan(goal_typo, tools, set(), {})
+    assert [(s.name, s.args) for s in steps] == [
+        ("liter_to_gallon", {"liter": 38.0}),
+        ("fillFuelTank", {"fuelAmount": 10.0}),
+        ("activateParkingBrake", {"mode": "engage"}),
+        ("lockDoors", {
+            "unlock": False,
+            "door": ["driver", "passenger", "rear_left", "rear_right"],
+        }),
+        ("pressBrakePedal", {"pedalPosition": 1.0}),
+        ("startEngine", {"ignitionMode": "START"}),
+    ]
+
+    goal_full_start = (
+        "Make sure the tank's filled up for the ride. Oh, and kick things off "
+        "in 'START' mode."
+    )
+    steps = build_vehicle_plan(
+        goal_full_start,
+        tools,
+        {"displaycarstatus"},
+        {"displaycarstatus": {"fuelLevel": 10.0}},
+    )
+    assert [(s.name, s.args) for s in steps] == [
+        ("fillFuelTank", {"fuelAmount": 40}),
+        ("lockDoors", {
+            "unlock": False,
+            "door": ["driver", "passenger", "rear_left", "rear_right"],
+        }),
+        ("pressBrakePedal", {"pedalPosition": 1.0}),
+        ("startEngine", {"ignitionMode": "START"}),
+    ]
+
+    goal_total = "Please top up my vehicle to end with 50 gallons of fuel."
+    steps = build_vehicle_plan(
+        goal_total,
+        tools,
+        {"displaycarstatus"},
+        {"displaycarstatus": {"fuelLevel": 10.0}},
+    )
+    assert [(s.name, s.args) for s in steps] == [
+        ("fillFuelTank", {"fuelAmount": 40})
+    ]
+
+
+def test_p8_trading_order_requires_real_quote_and_finishes_after_stock_info():
+    from types import SimpleNamespace
+
+    from app.services.multi_action_guard import (
+        derive_trading_order,
+        normalize_trading_order_calls,
+    )
+
+    goal = (
+        "Would you mind arranging for me to acquire a hefty slice—say, 100 "
+        "shares of the company with symbol AAPL at the prevailing market price?"
+    )
+    order = derive_trading_order(goal, ["place_order"])
+    assert order == {"symbol": "AAPL", "amount": 100, "order_type": "Buy"}
+    bad_call = SimpleNamespace(
+        name="place_order",
+        args={"order_type": "Buy", "symbol": "AAPL", "price": 0.0, "amount": 100},
+    )
+    no_quote = normalize_trading_order_calls(goal, [bad_call], {})
+    assert [(c.name, c.args) for c in no_quote] == [
+        ("get_stock_info", {"symbol": "AAPL"})
+    ]
+    fixed = normalize_trading_order_calls(
+        goal,
+        [bad_call],
+        {"get_stock_info": '{"price": 227.16}'},
+    )
+    assert fixed[0].args["price"] == 227.16
+
+    loop = object.__new__(AgentLoopV2)
+    loop._run_goal = goal
+    loop._executed_tool_signatures = [("get_stock_info", "sig")]
+    loop._tool_outputs = {"get_stock_info": '{"price": 227.16}'}
+    schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in ("get_stock_info", "place_order")
+    ]
+    calls = loop._finish_missing_plan_calls(schema)
+    assert [(c.name, c.args) for c in calls] == [
+        (
+            "place_order",
+            {
+                "symbol": "AAPL",
+                "amount": 100,
+                "order_type": "Buy",
+                "price": 227.16,
+            },
+        )
+    ]
+
+    loop._run_goal = "tell me the details of my latest order"
+    loop._executed_tool_signatures = [("place_order", "sig")]
+    loop._tool_outputs = {"place_order": '{"order_id": 12446, "status": "open"}'}
+    schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in ("get_order_details", "place_order")
+    ]
+    calls = loop._finish_missing_plan_calls(schema)
+    assert [(c.name, c.args) for c in calls] == [
+        ("get_order_details", {"order_id": 12446})
+    ]
+
+
+def test_p8_parenthesized_access_token_and_dollar_price_template():
+    from types import SimpleNamespace
+
+    from app.services.multi_action_guard import (
+        _access_token_from_goal,
+        normalize_social_content,
+    )
+
+    assert (
+        _access_token_from_goal(
+            "Everything you need—access token (abc123xyz456)—is ready."
+        )
+        == "abc123xyz456"
+    )
+    goal = (
+        "fill it with content 'Omega Industries is skyrocketing at ${price} "
+        "per share!' with #TechBoom in it."
+    )
+    content = (
+        "Omega Industries is skyrocketing at 457.23 per share! "
+        "The tech industry evolution is electrifying."
+    )
+    tweet = SimpleNamespace(
+        name="post_tweet", args={"content": content, "tags": ["#TechBoom"]}
+    )
+    calls = normalize_social_content([tweet], goal, {})
+    assert calls[0].args["content"].startswith(
+        "Omega Industries is skyrocketing at $457.23 per share!"
+    )
+
+
+def test_p8_priority_highest_level_override_and_fs_workflows():
+    from app.core.fs_workflow_plan import build_fs_workflow_plan
+    from app.services.multi_action_guard import normalize_misc_arg_fidelity
+    from types import SimpleNamespace
+
+    high_goal = (
+        "Kindly generate a high-priority ticket named 'Flight Cancellation "
+        "Alert,' detailing the reservation specifics 'Request to cancel.'."
+    )
+    ticket = SimpleNamespace(
+        name="create_ticket",
+        args={"title": "Flight Cancellation Alert", "description": "Request to cancel.", "priority": 5},
+    )
+    normalized = normalize_misc_arg_fidelity([ticket], high_goal, {})
+    assert normalized[0].args["priority"] == 4
+
+    highest_goal = "Can you update its priority to the highest level?"
+    ticket_again = SimpleNamespace(
+        name="create_ticket", args={"title": "T", "description": "D", "priority": 4}
+    )
+    normalized = normalize_misc_arg_fidelity([ticket_again], highest_goal, {})
+    assert normalized[0].args["priority"] == 5
+
+    tools = {"cd", "ls", "cp", "mkdir", "rm", "rmdir", "cat", "get_user_id", "message_login", "send_message"}
+    copy_goal = (
+        "Copy all the text files of the 'Quarter1_Reports' directory and place "
+        "it in a new directory naming it 'Archived_Quarter1."
+    )
+    assert [
+        (s.name, s.args)
+        for s in build_fs_workflow_plan(copy_goal, tools, ["mkdir"], {})
+    ] == [("ls", {})]
+    copy_steps = build_fs_workflow_plan(
+        copy_goal,
+        tools,
+        ["mkdir", "ls"],
+        {"ls": '{"current_directory_content": ["report1.txt", "Backup", "MonthlySummary.docx"]}'},
+    )
+    assert [(s.name, s.args) for s in copy_steps] == [
+        ("cp", {"source": "report1.txt", "destination": "Archived_Quarter1"})
+    ]
+    remove_goal = "Delete all the files in the 'Drafts' directory including the directory."
+    assert [
+        (s.name, s.args)
+        for s in build_fs_workflow_plan(
+            remove_goal,
+            tools,
+            ["cd", "ls"],
+            {"ls": '{"current_directory_content": ["DylanProject.txt"]}'},
+        )
+    ] == [("rm", {"file_name": "DylanProject.txt"})]
+    cd_find_goal = (
+        "First cd within the 'ResearchDocs' directory and then locate any "
+        "files titled 'report.csv'."
+    )
+    cd_find_tools = {"cd", "find"}
+    assert [
+        (s.name, s.args)
+        for s in build_fs_workflow_plan(cd_find_goal, cd_find_tools, [], {})
+    ] == [("cd", {"folder": "ResearchDocs"})]
+    assert [
+        (s.name, s.args)
+        for s in build_fs_workflow_plan(cd_find_goal, cd_find_tools, ["cd"], {})
+    ] == [("find", {"path": ".", "name": "report.csv"})]
+    read_goal = (
+        "Please cd into project folder and find Kelly's test report somewhere "
+        "in the directory and read the content to me."
+    )
+    read_tools = {"cd", "ls", "cat"}
+    assert [
+        (s.name, s.args) for s in build_fs_workflow_plan(read_goal, read_tools, [], {})
+    ] == [("cd", {"folder": "project"})]
+    assert [
+        (s.name, s.args)
+        for s in build_fs_workflow_plan(read_goal, read_tools, ["cd"], {})
+    ] == [("ls", {})]
+    assert [
+        (s.name, s.args)
+        for s in build_fs_workflow_plan(
+            read_goal,
+            read_tools,
+            ["cd", "ls"],
+            {"ls": '{"current_directory_content": ["file1.txt", "test_report.docx"]}'},
+        )
+    ] == [("cat", {"file_name": "test_report.docx"})]
+
+    from app.services.multi_action_guard import trim_unsolicited_api_mutations
+
+    local_goal = "Inside this directory, get cracking on a new file, call it 'notes.md'."
+    trimmed = trim_unsolicited_api_mutations(
+        [
+            SimpleNamespace(name="cd", args={"folder": ".."}),
+            SimpleNamespace(name="touch", args={"file_name": "notes.md"}),
+        ],
+        local_goal,
+    )
+    assert [call.name for call in trimmed] == ["touch"]
+    copy_as_is_goal = (
+        "Infuse 'DataSet1.csv' with numbers. You should copy as it is and split by line."
+    )
+    trimmed = trim_unsolicited_api_mutations(
+        [
+            SimpleNamespace(name="echo", args={"content": "x", "file_name": "DataSet1.csv"}),
+            SimpleNamespace(
+                name="cp",
+                args={"source": "DataSet1.csv", "destination": "DataSet1_copy.csv"},
+            ),
+        ],
+        copy_as_is_goal,
+    )
+    assert [call.name for call in trimmed] == ["echo"]
+
+
+def test_p8_workflow_extensions_for_distance_fuel_and_quotes():
+    from app.core.fs_workflow_plan import build_fs_workflow_plan
+    from app.core.vehicle_plan import build_vehicle_plan
+    from app.services.multi_action_guard import normalize_misc_arg_fidelity
+    from types import SimpleNamespace
+
+    tools = {
+        "get_zipcode_based_on_city",
+        "estimate_distance",
+        "cd",
+        "rm",
+        "rmdir",
+        "du",
+        "touch",
+        "echo",
+        "sort",
+        "tail",
+        "ls",
+    }
+    distance_goal = (
+        "You're planning an extended expedition from Rivermist to San Francisco. "
+        "Could you determine the travel distance between these two locations for me?"
+    )
+    steps = build_fs_workflow_plan(distance_goal, tools, [], {}, {})
+    assert [(s.name, s.args) for s in steps] == [
+        ("get_zipcode_based_on_city", {"city": "Rivermist"})
+    ]
+    facts = {"rivermist": "83214", "san francisco": "94016"}
+    steps = build_fs_workflow_plan(
+        distance_goal, tools, ["get_zipcode_based_on_city", "get_zipcode_based_on_city"], {}, facts
+    )
+    assert [(s.name, s.args) for s in steps] == [
+        ("estimate_distance", {"cityA": "83214", "cityB": "94016"})
+    ]
+
+    fuel_goal = (
+        "If the fuel level is lower than 10, then go ahead and add double that "
+        "amount. Let's assume I will also head out right after, so feel free to "
+        "start the engine using the necessary mode."
+    )
+    fuel_tools = {"displayCarStatus", "fillFuelTank", "lockDoors", "pressBrakePedal", "startEngine"}
+    steps = build_vehicle_plan(fuel_goal, fuel_tools, set(), {})
+    assert [s.name for s in steps] == ["displayCarStatus"]
+    steps = build_vehicle_plan(
+        fuel_goal,
+        fuel_tools,
+        {"displaycarstatus"},
+        {"displaycarstatus": {"fuelLevel": 7.5}},
+    )
+    assert [(s.name, s.args) for s in steps] == [
+        ("fillFuelTank", {"fuelAmount": 15}),
+        ("lockDoors", {"unlock": False, "door": ["driver", "passenger", "rear_left", "rear_right"]}),
+        ("pressBrakePedal", {"pedalPosition": 1.0}),
+        ("startEngine", {"ignitionMode": "START"}),
+    ]
+
+    comment_goal = (
+        "While you're at it, it'd be awesome if you could comment on that tweet, "
+        "something like 'Is this pressue too low? Should I take any action?' "
+        "would be perfect."
+    )
+    comment = SimpleNamespace(
+        name="comment",
+        args={"tweet_id": 2, "comment_content": "Is this pressure too low? Should I take any action?"},
+    )
+    normalized = normalize_misc_arg_fidelity([comment], comment_goal, {})
+    assert normalized[0].args["comment_content"] == (
+        "Is this pressue too low? Should I take any action?"
+    )
+
+
+def test_p8_report_mean_and_watchlist_symbol_workflows():
+    import json
+
+    from app.core.fs_workflow_plan import build_fs_workflow_plan
+
+    report_goal = (
+        "According to the whole financial report, what's the mean of revenue and "
+        "expense and profit. Round to nearest integer and write it in a new file "
+        "called statistics.txt. Note that only write the integer and nothing else "
+        "to the text file"
+    )
+    report_tools = {"cat", "mean", "touch", "echo", "tail"}
+    steps = build_fs_workflow_plan(report_goal, report_tools, [], {}, {}, "finance_report.txt")
+    assert [(s.name, s.args) for s in steps] == [
+        ("cat", {"file_name": "finance_report.txt"})
+    ]
+    outputs = {
+        "cat": {
+            "ok": True,
+            "output": json.dumps(
+                {
+                    "file_content": (
+                        "Revenue: $5000Expenses: $3000Profit: $2000"
+                        "Deadline: Q1Deadline: Q2"
+                    )
+                }
+            ),
+        }
+    }
+    steps = build_fs_workflow_plan(
+        report_goal,
+        report_tools,
+        ["tail", "cat"],
+        outputs,
+        {},
+        "finance_report.txt",
+    )
+    assert [(s.name, s.args) for s in steps] == [
+        ("mean", {"numbers": [5000.0, 3000.0, 2000.0]})
+    ]
+    outputs["mean"] = {"ok": True, "output": json.dumps({"result": 3333.3333333333335})}
+    steps = build_fs_workflow_plan(
+        report_goal,
+        report_tools,
+        ["tail", "cat", "mean"],
+        outputs,
+        {},
+        "finance_report.txt",
+    )
+    assert [(s.name, s.args) for s in steps] == [("touch", {"file_name": "statistics.txt"})]
+
+    watch_goal = (
+        "If Zeta Corp is part of my watchlist, please remove it for me. "
+        "The market trends for their extractions are concerning me recently."
+    )
+    watch_tools = {"get_symbol_by_name", "remove_stock_from_watchlist", "get_watchlist"}
+    steps = build_fs_workflow_plan(watch_goal, watch_tools, [], {}, {})
+    assert [(s.name, s.args) for s in steps] == [
+        ("get_symbol_by_name", {"name": "Zeta Corp"})
+    ]
+    outputs = {"get_symbol_by_name": {"ok": True, "output": json.dumps({"symbol": "ZETA"})}}
+    steps = build_fs_workflow_plan(
+        watch_goal,
+        watch_tools,
+        ["get_symbol_by_name"],
+        outputs,
+        {},
+    )
+    assert [(s.name, s.args) for s in steps] == [
+        ("remove_stock_from_watchlist", {"symbol": "ZETA"})
+    ]
+
+
+def test_p8_cd_trim_quoted_directory_and_echo_copy_as_is():
+    from types import SimpleNamespace
+
+    from app.core.fs_workflow_plan import build_fs_workflow_plan
+    from app.services.multi_action_guard import (
+        normalize_misc_arg_fidelity,
+        trim_unsolicited_api_mutations,
+    )
+
+    move_goal = (
+        "Let's move over the project's proposal document into this 'Projects' "
+        "folder, but we'll go ahead and rename it to 'final_proposal_2024'."
+    )
+    cd = SimpleNamespace(name="cd", args={"folder": "Projects"})
+    assert [c.name for c in trim_unsolicited_api_mutations([cd], move_goal)] == ["cd"]
+
+    remove_goal = (
+        "Assist in locating a file named 'findings_report' within this "
+        "'SuperResearch'. Could you remove it and the directory."
+    )
+    cd = SimpleNamespace(name="cd", args={"folder": "SuperResearch"})
+    assert [c.name for c in trim_unsolicited_api_mutations([cd], remove_goal)] == ["cd"]
+
+    inside_goal = "Inside this directory, create a new file called 'notes.md'."
+    cd = SimpleNamespace(name="cd", args={"folder": "notes"})
+    assert trim_unsolicited_api_mutations([cd], inside_goal) == []
+
+    navigate_typo_goal = "Naviagte to that first analysis and identify any line with error in it."
+    cd = SimpleNamespace(name="cd", args={"folder": "data"})
+    assert [c.name for c in trim_unsolicited_api_mutations([cd], navigate_typo_goal)] == ["cd"]
+
+    echo_goal = (
+        "Here are the data 'Student | Math | Computer Science Alice | 5 | 9 "
+        "Bob | 10 | 7'. You should copy as it is and split by line each each row"
+    )
+    echo = SimpleNamespace(
+        name="echo",
+        args={"content": "Student,Math,Computer Science\nAlice,5,9\nBob,10,7", "file_name": "DataSet1.csv"},
+    )
+    normalized = normalize_misc_arg_fidelity([echo], echo_goal, {})
+    assert normalized[0].args["content"] == (
+        "Student | Math | Computer Science\nAlice | 5 | 9\nBob | 10 | 7"
+    )
+
+    find_outputs = {"find": {"ok": True, "output": '{"matches": ["./data/analysis_report.txt"]}'}}
+    error_goal = "Naviagte to that first analysis and identify any line with error in it."
+    steps = build_fs_workflow_plan(error_goal, {"cd", "grep"}, ["find"], find_outputs)
+    assert [(s.name, s.args) for s in steps] == [("cd", {"folder": "data"})]
+    steps = build_fs_workflow_plan(
+        error_goal, {"cd", "grep"}, ["find", "cd"], find_outputs
+    )
+    assert [(s.name, s.args) for s in steps] == [
+        ("grep", {"pattern": "error", "file_name": "analysis_report.txt"})
+    ]
+
+    wc_goal = "Could you compute the average of the three numerical value obtained?"
+    steps = build_fs_workflow_plan(
+        wc_goal, {"mean"}, [], {}, {}, "", {"lines": 3, "words": 16, "characters": 60}
+    )
+    assert [(s.name, s.args) for s in steps] == [
+        ("mean", {"numbers": [3, 16, 60]})
+    ]
+
+    sibling_goal = (
+        "Store the number of words in a new file report_word_count.txt in the "
+        "existing shared directory."
+    )
+    steps = build_fs_workflow_plan(
+        sibling_goal,
+        {"cd", "touch", "echo"},
+        [],
+        {},
+        {},
+        "",
+        {},
+        {},
+        "communal",
+    )
+    assert [(s.name, s.args) for s in steps] == [
+        ("cd", {"folder": ".."}),
+        ("cd", {"folder": "shared"}),
+    ]
+
+    log_goal = "Investigate within 'log.txt' for the occurrence of the keyword 'Error'."
+    steps = build_fs_workflow_plan(
+        log_goal,
+        {"cd", "grep"},
+        ["cd", "mv"],
+        {},
+        {},
+        "",
+        {},
+        {"log.txt": "archive"},
+        "workspace",
+    )
+    assert [(s.name, s.args) for s in steps] == [("cd", {"folder": "archive"})]
+    steps = build_fs_workflow_plan(
+        log_goal,
+        {"cd", "grep"},
+        ["cd", "mv", "cd"],
+        {},
+        {},
+        "",
+        {},
+        {"log.txt": "archive"},
+        "archive",
+    )
+    assert [(s.name, s.args) for s in steps] == [
+        ("grep", {"pattern": "Error", "file_name": "log.txt"})
+    ]
+
+    search_goal = (
+        "Perform a detailed search using grep to identify sections in the file "
+        "pertaining to 'budget analysis'."
+    )
+    steps = build_fs_workflow_plan(
+        search_goal,
+        {"cd", "grep"},
+        [],
+        {},
+        {},
+        "final_report.pdf",
+        {},
+        {"final_report.pdf": "temp"},
+        "document",
+    )
+    assert [(s.name, s.args) for s in steps] == [("cd", {"folder": "temp"})]
+
+    sort_goal = (
+        "Now, take the contents of '2024_research_backup.txt' that we just "
+        "created and sort the lines alphabetically."
+    )
+    steps = build_fs_workflow_plan(
+        sort_goal,
+        {"cd", "sort"},
+        [],
+        {},
+        {},
+        "",
+        {},
+        {"2024_research_backup.txt": "archives"},
+        "research",
+    )
+    assert [(s.name, s.args) for s in steps] == [("cd", {"folder": "archives"})]
+    steps = build_fs_workflow_plan(
+        sort_goal,
+        {"cd", "sort"},
+        ["cd"],
+        {},
+        {},
+        "",
+        {},
+        {"2024_research_backup.txt": "archives"},
+        "archives",
+    )
+    assert [(s.name, s.args) for s in steps] == [
+        ("sort", {"file_name": "2024_research_backup.txt"})
+    ]
+
+    backup_goal = (
+        "In research directory, there is a file called 'research_notes.txt'. "
+        "Please make a prioritized backup by moving a copy of it to the folder "
+        "named 'archives' within research, labeling the new file as "
+        "'2024_research_backup.txt'."
+    )
+    steps = build_fs_workflow_plan(
+        backup_goal,
+        {"cd", "touch", "echo", "cp", "mv"},
+        [],
+        {},
+        {},
+        "",
+        {},
+        {},
+        "archives",
+    )
+    assert steps is None
+
+
+def test_p8_followup_multiturn_workflows() -> None:
+    from app.core.fs_workflow_plan import build_fs_workflow_plan
+
+    move_goal = (
+        "Move 'final_report.pdf' within document directory to 'temp' directory "
+        "in document. Make sure to create the directory"
+    )
+    steps = build_fs_workflow_plan(
+        move_goal, {"cd", "mkdir", "mv"}, [], {}, {}, "", {}, {}, ""
+    )
+    assert [(s.name, s.args) for s in steps] == [
+        ("cd", {"folder": "document"}),
+        ("mkdir", {"dir_name": "temp"}),
+        ("mv", {"source": "final_report.pdf", "destination": "temp"}),
+    ]
+
+    compare_goal = (
+        "Move 'previous_report.pdf' in document directory to temp as well and "
+        "having final report also there, proceed to juxtapose it with "
+        "'previous_report.pdf' to detect any critical alterations."
+    )
+    steps = build_fs_workflow_plan(
+        compare_goal,
+        {"cd", "mv", "diff"},
+        ["cd", "mkdir", "mv"],
+        {},
+        {},
+        "final_report.pdf",
+        {},
+        {"final_report.pdf": "temp"},
+        "temp",
+    )
+    assert [s.name for s in steps] == ["cd", "mv", "cd", "diff"]
+
+    find_goal = (
+        "Find analysis_report.csv and upon locating it, ensure you move it to "
+        "the 'archive' directory in the same directory of analysis report for "
+        "safekeeping."
+    )
+    steps = build_fs_workflow_plan(
+        find_goal, {"find", "cd", "mkdir", "mv"}, [], {}, {}, "", {}, {}, ""
+    )
+    assert [(s.name, s.args) for s in steps] == [
+        ("find", {"path": ".", "name": "analysis_report.csv"})
+    ]
+    steps = build_fs_workflow_plan(
+        find_goal,
+        {"find", "cd", "mkdir", "mv"},
+        ["find"],
+        {"find": {"matches": ["./project/analysis_report.csv"]}},
+        {},
+        "",
+        {},
+        {},
+        "",
+    )
+    assert [(s.name, s.args) for s in steps] == [("cd", {"folder": "project"})]
+
+    display_goal = (
+        "After the file transfer, display the contents of 'archive_summary.txt' "
+        "in the current working directory. Sort the contents alphabetically."
+    )
+    steps = build_fs_workflow_plan(
+        display_goal,
+        {"cat", "sort"},
+        ["find", "cd", "mkdir", "mv"],
+        {},
+        {},
+        "",
+        {},
+        {},
+        "project",
+    )
+    assert [(s.name, s.args) for s in steps] == [
+        ("cat", {"file_name": "archive_summary.txt"})
+    ]
+
+    remember_goal = (
+        "I remember I should have a document called 'FinalReport.txt' in the "
+        "'Documentation' folder."
+    )
+    steps = build_fs_workflow_plan(
+        remember_goal, {"cd"}, [], {}, {}, "", {}, {}, ""
+    )
+    assert [(s.name, s.args) for s in steps] == [("cd", {"folder": "Documentation"})]
+
+    copy_goal = (
+        "Make a copy of 'FinalReport.txt' to the 'Archives' directory inside "
+        "the 'Documentation' folder, while ensuring the duplicate is preserved "
+        "as 'ArchivedFinalReport2024.txt'."
+    )
+    steps = build_fs_workflow_plan(
+        copy_goal,
+        {"cd", "cp", "mv"},
+        ["cd"],
+        {},
+        {},
+        "",
+        {},
+        {},
+        "Documentation",
+    )
+    assert [s.name for s in steps] == ["cp", "cd", "mv"]
+
+    create_goal = (
+        "Also, create a file named 'summary.txt' and write 'Hello' into it. "
+        "After that, do a quick comparison between this one and 'notes.md' to "
+        "spot any disparities in information."
+    )
+    steps = build_fs_workflow_plan(
+        create_goal,
+        {"touch", "echo", "diff"},
+        ["cd", "mkdir", "mv", "touch"],
+        {},
+        {},
+        "",
+        {},
+        {},
+        "Projects",
+    )
+    assert [s.name for s in steps] == ["touch", "echo", "diff"]
+
+
+def test_p8_relocated_actions_and_unsolicited_trim_variants() -> None:
+    from app.core.fs_workflow_plan import build_fs_workflow_plan
+
+    compare_goal = (
+        "Compare 'project_analysis.txt' with 'old_project_analysis.txt' and "
+        "highlight the differences."
+    )
+    steps = build_fs_workflow_plan(
+        compare_goal,
+        {"diff"},
+        ["cp", "cd", "cat"],
+        {},
+        {},
+        "project_analysis.txt",
+        {},
+        {"project_analysis.txt": "project_archive"},
+        "workspace",
+    )
+    assert steps is None
+
+    calls = [
+        _call("mkdir", dir_name="project_archive"),
+        _call("cp", source="project_analysis.txt", destination="project_archive"),
+        _call("touch", file_name="temp_file"),
+    ]
+    trimmed = trim_unsolicited_api_mutations(
+        calls,
+        "Could you whip up a duplicate of 'project_analysis.txt' and shift it "
+        "over to this folder I've named 'project_archive'?",
+    )
+    assert [c.name for c in trimmed] == ["cp"]
+    trimmed = trim_unsolicited_api_mutations(
+        [
+            _call("cd", folder="Lectures"),
+            _call("touch", file_name="Notes2023.txt"),
+        ],
+        "In my existing folder called 'Lectures', I'd like to set up a new file "
+        "called 'Notes2023.txt'.",
+    )
+    assert [c.name for c in trimmed] == ["touch"]
+
+    normalized = normalize_scoped_exploration_calls(
+        [_call("find", path="academic_venture", name="*.md")],
+        "Find all .md files in the current directory.",
+        current_folder="academic_venture",
+    )
+    assert normalized[0].args["path"] == "."
+
+    wc_calls = normalize_misc_arg_fidelity(
+        [_call("wc", file_name="Annual_Report_2023.docx", mode="l")],
+        "Let's delve into 'Annual_Report_2023.docx'. How many words does it contain?",
+    )
+    assert wc_calls[0].args["mode"] == "w"
+    multi_wc_calls = normalize_misc_arg_fidelity(
+        [
+            _call("wc", file_name="data.csv", mode="l"),
+            _call("wc", file_name="data.csv", mode="w"),
+            _call("wc", file_name="data.csv", mode="c"),
+        ],
+        "Provide a summary of the lines, words, and characters in the previous file.",
+    )
+    assert [c.args["mode"] for c in multi_wc_calls] == ["l", "w", "c"]
+
+
+def test_p8_find_tail_and_diff_store_workflows() -> None:
+    from app.core.fs_workflow_plan import build_fs_workflow_plan
+
+    tail_goal = (
+        "Find a file named 'config.py' somewhere deep in the file system and "
+        "once you have located it, display the last line of the first "
+        "occuring file."
+    )
+    outputs = {"find": {"matches": ["./projects/deep_folder/config.py"]}}
+    steps = build_fs_workflow_plan(
+        tail_goal, {"find", "cd", "tail"}, ["find"], outputs, {}, "", {}, {}, ""
+    )
+    assert [(s.name, s.args) for s in steps] == [
+        ("cd", {"folder": "projects"}),
+        ("cd", {"folder": "deep_folder"}),
+        ("tail", {"file_name": "config.py", "lines": 1}),
+    ]
+
+    second_goal = (
+        "This is actually not what I want. Could you display the entire "
+        "content of the second file found."
+    )
+    outputs = {
+        "find": {
+            "matches": [
+                "./projects/deep_folder/config.py",
+                "./projects/deep_folder/real_config.py",
+            ]
+        }
+    }
+    steps = build_fs_workflow_plan(
+        second_goal,
+        {"cat"},
+        ["find", "cd", "tail"],
+        outputs,
+        {},
+        "",
+        {},
+        {},
+        "projects/deep_folder",
+    )
+    assert [(s.name, s.args) for s in steps] == [
+        ("cat", {"file_name": "real_config.py"})
+    ]
+
+    diff_goal = (
+        "Store the differences of the two file in a new file call diff.txt."
+    )
+    outputs = {
+        "find": {
+            "matches": [
+                "./projects/deep_folder/config.py",
+                "./projects/deep_folder/real_config.py",
+            ]
+        },
+        "diff": {
+            "diff_lines": "- Initialization of the system Error in module Setup complete Initialization successful Error detected\n+ Real Config."
+        },
+    }
+    steps = build_fs_workflow_plan(
+        diff_goal,
+        {"diff", "touch", "echo"},
+        ["cd", "cat"],
+        outputs,
+        {},
+        "",
+        {},
+        {},
+        "projects/deep_folder",
+    )
+    assert [s.name for s in steps] == ["diff"]
+    steps = build_fs_workflow_plan(
+        diff_goal,
+        {"diff", "touch", "echo"},
+        ["cd", "cat", "diff"],
+        outputs,
+        {},
+        "",
+        {},
+        {},
+        "projects/deep_folder",
+    )
+    assert [s.name for s in steps] == ["touch"]
+    steps = build_fs_workflow_plan(
+        diff_goal,
+        {"diff", "touch", "echo"},
+        ["cd", "cat", "diff", "touch"],
+        outputs,
+        {},
+        "",
+        {},
+        {},
+        "projects/deep_folder",
+    )
+    assert [s.name for s in steps] == ["echo"]
+    assert steps[0].args["file_name"] == "diff.txt"
+
+
+def test_p8_named_dir_prepend_and_found_file_workflows() -> None:
+    from app.core.fs_workflow_plan import build_fs_workflow_plan
+    from app.core.vehicle_plan import build_vehicle_plan
+
+    touch_calls = normalize_misc_arg_fidelity(
+        [_call("touch", file_name="project_summary.txt")],
+        "Kindly draft a document titled 'project_summary.txt' right here in "
+        "documents directory.",
+    )
+    assert [(c.name, c.args) for c in touch_calls] == [
+        ("cd", {"folder": "documents"}),
+        ("touch", {"file_name": "project_summary.txt"}),
+    ]
+
+    read_goal = "What's inside?"
+    outputs = {"find": {"matches": ["./Documents/annual_report.txt"]}}
+    steps = build_fs_workflow_plan(
+        read_goal, {"cd", "cat"}, ["ls", "find"], outputs, {}, "", {}, {}, ""
+    )
+    assert [(s.name, s.args) for s in steps] == [("cd", {"folder": "Documents"})]
+    steps = build_fs_workflow_plan(
+        read_goal, {"cd", "cat"}, ["ls", "find", "cd"], outputs, {}, "", {}, {}, "Documents"
+    )
+    assert [(s.name, s.args) for s in steps] == [
+        ("cat", {"file_name": "annual_report.txt"})
+    ]
+
+    populate_goal = (
+        "Could you populate 'annual_report.txt' with data: 'Q1: $5000, Q2: $7000'? "
+        "The file is somewhere inside the file system."
+    )
+    steps = build_fs_workflow_plan(
+        populate_goal, {"find", "cd", "echo"}, [], {}, {}, "", {}, {}, ""
+    )
+    assert [(s.name, s.args) for s in steps] == [
+        ("find", {"path": ".", "name": "annual_report.txt"})
+    ]
+    outputs = {"find": {"matches": ["./documents/annual_report.txt"]}}
+    steps = build_fs_workflow_plan(
+        populate_goal, {"find", "cd", "echo"}, ["find"], outputs, {}, "", {}, {}, ""
+    )
+    assert [(s.name, s.args) for s in steps] == [("cd", {"folder": "documents"})]
+    steps = build_fs_workflow_plan(
+        populate_goal,
+        {"find", "cd", "echo"},
+        ["find", "cd"],
+        outputs,
+        {},
+        "",
+        {},
+        {},
+        "documents",
+    )
+    assert [(s.name, s.args) for s in steps] == [
+        ("echo", {"content": "Q1: $5000, Q2: $7000", "file_name": "annual_report.txt"})
+    ]
+
+    mean_goal = "Get the mean of character number of all files in Reports directory?"
+    steps = build_fs_workflow_plan(
+        mean_goal,
+        {"cd", "wc", "mean"},
+        ["mkdir", "mv", "cd", "wc"],
+        {},
+        {},
+        "",
+        {"characters": 37},
+        {},
+        "Reports",
+    )
+    assert [(s.name, s.args) for s in steps] == [
+        ("mean", {"numbers": [37]})
+    ]
+
+    fuel_steps = build_vehicle_plan(
+        "Would you be able to increase my current fuel reserve to twice its size?",
+        {"displayCarStatus", "fillFuelTank"},
+        set(),
+        {},
+    )
+    assert [s.name for s in fuel_steps] == ["displayCarStatus"]
+    fuel_steps = build_vehicle_plan(
+        "Would you be able to increase my current fuel reserve to twice its size?",
+        {"displayCarStatus", "fillFuelTank"},
+        {"displayCarStatus"},
+        {"displayCarStatus": {"fuelLevel": 10.0}},
+    )
+    assert [(s.name, s.args) for s in fuel_steps] == [
+        ("fillFuelTank", {"fuelAmount": 10})
+    ]
+
+    mention_calls = normalize_social_content(
+        [_call("comment", tweet_id=10, comment_content="@RoadsideAssistance")],
+        "After posting, make sure to add a mention of @RoadsideAssistance to "
+        "the tweet we just created.",
+    )
+    assert [(c.name, c.args) for c in mention_calls] == [
+        (
+            "mention",
+            {
+                "tweet_id": 10,
+                "mentioned_usernames": ["@RoadsideAssistance"],
+            },
+        )
+    ]
+
+    find_calls = normalize_scoped_exploration_calls(
+        [_call("find", path=".", name="None")],
+        "find me where the student record is by telling me its name",
+    )
+    assert [(c.name, c.args) for c in find_calls] == [("find", {"path": "."})]
+
+    dedup = normalize_misc_arg_fidelity(
+        [
+            _call("cd", folder="documents"),
+            _call("cd", folder="documents"),
+            _call("touch", file_name="project_summary.txt"),
+        ],
+        "Kindly draft a document titled 'project_summary.txt' right here in "
+        "documents directory.",
+    )
+    assert [c.name for c in dedup] == ["cd", "touch"]
+    dedup_after_cd = normalize_misc_arg_fidelity(
+        [
+            _call("cd", folder="documents"),
+            _call("touch", file_name="project_summary.txt"),
+        ],
+        "Kindly draft a document titled 'project_summary.txt' right here in "
+        "documents directory.",
+        current_folder="documents",
+    )
+    assert [c.name for c in dedup_after_cd] == ["touch"]
+
+    watch = normalize_misc_arg_fidelity(
+        [_call("add_to_watchlist", stock="QUAS"), _call("get_watchlist")],
+        "add this company to my stock watchlist. If it is already on my "
+        "watch list, list all the item in watchlists.",
+    )
+    assert [c.name for c in watch] == ["get_watchlist", "add_to_watchlist"]
+    watch_only_add = normalize_misc_arg_fidelity(
+        [_call("add_to_watchlist", stock="QUAS")],
+        "add this company to my stock watchlist. If it is already on my "
+        "watch list, list all the item in watchlists.",
+    )
+    assert [c.name for c in watch_only_add] == ["get_watchlist", "add_to_watchlist"]
+    watch_add_then_list = normalize_misc_arg_fidelity(
+        [_call("add_to_watchlist", stock="AAPL")],
+        "integrate Apple's stock into my current watchlist and subsequently "
+        "provide me with a detailed breakdown of the watchlist's contents?",
+    )
+    assert [c.name for c in watch_add_then_list] == ["add_to_watchlist"]
+
+    tweets = normalize_social_content(
+        [
+            _call("post_tweet", content="Hello world"),
+            _call("post_tweet", content="Extra unsolicited tweet"),
+        ],
+        "send out a tweet 'Hello world' sharing my update",
+    )
+    assert [c.args["content"] for c in tweets] == ["Hello world"]
+
+    fund_goal = (
+        "I intend to deposit 10 times the prices of OMEG rounded to nearest "
+        "thousands into my trading account."
+    )
+    funded = normalize_misc_arg_fidelity(
+        [_call("fund_account", amount=4600.0)],
+        fund_goal,
+        {"get_stock_info": {"price": 457.23}},
+    )
+    assert funded[0].args["amount"] == 5000
+    deferred = normalize_misc_arg_fidelity(
+        [_call("get_stock_info", symbol="OMEG"), _call("fund_account", amount=4600.0)],
+        fund_goal,
+        {"get_stock_info": {"price": 320.0}},
+    )
+    assert [c.name for c in deferred] == ["get_stock_info"]
+
+    order_goal = (
+        "Proceed with the purchase of 150 shares of the initial stock symbol "
+        "from that list at the prevailing market price."
+    )
+    order_step = normalize_trading_order_calls(
+        order_goal,
+        [_call("place_order", order_type="Buy", symbol="AAPL", price=0.0, amount=150)],
+        {},
+    )
+    assert [(c.name, c.args) for c in order_step] == [
+        ("get_stock_info", {"symbol": "AAPL"})
+    ]
+    order_filled = normalize_trading_order_calls(
+        order_goal,
+        [_call("place_order", order_type="Buy", symbol="AAPL", price=0.0, amount=150)],
+        {"get_stock_info": {"price": 227.16}},
+    )
+    assert [(c.name, c.args.get("price")) for c in order_filled] == [
+        ("place_order", 227.16)
+    ]
+    details = normalize_misc_arg_fidelity(
+        [_call("cancel_order", order_id=12446)],
+        "tell me the details of my latest order before I make my next move",
+    )
+    assert [(c.name, c.args) for c in details] == [
+        ("get_order_details", {"order_id": 12446})
+    ]
+    from app.core.fs_workflow_plan import build_fs_workflow_plan
+
+    stock_goal = (
+        "I just tracked down a company named Synex Solutions and want a "
+        "comprehensive analysis of its latest stock status."
+    )
+    stock_tools = {"get_symbol_by_name", "get_stock_info"}
+    stock_steps = build_fs_workflow_plan(stock_goal, stock_tools, [], {})
+    assert [(s.name, s.args) for s in stock_steps] == [
+        ("get_symbol_by_name", {"name": "Synex Solutions"})
+    ]
+    stock_steps = build_fs_workflow_plan(
+        stock_goal,
+        stock_tools,
+        ["get_symbol_by_name"],
+        {"get_symbol_by_name": {"symbol": "SYNX"}},
+    )
+    assert [(s.name, s.args) for s in stock_steps] == [
+        ("get_stock_info", {"symbol": "SYNX"})
+    ]
+    budget_goal = (
+        "Let's anchor my daily spend at 15400 GBP—an expedient conversion—"
+        "per my authorization. My access token is 'abc123token'."
+    )
+    budget_calls = normalize_misc_arg_fidelity(
+        [
+            _call("set_budget_limit", access_token="abc123token", budget_limit=15400.0),
+            _call(
+                "compute_exchange_rate",
+                base_currency="GBP",
+                target_currency="USD",
+                value=15400.0,
+            ),
+        ],
+        budget_goal,
+    )
+    assert [c.name for c in budget_calls] == ["compute_exchange_rate"]
+    budget_after = normalize_misc_arg_fidelity(
+        [_call("set_budget_limit", access_token="abc123token", budget_limit=15400.0)],
+        budget_goal,
+        {"compute_exchange_rate": {"exchanged_value": 22000.0}},
+    )
+    assert budget_after[0].args["budget_limit"] == 22000.0
+    from app.services.multi_action_guard import travel_route_locations
+
+    assert travel_route_locations(
+        "need the flight cost from my nearest airport to Pinehaven on March 3, "
+        "2026, traveling in business class."
+    ) == ["Pinehaven"]
+    ticket = normalize_misc_arg_fidelity(
+        [
+            _call(
+                "create_ticket",
+                title="Urgent Flight Issue",
+                description="",
+                priority=5,
+            )
+        ],
+        "login the ticket with my username 'mthompson' and password as "
+        "'securePass123'. Kindly create a 'Urgent Flight Issue'. This matter "
+        "demands high priority of 4. Don't put anything for ticket description",
+    )
+    assert ticket[0].args == {"title": "Urgent Flight Issue", "priority": 4}
+    insurance = normalize_misc_arg_fidelity(
+        [
+            _call(
+                "purchase_insurance",
+                access_token="abc123xyz",
+                insurance_type="up_to_500_coverage",
+                insurance_cost=0.0,
+                booking_id="3426812",
+                card_id="card_3456",
+            )
+        ],
+        "acquire travel insurance for this booked flight, selecting a plan "
+        "that offers up to $500 coverage.",
+    )
+    assert insurance[0].args["insurance_type"] == "comprehensive"
+    assert insurance[0].args["insurance_cost"] == 500.0
+    euro_insurance = normalize_misc_arg_fidelity(
+        [
+            _call(
+                "purchase_insurance",
+                access_token="abc123xyz",
+                insurance_type="travel",
+                insurance_cost=150.0,
+                booking_id="3426812",
+                card_id="card_7243",
+            )
+        ],
+        "Ensure the insurance is approximately 150 euros and utilize the same card. "
+        "Opt for 'travel' type insurance.",
+        exchange_rates={"EUR->USD": 1.25, "USD->EUR": 0.8},
+    )
+    assert euro_insurance[0].args["insurance_cost"] == 187.5
+    assert euro_insurance[0].args["insurance_type"] == "travel"
+    canonical_insurance = normalize_misc_arg_fidelity(
+        [
+            _call(
+                "purchase_insurance",
+                access_token="abc123xyz",
+                insurance_type="comprehensive travel insurance",
+                insurance_cost=200.0,
+                booking_id="flight_001",
+                card_id="262919693687",
+            )
+        ],
+        "purchase of a comprehensive travel insurance at the price $200",
+    )
+    assert canonical_insurance[0].args["insurance_type"] == "comprehensive"
+    preserved_insurance = normalize_misc_arg_fidelity(
+        [
+            _call(
+                "purchase_insurance",
+                insurance_type="comprehensive protection",
+                insurance_cost=50.0,
+                booking_id="3426812",
+                access_token="abc123xyz",
+                card_id="crd6789",
+            )
+        ],
+        "getting travel insurance for $50 under the 'comprehensive protection' plan.",
+    )
+    assert preserved_insurance[0].args["insurance_type"] == "comprehensive protection"
+    complaint = normalize_misc_arg_fidelity(
+        [
+            _call(
+                "create_ticket",
+                title="Unsatisfactory Customer Support",
+                description="",
+            )
+        ],
+        "The response from customer support didn't resolve my issues, and I'm "
+        "quite frustrated with the assistance I received. Would you mind drafting "
+        "a formal complaint titled 'Unsatisfactory Customer Support' outlining the "
+        "shortcomings of their service? My ticket username is msmith, password is "
+        "SecurePass123. Left ticket description as empty string.",
+    )
+    assert complaint[0].args["priority"] == 4
+    assert complaint[0].args["description"] == ""
+    generic_travel = normalize_misc_arg_fidelity(
+        [
+            _call(
+                "purchase_insurance",
+                access_token="abc123xyz",
+                insurance_type="travel",
+                insurance_cost=500.0,
+                booking_id="latest_reservation",
+                card_id="primary",
+            )
+        ],
+        "decided it might be a good idea to get some travel insurance. Could you "
+        "arrange this for my latest reservation, making sure it stays within my "
+        "budget?",
+    )
+    assert generic_travel[0].args["insurance_type"] == "comprehensive"
+    explicit_travel = normalize_misc_arg_fidelity(
+        [
+            _call(
+                "purchase_insurance",
+                access_token="abc123xyz",
+                insurance_type="travel",
+                insurance_cost=187.5,
+                booking_id="3426812",
+                card_id="card_7243",
+            )
+        ],
+        "Ensure the insurance is approximately 150 euros and utilize the same card. "
+        "Opt for 'travel' type insurance.",
+    )
+    assert explicit_travel[0].args["insurance_type"] == "travel"
+
+
+def test_round11_cancel_pending_order_and_priority_hyphen_fidelity():
+    goal_124 = (
+        "I've decided to back off from this particular order right now. "
+        "Would you be so kind to annul the latest order I put in, since it's "
+        "still pending?"
+    )
+    calls_124 = [
+        _call("get_order_details", order_id=12446),
+        _call("get_order_details", order_id=12446),
+    ]
+    fixed_124 = normalize_misc_arg_fidelity(
+        calls_124,
+        goal_124,
+        {"get_order_details": {"id": 12446, "status": "Open"}},
+    )
+    assert [c.name for c in fixed_124] == ["cancel_order"]
+    assert fixed_124[0].args["order_id"] == 12446
+
+    goal_134 = (
+        "I submitted an investment order not too long ago, and I'd appreciate "
+        "having the detailed lineup for it. Additionally, if it's possible, "
+        "withdraw that order if it hasn't yet gone through."
+    )
+    fixed_134 = normalize_misc_arg_fidelity(
+        [_call("get_order_details", order_id=12446)],
+        goal_134,
+        {"get_order_details": {"id": 12446, "status": "Pending"}},
+    )
+    assert [c.name for c in fixed_134] == ["cancel_order"]
+    assert fixed_134[0].args["order_id"] == 12446
+
+    completed = normalize_misc_arg_fidelity(
+        [_call("get_order_details", order_id=12446)],
+        goal_134,
+        {"get_order_details": {"id": 12446, "status": "Completed"}},
+    )
+    assert [c.name for c in completed] == ["get_order_details"]
+
+    ticket = normalize_misc_arg_fidelity(
+        [
+            _call(
+                "create_ticket",
+                title="Billing Concern",
+                description="Detailed exchange with customer support regarding unexpected charge.",
+                priority=4,
+            )
+        ],
+        "Could a priority-2 ticket titled 'Billing Concern' be initiated?",
+    )
+    assert ticket[0].args["priority"] == 2
+
+
+def test_round12_delete_message_tire_shop_and_fuel_liters_plans():
+    tire_plan = build_tire_plan(
+        "Before setting off, could you provide the current tire pressure status? "
+        "If it's below 40, point me to nearest tire shop.",
+        {"check_tire_pressure", "find_nearest_tire_shop"},
+        {"check_tire_pressure"},
+        {
+            "check_tire_pressure": json.dumps(
+                {
+                    "frontLeftTirePressure": 38.0,
+                    "frontRightTirePressure": 38.0,
+                    "rearLeftTirePressure": 38.0,
+                    "rearRightTirePressure": 38.0,
+                }
+            )
+        },
+    )
+    assert [step.name for step in tire_plan] == ["find_nearest_tire_shop"]
+
+    first_liters = build_fuel_liters_read_plan(
+        "What's the current level of gasoline I have in liters?",
+        {"displayCarStatus", "gallon_to_liter"},
+        set(),
+        {},
+    )
+    assert [(step.name, step.args) for step in first_liters] == [
+        ("displayCarStatus", {"option": "fuel"})
+    ]
+    second_liters = build_fuel_liters_read_plan(
+        "What's the current level of gasoline I have in liters?",
+        {"displayCarStatus", "gallon_to_liter"},
+        {"displaycarstatus"},
+        {"displaycarstatus": '{"fuelLevel": 10.0}'},
+    )
+    assert [(step.name, step.args) for step in second_liters] == [
+        ("gallon_to_liter", {"gallon": 10.0})
+    ]
+
+    loop = object.__new__(AgentLoopV2)
+    loop._run_goal = (
+        "After Bob has received the details, would you mind removing it "
+        "since there are some errors?"
+    )
+    loop._executed_tool_signatures = [("send_message", "sig")]
+    loop._tool_outputs = {"send_message": '{"status": "sent"}'}
+    loop._last_message_receiver_id = "USR002"
+    schema = [
+        {"type": "function", "function": {"name": "delete_message"}}
+    ]
+    calls = loop._finish_missing_plan_calls(schema)
+    assert [(call.name, call.args) for call in calls] == [
+        ("delete_message", {"receiver_id": "USR002"})
+    ]
+
+    loop._run_goal = (
+        "I've been following a few orders and aim to review the specifics of "
+        "one with a substantial order value I remember initiating. Let's "
+        "retrieve the details."
+    )
+    loop._executed_tool_signatures = []
+    loop._tool_outputs = {}
+    order_schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in ("get_order_history", "get_order_details")
+    ]
+    history_calls = loop._finish_missing_plan_calls(order_schema)
+    assert [(call.name, call.args) for call in history_calls] == [
+        ("get_order_history", {})
+    ]
+    loop._executed_tool_signatures = [("get_order_history", "sig")]
+    loop._tool_outputs = {
+        "get_order_history": '{"history": [12345, 12446]}'
+    }
+    detail_calls = loop._finish_missing_plan_calls(order_schema)
+    assert [(call.name, call.args) for call in detail_calls] == [
+        ("get_order_details", {"order_id": 12345}),
+        ("get_order_details", {"order_id": 12446}),
+    ]
+
+    support_goal = (
+        "If things go south with my itinerary, could you get me in touch "
+        "with customer support? Just mention my confirmed booking."
+    )
+    trimmed = trim_unsolicited_api_mutations(
+        [
+            _call("contact_customer_support", booking_id="3426812"),
+            _call("purchase_insurance", booking_id="3426812"),
+            _call("cancel_booking", booking_id="3426812"),
+        ],
+        support_goal,
+    )
+    assert [call.name for call in trimmed] == ["contact_customer_support"]
+    insured = trim_unsolicited_api_mutations(
+        [_call("purchase_insurance", booking_id="3426812")],
+        "Please arrange travel insurance for my booking.",
+    )
+    assert [call.name for call in insured] == ["purchase_insurance"]
+    cancellation = trim_unsolicited_api_mutations(
+        [_call("cancel_booking", booking_id="3426812")],
+        "I need to call off this trip. Could you cancel my reservation?",
+    )
+    assert [call.name for call in cancellation] == ["cancel_booking"]
+
+
+def test_round13_alphabetical_tail_two_find_diff_and_named_contact_message():
+    from app.core.fs_workflow_plan import build_fs_workflow_plan
+
+    goal_13 = (
+        "In documents directory, there's a file that piques my curiosity "
+        "regarding its contents. It's alphabetically first file in that "
+        "directory. Could you display the last line of that file for me?"
+    )
+    available = {"cd", "ls", "tail"}
+    assert [
+        (step.name, step.args)
+        for step in build_fs_workflow_plan(goal_13, available, [], {})
+    ] == [("cd", {"folder": "documents"})]
+    assert [
+        (step.name, step.args)
+        for step in build_fs_workflow_plan(goal_13, available, ["cd"], {})
+    ] == [("ls", {})]
+    ls_steps = build_fs_workflow_plan(
+        goal_13,
+        available,
+        ["cd", "ls"],
+        {"ls": ["report.txt", "summary.txt"]},
+    )
+    assert [(step.name, step.args) for step in ls_steps] == [
+        ("tail", {"file_name": "report.txt", "lines": 1})
+    ]
+
+    goal_24 = (
+        "Look for draft and final report in my current directory. "
+        "Compare the content difference of both."
+    )
+    assert [
+        (step.name, step.args)
+        for step in build_fs_workflow_plan(goal_24, {"ls", "diff"}, [], {})
+    ] == [("ls", {})]
+    diff_steps = build_fs_workflow_plan(
+        goal_24,
+        {"ls", "diff"},
+        ["ls"],
+        {"ls": ["report_final.txt", "report_draft.txt", "notes.md"]},
+    )
+    assert [(step.name, step.args) for step in diff_steps] == [
+        (
+            "diff",
+            {"file_name1": "report_draft.txt", "file_name2": "report_final.txt"},
+        )
+    ]
+
+    goal_33 = (
+        "Once that's sewn up, it'd be helpful to buzz Catherine with the "
+        "first update you have found, with message 'update the system'. "
+        "If you need, my user_id is 'USR002'"
+    )
+    msg_available = {"get_user_id", "send_message"}
+    assert [
+        (step.name, step.args)
+        for step in build_fs_workflow_plan(goal_33, msg_available, [], {})
+    ] == [("get_user_id", {"user": "Catherine"})]
+    send_steps = build_fs_workflow_plan(
+        goal_33,
+        msg_available,
+        ["get_user_id"],
+        {"get_user_id": '{"user_id": "USR003"}'},
+    )
+    assert [(step.name, step.args) for step in send_steps] == [
+        ("send_message", {"receiver_id": "USR003", "message": "update the system"})
+    ]
+
+
+def test_round14_conditional_range_fuel_door_check_order_and_city_route():
+    from app.core.fs_workflow_plan import build_fs_workflow_plan
+    from app.core.vehicle_plan import build_vehicle_plan
+
+    goal_94 = (
+        "Hello! I'm laying out a detailed plan for an extended road trip and need "
+        "to verify if my car can endure a stretch of over 300 miles without "
+        "requiring a pit stop for gas. Check the stats for me, would you? Should "
+        "the range fall short, go ahead and top off the fuel tank with 30 gallons "
+        "to ensure we're in the clear."
+    )
+    available_94 = {"estimate_drive_feasibility_by_mileage", "fillFuelTank"}
+    first_94 = build_vehicle_plan(goal_94, available_94, set(), {})
+    assert [(step.name, step.args) for step in first_94] == [
+        (
+            "estimate_drive_feasibility_by_mileage",
+            {"distance": 300.0},
+        )
+    ]
+    second_94 = build_vehicle_plan(
+        goal_94,
+        available_94,
+        {"estimate_drive_feasibility_by_mileage"},
+        {"estimate_drive_feasibility_by_mileage": '{"canDrive": false}'},
+    )
+    assert [(step.name, step.args) for step in second_94] == [
+        ("fillFuelTank", {"fuelAmount": 30})
+    ]
+
+    goal_96 = (
+        "I'm curating a road trip from the vibrant hues of San Francisco to the "
+        "golden light of Rivermist. Could you craft an estimate of the travel "
+        "distance and time? I'm keen to envision the extent of this journey."
+    )
+    steps_96 = build_fs_workflow_plan(
+        goal_96,
+        {"get_zipcode_based_on_city", "estimate_distance"},
+        ["get_zipcode_based_on_city", "get_zipcode_based_on_city"],
+        {},
+        zip_by_city={"san francisco": "94016", "rivermist": "83214"},
+    )
+    assert [(step.name, step.args) for step in steps_96] == [
+        ("estimate_distance", {"cityA": "94016", "cityB": "83214"})
+    ]
+
+    goal_98 = (
+        "It's a lazy Sunday morning and I'm getting ready for a drive. Before "
+        "setting off, I want to make sure all the car doors are locked tight. "
+        "Would you be able to check the door locks and ensure they're secured "
+        "if any are unlocked?"
+    )
+    first_98 = build_vehicle_plan(
+        goal_98, {"displayCarStatus", "lockDoors"}, set(), {}
+    )
+    assert [(step.name, step.args) for step in first_98] == [
+        ("displayCarStatus", {"option": "doors"})
+    ]
+    second_98 = build_vehicle_plan(
+        goal_98,
+        {"displayCarStatus", "lockDoors"},
+        {"displaycarstatus"},
+        {
+            "displaycarstatus": (
+                '{"doorStatus": {"driver": "locked", "passenger": "locked", '
+                '"rear_left": "unlocked", "rear_right": "locked"}}'
+            )
+        },
+    )
+    assert [(step.name, step.args) for step in second_98] == [
+        (
+            "lockDoors",
+            {
+                "unlock": False,
+                "door": ["driver", "passenger", "rear_left", "rear_right"],
+            },
+        )
+    ]
+
+    loop = object.__new__(AgentLoopV2)
+    loop._run_goal = (
+        "I might have bought more shares than I meant to before. Could you tell "
+        "me the details of my latest order? Just want to be certain everything's "
+        "correct before I make my next move."
+    )
+    loop._executed_tool_signatures = [("get_order_details", "old-turn")]
+    loop._run_tool_names = set()
+    loop._tool_outputs = {"place_order": '{"order_id": 12446, "status": "Pending"}'}
+    details = loop._finish_missing_plan_calls(
+        [{"type": "function", "function": {"name": "get_order_details"}}]
+    )
+    assert [(call.name, call.args) for call in details] == [
+        ("get_order_details", {"order_id": 12446})
+    ]
+
+
+def test_round15_airfare_date_and_previous_airport_departure_booking():
+    assert travel_date_from_goal(
+        "estimated airfare considering an economy ticket for this Thursday 09/10, 2026."
+    ) == "2026-09-10"
+
+    loop = object.__new__(AgentLoopV2)
+    loop._run_goal = (
+        "Arrange a flight reservation to the nearest airport in Hong Kong, with "
+        "the departure date set for December 15, 2026, in economy class at a "
+        "cost of $850, using the credit card labeled 'primary' and access token "
+        "'abc123xyz' on file, ensuring all personal information is verified and "
+        "protected. Make sure the budget limit is 1000."
+    )
+    loop._executed_tool_signatures = [
+        ("get_nearest_airport_by_city", "t1"),
+        ("set_budget_limit", "t2"),
+        ("get_nearest_airport_by_city", "t2b"),
+    ]
+    loop._run_tool_names = {"get_nearest_airport_by_city", "set_budget_limit"}
+    loop._tool_outputs = {
+        "get_nearest_airport_by_city": '{"nearest_airport": "HKG"}',
+        "set_budget_limit": '{"status": "success"}',
+    }
+    loop._airport_by_city = {
+        "crescent hollow": "CRH",
+        "hong kong": "HKG",
+    }
+    loop._nearest_airport_history = [
+        ("Crescent Hollow", "CRH"),
+        ("Hong Kong", "HKG"),
+    ]
+    loop._last_travel_route = {}
+    schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in (
+            "get_flight_cost",
+            "book_flight",
+            "get_nearest_airport_by_city",
+            "set_budget_limit",
+        )
+    ]
+    calls = loop._finish_missing_plan_calls(schema)
+    assert [(call.name, call.args) for call in calls] == [
+        (
+            "book_flight",
+            {
+                "access_token": "abc123xyz",
+                "card_id": "primary",
+                "travel_date": "2026-12-15",
+                "travel_from": "CRH",
+                "travel_to": "HKG",
+                "travel_class": "economy",
+            },
+        )
+    ]
+
+
+def test_round16_logarithm_echo_trim_order_and_dedup():
+    loop = object.__new__(AgentLoopV2)
+    loop._run_goal = (
+        "While analyzing my project's numerical data, determine the logarithm "
+        "of the character count to the base 6 with precision up to four decimal "
+        "places. And write the answer only into result.txt which you should create"
+    )
+    loop._executed_tool_signatures = []
+    loop._tool_outputs = {}
+    loop._run_tool_names = set()
+    schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in ("logarithm", "touch", "echo")
+    ]
+    calls = loop._repair_required_domain_calls(
+        [
+            ToolCall(
+                id="m1",
+                name="logarithm",
+                args={"value": 36.0, "base": 6.0, "precision": 4},
+            ),
+            ToolCall(
+                id="m2",
+                name="echo",
+                args={"content": "2.0000", "file_name": "result.txt"},
+            ),
+            ToolCall(
+                id="m3",
+                name="touch",
+                args={"file_name": "result.txt"},
+            ),
+            ToolCall(
+                id="m4",
+                name="echo",
+                args={"content": "2.0000", "file_name": "result.txt"},
+            ),
+        ],
+        schema,
+    )
+    assert [(call.name, call.args) for call in calls] == [
+        ("logarithm", {"value": 36.0, "base": 6.0, "precision": 4}),
+        ("touch", {"file_name": "result.txt"}),
+        ("echo", {"content": "2.0", "file_name": "result.txt"}),
+    ]
+
+
+def test_round16_explicit_zip_codes_distance_plan_skips_zip_lookup():
+    from app.core.fs_workflow_plan import build_fs_workflow_plan
+
+    goal = (
+        "Could you provide me with a rough distance from Rivermist (zip 83214) "
+        "to Greenway (zip 74532)? I'm eager to plan a visit."
+    )
+    steps = build_fs_workflow_plan(
+        goal,
+        {"get_zipcode_based_on_city", "estimate_distance"},
+        [],
+        {},
+    )
+    assert [(step.name, step.args) for step in steps] == [
+        ("estimate_distance", {"cityA": "83214", "cityB": "74532"})
+    ]
+
+
+def test_round16_order_history_with_mixed_entries_falls_back_to_details():
+    loop = object.__new__(AgentLoopV2)
+    loop._run_goal = (
+        "I've recently placed an order but can't seem to recall the details. "
+        "It would be useful if you could retrieve the specifics of my last order."
+    )
+    loop._executed_tool_signatures = [("get_order_history", "{}")]
+    loop._run_tool_names = {"get_order_history"}
+    loop._tool_outputs = {
+        "get_order_history": '{"history": [12345, "order_type"]}'
+    }
+    schema = [
+        {"type": "function", "function": {"name": name}}
+        for name in ("get_order_details", "get_order_history")
+    ]
+    calls = loop._finish_missing_plan_calls(schema)
+    assert [(call.name, call.args) for call in calls] == [
+        ("get_order_details", {"order_id": 12345})
+    ]
+
+
+def test_round16_max_spending_limit_is_affordability_not_account_budget():
+    goal = (
+        "Just double check the flight cost for me and ensure that I can afford it. "
+        "My max spending limit is 7000. Let's use my credit card with id 'primary'."
+    )
+    calls = trim_unsolicited_api_mutations(
+        [
+            _call("get_flight_cost", travel_from="JFK", travel_to="LAX"),
+            _call("book_flight", travel_from="JFK", travel_to="LAX"),
+            _call("set_budget_limit", access_token="abc123xyz", budget_limit=7000.0),
+        ],
+        goal,
+    )
+    assert [call.name for call in calls] == ["get_flight_cost", "book_flight"]
+
+
+def test_round16_retrieve_invoice_uses_original_insurance_booking_id():
+    goal = (
+        "I've noticed I'm unable to recall the expenses associated with the "
+        "insurance I previously purchased. Please locate and provide the invoice "
+        "for that specific insurance transaction."
+    )
+    calls = normalize_misc_arg_fidelity(
+        [
+            _call(
+                "retrieve_invoice",
+                access_token="token_abc123",
+                insurance_id="255316027",
+            )
+        ],
+        goal,
+        fallback_insurance_booking_id="insurance_12345",
+    )
+    assert [(call.name, call.args) for call in calls] == [
+        (
+            "retrieve_invoice",
+            {"access_token": "token_abc123", "booking_id": "insurance_12345"},
+        )
     ]

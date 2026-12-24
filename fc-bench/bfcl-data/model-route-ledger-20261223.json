@@ -157,15 +157,15 @@
     "model": "doubao/person-glm-5-4",
     "route": "doubao",
     "task": "bfcl-v4-multi-turn-200",
-    "passed": 157,
+    "passed": 198,
     "total": 200,
     "graded": 200,
     "skipped": 0,
     "aborted": false,
     "status": "判定",
-    "rate": 0.785,
-    "file": "p0-full200-glm54-20261223.json",
-    "mtime": 1798000983.4779491
+    "rate": 0.99,
+    "file": "p9-full200-final-glm54-20261224.json",
+    "mtime": 1798111202.3989704
   },
   {
     "model": "doubao/person-glm-5-4",
@@ -179,7 +179,7 @@
     "status": "判定",
     "rate": 0.8185,
     "file": "single-all13-full-20261223.json",
-    "mtime": 1798033947.239043
+    "mtime": 1798034258.1104498
   },
   {
     "model": "doubao/seed-lite-7b",
