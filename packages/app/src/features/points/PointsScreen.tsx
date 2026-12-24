@@ -12,6 +12,7 @@ import type { TFunction } from '../../types'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { MoneyNumberText } from '../../components/MoneyNumberText'
+import { moneyNumberFormatPoints, moneyNumberFormatPointsCount } from '@ihui/shared/ui'
 import { SectionHeader } from '../../components/SectionHeader'
 
 import { cardSurface, Button, buttonForeground, Loading, ProgressBar } from '@ihui/ui-native'
@@ -142,10 +143,6 @@ function pointsExpToNext(level: PointsLevelInfo | null): number {
   return Math.max(0, next.minExperience - (level?.experience ?? 0))
 }
 
-const fmtPointsValue = (points: number | undefined) =>
-  points === undefined ? '—' : formatZhihui(points)
-const fmtPointsCount = (points: number) => formatZhihui(points)
-
 export function PointsScreen({
   t,
   account,
@@ -244,8 +241,8 @@ export function PointsScreen({
                   {s.points !== undefined ? (
                     <MoneyNumberText
                       value={s.points}
-                      format={fmtPointsValue}
-                      formatCount={fmtPointsCount}
+                      format={moneyNumberFormatPoints}
+                      formatCount={moneyNumberFormatPointsCount}
                       textStyle={styles.statValue}
                       lineHeight={rnType.heading.lineHeight}
                       baseColor={tk.text.primary}
