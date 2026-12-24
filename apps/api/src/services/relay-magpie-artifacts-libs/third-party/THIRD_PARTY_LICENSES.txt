@@ -407,3 +407,10 @@ Additional offline browser libraries (2026-12-24, 第 513 批)
   Labs, Inc. Distributed unmodified as the offline browser runtime.
 - sucrase.js: Sucrase 3.35.0, MIT License, Copyright (c) 2012-2018 various
   contributors. Bundled into a browser IIFE exposing global Sucrase.transform.
+- d3.js: D3.js 7.9.0, ISC License, Copyright 2010-2023 Mike Bostock.
+  Distributed as the unmodified offline UMD build (global d3).
+- three.js: Three.js r170 (0.170.0), MIT License, Copyright 2010-2024
+  three.js authors. Bundled into a browser IIFE exposing global THREE.
+- katex.js / katex.css / katex-*.woff2: KaTeX 0.16.21, MIT License,
+  Copyright 2013-2024 Khan Academy. CSS font URLs rewritten to flat
+  offline woff2 asset names.
