@@ -1477,13 +1477,8 @@ function proxyHttp(
     // 不再把瞬时 503 原样甩给用户(20:42:29 实测 /api/health 503 两轮)。仅一次、仅无副作用方法。
     const upStatus = upRes.statusCode || 0
     const idempotent = req.method === 'GET' || req.method === 'HEAD'
-    // 2026-12-24:切流后老页面仍可能按旧 HTML 里的哈希名懒加载 chunk,新活跃色构建目录里
-    // 没有旧哈希必然 404;待命旧色的构建目录未动,静态资源 404 时回补打另一色一次,避免
-    // 部署瞬间已打开的页面一翻页就 chunk load 失败。仅限带哈希的 _next/static,只重试一次。
-    const missingOldChunk =
-      upStatus === 404 && idempotent && String(req.url || '').startsWith('/_next/static/')
-    if (!fixed && attempt === 0 && idempotent && (upStatus === 502 || upStatus === 503 || upStatus === 504 || missingOldChunk)) {
-      log('warn', missingOldChunk ? 'active static chunk 404, retrying standby' : 'primary upstream 5xx, retrying secondary', {
+    if (!fixed && attempt === 0 && idempotent && (upStatus === 502 || upStatus === 503 || upStatus === 504)) {
+      log('warn', 'primary upstream 5xx, retrying secondary', {
         primary: ports[0],
         secondary: ports[1],
         status: upStatus,
