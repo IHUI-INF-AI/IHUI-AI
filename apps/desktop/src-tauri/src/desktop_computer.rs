@@ -2207,18 +2207,20 @@ async fn execute_mutating(action: &str, params: &Value) -> Result<Value, Compute
                 .and_then(Value::as_u64)
                 .filter(|n| (1..=99).contains(n))
                 .ok_or_else(|| ComputerError::invalid("index 必须是 1-99 的整数"))?;
-            let double = params.get("double").and_then(Value::as_bool).unwrap_or(false);
+            let (button, count) = parse_click_params(params)?;
             let target = wait_for_click_control(ClickControl::Index(index), control_wait).await?;
             let (x, y) = target.center();
             validate_point(x, y)?;
-            click_pointer(x, y, "left", if double { 2 } else { 1 })?;
+            click_pointer(x, y, button, count)?;
             crate::desktop_cursor_overlay::pulse("click", x, y);
             return Ok(json!({
                 "clicked": target.name,
                 "controlType": crate::desktop_uia::control_type_label(target.control_type),
                 "x": x,
                 "y": y,
-                "double": double,
+                "button": button,
+                "count": count,
+                "double": count == 2,
             }));
         }
         "click_label" => {
@@ -2229,16 +2231,20 @@ async fn execute_mutating(action: &str, params: &Value) -> Result<Value, Compute
                 .filter(|value| !value.is_empty() && value.chars().count() <= 24)
                 .ok_or_else(|| ComputerError::invalid("label 必填且不超过 24 字"))?
                 .to_string();
+            let (button, count) = parse_click_params(params)?;
             let target = wait_for_click_control(ClickControl::Label(label), control_wait).await?;
             let (x, y) = target.center();
             validate_point(x, y)?;
-            click_pointer(x, y, "left", 1)?;
+            click_pointer(x, y, button, count)?;
             crate::desktop_cursor_overlay::pulse("click", x, y);
             return Ok(json!({
                 "clicked": target.name,
                 "controlType": crate::desktop_uia::control_type_label(target.control_type),
                 "x": x,
                 "y": y,
+                "button": button,
+                "count": count,
+                "double": count == 2,
             }));
         }
         "close_window" | "minimize_window" | "maximize_window" | "restore_window" => {
@@ -2898,6 +2904,54 @@ fn mouse_button_flags(button: &str) -> Result<(MOUSE_EVENT_FLAGS, MOUSE_EVENT_FL
     }
 }
 
+/// 按标签/序号点击控件共用的按键与连击次数校验:
+/// 支持 left/right/middle 与 1-3 次点击;兼容旧调用只传 `double` 的形态,新字段 `count` 优先。
+fn parse_click_params(params: &Value) -> Result<(&'static str, u32), ComputerError> {
+    let button = match params.get("button").and_then(Value::as_str).unwrap_or("left") {
+        "left" => "left",
+        "right" => "right",
+        "middle" => "middle",
+        other => {
+            return Err(ComputerError::invalid(format!(
+                "button 只支持 left/right/middle,got {other}"
+            )))
+        }
+    };
+    let count = match params.get("count") {
+        None | Some(Value::Null) => {
+            if params.get("double").and_then(Value::as_bool).unwrap_or(false) {
+                2
+            } else {
+                1
+            }
+        }
+        Some(value) => value
+            .as_u64()
+            .filter(|n| (1..=3).contains(n))
+            .ok_or_else(|| ComputerError::invalid("count 必须是 1-3 的整数"))?
+            as u32,
+    };
+    Ok((button, count))
+}
+
+/// 把点击按键与连击次数说成人话,描述与 HUD 文案共用,默认左键单击保持旧文案不变。
+fn click_verb(button: &str, count: u32) -> String {
+    match (button, count) {
+        ("right", 1) => "右键点击".to_string(),
+        ("middle", 1) => "中键点击".to_string(),
+        ("left", 2) => "双击".to_string(),
+        ("left", 3) => "三击".to_string(),
+        ("right", 2) => "右键双击".to_string(),
+        ("right", 3) => "右键三击".to_string(),
+        ("middle", 2) => "中键双击".to_string(),
+        ("middle", 3) => "中键三击".to_string(),
+        ("right", n) => format!("右键点击 {n} 次"),
+        ("middle", n) => format!("中键点击 {n} 次"),
+        (_, 1) => "点击".to_string(),
+        (_, n) => format!("点击 {n} 次"),
+    }
+}
+
 fn click_pointer(x: f64, y: f64, button: &str, count: u32) -> Result<(), ComputerError> {
     let (low, up) = mouse_button_flags(button)?;
     let (nx, ny) = normalized_abs(x, y);
@@ -3377,17 +3431,14 @@ fn describe_action(action: &str, params: &Value) -> String {
         ),
         "click_index" => {
             let index = params.get("index").and_then(Value::as_u64).unwrap_or(0);
-            let double = params.get("double").and_then(Value::as_bool).unwrap_or(false);
-            if double {
-                format!("双击第 {index} 个可点控件")
-            } else {
-                format!("点击第 {index} 个可点控件")
-            }
+            let (button, count) = parse_click_params(params).unwrap_or(("left", 1));
+            format!("{}第 {index} 个可点控件", click_verb(button, count))
         }
-        "click_label" => format!(
-            "点击“{}”",
-            params.get("label").and_then(Value::as_str).unwrap_or("")
-        ),
+        "click_label" => {
+            let label = params.get("label").and_then(Value::as_str).unwrap_or("");
+            let (button, count) = parse_click_params(params).unwrap_or(("left", 1));
+            format!("{}“{label}”", click_verb(button, count))
+        }
         "close_window" => "关闭当前窗口".to_string(),
         "minimize_window" => "最小化当前窗口".to_string(),
         "maximize_window" => "最大化当前窗口".to_string(),
@@ -4264,6 +4315,54 @@ mod tests {
         assert!(wait_control_ms("click_label", &json!({"waitControlMs": 5001})).is_err());
         assert!(wait_control_ms("click_label", &json!({"waitControlMs": 100.5})).is_err());
         assert!(wait_control_ms("click_label", &json!({"waitControlMs": "500"})).is_err());
+    }
+
+    #[test]
+    fn 控件点击参数支持左右中键与连击次数() {
+        assert_eq!(parse_click_params(&json!({})).unwrap(), ("left", 1));
+        assert_eq!(
+            parse_click_params(&json!({"button": "right"})).unwrap(),
+            ("right", 1)
+        );
+        assert_eq!(
+            parse_click_params(&json!({"button": "middle", "count": 2})).unwrap(),
+            ("middle", 2)
+        );
+        assert_eq!(
+            parse_click_params(&json!({"double": true})).unwrap(),
+            ("left", 2)
+        );
+        assert_eq!(
+            parse_click_params(&json!({"count": 3, "double": true})).unwrap(),
+            ("left", 3)
+        );
+        assert!(parse_click_params(&json!({"button": "side"})).is_err());
+        assert!(parse_click_params(&json!({"count": 0})).is_err());
+        assert!(parse_click_params(&json!({"count": 4})).is_err());
+        assert_eq!(
+            describe_action("click_label", &json!({"label": "保存"})),
+            "点击“保存”"
+        );
+        assert_eq!(
+            describe_action("click_label", &json!({"label": "保存", "button": "right"})),
+            "右键点击“保存”"
+        );
+        assert_eq!(
+            describe_action("click_label", &json!({"label": "文件", "count": 2})),
+            "双击“文件”"
+        );
+        assert_eq!(
+            describe_action("click_index", &json!({"index": 2})),
+            "点击第 2 个可点控件"
+        );
+        assert_eq!(
+            describe_action("click_index", &json!({"index": 2, "double": true})),
+            "双击第 2 个可点控件"
+        );
+        assert_eq!(
+            describe_action("click_index", &json!({"index": 3, "button": "middle"})),
+            "中键点击第 3 个可点控件"
+        );
     }
 
     #[test]

@@ -30,8 +30,8 @@ pub enum QuickCommand {
     LaunchApp { name: String },
     Screenshot { display: Option<u32> },
     Scroll { direction: ScrollDirection, notches: i32 },
-    ClickIndex { index: u32, double: bool },
-    ClickLabel { label: String },
+    ClickIndex { index: u32, button: String, count: u32 },
+    ClickLabel { label: String, button: String, count: u32 },
     TypeText { text: String },
     ClipboardSet { content: String },
     Hotkey { keys: Vec<String> },
@@ -112,10 +112,22 @@ impl QuickCommand {
                     "deltaY": delta_y,
                 })
             }
-            Self::ClickIndex { index, double } => {
-                json!({ "kind": "click_index", "index": index, "double": double })
+            Self::ClickIndex { index, button, count } => {
+                json!({
+                    "kind": "click_index",
+                    "index": index,
+                    "button": button,
+                    "count": count,
+                    "double": *count == 2,
+                })
             }
-            Self::ClickLabel { label } => json!({ "kind": "click_label", "label": label }),
+            Self::ClickLabel { label, button, count } => json!({
+                "kind": "click_label",
+                "label": label,
+                "button": button,
+                "count": count,
+                "double": *count == 2,
+            }),
             Self::TypeText { text } => json!({ "kind": "type_text", "text": text }),
             Self::ClipboardSet { content } => {
                 json!({ "kind": "clipboard_set", "content": content })
@@ -182,10 +194,24 @@ impl QuickCommand {
                     json!({ "deltaX": value["deltaX"], "deltaY": value["deltaY"] }),
                 ))
             }
-            Self::ClickIndex { index, double } => {
-                Some(("click_index", json!({ "index": index, "double": double })))
-            }
-            Self::ClickLabel { label } => Some(("click_label", json!({ "label": label }))),
+            Self::ClickIndex { index, button, count } => Some((
+                "click_index",
+                json!({
+                    "index": index,
+                    "button": button,
+                    "count": count,
+                    "double": *count == 2,
+                }),
+            )),
+            Self::ClickLabel { label, button, count } => Some((
+                "click_label",
+                json!({
+                    "label": label,
+                    "button": button,
+                    "count": count,
+                    "double": *count == 2,
+                }),
+            )),
             Self::TypeText { text } => Some(("keyboard_type", json!({ "text": text }))),
             Self::ClipboardSet { content } => {
                 Some(("clipboard_set", json!({ "content": content })))
@@ -584,6 +610,33 @@ fn parse_mouse_move_relative(s: &str) -> Option<QuickCommand> {
     Some(QuickCommand::MouseMoveRelative { dx, dy })
 }
 
+/// 点击类口令共用的按键与连击次数解析:坐标点击、序号点击、标签点击都从这里取,
+/// 避免「右键/中键/双击/三击」在三套解析里各写一份而口径漂移。
+fn click_button_and_count(s: &str, lower: &str) -> (&'static str, u32) {
+    let button = if s.contains("右键")
+        || s.contains("右击")
+        || lower.contains("right click")
+        || lower.contains("right-click")
+    {
+        "right"
+    } else if s.contains("中键")
+        || lower.contains("middle click")
+        || lower.contains("middle-click")
+    {
+        "middle"
+    } else {
+        "left"
+    };
+    let count = if s.contains("三击") || lower.contains("triple click") || lower.contains("triple-click") {
+        3
+    } else if s.contains("双击") || lower.contains("double click") || lower.contains("double-click") {
+        2
+    } else {
+        1
+    };
+    (button, count)
+}
+
 /// 「点击 100 200」/「双击 (100, 200)」/「右键点击 300 400」/「right click 100 200」:
 /// 只接受恰好两个坐标数字,按键/连点次数从原句读取,交给已有 mouse_click 安全内核。
 fn parse_click_at(s: &str) -> Option<QuickCommand> {
@@ -598,20 +651,7 @@ fn parse_click_at(s: &str) -> Option<QuickCommand> {
     if nums.len() != 2 {
         return None;
     }
-    let button = if s.contains("右键") || lower.contains("right click") || lower.contains("right-click") {
-        "right"
-    } else if s.contains("中键") || lower.contains("middle click") || lower.contains("middle-click") {
-        "middle"
-    } else {
-        "left"
-    };
-    let count = if s.contains("三击") || lower.contains("triple") {
-        3
-    } else if s.contains("双击") || lower.contains("double") {
-        2
-    } else {
-        1
-    };
+    let (button, count) = click_button_and_count(s, &lower);
     Some(QuickCommand::ClickAt {
         x: nums[0],
         y: nums[1],
@@ -661,23 +701,44 @@ fn parse_drag_relative(s: &str) -> Option<QuickCommand> {
 
 fn parse_click_index(s: &str) -> Option<QuickCommand> {
     let lower = s.to_ascii_lowercase();
-    let double = s.contains("双击") || lower.contains("double click") || lower.contains("double-click");
     if !(s.contains("点") || s.contains("击") || lower.contains("click") || s.contains("选择") || s.contains("选")) {
         return None;
     }
+    let (button, count) = click_button_and_count(s, &lower);
     if let Some(pos) = s.find("第") {
         let index = extract_number_before_unit(s, pos + "第".len())?;
         if index >= 1 && index <= 99 {
-            return Some(QuickCommand::ClickIndex { index, double });
+            return Some(QuickCommand::ClickIndex {
+                index,
+                button: button.to_string(),
+                count,
+            });
         }
         return None;
     }
-    // 英文 "click 3" / "click item 2"
-    if lower.starts_with("click") || lower.starts_with("double click") {
+    // 英文 "click 3" / "click item 2" / "right click item 2"
+    let english_click = [
+        "click",
+        "double click",
+        "double-click",
+        "triple click",
+        "triple-click",
+        "right click",
+        "right-click",
+        "middle click",
+        "middle-click",
+    ]
+    .iter()
+    .any(|prefix| lower.starts_with(prefix));
+    if english_click {
         for token in s.split_whitespace() {
             if let Ok(index) = token.trim_matches(|c: char| !c.is_ascii_digit()).parse::<u32>() {
                 if (1..=99).contains(&index) {
-                    return Some(QuickCommand::ClickIndex { index, double });
+                    return Some(QuickCommand::ClickIndex {
+                        index,
+                        button: button.to_string(),
+                        count,
+                    });
                 }
             }
         }
@@ -686,6 +747,8 @@ fn parse_click_index(s: &str) -> Option<QuickCommand> {
 }
 
 fn parse_click_label(s: &str) -> Option<QuickCommand> {
+    let lower = s.to_ascii_lowercase();
+    let (button, count) = click_button_and_count(s, &lower);
     let mut label = if let Some(start) = s.find(|c: char| matches!(c, '“' | '「' | '"' | '‘' | '《')) {
         let rest = &s[start..];
         let first = rest.chars().next()?;
@@ -702,7 +765,22 @@ fn parse_click_label(s: &str) -> Option<QuickCommand> {
         after[..end].to_string()
     } else {
         let mut body = s;
-        for prefix in ["点一下", "点击", "点按", "选择", "点"] {
+        for prefix in [
+            "右键单击",
+            "右键点击",
+            "右键点",
+            "右击",
+            "中键单击",
+            "中键点击",
+            "中键点",
+            "双击",
+            "三击",
+            "点一下",
+            "点击",
+            "点按",
+            "选择",
+            "点",
+        ] {
             if let Some(rest) = body.strip_prefix(prefix) {
                 body = rest.trim();
                 break;
@@ -733,7 +811,11 @@ fn parse_click_label(s: &str) -> Option<QuickCommand> {
     if matches!(label.as_str(), "按钮" | "这个" | "那个" | "一下" | "这里" | "那里") {
         return None;
     }
-    Some(QuickCommand::ClickLabel { label })
+    Some(QuickCommand::ClickLabel {
+        label,
+        button: button.to_string(),
+        count,
+    })
 }
 
 fn parse_type_text(s: &str) -> Option<QuickCommand> {
@@ -1605,21 +1687,40 @@ mod tests {
             parse("点第三个").unwrap(),
             QuickCommand::ClickIndex {
                 index: 3,
-                double: false
+                button: "left".to_string(),
+                count: 1,
             }
         );
         assert_eq!(
             parse("双击第12个").unwrap(),
             QuickCommand::ClickIndex {
                 index: 12,
-                double: true
+                button: "left".to_string(),
+                count: 2,
             }
         );
         assert_eq!(
             parse("click item 2").unwrap(),
             QuickCommand::ClickIndex {
                 index: 2,
-                double: false
+                button: "left".to_string(),
+                count: 1,
+            }
+        );
+        assert_eq!(
+            parse("右键点击第 2 个").unwrap(),
+            QuickCommand::ClickIndex {
+                index: 2,
+                button: "right".to_string(),
+                count: 1,
+            }
+        );
+        assert_eq!(
+            parse("right click item 3").unwrap(),
+            QuickCommand::ClickIndex {
+                index: 3,
+                button: "right".to_string(),
+                count: 1,
             }
         );
     }
@@ -1629,13 +1730,49 @@ mod tests {
         assert_eq!(
             parse("点击“保存”按钮").unwrap(),
             QuickCommand::ClickLabel {
-                label: "保存".to_string()
+                label: "保存".to_string(),
+                button: "left".to_string(),
+                count: 1,
             }
         );
         assert_eq!(
             parse("点一下确定").unwrap(),
             QuickCommand::ClickLabel {
-                label: "确定".to_string()
+                label: "确定".to_string(),
+                button: "left".to_string(),
+                count: 1,
+            }
+        );
+        assert_eq!(
+            parse("右键点击“保存”按钮").unwrap(),
+            QuickCommand::ClickLabel {
+                label: "保存".to_string(),
+                button: "right".to_string(),
+                count: 1,
+            }
+        );
+        assert_eq!(
+            parse("右键点击确定").unwrap(),
+            QuickCommand::ClickLabel {
+                label: "确定".to_string(),
+                button: "right".to_string(),
+                count: 1,
+            }
+        );
+        assert_eq!(
+            parse("双击“文件”").unwrap(),
+            QuickCommand::ClickLabel {
+                label: "文件".to_string(),
+                button: "left".to_string(),
+                count: 2,
+            }
+        );
+        assert_eq!(
+            parse("中键点击新建标签页按钮").unwrap(),
+            QuickCommand::ClickLabel {
+                label: "新建标签页".to_string(),
+                button: "middle".to_string(),
+                count: 1,
             }
         );
         assert_eq!(parse("点击按钮"), None);
@@ -1947,7 +2084,9 @@ mod tests {
         assert_eq!(
             parse_chain("点击左上角").unwrap(),
             vec![QuickCommand::ClickLabel {
-                label: "左上角".to_string()
+                label: "左上角".to_string(),
+                button: "left".to_string(),
+                count: 1,
             }]
         );
         assert!(parse_chain("左上角，然后最小化窗口").is_none());
@@ -2333,9 +2472,11 @@ mod tests {
             parse("点击第 2 个").unwrap(),
             QuickCommand::ClickIndex {
                 index: 2,
-                double: false
+                button: "left".to_string(),
+                count: 1,
             }
         );
+        assert_eq!(parse_click_at("右键点击 100 200").unwrap().kind(), "click_at");
         assert_eq!(parse_click_at("点击 100"), None);
         assert_eq!(parse_click_at("点击按钮"), None);
         assert_eq!(parse_click_at("从 100 200 拖到 300 400"), None);
@@ -2384,7 +2525,9 @@ mod tests {
             parse_chain("点击“保存”，然后从 100 200 拖到 300 400").unwrap(),
             vec![
                 QuickCommand::ClickLabel {
-                    label: "保存".to_string()
+                    label: "保存".to_string(),
+                    button: "left".to_string(),
+                    count: 1,
                 },
                 QuickCommand::Drag {
                     from_x: 100,
@@ -2470,7 +2613,9 @@ mod tests {
             parse_chain("点击“保存”，然后最小化窗口").unwrap(),
             vec![
                 QuickCommand::ClickLabel {
-                    label: "保存".to_string()
+                    label: "保存".to_string(),
+                    button: "left".to_string(),
+                    count: 1,
                 },
                 QuickCommand::MinimizeWindow
             ]
@@ -2528,7 +2673,9 @@ mod tests {
         assert_eq!(
             parse_chain("点击“保存，然后退出”").unwrap(),
             vec![QuickCommand::ClickLabel {
-                label: "保存，然后退出".to_string()
+                label: "保存，然后退出".to_string(),
+                button: "left".to_string(),
+                count: 1,
             }]
         );
         assert_eq!(
