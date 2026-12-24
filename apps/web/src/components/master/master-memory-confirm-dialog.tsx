@@ -10,6 +10,7 @@
  */
 
 import { useRef, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 
 import { TapTarget } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
@@ -21,8 +22,8 @@ export function MasterMemoryConfirmDialog({
   title,
   width = 'max-w-sm',
   confirmBusy,
-  busyText = '清理中…',
-  confirmText = '确认清掉',
+  busyText,
+  confirmText,
   error,
   onCancel,
   onConfirm,
@@ -39,6 +40,7 @@ export function MasterMemoryConfirmDialog({
   onConfirm: () => void
   children: ReactNode
 }) {
+  const t = useTranslations('masterMemory')
   const panelRef = useRef<HTMLDivElement>(null)
   // 确认框也是模态浮层：自己进层栈、圈住 Tab；清理进行中按 Esc 不打断，关闭后焦点归还触发按钮。
   useMasterOverlayTrap(`master-memory-confirm:${titleId}`, panelRef, () => {
@@ -74,7 +76,7 @@ export function MasterMemoryConfirmDialog({
             disabled={confirmBusy}
             onClick={onCancel}
           >
-            算了
+            {t('cancelBtn')}
           </TapTarget>
           <TapTarget
             type="button"
@@ -82,7 +84,7 @@ export function MasterMemoryConfirmDialog({
             disabled={confirmBusy}
             onClick={onConfirm}
           >
-            {confirmBusy ? busyText : confirmText}
+            {confirmBusy ? (busyText ?? t('cleaning')) : (confirmText ?? t('confirmClear'))}
           </TapTarget>
         </div>
       </div>

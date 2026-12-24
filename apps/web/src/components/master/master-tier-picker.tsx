@@ -67,7 +67,7 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
       <button
         type="button"
         data-testid="master-tier-picker-trigger"
-        aria-label={`模型档位：${modelTierLabel(tier)}，点击切换`}
+        aria-label={t('triggerAria', { label: modelTierLabel(tier) })}
         aria-haspopup="listbox"
         aria-expanded={open}
         disabled={blocked}
@@ -87,7 +87,7 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
       {open ? (
         <div
           role="listbox"
-          aria-label="模型档位"
+          aria-label={t('listAria')}
           className="absolute bottom-full right-0 z-popover mb-1.5 w-[260px] rounded-xl border border-line-divider bg-card p-1.5 shadow-elevation-lg"
         >
           <p className="px-2 pb-1.5 pt-1 text-label leading-snug text-muted-foreground">

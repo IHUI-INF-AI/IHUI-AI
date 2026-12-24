@@ -36651,7 +36651,9 @@
     "switched": "模型檔位已切到{label}",
     "switchedDesc": "總管和它派出去的智能體都按這一檔跑，下一句就生效",
     "failed": "檔位沒切成",
-    "retryLater": "稍後再試"
+    "retryLater": "稍後再試",
+    "triggerAria": "模型檔位：{label}，點擊切換",
+    "listAria": "模型檔位"
   },
   "masterContextCapsule": {
     "labelOff": "這次不帶頁面",

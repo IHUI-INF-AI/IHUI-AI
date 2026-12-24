@@ -36640,7 +36640,9 @@
     "switched": "모델 등급을 {label}(으)로 바꿨습니다",
     "switchedDesc": "슈퍼바이저와 배정된 에이전트가 다음 메시지부터 이 등급으로 실행됩니다",
     "failed": "등급을 바꾸지 못했습니다",
-    "retryLater": "나중에 다시 시도"
+    "retryLater": "나중에 다시 시도",
+    "triggerAria": "모델 등급: {label}, 클릭하여 전환",
+    "listAria": "모델 등급"
   },
   "masterContextCapsule": {
     "labelOff": "이번에는 페이지 제외",

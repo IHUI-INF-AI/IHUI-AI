@@ -6237,7 +6237,11 @@
     "inspect": "詳細",
     "noMatch": "一致するタスクがありません",
     "stepCount": "{count} ステップ報告済み",
-    "recap": "振り返り"
+    "recap": "振り返り",
+    "justNow": "たった今",
+    "minutesAgo": "{count} 分前",
+    "hoursAgo": "{count} 時間前",
+    "daysAgo": "{count} 日前"
   },
   "masterAgents": {
     "create": "新規"
@@ -6328,7 +6332,12 @@
     "failed": "操作に失敗しました。もう一度お試しください。",
     "approveReason": "モバイルで確認",
     "rejectReason": "モバイルで取消",
-    "reasonLabel": "理由："
+    "reasonLabel": "理由：",
+    "expired": "期限切れ",
+    "minutesLeft": "残り {count} 分",
+    "hoursLeft": "残り {count} 時間",
+    "daysLeft": "残り {count} 日",
+    "impactCount": "{count} 件"
   },
   "apiKeys": {
     "callsTotal": "{times} 回の呼び出し",

@@ -56,23 +56,25 @@ function toSummary(row: RawApproval): ApprovalSummary {
   }
 }
 
-function shortWhen(iso: string | null | undefined, locale: string): string {
+type ApprovalsTranslator = (key: string, values?: Record<string, unknown>) => string
+
+function shortWhen(iso: string | null | undefined, t: ApprovalsTranslator): string {
   if (!iso) return ''
   const at = new Date(iso)
   if (Number.isNaN(at.getTime())) return ''
   const mins = Math.round((at.getTime() - Date.now()) / 60000)
-  if (mins <= 0) return locale === 'zh' ? '已到期' : 'expired'
-  if (mins < 60) return locale === 'zh' ? `还剩 ${mins} 分钟` : `${mins}m left`
+  if (mins <= 0) return t('masterApprovals.expired')
+  if (mins < 60) return t('masterApprovals.minutesLeft', { count: mins })
   const hours = Math.floor(mins / 60)
-  if (hours < 24) return locale === 'zh' ? `还剩 ${hours} 小时` : `${hours}h left`
+  if (hours < 24) return t('masterApprovals.hoursLeft', { count: hours })
   const days = Math.floor(hours / 24)
-  return locale === 'zh' ? `还剩 ${days} 天` : `${days}d left`
+  return t('masterApprovals.daysLeft', { count: days })
 }
 
-function impactLine(findings: ApprovalSummary['impactFindings']): string {
+function impactLine(findings: ApprovalSummary['impactFindings'], t: ApprovalsTranslator): string {
   return findings
     .map((item) => {
-      const count = typeof item.count === 'number' ? `${item.count} 项` : ''
+      const count = typeof item.count === 'number' ? t('masterApprovals.impactCount', { count: item.count }) : ''
       return [item.domain, count].filter(Boolean).join(' ')
     })
     .filter(Boolean)
@@ -149,8 +151,6 @@ export function SharedMasterApprovalsView() {
     [busy, typedName, t, load],
   )
 
-  const locale = t('masterApprovals.locale') === 'en' ? 'en' : 'zh'
-
   return (
     <div className="h-full min-h-0 bg-master-surface" data-testid="web-master-approvals">
       <div className="mx-auto w-full max-w-3xl space-y-4" data-testid="master-approvals-screen">
@@ -185,8 +185,8 @@ export function SharedMasterApprovalsView() {
             {pending.map((item) => {
               const open = openId === item.id
               const matched = typedName.trim() === item.definitionName
-              const when = shortWhen(item.expiresAt, locale)
-              const impact = impactLine(item.impactFindings)
+              const when = shortWhen(item.expiresAt, t)
+              const impact = impactLine(item.impactFindings, t)
               return (
                 <Card key={item.id}>
                   <CardContent className="space-y-3 p-4 min-[640px]:p-5">

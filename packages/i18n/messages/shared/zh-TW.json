@@ -6237,7 +6237,11 @@
     "inspect": "詳情",
     "noMatch": "沒有符合的任務",
     "stepCount": "已回報 {count} 步",
-    "recap": "復盤"
+    "recap": "復盤",
+    "justNow": "剛剛",
+    "minutesAgo": "{count} 分鐘前",
+    "hoursAgo": "{count} 小時前",
+    "daysAgo": "{count} 天前"
   },
   "masterAgents": {
     "create": "新建"
@@ -6328,7 +6332,12 @@
     "failed": "操作沒成功，稍後再試",
     "approveReason": "行動端確認",
     "rejectReason": "行動端取消",
-    "reasonLabel": "原因："
+    "reasonLabel": "原因：",
+    "expired": "已到期",
+    "minutesLeft": "還剩 {count} 分鐘",
+    "hoursLeft": "還剩 {count} 小時",
+    "daysLeft": "還剩 {count} 天",
+    "impactCount": "{count} 項"
   },
   "apiKeys": {
     "callsTotal": "{times} 次呼叫",

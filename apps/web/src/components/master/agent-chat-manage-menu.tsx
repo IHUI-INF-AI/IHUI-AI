@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { MASTER_FOCUS_RING } from './master-form-fields'
 import { MasterManageMenu, type MasterManageMenuItem } from './master-manage-menu'
 
@@ -19,15 +20,16 @@ export type AgentChatManageItem = Omit<MasterManageMenuItem, 'key'> & {
 }
 
 export function AgentChatManageMenu({ items }: { items: AgentChatManageItem[] }) {
+  const t = useTranslations('agentChatManage')
   return (
     <MasterManageMenu
       items={items}
-      buttonLabel="管理"
+      buttonLabel={t('manage')}
       buttonTestId="agent-chat-manage"
       buttonClassName={`inline-flex shrink-0 items-center gap-0.5 rounded-md px-1 py-0.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2 hover:text-master-ink focus-visible:bg-master-soft-2 focus-visible:text-master-ink aria-expanded:bg-master-soft-2 aria-expanded:text-master-ink ${MASTER_FOCUS_RING}`}
       triggerVariant="tap"
       menuTestId="agent-chat-manage-menu"
-      menuAriaLabel="管理这个智能体"
+      menuAriaLabel={t('manageAria')}
       menuClassName="absolute left-0 top-full z-50 mt-1 w-[168px] rounded-md border border-line-container bg-master-surface p-1 shadow-elevation-xl"
     />
   )

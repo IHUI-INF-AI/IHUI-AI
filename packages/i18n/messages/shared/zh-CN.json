@@ -6237,7 +6237,11 @@
     "inspect": "详情",
     "noMatch": "没有匹配的任务",
     "stepCount": "已回报 {count} 步",
-    "recap": "复盘"
+    "recap": "复盘",
+    "justNow": "刚刚",
+    "minutesAgo": "{count} 分钟前",
+    "hoursAgo": "{count} 小时前",
+    "daysAgo": "{count} 天前"
   },
   "masterAgents": {
     "create": "新建"
@@ -6328,7 +6332,12 @@
     "failed": "操作没成功，稍后再试",
     "approveReason": "移动端确认",
     "rejectReason": "移动端取消",
-    "reasonLabel": "原因："
+    "reasonLabel": "原因：",
+    "expired": "已到期",
+    "minutesLeft": "还剩 {count} 分钟",
+    "hoursLeft": "还剩 {count} 小时",
+    "daysLeft": "还剩 {count} 天",
+    "impactCount": "{count} 项"
   },
   "apiKeys": {
     "callsTotal": "{times} 次调用",

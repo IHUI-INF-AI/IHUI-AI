@@ -6237,7 +6237,11 @@
     "inspect": "Details",
     "noMatch": "No matching tasks",
     "stepCount": "{count} steps reported",
-    "recap": "Recap"
+    "recap": "Recap",
+    "justNow": "just now",
+    "minutesAgo": "{count}m ago",
+    "hoursAgo": "{count}h ago",
+    "daysAgo": "{count}d ago"
   },
   "masterAgents": {
     "create": "New"
@@ -6328,7 +6332,12 @@
     "failed": "That did not go through. Try again.",
     "approveReason": "Confirmed on mobile",
     "rejectReason": "Cancelled on mobile",
-    "reasonLabel": "Reason: "
+    "reasonLabel": "Reason: ",
+    "expired": "expired",
+    "minutesLeft": "{count}m left",
+    "hoursLeft": "{count}h left",
+    "daysLeft": "{count}d left",
+    "impactCount": "{count} items"
   },
   "apiKeys": {
     "callsTotal": "{times} calls",

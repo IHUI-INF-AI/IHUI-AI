@@ -64,17 +64,19 @@ const TONE_TEXT: Record<MasterStatusTone, string> = {
   neutral: 'text-muted-foreground',
 }
 
-function shortTime(iso: string | null | undefined, locale: string): string {
+type TasksTranslator = (key: string, values?: Record<string, unknown>) => string
+
+function shortTime(iso: string | null | undefined, t: TasksTranslator): string {
   if (!iso) return ''
   const at = new Date(iso)
   if (Number.isNaN(at.getTime())) return ''
   const min = Math.floor((Date.now() - at.getTime()) / 60000)
-  if (min < 1) return locale === 'zh' ? '刚刚' : 'just now'
-  if (min < 60) return locale === 'zh' ? `${min} 分钟前` : `${min}m ago`
+  if (min < 1) return t('masterTasks.justNow')
+  if (min < 60) return t('masterTasks.minutesAgo', { count: min })
   const hour = Math.floor(min / 60)
-  if (hour < 24) return locale === 'zh' ? `${hour} 小时前` : `${hour}h ago`
+  if (hour < 24) return t('masterTasks.hoursAgo', { count: hour })
   const day = Math.floor(hour / 24)
-  if (day < 30) return locale === 'zh' ? `${day} 天前` : `${day}d ago`
+  if (day < 30) return t('masterTasks.daysAgo', { count: day })
   return at.toLocaleDateString()
 }
 
@@ -162,7 +164,6 @@ export function WebMasterTasksPanel({
   const [talkingId, setTalkingId] = useState('')
   const [talkText, setTalkText] = useState('')
   const aiReady = useSyncExternalStore(subscribeAiAsk, hasAiAskOpener, () => false)
-  const locale = t('masterTasks.locale') === 'en' ? 'en' : 'zh'
 
   const sorted = useMemo(() => {
     return [...runs].sort((a, b) => {
@@ -291,7 +292,7 @@ export function WebMasterTasksPanel({
             <StatusBadge status={run.status} />
             {active ? <Activity className="h-3.5 w-3.5 text-primary" aria-hidden="true" /> : null}
             <span className="ml-auto text-label text-muted-foreground">
-              {shortTime(run.createdAt, locale)}
+              {shortTime(run.createdAt, t)}
             </span>
           </div>
 
@@ -528,7 +529,7 @@ export function WebMasterTasksPanel({
                     {taskTitle(hierarchy.parent.goal, hierarchy.parent.definitionName)}
                   </span>
                   <span className="ml-auto text-label text-muted-foreground">
-                    {shortTime(hierarchy.parent.createdAt, locale)}
+                    {shortTime(hierarchy.parent.createdAt, t)}
                   </span>
                 </div>
                 {hierarchy.children.length === 0 ? (

@@ -7,6 +7,10 @@ export type MasterTasksLocale = 'zh-CN' | 'zh-TW' | 'en' | 'ja' | 'ko'
 
 export const MASTER_TASKS_TEXTS: Record<MasterTasksLocale, Record<string, string>> = {
   'zh-CN': {
+    "masterTasks.justNow": "刚刚",
+    "masterTasks.minutesAgo": "{count} 分钟前",
+    "masterTasks.hoursAgo": "{count} 小时前",
+    "masterTasks.daysAgo": "{count} 天前",
     "masterTasks.title": "我的任务",
     "masterTasks.refresh": "刷新",
     "masterTasks.pause": "暂停",
@@ -57,6 +61,10 @@ export const MASTER_TASKS_TEXTS: Record<MasterTasksLocale, Record<string, string
     "masterTasks.stepCount": "已回报 {count} 步",
   },
   'zh-TW': {
+    "masterTasks.justNow": "剛剛",
+    "masterTasks.minutesAgo": "{count} 分鐘前",
+    "masterTasks.hoursAgo": "{count} 小時前",
+    "masterTasks.daysAgo": "{count} 天前",
     "masterTasks.title": "我的任務",
     "masterTasks.refresh": "重新整理",
     "masterTasks.pause": "暫停",
@@ -107,6 +115,10 @@ export const MASTER_TASKS_TEXTS: Record<MasterTasksLocale, Record<string, string
     "masterTasks.stepCount": "已回報 {count} 步",
   },
   'en': {
+    "masterTasks.justNow": "just now",
+    "masterTasks.minutesAgo": "{count}m ago",
+    "masterTasks.hoursAgo": "{count}h ago",
+    "masterTasks.daysAgo": "{count}d ago",
     "masterTasks.title": "My tasks",
     "masterTasks.refresh": "Refresh",
     "masterTasks.pause": "Pause",
@@ -157,6 +169,10 @@ export const MASTER_TASKS_TEXTS: Record<MasterTasksLocale, Record<string, string
     "masterTasks.stepCount": "{count} steps reported",
   },
   'ja': {
+    "masterTasks.justNow": "たった今",
+    "masterTasks.minutesAgo": "{count} 分前",
+    "masterTasks.hoursAgo": "{count} 時間前",
+    "masterTasks.daysAgo": "{count} 日前",
     "masterTasks.title": "マイタスク",
     "masterTasks.refresh": "更新",
     "masterTasks.pause": "一時停止",
@@ -207,6 +223,10 @@ export const MASTER_TASKS_TEXTS: Record<MasterTasksLocale, Record<string, string
     "masterTasks.stepCount": "{count} ステップ報告済み",
   },
   'ko': {
+    "masterTasks.justNow": "방금 전",
+    "masterTasks.minutesAgo": "{count}분 전",
+    "masterTasks.hoursAgo": "{count}시간 전",
+    "masterTasks.daysAgo": "{count}일 전",
     "masterTasks.title": "내 작업",
     "masterTasks.refresh": "새로고침",
     "masterTasks.pause": "일시 중지",

@@ -6237,7 +6237,11 @@
     "inspect": "상세",
     "noMatch": "일치하는 작업이 없습니다",
     "stepCount": "{count}단계 보고됨",
-    "recap": "회고"
+    "recap": "회고",
+    "justNow": "방금 전",
+    "minutesAgo": "{count}분 전",
+    "hoursAgo": "{count}시간 전",
+    "daysAgo": "{count}일 전"
   },
   "masterAgents": {
     "create": "새로 만들기"
@@ -6328,7 +6332,12 @@
     "failed": "작업이 완료되지 않았습니다. 다시 시도해 주세요.",
     "approveReason": "모바일에서 확인",
     "rejectReason": "모바일에서 취소",
-    "reasonLabel": "이유: "
+    "reasonLabel": "이유: ",
+    "expired": "만료됨",
+    "minutesLeft": "{count}분 남음",
+    "hoursLeft": "{count}시간 남음",
+    "daysLeft": "{count}일 남음",
+    "impactCount": "{count}건"
   },
   "apiKeys": {
     "callsTotal": "{times}회 호출",
