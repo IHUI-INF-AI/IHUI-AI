@@ -10868,6 +10868,32 @@
       "latestSuffix": " · Latest {version}",
       "updateCommand": "Update command: {command}",
       "runningSeconds": "{seconds}s"
+    },
+    "aiFeedHealthPage": {
+      "statusSuccess": "Success",
+      "statusError": "Failed",
+      "statusSkipped": "Skipped",
+      "statusNever": "Never fetched",
+      "collectDone": "Collection complete: {items} items / {sources} sources",
+      "collectFail": "Collection failed: {message}",
+      "toggleFail": "Failed to update source: {message}",
+      "title": "AI Feed Collection Health Dashboard",
+      "subtitle": "Latest collection status, item counts, and one-click re-fetch for each source",
+      "refresh": "Refresh",
+      "collectAll": "Collect all now",
+      "loadFail": "Failed to load statistics. Check that the API is available and try again.",
+      "sourcesTotal": "Total sources",
+      "enabledTotal": "Enabled sources",
+      "errorTotal": "Failed sources",
+      "itemsTotal": "Feed items (total)",
+      "sourcesDetail": "Source details",
+      "loading": "Loading…",
+      "noSources": "No sources",
+      "disabled": "Disabled",
+      "uncategorized": "Uncategorized",
+      "meta": "{category} · {type} · last fetched {time} · this run {count} items · historical items {items} · snapshots {snapshots}",
+      "disable": "Disable",
+      "enable": "Enable"
     }
   },
   "connectors": {

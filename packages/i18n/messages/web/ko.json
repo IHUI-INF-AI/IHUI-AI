@@ -10898,6 +10898,32 @@
       "latestSuffix": " · 최신 {version}",
       "updateCommand": "업데이트 명령: {command}",
       "runningSeconds": "{seconds}초"
+    },
+    "aiFeedHealthPage": {
+      "statusSuccess": "성공",
+      "statusError": "실패",
+      "statusSkipped": "건너뜀",
+      "statusNever": "수집 전",
+      "collectDone": "수집 완료: {items}개 / {sources}개 소스",
+      "collectFail": "수집 실패: {message}",
+      "toggleFail": "소스 업데이트 실패: {message}",
+      "title": "AI 피드 수집 상태 대시보드",
+      "subtitle": "각 데이터 소스의 최근 수집 상태, 항목 수, 원클릭 재수집",
+      "refresh": "새로고침",
+      "collectAll": "지금 전체 수집",
+      "loadFail": "통계 데이터를 불러오지 못했습니다. API 사용 가능 여부를 확인한 후 다시 시도하세요.",
+      "sourcesTotal": "전체 데이터 소스",
+      "enabledTotal": "활성 소스",
+      "errorTotal": "수집 실패 소스",
+      "itemsTotal": "피드 항목(누적)",
+      "sourcesDetail": "데이터 소스 상세",
+      "loading": "불러오는 중…",
+      "noSources": "데이터 소스가 없습니다",
+      "disabled": "비활성",
+      "uncategorized": "미분류",
+      "meta": "{category} · {type} · 최근 수집 {time} · 이번 {count}개 · 누적 항목 {items} · 스냅샷 {snapshots}",
+      "disable": "비활성화",
+      "enable": "활성화"
     }
   },
   "connectors": {
