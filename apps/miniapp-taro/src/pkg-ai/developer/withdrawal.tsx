@@ -9,6 +9,17 @@ import { useDidShow } from '@tarojs/taro'
 import { getDeveloperWithdrawalList } from '@/api'
 import { useAuthReadyGate } from '@/hooks/use-auth-ready-gate'
 import ThemeRoot from '@/components/ThemeRoot'
+import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
+import { MoneyNumberText } from '@ihui/rn-app/components/MoneyNumberText'
+import { moneyNumberFormatYuan, moneyNumberFormatYuanCount } from '@ihui/shared/ui'
+import { useAppColorScheme } from '@ihui/ui-native/color-scheme'
+import { getTokens } from '@ihui/rn-app/theme/tokens'
+
+const SUMMARY_AMOUNT_STYLE = {
+  fontSize: rnType.displayXl.size,
+  lineHeight: rnType.displayXl.lineHeight,
+  fontWeight: FONT_WEIGHTS.bold,
+}
 
 // 开发者提现记录项(getDeveloperWithdrawalList 后端未类型化,按页面使用字段定义)
 interface WithdrawalItem {
@@ -48,6 +59,8 @@ function normalizeStatus(raw?: string): 'pending' | 'processing' | 'success' | '
 
 export default function DeveloperWithdrawal() {
   const { t } = useI18n()
+  const scheme = useAppColorScheme()
+  const tk = getTokens(scheme)
   const gate = useAuthReadyGate()
   const [list, setList] = useState<WithdrawalItem[]>([])
   const [totalAmount, setTotalAmount] = useState(0)
@@ -140,17 +153,41 @@ export default function DeveloperWithdrawal() {
             <Text className="text-body text-muted-foreground">
               {t('developer.income.withdrawnYuan')}
             </Text>
-            <Text className="text-display-xl text-foreground mt-[16rpx]">
-              {loading ? '--' : totalAmount}
-            </Text>
+            {loading ? (
+              <Text className="text-display-xl text-foreground mt-[16rpx]">--</Text>
+            ) : (
+              <View className="mt-[16rpx]">
+                <MoneyNumberText
+                  value={totalAmount}
+                  format={moneyNumberFormatYuan}
+                  formatCount={moneyNumberFormatYuanCount}
+                  textStyle={SUMMARY_AMOUNT_STYLE}
+                  lineHeight={rnType.displayXl.lineHeight}
+                  baseColor={tk.text.primary}
+                  tone="money"
+                />
+              </View>
+            )}
           </View>
           <View className="flex-1 flex flex-col items-center">
             <Text className="text-body text-muted-foreground">
               {t('developer.income.withdrawn')}
             </Text>
-            <Text className="text-display-xl text-foreground mt-[16rpx]">
-              {loading ? '--' : totalSuccess}
-            </Text>
+            {loading ? (
+              <Text className="text-display-xl text-foreground mt-[16rpx]">--</Text>
+            ) : (
+              <View className="mt-[16rpx]">
+                <MoneyNumberText
+                  value={totalSuccess}
+                  format={moneyNumberFormatYuan}
+                  formatCount={moneyNumberFormatYuanCount}
+                  textStyle={SUMMARY_AMOUNT_STYLE}
+                  lineHeight={rnType.displayXl.lineHeight}
+                  baseColor={tk.text.primary}
+                  tone="money"
+                />
+              </View>
+            )}
           </View>
         </View>
         <View>

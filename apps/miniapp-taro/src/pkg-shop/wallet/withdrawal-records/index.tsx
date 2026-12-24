@@ -16,8 +16,19 @@ import { formatPriceCny } from '@ihui/shared/utils/format'
 
 import ThemeRoot from '@/components/ThemeRoot'
 import { useTt } from '@/i18n'
+import { FONT_WEIGHTS, rnType } from '@ihui/design-tokens'
+import { MoneyNumberText } from '@ihui/rn-app/components/MoneyNumberText'
+import { moneyNumberFormatMoney, moneyNumberFormatMoneyCount } from '@ihui/shared/ui'
+import { useAppColorScheme } from '@ihui/ui-native/color-scheme'
+import { getTokens } from '@ihui/rn-app/theme/tokens'
 
 import './index.css'
+
+const SUMMARY_VALUE_STYLE = {
+  fontSize: rnType.body.size,
+  lineHeight: rnType.body.lineHeight,
+  fontWeight: FONT_WEIGHTS.bold,
+}
 
 interface Summary {
   totalWithdrawn: number
@@ -51,6 +62,8 @@ function formatTime(value?: string | null): string {
 
 export default function WithdrawalRecordsPage() {
   const tt = useTt()
+  const scheme = useAppColorScheme()
+  const tk = getTokens(scheme)
   const [summary, setSummary] = useState<Summary>({ totalWithdrawn: 0, pendingAmount: 0 })
   const [items, setItems] = useState<WithdrawalRow[]>([])
   const [total, setTotal] = useState(0)
@@ -104,13 +117,29 @@ export default function WithdrawalRecordsPage() {
                   <Text className="withdrawal-records-label">
                     {tt('withdrawalRecords.totalWithdrawn', '累计提现')}
                   </Text>
-                  <Text className="withdrawal-records-value">{formatPriceCny(summary.totalWithdrawn)}</Text>
+                  <MoneyNumberText
+                    value={summary.totalWithdrawn}
+                    format={moneyNumberFormatMoney}
+                    formatCount={moneyNumberFormatMoneyCount}
+                    textStyle={SUMMARY_VALUE_STYLE}
+                    lineHeight={rnType.body.lineHeight}
+                    baseColor={tk.text.primary}
+                    tone="money"
+                  />
                 </View>
                 <View className="withdrawal-records-summary-card">
                   <Text className="withdrawal-records-label">
                     {tt('wallet.processingAmount', '处理中金额')}
                   </Text>
-                  <Text className="withdrawal-records-value">{formatPriceCny(summary.pendingAmount)}</Text>
+                  <MoneyNumberText
+                    value={summary.pendingAmount}
+                    format={moneyNumberFormatMoney}
+                    formatCount={moneyNumberFormatMoneyCount}
+                    textStyle={SUMMARY_VALUE_STYLE}
+                    lineHeight={rnType.body.lineHeight}
+                    baseColor={tk.text.primary}
+                    tone="money"
+                  />
                 </View>
                 <View className="withdrawal-records-summary-card">
                   <Text className="withdrawal-records-label">
