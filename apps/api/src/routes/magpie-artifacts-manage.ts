@@ -14,6 +14,7 @@ import {
 } from '../services/relay-magpie-admin-auth.js'
 import { ArtifactError } from '../services/relay-magpie-artifacts.js'
 import {
+  artifactManageErrorStatus,
   clearManagedArtifactStorage,
   duplicateManagedArtifact,
   listManagedArtifacts,
@@ -35,13 +36,7 @@ function sendError(reply: FastifyReply, err: unknown): FastifyReply {
     return reply.code(err.statusCode).send({ error: err.message, code: err.code })
   }
   if (err instanceof ArtifactError) {
-    const status =
-      err.code === 'not_found'
-        ? 404
-        : err.code === 'conflict' || err.code === 'not_shared'
-          ? 409
-          : 400
-    return reply.code(status).send({ error: err.message, code: err.code })
+    return reply.code(artifactManageErrorStatus(err)).send({ error: err.message, code: err.code })
   }
   const message = err instanceof Error ? err.message : String(err)
   return reply.code(500).send({ error: message, code: 'unavailable' })
@@ -89,6 +84,8 @@ export const magpieArtifactsManageRoutes: FastifyPluginAsync = async (app) => {
       if (archived !== undefined) filter.archived = archived
       const pinned = optionalBoolQuery(query.pinned, 'pinned')
       if (pinned !== undefined) filter.pinned = pinned
+      const shared = optionalBoolQuery(query.shared, 'shared')
+      if (shared !== undefined) filter.shared = shared
       if (typeof query.folder === 'string' && query.folder !== '') {
         filter.folder = query.folder
       }
