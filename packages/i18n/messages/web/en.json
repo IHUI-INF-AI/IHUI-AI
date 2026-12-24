@@ -19958,6 +19958,15 @@
     "errorMaxTokensRange": "max_tokens must be between 1 and 32768",
     "errorTempRange": "Temperature must be between 0 and 2",
     "maxTokens": "max_tokens",
+    "followUpMode": {
+      "title": "Send while replying",
+      "subtitle": "Choose what happens when you send a new message while the AI is still replying",
+      "localHint": "Saved on this device only. Changes take effect immediately",
+      "queue": "Queue",
+      "queueDesc": "Send in order after the current reply finishes",
+      "steer": "Steer first",
+      "steerDesc": "Insert right away when supported; otherwise it queues and tells you"
+    },
     "model": "Model",
     "save": "Save",
     "saved": "Settings saved",

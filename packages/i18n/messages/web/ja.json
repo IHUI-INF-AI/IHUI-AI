@@ -19988,6 +19988,15 @@
     "errorMaxTokensRange": "max_tokens は 1-32768 の間である必要があります",
     "errorTempRange": "温度は 0-2 の間である必要があります",
     "maxTokens": "max_tokens",
+    "followUpMode": {
+      "title": "応答中の送信",
+      "subtitle": "AI が応答している間に新しいメッセージを送ったときの動作を選択します",
+      "localHint": "この端末にのみ保存され、切り替えるとすぐに反映されます",
+      "queue": "順番待ち",
+      "queueDesc": "現在の応答が終わってから順番に送信します",
+      "steer": "割り込み優先",
+      "steerDesc": "対応している場合はすぐに割り込んで AI に伝えます。未対応の場合は順番待ちに切り替えて通知します"
+    },
     "model": "モデル",
     "save": "保存",
     "saved": "設定を保存しました",

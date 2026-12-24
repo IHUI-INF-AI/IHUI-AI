@@ -54,6 +54,12 @@ const FILES = {
   webQueue: 'apps/web/src/components/chat/queue-interaction-bar.tsx',
   rnQueue: 'apps/mobile-rn/src/components/ai/QueueInteractionBar.tsx',
   miniappQueue: 'apps/miniapp-taro/src/pkg-ai/ai/queue-interaction-bar.tsx',
+  // 运行中发送消息(跟进方式)本地设置项:三端必须同源(2026-12-25 收口后的唯一入口)。
+  sharedQueue: 'packages/shared/src/chat/queue-interactions.ts',
+  webSettings: 'apps/web/app/(main)/chat/settings/page.tsx',
+  rnSettings: 'apps/mobile-rn/src/screens/ChatSettingsScreen.tsx',
+  miniappQueueHost: 'apps/miniapp-taro/src/pkg-ai/ai/side-queue-host.ts',
+  miniappChat: 'apps/miniapp-taro/src/pkg-ai/ai/chat.tsx',
 }
 
 /** Web 对话工具条锚点:改这些文件必须同批出现 RN 对话工具条实现改动 */
@@ -64,6 +70,7 @@ const WEB_BATCH_ANCHORS = new Set([
   'apps/web/src/components/chat/chat-flow-canvas.tsx',
   'apps/web/src/components/chat/voice-note.tsx',
   'apps/web/src/components/chat/queue-interaction-bar.tsx',
+  'apps/web/app/(main)/chat/settings/page.tsx',
 ])
 
 /** RN 对话工具条锚点:改这些文件必须同批出现 Web 对话工具条实现改动 */
@@ -72,6 +79,7 @@ const RN_BATCH_ANCHORS = new Set([
   'apps/mobile-rn/src/components/chat/ChatInputBar.tsx',
   'apps/mobile-rn/src/components/chat/VoiceNote.tsx',
   'apps/mobile-rn/src/components/ai/QueueInteractionBar.tsx',
+  'apps/mobile-rn/src/screens/ChatSettingsScreen.tsx',
   'packages/app/src/features/chat/ChatFlowCanvas.tsx',
 ])
 
@@ -429,6 +437,63 @@ export function evaluateToolbarParity(sources) {
     violations.push("RN ChatScreen 未按 followUpMode='steer' 让流式发送走插话(其余入队)")
   }
 
+  // 运行中发送消息(跟进方式)本地设置项(2026-12-25):队列条底部模式按钮已收口,
+  // 用户偏好迁到聊天设置页;三端必须共用同一存储键/同一展示顺序,不能端内私定。
+  if (!/FOLLOW_UP_MODE_STORAGE_KEY\s*=\s*['"]ihui\.chat\.followUpMode['"]/.test(s.sharedQueue)) {
+    violations.push('共享层缺少 FOLLOW_UP_MODE_STORAGE_KEY 单一存储键')
+  }
+  if (!/FOLLOW_UP_MODE_UI_ORDER[^=]*=\s*\[[^\]]*['"]queue['"][^\]]*['"]steer['"]/.test(s.sharedQueue)) {
+    violations.push('共享层 FOLLOW_UP_MODE_UI_ORDER 缺失或顺序不是 queue → steer')
+  }
+  if (!/export function parseFollowUpMode\(/.test(s.sharedQueue)) {
+    violations.push('共享层缺少 parseFollowUpMode(坏值回落 queue 的唯一解析)')
+  }
+  if (
+    !/useChatStore/.test(s.webSettings) ||
+    !/setFollowUpQueueMode/.test(s.webSettings) ||
+    !/FOLLOW_UP_MODE_UI_ORDER/.test(s.webSettings) ||
+    !/chat-settings-follow-up-/.test(s.webSettings)
+  ) {
+    violations.push('Web 聊天设置页缺少「运行中发送消息」本地设置项(需接 useChatStore/共享顺序/统一 testid)')
+  }
+  if (
+    !/FOLLOW_UP_MODE_STORAGE_KEY/.test(s.rnSettings) ||
+    !/FOLLOW_UP_MODE_UI_ORDER/.test(s.rnSettings) ||
+    !/parseFollowUpMode/.test(s.rnSettings) ||
+    !/AsyncStorage\.getItem\(FOLLOW_UP_MODE_STORAGE_KEY\)/.test(s.rnSettings) ||
+    !/AsyncStorage\.setItem\(FOLLOW_UP_MODE_STORAGE_KEY/.test(s.rnSettings) ||
+    !/chat-settings-follow-up-/.test(s.rnSettings)
+  ) {
+    violations.push('RN 聊天设置屏未对齐 Web「运行中发送消息」设置项(需异步存储读写 + 共享键/顺序/解析)')
+  }
+  if (/const FOLLOW_UP_MODE_STORAGE_KEY\s*=/.test(s.rnChatScreen)) {
+    violations.push('RN ChatScreen 重新私定 FOLLOW_UP_MODE_STORAGE_KEY(必须从 @ihui/shared 导入)')
+  }
+  if (
+    !/parseFollowUpMode/.test(s.rnChatScreen) ||
+    !/AsyncStorage\.getItem\(FOLLOW_UP_MODE_STORAGE_KEY\)/.test(s.rnChatScreen) ||
+    !/if \(!isFocused\) return[\s\S]{0,400}FOLLOW_UP_MODE_STORAGE_KEY/.test(s.rnChatScreen)
+  ) {
+    violations.push('RN 聊天页未在重新聚焦时读回跟进方式偏好(设置页改完不生效)')
+  }
+  if (
+    !/Taro\.getStorageSync\(FOLLOW_UP_MODE_STORAGE_KEY\)/.test(s.miniappQueueHost) ||
+    !/Taro\.setStorageSync\(FOLLOW_UP_MODE_STORAGE_KEY/.test(s.miniappQueueHost) ||
+    !/isFollowUpMode\(/.test(s.miniappQueueHost)
+  ) {
+    violations.push('小程序队列宿主未持久化跟进方式偏好(与设置页共用存储键读写)')
+  }
+  if (!/useDidShow\(\(\) => \{[\s\S]{0,180}reloadMode\(\)/.test(s.miniappChat)) {
+    violations.push('小程序聊天页未在重新显示时读回跟进方式偏好(reloadMode 缺失)')
+  }
+  if (
+    !/steerCapabilityOf\(runtimeInterjection\)/.test(s.rnChatScreen) ||
+    !/event\.capabilities\?\.interjection/.test(s.rnChatScreen) ||
+    !/typeof declared === 'boolean'/.test(s.rnChatScreen)
+  ) {
+    violations.push('RN 聊天页未消费 done 帧插话能力声明(选插话优先时无法在明确不支持的回退为排队)')
+  }
+
   // 总管输入卡同族收口(2026-12-25 李总二次收口):流式主操作位同样只允许一枚 Stop;
   // 跟进排队走 Enter/键盘发送键(Web:submitOrQueue;RN:queueFollowUpNow),不得再并排第二枚发送钮。
   const masterWebStream = extractMasterWebStreamBlock(s.masterWeb)
@@ -673,7 +738,7 @@ function selfTest() {
         stopInShell: { backgroundColor: tokens.brand.cta },
       };`,
     rnChatBar: `const item = { key: 'voice-note' }; <VoiceNote hideTrigger visible={voiceNoteVisible} /><InputArea onStop={props.onStop} />`,
-    rnChatScreen: `const p = <ChatInputBar onStop={stop} onSend={() => send()} />; const q = <QueueInteractionBar onModeChange={setMode} onInterruptAndRun={run} />; if (followUpMode === 'steer') dispatchRunningSteer(text); const sendSteer = () => steerChatStream({ conversationId, messageId: streamingAssistantId, text }); metadata: { conversationId, messageId: aiMsg.id }`,
+    rnChatScreen: `const p = <ChatInputBar onStop={stop} onSend={() => send()} />; const q = <QueueInteractionBar onModeChange={setMode} onInterruptAndRun={run} />; if (followUpMode === 'steer') dispatchRunningSteer(text); const sendSteer = () => steerChatStream({ conversationId, messageId: streamingAssistantId, text }); metadata: { conversationId, messageId: aiMsg.id }; useEffect(() => { if (!isFocused) return; AsyncStorage.getItem(FOLLOW_UP_MODE_STORAGE_KEY).then((v) => setFollowUpMode(parseFollowUpMode(v))) }, [isFocused]); const c = steerCapabilityOf(runtimeInterjection); const declared = event.capabilities?.interjection; if (typeof declared === 'boolean') setRuntimeInterjection(declared)`,
     rnHome: `const item = { key: 'voice-note' }; <VoiceNote hideTrigger />`,
     rnAgentChat: `const item = { key: 'voice-note' }; <VoiceNote hideTrigger />`,
     rnVoiceNote: `interface P { visible?: boolean; hideTrigger?: boolean }`,
@@ -694,6 +759,13 @@ function selfTest() {
     webQueue: `export function QueueInteractionBar() { return <div data-queue-ops="1"><button data-queue-op="reorderHandle" /><button data-queue-op="undo" /><button data-queue-op="edit" /></div> }`,
     rnQueue: `export function QueueInteractionBar() { return <View testID="queue-interaction-bar"><Button testID="queue-op-undo-x" /><Button testID="queue-op-edit-x" /></View> }`,
     miniappQueue: `export default function QueueInteractionBar() { return <View data-testid="queue-interaction-bar"><View data-testid="queue-op-undo-x" /></View> }`,
+    sharedQueue: `export const FOLLOW_UP_MODE_STORAGE_KEY = 'ihui.chat.followUpMode' as const
+export const FOLLOW_UP_MODE_UI_ORDER = ['queue', 'steer'] as const
+export function parseFollowUpMode(v: unknown) { return v === 'steer' ? 'steer' : 'queue' }`,
+    webSettings: `const followUpMode = useChatStore((s) => s.followUpQueueMode); const setFollowUpMode = useChatStore((s) => s.setFollowUpQueueMode); {FOLLOW_UP_MODE_UI_ORDER.map((mode) => <SelectableCard data-testid={\`chat-settings-follow-up-\${mode}\`} />)} {t('followUpMode.title')}`,
+    rnSettings: `const key = FOLLOW_UP_MODE_STORAGE_KEY; const order = FOLLOW_UP_MODE_UI_ORDER; parseFollowUpMode(raw); AsyncStorage.getItem(FOLLOW_UP_MODE_STORAGE_KEY); AsyncStorage.setItem(FOLLOW_UP_MODE_STORAGE_KEY, mode); testID={\`chat-settings-follow-up-\${mode}\`}`,
+    miniappQueueHost: `const raw = Taro.getStorageSync(FOLLOW_UP_MODE_STORAGE_KEY); if (isFollowUpMode(raw)) Taro.setStorageSync(FOLLOW_UP_MODE_STORAGE_KEY, raw); reloadMode`,
+    miniappChat: `useDidShow(() => { reloadMode(); loadAgent() })`,
   }
   const cases = [
     ['合规基线', base, 0],
@@ -936,6 +1008,55 @@ function selfTest() {
       { ...base, masterMiniapp: base.masterMiniapp.replace(/onQueueFollowUp=\{[^}]*\}/, '') },
       1,
     ],
+    [
+      'RN 设置屏未落盘跟进方式',
+      {
+        ...base,
+        rnSettings: base.rnSettings.replace('AsyncStorage.setItem(FOLLOW_UP_MODE_STORAGE_KEY, mode)', 'setMode(mode)'),
+      },
+      1,
+    ],
+    [
+      'RN ChatScreen 重新私定存储键',
+      {
+        ...base,
+        rnChatScreen: `const FOLLOW_UP_MODE_STORAGE_KEY = 'ihui.chat.followUpMode'` + base.rnChatScreen,
+      },
+      1,
+    ],
+    [
+      'RN 聊天页不再重新聚焦读回偏好',
+      {
+        ...base,
+        rnChatScreen: base.rnChatScreen.replace('if (!isFocused) return; ', ''),
+      },
+      1,
+    ],
+    [
+      '小程序宿主不落盘跟进方式',
+      {
+        ...base,
+        miniappQueueHost: base.miniappQueueHost.replace('Taro.setStorageSync(FOLLOW_UP_MODE_STORAGE_KEY, raw)', 'remember(raw)'),
+      },
+      1,
+    ],
+    [
+      '小程序聊天页设置返回不重读偏好',
+      {
+        ...base,
+        miniappChat: base.miniappChat.replace('reloadMode(); ', ''),
+      },
+      1,
+    ],
+    [
+      'RN ChatScreen 写死插话能力未声明',
+      {
+        ...base,
+        rnChatScreen: base.rnChatScreen.replace('steerCapabilityOf(runtimeInterjection)', 'steerCapabilityOf(undefined)'),
+      },
+      1,
+    ],
+    ['仅改 Web 设置页不同步 RN 设置屏', { files: ['apps/web/app/(main)/chat/settings/page.tsx'] }, 1],
     ['两端同批改', { files: [...WEB_BATCH_ANCHORS, ...RN_BATCH_ANCHORS] }, 0],
   ]
   let failed = 0

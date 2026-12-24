@@ -24,6 +24,13 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 
+vi.mock('@tarojs/taro', () => ({
+  default: {
+    getStorageSync: () => '',
+    setStorageSync: () => {},
+  },
+}))
+
 vi.mock('@tarojs/components', () => {
   const make = (tag: string) => {
     const Comp = (props: Record<string, unknown>) => createElement(tag, props)
@@ -197,5 +204,13 @@ describe('D38 装车证明:页内挂宿主、端内壳挂交互条', () => {
     // 端内不得出现 canReorder/canUndo 的本地重算
     expect(bar).not.toMatch(/canReorder\s*:/)
     expect(host).toMatch(/reorderQueue\(|reorderQueueItems\(/)
+  })
+
+  it('跟进方式设置三端同源:偏好落本地存储、从设置页返回即时读回', () => {
+    expect(host).toMatch(/FOLLOW_UP_MODE_STORAGE_KEY/)
+    expect(host).toMatch(/Taro\.getStorageSync\(FOLLOW_UP_MODE_STORAGE_KEY\)/)
+    expect(host).toMatch(/Taro\.setStorageSync\(FOLLOW_UP_MODE_STORAGE_KEY/)
+    expect(host).toMatch(/isFollowUpMode\(/)
+    expect(chat).toMatch(/useDidShow\(\(\) => \{[\s\S]{0,180}reloadMode\(\)/)
   })
 })

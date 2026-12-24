@@ -7897,6 +7897,15 @@
     "fenlei": "分类"
   },
   "chatSettingsPage": {
+    "followUpMode": {
+      "title": "运行中发送消息",
+      "subtitle": "选择 AI 回复过程中你发送新消息时的处理方式",
+      "localHint": "仅保存在当前设备，切换后立即生效",
+      "queue": "排队等待",
+      "queueDesc": "等这轮回答结束后，再按顺序发送",
+      "steer": "插话优先",
+      "steerDesc": "当前回复支持时立刻插入提醒 AI；不支持时自动转为排队并提示"
+    },
     "model": "模型",
     "systemPrompt": "系统提示词"
   },

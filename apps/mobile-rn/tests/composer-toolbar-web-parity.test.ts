@@ -231,4 +231,59 @@ describe('对话画布工具栏跨端一致性锁(Web 基准)', () => {
     expect(rn).not.toContain('borderTopColor: tk.line.divider }]}>')
   })
 })
+describe('运行中发送消息(跟进方式)设置项跨端一致性锁(Web 基准)', () => {
+  const WEB_SETTINGS = 'apps/web/app/(main)/chat/settings/page.tsx'
+  const RN_SETTINGS = 'apps/mobile-rn/src/screens/ChatSettingsScreen.tsx'
+  const RN_CHAT = 'apps/mobile-rn/src/screens/ChatScreen.tsx'
+  const SHARED_QUEUE = 'packages/shared/src/chat/queue-interactions.ts'
+  const MINIAPP_HOST = 'apps/miniapp-taro/src/pkg-ai/ai/side-queue-host.ts'
+  const MINIAPP_CHAT = 'apps/miniapp-taro/src/pkg-ai/ai/chat.tsx'
+
+  it('共享层单一真相源:存储键、展示顺序、坏值回落都只定义一次', () => {
+    const shared = stripComments(read(SHARED_QUEUE))
+    expect(shared).toContain("FOLLOW_UP_MODE_STORAGE_KEY = 'ihui.chat.followUpMode'")
+    expect(shared).toMatch(/FOLLOW_UP_MODE_UI_ORDER[^\n]*\[\s*'queue'\s*,\s*'steer'\s*\]/)
+    expect(shared).toMatch(/export function parseFollowUpMode\(/)
+  })
+
+  it('Web 设置页:本地偏好即时生效,不混进服务端参数表单', () => {
+    const web = stripComments(read(WEB_SETTINGS))
+    expect(web).toContain('FOLLOW_UP_MODE_UI_ORDER')
+    expect(web).toContain('setFollowUpQueueMode')
+    expect(web).toContain('chat-settings-follow-up-')
+    expect(web).toContain('followUpMode.title')
+  })
+
+  it('RN 设置屏与聊天页:共用共享键持久化,重新聚焦即读回,禁端内私定存储键', () => {
+    const settings = stripComments(read(RN_SETTINGS))
+    const chat = stripComments(read(RN_CHAT))
+    expect(settings).toContain('FOLLOW_UP_MODE_STORAGE_KEY')
+    expect(settings).toContain('FOLLOW_UP_MODE_UI_ORDER')
+    expect(settings).toContain('parseFollowUpMode')
+    expect(settings).toMatch(/AsyncStorage\.getItem\(FOLLOW_UP_MODE_STORAGE_KEY\)/)
+    expect(settings).toMatch(/AsyncStorage\.setItem\(FOLLOW_UP_MODE_STORAGE_KEY/)
+    expect(settings).toContain('chat-settings-follow-up-')
+    expect(chat).not.toMatch(/const FOLLOW_UP_MODE_STORAGE_KEY\s*=/)
+    expect(chat).toMatch(/AsyncStorage\.getItem\(FOLLOW_UP_MODE_STORAGE_KEY\)/)
+    expect(chat).toContain('parseFollowUpMode')
+    expect(chat).toMatch(/if \(!isFocused\) return[\s\S]{0,400}FOLLOW_UP_MODE_STORAGE_KEY/)
+    // 排队项 id 在入队前求值,禁止在 setState updater 内读可变 ref
+    const enqueue = chat.slice(chat.indexOf('const enqueueRunningFollowUp'), chat.indexOf('const dispatchRunningSteer'))
+    expect(enqueue).toMatch(/const id = [\s\S]{0,120}setSideQueue\(/)
+    // done 帧插话能力声明必须进入准入判定,禁止写死未声明
+    expect(chat).toContain('steerCapabilityOf(runtimeInterjection)')
+    expect(chat).toMatch(/event\.capabilities\?\.interjection/)
+  })
+
+  it('小程序宿主与聊天页:同一存储键读写,从设置页返回重新读回', () => {
+    const host = stripComments(read(MINIAPP_HOST))
+    const chat = stripComments(read(MINIAPP_CHAT))
+    expect(host).toContain('FOLLOW_UP_MODE_STORAGE_KEY')
+    expect(host).toMatch(/Taro\.getStorageSync\(FOLLOW_UP_MODE_STORAGE_KEY\)/)
+    expect(host).toMatch(/Taro\.setStorageSync\(FOLLOW_UP_MODE_STORAGE_KEY/)
+    expect(host).toContain('isFollowUpMode')
+    expect(chat).toMatch(/useDidShow\(\(\) => \{[\s\S]{0,180}reloadMode\(\)/)
+  })
+})
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

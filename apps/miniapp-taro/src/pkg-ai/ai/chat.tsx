@@ -1016,6 +1016,8 @@ export default function ChatPage() {
   })
 
   useDidShow(() => {
+    // 从「聊天参数」设置页返回时重新读回跟进方式偏好(设置页改完立即生效)
+    sideQueue.reloadMode()
     if (routeAgentId) loadAgent()
     Taro.showShareMenu({ withShareTicket: true })
     // [能力安置@255fa96933] 分享问答快照还原(承接被摘端内页的 ?souce=share 链):
@@ -1289,8 +1291,16 @@ export default function ChatPage() {
       // W27:流式中发送 ⇒ 入队而不是丢弃(出队由下方流结束 effect 统一负责)
       if (thinking) {
         if (!siblingVersion && text) {
+          const steerFallback = sideQueueRef.current.mode === 'steer'
           sideQueueRef.current.enqueue(text)
           setInputValue('')
+          // 小程序端运行中插话尚未接线:选了插话优先时如实告知已自动转为排队,不静默降级
+          if (steerFallback) {
+            onToast(t('ai.pane.inputNotices.queue.blocked.runtimeNoInterject'), {
+              kind: 'info',
+              duration: 2500,
+            })
+          }
         }
         return
       }

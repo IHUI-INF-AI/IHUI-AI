@@ -139,8 +139,10 @@ import {
   steerCapabilityOf,
 } from '@ihui/shared/chat/steer-admission'
 import {
+  FOLLOW_UP_MODE_STORAGE_KEY,
   applyQueueEdit,
   interruptPlan,
+  parseFollowUpMode,
   reorderQueue,
   type FollowUpMode,
 } from '@ihui/shared/chat/queue-interactions'
@@ -706,9 +708,6 @@ const toChatScreenModel = (m: LlmModel): ChatScreenModel => ({
 
 // ── 常量 ──
 
-/** D38 收口:队列模式偏好持久化键(AsyncStorage;取值 'steer' | 'queue',坏值按缺省 'queue' 处理) */
-const FOLLOW_UP_MODE_STORAGE_KEY = 'ihui.chat.followUpMode'
-
 const FALLBACK_MODELS: LlmModel[] = SHARED_FALLBACK_MODELS.map((m) => ({
   id: m.value,
   name: m.label,
@@ -1172,23 +1171,28 @@ export function ChatScreen() {
   // D38 收口:队列模式偏好持久化(AsyncStorage,与本端 theme/i18n 同一存储手段)。
   // 初值恒 'queue',挂载后异步读回;写侧在 onModeChange 里同步落盘。坏值按缺省处理。
   const [followUpMode, setFollowUpMode] = useState<FollowUpMode>('queue')
+  // 服务端 done 帧声明的插话能力(true/false/null 未声明);与 Web runtimeInterjection 同口径,
+  // 决定「插话优先」在运行中发送时是真插话还是自动转排队并提示。
+  const [runtimeInterjection, setRuntimeInterjection] = useState<boolean | null>(null)
   const queueIdCounter = useRef(0)
 
-  // 队列模式偏好读回(重启后恢复;键与 web localStorage 口径区分开,RN 端自有命名空间)
+  // 跟进方式偏好读回:首次进屏与每次重新聚焦(从设置页返回)都读一次,设置页改完即刻生效。
+  // 键与解析走 @ihui/shared 单一真相源,不在端内重写存储键。
   useEffect(() => {
+    if (!isFocused) return
     let cancelled = false
     AsyncStorage.getItem(FOLLOW_UP_MODE_STORAGE_KEY)
       .then((v) => {
         if (cancelled || v === null) return
-        if (v === 'steer' || v === 'queue') setFollowUpMode(v)
+        setFollowUpMode(parseFollowUpMode(v))
       })
       .catch(() => {
-        // 读不到就用缺省 'queue'(存储层故障不阻塞进屏)
+        // 读不到就沿用当前值(默认 queue;存储层故障不阻塞进屏)
       })
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [isFocused])
 
   const handleFollowUpModeChange = useCallback((mode: FollowUpMode): void => {
     setFollowUpMode(mode)
@@ -1728,10 +1732,11 @@ export function ChatScreen() {
   /** 运行中入队（W27 侧问队列唯一写点）：供流式发送(排队优先)与插话准入拒绝回落共用。 */
   const enqueueRunningFollowUp = (text: string): void => {
     queueIdCounter.current += 1
-    setSideQueue((prev) => [
-      ...prev,
-      { id: `sq-${queueIdCounter.current}`, text, createdAt: Date.now() },
-    ])
+    // id 必须在入队前求值:setState updater 可能延后/合并执行,在 updater 里读可变 ref
+    // 会让同一批两条排队项拿到同一个 id(撤回按 id 过滤时会把两条一起删掉)。
+    const id = `sq-${queueIdCounter.current}`
+    const createdAt = Date.now()
+    setSideQueue((prev) => [...prev, { id, text, createdAt }])
     setPrompt('')
   }
 
@@ -1739,7 +1744,7 @@ export function ChatScreen() {
   const dispatchRunningSteer = async (text: string): Promise<void> => {
     if (!text || !isStreaming) return
     const admission = admitRunningSteer({
-      capability: steerCapabilityOf(undefined),
+      capability: steerCapabilityOf(runtimeInterjection),
       awaitingApproval: toolApproval.awaitingApproval,
       isControlCommand: false,
       queueChanged: false,
@@ -2151,6 +2156,9 @@ export function ChatScreen() {
       // max_tokens 截断"用共享层唯一助手(与 web 同一份,端内不另写判据),
       // 复用本端既有 FloatBox(与 onPartialDone 同一出口,不新立 UI)。
       onFinishReason: (event) => {
+        // done 帧能力声明:只认严格 boolean,缺省不覆盖既有声明(与 Web readInterjectionDeclaration 同口径)。
+        const declared = event.capabilities?.interjection
+        if (typeof declared === 'boolean') setRuntimeInterjection(declared)
         if (isMaxTokensTruncatedFinishReason(event.finishReason)) {
           showToast('warning', t('chat.truncation.maxLengthNotice'))
         }
