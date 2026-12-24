@@ -1138,6 +1138,23 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         icon: Network,
         dynamicLabel: '协作拓扑',
       },
+      // 2026-12-24 体检整改(9.58):OpenClaw 工作台、智能体创建/我的智能体、规格生成/模板
+      // 都藏在各自上级页或落地页按钮里，全部功能与站内搜索搜不到，补齐公开入口。
+      { href: '/openclaw', labelKey: 'allFeatures', icon: Rocket, dynamicLabel: 'OpenClaw 工作台' },
+      { href: '/agents/create', labelKey: 'allFeatures', icon: Bot, dynamicLabel: '创建智能体' },
+      { href: '/agents/my', labelKey: 'allFeatures', icon: Bot, dynamicLabel: '我的智能体' },
+      {
+        href: '/spec/generate',
+        labelKey: 'allFeatures',
+        icon: FileCheck,
+        dynamicLabel: '生成规格',
+      },
+      {
+        href: '/spec/templates',
+        labelKey: 'allFeatures',
+        icon: FileText,
+        dynamicLabel: '规格模板',
+      },
     ],
   },
   {

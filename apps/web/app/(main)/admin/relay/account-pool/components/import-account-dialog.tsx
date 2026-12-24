@@ -5,6 +5,7 @@
 'use client'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
@@ -59,6 +60,7 @@ export function ImportAccountDialog({
   onOpenChange: (open: boolean) => void
   onImported?: (result: ImportResult) => void
 }) {
+  const t = useTranslations('admin.accountPoolImportDialog')
   const qc = useQueryClient()
   const fileRef = React.useRef<HTMLInputElement | null>(null)
   const [provider, setProvider] = React.useState<ProviderCode | ''>('')
@@ -81,44 +83,44 @@ export function ImportAccountDialog({
       setResult(d)
       setFileName('')
       toast.success(
-        `导入完成:新增 ${d.imported} / 更新 ${d.updated} / 跳过 ${d.skipped} / 失败 ${d.failed}`,
+        t('importDone', { imported: d.imported, updated: d.updated, skipped: d.skipped, failed: d.failed }),
       )
       onImported?.(d)
       void qc.invalidateQueries({ queryKey: ['admin', 'relay', 'account-pool'] })
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '导入失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('importFailed')),
   })
 
   const applyFile = (file: File | null | undefined): void => {
     if (!file) return
     const name = file.name || 'pasted.json'
     if (!/\.(json|txt)$/i.test(name)) {
-      toast.error('只接受 .json / .txt 账号导出文件')
+      toast.error(t('onlyJson'))
       return
     }
     if (file.size > 8 * 1024 * 1024) {
-      toast.error(`文件过大(${Math.round(file.size / 1048576)}MB),单次上限 8MB`)
+      toast.error(t('tooLarge', { mb: Math.round(file.size / 1048576) }))
       return
     }
     file
       .text()
       .then((t) => {
         if (!t.trim()) {
-          toast.error('文件是空的')
+          toast.error(t('fileEmpty'))
           return
         }
         setText(t)
         setFileName(name)
-        toast.success(`已读取「${name}」,点「提交导入」入池`)
+        toast.success(t('fileLoaded', { name }))
       })
-      .catch(() => toast.error('读取文件失败,请改用「粘贴」'))
+      .catch(() => toast.error(t('readFailed')))
   }
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     const raw = text.trim()
     if (!raw) {
-      toast.error('把 .json 拖进来、点「选文件」,或直接粘贴账号导出 JSON')
+      toast.error(t('emptyInput'))
       return
     }
     let accounts: unknown[]
@@ -137,11 +139,11 @@ export function ImportAccountDialog({
         // 单条账号对象也吃(最傻瓜:workbuddy-switch 等工具常一文件一号)
         accounts = [parsedTop]
       } else {
-        toast.error('JSON 需为账号数组、{ accounts: [...] } 整包或单条对象')
+        toast.error(t('shapeError'))
         return
       }
     } catch {
-      toast.error('JSON 解析失败,请检查格式')
+      toast.error(t('parseFailed'))
       return
     }
 
@@ -151,15 +153,15 @@ export function ImportAccountDialog({
     if (!provider && detected) setProvider(detected)
     const effectiveProvider = provider || detected
     if (!effectiveProvider) {
-      toast.error('请选择平台(或让导出 JSON 顶层带 providerCode)')
+      toast.error(t('providerRequired'))
       return
     }
     if (accounts.length === 0) {
-      toast.error('accounts 为空')
+      toast.error(t('accountsEmpty'))
       return
     }
     if (accounts.length > 500) {
-      toast.error(`单次最多导入 500 条,当前 ${accounts.length} 条`)
+      toast.error(t('tooMany', { count: accounts.length }))
       return
     }
     importMut.mutate({ providerCode: effectiveProvider, accounts })
@@ -172,7 +174,7 @@ export function ImportAccountDialog({
       width: '56px',
       render: (it) => <span className="tabular-nums">{it.index}</span>,
     },
-    { key: 'name', title: '名称', render: (it) => it.name ?? '-' },
+    { key: 'name', title: t('colName'), render: (it) => it.name ?? '-' },
     {
       key: 'uid',
       title: 'uid',
@@ -180,12 +182,12 @@ export function ImportAccountDialog({
     },
     {
       key: 'status',
-      title: '状态',
+      title: t('colStatus'),
       render: (it) => IMPORT_STATUS_LABEL[it.status] ?? it.status,
     },
     {
       key: 'reason',
-      title: '原因',
+      title: t('colReason'),
       render: (it) => (
         <Tooltip content={it.reason ?? undefined}>
           <span className="block max-w-[16rem] truncate">{it.reason ?? '-'}</span>
@@ -205,21 +207,21 @@ export function ImportAccountDialog({
       <DialogContent className="max-w-2xl">
         <form onSubmit={submit} className="space-y-4">
           <DialogHeader>
-            <DialogTitle>导入账号</DialogTitle>
+            <DialogTitle>{t('title')}</DialogTitle>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
-              <Label>平台</Label>
+              <Label>{t('platform')}</Label>
               <Select
                 value={provider || 'none'}
                 onValueChange={(v) => v !== 'none' && setProvider(v as ProviderCode)}
               >
-                <SelectTrigger aria-label="导入平台">
-                  <SelectValue placeholder="选择平台" />
+                <SelectTrigger aria-label={t('platformAria')}>
+                  <SelectValue placeholder={t('choosePlatform')} />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none" disabled>
-                    选择平台
+                    {t('choosePlatform')}
                   </SelectItem>
                   {PROVIDER_OPTIONS.map((p) => (
                     <SelectItem key={p} value={p}>
@@ -232,7 +234,7 @@ export function ImportAccountDialog({
           </div>
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <Label htmlFor="a-import-json">账号导出 JSON</Label>
+              <Label htmlFor="a-import-json">{t('jsonLabel')}</Label>
               <div className="flex items-center gap-1">
                 <input
                   ref={fileRef}
@@ -249,7 +251,7 @@ export function ImportAccountDialog({
                   onClick={() => fileRef.current?.click()}
                 >
                   <FileText className="mr-1 h-3 w-3" />
-                  选文件
+                  {t('chooseFile')}
                 </Button>
               </div>
             </div>
@@ -268,7 +270,7 @@ export function ImportAccountDialog({
                 setDragOver(false)
                 applyFile(e.dataTransfer.files?.[0])
               }}
-              placeholder='把 .json 备份文件拖进来 / 点「选文件」;也支持粘贴整包 { "accounts": [...] }、裸数组、单条,以及 workbuddy-switch 等第三方导出(access_token 形状由服务端自动归一)'
+              placeholder={`${t('placeholderBefore')} { "accounts": [...] } ${t('placeholderAfter')}`}
               className={
                 textareaClass +
                 ' transition-colors' +
@@ -277,8 +279,8 @@ export function ImportAccountDialog({
             />
             <p className="text-label text-muted-foreground">
               {fileName
-                ? `已载入文件 ${fileName}（点「提交导入」才写进号池）`
-                : '字段:name / token / refreshToken / deviceId / machineId / enabled / cookies(proxyUrl 可选);第三方导出自动识别。示例:'}
+                ? t('loadedFile', { name: fileName })
+                : t('fieldsHint')}
             </p>
             <pre className="max-h-40 overflow-auto rounded-md bg-muted/50 p-2 text-label text-muted-foreground">
               {EXAMPLE_JSON}
@@ -287,25 +289,25 @@ export function ImportAccountDialog({
           {result && (
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2 text-label">
-                <span className="text-muted-foreground">导入结果(共 {result.total} 条):</span>
+                <span className="text-muted-foreground">{t('resultSummary', { count: result.total })}</span>
                 <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-emerald-600 dark:text-emerald-400">
-                  新增 {result.imported}
+                  {t('added', { count: result.imported })}
                 </span>
                 <span className="rounded-md bg-blue-500/10 px-2 py-0.5 text-blue-600 dark:text-blue-400">
-                  更新 {result.updated}
+                  {t('updated', { count: result.updated })}
                 </span>
                 <span className="rounded-md bg-muted px-2 py-0.5 text-muted-foreground">
-                  跳过 {result.skipped}
+                  {t('skipped', { count: result.skipped })}
                 </span>
                 <span className="rounded-md bg-red-500/10 px-2 py-0.5 text-red-600 dark:text-red-400">
-                  失败 {result.failed}
+                  {t('failed', { count: result.failed })}
                 </span>
               </div>
               <DataTable<ImportItem>
                 columns={resultColumns}
                 data={result.items}
                 rowKey={(it) => String(it.index)}
-                emptyState="暂无导入明细"
+                emptyState={t('noItems')}
                 maxHeight={240}
                 rowClassName={(it) =>
                   it.status === 'failed' ? 'bg-red-500/5 text-red-600 dark:text-red-400' : ''
@@ -322,11 +324,11 @@ export function ImportAccountDialog({
                 onOpenChange(false)
               }}
             >
-              关闭
+              {t('close')}
             </Button>
             <Button type="submit" disabled={importMut.isPending}>
               {importMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-              提交导入
+              {t('submit')}
             </Button>
           </DialogFooter>
         </form>
