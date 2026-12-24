@@ -1254,6 +1254,36 @@ async function parseDiagramShape(
   }
 }
 
+function allowsMasterShapes(doc: Document | null): boolean {
+  if (!doc) return true
+  const value = doc.documentElement.getAttribute('showMasterSp')
+  return value !== '0' && value !== 'false'
+}
+
+/** 把母版/版式中的装饰形状与图片放到幻灯片自身形状之前，占位符只提供版式不参与展示。 */
+async function appendInheritedShapes(
+  shapes: PptxVisualShape[],
+  doc: Document | null,
+  rels: Map<string, RelTarget>,
+  colorContext: ColorContext,
+  zip: JSZip,
+  cx: number,
+  cy: number,
+): Promise<void> {
+  if (!doc) return
+  const noPlaceholders = new Map<string, { box: RawBox; fontSize: number | null }>()
+  for (const sp of descendants(doc.documentElement, 'sp')) {
+    if (placeholderKey(sp)) continue
+    const textShape = await parseTextShape(sp, noPlaceholders, cx, cy, colorContext, zip, rels)
+    const shape = textShape ?? (await parseBasicShape(sp, cx, cy, colorContext, zip, rels))
+    if (shape) shapes.push(shape)
+  }
+  for (const pic of descendants(doc.documentElement, 'pic')) {
+    const shape = await parsePictureShape(zip, pic, rels, cx, cy)
+    if (shape) shapes.push(shape)
+  }
+}
+
 function parseSlideTransition(slideDoc: Document): PptxSlideTransition | null {
   const transition = kids(slideDoc.documentElement, 'transition')[0]
   if (!transition) return null
@@ -1335,6 +1365,7 @@ export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDe
     let layoutRels: Map<string, RelTarget> = new Map()
     let masterDoc: Document | null = null
     let masterRels: Map<string, RelTarget> = new Map()
+    let masterThemeDoc: Document | null = null
     let notesPath: string | undefined
     for (const rel of rels.values()) {
       if (/\/slideLayout$/.test(rel.type)) {
@@ -1362,6 +1393,13 @@ export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDe
             `ppt/slideMasters/_rels/${masterBase}.rels`,
             'ppt/slideMasters',
           )
+          for (const themeRel of masterRels.values()) {
+            if (/\/theme$/.test(themeRel.type)) {
+              const themeFile = zip.file(themeRel.target)
+              if (themeFile) masterThemeDoc = parseXml(await themeFile.async('string'))
+              break
+            }
+          }
           break
         }
       }
@@ -1376,7 +1414,10 @@ export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDe
       }
     }
 
-    const colorContext: ColorContext = { theme, clrMap: parseClrMap(masterDoc) }
+    const colorContext: ColorContext = {
+      theme: masterThemeDoc ? parseThemeColors(masterThemeDoc) : theme,
+      clrMap: parseClrMap(masterDoc),
+    }
     const backgroundOverride = readBackground(slideDoc, colorContext) ?? null
     const background =
       backgroundOverride ??
@@ -1388,6 +1429,12 @@ export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDe
       (await readBackgroundImage(layoutDoc, zip, layoutRels)) ??
       (await readBackgroundImage(masterDoc, zip, masterRels))
     const shapes: PptxVisualShape[] = []
+    if (allowsMasterShapes(slideDoc)) {
+      if (allowsMasterShapes(layoutDoc)) {
+        await appendInheritedShapes(shapes, masterDoc, masterRels, colorContext, zip, cx, cy)
+      }
+      await appendInheritedShapes(shapes, layoutDoc, layoutRels, colorContext, zip, cx, cy)
+    }
     const spElements = descendants(slideDoc.documentElement, 'sp')
     for (let spIndex = 0; spIndex < spElements.length; spIndex += 1) {
       const sp = spElements[spIndex]
