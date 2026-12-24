@@ -52,6 +52,7 @@ export const ARTIFACT_MAX_TITLE = 200
 export const ARTIFACT_MAX_DESCRIPTION = 1000
 export const ARTIFACT_MAX_LABEL = 60
 export const ARTIFACT_MAX_ICON = 32
+export const ARTIFACT_MAX_FOLDER = 60
 export const ARTIFACT_MAX_SESSION_CONTEXT = 8192
 export const ARTIFACT_PAGE_PATH = '/a/'
 
@@ -119,6 +120,8 @@ export interface ArtifactMeta {
   icon?: string
   sessionContext?: string
   pinned?: boolean
+  folder?: string
+  archived?: boolean
   created: string
   updated: string
   versions: ArtifactVersion[]
@@ -166,6 +169,8 @@ export interface ArtifactMetaPatch {
   icon?: string
   sessionContext?: string
   pinned?: boolean
+  folder?: string
+  archived?: boolean
 }
 
 export interface ArtifactCaller {
@@ -1229,6 +1234,15 @@ export async function setArtifactMeta(
       if (patch.pinned !== undefined) {
         if (patch.pinned) meta.pinned = true
         else delete meta.pinned
+      }
+      if (patch.folder !== undefined) {
+        const f = oneLine(patch.folder, ARTIFACT_MAX_FOLDER)
+        if (f) meta.folder = f
+        else delete meta.folder
+      }
+      if (patch.archived !== undefined) {
+        if (patch.archived) meta.archived = true
+        else delete meta.archived
       }
       await atomicWrite(join(artifactsDir(env), ref.id, 'meta.json'), JSON.stringify(meta))
       return meta

@@ -182,6 +182,8 @@ export interface PptxEditableShape {
   readonly rotation: number
   readonly opacity?: number
   readonly shadow?: boolean
+  readonly flipH?: boolean
+  readonly flipV?: boolean
   readonly box: PptxTextBoxGeometry
 }
 
@@ -196,6 +198,8 @@ export interface PptxSlideShapeEdit {
   readonly rotation?: number
   readonly opacity?: number | null
   readonly shadow?: boolean | null
+  readonly flipH?: boolean | null
+  readonly flipV?: boolean | null
   readonly box?: PptxTextBoxGeometry
 }
 
@@ -211,6 +215,8 @@ export interface PptxNewShape {
   readonly rotation?: number
   readonly opacity?: number | null
   readonly shadow?: boolean | null
+  readonly flipH?: boolean
+  readonly flipV?: boolean
 }
 
 export type PptxShapeLayerMove = 'front' | 'back'
@@ -1311,6 +1317,8 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
           lineWidth: Math.max(1, shape.lineWidth ?? 1),
           ...(shape.lineDash ? { lineDash: shape.lineDash } : {}),
           ...(shape.shadow ? { shadow: true } : {}),
+          ...(shape.flipH ? { flipH: true } : {}),
+          ...(shape.flipV ? { flipV: true } : {}),
           rotation: Math.round((shape.rotation ?? 0) * 100) / 100,
           ...(shape.opacity !== undefined ? { opacity: shape.opacity } : {}),
           box: {
@@ -1768,10 +1776,14 @@ function setShapeTransform(
   spPr: Element,
   box: PptxTextBoxGeometry | undefined,
   rotation: number | undefined,
+  flipH: boolean | null | undefined,
+  flipV: boolean | null | undefined,
   cx: number,
   cy: number,
 ): PptxPatchReason | null {
-  if (!box && rotation === undefined) return null
+  if (!box && rotation === undefined && flipH === undefined && flipV === undefined) {
+    return null
+  }
   let xfrm = directChildren(spPr, 'xfrm')[0]
   if (!xfrm) {
     xfrm = doc.createElementNS(A_NS, 'a:xfrm')
@@ -1800,6 +1812,14 @@ function setShapeTransform(
     const rounded = Math.round(Math.max(-360, Math.min(360, rotation)) * 60000)
     if (rounded === 0) xfrm.removeAttribute('rot')
     else xfrm.setAttribute('rot', String(rounded))
+  }
+  if (flipH !== undefined) {
+    if (flipH) xfrm.setAttribute('flipH', '1')
+    else xfrm.removeAttribute('flipH')
+  }
+  if (flipV !== undefined) {
+    if (flipV) xfrm.setAttribute('flipV', '1')
+    else xfrm.removeAttribute('flipV')
   }
   return null
 }
@@ -1852,7 +1872,16 @@ function applyBasicShapeEdits(
     }
     if (edit.opacity !== undefined) setShapeOpacity(doc, spPr, edit.opacity)
     if (edit.shadow !== undefined) setShapeShadow(doc, spPr, edit.shadow)
-    const transformError = setShapeTransform(doc, spPr, edit.box, edit.rotation, cx, cy)
+    const transformError = setShapeTransform(
+      doc,
+      spPr,
+      edit.box,
+      edit.rotation,
+      edit.flipH,
+      edit.flipV,
+      cx,
+      cy,
+    )
     if (transformError) return transformError
   }
   return null
@@ -1942,6 +1971,7 @@ function appendBasicShapes(
       ? Math.max(-360, Math.min(360, shape.rotation ?? 0))
       : 0
     const rotAttr = rotation ? ` rot="${Math.round(rotation * 60000)}"` : ''
+    const flipAttr = `${shape.flipH ? ' flipH="1"' : ''}${shape.flipV ? ' flipV="1"' : ''}`
     const opacity =
       shape.opacity === undefined || shape.opacity === null
         ? null
@@ -1963,7 +1993,7 @@ function appendBasicShapes(
     const shadowXml = shape.shadow
       ? '<a:effectLst><a:outerShdw blurRad="50800" dist="25400" dir="5400000" algn="ctr" rotWithShape="0"><a:srgbClr val="000000"><a:alpha val="35000"/></a:srgbClr></a:outerShdw></a:effectLst>'
       : ''
-    const raw = `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${escapeXmlText(name)}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm${rotAttr}><a:off x="${x}" y="${y}"/><a:ext cx="${width}" cy="${height}"/></a:xfrm><a:prstGeom prst="${preset}"><a:avLst/></a:prstGeom>${fillXml}${lineXml}${shadowXml}</p:spPr></p:sp>`
+    const raw = `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${escapeXmlText(name)}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm${rotAttr}${flipAttr}><a:off x="${x}" y="${y}"/><a:ext cx="${width}" cy="${height}"/></a:xfrm><a:prstGeom prst="${preset}"><a:avLst/></a:prstGeom>${fillXml}${lineXml}${shadowXml}</p:spPr></p:sp>`
     const standalone = raw.replace('<p:sp>', `<p:sp xmlns:a="${A_NS}" xmlns:p="${P_NS}">`)
     const fragment = parseXml(standalone)
     if (!fragment?.documentElement) return 'xml-failed'

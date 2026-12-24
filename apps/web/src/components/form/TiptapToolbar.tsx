@@ -106,6 +106,29 @@ export function TiptapToolbar({
       .updateAttributes('heading', { [name]: value })
       .run()
   }
+  const textStyleAttrs = editor.getAttributes('docxTextStyle')
+  const applyTextStyle = (patch: Record<string, string | null>) => {
+    const current = editor.getAttributes('docxTextStyle') as Record<string, unknown>
+    const next: Record<string, string> = {}
+    for (const key of ['fontFamily', 'fontSize', 'color', 'highlight']) {
+      const value = key in patch ? patch[key] : current[key]
+      if (typeof value === 'string' && value) next[key] = value
+    }
+    if (Object.keys(next).length === 0) editor.chain().focus().unsetMark('docxTextStyle').run()
+    else editor.chain().focus().setMark('docxTextStyle', next).run()
+  }
+  const docxFontSelects = [
+    {
+      name: 'fontFamily' as const,
+      label: t('fontFamily'),
+      options: ['宋体', '黑体', '微软雅黑', '楷体', '仿宋', 'Arial', 'Times New Roman'],
+    },
+    {
+      name: 'fontSize' as const,
+      label: t('fontSize'),
+      options: ['10.5pt', '12pt', '14pt', '16pt', '18pt', '22pt', '24pt', '36pt', '48pt'],
+    },
+  ]
   const docxFormatSelects = [
     {
       name: 'lineHeight' as const,
@@ -301,6 +324,77 @@ export function TiptapToolbar({
         ) : null}
         {docxMode ? (
           <>
+            <Sep />
+            {docxFontSelects.map((item) => {
+              const raw = textStyleAttrs[item.name]
+              const current = raw === null || raw === undefined ? '' : String(raw)
+              const options = item.options.includes(current)
+                ? item.options
+                : [...item.options, current]
+              return (
+                <select
+                  key={item.name}
+                  aria-label={item.label}
+                  title={item.label}
+                  value={current}
+                  onChange={(event) => applyTextStyle({ [item.name]: event.target.value || null })}
+                  className="h-8 max-w-[9.5rem] rounded-md border border-border bg-background px-1.5 text-xs text-foreground outline-none focus-visible:border-primary"
+                >
+                  <option value="">{`${item.label}：${t('optionDefault')}`}</option>
+                  {options.map((value) => (
+                    <option key={value} value={value}>
+                      {`${item.label} ${value}`}
+                    </option>
+                  ))}
+                </select>
+              )
+            })}
+            <label className="inline-flex h-8 items-center gap-1 rounded-md border border-border bg-background px-1.5 text-xs text-foreground">
+              <span>{t('textColor')}</span>
+              <input
+                type="color"
+                value={typeof textStyleAttrs.color === 'string' ? textStyleAttrs.color : '#111827'}
+                onChange={(event) => applyTextStyle({ color: event.target.value.toUpperCase() })}
+                aria-label={t('textColor')}
+                className="h-5 w-6 cursor-pointer border-0 bg-transparent p-0"
+              />
+              {textStyleAttrs.color ? (
+                <button
+                  type="button"
+                  onClick={() => applyTextStyle({ color: null })}
+                  aria-label={`${t('textColor')} ${t('optionDefault')}`}
+                  className="text-xs text-muted-foreground hover:text-foreground"
+                >
+                  {t('optionDefault')}
+                </button>
+              ) : null}
+            </label>
+            <label className="inline-flex h-8 items-center gap-1 rounded-md border border-border bg-background px-1.5 text-xs text-foreground">
+              <span>{t('highlightColor')}</span>
+              <input
+                type="color"
+                value={
+                  typeof textStyleAttrs.highlight === 'string'
+                    ? textStyleAttrs.highlight
+                    : '#FFF176'
+                }
+                onChange={(event) =>
+                  applyTextStyle({ highlight: event.target.value.toUpperCase() })
+                }
+                aria-label={t('highlightColor')}
+                className="h-5 w-6 cursor-pointer border-0 bg-transparent p-0"
+              />
+              {textStyleAttrs.highlight ? (
+                <button
+                  type="button"
+                  onClick={() => applyTextStyle({ highlight: null })}
+                  aria-label={`${t('highlightColor')} ${t('optionDefault')}`}
+                  className="text-xs text-muted-foreground hover:text-foreground"
+                >
+                  {t('optionDefault')}
+                </button>
+              ) : null}
+            </label>
             <Sep />
             {docxFormatSelects.map((item) => {
               const raw = blockAttrs[item.name]

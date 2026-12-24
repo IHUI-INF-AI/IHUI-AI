@@ -452,6 +452,8 @@ function shapeDraftBase(shape: UiShape): ShapeDraftState {
     shadow: shape.shadow ?? false,
     rotation: shape.rotation,
     opacity: shape.opacity ?? 100,
+    flipH: shape.flipH ?? false,
+    flipV: shape.flipV ?? false,
     box: shape.box,
     layer: null,
   }
@@ -477,6 +479,8 @@ interface ShapeDraftState {
   readonly shadow: boolean
   readonly rotation: number
   readonly opacity: number
+  readonly flipH: boolean
+  readonly flipV: boolean
   readonly box: PptxTextBoxGeometry
   readonly layer: PptxShapeLayerMove | null
 }
@@ -1086,6 +1090,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           draft.shadow !== (shape.shadow ?? false) ||
           Math.abs(draft.rotation - shape.rotation) > 0.01 ||
           draft.opacity !== (shape.opacity ?? 100) ||
+          draft.flipH !== (shape.flipH ?? false) ||
+          draft.flipV !== (shape.flipV ?? false) ||
           !sameBox(draft.box, shape.box)
         if (styleChanged) count += 1
       }
@@ -1192,6 +1198,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         draft.shadow !== (shape.shadow ?? false) ||
         Math.abs(draft.rotation - shape.rotation) > 0.01 ||
         draft.opacity !== (shape.opacity ?? 100) ||
+        draft.flipH !== (shape.flipH ?? false) ||
+        draft.flipV !== (shape.flipV ?? false) ||
         !sameBox(draft.box, shape.box)
       )
     })
@@ -2344,6 +2352,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
               shadow: current.shadow,
               rotation: current.rotation,
               opacity: current.opacity,
+              flipH: current.flipH,
+              flipV: current.flipV,
             }
           })
           const addedTables = slide.tables.filter((table) => table.isNew).map(newTablePayloadOf)
@@ -2516,6 +2526,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
               shadow: current.shadow,
               rotation: current.rotation,
               opacity: current.opacity,
+              flipH: current.flipH,
+              flipV: current.flipV,
             })
             continue
           }
@@ -2529,6 +2541,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
             current.shadow !== (shape.shadow ?? false) ||
             Math.abs(current.rotation - shape.rotation) > 0.01 ||
             current.opacity !== (shape.opacity ?? 100) ||
+            current.flipH !== (shape.flipH ?? false) ||
+            current.flipV !== (shape.flipV ?? false) ||
             !sameBox(current.box, shape.box)
           if (changed) {
             shapeEdits.push({
@@ -2542,6 +2556,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
               shadow: current.shadow,
               rotation: current.rotation,
               opacity: current.opacity,
+              flipH: current.flipH,
+              flipV: current.flipV,
               box: current.box,
             })
           }
@@ -3404,6 +3420,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                 state.shadow !== (shape.shadow ?? false) ||
                                 Math.abs(state.rotation - shape.rotation) > 0.01 ||
                                 state.opacity !== (shape.opacity ?? 100) ||
+                                state.flipH !== (shape.flipH ?? false) ||
+                                state.flipV !== (shape.flipV ?? false) ||
                                 !sameBox(box, shape.box))
                             const modified = shape.added || styleChanged || state.layer !== null
                             const fillOptions = colorOptionsWith(SHAPE_FILL_OPTIONS, state.fill)
@@ -3677,6 +3695,26 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                     />
                                     <span>°</span>
                                   </label>
+                                  <Button
+                                    variant={state.flipH ? 'default' : 'outline'}
+                                    size="sm"
+                                    onClick={() => patchShapeDraft(shape, { flipH: !state.flipH })}
+                                    aria-label={`${shape.name} ${t('flipHorizontal')}`}
+                                    data-testid={`pptx-edit-shape-flip-h-${activeNumber}-${shape.sourceIndex}`}
+                                    className="h-7"
+                                  >
+                                    {t('flipHorizontal')}
+                                  </Button>
+                                  <Button
+                                    variant={state.flipV ? 'default' : 'outline'}
+                                    size="sm"
+                                    onClick={() => patchShapeDraft(shape, { flipV: !state.flipV })}
+                                    aria-label={`${shape.name} ${t('flipVertical')}`}
+                                    data-testid={`pptx-edit-shape-flip-v-${activeNumber}-${shape.sourceIndex}`}
+                                    className="h-7"
+                                  >
+                                    {t('flipVertical')}
+                                  </Button>
                                 </div>
                                 <div className="mb-2 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
                                   <span className="shrink-0 font-medium text-foreground">

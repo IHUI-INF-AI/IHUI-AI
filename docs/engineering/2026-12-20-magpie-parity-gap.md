@@ -3559,3 +3559,14 @@
 - **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` **3/3** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `sharedArtifact` 分享记录读取与外壳 `errorReply` 的 `not_shared` 409 映射，只在原动作分支增加前置校验，没有新增分享创建逻辑或独立错误通道。
 - **边界说明**：本批为既有外壳接口的输入校验与暴露面加固，未新增用户界面入口；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
+
+### 第 486 批（2026-12-24）：制品元信息支持文件夹与归档字段
+
+- **缺口与目标**：对标上游 `artifact.SetMeta` 与外壳 `meta`/`stats` 的 `folder`/`archived` 字段，本地元信息此前只有标题、描述、图标、会话上下文与置顶，外壳 `meta` 明确拒绝这两个字段。
+- **实现**：
+  - `services/relay-magpie-artifacts.ts`：`ArtifactMeta` 与 `ArtifactMetaPatch` 增加可选 `folder`/`archived`；新增 `ARTIFACT_MAX_FOLDER = 60`；`setArtifactMeta` 将 `folder` 经单行裁剪（空串删除字段）、`archived` 布尔值（`false` 删除字段）随 `meta.json` 原子落盘。
+  - `services/relay-magpie-artifacts-shell-api.ts`：外壳 `meta` 接受并返回 `folder`/`archived`，`stats` 返回当前 `folder`/`archived`，`duplicate` 复制时一并保留文件夹与归档状态。
+  - `tests/relay-magpie-artifacts-shell-tools.test.ts`：补充设置、读取、清空文件夹与取消归档的断言。
+- **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` 与 `relay-magpie-artifacts-publish-meta.test.ts` **9/9** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `setArtifactMeta` 原子写入与 `ArtifactMeta` 持久化、外壳 `meta`/`stats`/`duplicate` 分支，只在原元信息模型上增加可选字段，没有新增元信息存储。
+- **边界说明**：列表与 MCP 列表暂未按 `archived`/`folder` 过滤或分组，仍全部返回并携带字段，调用方需自行判断；外壳界面尚未增加文件夹/归档按钮；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
