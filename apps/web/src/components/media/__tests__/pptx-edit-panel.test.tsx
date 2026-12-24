@@ -259,6 +259,40 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     expect(last?.kind === 'text' && last.paragraphs[0]?.runs[0]?.text).toBe('第二页标题')
   })
 
+  it('支持合并与拆分表格单元格并写回演示文稿', async () => {
+    const bytes = await makeTablePptx()
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <PptxEditPanel
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
+        name="合并验证.pptx"
+        onClose={() => {}}
+        onSaved={(blob, name) => {
+          saved.push({ blob, name })
+        }}
+      />,
+    )
+
+    await screen.findByTestId('pptx-edit-table-1-0')
+    fireEvent.click(screen.getByTestId('pptx-edit-cell-1-0-0-0'))
+    fireEvent.click(screen.getByTestId('pptx-edit-merge-right-1-0'))
+    expect(screen.queryByTestId('pptx-edit-cell-1-0-0-1')).toBeNull()
+    fireEvent.click(screen.getByTestId('pptx-edit-split-cell-1-0'))
+    expect(screen.getByTestId('pptx-edit-cell-1-0-0-1')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('pptx-edit-merge-right-1-0'))
+    fireEvent.click(screen.getByTestId('pptx-edit-save'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const deck = await parsePptxVisual(await saved[0]!.blob.arrayBuffer())
+    const table = deck.slides[0]?.shapes.find((shape) => shape.kind === 'table')
+    expect(table?.kind === 'table' && table.merges).toEqual([
+      { row: 0, col: 0, rowSpan: 1, colSpan: 2 },
+    ])
+  })
+
   it('支持在选中单元格上方插入行、右侧插入列、删除行并同步单元格编辑写回', async () => {
     const bytes = await makeTablePptx()
     const saved: { blob: Blob; name: string }[] = []

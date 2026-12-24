@@ -448,6 +448,62 @@ describe('pptx-revision', () => {
     expect(seed.slides[0]?.otherShapeCount).toBe(0)
   })
 
+  it('写回表格合并单元格并支持拆分为普通单元格', async () => {
+    const original = await makeTablePptx()
+    const merged = await patchPptxEdits(original, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          tableMerges: [
+            {
+              sourceIndex: 0,
+              merges: [{ row: 0, col: 0, rowSpan: 2, colSpan: 2 }],
+            },
+          ],
+        },
+      ],
+    })
+    expect(merged.reason).toBeUndefined()
+    expect(merged.changed).toBe(1)
+    const mergedDeck = await parsePptxVisual(merged.bytes!.buffer as ArrayBuffer)
+    const mergedTable = mergedDeck.slides[0]?.shapes.find((shape) => shape.kind === 'table')
+    expect(mergedTable?.kind === 'table' && mergedTable.merges).toEqual([
+      { row: 0, col: 0, rowSpan: 2, colSpan: 2 },
+    ])
+    const mergedSeed = await extractPptxEditorSeed(merged.bytes!.buffer as ArrayBuffer)
+    expect(mergedSeed.slides[0]?.tables[0]?.merges).toEqual([
+      { row: 0, col: 0, rowSpan: 2, colSpan: 2 },
+    ])
+    const mergedZip = await JSZip.loadAsync(merged.bytes!)
+    const mergedXml = await mergedZip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(mergedXml).toContain('gridSpan="2"')
+    expect(mergedXml).toContain('rowSpan="2"')
+    expect(mergedXml).toContain('hMerge="1"')
+    expect(mergedXml).toContain('vMerge="1"')
+
+    const split = await patchPptxEdits(merged.bytes!.buffer as ArrayBuffer, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          tableMerges: [{ sourceIndex: 0, merges: [] }],
+        },
+      ],
+    })
+    expect(split.reason).toBeUndefined()
+    expect(split.changed).toBe(1)
+    const splitDeck = await parsePptxVisual(split.bytes!.buffer as ArrayBuffer)
+    const splitTable = splitDeck.slides[0]?.shapes.find((shape) => shape.kind === 'table')
+    expect(splitTable?.kind === 'table' && splitTable.merges).toBeUndefined()
+    const splitZip = await JSZip.loadAsync(split.bytes!)
+    const splitXml = await splitZip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(splitXml).not.toContain('gridSpan=')
+    expect(splitXml).not.toContain('rowSpan=')
+    expect(splitXml).not.toContain('hMerge=')
+    expect(splitXml).not.toContain('vMerge=')
+  })
+
   it('同一页同时写回文本框与表格单元格，保留单元格字体样式且其他单元格不变', async () => {
     const original = await makeTablePptx()
     const result = await patchPptxEdits(original, {

@@ -12,6 +12,7 @@ import {
   type PptxSlideTransition,
   type PptxSlideTransitionEffect,
   type PptxSlideTransitionSpeed,
+  type PptxTableMerge,
   type PptxTableCellStyle,
   type PptxTextShape,
   type PptxVisualDeck,
@@ -30,6 +31,7 @@ export type {
   PptxSlideTransition,
   PptxSlideTransitionEffect,
   PptxSlideTransitionSpeed,
+  PptxTableMerge,
   PptxTableCellStyle,
 } from '@/components/media/pptx-visual-parser'
 
@@ -130,6 +132,8 @@ export interface PptxEditableTable {
   readonly columnWidths: readonly number[]
   /** 各行高度（EMU），与表格行一一对应。 */
   readonly rowHeights: readonly number[]
+  /** 合并单元格区域；无合并时为空数组。 */
+  readonly merges: readonly PptxTableMerge[]
   readonly cells: readonly PptxEditableTableCell[]
 }
 
@@ -277,6 +281,14 @@ export interface PptxSlideTableGeometryEdit {
   readonly rowHeights?: readonly number[]
 }
 
+export interface PptxSlideTableMergesEdit {
+  /** 按页写回载荷中使用；整份演示文稿计划中由外层幻灯片决定页码。 */
+  readonly slideIndex?: number
+  readonly sourceIndex: number
+  /** 表格最终保留的合并区域；空数组表示全部拆分为普通单元格。 */
+  readonly merges: readonly PptxTableMerge[]
+}
+
 export interface PptxTableGeometryEdit extends PptxSlideTableGeometryEdit {
   readonly slideIndex: number
 }
@@ -324,8 +336,9 @@ export type PptxDeckSlide =
       readonly cellStyleEdits?: readonly PptxSlideTableCellStyleEdit[]
       /** 调整原有表格的行列结构；先于单元格文本编辑应用。 */
       readonly tableStructures?: readonly PptxSlideTableStructureEdit[]
-      /** 调整原有表格的列宽与行高（EMU）；在行列结构变化之后应用。 */
       readonly tableGeometry?: readonly PptxSlideTableGeometryEdit[]
+      /** 调整原有表格的合并单元格区域；在行列结构与几何之后应用。 */
+      readonly tableMerges?: readonly PptxSlideTableMergesEdit[]
       /** 只调整文本框位置与尺寸，不改动文字与段落格式。 */
       readonly boxEdits?: readonly PptxSlideBoxEdit[]
       /** 要删除的原有文本框（按幻灯片 XML 中 `<p:sp>` 的 0 基序号）。 */
@@ -377,6 +390,7 @@ export interface PptxContentEdits {
   readonly cellStyleEdits?: readonly PptxTableCellStyleEdit[]
   readonly tableStructures?: readonly PptxSlideTableStructureEdit[]
   readonly tableGeometry?: readonly PptxSlideTableGeometryEdit[]
+  readonly tableMerges?: readonly PptxSlideTableMergesEdit[]
   /** 整份演示文稿的幻灯片结构计划；提供时按它重建顺序，支持新增、复制、删除与排序。 */
   readonly deck?: readonly PptxDeckSlide[]
 }
@@ -1198,6 +1212,7 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
         colCount,
         columnWidths,
         rowHeights,
+        merges: shape.merges ? shape.merges.map((merge) => ({ ...merge })) : [],
         cells,
       })
     }
@@ -1957,6 +1972,72 @@ function applyTableStructures(
   return null
 }
 
+function applyTableMerges(
+  doc: Document,
+  frames: readonly Element[],
+  edits: readonly PptxSlideTableMergesEdit[] | undefined,
+): PptxPatchReason | null {
+  if (!edits || edits.length === 0) return null
+  for (const edit of edits) {
+    const frame = frames[edit.sourceIndex]
+    if (!frame) return 'table-missing'
+    const table = descendants(frame, 'tbl')[0]
+    if (!table) return 'table-missing'
+    const rows = directChildren(table, 'tr')
+    const rowCells = rows.map((tr) => directChildren(tr, 'tc'))
+    const rowCount = rowCells.length
+    const colCount = rowCells[0]?.length ?? 0
+    if (rowCount === 0 || colCount === 0) return 'cell-missing'
+    for (const cells of rowCells) {
+      for (const tc of cells) {
+        tc.removeAttribute('gridSpan')
+        tc.removeAttribute('rowSpan')
+        tc.removeAttribute('hMerge')
+        tc.removeAttribute('vMerge')
+      }
+    }
+    const claimed = new Set<string>()
+    for (const merge of edit.merges) {
+      if (
+        !Number.isInteger(merge.row) ||
+        !Number.isInteger(merge.col) ||
+        !Number.isInteger(merge.rowSpan) ||
+        !Number.isInteger(merge.colSpan) ||
+        merge.row < 0 ||
+        merge.col < 0 ||
+        merge.rowSpan < 1 ||
+        merge.colSpan < 1 ||
+        merge.row + merge.rowSpan > rowCount ||
+        merge.col + merge.colSpan > colCount
+      ) {
+        return 'cell-missing'
+      }
+      const origin = rowCells[merge.row]?.[merge.col]
+      if (!origin) return 'cell-missing'
+      for (let r = merge.row; r < merge.row + merge.rowSpan; r += 1) {
+        for (let c = merge.col; c < merge.col + merge.colSpan; c += 1) {
+          const key = `${r}:${c}`
+          if (claimed.has(key)) return 'cell-missing'
+          claimed.add(key)
+        }
+      }
+      if (merge.colSpan > 1) origin.setAttribute('gridSpan', String(merge.colSpan))
+      if (merge.rowSpan > 1) origin.setAttribute('rowSpan', String(merge.rowSpan))
+      for (let r = merge.row; r < merge.row + merge.rowSpan; r += 1) {
+        for (let c = merge.col; c < merge.col + merge.colSpan; c += 1) {
+          if (r === merge.row && c === merge.col) continue
+          const tc = rowCells[r]?.[c]
+          if (!tc) return 'cell-missing'
+          blankTableCellClone(tc, doc)
+          if (r > merge.row) tc.setAttribute('vMerge', '1')
+          if (c > merge.col) tc.setAttribute('hMerge', '1')
+        }
+      }
+    }
+  }
+  return null
+}
+
 function applyTableGeometryEdits(
   frames: readonly Element[],
   edits: readonly PptxSlideTableGeometryEdit[] | undefined,
@@ -2101,6 +2182,8 @@ function applySlideEdits(
   if (structureError) return structureError
   const geometryError = applyTableGeometryEdits(frames, plan.tableGeometry)
   if (geometryError) return geometryError
+  const mergeError = applyTableMerges(doc, frames, plan.tableMerges)
+  if (mergeError) return mergeError
   if (cellEdits && cellEdits.length > 0) {
     for (const edit of cellEdits) {
       const frame = frames[edit.sourceIndex]
@@ -2464,6 +2547,7 @@ async function patchPptxDeck(
       (spec.cellStyleEdits?.length ?? 0) +
       (spec.tableStructures?.reduce((sum, item) => sum + item.ops.length, 0) ?? 0) +
       (spec.tableGeometry?.length ?? 0) +
+      (spec.tableMerges?.length ?? 0) +
       (spec.background !== undefined ? 1 : 0) +
       (spec.transition !== undefined ? 1 : 0) +
       (spec.boxEdits?.length ?? 0) +

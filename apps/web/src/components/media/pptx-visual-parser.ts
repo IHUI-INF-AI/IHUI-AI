@@ -99,6 +99,13 @@ export const DEFAULT_PPTX_TABLE_CELL_STYLE: PptxTableCellStyle = {
   borderColor: null,
 }
 
+export interface PptxTableMerge {
+  readonly row: number
+  readonly col: number
+  readonly rowSpan: number
+  readonly colSpan: number
+}
+
 export interface PptxTableShape extends PptxBox {
   readonly kind: 'table'
   /** 该表格在幻灯片 XML 中第几个 `<p:graphicFrame>`(0 基),用于编辑写回时精确定位。 */
@@ -112,6 +119,8 @@ export interface PptxTableShape extends PptxBox {
   readonly columnWidths?: readonly number[]
   /** 各行高度（EMU），与 `rows` 的行一一对应。 */
   readonly rowHeights?: readonly number[]
+  /** 合并单元格区域；起始格带行列跨度，其余物理格由渲染层跳过。 */
+  readonly merges?: readonly PptxTableMerge[]
 }
 
 export type PptxShapePreset = 'rect' | 'roundRect' | 'ellipse' | 'rightArrow' | 'line'
@@ -881,6 +890,14 @@ function parseTableShape(
   const cellStyles = tableRows.map((tr) =>
     kids(tr, 'tc').map((tc) => parseTableCellStyle(tc, context)),
   )
+  const merges: PptxTableMerge[] = []
+  tableRows.forEach((tr, row) => {
+    kids(tr, 'tc').forEach((tc, col) => {
+      const rowSpan = Math.max(1, Math.round(numAttr(tc, 'rowSpan') ?? 1))
+      const colSpan = Math.max(1, Math.round(numAttr(tc, 'gridSpan') ?? 1))
+      if (rowSpan > 1 || colSpan > 1) merges.push({ row, col, rowSpan, colSpan })
+    })
+  })
   const grid = firstKid(table, 'tblGrid')
   const rawColumnWidths = grid ? kids(grid, 'gridCol').map((col) => numAttr(col, 'w') ?? 0) : []
   const columnWidths =
@@ -903,6 +920,7 @@ function parseTableShape(
     cellStyles,
     ...(columnWidths ? { columnWidths } : {}),
     ...(rowHeights ? { rowHeights } : {}),
+    ...(merges.length > 0 ? { merges } : {}),
   }
 }
 

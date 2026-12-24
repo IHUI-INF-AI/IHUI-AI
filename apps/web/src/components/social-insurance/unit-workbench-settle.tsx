@@ -11,6 +11,7 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 import { RefreshCw } from 'lucide-react'
 
@@ -41,6 +42,7 @@ export function DeclarePanel({
   overview: Overview | null
   onChanged: () => Promise<void>
 }) {
+  const t = useTranslations('socialInsuranceWorkbench')
   const [busy, setBusy] = React.useState(false)
   const [serial, setSerial] = React.useState('')
   const [pendingPayId, setPendingPayId] = React.useState<string | null>(null)
@@ -55,11 +57,11 @@ export function DeclarePanel({
       if (result.issues.length > 0) {
         toast.warning(result.issues.slice(0, 3).join('；'))
       } else {
-        toast.success('已按职工档案重算本期应缴')
+        toast.success(t('recalcDone'))
       }
       await onChanged()
     } catch (err) {
-      toast.error(toFriendlyOr(err, '重算失败'))
+      toast.error(toFriendlyOr(err, t('recalcFail')))
     } finally {
       setBusy(false)
     }
@@ -71,10 +73,10 @@ export function DeclarePanel({
         method: 'POST',
         body: JSON.stringify({ officialRef: ref }),
       })
-      toast.success('已登记官方受理编号')
+      toast.success(t('declSubmitDone'))
       await onChanged()
     } catch (err) {
-      toast.error(toFriendlyOr(err, '登记失败'))
+      toast.error(toFriendlyOr(err, t('registerFail')))
     }
   }
 
@@ -85,16 +87,16 @@ export function DeclarePanel({
         body: JSON.stringify({ declarationId, method }),
       })
       setPendingPayId(row.id)
-      toast.success('已生成缴款单，缴款完成后回填流水号')
+      toast.success(t('payCreated'))
       await onChanged()
     } catch (err) {
-      toast.error(toFriendlyOr(err, '缴款单创建失败'))
+      toast.error(toFriendlyOr(err, t('payCreateFail')))
     }
   }
 
   const completePayment = async (id: string) => {
     if (!serial.trim()) {
-      toast.error('请填写缴款流水号')
+      toast.error(t('serialRequired'))
       return
     }
     try {
@@ -102,12 +104,12 @@ export function DeclarePanel({
         method: 'POST',
         body: JSON.stringify({ serialNo: serial.trim() }),
       })
-      toast.success('缴款已登记')
+      toast.success(t('payCompleted'))
       setSerial('')
       setPendingPayId(null)
       await onChanged()
     } catch (err) {
-      toast.error(toFriendlyOr(err, '登记失败'))
+      toast.error(toFriendlyOr(err, t('registerFail')))
     }
   }
 
@@ -115,28 +117,28 @@ export function DeclarePanel({
     try {
       await api(`${BASE}/declarations/${id}/void`, {
         method: 'POST',
-        body: JSON.stringify({ reason: '手工作废' }),
+        body: JSON.stringify({ reason: t('voidReason') }),
       })
-      toast.success('已作废')
+      toast.success(t('voidDone'))
       await onChanged()
     } catch (err) {
-      toast.error(toFriendlyOr(err, '作废失败'))
+      toast.error(toFriendlyOr(err, t('voidFail')))
     }
   }
 
   const columns: Column<DeclarationRow>[] = [
-    { key: 'periodMonth', title: '账期', render: (row) => row.periodMonth },
-    { key: 'personCount', title: '人数', render: (row) => row.personCount },
-    { key: 'pensionAmount', title: '养老', render: (row) => money(row.pensionAmount) },
-    { key: 'medicalAmount', title: '医疗', render: (row) => money(row.medicalAmount) },
-    { key: 'injuryAmount', title: '工伤', render: (row) => money(row.injuryAmount) },
-    { key: 'unemploymentAmount', title: '失业', render: (row) => money(row.unemploymentAmount) },
-    { key: 'totalAmount', title: '合计', render: (row) => `¥ ${money(row.totalAmount)}` },
-    { key: 'status', title: '状态', render: (row) => <Badge status={row.statusLabel} /> },
-    { key: 'officialRef', title: '受理编号', render: (row) => row.officialRef || '—' },
+    { key: 'periodMonth', title: t('colPeriod'), render: (row) => row.periodMonth },
+    { key: 'personCount', title: t('colCount'), render: (row) => row.personCount },
+    { key: 'pensionAmount', title: t('insurancePension'), render: (row) => money(row.pensionAmount) },
+    { key: 'medicalAmount', title: t('insuranceMedical'), render: (row) => money(row.medicalAmount) },
+    { key: 'injuryAmount', title: t('insuranceInjury'), render: (row) => money(row.injuryAmount) },
+    { key: 'unemploymentAmount', title: t('insuranceUnemployment'), render: (row) => money(row.unemploymentAmount) },
+    { key: 'totalAmount', title: t('colTotal'), render: (row) => `¥ ${money(row.totalAmount)}` },
+    { key: 'status', title: t('colStatus'), render: (row) => <Badge status={row.statusLabel} /> },
+    { key: 'officialRef', title: t('colOfficialRef'), render: (row) => row.officialRef || '—' },
     {
       key: 'actions',
-      title: '操作',
+      title: t('colActions'),
       render: (row) => (
         <div className="flex flex-wrap gap-1">
           {row.status === 'draft' ? (
@@ -145,16 +147,16 @@ export function DeclarePanel({
           {row.status === 'declared' ? (
             <>
               <button className={btnGhost} onClick={() => void createPayment(row.id, 'agreement')}>
-                三方协议缴款
+                {t('agreementPay')}
               </button>
               <button className={btnGhost} onClick={() => void createPayment(row.id, 'bank')}>
-                银行端缴款
+                {t('bankPay')}
               </button>
             </>
           ) : null}
           {row.status !== 'paid' && row.status !== 'void' ? (
             <button className={btnGhost} onClick={() => void voidOrder(row.id)}>
-              作废
+              {t('voidAction')}
             </button>
           ) : null}
         </div>
@@ -163,18 +165,18 @@ export function DeclarePanel({
   ]
 
   const paymentColumns: Column<PaymentRow>[] = [
-    { key: 'periodMonth', title: '账期', render: (row) => row.periodMonth },
-    { key: 'methodLabel', title: '方式', render: (row) => row.methodLabel },
-    { key: 'amount', title: '金额', render: (row) => `¥ ${money(row.amount)}` },
-    { key: 'status', title: '状态', render: (row) => <Badge status={row.statusLabel} /> },
-    { key: 'serialNo', title: '流水号', render: (row) => row.serialNo || '—' },
+    { key: 'periodMonth', title: t('colPeriod'), render: (row) => row.periodMonth },
+    { key: 'methodLabel', title: t('colMethod'), render: (row) => row.methodLabel },
+    { key: 'amount', title: t('colAmount'), render: (row) => `¥ ${money(row.amount)}` },
+    { key: 'status', title: t('colStatus'), render: (row) => <Badge status={row.statusLabel} /> },
+    { key: 'serialNo', title: t('colSerial'), render: (row) => row.serialNo || '—' },
     {
       key: 'actions',
-      title: '操作',
+      title: t('colActions'),
       render: (row) =>
         row.status === 'pending' ? (
           <button className={btnGhost} onClick={() => setPendingPayId(row.id)}>
-            回填流水号
+            {t('backfillAction')}
           </button>
         ) : null,
     },
@@ -185,10 +187,10 @@ export function DeclarePanel({
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" onClick={() => void refresh()} disabled={busy}>
           <RefreshCw className={`mr-1 h-3.5 w-3.5 ${busy ? 'animate-spin' : ''}`} />
-          按职工档案重算应缴
+          {t('recalcButton')}
         </Button>
         <span className="text-label text-muted-foreground">
-          金额按职工缴费工资与当年费率计算；申报与缴款在电子税务局执行，这里登记结果。
+          {t('declareHint')}
         </span>
       </div>
 
@@ -196,34 +198,34 @@ export function DeclarePanel({
         columns={columns}
         data={overview?.declarations ?? []}
         rowKey={(row) => row.id}
-        emptyState={`${period} 还没有申报单。先重算应缴，确认金额后再去电子税务局申报。`}
+        emptyState={t('declareEmpty', { period })}
       />
 
       {pendingPayId ? (
         <div className="flex flex-wrap items-center gap-2 rounded-md bg-surface-muted p-2">
-          <span className="text-label">回填缴款流水号</span>
+          <span className="text-label">{t('backfillTitle')}</span>
           <Input
             className={`${field} h-8 w-52`}
             value={serial}
             onChange={(e) => setSerial(e.target.value)}
-            placeholder="官方缴款流水号"
+            placeholder={t('serialPlaceholder')}
           />
           <Button size="sm" onClick={() => void completePayment(pendingPayId)}>
-            确认缴款
+            {t('confirmPay')}
           </Button>
           <Button size="sm" variant="ghost" onClick={() => setPendingPayId(null)}>
-            稍后
+            {t('later')}
           </Button>
         </div>
       ) : null}
 
       <div>
-        <p className="mb-1 text-label font-medium">缴款单</p>
+        <p className="mb-1 text-label font-medium">{t('paymentsTitle')}</p>
         <DataTable<PaymentRow>
           columns={paymentColumns}
           data={overview?.payments ?? []}
           rowKey={(row) => row.id}
-          emptyState="本期还没有缴款单。申报完成后可发起三方协议缴款或银行端缴款。"
+          emptyState={t('paymentsEmpty')}
         />
       </div>
     </div>
@@ -239,6 +241,7 @@ export function VoucherPanel({
   period: string
   onChanged: () => Promise<void>
 }) {
+  const t = useTranslations('socialInsuranceWorkbench')
   const [agreements, setAgreements] = React.useState<AgreementRow[]>([])
   const [form, setForm] = React.useState({
     bankName: '',
@@ -251,7 +254,7 @@ export function VoucherPanel({
     try {
       setAgreements(await api<AgreementRow[]>(`${BASE}/agreements`))
     } catch (err) {
-      toast.error(toFriendlyOr(err, '三方协议加载失败'))
+      toast.error(toFriendlyOr(err, t('agreementLoadFail')))
     }
   }, [])
 
@@ -261,17 +264,17 @@ export function VoucherPanel({
 
   const createAgreement = async () => {
     if (!form.bankName.trim()) {
-      toast.error('请填写开户银行')
+      toast.error(t('bankRequired'))
       return
     }
     try {
       await api(`${BASE}/agreements`, { method: 'POST', body: JSON.stringify(form) })
-      toast.success('已登记，待税局验证后置为有效')
+      toast.success(t('agreementCreated'))
       setForm({ bankName: '', accountName: '', accountNo: '', taxOrg: '' })
       await loadAgreements()
       await onChanged()
     } catch (err) {
-      toast.error(toFriendlyOr(err, '登记失败'))
+      toast.error(toFriendlyOr(err, t('registerFail')))
     }
   }
 
@@ -284,36 +287,36 @@ export function VoucherPanel({
       await loadAgreements()
       await onChanged()
     } catch (err) {
-      toast.error(toFriendlyOr(err, '更新失败'))
+      toast.error(toFriendlyOr(err, t('agreementUpdateFail')))
     }
   }
 
   const agreementColumns: Column<AgreementRow>[] = [
-    { key: 'bankName', title: '开户银行', render: (row) => row.bankName },
-    { key: 'accountName', title: '账户名称', render: (row) => row.accountName || '—' },
+    { key: 'bankName', title: t('colBank'), render: (row) => row.bankName },
+    { key: 'accountName', title: t('colAccountName'), render: (row) => row.accountName || '—' },
     {
       key: 'accountNo',
-      title: '账号',
+      title: t('colAccountNo'),
       render: (row) =>
         row.accountNo.length > 8
           ? `${row.accountNo.slice(0, 4)}****${row.accountNo.slice(-4)}`
           : row.accountNo || '—',
     },
-    { key: 'taxOrg', title: '所属税务机关', render: (row) => row.taxOrg || '—' },
-    { key: 'status', title: '状态', render: (row) => <Badge status={row.statusLabel} /> },
+    { key: 'taxOrg', title: t('colTaxOrg'), render: (row) => row.taxOrg || '—' },
+    { key: 'status', title: t('colStatus'), render: (row) => <Badge status={row.statusLabel} /> },
     {
       key: 'actions',
-      title: '操作',
+      title: t('colActions'),
       render: (row) => (
         <div className="flex gap-1">
           {row.status !== 'active' ? (
             <button className={btnGhost} onClick={() => void setStatus(row.id, 'active')}>
-              置为有效
+              {t('activateAction')}
             </button>
           ) : null}
           {row.status !== 'invalid' ? (
             <button className={btnGhost} onClick={() => void setStatus(row.id, 'invalid')}>
-              置为失效
+              {t('invalidateAction')}
             </button>
           ) : null}
         </div>
@@ -324,7 +327,7 @@ export function VoucherPanel({
   return (
     <div className="space-y-3">
       <div>
-        <p className="mb-1 text-label font-medium">证明与缴费记录</p>
+        <p className="mb-1 text-label font-medium">{t('certificatesTitle')}</p>
         <CertificateList period={period} />
         <div className="mt-1">
           <DataTablePlaceholder />
@@ -332,10 +335,10 @@ export function VoucherPanel({
       </div>
 
       <div>
-        <p className="mb-1 text-label font-medium">单位三方协议</p>
+        <p className="mb-1 text-label font-medium">{t('agreementsTitle')}</p>
         <div className="flex flex-wrap items-end gap-2 rounded-md bg-surface-muted p-2">
           <label className="text-label">
-            开户银行
+            {t('colBank')}
             <Input
               className={`${field} mt-1 h-8 w-32`}
               value={form.bankName}
@@ -343,7 +346,7 @@ export function VoucherPanel({
             />
           </label>
           <label className="text-label">
-            账户名称
+            {t('colAccountName')}
             <Input
               className={`${field} mt-1 h-8 w-32`}
               value={form.accountName}
@@ -351,7 +354,7 @@ export function VoucherPanel({
             />
           </label>
           <label className="text-label">
-            账号
+            {t('colAccountNo')}
             <Input
               className={`${field} mt-1 h-8 w-40`}
               value={form.accountNo}
@@ -359,7 +362,7 @@ export function VoucherPanel({
             />
           </label>
           <label className="text-label">
-            所属税务机关
+            {t('colTaxOrg')}
             <Input
               className={`${field} mt-1 h-8 w-40`}
               value={form.taxOrg}
@@ -367,7 +370,7 @@ export function VoucherPanel({
             />
           </label>
           <Button size="sm" onClick={() => void createAgreement()}>
-            登记协议
+            {t('registerAgreement')}
           </Button>
         </div>
         <div className="mt-2">
@@ -375,7 +378,7 @@ export function VoucherPanel({
             columns={agreementColumns}
             data={agreements}
             rowKey={(row) => row.id}
-            emptyState="还没有三方协议记录。签约仍在电子税务局办理，这里登记协议信息与状态。"
+            emptyState={t('agreementsEmpty')}
           />
         </div>
       </div>
@@ -384,6 +387,7 @@ export function VoucherPanel({
 }
 
 function CertificateList({ period }: { period: string }) {
+  const t = useTranslations('socialInsuranceWorkbench')
   const [rows, setRows] = React.useState<CertificateRow[]>([])
 
   React.useEffect(() => {
@@ -401,13 +405,13 @@ function CertificateList({ period }: { period: string }) {
   }, [period])
 
   const columns: Column<CertificateRow>[] = [
-    { key: 'periodMonth', title: '账期', render: (row) => row.periodMonth || '—' },
-    { key: 'kindLabel', title: '类型', render: (row) => row.kindLabel },
-    { key: 'sourceLabel', title: '来源', render: (row) => row.sourceLabel },
-    { key: 'employeeName', title: '职工', render: (row) => row.employeeName || '—' },
+    { key: 'periodMonth', title: t('colPeriod'), render: (row) => row.periodMonth || '—' },
+    { key: 'kindLabel', title: t('colKind'), render: (row) => row.kindLabel },
+    { key: 'sourceLabel', title: t('colSource'), render: (row) => row.sourceLabel },
+    { key: 'employeeName', title: t('colEmployee'), render: (row) => row.employeeName || '—' },
     {
       key: 'sha256',
-      title: '指纹',
+      title: t('colFingerprint'),
       render: (row) => (row.sha256 ? `${row.sha256.slice(0, 12)}…` : '—'),
     },
   ]
@@ -417,15 +421,16 @@ function CertificateList({ period }: { period: string }) {
       columns={columns}
       data={rows}
       rowKey={(row) => row.id}
-      emptyState="本期还没有归档证明。用官方渠道代办取回完税证明后会自动登记。"
+      emptyState={t('certificatesEmpty')}
     />
   )
 }
 
 function DataTablePlaceholder() {
+  const t = useTranslations('socialInsuranceWorkbench')
   return (
     <p className="text-label text-muted-foreground">
-      完税证明与单位、职工缴费记录只收官方原件；索引用「官方渠道代办」里的「开具完税/缴费证明」。
+      {t('certificatesHint')}
     </p>
   )
 }

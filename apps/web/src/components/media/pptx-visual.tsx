@@ -206,6 +206,19 @@ function TableShapeView({ shape }: { shape: PptxTableShape }) {
       ? shape.rowHeights
       : null
   const rowTotal = rowHeights?.reduce((sum, height) => sum + height, 0) ?? 0
+  const coveredCells = new Set<string>()
+  const mergeByOrigin = new Map<string, { rowSpan: number; colSpan: number }>()
+  for (const merge of shape.merges ?? []) {
+    mergeByOrigin.set(`${merge.row}:${merge.col}`, {
+      rowSpan: merge.rowSpan,
+      colSpan: merge.colSpan,
+    })
+    for (let r = merge.row; r < merge.row + merge.rowSpan; r += 1) {
+      for (let c = merge.col; c < merge.col + merge.colSpan; c += 1) {
+        if (r !== merge.row || c !== merge.col) coveredCells.add(`${r}:${c}`)
+      }
+    }
+  }
   return (
     <div
       className="absolute overflow-hidden"
@@ -236,10 +249,14 @@ function TableShapeView({ shape }: { shape: PptxTableShape }) {
               }
             >
               {row.map((cell, ci) => {
+                if (coveredCells.has(`${ri}:${ci}`)) return null
                 const cellStyle = shape.cellStyles?.[ri]?.[ci]
+                const merge = mergeByOrigin.get(`${ri}:${ci}`)
                 return (
                   <td
                     key={ci}
+                    rowSpan={merge && merge.rowSpan > 1 ? merge.rowSpan : undefined}
+                    colSpan={merge && merge.colSpan > 1 ? merge.colSpan : undefined}
                     className="overflow-hidden border border-line-container-strong px-[0.5cqw] py-[0.3cqw] align-top"
                     style={{
                       fontSize: `${((cellStyle?.fontSizePt ?? 18) * 100) / SLIDE_BASE_PX}cqw`,

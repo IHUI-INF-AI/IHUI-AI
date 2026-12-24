@@ -16,14 +16,16 @@ interface OfficialEvidenceJob {
 }
 
 /** 下载社保官方凭据（个人/单位社保官方代办面板共用，扩展名按返回的二进制类型判定） */
-export async function downloadOfficialEvidence(job: OfficialEvidenceJob): Promise<void> {
+export type EvidenceTranslator = (key: string, values?: Record<string, string>) => string
+
+export async function downloadOfficialEvidence(job: OfficialEvidenceJob, t: EvidenceTranslator): Promise<void> {
   try {
     const blob = await fetchRaw(`${OFFICIAL}/jobs/${job.id}/evidence`)
     const ext = blob.type.includes('png') ? 'png' : 'pdf'
-    downloadBlob(blob, `社保-${job.periodMonth}-${job.jobLabel}.${ext}`)
-    toast.success('官方凭据已下载')
+    downloadBlob(blob, t('evidenceDownloadName', { period: job.periodMonth, label: job.jobLabel, ext }))
+    toast.success(t('evidenceDownloaded'))
   } catch (err) {
-    toast.error(toFriendlyOr(err, '下载官方凭据失败'))
+    toast.error(toFriendlyOr(err, t('evidenceDownloadFail')))
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -59,11 +59,13 @@ import {
   type PptxSlideTableCellStyleEdit,
   type PptxTableCellStyleEdit,
   type PptxSlideTableGeometryEdit,
+  type PptxSlideTableMergesEdit,
   type PptxSlideTableStructureEdit,
   type PptxSlideTextEdit,
   type PptxSlideTransition,
   type PptxSlideTransitionEffect,
   type PptxTableCellStyle,
+  type PptxTableMerge,
   type PptxTableStructureOp,
   type PptxTableCellEdit,
   type PptxTextBoxGeometry,
@@ -163,13 +165,25 @@ function sameCellStyle(a: PptxTableCellStyle, b: PptxTableCellStyle): boolean {
 
 interface UiTable extends Omit<PptxEditableTable, 'cells'> {
   readonly cells: readonly UiTableCell[]
-  /** 原始列宽与行高（EMU），用于判断用户是否改过表格几何。 */
+  /** 原始列宽、行高与合并区域，用于判断用户是否改过表格几何或合并结构。 */
   readonly sourceColumnWidths: readonly number[]
   readonly sourceRowHeights: readonly number[]
+  readonly sourceMerges: readonly PptxTableMerge[]
 }
 
 function sameNumberList(a: readonly number[], b: readonly number[]): boolean {
   return a.length === b.length && a.every((value, index) => value === b[index])
+}
+
+function mergeSignature(merge: PptxTableMerge): string {
+  return `${merge.row}:${merge.col}:${merge.rowSpan}:${merge.colSpan}`
+}
+
+function sameMerges(a: readonly PptxTableMerge[], b: readonly PptxTableMerge[]): boolean {
+  if (a.length !== b.length) return false
+  const left = a.map(mergeSignature).sort()
+  const right = b.map(mergeSignature).sort()
+  return left.every((value, index) => value === right[index])
 }
 
 interface UiImage extends PptxEditableImage {
@@ -333,6 +347,7 @@ function uiSlidesFromSeed(seed: PptxEditorSeed): UiSlide[] {
         id: tableKey,
         sourceColumnWidths: [...table.columnWidths],
         sourceRowHeights: [...table.rowHeights],
+        sourceMerges: table.merges.map((merge) => ({ ...merge })),
         cells: table.cells.map((cell) => ({
           ...cell,
           id: `${tableKey}:${cell.row}:${cell.col}`,
@@ -649,7 +664,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     : null
   const activeTransitionModified = active
     ? transitionDrafts[active.key] !== undefined &&
-      !sameTransition(activeTransition, active.transition)
+      !sameTransition(activeTransition ?? null, active.transition)
     : false
   const setBackgroundDraft = (slideKey: string, background: string | null) => {
     setBackgroundDrafts((prev) => ({ ...prev, [slideKey]: background }))
@@ -802,10 +817,20 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     () => Object.values(tableOpsDrafts).reduce((sum, ops) => sum + ops.length, 0),
     [tableOpsDrafts],
   )
+  const tableMergeChanges = React.useMemo(() => {
+    let count = 0
+    for (const slide of slides) {
+      for (const table of slide.tables) {
+        if (!sameMerges(table.merges, table.sourceMerges)) count += 1
+      }
+    }
+    return count
+  }, [slides])
 
   const changedCount =
     contentChangedCount +
     tableStructureChanges +
+    tableMergeChanges +
     structuralChanges +
     shapeChanges +
     basicShapeChanges +
@@ -815,6 +840,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     backgroundChanges +
     transitionChanges
   const usesDeckPlan =
+    tableMergeChanges > 0 ||
     structuralChanges > 0 ||
     shapeChanges > 0 ||
     basicShapeChanges > 0 ||
@@ -891,6 +917,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         (tableOpsDrafts[table.id]?.length ?? 0) > 0 ||
         !sameNumberList(table.columnWidths, table.sourceColumnWidths) ||
         !sameNumberList(table.rowHeights, table.sourceRowHeights) ||
+        !sameMerges(table.merges, table.sourceMerges) ||
         table.cells.some((cell) => {
           const styleDraft = cellStyleDrafts[cell.id]
           return (
@@ -988,6 +1015,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       colCount: baselineTable.colCount,
       columnWidths: [...baselineTable.columnWidths],
       rowHeights: [...baselineTable.rowHeights],
+      merges: baselineTable.merges.map((merge) => ({ ...merge })),
       cells: baselineTable.cells.map((cell) => ({
         ...cell,
         id: `${table.id}:${cell.row}:${cell.col}`,
@@ -1050,6 +1078,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
 
   const applyTableOp = (table: UiTable, op: PptxTableStructureOp) => {
     if (!active) return
+    if (table.merges.length > 0) {
+      toast.error('含合并单元格的表格请先拆分全部合并单元格，再增删行列')
+      return
+    }
     if (op.kind === 'deleteRow' && table.rowCount <= 1) {
       toast.error(t('keepOneRow'))
       return
@@ -1204,6 +1236,114 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         col: Math.min(col, colCount - 1),
       },
     }))
+  }
+
+  const replaceTableMerges = (
+    table: UiTable,
+    merges: readonly PptxTableMerge[],
+    clearedCells: readonly string[] = [],
+  ) => {
+    if (!active) return
+    setSlides((prev) =>
+      prev.map((slide) =>
+        slide.key === active.key
+          ? {
+              ...slide,
+              tables: slide.tables.map((item) =>
+                item.id === table.id ? { ...item, merges: [...merges] } : item,
+              ),
+            }
+          : slide,
+      ),
+    )
+    if (clearedCells.length > 0) {
+      setDrafts((prev) => {
+        const next = { ...prev }
+        for (const id of clearedCells) next[id] = ''
+        return next
+      })
+    }
+  }
+
+  const mergeCellRight = (table: UiTable) => {
+    if (!active) return
+    const selection = tableSelections[table.id] ?? { row: 0, col: 0 }
+    const row = Math.max(0, Math.min(table.rowCount - 1, selection.row))
+    const col = Math.max(0, Math.min(table.colCount - 1, selection.col))
+    const origin = table.merges.find((merge) => merge.row === row && merge.col === col)
+    const rowSpan = origin?.rowSpan ?? 1
+    const colSpan = origin?.colSpan ?? 1
+    if (rowSpan !== 1) {
+      toast.error('仅支持单行单元格向右合并，请先拆分纵向合并')
+      return
+    }
+    const targetCol = col + colSpan
+    if (targetCol >= table.colCount) {
+      toast.error('右侧没有可合并的单元格')
+      return
+    }
+    const blocked =
+      table.merges.some(
+        (merge) =>
+          (merge.row === row && merge.col === targetCol) ||
+          (targetCol >= merge.col &&
+            targetCol < merge.col + merge.colSpan &&
+            row >= merge.row &&
+            row < merge.row + merge.rowSpan),
+      ) || table.merges.some((merge) => merge.col === targetCol && merge.row === row)
+    if (blocked) {
+      toast.error('右侧单元格已被合并，请先拆分后再合并')
+      return
+    }
+    const nextMerges = table.merges.filter((merge) => !(merge.row === row && merge.col === col))
+    nextMerges.push({ row, col, rowSpan: 1, colSpan: colSpan + 1 })
+    replaceTableMerges(table, nextMerges, [`${table.id}:${row}:${targetCol}`])
+  }
+
+  const mergeCellDown = (table: UiTable) => {
+    if (!active) return
+    const selection = tableSelections[table.id] ?? { row: 0, col: 0 }
+    const row = Math.max(0, Math.min(table.rowCount - 1, selection.row))
+    const col = Math.max(0, Math.min(table.colCount - 1, selection.col))
+    const origin = table.merges.find((merge) => merge.row === row && merge.col === col)
+    const rowSpan = origin?.rowSpan ?? 1
+    const colSpan = origin?.colSpan ?? 1
+    if (colSpan !== 1) {
+      toast.error('仅支持单列单元格向下合并，请先拆分横向合并')
+      return
+    }
+    const targetRow = row + rowSpan
+    if (targetRow >= table.rowCount) {
+      toast.error('下方没有可合并的单元格')
+      return
+    }
+    const blocked = table.merges.some(
+      (merge) =>
+        targetRow >= merge.row &&
+        targetRow < merge.row + merge.rowSpan &&
+        col >= merge.col &&
+        col < merge.col + merge.colSpan,
+    )
+    if (blocked) {
+      toast.error('下方单元格已被合并，请先拆分后再合并')
+      return
+    }
+    const nextMerges = table.merges.filter((merge) => !(merge.row === row && merge.col === col))
+    nextMerges.push({ row, col, rowSpan: rowSpan + 1, colSpan: 1 })
+    replaceTableMerges(table, nextMerges, [`${table.id}:${targetRow}:${col}`])
+  }
+
+  const splitTableCell = (table: UiTable) => {
+    if (!active) return
+    const selection = tableSelections[table.id] ?? { row: 0, col: 0 }
+    const row = Math.max(0, Math.min(table.rowCount - 1, selection.row))
+    const col = Math.max(0, Math.min(table.colCount - 1, selection.col))
+    const origin = table.merges.find((merge) => merge.row === row && merge.col === col)
+    if (!origin) return
+    replaceTableMerges(
+      table,
+      table.merges.filter((merge) => !(merge.row === row && merge.col === col)),
+    )
   }
 
   const setImageBox = (image: UiImage, field: keyof PptxTextBoxGeometry, percentValue: number) => {
@@ -1619,6 +1759,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         rowHeights: [...table.rowHeights],
         sourceColumnWidths: [...table.sourceColumnWidths],
         sourceRowHeights: [...table.sourceRowHeights],
+        merges: table.merges.map((merge) => ({ ...merge })),
+        sourceMerges: table.sourceMerges.map((merge) => ({ ...merge })),
         cells: table.cells.map((cell) => {
           const currentText = drafts[cell.id] ?? cell.text
           const currentStyle = cellStyleDrafts[cell.id] ?? cell.style
@@ -1875,7 +2017,14 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         const cellStyleEdits: PptxSlideTableCellStyleEdit[] = []
         const tableStructures: PptxSlideTableStructureEdit[] = []
         const tableGeometry: PptxSlideTableGeometryEdit[] = []
+        const tableMerges: PptxSlideTableMergesEdit[] = []
         for (const table of slide.tables) {
+          if (!sameMerges(table.merges, table.sourceMerges)) {
+            tableMerges.push({
+              sourceIndex: table.sourceIndex,
+              merges: table.merges.map((merge) => ({ ...merge })),
+            })
+          }
           const ops = tableOpsDrafts[table.id]
           if (ops?.length) {
             tableStructures.push({ sourceIndex: table.sourceIndex, ops })
@@ -2020,6 +2169,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           cellStyleEdits.length +
           tableStructures.reduce((sum, item) => sum + item.ops.length, 0) +
           tableGeometry.length +
+          tableMerges.length +
           imageEdits.length +
           imageBoxEdits.length +
           imageLayerMoves.length +
@@ -2045,6 +2195,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           ...(cellStyleEdits.length > 0 ? { cellStyleEdits } : {}),
           ...(tableStructures.length > 0 ? { tableStructures } : {}),
           ...(tableGeometry.length > 0 ? { tableGeometry } : {}),
+          ...(tableMerges.length > 0 ? { tableMerges } : {}),
           ...(imageEdits.length > 0 ? { imageEdits } : {}),
           ...(imageBoxEdits.length > 0 ? { imageBoxEdits } : {}),
           ...(imageLayerMoves.length > 0 ? { imageLayerMoves } : {}),
@@ -3367,8 +3518,25 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                         const selectedCellStyle = selectedCell
                           ? (cellStyleDrafts[selectedCell.id] ?? selectedCell.style)
                           : null
+                        const coveredCells = new Set<string>()
+                        const mergeByOrigin = new Map<
+                          string,
+                          { rowSpan: number; colSpan: number }
+                        >()
+                        for (const merge of table.merges) {
+                          mergeByOrigin.set(`${merge.row}:${merge.col}`, {
+                            rowSpan: merge.rowSpan,
+                            colSpan: merge.colSpan,
+                          })
+                          for (let r = merge.row; r < merge.row + merge.rowSpan; r += 1) {
+                            for (let c = merge.col; c < merge.col + merge.colSpan; c += 1) {
+                              if (r !== merge.row || c !== merge.col) coveredCells.add(`${r}:${c}`)
+                            }
+                          }
+                        }
                         const tableModified =
                           (tableOpsDrafts[table.id]?.length ?? 0) > 0 ||
+                          !sameMerges(table.merges, table.sourceMerges) ||
                           table.cells.some((cell) => {
                             const styleDraft = cellStyleDrafts[cell.id]
                             return (
@@ -3485,6 +3653,34 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                               >
                                 <Trash2 className="h-3 w-3" />
                                 {t('tableDeleteCol')}
+                              </Button>
+                              <span className="mx-0.5 h-4 w-px bg-border" aria-hidden />
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-7 gap-1 px-2 text-size-badge"
+                                onClick={() => mergeCellRight(table)}
+                                data-testid={`pptx-edit-merge-right-${activeNumber}-${table.sourceIndex}`}
+                              >
+                                向右合并
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-7 gap-1 px-2 text-size-badge"
+                                onClick={() => mergeCellDown(table)}
+                                data-testid={`pptx-edit-merge-down-${activeNumber}-${table.sourceIndex}`}
+                              >
+                                向下合并
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-7 gap-1 px-2 text-size-badge"
+                                onClick={() => splitTableCell(table)}
+                                data-testid={`pptx-edit-split-cell-${activeNumber}-${table.sourceIndex}`}
+                              >
+                                拆分单元格
                               </Button>
                             </div>
                             {selectedCell && selectedCellStyle ? (
@@ -3751,6 +3947,9 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                         .filter((cell) => cell.row === row)
                                         .sort((a, b) => a.col - b.col)
                                         .map((cell: PptxEditableTableCell) => {
+                                          if (coveredCells.has(`${cell.row}:${cell.col}`))
+                                            return null
+                                          const merge = mergeByOrigin.get(`${cell.row}:${cell.col}`)
                                           const current = drafts[cell.id] ?? cell.text
                                           const modified = current !== cell.text
                                           const selected =
@@ -3758,6 +3957,16 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                           return (
                                             <td
                                               key={cell.id}
+                                              rowSpan={
+                                                merge && merge.rowSpan > 1
+                                                  ? merge.rowSpan
+                                                  : undefined
+                                              }
+                                              colSpan={
+                                                merge && merge.colSpan > 1
+                                                  ? merge.colSpan
+                                                  : undefined
+                                              }
                                               className={
                                                 modified
                                                   ? 'border border-primary/60 bg-primary/5 p-1 align-top'

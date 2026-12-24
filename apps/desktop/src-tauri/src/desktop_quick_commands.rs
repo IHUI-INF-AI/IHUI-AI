@@ -850,6 +850,10 @@ fn parse_shortcut_alias(s: &str) -> Option<QuickCommand> {
         "新标签页" | "新建标签页" | "打开新标签页" | "new tab" => {
             return Some(hotkey_command(&["Ctrl", "T"]))
         }
+        "重新打开标签页" | "重新打开关闭的标签页" | "恢复关闭的标签页" | "reopen tab"
+        | "reopen closed tab" => {
+            return Some(hotkey_command(&["Ctrl", "Shift", "T"]))
+        }
         "历史记录" | "浏览历史" | "history" => {
             return Some(hotkey_command(&["Ctrl", "H"]))
         }
@@ -885,8 +889,11 @@ fn parse_shortcut_alias(s: &str) -> Option<QuickCommand> {
         "右半屏" | "放到右半屏" | "贴到右边" | "贴靠右边" | "窗口放右边" | "向右分屏" => {
             return Some(hotkey_command(&["Win", "Right"]))
         }
-        "切换窗口" | "下一个窗口" | "上一个窗口" | "switch window" | "next window" => {
+        "切换窗口" | "下一个窗口" | "下一个应用" | "switch window" | "next window" | "next app" => {
             return Some(hotkey_command(&["Alt", "Tab"]))
+        }
+        "上一个窗口" | "上一个应用" | "previous window" | "prev window" | "previous app" => {
+            return Some(hotkey_command(&["Alt", "Shift", "Tab"]))
         }
         "任务视图" | "所有窗口" | "task view" => return Some(hotkey_command(&["Win", "Tab"])),
         "播放" | "暂停播放" | "暂停播放键" | "播放暂停" | "播放/暂停" | "暂停/播放" | "play" | "pause playback" | "play pause"
@@ -2067,6 +2074,19 @@ mod tests {
                 keys: vec!["Alt".to_string(), "Tab".to_string()]
             }
         );
+        // 「上一个窗口」反向切换必须是 Alt+Shift+Tab,不能和下一个窗口同键。
+        assert_eq!(
+            parse("上一个窗口").unwrap(),
+            QuickCommand::Hotkey {
+                keys: vec!["Alt".to_string(), "Shift".to_string(), "Tab".to_string()]
+            }
+        );
+        assert_eq!(
+            parse("重新打开关闭的标签页").unwrap(),
+            QuickCommand::Hotkey {
+                keys: vec!["Ctrl".to_string(), "Shift".to_string(), "T".to_string()]
+            }
+        );
     }
 
     #[test]
@@ -2204,6 +2224,8 @@ mod tests {
             ("左半屏", "keyboard_hotkey"),
             ("贴靠右边", "keyboard_hotkey"),
             ("切换窗口", "keyboard_hotkey"),
+            ("上一个窗口", "keyboard_hotkey"),
+            ("重新打开关闭的标签页", "keyboard_hotkey"),
             ("任务视图", "keyboard_hotkey"),
             ("播放/暂停", "keyboard_press"),
             ("下一首", "keyboard_press"),
