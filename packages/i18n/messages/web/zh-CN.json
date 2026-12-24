@@ -9506,6 +9506,20 @@
       "ok": "成功",
       "fail": "失败",
       "noRecords": "还没有同步记录。"
+    },
+    "relayObservabilityFields": {
+      "endpointLabel": "OTLP HTTP endpoint（自动追加 /v1/traces 与 /v1/metrics）",
+      "headersLabel": "请求头（逗号分隔 name=value，空格等用百分号编码）",
+      "enable": "启用 OTLP 导出",
+      "enableAria": "启用 OTLP 导出",
+      "metrics": "同时导出 OTLP 指标（调用数/token/耗时/费用）",
+      "metricsAria": "导出 OTLP 指标",
+      "sessions": "附带会话 ID（conversationId → gen_ai.conversation.id）",
+      "sessionsAria": "附带会话 ID",
+      "bodies": "附带请求与响应正文（input/output）",
+      "bodiesAria": "附带请求响应正文",
+      "whole": "正文不截断（默认超过 256KB 截断；开启后上限 2MB）",
+      "wholeAria": "正文不截断"
     }
   },
   "connectors": {

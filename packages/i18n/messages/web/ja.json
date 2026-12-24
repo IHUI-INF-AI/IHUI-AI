@@ -9536,6 +9536,20 @@
       "ok": "成功",
       "fail": "失敗",
       "noRecords": "同期記録はまだありません。"
+    },
+    "relayObservabilityFields": {
+      "endpointLabel": "OTLP HTTP endpoint（/v1/traces と /v1/metrics を自動付加）",
+      "headersLabel": "リクエストヘッダー（カンマ区切り name=value、スペースなどはパーセントエンコード）",
+      "enable": "OTLP エクスポートを有効化",
+      "enableAria": "OTLP エクスポートを有効化",
+      "metrics": "OTLP メトリクスもエクスポート（呼び出し数/token/所要時間/費用）",
+      "metricsAria": "OTLP メトリクスをエクスポート",
+      "sessions": "セッション ID を含める（conversationId → gen_ai.conversation.id）",
+      "sessionsAria": "セッション ID を含める",
+      "bodies": "リクエストとレスポンス本文を含める（input/output）",
+      "bodiesAria": "リクエスト/レスポンス本文を含める",
+      "whole": "本文を切り詰めない（既定は 256KB 超で切り詰め、有効時は上限 2MB）",
+      "wholeAria": "本文を切り詰めない"
     }
   },
   "connectors": {
