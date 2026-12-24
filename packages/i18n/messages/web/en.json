@@ -11141,6 +11141,25 @@
       "searchPlaceholder": "Search nickname / phone",
       "loadFailed": "Failed to load pending members",
       "empty": "No pending members"
+    },
+    "monetizationMarginPage": {
+      "colProduct": "Product",
+      "colPrice": "Price",
+      "colPoints": "Included points",
+      "colCost": "Estimated cost",
+      "colMargin": "Gross margin",
+      "colFloor": "Margin floor",
+      "title": "Monetization margin dashboard",
+      "desc": "Estimates point cost and manual delivery cost from the price catalog. Products below their category margin floor are highlighted in red.",
+      "loading": "Loading",
+      "loadFailed": "Load failed",
+      "retry": "Retry",
+      "onSale": "Products on sale",
+      "count": "{count}",
+      "revenue": "Annualized catalog revenue",
+      "overallMargin": "Overall gross margin",
+      "belowFloor": "Products below margin floor: {ids}",
+      "perProduct": "Margin by product"
     }
   },
   "connectors": {

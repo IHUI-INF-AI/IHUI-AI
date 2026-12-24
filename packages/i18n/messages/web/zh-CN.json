@@ -11141,6 +11141,25 @@
       "searchPlaceholder": "搜索昵称/手机号",
       "loadFailed": "待审核会员加载失败",
       "empty": "暂无待审核会员"
+    },
+    "monetizationMarginPage": {
+      "colProduct": "商品",
+      "colPrice": "售价",
+      "colPoints": "随赠智汇值",
+      "colCost": "估算成本",
+      "colMargin": "毛利率",
+      "colFloor": "毛利线",
+      "title": "盈利模式毛利看板",
+      "desc": "按价目源估算智汇值成本与人工交付成本，低于品类毛利线的商品会标红。",
+      "loading": "加载中",
+      "loadFailed": "加载失败",
+      "retry": "重试",
+      "onSale": "在售商品",
+      "count": "{count} 个",
+      "revenue": "价目表年化收入",
+      "overallMargin": "综合毛利率",
+      "belowFloor": "低于毛利线的商品：{ids}",
+      "perProduct": "逐商品毛利"
     }
   },
   "connectors": {

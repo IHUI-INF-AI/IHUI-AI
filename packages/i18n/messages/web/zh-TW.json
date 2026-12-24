@@ -11141,6 +11141,25 @@
       "searchPlaceholder": "搜尋暱稱/手機號",
       "loadFailed": "待審核會員載入失敗",
       "empty": "暫無待審核會員"
+    },
+    "monetizationMarginPage": {
+      "colProduct": "商品",
+      "colPrice": "售價",
+      "colPoints": "隨贈智匯值",
+      "colCost": "估算成本",
+      "colMargin": "毛利率",
+      "colFloor": "毛利線",
+      "title": "獲利模式毛利看板",
+      "desc": "依價目來源估算智匯值成本與人工交付成本，低於品類毛利線的商品會標紅。",
+      "loading": "載入中",
+      "loadFailed": "載入失敗",
+      "retry": "重試",
+      "onSale": "在售商品",
+      "count": "{count} 個",
+      "revenue": "價目表年化收入",
+      "overallMargin": "綜合毛利率",
+      "belowFloor": "低於毛利線的商品：{ids}",
+      "perProduct": "逐商品毛利"
     }
   },
   "connectors": {
