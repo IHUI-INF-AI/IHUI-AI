@@ -129,7 +129,7 @@ test('T4 棘轮三向:增=红、存量在册=绿、存量收敛=advisory', () =>
   assert.equal(evaluateRatchet([], [row]).advisories[0]?.rule, 'S2')
 })
 
-test('T5 真实仓 HEAD 面:当前复制页全部在册,门 exit 0', () => {
+test('T5 真实仓 HEAD 面:复制页已清零且全部薄壳在册,门 exit 0', () => {
   const out = execFileSync(
     process.execPath,
     [join(SCRIPTS, 'check-miniapp-shell-form.mjs'), '--json'],
@@ -140,8 +140,9 @@ test('T5 真实仓 HEAD 面:当前复制页全部在册,门 exit 0', () => {
   )
   const j = JSON.parse(out)
   assert.equal(j.reds.length, 0)
-  assert.ok(j.stats.copy > 0, '存量复制页必须被数出来,否则射程存疑')
+  assert.equal(j.stats.copy, 0, '收口后真实仓复制页应为 0')
   assert.ok(j.stats.shell > 0, '薄壳页必须被数出来,否则阴性对照缺失')
+  assert.equal(j.stats.undetermined, 0)
   assert.equal(j.stats.ledgerRows, loadLedgerRows(ROOT).length)
 })
 
@@ -437,7 +438,7 @@ function parseCopyMap(src) {
 /** 共享屏会渲染的键:静态 t('x') + 带参数的 t('x', {...}) */
 function sharedTKeys(sharedPath) {
   const src = readFileSync(sharedPath, 'utf8')
-  return [...new Set([...src.matchAll(/t\('([^']+)'/g)].map((m) => m[1]))]
+  return [...new Set([...src.matchAll(/(?<![A-Za-z0-9_$])t\('([^']+)'/g)].map((m) => m[1]))]
 }
 
 function assertCopyResolvable(locale, keys, map, label, record = () => {}) {
@@ -469,8 +470,11 @@ test('T12 change-phone 共享屏 i18n:五语言逐键非空/非裸 key/非中文
   const map = parseCopyMap(readFileSync(PHONE_TEXT_FILE, 'utf8'))
   const rn = readLocales(RN_LOCALES, keys, null, 'mobile-rn')
   const mini = readLocales(MINI_LOCALES, keys, map, 'miniapp-taro')
-  assert.equal(rn['mobile-rn/zh-CN.json:user.profile.changePhoneTitle'], '修改手机号')
-  assert.equal(mini['miniapp-taro/zh-CN.json:user.profile.changePhoneTitle'], '绑定手机号')
+  // 共享屏自身不再含页头标题键;页头标题由宿主导航提供(小程序沿用 bindTitle 适配映射,RN 由导航栈标题决定)
+  assert.equal(map.get('user.profile.changePhoneTitle'), 'user.phone.bindTitle')
+  const miniZh = JSON.parse(readFileSync(join(MINI_LOCALES, 'zh-CN.json'), 'utf8'))
+  assert.equal(miniZh.user?.phone?.bindTitle, '绑定手机号')
+  assert.ok(mini['miniapp-taro/zh-CN.json:user.profile.confirmChange'])
   // 非中文兜底:en/ja/ko 不得等于 zh-CN 译文;en 不得含汉字
   for (const [lang, label] of [
     ['en', 'mobile-rn'],
@@ -498,11 +502,11 @@ test('T12 change-phone 共享屏 i18n:五语言逐键非空/非裸 key/非中文
     delete en.user.profile.confirmChange
     assertCopyResolvable(en, keys, null, 'negative/en')
   })
-  // 阴性对照②:删适配表 user.profile.resend ⇒ 回落裸 key 必抛
+  // 阴性对照②:删适配表 changePhone.submitting ⇒ 回落裸 key 必抛
   assert.throws(() => {
     const zh = JSON.parse(readFileSync(join(MINI_LOCALES, 'zh-CN.json'), 'utf8'))
     const broken = new Map(map)
-    broken.delete('user.profile.resend')
+    broken.delete('changePhone.submitting')
     assertCopyResolvable(zh, keys, broken, 'negative/zh-CN')
   })
 })
@@ -726,13 +730,13 @@ test('T16 message 页:入口被认 + 五段注入 + 槽位两端显式', () => {
   assert.doesNotMatch(page, /\bSearchBar\b/m, '搜索条已上收共享屏,页内不得重复')
   assert.doesNotMatch(page, /\bMessageTabs\b/m, 'tabs 已上收共享屏,页内不得重复')
   assert.doesNotMatch(page, /\bScrollView\b/m, '滚动容器已上收共享屏,页内不得重复')
-  // 缺段表五段仍留页内(共享屏无对应整块)
+  // 原留页内的系统通知/私信列表/通知设置/站内消息区已全部并入共享屏注入契约
   for (const seg of [
     'renderTabBody',
-    'SystemNotice',
-    'PrivateMessageList',
-    'NotificationSettings',
-    'InSiteMessagePane',
+    'systemItems',
+    'privateConversations',
+    'settingsModal',
+    'createInSiteTabBody',
   ]) {
     assert.ok(page.includes(seg), `页内缺段 ${seg} 必须保留`)
   }
@@ -841,14 +845,16 @@ test('T17a conversation-import 薄壳页:入口被认 + 仅一枚宿主根 View 
 test('T17b conversation-import 双端子路径导入,禁桶入口', () => {
   const page = readFileSync(IMPORT_PAGE, 'utf8')
   const rn = readFileSync(IMPORT_RN_PAGE, 'utf8')
+  const sharedFromBarrel =
+    /import\s+(?:type\s+)?\{[^}]*ConversationImportScreen[^}]*\}\s+from\s+['"]@ihui\/rn-app['"]/s
   assert.ok(page.includes(IMPORT_SUBPATH), '小程序页必须用具体子路径导入共享屏')
   assert.doesNotMatch(page, /from '@ihui\/rn-app'/m, '小程序页不得走桶入口')
   assert.ok(rn.includes(IMPORT_SUBPATH), 'RN 必须用具体子路径导入共享屏')
-  assert.doesNotMatch(rn, /from '@ihui\/rn-app'/m, 'RN 不得走桶入口')
-  // 阴性对照:改回桶导入 ⇒ 必红
+  assert.doesNotMatch(rn, sharedFromBarrel, 'RN 共享屏不得走桶入口(其它基础组件可走桶)')
+  // 阴性对照:共享屏改回桶导入 ⇒ 必红
   assert.throws(() => {
     const barrel = rn.replace(`from '${IMPORT_SUBPATH}'`, "from '@ihui/rn-app'")
-    assert.doesNotMatch(barrel, /from '@ihui\/rn-app'/m, 'negative:改回桶导入后不得仍通过')
+    assert.doesNotMatch(barrel, sharedFromBarrel, 'negative:改回桶导入后不得仍通过')
   })
 })
 
@@ -876,13 +882,13 @@ test('T17d conversation-import 失败字段:errorMessage/failedCount 现状契�
   assert.doesNotMatch(shared, /readonly error\?: string/m, '旧字段 error? 已更名,不应再存在')
   assert.match(shared, /readonly errorMessage\?: string/m, '共享屏必须声明 commit 失败原因字段')
   assert.match(shared, /failedCount\?: number/m, '共享屏历史行必须声明失败条数(端侧不传则不渲染)')
-  assert.match(shared, /setError\(result\.errorMessage \?\? ''\)/m, '共享屏必须消费 result.errorMessage')
+  assert.match(shared, /setToastError\(result\.errorMessage \?\? ''\)/m, '共享屏必须消费 result.errorMessage')
   assert.match(shared, /failedCountLabel/m, '共享屏历史行必须渲染失败条数标签')
   assert.match(shared, /h\.errorMessage/m, '共享屏历史行必须渲染失败原文')
   // 阴性对照:删 result.errorMessage 消费 ⇒ 同尺子必不命中
   assert.throws(() => {
-    const broken = shared.replace("setError(result.errorMessage ?? '')", '')
-    assert.match(broken, /setError\(result\.errorMessage \?\? ''\)/m, 'negative:删消费点后不得仍命中')
+    const broken = shared.replace("setToastError(result.errorMessage ?? '')", '')
+    assert.match(broken, /setToastError\(result\.errorMessage \?\? ''\)/m, 'negative:删消费点后不得仍命中')
   })
   // 两端都必须把后端失败信息搬到共享屏载荷上(RN 历史行两项都传;小程序历史行按端侧口径可略)
   assert.match(rn, /failedCount: item\.failedCount/m, 'RN 必须映射 failedCount')
@@ -1169,7 +1175,7 @@ test('T22b 真实仓 S2 真值锁:每一条"可摘"逐页对得上 strict 证据
 const CHAT_PAGE = join(ROOT, 'apps/miniapp-taro/src/pkg-ai/ai/chat.tsx')
 const CHAT_SPEC = ['packages/app/src/features/chat/ChatScreen.tsx']
 
-test('T23 chat 页(薄壳 + BUG-67 浮层)在册:S1 判绿,同类未登记仍判红', () => {
+test('T23 chat 页现读已收口为薄壳:无复制台账行仍判绿,伪造复制页仍判红', () => {
   const page = readFileSync(CHAT_PAGE, 'utf8')
   const chat = classifyPage({
     route: 'pkg-ai/ai/chat',
@@ -1178,22 +1184,28 @@ test('T23 chat 页(薄壳 + BUG-67 浮层)在册:S1 判绿,同类未登记仍判
     declaredSpecs: CHAT_SPEC,
     registry: { miniapp: 'pkg-ai/ai/chat' },
   })
-  assert.equal(chat.impl, 'copy', '现读必须仍判复制页,登记不得把判据改弱')
-  assert.ok(chat.businessJsx > 2)
-  assert.notEqual(retirementShortfall(chat), null, '复制页不得落入"可摘"建议')
+  assert.equal(chat.impl, 'shell', 'chat 页现读必须是薄壳(浮层节点已收口到共享屏槽位)')
+  assert.ok(chat.businessJsx <= 2, '薄壳页业务 JSX 必须 ≤2')
   assert.ok(equivalentEntry(page, CHAT_SPEC), '主体仍直载共享 ChatScreen(不是整页复制)')
 
   const ledger = loadLedgerRows(ROOT)
   const active = ledger.filter((r) => r.route === chat.route)
-  assert.equal(active.length, 1, '在册行必须恰好一条(退休行已被 loadLedgerRows 滤掉)')
-  assert.equal(active[0].file, chat.file)
-  assert.equal(active[0].loc, chat.loc, '台账 loc 与现读不一致 = 登记是陈的')
-  assert.equal(evaluateRatchet([chat], ledger).reds.length, 0, '登记后 S1 必须判绿')
+  assert.equal(active.length, 0, '复制页已清零,chat 不得再留复制台账行')
+  assert.equal(evaluateRatchet([chat], ledger).reds.length, 0, 'S1 必须判绿')
 
-  const unregistered = evaluateRatchet(
-    [chat],
-    ledger.filter((r) => r.route !== chat.route),
+  const fakeCopyText = page.replace(
+    '</ThemeRoot>',
+    '<Text>临时浮层一</Text><Text>临时浮层二</Text><Text>临时浮层三</Text></ThemeRoot>',
   )
+  const fakeCopy = classifyPage({
+    route: 'pkg-ai/ai/chat',
+    file: 'apps/miniapp-taro/src/pkg-ai/ai/chat.tsx',
+    text: fakeCopyText,
+    declaredSpecs: CHAT_SPEC,
+    registry: { miniapp: 'pkg-ai/ai/chat' },
+  })
+  assert.equal(fakeCopy.impl, 'copy', '阴性对照:页内多挂业务节点必须重新判复制页')
+  const unregistered = evaluateRatchet([fakeCopy], ledger)
   assert.equal(unregistered.reds.length, 1, '同类未登记仍必须判红')
   assert.match(unregistered.reds[0].why, /新增复制页未登记/)
 })
