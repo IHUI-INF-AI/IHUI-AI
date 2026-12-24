@@ -230,6 +230,32 @@ describe('docx 字符与段落格式写回', () => {
     expect(paragraphs[0]?.runs[1]?.text).toBe('正文')
   })
 
+  it('解析嵌套列表层级并写回对应符号与缩进', async () => {
+    const { parseEditorHtmlToParagraphs } = await import('../docx-revision')
+    const paragraphs = parseEditorHtmlToParagraphs(
+      '<ul><li><p>一级条目</p><ul><li><p>二级条目</p></li></ul></li>' +
+        '<li><p>同级条目</p></li></ul><ol><li><p>第一步</p></li><li><p>第二步</p></li></ol>',
+    )
+    expect(paragraphs.map((p) => [p.text, p.list, p.listLevel, p.ordinal])).toEqual([
+      ['一级条目', 'bullet', 0, undefined],
+      ['二级条目', 'bullet', 1, undefined],
+      ['同级条目', 'bullet', 0, undefined],
+      ['第一步', 'ordered', 0, 1],
+      ['第二步', 'ordered', 0, 2],
+    ])
+    const bytes = await makeDocx(['占位'])
+    const seed = await extractDocxEditorSeed(bytes)
+    const patched = await patchDocxRichParagraphs(bytes, seed.paragraphs.join('\n'), paragraphs)
+    expect(patched.bytes).toBeTruthy()
+    const xml = await readDocumentXml(patched.bytes!)
+    expect(xml).toContain('• 一级条目')
+    expect(xml).toContain('◦ 二级条目')
+    expect(xml).toContain('• 同级条目')
+    expect(xml).toContain('1. 第一步')
+    expect(xml).toContain('2. 第二步')
+    expect(xml).toContain('w:left="1080"')
+  })
+
   it('把字体/字号/颜色/高亮与段落排版写回原 docx', async () => {
     const { extractDocxEditorSeed, parseEditorHtmlToParagraphs, patchDocxRichParagraphs } =
       await import('../docx-revision')
