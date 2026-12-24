@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Input, Label, Switch } from '@ihui/ui-react'
 import type { OtelSettings } from './observability-types'
 
@@ -12,12 +13,13 @@ interface ObservabilityFieldsProps {
 }
 
 export function ObservabilityFields({ form, onPatch }: ObservabilityFieldsProps) {
+  const t = useTranslations('admin.relayObservabilityFields')
   return (
     <>
       <div className="grid gap-3 md:grid-cols-2">
         <div className="space-y-1 md:col-span-2">
           <Label htmlFor="otel-endpoint">
-            OTLP HTTP endpoint（自动追加 /v1/traces 与 /v1/metrics）
+            {t('endpointLabel')}
           </Label>
           <Input
             id="otel-endpoint"
@@ -27,7 +29,7 @@ export function ObservabilityFields({ form, onPatch }: ObservabilityFieldsProps)
           />
         </div>
         <div className="space-y-1 md:col-span-2">
-          <Label htmlFor="otel-headers">请求头（逗号分隔 name=value，空格等用百分号编码）</Label>
+          <Label htmlFor="otel-headers">{t('headersLabel')}</Label>
           <textarea
             id="otel-headers"
             value={form.headers}
@@ -41,44 +43,44 @@ export function ObservabilityFields({ form, onPatch }: ObservabilityFieldsProps)
 
       <div className="grid gap-2 text-label md:grid-cols-2">
         <div className="flex items-center justify-between gap-2 rounded-xs bg-muted/40 p-2">
-          <span>启用 OTLP 导出</span>
+          <span>{t('enable')}</span>
           <Switch
             checked={form.enabled}
             onCheckedChange={(on) => onPatch({ enabled: on })}
-            aria-label="启用 OTLP 导出"
+            aria-label={t('enableAria')}
           />
         </div>
         <div className="flex items-center justify-between gap-2 rounded-xs bg-muted/40 p-2">
-          <span>同时导出 OTLP 指标（调用数/token/耗时/费用）</span>
+          <span>{t('metrics')}</span>
           <Switch
             checked={form.metrics}
             onCheckedChange={(on) => onPatch({ metrics: on })}
-            aria-label="导出 OTLP 指标"
+            aria-label={t('metricsAria')}
           />
         </div>
         <div className="flex items-center justify-between gap-2 rounded-xs bg-muted/40 p-2">
-          <span>附带会话 ID（conversationId → gen_ai.conversation.id）</span>
+          <span>{t('sessions')}</span>
           <Switch
             checked={form.sessions}
             onCheckedChange={(on) => onPatch({ sessions: on })}
-            aria-label="附带会话 ID"
+            aria-label={t('sessionsAria')}
           />
         </div>
         <div className="flex items-center justify-between gap-2 rounded-xs bg-muted/40 p-2">
-          <span>附带请求与响应正文（input/output）</span>
+          <span>{t('bodies')}</span>
           <Switch
             checked={form.bodies}
             onCheckedChange={(on) => onPatch({ bodies: on })}
-            aria-label="附带请求响应正文"
+            aria-label={t('bodiesAria')}
           />
         </div>
         <div className="flex items-center justify-between gap-2 rounded-xs bg-muted/40 p-2 md:col-span-2">
-          <span>正文不截断（默认超过 256KB 截断；开启后上限 2MB）</span>
+          <span>{t('whole')}</span>
           <Switch
             checked={form.bodiesWhole}
             onCheckedChange={(on) => onPatch({ bodiesWhole: on })}
             disabled={!form.bodies}
-            aria-label="正文不截断"
+            aria-label={t('wholeAria')}
           />
         </div>
       </div>
