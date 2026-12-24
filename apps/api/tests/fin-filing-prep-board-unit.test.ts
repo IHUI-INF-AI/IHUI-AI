@@ -1,0 +1,157 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { describe, expect, it } from 'vitest'
+
+import {
+  PREP_NEXT_ACTION_LABELS,
+  derivePrepNextAction,
+  summarizePrepReturns,
+  type PrepReturnBrief,
+} from '../src/services/fin-accounting/filing-prep-board.js'
+
+/**
+ * 多客户办税总控 · 下一步动作单测(2026-12-24 立)。
+ * 只测动作判定与汇总口径,不连库。
+ */
+
+function ret(over: Partial<PrepReturnBrief> = {}): PrepReturnBrief {
+  return {
+    id: 'r1',
+    formCode: 'vat_main',
+    formName: '增值税纳税申报表',
+    status: 'draft',
+    version: 1,
+    autoCheckOk: true,
+    errorCount: 0,
+    warningCount: 0,
+    manualPending: 0,
+    reconcile: 'passed',
+    blockers: [],
+    ...over,
+  }
+}
+
+const lite = (r: PrepReturnBrief) => ({
+  status: r.status,
+  autoCheckOk: r.autoCheckOk,
+  manualPending: r.manualPending,
+  reconcile: r.reconcile,
+})
+
+describe('办税总控:下一步动作优先级', () => {
+  it('任务未编表 -> 取数并生成申报表', () => {
+    expect(derivePrepNextAction('pending', [])).toBe('generate_return')
+    expect(derivePrepNextAction('computed', [])).toBe('generate_return')
+  })
+
+  it('自动复核有阻断项 -> 最优先处理阻断项', () => {
+    const r = ret({
+      status: 'draft',
+      autoCheckOk: false,
+      errorCount: 1,
+      blockers: ['缺少应纳税额'],
+    })
+    expect(derivePrepNextAction('drafted', [lite(r)])).toBe('fix_blockers')
+    expect(derivePrepNextAction('drafted', [lite({ ...r, status: 'submitted' })])).toBe(
+      'fix_blockers',
+    )
+  })
+
+  it('草稿有表样人工行未补录 -> 先补录人工行', () => {
+    expect(derivePrepNextAction('drafted', [lite(ret({ manualPending: 3 }))])).toBe(
+      'fill_manual_lines',
+    )
+    expect(
+      derivePrepNextAction('drafted', [lite(ret({ status: 'rejected', manualPending: 1 }))]),
+    ).toBe('fill_manual_lines')
+  })
+
+  it('未做税局预填比对 -> 先做预填比对', () => {
+    expect(derivePrepNextAction('drafted', [lite(ret({ reconcile: 'pending' }))])).toBe(
+      'prefill_compare',
+    )
+    expect(
+      derivePrepNextAction('drafted', [lite(ret({ status: 'submitted', reconcile: 'pending' }))]),
+    ).toBe('prefill_compare')
+  })
+
+  it('草稿/驳回且无阻断、无待补录、已比对 -> 提交复核', () => {
+    expect(derivePrepNextAction('drafted', [lite(ret())])).toBe('submit_review')
+    expect(derivePrepNextAction('drafted', [lite(ret({ status: 'rejected' }))])).toBe(
+      'submit_review',
+    )
+  })
+
+  it('已提交复核 -> 复核通过/驳回', () => {
+    expect(derivePrepNextAction('drafted', [lite(ret({ status: 'submitted' }))])).toBe(
+      'review_return',
+    )
+  })
+
+  it('全部表已通过/已报送 -> 到电子税务局报送并登记受理', () => {
+    expect(derivePrepNextAction('drafted', [lite(ret({ status: 'approved' }))])).toBe(
+      'report_and_register',
+    )
+    expect(
+      derivePrepNextAction('drafted', [
+        lite(ret({ id: 'r1', status: 'approved' })),
+        lite(ret({ id: 'r2', status: 'filed' })),
+      ]),
+    ).toBe('report_and_register')
+  })
+
+  it('已全部报送或任务已受理 -> 等待后续流转', () => {
+    expect(derivePrepNextAction('drafted', [lite(ret({ status: 'filed' }))])).toBe('wait')
+    expect(derivePrepNextAction('accepted', [lite(ret({ status: 'approved' }))])).toBe('wait')
+  })
+
+  it('一任务多张表按最靠前的待办动作推进', () => {
+    const approved = ret({ id: 'r1', status: 'approved' })
+    const draft = ret({ id: 'r2', status: 'draft' })
+    expect(derivePrepNextAction('drafted', [lite(approved), lite(draft)])).toBe('submit_review')
+  })
+
+  it('每个动作都有中文标签,供总控列表直接展示', () => {
+    for (const label of Object.values(PREP_NEXT_ACTION_LABELS)) {
+      expect(label.length).toBeGreaterThan(1)
+    }
+  })
+})
+
+describe('办税总控:申报表状态汇总', () => {
+  it('按状态、阻断、人工行、预填待办分别汇总', () => {
+    const list: PrepReturnBrief[] = [
+      ret({ id: '1', status: 'draft' }),
+      ret({ id: '2', status: 'rejected', autoCheckOk: false, errorCount: 2 }),
+      ret({ id: '3', status: 'submitted', manualPending: 2, reconcile: 'pending' }),
+      ret({ id: '4', status: 'approved' }),
+      ret({ id: '5', status: 'filed' }),
+    ]
+    expect(summarizePrepReturns(list)).toEqual({
+      total: 5,
+      draft: 1,
+      submitted: 1,
+      approved: 2,
+      rejected: 1,
+      blocked: 1,
+      manualPending: 2,
+      prefillPending: 1,
+    })
+  })
+
+  it('空列表汇总全为 0', () => {
+    expect(summarizePrepReturns([])).toEqual({
+      total: 0,
+      draft: 0,
+      submitted: 0,
+      approved: 0,
+      rejected: 0,
+      blocked: 0,
+      manualPending: 0,
+      prefillPending: 0,
+    })
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

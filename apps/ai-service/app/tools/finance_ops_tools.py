@@ -180,7 +180,13 @@ FINANCE_TAX_DESCRIPTION = (
     "warning 如人工行未补录、未做预填比对不阻断)→ filing.return.submit(提交复核前自动复跑 autoCheck,有阻断项返回错误原因)→ "
     "filing.return.prefillCompare(填 amount=税局预填应纳税额,或 manualChecked=true+note 说明平台无预填已人工核对;"
     "比对不一致会落痕并返回差额,复核通过前应先做)→ filing.return.review(approve=true/false 复核;通过前自动复跑 autoCheck);"
-    "filing.return.list / filing.return.summary 查表清单与审批进度,filing.prepBoard 看到期编表看板。"
+    "filing.return.list / filing.return.summary 查表清单与审批进度;"
+    "⑤ 多客户办税总控直接用 filing.prepBoard(可按 clientId、today、horizonDays=1-120 过滤):"
+    "逐任务返回每张申报表的 autoCheck/人工待补行/税局预填比对状态、blockers 阻断原因,并给出 nextAction"
+    "(generate_return 取数编表→fix_blockers 处理阻断→fill_manual_lines 补人工行→prefill_compare 做预填比对→"
+    "submit_review 提交复核→review_return 复核→report_and_register 到电子税务局报送并登记受理),"
+    "同时返回 summary(客户数/任务数/逾期数/阻断数/各动作任务数)与 clients 客户维度汇总;"
+    "按 nextAction 顺序逐项调对应 filing.return.* 工具即可把到期任务推进到待报送。"
 )
 
 
