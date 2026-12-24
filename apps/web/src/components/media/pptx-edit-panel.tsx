@@ -290,10 +290,13 @@ interface ImageDraftState {
   readonly rotation: number
   readonly crop: PptxImageCrop
   readonly layer?: PptxShapeLayerMove
+  readonly hyperlink: string
 }
 
-function imageDraftBase(image: Pick<PptxEditableImage, 'rotation' | 'crop'>): ImageDraftState {
-  return { rotation: image.rotation, crop: { ...image.crop } }
+function imageDraftBase(
+  image: Pick<PptxEditableImage, 'rotation' | 'crop' | 'hyperlink'>,
+): ImageDraftState {
+  return { rotation: image.rotation, crop: { ...image.crop }, hyperlink: image.hyperlink ?? '' }
 }
 
 function sameCrop(a: PptxImageCrop, b: PptxImageCrop): boolean {
@@ -1072,6 +1075,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         if (draft && !sameBox(draft, image.box)) count += 1
         if (Math.abs(current.rotation - image.rotation) > 0.01) count += 1
         if (!sameCrop(current.crop, image.crop)) count += 1
+        if (current.hyperlink.trim() !== (image.hyperlink ?? '')) count += 1
         if (current.layer) count += 1
       }
     }
@@ -1217,9 +1221,14 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       if (image.added) return true
       const srcDraft = imageDrafts[image.id]
       const boxDraft = imageBoxDrafts[image.id]
+      const stateDraft = imageDraftStates[image.id]
       return (
         (srcDraft !== undefined && srcDraft !== image.patchSrc) ||
-        (boxDraft !== undefined && !sameBox(boxDraft, image.box))
+        (boxDraft !== undefined && !sameBox(boxDraft, image.box)) ||
+        (stateDraft !== undefined &&
+          (Math.abs(stateDraft.rotation - image.rotation) > 0.01 ||
+            !sameCrop(stateDraft.crop, image.crop) ||
+            stateDraft.hyperlink.trim() !== (image.hyperlink ?? '')))
       )
     })
     if (imageChanged) return true
@@ -2404,11 +2413,16 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
             ? stylePatchOf(bodyBlock.patchStyle, styleDrafts[bodyBlock.id] ?? bodyBlock.style)
             : null
           const extraTextBoxes = slide.blocks.filter((block) => block.added).map(addedTextBoxOf)
-          const addedImages: PptxNewImage[] = slide.images.map((image) => ({
-            name: image.name,
-            dataUrl: image.added ? image.src : (imageDrafts[image.id] ?? image.src),
-            box: imageBoxDrafts[image.id] ?? image.box,
-          }))
+          const addedImages: PptxNewImage[] = slide.images.map((image) => {
+            const state = imageDraftStates[image.id] ?? imageDraftBase(image)
+            const link = state.hyperlink.trim()
+            return {
+              name: image.name,
+              dataUrl: image.added ? image.src : (imageDrafts[image.id] ?? image.src),
+              box: imageBoxDrafts[image.id] ?? image.box,
+              ...(link ? { hyperlink: link } : {}),
+            }
+          })
           const extraShapes: PptxNewShape[] = slide.shapes.map((shape) => {
             const current = shapeDrafts[shape.id] ?? shapeDraftBase(shape)
             return {
@@ -2556,6 +2570,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           const currentSrc = imageDrafts[image.id] ?? image.src
           const currentBox = imageBoxDrafts[image.id] ?? image.box
           const currentState = imageDraftStates[image.id] ?? imageDraftBase(image)
+          const currentLink = currentState.hyperlink.trim()
           if (image.added) {
             addedImages.push({
               name: image.name,
@@ -2563,6 +2578,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
               box: currentBox,
               rotation: currentState.rotation,
               crop: currentState.crop,
+              ...(currentLink ? { hyperlink: currentLink } : {}),
             })
             continue
           }
@@ -2573,12 +2589,14 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           const boxChanged = Boolean(boxDraft && !sameBox(boxDraft, image.box))
           const rotationChanged = Math.abs(currentState.rotation - image.rotation) > 0.01
           const cropChanged = !sameCrop(currentState.crop, image.crop)
-          if (boxChanged || rotationChanged || cropChanged) {
+          const linkChanged = currentLink !== (image.hyperlink ?? '')
+          if (boxChanged || rotationChanged || cropChanged || linkChanged) {
             imageBoxEdits.push({
               sourceIndex: image.sourceIndex,
               ...(boxChanged && boxDraft ? { box: boxDraft } : {}),
               ...(rotationChanged ? { rotation: currentState.rotation } : {}),
               ...(cropChanged ? { crop: currentState.crop } : {}),
+              ...(linkChanged ? { hyperlink: currentLink || null } : {}),
             })
           }
           if (currentState.layer) {
@@ -3977,12 +3995,15 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                           !image.added && Math.abs(imageState.rotation - image.rotation) > 0.01
                         const cropModified = !image.added && !sameCrop(imageState.crop, image.crop)
                         const layerModified = !image.added && Boolean(imageState.layer)
+                        const linkModified =
+                          !image.added && imageState.hyperlink.trim() !== (image.hyperlink ?? '')
                         const modified =
                           srcModified ||
                           boxModified ||
                           rotationModified ||
                           cropModified ||
-                          layerModified
+                          layerModified ||
+                          linkModified
                         return (
                           <div
                             key={image.id}
@@ -4076,6 +4097,23 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                   <span>%</span>
                                 </label>
                               ))}
+                            </div>
+                            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
+                              <label className="inline-flex min-w-0 flex-1 items-center gap-1">
+                                <span className="shrink-0">{t('shapeLink')}</span>
+                                <input
+                                  type="text"
+                                  inputMode="url"
+                                  value={imageState.hyperlink}
+                                  onChange={(event) =>
+                                    patchImageDraft(image, { hyperlink: event.target.value })
+                                  }
+                                  placeholder={t('shapeLinkPlaceholder')}
+                                  aria-label={t('shapeLinkAria', { name: image.name })}
+                                  data-testid={`pptx-edit-image-link-${activeNumber}-${image.sourceIndex}`}
+                                  className="h-7 min-w-[180px] flex-1 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:border-primary"
+                                />
+                              </label>
                             </div>
                             <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
                               <label

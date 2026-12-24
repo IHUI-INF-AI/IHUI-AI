@@ -171,6 +171,8 @@ export interface PptxEditableImage {
   readonly box: PptxTextBoxGeometry
   readonly rotation: number
   readonly crop: PptxImageCrop
+  /** 图片外部超链接地址（http/https/mailto）。 */
+  readonly hyperlink?: string
 }
 
 export interface PptxEditableShape {
@@ -375,6 +377,8 @@ export interface PptxSlideImageBoxEdit {
   readonly box?: PptxTextBoxGeometry
   readonly rotation?: number
   readonly crop?: PptxImageCrop
+  /** 图片外部超链接；null 表示移除链接。 */
+  readonly hyperlink?: string | null
 }
 
 export interface PptxNewImage {
@@ -383,6 +387,8 @@ export interface PptxNewImage {
   readonly box?: PptxTextBoxGeometry
   readonly rotation?: number
   readonly crop?: PptxImageCrop
+  /** 新图片外部超链接地址（http/https/mailto）。 */
+  readonly hyperlink?: string
 }
 
 export interface PptxNewTableCell {
@@ -956,12 +962,14 @@ interface PptxResolvedAddedImage {
   readonly box: PptxTextBoxGeometry
   readonly rotation: number
   readonly crop: PptxImageCrop
+  readonly hyperlinkRid: string | null
 }
 
 interface PptxSlideImageOps {
   readonly replacements: ReadonlyMap<number, string>
   readonly deletedSources: ReadonlySet<number>
   readonly boxEdits: readonly PptxSlideImageBoxEdit[]
+  readonly hyperlinkRids?: ReadonlyMap<number, string | null>
   readonly layerMoves?: readonly PptxSlideLayerMove[]
   readonly added: readonly PptxResolvedAddedImage[]
 }
@@ -994,6 +1002,7 @@ function prepareSlideImages(
   let rels = rawRels
   let relsChanged = false
   const replacements = new Map<number, string>()
+  const hyperlinkRids = new Map<number, string | null>()
   const added: PptxResolvedAddedImage[] = []
   for (const edit of imageEdits) {
     const parsed = parsePptxImageDataUrl(edit.dataUrl)
@@ -1005,6 +1014,20 @@ function prepareSlideImages(
     relsChanged = true
     replacements.set(edit.sourceIndex, relation.rid)
   }
+  for (const edit of boxEdits) {
+    if (edit.hyperlink === undefined) continue
+    const normalized = normalizePptxHyperlink(edit.hyperlink)
+    if (normalized === undefined) return { error: 'hyperlink-invalid' }
+    if (normalized === null) {
+      hyperlinkRids.set(edit.sourceIndex, null)
+      continue
+    }
+    const addedLink = addHyperlinkRelationship(rels, normalized)
+    if (!addedLink) return { error: 'xml-failed' }
+    rels = addedLink.rels
+    relsChanged = true
+    hyperlinkRids.set(edit.sourceIndex, addedLink.rid)
+  }
   for (const item of addedImages) {
     const parsed = parsePptxImageDataUrl(item.dataUrl)
     if (!parsed) return { error: 'image-invalid' }
@@ -1013,6 +1036,17 @@ function prepareSlideImages(
     if (!relation) return { error: 'xml-failed' }
     rels = relation.rels
     relsChanged = true
+    let hyperlinkRid: string | null = null
+    if (item.hyperlink !== undefined) {
+      const normalized = normalizePptxHyperlink(item.hyperlink)
+      if (normalized === undefined) return { error: 'hyperlink-invalid' }
+      if (normalized !== null) {
+        const addedLink = addHyperlinkRelationship(rels, normalized)
+        if (!addedLink) return { error: 'xml-failed' }
+        rels = addedLink.rels
+        hyperlinkRid = addedLink.rid
+      }
+    }
     const box =
       normalizeTextBoxGeometry(item.box) ?? imageBoxFromAspect(parsed.width / parsed.height, cx, cy)
     added.push({
@@ -1021,6 +1055,7 @@ function prepareSlideImages(
       box,
       rotation: normalizeImageRotation(item.rotation),
       crop: normalizeImageCrop(item.crop),
+      hyperlinkRid,
     })
   }
   return {
@@ -1028,6 +1063,7 @@ function prepareSlideImages(
       replacements,
       deletedSources: new Set(deleted),
       boxEdits,
+      ...(hyperlinkRids.size > 0 ? { hyperlinkRids } : {}),
       ...(layerMoves.length > 0 ? { layerMoves } : {}),
       added,
     },
@@ -1052,6 +1088,7 @@ function buildPictureElement(
   cy: number,
   rotation = 0,
   crop?: PptxImageCrop,
+  hyperlinkRid: string | null = null,
 ): Element {
   const normalized = normalizeTextBoxGeometry(box) ?? { x: 0.25, y: 0.25, w: 0.5, h: 0.5 }
   const el = (ns: string, tag: string): Element => doc.createElementNS(ns, tag)
@@ -1060,6 +1097,11 @@ function buildPictureElement(
   const cNvPr = el(P_NS, 'p:cNvPr')
   cNvPr.setAttribute('id', String(id))
   cNvPr.setAttribute('name', name)
+  if (hyperlinkRid) {
+    const hlink = el(A_NS, 'a:hlinkClick')
+    hlink.setAttributeNS(R_NS, 'r:id', hyperlinkRid)
+    cNvPr.appendChild(hlink)
+  }
   const cNvPicPr = el(P_NS, 'p:cNvPicPr')
   const picLocks = el(A_NS, 'a:picLocks')
   picLocks.setAttribute('noChangeAspect', '1')
@@ -1153,6 +1195,11 @@ function applySlideImageOps(
       const error = setPictureCrop(doc, pic, edit.crop)
       if (error) return error
     }
+    if (edit.hyperlink !== undefined) {
+      if (!setShapeHyperlink(doc, pic, ops.hyperlinkRids?.get(edit.sourceIndex) ?? null)) {
+        return 'xml-failed'
+      }
+    }
   }
   if (ops.layerMoves && ops.layerMoves.length > 0) {
     const layerError = moveElementLayer(doc, pics, ops.layerMoves)
@@ -1185,6 +1232,7 @@ function applySlideImageOps(
         cy,
         item.rotation,
         item.crop,
+        item.hyperlinkRid,
       )
       if (extLst) spTree.insertBefore(element, extLst)
       else spTree.appendChild(element)
@@ -1357,6 +1405,7 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
           },
           rotation: Math.round((shape.rotation ?? 0) * 100) / 100,
           crop: normalizeImageCrop(shape.crop),
+          ...(shape.hyperlink ? { hyperlink: shape.hyperlink } : {}),
         })
         continue
       }
@@ -3438,7 +3487,10 @@ async function patchPptxDeck(
       if ('error' in preparedImages) {
         return { changed: 0, reason: preparedImages.error }
       }
-      if (preparedImages.rels !== undefined) relsXml = preparedImages.rels
+      if (preparedImages.rels !== undefined) {
+        relsXml = preparedImages.rels
+        workingRels = preparedImages.rels
+      }
       imageOps = preparedImages.ops
     }
     const shapeHyperlinkRids = new Map<number, string | null>()
