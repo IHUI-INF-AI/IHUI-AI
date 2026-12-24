@@ -998,8 +998,8 @@ async function runPublish(args: Record<string, unknown>, caller: ArtifactsCaller
   }
   const { meta, version: ver } = await publishArtifact(input, effectiveCaller)
   const url = artifactPageUrl(meta.id, 0)
-  const share = await sharedArtifact(meta.id)
-  const shareInfo = share ? { share: shareSummary(share) } : {}
+  const shareInfo = await lookupShare(meta.id)
+  const share = shareInfo.share
   const filesLine = ver.files.length
     ? `\nfiles: ${ver.files.map((f) => `${f.path} (${f.size} bytes)`).join(', ')}`
     : ''
@@ -1014,6 +1014,7 @@ async function runPublish(args: Record<string, unknown>, caller: ArtifactsCaller
       ? [`capabilities: ${Object.keys(ver.capabilities).join(', ') || '(none)'}`]
       : []),
     ...(share ? [`shared: ${share.url} (v${share.version})`] : []),
+    ...(shareInfo.shareError ? [`shared: unreadable (${shareInfo.shareError})`] : []),
     ...(filesLine ? [filesLine.trim()] : []),
     `id: ${meta.id}`,
   ]
@@ -1285,9 +1286,23 @@ function shareSummary(s: NonNullable<Awaited<ReturnType<typeof sharedArtifact>>>
   return { shareId: s.id, url: s.url, version: s.version }
 }
 
+type ShareLookup = {
+  share?: ReturnType<typeof shareSummary>
+  shareError?: string
+}
+
+async function lookupShare(id: string): Promise<ShareLookup> {
+  try {
+    const share = await sharedArtifact(id)
+    return share ? { share: shareSummary(share) } : {}
+  } catch (e) {
+    return { shareError: e instanceof Error ? e.message : String(e) }
+  }
+}
+
 function readHeadLines(
   r: Awaited<ReturnType<typeof readArtifact>>,
-  share?: Awaited<ReturnType<typeof sharedArtifact>>,
+  shareInfo: ShareLookup = {},
 ): string[] {
   const url = artifactPageUrl(r.artifact.id, 0)
   return [
@@ -1299,7 +1314,8 @@ function readHeadLines(
     ...(r.artifact.sessionContext ? [`session_context: ${r.artifact.sessionContext}`] : []),
     `version: ${r.version.n} of ${r.artifact.versions.length} (${r.version.time})${r.version.label ? ` — ${r.version.label}` : ''}`,
     `address: ${url}`,
-    ...(share ? [`shared: ${share.url} (v${share.version})`] : []),
+    ...(shareInfo.share ? [`shared: ${shareInfo.share.url} (v${shareInfo.share.version})`] : []),
+    ...(shareInfo.shareError ? [`shared: unreadable (${shareInfo.shareError})`] : []),
     `capabilities: ${r.version.capabilities ? Object.keys(r.version.capabilities).join(', ') || '(none)' : '(none)'}`,
     `files: ${r.version.files.length ? r.version.files.map((f) => `${f.path} (${f.size} bytes)`).join(', ') : '(none)'}`,
     `data: ${r.dataCount} document${r.dataCount === 1 ? '' : 's'}`,
@@ -1373,9 +1389,8 @@ async function runRead(args: Record<string, unknown>, caller: ArtifactsCaller = 
 
   if (rawPaths && rawPaths.length > 0) {
     const base = await readArtifact(idArg, version !== undefined ? { version } : {})
-    const share = await sharedArtifact(base.artifact.id)
-    const shareInfo = share ? { share: shareSummary(share) } : {}
-    const head = readHeadLines(base, share).join('\n')
+    const shareInfo = await lookupShare(base.artifact.id)
+    const head = readHeadLines(base, shareInfo).join('\n')
     const entries: Array<Record<string, unknown>> = []
     const blocks: string[] = []
     const written: string[] = []
@@ -1444,9 +1459,8 @@ async function runRead(args: Record<string, unknown>, caller: ArtifactsCaller = 
     ...(pathIsPage ? {} : { path }),
     ...(version !== undefined ? { version } : {}),
   })
-  const share = await sharedArtifact(r.artifact.id)
-  const shareInfo = share ? { share: shareSummary(share) } : {}
-  const head = readHeadLines(r, share).join('\n')
+  const shareInfo = await lookupShare(r.artifact.id)
+  const head = readHeadLines(r, shareInfo).join('\n')
   if (outDir) {
     const name = r.filePath ?? 'index.html'
     const buf = Buffer.from(
@@ -1594,8 +1608,8 @@ async function runList(args: Record<string, unknown>) {
   else if (scope === 'files')
     scoped = matched.filter((m) => (m.versions[m.versions.length - 1]?.files.length ?? 0) > 0)
   else if (scope === 'shared') {
-    const flags = await Promise.all(matched.map(async (m) => (await sharedArtifact(m.id)) !== null))
-    scoped = matched.filter((_, i) => flags[i])
+    const lookups = await Promise.all(matched.map(async (m) => await lookupShare(m.id)))
+    scoped = matched.filter((_, i) => !!(lookups[i]?.share || lookups[i]?.shareError))
   } else if (scope === 'assets') {
     const flags = await Promise.all(
       matched.map(async (m) => (await listArtifactAssets(m.id)).assets.length > 0),
@@ -1603,15 +1617,20 @@ async function runList(args: Record<string, unknown>) {
     scoped = matched.filter((_, i) => flags[i])
   }
   const picked = scoped.slice(offset, offset + limit)
-  const pickedShares = await Promise.all(picked.map(async (m) => await sharedArtifact(m.id)))
+  const pickedShares = await Promise.all(picked.map(async (m) => await lookupShare(m.id)))
   const nextCursor =
     offset + limit < scoped.length
       ? Buffer.from(JSON.stringify({ o: offset + limit }), 'utf8').toString('base64url')
       : undefined
   const lines = picked.map((m, i) => {
     const v = m.versions[m.versions.length - 1]!
-    const share = pickedShares[i]
-    return `- ${m.id} — ${m.title} (v${v.n}, updated ${m.updated}) — ${artifactPageUrl(m.id, 0)}${share ? ` — shared: ${share.url} (v${share.version})` : ''}`
+    const info = pickedShares[i] ?? {}
+    const shareSuffix = info.share
+      ? ` — shared: ${info.share.url} (v${info.share.version})`
+      : info.shareError
+        ? ` — shared: unreadable (${info.shareError})`
+        : ''
+    return `- ${m.id} — ${m.title} (v${v.n}, updated ${m.updated}) — ${artifactPageUrl(m.id, 0)}${shareSuffix}`
   })
   const brokenNote = broken.length
     ? `\n\n${broken.length} artifact folder(s) could not be read: ${broken.map((b) => `${b.folder}: ${b.error}`).join('; ')}`
@@ -1621,11 +1640,10 @@ async function runList(args: Record<string, unknown>) {
     : `No artifacts${query ? ` matched ${JSON.stringify(query)}` : ''}${scope !== 'all' ? ` in scope ${scope}` : ''}.${brokenNote}`
   return textResult(text, {
     artifacts: picked.map((m, i) => {
-      const share = pickedShares[i]
       return {
         ...m,
         url: artifactPageUrl(m.id, 0),
-        ...(share ? { share: shareSummary(share) } : {}),
+        ...pickedShares[i],
       }
     }),
     total: scoped.length,

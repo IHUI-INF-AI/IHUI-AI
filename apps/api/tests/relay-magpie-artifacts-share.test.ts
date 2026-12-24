@@ -154,6 +154,52 @@ describe('artifact share store, ACL and invite links', () => {
     expect(await sharedArtifact(id)).toBeNull()
   })
 
+  it('keeps publish, read and list working when share.json is corrupt', async () => {
+    const caller = { dir: root }
+    const pub = await publishArtifact({ html: '<title>Broken</title><h1>v1</h1>' }, caller)
+    const id = pub.meta.id
+    const shared = await callArtifactsMcpTool('share_artifact', { id }, caller)
+    expect(shared.isError).not.toBe(true)
+    const shareId = (shared.structuredContent as { shareId: string }).shareId
+    writeFileSync(join(root, 'artifacts', id, 'share.json'), '{broken', 'utf8')
+
+    const pub2 = await callArtifactsMcpTool(
+      'publish_artifact',
+      { id, html: '<title>Broken</title><h1>v2</h1>' },
+      caller,
+    )
+    expect(pub2.isError).not.toBe(true)
+    const pub2Out = pub2.structuredContent as {
+      version: number
+      share?: unknown
+      shareError?: string
+    }
+    expect(pub2Out.version).toBe(2)
+    expect(pub2Out.share).toBeUndefined()
+    expect(pub2Out.shareError).toContain('share.json')
+    expect(textOf(pub2)).toContain('shared: unreadable')
+
+    const read = await callArtifactsMcpTool('read_artifact', { id }, caller)
+    expect(read.isError).not.toBe(true)
+    expect((read.structuredContent as { shareError?: string }).shareError).toContain('share.json')
+    expect(textOf(read)).toContain('shared: unreadable')
+
+    const listed = await callArtifactsMcpTool('list_artifacts', { scope: 'shared' }, caller)
+    expect(listed.isError).not.toBe(true)
+    const item = (
+      listed.structuredContent as { artifacts: Array<{ id: string; shareError?: string }> }
+    ).artifacts.find((a) => a.id === id)
+    expect(item?.shareError).toContain('share.json')
+    expect(textOf(listed)).toContain('shared: unreadable')
+
+    // 明确的分享操作仍把损坏的 share.json 当错误，不另建第二个链接丢掉原令牌。
+    const again = await callArtifactsMcpTool('share_artifact', { id }, caller)
+    expect(again.isError).toBe(true)
+    expect(textOf(again)).toContain('share.json')
+    expect(readFileSync(join(root, 'artifacts', id, 'share.json'), 'utf8')).toBe('{broken')
+    expect(shareId).toMatch(/^[A-Za-z0-9_-]{16,64}$/)
+  })
+
   it('reads/updates access ACL and mints/revokes invite links with validation', async () => {
     const caller = { dir: root }
     const pub = await publishArtifact({ html: '<title>ACL</title>x' }, caller)
