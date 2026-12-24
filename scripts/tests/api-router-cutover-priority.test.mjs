@@ -98,8 +98,15 @@ test('切色后流量优先走新活跃色,且幂等 GET 遇上游 5xx 自动补
     await waitFor(() => hits.blue >= 1 && hits.green >= 1)
     // 新活跃色已恢复,但路由器进程内还留着切色前 green 不健康的旧裁决。
     modes.green = 200
+    const switchStartedAt = Date.now()
     writeState('green')
-    await sleep(1300) // 等 fs.watchFile(1s) 捕捉状态文件改名
+    // 目录 watch 应毫秒级切色;1s watchFile 只是兜底,切流窗口必须远小于 1 秒。
+    await waitFor(async () => {
+      const r = await request(routerPort, '/__bg/status')
+      return r.status === 200 && r.body.includes('"active":"green"')
+    }, 1500)
+    const switchLatencyMs = Date.now() - switchStartedAt
+    assert.ok(switchLatencyMs < 800, `状态热切换耗时过长:${switchLatencyMs}ms`)
     const switched = await request(routerPort, '/cutover-check')
     assert.equal(switched.status, 200, childLog)
     assert.equal(switched.body, 'green', `切色后应走新活跃色,实际=${switched.body}`)
