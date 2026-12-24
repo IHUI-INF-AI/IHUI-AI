@@ -124,8 +124,6 @@ interface LiveInternalComputeSummary {
   gatewayCostCents: number
   mediaCalls: number
   mediaCostCents: number
-  consumerCalls: number
-  consumerCostCents: number
 }
 
 interface LiveProfitReport {
@@ -1341,7 +1339,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                 <SecondaryMetric
                   label="内部自用算力成本"
                   value={fmtYuan(data.internalCompute.costCents)}
-                  hint={`大模型 ${fmtYuan(data.internalCompute.llmCostCents)} · 网关 ${fmtYuan(data.internalCompute.gatewayCostCents)} · 媒体 ${fmtYuan(data.internalCompute.mediaCostCents)} · 消费端 ${fmtYuan(data.internalCompute.consumerCostCents)} · 共 ${data.internalCompute.calls} 次调用${data.internalCompute.unknownCostCalls > 0 ? ` · ${data.internalCompute.unknownCostCalls} 次未留痕` : ''}`}
+                  hint={`管理员/开发测试单独成账 · 大模型 ${fmtYuan(data.internalCompute.llmCostCents)} · 网关 ${fmtYuan(data.internalCompute.gatewayCostCents)} · 媒体 ${fmtYuan(data.internalCompute.mediaCostCents)} · 共 ${data.internalCompute.calls} 次调用${data.internalCompute.unknownCostCalls > 0 ? ` · ${data.internalCompute.unknownCostCalls} 次未留痕` : ''}`}
                   icon={<Activity className="h-3.5 w-3.5" />}
                   tone={data.internalCompute.costCents > 0 ? 'warn' : 'default'}
                 />
@@ -1781,9 +1779,8 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                   平台网关统计平台网关上游成本，单列为成本中心，不参与毛利；
                   媒体生成统计图像、视频等媒体生成记录，实收按实际扣除的智汇值计、成本按落账采购成本计；
                   消费端 AI 单列展示用户 AI 消耗的智汇值与对应成本，重复成本自动去重，
-                  不混入对外毛利合计。管理员、开发与测试账号产生的内部算力成本单独成账（大模型、平台网关、媒体与消费端
-                  AI
-                  分项可核），不混入对外收入、成本、毛利与经营转化漏斗。成本未知的调用只计收入、不计毛利；同时展示“全量成本留痕率”
+                  不混入对外毛利合计。另：消费端 AI
+                  成本记录来自同一批网关调用，内部算力只按上游成本计一次，不重复累加。管理员、开发与测试账号产生的内部算力成本单独成账（大模型、平台网关、媒体分项可核），不混入对外收入、成本、毛利与经营转化漏斗。成本未知的调用只计收入、不计毛利；同时展示“全量成本留痕率”
                   （有成本留痕的成功调用 ÷
                   全部成功调用）与“有收入成本覆盖率”，零收入自用调用不拉低后者。
                   已退款异步任务（refunded）不计入实收、已留痕成本与毛利，并在经营转化漏斗里单独列示原金额。

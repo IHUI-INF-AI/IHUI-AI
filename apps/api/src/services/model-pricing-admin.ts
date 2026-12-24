@@ -722,9 +722,6 @@ export interface LiveInternalComputeSummary {
   gatewayCostCents: number
   mediaCalls: number
   mediaCostCents: number
-  /** 消费端 AI（对话、追问建议等）内部成本，与对外消费端成本分开去重计账 */
-  consumerCalls: number
-  consumerCostCents: number
 }
 
 export interface LiveProfitMinutePoint {
@@ -1033,41 +1030,6 @@ export function buildLiveInternalComputeSql(range: Pick<LiveProfitRange, 'sinceI
           or coalesce(u.is_system_admin, false) = true
           or lower(coalesce(u.username, '')) ~ ${LIVE_INTERNAL_TEST_USERNAME_PATTERN}
         )
-    ),
-    internal_consumer_source as (
-      select
-        coalesce(
-          nullif(r.metadata::jsonb->>'billingReferenceId', ''),
-          nullif(r.metadata::jsonb->>'referenceId', ''),
-          nullif(regexp_replace(coalesce(r.metadata::jsonb->>'idempotencyKey', ''), '^llm_cost:', ''), ''),
-          r.id::text
-        ) as ref_key,
-        r.id,
-        r.cost,
-        r.cost_status,
-        r.created_at
-      from ai_cost_records r
-      left join users u on u.id = r.user_id
-      where r.created_at >= ${sinceIso}::timestamptz
-        and r.created_at <= ${untilIso}::timestamptz
-        and r.request_type not like 'media_%'
-        and (
-          coalesce(r.metadata::jsonb->>'internalTest', '') = 'true'
-          or coalesce(u.is_system_admin, false) = true
-          or lower(coalesce(u.username, '')) ~ ${LIVE_INTERNAL_TEST_USERNAME_PATTERN}
-        )
-    ),
-    internal_consumer_rows as (
-      select distinct on (ref_key) id, cost, cost_status, created_at
-      from internal_consumer_source
-      order by ref_key, created_at desc
-    ),
-    internal_consumer as (
-      select
-        count(*)::int as consumer_calls,
-        count(*) filter (where cost is not null and coalesce(cost_status, '') <> 'unknown')::int as consumer_costed_calls,
-        coalesce(sum(case when cost is not null and coalesce(cost_status, '') <> 'unknown' then cost else 0 end), 0)::numeric as consumer_cost_cents
-      from internal_consumer_rows
     )
     select
       internal_llm.llm_calls,
@@ -1078,11 +1040,8 @@ export function buildLiveInternalComputeSql(range: Pick<LiveProfitRange, 'sinceI
       internal_llm.gateway_cost_cents,
       internal_media.media_calls,
       internal_media.media_costed_calls,
-      internal_media.media_cost_cents,
-      internal_consumer.consumer_calls,
-      internal_consumer.consumer_costed_calls,
-      internal_consumer.consumer_cost_cents
-    from internal_llm, internal_media, internal_consumer
+      internal_media.media_cost_cents
+    from internal_llm, internal_media
   `
 }
 
@@ -1285,29 +1244,20 @@ export async function getLiveProfitReport(
   const internalMediaCalls = asNum(internalRaw.media_calls)
   const internalMediaCostedCalls = asNum(internalRaw.media_costed_calls)
   const internalMediaCost = asNum(internalRaw.media_cost_cents)
-  const internalConsumerCalls = asNum(internalRaw.consumer_calls)
-  const internalConsumerCostedCalls = asNum(internalRaw.consumer_costed_calls)
-  const internalConsumerCost = asNum(internalRaw.consumer_cost_cents)
-  const internalCalls =
-    internalLlmCalls + internalGatewayCalls + internalMediaCalls + internalConsumerCalls
+  const internalCalls = internalLlmCalls + internalGatewayCalls + internalMediaCalls
   const internalCostedCalls =
-    internalLlmCostedCalls +
-    internalGatewayCostedCalls +
-    internalMediaCostedCalls +
-    internalConsumerCostedCalls
+    internalLlmCostedCalls + internalGatewayCostedCalls + internalMediaCostedCalls
   const internalCompute: LiveInternalComputeSummary = {
     calls: internalCalls,
     costedCalls: internalCostedCalls,
     unknownCostCalls: Math.max(0, internalCalls - internalCostedCalls),
-    costCents: internalLlmCost + internalGatewayCost + internalMediaCost + internalConsumerCost,
+    costCents: internalLlmCost + internalGatewayCost + internalMediaCost,
     llmCalls: internalLlmCalls,
     llmCostCents: internalLlmCost,
     gatewayCalls: internalGatewayCalls,
     gatewayCostCents: internalGatewayCost,
     mediaCalls: internalMediaCalls,
     mediaCostCents: internalMediaCost,
-    consumerCalls: internalConsumerCalls,
-    consumerCostCents: internalConsumerCost,
   }
 
   const calls = relayCalls + mediaCalls
