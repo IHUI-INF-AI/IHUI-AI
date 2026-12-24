@@ -1,52 +1,30 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
 /**
- * 仓库百科页 × 共享屏装配钉桩(2026-12-07)。
+ * 仓库百科页原生实现测试(2026-12-25 重写)。
  *
  * 钉两件事:
- *  ① 列表/详情交给 `@ihui/rn-app/pilot` 的 RepoWikiScreen,生成区经 renderGenerator 注入;
- *  ② 仓库名输入后 onLoad 走 listRepoWiki,文档行映射进屏的 docs。
+ *  ① 生成区展示「选择文件夹 / 生成」入口；
+ *  ② 输入仓库名后点刷新会走 listRepoWiki，返回文档行渲染到列表。
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import React from 'react'
-import { render, cleanup, waitFor } from '@testing-library/react'
+import { render, cleanup, waitFor, fireEvent, screen } from '@testing-library/react'
 
 import RepoWikiPage from '../page'
 
-interface CapturedProps {
-  docs: Array<{ id: string; title: string }>
-  repoName: string
-  onChangeRepoName: (v: string) => void
-  onLoad: () => void | Promise<void>
-  renderGenerator?: () => React.ReactNode
-  renderDetail?: (content: string) => React.ReactNode
-}
-
-const captured = vi.hoisted(() => ({ props: null as unknown as CapturedProps }))
 const listRepoWikiMock = vi.hoisted(() => vi.fn())
 
-vi.mock('@ihui/rn-app/pilot', () => ({
-  RepoWikiScreen: (props: CapturedProps) => {
-    captured.props = props
-    return React.createElement('div', null, props.renderGenerator ? props.renderGenerator() : null)
-  },
-}))
-
-vi.mock('@ihui/api-client', () => ({
-  listRepoWiki: listRepoWikiMock,
-  generateRepoWiki: vi.fn(),
-  getRepoWikiDoc: vi.fn(),
-  deleteRepoWikiDoc: vi.fn(),
-}))
-
-vi.mock('@/hooks/use-theme', () => ({
-  useTheme: () => ({ resolvedTheme: 'light' }),
-}))
+vi.mock('@ihui/api-client', async (importOriginal) => {
+  const actual = (await importOriginal()) as Record<string, unknown>
+  return {
+    ...actual,
+    listRepoWiki: listRepoWikiMock,
+    generateRepoWiki: vi.fn(),
+    getRepoWikiDoc: vi.fn(),
+    deleteRepoWikiDoc: vi.fn(),
+  }
+})
 
 vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
+  useTranslations: (ns?: string) => (key: string) => (ns ? `${ns}.${key}` : key),
 }))
 
 vi.mock('@/components/ai/markdown-stream', () => ({
@@ -65,9 +43,8 @@ const ROWS = [
   { id: 'd1', title: '总览', kind: 'overview', fileCount: 12, generatedAt: '2026-12-07T00:00:00Z' },
 ]
 
-describe('仓库百科页 × RepoWikiScreen 装配', () => {
+describe('仓库百科页', () => {
   beforeEach(() => {
-    captured.props = null as unknown as CapturedProps
     listRepoWikiMock.mockReset()
     listRepoWikiMock.mockResolvedValue(ROWS)
   })
@@ -76,22 +53,20 @@ describe('仓库百科页 × RepoWikiScreen 装配', () => {
     cleanup()
   })
 
-  it('生成区经 renderGenerator 注入，含选文件夹按钮', () => {
-    render(React.createElement(RepoWikiPage))
-    expect(captured.props).not.toBeNull()
-    const text = document.body.textContent ?? ''
-    expect(text).toContain('repoWiki.pickFolder')
-    expect(text).toContain('repoWiki.generate')
+  it('生成区展示选择文件夹与生成入口', () => {
+    render(<RepoWikiPage />)
+    expect(screen.getByText('repoWiki.pickFolder')).toBeTruthy()
+    expect(screen.getByText('repoWiki.generate')).toBeTruthy()
   })
 
-  it('仓库名输入后 onLoad 走 listRepoWiki，行映射进 docs', async () => {
-    render(React.createElement(RepoWikiPage))
-    captured.props.onChangeRepoName('IHUI-AI')
-    await waitFor(() => expect(captured.props.repoName).toBe('IHUI-AI'))
+  it('输入仓库名后点刷新走 listRepoWiki，返回行渲染到列表', async () => {
+    render(<RepoWikiPage />)
+    fireEvent.change(screen.getByPlaceholderText('repoWiki.repoNamePlaceholder'), {
+      target: { value: 'IHUI-AI' },
+    })
+    fireEvent.click(screen.getByText('repoWiki.refresh'))
 
-    await captured.props.onLoad()
     await waitFor(() => expect(listRepoWikiMock).toHaveBeenCalledWith('IHUI-AI'))
-    await waitFor(() => expect(captured.props.docs.map((d) => d.id)).toEqual(['d1']))
+    await waitFor(() => expect(screen.getByText('总览')).toBeTruthy())
   })
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

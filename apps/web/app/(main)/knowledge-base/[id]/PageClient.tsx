@@ -13,7 +13,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { ArrowLeft, Loader2, Eye, ChevronLeft, ChevronRight, Calendar } from 'lucide-react'
 
-import { getKnowledgeBase } from '@ihui/api-client'
+import { getKnowledgeBase, getKnowledgeBaseCategories } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
 import { extractToc } from '@/lib/content'
 import { Card, CardContent } from '@ihui/ui-react'
@@ -31,6 +31,7 @@ interface KBArticle {
   summary?: string | null
   coverImage?: string | null
   content: string
+  categoryId?: string | null
   categoryName?: string | null
   authorName?: string | null
   tags?: string[]
@@ -75,6 +76,17 @@ export default function KBDetailPage() {
   })
 
   const dateFmt = createDateFormatter(locale, 'longDate')
+  const categoryId = data?.article.categoryId
+  const needCategoryName = Boolean(categoryId && !data?.article.categoryName)
+  const categoriesQ = useQuery({
+    queryKey: ['kb', 'categories'],
+    queryFn: async () => {
+      const res = await getKnowledgeBaseCategories()
+      return res.success ? (res.data.list ?? []) : []
+    },
+    enabled: needCategoryName,
+    staleTime: 5 * 60 * 1000,
+  })
 
   if (isLoading)
     return (
@@ -94,13 +106,13 @@ export default function KBDetailPage() {
           <ArrowLeft className="h-4 w-4" />
           <span>{tKb('backToList')}</span>
         </Link>
-        <div className="form-error-box">
-          {toUserFriendlyMessage(error) ?? t('notFound')}
-        </div>
+        <div className="form-error-box">{toUserFriendlyMessage(error) ?? t('notFound')}</div>
       </div>
     )
 
   const article = data.article
+  const resolvedCategoryName =
+    article.categoryName ?? categoriesQ.data?.find((c) => c.id === categoryId)?.name ?? null
   const toc = extractToc(article.content)
 
   return (
@@ -114,15 +126,13 @@ export default function KBDetailPage() {
       </Link>
 
       <header className="space-y-2">
-        <h1 className="page-heading">
-          {article.title}
-        </h1>
+        <h1 className="page-heading">{article.title}</h1>
         {article.summary && <p className="text-label text-muted-foreground">{article.summary}</p>}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-body text-muted-foreground">
           {article.authorName && <span>{article.authorName}</span>}
-          {article.categoryName && (
+          {resolvedCategoryName && (
             <span className="rounded bg-muted px-1.5 py-0.5 text-label">
-              {article.categoryName}
+              {resolvedCategoryName}
             </span>
           )}
           <span className="inline-flex items-center gap-1">

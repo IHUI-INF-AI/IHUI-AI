@@ -5,6 +5,7 @@
 'use client'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -12,7 +13,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { ArrowLeft, Loader2, ClipboardList, Clock, Upload } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { createDateFormatter } from '@/lib/date-format'
@@ -39,10 +40,15 @@ const STATUS_KEY: Record<string, string> = {
 
 export default function CourseHomeworkPage() {
   const t = useTranslations('learnHomeworkPage')
+  const tHomework = useTranslations('learnHomework')
+  const tCommon = useTranslations('common')
   const locale = useLocale()
   const { id } = useParams<{ id: string }>()
   const router = useRouter()
   const qc = useQueryClient()
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [answerUrl, setAnswerUrl] = useState('')
+  const [submitError, setSubmitError] = useState<string | null>(null)
 
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
@@ -54,10 +60,41 @@ export default function CourseHomeworkPage() {
   })
 
   const submitMut = useMutation({
-    mutationFn: (hwId: string) =>
-      apiOrThrow(`/api/learn/${id}/homework/${hwId}/submit`, { method: 'POST' }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['learn', 'homework', id] }),
+    mutationFn: ({ hwId, url }: { hwId: string; url: string }) =>
+      apiOrThrow(`/api/learn/${id}/homework/${hwId}/submit`, {
+        method: 'POST',
+        body: JSON.stringify({ url }),
+      }),
+    onSuccess: () => {
+      setSelectedId(null)
+      setAnswerUrl('')
+      setSubmitError(null)
+      qc.invalidateQueries({ queryKey: ['learn', 'homework', id] })
+    },
+    onError: (e: Error) => setSubmitError(toUserFriendlyMessage(e) || tHomework('submitFailed')),
   })
+
+  const startAnswer = (hwId: string) => {
+    setSelectedId(hwId)
+    setAnswerUrl('')
+    setSubmitError(null)
+  }
+
+  const cancelAnswer = () => {
+    setSelectedId(null)
+    setAnswerUrl('')
+    setSubmitError(null)
+  }
+
+  const handleSubmit = (hwId: string) => {
+    const url = answerUrl.trim()
+    if (!url) {
+      setSubmitError(tHomework('urlRequired'))
+      return
+    }
+    setSubmitError(null)
+    submitMut.mutate({ hwId, url })
+  }
 
   const deadlineFmt = createDateFormatter(locale, 'yearMonthDayTime24')
 
@@ -113,9 +150,7 @@ export default function CourseHomeworkPage() {
           <ArrowLeft className="h-4 w-4" />
           {t('backToCourse')}
         </button>
-        <div className="form-error-box">
-          {toUserFriendlyMessage(error) ?? t('errorFallback')}
-        </div>
+        <div className="form-error-box">{toUserFriendlyMessage(error) ?? t('errorFallback')}</div>
       </div>
     )
 
@@ -144,6 +179,8 @@ export default function CourseHomeworkPage() {
           {list.map((item: HomeworkItem) => {
             const deadline = formatDeadline(item.deadline ?? item.endTime)
             const submitted = item.submitted ?? (item.status === 'submitted' || item.status === 1)
+            const selected = selectedId === item.id
+            const submitting = submitMut.isPending && submitMut.variables?.hwId === item.id
             return (
               <Card key={item.id}>
                 <CardContent className="min-[640px]:p-3 flex flex-col gap-3 p-3 min-[640px]:flex-row min-[640px]:items-center min-[640px]:justify-between">
@@ -162,21 +199,54 @@ export default function CourseHomeworkPage() {
                     </div>
                   </div>
                   <div className="shrink-0">
-                    <Button
-                      size="sm"
-                      variant={submitted ? 'outline' : 'default'}
-                      disabled={submitted || submitMut.isPending}
-                      onClick={() => submitMut.mutate(item.id)}
-                    >
-                      {submitMut.isPending && submitMut.variables === item.id ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
+                    {submitted ? (
+                      <Button size="sm" variant="outline" disabled>
+                        {t('submitBtn.submitted')}
+                      </Button>
+                    ) : selected ? null : (
+                      <Button size="sm" onClick={() => startAnswer(item.id)}>
                         <Upload className="h-4 w-4" />
-                      )}
-                      {submitted ? t('submitBtn.submitted') : t('submitBtn.notSubmitted')}
-                    </Button>
+                        {tHomework('answerAction')}
+                      </Button>
+                    )}
                   </div>
                 </CardContent>
+                {selected && !submitted ? (
+                  <div className="space-y-2 border-t border-line-container px-3 pb-3 pt-3">
+                    <Label htmlFor={`homework-answer-${item.id}`}>{tHomework('answerLabel')}</Label>
+                    <Input
+                      id={`homework-answer-${item.id}`}
+                      value={answerUrl}
+                      onChange={(e) => setAnswerUrl(e.target.value)}
+                      placeholder={tHomework('answerPlaceholder')}
+                      disabled={submitting}
+                      aria-invalid={Boolean(submitError)}
+                    />
+                    {submitError && (
+                      <p role="alert" className="text-label text-destructive">
+                        {submitError}
+                      </p>
+                    )}
+                    <div className="flex justify-end gap-2">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={cancelAnswer}
+                        disabled={submitting}
+                      >
+                        {tCommon('cancel')}
+                      </Button>
+                      <Button size="sm" onClick={() => handleSubmit(item.id)} disabled={submitting}>
+                        {submitting ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Upload className="h-4 w-4" />
+                        )}
+                        {tHomework('submit')}
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
               </Card>
             )
           })}

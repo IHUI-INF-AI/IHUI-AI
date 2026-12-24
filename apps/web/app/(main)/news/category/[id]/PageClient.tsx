@@ -21,13 +21,14 @@ import {
 } from 'lucide-react'
 
 import { getNews, getNewsCategories } from '@ihui/api-client'
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import {
   buildNewsArticlesQuery,
   NEWS_PAGE_SIZE,
   normalizeNewsArticleList,
   normalizeNewsCategories,
 } from '@ihui/shared/news'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent } from '@ihui/ui-react'
 import { NewsCoverImage } from '@/components/news/NewsCoverImage'
 import { formatDateOnly } from '@/lib/date-utils'
 import { unwrapNewsResult } from '../../helpers'
@@ -39,11 +40,11 @@ export default function NewsCategoryPageClient() {
   const searchParams = useSearchParams()
   const page = Math.max(1, Number(searchParams.get('page')) || 1)
   const t = useTranslations('news')
+  const tCommon = useTranslations('common')
 
   const categoriesQuery = useQuery({
     queryKey: ['news', 'categories'],
-    queryFn: async () =>
-      normalizeNewsCategories(unwrapNewsResult(await getNewsCategories()).list),
+    queryFn: async () => normalizeNewsCategories(unwrapNewsResult(await getNewsCategories()).list),
   })
 
   const category = React.useMemo(
@@ -72,6 +73,27 @@ export default function NewsCategoryPageClient() {
     return (
       <div className="mx-auto flex w-full max-w-6xl items-center justify-center py-12">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    )
+  }
+
+  if (categoriesQuery.error) {
+    return (
+      <div className="mx-auto w-full max-w-6xl space-y-4 py-12 text-center">
+        <FolderOpen className="mx-auto h-10 w-10 text-muted-foreground" />
+        <p className="text-body text-destructive">{toUserFriendlyMessage(categoriesQuery.error)}</p>
+        <div className="flex items-center justify-center gap-2">
+          <Button size="sm" variant="outline" onClick={() => void categoriesQuery.refetch()}>
+            {tCommon('retry')}
+          </Button>
+          <Link
+            href="/news"
+            className="inline-flex items-center gap-1 text-body text-primary transition-colors hover:underline"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            {t('backToList')}
+          </Link>
+        </div>
       </div>
     )
   }
@@ -105,9 +127,7 @@ export default function NewsCategoryPageClient() {
       <header className="space-y-1">
         <div className="flex items-center gap-2">
           <FolderOpen className="h-6 w-6 text-primary" />
-          <h1 className="page-heading">
-            {category.name}
-          </h1>
+          <h1 className="page-heading">{category.name}</h1>
         </div>
         <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>
@@ -115,6 +135,13 @@ export default function NewsCategoryPageClient() {
       {articlesQuery.isLoading ? (
         <div className="flex items-center justify-center py-8">
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        </div>
+      ) : articlesQuery.error ? (
+        <div className="form-error-box flex flex-wrap items-center justify-between gap-2">
+          <span>{toUserFriendlyMessage(articlesQuery.error)}</span>
+          <Button size="sm" variant="outline" onClick={() => void articlesQuery.refetch()}>
+            {tCommon('retry')}
+          </Button>
         </div>
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
@@ -148,9 +175,7 @@ export default function NewsCategoryPageClient() {
                         {item.title}
                       </h2>
                     </div>
-                    {item.summary && (
-                      <p className="page-subtitle">{item.summary}</p>
-                    )}
+                    {item.summary && <p className="page-subtitle">{item.summary}</p>}
                     <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-2 text-label text-muted-foreground">
                       {item.authorName && <span>{item.authorName}</span>}
                       <span>{t('publishedAt', { date: fmtDate(item.publishedAt) })}</span>

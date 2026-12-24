@@ -35,6 +35,7 @@ vi.mock('@/lib/api', () => ({ fetchApi: fetchApiMock }))
 vi.mock('@/lib/memory-api', () => ({
   fetchMemory: fetchMemoryMock,
   deleteMemory: deleteMemoryMock,
+  MEMORY_SCOPE_OPTIONS: [],
 }))
 
 vi.mock('next-intl', () => ({
@@ -100,14 +101,17 @@ vi.mock('@ihui/ui-react', () => {
 vi.mock('@/hooks/use-auth-gate', () => ({ useAuthGate: () => ({ allow: true }) }))
 vi.mock('@/components/memory/MemoryCard', () => ({ MemoryCard: () => null }))
 vi.mock('@/components/memory/MemoryTypeFilter', () => ({ MemoryTypeFilter: () => null }))
-vi.mock('@/components/common', () => ({ BackButton: () => null }))
-// 2026-12-07 收编：页面渲染体改为共享屏，测试只需它把横幅槽渲染出来
-vi.mock('@ihui/rn-app/pilot', () => ({
-  MemoryScreen: (props: { renderBanner?: () => React.ReactNode }) =>
-    props.renderBanner ? props.renderBanner() : null,
+vi.mock('@/components/memory/MemoryScopeTabs', () => ({ MemoryScopeTabs: () => null }))
+vi.mock('@/components/ai/ai-assist', () => ({ AiAssistButton: () => null }))
+vi.mock('@ihui/ui-react/search-input', () => ({ SearchInput: () => null }))
+vi.mock('@/components/common', () => ({
+  BackButton: () => null,
+  PageShell: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
+  toast: { success: vi.fn(), error: vi.fn() },
 }))
 
-const { default: MemoryListPage, resolveAutoMemoryEnabled } = await import('../app/(main)/memory/page')
+const { default: MemoryListPage, resolveAutoMemoryEnabled } =
+  await import('../app/(main)/memory/page')
 
 /** 按 URL 分派 mock:隐私页要两个端点(settings + runtime-flags) */
 function routeApi(settings: Record<string, string>, globalEnabled?: boolean) {
