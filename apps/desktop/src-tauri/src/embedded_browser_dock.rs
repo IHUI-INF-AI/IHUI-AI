@@ -4444,30 +4444,100 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   } catch (e) {
     try { window.queryLocalFonts = query; } catch (e2) {}
   }
+  const FALLBACK = __FALLBACK__;
+  const GENERIC = new Set(['sans-serif', 'serif', 'monospace', 'cursive', 'fantasy', 'system-ui', 'ui-sans-serif', 'ui-serif', 'ui-monospace', '-apple-system', 'blinkmacsystemfont', 'inherit', 'initial', 'unset']);
+  const firstFamily = function (raw) {
+    const s = String(raw || '');
+    if (!/\d+(?:\.\d+)?(?:px|pt|em|rem|%)/i.test(s)) return '';
+    const quoted = s.match(/["']([^"']+)["']/);
+    if (quoted) return quoted[1].trim();
+    const m = s.match(/\d+(?:\.\d+)?(?:px|pt|em|rem|%)(?:\s*\/\s*[^\s]+)?\s+(.+)$/i);
+    if (!m) return '';
+    const rest = m[1].split(',')[0].trim();
+    if (ALLOWED.has(rest.toLowerCase())) return rest;
+    const words = rest.split(/\s+/);
+    return words.length ? words[words.length - 1].replace(/^["']|["']$/g, '') : '';
+  };
+  const loadedFamilies = function (set) {
+    const out = new Set();
+    try { set.forEach(function (face) { out.add(String(face.family || '').replace(/["']/g, '').toLowerCase()); }); } catch (e) {}
+    return out;
+  };
+  const fontCheckVerdict = function (set, font) {
+    const raw = String(font || '');
+    const families = [];
+    raw.replace(/["']([^"']+)["']/g, function (_, name) { families.push(name.toLowerCase()); return ''; });
+    if (!families.length) {
+      const fam = firstFamily(raw);
+      if (fam) families.push(fam.toLowerCase());
+    }
+    if (!families.length) return null;
+    const loaded = loadedFamilies(set);
+    for (let i = 0; i < families.length; i++) {
+      const fam = families[i];
+      if (loaded.has(fam)) continue;
+      if (GENERIC.has(fam)) return null;
+      return ALLOWED.has(fam);
+    }
+    return null;
+  };
+  const OrigFontFace = window.FontFace;
   try {
     const proto = window.FontFaceSet && FontFaceSet.prototype;
     if (proto && proto.check && !proto.__ihuiFontCheckPatched) {
       Object.defineProperty(proto, '__ihuiFontCheckPatched', { value: true, configurable: true });
       const origCheck = proto.check;
       proto.check = __ihuiMarkNative(function (font, text) {
-        const raw = String(font || '');
-        const families = [];
-        raw.replace(/["']([^"']+)["']/g, function (_, name) { families.push(name.toLowerCase()); return ''; });
-        if (!families.length) return origCheck.apply(this, arguments);
-        const loaded = new Set();
-        try { this.forEach(function (face) { loaded.add(String(face.family || '').replace(/["']/g, '').toLowerCase()); }); } catch (e) {}
-        for (let i = 0; i < families.length; i++) {
-          const fam = families[i];
-          if (loaded.has(fam)) continue;
-          if (ALLOWED.has(fam)) return true;
-          return false;
-        }
-        return origCheck.apply(this, arguments);
+        const verdict = fontCheckVerdict(this, font);
+        if (verdict === null) return origCheck.apply(this, arguments);
+        return verdict;
       }, 'check');
     }
+    if (proto && proto.load && !proto.__ihuiFontLoadPatched) {
+      Object.defineProperty(proto, '__ihuiFontLoadPatched', { value: true, configurable: true });
+      const origLoad = proto.load;
+      proto.load = __ihuiMarkNative(function (font, text) {
+        const fam = firstFamily(font);
+        if (!fam) return origLoad.apply(this, arguments);
+        const key = fam.toLowerCase();
+        if (GENERIC.has(key) || loadedFamilies(this).has(key)) return origLoad.apply(this, arguments);
+        if (!ALLOWED.has(key)) return Promise.resolve([]);
+        const synth = function () {
+          if (typeof OrigFontFace !== 'function') return Promise.resolve([]);
+          try {
+            const face = new OrigFontFace(fam, 'local("Arial")');
+            const pending = typeof face.load === 'function' ? face.load() : Promise.resolve(face);
+            return Promise.resolve(pending).then(function () { return [face]; }).catch(function () { return []; });
+          } catch (e) { return Promise.resolve([]); }
+        };
+        return origLoad.apply(this, arguments).then(function (faces) {
+          return faces && faces.length ? faces : synth();
+        }).catch(function () { return synth(); });
+      }, 'load');
+    }
   } catch (e) {}
-  const FALLBACK = __FALLBACK__;
-  const GENERIC = new Set(['sans-serif', 'serif', 'monospace', 'cursive', 'fantasy', 'system-ui', 'ui-sans-serif', 'ui-serif', 'ui-monospace', '-apple-system', 'blinkmacsystemfont', 'inherit', 'initial', 'unset']);
+  if (typeof OrigFontFace === 'function') {
+    const rewriteLocalSources = function (source) {
+      if (typeof source !== 'string') return source;
+      return source.replace(/local\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)/gi, function (_, a, b, c) {
+        const name = String(a || b || c || '').trim();
+        return ALLOWED.has(name.toLowerCase()) ? 'local("Arial")' : 'local("__ihui_missing_font__")';
+      });
+    };
+    const WrappedFontFace = function FontFace(family, source, descriptors) {
+      if (!(this instanceof WrappedFontFace)) {
+        throw new TypeError("Failed to construct 'FontFace': Please use the 'new' operator, this DOM object constructor cannot be called as a function.");
+      }
+      const src = rewriteLocalSources(source);
+      return arguments.length >= 3
+        ? new OrigFontFace(family, src, descriptors)
+        : new OrigFontFace(family, src);
+    };
+    try { WrappedFontFace.prototype = OrigFontFace.prototype; } catch (e) {}
+    try { __ihuiMarkNative(WrappedFontFace, 'FontFace'); } catch (e) {}
+    try { Object.defineProperty(window, 'FontFace', { configurable: true, writable: true, value: WrappedFontFace }); }
+    catch (e) { try { window.FontFace = WrappedFontFace; } catch (e2) {} }
+  }
   const normalizeFont = function (raw) {
     const m = String(raw || '').match(/^([\s\S]*?\d+(?:\.\d+)?px(?:\s*\/\s*[^\s]+)?\s+)(.+)$/i);
     if (!m) return raw;
@@ -17116,6 +17186,10 @@ mod tests {
         assert!(lf_js.contains("queryLocalFonts"));
         assert!(lf_js.contains("Helvetica Neue"));
         assert!(lf_js.contains("__ihuiFontCheckPatched"));
+        assert!(lf_js.contains("__ihuiFontLoadPatched"));
+        assert!(lf_js.contains("rewriteLocalSources"));
+        assert!(lf_js.contains("WrappedFontFace"));
+        assert!(lf_js.contains("__ihui_missing_font__"));
         assert!(lf_js.contains("__ihuiCanvasFontPatched"));
         assert!(lf_js.contains("normalizeFont"));
         assert!(lf_js.contains("CanvasRenderingContext2D"));
