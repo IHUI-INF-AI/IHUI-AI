@@ -8322,6 +8322,57 @@ function preparedSnapshotRevisionFile(revision) {
   const idx = PREPARED_SNAPSHOT_FILE.lastIndexOf('.')
   return idx > 0 ? `${PREPARED_SNAPSHOT_FILE.slice(0, idx)}-${rev}${PREPARED_SNAPSHOT_FILE.slice(idx)}` : `${PREPARED_SNAPSHOT_FILE}-${rev}`
 }
+const PREPARED_SNAPSHOT_KEEP_GENERATIONS = Math.max(3, Number(process.env.IHUI_LOCAL_EDGE_SNAPSHOT_KEEP || 4) || 4)
+// 每次部署都会生成约 1.4GB 的按构建版本快照；不清理会在 deploy/run 无限累积数十 GB。
+// 只保留最近几代 + 当前活跃/预热目标构建，角色后缀由 PREPARED_SNAPSHOT_FILE 自身区分，公网与本机边缘互不误删。
+async function prunePreparedSnapshotRevisions(keepRevision) {
+  try {
+    const filePath = PREPARED_SNAPSHOT_FILE
+    const sepIdx = Math.max(filePath.lastIndexOf('/'), filePath.lastIndexOf(sep))
+    const dir = sepIdx >= 0 ? filePath.slice(0, sepIdx) : '.'
+    const base = sepIdx >= 0 ? filePath.slice(sepIdx + 1) : filePath
+    const ext = extname(base)
+    const stem = base.slice(0, base.length - ext.length)
+    const escapedStem = stem.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const escapedExt = ext.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const revRe = new RegExp(`^${escapedStem}-([0-9a-f]{12})${escapedExt}$`, 'i')
+    const tmpRe = new RegExp(`^${escapedStem}-[0-9a-f]{12}${escapedExt}\\.tmp-\\d+$`, 'i')
+    const protectedRevs = new Set()
+    for (const rev of [
+      keepRevision,
+      webBuildRevision(activeWebBuildSignature),
+      lastInactivePrewarmState && lastInactivePrewarmState.sha,
+    ]) {
+      if (rev) protectedRevs.add(String(rev).slice(0, 12).toLowerCase())
+    }
+    const names = await fsp.readdir(dir)
+    const candidates = []
+    const now = Date.now()
+    for (const name of names) {
+      const full = resolve(dir, name)
+      let stat
+      try { stat = await fsp.stat(full) } catch { continue }
+      if (tmpRe.test(name)) {
+        if (now - stat.mtimeMs > 60 * 60 * 1000) await fsp.unlink(full).catch(() => {})
+        continue
+      }
+      const match = revRe.exec(name)
+      if (!match) continue
+      candidates.push({ name, full, rev: match[1].toLowerCase(), mtimeMs: stat.mtimeMs })
+    }
+    candidates.sort((a, b) => b.mtimeMs - a.mtimeMs)
+    const keepNames = new Set(candidates.slice(0, PREPARED_SNAPSHOT_KEEP_GENERATIONS).map((item) => item.name))
+    let removed = 0
+    for (const item of candidates) {
+      if (keepNames.has(item.name) || protectedRevs.has(item.rev)) continue
+      try {
+        await fsp.unlink(item.full)
+        removed += 1
+      } catch {}
+    }
+    if (removed > 0) console.log(`${new Date().toISOString()} pruned ${removed} old prepared snapshot revisions`)
+  } catch {}
+}
 let stagedSnapshotWritePromise = null
 let preparedSnapshotWritePromise = null
 let lastPreparedSnapshotSavedAt = 0
@@ -8598,6 +8649,7 @@ async function persistPreparedHtmlSnapshot(bucket, manifest) {
       }
       const bytes = blobLens.reduce((sum, len) => sum + len, 0)
       console.log(`${new Date().toISOString()} prepared snapshot saved ${publicCount} public + ${dynamicCount} app-shell ${bytes} bytes for ${bucket.revision.slice(0, 10)}`)
+      await prunePreparedSnapshotRevisions(bucket.revision)
       return true
     } catch (err) {
       if (handle) await handle.close().catch(() => {})
@@ -10590,6 +10642,7 @@ try {
   if (restoredStaged || restoredPrepared) {
     setTimeout(() => { backfillDerivedCurrencyEntriesFromCache().catch(() => {}) }, 1800).unref?.()
   }
+  setTimeout(() => { prunePreparedSnapshotRevisions(webBuildRevision(activeWebBuildSignature)).catch(() => {}) }, 15000).unref?.()
 } catch {}
 try {
   loadPublicI18nKeys()
