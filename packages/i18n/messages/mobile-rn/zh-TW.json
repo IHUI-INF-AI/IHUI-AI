@@ -738,7 +738,43 @@
       "searchPlaceholder": "搜尋節點內容…",
       "searchEmpty": "沒有符合的節點",
       "searchMatches": "符合 {{count}} 個",
-      "searchPosition": "第 {{current}} / {total} 個",
+      "searchPosition": "第 {current} / {total} 個",
+      "errorShowDetail": "查看詳情",
+      "errorHideDetail": "收起詳情",
+      "errorGuide": {
+        "modelNotConfigured": {
+          "title": "目前模型尚未設定完成",
+          "hint": "請換一個可用模型再試；如果仍不行，請聯絡管理員檢查模型設定。"
+        },
+        "modelUnavailable": {
+          "title": "這個模型暫時無法使用",
+          "hint": "請換一個模型再試；如果仍無法使用，請聯絡管理員。"
+        },
+        "quota": {
+          "title": "目前額度已用完",
+          "hint": "可以等額度恢復後再試，或換一個模型繼續。"
+        },
+        "rateLimited": {
+          "title": "請求有點頻繁，稍等一下再試",
+          "hint": "稍等片刻再重新傳送一次即可，也可以換一個模型。"
+        },
+        "auth": {
+          "title": "登入狀態可能已過期",
+          "hint": "請重新登入後再試。"
+        },
+        "network": {
+          "title": "網路連線不太穩定",
+          "hint": "請檢查網路後重新傳送一次。"
+        },
+        "contextTooLong": {
+          "title": "這次內容有點長",
+          "hint": "內容超出目前模型的容量，可以精簡輸入或換一個容量更大的模型。"
+        },
+        "unknown": {
+          "title": "這次沒有成功生成",
+          "hint": "可以重新傳送一次，或換一個模型再試。"
+        }
+      },
       "searchRecenter": "定位目前命中",
       "searchPrev": "上一個",
       "searchNext": "下一個",

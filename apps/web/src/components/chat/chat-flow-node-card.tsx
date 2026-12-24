@@ -11,6 +11,7 @@ import type { InlineDiffInfo } from '@/components/ai/types'
 import { MarkdownStream } from '@/components/ai/markdown-stream'
 import { cn } from '@/lib/utils'
 import {
+  classifyFlowError,
   flowHighlightSegments,
   flowNodeCollapsePreview,
   flowNodeSnippet,
@@ -56,6 +57,8 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
 }: FlowNodeCardProps) {
   const t = useTranslations('chat')
   const ta = useTranslations('a11y')
+  const [errorDetailOpen, setErrorDetailOpen] = React.useState(false)
+  const errorKind = classifyFlowError(node.text)
   const tc = node.toolCall
   const diffInfo = tc?.diffInfo
   const applyStatus = tc?.applyStatus ?? diffInfo?.applyStatus ?? 'pending'
@@ -330,11 +333,36 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
       )}
 
       {!collapsed && node.kind === 'error' && (
-        <div
-          data-flow-selectable="true"
-          className="mt-2 cursor-text select-text whitespace-pre-wrap break-words text-size-caption text-danger"
-        >
-          {node.text}
+        <div className="mt-2 space-y-1.5" data-flow-selectable="true">
+          <div className="text-body font-medium leading-snug text-danger">
+            {t(`flow.errorGuide.${errorKind}.title`)}
+          </div>
+          <div className="text-size-caption leading-relaxed text-muted-foreground">
+            {t(`flow.errorGuide.${errorKind}.hint`)}
+          </div>
+          {node.text && (
+            <div data-flow-no-pan>
+              <Button
+                type="button"
+                size="2xs"
+                variant="ghost"
+                data-testid={`flow-node-error-detail-${node.id}`}
+                aria-expanded={errorDetailOpen}
+                onClick={() => setErrorDetailOpen((open) => !open)}
+              >
+                {errorDetailOpen ? t('flow.errorHideDetail') : t('flow.errorShowDetail')}
+              </Button>
+              {errorDetailOpen && (
+                <pre
+                  data-flow-scroll="true"
+                  data-testid={`flow-node-error-raw-${node.id}`}
+                  className="mt-1 max-h-40 cursor-text select-text overflow-y-auto whitespace-pre-wrap break-words rounded-md border border-line-divider bg-background p-2 font-mono text-size-caption text-muted-foreground"
+                >
+                  {node.text}
+                </pre>
+              )}
+            </div>
+          )}
         </div>
       )}
     </article>

@@ -738,7 +738,43 @@
       "searchPlaceholder": "搜索节点内容…",
       "searchEmpty": "没有匹配的节点",
       "searchMatches": "匹配 {{count}} 个",
-      "searchPosition": "第 {{current}} / {total} 个",
+      "searchPosition": "第 {current} / {total} 个",
+      "errorShowDetail": "查看详情",
+      "errorHideDetail": "收起详情",
+      "errorGuide": {
+        "modelNotConfigured": {
+          "title": "当前模型还没有配置好",
+          "hint": "请换一个可用模型再试；如果仍不行，请联系管理员检查模型配置。"
+        },
+        "modelUnavailable": {
+          "title": "这个模型暂时不可用",
+          "hint": "请换一个模型再试；如果仍无法使用，请联系管理员。"
+        },
+        "quota": {
+          "title": "当前额度已经用完",
+          "hint": "可以等额度恢复后再试，或换一个模型继续。"
+        },
+        "rateLimited": {
+          "title": "请求有点频繁，稍等一下再试",
+          "hint": "稍等片刻再重新发送一次即可，也可以换一个模型。"
+        },
+        "auth": {
+          "title": "登录状态可能已经过期",
+          "hint": "请重新登录后再试。"
+        },
+        "network": {
+          "title": "网络连接不太稳定",
+          "hint": "请检查网络后重新发送一次。"
+        },
+        "contextTooLong": {
+          "title": "这次内容有点长",
+          "hint": "内容超出了当前模型的容量，可以精简输入或换一个容量更大的模型。"
+        },
+        "unknown": {
+          "title": "这次没有生成成功",
+          "hint": "可以重新发送一次，或换一个模型再试。"
+        }
+      },
       "searchRecenter": "定位当前命中",
       "searchPrev": "上一个",
       "searchNext": "下一个",

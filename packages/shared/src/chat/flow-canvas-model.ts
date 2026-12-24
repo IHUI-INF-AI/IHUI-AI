@@ -511,7 +511,10 @@ export function flowNodeCollapsible<TCall extends FlowToolCallLike>(
   if (!node.text.trim()) return false
   if (node.streaming) return false
   if (node.kind === 'pending' || node.kind === 'tool') return false
-  if (node.kind !== 'user' && node.kind !== 'output' && node.kind !== 'reasoning' && node.kind !== 'error') {
+  // 错误框改为「人话指引 + 可展开的原始详情」后默认高度很小,不再折叠;
+  // 原始技术报错收进详情开关,避免把长篇堆栈直接铺在画布上吓到普通用户。
+  if (node.kind === 'error') return false
+  if (node.kind !== 'user' && node.kind !== 'output' && node.kind !== 'reasoning') {
     return false
   }
   return node.text.length > FLOW_COLLAPSE_CHARS || node.text.split('\n').length > FLOW_COLLAPSE_LINES
@@ -593,6 +596,78 @@ export function stepFlowSearchIndex(index: number, total: number, delta: number)
   const base = Number.isFinite(index) ? Math.trunc(index) : 0
   const step = Number.isFinite(delta) ? Math.trunc(delta) : 0
   return ((base + step) % size + size) % size
+}
+
+/** 画布错误框的面向用户分类(Web / RN 单一真相源),只决定指引文案档位,不替代原始报错。 */
+export type FlowErrorKind =
+  | 'modelNotConfigured'
+  | 'modelUnavailable'
+  | 'quota'
+  | 'rateLimited'
+  | 'auth'
+  | 'network'
+  | 'contextTooLong'
+  | 'unknown'
+
+/**
+ * 把错误原文归入可行动的用户指引档位(Web / RN 单一真相源):
+ *  - 只做稳定关键词/错误码判定,判不出回落 unknown,不猜测原因;
+ *  - 原始技术报错仍保留在节点原文里(复制/查看详情可拿到),UI 默认先显示人话标题与下一步建议;
+ *  - 优先级:模型未配置 → 上下文过长 → 模型不可用 → 额度 → 限流 → 登录 → 网络 → 未知。
+ */
+export function classifyFlowError(text: string | null | undefined): FlowErrorKind {
+  const raw = typeof text === 'string' ? text : ''
+  if (!raw.trim()) return 'unknown'
+  if (
+    /provider\s*api\s*key\s*(?:未配置|缺失|not\s*configured|missing)|model_not_configured|provider_not_configured|provider\s*not\s*configured|未配置.{0,16}(?:模型|api\s*key|模型服务)|模型.{0,32}(?:未配置|尚未配置|没配置)|api\s*key\s*(?:未配置|未设置|缺失)/i.test(
+      raw,
+    )
+  ) {
+    return 'modelNotConfigured'
+  }
+  if (
+    /context_too_long|text_too_long|context\s*(?:length|window)|maximum\s+context|too\s+many\s+tokens|token\s+limit|上下文.{0,6}(?:超出|超限|过长)|内容.{0,4}(?:过长|太长)|输入.{0,4}(?:过长|太长)|超出.{0,8}(?:上下文|长度|容量)/i.test(
+      raw,
+    )
+  ) {
+    return 'contextTooLong'
+  }
+  if (
+    /model_refused|model_retired|model_unavailable|model_not_found|provider_not_implemented|模型.{0,8}(?:不可用|已下线|未找到|不存在|暂不可用)|model\s+(?:is\s+)?(?:temporarily\s+)?unavailable|model\s+not\s+found|no\s+such\s+model|unsupported\s+model/i.test(
+      raw,
+    )
+  ) {
+    return 'modelUnavailable'
+  }
+  if (
+    /budget_exhausted|trial_quota_exceeded|provider_quota_exhausted|insufficient_quota|quota[_\s-]*(?:exceeded|exhausted|limit)|额度(?:已)?用完|额度不足|余额不足|配额(?:已)?用完|欠费/i.test(
+      raw,
+    )
+  ) {
+    return 'quota'
+  }
+  if (
+    /rate[_\s-]*limit(?:ed)?|too\s+many\s+requests|\b429\b|请求过于频繁|请求.{0,4}频繁|触发.{0,4}限流|限流/i.test(
+      raw,
+    )
+  ) {
+    return 'rateLimited'
+  }
+  if (
+    /token_expired|unauthori[sz]ed|forbidden|invalid[_ ]?token|\b401\b|\b403\b|登录(?:状态)?(?:已)?(?:过期|失效)|重新登录|未授权|无权限|鉴权失败|身份验证失败/i.test(
+      raw,
+    )
+  ) {
+    return 'auth'
+  }
+  if (
+    /网络(?:连接)?(?:失败|异常|中断|不稳定|断开|错误)|请检查网络|failed\s+to\s+fetch|fetch\s+failed|network\s*(?:error|unreachable|failed|request\s+failed)|econn(?:refused|reset)|etimedout|timed?\s*out|timeout|连接超时|请求超时|socket\s+hang\s+up|offline|无法连接/i.test(
+      raw,
+    )
+  ) {
+    return 'network'
+  }
+  return 'unknown'
 }
 
 /**
