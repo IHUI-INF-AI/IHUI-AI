@@ -1755,6 +1755,15 @@ describe('pptx-revision', () => {
               rotation: 0,
               box: { x: 0.55, y: 0.6, w: 0.3, h: 0.15 },
             },
+            {
+              preset: 'star5',
+              name: '新星标',
+              fill: '#3B82F6',
+              line: null,
+              lineWidth: 1,
+              rotation: 0,
+              box: { x: 0.1, y: 0.7, w: 0.2, h: 0.2 },
+            },
           ],
           shapeLayerMoves: [{ sourceIndex: 1, to: 'back' }],
         },
@@ -1766,7 +1775,7 @@ describe('pptx-revision', () => {
 
     const deck = await parsePptxVisual(result.bytes!.buffer as ArrayBuffer)
     const shapes = deck.slides[0]?.shapes.filter((shape) => shape.kind === 'shape') ?? []
-    expect(shapes).toHaveLength(2)
+    expect(shapes).toHaveLength(3)
     const edited = shapes.find((shape) => shape.kind === 'shape' && shape.name === '椭圆色块')
     expect(edited?.kind).toBe('shape')
     if (edited?.kind !== 'shape') return
@@ -1788,6 +1797,12 @@ describe('pptx-revision', () => {
     expect(added.line?.toLowerCase()).toBe('#dc2626')
     expect(added.x).toBeCloseTo(0.55, 3)
     expect(added.h).toBeCloseTo(0.15, 3)
+
+    const star = shapes.find((shape) => shape.kind === 'shape' && shape.name === '新星标')
+    expect(star?.kind).toBe('shape')
+    if (star?.kind !== 'shape') return
+    expect(star.preset).toBe('star5')
+    expect(star.fill?.toLowerCase()).toBe('#3b82f6')
 
     const zip = await JSZip.loadAsync(result.bytes!)
     const slide = await zip.file('ppt/slides/slide1.xml')!.async('string')

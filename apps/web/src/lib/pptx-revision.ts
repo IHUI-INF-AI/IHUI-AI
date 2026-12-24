@@ -1550,6 +1550,11 @@ function normalizeShapePresetValue(value: string | undefined): PptxShapePreset {
     case 'roundRect':
     case 'ellipse':
     case 'rightArrow':
+    case 'leftArrow':
+    case 'downArrow':
+    case 'triangle':
+    case 'diamond':
+    case 'star5':
     case 'line':
       return value
     default:

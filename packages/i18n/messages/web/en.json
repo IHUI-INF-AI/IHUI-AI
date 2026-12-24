@@ -41302,7 +41302,12 @@
     "verticalAlignAria": "{name} vertical alignment",
     "verticalTop": "Top",
     "verticalCenter": "Center",
-    "verticalBottom": "Bottom"
+    "verticalBottom": "Bottom",
+    "shapeLeftArrow": "Left arrow",
+    "shapeDownArrow": "Down arrow",
+    "shapeTriangle": "Triangle",
+    "shapeDiamond": "Diamond",
+    "shapeStar5": "Star"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "Failed to read the spreadsheet. Make sure the file is not corrupted.",

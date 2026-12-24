@@ -41317,7 +41317,12 @@
     "verticalAlignAria": "{name} 垂直對齊",
     "verticalTop": "頂部",
     "verticalCenter": "居中",
-    "verticalBottom": "底部"
+    "verticalBottom": "底部",
+    "shapeLeftArrow": "左箭頭",
+    "shapeDownArrow": "下箭頭",
+    "shapeTriangle": "三角形",
+    "shapeDiamond": "菱形",
+    "shapeStar5": "五角星"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "讀取試算表檔案失敗，請確認檔案沒有損毀。",

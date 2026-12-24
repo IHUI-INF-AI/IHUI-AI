@@ -139,7 +139,17 @@ export interface PptxTableShape extends PptxBox {
   readonly merges?: readonly PptxTableMerge[]
 }
 
-export type PptxShapePreset = 'rect' | 'roundRect' | 'ellipse' | 'rightArrow' | 'line'
+export type PptxShapePreset =
+  | 'rect'
+  | 'roundRect'
+  | 'ellipse'
+  | 'rightArrow'
+  | 'leftArrow'
+  | 'downArrow'
+  | 'triangle'
+  | 'diamond'
+  | 'star5'
+  | 'line'
 
 export interface PptxBasicShape extends PptxBox {
   readonly kind: 'shape'
@@ -741,6 +751,16 @@ function normalizeShapePreset(value: string | null | undefined): PptxShapePreset
       return 'ellipse'
     case 'rightArrow':
       return 'rightArrow'
+    case 'leftArrow':
+      return 'leftArrow'
+    case 'downArrow':
+      return 'downArrow'
+    case 'triangle':
+      return 'triangle'
+    case 'diamond':
+      return 'diamond'
+    case 'star5':
+      return 'star5'
     case 'line':
     case 'straightConnector1':
       return 'line'

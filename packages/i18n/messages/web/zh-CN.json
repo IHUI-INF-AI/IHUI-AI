@@ -41317,7 +41317,12 @@
     "verticalAlignAria": "{name} 垂直对齐",
     "verticalTop": "顶部",
     "verticalCenter": "居中",
-    "verticalBottom": "底部"
+    "verticalBottom": "底部",
+    "shapeLeftArrow": "左箭头",
+    "shapeDownArrow": "下箭头",
+    "shapeTriangle": "三角形",
+    "shapeDiamond": "菱形",
+    "shapeStar5": "五角星"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "读取表格文件失败，请确认文件没有损坏。",

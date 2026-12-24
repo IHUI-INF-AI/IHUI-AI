@@ -189,6 +189,19 @@ function BasicShapeView({ shape }: { shape: PptxBasicShape }) {
           <rect x="1" y="1" width="98" height="98" rx="10" ry="10" {...shapeProps} />
         ) : shape.preset === 'rightArrow' ? (
           <polygon points="0,25 55,25 55,5 100,50 55,95 55,75 0,75" {...shapeProps} />
+        ) : shape.preset === 'leftArrow' ? (
+          <polygon points="100,25 45,25 45,5 0,50 45,95 45,75 100,75" {...shapeProps} />
+        ) : shape.preset === 'downArrow' ? (
+          <polygon points="25,0 75,0 75,55 95,55 50,100 5,55 25,55" {...shapeProps} />
+        ) : shape.preset === 'triangle' ? (
+          <polygon points="50,2 98,98 2,98" {...shapeProps} />
+        ) : shape.preset === 'diamond' ? (
+          <polygon points="50,0 100,50 50,100 0,50" {...shapeProps} />
+        ) : shape.preset === 'star5' ? (
+          <polygon
+            points="50,2 61,38 98,38 68,60 79,96 50,74 21,96 32,60 2,38 39,38"
+            {...shapeProps}
+          />
         ) : shape.preset === 'line' ? (
           <line
             x1="0"

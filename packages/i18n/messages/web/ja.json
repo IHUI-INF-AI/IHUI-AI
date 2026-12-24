@@ -41306,7 +41306,12 @@
     "verticalAlignAria": "{name} の垂直方向の配置",
     "verticalTop": "上揃え",
     "verticalCenter": "中央揃え",
-    "verticalBottom": "下揃え"
+    "verticalBottom": "下揃え",
+    "shapeLeftArrow": "左矢印",
+    "shapeDownArrow": "下矢印",
+    "shapeTriangle": "三角形",
+    "shapeDiamond": "ひし形",
+    "shapeStar5": "星"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "スプレッドシートの読み込みに失敗しました。ファイルが破損していないか確認してください。",
