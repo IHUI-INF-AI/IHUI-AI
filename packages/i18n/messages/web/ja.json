@@ -11375,6 +11375,22 @@
       "subtitle": "現在のオンラインユーザー一覧を表示し、強制ログアウトをサポート",
       "onlineCount": "現在 {count} 人在線",
       "searchPlaceholder": "ユーザー名またはIPアドレスを検索..."
+    },
+    "revenueStatPage": {
+      "title": "売上統計",
+      "subtitle": "注文・売上・返金・純額の分析",
+      "totalRevenue": "累計売上",
+      "monthRevenue": "今月の売上",
+      "todayRevenue": "本日の売上",
+      "netRevenue": "純売上",
+      "totalOrders": "総注文数",
+      "paidOrders": "支払済み注文",
+      "refundAmount": "返金総額",
+      "trend": "売上推移",
+      "noData": "データなし",
+      "tooltip": "{date} 売上 {amount}",
+      "channelShare": "チャネル別売上比率",
+      "ordersCount": "{count} 件"
     }
   },
   "connectors": {

@@ -6,7 +6,7 @@
 
 import { unwrapApiResult } from '@/lib/api-result'
 import { useQuery } from '@tanstack/react-query'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Wallet, TrendingUp, ShoppingCart, RotateCcw, Coins, Receipt } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
@@ -37,6 +37,7 @@ const FALLBACK: RevenueStatResponse = {
 }
 
 export default function RevenueStatPage() {
+  const t = useTranslations('admin.revenueStatPage')
   const locale = useLocale()
   const { data, isLoading } = useQuery({
     queryKey: ['admin', 'stats', 'revenue'],
@@ -61,31 +62,31 @@ export default function RevenueStatPage() {
       <AdminPageHeading
         icon={Wallet}
         titleClassName="flex items-center gap-2"
-        title="营收统计"
-        subtitle="订单、营收、退款、净额分析"
+        title={t('title')}
+        subtitle={t('subtitle')}
       />
 
       <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
         <StatCard
-          title="累计营收"
+          title={t('totalRevenue')}
           value={curFmt.format(stats.overview.totalRevenue)}
           icon={Wallet}
           loading={isLoading}
         />
         <StatCard
-          title="本月营收"
+          title={t('monthRevenue')}
           value={curFmt.format(stats.overview.monthRevenue)}
           icon={TrendingUp}
           loading={isLoading}
         />
         <StatCard
-          title="今日营收"
+          title={t('todayRevenue')}
           value={curFmt.format(stats.overview.todayRevenue)}
           icon={Coins}
           loading={isLoading}
         />
         <StatCard
-          title="净营收"
+          title={t('netRevenue')}
           value={curFmt.format(stats.overview.netRevenue)}
           icon={Receipt}
           loading={isLoading}
@@ -94,19 +95,19 @@ export default function RevenueStatPage() {
 
       <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
         <StatCard
-          title="订单总数"
+          title={t('totalOrders')}
           value={numFmt.format(stats.overview.totalOrders)}
           icon={ShoppingCart}
           loading={isLoading}
         />
         <StatCard
-          title="已支付订单"
+          title={t('paidOrders')}
           value={numFmt.format(stats.overview.paidOrders)}
           icon={ShoppingCart}
           loading={isLoading}
         />
         <StatCard
-          title="退款总额"
+          title={t('refundAmount')}
           value={curFmt.format(stats.overview.refundAmount)}
           icon={RotateCcw}
           loading={isLoading}
@@ -121,7 +122,7 @@ export default function RevenueStatPage() {
 
       <section className="space-y-3 rounded-lg p-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold">营收趋势</h2>
+          <h2 className="text-base font-semibold">{t('trend')}</h2>
         </div>
         {isLoading ? (
           <div className="grid grid-cols-7 gap-2">
@@ -135,14 +136,14 @@ export default function RevenueStatPage() {
           </div>
         ) : stats.trend.length === 0 ? (
           <div className="rounded-md py-10 text-center text-body text-muted-foreground">
-            暂无数据
+            {t('noData')}
           </div>
         ) : (
           <div className="grid grid-cols-7 gap-2">
             {stats.trend.map((p) => (
               <div key={p.date} className="flex flex-col items-center gap-1.5">
                 <div className="flex h-32 w-full items-end rounded-md bg-muted/30 px-1">
-                  <Tooltip content={`${p.date} 营收 ${p.gross}`}>
+                  <Tooltip content={t('tooltip', { date: p.date, amount: p.gross })}>
                     <div
                       className={cn('w-full rounded-md bg-emerald-500/70 transition-all')}
                       style={{ height: `${(p.gross / peak) * 100}%` }}
@@ -162,10 +163,10 @@ export default function RevenueStatPage() {
       </section>
 
       <section className="space-y-3 rounded-lg p-3">
-        <h2 className="text-base font-semibold">渠道营收占比</h2>
+        <h2 className="text-base font-semibold">{t('channelShare')}</h2>
         {stats.byChannel.length === 0 ? (
           <div className="rounded-md py-8 text-center text-body text-muted-foreground">
-            暂无数据
+            {t('noData')}
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
@@ -174,7 +175,7 @@ export default function RevenueStatPage() {
                 <div className="flex items-center justify-between text-body">
                   <span className="font-medium">{c.channel}</span>
                   <span className="tabular-nums text-muted-foreground">
-                    {numFmt.format(c.orders)} 单
+                    {t('ordersCount', { count: numFmt.format(c.orders) })}
                   </span>
                 </div>
                 <div className="relative h-2 overflow-hidden rounded-xs bg-muted/40">
