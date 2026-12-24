@@ -964,6 +964,8 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     fireEvent.change(screen.getByTestId('pptx-edit-shape-rotation-1-1000'), {
       target: { value: '25' },
     })
+    fireEvent.click(screen.getByTestId('pptx-edit-shape-flip-h-1-1000'))
+    fireEvent.click(screen.getByTestId('pptx-edit-shape-flip-v-1-1000'))
     fireEvent.change(screen.getByTestId('pptx-edit-shape-geometry-x-1-1000'), {
       target: { value: '15' },
     })
@@ -1001,6 +1003,8 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
       expect(shape.lineDash).toBe('dashDot')
       expect(shape.shadow).toBe(true)
       expect(shape.rotation).toBe(25)
+      expect(shape.flipH).toBe(true)
+      expect(shape.flipV).toBe(true)
       expect(shape.x).toBeCloseTo(0.15, 3)
       expect(shape.y).toBeCloseTo(0.2, 3)
       expect(shape.w).toBeCloseTo(0.3, 3)

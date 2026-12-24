@@ -1745,6 +1745,8 @@ describe('pptx-revision', () => {
               shadow: true,
               rotation: -15,
               opacity: 60,
+              flipH: true,
+              flipV: true,
               box: { x: 0.1, y: 0.2, w: 0.3, h: 0.4 },
             },
           ],
@@ -1759,6 +1761,7 @@ describe('pptx-revision', () => {
               lineDash: 'dot',
               shadow: true,
               rotation: 0,
+              flipV: true,
               box: { x: 0.55, y: 0.6, w: 0.3, h: 0.15 },
             },
             {
@@ -1794,6 +1797,8 @@ describe('pptx-revision', () => {
     expect(edited.shadow).toBe(true)
     expect(edited.rotation).toBe(-15)
     expect(edited.opacity).toBe(60)
+    expect(edited.flipH).toBe(true)
+    expect(edited.flipV).toBe(true)
     expect(edited.x).toBeCloseTo(0.1, 3)
     expect(edited.y).toBeCloseTo(0.2, 3)
     expect(edited.w).toBeCloseTo(0.3, 3)
@@ -1808,6 +1813,8 @@ describe('pptx-revision', () => {
     expect(added.line?.toLowerCase()).toBe('#dc2626')
     expect(added.lineDash).toBe('dot')
     expect(added.shadow).toBe(true)
+    expect(added.flipH).toBeUndefined()
+    expect(added.flipV).toBe(true)
     expect(added.x).toBeCloseTo(0.55, 3)
     expect(added.h).toBeCloseTo(0.15, 3)
 
@@ -1825,8 +1832,39 @@ describe('pptx-revision', () => {
     expect(slide).toMatch(/prstDash val="dash"/)
     expect(slide).toMatch(/prstDash val="dot"/)
     expect(slide.match(/outerShdw\s+blurRad/g)).toHaveLength(2)
+    expect(slide.match(/flipH="1"/g)).toHaveLength(1)
+    expect(slide.match(/flipV="1"/g)).toHaveLength(2)
     expect(slide.indexOf('椭圆色块')).toBeLessThan(slide.indexOf('标题 1'))
     expect(slide.indexOf('标题 1')).toBeLessThan(slide.indexOf('新箭头'))
+
+    const flipped = await patchPptxEdits(original, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          shapeEdits: [{ sourceIndex: 1, flipH: true, flipV: true }],
+        },
+      ],
+    })
+    expect(flipped.reason).toBeUndefined()
+    const unflipped = await patchPptxEdits(flipped.bytes!, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          shapeEdits: [{ sourceIndex: 1, flipH: false, flipV: false }],
+        },
+      ],
+    })
+    expect(unflipped.reason).toBeUndefined()
+    const unflippedDeck = await parsePptxVisual(unflipped.bytes!.buffer as ArrayBuffer)
+    const unflippedShape = unflippedDeck.slides[0]?.shapes.find(
+      (shape) => shape.kind === 'shape' && shape.name === '椭圆色块',
+    )
+    expect(unflippedShape?.kind).toBe('shape')
+    if (unflippedShape?.kind !== 'shape') return
+    expect(unflippedShape.flipH).toBeUndefined()
+    expect(unflippedShape.flipV).toBeUndefined()
   })
 
   it('支持给已有形状设置渐变填充并切回纯色', async () => {

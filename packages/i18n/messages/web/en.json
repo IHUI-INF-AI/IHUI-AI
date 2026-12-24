@@ -41498,7 +41498,9 @@
     "gradientForest": "Forest green",
     "gradientViolet": "Violet",
     "gradientSlate": "Graphite gray",
-    "gradientCustom": "Custom gradient"
+    "gradientCustom": "Custom gradient",
+    "flipHorizontal": "Flip horizontal",
+    "flipVertical": "Flip vertical"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "Failed to read the spreadsheet. Make sure the file is not corrupted.",

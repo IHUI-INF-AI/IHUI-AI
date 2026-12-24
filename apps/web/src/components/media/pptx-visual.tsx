@@ -184,7 +184,14 @@ function BasicShapeView({ shape }: { shape: PptxBasicShape }) {
         top: `${shape.y * 100}%`,
         width: `${shape.w * 100}%`,
         height: `${shape.h * 100}%`,
-        transform: shape.rotation ? `rotate(${shape.rotation}deg)` : undefined,
+        transform:
+          [
+            shape.rotation ? `rotate(${shape.rotation}deg)` : '',
+            shape.flipH ? 'scaleX(-1)' : '',
+            shape.flipV ? 'scaleY(-1)' : '',
+          ]
+            .filter(Boolean)
+            .join(' ') || undefined,
         opacity: shape.opacity !== undefined ? shape.opacity / 100 : undefined,
         filter: shape.shadow ? 'drop-shadow(0 2px 4px rgba(0,0,0,0.35))' : undefined,
       }}
