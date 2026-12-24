@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
+import { useTranslations } from 'next-intl'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { openFormDialog } from '@/lib/form-dialog'
 import { unwrapApiResult } from '@/lib/api-result'
@@ -38,10 +39,11 @@ const BADGE: Record<OssConfigStatus, string> = {
   shared: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
   recycled: 'bg-muted text-muted-foreground',
 }
-const LABEL: Record<OssConfigStatus, string> = { active: '激活', shared: '共享', recycled: '回收' }
+const LABEL_KEY: Record<OssConfigStatus, 'statusActive' | 'statusShared' | 'statusRecycled'> = { active: 'statusActive', shared: 'statusShared', recycled: 'statusRecycled' }
 const RES = '/api/admin/oss/config'
 
 export default function AdminOssConfigPage() {
+  const t = useTranslations('admin.oss.configPage')
   const qc = useQueryClient()
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   const [editing, setEditing] = React.useState<OssConfig | null>(null)
@@ -69,12 +71,12 @@ export default function AdminOssConfigPage() {
   const columns: Column<OssConfig>[] = [
     {
       key: 'name',
-      title: '名称',
+      title: t('colName'),
       render: (c) => <span className="font-medium">{c.name}</span>,
     },
     {
       key: 'provider',
-      title: '提供商',
+      title: t('colProvider'),
       render: (c) => <span className="text-muted-foreground">{c.provider}</span>,
     },
     {
@@ -86,21 +88,21 @@ export default function AdminOssConfigPage() {
     },
     {
       key: 'region',
-      title: '区域',
+      title: t('colRegion'),
       render: (c) => <span className="text-muted-foreground">{c.region || '—'}</span>,
     },
     {
       key: 'status',
-      title: '状态',
+      title: t('colStatus'),
       render: (c) => (
         <span className={`rounded px-2 py-0.5 text-label ${BADGE[c.status]}`}>
-          {LABEL[c.status]}
+          {t(LABEL_KEY[c.status])}
         </span>
       ),
     },
     {
       key: 'isDefault',
-      title: '默认',
+      title: t('colDefault'),
       render: (c) =>
         c.isDefault ? (
           <Check className="h-4 w-4 text-emerald-600" />
@@ -110,12 +112,12 @@ export default function AdminOssConfigPage() {
     },
     {
       key: 'actions',
-      title: '操作',
+      title: t('colActions'),
       align: 'right',
       render: (c) => (
         <div className="flex justify-end gap-1">
           <Button
-            aria-label="编辑存储配置"
+            aria-label={t('editAria')}
             size="sm"
             variant="ghost"
             onClick={() => {
@@ -137,11 +139,11 @@ export default function AdminOssConfigPage() {
             <Edit className="h-4 w-4" />
           </Button>
           <RowDeleteButton
-            aria-label="删除存储配置"
+            aria-label={t('deleteAria')}
             disabled={delMut.isPending}
             onClick={() => {
               void confirm({
-                title: '确定删除该配置?',
+                title: t('deleteConfirm'),
                 variant: 'destructive',
               }).then((ok) => {
                 if (ok) delMut.mutate(c.id)
@@ -162,7 +164,7 @@ export default function AdminOssConfigPage() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin', 'oss-config'] })
-      toast.success(editing ? '已更新' : '已创建')
+      toast.success(editing ? t('updated') : t('created'))
       setOpen(false)
       setEditing(null)
       setForm(EMPTY)
@@ -173,7 +175,7 @@ export default function AdminOssConfigPage() {
     mutationFn: (id: string) => fetchApi(`${RES}/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin', 'oss-config'] })
-      toast.success('已删除')
+      toast.success(t('deleted'))
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
@@ -183,7 +185,7 @@ export default function AdminOssConfigPage() {
       <div className="flex items-start justify-between">
         <AdminPageTitle className="flex items-center gap-2">
           <Cloud className="h-6 w-6 text-primary" />
-          OSS 配置
+          {t('pageTitle')}
         </AdminPageTitle>
         <Button
           size="sm"
@@ -197,18 +199,18 @@ export default function AdminOssConfigPage() {
           }}
         >
           <Plus className="h-4 w-4" />
-          新建配置
+          {t('create')}
         </Button>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-body text-muted-foreground">共 {total} 个配置</p>
+        <p className="text-body text-muted-foreground">{t('total', { total })}</p>
         <SearchInput
           value={search}
           onChange={(e) => {
             setSearch(e.target.value)
             setPage(1)
           }}
-          placeholder="搜索名称或值"
+          placeholder={t('searchPlaceholder')}
           wrapperClassName="w-full max-w-xs"
         />
       </div>
@@ -217,18 +219,18 @@ export default function AdminOssConfigPage() {
         data={list}
         rowKey={(c) => c.id}
         loading={isLoading}
-        emptyState="暂无配置"
+        emptyState={t('empty')}
         pagination={{ page, pageSize: PAGE_SIZE, total }}
         onPageChange={setPage}
       />
       {open && (
         <Card>
           <CardContent className="space-y-3 py-4">
-            <h3 className="text-base font-semibold">{editing ? '编辑配置' : '新建配置'}</h3>
+            <h3 className="text-base font-semibold">{editing ? t('editTitle') : t('createTitle')}</h3>
             <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
               <div className="space-y-1">
                 <label htmlFor="oss-config-name" className="text-label text-muted-foreground">
-                  名称
+                  {t('name')}
                 </label>
                 <Input
                   id="oss-config-name"
@@ -238,7 +240,7 @@ export default function AdminOssConfigPage() {
               </div>
               <div className="space-y-1">
                 <label htmlFor="oss-config-provider" className="text-label text-muted-foreground">
-                  提供商
+                  {t('provider')}
                 </label>
                 <NativeSelect
                   id="oss-config-provider"
@@ -246,12 +248,12 @@ export default function AdminOssConfigPage() {
                   onChange={(e) => setForm({ ...form, provider: e.target.value })}
                   className="h-9 w-full rounded-md border border-line-container bg-transparent px-3 text-body"
                 >
-                  <option value="aliyun">阿里云</option>
-                  <option value="tencent">腾讯云</option>
-                  <option value="qiniu">七牛</option>
+                  <option value="aliyun">{t('providerAliyun')}</option>
+                  <option value="tencent">{t('providerTencent')}</option>
+                  <option value="qiniu">{t('providerQiniu')}</option>
                   <option value="s3">AWS S3</option>
                   <option value="minio">MinIO</option>
-                  <option value="local">本地</option>
+                  <option value="local">{t('providerLocal')}</option>
                 </NativeSelect>
               </div>
               <div className="space-y-1 min-[640px]:col-span-2">
@@ -296,7 +298,7 @@ export default function AdminOssConfigPage() {
               </div>
               <div className="space-y-1">
                 <label htmlFor="oss-config-secret-key" className="text-label text-muted-foreground">
-                  SecretKey{editing ? '(留空不修改)' : ''}
+                  SecretKey{editing ? t('secretKeep') : ''}
                 </label>
                 <PasswordInput
                   id="oss-config-secret-key"
@@ -309,7 +311,7 @@ export default function AdminOssConfigPage() {
                   htmlFor="oss-config-description"
                   className="text-label text-muted-foreground"
                 >
-                  描述
+                  {t('description')}
                 </label>
                 <Input
                   id="oss-config-description"
@@ -323,7 +325,7 @@ export default function AdminOssConfigPage() {
                   checked={form.isDefault}
                   onChange={(e) => setForm({ ...form, isDefault: e.target.checked })}
                 />
-                设为默认配置
+                {t('defaultCheckbox')}
               </label>
             </div>
             <div className="flex justify-end gap-2">
@@ -336,14 +338,14 @@ export default function AdminOssConfigPage() {
                   setForm(EMPTY)
                 }}
               >
-                取消
+                {t('cancel')}
               </Button>
               <Button
                 size="sm"
                 disabled={!form.name.trim() || saveMut.isPending}
                 onClick={() => saveMut.mutate()}
               >
-                保存
+                {t('save')}
               </Button>
             </div>
           </CardContent>
