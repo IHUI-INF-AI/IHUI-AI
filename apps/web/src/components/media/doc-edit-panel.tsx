@@ -52,6 +52,7 @@ const DEFAULT_PAGE_LAYOUT: DocxPageLayout = {
   footer: '',
   pageNumber: false,
   watermark: '',
+  columns: 1,
 }
 
 const TABLE_SHADE_OPTIONS = [
@@ -848,6 +849,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
       footer?: string
       pageNumber?: boolean
       watermark?: string
+      columns?: DocxPageLayout['columns']
     } = {}
     if (pageLayout.paper !== originalPageLayout.paper && pageLayout.paper !== 'custom') {
       patch.paper = pageLayout.paper
@@ -869,6 +871,9 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     }
     if (pageLayout.watermark.trim() !== originalPageLayout.watermark.trim()) {
       patch.watermark = pageLayout.watermark
+    }
+    if (pageLayout.columns !== originalPageLayout.columns) {
+      patch.columns = pageLayout.columns
     }
     return Object.keys(patch).length > 0 ? patch : undefined
   }, [originalPageLayout, pageLayout])
@@ -1122,6 +1127,24 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                     <option value="narrow">{t('narrow')}</option>
                     <option value="normal">{t('normal')}</option>
                     <option value="wide">{t('wide')}</option>
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1 text-size-badge text-muted-foreground">
+                  {t('columns')}
+                  <select
+                    value={pageLayout.columns}
+                    onChange={(event) =>
+                      setPageLayout((prev) => ({
+                        ...prev,
+                        columns: Number(event.target.value) as DocxPageLayout['columns'],
+                      }))
+                    }
+                    data-testid="doc-edit-page-columns"
+                    className="h-8 rounded border border-border bg-background px-2 text-label text-foreground"
+                  >
+                    <option value="1">{t('columnsOne')}</option>
+                    <option value="2">{t('columnsTwo')}</option>
+                    <option value="3">{t('columnsThree')}</option>
                   </select>
                 </label>
               </div>
