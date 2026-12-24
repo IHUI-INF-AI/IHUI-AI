@@ -352,6 +352,15 @@ async def _voice_turn_stream(
                 screen_cache.clear()
             yield control_reply
             return
+    if voice_desktop_actions.desktop_screen_view_command(text):
+        screen_view_reply = await voice_desktop_actions.run_desktop_screen_view(
+            user_id=user_id
+        )
+        if screen_view_reply:
+            if screen_watcher is not None:
+                screen_watcher.wake()
+            yield screen_view_reply
+            return
     screen_context = ""
     if voice_desktop_actions.needs_screen_context(text):
         screen_context = await voice_desktop_actions.resolve_screen_context(

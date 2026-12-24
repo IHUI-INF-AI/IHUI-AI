@@ -1273,3 +1273,224 @@ def test_ws_stopped_desktop_goal_prompts_resume_then_executes_new_direction(monk
     assert len(desktop_calls) == 2
     assert session_calls == ["session_status", "session_resume"]
     assert direct_calls == []
+
+
+def test_desktop_screen_view_command_only_matches_multi_screen_view_requests() -> None:
+    for text in (
+        "看看所有屏幕",
+        "帮我看看所有屏幕",
+        "把所有屏幕都看一遍",
+        "同时看两块屏",
+        "看看两块显示器",
+        "把每个屏幕都看一下",
+        "看看多屏",
+    ):
+        assert voice_desktop_actions.desktop_screen_view_command(text) == "all", text
+    for text in (
+        "看看屏幕",
+        "我屏幕上现在是什么窗口",
+        "帮我打开记事本",
+        "把所有屏幕上的按钮点一下",
+        "同时看两块屏并点击确定",
+        "把所有屏幕都截屏",
+        "把记事本最小化",
+    ):
+        assert voice_desktop_actions.desktop_screen_view_command(text) is None, text
+
+
+def _stash_fake_screen_image(data_url: str) -> str:
+    from app.services.tool_image_delivery import stash_image
+
+    return stash_image(
+        {
+            "data_url": data_url,
+            "media_type": "image/png",
+            "bytes": 8,
+            "width": 1,
+            "height": 1,
+        }
+    )
+
+
+def test_run_desktop_screen_view_summarizes_each_screen_in_order(monkeypatch) -> None:
+    from app.services import agent_security_prefs, mcp_server
+    from app.services.tool_image_delivery import reset_image_stash
+
+    reset_image_stash()
+    cid0 = _stash_fake_screen_image("data:image/png;base64,AAA0")
+    cid1 = _stash_fake_screen_image("data:image/png;base64,AAA1")
+    observe_calls: list[tuple[dict, str]] = []
+    vision_calls: list[tuple[dict, str]] = []
+
+    async def fake_observe(arguments: dict) -> dict:
+        observe_calls.append(
+            (dict(arguments), agent_security_prefs.current_security_principal())
+        )
+        return {
+            "tool": "desktop_observe",
+            "ok": True,
+            "multiDisplay": True,
+            "screens": [
+                {"displayIndex": 0, "ok": True, "image": {"content_id": cid0}},
+                {"displayIndex": 1, "ok": True, "image": {"content_id": cid1}},
+            ],
+            "images": [
+                {"content_id": cid0},
+                {"content_id": cid1},
+            ],
+        }
+
+    async def fake_vision(arguments: dict) -> dict:
+        vision_calls.append(
+            (dict(arguments), agent_security_prefs.current_security_principal())
+        )
+        if arguments["image_url"].endswith("AAA0"):
+            return {"ok": True, "analysis": "左边屏幕打开记事本，正在编辑一段文字。"}
+        return {"ok": True, "analysis": "右边屏幕打开浏览器，停在搜索页面。"}
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", fake_observe)
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+    reply = asyncio.run(voice_desktop_actions.run_desktop_screen_view(_USER2))
+    assert reply == (
+        "现在看到 2 块屏。第1块屏：左边屏幕打开记事本，正在编辑一段文字；"
+        "第2块屏：右边屏幕打开浏览器，停在搜索页面。"
+    )
+    assert observe_calls == [
+        (
+            {"allDisplays": True, "includeWindow": False, "timeout": 4000},
+            _USER2,
+        )
+    ]
+    assert len(vision_calls) == 2
+    assert [call[0]["image_url"] for call in vision_calls] == [
+        "data:image/png;base64,AAA0",
+        "data:image/png;base64,AAA1",
+    ]
+    assert all(call[1] == _USER2 for call in vision_calls)
+    assert all("Windows 电脑屏幕截图" in call[0]["task"] for call in vision_calls)
+
+
+def test_run_desktop_screen_view_single_fallback_when_layout_unavailable(monkeypatch) -> None:
+    from app.services import mcp_server
+    from app.services.tool_image_delivery import reset_image_stash
+
+    reset_image_stash()
+    cid = _stash_fake_screen_image("data:image/png;base64,SINGLE")
+
+    async def fake_observe(_arguments: dict) -> dict:
+        return {
+            "tool": "desktop_observe",
+            "ok": True,
+            "multiDisplay": False,
+            "multiDisplayUnavailable": "当前端没有返回显示器列表",
+            "image": {"content_id": cid},
+        }
+
+    async def fake_vision(arguments: dict) -> dict:
+        assert arguments["image_url"] == "data:image/png;base64,SINGLE"
+        return {"ok": True, "analysis": "当前屏幕是记事本。"}
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", fake_observe)
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+    reply = asyncio.run(voice_desktop_actions.run_desktop_screen_view(_USER))
+    assert reply == "现在只能看到当前这一块屏幕：当前屏幕是记事本。"
+
+
+def test_run_desktop_screen_view_privacy_and_partial_vision_failures(monkeypatch) -> None:
+    from app.services import mcp_server
+    from app.services.tool_image_delivery import reset_image_stash
+
+    reset_image_stash()
+    vision_called = {"count": 0}
+
+    async def privacy_observe(_arguments: dict) -> dict:
+        return {
+            "ok": False,
+            "errorCode": "PRIVACY_SHIELDED",
+            "screens": [
+                {"displayIndex": 0, "ok": False, "errorCode": "PRIVACY_SHIELDED"},
+                {"displayIndex": 1, "ok": False, "errorCode": "PRIVACY_SHIELDED"},
+            ],
+        }
+
+    async def fake_vision(_arguments: dict) -> dict:
+        vision_called["count"] += 1
+        return {"ok": False, "errorCode": "VISION_FAILED"}
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", privacy_observe)
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+    reply = asyncio.run(voice_desktop_actions.run_desktop_screen_view(_USER))
+    assert reply == voice_desktop_actions._FAILURE_REPLIES["PRIVACY_SHIELDED"]
+    assert vision_called["count"] == 0
+
+    cid0 = _stash_fake_screen_image("data:image/png;base64,FAIL0")
+    cid1 = _stash_fake_screen_image("data:image/png;base64,OK1")
+
+    async def partial_observe(_arguments: dict) -> dict:
+        return {
+            "ok": True,
+            "multiDisplay": True,
+            "screens": [
+                {"displayIndex": 0, "ok": True, "image": {"content_id": cid0}},
+                {"displayIndex": 1, "ok": True, "image": {"content_id": cid1}},
+            ],
+        }
+
+    async def partial_vision(arguments: dict) -> dict:
+        if arguments["image_url"].endswith("FAIL0"):
+            return {"ok": False, "errorCode": "VISION_TIMEOUT"}
+        return {"ok": True, "analysis": "右边屏幕是浏览器。"}
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", partial_observe)
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", partial_vision)
+    reply = asyncio.run(voice_desktop_actions.run_desktop_screen_view(_USER))
+    assert reply == "一共 2 块屏，看清了 1 块。第1块屏没看清；第2块屏：右边屏幕是浏览器。"
+
+
+def test_run_desktop_screen_view_observe_timeout_is_conversational(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    async def slow_observe(_arguments: dict) -> dict:
+        await asyncio.sleep(0.2)
+        return {"ok": True}
+
+    monkeypatch.setattr(voice_desktop_actions, "SCREEN_VIEW_OBSERVE_TIMEOUT_S", 0.01)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", slow_observe)
+    reply = asyncio.run(voice_desktop_actions.run_desktop_screen_view(_USER))
+    assert reply == "看多块屏幕等太久了，这次没看完，再说一次“看看所有屏幕”，我重试。"
+
+
+def test_ws_voice_multi_screen_view_short_circuits_desktop_and_chat(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    view_calls: list[str] = []
+    screen_calls: list[str] = []
+    goal_calls: list[dict] = []
+    direct_calls: list[str] = []
+
+    async def fake_view(*, user_id: str) -> str:
+        view_calls.append(user_id)
+        return "现在看到 2 块屏。第1块屏：记事本；第2块屏：浏览器。"
+
+    async def fake_screen(user_id: str) -> str:
+        screen_calls.append(user_id)
+        return ""
+
+    async def fake_goal(*_args, **_kwargs):
+        goal_calls.append({"called": True})
+        return None
+
+    async def fake_direct(*args, **_kwargs):
+        direct_calls.append(args[1] if len(args) > 1 else "")
+        yield "不该走这里"
+
+    monkeypatch.setattr(voice_desktop_actions, "run_desktop_screen_view", fake_view)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(voice_desktop_actions, "run_desktop_goal", fake_goal)
+    monkeypatch.setattr(voice_stream, "_direct_stream", fake_direct)
+    events = _drive_text_turn(client, "看看所有屏幕")
+    finals = [e["text"] for e in events if e["type"] == "final"]
+    assert finals == ["现在看到 2 块屏。第1块屏：记事本；第2块屏：浏览器。"]
+    assert view_calls == [_USER]
+    assert screen_calls == []
+    assert goal_calls == []
+    assert direct_calls == []
