@@ -11150,6 +11150,27 @@
       "subtitle": "유통 주문, 수수료 정산, 규칙 설정 및 출금 심사 관리",
       "warn": "통계 API를 일시적으로 사용할 수 없어 값을 표시하지 않습니다. 나중에 새로고침하세요",
       "quick": "바로가기"
+    },
+    "unauditedPage": {
+      "approved": "승인되었습니다",
+      "rejected": "거부되었습니다",
+      "colUser": "사용자",
+      "colContact": "연락처",
+      "colLevel": "등급",
+      "levelNormal": "일반",
+      "levelSilver": "실버",
+      "levelGold": "골드",
+      "levelDiamond": "다이아몬드",
+      "colAppliedAt": "신청 시간",
+      "actions": "작업",
+      "approve": "승인",
+      "reject": "거부",
+      "title": "미검토 회원",
+      "subtitle": "승인 대기 중인 회원 가입 신청을 검토하세요",
+      "back": "회원 목록으로 돌아가기",
+      "searchPlaceholder": "닉네임/전화번호 검색",
+      "loadFailed": "검토 대기 회원을 불러오지 못했습니다",
+      "empty": "검토 대기 회원이 없습니다"
     }
   },
   "connectors": {

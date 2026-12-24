@@ -11150,6 +11150,27 @@
       "subtitle": "ディストリビューション注文、手数料精算、ルール設定、出金審査を管理",
       "warn": "統計 API が一時的に利用できないため、数値を表示していません。後で更新してください",
       "quick": "クイックリンク"
+    },
+    "unauditedPage": {
+      "approved": "審査を通過しました",
+      "rejected": "却下されました",
+      "colUser": "ユーザー",
+      "colContact": "連絡先",
+      "colLevel": "レベル",
+      "levelNormal": "一般",
+      "levelSilver": "シルバー",
+      "levelGold": "ゴールド",
+      "levelDiamond": "ダイヤモンド",
+      "colAppliedAt": "申請日時",
+      "actions": "操作",
+      "approve": "承認",
+      "reject": "却下",
+      "title": "未審査会員",
+      "subtitle": "承認待ちの会員登録申請を審査",
+      "back": "会員一覧に戻る",
+      "searchPlaceholder": "ニックネーム/電話番号を検索",
+      "loadFailed": "審査待ち会員の読み込みに失敗しました",
+      "empty": "審査待ちの会員がいません"
     }
   },
   "connectors": {

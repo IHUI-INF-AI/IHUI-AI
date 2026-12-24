@@ -6,6 +6,7 @@
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -40,6 +41,7 @@ interface ListData {
 const PAGE_SIZE = 10
 
 export default function AdminMemberUnauditedPage() {
+  const t = useTranslations('admin.unauditedPage')
   const qc = useQueryClient()
   const [search, setSearch] = React.useState('')
   const [page, setPage] = React.useState(1)
@@ -66,7 +68,7 @@ export default function AdminMemberUnauditedPage() {
         body: JSON.stringify({ action: p.action }),
       }),
     onSuccess: (_data, vars) => {
-      toast.success(vars.action === 'approve' ? '已通过审核' : '已拒绝')
+      toast.success(vars.action === 'approve' ? t('approved') : t('rejected'))
       qc.invalidateQueries({ queryKey: ['admin', 'member', 'unaudited'] })
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
@@ -78,14 +80,14 @@ export default function AdminMemberUnauditedPage() {
   const columns: Column<MemberUser>[] = [
     {
       key: 'user',
-      title: '用户',
+      title: t('colUser'),
       render: (u) => (
         <span className="font-medium">{u.nickname || u.phone || u.email || u.id}</span>
       ),
     },
     {
       key: 'contact',
-      title: '联系方式',
+      title: t('colContact'),
       render: (u) => (
         <div className="meta-text">
           <div>{u.phone || '-'}</div>
@@ -95,9 +97,9 @@ export default function AdminMemberUnauditedPage() {
     },
     {
       key: 'level',
-      title: '等级',
+      title: t('colLevel'),
       render: (u) => {
-        const levelLabel = ['普通', '白银', '黄金', '钻石'][u.level] ?? '普通'
+        const levelLabel = [t('levelNormal'), t('levelSilver'), t('levelGold'), t('levelDiamond')][u.level] ?? t('levelNormal')
         return (
           <span
             className={cn(
@@ -112,14 +114,14 @@ export default function AdminMemberUnauditedPage() {
     },
     {
       key: 'createdAt',
-      title: '申请时间',
+      title: t('colAppliedAt'),
       render: (u) => (
         <span className="meta-text">{u.createdAt ? formatDateOnly(u.createdAt) : '-'}</span>
       ),
     },
     {
       key: 'actions',
-      title: '操作',
+      title: t('actions'),
       align: 'right',
       render: (u) => (
         <div className="flex items-center justify-end gap-1">
@@ -131,7 +133,7 @@ export default function AdminMemberUnauditedPage() {
             className="text-emerald-600 hover:text-emerald-600"
           >
             <UserCheck className="h-4 w-4" />
-            通过
+            {t('approve')}
           </Button>
           <Button
             size="sm"
@@ -141,7 +143,7 @@ export default function AdminMemberUnauditedPage() {
             className="text-destructive hover:text-destructive"
           >
             <UserX className="h-4 w-4" />
-            拒绝
+            {t('reject')}
           </Button>
         </div>
       ),
@@ -153,21 +155,21 @@ export default function AdminMemberUnauditedPage() {
       <AdminPageHeading
         icon={Users}
         titleClassName="flex items-center gap-2"
-        title="未审核会员"
-        subtitle="审核待通过的会员注册申请"
+        title={t('title')}
+        subtitle={t('subtitle')}
       />
 
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="ghost" size="sm">
           <Link href="/admin/users">
             <ChevronLeft className="h-4 w-4" />
-            返回会员列表
+            {t('back')}
           </Link>
         </Button>
         <SearchInput
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="搜索昵称/手机号"
+          placeholder={t('searchPlaceholder')}
           size="lg"
           wrapperClassName="w-full max-w-xs"
         />
@@ -182,14 +184,14 @@ export default function AdminMemberUnauditedPage() {
           error ? (
             <ErrorState
               dense
-              message="待审核会员加载失败"
+              message={t('loadFailed')}
               hint={toUserFriendlyMessage(error)}
               onRetry={() => void refetch()}
             />
           ) : (
             <div className="py-3">
               <Users className="empty-state-icon" />
-              暂无待审核会员
+              {t('empty')}
             </div>
           )
         }
