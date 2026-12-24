@@ -10745,6 +10745,24 @@
       "availableTitle": "利用可能（{count}）",
       "emptyAvailable": "モデルカタログとルーティンググループに利用可能なモデルがありません。",
       "hideTitle": "auto/{slug} を非表示"
+    },
+    "agentLibrarySkillSync": {
+      "enabled": "スキルの自動更新を有効にしました（起動 2 分後に初回チェック、以降 12 時間ごと）",
+      "disabled": "スキルの自動更新を無効にしました",
+      "toggleFailed": "切り替えに失敗しました",
+      "checkDone": "チェック完了：チェック可能なソースを持つスキル {count} 件",
+      "checkFailed": "更新の確認に失敗しました",
+      "updateDone": "更新完了：更新 {updated} 件、スキップ {skipped} 件、失敗 {failed} 件",
+      "updateFailed": "更新に失敗しました",
+      "title": "スキルの自動更新",
+      "desc": "有効にするとゲートウェイが定期的に GitHub ソースの新しいコミットを確認します。ローカルで変更されたスキルは自動でスキップされます。",
+      "switchAria": "スキルの自動更新を切り替え",
+      "check": "更新を確認",
+      "updateAll": "すべて更新",
+      "hasUpdate": "新しいバージョン {commit}",
+      "upToDate": "最新です",
+      "editedLocally": "ローカルで変更済み（自動上書きをスキップ）",
+      "checkError": "確認に失敗：{error}"
     }
   },
   "connectors": {
