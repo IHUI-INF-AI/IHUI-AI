@@ -540,13 +540,19 @@ export async function shareArtifactLatest(
   idInput: string,
   env: NodeJS.ProcessEnv = process.env,
   existing?: ArtifactShareRecord | null,
-  options: { comments?: boolean } = {},
+  options: { comments?: boolean; version?: number } = {},
 ): Promise<ArtifactShareRecord> {
   const id = parseIdInput(idInput)
   return withShareLock(env, async () => {
     const meta = await readArtifactMeta(id, env)
     const latest = meta.versions[meta.versions.length - 1]
     if (!latest) throw new ArtifactError('not_found', `artifact ${id} has no version to share`)
+    const target =
+      options.version && options.version > 0
+        ? meta.versions.find((v) => v.n === options.version)
+        : latest
+    if (!target)
+      throw new ArtifactError('not_found', `artifact ${id} has no version ${options.version}`)
     const old = existing === undefined ? await readShareRecord(id, env) : existing
     const now = new Date().toISOString()
     const wasNew = !old
@@ -557,9 +563,9 @@ export async function shareArtifactLatest(
       url: old?.url ?? shareRecordUrl(shareId, env),
       token,
       artifactId: id,
-      version: latest.n,
+      version: target.n,
       at: now,
-      ...(latest.capabilities?.db ? { data: true } : {}),
+      ...(target.capabilities?.db ? { data: true } : {}),
       access: old?.access ?? 'anyone',
       defaultRole: old?.defaultRole ?? 'view',
       comments:
@@ -579,7 +585,7 @@ export async function shareArtifactLatest(
       ...(old?.ownerLinks ? { ownerLinks: old.ownerLinks } : {}),
       ...(old?.revokedDevices ? { revokedDevices: old.revokedDevices } : {}),
     }
-    if (latest.capabilities?.db) await ensureSharedDataSeed(id, shareId, env)
+    if (target.capabilities?.db) await ensureSharedDataSeed(id, shareId, env)
     await writeShareRecord(id, record, env)
     if (wasNew || !old?.url) {
       const index = await readIndex(env)
