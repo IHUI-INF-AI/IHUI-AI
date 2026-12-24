@@ -21,6 +21,9 @@ import {
   Download,
   FileSpreadsheet,
   FileJson,
+  FolderOpen,
+  HelpCircle,
+  Users,
 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
@@ -46,6 +49,7 @@ interface Report {
 
 export default function StudentCenterPage() {
   const t = useTranslations('student')
+  const tn = useTranslations('nav')
   const tc = useTranslations('common')
   const { exportReport, generating } = useReportGenerator()
 
@@ -77,13 +81,19 @@ export default function StudentCenterPage() {
   const certs = report?.certificates
 
   const quickLinks = [
-    { href: '/student/my-lessons', key: 'myLessons', icon: BookOpen },
-    { href: '/student/notes', key: 'myNotes', icon: StickyNote },
-    { href: '/student/certificates', key: 'myCertificates', icon: Award },
+    { href: '/student/my-lessons', label: t('myLessons'), icon: BookOpen },
+    { href: '/student/notes', label: t('myNotes'), icon: StickyNote },
+    { href: '/student/certificates', label: t('myCertificates'), icon: Award },
     // 2026-12-18:两个错题本合并，学员端统一跳教育域唯一错题本页（/student/wrong-book 已删）
-    { href: '/exam/wrong-questions', key: 'wrongBook', icon: XCircle },
-    { href: '/student/offline-records', key: 'offlineRecords', icon: CalendarClock },
-    { href: '/student/papers', key: 'myPapers', icon: FileText },
+    { href: '/exam/wrong-questions', label: t('wrongBook'), icon: XCircle },
+    { href: '/student/offline-records', label: t('offlineRecords'), icon: CalendarClock },
+    { href: '/student/papers', label: t('myPapers'), icon: FileText },
+    // 2026-12-24 体检整改(G5):补齐此前只能从顶部族条进入的四个个人页,
+    // 学员中心内十页全部可见可点;文案复用既有 nav 词条,不新增语言包键。
+    { href: '/student/my-articles', label: tn('myArticlesNav'), icon: FileText },
+    { href: '/student/my-asks', label: tn('myQa'), icon: HelpCircle },
+    { href: '/student/my-circles', label: tn('myCircles'), icon: Users },
+    { href: '/student/my-resources', label: tn('myResources'), icon: FolderOpen },
   ]
 
   return (
@@ -254,14 +264,14 @@ export default function StudentCenterPage() {
               <h2 className="section-title">{t('quickLinks')}</h2>
             </div>
             <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
-              {quickLinks.map(({ href, key, icon: Icon }) => (
+              {quickLinks.map(({ href, label, icon: Icon }) => (
                 <Link key={href} href={href}>
                   <Card className="transition-colors hover:bg-accent">
                     <CardContent className="min-[640px]:p-3 flex items-center gap-3 p-3">
                       <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary/10">
                         <Icon className="h-5 w-5 text-primary" />
                       </div>
-                      <span className="font-medium">{t(key)}</span>
+                      <span className="font-medium">{label}</span>
                     </CardContent>
                   </Card>
                 </Link>

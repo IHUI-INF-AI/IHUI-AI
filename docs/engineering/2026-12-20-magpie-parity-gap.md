@@ -3643,3 +3643,14 @@
 - **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` **3/3** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `meta`/`duplicate`/`stats`/`clear`/`delete` 外壳动作、`.dlgCard` 对话框样式与 `fmtBytes` 字节格式化，不新增后端接口。
 - **边界说明**：Permissions & storage 对话框目前未包含邀请/评论访问权限开关（仍在分享流程中）；工具条 Print 与 Find in page 未接入；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
+
+### 第 494 批（2026-12-24）：外壳 Find in page 文本查找与页面高亮桥接
+
+- **缺口与目标**：上游 Viewer Shell UI 支持 `Cmd/Ctrl+F` 页内查找，桥接到 `runtime.js` 以文本节点 `<mark>` 高亮匹配；我方此前没有查找条与页面高亮实现。
+- **实现**：
+  - `services/relay-magpie-artifacts-shell.ts`：工具条新增隐藏式 `findInput`、`findCount`、`findPrev`、`findNext`；`Ctrl/Cmd+F` 唤起并聚焦查找框，输入即发送 `{t:"find",query,index}`，Enter/Shift+Enter 或 Prev/Next 切换匹配，Esc 清空；加载消息新增 `find-result` 回填“当前 / 总数”计数。
+  - `services/relay-magpie-artifacts-runtime.ts`：新增 `clearFindMarks` 与 `findInPage`，用 `TreeWalker` 遍历文本节点（跳过脚本/样式/表单控件等），把匹配文本包成 `mark[data-magpie-find]`，当前项加深高亮并 `scrollIntoView`，返回 `{count,index}` 通过 `find-result` 回传外壳。
+  - `tests/relay-magpie-artifacts-theme.test.ts`：新增查找控件、查找函数、消息桥接与 `<mark>` 标记断言。
+- **验证读数**：`relay-magpie-artifacts-theme.test.ts` + `relay-magpie-artifacts-shell-tools.test.ts` 合计 **6/6** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有外壳 ↔ 页面 `postMessage` 通道、`#bar` 工具条与 `.tmeta` 计数样式，不新增第三方查找库。
+- **边界说明**：未实现工具条 More 菜单中的 Print 按钮；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。

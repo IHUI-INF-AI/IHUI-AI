@@ -502,9 +502,9 @@ log('info', 'router started', {
   waf: WAF_MODE,
 })
 
-// 状态文件变化即热切换；1s 轮询足以让部署脚本「写完即生效」，又不必依赖 fs.watch 的
-// 平台差异（Windows 上 rename 覆盖会触发 rename 事件，但断线重连时 watch 会丢）。
-fs.watchFile(STATE_FILE, { interval: 1000 }, () => {
+// 状态文件变化即热切换：目录 watch 在原子 rename 后毫秒级触发；1s 轮询保留作
+// fs.watch 漏事件（断线重连/网络盘）兜底，切流窗口从最长 1s 压到接近 0。
+function refreshActiveState() {
   const next = loadState()
   if (next.active !== state.active || next.blue !== state.blue || next.green !== state.green) {
     log('info', 'active upstream switched', {
@@ -520,7 +520,17 @@ fs.watchFile(STATE_FILE, { interval: 1000 }, () => {
     syncRemotePin({ force: true })
     void probeUpstreams().catch(() => {})
   }
-})
+}
+fs.watchFile(STATE_FILE, { interval: 1000 }, refreshActiveState)
+try {
+  const stateBase = path.basename(STATE_FILE)
+  const stateWatcher = fs.watch(path.dirname(STATE_FILE), (event, filename) => {
+    if (!filename || filename === stateBase) refreshActiveState()
+  })
+  stateWatcher.on('error', () => {})
+} catch {
+  /* 目录 watch 不可用：1s watchFile 仍兜底 */
+}
 
 /** 主上游优先，另一色兜底（某色进程挂了也不至于全站 502）。
  *  2026-12-09:候选顺序再按"健康探测结果"重排 —— 死了但端口还在的实例排到最后,
@@ -1465,6 +1475,20 @@ function proxyHttp(
       })
       // replay 必须一起带过去:body 已被嗅探读走(原流已 end),不带就是让重放那次发空体。
       // scanner 同样要带:不带等于"首色一拒连,体规则对这次重试就整层失效"。
+      settled = true
+      proxyHttp(req, res, 1, edgeReason, replay, bodyScanner, fixed)
+      return
+    }
+    // 2026-12-24:切流停机边缘旧连接也会以 ECONNRESET/EPIPE 断开(尚未收到响应头)。
+    // 仅对幂等 GET/HEAD 补打另一色;有副作用的请求仍直接 502,不冒重复执行风险。
+    const idempotentReset = req.method === 'GET' || req.method === 'HEAD'
+    if (idempotentReset && (err.code === 'ECONNRESET' || err.code === 'EPIPE' || err.code === 'ECONNABORTED') && attempt === 0 && !fixed) {
+      log('warn', 'primary upstream reset, retrying secondary', {
+        primary: ports[0],
+        secondary: ports[1],
+        code: err.code,
+        url: req.url,
+      })
       settled = true
       proxyHttp(req, res, 1, edgeReason, replay, bodyScanner, fixed)
       return
