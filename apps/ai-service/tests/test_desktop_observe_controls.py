@@ -596,6 +596,73 @@ def test_desktop_act_routes_window_relative_resize_schema(monkeypatch) -> None:
     assert "dw/dh" in description
 
 
+def test_desktop_act_routes_window_anchor_schema(monkeypatch) -> None:
+    import app.services.mcp_server as mcp_server
+
+    calls: list[tuple[str, str, dict]] = []
+
+    async def fake_agent_control(category: str, action: str, arguments: dict) -> dict:
+        calls.append((category, action, dict(arguments)))
+        return {"ok": True, "result": {"windowAction": "move_window"}}
+
+    monkeypatch.setattr(mcp_server, "_tool_agent_control", fake_agent_control)
+    edge = asyncio.run(
+        mcp_server._tool_desktop_act({"action": "move_window", "anchor": "left"})
+    )
+    sized = asyncio.run(
+        mcp_server._tool_desktop_act(
+            {"action": "move_window", "anchor": "right", "width": 800, "height": 600}
+        )
+    )
+    plan = asyncio.run(
+        mcp_server._tool_desktop_act(
+            {
+                "steps": [
+                    {"action": "move_window", "anchor": "top-left"},
+                    {"action": "move_window", "anchor": "bottom-right", "dw": 100},
+                ]
+            }
+        )
+    )
+    assert calls[0] == ("computer", "move_window", {"anchor": "left"})
+    assert calls[1] == (
+        "computer",
+        "move_window",
+        {"anchor": "right", "width": 800, "height": 600},
+    )
+    assert calls[2] == ("computer", "move_window", {"anchor": "top-left"})
+    assert calls[3] == (
+        "computer",
+        "move_window",
+        {"anchor": "bottom-right", "dw": 100},
+    )
+    assert edge["ok"] and sized["ok"]
+    assert plan["ok"] and plan["completedSteps"] == 2
+    tool = next(t for t in mcp_server._TOOLS if t.name == "desktop_act")
+    props = tool.input_schema["properties"]
+    step_props = props["steps"]["items"]["properties"]
+    for holder in (props, step_props):
+        assert "anchor" in holder
+        anchor_schema = holder["anchor"]
+        assert anchor_schema["type"] == "string"
+        assert anchor_schema["enum"] == [
+            "left",
+            "right",
+            "top",
+            "bottom",
+            "top-left",
+            "top-right",
+            "bottom-left",
+            "bottom-right",
+        ]
+        assert "move_window" in anchor_schema["description"]
+        assert "center" in anchor_schema["description"]
+        assert "monitor" in anchor_schema["description"]
+    description = props["action"]["description"]
+    assert "anchor=left/right/top/bottom" in description
+    assert "保持大小" in description
+
+
 def test_desktop_act_routes_drag_label_and_schema(monkeypatch) -> None:
     import app.services.mcp_server as mcp_server
 
