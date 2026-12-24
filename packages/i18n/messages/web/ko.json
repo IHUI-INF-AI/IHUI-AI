@@ -10745,6 +10745,24 @@
       "availableTitle": "사용 가능({count})",
       "emptyAvailable": "모델 카탈로그와 라우팅 그룹에 사용 가능한 모델이 없습니다.",
       "hideTitle": "auto/{slug} 숨기기"
+    },
+    "agentLibrarySkillSync": {
+      "enabled": "스킬 자동 업데이트 켜짐(시작 2분 후 첫 확인, 이후 12시간마다 확인)",
+      "disabled": "스킬 자동 업데이트 꺼짐",
+      "toggleFailed": "전환 실패",
+      "checkDone": "확인 완료: 확인 가능한 소스가 있는 스킬 {count}개",
+      "checkFailed": "업데이트 확인 실패",
+      "updateDone": "업데이트 완료: 업데이트 {updated}개, 건너뜀 {skipped}개, 실패 {failed}개",
+      "updateFailed": "업데이트 실패",
+      "title": "스킬 자동 업데이트",
+      "desc": "켜면 게이트웨이가 GitHub 소스의 새 커밋을 주기적으로 확인합니다. 로컬에서 수정한 스킬은 자동으로 건너뜁니다.",
+      "switchAria": "스킬 자동 업데이트 전환",
+      "check": "업데이트 확인",
+      "updateAll": "전체 업데이트",
+      "hasUpdate": "새 버전 {commit}",
+      "upToDate": "최신 상태",
+      "editedLocally": "로컬에서 수정됨(자동 덮어쓰기 건너뜀)",
+      "checkError": "확인 실패: {error}"
     }
   },
   "connectors": {

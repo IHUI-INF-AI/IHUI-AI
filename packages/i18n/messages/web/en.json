@@ -10715,6 +10715,24 @@
       "availableTitle": "Available ({count})",
       "emptyAvailable": "No available models in the model catalog or routing groups.",
       "hideTitle": "Hide auto/{slug}"
+    },
+    "agentLibrarySkillSync": {
+      "enabled": "Skill auto-update enabled (first check 2 minutes after startup, then every 12 hours)",
+      "disabled": "Skill auto-update disabled",
+      "toggleFailed": "Failed to toggle",
+      "checkDone": "Check complete: {count} skills with checkable sources",
+      "checkFailed": "Failed to check for updates",
+      "updateDone": "Update complete: {updated} updated, {skipped} skipped, {failed} failed",
+      "updateFailed": "Update failed",
+      "title": "Skill auto-update",
+      "desc": "When enabled, the gateway periodically checks GitHub sources for new commits; locally modified skills are skipped automatically.",
+      "switchAria": "Toggle skill auto-update",
+      "check": "Check for updates",
+      "updateAll": "Update all",
+      "hasUpdate": "New version {commit}",
+      "upToDate": "Up to date",
+      "editedLocally": "Modified locally (skip automatic overwrite)",
+      "checkError": "Check failed: {error}"
     }
   },
   "connectors": {
