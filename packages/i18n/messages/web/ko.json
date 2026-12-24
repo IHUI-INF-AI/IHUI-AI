@@ -10975,6 +10975,28 @@
       "loadFailed": "청구서 제목을 불러오지 못했습니다",
       "retry": "다시 시도",
       "empty": "청구서 제목이 없습니다"
+    },
+    "memberGroupsPage": {
+      "updateSuccess": "업데이트되었습니다",
+      "createSuccess": "생성되었습니다",
+      "deleteSuccess": "삭제되었습니다",
+      "nameRequired": "이름은 필수입니다",
+      "colName": "이름",
+      "colDesc": "설명",
+      "colSort": "정렬",
+      "colStatus": "상태",
+      "active": "활성",
+      "disabled": "비활성",
+      "colCreatedAt": "생성 시간",
+      "actions": "작업",
+      "edit": "편집",
+      "delete": "삭제",
+      "title": "회원 그룹",
+      "create": "새 그룹",
+      "empty": "데이터가 없습니다",
+      "confirmTitle": "삭제 확인",
+      "confirmDesc": "이 그룹을 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.",
+      "cancel": "취소"
     }
   },
   "connectors": {

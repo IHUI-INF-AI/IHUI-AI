@@ -10945,6 +10945,28 @@
       "loadFailed": "發票抬頭載入失敗",
       "retry": "重試",
       "empty": "暫無發票抬頭"
+    },
+    "memberGroupsPage": {
+      "updateSuccess": "更新成功",
+      "createSuccess": "建立成功",
+      "deleteSuccess": "刪除成功",
+      "nameRequired": "名稱為必填項",
+      "colName": "名稱",
+      "colDesc": "描述",
+      "colSort": "排序",
+      "colStatus": "狀態",
+      "active": "啟用",
+      "disabled": "停用",
+      "colCreatedAt": "建立時間",
+      "actions": "操作",
+      "edit": "編輯",
+      "delete": "刪除",
+      "title": "會員分組",
+      "create": "新建分組",
+      "empty": "暫無資料",
+      "confirmTitle": "確認刪除",
+      "confirmDesc": "確定要刪除該分組嗎？此操作無法復原。",
+      "cancel": "取消"
     }
   },
   "connectors": {
