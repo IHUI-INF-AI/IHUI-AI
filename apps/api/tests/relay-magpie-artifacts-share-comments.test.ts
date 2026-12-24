@@ -6,6 +6,7 @@ import Fastify from 'fastify'
 import magpieArtifactsPageRoutes from '../src/routes/magpie-artifacts-page.js'
 import { publishArtifact } from '../src/services/relay-magpie-artifacts.js'
 import { callArtifactsMcpTool } from '../src/services/relay-magpie-artifacts-mcp.js'
+import { resolveSharedArtifact } from '../src/services/relay-magpie-artifacts-share.js'
 
 let root = ''
 let work = ''
@@ -584,6 +585,180 @@ describe('share capabilities and comment-aware lifecycle (batch 431)', () => {
       })
       expect(freshList.statusCode).toBe(200)
       expect(JSON.parse(freshList.body)).toMatchObject({ seq: 0, threads: [] })
+    } finally {
+      await server.close()
+    }
+  })
+})
+
+describe('owner magpie bearer token for link comments (batch 432)', () => {
+  it('reads and clears comments with the share token even after comments are switched off', async () => {
+    const server = await newServer()
+    try {
+      const caller = { dir: work, agent: 'claude' }
+      const pub = await publishArtifact(
+        { html: '<!doctype html><title>Agent comments</title><p>Owner agent channel</p>' },
+        caller,
+      )
+      const shared = await callArtifactsMcpTool(
+        'share_artifact',
+        { id: pub.meta.id, comments: true },
+        caller,
+      )
+      const shareId = (shared.structuredContent as { shareId: string }).shareId
+      const record = await resolveSharedArtifact(shareId)
+      const bearer = record!.token
+
+      const wrong = await commentCall(
+        server,
+        shareId,
+        { op: 'list' },
+        { authorization: 'Bearer not-the-share-token' },
+      )
+      expect(wrong.statusCode).toBe(401)
+      expect(JSON.parse(wrong.body)).toMatchObject({ error: { code: 'expired' } })
+
+      const crossOrigin = await commentCall(
+        server,
+        shareId,
+        { op: 'list' },
+        { authorization: `Bearer ${bearer}`, origin: 'https://evil.example' },
+      )
+      expect(crossOrigin.statusCode).toBe(403)
+      expect(JSON.parse(crossOrigin.body)).toMatchObject({
+        error: { code: 'not_permitted' },
+      })
+
+      const agentList = await commentCall(
+        server,
+        shareId,
+        { op: 'list' },
+        { authorization: `Bearer ${bearer}` },
+      )
+      expect(agentList.statusCode).toBe(200)
+      expect(JSON.parse(agentList.body)).toEqual({ seq: 0, on: true, threads: [] })
+
+      const agentMade = await commentCall(
+        server,
+        shareId,
+        { op: 'create', text: 'note from the owner magpie' },
+        { authorization: `Bearer ${bearer}` },
+      )
+      expect(agentMade.statusCode).toBe(200)
+      const agentThread = JSON.parse(agentMade.body) as {
+        id: string
+        thread: { id: string; authorId: string; owner: boolean; comments: unknown[] }
+      }
+      expect(agentThread.thread.authorId).toBe('owner')
+      expect(agentThread.thread.owner).toBe(true)
+      expect(agentThread.thread.comments).toHaveLength(1)
+
+      const allowComments = await callArtifactsMcpTool(
+        'share_artifact',
+        { id: pub.meta.id, action: 'set_access', default_role: 'comment' },
+        caller,
+      )
+      expect(allowComments.isError).not.toBe(true)
+
+      const page = await pageConfig(server, shareId)
+      const visitorToken = page.cfg.commentToken!
+      const visitorMade = await commentCall(server, shareId, {
+        t: visitorToken,
+        op: 'create',
+        text: 'visitor comment to clean',
+      })
+      expect(visitorMade.statusCode).toBe(200)
+      const visitorThread = JSON.parse(visitorMade.body) as {
+        thread: { id: string; authorId: string }
+      }
+
+      const off = await callArtifactsMcpTool(
+        'share_artifact',
+        { id: pub.meta.id, action: 'set_access', comments: false },
+        caller,
+      )
+      expect((off.structuredContent as { comments: boolean }).comments).toBe(false)
+
+      const visitorOff = await commentCall(server, shareId, {
+        t: visitorToken,
+        op: 'list',
+      })
+      expect(visitorOff.statusCode).toBe(403)
+      expect(JSON.parse(visitorOff.body)).toMatchObject({
+        error: { code: 'comments_off' },
+      })
+
+      const agentCreateOff = await commentCall(
+        server,
+        shareId,
+        { op: 'create', text: 'must not be added while off' },
+        { authorization: `Bearer ${bearer}` },
+      )
+      expect(agentCreateOff.statusCode).toBe(403)
+      expect(JSON.parse(agentCreateOff.body)).toMatchObject({
+        error: { code: 'comments_off' },
+      })
+
+      const offList = await commentCall(
+        server,
+        shareId,
+        { op: 'list' },
+        { authorization: `Bearer ${bearer}` },
+      )
+      expect(offList.statusCode).toBe(200)
+      const offBody = JSON.parse(offList.body) as {
+        seq: number
+        on: boolean
+        threads: Array<{ id: string }>
+      }
+      expect(offBody.on).toBe(false)
+      expect(offBody.threads).toHaveLength(2)
+
+      const resolved = await commentCall(
+        server,
+        shareId,
+        { op: 'resolve', thread: visitorThread.thread.id, resolved: true },
+        { authorization: `Bearer ${bearer}` },
+      )
+      expect(resolved.statusCode).toBe(200)
+      expect(JSON.parse(resolved.body)).toEqual({ resolved: true })
+
+      const purgeOwner = await commentCall(
+        server,
+        shareId,
+        { op: 'purge', author: 'owner' },
+        { authorization: `Bearer ${bearer}` },
+      )
+      expect(purgeOwner.statusCode).toBe(400)
+      expect(JSON.parse(purgeOwner.body)).toMatchObject({
+        error: { code: 'invalid_argument' },
+      })
+
+      const purged = await commentCall(
+        server,
+        shareId,
+        { op: 'purge', author: visitorThread.thread.authorId },
+        { authorization: `Bearer ${bearer}` },
+      )
+      expect(purged.statusCode).toBe(200)
+      expect(JSON.parse(purged.body)).toEqual({ deleted: 1 })
+
+      const finalList = await commentCall(
+        server,
+        shareId,
+        { op: 'list' },
+        { authorization: `Bearer ${bearer}` },
+      )
+      expect(finalList.statusCode).toBe(200)
+      const finalBody = JSON.parse(finalList.body) as {
+        seq: number
+        on: boolean
+        threads: Array<{ id: string; resolved: boolean }>
+      }
+      expect(finalBody.on).toBe(false)
+      expect(finalBody.seq).toBeGreaterThan(offBody.seq)
+      expect(finalBody.threads.map((t) => t.id)).toEqual([agentThread.thread.id])
+      expect(finalBody.threads[0]!.resolved).toBe(false)
     } finally {
       await server.close()
     }
