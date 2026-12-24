@@ -4,11 +4,10 @@
 
 'use client'
 
-import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { ChevronRight } from 'lucide-react'
 
 import { PageContainer } from '@/components/common'
+import { ModuleEntryGrid, type ModuleEntryItem } from '@/components/common/ModuleEntryGrid'
 
 import { PUBLISH_TABS, PUBLISH_TAB_KEY } from './publish-tabs'
 
@@ -18,31 +17,15 @@ import { PUBLISH_TABS, PUBLISH_TAB_KEY } from './publish-tabs'
  */
 export default function PublishPage() {
   const t = useTranslations('publish')
+  const items: ModuleEntryItem[] = PUBLISH_TABS.map((tab) => ({
+    href: tab.href,
+    label: t(PUBLISH_TAB_KEY[tab.labelKey] ?? 'tabs.unknown'),
+    icon: tab.icon,
+  }))
 
   return (
-    <PageContainer
-      padded={false}
-      className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3"
-    >
-      {PUBLISH_TABS.map((tab) => {
-        const Icon = tab.icon
-        return (
-          <Link
-            key={tab.href}
-            href={tab.href}
-            className="group flex items-center gap-3 rounded-xs border border-line-container bg-card p-4 transition-colors hover:bg-accent"
-          >
-            <Icon className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-            <span className="min-w-0 flex-1 text-body font-medium">
-              {t(PUBLISH_TAB_KEY[tab.labelKey] ?? 'tabs.unknown')}
-            </span>
-            <ChevronRight
-              className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
-              aria-hidden="true"
-            />
-          </Link>
-        )
-      })}
+    <PageContainer padded={false}>
+      <ModuleEntryGrid items={items} />
     </PageContainer>
   )
 }

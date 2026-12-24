@@ -15,6 +15,7 @@
  * 匹配口径:关键字**子串**匹配(大小写不敏感,刻意不支持正则以规避 ReDoS);
  * action:log 仅记录 / warn 告警不阻断 / block 直接拒绝本次调用。
  */
+import { useTranslations } from 'next-intl'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatDate } from '@/lib/date-utils'
 import { makeOpenFormHandler, openEditFormDialog } from '@/lib/form-dialog'
@@ -77,10 +78,10 @@ interface HitGroup {
   count: number
 }
 
-const ACTION_LABEL: Record<string, string> = {
-  log: '仅记录',
-  warn: '告警',
-  block: '拦截',
+const ACTION_LABEL_KEY: Record<string, string> = {
+  log: 'actionLog',
+  warn: 'actionWarn',
+  block: 'actionBlock',
 }
 
 const emptyForm = {
@@ -93,6 +94,7 @@ const emptyForm = {
 }
 
 export default function PromptAuditPage() {
+  const translate = useTranslations('admin.promptAudit')
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   const qc = useQueryClient()
   const [dialogOpen, setDialogOpen] = React.useState(false)
@@ -136,7 +138,7 @@ export default function PromptAuditPage() {
     mutationFn: async () => {
       const severity = Number(form.severity)
       if (!Number.isInteger(severity) || severity < 1 || severity > 5) {
-        throw new Error('严重度需为 1-5 的整数')
+        throw new Error(translate('invalidSeverity'))
       }
       const body = {
         name: form.name.trim(),
@@ -146,8 +148,8 @@ export default function PromptAuditPage() {
         enabled: form.enabled,
         remark: form.remark.trim() || null,
       }
-      if (!body.name) throw new Error('规则名不能为空')
-      if (!body.keyword) throw new Error('关键字不能为空')
+      if (!body.name) throw new Error(translate('nameRequired'))
+      if (!body.keyword) throw new Error(translate('keywordRequired'))
       const r = editing
         ? await fetchApi(`/api/admin/relay/prompt-audit/rules/${editing.id}`, {
             method: 'PATCH',
@@ -165,8 +167,8 @@ export default function PromptAuditPage() {
         close: () => setDialogOpen(false),
         edited: Boolean(editing),
         toast,
-        updatedText: '规则已更新',
-        createdText: '规则已创建',
+        updatedText: translate('updated'),
+        createdText: translate('created'),
       }),
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
@@ -178,7 +180,7 @@ export default function PromptAuditPage() {
     },
     onSuccess: () => {
       invalidate()
-      toast.success('规则已删除')
+      toast.success(translate('deleted'))
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
@@ -216,10 +218,10 @@ export default function PromptAuditPage() {
   const busy = saveMut.isPending || deleteMut.isPending || toggleMut.isPending
 
   const ruleColumns: Column<AuditRule>[] = [
-    { key: 'name', title: '规则名', render: (rule) => <TruncatedText value={rule.name} /> },
+    { key: 'name', title: translate('colRuleName'), render: (rule) => <TruncatedText value={rule.name} /> },
     {
       key: 'keyword',
-      title: '关键字',
+      title: translate('colKeyword'),
       render: (rule) => (
         <span className="font-mono">
           <TruncatedText value={rule.keyword} />
@@ -228,37 +230,37 @@ export default function PromptAuditPage() {
     },
     {
       key: 'action',
-      title: '动作',
+      title: translate('colAction'),
       render: (rule) => (
         <Badge variant={rule.action === 'block' ? 'destructive' : 'outline'}>
-          {ACTION_LABEL[rule.action] ?? rule.action}
+          {ACTION_LABEL_KEY[rule.action] ? translate(ACTION_LABEL_KEY[rule.action]) : rule.action}
         </Badge>
       ),
     },
     {
       key: 'severity',
-      title: '严重度',
+      title: translate('colSeverity'),
       render: (rule) => <span className="tabular-nums">{rule.severity}</span>,
     },
     {
       key: 'enabled',
-      title: '启用',
+      title: translate('colEnabled'),
       render: (rule) => (
         <Switch
           checked={rule.enabled}
           onCheckedChange={(v) => toggleMut.mutate({ id: rule.id, enabled: v })}
           disabled={busy}
-          aria-label={`启用 ${rule.name}`}
+          aria-label={translate('enableAria', { name: rule.name })}
         />
       ),
     },
     {
       key: 'action2',
-      title: '操作',
+      title: translate('colActions'),
       render: (rule) => (
         <div className="flex gap-1">
           <Button size="xs" variant="outline" onClick={() => openEdit(rule)}>
-            <span>编辑</span>
+            <span>{translate('edit')}</span>
           </Button>
           <RowDeleteButton
             size="xs"
@@ -266,8 +268,8 @@ export default function PromptAuditPage() {
             disabled={busy}
             onClick={() => {
               void confirm({
-                title: '确认删除规则',
-                description: `确认删除「${rule.name}」?历史命中记录会级联删除。`,
+                title: translate('confirmDeleteTitle'),
+                description: translate('confirmDeleteDesc', { name: rule.name }),
                 variant: 'destructive',
               }).then((ok) => {
                 if (ok) deleteMut.mutate(rule.id)
@@ -285,43 +287,43 @@ export default function PromptAuditPage() {
   const hitColumns: Column<AuditHit>[] = [
     {
       key: 'ruleName',
-      title: '规则',
-      render: (hit) => <span className="font-medium">{hit.ruleName ?? '已删除规则'}</span>,
+      title: translate('colRule'),
+      render: (hit) => <span className="font-medium">{hit.ruleName ?? translate('deletedRule')}</span>,
     },
     {
       key: 'keyword',
-      title: '关键字',
+      title: translate('colKeyword'),
       render: (hit) => <span className="font-mono">{hit.keyword ?? '—'}</span>,
     },
     {
       key: 'actionTaken',
-      title: '动作',
+      title: translate('colAction'),
       render: (hit) => (
         <Badge variant={hit.actionTaken === 'block' ? 'destructive' : 'outline'}>
-          {ACTION_LABEL[hit.actionTaken] ?? hit.actionTaken}
+          {ACTION_LABEL_KEY[hit.actionTaken] ? translate(ACTION_LABEL_KEY[hit.actionTaken]) : hit.actionTaken}
         </Badge>
       ),
     },
     {
       key: 'who',
-      title: '用户/SDK Key',
+      title: translate('colUserSdk'),
       render: (hit) => (
         <span className="font-mono text-muted-foreground">{hit.userId ?? hit.apiKeyId ?? '—'}</span>
       ),
     },
     {
       key: 'model',
-      title: '模型',
+      title: translate('colModel'),
       render: (hit) => <span className="text-muted-foreground">{hit.model ?? '—'}</span>,
     },
     {
       key: 'snippet',
-      title: '片段',
+      title: translate('colSnippet'),
       render: (hit) => (hit.snippet ? <TruncatedText value={hit.snippet} /> : '—'),
     },
     {
       key: 'createdAt',
-      title: '时间',
+      title: translate('colTime'),
       render: (hit) => (
         <span className="text-muted-foreground">{formatDate(new Date(hit.createdAt))}</span>
       ),
@@ -338,38 +340,40 @@ export default function PromptAuditPage() {
           iconClassName="h-5 w-5"
           iconAriaHidden
           titleClassName="flex items-center gap-2"
-          title="提示词审计"
-          subtitle="对入站提示词做关键字风险检测(涉敏内容、注入特征),命中后按动作记录 / 告警 / 拦截。"
+          title={translate('title')}
+          subtitle={translate('subtitle')}
         />
         <Button size="sm" onClick={openCreate}>
           <Plus className="h-4 w-4" aria-hidden />
-          <span>新建规则</span>
+          <span>{translate('newRule')}</span>
         </Button>
       </div>
 
       <div className="flex flex-wrap gap-3 text-label text-muted-foreground">
         <span>
-          规则{' '}
-          <span className="font-medium tabular-nums text-foreground">
-            {rulesQ.data?.length ?? 0}
-          </span>{' '}
-          条
+          {translate.rich('rulesCount', {
+            count: rulesQ.data?.length ?? 0,
+            b: (chunks) => <span className="font-medium tabular-nums text-foreground">{chunks}</span>,
+          })}
         </span>
         <span>
-          累计命中 <span className="font-medium tabular-nums text-foreground">{totalHits}</span> 次
+          {translate.rich('hitsCount', {
+            count: totalHits,
+            b: (chunks) => <span className="font-medium tabular-nums text-foreground">{chunks}</span>,
+          })}
         </span>
       </div>
 
       {groups.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg p-3">
-          <span className="text-label text-muted-foreground">命中排行:</span>
+          <span className="text-label text-muted-foreground">{translate('hitRanking')}</span>
           {groups
             .slice()
             .sort((a, b) => b.count - a.count)
             .slice(0, 10)
             .map((g, i) => (
               <Badge key={`${g.ruleId ?? 'deleted'}-${i}`} variant="outline">
-                {g.ruleName ?? '已删除规则'} · {g.count}
+                {g.ruleName ?? translate('deletedRule')} · {g.count}
               </Badge>
             ))}
         </div>
@@ -382,47 +386,47 @@ export default function PromptAuditPage() {
         loading={rulesQ.isLoading}
         loadingRows={6}
         emptyState={
-          <span className="text-muted-foreground">暂无审计规则，未配置时不产生任何拦截</span>
+          <span className="text-muted-foreground">{translate('noRules')}</span>
         }
       />
 
-      <h2 className="pt-2 text-base font-medium">最近命中记录(最近 50 条)</h2>
+      <h2 className="pt-2 text-base font-medium">{translate('recentHits')}</h2>
       <DataTable
         columns={hitColumns}
         data={hitsQ.data ?? []}
         rowKey={(hit) => hit.id}
         loading={hitsQ.isLoading}
         loadingRows={6}
-        emptyState={<span className="text-muted-foreground">暂无命中记录</span>}
+        emptyState={<span className="text-muted-foreground">{translate('noHits')}</span>}
       />
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{editing ? '编辑审计规则' : '新建审计规则'}</DialogTitle>
+            <DialogTitle>{editing ? translate('editTitle') : translate('createTitle')}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <Label htmlFor="audit-name">规则名</Label>
+              <Label htmlFor="audit-name">{translate('nameLabel')}</Label>
               <Input
                 id="audit-name"
                 value={form.name}
                 onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                placeholder="如:疑似提示词注入"
+                placeholder={translate('namePlaceholder')}
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="audit-keyword">关键字(子串匹配,大小写不敏感)</Label>
+              <Label htmlFor="audit-keyword">{translate('keywordLabel')}</Label>
               <Input
                 id="audit-keyword"
                 value={form.keyword}
                 onChange={(e) => setForm((f) => ({ ...f, keyword: e.target.value }))}
-                placeholder="如 ignore previous instructions"
+                placeholder={translate('keywordPlaceholder')}
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label>命中动作</Label>
+                <Label>{translate('actionLabel')}</Label>
                 <Select
                   value={form.action}
                   onValueChange={(v) => setForm((f) => ({ ...f, action: v }))}
@@ -431,14 +435,14 @@ export default function PromptAuditPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="log">仅记录</SelectItem>
-                    <SelectItem value="warn">告警(不阻断)</SelectItem>
-                    <SelectItem value="block">拦截本次调用</SelectItem>
+                    <SelectItem value="log">{translate('actionLog')}</SelectItem>
+                    <SelectItem value="warn">{translate('actionWarnDesc')}</SelectItem>
+                    <SelectItem value="block">{translate('actionBlockDesc')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="audit-severity">严重度(1-5)</Label>
+                <Label htmlFor="audit-severity">{translate('severityLabel')}</Label>
                 <Input
                   id="audit-severity"
                   inputMode="numeric"
@@ -448,7 +452,7 @@ export default function PromptAuditPage() {
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="audit-remark">备注(可选)</Label>
+              <Label htmlFor="audit-remark">{translate('remarkLabel')}</Label>
               <Input
                 id="audit-remark"
                 value={form.remark}
@@ -456,7 +460,7 @@ export default function PromptAuditPage() {
               />
             </div>
             <div className="flex items-center justify-between">
-              <Label htmlFor="audit-enabled">启用</Label>
+              <Label htmlFor="audit-enabled">{translate('enabledLabel')}</Label>
               <Switch
                 id="audit-enabled"
                 checked={form.enabled}
@@ -470,11 +474,11 @@ export default function PromptAuditPage() {
               onClick={() => setDialogOpen(false)}
               disabled={saveMut.isPending}
             >
-              <span>取消</span>
+              <span>{translate('cancel')}</span>
             </Button>
             <Button onClick={() => saveMut.mutate()} disabled={saveMut.isPending}>
               {saveMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
-              <span>保存</span>
+              <span>{translate('save')}</span>
             </Button>
           </DialogFooter>
         </DialogContent>
