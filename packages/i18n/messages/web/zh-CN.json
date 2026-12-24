@@ -10091,6 +10091,24 @@
       "dark": "暗色模式",
       "sample": "示例正文内容",
       "primary": "主按钮"
+    },
+    "themeForm": {
+      "basic": "基础信息",
+      "name": "主题名称 *",
+      "namePlaceholder": "例如:默认主题",
+      "description": "描述",
+      "descPlaceholder": "主题用途说明",
+      "baseColor": "基础色",
+      "accentColor": "强调色",
+      "bgColor": "背景色",
+      "textColor": "文字色",
+      "borderColor": "边框色",
+      "radius": "圆角 (px)",
+      "font": "字体",
+      "sampleTitle": "示例标题",
+      "sampleBody": "这是一段示例正文,展示当前主题的视觉效果。",
+      "primary": "主按钮",
+      "secondary": "次按钮"
     }
   },
   "connectors": {

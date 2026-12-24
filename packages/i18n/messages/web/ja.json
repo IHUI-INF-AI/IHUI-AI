@@ -10121,6 +10121,24 @@
       "dark": "ダークモード",
       "sample": "サンプル本文",
       "primary": "プライマリボタン"
+    },
+    "themeForm": {
+      "basic": "基本情報",
+      "name": "テーマ名 *",
+      "namePlaceholder": "例：デフォルトテーマ",
+      "description": "説明",
+      "descPlaceholder": "テーマの用途",
+      "baseColor": "ベースカラー",
+      "accentColor": "アクセントカラー",
+      "bgColor": "背景色",
+      "textColor": "文字色",
+      "borderColor": "枠線色",
+      "radius": "角丸 (px)",
+      "font": "フォント",
+      "sampleTitle": "サンプル見出し",
+      "sampleBody": "現在のテーマの見た目を示すサンプル本文です。",
+      "primary": "プライマリボタン",
+      "secondary": "セカンダリボタン"
     }
   },
   "connectors": {

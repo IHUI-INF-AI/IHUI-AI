@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import {
   Card,
   CardContent,
@@ -63,58 +64,59 @@ export function ThemeEditorForm({
   variant: 'create' | 'edit'
   actions: React.ReactNode
 }) {
+  const t = useTranslations('admin.themeForm')
   const isCreate = variant === 'create'
   return (
     <form onSubmit={onSubmit} className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-2">
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">基础信息</CardTitle>
+          <CardTitle className="text-base">{t('basic')}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="space-y-1.5">
-            <Label className="text-label">主题名称 *</Label>
+            <Label className="text-label">{t('name')}</Label>
             <Input
               value={form.name}
               onChange={(e) => setField('name', e.target.value)}
-              placeholder={isCreate ? '例如:默认主题' : undefined}
+              placeholder={isCreate ? t('namePlaceholder') : undefined}
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-label">描述</Label>
+            <Label className="text-label">{t('description')}</Label>
             <Input
               value={form.description}
               onChange={(e) => setField('description', e.target.value)}
-              placeholder={isCreate ? '主题用途说明' : undefined}
+              placeholder={isCreate ? t('descPlaceholder') : undefined}
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <ColorField
-              label="基础色"
+              label={t('baseColor')}
               value={form.baseColor}
               onChange={(v) => setField('baseColor', v)}
             />
             <ColorField
-              label="强调色"
+              label={t('accentColor')}
               value={form.accentColor}
               onChange={(v) => setField('accentColor', v)}
             />
             <ColorField
-              label="背景色"
+              label={t('bgColor')}
               value={form.bgColor}
               onChange={(v) => setField('bgColor', v)}
             />
             <ColorField
-              label="文字色"
+              label={t('textColor')}
               value={form.textColor}
               onChange={(v) => setField('textColor', v)}
             />
             <ColorField
-              label="边框色"
+              label={t('borderColor')}
               value={form.borderColor}
               onChange={(v) => setField('borderColor', v)}
             />
             <div className="space-y-1.5">
-              <Label className="text-label">圆角 (px)</Label>
+              <Label className="text-label">{t('radius')}</Label>
               <Input
                 type="number"
                 value={form.radius}
@@ -124,7 +126,7 @@ export function ThemeEditorForm({
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label className="text-label">字体</Label>
+            <Label className="text-label">{t('font')}</Label>
             <NativeSelect
               value={form.font}
               onChange={(e) => setField('font', e.target.value)}
@@ -156,21 +158,21 @@ export function ThemeEditorForm({
               fontFamily: form.font,
             }}
           >
-            <p className="section-title">示例标题</p>
-            <p className="text-body opacity-80">这是一段示例正文,展示当前主题的视觉效果。</p>
+            <p className="section-title">{t('sampleTitle')}</p>
+            <p className="text-body opacity-80">{t('sampleBody')}</p>
             {isCreate ? (
               <div className="flex gap-2">
                 <span
                   className="rounded-md px-3 py-1 text-label font-medium"
                   style={{ backgroundColor: form.accentColor, color: '#fff' }}
                 >
-                  主按钮
+                  {t('primary')}
                 </span>
                 <span
                   className="rounded-md px-3 py-1 text-label font-medium"
                   style={{ borderColor: form.borderColor, borderWidth: 1, color: form.textColor }}
                 >
-                  次按钮
+                  {t('secondary')}
                 </span>
               </div>
             ) : (
@@ -178,18 +180,18 @@ export function ThemeEditorForm({
                 className="inline-block rounded-md px-3 py-1 text-label font-medium"
                 style={{ backgroundColor: form.accentColor, color: '#fff' }}
               >
-                主按钮
+                {t('primary')}
               </span>
             )}
             {isCreate ? (
               <div className="flex items-center gap-2">
                 <span className="h-4 w-4 rounded" style={{ backgroundColor: form.baseColor }} />
-                <span className="text-label">基础色</span>
+                <span className="text-label">{t('baseColor')}</span>
                 <span
                   className="ml-2 h-4 w-4 rounded"
                   style={{ backgroundColor: form.accentColor }}
                 />
-                <span className="text-label">强调色</span>
+                <span className="text-label">{t('accentColor')}</span>
               </div>
             ) : null}
           </div>
