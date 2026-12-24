@@ -114,6 +114,11 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
     expect(ARTIFACT_SHELL_JS).toContain('request-decide')
     expect(ARTIFACT_SHELL_JS).toContain('Approve')
     expect(ARTIFACT_SHELL_JS).toContain('Deny')
+    expect(ARTIFACT_SHELL_JS).toContain('People with access')
+    expect(ARTIFACT_SHELL_JS).toContain('No one has direct access yet.')
+    expect(ARTIFACT_SHELL_JS).toContain('acl-update')
+    expect(ARTIFACT_SHELL_JS).toContain('Access role updated')
+    expect(ARTIFACT_SHELL_JS).toContain('Access removed')
     expect(ARTIFACT_SHELL_JS).toContain('openDiffDrawer')
     expect(ARTIFACT_SHELL_JS).toContain('openDBBrowser')
     expect(ARTIFACT_SHELL_JS).toContain('Compare versions')
@@ -602,6 +607,59 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
         decision: 'maybe',
       })
       expect(badDecision.status).toBe(400)
+      const pageAcl = await postJson(base, { t: pageToken, op: 'acl' })
+      expect(pageAcl.status).toBe(403)
+      const aclAfterApprove = await postJson(base, { t: shellToken, op: 'acl' })
+      expect(aclAfterApprove.status).toBe(200)
+      expect(aclAfterApprove.json.acl).toHaveLength(1)
+      expect((aclAfterApprove.json.acl as Array<Record<string, unknown>>)[0]).toMatchObject({
+        subject: 'guest_0123456789abcdef',
+        role: 'comment',
+      })
+      const aclRoleUpdated = await postJson(base, {
+        t: shellToken,
+        op: 'acl-update',
+        subject: 'guest_0123456789abcdef',
+        role: 'edit',
+      })
+      expect(aclRoleUpdated.status).toBe(200)
+      expect((aclRoleUpdated.json.acl as Array<Record<string, unknown>>)[0]).toMatchObject({
+        subject: 'guest_0123456789abcdef',
+        role: 'edit',
+      })
+      const aclRoleMissing = await postJson(base, {
+        t: shellToken,
+        op: 'acl-update',
+        subject: 'guest_0123456789abcdef',
+      })
+      expect(aclRoleMissing.status).toBe(400)
+      const aclRemoved = await postJson(base, {
+        t: shellToken,
+        op: 'acl-update',
+        subject: 'guest_0123456789abcdef',
+        remove: true,
+      })
+      expect(aclRemoved.status).toBe(200)
+      expect(aclRemoved.json.acl).toEqual([])
+      const aclEmailAdded = await postJson(base, {
+        t: shellToken,
+        op: 'acl-update',
+        subject: 'guest@example.com',
+        role: 'view',
+      })
+      expect(aclEmailAdded.status).toBe(200)
+      expect((aclEmailAdded.json.acl as Array<Record<string, unknown>>)[0]).toMatchObject({
+        subject: 'guest@example.com',
+        role: 'view',
+      })
+      const aclEmailRemoved = await postJson(base, {
+        t: shellToken,
+        op: 'acl-update',
+        subject: 'guest@example.com',
+        remove: true,
+      })
+      expect(aclEmailRemoved.status).toBe(200)
+      expect(aclEmailRemoved.json.acl).toEqual([])
     } finally {
       await app.close()
     }
