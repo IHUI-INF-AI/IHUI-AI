@@ -20,6 +20,7 @@ import {
   type StyleProp,
   type TextStyle,
 } from 'react-native'
+import { useLaunchRevealed } from '../context/LaunchRevealContext'
 
 const ENTER_MS = 800
 const ROLL_MS = 600
@@ -137,6 +138,8 @@ export default function RollingBalanceText({
   formatRef.current = format
   const formatCountRef = useRef(formatCount)
   formatCountRef.current = formatCount
+  // 冷启动时本卡在品牌启动屏下预热,等启动屏完全退场后再播 0→余额入场滚动
+  const launchRevealed = useLaunchRevealed()
 
   const [reduceMotion, setReduceMotion] = useState(false)
   const [displayText, setDisplayText] = useState(() => {
@@ -267,6 +270,11 @@ export default function RollingBalanceText({
       setRoll(null)
       setDisplayText(fmt(value))
       if (!reduceMotion) settledValueRef.current = value
+    } else if (!launchRevealed) {
+      // 启动屏尚在遮挡:先停在 0 起跑线且不记 settled,等退场后释放入场滚动
+      clearPending()
+      setRoll(null)
+      setDisplayText(fmtCount(0, value))
     } else {
       const settled = settledValueRef.current
       if (settled === undefined) {
@@ -290,7 +298,7 @@ export default function RollingBalanceText({
       cancelled = true
       clearPending()
     }
-  }, [value, reduceMotion, rollProgress, tint])
+  }, [value, reduceMotion, launchRevealed, rollProgress, tint])
 
   if (roll) {
     return (

@@ -92,7 +92,8 @@ desktop_computer 安全内核
 
 `desktop_hud_window.rs` + 本地静态页面 `shell/desktop-hud.html` / `desktop-hud.js` 提供 Skydive 类顶部悬浮胶囊:
 
-- **窗口形态**:448×72 逻辑像素,目标显示器顶部水平居中;置顶、不进任务栏、不抢焦点(复用 `browser_pip_window` 的 `apply_pip_window_styles` / `show_pip_window_without_activating`);Windows 下用 `WDA_EXCLUDEFROMCAPTURE` 从截屏/录屏排除,避免模型截到协作条;独立 WebView2 profile `desktop-hud-profile` 避免与主窗/画中画抢默认用户数据目录。
+- **窗口形态**:540×72 逻辑像素(页面内宽 524),默认目标显示器顶部水平居中;置顶、不进任务栏、不抢焦点(复用 `browser_pip_window` 的 `apply_pip_window_styles` / `show_pip_window_without_activating`);Windows 下用 `WDA_EXCLUDEFROMCAPTURE` 从截屏/录屏排除,避免模型截到协作条;独立 WebView2 profile `desktop-hud-profile` 避免与主窗/画中画抢默认用户数据目录。
+- **贴角记忆**:用户把 HUD 拖到左侧或右侧后,收起时由 `remember_hud_corner` 按窗口中心与当前显示器中心比较归类为 `left / right / center`(居中 10% 死区避免小抖动粘角),只改变时写入 `skydive-settings.json` 的 `hud_corner`;下次唤起 `place_window_on_monitor` 按记忆贴顶部左/右上角并保留 14px 边距,窄屏与负坐标副屏自动收进屏内;默认仍居中。
 - **状态与动作**:支持 `listening / thinking / speaking / working / awaiting / takeover / stopped / error / idle` 九态、7 根音量声纹、模式标签;`awaiting` 与本机 `MessageBoxW` 安全确认框同生命周期(`status_json().awaiting`);按钮提供恢复、急停、收起、查看操作记录。急停直连 `desktop_computer::stop()`,恢复调用 `desktop_computer::resume()`,查看操作记录会还原并聚焦主窗口、发出 `desktop-ai-timeline-open` 事件打开现有 `DockAiTimelineModal`;语音已结束且电脑未在操作时恢复后自动收起。
 - **自动收起**:语音结束当下若电脑仍在操作活跃窗口内,先保留 HUD;`desktop_hud_window` 的后台半秒巡检在活跃窗口结束且没有急停/接管/等待确认时自动隐藏,不会把一条静止的「待命」胶囊长期留在桌面上。手动点「收起」或从托盘/按钮「显示」后不触发自动隐藏,下一次语音活跃态照常自动弹出。**非语音入口**(文本对话等)触发电脑操作时也会经 `notify_computer_activity` 自动弹出 HUD,不抢焦点,并同样在操作活跃窗口结束后自动收起。
 - **实时字幕**:`desktop_hud_voice_update` 可选 `caption` 字段携带当前一句(聆听/思考时是用户说的,回答时是 AI 正在答的),Rust 侧折叠空白并截断 120 字,空闲/关闭时清空;HUD 在状态副标题里以「你说：… / 我说：…」单行省略展示,不改变胶囊尺寸。
@@ -126,11 +127,12 @@ desktop_computer 安全内核
 
 - **窗口形态**:全虚拟屏幕覆盖的透明置顶窗口 `desktop-annotation-overlay`(用 `GetSystemMetrics` 的 `SM_XVIRTUALSCREEN/SM_YVIRTUALSCREEN/SM_CXVIRTUALSCREEN/SM_CYVIRTUALSCREEN` 覆盖多显示器),鼠标穿透、不抢焦点、不进任务栏;复用 `exclude_from_capture` 从截屏排除,不会污染模型下一帧截图;独立 WebView2 profile `desktop-annotation-overlay-profile`。
 - **标注类型**:`box` 画框、`spotlight` 高亮圈、`arrow` 箭头(含箭头头部)、`label` 文字标注;文案最多 60 字。默认 `persist=false` 显示 2600ms(800–8000ms)后自动消失,新临时标注覆盖旧临时标注;传 `persist=true` 时常驻保留(最多 12 条,可叠加),直到用户说「清除标注」或调用 `overlay_clear`;保持旧点击穿透、独立 profile 与截屏排除不变。
+- **自定义配色**:`overlay_annotate` 可选 `accentColor`(框线/聚光边框/箭头/圆点强调色)、`textColor`(标注文字色)、`backgroundColor`(标注文字背景色),只接受 `#RGB` / `#RRGGBB`(Rust 侧拒绝 `red`、`#12`、`url(x)` 等任意 CSS 字符串后再透传给标注页);不传时保持原有蓝/琥珀默认配色,`desktop-annotation.js` 在框、聚光、箭头、圆点与文字标签上统一应用。
 - **清除入口**:模型可经 `desktop_act` / `overlay_clear` 清除全部屏幕标注;用户可对桌面协作条说「清除标注 / 清除屏幕标注 / 清空标注 / clear annotations」,走本地快捷口令零模型延迟并写入 HUD 与操作时间线;清除不受急停/接管阻断(只清覆盖层,不动键鼠与 AI 会话)。
 - **坐标换算**:工具参数与模型截图使用同一套真实屏幕物理像素;标注页按窗口原点 `originX/originY` 与缩放 `scale` 换算到自身 CSS 坐标,单显示器与同缩放多显示器一致。
 - **入口**:由 `desktop_computer::execute_session_action("overlay_annotate", params)` 调用;急停或用户接管状态下拒绝(`USER_TAKEOVER`);不改键鼠状态,guide(只指不点)模式也允许;动作摘要写入 HUD(`在屏幕上画框标出目标：…`),成功/失败写入现有 AI 操作时间线。
 - **零 IPC 面**:不新增 Tauri 命令/权限,网页与模型只能经 agent-control → MCP `overlay_annotate` 触发。
-- **取证**:`file:///C:/IHUI-AI/apps/desktop/src-tauri/shell/desktop-annotation.html?preview=box|spotlight|arrow|label` 可本地预览。
+- **取证**:`file:///C:/IHUI-AI/apps/desktop/src-tauri/shell/desktop-annotation.html?preview=box|spotlight|arrow|label|custom` 可本地预览(`custom` 展示自定义橙色框与深色文字标签)。
 
 ### 7.4 桌面协作条六个 MCP 工具(大总管入口)
 
@@ -647,8 +649,6 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **验证**:Rust 5 个桌面模块单测合计 103 项通过(另 2 项真实桌面端到端验收默认忽略)——`desktop_quick_commands` 37(新增 `parses_window_edge_anchor_aliases` 并扩充 `parses_window_center_or_monitor_with_size_aliases`)、`desktop_computer` 48(新增 `窗口贴边对齐参数校验与几何计算`)、`desktop_hud_window` 10、`desktop_privacy` 4、`desktop_uia` 4;AI 服务观察/小计划/快判测试 28 项通过(新增 `test_desktop_act_routes_window_anchor_schema`);动作契约守门 20 项(动作清单 10 个)、桌面通道注册表 34/34、HUD 统计脚本 `node --check` 通过。
 - **真实桌面端到端验收**:在 `窗口居中与相对移动真实窗口端到端验收` 末尾追加本地口令「把窗口对齐到屏幕右边」与「把窗口对齐到屏幕右下角」;贴右回执为 `{"anchor":"right","height":520,"width":760,"windowAction":"move_window","x":960,"y":76}`,贴右下角回执为 `{"anchor":"bottom-right","height":520,"width":760,"windowAction":"move_window","x":960,"y":152}`;结束回读真实窗口矩形 `(960, 152, 760, 520)` 与回执一致;手动运行 1 passed(约 0.57 秒)。
 
-## 9. 验证
-
 ### 8.52 官方 Skydive 对齐第一批:操作速度、静音、清除标注、HUD 全局快捷键(平台独占:Windows 桌面端)
 
 按官方 OpenAI Skydive 帮助文档逐项对照(完整对照与剩余差距见 `docs/architecture/skydive-official-parity.md`),本批原地补齐四项已有界面的缺口,不引入 Electron、不整包 fork、不新增桌面动作契约(网页十动作不变),统一复用现有 HUD、语音流与标注层:
@@ -659,7 +659,16 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **HUD 全局快捷键**:启动时注册系统级 `Ctrl+Alt+H` 切换 HUD 显隐(`IHUI_DESKTOP_HUD_SHORTCUT` 可覆盖,注册失败只记日志不阻断启动);隐藏复用现有 `mark_dismissed`,再次显示清 dismissed 并 `ensure_hud_window`,与 X 最小化、双击 Esc 急停共存。
 - **HUD 宽度**:随静音按钮与速度徽章,窗口宽 492→540、页面内宽 476→524,保持顶部居中与拖拽/贴角不变。
 - **验证**:Rust 7 个模块单测 109 项通过(另 2 项真实窗口端到端验收默认忽略)——`desktop_skydive_settings` 2、`desktop_quick_commands` 37、`desktop_computer` 48、`desktop_hud_window` 10、`desktop_annotation_overlay` 4、`desktop_privacy` 4、`desktop_uia` 4;真实窗口 E2E 1 项通过(含贴右/贴右下回读);Web 实时语音 hook 测试 12 项通过(新增静音切换不关闭连接断言);AI 服务四文件测试 35 项通过(含新增 `test_desktop_act_routes_overlay_clear_and_persist_schema`);HUD/标注/统计脚本 `node --check`、动作契约守门 20 项(动作 10 个)、桌面通道注册表 34/34 通过。
-- **已知边界(未自称与官方逐项一致)**:连续视频流式看屏、边说边执行、自由绘图与悬停单独删/自定义标注配色、模型速度档、用量阈值提示、独立鼠标速度、自定义指令接入 prompt 仍未实现;详见官方对照文档。
+- **已知边界(未自称与官方逐项一致)**:连续视频流式看屏、边说边执行、自由绘图与悬停单独删、模型速度档、用量阈值提示、独立鼠标速度、自定义指令接入 prompt 仍未实现;详见官方对照文档。
+
+### 8.53 官方 Skydive 对齐第二批:HUD 贴角记忆、标注自定义配色(平台独占:Windows 桌面端)
+
+沿官方对照表第二、三、九项继续原地补齐,不新增 Tauri 命令/能力、不改网页十动作契约:
+
+- **HUD 贴角记忆**:`desktop_skydive_settings.rs` 的 `SkydiveSettings` 新增 `hud_corner`(`center/left/right`,默认 `center`,兼容旧配置缺字段);`desktop_hud_window.rs` 抽出纯函数 `classify_hud_corner` 与 `hud_position_for_corner`,收起前 `remember_hud_corner` 按窗口中心相对当前显示器中心归类(10% 死区),只在角落变化时落盘;下次唤起复用 `place_window_on_monitor` 按 `hud_corner` 贴顶左/右并留 14px 边距,窄屏/负坐标副屏钳制在屏内。`desktop_skydive_settings` 新增 3 项单测(旧配置回落居中、三种角落解析、持久化),`desktop_hud_window` 新增 3 项单测(左右角坐标、窄屏钳制、位置归类)。
+- **标注自定义配色**:`desktop_annotation_overlay.rs` 为 `AnnotationSpec` 增加 `accent_color / text_color / background_color`,统一 `color_param` 值校验,只放行 `#RGB` / `#RRGGBB` 并转小写;`payload`/回执透传三色;`desktop-annotation.js` 增加 `hexRgb/rgbaOf/colorOf`,在框、聚光、箭头(线+箭头与光晕)、圆点、文字标签(背景/字色/描边)上应用,预览新增 `?preview=custom`。MCP `overlay_annotate` schema 增加三色属性(`pattern` 与 Rust 校验一致),同时去掉 `desktop_act` 枚举里重复的 `overlay_clear`。不触碰标注层点击穿透、截屏排除与零 IPC 边界。
+- **验证(2026-12-24 现读)**:Rust 7 个桌面模块单测 **115 passed, 2 ignored**——`desktop_skydive_settings` 5、`desktop_annotation_overlay` 5、`desktop_hud_window` 13、`desktop_quick_commands` 37、`desktop_computer` 48、`desktop_privacy` 4、`desktop_uia` 4;AI 服务四文件测试 **35 passed**;`node --check` 标注脚本通过;动作契约守门 20 项(动作 10 个)、桌面通道注册表 34/34 通过;内置浏览器真实打开 `desktop-annotation.html?preview=custom` 读取计算样式确认橙色框与深色文字标签生效并截图验收。
+- **复用说明**:未新建第二套设置或标注通道,全部扩展现有 `desktop_skydive_settings` 持久化、`desktop_hud_window` 定位/收起路径、`desktop_annotation_overlay` 参数校验与 `desktop-annotation.js` 渲染层;未新增 Tauri 命令、能力权限或桌面动作。
 
 ## 9. 验证
 

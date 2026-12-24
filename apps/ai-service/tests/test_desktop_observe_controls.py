@@ -759,4 +759,8 @@ def test_desktop_act_routes_overlay_clear_and_persist_schema(monkeypatch) -> Non
     overlay = next(t for t in mcp_server._TOOLS if t.name == "overlay_annotate")
     persist = overlay.input_schema["properties"]["persist"]
     assert persist["type"] == "boolean"
+    for color_key in ("accentColor", "textColor", "backgroundColor"):
+        color_prop = overlay.input_schema["properties"][color_key]
+        assert color_prop["type"] == "string"
+        assert color_prop["pattern"] == "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
     assert "overlay_clear" in persist["description"]

@@ -113,7 +113,10 @@ export const mediaVendorRoutes: FastifyPluginAsync = async (server) => {
         method: 'POST',
         body: JSON.stringify(body),
       })
-      if (data === null) return
+      if (data === null) {
+        await releaseMediaPointsHold(request)
+        return
+      }
       const task = createTask(request.userId!, 'suno', 'music', data)
       recordUsage(request.userId!, 'suno')
       await chargeMediaPoints(request, model, 'audio', 1, task.taskId)
@@ -188,7 +191,10 @@ export const mediaVendorRoutes: FastifyPluginAsync = async (server) => {
         method: 'POST',
         body: JSON.stringify(body),
       })
-      if (data === null) return
+      if (data === null) {
+        await releaseMediaPointsHold(request)
+        return
+      }
       recordUsage(request.userId!, 'suno')
       return reply.send(success(data))
     },
@@ -239,7 +245,10 @@ export const mediaVendorRoutes: FastifyPluginAsync = async (server) => {
         reply,
         { method: 'POST', body: JSON.stringify(body) },
       )
-      if (data === null) return
+      if (data === null) {
+        await releaseMediaPointsHold(request)
+        return
+      }
       const task = createTask(request.userId!, 'sora2', 'video', data)
       recordUsage(request.userId!, 'sora2')
       await chargeMediaPoints(request, model, 'video', billingUnits, task.taskId)
@@ -379,7 +388,10 @@ export const mediaVendorRoutes: FastifyPluginAsync = async (server) => {
           { method: 'POST', body: JSON.stringify(payload) },
           channel.key,
         )
-        if (data === null) return
+        if (data === null) {
+        await releaseMediaPointsHold(request)
+        return
+      }
         const task = createTask(request.userId!, 'agnes', 'video', data)
         recordUsage(request.userId!, 'agnes')
         // 任务已在上游创建成功(失败分支在上方已 return)才扣分,referenceId=任务 id ⇒ 幂等。
