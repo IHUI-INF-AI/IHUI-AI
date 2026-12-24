@@ -3456,3 +3456,13 @@
 - **验证读数**：`relay-magpie-artifacts-share-comments.test.ts` **7/7** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `sharedPageRuntimeConfig`、`injectArtifactRuntime`、分享评论 `list/create/reply` 路由与 `commentToken` 鉴权，不新增评论存储、不新增评论接口；面板脚本仅做该运行时 API 的前端呈现。
 - **边界说明**：访客面板当前只展示纯文本评论线程，不提供选中文本定位/引用、编辑、删除、解决/重开与 SSE 推送，轮询间隔固定 5 秒；未做真实浏览器/真机截图验收；生产独立服务器尚未部署本批。
+
+### 第 476 批（2026-12-24）：访客评论面板支持选中文本锚点与引用
+
+- **缺口与目标**：第 475 批的评论面板只能发无锚点的通用评论，访客无法把评论定位到页面上的具体文字或元素；分享评论后端已支持 `anchor`（元素路径 + 归一化坐标）、`label`、`quote`，但面板没有使用。
+- **实现**：
+  - `services/relay-magpie-artifacts-share-live.ts`：在 `injectShareCommentsWidget` 中补充 `pathOf`（优先元素 id，否则按标签与 `nth-of-type` 生成元素路径）与 `selectionInfo`（读取当前选区文本、公共祖先元素、选区中心在元素内的归一化坐标、无障碍名称/标签作为 label）；点击悬浮按钮时在 `mousedown` 捕获选区避免点击清空，打开面板后在输入框上方显示引用预览；提交 `create` 时携带 `anchor/label/quote`，成功后清空引用与预览。
+  - `tests/relay-magpie-artifacts-share-comments.test.ts`：第 7 个用例补充断言注入脚本包含 `selectionInfo`、引用预览样式与 `anchor/quote` 提交字段，仍校验脚本可解析。
+- **验证读数**：`relay-magpie-artifacts-share-comments.test.ts` **7/7** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用分享评论后端既有的 `spotOf` 锚点校验、`anchor/label/quote` 存储与线程视图返回，不新增评论字段或接口；面板只补选区和提交数据拼装。
+- **边界说明**：面板只记录锚点并展示引用，不在页面上绘制定位图钉、点击线程回滚到对应元素，也不支持区域框选；锚点元素路径对无稳定 id 的页面依赖 DOM 层级，页面改版后可能漂移；未做真实浏览器/真机截图验收。
