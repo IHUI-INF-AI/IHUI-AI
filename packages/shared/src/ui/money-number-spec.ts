@@ -76,6 +76,11 @@ export function moneyNumberFormatYuan(value: number | undefined): string {
   return formatPrice(Math.round(value * 100))
 }
 
+/** 元值滚动中格式化（两位小数、不带货币符号）。 */
+export function moneyNumberFormatYuanCount(value: number): string {
+  return formatPrice(Math.round(value * 100))
+}
+
 /** 分 → 人民币文本（带 ¥，两位小数）；统一给 RN/Web 的 MoneyNumberText 当 format。 */
 export function moneyNumberFormatMoney(
   cents: number | undefined,
