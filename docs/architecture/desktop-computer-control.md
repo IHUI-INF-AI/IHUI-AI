@@ -831,6 +831,17 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **验证(2026-12-24 现读)**:`node --check apps/desktop/src-tauri/shell/desktop-hud.js` 退出码 0;内置浏览器真实打开本地静态服务托管的 `desktop-hud.html?preview=paused`——先向临时输入框派发回车,页面仍保持「已急停」(不会误恢复);清除焦点后在文档主体按回车,AX 状态从「已急停 / 电脑控制已停 · 按回车恢复」变为「我在听 / 你说：继续刚才的任务」,恢复按钮消失并出现「立即急停」;截图为 `hud-paused-before.png` / `hud-paused-after.png`。该预览为静态页面模拟态,未做真实 Tauri HUD 窗口聚焦与真实急停/接管状态的端到端验收。
 - **复用说明**:复用既有 `desktop_hud_action("resume")`、`fireAction`、`currentPhase` 状态机与 HUD 暂停/接管提示布局,新增的只是文档级回车监听、两条提示文案与 `?preview=paused` 预览态;未新增 Tauri 命令/权限、配置字段、快捷键注册或第二套恢复逻辑。平台独占:Windows 桌面端 HUD。
 
+### 8.69 官方 Skydive 对齐第十八批:多屏看屏默认跟随前台窗口所在屏幕(平台独占:Windows 桌面端)
+
+官方帮助未展开多屏选屏细节;本批按“用户正在看的屏幕就是前台窗口所在那块”补齐多屏连续性,让未指定 `displayIndex` 的截屏不再固定抓主屏。显式指定 `displayIndex` 的调用保持原语义,`move_window` 等窗口操作仍走 `select_display(None)` 的主屏语义,不互相影响:
+
+- **原生截屏选屏**:`apps/desktop/src-tauri/src/desktop_computer.rs` 新增 `foreground_window_rect`(复用既有 `external_foreground_hwnd` 与已导入的 `GetWindowRect`/`IsIconic`;HUD/设置窗在前台时沿用最近一次外部前台窗口,最小化或拿不到宽高时返回 `None`)、`monitor_index_containing_window`(从既有 `monitor_index_for_window` 抽出,窗口中心未落在任何显示器时返回 `None`,后者继续回落主屏/第一台)与 `select_screenshot_display`:显式 `displayIndex` 按序号,不填时优先取前台窗口中心所在显示器,没有前台窗口或窗口离屏时回落主屏。`capture_screenshot_value` 改用该函数,仍把实际选中的 `display.index` 传给 `capture_frame(Some(...))`。
+- **回执与变化帧**:截屏回执新增 `displaySelection` 字段(`foreground` / `explicit` / `primary`),`display`/`displayIndex` 仍是实际截中的那台;变化帧缓存键 `screenshot_frame_key` 改为带实际选中的显示器序号,避免多屏自动跟随切换显示器时 `changedOnly` 误用上一块屏的帧签名;时间线默认目标摘要由“主屏”改为“前台窗口屏幕”。
+- **本地回退与协议**:`apps/ai-service/app/services/local_computer.py` 新增 `_foreground_window_rect`(Win32 `GetForegroundWindow`/`GetWindowRect`/`IsIconic`)与 `_select_local_monitor`(mss 第 0 项是全部屏幕并集,真实显示器从第 1 项开始;不填 `displayIndex` 时按窗口中心匹配显示器,否则回落序号 0,显式越界仍报 `BAD_PARAMS`),截屏回执同步带 `displaySelection`。`desktop_observe`、`computer_screenshot_screen`、`desktop_act` 单步与 `steps` 的 `displayIndex` 描述以及 `desktop_fast_plan.py` 快判提示同步改为“不填自动跟随前台窗口所在屏幕,找不到或离屏看主屏”,并去掉 `computer_screenshot_screen` 的 `default: 0`。
+- **设置页说明**:`apps/desktop/src-tauri/shell/desktop-settings.html` 在“协作条位置”与“自定义长期指令”之间新增“看屏范围”信息卡,说明不指定屏幕时自动跟随前台窗口所在屏幕、找不到或离屏回落主屏、需要看另一块屏时在指令里指定第几块屏幕;不改任何设置字段或保存逻辑。
+- **验证(2026-12-24 现读)**:隔离目录用 MSVC 2022 BuildTools 执行 `cargo test --lib desktop_computer::tests --no-run` **编译通过**(含新增用例“截屏默认跟随前台窗口所在显示器_显式序号与离屏回落主屏”及更新后的时间线断言);`rustfmt --edition 2021 --emit stdout` 解析退出码 0;本机测试可执行文件启动仍报 `0xc0000139 STATUS_ENTRYPOINT_NOT_FOUND`(系统 DLL 入口点环境问题,非用例断言失败),不写成 Rust 单测 passed。隔离目录运行 `pytest --noconftest -o addopts="" -q tests/test_local_computer_display_follow.py tests/test_desktop_observe_controls.py tests/test_desktop_fast_plan.py tests/test_desktop_session_tools.py` → **33 passed**(其中本批新增 3 条);`py_compile` 通过;`tests/test_local_computer.py` 3 条旧用例因当前 HEAD 已无 `mcp_server._computer_local_fallback` 而失败(基线既有,与本次改动无关)。内置浏览器真实打开本地静态服务托管的 `desktop-settings.html?preview=1`,AX 核对“看屏范围”标题、副标题与说明文案,截图 `desktop-settings-display-follow.png`;静态预览只验证页面布局与文案,未做真实多显示器硬件上的 Tauri 截屏端到端验收。
+- **复用说明**:复用既有 `external_foreground_hwnd`、`GetWindowRect`/`IsIconic`、`select_display`、`monitor_index_for_window`、`screenshot_meta`/`attach_meta`、变化帧缓存、时间线摘要与 `local_computer` 的 mss 回退;本轮新增仅为同一模块内的 `foreground_window_rect`/`monitor_index_containing_window`/`select_screenshot_display`/`screenshot_frame_key`、Python `_foreground_window_rect`/`_select_local_monitor`、接口描述与设置页信息卡,未新增 Tauri 命令/权限、工具名、配置字段或第二套截屏通道。平台独占:Windows 桌面端 Tauri 与本地 Python 回退;Web/RN 仅共享 MCP 描述变化。
+
 ## 9. 验证
 
 ```powershell
