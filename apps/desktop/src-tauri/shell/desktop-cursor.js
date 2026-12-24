@@ -14,10 +14,12 @@
   var labels = {
     click: 'AI 正在点击',
     scroll: 'AI 正在滚动',
-    move: 'AI 正在定位'
+    move: 'AI 正在定位',
+    drag: 'AI 正在拖动',
+    type: 'AI 正在输入'
   };
   function normalized(kind) {
-    return ['click', 'scroll', 'move'].indexOf(kind) >= 0 ? kind : 'click';
+    return ['click', 'scroll', 'move', 'drag', 'type'].indexOf(kind) >= 0 ? kind : 'click';
   }
   function play(kind, seq) {
     if (seq && seq < lastSeq) return;

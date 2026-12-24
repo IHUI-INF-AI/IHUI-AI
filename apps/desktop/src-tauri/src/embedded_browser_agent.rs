@@ -1226,7 +1226,10 @@ fn scroll_script(direction: &str, amount: i64, selector: Option<&str>) -> String
     else if (dir === 'up') {{ if (target) target.scrollTop -= amount; else window.scrollBy(0, -amount); }}
     else if (dir === 'right') {{ if (target) target.scrollLeft += amount; else window.scrollBy(amount, 0); }}
     else {{ if (target) target.scrollLeft -= amount; else window.scrollBy(-amount, 0); }}
-    return {{ok:true,scrollY:(target?target.scrollTop:window.scrollY),scrollX:(target?target.scrollLeft:window.scrollX)}};
+    var rect = target ? target.getBoundingClientRect() : null;
+    var cx = rect && rect.width > 0 ? rect.left + rect.width / 2 : window.innerWidth / 2;
+    var cy = rect && rect.height > 0 ? rect.top + rect.height / 2 : window.innerHeight / 2;
+    return {{ok:true,scrollY:(target?target.scrollTop:window.scrollY),scrollX:(target?target.scrollLeft:window.scrollX),cursor:{{x:cx,y:cy}}}};
 "#
     ))
 }
@@ -1664,6 +1667,7 @@ async fn do_click(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Va
     let y = local_y + oy;
     let use_cdp = !p_bool(params, "synthetic", false)
         && params.get("useCdp").and_then(Value::as_bool).unwrap_or(true);
+    agent_tools::pulse_at(&wv, "click", x, y);
     if use_cdp {
         match agent_tools::cdp_mouse_click(&wv, x, y, &opts).await {
             Ok(()) => {
@@ -1740,6 +1744,7 @@ async fn do_hover(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Va
     agent_tools::set_busy(&wv, false).await;
     match hover_res {
         Ok(()) => {
+            agent_tools::pulse_at(&wv, "move", x, y);
             let mut out = prep;
             out["ok"] = json!(true);
             out["action"] = json!("hover");
@@ -1821,6 +1826,7 @@ async fn do_type(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Val
                         let (ox, oy) = target.as_ref().map(|t| t.offset).unwrap_or((0.0, 0.0));
                         let x = local_x + ox;
                         let y = local_y + oy;
+                        agent_tools::pulse_at(&wv, "type", x, y);
                         match agent_tools::cdp_type_text(&wv, x, y, &text, clear).await {
                             Ok(()) => {
                                 if let Ok((mut out, target2, _)) = agent_tools::call_tool_for(
@@ -5282,6 +5288,7 @@ async fn do_drag(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Val
     let tx = prep.pointer("/to/x").and_then(Value::as_f64).unwrap_or(0.0) + ox;
     let ty = prep.pointer("/to/y").and_then(Value::as_f64).unwrap_or(0.0) + oy;
     let steps = p_u64(params, "steps").unwrap_or(10).clamp(3, 24);
+    agent_tools::pulse_at(&wv, "drag", fx, fy);
     match agent_tools::cdp_drag(&wv, fx, fy, tx, ty, steps).await {
         Ok(()) => {
             let mut out = json!({
@@ -6110,7 +6117,7 @@ async fn embedded_browser_agent_inner(
                 .unwrap_or(300)
                 .clamp(1, 5000);
             let selector = p_str(&params, "selector");
-            let (mut result, target, _) = agent_tools::eval_script_for(
+            let (mut result, target, wv) = agent_tools::eval_script_for(
                 &app,
                 dock_tabs,
                 &params,
@@ -6118,6 +6125,16 @@ async fn embedded_browser_agent_inner(
                 Duration::from_millis(8000),
             )
             .await?;
+            if result.get("ok").and_then(Value::as_bool) == Some(true) {
+                if let Some(cur) = result.get("cursor") {
+                    let x = cur.get("x").and_then(Value::as_f64).unwrap_or(0.0);
+                    let y = cur.get("y").and_then(Value::as_f64).unwrap_or(0.0);
+                    agent_tools::pulse_at(&wv, "scroll", x, y);
+                }
+            }
+            if let Some(obj) = result.as_object_mut() {
+                obj.remove("cursor");
+            }
             if let Some(t) = &target {
                 result["frameId"] = json!(t.frame_id);
                 result["frameUrl"] = json!(agent_tools::sanitize_frame_url(&t.url));
