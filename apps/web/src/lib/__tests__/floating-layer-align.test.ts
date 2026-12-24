@@ -46,7 +46,7 @@ const LEGACY_ALIGN_USAGE: Record<string, AlignCounts> = {
     end: 0,
     reason: '打卡工具栏左侧按钮,面板贴左缘',
   },
-  'app/(main)/student/page.tsx': {
+  'app/(main)/learn/me/page.tsx': {
     start: 0,
     end: 1,
     reason: '学员列表行尾操作菜单,贴行尾右缘',

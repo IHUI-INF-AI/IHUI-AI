@@ -10986,6 +10986,26 @@
       "delete": "Delete",
       "loadFailed": "Failed to load organization types",
       "empty": "No data"
+    },
+    "themePresetsPage": {
+      "nameDefault": "Default",
+      "nameOcean": "Ocean",
+      "nameForest": "Forest",
+      "nameSunset": "Sunset",
+      "nameAurora": "Aurora",
+      "nameRetro": "Retro",
+      "nameMinimal": "Minimal",
+      "nameBusiness": "Business",
+      "nameVibrant": "Vibrant",
+      "nameElegant": "Elegant",
+      "applyFailed": "Apply failed",
+      "copyFailed": "Copy failed",
+      "copyName": "{name} (copy)",
+      "pageTitle": "Theme presets",
+      "subtitle": "One-click built-in themes",
+      "copyEdit": "Copy & edit",
+      "applied": "Applied",
+      "apply": "Apply"
     }
   },
   "connectors": {

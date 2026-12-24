@@ -370,7 +370,13 @@ export async function sharedPageRuntimeConfig(
   if (declared.room) caps.room = declared.room
   if (declared.endpoints) caps.endpoints = declared.endpoints
   if (declared.server) caps.server = declared.server
-  if (declared.sample && (owner || shareRoleCanWrite(role))) caps.sample = declared.sample
+  const sampleShared =
+    !!declared.sample &&
+    typeof declared.sample === 'object' &&
+    (declared.sample as Record<string, unknown>).shared === true
+  if (declared.sample && (sampleShared || owner || shareRoleCanWrite(role))) {
+    caps.sample = declared.sample
+  }
   if (declared.reads) {
     const reads = await sharedReadsCapability(declared.reads)
     if (reads) caps.reads = reads

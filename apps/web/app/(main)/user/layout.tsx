@@ -90,10 +90,10 @@ export default function UserLayout({ children }: { children: React.ReactNode }) 
     {
       label: t('navContent'),
       items: [
-        { href: '/student/my-articles', label: t('navArticles'), icon: FileText },
-        { href: '/student/my-asks', label: t('navAsk'), icon: HelpCircle },
+        { href: '/learn/me/my-articles', label: t('navArticles'), icon: FileText },
+        { href: '/learn/me/my-asks', label: t('navAsk'), icon: HelpCircle },
         { href: '/comments', label: t('navComment'), icon: MessageSquare },
-        { href: '/student/my-circles', label: t('navCircle'), icon: Users },
+        { href: '/learn/me/my-circles', label: t('navCircle'), icon: Users },
       ],
     },
     {
@@ -108,7 +108,7 @@ export default function UserLayout({ children }: { children: React.ReactNode }) 
       label: t('navLearning'),
       items: [
         { href: '/member/exam/record', label: t('navExam'), icon: FileQuestion },
-        { href: '/student/my-resources', label: t('navResource'), icon: Download },
+        { href: '/learn/me/my-resources', label: t('navResource'), icon: Download },
       ],
     },
   ]

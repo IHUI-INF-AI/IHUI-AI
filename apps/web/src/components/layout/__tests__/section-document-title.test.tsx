@@ -3,7 +3,7 @@ import { render } from '@testing-library/react'
 import { SectionDocumentTitle } from '../SectionDocumentTitle'
 import { LEARN_SECTION_TITLE_RULES, STUDENT_SECTION_TITLE_RULES } from '@/lib/section-title-rules'
 
-const pathMock = vi.hoisted(() => ({ current: '/student/notes' }))
+const pathMock = vi.hoisted(() => ({ current: '/learn/me/notes' }))
 
 vi.mock('next/navigation', () => ({
   usePathname: () => pathMock.current,
@@ -20,7 +20,7 @@ vi.mock('next-intl', () => ({
 
 beforeEach(() => {
   document.title = '工作区 — AI 对话 / Agent / RAG / 内容创作'
-  pathMock.current = '/student/notes'
+  pathMock.current = '/learn/me/notes'
 })
 
 describe('SectionDocumentTitle', () => {
@@ -33,7 +33,7 @@ describe('SectionDocumentTitle', () => {
     pathMock.current = '/en/learn/review'
     const { rerender } = render(<SectionDocumentTitle rules={LEARN_SECTION_TITLE_RULES} />)
     expect(document.title).toBe('今日复习 | IHUI AI')
-    pathMock.current = '/student'
+    pathMock.current = '/learn/me'
     rerender(<SectionDocumentTitle rules={STUDENT_SECTION_TITLE_RULES} />)
     expect(document.title).toBe('学员中心 | IHUI AI')
   })

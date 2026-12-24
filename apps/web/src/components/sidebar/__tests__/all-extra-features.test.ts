@@ -59,10 +59,10 @@ describe('全部功能 · 补录清单（ALL_EXTRA_FEATURE_GROUPS）', () => {
     const byHref = new Map(items.map((item) => [item.href, item]))
     expect(byHref.get('/edu')?.dynamicLabel).toBe('教育总览')
     for (const [href, label] of [
-      ['/student/certificates', '我的证书'],
-      ['/student/papers', '我的论文'],
-      ['/student/my-articles', '我的文章'],
-      ['/student/offline-records', '线下记录'],
+      ['/learn/me/certificates', '我的证书'],
+      ['/learn/me/papers', '我的论文'],
+      ['/learn/me/my-articles', '我的文章'],
+      ['/learn/me/offline-records', '线下记录'],
     ] as const) {
       expect(byHref.get(href)?.dynamicLabel, href).toBe(label)
     }
@@ -277,14 +277,14 @@ describe('全部功能 · 补录清单（ALL_EXTRA_FEATURE_GROUPS）', () => {
   it('事件触发器与论文页使用页面真实名称', () => {
     const byHref = new Map(items.map((item) => [item.href, item]))
     expect(byHref.get('/hooks')?.dynamicLabel).toBe('事件触发器')
-    expect(byHref.get('/student/papers')?.dynamicLabel).toBe('我的论文')
+    expect(byHref.get('/learn/me/papers')?.dynamicLabel).toBe('我的论文')
     const matches = matchFunctionEntries(
       collectSearchableNavItems(),
       '我的论文',
       (item) => item.dynamicLabel ?? item.labelKey,
       24,
     )
-    expect(matches.some((entry) => entry.item.href === '/student/papers')).toBe(true)
+    expect(matches.some((entry) => entry.item.href === '/learn/me/papers')).toBe(true)
   })
 
   it('OpenClaw 工作台、智能体与规格子页补齐进全部功能目录', () => {

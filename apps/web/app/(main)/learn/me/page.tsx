@@ -81,19 +81,19 @@ export default function StudentCenterPage() {
   const certs = report?.certificates
 
   const quickLinks = [
-    { href: '/student/my-lessons', label: t('myLessons'), icon: BookOpen },
-    { href: '/student/notes', label: t('myNotes'), icon: StickyNote },
-    { href: '/student/certificates', label: t('myCertificates'), icon: Award },
-    // 2026-12-18:两个错题本合并，学员端统一跳教育域唯一错题本页（/student/wrong-book 已删）
+    { href: '/learn/me/my-lessons', label: t('myLessons'), icon: BookOpen },
+    { href: '/learn/me/notes', label: t('myNotes'), icon: StickyNote },
+    { href: '/learn/me/certificates', label: t('myCertificates'), icon: Award },
+    // 2026-12-18:两个错题本合并，学员端统一跳教育域唯一错题本页（/learn/me/wrong-book 已删）
     { href: '/exam/wrong-questions', label: t('wrongBook'), icon: XCircle },
-    { href: '/student/offline-records', label: t('offlineRecords'), icon: CalendarClock },
-    { href: '/student/papers', label: t('myPapers'), icon: FileText },
+    { href: '/learn/me/offline-records', label: t('offlineRecords'), icon: CalendarClock },
+    { href: '/learn/me/papers', label: t('myPapers'), icon: FileText },
     // 2026-12-24 体检整改(G5):补齐此前只能从顶部族条进入的四个个人页,
     // 学员中心内十页全部可见可点;文案复用既有 nav 词条,不新增语言包键。
-    { href: '/student/my-articles', label: tn('myArticlesNav'), icon: FileText },
-    { href: '/student/my-asks', label: tn('myQa'), icon: HelpCircle },
-    { href: '/student/my-circles', label: tn('myCircles'), icon: Users },
-    { href: '/student/my-resources', label: tn('myResources'), icon: FolderOpen },
+    { href: '/learn/me/my-articles', label: tn('myArticlesNav'), icon: FileText },
+    { href: '/learn/me/my-asks', label: tn('myQa'), icon: HelpCircle },
+    { href: '/learn/me/my-circles', label: tn('myCircles'), icon: Users },
+    { href: '/learn/me/my-resources', label: tn('myResources'), icon: FolderOpen },
   ]
 
   return (

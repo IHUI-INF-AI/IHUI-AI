@@ -73,7 +73,6 @@ export default function MyCirclesPage() {
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
-  
   return (
     <PageShell className="mx-auto w-full max-w-6xl space-y-4">
       <header className="space-y-1">

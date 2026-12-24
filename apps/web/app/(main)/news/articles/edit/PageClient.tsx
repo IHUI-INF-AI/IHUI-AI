@@ -86,7 +86,7 @@ export default function ArticleEditPage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['articles'] })
       qc.invalidateQueries({ queryKey: ['articles', 'my'] })
-      router.push(isEdit && editId ? `/news/articles/${editId}` : '/student/my-articles')
+      router.push(isEdit && editId ? `/news/articles/${editId}` : '/learn/me/my-articles')
     },
     onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })

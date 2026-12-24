@@ -24,7 +24,7 @@
     "screen": "FinanceAi",
     "reason": "basename FinanceAiHubScreen，RootStack 路由名 FinanceAi。"
   },
-  "/student": {
+  "/learn/me": {
     "screen": "Student",
     "reason": "basename StudentCenterScreen，RootStack 路由名 Student。"
   },

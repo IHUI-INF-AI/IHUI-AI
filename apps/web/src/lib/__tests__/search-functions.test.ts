@@ -77,7 +77,7 @@ describe('matchFunctionEntries 同地址多名称匹配', () => {
       return tNav(item.labelKey)
     }
     const all = collectSearchableNavItems()
-    const cert = all.find((i) => i.href === '/student/certificates')
+    const cert = all.find((i) => i.href === '/learn/me/certificates')
     expect(cert?.searchGroupText).toBe('学习与成长')
 
     // 「学习」命中分组「学习与成长」，「证书」命中条目「我的证书」，两个词必须同时落在同一条目上。
@@ -85,7 +85,7 @@ describe('matchFunctionEntries 同地址多名称匹配', () => {
       resolveGroupKey: tNav,
     })
     expect(
-      matches.some((m) => m.item.href === '/student/certificates' && m.label === '我的证书'),
+      matches.some((m) => m.item.href === '/learn/me/certificates' && m.label === '我的证书'),
     ).toBe(true)
     expect(
       matchFunctionEntries(all, '学习 不存在的词', labelOf, 24, { resolveGroupKey: tNav }),

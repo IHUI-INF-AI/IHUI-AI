@@ -126,17 +126,26 @@ describe('FamilyNavBar', () => {
     mockPathname.value = '/learn'
     const learn = render(<FamilyNavBar />)
     const learnLinks = [...learn.container.querySelectorAll('a')]
-    const toStudent = learnLinks.find((a) => a.getAttribute('href') === '/student')
+    const toStudent = learnLinks.find((a) => a.getAttribute('href') === '/learn/me')
     expect(toStudent?.textContent).toBe('学员中心')
     expect(toStudent?.getAttribute('aria-current')).toBeNull()
     cleanup()
 
-    mockPathname.value = '/student'
+    mockPathname.value = '/learn/me'
     const student = render(<FamilyNavBar />)
     const studentLinks = [...student.container.querySelectorAll('a')]
     const toLearn = studentLinks.find((a) => a.getAttribute('href') === '/learn')
     expect(toLearn?.textContent).toBe('学习')
     expect(toLearn?.getAttribute('aria-current')).toBeNull()
+  })
+
+  it('/learn/me/notes 归学员族:与 /learn 重叠时按最长前缀选族且仅当前页高亮', () => {
+    mockPathname.value = '/learn/me/notes'
+    const { container } = render(<FamilyNavBar />)
+    expect(container.querySelector('nav')?.getAttribute('aria-label')).toBe('学员中心导航')
+    const current = container.querySelectorAll('[aria-current="page"]')
+    expect(current).toHaveLength(1)
+    expect(current[0]?.textContent).toBe('学习笔记')
   })
 
   it('/hr/my-payroll 归人事族:六个员工自助页互相可达且仅当前页高亮', () => {
