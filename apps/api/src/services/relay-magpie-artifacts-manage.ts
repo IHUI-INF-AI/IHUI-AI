@@ -66,6 +66,16 @@ export interface ManagedArtifactListFilter {
   archived?: boolean
   pinned?: boolean
   folder?: string
+  shared?: boolean
+}
+
+/** 管理路由共用错误状态映射，避免本机网关路由与管理路由各写一套判断。 */
+export function artifactManageErrorStatus(err: ArtifactError): number {
+  return err.code === 'not_found'
+    ? 404
+    : err.code === 'conflict' || err.code === 'not_shared'
+      ? 409
+      : 400
 }
 
 const MAX_COPY_TITLE = 110
@@ -197,15 +207,17 @@ export async function listManagedArtifacts(
     if (filter.folder !== undefined && (m.folder ?? '') !== filter.folder) return false
     return true
   })
-  const entries = await Promise.all(
-    filtered.map(async (m) => {
-      const [footprint, share] = await Promise.all([
-        artifactStorageFootprint(m.id, env),
-        sharedArtifact(m.id, env).catch(() => null),
-      ])
-      return managedEntry(m, footprint, env, share)
-    }),
-  )
+  const entries = (
+    await Promise.all(
+      filtered.map(async (m) => {
+        const [footprint, share] = await Promise.all([
+          artifactStorageFootprint(m.id, env),
+          sharedArtifact(m.id, env).catch(() => null),
+        ])
+        return managedEntry(m, footprint, env, share)
+      }),
+    )
+  ).filter((entry) => filter.shared === undefined || Boolean(entry.shared) === filter.shared)
   entries.sort((a, b) => {
     if (a.pinned !== b.pinned) return a.pinned ? -1 : 1
     const byUpdated = b.updated.localeCompare(a.updated)
