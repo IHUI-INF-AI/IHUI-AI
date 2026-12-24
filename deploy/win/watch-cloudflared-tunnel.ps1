@@ -151,8 +151,9 @@ function Get-TunnelHealth {
   $hasPublicBad = $false
   $hasOriginBad = $false
   $hasNonOriginBad = $false
+  $publicOkCount = 0
   foreach ($c in $codes) {
-    if ($c -eq '200') { continue }
+    if ($c -eq '200') { $publicOkCount++; continue }
     $hasPublicBad = $true
     [void]$badList.Add("public:$c")
     if ($originCodes -contains $c) { $hasOriginBad = $true } else { $hasNonOriginBad = $true }
@@ -167,6 +168,9 @@ function Get-TunnelHealth {
     PublicBad = $hasPublicBad
     LocalBad = $localBad
     OriginBad = $originBad
+    # 同一隧道承载多个域名时，单个域名探到 000 而其他域名 200：属于边缘/探针局部波动，
+    # 不能据此重启主连接器（重启会造成不必要的连接重建窗口）。
+    PartialPublic = ($hasPublicBad -and ($publicOkCount -gt 0))
     # 公网异常且本机源站直连也异常 -> 源站问题，重启 cloudflared 帮倒忙；
     # 或公网只是源站类 5xx 且本机源站/localReady 正常 -> 源站抖动，也不重启。
     OriginOnly = ($hasPublicBad -and (($originBad) -or ($hasOriginBad -and (-not $hasNonOriginBad) -and (-not $localBad))))
@@ -303,6 +307,12 @@ if ($health.OriginOnly) {
     Write-WatchLog ("公网异常但本机源站直连异常或仅源站类 5xx，判定非隧道问题不重启 -> " + $health.Detail)
   }
   Complete-WatchRun $lastRestart 'origin' 0 0
+}
+if ($health.PartialPublic -and (-not $health.LocalBad) -and (-not $health.OriginBad)) {
+  if ($lastResult -ne 'partial') {
+    Write-WatchLog ("公网仅部分域名/边缘探针异常，其余域名与源站均正常，判定边缘探针波动不重启 -> " + $health.Detail)
+  }
+  Complete-WatchRun $lastRestart 'partial' 0 0
 }
 $localOnly = (-not $health.PublicBad) -and $health.LocalBad
 $localFailStreak = if ($localOnly) { $lastLocalFail + 1 } else { 0 }
