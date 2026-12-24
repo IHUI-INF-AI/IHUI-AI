@@ -7,7 +7,7 @@
 import { useMemo } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { ChevronLeft, ChevronRight, Layers, Search, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Layers } from 'lucide-react'
 import { useNewsStoriesArchive } from '@ihui/shared/hooks/use-news-stories-archive'
 import {
   useNewsStoriesFilters,
@@ -17,6 +17,7 @@ import {
 import { Empty, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { cn } from '@/lib/utils'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { NewsDeskTop } from './NewsDeskTop'
 import { StoryArchiveCard } from '../StoryArchiveCard'
 import { formatNewsCompactDateTime as formatTime, resolveNewsTopicLabel } from '../helpers'
@@ -99,30 +100,14 @@ export function NewsStoriesDesk() {
 
       <section className="space-y-3 rounded-2xl bg-card p-4 shadow-elevation-sm">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <div className="relative min-w-0 flex-1">
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden
-            />
-            <input
-              type="search"
-              value={searchInput}
-              onChange={(event) => setSearchInput(event.target.value)}
-              placeholder={t('newsStories.searchPlaceholder')}
-              aria-label={t('newsStories.searchAria')}
-              className="h-10 w-full rounded-md bg-muted/60 pl-10 pr-10 text-body-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-line-focus"
-            />
-            {searchInput && (
-              <button
-                type="button"
-                aria-label={t('newsStories.clearSearch')}
-                onClick={() => setSearchInput('')}
-                className="absolute right-2 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-              >
-                <X className="h-3.5 w-3.5" aria-hidden />
-              </button>
-            )}
-          </div>
+          <SearchInput
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
+            placeholder={t('newsStories.searchPlaceholder')}
+            aria-label={t('newsStories.searchAria')}
+            clearAriaLabel={t('newsStories.clearSearch')}
+            wrapperClassName="min-w-0 flex-1"
+          />
           <div className="flex flex-wrap gap-1" role="group" aria-label={t('newsStories.sortAria')}>
             {SORT_OPTIONS.map((item) => {
               const active = sort === item.key

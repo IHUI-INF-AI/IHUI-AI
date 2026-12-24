@@ -15,11 +15,11 @@ import {
   Pause,
   Play,
   RefreshCw,
-  Search,
   Square,
 } from 'lucide-react'
 
 import { Button, Card, Input } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { ErrorState } from '@/components/common/ErrorState'
 import {
   agentDisplayName,
@@ -35,11 +35,7 @@ import {
   type MasterStatusTone,
   type RunFollowupKind,
 } from '@ihui/shared'
-import {
-  hasAiAskOpener,
-  openAiAsk,
-  subscribeAiAsk,
-} from '@ihui/shared/utils/ai-ask-bridge'
+import { hasAiAskOpener, openAiAsk, subscribeAiAsk } from '@ihui/shared/utils/ai-ask-bridge'
 
 export type WebMasterTaskStatusGroup = 'running' | 'blocked' | 'failed' | 'succeeded' | 'endedOther'
 
@@ -169,7 +165,9 @@ export function WebMasterTasksPanel({
     return [...runs].sort((a, b) => {
       const activeDiff = Number(isMasterRunActive(b.status)) - Number(isMasterRunActive(a.status))
       if (activeDiff !== 0) return activeDiff
-      return (new Date(b.createdAt ?? 0).getTime() || 0) - (new Date(a.createdAt ?? 0).getTime() || 0)
+      return (
+        (new Date(b.createdAt ?? 0).getTime() || 0) - (new Date(a.createdAt ?? 0).getTime() || 0)
+      )
     })
   }, [runs])
 
@@ -213,11 +211,31 @@ export function WebMasterTasksPanel({
 
   const groups = useMemo(
     () => [
-      { key: 'blocked', title: t('masterTasks.groupBlocked'), runs: visible.filter((r) => r.status === BLOCKED) },
-      { key: 'running', title: t('masterTasks.groupRunning'), runs: visible.filter((r) => RUNNING.has(r.status)) },
-      { key: 'failed', title: t('masterTasks.groupFailed'), runs: visible.filter((r) => r.status === 'failed') },
-      { key: 'succeeded', title: t('masterTasks.groupSucceeded'), runs: visible.filter((r) => r.status === 'succeeded') },
-      { key: 'endedOther', title: t('masterTasks.groupEndedOther'), runs: visible.filter((r) => ENDED_OTHER.has(r.status)) },
+      {
+        key: 'blocked',
+        title: t('masterTasks.groupBlocked'),
+        runs: visible.filter((r) => r.status === BLOCKED),
+      },
+      {
+        key: 'running',
+        title: t('masterTasks.groupRunning'),
+        runs: visible.filter((r) => RUNNING.has(r.status)),
+      },
+      {
+        key: 'failed',
+        title: t('masterTasks.groupFailed'),
+        runs: visible.filter((r) => r.status === 'failed'),
+      },
+      {
+        key: 'succeeded',
+        title: t('masterTasks.groupSucceeded'),
+        runs: visible.filter((r) => r.status === 'succeeded'),
+      },
+      {
+        key: 'endedOther',
+        title: t('masterTasks.groupEndedOther'),
+        runs: visible.filter((r) => ENDED_OTHER.has(r.status)),
+      },
     ],
     [visible, t],
   )
@@ -296,9 +314,7 @@ export function WebMasterTasksPanel({
             </span>
           </div>
 
-          <p className="whitespace-pre-wrap text-body font-medium">
-            {goal}
-          </p>
+          <p className="whitespace-pre-wrap text-body font-medium">{goal}</p>
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-label text-muted-foreground">
             <span>{runAgentName(run, t('masterTasks.agentFallback'))}</span>
@@ -366,10 +382,14 @@ export function WebMasterTasksPanel({
                     <ChevronRight className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
                     <span>{readableAgentName(step.agent) || t('masterTasks.agentFallback')}</span>
                     {step.status ? (
-                      <span className="text-muted-foreground">{masterStatusLabel(step.status)}</span>
+                      <span className="text-muted-foreground">
+                        {masterStatusLabel(step.status)}
+                      </span>
                     ) : null}
                     {step.durationMs ? (
-                      <span className="text-muted-foreground">{Math.round(step.durationMs / 1000)}s</span>
+                      <span className="text-muted-foreground">
+                        {Math.round(step.durationMs / 1000)}s
+                      </span>
                     ) : null}
                   </div>
                 ))
@@ -386,7 +406,12 @@ export function WebMasterTasksPanel({
                   ['takeover', 'masterTasks.takeover'],
                 ] as const
               ).map(([kind, key]) => (
-                <Button key={kind} variant="outline" size="sm" onClick={() => onFollowupRun(run, kind)}>
+                <Button
+                  key={kind}
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onFollowupRun(run, kind)}
+                >
                   {t(key)}
                 </Button>
               ))}
@@ -397,24 +422,44 @@ export function WebMasterTasksPanel({
             {onControlRun && active ? (
               <>
                 {run.status === 'paused' ? (
-                  <Button variant="outline" size="sm" disabled={controlBusy !== ''} onClick={() => void control(run.id, 'resume')}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={controlBusy !== ''}
+                    onClick={() => void control(run.id, 'resume')}
+                  >
                     <Play className="h-3.5 w-3.5" aria-hidden="true" />
                     {t('masterTasks.resume')}
                   </Button>
                 ) : (
-                  <Button variant="outline" size="sm" disabled={controlBusy !== ''} onClick={() => void control(run.id, 'pause')}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={controlBusy !== ''}
+                    onClick={() => void control(run.id, 'pause')}
+                  >
                     <Pause className="h-3.5 w-3.5" aria-hidden="true" />
                     {t('masterTasks.pause')}
                   </Button>
                 )}
-                <Button variant="outline" size="sm" disabled={controlBusy !== ''} onClick={() => void control(run.id, 'stop')}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={controlBusy !== ''}
+                  onClick={() => void control(run.id, 'stop')}
+                >
                   <Square className="h-3.5 w-3.5" aria-hidden="true" />
                   {t('masterTasks.stop')}
                 </Button>
               </>
             ) : null}
             {onControlRun && active && onTalkRun ? (
-              <Button variant="outline" size="sm" disabled={controlBusy !== ''} onClick={() => setTalkingId((prev) => (prev === run.id ? '' : run.id))}>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={controlBusy !== ''}
+                onClick={() => setTalkingId((prev) => (prev === run.id ? '' : run.id))}
+              >
                 <MessageSquarePlus className="h-3.5 w-3.5" aria-hidden="true" />
                 {t('masterTasks.talk')}
               </Button>
@@ -430,10 +475,20 @@ export function WebMasterTasksPanel({
               </Button>
             ) : null}
             {onSelectRun ? (
-              <span className="ml-auto text-label text-muted-foreground">{t('masterTasks.open')}</span>
+              <span className="ml-auto text-label text-muted-foreground">
+                {t('masterTasks.open')}
+              </span>
             ) : (
-              <Button variant="ghost" size="sm" className="ml-auto" onClick={() => void toggle(run)}>
-                <ChevronDown className={expanded ? 'h-3.5 w-3.5 rotate-180' : 'h-3.5 w-3.5'} aria-hidden="true" />
+              <Button
+                variant="ghost"
+                size="sm"
+                className="ml-auto"
+                onClick={() => void toggle(run)}
+              >
+                <ChevronDown
+                  className={expanded ? 'h-3.5 w-3.5 rotate-180' : 'h-3.5 w-3.5'}
+                  aria-hidden="true"
+                />
                 {expanded ? t('masterTasks.collapse') : t('masterTasks.expand')}
               </Button>
             )}
@@ -457,12 +512,20 @@ export function WebMasterTasksPanel({
         ) : empty ? (
           <div className="flex flex-col items-center gap-3 py-12 text-center">
             <p className="text-body font-medium">{t('masterTasks.empty')}</p>
-            <p className="max-w-lg text-label text-muted-foreground">{t('masterTasks.emptyHint')}</p>
+            <p className="max-w-lg text-label text-muted-foreground">
+              {t('masterTasks.emptyHint')}
+            </p>
             {emptyAskAiLabel !== false && aiReady ? (
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => openAiAsk(typeof emptyAskAiPrompt === 'string' ? emptyAskAiPrompt : t('masterTasks.emptyHint'))}
+                onClick={() =>
+                  openAiAsk(
+                    typeof emptyAskAiPrompt === 'string'
+                      ? emptyAskAiPrompt
+                      : t('masterTasks.emptyHint'),
+                  )
+                }
               >
                 {emptyAskAiLabel || t('emptyAskAiLabel')}
               </Button>
@@ -473,16 +536,13 @@ export function WebMasterTasksPanel({
             {searchable || showStats ? (
               <div className="space-y-3">
                 {searchable ? (
-                  <div className="relative max-w-sm">
-                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                    <Input
-                      value={query}
-                      onChange={(e) => setQuery(e.target.value)}
-                      placeholder={t('masterTasks.searchPlaceholder')}
-                      aria-label={t('masterTasks.searchPlaceholder')}
-                      className="pl-10"
-                    />
-                  </div>
+                  <SearchInput
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder={t('masterTasks.searchPlaceholder')}
+                    aria-label={t('masterTasks.searchPlaceholder')}
+                    wrapperClassName="max-w-sm"
+                  />
                 ) : null}
                 {showStats ? (
                   <div className="flex flex-wrap gap-2 text-label">
@@ -495,8 +555,13 @@ export function WebMasterTasksPanel({
                         ['endedOther', 'statsEndedOther'],
                       ] as const
                     ).map(([key, labelKey]) => (
-                      <span key={key} className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-1">
-                        <span className="text-muted-foreground">{t(`masterTasks.${labelKey}`)}</span>
+                      <span
+                        key={key}
+                        className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-1"
+                      >
+                        <span className="text-muted-foreground">
+                          {t(`masterTasks.${labelKey}`)}
+                        </span>
                         <span className="font-medium">{stats[key]}</span>
                       </span>
                     ))}
@@ -518,7 +583,13 @@ export function WebMasterTasksPanel({
                     {t('masterTasks.taskCount', { count: hierarchy.children.length })}
                   </span>
                   {onClearHierarchy ? (
-                    <Button variant="ghost" size="sm" className="ml-auto" disabled={clearBusy} onClick={onClearHierarchy}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="ml-auto"
+                      disabled={clearBusy}
+                      onClick={onClearHierarchy}
+                    >
                       {clearBusy ? t('masterTasks.clearBusy') : t('masterTasks.hierarchyClear')}
                     </Button>
                   ) : null}
@@ -545,7 +616,10 @@ export function WebMasterTasksPanel({
                 ) : (
                   <div className="space-y-2">
                     {hierarchy.children.map((child, index) => (
-                      <div key={child.run.id} className="flex items-start gap-3 rounded-lg bg-muted/50 p-3">
+                      <div
+                        key={child.run.id}
+                        className="flex items-start gap-3 rounded-lg bg-muted/50 p-3"
+                      >
                         <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-background text-label font-medium">
                           {child.run.metadata?.conversationTaskIndex ?? index + 1}
                         </span>
@@ -556,7 +630,9 @@ export function WebMasterTasksPanel({
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-label text-muted-foreground">
                             <span>{runAgentName(child.run, t('masterTasks.agentFallback'))}</span>
                             {child.steps.length > 0 ? (
-                              <span>{t('masterTasks.stepCount', { count: child.steps.length })}</span>
+                              <span>
+                                {t('masterTasks.stepCount', { count: child.steps.length })}
+                              </span>
                             ) : child.stepsError ? (
                               <span>{child.stepsError}</span>
                             ) : null}
@@ -573,7 +649,9 @@ export function WebMasterTasksPanel({
             ) : null}
 
             {trimmedQuery && visible.length === 0 ? (
-              <p className="py-6 text-center text-body text-muted-foreground">{t('masterTasks.noMatch')}</p>
+              <p className="py-6 text-center text-body text-muted-foreground">
+                {t('masterTasks.noMatch')}
+              </p>
             ) : null}
             {groupEmpty && filteredHint ? (
               <p className="py-6 text-center text-body text-muted-foreground">{filteredHint}</p>
@@ -585,7 +663,9 @@ export function WebMasterTasksPanel({
                   group.runs.length === 0 ? null : (
                     <section key={group.key} className="space-y-2">
                       <div className="flex items-center gap-2">
-                        <h3 className="text-label font-semibold text-muted-foreground">{group.title}</h3>
+                        <h3 className="text-label font-semibold text-muted-foreground">
+                          {group.title}
+                        </h3>
                         <span className="rounded-md bg-muted px-1.5 text-label text-muted-foreground">
                           {group.runs.length}
                         </span>

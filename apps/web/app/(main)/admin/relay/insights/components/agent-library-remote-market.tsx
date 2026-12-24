@@ -11,6 +11,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Globe2, Loader2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 import { Button, Input } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { LIBRARY_QUERY_KEY, libraryRequest, type LibraryMarketItem } from './agent-library-types'
 import type { LibraryScanReport } from './agent-library-scan-types'
 import { AgentLibraryScanSheet } from './agent-library-scan-sheet'
@@ -115,9 +116,7 @@ export function AgentLibraryRemoteMarket() {
             {t('exclusive')}
           </span>
         </h3>
-        <p className="text-label text-muted-foreground">
-          {t('desc')}
-        </p>
+        <p className="text-label text-muted-foreground">{t('desc')}</p>
         <ScanLegend off={listQ.data?.off} hasWarnings={hasWarnings} />
       </div>
       <form className="flex flex-wrap items-center gap-2" onSubmit={submitUrl}>
@@ -163,12 +162,12 @@ export function AgentLibraryRemoteMarket() {
               </option>
             ))}
           </select>
-          <Input
+          <SearchInput
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={t('searchPlaceholder')}
             aria-label={t('searchAria')}
-            className="h-8 w-48 text-label"
+            wrapperClassName="w-48 shrink-0"
           />
           <span className="text-label text-muted-foreground">
             {listQ.data ? t('count', { shown: items.length, total: listQ.data.items.length }) : ''}
@@ -178,7 +177,10 @@ export function AgentLibraryRemoteMarket() {
 
       {listQ.isError ? (
         <p className="rounded-md bg-muted/40 p-2 text-label text-destructive">
-          {t('loadFailed', { error: listQ.error instanceof Error ? toUserFriendlyMessage(listQ.error) : t('unknownError') })}
+          {t('loadFailed', {
+            error:
+              listQ.error instanceof Error ? toUserFriendlyMessage(listQ.error) : t('unknownError'),
+          })}
         </p>
       ) : listQ.isLoading ? (
         <p className="flex items-center gap-2 text-label text-muted-foreground">
@@ -208,7 +210,10 @@ export function AgentLibraryRemoteMarket() {
 
       {listQ.data?.url ? (
         <p className="text-label text-muted-foreground">
-          {t('sourceLine', { url: listQ.data.url, time: new Date(listQ.data.fetchedAt).toLocaleString() })}
+          {t('sourceLine', {
+            url: listQ.data.url,
+            time: new Date(listQ.data.fetchedAt).toLocaleString(),
+          })}
         </p>
       ) : null}
       <AgentLibraryScanSheet report={viewReport} onClose={() => setViewReport(null)} />

@@ -9,7 +9,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { ArrowUpRight, Search, X } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import { getNewsSearch } from '@ihui/api-client'
 import {
   NEWS_SEARCH_QUERY_MAX,
@@ -22,6 +22,7 @@ import {
   type NewsSearchResponse,
 } from '@ihui/shared/news'
 import { Button, Dialog, DialogContent, DialogTitle } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { NewsSearchDiscovery } from './NewsSearchDiscovery'
 import { NewsSearchResults } from './NewsSearchResults'
 
@@ -169,9 +170,8 @@ export function NewsSearchCommandModal({
       >
         <DialogTitle className="sr-only">{tSearch('dialogTitle')}</DialogTitle>
         <form onSubmit={handleSubmit} className="border-b border-line-divider">
-          <div className="flex items-center gap-2 px-4 py-3 pr-11">
-            <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-            <input
+          <div className="flex items-center gap-2 px-4 py-2 pr-11">
+            <SearchInput
               ref={inputRef}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
@@ -180,26 +180,15 @@ export function NewsSearchCommandModal({
               autoComplete="off"
               spellCheck={false}
               maxLength={NEWS_SEARCH_QUERY_MAX}
-              className="min-w-0 flex-1 bg-transparent text-body text-foreground outline-none placeholder:text-muted-foreground"
+              clearAriaLabel={tSearch('clearAria')}
+              variant="bare"
+              wrapperClassName="min-w-0 flex-1"
             />
             {isLoading ? (
               <span
                 className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-muted border-t-foreground"
                 aria-hidden
               />
-            ) : null}
-            {query ? (
-              <button
-                type="button"
-                aria-label={tSearch('clearAria')}
-                onClick={() => {
-                  setQuery('')
-                  inputRef.current?.focus()
-                }}
-                className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-              >
-                <X className="h-3.5 w-3.5" aria-hidden />
-              </button>
             ) : null}
           </div>
         </form>

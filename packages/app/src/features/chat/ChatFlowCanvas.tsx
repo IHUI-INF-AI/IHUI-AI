@@ -86,13 +86,13 @@ import {
   AppModal,
   Button,
   CloseButton,
-  Input,
   OptionChip,
   Tappable,
   badgeBox,
   badgeTextStyle,
 } from '@ihui/ui-native'
 import { EmptyState } from '../../components/ScreenStates'
+import { SearchInput } from '../../components/SearchInput'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 
@@ -1424,8 +1424,7 @@ export function ChatFlowCanvas({
             />
           )
         })}
-
-        </View>
+      </View>
 
       {nodes.length > 0 && canShowLatest ? (
         <View style={stylesStatic.followBar} pointerEvents="box-none">
@@ -1529,35 +1528,22 @@ export function ChatFlowCanvas({
               </View>
             </View>
             <View style={[stylesStatic.dirSearchRow, { borderBottomColor: tk.line.divider }]}>
-              <View style={stylesStatic.dirSearchGrow}>
-                <Input
-                  value={dirQuery}
-                  onChangeText={setDirQuery}
-                  placeholder={t('chat.flowCanvas.searchPlaceholder')}
-                  accessibilityLabel={t('chat.flowCanvas.searchPlaceholder')}
-                  placeholderTextColor={tk.text.tertiary}
-                  testID="flow-directory-search"
-                  style={[stylesStatic.dirSearchInput, { color: tk.text.primary }]}
-                  returnKeyType="search"
-                  onSubmitEditing={() => {
-                    const first = directoryHits[0]
-                    if (first) jumpFromDirectory(first.node.id)
-                  }}
-                  autoCorrect={false}
-                  autoCapitalize="none"
-                />
-              </View>
-              {dirQuery ? (
-                <Button
-                  variant="ghost"
-                  size="mini"
-                  onPress={() => setDirQuery('')}
-                  accessibilityLabel={t('chat.flowCanvas.clearSearch')}
-                  testID="flow-directory-search-clear"
-                >
-                  <X size={ICON_SIZES.sm} color={tk.text.secondary} />
-                </Button>
-              ) : null}
+              <SearchInput
+                inline
+                voiceEnabled={false}
+                value={dirQuery}
+                onChangeText={setDirQuery}
+                placeholder={t('chat.flowCanvas.searchPlaceholder')}
+                accessibilityLabel={t('chat.flowCanvas.searchPlaceholder')}
+                testID="flow-directory-search"
+                clearTestID="flow-directory-search-clear"
+                clearAriaLabel={t('chat.flowCanvas.clearSearch')}
+                containerStyle={stylesStatic.dirSearchGrow}
+                onSubmit={() => {
+                  const first = directoryHits[0]
+                  if (first) jumpFromDirectory(first.node.id)
+                }}
+              />
             </View>
             <ScrollView
               horizontal
@@ -1971,10 +1957,6 @@ const stylesStatic = StyleSheet.create({
   },
   dirSearchGrow: {
     flex: 1,
-  },
-  dirSearchInput: {
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
   },
   dirEmpty: {
     alignItems: 'center',
