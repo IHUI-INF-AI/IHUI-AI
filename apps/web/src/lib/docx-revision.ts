@@ -368,6 +368,10 @@ export interface DocxPageLayoutPatch {
   readonly footerDistance?: number
   /** 行号设置；null 表示关闭行号。 */
   readonly lineNumbering?: DocxLineNumbering | null
+  /** 目标节的序号（从 0 开始）；不传时作用于最后一节。 */
+  readonly sectionIndex?: number
+  /** 在第 N 个非空正文段落（从 1 开始）后插入下一页分节符；段落位于表格内时拒绝写入。 */
+  readonly sectionBreakAfterParagraph?: number
   readonly watermark?: string
   readonly columns?: DocxPageColumns
 }
@@ -3705,7 +3709,29 @@ async function patchDocxPageLayout(
   const loaded = await loadDocumentXml(data)
   if ('reason' in loaded) return { bytes: null, reason: loaded.reason }
   const { zip, xml } = loaded
-  const sects = docxSectPrNodes(xml)
+  let workingXml = xml
+  if (patch.sectionBreakAfterParagraph !== undefined) {
+    const paragraphNumber = patch.sectionBreakAfterParagraph
+    if (!Number.isInteger(paragraphNumber) || paragraphNumber < 1) {
+      return { bytes: null, reason: 'xml-failed' }
+    }
+    const paragraphNodes = parseParagraphs(workingXml).filter((node) => node.text.trim().length > 0)
+    const target = paragraphNodes[paragraphNumber - 1]
+    if (!target) return { bytes: null, reason: 'xml-failed' }
+    if (
+      documentTableRegions(workingXml).some((r) => target.start >= r.start && target.end <= r.end)
+    ) {
+      return { bytes: null, reason: 'xml-failed' }
+    }
+    const sectionSects = docxSectPrNodes(workingXml)
+    if (sectionSects.length === 0) return { bytes: null, reason: 'xml-failed' }
+    const containingSect =
+      sectionSects.find((sect) => sect.index >= target.end) ??
+      sectionSects[sectionSects.length - 1]!
+    const breakParagraph = `<w:p><w:pPr>${containingSect.xml}</w:pPr></w:p>`
+    workingXml = workingXml.slice(0, target.end) + breakParagraph + workingXml.slice(target.end)
+  }
+  const sects = docxSectPrNodes(workingXml)
   if (sects.length === 0) return { bytes: null, reason: 'xml-failed' }
   const settingsPath = 'word/settings.xml'
   const settingsEntry = zip.file(settingsPath)
@@ -3726,6 +3752,7 @@ async function patchDocxPageLayout(
     patch.headerDistance !== undefined ||
     patch.footerDistance !== undefined
   const hasLineNumberingChange = patch.lineNumbering !== undefined
+  const hasSectionBreakInsert = patch.sectionBreakAfterParagraph !== undefined
   const hasColumnsChange = patch.columns !== undefined
   const hasBackgroundChange = patch.backgroundColor !== undefined
   const hasPageBordersChange = patch.pageBorders !== undefined
@@ -3763,9 +3790,16 @@ async function patchDocxPageLayout(
     !hasOddEvenChange &&
     !hasEvenHeaderChange &&
     !hasEvenFooterChange &&
-    !hasMirrorMarginsChange
+    !hasMirrorMarginsChange &&
+    !hasSectionBreakInsert
   ) {
     return { bytes: null }
+  }
+  if (
+    patch.sectionIndex !== undefined &&
+    (!Number.isInteger(patch.sectionIndex) || patch.sectionIndex < 0)
+  ) {
+    return { bytes: null, reason: 'xml-failed' }
   }
   if (patch.margins !== undefined) {
     const margins = patch.margins
@@ -4094,10 +4128,13 @@ async function patchDocxPageLayout(
     }
   }
 
-  let updatedXml = xml
+  let updatedXml = workingXml
   const sectNodes = docxSectPrNodes(updatedXml)
+  const targetSectionIndex = patch.sectionIndex ?? sectNodes.length - 1
+  if (!sectNodes[targetSectionIndex]) return { bytes: null, reason: 'xml-failed' }
   if (hasLayoutChange) {
     for (let index = sectNodes.length - 1; index >= 0; index -= 1) {
+      if (index !== targetSectionIndex) continue
       const node = sectNodes[index]
       if (!node) continue
       const openMatch = /^<w:sectPr\b[^>]*>/.exec(node.xml)
@@ -4332,6 +4369,7 @@ async function patchDocxPageLayout(
   const finalSects = docxSectPrNodes(updatedXml)
   let rebuiltXml = updatedXml
   for (let index = finalSects.length - 1; index >= 0; index -= 1) {
+    if (index !== targetSectionIndex) continue
     const node = finalSects[index]
     if (!node) continue
     const openMatch = /^<w:sectPr\b[^>]*>/.exec(node.xml)
@@ -4528,6 +4566,7 @@ export async function extractDocxEditorSeed(data: Uint8Array): Promise<{
   readonly images: readonly DocxEditableImage[]
   readonly tables: readonly DocxEditableTable[]
   readonly pageLayout: DocxPageLayout
+  readonly sectionCount: number
   readonly reason?: DocxPatchReason
 }> {
   const loaded = await loadDocumentXml(data)
@@ -4538,20 +4577,30 @@ export async function extractDocxEditorSeed(data: Uint8Array): Promise<{
       images: [],
       tables: [],
       pageLayout: EMPTY_DOCX_PAGE_LAYOUT,
+      sectionCount: 0,
       reason: loaded.reason,
     }
   }
   const { zip, xml } = loaded
   const pageLayout = await readDocxPageLayout(zip, xml)
+  const sectionCount = docxSectPrNodes(xml).length
   const hyperlinkRelations = await readDocxHyperlinkRelationships(zip)
   const nodes = parseParagraphs(xml).filter((node) => node.text.trim().length > 0)
   const images = await extractDocxImages(zip, xml)
   const tables = extractDocxTables(xml)
   if (nodes.length === 0) {
     if (images.length > 0 || tables.length > 0) {
-      return { html: '', paragraphs: [], images, tables, pageLayout }
+      return { html: '', paragraphs: [], images, tables, pageLayout, sectionCount }
     }
-    return { html: '', paragraphs: [], images, tables, pageLayout, reason: 'empty-document' }
+    return {
+      html: '',
+      paragraphs: [],
+      images,
+      tables,
+      pageLayout,
+      sectionCount,
+      reason: 'empty-document',
+    }
   }
 
   const paragraphs = nodes.map((node) => node.text)
@@ -4648,7 +4697,7 @@ export async function extractDocxEditorSeed(data: Uint8Array): Promise<{
     out.push(`</${top.tag}>`)
   }
   const html = out.join('')
-  return { html, paragraphs, images, tables, pageLayout }
+  return { html, paragraphs, images, tables, pageLayout, sectionCount }
 }
 
 function styleMarkValue(el: Element, style: CSSStyleDeclaration): boolean | undefined {

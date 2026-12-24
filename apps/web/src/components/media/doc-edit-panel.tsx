@@ -543,6 +543,9 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
   const [originalPageLayout, setOriginalPageLayout] =
     React.useState<DocxPageLayout>(DEFAULT_PAGE_LAYOUT)
   const [pageLayout, setPageLayout] = React.useState<DocxPageLayout>(DEFAULT_PAGE_LAYOUT)
+  const [sectionCount, setSectionCount] = React.useState(1)
+  const [insertSectionBreak, setInsertSectionBreak] = React.useState(false)
+  const [sectionBreakParagraph, setSectionBreakParagraph] = React.useState(1)
   const [extras, setExtras] = React.useState<DocxExtras>({
     comments: [],
     footnotes: [],
@@ -588,6 +591,9 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     setTables([])
     setOriginalPageLayout(DEFAULT_PAGE_LAYOUT)
     setPageLayout(DEFAULT_PAGE_LAYOUT)
+    setSectionCount(1)
+    setInsertSectionBreak(false)
+    setSectionBreakParagraph(1)
     setExtras({ comments: [], footnotes: [], hasToc: false })
     setDeletedCommentIds([])
     setCommentEdits({})
@@ -636,6 +642,8 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
         setTables(seed.tables)
         setOriginalPageLayout(seed.pageLayout)
         setPageLayout(seed.pageLayout)
+        setSectionCount(seed.sectionCount)
+        setSectionBreakParagraph(1)
         const loadedExtras = await extractDocxExtras(bytes)
         if (cancelled) return
         setExtras(loadedExtras)
@@ -1406,6 +1414,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
       margins?: DocxPageMargins
       backgroundColor?: string | null
       pageBorders?: DocxPageLayout['pageBorders']
+      sectionBreakAfterParagraph?: number
     } = {}
     if (pageLayout.paper !== originalPageLayout.paper && pageLayout.paper !== 'custom') {
       patch.paper = pageLayout.paper
@@ -1483,8 +1492,12 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     if (pageLayout.columns !== originalPageLayout.columns) {
       patch.columns = pageLayout.columns
     }
+    if (insertSectionBreak) {
+      const paragraph = Math.max(1, Math.floor(sectionBreakParagraph) || 1)
+      patch.sectionBreakAfterParagraph = paragraph
+    }
     return Object.keys(patch).length > 0 ? patch : undefined
-  }, [originalPageLayout, pageLayout])
+  }, [insertSectionBreak, originalPageLayout, pageLayout, sectionBreakParagraph])
 
   const extrasPatch = React.useMemo<DocxExtrasPatch | undefined>(() => {
     const patch: {
@@ -1761,6 +1774,42 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                 {pageLayoutPatch ? (
                   <span className="rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
                     {t('modified')}
+                  </span>
+                ) : null}
+              </div>
+              <div className="mb-3 flex flex-wrap items-center gap-3 rounded-md bg-muted/40 px-2 py-2 text-label text-foreground">
+                <label className="inline-flex items-center gap-1.5">
+                  <input
+                    type="checkbox"
+                    checked={insertSectionBreak}
+                    onChange={(event) => setInsertSectionBreak(event.target.checked)}
+                    data-testid="doc-edit-section-break"
+                  />
+                  {t('sectionBreakNextPage')}
+                </label>
+                {insertSectionBreak ? (
+                  <label className="flex items-center gap-1">
+                    {t('sectionBreakAfterParagraph')}
+                    <input
+                      type="number"
+                      min={1}
+                      value={sectionBreakParagraph}
+                      onChange={(event) => {
+                        const value = Math.floor(Number(event.target.value))
+                        if (!Number.isFinite(value) || value < 1) return
+                        setSectionBreakParagraph(value)
+                      }}
+                      data-testid="doc-edit-section-break-paragraph"
+                      className="h-8 w-16 rounded border border-border bg-background px-1 text-label text-foreground"
+                    />
+                  </label>
+                ) : null}
+                <span className="text-size-badge text-muted-foreground">
+                  {t('sectionCount', { count: sectionCount + (insertSectionBreak ? 1 : 0) })}
+                </span>
+                {insertSectionBreak ? (
+                  <span className="text-size-badge text-muted-foreground">
+                    {t('sectionBreakHint')}
                   </span>
                 ) : null}
               </div>
