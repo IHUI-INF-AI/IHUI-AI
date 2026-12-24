@@ -7,6 +7,7 @@
 import Link from 'next/link'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ShieldCheck, ShieldAlert, ChevronDown, ChevronUp } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
@@ -41,6 +42,7 @@ const entryKey = (providerCode: string, modelId: string) =>
   `${providerCode.toLowerCase()}${KEY_SEP}${modelId.toLowerCase()}`
 
 export function AiPaidPolicyCard() {
+  const t = useTranslations('admin.aiPaidPolicyCard')
   const qc = useQueryClient()
   const [expanded, setExpanded] = React.useState(false)
   const [search, setSearch] = React.useState('')
@@ -72,7 +74,7 @@ export function AiPaidPolicyCard() {
       })
     },
     onSuccess: () => {
-      toast.success(draftAllow ? '付费通道授权已保存' : '付费通道已全部拦截')
+      toast.success(draftAllow ? t('savedAllow') : t('savedBlocked'))
       setExpanded(false)
       qc.invalidateQueries({ queryKey: ['admin', 'ai-paid-channel-policy'] })
     },
@@ -131,7 +133,7 @@ export function AiPaidPolicyCard() {
             ) : (
               <ShieldAlert className="h-4 w-4 text-amber-600" />
             )}
-            付费通道授权
+            {t('title')}
             <span
               className={cn(
                 'inline-flex items-center rounded-md px-2 py-0.5 text-size-caption font-normal',
@@ -140,7 +142,7 @@ export function AiPaidPolicyCard() {
                   : 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
               )}
             >
-              {isEnabled ? `已授权 ${selectedCount} 个模型` : '未授权 · 全部付费模型已拦截'}
+              {isEnabled ? t('authorized', { count: selectedCount }) : t('notAuthorized')}
             </span>
           </CardTitle>
           <button
@@ -148,7 +150,7 @@ export function AiPaidPolicyCard() {
             onClick={() => (expanded ? setExpanded(false) : openEditor())}
             className="inline-flex items-center gap-1 rounded-md border border-line-container px-2.5 py-1 text-label text-foreground hover:bg-muted"
           >
-            {expanded ? '收起' : '设置授权'}
+            {expanded ? t('collapse') : t('configure')}
             {expanded ? (
               <ChevronUp className="h-3.5 w-3.5" />
             ) : (
@@ -159,22 +161,22 @@ export function AiPaidPolicyCard() {
       </CardHeader>
       <CardContent className="px-4 pb-3 pt-1">
         <p className="text-label text-muted-foreground">
-          平台付费通道默认关闭，必须由你同意并勾选指定模型后才能使用；评测、自动化任务永远不能走付费通道。免费模型与账号池不受影响。
+          {t('desc')}
         </p>
         {policy?.updatedAt && (
           <p className="mt-1 text-size-caption text-muted-foreground">
-            最近更新：{new Date(policy.updatedAt).toLocaleString('zh-CN')}
+            {t('updatedAt', { time: new Date(policy.updatedAt).toLocaleString('zh-CN') })}
           </p>
         )}
 
         {expanded && (
           <div className="mt-3 space-y-3 rounded-lg bg-muted/40 p-3">
             {isLoading ? (
-              <div className="text-label text-muted-foreground">正在加载渠道清单…</div>
+              <div className="text-label text-muted-foreground">{t('loadingChannels')}</div>
             ) : isError ? (
               <div className="space-y-2 rounded-md bg-background p-3 text-label text-destructive">
                 <div>
-                  {error instanceof Error ? toUserFriendlyMessage(error) : '加载失败，请稍后重试'}
+                  {error instanceof Error ? toUserFriendlyMessage(error) : t('loadFailed')}
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
                   {error instanceof Error && error.message.includes('两步验证') && (
@@ -182,7 +184,7 @@ export function AiPaidPolicyCard() {
                       href="/settings/login-security"
                       className="text-foreground underline underline-offset-2"
                     >
-                      去开启两步验证
+                      {t('enable2fa')}
                     </Link>
                   )}
                   <button
@@ -190,7 +192,7 @@ export function AiPaidPolicyCard() {
                     onClick={() => void refetch()}
                     className="rounded-md border border-line-container px-2.5 py-1 text-foreground hover:bg-muted"
                   >
-                    重新加载
+                    {t('reload')}
                   </button>
                 </div>
               </div>
@@ -205,9 +207,9 @@ export function AiPaidPolicyCard() {
                     onChange={(e) => setDraftAllow(e.target.checked)}
                   />
                   <label htmlFor="paid-policy-allow" className="cursor-pointer">
-                    <span className="font-medium text-foreground">允许使用平台付费通道</span>
+                    <span className="font-medium text-foreground">{t('allowLabel')}</span>
                     <span className="block text-size-caption text-muted-foreground">
-                      开启后也只会放行下面勾选的模型；不勾选任何模型仍然全部拦截。
+                      {t('allowHint')}
                     </span>
                   </label>
                 </div>
@@ -216,18 +218,18 @@ export function AiPaidPolicyCard() {
                   <input
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="搜索渠道或模型名…"
+                    placeholder={t('searchPlaceholder')}
                     className="h-8 min-w-[200px] flex-1 rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none focus:border-line-focus"
                   />
                   <span className="text-size-caption text-muted-foreground">
-                    已选 {draftSelectedCount} 个
+                    {t('selectedCount', { count: draftSelectedCount })}
                   </span>
                 </div>
 
                 <div className="max-h-80 space-y-2 overflow-y-auto pr-1">
                   {channels.length === 0 ? (
                     <div className="rounded-md bg-background p-3 text-label text-muted-foreground">
-                      没有匹配的付费渠道或模型
+                      {t('noMatch')}
                     </div>
                   ) : (
                     channels.map((ch) => (
@@ -269,7 +271,7 @@ export function AiPaidPolicyCard() {
                     onClick={() => setExpanded(false)}
                     className="rounded-md border border-line-container px-3 py-1 text-label text-foreground hover:bg-background"
                   >
-                    取消
+                    {t('cancel')}
                   </button>
                   <button
                     type="button"
@@ -277,7 +279,7 @@ export function AiPaidPolicyCard() {
                     onClick={() => saveMut.mutate()}
                     className="rounded-md bg-primary px-3 py-1 text-label text-primary-foreground disabled:opacity-50"
                   >
-                    {saveMut.isPending ? '保存中…' : '保存授权'}
+                    {saveMut.isPending ? t('saving') : t('save')}
                   </button>
                 </div>
               </>

@@ -11208,6 +11208,29 @@
       "searchPlaceholder": "Search user / identifier",
       "allTypes": "All types",
       "empty": "No blacklist records"
+    },
+    "aiPaidPolicyCard": {
+      "savedAllow": "Paid channel authorization saved",
+      "savedBlocked": "All paid channels blocked",
+      "title": "Paid channel authorization",
+      "authorized": "{count} models authorized",
+      "notAuthorized": "Not authorized · all paid models blocked",
+      "collapse": "Collapse",
+      "configure": "Configure authorization",
+      "desc": "Platform paid channels are off by default and can only be used after you consent and select specific models. Evaluations and automated tasks can never use paid channels. Free models and the account pool are unaffected.",
+      "updatedAt": "Last updated: {time}",
+      "loadingChannels": "Loading channel list…",
+      "loadFailed": "Failed to load. Try again later",
+      "enable2fa": "Enable two-step verification",
+      "reload": "Reload",
+      "allowLabel": "Allow platform paid channels",
+      "allowHint": "Even when enabled, only the models checked below are allowed; selecting no models still blocks all.",
+      "searchPlaceholder": "Search channels or model names…",
+      "selectedCount": "{count} selected",
+      "noMatch": "No matching paid channels or models",
+      "cancel": "Cancel",
+      "saving": "Saving…",
+      "save": "Save authorization"
     }
   },
   "connectors": {
