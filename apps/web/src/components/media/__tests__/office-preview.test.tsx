@@ -60,7 +60,7 @@ vi.mock('pdfjs-dist', () => ({
   getDocument: vi.fn(() => ({ promise: Promise.resolve({ numPages: 5 }) })),
 }))
 
-import { OfficePreview, xlsxRangeStart } from '../office-preview'
+import { OfficePreview, fitDocxPreviewToWidth, xlsxRangeStart } from '../office-preview'
 import {
   buildDocxReviewBlocks,
   buildXlsxReviewBlocks,
@@ -243,6 +243,36 @@ describe('OfficePreview 渲染面', () => {
     cleanup()
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
+  })
+
+  it('docx:多页在窄容器内逐页等比缩放且重复适配不重复包裹', () => {
+    const container = document.createElement('div')
+    Object.defineProperty(container, 'clientWidth', { value: 424, configurable: true })
+    document.body.appendChild(container)
+    const pages = [800, 1000].map((height) => {
+      const section = document.createElement('section')
+      section.className = 'docx'
+      Object.defineProperty(section, 'scrollWidth', { value: 800, configurable: true })
+      Object.defineProperty(section, 'scrollHeight', { value: height, configurable: true })
+      container.appendChild(section)
+      return section
+    })
+    fitDocxPreviewToWidth(container)
+    pages.forEach((page, index) => {
+      expect(page.style.transform).toBe('scale(0.5)')
+      const host = page.parentElement
+      expect(host?.getAttribute('data-docx-fit-host')).toBe('')
+      expect(host?.style.width).toBe('400px')
+      expect(host?.style.height).toBe(`${Math.ceil((index === 0 ? 800 : 1000) * 0.5)}px`)
+      expect(host?.style.overflow).toBe('hidden')
+    })
+    fitDocxPreviewToWidth(container)
+    expect(
+      Array.from(container.children).filter((el) => el.hasAttribute('data-docx-fit-host')),
+    ).toHaveLength(2)
+    expect(container.querySelectorAll('section.docx')).toHaveLength(2)
+    expect(pages[1]?.style.transform).toBe('scale(0.5)')
+    container.remove()
   })
 
   it('docx:动态 docx-preview 渲染进容器', async () => {
