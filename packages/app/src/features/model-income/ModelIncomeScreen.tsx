@@ -20,6 +20,11 @@ import {
 } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { MoneyNumberText } from '../../components/MoneyNumberText'
+import {
+  moneyNumberFormatYuan,
+  moneyNumberFormatYuanCount,
+} from '@ihui/shared/ui'
 
 import {
   AppModal,
@@ -172,21 +177,61 @@ export function ModelIncomeScreen({
         <View style={styles.sumRow}>
           <View style={styles.sumCol}>
             <Text style={styles.sumSubLabel}>{t('modelIncome.withdrawable')}</Text>
-            <Text style={styles.sumSubAmount}>{withdrawable.toFixed(2)}</Text>
+            <View style={styles.moneyValueWrap}>
+              <MoneyNumberText
+                value={withdrawable}
+                format={moneyNumberFormatYuan}
+                formatCount={moneyNumberFormatYuanCount}
+                textStyle={[styles.sumSubAmount, { marginTop: 0 }]}
+                lineHeight={rnType.subtitle.lineHeight}
+                baseColor={tk.text.primary}
+                tone="money"
+              />
+            </View>
           </View>
           <View style={styles.sumCol}>
             <Text style={styles.sumSubLabel}>{t('modelIncome.withdrawn')}</Text>
-            <Text style={styles.sumSubAmount}>{withdrawn.toFixed(2)}</Text>
+            <View style={styles.moneyValueWrap}>
+              <MoneyNumberText
+                value={withdrawn}
+                format={moneyNumberFormatYuan}
+                formatCount={moneyNumberFormatYuanCount}
+                textStyle={[styles.sumSubAmount, { marginTop: 0 }]}
+                lineHeight={rnType.subtitle.lineHeight}
+                baseColor={tk.text.primary}
+                tone="money"
+              />
+            </View>
           </View>
         </View>
         <View style={styles.sumFooter}>
           <View style={styles.sumFooterItem}>
             <Text style={styles.sumFooterLabel}>{t('modelIncome.today')}</Text>
-            <Text style={styles.sumFooterVal}>{today.toFixed(2)}</Text>
+            <View style={styles.moneyValueWrap}>
+              <MoneyNumberText
+                value={today}
+                format={moneyNumberFormatYuan}
+                formatCount={moneyNumberFormatYuanCount}
+                textStyle={[styles.sumFooterVal, { marginTop: 0 }]}
+                lineHeight={rnType.title.lineHeight}
+                baseColor={tk.text.primary}
+                tone="money"
+              />
+            </View>
           </View>
           <View style={styles.sumFooterItem}>
             <Text style={styles.sumFooterLabel}>{t('modelIncome.pending')}</Text>
-            <Text style={styles.sumFooterVal}>{pending.toFixed(2)}</Text>
+            <View style={styles.moneyValueWrap}>
+              <MoneyNumberText
+                value={pending}
+                format={moneyNumberFormatYuan}
+                formatCount={moneyNumberFormatYuanCount}
+                textStyle={[styles.sumFooterVal, { marginTop: 0 }]}
+                lineHeight={rnType.title.lineHeight}
+                baseColor={tk.text.primary}
+                tone="money"
+              />
+            </View>
           </View>
         </View>
       </View>
@@ -424,6 +469,9 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.subtitle.size,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
+    },
+    moneyValueWrap: {
+      marginTop: rnSpacing.sm,
     },
     sumFooter: {
       flexDirection: 'row',
