@@ -10733,6 +10733,25 @@
       "upToDate": "Up to date",
       "editedLocally": "Modified locally (skip automatic overwrite)",
       "checkError": "Check failed: {error}"
+    },
+    "routingGroupEditorDialog": {
+      "slugRequired": "Enter a slug",
+      "invalidJson": "Rules are not valid JSON. Check the format.",
+      "mustArray": "Rules must be a JSON array",
+      "updated": "Routing group updated",
+      "copied": "Routing group copied",
+      "created": "Routing group created",
+      "saveFailed": "Save failed",
+      "editTitle": "Edit routing group {slug}",
+      "copyTitle": "Copy routing group {slug}",
+      "newTitle": "New routing group",
+      "copyName": "{name} copy",
+      "classifyImage": "Attach the first small image when classifying",
+      "enableGroup": "Enable this routing group",
+      "remark": "Note",
+      "remarkPlaceholder": "Note (optional)",
+      "cancel": "Cancel",
+      "save": "Save"
     }
   },
   "connectors": {
