@@ -98,6 +98,31 @@ const HEALTH_PROBE_INTERVAL_MS = Number(process.env.IHUI_BG_HEALTH_PROBE_INTERVA
 
 const upstreamHealth = new Map() // port -> { ok, checkedAt, detail }
 
+// 每色当前在途上游连接(HTTP/SSE/WS):排空阶段据此判断何时可安全重启旧色,
+// 避免固定 20s 一刀切切断仍在流式返回的长请求。
+const upstreamSockets = new Map() // port -> Set<net.Socket>
+function trackUpstreamSocket(port, socket) {
+  if (!port || !socket) return
+  let set = upstreamSockets.get(port)
+  if (!set) {
+    set = new Set()
+    upstreamSockets.set(port, set)
+  }
+  if (set.has(socket)) return
+  set.add(socket)
+  const release = () => {
+    set.delete(socket)
+    if (set.size === 0 && upstreamSockets.get(port) === set) upstreamSockets.delete(port)
+  }
+  socket.once('close', release)
+  if (socket.destroyed) release()
+}
+function upstreamActiveCounts() {
+  const out = {}
+  for (const [port, set] of upstreamSockets) out[port] = set.size
+  return out
+}
+
 function probeOnePort(port) {
   return new Promise((resolve) => {
     let settled = false
@@ -502,9 +527,9 @@ log('info', 'router started', {
   waf: WAF_MODE,
 })
 
-// 状态文件变化即热切换：目录 watch 在原子 rename 后毫秒级触发；1s 轮询保留作
-// fs.watch 漏事件（断线重连/网络盘）兜底，切流窗口从最长 1s 压到接近 0。
-function refreshActiveState() {
+// 状态文件变化即热切换；1s 轮询足以让部署脚本「写完即生效」，又不必依赖 fs.watch 的
+// 平台差异（Windows 上 rename 覆盖会触发 rename 事件，但断线重连时 watch 会丢）。
+fs.watchFile(STATE_FILE, { interval: 1000 }, () => {
   const next = loadState()
   if (next.active !== state.active || next.blue !== state.blue || next.green !== state.green) {
     log('info', 'active upstream switched', {
@@ -520,17 +545,7 @@ function refreshActiveState() {
     syncRemotePin({ force: true })
     void probeUpstreams().catch(() => {})
   }
-}
-fs.watchFile(STATE_FILE, { interval: 1000 }, refreshActiveState)
-try {
-  const stateBase = path.basename(STATE_FILE)
-  const stateWatcher = fs.watch(path.dirname(STATE_FILE), (event, filename) => {
-    if (!filename || filename === stateBase) refreshActiveState()
-  })
-  stateWatcher.on('error', () => {})
-} catch {
-  /* 目录 watch 不可用：1s watchFile 仍兜底 */
-}
+})
 
 /** 主上游优先，另一色兜底（某色进程挂了也不至于全站 502）。
  *  2026-12-09:候选顺序再按"健康探测结果"重排 —— 死了但端口还在的实例排到最后,
@@ -782,6 +797,7 @@ const server = http.createServer(async (req, res) => {
       ok: true,
       active: state.active,
       upstream: state[state.active],
+      upstreamActive: upstreamActiveCounts(),
       remotePort: remotePin.port,
       remoteSockets: remotePin.size,
     })
@@ -1381,6 +1397,7 @@ function proxyHttp(
       trustInboundVerified: LISTEN_HOST === '127.0.0.1',
     }),
   })
+  upReq.on('socket', (socket) => trackUpstreamSocket(port, socket))
 
   // 上游响应超时(2026-12-09):端口在但应用不响应时,旧实现会一直挂着直到客户端放弃。
   // GET/HEAD 无副作用 ⇒ 可直接切另一色;POST/PUT/DELETE 不重放(可能已落副作用),
@@ -1669,6 +1686,7 @@ server.on('upgrade', (req, socket, head) => {
     upSocket.pipe(socket)
     socket.pipe(upSocket)
   })
+  trackUpstreamSocket(port, upSocket)
   upSocket.on('error', (err) => {
     log('warn', 'ws upstream error', {
       port,
