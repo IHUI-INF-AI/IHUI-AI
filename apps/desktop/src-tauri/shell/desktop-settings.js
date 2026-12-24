@@ -6,16 +6,19 @@
   var PREVIEW = {
     actionSpeed: 'balanced',
     pointerSpeed: 'standard',
+    modelSpeed: 'default',
     hudCorner: 'left',
     hudShortcut: DEFAULT_SHORTCUT,
     customInstructions: '跟我说中文，回答尽量简短；每次操作前先告诉我准备点哪里。'
   };
   var SPEEDS = ['deliberate', 'balanced', 'fast'];
   var POINTER_SPEEDS = ['slow', 'standard', 'fast'];
+  var MODEL_SPEEDS = ['default', 'fastest'];
   var CORNERS = ['center', 'left', 'right'];
   var state = {
     actionSpeed: 'balanced',
     pointerSpeed: 'standard',
+    modelSpeed: 'default',
     hudCorner: 'center',
     hudShortcut: DEFAULT_SHORTCUT
   };
@@ -27,6 +30,9 @@
   var saveBtn = document.getElementById('save');
   var speedButtons = Array.prototype.slice.call(document.querySelectorAll('[data-speed]'));
   var pointerButtons = Array.prototype.slice.call(document.querySelectorAll('[data-pointer]'));
+  var modelSpeedButtons = Array.prototype.slice.call(
+    document.querySelectorAll('[data-model-speed]')
+  );
   var cornerButtons = Array.prototype.slice.call(document.querySelectorAll('[data-corner]'));
   var shortcutButton = document.getElementById('shortcut-capture');
   var shortcutValue = document.getElementById('shortcut-value');
@@ -54,6 +60,11 @@
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-checked', active ? 'true' : 'false');
     });
+    modelSpeedButtons.forEach(function (btn) {
+      var active = btn.getAttribute('data-model-speed') === state.modelSpeed;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-checked', active ? 'true' : 'false');
+    });
     cornerButtons.forEach(function (btn) {
       var active = btn.getAttribute('data-corner') === state.hudCorner;
       btn.classList.toggle('active', active);
@@ -70,6 +81,7 @@
     var s = data && typeof data === 'object' ? data : {};
     state.actionSpeed = SPEEDS.indexOf(s.actionSpeed) >= 0 ? s.actionSpeed : 'balanced';
     state.pointerSpeed = POINTER_SPEEDS.indexOf(s.pointerSpeed) >= 0 ? s.pointerSpeed : 'standard';
+    state.modelSpeed = MODEL_SPEEDS.indexOf(s.modelSpeed) >= 0 ? s.modelSpeed : 'default';
     state.hudCorner = CORNERS.indexOf(s.hudCorner) >= 0 ? s.hudCorner : 'center';
     state.hudShortcut =
       typeof s.hudShortcut === 'string' && s.hudShortcut.trim() ? s.hudShortcut.trim() : DEFAULT_SHORTCUT;
@@ -127,6 +139,13 @@
   pointerButtons.forEach(function (btn) {
     btn.addEventListener('click', function () {
       state.pointerSpeed = btn.getAttribute('data-pointer');
+      render();
+      setStatus('', 'muted');
+    });
+  });
+  modelSpeedButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      state.modelSpeed = btn.getAttribute('data-model-speed');
       render();
       setStatus('', 'muted');
     });
@@ -191,6 +210,9 @@
     invoke('desktop_hud_action', { action: 'speed:' + state.actionSpeed })
       .then(function () {
         return invoke('desktop_hud_action', { action: 'pointer:' + state.pointerSpeed });
+      })
+      .then(function () {
+        return invoke('desktop_hud_action', { action: 'model-speed:' + state.modelSpeed });
       })
       .then(function () {
         return invoke('desktop_hud_action', { action: 'corner:' + state.hudCorner });

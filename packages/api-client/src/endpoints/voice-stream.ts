@@ -11,7 +11,7 @@
  * (语音会话不适合无脑重连:重连即新会话,上下文要重建)。
  *
  * 协议(与 ai-service `routers/voice_stream.py`、主 API `plugins/ws-voice-stream.ts` 一致):
- *   上行文本: {type:'start',threadId?,sttLanguage?,ttsVoice?,autoCommit?,customInstructions?} /
+ *   上行文本: {type:'start',threadId?,sttLanguage?,ttsVoice?,autoCommit?,customInstructions?,modelSpeed?} /
  *             {type:'text',text}(文字回合:跳过转写,直接生成并语音回复) / commit / interrupt / close
  *   上行二进制: PCM 16kHz 单声道 16bit 小端,建议 100ms 一帧(3200 字节)
  *   下行文本: ready / started / frame / stt / final / segment_start / segment_end /
@@ -221,6 +221,8 @@ export class VoiceStreamClient {
       autoCommit?: boolean
       /** 本机长期自定义指令(仅作为偏好补充,服务端截断到 1200 字并禁止覆盖安全规则) */
       customInstructions?: string
+      /** 本机模型速度档（default / fastest，fastest 让实时语音选快档模型） */
+      modelSpeed?: 'default' | 'fastest'
     } = {},
   ): void {
     this.sendJson({ type: 'start', ...input })
