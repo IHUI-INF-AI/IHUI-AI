@@ -3528,3 +3528,13 @@
 - **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts`、`relay-magpie-artifacts-runtime.test.ts`、`relay-magpie-artifacts-comments.test.ts` **21/21** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `handleArtifactComments` 外壳令牌鉴权与回环来源校验、`openArtifactFile` 版本文件读取、`readArtifactMeta`/`setArtifactMeta` 元信息存储、`artifactData` 数据库删除、`artifactDataStats`、`listArtifactAssets`/`deleteArtifactAsset` 与 `/a/<ref>/_api/comments` 通道；仅扩展动作分支，没有新建第二套文件存储、元信息存储或外壳接口。
 - **边界说明**：外壳工具条尚未新增源码/导出/元信息按钮，本批只提供后端动作；`duplicate`、制品删除、邀请/取消分享切换与 `folder`/`archived` 字段尚未实现；ZIP 为无压缩 store 格式且单包上限 64 MiB；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
+
+### 第 483 批（2026-12-24）：查看器外壳复制制品与删除制品动作
+
+- **缺口与目标**：对标上游外壳接口的 `duplicate` 与 `delete` 动作，本地此前只能复制/删除页面外的评论线程，无法从查看器复制整份制品（页面与辅助文件）或删除制品本身。
+- **实现**：
+  - `services/relay-magpie-artifacts-shell-api.ts`：外壳分支新增 `duplicate`，读取最新版本的页面与全部辅助文件，经既有 `publishArtifact` 创建副本（保留描述、图标、能力与契约），再用 `setArtifactMeta` 将标题设为原元信息标题加 `(copy)`，返回 `{id,title,url}`；外壳 `delete` 在未携带评论线程编号时调用既有 `deleteArtifact` 删除整个制品并返回 `{deleted:true}`，携带 `tid`/`thread`/`cid` 时仍走原评论删除分支。
+  - `tests/relay-magpie-artifacts-shell-tools.test.ts`：补充复制与删除制品断言，覆盖页面令牌拒绝、副本标题与地址、副本页面/文本/二进制辅助文件内容一致、删除后副本不可再读而原制品保留。
+- **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` 与 `relay-magpie-artifacts-comments.test.ts` **12/12** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用 `publishArtifact`、`setArtifactMeta`、`openArtifactFile`、`deleteArtifact` 以及既有评论线程删除分支，只在 `handleArtifactComments` 外壳动作上扩展分支，没有新增复制或删除存储逻辑。
+- **边界说明**：副本不复制数据库文档、资产库与评论线程；复制标题在页面 `<title>` 优先的本地规则下用元信息标题覆盖为 `(copy)`；外壳界面尚未增加复制/删除按钮；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。

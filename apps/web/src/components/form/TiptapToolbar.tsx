@@ -14,6 +14,8 @@ import {
   Italic,
   Underline as UnderlineIcon,
   Strikethrough,
+  Superscript,
+  Subscript,
   Heading1,
   Heading2,
   Heading3,
@@ -150,6 +152,18 @@ export function TiptapToolbar({
               onClick={() => editor.chain().focus().toggleStrike().run()}
               active={editor.isActive('strike')}
             />
+            <ToolbarBtn
+              icon={Superscript}
+              title={t('superscript')}
+              onClick={() => editor.chain().focus().toggleMark('superscript').run()}
+              active={editor.isActive('superscript')}
+            />
+            <ToolbarBtn
+              icon={Subscript}
+              title={t('subscript')}
+              onClick={() => editor.chain().focus().toggleMark('subscript').run()}
+              active={editor.isActive('subscript')}
+            />
           </>
         ) : null}
         <Sep />
@@ -236,14 +250,12 @@ export function TiptapToolbar({
               onClick={() => editor.chain().focus().setTextAlign('right').run()}
               active={editor.isActive({ textAlign: 'right' })}
             />
-            {!docxMode ? (
-              <ToolbarBtn
-                icon={AlignJustify}
-                title={t('alignJustify')}
-                onClick={() => editor.chain().focus().setTextAlign('justify').run()}
-                active={editor.isActive({ textAlign: 'justify' })}
-              />
-            ) : null}
+            <ToolbarBtn
+              icon={AlignJustify}
+              title={t('alignJustify')}
+              onClick={() => editor.chain().focus().setTextAlign('justify').run()}
+              active={editor.isActive({ textAlign: 'justify' })}
+            />
           </>
         ) : null}
         {!docxMode ? (
