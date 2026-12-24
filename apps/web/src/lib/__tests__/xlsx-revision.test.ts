@@ -113,6 +113,25 @@ describe('xlsx 单元格写回', () => {
 })
 
 describe('xlsx 样式 / 合并 / 工作表结构写回', () => {
+  it('单元格文字旋转按 OOXML 规则写成 textRotation 并可清除', async () => {
+    const tilted = await patchXlsxCellStyles(makeWorkbook(), [
+      { sheet: '成绩', ref: 'A1', patch: { rotation: -45 } },
+      { sheet: '成绩', ref: 'B1', patch: { rotation: 90 } },
+    ])
+    expect(tilted.reason).toBeUndefined()
+    let zip = await JSZip.loadAsync(tilted.bytes!)
+    let stylesXml = await zip.file('xl/styles.xml')!.async('string')
+    expect(stylesXml).toContain('textRotation="135"')
+    expect(stylesXml).toContain('textRotation="90"')
+    const cleared = await patchXlsxCellStyles(tilted.bytes!, [
+      { sheet: '成绩', ref: 'A1', patch: { rotation: null } },
+    ])
+    expect(cleared.reason).toBeUndefined()
+    zip = await JSZip.loadAsync(cleared.bytes!)
+    stylesXml = await zip.file('xl/styles.xml')!.async('string')
+    expect(stylesXml.match(/textRotation="135"/g)).toHaveLength(1)
+  })
+
   it('样式写回：字体、填充、对齐、换行、数字格式写入样式表，其它单元格不受影响', async () => {
     const patched = await patchXlsxCellStyles(makeWorkbook(), [
       {
@@ -719,6 +738,29 @@ describe('xlsx 表格特性写回', () => {
     ])
     const clearedModel = await readSpreadsheetModel(cleared.bytes!, 'xlsx')
     expect(clearedModel.sheets[0]?.hyperlinks).toBeUndefined()
+  })
+
+  it('工作表标签颜色写入 sheetPr/tabColor，可读取还原并清除', async () => {
+    const patched = await patchXlsxSheetFeatures(makeWorkbook(), [
+      { sheet: '成绩', tabColor: '#3B82F6' },
+    ])
+    expect(patched.reason).toBeUndefined()
+    const zip = await JSZip.loadAsync(patched.bytes!)
+    const sheetXml = await zip.file('xl/worksheets/sheet1.xml')!.async('string')
+    expect(sheetXml).toMatch(/<sheetPr[^>]*>[\s\S]*?<tabColor rgb="FF3B82F6"\/>[\s\S]*?<\/sheetPr>/)
+    const model = await readSpreadsheetModel(patched.bytes!, 'xlsx')
+    expect(model.sheets[0]?.tabColor).toBe('#3B82F6')
+    const cleared = await patchXlsxSheetFeatures(patched.bytes!, [
+      { sheet: '成绩', tabColor: null },
+    ])
+    expect(cleared.reason).toBeUndefined()
+    const clearedModel = await readSpreadsheetModel(cleared.bytes!, 'xlsx')
+    expect(clearedModel.sheets[0]?.tabColor).toBeUndefined()
+    const invalid = await patchXlsxSheetFeatures(makeWorkbook(), [
+      { sheet: '成绩', tabColor: 'not-a-color' },
+    ])
+    expect(invalid.bytes).toBeNull()
+    expect(invalid.reason).toBe('invalid-cell')
   })
 })
 

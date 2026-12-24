@@ -4,6 +4,7 @@
 
 import {
   buildGridMergeMaps,
+  cellRotationCss,
   parseCellRefAbs,
   styleToCss,
   type SpreadsheetCellStyle,
@@ -114,11 +115,18 @@ function camelToKebab(name: string): string {
   return name.replace(/[A-Z]/g, (char) => `-${char.toLowerCase()}`)
 }
 
-function inlineStyleText(style: SpreadsheetCellStyle | undefined): string {
-  const css = styleToCss(style, true)
+function cssRecordToInline(css: Record<string, string | number>): string {
   return Object.entries(css)
     .map(([key, value]) => `${camelToKebab(key)}:${String(value)}`)
     .join(';')
+}
+
+function inlineStyleText(style: SpreadsheetCellStyle | undefined): string {
+  return cssRecordToInline(styleToCss(style, true))
+}
+
+function inlineRotationText(style: SpreadsheetCellStyle | undefined): string {
+  return cssRecordToInline(cellRotationCss(style))
 }
 
 function fillTemplate(template: string, vars: Record<string, string>): string {
@@ -212,7 +220,10 @@ function renderSheetTable(
       if (rowHeight) attrs.push(`data-row-height="${rowHeight}"`)
       const styleText = inlineStyleText(style)
       if (styleText) attrs.push(`style="${styleText}"`)
-      cells.push(`<td ${attrs.join(' ')}>${escapeHtml(text).replace(/\n/g, '<br/>')}</td>`)
+      const cellText = escapeHtml(text).replace(/\n/g, '<br/>')
+      const rotationText = inlineRotationText(style)
+      const content = rotationText ? `<span style="${rotationText}">${cellText}</span>` : cellText
+      cells.push(`<td ${attrs.join(' ')}>${content}</td>`)
     }
     const rowHeight = sheet.rowHeights?.[baseRow + r + 1]
     return `<tr${rowHeight ? ` style="height:${rowHeight}px"` : ''}>${cells.join('')}</tr>`

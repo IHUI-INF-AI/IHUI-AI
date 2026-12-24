@@ -89,6 +89,7 @@ import {
   spreadsheetExtOf,
   spreadsheetMimeOf,
   styleToCss,
+  cellRotationCss,
   supportsSpreadsheetMerges,
   supportsSpreadsheetSheets,
   supportsSpreadsheetStyles,
@@ -128,6 +129,7 @@ interface OriginSheetSnapshot {
   readonly hiddenRows?: readonly number[]
   readonly hiddenCols?: readonly number[]
   readonly protected?: boolean
+  readonly tabColor?: string
   readonly conditionalFormats?: readonly XlsxConditionalRule[]
   readonly dataValidations?: readonly XlsxDataValidationRule[]
   readonly hyperlinks?: Readonly<Record<string, string>>
@@ -202,6 +204,15 @@ const FREEZE_PRESETS = [
   { value: '1:1', label: 'freezeBoth' },
 ] as const
 
+const TAB_COLOR_OPTIONS = [
+  { value: '', label: 'tabColorNone' },
+  { value: '#EF4444', label: 'tabColorRed' },
+  { value: '#F59E0B', label: 'tabColorAmber' },
+  { value: '#22C55E', label: 'tabColorGreen' },
+  { value: '#3B82F6', label: 'tabColorBlue' },
+  { value: '#8B5CF6', label: 'tabColorViolet' },
+] as const
+
 const STYLE_FIELDS: ReadonlyArray<keyof SpreadsheetCellStyle> = [
   'bold',
   'italic',
@@ -215,6 +226,7 @@ const STYLE_FIELDS: ReadonlyArray<keyof SpreadsheetCellStyle> = [
   'vertical',
   'wrap',
   'indent',
+  'rotation',
   'numFmt',
   'borders',
 ]
@@ -231,6 +243,7 @@ const CLEAR_FORMAT_PATCH: XlsxStylePatch = {
   vertical: null,
   wrap: false,
   indent: null,
+  rotation: null,
   numFmt: null,
   borders: null,
 }
@@ -535,6 +548,7 @@ function collectFeatureEdits(
     const hiddenRowsChanged = numberListKey(sheet.hiddenRows) !== numberListKey(origin?.hiddenRows)
     const hiddenColsChanged = numberListKey(sheet.hiddenCols) !== numberListKey(origin?.hiddenCols)
     const protectedChanged = Boolean(sheet.protected) !== Boolean(origin?.protected)
+    const tabColorChanged = (sheet.tabColor ?? '') !== (origin?.tabColor ?? '')
     const conditionalChanged = !sameJson(sheet.conditionalFormats, origin?.conditionalFormats)
     const validationChanged = !sameJson(sheet.dataValidations, origin?.dataValidations)
     const hyperlinksChanged = !sameJson(sheet.hyperlinks, origin?.hyperlinks)
@@ -542,6 +556,7 @@ function collectFeatureEdits(
       !hiddenRowsChanged &&
       !hiddenColsChanged &&
       !protectedChanged &&
+      !tabColorChanged &&
       !conditionalChanged &&
       !validationChanged &&
       !hyperlinksChanged
@@ -553,6 +568,7 @@ function collectFeatureEdits(
       ...(hiddenRowsChanged ? { hiddenRows: [...(sheet.hiddenRows ?? [])] } : {}),
       ...(hiddenColsChanged ? { hiddenCols: [...(sheet.hiddenCols ?? [])] } : {}),
       ...(protectedChanged ? { protected: Boolean(sheet.protected) } : {}),
+      ...(tabColorChanged ? { tabColor: sheet.tabColor ?? null } : {}),
       ...(conditionalChanged ? { conditionalFormats: [...(sheet.conditionalFormats ?? [])] } : {}),
       ...(validationChanged ? { dataValidations: [...(sheet.dataValidations ?? [])] } : {}),
       ...(hyperlinksChanged ? { hyperlinks: { ...(sheet.hyperlinks ?? {}) } } : {}),
@@ -571,6 +587,7 @@ function countFeatureChanges(
     if (numberListKey(sheet.hiddenRows) !== numberListKey(origin?.hiddenRows)) count += 1
     if (numberListKey(sheet.hiddenCols) !== numberListKey(origin?.hiddenCols)) count += 1
     if (Boolean(sheet.protected) !== Boolean(origin?.protected)) count += 1
+    if ((sheet.tabColor ?? '') !== (origin?.tabColor ?? '')) count += 1
     if (!sameJson(sheet.conditionalFormats, origin?.conditionalFormats)) count += 1
     if (!sameJson(sheet.dataValidations, origin?.dataValidations)) count += 1
     if (!sameJson(sheet.hyperlinks, origin?.hyperlinks)) count += 1
@@ -962,6 +979,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
             hiddenRows: sheet.hiddenRows,
             hiddenCols: sheet.hiddenCols,
             protected: sheet.protected,
+            tabColor: sheet.tabColor,
             conditionalFormats: sheet.conditionalFormats,
             dataValidations: sheet.dataValidations,
             hyperlinks: sheet.hyperlinks,
@@ -2173,6 +2191,28 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     }))
   }
 
+  const setSheetTabColor = (sheetId: string, color: string): void => {
+    if (!sizesSupported) return
+    const sheet = stateRef.current.sheets.find((item) => item.id === sheetId)
+    if (!sheet) return
+    if (!color) {
+      if (!sheet.tabColor) return
+    } else if (sheet.tabColor === color) {
+      return
+    }
+    resetEditSession()
+    mutate((state) => ({
+      ...state,
+      sheets: state.sheets.map((item) => {
+        if (item.id !== sheetId) return item
+        if (color) return { ...item, tabColor: color }
+        const next = { ...item }
+        delete next.tabColor
+        return next
+      }),
+    }))
+  }
+
   const applyConditionalRule = (): void => {
     if (!sizesSupported) {
       toast.error(t('styleUnsupported'))
@@ -2773,12 +2813,20 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                     onClick={() => switchSheet(sheet.id)}
                     onDoubleClick={() => startRename(sheet)}
                     className={cn(
-                      'rounded-md px-2 py-0.5 text-size-badge transition-colors',
+                      'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-size-badge transition-colors',
                       sheet.id === activeSheet?.id
                         ? 'bg-primary/10 font-medium text-foreground'
                         : 'text-muted-foreground hover:bg-muted',
                     )}
                   >
+                    {sheet.tabColor ? (
+                      <span
+                        aria-hidden="true"
+                        data-testid="xlsx-edit-sheet-tab-color"
+                        className="h-2 w-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: sheet.tabColor }}
+                      />
+                    ) : null}
                     {sheet.name}
                   </button>
                 )}
@@ -2851,6 +2899,25 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                 <Plus className="h-3 w-3" />
                 {t('sheetLabel')}
               </button>
+            ) : null}
+            {sheetsSupported ? (
+              <NativeSelect
+                title={t('tabColor')}
+                aria-label={t('tabColor')}
+                value={activeSheet?.tabColor ?? ''}
+                disabled={!activeSheet}
+                onChange={(event) => {
+                  if (activeSheet) setSheetTabColor(activeSheet.id, event.target.value)
+                }}
+                className="ml-1 h-6 max-w-[120px] rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
+                data-testid="xlsx-edit-tab-color"
+              >
+                {TAB_COLOR_OPTIONS.map((option) => (
+                  <option key={option.label} value={option.value}>
+                    {t(option.label)}
+                  </option>
+                ))}
+              </NativeSelect>
             ) : null}
             {activeSheet?.truncated ? (
               <span className="ml-auto text-size-badge text-muted-foreground">
@@ -3151,6 +3218,24 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                   {t('indentLevel', { level })}
                 </option>
               ))}
+            </NativeSelect>
+            <NativeSelect
+              title={t('rotation')}
+              aria-label={t('rotation')}
+              value={String(currentStyle?.rotation ?? 0)}
+              disabled={!stylesSupported || !activeSheet}
+              onChange={(event) => {
+                const degrees = Number(event.target.value)
+                applyStylePatchFromSelection({ rotation: degrees !== 0 ? degrees : null })
+              }}
+              className="h-7 max-w-[112px] rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
+              data-testid="xlsx-edit-rotation"
+            >
+              <option value="0">{t('rotationNone')}</option>
+              <option value="45">{t('rotationCcw45')}</option>
+              <option value="90">{t('rotationCcw90')}</option>
+              <option value="-45">{t('rotationCw45')}</option>
+              <option value="-90">{t('rotationCw90')}</option>
             </NativeSelect>
             <NativeSelect
               title={t('numFormat')}
@@ -3904,6 +3989,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                         const frozenLeft = frozenLeftByCol.get(colIndex)
                         const isFrozenCell = frozenTop !== undefined || frozenLeft !== undefined
                         const cellCss = styleToCss(style)
+                        const textRotationCss = cellRotationCss(style)
                         const cellHyperlink = activeSheet?.hyperlinks?.[ref]
                         const condCss = conditionalStyleAt(rowIndex, colIndex)
                         const mergedCss = { ...cellCss, ...condCss }
@@ -3988,7 +4074,10 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                               />
                             ) : (
                               <div
-                                style={{ minWidth: Math.max(64, width - 16) }}
+                                style={{
+                                  minWidth: Math.max(64, width - 16),
+                                  ...textRotationCss,
+                                }}
                                 className="min-h-8 w-full px-2 py-1.5 text-label text-foreground"
                               >
                                 {cellHyperlink ? (
