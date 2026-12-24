@@ -12,6 +12,7 @@ import {
   updateManagedArtifactMeta,
 } from '../src/services/relay-magpie-artifacts-manage.js'
 import { uploadArtifactAsset } from '../src/services/relay-magpie-artifacts-runtime.js'
+import { shareArtifactLatest } from '../src/services/relay-magpie-artifacts-share.js'
 
 let root = ''
 let prevDir: string | undefined
@@ -48,6 +49,7 @@ describe('Magpie Artifacts 管理操作', () => {
       archived: true,
       pinned: true,
     })
+    const shared = await shareArtifactLatest(alphaId, process.env)
 
     const all = await listManagedArtifacts()
     expect(all.artifacts.map((a) => a.id)).toEqual([alphaId, betaId])
@@ -61,6 +63,8 @@ describe('Magpie Artifacts 管理操作', () => {
       latestVersion: 1,
       dbDocs: 1,
       assetFiles: 1,
+      shared: shared.url,
+      sharedVersion: 1,
     })
     expect(first.versionsBytes).toBeGreaterThan(0)
     expect(first.dbBytes).toBeGreaterThan(0)
