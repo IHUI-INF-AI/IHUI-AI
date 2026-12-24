@@ -546,6 +546,156 @@ test('artifacts share-site / types / new / import 对齐管理接口', async () 
   )
 })
 
+test('artifacts share-access 查询、ACL 更新、邀请链接创建与撤销', async () => {
+  const state = {
+    id: 'a1',
+    access: 'invited',
+    defaultRole: 'comment',
+    comments: true,
+    acl: [{ subject: 'friend@example.com', role: 'edit', label: 'friend@example.com' }],
+    requests: [
+      {
+        id: 'req1',
+        visitor: 'visitor1234567890abcd',
+        name: '访客甲',
+        note: '请给我编辑',
+        status: 'pending',
+      },
+    ],
+    links: [
+      {
+        id: 'link1',
+        token: 'tok',
+        url: 'https://share.example.com/s/abcdefghijklmnop?invite=tok',
+        role: 'view',
+        maxUses: 2,
+        uses: 0,
+        exp: 0,
+      },
+    ],
+  }
+  await withServer(
+    ({ method, url, body }) => {
+      if (method === 'GET' && url === '/api/admin/relay/artifacts/share-access?id=a1') {
+        return { body: { success: true, data: state } }
+      }
+      if (method === 'POST' && url === '/api/admin/relay/artifacts/share-access') {
+        if (body.action === 'invite') {
+          return {
+            body: {
+              success: true,
+              data: {
+                id: 'link2',
+                artifactId: 'a1',
+                url: 'https://share.example.com/s/abcdefghijklmnop?invite=newtok',
+                role: body.role,
+                maxUses: body.maxUses,
+                uses: 0,
+                exp: 0,
+              },
+            },
+          }
+        }
+        if (body.action === 'revoke') {
+          return {
+            body: { success: true, data: { id: 'a1', revoked: body.linkId === 'link2' } },
+          }
+        }
+        return {
+          body: {
+            success: true,
+            data: {
+              ...state,
+              access: body.access ?? state.access,
+              defaultRole: body.defaultRole ?? state.defaultRole,
+              comments: body.comments ?? state.comments,
+            },
+          },
+        }
+      }
+      return { status: 404, body: { success: false, error: 'not found' } }
+    },
+    async (api, calls) => {
+      const env = baseEnv(api)
+      const shown = await runCli(['artifacts', 'share-access', 'a1'], env)
+      assert.equal(shown.code, 0, shown.stderr)
+      assert.match(shown.stdout, /分享访问 a1：invited \/ 默认角色 comment \/ 评论 开启/)
+      assert.match(shown.stdout, /friend@example\.com  edit/)
+      assert.match(shown.stdout, /待审批申请（1）/)
+      assert.match(shown.stdout, /访客甲/)
+
+      const json = await runCli(['artifacts', 'share-access', 'a1', '--json'], env)
+      assert.equal(json.code, 0, json.stderr)
+      assert.match(json.stdout, /"defaultRole": "comment"/)
+
+      const set = await runCli(
+        ['artifacts', 'share-access', 'a1', 'invite-email', 'new@example.com', 'view'],
+        env,
+      )
+      assert.equal(set.code, 0, set.stderr)
+      assert.deepEqual(calls.at(-1).body, {
+        id: 'a1',
+        inviteEmail: 'new@example.com',
+        inviteRole: 'view',
+      })
+
+      const comments = await runCli(['artifacts', 'share-access', 'a1', 'comments', 'off'], env)
+      assert.equal(comments.code, 0, comments.stderr)
+      assert.deepEqual(calls.at(-1).body, { id: 'a1', comments: false })
+
+      const approve = await runCli(
+        ['artifacts', 'share-access', 'a1', 'approve', 'req1', 'edit'],
+        env,
+      )
+      assert.equal(approve.code, 0, approve.stderr)
+      assert.deepEqual(calls.at(-1).body, {
+        id: 'a1',
+        decideRequestId: 'req1',
+        decision: 'approve',
+        inviteRole: 'edit',
+      })
+
+      const invite = await runCli(
+        [
+          'artifacts',
+          'share-access',
+          'a1',
+          'invite-link',
+          'view',
+          '--max-uses',
+          '3',
+          '--ttl-hours',
+          '24',
+        ],
+        env,
+      )
+      assert.equal(invite.code, 0, invite.stderr)
+      assert.deepEqual(calls.at(-1).body, {
+        id: 'a1',
+        action: 'invite',
+        role: 'view',
+        maxUses: 3,
+        ttlHours: 24,
+      })
+      assert.match(invite.stdout, /已创建邀请链接 link2/)
+      assert.match(invite.stdout, /可用 0\/3 次/)
+
+      const revoke = await runCli(['artifacts', 'share-access', 'a1', 'revoke-link', 'link2'], env)
+      assert.equal(revoke.code, 0, revoke.stderr)
+      assert.deepEqual(calls.at(-1).body, { id: 'a1', action: 'revoke', linkId: 'link2' })
+      assert.match(revoke.stdout, /已撤销邀请链接 link2/)
+
+      const missing = await runCli(['artifacts', 'share-access'], env)
+      assert.equal(missing.code, 1)
+      assert.match(missing.stderr, /用法: artifacts share-access/)
+
+      const badSub = await runCli(['artifacts', 'share-access', 'a1', 'nope'], env)
+      assert.equal(badSub.code, 1)
+      assert.match(badSub.stderr, /未知 share-access 子命令/)
+    },
+  )
+})
+
 test('缺失令牌退出码 2，网关错误透传中文提示且不含令牌', async () => {
   await withServer(
     () => ({ status: 403, body: { success: false, error: '仅管理员可访问' } }),
