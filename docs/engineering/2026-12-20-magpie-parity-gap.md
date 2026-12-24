@@ -2967,3 +2967,14 @@
 - **验证读数**：`relay-magpie-artifacts-share-comments.test.ts`、`relay-magpie-artifacts-share.test.ts`、`relay-magpie-artifacts-share-live.test.ts`、`relay-magpie-artifacts-share-owner.test.ts` 合计 **4 文件 23/23 通过**（修复夹具默认角色为 `view` 的问题后单文件 4/4 复跑通过）；隔离 TypeScript `[api] TOTAL_DIAGS 50 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有分享记录 `token`、`handleShareComments` 中已预留的 `viewer.agent` 关闭态白名单、`apiError` 错误映射与 `commentCall` 真实 HTTP 夹具；仅在 HTTP 入口补 bearer 识别与 `on` 字段真实回显，没有另建第二套评论存储或鉴权体系。
 - **边界说明**：店主 agent 的评论身份固定为 `owner`，未与某个 OwnerLink 访客 ID 合并，故店主通过链接页写的评论与 agent 通道写的评论在 `owner` 标记上分开；bearer 通道沿用分享明文令牌存储，未改为哈希存储（与既有分享记录格式兼容）；评论关闭时普通访客评论令牌读写仍统一 403 `comments_off`，符合上游服务端逻辑；跨进程评论广播与链接页评论区 UI 仍待后续批次。
+
+### 第 433 批（2026-12-24）：链接评论事件跨进程日志尾随与分享状态轮询
+
+- **缺口与目标**：第 430 批评论 SSE 只订阅本进程事件总线，多进程部署时在 A 实例写入的评论无法推送给 B 实例上已打开的页面；分享关闭/取消也仅依赖本进程事件。本批把评论增量同时追加到制品目录的共享 JSON 行日志，SSE 按字节偏移尾随日志并轮询分享记录状态，补齐跨进程实时与收尾边界。
+- **实现**：
+  - `relay-magpie-artifacts-share-comments.ts`：评论每次变更在评论文件锁内追加 `share-comment-events.jsonl`（create/reply/resolve/delete/purge 五行内同源 `tell()`），再保留原进程内 `emitShareComments` 广播；新增 `shareCommentEventsOffset` 取当前日志字节长度、`readShareCommentEventsSince` 只消费到最后一个换行并返回新偏移（半行留待下次、损坏行跳过、文件缺失保持偏移）；`clearShareComments` 同时删除事件日志，避免重新分享串入旧增量。
+  - `relay-magpie-artifacts-share-live.ts`：`serveShareCommentEvents` 改为每 150ms 按偏移读取共享日志并向 SSE 发送 `{t:"comments", ...}`（不再依赖进程内 `share:` 订阅，避免重复）；同时每 1000ms 轮询分享记录，发现链接已删除、访客失去访问或评论被关闭时结束流，关闭时发送 `{t:"comments", on:false}`；保留进程内生命周期订阅作快速路径。
+  - `tests/relay-magpie-artifacts-share-comments.test.ts`：新增第 5 例，真实 HTTP 打开评论 SSE 后直接向共享日志追加一条模拟其它进程写入的线程事件，断言 SSE 收到；随后本进程创建评论仍能收到，验证跨进程与本进程两条路径一致。
+- **验证读数**：`relay-magpie-artifacts-share-comments.test.ts`、`relay-magpie-artifacts-share.test.ts` 合计 **2 文件 11/11 通过**（评论单文件 5/5）；隔离 TypeScript `[api] TOTAL_DIAGS 52 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有制品目录持久化、`withCommentsLock` 评论文件锁与状态机、`emitShareComments` 事件格式、`serveShareCommentEvents` 的 SSE 头/心跳/收尾形态与 `resolveSharedArtifact`/`visitorMayAccess` 访问判定；没有新增外部消息队列或第二套评论存储。
+- **边界说明**：跨进程延迟取决于 150ms 日志轮询，非即时推送；事件日志为追加文件，未做体积压缩（单分享最多 1000 条评论并受写入频率限制，体量可控）；分享状态轮询为 1 秒，跨进程下线/关评论最多延迟约 1 秒收尾；离线页面壳评论区 UI 仍未建设，留待后续批次。

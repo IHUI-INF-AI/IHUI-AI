@@ -47,7 +47,9 @@ import {
 } from './relay-magpie-artifacts-share.js'
 import {
   handleShareComments,
+  readShareCommentEventsSince,
   shareRoleCanComment,
+  shareCommentEventsOffset,
 } from './relay-magpie-artifacts-share-comments.js'
 import { shareDataStoreScope, shareServerStoreScope } from './relay-magpie-artifacts-share-store.js'
 
@@ -808,21 +810,21 @@ export async function serveShareCommentEvents(
     })
     raw.write(': connected\n\n')
     let closed = false
-    let unsubscribeShare = () => {}
     let unsubscribeLife = () => {}
     const send = (event: unknown) => {
       if (closed) return
       try {
         raw.write(`data: ${JSON.stringify(event)}\n\n`)
       } catch {
-        end()
+        cleanup()
       }
     }
     const cleanup = () => {
       if (closed) return
       closed = true
+      clearInterval(poll)
+      clearInterval(watch)
       clearInterval(beat)
-      unsubscribeShare()
       unsubscribeLife()
       try {
         raw.end()
@@ -831,10 +833,38 @@ export async function serveShareCommentEvents(
       }
     }
     const end = () => cleanup()
-    unsubscribeShare = subscribeArtifactEvents(`share:${shareId}`, (event) => {
-      if (closed || !event.shareComments) return
-      send({ t: 'comments', ...event.shareComments })
-    })
+    let offset = await shareCommentEventsOffset(share.artifactId)
+    let polling = false
+    const poll = setInterval(() => {
+      if (closed || polling) return
+      polling = true
+      void readShareCommentEventsSince(share.artifactId, offset)
+        .then(({ events, offset: next }) => {
+          offset = next
+          if (closed) return
+          for (const payload of events) send({ t: 'comments', ...payload })
+        })
+        .catch(() => {})
+        .finally(() => {
+          polling = false
+        })
+    }, 150)
+    const watch = setInterval(() => {
+      if (closed) return
+      void resolveSharedArtifact(shareId)
+        .then((cur) => {
+          if (closed) return
+          if (!cur || !visitorMayAccess(cur, request, visitorId)) {
+            cleanup()
+            return
+          }
+          if (!shareCommentsOn(cur)) {
+            send({ t: 'comments', on: false })
+            cleanup()
+          }
+        })
+        .catch(() => cleanup())
+    }, 1000)
     unsubscribeLife = subscribeArtifactEvents(share.artifactId, (event) => {
       if (closed) return
       if (event.deleted || event.shareStopped) {
