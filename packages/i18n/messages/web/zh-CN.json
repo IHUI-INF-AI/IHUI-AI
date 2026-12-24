@@ -10120,6 +10120,22 @@
       "backendIlink": "iLink 官方",
       "backendBridge": "本地桥",
       "backendMock": "Mock"
+    },
+    "wechatBridgeStatus": {
+      "probing": "正在探活",
+      "unreachable": "桥不可达",
+      "onlineNoWechat": "桥在线但没有连上微信",
+      "online": "桥在线",
+      "title": "桥体检",
+      "probingBtn": "探测中…",
+      "reprobe": "重新探测",
+      "address": "地址",
+      "driver": "驱动",
+      "driverStatus": "驱动状态",
+      "queue": "待取队列",
+      "queueCount": "{count} 条",
+      "latency": "响应耗时",
+      "probeFailed": "探测失败"
     }
   },
   "connectors": {

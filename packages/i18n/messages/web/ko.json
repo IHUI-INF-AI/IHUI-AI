@@ -10150,6 +10150,22 @@
       "backendIlink": "iLink 공식",
       "backendBridge": "로컬 브리지",
       "backendMock": "Mock"
+    },
+    "wechatBridgeStatus": {
+      "probing": "상태 확인 중",
+      "unreachable": "브리지에 연결할 수 없음",
+      "onlineNoWechat": "브리지는 온라인이나 WeChat이 연결되지 않음",
+      "online": "브리지 온라인",
+      "title": "브리지 점검",
+      "probingBtn": "확인 중…",
+      "reprobe": "다시 확인",
+      "address": "주소",
+      "driver": "드라이버",
+      "driverStatus": "드라이버 상태",
+      "queue": "대기 큐",
+      "queueCount": "{count}건",
+      "latency": "응답 시간",
+      "probeFailed": "점검 실패"
     }
   },
   "connectors": {

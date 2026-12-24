@@ -10120,6 +10120,22 @@
       "backendIlink": "iLink official",
       "backendBridge": "Local bridge",
       "backendMock": "Mock"
+    },
+    "wechatBridgeStatus": {
+      "probing": "Probing",
+      "unreachable": "Bridge unreachable",
+      "onlineNoWechat": "Bridge online but WeChat is not connected",
+      "online": "Bridge online",
+      "title": "Bridge health",
+      "probingBtn": "Probing…",
+      "reprobe": "Probe again",
+      "address": "Address",
+      "driver": "Driver",
+      "driverStatus": "Driver status",
+      "queue": "Pending queue",
+      "queueCount": "{count} items",
+      "latency": "Latency",
+      "probeFailed": "Probe failed"
     }
   },
   "connectors": {
