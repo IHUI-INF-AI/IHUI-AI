@@ -21,6 +21,7 @@ import { AdminPageTitle } from '@/components/common/AdminPageTitle'
 import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
 interface CompareEntry {
   key: string
   namespace: string
@@ -44,6 +45,7 @@ const LOCALES = [
 
 export default function I18nComparePage() {
   const tc = useTranslations('common')
+  const t = useTranslations('admin.i18nDashboard') as unknown as TFn
   const [left, setLeft] = React.useState('zh-CN')
   const [right, setRight] = React.useState('en')
 
@@ -76,13 +78,13 @@ export default function I18nComparePage() {
       key: 'left',
       title: leftLabel,
       render: (e) =>
-        e.left ? <span>{e.left}</span> : <span className="text-label text-amber-600">缺失</span>,
+        e.left ? <span>{e.left}</span> : <span className="text-label text-amber-600">{t('missingShort')}</span>,
     },
     {
       key: 'right',
       title: rightLabel,
       render: (e) =>
-        e.right ? <span>{e.right}</span> : <span className="text-label text-amber-600">缺失</span>,
+        e.right ? <span>{e.right}</span> : <span className="text-label text-amber-600">{t('missingShort')}</span>,
     },
   ]
 
@@ -93,21 +95,21 @@ export default function I18nComparePage() {
           href="/admin/i18n-dashboard"
           className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
         >
-          返回概览
+          {t('backToOverview')}
         </Link>
 
         <header className="space-y-1">
           <div className="flex items-center gap-2">
             <GitCompare className="h-6 w-6 text-primary" />
-            <AdminPageTitle>语言对比</AdminPageTitle>
+            <AdminPageTitle>{t('compareTitle')}</AdminPageTitle>
           </div>
-          <p className="text-label text-muted-foreground">选择两种语言并排查看 Key-Value 翻译</p>
+          <p className="text-label text-muted-foreground">{t('compareSubtitle')}</p>
         </header>
 
         <Card>
           <CardContent className="min-[640px]:p-3 flex flex-wrap items-center gap-3 p-3">
             <div className="flex items-center gap-2">
-              <span className="text-body text-muted-foreground">语言 A</span>
+              <span className="text-body text-muted-foreground">{t('langA')}</span>
               <NativeSelect
                 value={left}
                 onChange={(e) => setLeft(e.target.value)}
@@ -122,7 +124,7 @@ export default function I18nComparePage() {
             </div>
             <GitCompare className="h-4 w-4 text-muted-foreground" />
             <div className="flex items-center gap-2">
-              <span className="text-body text-muted-foreground">语言 B</span>
+              <span className="text-body text-muted-foreground">{t('langB')}</span>
               <NativeSelect
                 value={right}
                 onChange={(e) => setRight(e.target.value)}
@@ -153,7 +155,7 @@ export default function I18nComparePage() {
         ) : (
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-base">对比结果({entries.length} 条)</CardTitle>
+              <CardTitle className="text-base">{t('resultTitle', { count: entries.length })}</CardTitle>
             </CardHeader>
             <CardContent className="p-0">
               <DataTable
@@ -161,7 +163,7 @@ export default function I18nComparePage() {
                 data={entries}
                 rowKey={(e) => `${e.namespace}-${e.key}`}
                 rowClassName={(e) => (!e.left || !e.right ? 'bg-amber-500/5' : undefined)}
-                emptyState={<span className="text-muted-foreground">该语言对暂无对比数据</span>}
+                emptyState={<span className="text-muted-foreground">{t('compareNoData')}</span>}
               />
             </CardContent>
           </Card>
