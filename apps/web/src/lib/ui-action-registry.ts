@@ -4,6 +4,7 @@
 
 // 平台特有:依赖 DOM/window,不适合共享
 import { truncateText } from '@ihui/shared/utils/truncate'
+import { showAiCursor } from '@/lib/ai-cursor'
 import type {
   AgentActionErrorCode,
   UiCommandDescriptor,
@@ -619,6 +620,7 @@ export async function executeUiAction(
   const p = params ?? {}
   switch (action) {
     case 'describe': {
+      showAiCursor({ action: 'describe', target: document.body })
       // 2026-09-21:query/limit 透传给路由检索(不带 query 时 routes 只有计数摘要,零完整路径)
       const routeQuery = typeof p.query === 'string' && p.query.trim() ? p.query.trim() : undefined
       const routeLimit =
@@ -629,6 +631,7 @@ export async function executeUiAction(
     case 'navigate': {
       const { ok, path } = isAllowedNavigatePath(String(p.path ?? ''))
       if (!ok) return fail('ROUTE_NOT_ALLOWED', `目标路由不在站内白名单: ${String(p.path ?? '')}`)
+      showAiCursor({ action: 'navigate', click: true })
       goTo(path)
       return { ok: true, data: { path } }
     }
@@ -640,6 +643,7 @@ export async function executeUiAction(
       if (DESTRUCTIVE_RE.test(targetText(el)))
         return fail('DESTRUCTIVE_BLOCKED', '该操作被识别为破坏性操作,需用户手动执行')
       if (isDisabledElement(el)) return fail('EXECUTION_FAILED', '目标元素已禁用')
+      showAiCursor({ action: 'click', target: el, click: true })
       el.click()
       return { ok: true, data: { clicked: elementLabel(el) || el.tagName.toLowerCase() } }
     }
@@ -650,6 +654,7 @@ export async function executeUiAction(
       if (isSensitiveField(el))
         return fail('PERMISSION_DENIED', '密码/验证码/密钥类字段禁止 AI 填写')
       if (isDisabledElement(el)) return fail('EXECUTION_FAILED', '目标元素已禁用')
+      showAiCursor({ action: 'fill', target: el, click: true })
       const raw = p.value
       // file:浏览器安全策略禁止脚本写真实路径,DataTransfer 通道又要求"AI 凭空造文件内容"
       // (属另一项待确认的新能力)。协议中亦无"引用页面既有 File 对象"的机制,故一律如实拒绝。
@@ -735,6 +740,7 @@ export async function executeUiAction(
         if (!submitBtn) return fail('SELECTOR_NOT_FOUND', '页面上没有可提交的表单')
         if (DESTRUCTIVE_RE.test(targetText(submitBtn)))
           return fail('DESTRUCTIVE_BLOCKED', '该操作被识别为破坏性操作,需用户手动执行')
+        showAiCursor({ action: 'submit', target: submitBtn, click: true })
         submitBtn.click()
         return { ok: true, data: { submitted: elementLabel(submitBtn) } }
       }
@@ -745,6 +751,8 @@ export async function executeUiAction(
         .join(' ')}`
       if (DESTRUCTIVE_RE.test(formText))
         return fail('DESTRUCTIVE_BLOCKED', '该操作被识别为破坏性操作,需用户手动执行')
+      const submitTarget = form.querySelector('button,[type="submit"]') ?? form
+      showAiCursor({ action: 'submit', target: submitTarget, click: true })
       // requestSubmit 才会走 submit 事件(React onSubmit / 校验),裸 form.submit() 会绕过
       if (typeof form.requestSubmit === 'function') form.requestSubmit()
       else form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
@@ -752,6 +760,7 @@ export async function executeUiAction(
     }
 
     case 'read': {
+      showAiCursor({ action: 'read', target: document.body })
       const values: Record<string, string> = {}
       for (const el of collectInteractive()) {
         const v = readElementValue(el)
@@ -779,6 +788,7 @@ export async function executeUiAction(
 
     case 'invoke': {
       const name = String(p.name ?? '')
+      showAiCursor({ action: 'invoke', target: document.body, click: true })
       // 主 AI 主动修订(2026-11-28):按附件文件名取回同一份 File,打开修订面板并自动出稿。
       // 找不到文件就如实失败 —— 不让模型把"页面上没有这份附件"误当成已打开。
       if (name === 'document.revise') {
