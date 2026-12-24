@@ -22,7 +22,29 @@ vi.mock('./universal-file-preview', () => ({
   ),
 }))
 
+vi.mock('@/components/common', () => ({
+  toast: { success: vi.fn(), error: vi.fn() },
+}))
+
+vi.mock('./doc-edit-panel', () => ({
+  DocEditPanel: ({ onSaved }: { onSaved: (blob: Blob) => void }) => (
+    <button
+      type="button"
+      onClick={() =>
+        onSaved(
+          new Blob(['edited'], {
+            type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          }),
+        )
+      }
+    >
+      doc-edit-save
+    </button>
+  ),
+}))
+
 import { fetchApi, fetchRaw } from '@/lib/api'
+import { toast } from '@/components/common'
 import { useFileHandoffStore } from '@/stores/file-handoff'
 import { FileViewerDialog } from './file-viewer-dialog'
 
@@ -173,6 +195,62 @@ describe('FileViewerDialog', () => {
     expect(pending[0]?.file.type).toBe('text/plain')
   })
 
+  it('工作区编辑保存遇并发冲突自动重试并提示新版本', async () => {
+    vi.mocked(fetchRaw).mockResolvedValue(
+      new Blob(['docx'], {
+        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      }),
+    )
+    vi.mocked(fetchApi)
+      .mockResolvedValueOnce({ success: false, error: { code: 'CONFLICT', message: '版本冲突' } })
+      .mockResolvedValueOnce({ success: false, error: { code: 'CONFLICT', message: '版本冲突' } })
+      .mockResolvedValueOnce({ success: true, data: { version: { version: 7 } } })
+
+    render(
+      <FileViewerDialog
+        target={{ name: '季度报告.docx', src: '/api/workspace/files/f1/raw', fileId: 'f1' }}
+        onClose={() => {}}
+      />,
+    )
+
+    await screen.findByTestId('universal-preview')
+    fireEvent.click(screen.getByLabelText('editDocument'))
+    fireEvent.click(await screen.findByText('doc-edit-save'))
+
+    await waitFor(() => expect(fetchApi).toHaveBeenCalledTimes(3), { timeout: 3000 })
+    expect(vi.mocked(fetchApi).mock.calls[0]?.[0]).toBe('/api/workspace/files/f1/versions')
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('savedToWorkspace'))
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it('工作区编辑保存连续失败保留本地稿并提示失败', async () => {
+    vi.mocked(fetchRaw).mockResolvedValue(
+      new Blob(['docx'], {
+        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      }),
+    )
+    vi.mocked(fetchApi).mockResolvedValue({
+      success: false,
+      error: { code: 'CONFLICT', message: '版本冲突' },
+    })
+
+    render(
+      <FileViewerDialog
+        target={{ name: '季度报告.docx', src: '/api/workspace/files/f2/raw', fileId: 'f2' }}
+        onClose={() => {}}
+      />,
+    )
+
+    await screen.findByTestId('universal-preview')
+    fireEvent.click(screen.getByLabelText('editDocument'))
+    fireEvent.click(await screen.findByText('doc-edit-save'))
+
+    await waitFor(() => expect(fetchApi).toHaveBeenCalledTimes(3), { timeout: 3000 })
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('saveToWorkspaceFailed'), {
+      timeout: 3000,
+    })
+    expect(screen.getByTestId('universal-preview')).toBeTruthy()
+  })
   it('关闭时回调 onClose', async () => {
     const onClose = vi.fn()
     vi.mocked(fetchRaw).mockResolvedValue(new Blob(['x']))

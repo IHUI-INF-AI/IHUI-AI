@@ -323,6 +323,15 @@ def _prompt_messages(item: dict[str, Any]) -> list[dict[str, Any]]:
     return messages
 
 
+def _item_user_text(item: dict[str, Any]) -> str:
+    """与本轮用户原话对齐：取最后一条 user 消息（与生产 _last_user_text 同口径）。"""
+    for turn in reversed(item.get("question") or []):
+        for message in reversed(turn if isinstance(turn, list) else [turn]):
+            if isinstance(message, dict) and message.get("role") == "user":
+                return str(message.get("content") or "")
+    return ""
+
+
 def _language_for(category: str) -> Language:
     if category == "simple_java":
         return Language.JAVA
@@ -510,11 +519,13 @@ def _java_literal(
 
 
 def _coerce_calls_for_scoring(
-    item: dict[str, Any], calls: list[dict[str, Any]]
+    item: dict[str, Any],
+    calls: list[dict[str, Any]],
+    user_text: str | None = None,
 ) -> list[dict[str, Any]]:
     """判分前复用生产入参纠偏器（不复制实现）：让工具 schema 里的旧式类型名
-    （float/dict/tuple/String 等）和弱模型字符串化标量按生产口径无歧义转换，
-    判分仍交给官方 ast_checker。"""
+    （float/dict/tuple/String 等）、弱模型字符串化标量和未明说的可选参数
+    默认值（计量单位枚举、max_results）按生产口径转换，判分仍交给官方 ast_checker。"""
     ai_root = ROOT / "apps" / "ai-service"
     try:
         # 只加载叶子模块，避免触发 app.services.__init__ 的重依赖初始化
@@ -530,6 +541,21 @@ def _coerce_calls_for_scoring(
         coerce_tool_arguments = module.coerce_tool_arguments
     except Exception:  # pragma: no cover - 判分脚本独立可用时优雅退化为原值
         return calls
+    restore_measure_unit_defaults = None
+    restore_max_results_defaults = None
+    try:
+        enum_path = ai_root / "app" / "utils" / "enum_aliases.py"
+        espec = importlib.util.spec_from_file_location(
+            "_ihui_enum_aliases_reuse", enum_path
+        )
+        if espec is not None and espec.loader is not None:
+            emod = importlib.util.module_from_spec(espec)
+            espec.loader.exec_module(emod)
+            restore_measure_unit_defaults = emod.restore_measure_unit_defaults
+            restore_max_results_defaults = emod.restore_max_results_defaults
+    except Exception:  # pragma: no cover - 枚举模块不可用时保留类型纠偏
+        restore_measure_unit_defaults = None
+        restore_max_results_defaults = None
     functions = {
         str(fn.get("name")): fn
         for fn in (item.get("function") or [])
@@ -544,7 +570,12 @@ def _coerce_calls_for_scoring(
         for name, args in call.items():
             params = (functions.get(name) or {}).get("parameters") or {}
             if isinstance(args, dict) and isinstance(params, dict):
-                new_call[name] = coerce_tool_arguments(params, args)
+                coerced = coerce_tool_arguments(params, args)
+                if restore_measure_unit_defaults is not None and user_text:
+                    coerced = restore_measure_unit_defaults(params, coerced, user_text)
+                if restore_max_results_defaults is not None and user_text:
+                    coerced = restore_max_results_defaults(params, coerced, user_text)
+                new_call[name] = coerced
             else:
                 new_call[name] = args
         out.append(new_call)
@@ -688,7 +719,9 @@ async def _score_one(
             category,
             item,
             answer,
-            _coerce_calls_for_scoring(item, model_output),
+            _coerce_calls_for_scoring(
+                item, model_output, user_text=_item_user_text(item)
+            ),
             model_name=model_name,
         )
     return {
