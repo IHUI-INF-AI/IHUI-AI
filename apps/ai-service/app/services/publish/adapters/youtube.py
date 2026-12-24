@@ -42,6 +42,9 @@ class YouTubeAdapter(BasePlatformAdapter):
     platform_name = "YouTube"
     supported_formats = ["video"]
     requires_credentials = ["access_token", "refresh_token", "client_id", "client_secret"]
+    # 2026-12-24:Google 网页登录态保存的是 Cookie(无 OAuth access_token),
+    # 体检可直接走 cookie_session 真进 studio.youtube.com 校验,云端恢复判据也要认它。
+    accepts_cookie_credentials = True
 
     async def _refresh_access_token(self, credentials: dict[str, Any]) -> tuple[bool, str, dict[str, Any]]:
         """用 refresh_token 刷新 access_token。
@@ -97,8 +100,26 @@ class YouTubeAdapter(BasePlatformAdapter):
         # 刷新后的 token 需要由 session_keeper 回写;这里把"实际用于校验的最终凭证"
         # 挂在实例上,避免 verify 只返回 bool 时把新 access_token 丢掉。
         self._verified_credentials = dict(credentials)
-        access_token = credentials.get("access_token", "").strip()
+        access_token = str(credentials.get("access_token") or "").strip()
         if not access_token:
+            # 2026-12-24:Google 账号登录后保存的是网页 Cookie(无 OAuth access_token)。
+            # 旧实现直接判 missing access_token,会把刚登录成功的账号误报成 degraded。
+            # 复用现有网页登录态校验(studio.youtube.com)真进后台看一眼,不靠 cookie 名猜。
+            from ..cookie_session import cookie_platform, verify_cookie_session
+            from ..web_fallback import _has_cookie_material
+
+            if cookie_platform("youtube") and _has_cookie_material("youtube", credentials):
+                account_id = self.db_account_id
+                if account_id is None:
+                    return False, "cookie 账号缺少 account_id,无法校验网页登录态"
+                result = await verify_cookie_session(
+                    account_id=int(account_id),
+                    platform="youtube",
+                    credentials=credentials,
+                )
+                if not result[0] and "cookie expired" in result[1]:
+                    return False, "YouTube 网页登录态已过期，请重新用 Google 账号登录"
+                return result
             return False, "missing access_token"
 
 

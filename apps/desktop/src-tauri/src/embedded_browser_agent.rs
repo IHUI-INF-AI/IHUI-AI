@@ -1732,7 +1732,13 @@ async fn do_hover(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Va
     let (ox, oy) = target.as_ref().map(|t| t.offset).unwrap_or((0.0, 0.0));
     let x = local_x + ox;
     let y = local_y + oy;
-    match agent_tools::cdp_mouse_move(&wv, x, y).await {
+    // 2026-12-24:悬停也走真实鼠键;AI 操作锁罩只在 busy 窗口放行,否则鼠标移动
+    // 会被锁罩挡住,页面收不到 hover。包一层 busy,并把落点交给 AI 光标。
+    agent_tools::set_busy(&wv, true).await;
+    let hover_res = agent_tools::cdp_mouse_move(&wv, x, y).await;
+    tokio::time::sleep(Duration::from_millis(80)).await;
+    agent_tools::set_busy(&wv, false).await;
+    match hover_res {
         Ok(()) => {
             let mut out = prep;
             out["ok"] = json!(true);
