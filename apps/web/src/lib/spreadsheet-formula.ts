@@ -18,7 +18,17 @@ type EvalValue = FormulaScalar | FormulaError
 type EvalResult = EvalValue | { readonly range: readonly EvalValue[] }
 
 type TokenType =
-  'num' | 'str' | 'ident' | 'op' | 'lparen' | 'rparen' | 'comma' | 'colon' | 'percent'
+  | 'num'
+  | 'str'
+  | 'ident'
+  | 'sheet'
+  | 'op'
+  | 'lparen'
+  | 'rparen'
+  | 'comma'
+  | 'colon'
+  | 'bang'
+  | 'percent'
 interface Token {
   readonly type: TokenType
   readonly value: string
@@ -28,13 +38,14 @@ type FormulaNode =
   | { readonly type: 'num'; readonly value: number }
   | { readonly type: 'str'; readonly value: string }
   | { readonly type: 'bool'; readonly value: boolean }
-  | { readonly type: 'ref'; readonly row: number; readonly col: number }
+  | { readonly type: 'ref'; readonly row: number; readonly col: number; readonly sheet?: string }
   | {
       readonly type: 'range'
       readonly r1: number
       readonly c1: number
       readonly r2: number
       readonly c2: number
+      readonly sheet?: string
     }
   | { readonly type: 'unary'; readonly op: '+' | '-'; readonly arg: FormulaNode }
   | { readonly type: 'percent'; readonly arg: FormulaNode }
@@ -50,6 +61,8 @@ interface EvalContext {
   readonly sheet: SpreadsheetSheetModel
   readonly memo: Map<string, EvalValue>
   readonly visiting: Set<string>
+  /** 整个工作簿的工作表快照，用于跨工作表公式引用。 */
+  readonly sheets?: readonly SpreadsheetSheetModel[]
 }
 
 function errorOf(code: string): FormulaError {
@@ -106,6 +119,29 @@ function tokenize(source: string): Token[] | null {
       index = cursor
       continue
     }
+    if (char === "'") {
+      let cursor = index + 1
+      let text = ''
+      let closed = false
+      while (cursor < source.length) {
+        if (source[cursor] === "'") {
+          if (source[cursor + 1] === "'") {
+            text += "'"
+            cursor += 2
+            continue
+          }
+          closed = true
+          cursor += 1
+          break
+        }
+        text += source[cursor]
+        cursor += 1
+      }
+      if (!closed) return null
+      tokens.push({ type: 'sheet', value: text })
+      index = cursor
+      continue
+    }
     if (/[0-9.]/.test(char)) {
       const match = /^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/.exec(source.slice(index))
       if (!match) return null
@@ -113,8 +149,8 @@ function tokenize(source: string): Token[] | null {
       index += match[0].length
       continue
     }
-    if (/[A-Za-z_$]/.test(char)) {
-      const match = /^[A-Za-z_$][A-Za-z0-9_$.]*/.exec(source.slice(index))
+    if (/[A-Za-z_$\u4e00-\u9fff]/.test(char)) {
+      const match = /^[A-Za-z_$\u4e00-\u9fff][A-Za-z0-9_$.\u4e00-\u9fff]*/.exec(source.slice(index))
       if (!match) return null
       tokens.push({ type: 'ident', value: match[0] })
       index += match[0].length
@@ -158,6 +194,11 @@ function tokenize(source: string): Token[] | null {
     }
     if (char === ':') {
       tokens.push({ type: 'colon', value: char })
+      index += 1
+      continue
+    }
+    if (char === '!') {
+      tokens.push({ type: 'bang', value: char })
       index += 1
       continue
     }
@@ -286,7 +327,17 @@ class FormulaParser {
       this.index += 1
       return inner
     }
+    if (token.type === 'sheet') {
+      this.index += 1
+      if (this.tokens[this.index]?.type !== 'bang') return null
+      this.index += 1
+      return this.parseCellReference(token.value)
+    }
     if (token.type !== 'ident') return null
+    if (this.tokens[this.index + 1]?.type === 'bang') {
+      this.index += 2
+      return this.parseCellReference(token.value)
+    }
     if (this.tokens[this.index + 1]?.type === 'lparen') {
       const name = token.value.toUpperCase()
       this.index += 2
@@ -312,30 +363,37 @@ class FormulaParser {
       }
       return null
     }
-    const ref = parseRefToken(token.value)
-    if (ref) {
-      this.index += 1
-      if (this.tokens[this.index]?.type === 'colon') {
-        const endToken = this.tokens[this.index + 1]
-        const end = endToken?.type === 'ident' ? parseRefToken(endToken.value) : null
-        if (!end) return null
-        this.index += 2
-        return {
-          type: 'range',
-          r1: Math.min(ref.row, end.row),
-          c1: Math.min(ref.col, end.col),
-          r2: Math.max(ref.row, end.row),
-          c2: Math.max(ref.col, end.col),
-        }
-      }
-      return { type: 'ref', row: ref.row, col: ref.col }
-    }
+    const refNode = this.parseCellReference()
+    if (refNode) return refNode
     const upper = token.value.toUpperCase()
     if (upper === 'TRUE' || upper === 'FALSE') {
       this.index += 1
       return { type: 'bool', value: upper === 'TRUE' }
     }
     return null
+  }
+
+  private parseCellReference(sheet?: string): FormulaNode | null {
+    const token = this.tokens[this.index]
+    if (!token || token.type !== 'ident') return null
+    const ref = parseRefToken(token.value)
+    if (!ref) return null
+    this.index += 1
+    if (this.tokens[this.index]?.type === 'colon') {
+      const endToken = this.tokens[this.index + 1]
+      const end = endToken?.type === 'ident' ? parseRefToken(endToken.value) : null
+      if (!end) return null
+      this.index += 2
+      return {
+        type: 'range',
+        r1: Math.min(ref.row, end.row),
+        c1: Math.min(ref.col, end.col),
+        r2: Math.max(ref.row, end.row),
+        c2: Math.max(ref.col, end.col),
+        sheet,
+      }
+    }
+    return { type: 'ref', row: ref.row, col: ref.col, sheet }
   }
 }
 
@@ -425,12 +483,25 @@ function compareValues(left: EvalValue, right: EvalValue, op: string): EvalValue
   }
 }
 
-function evalCell(context: EvalContext, rowIndex: number, colIndex: number): EvalValue {
-  const key = `${rowIndex}:${colIndex}`
+function resolveSheet(context: EvalContext, name: string): SpreadsheetSheetModel | undefined {
+  if (!context.sheets) return undefined
+  const lower = name.toLowerCase()
+  return context.sheets.find(
+    (sheet) => sheet.name.toLowerCase() === lower || sheet.originalName?.toLowerCase() === lower,
+  )
+}
+
+function evalCellForSheet(
+  context: EvalContext,
+  sheet: SpreadsheetSheetModel,
+  rowIndex: number,
+  colIndex: number,
+): EvalValue {
+  const key = `${sheet.id}:${rowIndex}:${colIndex}`
   const cached = context.memo.get(key)
   if (cached !== undefined || context.memo.has(key)) return cached ?? null
   if (context.visiting.has(key)) return errorOf('#CIRC!')
-  const raw = context.sheet.raws[rowIndex]?.[colIndex] ?? ''
+  const raw = sheet.raws[rowIndex]?.[colIndex] ?? ''
   const trimmed = raw.trim()
   if (!trimmed.startsWith('=')) {
     const value = staticValueFromRaw(raw)
@@ -438,43 +509,65 @@ function evalCell(context: EvalContext, rowIndex: number, colIndex: number): Eva
     return value
   }
   context.visiting.add(key)
+  const sheetContext = sheet === context.sheet ? context : { ...context, sheet }
   const tokens = tokenize(trimmed.slice(1))
   const ast = tokens ? new FormulaParser(tokens).parse() : null
-  const value: EvalValue = ast ? evaluateScalar(ast, context) : errorOf('#NAME?')
+  const value: EvalValue = ast ? evaluateScalar(ast, sheetContext) : errorOf('#NAME?')
   context.visiting.delete(key)
   context.memo.set(key, value)
   return value
 }
 
-function evalRef(context: EvalContext, row: number, col: number): EvalValue {
-  const r = row - 1 - context.sheet.startRow
-  const c = col - context.sheet.startCol
-  const rowLength = context.sheet.raws[r]?.length ?? 0
-  if (r < 0 || r >= context.sheet.raws.length || c < 0 || c >= rowLength) return null
-  return evalCell(context, r, c)
+function evalCell(context: EvalContext, rowIndex: number, colIndex: number): EvalValue {
+  return evalCellForSheet(context, context.sheet, rowIndex, colIndex)
+}
+
+function evalRefOnSheet(
+  context: EvalContext,
+  sheet: SpreadsheetSheetModel,
+  row: number,
+  col: number,
+): EvalValue {
+  const r = row - 1 - sheet.startRow
+  const c = col - sheet.startCol
+  const rowLength = sheet.raws[r]?.length ?? 0
+  if (r < 0 || r >= sheet.raws.length || c < 0 || c >= rowLength) return null
+  return evalCellForSheet(context, sheet, r, c)
+}
+
+function evalRef(context: EvalContext, row: number, col: number, sheetName?: string): EvalValue {
+  if (sheetName !== undefined) {
+    const target = resolveSheet(context, sheetName)
+    if (!target) return errorOf('#REF!')
+    return evalRefOnSheet(context, target, row, col)
+  }
+  return evalRefOnSheet(context, context.sheet, row, col)
 }
 
 function evalRange(
   context: EvalContext,
   node: Extract<FormulaNode, { type: 'range' }>,
 ): EvalValue[] {
+  if (node.sheet !== undefined && !resolveSheet(context, node.sheet)) return [errorOf('#REF!')]
   const values: EvalValue[] = []
   for (let row = node.r1; row <= node.r2; row += 1) {
-    for (let col = node.c1; col <= node.c2; col += 1) values.push(evalRef(context, row, col))
+    for (let col = node.c1; col <= node.c2; col += 1) {
+      values.push(evalRef(context, row, col, node.sheet))
+    }
   }
   return values
 }
 
 function evalResult(node: FormulaNode, context: EvalContext): EvalResult {
   if (node.type === 'num' || node.type === 'str' || node.type === 'bool') return node.value
-  if (node.type === 'ref') return evalRef(context, node.row, node.col)
+  if (node.type === 'ref') return evalRef(context, node.row, node.col, node.sheet)
   if (node.type === 'range') return { range: evalRange(context, node) }
   return evaluateScalar(node, context)
 }
 
 function evaluateScalar(node: FormulaNode, context: EvalContext): EvalValue {
   if (node.type === 'num' || node.type === 'str' || node.type === 'bool') return node.value
-  if (node.type === 'ref') return evalRef(context, node.row, node.col)
+  if (node.type === 'ref') return evalRef(context, node.row, node.col, node.sheet)
   if (node.type === 'range') return errorOf('#VALUE!')
   if (node.type === 'percent') {
     const arg = evalResult(node.arg, context)
@@ -573,10 +666,13 @@ function evalRangeArg(node: FormulaNode, context: EvalContext): EvalValue[] | Fo
 
 function evalMatrix(node: FormulaNode, context: EvalContext): EvalValue[][] | FormulaError {
   if (node.type === 'range') {
+    if (node.sheet !== undefined && !resolveSheet(context, node.sheet)) return errorOf('#REF!')
     const rows: EvalValue[][] = []
     for (let row = node.r1; row <= node.r2; row += 1) {
       const cells: EvalValue[] = []
-      for (let col = node.c1; col <= node.c2; col += 1) cells.push(evalRef(context, row, col))
+      for (let col = node.c1; col <= node.c2; col += 1) {
+        cells.push(evalRef(context, row, col, node.sheet))
+      }
       rows.push(cells)
     }
     return rows
@@ -1351,9 +1447,18 @@ function formatEvaluatedValue(value: EvalValue, style: SpreadsheetCellStyle | un
   return value
 }
 
-/** 按当前原始值重新计算整张工作表：非公式保持原显示格式，公式支持常用函数、单元格引用与依赖重算。 */
-export function recalculateSpreadsheetSheet(sheet: SpreadsheetSheetModel): SpreadsheetSheetModel {
-  const context: EvalContext = { sheet, memo: new Map(), visiting: new Set() }
+export interface SpreadsheetRecalculateOptions {
+  /** 整个工作簿的工作表快照；跨工作表引用（如 Sheet2!A1）从其中解析。 */
+  readonly sheets?: readonly SpreadsheetSheetModel[]
+}
+
+function recalculateSheetWithContext(
+  sheet: SpreadsheetSheetModel,
+  sheets: readonly SpreadsheetSheetModel[],
+  memo: Map<string, EvalValue>,
+  visiting: Set<string>,
+): SpreadsheetSheetModel {
+  const context: EvalContext = { sheet, memo, visiting, sheets }
   const rows = sheet.raws.map((rawRow, rowIndex) =>
     rawRow.map((raw, colIndex) => {
       const style = sheet.styles[cellRefAt(sheet, rowIndex, colIndex)]
@@ -1366,5 +1471,30 @@ export function recalculateSpreadsheetSheet(sheet: SpreadsheetSheetModel): Sprea
       return formatEvaluatedValue(value, style)
     }),
   )
-  return { ...sheet, rows }
+  const rowsUnchanged =
+    rows.length === sheet.rows.length &&
+    rows.every(
+      (row, rowIndex) =>
+        row.length === sheet.rows[rowIndex]?.length &&
+        row.every((value, colIndex) => value === sheet.rows[rowIndex]?.[colIndex]),
+    )
+  return rowsUnchanged ? sheet : { ...sheet, rows }
+}
+
+/** 按当前原始值重新计算整张工作表：非公式保持原显示格式，公式支持常用函数、单元格引用、跨表引用与依赖重算。 */
+export function recalculateSpreadsheetSheet(
+  sheet: SpreadsheetSheetModel,
+  options?: SpreadsheetRecalculateOptions,
+): SpreadsheetSheetModel {
+  const sheets = options?.sheets ?? [sheet]
+  return recalculateSheetWithContext(sheet, sheets, new Map(), new Set())
+}
+
+/** 一次性重算整个工作簿，共享公式求值缓存并支持工作表之间互相引用。 */
+export function recalculateSpreadsheetWorkbook(
+  sheets: readonly SpreadsheetSheetModel[],
+): SpreadsheetSheetModel[] {
+  const memo = new Map<string, EvalValue>()
+  const visiting = new Set<string>()
+  return sheets.map((sheet) => recalculateSheetWithContext(sheet, sheets, memo, visiting))
 }

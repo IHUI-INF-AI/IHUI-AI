@@ -101,7 +101,7 @@ import {
   type SpreadsheetEditExt,
   type SpreadsheetSheetModel,
 } from '@/lib/spreadsheet-workbook'
-import { recalculateSpreadsheetSheet } from '@/lib/spreadsheet-formula'
+import { recalculateSpreadsheetWorkbook } from '@/lib/spreadsheet-formula'
 import { computeAutoSumFormula } from '@/lib/spreadsheet-autosum'
 import { cn } from '@/lib/utils'
 import { xlsxColumnRef } from './office-preview-helpers'
@@ -913,15 +913,16 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
       if (next === current) return
       const previousById = new Map(current.sheets.map((sheet) => [sheet.id, sheet]))
       let needsRecalc = false
-      const sheets = next.sheets.map((sheet) => {
+      for (const sheet of next.sheets) {
         const previous = previousById.get(sheet.id)
-        if (previous && previous.raws === sheet.raws && previous.styles === sheet.styles) {
-          return sheet
+        if (!previous || previous.raws !== sheet.raws || previous.styles !== sheet.styles) {
+          needsRecalc = true
+          break
         }
-        needsRecalc = true
-        return recalculateSpreadsheetSheet(sheet)
-      })
-      const nextState = needsRecalc ? { ...next, sheets } : next
+      }
+      const nextState = needsRecalc
+        ? { ...next, sheets: recalculateSpreadsheetWorkbook(next.sheets) }
+        : next
       if (options?.record !== false) {
         const h = historyRef.current
         updateHistory({
