@@ -6480,6 +6480,19 @@ $script:watch.Start()
             Some((action, params)) => Some((action, move_window(&params))),
             None => None,
         };
+        let layout_center_exec = crate::desktop_quick_commands::parse_chain("把窗口居中并设为 700 500")
+            .and_then(|commands| commands.first().and_then(|cmd| cmd.to_desktop_action()));
+        let layout_center_exec = match layout_center_exec {
+            Some((action, params)) => Some((action, move_window(&params))),
+            None => None,
+        };
+        let layout_monitor_exec =
+            crate::desktop_quick_commands::parse_chain("把窗口移到主屏，大小设为 760 520")
+                .and_then(|commands| commands.first().and_then(|cmd| cmd.to_desktop_action()));
+        let layout_monitor_exec = match layout_monitor_exec {
+            Some((action, params)) => Some((action, move_window(&params))),
+            None => None,
+        };
         let monitors = crate::remote::capture::list_monitors();
         let centered = match &center_result {
             Ok(value) => value.clone(),
@@ -6525,6 +6538,16 @@ $script:watch.Start()
             Some((_, Err(err))) => panic!("相对改大小执行失败:{} {}", err.code, err.message),
             None => panic!("「把窗口加宽 120，加高 80」未解析成桌面动作"),
         };
+        let (layout_center_action, layout_center_receipt) = match layout_center_exec {
+            Some((action, Ok(value))) => (action, value),
+            Some((_, Err(err))) => panic!("居中并设大小执行失败:{} {}", err.code, err.message),
+            None => panic!("「把窗口居中并设为 700 500」未解析成桌面动作"),
+        };
+        let (layout_monitor_action, layout_monitor_receipt) = match layout_monitor_exec {
+            Some((action, Ok(value))) => (action, value),
+            Some((_, Err(err))) => panic!("移到主屏并设大小执行失败:{} {}", err.code, err.message),
+            None => panic!("「把窗口移到主屏，大小设为 760 520」未解析成桌面动作"),
+        };
         let work = work.expect("应能取到窗口所在显示器工作区");
         let expected_x = work.0 + (work.2 - width).max(0) / 2;
         let expected_y = work.1 + (work.3 - height).max(0) / 2;
@@ -6532,8 +6555,12 @@ $script:watch.Start()
         let primary_work = monitor_work_area(&primary_monitor);
         let expected_primary_x = primary_work.0 + (primary_work.2 - width).max(0) / 2;
         let expected_primary_y = primary_work.1 + (primary_work.3 - height).max(0) / 2;
+        let expected_center_layout_x = primary_work.0 + (primary_work.2 - 700).max(0) / 2;
+        let expected_center_layout_y = primary_work.1 + (primary_work.3 - 500).max(0) / 2;
+        let expected_monitor_layout_x = primary_work.0 + (primary_work.2 - 760).max(0) / 2;
+        let expected_monitor_layout_y = primary_work.1 + (primary_work.3 - 520).max(0) / 2;
         eprintln!(
-            "window layout e2e center={centered_receipt} relative={relative_receipt} up={up_receipt} primary={primary_receipt} resize={resize_receipt} rect={after_rect:?}"
+            "window layout e2e center={centered_receipt} relative={relative_receipt} up={up_receipt} primary={primary_receipt} resize={resize_receipt} layoutCenter={layout_center_receipt} layoutMonitor={layout_monitor_receipt} rect={after_rect:?}"
         );
         assert_eq!(centered_receipt["center"], true);
         assert_eq!(centered_receipt["x"].as_i64(), Some(expected_x as i64));
@@ -6570,10 +6597,34 @@ $script:watch.Start()
             resize_receipt["height"].as_i64(),
             Some(centered_receipt["height"].as_i64().unwrap() + 80)
         );
+        assert_eq!(layout_center_action, "move_window");
+        assert_eq!(layout_center_receipt["center"], true);
+        assert_eq!(layout_center_receipt["width"], 700);
+        assert_eq!(layout_center_receipt["height"], 500);
+        assert_eq!(
+            layout_center_receipt["x"].as_i64(),
+            Some(expected_center_layout_x as i64)
+        );
+        assert_eq!(
+            layout_center_receipt["y"].as_i64(),
+            Some(expected_center_layout_y as i64)
+        );
+        assert_eq!(layout_monitor_action, "move_window");
+        assert_eq!(layout_monitor_receipt["monitor"], "primary");
+        assert_eq!(layout_monitor_receipt["width"], 760);
+        assert_eq!(layout_monitor_receipt["height"], 520);
+        assert_eq!(
+            layout_monitor_receipt["x"].as_i64(),
+            Some(expected_monitor_layout_x as i64)
+        );
+        assert_eq!(
+            layout_monitor_receipt["y"].as_i64(),
+            Some(expected_monitor_layout_y as i64)
+        );
         // 回读真实窗口矩形,确认 SetWindowPos 确实把窗口改到了目标尺寸与位置(允许 2px 边框误差)。
-        assert!((after_rect.0 - resize_receipt["x"].as_i64().unwrap() as i32).abs() <= 2);
-        assert!((after_rect.1 - resize_receipt["y"].as_i64().unwrap() as i32).abs() <= 2);
-        assert!((after_rect.2 - resize_receipt["width"].as_i64().unwrap() as i32).abs() <= 2);
-        assert!((after_rect.3 - resize_receipt["height"].as_i64().unwrap() as i32).abs() <= 2);
+        assert!((after_rect.0 - layout_monitor_receipt["x"].as_i64().unwrap() as i32).abs() <= 2);
+        assert!((after_rect.1 - layout_monitor_receipt["y"].as_i64().unwrap() as i32).abs() <= 2);
+        assert!((after_rect.2 - layout_monitor_receipt["width"].as_i64().unwrap() as i32).abs() <= 2);
+        assert!((after_rect.3 - layout_monitor_receipt["height"].as_i64().unwrap() as i32).abs() <= 2);
     }
 }
