@@ -8,12 +8,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>IHUI 指针高亮</title>
+  <title>IHUI AI 指针</title>
   <style>
     :root {
-      --accent: #59b7ff;
-      --accent-soft: rgba(89, 183, 255, 0.28);
-      --accent-strong: #e6f5ff;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.3);
+      --accent-strong: #e0f2fe;
     }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body {
@@ -25,103 +25,114 @@
       -webkit-user-select: none;
       pointer-events: none;
     }
-    body { display: flex; align-items: center; justify-content: center; }
-    .stage {
-      position: relative;
-      width: 72px;
-      height: 72px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .ring, .ring-echo {
+    .stage { position: relative; width: 100%; height: 100%; }
+    .ripple {
       position: absolute;
-      left: 50%;
-      top: 50%;
-      width: 34px;
-      height: 34px;
-      margin: -17px 0 0 -17px;
+      left: 20px;
+      top: 18px;
+      width: 28px;
+      height: 28px;
+      margin: -14px 0 0 -14px;
       border-radius: 999px;
       border: 2px solid var(--accent);
       box-shadow: 0 0 14px var(--accent-soft), inset 0 0 8px var(--accent-soft);
       opacity: 0;
     }
-    .ring-echo { border-width: 1px; opacity: 0.55; }
-    .dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 999px;
-      background: var(--accent-strong);
-      box-shadow: 0 0 14px var(--accent), 0 0 3px #ffffff;
-      opacity: 0;
-    }
-    .chevrons {
+    .ripple-echo { border-width: 1px; opacity: 0.55; }
+    .pointer {
       position: absolute;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      opacity: 0;
+      left: 20px;
+      top: 18px;
+      width: 44px;
+      height: 44px;
+      transform-origin: 4px 4px;
+      filter: drop-shadow(0 4px 10px rgba(2, 6, 23, 0.35));
     }
-    .chevrons i {
-      display: block;
-      width: 9px;
-      height: 9px;
-      border-right: 2px solid var(--accent);
-      border-bottom: 2px solid var(--accent);
-      transform: rotate(45deg);
+    .label {
+      position: absolute;
+      left: 54px;
+      top: 46px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 22px;
+      padding: 0 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--accent-strong);
+      border: 1px solid rgba(125, 211, 252, 0.48);
+      font: 600 11px/20px -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+      white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(2, 6, 23, 0.35);
     }
-    .stage[data-kind="scroll"] {
-      --accent: #9b8cff;
-      --accent-soft: rgba(155, 140, 255, 0.3);
-      --accent-strong: #efeaff;
-    }
-    .stage[data-kind="move"] {
-      --accent: #3ee0a1;
-      --accent-soft: rgba(62, 224, 161, 0.26);
-      --accent-strong: #dcfff2;
-    }
-    .stage.play .ring { animation: ring 560ms cubic-bezier(0.16, 1, 0.3, 1) both; }
-    .stage.play .ring-echo { animation: ring-echo 620ms cubic-bezier(0.16, 1, 0.3, 1) 70ms both; }
-    .stage.play .dot { animation: dot 560ms ease-out both; }
-    .stage.play[data-kind="scroll"] .chevrons { animation: chevrons 560ms ease-out both; }
-    .stage[data-kind="move"] .ring { width: 26px; height: 26px; margin: -13px 0 0 -13px; border-width: 1.5px; }
-    .stage[data-kind="move"] .dot { width: 8px; height: 8px; }
-    @keyframes ring {
+    .stage[data-kind="scroll"] { --accent: #9b8cff; --accent-soft: rgba(155, 140, 255, 0.3); --accent-strong: #efeaff; }
+    .stage[data-kind="move"] { --accent: #3ee0a1; --accent-soft: rgba(62, 224, 161, 0.26); --accent-strong: #dcfff2; }
+    .stage[data-kind="move"] .label { border-color: rgba(110, 231, 183, 0.48); color: #dcfff2; }
+    .stage[data-kind="scroll"] .label { border-color: rgba(196, 181, 253, 0.48); color: #efeaff; }
+    .stage.play .ripple { animation: ripple 620ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .stage.play .ripple-echo { animation: ripple-echo 700ms cubic-bezier(0.16, 1, 0.3, 1) 70ms both; }
+    .stage.play[data-kind="click"] .pointer { animation: press 260ms ease-out both; }
+    .stage.play[data-kind="move"] .pointer { animation: arrive 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .stage.play[data-kind="scroll"] .pointer { animation: scroll-nudge 560ms ease-out both; }
+    .chevrons { position: absolute; left: 28px; top: 3px; display: none; flex-direction: column; gap: 2px; }
+    .chevrons i { display: block; width: 8px; height: 8px; border-right: 2px solid var(--accent); border-bottom: 2px solid var(--accent); transform: rotate(45deg); }
+    .stage[data-kind="scroll"] .chevrons { display: flex; }
+    @keyframes ripple {
       0% { opacity: 0; transform: scale(0.42); }
       22% { opacity: 1; transform: scale(0.92); }
-      100% { opacity: 0; transform: scale(1.42); }
+      100% { opacity: 0; transform: scale(1.75); }
     }
-    @keyframes ring-echo {
+    @keyframes ripple-echo {
       0% { opacity: 0; transform: scale(0.3); }
       30% { opacity: 0.6; transform: scale(0.9); }
-      100% { opacity: 0; transform: scale(1.62); }
+      100% { opacity: 0; transform: scale(2.05); }
     }
-    @keyframes dot {
-      0% { opacity: 0; transform: scale(0.4); }
-      18% { opacity: 1; transform: scale(1.15); }
-      62% { opacity: 0.9; transform: scale(0.95); }
-      100% { opacity: 0; transform: scale(0.8); }
+    @keyframes press {
+      0% { transform: scale(1); }
+      34% { transform: scale(0.82); }
+      68% { transform: scale(1.08); }
+      100% { transform: scale(1); }
     }
-    @keyframes chevrons {
-      0% { opacity: 0; transform: translateY(-4px); }
-      25% { opacity: 1; }
-      100% { opacity: 0; transform: translateY(4px); }
+    @keyframes arrive {
+      0% { transform: scale(0.78); opacity: 0.55; }
+      60% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
     }
-    /* 仅本地预览/取证:给透明页垫深色底、放大 3 倍并放慢循环,方便截到中间帧;桌面壳正常加载不带 ?preview。 */
-    html[data-preview="1"] body { background: radial-gradient(circle at 50% 46%, #161c28 0%, #07090d 72%); }
-    html[data-preview="1"] .stage { transform: scale(4); animation: none; }
-    html[data-preview="1"] .ring { animation: ring 2400ms ease-in-out -500ms infinite !important; }
-    html[data-preview="1"] .ring-echo { animation: ring-echo 2400ms ease-in-out -500ms infinite !important; }
-    html[data-preview="1"] .dot { animation: dot 2400ms ease-in-out -500ms infinite !important; }
-    html[data-preview="1"] .stage[data-kind="scroll"] .chevrons { animation: chevrons 2400ms ease-in-out -500ms infinite !important; }
+    @keyframes scroll-nudge {
+      0% { transform: translateY(0); }
+      50% { transform: translateY(-3px); }
+      100% { transform: translateY(0); }
+    }
+    html[data-preview="1"] body { background: radial-gradient(circle at 40% 45%, #161c28 0%, #07090d 72%); }
+    html[data-preview="1"] .stage { transform: scale(2); transform-origin: 40% 45%; }
   </style>
 </head>
 <body>
   <div id="stage" class="stage" data-kind="click">
-    <span class="ring-echo"></span>
-    <span class="ring"></span>
+    <span class="ripple ripple-echo"></span>
+    <span class="ripple"></span>
     <span class="chevrons"><i></i><i></i></span>
-    <span class="dot"></span>
+    <div class="pointer">
+      <svg width="44" height="44" viewBox="0 0 64 64" aria-hidden="true">
+        <defs>
+          <linearGradient id="aiBody" x1="0" y1="0" x2="0.9" y2="1">
+            <stop offset="0" stop-color="#f0f9ff"/>
+            <stop offset="0.3" stop-color="#bae6fd"/>
+            <stop offset="0.58" stop-color="#38bdf8"/>
+            <stop offset="0.82" stop-color="#3b82f6"/>
+            <stop offset="1" stop-color="#1d4ed8"/>
+          </linearGradient>
+          <filter id="aiGlow" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="2.6"/>
+          </filter>
+        </defs>
+        <path d="M 2.53 1.20 Q 0.00 0.00 0.89 2.66 L 16.54 49.62 Q 18.50 55.50 22.04 50.41 L 26.89 43.41 Q 31.00 37.50 37.38 34.17 L 48.50 28.37 Q 54.00 25.50 48.39 22.85 Z" fill="#38bdf8" opacity="0.62" filter="url(#aiGlow)"/>
+        <path d="M 2.53 1.20 Q 0.00 0.00 0.89 2.66 L 16.54 49.62 Q 18.50 55.50 22.04 50.41 L 26.89 43.41 Q 31.00 37.50 37.38 34.17 L 48.50 28.37 Q 54.00 25.50 48.39 22.85 Z" fill="url(#aiBody)" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M 3 3 L 16 41 L 21 31 Z" fill="#ffffff" opacity="0.36"/>
+        <text x="41" y="55" text-anchor="middle" font-size="21" font-weight="900" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Arial, sans-serif" fill="#ffffff" stroke="#0c4a6e" stroke-width="1.6" paint-order="stroke">AI</text>
+      </svg>
+    </div>
+    <div id="label" class="label">AI 正在点击</div>
   </div>
   <script src="desktop-cursor.js"></script>
 </body>
