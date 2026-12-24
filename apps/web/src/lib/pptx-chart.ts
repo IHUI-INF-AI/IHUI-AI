@@ -222,7 +222,12 @@ export function patchPptxChartXml(xml: string, data: PptxChartData): string | nu
         ),
       )
     } else {
-      // 无标题时不强行插入复杂 rich 结构，保留原图表的自动标题表现。
+      // 原本无标题时在绘图区之前补一个标准标题节点，保证新填标题能真正写入图表。
+      next = next.replace(
+        /(<c:chart\b[^>]*>)([\s\S]*?)(<c:plotArea\b)/,
+        (_, open: string, middle: string, plotArea: string) =>
+          `${open}${middle}<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="zh-CN"/><a:t>${escapeXmlText(data.title.trim())}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>${plotArea}`,
+      )
     }
   }
   return next
