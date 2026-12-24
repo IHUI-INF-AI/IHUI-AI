@@ -11214,6 +11214,30 @@
       "discoveryDesc": "업스트림 모델 승인",
       "logs": "호출 로그",
       "logsDesc": "요청 / Token / 오류"
+    },
+    "blacklistPage": {
+      "typeUser": "사용자",
+      "typeIp": "IP",
+      "typeDevice": "기기",
+      "colType": "유형",
+      "colIdentifier": "식별자",
+      "colUser": "사용자",
+      "colReason": "사유",
+      "colStatus": "상태",
+      "statusActive": "차단 중",
+      "statusRemoved": "해제됨",
+      "colBannedAt": "차단 시간",
+      "colExpires": "만료",
+      "permanent": "영구",
+      "actions": "작업",
+      "unban": "해제",
+      "deleteAria": "블랙리스트 기록 삭제",
+      "confirmDelete": "이 기록을 삭제하시겠습니까?",
+      "title": "회원 블랙리스트",
+      "subtitle": "차단된 사용자/IP/기기를 관리",
+      "searchPlaceholder": "사용자/식별자 검색",
+      "allTypes": "모든 유형",
+      "empty": "블랙리스트 기록이 없습니다"
     }
   },
   "connectors": {
