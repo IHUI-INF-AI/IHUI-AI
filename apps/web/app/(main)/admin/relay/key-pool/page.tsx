@@ -11,7 +11,7 @@ import { unwrapApiResult } from '@/lib/api-result'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 import { fetchApi } from '@/lib/api'
 import {
@@ -85,6 +85,7 @@ const EMPTY_FORM = {
 
 export default function AdminRelayKeyPoolPage() {
   const locale = useLocale()
+  const t = useTranslations('admin.relayKeyPool')
   const qc = useQueryClient()
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   const [page, setPage] = React.useState(1)
@@ -116,7 +117,7 @@ export default function AdminRelayKeyPoolPage() {
   const columns: Column<KeyRow>[] = [
     {
       key: 'name',
-      title: '名称',
+      title: t('colName'),
       render: (k) => (
         <div>
           <div className="font-medium">{k.name}</div>
@@ -126,29 +127,29 @@ export default function AdminRelayKeyPoolPage() {
     },
     {
       key: 'provider',
-      title: 'Provider',
+      title: t('colProvider'),
       render: (k) => <span className="text-label">{k.providerCode}</span>,
     },
     {
       key: 'keyPrefix',
-      title: 'Key 前缀',
+      title: t('colKeyPrefix'),
       render: (k) => <span className="font-mono text-label">{k.keyPrefix}</span>,
     },
     {
       key: 'priority',
-      title: '优先级',
+      title: t('colPriority'),
       align: 'right',
       render: (k) => <span className="tabular-nums">{k.priority}</span>,
     },
     {
       key: 'weight',
-      title: '权重',
+      title: t('colWeight'),
       align: 'right',
       render: (k) => <span className="tabular-nums">{k.weight}</span>,
     },
     {
       key: 'isEnabled',
-      title: '启用',
+      title: t('colEnabled'),
       render: (k) => (
         <span
           className={`rounded-md px-2 py-0.5 text-label ${
@@ -157,13 +158,13 @@ export default function AdminRelayKeyPoolPage() {
               : 'bg-muted text-muted-foreground'
           }`}
         >
-          {k.isEnabled ? '启用' : '禁用'}
+          {k.isEnabled ? t('enabledText') : t('disabledText')}
         </span>
       ),
     },
     {
       key: 'health',
-      title: '健康',
+      title: t('colHealth'),
       render: (k) => (
         <span
           className={`rounded-md px-2 py-0.5 text-label ${
@@ -176,7 +177,7 @@ export default function AdminRelayKeyPoolPage() {
     },
     {
       key: 'balance',
-      title: '余额(¥)',
+      title: t('colBalance'),
       align: 'right',
       render: (k) => (
         <span className="tabular-nums">
@@ -188,7 +189,7 @@ export default function AdminRelayKeyPoolPage() {
     },
     {
       key: 'updatedAt',
-      title: '更新',
+      title: t('colUpdated'),
       render: (k) => (
         <span className="text-label text-muted-foreground">
           {k.updatedAt ? fmt.format(new Date(k.updatedAt)) : '-'}
@@ -197,11 +198,11 @@ export default function AdminRelayKeyPoolPage() {
     },
     {
       key: 'action',
-      title: '操作',
+      title: t('colActions'),
       align: 'right',
       render: (k) => (
         <div className="flex items-center justify-end gap-1">
-          <Tooltip content="健康检查">
+          <Tooltip content={t('healthCheck')}>
             <span className="inline-flex">
               <Button
                 size="sm"
@@ -218,7 +219,7 @@ export default function AdminRelayKeyPoolPage() {
               </Button>
             </span>
           </Tooltip>
-          <Tooltip content="切换启用">
+          <Tooltip content={t('toggleEnabled')}>
             <span className="inline-flex">
               <Button
                 size="sm"
@@ -235,7 +236,7 @@ export default function AdminRelayKeyPoolPage() {
               </Button>
             </span>
           </Tooltip>
-          <Tooltip content="删除">
+          <Tooltip content={t('deleteTooltip')}>
             <span className="inline-flex">
               <RowDeleteButton
                 size="sm"
@@ -243,7 +244,7 @@ export default function AdminRelayKeyPoolPage() {
                 disabled={act.isPending}
                 onClick={() => {
                   void confirm({
-                    title: `删除 Key "${k.name}"?`,
+                    title: t('deleteConfirm', { name: k.name }),
                     variant: 'destructive',
                   }).then((ok) => {
                     if (ok) {
@@ -272,17 +273,17 @@ export default function AdminRelayKeyPoolPage() {
     },
     onMutate: (vars) => {
       const action = vars.url.includes('/toggle')
-        ? '已切换'
+        ? t('actionToggled')
         : vars.url.includes('/health')
-          ? '健康检查完成'
-          : '已删除'
+          ? t('actionHealthChecked')
+          : t('actionDeleted')
       return { action }
     },
     onSuccess: (_d, _v, ctx) => {
-      toast.success(ctx?.action ?? '操作成功')
+      toast.success(ctx?.action ?? t('actionSuccess'))
       qc.invalidateQueries({ queryKey: ['admin', 'relay', 'key-pool'] })
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '操作失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('actionFailed')),
   })
 
   const addMutation = useMutation({
@@ -295,18 +296,18 @@ export default function AdminRelayKeyPoolPage() {
       return unwrapApiResult(r)
     },
     onSuccess: () => {
-      toast.success('已添加')
+      toast.success(t('added'))
       setAddOpen(false)
       setForm(EMPTY_FORM)
       qc.invalidateQueries({ queryKey: ['admin', 'relay', 'key-pool'] })
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '添加失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('addFailed')),
   })
 
   const submitAdd = (e: React.FormEvent) => {
     e.preventDefault()
     if (!form.providerCode || !form.name || !form.apiKey) {
-      toast.error('providerCode / name / apiKey 必填')
+      toast.error(t('requiredFields'))
       return
     }
     addMutation.mutate({
@@ -326,12 +327,12 @@ export default function AdminRelayKeyPoolPage() {
         <AdminPageHeading
           icon={KeyRound}
           titleClassName="flex items-center gap-2"
-          title="Key 池管理"
-          subtitle="上游 API Key 调度、健康检查与余额监控"
+          title={t('title')}
+          subtitle={t('subtitle')}
         />
         <Button onClick={() => setAddOpen(true)}>
           <Plus className="h-4 w-4" />
-          添加 Key
+          {t('addKey')}
         </Button>
       </div>
 
@@ -342,7 +343,7 @@ export default function AdminRelayKeyPoolPage() {
             setPage(1)
             setSearch(e.target.value)
           }}
-          placeholder="搜索 name / provider / keyPrefix"
+          placeholder={t('searchPlaceholder')}
           wrapperClassName="max-w-xs flex-1"
         />
         <Input
@@ -351,7 +352,7 @@ export default function AdminRelayKeyPoolPage() {
             setPage(1)
             setProvider(e.target.value)
           }}
-          placeholder="provider 编码"
+          placeholder={t('providerPlaceholder')}
           className="h-8 w-36 text-label"
         />
         <Select
@@ -361,13 +362,13 @@ export default function AdminRelayKeyPoolPage() {
             setEnabled(v as 'all' | 'true' | 'false')
           }}
         >
-          <SelectTrigger className={selectClassCompactAuto} aria-label="启用状态">
+          <SelectTrigger className={selectClassCompactAuto} aria-label={t('enabledAria')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">全部</SelectItem>
-            <SelectItem value="true">已启用</SelectItem>
-            <SelectItem value="false">已禁用</SelectItem>
+            <SelectItem value="all">{t('all')}</SelectItem>
+            <SelectItem value="true">{t('enabledOnly')}</SelectItem>
+            <SelectItem value="false">{t('disabledOnly')}</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -378,7 +379,7 @@ export default function AdminRelayKeyPoolPage() {
         rowKey={(k) => k.id}
         loading={isLoading}
         loadingRows={8}
-        emptyState={<span className="text-muted-foreground">暂无数据</span>}
+        emptyState={<span className="text-muted-foreground">{t('empty')}</span>}
         pagination={{ page, pageSize: PAGE_SIZE, total }}
         onPageChange={setPage}
       />
@@ -387,31 +388,31 @@ export default function AdminRelayKeyPoolPage() {
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>添加 Key</DialogTitle>
+            <DialogTitle>{t('dialogTitle')}</DialogTitle>
           </DialogHeader>
           <form onSubmit={submitAdd} className="space-y-3">
             <div className="space-y-1.5">
-              <Label htmlFor="key-provider">provider 编码</Label>
+              <Label htmlFor="key-provider">{t('providerLabel')}</Label>
               <Input
                 id="key-provider"
                 value={form.providerCode}
                 onChange={(e) => setForm((f) => ({ ...f, providerCode: e.target.value }))}
-                placeholder="如 openai / anthropic"
+                placeholder={t('providerPlaceholder')}
                 autoComplete="off"
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="key-name">名称</Label>
+              <Label htmlFor="key-name">{t('nameLabel')}</Label>
               <Input
                 id="key-name"
                 value={form.name}
                 onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                placeholder="便于区分的名字"
+                placeholder={t('namePlaceholder')}
                 autoComplete="off"
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="key-secret">API Key</Label>
+              <Label htmlFor="key-secret">{t('apiKeyLabel')}</Label>
               <PasswordInput
                 id="key-secret"
                 value={form.apiKey}
@@ -422,7 +423,7 @@ export default function AdminRelayKeyPoolPage() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="key-priority">优先级</Label>
+                <Label htmlFor="key-priority">{t('priorityLabel')}</Label>
                 <Input
                   id="key-priority"
                   type="number"
@@ -431,7 +432,7 @@ export default function AdminRelayKeyPoolPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="key-weight">权重</Label>
+                <Label htmlFor="key-weight">{t('weightLabel')}</Label>
                 <Input
                   id="key-weight"
                   type="number"
@@ -442,7 +443,7 @@ export default function AdminRelayKeyPoolPage() {
               </div>
             </div>
             <div className="flex items-center justify-between">
-              <Label htmlFor="key-enabled">启用</Label>
+              <Label htmlFor="key-enabled">{t('enabledLabel')}</Label>
               <Switch
                 id="key-enabled"
                 checked={form.isEnabled}
@@ -450,21 +451,21 @@ export default function AdminRelayKeyPoolPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="key-remark">备注（可选）</Label>
+              <Label htmlFor="key-remark">{t('remarkLabel')}</Label>
               <Input
                 id="key-remark"
                 value={form.remark}
                 onChange={(e) => setForm((f) => ({ ...f, remark: e.target.value }))}
-                placeholder="用途、额度、到期提醒等"
+                placeholder={t('remarkPlaceholder')}
               />
             </div>
             <DialogFooter className="pt-1">
               <Button type="button" variant="tertiary" size="sm" onClick={() => setAddOpen(false)}>
-                取消
+                {t('cancel')}
               </Button>
               <Button type="submit" size="sm" disabled={addMutation.isPending}>
                 {addMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                保存
+                {t('save')}
               </Button>
             </DialogFooter>
           </form>
