@@ -11345,6 +11345,22 @@
       "subtitle": "檢視目前線上使用者列表，支援強制登出",
       "onlineCount": "目前線上 {count} 人",
       "searchPlaceholder": "搜尋使用者名稱或IP位址..."
+    },
+    "revenueStatPage": {
+      "title": "營收統計",
+      "subtitle": "訂單、營收、退款與淨額分析",
+      "totalRevenue": "累計營收",
+      "monthRevenue": "本月營收",
+      "todayRevenue": "今日營收",
+      "netRevenue": "淨營收",
+      "totalOrders": "訂單總數",
+      "paidOrders": "已支付訂單",
+      "refundAmount": "退款總額",
+      "trend": "營收趨勢",
+      "noData": "暫無資料",
+      "tooltip": "{date} 營收 {amount}",
+      "channelShare": "通路營收占比",
+      "ordersCount": "{count} 單"
     }
   },
   "connectors": {

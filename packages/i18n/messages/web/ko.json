@@ -11375,6 +11375,22 @@
       "subtitle": "현재 온라인 사용자 목록을 확인하고 강제 로그아웃을 지원합니다",
       "onlineCount": "현재 {count}명 온라인",
       "searchPlaceholder": "사용자 이름 또는 IP 주소 검색..."
+    },
+    "revenueStatPage": {
+      "title": "매출 통계",
+      "subtitle": "주문·매출·환불·순매출 분석",
+      "totalRevenue": "누적 매출",
+      "monthRevenue": "이번 달 매출",
+      "todayRevenue": "오늘 매출",
+      "netRevenue": "순매출",
+      "totalOrders": "전체 주문",
+      "paidOrders": "결제된 주문",
+      "refundAmount": "환불 총액",
+      "trend": "매출 추세",
+      "noData": "데이터 없음",
+      "tooltip": "{date} 매출 {amount}",
+      "channelShare": "채널별 매출 비중",
+      "ordersCount": "{count}건"
     }
   },
   "connectors": {

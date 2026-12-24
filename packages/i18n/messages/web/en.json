@@ -11345,6 +11345,22 @@
       "subtitle": "View currently online users and force logout if needed",
       "onlineCount": "{count} online",
       "searchPlaceholder": "Search username or IP address..."
+    },
+    "revenueStatPage": {
+      "title": "Revenue Statistics",
+      "subtitle": "Orders, revenue, refunds, and net revenue analysis",
+      "totalRevenue": "Total revenue",
+      "monthRevenue": "This month revenue",
+      "todayRevenue": "Today revenue",
+      "netRevenue": "Net revenue",
+      "totalOrders": "Total orders",
+      "paidOrders": "Paid orders",
+      "refundAmount": "Total refunds",
+      "trend": "Revenue trend",
+      "noData": "No data",
+      "tooltip": "{date} revenue {amount}",
+      "channelShare": "Revenue by channel",
+      "ordersCount": "{count} orders"
     }
   },
   "connectors": {

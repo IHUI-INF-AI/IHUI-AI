@@ -11345,6 +11345,22 @@
       "subtitle": "查看当前在线用户列表,支持强制下线",
       "onlineCount": "当前在线 {count} 人",
       "searchPlaceholder": "搜索用户名或IP地址..."
+    },
+    "revenueStatPage": {
+      "title": "营收统计",
+      "subtitle": "订单、营收、退款、净额分析",
+      "totalRevenue": "累计营收",
+      "monthRevenue": "本月营收",
+      "todayRevenue": "今日营收",
+      "netRevenue": "净营收",
+      "totalOrders": "订单总数",
+      "paidOrders": "已支付订单",
+      "refundAmount": "退款总额",
+      "trend": "营收趋势",
+      "noData": "暂无数据",
+      "tooltip": "{date} 营收 {amount}",
+      "channelShare": "渠道营收占比",
+      "ordersCount": "{count} 单"
     }
   },
   "connectors": {
