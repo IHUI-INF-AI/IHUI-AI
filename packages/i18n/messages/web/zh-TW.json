@@ -11760,6 +11760,27 @@
       "roleNormal": "一般使用者",
       "roleAdmin": "管理員",
       "roleTeacher": "教師"
+    },
+    "memberDialogs": {
+      "editType": "編輯類型",
+      "newType": "新增類型",
+      "name": "名稱",
+      "namePlaceholder": "請輸入類型名稱",
+      "desc": "描述",
+      "optional": "選填",
+      "sort": "排序",
+      "status": "狀態",
+      "enabled": "啟用",
+      "disabled": "停用",
+      "cancel": "取消",
+      "save": "儲存",
+      "editGroup": "編輯分組",
+      "newGroup": "新增分組",
+      "editGroupDesc": "修改分組的名稱與描述。",
+      "newGroupDesc": "建立一個新的會員分組。",
+      "nameRequired": "名稱 *",
+      "groupNamePlaceholder": "分組名稱",
+      "create": "建立"
     }
   },
   "connectors": {

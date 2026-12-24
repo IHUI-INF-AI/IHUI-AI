@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import {
   Input,
   Textarea,
@@ -15,6 +16,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@ihui/ui-react'
+type TFn = (key: string, values?: Record<string, string | number>) => string
 import type { GroupForm, MemberGroup } from './types'
 import { FormDialogFooter } from '@/components/common/form-dialog-footer'
 
@@ -39,40 +41,41 @@ export function MemberGroupDialog({
   onSubmit,
   onClose,
 }: Props) {
+  const t = useTranslations('admin.memberDialogs') as unknown as TFn
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? null : onClose())}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{editing ? '编辑分组' : '新建分组'}</DialogTitle>
+          <DialogTitle>{editing ? t('editGroup') : t('newGroup')}</DialogTitle>
           <DialogDescription>
-            {editing ? '修改分组的名称与描述。' : '创建一个新的会员分组。'}
+            {editing ? t('editGroupDesc') : t('newGroupDesc')}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-3">
           <div className="space-y-1">
-            <Label className="text-label text-muted-foreground">名称 *</Label>
+            <Label className="text-label text-muted-foreground">{t('nameRequired')}</Label>
             <Input
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               className="h-9"
-              placeholder="分组名称"
+              placeholder={t('groupNamePlaceholder')}
             />
           </div>
           <div className="space-y-1">
-            <Label className="text-label text-muted-foreground">描述</Label>
+            <Label className="text-label text-muted-foreground">{t('desc')}</Label>
             <Textarea
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
               rows={3}
-              placeholder="可选"
+              placeholder={t('optional')}
             />
           </div>
           {err && <p className="text-label text-destructive">{err}</p>}
           <FormDialogFooter
             pending={savePending}
             onCancel={onClose}
-            cancelLabel="取消"
-            submitLabel={editing ? '保存' : '创建'}
+            cancelLabel={t('cancel')}
+            submitLabel={editing ? t('save') : t('create')}
             pendingIconClassName="mr-1.5 h-4 w-4 animate-spin"
           />
         </form>

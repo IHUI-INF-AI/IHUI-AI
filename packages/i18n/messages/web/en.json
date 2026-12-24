@@ -11760,6 +11760,27 @@
       "roleNormal": "Regular User",
       "roleAdmin": "Administrator",
       "roleTeacher": "Teacher"
+    },
+    "memberDialogs": {
+      "editType": "Edit Type",
+      "newType": "New Type",
+      "name": "Name",
+      "namePlaceholder": "Enter type name",
+      "desc": "Description",
+      "optional": "Optional",
+      "sort": "Sort",
+      "status": "Status",
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "cancel": "Cancel",
+      "save": "Save",
+      "editGroup": "Edit Group",
+      "newGroup": "New Group",
+      "editGroupDesc": "Edit the group name and description.",
+      "newGroupDesc": "Create a new member group.",
+      "nameRequired": "Name *",
+      "groupNamePlaceholder": "Group name",
+      "create": "Create"
     }
   },
   "connectors": {
