@@ -438,6 +438,43 @@ describe('DocEditPanel 文档表格编辑', () => {
     expect(xml).toContain('w:tblBorders')
   })
 
+  it('支持设置表格列宽与行高并写回文档', async () => {
+    const bytes = await makeTableDocx()
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <DocEditPanel
+        file={docxBlob(bytes)}
+        name="表格尺寸.docx"
+        onClose={() => {}}
+        onSaved={(blob, name) => saved.push({ blob, name })}
+      />,
+    )
+
+    await screen.findByTestId('doc-edit-table-0')
+    fireEvent.focus(screen.getByTestId('doc-edit-table-cell-0-0-0'))
+    expect((screen.getByTestId('doc-edit-table-col-width-0') as HTMLInputElement).value).toBe(
+      '4.23',
+    )
+    expect((screen.getByTestId('doc-edit-table-row-height-0') as HTMLInputElement).value).toBe('')
+    fireEvent.change(screen.getByTestId('doc-edit-table-col-width-0'), { target: { value: '5' } })
+    fireEvent.change(screen.getByTestId('doc-edit-table-row-height-0'), { target: { value: '1' } })
+    fireEvent.focus(screen.getByTestId('doc-edit-table-cell-0-0-1'))
+    fireEvent.change(screen.getByTestId('doc-edit-table-col-width-0'), { target: { value: '6' } })
+
+    expect(screen.getByText('已修改 1 张')).toBeTruthy()
+    fireEvent.click(screen.getByText('保存为 Word'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const buffer = await saved[0]!.blob.arrayBuffer()
+    const zip = await JSZip.loadAsync(buffer)
+    const xml = await zip.file('word/document.xml')!.async('string')
+    expect(xml).toContain('<w:gridCol w:w="2835"/>')
+    expect(xml).toContain('<w:gridCol w:w="3402"/>')
+    expect(xml).toContain('<w:gridCol w:w="2400"/>')
+    expect((xml.match(/<w:tcW w:w="2835"/g) ?? []).length).toBe(3)
+    expect((xml.match(/<w:tcW w:w="3402"/g) ?? []).length).toBe(3)
+    expect((xml.match(/<w:trHeight w:val="567"[^>]*\/>/g) ?? []).length).toBe(1)
+  })
+
   it('支持删除末尾行、列以及恢复表格原样', async () => {
     const bytes = await makeTableDocx()
     const saved: { blob: Blob; name: string }[] = []
