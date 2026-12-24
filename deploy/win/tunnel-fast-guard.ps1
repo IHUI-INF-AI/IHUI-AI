@@ -16,7 +16,7 @@
 # 主源端口在监听但 HTTPS 无响应(假死)且备源健康 => 重启 IHUI-LOCAL-EDGE；主源未监听且备源健康但 443 不通
 # 说明转发器没切到备源 => 重启 IHUI-EDGE-FRONT；主备源同时异常则不盲目重启（交给 edge-bundle-watch 恢复边缘）。
 # 与分钟级深度看门（watch-cloudflared-tunnel.ps1，负责真实公网探针、源站辨别、自动补装任务）互补：
-# 本脚本只做本机 metrics 快速存活、443 入口链路健康、WEB/API 路由与 AI 服务(8803)存活与重启，不探测公网、不自动补装任务。
+# 本脚本只做本机 metrics 快速存活、443 入口链路健康、WEB/API 路由、AI 服务(8803)与蓝绿活跃色存活与重启，不探测公网、不自动补装任务。
 param(
   [int]$IntervalSec = 10,
   [int]$ProbeTimeoutSec = 2,
@@ -54,6 +54,14 @@ param(
   # AI 服务存活探针（8803 单实例，无蓝绿；进程僵死或端口无响应时重启服务）
   [string]$AiHealthUrl = 'http://127.0.0.1:8803/health',
   [string]$AiServiceName = 'IHUI-AI-SERVICE',
+  # Web/API 蓝绿活跃色自愈：直接探活跃色端口，异常时优先重启活跃色，双色皆挂时再拉起备色
+  [string]$WebBluegreenStatePath = 'C:\DevEnv\ihui-prod\deploy\run\web-bluegreen.json',
+  [string]$ApiBluegreenStatePath = 'C:\DevEnv\ihui-prod\deploy\run\api-bluegreen.json',
+  [string]$WebHealthPath = '/',
+  [string]$ApiHealthPath = '/api/health',
+  [int]$BackendFailThreshold = 3,
+  [int]$BackendCooldownSec = 180,
+  [int]$BackendRestartWaitSec = 20,
   [switch]$SkipEdgeReachCheck,
   [switch]$SkipEdgeProbe,
   [switch]$Once
@@ -233,6 +241,70 @@ function Invoke-RouterWatch([string]$key, [string]$label, [string]$probeUrl, [st
   return $true
 }
 
+function Invoke-ActiveColorWatch([string]$key, [string]$label, [string]$statePath, [string]$healthPath, [string]$servicePrefix, [int64]$nowTs) {
+  $st = $states[$key]
+  $fail = if ($st) { [int]$st.fs } else { 0 }
+  $lastRestart = if ($st) { [int64]$st.rt } else { [int64]0 }
+  $state = $null
+  try { $state = Get-Content -LiteralPath $statePath -Raw -ErrorAction Stop | ConvertFrom-Json } catch {}
+  if (-not $state) { return $false }
+  $active = if ($state.active -eq 'green') { 'green' } else { 'blue' }
+  $other = if ($active -eq 'blue') { 'green' } else { 'blue' }
+  $activePort = [int]$state.$active
+  $otherPort = [int]$state.$other
+  if ($activePort -lt 1 -or $activePort -gt 65535) { return $false }
+  $code = Get-CurlHttpCode @('-H', 'Host: 127.0.0.1', ('http://127.0.0.1:' + $activePort + $healthPath)) 3
+  if ($code -eq '200') {
+    if ($fail -gt 0) {
+      Write-GuardLog ($label + " " + $active + "(" + $activePort + ") 已恢复 health=200（此前连续异常 " + $fail + " 次）")
+      $states[$key] = @{ fs = 0; rt = $lastRestart; el = $false }
+      return $true
+    }
+    return $false
+  }
+  $streak = $fail + 1
+  if ($streak -lt $BackendFailThreshold) {
+    if ($fail -eq 0) { Write-GuardLog ($label + " " + $active + "(" + $activePort + ") 健康探针 health=" + $code + " 连续异常 1/" + $BackendFailThreshold + "，观察中") }
+    $states[$key] = @{ fs = $streak; rt = $lastRestart; el = $false }
+    return $true
+  }
+  if (($nowTs - $lastRestart) -lt $BackendCooldownSec) {
+    $states[$key] = @{ fs = $BackendFailThreshold; rt = $lastRestart; el = $false }
+    return $true
+  }
+  $otherCode = '000'
+  if ($otherPort -gt 0 -and $otherPort -lt 65536) {
+    $otherCode = Get-CurlHttpCode @('-H', 'Host: 127.0.0.1', ('http://127.0.0.1:' + $otherPort + $healthPath)) 3
+  }
+  $activeSvc = $servicePrefix + $active.ToUpperInvariant()
+  $otherSvc = $servicePrefix + $other.ToUpperInvariant()
+  Write-GuardLog ($label + " " + $active + "(" + $activePort + ") 连续 " + $streak + " 次异常(备色 " + $other + "(" + $otherPort + ")=" + $otherCode + ") -> 重启服务 " + $activeSvc)
+  try { Restart-Service -Name $activeSvc -Force -ErrorAction Stop | Out-Null } catch { Write-GuardLog ("重启服务 " + $activeSvc + " 失败: " + $_.Exception.Message) }
+  $recovered = ''
+  $final = $code
+  $deadline = (Get-Date).AddSeconds($BackendRestartWaitSec)
+  while ((Get-Date) -lt $deadline) {
+    Start-Sleep -Seconds 2
+    $final = Get-CurlHttpCode @('-H', 'Host: 127.0.0.1', ('http://127.0.0.1:' + $activePort + $healthPath)) 3
+    if ($final -eq '200') { $recovered = 'active'; break }
+  }
+  if ((-not $recovered) -and ($otherCode -ne '200') -and ($otherPort -gt 0) -and ($otherPort -lt 65536)) {
+    Write-GuardLog ($label + " 备色 " + $other + "(" + $otherPort + ")=" + $otherCode + " 也不健康 -> 继续重启服务 " + $otherSvc)
+    try { Restart-Service -Name $otherSvc -Force -ErrorAction Stop | Out-Null } catch { Write-GuardLog ("重启服务 " + $otherSvc + " 失败: " + $_.Exception.Message) }
+    $deadline2 = (Get-Date).AddSeconds($BackendRestartWaitSec)
+    while ((Get-Date) -lt $deadline2) {
+      Start-Sleep -Seconds 2
+      $final = Get-CurlHttpCode @('-H', 'Host: 127.0.0.1', ('http://127.0.0.1:' + $activePort + $healthPath)) 3
+      if ($final -eq '200') { $recovered = 'active'; break }
+      $otherFinal = Get-CurlHttpCode @('-H', 'Host: 127.0.0.1', ('http://127.0.0.1:' + $otherPort + $healthPath)) 3
+      if ($otherFinal -eq '200') { $recovered = 'standby'; $final = $otherFinal; break }
+    }
+  }
+  if ($recovered) { Write-GuardLog ($label + " 重启后已恢复健康(" + $recovered + " health=" + $final + ")") } else { Write-GuardLog ($label + " 重启服务后仍未恢复 active=" + $active + " health=" + $final) }
+  $states[$key] = @{ fs = 0; rt = $nowTs; el = $false }
+  return $true
+}
+
 $CoreServicePorts = @(443, 1443, 8443, 8801, 8802, 8803, 8842, 8843, 8851, 8852)
 
 function Optimize-ProcessPriority {
@@ -353,6 +425,8 @@ while ($true) {
     if (Invoke-RouterWatch '__webrouter__' 'Web 路由(8801)' $WebRouterStatusUrl $WebRouterServiceName $now) { $dirty = $true }
     if (Invoke-RouterWatch '__apirouter__' 'API 路由(8802)' $ApiRouterStatusUrl $ApiRouterServiceName $now) { $dirty = $true }
     if (Invoke-RouterWatch '__aiservice__' 'AI 服务(8803)' $AiHealthUrl $AiServiceName $now) { $dirty = $true }
+    if (Invoke-ActiveColorWatch '__webactive__' 'Web 活跃色' $WebBluegreenStatePath $WebHealthPath 'IHUI-WEB-' $now) { $dirty = $true }
+    if (Invoke-ActiveColorWatch '__apiactive__' 'API 活跃色' $ApiBluegreenStatePath $ApiHealthPath 'IHUI-API-' $now) { $dirty = $true }
     if ($dirty) { Save-GuardState }
   } catch {
     Write-GuardLog ("fast-guard loop error: " + [string]$_.Exception.Message)
