@@ -10262,30 +10262,6 @@
       "copyFailed": "复制失败",
       "close": "关闭",
       "replaySafe": "可重放"
-    },
-    "relaySigninPanel": {
-      "probeMissing": "该智能体尚未接入内置浏览器探针",
-      "desktopOnlyDesc": "内置浏览器登录需在桌面端使用；普通浏览器无法读取登录态。",
-      "createFailed": "创建登录会话失败",
-      "cancelled": "已取消登录",
-      "verifyFailed": "登录态验证失败，请重试",
-      "windowClosed": "登录窗口已关闭，登录未完成",
-      "notReady": "登录态尚未就绪，请重试",
-      "importedCount": "已写入号池：新增 {imported}，更新 {updated}",
-      "importedTotal": "已写入号池：共 {count} 个账号",
-      "timeout": "等待 6.5 分钟仍未完成登录，已自动取消",
-      "title": "Magpie 登录（内置浏览器 + 号池）",
-      "exclusive": "平台独占：Web 管理端",
-      "desc": "复用桌面端内置浏览器打开厂商登录页，探针验证成功后自动回调并把账号写入运营号池；会话 10 分钟过期，凭据不回显。",
-      "agent": "智能体",
-      "capAvailable": "（可用内置浏览器）",
-      "capMissing": "（未接内置浏览器探针）",
-      "loginButton": "用内置浏览器登录并导入号池",
-      "cancelLogin": "取消登录",
-      "notDesktop": "当前不是桌面端，内置浏览器登录不可用。",
-      "sessionLine": "会话 {id} · 过期时间 {time}",
-      "pollHint": "请在弹出的内置浏览器窗口完成登录，页面每 2.5 秒自动检测。",
-      "resultLine": "共 {total} 个：新增 {imported}，更新 {updated}，跳过 {skipped}，失败 {failed}"
     }
   },
   "connectors": {

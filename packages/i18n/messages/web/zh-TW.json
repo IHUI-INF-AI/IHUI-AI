@@ -10262,30 +10262,6 @@
       "copyFailed": "複製失敗",
       "close": "關閉",
       "replaySafe": "可重放"
-    },
-    "relaySigninPanel": {
-      "probeMissing": "該代理尚未接入內建瀏覽器探針",
-      "desktopOnlyDesc": "內建瀏覽器登入需在桌面端使用；一般瀏覽器無法讀取登入狀態。",
-      "createFailed": "建立登入工作階段失敗",
-      "cancelled": "已取消登入",
-      "verifyFailed": "登入狀態驗證失敗，請重試",
-      "windowClosed": "登入視窗已關閉，登入未完成",
-      "notReady": "登入狀態尚未就緒，請重試",
-      "importedCount": "已寫入號池：新增 {imported}，更新 {updated}",
-      "importedTotal": "已寫入號池：共 {count} 個帳號",
-      "timeout": "等待 6.5 分鐘仍未完成登入，已自動取消",
-      "title": "Magpie 登入（內建瀏覽器 + 號池）",
-      "exclusive": "平台獨佔：Web 管理端",
-      "desc": "重用桌面端內建瀏覽器開啟廠商登入頁，探針驗證成功後自動回呼並把帳號寫入營運號池；工作階段 10 分鐘過期，憑證不回顯。",
-      "agent": "代理",
-      "capAvailable": "（可用內建瀏覽器）",
-      "capMissing": "（未接內建瀏覽器探針）",
-      "loginButton": "用內建瀏覽器登入並匯入號池",
-      "cancelLogin": "取消登入",
-      "notDesktop": "目前不是桌面端，內建瀏覽器登入不可用。",
-      "sessionLine": "工作階段 {id} · 到期時間 {time}",
-      "pollHint": "請在彈出的內建瀏覽器視窗完成登入，頁面每 2.5 秒自動偵測。",
-      "resultLine": "共 {total} 個：新增 {imported}，更新 {updated}，跳過 {skipped}，失敗 {failed}"
     }
   },
   "connectors": {
