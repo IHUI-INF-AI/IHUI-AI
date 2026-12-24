@@ -74,6 +74,8 @@ const DEFAULT_PAGE_LAYOUT: DocxPageLayout = {
   differentOddEvenPages: false,
   evenHeader: '',
   evenFooter: '',
+  verticalAlignment: 'top',
+  mirrorMargins: false,
   watermark: '',
   columns: 1,
 }
@@ -1389,6 +1391,8 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
       differentOddEvenPages?: boolean
       evenHeader?: string
       evenFooter?: string
+      verticalAlignment?: DocxPageLayout['verticalAlignment']
+      mirrorMargins?: boolean
       watermark?: string
       columns?: DocxPageLayout['columns']
       margins?: DocxPageMargins
@@ -1444,6 +1448,12 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     }
     if (pageLayout.evenFooter.trim() !== originalPageLayout.evenFooter.trim()) {
       patch.evenFooter = pageLayout.evenFooter
+    }
+    if (pageLayout.verticalAlignment !== originalPageLayout.verticalAlignment) {
+      patch.verticalAlignment = pageLayout.verticalAlignment
+    }
+    if (pageLayout.mirrorMargins !== originalPageLayout.mirrorMargins) {
+      patch.mirrorMargins = pageLayout.mirrorMargins
     }
     if (pageLayout.watermark.trim() !== originalPageLayout.watermark.trim()) {
       patch.watermark = pageLayout.watermark
@@ -2163,6 +2173,42 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                   </label>
                 </div>
               ) : null}
+              <div className="mt-3 flex flex-wrap items-center gap-3 text-label text-foreground">
+                <label className="flex items-center gap-1">
+                  {t('verticalAlignment')}
+                  <select
+                    value={pageLayout.verticalAlignment}
+                    onChange={(event) =>
+                      setPageLayout((prev) => ({
+                        ...prev,
+                        verticalAlignment: event.target
+                          .value as DocxPageLayout['verticalAlignment'],
+                      }))
+                    }
+                    data-testid="doc-edit-vertical-alignment"
+                    className="h-8 rounded border border-border bg-background px-1 text-label text-foreground"
+                  >
+                    <option value="top">{t('verticalAlignTop')}</option>
+                    <option value="center">{t('verticalAlignCenter')}</option>
+                    <option value="bottom">{t('verticalAlignBottom')}</option>
+                    <option value="both">{t('verticalAlignBoth')}</option>
+                  </select>
+                </label>
+                <label className="inline-flex h-8 items-center gap-1.5">
+                  <input
+                    type="checkbox"
+                    checked={pageLayout.mirrorMargins}
+                    onChange={(event) =>
+                      setPageLayout((prev) => ({
+                        ...prev,
+                        mirrorMargins: event.target.checked,
+                      }))
+                    }
+                    data-testid="doc-edit-mirror-margins"
+                  />
+                  {t('mirrorMargins')}
+                </label>
+              </div>
               <p className="mt-2 text-size-badge text-muted-foreground">{t('pageHint')}</p>
             </div>
             {tables.length > 0 ? (

@@ -251,6 +251,16 @@ const DOCX_PAGE_NUMBER_FORMATS: readonly DocxPageNumberFormat[] = [
   'lowerLetter',
 ]
 
+/** 页面垂直对齐方式，对应 Word 的 w:vAlign。 */
+export type DocxVerticalAlignment = 'top' | 'center' | 'bottom' | 'both'
+
+const DOCX_VERTICAL_ALIGNMENTS: readonly DocxVerticalAlignment[] = [
+  'top',
+  'center',
+  'bottom',
+  'both',
+]
+
 /** 文档页面设置与页眉页脚；custom 表示保留原文档自定义值。 */
 export interface DocxPageLayout {
   readonly paper: DocxPaperSize | 'custom'
@@ -282,6 +292,10 @@ export interface DocxPageLayout {
   readonly evenHeader: string
   /** 偶数页页脚文字。 */
   readonly evenFooter: string
+  /** 页面垂直对齐方式。 */
+  readonly verticalAlignment: DocxVerticalAlignment
+  /** 是否启用对称页边距（奇偶页内外侧边距互换）。 */
+  readonly mirrorMargins: boolean
   /** 页眉居中斜向文字水印；空字符串表示无水印。 */
   readonly watermark: string
   /** 正文分栏数；默认单栏。 */
@@ -318,6 +332,10 @@ export interface DocxPageLayoutPatch {
   readonly evenHeader?: string
   /** 偶数页页脚文字；空字符串表示留空。 */
   readonly evenFooter?: string
+  /** 页面垂直对齐方式。 */
+  readonly verticalAlignment?: DocxVerticalAlignment
+  /** 是否启用对称页边距。 */
+  readonly mirrorMargins?: boolean
   readonly watermark?: string
   readonly columns?: DocxPageColumns
 }
@@ -3127,6 +3145,8 @@ const EMPTY_DOCX_PAGE_LAYOUT: DocxPageLayout = {
   differentOddEvenPages: false,
   evenHeader: '',
   evenFooter: '',
+  verticalAlignment: 'top',
+  mirrorMargins: false,
   watermark: '',
   columns: 1,
 }
@@ -3269,11 +3289,38 @@ async function readDocxHeaderFooterPart(
   }
 }
 
-function docxEvenAndOddEnabled(settingsXml: string): boolean {
-  const tag = /<w:evenAndOddHeaders\b[^>]*\/?>/.exec(settingsXml)?.[0]
+function docxSettingFlagEnabled(settingsXml: string, tagName: string): boolean {
+  const tag = new RegExp(`<w:${tagName}\\b[^>]*\\/?>`).exec(settingsXml)?.[0]
   if (!tag) return false
   const value = (xmlAttr(tag, 'w:val') ?? '').toLowerCase()
   return value !== '0' && value !== 'false' && value !== 'off'
+}
+
+function docxUpdateSettingFlag(settingsXml: string, tagName: string, enabled: boolean): string {
+  const pattern = new RegExp(
+    `<w:${tagName}\\b[^>]*\\/>|<w:${tagName}\\b[^>]*>[\\s\\S]*?<\\/w:${tagName}>`,
+    'g',
+  )
+  const tagXml = `<w:${tagName}/>`
+  if (!enabled) return settingsXml.replace(pattern, '')
+  if (!settingsXml) {
+    return (
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+      `${tagXml}</w:settings>`
+    )
+  }
+  if (new RegExp(`<w:${tagName}\\b`).test(settingsXml)) {
+    return settingsXml.replace(pattern, tagXml)
+  }
+  const closing = settingsXml.indexOf('</w:settings>')
+  if (closing >= 0) {
+    return settingsXml.slice(0, closing) + tagXml + settingsXml.slice(closing)
+  }
+  if (/<w:settings\b[^>]*\/>/.test(settingsXml)) {
+    return settingsXml.replace(/<w:settings\b([^>]*)\/>/, `<w:settings$1>${tagXml}</w:settings>`)
+  }
+  return settingsXml
 }
 
 function docxColumnsOf(sectXml: string): DocxPageColumns {
@@ -3381,6 +3428,13 @@ async function readDocxPageLayout(zip: JSZip, xml: string): Promise<DocxPageLayo
   } catch {
     settingsXml = ''
   }
+  const vAlignTag = /<w:vAlign\b[^>]*\/?>/.exec(sect)?.[0] ?? ''
+  const rawVerticalAlignment = (xmlAttr(vAlignTag, 'w:val') ?? '').toLowerCase()
+  const verticalAlignment: DocxVerticalAlignment = DOCX_VERTICAL_ALIGNMENTS.includes(
+    rawVerticalAlignment as DocxVerticalAlignment,
+  )
+    ? (rawVerticalAlignment as DocxVerticalAlignment)
+    : 'top'
   return {
     paper: paperInfo.paper,
     orientation: paperInfo.orientation,
@@ -3396,9 +3450,11 @@ async function readDocxPageLayout(zip: JSZip, xml: string): Promise<DocxPageLayo
     differentFirstPage: /<w:titlePg\b/.test(sect),
     firstHeader: firstHeaderPart.text,
     firstFooter: firstFooterPart.text,
-    differentOddEvenPages: docxEvenAndOddEnabled(settingsXml),
+    differentOddEvenPages: docxSettingFlagEnabled(settingsXml, 'evenAndOddHeaders'),
     evenHeader: evenHeaderPart.text,
     evenFooter: evenFooterPart.text,
+    verticalAlignment,
+    mirrorMargins: docxSettingFlagEnabled(settingsXml, 'mirrorMargins'),
     watermark: headerPart.watermark,
     columns: docxColumnsOf(sect),
   }
@@ -3589,7 +3645,10 @@ async function patchDocxPageLayout(
   const settingsPath = 'word/settings.xml'
   const settingsEntry = zip.file(settingsPath)
   const originalSettingsXml = settingsEntry ? await settingsEntry.async('string') : ''
-  const originalDifferentOddEvenPages = docxEvenAndOddEnabled(originalSettingsXml)
+  const originalDifferentOddEvenPages = docxSettingFlagEnabled(
+    originalSettingsXml,
+    'evenAndOddHeaders',
+  )
   const nextDifferentOddEvenPages = patch.differentOddEvenPages ?? originalDifferentOddEvenPages
 
   const hasHeaderChange = patch.header !== undefined || patch.watermark !== undefined
@@ -3605,6 +3664,8 @@ async function patchDocxPageLayout(
   const hasTitlePageChange = patch.differentFirstPage !== undefined
   const hasFirstHeaderChange = patch.firstHeader !== undefined || hasTitlePageChange
   const hasFirstFooterChange = patch.firstFooter !== undefined || hasTitlePageChange
+  const hasVerticalAlignChange = patch.verticalAlignment !== undefined
+  const hasMirrorMarginsChange = patch.mirrorMargins !== undefined
   const hasOddEvenChange = patch.differentOddEvenPages !== undefined
   const hasEvenHeaderChange = patch.evenHeader !== undefined || hasOddEvenChange
   const hasEvenFooterChange =
@@ -3619,7 +3680,8 @@ async function patchDocxPageLayout(
     hasBackgroundChange ||
     hasPageBordersChange ||
     hasPageNumberStyleChange ||
-    hasTitlePageChange
+    hasTitlePageChange ||
+    hasVerticalAlignChange
   if (
     !hasHeaderChange &&
     !hasFooterChange &&
@@ -3628,7 +3690,8 @@ async function patchDocxPageLayout(
     !hasFirstFooterChange &&
     !hasOddEvenChange &&
     !hasEvenHeaderChange &&
-    !hasEvenFooterChange
+    !hasEvenFooterChange &&
+    !hasMirrorMarginsChange
   ) {
     return { bytes: null }
   }
@@ -3691,6 +3754,13 @@ async function patchDocxPageLayout(
     (!Number.isInteger(patch.pageNumberStart) ||
       patch.pageNumberStart < 1 ||
       patch.pageNumberStart > 9999)
+  ) {
+    return { bytes: null, reason: 'xml-failed' }
+  }
+
+  if (
+    patch.verticalAlignment !== undefined &&
+    !DOCX_VERTICAL_ALIGNMENTS.includes(patch.verticalAlignment)
   ) {
     return { bytes: null, reason: 'xml-failed' }
   }
@@ -4074,6 +4144,27 @@ async function patchDocxPageLayout(
         }
       }
 
+      if (hasVerticalAlignChange) {
+        if (!patch.verticalAlignment || patch.verticalAlignment === 'top') {
+          inner = inner.replace(/<w:vAlign\b[^>]*\/>|<w:vAlign\b[^>]*>[\s\S]*?<\/w:vAlign>/g, '')
+        } else {
+          inner = insertSectPrElement(
+            inner,
+            'vAlign',
+            `<w:vAlign w:val="${patch.verticalAlignment}"/>`,
+            [
+              'noEndnote',
+              'titlePg',
+              'textDirection',
+              'bidi',
+              'rtlGutter',
+              'docGrid',
+              'printerSettings',
+            ],
+          )
+        }
+      }
+
       if (hasTitlePageChange) {
         if (patch.differentFirstPage) {
           inner = insertSectPrElement(inner, 'titlePg', '<w:titlePg/>', [
@@ -4205,33 +4296,21 @@ async function patchDocxPageLayout(
     rebuiltXml = nextXml
   }
 
-  if (hasOddEvenChange) {
+  if (hasOddEvenChange || hasMirrorMarginsChange) {
     let nextSettings = originalSettingsXml
-    const evenOddTag =
-      /<w:evenAndOddHeaders\b[^>]*\/>|<w:evenAndOddHeaders\b[^>]*>[\s\S]*?<\/w:evenAndOddHeaders>/g
-    if (nextDifferentOddEvenPages) {
-      if (!nextSettings) {
-        nextSettings =
-          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-          '<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
-          '<w:evenAndOddHeaders/></w:settings>'
-      } else if (evenOddTag.test(nextSettings)) {
-        evenOddTag.lastIndex = 0
-        nextSettings = nextSettings.replace(evenOddTag, '<w:evenAndOddHeaders/>')
-      } else {
-        const closing = nextSettings.indexOf('</w:settings>')
-        if (closing >= 0) {
-          nextSettings =
-            nextSettings.slice(0, closing) + '<w:evenAndOddHeaders/>' + nextSettings.slice(closing)
-        } else if (/<w:settings\b[^>]*\/>/.test(nextSettings)) {
-          nextSettings = nextSettings.replace(
-            /<w:settings\b([^>]*)\/>/,
-            '<w:settings$1><w:evenAndOddHeaders/></w:settings>',
-          )
-        }
-      }
-    } else if (nextSettings) {
-      nextSettings = nextSettings.replace(evenOddTag, '')
+    if (hasOddEvenChange) {
+      nextSettings = docxUpdateSettingFlag(
+        nextSettings,
+        'evenAndOddHeaders',
+        nextDifferentOddEvenPages,
+      )
+    }
+    if (hasMirrorMarginsChange) {
+      nextSettings = docxUpdateSettingFlag(
+        nextSettings,
+        'mirrorMargins',
+        patch.mirrorMargins === true,
+      )
     }
     if (nextSettings) {
       zip.file(settingsPath, nextSettings)
