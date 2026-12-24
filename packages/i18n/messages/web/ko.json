@@ -15085,6 +15085,7 @@
       "searchEmpty": "일치하는 노드가 없습니다",
       "searchMatches": "{count}개 일치",
       "searchPosition": "{current} / {total}번째",
+      "searchRecenter": "현재 일치 항목으로 이동",
       "searchPrev": "이전",
       "searchNext": "다음",
       "searchResults": "결과 목록",

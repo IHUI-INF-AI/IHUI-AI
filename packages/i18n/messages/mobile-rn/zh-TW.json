@@ -739,6 +739,7 @@
       "searchEmpty": "沒有符合的節點",
       "searchMatches": "符合 {{count}} 個",
       "searchPosition": "第 {{current}} / {total} 個",
+      "searchRecenter": "定位目前命中",
       "searchPrev": "上一個",
       "searchNext": "下一個",
       "searchResults": "結果列表",

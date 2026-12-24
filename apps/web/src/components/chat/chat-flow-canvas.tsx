@@ -25,6 +25,7 @@ import {
   flowNodeSnippet,
   flowSearchNodeFocus,
   searchFlowNodes,
+  stepFlowSearchIndex,
 } from './chat-flow-canvas-model'
 import type {
   FlowDirectoryOrder,
@@ -429,8 +430,7 @@ export function ChatFlowCanvas({
   const stepSearchNav = React.useCallback(
     (delta: number) => {
       if (!searchNav || searchNav.ids.length < 2) return
-      const total = searchNav.ids.length
-      const index = (searchNav.index + delta + total) % total
+      const index = stepFlowSearchIndex(searchNav.index, searchNav.ids.length, delta)
       const nodeId = searchNav.ids[index]
       if (!nodeId) return
       setSearchNav({ ...searchNav, index })
@@ -438,6 +438,47 @@ export function ChatFlowCanvas({
     },
     [searchNav, jumpToNode],
   )
+
+  /** 退出搜索逐条查看:同时收掉一次性跳转高亮,避免关闭后仍残留描边 */
+  const closeSearchNav = React.useCallback(() => {
+    setSearchNav(null)
+    if (highlightTimerRef.current !== null) {
+      window.clearTimeout(highlightTimerRef.current)
+      highlightTimerRef.current = null
+    }
+    setHighlightedId(null)
+    setHighlightQuery('')
+  }, [])
+
+  // 搜索逐条查看的键盘快捷操作:Esc 退出、回车/↓ 下一个、Shift+回车/↑ 上一个。
+  // 输入框内不劫持按键(目录搜索框自己处理回车/Esc);聚焦按钮时回车保留原生点击行为。
+  React.useEffect(() => {
+    if (!searchNav) return undefined
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing) return
+      const target = event.target as HTMLElement | null
+      if (target?.closest('input,textarea,select,[contenteditable="true"]')) return
+      if (event.key === 'Escape') {
+        if (outlineOpen) return
+        event.preventDefault()
+        closeSearchNav()
+        return
+      }
+      if (event.altKey || event.ctrlKey || event.metaKey) return
+      const interactive = Boolean(target?.closest('button,a,[role="button"]'))
+      const next =
+        event.key === 'ArrowDown' ||
+        (event.key === 'Enter' && !event.shiftKey && !interactive)
+      const prev =
+        event.key === 'ArrowUp' ||
+        (event.key === 'Enter' && event.shiftKey && !interactive)
+      if (!next && !prev) return
+      event.preventDefault()
+      stepSearchNav(next ? 1 : -1)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [searchNav, outlineOpen, stepSearchNav, closeSearchNav])
 
   /** 画布聚焦时的键盘快捷键:+ / - 缩放、0 重置 100%、F 或 End 回到最新输出 */
   const handleKeyDown = React.useCallback(
@@ -1082,15 +1123,21 @@ export function ChatFlowCanvas({
           data-flow-no-pan
         >
           <div className="pointer-events-auto flex items-center gap-1 rounded-lg border border-line-container bg-card px-2 py-1 shadow-elevation-md">
-            <span
-              className="text-size-caption tabular-nums text-foreground"
+            <button
+              type="button"
+              className="cursor-pointer rounded-sm px-0.5 text-size-caption tabular-nums text-foreground hover:bg-secondary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-line-focus"
               data-testid="flow-search-position"
+              aria-label={t('flow.searchRecenter')}
+              title={t('flow.searchRecenter')}
+              onClick={() => {
+                if (activeSearchNodeId) jumpToNode(activeSearchNodeId, searchNav.query)
+              }}
             >
               {t('flow.searchPosition', {
                 current: searchNav.index + 1,
                 total: searchNav.ids.length,
               })}
-            </span>
+            </button>
             <Button
               type="button"
               size="2xs"
@@ -1124,7 +1171,7 @@ export function ChatFlowCanvas({
               variant="ghost"
               aria-label={tCommon('close')}
               data-testid="flow-search-close"
-              onClick={() => setSearchNav(null)}
+              onClick={closeSearchNav}
             >
               ×
             </Button>

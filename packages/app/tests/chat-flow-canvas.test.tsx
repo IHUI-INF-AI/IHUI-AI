@@ -1,5 +1,6 @@
 import { createElement } from 'react'
 import { act, fireEvent, render, within } from '@testing-library/react'
+import { BackHandler } from 'react-native'
 import { describe, expect, it, vi } from 'vitest'
 import { ChatFlowCanvas } from '../src/features/chat/ChatFlowCanvas'
 import { ChatScreen } from '../src/features/chat/ChatScreen'
@@ -388,6 +389,97 @@ describe('RN 原生流式无限画布 ChatFlowCanvas', () => {
 
     fireEvent.click(view.getByTestId('flow-search-close'))
     expect(view.queryByTestId('flow-search-position')).toBeNull()
+  })
+
+  it('搜索位置可点击重新定位当前命中，且不改变序号与高亮', () => {
+    vi.useFakeTimers()
+    try {
+      const r = render(
+        createElement(ChatFlowCanvas, {
+          t,
+          messages: [
+            { id: 'u1', role: 'user', content: '请帮我查苹果的价格' },
+            { id: 'a1', role: 'assistant', content: '第一段苹果很甜\n\n第二段没有' },
+            { id: 'a2', role: 'assistant', content: '第三段苹果很脆' },
+          ],
+          isStreaming: false,
+        }),
+      )
+      const view = within(r.container)
+      fireEvent.click(view.getByTestId('flow-directory-button'))
+      fireEvent.change(view.getByTestId('flow-directory-search'), {
+        target: { value: '苹果' },
+      })
+      fireEvent.click(view.getByTestId('flow-directory-item-a2-c-0'))
+      fireEvent.click(view.getByTestId('flow-search-next'))
+
+      const position = view.getByTestId('flow-search-position')
+      expect(position.tagName).toBe('BUTTON')
+      expect(position.getAttribute('aria-label')).toContain('chat.flowCanvas.searchRecenter')
+      expect(position.textContent).toContain('"current":2')
+
+      fireEvent.click(position)
+      expect(view.getByTestId('flow-search-position').textContent).toContain('"current":2')
+      expect(view.getByTestId('flow-node-match-a1-c-0').textContent).toContain('苹果')
+      act(() => {
+        vi.advanceTimersByTime(2500)
+      })
+      expect(view.getByTestId('flow-node-match-a1-c-0').textContent).toContain('苹果')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('Android 返回键优先关闭搜索导航条并清除高亮', () => {
+    type BackEntry = {
+      cb: () => boolean | null | undefined
+      removed: boolean
+    }
+    const entries: BackEntry[] = []
+    const addSpy = vi
+      .spyOn(BackHandler, 'addEventListener')
+      .mockImplementation((_event: string, cb: () => boolean | null | undefined) => {
+        const entry: BackEntry = { cb, removed: false }
+        entries.push(entry)
+        return {
+          remove: () => {
+            entry.removed = true
+          },
+        }
+      })
+    try {
+      const r = render(
+        createElement(ChatFlowCanvas, {
+          t,
+          messages: [
+            { id: 'u1', role: 'user', content: '请帮我查苹果的价格' },
+            { id: 'a1', role: 'assistant', content: '第一段苹果很甜\n\n第二段没有' },
+            { id: 'a2', role: 'assistant', content: '第三段苹果很脆' },
+          ],
+          isStreaming: false,
+        }),
+      )
+      const view = within(r.container)
+      fireEvent.click(view.getByTestId('flow-directory-button'))
+      fireEvent.change(view.getByTestId('flow-directory-search'), {
+        target: { value: '苹果' },
+      })
+      fireEvent.click(view.getByTestId('flow-directory-item-a2-c-0'))
+
+      expect(view.getByTestId('flow-search-position')).toBeTruthy()
+      const active = entries[entries.length - 1]
+      expect(active).toBeTruthy()
+      let handled: boolean | null | undefined
+      act(() => {
+        handled = active?.cb()
+      })
+      expect(handled).toBe(true)
+      expect(view.queryByTestId('flow-search-position')).toBeNull()
+      expect(view.queryByTestId('flow-node-match-a2-c-0')).toBeNull()
+      expect(active?.removed).toBe(true)
+    } finally {
+      addSpy.mockRestore()
+    }
   })
 
   it('搜索导航条逐条查看时，计时结束后当前命中仍保持高亮和命中片段，关闭后恢复', () => {

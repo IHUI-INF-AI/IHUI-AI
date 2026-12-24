@@ -41,6 +41,7 @@ export {
   formatClock,
   safePreview,
   searchFlowNodes,
+  stepFlowSearchIndex,
   splitFlowContentBlocks,
   toolStatusLabel,
 } from '@ihui/shared/chat'

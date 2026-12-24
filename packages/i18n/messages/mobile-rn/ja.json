@@ -739,6 +739,7 @@
       "searchEmpty": "一致するノードはありません",
       "searchMatches": "{{count}} 件一致",
       "searchPosition": "{{current}} / {total} 件目",
+      "searchRecenter": "現在の一致を表示",
       "searchPrev": "前へ",
       "searchNext": "次へ",
       "searchResults": "結果一覧",
