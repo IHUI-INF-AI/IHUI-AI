@@ -9,6 +9,7 @@
  * 2026-12-19 拆分：历史对话面板进 AgentChatHistoryPanel，本文件只留会话状态与抽屉骨架。
  */
 import { useEffect, useId, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 
 import { ChatStreamPanel } from '@/components/chat/chat-stream-panel'
 import { toast } from '@/components/common/Toaster'
@@ -34,7 +35,8 @@ export function MasterAgentChatDrawer({
   /** 2026-12-18：列表那一侧传入的管理项（看履历/配置/停用启用/删除）；不传就不显示「管理」。 */
   manageItems?: AgentChatManageItem[]
 }) {
-  const displayName = agent.displayName?.trim() || agent.name?.trim() || '这个智能体'
+  const t = useTranslations('masterChat')
+  const displayName = agent.displayName?.trim() || agent.name?.trim() || t('subAgentDefaultName')
   const [historyOpen, setHistoryOpen] = useState(false)
   const [sessionFilter, setSessionFilter] = useState('')
   const [renamingId, setRenamingId] = useState<string | null>(null)
@@ -115,7 +117,7 @@ export function MasterAgentChatDrawer({
   const handleDelete = (sid: string) => {
     clearDeleteConfirm()
     void deleteSession(sid).then((ok) => {
-      if (!ok) toast.error('没删掉', { description: '稍后再试一次' })
+      if (!ok) toast.error(t('subAgentDeleteFailedTitle'), { description: t('retryLaterDesc') })
     })
   }
 
@@ -129,7 +131,7 @@ export function MasterAgentChatDrawer({
         setRenamingId(null)
         setRenamingText('')
       } else {
-        toast.error('名称没改成', { description: '稍后再试一次' })
+        toast.error(t('subAgentRenameFailedTitle'), { description: t('retryLaterDesc') })
       }
     } finally {
       setRenameBusy(false)
@@ -146,7 +148,7 @@ export function MasterAgentChatDrawer({
         </p>
       )}
       <p className="mt-4 rounded-md border border-line-divider bg-master-canvas px-3 py-2 text-size-caption leading-5 text-master-ink-muted">
-        这是单独对话，不派单、不改配置。要它干活，点右上角「交给总管」下达任务。
+        {t('subAgentSoloInfo')}
       </p>
     </div>
   )
@@ -155,7 +157,7 @@ export function MasterAgentChatDrawer({
     <div className="fixed inset-0 z-modal flex justify-end">
       <button
         type="button"
-        aria-label="关闭对话"
+        aria-label={t('closeChatAria')}
         className="absolute inset-0 bg-black/35"
         onClick={() => {
           abortRef.current?.abort()
@@ -166,7 +168,7 @@ export function MasterAgentChatDrawer({
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-label={`与${displayName}对话`}
+        aria-label={t('chatWithAgentAria', { name: displayName })}
         className="relative flex h-full w-full max-w-[560px] flex-col border-l border-line-divider bg-master-surface shadow-elevation-xl"
       >
         <AgentChatDrawerHeader
@@ -240,7 +242,7 @@ export function MasterAgentChatDrawer({
             empty={empty}
             onSend={sendMessage}
             onStop={() => abortRef.current?.abort()}
-            placeholder={`问${displayName}任何事，它按自己的专长回答`}
+            placeholder={t('askAgentPlaceholder', { name: displayName })}
             model="auto"
             onModelChange={() => undefined}
           />
