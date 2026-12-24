@@ -10526,6 +10526,29 @@
       "queryPlaceholder": "試搜關鍵字",
       "test": "試搜",
       "noResults": "沒有傳回結果"
+    },
+    "magpieMcpWhitelist": {
+      "allowedAllToast": "已允許該 Key 呼叫全部 MCP",
+      "savedToast": "MCP 白名單已儲存",
+      "saveFailed": "儲存失敗",
+      "title": "閘道 Key MCP 白名單",
+      "descPrefix": "每個閘道 Key 可個別限制可呼叫的 MCP 伺服器/工具；留空表示允許全部。支援",
+      "descOr": "或",
+      "serverName": "伺服器名稱",
+      "serverToolName": "伺服器名稱/工具名稱",
+      "platformOnly": "平台獨占：Web 管理端",
+      "loading": "載入閘道 Key 中…",
+      "noKeys": "目前管理員還沒有閘道 Key，請先在 API Key 管理中建立。",
+      "disabled": "已停用",
+      "modelAll": "全部",
+      "modelCount": "{count} 個",
+      "mcpAll": "全部（未限制）",
+      "mcpWhitelist": "{count} 項白名單",
+      "summary": "模型：{models} · MCP：{mcp}",
+      "mcpLabel": "MCP 白名單（逗號或空格分隔，留空=全部）",
+      "mcpPlaceholder": "例如 ihui-magpie-search, ihui-magpie-artifacts/publish_artifact",
+      "save": "儲存",
+      "configured": "已設定 MCP："
     }
   },
   "connectors": {

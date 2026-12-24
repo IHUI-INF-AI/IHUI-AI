@@ -10556,6 +10556,29 @@
       "queryPlaceholder": "試し検索キーワード",
       "test": "試し検索",
       "noResults": "結果がありません"
+    },
+    "magpieMcpWhitelist": {
+      "allowedAllToast": "この Key にすべての MCP の呼び出しを許可しました",
+      "savedToast": "MCP ホワイトリストを保存しました",
+      "saveFailed": "保存に失敗しました",
+      "title": "ゲートウェイ Key MCP ホワイトリスト",
+      "descPrefix": "ゲートウェイ Key ごとに呼び出せる MCP サーバー/ツールを制限できます。空欄ならすべて許可。",
+      "descOr": "または",
+      "serverName": "サーバー名",
+      "serverToolName": "サーバー名/ツール名",
+      "platformOnly": "プラットフォーム専用：Web 管理画面",
+      "loading": "ゲートウェイ Key を読み込み中…",
+      "noKeys": "現在の管理者にはゲートウェイ Key がありません。先に API Key 管理で作成してください。",
+      "disabled": "停止中",
+      "modelAll": "すべて",
+      "modelCount": "{count} 件",
+      "mcpAll": "すべて（無制限）",
+      "mcpWhitelist": "ホワイトリスト {count} 件",
+      "summary": "モデル：{models} · MCP：{mcp}",
+      "mcpLabel": "MCP ホワイトリスト（カンマまたは空白区切り、空欄=すべて）",
+      "mcpPlaceholder": "例：ihui-magpie-search, ihui-magpie-artifacts/publish_artifact",
+      "save": "保存",
+      "configured": "設定済み MCP："
     }
   },
   "connectors": {
