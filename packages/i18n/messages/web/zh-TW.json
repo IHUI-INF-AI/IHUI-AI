@@ -11567,6 +11567,23 @@
       "techInfo": "技術資訊（給開發看）",
       "pageConfigId": "頁面設定編號：",
       "pageUrl": "頁面網址："
+    },
+    "lessonStudyReportPage": {
+      "course": "課程",
+      "category": "分類",
+      "signups": "報名人數",
+      "views": "瀏覽次數",
+      "completed": "已完成",
+      "avgProgress": "平均進度",
+      "title": "課程學習報表",
+      "subtitle": "依課程統計報名、瀏覽、完成情況與平均進度",
+      "pageSignups": "本頁報名人數",
+      "pageCompleted": "本頁已完成",
+      "pageAvgProgress": "本頁平均進度",
+      "back": "返回",
+      "endpointMissing": "報表介面未設定",
+      "loadFailed": "課程學習報表載入失敗",
+      "noData": "暫無資料"
     }
   },
   "connectors": {

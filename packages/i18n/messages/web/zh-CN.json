@@ -11567,6 +11567,23 @@
       "techInfo": "技术信息（给开发看）",
       "pageConfigId": "页面配置编号：",
       "pageUrl": "页面地址："
+    },
+    "lessonStudyReportPage": {
+      "course": "课程",
+      "category": "分类",
+      "signups": "报名人数",
+      "views": "浏览次数",
+      "completed": "已完成",
+      "avgProgress": "平均进度",
+      "title": "课程学习报表",
+      "subtitle": "按课程统计报名、浏览、完成情况与平均进度",
+      "pageSignups": "本页报名人数",
+      "pageCompleted": "本页已完成",
+      "pageAvgProgress": "本页平均进度",
+      "back": "返回",
+      "endpointMissing": "报表接口未配置",
+      "loadFailed": "课程学习报表加载失败",
+      "noData": "暂无数据"
     }
   },
   "connectors": {

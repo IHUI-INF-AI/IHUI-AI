@@ -11597,6 +11597,23 @@
       "techInfo": "技術情報（開発者向け）",
       "pageConfigId": "ページ設定番号：",
       "pageUrl": "ページ URL："
+    },
+    "lessonStudyReportPage": {
+      "course": "コース",
+      "category": "カテゴリ",
+      "signups": "申込者数",
+      "views": "閲覧数",
+      "completed": "完了",
+      "avgProgress": "平均進捗",
+      "title": "コース学習レポート",
+      "subtitle": "コース別に申込・閲覧・完了状況と平均進捗を集計",
+      "pageSignups": "このページの申込者数",
+      "pageCompleted": "このページの完了数",
+      "pageAvgProgress": "このページの平均進捗",
+      "back": "戻る",
+      "endpointMissing": "レポート API が設定されていません",
+      "loadFailed": "コース学習レポートの読み込みに失敗しました",
+      "noData": "データなし"
     }
   },
   "connectors": {
