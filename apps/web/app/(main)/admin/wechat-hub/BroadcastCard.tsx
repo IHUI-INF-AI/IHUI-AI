@@ -8,6 +8,7 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
@@ -29,7 +30,10 @@ import type { WechatBroadcastResult } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
 import { AiAlert } from '@/components/ai/ai-assist'
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
+
 export default function BroadcastCard({ accountId }: { accountId: string }) {
+  const t = useTranslations('admin.wechatBroadcast') as unknown as TFn
   const [text, setText] = React.useState('')
   const [tags, setTags] = React.useState('')
   const [dryRun, setDryRun] = React.useState(false)
@@ -53,22 +57,22 @@ export default function BroadcastCard({ accountId }: { accountId: string }) {
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-body">
           <Megaphone className="h-4 w-4" />
-          <span>群发</span>
+          <span>{t('title')}</span>
         </CardTitle>
         <CardDescription>
-          按标签或全部未拉黑联系人群发；单次最多 100 个目标，逐条走白名单/敏感词/限流。
+          {t('desc')}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="space-y-1">
-          <Label htmlFor="wechat-broadcast-text">正文</Label>
+          <Label htmlFor="wechat-broadcast-text">{t('bodyLabel')}</Label>
           <Textarea
             id="wechat-broadcast-text"
             value={text}
             onChange={(e) => setText(e.target.value)}
             rows={4}
             className="font-[weight:inherit] w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-body outline-none focus:border-line-focus"
-            placeholder="群发文案；不带标签时发给全部未拉黑联系人。"
+            placeholder={t('placeholder')}
           />
           <p className="font-[weight:inherit] text-label text-muted-foreground">
             {text.length} / 5000
@@ -76,12 +80,12 @@ export default function BroadcastCard({ accountId }: { accountId: string }) {
         </div>
         <div className="grid grid-cols-1 gap-3 min-[800px]:grid-cols-[1fr_auto]">
           <div className="space-y-1">
-            <Label htmlFor="wechat-broadcast-tags">只发给这些标签（可选）</Label>
+            <Label htmlFor="wechat-broadcast-tags">{t('tagsLabel')}</Label>
             <Input
               id="wechat-broadcast-tags"
               value={tags}
               onChange={(e) => setTags(e.target.value)}
-              placeholder="VIP, 老客户（任一命中）"
+              placeholder={t('tagsPlaceholder')}
             />
           </div>
           <div className="flex items-end gap-2 pb-1">
@@ -91,21 +95,21 @@ export default function BroadcastCard({ accountId }: { accountId: string }) {
               onCheckedChange={setDryRun}
               size="sm"
             />
-            <Label htmlFor="wechat-broadcast-dry">只预演</Label>
+            <Label htmlFor="wechat-broadcast-dry">{t('dryRun')}</Label>
           </div>
         </div>
         {result ? (
           <Alert
             variant={result.failed === 0 ? 'success' : 'warning'}
-            title={`群发完成：成功 ${result.sent} / ${result.total}`}
+            title={t('doneTitle', { sent: result.sent, total: result.total })}
             description={
               result.failed > 0
                 ? result.results
                     .filter((item) => !item.ok)
                     .slice(0, 5)
                     .map((item) => `${item.target}: ${item.reason ?? item.status}`)
-                    .join('；')
-                : '全部目标已投递。'
+                    .join(t('listSep'))
+                : t('allDelivered')
             }
           />
         ) : null}
@@ -113,8 +117,8 @@ export default function BroadcastCard({ accountId }: { accountId: string }) {
           <AiAlert
             ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
             variant="danger"
-            title="群发失败"
-            description={toFriendlyOr(mutation.error, '未知错误')}
+            title={t('failedTitle')}
+            description={toFriendlyOr(mutation.error, t('unknownError'))}
           />
         ) : null}
         <Button
@@ -125,7 +129,7 @@ export default function BroadcastCard({ accountId }: { accountId: string }) {
           disabled={mutation.isPending || !text.trim()}
         >
           {mutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-          <span>开始群发</span>
+          <span>{t('start')}</span>
         </Button>
       </CardContent>
     </Card>

@@ -5,11 +5,13 @@
 /**
  * 用量账本 › 汇总卡片（请求数 / Token / 网关经过 / 直读+上报）。
  */
+import { useTranslations } from 'next-intl'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Loader2 } from 'lucide-react'
 import type { UsageSummary } from './magpie-usage-types'
 import { fmtUsageTokens } from './magpie-usage-format'
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
 interface Props {
   summary?: UsageSummary
   loading: boolean
@@ -17,45 +19,50 @@ interface Props {
 }
 
 export function MagpieUsageSummaryCards({ summary, loading, error }: Props) {
+  const t = useTranslations('admin.magpieUsageSummary') as unknown as TFn
   if (error) {
     return (
-      <p className="text-label text-destructive">读取用量汇总失败：{toUserFriendlyMessage(error)}</p>
+      <p className="text-label text-destructive">{t('loadFailed', { reason: toUserFriendlyMessage(error) })}</p>
     )
   }
   if (!summary) {
     return loading ? (
       <div className="flex items-center gap-2 text-label text-muted-foreground">
         <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-        加载用量汇总...
+        {t('loading')}
       </div>
     ) : null
   }
   const cards = [
     {
-      title: '请求数',
+      key: 'requests',
+      title: t('requests'),
       value: summary.total.requests,
-      sub: `失败 ${summary.total.failed} · 会话 ${summary.sessionCount}`,
+      sub: t('failedSessions', { failed: summary.total.failed, sessions: summary.sessionCount }),
     },
     {
-      title: 'Token 总量',
+      key: 'tokens',
+      title: t('tokenTotal'),
       value: fmtUsageTokens(summary.total.tokens),
-      sub: `入 ${fmtUsageTokens(summary.total.in)} / 出 ${fmtUsageTokens(summary.total.out)}`,
+      sub: t('io', { in: fmtUsageTokens(summary.total.in), out: fmtUsageTokens(summary.total.out) }),
     },
     {
-      title: '网关经过',
+      key: 'gateway',
+      title: t('gateway'),
       value: summary.through.requests,
-      sub: `${fmtUsageTokens(summary.through.tokens)} token`,
+      sub: t('tokenValue', { tokens: fmtUsageTokens(summary.through.tokens) }),
     },
     {
-      title: '直读 + 上报',
+      key: 'direct',
+      title: t('direct'),
       value: summary.direct.requests,
-      sub: `${fmtUsageTokens(summary.direct.tokens)} token`,
+      sub: t('tokenValue', { tokens: fmtUsageTokens(summary.direct.tokens) }),
     },
   ]
   return (
     <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
       {cards.map((card) => (
-        <div key={card.title} className="rounded-md bg-muted/40 p-2">
+        <div key={card.key} className="rounded-md bg-muted/40 p-2">
           <div className="text-label text-muted-foreground">{card.title}</div>
           <div className="text-body font-medium tabular-nums">{card.value}</div>
           <div className="text-label text-muted-foreground tabular-nums">{card.sub}</div>
