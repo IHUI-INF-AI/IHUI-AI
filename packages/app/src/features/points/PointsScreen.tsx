@@ -11,6 +11,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
+import { MoneyNumberText } from '../../components/MoneyNumberText'
 import { SectionHeader } from '../../components/SectionHeader'
 
 import { cardSurface, Button, buttonForeground, Loading, ProgressBar } from '@ihui/ui-native'
@@ -141,6 +142,10 @@ function pointsExpToNext(level: PointsLevelInfo | null): number {
   return Math.max(0, next.minExperience - (level?.experience ?? 0))
 }
 
+const fmtPointsValue = (points: number | undefined) =>
+  points === undefined ? '—' : formatZhihui(points)
+const fmtPointsCount = (points: number) => formatZhihui(points)
+
 export function PointsScreen({
   t,
   account,
@@ -181,16 +186,16 @@ export function PointsScreen({
     !!account?.dailyCredit &&
     account.dailyCredit.remaining > 0 &&
     (!dailyCountdown || !dailyCountdown.expired)
-  const stats = [
+  const stats: Array<{ key: string; label: string; value?: string; points?: number }> = [
     {
       key: 'earned',
       label: t('points.totalEarned'),
-      value: account ? formatZhihui(account.totalEarned) : undefined,
+      points: account?.totalEarned,
     },
     {
       key: 'spent',
       label: t('points.totalSpent'),
-      value: account ? formatZhihui(account.totalSpent) : undefined,
+      points: account?.totalSpent,
     },
     {
       key: 'level',
@@ -236,7 +241,19 @@ export function PointsScreen({
               {stats.map((s) => (
                 <View key={s.key} style={styles.statCard}>
                   <Text style={styles.statLabel}>{s.label}</Text>
-                  <Text style={styles.statValue}>{s.value ?? '—'}</Text>
+                  {s.points !== undefined ? (
+                    <MoneyNumberText
+                      value={s.points}
+                      format={fmtPointsValue}
+                      formatCount={fmtPointsCount}
+                      textStyle={styles.statValue}
+                      lineHeight={rnType.heading.lineHeight}
+                      baseColor={tk.text.primary}
+                      tone="neutral"
+                    />
+                  ) : (
+                    <Text style={styles.statValue}>{s.value ?? '—'}</Text>
+                  )}
                 </View>
               ))}
             </View>

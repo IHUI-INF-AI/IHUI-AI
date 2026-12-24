@@ -10,16 +10,22 @@ import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { Star, TrendingUp, Coins, Award, Calendar, Clock, Loader2 } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
+import { MoneyNumberText } from '@/components/common/MoneyNumberText'
 import { cn } from '@/lib/utils'
 import { dailyCreditCountdown } from '@ihui/shared/utils/daily-credit-expiry'
 import { useMinuteNow } from '@/hooks/use-minute-now'
 import { formatZhihui } from './format'
 import type { PointsData, LevelData } from './types'
 
+const fmtCardPoints = (points: number | undefined) =>
+  points === undefined ? '-' : formatZhihui(points)
+const fmtCardPointsCount = (points: number) => formatZhihui(points)
+
 function StatCard({
   icon: Icon,
   label,
   value,
+  points,
   hint,
   loading,
   primary,
@@ -27,6 +33,7 @@ function StatCard({
   icon: React.ComponentType<{ className?: string }>
   label: string
   value?: number | string
+  points?: number
   hint?: string
   loading?: boolean
   primary?: boolean
@@ -42,7 +49,18 @@ function StatCard({
           <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
         ) : (
           <>
-            <div className="text-display font-bold tabular-nums tracking-tight">{value ?? '-'}</div>
+            <div className="text-display font-bold tabular-nums tracking-tight">
+              {points !== undefined ? (
+                <MoneyNumberText
+                  value={points}
+                  format={fmtCardPoints}
+                  formatCount={fmtCardPointsCount}
+                  tone="neutral"
+                />
+              ) : (
+                (value ?? '-')
+              )}
+            </div>
             {hint ? (
               <div className="text-label leading-snug text-muted-foreground">{hint}</div>
             ) : null}
@@ -135,7 +153,7 @@ export function PointsSummary({ points, level, pointsLoading, levelLoading, onOp
         <StatCard
           icon={Star}
           label={t('current')}
-          value={points ? formatZhihui(points.current) : undefined}
+          points={points?.current}
           hint={
             points && points.permanentBalance !== null && points.permanentBalance !== undefined
               ? t('currentBreakdown', {
@@ -151,13 +169,13 @@ export function PointsSummary({ points, level, pointsLoading, levelLoading, onOp
         <StatCard
           icon={TrendingUp}
           label={t('totalEarned')}
-          value={points ? formatZhihui(points.totalEarned) : undefined}
+          points={points?.totalEarned}
           loading={pointsLoading}
         />
         <StatCard
           icon={Coins}
           label={t('totalSpent')}
-          value={points ? formatZhihui(points.totalSpent) : undefined}
+          points={points?.totalSpent}
           loading={pointsLoading}
         />
         <StatCard
