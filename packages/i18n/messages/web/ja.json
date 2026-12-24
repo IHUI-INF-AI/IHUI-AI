@@ -10843,6 +10843,24 @@
       "copyLink": "リンクをコピー",
       "useLink": "このリンクでインポート",
       "outputLabel": "生成されたインポートリンク"
+    },
+    "contextBreakdownPanel": {
+      "title": "使用量 › コンテキスト内訳",
+      "desc": "直近 {max} 件のゲートウェイリクエストのみを保持します（メモリ内の推定のみ、全文は保存しません）。システムプロンプト、ツール定義、指示とスキル、ファイル、その他のツール出力、会話の割合を分解し、Agent ごとに 0-100 の節約スコアを付けます。",
+      "refresh": "内訳を更新",
+      "loading": "読み込み中...",
+      "agentsTitle": "Agent 別の集計",
+      "emptyAgents": "まだゲートウェイリクエストがありません。会話を送るか API を呼び出してから確認してください。",
+      "score": "節約スコア {score}",
+      "stats": "リクエスト {requests} 回 · 平均 {avg} · ピーク {max} token",
+      "recent": "最近のリクエスト",
+      "emptyEntries": "最近のリクエストスナップショットはまだありません。",
+      "points": "{score} 点",
+      "ariaComposition": "コンテキスト構成：{items}",
+      "separator": "、",
+      "bucketTitle": "{label} {tokens} token（{share}%）",
+      "bucketItem": "{label} {tokens}（{share}%）",
+      "topPrefix": "上位："
     }
   },
   "connectors": {

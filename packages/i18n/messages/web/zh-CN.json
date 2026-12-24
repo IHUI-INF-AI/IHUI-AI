@@ -10813,6 +10813,24 @@
       "copyLink": "复制链接",
       "useLink": "用这个链接去导入",
       "outputLabel": "生成的导入链接"
+    },
+    "contextBreakdownPanel": {
+      "title": "用量 › 上下文拆解",
+      "desc": "只保留最近 {max} 条网关请求（仅内存估算，不落库全文）：拆出系统提示词、工具定义、指令与技能、文件、其他工具输出、对话各占多少，并按智能体打 0-100 省油分。",
+      "refresh": "刷新拆解",
+      "loading": "加载中...",
+      "agentsTitle": "按智能体汇总",
+      "emptyAgents": "还没有网关请求经过，发一条对话或调一次接口后再看。",
+      "score": "省油分 {score}",
+      "stats": "请求 {requests} 次 · 平均 {avg} · 峰值 {max} token",
+      "recent": "最近请求",
+      "emptyEntries": "暂无最近请求快照。",
+      "points": "{score} 分",
+      "ariaComposition": "上下文构成：{items}",
+      "separator": "，",
+      "bucketTitle": "{label} {tokens} token（{share}%）",
+      "bucketItem": "{label} {tokens}（{share}%）",
+      "topPrefix": "大头："
     }
   },
   "connectors": {
