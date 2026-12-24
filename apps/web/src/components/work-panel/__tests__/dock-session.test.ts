@@ -10,6 +10,7 @@ import {
   pickMissingSessionEntries,
   prioritizeActiveSessionEntry,
   readDockSessionEntries,
+  restoredTabReady,
 } from '../dock-session'
 
 afterEach(() => {
@@ -78,6 +79,13 @@ describe('dock-session 会话持久化与恢复', () => {
       'https://d.example/',
     ])
     expect(prioritizeActiveSessionEntry(entries.slice(0, 2))).toEqual(entries.slice(0, 2))
+  })
+
+  it('激活标签出现真实标题后才算就绪，避免后台标签提前抢占首绘', () => {
+    expect(restoredTabReady({ url: 'https://a.example/', title: 'https://a.example/' })).toBe(false)
+    expect(restoredTabReady({ url: 'https://a.example/', title: 'about:blank' })).toBe(false)
+    expect(restoredTabReady({ url: 'about:blank', title: '新标签页' })).toBe(false)
+    expect(restoredTabReady({ url: 'https://a.example/', title: '已加载页面' })).toBe(true)
   })
 
   it('损坏的会话 JSON 按空会话处理', () => {

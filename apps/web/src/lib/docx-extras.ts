@@ -1,0 +1,515 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// 统一办公链的 Word 附加能力：批注、脚注与目录域的读取和写回。
+import type JSZip from 'jszip'
+
+export interface DocxComment {
+  readonly id: number
+  readonly author: string
+  readonly text: string
+  /** 批注所在正文段落序号（仅统计非空段落）；找不到定位时为 null。 */
+  readonly paragraphIndex: number | null
+}
+
+export interface DocxFootnote {
+  readonly id: number
+  readonly text: string
+}
+
+export interface DocxExtras {
+  readonly comments: readonly DocxComment[]
+  readonly footnotes: readonly DocxFootnote[]
+  readonly hasToc: boolean
+}
+
+export interface DocxCommentDraft {
+  readonly paragraphIndex: number
+  readonly text: string
+  readonly author?: string
+}
+
+export interface DocxFootnoteDraft {
+  readonly paragraphIndex: number
+  readonly text: string
+}
+
+export interface DocxExtrasPatch {
+  readonly commentsToAdd?: readonly DocxCommentDraft[]
+  readonly deletedCommentIds?: readonly number[]
+  readonly footnotesToAdd?: readonly DocxFootnoteDraft[]
+  readonly insertToc?: boolean
+  readonly removeToc?: boolean
+}
+
+export interface DocxExtrasPatchResult {
+  readonly bytes: Uint8Array | null
+  readonly reason?: 'not-docx' | 'no-document' | 'zip-failed' | 'xml-failed'
+  readonly changed?: boolean
+  readonly changedComments?: number
+  readonly changedFootnotes?: number
+  readonly changedToc?: boolean
+}
+
+const W_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
+const R_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+const RELS_NS = 'http://schemas.openxmlformats.org/package/2006/relationships'
+const COMMENTS_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments'
+const FOOTNOTES_REL =
+  'http://schemas.openxmlformats.org/officeDocument/2006/relationships/footnotes'
+const COMMENTS_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml'
+const FOOTNOTES_TYPE =
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml'
+
+function escapeXmlText(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+
+function escapeXmlAttr(value: string): string {
+  return escapeXmlText(value).replace(/"/g, '&quot;')
+}
+
+function decodeXmlText(value: string): string {
+  return value
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, '&')
+}
+
+function paragraphText(xml: string): string {
+  const parts: string[] = []
+  for (const match of xml.matchAll(/<w:t(?:\s+[^>]*)?>([\s\S]*?)<\/w:t>/g)) {
+    parts.push(decodeXmlText(match[1] ?? ''))
+  }
+  return parts.join('').trim()
+}
+
+interface ParagraphSpan {
+  readonly start: number
+  readonly end: number
+  readonly xml: string
+  readonly text: string
+}
+
+function textboxRegions(xml: string): Array<{ start: number; end: number }> {
+  const regions: Array<{ start: number; end: number }> = []
+  for (const match of xml.matchAll(/<w:txbxContent(?:\s[^>]*)?>[\s\S]*?<\/w:txbxContent>/g)) {
+    regions.push({ start: match.index ?? 0, end: (match.index ?? 0) + match[0].length })
+  }
+  return regions
+}
+
+function scanParagraphs(xml: string): ParagraphSpan[] {
+  const textboxes = textboxRegions(xml)
+  const spans: ParagraphSpan[] = []
+  for (const match of xml.matchAll(/<w:p(?:\s[^>]*)?(?:\/>|>[\s\S]*?<\/w:p>)/g)) {
+    const start = match.index ?? 0
+    if (textboxes.some((region) => start >= region.start && start < region.end)) continue
+    spans.push({
+      start,
+      end: start + match[0].length,
+      xml: match[0],
+      text: paragraphText(match[0]),
+    })
+  }
+  return spans
+}
+
+function nonEmptyParagraphs(xml: string): ParagraphSpan[] {
+  return scanParagraphs(xml).filter((paragraph) => paragraph.text.length > 0)
+}
+
+/** 展开自闭合的 `<w:p/>`，便于向段落内插入批注范围或脚注引用。 */
+function expandedParagraph(paragraph: string): string {
+  if (!/^<w:p(?:\s[^>]*)?\/>$/.test(paragraph)) return paragraph
+  return `${paragraph.replace(/\/>$/, '>')}</w:p>`
+}
+
+function appendInsideParagraph(paragraph: string, suffix: string): string {
+  const expanded = expandedParagraph(paragraph)
+  const index = expanded.lastIndexOf('</w:p>')
+  if (index < 0) return expanded
+  return `${expanded.slice(0, index)}${suffix}${expanded.slice(index)}`
+}
+
+function prependInsideParagraph(paragraph: string, prefix: string): string {
+  const expanded = expandedParagraph(paragraph)
+  const open = /^<w:p(?:\s[^>]*)?>/.exec(expanded)
+  if (!open) return expanded
+  let insertAt = open[0].length
+  const pPr = /^<w:pPr>[\s\S]*?<\/w:pPr>/.exec(expanded.slice(insertAt))
+  if (pPr) insertAt += pPr[0].length
+  return `${expanded.slice(0, insertAt)}${prefix}${expanded.slice(insertAt)}`
+}
+
+function maxRelationshipId(relsXml: string): number {
+  let max = 0
+  for (const match of relsXml.matchAll(/\bId="rId(\d+)"/g)) {
+    const value = Number(match[1])
+    if (Number.isFinite(value)) max = Math.max(max, value)
+  }
+  return max
+}
+
+function ensureRelationship(relsXml: string, type: string, target: string): string {
+  const existing = new RegExp(
+    `<Relationship\\b[^>]*Type="${type.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*/>`,
+  )
+  if (existing.test(relsXml)) return relsXml
+  const id = `rId${maxRelationshipId(relsXml) + 1}`
+  const entry = `<Relationship Id="${id}" Type="${type}" Target="${target}"/>`
+  if (/<Relationships\b[^>]*>/.test(relsXml)) {
+    if (/<\/Relationships>/.test(relsXml)) {
+      return relsXml.replace(/<\/Relationships>/, `${entry}</Relationships>`)
+    }
+    return relsXml.replace(
+      /<Relationships\b([^>]*)\/>/,
+      `<Relationships$1>${entry}</Relationships>`,
+    )
+  }
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${RELS_NS}">${entry}</Relationships>`
+}
+
+function removeRelationship(relsXml: string, type: string): string {
+  const escaped = type.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return relsXml.replace(new RegExp(`<Relationship\\b[^>]*Type="${escaped}"[^>]*/>`, 'g'), '')
+}
+
+function ensureContentTypeOverride(
+  typesXml: string,
+  partName: string,
+  contentType: string,
+): string {
+  if (typesXml.includes(`PartName="${partName}"`)) return typesXml
+  const entry = `<Override PartName="${partName}" ContentType="${contentType}"/>`
+  if (/<\/Types>/.test(typesXml)) return typesXml.replace(/<\/Types>/, `${entry}</Types>`)
+  return typesXml
+}
+
+function removeContentTypeOverride(typesXml: string, partName: string): string {
+  return typesXml.replace(
+    new RegExp(
+      `<Override\\b[^>]*PartName="${partName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*/>`,
+      'g',
+    ),
+    '',
+  )
+}
+
+function parseCommentEntries(xml: string): Array<{ id: number; author: string; text: string }> {
+  const entries: Array<{ id: number; author: string; text: string }> = []
+  for (const match of xml.matchAll(/<w:comment\b([^>]*)>([\s\S]*?)<\/w:comment>/g)) {
+    const attrs = match[1] ?? ''
+    const id = Number(/w:id="(-?\d+)"/.exec(attrs)?.[1])
+    if (!Number.isInteger(id)) continue
+    const author = decodeXmlText(/w:author="([^"]*)"/.exec(attrs)?.[1] ?? '')
+    entries.push({ id, author, text: paragraphText(match[2] ?? '') })
+  }
+  return entries
+}
+
+function parseFootnoteEntries(xml: string): Array<{ id: number; text: string }> {
+  const entries: Array<{ id: number; text: string }> = []
+  for (const match of xml.matchAll(/<w:footnote\b([^>]*)>([\s\S]*?)<\/w:footnote>/g)) {
+    const attrs = match[1] ?? ''
+    const id = Number(/w:id="(-?\d+)"/.exec(attrs)?.[1])
+    if (!Number.isInteger(id) || id < 1) continue
+    if (/w:type="(?:separator|continuationSeparator)"/.test(attrs)) continue
+    entries.push({ id, text: paragraphText(match[2] ?? '') })
+  }
+  return entries
+}
+
+function hasTocField(xml: string): boolean {
+  return (
+    /<w:instrText\b[^>]*>\s*TOC\b/i.test(xml) ||
+    /<w:fldSimple\b[^>]*w:instr="[^"]*\bTOC\b/i.test(xml)
+  )
+}
+
+async function loadZip(data: Uint8Array): Promise<JSZip | null> {
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    return await JSZipImpl.loadAsync(data)
+  } catch {
+    return null
+  }
+}
+
+/** 读取批注、脚注与是否已有目录域。 */
+export async function extractDocxExtras(data: Uint8Array): Promise<DocxExtras> {
+  const zip = await loadZip(data)
+  if (!zip) return { comments: [], footnotes: [], hasToc: false }
+  const docEntry = zip.file('word/document.xml')
+  if (!docEntry) return { comments: [], footnotes: [], hasToc: false }
+  let xml: string
+  try {
+    xml = await docEntry.async('string')
+  } catch {
+    return { comments: [], footnotes: [], hasToc: false }
+  }
+  const paragraphs = nonEmptyParagraphs(xml)
+  const commentsXml = await zip.file('word/comments.xml')?.async('string')
+  const comments: DocxComment[] = (commentsXml ? parseCommentEntries(commentsXml) : []).map(
+    (entry) => {
+      const anchor = paragraphs.findIndex(
+        (paragraph) =>
+          paragraph.xml.includes(`<w:commentRangeStart w:id="${entry.id}"`) ||
+          paragraph.xml.includes(`<w:commentReference w:id="${entry.id}"`),
+      )
+      return { ...entry, paragraphIndex: anchor >= 0 ? anchor : null }
+    },
+  )
+  const footnotesXml = await zip.file('word/footnotes.xml')?.async('string')
+  const footnotes = footnotesXml ? parseFootnoteEntries(footnotesXml) : []
+  return { comments, footnotes, hasToc: hasTocField(xml) }
+}
+
+function validParagraphIndex(index: number, count: number): boolean {
+  return Number.isInteger(index) && index >= 0 && index < count
+}
+
+/** 写入批注、脚注与目录域，并按需清理已有批注。 */
+export async function patchDocxExtras(
+  data: Uint8Array,
+  patch: DocxExtrasPatch,
+): Promise<DocxExtrasPatchResult> {
+  if (patch.insertToc && patch.removeToc) return { bytes: null, reason: 'xml-failed' }
+  const commentsToAdd = patch.commentsToAdd ?? []
+  const deletedCommentIds = patch.deletedCommentIds ?? []
+  const footnotesToAdd = patch.footnotesToAdd ?? []
+  for (const draft of commentsToAdd) {
+    if (
+      typeof draft.text !== 'string' ||
+      draft.text.trim().length === 0 ||
+      draft.text.length > 2000
+    ) {
+      return { bytes: null, reason: 'xml-failed' }
+    }
+    if (
+      draft.author !== undefined &&
+      (typeof draft.author !== 'string' || draft.author.length > 80)
+    ) {
+      return { bytes: null, reason: 'xml-failed' }
+    }
+  }
+  for (const draft of footnotesToAdd) {
+    if (
+      typeof draft.text !== 'string' ||
+      draft.text.trim().length === 0 ||
+      draft.text.length > 2000
+    ) {
+      return { bytes: null, reason: 'xml-failed' }
+    }
+  }
+  if (deletedCommentIds.some((id) => !Number.isInteger(id) || id < 0)) {
+    return { bytes: null, reason: 'xml-failed' }
+  }
+  const zip = await loadZip(data)
+  if (!zip) return { bytes: null, reason: 'not-docx' }
+  const docEntry = zip.file('word/document.xml')
+  if (!docEntry) return { bytes: null, reason: 'no-document' }
+  let xml: string
+  try {
+    xml = await docEntry.async('string')
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+
+  let changed = false
+  let changedComments = 0
+  let changedFootnotes = 0
+  let changedToc = false
+
+  const commentsXmlPath = 'word/comments.xml'
+  const footnotesXmlPath = 'word/footnotes.xml'
+  let commentsXml = (await zip.file(commentsXmlPath)?.async('string')) ?? ''
+  let footnotesXml = (await zip.file(footnotesXmlPath)?.async('string')) ?? ''
+
+  // 1. 清理指定批注：正文范围标记 + comments.xml 条目。
+  const removedIds = new Set<number>()
+  if (deletedCommentIds.length > 0) {
+    const existingIds = new Set(parseCommentEntries(commentsXml).map((entry) => entry.id))
+    for (const id of new Set(deletedCommentIds)) {
+      if (!existingIds.has(id)) continue
+      removedIds.add(id)
+      changedComments += 1
+    }
+    if (removedIds.size > 0) {
+      for (const id of removedIds) {
+        const startRe = new RegExp(`<w:commentRangeStart w:id="${id}"/>`, 'g')
+        const endRe = new RegExp(`<w:commentRangeEnd w:id="${id}"/>`, 'g')
+        const refRe = new RegExp(
+          `<w:r\\b[^>]*>\\s*<w:rPr>[\\s\\S]*?</w:rPr>\\s*<w:commentReference w:id="${id}"/>\\s*</w:r>|<w:r\\b[^>]*>\\s*<w:commentReference w:id="${id}"/>\\s*</w:r>|<w:commentReference w:id="${id}"/>`,
+          'g',
+        )
+        xml = xml.replace(startRe, '').replace(endRe, '').replace(refRe, '')
+      }
+      commentsXml = commentsXml.replace(
+        new RegExp(
+          `<w:comment\\b[^>]*w:id="(?:${[...removedIds].join('|')})"[^>]*>[\\s\\S]*?</w:comment>`,
+          'g',
+        ),
+        '',
+      )
+      changed = true
+    }
+  }
+
+  // 2. 新增批注。
+  if (commentsToAdd.length > 0) {
+    let paragraphs = nonEmptyParagraphs(xml)
+    for (const draft of commentsToAdd) {
+      if (!validParagraphIndex(draft.paragraphIndex, paragraphs.length)) {
+        return { bytes: null, reason: 'xml-failed' }
+      }
+    }
+    const existingEntries = parseCommentEntries(commentsXml)
+    let maxId = existingEntries.reduce((max, entry) => Math.max(max, entry.id), -1)
+    const entries: string[] = []
+    // 同一段落的多条批注从后往前替换，避免位置偏移。
+    const indexed = commentsToAdd.map((draft, order) => ({ draft, order }))
+    indexed.sort((left, right) => right.draft.paragraphIndex - left.draft.paragraphIndex)
+    for (const { draft } of indexed) {
+      const id = maxId + 1
+      maxId = id
+      const paragraph = paragraphs[draft.paragraphIndex]!
+      const author = draft.author?.trim() || '作者'
+      let next = prependInsideParagraph(paragraph.xml, `<w:commentRangeStart w:id="${id}"/>`)
+      next = appendInsideParagraph(
+        next,
+        `<w:commentRangeEnd w:id="${id}"/><w:r><w:commentReference w:id="${id}"/></w:r>`,
+      )
+      xml = `${xml.slice(0, paragraph.start)}${next}${xml.slice(paragraph.end)}`
+      entries.push(
+        `<w:comment w:id="${id}" w:author="${escapeXmlAttr(author)}" w:date="2026-12-25T00:00:00Z" w:initials="${escapeXmlAttr(author.slice(0, 2))}"><w:p><w:r><w:t xml:space="preserve">${escapeXmlText(draft.text)}</w:t></w:r></w:p></w:comment>`,
+      )
+      changedComments += 1
+      changed = true
+      // 重新扫描后续段落位置；段落下标不变（只插入行内标记，不增删段落）。
+      paragraphs = nonEmptyParagraphs(xml)
+    }
+    const commentBody = entries.join('')
+    if (!commentsXml) {
+      commentsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:comments xmlns:w="${W_NS}" xmlns:r="${R_NS}">${commentBody}</w:comments>`
+    } else if (/<\/w:comments>/.test(commentsXml)) {
+      commentsXml = commentsXml.replace(/<\/w:comments>/, `${commentBody}</w:comments>`)
+    } else {
+      return { bytes: null, reason: 'xml-failed' }
+    }
+  }
+
+  // 3. 新增脚注。
+  if (footnotesToAdd.length > 0) {
+    const paragraphs = nonEmptyParagraphs(xml)
+    for (const draft of footnotesToAdd) {
+      if (!validParagraphIndex(draft.paragraphIndex, paragraphs.length)) {
+        return { bytes: null, reason: 'xml-failed' }
+      }
+    }
+    const existingEntries = parseFootnoteEntries(footnotesXml)
+    let maxId = existingEntries.reduce((max, entry) => Math.max(max, entry.id), 0)
+    if (!footnotesXml) {
+      footnotesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:footnotes xmlns:w="${W_NS}" xmlns:r="${R_NS}"><w:footnote w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:footnote><w:footnote w:type="continuationSeparator" w:id="0"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote></w:footnotes>`
+    }
+    const entries: string[] = []
+    const indexed = footnotesToAdd.map((draft, order) => ({ draft, order }))
+    indexed.sort((left, right) => right.draft.paragraphIndex - left.draft.paragraphIndex)
+    for (const { draft } of indexed) {
+      const id = maxId + 1
+      maxId = id
+      const paragraph = nonEmptyParagraphs(xml)[draft.paragraphIndex]!
+      const next = appendInsideParagraph(
+        paragraph.xml,
+        `<w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteReference w:id="${id}"/></w:r>`,
+      )
+      xml = `${xml.slice(0, paragraph.start)}${next}${xml.slice(paragraph.end)}`
+      entries.push(
+        `<w:footnote w:id="${id}"><w:p><w:pPr><w:pStyle w:val="FootnoteText"/></w:pPr><w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteRef/></w:r><w:r><w:t xml:space="preserve">${escapeXmlText(draft.text)}</w:t></w:r></w:p></w:footnote>`,
+      )
+      changedFootnotes += 1
+      changed = true
+    }
+    if (!/<\/w:footnotes>/.test(footnotesXml)) return { bytes: null, reason: 'xml-failed' }
+    footnotesXml = footnotesXml.replace(/<\/w:footnotes>/, `${entries.join('')}</w:footnotes>`)
+  }
+
+  // 4. 目录域：插入到正文最前；或移除已有目录域所在段落。
+  if (patch.insertToc && !hasTocField(xml)) {
+    const bodyOpen = /<w:body(?:\s[^>]*)?>/.exec(xml)
+    if (!bodyOpen) return { bytes: null, reason: 'xml-failed' }
+    const tocParagraph = `<w:p><w:pPr><w:pStyle w:val="TOCHeading"/></w:pPr><w:r><w:fldChar w:fldCharType="begin" w:dirty="true"/></w:r><w:r><w:instrText xml:space="preserve"> TOC \\o "1-3" \\h \\z \\u </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>目录将在 Word 中更新域后生成</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>`
+    const insertAt = bodyOpen.index + bodyOpen[0].length
+    xml = `${xml.slice(0, insertAt)}${tocParagraph}${xml.slice(insertAt)}`
+    changedToc = true
+    changed = true
+  }
+  if (patch.removeToc && hasTocField(xml)) {
+    const spans = scanParagraphs(xml).filter((paragraph) => hasTocField(paragraph.xml))
+    for (const span of [...spans].reverse()) {
+      xml = `${xml.slice(0, span.start)}${xml.slice(span.end)}`
+    }
+    changedToc = true
+    changed = true
+  }
+
+  if (!changed) return { bytes: data, changed: false }
+
+  const docRelsPath = 'word/_rels/document.xml.rels'
+  let relsXml =
+    (await zip.file(docRelsPath)?.async('string')) ??
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${RELS_NS}"></Relationships>`
+  const typesPath = '[Content_Types].xml'
+  let typesXml = (await zip.file(typesPath)?.async('string')) ?? ''
+
+  const remainingComments = parseCommentEntries(commentsXml)
+  if (remainingComments.length > 0 || (commentsXml && commentsToAdd.length > 0)) {
+    if (commentsXml) {
+      zip.file(commentsXmlPath, commentsXml)
+      relsXml = ensureRelationship(relsXml, COMMENTS_REL, 'comments.xml')
+      if (typesXml)
+        typesXml = ensureContentTypeOverride(typesXml, '/word/comments.xml', COMMENTS_TYPE)
+    }
+  } else if (commentsXml) {
+    zip.remove(commentsXmlPath)
+    relsXml = removeRelationship(relsXml, COMMENTS_REL)
+    if (typesXml) typesXml = removeContentTypeOverride(typesXml, '/word/comments.xml')
+  }
+
+  if (footnotesXml) {
+    zip.file(footnotesXmlPath, footnotesXml)
+    relsXml = ensureRelationship(relsXml, FOOTNOTES_REL, 'footnotes.xml')
+    if (typesXml) {
+      typesXml = ensureContentTypeOverride(typesXml, '/word/footnotes.xml', FOOTNOTES_TYPE)
+    }
+  }
+
+  // 让 Word 打开文档时自动更新目录域。
+  if (changedToc && patch.insertToc) {
+    const settingsPath = 'word/settings.xml'
+    const settings = await zip.file(settingsPath)?.async('string')
+    if (settings && /<w:settings\b/.test(settings) && !/<w:updateFields\b/.test(settings)) {
+      const nextSettings = settings.replace(
+        /<\/w:settings>/,
+        '<w:updateFields w:val="true"/></w:settings>',
+      )
+      zip.file(settingsPath, nextSettings)
+    }
+  }
+
+  zip.file('word/document.xml', xml)
+  zip.file(docRelsPath, relsXml)
+  if (typesXml) zip.file(typesPath, typesXml)
+  try {
+    const bytes = await zip.generateAsync({ type: 'uint8array' })
+    return {
+      bytes,
+      changed: true,
+      changedComments,
+      changedFootnotes,
+      changedToc,
+    }
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+}

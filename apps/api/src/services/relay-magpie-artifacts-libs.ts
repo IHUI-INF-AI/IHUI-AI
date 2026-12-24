@@ -93,6 +93,25 @@ const BUNDLED_META: Record<string, { version: string; global?: string; descripti
     global: 'Sucrase',
     description: 'Sucrase 3.35.0 browser build for in-page JSX/TSX compilation',
   },
+  'd3.js': {
+    version: '7.9.0',
+    global: 'd3',
+    description: 'D3.js 7.9.0 full UMD build (data visualization)',
+  },
+  'three.js': {
+    version: '0.170.0',
+    global: 'THREE',
+    description: 'Three.js r170 WebGL 3D library as a browser global',
+  },
+  'katex.js': {
+    version: '0.16.21',
+    global: 'katex',
+    description: 'KaTeX 0.16.21 math typesetting library as a browser global',
+  },
+  'katex.css': {
+    version: '0.16.21',
+    description: 'KaTeX 0.16.21 stylesheet with flattened offline woff2 font URLs',
+  },
 }
 
 const decompressed = new Map<string, Buffer>()
@@ -191,7 +210,11 @@ export function artifactLibManifest(
     } catch {
       size = 0
     }
-    const meta = BUNDLED_META[canonical]
+    const meta =
+      BUNDLED_META[canonical] ??
+      (canonical.startsWith('katex-')
+        ? { version: '0.16.21', description: 'KaTeX 0.16.21 offline woff2 font' }
+        : undefined)
     byName.set(canonical, {
       name: canonical,
       url: prefix + canonical,

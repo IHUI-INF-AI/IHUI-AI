@@ -104,7 +104,7 @@ export default function ReportPanel({ accountId }: { accountId: string }) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {KIND_OPTIONS.map((item) => (
+                  {KIND_KEYS.map((item) => (
                     <SelectItem key={item.value} value={item.value}>
                       {t(item.labelKey)}
                     </SelectItem>

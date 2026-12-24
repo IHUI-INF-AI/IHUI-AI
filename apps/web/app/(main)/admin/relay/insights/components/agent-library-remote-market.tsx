@@ -157,9 +157,9 @@ export function AgentLibraryRemoteMarket() {
             aria-label={t('filterAria')}
           >
             <option value="">{t('allTypes')}</option>
-            {Object.entries(KIND_LABEL).map(([value, label]) => (
+            {Object.entries(KIND_KEYS).map(([value, labelKey]) => (
               <option key={value} value={value}>
-                {label}
+                {t(labelKey)}
               </option>
             ))}
           </select>
