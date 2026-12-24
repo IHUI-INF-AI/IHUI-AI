@@ -3,10 +3,10 @@
 
 //! Skydive 类桌面操控的用户设置(2026-12-24 立,官方 Skydive 对齐第一批)。
 //!
-//! 只存跨会话设置:操作速度三档(Deliberate/Balanced/Fast)。
+//! 只存跨会话设置:操作速度三档(Deliberate/Balanced/Fast)与 HUD 贴角位置(Center/Left/Right)。
 //! 设置落 `<app_config_dir>/skydive-settings.json`,在 `setup` 里由 `init` 读一次;
 //! 动作热路径只读内存里的 `ACTION_SPEED`,不碰磁盘,避免每点一次鼠标都读文件。
-//! 未经初始化的单测/无界面进程走默认值 Balanced。
+//! 未经初始化的单测/无界面进程走默认值 Balanced / Center。
 
 use std::{
     path::{Path, PathBuf},
@@ -92,16 +92,52 @@ impl ActionSpeed {
     }
 }
 
+/// HUD 贴角记忆:默认顶部居中;用户把协作条拖到左侧或右侧后,下次唤起仍贴该角。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum HudCorner {
+    Center,
+    Left,
+    Right,
+}
+
+impl Default for HudCorner {
+    fn default() -> Self {
+        Self::Center
+    }
+}
+
+impl HudCorner {
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "center" | "middle" | "居中" | "顶部居中" => Some(Self::Center),
+            "left" | "top-left" | "左上" | "左上角" => Some(Self::Left),
+            "right" | "top-right" | "右上" | "右上角" => Some(Self::Right),
+            _ => None,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Center => "center",
+            Self::Left => "left",
+            Self::Right => "right",
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct SkydiveSettings {
     pub action_speed: ActionSpeed,
+    pub hud_corner: HudCorner,
 }
 
 impl Default for SkydiveSettings {
     fn default() -> Self {
         Self {
             action_speed: ActionSpeed::Balanced,
+            hud_corner: HudCorner::Center,
         }
     }
 }
@@ -166,6 +202,10 @@ pub fn action_speed() -> ActionSpeed {
     current().action_speed
 }
 
+pub fn hud_corner() -> HudCorner {
+    current().hud_corner
+}
+
 pub fn update(patch: SkydiveSettings) -> Result<SkydiveSettings, String> {
     let next = patch.normalized();
     if let Some(path) = SETTINGS_PATH.get() {
@@ -182,6 +222,14 @@ pub fn set_action_speed(raw: &str) -> Result<SkydiveSettings, String> {
         .ok_or_else(|| format!("不支持的操作速度: {raw}(可选 deliberate / balanced / fast)"))?;
     let mut next = current();
     next.action_speed = speed;
+    update(next)
+}
+
+pub fn set_hud_corner(raw: &str) -> Result<SkydiveSettings, String> {
+    let corner = HudCorner::parse(raw)
+        .ok_or_else(|| format!("不支持的 HUD 贴角位置: {raw}(可选 center / left / right)"))?;
+    let mut next = current();
+    next.hud_corner = corner;
     update(next)
 }
 
@@ -207,11 +255,34 @@ mod tests {
         let path = dir.join(SETTINGS_FILE_NAME);
         let settings = SkydiveSettings {
             action_speed: ActionSpeed::Fast,
+            hud_corner: HudCorner::Left,
         }
         .normalized();
         save_to(&path, &settings).unwrap();
         let loaded = load_from(&path);
         assert_eq!(loaded.action_speed, ActionSpeed::Fast);
+        assert_eq!(loaded.hud_corner, HudCorner::Left);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn 旧设置文件缺hud角字段时回落居中() {
+        let dir = std::env::temp_dir().join(format!("ihui-skydive-legacy-{}", std::process::id()));
+        let path = dir.join(SETTINGS_FILE_NAME);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(&path, br#"{"action_speed":"fast"}"#).unwrap();
+        let loaded = load_from(&path);
+        assert_eq!(loaded.action_speed, ActionSpeed::Fast);
+        assert_eq!(loaded.hud_corner, HudCorner::Center);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn 解析三个hud贴角与别名() {
+        assert_eq!(HudCorner::parse("left"), Some(HudCorner::Left));
+        assert_eq!(HudCorner::parse("左上角"), Some(HudCorner::Left));
+        assert_eq!(HudCorner::parse(" RIGHT "), Some(HudCorner::Right));
+        assert_eq!(HudCorner::parse("center"), Some(HudCorner::Center));
+        assert_eq!(HudCorner::parse("bottom"), None);
     }
 }
