@@ -12,7 +12,7 @@ import { formatLocalDateTime } from '@/lib/date-utils'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 import { BookCopy, ChevronLeft, Download, Upload } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
@@ -48,18 +48,19 @@ interface BatchLessonData {
 
 const PAGE_SIZE = 10
 
-const STATUS_CFG: Record<number, { label: string; cls: string }> = {
-  0: { label: '待处理', cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-500' },
-  1: { label: '已完成', cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500' },
-  2: { label: '失败', cls: 'bg-red-500/10 text-red-600 dark:text-red-500' },
+const STATUS_CFG: Record<number, { labelKey: string; cls: string }> = {
+  0: { labelKey: 'statusPending', cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-500' },
+  1: { labelKey: 'statusSuccess', cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500' },
+  2: { labelKey: 'statusFailed', cls: 'bg-red-500/10 text-red-600 dark:text-red-500' },
 }
 
-function statusOf(s: number) {
+function statusOf(s: number): { labelKey?: string; label?: string; cls: string } {
   return STATUS_CFG[s] ?? { label: String(s), cls: 'bg-muted text-muted-foreground' }
 }
 
 export default function AdminLearnSignupBatchLessonPage() {
   const locale = useLocale()
+  const t = useTranslations('admin.eduSignupBatchLesson')
   const qc = useQueryClient()
   const [page, setPage] = React.useState(1)
   const [status, setStatus] = React.useState('all')
@@ -80,7 +81,7 @@ export default function AdminLearnSignupBatchLessonPage() {
     mutationFn: (id: string) =>
       apiOrThrow(`/api/admin/learn/signup-batchlesson/${id}/retry`, { method: 'POST' }),
     onSuccess: () => {
-      toast.success('已重新提交')
+      toast.success(t('retryToast'))
       qc.invalidateQueries({ queryKey: ['admin', 'learn', 'signup-batchlesson'] })
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
@@ -91,23 +92,23 @@ export default function AdminLearnSignupBatchLessonPage() {
   const columns: Column<BatchLesson>[] = [
     {
       key: 'lessonTitle',
-      title: '课程',
+      title: t('colLesson'),
       render: (r) => <span className="font-medium">{r.lessonTitle}</span>,
     },
     {
       key: 'batchNo',
-      title: '批次号',
+      title: t('colBatchNo'),
       render: (r) => <span className="font-mono text-label">{r.batchNo}</span>,
     },
-    { key: 'count', title: '报名人数', render: (r) => r.count },
+    { key: 'count', title: t('colCount'), render: (r) => r.count },
     {
       key: 'successCount',
-      title: '成功人数',
+      title: t('colSuccessCount'),
       render: (r) => <span className="text-emerald-600">{r.successCount}</span>,
     },
     {
       key: 'status',
-      title: '状态',
+      title: t('colStatus'),
       render: (r) => {
         const sc = statusOf(r.status)
         return (
@@ -117,14 +118,14 @@ export default function AdminLearnSignupBatchLessonPage() {
               sc.cls,
             )}
           >
-            {sc.label}
+            {sc.labelKey ? t(sc.labelKey) : sc.label}
           </span>
         )
       },
     },
     {
       key: 'createdAt',
-      title: '创建时间',
+      title: t('colCreatedAt'),
       render: (r) => (
         <span className="text-label text-muted-foreground">
           {formatLocalDateTime(r.createdAt, locale)}
@@ -133,7 +134,7 @@ export default function AdminLearnSignupBatchLessonPage() {
     },
     {
       key: 'action',
-      title: '操作',
+      title: t('colAction'),
       align: 'right',
       render: (r) =>
         r.status === 2 ? (
@@ -143,7 +144,7 @@ export default function AdminLearnSignupBatchLessonPage() {
             disabled={retryMut.isPending}
             onClick={() => retryMut.mutate(r.id)}
           >
-            重试
+            {t('retry')}
           </Button>
         ) : (
           <span className="text-label text-muted-foreground">—</span>
@@ -153,14 +154,14 @@ export default function AdminLearnSignupBatchLessonPage() {
 
   function handleExport() {
     exportToExcel(
-      '批量课程报名',
+      t('exportSheet'),
       [
-        { key: 'lessonTitle', title: '课程' },
-        { key: 'batchNo', title: '批次号' },
-        { key: 'count', title: '报名人数' },
-        { key: 'successCount', title: '成功人数' },
-        { key: 'status', title: '状态' },
-        { key: 'createdAt', title: '创建时间' },
+        { key: 'lessonTitle', title: t('colLesson') },
+        { key: 'batchNo', title: t('colBatchNo') },
+        { key: 'count', title: t('colCount') },
+        { key: 'successCount', title: t('colSuccessCount') },
+        { key: 'status', title: t('colStatus') },
+        { key: 'createdAt', title: t('colCreatedAt') },
       ],
       rows as unknown as Record<string, unknown>[],
     )
@@ -168,13 +169,13 @@ export default function AdminLearnSignupBatchLessonPage() {
 
   return (
     <AdminPageContainer>
-      <AdminPageHeading title="批量课程报名" subtitle="管理课程批量报名,支持导入与重试" />
+      <AdminPageHeading title={t('title')} subtitle={t('subtitle')} />
 
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="ghost" size="sm">
           <Link href="/admin/edu/learn">
             <ChevronLeft className="h-4 w-4" />
-            返回
+            {t('back')}
           </Link>
         </Button>
         <div className="w-full max-w-[160px]">
@@ -185,14 +186,14 @@ export default function AdminLearnSignupBatchLessonPage() {
               setPage(1)
             }}
           >
-            <SelectTrigger className={selectClass} aria-label="状态筛选">
+            <SelectTrigger className={selectClass} aria-label={t('statusFilterAria')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">全部状态</SelectItem>
-              <SelectItem value="0">待处理</SelectItem>
-              <SelectItem value="1">已完成</SelectItem>
-              <SelectItem value="2">失败</SelectItem>
+              <SelectItem value="all">{t('statusAll')}</SelectItem>
+              <SelectItem value="0">{t('statusPending')}</SelectItem>
+              <SelectItem value="1">{t('statusSuccess')}</SelectItem>
+              <SelectItem value="2">{t('statusFailed')}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -200,17 +201,17 @@ export default function AdminLearnSignupBatchLessonPage() {
           <SearchInput
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="搜索课程或批次号"
+            placeholder={t('searchPlaceholder')}
             size="lg"
           />
         </div>
         <Button variant="outline" size="sm" onClick={handleExport} disabled={rows.length === 0}>
           <Download className="h-4 w-4" />
-          导出
+          {t('export')}
         </Button>
         <Button size="sm" className="ml-auto">
           <Upload className="h-4 w-4" />
-          导入报名
+          {t('importAction')}
         </Button>
       </div>
 
@@ -224,12 +225,12 @@ export default function AdminLearnSignupBatchLessonPage() {
           (error as Error | null) ? (
             <span className="inline-flex flex-col items-center gap-1 text-muted-foreground">
               <BookCopy className="empty-state-icon" />
-              接口未配置或加载失败
+              {t('loadFailed')}
             </span>
           ) : (
             <span className="inline-flex flex-col items-center gap-1 text-muted-foreground">
               <BookCopy className="empty-state-icon" />
-              暂无批量课程报名记录
+              {t('empty')}
             </span>
           )
         }
