@@ -53,6 +53,7 @@ test('切色后流量优先走新活跃色,且幂等 GET 遇上游 5xx 自动补
   const greenPort = await freePort()
   const routerPort = await freePort()
   const hits = { blue: 0, green: 0 }
+  let double5xxHits = 0
   const modes = { blue: 200, green: 503 }
   let slowRes = null
   let greenHealthFailOnce = false
@@ -64,6 +65,17 @@ test('切色后流量优先走新活跃色,且幂等 GET 遇上游 5xx 自动补
     }
     if (name === 'green' && req.url === '/slow') {
       slowRes = res
+      return
+    }
+    if (req.url === '/double-502') {
+      double5xxHits += 1
+      if (double5xxHits <= 2) {
+        res.writeHead(502, { 'content-type': 'text/plain' })
+        res.end('unavailable')
+        return
+      }
+      res.writeHead(200, { 'content-type': 'text/plain' })
+      res.end(name)
       return
     }
     if (req.url === '/') {
@@ -160,6 +172,15 @@ test('切色后流量优先走新活跃色,且幂等 GET 遇上游 5xx 自动补
     const resetFailover = await request(routerPort, '/cutover-reset')
     assert.equal(resetFailover.status, 200, childLog)
     assert.equal(resetFailover.body, 'blue', `活跃色连接重置应补打备色,实际=${resetFailover.body}`)
+
+    // 双色同瞬 5xx(滚动重载后连接池短暂抖动)时,幂等 GET 短等后重探活跃色一次,不立刻甩 502。
+    modes.green = 200
+    modes.blue = 200
+    const doubleFailStartedAt = Date.now()
+    const doubleFailRecovered = await request(routerPort, '/double-502')
+    assert.equal(doubleFailRecovered.status, 200, childLog)
+    assert.equal(doubleFailRecovered.body, 'green', `双色瞬时 5xx 后应重探活跃色,实际=${doubleFailRecovered.body}`)
+    assert.ok(Date.now() - doubleFailStartedAt >= 200, `双色瞬时 5xx 应经短延迟重探,耗时=${Date.now() - doubleFailStartedAt}ms`)
 
     // 长流式请求仍在途时,路由器状态必须如实报出该色在途连接数,供排空逻辑等待而不是到点硬切。
     modes.green = 200
