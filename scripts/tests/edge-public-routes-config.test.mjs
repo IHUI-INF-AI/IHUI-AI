@@ -41,6 +41,15 @@ test('edge-bundle-app-routes 每条静态路由都必须有真实页面', () => 
   assert.deepEqual(missing, [], `发现没有真实页面支撑的静态路由（已删旧页不得残留）: ${missing.join(', ')}`)
 })
 
+test('四条登录后静态应用外壳页保持在合并包清单中（避免登录态落回逐请求 SSR）', () => {
+  for (const route of ['/edu', '/hr', '/member', '/publish']) {
+    assert.ok(
+      staticRoutes.includes(route),
+      `${route} 缺失：携带登录 Cookie 访问会绕过边缘外壳缓存并退回慢速 SSR`,
+    )
+  }
+})
+
 test('静态路由不得与公开动态模板重叠（防预热缓存键错配）', () => {
   const edgeSource = readText('deploy/win/ihui-local-edge.mjs')
   const block = edgeSource.match(/const PUBLIC_DYNAMIC_CACHE_BUNDLE_KEYS = new Set\(\[([\s\S]*?)\]\)/)?.[1] || ''
