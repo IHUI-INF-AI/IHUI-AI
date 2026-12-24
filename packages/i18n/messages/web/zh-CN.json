@@ -10629,6 +10629,31 @@
       "loading": "读取远程 Magpie…",
       "loadFailed": "读取远程 Magpie 失败",
       "empty": "还没有连接远程 Magpie。"
+    },
+    "pluginPiRow": {
+      "statusDone": "已完成",
+      "statusFailed": "失败",
+      "statusPrompt": "需要输入",
+      "statusPending": "等待中",
+      "signedIn": "已登录（{method}）",
+      "notSignedIn": "未登录",
+      "modelCount": "{count} 个模型",
+      "pluginPrefix": "插件 ",
+      "gatewayModels": "网关调用模型：{models}",
+      "gatewayModelsMore": " 等 {count} 个",
+      "refreshing": "刷新中…",
+      "refresh": "刷新模型",
+      "testing": "测试中…",
+      "testRequest": "测试请求",
+      "logout": "退出登录",
+      "starting": "启动中…",
+      "loginWith": "登录（{name}）",
+      "login": "登录",
+      "loginStatus": "登录状态：{status}",
+      "authLink": "授权链接：",
+      "selectPlaceholder": "请选择",
+      "submitting": "提交中…",
+      "submit": "提交"
     }
   },
   "connectors": {
