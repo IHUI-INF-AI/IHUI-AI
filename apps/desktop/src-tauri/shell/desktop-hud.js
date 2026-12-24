@@ -65,6 +65,7 @@
   var previewTyping = /(?:\?|&)preview=typing(?:&|$)/.test(window.location.search);
   var previewTypingIdle = /(?:\?|&)preview=typing-idle(?:&|$)/.test(window.location.search);
   var previewAsk = /(?:\?|&)preview=ask(?:&|$)/.test(window.location.search);
+  var previewVoiceAction = /(?:\?|&)preview=voice-action(?:&|$)/.test(window.location.search);
   var previewPrivacy = /(?:\?|&)preview=privacy(?:&|$)/.test(window.location.search);
   var previewRollback = /(?:\?|&)preview=rollback(?:&|$)/.test(window.location.search);
   var previewLoop = /(?:\?|&)preview=loop(?:&|$)/.test(window.location.search);
@@ -77,7 +78,7 @@
   var previewModeChip = /(?:\?|&)preview=mode(?:&|$)/.test(window.location.search);
   var previewBargeIn = /(?:\?|&)preview=barge-in(?:&|$)/.test(window.location.search);
   var previewPaused = /(?:\?|&)preview=paused(?:&|$)/.test(window.location.search);
-  var previewMode = previewCommand || previewDraft || previewVoiceText || previewTyping || previewTypingIdle || previewAsk || previewPrivacy || previewPrivacyAction || previewRollback || previewLoop || previewMismatch || previewWait || previewWaitControl || previewLaunch || previewActivate || previewModeChip || previewBargeIn || previewPaused || /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
+  var previewMode = previewCommand || previewDraft || previewVoiceText || previewTyping || previewTypingIdle || previewAsk || previewVoiceAction || previewPrivacy || previewPrivacyAction || previewRollback || previewLoop || previewMismatch || previewWait || previewWaitControl || previewLaunch || previewActivate || previewModeChip || previewBargeIn || previewPaused || /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
   var commandBusy = false;
   var lastVoiceCommandSeq = 0;
   var voiceQuickBusy = false;
@@ -656,6 +657,25 @@
   });
 
   if (previewMode) {
+    if (previewVoiceAction) {
+      applySnapshot({
+        voiceState: 'thinking',
+        volume: 0.2,
+        caption: '帮我打开记事本，然后输入你好',
+        computer: {
+          enabled: true,
+          mode: 'standard',
+          active: true,
+          stopped: false,
+          userTaken: false,
+          lastAction: '打开应用 记事本',
+          lastOutcome: '',
+          inFlight: true,
+          focusWindow: '记事本'
+        }
+      });
+      return;
+    }
     if (previewPaused) {
       applySnapshot({
         voiceState: 'listening',

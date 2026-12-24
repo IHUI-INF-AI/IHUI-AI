@@ -1,0 +1,364 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+"""实时语音回合的桌面看屏与快判执行桥(2026-12-25 第十九批)。
+
+只做三件事:
+  ① 判断一句话像不像桌面操作指令,或是否需要参考当前窗口;
+  ② 通过既有 MCP 桌面观察读取前台窗口标题、应用名与可见控件,折成有界文字摘要;
+  ③ 对桌面指令直接调用既有 `desktop_act(goal=...)` 流式快判与安全门,把结果折成口语回复。
+
+刻意不新建动作、不新开桌面通道、不把截图 base64 送进文本语音模型:
+`desktop_act(goal)` 本来就负责快判、逐条过安全门、本机确认与错误分类;本模块只把
+语音回合接进这条现有链路,并在没有桌面端点 / 不是桌面指令时安静回落普通聊天。
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import re
+from typing import Any
+
+logger = logging.getLogger(__name__)
+
+MAX_SCREEN_CONTEXT_CHARS = 700
+MAX_VISIBLE_CONTROLS = 12
+MAX_GOAL_CHARS = 500
+_READ_WINDOW_TIMEOUT_S = 2.6
+
+# 明确在问知识/方法,不是让 AI 动手。带“吗”的客气祈使句("能帮我打开吗")不在此列。
+_QUESTION_HINTS = (
+    "怎么",
+    "如何",
+    "为什么",
+    "为啥",
+    "是什么",
+    "什么意思",
+    "教我",
+    "教程",
+    "原理",
+    "区别",
+    "步骤是什么",
+    "怎么回事",
+)
+_POLITE_PREFIXES = ("请", "麻烦", "帮我", "帮忙", "你给我", "给我", "你")
+_DESKTOP_VERBS = (
+    "打开",
+    "启动",
+    "开一下",
+    "关掉",
+    "关闭",
+    "最小化",
+    "最大化",
+    "还原窗口",
+    "切换",
+    "切到",
+    "切回",
+    "点击",
+    "点一下",
+    "点开",
+    "按一下",
+    "输入",
+    "打字",
+    "填上",
+    "填一下",
+    "滚动",
+    "滚一下",
+    "拖动",
+    "拖一下",
+    "显示桌面",
+    "截图",
+    "截屏",
+    "复制",
+    "粘贴",
+    "保存",
+    "后退",
+    "前进",
+    "全屏",
+    "放大",
+    "缩小",
+)
+_SCREEN_HINTS = (
+    "屏幕",
+    "桌面",
+    "窗口",
+    "界面",
+    "按钮",
+    "控件",
+    "当前",
+    "现在看到",
+    "看到什么",
+    "帮我看看",
+    "这里怎么",
+    "这里填",
+    "这个窗口",
+    "这个界面",
+)
+
+_FAILURE_REPLIES = {
+    "AWAITING_USER": "这一步需要你在电脑上确认一下，确认后跟我说继续。",
+    "USER_TAKEOVER": "你刚接管了鼠标或键盘，我先停手；弄完说“继续”。",
+    "USER_DECLINED": "好，你没确认，这一步我就不做了。",
+    "USER_TIMEOUT": "等了一会儿没等到确认，我先停手了。",
+    "GUIDE_ONLY": "现在是只教你操作的档位，我不直接动手，你看屏幕提示。",
+    "DRY_RUN": "现在是演练模式，我没有真的动手。",
+    "COMPUTER_CONTROL_REQUIRED": "电脑控制还没打开，先在桌面端打开后再让我做。",
+    "TARGET_NOT_CONNECTED": "桌面端现在没连上，没法操作电脑。",
+    "TIMEOUT": "桌面端没及时回应，我先停手了。",
+    "PRIVACY_SHIELDED": "当前窗口有隐私保护，我不能看也不能动。",
+    "PLAN_MODEL_ERROR": "刚才没听清怎么操作，我没动你的电脑，再说一遍试试。",
+    "PLAN_FAILED": "刚才没规划明白怎么操作，我没动你的电脑，再说一遍试试。",
+    "PLAN_FORMAT_INVALID": "刚才没规划明白怎么操作，我没动你的电脑，再说一遍试试。",
+    "PLAN_TOO_MANY_STEPS": "步骤有点多，我没动手；可以分成几小步跟我说。",
+    "PLAN_ACTION_BLOCKED": "这个动作得你自己来，我不能代劳。",
+    "PLAN_ACTION_UNSUPPORTED": "这个动作我这边不支持，没动你的电脑。",
+}
+
+
+def _normalize_text(raw: Any) -> str:
+    if not isinstance(raw, str):
+        return ""
+    return re.sub(r"\s+", " ", raw).strip()
+
+
+def _clip(raw: Any, limit: int) -> str:
+    text = re.sub(r"\s+", " ", str(raw or "")).strip()
+    if len(text) <= limit:
+        return text
+    return text[: max(1, limit - 1)].rstrip() + "…"
+
+
+def looks_like_desktop_command(text: str) -> bool:
+    """保守判断一句话是否像在让 AI 操作桌面,避免每句闲聊都去调快判模型。"""
+    clean = _normalize_text(text)
+    if not clean or len(clean) > MAX_GOAL_CHARS:
+        return False
+    if "?" in clean or "？" in clean:
+        return False
+    if any(hint in clean for hint in _QUESTION_HINTS):
+        return False
+    stripped = clean
+    changed = True
+    while changed and stripped:
+        changed = False
+        for prefix in _POLITE_PREFIXES:
+            if stripped.startswith(prefix) and len(stripped) > len(prefix):
+                stripped = stripped[len(prefix) :].strip()
+                changed = True
+    if any(stripped.startswith(verb) for verb in _DESKTOP_VERBS):
+        return True
+    if stripped.startswith(("把", "在")) and any(verb in stripped for verb in _DESKTOP_VERBS):
+        return True
+    if any(word in clean for word in ("帮我", "帮忙", "请")) and any(
+        verb in clean for verb in _DESKTOP_VERBS
+    ):
+        return True
+    if re.search(r"(?:在|往|对).{0,16}(?:输入|打字|填|粘贴|点击|点一下|滚动|拖)", clean):
+        return True
+    return False
+
+
+def needs_screen_context(text: str) -> bool:
+    """桌面指令与问当前界面的句子才读一次前台窗口,普通闲聊不多付延迟。"""
+    clean = _normalize_text(text)
+    if not clean:
+        return False
+    if looks_like_desktop_command(clean):
+        return True
+    return any(hint in clean for hint in _SCREEN_HINTS)
+
+
+def _privacy_shielded(reason: str) -> bool:
+    return any(word in reason for word in ("隐私", "拦截", "密码"))
+
+
+def summarize_active_window(window: Any) -> str:
+    """把 active_window 结果折成有界看屏摘要;隐私屏蔽时不回传标题与控件。"""
+    if not isinstance(window, dict):
+        return ""
+    controls_error = _normalize_text(window.get("controlsError"))
+    if controls_error and _privacy_shielded(controls_error):
+        return "当前窗口受隐私保护，不能读取窗口内容和控件。"
+    title = _normalize_text(window.get("title"))
+    app_name = _normalize_text(window.get("appName"))
+    if not title and not app_name:
+        return ""
+    head = "前台窗口："
+    if title:
+        head += f"「{_clip(title, 80)}」"
+    if app_name:
+        head += f"（应用：{_clip(app_name, 40)}）"
+    lines = [head]
+    if controls_error:
+        lines.append(f"可见控件：暂时读不到（{_clip(controls_error, 40)}）")
+    else:
+        controls = window.get("controls")
+        labels: list[str] = []
+        seen: set[tuple[Any, str]] = set()
+        if isinstance(controls, list):
+            for control in controls:
+                if not isinstance(control, dict):
+                    continue
+                name = _normalize_text(control.get("name"))
+                if not name:
+                    continue
+                index = control.get("index")
+                key = (index, name)
+                if key in seen:
+                    continue
+                seen.add(key)
+                shown_index = index if isinstance(index, int) and index > 0 else len(labels) + 1
+                ctype = _normalize_text(control.get("type"))
+                label = f"{shown_index}「{_clip(name, 24)}」"
+                if ctype:
+                    label = f"{shown_index}:{ctype}「{_clip(name, 24)}」"
+                labels.append(label)
+                if len(labels) >= MAX_VISIBLE_CONTROLS:
+                    break
+        if labels:
+            lines.append("可见控件（序号对应 click_index）：" + "；".join(labels))
+        else:
+            lines.append("可见控件：未读到可点名控件")
+    return _clip("\n".join(lines), MAX_SCREEN_CONTEXT_CHARS)
+
+
+async def read_screen_context(user_id: str) -> str:
+    """读一次当前前台窗口与可见控件;桌面端离线/超时/未授权一律安静返回空串。"""
+    if not str(user_id or "").strip():
+        return ""
+    from . import mcp_server
+    from .agent_security_prefs import security_principal_scope
+
+    helper = getattr(mcp_server, "_tool_desktop_active_window_snapshot", None)
+    if helper is None:
+        return ""
+    try:
+        with security_principal_scope(user_id):
+            window, error = await asyncio.wait_for(
+                helper(include_controls=True, timeout=2200),
+                timeout=_READ_WINDOW_TIMEOUT_S,
+            )
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - 看屏是增强项,失败不影响普通语音回复
+        logger.info("[voice-desktop] 读取前台窗口失败,按无看屏上下文继续: %s", exc)
+        return ""
+    if error or not isinstance(window, dict):
+        return ""
+    return summarize_active_window(window)
+
+
+def _extract_detail(step: dict[str, Any]) -> str:
+    payload = step.get("result")
+    inner = payload.get("data") if isinstance(payload, dict) else None
+    for holder in (payload, inner):
+        if not isinstance(holder, dict):
+            continue
+        for key in ("launched", "clicked", "hovered", "activated", "dragged", "window", "name"):
+            value = holder.get(key)
+            if isinstance(value, str) and value.strip():
+                return _clip(value, 24)
+    return ""
+
+
+def _speak_step(step: dict[str, Any]) -> str:
+    action = str(step.get("action") or "").strip()
+    detail = _extract_detail(step)
+    if action == "launch_app":
+        return f"打开了「{detail}」" if detail else "打开了应用"
+    if action == "activate_window":
+        return f"切到了「{detail}」" if detail else "切到了目标窗口"
+    if action == "click_label":
+        return f"点了「{detail}」" if detail else "点了界面按钮"
+    if action == "hover_label":
+        return f"把鼠标移到「{detail}」上" if detail else "把鼠标移到控件上"
+    if action == "keyboard_type":
+        return "输入了文字"
+    if action in ("keyboard_press", "keyboard_hotkey"):
+        return "按了快捷键"
+    if action in ("mouse_drag", "drag_label"):
+        return "拖动了内容"
+    if action == "mouse_move":
+        return "移动了鼠标"
+    if action == "mouse_click":
+        return "点了一下鼠标"
+    if action == "mouse_scroll":
+        return "滚动了一下"
+    if action == "screenshot_screen":
+        return "截了屏"
+    if action == "move_window":
+        return "调整了窗口位置"
+    if action == "close_window":
+        return "关掉了当前窗口"
+    if action == "minimize_window":
+        return "最小化了当前窗口"
+    if action == "maximize_window":
+        return "最大化了当前窗口"
+    if action == "restore_window":
+        return "还原了窗口"
+    if action == "show_desktop":
+        return "显示了桌面"
+    if action == "overlay_annotate":
+        return "做了屏幕标注"
+    if action == "overlay_clear":
+        return "清掉了屏幕标注"
+    if action == "clipboard_set":
+        return "写好了剪贴板"
+    if action == "clipboard_get":
+        return "读了剪贴板"
+    return "做了一步操作"
+
+
+def speak_desktop_result(result: dict[str, Any]) -> str:
+    """把执行成功结果折成口语播报,不朗读输入文本/敏感内容。"""
+    raw_steps = result.get("steps")
+    steps = raw_steps if isinstance(raw_steps, list) else []
+    phrases = [
+        _speak_step(step)
+        for step in steps
+        if isinstance(step, dict) and step.get("ok")
+    ]
+    if not phrases:
+        return "好了，做完了。"
+    if len(phrases) > 3:
+        phrases = [*phrases[:3], f"等共 {len(phrases)} 步"]
+    return "好了，" + "，".join(phrases) + "。"
+
+
+def desktop_failure_reply(result: dict[str, Any]) -> str:
+    code = str(result.get("errorCode") or "").strip()
+    known = _FAILURE_REPLIES.get(code)
+    if known:
+        return known
+    return "这一步没做成，我先停手了。"
+
+
+async def run_desktop_goal(goal: str, *, user_id: str, observation: str = "") -> str | None:
+    """把语音指令交给既有 desktop_act(goal) 快判并执行。
+
+    返回 None 表示快判认为这不是桌面操作,调用方回落普通语音聊天;
+    返回字符串则是可直接播报的口语结果或人话失败原因。
+    """
+    from . import mcp_server
+    from .agent_security_prefs import security_principal_scope
+
+    payload: dict[str, Any] = {"goal": goal}
+    if observation:
+        payload["observation"] = observation
+    try:
+        with security_principal_scope(user_id):
+            result = await mcp_server._tool_desktop_act(payload)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - 规划异常必须如实播报,不能假装做过
+        logger.warning("[voice-desktop] 桌面快判调用异常: %s", exc)
+        return _FAILURE_REPLIES["PLAN_FAILED"]
+    if not isinstance(result, dict):
+        return _FAILURE_REPLIES["PLAN_FAILED"]
+    if result.get("ok"):
+        return speak_desktop_result(result)
+    code = str(result.get("errorCode") or "").strip()
+    if code == "NOT_DESKTOP_GOAL":
+        return None
+    return desktop_failure_reply(result)
