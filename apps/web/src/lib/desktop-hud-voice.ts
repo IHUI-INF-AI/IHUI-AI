@@ -14,12 +14,7 @@ import { isTauriRuntime } from './api-base-url'
 import { DESKTOP_COMMANDS } from './desktop-commands'
 
 export type DesktopHudVoiceState =
-  | 'idle'
-  | 'connecting'
-  | 'listening'
-  | 'thinking'
-  | 'speaking'
-  | 'error'
+  'idle' | 'connecting' | 'listening' | 'thinking' | 'speaking' | 'error'
 
 type TauriInvoke = <T>(cmd: string, args?: Record<string, unknown>) => Promise<T>
 
@@ -64,6 +59,24 @@ export async function onDesktopHudVoiceQuickMatch(handler: () => void): Promise<
   try {
     const { listen } = await import('@tauri-apps/api/event')
     return await listen('desktop-hud-voice-quick-match', () => handler())
+  } catch {
+    return () => undefined
+  }
+}
+
+/**
+ * 订阅 HUD 本地文字框发来的文字回合(仅桌面壳有事件;普通浏览器静默返回空清理函数)。
+ * 文字只在实时语音会话活跃时由 HUD 投递,主窗口按同一 VoiceStream 文字回合发送。
+ */
+export async function onDesktopHudVoiceText(handler: (text: string) => void): Promise<() => void> {
+  if (!isTauriRuntime()) return () => undefined
+  try {
+    const { listen } = await import('@tauri-apps/api/event')
+    return await listen<{ text?: string }>('desktop-hud-voice-text', (event) => {
+      const value = event.payload?.text
+      const trimmed = typeof value === 'string' ? value.trim() : ''
+      if (trimmed) handler(trimmed)
+    })
   } catch {
     return () => undefined
   }

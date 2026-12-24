@@ -268,6 +268,9 @@
     .hud[data-command="open"] .command-bar { display: flex; }
     .hud[data-command="open"] .status-copy,
     .hud[data-command="open"] .wave { display: none; }
+    .hud[data-command="open"] .btn-timeline,
+    .hud[data-command="open"] .btn-stats,
+    .hud[data-command="open"] .btn-settings { display: none; }
     .command-prompt {
       flex: 0 0 auto;
       font-size: 11px;
@@ -311,6 +314,23 @@
     }
     .command-draft:hover { filter: brightness(1.05); }
     .command-draft:active { transform: scale(0.95); }
+    .command-voice {
+      flex: 0 0 auto;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(62, 224, 161, 0.46);
+      font-size: 11px;
+      font-weight: 650;
+      white-space: nowrap;
+      color: #e8fff7;
+      background: rgba(62, 224, 161, 0.2);
+      transition: transform 120ms ease, background 120ms ease;
+    }
+    .command-voice:hover { background: rgba(62, 224, 161, 0.3); }
+    .command-voice:active { transform: scale(0.95); }
+    .command-voice:disabled { opacity: 0.42; }
+    .command-voice[hidden] { display: none; }
   </style>
 </head>
 <body>
@@ -329,7 +349,8 @@
     </div>
     <div class="command-bar" id="command-bar">
       <span class="command-prompt" aria-hidden="true">口令</span>
-      <input class="command-input" id="command-input" type="text" maxlength="48" autocomplete="off" spellcheck="false" placeholder="打开记事本，然后输入 你好" aria-label="输入本地快捷口令" />
+      <input class="command-input" id="command-input" type="text" maxlength="4000" autocomplete="off" spellcheck="false" placeholder="打开记事本，然后输入 你好" aria-label="输入本地快捷口令或对语音助手说的话" />
+      <button class="command-voice" id="command-voice" type="button" aria-label="发给语音助手" title="把这句话发给正在进行的语音会话，和说话共用上下文（Shift+Enter）" hidden>发给语音</button>
       <button class="command-draft" id="command-draft" type="button" aria-label="放进对话框草稿" title="把这里的话或刚才的语音转写放进对话框草稿（Ctrl+Enter）">转草稿</button>
     </div>
     <div class="wave" id="wave" aria-hidden="true"></div>

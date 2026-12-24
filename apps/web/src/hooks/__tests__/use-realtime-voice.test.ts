@@ -23,8 +23,9 @@ import {
   REALTIME_VOICE_FRAME_BYTES,
 } from '@/hooks/use-realtime-voice'
 
-const { quickHandlerRef } = vi.hoisted(() => ({
+const { quickHandlerRef, voiceTextHandlerRef } = vi.hoisted(() => ({
   quickHandlerRef: { current: null as null | (() => void) },
+  voiceTextHandlerRef: { current: null as null | ((text: string) => void) },
 }))
 
 vi.mock('@/lib/desktop-hud-voice', () => ({
@@ -39,6 +40,12 @@ vi.mock('@/lib/desktop-hud-voice', () => ({
     quickHandlerRef.current = handler
     return () => {
       if (quickHandlerRef.current === handler) quickHandlerRef.current = null
+    }
+  }),
+  onDesktopHudVoiceText: vi.fn(async (handler: (text: string) => void) => {
+    voiceTextHandlerRef.current = handler
+    return () => {
+      if (voiceTextHandlerRef.current === handler) voiceTextHandlerRef.current = null
     }
   }),
   onDesktopHudToggleMute: vi.fn(async () => () => undefined),
@@ -132,11 +139,16 @@ describe('useRealtimeVoice', () => {
   beforeEach(() => {
     FakeSocket.instances = []
     quickHandlerRef.current = null
+    voiceTextHandlerRef.current = null
     vi.stubGlobal('WebSocket', FakeSocket as unknown as typeof WebSocket)
     // 本机没有录音设备:让 getUserMedia 直接失败,走"仅自测"分支,不阻断协议腿
     Object.defineProperty(globalThis.navigator, 'mediaDevices', {
       configurable: true,
-      value: { getUserMedia: vi.fn().mockRejectedValue(Object.assign(new Error('no device'), { name: 'NotFoundError' })) },
+      value: {
+        getUserMedia: vi
+          .fn()
+          .mockRejectedValue(Object.assign(new Error('no device'), { name: 'NotFoundError' })),
+      },
     })
   })
 
@@ -159,7 +171,15 @@ describe('useRealtimeVoice', () => {
     expect(first.customInstructions).toBe('回答尽量简短')
     expect(result.current.state).toBe('listening')
 
-    act(() => sock.emit({ type: 'ready', sessionId: 'vsl_test', sampleRate: 16000, frameMs: 100, frameBytes: 3200 }))
+    act(() =>
+      sock.emit({
+        type: 'ready',
+        sessionId: 'vsl_test',
+        sampleRate: 16000,
+        frameMs: 100,
+        frameBytes: 3200,
+      }),
+    )
     expect(result.current.state).toBe('listening')
   })
 
@@ -188,7 +208,14 @@ describe('useRealtimeVoice', () => {
       sock.emit({ type: 'final', text: '你有两个会。', engineMs: 880 })
       sock.emit({
         type: 'turn_end',
-        metrics: { sttMs: 420, engineMs: 880, firstAudioMs: 1120, totalMs: 2400, segments: 2, frames: 14 },
+        metrics: {
+          sttMs: 420,
+          engineMs: 880,
+          firstAudioMs: 1120,
+          totalMs: 2400,
+          segments: 2,
+          frames: 14,
+        },
       })
     })
     expect(result.current.transcript).toContain('日程')
@@ -229,6 +256,25 @@ describe('useRealtimeVoice', () => {
     const sent = sock.sent.map((s) => (typeof s === 'string' ? s : '')).filter(Boolean)
     expect(sent.some((s) => s.includes('"interrupt"'))).toBe(true)
     expect(result.current.state).toBe('listening')
+  })
+
+  it('HUD 本地文字框发来的文字走同一 VoiceStream 文字回合', async () => {
+    const { result } = renderHook(() => useRealtimeVoice())
+    await act(async () => {
+      await result.current.start()
+    })
+    await waitFor(() => expect(voiceTextHandlerRef.current).toBeTypeOf('function'))
+    const sock = FakeSocket.instances[0]!
+    act(() => sock.emit({ type: 'stt', text: '上一句话', sttMs: 180 }))
+    act(() => {
+      voiceTextHandlerRef.current?.('把三条要点整理成待办')
+    })
+    const sent = sock.sent.map((s) => (typeof s === 'string' ? s : '')).filter(Boolean)
+    expect(
+      sent.some((s) => s.includes('"type":"text"') && s.includes('把三条要点整理成待办')),
+    ).toBe(true)
+    expect(result.current.transcript).toBe('把三条要点整理成待办')
+    expect(result.current.state).toBe('thinking')
   })
 
   it('stop 会发 close 并回到待命', async () => {

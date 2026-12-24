@@ -14,6 +14,7 @@
   'use strict';
 
   var VOICE_ACTIVE = { connecting: true, listening: true, thinking: true, speaking: true, error: true };
+  var VOICE_TEXT_READY = { listening: true, thinking: true, speaking: true };
   var MODE_LABELS = {
     standard: '标准',
     step_confirm: '逐步确认',
@@ -42,6 +43,7 @@
   var btnCommand = document.getElementById('btn-command');
   var btnMute = document.getElementById('btn-mute');
   var commandInput = document.getElementById('command-input');
+  var btnCommandVoice = document.getElementById('command-voice');
   var btnCommandDraft = document.getElementById('command-draft');
 
   var bars = BAR_WEIGHTS.map(function (weight) {
@@ -58,6 +60,7 @@
   var rafTick = 0;
   var previewCommand = /(?:\?|&)preview=command(?:&|$)/.test(window.location.search);
   var previewDraft = /(?:\?|&)preview=draft(?:&|$)/.test(window.location.search);
+  var previewVoiceText = /(?:\?|&)preview=voice-text(?:&|$)/.test(window.location.search);
   var previewAsk = /(?:\?|&)preview=ask(?:&|$)/.test(window.location.search);
   var previewPrivacy = /(?:\?|&)preview=privacy(?:&|$)/.test(window.location.search);
   var previewRollback = /(?:\?|&)preview=rollback(?:&|$)/.test(window.location.search);
@@ -69,7 +72,7 @@
   var previewLaunch = /(?:\?|&)preview=launch(?:&|$)/.test(window.location.search);
   var previewActivate = /(?:\?|&)preview=activate(?:&|$)/.test(window.location.search);
   var previewModeChip = /(?:\?|&)preview=mode(?:&|$)/.test(window.location.search);
-  var previewMode = previewCommand || previewDraft || previewAsk || previewPrivacy || previewPrivacyAction || previewRollback || previewLoop || previewMismatch || previewWait || previewWaitControl || previewLaunch || previewActivate || previewModeChip || /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
+  var previewMode = previewCommand || previewDraft || previewVoiceText || previewAsk || previewPrivacy || previewPrivacyAction || previewRollback || previewLoop || previewMismatch || previewWait || previewWaitControl || previewLaunch || previewActivate || previewModeChip || /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
   var commandBusy = false;
   var lastVoiceCommandSeq = 0;
   var voiceQuickBusy = false;
@@ -217,6 +220,7 @@
       : '';
     var text = copyFor(snap, phase);
     var voiceActive = !!VOICE_ACTIVE[snap.voiceState || 'idle'];
+    var canVoiceText = !!VOICE_TEXT_READY[snap.voiceState || 'idle'];
     if (snap.muted && voiceActive) {
       if (phase === 'speaking') text = { label: text.label, sub: '已静音 · ' + text.sub };
       else text = { label: '已静音', sub: '麦克风已关闭，点麦克风按钮恢复' };
@@ -234,6 +238,8 @@
     btnMute.setAttribute('aria-pressed', snap.muted ? 'true' : 'false');
     btnMute.title = snap.muted ? '已静音，点击取消静音' : '静音麦克风';
     btnMute.setAttribute('aria-label', btnMute.title);
+    btnCommandVoice.hidden = !voiceActive;
+    btnCommandVoice.disabled = !canVoiceText;
 
     if (computer.enabled && MODE_LABELS[computer.mode]) {
       modeChip.hidden = false;
@@ -380,6 +386,43 @@
     );
   }
 
+  /**
+   * 实时语音会话活跃时,把本地文字框里的话交给主窗口 VoiceStream 文字回合(与说话共用上下文)。
+   * 复用既有 desktop_hud_action 窄桥的 voice-text: 前缀,不新增 Tauri 命令。
+   */
+  function sendVoiceText() {
+    if (commandBusy) return;
+    var text = (commandInput.value || '').trim();
+    if (!text) {
+      commandInput.placeholder = '先输入要对语音助手说的话';
+      commandInput.focus();
+      return;
+    }
+    if (previewMode) {
+      commandInput.value = '';
+      commandInput.placeholder = '已发给语音助手（预览）';
+      setCommandOpen(true);
+      return;
+    }
+    commandBusy = true;
+    bridgeInvoke('desktop_hud_action', { action: 'voice-text:' + text }).then(
+      function (snap) {
+        commandBusy = false;
+        if (snap) applySnapshot(snap);
+        commandInput.value = '';
+        commandInput.placeholder = '已发给语音助手，等它回应';
+        setCommandOpen(false);
+        refresh();
+      },
+      function (error) {
+        commandBusy = false;
+        commandInput.placeholder = '没发出去：先在语音会话里说一句或打字连接';
+        commandInput.focus();
+        console.warn('[desktop-hud] voice text failed', error);
+      }
+    );
+  }
+
   function submitCommand() {
     var text = (commandInput.value || '').trim();
     if (!text || commandBusy) return;
@@ -464,10 +507,12 @@
     if (open && previewDraft) commandInput.placeholder = '也可以直接输入文字再点转草稿';
   });
   btnCommandDraft.addEventListener('click', transferDraftToDialog);
+  btnCommandVoice.addEventListener('click', sendVoiceText);
   commandInput.addEventListener('keydown', function (event) {
     if (event.key === 'Enter') {
       event.preventDefault();
-      if (event.ctrlKey || event.metaKey) transferDraftToDialog();
+      if (event.shiftKey && !btnCommandVoice.hidden && !btnCommandVoice.disabled) sendVoiceText();
+      else if (event.ctrlKey || event.metaKey) transferDraftToDialog();
       else submitCommand();
     } else if (event.key === 'Escape') {
       event.preventDefault();
@@ -665,6 +710,24 @@
           focusWindow: '1Password'
         }
       });
+      return;
+    }
+    if (previewVoiceText) {
+      applySnapshot({
+        voiceState: 'listening',
+        volume: 0.36,
+        caption: '正在听你说',
+        computer: {
+          enabled: true,
+          mode: 'standard',
+          active: false,
+          stopped: false,
+          userTaken: false
+        }
+      });
+      setCommandOpen(true);
+      commandInput.value = '把三条要点整理成待办';
+      commandInput.placeholder = '直接打字，点「发给语音」说给助手听';
       return;
     }
     if (previewDraft) {

@@ -35,6 +35,7 @@ import {
   getDesktopSkydiveSettings,
   onDesktopHudToggleMute,
   onDesktopHudVoiceQuickMatch,
+  onDesktopHudVoiceText,
   syncDesktopHudVoice,
 } from '@/lib/desktop-hud-voice'
 import { useAuthStore } from '@/stores/auth'
@@ -168,6 +169,7 @@ export function useRealtimeVoice(
   const volumeTimerRef = React.useRef<number | null>(null)
   const voiceQuickUnlistenRef = React.useRef<(() => void) | null>(null)
   const voiceMuteUnlistenRef = React.useRef<(() => void) | null>(null)
+  const voiceTextUnlistenRef = React.useRef<(() => void) | null>(null)
   const mutedRef = React.useRef(false)
   const applyMuted = React.useCallback((next: boolean) => {
     mutedRef.current = next
@@ -335,6 +337,26 @@ export function useRealtimeVoice(
     [options, stopAllAudio],
   )
 
+  const sendText = React.useCallback(
+    (text: string): boolean => {
+      const trimmed = text.trim()
+      const client = clientRef.current
+      if (!trimmed || !client || client.getStatus() !== 'open') return false
+      // 说/播到一半改打字:先本地闭嘴并清队,再交给服务端取消上一轮、开新文字回合
+      stopAllAudio()
+      speakingRef.current = false
+      setSpeakingText('')
+      setErrorText('')
+      setReply('')
+      setTranscript(trimmed)
+      const sent = client.sendTextTurn(trimmed)
+      if (!sent) return false
+      setState('thinking')
+      return true
+    },
+    [stopAllAudio],
+  )
+
   const start = React.useCallback(async () => {
     if (clientRef.current) return
     setErrorText('')
@@ -389,6 +411,18 @@ export function useRealtimeVoice(
       }
       voiceMuteUnlistenRef.current?.()
       voiceMuteUnlistenRef.current = unlisten
+    })
+    // HUD 本地文字框发来的话复用同一条 VoiceStream 文字回合,与说话共用上下文。
+    void onDesktopHudVoiceText((text) => {
+      if (stoppedRef.current || clientRef.current !== client) return
+      sendText(text)
+    }).then((unlisten) => {
+      if (stoppedRef.current || clientRef.current !== client) {
+        unlisten()
+        return
+      }
+      voiceTextUnlistenRef.current?.()
+      voiceTextUnlistenRef.current = unlisten
     })
     client.onAudio((chunk) => {
       const ctx = ensurePlayCtx()
@@ -501,7 +535,7 @@ export function useRealtimeVoice(
       // 连接还在,允许走 feedAudioBlob 自测
       setState('listening')
     }
-  }, [applyMuted, enqueueSamples, ensureCaptureCtx, ensurePlayCtx, handleEvent, playNext])
+  }, [applyMuted, enqueueSamples, ensureCaptureCtx, ensurePlayCtx, handleEvent, playNext, sendText])
 
   const stop = React.useCallback(() => {
     stoppedRef.current = true
@@ -509,6 +543,8 @@ export function useRealtimeVoice(
     voiceQuickUnlistenRef.current = null
     voiceMuteUnlistenRef.current?.()
     voiceMuteUnlistenRef.current = null
+    voiceTextUnlistenRef.current?.()
+    voiceTextUnlistenRef.current = null
     applyMuted(false)
     clientRef.current?.close()
     clientRef.current = null
@@ -545,26 +581,6 @@ export function useRealtimeVoice(
   const commit = React.useCallback(() => {
     clientRef.current?.commit()
   }, [])
-
-  const sendText = React.useCallback(
-    (text: string): boolean => {
-      const trimmed = text.trim()
-      const client = clientRef.current
-      if (!trimmed || !client || client.getStatus() !== 'open') return false
-      // 说/播到一半改打字:先本地闭嘴并清队,再交给服务端取消上一轮、开新文字回合
-      stopAllAudio()
-      speakingRef.current = false
-      setSpeakingText('')
-      setErrorText('')
-      setReply('')
-      setTranscript(trimmed)
-      const sent = client.sendTextTurn(trimmed)
-      if (!sent) return false
-      setState('thinking')
-      return true
-    },
-    [stopAllAudio],
-  )
 
   const feedAudioBlob = React.useCallback(
     async (blob: Blob) => {
@@ -604,6 +620,8 @@ export function useRealtimeVoice(
       voiceQuickUnlistenRef.current = null
       voiceMuteUnlistenRef.current?.()
       voiceMuteUnlistenRef.current = null
+      voiceTextUnlistenRef.current?.()
+      voiceTextUnlistenRef.current = null
       void closeDesktopHudVoice()
       clientRef.current?.close()
       streamRef.current?.getTracks().forEach((t) => t.stop())

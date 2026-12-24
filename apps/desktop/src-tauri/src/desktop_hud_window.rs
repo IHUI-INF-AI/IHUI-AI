@@ -760,6 +760,20 @@ pub(crate) fn normalize_hud_ask(text: &str) -> Result<String, String> {
     Ok(trimmed.to_string())
 }
 
+const MAX_HUD_VOICE_TEXT_CHARS: usize = 4000;
+
+/// 语音会话内的文字回合与说话共用上下文;上限与 ai-service `_MAX_TEXT_TURN_CHARS` 对齐。
+pub(crate) fn normalize_hud_voice_text(text: &str) -> Result<String, String> {
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        return Err("要发给语音助手的内容不能为空".to_string());
+    }
+    if trimmed.chars().count() > MAX_HUD_VOICE_TEXT_CHARS {
+        return Err(format!("要发给语音助手的内容不能超过 {MAX_HUD_VOICE_TEXT_CHARS} 字"));
+    }
+    Ok(trimmed.to_string())
+}
+
 /// HUD 本地口令未命中时,把原话投递给主窗口对话输入框(仍需用户自行确认发送)。
 #[tauri::command]
 pub fn desktop_hud_ask(app: AppHandle, text: String) -> Result<Value, String> {
@@ -806,6 +820,7 @@ pub fn desktop_hud_status() -> Value {
 /// HUD/设置/标注窗口动作:stop(急停)/ resume(恢复)/ hide(收起不退出语音)/ show(重新显示)/
 /// timeline(打开已有 AI 操作记录)/ stats(打开桌面操作统计)/ settings(打开桌面操控设置)/
 /// speed(:值) / pointer(:值) / corner(:值) / shortcut(:值) / instructions(:文本) / mode(:值) /
+/// voice-text(:文本,仅语音会话活跃时投给主窗口文字回合)/
 /// annotation-remove(:id)(点标注右上角小 × 单独删除一条常驻标注)。
 #[tauri::command]
 pub fn desktop_hud_action(app: AppHandle, action: String) -> Result<Value, String> {
@@ -906,6 +921,29 @@ pub fn desktop_hud_action(app: AppHandle, action: String) -> Result<Value, Strin
                 .get("instructions:".len()..)
                 .unwrap_or("");
             crate::desktop_skydive_settings::set_custom_instructions(text)?;
+        }
+        other if other.starts_with("voice-text:") => {
+            // 语音会话活跃时把 HUD 本地文字框的话投给主窗口 VoiceStream 文字回合;
+            // 与说话共用同一上下文,不自动切焦点、不重复实现语音协议。
+            let text = raw.get("voice-text:".len()..).unwrap_or("");
+            let text = normalize_hud_voice_text(text)?;
+            let voice_state = HUD_STATE
+                .lock()
+                .map_err(|_| "HUD 状态锁异常".to_string())?
+                .voice_state
+                .clone();
+            match voice_state.as_str() {
+                "idle" => return Err("语音会话未开始".to_string()),
+                "connecting" => return Err("语音还在连接，稍后再发".to_string()),
+                "error" => return Err("语音出了点问题，先重试连接".to_string()),
+                _ => {}
+            }
+            let Some(main) = app.get_webview_window("main") else {
+                return Err("主窗口不可用".to_string());
+            };
+            main.emit("desktop-hud-voice-text", json!({ "text": text }))
+                .map_err(|err| format!("没送到主窗口: {err}"))?;
+            return Ok(current_snapshot());
         }
         other if other.starts_with("mode:") => {
             let target = other.strip_prefix("mode:").unwrap_or("").trim();
@@ -1030,6 +1068,17 @@ mod tests {
         assert_eq!(normalize_hud_ask("  帮我把页面摘要整理一下 \n"), Ok("帮我把页面摘要整理一下".to_string()));
         assert!(normalize_hud_ask("  ").is_err());
         assert!(normalize_hud_ask(&"字".repeat(2001)).is_err());
+    }
+
+    #[test]
+    fn normalizes_hud_voice_text_and_rejects_empty_or_overlong() {
+        assert_eq!(
+            normalize_hud_voice_text("  把三条要点整理成待办 \n"),
+            Ok("把三条要点整理成待办".to_string())
+        );
+        assert!(normalize_hud_voice_text("  ").is_err());
+        assert!(normalize_hud_voice_text(&"字".repeat(4000)).is_ok());
+        assert!(normalize_hud_voice_text(&"字".repeat(4001)).is_err());
     }
 
     #[test]
