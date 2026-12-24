@@ -11618,6 +11618,21 @@
       "retry": "重试",
       "noData": "暂无漏斗数据",
       "churn": "↓ 流失 {rate}%"
+    },
+    "themeColorsPage": {
+      "loadFailed": "加载失败",
+      "deleteConfirm": "确定删除此颜色方案?",
+      "pageTitle": "颜色方案",
+      "subtitle": "管理可复用的颜色方案",
+      "newScheme": "新建颜色方案",
+      "edit": "编辑",
+      "delete": "删除",
+      "schemeName": "方案名称",
+      "namePlaceholder": "例如:海洋风",
+      "palette": "色板",
+      "add": "添加",
+      "cancel": "取消",
+      "save": "保存"
     }
   },
   "connectors": {

@@ -11648,6 +11648,21 @@
       "retry": "다시 시도",
       "noData": "퍼널 데이터 없음",
       "churn": "↓ 이탈 {rate}%"
+    },
+    "themeColorsPage": {
+      "loadFailed": "불러오기 실패",
+      "deleteConfirm": "이 색상 구성을 삭제하시겠습니까?",
+      "pageTitle": "색상 구성",
+      "subtitle": "재사용 가능한 색상 구성 관리",
+      "newScheme": "새 색상 구성",
+      "edit": "편집",
+      "delete": "삭제",
+      "schemeName": "구성 이름",
+      "namePlaceholder": "예: 오션",
+      "palette": "색상 팔레트",
+      "add": "추가",
+      "cancel": "취소",
+      "save": "저장"
     }
   },
   "connectors": {

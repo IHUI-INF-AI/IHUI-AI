@@ -11648,6 +11648,21 @@
       "retry": "再試行",
       "noData": "ファネルデータなし",
       "churn": "↓ 離脱 {rate}%"
+    },
+    "themeColorsPage": {
+      "loadFailed": "読み込みに失敗しました",
+      "deleteConfirm": "このカラースキームを削除しますか?",
+      "pageTitle": "カラースキーム",
+      "subtitle": "再利用可能なカラースキームを管理",
+      "newScheme": "カラースキームを作成",
+      "edit": "編集",
+      "delete": "削除",
+      "schemeName": "スキーム名",
+      "namePlaceholder": "例: オーシャン",
+      "palette": "パレット",
+      "add": "追加",
+      "cancel": "キャンセル",
+      "save": "保存"
     }
   },
   "connectors": {
