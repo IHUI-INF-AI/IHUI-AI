@@ -19990,7 +19990,10 @@
     "pathOutOfBounds": "路径越界",
     "timelineNoCommitMessage": "暂无提交信息",
     "timelineLoadFailed": "Git 历史加载失败",
-    "statusCheckPassed": "检查通过"
+    "statusCheckPassed": "检查通过",
+    "fileNameEmpty": "文件名不能为空",
+    "fileNameDoubleDot": "文件名不能包含 ..",
+    "fileNameInvalidChars": "文件名包含非法字符"
   },
   "imageGenPage": {
     "download": "下载",

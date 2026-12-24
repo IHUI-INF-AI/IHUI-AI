@@ -19965,7 +19965,10 @@
     "pathOutOfBounds": "Path is out of bounds",
     "timelineNoCommitMessage": "No commit message",
     "timelineLoadFailed": "Failed to load Git history",
-    "statusCheckPassed": "Checks passed"
+    "statusCheckPassed": "Checks passed",
+    "fileNameEmpty": "File name cannot be empty",
+    "fileNameDoubleDot": "File name cannot contain ..",
+    "fileNameInvalidChars": "File name contains invalid characters"
   },
   "imageGenPage": {
     "download": "Download",

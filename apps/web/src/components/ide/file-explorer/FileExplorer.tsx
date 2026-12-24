@@ -134,7 +134,7 @@ export function FileExplorer() {
     // 2026-08-02 修复: Bug 2 — 校验文件名,拒绝 shell 元字符
     const err = validateFileName(name)
     if (err) {
-      toast.error(err)
+      toast.error(t(err))
       return
     }
     const fullPath = `${workspacePath}/${name}`
@@ -170,7 +170,7 @@ export function FileExplorer() {
     // 2026-08-02 修复: Bug 2 — 校验新文件名,拒绝 shell 元字符
     const err = validateFileName(newName)
     if (err) {
-      toast.error(err)
+      toast.error(t(err))
       return
     }
     const newPath = getRenamedPath(renamingNode.path, newName)
