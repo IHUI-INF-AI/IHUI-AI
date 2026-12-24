@@ -1540,16 +1540,76 @@ export interface OfficeCollabOpData {
   at: string
 }
 
+export const OFFICE_COLLAB_SCOPES = ['xlsx', 'docx', 'pptx'] as const
+export type OfficeCollabScope = (typeof OFFICE_COLLAB_SCOPES)[number]
+export const OFFICE_COLLAB_STATE_MAX_BYTES = 4_000_000
+
+/**
+ * 办公文档状态补丁(2026-12-25 扩展):覆盖表格样式/结构/图表、Word 正文与编辑态、PPT 整套编辑态。
+ *
+ * 语义:
+ *  - `fields` 为顶层字段补丁,同一 scope 下按键覆盖合并;客户端只发发生变化的顶层字段;
+ *  - 载荷同样禁止携带 userId / user_id,身份只由广播令牌钉死。
+ */
+export interface OfficeCollabStateData {
+  fileId: string
+  kind: 'state'
+  scope: OfficeCollabScope
+  peerId: string
+  fields: Record<string, unknown>
+  seq: number
+  at: string
+}
+
 export interface OfficeCollabEvent {
   event: 'office:collab'
-  data: OfficeCollabOpData
+  data: OfficeCollabOpData | OfficeCollabStateData
 }
 
 const OFFICE_COLLAB_REF_RE = /^[A-Z]{1,3}[1-9][0-9]{0,6}$/
 
-function isOfficeCollabData(v: unknown): v is OfficeCollabOpData {
+export function isOfficeCollabScope(v: unknown): v is OfficeCollabScope {
+  return typeof v === 'string' && (OFFICE_COLLAB_SCOPES as readonly string[]).includes(v)
+}
+
+function hasForbiddenIdentityKey(value: unknown, depth = 0): boolean {
+  if (depth > 14) return true
+  if (Array.isArray(value)) {
+    return value.some((item) => hasForbiddenIdentityKey(item, depth + 1))
+  }
+  if (typeof value !== 'object' || value === null) return false
+  for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+    if (key === 'userId' || key === 'user_id') return true
+    if (hasForbiddenIdentityKey(child, depth + 1)) return true
+  }
+  return false
+}
+
+export function isOfficeCollabStateData(v: unknown): v is OfficeCollabStateData {
   if (typeof v !== 'object' || v === null) return false
   const d = v as Record<string, unknown>
+  if (d.kind !== 'state') return false
+  if (typeof d.fileId !== 'string' || d.fileId.length === 0) return false
+  if (typeof d.peerId !== 'string' || d.peerId.length === 0) return false
+  if (!isOfficeCollabScope(d.scope)) return false
+  if (typeof d.fields !== 'object' || d.fields === null || Array.isArray(d.fields)) return false
+  if (typeof d.seq !== 'number' || !Number.isInteger(d.seq) || d.seq < 0) return false
+  if (typeof d.at !== 'string' || Number.isNaN(Date.parse(d.at))) return false
+  if ('userId' in d || 'user_id' in d) return false
+  if (hasForbiddenIdentityKey(d.fields)) return false
+  try {
+    const serialized = JSON.stringify(d.fields)
+    if (!serialized || serialized.length > OFFICE_COLLAB_STATE_MAX_BYTES) return false
+  } catch {
+    return false
+  }
+  return true
+}
+
+function isOfficeCollabData(v: unknown): v is OfficeCollabOpData | OfficeCollabStateData {
+  if (typeof v !== 'object' || v === null) return false
+  const d = v as Record<string, unknown>
+  if (d.kind === 'state') return isOfficeCollabStateData(v)
   if (d.kind !== 'op') return false
   if (typeof d.fileId !== 'string' || d.fileId.length === 0) return false
   if (typeof d.peerId !== 'string' || d.peerId.length === 0) return false
@@ -1602,6 +1662,57 @@ export function officeCollabEvent(input: {
       sheetName: input.sheetName,
       ref: input.ref,
       raw: input.raw,
+      seq: input.seq,
+      at,
+    },
+  }
+}
+
+/** 生产侧构造 `office:collab` 状态补丁帧的唯一出口。 */
+export function officeCollabStateEvent(input: {
+  fileId: string
+  scope: OfficeCollabScope
+  peerId: string
+  fields: Record<string, unknown>
+  seq: number
+  at?: Date | string
+}): OfficeCollabEvent {
+  if (!input.fileId) throw new Error('officeCollabStateEvent: fileId 不得为空')
+  if (!input.peerId) throw new Error('officeCollabStateEvent: peerId 不得为空')
+  if (!isOfficeCollabScope(input.scope)) throw new Error('officeCollabStateEvent: scope 不合法')
+  if (
+    typeof input.fields !== 'object' ||
+    input.fields === null ||
+    Array.isArray(input.fields) ||
+    Object.keys(input.fields).length === 0
+  ) {
+    throw new Error('officeCollabStateEvent: fields 必须是非空对象')
+  }
+  if (hasForbiddenIdentityKey(input.fields)) {
+    throw new Error('officeCollabStateEvent: 字段补丁不得携带用户身份键')
+  }
+  if (!Number.isInteger(input.seq) || input.seq < 0) {
+    throw new Error('officeCollabStateEvent: seq 必须是非负整数')
+  }
+  const serialized = JSON.stringify(input.fields)
+  if (serialized.length > OFFICE_COLLAB_STATE_MAX_BYTES) {
+    throw new Error(`officeCollabStateEvent: 状态补丁超过 ${OFFICE_COLLAB_STATE_MAX_BYTES} 字节`)
+  }
+  const at =
+    input.at === undefined
+      ? new Date().toISOString()
+      : typeof input.at === 'string'
+        ? input.at
+        : input.at.toISOString()
+  if (Number.isNaN(Date.parse(at))) throw new Error(`officeCollabStateEvent: at 不是时间:${at}`)
+  return {
+    event: 'office:collab',
+    data: {
+      fileId: input.fileId,
+      kind: 'state',
+      scope: input.scope,
+      peerId: input.peerId,
+      fields: input.fields,
       seq: input.seq,
       at,
     },

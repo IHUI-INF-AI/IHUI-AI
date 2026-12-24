@@ -22,7 +22,11 @@ import {
   useRealtimeVoice,
   REALTIME_VOICE_FRAME_BYTES,
 } from '@/hooks/use-realtime-voice'
-import { getDesktopSkydiveSettings, syncDesktopHudVoice } from '@/lib/desktop-hud-voice'
+import {
+  captureDesktopWatchFrame,
+  getDesktopSkydiveSettings,
+  syncDesktopHudVoice,
+} from '@/lib/desktop-hud-voice'
 
 const { quickHandlerRef, voiceTextHandlerRef } = vi.hoisted(() => ({
   quickHandlerRef: { current: null as null | (() => void) },
@@ -51,6 +55,7 @@ vi.mock('@/lib/desktop-hud-voice', () => ({
     }
   }),
   onDesktopHudToggleMute: vi.fn(async () => () => undefined),
+  captureDesktopWatchFrame: vi.fn(async () => null),
 }))
 
 vi.mock('@/lib/api', () => ({
@@ -342,6 +347,40 @@ describe('useRealtimeVoice', () => {
         { enabled: false, focusWindow: '' },
       ),
     )
+  })
+
+  it('连续看屏开启后自动把桌面变化帧经 VoiceStream 上送', async () => {
+    vi.mocked(captureDesktopWatchFrame).mockResolvedValueOnce({
+      changed: true,
+      image: 'data:image/png;base64,AAAA',
+      displayIndex: 1,
+      changedRatio: 0.42,
+    })
+    const { result } = renderHook(() => useRealtimeVoice())
+    await act(async () => {
+      await result.current.start()
+    })
+    const sock = FakeSocket.instances[0]!
+    act(() => {
+      sock.emit({
+        type: 'ready',
+        sessionId: 'vsl_watch_frame',
+        sampleRate: 16000,
+        frameMs: 100,
+        frameBytes: 3200,
+      })
+      sock.emit({ type: 'screen_watch', enabled: true, focusWindow: '记事本' })
+    })
+    await waitFor(() => {
+      const frames = sock.sent
+        .map((s) => (typeof s === 'string' ? s : ''))
+        .filter((s) => s.includes('"type":"screen_frame"'))
+      expect(frames.length).toBeGreaterThanOrEqual(1)
+      const payload = JSON.parse(frames[0]!) as Record<string, unknown>
+      expect(payload.image).toBe('data:image/png;base64,AAAA')
+      expect(payload.displayIndex).toBe(1)
+      expect(payload.changedRatio).toBe(0.42)
+    })
   })
 
   it('stop 会发 close 并回到待命', async () => {

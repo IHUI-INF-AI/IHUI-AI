@@ -126,8 +126,59 @@ import { computeAutoSumFormula } from '@/lib/spreadsheet-autosum'
 import { cn } from '@/lib/utils'
 import { xlsxColumnRef } from './office-preview-helpers'
 import { useOfficeCollab, type OfficeCollabRemoteCell } from '@/hooks/use-office-collab'
+import { OfficeCollabPresence } from './office-collab-presence'
 import { SpreadsheetPrintDialog } from './spreadsheet-print-dialog'
 import { XlsxChartPreview } from './xlsx-chart-view'
+
+const XLSX_COLLAB_MAX_CELL_DIFFS = 200
+
+/** 工作表除单元格内容外的全部元数据(名称/样式/合并/行列尺寸/冻结/筛选/校验等)指纹。 */
+function sheetStructureFingerprint(sheet: SpreadsheetSheetModel): string {
+  const { rows: _rows, raws: _raws, ...rest } = sheet
+  return JSON.stringify(rest)
+}
+
+interface XlsxCollabCellDiff {
+  sheetName: string
+  ref: string
+  raw: string
+}
+
+/** 比较前后工作簿:结构/样式有变返回 null,仅单元格变化返回逐格差异(超上限也用状态同步兜底)。 */
+function collectXlsxCellDiffs(
+  previousSheets: readonly SpreadsheetSheetModel[],
+  nextSheets: readonly SpreadsheetSheetModel[],
+): XlsxCollabCellDiff[] | null {
+  if (previousSheets.length !== nextSheets.length) return null
+  for (let i = 0; i < previousSheets.length; i += 1) {
+    if (
+      sheetStructureFingerprint(previousSheets[i]!) !== sheetStructureFingerprint(nextSheets[i]!)
+    ) {
+      return null
+    }
+  }
+  const previousById = new Map(previousSheets.map((sheet) => [sheet.id, sheet]))
+  const diffs: XlsxCollabCellDiff[] = []
+  for (const sheet of nextSheets) {
+    const previous = previousById.get(sheet.id)
+    if (!previous) return null
+    const rowCount = Math.max(previous.raws.length, sheet.raws.length)
+    for (let r = 0; r < rowCount; r += 1) {
+      const prevRow = previous.raws[r] ?? []
+      const nextRow = sheet.raws[r] ?? []
+      const colCount = Math.max(prevRow.length, nextRow.length)
+      for (let c = 0; c < colCount; c += 1) {
+        const before = prevRow[c] ?? ''
+        const after = nextRow[c] ?? ''
+        if (before !== after) {
+          diffs.push({ sheetName: sheet.name, ref: cellRefAt(sheet, r, c), raw: after })
+          if (diffs.length > XLSX_COLLAB_MAX_CELL_DIFFS) return diffs
+        }
+      }
+    }
+  }
+  return diffs
+}
 
 interface XlsxEditPanelProps {
   readonly file: Blob
@@ -909,6 +960,10 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
   const collabSendRef = React.useRef<
     ((sheetName: string, ref: string, raw: string) => void) | null
   >(null)
+  const collabSendStateRef = React.useRef<
+    ((scope: 'xlsx', fields: Record<string, unknown>) => void) | null
+  >(null)
+  const collabChartBaselineRef = React.useRef<string | null>(null)
   const findCursorRef = React.useRef<CellPoint | null>(null)
   const scrollRef = React.useRef<HTMLDivElement | null>(null)
 
@@ -968,7 +1023,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
   const mutate = React.useCallback(
     (
       updater: (current: WorkbookState) => WorkbookState,
-      options?: { readonly record?: boolean },
+      options?: { readonly record?: boolean; readonly remote?: boolean },
     ) => {
       const current = stateRef.current
       const next = updater(current)
@@ -985,6 +1040,20 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
       const nextState = needsRecalc
         ? { ...next, sheets: recalculateSpreadsheetWorkbook(next.sheets) }
         : next
+      if (
+        options?.remote !== true &&
+        nextState.sheets !== current.sheets &&
+        (collabSendRef.current || collabSendStateRef.current)
+      ) {
+        const cellDiffs = collectXlsxCellDiffs(current.sheets, nextState.sheets)
+        if (!cellDiffs || cellDiffs.length > XLSX_COLLAB_MAX_CELL_DIFFS) {
+          collabSendStateRef.current?.('xlsx', { sheets: nextState.sheets })
+        } else if (cellDiffs.length > 0) {
+          for (const diff of cellDiffs) {
+            collabSendRef.current?.(diff.sheetName, diff.ref, diff.raw)
+          }
+        }
+      }
       if (options?.record !== false) {
         const h = historyRef.current
         updateHistory({
@@ -1031,6 +1100,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
     setFeaturePanel(null)
     setChartDrafts([])
     setRemovedChartDrafts([])
+    collabChartBaselineRef.current = null
     originalChartDraftsRef.current = new Map()
     setChartType('bar')
     setChartTitle('')
@@ -1255,7 +1325,6 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
         }),
         { record: false },
       )
-      collabSendRef.current?.(sheet.name, ref, raw)
     },
     [mutate, pushHistorySnapshot],
   )
@@ -1270,27 +1339,81 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
       // parseCellRefAbs 的 row 是 1 基行号、col 是 0 基列号,换算成工作表内相对下标。
       const rowIndex = parsed.row - 1 - sheet.startRow
       const colIndex = parsed.col - sheet.startCol
-      if (rowIndex < 0 || colIndex < 0 || rowIndex >= sheet.raws.length) return
-      if (colIndex >= (sheet.raws[rowIndex]?.length ?? 0)) return
-      if ((sheet.raws[rowIndex]?.[colIndex] ?? '') === cell.raw) return
+      if (rowIndex < 0 || colIndex < 0) return
+      if (rowIndex >= SPREADSHEET_MAX_EDIT_ROWS || colIndex >= SPREADSHEET_MAX_EDIT_COLS) return
+      const inCurrentGrid =
+        rowIndex < sheet.raws.length && colIndex < (sheet.raws[rowIndex]?.length ?? 0)
+      if (inCurrentGrid && (sheet.raws[rowIndex]?.[colIndex] ?? '') === cell.raw) return
       mutate(
         (stateNow) => ({
           ...stateNow,
           sheets: stateNow.sheets.map((item) => {
             if (item.id !== sheet.id) return item
+            const colCount = Math.max(item.rows[0]?.length ?? 0, colIndex + 1)
+            const rowCount = Math.max(item.rows.length, rowIndex + 1)
+            const rows = Array.from({ length: rowCount }, (_, r) =>
+              Array.from({ length: colCount }, (_, c) => item.rows[r]?.[c] ?? ''),
+            )
+            const raws = Array.from({ length: rowCount }, (_, r) =>
+              Array.from({ length: colCount }, (_, c) => item.raws[r]?.[c] ?? ''),
+            )
             const ref = cellRefAt(item, rowIndex, colIndex)
             const display = displayValueFromRaw(cell.raw, item.styles[ref])
-            const rows = item.rows.map((row, r) =>
-              r === rowIndex ? row.map((value, c) => (c === colIndex ? display : value)) : row,
-            )
-            const raws = item.raws.map((row, r) =>
-              r === rowIndex ? row.map((value, c) => (c === colIndex ? cell.raw : value)) : row,
-            )
+            rows[rowIndex]![colIndex] = display
+            raws[rowIndex]![colIndex] = cell.raw
             return { ...item, rows, raws }
           }),
         }),
-        { record: false },
+        { record: false, remote: true },
       )
+    },
+    [mutate],
+  )
+
+  const applyRemoteState = React.useCallback(
+    (scope: 'xlsx' | 'docx' | 'pptx', fields: Record<string, unknown>) => {
+      if (scope !== 'xlsx') return
+      const remoteSheets = fields.sheets
+      if (
+        Array.isArray(remoteSheets) &&
+        remoteSheets.length > 0 &&
+        remoteSheets.every(
+          (item) =>
+            typeof item === 'object' &&
+            item !== null &&
+            typeof (item as { id?: unknown }).id === 'string' &&
+            Array.isArray((item as { rows?: unknown }).rows) &&
+            Array.isArray((item as { raws?: unknown }).raws),
+        )
+      ) {
+        const nextSheets = remoteSheets as SpreadsheetSheetModel[]
+        mutate(
+          (stateNow) => {
+            if (stateNow.sheets === nextSheets) return stateNow
+            const activeExists = nextSheets.some((sheet) => sheet.id === stateNow.activeId)
+            const fallback = nextSheets.find((sheet) => !sheet.hidden) ?? nextSheets[0]!
+            return {
+              ...stateNow,
+              sheets: nextSheets,
+              activeId: activeExists ? stateNow.activeId : fallback.id,
+            }
+          },
+          { record: false, remote: true },
+        )
+      }
+      const remoteCharts = fields.charts
+      if (
+        typeof remoteCharts === 'object' &&
+        remoteCharts !== null &&
+        Array.isArray((remoteCharts as { drafts?: unknown }).drafts) &&
+        Array.isArray((remoteCharts as { removed?: unknown }).removed)
+      ) {
+        const drafts = (remoteCharts as { drafts: UiChartDraft[] }).drafts
+        const removed = (remoteCharts as { removed: XlsxChartRemoval[] }).removed
+        collabChartBaselineRef.current = JSON.stringify({ drafts, removed })
+        setChartDrafts(drafts)
+        setRemovedChartDrafts(removed)
+      }
     },
     [mutate],
   )
@@ -1304,8 +1427,41 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
       return { sheetName: sheet.name, ref: cellRefAt(sheet, point.row, point.col) }
     },
     onRemoteCell: applyRemoteCell,
+    onRemoteState: applyRemoteState,
   })
+  const collabSynced = collab.synced
+  const collabSendState = collab.sendState
   collabSendRef.current = collab.sendCell
+  collabSendStateRef.current = collabSendState
+
+  // 表格图表草稿与删除记录单独同步;以 JSON 指纹判断变化,避免每次渲染重复广播。
+  React.useEffect(() => {
+    if (loading || loadError) return
+    const serialized = JSON.stringify({ drafts: chartDrafts, removed: removedChartDrafts })
+    if (!collabFileId) {
+      collabChartBaselineRef.current = serialized
+      return
+    }
+    const baseline = collabChartBaselineRef.current
+    if (baseline === null) {
+      collabChartBaselineRef.current = serialized
+      return
+    }
+    if (serialized === baseline) return
+    if (!collabSynced) return
+    collabChartBaselineRef.current = serialized
+    collabSendState('xlsx', {
+      charts: { drafts: chartDrafts, removed: removedChartDrafts },
+    })
+  }, [
+    chartDrafts,
+    removedChartDrafts,
+    loading,
+    loadError,
+    collabFileId,
+    collabSynced,
+    collabSendState,
+  ])
 
   const applyAutoSum = React.useCallback(() => {
     const sheet = activeSheetOf(stateRef.current)
@@ -2165,7 +2321,6 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
       return
     }
     let count = 0
-    const changed: Array<{ row: number; col: number; raw: string }> = []
     resetEditSession()
     mutate((current) => ({
       ...current,
@@ -2183,7 +2338,6 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
             const nextRaw = rawValue.replaceAll(needle, replaceText)
             const nextDisplay = displayValue.replaceAll(needle, replaceText)
             if (nextRaw !== rawValue || nextDisplay !== displayValue) count += 1
-            if (nextRaw !== rawValue) changed.push({ row: r, col: c, raw: nextRaw })
             nextRaws.push(nextRaw)
             nextRows.push(nextDisplay)
           }
@@ -2193,9 +2347,6 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
         return { ...item, rows, raws }
       }),
     }))
-    for (const item of changed) {
-      collabSendRef.current?.(sheet.name, cellRefAt(sheet, item.row, item.col), item.raw)
-    }
     if (count > 0) toast.success(t('replacedCells', { count }))
     else toast.error(t('notFound', { text: needle }))
   }, [findText, mutate, replaceText, resetEditSession])
@@ -2227,7 +2378,6 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
       if (parsed.length === 0) return
       const pastedCols = parsed.reduce((max, row) => Math.max(max, row.length), 0)
       if (pastedCols === 0) return
-      const pastedChanges: Array<{ row: number; col: number; raw: string }> = []
       resetEditSession()
       mutate((current) => ({
         ...current,
@@ -2258,9 +2408,6 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
               const destCol = point.col + c
               if (destCol >= neededCols) break
               const raw = sourceRow[c] ?? ''
-              if ((item.raws[destRow]?.[destCol] ?? '') !== raw) {
-                pastedChanges.push({ row: destRow, col: destCol, raw })
-              }
               const style =
                 item.styles[
                   `${xlsxColumnRef(item.startCol + destCol)}${item.startRow + destRow + 1}`
@@ -2272,9 +2419,6 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
           return { ...item, rows, raws }
         }),
       }))
-      for (const item of pastedChanges) {
-        collabSendRef.current?.(sheet.name, cellRefAt(sheet, item.row, item.col), item.raw)
-      }
     },
     [mutate, resetEditSession],
   )
@@ -3165,36 +3309,12 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
           ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          {collab.active && collab.connected && collab.peers.length > 0 ? (
-            <div
-              className="mr-1 flex items-center gap-1.5"
-              data-testid="xlsx-collab-presence"
-              data-collab-count={collab.peers.length}
-              title={t('collabConnected')}
-            >
-              <div className="flex -space-x-1.5">
-                {collab.peers.slice(0, 5).map((peer) => (
-                  <span
-                    key={peer.peerId}
-                    data-testid="xlsx-collab-peer"
-                    title={peer.isSelf ? `${peer.name} · ${t('collabSelf')}` : peer.name}
-                    className="inline-flex h-6 w-6 items-center justify-center rounded-full border-2 border-background text-[10px] font-semibold text-white"
-                    style={{ backgroundColor: peer.color }}
-                  >
-                    {Array.from(peer.name.trim())[0] ?? '协'}
-                  </span>
-                ))}
-                {collab.peers.length > 5 ? (
-                  <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full border-2 border-background bg-muted px-1 text-[10px] font-semibold text-muted-foreground">
-                    +{collab.peers.length - 5}
-                  </span>
-                ) : null}
-              </div>
-              <span className="text-label text-muted-foreground">
-                {t('collabOnline', { count: collab.peers.length })}
-              </span>
-            </div>
-          ) : null}
+          <OfficeCollabPresence
+            active={collab.active}
+            connected={collab.connected}
+            peers={collab.peers}
+            testIdPrefix="xlsx-collab"
+          />
           <Button
             variant="ghost"
             size="sm"

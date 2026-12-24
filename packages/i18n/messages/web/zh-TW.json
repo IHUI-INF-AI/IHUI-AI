@@ -12090,6 +12090,108 @@
       "severityWarning": "警告",
       "severityNote": "提示",
       "close": "關閉"
+    },
+    "pluginAuthRow": {
+      "servingPlugin": "目前服務外掛",
+      "usePlugin": "改用此外掛",
+      "signedInWithCred": "已登入（{cred}）",
+      "signedIn": "已登入",
+      "notSignedIn": "未登入",
+      "logout": "登出",
+      "loginMethod": "登入方式",
+      "methodOption": "{label}（{type}）",
+      "selectPlaceholder": "請選擇",
+      "login": "登入",
+      "pendingLogin": "待完成登入（{plugin}）：",
+      "openAuthPage": "開啟授權頁",
+      "oauthCodeAria": "OAuth 回呼 code",
+      "pasteCode": "貼上授權 code",
+      "pasteCallback": "若需要，貼上回呼參數",
+      "completeLogin": "完成登入"
+    },
+    "agentLibraryRemoteItem": {
+      "kindInstructions": "指令",
+      "kindMcp": "MCP",
+      "kindSkills": "技能",
+      "kindSubagents": "子代理",
+      "warnBadge": "安全提醒 {count}",
+      "noDesc": "（無描述）",
+      "anonymous": "匿名作者",
+      "scanFailed": "預檢失敗：{error}",
+      "viewScan": "查看安全檢測",
+      "install": "下載並安裝"
+    },
+    "agentLibrarySubagents": {
+      "deleted": "子代理已從 Library 刪除",
+      "deleteFailed": "刪除子代理失敗",
+      "title": "子代理 Subagents",
+      "desc": "一次編寫，依 Claude Code / Codex / OpenCode / Gemini CLI / Qwen Code 各自原生格式寫入；你手改過的檔案不會被覆蓋或刪除。",
+      "empty": "還沒有子代理。",
+      "appliesTo": "適用：{list}",
+      "appliesAll": "適用：全部 Agent",
+      "listSep": "、",
+      "edit": "編輯",
+      "deleteAria": "刪除子代理 {name}"
+    },
+    "relayInsightsPage": {
+      "sevCritical": "嚴重",
+      "sevWarning": "警告",
+      "sevInfo": "提示",
+      "title": "營運洞察",
+      "live": "即時",
+      "subtitle": "依對外業務實測資料自動診斷:錯誤突增、成本異常、容量預警、慢呼叫與免費敞口;已排除管理員、開發測試及內部自用呼叫。並彙總額度、路由即時預覽、號池策略與隱私脫敏狀態。",
+      "reanalyze": "重新分析",
+      "analyzing": "分析中...",
+      "allNormal": "一切正常:未偵測到錯誤突增、成本異常或容量風險。",
+      "suggestion": "建議:"
+    },
+    "magpieUsageSummary": {
+      "loadFailed": "讀取用量彙總失敗：{reason}",
+      "loading": "載入用量彙總...",
+      "requests": "請求數",
+      "failedSessions": "失敗 {failed} · 工作階段 {sessions}",
+      "tokenTotal": "Token 總量",
+      "io": "入 {in} / 出 {out}",
+      "gateway": "閘道經過",
+      "direct": "直讀 + 上報",
+      "tokenValue": "{tokens} token"
+    },
+    "wechatBroadcast": {
+      "title": "群發",
+      "desc": "依標籤或全部未封鎖聯絡人群發；單次最多 100 個目標，逐條走白名單/敏感詞/限流。",
+      "bodyLabel": "正文",
+      "placeholder": "群發文案；不帶標籤時發給全部未封鎖聯絡人。",
+      "tagsLabel": "只發給這些標籤（選填）",
+      "tagsPlaceholder": "VIP, 老客戶（任一命中）",
+      "dryRun": "只預演",
+      "doneTitle": "群發完成：成功 {sent} / {total}",
+      "allDelivered": "全部目標已投遞。",
+      "listSep": "；",
+      "failedTitle": "群發失敗",
+      "unknownError": "未知錯誤",
+      "start": "開始群發"
+    },
+    "wechatAutoReply": {
+      "title": "自動回覆規則",
+      "desc": "預設關閉；啟用後只對入站訊息觸發，並走同一套出站策略。",
+      "newRule": "新增規則",
+      "loading": "載入規則…",
+      "empty": "還沒有規則。",
+      "agentReply": "AI 智慧回覆",
+      "allMessages": "全部訊息",
+      "noKeywords": "無關鍵字",
+      "enableAria": "啟用 {name}"
+    },
+    "wechatAutoReplyPreview": {
+      "defaultText": "你好，想諮詢一下。",
+      "title": "AI 回覆預覽",
+      "desc": "只產生不傳送，不佔規則冷卻；預設取該帳號最近活躍工作階段作為上下文。",
+      "placeholder": "輸入一則客戶訊息，看看 AI 會怎麼回",
+      "generate": "產生預覽",
+      "ruleLabel": "規則：{name}",
+      "failedTitle": "產生失敗",
+      "unknownError": "未知錯誤",
+      "emptyReply": "(模型回傳空文字)"
     }
   },
   "connectors": {
@@ -47203,5 +47305,13 @@
       "results": "結果與來源",
       "auxiliary": "輔助入口"
     }
+  },
+  "officeCollab": {
+    "online": "{count} 人在線",
+    "connected": "協同編輯已連線",
+    "self": "我",
+    "savedToWorkspace": "已儲存到工作區（版本 {version}）",
+    "savedToWorkspaceLog": "線上編輯儲存",
+    "saveToWorkspaceFailed": "儲存到工作區失敗，已保留本機編輯稿"
   }
 }

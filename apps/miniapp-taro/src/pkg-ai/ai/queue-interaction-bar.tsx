@@ -38,9 +38,7 @@ import {
 } from '@ihui/shared/chat/input-notices'
 import {
   queueOpsKey as qk,
-  effectiveMode,
   interactionAllowed,
-  interruptPlan,
   type FollowUpMode,
 } from '@ihui/shared/chat/queue-interactions'
 
@@ -57,10 +55,10 @@ interface MiniQueuedItemView {
 interface QueueInteractionBarProps {
   /** 待渲染的队列项(顺序即当前队列顺序;空 ⇒ 本条不渲染任何内容) */
   items: readonly MiniQueuedItemView[]
-  /** 是否流式生成中(重排锁定 + interruptPlan.stopFirst 依据) */
+  /** 是否流式生成中(重排锁定) */
   streaming: boolean
-  /** 当前队列模式偏好(steer / queue) */
-  mode: FollowUpMode
+  /** 兼容保留：模式偏好已不在队列条展示，组件不消费 */
+  mode?: FollowUpMode
   /**
    * G-171a:是否有待决的高危工具审批(宿主从 approvalQueue 非空注入,本端真实来源)。
    * 可选缺省 false:未接线前行为与扩展前逐字一致。本端 runtimeSupportsInterjection
@@ -73,25 +71,22 @@ interface QueueInteractionBarProps {
   onUndo?: (itemId: string) => void
   /** 编辑回调(已 trim);被拒/空文本不回调 */
   onEdit?: (itemId: string, text: string) => void
-  /** 「打断并执行」回调:上抛 interruptPlan 结论,停流与执行由调用方负责 */
+  /** 兼容保留：队列条不再渲染打断并执行入口，组件不消费 */
   onInterruptAndRun?: (plan: {
     readonly stopFirst: boolean
     readonly thenRun: string | null
   }) => void
-  /** 模式切换回调(setMode 恒可切) */
+  /** 兼容保留：队列条不再渲染模式切换，组件不消费 */
   onModeChange?: (mode: FollowUpMode) => void
 }
 
 export default function QueueInteractionBar({
   items,
   streaming,
-  mode,
   awaitingApproval = false,
   onReorder,
   onUndo,
   onEdit,
-  onInterruptAndRun,
-  onModeChange,
 }: QueueInteractionBarProps) {
   const { t } = useI18n()
   // 被拒动作的场景提示(D69 组合矩阵判不过的组合不渲染 —— 宁缺不臆造)
@@ -111,7 +106,6 @@ export default function QueueInteractionBar({
   const reorderVerdict = interactionAllowed('reorder', perms)
   const undoVerdict = interactionAllowed('undo', perms)
   const editVerdict = interactionAllowed('edit', perms)
-  const interruptVerdict = interactionAllowed('interruptAndRun', perms)
   const { editingId, editDraft, setEditDraft, startEdit, confirmEdit, cancelEdit } = useQueueEdit(
     onEdit,
     () => editVerdict.allowed,
@@ -123,20 +117,7 @@ export default function QueueInteractionBar({
     setDeniedHint(null)
   }, [streaming, items.length, awaitingApproval])
 
-  const modeResolution = effectiveMode(mode, false)
-
   if (items.length === 0) return null
-
-  const handleInterrupt = (): void => {
-    if (!interruptVerdict.allowed) {
-      setDeniedHint({ action: 'interject', reason: 'runtimeNoInterject' })
-      return
-    }
-    // 队首只读不改:items[0] 由调用方按既有队列顺序传入(W27:选择逻辑不在此)
-    const plan = interruptPlan({ streaming, streamingMessageId: null }, items[0] ?? null)
-    if (!plan.thenRun) return
-    onInterruptAndRun?.({ stopFirst: plan.stopFirst, thenRun: plan.thenRun })
-  }
 
   const deniedNoticeText = deniedHint ? deniedNotice(deniedHint.action, deniedHint.reason) : null
 
@@ -250,34 +231,6 @@ export default function QueueInteractionBar({
         )
       })}
 
-      <View className="mt-[4rpx] flex flex-row items-center">
-        <View
-          data-testid="queue-op-interrupt-and-run"
-          className="flex min-h-[72rpx] items-center pr-[8rpx]"
-          hoverClass="opacity-60"
-          onClick={handleInterrupt}
-        >
-          <Text className="text-caption text-primary">{t(qk('interruptAndRun'))}</Text>
-        </View>
-        <Text className="ml-[16rpx] text-badge text-muted-foreground">{t(qk('mode.label'))}</Text>
-        {(['steer', 'queue'] as const).map((m) => (
-          <View
-            key={m}
-            data-testid={`queue-op-mode-${m}`}
-            data-mode={m}
-            className="ml-[12rpx] flex min-h-[72rpx] items-center px-[8rpx]"
-            hoverClass="opacity-60"
-            onClick={() => onModeChange?.(m)}
-          >
-            <Text
-              className={`text-caption ${mode === m ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}
-            >
-              {t(qk(`mode.${m}`))}
-            </Text>
-          </View>
-        ))}
-      </View>
-
       {/* 被拒动作显式说"不能做什么" + "为什么不能"(两段各自独立渲染,不合成一句) */}
       {deniedHint && deniedNoticeText ? (
         <Text
@@ -289,17 +242,7 @@ export default function QueueInteractionBar({
         </Text>
       ) : null}
 
-      {/* 降级句:steer 偏好遇到不支持插话的 Runtime —— 必须显式渲染,不得静默降级 */}
-      {modeResolution.degraded && modeResolution.degradedKey ? (
-        <Text
-          data-testid="queue-mode-degraded"
-          data-mode-degraded={modeResolution.degradedKey}
-          className="mt-[4rpx] block text-badge text-warning"
-        >
-          {t(qk(modeResolution.degradedKey))}
-        </Text>
-      ) : null}
-    </View>
+      </View>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

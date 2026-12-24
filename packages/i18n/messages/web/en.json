@@ -12090,6 +12090,108 @@
       "severityWarning": "Warning",
       "severityNote": "Note",
       "close": "Close"
+    },
+    "pluginAuthRow": {
+      "servingPlugin": "Serving Plugin",
+      "usePlugin": "Use This Plugin",
+      "signedInWithCred": "Signed in ({cred})",
+      "signedIn": "Signed in",
+      "notSignedIn": "Not signed in",
+      "logout": "Sign Out",
+      "loginMethod": "Login Method",
+      "methodOption": "{label} ({type})",
+      "selectPlaceholder": "Select",
+      "login": "Sign In",
+      "pendingLogin": "Pending sign-in ({plugin}):",
+      "openAuthPage": "Open Authorization Page",
+      "oauthCodeAria": "OAuth callback code",
+      "pasteCode": "Paste authorization code",
+      "pasteCallback": "Paste callback param if needed",
+      "completeLogin": "Complete Sign-in"
+    },
+    "agentLibraryRemoteItem": {
+      "kindInstructions": "Instructions",
+      "kindMcp": "MCP",
+      "kindSkills": "Skills",
+      "kindSubagents": "Subagents",
+      "warnBadge": "Security warning {count}",
+      "noDesc": "(No description)",
+      "anonymous": "Anonymous author",
+      "scanFailed": "Precheck failed: {error}",
+      "viewScan": "View Security Check",
+      "install": "Download and Install"
+    },
+    "agentLibrarySubagents": {
+      "deleted": "Subagent deleted from Library",
+      "deleteFailed": "Failed to delete subagent",
+      "title": "Subagents",
+      "desc": "Write once; saved in each native format for Claude Code / Codex / OpenCode / Gemini CLI / Qwen Code. Files you edited manually are never overwritten or deleted.",
+      "empty": "No subagents yet.",
+      "appliesTo": "Applies to: {list}",
+      "appliesAll": "Applies to: All Agents",
+      "listSep": ", ",
+      "edit": "Edit",
+      "deleteAria": "Delete subagent {name}"
+    },
+    "relayInsightsPage": {
+      "sevCritical": "Critical",
+      "sevWarning": "Warning",
+      "sevInfo": "Info",
+      "title": "Operations Insights",
+      "live": "Live",
+      "subtitle": "Automatic diagnosis from measured external traffic: error spikes, cost anomalies, capacity warnings, slow calls and free-tier exposure; admin, dev/test and internal calls excluded. Also summarizes quotas, live routing preview, pool policies and privacy masking status.",
+      "reanalyze": "Reanalyze",
+      "analyzing": "Analyzing...",
+      "allNormal": "All normal: no error spikes, cost anomalies or capacity risks detected.",
+      "suggestion": "Suggestion:"
+    },
+    "magpieUsageSummary": {
+      "loadFailed": "Failed to load usage summary: {reason}",
+      "loading": "Loading usage summary...",
+      "requests": "Requests",
+      "failedSessions": "Failed {failed} · Sessions {sessions}",
+      "tokenTotal": "Total Tokens",
+      "io": "In {in} / Out {out}",
+      "gateway": "Via Gateway",
+      "direct": "Direct + Reported",
+      "tokenValue": "{tokens} token"
+    },
+    "wechatBroadcast": {
+      "title": "Broadcast",
+      "desc": "Broadcast to tagged contacts or all non-blocked contacts; up to 100 targets per run, each checked against allowlist/sensitive words/rate limits.",
+      "bodyLabel": "Message",
+      "placeholder": "Broadcast text; sent to all non-blocked contacts when no tags are set.",
+      "tagsLabel": "Only to these tags (optional)",
+      "tagsPlaceholder": "VIP, returning customer (any match)",
+      "dryRun": "Dry Run Only",
+      "doneTitle": "Broadcast finished: {sent} / {total} sent",
+      "allDelivered": "All targets delivered.",
+      "listSep": "; ",
+      "failedTitle": "Broadcast Failed",
+      "unknownError": "Unknown error",
+      "start": "Start Broadcast"
+    },
+    "wechatAutoReply": {
+      "title": "Auto-Reply Rules",
+      "desc": "Off by default; once enabled, only inbound messages trigger it and follow the same outbound policy.",
+      "newRule": "New Rule",
+      "loading": "Loading rules…",
+      "empty": "No rules yet.",
+      "agentReply": "AI Smart Reply",
+      "allMessages": "All messages",
+      "noKeywords": "No keywords",
+      "enableAria": "Enable {name}"
+    },
+    "wechatAutoReplyPreview": {
+      "defaultText": "Hi, I would like to ask a question.",
+      "title": "AI Reply Preview",
+      "desc": "Generates only, never sends, and does not consume rule cooldown; uses the account's most recent active session as context by default.",
+      "placeholder": "Enter a customer message to see how AI replies",
+      "generate": "Generate Preview",
+      "ruleLabel": "Rule: {name}",
+      "failedTitle": "Generation Failed",
+      "unknownError": "Unknown error",
+      "emptyReply": "(Model returned empty text)"
     }
   },
   "connectors": {
@@ -47188,5 +47290,13 @@
       "results": "Results & sources",
       "auxiliary": "Auxiliary"
     }
+  },
+  "officeCollab": {
+    "online": "{count} online",
+    "connected": "Collaborative editing connected",
+    "self": "You",
+    "savedToWorkspace": "Saved to workspace (version {version})",
+    "savedToWorkspaceLog": "Saved from online editor",
+    "saveToWorkspaceFailed": "Failed to save to workspace; local edited copy kept"
   }
 }

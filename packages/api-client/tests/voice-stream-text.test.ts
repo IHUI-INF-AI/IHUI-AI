@@ -85,3 +85,33 @@ describe('VoiceStreamClient.sendTextTurn', () => {
     expect(client.sendTextTurn('关掉以后')).toBe(false)
   })
 })
+
+describe('VoiceStreamClient.sendScreenFrame', () => {
+  it('把变化帧按协议夹取显示器和变化比例后上送', async () => {
+    const { client, socket } = await connectedClient()
+    expect(
+      client.sendScreenFrame({
+        image: 'data:image/png;base64,AAAA',
+        displayIndex: 1,
+        changedRatio: 0.42,
+      }),
+    ).toBe(true)
+    expect(socket.jsonFrames()).toEqual([
+      {
+        type: 'screen_frame',
+        image: 'data:image/png;base64,AAAA',
+        displayIndex: 1,
+        changedRatio: 0.42,
+      },
+    ])
+    client.close()
+  })
+
+  it('拒绝非 PNG/JPEG 帧和超大帧，未连接也不假装发送成功', async () => {
+    const { client } = await connectedClient()
+    expect(client.sendScreenFrame({ image: 'data:image/webp;base64,AAAA' })).toBe(false)
+    expect(client.sendScreenFrame({ image: `data:image/png;base64,${'A'.repeat(5_000_001)}` })).toBe(false)
+    client.close()
+    expect(client.sendScreenFrame({ image: 'data:image/png;base64,AAAA' })).toBe(false)
+  })
+})

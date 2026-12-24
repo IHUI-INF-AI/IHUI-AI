@@ -154,6 +154,48 @@ export async function runDesktopHudAction(action: string): Promise<boolean> {
   }
 }
 
+/** 连续看屏单帧直读结果(只含变化帧,画面未变不传大图)。 */
+export interface DesktopWatchFrame {
+  changed: boolean
+  image?: string
+  displayIndex?: number
+  changedRatio?: number
+}
+
+/**
+ * 取一帧桌面变化画面:复用 `desktop_hud_action` 的 `watch-frame[:显示器序号]` 窄桥,
+ * 由 Rust 侧走既有截图安全门/隐私屏蔽/变化帧门控;普通浏览器或旧壳返回 null。
+ */
+export async function captureDesktopWatchFrame(
+  displayIndex?: number,
+): Promise<DesktopWatchFrame | null> {
+  const invoke = await loadInvoke()
+  if (!invoke) return null
+  const action =
+    typeof displayIndex === 'number' && Number.isInteger(displayIndex) && displayIndex >= 0
+      ? `watch-frame:${displayIndex}`
+      : 'watch-frame'
+  try {
+    const raw = await invoke<Record<string, unknown>>(DESKTOP_COMMANDS.desktopHudAction, {
+      action,
+    })
+    if (!raw || typeof raw !== 'object') return null
+    if (raw.changed === false) return { changed: false }
+    const screenshot = typeof raw.screenshot === 'string' ? raw.screenshot : ''
+    if (!screenshot || screenshot.length > 5_000_000) return { changed: true }
+    const ratio = typeof raw.changedRatio === 'number' ? raw.changedRatio : 0
+    const rawIndex = raw.displayIndex
+    return {
+      changed: true,
+      image: `data:image/png;base64,${screenshot}`,
+      displayIndex: typeof rawIndex === 'number' && Number.isInteger(rawIndex) ? rawIndex : 0,
+      changedRatio: ratio,
+    }
+  } catch {
+    return null
+  }
+}
+
 /** 语音会话结束/组件卸载时收起协作条;电脑控制仍在急停/接管时由 Rust 侧保留 HUD。 */
 export async function closeDesktopHudVoice(): Promise<void> {
   const invoke = await loadInvoke()

@@ -2052,14 +2052,6 @@
       "reviewBy": "2027-05-31"
     },
     {
-      "id": "SKIP-0173",
-      "category": "BUG",
-      "ref": "BUG:E2E-SKIP-0104",
-      "reason": "宿主 runtimeSupportsInterjection 无协商生产者 ⇒ 回落 false,「打断并执行」真环境唯一可达行为是显式被拒(上一条已断言);成功链路 e2e 待能力协商落地",
-      "owner": "S-E2E",
-      "reviewBy": "2027-05-31"
-    },
-    {
       "id": "SKIP-0174",
       "category": "ENV",
       "ref": "ENV:BACKEND_SERVICE",

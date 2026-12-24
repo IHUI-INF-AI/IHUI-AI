@@ -9,7 +9,7 @@
  * 1. 被拒动作的场景提示:流式中按重排 → 渲染 queue-denied-notice
  *    (denied.reorder + denied.cause.streaming,同一 Text 拼接,断言 textContent 包含键)
  * 2. 允许的动作不上抛拒绝提示:非流式重排直接回调 onReorder,denied 行不出现
- * 3. 插话被拒(Runtime 无插话能力,与宿主同口径恒 false)→ denied.interject + cause
+ * 3. 队列条收口:「打断并执行」入口不再渲染,即使传入回调也不会触发或产生插话拒因
  *
  * 注:react-native mock 把 Pressable 渲染成 <button>(onPress→onClick),a11y label 是
  * DOM 属性而非文本,故点击目标按 button 序定位;RN mock 渲染的 t() 返回键名,断言键路径。
@@ -64,9 +64,9 @@ describe('QueueInteractionBar 被拒动作场景提示(D38 收口:不静默吞)'
     expect(container.textContent).not.toContain('ai.pane.inputNotices.queue.denied.reorder')
   })
 
-  it('按「打断并执行」(Runtime 无插话能力)→ 渲染 denied.interject + cause.runtimeNoInterject', () => {
+  it('队列条不再渲染「打断并执行」入口(传入回调也不出现、不触发、不出插话拒因)', () => {
     const onInterruptAndRun = vi.fn()
-    const { container, getByText } = render(
+    const { container } = render(
       <QueueInteractionBar
         items={[{ id: 'sq-1', text: '补一条测试' }]}
         streaming={true}
@@ -74,12 +74,10 @@ describe('QueueInteractionBar 被拒动作场景提示(D38 收口:不静默吞)'
         onInterruptAndRun={onInterruptAndRun}
       />,
     )
-    fireEvent.click(getByText('ai.pane.queueOps.interruptAndRun'))
+    expect(container.textContent).not.toContain('ai.pane.queueOps.interruptAndRun')
+    expect(container.textContent).not.toContain('ai.pane.queueOps.mode.')
+    expect(container.textContent).not.toContain('ai.pane.inputNotices.queue.denied.interject')
     expect(onInterruptAndRun).not.toHaveBeenCalled()
-    expect(container.textContent).toContain('ai.pane.inputNotices.queue.denied.interject')
-    expect(container.textContent).toContain(
-      'ai.pane.inputNotices.queue.denied.cause.runtimeNoInterject',
-    )
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

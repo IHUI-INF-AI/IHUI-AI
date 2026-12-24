@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
@@ -22,6 +23,8 @@ import type { WechatAutoReplyRuleView } from '@ihui/types'
 import { wechatHubApi } from './wechat-hub-api'
 import { AiAlert } from '@/components/ai/ai-assist'
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
+
 export default function AutoReplyPreview({
   accountId,
   rule,
@@ -29,7 +32,8 @@ export default function AutoReplyPreview({
   accountId: string
   rule: WechatAutoReplyRuleView
 }) {
-  const [text, setText] = React.useState('你好，想咨询一下。')
+  const t = useTranslations('admin.wechatAutoReplyPreview') as unknown as TFn
+  const [text, setText] = React.useState(t('defaultText'))
   const previewMutation = useMutation({
     mutationFn: () => wechatHubApi.previewAutoReplyRule(accountId, rule.id, { text: text.trim() }),
   })
@@ -37,9 +41,9 @@ export default function AutoReplyPreview({
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-body">AI 回复预览</CardTitle>
+        <CardTitle className="text-body">{t('title')}</CardTitle>
         <CardDescription>
-          只生成不发送，不占规则冷却；默认取该账号最近活跃会话作为上下文。
+          {t('desc')}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -52,7 +56,7 @@ export default function AutoReplyPreview({
           rows={3}
           maxLength={2_000}
           className="font-[weight:inherit] w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-body outline-none focus:border-line-focus"
-          placeholder="输入一条客户消息，看看 AI 会怎么回"
+          placeholder={t('placeholder')}
         />
         <div className="flex items-center gap-2">
           <Button
@@ -65,23 +69,23 @@ export default function AutoReplyPreview({
             ) : (
               <Sparkles className="mr-1 h-3.5 w-3.5" />
             )}
-            生成预览
+            {t('generate')}
           </Button>
           <span className="font-[weight:inherit] text-label text-muted-foreground">
-            规则：{rule.name}
+            {t('ruleLabel', { name: rule.name })}
           </span>
         </div>
         {previewMutation.isError ? (
           <AiAlert
             ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
             variant="danger"
-            title="生成失败"
-            description={toFriendlyOr(previewMutation.error, '未知错误')}
+            title={t('failedTitle')}
+            description={toFriendlyOr(previewMutation.error, t('unknownError'))}
           />
         ) : null}
         {previewMutation.data ? (
           <div className="font-[weight:inherit] whitespace-pre-wrap break-words rounded-md bg-muted/40 p-3 text-body">
-            {previewMutation.data.replyText || '(模型返回空文本)'}
+            {previewMutation.data.replyText || t('emptyReply')}
           </div>
         ) : null}
       </CardContent>

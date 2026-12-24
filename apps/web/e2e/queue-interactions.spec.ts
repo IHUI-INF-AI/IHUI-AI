@@ -17,8 +17,8 @@
 // 许可门真环境口径(D69;宿主 message-input 读 Runtime 能力声明,契约未落地 ⇒ 回落 false):
 //   · 流式中 reorder 被拒(denied.reorder 显式渲染);流结束后队列非空才可重排;
 //   · undo/edit 队列非空即允许;
-//   · interruptAndRun(canInterject)恒被拒 ⇒ 成功链路(停流+跑队首)真环境不可达,
-//     对应用例显式 test.skip 并写明缺失的前置(能力协商生产者),不删不弱化。
+//   · 队列条只保留排队项与撤回/编辑/重排/插到队首;「打断并执行」「模式切换」控件已收口
+//     不再渲染(对齐豆包工作、Trae、Qoder),对应用例断言这些入口不存在且流不受影响。
 //
 // 文案断言一律取真实词包(shared zh-CN `ai.pane.queueOps` + web zh-CN
 // `ai.pane.inputNotices.queue.denied`),按渲染文本逐字比对 —— 取词回显键名即红。
@@ -408,7 +408,7 @@ test.describe('D38 队列语义五动词(排队侧问交互条)', () => {
     held.release()
   })
 
-  test('打断并执行:宿主恒不支持插话 ⇒ 显式渲染被拒且点击绝不中止流', async ({
+  test('队列条收口:底部「打断并执行 / 模式切换」不再渲染,流继续完整输出', async ({
     adminPage: page,
   }) => {
     const bestOfN: BestOfNCounter = { calls: 0, asked: [] }
@@ -417,87 +417,19 @@ test.describe('D38 队列语义五动词(排队侧问交互条)', () => {
     const held = await mockHeldStream(page)
     await openStreamWithSideQueue(page, held, ['队首甲', '队首乙'])
 
-    const interruptBtn = bar(page).locator('[data-queue-op="interruptAndRun"]')
-    await expect(interruptBtn).toHaveText(L.interruptAndRun)
-    await expect(interruptBtn).toHaveAttribute('aria-disabled', 'true')
-    // 被拒动作显式渲染 denied.* 且取到译文(不静默禁用)
-    const deniedHint = bar(page).locator('[data-queue-denied="interruptAndRun"]')
-    // 同上:标签段按 [data-queue-denied-label] 精确断言(三段拼接的 textContent 不再是纯标签)
-    await expect(deniedHint.locator('[data-queue-denied-label]')).toHaveText(DENIED.interject)
-
-    // force:组件被拒形态是 aria-disabled="true"(非原生 disabled),Playwright
-    // actionability 会拦普通点击;真实用户仍会点它 ⇒ 断言的正是"物理点击无副作用"
-    await interruptBtn.click({ force: true })
-    // 点击既不消费队列(best-of-n 零调用),也不动项数
-    expect(bestOfN.calls).toBe(0)
-    await expect(queuedItems(page)).toHaveCount(2)
-    // 流未被中止:放行后仍完整收到 SSE 回答
-    held.release()
-    await expect(page.getByText(STREAM_ANSWER).first()).toBeVisible({ timeout: 30_000 })
-  })
-
-  test('打断并执行成功链路(停流 + 队首立即发出)—— 真环境不可达,显式跳过', async () => {
-    // 台账 H21 期望本动词断言"点完流被中止且队首真的发出"。宿主 message-input 的
-    // runtimeSupportsInterjection 读 Runtime 能力声明,而该声明目前尚无生产者 ⇒ 回落
-    // false(D69/D38 既定口径),canInterject 恒 false ⇒ interruptPlan/handleInterruptAndRun
-    // 的成功分支不可从任何 UI 路径
-    // 触达(禁止 page.evaluate 伪造 store 状态)。缺:runtimeSupportsInterjection=true 的
-    // 协商链路生产者;它落地后本用例应改写为真断言,不得保持 skip。
-    test.skip(
-      true,
-      '宿主 runtimeSupportsInterjection 无协商生产者 ⇒ 回落 false,「打断并执行」真环境唯一可达行为是显式被拒(上一条已断言);成功链路 e2e 待能力协商落地 [SKIP:SKIP-0173]',
-    )
-  })
-
-  test('模式切换:queue↔steer 控件状态正确,steer 遇不支持插话诚实渲染降级句', async ({
-    adminPage: page,
-  }) => {
-    const bestOfN: BestOfNCounter = { calls: 0, asked: [] }
-    await mockConversation(page)
-    await mockBestOfN(page, bestOfN)
-    const held = await mockHeldStream(page)
-    await openStreamWithSideQueue(page, held, ['模式样本甲', '模式样本乙'])
-
     const group = page.getByRole('group', { name: L.ariaLabel })
     await expect(group).toBeVisible()
-    const steerBtn = bar(page).locator('[data-queue-op="mode"][data-mode="steer"]')
-    const queueBtn = bar(page).locator('[data-queue-op="mode"][data-mode="queue"]')
-    await expect(steerBtn).toHaveText(L.mode.steer)
-    await expect(queueBtn).toHaveText(L.mode.queue)
-    await expect(bar(page).locator('[data-queue-mode-label]')).toHaveText(L.mode.label)
-
-    // 默认 queue 偏好:无降级句
-    await expect(queueBtn).toHaveAttribute('aria-pressed', 'true')
-    await expect(bar(page)).toHaveAttribute('data-queue-ops-mode', 'queue')
-    await expect(bar(page).locator('[data-mode-degraded]')).toHaveCount(0)
-
-    // 切 steer:偏好钮点亮,但生效模式仍 queue 且诚实渲染降级句(译文)
-    // 2026-11-04:点击命中自证 —— elementFromPoint(按钮中心)必须落在按钮自身子树内。
-    // 原实现(pip 设置节挂在面板固定头部)在会话面变矮时会溢出盖住队列条,点击被
-    // pip-empty-state 拦截;此断言把「命中区域由结构分离」固化为可回归的结构性判据,
-    // 比「click 不超时」更强:它证明命中的是目标元素而不是恰好可点的邻居。
-    await expect(steerBtn).toBeVisible()
-    expect(
-      await steerBtn.evaluate((el) => {
-        const r = el.getBoundingClientRect()
-        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
-        return hit !== null && el.contains(hit)
-      }),
-      '模式钮中心点必须命中按钮自身子树(pip 卡片不得覆盖队列条)',
-    ).toBe(true)
-    await steerBtn.click()
-    await expect(steerBtn).toHaveAttribute('aria-pressed', 'true')
-    await expect(queueBtn).toHaveAttribute('aria-pressed', 'false')
-    await expect(bar(page)).toHaveAttribute('data-queue-ops-mode', 'queue')
-    const degraded = bar(page).locator('[data-mode-degraded="degraded.runtimeNoInterject"]')
-    await expect(degraded).toBeVisible()
-    await expect(degraded).toHaveText(L.degraded.runtimeNoInterject)
-
-    // 切回 queue:降级句消失
-    await queueBtn.click()
-    await expect(queueBtn).toHaveAttribute('aria-pressed', 'true')
-    await expect(bar(page).locator('[data-mode-degraded]')).toHaveCount(0)
+    await expect(queuedItems(page)).toHaveCount(2)
+    // 对齐豆包工作、Trae、Qoder:队列条只保留排队项与撤回/编辑/重排,不再常驻底部按钮排
+    await expect(group.locator('[data-queue-op="interruptAndRun"]')).toHaveCount(0)
+    await expect(group.locator('[data-queue-op="mode"]')).toHaveCount(0)
+    await expect(group.locator('[data-queue-mode-label]')).toHaveCount(0)
+    await expect(group.locator('[data-mode-degraded]')).toHaveCount(0)
+    expect(await group.getAttribute('data-queue-ops-mode')).toBeNull()
+    // 队列未被误消费,流未被中止:放行后仍完整收到 SSE 回答
+    expect(bestOfN.calls).toBe(0)
     held.release()
+    await expect(page.getByText(STREAM_ANSWER).first()).toBeVisible({ timeout: 30_000 })
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

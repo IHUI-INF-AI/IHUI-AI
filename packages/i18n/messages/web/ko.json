@@ -12120,6 +12120,108 @@
       "severityWarning": "경고",
       "severityNote": "안내",
       "close": "닫기"
+    },
+    "pluginAuthRow": {
+      "servingPlugin": "현재 서비스 플러그인",
+      "usePlugin": "이 플러그인 사용",
+      "signedInWithCred": "로그인됨({cred})",
+      "signedIn": "로그인됨",
+      "notSignedIn": "로그인 안 됨",
+      "logout": "로그아웃",
+      "loginMethod": "로그인 방식",
+      "methodOption": "{label}({type})",
+      "selectPlaceholder": "선택하세요",
+      "login": "로그인",
+      "pendingLogin": "로그인 대기({plugin}):",
+      "openAuthPage": "인증 페이지 열기",
+      "oauthCodeAria": "OAuth 콜백 code",
+      "pasteCode": "인증 code 붙여넣기",
+      "pasteCallback": "필요하면 콜백 파라미터 붙여넣기",
+      "completeLogin": "로그인 완료"
+    },
+    "agentLibraryRemoteItem": {
+      "kindInstructions": "지시",
+      "kindMcp": "MCP",
+      "kindSkills": "스킬",
+      "kindSubagents": "서브에이전트",
+      "warnBadge": "보안 경고 {count}",
+      "noDesc": "(설명 없음)",
+      "anonymous": "익명 작성자",
+      "scanFailed": "사전 검사 실패: {error}",
+      "viewScan": "보안 검사 보기",
+      "install": "다운로드 및 설치"
+    },
+    "agentLibrarySubagents": {
+      "deleted": "Library에서 서브에이전트 삭제됨",
+      "deleteFailed": "서브에이전트 삭제 실패",
+      "title": "서브에이전트 Subagents",
+      "desc": "한 번 작성하면 Claude Code / Codex / OpenCode / Gemini CLI / Qwen Code 각각의 네이티브 형식으로 기록됩니다. 직접 수정한 파일은 덮어쓰거나 삭제하지 않습니다.",
+      "empty": "아직 서브에이전트가 없습니다.",
+      "appliesTo": "적용 대상: {list}",
+      "appliesAll": "적용 대상: 모든 Agent",
+      "listSep": ", ",
+      "edit": "편집",
+      "deleteAria": "서브에이전트 {name} 삭제"
+    },
+    "relayInsightsPage": {
+      "sevCritical": "심각",
+      "sevWarning": "경고",
+      "sevInfo": "안내",
+      "title": "운영 인사이트",
+      "live": "실시간",
+      "subtitle": "외부 업무 실측 데이터로 자동 진단: 오류 급증, 비용 이상, 용량 경고, 느린 호출, 무료 노출. 관리자, 개발 테스트 및 내부 호출은 제외했습니다. 할당량, 라우팅 실시간 미리보기, 계정 풀 정책, 개인정보 마스킹 상태도 요약합니다.",
+      "reanalyze": "다시 분석",
+      "analyzing": "분석 중...",
+      "allNormal": "모두 정상: 오류 급증, 비용 이상 또는 용량 위험이 감지되지 않았습니다.",
+      "suggestion": "제안:"
+    },
+    "magpieUsageSummary": {
+      "loadFailed": "사용량 요약을 불러오지 못했습니다: {reason}",
+      "loading": "사용량 요약 불러오는 중...",
+      "requests": "요청 수",
+      "failedSessions": "실패 {failed} · 세션 {sessions}",
+      "tokenTotal": "Token 총량",
+      "io": "입력 {in} / 출력 {out}",
+      "gateway": "게이트웨이 경유",
+      "direct": "직접 읽기 + 보고",
+      "tokenValue": "{tokens} token"
+    },
+    "wechatBroadcast": {
+      "title": "일괄 발송",
+      "desc": "태그 지정 또는 차단되지 않은 전체 연락처로 일괄 발송합니다. 1회 최대 100개 대상이며 각각 화이트리스트/민감어/속도 제한을 거칩니다.",
+      "bodyLabel": "본문",
+      "placeholder": "일괄 발송 문구; 태그가 없으면 차단되지 않은 전체 연락처로 보냅니다.",
+      "tagsLabel": "이 태그에만 발송(선택)",
+      "tagsPlaceholder": "VIP, 기존 고객(하나라도 일치)",
+      "dryRun": "예행연습만",
+      "doneTitle": "일괄 발송 완료: 성공 {sent} / {total}",
+      "allDelivered": "모든 대상에게 전달했습니다.",
+      "listSep": "; ",
+      "failedTitle": "일괄 발송 실패",
+      "unknownError": "알 수 없는 오류",
+      "start": "일괄 발송 시작"
+    },
+    "wechatAutoReply": {
+      "title": "자동 응답 규칙",
+      "desc": "기본적으로 꺼져 있으며, 사용하면 수신 메시지에만 반응하고 동일한 발신 정책을 따릅니다.",
+      "newRule": "새 규칙",
+      "loading": "규칙 불러오는 중…",
+      "empty": "아직 규칙이 없습니다.",
+      "agentReply": "AI 스마트 응답",
+      "allMessages": "모든 메시지",
+      "noKeywords": "키워드 없음",
+      "enableAria": "{name} 사용"
+    },
+    "wechatAutoReplyPreview": {
+      "defaultText": "안녕하세요, 문의드리고 싶습니다.",
+      "title": "AI 응답 미리보기",
+      "desc": "생성만 하고 전송하지 않으며 규칙 쿨다운을 차지하지 않습니다. 기본적으로 해당 계정의 최근 활성 세션을 문맥으로 사용합니다.",
+      "placeholder": "고객 메시지를 입력하여 AI 응답 확인",
+      "generate": "미리보기 생성",
+      "ruleLabel": "규칙: {name}",
+      "failedTitle": "생성 실패",
+      "unknownError": "알 수 없는 오류",
+      "emptyReply": "(모델이 빈 텍스트를 반환했습니다)"
     }
   },
   "connectors": {
@@ -47192,5 +47294,13 @@
       "results": "결과 및 출처",
       "auxiliary": "보조 항목"
     }
+  },
+  "officeCollab": {
+    "online": "{count}명 온라인",
+    "connected": "공동 편집 연결됨",
+    "self": "나",
+    "savedToWorkspace": "워크스페이스에 저장됨(버전 {version})",
+    "savedToWorkspaceLog": "온라인 편집 저장",
+    "saveToWorkspaceFailed": "워크스페이스에 저장하지 못했습니다. 로컬 편집본은 유지됩니다"
   }
 }
