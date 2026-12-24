@@ -325,7 +325,7 @@ export function BrowserTaskTemplateEditor({
                               {t('pictureInPicture.templateEdit')}
                             </Button>
                             <RowDeleteButton
-                              aria-label="删除模板"
+                              aria-label={t('deleteTemplate')}
                               type="button"
                               size="sm"
                               variant="ghost"

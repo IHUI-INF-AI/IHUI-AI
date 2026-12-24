@@ -255,7 +255,7 @@ export function KanbanBoard() {
           </span>
 
           <Button
-            aria-label="刷新看板"
+            aria-label={tk('refreshBoard')}
             variant="outline"
             size="sm"
             onClick={() => refetch()}

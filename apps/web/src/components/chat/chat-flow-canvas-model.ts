@@ -47,7 +47,7 @@ export {
   toolStatusLabel,
 } from '@ihui/shared/chat'
 
-export type { FlowDirectoryOrder, FlowNodeKind, FlowNodeKindFilter, FlowTransform }
+export type { FlowDirectoryOrder, FlowNodeKind, FlowNodeKindFilter, FlowTransform } from '@ihui/shared/chat'
 
 export type FlowNode = SharedFlowNode<ToolCall>
 export type FlowBuildCache = SharedFlowBuildCache<ToolCall>

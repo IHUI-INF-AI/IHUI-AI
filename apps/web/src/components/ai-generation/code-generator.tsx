@@ -35,11 +35,12 @@ function CodeBlockImpl({
   onCopy: () => void
   copied: boolean
 }): React.ReactElement {
+  const t = useTranslations('a11y')
   return (
     <div className="relative">
       <Button
         size="icon"
-        aria-label="复制代码"
+        aria-label={t('copyCode')}
         onClick={onCopy}
         className="absolute right-2 top-2 z-10 bg-float-indicator-bg text-foreground hover:bg-muted"
         variant="icon-muted"

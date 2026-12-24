@@ -1208,7 +1208,11 @@
     "openCustomerService": "打开客服",
     "minimize": "最小化",
     "send": "发送",
-    "uploadAvatar": "上传头像"
+    "uploadAvatar": "上传头像",
+    "expandCode": "展开代码",
+    "collapseCode": "收起代码",
+    "imageWithAlt": "图片: {alt}",
+    "clickEnlargeImage": "点击放大图片"
   },
   "about": {
     "ctaDesc": "注册即得每天 100 智汇值，全模型免费试用，无需信用卡。",
@@ -8145,7 +8149,8 @@
       "low": "低",
       "medium": "中",
       "high": "高",
-      "error": "错误"
+      "error": "错误",
+      "refreshBoard": "刷新看板"
     }
   },
   "agentsCategoriesPage": {
@@ -10757,7 +10762,8 @@
       "unsupported": "当前语言暂不支持一键运行",
       "noWorkspace": "未绑定工作区，无法运行代码块",
       "requestFailed": "执行请求失败"
-    }
+    },
+    "deleteTemplate": "删除模板"
   },
   "aiCost": {
     "budgetAlerts": "预算告警",
@@ -14764,7 +14770,8 @@
     "pptxSlideshowExit": "退出放映",
     "pptxSlideshowPrev": "上一张",
     "pptxSlideshowNext": "下一张",
-    "pptxSlideshowHint": "方向键切换 · Esc 退出"
+    "pptxSlideshowHint": "方向键切换 · Esc 退出",
+    "viewAnnotation": "查看批注：{label}"
   },
   "chatHistory": {
     "moveToGroup": "移动到分组",
@@ -15732,7 +15739,10 @@
     "saving": "保存中…",
     "edit": "编辑",
     "reset": "重置",
-    "searchFieldPlaceholder": "搜索{field}"
+    "searchFieldPlaceholder": "搜索{field}",
+    "richTextPlaceholder": "请输入内容...",
+    "richTextAria": "正文编辑",
+    "createdAt": "创建时间"
   },
   "contactPage": {
     "addressTitle": "公司地址",
@@ -19956,7 +19966,8 @@
       "statusClosed": "已关闭",
       "statusExited": "已退出",
       "title": "终端会话"
-    }
+    },
+    "openFileFirst": "请先在编辑器中打开一个文件"
   },
   "imageGenPage": {
     "download": "下载",
@@ -21324,7 +21335,10 @@
       "title": "按身份选场景",
       "titleEn": "START BY ROLE",
       "subtitle": "不确定从哪开始？找到你的身份，常用功能一键直达。"
-    }
+    },
+    "githubStar": "去 GitHub 点 Star",
+    "githubCommunity": "社区讨论",
+    "githubAwesomePr": "支持 awesome PR"
   },
   "mcp": {
     "addServer": "添加外部工具",
@@ -23420,7 +23434,8 @@
     "adminNavAgents": "智能体管理",
     "learnNavAria": "学习导航",
     "eduAiNavAria": "AI 教学工具导航",
-    "eduServicesNavAria": "教育服务导航"
+    "eduServicesNavAria": "教育服务导航",
+    "pendingCountAria": "{count} 条待确认"
   },
   "news": {
     "allCategories": "全部分类",
@@ -26066,7 +26081,9 @@
     "billing": {
       "loginRequired": "登录后查看计费规则、用量与发票记录"
     },
-    "operationFailedRetry": "操作失败，请稍后重试"
+    "operationFailedRetry": "操作失败，请稍后重试",
+    "engineModeTitle": "agent 执行引擎",
+    "engineModeDesc": "选择 agent 执行编排所在位置。「本地」在本机跑编排与工具,不占用线上服务器资源;浏览器端选择本地需本机运行 ai-service(8803)。"
   },
   "shareContentPage": {
     "aiGenerated": "智汇 AI 生成",

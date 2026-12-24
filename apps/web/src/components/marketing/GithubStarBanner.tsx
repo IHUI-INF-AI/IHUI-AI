@@ -7,6 +7,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { Code, MessageCircle, Star } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { withBasePath } from '@/config/base-path'
 import { createNumberFormatter } from '@/lib/format'
 
@@ -56,6 +57,7 @@ function useGithubStars(): number | null {
  * 2026-12-21 按李总确认:移除下方与主按钮「立即体验」重复的「在线体验 AI 助手」大按钮框,只保留三个社区入口。
  */
 export function GithubStarBanner(): React.JSX.Element {
+  const t = useTranslations('marketing')
   const stars = useGithubStars()
   return (
     <div className="mx-auto flex w-full max-w-3xl items-center justify-center">
@@ -67,7 +69,7 @@ export function GithubStarBanner(): React.JSX.Element {
           className="group inline-flex items-center gap-1.5 ui-control rounded-md border border-line-container bg-card px-2.5 py-1 text-label font-medium transition-colors hover:bg-primary/5"
         >
           <Code className="h-3.5 w-3.5" />
-          <span>去 GitHub 点 Star</span>
+          <span>{t('githubStar')}</span>
           <span
             className="inline-flex items-center gap-1 tabular-nums"
             data-testid="github-star-count"
@@ -83,7 +85,7 @@ export function GithubStarBanner(): React.JSX.Element {
           className="group inline-flex items-center gap-1.5 ui-control rounded-md border border-line-container bg-card px-2.5 py-1 text-label text-muted-foreground transition-colors hover:bg-primary/5"
         >
           <MessageCircle className="h-3.5 w-3.5" />
-          <span>社区讨论</span>
+          <span>{t('githubCommunity')}</span>
         </Link>
         <Link
           href="https://github.com/e2b-dev/awesome-ai-agents/pull/1313"
@@ -92,7 +94,7 @@ export function GithubStarBanner(): React.JSX.Element {
           className="group inline-flex items-center gap-1.5 ui-control rounded-md border border-line-container bg-card px-2.5 py-1 text-label text-muted-foreground transition-colors hover:bg-primary/5"
         >
           <Star className="h-3.5 w-3.5" />
-          <span>支持 awesome PR</span>
+          <span>{t('githubAwesomePr')}</span>
         </Link>
       </div>
     </div>
