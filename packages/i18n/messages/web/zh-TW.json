@@ -15720,7 +15720,9 @@
     "crudDeleteConfirm": "確認刪除該筆記錄？刪除後無法復原",
     "selectPlaceholder": "請選擇",
     "saving": "儲存中…",
-    "edit": "編輯"
+    "edit": "編輯",
+    "reset": "重設",
+    "searchFieldPlaceholder": "搜尋{field}"
   },
   "contactPage": {
     "addressTitle": "公司地址",
@@ -28273,7 +28275,9 @@
     "offline": "離線",
     "workingHours": "工作時間",
     "phone": "電話",
-    "email": "信箱"
+    "email": "信箱",
+    "guestShort": "客",
+    "imageAlt": "圖片"
   },
   "examHistory": {
     "title": "考試記錄",

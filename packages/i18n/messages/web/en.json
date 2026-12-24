@@ -15705,7 +15705,9 @@
     "crudDeleteConfirm": "Delete this record? This cannot be undone",
     "selectPlaceholder": "Select",
     "saving": "Saving…",
-    "edit": "Edit"
+    "edit": "Edit",
+    "reset": "Reset",
+    "searchFieldPlaceholder": "Search {field}"
   },
   "contactPage": {
     "addressTitle": "Company address",
@@ -28258,7 +28260,9 @@
     "offline": "Offline",
     "workingHours": "Working hours",
     "phone": "Phone",
-    "email": "Email"
+    "email": "Email",
+    "guestShort": "G",
+    "imageAlt": "Image"
   },
   "examHistory": {
     "title": "Exam history",

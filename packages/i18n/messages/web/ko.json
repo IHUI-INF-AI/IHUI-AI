@@ -15739,7 +15739,9 @@
     "crudDeleteConfirm": "이 레코드를 삭제하시겠습니까? 삭제 후에는 복구할 수 없습니다",
     "selectPlaceholder": "선택하세요",
     "saving": "저장 중…",
-    "edit": "편집"
+    "edit": "편집",
+    "reset": "초기화",
+    "searchFieldPlaceholder": "{field} 검색"
   },
   "contactPage": {
     "addressTitle": "회사 주소",
@@ -28082,7 +28084,9 @@
     "offline": "오프라인",
     "workingHours": "근무 시간",
     "phone": "전화",
-    "email": "이메일"
+    "email": "이메일",
+    "guestShort": "고객",
+    "imageAlt": "이미지"
   },
   "examHistory": {
     "title": "시험 기록",

@@ -15739,7 +15739,9 @@
     "crudDeleteConfirm": "このレコードを削除しますか？削除後は復元できません",
     "selectPlaceholder": "選択してください",
     "saving": "保存中…",
-    "edit": "編集"
+    "edit": "編集",
+    "reset": "リセット",
+    "searchFieldPlaceholder": "{field}を検索"
   },
   "contactPage": {
     "addressTitle": "会社住所",
@@ -28082,7 +28084,9 @@
     "offline": "オフライン",
     "workingHours": "受付時間",
     "phone": "電話",
-    "email": "メール"
+    "email": "メール",
+    "guestShort": "客",
+    "imageAlt": "画像"
   },
   "examHistory": {
     "title": "試験履歴",
