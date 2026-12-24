@@ -4,6 +4,7 @@
 
 'use client'
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { ShoppingBag, Pencil, Plus } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
@@ -20,49 +21,53 @@ const BADGE: Record<PointsProductStatus, string> = {
   off: 'bg-slate-500/10 text-slate-600 dark:text-slate-400',
   soldout: 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
 }
-const STATUS_LABEL: Record<PointsProductStatus, string> = {
-  on: '上架',
-  off: '下架',
-  soldout: '售罄',
+const STATUS_LABEL_KEY: Record<PointsProductStatus, string> = {
+  on: 'statusOn',
+  off: 'statusOff',
+  soldout: 'statusSoldout',
 }
-const CATEGORY_LABEL: Record<PointsProduct['category'], string> = {
-  virtual: '虚拟',
-  physical: '实物',
-  coupon: '优惠券',
-  vip: '会员',
+const CATEGORY_KEY: Record<PointsProduct['category'], string> = {
+  virtual: 'catVirtual',
+  physical: 'catPhysical',
+  coupon: 'catCoupon',
+  vip: 'catVip',
 }
 
-const FORM_FIELDS: CrudField[] = [
-  { key: 'name', label: '商品名称', type: 'text', placeholder: '如:VIP 月卡' },
-  {
-    key: 'category',
-    label: '分类',
-    type: 'select',
-    options: [
-      { value: 'virtual', label: '虚拟' },
-      { value: 'physical', label: '实物' },
-      { value: 'coupon', label: '优惠券' },
-      { value: 'vip', label: '会员' },
-    ],
-  },
-  {
-    key: 'status',
-    label: '状态',
-    type: 'select',
-    options: [
-      { value: 'on', label: '上架' },
-      { value: 'off', label: '下架' },
-      { value: 'soldout', label: '售罄' },
-    ],
-  },
-  { key: 'pointsCost', label: '所需智汇值', type: 'number' },
-  { key: 'stock', label: '库存', type: 'number' },
-  { key: 'limitPerUser', label: '限购/人(0 不限)', type: 'number' },
-  { key: 'startTime', label: '上架时间', type: 'datetime' },
-  { key: 'endTime', label: '下架时间', type: 'datetime' },
-]
+function buildFormFields(translate: ReturnType<typeof useTranslations<'admin.pointsMallPage'>>): CrudField[] {
+  return [
+    { key: 'name', label: translate('fieldName'), type: 'text', placeholder: translate('fieldNamePlaceholder') },
+    {
+      key: 'category',
+      label: translate('fieldCategory'),
+      type: 'select',
+      options: [
+        { value: 'virtual', label: translate('catVirtual') },
+        { value: 'physical', label: translate('catPhysical') },
+        { value: 'coupon', label: translate('catCoupon') },
+        { value: 'vip', label: translate('catVip') },
+      ],
+    },
+    {
+      key: 'status',
+      label: translate('fieldStatus'),
+      type: 'select',
+      options: [
+        { value: 'on', label: translate('statusOn') },
+        { value: 'off', label: translate('statusOff') },
+        { value: 'soldout', label: translate('statusSoldout') },
+      ],
+    },
+    { key: 'pointsCost', label: translate('fieldPointsCost'), type: 'number' },
+    { key: 'stock', label: translate('fieldStock'), type: 'number' },
+    { key: 'limitPerUser', label: translate('fieldLimitPerUser'), type: 'number' },
+    { key: 'startTime', label: translate('fieldStartTime'), type: 'datetime' },
+    { key: 'endTime', label: translate('fieldEndTime'), type: 'datetime' },
+  ]
+}
 
 export default function AdminPointsMallPage() {
+  const translate = useTranslations('admin.pointsMallPage')
+  const formFields = buildFormFields(translate)
   const [view, setView] = React.useState<'products' | 'orders'>('products')
   const crud = useCrudResource<PointsProduct>({
     basePath: '/api/admin/points/mall',
@@ -72,22 +77,22 @@ export default function AdminPointsMallPage() {
   const columns: Column<PointsProduct>[] = [
     {
       key: 'name',
-      title: '商品名称',
+      title: translate('colName'),
       render: (row) => <span className="font-medium">{row.name}</span>,
     },
     {
       key: 'category',
-      title: '分类',
-      render: (row) => CATEGORY_LABEL[row.category] ?? row.category,
+      title: translate('colCategory'),
+      render: (row) => CATEGORY_KEY[row.category] ? translate(CATEGORY_KEY[row.category]) : row.category,
     },
     {
       key: 'pointsCost',
-      title: '智汇值',
+      title: translate('colPoints'),
       render: (row) => <span className="tabular-nums">{row.pointsCost}</span>,
     },
     {
       key: 'stock',
-      title: '库存/已售',
+      title: translate('colStockSold'),
       render: (row) => (
         <span className="tabular-nums">
           {row.stock}
@@ -97,16 +102,16 @@ export default function AdminPointsMallPage() {
     },
     {
       key: 'status',
-      title: '状态',
+      title: translate('colStatus'),
       render: (row) => (
         <span className={`rounded px-2 py-0.5 text-label ${BADGE[row.status]}`}>
-          {STATUS_LABEL[row.status]}
+          {translate(STATUS_LABEL_KEY[row.status])}
         </span>
       ),
     },
     {
       key: 'time',
-      title: '时间',
+      title: translate('colTime'),
       render: (row) => (
         <span className="text-label text-muted-foreground">
           {formatIsoMinuteText(row.startTime, '—')} ~ {formatIsoMinuteText(row.endTime, '—')}
@@ -115,11 +120,11 @@ export default function AdminPointsMallPage() {
     },
     {
       key: 'actions',
-      title: '操作',
+      title: translate('colActions'),
       render: (row) => (
         <div className="flex items-center gap-1">
           <Button
-            aria-label="编辑"
+            aria-label={translate('edit')}
             variant="ghost"
             size="icon-sm"
             onClick={() => crud.openEdit(row)}
@@ -127,7 +132,7 @@ export default function AdminPointsMallPage() {
             <Pencil className="h-4 w-4" />
           </Button>
           <RowDeleteButton
-            aria-label="删除"
+            aria-label={translate('delete')}
             variant="ghost"
             size="icon-sm"
             onClick={() => void crud.remove(row.id)}
@@ -143,7 +148,7 @@ export default function AdminPointsMallPage() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <AdminPageTitle className="flex min-w-0 items-center gap-2">
           <ShoppingBag className="h-6 w-6 shrink-0 text-primary" />
-          <span className="truncate">智汇值商城</span>
+          <span className="truncate">{translate('title')}</span>
         </AdminPageTitle>
         <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
           <Button
@@ -151,14 +156,14 @@ export default function AdminPointsMallPage() {
             variant={view === 'products' ? 'default' : 'outline'}
             onClick={() => setView('products')}
           >
-            商品管理
+            {translate('tabProducts')}
           </Button>
           <Button
             size="sm"
             variant={view === 'orders' ? 'default' : 'outline'}
             onClick={() => setView('orders')}
           >
-            兑换订单
+            {translate('tabOrders')}
           </Button>
         </div>
       </div>
@@ -170,13 +175,13 @@ export default function AdminPointsMallPage() {
             <SearchInput
               value={crud.search}
               onChange={(e) => crud.setSearch(e.target.value)}
-              placeholder="搜索商品名"
+              placeholder={translate('searchPlaceholder')}
               size="lg"
               wrapperClassName="w-full sm:w-64"
             />
             <Button size="sm" onClick={crud.openCreate}>
               <Plus className="h-4 w-4" />
-              <span>新增</span>
+              <span>{translate('add')}</span>
             </Button>
           </div>
           <DataTable
@@ -184,22 +189,22 @@ export default function AdminPointsMallPage() {
             data={list}
             rowKey={(row) => row.id}
             loading={crud.isLoading}
-            emptyState={<div className="py-3">暂无数据</div>}
+            emptyState={<div className="py-3">{translate('empty')}</div>}
           />
           <LogPager
-            summary={`共 ${total} 条`}
+            summary={translate('summary', { total })}
             page={crud.page}
             totalPages={totalPages}
             onPrev={() => crud.setPage(crud.page - 1)}
             onNext={() => crud.setPage(crud.page + 1)}
-            prevLabel="上一页"
-            nextLabel="下一页"
+            prevLabel={translate('prevPage')}
+            nextLabel={translate('nextPage')}
           />
           <CrudFormDialog
             open={!!crud.dialog}
             mode={crud.dialog?.mode ?? 'create'}
-            title={crud.dialog?.mode === 'edit' ? `编辑智汇值商城商品` : `新增智汇值商城商品`}
-            fields={FORM_FIELDS}
+            title={crud.dialog?.mode === 'edit' ? translate('editTitle') : translate('createTitle')}
+            fields={formFields}
             initial={crud.dialog?.row ?? null}
             pending={crud.saving}
             err={crud.err}

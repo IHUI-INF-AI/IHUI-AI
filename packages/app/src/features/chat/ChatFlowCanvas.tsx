@@ -157,9 +157,9 @@ const CARD_MIN_WIDTH = 220
 // 顶部工具条(节点目录 / 消息 / 适配 / 100%)改为画布上方的独立工具栏行,不再悬浮压住画布内容,
 // 画布内的首框只保留与全站一致的页面顶部呼吸。
 const FLOW_TOP_INSET = rnSpacingFor.pagePadTop
-// 底部左下角是横向并排的 +/− 缩放按钮(40dp 高 + 20dp 底边距 + 8dp 呼吸),跟随最新输出时
-// 把最后一张框停在其上方,避免默认视图里缩放按钮压住正文。
-const FLOW_BOTTOM_INSET = rnSpacing['5xl'] + rnSpacing.xl
+// 缩放按钮与「回到最新输出」改为画布下方的独立控制条行,不再悬浮压住正文;
+// 画布底部只保留与卡片间距一致的呼吸留白。
+const FLOW_BOTTOM_INSET = rnSpacing.lg
 
 function isTouchList(value: unknown): value is ReadonlyArray<{ pageX: number; pageY: number }> {
   return Array.isArray(value)
@@ -549,6 +549,7 @@ export function ChatFlowCanvas({
   const [followLatest, setFollowLatest] = useState(true)
   const followRef = useRef(followLatest)
   followRef.current = followLatest
+  const prevStreamingRef = useRef(isStreaming)
   const [measuredHeights, setMeasuredHeights] = useState<Record<string, number>>({})
   const [expandedIds, setExpandedIds] = useState<Record<string, true>>({})
   const [dirOpen, setDirOpen] = useState(false)
@@ -782,6 +783,17 @@ export function ChatFlowCanvas({
     setHighlightId(null)
     setHighlightQuery('')
   }, [])
+
+  // 新一轮提问开始流式输出 → 自动回到最新输出并恢复跟随(对齐 Web 同判据),
+  // 同时收起上一轮的搜索结果导航,避免用户搜完旧内容后发新问题看不到正在生成的回答。
+  useEffect(() => {
+    if (isStreaming && !prevStreamingRef.current) {
+      followRef.current = true
+      setFollowLatest(true)
+      closeSearchNav()
+    }
+    prevStreamingRef.current = isStreaming
+  }, [isStreaming, closeSearchNav])
 
   useEffect(() => {
     if (!searchNav) return
@@ -1297,8 +1309,11 @@ export function ChatFlowCanvas({
           )
         })}
 
-        {nodes.length > 0 ? (
-          <View style={stylesStatic.zoomControls} pointerEvents="box-none">
+        </View>
+
+      {nodes.length > 0 ? (
+        <View style={[stylesStatic.bottomBar, { borderTopColor: tk.line.divider }]}>
+          <View style={stylesStatic.zoomControls}>
             <Button
               variant="secondary"
               size="icon-xl"
@@ -1318,26 +1333,24 @@ export function ChatFlowCanvas({
               <Minus size={ICON_SIZES.sm} color={tk.text.primary} strokeWidth={2} />
             </Button>
           </View>
-        ) : null}
-
-        {canShowLatest ? (
-          <Button
-            variant="default"
-            size="sm"
-            accessibilityLabel={t('chat.flowCanvas.follow')}
-            testID="flow-follow-latest"
-            onPress={jumpToLatest}
-            style={stylesStatic.followBtn}
-          >
-            <View style={stylesStatic.followInner}>
-              <ArrowDown size={ICON_SIZES.xs} color={tk.brand.ctaForeground} strokeWidth={2} />
-              <Text style={[stylesStatic.followText, { color: tk.brand.ctaForeground }]}>
-                {t('chat.flowCanvas.follow')}
-              </Text>
-            </View>
-          </Button>
-        ) : null}
-      </View>
+          {canShowLatest ? (
+            <Button
+              variant="default"
+              size="sm"
+              accessibilityLabel={t('chat.flowCanvas.follow')}
+              testID="flow-follow-latest"
+              onPress={jumpToLatest}
+            >
+              <View style={stylesStatic.followInner}>
+                <ArrowDown size={ICON_SIZES.xs} color={tk.brand.ctaForeground} strokeWidth={2} />
+                <Text style={[stylesStatic.followText, { color: tk.brand.ctaForeground }]}>
+                  {t('chat.flowCanvas.follow')}
+                </Text>
+              </View>
+            </Button>
+          ) : null}
+        </View>
+      ) : null}
 
       <AppModal visible={dirOpen} variant="fade" onRequestClose={closeDirectory}>
         <View style={stylesStatic.dirRoot}>
@@ -1779,18 +1792,20 @@ const stylesStatic = StyleSheet.create({
     lineHeight: rnType.label.lineHeight,
     fontVariant: ['tabular-nums'],
   },
+  bottomBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: rnSpacingFor.cardGap,
+    paddingHorizontal: rnSpacingFor.pagePadX,
+    paddingTop: rnSpacing.sm,
+    paddingBottom: rnSpacing.sm,
+    borderTopWidth: 1,
+  },
   zoomControls: {
-    position: 'absolute',
-    left: rnSpacingFor.pagePadX,
-    bottom: rnSpacing.xl,
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacingFor.cardGap,
-  },
-  followBtn: {
-    position: 'absolute',
-    right: rnSpacingFor.pagePadX,
-    bottom: rnSpacing.xl,
   },
   followInner: {
     flexDirection: 'row',

@@ -18137,7 +18137,8 @@
       "spacingAfter": "段落後",
       "optionDefault": "既定",
       "timesUnit": "倍",
-      "ptUnit": "pt"
+      "ptUnit": "pt",
+      "pageBreakBefore": "段落前で改ページ"
     },
     "image": "画像を挿入",
     "wordCount": "{count} 文字",

@@ -256,6 +256,32 @@ describe('docx 字符与段落格式写回', () => {
     expect(xml).toContain('w:left="1080"')
   })
 
+  it('段前分页可在解析、写回与再次提取之间往返，并可取消', async () => {
+    const { parseEditorHtmlToParagraphs } = await import('../docx-revision')
+    const paragraphs = parseEditorHtmlToParagraphs(
+      '<p>第一页</p><p style="break-before:page">第二页</p>',
+    )
+    expect(paragraphs[0]?.pageBreakBefore).toBeUndefined()
+    expect(paragraphs[1]?.pageBreakBefore).toBe(true)
+    const bytes = await makeDocx(['第一页', '第二页'])
+    const seed = await extractDocxEditorSeed(bytes)
+    const patched = await patchDocxRichParagraphs(bytes, seed.paragraphs.join('\n'), paragraphs)
+    expect(patched.bytes).toBeTruthy()
+    const xml = await readDocumentXml(patched.bytes!)
+    expect(xml.match(/<w:pageBreakBefore\/>/g)).toHaveLength(1)
+    const roundTrip = await extractDocxEditorSeed(patched.bytes!)
+    expect(roundTrip.html).toContain('break-before:page')
+    const clearedParagraphs = parseEditorHtmlToParagraphs('<p>第一页</p><p>第二页</p>')
+    const cleared = await patchDocxRichParagraphs(
+      patched.bytes!,
+      roundTrip.paragraphs.join('\n'),
+      clearedParagraphs,
+    )
+    expect(cleared.bytes).toBeTruthy()
+    const clearedXml = await readDocumentXml(cleared.bytes!)
+    expect(clearedXml).not.toContain('<w:pageBreakBefore')
+  })
+
   it('把字体/字号/颜色/高亮与段落排版写回原 docx', async () => {
     const { extractDocxEditorSeed, parseEditorHtmlToParagraphs, patchDocxRichParagraphs } =
       await import('../docx-revision')

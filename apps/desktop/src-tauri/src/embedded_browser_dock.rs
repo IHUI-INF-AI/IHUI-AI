@@ -6374,6 +6374,12 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
           if (resolved.protocol === 'blob:') {
             return resolved.origin === origin ? resolved.href : '';
           }
+          if (resolved.protocol === 'filesystem:') {
+            return resolved.origin === origin ? resolved.href : '';
+          }
+          if (resolved.protocol === 'data:') {
+            return resolved.href;
+          }
           return '';
         } catch (e) { return ''; }
       };
@@ -18352,6 +18358,8 @@ mod tests {
         assert!(js.contains("blobSharedCache"));
         assert!(js.contains("resolved.protocol === 'data:'"));
         assert!(js.contains("resolved.protocol === 'filesystem:'"));
+        assert!(js.matches("resolved.protocol === 'data:'").count() >= 2);
+        assert!(js.matches("resolved.protocol === 'filesystem:'").count() >= 2);
         assert!(js.contains("document.baseURI || location.href"));
         assert!(js.contains("if (self.origin && self.origin !== 'null')"));
         assert!(js.contains("resolved.origin !== pageOrigin"));

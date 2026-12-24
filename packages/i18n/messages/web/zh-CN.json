@@ -18122,7 +18122,8 @@
       "spacingAfter": "段后",
       "optionDefault": "默认",
       "timesUnit": "倍",
-      "ptUnit": "pt"
+      "ptUnit": "pt",
+      "pageBreakBefore": "段前分页"
     },
     "image": "插入图片",
     "wordCount": "{count} 字",
