@@ -57,7 +57,7 @@ export const FALLBACK_BY_PREFIX: Record<string, string> = {
   agreement: '/',
   edu: '/learn',
   'edu-ai': '/learn',
-  hr: '/hr/my-attendance',
+  hr: '/hr',
   user: '/',
   member: '/',
   legal: '/',
