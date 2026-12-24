@@ -991,6 +991,8 @@ export function WebWorkPanel() {
           let anchorId = dockTabs.find(
             (t) => t.active && /^https?:/i.test(t.url || ''),
           )?.id
+          // 启动参数已打开真实页面时，同样先让它完成首绘再开始补回后台标签。
+          if (anchorId) await new Promise<void>((resolve) => setTimeout(resolve, 120))
           for (const entry of restoreOrder) {
             const err = await dockedBrowserNewTab(entry.url)
             if (err) break
