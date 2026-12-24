@@ -9564,6 +9564,33 @@
       "fRepo": "Repo",
       "fBranch": "Branch (optional)",
       "fToken": "Access token"
+    },
+    "wechatSettingsDialog": {
+      "saveFailed": "Save failed",
+      "blockedPlaceholder": "Order fraud&#10;Cashback",
+      "testDelivered": "Test event delivered",
+      "testFailed": "Test failed",
+      "title": "Sending policy · {label}",
+      "desc": "When the allowlist is on, messages can only go to listed targets; blocked words are rejected locally; rate limits count per minute. The outbound webhook can forward each inbound message to Dify or your own system.",
+      "masterLabel": "Connect AI Chief (WeChat private secretary)",
+      "masterDesc": "When enabled, private chats for this WeChat account are handled by the AI Chief: send a message to assign work, check progress or request deliverables; project notifications, approval reminders and daily AI news are also pushed to the WeChat conversation where you last talked to the Chief. Send \"/master off\" in WeChat to opt the current conversation out, or \"/master on\" to reconnect. Turning this off removes the Chief binding from the inbox conversation and new private chats are no longer handed to the Chief. Configure which project features report and quiet hours in \"Chief secretary · Report settings\" at the top of the page; send \"/report\" in WeChat to view or temporarily toggle a category.",
+      "masterUnbound": "Enabled, but no inbox conversation is bound yet: open \"WeChatClawBot\" in WeChat and send \"/master\" to the Chief. After binding, project notifications, approval reminders and daily AI news will be pushed to this WeChat conversation.",
+      "pushUnavailable": "Proactive push is currently unavailable: {reason} This is not a toggle failure—WeChat iLink proactive messages must reuse the context of your most recent message. Send any message to the Chief in WeChat to refresh, then notifications and daily reports will resume.",
+      "pushReasonDefault": "The proactive push context has expired.",
+      "allowlistLabel": "Enable target allowlist",
+      "targetsLabel": "Allowed recipients (one per line)",
+      "targetsHint": "When the allowlist is on but empty, the current implementation allows all targets; fill in your common targets first.",
+      "blockedLabel": "Blocked words (one per line)",
+      "rateLabel": "Per-minute send limit",
+      "webhookLabel": "Outbound webhook (forward inbound messages)",
+      "testing": "Testing…",
+      "testBtn": "Test",
+      "webhookHint": "Public HTTPS only; leave empty to disable. If the account has a bridge webhookSecret, an HMAC-SHA256 signature header is added; receivers can verify using timestamp + raw body.",
+      "modelLabel": "Auto-reply model (optional)",
+      "modelPlaceholder": "e.g. doubao-pro-32k; empty uses global WECHAT_HUB_AGENT_MODEL",
+      "modelHint": "Only affects AI auto-replies (agent rules) for this account; use a smaller model for group chats to save quota.",
+      "cancel": "Cancel",
+      "save": "Save"
     }
   },
   "connectors": {

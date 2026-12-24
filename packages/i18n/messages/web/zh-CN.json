@@ -9564,6 +9564,33 @@
       "fRepo": "Repo",
       "fBranch": "分支（可空）",
       "fToken": "访问令牌"
+    },
+    "wechatSettingsDialog": {
+      "saveFailed": "保存失败",
+      "blockedPlaceholder": "刷单&#10;返利",
+      "testDelivered": "测试事件已送达",
+      "testFailed": "测试失败",
+      "title": "发送策略 · {label}",
+      "desc": "白名单开启后只允许向清单内目标发送；敏感词命中直接本地拒绝；限流按分钟计数。 出站 Webhook 可把每条入站消息转发给 Dify / 自建系统。",
+      "masterLabel": "接入 AI 总管（微信私人秘书）",
+      "masterDesc": "开启后，这个微信账号的私聊由 AI 总管接管：直接发消息就能派活、查进度、要交付物；项目业务通知、总管审批提醒和每日 AI 资讯也会推到你最近一次跟总管对话的微信会话。在微信里发「/master off」让当前会话退出总管，发「/master on」重新接入；关闭本开关会取消收件会话的总管绑定，新的私聊不再交给总管。哪些项目功能要汇报、以及免打扰时段，请在页面顶部「总管秘书 · 汇报设置」里调整；微信里发「/汇报」也能查看或临时开关某一类。",
+      "masterUnbound": "开关已开，但还没绑定收件会话：请在微信里打开「微信ClawBot」，给总管发一句「/master」。绑定后项目通知、审批提醒和每日 AI 资讯才会推到这个微信会话。",
+      "pushUnavailable": "当前主动推送暂不可用：{reason} 这不是开关失效——微信 iLink 的主动消息要求复用你最近发来的消息上下文，请在微信里给总管发任意一句话刷新，之后通知和日报会恢复推送。",
+      "pushReasonDefault": "主动推送上下文已过期。",
+      "allowlistLabel": "启用目标白名单",
+      "targetsLabel": "允许的接收方（一行一个）",
+      "targetsHint": "白名单开启但清单为空时当前实现会放行，建议先把常用目标填进来。",
+      "blockedLabel": "敏感词（一行一个）",
+      "rateLabel": "每分钟发送上限",
+      "webhookLabel": "出站 Webhook（入站消息转发）",
+      "testing": "测试中…",
+      "testBtn": "测试",
+      "webhookHint": "只允许公网 HTTPS；留空关闭。若账号已配置 bridge webhookSecret，会附带 HMAC-SHA256 签名头，接收方可按时间戳 + 原始 body 验签。",
+      "modelLabel": "自动回复模型（可留空）",
+      "modelPlaceholder": "如 doubao-pro-32k；留空用全局 WECHAT_HUB_AGENT_MODEL",
+      "modelHint": "只影响本账号的 AI 自动回复（agent 规则）；群聊怕烧额度可以单独换成小模型。",
+      "cancel": "取消",
+      "save": "保存"
     }
   },
   "connectors": {

@@ -9594,6 +9594,33 @@
       "fRepo": "Repo",
       "fBranch": "ブランチ（任意）",
       "fToken": "アクセストークン"
+    },
+    "wechatSettingsDialog": {
+      "saveFailed": "保存に失敗しました",
+      "blockedPlaceholder": "不正注文&#10;キャッシュバック",
+      "testDelivered": "テストイベントを送信しました",
+      "testFailed": "テストに失敗しました",
+      "title": "送信ポリシー · {label}",
+      "desc": "ホワイトリストを有効にすると、リスト内の送信先にのみ送信できます。禁止語はローカルで即拒否され、レート制限は分単位でカウントします。送信 Webhook は各受信メッセージを Dify や自社システムへ転送できます。",
+      "masterLabel": "AI チーフ（WeChat プライベート秘書）に接続",
+      "masterDesc": "有効にすると、この WeChat アカウントの個人チャットは AI チーフが対応します。メッセージを送るだけで作業依頼、進捗確認、成果物の要求ができ、プロジェクト通知、承認リマインダー、毎日の AI ニュースも直近でチーフと話した WeChat 会話へ送信されます。WeChat で「/master off」を送ると現在の会話をチーフから外し、「/master on」で再接続します。このスイッチを切ると受信箱会話のチーフ紐付けが解除され、新しい個人チャットはチーフに渡されません。どのプロジェクト機能を報告するか、おやすみ時間帯はページ上部の「チーフ秘書 · 報告設定」で調整してください。WeChat で「/報告」を送ると確認や一時的な切り替えもできます。",
+      "masterUnbound": "スイッチはオンですが、受信箱会話がまだ紐付いていません。WeChat で「WeChatClawBot」を開き、チーフに「/master」と送ってください。紐付け後、プロジェクト通知、承認リマインダー、毎日の AI ニュースがこの WeChat 会話へ送信されます。",
+      "pushUnavailable": "現在プッシュ送信は利用できません：{reason} これはスイッチの不具合ではありません。WeChat iLink のプッシュメッセージは直近のメッセージ上下文を再利用する必要があるため、WeChat でチーフに何か一言送って更新してください。その後、通知と日報のプッシュが再開します。",
+      "pushReasonDefault": "プッシュ送信のコンテキストが期限切れです。",
+      "allowlistLabel": "送信先ホワイトリストを有効化",
+      "targetsLabel": "許可する受信者（1 行に 1 件）",
+      "targetsHint": "ホワイトリストが有効で空の場合、現行実装ではすべて許可されます。よく使う送信先を先に入力してください。",
+      "blockedLabel": "禁止語（1 行に 1 件）",
+      "rateLabel": "1 分あたりの送信上限",
+      "webhookLabel": "送信 Webhook（受信メッセージ転送）",
+      "testing": "テスト中…",
+      "testBtn": "テスト",
+      "webhookHint": "パブリック HTTPS のみ。空欄で無効。アカウントに bridge webhookSecret が設定されている場合、HMAC-SHA256 署名ヘッダーが付与され、受信側はタイムスタンプ + 元の body で検証できます。",
+      "modelLabel": "自動返信モデル（任意）",
+      "modelPlaceholder": "例：doubao-pro-32k。空欄ならグローバル WECHAT_HUB_AGENT_MODEL を使用",
+      "modelHint": "このアカウントの AI 自動返信（agent ルール）にのみ影響します。グループチャットの消費を抑えたい場合は小さいモデルに変更できます。",
+      "cancel": "キャンセル",
+      "save": "保存"
     }
   },
   "connectors": {

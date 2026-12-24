@@ -9594,6 +9594,33 @@
       "fRepo": "Repo",
       "fBranch": "브랜치(선택)",
       "fToken": "액세스 토큰"
+    },
+    "wechatSettingsDialog": {
+      "saveFailed": "저장 실패",
+      "blockedPlaceholder": "사기 주문&#10;캐시백",
+      "testDelivered": "테스트 이벤트 전송됨",
+      "testFailed": "테스트 실패",
+      "title": "전송 정책 · {label}",
+      "desc": "화이트리스트를 켜면 목록에 있는 대상에게만 전송할 수 있습니다. 차단 단어는 로컬에서 즉시 거부되고, 속도 제한은 분 단위로 계산합니다. 아웃바운드 Webhook으로 각 인바운드 메시지를 Dify 또는 자체 시스템으로 전달할 수 있습니다.",
+      "masterLabel": "AI 총괄(WeChat 개인 비서) 연결",
+      "masterDesc": "켜면 이 WeChat 계정의 개인 채팅을 AI 총괄이 처리합니다. 메시지를 보내면 작업 배정, 진행 확인, 결과물 요청을 할 수 있고 프로젝트 알림, 승인 알림, 매일 AI 뉴스도 마지막으로 총괄과 대화한 WeChat 대화로 전송됩니다. WeChat에서 \"/master off\"를 보내면 현재 대화가 총괄에서 빠지고 \"/master on\"으로 다시 연결됩니다. 이 스위치를 끄면 수신 대화의 총괄 바인딩이 해제되고 새 개인 채팅은 총괄로 전달되지 않습니다. 어떤 프로젝트 기능을 보고할지, 방해 금지 시간대는 페이지 상단 \"총괄 비서 · 보고 설정\"에서 조정하세요. WeChat에서 \"/보고\"를 보내 확인하거나 일시적으로 켜고 끌 수 있습니다.",
+      "masterUnbound": "스위치는 켜져 있지만 수신 대화가 아직 연결되지 않았습니다. WeChat에서 \"WeChatClawBot\"을 열고 총괄에게 \"/master\"를 보내세요. 연결되면 프로젝트 알림, 승인 알림, 매일 AI 뉴스가 이 WeChat 대화로 전송됩니다.",
+      "pushUnavailable": "현재 능동 푸시를 사용할 수 없습니다: {reason} 스위치 문제가 아닙니다—WeChat iLink의 능동 메시지는 최근에 보낸 메시지 컨텍스트를 재사용해야 하므로 WeChat에서 총괄에게 아무 말이나 보내 갱신하세요. 이후 알림과 일일 보고가 다시 전송됩니다.",
+      "pushReasonDefault": "능동 푸시 컨텍스트가 만료되었습니다.",
+      "allowlistLabel": "대상 화이트리스트 활성화",
+      "targetsLabel": "허용 수신자(한 줄에 하나)",
+      "targetsHint": "화이트리스트가 켜져 있지만 목록이 비어 있으면 현재 구현은 모두 허용합니다. 자주 쓰는 대상을 먼저 입력하세요.",
+      "blockedLabel": "민감 단어(한 줄에 하나)",
+      "rateLabel": "분당 전송 한도",
+      "webhookLabel": "아웃바운드 Webhook(인바운드 메시지 전달)",
+      "testing": "테스트 중…",
+      "testBtn": "테스트",
+      "webhookHint": "공용 HTTPS만 허용하며 비우면 끕니다. 계정에 bridge webhookSecret이 설정되어 있으면 HMAC-SHA256 서명 헤더가 붙으며 수신자는 타임스탬프 + 원본 body로 검증할 수 있습니다.",
+      "modelLabel": "자동 응답 모델(비워도 됨)",
+      "modelPlaceholder": "예: doubao-pro-32k; 비우면 전역 WECHAT_HUB_AGENT_MODEL 사용",
+      "modelHint": "이 계정의 AI 자동 응답(agent 규칙)에만 적용됩니다. 그룹 채팅에서 할당량이 걱정되면 작은 모델로 따로 바꿀 수 있습니다.",
+      "cancel": "취소",
+      "save": "저장"
     }
   },
   "connectors": {
