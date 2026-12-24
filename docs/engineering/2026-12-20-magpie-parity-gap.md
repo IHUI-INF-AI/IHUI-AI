@@ -3476,3 +3476,13 @@
 - **验证读数**：`relay-magpie-artifacts-share-comments.test.ts` **7/7** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有评论接口的 `resolve/delete` 操作、权限判定（作者本人或 `admin/owner`）与线程 `authorId` 返回，不新增删除/解决接口或第二套权限表。
 - **边界说明**：面板未提供按访客批量清除（`purge`）入口，也未对删除操作加二次确认弹窗；删除与解决依赖人工点击，没有乐观更新或并发冲突提示；未做真实浏览器/真机截图验收。
+
+### 第 478 批（2026-12-24）：访客评论面板接入 SSE 实时刷新
+
+- **缺口与目标**：分享评论已有 `/api/shares/:shareId/rt/comments/events` SSE 事件流，但第 475 批面板只靠 5 秒轮询，其他访客或智能体新增/解决/删除评论后最多延迟 5 秒才显示。
+- **实现**：
+  - `services/relay-magpie-artifacts-share-live.ts`：`injectShareCommentsWidget` 注入 `listen()`，用 `EventSource` 连接 `D.api + "/comments/events?t=" + encodeURIComponent(D.t)`，收到 message 立即调用 `load(false)` 做增量序号刷新；连接报错时关闭并按 7 秒重试，原 5 秒轮询保留作降级兜底。
+  - `tests/relay-magpie-artifacts-share-comments.test.ts`：第 7 个用例补充断言注入脚本包含 `EventSource` 与 `/comments/events?t=`。
+- **验证读数**：`relay-magpie-artifacts-share-comments.test.ts` **7/7** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：直接复用现有评论 SSE 路由、查询令牌鉴权与事件广播 `emitShareComments`，没有新增事件流或第二套实时通道；轮询降级逻辑沿用面板既有 `load`。
+- **边界说明**：`EventSource` 不可用或评论被关闭时只能依赖 5 秒轮询，重连固定 7 秒且未做指数退避；SSE 只触发刷新不直接合并增量补丁；未做真实浏览器/真机截图验收。
