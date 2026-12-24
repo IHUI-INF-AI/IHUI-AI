@@ -3603,3 +3603,13 @@
 - **验证读数**：`relay-magpie-artifacts-manage.test.ts` + `relay-magpie-artifacts-mcp.test.ts` 合计 **13/13** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：直接复用第 484/488 批的 `sharedArtifact` 分享记录读取与 `listManagedArtifacts` 管理列表，不新增分享读取实现；MCP 指南只在既有文本追加字段说明。
 - **边界说明**：分享记录损坏时列表静默视为未分享；管理列表不含分享访问控制明细（评论开关/邀请/访问模式）；CLI 子命令、管理页入口与真实页面截图验收仍未落地，生产独立服务器尚未部署本批。
+
+### 第 490 批（2026-12-24）：外壳工具条视口宽度预览（Full / 1280px / 700px / 400px）
+
+- **缺口与目标**：上游 Viewer Shell UI 工具条提供响应式宽度预览（Full、1280px、700px、400px）；我方第 482–485 批已把外壳后端动作补齐，第 486/487 批补了主题切换联动，但工具条仍缺少宽度预览入口。
+- **实现**：
+  - `services/relay-magpie-artifacts-shell.ts`：工具条在主题下拉旁新增 `viewportSel` 下拉（Width: Full / 1280px / 700px / 400px）；新增 `applyViewport` 按所选宽度收窄/居中预览 iframe，切回 Full 恢复占满，偏好存 `localStorage`（键 `magpie.artifact.<id>.viewport`），并通过 `postMessage` 向页面发送 `{magpie:"artifact-shell",t:"viewport",width}` 事件；新增 `#frame.preview` 左右描边样式。
+  - `tests/relay-magpie-artifacts-shell-tools.test.ts`：外壳工具测试增加 `viewportSel`、三档宽度文案、`applyViewport`/`viewportKey` 与脚本语法解析断言。
+- **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` **3/3** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：沿用既有 `#themeSel` 的本地偏好与 `postMessage` 机制，复用现有 `#bar` 工具条与 `#frame` 预览区，不新增第二套预览容器。
+- **边界说明**：尚未实现工具条 More 菜单中的重命名/复制/存储对话框/删除按钮与打印、源码抽屉按钮（后端动作已具备）；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
