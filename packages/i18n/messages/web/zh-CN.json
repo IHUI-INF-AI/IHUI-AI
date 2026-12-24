@@ -10733,6 +10733,25 @@
       "upToDate": "已是最新",
       "editedLocally": "本地已修改（跳过自动覆盖）",
       "checkError": "检查失败：{error}"
+    },
+    "routingGroupEditorDialog": {
+      "slugRequired": "请填写 slug",
+      "invalidJson": "规则不是合法 JSON，请检查格式",
+      "mustArray": "规则必须是 JSON 数组",
+      "updated": "路由组已更新",
+      "copied": "路由组已复制",
+      "created": "路由组已创建",
+      "saveFailed": "保存失败",
+      "editTitle": "编辑路由组 {slug}",
+      "copyTitle": "复制路由组 {slug}",
+      "newTitle": "新建路由组",
+      "copyName": "{name} 副本",
+      "classifyImage": "判断时附带首张小图",
+      "enableGroup": "启用该路由组",
+      "remark": "备注",
+      "remarkPlaceholder": "备注（可空）",
+      "cancel": "取消",
+      "save": "保存"
     }
   },
   "connectors": {
