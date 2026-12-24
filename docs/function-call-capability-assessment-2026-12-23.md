@@ -175,7 +175,7 @@
 
 - **路由质量隔离（关键更正）**：对 P11 抽样中零调用失败题做单题原始请求复测，发现 `doubao/person-deepseek-v4-1-flash-261017` 路由会把工具调用丢掉并吐出无关内容甚至拒绝：`live_multiple_2-1-0` 返回越南语“Xin lỗi, tôi vẫn đang học hỏi…”且无 `tool_calls`，`simple_javascript_1` 返回“该内容涉嫌违反[豆包使用规范]…”且无 `tool_calls`；同题改用 `trae/deepseek-v4.1-flash-1214`（同为 DeepSeek V4.1 Flash，仍只走本机账号池、零付费）则正常返回 `tool_calls`（`live_multiple_2-1-0`、`simple_javascript_1` 均 1 个调用）。因此 P11 中 90/130 的低分包含**路由侧丢调用/串答**污染，不能全部算作 DSV4.1 Flash 模型能力差距；后续 DSV4.1 Flash 评测统一改用 `trae/deepseek-v4.1-flash-1214` 路由，并需在网关恢复后重跑 13 类抽样。P11 中 31 道非拒答失败里至少 12 道是零调用题，其 `finalText` 为无关回答（车价、韩语、天气文本等），也属于该路由异常表现。
 - **评测重试层收敛**：`_score_one` 外层已有 3 次异常重试，而 `run_once` 内部 `SingleTurnLLM` 默认又重试 3 次，实际最坏会叠成 9 次超时等待，是 P11 全量试跑长尾卡顿的直接原因之一。已将 `run_once` 构造 `SingleTurnLLM` 时固定 `attempts=1`，只保留外层统一重试；新增 `test_run_once_uses_single_http_attempt_to_avoid_nested_retry_timeout` 单测，`test_agentloop_bfcl_single_bench.py` 增至 **9 passed**。
-- **当前未完成与阻塞**：停止批量请求后 2026-12-25 01:20 复查，两条 DSV4.1 Flash 路由的单条 20 秒探针均 `ReadTimeout`，账号池网关暂不可用；使用 trae 路由重跑 13 类抽样/40 道失分定向复测均未拿到完整结果文件，故本报告当前没有新的完整 DSV4.1 Flash 分数。网关恢复后应先用 `trae/deepseek-v4.1-flash-1214` 重跑 13 类 × 10 题（`--timeout 30 --concurrency 3`），再决定是否推进全量 3641。
+- **当前未完成与阻塞**：停止批量请求后 2026-12-25 01:20 复查，两条 DSV4.1 Flash 路由的单条 20 秒探针均 `ReadTimeout`。01:34 左右网关短暂恢复：`trae/deepseek-v4.1-flash-1214` 单条 `live_multiple_2-1-0` 耗时 13.8 秒正常返回 1 个 `tool_calls`；但并发 13 的 13 类 × 1 题冒烟全部 `ReadTimeout`（infra 13，结果作废未保留），并发 4 的 13 类 × 3 题也因长尾超时未跑完，说明账号池当前只支持低并发单请求，批量评测仍不稳定。故本报告当前没有新的完整 DSV4.1 Flash 分数；网关稳定后应先用 `trae/deepseek-v4.1-flash-1214` 低并发（`--timeout 60 --concurrency 2`）重跑 13 类 × 10 题，再决定是否推进全量 3641。
 
 ## 四、还差在哪（客观差距与未完成边界）
 
