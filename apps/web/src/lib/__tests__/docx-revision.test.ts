@@ -668,4 +668,117 @@ describe('Word 表格编辑写回', () => {
     expect(badStyleShape.reason).toBe('table-invalid')
   })
 })
+
+describe('docx 页面设置与页眉页脚写回', () => {
+  it('提取默认页面设置，并在不改正文时写入纸张、方向、边距与页眉页脚', async () => {
+    const bytes = await makeDocx(['第一段', '第二段'])
+    const initial = await extractDocxEditorSeed(bytes)
+    expect(initial.pageLayout).toEqual({
+      paper: 'A4',
+      orientation: 'portrait',
+      margin: 'normal',
+      header: '',
+      footer: '',
+    })
+
+    const paragraphs = parseEditorHtmlToParagraphs(initial.html)
+    const patched = await patchDocxRichParagraphs(
+      bytes,
+      initial.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      {
+        paper: 'A3',
+        orientation: 'landscape',
+        margin: 'narrow',
+        header: '合同 & 附件 <2026>',
+        footer: '第 1 页',
+      },
+    )
+    expect(patched.bytes).toBeTruthy()
+    expect(patched.changedPageLayout).toBe(true)
+    const xml = await readDocumentXml(patched.bytes!)
+    expect(xml).toContain('<w:pgSz w:w="23811" w:h="16838" w:orient="landscape"/>')
+    expect(xml).toContain('<w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720"')
+    expect(xml).toContain('<w:headerReference w:type="default" r:id="rId1"/>')
+    expect(xml).toContain('<w:footerReference w:type="default" r:id="rId2"/>')
+
+    const zip = await JSZip.loadAsync(patched.bytes!)
+    expect(await zip.file('word/headerIhui1.xml')!.async('string')).toContain(
+      '合同 &amp; 附件 &lt;2026&gt;',
+    )
+    expect(await zip.file('word/footerIhui1.xml')!.async('string')).toContain('第 1 页')
+    const rels = await zip.file('word/_rels/document.xml.rels')!.async('string')
+    expect(rels).toContain('relationships/header')
+    expect(rels).toContain('relationships/footer')
+    const types = await zip.file('[Content_Types].xml')!.async('string')
+    expect(types).toContain('wordprocessingml.header+xml')
+    expect(types).toContain('wordprocessingml.footer+xml')
+
+    const after = await extractDocxEditorSeed(patched.bytes!)
+    expect(after.pageLayout).toEqual({
+      paper: 'A3',
+      orientation: 'landscape',
+      margin: 'narrow',
+      header: '合同 & 附件 <2026>',
+      footer: '第 1 页',
+    })
+    expect(after.paragraphs).toEqual(['第一段', '第二段'])
+  })
+
+  it('再次修改页眉复用已有部件，清空后移除引用与部件', async () => {
+    const bytes = await makeDocx(['正文内容'])
+    const seed = await extractDocxEditorSeed(bytes)
+    const paragraphs = parseEditorHtmlToParagraphs(seed.html)
+    const baseArgs = [bytes, seed.paragraphs.join('\n'), paragraphs] as const
+
+    const added = await patchDocxRichParagraphs(...baseArgs, undefined, undefined, {
+      header: '第一版页眉',
+    })
+    expect(added.bytes).toBeTruthy()
+    const updated = await patchDocxRichParagraphs(
+      added.bytes!,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      { header: '第二版页眉' },
+    )
+    expect(updated.bytes).toBeTruthy()
+    const xml = await readDocumentXml(updated.bytes!)
+    expect(xml.match(/<w:headerReference\b/g)?.length).toBe(1)
+    const zip = await JSZip.loadAsync(updated.bytes!)
+    expect(await zip.file('word/headerIhui1.xml')!.async('string')).toContain('第二版页眉')
+    expect(zip.file('word/headerIhui2.xml')).toBeNull()
+
+    const cleared = await patchDocxRichParagraphs(
+      updated.bytes!,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      { header: '' },
+    )
+    expect(cleared.bytes).toBeTruthy()
+    const clearedXml = await readDocumentXml(cleared.bytes!)
+    expect(clearedXml).not.toContain('<w:headerReference')
+    const clearedZip = await JSZip.loadAsync(cleared.bytes!)
+    expect(clearedZip.file('word/headerIhui1.xml')).toBeNull()
+    const clearedSeed = await extractDocxEditorSeed(cleared.bytes!)
+    expect(clearedSeed.pageLayout.header).toBe('')
+  })
+
+  it('只改正文时不重写原有页面设置', async () => {
+    const bytes = await makeDocx(['原文'])
+    const seed = await extractDocxEditorSeed(bytes)
+    const paragraphs = parseEditorHtmlToParagraphs('<p>改后正文</p>')
+    const patched = await patchDocxRichParagraphs(bytes, seed.paragraphs.join('\n'), paragraphs)
+    expect(patched.bytes).toBeTruthy()
+    expect(patched.changedPageLayout).toBe(false)
+    const xml = await readDocumentXml(patched.bytes!)
+    expect(xml).toContain('<w:sectPr><w:pgSz w:w="11906" w:h="16838"/></w:sectPr>')
+    expect(xml).toContain('改后正文')
+  })
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

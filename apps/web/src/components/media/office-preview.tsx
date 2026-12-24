@@ -63,6 +63,41 @@ interface DocxBodyProps {
   readonly onParagraphsChange?: (paragraphs: readonly string[]) => void
 }
 
+/** 让 Word 预览页按容器宽度等比适配，横向/大幅纸张也不需要横向滚动。 */
+function fitDocxPreviewToWidth(container: HTMLDivElement): void {
+  let host = container.querySelector<HTMLElement>(':scope > [data-docx-fit-host]')
+  let page = host?.querySelector<HTMLElement>('section.docx') ?? null
+  if (!page) {
+    page = container.querySelector<HTMLElement>(':scope > section.docx')
+    if (!page) return
+    host = container.ownerDocument.createElement('div')
+    host.setAttribute('data-docx-fit-host', '')
+    page.before(host)
+    host.appendChild(page)
+  }
+  if (!host) return
+  page.style.removeProperty('zoom')
+  page.style.transform = 'none'
+  page.style.transformOrigin = 'top left'
+  const naturalWidth = page.scrollWidth
+  const naturalHeight = page.scrollHeight
+  const availableWidth = container.clientWidth - 24
+  const scale =
+    availableWidth > 0 && naturalWidth > availableWidth + 1
+      ? Math.max(0.25, availableWidth / naturalWidth)
+      : 1
+  if (scale >= 1) {
+    host.style.width = ''
+    host.style.height = ''
+    host.style.overflow = ''
+    return
+  }
+  page.style.transform = `scale(${scale})`
+  host.style.width = `${Math.floor(naturalWidth * scale)}px`
+  host.style.height = `${Math.ceil(naturalHeight * scale)}px`
+  host.style.overflow = 'hidden'
+}
+
 function DocxBody({
   data,
   annotationPins = [],
@@ -107,12 +142,19 @@ function DocxBody({
 
   React.useEffect(() => {
     let cancelled = false
+    let observer: ResizeObserver | null = null
     const container = ref.current
     if (!container) return
     import('docx-preview')
       .then(({ renderAsync }) =>
         renderAsync(data, container, undefined, { inWrapper: false }).then(() => {
           if (cancelled) return
+          fitDocxPreviewToWidth(container)
+          if (typeof ResizeObserver !== 'undefined') {
+            observer?.disconnect()
+            observer = new ResizeObserver(() => fitDocxPreviewToWidth(container))
+            observer.observe(container)
+          }
           setRendered((value) => value + 1)
           const paragraphs = Array.from(container.querySelectorAll('p')).map(
             (p) => p.textContent?.trim() ?? '',
@@ -125,6 +167,7 @@ function DocxBody({
       })
     return () => {
       cancelled = true
+      observer?.disconnect()
     }
   }, [data, onParagraphsChange])
 
@@ -846,9 +889,7 @@ export function OfficePreview({
           {documentId && (kind === 'docx' || kind === 'xlsx' || kind === 'xls') ? (
             <Tooltip
               content={
-                reviewPayload.truncated
-                  ? tv('officeFullTooltipTruncated')
-                  : tv('officeFullTooltip')
+                reviewPayload.truncated ? tv('officeFullTooltipTruncated') : tv('officeFullTooltip')
               }
             >
               <span className="inline-flex">
