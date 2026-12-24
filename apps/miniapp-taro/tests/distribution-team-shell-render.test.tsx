@@ -6,8 +6,8 @@
  * distribution/team 薄壳形制锁(批 5)。
  *
  *  ① 共享屏真被渲染、主题根在壳外层;
- *  ② 端内零布局:只允许「团队总人数」行(1 View + 2 Text),不得出现 Image/Picker/SearchBar/LineIcon 与圆角档;
- *  ③ 4 组变体 props 真到共享屏(阴性对照:摘掉 showRankBadge 即红);团队总人数行留在页内;
+ *  ② 端内零布局:团队总人数行也交给共享屏 summary 行,端内不得回潮第二份实现;
+ *  ③ 4 组变体 props 真到共享屏(阴性对照:摘掉 showRankBadge 即红),团队总人数经 summary props 传入;
  *  ④ 共享屏确有这些全可选承接分支(删分支即红);
  *  ⑤ 无新 i18n key(页面只用已有 distribution.team.* 或 fallback 参数);
  *  ⑥ RN 真消费点同样传这 4 组 props(A 方案:不再只有小程序消费);
@@ -97,14 +97,14 @@ describe('distribution/team 薄壳(直载 team/TeamScreen + 小程序独有变�
     )
   })
 
-  it('② 端内零布局:只留团队总人数行(1 View + 2 Text),不得回潮第二份实现', () => {
-    expect(PAGE_SOURCE.match(/<View\b/g) ?? []).toHaveLength(1)
-    expect(PAGE_SOURCE.match(/<Text\b/g) ?? []).toHaveLength(2)
+  it('② 端内零布局:团队总人数行也由共享屏 summary 承接,不得回潮第二份实现', () => {
+    expect(PAGE_SOURCE.match(/<View\b/g) ?? []).toHaveLength(0)
+    expect(PAGE_SOURCE.match(/<Text\b/g) ?? []).toHaveLength(0)
     expect(PAGE_SOURCE).not.toMatch(/<Image\b|<Picker\b|<SearchBar\b|<LineIcon\b/)
     expect(PAGE_SOURCE).not.toMatch(/rounded-/)
   })
 
-  it('③ 4 组变体 props 真到共享屏(摘掉任一即红),团队总人数行留在页内', () => {
+  it('③ 4 组变体 props 真到共享屏(摘掉任一即红),团队总人数经 summary props 传入', () => {
     expect(props().stats).toBeUndefined()
     expect(props().members).toEqual([])
     expect(props().activeTab).toBe('all')
@@ -113,10 +113,11 @@ describe('distribution/team 薄壳(直载 team/TeamScreen + 小程序独有变�
     expect(props().colorScheme).toBe('light')
     expect(props().error).toBe('')
     expect(props().totalCountRow).toBeUndefined()
-    // 团队总人数行回退页内:View + Text 承载,文案来自 tt(已有 key)
-    expect(PAGE_SOURCE).toMatch(
-      /<View[^>]*>\s*<Text[\s\S]*?tt\('distribution\.team\.totalMembers', '团队总人数'\)[\s\S]*?teamTotal/,
-    )
+    // 团队总人数行由共享屏可选 summaryLabel/summaryValue 承载,不再在页内自建布局
+    expect(props().summaryLabel).toBe('团队总人数:')
+    expect(props().summaryValue).toBe(0)
+    expect(PAGE_SOURCE).toContain('summaryLabel={`${tt(\'distribution.team.totalMembers\', \'团队总人数\')}:`}')
+    expect(PAGE_SOURCE).toContain('summaryValue={teamTotal}')
     expect(props().sortBar).toMatchObject({
       orderLabel: '成交订单数',
       dateLabel: '邀请时间',
@@ -151,7 +152,11 @@ describe('distribution/team 薄壳(直载 team/TeamScreen + 小程序独有变�
   })
 
   it('④ 共享屏确有全可选承接分支(删分支即红)', () => {
+    // 共享屏确有总人数摘要行与各可选承接分支(删分支即红)
     expect(TEAM_SHARED).not.toContain('totalCountRow')
+    expect(TEAM_SHARED).toContain('summaryLabel && summaryValue !== undefined')
+    expect(TEAM_SHARED).toContain('styles.summaryLabel')
+    expect(TEAM_SHARED).toContain('styles.summaryValue')
     // 排序/日期筛选是单轴互斥:统一收进 PageShell.actions 的 CategoryMenu(不再用 Modal 日期弹层)
     expect(TEAM_SHARED).not.toContain('{sortBar ? (')
     expect(TEAM_SHARED).toContain('actions={')

@@ -150,9 +150,10 @@ describe('逐屏采纳防漂移:业务屏必须真的交出写通道', () => {
               new RegExp(`(?:const|function)\\s+${h}\\b[\\s\\S]{0,320}?\\b${fn}\\b`).test(src),
           ) ||
           // Props 透传形态(2026-10-31 补,组件拆分后):setter 以 JSX 属性值直传子组件
-          // (publish.tsx 的 onTitleChange={setTitle},输入事件在 publish-form 子文件,
-          // 对接由子组件 prop 契约管)—— 写函数以 JSX 值形态出现在本文件即算同源。
-          new RegExp(`=\\s*\\{?\\s*${fn}\\b`).test(src)
+          // (publish.tsx 的 onTitleChange={setTitle})或以对象属性形态交给共享屏表单
+          // (study/plan.tsx 的 addPlanModal.onTitleChange: setNewTitle) —— 写函数本文件可见即算同源。
+          new RegExp(`=\\s*\\{?\\s*${fn}\\b`).test(src) ||
+          new RegExp(`on[A-Z][A-Za-z]*:\\s*${fn}\\b`).test(src)
         if (!reaches) {
           offenders.push(
             `${rel}: setValue 写的 ${fn} 与输入事件回调(${[...new Set(handlerFns)].join('/') || '无'})不同源`,

@@ -1,7 +1,7 @@
 {
   "$comment": "本机 Windows 服务运行配置的入库真相源(票 G-584 归口)。射程 = 注册表 HKLM:\\SYSTEM\\CurrentControlSet\\Services 下名字匹配 ^(IHUI|Keycloak)$ 的服务;四键 application/appParameters/appDirectory/appStdout 仅 nssmManaged=true 时有值。秘密只存脱敏形态(前6***后2 (len=N)),原始凭据永不入仓。services[].provisioning 是**仓内侧**读数(建服源/使用源/通道/盘符无关模板),回答\"这服务是谁建的\";repoNameRoster + reverseGaps 是**反向面**(仓里点名而本机未装)。重建方式:node scripts/check-service-inventory.mjs --snapshot 重定向覆写本文件;不得手改单条。声明性的\"缺建法\"债住 scripts/data/service-provisioning-gaps.json(带 reviewBy,会到期),不在本文件里手抄。",
-  "generatedAt": "2026-12-24T02:22:16.764Z",
-  "refreshedAt": "2026-12-24T02:22:16.764Z",
+  "generatedAt": "2026-12-24T06:18:30.152Z",
+  "refreshedAt": "2026-12-24T06:18:30.152Z",
   "host": "ADMIN-PC",
   "nssmBinaryPresent": true,
   "comparisonBasis": "脱敏后逐字节等值;两侧同基准归一化",
@@ -12,6 +12,32 @@
   },
   "services": [
     {
+      "name": "IHUI-AI-FRONT",
+      "displayName": "IHUI-AI-FRONT",
+      "start": 2,
+      "imagePath": "C:\\WINDOWS\\System32\\nssm.exe",
+      "nssmManaged": true,
+      "application": "C:\\DevEnv\\runtimes\\node\\node.exe",
+      "appParameters": "C:\\DevEnv\\ihui-prod\\deploy\\win\\ihui-ai-front.mjs",
+      "appDirectory": "C:\\DevEnv\\ihui-prod\\deploy\\win",
+      "appStdout": "C:\\DevEnv\\ihui-prod\\logs\\ai-front.log",
+      "referencedByRepoNssmScripts": true,
+      "repoNssmRefFiles": [
+        "deploy/win/install-ai-front.ps1"
+      ],
+      "provisioning": {
+        "channel": "nssm",
+        "imageTemplate": "C:\\WINDOWS\\System32\\nssm.exe",
+        "bakedRepoPathHits": 0,
+        "repoCreateSources": [
+          "deploy/win/install-ai-front.ps1"
+        ],
+        "repoRewriteOnlySources": [],
+        "repoUseSources": [],
+        "truthStatus": "provisioned-in-repo"
+      }
+    },
+    {
       "name": "IHUI-AI-SERVICE",
       "displayName": "IHUI-AI-SERVICE",
       "start": 2,
@@ -21,19 +47,24 @@
       "appParameters": "-NoProfile -ExecutionPolicy Bypass -File C:\\DevEnv\\ihui-prod\\deploy\\prod-bundle\\svc\\run-ai.ps1",
       "appDirectory": "C:\\DevEnv\\ihui-prod\\apps\\ai-service",
       "appStdout": "C:\\DevEnv\\logs\\svc-ai-nssm.log",
-      "referencedByRepoNssmScripts": false,
-      "repoNssmRefFiles": [],
+      "referencedByRepoNssmScripts": true,
+      "repoNssmRefFiles": [
+        "deploy/win/install-ai-front.ps1"
+      ],
       "provisioning": {
         "channel": "nssm",
         "imageTemplate": "C:\\Windows\\System32\\nssm.exe",
         "bakedRepoPathHits": 0,
-        "repoCreateSources": [],
+        "repoCreateSources": [
+          "deploy/win/install-ai-front.ps1"
+        ],
         "repoRewriteOnlySources": [],
         "repoUseSources": [
+          "deploy/win/ihui-ai-front.mjs",
           "deploy/win/ihui-monitor.ps1",
           "deploy/win/tunnel-fast-guard.ps1"
         ],
-        "truthStatus": "no-repo-provisioning-source"
+        "truthStatus": "provisioned-in-repo"
       }
     },
     {
