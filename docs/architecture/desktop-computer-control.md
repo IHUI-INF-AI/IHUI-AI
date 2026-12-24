@@ -875,6 +875,17 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **验证(2026-12-25 现读)**:隔离目录 `pytest --noconftest -o addopts="" -q tests/test_voice_desktop_actions.py` → **35 passed**(本批新增 7 条:短口令正反例、活动时急停→继续、未操作与未暂停/用户拒绝恢复、状态读取失败人话、`_voice_turn_stream` 取消时自动急停并清缓存、WS 同连接“停→继续”走既有会话工具、WS 未暂停时“继续”回落聊天);既有语音/桌面回归六文件合计 **53 passed**;`py_compile` 与 `node --check desktop-hud.js` 通过;桌面动作契约守门 20 项/10 动作通过;内置浏览器真实打开本地静态服务托管的 `desktop-hud.html?preview=paused` 核对并截图 `hud-voice-stopped.png`。
 - **复用说明**:复用既有 `_TOOL_HANDLERS` 的 `session_status`/`session_stop`/`session_resume`(内部仍走 `_tool_agent_control("computer", ...)` 与本机确认)、`security_principal_scope`、`desktop_failure_reply` 错误话术、`ScreenContextCache.clear`、`_voice_turn_stream` 回合流水线与 HUD 既有 `copyFor`;HUD 本地口令仍由既有 Rust 解析执行,本批只给服务端语音/文字回合补短口令入口,两侧最终都调用同一安全内核动作。新增仅为同模块控制口令与取消清理函数、`_voice_turn_stream` 分支、7 条测试与两处 HUD 文案,未新增桌面动作、工具名、Tauri 命令/权限、帧类型或第二套安全内核。**边界**:仍是硬停/本机确认恢复,不能在同一次桌面动作流中无感改道;未做真实 Tauri 桌面 + 真实麦克风到服务端的端到端验收,预览截图只是 HUD 静态模拟态。
 
+### 8.73 官方 Skydive 对齐第二十二批:语音会话持续看屏模式(平台独占:Windows 桌面端 + ai-service)
+
+官方 Skydive 会持续看着屏幕;前二十一批只在语音口令/问屏时按需读一次前台窗口摘要。本批补上“语音会话内显式开启的持续看屏”:用户说“开始看屏/看着屏幕/持续看屏/盯着屏幕”后,同一语音连接约每 2 秒自动刷新一次当前前台窗口与可见控件摘要,开启期间每轮对话都带当前摘要,不再只靠关键词触发。
+
+- **开启/停止口令单一出口**:`voice_desktop_actions.py` 新增 `desktop_watch_command`,只认短句式“看着屏幕/看着我的屏幕/开始看屏/开始看屏幕/持续看屏/持续看屏幕/盯着屏幕/一直看着屏幕/实时看屏/看住屏幕/watch screen/keep watching”与“别看了/不用看了/停止看屏/不要看屏幕/别看屏幕/不用看屏了/别盯着了/关掉看屏/stop watching”等,最多 24 字并先剥礼貌前缀和句末标点;“帮我看看屏幕上是什么”“看着屏幕点确定”等一次性问屏或带动作句不抢。未开启看屏时用户说“别看了”原样回落普通聊天,不劫持日常对话。
+- **持续看屏器复用既有链路**:`apps/ai-service/app/services/voice_desktop_actions.py` 新增 `ScreenWatcher`,复用既有 `read_screen_context`(既有 `active_window` 原生桥、`security_principal_scope`、隐私屏蔽、2.2 秒读取超时与 2.6 秒外层超时)和同一 `ScreenContextCache`;开启时同步完成首次读取并立即回话,之后按 `SCREEN_WATCH_INTERVAL_S = 2.0` 固定节拍轮询,读到摘要写入同一缓存、读不到或异常就清空旧摘要;只读前台窗口标题、应用名与最多 12 个可见控件文字,不截屏、不录像、不读键鼠。首次读不到(桌面端离线/电脑控制未开等)会停表并明确播报“现在读不到你的屏幕，先不看了；确认桌面端连着、电脑控制开着再跟我说“开始看屏”。”,不假装在看。
+- **对话/动作/安全联动**:`voice_stream.py` 的 `_voice_turn_stream` 在开启看屏时,即使本轮不是桌面口令/问屏也把缓存摘要随普通聊天交给既有 `_direct_stream`;桌面动作成功后仍清空缓存,并调用 `screen_watcher.wake()` 立刻重读最新窗口(不等下一拍);用户说“停/急停”时 `run_desktop_control` 会先停看屏、清缓存,回复补“也不看屏了”;“继续”恢复电脑控制但不会自动恢复看屏,需重新说“开始看屏”;WebSocket 连接收到 `close` 帧、断开或异常结束时 `finally` 一律停表清缓存。看屏状态只活在当前语音连接内存里,不落盘、不跨连接。
+- **HUD 静态预览**:`desktop-hud.js` 增加 `?preview=watch` 静态预览分支与既有 `derivePhase`/`copyFor` 的“正在看屏”态文案“记事本 · 说“别看了”停止”,复用既有 580 宽协作条;该预览是静态模拟态,当前未把服务端看屏开关接到 Tauri 运行态快照,仅用于核对文案与布局,不新增协议帧/状态字段。
+- **验证(2026-12-25 现读)**:隔离目录 `pytest --noconftest -o addopts="" -q tests/test_voice_desktop_actions.py` → **41 passed**(本批新增 6 条:短口令正反例、看屏器首读/唤醒重读/停表清缓存、开启/已开启/停止/首读为空、WS 持续看屏把最新摘要带进普通聊天且“别看了”停表、说“停”联动停看屏、首读为空立即停表);既有语音/桌面回归六文件合计 **53 passed**;`py_compile` 与 `node --check desktop-hud.js` 通过;桌面动作契约守门 20 项/10 动作通过;内置浏览器真实打开本地静态服务托管的 `desktop-hud.html?preview=watch` 核对并截图 `hud-voice-watching.png`(580×72,文案未截断,静态模拟态)。
+- **复用说明**:复用既有 `read_screen_context`、`ScreenContextCache`、`security_principal_scope`、`desktop_control_command`/`run_desktop_control`、`_voice_turn_stream`/`_direct_stream` 回合流水线、HUD `derivePhase`/`copyFor`;未新增桌面动作、工具名、Tauri 命令/权限、协议帧、第二套看屏读取或后台常驻服务。**边界**:仍是语音连接内、用户显式开启后的前台窗口文字摘要轮询,不是官方的持续视频流/截图流;无语音连接时不看屏,不同时理解多块屏幕,也不会在后台自行找时机操作;真实 Tauri 桌面+麦克风端到端验收仍未跑。
+
 ## 9. 验证
 
 ```powershell

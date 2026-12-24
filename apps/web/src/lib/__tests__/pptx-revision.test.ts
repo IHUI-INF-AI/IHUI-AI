@@ -73,6 +73,61 @@ async function makeTablePptx(): Promise<ArrayBuffer> {
   return zip.generateAsync({ type: 'arraybuffer' })
 }
 
+async function makeChartPptx(): Promise<ArrayBuffer> {
+  const zip = new JSZip()
+  zip.file(
+    'ppt/presentation.xml',
+    `<p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"
+      xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+      <p:sldIdLst><p:sldId id="256" r:id="rId1"/></p:sldIdLst>
+      <p:sldSz cx="12192000" cy="6858000"/>
+    </p:presentation>`,
+  )
+  zip.file(
+    'ppt/_rels/presentation.xml.rels',
+    `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+      <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide1.xml"/>
+    </Relationships>`,
+  )
+  zip.file(
+    'ppt/slides/_rels/slide1.xml.rels',
+    `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+      <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="../charts/chart1.xml"/>
+    </Relationships>`,
+  )
+  zip.file(
+    'ppt/slides/slide1.xml',
+    slideXml(
+      `${textShapeXml(2, '标题 1', '销售概览', 3200)}
+      <p:graphicFrame>
+        <p:nvGraphicFramePr><p:cNvPr id="10" name="季度图表"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr>
+        <p:xfrm><a:off x="1000000" y="1800000"/><a:ext cx="7000000" cy="3200000"/></p:xfrm>
+        <a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart">
+          <c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"
+            xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="rId3"/>
+        </a:graphicData></a:graphic>
+      </p:graphicFrame>`,
+    ),
+  )
+  zip.file(
+    'ppt/charts/chart1.xml',
+    `<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"
+      xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+      <c:chart>
+        <c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:t>季度销量</a:t></a:r></a:p></c:rich></c:tx></c:title>
+        <c:plotArea><c:barChart><c:barDir val="col"/>
+          <c:ser><c:idx val="0"/><c:order val="0"/>
+            <c:tx><c:strRef><c:f>Sheet1!$B$1</c:f><c:strCache><c:ptCount val="1"/><c:pt idx="0"><c:v>销售额</c:v></c:pt></c:strCache></c:strRef></c:tx>
+            <c:cat><c:strRef><c:f>Sheet1!$A$2:$A$3</c:f><c:strCache><c:ptCount val="2"/><c:pt idx="0"><c:v>一季度</c:v></c:pt><c:pt idx="1"><c:v>二季度</c:v></c:pt></c:strCache></c:strRef></c:cat>
+            <c:val><c:numRef><c:f>Sheet1!$B$2:$B$3</c:f><c:numCache><c:formatCode>General</c:formatCode><c:ptCount val="2"/><c:pt idx="0"><c:v>100</c:v></c:pt><c:pt idx="1"><c:v>200</c:v></c:pt></c:numCache></c:numRef></c:val>
+          </c:ser>
+        </c:barChart></c:plotArea>
+      </c:chart>
+    </c:chartSpace>`,
+  )
+  return zip.generateAsync({ type: 'arraybuffer' })
+}
+
 async function makePptx(): Promise<ArrayBuffer> {
   const zip = new JSZip()
   zip.file(
@@ -2478,6 +2533,109 @@ describe('pptx-revision', () => {
     const slideXml = await zip.file('ppt/slides/slide1.xml')!.async('string')
     expect(slideXml).toContain('新标题')
     expect(slideXml).toContain('cy="7620000"')
+  })
+
+  it('解析并读写 PPTX 图表标题、分类与系列数值', async () => {
+    const original = await makeChartPptx()
+    const deck = await parsePptxVisual(original)
+    const chartShape = deck.slides[0]?.shapes.find((shape) => shape.kind === 'chart')
+    expect(chartShape?.kind).toBe('chart')
+    if (chartShape?.kind === 'chart') {
+      expect(chartShape.chartPath).toBe('ppt/charts/chart1.xml')
+      expect(chartShape.data.chartType).toBe('bar')
+      expect(chartShape.data.title).toBe('季度销量')
+      expect(chartShape.data.categories).toEqual(['一季度', '二季度'])
+      expect(chartShape.data.series[0]?.name).toBe('销售额')
+      expect(chartShape.data.series[0]?.values).toEqual([100, 200])
+    }
+
+    const seed = await extractPptxEditorSeed(original)
+    expect(seed.slides[0]?.otherShapeCount).toBe(0)
+    expect(seed.slides[0]?.charts).toHaveLength(1)
+    expect(seed.slides[0]?.charts[0]?.chartPath).toBe('ppt/charts/chart1.xml')
+
+    const result = await patchPptxEdits(original, {
+      chartEdits: [
+        {
+          chartPath: 'ppt/charts/chart1.xml',
+          data: {
+            chartType: 'bar',
+            title: '区域销量',
+            categories: ['华东', '华南', '华北'],
+            series: [{ name: '销量', values: [320.5, 410, 288] }],
+          },
+        },
+      ],
+    })
+    expect(result.reason).toBeUndefined()
+    expect(result.changed).toBe(1)
+    const updated = await extractPptxEditorSeed(result.bytes!.buffer as ArrayBuffer)
+    const chart = updated.slides[0]?.charts[0]
+    expect(chart?.data.title).toBe('区域销量')
+    expect(chart?.data.categories).toEqual(['华东', '华南', '华北'])
+    expect(chart?.data.series[0]?.name).toBe('销量')
+    expect(chart?.data.series[0]?.values).toEqual([320.5, 410, 288])
+    const zip = await JSZip.loadAsync(result.bytes!)
+    const xml = await zip.file('ppt/charts/chart1.xml')!.async('string')
+    expect(xml).toContain('Sheet1!$A$2:$A$3')
+    expect(xml).toContain('<c:ptCount val="3"/>')
+  })
+
+  it('图表数据无效时返回明确错误而不破坏原文件', async () => {
+    const original = await makeChartPptx()
+    const badSeries = await patchPptxEdits(original, {
+      chartEdits: [
+        {
+          chartPath: 'ppt/charts/chart1.xml',
+          data: {
+            chartType: 'bar',
+            title: '错误',
+            categories: ['一', '二'],
+            series: [],
+          },
+        },
+      ],
+    })
+    expect(badSeries.bytes).toBeUndefined()
+    expect(badSeries.reason).toBe('chart-invalid')
+    const missing = await patchPptxEdits(original, {
+      chartEdits: [
+        {
+          chartPath: 'ppt/charts/chart9.xml',
+          data: {
+            chartType: 'bar',
+            title: '错误',
+            categories: ['一'],
+            series: [{ name: '销量', values: [1] }],
+          },
+        },
+      ],
+    })
+    expect(missing.reason).toBe('chart-missing')
+  })
+
+  it('原本没有标题的图表补写标题后能重新解析出来', async () => {
+    const original = await makeChartPptx()
+    const zip = await JSZip.loadAsync(original)
+    const xml = await zip.file('ppt/charts/chart1.xml')!.async('string')
+    zip.file('ppt/charts/chart1.xml', xml.replace(/<c:title>[\s\S]*?<\/c:title>/, ''))
+    const noTitle = await zip.generateAsync({ type: 'arraybuffer' })
+    const before = await extractPptxEditorSeed(noTitle)
+    expect(before.slides[0]?.charts[0]?.data.title).toBe('')
+    const result = await patchPptxEdits(noTitle, {
+      chartEdits: [
+        {
+          chartPath: 'ppt/charts/chart1.xml',
+          data: {
+            ...before.slides[0]!.charts[0]!.data,
+            title: '新增标题',
+          },
+        },
+      ],
+    })
+    expect(result.reason).toBeUndefined()
+    const after = await extractPptxEditorSeed(result.bytes!.buffer as ArrayBuffer)
+    expect(after.slides[0]?.charts[0]?.data.title).toBe('新增标题')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
