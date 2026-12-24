@@ -114,9 +114,11 @@ export default function SearchBar({
             <Text className="text-caption text-muted-foreground">
               {t('searchHistoryPage.title')}
             </Text>
-            <Text className="text-caption text-muted-foreground" onClick={() => clearHistory()}>
-              {t('searchHistoryPage.clearAll')}
-            </Text>
+            <View hoverClass="opacity-60" onClick={() => clearHistory()}>
+              <Text className="text-caption text-muted-foreground">
+                {t('searchHistoryPage.clearAll')}
+              </Text>
+            </View>
           </View>
           <View className="flex flex-wrap gap-sm">
             {history.map((item) => (

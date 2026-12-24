@@ -430,9 +430,11 @@ export default function ModelConfigDialog({
                 : SAMPLING_DIALOG_COPY.scopeDefault}
             </Text>
             {onPromoteToDefaults ? (
-              <Text className="mcd-scope-action text-caption" onClick={onPromoteToDefaults}>
-                {SAMPLING_DIALOG_COPY.promoteToDefaults}
-              </Text>
+              <View hoverClass="opacity-60" onClick={onPromoteToDefaults}>
+                <Text className="mcd-scope-action text-caption">
+                  {SAMPLING_DIALOG_COPY.promoteToDefaults}
+                </Text>
+              </View>
             ) : null}
           </View>
 

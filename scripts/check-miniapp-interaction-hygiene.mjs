@@ -369,9 +369,16 @@ function isNavHandler(value) {
  */
 function isBackdrop(props, handler = '') {
   const text = classTextOf(props)
-  if (text !== null && /(?:^|\s)inset-0(?:\s|$)/.test(text)) return true
+  if (text !== null && /(?:^|\s)inset-(?:0|none)(?:\s|$)/.test(text)) return true
   const style = String(props.style || '')
   if (/(?:^|[{;,\s])inset\s*:\s*0(?:[^0-9]|$)/.test(style)) return true
+  if (
+    /(?:^|[{;,\s])top\s*:\s*0(?:[^0-9]|$)/.test(style) &&
+    /(?:^|[{;,\s])right\s*:\s*0(?:[^0-9]|$)/.test(style) &&
+    /(?:^|[{;,\s])bottom\s*:\s*0(?:[^0-9]|$)/.test(style) &&
+    /(?:^|[{;,\s])left\s*:\s*0(?:[^0-9]|$)/.test(style)
+  )
+    return true
   if (text !== null && /(?:^|\s)[^\s]*(?:mask|overlay)[^\s]*(?:\s|$)/i.test(text))
     return isCloseHandler(handler) || isBubbleGuard(handler)
   return false

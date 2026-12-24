@@ -97,6 +97,7 @@ export function ModelDrawer({
           className={cn('model-scope-option', poolScope === 'personal' && 'model-scope-option-active')}
           role="radio"
           aria-checked={poolScope === 'personal'}
+          hoverClass={personalAvailable ? 'opacity-60' : 'none'}
           onClick={() => {
             if (personalAvailable) onPoolScopeChange?.('personal')
           }}
@@ -109,6 +110,7 @@ export function ModelDrawer({
           className={cn('model-scope-option', poolScope === 'ops' && 'model-scope-option-active')}
           role="radio"
           aria-checked={poolScope === 'ops'}
+          hoverClass="opacity-60"
           onClick={() => onPoolScopeChange?.('ops')}
         >
           <Text className="model-scope-text">{t('ai.chatDrawers.poolScopePlatformOps')}</Text>
