@@ -12272,6 +12272,32 @@
       "forceHint": "By default only your own claims can be released; check to force release others' claims (logged as a warn audit entry).",
       "confirmClaim": "Confirm Claim",
       "confirmRelease": "Confirm Release"
+    },
+    "userDeptPage": {
+      "updated": "Updated",
+      "created": "Created",
+      "required": "{label} is required",
+      "exportName": "User Departments",
+      "exportFailed": "Export failed",
+      "title": "User Departments",
+      "exportBtn": "Export",
+      "addBtn": "Add",
+      "summary": "{total} items · {page}/{totalPages}",
+      "prev": "Previous",
+      "next": "Next"
+    },
+    "themeFontsPage": {
+      "loadFailed": "Failed to load",
+      "uploadFailed": "Upload failed",
+      "deleteConfirm": "Delete this font?",
+      "title": "Font Settings",
+      "subtitle": "Manage custom and system fonts",
+      "uploadTitle": "Upload Font File",
+      "pickHint": "Click to choose a .woff / .woff2 / .ttf file",
+      "systemFonts": "System Fonts",
+      "previewText": "The quick brown fox jumps over the lazy dog.",
+      "system": "System",
+      "deleteAria": "Delete"
     }
   },
   "connectors": {
