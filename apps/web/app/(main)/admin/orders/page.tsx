@@ -31,7 +31,7 @@ export default function AdminOrdersPage() {
         <Button asChild variant="outline" size="sm">
           <Link href="/admin/refund">
             <RotateCcw className="h-4 w-4" />
-            退款管理
+            {t('refundManage')}
           </Link>
         </Button>
       </div>
