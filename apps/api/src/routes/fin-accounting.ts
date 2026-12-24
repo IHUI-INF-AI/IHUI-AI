@@ -100,7 +100,10 @@ import {
 } from '../services/fin-accounting/voucher-attachment-service.js'
 import { verifyInvoice } from '../services/fin-accounting/invoice-verify-service.js'
 import { autoVoucherForPayroll } from '../services/fin-accounting/payroll-auto-voucher.js'
-import { autoVoucherForFilingTaskAccrual } from '../services/fin-accounting/tax-accrual-voucher.js'
+import {
+  autoVoucherForFilingTaskAccrual,
+  autoVoucherForFilingTaskPayment,
+} from '../services/fin-accounting/tax-accrual-voucher.js'
 import {
   assetSummary,
   createAsset,
@@ -317,6 +320,32 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
       const { id } = request.params as { id: string }
       await guard(reply, () =>
         autoVoucherForFilingTaskAccrual(id, parsed.data.taskId, userIdOf(request)),
+      )
+    },
+  )
+
+  // 申报任务→财务:已提交/已受理且已缴 = 应纳时落一张**草稿**缴税凭证(借应交税费,贷银行存款;幂等,不过账)
+  server.post(
+    '/ledgers/:id/tax-payment-voucher',
+    async (request, reply) => {
+      const parsed = z
+        .object({
+          taskId: z.string().uuid('申报任务 ID 非法'),
+          paidDate: z
+            .string()
+            .regex(/^\d{4}-\d{2}-\d{2}$/, '缴款日期必须是 YYYY-MM-DD')
+            .optional(),
+        })
+        .safeParse(request.body)
+      if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
+      const { id } = request.params as { id: string }
+      await guard(reply, () =>
+        autoVoucherForFilingTaskPayment(
+          id,
+          parsed.data.taskId,
+          userIdOf(request),
+          parsed.data.paidDate,
+        ),
       )
     },
   )
