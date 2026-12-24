@@ -4,7 +4,6 @@
 
 'use client'
 
-import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -110,7 +109,7 @@ export default function MyAttendancePageClient() {
   /** 后端可读 message 优先显示(409 取不到在册班级 / 403 / 401 一律不许静默);
    *  标题已由 message 给出,详情只回显后端消息,取不到就留空,不再复述同一句 */
   const detailOf = (error: unknown): string | undefined => {
-    const message = toFriendlyOr(error, '').trim()
+    const message = error instanceof Error ? error.message.trim() : ''
     return message.length > 0 ? message : undefined
   }
 

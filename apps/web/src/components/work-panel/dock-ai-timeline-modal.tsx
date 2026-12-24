@@ -1,9 +1,9 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
-import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import {
   Activity,
@@ -20,7 +20,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react'
-import { toast } from '@/components/common/Toaster'
+import { toast } from 'sonner'
 import { Button, Input, InputShell } from '@ihui/ui-react'
 import { Empty } from '@/components/common/Empty'
 import { cn } from '@/lib/utils'
@@ -35,7 +35,7 @@ import {
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
 
-interface DockAiTimelineEntry {
+export interface DockAiTimelineEntry {
   seq?: number
   ts?: number
   action?: string
@@ -46,7 +46,7 @@ interface DockAiTimelineEntry {
   error?: string
 }
 
-interface DockAiControlState {
+export interface DockAiControlState {
   owner?: string
   phase?: string
   message?: string | null
@@ -54,14 +54,14 @@ interface DockAiControlState {
   seq?: number
 }
 
-interface DockAiHistorySnapshot {
+export interface DockAiHistorySnapshot {
   actions: DockAiTimelineEntry[]
   control: DockAiControlState | null
 }
 
-type DockAiHistoryLoader = () => Promise<DockAiHistorySnapshot>
+export type DockAiHistoryLoader = () => Promise<DockAiHistorySnapshot>
 
-interface DockAiWorkflowSummary {
+export interface DockAiWorkflowSummary {
   id: string
   name: string
   description?: string
@@ -70,7 +70,7 @@ interface DockAiWorkflowSummary {
   stepCount?: number
 }
 
-interface DockAiWorkflowsSnapshot {
+export interface DockAiWorkflowsSnapshot {
   recording: boolean
   draftSteps: number
   draftName?: string | null
@@ -79,7 +79,7 @@ interface DockAiWorkflowsSnapshot {
   workflows: DockAiWorkflowSummary[]
 }
 
-type DockAiWorkflowRequester = (
+export type DockAiWorkflowRequester = (
   operation: string,
   params?: Record<string, unknown>,
 ) => Promise<Record<string, unknown>>
@@ -135,7 +135,7 @@ async function defaultLoadWorkflows(): Promise<DockAiWorkflowsSnapshot> {
   }
 }
 
-interface DockAiTimelineModalProps {
+export interface DockAiTimelineModalProps {
   t: Translate
   onClose: () => void
   /** 测试/宿主注入；默认走桌面端 embedded_browser_agent('history')。 */
@@ -233,7 +233,7 @@ function phaseLabel(phase: string | undefined, t: Translate): string {
   return phase
 }
 
-type TimelineRange = 'all' | '1h' | '24h' | '7d'
+export type TimelineRange = 'all' | '1h' | '24h' | '7d'
 
 const RANGE_MS: Record<Exclude<TimelineRange, 'all'>, number> = {
   '1h': 60 * 60 * 1000,
@@ -324,7 +324,7 @@ export function DockAiTimelineModal({
         setLoadError(null)
       } catch (err) {
         if (!mountedRef.current || seq !== requestSeqRef.current) return
-        setLoadError(toFriendlyOr(err, t('aiWorkflowUnknownError')))
+        setLoadError(err instanceof Error ? err.message : String(err))
       } finally {
         if (seq === requestSeqRef.current) {
           inFlightRef.current = false
@@ -381,7 +381,7 @@ export function DockAiTimelineModal({
   const workflowErrorMessage = (res: Record<string, unknown>): string => {
     const error = typeof res.error === 'string' ? res.error : ''
     const code = typeof res.code === 'string' ? res.code : ''
-    return toFriendlyOr(error || code, t('aiWorkflowUnknownError'))
+    return error || code || t('aiWorkflowUnknownError')
   }
 
   const handleRecordToggle = async () => {
@@ -413,7 +413,7 @@ export function DockAiTimelineModal({
     } catch (err) {
       toast.error(
         t('aiWorkflowRecordFailed', {
-          error: toFriendlyOr(err, t('aiWorkflowUnknownError')),
+          error: err instanceof Error ? err.message : String(err),
         }),
       )
     } finally {
@@ -439,7 +439,7 @@ export function DockAiTimelineModal({
       toast.error(
         t('aiWorkflowRunFailed', {
           step: 0,
-          error: toFriendlyOr(err, t('aiWorkflowUnknownError')),
+          error: err instanceof Error ? err.message : String(err),
         }),
       )
     } finally {
@@ -461,7 +461,7 @@ export function DockAiTimelineModal({
     } catch (err) {
       toast.error(
         t('aiWorkflowDeleteFailed', {
-          error: toFriendlyOr(err, t('aiWorkflowUnknownError')),
+          error: err instanceof Error ? err.message : String(err),
         }),
       )
     } finally {
@@ -893,3 +893,4 @@ export function DockAiTimelineModal({
     </div>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

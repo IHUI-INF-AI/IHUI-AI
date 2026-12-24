@@ -7,7 +7,6 @@
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
-import Image from 'next/image'
 import dynamic from 'next/dynamic'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -17,7 +16,6 @@ import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
-import { useAuth } from '@/hooks/use-auth'
 
 /** 图片/代码/富文本三种资源查看器按资源类型按需加载,入口不再预打包全部查看器。 */
 const ImageViewer = dynamic(
@@ -70,6 +68,7 @@ interface ResourceDetail {
   intro?: string | null
   introduction?: string | null
   coverImage?: string | null
+  fileUrl?: string | null
   fileType?: string | null
   fileSize?: number | null
   categoryId?: string | null
@@ -97,7 +96,6 @@ export default function ResourceDetailPage() {
   const { id } = useParams<{ id: string }>()
   const t = useTranslations('resources')
   const tc = useTranslations('common')
-  const { isAuthenticated } = useAuth()
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['resources', 'detail', id],
@@ -183,25 +181,12 @@ export default function ResourceDetailPage() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle className="text-base">{t('detailContent')}</CardTitle>
-          {resource.id && (
+          {resource.fileUrl && (
             <Button size="sm" asChild>
-              {isAuthenticated ? (
-                <a
-                  href={`/api/resources/${resource.id}/download`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <Download className="mr-1 h-4 w-4" />
-                  {t('download')}
-                </a>
-              ) : (
-                <Link
-                  href={`/sso/login?redirect=${encodeURIComponent(`/resources/${resource.id}`)}`}
-                >
-                  <Download className="mr-1 h-4 w-4" />
-                  {t('download')}
-                </Link>
-              )}
+              <a href={resource.fileUrl} target="_blank" rel="noopener noreferrer">
+                <Download className="mr-1 h-4 w-4" />
+                {t('download')}
+              </a>
             </Button>
           )}
         </CardHeader>
@@ -226,17 +211,8 @@ export default function ResourceDetailPage() {
             {related.map((item) => (
               <Link key={item.id} href={`/resources/${item.id}`} className="group block">
                 <Card className="h-full overflow-hidden transition-colors hover:bg-accent">
-                  <div className="relative flex h-24 items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5">
-                    {item.coverImage ? (
-                      <Image
-                        fill
-                        src={item.coverImage}
-                        alt={item.title}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <FileText className="h-8 w-8 text-primary/40" />
-                    )}
+                  <div className="flex h-24 items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5">
+                    <FileText className="h-8 w-8 text-primary/40" />
                   </div>
                   <CardContent className="min-[640px]:p-3 space-y-1.5 p-3 text-label text-muted-foreground">
                     <p className="font-medium text-foreground">{item.title}</p>

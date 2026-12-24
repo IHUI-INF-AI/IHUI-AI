@@ -34,21 +34,14 @@ interface PptxRun {
   readonly color?: string
 }
 
-export type PptxBulletStyle = 'none' | 'dot' | 'dash'
-
 interface PptxParagraph {
   readonly align: 'left' | 'center' | 'right' | 'justify'
   readonly bullet: string | null
-  readonly bulletStyle: PptxBulletStyle
-  /** 行距百分比（100 = 单倍行距）。 */
-  readonly lineSpacing: number
   readonly runs: readonly PptxRun[]
 }
 
 export interface PptxTextShape extends PptxBox {
   readonly kind: 'text'
-  /** 该文本形状在幻灯片 XML 中第几个 `<p:sp>`(0 基),用于编辑写回时精确定位。 */
-  readonly sourceIndex?: number
   readonly paragraphs: readonly PptxParagraph[]
   readonly fill?: string
   readonly line?: string
@@ -58,80 +51,20 @@ export interface PptxTextShape extends PptxBox {
   readonly color: string
 }
 
-/** 图片裁剪比例(0–1,相对原图四边),对应 OOXML `a:srcRect`。 */
-export interface PptxImageCrop {
-  readonly left: number
-  readonly top: number
-  readonly right: number
-  readonly bottom: number
-}
-
 interface PptxImageShape extends PptxBox {
   readonly kind: 'image'
-  /** 该图片在幻灯片 XML 中第几个 `<p:pic>`(0 基),用于替换、删除与调整图片时精确定位。 */
-  readonly sourceIndex?: number
   readonly src: string
-  readonly crop?: PptxImageCrop
-}
-
-export interface PptxTableCellStyle {
-  readonly fontSizePt: number
-  readonly bold: boolean
-  readonly italic: boolean
-  readonly underline: boolean
-  readonly color: string
-  readonly align: 'left' | 'center' | 'right' | 'justify'
-  readonly fill: string | null
-  /** 单元格四边边框宽度（磅）；null 表示沿用表格主题默认边框，0 表示明确无边框。 */
-  readonly borderWidthPt: number | null
-  readonly borderColor: string | null
-}
-
-export const DEFAULT_PPTX_TABLE_CELL_STYLE: PptxTableCellStyle = {
-  fontSizePt: 18,
-  bold: false,
-  italic: false,
-  underline: false,
-  color: '#111827',
-  align: 'left',
-  fill: null,
-  borderWidthPt: null,
-  borderColor: null,
 }
 
 export interface PptxTableShape extends PptxBox {
   readonly kind: 'table'
-  /** 该表格在幻灯片 XML 中第几个 `<p:graphicFrame>`(0 基),用于编辑写回时精确定位。 */
-  readonly sourceIndex?: number
   readonly rows: readonly (readonly string[])[]
-  /** 每个单元格按段落保留的文本(段落间以换行连接),供演示文稿编辑器回填与写回。 */
-  readonly cellTexts?: readonly (readonly string[])[]
-  /** 每个单元格的字体、对齐与填充样式，与 `rows` 的行列一一对应。 */
-  readonly cellStyles?: readonly (readonly PptxTableCellStyle[])[]
-  /** 各列宽度（EMU），与 `rows[0]` 的列一一对应。 */
-  readonly columnWidths?: readonly number[]
-  /** 各行高度（EMU），与 `rows` 的行一一对应。 */
-  readonly rowHeights?: readonly number[]
 }
 
-export type PptxShapePreset = 'rect' | 'roundRect' | 'ellipse' | 'rightArrow' | 'line'
-
-export interface PptxBasicShape extends PptxBox {
-  readonly kind: 'shape'
-  /** 该形状在幻灯片 XML 中第几个 `<p:sp>`(0 基),用于编辑写回时精确定位。 */
-  readonly sourceIndex?: number
-  readonly preset: PptxShapePreset
-  readonly fill?: string
-  readonly line?: string
-  readonly lineWidth?: number
-}
-
-export type PptxVisualShape = PptxTextShape | PptxImageShape | PptxTableShape | PptxBasicShape
+export type PptxVisualShape = PptxTextShape | PptxImageShape | PptxTableShape
 
 export interface PptxVisualSlide {
   readonly index: number
-  /** 幻灯片在 pptx 包内的 XML 路径(编辑写回定位用)。 */
-  readonly slidePath?: string
   readonly background: string
   readonly backgroundImage?: string
   readonly shapes: readonly PptxVisualShape[]
@@ -565,20 +498,7 @@ function parseParagraphs(
             ? 'justify'
             : 'left'
     const buChar = firstDesc(p, 'buChar')?.getAttribute('char')
-    const bulletStyle: PptxBulletStyle = buChar
-      ? ['•', '●', '·', '▪'].includes(buChar)
-        ? 'dot'
-        : 'dash'
-      : firstDesc(p, 'buAutoNum')
-        ? 'dot'
-        : 'none'
-    const bullet = bulletStyle === 'none' ? null : `${buChar ?? '•'} `
-    const lnSpc = pPr ? firstKid(pPr, 'lnSpc') : undefined
-    const lnPctRaw = lnSpc ? numAttr(firstDesc(lnSpc, 'spcPct'), 'val') : null
-    const lineSpacing =
-      lnPctRaw !== null && lnPctRaw > 0
-        ? Math.max(50, Math.min(400, Math.round(lnPctRaw / 1000)))
-        : 100
+    const bullet = buChar ? `${buChar} ` : firstDesc(p, 'buAutoNum') ? '• ' : null
     const runs: PptxRun[] = []
     for (const child of Array.from(p.children)) {
       if (child.localName === 'br') {
@@ -610,7 +530,7 @@ function parseParagraphs(
         color: solidFillOf(rPr, context),
       })
     }
-    if (runs.length > 0) paragraphs.push({ align, bullet, bulletStyle, lineSpacing, runs })
+    if (runs.length > 0) paragraphs.push({ align, bullet, runs })
   }
   return paragraphs
 }
@@ -677,69 +597,8 @@ async function parseTextShape(
   }
 }
 
-function normalizeShapePreset(value: string | null | undefined): PptxShapePreset {
-  switch (value) {
-    case 'roundRect':
-      return 'roundRect'
-    case 'ellipse':
-      return 'ellipse'
-    case 'rightArrow':
-      return 'rightArrow'
-    case 'line':
-    case 'straightConnector1':
-      return 'line'
-    default:
-      return 'rect'
-  }
-}
-
-async function parseBasicShape(
-  sp: Element,
-  cx: number,
-  cy: number,
-  context: ColorContext = DEFAULT_COLOR_CONTEXT,
-  zip?: JSZip,
-  rels?: Map<string, RelTarget>,
-): Promise<PptxBasicShape | null> {
-  // 带文本体的空文本框仍属于文本框，不能因为暂无文字就回落成基础形状。
-  if (firstKid(sp, 'txBody')) return null
-  const spPr = firstKid(sp, 'spPr')
-  const raw = readBox(spPr)
-  const box = raw ? toBox(raw, cx, cy) : null
-  if (!box) return null
-  const preset = normalizeShapePreset(firstDesc(spPr, 'prstGeom')?.getAttribute('prst'))
-  const fill = await fillOf(spPr, context, zip, rels)
-  return {
-    kind: 'shape',
-    ...box,
-    name: shapeName(sp),
-    rotation: rotationOf(spPr),
-    preset,
-    fill,
-    ...lineStyle(spPr, context),
-  }
-}
-
 function mimeOfPath(path: string): string {
   return imageMimeOfFile(path, 'image/png')
-}
-
-function imageCropOf(pic: Element): PptxImageCrop | undefined {
-  const rect = firstDesc(pic, 'srcRect')
-  if (!rect) return undefined
-  const read = (name: string): number => {
-    const raw = Number.parseFloat(rect.getAttribute(name) ?? '0')
-    return Number.isFinite(raw) ? Math.min(0.99, Math.max(0, raw / 100000)) : 0
-  }
-  const crop = {
-    left: Math.round(read('l') * 10000) / 10000,
-    top: Math.round(read('t') * 10000) / 10000,
-    right: Math.round(read('r') * 10000) / 10000,
-    bottom: Math.round(read('b') * 10000) / 10000,
-  }
-  if (crop.left + crop.right >= 0.99) crop.left = 0
-  if (crop.top + crop.bottom >= 0.99) crop.top = 0
-  return crop.left || crop.top || crop.right || crop.bottom ? crop : undefined
 }
 
 async function parsePictureShape(
@@ -760,138 +619,30 @@ async function parsePictureShape(
   const file = zip.file(rel.target)
   if (!file) return null
   const base64 = await file.async('base64')
-  const crop = imageCropOf(pic)
   return {
     kind: 'image',
     ...box,
     name: shapeName(pic),
     rotation: rotationOf(pic),
-    ...(crop ? { crop } : {}),
     src: `data:${mimeOfPath(rel.target)};base64,${base64}`,
   }
 }
 
-function normalizeTableCellText(tc: Element): string {
-  const txBody = firstDesc(tc, 'txBody') ?? tc
-  const paragraphs = kids(txBody, 'p')
-  if (paragraphs.length === 0) {
-    return descendants(tc, 't')
-      .map((t) => t.textContent ?? '')
-      .join('')
-  }
-  return paragraphs
-    .map((paragraph) => {
-      let text = ''
-      for (const child of Array.from(paragraph.children)) {
-        if (child.localName === 'r' || child.localName === 'fld') {
-          text += descendants(child, 't')
-            .map((t) => t.textContent ?? '')
-            .join('')
-        } else if (child.localName === 'br') {
-          text += '\n'
-        }
-      }
-      return text
-    })
-    .join('\n')
-}
-
-function parseTableCellStyle(
-  tc: Element,
-  context: ColorContext = DEFAULT_COLOR_CONTEXT,
-): PptxTableCellStyle {
-  const txBody = firstDesc(tc, 'txBody')
-  const paragraph = txBody ? firstKid(txBody, 'p') : undefined
-  const pPr = paragraph ? firstKid(paragraph, 'pPr') : undefined
-  const alignRaw = pPr?.getAttribute('algn')
-  const align: PptxTableCellStyle['align'] =
-    alignRaw === 'ctr'
-      ? 'center'
-      : alignRaw === 'r'
-        ? 'right'
-        : alignRaw === 'just'
-          ? 'justify'
-          : 'left'
-  const run = paragraph ? (firstKid(paragraph, 'r') ?? firstKid(paragraph, 'fld')) : undefined
-  const rPr = run ? firstKid(run, 'rPr') : paragraph ? firstKid(paragraph, 'endParaRPr') : undefined
-  const sz = numAttr(rPr, 'sz')
-  const u = rPr?.getAttribute('u')
-  const tcPr = firstKid(tc, 'tcPr')
-  const fill = colorOfFill(firstKid(tcPr, 'solidFill'), context) ?? null
-  const borderLine = ['lnL', 'lnR', 'lnT', 'lnB']
-    .map((name) => firstKid(tcPr, name))
-    .find((node): node is Element => !!node)
-  let borderWidthPt: number | null = null
-  let borderColor: string | null = null
-  if (borderLine) {
-    const color = colorOfFill(firstKid(borderLine, 'solidFill'), context)
-    if (color) {
-      const w = numAttr(borderLine, 'w')
-      borderWidthPt = w && w > 0 ? Math.round((w / 12700) * 100) / 100 : 1
-      borderColor = color
-    } else {
-      borderWidthPt = 0
-    }
-  }
-  return {
-    fontSizePt: sz && sz > 0 ? sz / 100 : DEFAULT_PPTX_TABLE_CELL_STYLE.fontSizePt,
-    bold: boolAttr(rPr, 'b'),
-    italic: boolAttr(rPr, 'i'),
-    underline: !!u && u !== 'none',
-    color: solidFillOf(rPr, context) ?? DEFAULT_PPTX_TABLE_CELL_STYLE.color,
-    align,
-    fill,
-    borderWidthPt,
-    borderColor,
-  }
-}
-
-function parseTableShape(
-  frame: Element,
-  cx: number,
-  cy: number,
-  context: ColorContext = DEFAULT_COLOR_CONTEXT,
-): PptxTableShape | null {
+function parseTableShape(frame: Element, cx: number, cy: number): PptxTableShape | null {
   const raw = readBox(frame)
   const box = raw ? toBox(raw, cx, cy) : null
   if (!box) return null
   const table = firstDesc(frame, 'tbl')
   if (!table) return null
-  const tableRows = kids(table, 'tr')
-  const rows = tableRows.map((tr) =>
+  const rows = kids(table, 'tr').map((tr) =>
     kids(tr, 'tc').map((tc) =>
       descendants(tc, 't')
         .map((t) => t.textContent ?? '')
         .join(' '),
     ),
   )
-  const cellTexts = tableRows.map((tr) => kids(tr, 'tc').map(normalizeTableCellText))
-  const cellStyles = tableRows.map((tr) =>
-    kids(tr, 'tc').map((tc) => parseTableCellStyle(tc, context)),
-  )
-  const grid = firstKid(table, 'tblGrid')
-  const rawColumnWidths = grid ? kids(grid, 'gridCol').map((col) => numAttr(col, 'w') ?? 0) : []
-  const columnWidths =
-    rawColumnWidths.length > 0 && rawColumnWidths.every((width) => width > 0)
-      ? rawColumnWidths
-      : undefined
-  const rawRowHeights = tableRows.map((tr) => numAttr(tr, 'h') ?? 0)
-  const rowHeights =
-    rawRowHeights.length > 0 && rawRowHeights.every((height) => height > 0)
-      ? rawRowHeights
-      : undefined
   if (rows.length === 0) return null
-  return {
-    kind: 'table',
-    ...box,
-    name: shapeName(frame),
-    rotation: rotationOf(frame),
-    rows,
-    cellTexts,
-    cellStyles,
-    ...(columnWidths ? { columnWidths } : {}),
-    ...(rowHeights ? { rowHeights } : {}),
-  }
+  return { kind: 'table', ...box, name: shapeName(frame), rotation: rotationOf(frame), rows }
 }
 
 export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDeck> {
@@ -1010,27 +761,17 @@ export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDe
       (await readBackgroundImage(layoutDoc, zip, layoutRels)) ??
       (await readBackgroundImage(masterDoc, zip, masterRels))
     const shapes: PptxVisualShape[] = []
-    const spElements = descendants(slideDoc.documentElement, 'sp')
-    for (let spIndex = 0; spIndex < spElements.length; spIndex += 1) {
-      const sp = spElements[spIndex]
-      if (!sp) continue
-      const textShape = await parseTextShape(sp, placeholderMap, cx, cy, colorContext, zip, rels)
-      const shape = textShape ?? (await parseBasicShape(sp, cx, cy, colorContext, zip, rels))
-      if (shape) shapes.push({ ...shape, sourceIndex: spIndex })
+    for (const sp of descendants(slideDoc.documentElement, 'sp')) {
+      const shape = await parseTextShape(sp, placeholderMap, cx, cy, colorContext, zip, rels)
+      if (shape) shapes.push(shape)
     }
-    const picElements = descendants(slideDoc.documentElement, 'pic')
-    for (let picIndex = 0; picIndex < picElements.length; picIndex += 1) {
-      const pic = picElements[picIndex]
-      if (!pic) continue
+    for (const pic of descendants(slideDoc.documentElement, 'pic')) {
       const shape = await parsePictureShape(zip, pic, rels, cx, cy)
-      if (shape) shapes.push({ ...shape, sourceIndex: picIndex })
+      if (shape) shapes.push(shape)
     }
-    const frameElements = descendants(slideDoc.documentElement, 'graphicFrame')
-    for (let frameIndex = 0; frameIndex < frameElements.length; frameIndex += 1) {
-      const frame = frameElements[frameIndex]
-      if (!frame) continue
-      const shape = parseTableShape(frame, cx, cy, colorContext)
-      if (shape) shapes.push({ ...shape, sourceIndex: frameIndex })
+    for (const frame of descendants(slideDoc.documentElement, 'graphicFrame')) {
+      const shape = parseTableShape(frame, cx, cy)
+      if (shape) shapes.push(shape)
     }
 
     let notes: string | null = null
@@ -1038,23 +779,16 @@ export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDe
       const notesFile = zip.file(notesPath)
       if (notesFile) {
         const notesDoc = parseXml(await notesFile.async('string'))
-        const texts: string[] = []
-        if (notesDoc) {
-          // 备注页里还有页码/页眉页脚等占位符，只取正文备注，避免把幻灯片编号拼进备注。
-          for (const sp of descendants(notesDoc.documentElement, 'sp')) {
-            const phType = descendants(sp, 'ph')[0]?.getAttribute('type') ?? ''
-            if (['sldNum', 'hdr', 'ftr', 'dt', 'sldImg'].includes(phType)) continue
-            for (const t of descendants(sp, 't')) {
-              const text = (t.textContent ?? '').trim()
-              if (text) texts.push(text)
-            }
-          }
-        }
+        const texts = notesDoc
+          ? descendants(notesDoc.documentElement, 't')
+              .map((t) => t.textContent ?? '')
+              .filter(Boolean)
+          : []
         if (texts.length > 0) notes = texts.join(' ')
       }
     }
 
-    slides.push({ index: i + 1, slidePath, background, backgroundImage, shapes, notes })
+    slides.push({ index: i + 1, background, backgroundImage, shapes, notes })
   }
 
   return { cx, cy, slides }
@@ -1089,14 +823,14 @@ export async function parsePptx(buffer: ArrayBuffer): Promise<PptxOutlineSlide[]
     const file = zip.file(s.path)
     if (!file) continue
     const xml = await file.async('string')
-    const texts = [...xml.matchAll(/<a:t(?:\s[^>]*)?>([^<]*)<\/a:t>/g)].map((m) => m[1])
+    const texts = [...xml.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((m) => m[1])
     let notes: string | null = null
     const notePath = notePaths.get(s.n)
     if (notePath) {
       const noteFile = zip.file(notePath)
       if (noteFile) {
         const nxml = await noteFile.async('string')
-        const ntexts = [...nxml.matchAll(/<a:t(?:\s[^>]*)?>([^<]*)<\/a:t>/g)].map((m) => m[1])
+        const ntexts = [...nxml.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((m) => m[1])
         if (ntexts.length > 0) notes = ntexts.join(' ')
       }
     }

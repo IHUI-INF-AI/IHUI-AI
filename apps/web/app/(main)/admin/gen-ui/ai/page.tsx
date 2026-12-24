@@ -16,7 +16,6 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
-import Link from 'next/link'
 import {
   AlertCircle,
   CheckCircle2,
@@ -201,7 +200,7 @@ export default function GenUiAiPage() {
       } catch (error) {
         setLoadedTable(null)
         setLoadedPayload(null)
-        const reason = toFriendlyOr(error, '操作失败，请稍后重试')
+        const reason = toFriendlyOr(error, String(error))
         setLoadStatus(
           `已加载${variantLabel} spec ${id}（表 ${tableName} 回读失败，字典候选可能不完整）`,
         )
@@ -210,7 +209,7 @@ export default function GenUiAiPage() {
         )
       }
     } catch (error) {
-      setMessage(`加载 ${variantLabel} spec 失败：${toFriendlyOr(error, '操作失败，请稍后重试')}`)
+      setMessage(`加载 ${variantLabel} spec 失败：${toFriendlyOr(error, String(error))}`)
     } finally {
       setLoadingExisting(false)
     }
@@ -257,7 +256,7 @@ export default function GenUiAiPage() {
       )
     } catch (error) {
       setLoadedTable(null)
-      setMessage(`读取表结构失败：${toFriendlyOr(error, '操作失败，请稍后重试')}`)
+      setMessage(`读取表结构失败：${toFriendlyOr(error, String(error))}`)
     } finally {
       setLoadingTable(false)
     }
@@ -315,7 +314,7 @@ export default function GenUiAiPage() {
           note: result.meta?.note ?? null,
         })
       } catch (error) {
-        auditError = toFriendlyOr(error, '操作失败，请稍后重试')
+        auditError = toFriendlyOr(error, String(error))
       }
       setPendingDiff(null)
       setConfirmOverwrite(false)
@@ -330,7 +329,7 @@ export default function GenUiAiPage() {
           : `已发布 ${result.key}（${result.created ? '新建' : '覆盖'}），可直接打开页面。`,
       )
     } catch (error) {
-      setMessage(`发布失败：${toFriendlyOr(error, '操作失败，请稍后重试')}`)
+      setMessage(`发布失败：${toFriendlyOr(error, String(error))}`)
     } finally {
       setBusy(false)
     }
@@ -408,7 +407,7 @@ export default function GenUiAiPage() {
       if (controller.signal.aborted) {
         setMessage('已停止生成（已收到的内容保留在编辑框）')
       } else {
-        setMessage(`生成失败：${toFriendlyOr(error, '操作失败，请稍后重试')}`)
+        setMessage(`生成失败：${toFriendlyOr(error, String(error))}`)
       }
     } finally {
       abortRef.current = null
@@ -482,7 +481,7 @@ export default function GenUiAiPage() {
       if (controller.signal.aborted) {
         setMessage('已停止修订（已收到的内容保留在编辑框）')
       } else {
-        setMessage(`修订失败：${toFriendlyOr(error, '操作失败，请稍后重试')}`)
+        setMessage(`修订失败：${toFriendlyOr(error, String(error))}`)
       }
     } finally {
       abortRef.current = null
@@ -499,7 +498,7 @@ export default function GenUiAiPage() {
       const result = await savePageSpec(spec.id, spec, webSpecStore, 'draft')
       setMessage(`草稿已保存：${result.key}（${result.created ? '新建' : '覆盖'}）`)
     } catch (error) {
-      setMessage(toFriendlyOr(error, '操作失败，请稍后重试'))
+      setMessage(toFriendlyOr(error, String(error)))
     } finally {
       setBusy(false)
     }
@@ -515,10 +514,10 @@ export default function GenUiAiPage() {
           也可复制提示词去任意模型里粘贴，再回来解析校验。
         </p>
         <p className="font-[weight:inherit] text-label text-muted-foreground">
-          <Link className="underline" href="/admin/gen-ui">
+          <a className="underline" href="/admin/gen-ui">
             <ChevronLeft aria-hidden="true" className="inline size-3.5 align-[-2px]" />
             <span>返回生成式 UI 管理台</span>
-          </Link>
+          </a>
         </p>
       </header>
 

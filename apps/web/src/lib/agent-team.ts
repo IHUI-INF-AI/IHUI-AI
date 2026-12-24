@@ -35,9 +35,11 @@ import type {
 } from '@ihui/shared/agent-teams'
 
 export type {
+  AgentTeam,
   AgentTeamInboxEntry,
   AgentTeamListRow,
   AgentTeamMember,
+  AgentTeamView,
 } from '@ihui/shared/agent-teams'
 
 import { apiOrThrow } from '@/lib/api'

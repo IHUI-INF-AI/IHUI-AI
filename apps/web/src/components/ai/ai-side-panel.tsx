@@ -262,21 +262,17 @@ const AiSidePanelTools = dynamic(
   () => import('@/components/ai/ai-side-panel-tools').then((m) => m.AiSidePanelTools),
   { ssr: false },
 )
-function CanvasLoadingFallback() {
-  const tc = useTranslations('aiChat')
-  return (
-    <div className="flex h-full items-center justify-center text-size-caption text-muted-foreground">
-      {tc('loadingInfiniteCanvas')}
-    </div>
-  )
-}
 /** 无限画布(2026-12-19 李总定档:只在 AI 面板内使用,不跳右侧工作区路由) */
 const AiPanelInfiniteCanvas = dynamic(
   () =>
     import('@/components/canvas/infinite-canvas-workbench').then((m) => m.InfiniteCanvasWorkbench),
   {
     ssr: false,
-    loading: () => <CanvasLoadingFallback />,
+    loading: () => (
+      <div className="flex h-full items-center justify-center text-size-caption text-muted-foreground">
+        正在加载无限画布…
+      </div>
+    ),
   },
 )
 /** 底部终端 dock(≈2.3k 行):open=false 时渲染 null(@xterm 本体在其内部已二次 lazy) */
@@ -3677,7 +3673,7 @@ export function AISidePanel() {
               // 键盘可达(2026-12-10):浮窗标题栏可聚焦,Alt+方向键挪窗(见 handleFloatKeyDown)
               tabIndex={floatMode && !isMobileSmall ? 0 : undefined}
               aria-label={
-                floatMode && !isMobileSmall ? tc('floatTitleAria') : undefined
+                floatMode && !isMobileSmall ? '对话窗口标题栏:Alt+方向键移动窗口' : undefined
               }
               onKeyDown={floatMode && !isMobileSmall ? handleFloatKeyDown : undefined}
               // 停靠态:原生拖拽区(按下即启动窗口移动循环,无 JS 往返延迟);
@@ -3834,10 +3830,10 @@ export function AISidePanel() {
                 )}
 
                 {!masterMode && (
-                  <Tooltip content={canvasOpen ? tc('backToChat') : tc('infiniteCanvas')}>
+                  <Tooltip content={canvasOpen ? '返回对话' : '无限画布'}>
                     <Button
                       size="icon"
-                      aria-label={canvasOpen ? tc('backToChat') : tc('infiniteCanvas')}
+                      aria-label={canvasOpen ? '返回对话' : '无限画布'}
                       aria-pressed={canvasOpen}
                       data-testid="ai-panel-canvas-toggle"
                       variant={canvasOpen ? 'secondary' : 'icon-muted'}
@@ -3885,7 +3881,7 @@ export function AISidePanel() {
                       >
                         <LayoutGrid className={MENU_ITEM_ICON_CLASS} />
                         <span className={MENU_ITEM_LABEL_CLASS}>
-                          {canvasOpen ? tc('backToChat') : tc('headerActions.openInCanvas')}
+                          {canvasOpen ? '返回对话' : tc('headerActions.openInCanvas')}
                         </span>
                       </DropdownMenu.Item>
                       {/* 浮窗模式切换(原头部第一枚):docked → 浮窗折叠态;float → 停靠。

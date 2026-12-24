@@ -266,8 +266,8 @@ export default function ManualFaqPage() {
               工作时间:9:00-22:00,通常 2 小时内回复
             </p>
           </a>
-          <Link
-            href="/community"
+          <a
+            href="https://www.aizhs.top/community"
             className="rounded-lg border border-line-container bg-card p-3 transition-colors hover:bg-accent"
           >
             <p className="flex items-center section-title-sm">
@@ -280,7 +280,7 @@ export default function ManualFaqPage() {
             <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
               用户互助 + 官方答疑 + 功能建议
             </p>
-          </Link>
+          </a>
           <Link
             href="/"
             className="rounded-lg border border-line-container bg-card p-3 transition-colors hover:bg-accent"
@@ -329,18 +329,18 @@ export default function ManualFaqPage() {
           恭喜!你已读完智汇 AI 使用说明手册全部 7 章。 现在你已掌握从注册到进阶的全部操作。
         </p>
         <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-          <Link
+          <a
             href="/docs/manual"
             className="rounded-lg bg-cta px-4 py-2 text-body font-medium text-cta-foreground hover:bg-cta/90"
           >
             返回手册首页
-          </Link>
-          <Link
+          </a>
+          <a
             href="/docs"
             className="rounded-lg border border-line-container bg-card px-4 py-2 text-body font-medium hover:bg-accent"
           >
             浏览开发者文档
-          </Link>
+          </a>
         </div>
       </section>
 

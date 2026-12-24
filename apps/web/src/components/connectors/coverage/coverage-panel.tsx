@@ -9,7 +9,6 @@ import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
 import { Loader2, Plug, Radar, RefreshCw, Unplug } from 'lucide-react'
-import { useTranslations } from 'next-intl'
 
 import {
   getConnectorCoverage,
@@ -65,7 +64,6 @@ export function isProbeLimitValid(limit: number): boolean {
 }
 
 export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
-  const t = useTranslations('coveragePanel')
   const [platform, setPlatform] = React.useState<CoveragePlatform>('feishu')
   const [overrides, setOverrides] = React.useState<Record<string, CoverageProbeItem>>({})
   const [probing, setProbing] = React.useState(false)
@@ -100,11 +98,11 @@ export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
     async (domains: string[]) => {
       if (probing) return
       if (!activeKey) {
-        toast.error(t('selectConnectorFirst'))
+        toast.error('请先在上方一键接入该平台连接器,再发起探测')
         return
       }
       if (!isProbeLimitValid(PROBE_LIMIT_DEFAULT)) {
-        toast.error(t('probeLimitRange', { min: PROBE_LIMIT_MIN, max: PROBE_LIMIT_MAX }))
+        toast.error(`探测条数须在 ${PROBE_LIMIT_MIN}..${PROBE_LIMIT_MAX} 之间`)
         return
       }
       setProbing(true)
@@ -128,7 +126,7 @@ export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
           })
           if (!r.success || !r.data) {
             if (batches === 0) {
-              toast.error(t('probeFailedReason', { reason: r.error ?? t('unknownError') }))
+              toast.error(`探测失败:${r.error ?? '未知错误'}`)
               return
             }
             // 后续批失败:保留已拿到批次的结果,如实提示部分完成,不冒充全量对齐
@@ -157,16 +155,16 @@ export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
         }
         toast.success(
           hitCap
-            ? t('probeDoneCap', { count: totalProbed, batches: PROBE_MAX_BATCHES })
-            : t('probeDone', { batches, count: totalProbed, skipped: totalSkipped }),
+            ? `探测完成:已探测 ${totalProbed} 条(达分批上限 ${PROBE_MAX_BATCHES},可能仍有未探接口)`
+            : `探测完成:共 ${batches} 批,已探测 ${totalProbed} 条,跳过 ${totalSkipped} 条`,
         )
       } catch (err) {
-        toast.error(t('probeFailedReason', { reason: toFriendlyOr(err, t('networkError')) }))
+        toast.error(`探测失败:${toFriendlyOr(err, '网络异常')}`)
       } finally {
         setProbing(false)
       }
     },
-    [activeKey, probing, t],
+    [activeKey, probing],
   )
 
   const openPlan = React.useCallback(
@@ -182,15 +180,15 @@ export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
         if (r.success && r.data) {
           setPlanState({ open: true, domain, plan: r.data, saving: false })
         } else {
-          toast.error(t('planFailedReason', { reason: r.error ?? t('unknownError') }))
+          toast.error(`规划失败:${r.error ?? '未知错误'}`)
         }
       } catch (err) {
-        toast.error(t('planFailedReason', { reason: toFriendlyOr(err, t('networkError')) }))
+        toast.error(`规划失败:${toFriendlyOr(err, '网络异常')}`)
       } finally {
         setPlanning(false)
       }
     },
-    [activeKey, platform, planning, t],
+    [activeKey, platform, planning],
   )
 
   const confirmPlan = async () => {
@@ -219,7 +217,7 @@ export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
       })
       if (r.success) okCount += 1
     }
-    toast.success(t('createdDomainConnectors', { ok: okCount, total: plan.connectors.length }))
+    toast.success(`已创建 ${okCount}/${plan.connectors.length} 个分域连接器`)
     setPlanState({ ...IDLE_PLAN })
     onRefresh()
   }
@@ -230,9 +228,9 @@ export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
     <section className="space-y-3 rounded-lg bg-card p-4">
       <header className="flex flex-wrap items-center gap-2.5">
         <div className="min-w-0 flex-1">
-          <h2 className="section-title-sm text-foreground">{t('panelTitle')}</h2>
+          <h2 className="section-title-sm text-foreground">平台 API 目录覆盖</h2>
           <p className="text-size-caption text-muted-foreground">
-            {t('panelSubtitle')}
+            按业务域查看目录与真实能力状态,只读探测,写操作需手动勾选开启
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -243,11 +241,7 @@ export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
               variant={platform === option.value ? 'default' : 'outline'}
               onClick={() => setPlatform(option.value)}
             >
-              {option.value === 'feishu'
-                ? t('platformFeishu')
-                : option.value === 'dingtalk'
-                  ? t('platformDingtalk')
-                  : t('platformWecom')}
+              {option.label}
             </Button>
           ))}
         </div>
@@ -262,7 +256,7 @@ export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
           ) : (
             <Radar className="mr-1.5 h-3.5 w-3.5" />
           )}
-          {t('probeAll')}
+          探测全量
         </Button>
         <Button
           variant="outline"
@@ -271,37 +265,37 @@ export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
           onClick={() => void openPlan(null)}
         >
           <Plug className="mr-1.5 h-3.5 w-3.5" />
-          {t('connectByDomain')}
+          按域接入
         </Button>
       </header>
 
       {isLoading ? (
         <div className="flex items-center justify-center gap-2 py-8 text-label text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
-          {t('loadingCatalog')}
+          正在加载目录…
         </div>
       ) : error ? (
         <div className="space-y-2 rounded-md bg-destructive/10 p-3">
-          <p className="text-label text-destructive">{t('catalogLoadFailed')}</p>
+          <p className="text-label text-destructive">目录加载失败,请稍后重试</p>
           <Button variant="outline" size="sm" onClick={() => void refetch()}>
             <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
-            {t('retry')}
+            重试
           </Button>
         </div>
       ) : catalog?.catalog_state === 'unjudged' ? (
         <div className="flex flex-col items-center gap-2 rounded-md bg-muted/20 py-10 text-center">
           <Unplug className="h-7 w-7 text-muted-foreground" />
-          <p className="text-body font-medium text-foreground">{t('catalogNotReady')}</p>
+          <p className="text-body font-medium text-foreground">目录台账未就绪(未判定)</p>
           <p className="max-w-md text-size-caption text-muted-foreground">
-            {t('catalogNotReadyDesc')}
+            该平台的接口目录台账尚未完成抓取与判定,暂时无法展示 API 清单。
             {catalog.source.enumeration_method
-              ? t('enumerationMethod', { method: catalog.source.enumeration_method })
+              ? ` 枚举方式:${catalog.source.enumeration_method}`
               : ''}
-            {catalog.source.fetched_at ? t('updatedAt', { time: catalog.source.fetched_at }) : ''}
+            {catalog.source.fetched_at ? ` 更新于:${catalog.source.fetched_at}` : ''}
           </p>
           {catalog.unjudged_reason ? (
             <p className="max-w-md text-size-caption text-muted-foreground">
-              {t('reasonInline', { reason: catalog.unjudged_reason })}
+              原因:{catalog.unjudged_reason}
             </p>
           ) : null}
         </div>
@@ -311,7 +305,7 @@ export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
           {(catalog.unenumerated_domains ?? []).length > 0 ? (
             <div className="space-y-1.5 rounded-md bg-muted/20 p-2.5">
               <p className="text-size-caption font-medium text-foreground">
-                {t('unenumeratedDomains', { count: catalog.unenumerated_domains.length })}
+                未展开域 {catalog.unenumerated_domains.length} 个(台账遗留,未纳入下方分组)
               </p>
               <ul className="space-y-1">
                 {catalog.unenumerated_domains.map((domain) => (
@@ -341,7 +335,7 @@ export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
             ))}
             {catalog.domains.length === 0 ? (
               <p className="py-6 text-center text-label text-muted-foreground">
-                {t('totalApisNoGroups', { count: totalOperations })}
+                共 {totalOperations} 条 API,暂无业务域分组
               </p>
             ) : null}
           </div>
@@ -354,25 +348,23 @@ export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
       >
         <DialogContent className="max-h-[88vh] max-w-lg overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{t('planDialogTitle')}</DialogTitle>
+            <DialogTitle>按域接入预览</DialogTitle>
             <DialogDescription>
-              {t('planDialogDesc')}
+              将按目录分片创建连接器,每片操作不超过 200 个;写操作默认关闭,需在连接器内手动勾选开启。
             </DialogDescription>
           </DialogHeader>
           {planState.plan ? (
             <div className="space-y-3">
               <div className="flex flex-wrap gap-2">
                 <span className="rounded-md bg-muted px-2.5 py-1.5 text-label">
-                  {t('createPrefix')}
-                  <strong className="tabular-nums">{planState.plan.connectors.length}</strong>{t('createSuffix')}
+                  创建 <strong className="tabular-nums">{planState.plan.connectors.length}</strong>{' '}
+                  个分域连接器
                 </span>
                 <span className="rounded-md bg-muted px-2.5 py-1.5 text-label">
-                  {t('selectedPrefix')}
-                  <strong className="tabular-nums">{planState.plan.selected}</strong>{t('selectedSuffix')}
+                  共 <strong className="tabular-nums">{planState.plan.selected}</strong> 个操作
                 </span>
                 <span className="rounded-md bg-muted px-2.5 py-1.5 text-label">
-                  {t('droppedPrefix')}
-                  <strong className="tabular-nums">{planState.plan.dropped}</strong>{t('droppedSuffix')}
+                  丢弃 <strong className="tabular-nums">{planState.plan.dropped}</strong> 条
                 </span>
               </div>
               <ul className="max-h-56 space-y-1.5 overflow-y-auto">
@@ -386,11 +378,11 @@ export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
                         {piece.label}
                       </p>
                       <p className="text-size-badge text-muted-foreground">
-                        {piece.domain} · {t('apiCountSuffix', { count: piece.api_ids.length })}
+                        {piece.domain} · {piece.api_ids.length} 个 API
                       </p>
                     </div>
                     <span className="shrink-0 text-size-caption tabular-nums text-muted-foreground">
-                      {t('operationCount', { count: piece.operations })}
+                      {piece.operations} 操作
                     </span>
                   </li>
                 ))}
@@ -404,11 +396,11 @@ export function CoveragePanel({ connectors, onRefresh }: CoveragePanelProps) {
               disabled={planState.saving}
               onClick={() => setPlanState(IDLE_PLAN)}
             >
-              {t('cancel')}
+              取消
             </Button>
             <Button size="sm" disabled={planState.saving} onClick={() => void confirmPlan()}>
               {planState.saving ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null}
-              {t('confirmCreate')}
+              确认创建
             </Button>
           </DialogFooter>
         </DialogContent>

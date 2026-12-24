@@ -34,7 +34,7 @@ interface StockAnalysisRequest {
   userId?: string
 }
 
-interface StockAnalysisResult {
+export interface StockAnalysisResult {
   symbol: string
   analysis: string
   conversationId: string
@@ -44,7 +44,7 @@ interface StockAnalysisResult {
   mock?: boolean
 }
 
-interface TokenBalance {
+export interface TokenBalance {
   /** 永久积分(充值/兑换/奖励,不随日界变化) */
   permanent: number
   /** 今日赠送剩余(当天有效) */

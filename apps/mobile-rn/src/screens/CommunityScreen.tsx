@@ -37,8 +37,7 @@ import { rnSpacingFor } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { WEB_BASE_URL } from '../lib/config'
-import { toAbsoluteUrl } from '../lib/external-url'
-import { resolveContentCoverUrl } from '../lib/api-asset-url'
+import { resolveWebAssetUrl } from '../lib/web-asset-url'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -103,8 +102,8 @@ function toAgent(row: AgentRow): CommunityHomeAgent | null {
   return {
     id,
     name: row.name || '',
-    avatar: resolveContentCoverUrl(row.avatar),
-    cover: resolveContentCoverUrl(row.cover),
+    avatar: resolveWebAssetUrl(row.avatar),
+    cover: resolveWebAssetUrl(row.cover),
     description: row.description || row.desc || undefined,
   }
 }
@@ -171,7 +170,7 @@ export function CommunityScreen() {
             return {
               id,
               name: row.name || '',
-              icon: resolveContentCoverUrl(row.icon || row.url || undefined) || undefined,
+              icon: row.icon || row.url || undefined,
             }
           })
           .filter((row) => row.name)
@@ -190,7 +189,7 @@ export function CommunityScreen() {
             id,
             title: row.title || undefined,
             description: row.description || undefined,
-            image: resolveContentCoverUrl(row.image || row.imageUrl || row.cover) || undefined,
+            image: row.image || row.imageUrl || row.cover || undefined,
           }
         })
         .filter((row) => row.image)
@@ -205,11 +204,7 @@ export function CommunityScreen() {
           .map((row): CommunityHomeAgent | null => {
             const id = row.agentId || row.id
             if (!id) return null
-            return {
-              id,
-              name: row.name || '',
-              avatar: resolveContentCoverUrl(row.avatar) || undefined,
-            }
+            return { id, name: row.name || '', avatar: row.avatar || undefined }
           })
           .filter((row): row is CommunityHomeAgent => row !== null)
           .slice(0, 8),
@@ -225,7 +220,7 @@ export function CommunityScreen() {
             return {
               id,
               name: row.name || '',
-              avatar: resolveContentCoverUrl(row.avatar) || undefined,
+              avatar: row.avatar || undefined,
               description: row.description || undefined,
             }
           })
@@ -281,7 +276,7 @@ export function CommunityScreen() {
   }
 
   const openLink = (path: string) => {
-    const url = toAbsoluteUrl(path, WEB_BASE_URL)
+    const url = path.startsWith('http') ? path : `${WEB_BASE_URL}${path}`
     // 轮播链接可能指向任意运营页，统一交系统浏览器，不再内嵌 WebView。
     void openExternal(url)
   }

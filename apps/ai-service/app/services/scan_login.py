@@ -57,14 +57,16 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "success_cookies": ["z_c0"],
         "success_url_pattern": r"^https?://(www\.)?zhihu\.com/?($|#|\?)|/people/|/follow",
         "fallback_url_pattern": r"^https?://(www\.)?zhihu\.com/?$",
-        # 2026-09-30 实测:默认 tab 即「打开知乎App」码,链路本就可用;早期合成点击
-        # 不触发(监听绑内层节点),2026-12-23 改走真实按钮 locator + prefer_wechat:
-        # 用户要求能微信登录的一律微信登录,默认码还在也必须先切微信。
-        "prefer_wechat": True,
-        "scan_tab_selectors": ('button.Login-socialButton:has(svg.ZDI--Wechat24)',),
-        # 2026-12-23 实测:点微信后新开 open.weixin.qq.com 弹窗页(img.js_qrcode_img),
-        # 主页面仍留着知乎 App 默认码;必须取微信弹窗页的码图,不能再抓主页面默认码接口。
-        "qr_image_selectors": ("img.js_qrcode_img",),
+        # 2026-09-30 实测:默认 tab 即「打开知乎App」码,链路本就可用;微信切换合成点击
+        # 不触发(监听绑内层节点)留档放弃。码 canvas 画入跨域图被污染(TAINTED,
+        # SecurityError)无法直接提取 → 走「网络捕获重绘」:页面 token 接口
+        # /api/v3/account/api/login/qrcode 响应含 link(扫码链接,与官方 canvas 码
+        # 内容一致),segno 用页面同一 token 重绘干净码,登录检测链路不受影响。
+        "qr_capture": {
+            "url_substring": "api/v3/account/api/login/qrcode",
+            "store_key": "zhihu_link",
+            "field_paths": ("link", "data.link"),
+        },
     },
     "bilibili": {
         "name": "B站",
@@ -72,11 +74,7 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "success_cookies": ["SESSDATA", "DedeUserID"],
         "success_url_pattern": r"^https?://(www\.)?bilibili\.com/?($|#|\?)|bilibili\.com/index",
         # 2026-09-30 探针实测:登录页有 span.btn.wechat「微信登录」按钮(此前判断有误)
-        "prefer_wechat": True,
-        "scan_tab_selectors": ('.sns__item:has(.sns__icon--wechat)',),
-        # 2026-12-23 实测:旧 span.btn.wechat 已失效,真实微信入口是 div.sns__item;
-        # 点击后出 open.weixin.qq.com 微信登录码。
-        "qr_image_selectors": ("img.js_qrcode_img",),
+        "scan_tab_selectors": ('span.btn.wechat',),
     },
     "xiaohongshu": {
         "name": "小红书",
@@ -84,7 +82,6 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "success_cookies": ["web_session"],  # 2026-09-15:剔除 webId/a1 登录前游客 cookie,避免误报
         "success_url_pattern": r"^https?://(www\.)?xiaohongshu\.com/explore",
         # 2026-09-30 探针实测:登录层有 .tip-text.wechat 微信入口(图标+文本)
-        "prefer_wechat": True,
         "scan_tab_selectors": ('.tip-text.wechat',),
     },
     "weibo": {
@@ -93,7 +90,6 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "success_cookies": ["SUB", "MLOGIN"],
         "success_url_pattern": r"weibo\.com/u/\d+",
         # 2026-09-30 探针实测:登录页有「微信登录」span(cursor-pointer)
-        "prefer_wechat": True,
         "scan_tab_selectors": ('span:has-text("微信登录")',),
     },
     "douyin": {
@@ -112,13 +108,11 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "login_url": "https://www.kuaishou.com/",
         "success_cookies": ["userId", "kuaishou.server.web_st"],
         "success_url_pattern": r"kuaishou\.com/$",
-        # 2026-12-23 实测:www 首页无头访问会被风控返回 JSON 接口页,改走快手创作者
-        # 服务平台的 passport 登录页(与 cp.kuaishou.com 回调配套,同属 .kuaishou.com 会话)。
-        # 页面仅「扫码登录 / 密码登录 / 验证码登录」,无微信入口。
-        "login_url": "https://passport.kuaishou.com/pc/account/login/?sid=kuaishou.web.cp.api&callback=https%3A%2F%2Fcp.kuaishou.com%2Fprofile",
-        "success_url_pattern": r"cp\.kuaishou\.com/(profile|rest/infra/sts)|kuaishou\.com/$",
-        # 2026-12-23 实测:该页默认停在「密码登录」表单,必须点左上「扫码登录」tab 才出码。
-        "scan_tab_selectors": ('text=扫码登录',),
+        # 2026-09-30 实测:需先点「立即登录」弹层(默认「快手APP登录」tab 即 App 码);
+        # 弹层无微信入口(探针命中的「微信扫码」是页面隐藏元素)→ 走 App 扫码。
+        "scan_tab_selectors": ('text=立即登录',),
+        # 码图直接获取:弹层内唯一大尺寸 data:PNG img(无类名,提取器带 ≥120px 过滤)
+        "qr_image_selectors": ('img[src^="data:image"]',),
     },
     "csdn": {
         "name": "CSDN",
@@ -126,7 +120,6 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "success_cookies": ["UserName", "UserToken", "UserSecret"],
         "success_url_pattern": r"^https?://(www\.)?csdn\.net/?($|#|\?)|blog\.csdn\.net",
         # 2026-09-30 探针实测:有「微信登录」tab(实测时已是 tabs-active,点击幂等)
-        "prefer_wechat": True,
         "scan_tab_selectors": ('span:has-text("微信登录")',),
     },
     "juejin": {
@@ -134,22 +127,16 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "login_url": "https://juejin.cn/login",
         "success_cookies": ["sessionid", "signatureId"],
         "success_url_pattern": r"^https?://(www\.)?juejin\.cn/?($|#|\?)|/dashboard",
-        # 2026-09-30 实测:右侧「扫码登录」默认即掘金 App 码。
-        # 2026-12-23 用户要求微信优先:登录页有微信图标(img.oauth-btn[alt="微信"]),
-        # 点开微信 OAuth 弹窗;上下文其它页截图/共享 cookie 检测已覆盖弹窗形态。
-        "prefer_wechat": True,
-        "scan_tab_selectors": ('img.oauth-btn[alt="微信"]',),
-        # 2026-12-23 实测:点微信后新开 open.weixin.qq.com 弹窗页(img.js_qrcode_img),
-        # 主页面 img.qrcode-img 仍是掘金 App 默认码,不可再取主页面旧码。
-        "qr_image_selectors": ("img.js_qrcode_img",),
+        # 2026-09-30 实测:右侧「扫码登录」默认即掘金 App 码(img.qrcode-img,data:PNG),
+        # 链路本就可用。第三方「微信」图标是 OAuth 弹窗模式,主页面截图架构拿不到
+        # 弹窗里的码 → 不配微信计划。
+        "qr_image_selectors": ('img.qrcode-img',),
     },
     "shipinhao": {
         "name": "视频号",
         "login_url": "https://channels.weixin.qq.com/login",
         "success_cookies": ["wxuin", "wxsid", "web_login_channel"],
         "success_url_pattern": r"channels\.weixin\.qq.com/(home|creator)",
-        # 视频号网页端只能用微信扫码登录,提示语按微信说明,不写不存在的「视频号 App」。
-        "wechat_scan": True,
     },
     # ===== 第二批:友好 API 平台(2026-08-01 扩展)=====
     "cnblogs": {
@@ -157,10 +144,6 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "login_url": "https://account.cnblogs.com/signin",
         "success_cookies": [".CNBlogsCookie", "CnblogsAdministrator"],
         "success_url_pattern": r"account\.cnblogs\.com/|cnblogs\.com/mvc/news.aspx",
-        # 2026-12-23 实测:登录页「第三方登录」第一项就是微信图标按钮,
-        # 点击后新开微信扫码页(wechat-mp),按用户要求微信优先。
-        "prefer_wechat": True,
-        "scan_tab_selectors": ('button:has(img[src*="oauth/WeChat.png"])',),
     },
     "segmentfault": {
         "name": "思否",
@@ -169,7 +152,6 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "success_url_pattern": r"segmentfault\.com/u/",
         # 2026-09-29:登录页默认是密码表单,扫码入口是"微信登录"按钮 —— 通用文案清单
         # (扫码登录/二维码登录/微信扫码…)在思否页面上一个都匹配不到,二维码永远出不来。
-        "prefer_wechat": True,
         "scan_tab_selectors": ('button:has-text("微信登录")',),
     },
     "oschina": {
@@ -201,7 +183,6 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         #      而 checked 不变)—— 点击"成功"不等于勾上了,判据要验状态。
         #   ② 点微信图标 —— 主页随即整页跳到 open.weixin.qq.com/connect/qrconnect,
         #      码就在主页 DOM 的 img 里(与头条纯 HTTP 通道同一形态)。
-        "prefer_wechat": True,
         "scan_tab_selectors": (
             ("label.login-agreement span.ant-checkbox", "svg:has(use[*|href*='icon-wx'])"),
         ),
@@ -213,10 +194,6 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "login_url": "https://www.jianshu.com/sign_in",
         "success_cookies": ["remember_user_token", "_jianshu_session"],
         "success_url_pattern": r"jianshu\.com/u/|jianshu\.com/writer",
-        # 2026-12-23 用户要求微信优先:简书登录页有微信入口 a#weixin,
-        # target=_blank 打开微信 OAuth 弹窗;共享 cookie + 上下文弹窗截图可承载。
-        "prefer_wechat": True,
-        "scan_tab_selectors": ('a#weixin',),
     },
     # ===== 第三批:六大号平台(2026-08-01 扩展)=====
     "baijiahao": {
@@ -224,28 +201,19 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "login_url": "https://baijiahao.baidu.com",
         "success_cookies": ["BDUSS", "STOKEN"],  # 2026-09-15:剔除 BAIDUID 统计 cookie
         "success_url_pattern": r"baijiahao\.baidu\.com/(ucui|home)",
-        # 2026-12-23 实测登录页首屏只有「登录/注册百家号」按钮,无微信入口;
-        # 点击后弹出百度账号登录层(账号密码/短信/百度APP扫码),必须取弹层内二维码。
-        # 页面底部另有一枚推广用的下载二维码,会误导「已自带码」判定,故强制点击登录入口。
-        "force_entry_click": True,
-        "scan_tab_selectors": ('button:has-text("登录/注册百家号")',),
-        "qr_image_selectors": ('img.tang-pass-qrcode-img',),
     },
     "qq": {
         "name": "企鹅号",
         # 2026-09-29 实测:/userAuth/login 已 404;根域 om.qq.com/ 会重定向到 /userAuth/index(真登录页),直达少一跳
         "login_url": "https://om.qq.com/userAuth/index",
-        # 2026-12-23 实测新登录页:微信登录作为第一入口;微信扫码后回落 om.qq.com 主站,
-        # 会话 cookie 以 omtoken/omaccesstoken/userid 为主(见 cookie_session.py 归属表),
-        # 同时保留旧 QQ 扫码体系的 p_skey/ptcz,两种登录方式都能判成功。
-        "success_cookies": ["omtoken", "omaccesstoken", "userid", "p_skey", "ptcz"],
+        "success_cookies": ["p_skey", "ptcz"],  # 2026-09-15:剔除 pgv_pvid/RK 统计 cookie
         "success_url_pattern": r"om\.qq\.com/(main|companion)",
-        # 2026-12-23 实测新页面(lv2):点「微信登录」方式卡(.lv2-login-way)会弹
-        # 「服务协议和隐私策略」确认层,点其中的「同意并继续」后才切换到微信扫码;
-        # 旧版 span.tab-text/QQ登录 tab 已不存在。
-        "prefer_wechat": True,
+        # 2026-09-29 实测:默认停在 QQ登录 tab,点 tab 必弹"服务协议"层(layui),
+        # 点"同意"(a.layui-layer-btn0)后 ptlogin2 快捷登录二维码才渲染。
+        # 顺序点击计划:逐步"有则点、无则跳"。走 QQ扫码(与 success_cookies 的
+        # p_skey/ptcz 同源);微信 tab 的码容器实测始终 about:blank 不加载。
         "scan_tab_selectors": (
-            ('.lv2-login-way:has-text("微信登录")', 'button:has-text("同意并继续")'),
+            ('span.tab-text:has-text("QQ登录")', 'a.layui-layer-btn0'),
         ),
     },
     "dayihao": {
@@ -259,11 +227,6 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "login_url": "https://mp.163.com/login.html",
         "success_cookies": ["P_INFO", "S_INFO", "NTES_CMT_USER_INFO"],
         "success_url_pattern": r"mp\.163\.com/(media|home)",
-        # 2026-12-23 实测:网易号登录框在跨域 iframe(dl.reg.163.com)里,
-        # 只有「邮箱登录 / 手机号登录」,没有启用扫码/微信入口(扫码按钮带 f-dn 隐藏,
-        # needQrLogin 未开启)。因此本平台走专用表单登录,不走截图扫码。
-        "login_mode": "form",
-        "login_hint": "网易号不支持扫码或微信登录，仅支持邮箱+密码或手机号验证码登录",
     },
     "sohu": {
         "name": "搜狐号",
@@ -274,7 +237,6 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "success_url_pattern": r"mp\.sohu\.com/(mp4|home)",
         # 2026-09-29 实测:登录层默认"账号登录"表单,扫码入口是"其他方式"排的
         # 微信圆标(.third .wx),点完 [class*="qrcode"] img 160×160 出现在页面里
-        "prefer_wechat": True,
         "scan_tab_selectors": (
             ('.navigation-login-wrap .login', '.third .wx'),
         ),
@@ -286,7 +248,6 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "success_url_pattern": r"login\.sina\.com\.cn/cgi|weibo\.com/u/",
         # 2026-09-30 探针实测:登录页 span[微信登录] 点击后出真微信官方码
         # (open.weixin.qq.com/connect/qrcode)→ 接入微信码通道
-        "prefer_wechat": True,
         "scan_tab_selectors": ('span:text("微信登录")',),
     },
     # ===== 视频平台(2026-08-01 扩展)=====
@@ -301,13 +262,6 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "login_url": "https://haokan.baidu.com",
         "success_cookies": ["BDUSS", "STOKEN"],  # 2026-09-15:剔除 BAIDUID 统计 cookie
         "success_url_pattern": r"haokan\.baidu\.com/(u|creator)",
-        # 2026-12-23 实测:首页点「登录」弹层底部第三方登录有微信入口
-        # (a.phoenix-btn-item[data-title="weixin"]),点击后新开 open.weixin.qq.com 微信码。
-        "prefer_wechat": True,
-        "scan_tab_selectors": (
-            ("[class*=\"top-rightinfo-unlogin\"]", 'a.phoenix-btn-item[data-title="weixin"]'),
-        ),
-        "qr_image_selectors": ("img.js_qrcode_img",),
     },
     # ===== 第四批:SEO/GEO 高权重平台(2026-08-01 扩展)=====
     "baidu_zhidao": {
@@ -318,7 +272,6 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         # 2026-09-30 探针实测:百度统一登录层第三方行(.pass-phoenix-btn)微信图标
         # 点击后出微信码(passport.baidu.com/v2/api/qrcode)→ 接入;扫码确认后
         # BDUSS 登录态照常发放,success_cookies 检测不变
-        "prefer_wechat": True,
         "scan_tab_selectors": ('.pass-phoenix-btn a:has-text("微信")',),
     },
     "baidu_tieba": {
@@ -327,7 +280,6 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "success_cookies": ["BDUSS", "STOKEN", "TIEBA_USERTYPE"],
         "success_url_pattern": r"tieba\.baidu\.com/(index|home)",
         # 2026-09-30 探针实测:与百度知道同一 passport 登录层,微信图标同款可点出码
-        "prefer_wechat": True,
         "scan_tab_selectors": ('.pass-phoenix-btn a:has-text("微信")',),
     },
     "douban": {
@@ -337,7 +289,6 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "success_url_pattern": r"accounts\.douban\.com/passport|douban\.com/mine",
         # 2026-09-30 探针实测:登录表单第三方图标 a.link-3rd-wx 点击后出**真微信官方码**
         # (open.weixin.qq.com/connect/qrcode,160px)→ 接入
-        "prefer_wechat": True,
         "scan_tab_selectors": ('a.link-3rd-wx',),
     },
     "36kr": {
@@ -345,13 +296,6 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "login_url": "https://36kr.com/signin",
         "success_cookies": ["kr_user_id", "kr_security_id"],
         "success_url_pattern": r"36kr\.com/user/|36kr\.com/newsflashes",
-        # 2026-12-23 实测:/signin 正文是空页壳,登录入口在顶部「登录」弹层里;
-        # 弹层底部「其他登录方式」第一项 .entries .wechat 打开微信授权弹窗。
-        "prefer_wechat": True,
-        "scan_tab_selectors": (
-            (".kr-header-content .user-login .text", ".kr-passport .entries .wechat"),
-        ),
-        "qr_image_selectors": ("img.js_qrcode_img",),
     },
     "huxiu": {
         "name": "虎嗅网",
@@ -362,12 +306,8 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
     "tmtmedia": {
         "name": "钛媒体",
         "login_url": "https://www.tmtpost.com/login",
-        "success_cookies": ["tmtpost_email", "user_id", "tmtpost_*"],
+        "success_cookies": ["tmtpost_email", "user_id"],
         "success_url_pattern": r"tmtpost\.com/user/|dao\.tmtpost\.com",
-        # 2026-12-23 实测:登录页展示第三方登录区,微信入口 a.sns-btn.wechat
-        # 触发页面已挂载的 WxLogin(#wechat_qr)二维码;按用户要求微信优先。
-        "prefer_wechat": True,
-        "scan_tab_selectors": ("a.sns-btn.wechat",),
     },
     "acfun": {
         "name": "AcFun",
@@ -380,11 +320,6 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "login_url": "https://www.lofter.com/login",
         "success_cookies": ["LOFTER_PERSISTENT"],
         "success_url_pattern": r"lofter\.com/assign|lofter\.com/home",
-        # 2026-12-23 实测:登录页底部有微信图标链接 open.weixin.qq.com,点击后
-        # 整页跳转微信授权页(img.js_qrcode_img),按用户要求优先微信登录。
-        "prefer_wechat": True,
-        "scan_tab_selectors": ('a[href*="open.weixin.qq.com"]',),
-        "qr_image_selectors": ("img.js_qrcode_img",),
     },
     "zhihu_daily": {
         "name": "知乎日报",
@@ -393,10 +328,6 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "login_url": "https://www.zhihu.com/signin",
         "success_cookies": ["z_c0"],  # 2026-09-15:剔除 d_c0 登录前游客 cookie
         "success_url_pattern": r"daily\.zhihu\.com/account|^https?://(www\.)?zhihu\.com/?($|#|\?)|/people/|/follow",
-        # 2026-12-23:复用知乎登录页,同步沿用知乎的微信优先入口与码链接捕获。
-        "prefer_wechat": True,
-        "scan_tab_selectors": ("button.Login-socialButton:has(svg.ZDI--Wechat24)",),
-        "qr_image_selectors": ("img.js_qrcode_img",),
     },
     "people": {
         "name": "人民网",
@@ -480,8 +411,6 @@ PLATFORM_SCAN_CONFIG: dict[str, dict[str, Any]] = {
         "login_url": "https://mp.weixin.qq.com/",
         "success_cookies": ["slave_sid", "slave_user"],
         "success_url_pattern": r"mp\.weixin\.qq\.com/cgi-bin/",
-        # 公众号后台登录二维码只能用微信扫,提示语写微信而不是「微信公众号 App」。
-        "wechat_scan": True,
     },
 }
 
@@ -668,8 +597,6 @@ class ScanTask:
     platform: str
     status: str = "pending"  # pending | waiting_scan | scanned | success | failed | timeout | cancelled | expired
     message: str = ""
-    # qr=扫码截图通道;form=程序内表单登录(网易号:邮箱密码/手机验证码)。
-    login_mode: str = "qr"
     # 2026-09-30 进度阶梯:让前端能显示"走到哪一步",而不是一个不动的转圈。
     # booting 启动浏览器 → opening 打开登录页 → switching 切到扫码 → rendering 等码渲染
     # → ready 码已就绪。前端按值映射文案,后端只给机器可读的值。
@@ -715,7 +642,6 @@ class ScanTask:
             "platform": self.platform,
             "status": self.status,
             "message": self.message,
-            "login_mode": self.login_mode,
             "stage": self.stage,
             "has_qr": bool(self.qr_image_b64),
             "qr_updated_at": self.qr_image_updated_at,
@@ -731,7 +657,7 @@ class ScanTask:
 # sync Playwright 非线程安全:API 协程只入队,真正摸 page 的动作在任务线程的
 # 等待循环里由 _drain_interactions 执行,结果按关联 id 回填。
 # ---------------------------------------------------------------------------
-_INTERACT_ACTIONS = ("screenshot", "fill", "click", "text", "drag", "eval", "drag_hold", "drag_move", "drop", "netease_form")
+_INTERACT_ACTIONS = ("screenshot", "fill", "click", "text", "drag", "eval", "drag_hold", "drag_move", "drop")
 
 # 按住中的拖拽会话:task_id -> {"x":..,"y":..}(当前鼠标位置,仅任务线程读写)
 _DRAG_SESSIONS: dict[str, dict[str, float]] = {}
@@ -741,175 +667,6 @@ def _drag_parse(value: str | None) -> tuple[float, float]:
     raw = (value or "0").replace(" ", "")
     parts = [float(x) for x in raw.split(",") if x != ""]
     return (parts[0] if parts else 0.0, parts[1] if len(parts) > 1 else 0.0)
-
-
-def _netease_login_frame(page: Any) -> Any | None:
-    """定位网易号登录 iframe(跨域 dl.reg.163.com)。URL 带随机参数,按表单特征兜底。"""
-    for fr in page.frames:
-        if fr is page.main_frame:
-            continue
-        try:
-            if "163.com" in (fr.url or ""):
-                if fr.locator('input[name="email"]:visible, input[name="phone"]:visible').count() > 0:
-                    return fr
-        except Exception:  # noqa: BLE001
-            continue
-    for fr in page.frames:
-        if fr is page.main_frame:
-            continue
-        try:
-            if fr.locator('input[name="email"]:visible, input[name="phone"]:visible').count() > 0:
-                return fr
-        except Exception:  # noqa: BLE001
-            continue
-    return None
-
-
-def _click_visible(locator: Any, timeout: int = 1500) -> bool:
-    """在匹配到的多个同名节点中点第一个可见的(iframe 里有隐藏模板副本)。"""
-    try:
-        count = min(locator.count(), 20)
-    except Exception:  # noqa: BLE001
-        return False
-    for i in range(count):
-        try:
-            item = locator.nth(i)
-            if item.is_visible():
-                item.click(timeout=timeout)
-                return True
-        except Exception:  # noqa: BLE001
-            continue
-    return False
-
-
-def _netease_click_tab(fr: Any, method: str) -> None:
-    """切到网易登录框的邮箱/手机号 tab;已在该 tab 时不重复点。"""
-    active_sel = 'input[name="password"]:visible' if method == "email" else 'input[name="phonecode"]:visible'
-    try:
-        if fr.locator(active_sel).count() > 0:
-            return
-    except Exception:  # noqa: BLE001
-        pass
-    label = "邮箱登录" if method == "email" else "手机号登录"
-    selectors = [
-        "a.tab0:visible" if method == "email" else "a.tab1:visible",
-        f'a:has-text("{label}"):visible',
-        f'li:has-text("{label}"):visible',
-        f'span:has-text("{label}"):visible',
-    ]
-    for sel in selectors:
-        if _click_visible(fr.locator(sel)):
-            return
-    if _click_visible(fr.get_by_text(label, exact=True)):
-        return
-    raise RuntimeError(f"找不到{label}入口")
-
-
-def _netease_read_error(fr: Any) -> str:
-    for sel in ("#nerror", ".m-nerror", ".u-error", ".err_msg", ".error"):
-        try:
-            loc = fr.locator(f"{sel}:visible").first
-            if loc.count() > 0:
-                text = (loc.inner_text() or "").strip()
-                if text:
-                    return text[:200]
-        except Exception:  # noqa: BLE001
-            continue
-    return ""
-
-
-def _netease_form_action(page: Any, raw_value: str | None) -> dict[str, Any]:
-    """执行网易号程序内表单登录:邮箱密码或手机验证码。
-
-    只做填表+点击,登录是否成功由任务主循环按 cookies/URL 统一判定并落库,
-    与扫码任务共用同一套保存/回池链路。
-    """
-    try:
-        payload = json.loads(raw_value or "{}")
-    except Exception:
-        return {"ok": False, "error": "登录表单参数格式错误"}
-    if not isinstance(payload, dict):
-        return {"ok": False, "error": "登录表单参数格式错误"}
-    method = str(payload.get("method") or "email")
-    action = str(payload.get("action") or "submit")
-    fr = _netease_login_frame(page)
-    if fr is None:
-        return {"ok": False, "error": "网易号登录框尚未加载完成，请稍后重试"}
-    try:
-        if method == "email":
-            _netease_click_tab(fr, "email")
-            email = str(payload.get("email") or "").strip()
-            password = str(payload.get("password") or "")
-            if not email or not password:
-                return {"ok": False, "error": "请输入网易邮箱号和密码"}
-            fr.locator('input[name="email"]:visible').first.fill(email, timeout=5000)
-            fr.locator('input[name="password"]:visible').first.fill(password, timeout=5000)
-            try:
-                checkbox = fr.locator('#un-login:visible, input[name="un-login"]:visible').first
-                if checkbox.count() > 0 and not checkbox.is_checked():
-                    checkbox.check(timeout=2000)
-            except Exception:  # noqa: BLE001
-                pass
-            clicked = False
-            for sel in ("#dologin:visible", "a.u-loginbtn:visible", "a.u-btn-login:visible"):
-                if _click_visible(fr.locator(sel)):
-                    clicked = True
-                    break
-            if not clicked:
-                return {"ok": False, "error": "未找到网易号登录按钮"}
-            page.wait_for_timeout(1500)
-            err = _netease_read_error(fr)
-            if err:
-                return {"ok": False, "error": err, "message": err}
-            return {"ok": True, "message": "已提交邮箱登录，正在确认登录状态…"}
-
-        if method == "phone":
-            _netease_click_tab(fr, "phone")
-            phone = str(payload.get("phone") or "").strip()
-            if not phone:
-                return {"ok": False, "error": "请输入手机号"}
-            try:
-                fr.locator('input[type="tel"]:visible').first.wait_for(state="visible", timeout=3000)
-            except Exception:
-                return {"ok": False, "error": "手机号登录表单未出现，请稍后重试"}
-            # 网易号新版手机表单里手机号输入框的 name 仍是 email(type=tel),按可见 tel 输入框填。
-            fr.locator('input[type="tel"]:visible').first.fill(phone, timeout=5000)
-            if action == "send_code":
-                clicked = False
-                for sel in ("a.getsmscode:visible", "a.j-power-btn:visible"):
-                    if _click_visible(fr.locator(sel)):
-                        clicked = True
-                        break
-                if not clicked:
-                    return {"ok": False, "error": "未找到获取验证码按钮"}
-                page.wait_for_timeout(1500)
-                err = _netease_read_error(fr)
-                if err:
-                    return {"ok": False, "error": err, "message": err}
-                return {"ok": True, "message": "验证码已发送，请查收手机短信"}
-            code = str(payload.get("code") or "").strip()
-            if not code:
-                return {"ok": False, "error": "请输入短信验证码"}
-            fr.locator('input[name="phonecode"]:visible').first.fill(code, timeout=5000)
-            clicked = False
-            for sel in ("a.u-loginbtn:visible", "#dologin:visible", "a.u-btn-login:visible"):
-                if _click_visible(fr.locator(sel)):
-                    clicked = True
-                    break
-            if not clicked:
-                return {"ok": False, "error": "未找到网易号登录按钮"}
-            page.wait_for_timeout(1500)
-            err = _netease_read_error(fr)
-            if err:
-                return {"ok": False, "error": err, "message": err}
-            return {"ok": True, "message": "已提交短信验证码，正在确认登录状态…"}
-
-        return {"ok": False, "error": "不支持的登录方式"}
-    except Exception as e:  # noqa: BLE001
-        return {
-            "ok": False,
-            "error": f"网易号登录操作失败: {type(e).__name__}: {str(e)[:160]}",
-        }
 
 
 def _drag_steps(page: Any, sx: float, sy: float, dx: float, dy: float) -> None:
@@ -1031,12 +788,6 @@ def _drain_interactions(task: ScanTask, page: Any) -> None:
                 page.mouse.up()
                 _DRAG_SESSIONS.pop(task.task_id, None)
                 result["ok"] = True
-            elif action == "netease_form":
-                form_res = _netease_form_action(page, value)
-                result["ok"] = bool(form_res.get("ok"))
-                result["message"] = str(form_res.get("message") or form_res.get("error") or "")
-                if form_res.get("error"):
-                    result["error"] = str(form_res["error"])
             elif action == "eval":
                 # 页面内执行 JS(返回须可 JSON 序列化)。selector 可选:指定 frame url/name 子串定位目标 iframe。
                 js = value or ""
@@ -1191,7 +942,6 @@ def _task_to_dict(task: ScanTask) -> dict[str, Any]:
         "platform": task.platform,
         "status": task.status,
         "message": task.message,
-        "login_mode": task.login_mode,
         "stage": task.stage,
         "qr_image_b64": task.qr_image_b64,
         "qr_image_updated_at": task.qr_image_updated_at,
@@ -1211,7 +961,6 @@ def _task_from_dict(data: dict[str, Any]) -> ScanTask:
         platform=str(data.get("platform", "")),
         status=str(data.get("status", "pending")),
         message=str(data.get("message", "")),
-        login_mode=str(data.get("login_mode", "qr") or "qr"),
         stage=str(data.get("stage", "booting") or "booting"),
         qr_image_b64=str(data.get("qr_image_b64", "")),
         qr_image_updated_at=float(data.get("qr_image_updated_at", 0.0) or 0.0),
@@ -1357,16 +1106,12 @@ def create_task(
     """
     if platform not in PLATFORM_SCAN_CONFIG:
         raise ValueError(f"不支持的平台: {platform},可用: {list(PLATFORM_SCAN_CONFIG.keys())}")
-    _cfg = PLATFORM_SCAN_CONFIG[platform]
-    if _cfg.get("scan_supported") is False:
-        raise ValueError(_cfg.get("login_hint") or f"{_cfg.get('name', platform)} 不支持扫码登录")
     task = ScanTask(
         task_id=str(uuid.uuid4()),
         user_id=user_id,
         platform=platform,
         reuse_session=bool(reuse_session),
         account_id=account_id,
-        login_mode=str(_cfg.get("login_mode") or "qr"),
     )
     _TASK_STORE.put_local(task)
     _persist_task(task)
@@ -1943,114 +1688,6 @@ def _open_browser_and_lease(p: Any, platform: str, chromium_path: str | None) ->
     return _BrowserLease(browser.new_context(**_CTX_KWARGS), browser)
 
 
-def _wait_for_form_login_frame(page: Any, timeout_s: float = 10.0) -> bool:
-    deadline = time.time() + timeout_s
-    while time.time() < deadline:
-        if _netease_login_frame(page) is not None:
-            return True
-        page.wait_for_timeout(200)
-    return False
-
-
-def _finalize_form_login_success(
-    task: ScanTask,
-    config: dict[str, Any],
-    context: Any,
-    cookies: list[dict[str, Any]],
-    cookies_dict: dict[str, str],
-    matched: list[str],
-) -> None:
-    """表单登录成功后的统一落库/快照/回池(与扫码通道同一出口)。"""
-    task.cookies = {k: v for k, v in cookies_dict.items() if k in matched}
-    task.all_relevant_cookies = _collect_platform_relevant(
-        _account_platform_of(task.platform), cookies_dict, cookies, config
-    )
-    task.status = "success"
-    task.message = f"登录成功,获取到 {len(task.all_relevant_cookies)} 个 cookies"
-    task.completed_at = time.time()
-    _save_session_cookies(task.platform, context, task=task)
-    _schedule_account_save(task)
-    _persist_task(task)
-
-
-def _run_form_login_after_open(
-    task: ScanTask,
-    config: dict[str, Any],
-    context: Any,
-    page: Any,
-    lease: _BrowserLease,
-) -> None:
-    """网易号程序内表单登录:打开页面后保持浏览器,等前端投递账号密码/短信验证码。"""
-    try:
-        if not _wait_for_form_login_frame(page):
-            task.status = "failed"
-            task.message = f"{config['name']}登录页加载超时，请稍后重试"
-            task.completed_at = time.time()
-            _persist_task(task)
-            return
-        task.status = "waiting_input"
-        task.stage = "ready"
-        task.message = f"请在登录窗口填写 {config['name']} 的邮箱密码或手机验证码"
-        _persist_task(task)
-        logger.info(f"[scan_login] 任务 {task.task_id} 进入表单登录等待状态")
-
-        timeout_seconds = 10 * 60
-        start_time = time.time()
-        while not task._stop_event.is_set():
-            _drain_interactions(task, page)
-            _redis = _TASK_STORE._get_redis()
-            if _redis:
-                try:
-                    _raw = _redis.get(_TASK_STORE._key(task.task_id))
-                    if _raw:
-                        _remote = json.loads(_raw)
-                        _rs = _remote.get("status")
-                        if _rs in ("cancelled", "expired"):
-                            task.status = _rs
-                            task.message = _remote.get("message", "") or (
-                                "用户取消" if _rs == "cancelled" else "登录已过期,请重新发起"
-                            )
-                            task.completed_at = time.time()
-                            logger.info(f"[scan_login] 任务 {task.task_id} 检测到远端终态: {_rs}")
-                            break
-                except Exception:
-                    pass
-            if time.time() - start_time > timeout_seconds:
-                task.status = "timeout"
-                task.message = f"等待登录超时(> {timeout_seconds}s)"
-                task.completed_at = time.time()
-                _persist_task(task)
-                break
-
-            cookies = context.cookies()
-            cookies_dict = {c["name"]: c["value"] for c in cookies if c.get("value")}
-            matched = _cookie_hits(config, cookies_dict)
-            if matched:
-                logger.info(f"[scan_login] 任务 {task.task_id} 表单登录命中 cookie: {matched[0]}")
-                _finalize_form_login_success(task, config, context, cookies, cookies_dict, matched)
-                break
-            if _url_matches_success(config, page.url):
-                present = _cookie_hits(config, cookies_dict, min_len=0) if cookies_dict else []
-                if present:
-                    logger.info(f"[scan_login] 任务 {task.task_id} 表单登录 URL 跳转成功: {page.url}")
-                    _finalize_form_login_success(task, config, context, cookies, cookies_dict, present)
-                    break
-            page.wait_for_timeout(400)
-    except Exception as e:  # noqa: BLE001
-        logger.exception(f"[scan_login] 任务 {task.task_id} 表单登录异常")
-        task.status = "failed"
-        task.message = f"登录异常:{type(e).__name__}:{str(e)[:200]}"
-        task.completed_at = time.time()
-        _persist_task(task)
-    finally:
-        lease.close()
-
-
-def _session_reuse_enabled(task: ScanTask, config: dict[str, Any]) -> bool:
-    """表单登录平台每次都要用户提交凭据，不套用扫码平台的旧 cookie 复用短路。"""
-    return bool(task.reuse_session) and config.get("login_mode") != "form"
-
-
 def _run_scan_task(task: ScanTask) -> None:
     """在后台线程中执行扫码登录流程。"""
     config = PLATFORM_SCAN_CONFIG[task.platform]
@@ -2083,7 +1720,7 @@ def _run_scan_task(task: ScanTask) -> None:
             context = lease.context
             with contextlib.suppress(Exception):
                 context.clear_cookies()
-            if _session_reuse_enabled(task, config):
+            if task.reuse_session:
                 _restore_session_cookies(task.platform, context, task=task)
 
             # 2026-09-30 四次提速(资源减负):登录页外链的视频/音频/字体/第三方埋点
@@ -2169,7 +1806,7 @@ def _run_scan_task(task: ScanTask) -> None:
             # 未命中(首次登录/已过期/强制新扫码)连一次额外等待都没有,原 QR 流程照走。
             # require_url_match 平台(people 等用通用会话 cookie 的)沿用循环里同一条
             # 复合判据:cookie 命中还须 URL 匹配,防登录页即存在的会话 cookie 误报。
-            if _session_reuse_enabled(task, config):
+            if task.reuse_session:
                 try:
                     _reuse_cookies = context.cookies()
                     _reuse_dict = {c["name"]: c["value"] for c in _reuse_cookies if c.get("value")}
@@ -2199,11 +1836,6 @@ def _run_scan_task(task: ScanTask) -> None:
                     _persist_task(task)
                     lease.close()
                     return
-
-            # 2026-12-23:网易号等表单登录平台不走截图扫码,打开登录页后等前端投递表单。
-            if config.get("login_mode") == "form":
-                _run_form_login_after_open(task, config, context, page, lease)
-                return
 
             _qr_wait_sels = _qr_ready_selectors(config)
             # 2026-09-30 三次提速:goto 之后的 `wait_for_timeout(3000)` 是第三块大固定等待。
@@ -2274,32 +1906,9 @@ def _run_scan_task(task: ScanTask) -> None:
             #   ② 简短预算内试配置的入口选择器(探针实锤过的那几个,最准最省)
             #   ③ 页面自己弹层 → 不再点任何东西,专心等码(抖音/搜狐实测是这一型)
             #   ④ 都不成立 → 回到通用文案清单,按原语义点入口
-            _qr_already_there = (
-                False
-                if config.get("force_entry_click")
-                else _ready_probe(page, _qr_wait_sels)
-            )
+            _qr_already_there = _ready_probe(page, _qr_wait_sels)
             _auto_layer = False
-            _wechat_switched = False
-            # 2026-12-23 用户要求:能微信登录的平台一律优先微信登录。
-            # 旧逻辑一旦页面自带默认 App 码就直接跳过入口点击,导致 B站/知乎/微博/
-            # CSDN 等配置了微信入口的平台实际一直在出 App 码 —— 这里必须先切微信。
-            if config.get("prefer_wechat") and _entry_sels:
-                _wechat_switched = _entry_plan(
-                    page,
-                    context,
-                    [_entry_sels],
-                    wait_s=2.5,
-                    qr_sels=_qr_wait_sels,
-                    on_click=_log_click,
-                )
-                if _wechat_switched:
-                    logger.info("[scan_login] 已按微信优先切换登录方式")
-                    # 给页面把默认码替换成微信码/弹出微信授权层留出渲染时间
-                    page.wait_for_timeout(800)
-            if _wechat_switched:
-                _auto_layer = _auto_layer_started()
-            elif _qr_already_there:
+            if _qr_already_there:
                 logger.info("[scan_login] 登录页已自带二维码(无需点入口)")
             elif (config.get("scan_tab_selectors") or ()) and _entry_sels:
                 _hit = _entry_plan(
@@ -2361,10 +1970,7 @@ def _run_scan_task(task: ScanTask) -> None:
             _update_qr_screenshot(task, page)
             task.stage = "ready"
 
-            if config.get("prefer_wechat") or config.get("wechat_scan"):
-                task.message = f"请用微信扫描二维码登录 {config['name']}"
-            else:
-                task.message = f"请用 {config['name']} App 扫描二维码"
+            task.message = f"请用 {config['name']} App 扫描二维码"
             logger.info(f"[scan_login] 任务 {task.task_id} 进入等待扫码状态")
             _persist_task(task)  # P2 修复(2026-08-06): 状态变更同步到 Redis
 
@@ -2954,16 +2560,8 @@ def _entry_plan(
         for plan in plans:
             steps = list(plan) if isinstance(plan, (list, tuple)) else [plan]
             clicked: list[str] = []
-            for step_idx, sel in enumerate(steps):
+            for sel in steps:
                 sel_s = str(sel)
-                # 多步入口(先点「登录」开弹层 → 再点弹层里的微信入口)中,弹层/DOM
-                # 需要一点时间渲染;旧逻辑点完第一步立刻判下一步不可见就放弃,导致
-                # 好看视频这类平台退回默认 App 码。这里仅在已成功点过前一步时等待
-                # 下一步出现(最多 2s),单步入口完全不受影响。
-                if step_idx > 0 and clicked:
-                    next_deadline = time.monotonic() + 2.0
-                    while not _sel_clickable_now(page, sel_s) and time.monotonic() < next_deadline:
-                        page.wait_for_timeout(120)
                 if not _sel_clickable_now(page, sel_s):
                     continue
                 if _click_selector_any_page(context, sel_s):
@@ -3070,46 +2668,6 @@ def _render_qr_png(content: str) -> str | None:
         return None
 
 
-def _capture_candidate_pages(task: ScanTask, page: Any) -> list[Any]:
-    """返回出码截图/提图时的页面优先顺序。
-
-    微信优先平台点击微信入口后通常新开 open.weixin.qq.com 弹窗页,原主页面仍留着
-    平台 App 默认二维码。若仍先读主页面,就会把旧 App 码当成微信码展示给用户。
-    因此存在弹窗页时:微信授权页优先,其次是其它子页,主页面最后兜底。
-    """
-    cfg = PLATFORM_SCAN_CONFIG.get(task.platform, {})
-    pages = [page]
-    try:
-        others = [p for p in page.context.pages if p is not page]
-    except Exception:  # noqa: BLE001 — 上下文不可用时只取主页面
-        return pages
-    if not others:
-        return pages
-    if not cfg.get("prefer_wechat"):
-        return pages + others
-
-    def _is_open(p: Any) -> bool:
-        try:
-            if hasattr(p, "is_closed") and p.is_closed():
-                return False
-            return bool(getattr(p, "url", "") and p.url != "about:blank")
-        except Exception:  # noqa: BLE001 — 页面可能已关闭
-            return False
-
-    live = [p for p in others if _is_open(p)]
-    if not live:
-        return pages
-    wx_pages: list[Any] = []
-    other_pages: list[Any] = []
-    for p in live:
-        try:
-            is_wx = "open.weixin.qq.com" in (p.url or "")
-        except Exception:  # noqa: BLE001
-            is_wx = False
-        (wx_pages if is_wx else other_pages).append(p)
-    return [*wx_pages, *other_pages, page]
-
-
 def _update_qr_screenshot(task: ScanTask, page: Any) -> None:
     """更新任务的二维码图(base64 PNG)。
 
@@ -3117,17 +2675,12 @@ def _update_qr_screenshot(task: ScanTask, page: Any) -> None:
     提取官方码原图(与头条纯 HTTP 通道同一用户体验),失败回退原有截图路径。
     优先只截二维码那一块(见 `_find_qr_clip`);量不到合格盒子时退回整屏 ——
     退回不是失败:整屏至少还能看到页面,比什么都不返回好。
-    2026-09-23:主页面全落空时,再试上下文其它页(sohu/微信 OAuth 弹窗形态)。
-    2026-12-23:微信优先平台有 open.weixin.qq.com 弹窗页时,弹窗页排在主页面之前;
-    网络捕获/旧 DOM 提取也不再拿主页面默认 App 码顶替微信码。
+    2026-09-29:主页面全落空时,再试上下文其它页(sohu 登录层开新窗形态)。
     """
-    pages = _capture_candidate_pages(task, page)
-    popup_first = bool(pages and pages[0] is not page)
-    # 2026-09-30 优先级 1「网络捕获重绘」:qr_capture 平台从页面自己的码接口
-    # 响应拿 link/token,segno 重绘干净码。微信优先平台一旦出现授权弹窗页,
-    # 主页面接口捕获到的是默认 App 码,必须跳过,改从弹窗页取微信码。
+    # 2026-09-30 优先级 1「网络捕获重绘」:qr_capture 平台(知乎)从页面自己的码接口
+    # 响应拿 link/token,segno 重绘干净码 —— 扫码内容与官方 canvas 码一致
     capture_cfg = PLATFORM_SCAN_CONFIG.get(task.platform, {}).get("qr_capture")
-    if capture_cfg and not popup_first:
+    if capture_cfg:
         with task._lock:
             captured = task._net_captured.get(capture_cfg["store_key"])
         if captured:
@@ -3139,24 +2692,23 @@ def _update_qr_screenshot(task: ScanTask, page: Any) -> None:
                 _persist_task(task)
                 return
         logger.debug(f"[scan_login] {task.platform} 码数据未捕获/重绘失败,降级 DOM 提取或截图")
-    # 2026-09-30 优先级 2「DOM 码图直接提取」:按候选页顺序提取官方码原图
+    # 2026-09-30 优先级 2「DOM 码图直接提取」:平台配置了 qr_image_selectors 就先提取原图
     extract_selectors = PLATFORM_SCAN_CONFIG.get(task.platform, {}).get("qr_image_selectors")
     if extract_selectors:
-        for p2 in pages:
-            extracted = _extract_qr_image(p2, extract_selectors)
-            if extracted:
-                with task._lock:
-                    task.qr_image_b64 = extracted
-                    task.qr_image_updated_at = time.time()
-                _persist_task(task)
-                return
+        extracted = _extract_qr_image(page, extract_selectors)
+        if extracted:
+            with task._lock:
+                task.qr_image_b64 = extracted
+                task.qr_image_updated_at = time.time()
+            _persist_task(task)
+            return
         logger.debug(f"[scan_login] {task.platform} 码图提取落空,回退截图兜底")
     # 2026-09-30 优先级 3「码容器元素截图」:码是动画合成渲染(如抖音
     # #animate_qrcode_container,无独立 img/canvas/bg 载体)的平台,对码容器本身
     # 截图 —— 只有码区没有页面杂物,远优于整页/散点定位截图
     element_shot_sel = PLATFORM_SCAN_CONFIG.get(task.platform, {}).get("qr_element_screenshot")
     if element_shot_sel:
-        for p2 in pages:
+        for p2 in (page, *[q for q in page.context.pages if q is not page]):
             try:
                 el = p2.locator(element_shot_sel).first
                 # bounding box 判定而非 is_visible:fixed 定位元素 offsetParent=null,
@@ -3173,22 +2725,30 @@ def _update_qr_screenshot(task: ScanTask, page: Any) -> None:
                 continue
         logger.debug(f"[scan_login] {task.platform} 码容器未定位到,回退截图兜底")
     clip: dict[str, float] | None = None
-    target = pages[0]
-    for p2 in pages:
-        try:
-            vp = p2.viewport_size or {}
-            vp_w = int(vp.get("width") or 0)
-            vp_h = int(vp.get("height") or 0)
-            if not (vp_w and vp_h):
-                continue
-            found = _find_qr_clip(p2, vp_w, vp_h)
-            if found is not None:
-                clip = found
-                target = p2
-                break
-        except Exception as e:  # noqa: BLE001 — 定位失败换下一页
-            logger.debug(f"[scan_login] 二维码元素定位失败(换页):{e}")
-            continue
+    target = page
+    try:
+        vp = page.viewport_size or {}
+        vp_w = int(vp.get("width") or 0)
+        vp_h = int(vp.get("height") or 0)
+        if vp_w and vp_h:
+            clip = _find_qr_clip(page, vp_w, vp_h)
+            if clip is None:
+                for other in [p for p in page.context.pages if p is not page]:
+                    try:
+                        ov = other.viewport_size or {}
+                        ow = int(ov.get("width") or 0)
+                        oh = int(ov.get("height") or 0)
+                    except Exception:  # noqa: BLE001 — 页面可能已关
+                        continue
+                    if not (ow and oh):
+                        continue
+                    clip = _find_qr_clip(other, ow, oh)
+                    if clip is not None:
+                        target = other
+                        break
+    except Exception as e:  # noqa: BLE001 — 定位失败一律退回整屏截图
+        logger.debug(f"[scan_login] 二维码元素定位失败(退回整屏):{e}")
+        clip = None
     try:
         png_bytes = target.screenshot(type="png", clip=clip) if clip else target.screenshot(
             type="png", full_page=False
@@ -3348,20 +2908,15 @@ async def verify_login_candidate(
       一次可用导入判死;而破坏性动作(覆盖已有密文)只由 `True` 授权,所以两者都不覆盖。
     """
     from .publish.base_adapter import get_adapter
-    from .publish.web_fallback import get_web_fallback
 
     adapter = get_adapter(platform)
     if adapter is None:
         return None, "无可用适配器,未做校验"
-    creds = dict(credentials)
-    # 与发布/体检/保活共用同一网页兜底选择器:开源中国等只存网页 cookie 的
-    # 账号,原生 API 适配器会报 missing access_token,误杀有效浏览器登录态。
-    verifier = get_web_fallback(platform, adapter, creds) or adapter
     # 行 id 是身份锚点:不注入,适配器就会退到「凭证首个值哈希」去起浏览器 ——
     # 那正是"每次刷新换一张脸"的成因,而校验本身就会起一次浏览器、落一次画像。
-    verifier.db_account_id = db_account_id
+    adapter.db_account_id = db_account_id
     try:
-        ok, msg = await verifier.verify_credentials(creds)
+        ok, msg = await adapter.verify_credentials(dict(credentials))
     except Exception as e:  # noqa: BLE001
         return None, f"校验不可用: {type(e).__name__}: {e}"
     text = str(msg or "")
@@ -3543,25 +3098,6 @@ async def detect_login_from_profile(platform: str, user_id: str) -> dict[str, An
         f"[scan_login] 用户浏览器检测成功: platform={platform}, "
         f"account_id={account_id}, cookies={len(all_relevant)}, verified={verify_ok}"
     )
-    # 与扫码登录成功路径一致:登录态随账号归档到云端,换机/本地文件丢失后仍可
-    # 由云端快照恢复;归档失败只提示,不推翻已保存的账号。
-    try:
-        from .publish.login_profile_store import save_cookies_sync
-
-        snapshot = [
-            {
-                "name": name,
-                "value": value,
-                "domain": cookie_domains.get(name, ""),
-                "path": "/",
-            }
-            for name, value in all_relevant.items()
-            if value and cookie_domains.get(name)
-        ]
-        if snapshot:
-            save_cookies_sync(str(user_id), platform, int(account_id), snapshot)
-    except Exception as snap_err:  # noqa: BLE001
-        logger.info(f"[scan_login] 用户浏览器登录态云端归档跳过: {snap_err}")
     return {
         "detected": True, "cookies_count": len(all_relevant), "account_id": account_id,
         "error": None, "profile_available": True, "matched": hit,

@@ -14,13 +14,10 @@ import http from 'node:http'
 import http2 from 'node:http2'
 import https from 'node:https'
 import os from 'node:os'
-import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import zlib from 'node:zlib'
 import crypto from 'node:crypto'
-import v8 from 'node:v8'
-import vm from 'node:vm'
-import { readFileSync, statSync, writeFileSync, openSync, fstatSync, readSync, closeSync, promises as fsp } from 'node:fs'
+import { readFileSync, statSync, promises as fsp } from 'node:fs'
 import { dirname, extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -28,7 +25,6 @@ import {
   isDirectDownloadPath,
   MAX_CACHED_APK_BYTES,
   MAX_CACHED_APK_ENTRIES,
-  prewarmLatestMobileDownloads,
   serveEdgeApkDownload,
 } from './lib/apk-download-edge.mjs'
 import { buildDirectRouteBootScript } from './lib/direct-route-boot-script.mjs'
@@ -72,16 +68,6 @@ const apkDownloadCache = createApkBufferCache({
   maxEntries: MAX_CACHED_APK_ENTRIES,
   maxTotalBytes: MAX_CACHED_APK_BYTES,
 })
-// 启动即预载当前 latest APK/IPA 到内存：首个访客的 HEAD/Range 直接命中内存，不再等 68MB 磁盘整读。
-function warmEdgeDownloadCache(reason = 'startup') {
-  prewarmLatestMobileDownloads({ rootDir: SERVER_ROOT, cache: apkDownloadCache })
-    .then((loaded) => {
-      if (loaded.length) {
-        console.log(`${new Date().toISOString()} prewarmed mobile downloads ${loaded.map((x) => `${x.name}(${x.size})`).join(', ')} (${reason})`)
-      }
-    })
-    .catch(() => {})
-}
 
 // 2026-12-17 第五轮：公开页首屏 JS 合并包。79 个全页共用 chunk 合为 core 包、每页少量独有
 // chunk 合为 route 包，整包 Brotli q11 比逐文件压缩再省约 140KB/页，脚本请求 90→2 个；
@@ -116,24 +102,21 @@ const flightLiveCache = new Map()
 const FLIGHT_I18N_PREFIX = '/__edge/i18n/'
 const FLIGHT_I18N_RE = /^i18n-[0-9a-f]{12}\.js$/
 const flightI18nAssetCache = new Map()
-const FLIGHT_I18N_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_I18N_CACHE_MAX_ENTRIES || 12000)
+const FLIGHT_I18N_CACHE_MAX_ENTRIES = 320
 const FLIGHT_I18N_BROTLI_QUALITY = Number(process.env.IHUI_LOCAL_EDGE_I18N_BR_QUALITY || 6)
 const FLIGHT_I18N_MIN_SPLIT_OVERLAP = 30
 let flightI18nCoreKeys = null
 const flightI18nCoreByLocale = new Map()
-// R47/R48：应用页动态 HTML 外壳缓存。R48 实测确认 SSR 外壳只依赖 URL、语言、展示币种与汇率快照，
+// R47/R48：应用页动态 HTML 短缓存。R48 实测确认 SSR 外壳只依赖 URL、语言、展示币种与汇率快照，
 // 不读取登录态（用户资料由浏览器端拉取），因此登录与未登录访客可安全共享同一份页面壳；
-// 缓存键只保留这几个匿名偏好，不再把无关 cookie 与登录 cookie 算进去。缓存键已含活跃构建签名，切流/重建自动换桶，
-// 因此匿名外壳可安全常驻 1 小时（另留 30 分钟陈旧兜底）；4 分钟预热命中新鲜壳直接返回内存体，
-// 不再每轮重渲染 200+ 页面把边缘和上游拖慢。
-const DYNAMIC_HTML_CACHE_TTL_MS = Number(process.env.IHUI_LOCAL_EDGE_DYNAMIC_HTML_CACHE_MS || 3600000)
-// R50：过期后再保留 24 小时陈旧窗口：期间访客先立刻拿到旧匿名外壳（不排队冷回源），后台单请求刷新。
-// 30 分钟旧窗口不够覆盖低流量页面的定时刷新周期，过期后首个访客会被迫现场等 SSR 秒级冷回源。
-const DYNAMIC_HTML_STALE_MS = Number(process.env.IHUI_LOCAL_EDGE_DYNAMIC_HTML_STALE_MS || 86400000)
+// 缓存键只保留这几个匿名偏好，不再把无关 cookie 与登录 cookie 算进去，30→60 秒内命中直接跳过回源。
+const DYNAMIC_HTML_CACHE_TTL_MS = Number(process.env.IHUI_LOCAL_EDGE_DYNAMIC_HTML_CACHE_MS || 60000)
+// R50：60 秒新鲜期过后再保留 5 分钟陈旧窗口。期间第一个访客先立刻拿到旧匿名外壳（不排队冷回源），
+// 同一时刻只由一个后台请求刷新缓存；刷新成功换新，失败则继续用旧壳直到窗口结束，避免回源抖动直接卡住页面。
+const DYNAMIC_HTML_STALE_MS = Number(process.env.IHUI_LOCAL_EDGE_DYNAMIC_HTML_STALE_MS || 300000)
 const DYNAMIC_HTML_REFRESH_RETRY_MS = 5000
-// 外壳经 flight 外置后原始体仅 ~100KB，按全部应用壳路由 × 全部语言/币种桶留足槽位，
-// 避免任何路由的多语言/币种外壳互相挤掉或被真实访客条目淘汰。
-const DYNAMIC_HTML_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_DYNAMIC_HTML_CACHE_MAX || 8000)
+// 外壳经 flight 外置后原始体仅 ~100KB，扩容到 96 个槽位，给核心工作页多语言/币种桶留足空间，避免预热桶挤掉真实访客条目。
+const DYNAMIC_HTML_CACHE_MAX_ENTRIES = 96
 const dynamicHtmlCache = new Map()
 const dynamicHtmlRefreshing = new Set()
 const dynamicHtmlInflight = new Map()
@@ -531,14 +514,13 @@ function injectDirectRouteBootHtml(raw) {
 }
 
 function rewriteBundleScriptsHtml(raw, routePath) {
-  const jsManifest = activeJsBundleManifest()
-  if (!jsManifest) return raw
-  const route = jsManifest.routes[routePath]
+  if (!jsBundleManifest) return raw
+  const route = jsBundleManifest.routes[routePath]
   if (!route) return raw
   const html = raw.toString('utf8')
   const found = publicChunkScripts(html)
-  const idleChunks = Array.isArray(jsManifest.idleChunks) ? jsManifest.idleChunks : []
-  const expected = [...jsManifest.coreChunks, ...idleChunks, ...(route.extraChunks || [])]
+  const idleChunks = Array.isArray(jsBundleManifest.idleChunks) ? jsBundleManifest.idleChunks : []
+  const expected = [...jsBundleManifest.coreChunks, ...idleChunks, ...(route.extraChunks || [])]
   if (found.length !== expected.length) return raw
   const foundSorted = [...found].sort()
   const expectedSorted = [...expected].sort()
@@ -566,7 +548,7 @@ function rewriteBundleScriptsHtml(raw, routePath) {
         return split
       }
       const appName = route.app || null
-      let ins = `<script src="${JS_BUNDLE_PREFIX}${appName || jsManifest.core}" defer="" fetchpriority="high"></script>`
+      let ins = `<script src="${JS_BUNDLE_PREFIX}${appName || jsBundleManifest.core}" defer="" fetchpriority="high"></script>`
       if (!appName && route.extra) ins += `<script src="${JS_BUNDLE_PREFIX}${route.extra}" defer="" fetchpriority="high"></script>`
       return ins
     }
@@ -598,35 +580,10 @@ function rewriteBundleScriptsHtml(raw, routePath) {
 // 只把首屏 <script src=/_next/static/chunks/*.js> 换成 head → 本页 extra → tail 三个合并包
 // （HTML 其余字节原样保留，不动词库/flight/字体），再由边缘按客户端 Accept-Encoding 压缩下发。
 // 脚本集合与 manifest 清单对不上（例如登录态额外注入 chunk）时原样回退上游内容，不会把页面改坏。
-// Next afterFiles 重写把多个资讯子视图都映射到 /news/ai-news?desk=…，URL 保持独立但复用同一页面组件与分片；
-// 这些地址不会出现在页面构建清单里，边缘必须按别名借用 /news/ai-news 的分片与 HTML 瘦身/缓存能力。
-const BUNDLE_ROUTE_ALIAS_TARGET = '/news/ai-news'
-const BUNDLE_ROUTE_ALIASES = new Map([
-  ['/news/hot', BUNDLE_ROUTE_ALIAS_TARGET],
-  ['/news/stories', BUNDLE_ROUTE_ALIAS_TARGET],
-  ['/news/topics', BUNDLE_ROUTE_ALIAS_TARGET],
-  ['/news/daily', BUNDLE_ROUTE_ALIAS_TARGET],
-  ['/news/free-tokens', BUNDLE_ROUTE_ALIAS_TARGET],
-  ['/news/weekly', BUNDLE_ROUTE_ALIAS_TARGET],
-  ['/news/monthly', BUNDLE_ROUTE_ALIAS_TARGET],
-  ['/news/subscriptions', BUNDLE_ROUTE_ALIAS_TARGET],
-  ['/news/sources', BUNDLE_ROUTE_ALIAS_TARGET],
-  ['/news/leaderboard', BUNDLE_ROUTE_ALIAS_TARGET],
-  ['/news/reset', BUNDLE_ROUTE_ALIAS_TARGET],
-  ['/news/agent', BUNDLE_ROUTE_ALIAS_TARGET],
-])
-const BUNDLE_ROUTE_ALIAS_PATTERNS = [
-  /^\/news\/(?:daily|weekly|monthly)\/[A-Za-z0-9_-]+$/,
-  /^\/news\/models\/[A-Za-z0-9_-]+$/,
-]
-function resolveBundleRouteKey(pathname, jsManifestOverride = null) {
-  const jsManifest = jsManifestOverride || activeJsBundleManifest()
-  if (!jsManifest || !jsManifest.routes) return null
-  if (Object.prototype.hasOwnProperty.call(jsManifest.routes, pathname)) return pathname
-  const alias = BUNDLE_ROUTE_ALIASES.get(pathname)
-  if (alias && Object.prototype.hasOwnProperty.call(jsManifest.routes, alias)) return alias
-  if (BUNDLE_ROUTE_ALIAS_PATTERNS.some((re) => re.test(pathname)) && Object.prototype.hasOwnProperty.call(jsManifest.routes, BUNDLE_ROUTE_ALIAS_TARGET)) return BUNDLE_ROUTE_ALIAS_TARGET
-  const resolvers = jsManifest.patternResolvers
+function resolveBundleRouteKey(pathname) {
+  if (!jsBundleManifest || !jsBundleManifest.routes) return null
+  if (Object.prototype.hasOwnProperty.call(jsBundleManifest.routes, pathname)) return pathname
+  const resolvers = jsBundleManifest.patternResolvers
   if (Array.isArray(resolvers)) {
     for (const item of resolvers) {
       if (item && item.regex && item.regex.test(pathname)) return item.key
@@ -770,31 +727,11 @@ function dynamicHtmlCacheKey(req) {
   // R59：合并包清单在蓝绿切流后要等 watcher 重建，旧判据要求 jsBundleManifest 非空，
   // 导致这 1~5 分钟空窗期动态页壳缓存整段失效、每次刷新都回源 550KB HTML 现裁。
   // 改用活跃构建签名（配色+构建 SHA）做构建键：切流即换桶，清单过期也照常缓存命中。
-  const buildKey = activeWebBuildSignature
-    ? (webBuildRevision(activeWebBuildSignature) || activeWebBuildSignature)
-    : String(jsBundleManifest?.builtAt || jsBundleManifest?.head || '')
+  const buildKey = String(activeWebBuildSignature || jsBundleManifest?.builtAt || jsBundleManifest?.head || '')
   if (!buildKey) return ''
   // R50：服务端组件不按 User-Agent 分支（已实测桌面/手机 UA 返回的归一化 HTML 完全一致），
   // 去掉 UA 维度后手机、平板与不同浏览器版本共享同一份页面壳，跨设备命中率显著提高。
   return `${buildKey}\n${requestHost(req)}\n${url}\n${dynamicHtmlLanguageBucket(req.headers['accept-language'])}\n${dynamicHtmlCacheCookieKey(req.headers.cookie)}`
-}
-
-// 备色暂存的动态应用外壳以「主机+路径+语言桶+匿名偏好」为键（不含构建前缀），切流后新构建
-// 生成的 dynamicHtmlCache 键只多最前面的构建身份，可直接对应命中。
-function dynamicStagedDescriptor(host, url, acceptLanguage, cookie) {
-  const normalizedHost = String(host || '').trim().toLowerCase().split(':')[0]
-  return `${normalizedHost}\n${String(url || '')}\n${dynamicHtmlLanguageBucket(acceptLanguage)}\n${dynamicHtmlCacheCookieKey(cookie)}`
-}
-
-function dynamicStagedDescriptorForReq(req) {
-  return dynamicStagedDescriptor(requestHost(req), req.url, req.headers['accept-language'], req.headers.cookie)
-}
-
-function takeAdoptedStagedDynamicHtml(req) {
-  if (!adoptedStagedHtml || !adoptedStagedHtml.dynamicEntries) return null
-  const revision = webBuildRevision(activeWebBuildSignature)
-  if (adoptedStagedHtml.revision !== revision) return null
-  return adoptedStagedHtml.dynamicEntries.get(dynamicStagedDescriptorForReq(req)) || null
 }
 
 function dynamicHtmlFlightOf(entry) {
@@ -824,14 +761,14 @@ function readDynamicHtmlCache(key) {
   return entry
 }
 
-function finalizeDynamicHtmlCacheEntry(status, outHeaders, body, compressible, rewrote) {
-  if (status !== 200 || !compressible || !Buffer.isBuffer(body)) return null
+function storeDynamicHtmlCache(key, status, outHeaders, body, compressible, rewrote) {
+  if (!key || status !== 200 || !compressible || !Buffer.isBuffer(body)) return
   // 带 Set-Cookie 的响应、超长页面或启用了逐请求 nonce 的页面不缓存；
   // 当前生产 CSP 走 unsafe-inline 无 nonce，若未来切回 nonce 分支则自动退回实时回源。
-  if (outHeaders['set-cookie'] || body.length > 2 * 1024 * 1024) return null
+  if (outHeaders['set-cookie'] || body.length > 2 * 1024 * 1024) return
   const htmlText = body.toString('utf8')
   const csp = String(outHeaders['content-security-policy'] || '')
-  if (/'nonce-/.test(csp) || /\snonce="/i.test(htmlText)) return null
+  if (/'nonce-/.test(csp) || /\snonce="/i.test(htmlText)) return
   const flightPath = flightAssetPathOfHtml(htmlText)
   const flightName = flightPath.startsWith(FLIGHT_LIVE_PREFIX) ? flightPath.slice(FLIGHT_LIVE_PREFIX.length) : ''
   const headers = { ...outHeaders }
@@ -842,7 +779,7 @@ function finalizeDynamicHtmlCacheEntry(status, outHeaders, body, compressible, r
   headers['cache-control'] = 'private, no-cache'
   appendVary(headers, 'Accept-Encoding')
   const now = Date.now()
-  return {
+  const entry = {
     status,
     headers,
     body,
@@ -856,16 +793,8 @@ function finalizeDynamicHtmlCacheEntry(status, outHeaders, body, compressible, r
     staleUntil: now + DYNAMIC_HTML_CACHE_TTL_MS + DYNAMIC_HTML_STALE_MS,
     lastRefreshAt: 0,
   }
-}
-
-function storeDynamicHtmlCache(key, status, outHeaders, body, compressible, rewrote) {
-  if (!key) return
-  const entry = finalizeDynamicHtmlCacheEntry(status, outHeaders, body, compressible, rewrote)
-  if (!entry) return
-  const existed = dynamicHtmlCache.has(key)
   dynamicHtmlCache.delete(key)
   dynamicHtmlCache.set(key, entry)
-  if (!existed) notePreparedCacheMutation()
   while (dynamicHtmlCache.size > DYNAMIC_HTML_CACHE_MAX_ENTRIES) {
     const oldest = dynamicHtmlCache.keys().next().value
     if (oldest === undefined) break
@@ -957,9 +886,7 @@ function rscPrefetchCacheKey(req) {
   const segment = String(req.headers['next-router-segment-prefetch'] || '')
   const nextUrl = String(req.headers['next-url'] || '')
   if (stateTree.length + segment.length + nextUrl.length > 32768) return ''
-  const buildKey = activeWebBuildSignature
-    ? (webBuildRevision(activeWebBuildSignature) || activeWebBuildSignature)
-    : String(jsBundleManifest?.builtAt || jsBundleManifest?.head || '')
+  const buildKey = activeWebBuildSignature || String(jsBundleManifest?.builtAt || jsBundleManifest?.head || '')
   const rewriteFlag = rscChunkRewriteEnabled(req) ? 'rsc-rewrite' : 'rsc-raw'
   return `${buildKey}\n${requestHost(req)}\n${url}\n${dynamicHtmlCacheCookieKey(req.headers.cookie)}\n${dynamicHtmlLanguageBucket(req.headers['accept-language'])}\n${segment}\n${nextUrl}\n${stateTree}\n${rewriteFlag}`
 }
@@ -1097,41 +1024,6 @@ function retryableWebStatus(status) {
   return status === 502 || status === 503 || status === 504
 }
 
-async function transformDynamicHtmlResponse(req, bundleKey, status, outHeaders, rawBody, opts = {}) {
-  const lowPriority = opts.lowPriority !== undefined
-    ? Boolean(opts.lowPriority)
-    : Boolean(req.headers['x-ihui-edge-prewarm'])
-  const manifestOverride = opts.manifestOverride || null
-  let body = rawBody
-  const ct = String(outHeaders['content-type'] || '')
-  const compressible = /^text\/html/i.test(ct) && !outHeaders['content-encoding']
-  let rewrote = false
-  if (compressible && status === 200) {
-    body = await runTransformStage(() => shrinkAppPageMessagesHtml(injectDirectRouteBootHtml(body), bundleKey), lowPriority, manifestOverride)
-    const next = await runTransformStage(() => rewriteBundleScriptsHtml(body, bundleKey), lowPriority, manifestOverride)
-    if (next !== body) { body = next; rewrote = true }
-    const fonted = await runTransformStage(() => rewritePublicFontsHtml(body, bundleKey, ''), lowPriority, manifestOverride)
-    if (Buffer.isBuffer(fonted) && !fonted.equals(body)) body = fonted
-    const cssRewritten = await runTransformStage(() => rewriteCssBundleHtml(body, String(req.url || '').split('?')[0] || '/'), lowPriority, manifestOverride)
-    if (Buffer.isBuffer(cssRewritten) && !cssRewritten.equals(body)) body = cssRewritten
-    const flighted = await runTransformStage(() => externalizeFlightHtml(body, true, bundleKey), lowPriority, manifestOverride)
-    if (flighted !== body) { body = flighted; rewrote = true }
-    await runTransformStage(() => {
-      if (outHeaders.link) outHeaders.link = rewritePublicFontLinkHeader(outHeaders.link, bundleKey, body.toString('utf8'), '')
-      appendBundleLinkHeader(outHeaders, bundleKey, body.toString('utf8'))
-      retargetFlightLinkHeader(outHeaders, body.toString('utf8'))
-      if (isFastDirectHeaders(req.headers)) {
-        body = stripApiOriginHintsHtml(body)
-        if (outHeaders.link) outHeaders.link = stripApiOriginHintsLinkHeader(outHeaders.link)
-      }
-      return body
-    }, lowPriority, manifestOverride)
-  }
-  delete outHeaders.etag
-  delete outHeaders['content-length']
-  return { status, outHeaders, body, compressible, rewrote }
-}
-
 function fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, cb) {
   const headers = { ...upstreamHeaders(req), 'accept-encoding': 'identity' }
   const candidates = webUpstreamCandidates()
@@ -1164,7 +1056,7 @@ function fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, cb) {
           else { overflow = true; chunks.length = 0 }
         })
         up.on('error', (err) => { if (!retryNext()) finish({ error: err }) })
-        up.on('end', async () => {
+        up.on('end', () => {
           if (done) return
           const status = up.statusCode || 502
           if (retryableWebStatus(status) && retryNext()) return
@@ -1173,20 +1065,41 @@ function fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, cb) {
             finish({ error: new Error('upstream html too large'), tooLarge: true })
             return
           }
-          let built
-          try {
-            built = await transformDynamicHtmlResponse(req, bundleKey, status, outHeaders, Buffer.concat(chunks))
-          } catch (err) {
-            finish({ error: err })
-            return
+          let body = Buffer.concat(chunks)
+          const ct = String(outHeaders['content-type'] || '')
+          const compressible = /^text\/html/i.test(ct) && !outHeaders['content-encoding']
+          let rewrote = false
+          if (compressible && status === 200) {
+            body = injectDirectRouteBootHtml(body)
+            body = shrinkAppPageMessagesHtml(body, bundleKey)
+            const next = rewriteBundleScriptsHtml(body, bundleKey)
+            if (next !== body) { body = next; rewrote = true }
+            const fonted = rewritePublicFontsHtml(body, bundleKey, '')
+            if (Buffer.isBuffer(fonted) && !fonted.equals(body)) body = fonted
+            // 动态工作页同样走 CSS 合并包：字体改写标记 data-ihui-public-font 已就位，
+            // 链接列表与清单完全一致时才替换，避免未匹配页面被误改样式。
+            const cssRewritten = rewriteCssBundleHtml(body, String(req.url || '').split('?')[0] || '/')
+            if (Buffer.isBuffer(cssRewritten) && !cssRewritten.equals(body)) body = cssRewritten
+            // R45：登录后应用页的内联 self.__next_f 数据脚本约 379KB，是页面 HTML Br 后 137-144KB 的主体。
+            // 外置到内容哈希 URL 后 HTML 本体只剩 ~20KB，解析不再被内联数据卡住，flight 独立缓存且可复用。
+            const flighted = externalizeFlightHtml(body, true, bundleKey)
+            if (flighted !== body) { body = flighted; rewrote = true }
+            if (outHeaders.link) outHeaders.link = rewritePublicFontLinkHeader(outHeaders.link, bundleKey, body.toString('utf8'), '')
+            appendBundleLinkHeader(outHeaders, bundleKey, body.toString('utf8'))
+            retargetFlightLinkHeader(outHeaders, body.toString('utf8'))
+            if (isFastDirectHeaders(req.headers)) {
+              body = stripApiOriginHintsHtml(body)
+              if (outHeaders.link) outHeaders.link = stripApiOriginHintsLinkHeader(outHeaders.link)
+            }
           }
-          if (done) return
+          delete outHeaders.etag
+          delete outHeaders['content-length']
           let stored = null
-          if (cacheKey && status === 200 && built.compressible) {
-            storeDynamicHtmlCache(cacheKey, status, built.outHeaders, built.body, built.compressible, built.rewrote)
+          if (cacheKey && status === 200 && compressible) {
+            storeDynamicHtmlCache(cacheKey, status, outHeaders, body, compressible, rewrote)
             stored = dynamicHtmlCache.get(cacheKey) || null
           }
-          finish({ ...built, stored })
+          finish({ status, outHeaders, body, compressible, rewrote, stored })
         })
       },
     )
@@ -1195,378 +1108,6 @@ function fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, cb) {
     upstream.end()
   }
   attempt(0)
-}
-
-function hydrateDynamicHtmlTransformed(req, bundleKey, cacheKey, staged, cb) {
-  const adopted = adoptedStagedHtml
-  const revision = adopted && adopted.revision
-  const lowPriority = Boolean(req.headers['x-ihui-edge-prewarm'])
-  let settled = false
-  const finishOnce = (result) => {
-    if (settled) return
-    settled = true
-    cb(result)
-  }
-  const dropStaged = () => {
-    if (adopted && adoptedStagedHtml === adopted && adopted.dynamicEntries && staged.key) {
-      adopted.dynamicEntries.delete(staged.key)
-    }
-  }
-  ;(async () => {
-    try {
-      const raw = await new Promise((resolve, reject) => {
-        zlib.brotliDecompress(staged.body, (err, buf) => (err ? reject(err) : resolve(buf)))
-      })
-      const status = Number(staged.status) || 200
-      const outHeaders = applyAltSvc({ ...(staged.headers || {}) })
-      const built = await transformDynamicHtmlResponse(req, bundleKey, status, outHeaders, raw, { lowPriority })
-      if (webBuildRevision(activeWebBuildSignature) !== revision) {
-        dropStaged()
-        fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, finishOnce)
-        return
-      }
-      let stored = null
-      if (cacheKey && built.status === 200 && built.compressible) {
-        storeDynamicHtmlCache(cacheKey, built.status, built.outHeaders, built.body, built.compressible, built.rewrote)
-        stored = dynamicHtmlCache.get(cacheKey) || null
-      }
-      dropStaged()
-      finishOnce({ ...built, stored })
-    } catch (err) {
-      dropStaged()
-      if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
-        console.log(`${new Date().toISOString()} staged dynamic hydrate failed ${req.url}: ${err && err.message}`)
-      }
-      fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, finishOnce)
-    }
-  })()
-}
-
-function registerWorkerPrehydratedAssets(msg) {
-  if (!msg) return
-  if (msg.flightName && msg.flightRaw) {
-    const name = String(msg.flightName)
-    if (name && !flightLiveCache.has(name)) {
-      const raw = Buffer.from(msg.flightRaw.buffer, msg.flightRaw.byteOffset, msg.flightRaw.byteLength)
-      flightLiveCache.set(name, { raw, br: null, gz: null, brTask: null, gzTask: null, createdAt: Date.now() })
-      pruneFlightCache(flightLiveCache, FLIGHT_LIVE_CACHE_MAX_ENTRIES, FLIGHT_LIVE_CACHE_PROTECT_MS)
-    }
-  }
-  for (const item of Array.isArray(msg.i18nAssets) ? msg.i18nAssets : []) {
-    if (!item || !item.name || !item.raw) continue
-    const name = String(item.name)
-    if (!FLIGHT_I18N_RE.test(name) || flightI18nAssetCache.has(name)) continue
-    const raw = Buffer.from(item.raw.buffer, item.raw.byteOffset, item.raw.byteLength)
-    const entry = { raw, br: null, gz: null, brTask: null, gzTask: null, createdAt: Date.now() }
-    flightI18nAssetCache.set(name, entry)
-    ensureFlightI18nEncoding(entry, 'br').catch(() => {})
-  }
-}
-
-function deriveAutoCnyHtmlFromExplicitCny(htmlText) {
-  return String(htmlText || '')
-    .replaceAll('data-currency="CNY"', 'data-currency="auto"')
-    .replaceAll('\\"data-currency\\":\\"CNY\\"', '\\"data-currency\\":\\"auto\\"')
-    .replaceAll('\\"initialCurrency\\":\\"CNY\\"', '\\"initialCurrency\\":\\"auto\\"')
-}
-
-function fetchPrehydrateDynamicHtmlRaw(route, lang, cookie) {
-  return new Promise((resolve, reject) => {
-    const headers = {
-      host: HOST,
-      accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-      'accept-language': lang || 'zh-CN',
-      'accept-encoding': 'identity',
-      'user-agent': 'ihui-edge-prewarm/1',
-      'x-ihui-edge-prewarm': '1',
-      'x-forwarded-host': HOST,
-      'x-forwarded-proto': 'https',
-    }
-    if (cookie) headers.cookie = cookie
-    const candidates = webUpstreamCandidates()
-    let done = false
-    const finish = (err, value) => {
-      if (done) return
-      done = true
-      if (err) reject(err)
-      else resolve(value)
-    }
-    const attempt = (idx) => {
-      if (done) return
-      if (idx >= candidates.length) { finish(new Error('no dynamic prehydrate upstream')); return }
-      const port = candidates[idx]
-      let moved = false
-      const retryNext = () => {
-        if (moved || done) return false
-        moved = true
-        attempt(idx + 1)
-        return true
-      }
-      let upstream
-      try {
-        upstream = http.request({
-          host: UPSTREAM_HOST,
-          port,
-          method: 'GET',
-          path: route,
-          headers,
-          timeout: WEB_DIRECT_TIMEOUT_MS,
-        }, (up) => {
-          const chunks = []
-          let total = 0
-          let overflow = false
-          up.on('data', (chunk) => {
-            total += chunk.length
-            if (total <= 16 * 1024 * 1024) chunks.push(chunk)
-            else { overflow = true; chunks.length = 0 }
-          })
-          up.on('error', (err) => { if (!retryNext()) finish(err) })
-          up.on('end', () => {
-            if (done) return
-            const status = up.statusCode || 502
-            if (retryableWebStatus(status) && retryNext()) return
-            if (status !== 200 || overflow) {
-              finish(new Error(`dynamic prehydrate upstream status=${status}${overflow ? ' too-large' : ''}`))
-              return
-            }
-            finish(null, { status, headers: responseHeaders(up), body: Buffer.concat(chunks) })
-          })
-        })
-      } catch (err) {
-        if (!retryNext()) finish(err)
-        return
-      }
-      upstream.on('timeout', () => upstream.destroy(new Error('dynamic prehydrate upstream timeout')))
-      upstream.on('error', (err) => { if (!retryNext()) finish(err) })
-      upstream.end()
-    }
-    attempt(0)
-  })
-}
-
-function hydrateStagedDynamicHtmlEntries() {
-  if (stagedDynamicHydratePromise) return stagedDynamicHydratePromise
-  const adopted = adoptedStagedHtml
-  if (!adopted) return Promise.resolve()
-  const stagedDynamicEntries = adopted.dynamicEntries || new Map()
-  const knownRoutes = adopted.dynamicRoutes instanceof Set ? adopted.dynamicRoutes : new Set()
-  if (stagedDynamicEntries.size === 0 && knownRoutes.size === 0) return Promise.resolve()
-  const revision = adopted.revision
-  const coreRoutes = new Set(APP_SHELL_CORE_ROUTES)
-  const tasks = []
-  const seenDescriptors = new Set()
-  const routeSet = new Set(knownRoutes)
-  for (const [descriptor, staged] of stagedDynamicEntries) {
-    const route = String(staged && staged.url || '')
-    if (!route.startsWith('/')) continue
-    routeSet.add(route)
-    const bucket = APP_SHELL_PREWARM_BUCKETS.find((b) =>
-      dynamicStagedDescriptor(HOST, route, b.lang, b.cookie || '') === descriptor)
-    if (!bucket) continue
-    seenDescriptors.add(descriptor)
-    const isDefault = !bucket.cookie && String(bucket.lang || '').startsWith('zh-CN')
-    const isCore = coreRoutes.has(route.split('?')[0])
-    tasks.push({
-      descriptor, staged, route, lang: bucket.lang, cookie: bucket.cookie || '',
-      cacheKey: `${revision}\n${descriptor}`,
-      priority: (isDefault ? 0 : 2) + (isCore ? 0 : 1),
-    })
-  }
-  // 旧暂存快照可能只含部分语言/币种桶。按当前桶表补齐缺桶：只回源一次「英文显式 CNY」，
-  // 英文界面+中文浏览器头的自动 CNY 桶由同一份原文精确派生（仅 data-currency/initialCurrency 由显式改 auto）。
-  const missingFetchCache = new Map()
-  for (const route of routeSet) {
-    const isCore = coreRoutes.has(route.split('?')[0])
-    for (const bucket of APP_SHELL_PREWARM_BUCKETS) {
-      const descriptor = dynamicStagedDescriptor(HOST, route, bucket.lang, bucket.cookie || '')
-      if (seenDescriptors.has(descriptor)) continue
-      const cacheKey = `${revision}\n${descriptor}`
-      const cached = dynamicHtmlCache.get(cacheKey)
-      if (cached && Number.isFinite(cached.expiresAt) && cached.expiresAt > Date.now() + 1000) continue
-      const isDefault = !bucket.cookie && String(bucket.lang || '').startsWith('zh-CN')
-      const deriveAutoCny = bucket.cookie === 'locale=en' && !String(bucket.lang || '').startsWith('en')
-      const fetchBucket = deriveAutoCny
-        ? { cookie: 'locale=en; ihui-display-currency=CNY', lang: 'en-US,en;q=0.9' }
-        : bucket
-      const fetchDescriptor = dynamicStagedDescriptor(HOST, route, fetchBucket.lang, fetchBucket.cookie || '')
-      tasks.push({
-        descriptor, staged: null, route, lang: bucket.lang, cookie: bucket.cookie || '',
-        cacheKey, priority: (isDefault ? 0 : 2) + (isCore ? 0 : 1),
-        missing: true,
-        fetchDescriptor,
-        fetchLang: fetchBucket.lang,
-        fetchCookie: fetchBucket.cookie || '',
-        deriveAutoCny,
-      })
-    }
-  }
-  if (!tasks.length) return Promise.resolve()
-  tasks.sort((a, b) => a.priority - b.priority)
-  const defaultWorkers = Math.max(2, Math.min(12, (typeof os.availableParallelism === 'function' ? os.availableParallelism() : os.cpus().length) - 4))
-  const workerRaw = Number(process.env.IHUI_LOCAL_EDGE_HYDRATE_WORKERS || 0)
-  const workerCount = workerRaw > 0 ? Math.floor(workerRaw) : defaultWorkers
-  const startedAt = Date.now()
-  const p = (async () => {
-    if (workerCount <= 0) return
-    const poolSize = Math.min(workerCount, tasks.length)
-    await new Promise((resolve) => {
-      const workers = []
-      const pending = new Map()
-      let next = 0
-      let completed = 0
-      let ok = 0
-      let fail = 0
-      let settled = false
-      const finish = () => {
-        if (settled) return
-        settled = true
-        for (const w of workers) {
-          try { w.postMessage({ type: 'shutdown' }) } catch {}
-          try { w.terminate().catch(() => {}) } catch {}
-        }
-        resolve()
-      }
-      const stale = () => adoptedStagedHtml !== adopted || webBuildRevision(activeWebBuildSignature) !== revision
-      const missingFetchActive = { count: 0 }
-      const missingFetchWaiters = []
-      const withFetchSlot = async (fn) => {
-        if (missingFetchActive.count >= 4) {
-          await new Promise((resolve) => missingFetchWaiters.push(resolve))
-        }
-        missingFetchActive.count += 1
-        try { return await fn() } finally {
-          missingFetchActive.count -= 1
-          const nextWaiter = missingFetchWaiters.shift()
-          if (nextWaiter) nextWaiter()
-        }
-      }
-      const fetchMissingRawOnce = (task) => {
-        let p = missingFetchCache.get(task.fetchDescriptor)
-        if (!p) {
-          p = withFetchSlot(() => fetchPrehydrateDynamicHtmlRaw(task.route, task.fetchLang, task.fetchCookie))
-            .catch((err) => {
-              missingFetchCache.delete(task.fetchDescriptor)
-              throw err
-            })
-          missingFetchCache.set(task.fetchDescriptor, p)
-        }
-        return p
-      }
-      const feed = async (w) => {
-        if (settled) return
-        if (stale() || next >= tasks.length) {
-          if (next >= tasks.length && pending.size === 0) finish()
-          return
-        }
-        const task = tasks[next]
-        const id = next++
-        pending.set(id, task)
-        try {
-          let status = 200
-          let headers = {}
-          let bodyBuf = null
-          let plain = false
-          let deriveAutoCny = false
-          if (task.staged) {
-            bodyBuf = task.staged.body
-            status = task.staged.status || 200
-            headers = task.staged.headers || {}
-          } else {
-            const fetched = await fetchMissingRawOnce(task)
-            if (settled) return
-            if (stale()) { pending.delete(id); finish(); return }
-            bodyBuf = fetched.body
-            status = fetched.status
-            headers = fetched.headers
-            plain = true
-            deriveAutoCny = Boolean(task.deriveAutoCny)
-          }
-          const bodyCopy = new Uint8Array(bodyBuf)
-          w.postMessage({
-            type: 'task', id, route: task.route, lang: task.lang, cookie: task.cookie,
-            status, headers, body: bodyCopy, plain, deriveAutoCny,
-          }, [bodyCopy.buffer])
-        } catch (err) {
-          if (settled) return
-          pending.delete(id)
-          fail += 1
-          completed += 1
-          if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
-            console.log(`${new Date().toISOString()} staged dynamic hydrate prepare failed ${task && task.route}: ${err && err.message}`)
-          }
-          if (completed >= tasks.length) finish()
-          else feed(w)
-          if (completed % 100 === 0) {
-            console.log(`${new Date().toISOString()} hydrated staged dynamic progress ${completed}/${tasks.length} ok=${ok} fail=${fail} ${Date.now() - startedAt}ms`)
-          }
-        }
-      }
-      const manifestOverrideData = {
-        jsBundleManifest: activeJsBundleManifest(),
-        cssBundleManifest: cssBundleManifest,
-        jsBundleCoreChunks: activeJsBundleCoreChunks(),
-      }
-      for (let i = 0; i < poolSize; i += 1) {
-        let w
-        try {
-          w = new Worker(new URL(import.meta.url), {
-            workerData: { ihuiPrehydrateWorker: true, host: HOST, manifestOverrideData },
-          })
-        } catch (err) {
-          fail += Math.max(0, tasks.length - completed)
-          break
-        }
-        workers.push(w)
-        w.on('message', (msg) => {
-          if (settled || !msg) return
-          if (msg.type === 'ready') { feed(w); return }
-          if (msg.type !== 'result') return
-          const task = pending.get(msg.id)
-          pending.delete(msg.id)
-          completed += 1
-          if (msg.error) {
-            fail += 1
-            if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
-              console.log(`${new Date().toISOString()} staged dynamic hydrate failed ${task && task.route}: ${msg.error}`)
-            }
-          } else if (msg.skip || !msg.body) {
-            fail += 1
-          } else if (task) {
-            try {
-              registerWorkerPrehydratedAssets(msg)
-              const body = Buffer.from(msg.body.buffer, msg.body.byteOffset, msg.body.byteLength)
-              storeDynamicHtmlCache(task.cacheKey, msg.status, msg.headers, body, msg.compressible, msg.rewrote)
-              adopted.dynamicEntries.delete(task.descriptor)
-              ok += 1
-            } catch (err) {
-              fail += 1
-            }
-          }
-          if (stale()) { finish(); return }
-          if (completed >= tasks.length) finish()
-          else feed(w)
-          if (completed % 100 === 0) {
-            console.log(`${new Date().toISOString()} hydrated staged dynamic progress ${completed}/${tasks.length} ok=${ok} fail=${fail} ${Date.now() - startedAt}ms`)
-          }
-        })
-        w.on('error', (err) => {
-          if (settled) return
-          if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
-            console.log(`${new Date().toISOString()} staged dynamic hydrate worker error: ${err && err.message}`)
-          }
-          fail += 1
-          finish()
-        })
-      }
-      if (!workers.length) finish()
-    })
-    const remaining = adoptedStagedHtml === adopted ? adopted.dynamicEntries.size : 0
-    console.log(`${new Date().toISOString()} hydrated staged dynamic app-shell ok=${ok}/${tasks.length} remaining=${remaining} ${Date.now() - startedAt}ms workers=${poolSize}`)
-  })().catch(() => {}).finally(() => {
-    if (stagedDynamicHydratePromise === p) stagedDynamicHydratePromise = null
-  })
-  stagedDynamicHydratePromise = p
-  return p
 }
 
 function refreshDynamicHtmlInBackground(req, bundleKey, cacheKey, entry) {
@@ -1630,11 +1171,8 @@ function serveDynamicBundleHtml(req, res, started, match) {
       // 内部预热遇陈旧缓存时不回旧页，继续走一次回源刷新：真正串行等待新壳落缓存，
       // 避免旧写法里每个内部请求瞬间拿到 STALE 而把十几个 SSR 刷新同时并发打向上游。
       // 后台已有同键刷新（含排队）时直接复用其成果，预热不重复回源。
-      // 内部预热请求是主动刷新：只要当前没有同键后台刷新，就绕过内存旧壳回源一次并替换。
-      // 旧判断只放行已过期条目，导致 15 分钟临近过期窗口里的预热被当成普通 HIT 直接返回，
-      // 等到整点过期时才刷新；改成临近过期主动换新，访客始终拿到新鲜壳。
       const backgroundBusy = !fresh && dynamicHtmlRefreshing.has(cacheKey)
-      if (!(prewarmRefresh && !backgroundBusy)) {
+      if (!(prewarmRefresh && !fresh && !backgroundBusy)) {
         const cacheState = fresh ? 'DYNAMIC-HTML-HIT' : 'DYNAMIC-HTML-STALE'
         if (etagMatchesIfNoneMatch(req.headers['if-none-match'], hit.etag)) {
           const notModified = {
@@ -1695,16 +1233,11 @@ function serveDynamicBundleHtml(req, res, started, match) {
     }
     const waiters = []
     dynamicHtmlInflight.set(cacheKey, waiters)
-    const finishInflight = (result) => {
+    fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, (result) => {
       if (dynamicHtmlInflight.get(cacheKey) === waiters) dynamicHtmlInflight.delete(cacheKey)
       sendResult(req, res, started, result)
       for (const waiter of waiters) sendResult(waiter.req, waiter.res, waiter.started, result)
-    }
-    // 切流前备色实例已渲染好应用外壳：切流后首个请求直接水合暂存原始 HTML 入内存缓存，
-    // 不必让真实访客或应用壳预热再吃一次 0.3~1.8 秒的新进程 SSR。
-    const staged = takeAdoptedStagedDynamicHtml(req)
-    if (staged) hydrateDynamicHtmlTransformed(req, bundleKey, cacheKey, staged, finishInflight)
-    else fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, finishInflight)
+    })
     return
   }
   fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, (result) => sendResult(req, res, started, result))
@@ -2019,9 +1552,8 @@ function restoreFlightAssetRef(entry) {
 }
 
 function bundleCoveredChunkNames(routePath) {
-  const jsManifest = activeJsBundleManifest()
-  if (!jsManifest || !routePath) return null
-  const route = jsManifest.routes && jsManifest.routes[routePath]
+  if (!jsBundleManifest || !routePath) return null
+  const route = jsBundleManifest.routes && jsBundleManifest.routes[routePath]
   if (!route) return null
   const chunks = [...(jsBundleManifest.coreChunks || []), ...(Array.isArray(jsBundleManifest.idleChunks) ? jsBundleManifest.idleChunks : [])]
   if (route.head && route.tail) chunks.push(...(route.extraChunks || []))
@@ -2192,9 +1724,8 @@ function externalizeFlightHtml(raw, live = false, routePath = '') {
   // 若这时仍改写 flight URL 或裁掉记录，Turbopack 运行时会去取 /__edge/chunks 核心桩，页面停在骨架屏或触发全局错误。
   let bundleShell = false
   try {
-    const jsManifest = activeJsBundleManifest()
-    const routeKey = routePath && jsManifest ? resolveBundleRouteKey(routePath) : null
-    bundleShell = Boolean(routeKey && jsManifest.routes[routeKey] && /<script\b[^>]*src="\/__edge\/js\/(?:head|tail)-[0-9a-f]{12}\.js"[^>]*>/i.test(html) && !/<script\b[^>]*src="\/_next\/static\/chunks\/[^"]+\.js"[^>]*>/i.test(html))
+    const routeKey = routePath && jsBundleManifest ? resolveBundleRouteKey(routePath) : null
+    bundleShell = Boolean(routeKey && jsBundleManifest.routes[routeKey] && /<script\b[^>]*src="\/__edge\/js\/(?:head|tail)-[0-9a-f]{12}\.js"[^>]*>/i.test(html) && !/<script\b[^>]*src="\/_next\/static\/chunks\/[^"]+\.js"[^>]*>/i.test(html))
   } catch {}
   // R26b：flight 里记录的客户端 chunk URL 同步改走 /__edge/chunks/，与 Turbopack 运行时同前缀，
   // 避免 React/Next 预载逻辑仍按旧的 /_next/static/chunks 路径请求（会被 Service Worker 的旧缓存命中并重复执行）。
@@ -2411,11 +1942,10 @@ function loadCssBundleManifest(manifestName = 'manifest.json') {
 }
 
 function rewriteCssBundleHtml(raw, routePath) {
-  const cssManifest = activeCssBundleManifest()
-  if (!cssManifest || !publicFontManifest) return raw
+  if (!cssBundleManifest || !publicFontManifest) return raw
   const route = routePath === '/' ? '/' : String(routePath || '').split('?')[0]
   const resolved = resolveBundleRouteKey(route)
-  const meta = cssManifest.routes[route] || (resolved ? cssManifest.routes[resolved] : null)
+  const meta = cssBundleManifest.routes[route] || (resolved ? cssBundleManifest.routes[resolved] : null)
   if (!meta || !meta.bundle || !Array.isArray(meta.links) || !meta.links.length) return raw
   const html = raw.toString('utf8')
   if (!/\bdata-ihui-public-font\b/i.test(html)) return raw
@@ -2601,24 +2131,22 @@ function serveCssBundle(req, res, started) {
 
 function appendBundleLinkHeader(headers, routePath, html) {
   const hrefs = []
-  const jsManifest = activeJsBundleManifest()
-  const cssManifest = activeCssBundleManifest()
   const routeRaw = routePath === '/' ? '/' : String(routePath || '').split('?')[0]
   const route = resolveBundleRouteKey(routeRaw) || routeRaw
-  if (jsManifest && jsManifest.routes[route]) {
-    const r = jsManifest.routes[route]
+  if (jsBundleManifest && jsBundleManifest.routes[route]) {
+    const r = jsBundleManifest.routes[route]
     if (r.head && r.tail) {
       for (const name of [r.head, r.extra, r.tail].filter(Boolean)) {
         if (html.includes(`src="${JS_BUNDLE_PREFIX}${name}"`)) hrefs.push([`${JS_BUNDLE_PREFIX}${name}`, 'script'])
       }
     } else {
-      const appName = r.app || jsManifest.core
+      const appName = r.app || jsBundleManifest.core
       if (html.includes(`src="${JS_BUNDLE_PREFIX}${appName}"`)) hrefs.push([`${JS_BUNDLE_PREFIX}${appName}`, 'script'])
       if (!r.app && r.extra && html.includes(`src="${JS_BUNDLE_PREFIX}${r.extra}"`)) hrefs.push([`${JS_BUNDLE_PREFIX}${r.extra}`, 'script'])
     }
   }
-  if (cssManifest && cssManifest.routes[route] && html.includes(`href="${CSS_BUNDLE_PREFIX}${cssManifest.routes[route].bundle}"`)) {
-    hrefs.push([`${CSS_BUNDLE_PREFIX}${cssManifest.routes[route].bundle}`, 'style'])
+  if (cssBundleManifest && cssBundleManifest.routes[route] && html.includes(`href="${CSS_BUNDLE_PREFIX}${cssBundleManifest.routes[route].bundle}"`)) {
+    hrefs.push([`${CSS_BUNDLE_PREFIX}${cssBundleManifest.routes[route].bundle}`, 'style'])
   }
   if (!hrefs.length) return
   const link = String(headers.link || '')
@@ -2713,7 +2241,6 @@ function isDirectLlmRequest(req) {
 }
 
 function proxyToUpstream(req, res, started, port, opts = {}) {
-  markUserHtmlRequest(req)
   const upstream = http.request(
     {
       host: UPSTREAM_HOST,
@@ -2739,7 +2266,6 @@ function proxyToUpstream(req, res, started, port, opts = {}) {
 // R55：幂等 GET/HEAD 页面回源按 [活跃色, 另一色, 8801] 依次尝试：直连省一跳，
 // 某色在蓝绿切换/重启窗口无响应或 502/503/504 时自动换下一个，避免把 504 JSON 直接甩给浏览器。
 function proxyToUpstreamCandidates(req, res, started, candidates, opts = {}) {
-  markUserHtmlRequest(req)
   const list = (candidates || []).filter((p, i, arr) => Number(p) > 0 && arr.indexOf(p) === i)
   if (!list.length) {
     proxyToUpstream(req, res, started)
@@ -2842,17 +2368,9 @@ const LOGIN_CACHE_STALE_MS = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_STALE_MS |
 // 后台预热的周期：默认半个 TTL；60s 缓存每 30s 主动刷一次，用户永远命中新鲜缓存。
 const LOGIN_CACHE_REFRESH_MS = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_REFRESH_MS || Math.max(10000, Math.floor(LOGIN_CACHE_TTL_MS / 2)))
 const loginCache = new Map()
-// 公开动态详情页键集合：预热/派生/水合每次写入都要做动态页数量上限检查；旧实现每次线性扫全表，
-// 恢复 5000+ 条快照时退化成 O(n²) 并反复解析路由模板。改为随写入/淘汰同步维护的键集合，O(1) 取候选。
-const dynamicPublicCacheKeys = new Set()
 const loginInflight = new Map()
-// 切流前备色实例已渲染过的原始 HTML，按构建 SHA 暂存；切流后边缘直接复用，避免重新冷 SSR。
-// entries 存公开页/首页/登录页，dynamicEntries 存登录后应用外壳（dynamicHtmlCache）。
-const stagedInactiveHtmlByRevision = new Map()
-let adoptedStagedHtml = null
-let stagedDynamicHydratePromise = null
-// 公开页与首页/登录全量多语言桶约 5000 条，上限按完整工作集留余量，防止 LRU 把已预热的多语言页挤掉。
-const LOGIN_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_CACHE_MAX || 20000)
+// 公开页扩容后预热桶约 450 个；上限留足余量，防止 LRU 把刚预热完的热门公开页挤掉。
+const LOGIN_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_CACHE_MAX || 720)
 
 // R36（2026-12-19）：蓝绿切流后旧构建的边缘内存缓存必须立即失效。
 // 之前边缘进程启动时读一次 HTML 缓存与 bundle manifest，切到新构建后仍把旧 HTML/旧 flight
@@ -2870,66 +2388,6 @@ let activeWebBuildCheckedAt = 0
 let activeWebColor = ''
 let activeWebPorts = { blue: 8851, green: 8852 }
 let loginCacheEpoch = 0
-// 预热世代号：每次切构建/清 HTML 缓存都递增；旧世代的后台预热工人处理完手头这一发就立即退出，
-// 绝不和新世代并发抢同一个 Next 单进程 SSR（否则叠两三轮会把每条路由拖到数秒）。
-let prewarmEpoch = 0
-// 最近一次真实访客「冷页面回源」时间（仅缓存未命中时记录；命中页、静态资源与健康探针不算）：
-// 预热工人看到访客正在等冷回源就让出并发，避免把十几发 SSR 排在前面把首访拖成秒级；
-// 平时全速预热，不再被健康探针/正常浏览的命中请求长期压成单路。
-let lastUserRequestAt = 0
-// 快照恢复后的首访静默窗：先让真实首访以毫秒级命中，再启动后台补热缺失桶，避免刚恢复就被预热任务抢占。
-let prewarmQuietUntil = 0
-// 公开页与匿名应用壳的后台预热共享同一张上游并发闸（默认 2 路）：
-// Next 是单进程渲染，之前公开 4 路 + 应用壳 4 路同时打进去，队列里常年排着 8 发冷 SSR，
-// 真实访客点进尚未预热的页面要排在 8 发后面，实测被拖到 1.6~3.7 秒；限到 2 路后
-// 访客最多只需等 1~2 发，同时 4 路工人仍在闸外排队，空闲吞吐不靠单进程硬堆并发。
-const PREWARM_PAGE_MAX_INFLIGHT = Math.max(1, Number(process.env.IHUI_LOCAL_EDGE_PREWARM_PAGE_CONCURRENCY || 8) || 8)
-let prewarmPageActive = 0
-const prewarmPageWaiters = []
-function acquirePrewarmPageSlot() {
-  if (prewarmPageActive < PREWARM_PAGE_MAX_INFLIGHT) {
-    prewarmPageActive++
-    return Promise.resolve()
-  }
-  return new Promise((resolve) => { prewarmPageWaiters.push(resolve) })
-}
-function releasePrewarmPageSlot() {
-  const next = prewarmPageWaiters.shift()
-  if (next && prewarmPageActive <= PREWARM_PAGE_MAX_INFLIGHT) next()
-  else prewarmPageActive = Math.max(0, prewarmPageActive - 1)
-}
-function runPrewarmPageJob(fn, epoch) {
-  return acquirePrewarmPageSlot().then(async () => {
-    try {
-      // 排队等槽位的工人也要在拿到槽位后重新看访客空闲闸，不能在真实请求期间把队列继续打出去。
-      // 真实访客刚发起 HTML 请求后的 800ms 内继续暂停后台同步改写/压缩，避免占用事件循环把命中页拖出秒级尾延迟。
-      if (epoch !== undefined) {
-        while (epoch === prewarmEpoch && (Date.now() < prewarmQuietUntil || Date.now() - lastUserRequestAt < 800)) {
-          await new Promise((r) => setTimeout(r, 80))
-        }
-        if (epoch !== prewarmEpoch) return null
-      }
-      return await fn()
-    } finally { releasePrewarmPageSlot() }
-  })
-}
-function markUserHtmlRequest(req) {
-  if (!req || (req.method !== 'GET' && req.method !== 'HEAD')) return
-  if (req.headers['x-ihui-edge-prewarm']) return
-  if (!/text\/html/i.test(String(req.headers.accept || ''))) return
-  const url = String(req.url || '')
-  if (!url || /^\/(?:api|_next|__edge|ws|health)(?:\/|$)/.test(url)) return
-  if (STATIC_PATH_RE.test(url)) return
-  lastUserRequestAt = Date.now()
-}
-// 最近一次活跃色切换时间：换槽后旧色标记的 mtime 必然早于它，避免把刚下线的旧构建当新目标再预热 50 秒。
-let lastActiveWebColorChangeAt = 0
-let lastActiveWebColorSeen = ''
-function webBuildRevision(sig) {
-  const s = String(sig || '')
-  const i = s.indexOf(':')
-  return i >= 0 ? s.slice(i + 1) : s
-}
 
 function readActiveWebBuildInfo() {
   try {
@@ -2954,8 +2412,6 @@ function readActiveWebBuildInfo() {
 
 function noteActiveWebInfo(info) {
   if (!info || !info.color) return
-  if (lastActiveWebColorSeen && lastActiveWebColorSeen !== info.color) lastActiveWebColorChangeAt = Date.now()
-  lastActiveWebColorSeen = info.color
   activeWebColor = info.color
   if (info.ports) activeWebPorts = info.ports
 }
@@ -3121,10 +2577,8 @@ function edgeBundledManifestsReady() {
   )
 }
 function flushHtmlCachesForManifestReload(reason) {
-  try { prewarmEpoch += 1 } catch {}
   try { loginCacheEpoch += 1 } catch {}
-  try { loginCache.clear(); dynamicPublicCacheKeys.clear() } catch {}
-  try { contentTemplateSeeds.clear(); contentTemplatePrimePromise = null } catch {}
+  try { loginCache.clear() } catch {}
   try { loginInflight.clear() } catch {}
   try { rscPrefetchCache.clear() } catch {}
   try { dynamicHtmlCache.clear() } catch {}
@@ -3136,16 +2590,6 @@ function flushHtmlCachesForManifestReload(reason) {
   try { publicPrewarmPromise = null; lastPublicPrewarmAt = 0 } catch {}
   try { i18nPrewarmPromise = null } catch {}
   try { heavyWarmPromise = null; lastHeavyWarmKickAt = 0 } catch {}
-  try { appShellPrewarmPromise = null; appShellPrewarmSignature = ''; lastAppShellPrewarmAt = 0 } catch {}
-  // 合并包清单刷新也会清空 HTML 缓存：同构建的预水合快照优先直接接管回来，
-  // 只有预水合快照不可用时才退回较旧的暂存原始快照，避免重新全量冷回源。
-  try {
-    let restoredPrepared = 0
-    try { restoredPrepared = restorePreparedSnapshotForActiveBuild() } catch {}
-    if (!restoredPrepared && restoreStagedSnapshotForActiveBuild()) {
-      setTimeout(() => { hydrateRestoredPublicEntries().catch(() => {}) }, 1000).unref?.()
-    }
-  } catch {}
   console.log(`${new Date().toISOString()} edge hot reload: manifest changed (${reason}), HTML caches flushed -> rewarm`)
   try {
     const kick = () => { warmAll().catch(() => {}) }
@@ -3177,34 +2621,16 @@ function syncEdgeManifestFiles() {
   }
   if (!edgeManifestReloadPendingSince) return false
   const ready = edgeBundledManifestsReady()
-  if (!ready) {
+  const waited = Date.now() - edgeManifestReloadPendingSince
+  if (!ready && waited < EDGE_MANIFEST_RELOAD_FALLBACK_MS) {
     if (changed) {
       console.log(`${new Date().toISOString()} edge hot reload: manifest partial (${stamp}), waiting for JS+CSS bundles both fresh`)
     }
-    // 清单与当前活跃构建不匹配时保持现有内存缓存继续服务，绝不在等待守望重建期间清缓存造成冷窗口。
     return false
   }
   edgeManifestReloadPendingSince = 0
   flushHtmlCachesForManifestReload(ready ? stamp : `${stamp}|fallback-${waited}ms`)
   return true
-}
-
-let edgeAsyncMajorGc = null
-// 切流/重启后旧缓存刚清空、新缓存刚接管时，V8 往往把预热高峰留下的大堆页保留到下一次分配才做整堆回收：
-// 实测首个内容模板克隆因此偶发 630~676ms 停顿。这里在切流接管完成的同一刻主动发起异步整堆回收，
-// 让回收与后续空闲并发执行，避免拖到真实访客首访时才触发 Stop-The-World。
-function scheduleEdgeAsyncMajorGc(reason) {
-  try {
-    if (!edgeAsyncMajorGc) {
-      v8.setFlagsFromString('--expose_gc')
-      edgeAsyncMajorGc = vm.runInNewContext('gc')
-    }
-    const startedAt = Date.now()
-    const pending = edgeAsyncMajorGc({ type: 'major', execution: 'async' })
-    Promise.resolve(pending).then(() => {
-      console.log(`${new Date().toISOString()} edge async major gc done ${reason} ${Date.now() - startedAt}ms`)
-    }).catch(() => {})
-  } catch {}
 }
 
 function syncActiveWebBuild(force = false) {
@@ -3229,29 +2655,10 @@ function syncActiveWebBuild(force = false) {
     return false
   }
   const prev = activeWebBuildSignature
-  // 同一份构建 SHA 只是蓝绿换槽（部署重跑/失败重试常见）：前端分片与页面内容逐字节相同，
-  // 公开页/应用外壳/静态缓存全部保留，只换清单身份，用户完全感知不到切流；真正新提交才清缓存。
-  if (webBuildRevision(prev) && webBuildRevision(prev) === webBuildRevision(next)) {
-    activeWebBuildSignature = next
-    activeWebBuildMtimeMs = info.mtimeMs
-    edgeManifestFileStamp = edgeManifestStampNow()
-    edgeManifestReloadPendingSince = 0
-    reloadEdgeManifestsForBuild()
-    edgeManifestContentKey = edgeManifestsContentKeyNow()
-    try { setTimeout(() => { prewarmNotFoundRoute().catch(() => {}) }, 10).unref?.() } catch {}
-    if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
-      console.log(`${new Date().toISOString()} web build color swapped ${prev} -> ${next}; same source revision, kept HTML/static caches`)
-    }
-    return false
-  }
-  prewarmEpoch += 1
   activeWebBuildSignature = next
   activeWebBuildMtimeMs = info.mtimeMs
   loginCacheEpoch += 1
   loginCache.clear()
-  dynamicPublicCacheKeys.clear()
-  contentTemplateSeeds.clear()
-  contentTemplatePrimePromise = null
   loginInflight.clear()
   rscPrefetchCache.clear()
   dynamicHtmlCache.clear()
@@ -3264,66 +2671,7 @@ function syncActiveWebBuild(force = false) {
   edgeManifestReloadPendingSince = 0
   reloadEdgeManifestsForBuild()
   edgeManifestContentKey = edgeManifestsContentKeyNow()
-  // 切流前备色实例预热出来的新构建原始 HTML：接管为当前构建的待水合缓存，先到先水合，
-  // 把原本 50 秒的切流冷窗压到接近 0；备色预热没跑到/失败的页面仍走常规回源。
-  const nextRevision = webBuildRevision(next)
-  const stagedForNext = stagedInactiveHtmlByRevision.get(nextRevision)
-  const dynamicRoutesForNext = new Set()
-  if (stagedForNext) {
-    for (const d of (stagedForNext.dynamicEntries || new Map()).keys()) {
-      const route = String(d).split('\n')[1] || ''
-      if (route.startsWith('/')) dynamicRoutesForNext.add(route)
-    }
-    for (const d of (stagedForNext.preparedDynamic || new Map()).keys()) {
-      const route = String(d).split('\n')[1] || ''
-      if (route.startsWith('/')) dynamicRoutesForNext.add(route)
-    }
-  }
-  adoptedStagedHtml = stagedForNext
-    ? { revision: nextRevision, entries: stagedForNext.entries, dynamicEntries: stagedForNext.dynamicEntries || new Map(), dynamicRoutes: dynamicRoutesForNext }
-    : null
-  stagedDynamicHydratePromise = null
-  let adoptedPreparedPublic = 0
-  let adoptedPreparedDynamic = 0
-  if (stagedForNext && stagedForNext.preparedPublic) {
-    for (const [key, entry] of stagedForNext.preparedPublic) {
-      stagedForNext.entries.delete(key)
-      activateLoginEntry(key, entry)
-      adoptedPreparedPublic++
-    }
-  }
-  if (stagedForNext && stagedForNext.preparedDynamic && stagedForNext.preparedDynamic.size) {
-    const now = Date.now()
-    for (const [descriptor, entry] of stagedForNext.preparedDynamic) {
-      const cacheKey = `${nextRevision}\n${descriptor}`
-      entry.expiresAt = now + DYNAMIC_HTML_CACHE_TTL_MS
-      entry.staleUntil = entry.expiresAt + DYNAMIC_HTML_STALE_MS
-      entry.lastRefreshAt = 0
-      dynamicHtmlCache.delete(cacheKey)
-      dynamicHtmlCache.set(cacheKey, entry)
-      dynamicHtmlFlightOf(entry)
-      if (stagedForNext.dynamicEntries) stagedForNext.dynamicEntries.delete(descriptor)
-      adoptedPreparedDynamic++
-    }
-    while (dynamicHtmlCache.size > DYNAMIC_HTML_CACHE_MAX_ENTRIES) {
-      const oldest = dynamicHtmlCache.keys().next().value
-      if (oldest === undefined) break
-      dynamicHtmlCache.delete(oldest)
-    }
-  }
-  for (const rev of [...stagedInactiveHtmlByRevision.keys()]) stagedInactiveHtmlByRevision.delete(rev)
-  if (adoptedStagedHtml) {
-    console.log(`${new Date().toISOString()} adopted staged inactive HTML ${adoptedStagedHtml.entries.size} public + ${adoptedStagedHtml.dynamicEntries.size} app-shell routes for ${next} (prehydrated ${adoptedPreparedPublic} public + ${adoptedPreparedDynamic} app-shell)`)
-    if (adoptedStagedHtml.dynamicEntries.size || (adoptedStagedHtml.dynamicRoutes && adoptedStagedHtml.dynamicRoutes.size)) {
-      setTimeout(() => { hydrateStagedDynamicHtmlEntries().catch(() => {}) }, 5).unref?.()
-    }
-  }
-  // 切流刚清掉旧构建全部缓存：立刻发起异步整堆回收，回收旧构建占用的堆页，避免首个模板克隆才触发长时间停顿。
-  scheduleEdgeAsyncMajorGc(`cutover:${next}`)
-  // 切流后的新构建缓存已由预水合就绪；给真实首访让出 2.5 秒纯命中窗口，避免后台补齐任务一启动就与首访抢主线程。
-  prewarmQuietUntil = Math.max(prewarmQuietUntil, Date.now() + 2500)
   // 切流后立即用新构建清单重新预热核心页与公开页缓存，避免清空后等下一次清单变化才回温。
-  restoredPreparedForActiveBuild = false
   try {
     publicPrewarmPromise = null
     lastPublicPrewarmAt = 0
@@ -3421,30 +2769,12 @@ function compressBuffer(body, enc, quality) {
 function yieldEventLoop() {
   return new Promise((resolve) => setImmediate(resolve))
 }
-// 真实访客刚发起过 HTML 页面请求时，所有后台预热/扫描/压缩任务统一让路，等静默 800ms 再继续。
-async function waitForVisitorIdleWindow() {
-  while (Date.now() < prewarmQuietUntil || Date.now() - lastUserRequestAt < 800) {
-    await new Promise((resolve) => setTimeout(resolve, 100))
-  }
-}
 
 // 全局 HTML 改写调度：同一时刻只跑一个同步改写段（每段实测 10~60ms），
 // 后台公开页预热走低优先级队列，前台冷启动请求插队；段间必然回到 poll 阶段，缓存 HIT 不再被 4 路预热叠加堵住 200~800ms。
 const transformHighQueue = []
 const transformLowQueue = []
 let transformStageBusy = false
-let transformManifestOverride = null
-function activeJsBundleManifest() {
-  return transformManifestOverride?.jsBundleManifest || jsBundleManifest
-}
-function activeJsBundleCoreChunks() {
-  return transformManifestOverride && 'jsBundleCoreChunks' in transformManifestOverride
-    ? transformManifestOverride.jsBundleCoreChunks
-    : jsBundleCoreChunks
-}
-function activeCssBundleManifest() {
-  return transformManifestOverride?.cssBundleManifest || cssBundleManifest
-}
 function pumpTransformStages() {
   if (transformStageBusy) return
   const task = transformHighQueue.shift() || transformLowQueue.shift()
@@ -3453,14 +2783,10 @@ function pumpTransformStages() {
   setImmediate(() => {
     let result
     let error = null
-    const prevOverride = transformManifestOverride
-    if (task.manifestOverride) transformManifestOverride = task.manifestOverride
     try {
       result = task.fn()
     } catch (err) {
       error = err
-    } finally {
-      transformManifestOverride = prevOverride
     }
     transformStageBusy = false
     if (error) task.reject(error)
@@ -3468,10 +2794,10 @@ function pumpTransformStages() {
     pumpTransformStages()
   })
 }
-function runTransformStage(fn, lowPriority = false, manifestOverride = null) {
+function runTransformStage(fn, lowPriority = false) {
   return new Promise((resolve, reject) => {
     const queue = lowPriority ? transformLowQueue : transformHighQueue
-    queue.push({ fn, resolve, reject, manifestOverride })
+    queue.push({ fn, resolve, reject })
     pumpTransformStages()
   })
 }
@@ -3777,65 +3103,92 @@ const PUBLIC_PAGE_CACHE_PREFIX = '/__ihui_public__'
 // 预热只针对本机监听的主机名；缓存键第四段必须与入站请求 requestHost(req) 一致。
 const PREWARM_HOST_TAG = String(HOST || 'fast.aizhs.top').split(':')[0].toLowerCase()
 const PUBLIC_CACHE_TTL_MS = Number(process.env.IHUI_LOCAL_EDGE_PUBLIC_CACHE_MS || 600000)
-const PUBLIC_CACHE_STALE_MS = Number(process.env.IHUI_LOCAL_EDGE_PUBLIC_STALE_MS || 86400000)
+const PUBLIC_CACHE_STALE_MS = Number(process.env.IHUI_LOCAL_EDGE_PUBLIC_STALE_MS || 1800000)
 const HOME_LOCALES = new Set(['zh-CN', 'zh-TW', 'en', 'ja', 'ko'])
 // 首页导航直达以及页脚/套餐入口链接到的公开页：匿名 GET 可按 locale/币种/语言分桶缓存，避免每次点进去吃 100~600ms SSR。
 // /login?* 动态形态与 /settings/model-record 等可能读取登录态的页面不在名单内。
 // sitemap 收录及官网公开入口页：这些页面只读匿名内容，全部进边缘公共缓存，
 // 否则每次访问都直连 Next SSR（实测 /products /developers 等首字节 0.3~1.5 秒）。
 const PUBLIC_EXTRA_STATIC_ROUTES = [
-  // 高频直达与官网导航内容页前置：热点页 -> 文档 -> 对比 -> 用例 -> 社区/资讯/功能 -> 多语言用例 -> 长尾。
-  // 部署切流前备色预热只有约 20 秒（实测覆盖约 200 条），文档/对比/用例此前排在其后，
-  // 新进程未编译这些路由，切流后首访实测要 2~5 秒；前置后切流前即可全部拉热。
-  '/community/circles/create',
-  '/forgot-password',
-  '/gen-ui-audit-verify',
-  '/company/departments/gm',
-  '/company/departments/edu',
-  '/company/departments/content',
-  '/company/departments/marketing',
-  '/company/departments/sales',
-  '/company/departments/finance',
-  '/company/departments/hr',
-  '/company/departments/tech',
-  '/company/departments/ops',
-  '/company/departments/cs',
-  '/m/master',
-  '/master-float',
-  '/company-float',
-  '/news/blog/176-models-unified-dispatch',
-  '/news/blog/8-ends-same-source-architecture',
-  '/news/blog/ai-agent-marketplace-design',
-  '/news/blog/langgraph-agent-orchestration-patterns',
-  '/news/blog/litellm-adapter-176-llms-unified',
-  '/news/blog/mcp-protocol-deep-dive',
-  '/news/blog/mcp-protocol-implementation-guide',
-  '/news/blog/mcp-protocol-integration',
-  '/news/blog/monorepo-8-platforms-turborepo-pnpm',
-  '/news/blog/multi-end-architecture-design',
-  '/news/blog/multi-tenant-rls-postgresql-drizzle',
-  '/news/blog/open-source-monetization',
-  '/news/blog/open-source-saas-monetization',
-  '/news/blog/rag-knowledge-base-implementation',
-  '/news/blog/rag-knowledge-base-pgvector',
-  '/docs/quickstart',
-  '/docs/self-host',
-  '/docs/rag',
-  '/docs/mcp',
-  '/docs/api',
-  '/docs/agent',
-  '/docs/models',
-  '/docs/workflow',
-  '/docs/team',
-  '/docs/manual',
-  '/docs/manual/getting-started',
-  '/docs/manual/account',
-  '/docs/manual/billing',
-  '/docs/manual/knowledge-base',
-  '/docs/manual/agent',
-  '/docs/manual/ai-chat',
-  '/docs/manual/faq',
-  '/docs/manual/developer-access',
+  '/channel-status',
+  '/knowledge-base',
+  '/knowledge-rag',
+  '/workflows',
+  '/mcp-projects',
+  '/ai-generation',
+  '/ai-skills',
+  '/agent-kanban',
+  '/agent-runtime',
+  '/agent-workbench',
+  '/news/articles',
+  '/news/ai-news',
+  '/news/ai-world',
+  '/ai-career',
+  '/news/announcements',
+  '/community/plaza',
+  '/community/asks',
+  '/community/circles',
+  '/members',
+  '/ranking',
+  '/subagents',
+  '/hooks',
+  '/registry',
+  '/spec',
+  '/context',
+  '/memory',
+  '/playground',
+  '/products',
+  '/services',
+  '/sponsor',
+  '/distribution',
+  '/recruitment',
+  '/feedback',
+  '/developer',
+  '/developers',
+  '/developer/api-docs',
+  '/support',
+  '/rules',
+  '/refund',
+  '/deep-research',
+  '/computer-use',
+  '/agent-plan',
+  '/cloud-run',
+  '/design',
+  '/carte',
+  '/live',
+  '/forge',
+  '/feature-center',
+  '/web-tools',
+  '/openclaw',
+  '/skills/market',
+  '/capability-market',
+  '/available-channels',
+  '/free-ai',
+  '/agents/categories',
+  '/agents/featured',
+  '/agents/create',
+  '/agents/stats',
+  '/company/capabilities',
+  '/activities',
+  '/a2a',
+  '/app-square',
+  '/apps',
+  '/personas',
+  '/voices',
+  '/mcp-store',
+  '/resources',
+  '/tools/exchange-rates',
+  '/tools/pdf',
+  '/tools/pdf/merge',
+  '/tools/pdf/split',
+  '/tools/pdf/watermark',
+  '/tools/voice-stt',
+  '/news/articles/hot',
+  '/lecturers',
+  '/traders',
+  // 公开页与 sitemap 内容详情页统一进静态公开名单（含 /compare/*、/use-cases/*、/docs/* 与本地化用例页），
+  // 否则这些页面访问后虽能进前缀缓存，但边缘重启/部署清缓存后首访仍要直连 Next SSR 0.3~4 秒。
+  '/hospital',
   '/compare/ihui-vs-dify',
   '/compare/ihui-vs-fastgpt',
   '/compare/ihui-vs-openai-agent',
@@ -3885,110 +3238,30 @@ const PUBLIC_EXTRA_STATIC_ROUTES = [
   '/use-cases/ai-marketing',
   '/use-cases/ai-edu',
   '/use-cases/ai-design',
-  '/channel-status',
-  '/knowledge-base',
-  '/knowledge-rag',
-  '/workflows',
-  '/mcp-projects',
-  '/ai-skills',
-  '/news/articles',
-  '/news/ai-world',
-  '/news/announcements',
-  '/community/plaza',
-  '/community/asks',
-  '/community/circles',
-  '/ranking',
-  '/products',
-  '/developers',
-  '/developer/api-docs',
-  '/deep-research',
-  '/computer-use',
-  '/feature-center',
-  '/web-tools',
-  '/skills/market',
-  '/capability-market',
-  '/available-channels',
-  '/free-ai',
-  '/agents/create',
-  '/apps',
-  '/news/articles/hot',
-  '/ai-generation',
-  '/agent-runtime',
-  '/agent-workbench',
-  '/news/ai-news',
-  '/ai-career',
-  '/subagents',
-  '/hooks',
-  '/registry',
-  '/spec',
-  '/context',
-  '/memory',
-  '/playground',
-  '/services',
-  '/sponsor',
-  '/distribution',
-  '/recruitment',
-  '/feedback',
-  '/developer',
-  '/support',
-  '/rules',
-  '/refund',
-  '/agent-plan',
-  '/cloud-run',
-  '/design',
-  '/carte',
-  '/live',
-  '/forge',
-  '/openclaw',
-  '/agents/categories',
-  '/agents/featured',
-  '/agents/stats',
-  '/company/capabilities',
-  '/activities',
-  '/a2a',
-  '/app-square',
-  '/personas',
-  '/voices',
-  '/mcp-store',
-  '/resources',
-  '/tools/exchange-rates',
-  '/tools/pdf',
-  '/tools/pdf/merge',
-  '/tools/pdf/split',
-  '/tools/pdf/watermark',
-  '/tools/voice-stt',
-  '/lecturers',
-  '/traders',
-  '/hospital',
   '/en/use-cases/ai-design',
-  '/en/use-cases/ai-edu',
-  '/en/use-cases/ai-marketing',
-  '/en/use-cases/ai-research',
-  '/en/use-cases/ai-translation',
   '/ja/use-cases/ai-design',
-  '/ja/use-cases/ai-edu',
-  '/ja/use-cases/ai-marketing',
-  '/ja/use-cases/ai-research',
-  '/ja/use-cases/ai-translation',
   '/ko/use-cases/ai-design',
-  '/ko/use-cases/ai-edu',
-  '/ko/use-cases/ai-marketing',
-  '/ko/use-cases/ai-research',
-  '/ko/use-cases/ai-translation',
   '/zh-TW/use-cases/ai-design',
-  '/zh-TW/use-cases/ai-edu',
-  '/zh-TW/use-cases/ai-marketing',
-  '/zh-TW/use-cases/ai-research',
-  '/zh-TW/use-cases/ai-translation',
+  '/docs/quickstart',
+  '/docs/self-host',
+  '/docs/rag',
+  '/docs/mcp',
+  '/docs/api',
+  '/docs/agent',
+  '/docs/models',
+  '/docs/workflow',
+  '/docs/team',
+  '/docs/manual',
+  '/docs/manual/getting-started',
+  '/docs/manual/account',
+  '/docs/manual/billing',
+  '/docs/manual/knowledge-base',
+  '/docs/manual/agent',
+  '/docs/manual/ai-chat',
+  '/docs/manual/faq',
 ]
 const PUBLIC_PAGE_ROUTES = new Map([
   ['/en', '/en'],
-  // 顶栏/页脚直达的英文官网独立页与公开状态页不在 (main) 应用清单里，此前每次访问都直连 Next SSR 30~70ms 且 600~700KB 未瘦身。
-  ['/en/agents', '/en/agents'],
-  ['/en/docs', '/en/docs'],
-  ['/en/models', '/en/models'],
-  ['/en/pricing', '/en/pricing'],
-  ['/status', '/status'],
   ['/plugins', '/plugins'],
   ['/artifacts', '/artifacts'],
   ['/company', '/company'],
@@ -4024,8 +3297,6 @@ const PUBLIC_PAGE_PREFIX_FAMILIES = [
   { prefix: '/docs', maxDepth: 2 },
   { prefix: '/use-cases', maxDepth: 1 },
   { prefix: '/compare', maxDepth: 1 },
-  // 博客详情页（/news/blog/:slug）：实测每次 67~209ms，负载下 1.8~3.8 秒、约 490KB 未瘦身 HTML。
-  { prefix: '/news/blog', maxDepth: 1 },
   { prefix: '/en/use-cases', maxDepth: 1 },
   { prefix: '/ja/use-cases', maxDepth: 1 },
   { prefix: '/ko/use-cases', maxDepth: 1 },
@@ -4057,7 +3328,7 @@ const PUBLIC_DYNAMIC_CACHE_BUNDLE_KEYS = new Set([
   '/help/[slug]',
   '/download/[platform]',
 ])
-const PUBLIC_DYNAMIC_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_PUBLIC_DYNAMIC_CACHE_MAX || 12000)
+const PUBLIC_DYNAMIC_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_PUBLIC_DYNAMIC_CACHE_MAX || 160)
 // 只剥离明确的投放/分享追踪参数；其余 query 参数原样参与匹配，命中不了名单就绕过缓存，避免串页。
 const PUBLIC_TRACKING_PARAMS = new Set([
   'gclid', 'gbraid', 'wbraid', 'fbclid', 'msclkid', 'dclid', 'ttclid', 'twclid', 'yclid',
@@ -4079,16 +3350,6 @@ const PUBLIC_PREWARM_ROUTES = [
   ['/artifacts', true],
   ['/community', true],
   ['/about', true],
-  // 公开状态页与英文官网独立页：冷启动后优先铺壳，避免 30~70ms 重复 SSR。
-  ['/status', true],
-  ['/en/agents', false],
-  ['/en/models', false],
-  ['/en/pricing', false],
-  ['/en/docs', false],
-  // 手机总管直达入口与桌面悬浮窗优先铺壳，不让移动端首屏等整轮长尾预热。
-  ['/m/master', false],
-  ['/master-float', false],
-  ['/company-float', false],
   ['/vip', true],
   ['/tags', true],
   ['/help', true],
@@ -4365,23 +3626,6 @@ function deriveCurrencyTargetForBase(key) {
   return { key: `${prefix}${locale}|${target}|zh|${hostTag || HOST.toLowerCase()}`, target }
 }
 
-// 显式币种桶按需派生：从同一路径/locale 的 auto 基桶出发，回落映射与 deriveCurrencyTargetForBase 严格互逆。
-function explicitCurrencyBaseKey(key) {
-  let prefix
-  if (isHomeCacheKey(key)) prefix = HOME_CACHE_PREFIX
-  else if (isLoginCacheKey(key)) prefix = LOGIN_CACHE_PREFIX
-  else {
-    const publicEntry = publicPageRouteOfKey(key)
-    if (!publicEntry) return null
-    prefix = `${PUBLIC_PAGE_CACHE_PREFIX}${publicEntry.path}|`
-  }
-  const [locale, currency, lang, hostTag] = variantSuffixOfKey(key).split('|')
-  if (currency !== 'CNY' && currency !== 'USD') return null
-  // 显式币种桶不按 Accept-Language 分语言（固定 lang=zh），只能从同币种对应的 auto 浏览器语言基桶派生。
-  const baseLang = currency === 'USD' ? 'en' : 'zh'
-  return { key: `${prefix}${locale}|auto|${baseLang}|${hostTag || HOST.toLowerCase()}`, target: currency }
-}
-
 function countOccurrences(haystack, needle) {
   if (!needle) return 0
   let count = 0
@@ -4392,186 +3636,6 @@ function countOccurrences(haystack, needle) {
     count++
     pos = idx + needle.length
   }
-}
-
-// 资讯故事/文章详情页在 Next 端是同一份通用页面壳：两条不同 ID 的 770KB 原始 HTML
-// 经逐字节比对，唯一差异就是 URL 里的内容 ID（页面正文由客户端水合拉取）。
-// 因此边缘只需为每个语言桶保存一份模板，其余数千条长尾页现场把模板里的旧 ID 替换成目标 ID
-// （HTML 1 处 + 外置 flight 5 处），并重新登记 flight 资产哈希，即可 10~50ms 内生成同字节缓存，
-// 不必为每条内容×8 个语言桶回源预热数万次、占几十 GB 磁盘。
-const contentTemplateSeeds = new Map()
-function contentTemplateInfoOfKey(key) {
-  if (!isPublicPageCacheKey(key)) return null
-  const publicEntry = publicPageRouteOfKey(key)
-  if (!publicEntry) return null
-  const matched = /^\/(news\/(?:story|articles))\/([A-Za-z0-9_-]{8,64})$/.exec(publicEntry.path)
-  if (!matched) return null
-  const parts = publicEntry.suffix.split('|')
-  if (parts.length !== 4 || parts[1] !== 'auto') return null
-  return {
-    kind: matched[1],
-    id: matched[2],
-    mapKey: `${matched[1]}|${publicEntry.suffix}`,
-  }
-}
-function isContentTemplateRoutePath(route) {
-  return /^\/news\/(?:story|articles)\/[A-Za-z0-9_-]{8,64}$/.test(String(route || ''))
-}
-function rememberContentTemplateEntry(key, entry) {
-  if (!entry || !Buffer.isBuffer(entry.raw)) return
-  if (!key || (!key.includes('/news/story/') && !key.includes('/news/articles/'))) return
-  const info = contentTemplateInfoOfKey(key)
-  if (!info || contentTemplateSeeds.has(info.mapKey)) return
-  contentTemplateSeeds.set(info.mapKey, { key, info, entry })
-}
-function cloneContentTemplateEntry(seed, targetInfo) {
-  try {
-    if (!seed || !seed.entry || !seed.info || seed.info.id === targetInfo.id) return null
-    const templateEntry = seed.entry
-    if (!Buffer.isBuffer(templateEntry.raw)) return null
-    restoreFlightAssetRef(templateEntry)
-    const flightRef = templateEntry.flightRef
-    if (!flightRef || !flightRef.name || !flightRef.asset || !Buffer.isBuffer(flightRef.asset.raw)) return null
-    const rawStr = templateEntry.raw.toString('utf8')
-    const flightStr = flightRef.asset.raw.toString('utf8')
-    if (!rawStr.includes(seed.info.id) || !flightStr.includes(seed.info.id)) return null
-    const newFlightRaw = Buffer.from(flightStr.replaceAll(seed.info.id, targetInfo.id), 'utf8')
-    const registered = registerFlightAsset(newFlightRaw.toString('utf8'), Boolean(flightRef.live))
-    const newName = registered.name
-    const newHtml = Buffer.from(
-      rawStr.replaceAll(seed.info.id, targetInfo.id).replaceAll(flightRef.name, newName),
-      'utf8',
-    )
-    const headers = { ...templateEntry.headers }
-    retargetFlightLinkHeader(headers, newHtml)
-    delete headers['content-length']
-    delete headers['date']
-    delete headers['etag']
-    const flightCacheStore = flightRef.live ? flightLiveCache : flightCache
-    const asset = flightCacheStore.get(newName) || null
-    return {
-      status: templateEntry.status || 200,
-      headers,
-      raw: newHtml,
-      variants: new Map(),
-      flightRef: { live: Boolean(flightRef.live), name: newName, asset },
-    }
-  } catch {
-    return null
-  }
-}
-async function deriveContentTemplateEntry(key) {
-  const targetInfo = contentTemplateInfoOfKey(key)
-  if (!targetInfo) return null
-  let seed = contentTemplateSeeds.get(targetInfo.mapKey)
-  if (!seed || seed.info.id === targetInfo.id) {
-    for (const [candidateKey, candidateEntry] of loginCache) {
-      if (!candidateKey.includes('/news/story/') && !candidateKey.includes('/news/articles/')) continue
-      const info = contentTemplateInfoOfKey(candidateKey)
-      if (!info || info.mapKey !== targetInfo.mapKey || info.id === targetInfo.id) continue
-      seed = { key: candidateKey, info, entry: candidateEntry }
-      contentTemplateSeeds.set(targetInfo.mapKey, seed)
-      break
-    }
-  }
-  if (!seed || seed.info.id === targetInfo.id) return null
-  return cloneContentTemplateEntry(seed, targetInfo)
-}
-let contentTemplatePrimePromise = null
-// 蓝绿切流/首次启动后缓存是空的：热门动辄上千个页面预热要一两分钟，但内容页模板只需
-// 「故事 1 条 + 文章 1 条」×10 个语言桶共 20 发就能让全站数千条长尾立即具备毫秒克隆能力。
-// 已有模板种子的桶直接跳过，避免重复压上游。
-function primeContentTemplateSeeds() {
-  if (contentTemplatePrimePromise) return contentTemplatePrimePromise
-  const epoch = prewarmEpoch
-  const p = (async () => {
-    const variants = []
-    for (const locale of ['zh-CN', 'en', 'ja', 'ko', 'zh-TW']) {
-      for (const lang of ['zh', 'en']) variants.push(`${locale}|auto|${lang}`)
-    }
-    const needed = new Set()
-    for (const kind of ['news/story', 'news/articles']) {
-      for (const variantSuffix of variants) {
-        const mapKey = `${kind}|${variantSuffix}|${PREWARM_HOST_TAG}`
-        if (!contentTemplateSeeds.has(mapKey)) needed.add(mapKey)
-      }
-    }
-    if (!needed.size) return
-    const fetchSeedJson = async (path) => {
-      for (let attempt = 0; attempt < 3; attempt++) {
-        try {
-          const payload = await fetchLocalJsonForPrewarm(path)
-          if (payload && payload.data) return payload
-        } catch {}
-        await new Promise((r) => setTimeout(r, 150 + attempt * 200))
-      }
-      return null
-    }
-    const [stories, articles] = await Promise.all([
-      fetchSeedJson('/api/news/stories?limit=5'),
-      fetchSeedJson('/api/news/articles?pageSize=5'),
-    ])
-    const routes = []
-    const storyEntries = stories && stories.data && Array.isArray(stories.data.entries) ? stories.data.entries : []
-    const storyId = storyEntries
-      .map((entry) => entry && typeof entry.publicId === 'string' ? entry.publicId.trim() : '')
-      .find((id) => /^[A-Za-z0-9_-]{8,64}$/.test(id)) || ''
-    if (storyId) routes.push(['news/story', `/news/story/${encodeURIComponent(storyId)}`])
-    const articleList = articles && articles.data && Array.isArray(articles.data.list) ? articles.data.list : []
-    const articleId = articleList
-      .map((article) => article && typeof article.id === 'string' ? article.id.trim() : '')
-      .find((id) => /^[A-Za-z0-9_-]{8,64}$/.test(id)) || ''
-    if (articleId) routes.push(['news/articles', `/news/articles/${encodeURIComponent(articleId)}`])
-    if (!storyId || !articleId) {
-      console.log(`${new Date().toISOString()} prime content page templates missing seed route story=${storyId ? 'ok' : 'missing'} article=${articleId ? 'ok' : 'missing'}`)
-    }
-    const tasks = []
-    for (const [kind, route] of routes) {
-      for (const variantSuffix of variants) {
-        const mapKey = `${kind}|${variantSuffix}|${PREWARM_HOST_TAG}`
-        if (!needed.has(mapKey)) continue
-        const key = `${PUBLIC_PAGE_CACHE_PREFIX}${route}|${variantSuffix}|${PREWARM_HOST_TAG}`
-        const existing = loginCache.get(key)
-        if (existing && Buffer.isBuffer(existing.raw)) {
-          rememberContentTemplateEntry(key, existing)
-          continue
-        }
-        tasks.push(key)
-      }
-    }
-    if (!tasks.length) return
-    const startedAt = Date.now()
-    let ok = 0
-    const runSeedTasks = async (list) => {
-      let cursor = 0
-      const failed = []
-      const worker = async () => {
-        while (cursor < list.length && epoch === prewarmEpoch) {
-          const key = list[cursor++]
-          try {
-            const result = await runPrewarmPageJob(() => refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true, deriveCurrency: false }), epoch)
-            if (result && result.entry) {
-              ok++
-              rememberContentTemplateEntry(key, loginCache.get(key) || result.entry)
-            } else {
-              failed.push(key)
-            }
-          } catch {
-            failed.push(key)
-          }
-        }
-      }
-      await Promise.all(Array.from({ length: Math.min(8, list.length) }, () => worker()))
-      return failed
-    }
-    const failed = await runSeedTasks(tasks)
-    if (failed.length && epoch === prewarmEpoch) await runSeedTasks(failed)
-    console.log(`${new Date().toISOString()} primed content page templates ${ok}/${tasks.length} ${Date.now() - startedAt}ms`)
-  })().catch(() => {}).finally(() => {
-    if (contentTemplatePrimePromise === p) contentTemplatePrimePromise = null
-  })
-  contentTemplatePrimePromise = p
-  return p
 }
 
 function deriveCurrencyHtml(raw, target) {
@@ -4612,28 +3676,11 @@ function deriveCurrencyHtml(raw, target) {
   }
 }
 
-function loginEntryLifetime(key) {
-  const publicPage = isPublicPageCacheKey(key)
-  return {
-    ttl: publicPage ? PUBLIC_CACHE_TTL_MS : LOGIN_CACHE_TTL_MS,
-    stale: publicPage ? PUBLIC_CACHE_STALE_MS : LOGIN_CACHE_STALE_MS,
-  }
-}
-// 预热前先看内存里是否已有同一构建的新鲜缓存（尤其是刚恢复的预水合快照）：仍新鲜就不重复回源，
-// 避免重启后前 20 秒把 500+ 页面重新 SSR/改写/压缩，与首访抢主线程和上游。
-function loginEntryFreshEnough(key, now = Date.now()) {
-  const entry = loginCache.get(key)
-  if (!entry || !Number.isFinite(entry.expiresAt)) return false
-  const { ttl } = loginEntryLifetime(key)
-  const keepRatio = isPublicPageCacheKey(key) ? 0.25 : 0.5
-  return entry.expiresAt > now + Math.max(1000, Math.floor(ttl * keepRatio))
-}
-
-async function finalizeLoginEntry(key, entry, opts = {}) {
+async function storeLoginEntry(key, entry, entryEpoch = loginCacheEpoch, opts = {}) {
   if (!entry.flightRef) entry.flightRef = flightAssetRefOfHtml(entry.raw.toString('utf8'))
-  const { ttl, stale } = loginEntryLifetime(key)
-  entry.expiresAt = Date.now() + ttl
-  entry.staleUntil = entry.expiresAt + stale
+  const publicPage = isPublicPageCacheKey(key)
+  entry.expiresAt = Date.now() + (publicPage ? PUBLIC_CACHE_TTL_MS : LOGIN_CACHE_TTL_MS)
+  entry.staleUntil = entry.expiresAt + (publicPage ? PUBLIC_CACHE_STALE_MS : LOGIN_CACHE_STALE_MS)
   // 首页、登录页与公开营销页的 SSR 内容只随 locale/展示货币/Accept-Language 变化（其余登录态由客户端水合）：
   // 加 Vary 让同浏览器重复访问/来回切页直接向边缘校验 ETag（命中 304 零正文；切流清缓存后立刻拿到新构建 200）。
   // R36：禁止浏览器凭 max-age 跳过校验继续用旧构建 HTML —— 旧 HTML 引用已不存在的分片会让水合失败。
@@ -4662,9 +3709,10 @@ async function finalizeLoginEntry(key, entry, opts = {}) {
     entry.variants.set('br', makeVariant('br', reusedBr))
     entry.variants.set('gzip', makeVariant('gzip', reusedGzip))
   } else try {
-    // 统一用 Brotli q9：q11 压缩 700KB 公开页要 ~770ms、426 个公开页全程预热被拖到 40 秒以上，
-    // 缓存清空后的冷窗口和首访都会被拖成秒级；q9 仅 ~33ms、体积只多约 12KB，预热降到十分之一。
-    const brQuality = 9
+    // 公开页在缓存预热时用 Brotli q11（实测每页比 q9 再小约 11.5KB），回源只发生在后台，压缩耗时不影响在线请求。
+    // 动态详情页是首访当场回源：q11 对 770KB HTML 要约 850ms，q9 仅 43ms、体积只多约 15KB，
+    // 用 q9 保住冷启动首访速度（命中缓存后直接发预压缩体，耗时 1~4ms）。
+    const brQuality = isDynamicPublicCacheKey(key) ? 9 : 11
     const [br, gzip] = await Promise.all([
       compressBuffer(entry.raw, 'br', brQuality),
       compressBuffer(entry.raw, 'gzip', 6),
@@ -4674,53 +3722,32 @@ async function finalizeLoginEntry(key, entry, opts = {}) {
   } catch {
     for (const enc of ['br', 'gzip']) buildLoginVariant({ headers: { 'accept-encoding': enc } }, entry)
   }
-  return entry
-}
-
-function activateLoginEntry(key, entry) {
-  const { ttl, stale } = loginEntryLifetime(key)
-  entry.expiresAt = Date.now() + ttl
-  entry.staleUntil = entry.expiresAt + stale
-  const existed = loginCache.has(key)
+  // 压缩让出事件循环期间可能已经切流并清空缓存：旧构建结果绝不写回。
+  if (entryEpoch !== loginCacheEpoch) return
   loginCache.delete(key)
   loginCache.set(key, entry)
-  rememberContentTemplateEntry(key, entry)
-  if (!dynamicPublicCacheKeys.has(key) && isDynamicPublicCacheKey(key)) dynamicPublicCacheKeys.add(key)
-  if (!existed) notePreparedCacheMutation()
   // 动态详情页数量不可控：单独限量并优先淘汰旧的动态页，绝不把首页/定价页等核心公开页挤出去。
-  // 候选直接从键集合头部取，避免每次写入扫描上千个缓存键。
-  while (dynamicPublicCacheKeys.size > PUBLIC_DYNAMIC_CACHE_MAX_ENTRIES) {
+  let dynamicCount = 0
+  for (const existingKey of loginCache.keys()) {
+    if (existingKey !== key && isDynamicPublicCacheKey(existingKey)) dynamicCount++
+  }
+  while (dynamicCount >= PUBLIC_DYNAMIC_CACHE_MAX_ENTRIES) {
     let victim = null
-    for (const candidate of dynamicPublicCacheKeys) {
-      if (candidate !== key) { victim = candidate; break }
+    for (const existingKey of loginCache.keys()) {
+      if (existingKey !== key && isDynamicPublicCacheKey(existingKey)) { victim = existingKey; break }
     }
     if (!victim) break
     loginCache.delete(victim)
-    dynamicPublicCacheKeys.delete(victim)
+    dynamicCount--
   }
   while (loginCache.size > LOGIN_CACHE_MAX_ENTRIES) {
     let victim = null
-    for (const candidate of dynamicPublicCacheKeys) {
-      if (candidate !== key) { victim = candidate; break }
+    for (const existingKey of loginCache.keys()) {
+      if (existingKey !== key && isDynamicPublicCacheKey(existingKey)) { victim = existingKey; break }
     }
-    if (!victim) victim = loginCache.keys().next().value
-    if (victim === key) victim = [...loginCache.keys()].find((candidate) => candidate !== key)
-    if (!victim) break
-    loginCache.delete(victim)
-    dynamicPublicCacheKeys.delete(victim)
+    loginCache.delete(victim || loginCache.keys().next().value)
   }
-}
-
-async function storeLoginEntry(key, entry, entryEpoch = loginCacheEpoch, opts = {}) {
-  entry = await finalizeLoginEntry(key, entry, opts)
-  // 压缩让出事件循环期间可能已经切流并清空缓存：旧构建结果绝不写回。
-  if (entryEpoch !== loginCacheEpoch) return
-  if (opts.diskOnly) {
-    await writeDiskHtmlCacheEntry(key, entry)
-    return
-  }
-  activateLoginEntry(key, entry)
-  const derived = opts.lowPriority && !opts.deriveCurrency ? null : deriveCurrencyTargetForBase(key)
+  const derived = deriveCurrencyTargetForBase(key)
   if (derived) {
     restoreFlightAssetRef(entry)
     const derivedRaw = await runTransformStage(() => deriveCurrencyHtml(entry.raw, derived.target), Boolean(opts.lowPriority))
@@ -4734,58 +3761,6 @@ async function storeLoginEntry(key, entry, entryEpoch = loginCacheEpoch, opts = 
         .catch(() => {})
     }
   }
-}
-
-let derivedCurrencyBackfillPromise = null
-// 快照恢复的 auto 币种条目不会经过 storeLoginEntry，需主动用同一套 deriveCurrencyHtml 补齐显式币种桶；
-// 核心工作页与顶部页优先，全部走既有预热并发闸，真实访客访问时自动让路。
-function backfillDerivedCurrencyEntriesFromCache() {
-  if (derivedCurrencyBackfillPromise) return derivedCurrencyBackfillPromise
-  const epoch = prewarmEpoch
-  const priorityRoutes = new Set([...APP_SHELL_CORE_ROUTES, ...PREWARM_TOP_ROUTES, '/', '/login'])
-  const plans = []
-  const plannedTargets = new Set()
-  for (const [key, entry] of loginCache) {
-    if (!entry || !Buffer.isBuffer(entry.raw)) continue
-    const derived = deriveCurrencyTargetForBase(key)
-    if (!derived || loginCache.has(derived.key) || plannedTargets.has(derived.key)) continue
-    plannedTargets.add(derived.key)
-    const publicEntry = publicPageRouteOfKey(key)
-    const route = publicEntry ? publicEntry.path : key.startsWith(HOME_CACHE_PREFIX) ? '/' : '/login'
-    plans.push({ key, entry, derived, priority: route === '/apps' ? 0 : priorityRoutes.has(route) ? 1 : 2 })
-  }
-  // 不再给语言/币种桶设上限：所有公开页的显式币种桶都在后台全量预铺，避免长尾首访现场整页派生占主线程。
-  plans.sort((a, b) => a.priority - b.priority)
-  if (!plans.length) return Promise.resolve()
-  const startedAt = Date.now()
-  let cursor = 0
-  let derivedCount = 0
-  const worker = async () => {
-    while (cursor < plans.length && epoch === prewarmEpoch) {
-      const plan = plans[cursor++]
-      if (loginCache.has(plan.derived.key)) continue
-      await runPrewarmPageJob(async () => {
-        if (loginCache.has(plan.derived.key)) return
-        restoreFlightAssetRef(plan.entry)
-        const derivedRaw = await runTransformStage(() => deriveCurrencyHtml(plan.entry.raw, plan.derived.target), true)
-        if (!derivedRaw) return
-        const derivedHeaders = { ...plan.entry.headers }
-        retargetFlightLinkHeader(derivedHeaders, derivedRaw)
-        delete derivedHeaders['content-length']
-        delete derivedHeaders['date']
-        delete derivedHeaders['etag']
-        await storeLoginEntry(plan.derived.key, { status: plan.entry.status, headers: derivedHeaders, raw: derivedRaw, variants: new Map() }, loginCacheEpoch, { lowPriority: true })
-        derivedCount += 1
-      }, epoch).catch(() => {})
-    }
-  }
-  const p = Promise.all([worker(), worker()]).then(() => {
-    if (epoch === prewarmEpoch) console.log(`${new Date().toISOString()} backfilled derived currency entries ${derivedCount}/${plans.length} ${Date.now() - startedAt}ms`)
-  }).catch(() => {}).finally(() => {
-    if (derivedCurrencyBackfillPromise === p) derivedCurrencyBackfillPromise = null
-  })
-  derivedCurrencyBackfillPromise = p
-  return p
 }
 
 function loginFetchHeaders(req) {
@@ -5297,80 +4272,11 @@ function shrinkAppPageMessagesHtml(raw, routePath) {
   return trimmed.length < raw.length ? trimmed : raw
 }
 
-async function buildLoginEntryFromRaw(url, headers, statusCode, rawUpHeaders, raw, opts = {}) {
+function requestLoginEntry(url, headers, opts = {}) {
   const lowPriority = Boolean(opts.lowPriority)
-  const manifestOverride = opts.manifestOverride || null
-  const stage = (fn) => runTransformStage(fn, lowPriority, manifestOverride)
   // 第八轮：请求头里的 locale 要提前取出；下方响应头局部变量不能遮蔽请求头。
   const requestLocaleRaw = parseCookieMap(headers && headers.cookie).locale
   const requestLocale = HOME_LOCALES.has(requestLocaleRaw) ? requestLocaleRaw : 'zh-CN'
-  const outHeaders = { ...(rawUpHeaders || {}) }
-  const routePath = url === '/' ? '/' : url.split('?')[0]
-  const bundleKey = resolveBundleRouteKey(routePath, manifestOverride?.jsBundleManifest || null) || routePath
-  const isLoginPath = url === '/login' || url.startsWith('/login?')
-  raw = await stage(() => {
-    if (isLoginPath) return shrinkLoginMessagesHtml(raw, requestLocale)
-    if (url === '/' || PUBLIC_PAGE_ROUTES.has(url)) {
-      // /en 是独立英文营销页，没有中文公开页的命名空间/键级白名单；保留完整词库交给
-      // externalizeFlightHtml 按英文核心 + 页面增量无损拆分，避免误裁缺词。
-      if (routePath === '/en') return raw
-      return shrinkPublicPageMessagesHtml(raw, url === '/' ? '/' : routePath, requestLocale)
-    }
-    // 动态公共详情缓存复用模板白名单裁剪，避免只套公开壳命名空间导致缺词。
-    if (bundleKey !== routePath) return shrinkAppPageMessagesHtml(raw, bundleKey)
-    return raw
-  })
-  raw = await stage(() => rewriteBundleScriptsHtml(raw, bundleKey))
-  raw = await stage(() => rewritePublicFontsHtml(raw, bundleKey, requestLocale))
-  raw = await stage(() => rewriteXiaofangResponsiveHtml(rewriteCssBundleHtml(raw, routePath)))
-  raw = await stage(() => {
-    let next = injectDirectRouteBootHtml(raw)
-    // 精确公开页与公开动态详情页统一外置 flight：HTML 仅 ~14KB，词库核心跨页共享
-    // 且 flight/i18n 资产 immutable 缓存，后续进入其它动态详情页可复用，避免每页重复 130KB。
-    if (bundleKey === routePath || PUBLIC_DYNAMIC_CACHE_BUNDLE_KEYS.has(bundleKey)) {
-      next = externalizeFlightHtml(next, false, bundleKey)
-    }
-    return next
-  })
-  raw = await stage(() => {
-    if (outHeaders.link && raw) {
-      outHeaders.link = rewritePublicFontLinkHeader(outHeaders.link, bundleKey, raw.toString('utf8'), requestLocale)
-    }
-    if (raw) appendBundleLinkHeader(outHeaders, bundleKey, raw.toString('utf8'))
-    if (raw) retargetFlightLinkHeader(outHeaders, raw)
-    if (bundleKey !== routePath) outHeaders['x-ihui-edge-jsbundle'] = '1'
-    // /login 页面没有 xiaofang 图片元素，上游却在 Link 头里预加载 23.7KB AVIF，
-    // 对登录首屏是无用下载；仅登录路由去掉这条图片预加载。
-    if (routePath === '/login' && outHeaders.link) {
-      outHeaders.link = String(outHeaders.link)
-        .split(/,\s*(?=<)/)
-        .filter((part) => !(/rel=preload/i.test(part) && /as="?image/i.test(part) && part.includes('xiaofang')))
-        .join(', ')
-    }
-    if (raw) rewriteXiaofangPreloadLinkHeader(outHeaders)
-    if (isFastDirectHeaders(headers)) {
-      raw = stripApiOriginHintsHtml(raw)
-      if (outHeaders.link) outHeaders.link = stripApiOriginHintsLinkHeader(outHeaders.link)
-    }
-    return raw
-  })
-  delete outHeaders['date']
-  delete outHeaders['etag']
-  delete outHeaders['transfer-encoding']
-  delete outHeaders['content-length']
-  const entry = { status: statusCode, headers: outHeaders, raw, variants: new Map() }
-  entry.flightRef = flightAssetRefOfHtml(raw.toString('utf8'))
-  return entry
-}
-
-async function buildLoginEntryFromStagedRaw(key, headers, staged, opts = {}) {
-  const raw = await new Promise((resolve, reject) => {
-    zlib.brotliDecompress(staged.body, (err, buf) => (err ? reject(err) : resolve(buf)))
-  })
-  return buildLoginEntryFromRaw(requestPathForKey(key), headers, staged.status || 200, { ...staged.headers }, raw, opts)
-}
-
-function requestLoginEntry(url, headers, opts = {}) {
   return new Promise((resolve, reject) => {
     const upstream = http.request(
       { host: UPSTREAM_HOST, port: UPSTREAM_PORT, method: 'GET', path: url, headers, timeout: 120000 },
@@ -5387,7 +4293,7 @@ function requestLoginEntry(url, headers, opts = {}) {
         up.on('end', async () => {
           try {
             const outHeaders = responseHeaders(up)
-            const raw = overflow ? null : Buffer.concat(chunks)
+            let raw = overflow ? null : Buffer.concat(chunks)
             const cacheable = Boolean(
               raw && up.statusCode === 200 && !up.headers['set-cookie'] &&
               !up.headers['content-encoding'] && /^text\/html/i.test(String(up.headers['content-type'] || '')),
@@ -5396,7 +4302,61 @@ function requestLoginEntry(url, headers, opts = {}) {
               resolve({ cacheable: false, status: up.statusCode || 502, headers: outHeaders, raw })
               return
             }
-            const entry = await buildLoginEntryFromRaw(url, headers, up.statusCode, outHeaders, raw, opts)
+            const routePath = url === '/' ? '/' : url.split('?')[0]
+            const bundleKey = resolveBundleRouteKey(routePath) || routePath
+            const isLoginPath = url === '/login' || url.startsWith('/login?')
+            raw = await runTransformStage(() => {
+              if (isLoginPath) return shrinkLoginMessagesHtml(raw, requestLocale)
+              if (url === '/' || PUBLIC_PAGE_ROUTES.has(url)) {
+                // /en 是独立英文营销页，没有中文公开页的命名空间/键级白名单；保留完整词库交给
+                // externalizeFlightHtml 按英文核心 + 页面增量无损拆分，避免误裁缺词。
+                if (routePath === '/en') return raw
+                return shrinkPublicPageMessagesHtml(raw, url === '/' ? '/' : routePath, requestLocale)
+              }
+              // 动态公共详情缓存复用模板白名单裁剪，避免只套公开壳命名空间导致缺词。
+              if (bundleKey !== routePath) return shrinkAppPageMessagesHtml(raw, bundleKey)
+              return raw
+            }, lowPriority)
+            raw = await runTransformStage(() => rewriteBundleScriptsHtml(raw, bundleKey), lowPriority)
+            raw = await runTransformStage(() => rewritePublicFontsHtml(raw, bundleKey, requestLocale), lowPriority)
+            raw = await runTransformStage(() => rewriteXiaofangResponsiveHtml(rewriteCssBundleHtml(raw, routePath)), lowPriority)
+            raw = await runTransformStage(() => {
+              let next = injectDirectRouteBootHtml(raw)
+              // 精确公开页与公开动态详情页统一外置 flight：HTML 仅 ~14KB，词库核心跨页共享
+              // 且 flight/i18n 资产 immutable 缓存，后续进入其它动态详情页可复用，避免每页重复 130KB。
+              if (bundleKey === routePath || PUBLIC_DYNAMIC_CACHE_BUNDLE_KEYS.has(bundleKey)) {
+                next = externalizeFlightHtml(next, false, bundleKey)
+              }
+              return next
+            }, lowPriority)
+            raw = await runTransformStage(() => {
+              if (outHeaders.link && raw) {
+                outHeaders.link = rewritePublicFontLinkHeader(outHeaders.link, bundleKey, raw.toString('utf8'), requestLocale)
+              }
+              if (raw) appendBundleLinkHeader(outHeaders, bundleKey, raw.toString('utf8'))
+              if (raw) retargetFlightLinkHeader(outHeaders, raw)
+              if (bundleKey !== routePath) outHeaders['x-ihui-edge-jsbundle'] = '1'
+              // /login 页面没有 xiaofang 图片元素，上游却在 Link 头里预加载 23.7KB AVIF，
+              // 对登录首屏是无用下载；仅登录路由去掉这条图片预加载。
+              if (routePath === '/login' && outHeaders.link) {
+                outHeaders.link = String(outHeaders.link)
+                  .split(/,\s*(?=<)/)
+                  .filter((part) => !(/rel=preload/i.test(part) && /as="?image/i.test(part) && part.includes('xiaofang')))
+                  .join(', ')
+              }
+              if (raw) rewriteXiaofangPreloadLinkHeader(outHeaders)
+              if (isFastDirectHeaders(headers)) {
+                raw = stripApiOriginHintsHtml(raw)
+                if (outHeaders.link) outHeaders.link = stripApiOriginHintsLinkHeader(outHeaders.link)
+              }
+              return raw
+            }, lowPriority)
+            delete outHeaders['date']
+            delete outHeaders['etag']
+            delete outHeaders['transfer-encoding']
+            delete outHeaders['content-length']
+            const entry = { status: up.statusCode, headers: outHeaders, raw, variants: new Map() }
+            entry.flightRef = flightAssetRefOfHtml(raw.toString('utf8'))
             resolve({ cacheable: true, entry })
           } catch (err) {
             reject(err)
@@ -5423,24 +4383,7 @@ function refreshLogin(key, headers, opts = {}) {
   const promise = (async () => {
     for (let attempt = 0; ; attempt++) {
       const epoch = loginCacheEpoch
-      const staged = adoptedStagedHtml && adoptedStagedHtml.revision === webBuildRevision(activeWebBuildSignature)
-        ? adoptedStagedHtml.entries.get(key) : null
-      let result
-      if (staged) {
-        try {
-          const entry = await buildLoginEntryFromStagedRaw(key, headers, staged, opts)
-          adoptedStagedHtml.entries.delete(key)
-          result = { cacheable: true, entry }
-        } catch (err) {
-          adoptedStagedHtml.entries.delete(key)
-          if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
-            console.log(`${new Date().toISOString()} staged login hydrate failed ${key}: ${err.message}`)
-          }
-          result = await requestLoginEntry(requestPathForKey(key), headers, opts)
-        }
-      } else {
-        result = await requestLoginEntry(requestPathForKey(key), headers, opts)
-      }
+      const result = await requestLoginEntry(requestPathForKey(key), headers, opts)
       // 回源期间切了蓝绿槽：旧构建 HTML 不允许写入缓存，并为等待中的请求重取新构建。
       if (epoch === loginCacheEpoch) {
         if (result.cacheable) await storeLoginEntry(key, result.entry, epoch, opts)
@@ -5516,122 +4459,8 @@ function serveLogin(req, res, key, started) {
     refreshLogin(key, prewarmHeadersForKey(key)).catch(() => {})
     return
   }
-  // 显式币种桶缺失但同路径的 auto 基桶在内存中：直接按现有 deriveCurrencyHtml 派生并压缩落缓存，
-  // 首访不再回源 SSR（实测冷回源 1.3 秒），其余长尾显式币种页也走这条按需路径。
-  const derivedBase = explicitCurrencyBaseKey(key)
-  const derivedBaseEntry = derivedBase ? loginCache.get(derivedBase.key) : null
-  if (derivedBase && derivedBaseEntry && Buffer.isBuffer(derivedBaseEntry.raw) && (derivedBaseEntry.staleUntil || 0) > now) {
-    ;(async () => {
-      try {
-        restoreFlightAssetRef(derivedBaseEntry)
-        const derivedRaw = deriveCurrencyHtml(derivedBaseEntry.raw, derivedBase.target)
-        if (derivedRaw) {
-          const derivedHeaders = { ...derivedBaseEntry.headers }
-          retargetFlightLinkHeader(derivedHeaders, derivedRaw)
-          delete derivedHeaders['content-length']
-          delete derivedHeaders['date']
-          delete derivedHeaders['etag']
-          await storeLoginEntry(key, { status: derivedBaseEntry.status, headers: derivedHeaders, raw: derivedRaw, variants: new Map() }, loginCacheEpoch, { lowPriority: true })
-          const derivedEntry = loginCache.get(key)
-          if (derivedEntry) {
-            sendLoginEntry(req, res, derivedEntry, 'DERIVED-HIT', started)
-            return
-          }
-        }
-      } catch {}
-      serveLoginMissFromUpstream(req, res, key, started)
-    })()
-    return
-  }
-  if (isPublicPageCacheKey(key)) {
-    ;(async () => {
-      try {
-        const diskEntry = await readDiskHtmlCacheEntry(key)
-        if (diskEntry) {
-          sendLoginEntry(req, res, diskEntry, 'DISK-HIT', started)
-          return
-        }
-        // 显式币种桶磁盘缓存按需从已落盘的外语/中文 auto 基桶现场派生，首访无需回源 SSR。
-        const diskBase = explicitCurrencyBaseKey(key)
-        if (diskBase) {
-          const baseEntry = await readDiskHtmlCacheEntry(diskBase.key)
-          if (baseEntry && Buffer.isBuffer(baseEntry.raw)) {
-            restoreFlightAssetRef(baseEntry)
-            const derivedRaw = deriveCurrencyHtml(baseEntry.raw, diskBase.target)
-            if (derivedRaw) {
-              const derivedHeaders = { ...baseEntry.headers }
-              retargetFlightLinkHeader(derivedHeaders, derivedRaw)
-              delete derivedHeaders['content-length']
-              delete derivedHeaders['date']
-              delete derivedHeaders['etag']
-              const derivedEntry = {
-                status: baseEntry.status,
-                headers: derivedHeaders,
-                raw: derivedRaw,
-                variants: new Map(),
-                etag: '',
-                earlyHints: [],
-                flightRef: baseEntry.flightRef || null,
-              }
-              await finalizeLoginEntry(key, derivedEntry, { lowPriority: true })
-              sendLoginEntry(req, res, derivedEntry, 'DISK-DERIVED-HIT', started)
-              return
-            }
-          }
-        }
-        // 故事/文章详情页与同语言桶模板只差一个内容 ID：现场克隆模板比回源 SSR 快一个数量级，
-        // 任意未预热过的外语长尾首访也直接毫秒级命中，不再依赖数小时后台落盘。
-        const templateBase = explicitCurrencyBaseKey(key)
-        const templateBaseKey = templateBase ? templateBase.key : key
-        const cloned = await deriveContentTemplateEntry(templateBaseKey)
-        if (cloned) {
-          if (templateBase) {
-            restoreFlightAssetRef(cloned)
-            const derivedRaw = deriveCurrencyHtml(cloned.raw, templateBase.target)
-            if (derivedRaw) {
-              const derivedHeaders = { ...cloned.headers }
-              retargetFlightLinkHeader(derivedHeaders, derivedRaw)
-              delete derivedHeaders['content-length']
-              delete derivedHeaders['date']
-              delete derivedHeaders['etag']
-              const derivedEntry = {
-                status: cloned.status || 200,
-                headers: derivedHeaders,
-                raw: derivedRaw,
-                variants: new Map(),
-                etag: '',
-                earlyHints: [],
-                flightRef: cloned.flightRef || null,
-              }
-              await storeLoginEntry(key, derivedEntry, loginCacheEpoch, { lowPriority: true })
-              const saved = loginCache.get(key)
-              if (saved) {
-                sendLoginEntry(req, res, saved, 'TEMPLATE-DERIVED-HIT', started)
-                return
-              }
-            }
-          } else {
-            await storeLoginEntry(key, cloned, loginCacheEpoch, { lowPriority: true })
-            const saved = loginCache.get(key)
-            if (saved) {
-              sendLoginEntry(req, res, saved, 'TEMPLATE-HIT', started)
-              return
-            }
-          }
-        }
-      } catch {}
-      if (!res.headersSent && !res.writableEnded) serveLoginMissFromUpstream(req, res, key, started)
-    })()
-    return
-  }
-  serveLoginMissFromUpstream(req, res, key, started)
-}
-
-function serveLoginMissFromUpstream(req, res, key, started) {
   // 冷桶（如首次访问的外语/外币）回源可能要等数秒：直接按请求路由/语言发本路由精确的 JS/CSS/字体 103，
   // 不再借用同路由其他 locale 的缓存头（它们的字体子集与 flight 哈希不同，预载错误资源会白下并发且漏掉正确资源）。
-  // 内部预热请求不是访客流量，不能反过来触发访客空闲闸把预热自己卡成每轮 600ms。
-  if (!req.headers['x-ihui-edge-prewarm']) lastUserRequestAt = Date.now()
   const earlyBundleKey = earlyHintsBundleKeyForCacheKey(key)
   if (earlyBundleKey) sendBundleEarlyHints(req, res, earlyBundleKey)
   refreshLogin(key, isHomeCacheKey(key) || isLoginCacheKey(key) || isPublicPageCacheKey(key) ? fetchHeadersForKey(req, key) : loginFetchHeaders(req))
@@ -5669,10 +4498,6 @@ function prewarmKeyList(keys, label) {
   const worker = async () => {
     while (cursor < keys.length) {
       const key = keys[cursor++]
-      if (loginEntryFreshEnough(key)) continue
-      while (Date.now() < prewarmQuietUntil || Date.now() - lastUserRequestAt < 800) {
-        await new Promise((r) => setTimeout(r, 80))
-      }
       await refreshLogin(key, prewarmHeadersForKey(key))
         .then((result) => {
           if (!result.cacheable && process.env.IHUI_LOCAL_EDGE_LOG === '1') {
@@ -5691,10 +4516,9 @@ function prewarmKeyList(keys, label) {
 
 function prewarmLogin() {
   if (!(LOGIN_CACHE_TTL_MS > 0)) return Promise.resolve()
-  const keys = []
-  for (const locale of ['zh-CN', 'en', 'ja', 'ko', 'zh-TW']) {
-    for (const lang of ['zh', 'en']) keys.push(`${LOGIN_CACHE_PREFIX}${locale}|auto|${lang}|${PREWARM_HOST_TAG}`)
-  }
+  const keys = [
+    'zh-CN|auto|zh', 'zh-CN|auto|en', 'en|auto|en', 'ja|auto|zh', 'ko|auto|zh', 'zh-TW|auto|zh',
+  ].map((variant) => `${LOGIN_CACHE_PREFIX}${variant}|${PREWARM_HOST_TAG}`)
   return prewarmKeyList(keys, '/login')
 }
 
@@ -5712,10 +4536,9 @@ function prewarmHeadersForKey(key) {
 /** 首页 `/` 回源一次常见要 0.4~8 秒（还要预取汇率），预热默认中文桶 + 英文 Accept-Language 桶。 */
 function prewarmHome() {
   if (!(LOGIN_CACHE_TTL_MS > 0)) return Promise.resolve()
-  const keys = []
-  for (const locale of ['zh-CN', 'en', 'ja', 'ko', 'zh-TW']) {
-    for (const lang of ['zh', 'en']) keys.push(`${HOME_CACHE_PREFIX}${locale}|auto|${lang}|${PREWARM_HOST_TAG}`)
-  }
+  const keys = [
+    'zh-CN|auto|zh', 'zh-CN|auto|en', 'en|auto|en', 'ja|auto|zh', 'ko|auto|zh', 'zh-TW|auto|zh',
+  ].map((variant) => `${HOME_CACHE_PREFIX}${variant}|${PREWARM_HOST_TAG}`)
   return prewarmKeyList(keys, '/')
 }
 
@@ -5726,11 +4549,9 @@ let lastPublicPrewarmAt = 0
 let publicPrewarmPromise = null
 // 头条/热门故事/热门标签等动态详情页无法写死在名单里：预热时从本机公开 API 取最新热门内容，
 // 让这些最可能被点击的详情页在边缘重启/缓存到期前就已有可命中壳，首访不再冷等 SSR。
-const PUBLIC_HOT_DYNAMIC_PREWARM_MAX_NEWS = 100
-const PUBLIC_HOT_DYNAMIC_PREWARM_MAX_STORIES = 100
-const PUBLIC_HOT_DYNAMIC_PREWARM_MAX_TAGS = 100
-const PUBLIC_HOT_DYNAMIC_PREWARM_MAX_CATEGORIES = 64
-const PUBLIC_HOT_DYNAMIC_PREWARM_MAX_ARTICLES = 100
+const PUBLIC_HOT_DYNAMIC_PREWARM_MAX_NEWS = 4
+const PUBLIC_HOT_DYNAMIC_PREWARM_MAX_STORIES = 2
+const PUBLIC_HOT_DYNAMIC_PREWARM_MAX_TAGS = 2
 function fetchLocalJsonForPrewarm(pathname) {
   return new Promise((resolve) => {
     let settled = false
@@ -5762,43 +4583,20 @@ function fetchLocalJsonForPrewarm(pathname) {
     } catch { done(null) }
   })
 }
-let discoveredDynamicContentRoutes = []
-let discoveredDynamicContentRoutesAt = 0
-let inactiveContentDiscoveryStarted = false
 async function discoverHotDynamicPrewarmRoutes() {
-  const [feed, stories, tags, categories, articles] = await Promise.all([
-    fetchLocalJsonForPrewarm('/api/news/feed?limit=100'),
-    fetchLocalJsonForPrewarm('/api/news/stories?limit=100'),
-    fetchLocalJsonForPrewarm('/api/tags?limit=100'),
-    fetchLocalJsonForPrewarm('/api/news/categories'),
-    fetchLocalJsonForPrewarm('/api/news/articles?pageSize=100'),
+  const [feed, stories, tags] = await Promise.all([
+    fetchLocalJsonForPrewarm('/api/news/feed'),
+    fetchLocalJsonForPrewarm('/api/news/stories?limit=4'),
+    fetchLocalJsonForPrewarm('/api/tags?limit=8'),
   ])
   const routes = []
   const seen = new Set(PUBLIC_PREWARM_ROUTES.map(([route]) => route))
-  const maxRoutes = PUBLIC_HOT_DYNAMIC_PREWARM_MAX_NEWS + PUBLIC_HOT_DYNAMIC_PREWARM_MAX_STORIES + PUBLIC_HOT_DYNAMIC_PREWARM_MAX_TAGS +
-    PUBLIC_HOT_DYNAMIC_PREWARM_MAX_CATEGORIES + PUBLIC_HOT_DYNAMIC_PREWARM_MAX_ARTICLES
+  const maxRoutes = PUBLIC_HOT_DYNAMIC_PREWARM_MAX_NEWS + PUBLIC_HOT_DYNAMIC_PREWARM_MAX_STORIES + PUBLIC_HOT_DYNAMIC_PREWARM_MAX_TAGS
   const pushRoute = (route) => {
     if (!route || seen.has(route) || routes.length >= maxRoutes) return false
     seen.add(route)
     routes.push(route)
     return true
-  }
-  // 资讯频道页与文章详情页是导航和列表点击的下一跳：冷回源各约 90ms，优先铺壳。
-  const categoryList = categories && categories.data && Array.isArray(categories.data.list) ? categories.data.list : []
-  let categoryCount = 0
-  for (const category of categoryList) {
-    if (categoryCount >= PUBLIC_HOT_DYNAMIC_PREWARM_MAX_CATEGORIES) break
-    const id = category && typeof category.id === 'string' ? category.id.trim() : ''
-    if (!/^[A-Za-z0-9_-]{8,64}$/.test(id)) continue
-    if (pushRoute(`/news/category/${encodeURIComponent(id)}`)) categoryCount++
-  }
-  const articleList = articles && articles.data && Array.isArray(articles.data.list) ? articles.data.list : []
-  let articleCount = 0
-  for (const article of articleList) {
-    if (articleCount >= PUBLIC_HOT_DYNAMIC_PREWARM_MAX_ARTICLES) break
-    const id = article && typeof article.id === 'string' ? article.id.trim() : ''
-    if (!/^[A-Za-z0-9_-]{8,64}$/.test(id)) continue
-    if (pushRoute(`/news/articles/${encodeURIComponent(id)}`)) articleCount++
   }
   const items = feed && feed.data && Array.isArray(feed.data.items) ? feed.data.items : []
   let newsCount = 0
@@ -5824,107 +4622,7 @@ async function discoverHotDynamicPrewarmRoutes() {
     if (!slug || slug.length > 64 || /[\/?#|]/.test(slug)) continue
     if (pushRoute(`/tags/${encodeURIComponent(slug)}`)) tagCount++
   }
-  discoveredDynamicContentRoutes = routes.slice()
-  discoveredDynamicContentRoutesAt = Date.now()
   return routes
-}
-// 全部公开内容分页清单：资讯/故事/分类/文章/标签的最新页只覆盖首页附近，分页深处还有上千条历史详情。
-// 单独用较长缓存周期做一次全量清单发现，供长尾中文默认桶预热与备色预热使用，避免每10秒把分页接口全打一遍。
-let fullPublicContentRoutes = []
-let fullPublicContentRoutesAt = 0
-let fullPublicContentRouteSet = new Set()
-let fullPublicContentDiscoveryPromise = null
-const FULL_PUBLIC_CONTENT_DISCOVERY_TTL_MS = 300000
-async function discoverFullPublicContentRoutes() {
-  if (fullPublicContentRoutes.length && Date.now() - fullPublicContentRoutesAt < FULL_PUBLIC_CONTENT_DISCOVERY_TTL_MS) {
-    return fullPublicContentRoutes
-  }
-  if (fullPublicContentDiscoveryPromise) return fullPublicContentDiscoveryPromise
-  fullPublicContentDiscoveryPromise = (async () => {
-    const routes = []
-    const seen = new Set(PUBLIC_PREWARM_ROUTES.map(([route]) => route))
-    const add = (route) => {
-      if (!route || seen.has(route)) return
-      seen.add(route)
-      routes.push(route)
-    }
-    const addStories = (payload) => {
-      const entries = payload && payload.data && Array.isArray(payload.data.entries) ? payload.data.entries : []
-      for (const entry of entries) {
-        const publicId = entry && typeof entry.publicId === 'string' ? entry.publicId.trim() : ''
-        if (/^[A-Za-z0-9_-]{8,64}$/.test(publicId)) add(`/news/story/${encodeURIComponent(publicId)}`)
-      }
-    }
-    const addArticles = (payload) => {
-      const list = payload && payload.data && Array.isArray(payload.data.list) ? payload.data.list : []
-      for (const article of list) {
-        const id = article && typeof article.id === 'string' ? article.id.trim() : ''
-        if (/^[A-Za-z0-9_-]{8,64}$/.test(id)) add(`/news/articles/${encodeURIComponent(id)}`)
-      }
-    }
-    const [feed, storiesFirst, tags, categories, articlesFirst] = await Promise.all([
-      fetchLocalJsonForPrewarm('/api/news/feed?limit=100'),
-      fetchLocalJsonForPrewarm('/api/news/stories?limit=30'),
-      fetchLocalJsonForPrewarm('/api/tags?limit=100'),
-      fetchLocalJsonForPrewarm('/api/news/categories'),
-      fetchLocalJsonForPrewarm('/api/news/articles?pageSize=100'),
-    ])
-    const items = feed && feed.data && Array.isArray(feed.data.items) ? feed.data.items : []
-    for (const item of items) {
-      const id = item && typeof item.id === 'string' ? item.id.trim() : ''
-      if (/^[A-Za-z0-9_-]{8,64}$/.test(id)) add(`/news/${encodeURIComponent(id)}`)
-    }
-    const categoryList = categories && categories.data && Array.isArray(categories.data.list) ? categories.data.list : []
-    for (const category of categoryList) {
-      const id = category && typeof category.id === 'string' ? category.id.trim() : ''
-      if (/^[A-Za-z0-9_-]{8,64}$/.test(id)) add(`/news/category/${encodeURIComponent(id)}`)
-    }
-    addArticles(articlesFirst)
-    addStories(storiesFirst)
-    const tagList = tags && tags.data && Array.isArray(tags.data.tags) ? tags.data.tags : []
-    for (const tag of tagList) {
-      const slug = tag && typeof tag.slug === 'string' ? tag.slug.trim() : ''
-      if (slug && slug.length <= 64 && !/[\/?#|]/.test(slug)) add(`/tags/${encodeURIComponent(slug)}`)
-    }
-    const extra = []
-    const storyPages = Math.max(0, Math.min(200, Number(storiesFirst && storiesFirst.data && storiesFirst.data.pageCount) || 0))
-    for (let p = 2; p <= storyPages; p++) extra.push({ kind: 'stories', page: p })
-    const articleTotal = Number(articlesFirst && articlesFirst.data && articlesFirst.data.total) || 0
-    const articlePageSize = Math.max(1, Number(articlesFirst && articlesFirst.data && articlesFirst.data.pageSize) || 100)
-    const articlePages = Math.max(0, Math.min(200, Math.ceil(articleTotal / articlePageSize)))
-    for (let p = 2; p <= articlePages; p++) extra.push({ kind: 'articles', page: p })
-    const results = new Array(extra.length)
-    let cursor = 0
-    const worker = async () => {
-      while (cursor < extra.length) {
-        const i = cursor++
-        const item = extra[i]
-        results[i] = item.kind === 'stories'
-          ? await fetchLocalJsonForPrewarm(`/api/news/stories?limit=30&page=${item.page}`)
-          : await fetchLocalJsonForPrewarm(`/api/news/articles?pageSize=${articlePageSize}&page=${item.page}`)
-      }
-    }
-    await Promise.all(Array.from({ length: Math.min(8, Math.max(1, extra.length)) }, () => worker()))
-    for (const payload of results) {
-      if (!payload) continue
-      if (payload.data && Array.isArray(payload.data.list)) addArticles(payload)
-      else addStories(payload)
-    }
-    fullPublicContentRoutes = routes
-    fullPublicContentRouteSet = new Set(routes)
-    fullPublicContentRoutesAt = Date.now()
-    return routes
-  })().catch(() => fullPublicContentRoutes).finally(() => { fullPublicContentDiscoveryPromise = null })
-  return fullPublicContentDiscoveryPromise
-}
-function publicCacheEntryNeedsBundleRefresh(key, entry) {
-  if (!entry || !entry.raw) return false
-  const publicEntry = publicPageRouteOfKey(key)
-  const routePath = publicEntry ? publicEntry.path : ''
-  const matched = routePath ? resolveBundleRouteKey(routePath) : null
-  const route = matched && jsBundleManifest && jsBundleManifest.routes ? jsBundleManifest.routes[matched] : null
-  if (!route || !route.head || !route.tail) return false
-  return !entry.raw.includes('/__edge/js/')
 }
 function prewarmPublicPages() {
   if (!(LOGIN_CACHE_TTL_MS > 0)) return Promise.resolve()
@@ -5932,382 +4630,66 @@ function prewarmPublicPages() {
   const now = Date.now()
   if (now - lastPublicPrewarmAt < Math.max(60000, Math.floor(PUBLIC_CACHE_TTL_MS * 0.8))) return Promise.resolve()
   lastPublicPrewarmAt = now
-  const allKeys = []
-  const publicVariants = []
-  for (const locale of ['zh-CN', 'en', 'ja', 'ko', 'zh-TW']) {
-    for (const lang of ['zh', 'en']) publicVariants.push(`${locale}|auto|${lang}`)
-  }
+  const keys = []
   const downloadRoutes = PUBLIC_PREWARM_ROUTES.map(([route]) => route).filter((route) => route.startsWith('/download/'))
   const otherRoutes = PUBLIC_PREWARM_ROUTES.map(([route]) => route).filter((route) => !route.startsWith('/download/'))
-  // 下载详情页最怕冷回源（desktop 要等远端解析）：先把全部平台的中英文及常用外语桶铺满。
+  // 下载详情页最怕冷回源（desktop 要等远端解析）：manifest 热重建清空 HTML 缓存或边缘重启后，
+  // 4 个并发工人第一波先把 8 个平台的中/英文桶全部铺回内存，首访直接命中。
   for (const route of downloadRoutes) {
-    for (const variant of publicVariants) {
-      allKeys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|${variant}|${PREWARM_HOST_TAG}`)
+    keys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|zh|${PREWARM_HOST_TAG}`)
+    keys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|en|${PREWARM_HOST_TAG}`)
+  }
+  // R39：再按语言优先级铺满其余路由的中文/英文桶，最后补顶栏多语言桶；
+  // 冷启动后 /news、/pricing 等常用页不再排在 100 多个外语桶之后。
+  for (const route of otherRoutes) keys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|zh|${PREWARM_HOST_TAG}`)
+  for (const route of otherRoutes) keys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|en|${PREWARM_HOST_TAG}`)
+  for (const route of otherRoutes) {
+    const baseRoute = route.split('?')[0]
+    if (PREWARM_TOP_ROUTES.has(baseRoute)) {
+      for (const locale of ['en', 'ja', 'ko', 'zh-TW']) {
+        for (const lang of ['zh', 'en']) keys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|${locale}|auto|${lang}|${PREWARM_HOST_TAG}`)
+      }
     }
   }
-  // 所有公开路由全部 5 种界面语言 × 中英文浏览器语言桶都预热：不再只覆盖顶部页，长尾对比/文档/用例页在并发外语首访时也不会集体冷回源拖到秒级。
-  for (const variant of publicVariants.slice(0, 2)) {
-    for (const route of otherRoutes) allKeys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|${variant}|${PREWARM_HOST_TAG}`)
-  }
-  for (const variant of publicVariants.slice(2)) {
-    for (const route of otherRoutes) allKeys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|${variant}|${PREWARM_HOST_TAG}`)
-  }
-  // 常驻缓存内已有可用副本时不再每轮全量重渲染：清空后的首轮补齐全部缺失项，
-  // 之后每轮只刷新核心入口 + 最老的 64 个陈旧项，其余过期页由访客访问时先秒回旧壳再后台刷新。
-  const priorityRoutes = new Set([...PREWARM_TOP_ROUTES, '/', '/login', '/news', '/vip', '/all', '/download/desktop', ...APP_SHELL_CORE_ROUTES])
-  const isPriorityKey = (key) => {
-    const publicEntry = publicPageRouteOfKey(key)
-    const route = publicEntry ? publicEntry.path : requestPathForKey(key)
-    return priorityRoutes.has(route) || route.startsWith('/download/')
-  }
-  const prioritySelected = []
-  const normalSelected = []
-  const staleCandidates = []
-  let addedKeys = 0
-  for (const key of allKeys) {
-    const existing = loginCache.get(key)
-    const alive = existing && existing.staleUntil > now
-    // 刚切流预水合/刚启动补齐的优先页仍在新鲜期时不再立刻重渲染，避免切流后几十秒白白重复压上游。
-    const priorityFresh = existing && existing.expiresAt > now + Math.floor(PUBLIC_CACHE_TTL_MS * 0.5)
-    const needsBundleRefresh = existing && publicCacheEntryNeedsBundleRefresh(key, existing)
-    if (!alive || needsBundleRefresh || (isPriorityKey(key) && !priorityFresh)) {
-      if (!alive) addedKeys += 1
-      if (isPriorityKey(key)) prioritySelected.push(key)
-      else normalSelected.push(key)
-    } else if (existing.expiresAt <= now) staleCandidates.push({ key, expiresAt: existing.expiresAt })
-  }
-  // 核心工作页（含 /apps）的缺失变体排在最前，避免长尾路由把高频首访拖到队列末尾。
-  const selectedKeys = [...prioritySelected, ...normalSelected]
-  staleCandidates.sort((a, b) => a.expiresAt - b.expiresAt)
-  const refreshSlice = Math.max(0, Number(process.env.IHUI_LOCAL_EDGE_PUBLIC_PREWARM_REFRESH_SLICE || 64) || 0)
-  for (const item of staleCandidates.slice(0, refreshSlice)) selectedKeys.push(item.key)
   const prewarmStartedAt = Date.now()
-  const epoch = prewarmEpoch
-  const p = (async () => {
+  publicPrewarmPromise = (async () => {
+    try {
+      const hotRoutes = await discoverHotDynamicPrewarmRoutes()
+      const hotZh = []
+      const hotEn = []
+      for (const route of hotRoutes) {
+        for (const [lang, bucket] of [['zh', hotZh], ['en', hotEn]]) {
+          const key = `${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|${lang}|${PREWARM_HOST_TAG}`
+          if (!keys.includes(key) && !hotZh.includes(key) && !hotEn.includes(key)) bucket.push(key)
+        }
+      }
+      // 热门动态页紧跟下载详情页之后（真实下载页 8 端 × 中/英文桶最优先）；
+      // 边缘重启/切流时 4 个并发预热工人下一批就拉今日头条、热门故事与热门标签，首访不再冷等 SSR。
+      const hotPriorityPrefix = downloadRoutes.length * 2
+      if (hotZh.length || hotEn.length) keys.splice(hotPriorityPrefix, 0, ...hotZh, ...hotEn)
+    } catch {}
     let cursor = 0
-    const failedKeys = []
-    const failedReasons = new Map()
-    const runOne = async (key) => {
-      const outcome = await prewarmLoginKeyWithDerive(key, epoch)
-      if (outcome.ok) return true
-      failedReasons.set(key, outcome.reason)
-      return false
-    }
-    // 预热工人共用 PREWARM_PAGE_MAX_INFLIGHT 路上游并发闸，且真实访客出现后 600ms 内全部暂停让路。
     const worker = async () => {
-      while (cursor < selectedKeys.length && epoch === prewarmEpoch) {
-        const key = selectedKeys[cursor++]
-        if (!(await runOne(key)) && epoch === prewarmEpoch) failedKeys.push(key)
+      while (cursor < keys.length) {
+        const key = keys[cursor++]
+        await refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true }).then((result) => {
+          prewarmEntryFlightEncodings(result.entry)
+          return result
+        }).catch((err) => {
+          if (process.env.IHUI_LOCAL_EDGE_LOG === '1') console.log(`${new Date().toISOString()} prewarm public failed ${key}: ${err.message}`)
+        })
       }
     }
-    await Promise.all(Array.from({ length: 4 }, () => worker()))
-    // 冷启动并发预热时偶发单页上游抖动失败；失败页再补两轮，避免把手册等冷页留给首位访客现场 SSR。
-    for (let round = 0; round < 2 && failedKeys.length && epoch === prewarmEpoch; round++) {
-      const retry = failedKeys.splice(0, failedKeys.length)
-      let retryCursor = 0
-      const retryWorker = async () => {
-        while (retryCursor < retry.length && epoch === prewarmEpoch) {
-          const key = retry[retryCursor++]
-          if (!(await runOne(key)) && epoch === prewarmEpoch) failedKeys.push(key)
-        }
-      }
-      await Promise.all([retryWorker(), retryWorker()])
-    }
-    if (epoch !== prewarmEpoch) {
-      console.log(`${new Date().toISOString()} prewarm public superseded epoch ${epoch}->${prewarmEpoch} after ${cursor}/${selectedKeys.length} keys`)
-      return
-    }
-    console.log(`${new Date().toISOString()} prewarm public done ${selectedKeys.length}/${allKeys.length} keys ${Date.now() - prewarmStartedAt}ms fail=${failedKeys.length}`)
-    if (failedKeys.length) {
-      console.log(`${new Date().toISOString()} prewarm public failed sample ${failedKeys.slice(0, 8).map((key) => `${key} => ${failedReasons.get(key) || 'unknown'}`).join(' | ')}`)
-    }
-    // 预热期间派生任务异步压缩落缓存，收尾后再扫一遍缺桶，确保所有显式币种桶都已就绪。
-    if (epoch === prewarmEpoch) setTimeout(() => { backfillDerivedCurrencyEntriesFromCache().catch(() => {}) }, 3000).unref?.()
-    // 运行期新增公开页后只走带最小间隔的节拍器，禁止绕过节流直接重建数百 MB 快照把公网请求拖到秒级。
-    if (addedKeys > 0) schedulePreparedSnapshotPersist()
-  })().finally(() => { if (publicPrewarmPromise === p) publicPrewarmPromise = null })
-  publicPrewarmPromise = p
-  return p
+    await Promise.all(Array.from({ length: 4 }, worker))
+    console.log(`${new Date().toISOString()} prewarm public done ${keys.length} keys ${Date.now() - prewarmStartedAt}ms`)
+  })().finally(() => { publicPrewarmPromise = null })
+  return publicPrewarmPromise
 }
-// 预热单桶的统一入口：返回明确原因，避免失败只看到 fail 数量却查不到根因。
-async function prewarmLoginKeyWithDerive(key, epoch) {
-  let result
-  try {
-    result = await runPrewarmPageJob(() => refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true, deriveCurrency: true }), epoch)
-  } catch (err) {
-    return { ok: false, reason: (err && err.message) || 'error' }
-  }
-  if (result && result.entry) {
-    try { prewarmEntryFlightEncodings(result.entry) } catch {}
-    return { ok: true }
-  }
-  if (!result) return { ok: false, reason: 'epoch-changed-or-null' }
-  return { ok: false, reason: `upstream-status=${result.status || 0} cacheable=${Boolean(result.cacheable)}` }
-}
-let hotDynamicPrewarmPromise = null
-let lastHotDynamicPrewarmAt = 0
-const HOT_DYNAMIC_PREWARM_INTERVAL_MS = 10000
-// 今日头条、热门故事、热门分类/标签/文章等动态详情页随内容更新，无法写死在名单里：
-// 定时从本机公开 API 重新发现，只补缺失或临近过期的语言/币种桶，让刚上榜的详情页在访客点击前就有可命中壳。
-// 旧实现把热门页塞进 8 分钟一次的全量公开页预热里，新上榜文章在下一轮前一直冷回源（实测首访 250~700ms），
-// 失败后也没有后续补热机会；这里独立 15 秒节拍、失败自动重试，并优先铺默认中文桶。
-function prewarmHotDynamicPages(opts = {}) {
-  if (!(LOGIN_CACHE_TTL_MS > 0) || !(PUBLIC_CACHE_TTL_MS > 0)) return Promise.resolve()
-  if (hotDynamicPrewarmPromise) return hotDynamicPrewarmPromise
-  const now = Date.now()
-  if (!opts.force && now - lastHotDynamicPrewarmAt < HOT_DYNAMIC_PREWARM_INTERVAL_MS) return Promise.resolve()
-  lastHotDynamicPrewarmAt = now
-  const epoch = prewarmEpoch
-  const p = (async () => {
-    let routes = []
-    try { routes = await discoverHotDynamicPrewarmRoutes() } catch {}
-    if (!routes.length || epoch !== prewarmEpoch) return
-    const variants = []
-    for (const locale of ['zh-CN', 'en', 'ja', 'ko', 'zh-TW']) {
-      for (const lang of ['zh', 'en']) variants.push(`${locale}|auto|${lang}`)
-    }
-    variants.sort((a, b) => (a === 'zh-CN|auto|zh' ? -1 : b === 'zh-CN|auto|zh' ? 1 : 0))
-    const keys = []
-    const freshUntil = Date.now() + Math.max(15000, Math.floor(PUBLIC_CACHE_TTL_MS * 0.5))
-    // 先给每条热门路由铺默认中文桶（访客最常用），再铺其余外语/英文桶，避免新上榜文章排在长尾桶后面。
-    for (const variant of variants) {
-      for (const route of routes) {
-        // 故事/文章详情页走内容 ID 模板克隆，热门榜里的其余同模板路由不再逐条预热，只有模板种子由 primeContentTemplateSeeds 补齐。
-        if (isContentTemplateRoutePath(route)) continue
-        const key = `${PUBLIC_PAGE_CACHE_PREFIX}${route}|${variant}|${PREWARM_HOST_TAG}`
-        const existing = loginCache.get(key)
-        if (existing && existing.expiresAt > freshUntil) continue
-        keys.push(key)
-      }
-    }
-    if (!keys.length) return
-    const startedAt = Date.now()
-    const failures = new Map()
-    let cursor = 0
-    const runOne = async (key) => {
-      const outcome = await prewarmLoginKeyWithDerive(key, epoch)
-      if (outcome.ok) failures.delete(key)
-      else failures.set(key, outcome.reason)
-      return outcome.ok
-    }
-    const worker = async () => {
-      while (cursor < keys.length && epoch === prewarmEpoch) await runOne(keys[cursor++])
-    }
-    await Promise.all(Array.from({ length: 4 }, () => worker()))
-    for (let round = 0; round < 2 && failures.size && epoch === prewarmEpoch; round++) {
-      const retry = [...failures.keys()]
-      failures.clear()
-      let retryCursor = 0
-      const retryWorker = async () => {
-        while (retryCursor < retry.length && epoch === prewarmEpoch) await runOne(retry[retryCursor++])
-      }
-      await Promise.all(Array.from({ length: 4 }, () => retryWorker()))
-    }
-    if (epoch !== prewarmEpoch) return
-    console.log(`${new Date().toISOString()} prewarm hot dynamic done ${routes.length} routes ${keys.length - failures.size}/${keys.length} ok fail=${failures.size} ${Date.now() - startedAt}ms`)
-    if (failures.size) {
-      console.log(`${new Date().toISOString()} prewarm hot dynamic failed sample ${[...failures.entries()].slice(0, 8).map(([key, reason]) => `${key} => ${reason}`).join(' | ')}`)
-    }
-  })().catch((err) => {
-    console.log(`${new Date().toISOString()} prewarm hot dynamic error ${(err && err.message) || err}`)
-  }).finally(() => {
-    if (hotDynamicPrewarmPromise === p) hotDynamicPrewarmPromise = null
-  })
-  hotDynamicPrewarmPromise = p
-  return p
-}
-let longTailPrewarmPromise = null
-let lastLongTailPrewarmAt = 0
-let longTailDiskPrewarmPromise = null
-let lastLongTailDiskPrewarmAt = 0
-let startupCorePrewarmDone = false
-const LONG_TAIL_PREWARM_INTERVAL_MS = 30000
-// 全部历史公开详情页（故事两千余条、文章一千余条）默认中文桶的轮转预热：
-// 首屏热门只占全部内容的零头，长尾页经站内翻页/搜索/外链进入时同样不能冷回源；
-// 每条只铺默认中文自动币种桶（不预派生显式币种桶），控制在内存余量内覆盖全量路由。
-// 自然访问里外语用户常见语言/地区组合（含 USD 派生所需的 en 语言基桶）；
-// 只落盘不常驻内存，覆盖全量公开详情页的外语长尾首访。
-const DISK_LONGTAIL_VARIANTS = [
-  // 主要实际流量桶优先：英文界面+英文浏览器、日/韩/繁中界面+默认浏览器。
-  // 先按桶做全量路由铺底，再补其余语言组合，任何时刻都已覆盖完整语种的整站内容，而不是每页只有零散变体。
-  ['en', 'en'], ['ja', 'zh'], ['ko', 'zh'], ['zh-TW', 'zh'],
-  ['en', 'zh'], ['ja', 'en'], ['ko', 'en'], ['zh-TW', 'en'],
-]
-function orderLongTailContentRoutes(routes) {
-  const stories = []
-  const rest = []
-  for (const route of routes) {
-    if (String(route).startsWith('/news/story/')) stories.push(route)
-    else rest.push(route)
-  }
-  return stories.concat(rest)
-}
-function prewarmLongTailPublicPages(opts = {}) {
-  if (!(LOGIN_CACHE_TTL_MS > 0) || !(PUBLIC_CACHE_TTL_MS > 0)) return Promise.resolve()
-  if (longTailPrewarmPromise) return longTailPrewarmPromise
-  const now = Date.now()
-  if (!opts.force && now - lastLongTailPrewarmAt < LONG_TAIL_PREWARM_INTERVAL_MS) return Promise.resolve()
-  lastLongTailPrewarmAt = now
-  const epoch = prewarmEpoch
-  const p = (async () => {
-    let routes = []
-    try { routes = await discoverFullPublicContentRoutes() } catch {}
-    routes = orderLongTailContentRoutes(routes)
-    if (!routes.length || epoch !== prewarmEpoch) return
-    const tasks = []
-    const freshUntil = Date.now() + Math.max(15000, Math.floor(PUBLIC_CACHE_TTL_MS * 0.5))
-    for (const route of routes) {
-      // 故事/文章详情页走内容 ID 模板克隆，不再逐条占内存预热。
-      if (isContentTemplateRoutePath(route)) continue
-      const key = `${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|zh|${PREWARM_HOST_TAG}`
-      const existing = loginCache.get(key)
-      if (existing && existing.expiresAt > freshUntil) continue
-      tasks.push(key)
-    }
-    if (!tasks.length) return
-    const startedAt = Date.now()
-    let cursor = 0
-    let ok = 0
-    let fail = 0
-    const failedKeys = []
-    const failedReasons = new Map()
-    const runOne = async (key) => {
-      try {
-        const result = await runPrewarmPageJob(() => refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true, deriveCurrency: false }), epoch)
-        if (result && result.entry) { ok++; return true }
-        fail++
-        failedReasons.set(key, result ? `upstream-status=${result.status || 0} cacheable=${Boolean(result.cacheable)}` : 'epoch-changed-or-null')
-      } catch (err) {
-        fail++
-        failedReasons.set(key, (err && err.message) || 'error')
-      }
-      return false
-    }
-    const worker = async () => {
-      while (cursor < tasks.length && epoch === prewarmEpoch) {
-        const key = tasks[cursor++]
-        if (!(await runOne(key)) && epoch === prewarmEpoch) failedKeys.push(key)
-        if ((ok + fail) % 500 === 0) {
-          console.log(`${new Date().toISOString()} prewarm longtail public progress ok=${ok} fail=${fail} cursor=${cursor}/${tasks.length} ${Date.now() - startedAt}ms`)
-        }
-      }
-    }
-    await Promise.all(Array.from({ length: 4 }, () => worker()))
-    // 冷启动/繁忙期上游偶发 502 会把成批长尾页打成失败；同一轮内立即补两遍，
-    // 避免失败页留给真实访客冷回源或拖到十几分钟后的下一轮。
-    for (let round = 0; round < 2 && failedKeys.length && epoch === prewarmEpoch; round++) {
-      const retry = failedKeys.splice(0, failedKeys.length)
-      let retryCursor = 0
-      const retryWorker = async () => {
-        while (retryCursor < retry.length && epoch === prewarmEpoch) {
-          const key = retry[retryCursor++]
-          if (!(await runOne(key)) && epoch === prewarmEpoch) failedKeys.push(key)
-        }
-      }
-      await Promise.all([retryWorker(), retryWorker()])
-    }
-    if (epoch !== prewarmEpoch) return
-    console.log(`${new Date().toISOString()} prewarm longtail public done ${routes.length} routes zh ${ok}/${tasks.length} ok fail=${fail} remaining=${failedKeys.length} ${Date.now() - startedAt}ms`)
-    if (failedKeys.length) {
-      console.log(`${new Date().toISOString()} prewarm longtail public failed sample ${failedKeys.slice(0, 8).map((key) => `${key} => ${failedReasons.get(key) || 'unknown'}`).join(' | ')}`)
-    }
-  })().catch((err) => {
-    console.log(`${new Date().toISOString()} prewarm longtail public error ${(err && err.message) || err}`)
-  }).finally(() => {
-    if (longTailPrewarmPromise === p) longTailPrewarmPromise = null
-  })
-  longTailPrewarmPromise = p
-  return p
-}
-// 外语长尾落盘预铺独立运行：不等重型启动预热（它可能被真实访客空闲闸拉长数分钟），
-// 只用 2 路并发与全局预热闸共享额度，访客请求始终优先；每个键落盘后 6 小时内不重复回源。
-function prewarmLongTailDiskPages(opts = {}) {
-  if (!(LOGIN_CACHE_TTL_MS > 0) || !(PUBLIC_CACHE_TTL_MS > 0)) return Promise.resolve()
-  if (longTailDiskPrewarmPromise) return longTailDiskPrewarmPromise
-  const now = Date.now()
-  if (!opts.force && now - lastLongTailDiskPrewarmAt < LONG_TAIL_PREWARM_INTERVAL_MS) return Promise.resolve()
-  lastLongTailDiskPrewarmAt = now
-  const epoch = prewarmEpoch
-  const p = (async () => {
-    let routes = []
-    try { routes = await discoverFullPublicContentRoutes() } catch {}
-    routes = orderLongTailContentRoutes(routes)
-    if (!routes.length || epoch !== prewarmEpoch) return
-    syncDiskHtmlCacheKnownRevision()
-    const now = Date.now()
-    const tasks = []
-    // 按语言桶优先度做外层循环：先把英文/日文/韩文/繁中默认桶的整站长尾全铺完，再补其它组合。
-    // 旧实现按路由外层循环，每条故事只完成 8 个变体后前进，抽样检查时大部分语言桶仍整片空白。
-    for (const [locale, lang] of DISK_LONGTAIL_VARIANTS) {
-      for (const route of routes) {
-        // 故事/文章详情页由内容 ID 模板现场克隆覆盖全量，不再落盘数万份副本。
-        if (isContentTemplateRoutePath(route)) continue
-        const key = `${PUBLIC_PAGE_CACHE_PREFIX}${route}|${locale}|auto|${lang}|${PREWARM_HOST_TAG}`
-        // 已在内存且新鲜的热门页变体由内存直接服务，跳过落盘，把预热时间留给真正冷门的外语长尾。
-        const mem = loginCache.get(key)
-        if (mem && mem.expiresAt > now) continue
-        const knownAt = diskHtmlCacheKnown.get(key) || 0
-        if (knownAt && Date.now() - knownAt < DISK_HTML_CACHE_REFRESH_MS) continue
-        tasks.push(key)
-      }
-    }
-    if (!tasks.length) return
-    const startedAt = Date.now()
-    const workerCount = Math.max(1, Number(process.env.IHUI_LOCAL_EDGE_DISK_PREWARM_WORKERS || 4) || 4)
-    let cursor = 0
-    let ok = 0
-    let done = 0
-    let fail = 0
-    let skipped = 0
-    let nextProgressAt = 500
-    const failedReasons = new Map()
-    const worker = async () => {
-      while (cursor < tasks.length && epoch === prewarmEpoch) {
-        const key = tasks[cursor++]
-        const savedAt = diskHtmlCacheKnown.get(key) || await diskHtmlCacheEntrySavedAt(key)
-        if (savedAt) {
-          diskHtmlCacheKnown.set(key, savedAt)
-          if (Date.now() - savedAt < DISK_HTML_CACHE_REFRESH_MS) { skipped++; done++; continue }
-        }
-        try {
-          const result = await runPrewarmPageJob(() => refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true, deriveCurrency: false, diskOnly: true }), epoch)
-          if (result && result.entry) {
-            ok++
-          } else {
-            fail++
-            failedReasons.set(key, result ? `upstream-status=${result.status || 0} cacheable=${Boolean(result.cacheable)}` : 'epoch-changed-or-null')
-          }
-        } catch (err) {
-          fail++
-          failedReasons.set(key, (err && err.message) || 'error')
-        }
-        done++
-        if (ok >= nextProgressAt) {
-          nextProgressAt = ok + 500
-          const rate = (ok / Math.max(1, Date.now() - startedAt) * 1000).toFixed(2)
-          console.log(`${new Date().toISOString()} prewarm longtail disk progress ${ok} ok cursor=${cursor}/${tasks.length} fail=${fail} skipped=${skipped} ${rate}/s ${Date.now() - startedAt}ms`)
-        }
-      }
-    }
-    await Promise.all(Array.from({ length: Math.min(workerCount, tasks.length) }, () => worker()))
-    if (epoch !== prewarmEpoch) return
-    console.log(`${new Date().toISOString()} prewarm longtail disk done ${routes.length} routes disk ${ok}/${tasks.length - skipped} ok fail=${fail} skipped=${skipped} ${Date.now() - startedAt}ms`)
-    if (fail) {
-      console.log(`${new Date().toISOString()} prewarm longtail disk failed sample ${[...failedReasons.entries()].slice(0, 8).map(([key, reason]) => `${key} => ${reason}`).join(' | ')}`)
-    }
-  })().catch((err) => {
-    console.log(`${new Date().toISOString()} prewarm longtail disk error ${(err && err.message) || err}`)
-  }).finally(() => {
-    if (longTailDiskPrewarmPromise === p) longTailDiskPrewarmPromise = null
-  })
-  longTailDiskPrewarmPromise = p
-  return p
-}
-// 登录后核心工作页与高频应用页的匿名外壳预热：这些页面不在公开页缓存名单，首次访问（以及边缘重启/蓝绿切流后的首位访客）
-// 必须回源 Next SSR，本机实测单页 0.3~1.8 秒；它们的 SSR 结果只依赖 URL/匿名偏好，和公开页一样可共享。
-// 名单覆盖清单内全部顶层静态页与高频二级应用页；每 4 分钟并发预热默认中文桶，核心页另补其余 10 个语言/币种桶，
-// 避免只有 9 个核心页常驻、其余页面 6 分钟后集体过期重新吃秒级冷回源。
-const APP_SHELL_CORE_ROUTES = [
+
+// 登录后核心工作页的匿名外壳预热：这些页面不在公开页缓存名单，首次访问（以及边缘重启/蓝绿切流后的首位访客）
+// 必须回源 Next SSR，本机实测单页 0.3~1.5 秒；它们的 SSR 结果只依赖 URL/匿名偏好，和公开页一样可共享。
+// 启动及每 4 分钟用 7 个常见语言/币种桶低优先级串行预热 9 个高频工作页，用户首访直接拿已压缩的缓存壳。
+const APP_SHELL_PREWARM_ROUTES = [
   '/dashboard',
   '/assets',
   '/workspace',
@@ -6316,172 +4698,12 @@ const APP_SHELL_CORE_ROUTES = [
   '/knowledge-base',
   '/workflows',
   '/agent-workbench',
-  // 登录前后都常被直接打开的高频应用页，也补齐多语言/币种桶。
-  '/models/pricing',
-  '/search',
-  '/image-gen',
-  '/stock',
-  '/schedule',
-  '/app-square',
-  '/agent-timeline',
+  '/agent-canvas',
 ]
-const APP_SHELL_PREWARM_ROUTES = Array.from(new Set([
-  ...APP_SHELL_CORE_ROUTES,
-  // SSO 登录入口首次回源实测 70~375ms，且登录页不读取登录态，预热匿名壳不会影响会话。
-  '/sso/login', '/sso/register', '/sso/mobile-auth', '/sso/auth', '/sso/dingtalk', '/sso/wecom', '/sso/redirect',
-  // 模型定价页在 PREWARM_TOP_ROUTES 里但不属于公开页缓存，切流后首访实测冷 SSR 176ms；改由应用壳预热铺底。
-  '/models/pricing',
-  // 全量清单补齐并前置：以下 18 页此前漏在名单外，边缘重启/切流后首位访客冷回源实测 300~535ms。
-  '/assets/recharge/fail', '/assets/recharge/success',
-  '/community/asks/edit', '/community/circles/post', '/community/plaza/new',
-  '/developer/relay/benefits', '/developer/relay/keys', '/developer/relay/usage',
-  '/docs/manual/developer-access', '/edu/parent/bind', '/learn/payment/confirm',
-  '/member/exam/record', '/member/exam/sign-up',
-  '/news/ai-world/create', '/news/ai-world/favorites', '/news/articles/edit',
-  '/skills/market/earnings', '/skills/market/purchases',
-  // 资讯子视图重写别名（Next 内部重写到 /news/ai-news?desk=…）：不在页面清单里但都是真实导航链接，同样前置预热。
-  '/news/free-tokens', '/news/weekly', '/news/monthly',
-  '/news/subscriptions', '/news/sources', '/news/reset', '/news/agent',
-  '/a2a', '/about', '/account-pool', '/activities', '/agent-plan', '/agent-runtime',
-  '/agent-timeline', '/agents', '/ai-career', '/ai-generation', '/ai-skills', '/all', '/app-permissions',
-  '/app-square', '/artifacts', '/automations', '/available-channels', '/business-card', '/business-license',
-  '/capability-market', '/carte', '/channel-status', '/chat', '/checkin', '/cloud-run', '/comments',
-  '/community', '/company', '/compare', '/computer-use', '/connectors', '/contact', '/context', '/deep-research',
-  '/design', '/developer', '/developers', '/distribution', '/docs', '/drama', '/earnings', '/enterprise',
-  '/exam', '/faq', '/favorites', '/feature-center', '/feedback', '/figma-import', '/finance-accounting',
-  '/finance-ai', '/following', '/forge', '/free-ai', '/fund-data', '/groups', '/help', '/hooks', '/image-gen',
-  '/invitations', '/knowledge-cards', '/knowledge-graph', '/knowledge-rag', '/learn', '/lecturers', '/letters',
-  '/live', '/master', '/mcp-projects', '/mcp-store', '/media-tasks', '/memory', '/mobile-dashboard',
-  '/models', '/news', '/newsletter', '/notifications', '/onboarding', '/openclaw', '/orchestration', '/orders',
-  '/personas', '/plan', '/playground', '/plugins', '/pricing', '/products', '/purchase', '/ranking',
-  '/rea-capabilities', '/recruitment', '/refund', '/registry', '/remote', '/remote-terminal', '/repo-wiki',
-  '/resources', '/rules', '/sag2', '/schedule', '/search', '/services', '/spec', '/sponsor', '/stock', '/student',
-  '/subagents', '/subscriptions', '/super-agent', '/support', '/tags', '/team-knowledge', '/team-memory', '/teams',
-  '/tools', '/traders', '/use-cases', '/vip', '/voices', '/web-tools', '/workspace',
-  // 高频二级应用页与内容入口：同样先铺默认匿名外壳，避免从菜单/卡片点进去冷等 SSR。
-  '/agent-plan/progress', '/agents/my', '/ai-generation/video-tasks', '/assets/bank-cards',
-  '/admin/unauthorized', '/business-card/edit', '/business-card/favorites', '/certificate/download', '/certificate/verify',
-  '/feature-center/agents', '/feature-center/apis', '/feature-center/documents', '/feature-center/sdks',
-  '/oauth/authorize', '/oauth/my-authorized', '/oauth/platform',
-  '/user/profile', '/user/qr-code', '/user/realname', '/user/sign-up',
-  '/chat/favorites', '/chat/history', '/chat/settings', '/chat/templates', '/chat/workbench', '/commission/plan',
-  '/context/compression', '/context/mentions', '/context/visualization',
-  '/developer/billing', '/developer/capabilities', '/developer/conversations', '/developer/enterprise',
-  '/developer/error-codes', '/developer/ide', '/developer/limits', '/developer/logs', '/developer/notifications',
-  '/developer/relay', '/developer/sandbox', '/developer/settings', '/developer/team', '/developer/versions',
-  '/developer/webhooks', '/distribution/commission', '/distribution/company', '/distribution/orders',
-  '/distribution/referrer', '/distribution/team',
-  '/edu/attendance', '/edu/parent', '/edu/progress', '/edu/qa', '/edu/schedule', '/edu/shop',
-  '/edu-ai/aigc-tools', '/edu-ai/certification', '/edu-ai/courses', '/edu-ai/map', '/edu-ai/marking',
-  '/edu-ai/outbound', '/edu-ai/policy', '/edu-ai/tbox', '/edu-ai/video-compose', '/edu-ai/voice',
-  '/enterprise/inquiry', '/exam/wrong-questions', '/hr/my-attendance', '/hr/my-expense', '/hr/my-leave',
-  '/hr/my-payroll', '/hr/my-perf', '/hr/my-training',
-  '/image-gen/favorites', '/image-gen/gallery', '/image-gen/history', '/image-gen/templates',
-  '/knowledge-base/edit', '/knowledge-base/search', '/knowledge-rag/manage', '/learn/buyconfirm',
-  '/learn/review', '/learn/topic', '/legal/service-specific-terms', '/legal/supported-regions', '/legal/terms',
-  '/legal/usage-policy', '/live/host', '/master/approvals', '/member/addresses', '/member/coupons',
-  '/member/history', '/memory/new',
-  '/models/channels', '/models/contact', '/models/eval', '/models/openclaw', '/models/prompts',
-  '/models/trajectory', '/models/usage',
-  '/news/blog', '/news/daily', '/news/hot', '/news/leaderboard', '/news/stories', '/news/topics',
-  '/plan/new', '/publish/account-pool', '/publish/accounts', '/publish/ai-draft', '/publish/analytics',
-  '/publish/calendar', '/publish/history', '/publish/monitor', '/publish/new', '/publish/workspace',
-  '/resources/affiliates', '/resources/edit', '/search/history', '/self-media/koubo', '/self-media/wechat',
-  '/settings/account-deletion', '/settings/agent-security', '/settings/api-keys', '/settings/authorizations',
-  '/settings/billing', '/settings/connected-accounts', '/settings/data-export', '/settings/data-rights',
-  '/settings/devices', '/settings/gateway', '/settings/icp-record', '/settings/import', '/settings/llm',
-  '/settings/login-security', '/settings/model-record', '/settings/notifications', '/settings/preferences',
-  '/settings/privacy', '/settings/security-log', '/settings/tenant-apps',
-  '/spec/generate', '/spec/templates', '/student/certificates', '/student/my-articles', '/student/my-asks',
-  '/student/my-circles', '/student/my-lessons', '/student/my-resources', '/student/notes',
-  '/student/offline-records', '/student/papers', '/subagents/detail', '/subagents/dispatch',
-  '/subagents/topology', '/workspace/permissions',
-]))
 const APP_SHELL_PREWARM_INTERVAL_MS = Number(process.env.IHUI_LOCAL_EDGE_APP_SHELL_PREWARM_MS || 240000)
-// 应用壳预热的语言/币种桶：备色暂存与重启预热共用同一张表，避免两处桶口径漂移导致首访 MISS。
-const APP_SHELL_PREWARM_BUCKETS = [
-  { cookie: '', lang: 'zh-CN,zh;q=0.9' }, // 中文默认（auto→CNY）
-  { cookie: '', lang: 'en-US,en;q=0.9' }, // 无 locale Cookie 但浏览器英文头（壳仍中文、默认 USD）
-  { cookie: 'ihui-display-currency=CNY', lang: 'zh-CN,zh;q=0.9' }, // 中文显式选过 CNY
-  { cookie: 'ihui-display-currency=USD', lang: 'zh-CN,zh;q=0.9' }, // 中文显式选过 USD
-  { cookie: 'locale=en', lang: 'en-US,en;q=0.9' }, // 英文界面 + 英文浏览器头
-  { cookie: 'locale=en', lang: 'zh-CN,zh;q=0.9' }, // 英文界面 + 中文浏览器头
-  { cookie: 'locale=en; ihui-display-currency=USD', lang: 'en-US,en;q=0.9' }, // 英文显式 USD
-  { cookie: 'locale=en; ihui-display-currency=CNY', lang: 'en-US,en;q=0.9' }, // 英文显式 CNY
-  { cookie: 'locale=ja', lang: 'ja-JP,ja;q=0.9' }, // 日文界面
-  { cookie: 'locale=ko', lang: 'ko-KR,ko;q=0.9' }, // 韩文界面
-  { cookie: 'locale=zh-TW', lang: 'zh-TW,zh;q=0.9' }, // 繁体中文界面
-]
 let appShellPrewarmPromise = null
 let appShellPrewarmSignature = ''
 let lastAppShellPrewarmAt = 0
-let appShellCorePrimePromise = null
-let appShellCorePrimeSignature = ''
-function requestInternalAppShellPrewarm(route, bucket) {
-  return new Promise((resolve) => {
-    const headers = {
-      host: HOST,
-      accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-      'accept-language': bucket.lang,
-      'accept-encoding': 'br',
-      'user-agent': 'ihui-edge-prewarm/1',
-      'x-ihui-edge-prewarm': '1',
-    }
-    if (bucket.cookie) headers.cookie = bucket.cookie
-    const req = http.request(
-      { host: '127.0.0.1', port: INTERNAL_HTTP_PORT, method: 'GET', path: route, headers, timeout: 20000 },
-      (res) => { res.resume(); res.on('end', resolve); res.on('error', resolve) },
-    )
-    req.on('timeout', () => req.destroy())
-    req.on('error', resolve)
-    req.end()
-  })
-}
-function dynamicShellFreshEnough(route, bucket, now = Date.now()) {
-  const buildKey = activeWebBuildSignature
-    ? (webBuildRevision(activeWebBuildSignature) || activeWebBuildSignature)
-    : String(jsBundleManifest?.builtAt || jsBundleManifest?.head || '')
-  if (!buildKey) return false
-  const key = `${buildKey}\n${dynamicStagedDescriptor(HOST, route, bucket.lang, bucket.cookie || '')}`
-  const entry = dynamicHtmlCache.get(key)
-  if (!entry || !Number.isFinite(entry.expiresAt)) return false
-  return entry.expiresAt > now + Math.max(1000, Math.floor(DYNAMIC_HTML_CACHE_TTL_MS * 0.25))
-}
-// 边缘重启后应用壳全量预热排在公开页长队列后面（约 60 秒）；先把登录后最常去的核心工作页铺进缓存，
-// 避免重启后第一分钟内访客打开 /dashboard 等页面还要现场 SSR。
-function prewarmAppShellCoreFirst() {
-  if (!(DYNAMIC_HTML_CACHE_TTL_MS > 0) || !(INTERNAL_HTTP_PORT > 0)) return Promise.resolve()
-  if (appShellCorePrimePromise) return appShellCorePrimePromise
-  if (appShellCorePrimeSignature === activeWebBuildSignature) return Promise.resolve()
-  appShellCorePrimeSignature = activeWebBuildSignature
-  const routes = APP_SHELL_CORE_ROUTES.filter((route) => {
-    if (route === '/' || route === '/login' || route === '/chat') return false
-    if (publicPageRouteForUrl(route) || publicDynamicCachePath(route)) return false
-    if (jsBundleManifest && !resolveBundleRouteKey(route)) return false
-    return true
-  })
-  const bucket = { cookie: '', lang: 'zh-CN,zh;q=0.9' }
-  const startedAt = Date.now()
-  const epoch = prewarmEpoch
-  let cursor = 0
-  const worker = async () => {
-    while (cursor < routes.length && epoch === prewarmEpoch) {
-      const route = routes[cursor++]
-      if (dynamicShellFreshEnough(route, bucket)) continue
-      await runPrewarmPageJob(() => requestInternalAppShellPrewarm(route, bucket), epoch).catch(() => {})
-      if (epoch !== prewarmEpoch) break
-    }
-  }
-  const p = Promise.all(Array.from({ length: 4 }, worker)).then(() => {
-    if (epoch === prewarmEpoch) {
-      console.log(`${new Date().toISOString()} prewarm app shell core done ${routes.length} routes ${Date.now() - startedAt}ms`)
-    }
-  }).catch(() => {}).finally(() => {
-    if (appShellCorePrimePromise === p) appShellCorePrimePromise = null
-  })
-  appShellCorePrimePromise = p
-  return p
-}
 function prewarmAppShells() {
   if (!(DYNAMIC_HTML_CACHE_TTL_MS > 0)) return Promise.resolve()
   if (appShellPrewarmPromise) return appShellPrewarmPromise
@@ -6493,67 +4715,49 @@ function prewarmAppShells() {
   ) return Promise.resolve()
   appShellPrewarmSignature = activeWebBuildSignature
   lastAppShellPrewarmAt = now
-  const buckets = APP_SHELL_PREWARM_BUCKETS
-  const coreSet = new Set(APP_SHELL_CORE_ROUTES)
-  const routes = APP_SHELL_PREWARM_ROUTES.filter((route) => {
-    if (route === '/' || route === '/login' || route === '/chat') return false
-    if (publicPageRouteForUrl(route) || publicDynamicCachePath(route)) return false
-    if (jsBundleManifest && !resolveBundleRouteKey(route)) return false
-    return true
-  })
-  const queue = []
-  // 第一优先：所有页面先铺默认中文桶，保证任何顶层/二级应用页首访立刻有壳。
-  for (const route of routes) queue.push({ route, bucket: buckets[0] })
-  // 第二优先：核心工作页补齐其余语言/币种桶，覆盖登录后常见偏好。
-  for (const route of routes) {
-    if (!coreSet.has(route)) continue
-    for (let i = 1; i < buckets.length; i++) queue.push({ route, bucket: buckets[i] })
-  }
-  // 全部路由补齐其余语言/币种桶，避免并发外语访客落到未预热的二级应用页时集体冷回源到秒级。
-  for (const route of routes) {
-    if (coreSet.has(route)) continue
-    for (let i = 1; i < buckets.length; i++) queue.push({ route, bucket: buckets[i] })
-  }
-  // 应用外壳缓存上限8000条，全量 241 路由 × 11 语言/币种桶约2651条都在容量内；
-  // 旧代码误按公开动态页上限800裁剪成720条队列，后1900多条外壳永远轮不到定时刷新，
-  // 1小时后新鲜期一过先变 STALE，再半小时陈旧窗口结束后真实访客就吃秒级冷回源。
-  const appShellWarmQueueMax = Math.max(1, DYNAMIC_HTML_CACHE_MAX_ENTRIES - 80)
-  if (queue.length > appShellWarmQueueMax) queue.length = appShellWarmQueueMax
-  const startedAt = Date.now()
-  const epoch = prewarmEpoch
-  let cursor = 0
-  let skipped = 0
-  const worker = async () => {
-    while (cursor < queue.length && epoch === prewarmEpoch) {
-      // 部署等待备色全量预热期间让路：活跃色公开页已铺满，登录后应用壳预热暂停，
-      // 把边缘 CPU 和上游单核留给备色，避免切流前长时间把活跃请求拖出秒级尾延迟。
-      if (inactiveTargetWarmPromise) {
-        await new Promise((r) => setTimeout(r, 200))
-        continue
-      }
-      const item = queue[cursor++]
-      if (dynamicShellFreshEnough(item.route, item.bucket)) { skipped += 1; continue }
-      await runPrewarmPageJob(() => requestInternalAppShellPrewarm(item.route, item.bucket), epoch)
-      if (epoch !== prewarmEpoch) break
-    }
-  }
+  const buckets = [
+    { cookie: '', lang: 'zh-CN,zh;q=0.9' }, // 中文默认（auto→CNY）
+    { cookie: '', lang: 'en-US,en;q=0.9' }, // 无 locale Cookie 但浏览器英文头（壳仍中文、默认 USD）
+    { cookie: 'ihui-display-currency=CNY', lang: 'zh-CN,zh;q=0.9' }, // 中文显式选过 CNY
+    { cookie: 'ihui-display-currency=USD', lang: 'zh-CN,zh;q=0.9' }, // 中文显式选过 USD
+    { cookie: 'locale=en', lang: 'en-US,en;q=0.9' }, // 英文界面 + 英文浏览器头
+    { cookie: 'locale=en', lang: 'zh-CN,zh;q=0.9' }, // 英文界面 + 中文浏览器头
+    { cookie: 'locale=en; ihui-display-currency=USD', lang: 'en-US,en;q=0.9' }, // 英文显式 USD
+  ]
   const p = (async () => {
-    await Promise.all(Array.from({ length: 4 }, worker))
-    if (epoch !== prewarmEpoch) {
-      console.log(`${new Date().toISOString()} prewarm app shells superseded epoch ${epoch}->${prewarmEpoch} after ${cursor}/${queue.length} requests`)
-      return
+    for (const route of APP_SHELL_PREWARM_ROUTES) {
+      for (const bucket of buckets) {
+        await new Promise((resolve) => {
+          const headers = {
+            host: HOST,
+            accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+            'accept-language': bucket.lang,
+            'accept-encoding': 'br',
+            'user-agent': 'ihui-edge-prewarm/1',
+            'x-ihui-edge-prewarm': '1',
+          }
+          if (bucket.cookie) headers.cookie = bucket.cookie
+          const req = http.request(
+            { host: '127.0.0.1', port: INTERNAL_HTTP_PORT, method: 'GET', path: route, headers, timeout: 20000 },
+            (res) => { res.resume(); res.on('end', resolve); res.on('error', resolve) },
+          )
+          req.on('timeout', () => req.destroy())
+          req.on('error', resolve)
+          req.end()
+        })
+      }
     }
-    console.log(`${new Date().toISOString()} prewarm app shells done ${queue.length - skipped}/${queue.length} requests (${skipped} fresh skipped) ${routes.length} routes ${Date.now() - startedAt}ms`)
   })().catch(() => {}).finally(() => {
     if (appShellPrewarmPromise === p) appShellPrewarmPromise = null
   })
   appShellPrewarmPromise = p
   return p
 }
+
 // 切页补词接口 `/i18n-messages?locale=&path=` 与缺键补丁 `?ns=` 的内容只随语言/路由/命名空间变化，
 // 与登录态无关；在边缘缓存成 br/gzip 变体后，公开页之间切页、弹窗缺词自愈都不再每次回源 Next。
 const I18N_CACHE_TTL_MS = 600000
-const I18N_CACHE_STALE_MS = 86400000
+const I18N_CACHE_STALE_MS = 1800000
 const I18N_CACHE_MAX_ENTRIES = 360
 const i18nCache = new Map()
 const i18nInflight = new Map()
@@ -6722,7 +4926,6 @@ function prewarmI18n() {
     const worker = async () => {
       while (cursor < keys.length) {
         const key = keys[cursor++]
-        await waitForVisitorIdleWindow()
         try {
           const existing = i18nCache.get(key)
           if (existing && existing.expiresAt > Date.now() + 60000) continue
@@ -7261,7 +5464,6 @@ function prewarmStatic() {
       }
       if (!family || seenFamilies.has(family)) continue
       seenFamilies.add(family)
-      await waitForVisitorIdleWindow()
       if (!Array.isArray(entry.staticUrls)) {
         const html = entry.raw.toString('utf8')
         entry.staticUrls = [...html.matchAll(/(?:src|href)="(\/[^"]+)"/g)]
@@ -7279,7 +5481,6 @@ function prewarmStatic() {
       while (cursor < urlList.length) {
         const url = urlList[cursor++]
         try {
-          await waitForVisitorIdleWindow()
           if (staticCache.has(url)) continue
           const result = await loadStaticEntry(url, headers, STATIC_BROTLI_QUALITY)
           if (!result.cacheable) continue
@@ -7318,12 +5519,12 @@ let apiCacheBytes = 0
 // R28：根路径公共 JSON 资产（非 /api 前缀）同样纳入微缓存。上游已声明 public + s-maxage + stale-while-revalidate，
 // 但只有兜到这层才不会被 Next 重建后的冷缓存拖到 1-3 秒，且顺带拿到 Brotli 预压缩。
 const API_CACHE_EXTRA_JSON_RE = /^\/(?:github-stars|downloads)\.json(?:\?|$)/
-const FLIGHT_CACHE_MAX_ENTRIES = 6000
+const FLIGHT_CACHE_MAX_ENTRIES = 384
 // HTML 缓存最长 stale 窗口 30 分钟：比它更老的 flight 包不会再被任何缓存 HTML 引用，才允许淘汰。
 const FLIGHT_CACHE_PROTECT_MS = 45 * 60 * 1000
 // R45：登录后动态应用页 flight 不进共享缓存，浏览器侧 private immutable 已承担重复访问；
 // 边缘最多留 32 份、10 分钟内优先保护，防止大量动态路由把常驻内存撑大。
-const FLIGHT_LIVE_CACHE_MAX_ENTRIES = 6000
+const FLIGHT_LIVE_CACHE_MAX_ENTRIES = 128
 const FLIGHT_LIVE_CACHE_PROTECT_MS = 10 * 60 * 1000
 
 // R57：只有这些「上游会声明 public 缓存」的公开内容 API 才进公共微缓存通道；
@@ -7335,12 +5536,6 @@ const PUBLIC_API_CACHE_PREFIXES = [
   '/api/ai-world',
   '/api/home/overview',
   '/api/exchange-rates',
-  '/api/public/status',
-  // 首屏/列表页立即拉的公开只读接口：实测 58~88ms 且漏发 cache-control，逐接口走下方默认 60s 微缓存。
-  '/api/ai-pricing',
-  '/api/llm/models',
-  '/api/home/highlights',
-  '/api/feature-center',
 ]
 // 源站 withPublicEdgeCache 因公共 CDN 缓存键不含 Origin 而统一发 private max-age=60（F-289）。
 // 本机边缘的缓存键已拼入 Origin 隔离 CORS 回显，因此这里只对已逐条确认「匿名只读、handler 不消费身份」
@@ -7355,40 +5550,6 @@ const PUBLIC_ANONYMOUS_PRIVATE_CACHE_PATHS = new Set([
   '/api/model-leaderboard',
   '/api/model-leaderboard/insights',
   '/api/configs',
-  // 状态页首屏并发拉三个公开只读接口，实测各 46~107ms；模型/事件接口发 private 档，允许按 Origin 匿名缓存 60s。
-  '/api/public/status/overview',
-  '/api/public/status/models',
-  '/api/public/status/incidents',
-  // 模型页兜底拉取推荐资讯：公开只读、不消费身份，实测每次 220ms 左右且源站发 private 60s。
-  '/api/news/articles/recommended',
-])
-// 极少数公开只读接口（状态页总览）漏发 cache-control：只对逐条确认过的精确路径补 60s 微缓存，
-// 仍保留 200/JSON/无 Set-Cookie/Vary 不含 Cookie 等全部守卫。
-const PUBLIC_ANONYMOUS_DEFAULT_API_TTL_MS = new Map([
-  ['/api/public/status/overview', 60000],
-  // AI 世界/资讯/模型目录/定价/首页动态/功能中心：handler 均为 _request 匿名只读，补齐 60s 微缓存。
-  ['/api/ai-world', 60000],
-  ['/api/ai-world/news', 60000],
-  ['/api/ai-world/news/brief', 60000],
-  ['/api/ai-world/news/facets', 60000],
-  ['/api/ai-world/apps', 60000],
-  // AI 世界榜单/论文/工具/项目/趋势/同步状态：匿名只读，冷查库实测 0.36~1.31 秒，全部 60s 微缓存。
-  ['/api/ai-world/rankings', 60000],
-  ['/api/ai-world/rankings/leaderboards', 60000],
-  ['/api/ai-world/trending', 60000],
-  ['/api/ai-world/papers', 60000],
-  ['/api/ai-world/projects', 60000],
-  ['/api/ai-world/tools', 60000],
-  ['/api/ai-world/sync/logs', 60000],
-  ['/api/ai-world/authoritative-leaderboard/boards', 60000],
-  ['/api/ai-world/authoritative-leaderboard/status', 60000],
-  ['/api/ai-pricing', 60000],
-  ['/api/llm/models', 60000],
-  ['/api/home/highlights', 60000],
-  ['/api/feature-center/stats', 60000],
-  ['/api/feature-center/documents', 60000],
-  ['/api/feature-center/agents', 60000],
-  ['/api/feature-center/apis', 60000],
 ])
 function isPublicApiCachePath(pathname) {
   if (PUBLIC_ANONYMOUS_PRIVATE_CACHE_PATHS.has(pathname)) return true
@@ -7494,14 +5655,10 @@ function requestApiEntry(key, req) {
           const resHeaders = responseHeaders(up)
           const raw = overflow ? null : Buffer.concat(chunks)
           const pathname = url.split('?')[0]
-          let ttlInfo = apiCacheTtlOf(
+          const ttlInfo = apiCacheTtlOf(
             up.headers['cache-control'],
             PUBLIC_ANONYMOUS_PRIVATE_CACHE_PATHS.has(pathname),
           )
-          if (!ttlInfo && !/\bno-store\b/i.test(String(up.headers['cache-control'] || ''))) {
-            const defaultTtlMs = PUBLIC_ANONYMOUS_DEFAULT_API_TTL_MS.get(pathname)
-            if (defaultTtlMs) ttlInfo = { ttl: defaultTtlMs, stale: defaultTtlMs }
-          }
           const cacheable = Boolean(
             raw && up.statusCode === 200 && !up.headers['set-cookie'] &&
             !up.headers['content-encoding'] &&
@@ -7578,9 +5735,7 @@ function apiVariant(entry, enc) {
     let headers = { ...entry.headers }
     let body = entry.raw
     if (enc !== 'identity') {
-      // 公共 JSON 接口 br 质量从 11/9 降到 5：q11 压 100KB 新闻 JSON 会让后台预热持续占满线程池十几秒，
-// 拖慢同时到达的真实页面/接口请求；q5 压缩耗时降到毫秒级，体积只略增。
-  const quality = enc === 'br' ? 5 : 6
+      const quality = enc === 'br' ? (entry.raw.length <= 512 * 1024 ? 11 : 9) : 6
       body = await compressBuffer(entry.raw, enc, quality)
       headers = compressionHeaders(headers, enc)
     }
@@ -7683,80 +5838,8 @@ const PUBLIC_API_PREWARM_URLS = [
   '/api/configs',
   // 900KB 级权威模型榜:TTL 60s,首个访客冷压缩会堵主线程;后台刷新并预生成 br/gzip。
   '/api/ai-world/authoritative-leaderboard',
-  // 公开状态页首屏三个并发行接口：冷回源 46~107ms，后台预热成 1ms 命中。
-  '/api/public/status/overview',
-  '/api/public/status/models',
-  '/api/public/status/incidents',
-  // 资讯详情右侧热榜实际请求 ?limit=5，无参 URL 预热覆盖不到；未预热首访实测 599ms。
-  '/api/news/hot?limit=5',
-  '/api/news/hot?limit=10',
-  '/api/news/articles/recommended',
-  // AI 世界/模型/定价/首页动态/功能中心首屏接口，冷回源 28~142ms，预热后 1ms。
-  '/api/ai-world',
-  '/api/ai-world/apps?limit=8',
-  '/api/ai-world/news/brief',
-  '/api/ai-world/news/facets',
-  '/api/ai-world/news?limit=18&offset=0&order=latest',
-  // AI 世界列表页默认「工具」页签首屏实际按 limit=15/offset=0/order=trending 查询，其余页签同形；无参 URL 覆盖不到。
-  '/api/ai-world/tools?limit=15&offset=0&order=trending',
-  '/api/ai-world/apps?limit=15&offset=0&order=latest',
-  '/api/ai-world/news?limit=15&offset=0&order=latest',
-  '/api/ai-world/news?limit=8',
-  '/api/ai-world/papers?limit=15&offset=0&order=latest',
-  '/api/ai-world/projects?limit=15&offset=0&order=latest',
-  '/api/ai-world/rankings',
-  '/api/ai-world/rankings/leaderboards',
-  '/api/ai-world/trending',
-  '/api/ai-world/papers',
-  '/api/ai-world/projects',
-  '/api/ai-world/tools',
-  '/api/ai-world/sync/logs',
-  '/api/ai-world/authoritative-leaderboard/boards',
-  '/api/ai-world/authoritative-leaderboard/status',
-  '/api/ai-pricing?page=1&pageSize=200',
-  '/api/llm/models',
-  '/api/home/highlights',
-  '/api/feature-center/stats',
-  '/api/feature-center/documents',
 ]
-// 上游明确 no-store 的公开只读接口不能替它缓存，但冷连接/查询计划首次要 1.3 秒；
-// 后台定时轻量访问只用来保活数据库连接和查询缓存，响应仍然每次实时回源、绝不落边缘缓存。
-const PUBLIC_WARM_ONLY_PATHS = [
-  '/api/relay/channels/public',
-  '/api/free-tokens/offers',
-  '/api/ai-world/categories',
-  '/api/ai-world/newss',
-]
-let lastPublicWarmOnlyAt = 0
-let publicWarmOnlyInflight = false
-function warmUncachedPublicApis() {
-  const now = Date.now()
-  if (publicWarmOnlyInflight || now - lastPublicWarmOnlyAt < 10000) return
-  lastPublicWarmOnlyAt = now
-  publicWarmOnlyInflight = true
-  const headers = {
-    host: HOST,
-    accept: 'application/json',
-    'accept-encoding': 'identity',
-    'accept-language': 'zh-CN,zh;q=0.9',
-    'user-agent': 'ihui-edge-warm-only/1',
-    'x-forwarded-host': HOST,
-    'x-forwarded-proto': 'https',
-    'x-real-ip': '127.0.0.1',
-    'x-forwarded-for': '127.0.0.1',
-  }
-  Promise.all(PUBLIC_WARM_ONLY_PATHS.map((url) => new Promise((resolve) => {
-    const req = http.request(
-      { host: UPSTREAM_HOST, port: upstreamPortFor(url), method: 'GET', path: url, headers, timeout: 8000 },
-      (res) => { res.resume(); res.on('end', resolve); res.on('error', resolve) },
-    )
-    req.on('timeout', () => { req.destroy(); resolve() })
-    req.on('error', resolve)
-    req.end()
-  }))).finally(() => { publicWarmOnlyInflight = false })
-}
 function prewarmPublicApis() {
-  warmUncachedPublicApis()
   if (!(LOGIN_CACHE_TTL_MS > 0)) return Promise.resolve()
   if (apiPrewarmPromise) return apiPrewarmPromise
   const now = Date.now()
@@ -7782,8 +5865,6 @@ function prewarmPublicApis() {
 let warmAllPromise = null
 let heavyWarmPromise = null
 let lastHeavyWarmKickAt = 0
-// 本次活跃构建的完整快照已恢复（重启场景）：热缓存已就绪，不再自动跑重型后台重扫/重压，避免重启冷窗口把首访拖到秒级。
-let restoredPreparedForActiveBuild = false
 const HEAVY_WARM_MIN_INTERVAL_MS = 15000
 // 404 冷启动预热：Next 新进程首次渲染未知路径 404 需按需装载并编译整页模块（生产实测冷态约 2~3 秒，
 // 连续两次后降到约 50ms）；每次活跃构建切换后由边缘在后台提前打两发未知路径，用户永远不撞上冷 404。
@@ -7813,10 +5894,6 @@ function prewarmNotFoundRoute() {
     req.end()
   })
   notFoundPrewarmPromise = (async () => {
-    const idleDeadline = Date.now() + 12000
-    while (Date.now() < prewarmQuietUntil || (Date.now() - lastUserRequestAt < 600 && Date.now() < idleDeadline)) {
-      await new Promise((r) => setTimeout(r, 100))
-    }
     for (const path of paths) await one(path)
     if (activeWebBuildSignature === signature) {
       notFoundPrewarmSignature = signature
@@ -7829,1694 +5906,25 @@ function prewarmNotFoundRoute() {
 }
 function startHeavyWarmIfIdle() {
   if (heavyWarmPromise) return heavyWarmPromise
-  // 快照恢复后仍要做增量补齐：现网快照只覆盖基础桶，旧逻辑整段跳过重型预热会让显式币种/缺桶首访持续冷回源。
-  // 预热队列只挑缺失/陈旧项并通过访客空闲闸让路，不会重扫已有新鲜缓存。
   const now = Date.now()
   if (now - lastHeavyWarmKickAt < HEAVY_WARM_MIN_INTERVAL_MS) return null
   lastHeavyWarmKickAt = now
   const p = (async () => {
     // 公开页/词库预热与静态资源预热可能持续数十秒，单独在背景跑；
     // 不占用每 30s 的首页/登录页刷新节拍，避免首页 60s TTL 过期后在两轮长预热之间反复落 STALE。
-    // 全站公开页/应用外壳/词库/静态预热只由对外公网边缘实例（带内网预热端口的 8443 实例）承担；
-    // 本机备用边缘实例不再把同一批 SSR 重复打一遍，冷启动直接省掉一半上游竞争。
-    if (INTERNAL_HTTP_PORT > 0) {
-      // 边缘重启后先铺登录后应用外壳（含核心工作页+全量243条，单页更重、用户最常先点），
-      // 再铺公开页长尾（241条已随部署预水合落盘）；真实访客空闲闸生效时都让路给访客。
-      prewarmDesktopLegRedirectPaths(DESKTOP_LEG_PREWARM_PATHS).catch(() => {})
-      const apis = prewarmPublicApis().catch(() => {})
-      // 先补齐所有公开页（访客首屏与长尾页面）、随内容变化的热门详情页与内容模板种子；
-      // 应用外壳（含全量语言/币种桶）与公开页并行补齐，不再排在几千条公开页队列之后，
-      // 否则快照缺桶时登录后工作页会在重启/切流后持续几十秒冷回源。
-      const appShellPrewarmP = (async () => {
-        await prewarmAppShellCoreFirst()
-        await prewarmAppShells()
-      })().catch(() => {})
-      await Promise.all([
-        prewarmPublicPages().catch(() => {}),
-        prewarmHotDynamicPages({ force: true }).catch(() => {}),
-        primeContentTemplateSeeds().catch(() => {}),
-        appShellPrewarmP,
-      ])
-      prewarmDesktopLegRedirectsFromCache().catch(() => {})
-      startupCorePrewarmDone = true
-      prewarmLongTailPublicPages({ force: true }).catch(() => {})
-      // 多语言消息与静态资源改按需回源入缓存：此前重启后全量扫描数百页 HTML 再批量高质压缩，
-      // 实测占用主线程/线程池数十秒，把真实首访拖到 2~7 秒；HTML 快照已覆盖热页，不再周期性全量重扫。
-      await apis
-    }
+    // 顺序很关键：必须先把公开页铺满，再跑 i18n/静态，最后才跑 9 页 × 7 桶串行 SSR 的工作台壳预热。
+    // 之前四路并发时，工作台壳 63 发串行 SSR 会占满 Next，公开页预热被挤到 1 分钟后仍未轮到，首访继续秒级。
+    const apis = prewarmPublicApis()
+    await prewarmPublicPages().catch(() => {})
+    await Promise.all([prewarmI18n(), prewarmStatic()]).catch(() => {})
+    await prewarmStatic().catch(() => {})
+    await prewarmAppShells().catch(() => {})
+    await apis.catch(() => {})
   })().catch(() => {}).finally(() => {
     if (heavyWarmPromise === p) heavyWarmPromise = null
   })
   heavyWarmPromise = p
   return p
-}
-// 切流前把即将上线的目标色（蓝绿另一槽）按核心优先顺序直接打一遍上游 Next：
-// 部署在切流前 10 秒左右已经起好目标色实例，但新进程路由模块还是冷的；提前把页面模块编译/渲染暖好，
-// 切流后边缘预热与用户首访都不再为每条路由多等 0.3~0.8 秒。只读空闲槽，绝不影响当前在线流量。
-const EDGE_PROCESS_STARTED_AT = Date.now()
-const INACTIVE_TARGET_WARM_INTERVAL_MS = 2000
-// 切流前留给目标色预热的窗口实测只有 14~20 秒；4 路只能暖 84~141 条，排在后面的对比/用例/社区页
-// 切流后首访还要新进程现编译路由，实测 1.7~2.7 秒。20 核机器上提高到 8 路并优先公开内容页，
-// 让切流前把公开导航真的会点到的内容路由全部编译好。
-const INACTIVE_TARGET_WARM_CONCURRENCY = Math.max(1, Number(process.env.IHUI_LOCAL_EDGE_INACTIVE_WARM_CONCURRENCY || 16) || 16)
-const INACTIVE_TARGET_CORE_PUBLIC_ROUTES = [
-  '/', '/login', '/pricing', '/news', '/models', '/docs', '/use-cases', '/compare', '/community',
-  '/all', '/vip', '/download/desktop', '/download/android-apk', '/dl/desktop', '/dl/desktop?file=update', '/models/pricing', '/status',
-  '/en/agents', '/en/models', '/en/pricing', '/en/docs', '/sso/login', '/sso/register',
-  '/m/master', '/master-float', '/company-float',
-]
-// 登录后高频应用外壳（默认中文匿名桶）：切流前同样让备色实例渲染好并暂存原始 HTML，
-// 切流后边缘直接水合进 dynamicHtmlCache，避免 /dashboard、/sso/login 等首位访客再等 0.3~1.8 秒 SSR。
-const INACTIVE_TARGET_APP_SHELL_CORE_ROUTES = [
-  '/dashboard', '/assets', '/workspace', '/settings', '/apps', '/knowledge-base', '/workflows',
-  '/agent-workbench', '/search', '/image-gen', '/stock', '/schedule', '/app-square', '/agent-timeline',
-  '/models/pricing', '/sso/login', '/sso/register',
-  '/chat/history', '/chat/settings', '/assets/bank-cards', '/assets/recharge/fail', '/assets/recharge/success',
-  '/user/profile', '/settings/billing', '/settings/account-deletion', '/settings/api-keys',
-  '/orders', '/subscriptions', '/notifications', '/favorites', '/memory', '/developer/relay', '/developer/relay/keys',
-  '/community/asks/edit', '/knowledge-base/edit', '/news/free-tokens', '/news/weekly',
-]
-const INACTIVE_APP_SHELL_STAGE_SET = new Set([...INACTIVE_TARGET_APP_SHELL_CORE_ROUTES, ...APP_SHELL_PREWARM_ROUTES])
-// 切流前置闸等待备色预热完成的进度文件：切流前把 492 条路由都在备色渲染/暂存完，
-// 切流后所有公开页与应用外壳都从暂存水合，不再出现首批访客吃新进程冷 SSR 的秒级窗口。
-const INACTIVE_PREWARM_STATE_FILE = process.env.IHUI_LOCAL_EDGE_INACTIVE_PREWARM_STATE ||
-  resolve(ACTIVE_WEB_BG_FILE, '..', 'edge-inactive-prewarm.json')
-let lastInactivePrewarmState = null
-function writeInactivePrewarmState(state) {
-  lastInactivePrewarmState = state
-  try { writeFileSync(INACTIVE_PREWARM_STATE_FILE, JSON.stringify(state)) } catch {}
-}
-let inactiveTargetWarmPromise = null
-let inactiveTargetWarmGeneration = 0
-let inactiveTargetWarmLastCheckAt = 0
-let inactiveTargetWarmSeenKey = ''
-const INACTIVE_TARGET_PRIORITY_ROUTES = [
-  '/', '/login', '/pricing', '/news', '/all', '/vip', '/download/desktop', '/download/android-apk',
-  '/dl/desktop?file=update',
-  '/dashboard', '/assets', '/workspace', '/settings', '/apps', '/knowledge-base', '/workflows',
-  '/agent-workbench', '/search', '/image-gen', '/stock', '/schedule', '/app-square', '/agent-timeline',
-  '/status', '/en/agents', '/en/models', '/en/pricing', '/en/docs', '/sso/login', '/sso/register', '/models/pricing',
-  '/m/master', '/master-float', '/company-float',
-  '/assets/recharge/fail', '/assets/recharge/success',
-  '/community/asks/edit', '/community/circles/post', '/community/plaza/new',
-  '/developer/relay/benefits', '/developer/relay/keys', '/developer/relay/usage',
-  '/docs/manual/developer-access', '/edu/parent/bind', '/learn/payment/confirm',
-  '/member/exam/record', '/member/exam/sign-up',
-  '/news/ai-world/create', '/news/ai-world/favorites', '/news/articles/edit',
-  '/skills/market/earnings', '/skills/market/purchases',
-  // 资讯子视图重写别名（Next 内部重写到 /news/ai-news?desk=…）：不在页面清单里但都是真实导航链接，同样前置预热。
-  '/news/free-tokens', '/news/weekly', '/news/monthly',
-  '/news/subscriptions', '/news/sources', '/news/reset', '/news/agent',
-]
-function inactiveTargetWarmRoutes() {
-  const ordered = []
-  const seen = new Set()
-  const push = (route) => {
-    if (!route || !route.startsWith('/') || /[:*\[\]]/.test(route) || seen.has(route)) return
-    seen.add(route)
-    ordered.push(route)
-  }
-  for (const route of INACTIVE_TARGET_CORE_PUBLIC_ROUTES) push(route)
-  // 高频应用外壳紧跟核心公开页，切流前先保它们被渲染并暂存，长尾内容页排后。
-  for (const route of INACTIVE_TARGET_APP_SHELL_CORE_ROUTES) push(route)
-  // 全部应用外壳路由都纳入切流预热：241 条路由 × 11 个语言/币种桶 = 2651 条，
-  // 此前默认只截前 96 条路由，其余应用外壳切流后首访只能现场 SSR（实测 0.8~1.7 秒）。
-  for (const route of APP_SHELL_PREWARM_ROUTES) push(route)
-  // 全部静态公开页（含文档/对比/用例/外语官网）的 10 个语言桶都提前铺满：
-  // 它们无法靠内容模板派生，漏一桶切流/重启后首访就是 0.4~0.6 秒冷回源。
-  const contentPriority = (route) => /^(\/docs\/|\/compare\/|\/use-cases\/|\/community\/(asks|circles)$|\/members$)/.test(route)
-  for (const route of PUBLIC_EXTRA_STATIC_ROUTES) {
-    if (contentPriority(route)) push(route)
-  }
-  for (const route of PUBLIC_EXTRA_STATIC_ROUTES) push(route)
-  for (const route of INACTIVE_TARGET_PRIORITY_ROUTES) push(route)
-  for (const [route] of PUBLIC_PREWARM_ROUTES) {
-    if (route.startsWith('/download/')) push(route)
-  }
-  for (const [route] of PUBLIC_PREWARM_ROUTES) push(route)
-  // 公开动态详情页：可模板克隆的故事/文章只保留每类 1 条作为模板种子（同一路由铺满 10 个语言桶），
-  // 其余数千条长尾详情页走模板克隆，不再在切流前逐条渲染占满部署窗口；
-  // 分类/标签/资讯等无法模板派生的少量动态页仍全部纳入预热。
-  if (!discoveredDynamicContentRoutesAt) {
-    discoverHotDynamicPrewarmRoutes().catch(() => {})
-    return ordered
-  }
-  let storySeedAdded = false
-  let articleSeedAdded = false
-  const pushDynamic = (route) => {
-    if (isContentTemplateRoutePath(route)) {
-      if (!storySeedAdded && /^\/news\/story\//.test(route)) {
-        storySeedAdded = true
-        push(route)
-      } else if (!articleSeedAdded && /^\/news\/articles\//.test(route)) {
-        articleSeedAdded = true
-        push(route)
-      }
-      return
-    }
-    push(route)
-  }
-  for (const route of discoveredDynamicContentRoutes) pushDynamic(route)
-  for (const route of fullPublicContentRoutes) pushDynamic(route)
-  return ordered
-}
-const STAGED_INACTIVE_HTML_MAX_ROUTES = Number(process.env.IHUI_LOCAL_EDGE_STAGED_HTML_MAX_ROUTES || 20000)
-const STAGED_INACTIVE_HTML_MAX_BYTES = 2 * 1024 * 1024
-function inactiveStagedPlan(route) {
-  let publicKey = ''
-  if (route === '/') publicKey = `${HOME_CACHE_PREFIX}zh-CN|auto|zh|${PREWARM_HOST_TAG}`
-  else if (route === '/login' || route === '/login?') publicKey = `${LOGIN_CACHE_PREFIX}zh-CN|auto|zh|${PREWARM_HOST_TAG}`
-  else {
-    const publicRoute = publicPageRouteForUrl(route)
-    if (publicRoute) publicKey = `${PUBLIC_PAGE_CACHE_PREFIX}${publicRoute}|zh-CN|auto|zh|${PREWARM_HOST_TAG}`
-    else {
-      const dynamicPublic = publicDynamicCachePath(route)
-      if (dynamicPublic) publicKey = `${PUBLIC_PAGE_CACHE_PREFIX}${dynamicPublic.path}|zh-CN|auto|zh|${PREWARM_HOST_TAG}`
-    }
-  }
-  if (publicKey) return { kind: 'public', key: publicKey, headers: prewarmHeadersForKey(publicKey) }
-  if (INACTIVE_APP_SHELL_STAGE_SET.has(route)) {
-    return {
-      kind: 'dynamic',
-      key: dynamicStagedDescriptor(HOST, route, 'zh-CN,zh;q=0.9', ''),
-      headers: prewarmHeaders(route),
-    }
-  }
-  return null
-}
-// 中文浏览器与英文浏览器走不同语言桶：备色预热同时暂存英文桶及顶部常用页的外语/多语言桶，
-// 让重启后的全量预热名单（524 个公开页键）全部直接命中快照，不再补做几十页 SSR。
-function inactiveStagedPublicVariantPlans(route, plan) {
-  if (!plan || plan.kind !== 'public' || !plan.key) return []
-  const plans = []
-  const seen = new Set([plan.key])
-  const add = (variant) => {
-    const key = plan.key.replace('zh-CN|auto|zh|', `${variant}|`)
-    if (!key || key === plan.key || seen.has(key)) return
-    seen.add(key)
-    plans.push({ kind: 'public', key, headers: prewarmHeadersForKey(key) })
-  }
-  // 5 种界面语言 × 中英文浏览器语言头全部 10 个 auto 桶都进切流快照，重启/切流瞬间任何语言组合都直接命中。
-  for (const locale of ['zh-CN', 'en', 'ja', 'ko', 'zh-TW']) {
-    for (const lang of ['zh', 'en']) add(`${locale}|auto|${lang}`)
-  }
-  return plans
-}
-// 备色预热好的原始 HTML 暂存同时落盘：边缘进程因代码更新/重启清空内存缓存后，
-// 仍能在毫秒级接管同一构建的公开页与应用外壳，不用重新打上游，也不再出现重启后的 16 秒冷回源超时。
-// 公网边缘与本地加速器共用同一脚本，但快照必须按角色分文件：此前两者默认都写
-// deploy/run/edge-prepared-html-snapshot.bin，本地加速器的小缓存（几十页）会把公网边缘
-// 已预热好的上千页快照整份覆盖，公网重启后只能恢复几十页、重回冷窗口。
-const SNAPSHOT_ROLE_SUFFIX = INTERNAL_HTTP_PORT > 0 ? '' : '-local'
-const STAGED_SNAPSHOT_FILE = process.env.IHUI_LOCAL_EDGE_STAGED_SNAPSHOT ||
-  resolve(INACTIVE_PREWARM_STATE_FILE, '..', `edge-staged-html-snapshot${SNAPSHOT_ROLE_SUFFIX}.bin`)
-const STAGED_SNAPSHOT_MAGIC = 'IHUISTAGE1\n'
-const PREPARED_SNAPSHOT_FILE = process.env.IHUI_LOCAL_EDGE_PREPARED_SNAPSHOT ||
-  resolve(INACTIVE_PREWARM_STATE_FILE, '..', `edge-prepared-html-snapshot${SNAPSHOT_ROLE_SUFFIX}.bin`)
-const PREPARED_SNAPSHOT_MAGIC = 'IHUIPREP2\n'
-function preparedSnapshotRevisionFile(revision) {
-  const rev = String(revision || '').slice(0, 12)
-  if (!rev) return ''
-  const idx = PREPARED_SNAPSHOT_FILE.lastIndexOf('.')
-  return idx > 0 ? `${PREPARED_SNAPSHOT_FILE.slice(0, idx)}-${rev}${PREPARED_SNAPSHOT_FILE.slice(idx)}` : `${PREPARED_SNAPSHOT_FILE}-${rev}`
-}
-let stagedSnapshotWritePromise = null
-let preparedSnapshotWritePromise = null
-let lastPreparedSnapshotSavedAt = 0
-let lastPreparedSnapshotPublicCount = 0
-let preparedSnapshotDirtyCount = 0
-let preparedSnapshotPersistTimer = null
-let preparedSnapshotPersistDueAt = 0
-let preparedSnapshotSuppressDirty = false
-const PREPARED_SNAPSHOT_GROW_DELTA = 64
-
-function stagedBucketForBuild(sha) {
-  let bucket = stagedInactiveHtmlByRevision.get(sha)
-  if (bucket) return bucket
-  bucket = { revision: sha, entries: new Map(), dynamicEntries: new Map() }
-  stagedInactiveHtmlByRevision.set(sha, bucket)
-  while (stagedInactiveHtmlByRevision.size > 3) {
-    stagedInactiveHtmlByRevision.delete(stagedInactiveHtmlByRevision.keys().next().value)
-  }
-  return bucket
-}
-async function persistStagedHtmlSnapshot(bucket) {
-  if (!bucket || !bucket.revision) return false
-  if (!bucket.entries.size && !bucket.dynamicEntries.size) return false
-  if (stagedSnapshotWritePromise) return false
-  const task = (async () => {
-    const header = { v: 1, revision: bucket.revision, createdAt: Date.now(), public: [], dynamic: [] }
-    const bodies = []
-    for (const entry of bucket.entries.values()) {
-      if (!entry || !entry.key || !Buffer.isBuffer(entry.body)) continue
-      header.public.push({ key: entry.key, url: entry.url, status: entry.status, headers: entry.headers || {}, bodyLen: entry.body.length })
-      bodies.push(entry.body)
-    }
-    for (const [descriptor, entry] of bucket.dynamicEntries) {
-      if (!entry || !Buffer.isBuffer(entry.body)) continue
-      header.dynamic.push({ descriptor, key: entry.key || '', url: entry.url, status: entry.status, headers: entry.headers || {}, bodyLen: entry.body.length })
-      bodies.push(entry.body)
-    }
-    if (!bodies.length) return false
-    const tmp = `${STAGED_SNAPSHOT_FILE}.tmp-${process.pid}`
-    try {
-      const handle = await fsp.open(tmp, 'w')
-      try {
-        await handle.writeFile(STAGED_SNAPSHOT_MAGIC, 'utf8')
-        await handle.writeFile(`${JSON.stringify(header)}\n`, 'utf8')
-        for (const body of bodies) await handle.write(body)
-      } finally {
-        await handle.close().catch(() => {})
-      }
-      await fsp.rename(tmp, STAGED_SNAPSHOT_FILE)
-    } catch (err) {
-      await fsp.rm(tmp, { force: true }).catch(() => {})
-      throw err
-    }
-    const bytes = bodies.reduce((sum, body) => sum + body.length, 0)
-    console.log(`${new Date().toISOString()} staged snapshot saved ${header.public.length} public + ${header.dynamic.length} app-shell ${bytes} bytes for ${bucket.revision.slice(0, 10)}`)
-    return true
-  })().catch((err) => {
-    if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
-      console.log(`${new Date().toISOString()} staged snapshot save failed: ${err && err.message}`)
-    }
-    return false
-  }).finally(() => {
-    if (stagedSnapshotWritePromise === task) stagedSnapshotWritePromise = null
-  })
-  stagedSnapshotWritePromise = task
-  return task
-}
-function restoreStagedSnapshotForActiveBuild() {
-  const restoredStartedAt = Date.now()
-  const revision = webBuildRevision(activeWebBuildSignature)
-  if (!revision) return 0
-  let buf
-  try { buf = readFileSync(STAGED_SNAPSHOT_FILE) } catch { return 0 }
-  const magicLen = Buffer.byteLength(STAGED_SNAPSHOT_MAGIC, 'utf8')
-  if (buf.length <= magicLen || buf.subarray(0, magicLen).toString('utf8') !== STAGED_SNAPSHOT_MAGIC) return 0
-  const nl = buf.indexOf(0x0a, magicLen)
-  if (nl < magicLen) return 0
-  let header
-  try { header = JSON.parse(buf.subarray(magicLen, nl).toString('utf8')) } catch { return 0 }
-  if (!header || header.v !== 1 || header.revision !== revision) return 0
-  let offset = nl + 1
-  const readBody = (item) => {
-    const len = Number(item && item.bodyLen)
-    if (!Number.isInteger(len) || len <= 0 || offset + len > buf.length) return null
-    const body = buf.subarray(offset, offset + len)
-    offset += len
-    return body
-  }
-  const entries = new Map()
-  for (const item of Array.isArray(header.public) ? header.public : []) {
-    if (!item || !item.key) return 0
-    const body = readBody(item)
-    if (!body) return 0
-    entries.set(item.key, { key: item.key, url: item.url, status: Number(item.status) || 200, headers: item.headers || {}, body })
-  }
-  const dynamicEntries = new Map()
-  const dynamicRoutes = new Set()
-  for (const item of Array.isArray(header.dynamic) ? header.dynamic : []) {
-    if (!item || !item.descriptor) return 0
-    const body = readBody(item)
-    if (!body) return 0
-    dynamicEntries.set(item.descriptor, { key: item.key || '', url: item.url, status: Number(item.status) || 200, headers: item.headers || {}, body })
-    if (String(item.url || '').startsWith('/')) dynamicRoutes.add(String(item.url))
-  }
-  if (!entries.size && !dynamicEntries.size) return 0
-  adoptedStagedHtml = { revision, entries, dynamicEntries, dynamicRoutes, restoredFromDisk: true }
-  console.log(`${new Date().toISOString()} restored staged snapshot ${entries.size} public + ${dynamicEntries.size} app-shell routes for ${revision.slice(0, 10)} (${buf.length} bytes ${Date.now() - restoredStartedAt}ms)`)
-  return entries.size + dynamicEntries.size
-}
-// 切流前预水合好的最终缓存条目也落盘：边缘重启时连同已压缩变体与 flight 资源一次接管，
-// 首访不再在冷窗口里逐页重做整页变换与 Brotli 压缩。
-function preparedManifestIdentity() {
-  return {
-    jsBuild: String(jsBundleManifest && jsBundleManifest.build || ''),
-    jsBuiltAt: String(jsBundleManifest && jsBundleManifest.builtAt || ''),
-    cssBuild: String(cssBundleManifest && cssBundleManifest.build || ''),
-    cssBuiltAt: String(cssBundleManifest && cssBundleManifest.builtAt || ''),
-  }
-}
-async function persistPreparedHtmlSnapshot(bucket, manifest) {
-  if (!bucket || !bucket.revision || !bucket.preparedPublic || !bucket.preparedPublic.size) return false
-  if (preparedSnapshotWritePromise) return false
-  const task = (async () => {
-    const blobs = []
-    const put = (buf) => {
-      if (!Buffer.isBuffer(buf) || !buf.length) return -1
-      blobs.push(buf)
-      return blobs.length - 1
-    }
-    const flights = []
-    const flightIndex = new Map()
-    const putFlight = (asset, live, name) => {
-      if (!asset || !Buffer.isBuffer(asset.raw) || !name) return ''
-      const key = `${live ? '1' : '0'}:${name}`
-      if (flightIndex.has(key)) return key
-      const rawRef = put(asset.raw)
-      if (rawRef < 0) return ''
-      flightIndex.set(key, true)
-      flights.push({ name, live: Boolean(live), rawRef })
-      return key
-    }
-    const i18n = []
-    for (const [name, asset] of flightI18nAssetCache) {
-      if (!asset || !Buffer.isBuffer(asset.raw)) continue
-      const rawRef = put(asset.raw)
-      if (rawRef >= 0) i18n.push({ name, rawRef })
-    }
-    const revisionFile = preparedSnapshotRevisionFile(bucket.revision)
-    if (!revisionFile) throw new Error('prepared snapshot revision unavailable')
-    const tmp = `${revisionFile}.tmp-${process.pid}`
-    let handle = null
-    let publicCount = 0
-    let dynamicCount = 0
-    try {
-      handle = await fsp.open(tmp, 'w')
-      // 旧实现把 5000+ 条目的请求头/变体头拼成 63MB 对象后整段 JSON.stringify，单次同步序列化
-      // 会在写盘时卡住事件循环百毫秒级。这里改为逐条序列化、按 1MB 合批异步写入；
-      // 2GB 正文也按 16MB 缓冲合并顺序写，2.7 万次写调用降到一百多次，主线程每次只处理一小块。
-      await handle.writeFile(PREPARED_SNAPSHOT_MAGIC, 'utf8')
-      let headerBuf = `{"v":2,"revision":${JSON.stringify(bucket.revision)},"createdAt":${Date.now()},"manifest":${JSON.stringify(manifest || {})},"public":[`
-      let firstPublic = true
-      for (const [key, entry] of bucket.preparedPublic) {
-        if (!entry || !Buffer.isBuffer(entry.raw)) continue
-        const rawRef = put(entry.raw)
-        if (rawRef < 0) continue
-        const variants = []
-        if (entry.variants && entry.variants.size) {
-          for (const [enc, variant] of entry.variants) {
-            if (!variant || !Buffer.isBuffer(variant.body)) continue
-            // identity 变体与 raw 字节完全相同时复用同一个 blob，避免快照里每页两份原文。
-            const bodyRef = enc === 'identity' && (variant.body === entry.raw ||
-              (variant.body.length === entry.raw.length && variant.body.equals(entry.raw)))
-              ? rawRef
-              : put(variant.body)
-            if (bodyRef >= 0) variants.push({ enc, headers: variant.headers || {}, bodyRef })
-          }
-        }
-        let flightKey = ''
-        if (entry.flightRef && entry.flightRef.name && entry.flightRef.asset) {
-          flightKey = putFlight(entry.flightRef.asset, entry.flightRef.live, entry.flightRef.name)
-        }
-        const record = {
-          key,
-          status: entry.status || 200,
-          headers: entry.headers || {},
-          rawRef,
-          variants,
-          etag: entry.etag || '',
-          earlyHints: Array.isArray(entry.earlyHints) ? entry.earlyHints : [],
-          flightKey,
-        }
-        if (!firstPublic) headerBuf += ','
-        firstPublic = false
-        headerBuf += JSON.stringify(record)
-        publicCount += 1
-        if (headerBuf.length >= 512 * 1024) {
-          const chunk = headerBuf
-          headerBuf = ''
-          await handle.writeFile(chunk, 'utf8')
-          await new Promise((r) => setImmediate(r))
-        }
-      }
-      headerBuf += '],"dynamic":['
-      let firstDynamic = true
-      for (const [descriptor, entry] of bucket.preparedDynamic || []) {
-        if (!entry || !Buffer.isBuffer(entry.body)) continue
-        const bodyRef = put(entry.body)
-        if (bodyRef < 0) continue
-        let flightKey = ''
-        if (entry.flightName && entry.flightAsset) flightKey = putFlight(entry.flightAsset, true, entry.flightName)
-        const record = {
-          descriptor,
-          status: entry.status || 200,
-          headers: entry.headers || {},
-          bodyRef,
-          compressible: Boolean(entry.compressible),
-          rewrote: Boolean(entry.rewrote),
-          etag: entry.etag || '',
-          flightName: entry.flightName || '',
-          flightKey,
-        }
-        if (!firstDynamic) headerBuf += ','
-        firstDynamic = false
-        headerBuf += JSON.stringify(record)
-        dynamicCount += 1
-        if (headerBuf.length >= 512 * 1024) {
-          const chunk = headerBuf
-          headerBuf = ''
-          await handle.writeFile(chunk, 'utf8')
-          await new Promise((r) => setImmediate(r))
-        }
-      }
-      if (!publicCount && !dynamicCount) {
-        await handle.close().catch(() => {})
-        handle = null
-        await fsp.rm(tmp, { force: true }).catch(() => {})
-        return false
-      }
-      const blobLens = blobs.map((b) => b.length)
-      headerBuf += `],"flights":${JSON.stringify(flights)},"i18n":${JSON.stringify(i18n)},"blobLens":${JSON.stringify(blobLens)}}\n`
-      await handle.writeFile(headerBuf, 'utf8')
-      await new Promise((r) => setImmediate(r))
-      const WRITE_BATCH_BYTES = 16 * 1024 * 1024
-      const batch = Buffer.allocUnsafe(WRITE_BATCH_BYTES)
-      let filled = 0
-      const flushBatch = async () => {
-        let wrote = 0
-        while (wrote < filled) {
-          const res = await handle.write(batch, wrote, filled - wrote)
-          if (!res || !(res.bytesWritten > 0)) throw new Error('prepared snapshot write stalled')
-          wrote += res.bytesWritten
-        }
-        filled = 0
-        // 每写完一批显式让出一次事件循环，防止连续异步写盘完成回调把访客请求饿出秒级尾延迟。
-        await new Promise((r) => setImmediate(r))
-      }
-      for (const body of blobs) {
-        let off = 0
-        while (off < body.length) {
-          const take = Math.min(WRITE_BATCH_BYTES - filled, body.length - off)
-          body.copy(batch, filled, off, off + take)
-          filled += take
-          off += take
-          if (filled === WRITE_BATCH_BYTES) await flushBatch()
-        }
-      }
-      if (filled) await flushBatch()
-      await handle.close()
-      handle = null
-      await fsp.rename(tmp, revisionFile)
-      if (webBuildRevision(activeWebBuildSignature) === bucket.revision) {
-        lastPreparedSnapshotSavedAt = Date.now()
-        lastPreparedSnapshotPublicCount = publicCount
-      }
-      const bytes = blobLens.reduce((sum, len) => sum + len, 0)
-      console.log(`${new Date().toISOString()} prepared snapshot saved ${publicCount} public + ${dynamicCount} app-shell ${bytes} bytes for ${bucket.revision.slice(0, 10)}`)
-      return true
-    } catch (err) {
-      if (handle) await handle.close().catch(() => {})
-      await fsp.rm(tmp, { force: true }).catch(() => {})
-      throw err
-    }
-  })().catch((err) => {
-    console.log(`${new Date().toISOString()} prepared snapshot save failed: ${err && err.stack ? err.stack.split('\n').slice(0, 3).join(' | ') : err}`)
-    return false
-  }).finally(() => {
-    if (preparedSnapshotWritePromise === task) preparedSnapshotWritePromise = null
-  })
-  preparedSnapshotWritePromise = task
-  return task
-}
-// 全量多语言快照已超过 2GiB：fs.readFileSync 在 Node 上会报 ERR_FS_FILE_TOO_LARGE，
-// 改为逐块读头部、逐 blob 精确分配读取，既避开单 Buffer 上限，也不再启动时整文件拷贝一份。
-function readPreparedSnapshotFileSync(filePath = PREPARED_SNAPSHOT_FILE, expectedRevision = '') {
-  let fd
-  try { fd = openSync(filePath, 'r') } catch { return null }
-  const readFully = (target, offset, length, position) => {
-    let got = 0
-    while (got < length) {
-      const n = readSync(fd, target, offset + got, length - got, position + got)
-      if (n <= 0) throw new Error('prepared snapshot truncated')
-      got += n
-    }
-  }
-  try {
-    const totalBytes = fstatSync(fd).size
-    const magicLen = Buffer.byteLength(PREPARED_SNAPSHOT_MAGIC, 'utf8')
-    if (!(totalBytes > magicLen)) return null
-    // 头部约 63MB：逐块扫描换行符，最后只拼接一次。旧实现每读 4MB 就把整段历史重新 concat，
-    // 累计复制数百 MB，白白拉长重启恢复时间。
-    let chunks = []
-    let collected = 0
-    let offset = 0
-    let head = null
-    let nl = -1
-    // 头部随公开/语言桶扩容线性增长（1.6 万条已约 180MB）：旧 128MB 扫描上限会把 4GB 快照误判为损坏，
-// 每次重启都退回旧暂存快照从零预热；上限放宽到 512MB 且按真实换行截断解析。
-    const HEADER_SCAN_LIMIT = Math.min(totalBytes, 512 * 1024 * 1024)
-    while (offset < totalBytes && collected < HEADER_SCAN_LIMIT) {
-      const want = Math.min(8 * 1024 * 1024, totalBytes - offset, HEADER_SCAN_LIMIT - collected)
-      if (want <= 0) break
-      const chunk = Buffer.allocUnsafe(want)
-      readFully(chunk, 0, want, offset)
-      const searchFrom = chunks.length === 0 ? magicLen : 0
-      const foundInChunk = chunk.indexOf(0x0a, searchFrom)
-      chunks.push(chunk)
-      collected += want
-      offset += want
-      if (foundInChunk >= 0) {
-        nl = offset - want + foundInChunk
-        head = chunks.length === 1 ? chunks[0] : Buffer.concat(chunks, collected)
-        break
-      }
-    }
-    if (!head || nl < magicLen) return null
-    if (head.subarray(0, magicLen).toString('utf8') !== PREPARED_SNAPSHOT_MAGIC) return null
-    let header
-    try { header = JSON.parse(head.subarray(magicLen, nl).toString('utf8')) } catch { return null }
-    // 版本不匹配在解析头部后立刻退出，避免把另一构建的 4GB 正文也读进内存再丢弃。
-    if (expectedRevision && header && header.revision !== expectedRevision) return null
-    // 及时释放 180MB 头部原始缓冲，避免紧接着分配数 GB 正文 slab 时同时占住双份内存。
-    chunks = null
-    head = null
-    const lens = Array.isArray(header && header.blobLens) ? header.blobLens : []
-    let expected = nl + 1
-    for (const rawLen of lens) {
-      const len = Number(rawLen)
-      if (!Number.isInteger(len) || len <= 0) return null
-      expected += len
-      if (expected > totalBytes) return null
-    }
-    if (expected !== totalBytes) return null
-    // 正文按 64MB 大块连续读取后切片引用：从 2.7 万次同步小读降到几十次系统调用，
-    // 既缩短恢复耗时，也让所有缓存条目共享少量大 Buffer，减少内存碎片与垃圾回收停顿。
-    const SLAB_BYTES = 64 * 1024 * 1024
-    const blobs = new Array(lens.length)
-    let idx = 0
-    let dataOffset = nl + 1
-    while (idx < lens.length) {
-      const batchStart = idx
-      let batchBytes = 0
-      while (idx < lens.length) {
-        const len = Number(lens[idx])
-        if (batchBytes > 0 && batchBytes + len > SLAB_BYTES) break
-        batchBytes += len
-        idx += 1
-        if (batchBytes >= SLAB_BYTES) break
-      }
-      const slab = Buffer.allocUnsafe(batchBytes)
-      readFully(slab, 0, batchBytes, dataOffset)
-      dataOffset += batchBytes
-      let local = 0
-      for (let j = batchStart; j < idx; j++) {
-        const len = Number(lens[j])
-        blobs[j] = slab.subarray(local, local + len)
-        local += len
-      }
-    }
-    return { header, blobs, totalBytes }
-  } finally {
-    try { closeSync(fd) } catch {}
-  }
-}
-function restorePreparedSnapshotForActiveBuild() {
-  const startedAt = Date.now()
-  const revision = webBuildRevision(activeWebBuildSignature)
-  if (!revision) return 0
-  const current = preparedManifestIdentity()
-  if (!current.jsBuild || !current.jsBuiltAt) return 0
-  let snapshot = null
-  const revisionFile = preparedSnapshotRevisionFile(revision)
-  try { snapshot = readPreparedSnapshotFileSync(revisionFile, revision) } catch (err) {
-    console.log(`${new Date().toISOString()} prepared snapshot read failed: ${err && err.message}`)
-  }
-  if (!snapshot && revisionFile !== PREPARED_SNAPSHOT_FILE) {
-    try { snapshot = readPreparedSnapshotFileSync(PREPARED_SNAPSHOT_FILE, revision) } catch (err) {
-      console.log(`${new Date().toISOString()} prepared snapshot read failed: ${err && err.message}`)
-    }
-  }
-  if (!snapshot) {
-    console.log(`${new Date().toISOString()} prepared snapshot unreadable or missing for ${revision.slice(0, 10)}`)
-    return 0
-  }
-  const header = snapshot.header
-  const blobs = snapshot.blobs
-  const totalBytes = snapshot.totalBytes
-  if (!header || header.v !== 2 || header.revision !== revision) {
-    console.log(`${new Date().toISOString()} prepared snapshot mismatch revision snapshot=${header && header.revision} active=${revision}`)
-    return 0
-  }
-  const saved = header.manifest || {}
-  const manifestMatches = current.jsBuild && current.cssBuild && saved.jsBuild && saved.cssBuild
-    ? (saved.jsBuild === current.jsBuild && saved.cssBuild === current.cssBuild)
-    : (saved.jsBuild === current.jsBuild && saved.jsBuiltAt === current.jsBuiltAt &&
-       saved.cssBuild === current.cssBuild && saved.cssBuiltAt === current.cssBuiltAt)
-  if (!manifestMatches) {
-    console.log(`${new Date().toISOString()} prepared snapshot manifest mismatch saved=${JSON.stringify(saved)} active=${JSON.stringify(current)}`)
-    return 0
-  }
-  for (const item of Array.isArray(header.i18n) ? header.i18n : []) {
-    if (!item || !item.name) continue
-    const raw = blobs[item.rawRef]
-    if (!raw || flightI18nAssetCache.has(item.name)) continue
-    flightI18nAssetCache.set(item.name, { raw, br: null, gz: null, brTask: null, gzTask: null, createdAt: Date.now() })
-  }
-  const flightAssets = new Map()
-  for (const item of Array.isArray(header.flights) ? header.flights : []) {
-    if (!item || !item.name) continue
-    const raw = blobs[item.rawRef]
-    if (!raw) continue
-    const asset = { raw, br: null, gz: null, brTask: null, gzTask: null, createdAt: Date.now() }
-    const cache = item.live ? flightLiveCache : flightCache
-    if (!cache.has(item.name)) cache.set(item.name, asset)
-    flightAssets.set(`${item.live ? '1' : '0'}:${item.name}`, asset)
-  }
-  const now = Date.now()
-  let restoredPublic = 0
-  preparedSnapshotSuppressDirty = true
-  for (const item of Array.isArray(header.public) ? header.public : []) {
-    if (!item || !item.key) continue
-    const raw = blobs[item.rawRef]
-    if (!raw) continue
-    // 快照里带合并包标记、正文却仍是上游原始脚本的条目（旧构建残留的 /download/android-apk、/download/desktop
-// 默认中文桶曾出现）：重启恢复时丢弃，交给启动预热重新拉取合并后的 HTML，避免首访下载页退回 55+ 个独立分片。
-if (item.headers && item.headers['x-ihui-edge-jsbundle'] === '1' && raw && !raw.includes('/__edge/js/')) {
-      continue
-    }
-    const variants = new Map()
-    for (const variant of Array.isArray(item.variants) ? item.variants : []) {
-      if (!variant || !variant.enc) continue
-      const body = blobs[variant.bodyRef]
-      if (body) variants.set(variant.enc, { headers: variant.headers || {}, body })
-    }
-    if (!variants.size) continue
-    const entry = {
-      status: Number(item.status) || 200,
-      headers: item.headers || {},
-      raw,
-      variants,
-      etag: item.etag || '',
-      earlyHints: Array.isArray(item.earlyHints) ? item.earlyHints : [],
-    }
-    if (item.flightKey && flightAssets.has(item.flightKey)) {
-      const idx = item.flightKey.indexOf(':')
-      entry.flightRef = { live: item.flightKey.slice(0, idx) === '1', name: item.flightKey.slice(idx + 1), asset: flightAssets.get(item.flightKey) }
-    }
-    const lifetime = loginEntryLifetime(item.key)
-    entry.expiresAt = now + lifetime.ttl
-    entry.staleUntil = entry.expiresAt + lifetime.stale
-    activateLoginEntry(item.key, entry)
-    if (adoptedStagedHtml && adoptedStagedHtml.revision === revision) adoptedStagedHtml.entries.delete(item.key)
-    restoredPublic += 1
-  }
-  let restoredDynamic = 0
-  for (const item of Array.isArray(header.dynamic) ? header.dynamic : []) {
-    if (!item || !item.descriptor) continue
-    const body = blobs[item.bodyRef]
-    if (!body) continue
-    // 旧版工作线程产物可能只写了外置 Flight 路径却没把对应脚本体回传主线程；
-    // 这种条目命中后会请求不到 flight 资产而停在骨架屏，直接跳过让它改由暂存原始 HTML 重新水合。
-    if (item.flightName && !(item.flightKey && flightAssets.has(item.flightKey))) continue
-    const cacheKey = `${revision}\n${item.descriptor}`
-    const entry = {
-      status: Number(item.status) || 200,
-      headers: item.headers || {},
-      body,
-      compressible: Boolean(item.compressible),
-      rewrote: Boolean(item.rewrote),
-      etag: item.etag || '',
-      flightName: item.flightName || '',
-      flightAsset: item.flightKey && flightAssets.has(item.flightKey) ? flightAssets.get(item.flightKey) : null,
-      encoded: Object.create(null),
-      expiresAt: now + DYNAMIC_HTML_CACHE_TTL_MS,
-      staleUntil: now + DYNAMIC_HTML_CACHE_TTL_MS + DYNAMIC_HTML_STALE_MS,
-      lastRefreshAt: 0,
-    }
-    dynamicHtmlCache.delete(cacheKey)
-    dynamicHtmlCache.set(cacheKey, entry)
-    dynamicHtmlFlightOf(entry)
-    if (adoptedStagedHtml && adoptedStagedHtml.revision === revision) adoptedStagedHtml.dynamicEntries.delete(item.descriptor)
-    restoredDynamic += 1
-  }
-  preparedSnapshotSuppressDirty = false
-  preparedSnapshotDirtyCount = 0
-  // 准备快照已提供全部缓存条目，无需再加载数百 MB 的原始暂存快照；但从动态描述符保留全部路由清单，
-  // 旧版快照若漏了语言/币种桶，启动后仍能自动补齐缺失动态外壳。
-  const preparedDynamicRoutes = new Set()
-  for (const item of Array.isArray(header.dynamic) ? header.dynamic : []) {
-    const route = String(item && item.descriptor || '').split('\n')[1] || ''
-    if (route.startsWith('/')) preparedDynamicRoutes.add(route)
-  }
-  if (preparedDynamicRoutes.size && (!adoptedStagedHtml || adoptedStagedHtml.revision !== revision)) {
-    adoptedStagedHtml = { revision, entries: new Map(), dynamicEntries: new Map(), dynamicRoutes: preparedDynamicRoutes, restoredFromDisk: false }
-  }
-  while (dynamicHtmlCache.size > DYNAMIC_HTML_CACHE_MAX_ENTRIES) {
-    const oldest = dynamicHtmlCache.keys().next().value
-    if (oldest === undefined) break
-    dynamicHtmlCache.delete(oldest)
-  }
-  if (!restoredPublic && !restoredDynamic) return 0
-  // 刚恢复出来的快照就是最新可用状态：记一次落盘冷却，避免重启后预热补几个键又立刻重写数百 MB。
-  lastPreparedSnapshotSavedAt = Date.now()
-  lastPreparedSnapshotPublicCount = restoredPublic
-  console.log(`${new Date().toISOString()} restored prepared snapshot ${restoredPublic} public + ${restoredDynamic} app-shell routes for ${revision.slice(0, 10)} (${totalBytes} bytes ${Date.now() - startedAt}ms)`)
-  return restoredPublic + restoredDynamic
-}
-// 外语长尾页磁盘缓存：全量 4000 条内容 × 5 个外语自然桶会额外吃数 GB 常驻内存，
-// 改成每条一个压缩后的小文件落盘（按构建版本分目录，切流自动隔离），命中时按需读盘并直接发送，
-// 内存只保留热区与恢复出的快照，既全量覆盖外语长尾首访又不再把边缘堆到 OOM。
-const DISK_HTML_CACHE_ROOT = process.env.IHUI_LOCAL_EDGE_DISK_HTML_CACHE ||
-  join(dirname(PREPARED_SNAPSHOT_FILE), 'edge-html-disk-cache')
-const DISK_HTML_CACHE_MAGIC = 'IHUIDISK1\n'
-const DISK_HTML_CACHE_REFRESH_MS = Number(process.env.IHUI_LOCAL_EDGE_DISK_HTML_REFRESH_MS || 6 * 60 * 60 * 1000)
-const diskHtmlCacheReadyDirs = new Set()
-const diskHtmlCacheKnown = new Map()
-let diskHtmlCacheKnownRevision = ''
-let diskHtmlCacheWriteSeq = 0
-function diskHtmlCacheRevision() {
-  return webBuildRevision(activeWebBuildSignature)
-}
-function syncDiskHtmlCacheKnownRevision() {
-  const revision = diskHtmlCacheRevision()
-  if (revision !== diskHtmlCacheKnownRevision) {
-    diskHtmlCacheKnown.clear()
-    diskHtmlCacheKnownRevision = revision
-  }
-  return revision
-}
-function diskHtmlCacheFilePath(key, revision = diskHtmlCacheRevision()) {
-  if (!revision || !key) return ''
-  const digest = crypto.createHash('sha256').update(String(key)).digest('hex')
-  return join(DISK_HTML_CACHE_ROOT, revision.slice(0, 10), digest.slice(0, 2), `${digest}.bin`)
-}
-async function diskHtmlCacheEntrySavedAt(key, revision = diskHtmlCacheRevision()) {
-  const file = diskHtmlCacheFilePath(key, revision)
-  if (!file) return 0
-  try { return (await fsp.stat(file)).mtimeMs } catch { return 0 }
-}
-async function writeDiskHtmlCacheEntry(key, entry) {
-  const revision = syncDiskHtmlCacheKnownRevision()
-  if (!revision || !key || !entry || !Buffer.isBuffer(entry.raw) || !entry.variants || !entry.variants.size) return false
-  const file = diskHtmlCacheFilePath(key, revision)
-  if (!file) return false
-  const blobs = []
-  const put = (buf) => {
-    if (!Buffer.isBuffer(buf) || !buf.length) return -1
-    blobs.push(buf)
-    return blobs.length - 1
-  }
-  const rawRef = put(entry.raw)
-  if (rawRef < 0) return false
-  const variants = []
-  for (const [enc, variant] of entry.variants) {
-    if (!variant || !Buffer.isBuffer(variant.body)) continue
-    const bodyRef = enc === 'identity' && (variant.body === entry.raw ||
-      (variant.body.length === entry.raw.length && variant.body.equals(entry.raw)))
-      ? rawRef
-      : put(variant.body)
-    if (bodyRef >= 0) variants.push({ enc, headers: variant.headers || {}, bodyRef })
-  }
-  if (!variants.length) return false
-  let flight = null
-  if (entry.flightRef && entry.flightRef.name && entry.flightRef.asset && Buffer.isBuffer(entry.flightRef.asset.raw)) {
-    const rawFlightRef = put(entry.flightRef.asset.raw)
-    if (rawFlightRef >= 0) flight = { live: Boolean(entry.flightRef.live), name: entry.flightRef.name, rawRef: rawFlightRef }
-  }
-  const i18n = []
-  const seenI18n = new Set()
-  for (const m of entry.raw.toString('utf8').matchAll(/\/__edge\/i18n\/(i18n-[0-9a-f]{12}\.js)/g)) {
-    const name = m[1]
-    if (seenI18n.has(name)) continue
-    seenI18n.add(name)
-    const asset = flightI18nAssetCache.get(name)
-    if (!asset || !Buffer.isBuffer(asset.raw)) continue
-    const rawI18nRef = put(asset.raw)
-    if (rawI18nRef >= 0) i18n.push({ name, rawRef: rawI18nRef })
-  }
-  const header = {
-    v: 1,
-    key,
-    createdAt: Date.now(),
-    status: entry.status || 200,
-    headers: entry.headers || {},
-    etag: entry.etag || '',
-    earlyHints: Array.isArray(entry.earlyHints) ? entry.earlyHints : [],
-    rawRef,
-    variants,
-    flight,
-    i18n,
-    blobLens: blobs.map((b) => b.length),
-  }
-  let payload
-  try {
-    payload = Buffer.concat([Buffer.from(`${DISK_HTML_CACHE_MAGIC}${JSON.stringify(header)}\n`, 'utf8'), ...blobs])
-  } catch { return false }
-  const dir = dirname(file)
-  try {
-    if (!diskHtmlCacheReadyDirs.has(dir)) {
-      await fsp.mkdir(dir, { recursive: true })
-      diskHtmlCacheReadyDirs.add(dir)
-    }
-    const tmp = `${file}.tmp-${process.pid}-${++diskHtmlCacheWriteSeq}`
-    try {
-      await fsp.writeFile(tmp, payload)
-      await fsp.rename(tmp, file)
-      diskHtmlCacheKnown.set(key, Date.now())
-      return true
-    } catch {
-      await fsp.rm(tmp, { force: true }).catch(() => {})
-      return false
-    }
-  } catch { return false }
-}
-async function readDiskHtmlCacheEntry(key) {
-  const revision = syncDiskHtmlCacheKnownRevision()
-  const file = diskHtmlCacheFilePath(key, revision)
-  if (!file) return null
-  let buf
-  try { buf = await fsp.readFile(file) } catch { return null }
-  const magicLen = Buffer.byteLength(DISK_HTML_CACHE_MAGIC, 'utf8')
-  if (buf.length <= magicLen) return null
-  if (buf.subarray(0, magicLen).toString('utf8') !== DISK_HTML_CACHE_MAGIC) return null
-  const nl = buf.indexOf(0x0a, magicLen)
-  if (nl < magicLen) return null
-  let header
-  try { header = JSON.parse(buf.subarray(magicLen, nl).toString('utf8')) } catch { return null }
-  if (!header || header.v !== 1 || header.key !== key) return null
-  const now = Date.now()
-  const createdAt = Number(header.createdAt) || 0
-  const { ttl, stale } = loginEntryLifetime(key)
-  if (!createdAt || now - createdAt > ttl + stale) return null
-  diskHtmlCacheKnown.set(key, createdAt)
-  const lens = Array.isArray(header.blobLens) ? header.blobLens : []
-  let expected = nl + 1
-  for (const rawLen of lens) {
-    const len = Number(rawLen)
-    if (!Number.isInteger(len) || len <= 0) return null
-    expected += len
-  }
-  if (expected !== buf.length) return null
-  const blobs = []
-  let offset = nl + 1
-  for (const rawLen of lens) {
-    const len = Number(rawLen)
-    blobs.push(buf.subarray(offset, offset + len))
-    offset += len
-  }
-  const raw = blobs[header.rawRef]
-  if (!raw || !raw.length) return null
-  const variants = new Map()
-  for (const item of Array.isArray(header.variants) ? header.variants : []) {
-    if (!item || !item.enc) continue
-    const body = blobs[item.bodyRef]
-    if (body) variants.set(item.enc, { headers: item.headers || {}, body })
-  }
-  if (!variants.size) return null
-  const entry = {
-    status: Number(header.status) || 200,
-    headers: header.headers || {},
-    raw,
-    variants,
-    etag: header.etag || '',
-    earlyHints: Array.isArray(header.earlyHints) ? header.earlyHints : [],
-    expiresAt: createdAt + ttl,
-    staleUntil: createdAt + ttl + stale,
-  }
-  if (header.flight && header.flight.name) {
-    const flightRaw = blobs[header.flight.rawRef]
-    if (flightRaw) {
-      const asset = { raw: flightRaw, br: null, gz: null, brTask: null, gzTask: null, createdAt: now }
-      const cache = header.flight.live ? flightLiveCache : flightCache
-      if (!cache.has(header.flight.name)) {
-        cache.set(header.flight.name, asset)
-        if (header.flight.live) pruneFlightCache(flightLiveCache, FLIGHT_LIVE_CACHE_MAX_ENTRIES, FLIGHT_LIVE_CACHE_PROTECT_MS)
-        else pruneFlightCache(flightCache, FLIGHT_CACHE_MAX_ENTRIES, FLIGHT_CACHE_PROTECT_MS)
-      }
-      entry.flightRef = { live: Boolean(header.flight.live), name: header.flight.name, asset }
-    }
-  }
-  for (const item of Array.isArray(header.i18n) ? header.i18n : []) {
-    if (!item || !item.name) continue
-    const body = blobs[item.rawRef]
-    if (body && !flightI18nAssetCache.has(item.name)) {
-      flightI18nAssetCache.set(item.name, { raw: body, br: null, gz: null, brTask: null, gzTask: null, createdAt: now })
-    }
-  }
-  rememberContentTemplateEntry(key, entry)
-  return entry
-}
-// 预热完成后把当前活跃构建的水合缓存写回快照：即使不走蓝绿部署，后续进程重启也能直接接管最新缓存。
-function persistActivePreparedSnapshot() {
-  // 运行期只让切流前备色预热独占落盘；长尾/热门/外壳等后台预热不应把快照永久卡住，
-  // 否则任一预热承诺未清空时新增数千条目永远进不了快照，重启后又得从零回源。
-  // 写入期间缓存继续服务，已落盘的条目是完整子集，下一轮落盘会自动补齐新增项。
-  if (inactiveTargetWarmPromise) return Promise.resolve(false)
-  const adopted = adoptedStagedHtml
-  if (adopted && ((adopted.entries && adopted.entries.size) || (adopted.dynamicEntries && adopted.dynamicEntries.size))) {
-    return Promise.resolve(false)
-  }
-  const revision = webBuildRevision(activeWebBuildSignature)
-  if (!revision) return Promise.resolve(false)
-  const manifest = preparedManifestIdentity()
-  if (!manifest.jsBuild || !manifest.jsBuiltAt || !manifest.cssBuild || !manifest.cssBuiltAt) return Promise.resolve(false)
-  const preparedPublic = new Map()
-  for (const [key, entry] of loginCache) {
-    if (!entry || !Buffer.isBuffer(entry.raw) || !entry.variants || !entry.variants.size) continue
-    preparedPublic.set(key, entry)
-  }
-  if (!preparedPublic.size) return Promise.resolve(false)
-  const preparedDynamic = new Map()
-  const prefix = `${revision}\n`
-  for (const [cacheKey, entry] of dynamicHtmlCache) {
-    if (!cacheKey.startsWith(prefix) || !entry || !Buffer.isBuffer(entry.body)) continue
-    preparedDynamic.set(cacheKey.slice(prefix.length), entry)
-  }
-  return persistPreparedHtmlSnapshot({ revision, preparedPublic, preparedDynamic }, manifest)
-}
-function schedulePreparedSnapshotPersist() {
-  // 固定节拍落盘：持续预热/访客流量会让 dirty 每几百毫秒递增一次，旧写法每次都 clearTimeout
-  // 把 5 秒定时器无限向后推，整轮预热期间快照永远写不出去；已在排队时不再重置定时器。
-  // 但如果先前因 24 小时冷却把定时器挂到了很久以后，而缓存条目已新增一批（例如新上榜的热门详情页 20 桶），
-  // 必须把长定时器换成 5 秒节拍，否则这批新条目要等到明天才随快照落盘，重启后又得重新回源。
-  if (preparedSnapshotPersistTimer) {
-    const grewMuch = loginCache.size >= lastPreparedSnapshotPublicCount + PREPARED_SNAPSHOT_GROW_DELTA
-    if (grewMuch && preparedSnapshotPersistDueAt - Date.now() > 5000) {
-      clearTimeout(preparedSnapshotPersistTimer)
-      preparedSnapshotPersistTimer = null
-      preparedSnapshotPersistDueAt = 0
-    } else {
-      return
-    }
-  }
-  armPreparedSnapshotPersistTimer(5000)
-}
-// 运行期不再每 5 分钟重建数百 MB 快照：序列化数千条目会触发大堆 GC 与磁盘写，实测把公网命中页拖出 2~5 秒停顿。
-  // 活跃快照改由部署/受控重启窗口落盘，运行期保持内存缓存直接服务。
-  const PREPARED_SNAPSHOT_MIN_INTERVAL_MS = 24 * 60 * 60 * 1000
-const PREPARED_SNAPSHOT_PREWARM_WRITE_INTERVAL_MS = 300000
-function armPreparedSnapshotPersistTimer(delayMs) {
-  if (preparedSnapshotPersistTimer) return
-  const waitMs = Math.max(1000, delayMs)
-  preparedSnapshotPersistDueAt = Date.now() + waitMs
-  preparedSnapshotPersistTimer = setTimeout(() => {
-    preparedSnapshotPersistTimer = null
-    preparedSnapshotPersistDueAt = 0
-    if (preparedSnapshotWritePromise || inactiveTargetWarmPromise) {
-      if (preparedSnapshotDirtyCount >= 32) armPreparedSnapshotPersistTimer(5000)
-      return
-    }
-    // 任何阶段（启动预热、热门补热、长尾预铺）都至少间隔 5 分钟落盘一次：
-    // 否则每新增 64 条就重写数百 MB 快照，实测会连续抢占磁盘和主线程，拖慢同时进行的公网命中请求。
-    const sinceSaved = lastPreparedSnapshotSavedAt ? Date.now() - lastPreparedSnapshotSavedAt : Infinity
-    if (sinceSaved < PREPARED_SNAPSHOT_PREWARM_WRITE_INTERVAL_MS) {
-      if (preparedSnapshotDirtyCount >= 32) {
-        armPreparedSnapshotPersistTimer(Math.min(300000, Math.max(5000, PREPARED_SNAPSHOT_PREWARM_WRITE_INTERVAL_MS - sinceSaved + 1000)))
-      }
-      return
-    }
-    const remain = lastPreparedSnapshotSavedAt
-      ? PREPARED_SNAPSHOT_MIN_INTERVAL_MS - (Date.now() - lastPreparedSnapshotSavedAt)
-      : 0
-    const grewMuch = loginCache.size >= lastPreparedSnapshotPublicCount + PREPARED_SNAPSHOT_GROW_DELTA
-    if (remain > 0 && !grewMuch) {
-      if (preparedSnapshotDirtyCount >= 32) armPreparedSnapshotPersistTimer(remain)
-      return
-    }
-    const pending = preparedSnapshotDirtyCount
-    if (pending < 32) return
-    preparedSnapshotDirtyCount = 0
-    persistActivePreparedSnapshot().then((ok) => {
-      if (!ok) {
-        preparedSnapshotDirtyCount += pending
-        if (preparedSnapshotDirtyCount >= 32) armPreparedSnapshotPersistTimer(5000)
-      } else if (preparedSnapshotDirtyCount >= 32) {
-        armPreparedSnapshotPersistTimer(5000)
-      }
-    }).catch(() => {
-      preparedSnapshotDirtyCount += pending
-      if (preparedSnapshotDirtyCount >= 32) armPreparedSnapshotPersistTimer(5000)
-    })
-  }, waitMs)
-  preparedSnapshotPersistTimer.unref?.()
-}
-// 动态外壳/公开页新增到一定量后，空闲 5 秒自动把最新缓存写回预水合快照，重启后无需重新回源补齐。
-function notePreparedCacheMutation() {
-  if (preparedSnapshotSuppressDirty) return
-  preparedSnapshotDirtyCount += 1
-  if (preparedSnapshotDirtyCount >= 32) schedulePreparedSnapshotPersist()
-}
-let restoredPublicHydratePromise = null
-function hydrateRestoredPublicEntries() {
-  const adopted = adoptedStagedHtml
-  if (!adopted || !adopted.restoredFromDisk || !adopted.entries.size) return Promise.resolve()
-  if (restoredPublicHydratePromise) return restoredPublicHydratePromise
-  const epoch = prewarmEpoch
-  const keys = [...adopted.entries.keys()]
-  let cursor = 0
-  const worker = async () => {
-    while (cursor < keys.length && epoch === prewarmEpoch) {
-      const key = keys[cursor++]
-      if (adoptedStagedHtml !== adopted || !adopted.entries.has(key)) continue
-      const result = await runPrewarmPageJob(() => refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true, deriveCurrency: true }), epoch).catch(() => null)
-      if (result && result.entry) {
-        try { prewarmEntryFlightEncodings(result.entry) } catch {}
-      }
-    }
-  }
-  const p = Promise.all([worker(), worker()]).catch(() => {}).finally(() => {
-    if (restoredPublicHydratePromise === p) restoredPublicHydratePromise = null
-    if (epoch === prewarmEpoch) setTimeout(() => { backfillDerivedCurrencyEntriesFromCache().catch(() => {}) }, 1500).unref?.()
-  })
-  restoredPublicHydratePromise = p
-  return p
-}
-async function storeStagedInactiveEntry(sha, kind, key, url, status, headers, raw) {
-  if (!key || !raw || status !== 200) return
-  if (raw.length > STAGED_INACTIVE_HTML_MAX_BYTES) return
-  if (!/^text\/html/i.test(String(headers['content-type'] || ''))) return
-  if (headers['set-cookie'] || headers['content-encoding']) return
-  const bucket = adoptedStagedHtml && adoptedStagedHtml.revision === sha ? adoptedStagedHtml : stagedBucketForBuild(sha)
-  const entries = kind === 'dynamic' ? bucket.dynamicEntries : bucket.entries
-  if (!entries) return
-  const total = bucket.entries.size + bucket.dynamicEntries.size
-  if (total >= STAGED_INACTIVE_HTML_MAX_ROUTES && !entries.has(key)) return
-  const cleanHeaders = {}
-  for (const [name, value] of Object.entries(headers || {})) {
-    if (!HOP_BY_HOP.includes(name.toLowerCase())) cleanHeaders[name] = value
-  }
-  delete cleanHeaders['content-encoding']
-  delete cleanHeaders['content-length']
-  delete cleanHeaders.etag
-  delete cleanHeaders.date
-  const body = await new Promise((resolve, reject) => {
-    zlib.brotliCompress(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 3 } }, (err, out) => (err ? reject(err) : resolve(out)))
-  })
-  entries.set(key, { key, url, status, headers: cleanHeaders, body })
-}
-function storeStagedInactiveHtml(sha, key, url, status, headers, raw) {
-  return storeStagedInactiveEntry(sha, 'public', key, url, status, headers, raw)
-}
-function storeStagedInactiveDynamicHtml(sha, key, url, status, headers, raw) {
-  return storeStagedInactiveEntry(sha, 'dynamic', key, url, status, headers, raw)
-}
-function requestInactiveTargetRoute(port, route, opts = {}) {
-  const capture = Boolean(opts.capture)
-  return new Promise((resolve) => {
-    let settled = false
-    let status = 0
-    let resHeaders = {}
-    const chunks = []
-    let total = 0
-    let overflow = false
-    const timeoutMs = Math.max(500, Number(opts.timeoutMs) || 8000)
-    const finish = (value) => {
-      if (settled) return
-      settled = true
-      clearTimeout(overallTimer)
-      resolve(value)
-    }
-    const done = (reachable, ok, timedOut = false) => {
-      finish({ reachable, ok, timedOut, status, headers: resHeaders, raw: capture && !overflow && chunks.length ? Buffer.concat(chunks) : null })
-    }
-    const req = http.request({
-      host: '127.0.0.1',
-      port,
-      method: 'GET',
-      path: route,
-      timeout: timeoutMs,
-      headers: opts.headers || {
-        host: HOST || 'fast.aizhs.top',
-        accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-        'accept-language': 'zh-CN,zh;q=0.9',
-        'accept-encoding': 'identity',
-        'user-agent': 'ihui-edge-inactive-target-warm/1',
-      },
-    }, (res) => {
-      status = res.statusCode || 0
-      resHeaders = { ...res.headers }
-      if (capture) {
-        res.on('data', (chunk) => {
-          total += chunk.length
-          if (total <= STAGED_INACTIVE_HTML_MAX_BYTES) chunks.push(chunk)
-          else { overflow = true; chunks.length = 0 }
-        })
-      } else {
-        res.resume()
-      }
-      res.on('end', () => done(true, status >= 200 && status < 400))
-      res.on('error', () => done(false, false))
-      res.on('aborted', () => done(false, false))
-    })
-    const overallTimer = setTimeout(() => { try { req.destroy() } catch {} ; done(false, false, true) }, timeoutMs)
-    req.on('timeout', () => { try { req.destroy() } catch {} ; done(false, false, true) })
-    req.on('error', () => done(false, false))
-    req.end()
-  })
-}
-function brotliDecompressAsync(buf) {
-  return new Promise((resolve, reject) => {
-    zlib.brotliDecompress(buf, (err, out) => (err ? reject(err) : resolve(out)))
-  })
-}
-
-// 备色预热完成后、切流之前，直接用目标色预构建清单把暂存原始 HTML 预水合成最终缓存条目：
-// JS/CSS 合并包改写和 br/gzip 压缩全部提前做完，切流 adoption 时直接灌入内存，首个访客即 HIT。
-// 否则 adoption 后 241 个公开页要等第一个请求逐个现场解压+改写+压缩，20 路并发首访实测 1.4~1.5 秒。
-function readStagedPrepManifest(file, kind, expectedBuild) {
-  try {
-    const manifest = JSON.parse(readFileSync(file, 'utf8'))
-    if (!manifest || manifest.version !== 1 || String(manifest.build || '') !== expectedBuild) return null
-    if (kind === 'js') {
-      if (!manifest.core || !Array.isArray(manifest.coreChunks) || !manifest.routes) return null
-      manifest.patternResolvers = Array.isArray(manifest.patterns)
-        ? manifest.patterns
-            .map((p) => {
-              if (!p || typeof p.key !== 'string' || typeof p.regex !== 'string' || !manifest.routes[p.key]) return null
-              try { return { key: p.key, regex: new RegExp(p.regex) } } catch { return null }
-            })
-            .filter(Boolean)
-        : []
-      return manifest
-    }
-    if (!manifest.routes) return null
-    return manifest
-  } catch {
-    return null
-  }
-}
-
-function loadStagedPrepManifestOverride(targetColor, sha) {
-  const expectedBuild = `${targetColor}:${sha}`
-  const js = readStagedPrepManifest(join(JS_BUNDLE_DIR, `manifest.prebuild-${targetColor}.json`), 'js', expectedBuild)
-  const css = readStagedPrepManifest(join(CSS_BUNDLE_DIR, `manifest.prebuild-${targetColor}.json`), 'css', expectedBuild)
-  if (!js || !css) return null
-  const hasTurbopackRuntime = js.coreChunks.some((u) => typeof u === 'string' && /\/turbopack-[^/]+\.js$/.test(u))
-  return {
-    jsBundleManifest: js,
-    jsBundleCoreChunks: hasTurbopackRuntime ? new Set(js.coreChunks.filter((u) => typeof u === 'string')) : null,
-    cssBundleManifest: css,
-  }
-}
-
-async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, isCancelled, onProgress) {
-  let manifestOverride = loadStagedPrepManifestOverride(targetColor, sha)
-  // 备色预热与切流前预构建并行：预热跑得快时目标色预构建清单可能还没落盘，等它最多 60 秒再预水合。
-  for (let i = 0; !manifestOverride && i < 60 && !isCancelled(); i++) {
-    if (i === 0) {
-      console.log(`${new Date().toISOString()} staged prehydrate waiting for prebuild manifests ${targetColor}:${sha.slice(0, 10)}`)
-    }
-    await new Promise((r) => setTimeout(r, 1000))
-    manifestOverride = loadStagedPrepManifestOverride(targetColor, sha)
-  }
-  if (!manifestOverride) {
-    console.log(`${new Date().toISOString()} staged prehydrate skipped: prebuild manifests missing/invalid for ${targetColor}:${sha.slice(0, 10)}`)
-    return { publicPrepared: 0, dynamicPrepared: 0, skipped: true }
-  }
-  // 切流前只预水合高频优先页（预热顺序前部即全部默认中文公开页，含首页/定价/下载页/文档），
-  // 其余暂存原始 HTML 保留给切流后活跃色预热按需水合并补齐：此前对 3300+ 条目逐条重压缩要 20 分钟以上，
-  // 必然拖穿切流等待门并让部署轮反复超时。
-  const allPublicStaged = [...bucket.entries.values()].filter((staged) => staged && staged.key)
-  // 默认全量预水合所有公开语言桶（单次构建约 1440 桶，实测约 1~2 分钟），避免外语长尾页在切流后首访才做整页变换与压缩而出现数百毫秒到秒级延迟。
-  const publicPrehydrateMaxRaw = Number(process.env.IHUI_LOCAL_EDGE_PREHYDRATE_PUBLIC_MAX || 0)
-  const publicPrehydrateMax = publicPrehydrateMaxRaw > 0 ? Math.floor(publicPrehydrateMaxRaw) : allPublicStaged.length
-  // 下载页与首页/定价/资讯全语言桶置顶：无论路由排序如何，切流瞬间这些高频页在所有语言下都已就绪，
-  // 不会出现下载页某种语言首访退回按需水合而慢几百毫秒。
-  const hotPublicStaged = allPublicStaged.filter((staged) => /\/download\//.test(String(staged.key)) || /\/\||\/(faq|pricing|news)(\/|\||$)/.test(String(staged.key)))
-  const hotPublicKeys = new Set(hotPublicStaged.map((staged) => staged.key))
-  const publicItems = [...hotPublicStaged, ...allPublicStaged.filter((staged) => !hotPublicKeys.has(staged.key))].slice(0, publicPrehydrateMax)
-  const allDynamicStaged = [...bucket.dynamicEntries.entries()]
-  const dynamicLinesOf = (descriptor) => String(descriptor || '').split('\n')
-  const isDefaultDynamic = ([descriptor]) => { const lines = dynamicLinesOf(descriptor); return lines.length >= 4 && lines[3] === 'locale=&ihui-display-currency=' }
-  const coreDynamicRoutes = new Set(APP_SHELL_CORE_ROUTES)
-  const isCoreDynamic = ([descriptor]) => coreDynamicRoutes.has(String(dynamicLinesOf(descriptor)[1] || ''))
-  const coreDynamicItems = allDynamicStaged.filter(isCoreDynamic)
-  const coreDynamicSet = new Set(coreDynamicItems.map(([descriptor]) => descriptor))
-  const defaultDynamicItems = allDynamicStaged.filter((item) => !coreDynamicSet.has(item[0]) && isDefaultDynamic(item))
-  const preferredDynamicSet = new Set([...coreDynamicItems, ...defaultDynamicItems].map(([descriptor]) => descriptor))
-  const dynamicPriorityOrdered = [...coreDynamicItems, ...defaultDynamicItems, ...allDynamicStaged.filter(([descriptor]) => !preferredDynamicSet.has(descriptor))]
-  // 不设默认上限：全部动态应用外壳语言/币种桶都随切流前预水合一起生成，
-  // 避免外语或显式币种桶首访时在现场做整页变换再次出现秒级延迟。
-  const dynamicPrehydrateMaxRaw = Number(process.env.IHUI_LOCAL_EDGE_PREHYDRATE_DYNAMIC_MAX || 0)
-  const dynamicPrehydrateMax = dynamicPrehydrateMaxRaw > 0 ? Math.floor(dynamicPrehydrateMaxRaw) : allDynamicStaged.length
-  const dynamicItems = dynamicPriorityOrdered.slice(0, dynamicPrehydrateMax)
-  const preparedPublic = new Map()
-  const preparedDynamic = new Map()
-  const report = () => { if (onProgress) onProgress(preparedPublic.size, preparedDynamic.size) }
-  // 预水合与线上请求共用主线程：真实访客刚请求过 HTML 时先让路，等静默 800ms 再继续压缩/改写，
-  // 避免部署等待窗口里把线上命中页拖成秒级尾延迟。
-  const waitForVisitorIdle = async () => {
-    while (!isCancelled() && Date.now() - lastUserRequestAt < 800) {
-      await new Promise((r) => setTimeout(r, 120))
-    }
-  }
-  const publicWorker = async (cursorRef) => {
-    while (cursorRef.i < publicItems.length) {
-      if (isCancelled()) return
-      await waitForVisitorIdle()
-      if (isCancelled()) return
-      const staged = publicItems[cursorRef.i++]
-      const key = staged.key
-      try {
-        const raw = await brotliDecompressAsync(staged.body)
-        if (isCancelled()) return
-        let entry = await buildLoginEntryFromRaw(
-          requestPathForKey(key),
-          prewarmHeadersForKey(key),
-          staged.status || 200,
-          { ...(staged.headers || {}) },
-          raw,
-          { lowPriority: true, manifestOverride },
-        )
-        if (isCancelled()) return
-        entry = await finalizeLoginEntry(key, entry)
-        if (isCancelled()) return
-        preparedPublic.set(key, entry)
-        report()
-        // 显式币种桶直接由刚预水合好的 auto 基页在本地派生并压好，不再额外打一遍上游 SSR；
-        // 全部语言/币种提前进快照，切流与重启后首访无需现场整页改写。
-        const derived = deriveCurrencyTargetForBase(key)
-        if (derived && !preparedPublic.has(derived.key)) {
-          restoreFlightAssetRef(entry)
-          const derivedRaw = deriveCurrencyHtml(entry.raw, derived.target)
-          if (derivedRaw) {
-            const derivedHeaders = { ...entry.headers }
-            retargetFlightLinkHeader(derivedHeaders, derivedRaw)
-            delete derivedHeaders['content-length']
-            delete derivedHeaders['date']
-            delete derivedHeaders['etag']
-            if (isCancelled()) return
-            const derivedEntry = await finalizeLoginEntry(derived.key, { status: entry.status, headers: derivedHeaders, raw: derivedRaw, variants: new Map() })
-            if (isCancelled()) return
-            preparedPublic.set(derived.key, derivedEntry)
-            report()
-          }
-        }
-      } catch (err) {
-        if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
-          console.log(`${new Date().toISOString()} staged prehydrate public failed ${key}: ${err && err.message}`)
-        }
-      }
-      // 逐条让出事件循环：预水合与线上流量共用主线程，连做数千页变换时必须给访客请求插队机会。
-      await new Promise((r) => setImmediate(r))
-    }
-  }
-  const publicCursor = { i: 0 }
-  const publicWorkers = Array.from({ length: Math.min(2, Math.max(1, publicItems.length)) }, () => publicWorker(publicCursor))
-  await Promise.all(publicWorkers)
-  if (isCancelled()) return { publicPrepared: 0, dynamicPrepared: 0, cancelled: true }
-
-  const dynamicTasks = []
-  for (const [descriptor, staged] of dynamicItems) {
-    const route = String(staged && staged.url || '')
-    if (!route.startsWith('/')) continue
-    const bucket = APP_SHELL_PREWARM_BUCKETS.find((b) =>
-      dynamicStagedDescriptor(HOST, route, b.lang, b.cookie || '') === descriptor)
-    if (!bucket) continue
-    dynamicTasks.push({ descriptor, staged, route, lang: bucket.lang, cookie: bucket.cookie || '' })
-  }
-  const defaultDynamicWorkers = Math.max(2, Math.min(12, (typeof os.availableParallelism === 'function' ? os.availableParallelism() : os.cpus().length) - 4))
-  const dynamicWorkerRaw = Number(process.env.IHUI_LOCAL_EDGE_PREHYDRATE_WORKERS || 0)
-  const dynamicWorkerCount = dynamicWorkerRaw > 0 ? Math.floor(dynamicWorkerRaw) : defaultDynamicWorkers
-  let dynamicPoolHandled = false
-  if (dynamicTasks.length > 0 && dynamicWorkerCount > 0) {
-    try {
-      // 动态外壳多语言/币种桶是单线程 CPU 密集整页变换；用多个工作线程并行利用多核，
-      // 把全量预水合从单核串行压进切流等待窗，主线程继续优先服务线上访客。
-      const poolSize = Math.min(dynamicWorkerCount, dynamicTasks.length)
-      await new Promise((resolve, reject) => {
-        const workers = []
-        const pending = new Map()
-        let next = 0
-        let completed = 0
-        let settled = false
-        const cleanup = () => {
-          for (const w of workers) {
-            try { w.postMessage({ type: 'shutdown' }) } catch {}
-            try { w.terminate().catch(() => {}) } catch {}
-          }
-        }
-        const finish = () => {
-          if (settled) return
-          settled = true
-          cleanup()
-          resolve()
-        }
-        const fail = (err) => {
-          if (settled) return
-          settled = true
-          cleanup()
-          reject(err)
-        }
-        const feed = (w) => {
-          if (settled) return
-          if (isCancelled()) { finish(); return }
-          if (next >= dynamicTasks.length) return
-          const task = dynamicTasks[next]
-          const id = next++
-          pending.set(id, task)
-          try {
-            const bodyCopy = new Uint8Array(task.staged.body)
-            w.postMessage({
-              type: 'task', id, route: task.route, lang: task.lang, cookie: task.cookie,
-              status: task.staged.status || 200, headers: task.staged.headers || {}, body: bodyCopy,
-            }, [bodyCopy.buffer])
-          } catch (err) {
-            pending.delete(id)
-            fail(err)
-          }
-        }
-        for (let i = 0; i < poolSize; i += 1) {
-          let w
-          try {
-            w = new Worker(new URL(import.meta.url), {
-              workerData: { ihuiPrehydrateWorker: true, targetColor, sha, host: HOST },
-            })
-          } catch (err) { fail(err); return }
-          workers.push(w)
-          w.on('message', (msg) => {
-            if (settled) return
-            if (!msg) return
-            if (msg.type === 'ready') { feed(w); return }
-            if (msg.type !== 'result') return
-            const task = pending.get(msg.id)
-            pending.delete(msg.id)
-            completed += 1
-            if (task) {
-              if (msg.error) {
-                if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
-                  console.log(`${new Date().toISOString()} staged prehydrate dynamic failed ${task.route}: ${msg.error}`)
-                }
-              } else if (!msg.skip && msg.body) {
-                try {
-                  registerWorkerPrehydratedAssets(msg)
-                  const body = Buffer.from(msg.body.buffer, msg.body.byteOffset, msg.body.byteLength)
-                  const entry = finalizeDynamicHtmlCacheEntry(msg.status, msg.headers, body, msg.compressible, msg.rewrote)
-                  if (entry) {
-                    preparedDynamic.set(task.descriptor, entry)
-                    report()
-                  }
-                } catch (err) {
-                  if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
-                    console.log(`${new Date().toISOString()} staged prehydrate dynamic finalize failed ${task.route}: ${err && err.message}`)
-                  }
-                }
-              }
-            }
-            if (isCancelled() || completed >= dynamicTasks.length) finish()
-            else feed(w)
-          })
-          w.on('error', (err) => fail(err))
-          w.on('exit', (code) => {
-            if (!settled && code !== 0) fail(new Error(`prehydrate worker exited ${code}`))
-          })
-        }
-      })
-      dynamicPoolHandled = true
-    } catch (err) {
-      console.log(`${new Date().toISOString()} staged prehydrate worker pool failed, fallback sequential: ${err && err.message}`)
-    }
-  }
-  if (!dynamicPoolHandled) {
-    const dynamicWorker = async (cursorRef) => {
-      while (cursorRef.i < dynamicItems.length) {
-        if (isCancelled()) return
-        await waitForVisitorIdle()
-        if (isCancelled()) return
-        const [descriptor, staged] = dynamicItems[cursorRef.i++]
-        const route = String(staged && staged.url || '')
-        if (!route.startsWith('/')) continue
-        try {
-          const bucket = APP_SHELL_PREWARM_BUCKETS.find((b) =>
-            dynamicStagedDescriptor(HOST, route, b.lang, b.cookie || '') === descriptor)
-          if (!bucket) continue
-          const syntheticReq = {
-            method: 'GET',
-            url: route,
-            headers: {
-              host: HOST,
-              accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-              'accept-language': bucket.lang,
-              'x-ihui-edge-prewarm': '1',
-              ...(bucket.cookie ? { cookie: bucket.cookie } : {}),
-            },
-          }
-          const raw = await brotliDecompressAsync(staged.body)
-          if (isCancelled()) return
-          const routePath = route.split('?')[0]
-          const bundleKey = resolveBundleRouteKey(routePath, manifestOverride.jsBundleManifest) || routePath
-          const outHeaders = applyAltSvc({ ...(staged.headers || {}) })
-          const built = await transformDynamicHtmlResponse(
-            syntheticReq,
-            bundleKey,
-            Number(staged.status) || 200,
-            outHeaders,
-            raw,
-            { lowPriority: true, manifestOverride },
-          )
-          if (isCancelled()) return
-          if (!built || built.status !== 200 || !built.compressible) continue
-          const entry = finalizeDynamicHtmlCacheEntry(built.status, built.outHeaders, built.body, built.compressible, built.rewrote)
-          if (!entry) continue
-          preparedDynamic.set(descriptor, entry)
-          report()
-        } catch (err) {
-          if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
-            console.log(`${new Date().toISOString()} staged prehydrate dynamic failed ${route}: ${err && err.message}`)
-          }
-        }
-        await new Promise((r) => setImmediate(r))
-      }
-    }
-    const dynamicCursor = { i: 0 }
-    const dynamicWorkers = Array.from({ length: Math.min(2, Math.max(1, dynamicItems.length)) }, () => dynamicWorker(dynamicCursor))
-    await Promise.all(dynamicWorkers)
-  }
-  if (isCancelled()) return { publicPrepared: 0, dynamicPrepared: 0, cancelled: true }
-  bucket.preparedPublic = preparedPublic
-  bucket.preparedDynamic = preparedDynamic
-  return { publicPrepared: preparedPublic.size, dynamicPrepared: preparedDynamic.size }
-}
-
-function prewarmInactiveWebTarget() {
-  if (!(INTERNAL_HTTP_PORT > 0)) return
-  const now = Date.now()
-  if (now - inactiveTargetWarmLastCheckAt < INACTIVE_TARGET_WARM_INTERVAL_MS) return
-  inactiveTargetWarmLastCheckAt = now
-  let state = null
-  try { state = JSON.parse(readFileSync(ACTIVE_WEB_BG_FILE, 'utf8')) } catch { return }
-  const active = state && (state.active === 'blue' || state.active === 'green') ? state.active : ''
-  if (!active) return
-  const targetColor = active === 'blue' ? 'green' : 'blue'
-  const port = Number(state[targetColor]) > 0 ? Number(state[targetColor]) : 0
-  if (!port) return
-  const shaFile = join(ACTIVE_WEB_DIR, `.next-${targetColor}`, 'IHUI_BUILD_SHA')
-  let sha = ''
-  let mtimeMs = 0
-  try { sha = readFileSync(shaFile, 'utf8').trim() } catch { return }
-  try { mtimeMs = statSync(shaFile).mtimeMs || 0 } catch { return }
-  if (!sha || sha === 'nosha') return
-  // 只预热本次进程启动之后刚写入的目标构建标记，避免启动时把上一轮遗留的备色再白白打一遍。
-  // 但部署预热途中边缘进程若被重启，先前同一目标未完成的进度状态仍在：允许在 1 小时内续跑，避免切流等待门永远等不到。
-  let resumeRecentIncomplete = false
-  if (!(mtimeMs > EDGE_PROCESS_STARTED_AT - 60000)) {
-    try {
-      const prev = JSON.parse(readFileSync(INACTIVE_PREWARM_STATE_FILE, 'utf8'))
-      resumeRecentIncomplete = Boolean(
-        prev && prev.color === targetColor && prev.sha === sha
-        && prev.completed !== true && prev.startedAt
-        && now - Number(prev.startedAt || 0) < 3600000,
-      )
-    } catch {}
-    if (!resumeRecentIncomplete) return
-  }
-  // 换槽后原活跃色变成“非活跃”，它上面还是刚下线的旧构建：标记早于切流时刻就不再预热。
-  if (lastActiveWebColorChangeAt && mtimeMs < lastActiveWebColorChangeAt - 5000) return
-  // 切流前先拿到当前公开动态路由，补齐分类/标签/资讯等无法模板派生的少量动态页，并取故事/文章各一条做模板种子；
-  // 数千条可模板克隆的长尾详情页不再等待全量分页发现，避免白白拖慢切流前预热启动。
-  if (!discoveredDynamicContentRoutesAt) {
-    if (!inactiveContentDiscoveryStarted) {
-      inactiveContentDiscoveryStarted = true
-      discoverHotDynamicPrewarmRoutes()
-        .catch(() => {}).finally(() => { inactiveContentDiscoveryStarted = false })
-    }
-    return
-  }
-  const key = `${targetColor}:${sha}:${Math.round(mtimeMs)}`
-  if (inactiveTargetWarmPromise) {
-    // 目标色构建在预热途中被新一轮部署换掉：立即作废旧任务，下一拍按新构建重新排队。
-    if (key !== inactiveTargetWarmSeenKey) inactiveTargetWarmGeneration += 1
-    return
-  }
-  if (key === inactiveTargetWarmSeenKey) return
-  inactiveTargetWarmSeenKey = key
-  const generation = inactiveTargetWarmGeneration
-  const isCancelled = () => activeWebColor !== active ? true : inactiveTargetWarmGeneration !== generation
-  const startActive = active
-  // 备色切流前预热：内容长尾已由模板克隆接管，这里只铺全部静态公开页 × 10 语言桶 + 全部应用外壳 × 11 语言/币种桶
-  // 与少量非模板动态页，合计约 5000 个桶（远低于此前 10k+ 内容路由 × 10 语言导致 OOM 的量级）。
-  // 不再默认截前 96 条路由：截断会把应用外壳和大量静态外语桶留给切流后首访，实测拖出 0.6~1.7 秒冷回源。
-  const warmRoutesRaw = Number(process.env.IHUI_LOCAL_EDGE_INACTIVE_PREWARM_MAX_ROUTES || 0)
-  const warmRoutesMax = warmRoutesRaw > 0 ? Math.floor(warmRoutesRaw) : 0
-  const allWarmRoutes = inactiveTargetWarmRoutes()
-  const routes = warmRoutesMax > 0 ? allWarmRoutes.slice(0, warmRoutesMax) : allWarmRoutes
-  const routeTasks = []
-  for (const route of routes) {
-    const stagePlan = inactiveStagedPlan(route)
-    const tasks = []
-    if (stagePlan && stagePlan.kind === 'public') {
-      // 静态公开页（含每类内容模板种子）全部铺满 10 个 auto 语言桶，切流/重启瞬间任意语言首访都直接命中。
-      const variantPlans = inactiveStagedPublicVariantPlans(route, stagePlan)
-      for (const plan of [stagePlan, ...variantPlans]) {
-        tasks.push({ route, kind: 'public', key: plan.key, headers: plan.headers })
-      }
-    } else if (stagePlan && stagePlan.kind === 'dynamic') {
-      const seen = new Set()
-      const addDynamicTask = (descriptor, headers) => {
-        if (!descriptor || seen.has(descriptor)) return
-        seen.add(descriptor)
-        tasks.push({ route, kind: 'dynamic', key: descriptor, headers })
-      }
-      addDynamicTask(stagePlan.key, stagePlan.headers)
-      // 全部 11 个语言/币种桶都进切流暂存：默认中文先铺，再按英文/日文/韩文/繁体与显式币种补齐；
-      // 与活跃色的应用外壳全量预热共用同一张桶表，避免切流后外语桶首访现场 SSR。
-      for (const bucketIndex of [0, 1, 4, 8, 9, 10, 2, 3, 6, 5, 7]) {
-        const bucket = APP_SHELL_PREWARM_BUCKETS[bucketIndex]
-        if (!bucket) continue
-        const descriptor = dynamicStagedDescriptor(HOST, route, bucket.lang, bucket.cookie || '')
-        const headers = {
-          host: HOST || 'fast.aizhs.top',
-          accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-          'accept-language': bucket.lang,
-          'accept-encoding': 'identity',
-          'user-agent': 'ihui-edge-inactive-target-warm/1',
-        }
-        if (bucket.cookie) headers.cookie = bucket.cookie
-        addDynamicTask(descriptor, headers)
-      }
-    } else {
-      tasks.push({ route, kind: 'warm', key: '', headers: undefined })
-    }
-    routeTasks.push(tasks)
-  }
-  // 按“轮次”展开而不是每条路由一次性串行跑完 10 个桶：默认桶全员优先，任何慢路由不会堵住整条队列。
-  const maxRounds = routeTasks.reduce((max, list) => Math.max(max, list.length), 0)
-  const tasks = []
-  for (let round = 0; round < maxRounds; round++) {
-    for (const list of routeTasks) {
-      if (round < list.length) tasks.push(list[round])
-    }
-  }
-  const startedAt = Date.now()
-  const prewarmState = {
-    color: targetColor,
-    sha,
-    total: tasks.length,
-    ok: 0,
-    fail: 0,
-    processed: 0,
-    completed: false,
-    stopped: false,
-    startedAt,
-    updatedAt: startedAt,
-  }
-  writeInactivePrewarmState(prewarmState)
-  stagedBucketForBuild(sha)
-  const promise = (async () => {
-    let cursor = 0
-    let ok = 0
-    let fail = 0
-    let processed = 0
-    const failedSamples = []
-    const worker = async () => {
-      while (cursor < tasks.length && !isCancelled()) {
-        const task = tasks[cursor++]
-        let result = { reachable: false, ok: false, timedOut: false }
-        for (let attempt = 0; attempt < 20 && !isCancelled(); attempt++) {
-          result = await requestInactiveTargetRoute(port, task.route, task.headers ? { capture: true, headers: task.headers, timeoutMs: 15000 } : { timeoutMs: 15000 })
-          if (result.ok || result.reachable || result.timedOut) break
-          // 目标色实例可能刚被拉起尚未监听：只对连接失败做短重试；HTTP 5xx 或超时不重试，避免单条慢路由卡住全局队列。
-          await new Promise((r) => setTimeout(r, 300))
-        }
-        if (isCancelled()) break
-        if (result.ok) {
-          ok += 1
-          if (task.kind !== 'warm' && result.raw && task.key) {
-            try {
-              if (task.kind === 'dynamic') {
-                await storeStagedInactiveDynamicHtml(sha, task.key, task.route, result.status, result.headers, result.raw)
-              } else {
-                await storeStagedInactiveHtml(sha, task.key, task.route, result.status, result.headers, result.raw)
-              }
-            } catch {}
-          }
-        } else {
-          fail += 1
-          if (failedSamples.length < 12) failedSamples.push(`${task.route} status=${result.status || 0}${result.timedOut ? ' timeout' : ''}`)
-        }
-        processed += 1
-        if (processed % 16 === 0 || processed === tasks.length) {
-          prewarmState.ok = ok
-          prewarmState.fail = fail
-          prewarmState.processed = processed
-          prewarmState.updatedAt = Date.now()
-          writeInactivePrewarmState(prewarmState)
-        }
-      }
-    }
-    await Promise.all(Array.from({ length: Math.min(INACTIVE_TARGET_WARM_CONCURRENCY, Math.max(1, tasks.length)) }, worker))
-    const bucket = stagedInactiveHtmlByRevision.get(sha)
-    const stagedCount = bucket ? bucket.entries.size + bucket.dynamicEntries.size : 0
-    const adoptedCount = adoptedStagedHtml && adoptedStagedHtml.revision === sha
-      ? adoptedStagedHtml.entries.size + adoptedStagedHtml.dynamicEntries.size : 0
-    let stopped = isCancelled()
-    let prep = { publicPrepared: 0, dynamicPrepared: 0 }
-    if (!stopped && bucket) {
-      prewarmState.phase = 'prehydrating'
-      prewarmState.updatedAt = Date.now()
-      writeInactivePrewarmState(prewarmState)
-      const prepStartedAt = Date.now()
-      let lastProgressWriteAt = 0
-      try {
-        prep = await prepareStagedInactiveEntriesForCutover(
-          bucket,
-          targetColor,
-          sha,
-          isCancelled,
-          (publicPrepared, dynamicPrepared) => {
-            const now = Date.now()
-            if (now - lastProgressWriteAt < 1000) return
-            lastProgressWriteAt = now
-            prewarmState.prepared = publicPrepared + dynamicPrepared
-            prewarmState.updatedAt = now
-            writeInactivePrewarmState(prewarmState)
-          },
-        )
-      } catch (err) {
-        console.log(`${new Date().toISOString()} staged prehydrate failed ${targetColor}:${sha.slice(0, 10)} ${err && err.message}`)
-      }
-      if (prep.cancelled) stopped = true
-      console.log(`${new Date().toISOString()} staged prehydrate ${targetColor}:${sha.slice(0, 10)} public=${prep.publicPrepared || 0} dynamic=${prep.dynamicPrepared || 0} ${prep.skipped ? 'skipped' : 'done'} ${Date.now() - prepStartedAt}ms`)
-      // 切流前把原始暂存快照落盘：哪怕边缘进程随后因为代码更新重启，也能直接接管这份构建，不再冷回源。
-      if (!stopped) {
-        await persistStagedHtmlSnapshot(bucket).catch(() => {})
-        const prepManifest = loadStagedPrepManifestOverride(targetColor, sha)
-        if (prepManifest && !prep.skipped) {
-          await persistPreparedHtmlSnapshot(bucket, {
-            jsBuild: String(prepManifest.jsBundleManifest && prepManifest.jsBundleManifest.build || ''),
-            jsBuiltAt: String(prepManifest.jsBundleManifest && prepManifest.jsBundleManifest.builtAt || ''),
-            cssBuild: String(prepManifest.cssBundleManifest && prepManifest.cssBundleManifest.build || ''),
-            cssBuiltAt: String(prepManifest.cssBundleManifest && prepManifest.cssBundleManifest.builtAt || ''),
-          }).catch(() => {})
-        }
-      }
-    }
-    prewarmState.ok = ok
-    prewarmState.fail = fail
-    prewarmState.processed = processed
-    prewarmState.stopped = stopped
-    prewarmState.completed = !stopped
-    prewarmState.staged = stagedCount + adoptedCount
-    prewarmState.prepared = (prep.publicPrepared || 0) + (prep.dynamicPrepared || 0)
-    prewarmState.finishedAt = Date.now()
-    prewarmState.updatedAt = prewarmState.finishedAt
-    writeInactivePrewarmState(prewarmState)
-    console.log(`${new Date().toISOString()} prewarm inactive target ${targetColor}:${sha.slice(0, 10)} done ${ok}/${tasks.length} tasks ok fail=${fail} staged=${stagedCount} adopted=${adoptedCount} prepared=${prewarmState.prepared} stopped=${stopped} ${Date.now() - startedAt}ms`)
-    if (failedSamples.length) {
-      console.log(`${new Date().toISOString()} prewarm inactive target failed sample ${failedSamples.join(' | ')}`)
-    }
-  })().catch(() => {
-    prewarmState.completed = false
-    prewarmState.stopped = true
-    prewarmState.updatedAt = Date.now()
-    writeInactivePrewarmState(prewarmState)
-  }).finally(() => {
-    if (inactiveTargetWarmPromise === promise) inactiveTargetWarmPromise = null
-  })
-  inactiveTargetWarmPromise = promise
 }
 function warmAll() {
   if (!(LOGIN_CACHE_TTL_MS > 0)) return Promise.resolve()
@@ -9530,260 +5938,11 @@ function warmAll() {
   return core
 }
 
-// 桌面安装包下载分流入口：上游每次都要读 live feed 并做 Gitee 字节等值探测（实测 250~1200ms）。
-// 本机边缘按「路径+查询+国家头+主机」在内存里缓存 302，既保留上游按地域分流语义，也不把不同国家混用。
-const DESKTOP_LEG_REDIRECT_PATH = '/dl/desktop'
-const DESKTOP_LEG_REDIRECT_TTL_MS = Math.max(1000, Number(process.env.IHUI_LOCAL_EDGE_DESKTOP_REDIRECT_MS || 300000) || 300000)
-// 新鲜期过后先原样返回旧 302（毫秒级），后台刷新；避免 TTL 到期后的第一位访客重新等上游 0.2~6 秒。
-const DESKTOP_LEG_REDIRECT_STALE_MS = Math.max(60000, Number(process.env.IHUI_LOCAL_EDGE_DESKTOP_REDIRECT_STALE_MS || 86400000) || 86400000)
-const DESKTOP_LEG_REDIRECT_MAX_ENTRIES = 96
-const desktopLegRedirectCache = new Map()
-const desktopLegRedirectInflight = new Map()
-const DESKTOP_COUNTRY_HEADERS = ['cf-ipcountry', 'x-forwarded-ip-country', 'x-ip-country', 'x-edge-country', 'ip-country']
-const DESKTOP_LEG_PREWARM_PATHS = [
-  '/dl/desktop',
-  '/dl/desktop?file=update',
-  '/dl/desktop?file=AI_0.1.84_x64-setup.exe',
-  '/dl/desktop?file=AI_0.1.84_universal.dmg',
-  '/dl/desktop?file=AI_0.1.84_amd64.AppImage',
-  '/dl/desktop?file=AI_0.1.84_amd64.deb',
-]
-
-function desktopLegRedirectKeyValue(rawUrl, geo, host, proto) {
-  const qIdx = rawUrl.indexOf('?')
-  const pathname = qIdx >= 0 ? rawUrl.slice(0, qIdx) : rawUrl
-  if (pathname !== DESKTOP_LEG_REDIRECT_PATH && pathname !== `${DESKTOP_LEG_REDIRECT_PATH}/`) return ''
-  return `${pathname}${qIdx >= 0 ? rawUrl.slice(qIdx) : ''}|${geo}|${host}|${proto}`
-}
-function desktopLegRedirectCacheKey(req) {
-  if (req.method !== 'GET' && req.method !== 'HEAD') return ''
-  const geo = DESKTOP_COUNTRY_HEADERS
-    .map((name) => String(req.headers[name] || '').trim().toUpperCase())
-    .join('|')
-  return desktopLegRedirectKeyValue(String(req.url || ''), geo, requestHost(req), req.headers['x-forwarded-proto'] || 'https')
-}
-
-// 上游下载分流把本站回退目标写成 apex 域名 aizhs.top；外网访问 apex 还多经 Cloudflare 一跳（实测 TLS/308 达数秒）。
-// 本站自家域名的 302 统一改写成同源相对路径，让浏览器留在当前快速入口（fast/www）1ms 内继续，外链下载目标不动。
-function sameSiteRelativeDownloadLocation(location) {
-  try {
-    const u = new URL(location)
-    const host = u.hostname.toLowerCase()
-    if (host === 'aizhs.top' || host === 'www.aizhs.top' || host === 'fast.aizhs.top') {
-      return `${u.pathname}${u.search}${u.hash}`
-    }
-  } catch {}
-  return location
-}
-
-function sendDesktopLegRedirect(req, res, entry, cacheState) {
-  const headers = applyAltSvc({
-    location: sameSiteRelativeDownloadLocation(entry.location),
-    'cache-control': 'private, no-store',
-    'x-ihui-edge-cache': cacheState,
-    'content-length': '0',
-  })
-  if (entry.leg) headers['x-desktop-leg'] = entry.leg
-  res.writeHead(entry.status, headers)
-  res.end()
-}
-
-function fetchDesktopLegRedirectEntry(reqPath, method, headers) {
-  const candidates = [...webColorCandidates(), UPSTREAM_PORT]
-  const tryPort = (idx) => new Promise((resolve) => {
-    const upstream = http.request(
-      {
-        host: UPSTREAM_HOST,
-        port: candidates[idx],
-        method,
-        path: reqPath,
-        headers,
-        timeout: WEB_DIRECT_TIMEOUT_MS || 8000,
-      },
-      (up) => {
-        const status = up.statusCode || 502
-        const location = String(up.headers.location || '')
-        if (status >= 300 && status < 400 && location) {
-          const entry = {
-            status,
-            location,
-            leg: String(up.headers['x-desktop-leg'] || ''),
-            expiresAt: Date.now() + DESKTOP_LEG_REDIRECT_TTL_MS,
-          }
-          up.resume()
-          resolve(entry)
-          return
-        }
-        up.resume()
-        if (retryableWebStatus(status) && idx < candidates.length - 1) {
-          resolve(tryPort(idx + 1))
-          return
-        }
-        resolve(null)
-      },
-    )
-    upstream.on('timeout', () => upstream.destroy(new Error('upstream timeout')))
-    upstream.on('error', () => {
-      if (idx < candidates.length - 1) resolve(tryPort(idx + 1))
-      else resolve(null)
-    })
-    upstream.end()
-  })
-  return tryPort(0)
-}
-
-function storeDesktopLegRedirect(cacheKey, entry, spec) {
-  const now = Date.now()
-  entry.expiresAt = now + DESKTOP_LEG_REDIRECT_TTL_MS
-  entry.staleUntil = entry.expiresAt + DESKTOP_LEG_REDIRECT_STALE_MS
-  entry.requestSpec = spec
-  desktopLegRedirectCache.delete(cacheKey)
-  desktopLegRedirectCache.set(cacheKey, entry)
-  while (desktopLegRedirectCache.size > DESKTOP_LEG_REDIRECT_MAX_ENTRIES) {
-    const oldest = desktopLegRedirectCache.keys().next().value
-    if (oldest === undefined) break
-    desktopLegRedirectCache.delete(oldest)
-  }
-  return entry
-}
-
-function loadDesktopLegRedirect(cacheKey, spec) {
-  let pending = desktopLegRedirectInflight.get(cacheKey)
-  const joined = Boolean(pending)
-  if (!pending) {
-    pending = fetchDesktopLegRedirectEntry(spec.path, spec.method, spec.headers)
-      .then((entry) => {
-        if (entry) storeDesktopLegRedirect(cacheKey, entry, spec)
-        return entry
-      })
-      .catch(() => null)
-      .finally(() => {
-        if (desktopLegRedirectInflight.get(cacheKey) === pending) desktopLegRedirectInflight.delete(cacheKey)
-      })
-    desktopLegRedirectInflight.set(cacheKey, pending)
-  }
-  return { pending, joined }
-}
-
-function prewarmDesktopLegRedirectPaths(paths) {
-  const list = [...new Set(paths)].filter((p) => /^\/dl\/desktop(\?|$)/.test(p) && p.length <= 512).slice(0, 32)
-  const hosts = [...new Set(['fast.aizhs.top', 'www.aizhs.top', PREWARM_HOST_TAG])]
-  const geo = DESKTOP_COUNTRY_HEADERS.map(() => '').join('|')
-  const jobs = []
-  for (const rawPath of list) {
-    for (const host of hosts) {
-      const key = desktopLegRedirectKeyValue(rawPath, geo, host, 'https')
-      if (!key) continue
-      const hit = desktopLegRedirectCache.get(key)
-      if (hit && hit.expiresAt > Date.now()) continue
-      jobs.push({ key, rawPath, host })
-    }
-  }
-  let cursor = 0
-  const worker = async () => {
-    while (cursor < jobs.length) {
-      const job = jobs[cursor++]
-      const spec = { path: job.rawPath, method: 'GET', headers: { ...prewarmHeaders(job.rawPath), host: job.host } }
-      const entry = await fetchDesktopLegRedirectEntry(job.rawPath, 'GET', spec.headers).catch(() => null)
-      if (entry) storeDesktopLegRedirect(job.key, { ...entry }, spec)
-    }
-  }
-  return Promise.all(Array.from({ length: Math.min(4, jobs.length) }, worker)).catch(() => {})
-}
-function prewarmDesktopLegRedirectsFromCache() {
-  const paths = new Set(DESKTOP_LEG_PREWARM_PATHS)
-  const hrefRe = /href="(\/dl\/desktop(?:\?[^"]*)?)"/g
-  for (const entry of loginCache.values()) {
-    if (!entry || !entry.raw) continue
-    const html = entry.raw.toString('utf8')
-    let match
-    while ((match = hrefRe.exec(html))) {
-      const path = match[1].replace(/&amp;/g, '&')
-      if (path.length <= 512) paths.add(path)
-    }
-  }
-  return prewarmDesktopLegRedirectPaths([...paths])
-}
-
-function serveDesktopLegRedirect(req, res, started, cacheKey) {
-  const now = Date.now()
-  const hit = desktopLegRedirectCache.get(cacheKey)
-  if (hit && hit.expiresAt > now) {
-    sendDesktopLegRedirect(req, res, hit, 'REDIRECT-HIT')
-    if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
-      console.log(`${new Date().toISOString()} ${req.method} ${req.url} ${hit.status} ${Date.now() - started}ms redirect-hit`)
-    }
-    return
-  }
-  if (hit && hit.staleUntil > now && hit.requestSpec) {
-    sendDesktopLegRedirect(req, res, hit, 'REDIRECT-STALE')
-    if (now - (hit.lastRefreshAttemptAt || 0) >= 5000 && !desktopLegRedirectInflight.has(cacheKey)) {
-      hit.lastRefreshAttemptAt = now
-      loadDesktopLegRedirect(cacheKey, hit.requestSpec).pending.catch(() => {})
-    }
-    if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
-      console.log(`${new Date().toISOString()} ${req.method} ${req.url} ${hit.status} ${Date.now() - started}ms redirect-stale`)
-    }
-    return
-  }
-  if (hit) desktopLegRedirectCache.delete(cacheKey)
-  const spec = { path: req.url, method: req.method, headers: upstreamHeaders(req) }
-  const { pending, joined } = loadDesktopLegRedirect(cacheKey, spec)
-  pending.then((entry) => {
-    if (res.headersSent || res.writableEnded || res.destroyed) return
-    if (!entry) {
-      proxyToUpstreamCandidates(req, res, started, webUpstreamCandidates())
-      return
-    }
-    sendDesktopLegRedirect(req, res, entry, joined ? 'REDIRECT-HIT' : 'REDIRECT-MISS')
-    if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
-      console.log(`${new Date().toISOString()} ${req.method} ${req.url} ${entry.status} ${Date.now() - started}ms redirect-miss`)
-    }
-  })
-}
-
 function handle(req, res) {
   const started = Date.now()
-  // 命中缓存的真实页面访问也要让后台预热让路：否则 20 路并发命中期间预热继续做同步改写，尾延迟被拖到 150~200ms。
-  markUserHtmlRequest(req)
   // R36：每个请求入口都做节流构建探测（含绕过缓存的查询串页面与分片请求），
   // 绝不把旧构建 manifest 的 core chunk 桩发给新构建页面。
   syncActiveWebBuild()
-  // 切流等待门只信任本进程内存里的真实预热进度，避免磁盘状态文件被并发进程/测试误写“全量完成”而放行冷切流。
-  if (INTERNAL_HTTP_PORT > 0 && req.socket && req.socket.localPort === INTERNAL_HTTP_PORT) {
-    const internalUrl = String(req.url || '')
-    const internalPath = internalUrl.split('?')[0]
-    if (internalPath === '/__edge/prewarm-status') {
-      const inactivePayload = lastInactivePrewarmState || { pending: Boolean(inactiveTargetWarmPromise), seenKey: inactiveTargetWarmSeenKey }
-      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
-      res.end(JSON.stringify({
-        ...inactivePayload,
-        _live: {
-          pending: Boolean(inactiveTargetWarmPromise),
-          seenKey: inactiveTargetWarmSeenKey,
-          activeColor: activeWebColor,
-          activeSignature: activeWebBuildSignature,
-          publicPrewarmRunning: Boolean(publicPrewarmPromise),
-          lastPublicPrewarmAt,
-          lastUserRequestAt,
-          publicCacheEntries: loginCache.size,
-          dynamicCacheEntries: dynamicHtmlCache.size,
-          heavyWarmRunning: Boolean(heavyWarmPromise),
-          longTailPrewarmRunning: Boolean(longTailPrewarmPromise),
-          longTailDiskPrewarmRunning: Boolean(longTailDiskPrewarmPromise),
-          inactiveWarmRunning: Boolean(inactiveTargetWarmPromise),
-          hotDynamicWarmRunning: Boolean(hotDynamicPrewarmPromise),
-          appShellWarmRunning: Boolean(appShellPrewarmPromise),
-          derivedBackfillRunning: Boolean(derivedCurrencyBackfillPromise),
-          preparedSnapshotDirtyCount,
-          preparedSnapshotTimerArmed: Boolean(preparedSnapshotPersistTimer),
-          preparedSnapshotWriting: Boolean(preparedSnapshotWritePromise),
-          lastPreparedSnapshotSavedAt,
-        },
-      }))
-      return
-    }
-  }
   // R54：本机加速器同时承接 api.aizhs.top（浏览器端 WS/换票/流式直连域名）。
   // 主机名命中 api 时全部路径原样转 API(8802)，不进 HTML/静态缓存与改写链路。
   if (requestHost(req) === 'api.aizhs.top') {
@@ -9793,7 +5952,6 @@ function handle(req, res) {
   // R61：裸 /chat 是旧的"首页"入口，服务端直接 307 回真正的项目首页 /，避免先下载
   // 整套工作台 JS 才由客户端 useEffect 跳转（教育总览误显 + 首屏卡顿）。只放行
   // 带 handoff/conversationId/turn 的会话深链，深链仍由 ChatPage 同步会话。
-  // 带 open-ai=1 回首页：由根布局 ChatLaunchListener 展开 AI 面板并清理参数。
   if (req.method === 'GET' || req.method === 'HEAD') {
     const chatReqUrl = String(req.url || '')
     const chatQIdx = chatReqUrl.indexOf('?')
@@ -9803,7 +5961,7 @@ function handle(req, res) {
       const chatDeepLink = chatParams.has('handoff') || chatParams.has('conversationId') || chatParams.has('turn')
       if (!chatDeepLink) {
         res.writeHead(307, {
-          location: '/?open-ai=1',
+          location: '/',
           'cache-control': 'no-store',
           'x-ihui-edge-redirect': 'bare-chat-home',
         })
@@ -9811,11 +5969,6 @@ function handle(req, res) {
         return
       }
     }
-  }
-  const desktopLegKey = desktopLegRedirectCacheKey(req)
-  if (desktopLegKey) {
-    serveDesktopLegRedirect(req, res, started, desktopLegKey)
-    return
   }
   if (isDirectDownloadPath(req.url)) {
     serveEdgeApkDownload(req, res, {
@@ -10094,108 +6247,6 @@ function createInternalServer() {
   return server
 }
 
-async function runPrehydrateWorker() {
-  const job = workerData || {}
-  const manifestOverride = job.manifestOverrideData || loadStagedPrepManifestOverride(job.targetColor, job.sha)
-  if (!manifestOverride) throw new Error(`prebuild manifests missing for ${job.targetColor || job.color || 'active'}:${String(job.sha || '').slice(0, 10)}`)
-  jsBundleManifest = manifestOverride.jsBundleManifest
-  cssBundleManifest = manifestOverride.cssBundleManifest
-  jsBundleCoreChunks = manifestOverride.jsBundleCoreChunks
-  publicFontManifest = loadPublicFontManifest()
-  try {
-    loadPublicI18nKeys()
-    loadPublicKeyMasks()
-    for (const locale of ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']) loadPublicShellExtras(locale)
-  } catch {}
-  parentPort.on('message', async (msg) => {
-    if (!msg || msg.type === 'shutdown') {
-      try { parentPort.close() } catch {}
-      return
-    }
-    if (msg.type !== 'task') return
-    try {
-      flightLiveCache.clear()
-      flightI18nAssetCache.clear()
-      let raw = msg.plain
-        ? Buffer.from(msg.body.buffer, msg.body.byteOffset, msg.body.byteLength)
-        : await brotliDecompressAsync(Buffer.from(msg.body.buffer, msg.body.byteOffset, msg.body.byteLength))
-      if (msg.deriveAutoCny) raw = Buffer.from(deriveAutoCnyHtmlFromExplicitCny(raw.toString('utf8')), 'utf8')
-      const syntheticReq = {
-        method: 'GET',
-        url: msg.route,
-        headers: {
-          host: job.host || HOST,
-          accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-          'accept-language': msg.lang || 'zh-CN',
-          'x-ihui-edge-prewarm': '1',
-          ...(msg.cookie ? { cookie: msg.cookie } : {}),
-        },
-      }
-      const routePath = String(msg.route).split('?')[0]
-      const bundleKey = resolveBundleRouteKey(routePath, manifestOverride.jsBundleManifest) || routePath
-      const outHeaders = applyAltSvc({ ...(msg.headers || {}) })
-      const built = await transformDynamicHtmlResponse(
-        syntheticReq,
-        bundleKey,
-        Number(msg.status) || 200,
-        outHeaders,
-        raw,
-        { lowPriority: true, manifestOverride },
-      )
-      if (!built || built.status !== 200 || !built.compressible || !Buffer.isBuffer(built.body)) {
-        parentPort.postMessage({ type: 'result', id: msg.id, skip: true })
-        return
-      }
-      const bodyOut = new Uint8Array(built.body)
-      const htmlText = built.body.toString('utf8')
-      let flightName = ''
-      let flightRaw = null
-      const flightPath = flightAssetPathOfHtml(htmlText)
-      if (flightPath.startsWith(FLIGHT_LIVE_PREFIX)) {
-        const name = flightPath.slice(FLIGHT_LIVE_PREFIX.length)
-        const asset = flightLiveCache.get(name)
-        if (asset && Buffer.isBuffer(asset.raw)) {
-          flightName = name
-          flightRaw = new Uint8Array(asset.raw)
-        }
-      }
-      const i18nAssets = []
-      const seenI18n = new Set()
-      for (const m of htmlText.matchAll(/\/__edge\/i18n\/(i18n-[0-9a-f]{12}\.js)/g)) {
-        const name = m[1]
-        if (seenI18n.has(name)) continue
-        seenI18n.add(name)
-        const asset = flightI18nAssetCache.get(name)
-        if (asset && Buffer.isBuffer(asset.raw)) i18nAssets.push({ name, raw: new Uint8Array(asset.raw) })
-      }
-      const transfers = [bodyOut.buffer]
-      if (flightRaw) transfers.push(flightRaw.buffer)
-      for (const item of i18nAssets) transfers.push(item.raw.buffer)
-      parentPort.postMessage({
-        type: 'result',
-        id: msg.id,
-        status: built.status,
-        headers: built.outHeaders,
-        compressible: built.compressible,
-        rewrote: built.rewrote,
-        body: bodyOut,
-        flightName,
-        flightRaw,
-        i18nAssets,
-      }, transfers)
-    } catch (err) {
-      parentPort.postMessage({ type: 'result', id: msg.id, error: String(err && err.message || err) })
-    }
-  })
-  parentPort.postMessage({ type: 'ready' })
-}
-
-if (!isMainThread && workerData && workerData.ihuiPrehydrateWorker) {
-  runPrehydrateWorker().catch((err) => {
-    console.error(`${new Date().toISOString()} prehydrate worker fatal: ${err && err.stack || err}`)
-    process.exit(1)
-  })
-} else {
 jsBundleManifest = loadJsBundleManifest()
 if (jsBundleManifest) console.log(`IHUI edge js bundles loaded: core=${jsBundleManifest.core} files=${jsBundleCache.size}`)
 cssBundleManifest = loadCssBundleManifest()
@@ -10204,37 +6255,6 @@ publicFontManifest = loadPublicFontManifest()
 if (publicFontManifest) console.log(`IHUI edge public fonts loaded: ${Object.keys(publicFontManifest.faces).join(',')} files=${publicFontCache.size}`)
 syncActiveWebBuild(true)
 reloadEdgeManifestsForBuild()
-try {
-  let restoredStaged = 0
-  let restoredPrepared = 0
-  try { restoredPrepared = restorePreparedSnapshotForActiveBuild() } catch (err) {
-    console.log(`${new Date().toISOString()} restore prepared snapshot failed: ${err && err.stack || err}`)
-  }
-  // 准备快照就绪时不再加载原始暂存快照（两份合计超 1.5GB，启动峰值会把准备快照读取挤失败）；
-  // 只有准备快照缺失或明显不完整时才回退暂存快照。
-  if (!restoredPrepared || (loginCache.size < 500 && dynamicHtmlCache.size < 1000)) {
-    try { restoredStaged = restoreStagedSnapshotForActiveBuild() } catch (err) {
-      console.log(`${new Date().toISOString()} restore staged snapshot failed: ${err && err.stack || err}`)
-    }
-  }
-  if (restoredPrepared > 0) restoredPreparedForActiveBuild = true
-  if (restoredStaged || restoredPrepared) {
-    // 恢复快照后先留 2.5 秒静默窗：任何首访都能先走毫秒级命中，之后再让后台补热缺失桶。
-    prewarmQuietUntil = Date.now() + 2500
-  }
-  if (adoptedStagedHtml && adoptedStagedHtml.entries && adoptedStagedHtml.entries.size) {
-    setTimeout(() => { hydrateRestoredPublicEntries().catch(() => {}) }, 1000).unref?.()
-  }
-  if (adoptedStagedHtml && (
-    (adoptedStagedHtml.dynamicEntries && adoptedStagedHtml.dynamicEntries.size) ||
-    (adoptedStagedHtml.dynamicRoutes && adoptedStagedHtml.dynamicRoutes.size)
-  )) {
-    setTimeout(() => { hydrateStagedDynamicHtmlEntries().catch(() => {}) }, 1500).unref?.()
-  }
-  if (restoredStaged || restoredPrepared) {
-    setTimeout(() => { backfillDerivedCurrencyEntriesFromCache().catch(() => {}) }, 1800).unref?.()
-  }
-} catch {}
 try {
   loadPublicI18nKeys()
   loadPublicKeyMasks()
@@ -10277,22 +6297,8 @@ for (const sig of ['SIGINT', 'SIGTERM', 'SIGBREAK']) {
 if (LOGIN_CACHE_TTL_MS > 0) {
   const refreshEvery = Math.max(5000, Math.min(LOGIN_CACHE_REFRESH_MS, Math.floor(LOGIN_CACHE_TTL_MS * 0.9)))
   // R39：监听就绪立即开始预热，不再白等 300ms。
-  prewarmDesktopLegRedirectPaths(DESKTOP_LEG_PREWARM_PATHS).catch(() => {})
-  warmEdgeDownloadCache('startup')
-  setInterval(() => { warmEdgeDownloadCache('refresh') }, 60000).unref?.()
   warmAll()
   setInterval(warmAll, refreshEvery).unref?.()
-  // 热门动态详情页独立补热节拍：内容榜单几分钟一变，不等 8 分钟一轮的公开页全量预热。
-  // 启动完成立即补一轮，避免重启/切流后到首个 10 秒节拍前新上榜详情页的首访 MISS。
-  if (INTERNAL_HTTP_PORT > 0) {
-    setTimeout(() => { prewarmHotDynamicPages({ force: true }).catch(() => {}) }, 100).unref?.()
-    setInterval(() => { prewarmHotDynamicPages().catch(() => {}) }, HOT_DYNAMIC_PREWARM_INTERVAL_MS).unref?.()
-    setInterval(() => { prewarmLongTailPublicPages().catch(() => {}) }, LONG_TAIL_PREWARM_INTERVAL_MS).unref?.()
-    setInterval(() => { prewarmLongTailDiskPages().catch(() => {}) }, LONG_TAIL_PREWARM_INTERVAL_MS).unref?.()
-    // 重启/切流恢复快照后先留 2.5 秒静默窗，再独立启动中文长尾内存预热与外语长尾落盘预铺，不等重型启动预热。
-    setTimeout(() => { prewarmLongTailPublicPages({ force: true }).catch(() => {}) }, 4000).unref?.()
-    setTimeout(() => { prewarmLongTailDiskPages({ force: true }).catch(() => {}) }, 2500).unref?.()
-  }
   // 公开 JSON 独立短节拍刷新:不被长耗时的静态资源/公开页预热拖住,避免 60 秒 TTL 过期后掉到 STALE。
   const apiWarmEvery = Math.max(5000, Math.min(15000, refreshEvery))
   setInterval(() => { prewarmPublicApis().catch(() => {}) }, apiWarmEvery).unref?.()
@@ -10300,6 +6306,4 @@ if (LOGIN_CACHE_TTL_MS > 0) {
 // 2026-12-21：每 500ms 主动探测一次活跃构建与合并包 manifest（含无请求的空闲时段），
 // 重建落盘/蓝绿切流后 0.5 秒内完成进程内热切换与重新预热，无需重启服务（实测热加载等待减少约 1.5 秒）。
 setInterval(() => { try { syncActiveWebBuild(true) } catch {} }, 500).unref?.()
-setInterval(() => { try { prewarmInactiveWebTarget() } catch {} }, INACTIVE_TARGET_WARM_INTERVAL_MS).unref?.()
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

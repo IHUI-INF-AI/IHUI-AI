@@ -10,6 +10,7 @@
   "conversationImport": {
     "failedCountLabel": "失敗",
     "pageTitle": "会話のインポート",
+    "desc": "Claude Code / Codex / Cursor / Aider / WeChat などの外部ツールの会話履歴をこのプラットフォームに取り込みます",
     "sourcesTitle": "インポート元を選択",
     "sourceClaudeCode": "Claude Code",
     "sourceClaudeCodeHint": "エクスポートファイル: .jsonl / .json",
@@ -22,6 +23,7 @@
     "sourceWechat": "WeChat チャット履歴",
     "sourceWechatHint": "エクスポートファイル: .zip 圧縮 / .txt テキスト",
     "pickFile": "WeChat チャットからエクスポートファイルを選択",
+    "parse": "解析",
     "uploadHint": "テキスト形式のエクスポートに対応(.zip 圧縮 / .txt テキスト)、1 ファイルあたり 20MB まで",
     "fileSelected": "選択済み:{name}",
     "parsing": "処理中...",
@@ -70,9 +72,7 @@
     "analysisPendingVar": "（要補充：{name}）",
     "analysisEstimate": "約 {tokens} tokens・難易度 {difficulty}",
     "analysisPickFirst": "まずシナリオを選択してください",
-    "analysisSubmit": "分析を開始",
-    "desc": "Claude Code / Codex / Cursor / Aider / WeChat などの外部ツールの会話履歴をこのプラットフォームに取り込みます",
-    "parse": "解析"
+    "analysisSubmit": "分析を開始"
   },
   "search": {
     "placeholder": "コース・講師・コンテンツを検索",
@@ -205,9 +205,19 @@
     }
   },
   "course": {
+    "teacher": "講師",
     "list": {
       "search": "検索"
     },
+    "ratingLabels": [
+      "",
+      "非常に悪い",
+      "悪い",
+      "普通",
+      "良い",
+      "非常に良い"
+    ],
+    "intro": "コース紹介",
     "free": "無料",
     "paid": "有料",
     "studentCount": "{count} 人が学習",
@@ -216,9 +226,7 @@
     "progress": "進捗",
     "progressLessons": "{completed}/{total} 節修了",
     "completed": "修了済み",
-    "complete": "修了にする",
-    "lessonUnit": "レッスン",
-    "studentUnit": "人学習"
+    "complete": "修了にする"
   },
   "live": {
     "replay": "リプレイ",
@@ -353,8 +361,7 @@
     "methodBank": "カード",
     "permanent": "永久残高",
     "dailyCredit": "本日の付与",
-    "balanceAfter": "変更後の残高",
-    "processingAmount": "処理中金額"
+    "balanceAfter": "変更後の残高"
   },
   "community": {
     "posts": "投稿",
@@ -386,9 +393,15 @@
     "recentEmpty": "まだ利用履歴がありません。エージェントを選んで始めましょう",
     "recentHint": "最近使用"
   },
+  "action": {
+    "like": "いいね",
+    "favorite": "お気に入り",
+    "share": "共有"
+  },
   "agent": {
     "title": "エージェント",
     "empty": "エージェントはまだありません",
+    "uses": "回",
     "createTitle": "エージェント",
     "fieldName": "名称",
     "fieldCategory": "カテゴリ",
@@ -512,6 +525,9 @@
       "other": "その他"
     }
   },
+  "error": {
+    "network": "ネットワークエラー"
+  },
   "network": {
     "offline": "ネットワークが切断されました。一部の機能は利用できません",
     "slow": "ネットワークが遅いため、応答が遅れる場合があります",
@@ -569,27 +585,6 @@
       "pleaseLogin": "先にログインしてください"
     },
     "chat": {
-    "flowCanvas": {
-      "emptyBadge": "入力",
-      "emptyTitle": "新しい会話を始める",
-      "emptyHint": "下の入力欄から送信すると、キャンバスに回答が上から順に流れます",
-      "directory": "ノード一覧",
-      "directoryCount": "{{count}} ノード",
-      "directoryEmpty": "ノードはまだありません",
-      "fit": "全体表示",
-      "resetZoom": "100% に戻す",
-      "zoomPercent": "{{percent}}%",
-      "zoomIn": "拡大",
-      "zoomOut": "縮小",
-      "follow": "最新の出力へ",
-      "quote": "引用",
-      "quoted": "入力欄に引用しました",
-      "copy": "コピー",
-      "copied": "コピー済み",
-      "thinkingHint": "思考中 — 次のブロックがここに表示されます…",
-      "classic": "メッセージ",
-      "canvas": "キャンバス"
-    },
       "replayFailed": "この会話の読み込みに失敗しました。もう一度お試しください",
       "loadEarlier": "前のメッセージを読み込む",
       "earlierLoading": "読み込み中…",
@@ -673,7 +668,8 @@
       "refreshSuccess": "更新成功",
       "searchPlaceholder": "チャット履歴を検索",
       "startNew": "新しい会話を開始",
-      "unpinFailed": "固定の解除に失敗しました。もう一度お試しください"
+      "unpinFailed": "固定の解除に失敗しました。もう一度お試しください",
+      "title": "会話履歴"
     },
     "image": {
       "download": "ダウンロード",
@@ -1123,8 +1119,15 @@
     }
   },
   "coursePlanet": {
+    "tabAll": "すべて",
+    "tabFree": "無料",
+    "tabPaid": "有料",
     "free": "無料",
     "title": "コースプラネット",
+    "retry": "再試行",
+    "hot": "人気コース",
+    "beginner": "初心者おすすめ",
+    "selected": "厳選コース",
     "empty": "コースがありません",
     "course": "コース",
     "loadFailed": "読み込みに失敗しました",
@@ -1313,6 +1316,9 @@
     "ctaPrimary": "無料登録",
     "ctaSecondary": "ドキュメントを見る",
     "ctaTitle": "30分で AI の旅を始めよう",
+    "heroBadge": "智匯 AI について",
+    "heroSubtitle": "IHUI AI はオープンソースのフルスタック AI オペレーティングシステムで、Agent 設計、ナレッジベース、マルチモデルスケジューリング、クロスプラットフォーム協業とチーム運営を1つのプラットフォームに統合します。",
+    "heroTitle": "1コード6クライアント、1つの AI",
     "numbersTitle": "数字で見る実績",
     "platformAgentsDesc": "ビジュアルドラッグ&ドロップで AI Agent を構築、200+ テンプレート、プラグイン/MCP ツール、ワンクリックで全クライアントに公開。",
     "platformAgentsTitle": "Agent マーケット & オーケストレーション",
@@ -1754,7 +1760,9 @@
     "categorySubtitle": "最新情報とお知らせ",
     "categoryTotal": "全 {total} 件",
     "categoryPublishedAt": "{date} 公開",
-    "categoryViewCount": "{count} 回閲覧"
+    "categoryViewCount": "{count} 回閲覧",
+    "prev": "前のページ",
+    "next": "次のページ"
   },
   "plaza": {
     "setNeed": {
@@ -2003,6 +2011,7 @@
     "memberFree": "会員無料",
     "buyNow": "今すぐ購入",
     "paymentMethod": "支払い方法",
+    "confirmPay": "支払い確認 ¥{price}",
     "alipay": "Alipay",
     "balance": "残高",
     "cancel": "支払いがキャンセルされました",
@@ -2320,6 +2329,7 @@
       "referral": "紹介報酬"
     },
     "privileges": "会員特典",
+    "subscribe": "今すぐ契約",
     "privilege": {
       "title": "会員特典",
       "upgrade": "今すぐアップグレード",
@@ -2421,6 +2431,7 @@
     "currentLevel": "現在のレベル",
     "levelsTitle": "会員レベル",
     "empty": "会員レベル情報はありません",
+    "currentBadge": "現在のレベル",
     "duration": "{days} 日",
     "permanentOnce": "一度の購入で永久に有効",
     "benefitsCount": "{count} 個の専用権益",
@@ -2708,6 +2719,9 @@
   },
   "communityRecentAgents": {
     "text1": "最近使用"
+  },
+  "VipBenefitsPopup": {
+    "rich12": "1.<span style=\"font-weight: bold;color: #FF0000;\">588</span>消費で会員開通、<span style=\"font-weight: bold;color: #FF0000;\">588</span>成長値を獲得、<span style=\"font-weight: bold;color: #FF0000;\">レベル1:アルゴリズム萌芽</span>へ"
   },
   "ModelConfigDialog": {
     "d1": "龍小夏",
@@ -3171,6 +3185,7 @@
     }
   },
   "webViewPortal": {
+    "agentPlanProgress": "計画進捗",
     "pluginMarket": "プラグインマーケット",
     "dramaStudio": "短編ドラマ脚本",
     "voices": "音声リソース",
@@ -3318,7 +3333,8 @@
     "empty": "プロバイダー未設定",
     "emptyDesc": "右上のウィザードで 4 ステップ設定",
     "enabled": "有効",
-    "disabled": "無効"
+    "disabled": "無効",
+    "loginRequired": "ログインするとモデルプロバイダーと API キーを管理できます"
   },
   "byok": {
     "fab": "クイック設定",
@@ -3805,14 +3821,7 @@
     "promptFallback": "無題",
     "create": "生成",
     "tabHistory": "生成履歴",
-    "tabFavorites": "お気に入り",
-    "promptRequired": "画像の説明を入力してください",
-    "genFailed": "生成に失敗しました。再試行してください",
-    "promptPlaceholder": "生成したい画像を記述…",
-    "generating": "生成中…",
-    "generate": "生成開始",
-    "saving": "保存中…",
-    "saveToAlbum": "アルバムに保存"
+    "tabFavorites": "お気に入り"
   },
   "imageGenTemplates": {
     "title": "プロンプトテンプレート",
@@ -4544,6 +4553,8 @@
     "coursesToolsResources": "ツールとリソース",
     "coursesUniversity": "開講大学",
     "loadFailed": "読み込み失敗",
+    "next": "次のページ",
+    "page": "{page} / {total} ページ",
     "policyEffectiveDate": "生效日期",
     "policyEmpty": "政策がありません",
     "policyGoals": "目標",
@@ -4556,6 +4567,7 @@
     "policySourceUrl": "出典リンク",
     "policySummary": "摘要",
     "policyTargetGroup": "適用対象",
+    "prev": "前のページ",
     "title": "AI 教育",
     "viewDetail": "詳細を表示",
     "videoCreateBtn": "開始",
@@ -4805,15 +4817,21 @@
     "moveDown": "下に移動",
     "removeFile": "削除",
     "unitKb": "KB",
-    "splitDesc": "PDF をページ範囲で複数のファイルに分割します",
+    "splitDesc": "PDF をページ範囲・固定ページ数・しおりのいずれかで複数のファイルに分割します",
     "splitUploadLabel": "タップして 1 つの PDF ファイルを選択",
+    "modeLabel": "分割モード",
+    "modeRange": "範囲指定",
+    "modeEvery": "毎ページ",
+    "modeBookmarks": "しおり",
     "rangesLabel": "ページ範囲(カンマ区切り、例 1-3,5,7-10)",
+    "everyLabel": "1 ファイルあたりのページ数",
+    "bookmarksHint": "PDF に組み込まれたしおり(第一レベル)に従って自動的に複数のファイルへ分割されます。",
     "splitSubmit": "分割",
     "splitting": "分割中...",
     "wmDesc": "PDF にテキスト透かしを追加します。文字列・位置・色・回転角度をカスタマイズできます",
     "wmUploadLabel": "タップして 1 つの PDF ファイルを選択",
     "wmText": "透かしテキスト",
-    "defaultText": "IHUI AI",
+    "defaultText": "機密",
     "wmFontSize": "フォントサイズ",
     "wmColor": "色",
     "wmOpacity": "不透明度",
@@ -4839,6 +4857,7 @@
   },
   "toolsPage": {
     "title": "ツールセンター",
+    "subtitle": "プラットフォームが提供する各種ツールを利用できます",
     "empty": "ツールはまだありません",
     "refresh": "更新"
   },
@@ -4869,6 +4888,8 @@
     "completedAt": "完了日時",
     "viewInstance": "詳細を見る",
     "errorLabel": "エラー",
+    "prev": "前へ",
+    "next": "次へ",
     "instanceTitle": "ワークフローインスタンス",
     "tasks": "タスク",
     "noTasks": "タスクがありません",
@@ -5093,7 +5114,10 @@
     "allTags": "すべてのタグ",
     "empty": "スキルはありません",
     "emptyHint": "別のキーワードやタグでお試しください",
+    "prevPage": "前へ",
+    "nextPage": "次へ",
     "count": "全 {count} 件のスキル",
+    "pageIndicator": "{page}/{total} ページ",
     "title": "スキルマーケット",
     "subtitle": "コミュニティスキルを探索・インストール",
     "myPurchases": "購入履歴",
@@ -5202,6 +5226,7 @@
     "subtitle": "クラウドエージェントの実行履歴と詳細な出力を表示します",
     "refresh": "更新",
     "empty": "実行履歴はありません",
+    "loading": "読み込み中…",
     "back": "戻る",
     "detailTitle": "実行詳細",
     "runId": "実行ID",
@@ -5275,6 +5300,7 @@
     "instructor": "講師",
     "rating": "評価",
     "free": "無料",
+    "enroll": "今すぐ申し込む",
     "pay": "¥{amount} を支払う",
     "lessons": "コース目次",
     "completed": "修了済み",
@@ -5778,6 +5804,13 @@
     "6": "キング",
     "distance": "あと"
   },
+  "TagInput": {
+    "p1": "タグを入力して Enter で追加",
+    "p2": "上限に達しました"
+  },
+  "VipUpgradeToast": {
+    "p1": "メンバーシップをアップグレードして特典をさらに解放"
+  },
   "eduAi": {
     "groups": {
       "title": "マイグループ",
@@ -5933,21 +5966,7 @@
     "title": "プロンプトライブラリ"
   },
   "purchase": {
-    "title": "購入",
-    "amountRange": "金額は {min} 〜 {max} 元の範囲で入力してください",
-    "topupDescription": "クレジットチャージ",
-    "mockPaid": "チャージを送信しました（現在、実際の決済チャネルは未設定です）",
-    "channelUnavailable": "決済チャネルが未開通です。管理者にお問い合わせください",
-    "topupSuccess": "チャージ成功：¥{amount}",
-    "subtitle": "クレジットをチャージして、サブスク・計算資源・各種 AI サービスに利用",
-    "amount": "チャージ金額（元）",
-    "payMethod": "支払い方法",
-    "wechat": "WeChat Pay",
-    "alipay": "Alipay",
-    "topupNote": "チャージは即時反映されます。決済成功後に残高が更新されない場合は、再読み込みするかサポートへご連絡ください。",
-    "paying": "決済中…",
-    "goTopup": "今すぐチャージ",
-    "subscribeEntry": "開発者サブスクを開始"
+    "title": "購入"
   },
   "slashCmd": {
     "paletteTitle": "スラッシュコマンド",
@@ -6040,6 +6059,7 @@
     "catPrivate": "プライベート運営",
     "catContent": "コンテンツ制作",
     "catData": "データ分析",
+    "catAll": "すべて",
     "tipText": "IHUI AI クラウド教育 / ショート動画 — AI 関連動画のアップロードと共有を歓迎します",
     "myCollections": "マイコレクション",
     "officialAuthor": "IHUI コミュニティ公式",
@@ -6052,7 +6072,16 @@
     "emptyModels": "モデルはまだありません",
     "latestCourses": "新着コース",
     "viewMoreCourses": "コースをもっと見る",
-    "publishVideo": "動画を投稿"
+    "publishVideo": "動画を投稿",
+    "askAi": "AI に聞く",
+    "askAiPrompt": "学習動画リストが空です。私に合った学習動画を推薦するか、動画のアップロード方法を教えてください。",
+    "closeSearch": "検索を閉じる",
+    "search": "検索",
+    "retry": "再試行",
+    "emptyVideos": "学習動画はまだありません",
+    "noMore": "これ以上ありません",
+    "loadingMore": "さらに読み込み中...",
+    "loadFailed": "読み込みに失敗しました。下に引っ張って更新してください。"
   },
   "memoryDetail": {
     "title": "記憶の詳細",
@@ -6087,8 +6116,17 @@
     "saveAlbum": "アルバムに保存",
     "editCard": "名刺を編集",
     "customize": "名刺をカスタマイズ",
+    "delete": "削除",
+    "unnamed": "名無し",
+    "loadFailBody": "読込失敗",
     "shareWechat": "WeChat フレンド",
     "shareMoments": "モーメント",
+    "uploadFail": "画像アップロード失敗",
+    "updated": "名刺更新済み",
+    "submitFail": "送信失敗",
+    "customFail": "名刺カスタマイズ失敗",
+    "deleteConfirm": "この名刺を削除しますか？",
+    "deleteFail": "削除に失敗しました",
     "title": "マイ名刺"
   },
   "learnMap": {
@@ -6189,6 +6227,8 @@
       "loadingAria": "イベントアーカイブを読み込み中",
       "retry": "再試行",
       "first": "最初へ",
+      "prev": "前へ",
+      "next": "次へ",
       "last": "最後へ",
       "sourceCount": "{count} ソース",
       "reportCount": "{count} 報道",
@@ -7035,7 +7075,8 @@
     "students": "{count} 人が受講",
     "allCourses": "すべてのコース",
     "searchPlaceholder": "コースを検索",
-    "emptyCourses": "コースがありません"
+    "emptyCourses": "コースがありません",
+    "nextPage": "次のページ"
   },
   "learnScreen": {
     "pageTitle": "学習",
@@ -7537,62 +7578,11 @@
     "followed": "フォロー中",
     "followAdd": "+ フォロー"
   },
-  "CourseHeader": {
-    "text1": "有料項目"
+  "banner": {
+    "carouselLabel": "カルーセル",
+    "carouselItemLabel": "カルーセル {index}"
   },
-  "vipService": {
-    "points": "含まれるクレジット",
-    "buyHint": "購入は「チャージ」または「会員センター」から行えます。",
-    "goRecharge": "チャージ",
-    "goVip": "会員センター",
-    "requiredHint": "会社/チーム名、担当者、連絡先を入力してください",
-    "seatsInvalid": "席数は正の整数で入力してください",
-    "submitted": "受け付けました。追ってご連絡します。",
-    "submitFailed": "送信に失敗しました。後でもう一度お試しください",
-    "enterpriseLead": "チーム規模とご要望をお知らせください。担当者が席数に応じて企業プランをご案内します。",
-    "company": "会社 / チーム名",
-    "companyPlaceholder": "会社名またはチーム名を入力",
-    "contact": "担当者",
-    "contactPlaceholder": "お名前",
-    "way": "連絡先",
-    "wayPlaceholder": "電話番号または業務用メール",
-    "seats": "席数",
-    "seatsPlaceholder": "任意入力、例：20",
-    "needs": "ご要望",
-    "needsPlaceholder": "任意入力、例：利用シーン、希望ローンチ時期",
-    "submit": "送信",
-    "licenseLink": "ライセンスと利用範囲の説明"
-  },
-  "refundPolicy": {
-    "intro": "本ポリシーは当サイトの全会員プラン、クレジットパック、制作代行サービスに適用されます。争いがある場合は本ページが優先します。",
-    "contactBefore": "返金・請求書の申請はメールで",
-    "contactAfter": " まで、注文番号とご要望をお書きください。到着順に処理し、電話は不要です。"
-  },
-  "withdrawalRecords": {
-    "loadFailed": "出金記録の読み込みに失敗しました",
-    "loading": "出金記録を読み込み中…",
-    "totalWithdrawn": "累計出金額",
-    "count": "件数",
-    "empty": "出金記録はまだありません",
-    "apply": "申請",
-    "fee": "手数料",
-    "processedAt": "処理日時"
-  },
-  "aiCircle": {
-    "anonymous": "匿名ユーザー"
-  },
-  "circlePostDetail": {
-    "title": "投稿の詳細",
-    "commentRequired": "コメントを入力してください",
-    "loadFailed": "投稿の読み込みに失敗しました",
-    "comments": "コメント",
-    "commentsEmpty": "まだコメントがありません",
-    "commentPlaceholder": "コメントを書く...",
-    "submitComment": "コメントを投稿",
-    "like": "いいね",
-    "liked": "いいね済み",
-    "deletePost": "投稿を削除",
-    "deleteComment": "削除",
-    "confirmDeletePost": "削除すると元に戻せません。この投稿を削除しますか？"
+  "account": {
+    "loginRequired": "アカウントを削除するにはログインしてください"
   }
 }

@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * rn-compat/native-document.ts —— `expo-document-picker` 在小程序端的**等价实现**。
+ * rn-compat/native-document.ts —— `expo-document-picker` 在小程序端的**等价实现**(Taro.chooseMessageFile)。
  *
  * 为什么必须补(2026-10-26 造页器现读):`expo-document-picker` 入口发未编译 TS,HomeScreen / ChatScreen /
  * AgentChat 一族壳的附件与导入链都引它 ⇒ 闭包射程里缺这枚别名,weapp 构建当场 ModuleParseError。
@@ -13,93 +13,20 @@
  *   (PdfToolsScreen / PublishNewScreen / VoiceSttScreen / ConversationImportScreen / HomeScreen / ChatScreen / AI 助手聊天页)
  *
  * 平台事实与降级(逐处点名,不静默):
- *   · 微信走 `chooseMessageFile`(从聊天记录选文件);支付宝走 `my.chooseFileFromDisk`(从设备存储选文件)。
- *     两条腿拿到本地路径后都走同一条上传/读取链。
- *   · `copyToCacheDirectory`:平台返回的本来就是临时缓存路径 ⇒ 无需二次拷贝,按 true 处理。
- *   · `type` 是 MIME,微信 `chooseMessageFile` 只吃扩展名 ⇒ 按 shared `extOfMime` 反查;
- *     支付宝 `chooseFileFromDisk` 不接受类型过滤 ⇒ 选完按扩展名提示一次不匹配(仍返回用户选中的文件,不静默丢弃)。
- *   · 平台不支持两个 API(低版本/其他端)⇒ 返回 `{ canceled:true }`,调用方全部有 canceled 分支。
- *   · `multiple`:微信按 count = multiple ? 9 : 1;支付宝该 API 只支持单选 ⇒ 返回 1 个并告警一次。
+ *   · 微信没有"系统文件选取器",只有**从聊天记录选取**(`chooseMessageFile`)⇒ 用户得先把文件发到会话里。
+ *     这是平台边界,不是实现缺口:选出来的文件仍走同一条上传链(拿到 tempFiles.path 即可 uploadFile)。
+ *   · `copyToCacheDirectory`:微信返回的 tempFilePath 本来就是临时缓存路径 ⇒ 无需二次拷贝,按 true 处理。
+ *   · `type` 是 MIME,`chooseMessageFile` 只吃扩展名 ⇒ 按 shared `extOfMime` 反查;
+ *     反查不到(通配档、未登记的新 MIME)⇒ **不加过滤**并告警一次。失效方向是多放一类可选文件,
+ *     不是把用户选不到当成功。
+ *   · 平台不支持该 API(非微信端 / 低版本)⇒ 返回 `{ canceled:true }`,调用方全部有 canceled 分支。
+ *   · `multiple`:expo 侧 RN 代码从未传 true(现读),这里按 count = multiple ? 9 : 1 承住语义。
  */
 import { createWarnOnce } from './warn-once.js'
 import Taro from '@tarojs/taro'
 import { extOfMime, fileExtOf, mimeOfExt, mimeOfFile } from '@ihui/shared/utils'
 
 const warnOnce = createWarnOnce()
-
-type AlipayChooseResult = { apFilePath?: string }
-type AlipayFileInfoResult = { size?: number }
-type AlipayDocumentApi = {
-  chooseFileFromDisk?: (options: {
-    success?: (res: AlipayChooseResult) => void
-    fail?: (err: unknown) => void
-  }) => void
-  getFileInfo?: (options: {
-    apFilePath: string
-    success?: (res: AlipayFileInfoResult) => void
-    fail?: (err: unknown) => void
-  }) => void
-}
-
-function alipayDocumentApi(): AlipayDocumentApi | null {
-  try {
-    const api = (globalThis as unknown as { my?: AlipayDocumentApi }).my
-    return api && typeof api === 'object' ? api : null
-  } catch {
-    return null
-  }
-}
-
-function basenameOfPath(path: string): string {
-  const clean = path.split(/[?#]/)[0] ?? ''
-  const raw = clean.slice(clean.lastIndexOf('/') + 1)
-  if (!raw) return '文件'
-  try {
-    return decodeURIComponent(raw)
-  } catch {
-    return raw
-  }
-}
-
-function queryAlipayFileSize(api: AlipayDocumentApi, path: string): Promise<number> {
-  if (typeof api.getFileInfo !== 'function') return Promise.resolve(0)
-  return new Promise<number>((resolve) => {
-    let settled = false
-    const finish = (size: number): void => {
-      if (settled) return
-      settled = true
-      resolve(size)
-    }
-    try {
-      api.getFileInfo?.({
-        apFilePath: path,
-        success: (res) => finish(Number(res?.size ?? 0) || 0),
-        fail: () => finish(0),
-      })
-    } catch {
-      finish(0)
-    }
-  })
-}
-
-function chooseAlipayDocument(api: AlipayDocumentApi): Promise<string | null> {
-  return new Promise<string | null>((resolve) => {
-    let settled = false
-    const finish = (path: string | null): void => {
-      if (settled) return
-      settled = true
-      resolve(path)
-    }
-    try {
-      api.chooseFileFromDisk?.({
-        success: (res) => finish(typeof res?.apFilePath === 'string' ? res.apFilePath : null),
-        fail: () => finish(null),
-      })
-    } catch {
-      finish(null)
-    }
-  })
-}
 
 /** MIME ⇄ 扩展名(唯一源 shared file-mime;双向查表,不另起一套判据) */
 function mimeFromName(name: string): string {
@@ -151,43 +78,9 @@ export async function getDocumentAsync(
 ): Promise<DocumentPickerResult> {
   const choose = (Taro as unknown as { chooseMessageFile?: unknown }).chooseMessageFile
   if (typeof choose !== 'function') {
-    const api = alipayDocumentApi()
-    if (api && typeof api.chooseFileFromDisk === 'function') {
-      if (options.multiple) {
-        warnOnce(
-          'doc-alipay-multiple',
-          'expo-document-picker:支付宝 chooseFileFromDisk 只支持单选 ⇒ 多选请求按 1 个文件承载',
-        )
-      }
-      const path = await chooseAlipayDocument(api)
-      if (!path) return { canceled: true, type: 'cancel', assets: [] }
-      const name = basenameOfPath(path)
-      const extension = fileExtOf(name)
-      const allowed = extensionsFor(options.type)
-      if (allowed.length > 0 && extension && !allowed.includes(extension)) {
-        warnOnce(
-          `doc-alipay-type-${extension}`,
-          `expo-document-picker:支付宝 chooseFileFromDisk 不支持类型过滤，用户选中的 .${extension} 不在期望类型内 ⇒ 仍按用户选择返回，请调用方按扩展名自行校验`,
-        )
-      }
-      const size = await queryAlipayFileSize(api, path)
-      return {
-        canceled: false,
-        type: 'success',
-        assets: [
-          {
-            uri: path,
-            name,
-            mimeType: mimeFromName(name),
-            size,
-            extension,
-          },
-        ],
-      }
-    }
     warnOnce(
       'doc-unsupported',
-      'expo-document-picker:本平台没有"从聊天记录选文件"或"从设备存储选文件"的能力 ⇒ 返回 canceled,调用方按未选处理',
+      'expo-document-picker:本平台没有"从聊天记录选文件"的能力 ⇒ 返回 canceled,调用方按未选处理',
     )
     return { canceled: true, type: 'cancel', assets: [] }
   }

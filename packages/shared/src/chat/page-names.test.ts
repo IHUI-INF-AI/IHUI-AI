@@ -20,7 +20,7 @@ describe('pageNameFromPath', () => {
 
   it('带查询串与尾斜杠不影响命中', () => {
     expect(pageNameFromPath('/orders/?page=2')).toBe('订单')
-    expect(pageNameFromPath('/assets/recharge#top')).toBe('资产')
+    expect(pageNameFromPath('/assets/withdraw#top')).toBe('提现')
   })
 
   it('最长前缀命中:更深子页继承父页名', () => {
@@ -47,60 +47,6 @@ describe('pageNameFromPath', () => {
     // 2026-12-11:/admin/post 是岗位管理,不是论坛帖子;旧值会让 AI 把人事页叫成帖子页。
     expect(PAGE_NAMES['/admin/post']).toBe('岗位管理')
     expect(PAGE_NAMES['/finance-accounting']).toBe('财务账套')
-  })
-
-  it('侧栏/页面标题改名后页名字典同步更新', () => {
-    expect(PAGE_NAMES['/workspace']).toBe('工作空间')
-    expect(PAGE_NAMES['/newsletter']).toBe('订阅周报')
-    expect(PAGE_NAMES['/products']).toBe('数字产品')
-    expect(PAGE_NAMES['/services']).toBe('专业服务')
-    expect(PAGE_NAMES['/sponsor']).toBe('赞助支持')
-    expect(PAGE_NAMES['/schedule']).toBe('任务调度')
-    expect(PAGE_NAMES['/publish/history']).toBe('发布平台')
-    expect(PAGE_NAMES['/mobile-dashboard']).toBe('移动面板')
-    expect(PAGE_NAMES['/computer-use']).toBe('浏览器控制')
-    expect(PAGE_NAMES['/agents']).toBe('AI应用')
-  })
-
-  it('页面名与页面实际标题对齐(2026-12-23)', () => {
-    expect(PAGE_NAMES['/models']).toBe('模型市场')
-    expect(PAGE_NAMES['/team-knowledge']).toBe('团队知识引擎')
-    expect(PAGE_NAMES['/finance-ai']).toBe('财务助手')
-    expect(PAGE_NAMES['/stock']).toBe('AI 股票分析')
-    expect(PAGE_NAMES['/traders']).toBe('交易员入驻')
-    expect(PAGE_NAMES['/student']).toBe('学员中心')
-    expect(PAGE_NAMES['/voices']).toBe('声纹库')
-    expect(PAGE_NAMES['/orchestration']).toBe('编排中心')
-    expect(PAGE_NAMES['/personas']).toBe('人设中心')
-    expect(PAGE_NAMES['/registry']).toBe('资源更新中心')
-    expect(PAGE_NAMES['/repo-wiki']).toBe('代码仓库百科')
-    expect(PAGE_NAMES['/figma-import']).toBe('设计稿转码')
-    expect(PAGE_NAMES['/ai-career']).toBe('AI 生涯指导')
-    expect(PAGE_NAMES['/letters']).toBe('私信')
-    expect(PAGE_NAMES['/checkin']).toBe('签到助手')
-    expect(PAGE_NAMES['/groups']).toBe('我的群组')
-    expect(PAGE_NAMES['/invitations']).toBe('邀请有奖')
-    expect(PAGE_NAMES['/subscriptions']).toBe('我的订阅')
-    expect(PAGE_NAMES['/a2a']).toBe('智能体互联')
-  })
-
-  it('页面名与页面实际标题对齐(第二批)', () => {
-    expect(PAGE_NAMES['/pricing']).toBe('价格方案')
-    expect(PAGE_NAMES['/purchase']).toBe('购买 API')
-    expect(PAGE_NAMES['/vip']).toBe('VIP 会员')
-    expect(PAGE_NAMES['/knowledge-rag']).toBe('检索知识库')
-    expect(PAGE_NAMES['/spec']).toBe('规格模式')
-    expect(PAGE_NAMES['/plan']).toBe('计划模式')
-    expect(PAGE_NAMES['/rules']).toBe('规则管理')
-  })
-
-  it('页面名与页面实际标题对齐(第三批)', () => {
-    expect(PAGE_NAMES['/news/blog']).toBe('技术博客')
-    expect(PAGE_NAMES['/news/articles']).toBe('AI 技术文章')
-    expect(PAGE_NAMES['/comments']).toBe('我的评论')
-    expect(PAGE_NAMES['/edu-ai/certification']).toBe('教师 AI 认证')
-    expect(PAGE_NAMES['/community/asks']).toBe('社区问答')
-    expect(PAGE_NAMES['/enterprise']).toBe('企业服务')
   })
 
   it('字典无重复值污染(纯提示语不得当页名)', () => {

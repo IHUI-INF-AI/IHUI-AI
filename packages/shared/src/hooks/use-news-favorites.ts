@@ -9,7 +9,7 @@
  * RN AsyncStorage 只注入平台存储适配器;收藏列表取数同样收在此处,Web / RN
  * 不再各写一套请求、排序或错误文案。
  */
-import { toFriendlyOr } from '../utils/error-messages'
+import { errorMessageOr } from '../utils/error-messages'
 import * as React from 'react'
 import {
   addFavorite,
@@ -352,7 +352,7 @@ export function useNewsFavoritesFeed(ids: readonly string[]): UseNewsFavoritesFe
         if (!cancelled) setItems(ordered)
       } catch (err) {
         if (!cancelled) {
-          setError(toFriendlyOr(err, '收藏加载失败'))
+          setError(errorMessageOr(err, '收藏加载失败'))
           setItems([])
         }
       } finally {

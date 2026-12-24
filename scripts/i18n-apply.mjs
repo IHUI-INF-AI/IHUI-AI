@@ -59,8 +59,6 @@ import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { gitRaw } from './lib/face-reader.mjs'
 import { normalizeRelDirPath as normalizeDir, exitWithErrorLines as fatalUsage } from './lib/script-utils.mjs'
-import { atomicWriteFileSync } from './lib/atomic-write.mjs'
-import { acquireI18nWriteLock } from './lib/i18n-write-lock.mjs'
 
 const ROOT = process.cwd()
 const isCheck = process.argv.includes('--check')
@@ -581,24 +579,6 @@ function main() {
     )
   }
 
-  // 2026-12-24:写盘模式必须先把整段「读五份语言包 → 合并翻译 → 写回」锁住。
-  // 之前先把五份 JSON 读进内存再各自整文件写回;并发会话在读写窗口里补的键会被这份旧快照
-  // 整份盖掉(当天同一批标签被并发覆盖四次)。--check 纯只读不占锁。
-  if (!isCheck) {
-    const lock = acquireI18nWriteLock({ root: ROOT, owner: `i18n-apply:${TARGET}` })
-    if (!lock.ok) {
-      console.error(`${C.red}❌ [i18n-apply] 未取得语言包写锁(${lock.why}),本次未读也未写任何语言包${C.reset}`)
-      process.exit(2)
-    }
-    process.once('exit', () => {
-      try {
-        lock.release()
-      } catch {
-        /* 进程退出清理不影响已写结果 */
-      }
-    })
-  }
-
   const messages = {}
   for (const entry of fs.readdirSync(MESSAGES_DIR)) {
     if (!entry.endsWith(MESSAGE_EXT)) continue
@@ -778,7 +758,7 @@ function main() {
     if (!translations[lang]) continue
     const file = path.join(MESSAGES_DIR, `${lang}${MESSAGE_EXT}`)
     // 2026-07-25 miniapp-taro 迁移到 .json,所有 target 统一 JSON 写入
-    atomicWriteFileSync(file, JSON.stringify(messages[lang], null, 2) + '\n', { encoding: 'utf8' })
+    fs.writeFileSync(file, JSON.stringify(messages[lang], null, 2) + '\n', 'utf8')
     written++
     console.log(`  ${C.green}✅${C.reset} ${lang}${MESSAGE_EXT} 已更新`)
   }

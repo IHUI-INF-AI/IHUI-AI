@@ -303,8 +303,7 @@ export interface VipPlansBlock {
 
 /** 底部购买栏(未传则不渲染) */
 interface VipBuyBar {
-  /** 缺省时只渲染按钮、不显示价格(加载中或尚未选档) */
-  price?: number
+  price: number
   label: string
   onPress: () => void
 }
@@ -384,15 +383,6 @@ export interface VipScreenProps {
   viewBenefits?: { label: string; onPress: () => void }
   /** 套餐选择/自动续费/会员说明卡;缺省则不渲染 */
   plans?: VipPlansBlock
-  /** 顶部标题与说明横幅(可选);缺省则不渲染 */
-  banner?: { title: string; description: string }
-  /** 支付方式选择(可选);缺省则不渲染 */
-  payMethodSection?: {
-    title: string
-    options: Array<{ value: string; label: string }>
-    value: string
-    onChange: (value: string) => void
-  }
   /** 底部购买栏;缺省则不渲染 */
   buyBar?: VipBuyBar
   /** 统一弹层;缺省/null 则不渲染 */
@@ -912,10 +902,6 @@ export interface TeamScreenProps {
   t: TFunction
   /** 统计卡;显式 undefined/null 表示不渲染(小程序薄壳用) */
   stats?: TeamStats | null
-  /** 顶部摘要行标签(可选;如「团队总人数:」,不传不渲染) */
-  summaryLabel?: string
-  /** 顶部摘要行数值(可选;与 summaryLabel 成对出现) */
-  summaryValue?: string | number
   members: TeamMember[]
   activeTab: TeamTab
   loading: boolean

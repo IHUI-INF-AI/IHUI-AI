@@ -551,7 +551,7 @@ describe('充值重复页真删真并', () => {
     expect(wallet).not.toContain("href=\"/wallet")
     expect(wallet).toContain('zhihui-value')
     const community = readFileSync(
-      join(repoRoot, 'apps/web/app/(main)/community/HomeBannerCard.tsx'),
+      join(repoRoot, 'apps/web/app/(main)/community/PageClient.tsx'),
       'utf8',
     )
     expect(community).toContain("'/recharge': '/purchase?tab=topup'")

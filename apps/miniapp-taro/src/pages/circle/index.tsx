@@ -10,7 +10,5 @@
  */
 import LegacyRedirectPage from '../../components/legacy-redirect-page'
 
-const CircleIndexLegacyPage = () => (
-  <LegacyRedirectPage to="/pkg-user/circle-index/index" />
-)
+const CircleIndexLegacyPage = LegacyRedirectPage
 export default CircleIndexLegacyPage

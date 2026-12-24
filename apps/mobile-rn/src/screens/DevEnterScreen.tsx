@@ -31,8 +31,8 @@ import { tokens } from '../theme/active-tokens'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { NavBar } from '../components/NavBar'
-import { EmptyState, SearchInput, SegmentedTabs } from '@ihui/rn-app'
-import { PackageOpen } from 'lucide-react-native'
+import Empty from '../components/common/Empty'
+import { SearchInput, SegmentedTabs } from '@ihui/rn-app'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -51,7 +51,7 @@ import {
 import { NavChrome } from '../components/NavChrome'
 import { Avatar, Button, cardSurface, Refreshable } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
-import { resolveContentCoverUrl } from '../lib/api-asset-url'
+import { resolveWebAssetUrl } from '../lib/web-asset-url'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -182,7 +182,7 @@ export default function DevEnterScreen() {
     ({ item }: { item: Agent }) => {
       const isPublished = item.status === 'published'
       const isPending = item.status === 'pending'
-      const avatarUri = resolveContentCoverUrl(item.avatar)
+      const avatarUri = resolveWebAssetUrl(item.avatar)
       return (
         <View style={styles.card}>
           <View style={styles.cardTop}>
@@ -302,7 +302,7 @@ export default function DevEnterScreen() {
         onEndReached={list.loadMore}
         ListEmptyComponent={
           list.loading ? null : (
-            <EmptyState icon={PackageOpen} title={keyword ? t('devEnter.emptyNoMatch') : t('devEnter.emptyAgents')} />
+            <Empty text={keyword ? t('devEnter.emptyNoMatch') : t('devEnter.emptyAgents')} />
           )
         }
         ListFooterComponent={

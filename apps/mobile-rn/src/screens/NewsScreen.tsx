@@ -322,7 +322,7 @@ export default function NewsScreenWrapper() {
 
   const drawerUser = useMemo(
     () => ({
-      avatar: resolveContentCoverUrl(user?.avatar),
+      avatar: user?.avatar,
       nickname: user?.nickname ?? user?.username ?? t('profile.notLoggedIn'),
       level: ((user as { isVip?: boolean } | null)?.isVip ? 'vip' : 'normal') as 'vip' | 'normal',
     }),

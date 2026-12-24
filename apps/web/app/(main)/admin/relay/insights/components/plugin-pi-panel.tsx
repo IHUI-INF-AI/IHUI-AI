@@ -52,7 +52,7 @@ export function PluginPiPanel() {
       if (!r.success) throw apiFailureToError(r)
       return r.data
     } catch (e) {
-      setErr(toFriendlyOr(e, '操作失败，请稍后重试'))
+      setErr(toFriendlyOr(e, String(e)))
       return null
     } finally {
       setBusy('')

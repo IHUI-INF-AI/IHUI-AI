@@ -202,7 +202,7 @@ export function EventFeedTab() {
                     </span>
                   )}
                   <span className="ml-auto shrink-0 text-size-badge tabular-nums text-muted-foreground">
-                    {relativeTime(e.ts, t)}
+                    {relativeTime(e.ts)}
                   </span>
                   {e.payload !== null && e.payload !== undefined && (
                     <TapTarget
@@ -298,7 +298,7 @@ export function DecisionsTab() {
             return (
               <div key={id} className="rounded-md bg-card px-2.5 py-2">
                 <div className="flex flex-wrap items-center gap-2 text-label">
-                  <span className="text-muted-foreground">{relativeTime(d.ts, t)}</span>
+                  <span className="text-muted-foreground">{relativeTime(d.ts)}</span>
                   <ChevronRight className="h-3 w-3 text-muted-foreground" />
                   <span className="truncate text-foreground">
                     {d.trigger_event ?? d.trigger ?? '-'}
@@ -758,7 +758,7 @@ export function TelemetryTab() {
                     : ''}
                 </span>
                 <span className="shrink-0 text-size-badge tabular-nums text-muted-foreground">
-                  {relativeTime(tr.ts, t)}
+                  {relativeTime(tr.ts)}
                 </span>
               </div>
             )

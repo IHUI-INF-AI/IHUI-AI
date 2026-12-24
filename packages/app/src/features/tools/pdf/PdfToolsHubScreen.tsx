@@ -29,8 +29,8 @@ import { createPdfToolsStyles } from './pdf-tools-styles'
 import { PageShell } from '../../../components/PageShell'
 import { SegmentedTabs } from '../../../components/common/SegmentedTabs'
 
-import { Button, ProgressBar, Tappable } from '@ihui/ui-native'
-import { ICON_SIZES, rnRadius } from '@ihui/design-tokens'
+import { Button, OptionChip, ProgressBar, Tappable } from '@ihui/ui-native'
+import { FONT_WEIGHTS, ICON_SIZES, rnRadius } from '@ihui/design-tokens'
 /** 三入口（对齐 web /tools/pdf/{merge,split,watermark} 三路由）。 */
 export type PdfToolTab = 'merge' | 'split' | 'watermark'
 
@@ -48,9 +48,7 @@ export interface PdfProcessPayload {
   ranges?: string
   text?: string
   fontSize?: number
-  color?: string
   opacity?: number
-  position?: string
   rotation?: number
 }
 
@@ -82,8 +80,15 @@ const TAB_META: Record<PdfToolTab, { labelKey: string; Icon: typeof Layers }> = 
   watermark: { labelKey: 'pdfToolsPage.tabWatermark', Icon: Stamp },
 }
 
+/** 拆分三模式(对齐 web MODE_KEYS:range/every/bookmarks;后端仅实现 range)。 */
+type SplitMode = 'range' | 'every' | 'bookmarks'
+const SPLIT_MODES: { key: SplitMode; labelKey: string }[] = [
+  { key: 'range', labelKey: 'pdfToolsPage.modeRange' },
+  { key: 'every', labelKey: 'pdfToolsPage.modeEvery' },
+  { key: 'bookmarks', labelKey: 'pdfToolsPage.modeBookmarks' },
+]
 
-/** 九宫格位置(按行为规格 web POSITIONS 键序;水印文本按此方位落位)。 */
+/** 九宫格位置(按行为规格 web POSITIONS 键序;仅前端预览用,后端固定居中渲染)。 */
 const POSITIONS: {
   key: string
   labelKey: string
@@ -172,10 +177,10 @@ function formatSize(bytes: number, unitKb: string): string {
  * 承载 web /tools/pdf/{merge,split,watermark} 三路由:顶部胶囊 tabs 切换,
  * 每个入口复刻 web 页的表单与 useProcessApi 状态机(提交即进度模拟:5% 起、
  * 每 150ms +5% 封顶 90%,成功 100% + 下载行,失败落 NotAvailableAlert 文案)。
- * 平台差异:文件选取/上传与下载全部经 props 回调由薄壳承担(DocumentPicker →
- * uploadFileBase64 → processPdf* → Linking 打开 result/:taskId);Web 三页走同一套
- * base64 上传 + JSON 任务契约(共享 api-client processPdf*)。
- * 拆分仅保留后端已实现的按页码范围模式;不再展示无法提交的固定页数/书签选项。
+ * 平台差异:web 的 FormData(files) 直传在后端 JSON fileIds/fileId 契约下恒失败,
+ * RN 侧文件选取/上传与提交、下载全部经 props 回调由薄壳承担(DocumentPicker →
+ * uploadFileBase64 → processPdf* → Linking 打开 result/:taskId)。
+ * 拆分仅 range 模式有后端实现;every/bookmarks 与 web 同口径落「功能开发中」提示。
  */
 export function PdfToolsHubScreen({
   t,
@@ -192,7 +197,9 @@ export function PdfToolsHubScreen({
   const [tab, setTab] = useState<PdfToolTab>(initialTab)
   const [mergeItems, setMergeItems] = useState<PdfPickedFile[]>([])
   const [splitFile, setSplitFile] = useState<PdfPickedFile | null>(null)
+  const [mode, setMode] = useState<SplitMode>('range')
   const [ranges, setRanges] = useState('1-3,5,7-10')
+  const [every, setEvery] = useState('1')
   const [wmFile, setWmFile] = useState<PdfPickedFile | null>(null)
   const [wmText, setWmText] = useState(t('pdfToolsPage.defaultText'))
   const [wmFontSize, setWmFontSize] = useState('48')
@@ -288,6 +295,11 @@ export function PdfToolsHubScreen({
 
   const submitSplit = () => {
     if (!splitFile || proc.split.loading) return
+    if (mode !== 'range') {
+      // 后端 splitSchema 仅收 fileId+ranges;every/bookmarks 与 web 同口径直接落「功能开发中」。
+      setProc((p) => ({ ...p, split: { loading: false, progress: 0, taskId: null, error: true } }))
+      return
+    }
     void run('split', { fileId: splitFile.id, ranges })
   }
 
@@ -300,9 +312,7 @@ export function PdfToolsHubScreen({
       fileId: wmFile.id,
       text: wmText.trim() || undefined,
       fontSize,
-      color: wmColor,
       opacity: opacity / 100,
-      position: wmPosition,
       rotation,
     })
   }
@@ -459,17 +469,63 @@ export function PdfToolsHubScreen({
         ? singleFileRow(splitFile, () => setSplitFile(null))
         : uploadBox(t('pdfToolsPage.splitUploadLabel'), () => void onPickSplit())}
       <View style={styles.field}>
-        <Text style={styles.fieldLabel}>{t('pdfToolsPage.rangesLabel')}</Text>
-        <TextField
-          colorScheme={colorScheme}
-          style={styles.input}
-          value={ranges}
-          onChangeText={setRanges}
-          placeholder="1-3,5,7-10"
-          placeholderTextColor={tk.text.secondary}
-          autoCapitalize="none"
-        />
+        <Text style={styles.fieldLabel}>{t('pdfToolsPage.modeLabel')}</Text>
+        <View style={styles.chipRow}>
+          {SPLIT_MODES.map((m) => (
+            <OptionChip
+              key={m.key}
+              selected={mode === m.key}
+              role="radio"
+              onPress={() => setMode(m.key)}
+              label={t(m.labelKey)}
+              variant="soft"
+              palette={{
+                activeBg: tk.surface.muted,
+                activeBorder: tk.line.container,
+                activeText: tk.brandAccent.deep,
+                activeWeight: FONT_WEIGHTS.semibold,
+                inactiveBg: tk.surface.card,
+                inactiveBorder: tk.line.container,
+                inactiveText: tk.text.secondary,
+                inactiveWeight: FONT_WEIGHTS.regular,
+              }}
+              style={styles.chip}
+              textStyle={styles.chipText}
+            />
+          ))}
+        </View>
       </View>
+      {mode === 'range' ? (
+        <View style={styles.field}>
+          <Text style={styles.fieldLabel}>{t('pdfToolsPage.rangesLabel')}</Text>
+          <TextField
+            colorScheme={colorScheme}
+            style={styles.input}
+            value={ranges}
+            onChangeText={setRanges}
+            placeholder="1-3,5,7-10"
+            placeholderTextColor={tk.text.secondary}
+            autoCapitalize="none"
+          />
+        </View>
+      ) : null}
+      {mode === 'every' ? (
+        <View style={styles.field}>
+          <Text style={styles.fieldLabel}>{t('pdfToolsPage.everyLabel')}</Text>
+          <TextField
+            colorScheme={colorScheme}
+            style={styles.input}
+            value={every}
+            onChangeText={setEvery}
+            keyboardType="number-pad"
+          />
+        </View>
+      ) : null}
+      {mode === 'bookmarks' ? (
+        <View style={styles.hintBox}>
+          <Text style={styles.hintText}>{t('pdfToolsPage.bookmarksHint')}</Text>
+        </View>
+      ) : null}
       <View style={styles.submitRow}>
         <Button
           variant="default"

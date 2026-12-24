@@ -5,7 +5,7 @@
 /**
  * WebView 站内后退判据(2026-11-23 立)。
  *
- * 管理后台分类页是 Web 承载:`/admin` → 某个分类页 → 再点分类,都是站内 push。
+ * 管理后台分类页是 Web 承载:`/domains/admin` → 某个分类页 → 再点分类,都是站内 push。
  * 原先头部返回键与安卓返回键一律关掉整个 WebView,用户点进两层后只能"退出重进"。
  * 直接启用 `canGoBack` 又不行:SSO 初始链(`/sso/mobile-auth` → 目标页)也在历史里,
  * 后退会回到已被消费的一次性会话页。
@@ -20,6 +20,8 @@ function isAdminConsoleUrl(raw: string, baseUrl: string): boolean {
     const base = new URL(baseUrl)
     if (target.origin !== base.origin) return false
     return (
+      target.pathname === '/domains/admin' ||
+      target.pathname.startsWith('/domains/') ||
       target.pathname === '/admin' ||
       target.pathname.startsWith('/admin/')
     )

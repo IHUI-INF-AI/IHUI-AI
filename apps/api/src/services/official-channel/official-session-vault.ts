@@ -64,8 +64,6 @@ export interface OfficialSessionPayload {
   expiresAt: string | null
   /** 服务端刷新换票成功的时间；用于阻止旧页面 Cookie 回写覆盖新票据 */
   lastRefreshedAt?: string | null
-  /** 最近一次通过统一认证静默续签/保活的时间；用于节流主动回访，避免高频打官方登录链 */
-  lastSsoRenewAt?: string | null
   /** 已被续期轮换掉的旧刷新票据摘要，防止旧页面在同步失败后把旧票覆盖回号池 */
   supersededRefreshTokenHashes?: string[]
   cookies: OfficialSessionCookie[]
@@ -169,40 +167,6 @@ function isExpired(expiresAt: string | null): boolean {
   if (!expiresAt) return false
   const time = Date.parse(expiresAt)
   return Number.isFinite(time) && time <= Date.now()
-}
-
-/** 识别医保访问/刷新票据 Cookie 名称，兼容官方改版后的前后缀命名 */
-export function medicalTokenKindOf(
-  key: string,
-): { kind: 'access' | 'refresh'; score: number } | null {
-  const normalized = key.toLowerCase().replace(/[^a-z]/g, '')
-  if (normalized.startsWith('old') || normalized.includes('previous')) return null
-  const isAccess = normalized.endsWith('accesstoken')
-  const isRefresh = normalized.endsWith('refreshtoken')
-  if (!isAccess && !isRefresh) return null
-  const canonical = isAccess ? 'accesstoken' : 'refreshtoken'
-  let score = 1
-  if (normalized === canonical) score = 2
-  if (normalized === `servicemall${canonical}`) score = 3
-  if (normalized.startsWith('new') || normalized.startsWith('next')) score = 4
-  return { kind: isAccess ? 'access' : 'refresh', score }
-}
-
-export function bestMedicalTokenCookie<T extends { name: string; value: string }>(
-  cookies: readonly T[],
-  kind: 'access' | 'refresh',
-  accept: (cookie: T) => boolean = () => true,
-): T | null {
-  let best: T | null = null
-  let bestScore = 0
-  for (const cookie of cookies) {
-    if (!cookie.value || !accept(cookie)) continue
-    const match = medicalTokenKindOf(cookie.name)
-    if (!match || match.kind !== kind || match.score <= bestScore) continue
-    best = cookie
-    bestScore = match.score
-  }
-  return best
 }
 
 export function hashOfficialToken(value: string): string {
@@ -331,9 +295,6 @@ export async function saveOfficialSessionFromTarget(
         )
         .map((cookie) => `${cookie.name}|${cookie.value}`),
     )
-    const currentRefreshToken =
-      channel === 'medical' ? (bestMedicalTokenCookie(cookies, 'refresh')?.value ?? '') : ''
-    const currentRefreshHash = currentRefreshToken ? hashOfficialToken(currentRefreshToken) : ''
     for (const existing of await loadSessionPayloads(channel)) {
       const sameStorage =
         storageSignature.length > 0 && JSON.stringify(existing.storages ?? []) === storageSignature
@@ -345,18 +306,7 @@ export async function saveOfficialSessionFromTarget(
             !ignoredIdentityCookies.has(cookie.name.toLowerCase()) &&
             currentSignatures.has(`${cookie.name}|${cookie.value}`),
         )
-      // Cookie 名或票据轮换后，页面里的旧刷新票据仍可通过已轮换摘要认出同一账号
-      const existingRefreshToken =
-        channel === 'medical'
-          ? (bestMedicalTokenCookie(existing.cookies ?? [], 'refresh')?.value ?? '')
-          : ''
-      const sameAccountByToken =
-        Boolean(currentRefreshHash) &&
-        (existingRefreshToken === currentRefreshToken ||
-          (existingRefreshToken &&
-            hashOfficialToken(existingRefreshToken) === currentRefreshHash) ||
-          Boolean(existing.supersededRefreshTokenHashes?.includes(currentRefreshHash)))
-      if (!sameStorage && !sameCookie && !sameAccountByToken) continue
+      if (!sameStorage && !sameCookie) continue
       if (existing.accountLabel && existing.accountLabel !== '默认登录账号') {
         matchedAccountLabel = existing.accountLabel
         break
@@ -396,12 +346,13 @@ export async function saveOfficialSessionFromTarget(
         capturedAt = previous.capturedAt
       }
       // 只要刷新票据仍是同一枚，就保留刷新时间，供后续判断旧页面是否会覆盖新票据
-      const previousToken =
-        channel === 'medical'
-          ? (bestMedicalTokenCookie(previous.cookies ?? [], 'refresh')?.value ?? '')
-          : ''
-      const currentToken =
-        channel === 'medical' ? (bestMedicalTokenCookie(cookies, 'refresh')?.value ?? '') : ''
+      const tokenName = channel === 'medical' ? 'service-mall-refreshtoken' : ''
+      const previousToken = tokenName
+        ? ((previous.cookies ?? []).find((cookie) => cookie.name === tokenName)?.value ?? '')
+        : ''
+      const currentToken = tokenName
+        ? (cookies.find((cookie) => cookie.name === tokenName)?.value ?? '')
+        : ''
       if (previousToken && currentToken && previousToken === currentToken) {
         preservedRefreshedAt = previous.lastRefreshedAt ?? null
       }
@@ -526,9 +477,7 @@ async function loadSessionPayloads(channel: OfficialChannel): Promise<OfficialSe
         // 跳过损坏文件,继续尝试其他账号
       }
     }
-    return payloads.sort((a, b) =>
-      (b.lastRefreshedAt || b.capturedAt).localeCompare(a.lastRefreshedAt || a.capturedAt),
-    )
+    return payloads.sort((a, b) => b.capturedAt.localeCompare(a.capturedAt))
   } catch {
     return []
   }
@@ -540,13 +489,6 @@ export async function loadLatestOfficialSessionPayload(
 ): Promise<OfficialSessionPayload | null> {
   const payloads = await loadSessionPayloads(channel)
   return payloads[0] ?? null
-}
-
-/** 列出某渠道全部未过期的已保存会话，供保活逐个探测与自动切换有效账号（内容不外传） */
-export async function listOfficialSessionPayloads(
-  channel: OfficialChannel,
-): Promise<OfficialSessionPayload[]> {
-  return loadSessionPayloads(channel)
 }
 
 async function applySessionPayload(

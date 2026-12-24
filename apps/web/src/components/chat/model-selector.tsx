@@ -701,11 +701,11 @@ export function ModelSelector({
               <span className="min-w-0 truncate font-medium">
                 {singlePromotion
                   ? `${singlePromotion.name} · ${singlePromotion.discountLabel}`
-                  : t('promotionsActiveCount', { count: activePromotions.length })}
+                  : `${activePromotions.length} 项限时活动进行中`}
               </span>
               {singlePromotionEndsAt ? (
                 <span className="shrink-0 tabular-nums opacity-80">
-                  {t('promotionEndsAt', { time: singlePromotionEndsAt })}
+                  {singlePromotionEndsAt} 结束
                 </span>
               ) : null}
             </div>

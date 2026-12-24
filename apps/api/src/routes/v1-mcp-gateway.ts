@@ -48,7 +48,6 @@
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { requireApiKeyAuth, modelInList } from '../plugins/api-key-auth.js'
-import { isMagpieMcpOnlyKey } from '../services/relay-magpie-key-mcp.js'
 import { requireCapabilityRules } from '../utils/capability-guard.js'
 import { recordCall } from '../services/relay-billing-service.js'
 // 格②(2026-09-26):耗时一律走单调钟出口,落库形态经唯一适配器投影
@@ -223,7 +222,7 @@ export async function forwardToAiService(
 export function isMcpToolsAllowed(allowedModels: string[] | null): boolean {
   if (!allowedModels || allowedModels.length === 0) return true
   // Magpie「mcp only」Key（models: none）用专用哨兵存 allowedModels：模型一律不可用，但 MCP 工具必须放行。
-  if (isMagpieMcpOnlyKey(allowedModels)) return true
+  if (allowedModels.length === 1 && allowedModels[0] === '__magpie_none__') return true
   return modelInList('mcp-tools', allowedModels)
 }
 

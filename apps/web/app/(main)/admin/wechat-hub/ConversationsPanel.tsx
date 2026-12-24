@@ -4,7 +4,6 @@
 
 'use client'
 
-import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AudioLines, Loader2, MessageSquare, RefreshCw, Users } from 'lucide-react'
@@ -64,7 +63,7 @@ function MessageBubble({
     onError: (error) => {
       setVoiceNote({
         level: 'error',
-        text: toFriendlyOr(error, '语音转写失败'),
+        text: error instanceof Error ? error.message : '语音转写失败',
       })
       void qc.invalidateQueries({ queryKey: ['wechat-hub', 'messages', accountId] })
     },
@@ -171,7 +170,7 @@ export default function ConversationsPanel({
       setTimeout(() => setSwitchNotice(null), 4000)
     },
     onError: (error) => {
-      setSwitchNotice(toFriendlyOr(error, '切换会话失败'))
+      setSwitchNotice(error instanceof Error ? error.message : '切换会话失败')
       setTimeout(() => setSwitchNotice(null), 4000)
     },
   })

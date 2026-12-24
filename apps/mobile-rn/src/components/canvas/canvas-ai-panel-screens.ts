@@ -40,6 +40,7 @@ const AI_PANEL_NATIVE_SCREENS: Partial<
   runtime: { route: 'AgentRuntime', label: '智能体运行时' },
   worlds: { route: 'AiWorld', label: 'AI 世界' },
   unified: { route: 'TaskCenter', label: '任务中心' },
+  kanban: { route: 'AgentKanban', label: 'Agent 任务看板' },
   wiki: { route: 'RepoWiki', label: '仓库知识库' },
   integrations: { route: 'Connectors', label: '连接器' },
   workspace: { route: 'Workspace', label: '工作区' },

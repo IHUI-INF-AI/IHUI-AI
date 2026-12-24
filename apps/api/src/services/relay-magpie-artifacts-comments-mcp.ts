@@ -442,7 +442,7 @@ export async function runArtifactRoomTool(
     const data = hasData ? args.data : undefined
     let reached: number
     try {
-      reached = await artifactRoomHub().artifactRoomBroadcast(
+      reached = artifactRoomHub().artifactRoomBroadcast(
         id,
         roomName,
         topic,

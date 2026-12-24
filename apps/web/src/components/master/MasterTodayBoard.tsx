@@ -29,6 +29,8 @@ import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { cn } from '@/lib/utils'
 import { MASTER_FOCUS_RING } from './master-form-fields'
 
+export { countTodaySchedules } from '@ihui/shared'
+
 interface MasterTodayBoardProps {
   className?: string
 }

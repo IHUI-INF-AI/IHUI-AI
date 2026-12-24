@@ -11,7 +11,6 @@ import { dirname, join, basename, isAbsolute, resolve, sep } from 'node:path'
 import { randomBytes } from 'node:crypto'
 import { libraryConfigPath } from './relay-library-paths.js'
 import { acquireFileLock } from './relay-magpie-file-lock.js'
-import { getMemorySemanticEmbeddingProvider, type EmbeddingProvider } from './embedding-provider.js'
 
 export const MEMORY_KINDS = [
   'profile',
@@ -22,14 +21,14 @@ export const MEMORY_KINDS = [
   'procedure',
   'episode',
 ] as const
-const GLOBAL_KINDS = new Set(['profile', 'preference', 'rule'])
+export const GLOBAL_KINDS = new Set(['profile', 'preference', 'rule'])
 export const MEMORY_MAX_TEXT = 2000
-const MEMORY_GLOBAL = 'global'
+export const MEMORY_GLOBAL = 'global'
 
-type MemoryKind = (typeof MEMORY_KINDS)[number]
-type MemoryStatus = 'active' | 'candidate' | 'archived' | 'superseded'
+export type MemoryKind = (typeof MEMORY_KINDS)[number]
+export type MemoryStatus = 'active' | 'candidate' | 'archived' | 'superseded'
 
-interface MemorySource {
+export interface MemorySource {
   agent?: string
   session?: string
   dir?: string
@@ -67,7 +66,7 @@ interface MemoryFile {
   projects?: Record<string, MemoryProject>
 }
 
-interface MemoryInput {
+export interface MemoryInput {
   text?: string
   kind?: string
   scope?: string
@@ -77,7 +76,7 @@ interface MemoryInput {
   pinned?: boolean
 }
 
-interface MemoryQuery {
+export interface MemoryQuery {
   text: string
   scopes: string[]
   kinds: string[]
@@ -85,7 +84,7 @@ interface MemoryQuery {
   limit: number
 }
 
-interface MemoryHit {
+export interface MemoryHit {
   memory: MemoryRecord
   score: number
 }
@@ -161,7 +160,7 @@ function nowIso(): string {
   return new Date().toISOString()
 }
 
-function memoryNorm(text: string): string {
+export function memoryNorm(text: string): string {
   return text
     .toLowerCase()
     .replace(/\s+/g, ' ')
@@ -423,6 +422,19 @@ export async function listMemoryProjects(
   return withLock(file, async () => (await loadFile(file)).projects ?? {})
 }
 
+export async function noteMemoryProject(
+  project: MemoryProject | null | undefined,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<void> {
+  if (!project?.key) return
+  const file = memoryFilePath(env)
+  await withLock(file, async () => {
+    const data = await loadFile(file)
+    noteProject(data, project)
+    await saveFile(file, data)
+  })
+}
+
 function documentText(m: MemoryRecord): string {
   return [m.text, m.why ?? '', ...(m.tags ?? []), m.kind].join(' ')
 }
@@ -432,20 +444,29 @@ function kindRank(kind: string): number {
   return i < 0 ? 99 : i
 }
 
-function filterMemoryPool(memories: MemoryRecord[], query: MemoryQuery): MemoryRecord[] {
+export function rankMemoryHits(memories: MemoryRecord[], query: MemoryQuery): MemoryHit[] {
   const tags = cleanMemoryTags(query.tags)
-  return memories.filter(
+  const pool = memories.filter(
     (m) =>
       m.status === 'active' &&
       (query.scopes.length === 0 || query.scopes.includes(m.scope)) &&
       (query.kinds.length === 0 || query.kinds.includes(m.kind)) &&
       tags.every((t) => (m.tags ?? []).includes(t)),
   )
-}
-
-function lexicalScoreMap(pool: MemoryRecord[], text: string): Map<string, number> {
+  const limit = Math.min(Math.max(query.limit, 0) || 20, MAX_TERM_LIMIT)
+  const text = query.text.trim()
+  if (!text) {
+    return pool
+      .sort((a, b) => {
+        if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1
+        const d = kindRank(a.kind) - kindRank(b.kind)
+        return d !== 0 ? d : b.updated.localeCompare(a.updated)
+      })
+      .slice(0, limit)
+      .map((memory) => ({ memory, score: 0 }))
+  }
   const rawWords = memoryWords(text)
-  if (rawWords.length === 0) return new Map()
+  if (rawWords.length === 0) return []
   const termIndex = new Map<string, number>()
   const uniq: string[] = []
   const mult: number[] = []
@@ -473,7 +494,7 @@ function lexicalScoreMap(pool: MemoryRecord[], text: string): Map<string, number
   })
   const logNum = Math.log(nPool + 1)
   const idf = df.map((c) => (c > 0 ? 1 + Math.log(logNum / (c + 1)) : 0))
-  const scores = new Map<string, number>()
+  const out: MemoryHit[] = []
   for (let i = 0; i < pool.length; i++) {
     const seen = docs[i]!
     if (seen.size === 0) continue
@@ -489,84 +510,6 @@ function lexicalScoreMap(pool: MemoryRecord[], text: string): Map<string, number
     if (memoryNorm(m.text).includes(whole)) score += 2
     if (m.pinned) score *= 1.2
     if (m.scope !== MEMORY_GLOBAL) score *= 1.1
-    scores.set(m.id, Math.round(score * 100) / 100)
-  }
-  return scores
-}
-
-function rankMemoryHits(memories: MemoryRecord[], query: MemoryQuery): MemoryHit[] {
-  const pool = filterMemoryPool(memories, query)
-  const limit = Math.min(Math.max(query.limit, 0) || 20, MAX_TERM_LIMIT)
-  const text = query.text.trim()
-  if (!text) {
-    return pool
-      .sort((a, b) => {
-        if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1
-        const d = kindRank(a.kind) - kindRank(b.kind)
-        return d !== 0 ? d : b.updated.localeCompare(a.updated)
-      })
-      .slice(0, limit)
-      .map((memory) => ({ memory, score: 0 }))
-  }
-  const scores = lexicalScoreMap(pool, text)
-  const out = pool
-    .filter((m) => scores.has(m.id))
-    .map((memory) => ({ memory, score: scores.get(memory.id)! }))
-  out.sort((a, b) =>
-    b.score !== a.score ? b.score - a.score : b.memory.updated.localeCompare(a.memory.updated),
-  )
-  return out.slice(0, limit)
-}
-
-function cosineSimilarity(a: number[], b: number[]): number {
-  let dot = 0
-  let na = 0
-  let nb = 0
-  for (let i = 0; i < a.length; i++) {
-    const x = a[i] ?? 0
-    const y = b[i] ?? 0
-    dot += x * y
-    na += x * x
-    nb += y * y
-  }
-  if (na === 0 || nb === 0) return 0
-  return dot / (Math.sqrt(na) * Math.sqrt(nb))
-}
-
-/**
- * 混合语义排序：词频分 + 本地向量余弦相似度；嵌入失败/维度不合法返回 null 由调用方回落纯词频。
- * 只对已通过 scope/kind/tags/status 过滤的候选池打分，保持权限与过滤语义不变。
- */
-async function rankMemoryHitsSemantic(
-  memories: MemoryRecord[],
-  query: MemoryQuery,
-  provider: EmbeddingProvider,
-): Promise<MemoryHit[] | null> {
-  const pool = filterMemoryPool(memories, query)
-  const limit = Math.min(Math.max(query.limit, 0) || 20, MAX_TERM_LIMIT)
-  const text = query.text.trim()
-  if (!text) return null
-  if (pool.length === 0) return []
-  const lexical = lexicalScoreMap(pool, text)
-  let vectors: number[][]
-  try {
-    vectors = await provider.embed([text, ...pool.map(documentText)])
-  } catch {
-    return null
-  }
-  if (vectors.length !== pool.length + 1 || vectors.some((v) => v.length === 0)) return null
-  const dim = vectors[0]!.length
-  if (vectors.some((v) => v.length !== dim)) return null
-  const queryVector = vectors[0]!
-  const out: MemoryHit[] = []
-  for (let i = 0; i < pool.length; i++) {
-    const m = pool[i]!
-    const lexicalScore = lexical.get(m.id) ?? 0
-    const similarity = cosineSimilarity(queryVector, vectors[i + 1]!)
-    if (lexicalScore === 0 && similarity <= 0.15) continue
-    let score = lexicalScore + similarity * 2
-    if (m.pinned) score *= 1.2
-    if (m.scope !== MEMORY_GLOBAL) score *= 1.1
     out.push({ memory: m, score: Math.round(score * 100) / 100 })
   }
   out.sort((a, b) =>
@@ -577,21 +520,13 @@ async function rankMemoryHitsSemantic(
 
 export async function searchMemoryRecords(
   query: MemoryQuery,
-  opts: { markUsed?: boolean; semanticProvider?: EmbeddingProvider | null } = {},
+  opts: { markUsed?: boolean } = {},
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<MemoryHit[]> {
   const file = memoryFilePath(env)
   return withLock(file, async () => {
     const data = await loadFile(file)
-    const semanticProvider =
-      opts.semanticProvider === undefined
-        ? getMemorySemanticEmbeddingProvider(env)
-        : opts.semanticProvider
-    let hits = rankMemoryHits(data.memories, query)
-    if (semanticProvider && query.text.trim()) {
-      const semantic = await rankMemoryHitsSemantic(data.memories, query, semanticProvider)
-      if (semantic) hits = semantic
-    }
+    const hits = rankMemoryHits(data.memories, query)
     if (opts.markUsed && query.text.trim() && hits.length > 0) {
       const now = nowIso()
       const ids = new Set(hits.map((h) => h.memory.id))

@@ -74,7 +74,6 @@ import { NavChrome, NAV_CHROME_BAR_HEIGHT } from '../components/NavChrome'
 import { Button, buttonForeground, Tappable } from '@ihui/ui-native'
 
 import { copyText } from '../lib/clipboard-copy'
-import { resolveContentCoverUrl } from '../lib/api-asset-url'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 const PAGE_SIZE = 10
@@ -91,28 +90,6 @@ const PLAZA_TASK_STATUS = {
 } as const
 
 const FLOAT_BOX_DEFAULT = { visible: false, type: 'info' as FloatBoxType, message: '' }
-
-/** 广场需求封面兼容 imgs(逗号分隔)与 cover 单图，逐张归一为可渲染地址 */
-function normalizePlazaItem(
-  item: PlazaScreenProps['items'][number],
-): PlazaScreenProps['items'][number] {
-  const cover = typeof item.cover === 'string' ? item.cover.trim() : ''
-  const imgs = typeof item.imgs === 'string' ? item.imgs.trim() : ''
-  return {
-    ...item,
-    ...(cover ? { cover: resolveContentCoverUrl(cover) ?? cover } : {}),
-    ...(imgs
-      ? {
-          imgs: imgs
-            .split(',')
-            .map((part) => part.trim())
-            .filter(Boolean)
-            .map((part) => resolveContentCoverUrl(part) ?? part)
-            .join(','),
-        }
-      : {}),
-  }
-}
 
 /**
  * 需求赛道 fallback(对齐原项目 plaza/index.vue category(1) → categorySaidao 首项「全公司」;
@@ -210,9 +187,7 @@ export function PlazaScreen() {
         return {
           success: true as const,
           data: {
-            list: (res.data.list ?? []).map((item) =>
-              normalizePlazaItem(item as PlazaScreenProps['items'][number]),
-            ),
+            list: (res.data.list ?? []) as PlazaScreenProps['items'],
             total: res.data.total ?? 0,
           },
         }
@@ -351,7 +326,7 @@ export function PlazaScreen() {
   }
 
   const drawerUser = {
-    avatar: resolveContentCoverUrl(user?.avatar),
+    avatar: user?.avatar,
     nickname: user?.nickname ?? user?.username ?? t('plaza.index.notLoggedIn'),
     level: ((user as { isVip?: boolean } | null)?.isVip ? 'vip' : 'normal') as 'vip' | 'normal',
   }
@@ -407,7 +382,7 @@ export function PlazaScreen() {
               { id: 'developer', label: t('plaza.index.identityImDev') },
             ],
             user: {
-              avatar: resolveContentCoverUrl(user?.avatar),
+              avatar: user?.avatar,
               name: user?.nickname || user?.username || t('plaza.index.notLoggedInUser'),
               subtext: t('plaza.index.identitySub'),
             },

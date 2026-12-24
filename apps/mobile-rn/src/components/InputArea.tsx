@@ -53,7 +53,6 @@ import {
 import type { TextInput } from 'react-native'
 import { useI18n, t as tStatic } from '../i18n'
 import { useUiTextField } from '../lib/use-ui-text-field'
-import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { tokens, currentRnTheme } from '../theme/active-tokens'
 import { formatShortDuration } from '@ihui/shared/utils'
 import { PlusButton } from './AddPanel'
@@ -479,11 +478,7 @@ export function InputArea({
         ) : (
           <View style={[styles.thumb, styles.thumbMedia]}>
             {item.url ? (
-              <AppImage
-                source={{ uri: resolveContentCoverUrl(item.url) ?? item.url }}
-                style={styles.thumbImage}
-                resizeMode="cover"
-              />
+              <AppImage source={{ uri: item.url }} style={styles.thumbImage} resizeMode="cover" />
             ) : (
               <View style={styles.thumbPlaceholder}>
                 {isVideo ? (

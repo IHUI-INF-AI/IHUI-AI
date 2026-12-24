@@ -144,7 +144,7 @@ export default function AdminDistributionSettlementsPage() {
       {listQ.isError && (
         <ErrorState
           message="结算记录加载失败"
-          hint={toFriendlyOr(listQ.error, '')}
+          hint={toFriendlyOr(listQ.error, undefined)}
           onRetry={() => void listQ.refetch()}
           retryLabel="重试"
         />

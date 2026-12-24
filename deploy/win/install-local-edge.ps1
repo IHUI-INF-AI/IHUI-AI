@@ -73,9 +73,6 @@ function Remove-HostsBlock {
 
 if ($Uninstall) {
   Assert-Admin
-  # 2026-12-24：443 常驻转发器一并卸载（它只在有 IHUI-LOCAL-EDGE 时才有意义）
-  $frontSvcName = 'IHUI-EDGE-FRONT'
-  if (Get-Service -Name $frontSvcName -ErrorAction SilentlyContinue) { & $nssm stop $frontSvcName 2>$null | Out-Null; & $nssm remove $frontSvcName confirm 2>$null | Out-Null }
   if (Test-Path $nssm) { & $nssm stop $ServiceName 2>$null | Out-Null; & $nssm remove $ServiceName confirm 2>$null | Out-Null }
   Remove-HostsBlock
   Write-Host 'IHUI 本机加速器已卸载；根证书保留，避免影响其它本机服务。'
@@ -165,10 +162,6 @@ $ErrorActionPreference = 'Continue'
 & $nssm set $ServiceName AppRestartDelay 2000
 & $nssm set $ServiceName AppStopMethodConsole 45000
 & $nssm set $ServiceName Start SERVICE_AUTO_START
-# 2026-12-24：主源本机边缘保持 HIGH 优先级，机器满负载/并发构建时仍优先响应 443 转发
-& $nssm set $ServiceName AppPriority HIGH_PRIORITY_CLASS
-# 2026-12-24：443 改由常驻转发器 IHUI-EDGE-FRONT 持有；本机加速器监听内部端口 1443（转发器主源）。
-& $nssm set $ServiceName AppEnvironmentExtra "IHUI_LOCAL_EDGE_PORT=1443"
 # 2026-12-21: 不再设置对 IHUI-WEB-ROUTER 的服务依赖。Windows 会在 router 重启时级联停掉
 # 依赖服务,把 443 本机入口一起打死(健康门禁/缓存预热全 unknown);本机加速器自身会重试上游。
 $ErrorActionPreference = 'Stop'
@@ -177,14 +170,8 @@ Remove-HostsBlock
 $hostLines = @(Get-Content -LiteralPath $hosts -ErrorAction SilentlyContinue)
 $hostLines += @('', '127.0.0.1 www.aizhs.top # IHUI-LOCAL-EDGE', '::1 www.aizhs.top # IHUI-LOCAL-EDGE', '127.0.0.1 api.aizhs.top # IHUI-LOCAL-EDGE', '::1 api.aizhs.top # IHUI-LOCAL-EDGE')
 Write-HostsText (($hostLines -join "`r`n") + "`r`n")
-# 2026-12-24：443 由 IHUI-EDGE-FRONT 常驻转发器持有（1443 主源 + 8443 备源），按统一脚本完成注册与切换。
-$frontInstaller = Join-Path $here 'install-edge-front.ps1'
-if (Test-Path -LiteralPath $frontInstaller) {
-  & $frontInstaller -NodeExe $NodeExe -LocalEdgeService $ServiceName
-} else {
-  & $nssm start $ServiceName
-  Start-Sleep -Seconds 2
-}
+& $nssm start $ServiceName
+Start-Sleep -Seconds 2
 try {
   $r = Invoke-WebRequest -Uri 'https://www.aizhs.top/api/health' -TimeoutSec 10 -UseBasicParsing
   Write-Host "IHUI 本机加速器已就绪：HTTP $($r.StatusCode)，$(($r.Content).Trim())"

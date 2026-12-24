@@ -22,32 +22,9 @@ function clip(value: string, max: number): string {
  * 把当前页上下文整理成一条文本引用（走既有 `ihui:add-text-reference` 通道）。
  * 有用户选区时优先发送选区，没选区时发送正文摘录；空页返回空串由调用方提示。
  */
-export interface DockedReferenceLabels {
-  readonly pageHeader: string
-  readonly title: string
-  readonly url: string
-  readonly description: string
-  readonly selectionHeader: string
-  readonly bodyHeader: string
-}
-
-const DEFAULT_REFERENCE_LABELS: DockedReferenceLabels = {
-  pageHeader: '[浏览器页面]',
-  title: '标题：{value}',
-  url: '网址：{value}',
-  description: '简介：{value}',
-  selectionHeader: '[页面选中文本]',
-  bodyHeader: '[页面正文摘录]',
-}
-
-function formatLabel(template: string, value: string): string {
-  return template.replace('{value}', value)
-}
-
 export function buildDockedPageReference(
   context: DockedBrowserPageContext | null | undefined,
   fallback?: { title?: string; url?: string },
-  labels: DockedReferenceLabels = DEFAULT_REFERENCE_LABELS,
 ): string {
   if (!context && !fallback) return ''
   const title = clip(clean(context?.title || fallback?.title), 200)
@@ -56,14 +33,14 @@ export function buildDockedPageReference(
   const selection = clip(clean(context?.selection), MAX_SELECTION_CHARS)
   const body = clip(clean(context?.text), MAX_BODY_CHARS)
   if (!title && !url && !description && !selection && !body) return ''
-  const lines = [labels.pageHeader]
-  if (title) lines.push(formatLabel(labels.title, title))
-  if (url) lines.push(formatLabel(labels.url, url))
-  if (description) lines.push(formatLabel(labels.description, description))
+  const lines = ['[浏览器页面]']
+  if (title) lines.push(`标题：${title}`)
+  if (url) lines.push(`网址：${url}`)
+  if (description) lines.push(`简介：${description}`)
   if (selection) {
-    lines.push('', labels.selectionHeader, selection)
+    lines.push('', '[页面选中文本]', selection)
   } else if (body) {
-    lines.push('', labels.bodyHeader, body)
+    lines.push('', '[页面正文摘录]', body)
   }
   return lines.join('\n')
 }
@@ -72,16 +49,15 @@ export function buildDockedPageReference(
 export function buildDockedSelectionReference(
   selection: string,
   fallback?: { title?: string; url?: string },
-  labels: DockedReferenceLabels = DEFAULT_REFERENCE_LABELS,
 ): string {
   const selected = clip(clean(selection), MAX_SELECTION_CHARS)
   if (!selected) return ''
   const title = clip(clean(fallback?.title), 200)
   const url = clip(clean(fallback?.url), 1000)
-  const lines = [labels.pageHeader]
-  if (title) lines.push(formatLabel(labels.title, title))
-  if (url) lines.push(formatLabel(labels.url, url))
-  lines.push('', labels.selectionHeader, selected)
+  const lines = ['[浏览器页面]']
+  if (title) lines.push(`标题：${title}`)
+  if (url) lines.push(`网址：${url}`)
+  lines.push('', '[页面选中文本]', selected)
   return lines.join('\n')
 }
 

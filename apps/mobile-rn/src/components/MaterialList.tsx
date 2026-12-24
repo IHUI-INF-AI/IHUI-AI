@@ -22,9 +22,9 @@
  *   - 类型零 any
  */
 import { tokens } from '../theme/active-tokens'
-import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { formatDate } from '@ihui/shared/utils/date-utils'
-import { EmptyState, CategoryMenu } from '@ihui/rn-app'
+import { CategoryMenu } from '@ihui/rn-app'
+import Empty from './common/Empty'
 import { useI18n, t as tStatic } from '../i18n'
 import { FileText, Image as ImageIcon, Library, Music, Video } from 'lucide-react-native'
 import { FlatList, StyleSheet, Text, View, type ListRenderItem } from 'react-native'
@@ -182,11 +182,7 @@ function MaterialRow({
   // 图片/视频:有 url 用真实缩略图,否则占位图标;音频/文档:图标
   const thumb =
     (item.type === 'image' || item.type === 'video') && item.url ? (
-      <AppImage
-        source={{ uri: resolveContentCoverUrl(item.url) ?? item.url }}
-        style={styles.thumb}
-        resizeMode="cover"
-      />
+      <AppImage source={{ uri: item.url }} style={styles.thumb} resizeMode="cover" />
     ) : (
       <View style={[styles.thumb, styles.thumbPlaceholder]}>
         {item.type === 'audio' ? (
@@ -295,7 +291,7 @@ export default function MaterialList({
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={
           !loading ? (
-            <EmptyState
+            <Empty
               bare
               bareSize="body"
               bareTone="medium"
@@ -303,7 +299,7 @@ export default function MaterialList({
               icon={
                 <Library size={ICON_SIZES['4xl']} color={tokens.text.secondary} strokeWidth={1.5} />
               }
-              title={emptyText}
+              text={emptyText}
             />
           ) : null
         }

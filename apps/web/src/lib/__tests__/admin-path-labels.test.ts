@@ -45,9 +45,9 @@ const load = (dir: string, locale: string) =>
 
 const merged = Object.fromEntries(
   LOCALES.map((loc) => [loc, mergeMessages(load('shared', loc) as never, load('web', loc) as never)]),
-) as Record<Locale, Record<string, NavDict | undefined>>
+) as Record<Locale, { nav?: NavDict }>
 
-const dictOf = (loc: Locale, ns: string): NavDict => merged[loc][ns] ?? {}
+const navOf = (loc: Locale): NavDict => merged[loc].nav ?? {}
 
 /** 后台导航的 admin 路由(href 以 /admin 开头;仓库另有非 admin 路径也在此表里) */
 const adminPaths = [
@@ -64,12 +64,10 @@ const adminPaths = [
 ]
 
 describe('admin 路由的 TagsView 标题(2026-10-19 回归)', () => {
-  it('① 命名空间:admin 路由的 spec 必须指向真实承载词条的命名空间(nav 或 adminWorkspace)', () => {
-    // 2026-12-24 体检整改第 7 批:仅挂在工作区页签条的后台页(path-labels 的 ADMIN_WORKSPACE_TAB_LABELS)
-    // 复用页签同款 adminWorkspace.* 词条 —— 该 ns 下确有这些键(② 逐语言实测),不再强行挂 nav。
+  it('① 命名空间:admin 路由的 spec 必须是 ns=nav', () => {
     const wrong = adminPaths.filter((p) => {
       const spec = resolvePathLabelSpec(p)
-      return spec && spec.ns !== 'nav' && spec.ns !== 'adminWorkspace'
+      return spec && spec.ns !== 'nav'
     })
     expect(wrong).toEqual([])
   })
@@ -83,7 +81,7 @@ describe('admin 路由的 TagsView 标题(2026-10-19 回归)', () => {
         continue
       }
       for (const loc of LOCALES) {
-        const v = dictOf(loc, spec.ns)[spec.key]
+        const v = navOf(loc)[spec.key]
         if (typeof v !== 'string' || !v.trim()) bad.push(`${p} ${spec.ns}.${spec.key} [${loc}] = ${JSON.stringify(v)}`)
       }
     }
@@ -95,7 +93,7 @@ describe('admin 路由的 TagsView 标题(2026-10-19 回归)', () => {
     for (const p of adminPaths) {
       const spec = resolvePathLabelSpec(p)
       if (!spec) continue
-      const v = dictOf('zh-CN', spec.ns)[spec.key]
+      const v = navOf('zh-CN')[spec.key]
       if (typeof v === 'string' && (v === spec.key || v === `${spec.ns}.${spec.key}`)) {
         leaked.push(`${p} → "${v}"`)
       }
@@ -104,22 +102,9 @@ describe('admin 路由的 TagsView 标题(2026-10-19 回归)', () => {
   })
 
   it('④ 抽样断言:关键 admin 路由显示中文而非英文', () => {
-    const labelOf = (p: string) => {
-      const spec = resolvePathLabelSpec(p)!
-      return dictOf('zh-CN', spec.ns)[spec.key]
-    }
-    // 2026-12-24 体检整改第 7 批:/admin/users 侧栏与标签栏统一显示「用户管理」(nav.userCenter),
-    // 原写死的「用户」(nav.users)是改名前旧读数;/admin/orders 原回落到「管理」,现对齐页签词条
-    // adminWorkspace.ordersManage=「订单管理」。断言目的不变:显示中文而非英文裸键。
-    expect(labelOf('/admin/users')).toBe('用户管理')
-    expect(labelOf('/admin/orders')).toBe('订单管理')
-    expect(labelOf('/admin/system/login-logs')).toBe('登录日志')
-    // 2026-12-24 体检整改第 11 批:侧栏旧名与页面真实标题/页签条不一致(且后台没有「直播审核」「试卷审核」页),
-    // 统一对齐页面实际标题,防止后续翻译同步把旧名覆盖回来。
-    expect(labelOf('/admin/edu/exam')).toBe('考试管理')
-    expect(labelOf('/admin/edu/learn')).toBe('学习管理')
-    expect(labelOf('/admin/edu/finance')).toBe('课程支付日志')
-    expect(labelOf('/admin/live/categories')).toBe('直播分类')
+    expect(navOf('zh-CN')[resolvePathLabelSpec('/admin/users')!.key]).toBe('用户')
+    expect(navOf('zh-CN')[resolvePathLabelSpec('/admin/orders')!.key]).toBe('订单')
+    expect(navOf('zh-CN')[resolvePathLabelSpec('/admin/system/login-logs')!.key]).toBe('登录日志')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

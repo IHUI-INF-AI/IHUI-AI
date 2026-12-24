@@ -7,8 +7,6 @@
 // 常量之前,模块顶层 const 的 TDZ 会在 import 时直接 ReferenceError(整页白屏);
 // 而 vitest 的 import 恰好能真跑到那一刻,比读代码推断可靠。
 import { describe, it, expect } from 'vitest'
-import { existsSync } from 'node:fs'
-import { join } from 'node:path'
 import {
   NAV_GROUPS,
   EDU_HUB_ITEMS,
@@ -18,7 +16,6 @@ import {
   isHrefActive,
 } from '@/components/sidebar/nav-data'
 import { resolveDomainSlugForPath } from '@/components/layout/domain-registry'
-import { UI_ROUTES } from '@/lib/ui-routes.generated'
 
 describe('P2 域入口:TDZ 与清单完整性', () => {
   it('三个域清单可 import(声明顺序正确,无 TDZ)', () => {
@@ -41,10 +38,8 @@ describe('P2 域入口:TDZ 与清单完整性', () => {
     // 注:三处数字均为本测试实跑读数;变更域清单时须同步更新本注释。
     //      (2026-12-15 教育去重:/edu/dashboard、/edu/exam 两个门删除,37→35)
     //      (2026-12-17 零入口孤儿页补登记:教育域 +2(家长绑定/学习专题) 35→37,交易域 +1(佣金计划) 19→20)
-    //      (2026-12-23 页面治理:移除教育域误挂的通用工作台 /dashboard(总览),教育域 37→36)
-    //      (2026-12-23 页面治理:定时任务管理 /schedule 由教育域归位 AI 域,教育域 36→35)
-    expect(EDU_HUB_ITEMS.length).toBe(35)
-    expect(CONTENT_HUB_ITEMS.length).toBe(26)
+    expect(EDU_HUB_ITEMS.length).toBe(37)
+    expect(CONTENT_HUB_ITEMS.length).toBe(21)
     // 〔2026-12-22〕交易域退役两条重复入口(实跑 18)
     expect(TRADE_HUB_ITEMS.length).toBe(18)
   })
@@ -61,27 +56,13 @@ describe('P2 域入口:TDZ 与清单完整性', () => {
     }
   })
 
-  it('侧边栏域分组各留 1 枚入口,直接落到该域主功能页(2026-12-23 下线域入口中间页)', () => {
+  it('侧边栏三组各只留 1 个域入口', () => {
     const edu = NAV_GROUPS.find((g) => g.label === 'eduGroup')
     const content = NAV_GROUPS.find((g) => g.label === 'contentGroup')
     const trade = NAV_GROUPS.find((g) => g.label === 'tradeGroup')
-    expect(edu?.items.map((i) => i.href)).toEqual(['/learn'])
-    expect(content?.items.map((i) => i.href)).toEqual(['/community/plaza'])
-    expect(trade?.items.map((i) => i.href)).toEqual(['/assets'])
-  })
-
-  it('旧目录不得回潮:app/(main)/domains 已删除且路由表无 /domains/* 记录', () => {
-    expect(existsSync(join(__dirname, '../../../../app/(main)/domains'))).toBe(false)
-    expect(UI_ROUTES.some((r) => r.path.startsWith('/domains/'))).toBe(false)
-  })
-
-  it('八个侧栏域入口不再指向已下线的 /domains/* 中间页', () => {
-    const domainGroups = ['hrGroup','aiGroupLabel','adminGroupLabel','eduGroup','contentGroup','tradeGroup','personalGroup','developerGroup']
-    for (const label of domainGroups) {
-      const g = NAV_GROUPS.find((x) => x.label === label)
-      expect(g?.items.length).toBe(1)
-      expect(g?.items[0]?.href.startsWith('/domains/')).toBe(false)
-    }
+    expect(edu?.items.map((i) => i.href)).toEqual(['/domains/edu'])
+    expect(content?.items.map((i) => i.href)).toEqual(['/domains/content'])
+    expect(trade?.items.map((i) => i.href)).toEqual(['/domains/trade'])
   })
 
   it('域入口页路由已登记,且域清单 href 无死链指向域页自身', () => {
@@ -107,49 +88,48 @@ describe('isHrefActive 根路径精确匹配', () => {
   })
 
   it('非根 href 仍按前缀匹配(含子路由)', () => {
-    const href = '/models'
-    expect(isHrefActive(href, '/models')).toBe(true)
-    expect(isHrefActive(href, '/models/child')).toBe(true)
-    expect(isHrefActive(href, '/learn')).toBe(false)
+    const href = '/domains/ai'
+    expect(isHrefActive(href, '/domains/ai')).toBe(true)
+    expect(isHrefActive(href, '/domains/ai/child')).toBe(true)
+    expect(isHrefActive(href, '/domains/edu')).toBe(false)
   })
 
   // 回归锁(2026-11-16 深度审计):域收敛后页面仍在旧 URL,点击域内旧页面时
   // 对应域入口必须保持高亮,否则整条侧栏没有任何选中态(管理选中态丢失的同型问题)。
   it('域入口在旧 URL 子页面下保持高亮(八个域全覆盖)', () => {
     // 教育:旧前缀 /edu、/edu-ai、/learn、/live、/exam 等
-    expect(isHrefActive('/learn', '/edu/attendance')).toBe(true)
-    expect(isHrefActive('/learn', '/edu-ai/policy')).toBe(true)
-    expect(isHrefActive('/learn', '/learn')).toBe(true)
-    expect(isHrefActive('/learn', '/dashboard')).toBe(false)
-    expect(isHrefActive('/learn', '/schedule')).toBe(false)
+    expect(isHrefActive('/domains/edu', '/edu/attendance')).toBe(true)
+    expect(isHrefActive('/domains/edu', '/edu-ai/policy')).toBe(true)
+    expect(isHrefActive('/domains/edu', '/learn')).toBe(true)
     // 内容:顶层单页 + /messages 子项
-    expect(isHrefActive('/community/plaza', '/community/plaza')).toBe(true)
-    expect(isHrefActive('/community/plaza', '/news')).toBe(true)
+    expect(isHrefActive('/domains/content', '/community/plaza')).toBe(true)
+    expect(isHrefActive('/domains/content', '/news')).toBe(true)
     // 交易:/member 与大量顶层单页
-    expect(isHrefActive('/assets', '/member/coupons')).toBe(true)
-    expect(isHrefActive('/assets', '/assets')).toBe(true)
+    expect(isHrefActive('/domains/trade', '/member/coupons')).toBe(true)
+    expect(isHrefActive('/domains/trade', '/assets')).toBe(true)
     // AI:/models 与子项、/agents
-    expect(isHrefActive('/models', '/models/usage')).toBe(true)
-    expect(isHrefActive('/models', '/agents')).toBe(true)
+    expect(isHrefActive('/domains/ai', '/models/usage')).toBe(true)
+    expect(isHrefActive('/domains/ai', '/agents')).toBe(true)
     // 个人:/user/* 与 /favorites
-    expect(isHrefActive('/user/profile', '/user/profile')).toBe(true)
-    expect(isHrefActive('/user/profile', '/favorites')).toBe(true)
+    expect(isHrefActive('/domains/personal', '/user/profile')).toBe(true)
+    expect(isHrefActive('/domains/personal', '/favorites')).toBe(true)
     // 人事(与 ADMIN 域允许重叠)
-    expect(isHrefActive('/hr/my-attendance', '/hr/my-attendance')).toBe(true)
-    expect(isHrefActive('/hr/my-attendance', '/admin/hr-attendance')).toBe(true)
+    expect(isHrefActive('/domains/hr', '/hr/my-attendance')).toBe(true)
+    expect(isHrefActive('/domains/hr', '/admin/hr-attendance')).toBe(true)
     // 开发者
-    expect(isHrefActive('/developer', '/developer/relay')).toBe(true)
-    // 管理:旧后台全部子页 + 侧栏静态后台页
-    expect(isHrefActive('/admin', '/admin')).toBe(true)
-    expect(isHrefActive('/admin', '/admin/users')).toBe(true)
-    expect(isHrefActive('/admin', '/admin/members')).toBe(true)
-    expect(isHrefActive('/admin', '/administrator')).toBe(false)
+    expect(isHrefActive('/domains/developer', '/developer/relay')).toBe(true)
+    // 管理:旧后台全部子页 + 侧栏静态 /members
+    expect(isHrefActive('/domains/admin', '/domains/admin')).toBe(true)
+    expect(isHrefActive('/domains/admin', '/admin')).toBe(true)
+    expect(isHrefActive('/domains/admin', '/admin/users')).toBe(true)
+    expect(isHrefActive('/domains/admin', '/members')).toBe(true)
+    expect(isHrefActive('/domains/admin', '/administrator')).toBe(false)
   })
 
   it('域别名的路径边界:同前缀不同段不误判', () => {
-    expect(isHrefActive('/learn', '/live-extra')).toBe(false)
-    expect(isHrefActive('/learn', '/edu-extra')).toBe(false)
-    expect(isHrefActive('/models', '/agents-extra')).toBe(false)
+    expect(isHrefActive('/domains/edu', '/live-extra')).toBe(false)
+    expect(isHrefActive('/domains/edu', '/domains/edu-extra')).toBe(false)
+    expect(isHrefActive('/domains/ai', '/agents-extra')).toBe(false)
   })
 
   // 同一口径锁在「子页归属域」的解析器上:裸前缀会把 /administrator 误归管理域
@@ -158,8 +138,6 @@ describe('isHrefActive 根路径精确匹配', () => {
     expect(resolveDomainSlugForPath('/live-extra')).toBeNull()
     expect(resolveDomainSlugForPath('/admin/users')).toBe('admin')
     expect(resolveDomainSlugForPath('/edu/attendance')).toBe('edu')
-    expect(resolveDomainSlugForPath('/dashboard')).not.toBe('edu')
-    expect(resolveDomainSlugForPath('/schedule')).toBe('ai')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

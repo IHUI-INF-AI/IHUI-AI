@@ -6,7 +6,7 @@
 // 由「仅小程序声明」收口为两端真实现。分别断言三个回调都被真实交互触发并收到入参。
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import { createElement, Fragment, type ReactNode } from 'react'
+import { createElement, type ReactNode } from 'react'
 
 const carrierLogin = vi.fn()
 vi.mock('../src/lib/carrier-one-click', () => ({
@@ -37,15 +37,6 @@ vi.mock('@ihui/rn-app', () => {
   return {
     TextField: Input,
     PasswordField: Input,
-    InputShellProvider: ({ children }: { children?: ReactNode }) =>
-      createElement(Fragment, null, children),
-    useWrapFocus: () => ({
-      focused: false,
-      onFocus: () => {},
-      onBlur: () => {},
-      focusBorder: {},
-      spread: {},
-    }),
     ErrorToast: ({ message }: { message?: string }) => createElement('div', null, message ?? null),
     FieldError: ({ message }: { message?: string }) => createElement('div', null, message ?? null),
   }

@@ -4,9 +4,10 @@
 
 'use client'
 
+import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Copy, Loader2, RotateCw, Share2 } from 'lucide-react'
+import { Loader2, RotateCw, Share2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent } from '@ihui/ui-react'
@@ -18,18 +19,27 @@ interface QrCodeItem {
   content: string
   url: string
   inviteCode: string
-  qrSvg: string
 }
 
-/** 渲染服务端下发的真二维码，与移动端/小程序保持同一份二维码内容 */
-function QrImage({ svg, label }: { svg: string; label: string }) {
+/** 极简二维码占位(生产可换 qrcode 库渲染 content) */
+function QrPlaceholder({ content }: { content: string }) {
+  const dots = React.useMemo(() => {
+    const seed = content.split('').reduce((a, c) => a + c.charCodeAt(0), 0)
+    return Array.from({ length: 169 }, (_, i) => {
+      const v = (seed * (i + 7) * 31) % 100
+      return v < 55
+    })
+  }, [content])
   return (
-    <div
-      role="img"
-      aria-label={label}
-      className="mx-auto flex w-56 items-center justify-center rounded-md border border-border bg-white p-2 [&_svg]:h-full [&_svg]:w-full"
-      dangerouslySetInnerHTML={{ __html: svg }}
-    />
+    <div className="mx-auto grid w-56 grid-cols-[13] gap-0.5 rounded-md border border-border bg-white p-3">
+      {dots.map((on, i) => (
+        <div
+          key={i}
+          className={on ? 'bg-neutral-900' : 'bg-transparent'}
+          style={{ aspectRatio: '1' }}
+        />
+      ))}
+    </div>
   )
 }
 
@@ -51,17 +61,6 @@ export default function QrCodePage() {
     try {
       await navigator.clipboard.writeText(`${window.location.origin}${url}`)
       toast.success(t('copied'))
-    } catch {
-      toast.error(t('copyFailed'))
-    }
-  }
-
-  const onCopyCode = async () => {
-    const code = q.data?.inviteCode
-    if (!code) return
-    try {
-      await navigator.clipboard.writeText(code)
-      toast.success(t('codeCopied'))
     } catch {
       toast.error(t('copyFailed'))
     }
@@ -93,22 +92,11 @@ export default function QrCodePage() {
       ) : q.data ? (
         <Card>
           <CardContent className="min-[640px]:p-3 flex flex-col items-center p-3 text-center">
-            <QrImage svg={q.data.qrSvg} label={t('scanTip')} />
+            <QrPlaceholder content={q.data.content} />
             <p className="mt-4 text-body text-muted-foreground">{t('scanHint')}</p>
-            <div className="mt-1 flex items-center gap-2 text-label text-muted-foreground">
-              <span>
-                {t('inviteCode')}: {q.data.inviteCode}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => void onCopyCode()}
-                aria-label={t('copyCode')}
-              >
-                <Copy className="mr-1 h-3.5 w-3.5" />
-                {t('copyCode')}
-              </Button>
-            </div>
+            <p className="mt-1 text-label text-muted-foreground">
+              {t('inviteCode')}: {q.data.inviteCode}
+            </p>
             <Button className="mt-4" onClick={() => void onShare()}>
               <Share2 className="mr-2 h-4 w-4" />
               {t('share')}

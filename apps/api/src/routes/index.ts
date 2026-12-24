@@ -1018,7 +1018,7 @@ export function registerRoutes(server: FastifyInstance) {
   // AI 厂商 v2 路由：基于 R4 重构的 callVendor(ctx, reply) 新签名（dashscope/doubao/gemini 部分端点）
   // 与原 /api/ai/* 共存，前端可逐步迁移到 /api/ai/v2/*
   server.register(aiVendorV2Routes, { prefix: '/api/ai' })
-  // AI audio 子模块：TTS/ASR/实时语音 WebSocket（R4 补完）
+  // AI audio 子模块：TTS/ASR/声纹/实时语音 WebSocket（R4 补完）
   server.register(aiAudioRoutes, { prefix: '/api/ai' })
 
   // 客服系统：工单 + 实时会话（工单流程：提交→分配→处理→评级→关闭）

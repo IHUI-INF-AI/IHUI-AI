@@ -483,11 +483,10 @@ export interface SecuritySettingsScreenProps {
    *    (packages/api-client/src/endpoints/system.ts 的 setupTwoFactor / verifyTwoFactor /
    *    disableTwoFactor),RN「安全中心」屏整条流程在用;本屏只渲染入口。
    *  - `passwordEnabled`:只读**派生**值(`users.password_hash` 非空),写面在改密流程,不在本屏。
-   *  - `loginAlert`:存 `user_preferences(group='security')` 的 `loginAlert` 键;可通过
-   *    `PUT /user/security` 修改并接入登录异常通知服务(默认开启)。
-   *  - `biometricEnabled`:存 `user_preferences(group='security')` 的 `biometric` 键;
-   *    移动端尚无原生生物识别校验链路,真实只读。
-   * 「本条路径无写端点」只约束只读行,**不等于后端不支持修改**。
+   *  - `biometricEnabled` / `loginAlert`:存 `user_preferences(group='security')` 的
+   *    `biometric` / `loginAlert` 两键;`GET /user/security`(apps/api/src/routes/
+   *    user-security-routes.ts)是这条路径上唯一的端点,api 层现读**没有写入方** ⇒ 真实只读。
+   * 「本条路径无写端点」只约束行内开关,**不等于后端不支持修改**。
    */
   sections: readonly SecuritySettingsSection[] | null
   loading: boolean

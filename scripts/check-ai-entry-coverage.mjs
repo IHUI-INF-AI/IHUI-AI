@@ -7,11 +7,8 @@
  *
  * 判据口径（三层，缺一条就不叫覆盖好）：
  *   ① 全局骨架健康：根 layout 必须挂 GlobalShell，GlobalShell 必须渲染 AISidePanel，
- *      AISidePanel 必须带 PageAssistChip（页面上下文），侧栏必须保留 AI 入口。
- *      任一项缺失 ⇒ 全站骨架不成立，判红。
- *      注：不再检查 MainShell 的 mobile-ai-button —— Web 端明确不渲染 RN 式底部
- *      Tab 栏（MainShell-scroll-reset.test.tsx 已钉住 mobile-tab-bar / mobile-ai-button
- *      必须为 null），手机端入口由 GlobalShell / AISidePanel 的窄屏形态承接。
+ *      AISidePanel 必须带 PageAssistChip（页面上下文），侧栏必须保留 AI 入口，
+ *      MainShell 必须保留手机底栏 AI 按钮。任一缺失 ⇒ 全站骨架不成立，判红。
  *   ② 每页归类：扫 apps/web/app 下全部 page.tsx，按 URL 归类为
  *      页面级语义入口（page 或其同目录源码引用 AiAssist / AiAlert / AiDiagnosis）、
  *      骨架覆盖（GlobalShell 常驻入口）、
@@ -217,6 +214,7 @@ function shellHealth(appDir, srcDir, face = 'worktree') {
     path.join(srcDir, 'components/sidebar/SidebarQuickActions.tsx'),
     face,
   )
+  const mainShell = readFace(path.join(srcDir, 'components/layout/MainShell.tsx'), face)
 
   const checks = [
     {
@@ -238,6 +236,11 @@ function shellHealth(appDir, srcDir, face = 'worktree') {
       id: 'sidebar-ai-entry',
       ok: /openMaster\(|openPanel\(/.test(quickActions),
       hint: '侧栏缺少 AI 入口（openMaster/openPanel）',
+    },
+    {
+      id: 'main-shell-mobile-ai',
+      ok: mainShell.includes('mobile-ai-button'),
+      hint: 'MainShell 缺少手机底栏 AI 按钮',
     },
   ]
   return { ok: checks.every((c) => c.ok), checks }

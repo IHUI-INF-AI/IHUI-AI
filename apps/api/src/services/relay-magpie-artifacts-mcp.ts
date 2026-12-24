@@ -5,9 +5,8 @@
  * artifact_data / share_artifact / delete_artifact。存储与数据面复用 relay-magpie-artifacts。
  * 本批支持静态页面版本、辅助文件、项目数据 db、内嵌页面运行时（db/user/permissions/artifact/assets）与资产；usemagpie.ai 分享与其他页面能力不在本部署内，如实拒绝/说明。
  */
-import { createHash } from 'node:crypto'
-import { lstatSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
-import { dirname, extname, isAbsolute, join, resolve } from 'node:path'
+import { statSync } from 'node:fs'
+import { extname, isAbsolute } from 'node:path'
 import {
   isMcpRecord,
   negotiateMcpProtocolVersion,
@@ -21,83 +20,27 @@ import {
   ArtifactError,
   artifactData,
   artifactPageUrl,
-  artifactsDir,
-  cleanArtifactPath,
+  artifactUrlBase,
   deleteArtifact,
   listArtifactMetas,
   parseArtifactRef,
   publishArtifact,
   readArtifact,
-  readArtifactMeta,
-  resolveArtifactLocalPath,
-  resolveArtifactOutDir,
-  setArtifactMeta,
-  type ArtifactFileEdit,
-  type ArtifactMetaPatch,
   type ArtifactPublishFile,
   type ArtifactPublishInput,
 } from './relay-magpie-artifacts.js'
-import {
-  artifactTypeByID,
-  artifactTypeIDs,
-  formatTypesGuide,
-  renderTypeStarter,
-  typeCapabilities,
-} from './relay-magpie-artifacts-types.js'
-import { parseArtifactDbLevel, type ArtifactDbViewer } from './relay-magpie-artifacts-db-rules.js'
-import {
-  ARTIFACT_MAX_ASSET,
-  ArtifactRuntimeError,
-  artifactAssetMimeForPath,
-  artifactAssetRefId,
-  copyArtifactAsset,
-  deleteArtifactAsset,
-  listArtifactAssets,
-  readArtifactAsset,
-  uploadArtifactAsset,
-} from './relay-magpie-artifacts-runtime.js'
-import {
-  endpointConfigOfVersion,
-  invokeArtifactEndpoint,
-  runEndpointScript,
-} from './relay-magpie-artifacts-endpoints.js'
-import {
-  deleteEndpointEnv,
-  endpointEnvKeys,
-  setEndpointEnv,
-} from './relay-magpie-artifacts-endpoints-env.js'
-import { checkArtifact } from './relay-magpie-artifacts-check.js'
-import {
-  ARTIFACT_COMMENTS_TOOL_DEF,
-  ARTIFACT_ROOM_TOOL_DEF,
-  runArtifactCommentsTool,
-  runArtifactRoomTool,
-} from './relay-magpie-artifacts-comments-mcp.js'
-import { CommentError, listCommentThreads } from './relay-magpie-artifacts-comments.js'
-import {
-  createShareInviteLink,
-  createShareOwnerLink,
-  getShareAccess,
-  importSharedArtifact,
-  revokeShareInviteLink,
-  setShareAccess,
-  shareArtifactLatest,
-  shareCommentsOn,
-  sharedArtifact,
-  unshareArtifact,
-} from './relay-magpie-artifacts-share.js'
 
 export const ARTIFACTS_MCP_ENDPOINT = '/mcp/magpie/artifacts'
 export const ARTIFACTS_MCP_SERVER_NAME = 'ihui-magpie-artifacts'
-const ARTIFACTS_MCP_SERVER_TITLE = 'Magpie Artifacts'
-const ARTIFACTS_MCP_SERVER_VERSION = '1.0.0'
+export const ARTIFACTS_MCP_SERVER_TITLE = 'Magpie Artifacts'
+export const ARTIFACTS_MCP_SERVER_VERSION = '1.0.0'
 
 export interface ArtifactsCaller {
   dir?: string
   agent?: string
 }
 
-interface ArtifactsCallerHeaders {
+export interface ArtifactsCallerHeaders {
   'x-magpie-mcp-client'?: string | string[]
   'x-magpie-cwd'?: string | string[]
 }
@@ -136,7 +79,6 @@ const SUPPORTED_ACTIONS = [
   'str_replace',
   'delete',
   'batch',
-  'profiles',
 ]
 
 export const ARTIFACTS_MCP_TOOLS = [
@@ -155,10 +97,6 @@ export const ARTIFACTS_MCP_TOOLS = [
         html: { type: 'string', description: 'The page itself, in place of file_path' },
         title: { type: 'string', description: 'Its name, when the page has no <title>' },
         description: { type: 'string', description: 'One sentence on what it is' },
-        type: {
-          type: 'string',
-          description: 'Starter template: docs, slides, design, sheets, data, whiteboard, 3d',
-        },
         id: {
           type: 'string',
           description: 'An artifact to update (its id or address); left out, a new one is made',
@@ -182,68 +120,6 @@ export const ARTIFACTS_MCP_TOOLS = [
           minimum: 1,
           description: 'The version this publish was built on; refuses to overwrite a newer one',
         },
-        edits: {
-          type: 'array',
-          description:
-            'Targeted search-and-replace edits [{path?, old_str, new_str, replace_all?}] on an existing artifact, without resending the whole page',
-          items: { type: 'object' },
-        },
-        root: {
-          type: 'string',
-          description:
-            'Base folder for relative file_path and files paths (defaults to the working folder)',
-        },
-        force: {
-          type: 'boolean',
-          description: 'Bypass the version lock and publish over a newer version',
-        },
-        overwrite_unread: {
-          type: 'boolean',
-          description: 'Bypass the unread-version check and publish over a newer version',
-        },
-        icon: {
-          type: 'string',
-          description: 'Short icon keyword or emoji (at most 32 characters; pass "" to clear)',
-        },
-        session_context: {
-          type: 'string',
-          description:
-            'Cross-session memo kept on the artifact (up to 8192 bytes; pass "" to clear)',
-        },
-        pin: {
-          type: 'boolean',
-          description: 'Pin or unpin the artifact',
-        },
-        asset: {
-          type: 'boolean',
-          description: 'Upload file_path/file_paths or copy from_id/asset_ids to /_blob/',
-        },
-        file_paths: {
-          type: 'array',
-          items: { type: 'string' },
-          description: 'Up to 32 local files to upload when asset:true',
-        },
-        from_id: {
-          type: 'string',
-          description: 'Source artifact id/URL to copy asset_ids from',
-        },
-        from_url: {
-          type: 'string',
-          description: 'Alias of from_id: source artifact URL to copy asset_ids from',
-        },
-        asset_ids: {
-          type: 'array',
-          items: { type: 'string' },
-          description: 'Asset IDs to copy from from_id (up to 32)',
-        },
-        asset_id: {
-          type: 'string',
-          description: 'Single asset ID to copy from from_id',
-        },
-        content_type: {
-          type: 'string',
-          description: 'Override MIME type when uploading asset:true',
-        },
       },
       additionalProperties: false,
     },
@@ -261,11 +137,6 @@ export const ARTIFACTS_MCP_TOOLS = [
           items: { type: 'string' },
           description: 'The ones the page uses, e.g. ["db"]',
         },
-        type: {
-          type: 'string',
-          description:
-            'Optional artifact type manifest to inspect: docs, slides, design, sheets, data, whiteboard, 3d, or all',
-        },
       },
       additionalProperties: false,
     },
@@ -274,104 +145,34 @@ export const ARTIFACTS_MCP_TOOLS = [
     name: 'read_artifact',
     title: 'Read artifact',
     description:
-      'Reads an artifact: what it is, its versions and files, its capabilities and data count, and the page as published (or one of its files, with path; up to 256 files with paths, or one uploaded /_blob/ asset, with asset_id). Pass out_dir to write the read file(s) or asset into a folder you work in or the temporary folder.',
+      'Reads an artifact: what it is, its versions and files, its capabilities and data count, and the page as published (or one of its files, with path). Read one before changing it.',
     inputSchema: {
       type: 'object',
       properties: {
         id: refSchema,
         path: { type: 'string', description: 'One of its files instead of the page' },
-        paths: {
-          type: 'array',
-          items: { type: 'string' },
-          description:
-            'Up to 256 relative paths to read in one call (use "index.html" for the page)',
-        },
-        asset_id: {
-          type: 'string',
-          description: 'Read an uploaded /_blob/ asset instead of a version file',
-        },
         version: {
           type: 'integer',
           minimum: 1,
           description: 'An earlier version; left out, the newest',
         },
-        out_dir: {
-          type: 'string',
-          description:
-            'Folder to write the read file(s) or asset into: in the folder you work in, or in the temporary folder. A file already there is not written over',
-        },
       },
       required: ['id'],
       additionalProperties: false,
     },
   },
-  {
-    name: 'artifact_check',
-    title: 'Check artifact',
-    description:
-      'Verifies an artifact before or after sharing: action "verify" runs static checks (doctype, title, script balance, JSON script blocks, broken relative/asset refs, undeclared claude.use() capabilities) and reports runtime telemetry; action "preview" also attempts headless browser checks when a browser is available in the deployment.',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        id: refSchema,
-        action: { type: 'string', enum: ['verify', 'preview'] },
-        version: {
-          type: 'integer',
-          minimum: 1,
-          description: 'Version to check (default latest)',
-        },
-        widths: {
-          type: 'array',
-          items: { type: 'integer', minimum: 240, maximum: 3840 },
-          description: 'Viewport widths for preview (up to 4, default [1280])',
-        },
-        theme: {
-          type: 'string',
-          enum: ['light', 'dark'],
-          description: 'Color scheme for preview (default light)',
-        },
-        wait_ms: {
-          type: 'integer',
-          minimum: 0,
-          maximum: 5000,
-          description: 'Settle time after load in ms (default 400)',
-        },
-        out_dir: {
-          type: 'string',
-          description:
-            'Folder to save PNG screenshots for each preview width when a headless browser is available',
-        },
-      },
-      required: ['id'],
-      additionalProperties: false,
-    },
-  },
-  ARTIFACT_COMMENTS_TOOL_DEF,
-  ARTIFACT_ROOM_TOOL_DEF,
   {
     name: 'list_artifacts',
     title: 'List artifacts',
     description:
-      'Lists the artifacts on this computer, most recently updated first, with titles, addresses and versions. With scope "files" or "assets" and an id, lists the files or /_blob/ assets of that artifact; without an id, filters artifacts that have supporting files or assets. Use it to find an artifact to update or open again.',
+      'Lists the artifacts on this computer, most recently updated first, with titles, addresses and versions. Use it to find an artifact to update or open again.',
     inputSchema: {
       type: 'object',
       properties: {
         query: {
           type: 'string',
-          description: 'Only those whose title, description or icon has these words',
+          description: 'Only those whose title or description has these words',
         },
-        scope: {
-          type: 'string',
-          enum: ['all', 'mine', 'shared', 'public', 'pinned', 'files', 'assets'],
-          default: 'all',
-          description:
-            'all (default), mine, shared/public, pinned, files (with id: files of that artifact), or assets (with id: assets of that artifact)',
-        },
-        id: {
-          type: 'string',
-          description: 'Artifact id/URL to inspect when scope is files or assets',
-        },
-        cursor: { type: 'string', description: 'Opaque cursor from a previous page nextCursor' },
         limit: { type: 'integer', minimum: 1, maximum: 200, default: 25 },
       },
       additionalProperties: false,
@@ -392,7 +193,7 @@ export const ARTIFACTS_MCP_TOOLS = [
     name: 'artifact_data',
     title: 'Artifact data',
     description:
-      'Reads and writes the data of an artifact whose page declares the db capability. Paths alternate collection and document: "tasks" is a collection, "tasks/t1" a document whose body is a JSON object. Actions: get, list, query, set, update, str_replace, delete, batch, profiles. Pass if_version to fail with conflict unless the document is at that version (0 means it must not exist yet). update merges nested objects; {"__delete__": true} removes a key at any object depth. set/update/batch accept file_path instead of inline data; get/list/query accept out_dir to also write each document as a JSON file there. Pass as_level ("view"|"interact"|"admin"|"owner") with optional as_user to test the db access rules as that viewer.',
+      'Reads and writes the data of an artifact whose page declares the db capability. Paths alternate collection and document: "tasks" is a collection, "tasks/t1" a document whose body is a JSON object. Actions: get, list, query, set, update, str_replace, delete, batch.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -419,92 +220,9 @@ export const ARTIFACTS_MCP_TOOLS = [
         new_str: { type: 'string', description: 'For str_replace: replacement text' },
         ops: {
           type: 'array',
-          description:
-            'For batch: at most 500 writes, each {op: set|update|delete, path, data, if_version}',
+          description: 'For batch: at most 500 writes, each {op: set|update|delete, path, data}',
           items: { type: 'object' },
         },
-        file_path: {
-          type: 'string',
-          description:
-            'For set/update (≤1 MiB JSON object) or batch (≤16 MiB JSON array or {ops}): read the body from this local file instead of data/ops',
-        },
-        if_version: {
-          type: 'integer',
-          minimum: 0,
-          description:
-            'For set/update/str_replace/delete: require the document at this version; 0 requires it not to exist',
-        },
-        out_dir: {
-          type: 'string',
-          description:
-            'For get/list/query: also write the returned documents as JSON files under this directory',
-        },
-        as_level: {
-          type: 'string',
-          enum: ['view', 'interact', 'admin', 'owner'],
-          description: 'Simulate db security rules at this viewer access level',
-        },
-        as_user: {
-          type: 'string',
-          description: 'Optional viewer id when simulating {self} rules with as_level',
-        },
-        user_ids: {
-          type: 'array',
-          items: { type: 'string' },
-          description: 'For profiles: only return profiles for these user ids',
-        },
-      },
-      required: ['id', 'action'],
-      additionalProperties: false,
-    },
-  },
-  {
-    name: 'artifact_endpoints',
-    title: 'Artifact endpoints',
-    description:
-      'Reads the OpenAPI endpoints an artifact declared, calls one of them, runs an ad-hoc script against the artifact db, or manages server-side secret env vars (list_env/set_env/delete_env; exposed only as ctx.env/env in handler and script sandboxes, never in page HTML).',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        id: refSchema,
-        action: {
-          type: 'string',
-          enum: [
-            'get_endpoints',
-            'call_endpoint',
-            'run_script',
-            'list_env',
-            'set_env',
-            'delete_env',
-          ],
-        },
-        version: {
-          type: 'integer',
-          minimum: 1,
-          description: 'An earlier version; left out, the newest',
-        },
-        method: {
-          type: 'string',
-          description: 'For call_endpoint: GET (default), POST, PUT, PATCH or DELETE',
-        },
-        path: { type: 'string', description: 'For call_endpoint: the declared endpoint path' },
-        query: {
-          type: 'object',
-          additionalProperties: { type: 'string' },
-          description: 'For call_endpoint: query string entries',
-        },
-        body: { description: 'For call_endpoint: JSON request body (not for GET)' },
-        code: {
-          type: 'string',
-          description: 'For run_script: JavaScript with db helpers in scope',
-        },
-        args: { description: 'For run_script: optional JSON value exposed as args' },
-        env: {
-          type: 'object',
-          additionalProperties: { type: 'string' },
-          description: 'For set_env: key-value secret entries (empty string removes a key)',
-        },
-        key: { type: 'string', description: 'For delete_env: secret env key name' },
       },
       required: ['id', 'action'],
       additionalProperties: false,
@@ -514,79 +232,11 @@ export const ARTIFACTS_MCP_TOOLS = [
     name: 'share_artifact',
     title: 'Share artifact',
     description:
-      'Shares an artifact at a public link on this deployment, stops sharing, manages ACL roles & invite links, or imports/remixes a shared link locally. Only when the user asks: action "share" (default), "unshare" (or stop:true), "access" (read ACL/requests/links), "set_access" (access: anyone|invited, default_role, invite_email/invite_visitor/deny_visitor/invite_role, request_id+decision (approve|deny) to decide an access request by its id, remove), "invite_link" (role, max_uses, ttl_hours), "revoke_link" (link_id or invite_token), or "import" (url, invite_token).',
+      'Shares an artifact on usemagpie.ai, or stops sharing it; only when the user asks. This deployment has no public sharing service and answers so.',
     inputSchema: {
       type: 'object',
-      properties: {
-        id: refSchema,
-        action: {
-          type: 'string',
-          enum: [
-            'share',
-            'unshare',
-            'access',
-            'set_access',
-            'invite_link',
-            'owner_link',
-            'revoke_link',
-            'import',
-          ],
-        },
-        stop: { type: 'boolean', description: 'Stop sharing it: the link no longer opens' },
-        comments: {
-          oneOf: [{ type: 'boolean' }, { type: 'integer', minimum: 0 }],
-          description:
-            'On share/set_access: true or false turns link comments on or off. On unshare: the comment seq last read, refusing with conflict when a comment was written since',
-        },
-        access: { type: 'string', enum: ['anyone', 'invited'] },
-        default_role: {
-          type: 'string',
-          enum: ['view', 'comment', 'interact', 'edit', 'admin'],
-        },
-        invite_email: { type: 'string', description: 'Email address to grant an ACL role' },
-        link_id: {
-          type: 'string',
-          description: 'Invite link id for action "revoke_link" (token also accepted)',
-        },
-        invite_visitor: {
-          type: 'string',
-          description: 'Visitor id (from access requests) to grant an ACL role',
-        },
-        deny_visitor: {
-          type: 'string',
-          description: 'Visitor id whose access request should be denied and ACL removed',
-        },
-        invite_role: {
-          type: 'string',
-          enum: ['view', 'comment', 'interact', 'edit', 'admin'],
-        },
-        request_id: {
-          type: 'string',
-          description: 'Access request id for action "set_access" with decision',
-        },
-        decision: {
-          type: 'string',
-          enum: ['approve', 'deny'],
-          description:
-            'Decision for request_id: approve adds the visitor to the ACL, deny removes it',
-        },
-        remove: { type: 'string', description: 'ACL subject to remove' },
-        max_uses: {
-          type: 'integer',
-          minimum: 1,
-          description: 'Max uses for invite_link (default 1)',
-        },
-        ttl_hours: {
-          type: 'integer',
-          minimum: 1,
-          description: 'Optional expiry in hours for invite_link',
-        },
-        url: { type: 'string', description: 'Shared artifact URL for action "import"' },
-        invite_token: {
-          type: 'string',
-          description: 'Optional invite token for action "import"',
-        },
-      },
+      properties: { id: refSchema, stop: { type: 'boolean', description: 'Stop sharing it' } },
+      required: ['id'],
       additionalProperties: false,
     },
   },
@@ -594,38 +244,21 @@ export const ARTIFACTS_MCP_TOOLS = [
     name: 'delete_artifact',
     title: 'Delete artifact',
     description:
-      'Deletes an artifact and every version of it for good, OR with asset_id/asset_ids deletes only those uploaded /_blob/ assets from the artifact. Only when the user asks for that.',
+      'Deletes an artifact and every version of it, for good. Only when the user asks for that artifact to be deleted.',
     inputSchema: {
       type: 'object',
-      properties: {
-        id: refSchema,
-        asset_id: {
-          type: 'string',
-          description: 'Delete only this /_blob/ asset instead of the artifact',
-        },
-        asset_ids: {
-          type: 'array',
-          items: { type: 'string' },
-          description: 'Delete only these /_blob/ assets instead of the artifact',
-        },
-      },
+      properties: { id: refSchema },
       required: ['id'],
       additionalProperties: false,
     },
   },
 ] as unknown as readonly StreamableMcpToolDefinition[]
 
-const ARTIFACT_GUIDE_TEXT = [
+export const ARTIFACT_GUIDE_TEXT = [
   '# Magpie Artifacts capabilities guide',
   '',
-  'artifact_check {"id": "<id-or-url>", "action": "verify"} statically checks a published version (doctype, title, script balance, JSON script blocks, relative file and /_blob/ asset references, claude.use() capability declarations) and includes recent page runtime telemetry; action "preview" runs verify and reports browser_available:false in this deployment when no headless browser is available.',
-  'artifact_comments {"id": "<id-or-url>", "action": "read"} reads comment threads (filter status all/open/resolved, cursor, limit); reply/resolve/reopen/delete/status/watch/unwatch/resume_replies manage them, watch long-polls up to 60s and accepts since/after_stamp.',
-  'artifact_room {"id": "<id-or-url>", "action": "send", "room": "lobby", "topic": "update", "data": {"k": 1}} broadcasts to connected pages in a room (topic ^[a-z][a-z0-9_.-]{0,47}$, data <=4096 bytes JSON); action "peers" lists connected pages.',
   'Publish declares capabilities as an object, e.g. {"db": {}}. Omitting capabilities on an update keeps the previous version; {} clears them.',
-  'publish_artifact updates can pass edits [{path?, old_str, new_str, replace_all?}] (up to 100 targeted replacements against the latest page/files without resending the page), force/overwrite_unread to bypass version locks, root as the base folder for relative file_path/files paths, and icon/session_context/pin for artifact-level metadata. passing an existing id with only metadata fields (icon, session_context, pin, title, description) updates metadata without creating a version; empty strings clear icon/session_context. With asset:true, publish_artifact uploads local files from file_path/file_paths (up to 32, inferred MIME from extension or content_type override) or copies assets from another artifact with from_id/from_url + asset_ids, returning the new /_blob/ ids and asset usage; files entries also accept {"artifact": "<id-or-url>", "path": "file-or-index.html", "version": n} to copy a file from another artifact version. delete_artifact with asset_id/asset_ids deletes only those assets; without them it deletes the whole artifact.',
-  'This deployment serves pages in a sandboxed opaque origin and stores pages/files/versions/assets/data on this computer. Pages opened by navigation get window.claude.use() with db, user, permissions, artifact (alias self), assets, room, network, paste, comments, downloads, files, mcp, dictation, tts, sample, embed, reads, trace, endpoints, server, session, call, desktop and ui (notifications is accepted as a declared but unserved capability and resolves null); window.claude also carries non-enumerable claude.hot for hot-reload state handoff across version updates (snapshot/ready/accept/restart, data and scroll/focus restoration); the agent/owner can also read and write `db` data through artifact_data.',
-  'Offline bundled libraries (served from this gateway, no internet required): /a/_libs/chart.js (Chart / MagpieChart), /a/_libs/grid.js (MagpieGrid), /a/_libs/grid.css, /a/_libs/mermaid.js (mermaid / MagpieMermaid), /a/_libs/marked.js (safe marked / MagpieMarked), /a/_libs/fonts.css with /a/_libs/inter.woff2, dm-sans.woff2 and space-grotesk.woff2, plus /a/_libs/manifest.json (and any extra files placed in the artifacts _libs directory).',
-  'Built-in Artifact Types Ecosystem: publish_artifact accepts type "docs", "slides", "design", "sheets", "data", "whiteboard" or "3d" for a new artifact to seed an interactive offline starter app with recommended capabilities and offline libs/fonts; artifact_guide accepts {"type": "<id>" | "all"} (or capabilities ["types"]) to inspect their manifests.',
+  'This deployment serves pages in a sandboxed opaque origin and stores pages/files/versions/assets/data on this computer. Pages opened by navigation get window.claude.use() with db, user, permissions, artifact (alias self) and assets; the agent/owner can also read and write `db` data through artifact_data.',
   '',
   '## db',
   '- Declare: {"db": {}} on publish_artifact (or keep it from the previous version).',
@@ -635,44 +268,21 @@ const ARTIFACT_GUIDE_TEXT = [
   '  - list: {id, action:"list"} → collections; {path:"tasks"} → documents of that collection.',
   '  - query: {path:"tasks", where:[{field:"done", op:"==", value:false}], order_by:"due", desc:false, limit:100}.',
   '    ops: == != < <= > >= in not-in array-contains; at most 10 filters, limit 1..1000.',
-  '  - set: {path, data:{...}} creates/replaces the whole document; data or file_path (≤1 MiB JSON object) both work.',
-  '  - update: {path, data:{...}} merges nested objects, replaces arrays; {"__delete__": true} removes a key at any object depth (never inside arrays).',
+  '  - set: {path, data:{...}} creates/replaces the whole document.',
+  '  - update: {path, data:{...}} merges nested objects, replaces arrays.',
   '  - str_replace: {path, old_str, new_str}; old_str must occur exactly once in the pretty-printed JSON and leave a JSON object.',
-  '  - delete: {path}; batch: {ops:[{op:"set"|"update"|"delete", path, data, if_version}]} up to 500, all or nothing; batch also takes file_path (≤16 MiB JSON array or {"ops":[...]}).',
-  '  - if_version: set/update/str_replace/delete/batch items accept it; 0 requires the document not to exist, >0 requires it at that version, otherwise conflict.',
-  '  - profiles: {action:"profiles", user_ids?} → {profiles:{uid:{id,name,isOwner,isMe}}} for owner and comment authors; out_dir: get/list/query write each returned document as JSON under a local directory.',
-  '  - as_level: {action:"get", path:"tasks/t1", as_level:"interact", as_user:"u1"} simulates viewer access rules from capabilities.db.rules (view can only read; view/list/query filter unreadable documents); omit as_level to act as the owner/agent who reads and writes everything.',
+  '  - delete: {path}; batch: {ops:[{op:"set"|"update"|"delete", path, data}]} up to 500, all or nothing.',
   '- From page JavaScript via window.claude.use("db"): doc(path) → {id,path,get,set,update,delete,onSnapshot}; collection(path) → {doc,add,where,orderBy,limit,get,onSnapshot}. Snapshots expose id/exists/data()/metadata; db calls go to POST /a/<id>/_api/db with the page token.',
   '- Errors: bad_path, not_found, conflict, bad_data, bad_filter, no_db (artifact did not declare db), not_granted, revoked.',
   '',
   '## Other declared capabilities',
   '- user: window.claude.use("user") returns the owner viewer (isOwner/canEdit true, id/me/profiles/search); name/avatar are local placeholders.',
-  '- artifact (alias self): page publishes itself via publish(html) or publish({path: content|Blob|{content,contentType}|{delete:true}}); base version conflicts are refused; edit() is refused; metadata(refs) resolves titles; publish:false disables saving; declaring {"search": true} adds search(query, {type?, cursor?}) → {entries: [{id, title, type}], cursor?} (20 a page, matching title/description/id; POST /a/<id>/_api/search).',
+  '- artifact (alias self): page publishes itself via publish(html) or publish({path: content|Blob|{content,contentType}|{delete:true}}); base version conflicts are refused; edit() is refused; metadata(refs) resolves titles; publish:false disables saving.',
   '- assets: upload(Blob,{type}), list(), delete(idOrUrl) store files under the artifact, served publicly at /_blob/<id>; 18 media/text types, 20 MiB general / 16 MiB script+css / 2 MiB svg, 1000 assets and 1 GiB per artifact; SVG is sanitized.',
-  '- permissions: built-in state(name?) resolves granted/denied/prompt/unavailable (or a full capability map) for declared capabilities, declared browser devices and mcp:<server>; request(names?) asks the viewer through the existing consent dialogs and returns the final states; manage() opens the viewer Permissions panel (unavailable outside the shell or when nothing needs viewer consent). Files, clipboard, dictation, comments-as-you, browser devices and MCP servers are granted by the viewer; other declared capabilities are granted with the page.',
-  '- devices: declaring {"camera": {}}, {"microphone": {}}, {"geolocation": {}}, {"midi": {}}, {"motion": {}}, {"screenshare": {}} or {"speech": {}} installs browser device permission shims: getUserMedia/getDisplayMedia/geolocation/requestMIDIAccess/SpeechRecognition.start/device motion events call permissions.request(device) and reject NotAllowedError (or geolocation error code 1 / speech error not-allowed) until the viewer allows them; the shell persists decisions per artifact, adds the matching iframe allow tokens, reloads the frame when a token changes, and lists the devices in its Permissions panel. Device shims only work inside the viewer shell; direct tab opens reject.',
-  '- room: window.claude.use("room") connects to the page room over WebSocket at /a/<id>/_api/live (loopback + page token + declared room), exposing emit/on/presence/peers/onPeers/connected/onConnection plus join(roomName) for named rooms and leave(); lobby "" is joined automatically. Room names ^[a-z0-9][a-z0-9_.-]{0,47}$, at most 16 rooms per page, 200 connections per room, data/presence 4096 bytes and 8 deep, 40 emits/s with burst 80. With capabilities.room.followView === true, room.follow(fn)/followControls() let a viewer follow another viewer; in the shell, room.sendToClaudeSession(data, opts) stages or sends plain JSON (<=4096 bytes, 8 levels) into the viewer composer/agent session and room.canSendToClaudeSession() resolves "available" | "no_session" | "unsupported".',
-  '- network: declare {"network": {"origins": ["https://api.example.com", ...]}} (at most 100 non-empty strings up to 2048 chars) to tell the page which extra origins this artifact uses; window.claude.use("network").origins() resolves a frozen copy of that list (empty when none were declared). The page CSP already allows http/https fetches; undeclared network returns null.',
-  '- paste: declare {"paste": {}}; window.claude.use("paste").read() resolves {text?, image?, imageAlt?} from the viewer clipboard when called right after the viewer clicks inside the page (navigator.userActivation must be active) and the shell has allowed clipboard access once for this artifact. The shell asks Allow / Don\'t allow once (persisted in localStorage), reads text/plain and the first image/* via navigator.clipboard.read() with readText() fallback, rejects not_granted when not active or denied, empty when there is nothing to paste, and unavailable without the Clipboard API; direct tab opens and undeclared paste return null.',
-  '- comments: a tab opening /a/<id>/ gets the viewer shell (nonce CSP, own shell token, comments panel + version switcher + iframe page); window.claude.use("comments") exposes can(), create(), reply(tid,text), resolve(tid,resolved), delete(tid,cid), openComposer(), anchorFor(element,x,y); writing goes through postMessage to the shell and the shell asks consent once, while the page token itself can only ask can. The shell also attaches up to 4 images per comment (JPEG/PNG/WebP/GIF, <=5 MiB each, magic-checked, <=200 per artifact) via POST /a/<id>/comment-image with the shell token and shows them from GET /a/<id>/comment-image/<imgId>?t=.',
-  '- downloads: window.claude.use("downloads").save({filename, data}) offers a file to the viewer; the viewer shell asks Save/Cancel, accepts a string, Blob, ArrayBuffer or view up to 64 MiB, enforces the extension allowlist (mov is not_signed), saves one file at a time as application/octet-stream and answers declined/rate_limited on refusal.',
-  '- files: declare {"files": {}} (uses the publisher working folder from x-magpie-cwd) or {"files": {"project": "/absolute/folder"}}. The folder is bound on publish and inherited on updates; roots, home and its parents are refused. window.claude.use("files") exposes list({path,recursive,cursor}), read(path,{offset,length}), download(path) and asSampleTools(); the viewer shell asks Allow / Don\'t allow once per artifact, then calls /a/<id>/_api/files with its shell token. List is 500 entries a page, read 25 MiB, download 512 MiB and programs/scripts are refused.',
-  '- mcp: declare {"mcp": {"servers": [{"server": "name", "tools": ["tool"]}]}} (1 to 32 servers, 1 to 128 tools each, names [A-Za-z0-9_.:-], tools [A-Za-z0-9_.-]). window.claude.use("mcp") exposes callTool(server, tool, input, {cache, signal}), watchTool(server, tool, input, handler, {refetchInterval}), listTools(server), describeTool(server, tool), invalidate(...) and server(name). The viewer shell asks Allow / Don\'t allow once per server and forwards to /a/<id>/_api/mcp with its shell token; max 300 calls a minute; $file arguments resolve an asset id or, after the viewer allows files, a project file (default UTF-8 for text or base64 for binary).',
-  '- dictation: POST /a/<id>/_api/dictation takes shell-token browser audio (audio/webm, audio/ogg, audio/mp4 or audio/wav, 1 byte to 8 MiB, up to 120 pieces a minute) and returns {"text"} through gemini-transcribe (free Gemini main path with local faster-whisper fallback); the page SDK (window.claude.use("dictation")) and the shell microphone flow (per-artifact consent, AnalyserNode silence phrase cuts with 900 ms pause / 6 s max phrase, interim partial guesses every 1.2 s, Listening/Stop bar, Escape stop) are wired.',
-  '- tts: POST /a/<id>/_api/tts takes a shell-token JSON line {t,text,voice,language?,version} (voice buttery/airy/glassy/rounded, 1 to 2000 plain characters, up to 60 lines a minute), returns audio/mpeg through the free edge-tts voice service; window.claude.use("tts") exposes speak/add/stop/pause/resume/setRate/active/voices/onState/onLine/onPosition and the shell shows a Reading aloud / Stop bar.',
-  '- sample: POST /a/<id>/_api/sample takes a page-token JSON call {t,json?,messages:[{role,content}],tools?,last?,modelTier?,model?,effort?,fast?,webSearch?,images?,cache?} (up to 48 MiB body, 256 KiB text, 8 images if the page declares sample.images, 32 tools, 60 rounds a minute, 2 running + 6 waiting per page) and streams NDJSON text/end lines from the channel/account-pool forwarder (answer capped at 16000 tokens, 5-minute rounds). window.claude.use("sample") exposes sample(), sample.json(), and sample.limits() with local tool execution (up to 8 rounds, 150s per tool, 32 KB tool results), image downscaling to about 1.2 MP, cache options and onText/AbortSignal.',
-  '- embed: declare {"embed": {}}, {"embed": {"frames": true}}, or {"embed": {"frames": true, "pins": [{"uuid": "...", "path": "_dep/0/"}]}} (pins up to 32 entries; each needs a non-empty uuid or id and a safe relative path: non-empty, no "..", no leading "/", no backslash; optional module boolean; frames is a boolean; child is accepted as-is for Claude contract compatibility). window.claude.use("embed") exposes list(), render(element, target) -> controller (status, onStatus, onMessage, onKey, update, remove; iframe with sandbox allow-scripts/allow-forms/allow-modals/allow-popups and cyclic nesting protection up to depth 4), input(), onInput(fn), fit(height), emit(data). Declaring embed also defines the `<artifact-embed src="...">` custom element for direct embeds or pinned shadow-root templates.',
-  '- reads: declare {"reads": {"sources": {"inventory": "<artifact-id-or-url>"}}} or {"reads": {"aliases": ["<artifact-id-or-url>", ...]}} (up to 32 aliases in total; sources maps non-empty alias names to non-empty artifact ids or /a/ URLs up to 2048 chars). window.claude.use("reads").source(alias) returns a frozen, read-only ref set: doc(path) and collection(path) with get()/onSnapshot()/where()/orderBy()/limit(); snapshots expose docs/size/empty/docChanges, and live updates use GET /a/<id>/_api/reads/events (SSE) with the page token and alias. Calls go to POST /a/<id>/_api/reads (get/query only, never mutates; set/update/delete are refused invalid_argument); undeclared aliases, missing targets or targets without db are refused not_granted/unavailable. Only the owner viewer on this computer can read; direct tab opens return null.',
-  '- trace: declare {"trace": {}}; window.claude.use("trace") is the declarative data/UI tracing helper: shows(target, field) / from(src, field) / writes(dst, field) / with(extra) build TraceNode chains (valueOf/toJSON/on(element) attach data-path, data-field and current-field data-trace-* attributes when documentElement has data-inspecting); on(el) attaches a fresh node; canvas(el, info) records inspect metadata; inspecting() reports data-inspecting; onInspect(fn) subscribes to changes via MutationObserver. Nodes resolve refs/fields up to 200 entries and mark overflow as "<n> more".',
-  '- endpoints: declare {"endpoints": {"openapi": "3.1.0", "info": {"title": "...", "version": "1.0.0"}, "paths": {"/items/{id}": {"get": {}}}, "entry": "_endpoints.js"?}} (up to 200 paths; entry optional and defaults to _endpoints.js / endpoints.js / server/endpoints.js / api/endpoints.js). window.claude.use("endpoints") exposes openapi() and fetch(path, {method, query, body, signal}) -> Response, calling POST /a/<id>/_api/endpoints with the page token. The handler runs in an isolated sandbox (15s timeout, script <= 1 MiB, console logs <= 32 KiB) with req {method, path, params, query?, body?, viewer} and ctx {db: {get, set, update, delete, query}, artifact, env}; export default a function or {fetch}, or a map keyed by "METHOD /path", returning {status?, headers?, body?}. GET carries no body; query has at most 32 string entries; body JSON <= 64 KiB; undeclared method+path is refused invalid_request; Set-Cookie headers are stripped. The agent can also use artifact_endpoints (get_endpoints / call_endpoint / run_script).',
-  '- server: local-first sync engine with journal, offline unsent queue, computed projections, collaborative text and scoped files; declare {"server": {}} (optional {"entry": "_server.js"}). Everyone who has the page has the same state and sees each op; state lives at <artifact>/server.json with POST /a/<id>/_api/server (get/sync/push/file_put/file_delete) and GET /a/<id>/_api/server/events SSE seq notifications. window.claude.use("server") exposes scope, sync(), state(), onState(fn), journal {append, list(since), onAppend}, unsent {list, count, flush, onChange}, computed {get, all, onChange}, text {get, set, splice, onChange} and files {list, put, get, delete}. Ops are {kind: set|delete|merge|text|custom, key?, value?, textOp?}; _server.js (or entry) export default / reduce(state, op) and optional compute(state) drive state/computed. At most 256 KiB a text or file and 8 MiB in all, journal 5000 ops / 4 MiB; an op refused for good leaves the queue and sync() fails with its code.',
-  '- session: declare {"session": {}} (optional {"model": "..."} and {"system": "..."} up to 64 KiB) for persistent per-artifact AI session threads stored at <artifact>/sessions.json (at most 32 threads, 200 messages each, 64 KiB a message, thread names <=64 chars). POST /a/<id>/_api/session supports op list/warm/send/stop; GET /a/<id>/_api/session/events streams {"messages": [...]} on every change. window.claude.use("session").open(thread?) exposes send(text, {modelTier?, model?}), warm(), onMessages(fn), stop(id); a send appends the user stream turn plus a streaming assistant turn, runs one model call through the same sample model catalog/rate limit/queue and forwarder, persists done/stopped/error, and can be cancelled with stop().',
-  '- call: declare {"call": {}} (optional {"voice": "buttery|airy|glassy|rounded", "language": "en", "model": "...", "canShare": true}) for full-duplex voice sessions. POST /a/<id>/_api/call is shell-token-only with ops start/turn/toolResult/config/end and keeps at most 4 calls per artifact (oldest ends first); each model turn counts against sample limits and reuses the forwarder plus the free edge-tts voice service for reply audio. window.claude.use("call") exposes start({prompt, tools, voice, language, speed, model, opening, ...}), end(), active(), state(), onState(fn), share("screen"|"camera"|element|null), interrupt(), mute(), type(text), note(text), setLanguage(), setVoice(), setSpeed(), canShare() and onUser/onReply/onReplyText/onWord/onRecord/onError/onSwitch/onClosing/onShare/onEnd. The viewer shell shows a Voice call bar (Mute / Hang up), plays reply audio, handles page tool calls and shared frames.',
-  '- ui: declare {"ui": {}} (optional {"composer": true}) for native viewer controls: window.claude.use("ui") exposes share(opts), comment(opts), people(opts) -> Promise<{set({open, menu, list}), release()}> and composer({in?, change?, about?}) -> Promise<{set({about, mode}), release()}>. Controls send ui-hello once, receive ui-state snapshots from the shell (comment open/mode/list/count, share action/access, people total/faces merged with room lobby peers), and send ui-action patches for comment open/menu/list or share copy-link. Inside the shell, declaring ui also defines <claude-share>, <claude-comment>, <claude-people>, <claude-header> and <claude-composer> custom elements; direct tab opens resolve null.',
-  '- desktop: declare {"desktop": {}} (optional title, width, height, permissions) for the native desktop bridge. window.claude.use("desktop") exposes fs (readFile/writeFile/appendFile/readdir/stat/lstat/exists/mkdir/rm/rmdir/rename/copyFile/realpath), os (platform/arch/info), shell (openPath/showItemInFolder/trashItem), window (setOptions/getOptions/place/show/hide/getBounds/setBounds/print/setIgnoreMouseEvents/setVisibleOnAllWorkspaces/setDraggableRegions), notification.show, screen (getCursorScreenPoint/getAllDisplays), globalShortcut (register/unregister/unregisterAll), Menu (setApplicationMenu/popup), app.dock (setIcon/setBadge/setProgress/setMenu), tray (set/remove), childProcess (exec/spawn), pty (spawn), install (state/request) and permissions (state/request/manage). Three tiers: default (window/os/screen/notification/menu/tray/install; fs limited to the page appdata folder, 512 MiB and 20,000 files), app (adds project folder fs with .git and hidden-write restrictions, shell.openPath/showItemInFolder/trashItem and globalShortcut) and full (any path, childProcess, pty). The viewer grants tiers through its dialog or Permissions panel; unmet calls fail EPERM and revoking Full (or closing the viewer for one minute) ends child processes. Only a browser on the host computer at its own loopback address gets a desktop bridge; direct tab opens, remote viewers and versions without the declaration resolve null.',
+  '- permissions: built-in stub state()/request() return empty maps; there is no viewer prompt for the remaining capabilities.',
+  '- sample, comments, downloads, tts, dictation, mcp, files, room: declarations are recorded per version, but this deployment does not implement them; use(name) resolves null for them.',
   '',
   'Publishing supporting files: pass files as {"app.js": "path/or/{text}/{base64}", "old.png": null} to remove on update. Paths are relative, forward slashes, no .., not index.html, not _api/.',
-  'Sharing: share_artifact action "share" (default) publishes the artifact latest version at a public /s/<shareId> link on this deployment and keeps showing newer versions; "unshare" (or stop:true) takes it down; "access"/"set_access" manage access anyone|invited, default_role and ACL emails; "invite_link" mints a bounded-use link (role/max_uses/ttl_hours); "import" copies a shared link locally with optional invite_token.',
 ].join('\n')
 
 function errorText(e: unknown): string {
@@ -732,67 +342,13 @@ function parseFiles(raw: unknown): ArtifactPublishInput['files'] | undefined {
     if (typeof o.text === 'string') out[path] = { text: o.text }
     else if (typeof o.base64 === 'string') out[path] = { base64: o.base64 }
     else if (typeof o.from === 'string') out[path] = { from: o.from }
-    else if (typeof o.artifact === 'string' && typeof o.path === 'string') {
-      const verRaw = o.version !== undefined ? o.version : o.ver
-      if (
-        verRaw !== undefined &&
-        verRaw !== null &&
-        (typeof verRaw !== 'number' || !Number.isInteger(verRaw) || verRaw < 1)
-      ) {
-        throw new ArtifactError(
-          'bad_request',
-          `files[${JSON.stringify(path)}]: version must be a positive integer`,
-        )
-      }
-      out[path] = {
-        artifact: o.artifact,
-        path: o.path,
-        ...(typeof verRaw === 'number' ? { version: verRaw } : {}),
-      }
-    } else
+    else
       throw new ArtifactError(
         'bad_file',
-        `files[${JSON.stringify(path)}] must be a path, {text}, {base64}, {artifact, path, version?}, or null`,
+        `files[${JSON.stringify(path)}] must be a path, {text}, {base64}, or null`,
       )
   }
   return out
-}
-
-function parseBool(args: Record<string, unknown>, key: string): boolean | undefined {
-  const v = args[key]
-  if (v === undefined || v === null) return undefined
-  if (typeof v !== 'boolean') throw new ArtifactError('bad_request', `${key} must be a boolean`)
-  return v
-}
-
-function parseEdits(raw: unknown): ArtifactFileEdit[] {
-  if (raw === undefined || raw === null) return []
-  if (!Array.isArray(raw)) throw new ArtifactError('bad_request', 'edits must be an array')
-  if (raw.length > 100) throw new ArtifactError('bad_request', 'at most 100 edits per call')
-  return raw.map((item, i) => {
-    if (!item || typeof item !== 'object' || Array.isArray(item)) {
-      throw new ArtifactError('bad_request', `edit ${i} must be an object`)
-    }
-    const o = item as Record<string, unknown>
-    if (typeof o.old_str !== 'string' || o.old_str === '') {
-      throw new ArtifactError('bad_request', `edit ${i}: old_str cannot be empty`)
-    }
-    if (typeof o.new_str !== 'string') {
-      throw new ArtifactError('bad_request', `edit ${i}: new_str must be a string`)
-    }
-    if (o.path !== undefined && typeof o.path !== 'string') {
-      throw new ArtifactError('bad_request', `edit ${i}: path must be a string`)
-    }
-    if (o.replace_all !== undefined && typeof o.replace_all !== 'boolean') {
-      throw new ArtifactError('bad_request', `edit ${i}: replace_all must be a boolean`)
-    }
-    return {
-      ...(typeof o.path === 'string' ? { path: o.path } : {}),
-      oldStr: o.old_str,
-      newStr: o.new_str,
-      ...(o.replace_all !== undefined ? { replaceAll: o.replace_all } : {}),
-    }
-  })
 }
 
 function parseCapabilities(raw: unknown): Record<string, unknown> | undefined {
@@ -844,159 +400,43 @@ export async function callArtifactsMcpTool(
   try {
     if (toolName === 'publish_artifact') return await runPublish(args, caller)
     if (toolName === 'artifact_guide') return runGuide(args)
-    if (toolName === 'read_artifact') return await runRead(args, caller)
+    if (toolName === 'read_artifact') return await runRead(args)
     if (toolName === 'list_artifacts') return await runList(args)
     if (toolName === 'open_artifact') return await runOpen(args)
-    if (toolName === 'artifact_data') return await runData(args, caller)
-    if (toolName === 'artifact_endpoints') return await runEndpoints(args)
-    if (toolName === 'artifact_check') {
-      const action = args.action !== undefined ? str(args, 'action') : undefined
-      const version = optInt(args, 'version')
-      const res = await checkArtifact(str(args, 'id'), {
-        ...(action !== undefined ? { action } : {}),
-        ...(version !== undefined ? { version } : {}),
-      })
-      return textResult(JSON.stringify(res, null, 2), res as unknown as Record<string, unknown>)
+    if (toolName === 'artifact_data') return await runData(args)
+    if (toolName === 'share_artifact') {
+      const ref = refOf(str(args, 'id'))
+      const url = artifactPageUrl(ref.id, 0)
+      return textResult(
+        `Sharing on usemagpie.ai is not available in this deployment; the artifact stays private on this computer at ${url}`,
+        { shared: false, supported: false, id: ref.id },
+        true,
+      )
     }
-    if (toolName === 'artifact_comments') {
-      const res = await runArtifactCommentsTool(args, caller)
-      return textResult(JSON.stringify(res, null, 2), res)
-    }
-    if (toolName === 'artifact_room') {
-      const res = await runArtifactRoomTool(args, caller)
-      return textResult(JSON.stringify(res, null, 2), res)
-    }
-    if (toolName === 'share_artifact') return await runShare(args, caller)
     if (toolName === 'delete_artifact') return await runDelete(args)
     return textResult(`unknown artifacts tool: ${toolName}`, undefined, true)
   } catch (e) {
     if (e instanceof ArtifactError) return textResult(e.message, { code: e.code }, true)
-    if (e instanceof ArtifactRuntimeError) return textResult(e.message, { code: e.code }, true)
-    if (e instanceof CommentError) return textResult(e.message, { code: e.code }, true)
     return textResult(errorText(e), undefined, true)
   }
 }
 
-function callerWithRoot(args: Record<string, unknown>, caller: ArtifactsCaller): ArtifactsCaller {
-  const raw = str(args, 'root').trim()
-  if (!raw) return caller
-  let dir: string
-  if (isAbsolute(raw)) dir = raw
-  else if (caller.dir && isAbsolute(caller.dir)) dir = resolve(caller.dir, raw)
-  else
-    throw new ArtifactError(
-      'bad_request',
-      `${raw}: give an absolute path; the working folder isn't known here`,
-    )
-  let st
-  try {
-    st = statSync(dir)
-  } catch (e) {
-    throw new ArtifactError('bad_request', `root: ${e instanceof Error ? e.message : String(e)}`)
-  }
-  if (!st.isDirectory()) throw new ArtifactError('bad_request', `root: ${dir} is not a directory`)
-  return { ...caller, dir }
-}
-
 async function runPublish(args: Record<string, unknown>, caller: ArtifactsCaller) {
-  const effectiveCaller = callerWithRoot(args, caller)
-  if (parseBool(args, 'asset') === true) return await runPublishAsset(args, effectiveCaller)
-  const edits = parseEdits(args.edits)
-  const hasHtml = args.html !== undefined && args.html !== null
-  const filePathArg = str(args, 'file_path')
-  const hasFilePath = filePathArg.trim() !== ''
-  const hasFiles =
-    args.files !== undefined &&
-    args.files !== null &&
-    typeof args.files === 'object' &&
-    !Array.isArray(args.files) &&
-    Object.keys(args.files as Record<string, unknown>).length > 0
-  const hasCaps = args.capabilities !== undefined && args.capabilities !== null
-  const labelArg = str(args, 'label')
-  const hasLabel = labelArg.trim() !== ''
-  const titleArg = str(args, 'title')
-  const descArg = str(args, 'description')
-  const iconProvided = args.icon !== undefined && args.icon !== null
-  const sessionProvided = args.session_context !== undefined && args.session_context !== null
-  const pinned = parseBool(args, 'pin')
-  const force = parseBool(args, 'force')
-  const overwriteUnread = parseBool(args, 'overwrite_unread')
-  const hasExistingId = str(args, 'id').trim() !== ''
-
-  if (
-    hasExistingId &&
-    edits.length === 0 &&
-    !hasHtml &&
-    !hasFilePath &&
-    !hasFiles &&
-    !hasCaps &&
-    !hasLabel &&
-    (iconProvided || sessionProvided || pinned !== undefined || titleArg !== '' || descArg !== '')
-  ) {
-    const patch: ArtifactMetaPatch = {
-      ...(titleArg !== '' ? { title: titleArg } : {}),
-      ...(descArg !== '' ? { description: descArg } : {}),
-      ...(iconProvided ? { icon: str(args, 'icon') } : {}),
-      ...(sessionProvided ? { sessionContext: str(args, 'session_context') } : {}),
-      ...(pinned !== undefined ? { pinned } : {}),
-    }
-    const meta = await setArtifactMeta(str(args, 'id'), patch)
-    const url = artifactPageUrl(meta.id, 0)
-    const ver = meta.versions[meta.versions.length - 1]
-    const tail = [...(meta.pinned ? ['pinned'] : []), ...(meta.icon ? [`icon ${meta.icon}`] : [])]
-    return textResult(
-      `Updated metadata for "${meta.title}": ${url}\nid: ${meta.id}, version ${ver?.n ?? 0}${tail.length ? `, ${tail.join(', ')}` : ''}.`,
-      {
-        id: meta.id,
-        url,
-        version: ver?.n ?? 0,
-        title: meta.title,
-        metadataOnly: true,
-        ...(meta.icon ? { icon: meta.icon } : {}),
-        ...(meta.pinned ? { pinned: true } : {}),
-        ...(meta.sessionContext ? { sessionContext: meta.sessionContext } : {}),
-      },
-    )
-  }
-
   const input: ArtifactPublishInput = {
-    ...(args.file_path !== undefined ? { filePath: filePathArg } : {}),
-    ...(hasHtml ? { html: str(args, 'html') } : {}),
-    ...(args.title !== undefined ? { title: titleArg } : {}),
-    ...(args.description !== undefined ? { description: descArg } : {}),
+    ...(args.file_path !== undefined ? { filePath: str(args, 'file_path') } : {}),
+    ...(args.html !== undefined ? { html: str(args, 'html') } : {}),
+    ...(args.title !== undefined ? { title: str(args, 'title') } : {}),
+    ...(args.description !== undefined ? { description: str(args, 'description') } : {}),
     ...(args.id !== undefined ? { id: str(args, 'id') } : {}),
-    ...(args.label !== undefined ? { label: labelArg } : {}),
+    ...(args.label !== undefined ? { label: str(args, 'label') } : {}),
     ...(args.files !== undefined ? { files: parseFiles(args.files) } : {}),
     ...(args.capabilities !== undefined
       ? { capabilities: parseCapabilities(args.capabilities) }
       : {}),
-    ...(edits.length > 0 ? { edits } : {}),
-    ...(iconProvided ? { icon: str(args, 'icon') } : {}),
-    ...(sessionProvided ? { sessionContext: str(args, 'session_context') } : {}),
-    ...(pinned !== undefined ? { pinned } : {}),
-    ...(force ? { force: true } : {}),
-    ...(overwriteUnread ? { overwriteUnread: true } : {}),
   }
   const version = optInt(args, 'version')
   if (version !== undefined) input.version = version
-  const typeArg = str(args, 'type').trim()
-  if (typeArg && !hasExistingId && !hasFilePath && !hasHtml && edits.length === 0) {
-    const at = artifactTypeByID(typeArg)
-    if (!at) {
-      throw new ArtifactError(
-        'bad_request',
-        `unknown artifact type ${JSON.stringify(typeArg)} (available: ${artifactTypeIDs().join(', ')})`,
-      )
-    }
-    const finalTitle = titleArg.trim() === '' ? at.name : titleArg
-    const finalDesc = descArg.trim() === '' ? at.description : descArg
-    input.title = finalTitle
-    input.description = finalDesc
-    input.html = renderTypeStarter(at, finalTitle, finalDesc)
-    if (input.icon === undefined) input.icon = at.icon
-    input.capabilities = { ...typeCapabilities(at), ...(input.capabilities ?? {}) }
-  }
-  const { meta, version: ver } = await publishArtifact(input, effectiveCaller)
+  const { meta, version: ver } = await publishArtifact(input, caller)
   const url = artifactPageUrl(meta.id, 0)
   const filesLine = ver.files.length
     ? `\nfiles: ${ver.files.map((f) => `${f.path} (${f.size} bytes)`).join(', ')}`
@@ -1005,9 +445,6 @@ async function runPublish(args: Record<string, unknown>, caller: ArtifactsCaller
     `Published "${meta.title}" (v${ver.n}): ${url}`,
     ...(ver.label ? [`label: ${ver.label}`] : []),
     ...(meta.description ? [`description: ${meta.description}`] : []),
-    ...(meta.icon ? [`icon: ${meta.icon}`] : []),
-    ...(meta.pinned ? ['pinned'] : []),
-    ...(meta.sessionContext ? [`session_context: ${meta.sessionContext}`] : []),
     ...(ver.capabilities
       ? [`capabilities: ${Object.keys(ver.capabilities).join(', ') || '(none)'}`]
       : []),
@@ -1020,431 +457,60 @@ async function runPublish(args: Record<string, unknown>, caller: ArtifactsCaller
     version: ver.n,
     title: meta.title,
     ...(ver.label ? { label: ver.label } : {}),
-    ...(meta.icon ? { icon: meta.icon } : {}),
-    ...(meta.pinned ? { pinned: true } : {}),
-    ...(meta.sessionContext ? { sessionContext: meta.sessionContext } : {}),
     files: ver.files,
     ...(ver.capabilities ? { capabilities: ver.capabilities } : {}),
   })
 }
 
-function parseAssetIds(args: Record<string, unknown>): string[] {
-  const out: string[] = []
-  if (args.asset_ids !== undefined && args.asset_ids !== null) {
-    if (!Array.isArray(args.asset_ids)) {
-      throw new ArtifactError('bad_request', 'asset_ids must be an array of strings')
-    }
-    for (const [i, item] of args.asset_ids.entries()) {
-      if (typeof item !== 'string') {
-        throw new ArtifactError('bad_request', `asset_ids[${i}] must be a string`)
-      }
-      const id = item.trim()
-      if (id) out.push(id)
-    }
-  }
-  const single = str(args, 'asset_id').trim()
-  if (single) out.push(single)
-  return out
-}
-
-async function runPublishAsset(args: Record<string, unknown>, caller: ArtifactsCaller) {
-  const ref = refOf(str(args, 'id'))
-  const meta = await readArtifactMeta(ref.id)
-  const uploaded: Array<Record<string, unknown>> = []
-  const fromRef = str(args, 'from_id').trim() || str(args, 'from_url').trim()
-  if (fromRef) {
-    const srcRef = parseArtifactRef(fromRef)
-    if (!srcRef)
-      throw new ArtifactError(
-        'bad_ref',
-        `${JSON.stringify(fromRef)} isn't an artifact's id or address`,
-      )
-    const ids = parseAssetIds(args)
-    if (ids.length === 0) {
-      throw new ArtifactError('bad_request', 'copying assets requires asset_ids (or asset_id)')
-    }
-    if (ids.length > 32) throw new ArtifactError('bad_request', 'at most 32 assets per copy call')
-    for (const rawId of ids) {
-      try {
-        const copied = await copyArtifactAsset(srcRef.id, rawId, ref.id)
-        uploaded.push({
-          id: copied.asset.id,
-          url: `/_blob/${copied.asset.id}`,
-          contentType: copied.asset.contentType,
-          sizeBytes: copied.asset.size,
-          copiedFrom: copied.copiedFrom,
-        })
-      } catch (e) {
-        throw new ArtifactError(
-          e instanceof ArtifactRuntimeError ? e.code : 'bad_request',
-          `asset ${rawId}: ${errorText(e)}`,
-        )
-      }
-    }
-  } else {
-    const paths: string[] = []
-    const single = str(args, 'file_path').trim()
-    if (single) paths.push(single)
-    if (args.file_paths !== undefined && args.file_paths !== null) {
-      if (!Array.isArray(args.file_paths)) {
-        throw new ArtifactError('bad_request', 'file_paths must be an array of strings')
-      }
-      for (const [i, item] of args.file_paths.entries()) {
-        if (typeof item !== 'string') {
-          throw new ArtifactError('bad_request', `file_paths[${i}] must be a string`)
-        }
-        const p = item.trim()
-        if (p) paths.push(p)
-      }
-    }
-    if (paths.length === 0) {
-      throw new ArtifactError(
-        'bad_request',
-        'asset upload requires file_path, file_paths, or from_id + asset_ids',
-      )
-    }
-    if (paths.length > 32) {
-      throw new ArtifactError('bad_request', 'file_paths takes at most 32 files per call')
-    }
-    const ctOverride = str(args, 'content_type').trim()
-    for (const fp of paths) {
-      let where: string
-      try {
-        where = resolveArtifactLocalPath(fp, caller.dir)
-      } catch (e) {
-        throw new ArtifactError(
-          'bad_file',
-          e instanceof Error ? e.message : `${fp}: ${errorText(e)}`,
-        )
-      }
-      let st
-      try {
-        st = statSync(where)
-      } catch (e) {
-        throw new ArtifactError('bad_file', `${fp}: ${errorText(e)}`)
-      }
-      if (!st.isFile()) throw new ArtifactError('bad_file', `${fp}: not a regular file`)
-      const ct = ctOverride || artifactAssetMimeForPath(where)
-      if (!ct) {
-        throw new ArtifactError(
-          'unsupported_type',
-          `${fp}: unsupported file extension for assets; pass content_type or use an image, audio, video, pdf, font, text, csv, markdown, json, css or js file`,
-        )
-      }
-      if (st.size > ARTIFACT_MAX_ASSET) {
-        throw new ArtifactError(
-          'too_large',
-          `${fp} is ${st.size} bytes; limit for ${ct} is ${ARTIFACT_MAX_ASSET}`,
-        )
-      }
-      let uploadedAsset
-      try {
-        uploadedAsset = await uploadArtifactAsset(ref.id, readFileSync(where), ct)
-      } catch (e) {
-        throw new ArtifactError(
-          e instanceof ArtifactRuntimeError ? e.code : 'bad_request',
-          `${fp}: ${errorText(e)}`,
-        )
-      }
-      uploaded.push({
-        id: uploadedAsset.asset.id,
-        url: `/_blob/${uploadedAsset.asset.id}`,
-        contentType: uploadedAsset.asset.contentType,
-        sizeBytes: uploadedAsset.asset.size,
-        source: fp,
-      })
-    }
-  }
-  const listed = await listArtifactAssets(ref.id)
-  const latest = meta.versions[meta.versions.length - 1]
-  const hasAssetsCap =
-    latest?.capabilities !== undefined &&
-    Object.prototype.hasOwnProperty.call(latest.capabilities, 'assets')
-  const result: Record<string, unknown> = {
-    id: ref.id,
-    assets: uploaded,
-    usage: {
-      files: listed.usage.count,
-      bytes: listed.usage.bytes,
-      maxFiles: listed.usage.limit,
-      maxBytes: listed.usage.bytesLimit,
-    },
-  }
-  if (!hasAssetsCap) {
-    result.note =
-      'This artifact does not declare the assets capability yet; publish with capabilities {"assets": {}} if the page uses claude.use("assets").'
-  }
-  return textResult(JSON.stringify(result, null, 2), result)
-}
-
-function guideSection(name: string): string {
-  if (name === 'db') {
-    return ARTIFACT_GUIDE_TEXT.slice(
-      ARTIFACT_GUIDE_TEXT.indexOf('## db'),
-      ARTIFACT_GUIDE_TEXT.indexOf('## Other'),
-    )
-  }
-  const line = ARTIFACT_GUIDE_TEXT.split('\n').find(
-    (item) => item.startsWith(`- ${name}:`) || item.startsWith(`- ${name} (`),
-  )
-  return line
-    ? `## ${name}\n${line}`
-    : `## ${name}\n- No guide section is available; inspect the published version capabilities first.`
-}
-
 function runGuide(args: Record<string, unknown>) {
   const picked = args.capabilities
-  const typeArg = str(args, 'type').trim()
-  let wantTypes = typeArg !== ''
   let text = ARTIFACT_GUIDE_TEXT
-  const rawNames = Array.isArray(picked) ? picked.map((x) => String(x)) : []
-  const names: string[] = []
-  for (const raw of rawNames) {
-    let n = raw.trim().toLowerCase()
-    if (n === 'self') n = 'artifact'
-    if (n === 'types') {
-      wantTypes = true
-      continue
-    }
-    if (n === '' || names.includes(n)) continue
-    if (!(ARTIFACT_CAPABILITIES as readonly string[]).includes(n)) {
+  if (Array.isArray(picked) && picked.length > 0) {
+    const names = picked.map((x) => String(x))
+    const unknown = names.filter((n) => !(ARTIFACT_CAPABILITIES as readonly string[]).includes(n))
+    if (unknown.length > 0) {
       return textResult(
-        `unknown capabilities: ${n}; expected ${ARTIFACT_CAPABILITIES.join(', ')}`,
+        `unknown capabilities: ${unknown.join(', ')}; expected ${ARTIFACT_CAPABILITIES.join(', ')}`,
         undefined,
         true,
       )
     }
-    names.push(n)
+    text = [
+      `Capabilities asked: ${names.join(', ')}`,
+      '',
+      ...names.map((n) =>
+        n === 'db'
+          ? ARTIFACT_GUIDE_TEXT.slice(
+              ARTIFACT_GUIDE_TEXT.indexOf('## db'),
+              ARTIFACT_GUIDE_TEXT.indexOf('## Other'),
+            )
+          : `## ${n}\n- Declared on publish_artifact as {"${n}": {}}; this deployment records the declaration, but window.claude.use(${JSON.stringify(n)}) resolves null because the capability is not implemented.`,
+      ),
+    ].join('\n')
   }
-  let typesGuide = ''
-  if (wantTypes) {
-    try {
-      typesGuide = formatTypesGuide(typeArg)
-    } catch (e) {
-      return textResult(
-        e instanceof Error ? e.message : String(e),
-        { availableTypes: artifactTypeIDs() },
-        true,
-      )
-    }
-  }
-  if (rawNames.length > 0) {
-    const parts: string[] = []
-    if (names.length > 0) {
-      parts.push(`Capabilities asked: ${names.join(', ')}`, '', ...names.map(guideSection))
-    }
-    if (typesGuide) parts.push(typesGuide)
-    text = parts.join('\n')
-  } else if (wantTypes) {
-    text = typesGuide
-  }
-  return textResult(text, {
-    capabilities: ARTIFACT_CAPABILITIES,
-    ...(wantTypes ? { types: artifactTypeIDs() } : {}),
+  return textResult(text, { capabilities: ARTIFACT_CAPABILITIES })
+}
+
+async function runRead(args: Record<string, unknown>) {
+  const idArg = str(args, 'id')
+  const path = args.path !== undefined ? str(args, 'path') : undefined
+  const version = optInt(args, 'version')
+  const r = await readArtifact(idArg, {
+    ...(path !== undefined ? { path } : {}),
+    ...(version !== undefined ? { version } : {}),
   })
-}
-
-/** 按内容类型给读出的资产选一个落盘扩展名（对标上游 mime.ExtensionsByType）。 */
-function assetOutExt(contentType: string): string {
-  const type = contentType.split(';')[0]!.trim().toLowerCase()
-  const map: Record<string, string> = {
-    'image/png': '.png',
-    'image/jpeg': '.jpg',
-    'image/gif': '.gif',
-    'image/webp': '.webp',
-    'image/svg+xml': '.svg',
-    'image/avif': '.avif',
-    'application/pdf': '.pdf',
-    'application/json': '.json',
-    'text/plain': '.txt',
-    'text/html': '.html',
-    'text/css': '.css',
-    'text/csv': '.csv',
-    'text/markdown': '.md',
-    'text/javascript': '.js',
-    'audio/mpeg': '.mp3',
-    'audio/wav': '.wav',
-    'audio/ogg': '.ogg',
-    'audio/mp4': '.m4a',
-    'video/mp4': '.mp4',
-    'video/webm': '.webm',
-    'application/zip': '.zip',
-    'font/woff': '.woff',
-    'font/woff2': '.woff2',
-    'font/ttf': '.ttf',
-    'font/otf': '.otf',
-  }
-  return map[type] ?? ''
-}
-
-function readHeadLines(r: Awaited<ReturnType<typeof readArtifact>>): string[] {
   const url = artifactPageUrl(r.artifact.id, 0)
-  return [
+  const head = [
     `# ${r.artifact.title}`,
     `id: ${r.artifact.id}`,
     ...(r.artifact.description ? [`description: ${r.artifact.description}`] : []),
-    ...(r.artifact.icon ? [`icon: ${r.artifact.icon}`] : []),
-    ...(r.artifact.pinned ? ['pinned: true'] : []),
-    ...(r.artifact.sessionContext ? [`session_context: ${r.artifact.sessionContext}`] : []),
     `version: ${r.version.n} of ${r.artifact.versions.length} (${r.version.time})${r.version.label ? ` — ${r.version.label}` : ''}`,
     `address: ${url}`,
     `capabilities: ${r.version.capabilities ? Object.keys(r.version.capabilities).join(', ') || '(none)' : '(none)'}`,
     `files: ${r.version.files.length ? r.version.files.map((f) => `${f.path} (${f.size} bytes)`).join(', ') : '(none)'}`,
     `data: ${r.dataCount} document${r.dataCount === 1 ? '' : 's'}`,
     `versions: ${r.artifact.versions.map((v) => `v${v.n}${v.label ? `(${v.label})` : ''}`).join(', ')}`,
-  ]
-}
-
-function decodeUtf8Text(buf: Buffer): string | undefined {
-  if (buf.includes(0)) return undefined
-  try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(buf)
-  } catch {
-    return undefined
-  }
-}
-
-async function runRead(args: Record<string, unknown>, caller: ArtifactsCaller = {}) {
-  const idArg = str(args, 'id')
-  const outDirRaw = str(args, 'out_dir').trim()
-  const outDir = outDirRaw ? resolveArtifactOutDir(outDirRaw, caller.dir) : undefined
-  const rawAsset = str(args, 'asset_id').trim()
-  if (rawAsset) {
-    const ref = refOf(idArg)
-    const { asset, bytes } = await readArtifactAsset(ref.id, rawAsset)
-    const assetMeta = {
-      id: asset.id,
-      url: `/_blob/${asset.id}`,
-      contentType: asset.contentType,
-      sizeBytes: asset.size,
-    }
-    if (outDir) {
-      const name = asset.id + assetOutExt(asset.contentType)
-      const dst = writeOutFile(outDir, name, bytes)
-      return textResult(
-        `asset ${asset.id} (${asset.contentType}, ${asset.size} bytes, url /_blob/${asset.id}) written to ${dst}`,
-        { id: ref.id, asset: assetMeta, outFile: dst },
-      )
-    }
-    const lines = [
-      `asset ${asset.id}`,
-      `url: /_blob/${asset.id}`,
-      `type: ${asset.contentType}`,
-      `size: ${asset.size} bytes`,
-    ]
-    let content: string | undefined
-    if (bytes.length <= 64 * 1024 && !bytes.includes(0)) {
-      try {
-        content = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
-        lines.push('', 'content:', content)
-      } catch {
-        // 非 UTF-8 二进制资产只返回元数据
-      }
-    }
-    return textResult(lines.join('\n'), {
-      id: ref.id,
-      asset: assetMeta,
-      ...(content !== undefined ? { content } : {}),
-    })
-  }
-  const version = optInt(args, 'version')
-  let rawPaths: string[] | undefined
-  if (args.paths !== undefined) {
-    if (!Array.isArray(args.paths) || args.paths.some((p) => typeof p !== 'string')) {
-      throw new ArtifactError('bad_request', 'paths must be an array of file paths')
-    }
-    rawPaths = (args.paths as string[]).map((p) => p.trim())
-    if (rawPaths.length > 256) {
-      throw new ArtifactError('bad_request', 'paths reads at most 256 files per call')
-    }
-  }
-
-  if (rawPaths && rawPaths.length > 0) {
-    const base = await readArtifact(idArg, version !== undefined ? { version } : {})
-    const head = readHeadLines(base).join('\n')
-    const entries: Array<Record<string, unknown>> = []
-    const blocks: string[] = []
-    const written: string[] = []
-    for (const raw of rawPaths) {
-      const name = raw === '' ? 'index.html' : raw
-      const lookup = name
-      if (lookup !== 'index.html') {
-        const clean = cleanArtifactPath(lookup)
-        if (!base.version.files.some((f) => f.path === clean)) {
-          throw new ArtifactError(
-            'not_found',
-            `artifact ${base.artifact.id} has no file ${JSON.stringify(clean)}`,
-          )
-        }
-      }
-      let buf: Buffer
-      if (lookup === 'index.html') {
-        const page = await readArtifact(idArg, version !== undefined ? { version } : {})
-        buf = Buffer.from(page.html ?? '', 'utf8')
-      } else {
-        const rr = await readArtifact(idArg, {
-          path: lookup,
-          ...(version !== undefined ? { version } : {}),
-        })
-        buf = Buffer.from(rr.fileBase64 ?? '', 'base64')
-      }
-      if (outDir) {
-        const dst = writeOutFile(outDir, name, buf)
-        written.push(dst)
-        entries.push({ path: name, size: buf.length, outFile: dst })
-        continue
-      }
-      const text = isTextFile(lookup) ? decodeUtf8Text(buf) : undefined
-      if (text !== undefined) {
-        entries.push({ path: name, size: buf.length, text })
-        blocks.push(`\n\n${name}:\n${text}`)
-      } else {
-        const base64 = buf.toString('base64')
-        entries.push({ path: name, size: buf.length, base64 })
-        blocks.push(`\n\n${name} (${buf.length} bytes, base64):\n${base64}`)
-      }
-    }
-    if (outDir) {
-      const tail = `\n\nwritten ${written.length} files to ${outDir}:\n- ${written.join('\n- ')}`
-      return textResult(`${head}${tail}`, {
-        artifact: base.artifact,
-        version: base.version,
-        dataCount: base.dataCount,
-        files: entries,
-        outDir,
-      })
-    }
-    return textResult(`${head}${blocks.join('')}`, {
-      artifact: base.artifact,
-      version: base.version,
-      dataCount: base.dataCount,
-      files: entries,
-    })
-  }
-
-  const path = args.path !== undefined ? str(args, 'path') : undefined
-  const pathIsPage = path === undefined || path.trim() === '' || path.trim() === 'index.html'
-  const r = await readArtifact(idArg, {
-    ...(pathIsPage ? {} : { path }),
-    ...(version !== undefined ? { version } : {}),
-  })
-  const head = readHeadLines(r).join('\n')
-  if (outDir) {
-    const name = r.filePath ?? 'index.html'
-    const buf = Buffer.from(
-      r.html !== undefined ? r.html : (r.fileBase64 ?? ''),
-      r.html !== undefined ? 'utf8' : 'base64',
-    )
-    const dst = writeOutFile(outDir, name, buf)
-    return textResult(`${head}\n\nwritten ${name} (${buf.length} bytes) to ${dst}`, {
-      artifact: r.artifact,
-      version: r.version,
-      dataCount: r.dataCount,
-      path: name,
-      size: buf.length,
-      outFile: dst,
-    })
-  }
+  ].join('\n')
   if (r.html !== undefined) {
     return textResult(`${head}\n\n--- page ---\n${r.html}`, {
       artifact: r.artifact,
@@ -1475,116 +541,19 @@ async function runRead(args: Record<string, unknown>, caller: ArtifactsCaller = 
   )
 }
 
-async function listOneArtifactFiles(idArg: string) {
-  const ref = refOf(idArg)
-  const meta = await readArtifactMeta(ref.id)
-  const n = ref.version || meta.versions[meta.versions.length - 1]!.n
-  const version = meta.versions.find((v) => v.n === n)
-  if (!version) throw new ArtifactError('not_found', `artifact ${ref.id} has no version ${n}`)
-  const vdir = join(artifactsDir(), ref.id, `v${n}`)
-  const entries = ['index.html', ...version.files.map((f) => f.path)].map((path) => {
-    let sizeBytes = 0
-    let sha256 = ''
-    try {
-      const buf = readFileSync(join(vdir, ...path.split('/')))
-      sizeBytes = buf.length
-      sha256 = createHash('sha256').update(buf).digest('hex')
-    } catch {
-      // 文件缺失时保留零值与空摘要，和上游按存在与否取大小一致
-    }
-    return { path, sizeBytes, sha256 }
-  })
-  const out = { id: ref.id, version: n, files: entries }
-  return textResult(JSON.stringify(out, null, 2), out)
-}
-
-async function listOneArtifactAssets(idArg: string, offset: number, limit: number) {
-  const ref = refOf(idArg)
-  await readArtifactMeta(ref.id)
-  const listed = await listArtifactAssets(ref.id)
-  const page = listed.assets.slice(offset, offset + limit)
-  const next = offset + limit < listed.assets.length ? String(offset + limit) : undefined
-  const out = {
-    id: ref.id,
-    assets: page.map((as) => ({
-      id: as.id,
-      url: `/_blob/${as.id}`,
-      contentType: as.contentType,
-      sizeBytes: as.size,
-      createdAt: as.created,
-    })),
-    usage: {
-      files: listed.usage.count,
-      bytes: listed.usage.bytes,
-      maxFiles: listed.usage.limit,
-      maxBytes: listed.usage.bytesLimit,
-    },
-    ...(next ? { next_cursor: next, nextCursor: next } : {}),
-  }
-  return textResult(JSON.stringify(out, null, 2), out)
-}
-
 async function runList(args: Record<string, unknown>) {
   const query = str(args, 'query').trim().toLowerCase()
-  const scopeRaw = str(args, 'scope').trim().toLowerCase() || 'all'
-  const scope = scopeRaw === 'public' ? 'shared' : scopeRaw
-  if (!['all', 'mine', 'shared', 'pinned', 'files', 'assets'].includes(scope)) {
-    throw new ArtifactError(
-      'bad_request',
-      'scope must be one of all, mine, public, pinned, files, assets',
-    )
-  }
   let limit = optInt(args, 'limit') ?? 25
   if (limit < 1) limit = 25
   if (limit > 200) limit = 200
-  let offset = 0
-  const cursor = str(args, 'cursor').trim()
-  if (cursor) {
-    if (/^\d+$/.test(cursor)) {
-      offset = Number(cursor)
-    } else {
-      try {
-        const parsed = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as {
-          o?: unknown
-        }
-        if (typeof parsed.o === 'number' && Number.isInteger(parsed.o) && parsed.o >= 0) {
-          offset = parsed.o
-        } else {
-          throw new Error('bad offset')
-        }
-      } catch {
-        throw new ArtifactError('bad_request', 'cursor is not a valid list cursor')
-      }
-    }
-  }
-  const idArg = str(args, 'id').trim()
-  if (idArg && scope === 'files') return await listOneArtifactFiles(idArg)
-  if (idArg && scope === 'assets') return await listOneArtifactAssets(idArg, offset, limit)
   const { artifacts, broken } = await listArtifactMetas()
   const words = query.split(/\s+/).filter(Boolean)
   const matched = artifacts.filter((m) => {
     if (words.length === 0) return true
-    const hay = `${m.title} ${m.description ?? ''} ${m.icon ?? ''}`.toLowerCase()
+    const hay = `${m.title} ${m.description ?? ''}`.toLowerCase()
     return words.every((w) => hay.includes(w))
   })
-  let scoped = matched
-  if (scope === 'pinned') scoped = matched.filter((m) => m.pinned === true)
-  else if (scope === 'files')
-    scoped = matched.filter((m) => (m.versions[m.versions.length - 1]?.files.length ?? 0) > 0)
-  else if (scope === 'shared') {
-    const flags = await Promise.all(matched.map(async (m) => (await sharedArtifact(m.id)) !== null))
-    scoped = matched.filter((_, i) => flags[i])
-  } else if (scope === 'assets') {
-    const flags = await Promise.all(
-      matched.map(async (m) => (await listArtifactAssets(m.id)).assets.length > 0),
-    )
-    scoped = matched.filter((_, i) => flags[i])
-  }
-  const picked = scoped.slice(offset, offset + limit)
-  const nextCursor =
-    offset + limit < scoped.length
-      ? Buffer.from(JSON.stringify({ o: offset + limit }), 'utf8').toString('base64url')
-      : undefined
+  const picked = matched.slice(0, limit)
   const lines = picked.map((m) => {
     const v = m.versions[m.versions.length - 1]!
     return `- ${m.id} — ${m.title} (v${v.n}, updated ${m.updated}) — ${artifactPageUrl(m.id, 0)}`
@@ -1593,12 +562,11 @@ async function runList(args: Record<string, unknown>) {
     ? `\n\n${broken.length} artifact folder(s) could not be read: ${broken.map((b) => `${b.folder}: ${b.error}`).join('; ')}`
     : ''
   const text = picked.length
-    ? `Artifacts (${picked.length}${scoped.length > picked.length ? ` of ${scoped.length}` : ''}${scope !== 'all' ? `, scope ${scope}` : ''}):\n${lines.join('\n')}${nextCursor ? `\nnextCursor: ${nextCursor}` : ''}${brokenNote}`
-    : `No artifacts${query ? ` matched ${JSON.stringify(query)}` : ''}${scope !== 'all' ? ` in scope ${scope}` : ''}.${brokenNote}`
+    ? `Artifacts (${picked.length}${matched.length > picked.length ? ` of ${matched.length}` : ''}):\n${lines.join('\n')}${brokenNote}`
+    : `No artifacts${query ? ` matched ${JSON.stringify(query)}` : ''}.${brokenNote}`
   return textResult(text, {
     artifacts: picked.map((m) => ({ ...m, url: artifactPageUrl(m.id, 0) })),
-    total: scoped.length,
-    ...(nextCursor ? { nextCursor } : {}),
+    total: matched.length,
     broken,
   })
 }
@@ -1618,271 +586,10 @@ async function runOpen(args: Record<string, unknown>) {
   })
 }
 
-const DATA_FILE_LIMIT = 1 << 20
-const DATA_BATCH_FILE_LIMIT = 16 << 20
-
-function readDataJsonFile(caller: ArtifactsCaller, filePath: string, limit: number): unknown {
-  const where = resolveArtifactLocalPath(filePath, caller.dir)
-  let st: ReturnType<typeof statSync>
-  try {
-    st = statSync(where)
-  } catch {
-    throw new ArtifactError('bad_request', `${filePath} cannot be read`)
-  }
-  if (!st.isFile()) throw new ArtifactError('bad_request', `${filePath} isn't a file`)
-  if (st.size > limit) {
-    throw new ArtifactError('bad_request', `${filePath} is ${st.size} bytes; the limit is ${limit}`)
-  }
-  try {
-    return JSON.parse(readFileSync(where, 'utf8'))
-  } catch {
-    throw new ArtifactError('bad_data', `${filePath} isn't JSON`)
-  }
-}
-
-function outDocFilename(path: string): string {
-  const clean = path
-    .split('/')
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .join('/')
-  return ('/' + clean).replace(/\/\./g, '/_.').slice(1) + '.json'
-}
-
-function assertOutFileConfined(outDir: string, name: string): void {
-  const parts = name.split('/')
-  for (const part of parts) {
-    if (!part || part === '.' || part === '..' || part.includes('\\') || part.startsWith('.')) {
-      throw new ArtifactError('bad_out_dir', `${JSON.stringify(name)} isn't a safe file name`)
-    }
-  }
-  let at = outDir
-  for (const part of parts) {
-    at = join(at, part)
-    try {
-      if (lstatSync(at).isSymbolicLink()) {
-        throw new ArtifactError(
-          'bad_out_dir',
-          `${at} is a symbolic link; nothing is written through it`,
-        )
-      }
-    } catch (e) {
-      if ((e as NodeJS.ErrnoException).code === 'ENOENT') continue
-      throw e
-    }
-  }
-}
-
-/** 独占写入 out_dir 内一个文件：已有同内容放行，不同内容拒绝覆盖（对标上游 artifactOut.write）。 */
-function writeOutFile(outDir: string, name: string, body: string | Buffer): string {
-  assertOutFileConfined(outDir, name)
-  const dst = join(outDir, ...name.split('/'))
-  mkdirSync(dirname(dst), { recursive: true })
-  try {
-    writeFileSync(dst, body, { flag: 'wx' })
-  } catch (e) {
-    const code = (e as NodeJS.ErrnoException).code
-    if (code === 'EEXIST') {
-      let existing: Buffer | null = null
-      try {
-        existing = readFileSync(dst)
-      } catch {
-        // 读不到内容按已存在处理
-      }
-      const want = typeof body === 'string' ? Buffer.from(body, 'utf8') : body
-      if (existing && existing.equals(want)) return dst
-      throw new ArtifactError(
-        'bad_out_dir',
-        `${dst} is already there, and isn't written over. Pass another out_dir, or remove it first`,
-      )
-    }
-    throw e
-  }
-  return dst
-}
-
-function writeOutDataDocs(outDir: string, docs: Array<{ path: string; doc: unknown }>): string[] {
-  return docs.map((item) =>
-    writeOutFile(outDir, outDocFilename(item.path), JSON.stringify(item.doc, null, 2)),
-  )
-}
-
-async function runDataProfiles(idArg: string, args: Record<string, unknown>) {
-  const ref = refOf(idArg)
-  await readArtifactMeta(ref.id)
-  const want = new Set<string>()
-  if (Array.isArray(args.user_ids)) {
-    for (const raw of args.user_ids) {
-      if (typeof raw === 'string' && raw.trim()) want.add(raw.trim())
-    }
-  }
-  const localId = 'owner'
-  const profiles: Record<string, Record<string, unknown>> = {}
-  if (want.size === 0 || want.has(localId)) {
-    profiles[localId] = { id: localId, name: '', isOwner: true, isMe: true }
-  }
-  try {
-    const threads = await listCommentThreads(ref.id)
-    for (const th of threads) {
-      for (const cm of th.comments) {
-        const uid = String(cm.author ?? '').trim()
-        if (!uid || profiles[uid]) continue
-        if (want.size === 0 || want.has(uid)) {
-          profiles[uid] = {
-            id: uid,
-            name: '',
-            isOwner: uid === localId,
-            isMe: uid === localId,
-          }
-        }
-      }
-    }
-  } catch {
-    // 评论文件缺失或损坏时仍返回本地用户画像，与上游忽略 Threads 错误一致
-  }
-  const result = { profiles }
-  return textResult(JSON.stringify(result, null, 2), result)
-}
-
-async function runData(args: Record<string, unknown>, caller: ArtifactsCaller = {}) {
+async function runData(args: Record<string, unknown>) {
   const idArg = str(args, 'id')
   const action = str(args, 'action').trim()
-  if (action === 'profiles') return await runDataProfiles(idArg, args)
-  let callArgs = args
-  if (action === 'set' || action === 'update') {
-    const filePath = str(args, 'file_path').trim()
-    if (filePath) {
-      if (args.data !== undefined && args.data !== null) {
-        throw new ArtifactError('bad_request', 'give data or file_path, not both')
-      }
-      const parsed = readDataJsonFile(caller, filePath, DATA_FILE_LIMIT)
-      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        throw new ArtifactError('bad_data', "the document's body must be a JSON object")
-      }
-      callArgs = { ...args, data: parsed }
-      delete callArgs.file_path
-    }
-  } else if (action === 'batch') {
-    const filePath = str(args, 'file_path').trim()
-    const opsArg = Array.isArray(args.ops) ? args.ops : []
-    if (filePath) {
-      if (opsArg.length > 0) {
-        throw new ArtifactError('bad_request', 'give ops or file_path, not both')
-      }
-      const parsed = readDataJsonFile(caller, filePath, DATA_BATCH_FILE_LIMIT)
-      let ops: unknown
-      if (Array.isArray(parsed)) ops = parsed
-      else if (
-        parsed &&
-        typeof parsed === 'object' &&
-        Array.isArray((parsed as { ops?: unknown }).ops)
-      ) {
-        ops = (parsed as { ops: unknown[] }).ops
-      } else {
-        throw new ArtifactError('bad_data', 'the batch file must be a JSON array or {"ops": [...]}')
-      }
-      callArgs = { ...args, ops }
-      delete callArgs.file_path
-    }
-  }
-  const asLevelRaw = str(args, 'as_level')
-  let viewer: ArtifactDbViewer | undefined
-  if (asLevelRaw.trim()) {
-    const level = parseArtifactDbLevel(asLevelRaw)
-    if (!level) {
-      throw new ArtifactError(
-        'bad_request',
-        `as_level ${JSON.stringify(asLevelRaw)} isn't a level: use view, interact, admin or owner`,
-      )
-    }
-    if (
-      level === 'view' &&
-      ['set', 'update', 'str_replace', 'delete', 'batch', 'acquire'].includes(action)
-    ) {
-      throw new ArtifactError(
-        'bad_request',
-        "nothing can be written at as_level 'view', your own data/users subtree included, so nothing was sent. Omit as_level to write as yourself, or pass 'interact' or 'admin' to check what that level can write",
-      )
-    }
-    const userId = str(args, 'as_user').trim() || 'owner'
-    viewer = { id: userId, level, agent: false }
-  }
-  const result = await artifactData(idArg, action, callArgs, undefined, undefined, viewer)
-  const outDirRaw = str(args, 'out_dir').trim()
-  if (outDirRaw && (action === 'get' || action === 'list' || action === 'query')) {
-    let metaDocs: Record<string, { version?: number; updated?: number }> = {}
-    try {
-      const metaRes = await artifactData(idArg, 'meta', {})
-      metaDocs =
-        (metaRes as { docs?: Record<string, { version?: number; updated?: number }> }).docs ?? {}
-    } catch {
-      metaDocs = {}
-    }
-    const outDoc = (path: string, row: unknown) => {
-      const rec =
-        row && typeof row === 'object' && !Array.isArray(row)
-          ? (row as Record<string, unknown>)
-          : {}
-      const { id: rowId, ...data } = rec
-      const m = metaDocs[path] ?? {}
-      const version = Number(m.version ?? 0)
-      return {
-        path,
-        id: String(rowId ?? path.split('/').pop() ?? ''),
-        data,
-        version,
-        ...(typeof m.updated === 'number' && m.updated > 0
-          ? { updated: new Date(m.updated).toISOString() }
-          : {}),
-      }
-    }
-    if (action === 'get') {
-      const docPath = str(callArgs, 'path')
-        .trim()
-        .replace(/^\/+|\/+$/g, '')
-      if (docPath) {
-        const outDir = resolveArtifactOutDir(outDirRaw, caller.dir)
-        const baked = outDoc(docPath, result)
-        const written = writeOutDataDocs(outDir, [{ path: docPath, doc: baked }])
-        const outResult = { written, version: baked.version }
-        return textResult(JSON.stringify(outResult, null, 2), outResult)
-      }
-    } else if (action === 'list') {
-      const p = str(callArgs, 'path')
-        .trim()
-        .replace(/^\/+|\/+$/g, '')
-      const rows =
-        p && result && typeof result === 'object'
-          ? ((result as { documents?: unknown }).documents as unknown[] | undefined)
-          : undefined
-      if (p && Array.isArray(rows)) {
-        const outDir = resolveArtifactOutDir(outDirRaw, caller.dir)
-        const docs = rows.map((row) => {
-          const id = String((row as { id?: unknown }).id ?? '')
-          return { path: `${p}/${id}`, doc: outDoc(`${p}/${id}`, row) }
-        })
-        const written = writeOutDataDocs(outDir, docs)
-        const outResult: Record<string, unknown> = { count: written.length, written }
-        const next = (result as { next_cursor?: unknown }).next_cursor
-        if (typeof next === 'string' && next) outResult.next_cursor = next
-        return textResult(JSON.stringify(outResult, null, 2), outResult)
-      }
-    } else if (action === 'query') {
-      const p = str(callArgs, 'path')
-        .trim()
-        .replace(/^\/+|\/+$/g, '')
-      if (p && Array.isArray(result)) {
-        const outDir = resolveArtifactOutDir(outDirRaw, caller.dir)
-        const docs = result.map((row) => {
-          const id = String((row as { id?: unknown }).id ?? '')
-          return { path: `${p}/${id}`, doc: outDoc(`${p}/${id}`, row) }
-        })
-        const written = writeOutDataDocs(outDir, docs)
-        const outResult: Record<string, unknown> = { count: written.length, written }
-        return textResult(JSON.stringify(outResult, null, 2), outResult)
-      }
-    }
-  }
+  const result = await artifactData(idArg, action, args)
   const isList = Array.isArray(result)
   return textResult(
     JSON.stringify(result, null, 2),
@@ -1890,245 +597,7 @@ async function runData(args: Record<string, unknown>, caller: ArtifactsCaller = 
   )
 }
 
-async function runEndpoints(args: Record<string, unknown>) {
-  const idArg = str(args, 'id')
-  const action = str(args, 'action').trim()
-  const ref = refOf(idArg)
-  const wanted = optInt(args, 'version') ?? ref.version
-  const r = await readArtifact(idArg, wanted ? { version: wanted } : {})
-  const id = r.artifact.id
-  const version = r.version.n
-  if (action === 'get_endpoints') {
-    const cfg = endpointConfigOfVersion(r.version)
-    const spec = {
-      openapi: cfg.openapi,
-      info: cfg.info,
-      paths: cfg.paths,
-      ...(cfg.entry ? { entry: cfg.entry } : {}),
-    }
-    return textResult(JSON.stringify(spec, null, 2), { id, version, ...spec })
-  }
-  if (action === 'call_endpoint') {
-    const query =
-      args.query && typeof args.query === 'object' && !Array.isArray(args.query)
-        ? (args.query as Record<string, string>)
-        : undefined
-    const res = await invokeArtifactEndpoint(id, version, {
-      method: args.method !== undefined ? str(args, 'method') : 'GET',
-      path: str(args, 'path'),
-      ...(query !== undefined ? { query } : {}),
-      ...(args.body !== undefined ? { body: args.body } : {}),
-    })
-    return textResult(JSON.stringify(res, null, 2), {
-      id,
-      version,
-      status: res.status,
-      ...(res.headers ? { headers: res.headers } : {}),
-      body: res.body,
-    })
-  }
-  if (action === 'run_script') {
-    const out = await runEndpointScript(id, version, str(args, 'code'), args.args)
-    const text = JSON.stringify(out, null, 2)
-    return textResult(text, { id, version, ...out }, Boolean(out.error))
-  }
-  if (action === 'list_env') {
-    const keys = await endpointEnvKeys(id)
-    const out = { id, keys }
-    return textResult(JSON.stringify(out, null, 2), out)
-  }
-  if (action === 'set_env') {
-    if (!args.env || typeof args.env !== 'object' || Array.isArray(args.env)) {
-      throw new ArtifactError('invalid_argument', 'set_env requires env object')
-    }
-    const keys = await setEndpointEnv(id, args.env as Record<string, unknown>)
-    const out = { id, keys }
-    return textResult(JSON.stringify(out, null, 2), out)
-  }
-  if (action === 'delete_env') {
-    const key = str(args, 'key').trim()
-    if (!key) throw new ArtifactError('invalid_argument', 'delete_env requires key')
-    const deleted = await deleteEndpointEnv(id, key)
-    const out = { id, key, deleted }
-    return textResult(JSON.stringify(out, null, 2), out)
-  }
-  throw new ArtifactError(
-    'bad_action',
-    `artifact_endpoints action must be one of get_endpoints, call_endpoint, run_script, list_env, set_env, delete_env`,
-  )
-}
-
-async function runShare(args: Record<string, unknown>, caller: ArtifactsCaller = {}) {
-  let act = str(args, 'action').trim().toLowerCase()
-  if (args.stop === true && !act) act = 'unshare'
-  if (!act) act = 'share'
-  if (act === 'import') {
-    const urlArg = str(args, 'url').trim()
-    if (!urlArg) throw new ArtifactError('bad_request', 'import requires url')
-    const invite = str(args, 'invite_token').trim()
-    const imported = await importSharedArtifact(urlArg, invite, caller.agent)
-    const link = artifactPageUrl(imported.meta.id, 0)
-    const out = {
-      imported: true,
-      id: imported.meta.id,
-      title: imported.meta.title,
-      version: imported.version,
-      url: link,
-    }
-    return textResult(
-      `Imported "${imported.meta.title}" locally: ${link}\nid: ${imported.meta.id}, version ${imported.version}.`,
-      out,
-    )
-  }
-  if (
-    act !== 'share' &&
-    act !== 'unshare' &&
-    act !== 'access' &&
-    act !== 'set_access' &&
-    act !== 'revoke_link' &&
-    act !== 'invite_link' &&
-    act !== 'owner_link'
-  ) {
-    throw new ArtifactError('bad_action', `unknown share action ${JSON.stringify(act)}`)
-  }
-  const ref = refOf(str(args, 'id'))
-  if (ref.version) {
-    throw new ArtifactError(
-      'bad_request',
-      `sharing takes the whole artifact, its newest version and each one after: give ${ref.id} without @${ref.version}`,
-    )
-  }
-  if (act === 'unshare') {
-    const expectSeq =
-      typeof args.comments === 'number' && Number.isInteger(args.comments) && args.comments >= 0
-        ? args.comments
-        : undefined
-    const result = await unshareArtifact(
-      ref.id,
-      undefined,
-      expectSeq === undefined ? {} : { expectedCommentsSeq: expectSeq },
-    )
-    if (!result.removed) {
-      const out = { shared: false, id: ref.id }
-      return textResult(`"${ref.id}" isn't shared.`, out)
-    }
-    const out = { shared: false, id: ref.id, url: result.previous?.url ?? '' }
-    return textResult(
-      `"${ref.id}" isn't shared any more: ${result.previous?.url ?? ''} no longer opens.`,
-      out,
-    )
-  }
-  if (act === 'access') {
-    const state = await getShareAccess(ref.id)
-    const out = { id: ref.id, ...state }
-    return textResult(JSON.stringify(state, null, 2), out)
-  }
-  if (act === 'set_access') {
-    const patch = {
-      ...(str(args, 'access').trim() ? { access: str(args, 'access').trim() } : {}),
-      ...(str(args, 'default_role').trim()
-        ? { defaultRole: str(args, 'default_role').trim() }
-        : {}),
-      ...(str(args, 'invite_email').trim()
-        ? { inviteEmail: str(args, 'invite_email').trim() }
-        : {}),
-      ...(str(args, 'invite_visitor').trim()
-        ? { inviteVisitor: str(args, 'invite_visitor').trim() }
-        : {}),
-      ...(str(args, 'deny_visitor').trim()
-        ? { denyVisitor: str(args, 'deny_visitor').trim() }
-        : {}),
-      ...(str(args, 'request_id').trim()
-        ? { decideRequestId: str(args, 'request_id').trim() }
-        : {}),
-      ...(str(args, 'decision').trim() ? { decision: str(args, 'decision').trim() } : {}),
-      ...(str(args, 'invite_role').trim() ? { inviteRole: str(args, 'invite_role').trim() } : {}),
-      ...(str(args, 'remove').trim() ? { remove: str(args, 'remove').trim() } : {}),
-      ...(typeof args.comments === 'boolean' ? { comments: args.comments } : {}),
-    }
-    const state = await setShareAccess(ref.id, patch)
-    const out = { id: ref.id, ...state }
-    return textResult(JSON.stringify(state, null, 2), out)
-  }
-  if (act === 'revoke_link') {
-    const linkId = str(args, 'link_id').trim() || str(args, 'invite_token').trim()
-    if (!linkId) {
-      return textResult(
-        'revoke_link needs link_id (or invite_token).',
-        {
-          code: 'bad_request',
-        },
-        true,
-      )
-    }
-    const result = await revokeShareInviteLink(ref.id, linkId)
-    const out = { id: ref.id, revoked: result.revoked }
-    return textResult(
-      result.revoked
-        ? `Revoked invite link "${linkId}" for "${ref.id}".`
-        : `No active invite link "${linkId}" on "${ref.id}".`,
-      out,
-    )
-  }
-  if (act === 'owner_link') {
-    const link = await createShareOwnerLink(ref.id)
-    const out = { id: ref.id, ...link }
-    return textResult(JSON.stringify(link, null, 2), out)
-  }
-  if (act === 'invite_link') {
-    const role = str(args, 'invite_role').trim() || str(args, 'default_role').trim()
-    const maxUses = optInt(args, 'max_uses')
-    const ttlHours = optInt(args, 'ttl_hours')
-    const link = await createShareInviteLink(ref.id, {
-      ...(role ? { role } : {}),
-      ...(maxUses !== undefined ? { maxUses } : {}),
-      ...(ttlHours !== undefined ? { ttlHours } : {}),
-    })
-    const out = { id: ref.id, ...link }
-    return textResult(JSON.stringify(link, null, 2), out)
-  }
-  if (args.comments !== undefined && typeof args.comments !== 'boolean') {
-    throw new ArtifactError('bad_request', 'comments must be true or false when sharing')
-  }
-  const old = await sharedArtifact(ref.id)
-  const sh = await shareArtifactLatest(
-    ref.id,
-    undefined,
-    undefined,
-    typeof args.comments === 'boolean' ? { comments: args.comments } : {},
-  )
-  const out = {
-    shared: true,
-    id: ref.id,
-    shareId: sh.id,
-    url: sh.url,
-    version: sh.version,
-    comments: shareCommentsOn(sh),
-  }
-  const text =
-    old !== null
-      ? `"${ref.id}" was shared already; its link, ${sh.url}, shows version ${sh.version}. Give the user the link.`
-      : `Shared "${ref.id}": anyone with its link, ${sh.url}, opens version ${sh.version}, and each version published after shows there too. Give the user the link.`
-  return textResult(text, out)
-}
-
 async function runDelete(args: Record<string, unknown>) {
-  const targets = parseAssetIds(args)
-  if (targets.length > 0) {
-    const ref = refOf(str(args, 'id'))
-    await readArtifactMeta(ref.id)
-    const deleted: string[] = []
-    const missing: string[] = []
-    for (const raw of targets) {
-      const aid = artifactAssetRefId(raw)
-      const r = await deleteArtifactAsset(ref.id, aid)
-      if (r.deleted) deleted.push(aid)
-      else missing.push(aid)
-    }
-    const result: Record<string, unknown> = { id: ref.id, deleted }
-    if (missing.length > 0) result.not_found = missing
-    return textResult(JSON.stringify(result, null, 2), result)
-  }
   const meta = await deleteArtifact(str(args, 'id'))
   return textResult(
     `Deleted artifact ${meta.id} ("${meta.title}") with all ${meta.versions.length} version${meta.versions.length === 1 ? '' : 's'}.`,
@@ -2180,6 +649,10 @@ export function buildMagpieArtifactsMcpServerCard(): Record<string, unknown> {
       description: t.description,
     })),
   }
+}
+
+export function artifactsPublicBase(env: NodeJS.ProcessEnv = process.env): string {
+  return artifactUrlBase(env)
 }
 
 /** 供路由读取的上传上限常量（96 MiB JSON 请求体）。 */

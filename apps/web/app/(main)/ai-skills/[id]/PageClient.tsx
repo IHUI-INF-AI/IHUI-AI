@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { Button, Textarea, Input } from '@ihui/ui-react'
 import Link from 'next/link'
-import { useParams } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import {
@@ -46,7 +46,7 @@ import {
   isLongText,
   parseVariables,
 } from '@/lib/ai-skill-variables'
-import { handoffToAi } from '@/lib/ai-assist-core'
+import { useChatStore } from '@/stores/chat'
 
 /**
  * AI Skill 详情页 — 2026-07-23 新增, 2026-08-08 深度重构
@@ -62,6 +62,7 @@ import { handoffToAi } from '@/lib/ai-assist-core'
  *
  * 2026-08-08 深度重构:
  * - 使用共享 @ihui/shared/utils/ai-skill-variables 模块替代重复代码
+ * - 使用 draftInput + router.push 实现无缝"发送到聊天"流程
  * - 结果区添加"发送到聊天"快捷按钮
  * - 输入字段级验证提示
  */
@@ -86,6 +87,7 @@ async function fetchSkill(id: string): Promise<AiSkillMeta> {
 
 export default function AiSkillDetailPage() {
   const params = useParams<{ id: string }>()
+  const router = useRouter()
   const id = params.id
   const t = useTranslations('aiSkillDetail')
   const tp = useTranslations('aiSkillsPage')
@@ -117,10 +119,14 @@ export default function AiSkillDetailPage() {
     setMissingFields(new Set())
   }, [id])
 
-  /** 发送结果到对话：交给统一交接入口预填草稿并展开 AI 面板，用户可先检查再发送 */
-  const sendToChat = React.useCallback((content: string) => {
-    void handoffToAi(content, { autoSend: false })
-  }, [])
+  /** 发送结果到对话:设置 draftInput 后跳转到 /chat */
+  const sendToChat = React.useCallback(
+    (content: string) => {
+      useChatStore.setState({ draftInput: content })
+      router.push('/chat')
+    },
+    [router],
+  )
 
   if (isLoading) {
     return (

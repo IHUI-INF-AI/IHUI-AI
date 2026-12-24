@@ -24,7 +24,6 @@ import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import {
   SLIDE_BASE_PX,
-  type PptxBasicShape,
   type PptxTextShape,
   type PptxTableShape,
   type PptxVisualShape,
@@ -34,6 +33,8 @@ import {
   type PptxOutlineSlide,
   parsePptx,
 } from './pptx-visual-parser'
+
+export { parsePptxVisual } from './pptx-visual-parser'
 
 function PptxOutline({ data }: { data: ArrayBuffer }) {
   const t = useTranslations('chat')
@@ -117,7 +118,7 @@ function TextShapeView({ shape }: { shape: PptxTextShape }) {
             key={pi}
             style={{
               textAlign: paragraph.align,
-              lineHeight: (Math.max(50, paragraph.lineSpacing) / 100) * 1.2,
+              lineHeight: 1.2,
               whiteSpace: 'pre-wrap',
               wordBreak: 'break-word',
             }}
@@ -144,68 +145,7 @@ function TextShapeView({ shape }: { shape: PptxTextShape }) {
   )
 }
 
-function BasicShapeView({ shape }: { shape: PptxBasicShape }) {
-  const fill = shape.fill ?? 'none'
-  const stroke = shape.line ?? 'none'
-  const strokeWidth = shape.line ? Math.max(1, shape.lineWidth ?? 1) : 0
-  const shapeProps = {
-    fill,
-    stroke,
-    strokeWidth,
-    vectorEffect: 'non-scaling-stroke' as const,
-  }
-  return (
-    <div
-      className="pointer-events-none absolute"
-      style={{
-        left: `${shape.x * 100}%`,
-        top: `${shape.y * 100}%`,
-        width: `${shape.w * 100}%`,
-        height: `${shape.h * 100}%`,
-        transform: shape.rotation ? `rotate(${shape.rotation}deg)` : undefined,
-      }}
-    >
-      <svg
-        className="h-full w-full overflow-visible"
-        viewBox="0 0 100 100"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        {shape.preset === 'ellipse' ? (
-          <ellipse cx="50" cy="50" rx="49" ry="49" {...shapeProps} />
-        ) : shape.preset === 'roundRect' ? (
-          <rect x="1" y="1" width="98" height="98" rx="10" ry="10" {...shapeProps} />
-        ) : shape.preset === 'rightArrow' ? (
-          <polygon points="0,25 55,25 55,5 100,50 55,95 55,75 0,75" {...shapeProps} />
-        ) : shape.preset === 'line' ? (
-          <line
-            x1="0"
-            y1="50"
-            x2="100"
-            y2="50"
-            fill="none"
-            stroke={shape.line ?? '#111827'}
-            strokeWidth={Math.max(1, shape.lineWidth ?? 1)}
-            vectorEffect="non-scaling-stroke"
-          />
-        ) : (
-          <rect x="1" y="1" width="98" height="98" {...shapeProps} />
-        )}
-      </svg>
-    </div>
-  )
-}
-
 function TableShapeView({ shape }: { shape: PptxTableShape }) {
-  const colCount = shape.rows[0]?.length ?? 0
-  const columnWidths =
-    shape.columnWidths?.length === colCount && colCount > 0 ? shape.columnWidths : null
-  const colTotal = columnWidths?.reduce((sum, width) => sum + width, 0) ?? 0
-  const rowHeights =
-    shape.rowHeights?.length === shape.rows.length && shape.rows.length > 0
-      ? shape.rowHeights
-      : null
-  const rowTotal = rowHeights?.reduce((sum, height) => sum + height, 0) ?? 0
   return (
     <div
       className="absolute overflow-hidden"
@@ -218,52 +158,18 @@ function TableShapeView({ shape }: { shape: PptxTableShape }) {
       }}
     >
       <table className="h-full w-full table-fixed border-collapse">
-        {columnWidths && colTotal > 0 ? (
-          <colgroup>
-            {columnWidths.map((width, index) => (
-              <col key={index} style={{ width: `${(width / colTotal) * 100}%` }} />
-            ))}
-          </colgroup>
-        ) : null}
         <tbody>
           {shape.rows.map((row, ri) => (
-            <tr
-              key={ri}
-              style={
-                rowHeights && rowTotal > 0
-                  ? { height: `${(rowHeights[ri]! / rowTotal) * 100}%` }
-                  : undefined
-              }
-            >
-              {row.map((cell, ci) => {
-                const cellStyle = shape.cellStyles?.[ri]?.[ci]
-                return (
-                  <td
-                    key={ci}
-                    className="overflow-hidden border border-line-container-strong px-[0.5cqw] py-[0.3cqw] align-top"
-                    style={{
-                      fontSize: `${((cellStyle?.fontSizePt ?? 18) * 100) / SLIDE_BASE_PX}cqw`,
-                      lineHeight: 1.2,
-                      fontWeight: cellStyle?.bold ? 700 : undefined,
-                      fontStyle: cellStyle?.italic ? 'italic' : undefined,
-                      textDecoration: cellStyle?.underline ? 'underline' : undefined,
-                      color: cellStyle?.color,
-                      backgroundColor: cellStyle?.fill ?? undefined,
-                      textAlign: cellStyle?.align,
-                      border:
-                        cellStyle?.borderWidthPt === 0
-                          ? 'none'
-                          : cellStyle?.borderWidthPt !== null &&
-                              cellStyle?.borderWidthPt !== undefined &&
-                              cellStyle.borderWidthPt > 0
-                            ? `${Math.max(0.5, (cellStyle.borderWidthPt * 100) / 720).toFixed(2)}cqw solid ${cellStyle.borderColor ?? '#94A3B8'}`
-                            : undefined,
-                    }}
-                  >
-                    {cell}
-                  </td>
-                )
-              })}
+            <tr key={ri}>
+              {row.map((cell, ci) => (
+                <td
+                  key={ci}
+                  className="overflow-hidden border border-line-container-strong px-[0.5cqw] py-[0.3cqw] align-top"
+                  style={{ fontSize: `${(12 * 100) / SLIDE_BASE_PX}cqw`, lineHeight: 1.2 }}
+                >
+                  {cell}
+                </td>
+              ))}
             </tr>
           ))}
         </tbody>
@@ -347,7 +253,6 @@ function VisualSlideView({
   onAiReview?: () => void
   aiReviewBusy?: boolean
 }) {
-  const tv = useTranslations('documentViewer')
   const slidePins = annotationPins.filter((pin) => pin.kind === 'pptx' && pin.slide === slide.index)
   const pinsByShape = new Map<number, PreviewAnnotationPin[]>()
   for (const pin of slidePins) {
@@ -379,35 +284,15 @@ function VisualSlideView({
       >
         {slide.shapes.map((shape, index) => {
           if (shape.kind === 'text') return <TextShapeView key={index} shape={shape} />
-          if (shape.kind === 'shape') return <BasicShapeView key={index} shape={shape} />
           if (shape.kind === 'table') return <TableShapeView key={index} shape={shape} />
-          const crop = shape.crop
-          if (!crop || (!crop.left && !crop.top && !crop.right && !crop.bottom)) {
-            return (
-              // 版式画布里的图片是 PPTX 内联的 data URL,尺寸/位置由 OOXML 决定,next/image 无法优化
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                key={index}
-                src={shape.src}
-                alt=""
-                className="absolute object-contain"
-                style={{
-                  left: `${shape.x * 100}%`,
-                  top: `${shape.y * 100}%`,
-                  width: `${shape.w * 100}%`,
-                  height: `${shape.h * 100}%`,
-                  transform: shape.rotation ? `rotate(${shape.rotation}deg)` : undefined,
-                }}
-              />
-            )
-          }
-          const c = crop
-          const keepW = Math.max(0.01, 1 - c.left - c.right)
-          const keepH = Math.max(0.01, 1 - c.top - c.bottom)
           return (
-            <div
+            // 版式画布里的图片是 PPTX 内联的 data URL,尺寸/位置由 OOXML 决定,next/image 无法优化
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
               key={index}
-              className="absolute overflow-hidden"
+              src={shape.src}
+              alt=""
+              className="absolute object-contain"
               style={{
                 left: `${shape.x * 100}%`,
                 top: `${shape.y * 100}%`,
@@ -415,22 +300,7 @@ function VisualSlideView({
                 height: `${shape.h * 100}%`,
                 transform: shape.rotation ? `rotate(${shape.rotation}deg)` : undefined,
               }}
-            >
-              {/* 同上:PPTX 内联图片为 data URL,由 OOXML 裁剪比例决定展示区域 */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={shape.src}
-                alt=""
-                style={{
-                  position: 'absolute',
-                  left: `${(-c.left / keepW) * 100}%`,
-                  top: `${(-c.top / keepH) * 100}%`,
-                  width: `${(100 / keepW) * 100}%`,
-                  height: `${(100 / keepH) * 100}%`,
-                  maxWidth: 'none',
-                }}
-              />
-            </div>
+            />
           )
         })}
         {onSelect
@@ -517,7 +387,7 @@ function VisualSlideView({
         ) : null}
       </div>
       <div className="mt-1 flex items-center justify-between px-0.5 text-size-badge text-muted-foreground">
-        <span>{tv('slideNumber', { n: slide.index })}</span>
+        <span>第 {slide.index} 张</span>
         {onAiReview ? (
           <Button
             variant="brand-ai"
@@ -525,14 +395,14 @@ function VisualSlideView({
             onClick={onAiReview}
             disabled={aiReviewBusy}
             className="flex items-center gap-1 rounded px-1.5 py-0.5 font-medium transition-colors disabled:opacity-60"
-            aria-label={tv('aiReviewSlideAria', { n: slide.index })}
+            aria-label={`AI 预审第 ${slide.index} 张`}
           >
             {aiReviewBusy ? (
               <Loader2 className="h-3 w-3 animate-spin" />
             ) : (
               <Sparkles className="h-3 w-3" />
             )}
-            {tv('aiReviewPage')}
+            AI 预审
           </Button>
         ) : null}
       </div>
@@ -564,7 +434,6 @@ export function PptxPreview({
   onAnnotationsMutated?: () => void
 }) {
   const t = useTranslations('chat')
-  const tv = useTranslations('documentViewer')
   const [deck, setDeck] = React.useState<PptxVisualDeck | null>(null)
   const [failed, setFailed] = React.useState(false)
   const [aiReviewSlide, setAiReviewSlide] = React.useState<number | null>(null)
@@ -582,19 +451,19 @@ export function PptxPreview({
         .filter((item) => item.text)
       const text = elements.map((item) => `[${item.name}]\n${item.text}`).join('\n\n')
       if (text.length < 20) {
-        toast.error(tv('aiReviewNoTextSlide'))
+        toast.error('这张幻灯片没有可审阅的文字')
         return
       }
       setAiReviewSlide(slide.index)
       try {
         const findings = await reviewDocumentFragment({
-          title: documentName || tv('pptxDocument'),
+          title: documentName || 'PPTX 演示文稿',
           anchor: { kind: 'pptx', slide: slide.index },
           text: text.slice(0, 12_000),
           elements,
         })
         if (findings.length === 0) {
-          toast.success(tv('aiReviewDoneSlide'))
+          toast.success('AI 预审完成：这张没有发现需要标注的问题')
           return
         }
         const fallback = elements[0]?.name
@@ -613,7 +482,7 @@ export function PptxPreview({
         for (const [element, group] of groups) {
           const saved = await saveAiFindings({
             documentId,
-            label: tv('pptxReviewLabelPage', { slide: slide.index, element }),
+            label: `第 ${slide.index} 张 · ${element} · AI 预审`,
             anchorKind: 'pptx',
             anchor: { kind: 'pptx', slide: slide.index, element },
             findings: group,
@@ -622,15 +491,15 @@ export function PptxPreview({
         }
         onAnnotationsMutated?.()
         toast.success(
-          created > 0 ? tv('aiReviewFoundNew', { count: created }) : tv('aiReviewDedup'),
+          created > 0 ? `AI 预审发现 ${created} 条新意见` : 'AI 预审没有新增意见（同一位置已去重）',
         )
       } catch (error) {
-        toast.error(toFriendlyOr(error, tv('aiReviewFailed')))
+        toast.error(toFriendlyOr(error, 'AI 预审失败，请稍后重试'))
       } finally {
         setAiReviewSlide(null)
       }
     },
-    [aiFullReviewBusy, aiReviewSlide, documentId, documentName, onAnnotationsMutated, tv],
+    [aiFullReviewBusy, aiReviewSlide, documentId, documentName, onAnnotationsMutated],
   )
 
   const runFullAiReview = React.useCallback(async () => {
@@ -659,15 +528,15 @@ export function PptxPreview({
         totalChars += Math.min(text.length, remaining)
       }
       if (blocks.length === 0) {
-        toast.error(tv('aiReviewNoTextDeck'))
+        toast.error('这份演示文稿没有可审阅的文字')
         return
       }
       const findings = await reviewDocumentBlocks({
-        title: documentName || tv('pptxDocument'),
+        title: documentName || 'PPTX 演示文稿',
         blocks,
       })
       if (findings.length === 0) {
-        toast.success(tv('aiReviewFullNoIssuesSlides', { count: blocks.length }))
+        toast.success(`AI 已通读 ${blocks.length} 张幻灯片：没有发现需要标注的问题`)
         return
       }
       const groups = new Map<
@@ -696,7 +565,7 @@ export function PptxPreview({
       for (const { slide, element, items } of groups.values()) {
         const saved = await saveAiFindings({
           documentId,
-          label: tv('pptxReviewLabelFull', { slide: slide.index, element }),
+          label: `第 ${slide.index} 张 · ${element} · AI 全文`,
           anchorKind: 'pptx',
           anchor: { kind: 'pptx', slide: slide.index, element },
           findings: items,
@@ -706,15 +575,15 @@ export function PptxPreview({
       onAnnotationsMutated?.()
       toast.success(
         created > 0
-          ? tv('aiReviewFullFoundNewSlides', { count: blocks.length, found: created })
-          : tv('aiReviewFullDedupSlides', { count: blocks.length }),
+          ? `AI 已通读 ${blocks.length} 张幻灯片，发现 ${created} 条新意见`
+          : `AI 已通读 ${blocks.length} 张幻灯片：同一位置的意见已存在`,
       )
     } catch (error) {
-      toast.error(toFriendlyOr(error, tv('aiReviewFullFailed')))
+      toast.error(toFriendlyOr(error, 'AI 全文预审失败，请稍后重试'))
     } finally {
       setAiFullReviewBusy(false)
     }
-  }, [aiFullReviewBusy, aiReviewSlide, deck, documentId, documentName, onAnnotationsMutated, tv])
+  }, [aiFullReviewBusy, aiReviewSlide, deck, documentId, documentName, onAnnotationsMutated])
 
   React.useEffect(() => {
     let cancelled = false
@@ -767,7 +636,7 @@ export function PptxPreview({
             type="button"
             onClick={() => void runFullAiReview()}
             disabled={aiReviewSlide !== null || aiFullReviewBusy}
-            aria-label={tv('aiReviewFullBtn')}
+            aria-label="AI 全文预审"
             className="h-auto flex items-center gap-1 rounded-md px-2 py-1 text-size-caption font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:text-violet-300 dark:hover:bg-violet-950/40"
           >
             {aiFullReviewBusy ? (
@@ -775,7 +644,7 @@ export function PptxPreview({
             ) : (
               <Sparkles className="h-3.5 w-3.5" />
             )}
-            {tv('aiReviewFullBtn')}
+            AI 全文预审
           </Button>
         </div>
       ) : null}

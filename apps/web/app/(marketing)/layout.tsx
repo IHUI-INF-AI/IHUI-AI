@@ -146,10 +146,7 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
     // 上一版改 pb-0 是为了强行让 footer 贴屏底,破坏了卡片底部 8px 呼吸空。
     // 正确策略:让 footer 在 page-7 内部自然紧跟内容,外层 8px padding 保留视觉舒适度)
     <div className="font-scope-marketing flex min-h-0 flex-1 flex-col pb-2 pl-[var(--topbar-content-left)] pr-2">
-      <div
-        className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl bg-shell-panel"
-        data-workspace-card=""
-      >
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl bg-shell-panel">
         {children}
       </div>
     </div>

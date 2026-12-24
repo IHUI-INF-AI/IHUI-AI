@@ -18,7 +18,6 @@ import { useCallback, useEffect, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import { CoursePlanetScreen as SharedCoursePlanetScreen } from '@ihui/rn-app'
 import { useTheme } from '../context/ThemeContext'
@@ -61,15 +60,7 @@ export function CoursePlanetScreen() {
     try {
       const res = await fetchApi<PlanetData>('/api/course-planet')
       if (res.success && res.data) {
-        const withCover = (course: PlanetCourse): PlanetCourse => {
-          const coverImage = resolveContentCoverUrl(course.coverImage)
-          return coverImage ? { ...course, coverImage } : course
-        }
-        setData({
-          hot: (res.data.hot ?? []).map(withCover),
-          beginner: (res.data.beginner ?? []).map(withCover),
-          selected: (res.data.selected ?? []).map(withCover),
-        })
+        setData(res.data)
       } else {
         setError(t('common.loadFailPullRetry'))
       }

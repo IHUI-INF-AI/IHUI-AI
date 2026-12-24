@@ -344,6 +344,7 @@ function assertNoBypass(env = process.env) {
  * `git-lock.mjs` 是写锁的两条消费方,共用同一份判据;而本文件 → git-lock 已有一条 import,
  * 故判据不能放本文件、也不能放 git-lock(那会循环),必须落在两者共同的 lib 层。
  */
+export { assertGitDirInsideRepoTree, assertLockDirInsideRepoTree } from './lib/git-dir-boundary.mjs'
 
 /** 声明路径 → git 输出面的相对路径(统一 `/`)。 */
 function normalizePath(gitCwd, p) {
@@ -607,7 +608,15 @@ export function preparePrivateCommitContext({ gitCwd, gitDir, commonDir, indexFi
  * (2026-09-26 bf286534bd 同型事故;native `--only` 也有同一个理论窗口,这里事后还核验一次)。
  * 每轮同时建一份私有 GIT_DIR 叠层 + 私有消息文件,提交后回读 `%s` 与本席写入逐字比对。
  */
-function commitWithIndex({ gitCwd, env, gitDir, commonDir, commitOpts, paths, log = console }) {
+function commitWithIndex({
+  gitCwd,
+  env,
+  gitDir,
+  commonDir,
+  commitOpts,
+  paths,
+  log = console,
+}) {
   const ctx = { gitCwd, env }
   const indexFile = env.GIT_INDEX_FILE
   const declared = new Set(paths.map((p) => normalizePath(gitCwd, p)))
@@ -832,7 +841,14 @@ function verifyLanded({
  * 先抢 `.git/index.lock` 再复核(拿到锁后别的写者进不来),条件不成立立即放锁原样不动,
  * 留给下一条 `safe-commit`(§12 Step 1)自愈。
  */
-function refreshSharedIndex({ gitCwd, gitDir, indexFile, base, committedSha, log = console }) {
+function refreshSharedIndex({
+  gitCwd,
+  gitDir,
+  indexFile,
+  base,
+  committedSha,
+  log = console,
+}) {
   if (gitOut(['rev-parse', 'HEAD'], { gitCwd, env: cleanGitEnv() }) !== committedSha) return false
   const sharedIndex = join(gitDir, 'index')
   const lock = join(gitDir, 'index.lock')

@@ -21,7 +21,6 @@
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
-import { useTranslations } from 'next-intl'
 import { executeSandbox } from '@ihui/api-client'
 import { resolveWorkspacePath } from '@/lib/workspace-path'
 import { resolveWorkspaceDirectoryHandle } from '@/lib/workspace-file-save'
@@ -151,7 +150,6 @@ interface UseCodeBlockRun {
  * @returns result 当前运行状态;run 触发一次运行;clear 关闭输出面板。
  */
 export function useCodeBlockRun(): UseCodeBlockRun {
-  const t = useTranslations('aiChat.codeBlockRun')
   const [result, setResult] = React.useState<RunResult | null>(null)
 
   const clear = React.useCallback(() => setResult(null), [])
@@ -164,7 +162,7 @@ export function useCodeBlockRun(): UseCodeBlockRun {
         setResult({
           status: 'error',
           command: '',
-          output: t('unsupported'),
+          output: '当前语言暂不支持一键运行',
           exitCode: null,
         })
         return
@@ -175,7 +173,7 @@ export function useCodeBlockRun(): UseCodeBlockRun {
         setResult({
           status: 'error',
           command: '',
-          output: t('noWorkspace'),
+          output: '未绑定工作区，无法运行代码块',
           exitCode: null,
         })
         return
@@ -203,7 +201,7 @@ export function useCodeBlockRun(): UseCodeBlockRun {
           setResult({
             status: 'error',
             command: plan.command,
-            output: res.error ?? t('requestFailed'),
+            output: res.error ?? '执行请求失败',
             exitCode: null,
           })
           return
@@ -226,7 +224,7 @@ export function useCodeBlockRun(): UseCodeBlockRun {
         })
       }
     },
-    [t],
+    [],
   )
 
   return { result, run, clear }

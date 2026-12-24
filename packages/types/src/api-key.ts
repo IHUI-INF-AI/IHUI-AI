@@ -48,9 +48,9 @@ export const API_KEY_PERMISSIONS = [
   /** 上传/管理文件:POST /v1/files, DELETE /v1/files/:id, POST /v1/files/upload-init */
   'files:write',
   // ===== Audio 类 =====
-  /** 读取音色:GET /v1/audio/voices */
+  /** 读取音色/声纹:GET /v1/audio/voices, GET /v1/audio/speakers */
   'audio:read',
-  /** TTS/ASR/语音对话:POST /v1/audio/speech, POST /v1/audio/transcriptions */
+  /** TTS/ASR/语音对话/声纹注册:POST /v1/audio/speech, POST /v1/audio/transcriptions */
   'audio:write',
   /**
    * 语音转文字(ai-service 本地 faster-whisper 推理,零第三方成本):POST /api/voice/stt

@@ -82,7 +82,7 @@ export default function FeaturedAgentsPage() {
       ) : error ? (
         <ErrorState
           message={tc('loadFailed')}
-          hint={toFriendlyOr(error, '')}
+          hint={toFriendlyOr(error, undefined)}
           onRetry={() => void refetch()}
           retryLabel={tc('retry')}
         />

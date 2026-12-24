@@ -74,7 +74,7 @@ export default function EduTeacherDetailPage() {
         </Button>
         <ErrorState
           message={t('loadFailed')}
-          hint={toFriendlyOr(error, '')}
+          hint={toFriendlyOr(error, undefined)}
           onRetry={() => void refetch()}
           retryLabel="重试"
         />

@@ -393,99 +393,6 @@ def _cookie_refresh_decision(failures_before: int, refreshed: bool) -> tuple[int
     return failures, failures >= _COOKIE_REFRESH_DEGRADE_AFTER
 
 
-async def _load_cloud_credentials(row: Any) -> dict[str, Any] | None:
-    """读取并还原该账号名下的云端登录态快照(不落库,供调用方决定是否采用)。"""
-    try:
-        from app.services.publish.login_profile_store import (
-            build_credentials_from_profile_cookies,
-            load_cookies_sync,
-        )
-        from app.services.publish.credential_compat import normalize_credentials
-
-        account_id = int(row["id"])
-        cookies = await asyncio.to_thread(
-            load_cookies_sync, str(row["user_id"]), str(row["platform"]), account_id
-        )
-        if not cookies:
-            return None
-        credentials = build_credentials_from_profile_cookies(row["platform"], cookies)
-        if not credentials:
-            return None
-        return normalize_credentials(row["platform"], credentials)
-    except Exception as e:  # noqa: BLE001 —— 云端无快照/不可用按未恢复处理
-        logger.info(
-            "[session-keeper] account=%s 云端登录态读取跳过: %s",
-            row["id"], type(e).__name__,
-        )
-        return None
-
-
-def _resolve_account_adapter(platform: str, credentials: dict[str, Any]) -> Any | None:
-    """按账号实际凭证形态选适配器:与发布链/体检路由共用 get_web_fallback 单一入口。
-
-    例如开源中国账号只有网页登录 cookie 时,原生 OAuth 适配器会报 missing
-    access_token;发布链已自动切到网页发布器,体检若仍只看原生适配器就会把
-    能发的号误判成 config_error,并把云端登录态恢复白白浪费掉。
-    """
-    from app.services.publish.base_adapter import get_adapter
-    from app.services.publish.web_fallback import get_web_fallback
-
-    native = get_adapter(platform)
-    if native is None:
-        return None
-    return get_web_fallback(platform, native, credentials) or native
-
-
-def _cloud_credentials_usable(platform: str, credentials: dict[str, Any]) -> bool:
-    """云端快照是否真能驱动该平台适配器,避免把"只有浏览器 cookie"的快照
-    写进只支持 OAuth/API 的平台(如 YouTube),把账号从 reauth_required
-    变成 config_error/degraded 后继续放给发布链去撞 missing access_token。"""
-    from app.services.publish.base_adapter import get_adapter
-    from app.services.publish.web_fallback import get_web_fallback
-
-    native = get_adapter(platform)
-    if native is None:
-        return False
-    # 发布链已支持网页 cookie 兜底的平台(开源中国/头条/抖音等),cookie 快照即有效。
-    if get_web_fallback(platform, native, credentials) is not None:
-        return True
-    required = getattr(native, "requires_credentials", ()) or ()
-    return all(str(credentials.get(field) or "").strip() for field in required)
-
-
-async def _restore_credentials_from_cloud(conn: Any, row: Any) -> dict[str, Any] | None:
-    """本机密文解不开时,尝试用该账号名下的云端登录态快照重新加密恢复。
-
-    只在云端确实存有该 ``(用户,平台,账号)`` 的快照且该快照能驱动适配器时生效;
-    平台归属过滤后为空、快照不满足该平台凭据形态、云端不可用或任何异常都返回
-    None,由调用方按原失败路径告警,绝不静默覆盖。
-    """
-    try:
-        credentials = await _load_cloud_credentials(row)
-        if not credentials:
-            return None
-        if not _cloud_credentials_usable(row["platform"], credentials):
-            logger.info(
-                "[session-keeper] account=%s 云端快照缺少 %s 所需凭据,保留原失败结论",
-                row["id"], row["platform"],
-            )
-            return None
-        from app.services.publish.credential_history import apply_credentials_update
-        from app.services.publish.credentials_crypto import encrypt
-
-        await apply_credentials_update(
-            conn, int(row["id"]), encrypt(credentials),
-            source_note="云端登录态自动恢复凭证",
-        )
-        return credentials
-    except Exception as e:  # noqa: BLE001 —— 恢复失败不拦体检主路径
-        logger.info(
-            "[session-keeper] account=%s 云端登录态恢复凭证跳过: %s",
-            row["id"], type(e).__name__,
-        )
-        return None
-
-
 async def probe_account(account_id: int, *, force: bool = False) -> ProbeResult:
     """单个账号体检。所有异常都收敛成状态,不向上抛 —— 守护进程不能因一个号崩。
 
@@ -535,31 +442,20 @@ async def probe_account(account_id: int, *, force: bool = False) -> ProbeResult:
             from app.services.publish.credential_compat import normalize_credentials
             credentials = normalize_credentials(row["platform"], credentials)
         except Exception as e:
-            restored = await _restore_credentials_from_cloud(conn, row)
-            if restored is None:
-                duration = int((time.monotonic() - started) * 1000)
-                # 用户可见文案只写业务中文与可执行动作;异常类型仅留在诊断日志。
-                logger.warning(
-                    "[session-keeper] account=%s 凭证解密失败(%s),需重新登录",
-                    account_id, type(e).__name__,
-                )
-                msg = "登录凭证已失效，请点「重新登录」扫码恢复"
-                await _write_failure(
-                    conn, row, kind=_KIND_DECRYPT, message=msg, status=STATUS_REAUTH_REQUIRED,
-                    interval=interval, duration=duration, retryable=False,
-                )
-                await _maybe_alert(conn, row, msg, kind=_KIND_DECRYPT)
-                return ProbeResult(account_id, row["platform"], row["display_name"] or "",
-                                   False, _KIND_DECRYPT, msg, STATUS_REAUTH_REQUIRED, duration)
-            credentials = restored
-            logger.info(
-                "[session-keeper] account=%s 凭证无法解密(%s),已从云端登录态自动恢复",
-                account_id, type(e).__name__,
+            duration = int((time.monotonic() - started) * 1000)
+            msg = f"凭证无法解密(密钥不匹配/密文损坏): {type(e).__name__}"
+            await _write_failure(
+                conn, row, kind=_KIND_DECRYPT, message=msg, status=STATUS_REAUTH_REQUIRED,
+                interval=interval, duration=duration, retryable=False,
             )
+            await _maybe_alert(conn, row, msg, kind=_KIND_DECRYPT)
+            return ProbeResult(account_id, row["platform"], row["display_name"] or "",
+                               False, _KIND_DECRYPT, msg, STATUS_REAUTH_REQUIRED, duration)
 
         # 2) 找适配器。找不到不是"账号坏了",是平台没接 —— 记 config_error,
-        #    不把用户账号标成失效。凭证是网页 cookie 时与发布链同源切网页适配器。
-        adapter = _resolve_account_adapter(row["platform"], credentials)
+        #    不把用户账号标成失效。
+        from app.services.publish.base_adapter import get_adapter
+        adapter = get_adapter(row["platform"])
         if adapter is None:
             duration = int((time.monotonic() - started) * 1000)
             msg = f"平台暂无适配器: {row['platform']}"
@@ -578,35 +474,6 @@ async def probe_account(account_id: int, *, force: bool = False) -> ProbeResult:
             ok, message = await asyncio.wait_for(
                 adapter.verify_credentials(credentials), timeout=timeout
             )
-            if not ok:
-                # 本机凭证过期/被覆盖时,再给云端登录态快照一次机会;只有校验通过才写回,
-                # 避免把同样过期的快照反复覆盖进账号历史。
-                cloud_credentials = await _load_cloud_credentials(row)
-                if cloud_credentials and cloud_credentials != credentials:
-                    cloud_adapter = _resolve_account_adapter(row["platform"], cloud_credentials)
-                    if cloud_adapter is not None:
-                        cloud_adapter.db_account_id = account_id
-                    try:
-                        cloud_ok, cloud_message = await asyncio.wait_for(
-                            cloud_adapter.verify_credentials(cloud_credentials), timeout=timeout
-                        ) if cloud_adapter is not None else (False, "")
-                    except Exception:  # noqa: BLE001 —— 云端备选校验失败不影响原失败结论
-                        cloud_ok, cloud_message = False, ""
-                    if cloud_ok:
-                        from app.services.publish.credential_history import apply_credentials_update
-                        from app.services.publish.credentials_crypto import encrypt
-
-                        await apply_credentials_update(
-                            conn, account_id, encrypt(cloud_credentials),
-                            source_note="云端登录态自动恢复凭证",
-                        )
-                        credentials = cloud_credentials
-                        adapter = cloud_adapter
-                        ok, message = cloud_ok, cloud_message
-                        logger.info(
-                            "[session-keeper] account=%s 本机凭证失效,已改用云端登录态恢复",
-                            account_id,
-                        )
             duration = int((time.monotonic() - started) * 1000)
         except TimeoutError:
             duration = int((time.monotonic() - started) * 1000)

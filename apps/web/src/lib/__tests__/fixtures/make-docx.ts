@@ -101,7 +101,9 @@ export async function makeImageDocx(options: ImageDocxOptions = {}): Promise<Uin
   const body: string[] = []
   if (options.embedImageInParagraph) {
     const first = paragraphs[0] ?? ''
-    body.push(`<w:p><w:r><w:t xml:space="preserve">${escape(first)}</w:t></w:r>${imageRun}</w:p>`)
+    body.push(
+      `<w:p><w:r><w:t xml:space="preserve">${escape(first)}</w:t></w:r>${imageRun}</w:p>`,
+    )
     for (const text of paragraphs.slice(1)) body.push(textParagraph(text))
   } else if (paragraphs.length > 0) {
     body.push(textParagraph(paragraphs[0]!))
@@ -148,55 +150,6 @@ export async function makeImageDocx(options: ImageDocxOptions = {}): Promise<Uin
   )
   zip.file('word/media/image1.png', FIXTURE_PNG_A_BASE64, { base64: true })
   return zip.generateAsync({ type: 'uint8array' })
-}
-
-export interface TableDocxOptions {
-  readonly before?: string[]
-  readonly rows?: string[][]
-  readonly after?: string[]
-}
-
-/** 生成包含一张标准表格与前后段落的最小 docx，用于表格提取、编辑与结构写回测试。 */
-export async function makeTableDocx(options: TableDocxOptions = {}): Promise<Uint8Array> {
-  const escape = (value: string) =>
-    value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  const rows = options.rows ?? [
-    ['项目', '数量', '金额'],
-    ['办公桌', '2', '800'],
-    ['办公椅', '4', '600'],
-  ]
-  const cols = Math.max(1, ...rows.map((row) => row.length))
-  const paragraph = (text: string) =>
-    `<w:p><w:r><w:t xml:space="preserve">${escape(text)}</w:t></w:r></w:p>`
-  const grid = Array.from({ length: cols }, () => '<w:gridCol w:w="2400"/>').join('')
-  const tableRows = rows
-    .map(
-      (row) =>
-        `<w:tr>${Array.from({ length: cols }, (_, col) => {
-          const value = row[col] ?? ''
-          return (
-            `<w:tc><w:tcPr><w:tcW w:w="2400" w:type="dxa"/></w:tcPr>` +
-            `<w:p><w:r><w:rPr><w:rFonts w:eastAsia="宋体"/></w:rPr>` +
-            `<w:t xml:space="preserve">${escape(value)}</w:t></w:r></w:p></w:tc>`
-          )
-        }).join('')}</w:tr>`,
-    )
-    .join('')
-  const tableXml =
-    `<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders>` +
-    '<w:top w:val="single" w:sz="4" w:space="0" w:color="auto"/>' +
-    '<w:left w:val="single" w:sz="4" w:space="0" w:color="auto"/>' +
-    '<w:bottom w:val="single" w:sz="4" w:space="0" w:color="auto"/>' +
-    '<w:right w:val="single" w:sz="4" w:space="0" w:color="auto"/>' +
-    '<w:insideH w:val="single" w:sz="4" w:space="0" w:color="auto"/>' +
-    '<w:insideV w:val="single" w:sz="4" w:space="0" w:color="auto"/>' +
-    `</w:tblBorders></w:tblPr><w:tblGrid>${grid}</w:tblGrid>${tableRows}</w:tbl>`
-  const rawParagraphs = [
-    ...(options.before ?? ['办公用品采购表']).map(paragraph),
-    tableXml,
-    ...(options.after ?? ['以上为本次采购明细。']).map(paragraph),
-  ]
-  return makeDocx([], { rawParagraphs })
 }
 
 export function countParagraphs(xml: string): number {

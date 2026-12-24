@@ -52,6 +52,17 @@ import {
   loadXlsx,
 } from './office-preview-helpers'
 
+export {
+  officeSourceAvailability,
+  extractOfficeSourceText,
+  xlsxColumnRef,
+  buildDocxReviewBlocks,
+  buildXlsxReviewBlocks,
+  buildXlsxWorkbookReviewBlocks,
+  xlsxCellCss,
+} from './office-preview-helpers'
+export type { OfficePreviewStatus } from './office-preview-helpers'
+
 // ---------------------------------------------------------------- docx ----
 
 interface DocxBodyProps {
@@ -61,41 +72,6 @@ interface DocxBodyProps {
   readonly onAnnotationSelect?: (id: string) => void
   /** 渲染完成后的段落文本;AI 全文预审与 paragraph pin 共用这一份坐标。 */
   readonly onParagraphsChange?: (paragraphs: readonly string[]) => void
-}
-
-/** 让 Word 预览页按容器宽度等比适配，横向/大幅纸张也不需要横向滚动。 */
-function fitDocxPreviewToWidth(container: HTMLDivElement): void {
-  let host = container.querySelector<HTMLElement>(':scope > [data-docx-fit-host]')
-  let page = host?.querySelector<HTMLElement>('section.docx') ?? null
-  if (!page) {
-    page = container.querySelector<HTMLElement>(':scope > section.docx')
-    if (!page) return
-    host = container.ownerDocument.createElement('div')
-    host.setAttribute('data-docx-fit-host', '')
-    page.before(host)
-    host.appendChild(page)
-  }
-  if (!host) return
-  page.style.removeProperty('zoom')
-  page.style.transform = 'none'
-  page.style.transformOrigin = 'top left'
-  const naturalWidth = page.scrollWidth
-  const naturalHeight = page.scrollHeight
-  const availableWidth = container.clientWidth - 24
-  const scale =
-    availableWidth > 0 && naturalWidth > availableWidth + 1
-      ? Math.max(0.25, availableWidth / naturalWidth)
-      : 1
-  if (scale >= 1) {
-    host.style.width = ''
-    host.style.height = ''
-    host.style.overflow = ''
-    return
-  }
-  page.style.transform = `scale(${scale})`
-  host.style.width = `${Math.floor(naturalWidth * scale)}px`
-  host.style.height = `${Math.ceil(naturalHeight * scale)}px`
-  host.style.overflow = 'hidden'
 }
 
 function DocxBody({
@@ -142,19 +118,12 @@ function DocxBody({
 
   React.useEffect(() => {
     let cancelled = false
-    let observer: ResizeObserver | null = null
     const container = ref.current
     if (!container) return
     import('docx-preview')
       .then(({ renderAsync }) =>
         renderAsync(data, container, undefined, { inWrapper: false }).then(() => {
           if (cancelled) return
-          fitDocxPreviewToWidth(container)
-          if (typeof ResizeObserver !== 'undefined') {
-            observer?.disconnect()
-            observer = new ResizeObserver(() => fitDocxPreviewToWidth(container))
-            observer.observe(container)
-          }
           setRendered((value) => value + 1)
           const paragraphs = Array.from(container.querySelectorAll('p')).map(
             (p) => p.textContent?.trim() ?? '',
@@ -167,7 +136,6 @@ function DocxBody({
       })
     return () => {
       cancelled = true
-      observer?.disconnect()
     }
   }, [data, onParagraphsChange])
 
@@ -699,7 +667,6 @@ export function OfficePreview({
   onAnnotationsMutated,
 }: OfficePreviewProps) {
   const t = useTranslations('chat')
-  const tv = useTranslations('documentViewer')
   const kind = ext.toLowerCase().replace(/^\./, '')
   const [status, setStatus] = React.useState<OfficePreviewStatus>(() =>
     SUPPORTED_EXTS.has(kind) ? 'probing' : 'unsupported',
@@ -826,13 +793,13 @@ export function OfficePreview({
     setAiReviewBusy(true)
     try {
       const findings = await reviewDocumentBlocks({
-        title: documentName || tv(reviewKind === 'docx' ? 'wordDocument' : 'excelWorkbook'),
+        title: documentName || (reviewKind === 'docx' ? 'Word 文档' : 'Excel 工作簿'),
         blocks: reviewPayload.blocks,
       })
       if (findings.length === 0) {
         toast.success(
-          `${tv('aiReviewFullNoIssuesPositions', { count: reviewPayload.blocks.length })}${
-            reviewPayload.truncated ? tv('officeTruncatedNote') : ''
+          `AI 已通读 ${reviewPayload.blocks.length} 个位置：没有发现需要标注的问题${
+            reviewPayload.truncated ? '（文档过长，仅审阅前段）' : ''
           }`,
         )
         return
@@ -861,17 +828,17 @@ export function OfficePreview({
       onAnnotationsMutated?.()
       toast.success(
         created > 0
-          ? `${tv('aiReviewFullFoundNewPositions', { count: reviewPayload.blocks.length, found: created })}${
-              reviewPayload.truncated ? tv('officeTruncatedNote') : ''
+          ? `AI 已通读 ${reviewPayload.blocks.length} 个位置，发现 ${created} 条新意见${
+              reviewPayload.truncated ? '（文档过长，仅审阅前段）' : ''
             }`
-          : tv('officeReviewFullDedup'),
+          : 'AI 已通读全文：同一位置的意见已存在',
       )
     } catch (error) {
-      toast.error(toFriendlyOr(error, tv('aiReviewFullFailed')))
+      toast.error(toFriendlyOr(error, 'AI 全文预审失败，请稍后重试'))
     } finally {
       setAiReviewBusy(false)
     }
-  }, [aiReviewBusy, documentId, documentName, kind, onAnnotationsMutated, reviewPayload, tv])
+  }, [aiReviewBusy, documentId, documentName, kind, onAnnotationsMutated, reviewPayload])
 
   return (
     <div
@@ -889,7 +856,9 @@ export function OfficePreview({
           {documentId && (kind === 'docx' || kind === 'xlsx' || kind === 'xls') ? (
             <Tooltip
               content={
-                reviewPayload.truncated ? tv('officeFullTooltipTruncated') : tv('officeFullTooltip')
+                reviewPayload.truncated
+                  ? 'AI 通读全文并把结论落到段落/单元格；文档过长时只审阅前段'
+                  : 'AI 通读全文并把结论落到段落/单元格'
               }
             >
               <span className="inline-flex">
@@ -899,7 +868,7 @@ export function OfficePreview({
                   data-testid="office-ai-full-review"
                   onClick={() => void runOfficeFullReview()}
                   disabled={aiReviewBusy || reviewPayload.blocks.length === 0}
-                  aria-label={tv('aiReviewFullBtn')}
+                  aria-label="AI 全文预审"
                   className="h-auto flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:text-violet-300 dark:hover:bg-violet-950/40"
                 >
                   {aiReviewBusy ? (
@@ -907,7 +876,7 @@ export function OfficePreview({
                   ) : (
                     <Sparkles className="h-3.5 w-3.5" />
                   )}
-                  <span>{tv('aiReviewFullBtn')}</span>
+                  <span>AI 全文预审</span>
                 </Button>
               </span>
             </Tooltip>

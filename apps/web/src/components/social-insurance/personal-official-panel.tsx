@@ -10,7 +10,6 @@ import { toast } from '@/components/common/Toaster'
 import { AlertTriangle, Download, ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react'
 
 import { Button, Input, NativeSelect } from '@ihui/ui-react'
-import { useTranslations } from 'next-intl'
 import { apiOrThrow as api, fetchApi } from '@/lib/api'
 import { localDayKey } from '@/lib/date-utils'
 import { openEmbeddedBrowser } from '@/lib/tauri-bridge'
@@ -53,15 +52,15 @@ const PORTALS: Record<
 > = {
   hrss: {
     key: 'hrss',
-    label: 'portalHrssLabel',
+    label: '吉林省社会保险公共服务平台（个人网厅）',
     url: 'https://ggfw.jlsi.jl.gov.cn/',
-    hint: 'portalHrssHint',
+    hint: '用“吉事办”扫码登录，办理“个体人员停保登记”（灵活就业养老保险停保）。',
   },
   medical: {
     key: 'medical',
-    label: 'portalMedicalLabel',
+    label: '吉林省医疗保障信息平台网上服务大厅（个人网厅）',
     url: 'https://wt.hs.ybj.jl.gov.cn:18443/hallEnter/#/personLogin',
-    hint: 'portalMedicalHint',
+    hint: '用“国家医保服务平台”APP 扫码登录，或改用国家医保账号密码登录；办理“灵活就业人员暂停缴费”或“城乡居民停保登记”。',
   },
 }
 
@@ -119,31 +118,29 @@ function todayLocal(): string {
   return localDayKey(new Date()) ?? ''
 }
 
-type TFunc = (key: string, values?: Record<string, string | number>) => string
-
-function statusText(value: string | undefined, t: TFunc): string {
-  if (value === 'active') return t('statusActive')
-  if (value === 'suspended') return t('statusSuspended')
-  return t('statusUninsured')
+function statusText(value: string | undefined): string {
+  if (value === 'active') return '在缴'
+  if (value === 'suspended') return '已暂停'
+  return '未参保'
 }
 
-function itemsForProfile(profile: PersonalProfile | null, t: TFunc): StopItem[] {
+function itemsForProfile(profile: PersonalProfile | null): StopItem[] {
   if (!profile) return []
   if (profile.insuredType === 'flexible') {
     return [
       {
         jobType: 'flexible_hrss_stop',
-        label: t('itemPensionLabel'),
-        action: t('itemPensionAction'),
-        hint: t('itemPensionHint'),
+        label: '灵活就业养老保险停保',
+        action: '办理养老停保',
+        hint: '人社个人网厅“个体人员停保登记”：核对本人信息 → 选择停保原因和停保日期 → 保存。',
         channel: 'hrss',
         statusField: 'pensionStatus',
       },
       {
         jobType: 'flexible_medical_stop',
-        label: t('itemMedicalLabel'),
-        action: t('itemMedicalAction'),
-        hint: t('itemMedicalHint'),
+        label: '灵活就业医疗保险停保',
+        action: '办理医保停保',
+        hint: '医保个人网厅“灵活就业人员暂停缴费”：勾选参保信息提交申请；有欠费时需先按官方流程处理。',
         channel: 'medical',
         statusField: 'medicalStatus',
       },
@@ -153,9 +150,9 @@ function itemsForProfile(profile: PersonalProfile | null, t: TFunc): StopItem[] 
     return [
       {
         jobType: 'resident_medical_stop',
-        label: t('itemResidentLabel'),
-        action: t('itemResidentAction'),
-        hint: t('itemResidentHint'),
+        label: '城乡居民医疗保险停保',
+        action: '办理居民医保停保',
+        hint: '医保个人网厅“城乡居民停保登记”：选择暂停原因、填写备注、上传参保材料后提交。',
         channel: 'medical',
         statusField: 'medicalStatus',
       },
@@ -175,8 +172,6 @@ export function PersonalOfficialPanel({
   onChanged?: () => Promise<void>
   onOfficialSessionLoggedIn?: () => void | Promise<void>
 }) {
-  const t = useTranslations('socialInsurancePersonal')
-  const ta = useTranslations('socialInsuranceAssist')
   const [jobs, setJobs] = React.useState<JobRow[]>([])
   const [session, setSession] = React.useState<SessionState | null>(null)
   const [meta, setMeta] = React.useState<StopMetaItem[]>([])
@@ -225,7 +220,7 @@ export function PersonalOfficialPanel({
       })
     } catch (err) {
       if (id !== requestId.current) return
-      setError(toFriendlyOr(err, t('readStatusFail')))
+      setError(toFriendlyOr(err, '读取官方停保代办状态失败'))
     } finally {
       if (id === requestId.current) setLoading(false)
     }
@@ -257,7 +252,7 @@ export function PersonalOfficialPanel({
     }
   }, [])
 
-  // 登录状态自动轮询：登录成功后无需手动{t('refresh')}，页面自行感知并同步参保信息。
+  // 登录状态自动轮询：登录成功后无需手动刷新，页面自行感知并同步参保信息。
   React.useEffect(() => {
     const timer = window.setInterval(() => {
       if (document.visibilityState !== 'visible' || sessionPollingRef.current) return
@@ -298,7 +293,7 @@ export function PersonalOfficialPanel({
       } catch {
         continue
       }
-      void openEmbeddedBrowser(PORTALS[key].url, t(PORTALS[key].label)).catch(() => undefined)
+      void openEmbeddedBrowser(PORTALS[key].url, PORTALS[key].label).catch(() => undefined)
     }
   }, [profile, session])
 
@@ -310,11 +305,11 @@ export function PersonalOfficialPanel({
   }, [profile, session])
 
   const openPortal = async (portal: (typeof PORTALS)['hrss']) => {
-    const err = await openEmbeddedBrowser(portal.url, t(portal.label))
-    if (err) toast.error(t('openBrowserFail', { msg: err }))
+    const err = await openEmbeddedBrowser(portal.url, portal.label)
+    if (err) toast.error(`打开内置浏览器失败：${err}`)
   }
 
-  // 登录失效时自动{t('openPortal')}并等待扫码；登录成功后只自动继续一次，不循环重试。
+  // 登录失效时自动打开网厅并等待扫码；登录成功后只自动继续一次，不循环重试。
   const queueLoginResume = React.useCallback(
     async (channels: readonly string[], action: () => Promise<void>) => {
       const needed = neededPortalChannels(channels)
@@ -323,16 +318,16 @@ export function PersonalOfficialPanel({
       let openFailed = false
       for (const key of needed) {
         try {
-          const err = await openEmbeddedBrowser(PORTALS[key].url, t(PORTALS[key].label))
+          const err = await openEmbeddedBrowser(PORTALS[key].url, PORTALS[key].label)
           if (err) openFailed = true
         } catch {
           openFailed = true
         }
       }
       if (openFailed) {
-        toast.error(t('autoOpenFail'))
+        toast.error('自动打开官方网厅失败，请手动点“打开网厅”并登录，登录成功后会自动继续办理')
       } else {
-        toast.info(t('autoOpened'))
+        toast.info('已自动打开官方网厅，请在右侧扫码登录，登录成功后会自动继续办理')
       }
       return true
     },
@@ -345,7 +340,7 @@ export function PersonalOfficialPanel({
       if (needed.length === 0) return true
       const fresh = await refreshSession()
       if (!fresh) {
-        toast.error(t('readLoginFail'))
+        toast.error('读取官方网厅登录状态失败，请稍后重试')
         return false
       }
       if (arePortalChannelsLoggedIn(fresh, needed)) return true
@@ -368,7 +363,7 @@ export function PersonalOfficialPanel({
       })
   }, [session, busyKey])
 
-  const stopItems = React.useMemo(() => itemsForProfile(profile, t), [profile, t])
+  const stopItems = React.useMemo(() => itemsForProfile(profile), [profile])
   const metaByType = React.useMemo(
     () =>
       Object.fromEntries(meta.map((item) => [item.jobType, item])) as Record<string, StopMetaItem>,
@@ -387,7 +382,7 @@ export function PersonalOfficialPanel({
         `${OFFICIAL}/jobs/${jobId}/material`,
         { method: 'POST', body: formData, timeoutMs: 60_000 },
       )
-      if (!res.success) throw new Error(res.error ?? t('uploadFail', { name: file.name }))
+      if (!res.success) throw new Error(res.error ?? `材料上传失败：${file.name}`)
     }
   }
 
@@ -395,12 +390,12 @@ export function PersonalOfficialPanel({
     jobType: string,
     files: File[],
   ): Promise<{ job: JobRow; reason: string }> => {
-    if (!profile) throw new Error(t('saveProfileFirst'))
-    if (!period) throw new Error(t('choosePeriod'))
+    if (!profile) throw new Error('请先在上方保存参保档案')
+    if (!period) throw new Error('请先选择账期')
     const itemMeta = metaByType[jobType]
     const reason = reasons[jobType] ?? itemMeta?.defaultReason ?? ''
     if (itemMeta?.reasonRequired && !reason.trim()) {
-      throw new Error(t('chooseReason', { label: itemMeta.label }))
+      throw new Error(`请选择「${itemMeta.label}」的停保原因`)
     }
     const created = await api<{ job: JobRow }>(`${OFFICIAL}/jobs`, {
       method: 'POST',
@@ -430,26 +425,26 @@ export function PersonalOfficialPanel({
       method: 'PUT',
       body: JSON.stringify({ steps: res.script.steps, note: res.script.note }),
     })
-    toast.success(t('precheckDone', { label }))
+    toast.success(`「${label}」步骤已自动预检校准，正在正式办理`)
   }
 
   const createAndRunStop = async (jobType: string, options: { autoResumed?: boolean } = {}) => {
     if (busyKey) return
     if (!profile) {
-      toast.error(t('saveProfileFirst'))
+      toast.error('请先在上方保存参保档案')
       return
     }
     if (!profile.insuredIdCard?.trim()) {
-      toast.error(t('missingIdCard'))
+      toast.error('参保档案缺少身份证号，请先在上方补全并保存')
       return
     }
     if (!stopDate) {
-      toast.error(t('chooseStopDate'))
+      toast.error('请选择停保日期')
       return
     }
     const item = stopItems.find((entry) => entry.jobType === jobType)
     if (!item) {
-      toast.error(t('itemNotFound'))
+      toast.error('未找到对应的停保事项，请刷新页面后重试')
       return
     }
     const channel = item.channel
@@ -467,10 +462,10 @@ export function PersonalOfficialPanel({
         setMaterials([])
         setFileInputKey((key) => key + 1)
       }
-      await ensureCalibrated(jobType, item.label ?? t('stopDefault'), job.id)
+      await ensureCalibrated(jobType, item.label ?? '停保', job.id)
       const result = await api<RunResult>(`${OFFICIAL}/jobs/${job.id}/run`, { method: 'POST' })
       toast.success(
-        t('itemDone', { label: item.label ?? t('stopDefault'), official: result.officialRef ? t('officialNo', { ref: result.officialRef }) : '', evidence: result.hasEvidence ? t('evidenceSaved') : '' }),
+        `「${item.label ?? '停保'}」已完成${result.officialRef ? `，官方编号：${result.officialRef}` : ''}${result.hasEvidence ? '，官方页面已留痕' : ''}`,
       )
       await load()
       await onChanged?.()
@@ -485,7 +480,7 @@ export function PersonalOfficialPanel({
           return
         }
       }
-      toast.error(toFriendlyOr(err, t('stopNotDone')))
+      toast.error(toFriendlyOr(err, '停保没有完成'))
       await load()
       await onChanged?.()
     } finally {
@@ -496,22 +491,22 @@ export function PersonalOfficialPanel({
   const runAllStops = async (options: { autoResumed?: boolean } = {}) => {
     if (busyKey || !profile) return
     if (!profile.insuredIdCard?.trim()) {
-      toast.error(t('missingIdCard'))
+      toast.error('参保档案缺少身份证号，请先在上方补全并保存')
       return
     }
     if (!stopDate) {
-      toast.error(t('chooseStopDate'))
+      toast.error('请选择停保日期')
       return
     }
     if (!activeStopItems.length) {
-      toast.error(t('noActive'))
+      toast.error('当前没有在缴险种需要停保')
       return
     }
     const fileList = [...materials]
     for (const item of activeStopItems) {
       const itemMeta = metaByType[item.jobType]
       if (itemMeta?.reasonRequired && !(reasons[item.jobType] ?? '').trim()) {
-        toast.error(t('chooseReason', { label: itemMeta.label }))
+        toast.error(`请选择「${itemMeta.label}」的停保原因`)
         return
       }
     }
@@ -534,7 +529,7 @@ export function PersonalOfficialPanel({
       for (const item of activeStopItems) {
         const itemMeta = metaByType[item.jobType]
         if (itemMeta?.reasonRequired && !(reasons[item.jobType] ?? '').trim()) {
-          throw new Error(t('chooseReason', { label: itemMeta.label }))
+          throw new Error(`请选择「${itemMeta.label}」的停保原因`)
         }
         let job = jobs.find(
           (entry) => entry.jobType === item.jobType && entry.status !== 'succeeded',
@@ -562,7 +557,7 @@ export function PersonalOfficialPanel({
       const lines = res.results
         .map((entry) => {
           const copy = STATUS_COPY[entry.status] ?? FALLBACK_STATUS
-          return `${entry.jobLabel}: ${copy.label}${entry.message ? ` (${entry.message})` : ''}`
+          return `${entry.jobLabel}：${copy.label}${entry.message ? `（${entry.message}）` : ''}`
         })
         .join('；')
       const failed = res.results.filter((entry) => entry.status !== 'succeeded')
@@ -581,8 +576,8 @@ export function PersonalOfficialPanel({
           return
         }
       }
-      if (res.status === 'succeeded') toast.success(t('allStopped', { lines }))
-      else toast.error(t('stopResult', { lines }))
+      if (res.status === 'succeeded') toast.success(`全部停保已完成：${lines}`)
+      else toast.error(`停保结果：${lines}`)
       await load()
       await onChanged?.()
     } catch (err) {
@@ -594,7 +589,7 @@ export function PersonalOfficialPanel({
           return
         }
       }
-      toast.error(toFriendlyOr(err, t('batchNotDone')))
+      toast.error(toFriendlyOr(err, '一键停保没有完成'))
       await load()
       await onChanged?.()
     } finally {
@@ -625,7 +620,7 @@ export function PersonalOfficialPanel({
       await ensureCalibrated(job.jobType, job.jobLabel, job.id)
       const result = await api<RunResult>(`${OFFICIAL}/jobs/${job.id}/run`, { method: 'POST' })
       toast.success(
-        t('jobDone', { label: job.jobLabel, official: result.officialRef ? t('officialNo', { ref: result.officialRef }) : '', evidence: result.hasEvidence ? t('evidenceSaved') : '' }),
+        `「${job.jobLabel}」已完成${result.officialRef ? `，官方编号：${result.officialRef}` : ''}${result.hasEvidence ? '，官方页面已留痕' : ''}`,
       )
       await load()
       await onChanged?.()
@@ -643,7 +638,7 @@ export function PersonalOfficialPanel({
           return
         }
       }
-      toast.error(toFriendlyOr(err, t('jobNotDone')))
+      toast.error(toFriendlyOr(err, '代办没有完成'))
       await load()
       await onChanged?.()
     } finally {
@@ -665,21 +660,21 @@ export function PersonalOfficialPanel({
       }>(`${OFFICIAL}/jobs/${job.id}/refresh`, { method: 'POST' })
       if (res.state === 'approved') {
         toast.success(
-          t('approved', { label: job.jobLabel, evidence: res.evidenceUpdated ? t('resultEvidence') : '' }),
+          `「${job.jobLabel}」官方审核已通过${res.evidenceUpdated ? '，已保存结果页留痕' : ''}`,
         )
       } else if (res.state === 'rejected') {
         toast.error(
-          t('rejected', { label: job.jobLabel, reason: res.reason ?? res.statusText ?? t('viewOfficialResult') }),
+          `「${job.jobLabel}」被官方退回：${res.reason ?? res.statusText ?? '请查看官方结果'}`,
         )
       } else if (res.state === 'pending') {
-        if (!silent) toast.info(t('stillProcessing', { label: job.jobLabel, text: res.statusText ?? t('reviewing') }))
+        if (!silent) toast.info(`「${job.jobLabel}」官方还在办理中：${res.statusText ?? '审核中'}`)
       } else if (!silent) {
-        toast.info(res.message || t('noResultYet'))
+        toast.info(res.message || '官方网厅暂未查到该办件的审核结果')
       }
       await load()
       await onChanged?.()
     } catch (err) {
-      if (!silent) toast.error(toFriendlyOr(err, t('reviewFail')))
+      if (!silent) toast.error(toFriendlyOr(err, '回查办理结果失败'))
     } finally {
       setBusyKey(null)
     }
@@ -706,35 +701,35 @@ export function PersonalOfficialPanel({
   }, [officialLoginSignature, onOfficialSessionLoggedIn])
 
   const columns: Column<JobRow>[] = [
-    { key: 'jobLabel', title: t('colItem'), render: (row) => row.jobLabel },
+    { key: 'jobLabel', title: '事项', render: (row) => row.jobLabel },
     {
       key: 'status',
-      title: t('colStatus'),
+      title: '状态',
       render: (row) => {
         const state = STATUS_COPY[row.status] ?? FALLBACK_STATUS
-        return <span className={state.tone}>{ta(state.label)}</span>
+        return <span className={state.tone}>{state.label}</span>
       },
     },
     {
       key: 'stopReason',
-      title: t('colReason'),
+      title: '原因 / 备注',
       render: (row) => [row.stopReason, row.stopNote].filter(Boolean).join('；') || '—',
     },
-    { key: 'stopDate', title: t('colStopDate'), render: (row) => row.stopDate ?? '—' },
-    { key: 'officialRef', title: t('colRef'), render: (row) => row.officialRef ?? '—' },
+    { key: 'stopDate', title: '停保日期', render: (row) => row.stopDate ?? '—' },
+    { key: 'officialRef', title: '官方编号', render: (row) => row.officialRef ?? '—' },
     {
       key: 'message',
-      title: t('colResult'),
+      title: '结果',
       render: (row) => row.message ?? row.resultSummary ?? '—',
     },
     {
       key: 'evidence',
-      title: t('colEvidence'),
+      title: '官方凭据',
       render: (row) =>
         row.hasEvidence ? (
           <Button size="sm" variant="outline" onClick={() => void downloadOfficialEvidence(row)}>
             <Download className="mr-1 h-3.5 w-3.5" />
-            {t('downloadEvidence')}
+            下载凭据
           </Button>
         ) : (
           '—'
@@ -742,7 +737,7 @@ export function PersonalOfficialPanel({
     },
     {
       key: 'actions',
-      title: t('colActions'),
+      title: '操作',
       render: (row) => (
         <div className="flex flex-wrap gap-1.5">
           <Button
@@ -753,7 +748,7 @@ export function PersonalOfficialPanel({
             }
             onClick={() => void runExisting(row)}
           >
-            {busyKey === row.id ? t('executing') : row.status === 'succeeded' ? t('done') : t('execute')}
+            {busyKey === row.id ? '执行中…' : row.status === 'succeeded' ? '已办成' : '执行'}
           </Button>
           {row.status === 'succeeded' || row.status === 'failed' ? (
             <Button
@@ -762,7 +757,7 @@ export function PersonalOfficialPanel({
               disabled={busyKey !== null}
               onClick={() => void refreshJobResult(row)}
             >
-              {busyKey === `refresh:${row.id}` ? t('refreshing') : t('refreshResult')}
+              {busyKey === `refresh:${row.id}` ? '回查中…' : '回查结果'}
             </Button>
           ) : null}
           <Button
@@ -771,7 +766,7 @@ export function PersonalOfficialPanel({
             onClick={() => void loadScript(row.jobType, row.jobLabel, row.id)}
             disabled={scriptLoading && scriptFor === row.jobType}
           >
-            {t('viewSteps')}
+            查看步骤
           </Button>
         </div>
       ),
@@ -784,22 +779,24 @@ export function PersonalOfficialPanel({
 
   return (
     <Card
-      title={t('cardTitle')}
+      title="官方停保代办"
       actions={
         <Button size="sm" variant="outline" onClick={() => void load()} disabled={loading}>
           <RefreshCw className={`mr-1 h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          {t('refresh')}
+          刷新
         </Button>
       }
     >
       <div className="space-y-3">
         <p className="text-label text-muted-foreground">
-          {t('intro')}
+          按上方参保档案的参保身份办理：灵活就业分别停养老保险、医疗保险；城乡居民停居民医保。页面会自动打开对应官方个人网厅并每
+          8
+          秒检测登录状态，登录会话自动加密保存、下次自动恢复，官方数据接口自动识别归档；扫码登录后自动读取官方参保信息、缴费与欠费记录并更新档案和月度台账；已提交的停保办件会自动回查官方审核结果，审核通过补抓结果页留痕、被退回写明原因并恢复台账在缴状态。未登录或登录失效时点办理会自动打开网厅，扫码登录成功后自动继续办理。登录后在右侧工作区已登录的官方个人网厅里自动执行，支持官方原因选项、备注、材料上传、一键办理全部与预检校准（预检只走到提交前一步，不发送申请）。
         </p>
 
         {error ? (
           <div className="rounded-md bg-destructive/10 p-2 text-label text-destructive">
-            {t('readFail', { msg: error })}
+            读取失败：{error}
           </div>
         ) : null}
 
@@ -824,21 +821,21 @@ export function PersonalOfficialPanel({
                     ) : (
                       <AlertTriangle className="h-3.5 w-3.5 text-warning" />
                     )}
-                    {t(portal.label)}
+                    {portal.label}
                   </span>
                   <Button size="sm" variant="ghost" onClick={() => void openPortal(portal)}>
                     <ExternalLink className="mr-1 h-3.5 w-3.5" />
-                    {t('openPortal')}
+                    打开网厅
                   </Button>
                 </div>
-                <p className="mt-1 text-muted-foreground">{t(portal.hint)}</p>
+                <p className="mt-1 text-muted-foreground">{portal.hint}</p>
                 <p className="mt-1 break-all text-muted-foreground">
                   {loggedIn
-                    ? t('loggedInUrl', { url: state?.url ?? '' })
+                    ? `已登录：${state?.url ?? ''}`
                     : available
                       ? (state?.message ??
-                        (loginPage ? t('loginOpened') : t('openedPending')))
-                      : (state?.message ?? t('checkingLogin'))}
+                        (loginPage ? '已打开登录页，尚未登录' : '已打开，登录状态待确认'))
+                      : (state?.message ?? '正在检查登录状态…')}
                 </p>
                 {portal.key === 'medical' && !loggedIn ? (
                   <MedicalAccountLogin
@@ -856,24 +853,28 @@ export function PersonalOfficialPanel({
 
         {session ? (
           <p className="text-label text-muted-foreground">
-            {t('sessionsSaved', { tax: session.savedSessions?.tax ?? 0, hrss: session.savedSessions?.hrss ?? 0, medical: session.savedSessions?.medical ?? 0, taxApi: session.discoveredApis?.tax ?? 0, hrssApi: session.discoveredApis?.hrss ?? 0, medicalApi: session.discoveredApis?.medical ?? 0, registered: session.registeredApis?.medical ?? 0 })}
+            已自动保存登录会话：税务 {session.savedSessions?.tax ?? 0} 个、人社{' '}
+            {session.savedSessions?.hrss ?? 0} 个、医保 {session.savedSessions?.medical ?? 0}{' '}
+            个；已自动识别网厅数据接口：税务 {session.discoveredApis?.tax ?? 0} 个、人社{' '}
+            {session.discoveredApis?.hrss ?? 0} 个、医保 {session.discoveredApis?.medical ?? 0}{' '}
+            个；已接入可直调数据接口：医保 {session.registeredApis?.medical ?? 0} 个。
           </p>
         ) : null}
 
         {!profile ? (
           <p className="text-label text-warning">
-            {t('saveFirstHint')}
+            先在上方保存参保档案（参保类型选灵活就业或城乡居民），保存后这里会出现对应的官方停保事项。
           </p>
         ) : profile.insuredType === 'unit' ? (
           <p className="text-label text-warning">
-            {t('unitHint')}
+            当前个人档案的参保类型是单位职工，请到「单位业务台」的「官方代办」页签办理单位职工停保。
           </p>
         ) : (
           <div className="space-y-3 rounded-md border border-line-container p-3">
             <div className="flex flex-wrap items-end justify-between gap-2">
-              <p className="text-title font-medium">{t('handleTitle')}</p>
+              <p className="text-title font-medium">停保办理</p>
               <label className="text-label">
-                {t('stopDateLabel')}
+                停保日期
                 <Input
                   type="date"
                   className={`${field} mt-1 h-8 w-auto`}
@@ -884,7 +885,7 @@ export function PersonalOfficialPanel({
             </div>
             {!profile.insuredIdCard?.trim() ? (
               <p className="text-label text-warning">
-                {t('idHint')}
+                参保档案缺少身份证号，请先在上方「参保档案」补全身份证号并保存，再办理官方停保。
               </p>
             ) : null}
 
@@ -907,7 +908,7 @@ export function PersonalOfficialPanel({
                         <span
                           className={`ml-2 ${active ? 'text-success' : 'text-muted-foreground'}`}
                         >
-                          {statusText(currentStatus, t)}
+                          {statusText(currentStatus)}
                         </span>
                       </p>
                       <p className="mt-0.5 text-label text-muted-foreground">{item.hint}</p>
@@ -921,16 +922,16 @@ export function PersonalOfficialPanel({
                       onClick={() => void createAndRunStop(item.jobType)}
                     >
                       {busyThis
-                        ? t('processing')
+                        ? '办理中…'
                         : active
                           ? item.action
-                          : `${item.label}（${statusText(currentStatus, t)}）`}
+                          : `${item.label}（${statusText(currentStatus)}）`}
                     </Button>
                   </div>
                   {active ? (
                     <div className="mt-2 grid gap-2 md:grid-cols-2">
                       <label className="text-label">
-                        {t('stopReason')}{itemMeta?.reasonRequired === false ? t('optional') : ''}
+                        停保原因{itemMeta?.reasonRequired === false ? '（选填）' : ''}
                         {reasonOptions.length ? (
                           <NativeSelect
                             className={`${field} mt-1 h-8`}
@@ -962,19 +963,19 @@ export function PersonalOfficialPanel({
                             onChange={(e) =>
                               setReasons((prev) => ({ ...prev, [item.jobType]: e.target.value }))
                             }
-                            placeholder={t('optionPlaceholder')}
+                            placeholder="按官方页面选项填写"
                           />
                         )}
                       </label>
                       <label className="text-label">
-                        {t('note')}
+                        备注（选填）
                         <Input
                           className={`${field} mt-1 h-8`}
                           value={notes[item.jobType] ?? ''}
                           onChange={(e) =>
                             setNotes((prev) => ({ ...prev, [item.jobType]: e.target.value }))
                           }
-                          placeholder={itemMeta?.noteHint || t('notePlaceholder')}
+                          placeholder={itemMeta?.noteHint || '如有官方要求补充说明可填写'}
                         />
                       </label>
                     </div>
@@ -982,10 +983,11 @@ export function PersonalOfficialPanel({
                   {active && (itemMeta?.maxMaterials ?? 0) > 0 ? (
                     <div className="mt-2 rounded-md border border-dashed border-line-container p-2 text-label">
                       <p className="font-medium">
-                        {t('materialsLabel', { max: itemMeta?.maxMaterials ?? 3 })}
+                        参保材料（最多 {itemMeta?.maxMaterials ?? 3} 份，支持
+                        PDF/PNG/JPG，单份不超过 10MB）
                       </p>
                       <p className="mt-0.5 text-muted-foreground">
-                        {t('materialsHint')}
+                        不选材料也可以直接办理：系统会根据已实名参保档案自动生成停保申请材料并挂到任务上。如官方另需身份证件照片等原始材料，可在这里补充上传，上传后会自动填入官方页面。
                       </p>
                       <input
                         key={fileInputKey}
@@ -997,19 +999,19 @@ export function PersonalOfficialPanel({
                           const picked = Array.from(e.target.files ?? [])
                           const max = itemMeta?.maxMaterials ?? 3
                           if (picked.length > max) {
-                            toast.error(t('maxMaterials', { count: max }))
+                            toast.error(`最多选择 ${max} 份参保材料`)
                             setFileInputKey((key) => key + 1)
                             return
                           }
                           for (const f of picked) {
                             const extName = (f.name.split('.').pop() ?? '').toLowerCase()
                             if (!MATERIAL_EXT.includes(extName)) {
-                              toast.error(t('materialFormat', { name: f.name }))
+                              toast.error(`材料「${f.name}」格式不支持，只支持 PDF、PNG、JPG`)
                               setFileInputKey((key) => key + 1)
                               return
                             }
                             if (f.size > 10 * 1024 * 1024) {
-                              toast.error(t('materialTooLarge', { name: f.name }))
+                              toast.error(`材料「${f.name}」超过 10MB`)
                               setFileInputKey((key) => key + 1)
                               return
                             }
@@ -1019,12 +1021,12 @@ export function PersonalOfficialPanel({
                       />
                       {selectedMaterials ? (
                         <p className="mt-1 break-all text-muted-foreground">
-                          {t('selected', { names: selectedMaterials })}
+                          已选择：{selectedMaterials}
                         </p>
                       ) : null}
                       {attached.length ? (
                         <p className="mt-1 break-all text-success">
-                          {t('uploaded', { names: attached.map((m) => m.name).join('、') })}
+                          该事项已上传：{attached.map((m) => m.name).join('、')}
                         </p>
                       ) : null}
                     </div>
@@ -1041,18 +1043,19 @@ export function PersonalOfficialPanel({
                   onClick={() => void runAllStops()}
                 >
                   {busyKey === `all:${profile.id}`
-                    ? t('batchProcessing')
-                    : t('batchAll', { count: activeStopItems.length })}
+                    ? '一键停保办理中…'
+                    : `一键办理全部停保（${activeStopItems.length} 项）`}
                 </Button>
                 <span className="text-label text-muted-foreground">
-                  {t('batchHint')}
+                  按顺序办理当前在缴的全部险种；任一渠道未登录或未校准会在结果中逐项说明，不会重复提交已办成的事项。
                 </span>
               </div>
             ) : null}
 
             <p className="text-label text-muted-foreground">
-              {t('currentStatus', { pension: statusText(profile.pensionStatus, t), medical: statusText(profile.medicalStatus, t) })}
-              {t('statusAfterHint')}
+              当前参保状态：养老 {statusText(profile.pensionStatus)}，医疗{' '}
+              {statusText(profile.medicalStatus)}。
+              停保成功后，个人台账的对应状态会自动改为“已暂停”。
             </p>
           </div>
         )}
@@ -1066,17 +1069,17 @@ export function PersonalOfficialPanel({
             scriptJob.status !== 'succeeded' &&
             scriptJob.status !== 'running',
           )}
-          preflightHint={t('preflightHint')}
+          preflightHint="须先在右侧工作区登录对应官方网厅；预检会逐项核对菜单、字段、选项与上传控件。"
         />
 
         {profile && profile.insuredType !== 'unit' ? (
           <div>
-            <p className="mb-2 text-title font-medium">{t('recordsTitle', { period })}</p>
+            <p className="mb-2 text-title font-medium">代办记录（账期 {period}）</p>
             <DataTable<JobRow>
               columns={columns}
               data={jobs}
               rowKey={(row) => row.id}
-              emptyState={t('emptyState')}
+              emptyState="本期还没有个人停保代办任务。"
             />
           </div>
         ) : null}

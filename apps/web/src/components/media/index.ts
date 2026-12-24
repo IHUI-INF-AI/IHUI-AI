@@ -8,6 +8,7 @@ export { VideoPlayer } from './VideoPlayer'
 export { LiveStreamPlayer } from './LiveStreamPlayer'
 export { isEmbeddablePageUrl } from './live-stream-url'
 export { MarkdownViewer } from './MarkdownViewer'
+export { CodeViewer } from './CodeViewer'
 // FilePreview 是统一链末端渲染器,只允许 UniversalFilePreview/FileViewerDialog 直引;
 // barrel 不再对外导出,避免业务页绕过统一查看器另起第二套外壳。
 export type { ImagePreviewItem } from './FilePreview'

@@ -158,8 +158,8 @@ export function FleetCrossSessionPanel({ onCancel }: FleetCrossSessionPanelProps
         </div>
         <div className="flex items-center gap-2">
           {statsError && (
-            <Tooltip content={t('refreshRetryHint')}>
-              <span className="text-label text-destructive">{t('statsLoadFailed')}</span>
+            <Tooltip content={'点击刷新重试'}>
+              <span className="text-label text-destructive">用量统计加载失败</span>
             </Tooltip>
           )}
           {!statsError && stats?.totalTokens !== undefined && (

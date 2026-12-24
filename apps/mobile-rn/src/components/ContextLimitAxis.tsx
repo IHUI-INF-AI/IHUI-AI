@@ -123,15 +123,15 @@ export function ContextLimitAxis({
 const styles = StyleSheet.create({
   card: {
     ...cardSurface(tokens),
-    paddingHorizontal: rnSpacing['sm-loose'],
-    paddingVertical: rnSpacing.sm,
+    paddingHorizontal: rnSpacing.sm,
+    paddingVertical: rnSpacing.xs,
     marginHorizontal: rnSpacing.sm,
     marginBottom: rnSpacingFor.cardGap,
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rnSpacing['xs-loose'],
+    gap: rnSpacing['2xs'],
   },
   title: {
     flex: 1,
@@ -143,8 +143,6 @@ const styles = StyleSheet.create({
   badge: {
     ...badgeBox,
     alignSelf: 'center',
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing.xs,
   },
   badgeActive: {
     backgroundColor: tokens.aiInputGlow.soft,
@@ -154,9 +152,6 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     ...badgeTextStyle,
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.size,
-    fontWeight: FONT_WEIGHTS.semibold,
   },
   badgeTextActive: {
     color: tokens.aiInputGlow.DEFAULT,
@@ -168,7 +163,7 @@ const styles = StyleSheet.create({
     marginTop: rnSpacing.sm,
   },
   hint: {
-    marginTop: rnSpacing['xs-loose'],
+    marginTop: rnSpacing['2xs'],
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
     color: tokens.text.secondary,

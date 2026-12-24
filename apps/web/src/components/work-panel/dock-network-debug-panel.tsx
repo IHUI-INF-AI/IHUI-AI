@@ -1,22 +1,27 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
-import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Download, Network, Plus, RefreshCw, Trash2 } from 'lucide-react'
-import { toast } from '@/components/common/Toaster'
+import { toast } from 'sonner'
 import { Button, Input, InputShell, Textarea } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { embeddedBrowserAgent, isTauri } from '@/lib/tauri-bridge'
+import {
+  dockedBrowserEmulate,
+  dockedBrowserSetNetworkConditions,
+  embeddedBrowserAgent,
+  isTauri,
+} from '@/lib/tauri-bridge'
 import { saveDockJsonFile } from './dock-export'
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
 
 type RuleAction = 'allow' | 'block' | 'mock' | 'redirect'
 
-interface DockNetworkRule {
+export interface DockNetworkRule {
   id: string
   pattern: string
   action: string
@@ -32,7 +37,7 @@ interface DockNetworkRule {
   removeRequestHeaders?: string[]
 }
 
-interface DockNetworkStats {
+export interface DockNetworkStats {
   blockedTotal: number
   builtinBlocked: number
   customBlocked: number
@@ -52,7 +57,7 @@ export type DockAgentRequester = (
   params?: Record<string, unknown>,
 ) => Promise<Record<string, unknown>>
 
-interface DockNetworkDebugPanelProps {
+export interface DockNetworkDebugPanelProps {
   t: Translate
   /** 测试/宿主注入；默认走桌面端 embedded_browser_agent。 */
   agentRequest?: DockAgentRequester
@@ -166,7 +171,7 @@ function parseHeaderLines(text: string): { ok: true; value: Record<string, strin
 function errorText(res: Record<string, unknown>, fallback: string): string {
   const error = typeof res.error === 'string' ? res.error : ''
   const code = typeof res.code === 'string' ? res.code : ''
-  return toFriendlyOr(error || code, fallback)
+  return error || code || fallback
 }
 
 function actionLabelKey(action: RuleAction): string {
@@ -230,6 +235,125 @@ export function DockNetworkDebugPanel({
   const [requestHeadersText, setRequestHeadersText] = React.useState('')
   const [removeHeadersText, setRemoveHeadersText] = React.useState('')
   const [redirectTo, setRedirectTo] = React.useState('')
+  const [condOpen, setCondOpen] = React.useState(false)
+  const [condOffline, setCondOffline] = React.useState(false)
+  const [condLatency, setCondLatency] = React.useState('0')
+  const [condDownload, setCondDownload] = React.useState('0')
+  const [condUpload, setCondUpload] = React.useState('0')
+  const [condBusy, setCondBusy] = React.useState(false)
+  const [envOpen, setEnvOpen] = React.useState(false)
+  const [envWidth, setEnvWidth] = React.useState('')
+  const [envHeight, setEnvHeight] = React.useState('')
+  const [envColor, setEnvColor] = React.useState<'' | 'light' | 'dark' | 'auto'>('')
+  const [envReduce, setEnvReduce] = React.useState<'' | 'reduce' | 'auto'>('')
+  const [envTimezone, setEnvTimezone] = React.useState('')
+  const [envLocale, setEnvLocale] = React.useState('')
+  const [envBusy, setEnvBusy] = React.useState(false)
+
+  const resetEnvFields = () => {
+    setEnvWidth('')
+    setEnvHeight('')
+    setEnvColor('')
+    setEnvReduce('')
+    setEnvTimezone('')
+    setEnvLocale('')
+  }
+
+  const applyEmulation = async (reset: boolean) => {
+    if (envBusy) return
+    setEnvBusy(true)
+    try {
+      if (!isTauri()) throw new Error('仅桌面端支持页面环境模拟')
+      if (reset) {
+        await dockedBrowserEmulate({ operation: 'reset' })
+        resetEnvFields()
+        toast.success(t('aiEmulateResetDone'))
+        return
+      }
+      const params: Record<string, unknown> = {}
+      const hasW = envWidth.trim() !== ''
+      const hasH = envHeight.trim() !== ''
+      if (hasW || hasH) {
+        const w = Number(envWidth)
+        const h = Number(envHeight)
+        if (
+          !hasW ||
+          !hasH ||
+          !Number.isFinite(w) ||
+          !Number.isFinite(h) ||
+          w < 100 ||
+          w > 8000 ||
+          h < 100 ||
+          h > 8000 ||
+          !Number.isInteger(w) ||
+          !Number.isInteger(h)
+        ) {
+          toast.error(t('aiEmulateViewportInvalid'))
+          return
+        }
+        params.viewport = { width: w, height: h, deviceScaleFactor: 1, mobile: false }
+      }
+      if (envColor === 'auto') params.colorScheme = null
+      else if (envColor) params.colorScheme = envColor
+      if (envReduce === 'auto') params.reducedMotion = null
+      else if (envReduce === 'reduce') params.reducedMotion = 'reduce'
+      if (envTimezone.trim()) params.timezone = envTimezone.trim()
+      if (envLocale.trim()) params.locale = envLocale.trim()
+      if (Object.keys(params).length === 0) {
+        toast.error(t('aiEmulateEmpty'))
+        return
+      }
+      await dockedBrowserEmulate(params)
+      toast.success(t('aiEmulateApplied'))
+    } catch (err) {
+      toast.error(
+        t('aiEmulateFailed', {
+          error: err instanceof Error ? err.message : String(err),
+        }),
+      )
+    } finally {
+      setEnvBusy(false)
+    }
+  }
+
+  const applyNetworkConditions = async (reset: boolean) => {
+    if (condBusy) return
+    const toNonNegInt = (raw: string): number => {
+      const n = Number(raw.trim() || '0')
+      return Number.isFinite(n) && n > 0 ? Math.min(Math.floor(n), 1_000_000) : 0
+    }
+    setCondBusy(true)
+    try {
+      if (!isTauri()) throw new Error('仅桌面端支持弱网与离线模拟')
+      await dockedBrowserSetNetworkConditions(
+        reset
+          ? { reset: true }
+          : {
+              offline: condOffline,
+              latencyMs: toNonNegInt(condLatency),
+              downloadKbps: toNonNegInt(condDownload),
+              uploadKbps: toNonNegInt(condUpload),
+            },
+      )
+      if (reset) {
+        setCondOffline(false)
+        setCondLatency('0')
+        setCondDownload('0')
+        setCondUpload('0')
+        toast.success(t('aiNetworkConditionResetDone'))
+      } else {
+        toast.success(t('aiNetworkConditionApplied'))
+      }
+    } catch (err) {
+      toast.error(
+        t('aiNetworkConditionFailed', {
+          error: err instanceof Error ? err.message : String(err),
+        }),
+      )
+    } finally {
+      setCondBusy(false)
+    }
+  }
 
   const refresh = React.useCallback(
     async (manual = false) => {
@@ -238,7 +362,7 @@ export function DockNetworkDebugPanel({
         const res = await request('request_rules', { operation: 'list' })
         if (!mountedRef.current) return
         if (res.ok === false) {
-          setLoadError(errorText(res, t('netActionFailed')))
+          setLoadError(errorText(res, 'request_rules failed'))
           return
         }
         const list = Array.isArray(res.rules)
@@ -255,7 +379,7 @@ export function DockNetworkDebugPanel({
         }
       } catch (err) {
         if (mountedRef.current) {
-          setLoadError(toFriendlyOr(err, t('netLoadFailed')))
+          setLoadError(err instanceof Error ? err.message : String(err))
         }
       } finally {
         if (mountedRef.current) {
@@ -335,7 +459,7 @@ export function DockNetworkDebugPanel({
     try {
       const res = await request('request_rules', params)
       if (res.ok === false) {
-        toast.error(t('aiNetworkRuleSaveFailed', { error: errorText(res, t('netActionFailed')) }))
+        toast.error(t('aiNetworkRuleSaveFailed', { error: errorText(res, 'request_rules failed') }))
         return
       }
       toast.success(t('aiNetworkRuleSaved'))
@@ -344,7 +468,7 @@ export function DockNetworkDebugPanel({
     } catch (err) {
       toast.error(
         t('aiNetworkRuleSaveFailed', {
-          error: toFriendlyOr(err, t('netRequestFailed')),
+          error: err instanceof Error ? err.message : String(err),
         }),
       )
     } finally {
@@ -358,7 +482,7 @@ export function DockNetworkDebugPanel({
     try {
       const res = await request('request_rules', { operation: 'remove', id: rule.id })
       if (res.ok === false) {
-        toast.error(t('aiNetworkRuleDeleteFailed', { error: errorText(res, t('netActionFailed')) }))
+        toast.error(t('aiNetworkRuleDeleteFailed', { error: errorText(res, 'request_rules failed') }))
       } else {
         toast.success(t('aiNetworkRuleDeleted'))
       }
@@ -366,7 +490,7 @@ export function DockNetworkDebugPanel({
     } catch (err) {
       toast.error(
         t('aiNetworkRuleDeleteFailed', {
-          error: toFriendlyOr(err, t('netRequestFailed')),
+          error: err instanceof Error ? err.message : String(err),
         }),
       )
     } finally {
@@ -385,16 +509,16 @@ export function DockNetworkDebugPanel({
         redactQuery: true,
       })
       if (res.ok === false) {
-        toast.error(t('aiNetworkExportFailed', { error: errorText(res, t('netExportFailed')) }))
+        toast.error(t('aiNetworkExportFailed', { error: errorText(res, 'network_har failed') }))
         return
       }
       const har = res.har
       if (!isRecord(har)) {
-        toast.error(t('aiNetworkExportFailed', { error: t('netExportMissing') }))
+        toast.error(t('aiNetworkExportFailed', { error: 'HAR payload missing' }))
         return
       }
       const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19)
-      const saver = saveExport ?? ((name: string, data: string) => saveDockJsonFile(name, data, t('netExportFailed')))
+      const saver = saveExport ?? saveDockJsonFile
       const err = await saver(`ihui-network-${stamp}.har`, JSON.stringify(har, null, 2))
       if (err === 'canceled') return
       if (err) {
@@ -407,7 +531,7 @@ export function DockNetworkDebugPanel({
     } catch (err) {
       toast.error(
         t('aiNetworkExportFailed', {
-          error: toFriendlyOr(err, t('netRequestFailed')),
+          error: err instanceof Error ? err.message : String(err),
         }),
       )
     } finally {
@@ -496,6 +620,218 @@ export function DockNetworkDebugPanel({
           requests: summary.pending > 0 ? `${summary.total} (+${summary.pending})` : summary.total,
         })}
       </div>
+
+      <div className="mt-1.5">
+        <Button
+          type="button"
+          size="2xs"
+          variant={condOpen ? 'secondary' : 'tertiary'}
+          aria-expanded={condOpen}
+          data-testid="dock-network-conditions-toggle"
+          onClick={() => setCondOpen((v) => !v)}
+        >
+          {t('aiNetworkConditionTitle')}
+        </Button>
+      </div>
+      {condOpen ? (
+        <div
+          className="mt-1.5 space-y-2 rounded-lg bg-background/60 p-2"
+          data-testid="dock-network-conditions"
+        >
+          <div className="flex flex-wrap items-center gap-1" role="group" aria-label={t('aiNetworkConditionTitle')}>
+            <Button
+              type="button"
+              size="2xs"
+              variant={condOffline ? 'secondary' : 'ghost'}
+              aria-pressed={condOffline}
+              data-testid="dock-network-conditions-offline"
+              onClick={() => setCondOffline((v) => !v)}
+            >
+              {t('aiNetworkConditionOffline')}
+            </Button>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            <InputShell className="flex h-8 items-center rounded-md bg-background px-0">
+              <Input
+                value={condLatency}
+                onChange={(e) => setCondLatency(e.target.value)}
+                placeholder={t('aiNetworkConditionLatency')}
+                aria-label={t('aiNetworkConditionLatency')}
+                inputMode="numeric"
+                data-testid="dock-network-conditions-latency"
+                className="h-full min-w-0 flex-1 px-2.5 text-label"
+              />
+            </InputShell>
+            <InputShell className="flex h-8 items-center rounded-md bg-background px-0">
+              <Input
+                value={condDownload}
+                onChange={(e) => setCondDownload(e.target.value)}
+                placeholder={t('aiNetworkConditionDownload')}
+                aria-label={t('aiNetworkConditionDownload')}
+                inputMode="numeric"
+                data-testid="dock-network-conditions-download"
+                className="h-full min-w-0 flex-1 px-2.5 text-label"
+              />
+            </InputShell>
+            <InputShell className="flex h-8 items-center rounded-md bg-background px-0">
+              <Input
+                value={condUpload}
+                onChange={(e) => setCondUpload(e.target.value)}
+                placeholder={t('aiNetworkConditionUpload')}
+                aria-label={t('aiNetworkConditionUpload')}
+                inputMode="numeric"
+                data-testid="dock-network-conditions-upload"
+                className="h-full min-w-0 flex-1 px-2.5 text-label"
+              />
+            </InputShell>
+          </div>
+          <div className="flex items-center justify-end gap-1">
+            <Button
+              type="button"
+              size="2xs"
+              variant="ghost"
+              disabled={condBusy}
+              data-testid="dock-network-conditions-reset"
+              onClick={() => void applyNetworkConditions(true)}
+            >
+              {t('aiNetworkConditionReset')}
+            </Button>
+            <Button
+              type="button"
+              size="2xs"
+              variant="secondary"
+              disabled={condBusy}
+              data-testid="dock-network-conditions-apply"
+              onClick={() => void applyNetworkConditions(false)}
+            >
+              {t('aiNetworkConditionApply')}
+            </Button>
+          </div>
+          <div className="text-[10px] text-muted-foreground">{t('aiNetworkConditionHint')}</div>
+        </div>
+      ) : null}
+
+      <div className="mt-1.5">
+        <Button
+          type="button"
+          size="2xs"
+          variant={envOpen ? 'secondary' : 'tertiary'}
+          aria-expanded={envOpen}
+          data-testid="dock-emulate-toggle"
+          onClick={() => setEnvOpen((v) => !v)}
+        >
+          {t('aiEmulateTitle')}
+        </Button>
+      </div>
+      {envOpen ? (
+        <div
+          className="mt-1.5 space-y-2 rounded-lg bg-background/60 p-2"
+          data-testid="dock-emulate-panel"
+        >
+          <div className="grid grid-cols-2 gap-2">
+            <InputShell className="flex h-8 items-center rounded-md bg-background px-0">
+              <Input
+                value={envWidth}
+                onChange={(e) => setEnvWidth(e.target.value)}
+                placeholder={t('aiEmulateWidth')}
+                aria-label={t('aiEmulateWidth')}
+                inputMode="numeric"
+                data-testid="dock-emulate-width"
+                className="h-full min-w-0 flex-1 px-2.5 text-label"
+              />
+            </InputShell>
+            <InputShell className="flex h-8 items-center rounded-md bg-background px-0">
+              <Input
+                value={envHeight}
+                onChange={(e) => setEnvHeight(e.target.value)}
+                placeholder={t('aiEmulateHeight')}
+                aria-label={t('aiEmulateHeight')}
+                inputMode="numeric"
+                data-testid="dock-emulate-height"
+                className="h-full min-w-0 flex-1 px-2.5 text-label"
+              />
+            </InputShell>
+          </div>
+          <div className="flex flex-wrap items-center gap-1" role="group" aria-label={t('aiEmulateColorScheme')}>
+            {(['auto', 'light', 'dark'] as const).map((item) => (
+              <Button
+                key={item}
+                type="button"
+                size="2xs"
+                variant={envColor === item ? 'secondary' : 'ghost'}
+                aria-pressed={envColor === item}
+                data-testid={`dock-emulate-color-${item}`}
+                onClick={() => setEnvColor(envColor === item ? '' : item)}
+              >
+                {t(
+                  item === 'auto'
+                    ? 'aiEmulateColorAuto'
+                    : item === 'light'
+                      ? 'aiEmulateColorLight'
+                      : 'aiEmulateColorDark',
+                )}
+              </Button>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-1" role="group" aria-label={t('aiEmulateReduceMotion')}>
+            <Button
+              type="button"
+              size="2xs"
+              variant={envReduce === 'reduce' ? 'secondary' : 'ghost'}
+              aria-pressed={envReduce === 'reduce'}
+              data-testid="dock-emulate-reduce"
+              onClick={() => setEnvReduce(envReduce === 'reduce' ? '' : 'reduce')}
+            >
+              {t('aiEmulateReduceMotion')}
+            </Button>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <InputShell className="flex h-8 items-center rounded-md bg-background px-0">
+              <Input
+                value={envTimezone}
+                onChange={(e) => setEnvTimezone(e.target.value)}
+                placeholder={t('aiEmulateTimezone')}
+                aria-label={t('aiEmulateTimezone')}
+                data-testid="dock-emulate-timezone"
+                className="h-full min-w-0 flex-1 px-2.5 text-label"
+              />
+            </InputShell>
+            <InputShell className="flex h-8 items-center rounded-md bg-background px-0">
+              <Input
+                value={envLocale}
+                onChange={(e) => setEnvLocale(e.target.value)}
+                placeholder={t('aiEmulateLocale')}
+                aria-label={t('aiEmulateLocale')}
+                data-testid="dock-emulate-locale"
+                className="h-full min-w-0 flex-1 px-2.5 text-label"
+              />
+            </InputShell>
+          </div>
+          <div className="flex items-center justify-end gap-1">
+            <Button
+              type="button"
+              size="2xs"
+              variant="ghost"
+              disabled={envBusy}
+              data-testid="dock-emulate-reset"
+              onClick={() => void applyEmulation(true)}
+            >
+              {t('aiEmulateReset')}
+            </Button>
+            <Button
+              type="button"
+              size="2xs"
+              variant="secondary"
+              disabled={envBusy}
+              data-testid="dock-emulate-apply"
+              onClick={() => void applyEmulation(false)}
+            >
+              {t('aiEmulateApply')}
+            </Button>
+          </div>
+          <div className="text-[10px] text-muted-foreground">{t('aiEmulateHint')}</div>
+        </div>
+      ) : null}
 
       {showForm ? (
         <div
@@ -691,3 +1027,4 @@ export function DockNetworkDebugPanel({
     </section>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

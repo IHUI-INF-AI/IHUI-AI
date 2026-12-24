@@ -88,19 +88,17 @@ const personalGroup = NAV_GROUPS.find((g) => g.label === 'personalGroup')!
  *  其中 /memory 与 /knowledge-base 各以"父项+子菜单首子项"出现 2 次 —— 收敛后照原样带走。
  *  〔2026-10-30 增记〕+1 条 `/account-pool`(号池后台,`nav-data.ts` 里带 `advancedOnly:'experimental'`,
  *  页面 `app/(main)/account-pool/page.tsx` 在位)。这是收敛**之后**新增的入口,不是收敛丢了/造了项,
- *  故按"新入口登记"加进快照:守恒维仍逐字比对(不丢项不造新),③ 的重复 href 反向锁照旧拦。
- *  〔2026-12-23 页面治理〕旧 `/agent-canvas` 兼容跳转页退场导航项(画布只在 AI 面板内),
- *  同步从本快照摘除。 */
+ *  故按"新入口登记"加进快照:守恒维仍逐字比对(不丢项不造新),③ 的重复 href 反向锁照旧拦。 */
 const AI_PRE_CONVERGENCE_SNAPSHOT = [
   '/a2a',
   '/account-pool',
+  '/agent-canvas',
   '/agent-plan/progress',
   '/agent-workbench',
   '/agents',
   '/agents/categories',
   '/agents/featured',
   '/agents/stats',
-  '/ai-career',
   '/ai-generation/video-tasks',
   '/available-channels',
   '/chat/history',
@@ -136,11 +134,9 @@ const AI_PRE_CONVERGENCE_SNAPSHOT = [
   '/orchestration',
   '/personas',
   '/plan',
-  '/rea-capabilities',
   '/registry',
   '/repo-wiki',
   '/sag2',
-  '/schedule',
   '/skills/market/purchases',
   '/spec',
   '/subagents',
@@ -255,10 +251,8 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
     // 〔2026-11-16〕财务部 `/finance-ai` 移出到独立 financeGroup —— 它本不在本快照
     // (2026-11-16 收敛时误挂进 AI 清单且未计入快照),移出后 AI_HUB_ITEMS 顶层仍 15 项。
     // 〔2026-12-17〕零入口孤儿页补登记:AI 域 +11,顶层 15→26;个人域 +5,顶层 6→11。
-    // 〔2026-12-23〕/models/openclaw 接入 AI 域(此前全站零入口)+1 顶层 → 27;
-    // 〔2026-12-23 页面治理〕摘除旧 `/agent-canvas` 兼容跳转项(画布入口在 AI 面板内)→ 26;
-    // 〔2026-12-23 页面治理〕/schedule 由教育域归位 AI 域 → 27。
-    expect(AI_HUB_ITEMS).toHaveLength(29)
+    // 〔2026-12-23〕/models/openclaw 接入 AI 域(此前全站零入口)+1 顶层 → 27。
+    expect(AI_HUB_ITEMS).toHaveLength(27)
     // 〔2026-12-17〕同步 12-14 归位:设置入口移入个人域,顶层 5→6;本次补登记 +5 → 11。
     expect(PERSONAL_HUB_ITEMS).toHaveLength(11)
   })
@@ -338,13 +332,10 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
     // 档位项已被藏),〔2026-12-07〕原 14 随 /models/overview 下线 -1
     // 〔2026-12-17〕零入口补登记 11 项均未标档 → 13+11=24;〔页面治理〕/context-compaction 并入
     // 上下文压缩页(-1 档位项)、/knowledge-planet 补进知识库子菜单(+1 未标档项) → 55/25；〔2026-12-22〕知识星球三端真删(-1)→ 54/24。
-    // 〔2026-12-23〕/models/openclaw 接入 AI 域(未标档,四档全藏时仍可见)→ 26。
-    // 〔2026-12-23 页面治理〕/schedule 由教育域归位 AI 域(未标档)→ 27。
-    expect(flattenNavItems(allHidden)).toHaveLength(28)
-    // 正向对照:不藏时普通用户 52 项全在(管理员 53,多 /personas) —— 否则上面的 not.toContain 会因为"项压根不在"而空过
-    // 〔2026-12-23 页面治理〕摘除旧 /agent-canvas(experimental 档)→ 53→52。
-    // 〔2026-12-23 页面治理〕/schedule 由教育域归位 AI 域 → 54→55。
-    expect(flattenNavItems(sidebarStyleFilter(AI_HUB_ITEMS, false, [], []))).toHaveLength(55)
+    // 〔2026-12-23〕/models/openclaw 接入 AI 域(未标档,四档全藏时仍可见)→ 25。
+    expect(flattenNavItems(allHidden)).toHaveLength(25)
+    // 正向对照:不藏时普通用户 53 项全在(管理员 54,多 /personas) —— 否则上面的 not.toContain 会因为"项压根不在"而空过
+    expect(flattenNavItems(sidebarStyleFilter(AI_HUB_ITEMS, false, [], []))).toHaveLength(53)
     // role 层:管理员比普通用户只多出 /personas(内部角色契约页仅管理员可见)
     const adminAiHrefs = collectHrefs(sidebarStyleFilter(AI_HUB_ITEMS, true, ['*:*:*'], []))
     const normalAiHrefs = collectHrefs(sidebarStyleFilter(AI_HUB_ITEMS, false, [], []))
@@ -361,4 +352,3 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-

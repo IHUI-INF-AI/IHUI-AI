@@ -1505,7 +1505,7 @@ export async function saveDockedBrowserSession(
     return {
       ok: false,
       operation: 'export',
-      error: toFriendlyOr(e, '导出失败'),
+      error: e instanceof Error ? e.message : String(e),
     }
   }
 }
@@ -1525,7 +1525,7 @@ export async function importDockedBrowserSession(
     return {
       ok: false,
       operation: 'import',
-      error: toFriendlyOr(e, '导入失败'),
+      error: e instanceof Error ? e.message : String(e),
     }
   }
 }
@@ -1994,8 +1994,6 @@ export interface DockedBrowserContainer {
   cpuCores?: number | null
   /** 容器级设备内存 GB（navigator.deviceMemory） */
   deviceMemory?: number | null
-  /** 容器级存储配额 MB（navigator.storage.estimate().quota） */
-  storageQuotaMb?: number | null
   /** 容器级 WebGL 厂商（UNMASKED_VENDOR_WEBGL） */
   webglVendor?: string | null
   /** 容器级 WebGL 渲染器（UNMASKED_RENDERER_WEBGL） */
@@ -2014,10 +2012,6 @@ export interface DockedBrowserContainer {
   textMetricsNoise?: boolean | null
   /** 是否启用容器级 AudioContext 指纹噪声保护 */
   audioNoise?: boolean | null
-  /** 容器级音频采样率（44100 / 48000 Hz） */
-  audioSampleRate?: number | null
-  /** 容器级媒体编解码支持档位（standard/extended/minimal） */
-  mediaCodecProfile?: string | null
   /** 是否启用容器级 WebGL readPixels 噪声保护 */
   webglNoise?: boolean | null
   /** 是否启用容器级 Client Rects 测量噪声保护 */
@@ -2048,7 +2042,7 @@ export interface DockedBrowserContainer {
   batteryLevel?: number | null
   /** 容器级电池充电状态 */
   batteryCharging?: boolean | null
-  /** 是否屏蔽运动/环境传感器、方向事件与 USB/蓝牙/HID/串口/游戏手柄/MIDI 硬件外设接口 */
+  /** 是否屏蔽运动/环境传感器与方向事件 */
   disableSensors?: boolean | null
   /** 容器级网络类型（navigator.connection.effectiveType：slow-2g/2g/3g/4g） */
   connectionType?: string | null
@@ -2066,24 +2060,6 @@ export interface DockedBrowserContainer {
   webgpuProfile?: string | null
   /** 容器级键盘布局档位（us/uk/de/fr） */
   keyboardLayout?: string | null
-  /** 容器级颜色方案媒体查询（light/dark） */
-  colorScheme?: string | null
-  /** 容器级减少动态效果媒体查询（reduce/no-preference） */
-  reducedMotion?: string | null
-  /** 容器级对比度媒体查询（more/less/no-preference） */
-  contrast?: string | null
-  /** 容器级减少透明度媒体查询（reduce/no-preference） */
-  reducedTransparency?: string | null
-  /** 容器级强制颜色模式媒体查询（active/none） */
-  forcedColors?: string | null
-  /** 容器级反色显示媒体查询（inverted/none） */
-  invertedColors?: string | null
-  /** 容器级色域媒体查询（srgb/p3/rec2020） */
-  colorGamut?: string | null
-  /** 容器级动态范围媒体查询（standard/high） */
-  dynamicRange?: string | null
-  /** 容器级减少数据流量媒体查询（reduce/no-preference） */
-  prefersReducedData?: string | null
   /** 容器级通知权限状态（granted/denied/default） */
   notificationPermission?: string | null
   /** 容器级摄像头权限状态（granted/denied/default） */
@@ -2102,7 +2078,6 @@ export interface DockContainerEnvironment {
   locale?: string
   cpuCores?: string
   deviceMemory?: string
-  storageQuotaMb?: string
   webglVendor?: string
   webglRenderer?: string
   screenWidth?: string
@@ -2112,8 +2087,6 @@ export interface DockContainerEnvironment {
   canvasNoise?: boolean
   textMetricsNoise?: boolean
   audioNoise?: boolean
-  audioSampleRate?: string
-  mediaCodecProfile?: string
   webglNoise?: boolean
   clientRectsNoise?: boolean
   platform?: string
@@ -2138,15 +2111,6 @@ export interface DockContainerEnvironment {
   speechVoices?: string
   webgpuProfile?: string
   keyboardLayout?: string
-  colorScheme?: string
-  reducedMotion?: string
-  contrast?: string
-  reducedTransparency?: string
-  forcedColors?: string
-  invertedColors?: string
-  colorGamut?: string
-  dynamicRange?: string
-  prefersReducedData?: string
   notificationPermission?: string
   cameraPermission?: string
   microphonePermission?: string
@@ -2232,7 +2196,6 @@ export function dockedBrowserContainerUpdate(
     if (env.locale !== undefined) args.locale = env.locale
     if (env.cpuCores !== undefined) args.cpuCores = env.cpuCores
     if (env.deviceMemory !== undefined) args.deviceMemory = env.deviceMemory
-    if (env.storageQuotaMb !== undefined) args.storageQuotaMb = env.storageQuotaMb
     if (env.webglVendor !== undefined) args.webglVendor = env.webglVendor
     if (env.webglRenderer !== undefined) args.webglRenderer = env.webglRenderer
     if (env.screenWidth !== undefined) args.screenWidth = env.screenWidth
@@ -2242,8 +2205,6 @@ export function dockedBrowserContainerUpdate(
     if (env.canvasNoise !== undefined) args.canvasNoise = env.canvasNoise
     if (env.textMetricsNoise !== undefined) args.textMetricsNoise = env.textMetricsNoise
     if (env.audioNoise !== undefined) args.audioNoise = env.audioNoise
-    if (env.audioSampleRate !== undefined) args.audioSampleRate = env.audioSampleRate
-  if (env.mediaCodecProfile !== undefined) args.mediaCodecProfile = env.mediaCodecProfile
     if (env.webglNoise !== undefined) args.webglNoise = env.webglNoise
     if (env.clientRectsNoise !== undefined) args.clientRectsNoise = env.clientRectsNoise
     if (env.platform !== undefined) args.platform = env.platform
@@ -2268,15 +2229,6 @@ export function dockedBrowserContainerUpdate(
     if (env.speechVoices !== undefined) args.speechVoices = env.speechVoices
     if (env.webgpuProfile !== undefined) args.webgpuProfile = env.webgpuProfile
     if (env.keyboardLayout !== undefined) args.keyboardLayout = env.keyboardLayout
-    if (env.colorScheme !== undefined) args.colorScheme = env.colorScheme
-    if (env.reducedMotion !== undefined) args.reducedMotion = env.reducedMotion
-    if (env.contrast !== undefined) args.contrast = env.contrast
-    if (env.reducedTransparency !== undefined) args.reducedTransparency = env.reducedTransparency
-    if (env.forcedColors !== undefined) args.forcedColors = env.forcedColors
-    if (env.invertedColors !== undefined) args.invertedColors = env.invertedColors
-    if (env.colorGamut !== undefined) args.colorGamut = env.colorGamut
-    if (env.dynamicRange !== undefined) args.dynamicRange = env.dynamicRange
-    if (env.prefersReducedData !== undefined) args.prefersReducedData = env.prefersReducedData
     if (env.notificationPermission !== undefined) {
       args.notificationPermission = env.notificationPermission
     }

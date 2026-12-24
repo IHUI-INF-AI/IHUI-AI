@@ -14,39 +14,18 @@
  * 全程只在已登录的官方页面内执行,不新开浏览器窗口,不读取/外传任何票据明文。
  */
 import { MEDICAL_REFRESH_PATH } from './official-session-keepalive-scripts.js'
-import { open, readFile, stat, unlink } from 'node:fs/promises'
+import { open, stat, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import { CdpSession, listAllCdpTargets, type CdpTarget } from './cdp-client.js'
 import { buildMedicalRefreshBody, unwrapMedicalRefreshResponse } from './medical-gateway-crypto.js'
-import {
-  MEDICAL_COOKIE_DOMAIN_RE,
-  MEDICAL_FETCH_UA,
-  MEDICAL_GATEWAY_ORIGIN,
-  MEDICAL_GATEWAY_SUCCESS_CODES,
-  buildMedicalServerCookieAuth,
-  decodeMedicalCookieToken,
-  shouldRetryMedicalGatewayEnvelope,
-} from './medical-gateway-session.js'
 import { prepareHrssPageInfo, probeHrssInPage } from './official-page-guard.js'
-import {
-  HRSS_KEEPALIVE_SUCCESS_MESSAGE,
-  applyHrssSetCookies,
-  probeHrssServerSession,
-  renewHrssSessionViaSso,
-} from './hrss-server-client.js'
-export { isHrssProbeSuccess } from './hrss-server-client.js'
 import { isOfficialChannelUrl, type OfficialChannel } from './official-domains.js'
 import { classifyOfficialLogin } from './profile-hints.js'
 import { enterMedicalPersonalHallIfNeeded, isLoggedInOfficialPage } from './portal-reader.js'
 import {
   OFFICIAL_SESSION_ENTRY_URLS,
-  bestMedicalTokenCookie,
-  ensureOfficialChannelTarget,
-  hashOfficialToken,
-  listOfficialSessionPayloads,
   loadLatestOfficialSessionPayload,
-  medicalTokenKindOf,
   restoreLatestOfficialSession,
   saveOfficialSessionFromTarget,
   saveOfficialSessionPayload,
@@ -57,7 +36,6 @@ const KEEPALIVE_LOCK_TTL_MS = 3 * 60_000
 
 type OfficialKeepaliveAction =
   | 'refreshed'
-  | 'page-refreshed'
   | 'restored'
   | 'probed'
   | 'saved'
@@ -84,20 +62,6 @@ interface OfficialKeepaliveRunResult {
 }
 
 let lastRun: OfficialKeepaliveRunResult | null = null
-let medicalServerRefreshCooldownUntilMs = 0
-/** 刷新成功但号池写盘暂时失败时暂存的新票据，下一轮优先续写并继续用新票据刷新 */
-let pendingMedicalPayload: OfficialSessionPayload | null = null
-const MEDICAL_REFRESH_PROTOCOL_COOLDOWN_MS = 10 * 60_000
-const MEDICAL_REFRESH_PROTOCOL_ERROR_CODES = new Set(['decrypt-error', 'bad-response', 'no-token'])
-
-function medicalRefreshCooldownFailure(): MedicalServerRefreshResult | null {
-  if (Date.now() >= medicalServerRefreshCooldownUntilMs) return null
-  return {
-    ok: false,
-    code: 'protocol-cooldown',
-    message: '刷新接口响应格式异常，当前改由官方页面自愈续期',
-  }
-}
 
 export function officialSessionKeepaliveSnapshot(): OfficialKeepaliveRunResult | null {
   return lastRun
@@ -117,35 +81,22 @@ function textOf(value: unknown): string {
   return ''
 }
 
-export interface MedicalRefreshTokens {
+/** 递归提取医保刷新响应里的新票据(只认字段名,不依赖固定包裹层级) */
+export function extractMedicalRefreshTokens(body: unknown): {
   accessToken: string
   refreshToken: string
-  accessTokenCookieName?: string
-  refreshTokenCookieName?: string
-}
-
-/** 递归提取医保刷新响应里的新票据，兼容字段名改版如 newAccessToken / authRefreshToken */
-export function extractMedicalRefreshTokens(body: unknown): MedicalRefreshTokens {
+} {
   let accessToken = ''
   let refreshToken = ''
-  let accessScore = 0
-  let refreshScore = 0
   const visit = (value: unknown, depth: number): void => {
     if (depth > 4) return
     const record = asRecord(value)
     if (!record) return
     for (const [key, raw] of Object.entries(record)) {
-      const kind = medicalTokenKindOf(key)
+      const normalized = key.toLowerCase().replace(/[^a-z]/g, '')
       if (typeof raw === 'string' && raw.trim().length > 0 && raw.length <= 4096) {
-        const trimmed = raw.trim()
-        if (kind?.kind === 'access' && kind.score > accessScore) {
-          accessToken = trimmed
-          accessScore = kind.score
-        }
-        if (kind?.kind === 'refresh' && kind.score > refreshScore) {
-          refreshToken = trimmed
-          refreshScore = kind.score
-        }
+        if (!accessToken && normalized === 'accesstoken') accessToken = raw.trim()
+        if (!refreshToken && normalized === 'refreshtoken') refreshToken = raw.trim()
       } else if (raw && typeof raw === 'object') {
         visit(raw, depth + 1)
       }
@@ -155,89 +106,38 @@ export function extractMedicalRefreshTokens(body: unknown): MedicalRefreshTokens
   return { accessToken, refreshToken }
 }
 
-/** 官方改为通过 Set-Cookie 下发新票据时，从响应头里兜底提取(兼容 Cookie 名改版) */
-export function extractMedicalRefreshTokensFromSetCookie(
-  setCookies: string[],
-): MedicalRefreshTokens {
-  let accessToken = ''
-  let refreshToken = ''
-  let accessName = ''
-  let refreshName = ''
-  let accessScore = 0
-  let refreshScore = 0
-  for (const raw of setCookies) {
-    const firstPart = raw.split(';', 1)[0] ?? ''
-    const eq = firstPart.indexOf('=')
-    if (eq <= 0) continue
-    const originalName = firstPart.slice(0, eq).trim()
-    const kind = medicalTokenKindOf(originalName)
-    if (!kind) continue
-    const rawValue = firstPart.slice(eq + 1).trim()
-    if (!rawValue) continue
-    const value = decodeMedicalCookieToken(rawValue)
-    if (kind.kind === 'access' && kind.score > accessScore) {
-      accessToken = value
-      accessName = originalName
-      accessScore = kind.score
-    }
-    if (kind.kind === 'refresh' && kind.score > refreshScore) {
-      refreshToken = value
-      refreshName = originalName
-      refreshScore = kind.score
-    }
-  }
-  return {
-    accessToken,
-    refreshToken,
-    ...(accessName ? { accessTokenCookieName: accessName } : {}),
-    ...(refreshName ? { refreshTokenCookieName: refreshName } : {}),
-  }
-}
-
-const MEDICAL_ERROR_MESSAGE_RE =
-  /失败|过期|异常|错误|无效|未登录|重新登录|下线|失效|非法|拒绝|其他设备|异地|expired|invalid|unauthorized|fail/i
-
-function hasMedicalErrorFields(record: Record<string, unknown>): boolean {
-  if (String(record.type ?? '').toLowerCase() === 'error') return true
-  if (record.success === false) return true
-  const message = `${textOf(record.message)} ${textOf(record.msg)} ${textOf(record.error)}`.trim()
-  return Boolean(message && MEDICAL_ERROR_MESSAGE_RE.test(message))
-}
-
-/** 判断响应里是否存在明确的失败信号，避免在成功码改版时把真正的错误当成功 */
-export function hasMedicalRefreshErrorSignal(body: unknown): boolean {
-  const record = asRecord(body)
-  if (!record) return false
-  if (hasMedicalErrorFields(record)) return true
-  const data = asRecord(record.data)
-  return data ? hasMedicalErrorFields(data) : false
-}
-
-/** 成功码改版但已下发新票据、且无任何明确失败信号时，应继续按成功处理 */
-export function shouldAcceptMedicalRefreshPayload(
-  success: boolean,
-  errorSignal: boolean,
-  hasTokens: boolean,
-): boolean {
-  if (success) return true
-  return !errorSignal && hasTokens
-}
+const MEDICAL_SUCCESS_CODES = new Set(['0', '200', '0000', '000000'])
 
 /** 判断医保刷新响应是否成功(官方失败时 type=error,code 如 163396) */
 export function isMedicalRefreshSuccess(body: unknown): boolean {
   const record = asRecord(body)
   if (!record) return false
-  if (hasMedicalErrorFields(record)) return false
-  const data = asRecord(record.data)
-  if (data && hasMedicalErrorFields(data)) return false
+  if (String(record.type ?? '').toLowerCase() === 'error') return false
   if (record.success === true) return true
   const code = textOf(record.code).trim()
-  if (MEDICAL_GATEWAY_SUCCESS_CODES.has(code)) return true
+  if (MEDICAL_SUCCESS_CODES.has(code)) return true
+  const data = asRecord(record.data)
   if (!data) return false
+  if (String(data.type ?? '').toLowerCase() === 'error') return false
   if (data.success === true) return true
-  return MEDICAL_GATEWAY_SUCCESS_CODES.has(textOf(data.code).trim())
+  return MEDICAL_SUCCESS_CODES.has(textOf(data.code).trim())
 }
 
+/** 判断人社探活响应是否成功(getH5Url.do 认证通过时 resultData.code=1,过期时为 0) */
+export function isHrssProbeSuccess(body: unknown): boolean {
+  const record = asRecord(body)
+  if (!record) return false
+  if (String(record.serviceSuccess).toLowerCase() === 'false') return false
+  const result = asRecord(record.resultData)
+  if (result) {
+    const inner = textOf(result.code).trim()
+    // 人社 getH5Url.do 认证通过时 resultData.code=1,过期时为 0(不能把 0 当成功)
+    if (inner) return inner === '1'
+  }
+  if (record.success === true) return true
+  const code = textOf(record.code).trim()
+  return code === '1' || MEDICAL_SUCCESS_CODES.has(code)
+}
 
 interface PageInfo {
   url: string
@@ -253,323 +153,150 @@ async function readPageInfo(session: CdpSession, timeoutMs = 8000): Promise<Page
   return { url: info?.url ?? '', title: info?.title ?? '', text: info?.text ?? '' }
 }
 
-const MEDICAL_DISCOVERY_INTERVAL_MS = 10 * 60_000
-let preferredMedicalRefreshPath = MEDICAL_REFRESH_PATH
-let discoveredMedicalRefreshPaths: string[] = []
-let lastMedicalRefreshDiscoveryAtMs = 0
-
-/** 从官方前端脚本里提取可能的刷新接口路径，用于接口路径改版后的自动发现 */
-export function extractMedicalRefreshPathsFromText(text: string): string[] {
-  if (!text) return []
-  const scores = new Map<string, number>()
-  const add = (pathname: string, score: number): void => {
-    scores.set(pathname, Math.max(scores.get(pathname) ?? 0, score))
-  }
-  const basePrefixes = new Set<string>()
-  for (const item of text.matchAll(/P_USC_PATH\s*:\s*["']([^"']+)["']/gi)) {
-    if (item[1]?.startsWith('/')) basePrefixes.add(item[1].replace(/\/+$/, ''))
-  }
-  for (const item of text.matchAll(/["'`](\/hsa-pss-pw\/[A-Za-z0-9/_\-.]+)["'`]/gi)) {
-    const prefix = item[1]?.replace(/\/+$/, '')
-    if (prefix && prefix.length > '/hsa-pss-pw'.length) basePrefixes.add(prefix)
-  }
-  const pattern = /["'`](\/[A-Za-z0-9/_\-.?=&%:]{2,240}refresh[A-Za-z0-9/_\-.?=&%:]{0,120})["'`]/gi
-  let match: RegExpExecArray | null
-  while ((match = pattern.exec(text))) {
-    const refreshPath = match[1] ?? ''
-    const pathname = (refreshPath.split(/[?#]/)[0] ?? '').replace(/\/{2,}/g, '/')
-    if (!pathname.startsWith('/') || !/refresh/i.test(pathname)) continue
-    if (/\.(?:js|css|map|png|jpe?g|gif|svg|ico|woff2?)$/i.test(pathname)) continue
-    let score = 1
-    if (/\/login\//i.test(pathname)) score += 4
-    if (/^\/hsa-pss-pw\/.*\/login\/refresh$/i.test(pathname)) score += 8
-    if (/^\/hsa-pss-pw\//i.test(pathname)) score += 3
-    if (/\/refresh$/i.test(pathname)) score += 2
-    add(pathname, score)
-    if (!/^\/hsa-pss-pw\/web\/pw\/forward\//i.test(pathname)) {
-      for (const prefix of basePrefixes) {
-        add(`${prefix}${pathname}`, score + 6)
-      }
-    }
-  }
-  return [...scores.entries()]
-    .sort((a, b) => b[1] - a[1] || a[0].length - b[0].length)
-    .slice(0, 8)
-    .map(([pathname]) => pathname)
-}
-
-async function discoverMedicalRefreshPathsFromPage(): Promise<string[]> {
-  const now = Date.now()
-  if (now - lastMedicalRefreshDiscoveryAtMs < MEDICAL_DISCOVERY_INTERVAL_MS) {
-    return discoveredMedicalRefreshPaths
-  }
-  lastMedicalRefreshDiscoveryAtMs = now
-  try {
-    const pageUrls = [
-      `${MEDICAL_GATEWAY_ORIGIN}/hallEnter/`,
-      `${MEDICAL_GATEWAY_ORIGIN}/hallPersonal/`,
-    ]
-    const pages = await Promise.all(
-      pageUrls.map((pageUrl) =>
-        fetch(pageUrl, {
-          headers: { 'User-Agent': MEDICAL_FETCH_UA, Accept: 'text/html,application/xhtml+xml' },
-          signal: AbortSignal.timeout(8000),
-        })
-          .then((response) => (response.ok ? response.text() : ''))
-          .then((html) => ({ pageUrl, html }))
-          .catch(() => ({ pageUrl, html: '' })),
-      ),
-    )
-    const scriptUrls: URL[] = []
-    for (const { pageUrl, html } of pages) {
-      if (!html) continue
-      for (const match of html.matchAll(
-        /<script[^>]+src\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/gi,
-      )) {
-        const src = match[1] || match[2] || match[3] || ''
-        try {
-          const resolved = new URL(src, pageUrl)
-          if (resolved.protocol !== 'https:') continue
-          if (!/(?:^|\.)ybj\.jl\.gov\.cn$/i.test(resolved.hostname)) continue
-          if (!/\.js$/i.test(resolved.pathname)) continue
-          if (scriptUrls.some((item) => item.href === resolved.href)) continue
-          scriptUrls.push(resolved)
-        } catch {
-          // 忽略无法解析的脚本地址
-        }
-        if (scriptUrls.length >= 24) break
-      }
-      if (scriptUrls.length >= 24) break
-    }
-    if (scriptUrls.length === 0) return discoveredMedicalRefreshPaths
-    const texts = await Promise.all(
-      scriptUrls.map((url) =>
-        fetch(url, {
-          headers: { 'User-Agent': MEDICAL_FETCH_UA, Accept: '*/*' },
-          signal: AbortSignal.timeout(8000),
-        })
-          .then((response) => (response.ok ? response.text() : ''))
-          .catch(() => ''),
-      ),
-    )
-    const found = new Set<string>()
-    for (const text of texts) {
-      for (const pathname of extractMedicalRefreshPathsFromText(text)) found.add(pathname)
-    }
-    if (found.size > 0) discoveredMedicalRefreshPaths = [...found].slice(0, 8)
-  } catch {
-    // 页面或脚本暂不可达时保留已有候选
-  }
-  return discoveredMedicalRefreshPaths
-}
+const MEDICAL_REFRESH_ORIGIN = 'https://wt.hs.ybj.jl.gov.cn:18443'
+const MEDICAL_COOKIE_DOMAIN_RE = /(?:^|\.)ybj\.jl\.gov\.cn$/i
 
 interface MedicalServerRefreshResult {
   ok: boolean
   code?: string
   message?: string
-  tokens?: MedicalRefreshTokens
+  tokens?: { accessToken: string; refreshToken: string }
 }
 
-export { decodeMedicalCookieToken } from './medical-gateway-session.js'
+/** 医保 Cookie 里的 accessToken 带 URL 编码,官方刷新接口要求解码后的原始票据 */
+export function decodeMedicalCookieToken(value: string): string {
+  if (!value || !value.includes('%')) return value
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
+}
 
 /** 直接用号池里的刷新票据调医保官方刷新接口,不依赖内置浏览器页面在前台 */
 async function refreshMedicalServerSide(
   payload: OfficialSessionPayload,
 ): Promise<MedicalServerRefreshResult> {
-  const { refreshToken, accessToken, cookieHeader } = buildMedicalServerCookieAuth(payload)
+  const refreshCookie = payload.cookies.find(
+    (cookie) => cookie.name === 'service-mall-refreshtoken' && cookie.value.length > 0,
+  )
+  const accessCookie = payload.cookies.find(
+    (cookie) => cookie.name === 'service-mall-accesstoken' && cookie.value.length > 0,
+  )
+  const refreshToken = decodeMedicalCookieToken(refreshCookie?.value ?? '')
   if (!refreshToken) {
     return { ok: false, code: 'missing-token', message: '号池医保会话缺少刷新票据' }
   }
-  const attempt = async (
-    pathname: string,
-    wrapInData: boolean,
-  ): Promise<MedicalServerRefreshResult> => {
-    let requestBody: string
+  const accessToken = decodeMedicalCookieToken(accessCookie?.value ?? '')
+  const cookieHeader = payload.cookies
+    .filter((cookie) => MEDICAL_COOKIE_DOMAIN_RE.test(cookie.domain))
+    .map((cookie) => `${cookie.name}=${cookie.value}`)
+    .join('; ')
+  let requestBody: string
+  try {
+    requestBody = buildMedicalRefreshBody(refreshToken).body
+  } catch (error) {
+    return {
+      ok: false,
+      code: 'crypto-error',
+      message: `医保刷新报文构造失败: ${(error as Error).message}`.slice(0, 300),
+    }
+  }
+  try {
+    const response = await fetch(`${MEDICAL_REFRESH_ORIGIN}${MEDICAL_REFRESH_PATH}`, {
+      method: 'POST',
+      signal: AbortSignal.timeout(15000),
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        ...(accessToken ? { accessToken } : {}),
+        ...(cookieHeader ? { Cookie: cookieHeader } : {}),
+        encryptFlag: 'true',
+        Origin: MEDICAL_REFRESH_ORIGIN,
+        Referer: `${MEDICAL_REFRESH_ORIGIN}/hallEnter/`,
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36 Edg/126.0.0.0',
+      },
+      body: requestBody,
+    })
+    const raw = await response.text()
+    let parsed: unknown = null
     try {
-      requestBody = buildMedicalRefreshBody(refreshToken, Date.now(), { wrapInData }).body
-    } catch (error) {
+      parsed = JSON.parse(raw)
+    } catch {
+      return { ok: false, code: 'bad-response', message: '医保刷新接口返回非 JSON 响应' }
+    }
+    let body: unknown
+    try {
+      body = unwrapMedicalRefreshResponse(parsed)
+    } catch {
+      return { ok: false, code: 'decrypt-error', message: '医保刷新响应解密失败' }
+    }
+    const record = asRecord(body)
+    if (!record) {
+      return { ok: false, code: 'bad-response', message: '医保刷新接口返回异常' }
+    }
+    if (!isMedicalRefreshSuccess(record)) {
+      const nested = asRecord(record.data)
       return {
         ok: false,
-        code: 'crypto-error',
-        message: `医保刷新报文构造失败: ${(error as Error).message}`.slice(0, 300),
+        code: textOf(record.code).trim() || textOf(nested?.code).trim() || undefined,
+        message:
+          textOf(record.message || record.msg || nested?.message || nested?.msg).slice(0, 300) ||
+          '医保登录票据刷新失败',
       }
     }
-    try {
-      const response = await fetch(`${MEDICAL_GATEWAY_ORIGIN}${pathname}`, {
-        method: 'POST',
-        signal: AbortSignal.timeout(15000),
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          ...(accessToken ? { accessToken } : {}),
-          ...(cookieHeader ? { Cookie: cookieHeader } : {}),
-          encryptFlag: 'true',
-          Origin: MEDICAL_GATEWAY_ORIGIN,
-          Referer: `${MEDICAL_GATEWAY_ORIGIN}/hallEnter/`,
-          'User-Agent': MEDICAL_FETCH_UA,
-        },
-        body: requestBody,
-      })
-      const raw = await response.text()
-      const setCookieHeaders =
-        typeof response.headers.getSetCookie === 'function'
-          ? response.headers.getSetCookie()
-          : response.headers.get('set-cookie')
-            ? [response.headers.get('set-cookie') as string]
-            : []
-      const cookieTokens = extractMedicalRefreshTokensFromSetCookie(setCookieHeaders)
-      const hasCookieTokens = Boolean(cookieTokens.accessToken || cookieTokens.refreshToken)
-      const cookieSuccess = (): MedicalServerRefreshResult => ({
-        ok: true,
-        code: '0',
-        message: '医保登录票据已刷新（Cookie 下发）',
-        tokens: cookieTokens,
-      })
-      let parsed: unknown = null
-      try {
-        parsed = JSON.parse(raw)
-      } catch {
-        if (hasCookieTokens) return cookieSuccess()
-        return { ok: false, code: 'bad-response', message: '医保刷新接口返回非 JSON 响应' }
-      }
-      let body: unknown
-      try {
-        body = unwrapMedicalRefreshResponse(parsed)
-      } catch {
-        if (hasCookieTokens) return cookieSuccess()
-        return { ok: false, code: 'decrypt-error', message: '医保刷新响应解密失败' }
-      }
-      const record = asRecord(body)
-      if (!record) {
-        if (hasCookieTokens) return cookieSuccess()
-        return { ok: false, code: 'bad-response', message: '医保刷新接口返回异常' }
-      }
-      const bodyTokens = extractMedicalRefreshTokens(record)
-      const hasAnyTokens =
-        Boolean(bodyTokens.accessToken || bodyTokens.refreshToken) || hasCookieTokens
-      // 官方把成功码从 0 改成其他值时，只要未出现明确失败信号且确实下发了新票据，就继续按成功处理
-      if (
-        !shouldAcceptMedicalRefreshPayload(
-          isMedicalRefreshSuccess(record),
-          hasMedicalRefreshErrorSignal(record),
-          hasAnyTokens,
-        )
-      ) {
-        const nested = asRecord(record.data)
-        return {
-          ok: false,
-          code: textOf(record.code).trim() || textOf(nested?.code).trim() || undefined,
-          message:
-            textOf(record.message || record.msg || nested?.message || nested?.msg).slice(0, 300) ||
-            '医保登录票据刷新失败',
-        }
-      }
-      const tokens = bodyTokens
-      const mergedTokens: MedicalRefreshTokens = {
-        accessToken: tokens.accessToken || cookieTokens.accessToken,
-        refreshToken: tokens.refreshToken || cookieTokens.refreshToken,
-        ...(cookieTokens.accessTokenCookieName
-          ? { accessTokenCookieName: cookieTokens.accessTokenCookieName }
-          : {}),
-        ...(cookieTokens.refreshTokenCookieName
-          ? { refreshTokenCookieName: cookieTokens.refreshTokenCookieName }
-          : {}),
-      }
-      if (!mergedTokens.accessToken && !mergedTokens.refreshToken) {
-        if (hasCookieTokens) return cookieSuccess()
-        return { ok: false, code: 'no-token', message: '医保刷新响应未返回新票据' }
-      }
-      return {
-        ok: true,
-        code: textOf(record.code).trim() || undefined,
-        message: textOf(record.message || record.msg).slice(0, 300) || '医保登录票据已刷新',
-        tokens: mergedTokens,
-      }
-    } catch (error) {
-      return {
-        ok: false,
-        code: 'network-error',
-        message: `医保刷新请求异常: ${(error as Error).message}`.slice(0, 300),
-      }
+    const tokens = extractMedicalRefreshTokens(record)
+    if (!tokens.accessToken && !tokens.refreshToken) {
+      return { ok: false, code: 'no-token', message: '医保刷新响应未返回新票据' }
+    }
+    return {
+      ok: true,
+      code: textOf(record.code).trim() || undefined,
+      message: textOf(record.message || record.msg).slice(0, 300) || '医保登录票据已刷新',
+      tokens,
+    }
+  } catch (error) {
+    return {
+      ok: false,
+      code: 'network-error',
+      message: `医保刷新请求异常: ${(error as Error).message}`.slice(0, 300),
     }
   }
-  const tryPath = async (pathname: string): Promise<MedicalServerRefreshResult> => {
-    const first = await attempt(pathname, false)
-    if (first.ok || !shouldRetryMedicalRefreshWithWrappedEnvelope(first)) return first
-    const second = await attempt(pathname, true)
-    return second.ok ? second : second.code ? second : first
-  }
-  let result = await tryPath(preferredMedicalRefreshPath)
-  if (!result.ok && shouldRetryMedicalRefreshWithWrappedEnvelope(result)) {
-    const tried = new Set<string>([preferredMedicalRefreshPath])
-    for (const pathname of discoveredMedicalRefreshPaths) {
-      if (tried.has(pathname)) continue
-      tried.add(pathname)
-      const alternative = await tryPath(pathname)
-      if (alternative.ok) {
-        preferredMedicalRefreshPath = pathname
-        discoveredMedicalRefreshPaths = [pathname, ...discoveredMedicalRefreshPaths].filter(
-          (item, index, list) => list.indexOf(item) === index,
-        )
-        return alternative
-      }
-    }
-    const discovered = await discoverMedicalRefreshPathsFromPage()
-    for (const pathname of discovered) {
-      if (tried.has(pathname)) continue
-      tried.add(pathname)
-      const alternative = await tryPath(pathname)
-      if (alternative.ok) {
-        preferredMedicalRefreshPath = pathname
-        return alternative
-      }
-    }
-    // 协议异常时清掉发现缓存，下一次重试立刻重新抓取官方最新前端脚本
-    lastMedicalRefreshDiscoveryAtMs = 0
-  }
-  return result
-}
-
-/** 裸信封被官方改版/拒收时，只在明确的协议/网关异常下再试一次外层 data 包裹，避免重复消耗票据 */
-export function shouldRetryMedicalRefreshWithWrappedEnvelope(
-  result: MedicalServerRefreshResult,
-): boolean {
-  return shouldRetryMedicalGatewayEnvelope(result)
 }
 
 async function persistMedicalRefreshedPayload(
   payload: OfficialSessionPayload,
-  tokens: MedicalRefreshTokens,
-): Promise<{ saved: boolean; payload: OfficialSessionPayload }> {
+  tokens: { accessToken: string; refreshToken: string },
+): Promise<{ saved: boolean; payload: OfficialSessionPayload | null }> {
   const encodedAccess = tokens.accessToken ? encodeURIComponent(tokens.accessToken) : ''
   const encodedRefresh = tokens.refreshToken ? encodeURIComponent(tokens.refreshToken) : ''
-  const accessName = tokens.accessTokenCookieName || 'service-mall-accesstoken'
-  const refreshName = tokens.refreshTokenCookieName || 'service-mall-refreshtoken'
-  const updatedCookies = payload.cookies.flatMap((cookie) => {
-    if (cookie.name === accessName && encodedAccess) {
-      return cookie.value === encodedAccess
-        ? [cookie]
-        : [{ ...cookie, value: encodedAccess, expires: undefined, session: true }]
-    }
-    if (cookie.name === refreshName && encodedRefresh) {
-      return cookie.value === encodedRefresh
-        ? [cookie]
-        : [{ ...cookie, value: encodedRefresh, expires: undefined, session: true }]
-    }
-    // 官方更换票据 Cookie 名时清掉旧名，避免旧名的过期 Cookie 干扰读取
+  let changed = false
+  const updatedCookies = payload.cookies.map((cookie) => {
     if (
-      (cookie.name === 'service-mall-accesstoken' && accessName !== cookie.name && encodedAccess) ||
-      (cookie.name === 'service-mall-refreshtoken' && refreshName !== cookie.name && encodedRefresh)
+      cookie.name === 'service-mall-accesstoken' &&
+      encodedAccess &&
+      cookie.value !== encodedAccess
     ) {
-      return []
+      changed = true
+      return { ...cookie, value: encodedAccess, expires: undefined, session: true }
     }
-    return [cookie]
+    if (
+      cookie.name === 'service-mall-refreshtoken' &&
+      encodedRefresh &&
+      cookie.value !== encodedRefresh
+    ) {
+      changed = true
+      return { ...cookie, value: encodedRefresh, expires: undefined, session: true }
+    }
+    return cookie
   })
   for (const [name, value] of [
-    [accessName, encodedAccess],
-    [refreshName, encodedRefresh],
+    ['service-mall-accesstoken', encodedAccess],
+    ['service-mall-refreshtoken', encodedRefresh],
   ] as const) {
     if (updatedCookies.some((cookie) => cookie.name === name) || !value) continue
+    changed = true
     updatedCookies.push({
       name,
       value,
@@ -580,65 +307,17 @@ async function persistMedicalRefreshedPayload(
       session: true,
     })
   }
-  const previousRefreshValue =
-    bestMedicalTokenCookie(payload.cookies, 'refresh', (cookie) =>
-      MEDICAL_COOKIE_DOMAIN_RE.test(cookie.domain),
-    )?.value ?? ''
-  const supersededHashes = [...(payload.supersededRefreshTokenHashes ?? [])]
-  if (previousRefreshValue && encodedRefresh && previousRefreshValue !== encodedRefresh) {
-    const previousHash = hashOfficialToken(previousRefreshValue)
-    if (!supersededHashes.includes(previousHash)) supersededHashes.push(previousHash)
-  }
+  if (!changed) return { saved: false, payload: null }
   const nextPayload: OfficialSessionPayload = {
     ...payload,
     cookies: updatedCookies,
     expiresAt: null,
-    lastRefreshedAt: new Date().toISOString(),
-    supersededRefreshTokenHashes: supersededHashes.slice(-8),
   }
-  let meta = await saveOfficialSessionPayload(nextPayload).catch(() => null)
-  if (!meta) {
-    await new Promise((resolve) => setTimeout(resolve, 150))
-    meta = await saveOfficialSessionPayload(nextPayload).catch(() => null)
-  }
-  // 即使号池临时写盘失败也把新票据留在内存并交给浏览器同步，避免已轮换的旧刷新票据被官方作废后彻底丢会话
-  const saved = Boolean(meta)
-  pendingMedicalPayload = saved ? null : nextPayload
-  return { saved, payload: nextPayload }
+  const meta = await saveOfficialSessionPayload(nextPayload)
+  return { saved: Boolean(meta), payload: meta ? nextPayload : null }
 }
 
-async function currentMedicalPayload(): Promise<OfficialSessionPayload | null> {
-  if (pendingMedicalPayload) {
-    const meta = await saveOfficialSessionPayload(pendingMedicalPayload).catch(() => null)
-    if (meta) {
-      pendingMedicalPayload = null
-    } else {
-      return pendingMedicalPayload
-    }
-  }
-  return loadLatestOfficialSessionPayload('medical')
-}
-
-/** 轮询官方页面直到已登录，必要时自动点“进入个人网厅”（页面脚本加载有快有慢，不能只等固定 4.5 秒） */
-async function waitForMedicalLoggedIn(session: CdpSession, timeoutMs = 12_000): Promise<PageInfo> {
-  const deadline = Date.now() + timeoutMs
-  let info: PageInfo = { url: '', title: '', text: '' }
-  while (Date.now() < deadline) {
-    info = await readPageInfo(session, 4000).catch(() => info)
-    if (
-      /进入个人网厅/.test(info.text) &&
-      !/personLogin|扫码登录/i.test(`${info.url} ${info.title}`)
-    ) {
-      const entered = await enterMedicalPersonalHallIfNeeded(session).catch(() => null)
-      if (entered) info = { url: entered.url, title: entered.title, text: entered.text }
-    }
-    if (isLoggedIn('medical', info)) return info
-    await new Promise((resolve) => setTimeout(resolve, 1000))
-  }
-  return info
-}
-
-/** 把服务端已刷新的医保 Cookie 同步到内置浏览器页面并确认页面仍保持登录态 */
+/** 把服务端已刷新的医保 Cookie 同步到内置浏览器页面(页面仍在前台时立即可用) */
 async function syncMedicalCookiesToBrowser(payload: OfficialSessionPayload): Promise<boolean> {
   const targets = await findChannelTargets('medical')
   const target = targets[0]
@@ -655,21 +334,11 @@ async function syncMedicalCookiesToBrowser(payload: OfficialSessionPayload): Pro
       }
       await session.setCookie({ ...cookie }).catch(() => false)
     }
-    const before = await readPageInfo(session, 4000).catch(() => null)
-    if (before && /hallPersonal\//i.test(before.url)) {
-      await session.send('Page.reload', { ignoreCache: true }).catch(() => undefined)
-    } else {
-      await session
-        .send('Page.navigate', { url: OFFICIAL_SESSION_ENTRY_URLS.medical })
-        .catch(() => undefined)
-    }
-    let info = await waitForMedicalLoggedIn(session, 12_000)
-    if (isLoggedIn('medical', info)) return true
     await session
       .send('Page.navigate', { url: OFFICIAL_SESSION_ENTRY_URLS.medical })
       .catch(() => undefined)
-    info = await waitForMedicalLoggedIn(session, 8000)
-    return isLoggedIn('medical', info)
+    await new Promise((resolve) => setTimeout(resolve, 4500))
+    return true
   } catch {
     return false
   } finally {
@@ -711,24 +380,18 @@ async function tryServerMedicalRefresh(
 }> {
   if (!payload) return { result: null, failure: null }
   const refreshed = await refreshMedicalServerSide(payload)
-  if (!refreshed.ok || !refreshed.tokens) {
-    if (refreshed.code && MEDICAL_REFRESH_PROTOCOL_ERROR_CODES.has(refreshed.code)) {
-      medicalServerRefreshCooldownUntilMs = Date.now() + MEDICAL_REFRESH_PROTOCOL_COOLDOWN_MS
-    }
-    return { result: null, failure: refreshed }
-  }
-  medicalServerRefreshCooldownUntilMs = 0
+  if (!refreshed.ok || !refreshed.tokens) return { result: null, failure: refreshed }
   const persisted = await persistMedicalRefreshedPayload(payload, refreshed.tokens)
-  await syncMedicalCookiesToBrowser(persisted.payload).catch(() => false)
+  if (persisted.payload) {
+    await syncMedicalCookiesToBrowser(persisted.payload).catch(() => false)
+  }
   return {
     result: {
       channel: 'medical',
       action: 'refreshed',
       ok: true,
       code: refreshed.code,
-      message: persisted.saved
-        ? refreshed.message || '医保登录票据已刷新'
-        : `${refreshed.message || '医保登录票据已刷新'}（号池保存待重试）`,
+      message: refreshed.message || '医保登录票据已刷新',
       saved: persisted.saved,
       durationMs: Date.now() - startedAt,
     },
@@ -736,142 +399,28 @@ async function tryServerMedicalRefresh(
   }
 }
 
-/**
- * 服务端刷新接口因官方改版/字段变更失效时的兜底：让内置浏览器里的官方页面自己重载，
- * 由官方最新前端代码决定如何续期/换票，再把浏览器里最新 Cookie 写回号池。
- * 这样接口路径、请求头或加密信封变化时，不再依赖我们硬编码的旧协议。
- */
-async function tryMedicalPageFallback(
-  payload: OfficialSessionPayload | null,
-  session: CdpSession,
-): Promise<{ ok: boolean; info: PageInfo; saved: boolean; message: string }> {
-  let info: PageInfo = { url: '', title: '', text: '' }
-  try {
-    const before = await readPageInfo(session).catch(() => null)
-    if (before && /hallPersonal\//i.test(before.url)) {
-      await session.send('Page.reload', { ignoreCache: true }).catch(() => undefined)
-    } else {
-      await session
-        .send('Page.navigate', { url: OFFICIAL_SESSION_ENTRY_URLS.medical })
-        .catch(() => undefined)
-    }
-    info = await waitForMedicalLoggedIn(session, 12_000)
-
-    // 被官方页面强制登出或页面脚本清掉本地态时，用号池里仍有效的会话把官方页面恢复回来；
-    // 号池票据若已真正失效，官方页面会回到登录入口，不会把登录页状态写回号池。
-    let recoveredFromPool = false
-    if (!isLoggedIn('medical', info) && payload) {
-      const restored = await restoreLatestOfficialSession(
-        'medical',
-        session,
-        OFFICIAL_SESSION_ENTRY_URLS.medical,
-      ).catch(() => null)
-      if (restored) {
-        info = await waitForMedicalLoggedIn(session, 10_000)
-        recoveredFromPool = isLoggedIn('medical', info)
-      }
-    }
-
-    if (!isLoggedIn('medical', info) && !/hallPersonal\//i.test(info.url)) {
-      await session
-        .send('Page.navigate', { url: OFFICIAL_SESSION_ENTRY_URLS.medical })
-        .catch(() => undefined)
-      info = await waitForMedicalLoggedIn(session, 6000)
-    }
-
-    if (!isLoggedIn('medical', info)) {
-      return {
-        ok: false,
-        info,
-        saved: false,
-        message: '官方页面重载并尝试恢复号池后仍未保持登录态',
-      }
-    }
-    const saved = await saveOfficialSessionFromTarget('medical', session, {
-      url: info.url,
-      title: info.title,
-      text: info.text,
-      accountLabel: payload?.accountLabel,
-    }).then(Boolean)
-    return {
-      ok: true,
-      info,
-      saved,
-      message: recoveredFromPool
-        ? '服务端刷新接口不可用，已用号池会话恢复官方页面并保存最新登录态'
-        : '服务端刷新接口不可用，已由官方页面自愈并保存最新登录态',
-    }
-  } catch (error) {
-    return {
-      ok: false,
-      info,
-      saved: false,
-      message: `官方页面自愈失败: ${(error as Error).message}`.slice(0, 300),
-    }
-  }
-}
-
 async function runMedicalKeepalive(): Promise<OfficialKeepaliveChannelResult> {
   const startedAt = Date.now()
-  const payload = await currentMedicalPayload()
+  const payload = await loadLatestOfficialSessionPayload('medical')
   const targets = await findChannelTargets('medical')
   if (targets.length === 0) {
     const server = await tryServerMedicalRefresh(payload, startedAt)
     if (server.result) return server.result
-    if (!payload) {
+    if (server.failure) {
       return {
         channel: 'medical',
-        action: 'skipped',
+        action: 'idle',
         ok: false,
-        message: server.failure?.message || '没有打开的医保官方页面',
-        code: server.failure?.code,
+        code: server.failure.code,
+        message: server.failure.message || '医保旧票据无法续期，等待重新登录',
         durationMs: Date.now() - startedAt,
-      }
-    }
-    // 内置浏览器还开着但医保标签被关掉时，复用现有停靠浏览器重新打开医保入口页做页面自愈
-    const ensured = await ensureOfficialChannelTarget('medical').catch(() => null)
-    if (ensured) {
-      const freshTargets = await findChannelTargets('medical')
-      const target =
-        freshTargets.find((item) => item.id === ensured.id) ?? freshTargets[0] ?? ensured
-      let session: CdpSession | null = null
-      try {
-        session = await CdpSession.open(target)
-        const fallback = await tryMedicalPageFallback(payload, session)
-        if (fallback.ok) {
-          return {
-            channel: 'medical',
-            action: 'page-refreshed',
-            ok: true,
-            message: fallback.message,
-            saved: fallback.saved,
-            durationMs: Date.now() - startedAt,
-          }
-        }
-        return {
-          channel: 'medical',
-          action: 'refresh-failed',
-          ok: false,
-          code: server.failure?.code,
-          message: `${server.failure?.message || '医保旧票据无法续期'}；${fallback.message}`.slice(
-            0,
-            300,
-          ),
-          saved: false,
-          durationMs: Date.now() - startedAt,
-        }
-      } catch {
-        // 重新打开的页面不可达时按未打开页面处理
-      } finally {
-        session?.close()
       }
     }
     return {
       channel: 'medical',
-      action: 'idle',
+      action: 'skipped',
       ok: false,
-      code: server.failure?.code,
-      message: server.failure?.message || '医保旧票据无法续期，等待重新登录',
+      message: '没有打开的医保官方页面',
       durationMs: Date.now() - startedAt,
     }
   }
@@ -928,76 +477,33 @@ async function runMedicalKeepalive(): Promise<OfficialKeepaliveChannelResult> {
           durationMs: Date.now() - startedAt,
         }
       }
-      const loginCooldown = medicalRefreshCooldownFailure()
-      const server = loginCooldown
-        ? { result: null, failure: loginCooldown }
-        : await tryServerMedicalRefresh(payload, startedAt)
+      const server = await tryServerMedicalRefresh(payload, startedAt)
       if (server.result) return server.result
-      const fallback = await tryMedicalPageFallback(payload, session)
-      if (fallback.ok) {
-        return {
-          channel: 'medical',
-          action: 'page-refreshed',
-          ok: true,
-          message: fallback.message,
-          saved: fallback.saved,
-          durationMs: Date.now() - startedAt,
-        }
-      }
-      const saved = isLoggedIn('medical', fallback.info)
-        ? await saveAfterKeepalive('medical', session, fallback.info, payload)
-        : false
+      const saved = await saveAfterKeepalive('medical', session, info, payload)
       return {
         channel: 'medical',
         action: 'refresh-failed',
         ok: false,
         code: server.failure?.code,
-        message: `${server.failure?.message || '医保登录票据刷新失败'}；${fallback.message}`.slice(
-          0,
-          300,
-        ),
+        message: server.failure?.message || '医保登录票据刷新失败',
         saved,
         durationMs: Date.now() - startedAt,
       }
     }
 
-    // 页面停在被强制登出后的登录页时，先尝试服务端换票；换票接口也失效则用号池恢复官方页面自愈
-    const pageCooldown = medicalRefreshCooldownFailure()
-    const server = pageCooldown
-      ? { result: null, failure: pageCooldown }
-      : await tryServerMedicalRefresh(payload, startedAt)
+    // 页面不可用时优先用号池票据在服务端续期,不依赖当前激活的是哪个标签
+    const server = await tryServerMedicalRefresh(payload, startedAt)
     if (server.result) return server.result
     const serverFailure = server.failure
-    if (payload) {
-      const fallback = await tryMedicalPageFallback(payload, session)
-      if (fallback.ok) {
-        return {
-          channel: 'medical',
-          action: 'page-refreshed',
-          ok: true,
-          message: fallback.message,
-          saved: fallback.saved,
-          durationMs: Date.now() - startedAt,
-        }
-      }
-      return {
-        channel: 'medical',
-        action: 'idle',
-        ok: false,
-        code: serverFailure?.code,
-        message: `${serverFailure?.message || '医保旧票据无法续期'}；${fallback.message}`.slice(
-          0,
-          300,
-        ),
-        durationMs: Date.now() - startedAt,
-      }
-    }
+
+    // 当前停在登录页时绝不把号池旧 Cookie 回写进页面,也不拿旧票据在页面里刷新:
+    // 用户可能刚扫码换发了新会话,旧票回写会把刚登录的页面重新顶掉。
     return {
       channel: 'medical',
       action: 'idle',
       ok: false,
       code: serverFailure?.code,
-      message: serverFailure?.message || '当前未登录，等待重新登录',
+      message: serverFailure?.message || '当前未登录，等待重新扫码登录',
       durationMs: Date.now() - startedAt,
     }
   } catch (error) {
@@ -1018,84 +524,11 @@ async function runHrssKeepalive(): Promise<OfficialKeepaliveChannelResult> {
   const payload = await loadLatestOfficialSessionPayload('hrss')
   const targets = await findChannelTargets('hrss')
   if (targets.length === 0) {
-    const payloads = await listOfficialSessionPayloads('hrss')
-    if (payloads.length === 0) {
-      return {
-        channel: 'hrss',
-        action: 'skipped',
-        ok: false,
-        message: '没有可用的人社会话或官方页面',
-        durationMs: Date.now() - startedAt,
-      }
-    }
-    // 没有打开的人社页面时，直接由服务端按官方国密协议逐个探测号池账号，
-    // 最近一次失效但其他已保存账号仍有效时自动切换并置顶，避免整渠道误判掉线。
-    let lastResult: Awaited<ReturnType<typeof probeHrssServerSession>> | null = null
-    let lastRenewDetail = ''
-    const proactiveIntervalMs = 30 * 60_000
-    for (const candidate of payloads) {
-      const probed = await probeHrssServerSession(candidate)
-      lastResult = probed
-      let activeProbed = probed
-      let usable = probed.ok ? candidate : null
-      if (probed.ok) {
-        // 业务票仍有效时也定期回访一次官方统一认证链：既确认主会话仍存活，
-        // 能换到新票就提前轮换并复核，不能换也保持当前有效会话，避免等票据过期才发现。
-        const lastAttempt = candidate.lastSsoRenewAt
-          ? Date.parse(candidate.lastSsoRenewAt)
-          : Number.NaN
-        if (!Number.isFinite(lastAttempt) || Date.now() - lastAttempt > proactiveIntervalMs) {
-          const renewed = await renewHrssSessionViaSso(candidate)
-          lastRenewDetail = renewed.detail
-          if (renewed.renewed) {
-            const recheck = await probeHrssServerSession(renewed.payload)
-            if (recheck.ok) {
-              usable = renewed.payload
-              activeProbed = recheck
-            } else {
-              // 新票复核未通过时不替换原有效会话，但同样记录尝试时间，避免下一轮继续高频回访。
-              usable = { ...candidate, lastSsoRenewAt: new Date().toISOString() }
-            }
-          } else {
-            usable = { ...candidate, lastSsoRenewAt: new Date().toISOString() }
-          }
-        }
-      }
-      if (!probed.ok && probed.status === 'expired') {
-        // 业务票过期时，若号池里的吉林省统一认证 Cookie 仍有效，先走官方 loginByJsb 静默换票再复核。
-        const renewed = await renewHrssSessionViaSso(candidate)
-        lastRenewDetail = renewed.detail
-        if (renewed.renewed) {
-          const recheck = await probeHrssServerSession(renewed.payload)
-          lastResult = recheck
-          if (recheck.ok) {
-            usable = renewed.payload
-            activeProbed = recheck
-          }
-        }
-      }
-      if (usable) {
-        const updated = applyHrssSetCookies(usable, activeProbed.setCookies)
-        updated.lastRefreshedAt = new Date().toISOString()
-        const saved = await saveOfficialSessionPayload(updated)
-        return {
-          channel: 'hrss',
-          action: 'probed',
-          ok: true,
-          code: activeProbed.code || '1',
-          message: HRSS_KEEPALIVE_SUCCESS_MESSAGE,
-          saved: !!saved,
-          durationMs: Date.now() - startedAt,
-        }
-      }
-    }
-    const probed = lastResult
     return {
       channel: 'hrss',
-      action: probed?.status === 'expired' ? 'expired' : 'error',
+      action: 'skipped',
       ok: false,
-      code: probed?.code,
-      message: probed?.message || lastRenewDetail || '人社服务端探活未通过',
+      message: '没有打开的人社官方页面',
       durationMs: Date.now() - startedAt,
     }
   }
@@ -1217,36 +650,6 @@ function keepaliveLockPath(): string {
   return join(dir, '.keepalive.lock')
 }
 
-/** 保活正在刷新/同步浏览器期间，自动入池不得拿旧 Cookie 回写号池 */
-export async function isOfficialSessionKeepaliveLockActive(): Promise<boolean> {
-  try {
-    const info = await stat(keepaliveLockPath())
-    return Date.now() - info.mtimeMs <= KEEPALIVE_LOCK_TTL_MS
-  } catch {
-    return false
-  }
-}
-
-async function shouldReclaimKeepaliveLock(lockPath: string, mtimeMs: number): Promise<boolean> {
-  const age = Date.now() - mtimeMs
-  if (age > KEEPALIVE_LOCK_TTL_MS) return true
-  try {
-    const raw = await readFile(lockPath, 'utf8')
-    const parsed = JSON.parse(raw) as { pid?: unknown }
-    const pid = typeof parsed.pid === 'number' ? parsed.pid : Number(parsed.pid)
-    if (!Number.isInteger(pid) || pid <= 0) return age > 10_000
-    if (pid === process.pid) return age > 10_000
-    try {
-      process.kill(pid, 0)
-      return false
-    } catch (error) {
-      return (error as NodeJS.ErrnoException).code === 'ESRCH'
-    }
-  } catch {
-    return age > 10_000
-  }
-}
-
 async function acquireKeepaliveLock(): Promise<(() => Promise<void>) | null> {
   const lockPath = keepaliveLockPath()
   for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -1264,7 +667,7 @@ async function acquireKeepaliveLock(): Promise<(() => Promise<void>) | null> {
       if (code !== 'EEXIST') return null
       try {
         const info = await stat(lockPath)
-        if (await shouldReclaimKeepaliveLock(lockPath, info.mtimeMs)) {
+        if (Date.now() - info.mtimeMs > KEEPALIVE_LOCK_TTL_MS) {
           await unlink(lockPath).catch(() => undefined)
           continue
         }

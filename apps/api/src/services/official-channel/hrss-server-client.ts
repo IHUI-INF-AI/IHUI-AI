@@ -1,6 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍‌​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​​‌‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​‌​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍‌‌‌‌​​​‍‍‌​‌‌​‌​​‍‍‌​‌‌​‌‌‌‍‍​‌‌‌​​‌​‍‍​‌​​​​‌​‍‍​‌​‌​​‌​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​‌‌‍​​‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import crypto from 'node:crypto'
 import {
@@ -448,10 +448,8 @@ export async function probeHrssServerSession(
 export function applyHrssSetCookies(
   payload: OfficialSessionPayload,
   setCookies: readonly string[],
-  requestHost: string = HRSS_ORIGIN.replace(/^https?:\/\//, ''),
 ): OfficialSessionPayload {
   const cookies = payload.cookies.map((cookie) => ({ ...cookie }))
-  const host = requestHost.replace(/^https?:\/\//, '').split('/')[0] || requestHost
   for (const header of setCookies) {
     const parts = header.split(';').map((part) => part.trim())
     const pair = parts[0] || ''
@@ -468,15 +466,10 @@ export function applyHrssSetCookies(
         attrEq >= 0 ? part.slice(attrEq + 1).trim() : '',
       )
     }
-    const domainAttr = (attributes.get('domain') || '').replace(/^\./, '').toLowerCase()
-    const targetDomain = domainAttr || host.toLowerCase()
-    let target = cookies.find(
-      (cookie) =>
-        cookie.name === name &&
-        (cookie.domain || '').replace(/^\./, '').toLowerCase() === targetDomain,
-    )
-    if (!target && host.toLowerCase().includes('ggfw.jlsi.jl.gov.cn')) {
-      target = cookies.find((cookie) => cookie.name === name && cookie.domain.includes('ggfw.jlsi.jl.gov.cn'))
+    const host = HRSS_ORIGIN.replace(/^https?:\/\//, '')
+    let target = cookies.find((cookie) => cookie.name === name && cookie.domain.includes('ggfw.jlsi.jl.gov.cn'))
+    if (!target) {
+      target = cookies.find((cookie) => cookie.name === name)
     }
     const maxAge = attributes.get('max-age')
     const expiresRaw = attributes.get('expires')
@@ -489,7 +482,7 @@ export function applyHrssSetCookies(
       cookies.push({
         name,
         value,
-        domain: targetDomain,
+        domain: 'ggfw.jlsi.jl.gov.cn',
         path: attributes.get('path') || '/',
         secure: true,
         httpOnly: true,
@@ -503,108 +496,9 @@ export function applyHrssSetCookies(
     if (attributes.has('path')) target.path = attributes.get('path') || target.path
     if (Number.isFinite(expires)) target.expires = expires
     if (maxAge || expiresRaw) target.session = false
-    if (!target.domain) target.domain = targetDomain
+    if (!target.domain) target.domain = host
   }
   return { ...payload, cookies, lastRefreshedAt: new Date().toISOString() }
-}
-
-export interface HrssSsoRenewResult {
-  renewed: boolean
-  payload: OfficialSessionPayload
-  detail: string
-  setCookies: string[]
-}
-
-function hrssDomainAllows(host: string, cookieDomain: string): boolean {
-  const domain = cookieDomain.replace(/^\./, '').toLowerCase()
-  const target = host.toLowerCase()
-  return target === domain || target.endsWith(`.${domain}`)
-}
-
-/**
- * 统一个人身份认证静默续签：持号池里的吉林省统一认证 Cookie 走官方
- * loginByJsb.do 跳转链，若统一认证仍有效会回调并换发新的业务票，自动写回号池；
- * 统一认证本身过期时官方会跳登录页，此时明确返回未续签，不伪装成功。
- */
-export async function renewHrssSessionViaSso(
-  payload: OfficialSessionPayload,
-): Promise<HrssSsoRenewResult> {
-  if (!payload.cookies.length) {
-    return { renewed: false, payload, detail: '号池没有可用 Cookie', setCookies: [] }
-  }
-  const beforeToken = tokenCookieOf(payload)
-  let current = payload
-  const collected: string[] = []
-  let url = `${HRSS_ORIGIN}/api/login/loginByJsb.do`
-  let detail = '统一认证未返回业务票据'
-  let renewedAtHop = 0
-  try {
-    for (let hop = 0; hop < 8; hop += 1) {
-      const u = new URL(url)
-      if (!/^(?:[a-z0-9-]+\.)*jl\.gov\.cn$/i.test(u.hostname)) {
-        detail = '统一认证跳转到非官方域名，已中止'
-        break
-      }
-      const cookieHeader = current.cookies
-        .filter((cookie) => hrssDomainAllows(u.hostname, cookie.domain || ''))
-        .map((cookie) => `${cookie.name}=${cookie.value}`)
-        .join('; ')
-      const response = await fetch(url, {
-        method: 'GET',
-        redirect: 'manual',
-        headers: {
-          Cookie: cookieHeader,
-          'User-Agent': HRSS_USER_AGENT,
-          Accept: 'text/html,application/json;q=0.9,*/*;q=0.8',
-          Referer: `${HRSS_ORIGIN}/`,
-        },
-        signal: AbortSignal.timeout(HRSS_REQUEST_TIMEOUT_MS),
-      })
-      const setCookies = response.headers.getSetCookie?.() ?? []
-      if (setCookies.length) {
-        collected.push(...setCookies)
-        current = applyHrssSetCookies(current, setCookies, u.hostname)
-      }
-      const nowToken = tokenCookieOf(current)
-      if (nowToken && nowToken !== beforeToken && !renewedAtHop) renewedAtHop = hop + 1
-      const location = response.headers.get('location')
-      if (location && response.status >= 300 && response.status < 400) {
-        url = new URL(location, url).toString()
-        continue
-      }
-      if (renewedAtHop) {
-        return {
-          renewed: true,
-          payload: { ...current, lastSsoRenewAt: new Date().toISOString() },
-          detail: `统一认证已静默换发新业务票（${renewedAtHop} 跳）`,
-          setCookies: collected,
-        }
-      }
-      if (response.status >= 200 && response.status < 300) {
-        const body = await response.text().catch(() => '')
-        detail = /登录|login|认证/i.test(body) && !nowToken ? '统一认证已过期，需要重新登录一次' : '统一认证未换发新业务票据'
-      } else {
-        detail = `统一认证返回 HTTP ${response.status}`
-      }
-      break
-    }
-    if (renewedAtHop) {
-      return {
-        renewed: true,
-        payload: { ...current, lastSsoRenewAt: new Date().toISOString() },
-        detail: `统一认证已静默换发新业务票（${renewedAtHop} 跳）`,
-        setCookies: collected,
-      }
-    }
-    return { renewed: false, payload: current, detail, setCookies: collected }
-  } catch (error) {
-    return {
-      renewed: false,
-      payload: current,
-      detail: `静默续签网络异常：${(error as Error).message}`.slice(0, 180),
-      setCookies: collected,
-    }
-  }
 }
 
 export interface HrssServerApiResult {
@@ -696,60 +590,16 @@ export async function invokeHrssServerApi(
   }
 }
 
-function isHrssPoolCookieDomain(domain: string): boolean {
-  const host = String(domain || '')
-    .trim()
-    .toLowerCase()
-    .replace(/^\./, '')
-  return (
-    host === 'jlsi.jl.gov.cn' ||
-    host.endsWith('.jlsi.jl.gov.cn') ||
-    host === 'user.jl.gov.cn' ||
-    host.endsWith('.user.jl.gov.cn')
-  )
-}
-
-/** 号池快照里是否还带着可用的人社业务域/统一认证域票据 */
-export function hasHrssSessionCookie(payload: OfficialSessionPayload | null | undefined): boolean {
-  if (!payload || payload.channel !== 'hrss') return false
-  return payload.cookies.some(
-    (cookie) =>
-      typeof cookie.name === 'string' &&
-      cookie.name.trim().length > 0 &&
-      isHrssPoolCookieDomain(cookie.domain),
-  )
-}
-
-/** 人社号池是否有可接管登录态的会话（接口实时探测结果由保活轮次刷新） */
-export async function hasHrssServerSession(): Promise<boolean> {
-  const payload = await loadLatestOfficialSessionPayload('hrss').catch(() => null)
-  return hasHrssSessionCookie(payload)
-}
-
-/** 读取号池最新人社会话调用接口，过期时先自动静默续签再重试，并把官方滚动票据写回号池 */
+/** 读取号池最新人社会话调用接口，并把官方滚动票据写回号池 */
 export async function invokeHrssServerApiFromVault(
   path: string,
   input: Record<string, unknown>,
 ): Promise<HrssServerApiResult | null> {
   const payload = await loadLatestOfficialSessionPayload('hrss').catch(() => null)
   if (!payload) return null
-  let active = payload
-  let result = await invokeHrssServerApi(active, path, input)
-  const looksExpired =
-    !result.ok &&
-    (result.code === '508' || /未获取到用户信息|重新登录|登录态已失效/.test(result.message || ''))
-  if (looksExpired) {
-    const renewed = await renewHrssSessionViaSso(active)
-    if (renewed.renewed) {
-      active = renewed.payload
-      result = await invokeHrssServerApi(active, path, input)
-    }
-  }
-  if (result.setCookies.length > 0 || active !== payload) {
-    const merged = applyHrssSetCookies(active, result.setCookies)
-    merged.lastRefreshedAt = new Date().toISOString()
-    await saveOfficialSessionPayload(merged).catch(() => null)
+  const result = await invokeHrssServerApi(payload, path, input)
+  if (result.setCookies.length > 0) {
+    await saveOfficialSessionPayload(applyHrssSetCookies(payload, result.setCookies)).catch(() => null)
   }
   return result
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -229,39 +229,17 @@ def test_scan_tab_selectors_shape():
                 assert all(isinstance(s, str) and s for s in item), f"{pid} 计划项含非法选择器: {item!r}"
 
 
-def test_netease_uses_in_program_form_login():
-    """网易号登录框在跨域 iframe 里,只有邮箱/手机号表单,未开启扫码/微信入口;
-    必须走程序内表单登录(邮箱密码/手机验证码),不得再出整页截图假码。"""
+def test_netease_is_not_a_qr_platform():
+    """网易号登录页只有邮箱/手机号表单,没有二维码入口;不得再把它列成可扫码平台出假码。"""
     cfg = PLATFORM_SCAN_CONFIG["netease"]
-    assert cfg.get("login_mode") == "form"
-    assert cfg.get("scan_supported") is not False
+    assert cfg.get("scan_supported") is False
     assert "邮箱" in (cfg.get("login_hint") or "") and "手机号" in cfg["login_hint"]
-    assert cfg.get("login_url") == "https://mp.163.com/login.html"
-    assert "netease_form" in scan_login_mod._INTERACT_ACTIONS
-
-
-def test_scan_task_roundtrip_keeps_login_mode():
-    """表单登录模式必须随任务快照/Redis 往返保留,前端才能一直显示表单而不是二维码。"""
-    task = ScanTask(task_id="t-form", user_id="u1", platform="netease", login_mode="form")
-    restored = _task_from_dict(_task_to_dict(task))
-    assert restored.login_mode == "form"
-    assert task.snapshot()["login_mode"] == "form"
-
-
-def test_form_login_never_short_circuits_with_session_reuse():
-    """网易号表单登录不得被旧 cookie 复用短路跳过表单;扫码平台仍保持原有复用能力。"""
-    form_task = ScanTask(task_id="t-form", user_id="u1", platform="netease", reuse_session=True)
-    assert scan_login_mod._session_reuse_enabled(form_task, PLATFORM_SCAN_CONFIG["netease"]) is False
-    qr_task = ScanTask(task_id="t-qr", user_id="u1", platform="zhihu", reuse_session=True)
-    assert scan_login_mod._session_reuse_enabled(qr_task, PLATFORM_SCAN_CONFIG["zhihu"]) is True
-    forced_task = ScanTask(task_id="t-force", user_id="u1", platform="zhihu", reuse_session=False)
-    assert scan_login_mod._session_reuse_enabled(forced_task, PLATFORM_SCAN_CONFIG["zhihu"]) is False
 
 
 def test_wechat_capable_platforms_prefer_wechat():
     """能微信登录的平台必须显式 prefer_wechat 且配置微信入口 ——
     2026-12-23 用户定规:能微信登录的一律微信登录,不得继续默认出平台 App 码。"""
-    for pid in ("zhihu", "bilibili", "xiaohongshu", "weibo", "csdn", "juejin", "jianshu", "oschina", "cnblogs", "haokan", "36kr", "lofter"):
+    for pid in ("zhihu", "bilibili", "xiaohongshu", "weibo", "csdn", "juejin", "jianshu", "oschina"):
         cfg = PLATFORM_SCAN_CONFIG[pid]
         assert cfg.get("prefer_wechat") is True, f"{pid} 未声明微信优先"
         tabs = cfg.get("scan_tab_selectors")
@@ -270,43 +248,6 @@ def test_wechat_capable_platforms_prefer_wechat():
         assert any(k in joined for k in ("微信", "wechat", "weixin", "wx")), (
             f"{pid} 的入口选择器未指向微信: {tabs!r}"
         )
-
-
-def test_wechat_platforms_capture_popup_wechat_qr_not_default_app_qr():
-    """2026-12-23 实测:知乎/掘金点微信后新开 open.weixin.qq.com 弹窗页,
-    原主页面仍留着平台 App 默认码;必须抓弹窗页 img.js_qrcode_img 微信码,
-    不能再用主页面旧码接口/旧码图;B站微信入口已换成 .sns__item。"""
-    for pid in ("zhihu", "zhihu_daily", "juejin", "bilibili"):
-        cfg = PLATFORM_SCAN_CONFIG[pid]
-        assert not cfg.get("qr_capture"), f"{pid} 不得再抓主页面默认 App 码接口"
-        assert "img.js_qrcode_img" in tuple(cfg.get("qr_image_selectors") or ()), (
-            f"{pid} 必须点名微信弹窗页二维码 img.js_qrcode_img"
-        )
-    assert ".sns__icon--wechat" in " ".join(PLATFORM_SCAN_CONFIG["bilibili"]["scan_tab_selectors"])
-
-
-def test_capture_candidate_pages_prefers_wechat_popup():
-    """微信优先平台存在微信授权弹窗页时,弹窗页必须排在主页面之前。"""
-
-    class _P:
-        def __init__(self, url: str, closed: bool = False) -> None:
-            self.url = url
-            self._closed = closed
-
-        def is_closed(self) -> bool:
-            return self._closed
-
-    class _Ctx:
-        def __init__(self, pages: list[_P]) -> None:
-            self.pages = pages
-
-    main = _P("https://www.zhihu.com/signin")
-    main.context = _Ctx([main])
-    popup = _P("https://open.weixin.qq.com/connect/qrconnect?appid=x")
-    main.context.pages.append(popup)
-    task = ScanTask(task_id="t-pop", user_id="u", platform="zhihu")
-    ranked = scan_login_mod._capture_candidate_pages(task, main)
-    assert ranked[0] is popup and ranked[-1] is main
 
 
 def test_qr_element_selectors_cover_wechat_qrconnect_iframe():
@@ -318,14 +259,6 @@ def test_qr_element_selectors_cover_wechat_qrconnect_iframe():
     assert _QR_ELEMENT_SELECTORS.index('iframe[src*="qrconnect"]') < _QR_ELEMENT_SELECTORS.index(
         "canvas"
     ), "iframe 候选必须先于裸 canvas 兜底"
-
-
-def test_native_wechat_platforms_use_wechat_scan_hint():
-    """公众号/视频号网页端只能用微信扫码,提示语必须写微信,不能写不存在的平台 App。"""
-    for pid in ("wechat", "shipinhao"):
-        cfg = PLATFORM_SCAN_CONFIG[pid]
-        assert cfg.get("wechat_scan") is True, f"{pid} 缺少微信扫码提示标记"
-        assert cfg.get("prefer_wechat") is not True, f"{pid} 不需要额外的入口切换"
 
 
 def test_qr_element_selectors_cover_qq_ptlogin_img():
@@ -344,53 +277,16 @@ def test_qr_element_selectors_cover_qq_ptlogin_img():
 # --- 2026-09-29 死链平台实证修复(qq/sohu/zhihu_daily) ---
 
 
-def test_multi_step_wechat_plans_include_layered_entries():
-    """弹层里的微信入口必须保留「先开登录层 → 再点微信」两步计划,并给第二步留渲染等待。"""
-    for pid in ("haokan", "36kr", "sohu", "qq"):
-        plans = PLATFORM_SCAN_CONFIG[pid].get("scan_tab_selectors") or ()
-        assert any(isinstance(p, (list, tuple)) and len(p) >= 2 for p in plans), (
-            f"{pid} 需要两步入口计划"
-        )
-    haokan = " ".join(str(x) for plan in PLATFORM_SCAN_CONFIG["haokan"]["scan_tab_selectors"] for x in plan)
-    assert "top-rightinfo-unlogin" in haokan and "phoenix-btn-item" in haokan
-
-
 def test_qq_login_url_live_and_scan_plan():
-    """企鹅号:2026-12-23 新登录页微信优先,先勾协议再点微信登录方式卡;
-    会话 cookie 兼容微信体系(omtoken/omaccesstoken/userid)与旧 QQ 体系(p_skey/ptcz)。"""
+    """企鹅号:/userAuth/login 已 404(实测),换 /userAuth/index;扫码计划 =
+    点 QQ登录 tab → 点协议层"同意"(a.layui-layer-btn0),顺序计划形态。"""
     qq = PLATFORM_SCAN_CONFIG["qq"]
     assert qq["login_url"] == "https://om.qq.com/userAuth/index"
-    assert qq.get("prefer_wechat") is True
     plans = qq.get("scan_tab_selectors")
     assert plans and isinstance(plans[0], (tuple, list)), f"qq 缺顺序点击计划: {plans!r}"
     joined = " ".join(plans[0])
-    assert "微信登录" in joined, "计划必须点微信登录方式卡(用户要求微信优先)"
-    assert "同意并继续" in joined, "计划必须确认服务协议弹层"
-    for name in ("omtoken", "omaccesstoken", "userid", "p_skey", "ptcz"):
-        assert name in qq["success_cookies"], f"企鹅号成功 cookie 缺少 {name}"
-
-
-def test_baijiahao_opens_login_modal_and_extracts_qr():
-    """百家号首屏只有登录按钮(底部推广码会骗过自带码判定),强制点入口再取弹层二维码。"""
-    bjh = PLATFORM_SCAN_CONFIG["baijiahao"]
-    assert bjh.get("force_entry_click") is True
-    assert "登录/注册百家号" in " ".join(bjh.get("scan_tab_selectors") or ())
-    assert "tang-pass-qrcode-img" in " ".join(bjh.get("qr_image_selectors") or ())
-
-
-def test_kuaishou_uses_creator_passport_login_page():
-    """快手首页无头访问会返回 JSON 风控页,改走创作者服务平台 passport 登录页。"""
-    ks = PLATFORM_SCAN_CONFIG["kuaishou"]
-    assert ks["login_url"].startswith("https://passport.kuaishou.com/pc/account/login/")
-    assert "cp\\.kuaishou\\.com" in ks["success_url_pattern"]
-    assert any("扫码登录" in str(x) for x in (ks.get("scan_tab_selectors") or ()))
-
-
-def test_tmtmedia_prefers_wechat_entry():
-    """钛媒体登录页有微信第三方登录入口 a.sns-btn.wechat,按微信优先配置。"""
-    tm = PLATFORM_SCAN_CONFIG["tmtmedia"]
-    assert tm.get("prefer_wechat") is True
-    assert "a.sns-btn.wechat" in tuple(tm.get("scan_tab_selectors") or ())
+    assert "QQ登录" in joined, "计划必须点 QQ登录 tab(与 p_skey/ptcz 同源)"
+    assert "layui-layer-btn0" in joined, "计划必须点协议层同意按钮"
 
 
 def test_sohu_login_url_live_and_scan_plan():
@@ -412,8 +308,6 @@ def test_zhihu_daily_reuses_zhihu_login():
     zh = PLATFORM_SCAN_CONFIG["zhihu"]
     assert zd["login_url"] == zh["login_url"], "日报必须复用知乎主站登录页"
     assert zd["success_cookies"] == ["z_c0"]
-    assert zd.get("prefer_wechat") is True, "复用知乎登录页必须同步微信优先"
-    assert zd.get("scan_tab_selectors") == zh.get("scan_tab_selectors")
     assert "zhihu\\.com" in zd["success_url_pattern"], "成功 URL 判定须覆盖主站落地页"
 
 

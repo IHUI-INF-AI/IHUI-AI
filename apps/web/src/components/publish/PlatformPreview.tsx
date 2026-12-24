@@ -101,7 +101,7 @@ export function PlatformPreview({ content, platform, title }: PlatformPreviewPro
           className={cn('p-3 text-sm leading-relaxed bg-white text-[#222]', platformClass.wrapper)}
         >
           <h1 className={cn('mb-2 text-base font-bold', platformClass.title)}>
-            {title || t('previewUntitled')}
+            {title || '无标题'}
           </h1>
           <MarkdownBody
             content={debouncedContent}

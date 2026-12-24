@@ -20,7 +20,6 @@ import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
-import { resolveContentCoverUrl } from '../lib/api-asset-url'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -68,7 +67,7 @@ export function RankingScreen() {
             id: row.id,
             rank: row.rank,
             nickname: row.nickname,
-            avatar: resolveContentCoverUrl(row.avatar) ?? null,
+            avatar: row.avatar,
             points: row.points,
             level: row.level ?? undefined,
             isMe: uid !== undefined && row.id === String(uid),

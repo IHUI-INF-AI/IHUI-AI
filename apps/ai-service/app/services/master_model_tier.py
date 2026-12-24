@@ -41,22 +41,22 @@ MODEL_TIER_VALUES: Final = (MODEL_TIER_AUTO, MODEL_TIER_FAST, MODEL_TIER_STRONG)
 
 # 总管默认档（2026-12-23 李总定规）：默认必须是豆包免费池的 DeepSeek V4.1 Flash
 # （`doubao/person-deepseek-v4-1-flash-261017`，实测完整总管工具面 14.9s 调
-# `master_schedule` 成功）；第一备选 WorkBuddy 免费档 `hy4flash-free`
-# （实测 7.3s 调工具成功），第二备选商汤小浣熊 SenseNova 6.9 Flash 限免
-# `raccoon/sn-sensenova-6-9-flash`（2026-12-21~12-29 限免倍率 0，实测完整总管
-# 工具面 18.9s 调 `master_schedule` 成功），三者都不产生付费。OpenRouter
-# `:free` 只保留在后续降级链做跨厂商兜底。
+# `master_schedule` 成功）；备选明确优先 WorkBuddy 免费档 `hy4flash-free`
+# （实测 7.3s 调工具成功），两者都不产生付费。OpenRouter `:free` 只保留在
+# 后续降级链做跨厂商兜底。
 DEFAULT_MASTER_CHAT_MODEL: Final = "doubao/person-deepseek-v4-1-flash-261017"
 # 主模型调用异常/空回包时的降级顺序：先 WorkBuddy 免费档 hy4flash-free，
-# 再小浣熊 SenseNova 6.9 Flash 限免，再豆包免费池其它强工具模型。
-# OpenRouter `:free` 共享每日额度（2026-12-24 实测剩余 0）会整族 429，已移出自动降级链。
+# 再豆包免费池其它强工具模型，交错 OpenRouter 零价 `:free`。
 MASTER_FALLBACK_MODELS: Final[tuple[str, ...]] = (
     "workbuddy/hy4flash-free",
-    "raccoon/sn-sensenova-6-9-flash",
     "doubao/person-kimi-k3-1-pro-261111",
     "doubao/person-glm-5-4",
+    "openrouter/nvidia/nemotron-3.5-lightning:free",
     "doubao/person-qwen3-8-flash",
+    "openrouter/recursive/flint-v1.1:free",
     "doubao/person-qwen4-max",
+    "openrouter/liquid/lfm-3-1.7b:free",
+    "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
     "deepseek-v4-pro",
     "Doubao-Seed-2.1-Pro",
     "qwen3.8-max",

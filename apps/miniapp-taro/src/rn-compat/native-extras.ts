@@ -14,9 +14,8 @@
  * 降级口径(每一处都显式点名,不静默):
  *   · react-native-restart:小程序不能重启 JS 运行时 ⇒ 空实现。主题偏好已落盘,_下次冷启动_
  *     即生效;调用方本来就把重启失败当"下轮生效"处理。
- *   · expo-file-system:小程序无同步原生文件 API ⇒ 文本用本地 Storage 承载 `File.textSync/write`(主题偏好这种小文本语义等价);
- *     二进制写入走宿主 `FileSystemManager.writeFileSync` 落真实文件(TTS 音频/上传临时文件可播放可上传),
- *     宿主没有 FS 能力时二进制保留在内存并告警一次。**其余不支持的 API 一律显式抛 `NotSupportedError`**
+ *   · expo-file-system:小程序无同步文件 API ⇒ 用本地 Storage 承载 `File.textSync/write`
+ *     (主题偏好这种小文本语义等价)。**不支持的 API 一律显式抛 `NotSupportedError`**
  *     (`code = ERR_NOT_SUPPORTED`)或显式 `null` 常量,绝不返回空值假装成功(XUI-054)。
  *   · nativewind:`colorScheme` store 只是"把 App 主题同步给 dark: 变体";小程序端主题由
  *     端内 store + Taro 导航栏负责,这里保留读回语义,不做窗口级副作用。
@@ -27,58 +26,9 @@ import { createWarnOnce } from './warn-once.js'
 import Taro from '@tarojs/taro'
 
 const MEM = new Map<string, string>()
-const BIN = new Map<string, Uint8Array>()
 const KEY = (uri: string) => `ihui-compat-fs:${uri}`
 
 const warnOnce = createWarnOnce()
-
-type MiniFsManager = {
-  writeFileSync?: (filePath: string, data: string | ArrayBuffer, encoding?: string) => void
-  readFileSync?: (filePath: string, encoding?: string) => string | ArrayBuffer
-  unlinkSync?: (filePath: string) => void
-  mkdirSync?: (dirPath: string, recursive?: boolean) => void
-  accessSync?: (filePath: string) => void
-}
-
-function getFsManager(): MiniFsManager | null {
-  try {
-    const fn = (Taro as unknown as { getFileSystemManager?: () => unknown }).getFileSystemManager
-    if (typeof fn !== 'function') return null
-    const mgr = fn.call(Taro) as MiniFsManager
-    return mgr && typeof mgr === 'object' ? mgr : null
-  } catch {
-    return null
-  }
-}
-
-function utf8FromBytes(bytes: Uint8Array): string {
-  const TextDecoderCtor = (
-    globalThis as unknown as {
-      TextDecoder?: new (label?: string) => { decode(input: Uint8Array): string }
-    }
-  ).TextDecoder
-  if (TextDecoderCtor) {
-    try {
-      return new TextDecoderCtor('utf-8').decode(bytes)
-    } catch {
-      /* 宿主缺 UTF-8 解码器 ⇒ 走逐字节兜底 */
-    }
-  }
-  let out = ''
-  for (let i = 0; i < bytes.length; i++) out += String.fromCharCode(bytes[i] as number)
-  return out
-}
-
-function hostFileExists(uri: string): boolean {
-  const mgr = getFsManager()
-  if (!mgr?.accessSync) return false
-  try {
-    mgr.accessSync(uri)
-    return true
-  } catch {
-    return false
-  }
-}
 
 function fsRead(uri: string): string | null {
   if (MEM.has(uri)) return MEM.get(uri) ?? null
@@ -99,122 +49,11 @@ function fsWrite(uri: string, text: string): void {
   }
 }
 
-/**
- * 根目录优先取宿主声明的用户目录(支付宝/微信的 USER_DATA_PATH 前缀不同);
- * 取不到再回落历史微信前缀，保证已有路径不变。
- */
-function userDataPath(): string {
-  try {
-    const envPath = (Taro as unknown as { env?: { USER_DATA_PATH?: string } }).env?.USER_DATA_PATH
-    if (typeof envPath === 'string' && envPath.length > 0) return envPath
-  } catch {
-    /* 宿主未暴露 env ⇒ 回落 */
-  }
-  return 'wxfile://usr'
-}
-
-const USER_DATA_PATH = userDataPath()
-
 /** expo-file-system 的两个根目录常量(与 RN 侧同名,值是小程序内的语义前缀) */
 export const Paths = {
-  document: USER_DATA_PATH,
-  cache: `${USER_DATA_PATH}/cache`,
+  document: 'wxfile://usr',
+  cache: 'wxfile://usr/cache',
 } as const
-
-const B64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
-
-/** 二进制字节 → Base64(写真实文件/上传时用;不把字节逐位塞进 Storage)。 */
-function bytesToBase64(bytes: Uint8Array): string {
-  let out = ''
-  for (let i = 0; i < bytes.length; i += 3) {
-    const b0 = bytes[i] as number
-    const b1 = bytes[i + 1]
-    const b2 = bytes[i + 2]
-    out += B64_CHARS[b0 >> 2]
-    out += B64_CHARS[((b0 & 3) << 4) | ((b1 ?? 0) >> 4)]
-    out += b1 === undefined ? '=' : B64_CHARS[((b1 & 15) << 2) | ((b2 ?? 0) >> 6)]
-    out += b2 === undefined ? '=' : B64_CHARS[b2 & 63]
-  }
-  return out
-}
-
-/** Base64 → 字节:恢复宿主真实文件内容,供 File.open(ReadWrite) 续写/校验大小。 */
-function base64ToBytes(text: string): Uint8Array {
-  const clean = text.replace(/[^A-Za-z0-9+/=]/g, '')
-  const out: number[] = []
-  for (let i = 0; i < clean.length; i += 4) {
-    const c0 = B64_CHARS.indexOf(clean[i] ?? '')
-    const c1 = B64_CHARS.indexOf(clean[i + 1] ?? '')
-    if (c0 < 0 || c1 < 0) break
-    const c2 = clean[i + 2] === '=' ? -1 : B64_CHARS.indexOf(clean[i + 2] ?? '')
-    const c3 = clean[i + 3] === '=' ? -1 : B64_CHARS.indexOf(clean[i + 3] ?? '')
-    out.push((c0 << 2) | (c1 >> 4))
-    if (c2 >= 0) {
-      out.push(((c1 & 15) << 4) | (c2 >> 2))
-      if (c3 >= 0) out.push(((c2 & 3) << 6) | c3)
-    }
-  }
-  return new Uint8Array(out)
-}
-
-/** 存储态文本的 UTF-8 → Base64 兜底(真实临时文件走宿主文件系统读取,不经过这里)。 */
-function utf8ToBase64(text: string): string {
-  const bytes: number[] = []
-  for (let i = 0; i < text.length; i++) {
-    let code = text.charCodeAt(i)
-    if (code >= 0xd800 && code <= 0xdbff && i + 1 < text.length) {
-      const next = text.charCodeAt(i + 1)
-      if (next >= 0xdc00 && next <= 0xdfff) {
-        code = 0x10000 + ((code - 0xd800) << 10) + (next - 0xdc00)
-        i++
-      }
-    }
-    if (code < 0x80) bytes.push(code)
-    else if (code < 0x800) bytes.push(0xc0 | (code >> 6), 0x80 | (code & 0x3f))
-    else if (code < 0x10000)
-      bytes.push(0xe0 | (code >> 12), 0x80 | ((code >> 6) & 0x3f), 0x80 | (code & 0x3f))
-    else
-      bytes.push(
-        0xf0 | (code >> 18),
-        0x80 | ((code >> 12) & 0x3f),
-        0x80 | ((code >> 6) & 0x3f),
-        0x80 | (code & 0x3f),
-      )
-  }
-  let out = ''
-  for (let i = 0; i < bytes.length; i += 3) {
-    const b0 = bytes[i] as number
-    const b1 = bytes[i + 1]
-    const b2 = bytes[i + 2]
-    out += B64_CHARS[b0 >> 2]
-    out += B64_CHARS[((b0 & 3) << 4) | ((b1 ?? 0) >> 4)]
-    out += b1 === undefined ? '=' : B64_CHARS[((b1 & 15) << 2) | ((b2 ?? 0) >> 6)]
-    out += b2 === undefined ? '=' : B64_CHARS[b2 & 63]
-  }
-  return out
-}
-
-/**
- * expo-file-system 的 FileMode 位标记:小程序端 `File.open` 按同一套位语义解释
- * (Read/Write 只决定是否写回,Truncate 清空,Append 从尾部续写)。
- */
-export const FileMode = {
-  Read: 0x1,
-  Write: 0x2,
-  ReadWrite: 0x3,
-  Truncate: 0x4,
-  Append: 0x8,
-  Create: 0x10,
-} as const
-
-export interface MiniFileHandle {
-  offset: number
-  readonly size: number
-  writeBytes(bytes: Uint8Array): void
-  readBytes(length: number): Uint8Array
-  flush(): void
-  close(): void
-}
 
 /** `new File(dir, name)` 的等价物:同步读写 + exists/size/uri */
 export class File {
@@ -224,36 +63,14 @@ export class File {
   }
 
   get exists(): boolean {
-    return BIN.has(this.uri) || hostFileExists(this.uri) || fsRead(this.uri) !== null
+    return fsRead(this.uri) !== null
   }
 
   get size(): number {
-    const binary = BIN.get(this.uri)
-    if (binary) return binary.byteLength
-    const mgr = getFsManager()
-    if (mgr?.readFileSync) {
-      try {
-        const raw = mgr.readFileSync(this.uri, 'base64')
-        if (typeof raw === 'string') return Math.floor((raw.length * 3) / 4)
-      } catch {
-        /* 非真实文件 ⇒ 回落存储态文本长度 */
-      }
-    }
     return fsRead(this.uri)?.length ?? 0
   }
 
   textSync(): string {
-    const binary = BIN.get(this.uri)
-    if (binary) return utf8FromBytes(binary)
-    const mgr = getFsManager()
-    if (mgr?.readFileSync) {
-      try {
-        const raw = mgr.readFileSync(this.uri, 'utf-8')
-        if (typeof raw === 'string') return raw
-      } catch {
-        /* 非真实文件 ⇒ 读内存/Storage */
-      }
-    }
     return fsRead(this.uri) ?? ''
   }
 
@@ -261,237 +78,30 @@ export class File {
     return this.textSync()
   }
 
-  /**
-   * 读文件为 Base64(PdfToolsScreen 等上传链使用)。
-   * 优先用内存里的二进制写入结果;其次用宿主文件系统读真实临时文件(chooseMessageFile 的 tempFilePath);
-   * 非真实路径的内存/存储文本回退为 UTF-8 Base64,避免把无文件静默当空串上传。
-   */
-  async base64(): Promise<string> {
-    const binary = BIN.get(this.uri)
-    if (binary) return bytesToBase64(binary)
-    const mgr = getFsManager()
-    if (mgr) {
-      try {
-        const res = (await Taro.getFileSystemManager().readFile({
-          filePath: this.uri,
-          encoding: 'base64',
-        })) as unknown as { data?: string }
-        if (typeof res?.data === 'string') return res.data
-      } catch (err) {
-        const stored = fsRead(this.uri)
-        if (stored !== null) return utf8ToBase64(stored)
-        throw err
-      }
-    }
-    const stored = fsRead(this.uri)
-    if (stored !== null) return utf8ToBase64(stored)
-    return unsupported('File.base64')
-  }
-
-  /**
-   * 写文件:
-   *  · 文本 → 落本地存储(主题偏好这类小文本语义等价);
-   *  · 二进制 → 用宿主 FileSystemManager 写真实文件(TTS 语音、上传临时文件需要可播放/可上传的路径);
-   *    宿主没有 FS 能力时保留在内存,`base64()`/`size` 仍可读,并显式告警一次不假装落盘。
-   */
   write(content: string | Uint8Array): void {
     if (typeof content === 'string') {
-      BIN.delete(this.uri)
       fsWrite(this.uri, content)
       return
     }
-    if (!(content instanceof Uint8Array)) {
-      unsupported('File.write(content)')
-    }
-    const bytes = new Uint8Array(content)
-    BIN.set(this.uri, bytes)
-    const mgr = getFsManager()
-    if (mgr?.writeFileSync) {
-      try {
-        const slash = this.uri.lastIndexOf('/')
-        if (slash > 0) {
-          try {
-            mgr.mkdirSync?.(this.uri.slice(0, slash), true)
-          } catch {
-            /* 目录已存在或无 mkdir 能力时不阻断写入 */
-          }
-        }
-        mgr.writeFileSync(this.uri, bytesToBase64(bytes), 'base64')
-        return
-      } catch (err) {
-        warnOnce(
-          'fs-write-binary',
-          `二进制写宿主文件失败，仅保留在内存(冷启动后丢失): ${err instanceof Error ? err.message : String(err)}`,
-        )
-        return
-      }
-    }
-    warnOnce(
-      'fs-write-binary-memory',
-      '宿主未提供文件系统管理器，二进制仅保留在内存(冷启动后丢失，可读 base64/size)',
-    )
+    // 二进制落盘在小程序端没有等价能力:显式不支持,不让调用方以为写成功了。
+    unsupported('File.write(binary)')
   }
 
   create(): void {
-    /* 真实文件写入时按需 mkdir;内存态无需创建 */
+    /* 懒创建:首次 write 即建 */
   }
 
-  /**
-   * 打开写入句柄:小程序没有原生 fd,用内存缓冲承接按偏移写入(分片下载/续传只用到
-   * `offset`/`writeBytes`/`size`/`close`),关闭时复用 `write(Uint8Array)` 落宿主真实文件或内存。
-   * 只读模式不写回;Truncate 从空缓冲开始,Append 从尾部续写,ReadWrite 读取已落盘内容。
-   */
-  open(mode: number = FileMode.Read): MiniFileHandle {
-    const writable = (mode & (FileMode.Write | FileMode.Truncate | FileMode.Append | FileMode.Create)) !== 0
-    let buffer =
-      (mode & FileMode.Truncate) !== 0 ? new Uint8Array(0) : this.readBinary()
-    let offset = (mode & FileMode.Append) !== 0 ? buffer.byteLength : 0
-    let closed = false
-    const ensureOpen = (): void => {
-      if (closed) throw new Error('文件句柄已关闭')
-    }
-    const persist = (): void => {
-      if (!writable) return
-      this.write(new Uint8Array(buffer))
-    }
-    return {
-      get offset(): number {
-        return offset
-      },
-      set offset(value: number) {
-        ensureOpen()
-        offset = Math.max(0, Math.floor(Number(value) || 0))
-      },
-      get size(): number {
-        return buffer.byteLength
-      },
-      writeBytes(chunk: Uint8Array): void {
-        ensureOpen()
-        const bytes = chunk instanceof Uint8Array ? chunk : new Uint8Array(chunk)
-        const end = offset + bytes.byteLength
-        if (end > buffer.byteLength) {
-          const grown = new Uint8Array(end)
-          grown.set(buffer)
-          buffer = grown
-        }
-        buffer.set(bytes, offset)
-        offset = end
-      },
-      readBytes(length: number): Uint8Array {
-        ensureOpen()
-        const end = Math.min(buffer.byteLength, offset + Math.max(0, Math.floor(Number(length) || 0)))
-        const out = buffer.slice(offset, end)
-        offset = end
-        return out
-      },
-      flush(): void {
-        ensureOpen()
-        if (writable) persist()
-      },
-      close(): void {
-        if (closed) return
-        closed = true
-        if (writable) persist()
-      },
-    }
+  /** 分片/流式文件句柄在小程序端没有等价能力(多分片下载/续传只走 RN)。 */
+  open(..._args: unknown[]): never {
+    return unsupported('File.open')
   }
 
-  /** 读取当前文件字节:优先内存态,其次宿主真实文件,均无则空缓冲。 */
-  private readBinary(): Uint8Array {
-    const inMemory = BIN.get(this.uri)
-    if (inMemory) return new Uint8Array(inMemory)
-    const mgr = getFsManager()
-    if (mgr?.readFileSync) {
-      try {
-        const raw = mgr.readFileSync(this.uri, 'base64')
-        if (typeof raw === 'string' && raw.length > 0) return base64ToBytes(raw)
-      } catch {
-        /* 非真实文件 ⇒ 空缓冲起始 */
-      }
-    }
-    return new Uint8Array(0)
-  }
-
-  /** 上传任务(createUploadTask):小程序用 Taro.uploadFile 承载 multipart 上传。 */
-  createUploadTask(url: string, options: CreateUploadTaskOptions = {}): MiniUploadTask {
-    const method = (options.httpMethod ?? 'POST').toUpperCase()
-    const uploadType = options.uploadType ?? UploadType.MULTIPART
-    const unsupportedReason =
-      method !== 'POST'
-        ? `createUploadTask(httpMethod=${method})`
-        : uploadType !== UploadType.MULTIPART
-          ? `createUploadTask(uploadType=${uploadType})`
-          : typeof Taro.uploadFile !== 'function'
-            ? 'createUploadTask(Taro.uploadFile)'
-            : null
-    if (unsupportedReason) {
-      return {
-        uploadAsync: async (): Promise<UploadAsyncResult> => {
-          throw new NotSupportedError(unsupportedReason)
-        },
-        cancelAsync: async (): Promise<void> => {},
-      }
-    }
-    let nativeTask: { abort?: () => void } | null = null
-    return {
-      uploadAsync: () =>
-        new Promise<UploadAsyncResult>((resolve, reject) => {
-          try {
-            const task = Taro.uploadFile({
-              url,
-              filePath: this.uri,
-              name: options.fieldName || 'file',
-              header: options.headers ?? {},
-              formData: options.parameters,
-              success: (res) => {
-                const raw = (res as unknown as { data?: unknown }).data
-                const body =
-                  typeof raw === 'string' ? raw : raw === undefined ? '' : JSON.stringify(raw)
-                const status = Number((res as unknown as { statusCode?: number }).statusCode)
-                resolve({ status: Number.isFinite(status) && status > 0 ? status : 200, body })
-              },
-              fail: (err) => {
-                const msg = String((err as unknown as { errMsg?: string })?.errMsg ?? '')
-                reject(new Error(msg || 'uploadFile:fail'))
-              },
-            }) as unknown as {
-              abort?: () => void
-              onProgressUpdate?: (cb: (p: UploadProgressLike) => void) => void
-              progress?: (cb: (p: UploadProgressLike) => void) => void
-            }
-            nativeTask = task
-            const onProgress = (p: UploadProgressLike): void => {
-              options.onProgress?.({
-                bytesSent: Number(p.totalBytesSent ?? 0),
-                totalBytes: Number(p.totalBytesExpectedToSend ?? 0),
-              })
-            }
-            if (typeof task?.onProgressUpdate === 'function') task.onProgressUpdate(onProgress)
-            else if (typeof task?.progress === 'function') task.progress(onProgress)
-          } catch (err) {
-            reject(err instanceof Error ? err : new Error(String(err)))
-          }
-        }),
-      cancelAsync: async (): Promise<void> => {
-        try {
-          nativeTask?.abort?.()
-        } catch {
-          /* 任务可能已结束，中止失败不抛 */
-        }
-      },
-    }
+  /** 上传任务(createUploadTask)同样无等价能力;调用方应按 `code` 降级。 */
+  createUploadTask(..._args: unknown[]): never {
+    return unsupported('File.createUploadTask')
   }
 
   delete(): void {
-    BIN.delete(this.uri)
-    const mgr = getFsManager()
-    if (mgr?.unlinkSync && hostFileExists(this.uri)) {
-      try {
-        mgr.unlinkSync(this.uri)
-      } catch {
-        /* 真实文件可能已被宿主清理，删除失败不抛 */
-      }
-    }
     MEM.delete(this.uri)
     try {
       Taro.removeStorageSync(KEY(this.uri))
@@ -513,27 +123,14 @@ export class Directory {
   }
 
   create(): void {
-    const mgr = getFsManager()
-    if (!mgr?.mkdirSync) return
-    try {
-      mgr.mkdirSync(this.uri, true)
-    } catch (err) {
-      warnOnce(
-        'fs-mkdir',
-        `创建目录失败(继续使用宿主默认目录): ${err instanceof Error ? err.message : String(err)}`,
-      )
-    }
+    /* 小程序无显式目录概念 */
   }
 }
 
-/**
- * 能力探测出口:调用方先判 `supported`,不要拿"没抛错"当能力存在。
- * 下载续传/内容 URI 仍不支持;`File.open` 只是内存缓冲句柄,关闭时落同一宿主文件。
- */
+/** 能力探测出口:调用方先判 `supported`,不要拿"没抛错"当能力存在。 */
 export const fileSystemSupport = {
   supported: false,
-  reason:
-    '下载/断点续传/内容 URI 不支持;文本走本地存储,二进制走宿主文件系统或内存,File.open 为内存缓冲并在 flush/close 落盘,上传走 Taro.uploadFile',
+  reason: '小程序无原生文件系统:下载/上传/断点续传/内容 URI 均不支持',
 } as const
 
 export const NOT_SUPPORTED_CODE = 'ERR_NOT_SUPPORTED'
@@ -551,35 +148,21 @@ function unsupported(api: string): never {
   throw new NotSupportedError(api)
 }
 
-export const UploadType = {
-  MULTIPART: 'multipart',
-  BINARY_CONTENT: 'binary_content',
-} as const
+/**
+ * 枚举常量取值即抛:旧垫片缺这两个导出 ⇒ 调用方拿到 `undefined` 当参数传下去,
+ * 失败点被推到很远的地方;现在误用当场暴露。
+ */
+export const FileMode = new Proxy({} as Record<string, never>, {
+  get(_target, prop): never {
+    return unsupported(`FileMode.${String(prop)}`)
+  },
+}) as unknown as Record<string, never>
 
-interface UploadProgressLike {
-  totalBytesSent?: number
-  totalBytesExpectedToSend?: number
-}
-
-interface UploadAsyncResult {
-  status: number
-  body: string
-}
-
-interface MiniUploadTask {
-  uploadAsync(): Promise<UploadAsyncResult>
-  cancelAsync(): Promise<void>
-}
-
-interface CreateUploadTaskOptions {
-  httpMethod?: string
-  uploadType?: string
-  fieldName?: string
-  mimeType?: string
-  headers?: Record<string, string>
-  parameters?: Record<string, unknown>
-  onProgress?: (progress: { bytesSent: number; totalBytes: number }) => void
-}
+export const UploadType = new Proxy({} as Record<string, never>, {
+  get(_target, prop): never {
+    return unsupported(`UploadType.${String(prop)}`)
+  },
+}) as unknown as Record<string, never>
 
 /**
  * 目录常量:小程序没有这两个目录,显式 `null`(不是空串),调用方必须判空后降级。

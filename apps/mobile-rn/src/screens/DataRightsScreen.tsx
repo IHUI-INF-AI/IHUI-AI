@@ -33,7 +33,7 @@ import {
   rnSpacing,
   rnType,
 } from '@ihui/design-tokens'
-import { EmptyState, TextField, ErrorToast } from '@ihui/rn-app'
+import { TextField, ErrorToast } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -41,7 +41,6 @@ import { useI18n } from '../i18n'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { API_BASE_URL } from '../lib/config'
-import { toAbsoluteUrl } from '../lib/external-url'
 import { logoutAuth } from '../stores/auth-store'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -158,7 +157,7 @@ export default function DataRightsScreen() {
 
   const onDownloadPackage = (url: string) => {
     // POST 返回的是 /api/settings/export/... 相对地址;RN 外部浏览器必须用绝对地址。
-    const absolute = toAbsoluteUrl(url, API_BASE_URL)
+    const absolute = url.startsWith('http') ? url : `${API_BASE_URL}${url}`
     void openExternal(absolute, () => setPkgError(t('dataRights.exportPackageFailed')))
   }
   const pushReceipt = (kind: ReceiptKind, ok: boolean) => {
@@ -312,7 +311,7 @@ export default function DataRightsScreen() {
                   </View>
                 </View>
               ) : !pkgLoading ? (
-                <EmptyState bare title={t('dataRights.exportPackageEmpty')} colorScheme={resolvedTheme} barePadding="sm" />
+                <Text style={styles.muted}>{t('dataRights.exportPackageEmpty')}</Text>
               ) : null}
             </View>
             <View style={styles.card}>

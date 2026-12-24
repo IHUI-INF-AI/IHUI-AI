@@ -42,6 +42,7 @@ import { useAiPanelStore } from '@/stores/ai-panel'
 import { Tooltip } from '@/components/feedback'
 import { LocalFolderPicker } from '@/components/workspace/local-folder-picker'
 import { cn } from '@/lib/utils'
+import { useAiPanelStore } from '@/stores/ai-panel'
 import {
   type AgentStepView,
   type AgentTaskView,

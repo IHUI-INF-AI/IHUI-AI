@@ -11,7 +11,7 @@ import { useI18n } from '../i18n'
 import { CategoryDetailScreen as SharedCategoryDetailScreen } from '@ihui/rn-app'
 import { getAgents, getCategoryDetail } from '@ihui/api-client'
 import { apiFailureToText, toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
-import { resolveContentCoverUrl } from '../lib/api-asset-url'
+import { resolveWebAssetUrl } from '../lib/web-asset-url'
 import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -83,8 +83,8 @@ export default function CategoryDetailScreen() {
           id: a.agentId,
           name: a.name,
           description: a.description,
-          cover: resolveContentCoverUrl(a.cover) ?? undefined,
-          avatar: resolveContentCoverUrl(a.avatar) ?? undefined,
+          cover: resolveWebAssetUrl(a.cover) ?? undefined,
+          avatar: resolveWebAssetUrl(a.avatar) ?? undefined,
           useCount: a.usageCount,
         }))
         return { success: true as const, data: sortItems(mapped, activeTab) }
@@ -134,7 +134,7 @@ export default function CategoryDetailScreen() {
       header={{
         name: meta?.name || route.params.title,
         description: meta?.description,
-        icon: resolveContentCoverUrl(meta?.icon),
+        icon: meta?.icon,
       }}
       tabLabels={['推荐', '热门', '最新']}
     />

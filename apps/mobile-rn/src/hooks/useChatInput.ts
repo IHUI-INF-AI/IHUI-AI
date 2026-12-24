@@ -91,8 +91,6 @@ interface UseChatInputResult {
 
   /** 选相册图片；返回新加入的本地文件（用户取消返回 null），供批改快捷按钮选中后自动上传发送 */
   onInputAddImage: () => Promise<MessageInputFile | null>
-  /** 拍照并加入附件；返回新加入的本地文件（用户取消或未授权返回 null） */
-  onInputTakePhoto: () => Promise<MessageInputFile | null>
   onInputRemoveFile: (id: string) => void
   onInputVoiceToggle: () => void
   onInputVoiceStart: () => Promise<void>
@@ -156,49 +154,25 @@ export function useChatInput(options?: UseChatInputOptions): UseChatInputResult 
     [recorder],
   )
 
-  const pickInputImage = useCallback(
-    async (source: 'library' | 'camera'): Promise<MessageInputFile | null> => {
-      try {
-        if (source === 'camera') {
-          const permission = await ImagePicker.requestCameraPermissionsAsync()
-          if (!permission.granted) {
-            appAlert('相机权限', '没有相机权限，请在系统设置里开启')
-            return null
-          }
-        }
-        const result =
-          source === 'camera'
-            ? await ImagePicker.launchCameraAsync({
-                mediaTypes: ['images'],
-                quality: 0.8,
-              })
-            : await ImagePicker.launchImageLibraryAsync({
-                mediaTypes: ImagePicker.MediaTypeOptions.Images,
-                allowsMultipleSelection: false,
-                quality: 0.8,
-              })
-        if (result.canceled) return null
-        const asset = result.assets?.[0] as AssetLike | undefined
-        if (!asset?.uri) return null
-        const file = buildFileFromAsset(asset, 'image')
-        setInputFiles((prev) => [...prev, file])
-        return file
-      } catch (err: unknown) {
-        const msg = toFriendlyOr(err, 'unknown')
-        appAlert('image picker error', msg)
-        return null
-      }
-    },
-    [],
-  )
-
-  const onInputAddImage = useCallback((): Promise<MessageInputFile | null> => {
-    return pickInputImage('library')
-  }, [pickInputImage])
-
-  const onInputTakePhoto = useCallback((): Promise<MessageInputFile | null> => {
-    return pickInputImage('camera')
-  }, [pickInputImage])
+  const onInputAddImage = useCallback(async (): Promise<MessageInputFile | null> => {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsMultipleSelection: false,
+        quality: 0.8,
+      })
+      if (result.canceled) return null
+      const asset = result.assets?.[0] as AssetLike | undefined
+      if (!asset?.uri) return null
+      const file = buildFileFromAsset(asset, 'image')
+      setInputFiles((prev) => [...prev, file])
+      return file
+    } catch (err: unknown) {
+      const msg = toFriendlyOr(err, 'unknown')
+      appAlert('image picker error', msg)
+      return null
+    }
+  }, [])
 
   const onInputRemoveFile = useCallback((id: string): void => {
     setInputFiles((prev) => prev.filter((f) => f.id !== id))
@@ -297,7 +271,6 @@ export function useChatInput(options?: UseChatInputOptions): UseChatInputResult 
     isRecording,
     recordingDuration,
     onInputAddImage,
-    onInputTakePhoto,
     onInputRemoveFile,
     onInputVoiceToggle,
     onInputVoiceStart,

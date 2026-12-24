@@ -4,7 +4,6 @@
  * - POST /a/<ref>/_api/db      页面数据面（get/query/set/update/delete，令牌 + db 能力）
  * - POST /a/<ref>/_api/publish 页面自发布（html 或 files，base 版本冲突检测）
  * - POST /a/<ref>/_api/meta    批量查制品标题
- * - POST /a/<ref>/_api/search  页面搜索制品（需声明 artifact.search: true）
  * - POST /a/<ref>/_api/upload  上传资产（raw body + type）
  * - POST /a/<ref>/_api/assets  列出/删除资产
  * - GET  /_blob/<id>           公开只读资产回放
@@ -16,8 +15,6 @@ import {
   ArtifactError,
   ARTIFACT_ID_LEN,
   artifactData,
-  artifactReadsTargets,
-  listArtifactMetas,
   parseArtifactRef,
   publishArtifact,
   readArtifactDataRev,
@@ -30,40 +27,9 @@ import { handleArtifactPageMcp } from './relay-magpie-artifacts-page-mcp-api.js'
 import { handleArtifactDictation } from './relay-magpie-artifacts-dictation-api.js'
 import { handleArtifactTts } from './relay-magpie-artifacts-tts-api.js'
 import { handleArtifactSample } from './relay-magpie-artifacts-sample-api.js'
-import { handleArtifactCall } from './relay-magpie-artifacts-call-api.js'
-import { handleArtifactDesktop } from './relay-magpie-artifacts-desktop-api.js'
-import { invokeArtifactEndpoint } from './relay-magpie-artifacts-endpoints.js'
-import {
-  cancelSessionRun,
-  markSessionMessageStopped,
-  processRunIdentity,
-  runSessionTurn,
-  sessionAppend,
-  sessionHistory,
-  sessionMessages,
-  sessionModel,
-  sessionTurns,
-  watchSession,
-} from './relay-magpie-artifacts-session.js'
-import {
-  deleteServerFile,
-  getServerState,
-  putServerFile,
-  readServerSeq,
-  syncServerOps,
-  watchServerSeq,
-} from './relay-magpie-artifacts-server.js'
-import {
-  ARTIFACT_TELEMETRY_BODY_MAX,
-  artifactTelemetryRateAllow,
-  recordArtifactTelemetry,
-} from './relay-magpie-artifacts-telemetry.js'
 import {
   ARTIFACT_MAX_API_BODY,
-  ARTIFACT_MAX_ASSET,
-  ARTIFACT_UPLOAD_MOST,
   ArtifactRuntimeError,
-  allowArtifactUpload,
   deleteArtifactAsset,
   listArtifactAssets,
   openArtifactAsset,
@@ -98,7 +64,7 @@ function loopbackRequest(request: FastifyRequest): boolean {
   return h === 'localhost' || h === '127.0.0.1' || h === '::1'
 }
 
-export function apiError(reply: FastifyReply, e: unknown) {
+function apiError(reply: FastifyReply, e: unknown) {
   let status = 500
   let code = 'unavailable'
   let message = 'artifact runtime failed'
@@ -172,7 +138,7 @@ function bodyBuffer(request: FastifyRequest): Buffer {
   return Buffer.alloc(0)
 }
 
-export function parseBody(request: FastifyRequest): Record<string, unknown> {
+function parseBody(request: FastifyRequest): Record<string, unknown> {
   const raw = bodyBuffer(request)
   if (raw.length > ARTIFACT_MAX_API_BODY) {
     throw new ArtifactRuntimeError('invalid_argument', 'a call is at most 1 MiB', 413)
@@ -193,454 +159,8 @@ export function parseBody(request: FastifyRequest): Record<string, unknown> {
   }
 }
 
-export function strField(v: unknown): string {
+function strField(v: unknown): string {
   return typeof v === 'string' ? v : ''
-}
-
-function clipUtf8(text: string, maxBytes: number): string {
-  if (Buffer.byteLength(text, 'utf8') <= maxBytes) return text
-  let out = ''
-  for (const ch of text) {
-    if (Buffer.byteLength(out + ch, 'utf8') > maxBytes) break
-    out += ch
-  }
-  return out
-}
-
-async function handleArtifactTelemetry(
-  request: FastifyRequest,
-  reply: FastifyReply,
-  refSeg: string,
-) {
-  reply
-    .header('Access-Control-Allow-Origin', '*')
-    .header('Cache-Control', 'no-store')
-    .header('Content-Type', 'application/json; charset=utf-8')
-  if (!loopbackRequest(request)) {
-    throw new ArtifactRuntimeError('unavailable', 'telemetry runs on this computer only', 403)
-  }
-  const ref = parseRefSegment(refSeg)
-  if (!ref || refSeg.includes('/')) {
-    throw new ArtifactRuntimeError('not_found', 'no such artifact here', 404)
-  }
-  const raw = bodyBuffer(request)
-  if (raw.length > ARTIFACT_TELEMETRY_BODY_MAX) {
-    throw new ArtifactRuntimeError('invalid_argument', 'telemetry payload too large', 413)
-  }
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(raw.toString('utf8'))
-  } catch {
-    throw new ArtifactRuntimeError('invalid_argument', 'invalid JSON', 400)
-  }
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    throw new ArtifactRuntimeError(
-      'invalid_argument',
-      'telemetry payload must be a JSON object',
-      400,
-    )
-  }
-  const body = parsed as Record<string, unknown>
-  const token = strField(body.t)
-  if (!(await verifyArtifactPageToken(ref.id, token))) {
-    throw new ArtifactRuntimeError('not_granted', 'invalid page token', 403)
-  }
-  if (!(await artifactTelemetryRateAllow(ref.id))) {
-    return reply.status(429).send(JSON.stringify({ recorded: false }))
-  }
-  const rawKind = strField(body.kind).trim()
-  const kind: 'error' | 'unhandledrejection' | 'capability' =
-    rawKind === 'error' || rawKind === 'unhandledrejection' || rawKind === 'capability'
-      ? rawKind
-      : 'error'
-  const message = clipUtf8(strField(body.message).trim(), 1000)
-  if (!message) return reply.status(200).send(JSON.stringify({ recorded: false }))
-  const source = clipUtf8(strField(body.source).trim(), 300)
-  const line = typeof body.line === 'number' && body.line > 0 ? Math.floor(body.line) : 0
-  const col = typeof body.col === 'number' && body.col > 0 ? Math.floor(body.col) : 0
-  const payloadVer = typeof body.version === 'number' ? Math.floor(body.version) : 0
-  const version = payloadVer > 0 ? payloadVer : ref.version
-  await recordArtifactTelemetry(ref.id, {
-    kind,
-    message,
-    ...(source ? { source } : {}),
-    ...(line > 0 ? { line } : {}),
-    ...(col > 0 ? { col } : {}),
-    ...(version > 0 ? { version } : {}),
-    at: new Date().toISOString(),
-  })
-  return reply.status(200).send(JSON.stringify({ recorded: true }))
-}
-
-export function runtimeDoc(
-  row: Record<string, unknown>,
-  path: string,
-  meta?: { version?: number; updated?: number },
-): Record<string, unknown> {
-  const data: Record<string, unknown> = { ...row }
-  delete data.id
-  return {
-    id: String(row.id ?? ''),
-    path,
-    data,
-    version: meta?.version ?? 1,
-    updated: meta?.updated ?? 0,
-  }
-}
-
-function readsTargetOf(
-  open: { capabilities: Record<string, Record<string, unknown>> },
-  alias: string,
-) {
-  const raw = artifactReadsTargets(open.capabilities.reads).get(alias)
-  const ref = raw ? parseArtifactRef(raw) : null
-  if (!ref) {
-    throw new ArtifactRuntimeError(
-      'not_granted',
-      `reads alias ${JSON.stringify(alias)} is not declared or does not resolve to an artifact`,
-      403,
-    )
-  }
-  return ref.id
-}
-
-async function resolveReadsTarget(
-  open: { capabilities: Record<string, Record<string, unknown>> },
-  alias: string,
-): Promise<string> {
-  const targetId = readsTargetOf(open, alias)
-  let meta
-  try {
-    meta = await readArtifactMeta(targetId)
-  } catch {
-    throw new ArtifactRuntimeError('unavailable', 'the target artifact does not exist', 404)
-  }
-  const latest = meta.versions[meta.versions.length - 1]
-  if (!latest?.capabilities?.db) {
-    throw new ArtifactRuntimeError('not_granted', 'the target artifact does not declare db', 403)
-  }
-  return targetId
-}
-
-async function handleReads(request: FastifyRequest, reply: FastifyReply, refSeg: string) {
-  const body = parseBody(request)
-  const open = await openRuntime(request, refSeg, strField(body.t), ['reads'])
-  const alias = strField(body.alias)
-  const targetId = await resolveReadsTarget(open, alias)
-  const op = strField(body.op)
-  let out: unknown
-  if (op === 'get') {
-    const path = strField(body.path)
-    const info = (await artifactData(targetId, 'meta')) as {
-      docs?: Record<string, { version?: number; updated?: number }>
-    }
-    try {
-      const row = (await artifactData(targetId, 'get', { path })) as Record<string, unknown>
-      out = { doc: runtimeDoc(row, path, info.docs?.[path]) }
-    } catch (e) {
-      if (e instanceof ArtifactError && e.code === 'not_found') out = { doc: null }
-      else throw e
-    }
-  } else if (op === 'query') {
-    const info = (await artifactData(targetId, 'meta')) as {
-      docs?: Record<string, { version?: number; updated?: number }>
-    }
-    const collection = strField(body.collection)
-    const where = Array.isArray(body.where) ? body.where : []
-    const orderBy = strField(body.orderBy)
-    const desc = body.desc === true
-    const limitRaw = Number(body.limit ?? 0)
-    const limit = Number.isInteger(limitRaw) && limitRaw > 0 ? Math.min(limitRaw, 1000) : 100
-    const rows = (await artifactData(targetId, 'query', {
-      path: collection,
-      where,
-      order_by: orderBy,
-      desc,
-      limit,
-    })) as Array<Record<string, unknown>>
-    out = {
-      docs: rows.map((row) => {
-        const path = `${collection}/${String(row.id ?? '')}`
-        return runtimeDoc(row, path, info.docs?.[path])
-      }),
-      partial: limit > 0 && rows.length >= limit,
-    }
-  } else {
-    throw new ArtifactRuntimeError(
-      'invalid_argument',
-      `reads is read-only: ${JSON.stringify(op)} is not supported`,
-      400,
-    )
-  }
-  return reply
-    .header('Content-Type', 'application/json; charset=utf-8')
-    .header('Access-Control-Allow-Origin', '*')
-    .header('Cache-Control', 'no-store')
-    .header('X-Content-Type-Options', 'nosniff')
-    .send(JSON.stringify(out))
-}
-
-async function handleEndpoints(request: FastifyRequest, reply: FastifyReply, refSeg: string) {
-  const body = parseBody(request)
-  const open = await openRuntime(request, refSeg, strField(body.t), ['endpoints'])
-  const res = await invokeArtifactEndpoint(open.id, open.n, {
-    method: body.method,
-    path: body.path,
-    query: body.query,
-    body: body.body,
-  })
-  return reply
-    .header('Content-Type', 'application/json; charset=utf-8')
-    .header('Access-Control-Allow-Origin', '*')
-    .header('Cache-Control', 'no-store')
-    .header('X-Content-Type-Options', 'nosniff')
-    .send(JSON.stringify(res))
-}
-
-async function handleSession(request: FastifyRequest, reply: FastifyReply, refSeg: string) {
-  const body = parseBody(request)
-  const open = await openRuntime(request, refSeg, strField(body.t), ['session'])
-  const cfgRaw = open.capabilities.session
-  const cfg =
-    cfgRaw && typeof cfgRaw === 'object' && !Array.isArray(cfgRaw)
-      ? (cfgRaw as Record<string, unknown>)
-      : {}
-  const fallbackModel = strField(cfg.model)
-  const system = strField(cfg.system)
-  const op = strField(body.op)
-  const thread = strField(body.thread)
-  let out: unknown
-  if (op === 'list') {
-    out = { messages: await sessionMessages(open.id, thread) }
-  } else if (op === 'warm') {
-    const model = await sessionModel(strField(body.modelTier), strField(body.model), fallbackModel)
-    if (!model) {
-      throw new ArtifactRuntimeError('unavailable', 'no model provider is configured', 503)
-    }
-    out = { ok: true, model }
-  } else if (op === 'stop') {
-    const msgId = strField(body.id)
-    let stopped = cancelSessionRun(open.id, thread, msgId)
-    if (!stopped) stopped = await markSessionMessageStopped(open.id, msgId)
-    out = { stopped }
-  } else if (op === 'send') {
-    const text = strField(body.text).trim()
-    if (!text) {
-      throw new ArtifactRuntimeError('invalid_argument', 'message text cannot be empty', 400)
-    }
-    if (Buffer.byteLength(text, 'utf8') > 64 << 10) {
-      throw new ArtifactRuntimeError('invalid_argument', 'message text is too large', 400)
-    }
-    const sample = await import('./relay-magpie-artifacts-sample-api.js')
-    if (!(await sample.allowArtifactSample(open.id))) {
-      throw new ArtifactRuntimeError(
-        'rate_limited',
-        `a page asks at most ${sample.ARTIFACT_SAMPLE_MOST} times a minute`,
-        429,
-      )
-    }
-    const model = await sessionModel(strField(body.modelTier), strField(body.model), fallbackModel)
-    if (!model) {
-      throw new ArtifactRuntimeError('unavailable', 'no model provider is configured', 503)
-    }
-    const userMessage = await sessionAppend(open.id, {
-      thread,
-      role: 'user',
-      text,
-      status: 'done',
-    })
-    const assistantMessage = await sessionAppend(open.id, {
-      thread,
-      role: 'assistant',
-      text: '',
-      status: 'streaming',
-      by: processRunIdentity(),
-    })
-    const all = await sessionMessages(open.id, thread)
-    const history = sessionHistory(all, assistantMessage.id)
-    void runSessionTurn({
-      id: open.id,
-      thread,
-      msgId: assistantMessage.id,
-      model,
-      system,
-      messages: sessionTurns(history),
-    }).catch(() => {})
-    out = {
-      id: assistantMessage.id,
-      userMessage,
-      assistantMessage,
-    }
-  } else {
-    throw new ArtifactRuntimeError('invalid_argument', 'unknown session op', 400)
-  }
-  return reply
-    .header('Content-Type', 'application/json; charset=utf-8')
-    .header('Access-Control-Allow-Origin', '*')
-    .header('Cache-Control', 'no-store')
-    .header('X-Content-Type-Options', 'nosniff')
-    .send(JSON.stringify(out))
-}
-
-export async function serveArtifactSessionEvents(request: FastifyRequest, reply: FastifyReply) {
-  try {
-    const params = request.params as { ref?: string }
-    const query = request.query as { t?: string; thread?: string }
-    const open = await openRuntime(request, params.ref ?? '', strField(query.t), ['session'])
-    const thread = strField(query.thread)
-    reply.hijack()
-    const raw = reply.raw
-    raw.writeHead(200, {
-      'Content-Type': 'text/event-stream; charset=utf-8',
-      'Cache-Control': 'no-store',
-      Connection: 'keep-alive',
-      'X-Accel-Buffering': 'no',
-      'X-Content-Type-Options': 'nosniff',
-      'Access-Control-Allow-Origin': '*',
-    })
-    raw.write('retry: 2000\n: session\n\n')
-    let closed = false
-    let unsubscribe = () => {}
-    let beat: ReturnType<typeof setInterval> | undefined
-    const cleanup = () => {
-      if (closed) return
-      closed = true
-      if (beat) clearInterval(beat)
-      unsubscribe()
-      try {
-        raw.end()
-      } catch {
-        // 连接已断开
-      }
-    }
-    const send = (event: unknown) => {
-      if (closed) return
-      try {
-        raw.write(`data: ${JSON.stringify(event)}\n\n`)
-      } catch {
-        cleanup()
-      }
-    }
-    const pushSnapshot = async () => {
-      try {
-        send({ messages: await sessionMessages(open.id, thread) })
-      } catch (e) {
-        send({
-          messages: [],
-          problem: e instanceof ArtifactRuntimeError ? e.code : 'unavailable',
-        })
-      }
-    }
-    let pushing = false
-    unsubscribe = watchSession(open.id, () => {
-      if (pushing) return
-      pushing = true
-      void pushSnapshot().finally(() => {
-        pushing = false
-      })
-    })
-    beat = setInterval(() => {
-      if (closed) return
-      try {
-        raw.write(': beat\n\n')
-      } catch {
-        cleanup()
-      }
-    }, 15000)
-    request.raw.on('close', cleanup)
-    reply.raw.on('close', cleanup)
-    raw.on('error', cleanup)
-    await pushSnapshot()
-  } catch (e) {
-    return apiError(reply, e)
-  }
-}
-
-async function handleServer(request: FastifyRequest, reply: FastifyReply, refSeg: string) {
-  const body = parseBody(request)
-  const open = await openRuntime(request, refSeg, strField(body.t), ['server'])
-  const op = strField(body.op) || 'get'
-  const sinceRaw = Number(body.sinceSeq ?? 0)
-  const sinceSeq = Number.isFinite(sinceRaw) && sinceRaw > 0 ? Math.floor(sinceRaw) : 0
-  let out: unknown
-  if (op === 'get' || op === 'sync') {
-    out = await getServerState(open.id, open.n, sinceSeq)
-  } else if (op === 'push') {
-    out = await syncServerOps(open.id, open.n, sinceSeq, body.ops, { id: 'owner' })
-  } else if (op === 'file_put') {
-    const file = await putServerFile(open.id, open.n, body.name, body.contentType, body.text)
-    out = { file }
-  } else if (op === 'file_delete') {
-    out = { deleted: await deleteServerFile(open.id, open.n, body.name) }
-  } else {
-    throw new ArtifactRuntimeError(
-      'invalid_argument',
-      `${JSON.stringify(op)} isn't a server call`,
-      400,
-    )
-  }
-  return reply
-    .header('Content-Type', 'application/json; charset=utf-8')
-    .header('Access-Control-Allow-Origin', '*')
-    .header('Cache-Control', 'no-store')
-    .header('X-Content-Type-Options', 'nosniff')
-    .send(JSON.stringify(out))
-}
-
-export async function serveArtifactServerEvents(request: FastifyRequest, reply: FastifyReply) {
-  try {
-    const params = request.params as { ref?: string }
-    const query = request.query as { t?: string }
-    const open = await openRuntime(request, params.ref ?? '', strField(query.t), ['server'])
-    reply.hijack()
-    const raw = reply.raw
-    raw.writeHead(200, {
-      'Content-Type': 'text/event-stream; charset=utf-8',
-      'Cache-Control': 'no-store',
-      Connection: 'keep-alive',
-      'X-Accel-Buffering': 'no',
-      'X-Content-Type-Options': 'nosniff',
-      'Access-Control-Allow-Origin': '*',
-    })
-    raw.write('retry: 2000\n: server\n\n')
-    let closed = false
-    let unsubscribe = () => {}
-    let beat: ReturnType<typeof setInterval> | undefined
-    const cleanup = () => {
-      if (closed) return
-      closed = true
-      if (beat) clearInterval(beat)
-      unsubscribe()
-      try {
-        raw.end()
-      } catch {
-        // 连接已断开
-      }
-    }
-    const send = (event: unknown) => {
-      if (closed) return
-      try {
-        raw.write(`data: ${JSON.stringify(event)}\n\n`)
-      } catch {
-        cleanup()
-      }
-    }
-    unsubscribe = watchServerSeq(open.id, (seq) => send({ seq }))
-    beat = setInterval(() => {
-      if (closed) return
-      try {
-        raw.write(': ping\n\n')
-      } catch {
-        cleanup()
-      }
-    }, 15000)
-    request.raw.on('close', cleanup)
-    reply.raw.on('close', cleanup)
-    raw.on('error', cleanup)
-    send({ seq: await readServerSeq(open.id) })
-  } catch (e) {
-    return apiError(reply, e)
-  }
 }
 
 async function handleDb(request: FastifyRequest, reply: FastifyReply, refSeg: string) {
@@ -659,8 +179,14 @@ async function handleDb(request: FastifyRequest, reply: FastifyReply, refSeg: st
   if (op === 'get') {
     const path = strField(body.path)
     try {
-      const res = (await artifactData(id, 'get', { path })) as Record<string, unknown>
-      out = { doc: runtimeDoc(res, path, docMeta[path]) }
+      const res = (await artifactData(id, 'get', { path })) as { id: string } & Record<
+        string,
+        unknown
+      >
+      const data: Record<string, unknown> = { ...(res as Record<string, unknown>) }
+      delete data.id
+      const m = docMeta[path]
+      out = { doc: { id: res.id, path, data, version: m?.version ?? 1, updated: m?.updated ?? 0 } }
     } catch (e) {
       if (e instanceof ArtifactError && e.code === 'not_found') out = { doc: null }
       else throw e
@@ -680,9 +206,19 @@ async function handleDb(request: FastifyRequest, reply: FastifyReply, refSeg: st
       limit,
     })) as Array<{ id: string } & Record<string, unknown>>
     out = {
-      docs: rows.map((row) =>
-        runtimeDoc(row, `${collection}/${row.id}`, docMeta[`${collection}/${row.id}`]),
-      ),
+      docs: rows.map((row) => {
+        const data: Record<string, unknown> = { ...(row as Record<string, unknown>) }
+        delete data.id
+        const path = `${collection}/${row.id}`
+        const m = docMeta[path]
+        return {
+          id: row.id,
+          path,
+          data,
+          version: m?.version ?? 1,
+          updated: m?.updated ?? 0,
+        }
+      }),
     }
   } else if (op === 'acquire') {
     out = await artifactData(id, 'acquire', {
@@ -828,65 +364,6 @@ function metaRefId(ref: string): string | null {
   return m ? m[1]! : null
 }
 
-function runtimeArtifactSearchAllowed(caps: Record<string, Record<string, unknown>>): boolean {
-  for (const name of ['artifact', 'self']) {
-    const cfg = caps[name]
-    if (cfg && typeof cfg === 'object' && !Array.isArray(cfg) && cfg.search === true) return true
-  }
-  return false
-}
-
-async function handleArtifactSearch(request: FastifyRequest, reply: FastifyReply, refSeg: string) {
-  const body = parseBody(request)
-  const open = await openRuntime(request, refSeg, strField(body.t), ['artifact', 'self'])
-  if (!runtimeArtifactSearchAllowed(open.capabilities)) {
-    throw new ArtifactRuntimeError(
-      'not_granted',
-      "this version of the page doesn't declare {artifact: {search: true}}",
-      403,
-    )
-  }
-  const query = strField(body.query)
-  if (Buffer.byteLength(query, 'utf8') > 100) {
-    return reply
-      .header('Content-Type', 'application/json; charset=utf-8')
-      .header('Access-Control-Allow-Origin', '*')
-      .header('Cache-Control', 'no-store')
-      .header('X-Content-Type-Options', 'nosniff')
-      .send(JSON.stringify({ entries: [] }))
-  }
-  const q = query.trim().toLowerCase()
-  const { artifacts } = await listArtifactMetas()
-  const matched: Array<{ id: string; title: string; type: null }> = []
-  for (const it of artifacts) {
-    const title = String(it.title ?? '').toLowerCase()
-    const description = String(it.description ?? '').toLowerCase()
-    const id = it.id.toLowerCase()
-    if (q !== '' && !title.includes(q) && !description.includes(q) && !id.includes(q)) {
-      continue
-    }
-    matched.push({ id: it.id, title: it.title, type: null })
-  }
-  const pageSize = 20
-  const rawCursor = strField(body.cursor)
-  let offset = 0
-  if (rawCursor !== '') {
-    const parsed = Number(rawCursor)
-    if (/^[+-]?\d+$/.test(rawCursor) && Number.isSafeInteger(parsed) && parsed >= 0) offset = parsed
-  }
-  if (offset > matched.length) offset = matched.length
-  const end = Math.min(offset + pageSize, matched.length)
-  const entries = matched.slice(offset, end)
-  const out: { entries: typeof entries; cursor?: string } = { entries }
-  if (end < matched.length) out.cursor = String(end)
-  return reply
-    .header('Content-Type', 'application/json; charset=utf-8')
-    .header('Access-Control-Allow-Origin', '*')
-    .header('Cache-Control', 'no-store')
-    .header('X-Content-Type-Options', 'nosniff')
-    .send(JSON.stringify(out))
-}
-
 async function handleMeta(request: FastifyRequest, reply: FastifyReply, refSeg: string) {
   const body = parseBody(request)
   await openRuntime(request, refSeg, strField(body.t), ['artifact', 'self'])
@@ -917,20 +394,6 @@ async function handleUpload(request: FastifyRequest, reply: FastifyReply, refSeg
   const q = request.query as { t?: string; type?: string }
   const open = await openRuntime(request, refSeg, strField(q.t), ['assets'])
   const raw = bodyBuffer(request)
-  if (raw.length > ARTIFACT_MAX_ASSET) {
-    throw new ArtifactRuntimeError(
-      'too_large',
-      `an asset is at most ${ARTIFACT_MAX_ASSET >> 20} MiB`,
-      413,
-    )
-  }
-  if (!(await allowArtifactUpload(open.id))) {
-    throw new ArtifactRuntimeError(
-      'rate_limited',
-      `a page uploads at most ${ARTIFACT_UPLOAD_MOST} assets a minute`,
-      429,
-    )
-  }
   const res = await uploadArtifactAsset(open.id, raw, strField(q.type))
   return reply
     .header('Content-Type', 'application/json; charset=utf-8')
@@ -943,7 +406,6 @@ async function handleUpload(request: FastifyRequest, reply: FastifyReply, refSeg
         url: `/_blob/${res.asset.id}`,
         sizeBytes: res.asset.size,
         contentType: res.asset.contentType,
-        createdAt: res.asset.created,
       }),
     )
 }
@@ -953,42 +415,8 @@ async function handleAssets(request: FastifyRequest, reply: FastifyReply, refSeg
   const open = await openRuntime(request, refSeg, strField(body.t), ['assets'])
   const op = strField(body.op)
   let out: unknown
-  if (op === 'list') {
-    const listed = await listArtifactAssets(open.id)
-    let offset = 0
-    if (typeof body.cursor === 'string' && /^\d+$/.test(body.cursor.trim())) {
-      offset = Number(body.cursor.trim())
-    } else if (
-      typeof body.cursor === 'number' &&
-      Number.isInteger(body.cursor) &&
-      body.cursor >= 0
-    ) {
-      offset = body.cursor
-    }
-    const total = listed.assets.length
-    if (offset > total) offset = total
-    const end = Math.min(offset + 100, total)
-    const page = listed.assets.slice(offset, end)
-    out = {
-      assets: page.map((a) => ({
-        id: a.id,
-        url: `/_blob/${a.id}`,
-        contentType: a.contentType,
-        sizeBytes: a.size,
-        createdAt: a.created,
-      })),
-      usage: {
-        files: listed.usage.count,
-        bytes: listed.usage.bytes,
-        maxFiles: listed.usage.limit,
-        maxBytes: listed.usage.bytesLimit,
-        count: listed.usage.count,
-        limit: listed.usage.limit,
-        bytesLimit: listed.usage.bytesLimit,
-      },
-      ...(end < total ? { next: String(end) } : {}),
-    }
-  } else if (op === 'delete') out = await deleteArtifactAsset(open.id, strField(body.ref))
+  if (op === 'list') out = await listArtifactAssets(open.id)
+  else if (op === 'delete') out = await deleteArtifactAsset(open.id, strField(body.ref))
   else
     throw new ArtifactRuntimeError(
       'invalid_request',
@@ -1001,112 +429,6 @@ async function handleAssets(request: FastifyRequest, reply: FastifyReply, refSeg
     .header('Cache-Control', 'no-store')
     .header('X-Content-Type-Options', 'nosniff')
     .send(JSON.stringify(out))
-}
-
-export async function serveArtifactReadsEvents(request: FastifyRequest, reply: FastifyReply) {
-  try {
-    const params = request.params as { ref?: string }
-    const query = request.query as { t?: string; alias?: string }
-    const open = await openRuntime(request, params.ref ?? '', strField(query.t), ['reads'])
-    const alias = strField(query.alias)
-    const targetId = await resolveReadsTarget(open, alias)
-
-    reply.hijack()
-    const raw = reply.raw
-    raw.writeHead(200, {
-      'Content-Type': 'text/event-stream; charset=utf-8',
-      'Cache-Control': 'no-store',
-      Connection: 'keep-alive',
-      'X-Accel-Buffering': 'no',
-      'X-Content-Type-Options': 'nosniff',
-      'Access-Control-Allow-Origin': '*',
-    })
-    raw.write('retry: 2000\n: reads\n\n')
-
-    let closed = false
-    let unsubscribe = () => {}
-    let poll: ReturnType<typeof setInterval> | undefined
-    let beat: ReturnType<typeof setInterval> | undefined
-    const stop = () => {
-      if (poll) clearInterval(poll)
-      if (beat) clearInterval(beat)
-      unsubscribe()
-      poll = undefined
-      beat = undefined
-    }
-    const end = () => {
-      if (closed) return
-      closed = true
-      stop()
-      try {
-        raw.end()
-      } catch {
-        // 连接已断开
-      }
-    }
-    const send = (event: unknown) => {
-      if (closed) return
-      try {
-        raw.write(`data: ${JSON.stringify(event)}\n\n`)
-      } catch {
-        closed = true
-        stop()
-      }
-    }
-    unsubscribe = subscribeArtifactEvents(targetId, (event) => {
-      if (event.comments || event.version !== undefined) return
-      if (event.deleted) {
-        send({
-          alias,
-          error: { code: 'unavailable', message: 'the target artifact was deleted' },
-        })
-        end()
-        return
-      }
-      const payload: Record<string, unknown> = { alias }
-      if (event.paths) payload.paths = event.paths
-      send(payload)
-    })
-
-    let rev = await readArtifactDataRev(targetId)
-    poll = setInterval(() => {
-      if (closed) return
-      void readArtifactMeta(targetId)
-        .then(async () => {
-          if (closed) return
-          const next = await readArtifactDataRev(targetId)
-          if (closed || next === rev) return
-          rev = next
-          send({ alias })
-        })
-        .catch(() => {
-          send({
-            alias,
-            error: { code: 'unavailable', message: 'the target artifact was deleted' },
-          })
-          end()
-        })
-    }, 2000)
-    beat = setInterval(() => {
-      if (closed) return
-      try {
-        raw.write(': beat\n\n')
-      } catch {
-        closed = true
-        stop()
-      }
-    }, 15000)
-    const cleanup = () => {
-      if (closed) return
-      closed = true
-      stop()
-    }
-    request.raw.on('close', cleanup)
-    reply.raw.on('close', cleanup)
-    raw.on('error', cleanup)
-  } catch (e) {
-    return apiError(reply, e)
-  }
 }
 
 export async function serveArtifactEvents(request: FastifyRequest, reply: FastifyReply) {
@@ -1216,7 +538,6 @@ export async function handleArtifactRuntimePost(request: FastifyRequest, reply: 
     if (call === 'db') return await handleDb(request, reply, refSeg)
     if (call === 'publish') return await handlePublish(request, reply, refSeg)
     if (call === 'meta') return await handleMeta(request, reply, refSeg)
-    if (call === 'search') return await handleArtifactSearch(request, reply, refSeg)
     if (call === 'upload') return await handleUpload(request, reply, refSeg)
     if (call === 'assets') return await handleAssets(request, reply, refSeg)
     if (call === 'comments') return await handleArtifactComments(request, reply, refSeg)
@@ -1225,13 +546,6 @@ export async function handleArtifactRuntimePost(request: FastifyRequest, reply: 
     if (call === 'dictation') return await handleArtifactDictation(request, reply, refSeg)
     if (call === 'tts') return await handleArtifactTts(request, reply, refSeg)
     if (call === 'sample') return await handleArtifactSample(request, reply, refSeg)
-    if (call === 'call') return await handleArtifactCall(request, reply, refSeg)
-    if (call === 'desktop') return await handleArtifactDesktop(request, reply, refSeg)
-    if (call === 'reads') return await handleReads(request, reply, refSeg)
-    if (call === 'endpoints') return await handleEndpoints(request, reply, refSeg)
-    if (call === 'server') return await handleServer(request, reply, refSeg)
-    if (call === 'session') return await handleSession(request, reply, refSeg)
-    if (call === 'telemetry') return await handleArtifactTelemetry(request, reply, refSeg)
     return apiError(reply, new ArtifactRuntimeError('not_found', 'no such runtime call', 404))
   } catch (e) {
     return apiError(reply, e)

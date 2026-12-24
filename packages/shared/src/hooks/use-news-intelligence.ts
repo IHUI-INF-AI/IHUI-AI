@@ -8,7 +8,7 @@
  * 不绑定 React Query / SWR：Web 与 RN 都能直接调用同一个 Hook，
  * 只负责取数 + 归一 + 重新加载；界面呈现由各端按自身组件体系实现。
  */
-import { toFriendlyOr } from '../utils/error-messages'
+import { errorMessageOr } from '../utils/error-messages'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getNewsIntelligence, getNewsReport } from '@ihui/api-client'
 
@@ -66,7 +66,7 @@ export function useNewsIntelligence(): UseNewsIntelligenceResult {
         if (!res.success) throw new Error(res.error || '情报加载失败')
         if (!cancelled) setData(normalizeNewsIntelligence(res.data))
       } catch (err) {
-        if (!cancelled) setError(toFriendlyOr(err, '情报加载失败'))
+        if (!cancelled) setError(errorMessageOr(err, '情报加载失败'))
       } finally {
         if (!cancelled) setIsLoading(false)
       }
@@ -103,7 +103,7 @@ export function useNewsReport(kind: NewsReportKind, period?: string): UseNewsRep
         if (!res.success) throw new Error(res.error || '报告加载失败')
         if (!cancelled) setData(normalizeNewsReportResponse(res.data))
       } catch (err) {
-        if (!cancelled) setError(toFriendlyOr(err, '报告加载失败'))
+        if (!cancelled) setError(errorMessageOr(err, '报告加载失败'))
       } finally {
         if (!cancelled) setIsLoading(false)
       }

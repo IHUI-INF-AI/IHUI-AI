@@ -10,7 +10,7 @@ import { db } from '../db/index.js'
 import { llmCallLogs } from '@ihui/database'
 import type { NativeUsage } from './relay-magpie-native.js'
 
-interface MagpieNativeCallRecord {
+export interface MagpieNativeCallRecord {
   userId: string
   apiKeyId: string
   providerId: string

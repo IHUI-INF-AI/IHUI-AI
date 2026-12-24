@@ -22,7 +22,6 @@
  */
 
 import * as React from 'react'
-import { useTranslations } from 'next-intl'
 
 interface TurnstileWidgetProps {
   /** 验证通过回调，接收 Turnstile token */
@@ -156,7 +155,6 @@ export function TurnstileWidget({
   siteKey: siteKeyProp,
   resetSignal,
 }: TurnstileWidgetProps): React.ReactElement | null {
-  const t = useTranslations('auth')
   const siteKey = siteKeyProp ?? process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
 
   const containerRef = React.useRef<HTMLDivElement | null>(null)
@@ -272,7 +270,7 @@ export function TurnstileWidget({
           className="rounded-md bg-amber-50 px-3 py-2 text-label leading-relaxed text-amber-700"
           role="alert"
         >
-          {t('captchaLoadFailed')}
+          人机验证组件加载失败（多为网络无法访问验证服务）。请检查网络后刷新页面重试；若仍失败，可改用登录弹窗中的「在浏览器中登录」按钮（走系统浏览器，不依赖本窗口的验证环境）。
         </div>
       ) : (
         <div className="flex w-full justify-center">

@@ -57,8 +57,7 @@ export function FeatureCenterListPage<T extends FeatureCenterListItem>({
   const t = useTranslations(namespace)
   const { data, isLoading } = useQuery({ queryKey: [queryKey], queryFn: fetchItems })
   const [keyword, setKeyword] = React.useState('')
-  const allCategory = t('catAll')
-  const [category, setCategory] = React.useState(allCategory)
+  const [category, setCategory] = React.useState('全部')
 
   const list = React.useMemo(() => {
     const getFilterValue =
@@ -69,10 +68,10 @@ export function FeatureCenterListPage<T extends FeatureCenterListItem>({
         !keyword ||
         item.name.toLowerCase().includes(keyword.toLowerCase()) ||
         item.description.toLowerCase().includes(keyword.toLowerCase())
-      const matchCategory = category === allCategory || getFilterValue(item) === category
+      const matchCategory = category === '全部' || getFilterValue(item) === category
       return matchKeyword && matchCategory
     })
-  }, [data, keyword, category, filterValue, allCategory])
+  }, [data, keyword, category, filterValue])
 
   return (
     <div className="px-4 py-4 mx-auto w-full max-w-6xl space-y-4">

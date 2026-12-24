@@ -14,27 +14,30 @@
  * 从 request.apiKey.userId 签发短期内部 JWT,作为 Bearer 透传,保持 API Key 鉴权隔离不混用用户 JWT。
  * 内部成功响应 { code:0, message:'success', data } 自动拆壳返回 data;错误响应透传 HTTP 状态码。
  *
- * 端点清单(20 个):
+ * 端点清单(21 个):
  * 1.  GET    /v1/audio/voices              — 音色列表(audio:read)
  * 2.  POST   /v1/audio/speech              — TTS 语音合成(audio:write)
  * 3.  POST   /v1/audio/transcriptions      — ASR 语音识别(audio:write)
  * 4.  POST   /v1/audio/chat                — 语音对话(audio:write)
- * 5.  POST   /v1/audio/music               — 音乐生成(audio:write)
- * 6.  POST   /v1/images/generations        — 文生图(images:write,按 vendor 路由)
- * 7.  POST   /v1/images/edits              — 图片编辑(images:write,按 vendor 路由)
- * 8.  POST   /v1/images/inpaint            — 图片修复(images:write)
- * 9.  POST   /v1/images/style-transfer     — 风格迁移(images:write)
- * 10. POST   /v1/images/virtual-try-on     — 虚拟试穿(images:write)
- * 11. POST   /v1/images/background         — 背景生成(images:write)
- * 12. POST   /v1/videos/generations        — 视频生成(videos:write,按 vendor 路由)
- * 13. GET    /v1/videos/tasks/:id          — 视频任务查询(videos:read,sora2→jimeng4 回退)
- * 14. POST   /v1/videos/compose            — 视频编排(videos:write)
- * 15. POST   /v1/3d/generations            — 3D 模型生成(threed:write)
- * 16. POST   /v1/generation/enqueue        — 生成队列入队(generation:write)
- * 17. GET    /v1/generation/status/:id     — 生成队列状态(generation:write)
- * 18. POST   /v1/generation/cancel/:id     — 生成队列取消(generation:write)
- * 19. POST   /v1/images/generations/async  — 异步文生图(任务编排骨架,202 + task id)(images:write)
- * 20. GET    /v1/images/generations/async/:id — 异步图片任务状态轮询(images:read)
+ * 5.  GET    /v1/audio/speakers            — 声纹列表(audio:read)
+ * 6.  POST   /v1/audio/speakers            — 声纹注册(audio:write)
+ * 7.  POST   /v1/audio/speakers/compare    — 声纹比对(audio:read)
+ * 8.  POST   /v1/audio/music               — 音乐生成(audio:write)
+ * 9.  POST   /v1/images/generations        — 文生图(images:write,按 vendor 路由)
+ * 10. POST   /v1/images/edits              — 图片编辑(images:write,按 vendor 路由)
+ * 11. POST   /v1/images/inpaint            — 图片修复(images:write)
+ * 12. POST   /v1/images/style-transfer     — 风格迁移(images:write)
+ * 13. POST   /v1/images/virtual-try-on     — 虚拟试穿(images:write)
+ * 14. POST   /v1/images/background         — 背景生成(images:write)
+ * 15. POST   /v1/videos/generations        — 视频生成(videos:write,按 vendor 路由)
+ * 16. GET    /v1/videos/tasks/:id          — 视频任务查询(videos:read,sora2→jimeng4 回退)
+ * 17. POST   /v1/videos/compose            — 视频编排(videos:write)
+ * 18. POST   /v1/3d/generations            — 3D 模型生成(threed:write)
+ * 19. POST   /v1/generation/enqueue        — 生成队列入队(generation:write)
+ * 20. GET    /v1/generation/status/:id     — 生成队列状态(generation:write)
+ * 21. POST   /v1/generation/cancel/:id     — 生成队列取消(generation:write)
+ * 22. POST   /v1/images/generations/async  — 异步文生图(任务编排骨架,202 + task id)(images:write)
+ * 23. GET    /v1/images/generations/async/:id — 异步图片任务状态轮询(images:read)
  */
 import type {
   FastifyInstance,
@@ -49,6 +52,7 @@ import type {
   V1AudioVoicesResponse,
   V1AudioTranscriptionsResponse,
   V1AudioChatResponse,
+  V1CompareSpeakersResponse,
   V1MusicGenerationsResponse,
   V1VideoGenerationsResponse,
   V1VideoTaskResponse,
@@ -339,6 +343,16 @@ const audioChatSchema = z.object({
   audio: z.string().min(1),
   model: z.string().min(1),
   sessionId: z.string().optional(),
+})
+
+const registerSpeakerSchema = z.object({
+  name: z.string().min(1),
+  audio: z.string().min(1),
+})
+
+const compareSpeakersSchema = z.object({
+  speakerId: z.string().min(1),
+  audio: z.string().min(1),
 })
 
 const musicSchema = z.object({
@@ -1364,7 +1378,188 @@ const v1MultimodalRoutes: FastifyPluginAsync = async (server) => {
     },
   )
 
-  // ===== 5. POST /audio/music — 音乐生成 =====
+  // ===== 5. GET /audio/speakers — 声纹列表 =====
+  server.get(
+    '/audio/speakers',
+    {
+      schema: {
+        description: '声纹列表',
+        tags: ['Multimodal'],
+        response: {
+          200: {
+            type: 'object',
+            properties: {
+              object: { type: 'string' },
+              data: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    id: { type: 'string' },
+                    name: { type: 'string' },
+                    gender: { type: 'string' },
+                    language: { type: 'string' },
+                  },
+                },
+              },
+            },
+          },
+          401: errorResponseSchema,
+        },
+      },
+      preHandler: [
+        requireApiKeyAuth,
+        requireCapability('audio:read'),
+        requireApiKeyQuota(),
+        requireMultimodalPrice(),
+      ],
+    },
+    async (request, reply) => {
+      const userId = getUserId(request, reply)
+      if (!userId) return
+      return forwardInternal(reply, '/api/ai/speaker/list', { method: 'GET' }, userId, (data) => {
+        const d = asObj(data)
+        const voices = Array.isArray(d.voices) ? d.voices : []
+        return {
+          object: 'list' as const,
+          data: voices.map((v) => {
+            const o = asObj(v)
+            return {
+              id:
+                (typeof o.voice_id === 'string' && o.voice_id) ||
+                (typeof o.id === 'string' && o.id) ||
+                '',
+              name:
+                (typeof o.name === 'string' && o.name) ||
+                (typeof o.voice_id === 'string' && o.voice_id) ||
+                '',
+              gender: (typeof o.gender === 'string' && o.gender) || '',
+              language: (typeof o.language === 'string' && o.language) || '',
+            }
+          }),
+        }
+      })
+    },
+  )
+
+  // ===== 6. POST /audio/speakers — 声纹注册 =====
+  server.post(
+    '/audio/speakers',
+    {
+      bodyLimit: MEDIA_BASE64_BODY_LIMIT,
+      schema: {
+        description: '声纹注册',
+        tags: ['Multimodal'],
+        body: {
+          type: 'object',
+          properties: {
+            name: { type: 'string' },
+            audio: { type: 'string' },
+          },
+          required: ['name', 'audio'],
+        },
+        response: {
+          200: {
+            type: 'object',
+            properties: {
+              id: { type: 'string' },
+              name: { type: 'string' },
+              status: { type: 'string' },
+            },
+          },
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+        },
+      },
+      preHandler: [
+        requireApiKeyAuth,
+        requireCapability('audio:write'),
+        requireApiKeyQuota(),
+        requireMultimodalPrice(),
+      ],
+    },
+    async (request, reply) => {
+      const userId = getUserId(request, reply)
+      if (!userId) return
+      const parsed = registerSpeakerSchema.safeParse(request.body)
+      if (!parsed.success) {
+        return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+      }
+      const { name, audio } = parsed.data
+      // v1 {name,audio} → 内部 {voice_id:name, audio_base64:audio}
+      const body = { voice_id: name, audio_base64: audio }
+      return forwardInternal(reply, '/api/ai/speaker/register', jsonInit(body), userId, (data) => {
+        const d = asObj(data)
+        return {
+          id: (typeof d.voice_id === 'string' && d.voice_id) || name,
+          name,
+          status: (typeof d.status === 'string' && d.status) || 'registered',
+        }
+      })
+    },
+  )
+
+  // ===== 7. POST /audio/speakers/compare — 声纹比对 =====
+  server.post(
+    '/audio/speakers/compare',
+    {
+      bodyLimit: MEDIA_BASE64_BODY_LIMIT,
+      schema: {
+        description: '声纹比对',
+        tags: ['Multimodal'],
+        body: {
+          type: 'object',
+          properties: {
+            speakerId: { type: 'string' },
+            audio: { type: 'string' },
+          },
+          required: ['speakerId', 'audio'],
+        },
+        response: {
+          200: {
+            type: 'object',
+            properties: {
+              score: { type: 'number' },
+              matched: { type: 'boolean' },
+            },
+          },
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+        },
+      },
+      preHandler: [
+        requireApiKeyAuth,
+        requireCapability('audio:read'),
+        requireApiKeyQuota(),
+        requireMultimodalPrice(),
+      ],
+    },
+    async (request, reply) => {
+      const userId = getUserId(request, reply)
+      if (!userId) return
+      const parsed = compareSpeakersSchema.safeParse(request.body)
+      if (!parsed.success) {
+        return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+      }
+      const { speakerId, audio } = parsed.data
+      const body = { voice_id: speakerId, audio_base64: audio }
+      return forwardInternal(reply, '/api/ai/speaker/compare', jsonInit(body), userId, (data) => {
+        const d = asObj(data)
+        const result: V1CompareSpeakersResponse = {
+          score:
+            typeof d.confidence === 'number'
+              ? d.confidence
+              : typeof d.score === 'number'
+                ? d.score
+                : 0,
+          matched: Boolean(d.matched ?? false),
+        }
+        return result
+      })
+    },
+  )
+
+  // ===== 8. POST /audio/music — 音乐生成 =====
   server.post(
     '/audio/music',
     {

@@ -73,8 +73,6 @@ interface GroupMember {
   userId: string
   role: string
   createdAt: string
-  name?: string | null
-  avatar?: string | null
 }
 
 interface FeedbackState {
@@ -96,7 +94,7 @@ function jsonOptions(method: string, body: unknown): RequestInit {
 
 // =============================================================================
 // 成员管理面板
-// 后端已有 GET /:id/members 与 DELETE /:id/members/:userId，展示真实成员并支持移除
+// 后端无 GET /:id/members 端点,展示群主 + 成员数,支持按用户 ID 添加成员
 // =============================================================================
 
 function MemberPanel({ group }: { group: Group }) {
@@ -106,15 +104,6 @@ function MemberPanel({ group }: { group: Group }) {
   const [userId, setUserId] = React.useState('')
   const [error, setError] = React.useState('')
   const [success, setSuccess] = React.useState(false)
-
-  const membersQuery = useQuery({
-    queryKey: ['groups', group.id, 'members'],
-    queryFn: async () => {
-      const data = await apiOrThrow<{ list?: GroupMember[] }>(`/api/groups/${group.id}/members`)
-      return data.list ?? []
-    },
-  })
-  const members = membersQuery.data ?? []
 
   const addMember = useMutation({
     mutationFn: async (id: string) => {
@@ -127,21 +116,6 @@ function MemberPanel({ group }: { group: Group }) {
       setUserId('')
       setSuccess(true)
       queryClient.invalidateQueries({ queryKey: ['groups'] })
-      queryClient.invalidateQueries({ queryKey: ['groups', group.id, 'members'] })
-    },
-    onError: (err: Error) => setError(toUserFriendlyMessage(err)),
-  })
-
-  const removeMember = useMutation({
-    mutationFn: async (memberUserId: string) => {
-      await apiOrThrow<{ ok: boolean }>(`/api/groups/${group.id}/members/${memberUserId}`, {
-        method: 'DELETE',
-      })
-    },
-    onSuccess: () => {
-      setSuccess(true)
-      queryClient.invalidateQueries({ queryKey: ['groups'] })
-      queryClient.invalidateQueries({ queryKey: ['groups', group.id, 'members'] })
     },
     onError: (err: Error) => setError(toUserFriendlyMessage(err)),
   })
@@ -174,53 +148,6 @@ function MemberPanel({ group }: { group: Group }) {
         <span className="ml-auto shrink-0">
           {t('members')}: {group.memberCount}
         </span>
-      </div>
-
-      <div className="space-y-2">
-        {membersQuery.isLoading ? (
-          <div className="flex items-center gap-2 text-label text-muted-foreground">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            <span>{t('loadingMembers')}</span>
-          </div>
-        ) : membersQuery.isError ? (
-          <div className="flex items-center gap-2 text-label text-danger">
-            <span>{t('memberLoadFailed')}</span>
-            <Button variant="outline" size="sm" onClick={() => void membersQuery.refetch()}>
-              {t('retry')}
-            </Button>
-          </div>
-        ) : members.length === 0 ? (
-          <p className="text-label text-muted-foreground">{t('noMembers')}</p>
-        ) : (
-          <ul className="space-y-1.5">
-            {members.map((member) => (
-              <li
-                key={member.id}
-                className="flex items-center gap-2 rounded-md border border-line-subtle px-2.5 py-1.5"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-label font-medium text-foreground">
-                    {member.name || member.userId}
-                  </p>
-                  <p className="truncate text-caption text-muted-foreground">
-                    {member.role}
-                    {member.name ? ` · ${member.userId}` : ''}
-                  </p>
-                </div>
-                {group.ownerId !== member.userId ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => removeMember.mutate(member.userId)}
-                    disabled={removeMember.isPending}
-                  >
-                    {t('removeMember')}
-                  </Button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
       </div>
 
       <div className="flex flex-col gap-2 sm:flex-row">
@@ -288,7 +215,7 @@ function EditGroupDialog({ group, open, onOpenChange, onSave }: EditGroupDialogP
       await onSave({ name: name.trim(), description: description.trim() || undefined })
       onOpenChange(false)
     } catch (err) {
-      setError(toFriendlyOr(err, '操作失败，请稍后重试'))
+      setError(toFriendlyOr(err, String(err)))
     } finally {
       setSaving(false)
     }

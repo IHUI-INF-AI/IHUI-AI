@@ -97,6 +97,7 @@ export const companyCapabilityCount = companyPlanCapabilityCount
 export const companyPageCount = companyPlanPageCount
 export const COMPANY_TOTAL_CAPABILITIES = COMPANY_PLAN_TOTAL_CAPABILITIES
 export const COMPANY_TOTAL_PAGES = COMPANY_PLAN_TOTAL_PAGES
+export { COMPANY_PLAN_REGISTERED_PAGES as COMPANY_REGISTERED_PAGES } from '@ihui/shared/data/company'
 
 /**
  * 用户页总数：直接取当前 `ui-routes.generated.ts` 的真实条数。

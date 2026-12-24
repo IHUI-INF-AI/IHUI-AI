@@ -3,7 +3,6 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import {
   BookOpen,
@@ -52,7 +51,7 @@ const quickstartJsonLd = {
           '@type': 'HowToStep',
           position: 1,
           name: '注册账号',
-          text: '访问 https://www.aizhs.top/sso/register,使用邮箱或 GitHub 登录,无需信用卡;注册后每天赠送 100 智汇值(价值 1 元,当天有效)。',
+          text: '访问 https://www.aizhs.top/sso/register,使用邮箱或 GitHub 登录,无需信用卡;注册后每天赠送 1 智汇值(100 分,当天有效)。',
           url: 'https://www.aizhs.top/sso/register',
           image: 'https://www.aizhs.top/images/logo.png',
         },
@@ -285,11 +284,11 @@ export default function QuickstartPage() {
                 <h3 className="section-title">注册账号</h3>
                 <p className="font-[weight:inherit] text-body text-muted-foreground">
                   访问{' '}
-                  <Link href="/sso/register" className="text-primary underline">
+                  <a href="https://www.aizhs.top/sso/register" className="text-primary underline">
                     https://www.aizhs.top/sso/register
-                  </Link>
-                  ,使用邮箱或 GitHub/Google/微信 登录,无需信用卡;注册后每天赠送 100 智汇值(价值 1
-                  元,当天有效)。
+                  </a>
+                  ,使用邮箱或 GitHub/Google/微信 登录,无需信用卡;注册后每天赠送 1 智汇值(100
+                  分,当天有效)。
                 </p>
                 <p className="font-[weight:inherit] text-label text-muted-foreground">
                   <Lightbulb className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
@@ -311,9 +310,9 @@ export default function QuickstartPage() {
                 <h3 className="section-title">浏览 Agent 市场</h3>
                 <p className="font-[weight:inherit] text-body text-muted-foreground">
                   打开{' '}
-                  <Link href="/agents" className="text-primary underline">
+                  <a href="https://www.aizhs.top/agents" className="text-primary underline">
                     Agent 市场
-                  </Link>
+                  </a>
                   ,从 200+ 模板中选择一个适合你场景的 Agent:
                 </p>
                 <ul className="font-[weight:inherit] ml-4 list-disc space-y-1 text-body text-muted-foreground">
@@ -340,9 +339,9 @@ export default function QuickstartPage() {
                 <h3 className="section-title">配置 AI 模型</h3>
                 <p className="font-[weight:inherit] text-body text-muted-foreground">
                   在{' '}
-                  <Link href="/models" className="text-primary underline">
+                  <a href="https://www.aizhs.top/models" className="text-primary underline">
                     模型管理
-                  </Link>
+                  </a>
                   页面选择 AI 模型,支持 100+ 主流模型:
                 </p>
                 <ul className="font-[weight:inherit] ml-4 list-disc space-y-1 text-body text-muted-foreground">
@@ -379,9 +378,9 @@ export default function QuickstartPage() {
                 <h3 className="section-title">上传知识库(可选)</h3>
                 <p className="font-[weight:inherit] text-body text-muted-foreground">
                   在{' '}
-                  <Link href="/knowledge-base" className="text-primary underline">
+                  <a href="https://www.aizhs.top/knowledge-base" className="text-primary underline">
                     知识库
-                  </Link>
+                  </a>
                   页面上传文档,系统自动处理:
                 </p>
                 <ul className="font-[weight:inherit] ml-4 list-disc space-y-1 text-body text-muted-foreground">
@@ -389,9 +388,9 @@ export default function QuickstartPage() {
                     上传入口可选格式:PDF、Word(.docx)、Markdown、TXT、HTML(.html/.htm)
                     —即文件选择框列出的 6 种扩展名;Excel / CSV / PPT 等当前不经此入口,需走 API
                     上传。解析与预览能力分级见
-                    <Link href="/docs/rag" className="text-primary underline">
+                    <a href="/docs/rag" className="text-primary underline">
                       知识库 RAG
-                    </Link>
+                    </a>
                     的「支持的文档类型」。
                   </li>
                   <li>混合检索:向量 + BM25 + 知识图谱</li>
@@ -482,9 +481,9 @@ open http://localhost:8801`}
             <p className="font-[weight:inherit] mt-3 text-label text-muted-foreground">
               <Lightbulb className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
               推荐配置 4 核 / 8GB / 50GB SSD。Kubernetes 高可用部署见{' '}
-              <Link href="/docs/self-host" className="text-primary underline">
+              <a href="https://www.aizhs.top/docs/self-host" className="text-primary underline">
                 自托管部署指南
-              </Link>
+              </a>
               。
             </p>
           </div>
@@ -498,30 +497,30 @@ open http://localhost:8801`}
           上手后,深入探索智汇 AI 的更多能力。
         </p>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          <Link
-            href="/agents"
+          <a
+            href="https://www.aizhs.top/agents"
             className="rounded-lg bg-cta px-4 py-2 text-body font-medium text-cta-foreground hover:bg-cta/90"
           >
             浏览 Agent 市场
-          </Link>
-          <Link
-            href="/docs/api"
+          </a>
+          <a
+            href="https://www.aizhs.top/docs/api"
             className="rounded-lg border border-line-container bg-card px-4 py-2 text-body font-medium hover:bg-accent"
           >
             API 文档
-          </Link>
-          <Link
-            href="/docs/mcp"
+          </a>
+          <a
+            href="https://www.aizhs.top/docs/mcp"
             className="rounded-lg border border-line-container bg-card px-4 py-2 text-body font-medium hover:bg-accent"
           >
             MCP 工具集成
-          </Link>
-          <Link
-            href="/pricing"
+          </a>
+          <a
+            href="https://www.aizhs.top/pricing"
             className="rounded-lg border border-line-container bg-card px-4 py-2 text-body font-medium hover:bg-accent"
           >
             查看定价
-          </Link>
+          </a>
         </div>
       </section>
     </main>

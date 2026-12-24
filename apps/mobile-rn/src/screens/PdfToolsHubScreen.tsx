@@ -36,8 +36,8 @@ const MAX_SIZE = 10 * 1024 * 1024
  * POST /api/pdf-service/{merge,split,watermark}(JSON 契约,见 api-client pdf-service.ts)→
  * Linking 打开 GET /api/pdf-service/result/:taskId 下载。
  *
- * 与 web 同口径:两端都先上传文件拿 fileId,再按 JSON 契约提交任务;拆分仅保
- * 留后端已实现的按页码范围模式,失败回 ok=false 由共享屏给出统一中文提示。
+ * 与 web 同口径:两端都先上传文件拿 fileId,再按 JSON 契约提交任务;失败(含
+ * every/bookmarks 拆分这类后端未实现分支)回 ok=false,由共享屏落「功能开发中」提示。
  */
 export function PdfToolsHubScreen() {
   const navigation = useNavigation<NavigationProp>()

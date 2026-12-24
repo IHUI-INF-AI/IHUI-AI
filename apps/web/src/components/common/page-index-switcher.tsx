@@ -4,8 +4,6 @@
 
 'use client'
 
-import { useTranslations } from 'next-intl'
-
 import { CategoryTabBar } from '@/components/layout/CategoryTabBar'
 
 /**
@@ -16,19 +14,18 @@ import { CategoryTabBar } from '@/components/layout/CategoryTabBar'
  * 2026-12-20 全站统一：复用工作区顶部分类栏 CategoryTabBar。
  */
 const ITEMS = [
-  { key: 'all', href: '/all', labelKey: 'indexAll' },
-  { key: 'company', href: '/company/capabilities?tab=pages', labelKey: 'indexCompany' },
+  { key: 'all', href: '/all', label: '全站索引' },
+  { key: 'company', href: '/company/capabilities?tab=pages', label: '公司能力库' },
 ] as const
 
 export function PageIndexSwitcher({ active }: { active: 'all' | 'company' }) {
-  const t = useTranslations('common')
   return (
-    <nav aria-label={t('indexSwitchAria')}>
+    <nav aria-label="页面索引切换">
       <CategoryTabBar
         items={ITEMS.map((item) => ({
           key: item.key,
           href: item.href,
-          label: t(item.labelKey),
+          label: item.label,
           active: item.key === active,
         }))}
       />

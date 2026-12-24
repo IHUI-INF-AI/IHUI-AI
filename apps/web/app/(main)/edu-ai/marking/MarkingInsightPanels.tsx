@@ -31,7 +31,7 @@ import { Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
-interface MarkingRecordSummary {
+export interface MarkingRecordSummary {
   id: string
   kind: string
   subject: string | null
@@ -48,7 +48,7 @@ interface MarkingRecordSummary {
   createdAt: string
 }
 
-interface MarkingItemDetail {
+export interface MarkingItemDetail {
   question: string
   studentAnswer: string
   correctAnswer: string
@@ -58,7 +58,7 @@ interface MarkingItemDetail {
   errorType: string
 }
 
-interface MarkingRecordDetail {
+export interface MarkingRecordDetail {
   id: string
   kind: string
   subject: string | null
@@ -75,7 +75,7 @@ interface MarkingRecordDetail {
   createdAt: string
 }
 
-interface MarkingInsightData {
+export interface MarkingInsightData {
   days?: number
   totalCount: number
   totalItems: number

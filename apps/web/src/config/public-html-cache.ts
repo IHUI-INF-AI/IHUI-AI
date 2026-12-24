@@ -71,7 +71,7 @@ export const PUBLIC_HTML_CACHE_RULES: PublicHtmlCacheRule[] = [
   { source: '/compare/:path*', value: 'public, s-maxage=300, stale-while-revalidate=86400' },
   { source: '/docs/:path+', value: 'public, s-maxage=300, stale-while-revalidate=86400' },
   { source: '/en/:path+', value: 'public, s-maxage=300, stale-while-revalidate=86400' },
-  { source: '/models/pricing', value: 'public, s-maxage=300, stale-while-revalidate=86400' },
+  { source: '/models-pricing', value: 'public, s-maxage=300, stale-while-revalidate=86400' },
   { source: '/developers', value: 'public, s-maxage=300, stale-while-revalidate=86400' },
   { source: '/enterprise', value: 'public, s-maxage=300, stale-while-revalidate=86400' },
   {

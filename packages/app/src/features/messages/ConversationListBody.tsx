@@ -10,7 +10,7 @@ import type { TFunction } from '@ihui/types'
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { badgeTextStyle, cardSurface, Refreshable, Avatar } from '@ihui/ui-native'
+import { badgeTextStyle, cardSurface, Refreshable } from '@ihui/ui-native'
 import { ErrorToast } from '../../components/ErrorToast'
 
 /** 会话摘要的公共三字段:两个列表项类型(私信 / 群聊)语义相同、名字不同。 */
@@ -35,8 +35,6 @@ interface ConversationListBodyProps<T extends ConversationSummaryFields> {
   keyOf: (item: T) => string
   /** 行主名取值(私信=昵称 / 群聊=群名) */
   nameOf: (item: T) => string
-  /** 行头像地址取值(可选;无头像时只显示文字) */
-  avatarOf?: (item: T) => string | undefined
 }
 
 /**
@@ -62,7 +60,6 @@ export function ConversationListBody<T extends ConversationSummaryFields>({
   emptyKey,
   keyOf,
   nameOf,
-  avatarOf,
 }: ConversationListBodyProps<T>) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
@@ -80,46 +77,30 @@ export function ConversationListBody<T extends ConversationSummaryFields>({
           contentContainerStyle={styles.listBody}
           refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
           ListEmptyComponent={<EmptyState title={t(emptyKey)} colorScheme={colorScheme} />}
-          renderItem={({ item }) => {
-            const avatarUrl = avatarOf?.(item)
-            return (
-              <PressableCard
-                onPress={() => onPressItem(item)}
-                colorScheme={colorScheme}
-                style={[styles.card, { borderWidth: 0 }]}
-              >
-                <View style={styles.row}>
-                  {avatarUrl ? (
-                    <Avatar
-                      size="md"
-                      name={nameOf(item)}
-                      source={{ uri: avatarUrl }}
-                      backgroundColor={tk.brand.cta}
-                      textColor={tk.brand.ctaForeground}
-                    />
-                  ) : null}
-                  <View style={styles.content}>
-                    <View style={styles.titleRow}>
-                      <Text style={styles.cardName} numberOfLines={1}>
-                        {nameOf(item)}
-                      </Text>
-                      {item.unreadCount > 0 ? (
-                        <View style={styles.badge}>
-                          <Text style={styles.badgeText}>
-                            {item.unreadCount > 99 ? '99+' : String(item.unreadCount)}
-                          </Text>
-                        </View>
-                      ) : null}
-                    </View>
-                    <Text style={styles.cardMessage} numberOfLines={2}>
-                      {item.lastMessage}
+          renderItem={({ item }) => (
+            <PressableCard
+              onPress={() => onPressItem(item)}
+              colorScheme={colorScheme}
+              style={[styles.card, { borderWidth: 0 }]}
+            >
+              <View style={styles.titleRow}>
+                <Text style={styles.cardName} numberOfLines={1}>
+                  {nameOf(item)}
+                </Text>
+                {item.unreadCount > 0 ? (
+                  <View style={styles.badge}>
+                    <Text style={styles.badgeText}>
+                      {item.unreadCount > 99 ? '99+' : String(item.unreadCount)}
                     </Text>
-                    <Text style={styles.cardTime}>{item.lastMessageTime}</Text>
                   </View>
-                </View>
-              </PressableCard>
-            )
-          }}
+                ) : null}
+              </View>
+              <Text style={styles.cardMessage} numberOfLines={2}>
+                {item.lastMessage}
+              </Text>
+              <Text style={styles.cardTime}>{item.lastMessageTime}</Text>
+            </PressableCard>
+          )}
         />
       )}
     </>
@@ -136,15 +117,6 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
-    },
-    row: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.sm,
-    },
-    content: {
-      flex: 1,
-      minWidth: 0,
     },
     titleRow: {
       flexDirection: 'row',

@@ -86,7 +86,7 @@ export const BUILTIN_COMMANDS: CommandDef[] = [
     id: 'chat',
     group: 'navigate',
     icon: MessageSquare,
-    action: { type: 'navigate', href: '/' },
+    action: { type: 'navigate', href: '/chat' },
   },
   { id: 'drama', group: 'navigate', icon: Sparkles, action: { type: 'navigate', href: '/drama' } },
   // 用户侧 Agent 定时自动化(/automations):此前仅 URL 可达,借命令面板提供明确入口

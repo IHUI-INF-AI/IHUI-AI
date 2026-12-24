@@ -20,15 +20,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { ReactNode } from 'react';
 
-import { MINI_TAB_PAGE_LIST, MINI_TAB_PAGE_ROUTES } from '../constants/tab-bar-pages';
+import { MINI_TAB_PAGE_LIST } from '../constants/tab-bar-pages';
 
 import { CompatPassthrough } from './passthrough';
 
 import { RN_ROUTE_MAP } from './route-map.generated';
 
 import { onToast } from '@/host/on-toast';
-
-import { goToLogin } from '@/utils/login-host';
 
 type RouteParams = Record<string, unknown>
 
@@ -43,8 +41,6 @@ type RouteParams = Record<string, unknown>
 const CARRIER_QUERY_KEY = '$rp'
 const CARRIER_MAX = 20
 const CARRIER_TTL_MS = 5 * 60 * 1000
-/** 超长字符串（如 AI 技能返回的完整 HTML）走内存通道，避免挤爆路由 query 长度上限 */
-const CARRIER_STRING_LIMIT = 1024
 interface CarrierEntry {
   params: RouteParams
   at: number
@@ -107,8 +103,7 @@ export function buildRoutePath(name: string, params: RouteParams = {}): string |
   let hasNonScalar = false
   for (const [key, value] of Object.entries(params)) {
     if (value === undefined || value === null) continue
-    const isOversizeString = typeof value === 'string' && value.length > CARRIER_STRING_LIMIT
-    if (isScalar(value) && !isOversizeString) {
+    if (isScalar(value)) {
       query.push(`${key}=${encodeURIComponent(String(value))}`)
     } else {
       nonScalars[key] = value
@@ -127,18 +122,6 @@ export function buildRoutePath(name: string, params: RouteParams = {}): string |
  * ⇒ 去「我的」会误走 navigateTo 而失败。单测钉住名单。
  */
 export const MINI_TAB_PATHS: readonly string[] = MINI_TAB_PAGE_LIST.map((path) => `/${path}`)
-
-/**
- * RN `navigate('Main', { screen })` 五格主 Tab → 小程序 tabBar 页。
- * Main 在 RN 是 BottomTab 容器而不是一页，不能登记进 route-map；这里按五格同一语义直落小程序 tab。
- */
-const MAIN_TAB_TO_MINI_PATH: Record<string, string> = {
-  AiMain: `/${MINI_TAB_PAGE_ROUTES.market}`,
-  HomeMain: `/${MINI_TAB_PAGE_ROUTES.chat}`,
-  CompanyMain: `/${MINI_TAB_PAGE_ROUTES.company}`,
-  NewsMain: `/${MINI_TAB_PAGE_ROUTES.feed}`,
-  ProfileMain: `/${MINI_TAB_PAGE_ROUTES.me}`,
-}
 
 export function switchTabIfNeeded(path: string): boolean {
   const bare = path.split('?')[0] ?? path
@@ -522,17 +505,6 @@ export function createCompatNavigation(deps: CompatNavigationDeps): CompatNaviga
     // 对象会被当路由名 ⇒ 解析成 [object Object] 后跳转静默失败。
     const name = typeof target === 'string' ? target : String(target?.name ?? '')
     const targetParams = typeof target === 'string' ? params : (target?.params ?? params)
-    // RN 的 Login 是根栈弹层，不是页面；小程序端唯一合法出口是「我的」tab 的登录弹窗。
-    if (name === 'Login') {
-      goToLogin()
-      return
-    }
-    // RN 的 Main 是底部五格容器，嵌套 screen 才是真正的 tab 页；按五格语义切到小程序对应 tab。
-    if (name === 'Main') {
-      const screen = typeof targetParams?.screen === 'string' ? targetParams.screen : 'AiMain'
-      void Taro.switchTab({ url: MAIN_TAB_TO_MINI_PATH[screen] ?? MAIN_TAB_TO_MINI_PATH.AiMain })
-      return
-    }
     const path = buildRoutePath(name, targetParams)
     if (!path) return fail(name, 'unmapped')
     const isTab = switchTabIfNeeded(path)
@@ -704,7 +676,7 @@ export const CommonActions = {
 
 export const NavigationContainer = CompatPassthrough
 
-function createCompatNavigator() {
+export function createNativeStackNavigator() {
   return {
     Navigator: CompatPassthrough,
     Screen: ({
@@ -716,15 +688,6 @@ function createCompatNavigator() {
     }) => (Component ? <>{Component({})}</> : null),
     Group: CompatPassthrough,
   }
-}
-
-export function createNativeStackNavigator() {
-  return createCompatNavigator()
-}
-
-/** `@react-navigation/bottom-tabs` 的小程序同形出口：底栏由各页面/壳自身渲染，导航器壳只需可挂载。 */
-export function createBottomTabNavigator() {
-  return createCompatNavigator()
 }
 
 export function useTheme() {

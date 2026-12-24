@@ -4,12 +4,35 @@
 
 'use client'
 
-import { useTranslations } from 'next-intl'
-import { BadgeCheck, Building2, CalendarDays, Clock, Users } from 'lucide-react'
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { selectClassNarrow } from '@/lib/form-styles'
 
-import { Card, CardContent } from '@ihui/ui-react'
-import { EduAiDirectoryPage } from '../_components/EduAiDirectoryPage'
+import * as React from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
+import { BadgeCheck, Building2, CalendarDays, Clock, Loader2, Users } from 'lucide-react'
+
+import { apiOrThrow } from '@/lib/api'
+import {
+  Card,
+  CardContent,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
+import { Empty, ListPager, PageShell } from '@/components/common'
+import { AiAlert, AiAssistButton } from '@/components/ai/ai-assist'
 import { cn } from '@/lib/utils'
+
+const PAGE_SIZE = 10
 
 interface CertificationItem {
   id: string
@@ -24,6 +47,13 @@ interface CertificationItem {
   validity?: string | null
   benefits?: string | null
   status?: string | null
+}
+
+interface CertListData {
+  list: CertificationItem[]
+  total: number
+  page: number
+  pageSize: number
 }
 
 interface CertDetailData {
@@ -42,6 +72,50 @@ const levelClassMap: Record<LevelValue, string> = {
 export default function EduAiCertificationPage() {
   const t = useTranslations('eduAi.cert')
 
+  const [keyword, setKeyword] = React.useState('')
+  const [debouncedKeyword, setDebouncedKeyword] = React.useState('')
+  const [level, setLevel] = React.useState('all')
+  const [page, setPage] = React.useState(1)
+  const [selectedId, setSelectedId] = React.useState<string | null>(null)
+
+  // 关键词 300ms 防抖
+  React.useEffect(() => {
+    const tm = setTimeout(() => setDebouncedKeyword(keyword), 300)
+    return () => clearTimeout(tm)
+  }, [keyword])
+
+  // 关键词或级别变化时回到第一页
+  React.useEffect(() => {
+    setPage(1)
+  }, [debouncedKeyword, level])
+
+  const { data, isLoading, isError, error } = useQuery({
+    queryKey: ['edu-ai', 'certification', page, debouncedKeyword, level],
+    queryFn: () => {
+      const qs = new URLSearchParams()
+      qs.set('page', String(page))
+      qs.set('pageSize', String(PAGE_SIZE))
+      qs.set('status', 'active')
+      if (debouncedKeyword) qs.set('keyword', debouncedKeyword)
+      if (level !== 'all') qs.set('level', level)
+      return apiOrThrow<CertListData>(`/api/ai-education/teacher-certification?${qs.toString()}`)
+    },
+  })
+
+  const {
+    data: detail,
+    isLoading: detailLoading,
+    isError: detailError,
+    error: detailErrorObj,
+  } = useQuery({
+    queryKey: ['edu-ai', 'certification', 'detail', selectedId],
+    queryFn: () =>
+      apiOrThrow<CertDetailData>(`/api/ai-education/teacher-certification/${selectedId}`).then(
+        (d) => d.certification,
+      ),
+    enabled: !!selectedId,
+  })
+
   const levelLabel = (lv?: string | null) => {
     if (lv === 'primary') return t('primary')
     if (lv === 'intermediate') return t('intermediate')
@@ -55,7 +129,11 @@ export default function EduAiCertificationPage() {
   }
 
   const hoursText = (hours?: number | null) =>
-    hours !== null && hours !== undefined ? `${hours} ${t('hoursSuffix')}` : '-'
+    hours !== null ? `${hours} ${t('hoursSuffix')}` : '-'
+
+  const list = data?.list ?? []
+  const total = data?.total ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   const metaItems = (item: CertificationItem) => [
     { label: t('issuingAuthority'), value: item.issuingAuthority, icon: Building2 },
@@ -65,102 +143,176 @@ export default function EduAiCertificationPage() {
     { label: t('validity'), value: item.validity || '-', icon: CalendarDays },
   ]
 
+  const contentSections = detail
+    ? (
+        [
+          { label: t('trainingContent'), value: detail.trainingContent },
+          { label: t('assessmentMethod'), value: detail.assessmentMethod },
+          { label: t('certificationRequirements'), value: detail.certificationRequirements },
+          { label: t('benefits'), value: detail.benefits },
+        ] as const
+      ).filter((s) => !!s.value)
+    : []
+
   return (
-    <EduAiDirectoryPage<CertificationItem, CertDetailData, CertificationItem>
-      pageKey="certification"
-      apiBase="/api/ai-education/teacher-certification"
-      levelParamKey="level"
-      icon={BadgeCheck}
-      emptyIcon={BadgeCheck}
-      errorCode="page.edu-ai.certification.error"
-      emptyErrorCode="eduAi.certification_empty"
-      listClassName="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3"
-      levels={LEVEL_VALUES.map((lv) => ({ value: lv, label: levelLabel(lv) }))}
-      labels={{
-        title: t('title'),
-        subtitle: t('subtitle'),
-        search: t('search'),
-        allLevels: t('allLevels'),
-        loading: t('loading'),
-        empty: t('empty'),
-        prev: t('prev'),
-        next: t('next'),
-        viewDetail: t('viewDetail'),
-        pageSummary: (page, total) => t('page', { page, total }),
-      }}
-      selectDetail={(d) => d.certification}
-      renderCard={(item, onSelect) => (
-        <Card className="cursor-pointer transition-colors hover:bg-accent" onClick={onSelect}>
-          <CardContent className="min-[640px]:p-3 flex h-full flex-col space-y-3 p-3">
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary/10">
-                <BadgeCheck className="h-5 w-5 text-primary" />
-              </div>
-              <span
-                className={cn(
-                  'shrink-0 rounded-md px-2 py-0.5 text-label font-medium',
-                  levelClass(item.level),
-                )}
-              >
-                {levelLabel(item.level)}
-              </span>
-            </div>
-            <div className="space-y-1">
-              <p className="line-clamp-1 font-medium">{item.certName}</p>
-              <p className="line-clamp-1 text-label text-muted-foreground">
-                {item.issuingAuthority}
-              </p>
-            </div>
-            <div className="mt-auto space-y-1 pt-2 text-label text-muted-foreground">
-              <span className="flex items-center gap-1">
-                <Users className="h-3.5 w-3.5 shrink-0" />
-                <span className="min-w-0 truncate">{item.targetTeachers || '-'}</span>
-              </span>
-              <span className="flex items-center gap-1">
-                <Clock className="h-3.5 w-3.5 shrink-0" />
-                {hoursText(item.trainingHours)}
-              </span>
-              <span className="flex items-center gap-1">
-                <CalendarDays className="h-3.5 w-3.5 shrink-0" />
-                <span className="min-w-0 truncate">{item.validity || '-'}</span>
-              </span>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-      renderDetailTitle={(detail) => detail.certName}
-      renderDetailDescription={(detail) => detail.issuingAuthority}
-      renderDetailBody={(detail) => {
-        const contentSections = (
-          [
-            { label: t('trainingContent'), value: detail.trainingContent },
-            { label: t('assessmentMethod'), value: detail.assessmentMethod },
-            { label: t('certificationRequirements'), value: detail.certificationRequirements },
-            { label: t('benefits'), value: detail.benefits },
-          ] as const
-        ).filter((s) => !!s.value)
-        return (
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {metaItems(detail).map((m) => (
-                <div key={m.label} className="flex items-center gap-2 text-body">
-                  <m.icon className="h-4 w-4 shrink-0 text-muted-foreground" />
-                  <span className="shrink-0 text-muted-foreground">{m.label}</span>
-                  <span className="min-w-0 truncate">{m.value}</span>
+    <PageShell className="space-y-4">
+      <header className="space-y-1">
+        <h1 className="flex items-center gap-2 page-title">
+          <BadgeCheck className="h-7 w-7 text-primary" />
+          {t('title')}
+        </h1>
+        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
+      </header>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <SearchInput
+          value={keyword}
+          onChange={(e) => setKeyword(e.target.value)}
+          placeholder={t('search')}
+          wrapperClassName="w-full max-w-xs"
+        />
+        <Select value={level} onValueChange={setLevel}>
+          <SelectTrigger className={cn(selectClassNarrow, 'w-36')}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t('allLevels')}</SelectItem>
+            {LEVEL_VALUES.map((lv) => (
+              <SelectItem key={lv} value={lv}>
+                {levelLabel(lv)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {isLoading ? (
+        <div className="empty-state-center">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          {t('loading')}
+        </div>
+      ) : isError ? (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.edu-ai.certification.error' }}
+          variant="danger"
+          description={toUserFriendlyMessage(error)}
+        />
+      ) : list.length === 0 ? (
+        <Empty
+          icon={BadgeCheck}
+          title={t('empty')}
+          action={
+            <AiAssistButton ctx={{ channel: 'search', errorCode: 'eduAi.certification_empty' }} />
+          }
+        />
+      ) : (
+        <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
+          {list.map((item) => (
+            <Card
+              key={item.id}
+              className="cursor-pointer transition-colors hover:bg-accent"
+              onClick={() => setSelectedId(item.id)}
+            >
+              <CardContent className="min-[640px]:p-3 flex h-full flex-col space-y-3 p-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary/10">
+                    <BadgeCheck className="h-5 w-5 text-primary" />
+                  </div>
+                  <span
+                    className={cn(
+                      'shrink-0 rounded-md px-2 py-0.5 text-label font-medium',
+                      levelClass(item.level),
+                    )}
+                  >
+                    {levelLabel(item.level)}
+                  </span>
                 </div>
+                <div className="space-y-1">
+                  <p className="line-clamp-1 font-medium">{item.certName}</p>
+                  <p className="line-clamp-1 text-label text-muted-foreground">
+                    {item.issuingAuthority}
+                  </p>
+                </div>
+                <div className="mt-auto space-y-1 pt-2 text-label text-muted-foreground">
+                  <span className="flex items-center gap-1">
+                    <Users className="h-3.5 w-3.5 shrink-0" />
+                    <span className="min-w-0 truncate">{item.targetTeachers || '-'}</span>
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <Clock className="h-3.5 w-3.5 shrink-0" />
+                    {hoursText(item.trainingHours)}
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <CalendarDays className="h-3.5 w-3.5 shrink-0" />
+                    <span className="min-w-0 truncate">{item.validity || '-'}</span>
+                  </span>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {!isLoading && !isError && list.length > 0 && (
+        <ListPager
+          summary={t('page', { page, total: totalPages })}
+          page={page}
+          totalPages={totalPages}
+          prevLabel={t('prev')}
+          nextLabel={t('next')}
+          onPrev={() => setPage((p) => Math.max(1, p - 1))}
+          onNext={() => setPage((p) => p + 1)}
+        />
+      )}
+
+      <Dialog
+        open={!!selectedId}
+        onOpenChange={(open) => {
+          if (!open) setSelectedId(null)
+        }}
+      >
+        <DialogContent className="max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{detail?.certName ?? t('viewDetail')}</DialogTitle>
+            <DialogDescription>{detail?.issuingAuthority ?? t('viewDetail')}</DialogDescription>
+          </DialogHeader>
+
+          {detailLoading ? (
+            <div className="empty-state-center">
+              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              {t('loading')}
+            </div>
+          ) : detailError ? (
+            <AiAlert
+              ctx={{ channel: 'list', errorCode: 'page.edu-ai.certification.error' }}
+              variant="danger"
+              description={toUserFriendlyMessage(detailErrorObj)}
+            />
+          ) : detail ? (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {metaItems(detail).map((m) => (
+                  <div key={m.label} className="flex items-center gap-2 text-body">
+                    <m.icon className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    <span className="shrink-0 text-muted-foreground">{m.label}</span>
+                    <span className="min-w-0 truncate">{m.value}</span>
+                  </div>
+                ))}
+              </div>
+
+              {contentSections.map((s) => (
+                <section key={s.label} className="space-y-1">
+                  <h3 className="section-title-sm">{s.label}</h3>
+                  <p className="whitespace-pre-line text-body leading-relaxed text-muted-foreground">
+                    {s.value}
+                  </p>
+                </section>
               ))}
             </div>
-            {contentSections.map((s) => (
-              <section key={s.label} className="space-y-1">
-                <h3 className="section-title-sm">{s.label}</h3>
-                <p className="whitespace-pre-line text-body leading-relaxed text-muted-foreground">
-                  {s.value}
-                </p>
-              </section>
-            ))}
-          </div>
-        )
-      }}
-    />
+          ) : null}
+        </DialogContent>
+      </Dialog>
+    </PageShell>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

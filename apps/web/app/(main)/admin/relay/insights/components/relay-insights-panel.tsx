@@ -147,7 +147,7 @@ export function RelayInsightsPanel() {
       if (!r.success) throw apiFailureToError(r)
       setPlan(r.data)
     } catch (e) {
-      setPlanErr(toFriendlyOr(e, '操作失败，请稍后重试'))
+      setPlanErr(toFriendlyOr(e, String(e)))
     } finally {
       setPlanBusy('')
     }

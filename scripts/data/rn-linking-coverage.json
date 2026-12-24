@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-23T12:59:34.825Z",
+  "generatedAt": "2026-12-22T11:42:26.093Z",
   "inputSha256": {
-    "contract": "638e1cddc1c6fc0b0fa09ef533ee9541bebababeb7bfcd6c9949eb83fb59c5e1",
-    "navigator": "de4217522c7289b9effbda841405af7948ad0f8d2a935dddaeb73b817ca52226",
+    "contract": "5db994922b0e3a19f021ab7c7b2d0a36cb0d65dc00cfabdfd55f949c21db4dd3",
+    "navigator": "fcd018312d8592ddfabb83d0632ff05644d7de5e3438419c9477f5fe165f9c0e",
     "overrides": "e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4"
   },
-  "contractRowsWithRn": 692,
-  "coveredRows": 692,
-  "resolvedRows": 691,
+  "contractRowsWithRn": 703,
+  "coveredRows": 703,
+  "resolvedRows": 702,
   "aliasMerged": 1,
   "unresolvedRows": 0,
-  "screenCount": 315,
-  "aliasRows": 376,
+  "screenCount": 317,
+  "aliasRows": 385,
   "nestedTabs": 3,
   "unresolved": [],
   "screens": {
@@ -155,6 +155,8 @@
         "admin/menu-permission",
         "admin/meta-learner",
         "admin/model-pricing",
+        "admin/model-pricing/catalog",
+        "admin/model-pricing/console",
         "admin/monetization",
         "admin/monitor/alerts",
         "admin/monitor/funnel",
@@ -260,6 +262,7 @@
       ]
     },
     "AgentCanvas": "agent-canvas",
+    "AgentKanban": "agent-kanban",
     "Plan": {
       "path": "plan",
       "alias": [
@@ -510,6 +513,18 @@
         "docs/self-host",
         "docs/team",
         "docs/workflow"
+      ]
+    },
+    "DomainHub": {
+      "path": "domains/ai",
+      "alias": [
+        "domains/admin",
+        "domains/content",
+        "domains/developer",
+        "domains/edu",
+        "domains/hr",
+        "domains/personal",
+        "domains/trade"
       ]
     },
     "DownloadHub": "download/:platform",

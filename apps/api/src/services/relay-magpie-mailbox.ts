@@ -12,15 +12,15 @@ import { randomBytes } from 'node:crypto'
 import { libraryConfigPath } from './relay-library-paths.js'
 import { acquireFileLock } from './relay-magpie-file-lock.js'
 
-const MAILBOX_TEXT_MOST = 16 * 1024
-const MAILBOX_NAME_MOST = 48
-const MAILBOX_AS_MOST = 48
-const MAILBOX_KEPT_MOST = 500
-const MAILBOX_CHANNEL_BYTES_MOST = 1 << 20
-const MAILBOX_CHANNELS_MOST = 64
-const MAILBOX_IDLE_MS = 14 * 24 * 60 * 60 * 1000
-const MAILBOX_READ_MOST = 200
-const MAILBOX_READ_BYTES_MOST = 256 * 1024
+export const MAILBOX_TEXT_MOST = 16 * 1024
+export const MAILBOX_NAME_MOST = 48
+export const MAILBOX_AS_MOST = 48
+export const MAILBOX_KEPT_MOST = 500
+export const MAILBOX_CHANNEL_BYTES_MOST = 1 << 20
+export const MAILBOX_CHANNELS_MOST = 64
+export const MAILBOX_IDLE_MS = 14 * 24 * 60 * 60 * 1000
+export const MAILBOX_READ_MOST = 200
+export const MAILBOX_READ_BYTES_MOST = 256 * 1024
 const POLL_MS = 2000
 
 export interface MailboxMessage {
@@ -58,7 +58,7 @@ const RESERVED = new Set(['con', 'prn', 'aux', 'nul'])
 let chain: Promise<unknown> = Promise.resolve()
 const waiters = new Set<() => void>()
 
-function mailboxDir(env: NodeJS.ProcessEnv = process.env): string {
+export function mailboxDir(env: NodeJS.ProcessEnv = process.env): string {
   const override = String(env.RELAY_MAGPIE_MAILBOX_DIR ?? '').trim()
   if (override) return override
   return join(dirname(libraryConfigPath()), 'mailbox')
@@ -243,7 +243,7 @@ export async function listMailboxChannels(
   })
 }
 
-interface MailboxPostInput {
+export interface MailboxPostInput {
   channel: string
   text: string
   agent?: string

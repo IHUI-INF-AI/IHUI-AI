@@ -10,7 +10,6 @@
  */
 'use client'
 
-import Link from 'next/link'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useMemo, useState } from 'react'
 import { Button } from '@ihui/ui-react'
@@ -198,13 +197,13 @@ export default function GenUiDriftPage() {
     <PageShell adminSurface padded={false} back={false} className="w-full space-y-sm">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <Link
+          <a
             href="/admin/gen-ui"
             className="font-[weight:inherit] mb-2 inline-flex items-center gap-1 text-label text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             返回生成式 UI 管理台
-          </Link>
+          </a>
           <AdminPageTitle>表结构巡检</AdminPageTitle>
           <p className="text-body text-muted-foreground">
             跨页面检查已发布 spec 与来源表的列/主键/只读/类型/默认值/字典是否仍然匹配；只读，不会改

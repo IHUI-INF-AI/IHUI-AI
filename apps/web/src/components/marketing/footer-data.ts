@@ -161,7 +161,7 @@ const MODEL_STEPFUN: Icon = { nameKey: 'modelItems.stepfun', src: '/brands/model
 const MODEL_MIMO: Icon = { nameKey: 'modelItems.mimo', src: '/brands/models/xiaomi.svg' }
 const MODEL_LING: Icon = { nameKey: 'modelItems.ling', src: '/brands/models/inclusionai.png' }
 
-// 跑马灯专用 8 款代表模型
+// 跑马灯专用 8 款代表模型(BrandMarquee 的 MARQUEE_BRANDS 依赖此导出)
 export const MODELS: readonly Icon[] = [
   MODEL_GPT,
   MODEL_CLAUDE,
@@ -368,5 +368,14 @@ export const QRS: readonly Qr[] = [
 
 // 跑马灯专用:模型 + 推广平台拼接(24 张无缝循环)
 
+// 2026-07-20 恢复:原未改架构前的跑马灯图片(15 槽位,brand4.svg 已丢失 → 实际 14 张)
+// 单一数据源:public/brands/* + home.marquee.* i18n(5 语言已 parity)。
+// 与 MARQUEE_BRANDS 形成"主品牌行 + 原版品牌行"双行跑马灯。
+// 注:bbx.svg → bbxLogo, ybx.png → yuanbaoxiang, brand8.png → brand8。
+// nameKey 已是 `marquee.X` 形式的复合 key,但 useTranslations('home.marquee')
+// 会再拼一层 → 解析成 home.marquee.marquee.X 报错。
+// 解法:BrandMarquee 的 MarqueeRow 组件在取名时去掉 `marquee.` 前缀。
+// 2026-07-30:显式列字段而不是 Omit<Icon, 'nameKey'>,因为 Icon 后续可能加新可选字段,
+//   Omit 会强制要求新字段显式声明,会引发 typecheck 报错。Pick<Icon, ...> + nameKey 更稳。
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

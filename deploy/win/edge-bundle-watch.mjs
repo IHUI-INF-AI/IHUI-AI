@@ -10,7 +10,6 @@
 // 零弹窗：由 run-edge-bundle-watch.vbs 以隐藏窗口拉起。
 
 import http from 'node:http'
-import https from 'node:https'
 import { sleep } from '../../scripts/lib/sleep.mjs'
 import net from 'node:net'
 import zlib from 'node:zlib'
@@ -34,19 +33,9 @@ const ACTIVE_WEB_BG_FILE = process.env.IHUI_EDGE_WATCH_WEB_BG_FILE || join(REPO_
 const ACTIVE_WEB_DIR = process.env.IHUI_EDGE_WATCH_WEB_DIR || join(REPO_ROOT, 'apps', 'web')
 const EDGE_SCRIPT = process.env.IHUI_EDGE_WATCH_EDGE_SCRIPT || join(HERE, 'ihui-local-edge.mjs')
 const EDGE_HASH_STATE = process.env.IHUI_EDGE_WATCH_EDGE_HASH_STATE || join(HERE, 'public-edge', '.edge-script.sha')
-// 2026-12-24：443 由常驻转发器 IHUI-EDGE-FRONT 持有；本机加速器迁到内部端口 1443（NSSM 环境变量
-// IHUI_LOCAL_EDGE_PORT=1443），重启它不再让 443 断流（转发器自动改走备源 IHUI-PUBLIC-EDGE）。
-const LOCAL_EDGE_PORT = Number(process.env.IHUI_EDGE_WATCH_LOCAL_PORT || 1443)
-// 公网边缘(备源)监听 192.168.1.37:8443 / [::]:8443；重启它要恢复约 2GB 预水合快照（约 14s）后才开始监听，
-// 所以必须等 8443 真正就绪再去做下一步（重启主源），否则会出现「两源同时不可用」的空窗。
-const PUBLIC_EDGE_PORT = Number(process.env.IHUI_EDGE_WATCH_PUBLIC_PORT || 8443)
-const PUBLIC_EDGE_PROBE_HOST = process.env.IHUI_EDGE_WATCH_PUBLIC_PROBE_HOST || '192.168.1.37'
-const FRONT_EDGE_SERVICE = 'IHUI-EDGE-FRONT'
-const FRONT_EDGE_PORT = Number(process.env.IHUI_EDGE_WATCH_FRONT_PORT || 443)
 const LOCAL_EDGE_SERVICE = process.env.IHUI_EDGE_WATCH_LOCAL_SERVICE || 'IHUI-LOCAL-EDGE'
 const LOCAL_EDGE_HASH_STATE = process.env.IHUI_EDGE_WATCH_LOCAL_EDGE_HASH_STATE || join(HERE, 'public-edge', '.local-edge-script.sha')
 const EDGE_LIB_DIR = join(HERE, 'lib')
-const EDGE_STABLE_MS = Math.max(0, Number(process.env.IHUI_EDGE_WATCH_STABLE_MS ?? 8000) || 0)
 const DRY_RUN = process.env.IHUI_EDGE_WATCH_DRY_RUN === '1'
 const NODE = process.execPath
 const BASE = 'http://127.0.0.1:8801'
@@ -208,9 +197,9 @@ function edgeScriptHash() {
 // 让边缘优化改动无需人工干预即可生效；首次无基线时只记录不重启，避免无谓抖动。
 // 2026-12-21：本机加速器 IHUI-LOCAL-EDGE 同样是本文件作为入口，按同一口径跟着重启；
 // 服务不存在时 PowerShell 直接 exit 0（不影响其它机器）。
-function portListening(port, host = '127.0.0.1') {
+function portListening(port) {
   return new Promise((resolve) => {
-    const sock = net.connect({ host, port })
+    const sock = net.connect({ host: '127.0.0.1', port })
     let settled = false
     const done = (ok) => {
       if (settled) return
@@ -224,61 +213,11 @@ function portListening(port, host = '127.0.0.1') {
   })
 }
 
-async function waitPortListening(port, timeoutMs, host = '127.0.0.1') {
+async function waitPortListening(port, timeoutMs) {
   const deadline = Date.now() + timeoutMs
   while (Date.now() < deadline) {
-    if (await portListening(port, host)) return true
+    if (await portListening(port)) return true
     await new Promise((r) => setTimeout(r, 250))
-  }
-  return false
-}
-
-// 端口监听只代表 TCP 已起，边缘还要完成快照/预水合才算真能对外服务。
-// 重启备源后必须确认它实际返回 /api/health=200，才允许去动仍在服务的主源，杜绝两源同时空窗。
-function probeEdgeHealth(serviceName) {
-  return new Promise((resolve) => {
-    let target
-    if (serviceName === LOCAL_EDGE_SERVICE) {
-      target = { host: '127.0.0.1', port: LOCAL_EDGE_PORT, hostHeader: 'api.aizhs.top' }
-    } else if (serviceName === FRONT_EDGE_SERVICE) {
-      target = { host: '127.0.0.1', port: FRONT_EDGE_PORT, hostHeader: 'api.aizhs.top' }
-    } else {
-      target = { host: PUBLIC_EDGE_PROBE_HOST, port: PUBLIC_EDGE_PORT, hostHeader: 'fast.aizhs.top' }
-    }
-    let done = false
-    let req
-    const finish = (ok) => {
-      if (done) return
-      done = true
-      try { req?.destroy() } catch {}
-      resolve(ok)
-    }
-    try {
-      req = https.request({
-        host: target.host,
-        port: target.port,
-        path: '/api/health',
-        method: 'GET',
-        rejectUnauthorized: false,
-        headers: { Host: target.hostHeader, Connection: 'close' },
-      }, (res) => {
-        res.resume()
-        finish(res.statusCode === 200)
-      })
-      req.setTimeout(2500, () => finish(false))
-      req.on('error', () => finish(false))
-      req.end()
-    } catch {
-      finish(false)
-    }
-  })
-}
-
-async function waitEdgeHealthy(serviceName, timeoutMs) {
-  const deadline = Date.now() + timeoutMs
-  while (Date.now() < deadline) {
-    if (await probeEdgeHealth(serviceName)) return true
-    await new Promise((r) => setTimeout(r, 400))
   }
   return false
 }
@@ -306,6 +245,7 @@ async function queryServicePid(serviceName) {
   } catch { return 0 }
 }
 async function restartEdgeService(serviceName) {
+  const isLocal = serviceName === LOCAL_EDGE_SERVICE
   let last = { code: 1, out: '' }
   for (let attempt = 1; attempt <= 2; attempt++) {
     let st = await queryServiceState(serviceName)
@@ -354,20 +294,9 @@ async function restartEdgeService(serviceName) {
         last = { code: 1, out: `service pid unchanged ${afterPid}; stop=${(stopRes.out || '').trim().slice(0, 120)}; start=${(startRes.out || '').trim().slice(0, 120)}` }
       } else {
         last = { code: 0, out: '' }
-        // 2026-12-24：三个服务各等各自的监听端口真正就绪才返回：
-        // 主源 IHUI-LOCAL-EDGE 等 1443；常驻转发器 IHUI-EDGE-FRONT 等 443；
-        // 备源 IHUI-PUBLIC-EDGE 等它恢复约 2GB 预水合快照 ≈14s 后监听的 8443（给 30s 余量）。
-        const probe = serviceName === LOCAL_EDGE_SERVICE
-          ? { port: LOCAL_EDGE_PORT, host: '127.0.0.1', timeoutMs: 10000 }
-          : serviceName === FRONT_EDGE_SERVICE
-            ? { port: FRONT_EDGE_PORT, host: '127.0.0.1', timeoutMs: 10000 }
-            : { port: PUBLIC_EDGE_PORT, host: PUBLIC_EDGE_PROBE_HOST, timeoutMs: 30000 }
-        if (await waitPortListening(probe.port, probe.timeoutMs, probe.host)) {
-          if (await waitEdgeHealthy(serviceName, probe.timeoutMs)) return last
-          last = { code: 1, out: `port ${probe.port} listening but /api/health not 200 after restart` }
-        } else {
-          last = { code: 1, out: `port ${probe.port} not listening after restart` }
-        }
+        if (!isLocal) return last
+        if (await waitPortListening(443, 10000)) return last
+        last = { code: 1, out: 'port 443 not listening after restart' }
       }
     } else {
       last = { code: 1, out: `service not running after start: ${st}; stop=${(stopRes.out || '').trim().slice(0, 120)}; start=${(startRes.out || '').trim().slice(0, 120)}` }
@@ -420,36 +349,10 @@ async function waitDeployIdle(maxMs) {
 async function syncEdgeScriptVersion() {
   let current
   try { current = edgeScriptHash() } catch (err) { log('edge code hash failed: ' + err.message); return }
-  const edgeTargets = [
+  for (const target of [
     { service: 'IHUI-PUBLIC-EDGE', state: EDGE_HASH_STATE },
     { service: LOCAL_EDGE_SERVICE, state: LOCAL_EDGE_HASH_STATE },
-  ]
-  let pendingDrift = false
-  for (const target of edgeTargets) {
-    try {
-      const saved = readFileSync(target.state, 'utf8').trim()
-      if (saved && saved !== current) { pendingDrift = true; break }
-    } catch {}
-  }
-  // 并发提交/部署可能在几秒内连续改写边缘脚本；先等哈希稳定再滚动重启，
-  // 避免同一窗口反复重启两个边缘源把可用源耗成 0。
-  if (pendingDrift && EDGE_STABLE_MS > 0) {
-    await sleep(EDGE_STABLE_MS)
-    let after = ''
-    try { after = edgeScriptHash() } catch {}
-    if (after && after !== current) {
-      log(`EDGE CODE CHANGING: ${current.slice(0, 12)} -> ${after.slice(0, 12)} -> defer restart until stable`)
-      return
-    }
-  }
-  // 2026-12-24：顺序必须是「先备源 IHUI-PUBLIC-EDGE、后主源 IHUI-LOCAL-EDGE」。
-  // 443 由常驻转发器 IHUI-EDGE-FRONT 持有：重启主源时流量自动切到备源，重启备源时主源照常服务，
-  // 两次重启都不再出现 443 无人监听 ⇒ cloudflared 不会再报 connection refused / Cloudflare 报错页。
-  // 2026-12-24：备源没确认就绪（重启失败、端口没起或 /api/health≠200）就绝不动主源：
-  // 主源此刻仍在正常服务，硬重启它会把流量推给一个还不存在的备源 ⇒ 两源同空窗。
-  // 备源 hash 未写回，下一分钟自然会再试， succeeds 后再重启主源。
-  let backupReady = false
-  for (const target of edgeTargets) {
+  ]) {
     let saved = ''
     try { saved = readFileSync(target.state, 'utf8').trim() } catch {}
     if (!saved) {
@@ -458,7 +361,6 @@ async function syncEdgeScriptVersion() {
         writeFileSync(target.state, current, 'utf8')
       } catch {}
       log(`edge code baseline recorded ${current.slice(0, 12)} for ${target.service}`)
-      if (target.service === 'IHUI-PUBLIC-EDGE') backupReady = await probeEdgeHealth('IHUI-PUBLIC-EDGE')
       continue
     }
     if (saved === current) {
@@ -480,55 +382,19 @@ async function syncEdgeScriptVersion() {
           log(`${target.service} state query timed out -> skip self-heal (not treating unknown as stopped)`)
         }
       }
-      // 备源版本已对齐时也必须确认它此刻真的能返回 200，才允许继续动主源；
-      // 否则备源被部署/异常停在不可用状态会被误当成“已就绪”。
-      if (!DRY_RUN && target.service === 'IHUI-PUBLIC-EDGE') {
-        backupReady = await probeEdgeHealth('IHUI-PUBLIC-EDGE')
-        if (!backupReady) log('backup IHUI-PUBLIC-EDGE health check not 200 -> skip restarting primary this round')
-      }
       continue
     }
     log(`EDGE CODE DRIFT: ${saved.slice(0, 12)} -> ${current.slice(0, 12)} -> restart ${target.service}`)
     if (DRY_RUN) { log(`DRY_RUN skipped edge code restart ${target.service}`); continue }
-    if (target.service === LOCAL_EDGE_SERVICE && !backupReady) {
-      log('backup IHUI-PUBLIC-EDGE not ready/unhealthy -> skip restarting primary IHUI-LOCAL-EDGE this round')
-      continue
-    }
     if (!(await waitDeployIdle(300000))) {
       log(`deploy in progress -> defer edge code restart ${target.service} until deploy finishes`)
       continue
     }
-    const hashBeforeRestart = edgeScriptHash()
-    if (hashBeforeRestart !== current) {
-      log(`EDGE CODE CHANGING: ${current.slice(0, 12)} -> ${hashBeforeRestart.slice(0, 12)} -> defer restart ${target.service}`)
-      continue
-    }
     const restart = await restartEdgeService(target.service)
     log(`${target.service} code restart code=${restart.code} ${restart.code === 0 ? '' : restart.out}`)
-    if (target.service === 'IHUI-PUBLIC-EDGE') backupReady = restart.code === 0
     if (restart.code === 0) {
       try { writeFileSync(target.state, current, 'utf8') } catch {}
       log(`edge code synced ${current.slice(0, 12)} for ${target.service}`)
-    }
-  }
-  // 2026-12-24：443 常驻转发器 IHUI-EDGE-FRONT 不参与代码 hash 漂移重启（它不随业务代码变），
-  // 但被意外停掉时 443 立刻失联，按同一「连续两次确认 stopped 才自愈」口径兜底拉起。
-  if (!DRY_RUN) {
-    if (isDeployInProgress()) {
-      log('deploy in progress -> skip IHUI-EDGE-FRONT state self-heal')
-    } else {
-      let frontState = await serviceState(FRONT_EDGE_SERVICE)
-      if (frontState === 'stopped') {
-        await new Promise((r) => setTimeout(r, 1500))
-        frontState = await serviceState(FRONT_EDGE_SERVICE)
-      }
-      if (frontState === 'stopped') {
-        log('EDGE WATCH self-heal: IHUI-EDGE-FRONT confirmed stopped -> restart')
-        const healedFront = await restartEdgeService(FRONT_EDGE_SERVICE)
-        log(`IHUI-EDGE-FRONT self-heal code=${healedFront.code} ${healedFront.code === 0 ? '' : healedFront.out}`)
-      } else if (frontState === 'unknown') {
-        log('IHUI-EDGE-FRONT state query timed out -> skip self-heal (not treating unknown as stopped)')
-      }
     }
   }
 }
@@ -628,16 +494,10 @@ async function main() {
     if (hotReloadCapable) {
       log('rebuild ok -> edge hot reload picks up new manifest (no restart)')
     } else {
-      let publicReady = false
       for (const serviceName of ['IHUI-PUBLIC-EDGE', LOCAL_EDGE_SERVICE]) {
-        if (serviceName === LOCAL_EDGE_SERVICE && !publicReady) {
-          log('rebuild ok -> backup IHUI-PUBLIC-EDGE not ready/unhealthy -> skip restarting primary IHUI-LOCAL-EDGE')
-          continue
-        }
         log(`rebuild ok -> restart ${serviceName}`)
         const restart = await restartEdgeService(serviceName)
         log(`restart ${serviceName} code=${restart.code} ${restart.code === 0 ? '' : restart.out}`)
-        if (serviceName === 'IHUI-PUBLIC-EDGE') publicReady = restart.code === 0
       }
     }
     try {

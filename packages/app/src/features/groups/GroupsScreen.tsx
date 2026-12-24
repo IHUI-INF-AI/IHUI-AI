@@ -37,7 +37,7 @@ import {
 import type { TFunction } from '@ihui/types'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { FieldError } from '../../components/FieldError'
 import { TextField } from '../../components/TextField'
@@ -59,16 +59,6 @@ export interface GroupView {
 export interface GroupFormValues {
   name: string
   description: string
-}
-
-export interface GroupMemberView {
-  id: string
-  groupId: string
-  userId: string
-  role: string
-  createdAt: string
-  name?: string | null
-  avatar?: string | null
 }
 
 export interface GroupConfirmOptions {
@@ -99,10 +89,6 @@ interface GroupsScreenProps {
   onUpdate: (id: string, values: GroupFormValues) => Promise<void>
   onDelete: (id: string) => Promise<void>
   onAddMember: (id: string, userId: string) => Promise<void>
-  /** 读取群组成员列表（后端已有 GET /api/groups/:id/members） */
-  onLoadMembers?: (id: string) => Promise<GroupMemberView[]>
-  /** 移除群组成员（后端已有 DELETE /api/groups/:id/members/:userId） */
-  onRemoveMember?: (id: string, userId: string) => Promise<void>
   /** 危险动作二次确认(必填:不允许静默删除) */
   onConfirm: (options: GroupConfirmOptions) => Promise<boolean>
 }
@@ -123,8 +109,6 @@ export function GroupsScreen({
   onUpdate,
   onDelete,
   onAddMember,
-  onLoadMembers,
-  onRemoveMember,
   onConfirm,
 }: GroupsScreenProps) {
   const { width } = useWindowDimensions()
@@ -151,41 +135,6 @@ export function GroupsScreen({
   const [addingId, setAddingId] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [toastError, setToastError] = useState<string | null>(null)
-  const [membersByGroup, setMembersByGroup] = useState<Record<string, GroupMemberView[]>>({})
-  const [membersLoadingId, setMembersLoadingId] = useState<string | null>(null)
-  const [removingMemberKey, setRemovingMemberKey] = useState<string | null>(null)
-
-  const loadMembers = async (groupId: string) => {
-    if (!onLoadMembers) return
-    setMembersLoadingId(groupId)
-    setToastError(null)
-    try {
-      const list = await onLoadMembers(groupId)
-      setMembersByGroup((prev) => ({ ...prev, [groupId]: list }))
-    } catch (err) {
-      setToastError(toFriendlyOr(err, t('eduAi.groups.memberLoadFailed')))
-    } finally {
-      setMembersLoadingId(null)
-    }
-  }
-
-  const handleRemoveMember = async (group: GroupView, member: GroupMemberView) => {
-    if (!onRemoveMember) return
-    const key = `${group.id}:${member.userId}`
-    setRemovingMemberKey(key)
-    setToastError(null)
-    try {
-      await onRemoveMember(group.id, member.userId)
-      setMembersByGroup((prev) => ({
-        ...prev,
-        [group.id]: (prev[group.id] ?? []).filter((it) => it.userId !== member.userId),
-      }))
-    } catch (err) {
-      setToastError(toFriendlyOr(err, t('eduAi.groups.error')))
-    } finally {
-      setRemovingMemberKey(null)
-    }
-  }
 
   const visible =
     filter === 'mine' && currentUserId ? groups.filter((g) => g.ownerId === currentUserId) : groups
@@ -263,7 +212,6 @@ export function GroupsScreen({
     try {
       await onAddMember(group.id, memberId.trim())
       setMemberId('')
-      if (expandedId === group.id) await loadMembers(group.id)
     } catch (err) {
       setToastError(toFriendlyOr(err, t('eduAi.groups.error')))
     } finally {
@@ -273,9 +221,7 @@ export function GroupsScreen({
 
   const togglePanel = (group: GroupView) => {
     setMemberId('')
-    const next = expandedId === group.id ? null : group.id
-    setExpandedId(next)
-    if (next && onLoadMembers) void loadMembers(group.id)
+    setExpandedId((current) => (current === group.id ? null : group.id))
   }
 
   return (
@@ -366,7 +312,7 @@ export function GroupsScreen({
       ) : null}
 
       {loading ? (
-        <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
+        <Loading size={ICON_SIZES.xl} style={styles.stateBox} color={tk.text.secondary} />
       ) : error ? (
         <ErrorState
           dense
@@ -438,45 +384,7 @@ export function GroupsScreen({
                           {t('eduAi.groups.members')}: {group.memberCount}
                         </Text>
                       </View>
-                      {onLoadMembers ? (
-                        membersLoadingId === group.id ? (
-                          <Loading size={ICON_SIZES.lg} color={tk.text.secondary} />
-                        ) : (membersByGroup[group.id]?.length ?? 0) === 0 ? (
-                          <Text style={styles.hint}>{t('eduAi.groups.noMembers')}</Text>
-                        ) : (
-                          <View style={styles.memberList}>
-                            {(membersByGroup[group.id] ?? []).map((member) => (
-                              <View key={member.id} style={styles.memberItem}>
-                                <Avatar size={'sm'} name={member.name || member.userId} />
-                                <View style={styles.memberMain}>
-                                  <Text style={styles.memberName} numberOfLines={1}>
-                                    {member.name || member.userId}
-                                  </Text>
-                                  <Text style={styles.memberMeta} numberOfLines={1}>
-                                    {member.role}
-                                    {member.name ? ` · ${member.userId}` : ''}
-                                  </Text>
-                                </View>
-                                {onRemoveMember && group.ownerId !== member.userId ? (
-                                  <Button
-                                    variant="tertiary"
-                                    size="sm"
-                                    style={styles.memberRemoveBtn}
-                                    disabled={removingMemberKey === `${group.id}:${member.userId}`}
-                                    onPress={() => void handleRemoveMember(group, member)}
-                                  >
-                                    <Text style={styles.memberRemoveText}>
-                                      {t('eduAi.groups.removeMember')}
-                                    </Text>
-                                  </Button>
-                                ) : null}
-                              </View>
-                            ))}
-                          </View>
-                        )
-                      ) : (
-                        <Text style={styles.hint}>{t('eduAi.groups.membersUnavailable')}</Text>
-                      )}
+                      <Text style={styles.hint}>{t('eduAi.groups.membersUnavailable')}</Text>
                       <View style={styles.memberRow}>
                         <TextField
                           colorScheme={colorScheme}
@@ -596,27 +504,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
     },
     filterRow: { flexDirection: 'row', gap: rnSpacing.sm },
-    memberList: { gap: rnSpacing.xs },
-    memberItem: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.sm,
-      paddingVertical: rnSpacing.xs,
-    },
-    memberMain: { flex: 1, gap: rnSpacing['2xs'] },
-    memberName: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
-    memberMeta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
-    memberRemoveBtn: { paddingHorizontal: rnSpacing.sm },
-    memberRemoveText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.danger.DEFAULT,
-    },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.md },
     cell: { width: '100%' },
     cellTwo: { flexGrow: 1, flexBasis: '46%', width: undefined },
@@ -679,6 +566,12 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
       color: buttonForeground(tk, 'outline'),
+    },
+    stateBox: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: rnSpacing.sm,
+      paddingVertical: rnSpacing['5xl'],
     },
   })
 }

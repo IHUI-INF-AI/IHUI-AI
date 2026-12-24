@@ -17,7 +17,7 @@ import Loading from './common/Loading'
 import { useI18n } from '../i18n'
 import { tokens } from '../theme/active-tokens'
 
-type EduAiMarkingInsightTab = 'history' | 'analysis' | 'report'
+export type EduAiMarkingInsightTab = 'history' | 'analysis' | 'report'
 
 interface RecordSummary {
   id: string

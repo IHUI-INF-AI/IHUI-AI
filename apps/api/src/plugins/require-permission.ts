@@ -67,7 +67,7 @@ export function isSystemAdmin(request: FastifyRequest, policy: AdminChannelPolic
 
 /** 仅人用 JWT 通道的系统管理员判定（不含 internal service token 通道）。 */
 export function isJwtSystemAdmin(request: FastifyRequest): boolean {
-  return isSystemAdmin(request, { includeInternalChannel: false })
+  return isJwtSystemAdmin(request)
 }
 
 /**
@@ -327,9 +327,7 @@ export const requireAdmin = async (request: FastifyRequest, reply: FastifyReply)
  * 仅门禁「人用 JWT + 系统管理员」,不叠加管理员 TOTP 闸。
  *
  * 2026-12-22 机主决定:平台运维的模型与定价/活动管理属于日常运营面,不再强制
- * 管理员绑定两步验证;2026-12-24 机主再次明确不愿启用 TOTP,同属日常运维面的
- * 监控、告警列表与告警规则一并走本出口。其余管理后台仍走 requireAdmin 的 TOTP 闸,
- * 不得再扩大本出口到其他后台。
+ * 管理员绑定两步验证;其余管理后台仍走 requireAdmin 的 TOTP 闸,不得扩大本出口。
  */
 export const requireAdminWithoutTotp = async (
   request: FastifyRequest,

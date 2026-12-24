@@ -25,7 +25,6 @@ import { useDebounce } from '@/hooks/use-debounce'
 import { ErrorState } from '@/components/common/ErrorState'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { PageShell } from '@/components/common'
-import { openChatHome } from '@/lib/open-chat-home'
 
 interface ConversationsResponse {
   conversations: Conversation[]
@@ -96,7 +95,7 @@ export default function ChatHistoryPage() {
               </Link>
             </Button>
           </Tooltip>
-          <Button size="sm" onClick={() => openChatHome(router)}>
+          <Button size="sm" onClick={() => router.push('/chat')}>
             <Plus className="mr-1.5 h-4 w-4" />
             {t('newChat')}
           </Button>

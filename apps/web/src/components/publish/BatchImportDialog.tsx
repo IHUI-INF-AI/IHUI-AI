@@ -221,7 +221,7 @@ export function BatchImportDialog({ open, onOpenChange, onSuccess }: BatchImport
               <label className="flex cursor-pointer flex-col items-center gap-2 ui-control rounded-md border border-dashed border-line-container bg-muted/20 p-3 hover:bg-muted/40">
                 <Upload className="h-8 w-8 text-muted-foreground" />
                 <span className="text-body font-medium">{t('batchImport.selectFile')}</span>
-                <span className="text-label text-muted-foreground">{t('csvFormatHint')}</span>
+                <span className="text-label text-muted-foreground">CSV 格式,支持 36 平台</span>
                 <input
                   type="file"
                   accept=".csv,text/csv"
@@ -300,7 +300,7 @@ export function BatchImportDialog({ open, onOpenChange, onSuccess }: BatchImport
                     >
                       <AlertCircle className="mt-0.5 h-3 w-3 shrink-0" />
                       <span>
-                        {t('rowError', { row: e.row + 1, error: e.error })}
+                        第 {e.row + 1} 行:{e.error}
                       </span>
                     </div>
                   ))}

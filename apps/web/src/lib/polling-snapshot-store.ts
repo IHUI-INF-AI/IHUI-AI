@@ -20,23 +20,12 @@ interface PollingSnapshotStoreOptions<T extends { guest?: boolean; settled?: boo
   failure: () => T
   /** 拉取并校验快照；取不到时抛错，由本层统一走失败退避 */
   fetchSnapshot: () => Promise<T>
-  /** 自定义「内容相同」判据（默认整份 JSON 比较）；响应带每次都变的时间戳等服务端戳记时用 */
-  equal?: (prev: T, next: T) => boolean
 }
 
 interface PollingSnapshotStore<T> {
   useStore: () => T
   /** 外部动作后立刻重拉一次 */
   refresh: () => void
-}
-
-/**
- * 轮询「最近更新时间」节流（2026-12-23 性能）：数据变了立刻换新时间；数据一字未变时
- * 同一分钟内沿用旧值、跨分钟才推进一次，避免每拍 `new Date()` 把整块面板白白重渲染。
- */
-export function nextUpdatedAt(prev: Date | null, changed: boolean, now: Date = new Date()): Date | null {
-  if (!prev || changed) return now
-  return Math.floor(prev.getTime() / 60_000) === Math.floor(now.getTime() / 60_000) ? prev : now
 }
 
 /**
@@ -69,54 +58,38 @@ export function createPollingSnapshotStore<T extends { guest?: boolean; settled?
     listeners.forEach((listener) => listener(snapshot))
   }
 
-  /**
-   * 2026-12-23 性能：写快照前先比内容，一字未变就不 emit。
-   * 旧写法每拍都换新对象 → 所有订阅组件每拍重渲染（总管页轮询面板多，空转也一直在画）；
-   * 同内容不通知，React 拿同一份快照直接跳过渲染。
-   */
-  function publish(next: T): void {
-    let same = false
-    try {
-      same = options.equal
-        ? options.equal(snapshot, next)
-        : JSON.stringify(next) === JSON.stringify(snapshot)
-    } catch {
-      same = false
-    }
-    if (same) return
-    snapshot = next
-    emit()
-  }
-
   async function load(): Promise<void> {
     if (!isPollingLoggedIn()) {
-      publish(options.guest())
+      snapshot = options.guest()
+      emit()
       return
     }
     if (inFlight) return
     inFlight = true
     try {
-      const next = await options.fetchSnapshot()
+      snapshot = await options.fetchSnapshot()
       failures = 0
       clearRetry()
-      publish(next)
     } catch {
+      snapshot = options.failure()
       failures += 1
       scheduleRetry()
-      publish(options.failure())
     } finally {
       inFlight = false
+      emit()
     }
   }
 
   function start(): void {
     if (timer !== undefined) return
     if (!isPollingLoggedIn()) {
-      publish(options.guest())
+      snapshot = options.guest()
+      emit()
       return
     }
     if (snapshot.guest) {
-      publish(options.initial)
+      snapshot = options.initial
+      emit()
     }
     if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return
     void load()
@@ -151,11 +124,13 @@ export function createPollingSnapshotStore<T extends { guest?: boolean; settled?
     unsubAuth = onPollingAuthChange((loggedIn) => {
       if (loggedIn) {
         stop()
-        publish(options.initial)
+        snapshot = options.initial
+        emit()
         start()
       } else {
         stop()
-        publish(options.guest())
+        snapshot = options.guest()
+        emit()
       }
     })
   }

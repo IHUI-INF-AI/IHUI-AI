@@ -7,7 +7,6 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { toast } from '@/components/common/Toaster'
-import { useTranslations } from 'next-intl'
 import { apiOrThrow as api } from '@/lib/api'
 
 interface StepLike {
@@ -27,36 +26,54 @@ interface StepLike {
   commit?: boolean
 }
 
-type TFunc = (key: string, values?: Record<string, string | number>) => string
+const CAPTURE_LABELS: Record<string, string> = {
+  officialRef: '官方编号',
+  summary: '页面摘要',
+  certificateUrl: '凭据下载地址',
+}
 
 /** 把每一步翻成一句人话，界面里不出现英文字段名 */
-export function describeStep(step: StepLike, index: number, t: TFunc): string {
-  const nth = t('nth', { n: index + 1 })
-  const texts = (step.texts ?? []).join(' / ')
-  const suffix = (key: string, values?: Record<string, string | number>) => `${nth}：${t(key, values)}`
+export function describeStep(step: StepLike, index: number): string {
+  const nth = `第 ${index + 1} 步`
   switch (step.type) {
-    case 'goto': return suffix('openUrl', { url: step.url ?? t('officialPage') })
-    case 'waitFor': return suffix('waitLoad')
-    case 'click': return suffix('clickButton')
-    case 'clickText': return suffix('clickText', { text: step.text ?? '' })
-    case 'clickAnyText': return suffix('clickAny', { texts })
-    case 'type': return suffix('typeInput')
-    case 'typeByLabel': return suffix('typeLabel', { label: step.label ?? '' })
-    case 'typeOptionalByLabel': return suffix('typeOptional', { label: step.label ?? '' })
-    case 'selectByLabel': return suffix('selectLabel', { label: step.label ?? '' })
-    case 'selectOptionalByLabel': return suffix('selectOptional', { label: step.label ?? '' })
-    case 'checkRowByText': return suffix('checkRow', { text: step.text ?? '' })
-    case 'uploadFile': return suffix('upload', { index: (step.index ?? 0) + 1 })
-    case 'waitForAnyText': return suffix('waitAny', { texts })
-    case 'assertAnyText': return suffix('assertAny', { texts })
-    case 'extract': {
-      const known = step.name === 'officialRef' ? t('captureRef') : step.name === 'summary' ? t('captureSummary') : step.name === 'certificateUrl' ? t('captureCert') : t('officialResult')
-      return suffix('extract', { label: known })
-    }
-    case 'assertText': return suffix('assertText', { text: step.expect ?? '' })
-    case 'sleep': return suffix('sleep', { seconds: Math.round((step.ms ?? 0) / 100) / 10 })
-    case 'fetchFile': return suffix('fetchFile')
-    default: return `${nth}：${step.type}`
+    case 'goto':
+      return `${nth}：打开 ${step.url ?? '官方页面'}`
+    case 'waitFor':
+      return `${nth}：等待页面加载出要办的内容`
+    case 'click':
+      return `${nth}：点击页面上的指定按钮`
+    case 'clickText':
+      return `${nth}：点击「${step.text ?? ''}」`
+    case 'clickAnyText':
+      return `${nth}：点击「${(step.texts ?? []).join(' / ')}」中的可用按钮`
+    case 'type':
+      return `${nth}：填写指定输入框`
+    case 'typeByLabel':
+      return `${nth}：在「${step.label ?? ''}」处填写`
+    case 'typeOptionalByLabel':
+      return `${nth}：在「${step.label ?? ''}」处补充填写（有则填）`
+    case 'selectByLabel':
+      return `${nth}：在「${step.label ?? ''}」处选择官方选项`
+    case 'selectOptionalByLabel':
+      return `${nth}：在「${step.label ?? ''}」处选择官方选项（有则选）`
+    case 'checkRowByText':
+      return `${nth}：勾选参保记录「${step.text ?? ''}」`
+    case 'uploadFile':
+      return `${nth}：上传参保材料（第 ${(step.index ?? 0) + 1} 份，有则传）`
+    case 'waitForAnyText':
+      return `${nth}：等待页面出现「${(step.texts ?? []).join(' / ')}」之一`
+    case 'assertAnyText':
+      return `${nth}：核对页面出现「${(step.texts ?? []).join(' / ')}」之一`
+    case 'extract':
+      return `${nth}：读取${CAPTURE_LABELS[step.name ?? ''] ?? '页面上的官方结果'}`
+    case 'assertText':
+      return `${nth}：核对页面出现「${step.expect ?? ''}」`
+    case 'sleep':
+      return `${nth}：等待页面响应（${Math.round((step.ms ?? 0) / 100) / 10} 秒）`
+    case 'fetchFile':
+      return `${nth}：取回官方凭据文件`
+    default:
+      return `${nth}：${step.type}`
   }
 }
 
@@ -77,7 +94,6 @@ export function useOfficialScript(
   reload: () => Promise<void>,
   setBusyKey: (key: string | null) => void,
 ) {
-  const t = useTranslations('socialInsuranceScript')
   const [scriptFor, setScriptFor] = React.useState<string | null>(null)
   const [scriptLabel, setScriptLabel] = React.useState('')
   const [scriptJobId, setScriptJobId] = React.useState<string | null>(null)
@@ -100,7 +116,7 @@ export function useOfficialScript(
       )
       setScript(res.script)
     } catch (err) {
-      toast.error(toFriendlyOr(err, t('readFail')))
+      toast.error(toFriendlyOr(err, '读取步骤脚本失败'))
     } finally {
       setScriptLoading(false)
     }
@@ -123,8 +139,8 @@ export function useOfficialScript(
       })
       toast.success(
         res.stoppedBeforeCommit
-          ? t('preflightOkBefore', { step: res.stoppedBeforeCommit.index + 1 })
-          : t('preflightOk'),
+          ? `预检通过：已核对到第 ${res.stoppedBeforeCommit.index + 1} 步提交前，未发送业务申请；已标记校准`
+          : '预检通过：页面步骤已核对；已标记校准',
       )
       await reload()
       const latest = await api<{ jobType: string; script: ScriptState }>(
@@ -132,7 +148,7 @@ export function useOfficialScript(
       )
       setScript(latest.script)
     } catch (err) {
-      toast.error(toFriendlyOr(err, t('preflightFail')))
+      toast.error(toFriendlyOr(err, '官方页面预检未通过'))
     } finally {
       setBusyKey(null)
     }
@@ -149,7 +165,7 @@ export function useOfficialScript(
   const markCalibrated = async () => {
     if (!scriptFor || !script) return
     if (!confirmed) {
-      toast.error(t('confirmFirst'))
+      toast.error('请先勾选“已在官方页面完整走通并核对”，再标记校准')
       return
     }
     try {
@@ -157,11 +173,11 @@ export function useOfficialScript(
         method: 'PUT',
         body: JSON.stringify({ steps: script.steps, note: script.note }),
       })
-      toast.success(t('marked'))
+      toast.success('步骤已标记为校准，之后可直接执行')
       closeScript()
       await reload()
     } catch (err) {
-      toast.error(toFriendlyOr(err, t('saveFail')))
+      toast.error(toFriendlyOr(err, '保存校准失败'))
     }
   }
 

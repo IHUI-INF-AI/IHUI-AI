@@ -19,7 +19,6 @@
  */
 
 import * as React from 'react'
-import { useTranslations } from 'next-intl'
 
 import { refreshAccessTokenOnce } from '@ihui/api-client'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
@@ -49,9 +48,9 @@ function getTtsEndpoint(): string {
     : '/api/voice/tts/stream'
 }
 
-function stripMarkdownForSpeech(text: string, codeBlockPlaceholder = ' 代码块略。 '): string {
+function stripMarkdownForSpeech(text: string): string {
   return text
-    .replace(/```[\s\S]*?```/g, codeBlockPlaceholder)
+    .replace(/```[\s\S]*?```/g, ' 代码块略。 ')
     .replace(/`([^`]+)`/g, '$1')
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/[*_#>~-]/g, ' ')
@@ -286,7 +285,6 @@ function base64ToBytes(value: string): ArrayBuffer {
 
 /** 流式完成自动朗读(挂 AI 面板根部,自身无 UI) */
 export function VoiceStreamSpeaker() {
-  const t = useTranslations('chat')
   // 票60 长尾(2026-10-21):朗读腿随输入框进非根窗格 ⇒ 播的是本窗格那次流式,不是根窗格的
   const chatStore = usePaneChatStore()
   const isStreaming = chatStore((s) => s.isStreaming)
@@ -363,7 +361,7 @@ export function VoiceStreamSpeaker() {
     }
     wasStreamingRef.current = false
     if (!readEnabled()) return
-    const speech = stripMarkdownForSpeech(content, ` ${t('voiceCodeBlockOmitted')} `).slice(0, SPEAK_MAX_CHARS)
+    const speech = stripMarkdownForSpeech(content).slice(0, SPEAK_MAX_CHARS)
     if (!speech) return
 
     stopPlayback() // 先收掉上一轮(含仍在播的段)

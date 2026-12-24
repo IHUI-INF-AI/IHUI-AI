@@ -10,11 +10,14 @@ import { ShieldX, ArrowLeft, Home } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 
 import { PageShell } from '@/components/common'
-import { navigateBackOr } from '@/lib/browser-back'
 
 export default function UnauthorizedPage() {
   const router = useRouter()
-  const goBack = () => navigateBackOr(router, '/')
+  const goBack = () => {
+    // 直接打开无权限页时没有站内上一页，退回首页而不是离开站点。
+    if (typeof window !== 'undefined' && window.history.length > 1) router.back()
+    else router.push('/')
+  }
   return (
     <PageShell adminSurface padded={false} back={false}>
       <div className="flex min-h-[60vh] items-center justify-center">

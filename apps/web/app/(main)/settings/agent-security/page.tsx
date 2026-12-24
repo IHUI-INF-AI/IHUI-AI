@@ -160,7 +160,7 @@ export default function AgentSecurityPage() {
           <ErrorState
             message={t('agentSecurityLoadFailed')}
             onRetry={() => setReloadKey((k) => k + 1)}
-            retryLabel={tc('retry')}
+            retryLabel="重试"
           />
         ) : (
           <>

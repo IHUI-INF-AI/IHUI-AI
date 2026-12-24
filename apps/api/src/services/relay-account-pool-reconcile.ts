@@ -95,8 +95,6 @@ export interface CheckinSideRow {
   identityKey: string
   enabled: boolean
   poolCredVersion: number | null
-  /** 签到侧本地密文能否用当前密钥解开;false = 死行,号池应无视版本直接重推 */
-  decryptable?: boolean | null
   /** device_map.pool_pending_cred 摘要(上次回写号池失败留的待重试标记) */
   poolPendingCred: { attempts: number; at: string | null } | null
   /** 最近一次签到结论(claim 失败归因用);无记录/旧版 ai-service 回 null */
@@ -195,7 +193,7 @@ export function planReconciliation(
       continue
     }
     const checkinVersion = c.poolCredVersion ?? 0
-    if (p.credVersion > checkinVersion || c.decryptable === false) {
+    if (p.credVersion > checkinVersion) {
       if (canTake('push')) {
         actions.push({ kind: 'push', pool: p, reason: 'version_behind' })
         taken.push++
@@ -309,9 +307,6 @@ export async function fetchPoolAccounts(
         identityKey: typeof r.identityKey === 'string' ? r.identityKey : '',
         enabled: r.enabled === true,
         poolCredVersion: typeof r.poolCredVersion === 'number' ? r.poolCredVersion : null,
-        ...(typeof r.decryptable === 'boolean'
-          ? { decryptable: r.decryptable }
-          : {}),
         poolPendingCred:
           pending && typeof pending === 'object'
             ? {

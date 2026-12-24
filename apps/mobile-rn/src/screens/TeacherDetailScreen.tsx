@@ -154,7 +154,7 @@ export function TeacherDetailScreen() {
       reviews={reviews.map((r) => ({
         id: r.id !== undefined ? String(r.id) : undefined,
         nickname: r.nickname,
-        avatar: resolveContentCoverUrl(r.avatar) ?? undefined,
+        avatar: r.avatar,
         rating: r.rating,
         content: r.content,
         time: r.time,

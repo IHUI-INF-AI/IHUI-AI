@@ -12,21 +12,20 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useEffect, useState } from 'react'
 import {
+  ICON_SIZES,
   FONT_WEIGHTS,
   rnType,
   rnRadiusFor,
   rnSpacing,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Button, cardSurface, AppImage, ProgressBar } from '@ihui/ui-native'
-import BlockLoading from '../components/common/Loading'
+import { Button, cardSurface, Loading, AppImage, ProgressBar } from '@ihui/ui-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { getCapabilityApp } from '@ihui/api-client'
 import { PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
-import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -110,7 +109,10 @@ export function CapabilityAppViewScreen() {
       subtitle={app?.description || undefined}
     >
       {loading ? (
-        <BlockLoading fill text="正在加载应用…" />
+        <View style={styles.center}>
+          <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
+          <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载应用…</Text>
+        </View>
       ) : error ? (
         <View style={styles.center}>
           <Text style={[styles.hint, { color: tk.text.secondary }]}>{error}</Text>
@@ -214,11 +216,7 @@ function renderBlock(block: CapabilityBlock, index: number) {
     case 'image':
       return str(block.src) ? (
         <View key={key}>
-          <AppImage
-            source={{ uri: resolveContentCoverUrl(str(block.src)) ?? str(block.src) }}
-            style={styles.image}
-            resizeMode="cover"
-          />
+          <AppImage source={{ uri: str(block.src) }} style={styles.image} resizeMode="cover" />
           {block.caption ? (
             <Text style={[styles.rowKey, { color: tk.text.secondary }]}>{str(block.caption)}</Text>
           ) : null}

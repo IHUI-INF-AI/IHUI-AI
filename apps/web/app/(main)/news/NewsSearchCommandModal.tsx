@@ -7,7 +7,6 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ArrowUpRight, Search, X } from 'lucide-react'
 import { getNewsSearch } from '@ihui/api-client'
@@ -57,7 +56,6 @@ export function NewsSearchCommandModal({
   onOpenChange: (open: boolean) => void
 }) {
   const tSearch = useTranslations('newsSearch')
-  const router = useRouter()
   const [query, setQuery] = React.useState('')
   const [data, setData] = React.useState<NewsSearchResponse | null>(null)
   const [isLoading, setIsLoading] = React.useState(false)
@@ -79,25 +77,22 @@ export function NewsSearchCommandModal({
     setData(null)
     setError(null)
     setIsLoading(true)
-    const timer = window.setTimeout(
-      async () => {
-        try {
-          const result = await getNewsSearch(activeQuery, controller.signal)
-          if (cancelled) return
-          if (!result.success || !result.data) {
-            throw new Error(result.error || tSearch('errorFallback'))
-          }
-          setData(normalizeNewsSearchResponse(result.data))
-        } catch (err) {
-          if (cancelled || isAbortError(err)) return
-          setError(err instanceof Error ? toUserFriendlyMessage(err) : tSearch('errorFallback'))
-          setData(null)
-        } finally {
-          if (!cancelled) setIsLoading(false)
+    const timer = window.setTimeout(async () => {
+      try {
+        const result = await getNewsSearch(activeQuery, controller.signal)
+        if (cancelled) return
+        if (!result.success || !result.data) {
+          throw new Error(result.error || tSearch('errorFallback'))
         }
-      },
-      activeQuery ? SEARCH_DEBOUNCE_MS : 0,
-    )
+        setData(normalizeNewsSearchResponse(result.data))
+      } catch (err) {
+        if (cancelled || isAbortError(err)) return
+        setError(err instanceof Error ? toUserFriendlyMessage(err) : tSearch('errorFallback'))
+        setData(null)
+      } finally {
+        if (!cancelled) setIsLoading(false)
+      }
+    }, activeQuery ? SEARCH_DEBOUNCE_MS : 0)
     return () => {
       cancelled = true
       controller.abort()
@@ -120,7 +115,7 @@ export function NewsSearchCommandModal({
     if (!activeQuery) return
     recordQuery(activeQuery)
     const href = buildNewsSearchAnswerHref(activeQuery)
-    if (href) router.push(href)
+    if (href) window.location.assign(href)
   }
 
   const handleItemSelect = React.useCallback(() => {

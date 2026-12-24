@@ -16,14 +16,13 @@ import type {
   SharedMenuSection,
   SharedNotificationToggles,
 } from '@ihui/rn-app'
-import { fetchApi, updatePassword } from '@ihui/api-client'
+import { fetchApi, resolveFileUrl, updatePassword } from '@ihui/api-client'
 import { NavBar } from '../components/NavBar'
 import { AutoInstallConsentModal } from '../components/AutoInstallConsentModal'
 import { NavChrome } from '../components/NavChrome'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { APP_VERSION } from '../lib/config'
-import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { checkOtaUpdate, runningBundle } from '../lib/ota-update'
 import { apkSnapshot, checkApkUpdate } from '../lib/apk-update'
 import { probeApkDownloadSpeed } from '../lib/apk-speed-probe'
@@ -476,7 +475,7 @@ export default function SettingsScreen() {
                 nickname: user.nickname,
                 // 2026-12-06:兼容历史相对地址(/uploads/...)与 Web 端上传结果;
                 // 不做归一化时 RN Image 只认绝对 URL,头像会空白。
-                avatar: user.avatar ? (resolveContentCoverUrl(user.avatar) ?? null) : null,
+                avatar: user.avatar ? resolveFileUrl(user.avatar) : null,
                 email: user.email,
                 phone: user.phone,
               }

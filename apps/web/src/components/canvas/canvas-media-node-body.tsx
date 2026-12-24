@@ -7,7 +7,6 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Download, Image as ImageIcon, Loader2, Music, Sparkles, Upload, Video } from 'lucide-react'
-import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 import { Button, Input, Textarea } from '@ihui/ui-react'
 import {
@@ -84,16 +83,11 @@ function sleepWithSignal(ms: number, signal: AbortSignal): Promise<void> {
   })
 }
 
-function formatElapsed(
-  ms: number,
-  translate: (key: string, values?: Record<string, string | number>) => string,
-): string {
+function formatElapsed(ms: number): string {
   const totalSeconds = Math.max(0, Math.floor(ms / 1000))
   const minutes = Math.floor(totalSeconds / 60)
   const seconds = totalSeconds % 60
-  return minutes > 0
-    ? translate('elapsedMinSec', { minutes, seconds: String(seconds).padStart(2, '0') })
-    : translate('elapsedSec', { seconds })
+  return minutes > 0 ? `${minutes}分${String(seconds).padStart(2, '0')}秒` : `${seconds}秒`
 }
 
 function pickAgnesVideoUrl(result: unknown): string {
@@ -126,21 +120,20 @@ async function waitForAgnesVideoUrl(
   taskId: string,
   signal: AbortSignal,
   onProgress: (status: string, elapsedMs: number) => void,
-  translate: (key: string) => string,
 ): Promise<string> {
   const startedAt = Date.now()
   while (Date.now() - startedAt < VIDEO_POLL_MAX_MS) {
     if (signal.aborted) throw abortError()
     const res = await getAgnesVideoTask(taskId)
-    if (!res.success) throw new Error(res.error || translate('videoTaskQueryFailed'))
+    if (!res.success) throw new Error(res.error || '视频任务查询失败')
     const task = res.data
-    if (task.status === 'failed') throw new Error(task.error || translate('videoGenerateFailed'))
+    if (task.status === 'failed') throw new Error(task.error || '视频生成失败')
     const videoUrl = pickAgnesVideoUrl(task.result)
     if (videoUrl) return videoUrl
     onProgress(task.status, Date.now() - startedAt)
     await sleepWithSignal(VIDEO_POLL_INTERVAL_MS, signal)
   }
-  throw new Error(translate('videoTimeout'))
+  throw new Error('视频生成超时，请稍后再试')
 }
 
 function useNodeField(node: CanvasNode, field: 'text' | 'prompt' | 'url') {
@@ -164,7 +157,6 @@ function MediaPlaceholder({ icon, text }: { icon: React.ReactNode; text: string 
 
 /** 媒体节点正文:文本/脚本/图片/视频/音频的跨端同构编辑面,支持真实上传、AI 生图与下载 */
 export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
-  const t = useTranslations('canvasUi')
   const { store } = useCanvasWorkbench()
   const text = useNodeField(node, 'text')
   const prompt = useNodeField(node, 'prompt')
@@ -204,7 +196,7 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
           onChange={(e) => text.onChange(e.target.value)}
           onFocus={text.beginEdit}
           onBlur={text.endEdit}
-          placeholder={node.type === 'script' ? t('scriptPlaceholder') : t('textPlaceholder')}
+          placeholder={node.type === 'script' ? '写下剧本、分镜提纲…' : '写下文字内容或提示词…'}
           className="h-full min-h-0 flex-1 resize-none border-0 bg-transparent p-0 text-label leading-relaxed shadow-none focus-visible:ring-0"
         />
       </div>
@@ -217,7 +209,7 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
   const isVideo = mediaType === 'video'
   const remoteGenerating = remoteStatus === 'generating'
   const remoteFailed = remoteStatus === 'failed'
-  const remoteElapsed = formatElapsed(Math.max(0, elapsedNow - (remoteStartedAt ?? elapsedNow)), t)
+  const remoteElapsed = formatElapsed(Math.max(0, elapsedNow - (remoteStartedAt ?? elapsedNow)))
   // CSP media-src 只放行同源与 blob:,外部音视频直链必须走 /api/media/stream(支持 Range/seek)。
   const streamUrl = isVideo || mediaType === 'audio' ? toMediaStreamUrl(displayUrl) : displayUrl
 
@@ -231,22 +223,22 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
     event.target.value = ''
     if (!file) return
     if (file.size > MAX_MEDIA_UPLOAD_BYTES) {
-      toast.error(t('maxUploadSize'))
+      toast.error('素材超过 100MB,请压缩后再上传')
       return
     }
     setBusy('upload')
     try {
       const res = await uploadFileMultipart(file, { maxSize: MAX_MEDIA_UPLOAD_BYTES })
-      if (!res.success) throw new Error(res.error ?? t('uploadFailed'))
+      if (!res.success) throw new Error(res.error ?? '上传失败')
       store.setNodeData(node.id, {
         url: normalizeMediaUrl(resolveFileUrl(res.data.path)),
         filename: res.data.name,
         mimeType: res.data.mimeType,
         source: 'upload',
       })
-      toast.success(t('uploadedName', { name: res.data.name }))
+      toast.success(`已上传 ${res.data.name}`)
     } catch (error) {
-      toast.error(toFriendlyOr(error, t('uploadFailedToast')))
+      toast.error(toFriendlyOr(error, '素材上传失败'))
     } finally {
       setBusy(null)
     }
@@ -255,14 +247,14 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
   const handleGenerateImage = async () => {
     const trimmed = prompt.value.trim()
     if (!trimmed) {
-      toast.error(t('needImagePrompt'))
+      toast.error('先写下想生成的画面描述')
       return
     }
     if (busy) return
     setBusy('generate')
     try {
       const res = await generateImage({ prompt: trimmed, size: '1024x1024' })
-      if (!res.success) throw new Error(res.error ?? t('generateFailed'))
+      if (!res.success) throw new Error(res.error ?? '生成失败')
       store.setNodeData(node.id, {
         url: normalizeMediaUrl(res.data.imageUrl),
         prompt: trimmed,
@@ -270,9 +262,9 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
         mimeType: 'image/png',
         source: 'ai',
       })
-      toast.success(t('imageGenerated'))
+      toast.success('图片已生成并填入节点')
     } catch (error) {
-      toast.error(toFriendlyOr(error, t('imageGenerateFailed')))
+      toast.error(toFriendlyOr(error, 'AI 生图失败'))
     } finally {
       setBusy(null)
     }
@@ -281,12 +273,12 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
   const handleGenerateVideo = async () => {
     const trimmed = prompt.value.trim()
     if (!trimmed) {
-      toast.error(t('needVideoPrompt'))
+      toast.error('先写下想生成的视频描述')
       return
     }
     if (busy) return
     setBusy('generate')
-    setGenerateNote(t('videoSubmitting'))
+    setGenerateNote('AI 正在提交视频任务…')
     const controller = new AbortController()
     videoAbortRef.current = controller
     try {
@@ -296,21 +288,18 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
         mode: 'text',
         size: '720P',
       })
-      if (!res.success) throw new Error(res.error ?? t('videoTaskCreateFailed'))
+      if (!res.success) throw new Error(res.error ?? '视频任务创建失败')
       const taskId = res.data?.taskId
-      if (!taskId) throw new Error(t('videoTaskNoId'))
+      if (!taskId) throw new Error('视频任务创建失败: 未返回任务编号')
       const videoUrl = await waitForAgnesVideoUrl(
         taskId,
         controller.signal,
         (status, elapsedMs) => {
           if (!controller.signal.aborted) {
-            const phase = status === 'pending' ? t('phaseQueued') : t('phaseGenerating')
-            setGenerateNote(
-              t('videoProgress', { phase, elapsed: formatElapsed(elapsedMs, t) }),
-            )
+            const phase = status === 'pending' ? '排队中' : '生成中'
+            setGenerateNote(`AI 正在生成视频 · ${phase} ${formatElapsed(elapsedMs)}`)
           }
         },
-        t,
       )
       store.setNodeData(node.id, {
         url: normalizeMediaUrl(videoUrl),
@@ -319,10 +308,10 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
         mimeType: 'video/mp4',
         source: 'ai',
       })
-      toast.success(t('videoGenerated'))
+      toast.success('视频已生成并填入节点')
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return
-      toast.error(toFriendlyOr(error, t('videoGenerateFailedToast')))
+      toast.error(toFriendlyOr(error, 'AI 生视频失败'))
     } finally {
       videoAbortRef.current = null
       setGenerateNote('')
@@ -341,7 +330,7 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
       let blob: Blob
       if (displayUrl.startsWith('/')) {
         const resp = await fetch(displayUrl)
-        if (!resp.ok) throw new Error(t('downloadStatusFailed', { status: resp.status }))
+        if (!resp.ok) throw new Error(`下载失败(${resp.status})`)
         blob = await resp.blob()
       } else {
         blob = await fetchMediaDownload(displayUrl)
@@ -356,7 +345,7 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
       link.remove()
       window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
     } catch (error) {
-      toast.error(toFriendlyOr(error, t('downloadFailed')))
+      toast.error(toFriendlyOr(error, '下载失败'))
     } finally {
       setBusy(null)
     }
@@ -365,10 +354,10 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
   const busyLabel =
     busy === 'generate'
       ? isVideo
-        ? t('busyVideo')
-        : t('busyImage')
+        ? 'AI 正在生成视频…'
+        : 'AI 正在生成图片…'
       : busy === 'upload'
-        ? t('busyUpload')
+        ? '正在上传素材…'
         : ''
 
   return (
@@ -386,7 +375,7 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
           ) : (
             <MediaPlaceholder
               icon={<ImageIcon className="h-5 w-5" />}
-              text={t('imageEmptyHint')}
+              text="AI 生图或上传图片即预览"
             />
           ))}
         {isVideo &&
@@ -411,7 +400,7 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
           ) : (
             <MediaPlaceholder
               icon={<Video className="h-5 w-5" />}
-              text={t('videoEmptyHint')}
+              text="AI 生视频或上传视频即预览"
             />
           ))}
         {mediaType === 'audio' && (
@@ -422,7 +411,7 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
               <audio src={streamUrl} controls className="w-full" />
             ) : (
               <span className="text-size-caption text-muted-foreground">
-                {t('audioEmptyHint')}
+                上传音频或粘贴地址即播放
               </span>
             )}
           </div>
@@ -442,9 +431,9 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
           >
             <span className="inline-flex items-center gap-1.5 font-medium text-primary">
               <Loader2 className="h-4 w-4 motion-safe:animate-spin" />
-              {isVideo ? t('busyVideo') : t('busyImage')}
+              {isVideo ? 'AI 正在生成视频…' : 'AI 正在生成图片…'}
             </span>
-            <span>{t('remoteElapsed', { elapsed: remoteElapsed })}</span>
+            <span>已用时 {remoteElapsed} · 画布实时同步</span>
           </div>
         )}
         {!busy && remoteFailed && !displayUrl && (
@@ -453,9 +442,9 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
             role="status"
             className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 bg-background/90 px-3 text-center text-size-caption"
           >
-            <span className="font-medium text-destructive">{t('generateFailedTitle')}</span>
+            <span className="font-medium text-destructive">生成失败</span>
             <span className="line-clamp-3 break-words text-muted-foreground">
-              {remoteError || t('retryHint')}
+              {remoteError || '可重新输入描述后再试一次'}
             </span>
           </div>
         )}
@@ -474,7 +463,7 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
                 handleGeneratePrompt()
               }
             }}
-            placeholder={isVideo ? t('videoPromptPlaceholder') : t('imagePromptPlaceholder')}
+            placeholder={isVideo ? '描述镜头，点右侧 AI 生视频' : '描述画面，点右侧 AI 生图'}
             className="h-7 min-w-0 flex-1 text-size-caption"
           />
           <Button
@@ -490,7 +479,7 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
             ) : (
               <Sparkles className="h-3.5 w-3.5" />
             )}
-            {isVideo ? t('aiGenerateVideo') : t('aiGenerateImage')}
+            {isVideo ? 'AI 生视频' : 'AI 生图'}
           </Button>
         </div>
       ) : (
@@ -499,7 +488,7 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
           onChange={(e) => prompt.onChange(e.target.value)}
           onFocus={prompt.beginEdit}
           onBlur={prompt.endEdit}
-          placeholder={isVideo ? t('imagePromptPlaceholder') : t('audioPromptPlaceholder')}
+          placeholder={isVideo ? '镜头 / 画面描述' : '声音 / 配乐描述'}
           className="h-7 text-size-caption"
         />
       )}
@@ -527,15 +516,15 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
           )}
           {displayUrl
             ? isImage
-              ? t('uploadNewImage')
+              ? '上传新图'
               : isVideo
-                ? t('uploadNewVideo')
-                : t('uploadNewAudio')
+                ? '上传新视频'
+                : '上传新音频'
             : isImage
-              ? t('uploadImage')
+              ? '上传图片'
               : isVideo
-                ? t('uploadVideo')
-                : t('uploadAudio')}
+                ? '上传视频'
+                : '上传音频'}
         </Button>
         {displayUrl && (
           <Button
@@ -551,7 +540,7 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
             ) : (
               <Download className="h-3.5 w-3.5" />
             )}
-            {t('downloadFile')}
+            下载
           </Button>
         )}
       </div>
@@ -561,7 +550,7 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
         onChange={(e) => url.onChange(e.target.value)}
         onFocus={url.beginEdit}
         onBlur={url.endEdit}
-        placeholder={t('urlPlaceholder')}
+        placeholder="或粘贴素材地址 https://…"
         className="h-7 text-size-caption"
       />
     </div>

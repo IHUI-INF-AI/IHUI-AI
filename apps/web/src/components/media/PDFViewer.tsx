@@ -20,7 +20,6 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { loadPdfjs } from '@/lib/pdfjs'
 import { Tooltip } from '@/components/feedback'
 import { toast } from '@/components/common'
 import type { PreviewAnnotationPin } from '@/lib/document-annotations'
@@ -52,6 +51,26 @@ type AnyPdfLib = any
 type AnyPdfDoc = any
 type AnyPdfPage = any
 type AnyViewport = any
+
+let pdfjsPromise: Promise<AnyPdfLib> | null = null
+
+async function loadPdfjs(): Promise<AnyPdfLib> {
+  if (!pdfjsPromise) {
+    pdfjsPromise = (async () => {
+      const mod = await import('pdfjs-dist')
+      const pdfjs = mod as AnyPdfLib
+      // public/ 静态资源默认带 7 天缓存;每次 pdfjs 升级后浏览器仍可能拿旧 worker,
+      // 与主线程版本不一致会报 `Unknown action from worker: test` 并永久转圈。
+      // 把主线程自己的版本作为查询参数,既复用同版本缓存,又天然绕开旧版本缓存。
+      const workerVersion = typeof pdfjs.version === 'string' ? pdfjs.version : ''
+      pdfjs.GlobalWorkerOptions.workerSrc = `/pdfjs/pdf.worker.min.mjs${
+        workerVersion ? `?v=${encodeURIComponent(workerVersion)}` : ''
+      }`
+      return pdfjs
+    })()
+  }
+  return pdfjsPromise
+}
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 const MAX_FULL_REVIEW_PAGES = 20
@@ -78,7 +97,6 @@ export function PDFViewer({
   onAnnotationsMutated,
 }: PDFViewerProps) {
   const t = useTranslations('a11y')
-  const tv = useTranslations('documentViewer')
   const canvasRef = React.useRef<HTMLCanvasElement>(null)
   const pageRef = React.useRef<HTMLDivElement>(null)
   const docRef = React.useRef<AnyPdfDoc | null>(null)
@@ -111,37 +129,37 @@ export function PDFViewer({
     try {
       const text = await readPdfPageText(pageState.pdfPage)
       if (text.length < 20) {
-        toast.error(tv('aiReviewNoTextPage'))
+        toast.error('本页没有可审阅的文字（可能是扫描页）')
         return
       }
       const findings = await reviewDocumentFragment({
-        title: documentName || tv('pdfDocument'),
+        title: documentName || 'PDF 文档',
         anchor: { kind: 'pdf', page },
         text: text.slice(0, 12_000),
       })
       if (findings.length === 0) {
-        toast.success(tv('aiReviewDonePage'))
+        toast.success('AI 预审完成：本页没有发现需要标注的问题')
         return
       }
       const saved = await saveAiFindings({
         documentId,
-        label: tv('aiReviewLabelPage', { page }),
+        label: `PDF 第 ${page} 页 · AI 预审`,
         anchorKind: 'pdf',
         anchor: { kind: 'pdf', page },
         findings,
       })
       onAnnotationsMutated?.()
       if (saved.created.length === 0) {
-        toast.success(tv('aiReviewDedup'))
+        toast.success('AI 预审没有新增意见（同一位置已去重）')
       } else {
-        toast.success(tv('aiReviewFoundNew', { count: saved.created.length }))
+        toast.success(`AI 预审发现 ${saved.created.length} 条新意见`)
       }
     } catch (error) {
-      toast.error(toFriendlyOr(error, tv('aiReviewFailed')))
+      toast.error(toFriendlyOr(error, 'AI 预审失败，请稍后重试'))
     } finally {
       setAiReviewBusy(false)
     }
-  }, [aiReviewBusy, documentId, documentName, onAnnotationsMutated, page, pageState.pdfPage, tv])
+  }, [aiReviewBusy, documentId, documentName, onAnnotationsMutated, page, pageState.pdfPage])
 
   const runFullAiReview = React.useCallback(async () => {
     const pdfDoc = docRef.current
@@ -164,12 +182,12 @@ export function PDFViewer({
         totalChars += Math.min(text.length, remaining)
       }
       if (blocks.length === 0) {
-        toast.error(tv('aiReviewNoTextPdfFile'))
+        toast.error('这份 PDF 没有可审阅的文字（可能是扫描件）')
         return
       }
-      const findings = await reviewDocumentBlocks({ title: documentName || tv('pdfDocument'), blocks })
+      const findings = await reviewDocumentBlocks({ title: documentName || 'PDF 文档', blocks })
       if (findings.length === 0) {
-        toast.success(tv('aiReviewFullNoIssuesPages', { pages: blocks.length }))
+        toast.success(`AI 已通读 ${blocks.length} 页：没有发现需要标注的问题`)
         return
       }
       const groups = new Map<number, typeof findings>()
@@ -188,9 +206,7 @@ export function PDFViewer({
         const pageNumber = Number(anchor.page)
         const saved = await saveAiFindings({
           documentId,
-          label: tv('aiReviewLabelFull', {
-            page: Number.isInteger(pageNumber) ? pageNumber : blockNumber,
-          }),
+          label: `PDF 第 ${Number.isInteger(pageNumber) ? pageNumber : blockNumber} 页 · AI 全文`,
           anchorKind: 'pdf',
           anchor,
           findings: group,
@@ -200,15 +216,15 @@ export function PDFViewer({
       onAnnotationsMutated?.()
       toast.success(
         created > 0
-          ? tv('aiReviewFullFoundNewPages', { pages: blocks.length, count: created })
-          : tv('aiReviewFullDedupPages', { pages: blocks.length }),
+          ? `AI 已通读 ${blocks.length} 页，发现 ${created} 条新意见`
+          : `AI 已通读 ${blocks.length} 页：同一位置的意见已存在`,
       )
     } catch (error) {
-      toast.error(toFriendlyOr(error, tv('aiReviewFullFailed')))
+      toast.error(toFriendlyOr(error, 'AI 全文预审失败，请稍后重试'))
     } finally {
       setAiFullReviewBusy(false)
     }
-  }, [aiFullReviewBusy, aiReviewBusy, documentId, documentName, numPages, onAnnotationsMutated, tv])
+  }, [aiFullReviewBusy, aiReviewBusy, documentId, documentName, numPages, onAnnotationsMutated])
 
   React.useEffect(() => {
     let cancelled = false
@@ -390,14 +406,14 @@ export function PDFViewer({
             </TapTarget>
           </Tooltip>
           {documentId ? (
-            <Tooltip content={tv('aiReviewPageTooltip')}>
+            <Tooltip content="AI 预审本页">
               <span className="inline-flex">
                 <Button
                   variant="brand-ai"
                   type="button"
                   onClick={() => void runAiReview()}
                   disabled={aiReviewBusy || aiFullReviewBusy || !pageState.pdfPage}
-                  aria-label={tv('aiReviewPageTooltip')}
+                  aria-label="AI 预审本页"
                   className="flex items-center gap-1 rounded-md px-2 py-1 text-size-caption font-medium transition-colors disabled:opacity-60"
                 >
                   {aiReviewBusy ? (
@@ -405,20 +421,20 @@ export function PDFViewer({
                   ) : (
                     <Sparkles className="h-3.5 w-3.5" />
                   )}
-                  {tv('aiReviewPage')}
+                  AI 预审
                 </Button>
               </span>
             </Tooltip>
           ) : null}
           {documentId && numPages > 1 ? (
-            <Tooltip content={tv('aiReviewFullTooltip')}>
+            <Tooltip content="AI 通读全文，把结论落到具体页">
               <span className="inline-flex">
                 <Button
                   variant="bare"
                   type="button"
                   onClick={() => void runFullAiReview()}
                   disabled={aiReviewBusy || aiFullReviewBusy}
-                  aria-label={tv('aiReviewFullBtn')}
+                  aria-label="AI 全文预审"
                   className="h-auto flex items-center gap-1 rounded-md px-2 py-1 text-size-caption font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:text-violet-300 dark:hover:bg-violet-950/40"
                 >
                   {aiFullReviewBusy ? (
@@ -426,7 +442,7 @@ export function PDFViewer({
                   ) : (
                     <Sparkles className="h-3.5 w-3.5" />
                   )}
-                  {tv('aiReviewFullShort')}
+                  AI 全文
                 </Button>
               </span>
             </Tooltip>

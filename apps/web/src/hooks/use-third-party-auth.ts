@@ -545,7 +545,7 @@ export function useThirdPartyAuth(): UseThirdPartyAuthReturn {
   const handleLoginError = React.useCallback(
     (platform: ThirdPartyPlatform, error: unknown) => {
       const displayName = PLATFORM_DISPLAY_NAMES[platform] ?? platform
-      const msg = toFriendlyOr(error, '登录失败')
+      const msg = toFriendlyOr(error, String(error) || '登录失败')
       // 2026-08-02 修复: 闭包陷阱 - retryCountExceeds 判断基于 prev (函数式更新内), 避免读到旧闭包值
       let exceeded = false
       setLoginStates((prev) => {

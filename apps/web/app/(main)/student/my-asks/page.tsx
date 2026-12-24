@@ -11,10 +11,10 @@ import { confirmDialog } from '@/components/feedback'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { HelpCircle, Loader2, Eye, MessageSquare, Plus } from 'lucide-react'
+import { HelpCircle, Loader2, Eye, MessageSquare } from 'lucide-react'
 
 import { deleteAsk, getMyAsks } from '@ihui/api-client'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Card, CardContent } from '@ihui/ui-react'
 import { formatDateOnly as fmtDate } from '@/lib/date-utils'
 import { AuthGatePrompt, ListPager, PageShell, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -50,7 +50,6 @@ export default function MyAsksPage() {
   const t = useTranslations('student')
   const tc = useTranslations('common')
   const ta = useTranslations('myAsks')
-  const tasks = useTranslations('asks')
   const qc = useQueryClient()
   const [page, setPage] = React.useState(1)
 
@@ -88,20 +87,12 @@ export default function MyAsksPage() {
   
   return (
     <PageShell className="mx-auto w-full max-w-6xl space-y-4">
-      <header className="flex items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="flex items-center gap-2 page-heading">
-            <HelpCircle className="h-7 w-7 text-primary" />
-            {ta('title')}
-          </h1>
-          <p className="text-label text-muted-foreground">{ta('subtitle')}</p>
-        </div>
-        <Button size="sm" asChild>
-          <Link href="/community/asks/edit">
-            <Plus className="h-4 w-4" />
-            {tasks('askQuestion')}
-          </Link>
-        </Button>
+      <header className="space-y-1">
+        <h1 className="flex items-center gap-2 page-heading">
+          <HelpCircle className="h-7 w-7 text-primary" />
+          {ta('title')}
+        </h1>
+        <p className="text-label text-muted-foreground">{ta('subtitle')}</p>
       </header>
 
       {!allow ? (
@@ -118,18 +109,7 @@ export default function MyAsksPage() {
           retryLabel={tc('retry')}
         />
       ) : list.length === 0 ? (
-        <Empty
-          icon={HelpCircle}
-          title={t('empty')}
-          action={
-            <Button size="sm" asChild>
-              <Link href="/community/asks/edit">
-                <Plus className="h-4 w-4" />
-                {tasks('askQuestion')}
-              </Link>
-            </Button>
-          }
-        />
+        <Empty icon={HelpCircle} title={t('empty')} />
       ) : (
         <>
           <div className="space-y-3">

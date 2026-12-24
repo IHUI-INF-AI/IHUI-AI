@@ -5,7 +5,7 @@
 /**
  * ModelsPricingScreen — 原生模型价目表。
  *
- * Web 端 `/models/pricing` 是公开售卖页；App 内不再用 WebView 内嵌，改为原生列表，
+ * Web 端 `/models-pricing` 是公开售卖页；App 内不再用 WebView 内嵌，改为原生列表，
  * 数据仍走同一公开端点 `GET /ai-pricing`（与 web 完全同源）。
  */
 
@@ -17,7 +17,6 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { formatPrice } from '@ihui/shared/utils/format'
 import { Loading, cardSurface } from '@ihui/ui-native'
-import BlockLoading from '../components/common/Loading'
 import { BackChevron, ErrorState, PageShell, SearchInput } from '@ihui/rn-app'
 import {
   ICON_SIZES,
@@ -134,7 +133,10 @@ export function ModelsPricingScreen() {
       </View>
 
       {loading && rows.length === 0 ? (
-        <BlockLoading fill text="正在加载价目表…" />
+        <View style={styles.center}>
+          <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
+          <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载价目表…</Text>
+        </View>
       ) : error ? (
         <ErrorState
           colorScheme={resolvedTheme}
@@ -203,5 +205,7 @@ const styles = StyleSheet.create({
   },
   vendor: { fontSize: rnType.label.size },
   price: { fontSize: rnType.body.size },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
+  hint: { fontSize: rnType.body.size },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

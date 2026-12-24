@@ -361,7 +361,7 @@ export interface XlsxStylePatch {
   readonly italic?: boolean
   readonly underline?: boolean
   readonly fontSize?: number
-  readonly fontFamily?: string | null
+  readonly fontFamily?: string
   readonly color?: string | null
   readonly fill?: string | null
   readonly align?: 'left' | 'center' | 'right' | null
@@ -390,11 +390,6 @@ export interface XlsxSheetSizeEdit {
   readonly colWidths: Readonly<Record<number, number>>
   /** 行高像素值，键为从 1 开始的绝对行号。 */
   readonly rowHeights: Readonly<Record<number, number>>
-  /** 冻结行数与列数；未传时保持原文件冻结窗格不变。 */
-  readonly frozenRows?: number
-  readonly frozenCols?: number
-  /** 自动筛选区域；未传时保持原状态，空串/null 表示关闭筛选。 */
-  readonly autoFilter?: string | null
 }
 
 export interface XlsxSheetStructureEdit {
@@ -528,8 +523,7 @@ function modifyFontXml(baseFont: string, patch: XlsxStylePatch): string {
     xml = xml.replace(/<szCs\b[^>]*\/>/g, '')
   }
   if (patch.fontFamily !== undefined) {
-    const family = patch.fontFamily?.trim() || 'Calibri'
-    replaceChild('name', `<name val="${escapeXmlAttr(family)}"/>`)
+    replaceChild('name', `<name val="${escapeXmlAttr(patch.fontFamily)}"/>`)
     xml = xml.replace(/<scheme\b[^>]*\/>/g, '')
   }
   const color = normalizeColorInput(patch.color)
@@ -1257,74 +1251,6 @@ function replaceRowHeightsXml(sheetXml: string, rowHeights: ReadonlyMap<number, 
   )
 }
 
-function replaceFrozenPaneXml(sheetXml: string, frozenRows: number, frozenCols: number): string {
-  const rows = Math.max(0, Math.min(100, Math.trunc(frozenRows) || 0))
-  const cols = Math.max(0, Math.min(100, Math.trunc(frozenCols) || 0))
-  const hasFreeze = rows > 0 || cols > 0
-  const activePane = rows > 0 && cols > 0 ? 'bottomRight' : rows > 0 ? 'bottomLeft' : 'topRight'
-  const pane = hasFreeze
-    ? `<pane${cols > 0 ? ` xSplit="${cols}"` : ''}${rows > 0 ? ` ySplit="${rows}"` : ''} topLeftCell="${colLetters(cols)}${rows + 1}" activePane="${activePane}" state="frozen"/>`
-    : ''
-  const viewsMatch = /<sheetViews\b[^>]*>([\s\S]*?)<\/sheetViews>/.exec(sheetXml)
-  if (!viewsMatch) {
-    if (!pane) return sheetXml
-    const block = `<sheetViews><sheetView workbookViewId="0">${pane}</sheetView></sheetViews>`
-    let position = sheetXml.length
-    for (const tag of ['<sheetFormatPr', '<cols', '<sheetData']) {
-      const index = sheetXml.indexOf(tag)
-      if (index >= 0 && index < position) position = index
-    }
-    if (position === sheetXml.length) {
-      const close = sheetXml.lastIndexOf('</worksheet>')
-      if (close >= 0) position = close
-    }
-    return sheetXml.slice(0, position) + block + sheetXml.slice(position)
-  }
-  const inner = viewsMatch[1] ?? ''
-  let nextInner = inner
-  const selfClosing = /<sheetView\b([^>]*)\/>/.exec(inner)
-  if (selfClosing) {
-    if (!hasFreeze && !/\bpane\b/.test(inner)) return sheetXml
-    nextInner = inner.replace(selfClosing[0], `<sheetView${selfClosing[1]}>${pane}</sheetView>`)
-  } else {
-    const open = /<sheetView\b[^>]*>/.exec(inner)
-    const close = inner.lastIndexOf('</sheetView>')
-    if (!open || close < 0) return sheetXml
-    const inside = inner.slice(open.index + open[0].length, close).replace(/<pane\b[^>]*?\/>/g, '')
-    nextInner = inner.slice(0, open.index) + open[0] + pane + inside + inner.slice(close)
-  }
-  const openTag = viewsMatch[0].slice(0, viewsMatch[0].indexOf('>') + 1)
-  const block = `${openTag}${nextInner}</sheetViews>`
-  return (
-    sheetXml.slice(0, viewsMatch.index) +
-    block +
-    sheetXml.slice(viewsMatch.index + viewsMatch[0].length)
-  )
-}
-
-function normalizeAutoFilterRef(raw: string | null | undefined): string | null {
-  const value = raw?.trim().toUpperCase()
-  if (!value) return null
-  return /^[A-Z]{1,3}\d+(?::[A-Z]{1,3}\d+)?$/.test(value) ? value : null
-}
-
-function replaceAutoFilterXml(sheetXml: string, autoFilterRef: string | null): string {
-  const cleaned = sheetXml.replace(
-    /<autoFilter\b[^>]*\/>|<autoFilter\b[^>]*>[\s\S]*?<\/autoFilter>/g,
-    '',
-  )
-  if (!autoFilterRef) return cleaned
-  const element = `<autoFilter ref="${autoFilterRef}"/>`
-  const sheetDataClose = cleaned.lastIndexOf('</sheetData>')
-  if (sheetDataClose >= 0) {
-    const position = sheetDataClose + '</sheetData>'.length
-    return cleaned.slice(0, position) + element + cleaned.slice(position)
-  }
-  const worksheetClose = cleaned.lastIndexOf('</worksheet>')
-  if (worksheetClose < 0) return cleaned
-  return cleaned.slice(0, worksheetClose) + element + cleaned.slice(worksheetClose)
-}
-
 /** 写回列宽与行高；像素值按 Excel 列宽单位/磅值转换，保留其它工作表与单元格内容。 */
 export async function patchXlsxSheetSizes(
   data: Uint8Array,
@@ -1361,25 +1287,8 @@ export async function patchXlsxSheetSizes(
         if (!Number.isFinite(value) || value <= 0) continue
         rowHeights.set(row, value)
       }
-      let nextAutoFilter: string | null | undefined
-      if (edit.autoFilter !== undefined) {
-        if (edit.autoFilter === null || edit.autoFilter.trim() === '') {
-          nextAutoFilter = null
-        } else {
-          const normalized = normalizeAutoFilterRef(edit.autoFilter)
-          if (!normalized) return { bytes: null, reason: 'invalid-cell' }
-          nextAutoFilter = normalized
-        }
-      }
       const xml = await entry.async('string')
-      let nextXml = replaceRowHeightsXml(replaceColsXml(xml, colWidths), rowHeights)
-      if (edit.frozenRows !== undefined || edit.frozenCols !== undefined) {
-        nextXml = replaceFrozenPaneXml(nextXml, edit.frozenRows ?? 0, edit.frozenCols ?? 0)
-      }
-      if (nextAutoFilter !== undefined) {
-        nextXml = replaceAutoFilterXml(nextXml, nextAutoFilter)
-      }
-      zip.file(path, nextXml)
+      zip.file(path, replaceRowHeightsXml(replaceColsXml(xml, colWidths), rowHeights))
     }
     const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
     return { bytes, changedCells: edits.length }

@@ -37,20 +37,7 @@ use crate::store_browser::CookieJar;
 const TAX_KEEPALIVE_INTERVAL: Duration = Duration::from_secs(8 * 60);
 const TAX_DOMAIN: &str = "chinatax.gov.cn";
 const ETAX_HOST_MARK: &str = "etax.jilin.chinatax.gov.cn";
-const TPASS_HOST_MARK: &str = "tpass.jilin.chinatax.gov.cn";
 pub(crate) const TAX_LOGIN_URL: &str = "https://etax.jilin.chinatax.gov.cn:8443/loginb/";
-/// 电子税务局自己的统一认证单点登录桥接入口：由官方生成并保存 OAuth2 state，
-/// 再 302 到统一认证授权页；主会话有效时带 code 回到官方回调，完成换票并续上主会话。
-/// 不能由我们手工拼随机 state 直跳 tpass 授权页，否则官方回调校验 state 可能不认。
-const TAX_SSO_BRIDGE_URL: &str = "https://etax.jilin.chinatax.gov.cn:8443/mhzx/api/mh/tpass/ssoLogin";
-const TAX_SSO_BRIDGE_REQUEST_PATH: &str = "/mhsy/index";
-/// 每 3 轮 8 分钟心跳（24 分钟）让隐藏保活窗回访一次统一认证主入口，再返回电子税务局。
-const TAX_SSO_BOUNCE_TICKS: u32 = 3;
-/// 在统一认证主入口停留的时间：等页面脚本完成会话校验与 Cookie 刷新，再回电子税务局。
-const TAX_SSO_BOUNCE_DWELL: Duration = Duration::from_secs(15);
-/// 超过该时长没有跑过心跳，说明电脑休眠/桌面端被挂起过；恢复后立刻回访统一认证，
-/// 不再按周期计数等下一个 24 分钟，避免在睡眠恢复后的空档里把剩余主会话耗掉。
-const TAX_RESUME_GAP: Duration = Duration::from_secs(30 * 60);
 
 /// 严格按 URL 主机名判 etax 门户源：tpass 登录页的 redirect_uri 查询串里也带
 /// `etax.jilin.chinatax.gov.cn` 字样，绝不能拿 `contains` 当来源判断，否则会把
@@ -60,14 +47,6 @@ pub(crate) fn is_etax_url(url: &str) -> bool {
         .ok()
         .and_then(|u| u.host_str().map(|h| h.eq_ignore_ascii_case(ETAX_HOST_MARK)))
         .unwrap_or(false)
-}
-
-/// 生成电子税务局官方单点登录桥接地址，供隐藏保活窗顶层回访用。
-fn tax_sso_bounce_url() -> Option<Url> {
-    let mut url = Url::parse(TAX_SSO_BRIDGE_URL).ok()?;
-    url.query_pairs_mut()
-        .append_pair("requestPath", TAX_SSO_BRIDGE_REQUEST_PATH);
-    Some(url)
 }
 /// 隐藏保活窗（不进标签栏、不可见、不占任务栏）：只做同源心跳与 Cookie 续期，
 /// 关掉所有内置浏览器标签、把主窗收进托盘后仍持续保活；启动即常驻。
@@ -146,8 +125,6 @@ impl Drop for HandleBusyGuard {
 ///
 /// 关键：`getUserInfo` 令牌失效时也回 HTTP 200，必须解析 JSON 里的 Data.code/msg；
 /// 只有真的拿到有效用户态才记 ok，否则记 fail 并保留 authOk=false 供排障。
-/// 统一认证主会话需要顶层导航才能执行其自身前端校验并刷新；由 Rust 定时把隐藏保活窗
-/// 静默导航到 tpass 主页再返回电子税务局，不依赖会被页面 CSP 拦截的 iframe/fetch。
 pub(crate) const TAX_KEEPALIVE_SCRIPT: &str = r#"
 (function () {
   if (window.__ihuiTaxKeepalive && window.__ihuiTaxKeepalive.timer) return;
@@ -461,23 +438,6 @@ pub(crate) async fn handle_tax_page_loaded(app: &AppHandle, wv: &Webview, url: &
         // tpass/znhd 等其它税局源：只覆盖种 Cookie（种完会记账，同一快照不重复）；
         // 绝不在这里跳回 etax，否则会话失效时 etax→tpass→etax 会形成重定向死循环。
         let _ = crate::embedded_browser_dock::seed_tax_session(app, wv, url).await;
-        // TPass 登录域：把跨域快照里的父域 token 副本收敛到当前主机。否则 js-cookie
-        // 先读到父域旧票，刚登录写入的新票会被旧票压住，userinfo 带旧 JWT 返回 2101
-        // 并被踢到 sessionInvalid。保持同一张票值不变，只去掉会抢顺序的旧域副本。
-        if let Ok(parsed) = Url::parse(url) {
-            if parsed
-                .host_str()
-                .map(|h| h.eq_ignore_ascii_case(TPASS_HOST_MARK))
-                .unwrap_or(false)
-            {
-                let removed = crate::store_browser::isolate_tax_host_token_cookie(wv, TPASS_HOST_MARK);
-                if removed > 0 {
-                    log::info!(
-                        "[tax-session] TPass 登录域收敛 token Cookie: 删除旧域副本 {removed} 枚，仅保留当前主机票"
-                    );
-                }
-            }
-        }
         ensure_started(app);
         return;
     }
@@ -541,16 +501,12 @@ pub(crate) fn ensure_started(app: &AppHandle) {
         std::thread::sleep(Duration::from_secs(2));
         // 启动阶段 token/号池可能还没就绪：6 次、每次间隔 20 秒的轻量补拉。
         for i in 0..6 {
-            tick(&app, false);
+            tick(&app);
             if i < 5 {
                 std::thread::sleep(Duration::from_secs(20));
             }
         }
-        // 启动后立刻走一次顶层授权回访：若桌面端关闭期间统一认证主票仍有效，
-        // 第一时间换新业务票并把主会话活动续上，不等第一个 24 分钟周期。
-        tick(&app, true);
         let mut last_tick = Instant::now();
-        let mut ticks_since_sso_bounce = 0u32;
         loop {
             std::thread::sleep(Duration::from_secs(30));
             ensure_keeper(&app);
@@ -565,52 +521,22 @@ pub(crate) fn ensure_started(app: &AppHandle) {
                 });
             }
             if last_tick.elapsed() >= TAX_KEEPALIVE_INTERVAL {
-                let idle = last_tick.elapsed();
                 last_tick = Instant::now();
-                let woke_from_long_pause = idle >= TAX_RESUME_GAP;
-                ticks_since_sso_bounce += 1;
-                let bounce_sso =
-                    woke_from_long_pause || ticks_since_sso_bounce >= TAX_SSO_BOUNCE_TICKS;
-                if bounce_sso {
-                    ticks_since_sso_bounce = 0;
-                }
-                tick(&app, bounce_sso);
+                tick(&app);
             }
         }
     });
 }
 
-fn tick(app: &AppHandle, bounce_sso: bool) {
+fn tick(app: &AppHandle) {
     ensure_keeper(app);
     // 隐藏保活窗：在 etax 源就心跳 + 续期 + 回写；停在 tpass 时尝试用号池新快照拉回 etax。
     if let Some(wv) = app.get_webview(KEEPER_WEBVIEW_LABEL) {
         let url = wv.url().map(|u| u.to_string()).unwrap_or_default();
         if url.contains(TAX_DOMAIN) {
-            if is_etax_url(&url) && !crate::embedded_browser_dock::is_sso_callback_url(&url) {
-                let bounced = if bounce_sso {
-                    match tax_sso_bounce_url() {
-                        Some(authorize) => {
-                            let _ = wv.navigate(authorize);
-                            log::info!("[tax-session] 隐藏保活窗顶层回访官方单点登录桥接入口，由官方生成 state 刷新主会话并换票");
-                            let app_k = app.clone();
-                            tauri::async_runtime::spawn(async move {
-                                tokio::time::sleep(TAX_SSO_BOUNCE_DWELL).await;
-                                if let Some(wv) = app_k.get_webview(KEEPER_WEBVIEW_LABEL) {
-                                    if let Ok(login) = Url::parse(TAX_LOGIN_URL) {
-                                        let _ = wv.navigate(login);
-                                    }
-                                }
-                            });
-                            true
-                        }
-                        None => false,
-                    }
-                } else {
-                    false
-                };
-                if !bounced {
-                    beat_tax_webview(app, &wv, "保活窗");
-                }
+            if is_etax_url(&url) && !crate::embedded_browser_dock::is_sso_callback_url(&url)
+            {
+                beat_tax_webview(app, &wv, "保活窗");
             } else {
                 let app_k = app.clone();
                 tauri::async_runtime::spawn(async move { kick_keeper(&app_k).await });
@@ -1045,21 +971,4 @@ async fn save_snapshot_webview_inner(app: &AppHandle, wv: &Webview, label: &str)
         });
     }
     true
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn sso_bounce_url_targets_official_etax_sso_bridge() {
-        let url = tax_sso_bounce_url().expect("应能生成官方单点登录桥接地址");
-        assert_eq!(url.host_str(), Some("etax.jilin.chinatax.gov.cn"));
-        assert_eq!(url.path(), "/mhzx/api/mh/tpass/ssoLogin");
-        let query: HashMap<String, String> = url.query_pairs().into_owned().collect();
-        assert_eq!(
-            query.get("requestPath").map(String::as_str),
-            Some("/mhsy/index")
-        );
-    }
 }

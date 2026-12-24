@@ -4,7 +4,6 @@
 
 'use client'
 
-import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useMemo } from 'react'
 import dynamic from 'next/dynamic'
 import { useParams, useRouter } from 'next/navigation'
@@ -108,7 +107,7 @@ export default function HelpArticlePage() {
           {t('backToList')}
         </button>
         <div className="rounded-lg bg-destructive/10 p-3 text-body text-destructive">
-          {toFriendlyOr(articleQ.error, t('notFound'))}
+          {(articleQ.error as Error | null)?.message || t('notFound')}
         </div>
       </PageShell>
     )

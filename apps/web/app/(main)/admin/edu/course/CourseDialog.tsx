@@ -5,7 +5,7 @@
 'use client'
 import * as React from 'react'
 import { ImageUpload } from '@/components/form/ImageUpload'
-import { LazyRichTextEditor } from '@/components/editor/LazyRichTextEditor'
+import { RichTextEditor } from '@/components/editor/RichTextEditor'
 import { selectClass } from '@/lib/edu'
 import {
   Dialog,
@@ -133,7 +133,7 @@ export function CourseDialog({
           </div>
           <div className="space-y-2">
             <Label>{t('fieldContent')}</Label>
-            <LazyRichTextEditor
+            <RichTextEditor
               ariaLabel={t('fieldContent')}
               value={form.content}
               onChange={(html) => onFormChange({ content: html })}

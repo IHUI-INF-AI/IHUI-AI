@@ -195,7 +195,7 @@
     "modelSelectTitle": "モデル選択",
     "modelSelectSearchCount": "{count}件のモデルを検索",
     "modelSelectAgentCount": "{count}件のエージェント",
-    "modelSelectGroupCount": "{count}件のモデル · 用途別",
+    "modelSelectGroupCount": "{count}件のモデル · ベンダー別",
     "modelSearchPlaceholder": "モデルまたはベンダーを検索",
     "addCamera": "カメラ",
     "addAlbum": "アルバム",
@@ -489,7 +489,7 @@
     "viewAllCreations": "すべて見る",
     "showLessCreations": "閉じる",
     "allFunctions": "すべての機能",
-    "searchFunctions": "機能を検索（複数キーワードはスペース区切り）",
+    "searchFunctions": "機能を検索",
     "noFunctionsFound": "該当する機能がありません",
     "levelIntro": "レベルの説明",
     "switchBenefit": "特典表示の切替",
@@ -715,64 +715,6 @@
     "noResults": "一致する結果がありません"
   },
   "chat": {
-    "flowCanvas": {
-      "emptyBadge": "入力",
-      "emptyTitle": "新しい会話を始める",
-      "emptyHint": "下の入力欄から送信すると、キャンバスに回答が上から順に流れます",
-      "directory": "ノード一覧",
-      "directoryCount": "{{count}} ノード",
-      "directoryEmpty": "ノードはまだありません",
-      "fit": "全体表示",
-      "resetZoom": "100% に戻す",
-      "zoomPercent": "{{percent}}%",
-      "zoomIn": "拡大",
-      "zoomOut": "縮小",
-      "follow": "最新の出力へ",
-      "quote": "引用",
-      "quoted": "入力欄に引用しました",
-      "copy": "コピー",
-      "copied": "コピー済み",
-      "thinkingHint": "思考中 — 次のブロックがここに表示されます…",
-      "classic": "メッセージ",
-      "canvas": "キャンバス",
-      "searchPlaceholder": "ノードの内容を検索…",
-      "searchEmpty": "一致するノードはありません",
-      "searchMatches": "{{count}} 件一致",
-      "copyAll": "全文をコピー",
-      "copyAllDone": "全文をコピーしました",
-      "clearSearch": "検索をクリア",
-      "gestureHint": "1 本指で移動 · 2 本指でズーム · ノード内のボタンで引用またはコピー",
-      "kindUser": "入力",
-      "kindReasoning": "思考",
-      "kindTool": "ツール",
-      "kindOutput": "出力",
-      "kindPending": "待機",
-      "kindError": "エラー"
-    },
-    "modelScopeLabel": "モデル提供元の範囲",
-    "modelScopePersonalHint": "ご自身のモデル枠のみ使用",
-    "modelScopeOpsHint": "プラットフォーム共通の運用モデルを使用",
-    "modelScopePersonalEmpty": "個人モデル未設定のため選択不可",
-    "modelScopeAutoDisabled": "個人モデルでは自動ルーティング不可",
-    "modelRouteCount": "{count} ルート",
-    "modelPoolPersonal": "個人モデルプール",
-    "modelPoolOps": "プラットフォーム運用プール",
-    "modelTagOfficial": "正式版",
-    "modelTagSubsidy": "専用補助金",
-    "modelLockedHint": "会員アップグレードが必要",
-    "modelFree": "無料",
-    "modelNotConfigured": "現在のモデルの API Key が未設定です。モデル広場ページでワンクリック設定できます",
-    "reasoningEffortLabel": "推論の深さ",
-    "reasoningEffortDefault": "デフォルト",
-    "reasoningEffortMinimal": "最小",
-    "reasoningEffortLow": "高速",
-    "reasoningEffortMedium": "標準",
-    "reasoningEffortHigh": "熟考",
-    "reasoningEffortXhigh": "非常に高い",
-    "reasoningEffortMax": "最高",
-    "reasoningEffortUltra": "極限",
-    "reasoningEffortUnsupported": "このモデルでは推論の深さを選択できません",
-    "reasoningEffortFallback": "推論の深さはサーバー側で調整されました: {requested} → {effective}",
     "searchMessages": "メッセージを検索",
     "goalDone": "目標を完了にしました",
     "goalNone": "目標がありません。先に設定してください。",
@@ -806,8 +748,8 @@
     "annotImgAdded": "注釈画像を入力欄に追加しました",
     "annotAdded": "注釈を入力欄に追加しました",
     "menuSwitchModel": "モデル切替",
-    "modelScopePersonal": "個人",
-    "modelScopePlatformOps": "プラットフォーム運用",
+    "modelScopePersonal": "自分のプール",
+    "modelScopePlatformOps": "智汇AI",
     "menuClear": "会話を消去",
     "menuExport": "会話をエクスポート",
     "menuShare": "会話を共有",
@@ -865,13 +807,7 @@
     "title": "IHUI AI",
     "modelLabel": "モデル",
     "selectModel": "モデルを選択",
-    "contextLimitLabel": "コンテキストウィンドウ",
-    "contextLimitAuto": "自動",
-    "contextLimitUnsupported": "このモデルはコンテキストウィンドウを宣言していないため、段階を選択できません。",
-    "contextLimitOutside": "前回選択した段階がこのモデルの上限を超えているため、自動に戻しました。",
     "modelAuto": "自動",
-    "manageModels": "カスタムモデル設定",
-    "modelAutoDescription": "最適なモデルを自動選択",
     "clearModel": "モデルをクリア",
     "modelConfig": "モデル設定",
     "thinking": "考え中...",
@@ -1188,8 +1124,10 @@
       "clearParam": "{name}をリセット",
       "useModelDefault": "モデルのデフォルトを使用"
     },
-    "modelPromoCount": "{count} 件の期間限定キャンペーン開催中",
-    "modelPromoEndsAt": "終了"
+    "contextLimitLabel": "コンテキストウィンドウ",
+    "contextLimitAuto": "自動",
+    "contextLimitUnsupported": "このモデルはコンテキストウィンドウを宣言していないため、段階を選択できません。",
+    "contextLimitOutside": "前回選択した段階がこのモデルの上限を超えているため、自動に戻しました。"
   },
   "settings": {
     "title": "設定",
@@ -1447,12 +1385,7 @@
     "noFolders": "フォルダがありません",
     "handoffToDevice": "別のデバイスで続ける",
     "handoffNeedConversation": "既存の会話を開いてから別のデバイスへ引き継いでください",
-    "handoffFailed": "引き継ぎリンクを作成できませんでした。後でもう一度お試しください。",
-    "editConversation": "会話を編集",
-    "titleLabel": "会話名",
-    "remark": "メモ",
-    "remarkPlaceholder": "後で探しやすいようにメモを追加（本人のみ表示）",
-    "saveFailed": "保存に失敗しました。しばらくしてから再試行してください"
+    "handoffFailed": "引き継ぎリンクを作成できませんでした。後でもう一度お試しください。"
   },
   "error": {
     "network": "ネットワークエラー"
@@ -1954,8 +1887,6 @@
     "publishedCount": "公開済み",
     "pendingCount": "審査待ち",
     "conversations": "会話数",
-    "aiConversations": "AI チャット",
-    "aiConversationsEmpty": "AI チャットはありません",
     "messages": "メッセージ数",
     "tokens": "トークン消費",
     "avgRating": "平均評価",
@@ -2019,8 +1950,7 @@
     "loadFailed": "読み込み失敗",
     "total": "合計",
     "selectAll": "すべて選択",
-    "checkoutConfirm": "選択した商品を確認して、WeChat Payで支払います",
-    "saveFailed": "カートの保存に失敗しました。再試行してください"
+    "checkoutConfirm": "選択した商品を確認して、WeChat Payで支払います"
   },
   "carte": {
     "title": "ZHIHUI コミュニティ",
@@ -3159,8 +3089,7 @@
     "saveFailed": "保存に失敗しました",
     "addMember": "メンバーを追加",
     "memberAdded": "メンバーを追加しました",
-    "memberAddFailed": "メンバーの追加に失敗しました",
-    "memberRemoveFailed": "メンバーの削除に失敗しました"
+    "memberAddFailed": "メンバーの追加に失敗しました"
   },
   "userFans": {
     "title": "フォロワー",
@@ -3763,11 +3692,9 @@
     "loginAlert": "ログイン通知",
     "desc": "アカウントログインに関するスイッチを管理",
     "loadFailed": "セキュリティ設定の読み込みに失敗",
-    "readOnlyHint": "アカウントの安全状態を表示します。ログイン通知はここで切り替え、二段階認証は「セキュリティセンター」で管理してください",
+    "readOnlyHint": "この画面は現在の状態を表示するのみで、ここから変更できません。二段階認証は「セキュリティセンター」でオン／オフしてください",
     "stateOn": "オン",
-    "stateOff": "オフ",
-    "loginAlertDesc": "不審なログイン時にアプリ内通知やメールで本人に通知します。オフにすると送信を停止します",
-    "updateFailed": "保存に失敗しました。しばらくしてから再試行してください"
+    "stateOff": "オフ"
   },
   "settingsAccount": {
     "title": "アカウント管理",
@@ -3797,8 +3724,6 @@
     "publishTimeLabel": "公開日：",
     "myAgents": "マイエージェント",
     "searchPh": "エージェント名を検索",
-    "aiConversations": "AI 会話",
-    "aiConversationsEmpty": "AI 会話はまだありません",
     "searchBtn": "検索",
     "emptyNoMatch": "一致するエージェントはありません",
     "emptyAgents": "エージェントがありません",
@@ -4484,9 +4409,7 @@
       "system": "システム"
     },
     "conversationFallback": "会話",
-    "searchPh": "チャット/連絡先を検索",
-    "aiConversations": "AI 会話",
-    "aiConversationsEmpty": "AI 会話はまだありません"
+    "searchPh": "チャット/連絡先を検索"
   },
   "messageDirect": {
     "empty": "ダイレクトメッセージなし",
@@ -4762,8 +4685,7 @@
     "commentPlaceholder": "コメントを入力（任意）",
     "ratingLoginHint": "ログイン後に評価できます",
     "importBtn": "インポート",
-    "exportError": "エクスポート失敗",
-    "previewHtml": "描画結果をプレビュー"
+    "exportError": "エクスポート失敗"
   },
   "memory": {
     "detail": "詳細",
@@ -7343,7 +7265,7 @@
     "moveDown": "下に移動",
     "removeFile": "削除",
     "unitKb": "KB",
-    "splitDesc": "PDF をページ範囲で複数のファイルに分割します",
+    "splitDesc": "PDF をページ範囲・固定ページ数・しおりのいずれかで複数のファイルに分割します",
     "splitUploadLabel": "タップして 1 つの PDF ファイルを選択",
     "modeLabel": "分割モード",
     "modeRange": "範囲指定",
@@ -7357,7 +7279,7 @@
     "wmDesc": "PDF にテキスト透かしを追加します。文字列・位置・色・回転角度をカスタマイズできます",
     "wmUploadLabel": "タップして 1 つの PDF ファイルを選択",
     "wmText": "透かしテキスト",
-    "defaultText": "IHUI AI",
+    "defaultText": "機密",
     "wmFontSize": "フォントサイズ",
     "wmColor": "色",
     "wmOpacity": "不透明度",
@@ -7949,10 +7871,7 @@
       "deleteTitle": "グループを削除",
       "confirmDelete": "このグループを削除しますか？元に戻せません。",
       "error": "操作に失敗しました。もう一度お試しください。",
-      "groupNameRequired": "グループ名を入力してください",
-      "removeMember": "削除",
-      "noMembers": "メンバーはまだいません",
-      "memberLoadFailed": "メンバーの読み込みに失敗しました"
+      "groupNameRequired": "グループ名を入力してください"
     },
     "stt": {
       "error": "変換失敗"

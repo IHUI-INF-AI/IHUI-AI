@@ -8,7 +8,6 @@
 
 import * as React from 'react'
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import {
   AlertCircle,
@@ -124,7 +123,6 @@ export function NotificationFeed({
   const t = useTranslations('user.notifications')
   const tc = useTranslations('common')
   const tm = useTranslations('messageDetail')
-  const router = useRouter()
   const qc = useQueryClient()
   const [rowStates, setRowStates] = React.useState<Record<string, RowState>>({})
   const [detailNotice, setDetailNotice] = React.useState<NoticeDetailData | null>(null)
@@ -308,8 +306,7 @@ export function NotificationFeed({
       onOpenSession={(sessionId) => {
         deleteMut.reset()
         setDetailNotice(null)
-        // 站内软路由跳转，不再整页刷新把列表筛选、已读状态和滚动位置全冲掉
-        router.push(`/chat?conversationId=${encodeURIComponent(sessionId)}`)
+        window.location.assign(`/chat?conversationId=${encodeURIComponent(sessionId)}`)
       }}
       onDelete={(id) => deleteMut.mutate(id)}
       deletePending={deleteMut.isPending}

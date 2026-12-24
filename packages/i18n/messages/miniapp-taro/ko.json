@@ -10,6 +10,7 @@
   "conversationImport": {
     "failedCountLabel": "실패",
     "pageTitle": "대화 가져오기",
+    "desc": "Claude Code / Codex / Cursor / Aider / WeChat 등 외부 도구의 대화 기록을 이 플랫폼으로 가져옵니다",
     "sourcesTitle": "가져올 출처 선택",
     "sourceClaudeCode": "Claude Code",
     "sourceClaudeCodeHint": "내보낸 파일: .jsonl / .json",
@@ -22,6 +23,7 @@
     "sourceWechat": "WeChat 대화 기록",
     "sourceWechatHint": "내보낸 파일: .zip 압축 / .txt 텍스트",
     "pickFile": "WeChat 대화에서 내보낸 파일 선택",
+    "parse": "분석",
     "uploadHint": "텍스트 내보내기 형식 지원(.zip 압축 / .txt 텍스트), 파일당 최대 20MB",
     "fileSelected": "선택됨: {name}",
     "parsing": "처리 중...",
@@ -70,9 +72,7 @@
     "analysisPendingVar": "(추가 필요: {name})",
     "analysisEstimate": "약 {tokens} tokens · 난이도 {difficulty}",
     "analysisPickFirst": "먼저 시나리오를 선택하세요",
-    "analysisSubmit": "분석 시작",
-    "desc": "Claude Code / Codex / Cursor / Aider / WeChat 등 외부 도구의 대화 기록을 이 플랫폼으로 가져옵니다",
-    "parse": "분석"
+    "analysisSubmit": "분석 시작"
   },
   "search": {
     "placeholder": "강의·강사·콘텐츠 검색",
@@ -205,9 +205,19 @@
     }
   },
   "course": {
+    "teacher": "강사",
     "list": {
       "search": "검색"
     },
+    "ratingLabels": [
+      "",
+      "매우 나쁨",
+      "나쁨",
+      "보통",
+      "좋음",
+      "매우 좋음"
+    ],
+    "intro": "강의 소개",
     "free": "무료",
     "paid": "유료",
     "studentCount": "{count}명 학습",
@@ -216,9 +226,7 @@
     "progress": "진도",
     "progressLessons": "{completed}/{total}강 수강 완료",
     "completed": "수강 완료",
-    "complete": "수강 완료로 표시",
-    "lessonUnit": "레슨",
-    "studentUnit": "명 학습"
+    "complete": "수강 완료로 표시"
   },
   "live": {
     "replay": "다시보기",
@@ -353,8 +361,7 @@
     "methodBank": "은행 카드",
     "permanent": "영구 잔액",
     "dailyCredit": "오늘 지급",
-    "balanceAfter": "변동 후 잔액",
-    "processingAmount": "처리 중 금액"
+    "balanceAfter": "변동 후 잔액"
   },
   "community": {
     "posts": "게시물",
@@ -386,9 +393,15 @@
     "recentEmpty": "아직 사용 기록이 없습니다. 에이전트를 선택해 시작하세요.",
     "recentHint": "최근 사용"
   },
+  "action": {
+    "like": "좋아요",
+    "favorite": "즐겨찾기",
+    "share": "공유"
+  },
   "agent": {
     "title": "에이전트",
     "empty": "에이전트가 아직 없습니다",
+    "uses": "회",
     "createTitle": "에이전트 생성",
     "fieldName": "이름",
     "fieldCategory": "카테고리",
@@ -512,6 +525,9 @@
       "other": "기타"
     }
   },
+  "error": {
+    "network": "네트워크 오류"
+  },
   "network": {
     "offline": "네트워크가 끊겼습니다. 일부 기능을 사용할 수 없습니다",
     "slow": "네트워크가 느려 응답이 지연될 수 있습니다",
@@ -569,27 +585,6 @@
       "pleaseLogin": "먼저 로그인해 주세요"
     },
     "chat": {
-    "flowCanvas": {
-      "emptyBadge": "입력",
-      "emptyTitle": "새 대화 시작하기",
-      "emptyHint": "아래 입력창에서 메시지를 보내면 캔버스에 답변이 위에서 아래로 흘러갑니다",
-      "directory": "노드 목록",
-      "directoryCount": "노드 {{count}}개",
-      "directoryEmpty": "아직 노드가 없습니다",
-      "fit": "전체 보기",
-      "resetZoom": "100%로 초기화",
-      "zoomPercent": "{{percent}}%",
-      "zoomIn": "확대",
-      "zoomOut": "축소",
-      "follow": "최신 출력으로",
-      "quote": "인용",
-      "quoted": "입력창에 인용했습니다",
-      "copy": "복사",
-      "copied": "복사됨",
-      "thinkingHint": "생각 중 — 다음 블록이 곧 여기에 나타납니다…",
-      "classic": "메시지",
-      "canvas": "캔버스"
-    },
       "replayFailed": "이 대화의 메시지를 불러오지 못했습니다. 다시 시도해 주세요",
       "loadEarlier": "이전 메시지 불러오기",
       "earlierLoading": "불러오는 중…",
@@ -673,7 +668,8 @@
       "refreshSuccess": "새로고침 성공",
       "searchPlaceholder": "대화 기록 검색",
       "startNew": "새 대화 시작",
-      "unpinFailed": "고정 해제에 실패했습니다. 다시 시도해 주세요"
+      "unpinFailed": "고정 해제에 실패했습니다. 다시 시도해 주세요",
+      "title": "대화 기록"
     },
     "image": {
       "download": "다운로드",
@@ -1123,8 +1119,15 @@
     }
   },
   "coursePlanet": {
+    "tabAll": "전체",
+    "tabFree": "무료",
+    "tabPaid": "유료",
     "free": "무료",
     "title": "코스 플래닛",
+    "retry": "다시 시도",
+    "hot": "인기 코스",
+    "beginner": "초보 추천",
+    "selected": "엄선 코스",
     "empty": "아직 코스가 없습니다",
     "course": "강좌",
     "loadFailed": "불러오지 못했습니다",
@@ -1313,6 +1316,9 @@
     "ctaPrimary": "무료 가입",
     "ctaSecondary": "문서 보기",
     "ctaTitle": "30분 만에 AI 여정을 시작하세요",
+    "heroBadge": "지후이 AI 소개",
+    "heroSubtitle": "IHUI AI는 오픈 소스 풀스택 AI 운영 체제로, Agent 설계, 지식 베이스, 다중 모델 스케줄링, 크로스 플랫폼 협업 및 팀 운영을 하나의 플랫폼에 통합합니다.",
+    "heroTitle": "하나의 코드, 6개 클라이언트, 하나의 AI",
     "numbersTitle": "숫자가 증명합니다",
     "platformAgentsDesc": "시각적 드래그 앤 드롭으로 AI Agent 구축, 200+ 템플릿, 플러그인/MCP 도구, 원클릭 배포.",
     "platformAgentsTitle": "Agent 마켓플레이스 & 오케스트레이션",
@@ -1754,7 +1760,9 @@
     "categorySubtitle": "최신 소식 및 공지",
     "categoryTotal": "총 {total}건",
     "categoryPublishedAt": "{date} 게시",
-    "categoryViewCount": "{count}회 조회"
+    "categoryViewCount": "{count}회 조회",
+    "prev": "이전",
+    "next": "다음"
   },
   "plaza": {
     "setNeed": {
@@ -2003,6 +2011,7 @@
     "memberFree": "멤버 무료",
     "buyNow": "지금 구매",
     "paymentMethod": "결제 방식",
+    "confirmPay": "결제 확인 ¥{price}",
     "alipay": "알리페이",
     "balance": "잔액",
     "cancel": "결제가 취소되었습니다",
@@ -2320,6 +2329,7 @@
       "referral": "추천 보상"
     },
     "privileges": "회원 혜택",
+    "subscribe": "지금 가입",
     "privilege": {
       "title": "회원 혜택",
       "upgrade": "지금 업그레이드",
@@ -2421,6 +2431,7 @@
     "currentLevel": "현재 등급",
     "levelsTitle": "멤버십 등급",
     "empty": "멤버십 등급 정보가 없습니다",
+    "currentBadge": "현재 등급",
     "duration": "{days}일",
     "permanentOnce": "1회 구매로 영구 이용",
     "benefitsCount": "{count}개 전용 혜택",
@@ -2708,6 +2719,9 @@
   },
   "communityRecentAgents": {
     "text1": "최근 사용"
+  },
+  "VipBenefitsPopup": {
+    "rich12": "1.<span style=\"font-weight: bold;color: #FF0000;\">588</span> 소비로 회원 개통, <span style=\"font-weight: bold;color: #FF0000;\">588</span> 성장치 획득, <span style=\"font-weight: bold;color: #FF0000;\">레벨1:알고리즘 새싹</span> 도달"
   },
   "ModelConfigDialog": {
     "d1": "룽샤오샤",
@@ -3171,6 +3185,7 @@
     }
   },
   "webViewPortal": {
+    "agentPlanProgress": "계획 진행",
     "pluginMarket": "플러그인 마켓",
     "dramaStudio": "드라마 대본",
     "voices": "음성 리소스",
@@ -3318,7 +3333,8 @@
     "empty": "구성된 공급자 없음",
     "emptyDesc": "오른쪽 상단 마법사로 4단계 설정",
     "enabled": "활성화됨",
-    "disabled": "비활성화됨"
+    "disabled": "비활성화됨",
+    "loginRequired": "로그인 후 모델 공급자와 API 키를 관리할 수 있습니다"
   },
   "byok": {
     "fab": "빠른 설정",
@@ -3805,14 +3821,7 @@
     "promptFallback": "제목 없음",
     "create": "생성",
     "tabHistory": "생성 기록",
-    "tabFavorites": "즐겨찾기",
-    "promptRequired": "프롬프트를 입력하세요",
-    "genFailed": "생성 실패, 다시 시도하세요",
-    "promptPlaceholder": "생성하고 싶은 이미지를 설명…",
-    "generating": "생성 중…",
-    "generate": "생성 시작",
-    "saving": "저장 중…",
-    "saveToAlbum": "앨범에 저장"
+    "tabFavorites": "즐겨찾기"
   },
   "imageGenTemplates": {
     "title": "프롬프트 템플릿",
@@ -4544,6 +4553,8 @@
     "coursesToolsResources": "도구 및 리소스",
     "coursesUniversity": "개설 대학",
     "loadFailed": "로딩 실패",
+    "next": "다음 페이지",
+    "page": "제 {page} / {total} 페이지",
     "policyEffectiveDate": "발효일",
     "policyEmpty": "정책이 없습니다",
     "policyGoals": "목표",
@@ -4556,6 +4567,7 @@
     "policySourceUrl": "출처 링크",
     "policySummary": "요약",
     "policyTargetGroup": "대상",
+    "prev": "이전 페이지",
     "title": "AI 교육",
     "viewDetail": "자세히 보기",
     "videoCreateBtn": "시작",
@@ -4805,15 +4817,21 @@
     "moveDown": "아래로 이동",
     "removeFile": "제거",
     "unitKb": "KB",
-    "splitDesc": "PDF를 페이지 범위로 여러 파일로 분할합니다",
+    "splitDesc": "PDF를 페이지 범위, 고정 페이지 수 또는 북마크로 여러 파일에 분할합니다",
     "splitUploadLabel": "탭하여 PDF 파일 하나를 선택하세요",
+    "modeLabel": "분할 모드",
+    "modeRange": "범위 기준",
+    "modeEvery": "매 페이지",
+    "modeBookmarks": "북마크 기준",
     "rangesLabel": "페이지 범위(쉼표로 구분, 예: 1-3,5,7-10)",
+    "everyLabel": "파일당 페이지 수",
+    "bookmarksHint": "PDF에 내장된 북마크(1단계)에 따라 자동으로 여러 파일로 분할됩니다.",
     "splitSubmit": "분할",
     "splitting": "분할 중...",
     "wmDesc": "PDF에 텍스트 워터마크를 추가합니다. 텍스트, 위치, 색상, 회전 각도를 직접 지정할 수 있습니다",
     "wmUploadLabel": "탭하여 PDF 파일 하나를 선택하세요",
     "wmText": "워터마크 텍스트",
-    "defaultText": "IHUI AI",
+    "defaultText": "기밀",
     "wmFontSize": "글자 크기",
     "wmColor": "색상",
     "wmOpacity": "불투명도",
@@ -4839,6 +4857,7 @@
   },
   "toolsPage": {
     "title": "도구 센터",
+    "subtitle": "플랫폼이 제공하는 다양한 도구를 이용해 보세요",
     "empty": "도구가 없습니다",
     "refresh": "새로고침"
   },
@@ -4869,6 +4888,8 @@
     "completedAt": "완료 시간",
     "viewInstance": "상세 보기",
     "errorLabel": "오류",
+    "prev": "이전",
+    "next": "다음",
     "instanceTitle": "워크플로 인스턴스",
     "tasks": "작업",
     "noTasks": "작업이 없습니다",
@@ -5093,7 +5114,10 @@
     "allTags": "전체 태그",
     "empty": "스킬이 없습니다",
     "emptyHint": "다른 키워드나 태그로 시도해 보세요",
+    "prevPage": "이전",
+    "nextPage": "다음",
     "count": "총 {count}개 스킬",
+    "pageIndicator": "{page}/{total} 페이지",
     "title": "스킬 마켓",
     "subtitle": "커뮤니티 스킬 탐색 및 설치",
     "myPurchases": "내 구매",
@@ -5202,6 +5226,7 @@
     "subtitle": "클라우드 에이전트의 실행 기록과 상세 출력을 확인합니다",
     "refresh": "새로고침",
     "empty": "실행 기록이 없습니다",
+    "loading": "로드 중…",
     "back": "뒤로",
     "detailTitle": "실행 상세",
     "runId": "실행 ID",
@@ -5275,6 +5300,7 @@
     "instructor": "강사",
     "rating": "평점",
     "free": "무료",
+    "enroll": "지금 신청",
     "pay": "¥{amount} 결제",
     "lessons": "강좌 목차",
     "completed": "수강 완료",
@@ -5778,6 +5804,13 @@
     "6": "킹",
     "distance": "다음"
   },
+  "TagInput": {
+    "p1": "태그를 입력하고 Enter로 추가",
+    "p2": "한도에 도달했습니다"
+  },
+  "VipUpgradeToast": {
+    "p1": "멤버십을 업그레이드하고 더 많은 혜택을 누리세요"
+  },
   "eduAi": {
     "groups": {
       "title": "내 그룹",
@@ -5933,21 +5966,7 @@
     "title": "프롬프트 라이브러리"
   },
   "purchase": {
-    "title": "구매",
-    "amountRange": "금액은 {min} ~ {max} 위안 사이여야 합니다",
-    "topupDescription": "크레딧 충전",
-    "mockPaid": "충전이 제출되었습니다(현재 실제 결제 채널이 설정되지 않았습니다)",
-    "channelUnavailable": "결제 채널이 개통되지 않았습니다. 관리자에게 문의하세요",
-    "topupSuccess": "충전 성공: ¥{amount}",
-    "subtitle": "크레딧을 충전해 구독, 컴퓨팅, 다양한 AI 서비스에 사용",
-    "amount": "충전 금액(위안)",
-    "payMethod": "결제 수단",
-    "wechat": "WeChat Pay",
-    "alipay": "Alipay",
-    "topupNote": "충전은 즉시 반영됩니다. 결제 성공 후 잔액이 반영되지 않으면 새로고침하거나 고객센터에 문의하세요.",
-    "paying": "결제 중…",
-    "goTopup": "지금 충전",
-    "subscribeEntry": "개발자 구독 시작"
+    "title": "구매"
   },
   "slashCmd": {
     "paletteTitle": "슬래시 명령",
@@ -6040,6 +6059,7 @@
     "catPrivate": "프라이빗 운영",
     "catContent": "콘텐츠 제작",
     "catData": "데이터 분석",
+    "catAll": "전체",
     "tipText": "IHUI AI 클라우드 교육 / 숏비디오 — 모든 AI 관련 영상 업로드와 공유를 환영합니다",
     "myCollections": "내 컬렉션",
     "officialAuthor": "IHUI 커뮤니티 공식",
@@ -6052,7 +6072,16 @@
     "emptyModels": "모델이 없습니다",
     "latestCourses": "최신 강좌",
     "viewMoreCourses": "강좌 더보기",
-    "publishVideo": "영상 게시"
+    "publishVideo": "영상 게시",
+    "askAi": "AI에게 묻기",
+    "askAiPrompt": "학습 영상 목록이 비어 있습니다. 저에게 맞는 학습 영상을 추천하거나 영상 업로드 방법을 알려주세요.",
+    "closeSearch": "검색 닫기",
+    "search": "검색",
+    "retry": "다시 시도",
+    "emptyVideos": "학습 영상이 없습니다",
+    "noMore": "더 이상 없습니다",
+    "loadingMore": "더 불러오는 중...",
+    "loadFailed": "불러오지 못했습니다. 아래로 당겨 새로고침하세요."
   },
   "memoryDetail": {
     "title": "메모리 상세",
@@ -6087,8 +6116,17 @@
     "saveAlbum": "앨범에 저장",
     "editCard": "명함 편집",
     "customize": "명함 맞춤 설정",
+    "delete": "삭제",
+    "unnamed": "미상",
+    "loadFailBody": "로드 실패",
     "shareWechat": "위친 친구",
     "shareMoments": "모멘트",
+    "uploadFail": "이미지 업로드 실패",
+    "updated": "명함 업데이트됨",
+    "submitFail": "제출 실패",
+    "customFail": "명함 제작 실패, 재시도",
+    "deleteConfirm": "이 명함을 삭제할까요?",
+    "deleteFail": "삭제 실패",
     "title": "내 명함"
   },
   "learnMap": {
@@ -6189,6 +6227,8 @@
       "loadingAria": "이벤트 아카이브 불러오는 중",
       "retry": "다시 시도",
       "first": "처음",
+      "prev": "이전",
+      "next": "다음",
       "last": "마지막",
       "sourceCount": "{count}개 소스",
       "reportCount": "{count}건 보도",
@@ -7035,7 +7075,8 @@
     "students": "{count}명 수강",
     "allCourses": "전체 코스",
     "searchPlaceholder": "코스 검색",
-    "emptyCourses": "아직 코스가 없습니다"
+    "emptyCourses": "아직 코스가 없습니다",
+    "nextPage": "다음 페이지"
   },
   "learnScreen": {
     "pageTitle": "학습",
@@ -7537,62 +7578,11 @@
     "followed": "팔로잉 중",
     "followAdd": "+ 팔로우"
   },
-  "CourseHeader": {
-    "text1": "유료 항목"
+  "banner": {
+    "carouselLabel": "캐러셀",
+    "carouselItemLabel": "캐러셀 {index}"
   },
-  "vipService": {
-    "points": "포함 크레딧",
-    "buyHint": "구매는 「충전」 또는 「멤버십 센터」에서 진행할 수 있습니다.",
-    "goRecharge": "충전",
-    "goVip": "멤버십",
-    "requiredHint": "회사/팀명, 담당자, 연락처를 입력하세요",
-    "seatsInvalid": "좌석 수는 양의 정수를 입력하세요",
-    "submitted": "접수되었습니다. 곧 연락드리겠습니다.",
-    "submitFailed": "제출 실패, 잠시 후 다시 시도하세요",
-    "enterpriseLead": "팀 규모와 요구 사항을 알려주시면 담당자가 좌석 수에 맞춰 기업용 요금제를 안내해 드립니다.",
-    "company": "회사 / 팀명",
-    "companyPlaceholder": "회사명 또는 팀명을 입력하세요",
-    "contact": "담당자",
-    "contactPlaceholder": "성함",
-    "way": "연락처",
-    "wayPlaceholder": "휴대폰 번호 또는 업무용 이메일",
-    "seats": "좌석 수",
-    "seatsPlaceholder": "선택 입력, 예: 20",
-    "needs": "요구 사항",
-    "needsPlaceholder": "선택 입력, 예: 사용 사례, 희망 출시 시점",
-    "submit": "문의 제출",
-    "licenseLink": "라이선스 및 사용 범위 안내"
-  },
-  "refundPolicy": {
-    "intro": "본 정책은 본 사이트의 모든 멤버십, 크레딧 팩, 대행 서비스에 적용됩니다. 분쟁 시 본 페이지가 우선합니다.",
-    "contactBefore": "환불 또는 인보이스 신청은 이메일로",
-    "contactAfter": " 로 주문 번호와 요청 사항을 보내주세요. 도착 순서대로 처리하며 전화는 필요하지 않습니다."
-  },
-  "withdrawalRecords": {
-    "loadFailed": "출금 기록을 불러오지 못했습니다",
-    "loading": "출금 기록 불러오는 중…",
-    "totalWithdrawn": "누적 출금액",
-    "count": "기록 수",
-    "empty": "출금 기록이 없습니다",
-    "apply": "신청",
-    "fee": "수수료",
-    "processedAt": "처리 시각"
-  },
-  "aiCircle": {
-    "anonymous": "익명 사용자"
-  },
-  "circlePostDetail": {
-    "title": "게시물 상세",
-    "commentRequired": "댓글 내용을 입력해 주세요",
-    "loadFailed": "게시물을 불러오지 못했습니다",
-    "comments": "댓글",
-    "commentsEmpty": "아직 댓글이 없습니다",
-    "commentPlaceholder": "댓글을 작성하세요...",
-    "submitComment": "댓글 등록",
-    "like": "좋아요",
-    "liked": "좋아요됨",
-    "deletePost": "게시물 삭제",
-    "deleteComment": "삭제",
-    "confirmDeletePost": "삭제 후 복구할 수 없습니다. 이 게시물을 삭제할까요?"
+  "account": {
+    "loginRequired": "계정을 삭제하려면 로그인하세요"
   }
 }

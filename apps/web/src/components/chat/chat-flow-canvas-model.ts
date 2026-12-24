@@ -16,15 +16,11 @@ import {
   type FlowBuildCache as SharedFlowBuildCache,
   type FlowNode as SharedFlowNode,
   type FlowNodeKind,
-  type FlowNodeKindFilter,
   type FlowTransform,
 } from '@ihui/shared/chat'
 
 export {
   FLOW_BLOCK_SOFT_LIMIT,
-  FLOW_COLLAPSE_CHARS,
-  FLOW_COLLAPSE_LINES,
-  FLOW_DIRECTORY_FILTERS,
   FLOW_VISIBLE_STEP,
   KIND_LABEL,
   MAX_SCALE,
@@ -33,8 +29,6 @@ export {
   WORLD_MIN_WIDTH,
   clamp,
   flowConversationMarkdown,
-  flowNodeCollapsePreview,
-  flowNodeCollapsible,
   flowNodeExcerpt,
   formatClock,
   safePreview,
@@ -43,7 +37,7 @@ export {
   toolStatusLabel,
 } from '@ihui/shared/chat'
 
-export type { FlowNodeKind, FlowNodeKindFilter, FlowTransform }
+export type { FlowNodeKind, FlowTransform }
 
 export type FlowNode = SharedFlowNode<ToolCall>
 export type FlowBuildCache = SharedFlowBuildCache<ToolCall>

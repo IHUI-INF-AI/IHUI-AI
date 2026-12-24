@@ -5,7 +5,6 @@
 'use client'
 
 import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
-import { resolveConversationRemark } from '@ihui/shared/utils/conversation-remark'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import Link from 'next/link'
@@ -254,8 +253,6 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
     setPendingRenameId,
     renameValue,
     setRenameValue,
-    remarkValue,
-    setRemarkValue,
     renamePending,
     handleRename,
     confirmRename,
@@ -732,7 +729,6 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
     // 净化后为空(整条都是思考残渣)⇒ 回落默认标题,绝不把原脏串再显示出来。
     const displayTitle = plainTitleText(item.title) ?? DEFAULT_CONVERSATION_TITLE
     const displayCreatedTitle = plainTitleText(createdTitle) ?? displayTitle
-    const itemRemark = resolveConversationRemark(item.metadata)
     // D53:每行注意力态独立派生,pendingQuestion 只联动当前会话行
     const unreadRaw = attentionById?.[item.id]?.unread ?? item.unreadCount ?? 0
     const unread = Number.isFinite(unreadRaw) && unreadRaw > 0 ? Math.floor(unreadRaw) : 0
@@ -859,10 +855,7 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
             )}
           </span>
           <span className="relative mt-0.5 flex items-center gap-1.5 text-size-badge text-muted-foreground">
-            <span className="min-w-0 shrink truncate">{item.model}</span>
-            {itemRemark && (
-              <span className="min-w-0 truncate text-muted-foreground">· {itemRemark}</span>
-            )}
+            <span className="min-w-0 truncate">{item.model}</span>
             {item.lastMessageAt && (
               <span className="shrink-0 whitespace-nowrap tabular-nums">
                 {formatMonthDayTime(item.lastMessageAt, { locale })}
@@ -1494,20 +1487,6 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
               value={renameValue}
               onChange={(e) => setRenameValue(e.target.value)}
               placeholder={tc('renameDialog.placeholder')}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') confirmRename()
-              }}
-            />
-          </div>
-          <div className="space-y-2">
-            <label className="text-body font-medium text-muted-foreground">
-              {tc('renameDialog.remarkLabel')}
-            </label>
-            <Input
-              value={remarkValue}
-              maxLength={200}
-              onChange={(e) => setRemarkValue(e.target.value)}
-              placeholder={tc('renameDialog.remarkPlaceholder')}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') confirmRename()
               }}

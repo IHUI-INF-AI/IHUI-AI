@@ -6377,6 +6377,8 @@ const eduAiManagementRoutes: FastifyPluginAsync = async (server) => {
  * 路由侧只保留转出口 —— 公开面(`buildLegacySegment` / `LegacyPayRow` / `LegacyPayLogRow`)逐名等值,
  * 测试 `apps/api/tests/edu-legacy-paylog-contract.test.ts` 的 import 路径不变。
  */
+export { buildLegacySegment } from '../services/edu-legacy-payment-segment.js'
+export type { LegacyPayRow, LegacyPayLogRow } from '../services/edu-legacy-payment-segment.js'
 
 export function sumPlanCompletion(
   stats: ReadonlyArray<{ totalItems: number | string; completedItems: number | string }>,

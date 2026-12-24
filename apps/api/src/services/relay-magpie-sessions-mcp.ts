@@ -21,7 +21,7 @@ import {
 } from '../utils/mcp-streamable.js'
 
 export const MAGPIE_SESSIONS_SERVER_NAME = 'ihui-magpie-sessions'
-const MAGPIE_SESSIONS_SERVER_TITLE = 'IHUI AI 会话 MCP'
+export const MAGPIE_SESSIONS_SERVER_TITLE = 'IHUI AI 会话 MCP'
 export const MAGPIE_SESSIONS_ENDPOINT = '/mcp/magpie/sessions'
 const SERVER_VERSION = '1.0.0'
 const SEARCH_MOST = 50
@@ -47,7 +47,7 @@ const READ_ANNOTATIONS = {
   openWorldHint: false,
 }
 
-const MAGPIE_SESSIONS_MCP_TOOLS: readonly StreamableMcpToolDefinition[] = [
+export const MAGPIE_SESSIONS_MCP_TOOLS: readonly StreamableMcpToolDefinition[] = [
   {
     name: 'search_sessions',
     title: '搜索本机会话',
@@ -121,7 +121,7 @@ const MAGPIE_SESSIONS_MCP_TOOLS: readonly StreamableMcpToolDefinition[] = [
   },
 ]
 
-interface MagpieSessionsToolOutput {
+export interface MagpieSessionsToolOutput {
   text: string
   data?: Record<string, unknown>
 }
@@ -145,7 +145,7 @@ function argBoolean(value: unknown): boolean {
   return false
 }
 
-function runMagpieSessionsTool(
+export function runMagpieSessionsTool(
   name: string,
   args: Record<string, unknown>,
 ): MagpieSessionsToolOutput {

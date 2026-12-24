@@ -195,7 +195,7 @@
     "modelSelectTitle": "Select Model",
     "modelSelectSearchCount": "{count} models found",
     "modelSelectAgentCount": "{count} agents",
-    "modelSelectGroupCount": "{count} models · grouped by category",
+    "modelSelectGroupCount": "{count} models · grouped by vendor",
     "modelSearchPlaceholder": "Search models or vendors",
     "addCamera": "Camera",
     "addAlbum": "Album",
@@ -489,7 +489,7 @@
     "viewAllCreations": "View all",
     "showLessCreations": "Show less",
     "allFunctions": "All functions",
-    "searchFunctions": "Search features (separate keywords with spaces)",
+    "searchFunctions": "Search features",
     "noFunctionsFound": "No matching features",
     "levelIntro": "Level details",
     "switchBenefit": "Switch membership view",
@@ -715,64 +715,6 @@
     "noResults": "No matching results"
   },
   "chat": {
-    "flowCanvas": {
-      "emptyBadge": "Input",
-      "emptyTitle": "Start a new conversation",
-      "emptyHint": "Type below and the canvas will stream the answer downward as separate blocks",
-      "directory": "Nodes",
-      "directoryCount": "{{count}} nodes",
-      "directoryEmpty": "No nodes yet",
-      "fit": "Fit",
-      "resetZoom": "Reset to 100%",
-      "zoomPercent": "{{percent}}%",
-      "zoomIn": "Zoom in",
-      "zoomOut": "Zoom out",
-      "follow": "Jump to latest",
-      "quote": "Quote",
-      "quoted": "Quoted to input",
-      "copy": "Copy",
-      "copied": "Copied",
-      "thinkingHint": "Thinking — the next block will appear here…",
-      "classic": "Messages",
-      "canvas": "Canvas",
-      "searchPlaceholder": "Search node text…",
-      "searchEmpty": "No matching nodes",
-      "searchMatches": "{{count}} matches",
-      "copyAll": "Copy all",
-      "copyAllDone": "Copied all",
-      "clearSearch": "Clear search",
-      "gestureHint": "Drag to pan · Pinch to zoom · Use node buttons to quote or copy",
-      "kindUser": "Input",
-      "kindReasoning": "Reasoning",
-      "kindTool": "Tool",
-      "kindOutput": "Output",
-      "kindPending": "Waiting",
-      "kindError": "Error"
-    },
-    "modelScopeLabel": "Model source scope",
-    "modelScopePersonalHint": "Uses only your model quota",
-    "modelScopeOpsHint": "Uses the platform shared ops models",
-    "modelScopePersonalEmpty": "No personal model configured yet",
-    "modelScopeAutoDisabled": "Auto routing is unavailable for personal models",
-    "modelRouteCount": "{count} routes",
-    "modelPoolPersonal": "Personal model pool",
-    "modelPoolOps": "Platform ops pool",
-    "modelTagOfficial": "Stable",
-    "modelTagSubsidy": "Subsidized",
-    "modelLockedHint": "Upgrade required to use",
-    "modelFree": "Free",
-    "modelNotConfigured": "API Key for current model is not configured, set it up in one click on the Models page",
-    "reasoningEffortLabel": "Reasoning depth",
-    "reasoningEffortDefault": "Default",
-    "reasoningEffortMinimal": "Minimal",
-    "reasoningEffortLow": "Fast",
-    "reasoningEffortMedium": "Balanced",
-    "reasoningEffortHigh": "Deep",
-    "reasoningEffortXhigh": "Extra high",
-    "reasoningEffortMax": "Max",
-    "reasoningEffortUltra": "Ultra",
-    "reasoningEffortUnsupported": "This model does not allow choosing a reasoning depth",
-    "reasoningEffortFallback": "Reasoning depth adjusted by the server: {requested} → {effective}",
     "searchMessages": "Search messages",
     "goalDone": "Goal marked as done",
     "goalNone": "No goal set. Set one first.",
@@ -806,8 +748,8 @@
     "annotImgAdded": "Annotation image inserted into input",
     "annotAdded": "Annotation inserted into input",
     "menuSwitchModel": "Switch model",
-    "modelScopePersonal": "Personal",
-    "modelScopePlatformOps": "Platform ops",
+    "modelScopePersonal": "My pool",
+    "modelScopePlatformOps": "ZhiHui AI",
     "menuClear": "Clear chat",
     "menuExport": "Export chat",
     "menuShare": "Share chat",
@@ -865,13 +807,7 @@
     "title": "IHUI AI",
     "modelLabel": "Model",
     "selectModel": "Select Model",
-    "contextLimitLabel": "Context window",
-    "contextLimitAuto": "Auto",
-    "contextLimitUnsupported": "This model does not declare a context window, so tiers are unavailable.",
-    "contextLimitOutside": "The previously selected tier exceeds this model's limit; using Auto instead.",
     "modelAuto": "Auto",
-    "manageModels": "Customize model configurations",
-    "modelAutoDescription": "Automatically select the optimal model",
     "clearModel": "Clear model",
     "modelConfig": "Model settings",
     "thinking": "Thinking...",
@@ -1188,8 +1124,10 @@
       "clearParam": "Reset {name}",
       "useModelDefault": "Use model default"
     },
-    "modelPromoCount": "{count} limited-time offers active",
-    "modelPromoEndsAt": "ends"
+    "contextLimitLabel": "Context window",
+    "contextLimitAuto": "Auto",
+    "contextLimitUnsupported": "This model does not declare a context window, so tiers are unavailable.",
+    "contextLimitOutside": "The previously selected tier exceeds this model's limit; using Auto instead."
   },
   "settings": {
     "title": "Settings",
@@ -1447,12 +1385,7 @@
     "noFolders": "No folders yet",
     "handoffToDevice": "Continue on another device",
     "handoffNeedConversation": "Open an existing chat before handing off to another device",
-    "handoffFailed": "Could not create a handoff link. Please try again.",
-    "editConversation": "Edit conversation",
-    "titleLabel": "Conversation name",
-    "remark": "Note",
-    "remarkPlaceholder": "Add a private note to find it later",
-    "saveFailed": "Failed to save. Please try again later."
+    "handoffFailed": "Could not create a handoff link. Please try again."
   },
   "error": {
     "network": "Network error, please retry"
@@ -1892,7 +1825,7 @@
     "statOpensource": "100%",
     "statOpensourceDesc": "Core open source",
     "ctaTitle": "Start your AI journey in 30 minutes",
-    "ctaDesc": "Sign up and get 100 credits every day, free trial of all models, no credit card required.",
+    "ctaDesc": "Sign up and get 1,000 credits, free trial of all models, no credit card required.",
     "ctaPrimary": "Free Sign Up",
     "ctaSecondary": "View Documentation",
     "complianceTitle": "Legal & Compliance",
@@ -1954,8 +1887,6 @@
     "publishedCount": "Published",
     "pendingCount": "Pending",
     "conversations": "Conversations",
-    "aiConversations": "AI Chats",
-    "aiConversationsEmpty": "No AI chats yet",
     "messages": "Messages",
     "tokens": "Tokens Used",
     "avgRating": "Avg. Rating",
@@ -2019,8 +1950,7 @@
     "loadFailed": "Load failed",
     "total": "Total",
     "selectAll": "Select all",
-    "checkoutConfirm": "Confirm the selected items and pay with WeChat Pay",
-    "saveFailed": "Failed to save cart, please retry"
+    "checkoutConfirm": "Confirm the selected items and pay with WeChat Pay"
   },
   "carte": {
     "title": "ZHIHUI Community",
@@ -3159,8 +3089,7 @@
     "saveFailed": "Failed to save",
     "addMember": "Add member",
     "memberAdded": "Member added",
-    "memberAddFailed": "Failed to add member",
-    "memberRemoveFailed": "Failed to remove member"
+    "memberAddFailed": "Failed to add member"
   },
   "userFans": {
     "title": "My Followers",
@@ -3763,11 +3692,9 @@
     "loginAlert": "Login Alerts",
     "desc": "Manage your account security options",
     "loadFailed": "Failed to load",
-    "readOnlyHint": "Shows your account security status. Login alerts can be toggled here; manage Two-Factor Authentication in Security Center.",
+    "readOnlyHint": "This page only shows the current state; nothing changes here. Turn Two-Factor Authentication on or off in Security Center.",
     "stateOn": "On",
-    "stateOff": "Off",
-    "loginAlertDesc": "Notify you of unusual sign-ins via in-app messages, email, and more. Turning this off stops these alerts.",
-    "updateFailed": "Failed to save. Please try again later."
+    "stateOff": "Off"
   },
   "settingsAccount": {
     "title": "Account Management",
@@ -3797,8 +3724,6 @@
     "publishTimeLabel": "Published at: ",
     "myAgents": "My Agents",
     "searchPh": "Search agent name",
-    "aiConversations": "AI Chats",
-    "aiConversationsEmpty": "No AI chats yet",
     "searchBtn": "Search",
     "emptyNoMatch": "No matching agents",
     "emptyAgents": "No agents yet",
@@ -4484,9 +4409,7 @@
       "system": "System"
     },
     "conversationFallback": "Chat",
-    "searchPh": "Search chats, contacts, services",
-    "aiConversations": "AI Chats",
-    "aiConversationsEmpty": "No AI chats yet"
+    "searchPh": "Search chats, contacts, services"
   },
   "messageDirect": {
     "empty": "No direct messages",
@@ -4762,8 +4685,7 @@
     "commentPlaceholder": "Leave a comment (optional)",
     "ratingLoginHint": "Sign in to rate",
     "importBtn": "Import",
-    "exportError": "Export failed",
-    "previewHtml": "Preview rendered result"
+    "exportError": "Export failed"
   },
   "memory": {
     "detail": "Details",
@@ -7343,7 +7265,7 @@
     "moveDown": "Move down",
     "removeFile": "Remove",
     "unitKb": "KB",
-    "splitDesc": "Split a PDF into multiple files by page range",
+    "splitDesc": "Split a PDF into multiple files by page range, fixed page count, or bookmarks",
     "splitUploadLabel": "Tap to select a PDF file",
     "modeLabel": "Split mode",
     "modeRange": "By range",
@@ -7357,7 +7279,7 @@
     "wmDesc": "Add a text watermark to a PDF with custom text, position, color and rotation",
     "wmUploadLabel": "Tap to select a PDF file",
     "wmText": "Watermark text",
-    "defaultText": "IHUI AI",
+    "defaultText": "Confidential",
     "wmFontSize": "Font size",
     "wmColor": "Color",
     "wmOpacity": "Opacity",
@@ -7949,10 +7871,7 @@
       "deleteTitle": "Delete group",
       "confirmDelete": "Delete this group? This cannot be undone.",
       "error": "Something went wrong. Try again.",
-      "groupNameRequired": "Enter a group name",
-      "removeMember": "Remove",
-      "noMembers": "No members yet",
-      "memberLoadFailed": "Failed to load members"
+      "groupNameRequired": "Enter a group name"
     },
     "stt": {
       "error": "Failed"

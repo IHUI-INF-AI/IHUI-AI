@@ -73,14 +73,6 @@ const METRIC_LABEL: Record<string, string> = {
   avg_latency_1h: '近 1 小时平均延迟(ms)',
   failed_calls_24h: '近 24 小时失败调用数',
   low_balance_keys: '低余额活跃 Key 数',
-  relay_key_pool_schedulable: '渠道 Key 池可调度数',
-  relay_account_schedulable: '账号池可调度账号数',
-  relay_account_zero_providers: '账号池零容量渠道数',
-  relay_account_max_failures: '启用账号最大连续失败次数',
-  unknown_cost_calls_24h: '近 24 小时缺成本留痕调用数',
-  negative_models_24h: '近 24 小时负毛利模型数',
-  refunded_calls_24h: '近 24 小时退款调用笔数',
-  unpriced_models_24h: '近 24 小时未定价活跃模型数',
 }
 
 const METRIC_OPTIONS = Object.entries(METRIC_LABEL).map(([value, label]) => ({ value, label }))
@@ -212,12 +204,7 @@ export default function AlertRulesPage() {
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
-  const openCreate = makeOpenFormHandler({
-    setEditing,
-    setForm,
-    form: emptyForm,
-    setOpen: setDialogOpen,
-  })
+  const openCreate = makeOpenFormHandler({ setEditing, setForm, form: emptyForm, setOpen: setDialogOpen })
   const openEdit = (rule: AlertRule) => {
     openEditFormDialog({
       item: rule,

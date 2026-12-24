@@ -214,7 +214,7 @@
 
 import { makeEqRecorder } from './lib/selftest-registrant.mjs'
 import { makeBlankSpan } from './lib/code-mask.mjs'
-import { faceFromArgvOf, makeFaceReader } from './lib/scan-utils.mjs'
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 

@@ -101,14 +101,7 @@ export async function findConversationsByUser(
   const conds = [eq(chatConversations.userId, userId)]
   if (opts.search) {
     // 2026-11-23:转义 LIKE 通配符 —— 原来用户搜一个「%」会把全部会话都命中。
-    // 2026-12-23:备注同样参与搜索，保证侧栏/历史页输入备注关键词能找到会话。
-    const term = asContainsTerm(opts.search)
-    conds.push(
-      or(
-        ilike(chatConversations.title, term),
-        sql`coalesce(${chatConversations.metadata}->>'remark', '') ILIKE ${term}`,
-      )!,
-    )
+    conds.push(ilike(chatConversations.title, asContainsTerm(opts.search)))
   }
   if (!opts.includeArchived) conds.push(isNull(chatConversations.archivedAt))
   const where = and(...conds)

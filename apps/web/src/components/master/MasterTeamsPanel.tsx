@@ -200,7 +200,6 @@ export function MasterTeamsPanel({
     // 切团队时上一只看门狗会自然过期（有轮次上限），这里不单独持有它的句柄。
     setSelected(row)
     setMembers([])
-    inboxKeyRef.current = ''
     setInbox([])
     setDetailLoading(true)
     setError('')
@@ -218,20 +217,12 @@ export function MasterTeamsPanel({
     await refreshInbox(row.team.id)
   }
 
-  /** 2026-12-23 性能：团队通讯 5 秒轮询内容没变就不换 inbox 引用，免整块面板空转重渲染。 */
-  const inboxKeyRef = React.useRef('')
-
   async function refreshInbox(teamId: string) {
     setInboxLoading(true)
     setInboxError('')
     try {
       const data = await listTeamInbox(teamId)
-      const entries = data.entries ?? []
-      const key = JSON.stringify(entries)
-      if (key !== inboxKeyRef.current) {
-        inboxKeyRef.current = key
-        setInbox(entries)
-      }
+      setInbox(data.entries ?? [])
     } catch (cause) {
       setInboxError(toFriendlyOr(cause, '团队通讯读不到'))
     } finally {
@@ -244,17 +235,10 @@ export function MasterTeamsPanel({
     if (!teamId || selected?.team.status !== 'active') return
     let alive = true
     const timer = window.setInterval(() => {
-      if (document.visibilityState !== 'visible') return
       void (async () => {
         try {
           const data = await listTeamInbox(teamId)
-          if (!alive) return
-          const entries = data.entries ?? []
-          const key = JSON.stringify(entries)
-          if (key !== inboxKeyRef.current) {
-            inboxKeyRef.current = key
-            setInbox(entries)
-          }
+          if (alive) setInbox(data.entries ?? [])
         } catch {
           // 后台轮询失败不打扰输入，手动点「看回复」时再显错。
         }
@@ -520,7 +504,6 @@ export function MasterTeamsPanel({
             onClick={() => {
               setSelected(null)
               setMembers([])
-              inboxKeyRef.current = ''
               setInbox([])
               setError('')
               setInboxError('')

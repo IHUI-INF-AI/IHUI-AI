@@ -13,7 +13,7 @@
  * 4. 兜底:未注册 + 无 i18n 前缀的路径返回 null(由 TagsView 走 deriveTitle)
  * 5. 5 语言前缀全覆盖:`en` / `ko` / `ja` / `zh-TW` / `zh-CN` 全部能剥离
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, it, expect } from 'vitest'
 import { resolvePathDynamicLabel, resolvePathLabelSpec } from '../path-labels'
@@ -110,9 +110,9 @@ describe('resolvePathLabelSpec i18n 路由前缀剥离', () => {
     })
   })
 
-  it('/admin/ai-skills 精确命中后台导航条目(走五语言词条 adminNavAiSkills)', () => {
-    expect(resolvePathLabelSpec('/admin/ai-skills')).toEqual({ ns: 'nav', key: 'adminNavAiSkills' })
-    expect(resolvePathDynamicLabel('/admin/ai-skills')).toBeNull()
+  it('/admin/ai-skills 精确命中后台导航条目(文案由 dynamicLabel 覆盖为技能管理)', () => {
+    expect(resolvePathLabelSpec('/admin/ai-skills')).toEqual({ ns: 'nav', key: 'dashboard' })
+    expect(resolvePathDynamicLabel('/admin/ai-skills')).toBe('技能管理')
   })
 
   it('/download/desktop 命中 download.title(下载平台动态页)', () => {
@@ -140,21 +140,10 @@ describe('resolvePathDynamicLabel 后台标签栏错名回归', () => {
     expect(resolvePathDynamicLabel('/admin/point/rules')).toBe('积分规则')
     expect(resolvePathDynamicLabel('/admin/resources/categories')).toBe('资源分类管理')
     expect(resolvePathDynamicLabel('/admin/distribution/orders')).toBe('分销订单')
+    expect(resolvePathDynamicLabel('/admin/i18n-dashboard/compare')).toBe('多语言对比')
     expect(resolvePathDynamicLabel('/admin/edu/class/members')).toBe('班级成员')
+    expect(resolvePathDynamicLabel('/admin/edu/certificate')).toBe('证书管理')
     expect(resolvePathDynamicLabel('/admin/schedule/logs')).toBe('任务日志')
-  })
-
-  it('后台分组条目改走多语言词条, 不再依赖硬编码 dynamicLabel', () => {
-    expect(resolvePathDynamicLabel('/admin/i18n-dashboard/compare')).toBeNull()
-    expect(resolvePathLabelSpec('/admin/i18n-dashboard/compare')).toEqual({
-      ns: 'nav',
-      key: 'adminNavI18nDashboardCompare',
-    })
-    expect(resolvePathDynamicLabel('/admin/edu/certificate')).toBeNull()
-    expect(resolvePathLabelSpec('/admin/edu/certificate')).toEqual({
-      ns: 'nav',
-      key: 'adminNavEduCertificate',
-    })
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
@@ -176,78 +165,5 @@ describe('页面标签名语义回归(不再指向提示语/报错文案)', () =
     expect(resolvePathLabelSpec('/student/notes')).toEqual({ ns: 'nav', key: 'eduNotes' })
     expect(resolvePathLabelSpec('/student/offline-records')).toEqual({ ns: 'offlineRecords', key: 'title' })
     expect(resolvePathLabelSpec('/tools/pdf/watermark')).toEqual({ ns: 'pdfWatermarkPage', key: 'title' })
-  })
-})
-
-describe('后台页签专属页与前台无标签页(2026-12-24 体检整改第 7 批)', () => {
-  it('只在后台工作区页签条里的后台页复用页签同款 adminWorkspace 词条,不再统一回落成「管理」', () => {
-    expect(resolvePathLabelSpec('/admin/orders')).toEqual({ ns: 'adminWorkspace', key: 'ordersManage' })
-    expect(resolvePathLabelSpec('/admin/refund')).toEqual({ ns: 'adminWorkspace', key: 'refundAudit' })
-    expect(resolvePathLabelSpec('/admin/model-pricing')).toEqual({ ns: 'adminWorkspace', key: 'modelPricingBoard' })
-    expect(resolvePathLabelSpec('/admin/visit-tracking')).toEqual({ ns: 'adminWorkspace', key: 'visitTracking' })
-    expect(resolvePathLabelSpec('/admin/sms/operations')).toEqual({ ns: 'adminWorkspace', key: 'smsOperations' })
-  })
-
-  it('后台工作区页签的子页与页签条同名,不再被父级前缀吞成「学习地图」「教育中心」「管理后台」', () => {
-    expect(resolvePathLabelSpec('/admin/edu/learn/community')).toEqual({ ns: 'adminWorkspace', key: 'eduLearnCommunity' })
-    expect(resolvePathLabelSpec('/admin/edu/course/categories')).toEqual({ ns: 'adminWorkspace', key: 'eduCourseCategories' })
-    expect(resolvePathLabelSpec('/admin/edu/certificate/templates')).toEqual({ ns: 'adminWorkspace', key: 'eduCertificateTemplates' })
-    expect(resolvePathLabelSpec('/admin/edu/student/levels')).toEqual({ ns: 'adminWorkspace', key: 'eduStudentLevels' })
-    expect(resolvePathLabelSpec('/admin/edu/learn/topics')).toEqual({ ns: 'adminWorkspace', key: 'eduLearnTopics' })
-    expect(resolvePathLabelSpec('/admin/gen-ui/drift')).toEqual({ ns: 'adminWorkspace', key: 'genUiDrift' })
-    expect(resolvePathLabelSpec('/admin/edu/answer/card')).toEqual({ ns: 'adminWorkspace', key: 'eduAnswerCard' })
-  })
-
-  it('前台常用子页与父模块不再同名(图片生成/设置/VIP/交易)', () => {
-    expect(resolvePathLabelSpec('/image-gen/history')).toEqual({ ns: 'imageGenPage', key: 'historyTitle' })
-    expect(resolvePathLabelSpec('/image-gen/gallery')).toEqual({ ns: 'imageGenGallery', key: 'title' })
-    expect(resolvePathLabelSpec('/settings/devices')).toEqual({ ns: 'settings', key: 'devices.title' })
-    expect(resolvePathLabelSpec('/settings/agent-security')).toEqual({ ns: 'settings', key: 'agentSecurityTitle' })
-    expect(resolvePathLabelSpec('/vip/refund')).toEqual({ ns: 'refund', key: 'title' })
-    expect(resolvePathLabelSpec('/assets/bank-cards')).toEqual({ ns: 'bankCard', key: 'title' })
-    expect(resolvePathLabelSpec('/chat/workbench')).toEqual({ ns: 'chat', key: 'workbenchHeroTitle' })
-    expect(resolvePathLabelSpec('/developer/enterprise')).toEqual({ ns: 'developerEnterprisePage', key: 'title' })
-    expect(resolvePathLabelSpec('/tools/exchange-rates')).toEqual({ ns: 'exchangeRates', key: 'pageTitle' })
-    expect(resolvePathLabelSpec('/skills/market/earnings')).toEqual({ ns: 'skillMarket', key: 'earningsTitle' })
-    expect(resolvePathDynamicLabel('/vip/enterprise')).toBe('企业版')
-    expect(resolvePathDynamicLabel('/vip/license')).toBe('授权说明')
-  })
-
-  it('前台 17 个原无标签页已命名(不再回退英文 slug)', () => {
-    expect(resolvePathLabelSpec('/app-square')).toEqual({ ns: 'nav', key: 'appSquare' })
-    expect(resolvePathLabelSpec('/publish/account-pool')).toEqual({ ns: 'publish', key: 'tabs.accountPool' })
-    expect(resolvePathLabelSpec('/publish/workspace')).toEqual({ ns: 'publish', key: 'tabs.workspace' })
-    expect(resolvePathLabelSpec('/channel-status')).toEqual({ ns: 'channelStatus', key: 'title' })
-    expect(resolvePathDynamicLabel('/free-ai')).toBe('免费 AI')
-    expect(resolvePathDynamicLabel('/dashboard')).toBeNull()
-    expect(resolvePathLabelSpec('/dashboard')).toEqual({ ns: 'nav', key: 'workbench' })
-    expect(resolvePathLabelSpec('/team-memory')).toEqual({ ns: 'nav', key: 'teamMemory' })
-  })
-
-  it('全站静态前台页与后台页都必须能解析到标签规格(防新增页面再次回退英文 slug)', () => {
-    const root = join(process.cwd(), 'app/(main)')
-    const pages: string[] = []
-    const walk = (dir: string) => {
-      for (const name of readdirSync(dir)) {
-        const p = join(dir, name)
-        if (statSync(p).isDirectory()) walk(p)
-        else if (name === 'page.tsx') pages.push(p)
-      }
-    }
-    walk(root)
-    const missing: string[] = []
-    for (const f of pages) {
-      const rel = f
-        .slice(root.length)
-        .replace(/\\/g, '/')
-        .replace(/^\/page\.tsx$/, '')
-        .replace(/\/page\.tsx$/, '')
-      if (rel.includes('[')) continue
-      const seg0 = rel.split('/')[1] ?? ''
-      if (['en', 'ja', 'ko', 'zh-TW', 'zh-CN'].includes(seg0)) continue
-      const route = rel || '/'
-      if (!resolvePathLabelSpec(route)) missing.push(route)
-    }
-    expect(missing).toEqual([])
   })
 })

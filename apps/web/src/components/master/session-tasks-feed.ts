@@ -64,8 +64,6 @@ export function useSessionTasks(sessionId?: string) {
   const tRef = React.useRef(t)
   tRef.current = t
   const [runs, setRuns] = React.useState<MasterRunView[] | null>(null)
-  /** 2026-12-23 性能：8 秒轮询内容没变就不换数组引用，免任务条空转重渲染。 */
-  const runsKeyRef = React.useRef('')
   const [expanded, setExpanded] = React.useState(false)
   const [openLogsFor, setOpenLogsFor] = React.useState<string | null>(null)
   const [logs, setLogs] = React.useState<
@@ -85,11 +83,7 @@ export function useSessionTasks(sessionId?: string) {
       const items = (data.items ?? [])
         .filter((run) => !run.parentRunId)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      const key = JSON.stringify(items)
-      if (key !== runsKeyRef.current) {
-        runsKeyRef.current = key
-        setRuns(items)
-      }
+      setRuns(items)
     } catch {
       // 首轮取不到就保持 null（整条不渲染）；已有数据时保持上一轮，不闪空。
       // 成功返回空 items 才代表「确实没有任务」。
@@ -97,7 +91,6 @@ export function useSessionTasks(sessionId?: string) {
   }, [sessionId])
 
   React.useEffect(() => {
-    runsKeyRef.current = ''
     setRuns(null)
     setOpenLogsFor(null)
     setLogs({})

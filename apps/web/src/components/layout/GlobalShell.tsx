@@ -515,10 +515,7 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
            - pt-[env(safe-area-inset-top)]:整体下移,避开顶部系统状态栏(时间/信号/电量那行)。
            - pb-[env(safe-area-inset-bottom)]:底部预留,避开 Home 指示条(全面屏手势条)。
            - 桌面/普通浏览器 env()=0,dvh≈vh,样式完全不变。 */}
-        <div
-          data-global-shell=""
-          className="flex h-dvh overflow-hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
-        >
+        <div className="flex h-dvh overflow-hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
           {/* 左列:桌面端全高侧边栏(占据左上角,不再有 40px 顶部空)
               轻壳路由(LIGHT_SHELL_PATHS)整列不渲染:页面自带返回键,不给单任务页塞全站菜单。 */}
           {!isLightShell && (

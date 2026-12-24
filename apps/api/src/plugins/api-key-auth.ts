@@ -69,7 +69,6 @@ import {
   limitsOf,
   type KeyWindowType,
 } from '../services/key-rate-window-service.js'
-import { isMagpieMcpOnlyKey, magpieMcpOnlyModelError } from '../services/relay-magpie-key-mcp.js'
 
 function unauthorized(message: string): Error {
   const err = new Error(message) as Error & { statusCode: number }
@@ -130,15 +129,6 @@ function rateBackendUnavailable(): ApiKeyAuthError {
   })
 }
 
-/** 「仅 MCP」Key 访问模型通道：专用错误码，避免被当成普通模型白名单拒绝。 */
-function mcpOnlyModelForbidden(keyName?: string | null): ApiKeyAuthError {
-  const spec = magpieMcpOnlyModelError(keyName)
-  return apiKeyAuthError(spec.statusCode, spec.message, {
-    code: spec.code,
-    errorCode: spec.errorCode,
-  })
-}
-
 /** 限流降级形态:close(默认)= billable/高危不可用即拒;open = 历史 fail-open。 */
 function rateLimitFailMode(): 'close' | 'open' {
   return config.API_KEY_RATE_LIMIT_FAIL_MODE
@@ -193,7 +183,10 @@ function enforceRateBackendAvailability(
  *    兜底规则:目录命中 → 按 entry 判;`/v1/*` 未命中目录 → 视为 M2M 收紧面
  *    (/v1 是对外开放协议面,O2 需求原文即"`/v1/*` 与 billable scope")。
  */
-function isStrictRateRequest(request: FastifyRequest, entry: CapabilityEntry | undefined): boolean {
+function isStrictRateRequest(
+  request: FastifyRequest,
+  entry: CapabilityEntry | undefined,
+): boolean {
   const resolved = entry ?? request.capability
   if (resolved) return resolved.billable || resolved.risk !== 'low'
   const catalogEntry = findCatalogEntryForRequest(request)
@@ -1026,14 +1019,7 @@ export async function authenticateApiKey(request: FastifyRequest): Promise<Authe
   const body = request.body as Record<string, unknown> | undefined
   const bodyModel = typeof body?.model === 'string' ? body.model : undefined
   const modelCheck = checkAllowedModels(row.allowedModels as string[] | null, bodyModel)
-  if (!modelCheck.ok) {
-    if (
-      isMagpieMcpOnlyKey(row.allowedModels as string[] | null, row.permissions as string[] | null)
-    ) {
-      throw mcpOnlyModelForbidden(row.name)
-    }
-    throw forbidden(modelCheck.reason!)
-  }
+  if (!modelCheck.ok) throw forbidden(modelCheck.reason!)
 
   // 4. maxTokensPerReq 预检:仅当 body 声明了输出上限(max_tokens / max_output_tokens,F-294)
   //    且 maxTokensPerReq 设置时

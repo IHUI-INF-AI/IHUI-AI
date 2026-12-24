@@ -32,7 +32,6 @@ import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { LearnScreen as SharedLearnScreen } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
-import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { Smartphone, Users, PenLine, BarChart3 } from 'lucide-react-native'
 import type { LearnCategory, ProgressOverview } from '@ihui/types'
@@ -133,13 +132,13 @@ export function LearnScreen() {
         paths={paths.map((p) => ({
           id: p.id,
           title: p.title,
-          coverImage: resolveContentCoverUrl(p.coverImage) ?? undefined,
+          coverImage: p.coverImage ?? undefined,
         }))}
         recommended={recommended.map((r) => ({
           id: r.id,
           title: r.title,
           description: r.description,
-          coverImage: resolveContentCoverUrl(r.coverImage) ?? undefined,
+          coverImage: r.coverImage ?? undefined,
           difficulty: r.difficulty,
           duration: r.duration,
         }))}

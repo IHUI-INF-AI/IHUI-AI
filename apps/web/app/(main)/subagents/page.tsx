@@ -190,7 +190,7 @@ export default function SubagentsListPage() {
           <QueueList
             queue={queueQ.data?.queue}
             isLoading={queueQ.isLoading}
-            onItemClick={(id) => router.push(`/subagents/detail?id=${id}`)}
+            onItemClick={(id) => router.push(`/subagents/${id}`)}
           />
         )}
       </div>

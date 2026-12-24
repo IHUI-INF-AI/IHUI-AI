@@ -9,7 +9,7 @@ import { appAlert } from '../components/BottomPops'
 import * as ImagePicker from '@/platform/image-picker'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { createAigcTask } from '@ihui/api-client'
+import { createAigcTask, resolveFileUrl } from '@ihui/api-client'
 import { uploadFileWithProgress } from './AigcPublishUpload'
 import { apiFailureToText } from '@ihui/shared/utils'
 import {
@@ -19,7 +19,7 @@ import {
 } from '@ihui/rn-app'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { useI18n } from '../i18n'
-import { resolveContentCoverUrl, resolveStoredFileUrl } from '../lib/api-asset-url'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { useHostPorts } from '../host/use-host-ports'
 
 type Nav = NativeStackNavigationProp<RootStackParamList>
@@ -117,7 +117,7 @@ export default function AigcPublishScreen() {
       )
       if (!mountedRef.current) return
       if (res.success && res.data) {
-        const url = resolveStoredFileUrl(res.data.path)
+        const url = resolveFileUrl(res.data.path)
         setFiles((prev) => [...prev, { id: res.data!.id, url }])
       } else {
         setToastError(apiFailureToText(res, t('aigcPublish.errorUploadFailed')))

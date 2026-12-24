@@ -45,7 +45,7 @@ export class PaidChannelNotAuthorizedError extends Error {
 }
 
 /** 统一 403 响应体：调用端据此弹出授权确认并预选模型。 */
-interface PaidChannelDeniedModel {
+export interface PaidChannelDeniedModel {
   providerCode: string
   modelId: string
 }
@@ -74,7 +74,7 @@ export function paidChannelDeniedResponse(
   }
 }
 
-interface PaidChannelCatalogEntry {
+export interface PaidChannelCatalogEntry {
   id: number
   name: string
   providerCode: string
@@ -82,7 +82,7 @@ interface PaidChannelCatalogEntry {
 }
 
 /** 平台直连（不走 ai_model_configs）但会产生真实付费的模型清单。 */
-function platformDirectPaidChannels(): PaidChannelCatalogEntry[] {
+export function platformDirectPaidChannels(): PaidChannelCatalogEntry[] {
   const channels: PaidChannelCatalogEntry[] = []
   if (process.env.TENCENT_SECRET_ID && process.env.TENCENT_SECRET_KEY) {
     channels.push({
@@ -100,6 +100,7 @@ function platformDirectPaidChannels(): PaidChannelCatalogEntry[] {
       models: [
         { modelId: 'paraformer-v2', displayName: '语音识别' },
         { modelId: 'cosyvoice-v2', displayName: '语音合成' },
+        { modelId: 'speaker-recognition', displayName: '说话人识别' },
         { modelId: 'watermark-image', displayName: '图片水印' },
         { modelId: 'watermark-video', displayName: '视频水印' },
         { modelId: 'qwen-turbo', displayName: '通义千问 Turbo' },
@@ -423,7 +424,7 @@ export async function assertPaidChannelRequestAllowed(
   )
 }
 
-interface PaidRouteRequestLike {
+export interface PaidRouteRequestLike {
   method?: string
   url?: string
   params?: unknown

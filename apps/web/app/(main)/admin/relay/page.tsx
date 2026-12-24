@@ -7,7 +7,7 @@
 import { unwrapApiResult } from '@/lib/api-result'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
-import { useLocale, useTranslations } from 'next-intl'
+import { useLocale } from 'next-intl'
 import { Server, Package, KeyRound, Activity, Coins, ArrowRight } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
@@ -22,7 +22,6 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
-import { ADMIN_RELAY_SUB_TABS } from '@/components/layout/admin-workspace-tabs-data'
 import { createNumberFormatter } from '@/lib/format'
 
 interface ProviderDist {
@@ -56,9 +55,31 @@ const STATS = [
   },
 ]
 
+/** 网关全部分区:此前枢纽页只链了 4 个子页,其余 15 个只能手输地址。 */
+const RELAY_SUB_PAGES = [
+  { href: '/admin/relay/channels', label: '渠道' },
+  { href: '/admin/relay/models', label: '模型' },
+  { href: '/admin/relay/key-pool', label: '密钥池' },
+  { href: '/admin/relay/key-scheduling', label: '密钥调度' },
+  { href: '/admin/relay/account-pool', label: '账号池' },
+  { href: '/admin/relay/auth-sessions', label: '授权会话' },
+  { href: '/admin/relay/discovery', label: '模型发现' },
+  { href: '/admin/relay/capacity', label: '容量' },
+  { href: '/admin/relay/peak-pricing', label: '峰谷定价' },
+  { href: '/admin/relay/alert-rules', label: '告警规则' },
+  { href: '/admin/relay/error-rules', label: '错误规则' },
+  { href: '/admin/relay/data-management', label: '数据管理' },
+  { href: '/admin/relay/plugins', label: '插件' },
+  { href: '/admin/relay/prompt-audit', label: '提示词审计' },
+  { href: '/admin/relay/tasks', label: '任务' },
+  { href: '/admin/relay/user-attributes', label: '用户属性' },
+  { href: '/admin/relay/enterprise', label: '企业版' },
+  { href: '/admin/relay/insights', label: '洞察' },
+  { href: '/admin/relay/logs', label: '日志' },
+]
+
 export default function AdminRelayOverviewPage() {
   const locale = useLocale()
-  const t = useTranslations('adminWorkspace')
   const { data, isLoading } = useQuery({
     queryKey: ['admin', 'relay', 'stats'],
     queryFn: async () => {
@@ -162,9 +183,9 @@ export default function AdminRelayOverviewPage() {
           <CardTitle className="text-body">全部分区</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
-          {ADMIN_RELAY_SUB_TABS.map((s) => (
+          {RELAY_SUB_PAGES.map((s) => (
             <Button key={s.href} asChild variant="outline" size="sm">
-              <Link href={s.href}>{t(s.labelKey)}</Link>
+              <Link href={s.href}>{s.label}</Link>
             </Button>
           ))}
         </CardContent>

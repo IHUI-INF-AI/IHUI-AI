@@ -19,28 +19,10 @@ export const COMMENTS_NAME = 'comments.json'
 export const MAX_COMMENT_TEXT = 4096
 export const MAX_THREADS = 500
 export const MAX_REPLIES = 200
-export const MAX_COMMENT_IMAGES = 4
-export const MAX_COMMENT_IMAGE_BYTES = 5 << 20
-export const MAX_COMMENT_IMAGES_TOTAL = 200
-export const COMMENT_IMAGES_DIR = 'comment-images'
 const MAX_THREAD_LABEL = 128
 const MAX_DETAIL = 512
 const MAX_QUOTE = 512
 const MAX_ANCHOR = 1024
-
-const COMMENT_IMAGE_TYPES: Record<string, string> = {
-  'image/jpeg': '.jpg',
-  'image/png': '.png',
-  'image/webp': '.webp',
-  'image/gif': '.gif',
-}
-const COMMENT_IMAGE_MIME: Record<string, string> = {
-  '.jpg': 'image/jpeg',
-  '.png': 'image/png',
-  '.webp': 'image/webp',
-  '.gif': 'image/gif',
-}
-const COMMENT_IMAGE_ID_RE = /^ci_[a-z2-7]{16}\.(jpg|png|webp|gif)$/
 
 export interface ShellAnchor {
   path?: string
@@ -104,9 +86,9 @@ function nowIso(): string {
   return new Date().toISOString()
 }
 
-function newId(prefix: string, bytesLen = 16): string {
+function newId(prefix: string): string {
   const alphabet = 'abcdefghijklmnopqrstuvwxyz234567'
-  const bytes = randomBytes(bytesLen)
+  const bytes = randomBytes(16)
   let out = ''
   for (const b of bytes) out += alphabet[b % 32]
   return `${prefix}_${out}`
@@ -185,113 +167,6 @@ export function checkCommentAnchor(raw: unknown): ShellAnchor | undefined {
   if (path) anchor.path = path
   if (name) anchor.name = name
   return anchor
-}
-
-export function validCommentImageId(name: string): boolean {
-  return COMMENT_IMAGE_ID_RE.test(name)
-}
-
-function commentImageMagicOk(data: Buffer, contentType: string): boolean {
-  if (contentType === 'image/jpeg') {
-    return data.length >= 3 && data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff
-  }
-  if (contentType === 'image/png') {
-    return (
-      data.length >= 8 &&
-      data.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
-    )
-  }
-  if (contentType === 'image/gif') {
-    const head = data.subarray(0, 6).toString('ascii')
-    return data.length >= 6 && (head === 'GIF87a' || head === 'GIF89a')
-  }
-  if (contentType === 'image/webp') {
-    return (
-      data.length >= 12 &&
-      data.subarray(0, 4).toString('ascii') === 'RIFF' &&
-      data.subarray(8, 12).toString('ascii') === 'WEBP'
-    )
-  }
-  return false
-}
-
-/** 保存一张评论图片，返回 `ci_<16位base32>.<ext>` 标识（单张 ≤5 MiB，单制品最多 200 张）。 */
-export async function saveCommentImage(
-  id: string,
-  data: Buffer,
-  contentType: string,
-  env: NodeJS.ProcessEnv = process.env,
-): Promise<string> {
-  const ct = contentType.split(';')[0]?.trim().toLowerCase() ?? ''
-  const ext = COMMENT_IMAGE_TYPES[ct]
-  if (!ext) throw new CommentError('invalid', 'a comment image is JPEG, PNG, WebP or GIF')
-  if (!data.length || data.length > MAX_COMMENT_IMAGE_BYTES) {
-    throw new CommentError(
-      'invalid',
-      `a comment image is 1 byte to ${MAX_COMMENT_IMAGE_BYTES >> 20} MiB`,
-    )
-  }
-  if (!commentImageMagicOk(data, ct)) {
-    throw new CommentError('invalid', `the file's bytes don't match ${ct}`)
-  }
-  await readArtifactMeta(id, env)
-  const lock = await acquireFileLock(join(artifactsDir(env), '.lock'))
-  try {
-    const dir = join(artifactFolder(id, env), COMMENT_IMAGES_DIR)
-    await fs.mkdir(dir, { recursive: true, mode: 0o700 })
-    const entries = await fs.readdir(dir).catch(() => [])
-    if (entries.length >= MAX_COMMENT_IMAGES_TOTAL) {
-      throw new CommentError(
-        'upstream_error',
-        `an artifact keeps at most ${MAX_COMMENT_IMAGES_TOTAL} comment images`,
-      )
-    }
-    const imgId = `${newId('ci')}${ext}`
-    await fs.writeFile(join(dir, imgId), data, { mode: 0o600, flag: 'wx' })
-    return imgId
-  } finally {
-    await lock.release()
-  }
-}
-
-/** 校验评论图片标识并确认文件在位；返回路径与 MIME。 */
-export async function commentImageFile(
-  id: string,
-  imgId: string,
-  env: NodeJS.ProcessEnv = process.env,
-): Promise<{ path: string; contentType: string }> {
-  if (!validCommentImageId(imgId)) throw new CommentError('not_found', 'no such image')
-  const path = join(artifactFolder(id, env), COMMENT_IMAGES_DIR, imgId)
-  try {
-    const st = await fs.stat(path)
-    if (!st.isFile()) throw new Error('not a file')
-  } catch {
-    throw new CommentError('not_found', 'no such image')
-  }
-  const ext = imgId.slice(imgId.lastIndexOf('.'))
-  return { path, contentType: COMMENT_IMAGE_MIME[ext] ?? 'application/octet-stream' }
-}
-
-async function checkCommentImages(
-  id: string,
-  raw: unknown,
-  env: NodeJS.ProcessEnv,
-): Promise<string[] | undefined> {
-  if (raw === undefined || raw === null) return undefined
-  if (!Array.isArray(raw)) throw new CommentError('invalid', 'images is a list of image ids')
-  if (raw.length === 0) return undefined
-  if (raw.length > MAX_COMMENT_IMAGES) {
-    throw new CommentError('invalid', `a comment attaches at most ${MAX_COMMENT_IMAGES} images`)
-  }
-  const out: string[] = []
-  for (const img of raw) {
-    if (typeof img !== 'string' || !validCommentImageId(img)) {
-      throw new CommentError('invalid', 'invalid comment image id')
-    }
-    await commentImageFile(id, img, env)
-    if (!out.includes(img)) out.push(img)
-  }
-  return out
 }
 
 function commentsPath(id: string, env: NodeJS.ProcessEnv): string {
@@ -410,7 +285,6 @@ export interface StartThreadInput {
   author?: string
   agent?: string
   text: unknown
-  images?: unknown
   sent?: boolean
 }
 
@@ -421,7 +295,6 @@ export async function startCommentThread(
 ): Promise<ShellThread> {
   const text = checkCommentText(input.text)
   const anchor = checkCommentAnchor(input.anchor)
-  const imgs = await checkCommentImages(id, input.images, env)
   const versionRaw = Number(input.version)
   const version = Number.isInteger(versionRaw) && versionRaw > 0 ? versionRaw : 1
   const author = typeof input.author === 'string' && input.author ? input.author : 'owner'
@@ -438,7 +311,6 @@ export async function startCommentThread(
         text,
         at,
         ...(input.agent ? { agent: input.agent } : {}),
-        ...(imgs ? { images: imgs } : {}),
         ...(input.sent ? { sent: true } : {}),
       },
     ],
@@ -465,7 +337,6 @@ export interface ReplyCommentInput {
   author?: string
   agent?: string
   text: unknown
-  images?: unknown
   sent?: boolean
 }
 
@@ -476,7 +347,6 @@ export async function replyCommentThread(
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<{ comment: ShellComment; thread: ShellThread }> {
   const text = checkCommentText(input.text)
-  const imgs = await checkCommentImages(id, input.images, env)
   const author = typeof input.author === 'string' && input.author ? input.author : 'owner'
   const at = nowIso()
   const comment: ShellComment = {
@@ -485,7 +355,6 @@ export async function replyCommentThread(
     text,
     at,
     ...(input.agent ? { agent: input.agent } : {}),
-    ...(imgs ? { images: imgs } : {}),
     ...(input.sent ? { sent: true } : {}),
   }
   return changeThreads(id, env, (threads) => {

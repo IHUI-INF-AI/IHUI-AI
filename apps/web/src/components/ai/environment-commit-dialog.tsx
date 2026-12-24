@@ -62,14 +62,14 @@ export function EnvironmentCommitDialog() {
         mode: 'workspace-write',
         timeoutMs: 10000,
       })
-      if (!addRes.success) throw apiFailureToError(addRes, t('gitAddFail'))
+      if (!addRes.success) throw apiFailureToError(addRes, 'git add 失败')
       const commitRes = await runCommand({
         command: `git commit -m "${commitMsg.trim().replace(/"/g, '\\"')}"`,
         workspacePath,
         mode: 'workspace-write',
         timeoutMs: 15000,
       })
-      if (!commitRes.success) throw apiFailureToError(commitRes, t('gitCommitFail'))
+      if (!commitRes.success) throw apiFailureToError(commitRes, 'git commit 失败')
 
       if (push) {
         const pushRes = await runCommand({
@@ -78,7 +78,7 @@ export function EnvironmentCommitDialog() {
           mode: 'workspace-write',
           timeoutMs: 30000,
         })
-        if (!pushRes.success) throw apiFailureToError(pushRes, t('gitPushFail'))
+        if (!pushRes.success) throw apiFailureToError(pushRes, 'git push 失败')
         toast.success(t('pushOk'))
       } else if (!hasRemote) {
         toast.success(t('commitNoRemote'))

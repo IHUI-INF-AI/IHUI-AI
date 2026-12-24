@@ -11,7 +11,6 @@ import { Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { fetchApi } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
-import { useConfirm, usePrompt } from '@/hooks/use-confirm'
 import { formatIsoMinuteText } from '@ihui/shared/utils/date-utils'
 
 interface MallOrderRow {
@@ -36,8 +35,6 @@ const fmtTime = (v: string) => formatIsoMinuteText(v)
 
 export function MallOrdersPanel() {
   const toast = useToast()
-  const { confirm, ConfirmDialogRenderer } = useConfirm()
-  const { prompt, PromptDialogRenderer } = usePrompt()
   const [status, setStatus] = React.useState('pending')
   const [search, setSearch] = React.useState('')
   const [appliedSearch, setAppliedSearch] = React.useState('')
@@ -76,23 +73,14 @@ export function MallOrdersPanel() {
   const act = async (row: MallOrderRow, action: 'fulfill' | 'cancel') => {
     let body: Record<string, string> = {}
     if (action === 'fulfill') {
-      const note = await prompt({
-        title: '履约备注（可选：已发券 / 已开通会员 / 快递单号）',
-        defaultValue: '',
-      })
+      const note = window.prompt('履约备注（可选：已发券 / 已开通会员 / 快递单号）', '')
       if (note === null) return
       body = { note: note.trim() }
     } else {
-      const reason = await prompt({
-        title: '请输入取消原因（将退回智汇值并恢复库存）',
-        defaultValue: '商品无法履约',
-      })
+      const reason = window.prompt('请输入取消原因（将退回智汇值并恢复库存）', '商品无法履约')
       if (!reason || !reason.trim()) return
-      const ok = await confirm({
-        title: `确认取消兑换 ${row.id.slice(0, 8)} 并退回 ${row.pointsCost} 智汇值？`,
-        variant: 'destructive',
-      })
-      if (!ok) return
+      if (!window.confirm(`确认取消兑换 ${row.id.slice(0, 8)} 并退回 ${row.pointsCost} 智汇值？`))
+        return
       body = { reason: reason.trim() }
     }
     setBusyId(row.id)
@@ -124,116 +112,112 @@ export function MallOrdersPanel() {
   ]
 
   return (
-    <>
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {STATUS_FILTERS.map((f) => (
-            <Button
-              key={f.key}
-              size="sm"
-              variant={status === f.key ? 'default' : 'outline'}
-              onClick={() => {
-                setStatus(f.key)
-                setPage(1)
-              }}
-            >
-              {f.label}
-            </Button>
-          ))}
-          <SearchInput
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="搜索订单号 / 用户 / 商品"
-            size="sm"
-            wrapperClassName="w-full max-w-xs sm:ml-auto"
-          />
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        {STATUS_FILTERS.map((f) => (
           <Button
-            variant="outline"
+            key={f.key}
             size="sm"
-            onClick={() => void load(status, appliedSearch, page).catch(() => undefined)}
+            variant={status === f.key ? 'default' : 'outline'}
+            onClick={() => {
+              setStatus(f.key)
+              setPage(1)
+            }}
           >
-            <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
-            刷新
+            {f.label}
           </Button>
+        ))}
+        <SearchInput
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="搜索订单号 / 用户 / 商品"
+          size="sm"
+          wrapperClassName="w-full max-w-xs sm:ml-auto"
+        />
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => void load(status, appliedSearch, page).catch(() => undefined)}
+        >
+          <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
+          刷新
+        </Button>
+      </div>
+      <div className="text-label text-muted-foreground">共 {total} 条兑换订单</div>
+      {loading ? (
+        <div className="flex items-center gap-2 py-6 text-label text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          正在加载…
         </div>
-        <div className="text-label text-muted-foreground">共 {total} 条兑换订单</div>
-        {loading ? (
-          <div className="flex items-center gap-2 py-6 text-label text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            正在加载…
-          </div>
-        ) : rows.length === 0 ? (
-          <p className="py-4 text-label text-muted-foreground">当前筛选下没有兑换订单。</p>
-        ) : (
-          <div className="space-y-2">
-            {rows.map((row) => (
-              <div
-                key={row.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line-divider px-3 py-2 text-label"
-              >
-                <div className="space-y-0.5">
-                  <div className="font-medium">
-                    {row.productName || '已删除商品'} · {row.pointsCost} 智汇值 ·{' '}
-                    {STATUS_LABEL[row.status] || '状态处理中'}
-                  </div>
-                  <div className="text-muted-foreground">
-                    {row.userLabel} · {fmtTime(row.createdAt)} · 订单 {row.id.slice(0, 8)}
-                    {row.fulfillmentNote ? ` · 备注：${row.fulfillmentNote}` : ''}
-                    {row.cancelReason ? ` · 取消原因：${row.cancelReason}` : ''}
-                  </div>
+      ) : rows.length === 0 ? (
+        <p className="py-4 text-label text-muted-foreground">当前筛选下没有兑换订单。</p>
+      ) : (
+        <div className="space-y-2">
+          {rows.map((row) => (
+            <div
+              key={row.id}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line-divider px-3 py-2 text-label"
+            >
+              <div className="space-y-0.5">
+                <div className="font-medium">
+                  {row.productName || '已删除商品'} · {row.pointsCost} 智汇值 ·{' '}
+                  {STATUS_LABEL[row.status] || '状态处理中'}
                 </div>
-                <div className="flex gap-2">
-                  {row.status === 'pending' ? (
-                    <>
-                      <Button
-                        size="sm"
-                        disabled={busyId === row.id}
-                        onClick={() => void act(row, 'fulfill')}
-                      >
-                        标记完成
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={busyId === row.id}
-                        onClick={() => void act(row, 'cancel')}
-                      >
-                        取消并退回
-                      </Button>
-                    </>
-                  ) : null}
+                <div className="text-muted-foreground">
+                  {row.userLabel} · {fmtTime(row.createdAt)} · 订单 {row.id.slice(0, 8)}
+                  {row.fulfillmentNote ? ` · 备注：${row.fulfillmentNote}` : ''}
+                  {row.cancelReason ? ` · 取消原因：${row.cancelReason}` : ''}
                 </div>
               </div>
-            ))}
-          </div>
-        )}
-        {total > 20 ? (
-          <div className="flex items-center justify-between gap-2 text-label">
-            <Button
-              size="xs"
-              variant="outline"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-            >
-              上一页
-            </Button>
-            <span className="text-muted-foreground">
-              第 {page} / {totalPages} 页
-            </span>
-            <Button
-              size="xs"
-              variant="outline"
-              disabled={page >= totalPages}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              下一页
-            </Button>
-          </div>
-        ) : null}
-      </div>
-      <PromptDialogRenderer />
-      <ConfirmDialogRenderer />
-    </>
+              <div className="flex gap-2">
+                {row.status === 'pending' ? (
+                  <>
+                    <Button
+                      size="sm"
+                      disabled={busyId === row.id}
+                      onClick={() => void act(row, 'fulfill')}
+                    >
+                      标记完成
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busyId === row.id}
+                      onClick={() => void act(row, 'cancel')}
+                    >
+                      取消并退回
+                    </Button>
+                  </>
+                ) : null}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {total > 20 ? (
+        <div className="flex items-center justify-between gap-2 text-label">
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={page <= 1}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+          >
+            上一页
+          </Button>
+          <span className="text-muted-foreground">
+            第 {page} / {totalPages} 页
+          </span>
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={page >= totalPages}
+            onClick={() => setPage((p) => p + 1)}
+          >
+            下一页
+          </Button>
+        </div>
+      ) : null}
+    </div>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -933,8 +933,8 @@ def _estimate_cost_usd(model: str, usage: dict[str, Any] | None) -> float | None
 
     provider 必须显式传:价目解析的第三档是厂商级兜底,不传 provider 就退到
     全局默认价(1.0/3.0 per 1M),把 ollama/lmstudio 这类零价本地运行时算出
-    根本不存在的成本。已确认的免费路由(`:free`)或模型级零价返回 0.0,让调用
-    日志留下“明确 0 元”痕迹;无法确认价格仍返回 None(宁缺毋假)。
+    根本不存在的成本。零价估出 0.0 → 返回 None,调用方的 cost_usd > 0 闸门
+    照旧把它挡在计数之外(宁缺毋假)。
 
     第四道闸门同向:模型级价目没命中、厂商又认不出来(_metrics_provider 归
     unknown)时,价目源只能落到全局默认价 —— 那是给一个来路不明的厂商编单价,
@@ -955,13 +955,7 @@ def _estimate_cost_usd(model: str, usage: dict[str, Any] | None) -> float | None
         logger.warning("成本估算失败(忽略): %s", e)
         return None
     value = float(cost.get("cost_usd") or 0.0)
-    if value > 0:
-        return value
-    # 免费路由/已知零价模型是“已留痕的 0 元”，返回 0.0 让调用日志写 0 而非 NULL；
-    # 未知厂商/无法确认的价格仍返回 None（调用方按未知处理，不伪装成零成本）。
-    if is_model_price_known(model):
-        return 0.0
-    return None
+    return value if value > 0 else None
 
 
 # ============================================================================
@@ -1388,8 +1382,8 @@ def _assemble_auto_candidates(
     premium_pool: list[dict[str, Any]] = []  # tier 10-30
     for m in available:
         mid = m["id"]
-        # 显式排除本部署不可用的 gpt-4o 与共享日额度不可控的 OpenRouter 免费档
-        if _is_auto_route_excluded(mid):
+        # 显式排除本部署不可用的 gpt-4o(openai 无额度 + agnes 无通道)
+        if mid in _AUTO_ROUTE_EXCLUDED:
             continue
         if any(mid.startswith(p) or mid.startswith(p.rstrip("/"))
                for p in _AUTO_FREE_PREFIXES):
@@ -1417,9 +1411,7 @@ def _assemble_auto_candidates(
     # 默认优先使用运维预设的可靠模型(settings.litellm_model),避免 auto 路由误选
     # 不可达 / 未配置 key 的社区免费 provider(opencode_zen/llm7/pollinations/aihorde/@cf 等,
     # 本部署均不在 LLM_PROVIDERS 配置,选中即 MODEL_NOT_CONFIGURED)。免费模型仍可在 UI 手动选择。
-    candidates.extend(
-        m for m in default_chain if not _is_auto_route_excluded(m)
-    )
+    candidates.extend(default_chain)
     candidates.extend(free_pool)
     candidates.extend(x["id"] for x in sorted(cheap_pool, key=lambda x: x["tier"])[:5])
     # 高级模型保留 1 个作为最后兜底(用于前面 cheap/free 全部失败的极端场景)
@@ -1448,51 +1440,6 @@ def _assemble_auto_candidates(
 # 显式指定仍可走(手工选择行为不变)。
 _AUTO_ROUTE_EXCLUDED = ("gpt-4o", "openai/gpt-4o", "llm7/gpt-oss:20b")
 
-
-def _is_auto_route_excluded(model_id: str | None) -> bool:
-    """auto 路由排除判据。
-
-    OpenRouter `:free` 与付费档共用账号每日 1000 次免费额度(失败也计),
-    会随用量耗尽后整族 429,不适合作为自动路由候选;显式选择仍走
-    FallbackRouter 兜底。静态排除口径与运行期 model_availability 的
-    额度降级互补,保证 "自动" 不会把默认流量导向额度不可控的免费档。
-    """
-    mid = str(model_id or "")
-    if mid in _AUTO_ROUTE_EXCLUDED:
-        return True
-    from .default_model import is_openrouter_free_model
-
-    return is_openrouter_free_model(mid)
-
-
-def _openrouter_free_quota_exhausted(model_id: str) -> bool:
-    """OpenRouter 免费档实时额度探测已判耗尽时,跳过首跳直接走 FallbackRouter。"""
-    try:
-        from .default_model import is_openrouter_free_model
-
-        if not is_openrouter_free_model(model_id):
-            return False
-        from ..services.model_availability import model_availability
-
-        return model_availability.is_openrouter_free_quota_exhausted()
-    except Exception:  # noqa: BLE001 - 探测服务异常不影响正常调用
-        return False
-
-
-def _auto_fallback_model() -> str:
-    """auto 路由全池不可用时的兜底:跳过退役模型与被排除的 OpenRouter 免费档。"""
-    from .default_model import is_retired_model
-
-    for m in _default_model_chain():
-        if m and not is_retired_model(m) and not _is_auto_route_excluded(m):
-            return m
-    from .default_model import _LAST_RESORT_CHAIN
-
-    for m in _LAST_RESORT_CHAIN:
-        if m and not is_retired_model(m) and not _is_auto_route_excluded(m):
-            return m
-    return "pollinations/openai-fast"
-
 # 失败可转移错误码(2026-11-26 立):auto / 首选模型出问题时,只要还没吐字,
 # 就交给 FallbackRouter 换下一个 —— 不再只认 LLM_ERROR。
 # MODEL_NOT_CONFIGURED:provider key 缺失或占位符,换一个能解析 key 的模型即可恢复;
@@ -1511,10 +1458,8 @@ def _default_model_chain() -> list[str]:
     去重去空;两者均未配置时回退历史硬编码档。
     """
     chain: list[str] = []
-    from .default_model import is_retired_model
-
     for m in (settings.litellm_model, settings.litellm_fallback_model):
-        if m and m not in chain and not is_retired_model(m):
+        if m and m not in chain:
             chain.append(m)
     if chain:
         return chain
@@ -1526,7 +1471,7 @@ def _default_model_chain() -> list[str]:
     # 延迟 import:两侧同属 core,本模块不在 import 期耦合 default_model。
     from .default_model import _LAST_RESORT_CHAIN
 
-    return [m for m in _LAST_RESORT_CHAIN if not is_retired_model(m)]
+    return list(_LAST_RESORT_CHAIN)
 
 
 def _infer_tier_from_model_id(model_id: str) -> int:
@@ -1699,7 +1644,7 @@ async def _resolve_auto_model(
 
     行为日志:返回前 logger.info 记录「auto → X」便于审计,生产环境可观测路由决策。
     """
-    fallback = _auto_fallback_model()
+    fallback = _default_model_chain()[0]
     try:
         # 延迟导入避免循环(llm_gateway ↔ model_availability)
         from ..services.model_availability import model_availability
@@ -4184,10 +4129,6 @@ class LLMGateway:
         try:
             import litellm
 
-            if _openrouter_free_quota_exhausted(used_model):
-                raise RuntimeError(
-                    "HTTP 429 quota exceeded: OpenRouter 免费模型今日额度已用尽"
-                )
             if not api_key:
                 # 零成本 provider(pollinations/llm7/aihorde 等)本来就不需要 key,
                 # `_resolve` 返回 None 是正常形态;不能按"未配置"直接 422。
@@ -5502,10 +5443,6 @@ class LLMGateway:
         try:
             import litellm
 
-            if _openrouter_free_quota_exhausted(used_model):
-                raise RuntimeError(
-                    "HTTP 429 quota exceeded: OpenRouter 免费模型今日额度已用尽"
-                )
             if not api_key:
                 # 同 complete():零成本 provider 无 key 是正常形态,不能按未配置抛错。
                 if _is_zero_cost_model(used_model):
@@ -6577,13 +6514,11 @@ class FallbackRouter:
         # 一旦 429/超时/退役就整体失败。口径:在线 API 模型为主,ollama 只在测试与
         # 用户自配本地模型时使用,绝不进默认链/兜底链。configure()/set_default_fallbacks()
         # 均可覆盖本默认;置空表即关闭。
-        # 2026-12-24:原默认兜底只有 workbuddy/deepseek-v4-flash,WorkBuddy 号池耗尽(402)
-        # 时等于没有兜底;改走已验证可用的豆包免费池 → WorkBuddy 免费档 → Pollinations,
-        # 与 default_model._LAST_RESORT_CHAIN 同口径,均零采购成本且互不共享额度。
+        # 2026-12-12:raccoon 从出厂默认链摘下 —— 该族 200109 封禁窗口以小时计
+        # (上游判"非官方客户端"),挂在第一顺位会让每次故障转移先空撞一次;
+        # 用户显式请求 raccoon/* 时仍走账号池(不受本链影响)。
         self._default_fallbacks: list[str] = [
-            "doubao/person-deepseek-v4-1-flash-261017",
-            "workbuddy/hy4flash-free",
-            "pollinations/openai-fast",
+            "workbuddy/deepseek-v4-flash",
         ]
         # 2026-12-04 立:号池强模型降级链。千问4(Qwen4-Max)全线失败(额度耗尽/上游 5xx/
         # 桥断)时,同一号池里的 MiniMax-M4 兜底 —— 同一套凭据、同一条网关,不需要任何

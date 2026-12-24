@@ -26,9 +26,9 @@ import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 const EXP = '/api/hr-expense'
 
-type Candidate = { userId: string; name: string; source: 'finance' | 'admin' }
+export type Candidate = { userId: string; name: string; source: 'finance' | 'admin' }
 export type Roster = { candidates: Candidate[]; defaultChain: string[]; warnings: string[] }
-type Voucher = { fileId: string; name: string; url: string; sha256?: string }
+export type Voucher = { fileId: string; name: string; url: string; sha256?: string }
 
 const field =
   'mt-1 h-9 w-full rounded-md border border-line-container bg-background px-2 text-sm focus:outline focus:outline-2 focus:outline-line-focus'

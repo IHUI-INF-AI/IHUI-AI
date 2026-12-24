@@ -3,11 +3,11 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useReloadKey } from '@ihui/shared/hooks/use-reload-key'
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { fetchApi, getComments, getLikeCounts, getPlazaDetail } from '@ihui/api-client'
+import { getComments, getLikeCounts, getPlazaDetail } from '@ihui/api-client'
 import { apiFailureToText } from '@ihui/shared/utils'
 import { PostDetailScreen as SharedPostDetailScreen, type PostDetailItem } from '@ihui/rn-app'
 import { resolveContentCoverUrl } from '../lib/api-asset-url'
@@ -15,10 +15,6 @@ import { useI18n } from '../i18n'
 import { useRefreshOnFocus } from '../hooks'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { useHostPorts } from '../host/use-host-ports'
-import { appAlert } from '../components/BottomPops'
-import { CommentPanel } from '../components/CommentPanel'
-import ImagePreviewModal from '../components/ImagePreviewModal'
-import { selectIsAuthenticated, useAuthStore } from '../stores/auth-store'
 
 type Route = RouteProp<RootStackParamList, 'PostDetail'>
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -44,13 +40,9 @@ export function PostDetailScreen() {
   const route = useRoute<Route>()
   const navigation = useNavigation<NavigationProp>()
   const { id } = route.params
-  const isAuthenticated = useAuthStore(selectIsAuthenticated)
   const [post, setPost] = useState<PostDetailItem | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [likePending, setLikePending] = useState(false)
-  const [commentVisible, setCommentVisible] = useState(false)
-  const [preview, setPreview] = useState<{ urls: string[]; index: number } | null>(null)
 
   const { reloadKey, reload } = useReloadKey()
 
@@ -63,15 +55,15 @@ export function PostDetailScreen() {
       if (cancelled) return
       if (res.success) {
         const item = res.data
-        // 详情回包不带点赞/评论计数,走既有查询面取真实数;计数取不到不得拖垮详情本身,回落 0。
-        const [likeRes, commentRes, likeCheckRes] = await Promise.allSettled([
+        // 详情回包不带点赞/评论计数(后端 /plaza 详情只回内容字段),此前这里把两者
+        // 硬编码成 0 ⇒ 用户永远看到 0 0。改走既有的两个只读查询面:
+        //   · 点赞数 POST /behavior/likes/counts —— behavior 面**只有查计数,没有点赞写端点**
+        //     (backend `toggleLike` 已实现但没有任何路由暴露它),所以这里只取真实数、不做点赞动作
+        //   · 评论数 GET /comments?resourceType=post —— 评论写入端点存在,但 RN 侧没有评论页可跳
+        // 两者都 allSettled:计数取不到不得拖垮详情本身,回落 0。
+        const [likeRes, commentRes] = await Promise.allSettled([
           getLikeCounts('post', [String(item.id)]),
           getComments({ resourceType: 'post', resourceId: String(item.id), page: 1, pageSize: 1 }),
-          isAuthenticated
-            ? fetchApi<{ liked: boolean }>(
-                `/api/behavior/like/check?topicId=${encodeURIComponent(String(item.id))}&topicType=post`,
-              )
-            : Promise.resolve(null),
         ])
         if (cancelled) return
         const likes =
@@ -90,10 +82,6 @@ export function PostDetailScreen() {
           createdAt: item.createdAt ?? '',
           likes,
           comments,
-          liked:
-            likeCheckRes.status === 'fulfilled' &&
-            likeCheckRes.value?.success &&
-            likeCheckRes.value.data.liked === true,
           status: item.status,
           taskStatus: item.taskStatus,
           imgs: normalizePostImgs(item.imgs),
@@ -112,85 +100,25 @@ export function PostDetailScreen() {
     return () => {
       cancelled = true
     }
-  }, [id, isAuthenticated, t, reloadKey])
+  }, [id, t, reloadKey])
 
   // 回屏即重取(对齐小程序 useDidShow 的每次显示刷新):bump reloadKey 让上面的 effect 重跑
   useRefreshOnFocus(reload)
 
-  const handleLike = useCallback(async (): Promise<void> => {
-    if (!post || likePending) return
-    if (!isAuthenticated) {
-      appAlert('点赞', '请先登录后再点赞', [
-        { text: t('common.cancel'), style: 'cancel' },
-        { text: t('common.login'), onPress: () => navigation.navigate('Login') },
-      ])
-      return
-    }
-    const next = !post.liked
-    setLikePending(true)
-    try {
-      const q = `topicId=${encodeURIComponent(String(post.id))}&topicType=post`
-      const res = next
-        ? await fetchApi<{ liked: boolean }>('/api/behavior/like', {
-            method: 'POST',
-            body: JSON.stringify({ topicId: String(post.id), topicType: 'post' }),
-          })
-        : await fetchApi<{ liked: boolean }>(`/api/behavior/like?${q}`, { method: 'DELETE' })
-      if (!res.success) throw new Error()
-      setPost((prev) =>
-        prev
-          ? {
-              ...prev,
-              liked: next,
-              likes: Math.max(0, (prev.likes ?? 0) + (next ? 1 : -1)),
-            }
-          : prev,
-      )
-    } catch {
-      appAlert('点赞', t('common.failed'))
-    } finally {
-      setLikePending(false)
-    }
-  }, [isAuthenticated, likePending, navigation, post, t])
-
-  const handleCommentTotal = useCallback((total: number): void => {
-    setPost((prev) => (prev ? { ...prev, comments: total } : prev))
-  }, [])
-
   const { onNavigate, onToast } = useHostPorts()
 
   return (
-    <>
-      <SharedPostDetailScreen
-        t={t}
-        item={post}
-        loading={loading}
-        error={error}
-        onRetry={reload}
-        onBack={() => navigation.goBack()}
-        colorScheme={resolvedTheme}
-        onNavigate={onNavigate}
-        onToast={onToast}
-        actionHandlers={{
-          onLike: () => void handleLike(),
-          onComment: () => setCommentVisible(true),
-        }}
-        onPressImage={(urls, index) => setPreview({ urls: [...urls], index })}
-      />
-      <CommentPanel
-        visible={commentVisible}
-        onClose={() => setCommentVisible(false)}
-        resourceId={String(id)}
-        onTotalChange={handleCommentTotal}
-      />
-      <ImagePreviewModal
-        visible={preview !== null}
-        source={null}
-        sources={(preview?.urls ?? []).map((uri) => ({ uri }))}
-        initialIndex={preview?.index ?? 0}
-        onClose={() => setPreview(null)}
-      />
-    </>
+    <SharedPostDetailScreen
+      t={t}
+      item={post}
+      loading={loading}
+      error={error}
+      onRetry={reload}
+      onBack={() => navigation.goBack()}
+      colorScheme={resolvedTheme}
+      onNavigate={onNavigate}
+      onToast={onToast}
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

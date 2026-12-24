@@ -25,12 +25,7 @@ import {
   enterMedicalPersonalHallIfNeeded,
   isLoggedInOfficialPage,
 } from '../services/official-channel/portal-reader.js'
-import {
-  bestMedicalTokenCookie,
-  loadLatestOfficialSessionPayload,
-  saveOfficialSessionFromTarget,
-  shouldRejectStaleBrowserSave,
-} from '../services/official-channel/official-session-vault.js'
+import { saveOfficialSessionFromTarget } from '../services/official-channel/official-session-vault.js'
 import { isOfficialSessionKeepaliveLockActive } from '../services/official-channel/official-session-keepalive.js'
 import { logger } from '../utils/logger.js'
 import { stopScheduledTask } from './scheduled-task-control'
@@ -95,31 +90,6 @@ async function runOfficialSessionAutosaveOnce(): Promise<OfficialSessionAutosave
         const key = `${channel}:${target.id}:${url}`
         if (Date.now() - (lastSavedAt.get(key) || 0) < SAVE_THROTTLE_MS) continue
         if (await isOfficialSessionKeepaliveLockActive()) continue
-        if (channel === 'medical') {
-          const latest = await loadLatestOfficialSessionPayload('medical')
-          if (latest?.lastRefreshedAt) {
-            const [pageOrigin, browserCookies] = await Promise.all([
-              session.evaluate<number>('performance.timeOrigin', 3000).catch(() => 0),
-              session.getAllCookies().catch(() => []),
-            ])
-            const incoming = bestMedicalTokenCookie(browserCookies, 'refresh')?.value ?? ''
-            const vault = bestMedicalTokenCookie(latest.cookies, 'refresh')?.value ?? ''
-            if (
-              shouldRejectStaleBrowserSave({
-                pageTimeOriginMs: Number(pageOrigin) || 0,
-                refreshedAt: latest.lastRefreshedAt,
-                incomingRefreshToken: incoming,
-                vaultRefreshToken: vault,
-                supersededRefreshTokenHashes: latest.supersededRefreshTokenHashes ?? [],
-              })
-            ) {
-              logger.warn('[official-session] 页面刷新票据落后于号池，跳过旧页面回写', {
-                channel,
-              })
-              continue
-            }
-          }
-        }
         const meta = await saveOfficialSessionFromTarget(channel, session, { url, title, text })
         if (meta) {
           saved += 1

@@ -26,7 +26,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import Svg, { Line } from 'react-native-svg'
-import { ArrowDown, Check, ChevronDown, ChevronUp, Copy, LocateFixed, Minus, Plus, X } from 'lucide-react-native'
+import { ArrowDown, Check, Copy, LocateFixed, Minus, Plus, X } from 'lucide-react-native'
 import {
   FONT_WEIGHTS,
   ICON_SIZES,
@@ -39,15 +39,13 @@ import {
   rnCssLight,
 } from '@ihui/design-tokens'
 import {
-  FLOW_DIRECTORY_FILTERS,
+  KIND_LABEL,
   MAX_SCALE,
   MIN_SCALE,
   WORLD_MIN_WIDTH,
   buildFlowNodes,
   clamp,
   flowConversationMarkdown,
-  flowNodeCollapsePreview,
-  flowNodeCollapsible,
   flowNodeExcerpt,
   searchFlowNodes,
   toolStatusLabel,
@@ -55,7 +53,6 @@ import {
   type FlowMessageLike,
   type FlowNode,
   type FlowNodeKind,
-  type FlowNodeKindFilter,
   type FlowToolCallLike,
 } from '@ihui/shared/chat'
 import {
@@ -65,16 +62,7 @@ import {
   type CanvasPoint,
 } from '@ihui/shared/canvas'
 import { stripInlineMarkdown } from '@ihui/shared/utils/strip-inline-markdown'
-import {
-  AppModal,
-  Button,
-  CloseButton,
-  Input,
-  OptionChip,
-  Tappable,
-  badgeBox,
-  badgeTextStyle,
-} from '@ihui/ui-native'
+import { AppModal, Button, CloseButton, Input, Tappable, badgeBox, badgeTextStyle } from '@ihui/ui-native'
 import { EmptyState } from '../../components/ScreenStates'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -107,19 +95,6 @@ interface FlowLayoutItem {
   y: number
   width: number
   height: number
-}
-
-const KIND_I18N_KEY: Record<FlowNodeKind, string> = {
-  user: 'chat.flowCanvas.kindUser',
-  reasoning: 'chat.flowCanvas.kindReasoning',
-  tool: 'chat.flowCanvas.kindTool',
-  output: 'chat.flowCanvas.kindOutput',
-  pending: 'chat.flowCanvas.kindPending',
-  error: 'chat.flowCanvas.kindError',
-}
-
-function kindLabel(kind: FlowNodeKind, t: TFunction): string {
-  return t(KIND_I18N_KEY[kind])
 }
 
 interface GestureState {
@@ -158,18 +133,17 @@ function readPagePoint(touches: ReadonlyArray<{ pageX: number; pageY: number }>)
   return { x: first ? first.pageX : 0, y: first ? first.pageY : 0 }
 }
 
-function estimateNodeHeight(node: FlowNode, cardWidth: number, collapsed: boolean): number {
+function estimateNodeHeight(node: FlowNode, cardWidth: number): number {
   const text = node.text || ''
   const charsPerLine = Math.max(
     10,
     Math.floor((cardWidth - CARD_PAD * 2) / Math.max(11, BODY_FONT_SIZE)),
   )
-  const rawLines = text
+  const lines = text
     ? text
         .split('\n')
         .reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / charsPerLine)), 0)
     : 0
-  const lines = collapsed ? Math.min(rawLines, 6) : rawLines
   const header = rnType.heading.lineHeight + rnSpacing.sm
   const body = lines > 0 ? lines * BODY_LINE_HEIGHT + rnSpacing.sm : 0
   const footer = node.text ? rnSpacing.xl : 0
@@ -233,12 +207,10 @@ function FlowNodeBody({
   node,
   tk,
   cardStyles,
-  collapsed,
 }: {
   node: FlowNode
   tk: AppThemeTokens
   cardStyles: ReturnType<typeof createCardStyles>
-  collapsed: boolean
 }): ReactNode {
   if (!node.text) return null
   const isUser = node.kind === 'user'
@@ -249,15 +221,6 @@ function FlowNodeBody({
     node.kind === 'reasoning' ? { color: tk.text.secondary } : null,
     node.kind === 'error' ? { color: tk.error.onBg } : null,
   ]
-
-  if (collapsed) {
-    const previewText = flowNodeCollapsePreview(node.text)
-    return (
-      <Text style={textStyle} selectable numberOfLines={6} testID={`flow-node-body-${node.id}`}>
-        {isOutput ? stripInlineMarkdown(previewText) : previewText}
-      </Text>
-    )
-  }
 
   if (isOutput && node.text.includes('```')) {
     return (
@@ -301,11 +264,8 @@ interface FlowNodeCardProps {
   copied: boolean
   canQuote: boolean
   canCopy: boolean
-  collapsed: boolean
-  collapsible: boolean
   onQuote: (text: string) => void
   onCopy: (nodeId: string, text: string) => void
-  onToggleCollapse: (nodeId: string) => void
   onHeight: (id: string, height: number) => void
 }
 
@@ -320,11 +280,8 @@ const FlowNodeCard = memo(function FlowNodeCard({
   copied,
   canQuote,
   canCopy,
-  collapsed,
-  collapsible,
   onQuote,
   onCopy,
-  onToggleCollapse,
   onHeight,
 }: FlowNodeCardProps) {
   const { node } = item
@@ -371,7 +328,7 @@ const FlowNodeCard = memo(function FlowNodeCard({
           <View style={cardStyles.head}>
             <View style={[badgeBox, { backgroundColor: badgeBg }]}>
               <Text style={[badgeTextStyle, { color: badgeText }]}>
-                {kindLabel(node.kind, t)}
+                {KIND_LABEL[node.kind]}
               </Text>
             </View>
             <Text style={[cardStyles.title, { color: titleColor }]} numberOfLines={1}>
@@ -393,38 +350,15 @@ const FlowNodeCard = memo(function FlowNodeCard({
               </Text>
             </View>
           ) : (
-            <FlowNodeBody node={node} tk={tk} cardStyles={cardStyles} collapsed={collapsed} />
+            <FlowNodeBody node={node} tk={tk} cardStyles={cardStyles} />
           )}
 
           {node.kind === 'tool' && toolStatus ? (
             <Text style={[cardStyles.toolStatus, { color: metaColor }]}>{toolStatus}</Text>
           ) : null}
 
-          {(canQuote || canCopy || collapsible) && node.text ? (
+          {(canQuote || canCopy) && node.text ? (
             <View style={cardStyles.actionRow}>
-              {collapsible ? (
-                <Button
-                  variant="ghost"
-                  size="mini"
-                  onPress={() => onToggleCollapse(node.id)}
-                  accessibilityLabel={
-                    collapsed ? t('chat.msg.expand') : t('chat.msg.collapse')
-                  }
-                  accessibilityState={{ expanded: !collapsed }}
-                  testID={`flow-node-toggle-${node.id}`}
-                >
-                  <View style={cardStyles.copyLabel}>
-                    {collapsed ? (
-                      <ChevronDown size={ICON_SIZES.xs} color={metaColor} strokeWidth={1.8} />
-                    ) : (
-                      <ChevronUp size={ICON_SIZES.xs} color={metaColor} strokeWidth={1.8} />
-                    )}
-                    <Text style={[cardStyles.actionText, { color: metaColor }]}>
-                      {collapsed ? t('chat.msg.expand') : t('chat.msg.collapse')}
-                    </Text>
-                  </View>
-                </Button>
-              ) : null}
               {canQuote ? (
                 <Button
                   variant="ghost"
@@ -503,10 +437,8 @@ export function ChatFlowCanvas({
   const followRef = useRef(followLatest)
   followRef.current = followLatest
   const [measuredHeights, setMeasuredHeights] = useState<Record<string, number>>({})
-  const [expandedIds, setExpandedIds] = useState<Record<string, true>>({})
   const [dirOpen, setDirOpen] = useState(false)
   const [dirQuery, setDirQuery] = useState('')
-  const [dirKind, setDirKind] = useState<FlowNodeKindFilter>('all')
   const [copiedAll, setCopiedAll] = useState(false)
   const [highlightId, setHighlightId] = useState<string | null>(null)
   const [copiedId, setCopiedId] = useState<string | null>(null)
@@ -525,21 +457,17 @@ export function ChatFlowCanvas({
   useEffect(() => {
     setFollowLatest(true)
     setMeasuredHeights({})
-    setExpandedIds({})
     setHighlightId(null)
     setDirOpen(false)
     setDirQuery('')
-    setDirKind('all')
     setCopiedAll(false)
     applyViewport({ x: 0, y: 0, zoom: 1 })
   }, [conversationKey, applyViewport])
 
-  const directoryMatches = useMemo(
-    () => searchFlowNodes(nodes, dirQuery, { kind: dirKind }),
-    [nodes, dirQuery, dirKind],
+  const directoryHits = useMemo(
+    () => searchFlowNodes(nodes, dirQuery).reverse(),
+    [nodes, dirQuery],
   )
-  const directoryHits = useMemo(() => [...directoryMatches].reverse(), [directoryMatches])
-  const dirFiltered = dirQuery.trim().length > 0 || dirKind !== 'all'
   const copyAllText = useMemo(() => flowConversationMarkdown(nodes), [nodes])
 
   const worldWidth = Math.max(canvasSize.width || VIEWPORT_FALLBACK_WIDTH, WORLD_MIN_WIDTH)
@@ -552,9 +480,8 @@ export function ChatFlowCanvas({
     let cursorY = Math.max(rnSpacingFor.pagePadTop, FLOW_TOP_INSET)
     const items: FlowLayoutItem[] = []
     for (const node of nodes) {
-      const collapsed = flowNodeCollapsible(node) && !expandedIds[node.id]
       const height = Math.max(
-        measuredHeights[node.id] ?? estimateNodeHeight(node, cardWidth, collapsed),
+        measuredHeights[node.id] ?? estimateNodeHeight(node, cardWidth),
         rnSpacing['5xl'],
       )
       items.push({
@@ -567,7 +494,7 @@ export function ChatFlowCanvas({
       cursorY += height + rnSpacing.lg
     }
     return items
-  }, [nodes, measuredHeights, expandedIds, cardWidth, worldWidth])
+  }, [nodes, measuredHeights, cardWidth, worldWidth])
   const layoutRef = useRef(layout)
   layoutRef.current = layout
 
@@ -686,28 +613,11 @@ export function ChatFlowCanvas({
   const closeDirectory = useCallback(() => {
     setDirOpen(false)
     setDirQuery('')
-    setDirKind('all')
   }, [])
 
   const openDirectory = useCallback(() => {
     setDirQuery('')
-    setDirKind('all')
     setDirOpen(true)
-  }, [])
-
-  const toggleNodeCollapsed = useCallback((nodeId: string) => {
-    setExpandedIds((prev) => {
-      const next = { ...prev }
-      if (next[nodeId]) delete next[nodeId]
-      else next[nodeId] = true
-      return next
-    })
-    setMeasuredHeights((prev) => {
-      if (!(nodeId in prev)) return prev
-      const next = { ...prev }
-      delete next[nodeId]
-      return next
-    })
   }, [])
 
   const handleCopyAll = useCallback(() => {
@@ -960,7 +870,8 @@ export function ChatFlowCanvas({
             <EmptyState
               dense
               title={t('chat.flowCanvas.emptyTitle')}
-              desc={t('chat.flowCanvas.emptyHint') + '\n' + t('chat.flowCanvas.gestureHint')}
+              desc={t('chat.flowCanvas.emptyHint') + '
+' + t('chat.flowCanvas.gestureHint')}
               colorScheme={colorScheme}
             />
             <ArrowDown size={ICON_SIZES.md} color={tk.text.tertiary} strokeWidth={1.6} />
@@ -968,82 +879,88 @@ export function ChatFlowCanvas({
         </View>
       ) : null}
 
-      {visibleLayout.map((item) => {
-        const collapsible = flowNodeCollapsible(item.node)
-        return (
-          <FlowNodeCard
-            key={item.node.id}
-            item={item}
-            zoom={viewport.zoom}
-            viewport={viewport}
-            t={t}
-            tk={tk}
-            cardStyles={cardStyles}
-            highlighted={highlightId === item.node.id}
-            copied={copiedId === item.node.id}
-            canQuote={Boolean(onQuote)}
-            canCopy={Boolean(onCopy)}
-            collapsed={collapsible && !expandedIds[item.node.id]}
-            collapsible={collapsible}
-            onQuote={handleQuote}
-            onCopy={handleCopy}
-            onToggleCollapse={toggleNodeCollapsed}
-            onHeight={handleNodeHeight}
-          />
-        )
-      })}
+      {visibleLayout.map((item) => (
+        <FlowNodeCard
+          key={item.node.id}
+          item={item}
+          zoom={viewport.zoom}
+          viewport={viewport}
+          t={t}
+          tk={tk}
+          cardStyles={cardStyles}
+          highlighted={highlightId === item.node.id}
+          copied={copiedId === item.node.id}
+          canQuote={Boolean(onQuote)}
+          canCopy={Boolean(onCopy)}
+          onQuote={handleQuote}
+          onCopy={handleCopy}
+          onHeight={handleNodeHeight}
+        />
+      ))}
 
       <View style={stylesStatic.topBar} pointerEvents="box-none">
         <View style={stylesStatic.topGroup}>
-          <Button
-            variant="secondary"
-            size="sm"
+          <Tappable
+            accessibilityRole="button"
             accessibilityLabel={t('chat.flowCanvas.directory')}
             testID="flow-directory-button"
             onPress={openDirectory}
+            style={[
+              stylesStatic.chip,
+              { backgroundColor: tk.surface.card, borderColor: tk.line.container },
+            ]}
           >
             <LocateFixed size={ICON_SIZES.xs} color={tk.text.primary} strokeWidth={1.9} />
             <Text style={[stylesStatic.chipText, { color: tk.text.primary }]}>
               {t('chat.flowCanvas.directory')}
             </Text>
-          </Button>
+          </Tappable>
           {onShowClassic ? (
-            <Button
-              variant="secondary"
-              size="sm"
+            <Tappable
+              accessibilityRole="button"
               accessibilityLabel={t('chat.flowCanvas.classic')}
               testID="flow-classic-button"
               onPress={onShowClassic}
+              style={[
+                stylesStatic.chip,
+                { backgroundColor: tk.surface.card, borderColor: tk.line.container },
+              ]}
             >
               <Text style={[stylesStatic.chipText, { color: tk.text.primary }]}>
                 {t('chat.flowCanvas.classic')}
               </Text>
-            </Button>
+            </Tappable>
           ) : null}
         </View>
         <View style={stylesStatic.topGroup}>
-          <Button
-            variant="secondary"
-            size="sm"
+          <Tappable
+            accessibilityRole="button"
             accessibilityLabel={t('chat.flowCanvas.fit')}
             testID="flow-fit-button"
             onPress={fitAll}
+            style={[
+              stylesStatic.chip,
+              { backgroundColor: tk.surface.card, borderColor: tk.line.container },
+            ]}
           >
             <Text style={[stylesStatic.chipText, { color: tk.text.primary }]}>
               {t('chat.flowCanvas.fit')}
             </Text>
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
+          </Tappable>
+          <Tappable
+            accessibilityRole="button"
             accessibilityLabel={t('chat.flowCanvas.resetZoom')}
             testID="flow-reset-zoom"
             onPress={resetZoom}
+            style={[
+              stylesStatic.chip,
+              { backgroundColor: tk.surface.card, borderColor: tk.line.container },
+            ]}
           >
             <Text style={[stylesStatic.chipText, { color: tk.text.primary }]}>
               {t('chat.flowCanvas.zoomPercent', { percent: zoomPercent })}
             </Text>
-          </Button>
+          </Tappable>
         </View>
       </View>
 
@@ -1071,13 +988,12 @@ export function ChatFlowCanvas({
       ) : null}
 
       {canShowLatest ? (
-        <Button
-          variant="default"
-          size="sm"
+        <Tappable
+          accessibilityRole="button"
           accessibilityLabel={t('chat.flowCanvas.follow')}
           testID="flow-follow-latest"
           onPress={jumpToLatest}
-          style={stylesStatic.followBtn}
+          style={[stylesStatic.followBtn, { backgroundColor: tk.brand.cta }]}
         >
           <View style={stylesStatic.followInner}>
             <ArrowDown size={ICON_SIZES.xs} color={tk.brand.ctaForeground} strokeWidth={2} />
@@ -1085,7 +1001,7 @@ export function ChatFlowCanvas({
               {t('chat.flowCanvas.follow')}
             </Text>
           </View>
-        </Button>
+        </Tappable>
       ) : null}
 
       <AppModal visible={dirOpen} variant="fade" onRequestClose={closeDirectory}>
@@ -1109,7 +1025,7 @@ export function ChatFlowCanvas({
                   {t('chat.flowCanvas.directory')}
                 </Text>
                 <Text style={[stylesStatic.dirSubtitle, { color: tk.text.secondary }]}>
-                  {dirFiltered
+                  {dirQuery.trim()
                     ? t('chat.flowCanvas.searchMatches', { count: directoryHits.length })
                     : t('chat.flowCanvas.directoryCount', { count: nodes.length })}
                 </Text>
@@ -1183,30 +1099,6 @@ export function ChatFlowCanvas({
               ) : null}
             </View>
             <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-              style={[stylesStatic.dirKindWrap, { borderBottomColor: tk.line.divider }]}
-              contentContainerStyle={stylesStatic.dirKindRow}
-            >
-              {FLOW_DIRECTORY_FILTERS.map((kind) => {
-                const selected = dirKind === kind
-                const label =
-                  kind === 'all' ? t('chat.voiceNote.groupAll') : kindLabel(kind, t)
-                return (
-                  <OptionChip
-                    key={kind}
-                    selected={selected}
-                    onPress={() => setDirKind(kind)}
-                    label={label}
-                    inactiveSurface="muted"
-                    accessibilityLabel={label}
-                    testID={`flow-directory-kind-${kind}`}
-                  />
-                )
-              })}
-            </ScrollView>
-            <ScrollView
               style={stylesStatic.dirList}
               contentContainerStyle={stylesStatic.dirListContent}
               keyboardShouldPersistTaps="handled"
@@ -1215,7 +1107,7 @@ export function ChatFlowCanvas({
                 <EmptyState
                   dense
                   title={
-                    dirFiltered
+                    dirQuery.trim()
                       ? t('chat.flowCanvas.searchEmpty')
                       : t('chat.flowCanvas.directoryEmpty')
                   }
@@ -1224,12 +1116,11 @@ export function ChatFlowCanvas({
               ) : (
                 directoryHits.map(({ node, index }) => {
                   const tone = kindTone(node.kind, tk)
-                  const nodeKindLabel = kindLabel(node.kind, t)
                   return (
                     <Tappable
                       key={node.id}
                       accessibilityRole="button"
-                      accessibilityLabel={`${index + 1}. ${nodeKindLabel} ${flowNodeExcerpt(node)}`}
+                      accessibilityLabel={`${index + 1}. ${KIND_LABEL[node.kind]} ${flowNodeExcerpt(node)}`}
                       testID={`flow-directory-item-${node.id}`}
                       onPress={() => jumpToNode(node.id)}
                       style={[stylesStatic.dirItem, { borderColor: tk.line.divider }]}
@@ -1241,7 +1132,7 @@ export function ChatFlowCanvas({
                         ]}
                       >
                         <Text style={[badgeTextStyle, { color: tone.fg }]}>
-                          {nodeKindLabel}
+                          {KIND_LABEL[node.kind]}
                         </Text>
                       </View>
                       <View style={stylesStatic.dirItemBody}>
@@ -1319,6 +1210,15 @@ const stylesStatic = StyleSheet.create({
     alignItems: 'center',
     gap: rnSpacingFor.gap,
   },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacingFor.gapTight,
+    borderWidth: 1,
+    borderRadius: rnRadius['2xl'],
+    paddingHorizontal: rnSpacing.md,
+    paddingVertical: rnSpacing.sm,
+  },
   chipText: {
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
@@ -1334,6 +1234,9 @@ const stylesStatic = StyleSheet.create({
     position: 'absolute',
     right: rnSpacingFor.pagePadX,
     bottom: rnSpacing.xl,
+    borderRadius: rnRadius['2xl'],
+    paddingHorizontal: rnSpacing.lg,
+    paddingVertical: rnSpacing.sm,
   },
   followInner: {
     flexDirection: 'row',
@@ -1397,17 +1300,6 @@ const stylesStatic = StyleSheet.create({
     paddingHorizontal: rnSpacingFor.pagePadX,
     paddingVertical: rnSpacing.sm,
     borderBottomWidth: 1,
-  },
-  dirKindWrap: {
-    flexGrow: 0,
-    borderBottomWidth: 1,
-  },
-  dirKindRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: rnSpacingFor.gap,
-    paddingHorizontal: rnSpacingFor.pagePadX,
-    paddingVertical: rnSpacing.sm,
   },
   dirSearchGrow: {
     flex: 1,

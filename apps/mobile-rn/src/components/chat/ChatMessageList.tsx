@@ -67,7 +67,6 @@ import { AppImage, Button, ShareButton, Tappable } from '@ihui/ui-native'
 import { useShare } from '../../share/share-service'
 
 import { copyText } from '../../lib/clipboard-copy'
-import { resolveContentCoverUrl } from '../../lib/api-asset-url'
 import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 /**
  * 带推理过程(thinking)的 AI 消息(对齐 Uniapp ai_index2.vue thinking-process)。
@@ -545,7 +544,7 @@ export function ChatMessageItem({
                 return (
                   <VoiceBubble
                     key={`${item.id}-voice-${segIndex}`}
-                    url={resolveContentCoverUrl(seg.url) ?? seg.url}
+                    url={seg.url}
                     durationSec={seg.durationSec}
                     isUser={isUser}
                   />
@@ -556,20 +555,19 @@ export function ChatMessageItem({
                 // 16:9 出图 ⇒ 单条高度有界(约 135px),长列表里不会因视频条撑爆一屏。
                 return (
                   <View key={`${item.id}-video-${segIndex}`} style={styles.msgVideoWrap}>
-                    <VideoPlayer url={resolveContentCoverUrl(seg.url) ?? seg.url} />
+                    <VideoPlayer url={seg.url} />
                   </View>
                 )
               }
               if (seg.type === 'image') {
-                const imageUrl = resolveContentCoverUrl(seg.url) ?? seg.url
                 return (
                   <Tappable
                     key={`${item.id}-img-${segIndex}`}
-                    onPress={() => setPreviewImageUrl(imageUrl)}
+                    onPress={() => setPreviewImageUrl(seg.url)}
                     style={styles.msgImageWrap}
                   >
                     <AppImage
-                      source={{ uri: resolveContentCoverUrl(seg.url) ?? seg.url }}
+                      source={{ uri: seg.url }}
                       style={styles.msgImage}
                       resizeMode="cover"
                       accessibilityLabel={t('chat.msg.imgA11y')}

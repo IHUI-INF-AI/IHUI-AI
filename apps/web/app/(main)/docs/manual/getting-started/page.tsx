@@ -3,7 +3,6 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { Lightbulb, MapPin } from 'lucide-react'
 import { ManualFigure } from '@/components/docs/manual-figure'
 import { ManualNav, chapters } from '../_manual-nav'
@@ -52,9 +51,9 @@ export default function ManualGettingStartedPage() {
           <ol className="ml-4 list-decimal space-y-2 text-muted-foreground">
             <li>
               打开浏览器,访问{' '}
-              <Link href="/sso/register" className="text-primary underline">
+              <a href="https://www.aizhs.top/sso/register" className="text-primary underline">
                 https://www.aizhs.top/sso/register
-              </Link>
+              </a>
             </li>
             <li>
               选择注册方式:
@@ -98,9 +97,9 @@ export default function ManualGettingStartedPage() {
           <ol className="ml-4 list-decimal space-y-2 text-muted-foreground">
             <li>
               访问{' '}
-              <Link href="/sso/login" className="text-primary underline">
+              <a href="https://www.aizhs.top/login" className="text-primary underline">
                 https://www.aizhs.top/login
-              </Link>
+              </a>
             </li>
             <li>输入邮箱 + 密码,或选择 GitHub / Google / 微信 登录</li>
             <li>勾选"记住我"可免重复登录(7 天有效)</li>

@@ -11,7 +11,6 @@ import { MessageInput } from './MessageInput'
 import { ContextUsagePanel } from './ContextUsagePanel'
 import { ChatHeader } from './ChatHeader'
 import { ChatMessageList } from './ChatMessageList'
-import { ChatFlowCanvas } from './ChatFlowCanvas'
 import { ScrollJumpButton } from '../../components/ScrollJumpButton'
 import { ErrorToast } from '../../components/ErrorToast'
 import { scrollJumpCenteredAnchor, scrollJumpInsetPx } from '@ihui/shared/ui/scroll-jump-spec'
@@ -25,9 +24,8 @@ import {
   rnType,
   rnCssLight,
 } from '@ihui/design-tokens'
-import { AppModal, Button, Tappable } from '@ihui/ui-native'
+import { AppModal, Tappable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
-
 
 /**
  * 浮动箭头的水平居中锚点(左 50% + 负半宽)。数字与结构唯一来自 scroll-jump-spec,
@@ -83,11 +81,6 @@ export function ChatScreen({
   showHeader = true,
   showModelBar = true,
   showInput = true,
-  flowCanvas = false,
-  flowConversationKey,
-  flowQuote,
-  flowCopy,
-  onFlowCanvasToggle,
   renderMessage,
   renderListHeader,
   renderListFooter,
@@ -152,18 +145,17 @@ export function ChatScreen({
       {topSlot ?? null}
 
       {showModelBar ? (
-        <Button
-          variant="ghost"
-          size="regular"
-          accessibilityLabel={`${t('chatSettingsPage.model')}: ${currentModelName}`}
+        <Tappable
+          accessibilityRole="button"
           onPress={() => onPickerOpenChange(true)}
           style={styles.modelBar}
+          hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
         >
           <Text style={styles.modelText}>
-            {t('chatSettingsPage.model')}: {currentModelName}
+            {t('chatSettingsPage.model')}: {currentModelName}{' '}
+            <ChevronDown size={ICON_SIZES.sm} color={tk.text.secondary} />
           </Text>
-          <ChevronDown size={ICON_SIZES.sm} color={tk.text.secondary} />
-        </Button>
+        </Tappable>
       ) : null}
 
       {/* 上下文占用归因(消费共享引擎,tailPreview 语义与 web 端一致) */}
@@ -219,21 +211,7 @@ export function ChatScreen({
         </Tappable>
       </AppModal>
 
-      {flowCanvas ? (
-        <ChatFlowCanvas
-          t={t}
-          messages={messages}
-          isStreaming={isStreaming}
-          colorScheme={colorScheme}
-          conversationKey={flowConversationKey}
-          onQuote={flowQuote}
-          onCopy={flowCopy}
-          onShowClassic={onFlowCanvasToggle}
-          style={flatListStyle}
-        />
-      ) : (
-        <>
-          <ChatMessageList
+      <ChatMessageList
         t={t}
         colorScheme={colorScheme}
         data={messages}
@@ -261,20 +239,6 @@ export function ChatScreen({
         itemSeparator={itemSeparatorComponent}
         style={flatListStyle}
       />
-          {onFlowCanvasToggle ? (
-            <Button
-              variant="secondary"
-              size="sm"
-              accessibilityLabel={t('chat.flowCanvas.canvas')}
-              testID="flow-canvas-switch"
-              onPress={onFlowCanvasToggle}
-              style={styles.flowSwitch}
-            >
-              <Text style={styles.flowSwitchText}>{t('chat.flowCanvas.canvas')}</Text>
-            </Button>
-          ) : null}
-        </>
-      )}
 
       {/*
         跳顶 / 跳到最新浮层(2026-11-26 补齐 D3 的移动端那一格)。
@@ -290,7 +254,7 @@ export function ChatScreen({
           不再贴屏幕右缘(与 web 2026-11-15 的同一档判据同源)。它排在输入区之前渲染,
           故不会浮到输入控件之上挡住交互。
       */}
-      {!flowCanvas && jump.top ? (
+      {jump.top ? (
         <ScrollJumpButton
           direction="top"
           onPress={jumpToTop}
@@ -300,7 +264,7 @@ export function ChatScreen({
           style={{ position: 'absolute', ...JUMP_CENTER, top: scrollJumpInsetPx() }}
         />
       ) : null}
-      {!flowCanvas && jump.bottom ? (
+      {jump.bottom ? (
         <ScrollJumpButton
           direction="latest"
           onPress={jumpToLatest}
@@ -360,17 +324,6 @@ export function ChatScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    flowSwitch: {
-      position: 'absolute',
-      top: rnSpacing.sm,
-      right: rnSpacingFor.pagePadX,
-      zIndex: 4,
-    },
-    flowSwitchText: {
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      fontWeight: FONT_WEIGHTS.medium,
-    },
     title: {
       fontSize: rnType.heading.size,
       lineHeight: rnType.heading.lineHeight,
@@ -378,8 +331,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     modelBar: {
-      alignSelf: 'stretch',
-      justifyContent: 'flex-start',
+      paddingHorizontal: rnSpacingFor.pagePadX,
+      paddingVertical: rnSpacing.sm,
     },
     modelText: {
       fontSize: rnType.body.size,

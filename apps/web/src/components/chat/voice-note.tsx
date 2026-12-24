@@ -761,7 +761,7 @@ export function VoiceNote({
                           </Tooltip>
                         )}
                         <RowDeleteButton
-                          aria-label={tAiChat('actions.delete')}
+                          aria-label="删除"
                           variant="ghost"
                           size="icon-sm"
                           data-testid="voice-note-archive-delete"

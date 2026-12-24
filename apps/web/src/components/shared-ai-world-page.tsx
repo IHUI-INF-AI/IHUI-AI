@@ -14,7 +14,6 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { useAiPanelStore } from '@/stores/ai-panel'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -83,7 +82,7 @@ const TAB_CATEGORY_SLUGS: Partial<Record<AiWorldTab, string[]>> = {
 }
 
 const HOT_APPS = [
-  { id: 'ihui-ai', name: '智汇AI', href: '/', hot: true },
+  { id: 'ihui-ai', name: '智汇AI', href: '/chat', hot: true },
   { id: 'chatgpt', name: 'ChatGPT', href: 'https://chatgpt.com' },
   { id: 'claude', name: 'Claude', href: 'https://claude.ai' },
   { id: 'gemini', name: 'Gemini', href: 'https://gemini.google.com' },
@@ -323,8 +322,6 @@ export function SharedAiWorldPage() {
       window.open(href, '_blank', 'noopener,noreferrer')
       return
     }
-    // 智汇AI 自带对话入口：回到首页并直接展开 AI 面板，不再跳裸 /chat 触发重定向。
-    if (href === '/') useAiPanelStore.getState().openPanel()
     router.push(href)
   }
 

@@ -122,7 +122,6 @@ export function CanvasToolbar({
   compact = false,
 }: CanvasToolbarProps) {
   const t = useTranslations('canvasWorkbench')
-  const tu = useTranslations('canvasUi')
   const chip = syncChip(dirty, hasProject, sync, t)
   return (
     <div
@@ -226,7 +225,7 @@ export function CanvasToolbar({
           type="button"
           size="icon-sm"
           variant="icon-muted"
-          aria-label={tu('toolbarGridAria')}
+          aria-label="自动整理画布为网格"
           onClick={onAutoLayout}
         >
           <Grid2X2 className="h-4 w-4" />

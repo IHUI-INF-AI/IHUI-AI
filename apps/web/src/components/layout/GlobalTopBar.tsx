@@ -865,9 +865,9 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
                   2026-07-30 升级:加入 Ctrl+Shift+P 全局打开提示,让用户知道命令面板入口
                   (VS Code 用户最熟悉的快捷键,接入 useGlobalShortcuts 后被 Ctrl+/ 帮助面板自动收录) */}
               <div className="mt-1 flex items-center gap-3 px-3 py-1.5 text-size-badge text-muted-foreground/70">
-                <span>{t('topBar.shortcutNavigate')}</span>
-                <span>{t('topBar.shortcutConfirm')}</span>
-                <span>{t('topBar.shortcutClose')}</span>
+                <span>↑↓←→ 导航</span>
+                <span>↵ 确认</span>
+                <span>Esc 关闭</span>
               </div>
             </PortalPanel>
           </div>

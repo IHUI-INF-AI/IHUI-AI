@@ -238,18 +238,29 @@ const ROUTE_PATTERNS: Array<{ re: RegExp; ns: readonly string[] }> = Object.entr
     ns,
   }))
 
+/**
+ * 必须下发全量词库的路由（2026-12-16 立）。
+ *
+ * `/agent-canvas` 通过动态 import 内嵌全部 27 个 AI 面板组件（再加 AI 对话节点），
+ * 这些组件的取词命名空间远超静态 import 链能扫到的范围；若仍按 route-ns-map 切片，
+ * 首屏只拿到 3 个命名空间，面板组件一加载就整屏显示「文案暂不可用」。
+ * 只有这一条路由此豁免切片，其余路由仍按精确映射瘦身。
+ */
+const FULL_MESSAGES_ROUTES = new Set(['/agent-canvas'])
+
 function normalizeRoutePath(pathname: string): string {
   const raw = (pathname.split('?')[0] ?? '').split('#')[0] || '/'
   const path = raw.replace(/\/+$/, '') || '/'
   return path === '/en' ? '/' : path.startsWith('/en/') ? path.slice(3) : path
 }
 
-/** 返回当前路由的首屏词库切片。 */
+/** 返回当前路由的首屏词库切片；仅 FULL_MESSAGES_ROUTES 返回 null（需要整本下发）。 */
 export function sliceRouteMessages(
   pathname: string,
   allMessages: AbstractIntlMessages,
 ): { messages: AbstractIntlMessages; complete: boolean } | null {
   const path = normalizeRoutePath(pathname)
+  if (FULL_MESSAGES_ROUTES.has(path)) return null
   if (path === '/login') {
     return { messages: pickMessages(allMessages, LOGIN_KEYS), complete: false }
   }
@@ -281,6 +292,7 @@ export function sliceNavMessages(
   options: { includeCore?: boolean } = {},
 ): { messages: AbstractIntlMessages; complete: boolean; mapped: boolean } | null {
   const path = normalizeRoutePath(pathname)
+  if (FULL_MESSAGES_ROUTES.has(path)) return null
   const isHome = path === '/'
   for (const pattern of ROUTE_PATTERNS) {
     if (!pattern.re.test(path)) continue

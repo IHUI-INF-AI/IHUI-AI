@@ -20,7 +20,6 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight, Hash } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import {
   ICON_SIZES,
   getRnTokens,
@@ -126,10 +125,7 @@ export function TopicListScreen() {
   }
 
   const topicTitle = (item: TopicItem) => item.title ?? item.name ?? ''
-  const topicCover = (item: TopicItem) => {
-    const raw = item.coverImage ?? item.coverUrl
-    return resolveContentCoverUrl(raw) ?? ''
-  }
+  const topicCover = (item: TopicItem) => item.coverImage ?? item.coverUrl
 
   const tabs: Array<{ key: TabKey; label: string }> = [
     { key: 'recommend', label: t('topic.list.recommend') },

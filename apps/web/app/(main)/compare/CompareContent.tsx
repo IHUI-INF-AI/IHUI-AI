@@ -13,12 +13,29 @@ import type { CompetitorConfig } from '@ihui/shared/data/compare-content'
 import { Cell } from './compare-content/CompareCell'
 
 export function CompareContent({
+  competitor,
   config,
   yesCount,
 }: {
-  config: CompetitorConfig
+  competitor: CompetitorConfig['id']
+  config: CompetitorConfig | null
   yesCount: number
 }): React.JSX.Element {
+  if (!config) {
+    return (
+      <main className="mx-auto w-full max-w-6xl px-4 py-4">
+        <section className="space-y-5 text-center">
+          <h1 className="text-display min-[768px]:text-4xl min-[1024px]:text-5xl font-bold tracking-tight">
+            对比页面开发中
+          </h1>
+          <p className="mx-auto max-w-3xl text-base text-muted-foreground min-[768px]:text-lg">
+            {competitor} 的详细对比内容即将上线，敬请期待。
+          </p>
+        </section>
+      </main>
+    )
+  }
+
   const competitorYesCount = config.rows.filter((r) => r.competitor === true).length
   const competitorLimitedCount = config.rows.filter(
     (r) =>

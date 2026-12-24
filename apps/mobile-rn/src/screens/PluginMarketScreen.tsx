@@ -13,8 +13,6 @@ import { Button, cardSurface, openExternal } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
-import { WEB_BASE_URL } from '../lib/webview-portal-config'
-import { toAbsoluteUrl } from '../lib/external-url'
 import Loading from '../components/common/Loading'
 
 interface PluginRow {
@@ -170,8 +168,7 @@ export function PluginMarketScreen() {
                   variant="ghost"
                   size="mini"
                   onPress={() => {
-                    const externalUrl = toAbsoluteUrl(p.url, WEB_BASE_URL)
-                  if (externalUrl) void openExternal(externalUrl)
+                    if (p.url) void openExternal(p.url)
                   }}
                 >
                   <Text style={[styles.link, { color: tk.brand.cta }]}>

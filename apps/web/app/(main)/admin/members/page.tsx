@@ -10,16 +10,8 @@ import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Crown, Plus, UploadCloud } from 'lucide-react'
-import {
-  Button,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
-import { selectClass } from '@/lib/form-styles'
 import { fetchMembers, type Member, type MemberLevel, api, PAGE_SIZE } from './types'
 import { MemberStats } from './MemberStats'
 import { MembersTable } from './MembersTable'
@@ -31,12 +23,9 @@ import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 
 export default function AdminMembersPage() {
   const t = useTranslations('admin.members')
-  const tm = useTranslations('members')
 
   const [search, setSearch] = React.useState('')
   const [page, setPage] = React.useState(1)
-  const [statusFilter, setStatusFilter] = React.useState('all')
-  const [levelFilter, setLevelFilter] = React.useState('all')
   const [open, setOpen] = React.useState(false)
   const [importOpen, setImportOpen] = React.useState(false)
   const [resetTarget, setResetTarget] = React.useState<Member | null>(null)
@@ -55,14 +44,8 @@ export default function AdminMembersPage() {
   }, [levelsData])
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ['admin', 'members', 'list', debounced, page, statusFilter, levelFilter],
-    queryFn: () =>
-      fetchMembers({
-        page,
-        search: debounced,
-        status: statusFilter,
-        levelId: levelFilter,
-      }),
+    queryKey: ['admin', 'members', 'list', debounced, page],
+    queryFn: () => fetchMembers({ page, search: debounced }),
   })
 
   const total = data?.total ?? 0
@@ -101,42 +84,6 @@ export default function AdminMembersPage() {
           size="lg"
           wrapperClassName="w-full max-w-xs"
         />
-        <Select
-          value={statusFilter}
-          onValueChange={(v) => {
-            setStatusFilter(v)
-            setPage(1)
-          }}
-        >
-          <SelectTrigger className={selectClass} aria-label={tm('status')}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{tm('allStatus')}</SelectItem>
-            <SelectItem value="1">{t('statusActive')}</SelectItem>
-            <SelectItem value="0">{t('statusPending')}</SelectItem>
-            <SelectItem value="2">{t('statusSealed')}</SelectItem>
-          </SelectContent>
-        </Select>
-        <Select
-          value={levelFilter}
-          onValueChange={(v) => {
-            setLevelFilter(v)
-            setPage(1)
-          }}
-        >
-          <SelectTrigger className={selectClass} aria-label={tm('level')}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{tm('allLevels')}</SelectItem>
-            {(levelsData ?? []).map((l) => (
-              <SelectItem key={l.id} value={l.id}>
-                {l.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
       </div>
 
       <MembersTable

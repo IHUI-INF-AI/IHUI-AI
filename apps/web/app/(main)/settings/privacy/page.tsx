@@ -287,7 +287,7 @@ export default function PrivacyPage() {
           <ErrorState
             message={error}
             onRetry={() => setReloadKey((k) => k + 1)}
-            retryLabel={tc('retry')}
+            retryLabel="重试"
           />
         ) : (
           items.map((item) => {

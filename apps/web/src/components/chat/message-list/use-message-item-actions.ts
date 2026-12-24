@@ -170,7 +170,7 @@ export function useMessageItemActions({
         const r = await fetchApi<{ token: string }>(`/api/chat/conversations/${convId}/share`, {
           method: 'POST',
         })
-        if (!r.success || !r.data?.token) throw new Error(r.error || t('exportMenu.shareFailed'))
+        if (!r.success || !r.data?.token) throw new Error(r.error || '获取分享链接失败')
         shareToken = r.data.token
       } catch (err: unknown) {
         if (err instanceof Error) toast.error(toUserFriendlyMessage(err))
@@ -337,7 +337,7 @@ export function useMessageItemActions({
             ...(payload.comment ? { comment: payload.comment } : {}),
           }),
         })
-        if (!res.success) throw new Error(res.error || t('toast.feedbackFailed'))
+        if (!res.success) throw new Error(res.error || '反馈提交失败')
         window.dispatchEvent(
           new CustomEvent('ihui:feedback-rating-sync', {
             detail: { messageId: payload.messageId, rating },
@@ -345,7 +345,7 @@ export function useMessageItemActions({
         )
       } catch (err) {
         toast.error(t('toast.feedbackFailed'), {
-          description: toFriendlyOr(err, t('toast.actionFailedRetry')),
+          description: toFriendlyOr(err, String(err)),
         })
       }
     },

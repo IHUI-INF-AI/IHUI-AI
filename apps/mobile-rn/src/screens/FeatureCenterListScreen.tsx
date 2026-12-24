@@ -13,6 +13,7 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import {
+  ICON_SIZES,
   FONT_WEIGHTS,
   rnType,
   rnRadiusFor,
@@ -20,16 +21,13 @@ import {
   rnSpacingFor,
 } from '@ihui/design-tokens'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
-import { openExternal, Button, cardSurface } from '@ihui/ui-native'
-import BlockLoading from '../components/common/Loading'
+import { openExternal, Loading, Button, cardSurface } from '@ihui/ui-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { ErrorState, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
-import { WEB_BASE_URL } from '../lib/webview-portal-config'
-import { toAbsoluteUrl } from '../lib/external-url'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -98,7 +96,10 @@ export function FeatureCenterListScreen() {
       title={heading}
     >
       {loading ? (
-        <BlockLoading fill text="正在加载列表…" />
+        <View style={styles.center}>
+          <Loading size={ICON_SIZES.xl} color={tk.text.primary} />
+          <Text style={[styles.hint, { color: tk.text.secondary }]}>正在加载列表…</Text>
+        </View>
       ) : error ? (
         <ErrorState message={error} onRetry={() => void load()} colorScheme={resolvedTheme} />
       ) : (
@@ -147,7 +148,7 @@ export function FeatureCenterListScreen() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        onPress={() => void openExternal(toAbsoluteUrl(item.docsUrl, WEB_BASE_URL))}
+                        onPress={() => void openExternal(item.docsUrl!)}
                       >
                         <Text style={[styles.link, { color: tk.text.primary }]}>
                           {t('featureCenter.sdks.viewDocs')}
@@ -158,7 +159,7 @@ export function FeatureCenterListScreen() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        onPress={() => void openExternal(toAbsoluteUrl(item.downloadUrl, WEB_BASE_URL))}
+                        onPress={() => void openExternal(item.downloadUrl!)}
                       >
                         <Text style={[styles.link, { color: tk.text.primary }]}>
                           {t('featureCenter.sdks.download')}
@@ -221,5 +222,6 @@ const styles = StyleSheet.create({
     lineHeight: rnType.body.lineHeight,
     paddingHorizontal: rnSpacing['2xl'],
   },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing['sm-loose'] },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

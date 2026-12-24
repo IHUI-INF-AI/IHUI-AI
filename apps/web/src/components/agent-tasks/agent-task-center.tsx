@@ -574,8 +574,7 @@ export function AgentTaskCenter({
             <p className="flex items-center justify-center gap-1 pt-1 text-caption text-muted-foreground">
               {t('footerHint')}
               <Link
-                href="/"
-                onClick={() => useAiPanelStore.getState().openPanel()}
+                href="/chat"
                 className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline"
               >
                 {t('openChat')}

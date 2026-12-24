@@ -86,7 +86,7 @@ export default function ComputerUsePage() {
         ...body({ url: url.trim() }),
       })
       if (!res.success) {
-        setError(toFriendlyOr(res, t('openFailed')))
+        setError((res as { message?: string }).message || t('openFailed'))
         return
       }
       setOpenInfo(res.data)
@@ -112,7 +112,7 @@ export default function ComputerUsePage() {
         `/api/computer-use/screenshot${fullPage ? '?full_page=true' : ''}`,
       )
       if (!res.success || !res.data?.screenshot) {
-        setError(toFriendlyOr(res, t('screenshotFailed')))
+        setError((res as { message?: string }).message || t('screenshotFailed'))
         return
       }
       setScreenshot(`data:image/png;base64,${res.data.screenshot}`)
@@ -129,7 +129,7 @@ export default function ComputerUsePage() {
         },
       )
       if (!res.success || !res.data) {
-        setError(toFriendlyOr(res, t('extractFailed')))
+        setError((res as { message?: string }).message || t('extractFailed'))
         return
       }
       setTextResult(res.data.text || t('noText'))
@@ -157,7 +157,7 @@ export default function ComputerUsePage() {
         ...body({ ref: el.ref }),
       })
       if (!res.success) {
-        setError(toFriendlyOr(res, t('clickFailed')))
+        setError((res as { message?: string }).message || t('clickFailed'))
         return
       }
       setStatus(t('clicked', { ref: el.ref }))
@@ -176,7 +176,7 @@ export default function ComputerUsePage() {
         ...body({ ref: selectedRef, text: typeText, clear: typeClear }),
       })
       if (!res.success) {
-        setError(toFriendlyOr(res, t('typeFailed')))
+        setError((res as { message?: string }).message || t('typeFailed'))
         return
       }
       setStatus(t('typed', { ref: selectedRef }))

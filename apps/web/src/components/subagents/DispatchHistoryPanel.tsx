@@ -133,7 +133,7 @@ export default function DispatchHistoryPanel() {
       {statsError && (
         <ErrorState
           dense
-          message={t('dispatchStatsLoadFailed')}
+          message="统计数据加载失败"
           onRetry={() => void refresh()}
           className="mb-4"
         />

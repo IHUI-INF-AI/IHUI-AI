@@ -88,6 +88,9 @@ export {
   ALLOWED_DIFFS_REL,
   stripComments,
   cssVarTiers,
+  isUnitScaleProduct,
+  enclosingObjectKeyOf,
+  dimOfKey,
 } from './lib/cross-end-ui-parity-geometry.mjs'
 
 export function readGeometry(src, side, tiers = {}, cssVars = null) {

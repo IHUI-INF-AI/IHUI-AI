@@ -1,7 +1,7 @@
 {
   "$comment": "本机 Windows 服务运行配置的入库真相源(票 G-584 归口)。射程 = 注册表 HKLM:\\SYSTEM\\CurrentControlSet\\Services 下名字匹配 ^(IHUI|Keycloak)$ 的服务;四键 application/appParameters/appDirectory/appStdout 仅 nssmManaged=true 时有值。秘密只存脱敏形态(前6***后2 (len=N)),原始凭据永不入仓。services[].provisioning 是**仓内侧**读数(建服源/使用源/通道/盘符无关模板),回答\"这服务是谁建的\";repoNameRoster + reverseGaps 是**反向面**(仓里点名而本机未装)。重建方式:node scripts/check-service-inventory.mjs --snapshot 重定向覆写本文件;不得手改单条。声明性的\"缺建法\"债住 scripts/data/service-provisioning-gaps.json(带 reviewBy,会到期),不在本文件里手抄。",
-  "generatedAt": "2026-12-24T02:22:16.764Z",
-  "refreshedAt": "2026-12-24T02:22:16.764Z",
+  "generatedAt": "2026-12-18T23:04:09.494Z",
+  "refreshedAt": "2026-12-18T23:04:09.494Z",
   "host": "ADMIN-PC",
   "nssmBinaryPresent": true,
   "comparisonBasis": "脱敏后逐字节等值;两侧同基准归一化",
@@ -30,8 +30,7 @@
         "repoCreateSources": [],
         "repoRewriteOnlySources": [],
         "repoUseSources": [
-          "deploy/win/ihui-monitor.ps1",
-          "deploy/win/tunnel-fast-guard.ps1"
+          "deploy/win/ihui-monitor.ps1"
         ],
         "truthStatus": "no-repo-provisioning-source"
       }
@@ -45,7 +44,7 @@
       "application": "C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
       "appParameters": "-NoProfile -ExecutionPolicy Bypass -File C:\\DevEnv\\ihui-prod\\deploy\\prod-bundle\\svc\\run-api-blue.ps1",
       "appDirectory": "C:\\DevEnv\\ihui-prod\\apps\\api",
-      "appStdout": "C:\\DevEnv\\logs\\api-blue-nssm.log",
+      "appStdout": "",
       "referencedByRepoNssmScripts": false,
       "repoNssmRefFiles": [],
       "provisioning": {
@@ -72,7 +71,7 @@
       "application": "C:\\windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
       "appParameters": "-NoProfile -ExecutionPolicy Bypass -File \"C:\\DevEnv\\ihui-prod\\deploy\\prod-bundle\\svc\\run-api-green.ps1\"",
       "appDirectory": "C:\\DevEnv\\ihui-prod\\apps\\api",
-      "appStdout": "C:\\DevEnv\\logs\\api-green-nssm.log",
+      "appStdout": "",
       "referencedByRepoNssmScripts": false,
       "repoNssmRefFiles": [],
       "provisioning": {
@@ -97,7 +96,7 @@
       "imagePath": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
       "nssmManaged": true,
       "application": "C:\\DevEnv\\runtimes\\node\\node.exe",
-      "appParameters": "C:\\DevEnv\\ihui-prod\\deploy\\win\\ihui-router-supervisor.mjs",
+      "appParameters": "C:\\DevEnv\\ihui-prod\\deploy\\win\\ihui-api-router.mjs",
       "appDirectory": "C:\\DevEnv\\ihui-prod\\deploy\\win",
       "appStdout": "",
       "referencedByRepoNssmScripts": false,
@@ -110,8 +109,7 @@
         "repoRewriteOnlySources": [],
         "repoUseSources": [
           "deploy/win/ihui-deploy.ps1",
-          "deploy/win/ihui-monitor.ps1",
-          "deploy/win/tunnel-fast-guard.ps1"
+          "deploy/win/ihui-monitor.ps1"
         ],
         "truthStatus": "no-repo-provisioning-source"
       }
@@ -233,37 +231,6 @@
         "repoRewriteOnlySources": [],
         "repoUseSources": [],
         "truthStatus": "no-repo-provisioning-source"
-      }
-    },
-    {
-      "name": "IHUI-EDGE-FRONT",
-      "displayName": "IHUI-EDGE-FRONT",
-      "start": 2,
-      "imagePath": "C:\\WINDOWS\\System32\\nssm.exe",
-      "nssmManaged": true,
-      "application": "C:\\DevEnv\\runtimes\\node\\node.exe",
-      "appParameters": "C:\\DevEnv\\ihui-prod\\deploy\\win\\ihui-edge-front.mjs",
-      "appDirectory": "C:\\DevEnv\\ihui-prod\\deploy\\win",
-      "appStdout": "C:\\DevEnv\\ihui-prod\\logs\\edge-front.log",
-      "referencedByRepoNssmScripts": true,
-      "repoNssmRefFiles": [
-        "deploy/win/install-edge-front.ps1",
-        "deploy/win/install-local-edge.ps1"
-      ],
-      "provisioning": {
-        "channel": "nssm",
-        "imageTemplate": "C:\\WINDOWS\\System32\\nssm.exe",
-        "bakedRepoPathHits": 0,
-        "repoCreateSources": [
-          "deploy/win/install-edge-front.ps1",
-          "deploy/win/install-local-edge.ps1"
-        ],
-        "repoRewriteOnlySources": [],
-        "repoUseSources": [
-          "deploy/win/ihui-deploy.ps1",
-          "deploy/win/tunnel-fast-guard.ps1"
-        ],
-        "truthStatus": "provisioned-in-repo"
       }
     },
     {
@@ -389,32 +356,27 @@
     {
       "name": "IHUI-LOCAL-EDGE",
       "displayName": "IHUI-LOCAL-EDGE",
-      "start": 2,
-      "imagePath": "C:\\WINDOWS\\System32\\nssm.exe",
+      "start": 3,
+      "imagePath": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
       "nssmManaged": true,
       "application": "C:\\DevEnv\\runtimes\\node\\node.exe",
       "appParameters": "C:\\DevEnv\\ihui-prod\\deploy\\win\\ihui-local-edge.mjs",
       "appDirectory": "C:\\DevEnv\\ihui-prod\\deploy\\win",
-      "appStdout": "C:\\DevEnv\\ihui-prod\\deploy\\win\\local-edge\\local-edge.log",
+      "appStdout": "",
       "referencedByRepoNssmScripts": true,
       "repoNssmRefFiles": [
-        "deploy/win/install-edge-front.ps1",
         "deploy/win/install-local-edge.ps1",
         "deploy/win/install-public-edge.ps1"
       ],
       "provisioning": {
         "channel": "nssm",
-        "imageTemplate": "C:\\WINDOWS\\System32\\nssm.exe",
+        "imageTemplate": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
         "bakedRepoPathHits": 0,
         "repoCreateSources": [
-          "deploy/win/install-edge-front.ps1",
           "deploy/win/install-local-edge.ps1"
         ],
         "repoRewriteOnlySources": [],
-        "repoUseSources": [
-          "deploy/win/ihui-deploy.ps1",
-          "deploy/win/tunnel-fast-guard.ps1"
-        ],
+        "repoUseSources": [],
         "truthStatus": "provisioned-in-repo"
       }
     },
@@ -501,7 +463,7 @@
     {
       "name": "IHUI-PUBLIC-EDGE",
       "displayName": "IHUI-PUBLIC-EDGE",
-      "start": 2,
+      "start": 3,
       "imagePath": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
       "nssmManaged": true,
       "application": "C:\\DevEnv\\runtimes\\node\\node.exe",
@@ -510,7 +472,6 @@
       "appStdout": "C:\\DevEnv\\ihui-prod\\deploy\\win\\public-edge\\public-edge.log",
       "referencedByRepoNssmScripts": true,
       "repoNssmRefFiles": [
-        "deploy/win/install-edge-front.ps1",
         "deploy/win/install-public-edge.ps1"
       ],
       "provisioning": {
@@ -522,8 +483,8 @@
         ],
         "repoRewriteOnlySources": [],
         "repoUseSources": [
-          "deploy/win/renew-public-edge.ps1",
-          "deploy/win/sync-public-edge-ipv6.ps1"
+          "deploy/win/edge-bundle-watch.mjs",
+          "deploy/win/renew-public-edge.ps1"
         ],
         "truthStatus": "provisioned-in-repo"
       }
@@ -546,9 +507,7 @@
         "bakedRepoPathHits": 0,
         "repoCreateSources": [],
         "repoRewriteOnlySources": [],
-        "repoUseSources": [
-          "deploy/win/renew-public-edge.ps1"
-        ],
+        "repoUseSources": [],
         "truthStatus": "no-repo-provisioning-source"
       }
     },
@@ -673,7 +632,7 @@
       "imagePath": "C:\\DevEnv\\tools\\nssm\\nssm-2.24\\win64\\nssm.exe",
       "nssmManaged": true,
       "application": "C:\\DevEnv\\runtimes\\node\\node.exe",
-      "appParameters": "C:\\DevEnv\\ihui-prod\\deploy\\win\\ihui-router-supervisor.mjs",
+      "appParameters": "C:\\DevEnv\\ihui-prod\\deploy\\win\\ihui-api-router.mjs",
       "appDirectory": "C:\\DevEnv\\ihui-prod\\deploy\\win",
       "appStdout": "",
       "referencedByRepoNssmScripts": true,
@@ -692,8 +651,7 @@
         "repoRewriteOnlySources": [],
         "repoUseSources": [
           "deploy/win/ihui-deploy.ps1",
-          "deploy/win/ihui-monitor.ps1",
-          "deploy/win/tunnel-fast-guard.ps1"
+          "deploy/win/ihui-monitor.ps1"
         ],
         "truthStatus": "provisioned-in-repo"
       }

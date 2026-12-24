@@ -9,14 +9,12 @@
  * - MCP artifact_endpoints 工具提供 get_endpoints / call_endpoint / run_script。
  */
 import { runInContext, createContext } from 'node:vm'
-import { getEndpointEnv } from './relay-magpie-artifacts-endpoints-env.js'
 import type { Readable } from 'node:stream'
 import {
   ArtifactError,
   artifactData,
   openArtifactFile,
   readArtifactMeta,
-  type ArtifactDataStoreScope,
   type ArtifactVersion,
 } from './relay-magpie-artifacts.js'
 import { ArtifactRuntimeError } from './relay-magpie-artifacts-runtime.js'
@@ -138,7 +136,7 @@ export function normalizeHandlerModule(code: string): string {
   return code.replace(ENDPOINT_EXPORT_DEFAULT_RE, 'globalThis.__epExport = ')
 }
 
-function dbHelpers(id: string, scope?: ArtifactDataStoreScope) {
+function dbHelpers(id: string) {
   const wrap = (e: unknown): Error => {
     if (e instanceof ArtifactError) return new Error(e.message)
     return e instanceof Error ? e : new Error(String(e))
@@ -152,13 +150,10 @@ function dbHelpers(id: string, scope?: ArtifactDataStoreScope) {
   return {
     async get(path: unknown): Promise<unknown> {
       try {
-        const row = (await artifactData(
-          id,
-          'get',
-          { path: String(path ?? '') },
-          process.env,
-          scope,
-        )) as Record<string, unknown>
+        const row = (await artifactData(id, 'get', { path: String(path ?? '') })) as Record<
+          string,
+          unknown
+        >
         return row
       } catch (e) {
         if (e instanceof ArtifactError && e.code === 'not_found') return null
@@ -166,41 +161,27 @@ function dbHelpers(id: string, scope?: ArtifactDataStoreScope) {
       }
     },
     async set(path: unknown, data: unknown): Promise<boolean> {
-      await artifactData(
-        id,
-        'set',
-        {
-          path: String(path ?? ''),
-          data: plain(data, 'db.set'),
-        },
-        process.env,
-        scope,
-      ).catch((e) => {
+      await artifactData(id, 'set', {
+        path: String(path ?? ''),
+        data: plain(data, 'db.set'),
+      }).catch((e) => {
         throw wrap(e)
       })
       return true
     },
     async update(path: unknown, data: unknown): Promise<boolean> {
-      await artifactData(
-        id,
-        'update',
-        {
-          path: String(path ?? ''),
-          data: plain(data, 'db.update'),
-        },
-        process.env,
-        scope,
-      ).catch((e) => {
+      await artifactData(id, 'update', {
+        path: String(path ?? ''),
+        data: plain(data, 'db.update'),
+      }).catch((e) => {
         throw wrap(e)
       })
       return true
     },
     async delete(path: unknown): Promise<boolean> {
-      await artifactData(id, 'delete', { path: String(path ?? '') }, process.env, scope).catch(
-        (e) => {
-          throw wrap(e)
-        },
-      )
+      await artifactData(id, 'delete', { path: String(path ?? '') }).catch((e) => {
+        throw wrap(e)
+      })
       return true
     },
     async query(collection: unknown, opts?: unknown): Promise<unknown> {
@@ -209,24 +190,18 @@ function dbHelpers(id: string, scope?: ArtifactDataStoreScope) {
           ? (opts as Record<string, unknown>)
           : {}
       try {
-        const rows = (await artifactData(
-          id,
-          'query',
-          {
-            path: String(collection ?? ''),
-            where: Array.isArray(o.where) ? o.where : [],
-            order_by:
-              typeof o.orderBy === 'string'
-                ? o.orderBy
-                : typeof o.order_by === 'string'
-                  ? o.order_by
-                  : '',
-            desc: o.desc === true || o.desc === 'desc',
-            limit: typeof o.limit === 'number' && Number.isFinite(o.limit) ? o.limit : 100,
-          },
-          process.env,
-          scope,
-        )) as unknown[]
+        const rows = (await artifactData(id, 'query', {
+          path: String(collection ?? ''),
+          where: Array.isArray(o.where) ? o.where : [],
+          order_by:
+            typeof o.orderBy === 'string'
+              ? o.orderBy
+              : typeof o.order_by === 'string'
+                ? o.order_by
+                : '',
+          desc: o.desc === true || o.desc === 'desc',
+          limit: typeof o.limit === 'number' && Number.isFinite(o.limit) ? o.limit : 100,
+        })) as unknown[]
         return rows ?? []
       } catch (e) {
         throw wrap(e)
@@ -423,12 +398,6 @@ export async function invokeArtifactEndpoint(
   id: string,
   version: number,
   rawReq: EndpointRequest,
-  viewer: { id: string; level: string; isOwner: boolean } = {
-    id: 'owner',
-    level: 'owner',
-    isOwner: true,
-  },
-  dataScope?: ArtifactDataStoreScope,
 ): Promise<EndpointResponse> {
   let meta
   try {
@@ -449,14 +418,13 @@ export async function invokeArtifactEndpoint(
     )
   }
   const handler = await endpointHandlerSource(id, ver.n, cfg)
-  const envSecrets = await getEndpointEnv(id)
   const payload = {
     method: req.method,
     path: req.path,
     params: match.params,
     ...(req.query ? { query: req.query } : {}),
     ...(req.body !== undefined ? { body: req.body } : {}),
-    viewer,
+    viewer: { id: 'owner', level: 'owner', isOwner: true },
   }
   const driver = `
 const module = { exports: {} };
@@ -471,7 +439,7 @@ const db = {
 ${normalizeHandlerModule(handler.src)};
 (async () => {
   const req = ${JSON.stringify(payload)};
-  const ctx = { db, artifact: ${JSON.stringify({ id, version: ver.n })}, env: ${JSON.stringify(envSecrets)} };
+  const ctx = { db, artifact: ${JSON.stringify({ id, version: ver.n })}, env: {} };
   const target = globalThis.__epExport || module.exports.default || module.exports;
   let res;
   if (typeof target === "function") {
@@ -495,7 +463,7 @@ ${normalizeHandlerModule(handler.src)};
   return { status: 200, body: res === undefined ? null : res };
 })()
 `
-  const { value } = await runInSandbox(driver, dbHelpers(id, dataScope))
+  const { value } = await runInSandbox(driver, dbHelpers(id))
   let raw: unknown
   try {
     raw = value === undefined ? null : JSON.parse(JSON.stringify(value))
@@ -511,7 +479,6 @@ export async function runEndpointScript(
   code: string,
   args: unknown,
   maxCodeBytes = ENDPOINT_MAX_HANDLER,
-  dataScope?: ArtifactDataStoreScope,
 ): Promise<EndpointScriptResult> {
   if (typeof code !== 'string' || !code.trim()) {
     throw new ArtifactRuntimeError('invalid_request', 'code must be a non-empty script', 400)
@@ -536,7 +503,6 @@ export async function runEndpointScript(
   } catch {
     argsLiteral = '{}'
   }
-  const envSecrets = await getEndpointEnv(id)
   const driver = `
 const db = {
   get: async (p) => __magpieDB.get(p),
@@ -546,13 +512,12 @@ const db = {
   query: async (c, o) => __magpieDB.query(c, o),
 };
 const args = ${argsLiteral};
-const env = ${JSON.stringify(envSecrets)};
 (async () => {
 ${code}
 })()
 `
   const logs: string[] = []
-  const ctx = makeSandbox(dbHelpers(id, dataScope), logs)
+  const ctx = makeSandbox(dbHelpers(id), logs)
   let value: unknown
   let error = ''
   let timer: ReturnType<typeof setTimeout> | undefined

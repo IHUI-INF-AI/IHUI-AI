@@ -192,17 +192,17 @@ export function HealthViewer({
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="font-[weight:inherit] text-label text-muted-foreground">
-                {t('pickFascia')} · {t('fasciaCount', { lines: FASCIA_LINES.length, structures: FASCIA_STRUCTURES.length })}
+                {t('pickFascia')} · {FASCIA_LINES.length} 条链 + {FASCIA_STRUCTURES.length} 个结构
               </div>
               <Input
                 value={fasciaQuery}
                 onChange={(e) => setFasciaQuery(e.target.value)}
-                placeholder={t('fasciaSearchPlaceholder')}
-                aria-label={t('fasciaSearchAria')}
+                placeholder="搜索筋膜、肌腱、韧带、腱膜、支持带…"
+                aria-label="搜索筋膜与筋骨结构"
                 className="h-7 w-56 text-label"
               />
             </div>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('fasciaCategoryAria')}>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="筋膜与筋骨分类">
               {fasciaCategories.map((cat) => {
                 const active = fasciaCategory === cat
                 return (
@@ -218,7 +218,7 @@ export function HealthViewer({
                         : 'border-line-container bg-background text-muted-foreground hover:bg-muted/60',
                     )}
                   >
-                    {cat === 'all' ? t('fasciaAll') : cat === 'chain' ? t('fasciaChain') : FASCIA_CATEGORY_ZH[cat]}
+                    {cat === 'all' ? '全部' : cat === 'chain' ? '筋膜链' : FASCIA_CATEGORY_ZH[cat]}
                   </button>
                 )
               })}
@@ -259,7 +259,7 @@ export function HealthViewer({
                 </button>
               ))}
               {shownLines.length === 0 && shownStructures.length === 0 ? (
-                <span className="text-label text-muted-foreground">{t('fasciaNoMatch')}</span>
+                <span className="text-label text-muted-foreground">没有匹配的筋膜或筋骨结构</span>
               ) : null}
             </div>
           </div>

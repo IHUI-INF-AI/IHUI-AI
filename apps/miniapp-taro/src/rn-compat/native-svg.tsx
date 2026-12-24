@@ -5,182 +5,26 @@
 /**
  * rn-compat/native-svg.tsx —— `react-native-svg` 的小程序端承载。
  *
- * 小程序没有 react-native-svg 的原生画布；这里把声明式 SVG 元素树
- * (`Svg`/`Path`/`Rect`/`Circle`/`Defs`/渐变等) 序列化成 SVG XML 字符串，
- * 再交给端内 `Image` 以 data URI 绘制，和 `SvgXml` 走同一条已验证链路。
- * `SvgUri` 直接交给 `Image` 加载远程/本地 SVG 地址。
+ * 为什么必须补(2026-10-26 闭包尺现读):该包入口就是**未编译的 TS**(package.json 的 main/react-native
+ * 指向 `src/index.ts`),而壳承载闭包里有 `LoginScreen` 取用 `SvgXml`。weapp 侧 webpack 不转译
+ * node_modules 的 .ts ⇒ `ModuleParseError`,整轮构建停摆(其余门全绿也照样出不了产物)。
  *
- * 边界：只序列化本文件导出的 SVG 元素；不处理事件、动画和外链滤镜。
+ * 降级口径(逐处点名,不静默):
+ *   · `SvgXml` —— 有真等价物:XML 串编成 `data:image/svg+xml,…` 交给端内 Image 绘制。
+ *     像素是否逐条同物由运行期验收那一票判,这里不自称已一致。
+ *   · `Svg` 与子元素(Path/Rect/Circle/…)—— 小程序没有"把 RN 声明式矢量树序列化成图"的等价层,
+ *     ⇒ 不绘制,渲染空容器并告警一次。要真对齐,出路是把源头的插画改成端内 lucide SVG 素材通道,
+ *     不是在这里假装有。
  */
-import { Children, Fragment, isValidElement } from 'react'
-import type { JSX, ReactNode } from 'react'
+import { createWarnOnce } from './warn-once.js'
 import { Image, View } from '@tarojs/components'
+import type { JSX, ReactNode } from 'react'
+
+const warnOnce = createWarnOnce()
 
 type BoxProps = { style?: unknown; children?: ReactNode; [k: string]: unknown }
-type SvgComponent = ((props: BoxProps) => JSX.Element) & { __svgTag?: string; displayName?: string }
 
-const KEEP_CAMEL_ATTRS = new Set([
-  'viewBox',
-  'preserveAspectRatio',
-  'gradientUnits',
-  'gradientTransform',
-  'patternUnits',
-  'patternContentUnits',
-  'clipPathUnits',
-  'maskUnits',
-  'maskContentUnits',
-  'markerWidth',
-  'markerHeight',
-  'markerUnits',
-  'refX',
-  'refY',
-  'spreadMethod',
-  'textAnchor',
-  'fontFamily',
-  'fontSize',
-  'fontWeight',
-  'fontStyle',
-  'letterSpacing',
-  'wordSpacing',
-  'textDecoration',
-  'dominantBaseline',
-  'alignmentBaseline',
-  'baselineShift',
-  'lengthAdjust',
-  'startOffset',
-  'pathLength',
-  'colorInterpolation',
-  'colorRendering',
-  'shapeRendering',
-])
-
-const SVG_STYLE_KEYS = new Set([
-  'fill',
-  'fillOpacity',
-  'fillRule',
-  'stroke',
-  'strokeWidth',
-  'strokeOpacity',
-  'strokeLinecap',
-  'strokeLinejoin',
-  'strokeDasharray',
-  'strokeDashoffset',
-  'strokeMiterlimit',
-  'opacity',
-  'clipPath',
-  'clipRule',
-  'display',
-  'color',
-  'stopColor',
-  'stopOpacity',
-])
-
-function toCssSize(value: unknown): string | number | undefined {
-  if (typeof value === 'number' && Number.isFinite(value)) return `${value}px`
-  if (typeof value === 'string' && value.trim()) {
-    return /^\d+(\.\d+)?$/.test(value.trim()) ? `${value.trim()}px` : value.trim()
-  }
-  return undefined
-}
-
-function flattenStyle(style: unknown): Record<string, unknown> {
-  if (!style) return {}
-  if (Array.isArray(style)) {
-    return style.reduce<Record<string, unknown>>((acc, item) => ({ ...acc, ...flattenStyle(item) }), {})
-  }
-  if (typeof style === 'object') return style as Record<string, unknown>
-  return {}
-}
-
-function attrName(key: string): string {
-  if (KEEP_CAMEL_ATTRS.has(key)) return key
-  if (key.startsWith('data-') || key.startsWith('aria-')) return key
-  return key.replace(/([A-Z])/g, '-$1').toLowerCase()
-}
-
-function escapeAttr(value: string): string {
-  return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-}
-
-function serializeValue(value: unknown): string | null {
-  if (typeof value === 'string') return value
-  if (typeof value === 'number' && Number.isFinite(value)) return String(value)
-  if (Array.isArray(value)) {
-    const joined = value
-      .map((item) => (typeof item === 'number' || typeof item === 'string' ? String(item) : ''))
-      .filter(Boolean)
-      .join(' ')
-    return joined || null
-  }
-  return null
-}
-
-function serializeAttrs(props: BoxProps, skip: Set<string> = new Set()): string {
-  const style = flattenStyle(props.style)
-  let out = ''
-  for (const [key, raw] of Object.entries(props)) {
-    if (key === 'children' || key === 'style' || key === 'key' || key === 'ref' || skip.has(key)) continue
-    if (key.startsWith('on') || key === 'testID' || key === 'nativeID' || key === 'accessibilityLabel') continue
-    const value = raw === undefined && key in style ? style[key] : raw
-    const serialized = serializeValue(value)
-    if (serialized === null) continue
-    out += ` ${attrName(key)}="${escapeAttr(serialized)}"`
-  }
-  // 兼容通过 style 传 fill/stroke 等 SVG 样式键的调用方。
-  for (const [key, raw] of Object.entries(style)) {
-    if (!SVG_STYLE_KEYS.has(key) || key in props) continue
-    const serialized = serializeValue(raw)
-    if (serialized === null) continue
-    out += ` ${attrName(key)}="${escapeAttr(serialized)}"`
-  }
-  return out
-}
-
-function appendChildren(children: ReactNode, parts: string[]): void {
-  Children.forEach(children, (child) => {
-    if (child === null || child === undefined || typeof child === 'boolean') return
-    if (typeof child === 'string' || typeof child === 'number') return
-    if (Array.isArray(child)) {
-      appendChildren(child, parts)
-      return
-    }
-    if (!isValidElement(child)) return
-    if (child.type === Fragment) {
-      appendChildren((child.props as BoxProps).children, parts)
-      return
-    }
-    const tag = (child.type as SvgComponent).__svgTag
-    if (!tag) return
-    const props = child.props as BoxProps
-    const { children: grandChildren, ...rest } = props
-    const attrs = serializeAttrs(rest)
-    if (grandChildren === undefined || grandChildren === null || grandChildren === false) {
-      parts.push(`<${tag}${attrs}/>`)
-      return
-    }
-    parts.push(`<${tag}${attrs}>`)
-    appendChildren(grandChildren, parts)
-    parts.push(`</${tag}>`)
-  })
-}
-
-/** 把 `<Svg>` 的 props/children 序列化成完整 SVG XML 字符串（可单测的纯函数）。 */
-export function serializeSvg(props: BoxProps): string {
-  const { width, height, style, children, ...rest } = props
-  const styleObj = flattenStyle(style)
-  const widthValue = width ?? styleObj.width
-  const heightValue = height ?? styleObj.height
-  const rootAttrs = serializeAttrs({
-    ...rest,
-    ...(widthValue !== undefined ? { width: widthValue } : {}),
-    ...(heightValue !== undefined ? { height: heightValue } : {}),
-  })
-  const parts: string[] = []
-  appendChildren(children, parts)
-  return `<svg xmlns="http://www.w3.org/2000/svg"${rootAttrs}>${parts.join('')}</svg>`
-}
-
-/** XML 串 → 端内 Image 的 data URI(SVG)。 */
+/** XML 串 → 端内 Image 的 data URI(SVG)。本文件里唯一"有真等价物"的一档。 */
 export function SvgXml({ xml, style }: { xml?: string; style?: unknown }): JSX.Element {
   if (!xml) return <View style={{ display: 'none' }} />
   return (
@@ -192,77 +36,34 @@ export function SvgXml({ xml, style }: { xml?: string; style?: unknown }): JSX.E
   )
 }
 
-/** 远程/本地 SVG URI 直接交给端内 Image 加载。 */
-export function SvgUri({
-  uri,
-  width,
-  height,
-  style,
-  onError,
-}: {
-  uri?: string | null
-  width?: number | string
-  height?: number | string
-  style?: unknown
-  onError?: () => void
-}): JSX.Element {
-  if (!uri) return <View style={{ display: 'none' }} />
-  const styleObj = flattenStyle(style)
-  const merged: Record<string, unknown> = { ...styleObj }
-  const w = toCssSize(width ?? styleObj.width)
-  const h = toCssSize(height ?? styleObj.height)
-  if (w !== undefined) merged.width = w
-  if (h !== undefined) merged.height = h
-  return <Image src={uri} style={merged} mode="aspectFit" onError={() => onError?.()} />
+/** 声明式矢量树:端内无等价绘制层 ⇒ 空容器 + 点名。 */
+function vectorUnsupported(name: string) {
+  return function VectorNode(props: BoxProps): JSX.Element {
+    warnOnce(
+      `svg-${name}`,
+      `react-native-svg 的 <${name}> 在小程序端没有等价绘制层 ⇒ 该插画不绘制(要真对齐请改用端内 lucide SVG 素材通道)`,
+    )
+    const { style } = props
+    return <View style={{ ...(style as object), display: 'none' }} />
+  }
 }
 
-function makeVectorNode(tag: string): SvgComponent {
-  const VectorNode = ((props: BoxProps): JSX.Element => {
-    // 单独渲染(不在 <Svg> 内)时没有根画布，保持空容器，避免误把子元素当普通 View 展开。
-    void props
-    return <View style={{ display: 'none' }} />
-  }) as SvgComponent
-  VectorNode.__svgTag = tag
-  VectorNode.displayName = `Svg${tag}`
-  return VectorNode
-}
-
-function Svg(props: BoxProps): JSX.Element {
-  const xml = serializeSvg(props)
-  const styleObj = flattenStyle(props.style)
-  const imageStyle: Record<string, unknown> = {}
-  const w = toCssSize(props.width ?? styleObj.width)
-  const h = toCssSize(props.height ?? styleObj.height)
-  if (w !== undefined) imageStyle.width = w
-  if (h !== undefined) imageStyle.height = h
-  if (w === undefined) imageStyle.width = '24px'
-  if (h === undefined) imageStyle.height = '24px'
-  return (
-    <Image
-      src={`data:image/svg+xml,${encodeURIComponent(xml)}`}
-      style={imageStyle}
-      mode="aspectFit"
-    />
-  )
-}
-
+const Svg = vectorUnsupported('Svg')
 export default Svg
-export const Path = makeVectorNode('path')
-export const Rect = makeVectorNode('rect')
-export const Circle = makeVectorNode('circle')
-export const Ellipse = makeVectorNode('ellipse')
-export const Line = makeVectorNode('line')
-export const Polygon = makeVectorNode('polygon')
-export const Polyline = makeVectorNode('polyline')
-export const G = makeVectorNode('g')
-export const Defs = makeVectorNode('defs')
-export const Stop = makeVectorNode('stop')
-export const LinearGradient = makeVectorNode('linearGradient')
-export const RadialGradient = makeVectorNode('radialGradient')
-export const ClipPath = makeVectorNode('clipPath')
-export const Mask = makeVectorNode('mask')
-export const Text = makeVectorNode('text')
-export const TSpan = makeVectorNode('tspan')
+export const Path = vectorUnsupported('Path')
+export const Rect = vectorUnsupported('Rect')
+export const Circle = vectorUnsupported('Circle')
+export const Ellipse = vectorUnsupported('Ellipse')
+export const Line = vectorUnsupported('Line')
+export const Polygon = vectorUnsupported('Polygon')
+export const Polyline = vectorUnsupported('Polyline')
+export const G = vectorUnsupported('G')
+export const Defs = vectorUnsupported('Defs')
+export const Stop = vectorUnsupported('Stop')
+export const LinearGradient = vectorUnsupported('LinearGradient')
+export const RadialGradient = vectorUnsupported('RadialGradient')
+export const ClipPath = vectorUnsupported('ClipPath')
+export const Mask = vectorUnsupported('Mask')
 
 export type SvgProps = Record<string, unknown>
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

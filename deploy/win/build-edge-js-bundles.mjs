@@ -60,7 +60,7 @@ const BASE_ROUTES = [
   '/vip/refund',
   '/agreement/user-agreement',
   '/agreement/privacy-policy',
-  '/models/pricing',
+  '/models-pricing',
   '/login',
   // 2026-12-19：登录后应用页同样并入单包清单（边缘对这类动态 SSR 页逐请求改写脚本标签，不走缓存）。
   // 实测这 13 条路由的初始脚本都完整包含公开页 85 个公共核心 chunk，不改变公开页 head/tail 包。

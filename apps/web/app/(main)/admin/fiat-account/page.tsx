@@ -12,7 +12,6 @@ import { SearchInput } from '@ihui/ui-react/search-input'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { fetchApi } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
-import { useConfirm } from '@/hooks/use-confirm'
 import { formatIsoMinuteText } from '@ihui/shared/utils/date-utils'
 import {
   fiatPaymentMethodLabel,
@@ -96,7 +95,6 @@ interface TxRow {
 
 export default function AdminFiatAccountPage() {
   const toast = useToast()
-  const { confirm, ConfirmDialogRenderer } = useConfirm()
   const [tab, setTab] = React.useState<TabKey>('overview')
   const [overview, setOverview] = React.useState<Overview | null>(null)
   const [accounts, setAccounts] = React.useState<AccountRow[]>([])
@@ -158,10 +156,12 @@ export default function AdminFiatAccountPage() {
       return toast.error('请输入非零调整金额')
     if (adjustReason.trim().length < 2) return toast.error('请填写至少 2 个字的调整原因')
     const verb = amountCents > 0 ? '增加' : '扣减'
-    const ok = await confirm({
-      title: `确认给用户 ${adjustUserId.trim()} 的${bucketLabel(adjustBucket)}${verb} ${fmt(Math.abs(amountCents))}？`,
-    })
-    if (!ok) return
+    if (
+      !window.confirm(
+        `确认给用户 ${adjustUserId.trim()} 的${bucketLabel(adjustBucket)}${verb} ${fmt(Math.abs(amountCents))}？`,
+      )
+    )
+      return
     setAdjustBusy(true)
     try {
       const r = await fetchApi('/api/admin/fiat-account/adjust', {
@@ -212,224 +212,221 @@ export default function AdminFiatAccountPage() {
     : []
 
   return (
-    <>
-      <AdminPageContainer>
-        <AdminPageTitle>真钱账户运营台</AdminPageTitle>
-        <p className="text-label text-muted-foreground">
-          查看真钱账户总览、充值订单、账户流水，审核提现并支持人工调整收益/赠金/本金。
-        </p>
-        <div className="flex flex-wrap items-center gap-2">
-          {TABS.map((t) => (
-            <Button
-              key={t.key}
-              size="sm"
-              variant={tab === t.key ? 'default' : 'outline'}
-              onClick={() => setTab(t.key)}
-            >
-              {t.label}
-            </Button>
-          ))}
+    <AdminPageContainer>
+      <AdminPageTitle>真钱账户运营台</AdminPageTitle>
+      <p className="text-label text-muted-foreground">
+        查看真钱账户总览、充值订单、账户流水，审核提现并支持人工调整收益/赠金/本金。
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        {TABS.map((t) => (
           <Button
-            variant="ghost"
+            key={t.key}
             size="sm"
-            className="ml-auto"
-            onClick={() => setRefreshToken((v) => v + 1)}
+            variant={tab === t.key ? 'default' : 'outline'}
+            onClick={() => setTab(t.key)}
           >
-            <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
-            刷新当前页
+            {t.label}
           </Button>
-        </div>
+        ))}
+        <Button
+          variant="ghost"
+          size="sm"
+          className="ml-auto"
+          onClick={() => setRefreshToken((v) => v + 1)}
+        >
+          <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
+          刷新当前页
+        </Button>
+      </div>
 
-        {tab === 'withdrawals' ? (
-          <FiatWithdrawalsTab />
-        ) : (
-          <Card>
-            <CardContent className="space-y-3 p-4">
-              {tab !== 'overview' && tab !== 'adjust' ? (
-                <SearchInput
-                  value={keyword}
-                  onChange={(e) => setKeyword(e.target.value)}
-                  placeholder="搜索用户 / 邮箱 / 手机号 / 单号"
-                  aria-label="搜索"
-                  wrapperClassName="w-full max-w-sm"
-                />
-              ) : null}
+      {tab === 'withdrawals' ? (
+        <FiatWithdrawalsTab />
+      ) : (
+        <Card>
+          <CardContent className="space-y-3 p-4">
+            {tab !== 'overview' && tab !== 'adjust' ? (
+              <SearchInput
+                value={keyword}
+                onChange={(e) => setKeyword(e.target.value)}
+                placeholder="搜索用户 / 邮箱 / 手机号 / 单号"
+                aria-label="搜索"
+                wrapperClassName="w-full max-w-sm"
+              />
+            ) : null}
 
-              {loading ? (
-                <div className="flex items-center gap-2 py-6 text-label text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  正在加载…
-                </div>
-              ) : null}
+            {loading ? (
+              <div className="flex items-center gap-2 py-6 text-label text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                正在加载…
+              </div>
+            ) : null}
 
-              {tab === 'overview' && overview ? (
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
-                  {cards.map(([label, value]) => (
-                    <div key={label} className="rounded-md bg-muted/40 p-3">
-                      <div className="text-label text-muted-foreground">{label}</div>
-                      <div className="mt-1 text-title font-semibold tabular-nums">{value}</div>
+            {tab === 'overview' && overview ? (
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+                {cards.map(([label, value]) => (
+                  <div key={label} className="rounded-md bg-muted/40 p-3">
+                    <div className="text-label text-muted-foreground">{label}</div>
+                    <div className="mt-1 text-title font-semibold tabular-nums">{value}</div>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+
+            {tab === 'accounts' ? (
+              accounts.length === 0 ? (
+                <p className="py-4 text-label text-muted-foreground">暂无匹配的真钱账户。</p>
+              ) : (
+                <div className="space-y-2">
+                  {accounts.map((a) => (
+                    <div
+                      key={a.userId}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line-divider px-3 py-2 text-label"
+                    >
+                      <div>
+                        <div className="font-medium">
+                          {a.userLabel} · {a.userEmail || a.userId}
+                        </div>
+                        <div className="text-muted-foreground font-mono">{a.userId}</div>
+                      </div>
+                      <div className="text-right tabular-nums">
+                        <div>
+                          可用 {fmt(a.availableCents)} · 冻结 {fmt(a.frozenCents)}
+                        </div>
+                        <div className="text-muted-foreground">
+                          本金 {fmt(a.principalCents)} · 收益 {fmt(a.profitCents)} · 赠金{' '}
+                          {fmt(a.giftCents)}
+                        </div>
+                      </div>
+                      <Button
+                        size="xs"
+                        variant="outline"
+                        onClick={() => {
+                          setAdjustUserId(a.userId)
+                          setTab('adjust')
+                        }}
+                      >
+                        调账
+                      </Button>
                     </div>
                   ))}
                 </div>
-              ) : null}
+              )
+            ) : null}
 
-              {tab === 'accounts' ? (
-                accounts.length === 0 ? (
-                  <p className="py-4 text-label text-muted-foreground">暂无匹配的真钱账户。</p>
-                ) : (
-                  <div className="space-y-2">
-                    {accounts.map((a) => (
-                      <div
-                        key={a.userId}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line-divider px-3 py-2 text-label"
-                      >
-                        <div>
-                          <div className="font-medium">
-                            {a.userLabel} · {a.userEmail || a.userId}
-                          </div>
-                          <div className="text-muted-foreground font-mono">{a.userId}</div>
-                        </div>
-                        <div className="text-right tabular-nums">
-                          <div>
-                            可用 {fmt(a.availableCents)} · 冻结 {fmt(a.frozenCents)}
-                          </div>
-                          <div className="text-muted-foreground">
-                            本金 {fmt(a.principalCents)} · 收益 {fmt(a.profitCents)} · 赠金{' '}
-                            {fmt(a.giftCents)}
-                          </div>
-                        </div>
-                        <Button
-                          size="xs"
-                          variant="outline"
-                          onClick={() => {
-                            setAdjustUserId(a.userId)
-                            setTab('adjust')
-                          }}
-                        >
-                          调账
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
-                )
-              ) : null}
-
-              {tab === 'recharges' ? (
-                recharges.length === 0 ? (
-                  <p className="py-4 text-label text-muted-foreground">暂无匹配的充值订单。</p>
-                ) : (
-                  <div className="space-y-2">
-                    {recharges.map((o) => (
-                      <div
-                        key={o.orderNo}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line-divider px-3 py-2 text-label"
-                      >
-                        <div>
-                          <div className="font-medium">
-                            {o.orderNo} · {fmt(o.amountCents)} · {fiatRechargeStatusLabel(o.status)}
-                          </div>
-                          <div className="text-muted-foreground">
-                            {o.userLabel} · {o.userEmail || '-'} · {timeText(o.createdAt)}
-                          </div>
+            {tab === 'recharges' ? (
+              recharges.length === 0 ? (
+                <p className="py-4 text-label text-muted-foreground">暂无匹配的充值订单。</p>
+              ) : (
+                <div className="space-y-2">
+                  {recharges.map((o) => (
+                    <div
+                      key={o.orderNo}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line-divider px-3 py-2 text-label"
+                    >
+                      <div>
+                        <div className="font-medium">
+                          {o.orderNo} · {fmt(o.amountCents)} · {fiatRechargeStatusLabel(o.status)}
                         </div>
                         <div className="text-muted-foreground">
-                          {fiatPaymentMethodLabel(o.paymentMethod)} · 支付 {timeText(o.paidAt)}
+                          {o.userLabel} · {o.userEmail || '-'} · {timeText(o.createdAt)}
                         </div>
                       </div>
-                    ))}
-                  </div>
-                )
-              ) : null}
-
-              {tab === 'transactions' ? (
-                transactions.length === 0 ? (
-                  <p className="py-4 text-label text-muted-foreground">暂无匹配的账户流水。</p>
-                ) : (
-                  <div className="space-y-2">
-                    {transactions.map((t) => (
-                      <div
-                        key={t.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line-divider px-3 py-2 text-label"
-                      >
-                        <div>
-                          <div className="font-medium">
-                            {t.userLabel} · {t.description || fiatTxTypeLabel(t.type)}
-                          </div>
-                          <div className="text-muted-foreground">
-                            {fiatTxTypeLabel(t.type)} / {fiatTxSourceLabel(t.source)} ·{' '}
-                            {timeText(t.createdAt)}
-                          </div>
-                        </div>
-                        <div
-                          className={
-                            t.amountCents >= 0 ? 'tabular-nums text-emerald-600' : 'tabular-nums'
-                          }
-                        >
-                          {t.amountCents >= 0 ? '+' : ''}
-                          {fmt(t.amountCents)}
-                          <span className="ml-2 text-muted-foreground">
-                            余额 {fmt(t.balanceAfterCents)}
-                          </span>
-                        </div>
+                      <div className="text-muted-foreground">
+                        {fiatPaymentMethodLabel(o.paymentMethod)} · 支付 {timeText(o.paidAt)}
                       </div>
-                    ))}
-                  </div>
-                )
-              ) : null}
-
-              {tab === 'adjust' ? (
-                <div className="grid max-w-2xl gap-3">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="fiat-adjust-user">用户编号</Label>
-                    <Input
-                      id="fiat-adjust-user"
-                      value={adjustUserId}
-                      onChange={(e) => setAdjustUserId(e.target.value)}
-                      placeholder="从用户账户点「调账」自动带入"
-                    />
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {(['principal', 'profit', 'gift'] as const).map((b) => (
-                      <Button
-                        key={b}
-                        size="sm"
-                        variant={adjustBucket === b ? 'default' : 'outline'}
-                        onClick={() => setAdjustBucket(b)}
-                      >
-                        {bucketLabel(b)}
-                      </Button>
-                    ))}
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="fiat-adjust-amount">调整金额（元，正数增加、负数扣减）</Label>
-                    <Input
-                      id="fiat-adjust-amount"
-                      inputMode="decimal"
-                      value={adjustYuan}
-                      onChange={(e) => setAdjustYuan(e.target.value)}
-                      placeholder="例如 100 或 -20"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="fiat-adjust-reason">调整原因</Label>
-                    <Input
-                      id="fiat-adjust-reason"
-                      value={adjustReason}
-                      onChange={(e) => setAdjustReason(e.target.value)}
-                      placeholder="活动赠金 / 佣金补发 / 差错更正"
-                    />
-                  </div>
-                  <Button disabled={adjustBusy} onClick={() => void onAdjust()} className="w-fit">
-                    {adjustBusy ? '正在调账…' : '确认调账'}
-                  </Button>
+                    </div>
+                  ))}
                 </div>
-              ) : null}
-            </CardContent>
-          </Card>
-        )}
-      </AdminPageContainer>
-      <ConfirmDialogRenderer />
-    </>
+              )
+            ) : null}
+
+            {tab === 'transactions' ? (
+              transactions.length === 0 ? (
+                <p className="py-4 text-label text-muted-foreground">暂无匹配的账户流水。</p>
+              ) : (
+                <div className="space-y-2">
+                  {transactions.map((t) => (
+                    <div
+                      key={t.id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line-divider px-3 py-2 text-label"
+                    >
+                      <div>
+                        <div className="font-medium">
+                          {t.userLabel} · {t.description || fiatTxTypeLabel(t.type)}
+                        </div>
+                        <div className="text-muted-foreground">
+                          {fiatTxTypeLabel(t.type)} / {fiatTxSourceLabel(t.source)} ·{' '}
+                          {timeText(t.createdAt)}
+                        </div>
+                      </div>
+                      <div
+                        className={
+                          t.amountCents >= 0 ? 'tabular-nums text-emerald-600' : 'tabular-nums'
+                        }
+                      >
+                        {t.amountCents >= 0 ? '+' : ''}
+                        {fmt(t.amountCents)}
+                        <span className="ml-2 text-muted-foreground">
+                          余额 {fmt(t.balanceAfterCents)}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )
+            ) : null}
+
+            {tab === 'adjust' ? (
+              <div className="grid max-w-2xl gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="fiat-adjust-user">用户编号</Label>
+                  <Input
+                    id="fiat-adjust-user"
+                    value={adjustUserId}
+                    onChange={(e) => setAdjustUserId(e.target.value)}
+                    placeholder="从用户账户点「调账」自动带入"
+                  />
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {(['principal', 'profit', 'gift'] as const).map((b) => (
+                    <Button
+                      key={b}
+                      size="sm"
+                      variant={adjustBucket === b ? 'default' : 'outline'}
+                      onClick={() => setAdjustBucket(b)}
+                    >
+                      {bucketLabel(b)}
+                    </Button>
+                  ))}
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="fiat-adjust-amount">调整金额（元，正数增加、负数扣减）</Label>
+                  <Input
+                    id="fiat-adjust-amount"
+                    inputMode="decimal"
+                    value={adjustYuan}
+                    onChange={(e) => setAdjustYuan(e.target.value)}
+                    placeholder="例如 100 或 -20"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="fiat-adjust-reason">调整原因</Label>
+                  <Input
+                    id="fiat-adjust-reason"
+                    value={adjustReason}
+                    onChange={(e) => setAdjustReason(e.target.value)}
+                    placeholder="活动赠金 / 佣金补发 / 差错更正"
+                  />
+                </div>
+                <Button disabled={adjustBusy} onClick={() => void onAdjust()} className="w-fit">
+                  {adjustBusy ? '正在调账…' : '确认调账'}
+                </Button>
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
+      )}
+    </AdminPageContainer>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

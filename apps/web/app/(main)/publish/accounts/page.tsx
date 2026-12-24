@@ -55,7 +55,6 @@ import {
   PLATFORM_TIERS,
   SCAN_LOGIN_BLOCKED_HINT,
   getPlatformSchema,
-  isFormLoginPlatform,
   isScanLoginBlocked,
   normalizeCredentials,
   platformTierOf,
@@ -153,8 +152,6 @@ export default function AccountsPage() {
   const [scanDefaultPlatform, setScanDefaultPlatform] = React.useState<string | undefined>(
     undefined,
   )
-  /** 账号池定点重登:从某张账号卡进入时带上账号 id,成功后只回写这一行。 */
-  const [scanAccountId, setScanAccountId] = React.useState<number | undefined>(undefined)
   const [batchOpen, setBatchOpen] = React.useState(false)
   const [riskMap, setRiskMap] = React.useState<Record<number, RiskView>>({})
   const [healthMap, setHealthMap] = React.useState<Record<number, CookieHealthInfo>>({})
@@ -173,10 +170,7 @@ export default function AccountsPage() {
   // 2026-12-05:扫码发不出去的平台(目前只有 youtube)不进一键队列,
   // 否则整条队列会卡在一个扫完也发不出去的平台上。
   const quickScanQueue = React.useMemo(
-    () =>
-      pendingPlatforms
-        .map((s) => s.platformId)
-        .filter((id) => !isScanLoginBlocked(id) && !isFormLoginPlatform(id)),
+    () => pendingPlatforms.map((s) => s.platformId).filter((id) => !isScanLoginBlocked(id)),
     [pendingPlatforms],
   )
 
@@ -222,7 +216,7 @@ export default function AccountsPage() {
     setCredentials(normalizeCredentials(a.credentials))
     setDialogOpen(true)
   }
-  function openScanLogin(platform?: string, accountId?: number) {
+  function openScanLogin(platform?: string) {
     // 2026-12-05:扫码完成不了发布的平台,不打开扫码窗,就地说明原因
     if (platform && isScanLoginBlocked(platform)) {
       setScanBlockedPlatform(platform)
@@ -230,7 +224,6 @@ export default function AccountsPage() {
     }
     setScanBlockedPlatform(null)
     setScanDefaultPlatform(platform)
-    setScanAccountId(accountId)
     setScanOpen(true)
   }
 
@@ -246,7 +239,6 @@ export default function AccountsPage() {
       return
     }
     setScanDefaultPlatform(wanted)
-    setScanAccountId(undefined)
     setScanOpen(true)
   }, [loading])
   async function submit(e: React.FormEvent) {
@@ -569,17 +561,13 @@ export default function AccountsPage() {
                             size="xs"
                             variant="ghost"
                             className={CARD_ACTION_CLS}
-                            onClick={() => openScanLogin(a.platform, a.id)}
+                            onClick={() => openScanLogin(a.platform)}
                           >
                             <QrCode className="h-3 w-3" />
-                            {isFormLoginPlatform(a.platform) ? '登录' : t('accounts.scan')}
+                            {t('accounts.scan')}
                           </Button>
                         </TooltipTrigger>
-                        <TooltipContent>
-                          {isFormLoginPlatform(a.platform)
-                            ? '网易号仅支持邮箱密码或手机验证码登录'
-                            : t('accounts.scanLoginHint')}
-                        </TooltipContent>
+                        <TooltipContent>{t('accounts.scanLoginHint')}</TooltipContent>
                       </Tooltip>
                       <Button
                         size="xs"
@@ -712,7 +700,6 @@ export default function AccountsPage() {
           onOpenChange={setScanOpen}
           onSuccess={() => void reload()}
           defaultPlatform={scanDefaultPlatform}
-          accountId={scanAccountId}
         />
       ) : null}
 

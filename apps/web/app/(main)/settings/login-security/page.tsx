@@ -401,7 +401,7 @@ export default function LoginSecurityPage() {
       setPasskeyPassword('')
       await loadPasskeys()
     } catch (e) {
-      setPasskeyError(toFriendlyOr(e, t('operationFailedRetry')))
+      setPasskeyError(toFriendlyOr(e, String(e)))
     } finally {
       setPasskeyBusy(false)
     }
@@ -423,7 +423,7 @@ export default function LoginSecurityPage() {
       setPasskeys((prev) => prev.filter((item) => item.id !== id))
       sonnerToast.success(s('passkeyRemoved'))
     } catch (e) {
-      setPasskeyError(toFriendlyOr(e, t('operationFailedRetry')))
+      setPasskeyError(toFriendlyOr(e, String(e)))
     } finally {
       setRevokingPasskeyId(null)
     }

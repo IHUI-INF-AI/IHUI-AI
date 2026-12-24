@@ -206,7 +206,7 @@ export function AiWorkspaceProjectScreen({
           )}
         </View>
 
-        {/* 任务 —— 由宿主注入真实任务数据，不传则显示空态 */}
+        {/* 任务 —— 同上，web 的任务清单是页面内 mock，这里只认宿主注入的真数据 */}
         <View style={styles.sectionCard}>
           <View style={styles.sectionHead}>
             <CheckCircle2 size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />

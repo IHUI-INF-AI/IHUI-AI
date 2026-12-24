@@ -10,6 +10,7 @@
   "conversationImport": {
     "failedCountLabel": "Failed",
     "pageTitle": "Import Conversations",
+    "desc": "Import chat history from Claude Code / Codex / Cursor / Aider / WeChat into this platform",
     "sourcesTitle": "Choose a source",
     "sourceClaudeCode": "Claude Code",
     "sourceClaudeCodeHint": "Exported files: .jsonl / .json",
@@ -22,6 +23,7 @@
     "sourceWechat": "WeChat Chat History",
     "sourceWechatHint": "Exported files: .zip archive / .txt plain text",
     "pickFile": "Choose an exported file from a WeChat chat",
+    "parse": "Parse",
     "uploadHint": "Text export formats supported (.zip archive / .txt plain text), up to 20MB per file",
     "fileSelected": "Selected: {name}",
     "parsing": "Processing...",
@@ -70,9 +72,7 @@
     "analysisPendingVar": "(to be supplied: {name})",
     "analysisEstimate": "About {tokens} tokens · {difficulty}",
     "analysisPickFirst": "Pick a scenario first",
-    "analysisSubmit": "Start analysis",
-    "desc": "Import chat history from Claude Code / Codex / Cursor / Aider / WeChat into this platform",
-    "parse": "Parse"
+    "analysisSubmit": "Start analysis"
   },
   "search": {
     "placeholder": "Search courses, instructors, content",
@@ -205,9 +205,19 @@
     }
   },
   "course": {
+    "teacher": "Instructor",
     "list": {
       "search": "Search"
     },
+    "ratingLabels": [
+      "",
+      "Very Bad",
+      "Poor",
+      "Fair",
+      "Good",
+      "Excellent"
+    ],
+    "intro": "Course Intro",
     "free": "Free",
     "paid": "Paid",
     "studentCount": "{count} learners",
@@ -216,9 +226,7 @@
     "progress": "Progress",
     "progressLessons": "{completed}/{total} lessons completed",
     "completed": "Completed",
-    "complete": "Mark Complete",
-    "lessonUnit": "lessons",
-    "studentUnit": "learners"
+    "complete": "Mark Complete"
   },
   "live": {
     "replay": "Replay",
@@ -353,8 +361,7 @@
     "methodBank": "Bank Card",
     "permanent": "Permanent balance",
     "dailyCredit": "Today's credit",
-    "balanceAfter": "Balance after",
-    "processingAmount": "Processing amount"
+    "balanceAfter": "Balance after"
   },
   "community": {
     "posts": "Posts",
@@ -386,9 +393,15 @@
     "recentEmpty": "No usage history yet. Pick an agent to get started.",
     "recentHint": "Recently used"
   },
+  "action": {
+    "like": "Like",
+    "favorite": "Favorite",
+    "share": "Share"
+  },
   "agent": {
     "title": "Agents",
     "empty": "No agents yet",
+    "uses": "Times",
     "createTitle": "Create agent",
     "fieldName": "Name",
     "fieldCategory": "Category",
@@ -512,6 +525,9 @@
       "other": "Other"
     }
   },
+  "error": {
+    "network": "Network error"
+  },
   "network": {
     "offline": "Network offline, some features unavailable",
     "slow": "Slow network, responses may be delayed",
@@ -569,27 +585,6 @@
       "pleaseLogin": "Please log in first"
     },
     "chat": {
-    "flowCanvas": {
-      "emptyBadge": "Input",
-      "emptyTitle": "Start a new conversation",
-      "emptyHint": "Type below and the canvas will stream the answer downward as separate blocks",
-      "directory": "Nodes",
-      "directoryCount": "{{count}} nodes",
-      "directoryEmpty": "No nodes yet",
-      "fit": "Fit",
-      "resetZoom": "Reset to 100%",
-      "zoomPercent": "{{percent}}%",
-      "zoomIn": "Zoom in",
-      "zoomOut": "Zoom out",
-      "follow": "Jump to latest",
-      "quote": "Quote",
-      "quoted": "Quoted to input",
-      "copy": "Copy",
-      "copied": "Copied",
-      "thinkingHint": "Thinking — the next block will appear here…",
-      "classic": "Messages",
-      "canvas": "Canvas"
-    },
       "replayFailed": "Failed to load this conversation, please try again",
       "loadEarlier": "Load earlier messages",
       "earlierLoading": "Loading…",
@@ -673,7 +668,8 @@
       "refreshSuccess": "Refreshed successfully",
       "searchPlaceholder": "Search chat history",
       "startNew": "Start new conversation",
-      "unpinFailed": "Failed to unpin, please try again"
+      "unpinFailed": "Failed to unpin, please try again",
+      "title": "Conversation history"
     },
     "image": {
       "download": "Download",
@@ -1123,8 +1119,15 @@
     }
   },
   "coursePlanet": {
+    "tabAll": "All",
+    "tabFree": "Free",
+    "tabPaid": "Paid",
     "free": "Free",
     "title": "Course planet",
+    "retry": "Retry",
+    "hot": "Popular courses",
+    "beginner": "Beginner picks",
+    "selected": "Featured courses",
     "empty": "No courses yet",
     "course": "Courses",
     "loadFailed": "Failed to load",
@@ -1313,6 +1316,9 @@
     "ctaPrimary": "Free Sign Up",
     "ctaSecondary": "View Documentation",
     "ctaTitle": "Start your AI journey in 30 minutes",
+    "heroBadge": "About IHUI AI",
+    "heroSubtitle": "IHUI AI is an open-source full-stack AI operating system that brings Agent design, knowledge base, multi-model dispatch, cross-platform collaboration and team operations into a single platform.",
+    "heroTitle": "One codebase, six clients, one AI",
     "numbersTitle": "Numbers Speak",
     "platformAgentsDesc": "Visual drag-and-drop to build AI Agents, 200+ templates, plugin/MCP tools, one-click publish to any client.",
     "platformAgentsTitle": "Agent Marketplace & Orchestration",
@@ -1754,7 +1760,9 @@
     "categorySubtitle": "Latest updates and announcements",
     "categoryTotal": "{total} articles",
     "categoryPublishedAt": "Published {date}",
-    "categoryViewCount": "{count} views"
+    "categoryViewCount": "{count} views",
+    "prev": "Previous",
+    "next": "Next"
   },
   "plaza": {
     "setNeed": {
@@ -2003,6 +2011,7 @@
     "memberFree": "VIP Free",
     "buyNow": "Buy Now",
     "paymentMethod": "Payment Method",
+    "confirmPay": "Confirm Pay ¥{price}",
     "alipay": "Alipay",
     "balance": "Balance",
     "cancel": "Payment cancelled",
@@ -2320,6 +2329,7 @@
       "referral": "Referral rewards"
     },
     "privileges": "Member benefits",
+    "subscribe": "Subscribe now",
     "privilege": {
       "title": "Member Benefits",
       "upgrade": "Upgrade now",
@@ -2421,6 +2431,7 @@
     "currentLevel": "Current Level",
     "levelsTitle": "Membership Levels",
     "empty": "No membership levels available",
+    "currentBadge": "Current",
     "duration": "{days} days",
     "permanentOnce": "One-time purchase, lifetime access",
     "benefitsCount": "{count} exclusive benefits",
@@ -2708,6 +2719,9 @@
   },
   "communityRecentAgents": {
     "text1": "Recently used"
+  },
+  "VipBenefitsPopup": {
+    "rich12": "1. Spend <span style=\"font-weight: bold;color: #FF0000;\">588</span> to unlock membership, get <span style=\"font-weight: bold;color: #FF0000;\">588</span> growth points, reach <span style=\"font-weight: bold;color: #FF0000;\">Level 1: Algorithm Sprout</span>"
   },
   "ModelConfigDialog": {
     "d1": "Long Xiaoxia",
@@ -3171,6 +3185,7 @@
     }
   },
   "webViewPortal": {
+    "agentPlanProgress": "Plan Progress",
     "pluginMarket": "Plugin Market",
     "dramaStudio": "Drama Scripts",
     "voices": "Voice Assets",
@@ -3318,7 +3333,8 @@
     "empty": "No providers configured",
     "emptyDesc": "Tap the wizard to set up an API key in 4 steps",
     "enabled": "Enabled",
-    "disabled": "Disabled"
+    "disabled": "Disabled",
+    "loginRequired": "Sign in to manage model providers and API keys"
   },
   "byok": {
     "fab": "Quick setup",
@@ -3805,14 +3821,7 @@
     "promptFallback": "Untitled",
     "create": "Create",
     "tabHistory": "History",
-    "tabFavorites": "Favorites",
-    "promptRequired": "Please enter a prompt",
-    "genFailed": "Generation failed, please retry",
-    "promptPlaceholder": "Describe the image you want…",
-    "generating": "Generating…",
-    "generate": "Generate",
-    "saving": "Saving…",
-    "saveToAlbum": "Save to album"
+    "tabFavorites": "Favorites"
   },
   "imageGenTemplates": {
     "title": "Prompt Templates",
@@ -4544,6 +4553,8 @@
     "coursesToolsResources": "Tools & resources",
     "coursesUniversity": "University",
     "loadFailed": "Load failed",
+    "next": "Next",
+    "page": "Page {page} / {total}",
     "policyEffectiveDate": "Effective date",
     "policyEmpty": "No policies",
     "policyGoals": "Goals",
@@ -4556,6 +4567,7 @@
     "policySourceUrl": "Source link",
     "policySummary": "Summary",
     "policyTargetGroup": "Target group",
+    "prev": "Prev",
     "title": "AI Education",
     "viewDetail": "View detail",
     "videoCreateBtn": "Start",
@@ -4805,15 +4817,21 @@
     "moveDown": "Move down",
     "removeFile": "Remove",
     "unitKb": "KB",
-    "splitDesc": "Split a PDF into multiple files by page range",
+    "splitDesc": "Split a PDF into multiple files by page range, fixed page count, or bookmarks",
     "splitUploadLabel": "Tap to select a PDF file",
+    "modeLabel": "Split mode",
+    "modeRange": "By range",
+    "modeEvery": "Every page",
+    "modeBookmarks": "By bookmarks",
     "rangesLabel": "Page ranges (comma-separated, e.g. 1-3,5,7-10)",
+    "everyLabel": "Pages per file",
+    "bookmarksHint": "The PDF will be split automatically into multiple files by its top-level bookmarks.",
     "splitSubmit": "Split",
     "splitting": "Splitting...",
     "wmDesc": "Add a text watermark to a PDF with custom text, position, color and rotation",
     "wmUploadLabel": "Tap to select a PDF file",
     "wmText": "Watermark text",
-    "defaultText": "IHUI AI",
+    "defaultText": "Confidential",
     "wmFontSize": "Font size",
     "wmColor": "Color",
     "wmOpacity": "Opacity",
@@ -4839,6 +4857,7 @@
   },
   "toolsPage": {
     "title": "Tools Center",
+    "subtitle": "Browse and use the tools provided by the platform",
     "empty": "No tools yet",
     "refresh": "Refresh"
   },
@@ -4869,6 +4888,8 @@
     "completedAt": "Completed",
     "viewInstance": "View detail",
     "errorLabel": "Error",
+    "prev": "Previous",
+    "next": "Next",
     "instanceTitle": "Workflow Instance",
     "tasks": "Tasks",
     "noTasks": "No tasks",
@@ -5093,7 +5114,10 @@
     "allTags": "All tags",
     "empty": "No skills",
     "emptyHint": "Try a different keyword or tag",
+    "prevPage": "Previous",
+    "nextPage": "Next",
     "count": "{count} skills",
+    "pageIndicator": "Page {page} of {total}",
     "title": "Skill Market",
     "subtitle": "Browse and install community skills",
     "myPurchases": "My purchases",
@@ -5202,6 +5226,7 @@
     "subtitle": "View the run history and detailed output of cloud-hosted agents",
     "refresh": "Refresh",
     "empty": "No runs yet",
+    "loading": "Loading…",
     "back": "Back",
     "detailTitle": "Run Details",
     "runId": "Run ID",
@@ -5275,6 +5300,7 @@
     "instructor": "Instructor",
     "rating": "Rating",
     "free": "Free",
+    "enroll": "Enroll Now",
     "pay": "Pay ¥{amount}",
     "lessons": "Lessons",
     "completed": "Completed",
@@ -5778,6 +5804,13 @@
     "6": "King",
     "distance": "To"
   },
+  "TagInput": {
+    "p1": "Type a tag and press Enter to add",
+    "p2": "Limit reached"
+  },
+  "VipUpgradeToast": {
+    "p1": "Upgrade your membership to unlock more benefits"
+  },
   "eduAi": {
     "groups": {
       "title": "My Groups",
@@ -5933,21 +5966,7 @@
     "title": "Prompt Library"
   },
   "purchase": {
-    "title": "Purchase",
-    "amountRange": "Amount must be between {min} and {max} CNY",
-    "topupDescription": "Top up credits",
-    "mockPaid": "Top-up submitted (no real payment channel is configured)",
-    "channelUnavailable": "Payment channel is not available, please contact the administrator",
-    "topupSuccess": "Top-up successful: ¥{amount}",
-    "subtitle": "Top up credits for subscriptions, compute, and AI services",
-    "amount": "Amount (CNY)",
-    "payMethod": "Payment method",
-    "wechat": "WeChat Pay",
-    "alipay": "Alipay",
-    "topupNote": "Top-ups arrive instantly. If payment succeeds but the balance does not update, refresh or contact support.",
-    "paying": "Paying…",
-    "goTopup": "Top up now",
-    "subscribeEntry": "Developer subscription"
+    "title": "Purchase"
   },
   "slashCmd": {
     "paletteTitle": "Slash commands",
@@ -6040,6 +6059,7 @@
     "catPrivate": "Private Traffic",
     "catContent": "Content Creation",
     "catData": "Data Analytics",
+    "catAll": "All",
     "tipText": "IHUI AI Cloud Education / Short Video — welcome to upload and share all AI-related videos",
     "myCollections": "My collections",
     "officialAuthor": "IHUI Community Official",
@@ -6052,7 +6072,16 @@
     "emptyModels": "No models yet",
     "latestCourses": "Latest courses",
     "viewMoreCourses": "View more courses",
-    "publishVideo": "Publish video"
+    "publishVideo": "Publish video",
+    "askAi": "Ask AI",
+    "askAiPrompt": "The learning video list is empty. Recommend suitable learning videos or tell me how to upload videos.",
+    "closeSearch": "Close search",
+    "search": "Search",
+    "retry": "Retry",
+    "emptyVideos": "No learning videos yet",
+    "noMore": "No more items",
+    "loadingMore": "Loading more...",
+    "loadFailed": "Failed to load. Pull down to refresh and try again."
   },
   "memoryDetail": {
     "title": "Memory detail",
@@ -6087,8 +6116,17 @@
     "saveAlbum": "Save to album",
     "editCard": "Edit card",
     "customize": "Customize card",
+    "delete": "Delete",
+    "unnamed": "Unnamed",
+    "loadFailBody": "Load failed",
     "shareWechat": "WeChat friends",
     "shareMoments": "Moments",
+    "uploadFail": "Card image upload failed",
+    "updated": "Business card updated",
+    "submitFail": "Submit failed",
+    "customFail": "Card customization failed. Retry.",
+    "deleteConfirm": "Delete this card?",
+    "deleteFail": "Delete failed",
     "title": "My Business Card"
   },
   "learnMap": {
@@ -6189,6 +6227,8 @@
       "loadingAria": "Loading story archive",
       "retry": "Retry",
       "first": "First",
+      "prev": "Previous",
+      "next": "Next",
       "last": "Last",
       "sourceCount": "{count} sources",
       "reportCount": "{count} reports",
@@ -7035,7 +7075,8 @@
     "students": "{count} students",
     "allCourses": "All courses",
     "searchPlaceholder": "Search courses",
-    "emptyCourses": "No courses yet"
+    "emptyCourses": "No courses yet",
+    "nextPage": "Next"
   },
   "learnScreen": {
     "pageTitle": "Learn",
@@ -7537,62 +7578,11 @@
     "followed": "Following",
     "followAdd": "+ Follow"
   },
-  "CourseHeader": {
-    "text1": "Paid item"
+  "banner": {
+    "carouselLabel": "Carousel",
+    "carouselItemLabel": "Carousel slide {index}"
   },
-  "vipService": {
-    "points": "Credits included",
-    "buyHint": "To purchase, use Top up or Membership Center.",
-    "goRecharge": "Recharge",
-    "goVip": "Membership",
-    "requiredHint": "Please fill in the company/team name, contact, and contact info",
-    "seatsInvalid": "Seats must be a positive integer",
-    "submitted": "Received. We will contact you soon.",
-    "submitFailed": "Submission failed, please retry later",
-    "enterpriseLead": "Tell us your team size and needs, and our team will recommend an enterprise plan based on seats.",
-    "company": "Company / Team",
-    "companyPlaceholder": "Enter company or team name",
-    "contact": "Contact name",
-    "contactPlaceholder": "Your name",
-    "way": "Contact info",
-    "wayPlaceholder": "Phone or work email",
-    "seats": "Seats",
-    "seatsPlaceholder": "Optional, e.g. 20",
-    "needs": "Requirements",
-    "needsPlaceholder": "Optional, e.g. use case and target launch date",
-    "submit": "Submit inquiry",
-    "licenseLink": "License and usage scope"
-  },
-  "refundPolicy": {
-    "intro": "This policy applies to all memberships, credit packs and done-for-you services on this site. In case of dispute, this page prevails.",
-    "contactBefore": "For refunds or invoices, email",
-    "contactAfter": " with your order number and request. We process emails in arrival order and never require a phone call."
-  },
-  "withdrawalRecords": {
-    "loadFailed": "Failed to load withdrawal records",
-    "loading": "Loading withdrawal records…",
-    "totalWithdrawn": "Total withdrawn",
-    "count": "Records",
-    "empty": "No withdrawal records yet",
-    "apply": "Requested",
-    "fee": "Fee",
-    "processedAt": "Processed at"
-  },
-  "aiCircle": {
-    "anonymous": "Anonymous"
-  },
-  "circlePostDetail": {
-    "title": "Post details",
-    "commentRequired": "Comment cannot be empty",
-    "loadFailed": "Failed to load post",
-    "comments": "Comments",
-    "commentsEmpty": "No comments yet",
-    "commentPlaceholder": "Write a comment...",
-    "submitComment": "Post comment",
-    "like": "Like",
-    "liked": "Liked",
-    "deletePost": "Delete post",
-    "deleteComment": "Delete",
-    "confirmDeletePost": "This cannot be undone. Delete this post?"
+  "account": {
+    "loginRequired": "Please sign in to delete your account"
   }
 }

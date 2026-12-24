@@ -134,7 +134,7 @@ export const WOL_CACHE_KEY = 'ihui.remote.wol.devices'
  * 连不上时人只需要知道「现在连不上，等会儿自动重试」。
  */
 export function friendlyError(raw: unknown): string {
-  const text = toFriendlyOr(raw, '操作失败，请稍后重试')
+  const text = toFriendlyOr(raw, String(raw ?? ''))
   const t = text.trim()
   if (!t) return '连接失败，请稍后重试'
   if (

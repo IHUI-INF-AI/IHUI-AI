@@ -24,7 +24,6 @@
  */
 
 import * as React from 'react'
-import { useTranslations } from 'next-intl'
 import { TurnstileWidget } from './TurnstileWidget'
 
 /** 验证控件的锚点 id：提交被拦时把用户视线带到真正要操作的地方。 */
@@ -177,7 +176,6 @@ function TurnstileEnabledShell({
   placement,
   enforceSubmitGate,
 }: TurnstileEnabledShellProps): React.ReactElement {
-  const t = useTranslations('auth')
   const [token, setToken] = React.useState<string | null>(null)
   // SDK 加载失败标记（网络问题/api.js 不可达时，降级放行不阻塞登录）
   const [sdkFailed, setSdkFailed] = React.useState(false)
@@ -252,7 +250,7 @@ function TurnstileEnabledShell({
       if (!token) {
         e.preventDefault()
         e.stopPropagation()
-        setGateHint(t('captchaSubmitRequired'))
+        setGateHint('请先完成上方的人机验证，再点登录')
         // 弹窗里控件可能在折叠区下方：把视线带过去，避免用户只看到一句提示却找不到控件。
         const anchor = document.getElementById(TURNSTILE_ANCHOR_ID)
         if (typeof anchor?.scrollIntoView === 'function') {
@@ -260,7 +258,7 @@ function TurnstileEnabledShell({
         }
       }
     },
-    [enforceSubmitGate, sdkFailed, challengeStalled, token, t],
+    [enforceSubmitGate, sdkFailed, challengeStalled, token],
   )
 
   const contextValue = React.useMemo<TurnstileContextValue>(

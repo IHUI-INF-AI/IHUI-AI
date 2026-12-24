@@ -7,12 +7,12 @@
 /**
  * 子功能页统一外壳(2026-11-16 立,用户「子功能页好好设计设计美化一下」+「立统一外壳组件再分批」)
  *
- * 定位:从各域首页入口卡片点进去的**内容页**用 —— 与模块导航页(CategoryShell)
- * 同一套视觉语言(共享 workspace-tokens.ts 单一真相源):
+ * 定位:从 /domains/<slug> 卡片点进去的**内容页**用 —— 与域入口页(DomainHub)、
+ * 模块导航页(CategoryShell)同一套视觉语言(共享 workspace-tokens.ts 单一真相源):
  *   - 页头条升级为浅渐变头卡(HERO_SURFACE + 柔光 + 主色图标砖 44 档),与域头卡同族;
  *   - 自动解析当前页所属域(resolveDomainSlugForPath),在页头渲一条面包屑:
- *     「域名 chip(可点返回所属域首页入口) › 当前页」,把"我从哪来、怎么回去"钉死;
- *   - 标题档位 PAGE_TITLE / PAGE_DESCRIPTION,与模块页同档;
+ *     「域名 chip(可点返回 /domains/<slug>) › 当前页」,把"我从哪来、怎么回去"钉死;
+ *   - 标题档位 PAGE_TITLE / PAGE_DESCRIPTION,与域入口页、模块页同档;
  *   - 内容区交给页面自己(children),本组件只管"壳"。
  *
  * 渐进接入:915 个内容页不可能一把梭。本外壳**不接管路由、不改 URL、不强制任何页**;
@@ -21,7 +21,7 @@
  *
  * 关键纪律:
  *   - 图标几何 / 头卡表面 / 标题档位一律引用 workspace-tokens,不在 JSX 散写 class(§0.6)。
- *   - 域名取词走各域命名空间(<slug>Hub.title),与导航域标题恒等。
+ *   - 域名取词走各域入口页自己的命名空间(<slug>Hub.title),与域入口页大标题恒等。
  *   - contentOwnsH1 同 CategoryShell 口径:内容页自带主题 H1 时容器标题降级为 <p>,
  *     保证「一页只有一个 H1,且它是本页主题」(a11y + SEO,2026-11-03 立)。
  */
@@ -68,13 +68,13 @@ interface FeaturePageShellProps {
 }
 
 /**
- * 外壳样式令牌(2026-11-16 立)—— 与 CategoryShell.SHELL_TOKENS
+ * 外壳样式令牌(2026-11-16 立)—— 与 DomainHub.HUB_TOKENS / CategoryShell.SHELL_TOKENS
  * 同纪律:共享档位一律引用 workspace-tokens,本表只保留壳特有的组合。
  */
 export const SHELL_TOKENS = {
-  /** 页面外壳:与各域首页入口同限宽 mx-auto max-w-6xl,不再无限撑满 */
+  /** 页面外壳:与域入口页(DomainHub.page)同限宽 mx-auto max-w-6xl,不再无限撑满 */
   root: 'mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-5 sm:px-6 sm:py-6',
-  /** 页头卡:与各域首页头卡同一表面(HERO_SURFACE 已含 rounded-2xl + 主色渐变) */
+  /** 页头卡:与域头卡同一表面(HERO_SURFACE 已含 rounded-2xl + 主色渐变) */
   headCard: HERO_SURFACE,
   headGlow: HERO_GLOW,
   /** 页头内层:面包屑行 + 主标题行,两行 */

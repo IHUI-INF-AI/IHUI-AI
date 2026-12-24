@@ -4,12 +4,10 @@
 
 'use client'
 
-import Link from 'next/link'
 import { toFriendlyOr } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { ShieldAlert } from 'lucide-react'
-import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 import {
   Dialog,
@@ -44,8 +42,18 @@ interface CatalogData {
 }
 
 const KEY_SEP = '\u0000'
-// 后端错误文案里出现该关键词时提示去开启两步验证(兼容服务端中文原文与当前界面语言)
-const TOTP_HINT = '\u4e24\u6b65\u9a8c\u8bc1'
+const PAID_PROVIDER_LABELS: Record<string, string> = {
+  tencent: '腾讯混元（平台直连）',
+  dashscope: '通义千问 / 万相（平台直连）',
+  doubao: '豆包（平台直连）',
+  gemini: 'Gemini（平台直连）',
+  kling: '可灵（平台直连）',
+  suno: 'Suno（平台直连）',
+  sora2: 'Sora（平台直连）',
+  jimeng4: '即梦（平台直连）',
+  volcengine: '火山引擎（平台直连）',
+  swiftapi_image: '智汇AI 生图',
+}
 const entryKey = (providerCode: string, modelId: string) =>
   `${providerCode.toLowerCase()}${KEY_SEP}${modelId.toLowerCase()}`
 
@@ -95,7 +103,6 @@ function findRequestedEntry(
  * 只对当前用户 + 所选模型生效，不改长期白名单，随后自动重试被拦截的这一轮。
  */
 export function PaidConsentDialog() {
-  const t = useTranslations('ai.paidConsent')
   const request = useAiPaidConsentDialogStore((s) => s.request)
   const close = useAiPaidConsentDialogStore((s) => s.close)
   const open = Boolean(request)
@@ -122,36 +129,6 @@ export function PaidConsentDialog() {
   }, [request])
 
   
-  const providerLabelFor = React.useCallback(
-    (providerCode: string): string | null => {
-      switch (providerCode) {
-        case 'tencent':
-          return t('providerTencent')
-        case 'dashscope':
-          return t('providerDashscope')
-        case 'doubao':
-          return t('providerDoubao')
-        case 'gemini':
-          return t('providerGemini')
-        case 'kling':
-          return t('providerKling')
-        case 'suno':
-          return t('providerSuno')
-        case 'sora2':
-          return t('providerSora')
-        case 'jimeng4':
-          return t('providerJimeng')
-        case 'volcengine':
-          return t('providerVolcengine')
-        case 'swiftapi_image':
-          return t('providerSwiftapiImage')
-        default:
-          return null
-      }
-    },
-    [t],
-  )
-
   const matchedEntry = React.useMemo(
     () => findRequestedEntry(data, request),
     [data, request],
@@ -163,10 +140,8 @@ export function PaidConsentDialog() {
     const providerCode =
       (request.providerCode ?? '').trim().toLowerCase() || 'platform-paid'
     const channelName =
-      providerLabelFor(providerCode) ??
-      (request.providerCode
-        ? t('providerFallbackWithCode', { code: request.providerCode })
-        : t('providerFallback'))
+      PAID_PROVIDER_LABELS[providerCode] ??
+      (request.providerCode ? `平台付费模型（${request.providerCode}）` : '平台付费模型')
     return {
       key: entryKey(providerCode, request.modelId),
       channel: {
@@ -177,7 +152,7 @@ export function PaidConsentDialog() {
       },
       modelId: request.modelId,
     }
-  }, [data, matchedEntry, request, providerLabelFor, t])
+  }, [data, matchedEntry, request])
 
   /** 本次请求必须一并授权的模型（主请求模型 + 多步骤编排额外依赖的模型）。 */
   const requiredEntries = React.useMemo(() => {
@@ -214,10 +189,10 @@ export function PaidConsentDialog() {
         channel = {
           id: -1000 - syntheticIndex++,
           name:
-            providerLabelFor(providerCode) ??
+            PAID_PROVIDER_LABELS[providerCode] ??
             (required.providerCode
-              ? t('providerFallbackWithCode', { code: required.providerCode })
-              : t('providerFallback')),
+              ? `平台付费模型（${required.providerCode}）`
+              : '平台付费模型'),
           providerCode,
           models: [],
         }
@@ -233,7 +208,7 @@ export function PaidConsentDialog() {
       })
     }
     return list
-  }, [request, data, requestedEntry, providerLabelFor, t])
+  }, [request, data, requestedEntry])
 
   const extraChannels = React.useMemo(() => {
     const seen = new Set<number>()
@@ -306,7 +281,7 @@ export function PaidConsentDialog() {
       }
       close()
       if (willRetry && req) {
-        toast.success(t('consentSuccessRetry'))
+        toast.success('已同意，正在继续本次请求')
         window.setTimeout(() => {
           if (req.onRetry) {
             void Promise.resolve(req.onRetry()).catch(() => undefined)
@@ -321,10 +296,10 @@ export function PaidConsentDialog() {
           }
         }, 80)
       } else {
-        toast.success(t('consentSuccessRecorded'))
+        toast.success('已记录本次同意，仅对所选模型生效')
       }
     },
-    onError: (e: Error) => setSaveError(toFriendlyOr(e, t('saveFailed'))),
+    onError: (e: Error) => setSaveError(toFriendlyOr(e, '保存失败，请稍后重试')),
   })
 
   if (!request) return null
@@ -360,8 +335,8 @@ export function PaidConsentDialog() {
     requiredEntries.length > 0 &&
     missingRequired.length === 0 &&
     Boolean(request.messageId || request.onRetry)
-  const loadErrorText = isError ? toFriendlyOr(error, t('loadFailed')) : ''
-  const needsTotp = loadErrorText.includes(TOTP_HINT) || loadErrorText.includes(t('twoFactorHint'))
+  const loadErrorText = isError ? (error instanceof Error ? error.message : '加载失败，请稍后重试') : ''
+  const needsTotp = loadErrorText.includes('两步验证')
   const selectedCount = selected.size
   const mustKeepRequested = missingRequired.length > 0
 
@@ -377,51 +352,51 @@ export function PaidConsentDialog() {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ShieldAlert className="h-5 w-5 text-amber-600" />
-            {t('title')}
+            需要你同意使用付费模型
           </DialogTitle>
           <DialogDescription>
-            {t('description')}
+            AI 这次请求用到了平台付费模型。平台默认全部拦截，只有你在这里同意并勾选的模型才能用于本次请求。
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3">
           <div className="rounded-lg border border-line-container bg-muted/40 p-3">
-            <div className="text-size-caption text-muted-foreground">{t('requestModelLabel')}</div>
+            <div className="text-size-caption text-muted-foreground">本次 AI 请求的模型</div>
             <div className="mt-1 break-all text-label font-medium text-foreground">
-              {request.modelId || t('unknownModel')}
+              {request.modelId || '未能识别模型名'}
             </div>
             <div className="mt-0.5 text-size-caption text-muted-foreground">
-              {t('channelLabel', { channel: requestedEntry?.channel.name ?? t('platformPaidChannel') })}
+              所属渠道：{requestedEntry?.channel.name ?? '平台付费通道'}
             </div>
             {requiredEntries.length > 1 && (
               <div className="mt-0.5 break-all text-size-caption text-muted-foreground">
-                {t('alsoRequired', { models: requiredEntries.map((entry) => entry.modelId).join(t('listSeparator')) })}
+                本次同时需要授权：{requiredEntries.map((entry) => entry.modelId).join('、')}
               </div>
             )}
           </div>
 
           {isLoading ? (
             <div className="rounded-md bg-muted/40 p-4 text-label text-muted-foreground">
-              {t('loadingCatalog')}
+              正在读取可授权的付费模型清单…
             </div>
           ) : isError ? (
             <div className="space-y-2 rounded-md bg-destructive/5 p-3 text-label text-destructive">
-              <div>{loadErrorText || t('loadFailed')}</div>
+              <div>{loadErrorText || '加载失败，请稍后重试'}</div>
               <div className="flex flex-wrap items-center gap-3">
                 {needsTotp && (
-                  <Link
+                  <a
                     href="/settings/login-security"
                     className="text-foreground underline underline-offset-2"
                   >
-                    {t('enableTwoFactor')}
-                  </Link>
+                    去开启两步验证
+                  </a>
                 )}
                 <button
                   type="button"
                   onClick={() => void refetch()}
                   className="rounded-md border border-line-container px-2.5 py-1 text-foreground hover:bg-muted"
                 >
-                  {t('reload')}
+                  重新加载
                 </button>
               </div>
             </div>
@@ -429,7 +404,7 @@ export function PaidConsentDialog() {
             <>
               {requestedMissing && (
                 <div className="rounded-md bg-amber-500/10 p-2.5 text-label text-amber-800 dark:text-amber-300">
-                  {t('requestedMissing')}
+                  可选清单里没有找到本次请求的模型，已按「本次请求的模型」生成可授权项；你也可以同时勾选其他允许使用的模型，保存后只会放行你勾选的模型。
                 </div>
               )}
 
@@ -437,11 +412,11 @@ export function PaidConsentDialog() {
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder={t('searchPlaceholder')}
+                  placeholder="搜索渠道或模型名…"
                   className="h-8 min-w-[180px] flex-1 rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none focus:border-line-focus"
                 />
                 <span className="text-size-caption text-muted-foreground">
-                  {t('selectedCount', { count: selectedCount })}
+                  已勾选 {selectedCount} 个
                 </span>
               </div>
 
@@ -449,10 +424,10 @@ export function PaidConsentDialog() {
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/40 px-2.5 py-1.5 text-size-caption text-muted-foreground">
                   <span>
                     {keyword
-                      ? t('searchingAll')
+                      ? '正在全部付费渠道中搜索'
                       : showAllChannels
-                        ? t('showAllChannels', { count: data.channels.length })
-                        : t('onlyRequested', { count: requiredEntries.length })}
+                        ? `显示全部付费渠道（${data.channels.length} 个）`
+                        : `只显示本次请求需要的模型（${requiredEntries.length} 个）`}
                   </span>
                   <button
                     type="button"
@@ -466,21 +441,21 @@ export function PaidConsentDialog() {
                     }}
                     className="text-foreground underline underline-offset-2 hover:no-underline"
                   >
-                    {keyword || showAllChannels ? t('onlyRequestedAction') : t('viewAllChannels')}
+                    {keyword || showAllChannels ? '只看本次模型' : '查看全部付费渠道'}
                   </button>
                 </div>
               )}
 
               {selectedCount >= PAID_CONSENT_MAX_MODELS && (
                 <div className="text-size-caption text-muted-foreground">
-                  {t('maxReached', { max: PAID_CONSENT_MAX_MODELS })}
+                  已达到单次最多选择 {PAID_CONSENT_MAX_MODELS} 个模型的上限；取消勾选后可改选其他模型。
                 </div>
               )}
 
               <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
                 {channels.length === 0 ? (
                   <div className="rounded-md bg-muted/40 p-3 text-label text-muted-foreground">
-                    {t('noMatch')}
+                    没有匹配的付费渠道或模型
                   </div>
                 ) : (
                   channels.map((channel) => (
@@ -521,11 +496,13 @@ export function PaidConsentDialog() {
               </div>
 
               <div className="text-size-caption text-muted-foreground">
-                {t('consentValidity')}
+                本次同意约 2 分钟内有效，只对当前账号和上面勾选的模型生效，不会修改长期授权白名单。
               </div>
               {mustKeepRequested && (
                 <div className="text-size-caption text-amber-700 dark:text-amber-400">
-                  {t('mustKeep', { models: missingRequired.map((entry) => entry.modelId).join(t('listSeparator')) })}
+                  要同意本次请求，请保留「
+                  {missingRequired.map((entry) => entry.modelId).join('、')}」
+                  的勾选；不想使用可以点「暂不允许」。
                 </div>
               )}
               {saveError && <div className="text-label text-destructive">{saveError}</div>}
@@ -540,7 +517,7 @@ export function PaidConsentDialog() {
             onClick={close}
             className="rounded-md border border-line-container px-3 py-1.5 text-label text-foreground hover:bg-muted disabled:opacity-50"
           >
-            {t('notNow')}
+            暂不允许
           </button>
           <button
             type="button"
@@ -559,10 +536,10 @@ export function PaidConsentDialog() {
             className="rounded-md bg-primary px-3 py-1.5 text-label text-primary-foreground disabled:opacity-50"
           >
             {saveMut.isPending
-              ? t('saving')
+              ? '保存中…'
               : willRetry
-                ? t('consentAndContinue')
-                : t('consentSelected')}
+                ? '同意并继续'
+                : '同意所选模型'}
           </button>
         </DialogFooter>
       </DialogContent>

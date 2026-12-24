@@ -5,7 +5,7 @@
 'use client'
 
 /**
- * 全局快捷检索（Ctrl/Cmd + Shift + K）。
+ * 全局快捷检索（Ctrl/Cmd + K）。
  *
  * 对照程序 SAG Wiki 的 0.2.x 有「任意界面唤起、直接搜本地知识库」的入口，
  * 本仓此前只有 /sag2 一个页面 —— 用户想知道「公司文档里有没有提过这件事」
@@ -27,9 +27,9 @@ import { useTranslations } from 'next-intl'
 
 import { sag2Search, type Sag2SearchItem } from '@/api/sag2-lexical'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
-import { OPEN_KNOWLEDGE_SEARCH_EVENT } from '@/lib/shortcut-events'
 import { Highlighted } from './highlighted'
 import { TapTarget } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { useFocusOnArrival } from '@/hooks/use-focus-on-arrival'
 /** 层栈 id(见 @/lib/overlay-stack):本弹层的 Esc 只在栈顶时消费 */
 const GLOBAL_SEARCH_OVERLAY_ID = 'global-search-palette'
@@ -64,23 +64,24 @@ export function GlobalSearchPalette({ initialOpen = false }: { initialOpen?: boo
   const [error, setError] = useState('')
   const inputRef = useRef<HTMLInputElement | null>(null)
 
-  // 快捷键：Ctrl/Cmd+Shift+K 切换(由全局快捷键注册表派发自定义事件，面板不再自己
-  // 监听裸 Ctrl+K，避免与命令面板同键双开)；打开时 Esc 关闭(与项目其它遮罩一致)。
-  // Esc 只在层栈顶时消费：与其它浮层同开时，一次 Esc 只退最上面那层，不再把全部层一起关掉。
+  // 快捷键：Ctrl/Cmd+K 切换；打开时 Esc 关闭（与项目其它遮罩的 Esc 语义一致）。
+  // 监听常驻（关闭态也要能收 Ctrl+K），但 Esc 只在层栈顶时消费：
+  // 与其它浮层同开时，一次 Esc 只退最上面那层，不再把全部层一起关掉。
   useEffect(() => {
-    const onOpenEvent = () => setOpen((value) => !value)
     const onKey = (event: KeyboardEvent) => {
+      const withMeta = event.metaKey || event.ctrlKey
+      if (withMeta && (event.key === 'k' || event.key === 'K')) {
+        event.preventDefault()
+        setOpen((value) => !value)
+        return
+      }
       if (event.key === 'Escape') {
         if (!isTopOverlay(GLOBAL_SEARCH_OVERLAY_ID)) return
         setOpen(false)
       }
     }
-    window.addEventListener(OPEN_KNOWLEDGE_SEARCH_EVENT, onOpenEvent)
     window.addEventListener('keydown', onKey)
-    return () => {
-      window.removeEventListener(OPEN_KNOWLEDGE_SEARCH_EVENT, onOpenEvent)
-      window.removeEventListener('keydown', onKey)
-    }
+    return () => window.removeEventListener('keydown', onKey)
   }, [])
 
   // 层栈注册：打开时入栈，关闭/卸载时出栈（顺序与 push/pop 严格配对）。
@@ -188,16 +189,13 @@ export function GlobalSearchPalette({ initialOpen = false }: { initialOpen?: boo
         onKeyDown={onPanelKey}
       >
         <div className="flex items-center gap-2 px-4 py-2">
-          {/* 本面板自带浮层与键盘导航，搜索框用原生 input(不挂 SearchInput 的搜索面板,
-              否则会再叠一层 Radix 弹窗、把检索框变成二级弹窗)。 */}
-          <input
+          <SearchInput
             ref={inputRef}
-            type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t('globalSearchPlaceholder')}
             aria-label={t('globalSearchPlaceholder')}
-            className="h-10 min-w-0 flex-1 bg-transparent px-1 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-none"
+            wrapperClassName="min-w-0 flex-1"
           />
           <kbd className="shrink-0 rounded border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground">
             ESC

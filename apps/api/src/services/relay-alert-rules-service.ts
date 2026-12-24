@@ -37,12 +37,6 @@
  * `alert-notification-service` 的 `pushEmail` → `email-templates.ts` 的
  * `renderSystemAlertEmail` 唯一版式源),本次**没有新开任何发送出口**。
  *
- * 经营口径(2026-12-23 补,复用模型经营实时监控同一套聚合,不另写 SQL):
- * - unknown_cost_calls_24h   近 24 小时成功调用里缺成本留痕的条数(含平台自用)
- * - negative_models_24h      近 24 小时对外毛利为负的模型数
- * - refunded_calls_24h       近 24 小时已退款异步调用笔数
- * - unpriced_models_24h      近 24 小时活跃但未定价的模型数
- *
  * 防风暴:cooldownMinutes(默认 30)内同规则不重复触发;评估失败单规则隔离,不影响其他规则。
  */
 import { errorMessage } from '@ihui/shared/utils/error-messages'
@@ -59,8 +53,6 @@ import {
 } from '@ihui/database'
 import { logger } from '../utils/logger.js'
 import { roundCents } from './relay-billing-service.js'
-import { getLiveProfitReport, resolveLiveProfitRange } from './model-pricing-admin.js'
-import { collectModelMultiplierAnalysis } from './model-live-analysis.js'
 // 号池维度指标(2026-10-26):一律复用 stats 层那把尺子,不在本文件写第二份可调度判据(§0.6)
 import {
   foldRelayAccountCapacity,
@@ -82,10 +74,6 @@ export type AlertMetric =
   | 'relay_account_schedulable'
   | 'relay_account_zero_providers'
   | 'relay_account_max_failures'
-  | 'unknown_cost_calls_24h'
-  | 'negative_models_24h'
-  | 'refunded_calls_24h'
-  | 'unpriced_models_24h'
 const METRICS: AlertMetric[] = [
   'error_rate_1h',
   'avg_latency_1h',
@@ -95,41 +83,10 @@ const METRICS: AlertMetric[] = [
   'relay_account_schedulable',
   'relay_account_zero_providers',
   'relay_account_max_failures',
-  'unknown_cost_calls_24h',
-  'negative_models_24h',
-  'refunded_calls_24h',
-  'unpriced_models_24h',
 ]
 
 /** 测试唯一入口(§22c):清单从源文件取,镜像测试不抄第二份。 */
-export const __test__ = { METRICS, hits, isRelayMetric, isBusinessMetric }
-
-/** 是否经营口径指标(共用同一次 24 小时经营报告,不各算一遍)。 */
-function isBusinessMetric(metric: AlertMetric): boolean {
-  return (
-    metric === 'unknown_cost_calls_24h' ||
-    metric === 'negative_models_24h' ||
-    metric === 'refunded_calls_24h' ||
-    metric === 'unpriced_models_24h'
-  )
-}
-
-let businessMetricsCache: {
-  at: number
-  report: Awaited<ReturnType<typeof getLiveProfitReport>>
-  multiplier: Awaited<ReturnType<typeof collectModelMultiplierAnalysis>>
-} | null = null
-
-async function loadBusinessMetrics() {
-  if (businessMetricsCache && Date.now() - businessMetricsCache.at < 20_000) {
-    return businessMetricsCache
-  }
-  const range = resolveLiveProfitRange('24h')
-  const report = await getLiveProfitReport({ window: '24h' })
-  const multiplier = await collectModelMultiplierAnalysis({ range, rows: report.rows })
-  businessMetricsCache = { at: Date.now(), report, multiplier }
-  return businessMetricsCache
-}
+export const __test__ = { METRICS, hits, isRelayMetric }
 
 /** 是否号池族指标(四档共用同一次 loadRelayPoolRows,不各查一遍)。 */
 function isRelayMetric(metric: AlertMetric): boolean {
@@ -264,39 +221,6 @@ interface MetricObservation {
 
 /** 计算单个指标的当前值(全部来自实测聚合)。 */
 async function observeMetric(metric: AlertMetric): Promise<MetricObservation> {
-  if (isBusinessMetric(metric)) {
-    // 与监控页同一套 24h 经营报告:缺成本、负毛利、退款、未定价都以实测为准。
-    // 查询失败直接上抛,外层单规则隔离记 error、不落事件(不把"没查到"当成 0 正常)。
-    const { report, multiplier } = await loadBusinessMetrics()
-    const ps = report.summary
-    if (metric === 'unknown_cost_calls_24h') {
-      const value = ps.unknownCostCalls + ps.gatewayUnknownCostCalls
-      return {
-        value,
-        label: `近 24 小时缺成本留痕 ${value} 次(对外 ${ps.unknownCostCalls} 次 / 平台自用 ${ps.gatewayUnknownCostCalls} 次;全量成本留痕率 ${(ps.costCoverage * 100).toFixed(2)}%)`,
-      }
-    }
-    if (metric === 'negative_models_24h') {
-      const value = ps.negativeModels
-      return {
-        value,
-        label: `近 24 小时对外毛利为负的模型 ${value} 个(对外实收 ¥${(ps.revenueCents / 100).toFixed(2)},已留痕成本 ¥${(ps.costCents / 100).toFixed(2)})`,
-      }
-    }
-    if (metric === 'refunded_calls_24h') {
-      const value = ps.refundedCalls
-      return {
-        value,
-        label: `近 24 小时已退款异步调用 ${value} 笔(已从实收/成本/毛利剔除,原金额 ¥${(ps.refundedRevenueCents / 100).toFixed(2)})`,
-      }
-    }
-    const value = multiplier.summary.unpricedModels
-    return {
-      value,
-      label: `近 24 小时活跃但未定价模型 ${value} 个(已分析 ${multiplier.analyzedModels} 个公开模型,观测调用 ${multiplier.summary.observedCalls} 次)`,
-    }
-  }
-
   if (metric === 'error_rate_1h' || metric === 'avg_latency_1h') {
     // 近 1 小时窗口,llm_call_logs 实测聚合
     const [agg] = await dbRead

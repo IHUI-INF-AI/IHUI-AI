@@ -7,7 +7,6 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Loader2, Sparkles } from 'lucide-react'
-import { useTranslations } from 'next-intl'
 import {
   Card,
   CardContent,
@@ -36,10 +35,10 @@ interface SpecGenerateFormProps {
   onGenerated?: (result: SpecGenerateResult) => void
 }
 
-const scopeOptions: Array<{ value: SpecScopeType; labelKey: string; descKey: string }> = [
-  { value: 'file', labelKey: 'scopeFile', descKey: 'scopeFileDesc' },
-  { value: 'dir', labelKey: 'scopeDir', descKey: 'scopeDirDesc' },
-  { value: 'workspace', labelKey: 'scopeWorkspace', descKey: 'scopeWorkspaceDesc' },
+const scopeOptions: Array<{ value: SpecScopeType; label: string; desc: string }> = [
+  { value: 'file', label: '文件', desc: '单个文件' },
+  { value: 'dir', label: '目录', desc: '整个目录' },
+  { value: 'workspace', label: '工作区', desc: '完整工作区' },
 ]
 
 const languageOptions = ['TypeScript', 'JavaScript', 'Python', 'Go', 'Rust', 'Java']
@@ -50,7 +49,6 @@ export function SpecGenerateForm({
   defaultTemplateId,
   onGenerated,
 }: SpecGenerateFormProps) {
-  const t = useTranslations('specUi')
   const [workspacePath, setWorkspacePath] = React.useState(defaultWorkspacePath)
   const [scopeType, setScopeType] = React.useState<SpecScopeType>('workspace')
   const [scopePath, setScopePath] = React.useState('')
@@ -70,7 +68,7 @@ export function SpecGenerateForm({
     e.preventDefault()
     setError(null)
     if (!workspacePath.trim()) {
-      setError(t('workspacePathRequired'))
+      setError('请输入工作区路径')
       return
     }
     setLoading(true)
@@ -87,7 +85,7 @@ export function SpecGenerateForm({
       const result = await generateSpec(input)
       onGenerated?.(result)
     } catch (err) {
-      setError(toFriendlyOr(err, t('generateFailed')))
+      setError(toFriendlyOr(err, '生成失败'))
     } finally {
       setLoading(false)
     }
@@ -98,7 +96,7 @@ export function SpecGenerateForm({
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <Sparkles className="h-4 w-4" />
-          {t('generateSpecTitle')}
+          生成 Spec 文档
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -106,7 +104,7 @@ export function SpecGenerateForm({
           {error && <div className="font-[weight:inherit] form-error">{error}</div>}
 
           <div className="space-y-2">
-            <Label htmlFor="spec-workspace-path">{t('workspacePathLabel')}</Label>
+            <Label htmlFor="spec-workspace-path">工作区路径</Label>
             <Input
               id="spec-workspace-path"
               value={workspacePath}
@@ -117,7 +115,7 @@ export function SpecGenerateForm({
           </div>
 
           <div className="space-y-2">
-            <Label>{t('scopeLabel')}</Label>
+            <Label>分析范围</Label>
             <div className="grid grid-cols-1 gap-2 min-[768px]:grid-cols-3">
               {scopeOptions.map((opt) => (
                 <SelectableCard
@@ -131,8 +129,8 @@ export function SpecGenerateForm({
                     scopeType !== opt.value && 'bg-background text-muted-foreground',
                   )}
                 >
-                  <div className="text-body font-medium">{t(opt.labelKey)}</div>
-                  <div className="font-[weight:inherit] text-label opacity-70">{t(opt.descKey)}</div>
+                  <div className="text-body font-medium">{opt.label}</div>
+                  <div className="font-[weight:inherit] text-label opacity-70">{opt.desc}</div>
                 </SelectableCard>
               ))}
             </div>
@@ -140,7 +138,7 @@ export function SpecGenerateForm({
               <Input
                 value={scopePath}
                 onChange={(e) => setScopePath(e.target.value)}
-                placeholder={scopeType === 'file' ? t('filePathPlaceholder') : t('dirPathPlaceholder')}
+                placeholder={scopeType === 'file' ? '文件路径(相对工作区)' : '目录路径(相对工作区)'}
                 disabled={loading}
               />
             )}
@@ -149,10 +147,10 @@ export function SpecGenerateForm({
           <div className="flex items-center justify-between">
             <div>
               <Label htmlFor="spec-deps" className="font-[weight:inherit] text-body">
-                {t('includeDeps')}
+                包含依赖关系
               </Label>
               <p className="font-[weight:inherit] text-label text-muted-foreground">
-                {t('includeDepsDesc')}
+                提取模块间的依赖调用
               </p>
             </div>
             <Switch
@@ -164,7 +162,7 @@ export function SpecGenerateForm({
           </div>
 
           <div className="space-y-2">
-            <Label>{t('languageFilter')}</Label>
+            <Label>语言筛选(可选)</Label>
             <div className="flex flex-wrap gap-3">
               {languageOptions.map((lang) => (
                 <label
@@ -183,7 +181,7 @@ export function SpecGenerateForm({
           </div>
 
           <div className="space-y-2">
-            <Label>{t('quickTemplate')}</Label>
+            <Label>快速选择模板</Label>
             <div className="grid grid-cols-2 gap-2">
               {SPEC_BUILTIN_TEMPLATES.map((tpl) => (
                 <SelectableCard
@@ -208,14 +206,14 @@ export function SpecGenerateForm({
             </div>
             {selectedTemplate && (
               <p className="font-[weight:inherit] text-label text-muted-foreground">
-                {t('selectedTemplateHint', { name: selectedTemplate.name })}
+                已选择「{selectedTemplate.name}」模板(模板选择仅作参考,生成结果由后端决定)
               </p>
             )}
           </div>
 
           <Button type="submit" disabled={loading} className="w-full">
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-            {loading ? t('generating') : t('generateSpec')}
+            {loading ? '正在生成…' : '生成 Spec'}
           </Button>
         </form>
       </CardContent>

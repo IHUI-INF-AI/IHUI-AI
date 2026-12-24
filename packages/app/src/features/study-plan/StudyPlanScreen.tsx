@@ -13,15 +13,15 @@ import {
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 
 import { useMemo } from 'react'
-import { View, Text, ScrollView, StyleSheet, Pressable } from 'react-native'
+import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import type { PlanStatus, StudyPlanItem, StudyPlanScreenProps } from '../../types'
+import type { PlanStatus, StudyPlanScreenProps } from '../../types'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
 
-import { AppModal, badgeBox, Button, cardSurface, Input, ProgressBar, Refreshable } from '@ihui/ui-native'
+import { badgeBox, cardSurface, ProgressBar, Refreshable } from '@ihui/ui-native'
 /** 学习计划/Props 类型 re-export(单一来源 @ihui/types) */
 
 /**
@@ -41,9 +41,6 @@ export function StudyPlanScreen({
   onBack,
   colorScheme = 'light',
   onToast,
-  cardVariant = 'default',
-  footerAction,
-  addPlanModal,
   renderItem,
   renderFooter,
 }: StudyPlanScreenProps) {
@@ -82,50 +79,6 @@ export function StudyPlanScreen({
     }
   }
 
-  const renderDailyCard = (item: StudyPlanItem) => {
-    const clamped = clampPercent(item.progress)
-    return (
-      <PressableCard
-        key={item.id}
-        accessibilityRole="button"
-        style={styles.card}
-        onPress={() => onPressItem(item)}
-        colorScheme={colorScheme}
-      >
-        <View style={styles.dailyCardHead}>
-          <Text style={styles.cardTitle} numberOfLines={1}>
-            {item.title}
-          </Text>
-          <Text style={styles.dailyTarget} numberOfLines={1}>
-            {item.courseName}
-          </Text>
-        </View>
-        <ProgressBar
-          value={clamped}
-          radius={rnRadiusFor.panel}
-          fillColor={tk.success.deep}
-          style={styles.dailyProgress}
-        />
-        <View style={styles.dailyStatusRow}>
-          <Text style={styles.dailyCompleted} numberOfLines={1}>
-            {item.dailyCompletedLabel ?? ''}
-          </Text>
-          <Text style={[styles.statusBadge, statusBadgeStyle(item.status)]}>
-            {statusLabel(item.status)}
-          </Text>
-        </View>
-        <View style={styles.cardFoot}>
-          <Text style={styles.progressText}>
-            {t('studyPlan.progress')}: {item.progress}%
-          </Text>
-          <Text style={styles.deadlineText}>
-            {t('studyPlan.deadline')}: {item.deadline}
-          </Text>
-        </View>
-      </PressableCard>
-    )
-  }
-
   return (
     <PageShell
       style={styles.container}
@@ -148,7 +101,6 @@ export function StudyPlanScreen({
           ) : (
             items.map((item) => {
               if (renderItem) return <View key={item.id}>{renderItem(item)}</View>
-              if (cardVariant === 'daily') return renderDailyCard(item)
               const clamped = clampPercent(item.progress)
               return (
                 <PressableCard
@@ -193,63 +145,7 @@ export function StudyPlanScreen({
         </ScrollView>
       )}
 
-      {renderFooter ? (
-        <View style={styles.footer}>{renderFooter()}</View>
-      ) : footerAction ? (
-        <View style={styles.footer}>
-          <Button
-            style={styles.footerAction}
-            onPress={footerAction.onPress}
-            loading={footerAction.loading}
-            disabled={footerAction.loading}
-          >
-            {footerAction.label}
-          </Button>
-        </View>
-      ) : null}
-
-      <AppModal
-        visible={addPlanModal?.visible ?? false}
-        variant="fade"
-        onRequestClose={() => addPlanModal?.onCancel()}
-      >
-        {addPlanModal ? (
-          <Pressable style={styles.modalOverlay} onPress={addPlanModal.onCancel}>
-            <Pressable style={styles.modalCard} onPress={(event) => event.stopPropagation()}>
-              <Text style={styles.modalTitle}>{addPlanModal.title}</Text>
-              <Input
-                value={addPlanModal.titleValue}
-                onChangeText={addPlanModal.onTitleChange}
-                placeholder={addPlanModal.titlePlaceholder}
-                accessibilityLabel={addPlanModal.titlePlaceholder}
-                maxLength={50}
-                style={styles.modalInput}
-              />
-              <Input
-                value={addPlanModal.targetValue}
-                onChangeText={addPlanModal.onTargetChange}
-                placeholder={addPlanModal.targetPlaceholder}
-                accessibilityLabel={addPlanModal.targetPlaceholder}
-                keyboardType="number-pad"
-                style={styles.modalInput}
-              />
-              <View style={styles.modalActions}>
-                <Button variant="tertiary" style={styles.modalButton} onPress={addPlanModal.onCancel}>
-                  {addPlanModal.cancelLabel}
-                </Button>
-                <Button
-                  style={styles.modalButton}
-                  loading={addPlanModal.saving}
-                  disabled={addPlanModal.saving}
-                  onPress={addPlanModal.onConfirm}
-                >
-                  {addPlanModal.confirmLabel}
-                </Button>
-              </View>
-            </Pressable>
-          </Pressable>
-        ) : null}
-      </AppModal>
+      {renderFooter ? <View style={styles.footer}>{renderFooter()}</View> : null}
     </PageShell>
   )
 }
@@ -275,31 +171,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.subtitle.lineHeight,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
-    },
-    dailyCardHead: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-    },
-    dailyTarget: {
-      marginLeft: rnSpacing.sm,
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.text.medium,
-      flexShrink: 0,
-    },
-    dailyProgress: { marginTop: rnSpacing.md },
-    dailyStatusRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      marginTop: rnSpacing.sm,
-    },
-    dailyCompleted: {
-      flex: 1,
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.text.medium,
     },
     statusBadge: {
       ...badgeBox,
@@ -345,41 +216,6 @@ function createStyles(tk: AppThemeTokens) {
       // region-bg-exempt: 停靠在页面底部的操作栏(chrome 条,非正文区域容器)
       backgroundColor: tk.surface.card,
     },
-    footerAction: {
-      alignSelf: 'stretch',
-      height: 50,
-      justifyContent: 'center',
-      alignItems: 'center',
-      borderRadius: rnRadiusFor.control,
-    },
-    modalOverlay: {
-      flex: 1,
-      backgroundColor: tk.overlay.modal,
-      justifyContent: 'center',
-      padding: rnSpacing['2xl'],
-    },
-    modalCard: {
-      backgroundColor: tk.surface.card,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      borderRadius: rnRadiusFor.panel,
-      padding: rnSpacing['md-loose'],
-      gap: rnSpacing['sm-loose'],
-    },
-    modalTitle: {
-      fontSize: rnType.subtitle.size,
-      lineHeight: rnType.subtitle.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-      marginBottom: rnSpacing.xs,
-    },
-    modalInput: { height: 48 },
-    modalActions: {
-      flexDirection: 'row',
-      gap: rnSpacing['sm-loose'],
-      marginTop: rnSpacing['xs-loose'],
-    },
-    modalButton: { flex: 1 },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

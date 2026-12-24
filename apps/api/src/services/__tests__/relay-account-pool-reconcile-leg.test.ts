@@ -139,10 +139,10 @@ describe('planCheckinEnabledReconcile', () => {
     expect(plan.actions[0]?.kind).toBe('cred')
   })
 
-  it('签到侧密文不可解(decryptable=false) ⇒ 版本相同也补推凭证', () => {
+  it('签到侧密文不可解(credentialDecryptable=false) ⇒ 版本相同也补推凭证', () => {
     const plan = planCheckinEnabledReconcile(
       [poolRow({ credVersion: 2 })],
-      [peer({ poolCredVersion: 44, decryptable: false })],
+      [peer({ poolCredVersion: 44, credentialDecryptable: false })],
     )
     expect(plan.actions).toHaveLength(1)
     expect(plan.actions[0]?.kind).toBe('cred')

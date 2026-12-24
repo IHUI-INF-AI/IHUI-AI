@@ -138,7 +138,7 @@ export default function DistributionTeamDetailPage() {
         {backLink}
         <ErrorState
           message={t('loadFailed')}
-          hint={toFriendlyOr(error, '')}
+          hint={toFriendlyOr(error, undefined)}
           onRetry={() => void refetch()}
           retryLabel={tc('retry')}
         />

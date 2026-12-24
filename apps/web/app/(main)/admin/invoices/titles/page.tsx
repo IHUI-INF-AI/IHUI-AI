@@ -212,7 +212,7 @@ export default function AdminInvoiceTitlesPage() {
             <ErrorState
               dense
               message="发票抬头加载失败"
-              hint={toFriendlyOr(error, '')}
+              hint={toFriendlyOr(error, undefined)}
               onRetry={() => void refetch()}
               retryLabel="重试"
             />

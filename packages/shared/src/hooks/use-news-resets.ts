@@ -6,7 +6,6 @@
  * 额度重置监控共享 Hook（2026-12-21 立，Web / RN 唯一取数实现）。
  * 一次拉总览 + 当前服务的详情；切服务时只重拉详情；失败保留上一次成功数据。
  */
-import { toFriendlyOr } from '../utils/error-messages'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getNewsResetDetail, getNewsResetsOverview } from '@ihui/api-client'
 
@@ -71,7 +70,7 @@ export function useNewsResets(provider: NewsResetProviderId): UseNewsResetsResul
         setOverview(normalizeNewsResetOverview(overviewRes.data))
         setDetail(normalizeNewsResetDetail(detailRes.data, provider))
       } catch (err) {
-        if (!cancelled) setError(toFriendlyOr(err, '额度重置监控加载失败'))
+        if (!cancelled) setError(err instanceof Error ? err.message : '额度重置监控加载失败')
       } finally {
         if (!cancelled) setIsLoading(false)
       }

@@ -358,17 +358,11 @@ const FAMILIES: Family[] = [
     minReferenced: 62,
   },
   {
-    // 同页 chrome 词表(2026-12-24 体检整改第 7 批:该命名空间由列表卡 + 页面 + 两个弹窗共同消费,
-    // 原只登记 ApiKeyListCard.tsx,把弹窗/页面在用的 25 枚键误判成孤儿键;补齐全部绑定该 ns 的源文件)
+    // 同页 chrome 词表(root useTranslations() + 'apiKeysPage.*' 全路径字面量接线)
     name: 'apiKeysPage',
     nsLiteral: 'apiKeysPage',
     nsPath: ['apiKeysPage'],
-    sources: [
-      'app/(main)/settings/api-keys/ApiKeyListCard.tsx',
-      'app/(main)/settings/api-keys/page.tsx',
-      'app/(main)/settings/api-keys/CreateKeyDialog.tsx',
-      'app/(main)/settings/api-keys/SecretDisplayDialog.tsx',
-    ],
+    sources: ['app/(main)/settings/api-keys/ApiKeyListCard.tsx'],
     minReferenced: 15,
   },
 
@@ -612,15 +606,6 @@ function referencedKeys(src: string, famNs: string): Set<string> {
     if (ns !== famNs) continue
     for (const m of src.matchAll(new RegExp(`\\b${v}\\(\\s*'([A-Za-z0-9_.]+)'`, 'g')))
       keys.add(m[1] as string)
-    // 三元分支取词 `t(cond ? 'a' : 'b')`:2026-12-24 第 7 批补扫描器盲区
-    // (apiKeysPage 的 t(secretKind === 'create' ? 'secretTitleCreated' : 'secretTitleRotated'));
-    // 两个分支都是字面键,不收进来会把在用的分支键误判成孤儿键。只收 t() 括号内的引号字面量。
-    for (const m of src.matchAll(
-      new RegExp(`\\b${v}\\(\\s*[^()]*?\\?[^()]*?'([A-Za-z0-9_.]+)'[^()]*?:[^()]*?'([A-Za-z0-9_.]+)'`, 'g'),
-    )) {
-      keys.add(m[1] as string)
-      keys.add(m[2] as string)
-    }
     // 动态取词 t(`${root}.${x}.leaf`) / t(`${root}Foo`) —— 记根段,孤儿判定对其子树放行
     for (const m of src.matchAll(new RegExp(`\\b${v}\\(\\s*\\\`([A-Za-z0-9_]+)[.$\\\`]`, 'g')))
       dynRoots.add(m[1] as string)

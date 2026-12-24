@@ -112,12 +112,12 @@ export default function ManualDeveloperAccessPage() {
             >
               看各客户端怎么填
             </a>
-            <Link
+            <a
               href="/developer/relay/keys"
               className="rounded-md border border-line-container px-3 py-1.5 text-label font-medium text-primary hover:bg-primary/10"
             >
               去创建 API Key
-            </Link>
+            </a>
           </div>
           <details className="rounded-md px-3 py-2">
             <summary className="cursor-pointer text-label font-medium">

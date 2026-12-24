@@ -5,32 +5,17 @@
  * shares-index.json；公开读取走 /s/<shareId>/ 与 /api/shares/<shareId>/bundle，导入复用 publishArtifact。
  * 不依赖 usemagpie.ai 或任何付费服务。
  */
-import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 import { existsSync, promises as fs } from 'node:fs'
 import { join } from 'node:path'
 import { acquireFileLock, FileLockError } from './relay-magpie-file-lock.js'
-import {
-  ensureSharedDataSeed,
-  removeShareStore,
-  takeBackShareStore,
-} from './relay-magpie-artifacts-share-store.js'
-import { clearShareComments, sealShareComments } from './relay-magpie-artifacts-share-comments.js'
-import {
-  artifactPageToken,
-  listArtifactAssets,
-  readArtifactAsset,
-  uploadArtifactAsset,
-} from './relay-magpie-artifacts-runtime.js'
-import {
-  emitArtifactShareAccessChanged,
-  emitArtifactShareStopped,
-} from './relay-magpie-artifacts-events.js'
+import { ensureSharedDataSeed, removeShareStore } from './relay-magpie-artifacts-share-store.js'
+import { emitArtifactShareStopped } from './relay-magpie-artifacts-events.js'
 import {
   ArtifactError,
   artifactUrlBase,
   artifactsDir,
   artifactFolder,
-  deleteArtifact,
   publishArtifact,
   readArtifactMeta,
   type ArtifactMeta,
@@ -38,8 +23,6 @@ import {
 
 export const SHARE_FILE_NAME = 'share.json'
 export const SHARE_INDEX_NAME = 'shares-index.json'
-export const SHARE_ACCOUNTS_NAME = 'visitor-accounts.json'
-export const SHARE_VISITOR_NET_NAME = 'share-visitor-net.json'
 export const SHARE_ROLES = ['view', 'comment', 'interact', 'edit', 'admin'] as const
 export type ShareRole = (typeof SHARE_ROLES)[number]
 export const SHARE_ACCESS_MODES = ['anyone', 'invited'] as const
@@ -76,27 +59,12 @@ export interface ShareInviteLink {
 export interface ShareAccessState {
   access: ShareAccessMode
   defaultRole: ShareRole
-  comments: boolean
   acl: ShareAclEntry[]
   requests: ShareAccessRequest[]
   links: ShareInviteLink[]
 }
 
-/** 链接评论开关：显式布尔优先，未设置时沿用上游旧规则（受邀分享默认可评论）。 */
-export function shareCommentsOn(share: Pick<ArtifactShareRecord, 'comments' | 'access'>): boolean {
-  return typeof share.comments === 'boolean' ? share.comments : share.access === 'invited'
-}
-
-export interface ShareEmailChallenge {
-  id: string
-  emailHash: string
-  codeHash: string
-  created: number
-  exp: number
-  tries: number
-}
-
-export interface ArtifactShareRecord extends Omit<ShareAccessState, 'comments'> {
+export interface ArtifactShareRecord extends ShareAccessState {
   id: string
   url: string
   token: string
@@ -104,22 +72,7 @@ export interface ArtifactShareRecord extends Omit<ShareAccessState, 'comments'> 
   version: number
   at: string
   data?: boolean
-  comments?: boolean
   note?: string
-  /** 已通过邮箱验证的访客：访客 id -> 小写邮箱的 SHA-256（不保存明文邮箱）。 */
-  visitorEmails?: Record<string, string>
-  emailChallenges?: ShareEmailChallenge[]
-  emailSends?: Array<{ emailHash: string; at: number }>
-  /** 发码请求时间戳（含来源网络维度，同一网络每小时最多 20 次）。 */
-  emailNetSends?: number[]
-  /** 店主一次性链接换取的长期访客密钥（该访客即店主，无需 ACL）。 */
-  ownerVisitors?: Record<string, { created: number }>
-  /** 一次性店主链接的 SHA-256 与过期时间。 */
-  ownerLinks?: Array<{ hash: string; exp: number }>
-  /** 已退出登录而被撤销的设备密钥标识（最多保留 500 个）。 */
-  revokedDevices?: string[]
-  /** 访问申请来源网络记录（仅存地址哈希，同一网络每小时最多 20 次，跨进程持久化）。 */
-  accessRequestNetSends?: Array<{ ipHash: string; at: number }>
 }
 
 interface ShareIndex {
@@ -132,22 +85,12 @@ export interface ShareAccessPatch {
   inviteEmail?: string
   inviteVisitor?: string
   denyVisitor?: string
-  decideRequestId?: string
-  decision?: string
   inviteRole?: string
   remove?: string
-  comments?: boolean
 }
 
 export interface ShareBundleFile {
   path: string
-  contentBase64: string
-}
-
-export interface ShareBundleAsset {
-  id: string
-  contentType: string
-  created?: string
   contentBase64: string
 }
 
@@ -157,7 +100,6 @@ export interface ShareBundle {
   version: number
   capabilities: Record<string, unknown>
   files: ShareBundleFile[]
-  assets: ShareBundleAsset[]
 }
 
 function shareBase(env: NodeJS.ProcessEnv = process.env): string {
@@ -277,37 +219,9 @@ async function readShareRecord(
     ...(typeof parsed.note === 'string' && parsed.note ? { note: parsed.note } : {}),
     access: isShareAccessMode(parsed.access) ? parsed.access : 'anyone',
     defaultRole: role,
-    ...(typeof parsed.comments === 'boolean' ? { comments: parsed.comments } : {}),
     acl: Array.isArray(parsed.acl) ? parsed.acl : [],
     requests: Array.isArray(parsed.requests) ? parsed.requests : [],
     links: Array.isArray(parsed.links) ? parsed.links : [],
-    ...(parsed.visitorEmails && typeof parsed.visitorEmails === 'object'
-      ? { visitorEmails: parsed.visitorEmails }
-      : {}),
-    ...(Array.isArray(parsed.emailChallenges) ? { emailChallenges: parsed.emailChallenges } : {}),
-    ...(Array.isArray(parsed.emailSends) ? { emailSends: parsed.emailSends } : {}),
-    ...(Array.isArray(parsed.emailNetSends)
-      ? { emailNetSends: parsed.emailNetSends.filter((n: unknown) => typeof n === 'number') }
-      : {}),
-    ...(parsed.ownerVisitors && typeof parsed.ownerVisitors === 'object'
-      ? { ownerVisitors: parsed.ownerVisitors }
-      : {}),
-    ...(Array.isArray(parsed.ownerLinks) ? { ownerLinks: parsed.ownerLinks } : {}),
-    ...(Array.isArray(parsed.revokedDevices)
-      ? { revokedDevices: parsed.revokedDevices.filter((v: unknown) => typeof v === 'string') }
-      : {}),
-    ...(Array.isArray(parsed.accessRequestNetSends)
-      ? {
-          accessRequestNetSends: parsed.accessRequestNetSends.filter(
-            (entry: unknown): entry is { ipHash: string; at: number } =>
-              Boolean(entry) &&
-              typeof entry === 'object' &&
-              typeof (entry as { ipHash?: unknown }).ipHash === 'string' &&
-              /^[0-9a-f]{64}$/.test((entry as { ipHash: string }).ipHash) &&
-              typeof (entry as { at?: unknown }).at === 'number',
-          ),
-        }
-      : {}),
   }
 }
 
@@ -382,7 +296,6 @@ export async function shareArtifactLatest(
   idInput: string,
   env: NodeJS.ProcessEnv = process.env,
   existing?: ArtifactShareRecord | null,
-  options: { comments?: boolean } = {},
 ): Promise<ArtifactShareRecord> {
   const id = parseIdInput(idInput)
   return withShareLock(env, async () => {
@@ -404,22 +317,9 @@ export async function shareArtifactLatest(
       ...(latest.capabilities?.db ? { data: true } : {}),
       access: old?.access ?? 'anyone',
       defaultRole: old?.defaultRole ?? 'view',
-      comments:
-        typeof options.comments === 'boolean'
-          ? options.comments
-          : old
-            ? shareCommentsOn(old)
-            : false,
       acl: old?.acl ?? [],
       requests: old?.requests ?? [],
       links: old?.links ?? [],
-      ...(old?.visitorEmails ? { visitorEmails: old.visitorEmails } : {}),
-      ...(old?.emailChallenges ? { emailChallenges: old.emailChallenges } : {}),
-      ...(old?.emailSends ? { emailSends: old.emailSends } : {}),
-      ...(old?.emailNetSends ? { emailNetSends: old.emailNetSends } : {}),
-      ...(old?.ownerVisitors ? { ownerVisitors: old.ownerVisitors } : {}),
-      ...(old?.ownerLinks ? { ownerLinks: old.ownerLinks } : {}),
-      ...(old?.revokedDevices ? { revokedDevices: old.revokedDevices } : {}),
     }
     if (latest.capabilities?.db) await ensureSharedDataSeed(id, shareId, env)
     await writeShareRecord(id, record, env)
@@ -435,38 +335,19 @@ export async function shareArtifactLatest(
 export async function unshareArtifact(
   idInput: string,
   env: NodeJS.ProcessEnv = process.env,
-  options: { expectedCommentsSeq?: number } = {},
 ): Promise<{ removed: boolean; id: string; previous?: ArtifactShareRecord }> {
   const id = parseIdInput(idInput)
   return withShareLock(env, async () => {
     await readArtifactMeta(id, env)
     const old = await readShareRecord(id, env)
     if (!old) return { removed: false, id }
-    try {
-      await sealShareComments(id, options.expectedCommentsSeq)
-    } catch (e) {
-      if (
-        e &&
-        typeof e === 'object' &&
-        'code' in e &&
-        (e as { code: unknown }).code === 'conflict'
-      ) {
-        throw new ArtifactError(
-          'conflict',
-          e instanceof Error ? e.message : 'a comment was written since',
-        )
-      }
-      throw e
-    }
     await writeShareRecord(id, null, env)
     const index = await readIndex(env)
     if (index.shares[old.id] === id) {
       delete index.shares[old.id]
       await writeIndex(index, env)
     }
-    if (old.data) await takeBackShareStore(id, old.id, env)
     await removeShareStore(id, old.id, env)
-    await clearShareComments(id)
     emitArtifactShareStopped(id)
     return { removed: true, id, previous: old }
   })
@@ -476,7 +357,6 @@ function publicAccessState(record: ArtifactShareRecord): ShareAccessState {
   return {
     access: record.access,
     defaultRole: record.defaultRole,
-    comments: shareCommentsOn(record),
     acl: record.acl,
     requests: record.requests,
     links: record.links.map((link) => ({
@@ -500,17 +380,12 @@ export async function getShareAccess(
 }
 
 /** 访客申请访问：按 visitor id 去重；已在 ACL 中直接返回 approved，否则落 pending 等主人审批。 */
-export const ACCESS_REQUEST_NET_SENDS_PER_HOUR = 20
-const ACCESS_REQUEST_NET_WINDOW_MS = 3600_000
-const ACCESS_REQUEST_NET_LOG_LIMIT = 1000
-
 export async function createShareAccessRequest(
   shareId: string,
   visitor: string,
   name: string,
   note = '',
   env: NodeJS.ProcessEnv = process.env,
-  options: { ip?: string; now?: number } = {},
 ): Promise<ShareAccessRequest> {
   const vid = visitor.trim()
   if (!/^[A-Za-z0-9_-]{16,64}$/.test(vid)) {
@@ -527,33 +402,7 @@ export async function createShareAccessRequest(
     if (!record || record.id !== shareId) {
       throw new ArtifactError('not_found', 'there is no such shared artifact')
     }
-    const now = options.now ?? Date.now()
-    const ipHash = createHash('sha256')
-      .update(String(options.ip ?? 'unknown').trim() || 'unknown')
-      .digest('hex')
-    const netSends = (record.accessRequestNetSends ?? []).filter(
-      (entry) => now - entry.at < ACCESS_REQUEST_NET_WINDOW_MS,
-    )
-    if (
-      netSends.filter((entry) => entry.ipHash === ipHash).length >=
-      ACCESS_REQUEST_NET_SENDS_PER_HOUR
-    ) {
-      throw new ArtifactError('too_many_requests', 'too many access requests from this address')
-    }
-    netSends.push({ ipHash, at: now })
-    record.accessRequestNetSends = netSends.slice(-ACCESS_REQUEST_NET_LOG_LIMIT)
     const existing = record.requests.find((r) => r.visitor === vid)
-    if (record.access !== 'invited') {
-      await writeShareRecord(artifactId, record, env)
-      return {
-        id: existing?.id ?? `open-${vid.slice(0, 8)}`,
-        visitor: vid,
-        name: cleanName,
-        ...(cleanNote ? { note: cleanNote } : {}),
-        status: 'approved',
-        created: existing?.created ?? now,
-      }
-    }
     const aclEntry = record.acl.find((entry) => entry.subject === vid)
     if (aclEntry) {
       if (existing) {
@@ -561,14 +410,13 @@ export async function createShareAccessRequest(
         await writeShareRecord(artifactId, record, env)
         return existing
       }
-      await writeShareRecord(artifactId, record, env)
       return {
         id: `acl-${vid.slice(0, 8)}`,
         visitor: vid,
         name: cleanName,
         ...(cleanNote ? { note: cleanNote } : {}),
         status: 'approved',
-        created: now,
+        created: Date.now(),
       }
     }
     const pendingCount = record.requests.filter((r) => r.status === 'pending').length
@@ -578,6 +426,7 @@ export async function createShareAccessRequest(
         'this share has too many pending access requests',
       )
     }
+    const now = Date.now()
     if (existing) {
       existing.name = cleanName
       if (cleanNote) existing.note = cleanNote
@@ -595,572 +444,17 @@ export async function createShareAccessRequest(
       created: now,
     }
     record.requests.push(request)
-    if (record.requests.length > 500) {
-      record.requests = record.requests
-        .slice()
-        .sort((a, b) => a.created - b.created)
-        .slice(-500)
-    }
     await writeShareRecord(artifactId, record, env)
     return request
   })
 }
 
 /** ACL 中某个访客（按 visitor id）被授予的角色。 */
-export function shareEmailHash(email: string): string {
-  return createHash('sha256').update(email.trim().toLowerCase()).digest('hex')
-}
-
-function isShareEmailSubject(subject: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(subject)
-}
-
 export function shareAclRole(record: ArtifactShareRecord, visitor: string): ShareRole | null {
   if (!visitor) return null
-  const direct = record.acl.find((entry) => entry.subject === visitor)
-  if (direct) return direct.role
-  const emailHash = record.visitorEmails?.[visitor]
-  if (!emailHash) return null
-  const byEmail = record.acl.find(
-    (entry) => isShareEmailSubject(entry.subject) && shareEmailHash(entry.subject) === emailHash,
-  )
-  return byEmail?.role ?? null
+  return record.acl.find((entry) => entry.subject === visitor)?.role ?? null
 }
 
-export interface VisitorEmailSendRequest {
-  to: string
-  subject: string
-  html: string
-  text: string
-  scene: string
-  metadata?: Record<string, unknown>
-}
-
-export interface VisitorEmailSendResult {
-  sent: boolean
-  stub?: boolean
-  provider?: string
-}
-
-export type VisitorEmailSender = (opts: VisitorEmailSendRequest) => Promise<VisitorEmailSendResult>
-
-const VISITOR_EMAIL_CODE_TTL_MS = 10 * 60_000
-const VISITOR_EMAIL_MAX_TRIES = 5
-const VISITOR_EMAIL_SENDS_PER_HOUR = 5
-const VISITOR_EMAIL_NET_SENDS_PER_HOUR = 20
-const VISITOR_EMAIL_NET_CHECKS_PER_HOUR = 60
-
-interface ShareVisitorNetBucket {
-  codes: number[]
-  checks: number[]
-}
-
-interface ShareVisitorNetState {
-  version: number
-  networks: Record<string, ShareVisitorNetBucket>
-}
-
-function visitorNetPath(env: NodeJS.ProcessEnv): string {
-  return join(artifactsDir(env), SHARE_VISITOR_NET_NAME)
-}
-
-/**
- * 全网验证码发送次数与核对次数共享计数（必须在 withShareLock 内调用）。
- * 只存网络地址的 SHA-256 摘要，不落原始地址；保留 24 小时窗口。
- */
-async function consumeShareVisitorNet(
-  env: NodeJS.ProcessEnv,
-  ipInput: string,
-  kind: 'codes' | 'checks',
-  limit: number,
-  now: number,
-): Promise<void> {
-  const ip = ipInput.trim()
-  if (!ip) return
-  const key = createHash('sha256').update(ip).digest('hex')
-  let state: ShareVisitorNetState = { version: 1, networks: {} }
-  try {
-    const parsed = JSON.parse(await fs.readFile(visitorNetPath(env), 'utf8')) as {
-      networks?: Record<string, { codes?: unknown; checks?: unknown }>
-    }
-    if (
-      parsed &&
-      typeof parsed === 'object' &&
-      parsed.networks &&
-      typeof parsed.networks === 'object'
-    ) {
-      for (const [netKey, bucket] of Object.entries(parsed.networks)) {
-        const codes = Array.isArray(bucket?.codes)
-          ? bucket.codes.filter((n): n is number => typeof n === 'number' && Number.isFinite(n))
-          : []
-        const checks = Array.isArray(bucket?.checks)
-          ? bucket.checks.filter((n): n is number => typeof n === 'number' && Number.isFinite(n))
-          : []
-        state.networks[netKey] = { codes, checks }
-      }
-    }
-  } catch {
-    // 首次发送或文件损坏时从空计数开始
-  }
-  const cutoffDay = now - 24 * 3600_000
-  const cutoffHour = now - 3600_000
-  for (const [netKey, bucket] of Object.entries(state.networks)) {
-    bucket.codes = bucket.codes.filter((at) => at > cutoffDay)
-    bucket.checks = bucket.checks.filter((at) => at > cutoffDay)
-    if (bucket.codes.length === 0 && bucket.checks.length === 0) delete state.networks[netKey]
-  }
-  const bucket = state.networks[key] ?? { codes: [], checks: [] }
-  const recent = bucket[kind].filter((at) => at > cutoffHour).length
-  if (recent >= limit) {
-    throw new ArtifactError(
-      'too_many_requests',
-      kind === 'codes'
-        ? 'too many verification codes from this network'
-        : 'too many verification code checks from this network',
-    )
-  }
-  bucket[kind].push(now)
-  state.networks[key] = bucket
-  await atomicWrite(visitorNetPath(env), JSON.stringify(state))
-}
-
-function visitorEmailSenderDefault(): VisitorEmailSender {
-  return async (opts) => {
-    const { sendEmail } = await import('./email-service.js')
-    return sendEmail({
-      to: opts.to,
-      subject: opts.subject,
-      html: opts.html,
-      text: opts.text,
-      scene: opts.scene,
-      ...(opts.metadata ? { metadata: opts.metadata } : {}),
-    })
-  }
-}
-
-function visitorEmailCodeHash(
-  record: ArtifactShareRecord,
-  challengeId: string,
-  code: string,
-): string {
-  return createHmac('sha256', record.token).update(`${challengeId}:${code}`).digest('hex')
-}
-
-export interface RequestVisitorEmailResult {
-  sent: boolean
-  mail: boolean
-  expiresIn: number
-  challengeId: string
-}
-
-export async function requestShareVisitorEmailCode(
-  shareId: string,
-  visitor: string,
-  emailInput: string,
-  send: VisitorEmailSender = visitorEmailSenderDefault(),
-  env: NodeJS.ProcessEnv = process.env,
-  options: { ip?: string } = {},
-): Promise<RequestVisitorEmailResult> {
-  if (!/^[A-Za-z0-9_-]{16,64}$/.test(visitor)) {
-    throw new ArtifactError('bad_request', 'visitor id is not valid')
-  }
-  const email = emailInput.trim().toLowerCase()
-  if (!isShareEmailSubject(email)) {
-    throw new ArtifactError('bad_request', 'email is not a valid email address')
-  }
-  const emailHash = shareEmailHash(email)
-  const code = String(randomInt(0, 1_000_000)).padStart(6, '0')
-  const challengeId = randomBytes(9).toString('hex')
-  const now = Date.now()
-  await withShareLock(env, async () => {
-    const record = await resolveSharedArtifact(shareId, env)
-    if (!record) throw new ArtifactError('not_found', 'there is no such shared artifact')
-    const cutoffHour = now - 3600_000
-    const cutoffDay = now - 24 * 3600_000
-    const sends = (record.emailSends ?? []).filter((s) => s.at > cutoffDay)
-    const perEmail = sends.filter((s) => s.emailHash === emailHash && s.at > cutoffHour).length
-    if (perEmail >= VISITOR_EMAIL_SENDS_PER_HOUR) {
-      throw new ArtifactError('too_many_requests', 'too many verification codes for this email')
-    }
-    record.emailSends = [...sends, { emailHash, at: now }].slice(-500)
-    const netSends = (record.emailNetSends ?? []).filter((at) => at > cutoffDay)
-    const netIp = String(options.ip ?? '').trim()
-    if (netIp) {
-      const perNet = netSends.filter((at) => at > cutoffHour).length
-      if (perNet >= VISITOR_EMAIL_NET_SENDS_PER_HOUR) {
-        throw new ArtifactError(
-          'too_many_requests',
-          'too many verification codes from this network',
-        )
-      }
-      await consumeShareVisitorNet(env, netIp, 'codes', VISITOR_EMAIL_NET_SENDS_PER_HOUR, now)
-      record.emailNetSends = [...netSends, now].slice(-2000)
-    } else {
-      record.emailNetSends = netSends
-    }
-    const challenges = (record.emailChallenges ?? []).filter((c) => c.created > cutoffDay)
-    record.emailChallenges = [
-      ...challenges.filter((c) => c.emailHash !== emailHash),
-      {
-        id: challengeId,
-        emailHash,
-        codeHash: visitorEmailCodeHash(record, challengeId, code),
-        created: now,
-        exp: now + VISITOR_EMAIL_CODE_TTL_MS,
-        tries: 0,
-      },
-    ].slice(-200)
-    await writeShareRecord(record.artifactId, record, env)
-  })
-  let sent = false
-  try {
-    const result = await send({
-      to: email,
-      subject: 'Your share verification code',
-      html: `<p>Your verification code is <strong>${code}</strong>.</p><p>It expires in 10 minutes. If you didn't ask for this, ignore this email.</p>`,
-      text: `Your verification code is ${code}. It expires in 10 minutes. If you didn't ask for this, ignore this email.`,
-      scene: 'login',
-      metadata: { shareId },
-    })
-    sent = Boolean(result.sent)
-  } catch {
-    sent = false
-  }
-  if (!sent) {
-    await withShareLock(env, async () => {
-      const record = await resolveSharedArtifact(shareId, env)
-      if (!record?.emailChallenges) return
-      record.emailChallenges = record.emailChallenges.filter((c) => c.id !== challengeId)
-      await writeShareRecord(record.artifactId, record, env)
-    })
-    return { sent: false, mail: false, expiresIn: 0, challengeId: '' }
-  }
-  return {
-    sent: true,
-    mail: true,
-    expiresIn: Math.floor(VISITOR_EMAIL_CODE_TTL_MS / 1000),
-    challengeId,
-  }
-}
-
-export interface VerifyVisitorEmailResult {
-  visitor: string
-  emailHash: string
-}
-
-export async function verifyShareVisitorEmailCode(
-  shareId: string,
-  visitor: string,
-  emailInput: string,
-  code: string,
-  challengeId: string,
-  env: NodeJS.ProcessEnv = process.env,
-  options: { ip?: string } = {},
-): Promise<VerifyVisitorEmailResult> {
-  if (!/^[A-Za-z0-9_-]{16,64}$/.test(visitor)) {
-    throw new ArtifactError('bad_request', 'visitor id is not valid')
-  }
-  const email = emailInput.trim().toLowerCase()
-  if (!isShareEmailSubject(email)) {
-    throw new ArtifactError('bad_request', 'email is not a valid email address')
-  }
-  const cleanCode = code.trim()
-  if (!/^\d{6}$/.test(cleanCode)) {
-    throw new ArtifactError('bad_request', 'code must be 6 digits')
-  }
-  const wantedChallenge = challengeId.trim()
-  if (!wantedChallenge || !/^[a-f0-9]{8,64}$/i.test(wantedChallenge)) {
-    throw new ArtifactError('bad_request', 'challenge id is not valid')
-  }
-  const emailHash = shareEmailHash(email)
-  return withShareLock(env, async () => {
-    const record = await resolveSharedArtifact(shareId, env)
-    if (!record) throw new ArtifactError('not_found', 'there is no such shared artifact')
-    const now = Date.now()
-    await consumeShareVisitorNet(
-      env,
-      String(options.ip ?? ''),
-      'checks',
-      VISITOR_EMAIL_NET_CHECKS_PER_HOUR,
-      now,
-    )
-    const challenges = record.emailChallenges ?? []
-    const challenge = challenges.find((c) => c.id === wantedChallenge && c.emailHash === emailHash)
-    if (!challenge) {
-      throw new ArtifactError('bad_request', 'verification code is invalid or expired')
-    }
-    if (challenge.exp <= now || challenge.tries >= VISITOR_EMAIL_MAX_TRIES) {
-      record.emailChallenges = challenges.filter((c) => c.id !== challenge.id)
-      await writeShareRecord(record.artifactId, record, env)
-      throw new ArtifactError('bad_request', 'verification code is invalid or expired')
-    }
-    const expected = Buffer.from(visitorEmailCodeHash(record, challenge.id, cleanCode), 'hex')
-    const actual = Buffer.from(challenge.codeHash, 'hex')
-    const matched = expected.length === actual.length && timingSafeEqual(expected, actual)
-    if (!matched) {
-      challenge.tries += 1
-      if (challenge.tries >= VISITOR_EMAIL_MAX_TRIES) {
-        record.emailChallenges = challenges.filter((c) => c.id !== challenge.id)
-      }
-      await writeShareRecord(record.artifactId, record, env)
-      throw new ArtifactError('bad_request', 'verification code is invalid or expired')
-    }
-    record.emailChallenges = challenges.filter((c) => c.id !== challenge.id)
-    const existingAccount = Object.entries(record.visitorEmails ?? {}).find(
-      ([, hash]) => hash === emailHash,
-    )?.[0]
-    const account = existingAccount ?? visitor
-    record.visitorEmails = { ...(record.visitorEmails ?? {}), [account]: emailHash }
-    await writeShareRecord(record.artifactId, record, env)
-    emitArtifactShareAccessChanged(record.id)
-    return { visitor: account, emailHash }
-  })
-}
-
-export function shareVisitorIsOwner(record: ArtifactShareRecord, visitor: string): boolean {
-  if (!visitor) return false
-  return Boolean(record.ownerVisitors?.[visitor])
-}
-
-/** 店主 magpie 持有的分享 bearer 令牌：常量时间比较，不向外暴露存储值。 */
-export function shareTokenMatches(record: ArtifactShareRecord, candidate: string): boolean {
-  if (!candidate || !record.token) return false
-  const a = Buffer.from(record.token)
-  const b = Buffer.from(candidate)
-  return a.length === b.length && timingSafeEqual(a, b)
-}
-
-export async function createShareOwnerLink(
-  idInput: string,
-  env: NodeJS.ProcessEnv = process.env,
-): Promise<{ url: string; expiresIn: number }> {
-  const id = parseIdInput(idInput)
-  return withShareLock(env, async () => {
-    const record = await readShareRecord(id, env)
-    if (!record) throw new ArtifactError('not_shared', "it isn't shared")
-    const now = Date.now()
-    const code = randomBytes(18).toString('base64url')
-    const hash = createHash('sha256').update(code).digest('hex')
-    const exp = now + 24 * 3600_000
-    record.ownerLinks = [
-      ...(record.ownerLinks ?? []).filter((link) => link.exp > now),
-      { hash, exp },
-    ].slice(-20)
-    await writeShareRecord(id, record, env)
-    return {
-      url: `${record.url}?owner=1#owner=${code}`,
-      expiresIn: Math.floor((exp - now) / 1000),
-    }
-  })
-}
-
-export async function exchangeShareOwnerCode(
-  shareId: string,
-  codeInput: string,
-  env: NodeJS.ProcessEnv = process.env,
-): Promise<{ visitor: string }> {
-  const code = codeInput.trim()
-  if (!code || code.length < 16 || code.length > 128) {
-    throw new ArtifactError('bad_request', 'owner link code is not valid')
-  }
-  const hash = createHash('sha256').update(code).digest('hex')
-  return withShareLock(env, async () => {
-    const record = await resolveSharedArtifact(shareId, env)
-    if (!record) throw new ArtifactError('not_found', 'there is no such shared artifact')
-    const now = Date.now()
-    const links = (record.ownerLinks ?? []).filter((link) => link.exp > now)
-    const index = links.findIndex((link) => {
-      const a = Buffer.from(link.hash, 'hex')
-      const b = Buffer.from(hash, 'hex')
-      return a.length === b.length && timingSafeEqual(a, b)
-    })
-    if (index < 0) {
-      throw new ArtifactError('bad_request', 'owner link is invalid or expired')
-    }
-    links.splice(index, 1)
-    record.ownerLinks = links
-    const visitor = randomBytes(24).toString('base64url')
-    record.ownerVisitors = { ...(record.ownerVisitors ?? {}), [visitor]: { created: now } }
-    await writeShareRecord(record.artifactId, record, env)
-    return { visitor }
-  })
-}
-
-export async function revokeShareDevice(
-  shareId: string,
-  deviceId: string,
-  env: NodeJS.ProcessEnv = process.env,
-): Promise<{ revoked: boolean }> {
-  const id = String(deviceId ?? '').trim()
-  if (!/^[A-Za-z0-9_-]{16,64}$/.test(id)) return { revoked: false }
-  return withShareLock(env, async () => {
-    const record = await resolveSharedArtifact(shareId, env)
-    if (!record) throw new ArtifactError('not_found', 'there is no such shared artifact')
-    const list = (record.revokedDevices ?? []).filter((v) => v !== id)
-    record.revokedDevices = [...list, id].slice(-500)
-    await writeShareRecord(record.artifactId, record, env)
-    return { revoked: true }
-  })
-}
-interface ShareAccountEntry {
-  created: number
-}
-interface ShareAccountSession {
-  emailHash: string
-  created: number
-}
-interface ShareAccountStore {
-  accounts: Record<string, ShareAccountEntry>
-  sessions: Record<string, ShareAccountSession>
-}
-
-const ACCOUNT_ID_RE = /^[0-9a-f]{64}$/
-const ACCOUNT_SESSION_RE = /^[A-Za-z0-9_-]{16,64}$/
-const MAX_ACCOUNT_SESSIONS = 5000
-
-function accountsPath(env: NodeJS.ProcessEnv): string {
-  return join(artifactsDir(env), SHARE_ACCOUNTS_NAME)
-}
-
-async function readAccountStore(env: NodeJS.ProcessEnv): Promise<ShareAccountStore> {
-  try {
-    const raw = await fs.readFile(accountsPath(env), 'utf8')
-    const parsed = JSON.parse(raw) as { accounts?: unknown; sessions?: unknown }
-    const accounts: Record<string, ShareAccountEntry> = {}
-    const sessions: Record<string, ShareAccountSession> = {}
-    if (parsed && parsed.accounts && typeof parsed.accounts === 'object') {
-      for (const [k, v] of Object.entries(parsed.accounts as Record<string, unknown>)) {
-        if (ACCOUNT_ID_RE.test(k) && v && typeof v === 'object') {
-          const created = Number((v as { created?: unknown }).created ?? Date.now())
-          accounts[k] = { created: Number.isFinite(created) ? created : Date.now() }
-        }
-      }
-    }
-    if (parsed && parsed.sessions && typeof parsed.sessions === 'object') {
-      for (const [k, v] of Object.entries(parsed.sessions as Record<string, unknown>)) {
-        if (!ACCOUNT_SESSION_RE.test(k) || !v || typeof v !== 'object') continue
-        const emailHash = String((v as { emailHash?: unknown }).emailHash ?? '')
-        if (!ACCOUNT_ID_RE.test(emailHash) || !accounts[emailHash]) continue
-        const created = Number((v as { created?: unknown }).created ?? Date.now())
-        sessions[k] = {
-          emailHash,
-          created: Number.isFinite(created) ? created : Date.now(),
-        }
-      }
-    }
-    return { accounts, sessions }
-  } catch {
-    return { accounts: {}, sessions: {} }
-  }
-}
-
-async function writeAccountStore(env: NodeJS.ProcessEnv, store: ShareAccountStore): Promise<void> {
-  await fs.mkdir(artifactsDir(env), { recursive: true })
-  await atomicWrite(accountsPath(env), JSON.stringify(store, null, 2))
-}
-
-/** 全局邮箱账号 Cookie 令牌（所有分享共用，签名绑定邮箱哈希与设备会话 id）。 */
-export async function shareAccountToken(
-  emailHash: string,
-  sessionId: string,
-  env: NodeJS.ProcessEnv = process.env,
-): Promise<string> {
-  const sig = await artifactPageToken(`visitor-account\0${emailHash}\0${sessionId}`, env)
-  return `${emailHash}.${sessionId}.${sig}`
-}
-
-/** 验证全局邮箱账号 Cookie，返回已验证邮箱哈希；会话已退出、未登记或签名不符返回 null。 */
-export async function verifyShareAccountToken(
-  tokenInput: string,
-  env: NodeJS.ProcessEnv = process.env,
-): Promise<string | null> {
-  const token = String(tokenInput ?? '').trim()
-  const parts = token.split('.')
-  if (parts.length !== 3) return null
-  const [emailHash, sessionId, sig] = parts
-  if (!emailHash || !sessionId || !sig) return null
-  if (!ACCOUNT_ID_RE.test(emailHash) || !ACCOUNT_SESSION_RE.test(sessionId)) return null
-  const expect = await artifactPageToken(`visitor-account\0${emailHash}\0${sessionId}`, env)
-  const a = Buffer.from(expect, 'utf8')
-  const b = Buffer.from(sig, 'utf8')
-  if (a.length !== b.length || !timingSafeEqual(a, b)) return null
-  const store = await readAccountStore(env)
-  if (!store.accounts[emailHash]) return null
-  if (store.sessions[sessionId]?.emailHash !== emailHash) return null
-  return emailHash
-}
-
-/** 登记全局邮箱账号并创建一个可单独退出的会话，返回可直接写入 Cookie 的签名令牌。 */
-export async function registerShareAccount(
-  emailHash: string,
-  env: NodeJS.ProcessEnv = process.env,
-): Promise<{ token: string }> {
-  if (!ACCOUNT_ID_RE.test(emailHash)) {
-    throw new ArtifactError('bad_request', 'email account hash is not valid')
-  }
-  const sessionId = randomBytes(18).toString('base64url')
-  await withShareLock(env, async () => {
-    const store = await readAccountStore(env)
-    if (!store.accounts[emailHash]) store.accounts[emailHash] = { created: Date.now() }
-    store.sessions[sessionId] = { emailHash, created: Date.now() }
-    const sessions = Object.entries(store.sessions)
-    if (sessions.length > MAX_ACCOUNT_SESSIONS) {
-      sessions.sort((a, b) => a[1].created - b[1].created)
-      const keep = sessions.slice(-MAX_ACCOUNT_SESSIONS)
-      store.sessions = Object.fromEntries(keep)
-    }
-    await writeAccountStore(env, store)
-  })
-  return { token: await shareAccountToken(emailHash, sessionId, env) }
-}
-
-/** 退出登录时撤销该设备对应的全局账号会话；不影响同一账号的其他设备。 */
-export async function revokeShareAccountToken(
-  tokenInput: string,
-  env: NodeJS.ProcessEnv = process.env,
-): Promise<boolean> {
-  const parts = String(tokenInput ?? '')
-    .trim()
-    .split('.')
-  if (parts.length !== 3) return false
-  const [emailHash, sessionId, sig] = parts
-  if (!emailHash || !sessionId || !sig) return false
-  if (!ACCOUNT_ID_RE.test(emailHash) || !ACCOUNT_SESSION_RE.test(sessionId)) return false
-  const expect = await artifactPageToken(`visitor-account\0${emailHash}\0${sessionId}`, env)
-  const a = Buffer.from(expect, 'utf8')
-  const b = Buffer.from(sig, 'utf8')
-  if (a.length !== b.length || !timingSafeEqual(a, b)) return false
-  return withShareLock(env, async () => {
-    const store = await readAccountStore(env)
-    if (store.sessions[sessionId]?.emailHash !== emailHash) return false
-    delete store.sessions[sessionId]
-    await writeAccountStore(env, store)
-    return true
-  })
-}
-
-/** 将全局邮箱账号绑定到某分享的当前访客，使其立即获得该分享的邮箱 ACL 角色。 */
-export async function bindShareVisitorAccount(
-  shareId: string,
-  visitorId: string,
-  emailHash: string,
-  env: NodeJS.ProcessEnv = process.env,
-): Promise<ArtifactShareRecord> {
-  if (!/^[0-9a-f]{64}$/.test(emailHash)) {
-    throw new ArtifactError('bad_request', 'email account hash is not valid')
-  }
-  if (!/^[A-Za-z0-9_-]{16,64}$/.test(visitorId)) {
-    throw new ArtifactError('bad_request', 'visitor id is not valid')
-  }
-  return withShareLock(env, async () => {
-    const record = await resolveSharedArtifact(shareId, env)
-    if (!record) throw new ArtifactError('not_found', 'there is no such shared artifact')
-    if (record.visitorEmails?.[visitorId] === emailHash) return record
-    record.visitorEmails = { ...(record.visitorEmails ?? {}), [visitorId]: emailHash }
-    await writeShareRecord(record.artifactId, record, env)
-    return record
-  })
-}
 function requireRole(raw: unknown, fallback: ShareRole, field: string): ShareRole {
   if (raw === undefined || raw === null || raw === '') return fallback
   if (!isShareRole(raw)) {
@@ -1178,10 +472,6 @@ export async function setShareAccess(
   return withShareLock(env, async () => {
     const record = await readShareRecord(id, env)
     if (!record) throw new ArtifactError('not_shared', "it isn't shared")
-    if (patch.comments !== undefined && typeof patch.comments !== 'boolean') {
-      throw new ArtifactError('bad_request', 'comments must be true or false')
-    }
-    record.comments = typeof patch.comments === 'boolean' ? patch.comments : shareCommentsOn(record)
     if (patch.access !== undefined && patch.access !== '') {
       if (!isShareAccessMode(patch.access)) {
         throw new ArtifactError('bad_request', 'access must be anyone or invited')
@@ -1204,39 +494,6 @@ export async function setShareAccess(
         existing.label = email
       } else {
         record.acl.push({ subject: email, role, label: email, created: Date.now() })
-      }
-    }
-    const decideId = typeof patch.decideRequestId === 'string' ? patch.decideRequestId.trim() : ''
-    if (decideId) {
-      if (patch.inviteVisitor || patch.denyVisitor) {
-        throw new ArtifactError(
-          'bad_request',
-          'cannot decide a request together with invite_visitor or deny_visitor',
-        )
-      }
-      const decision = typeof patch.decision === 'string' ? patch.decision.trim() : ''
-      if (decision !== 'approve' && decision !== 'deny') {
-        throw new ArtifactError('bad_request', 'decision must be approve or deny')
-      }
-      const accessRequest = record.requests.find((req) => req.id === decideId)
-      if (!accessRequest) throw new ArtifactError('not_found', 'there is no such access request')
-      if (decision === 'approve') {
-        const role = requireRole(patch.inviteRole, 'view', 'invite_role')
-        const existing = record.acl.find((entry) => entry.subject === accessRequest.visitor)
-        if (existing) {
-          existing.role = role
-        } else {
-          record.acl.push({
-            subject: accessRequest.visitor,
-            role,
-            label: accessRequest.name || accessRequest.visitor,
-            created: Date.now(),
-          })
-        }
-        accessRequest.status = 'approved'
-      } else {
-        record.acl = record.acl.filter((entry) => entry.subject !== accessRequest.visitor)
-        accessRequest.status = 'denied'
       }
     }
     const denyVisitor = typeof patch.denyVisitor === 'string' ? patch.denyVisitor.trim() : ''
@@ -1281,7 +538,6 @@ export async function setShareAccess(
       )
     }
     await writeShareRecord(id, record, env)
-    emitArtifactShareAccessChanged(id)
     return publicAccessState(record)
   })
 }
@@ -1343,10 +599,7 @@ export async function revokeShareInviteLink(
     const before = record.links.length
     record.links = record.links.filter((link) => link.id !== wanted && link.token !== wanted)
     const revoked = record.links.length !== before
-    if (revoked) {
-      await writeShareRecord(id, record, env)
-      emitArtifactShareAccessChanged(id)
-    }
+    if (revoked) await writeShareRecord(id, record, env)
     return { revoked }
   })
 }
@@ -1465,36 +718,12 @@ export async function readShareBundle(
     }
     files.push({ path: rel, contentBase64: bytes.toString('base64') })
   }
-  const assets: ShareBundleAsset[] = []
-  for (const listed of (await listArtifactAssets(share.artifactId, env)).assets) {
-    let loaded: Awaited<ReturnType<typeof readArtifactAsset>>
-    try {
-      loaded = await readArtifactAsset(share.artifactId, listed.id, env)
-    } catch {
-      // 已从磁盘删除的资产不阻断页面和其它资产导出
-      continue
-    }
-    total += loaded.bytes.length
-    if (total > SHARE_MAX_BYTES) {
-      throw new ArtifactError(
-        'too_large',
-        `this artifact is over the ${SHARE_MAX_BYTES >> 20} MB share limit`,
-      )
-    }
-    assets.push({
-      id: listed.id,
-      contentType: loaded.asset.contentType,
-      ...(listed.created ? { created: listed.created } : {}),
-      contentBase64: loaded.bytes.toString('base64'),
-    })
-  }
   return {
     title: meta.title,
     description: meta.description,
     version: version.n,
     capabilities: filterSharedCapabilities(version.capabilities as Record<string, unknown>),
     files,
-    assets,
   }
 }
 
@@ -1620,14 +849,6 @@ export async function fetchShareBundle(
       (f): f is ShareBundleFile =>
         !!f && typeof f.path === 'string' && typeof f.contentBase64 === 'string',
     ),
-    assets: (Array.isArray(b.assets) ? b.assets : []).filter(
-      (a): a is ShareBundleAsset =>
-        !!a &&
-        typeof a.id === 'string' &&
-        /^[a-f0-9]{40}$/.test(a.id) &&
-        typeof a.contentType === 'string' &&
-        typeof a.contentBase64 === 'string',
-    ),
   }
 }
 
@@ -1660,21 +881,6 @@ export async function importSharedArtifact(
     { ...(agent ? { agent } : {}) },
     env,
   )
-  for (const asset of bundle.assets) {
-    try {
-      await uploadArtifactAsset(
-        published.meta.id,
-        Buffer.from(asset.contentBase64, 'base64'),
-        asset.contentType,
-        env,
-        { assetId: asset.id, ...(asset.created ? { created: asset.created } : {}) },
-      )
-    } catch (e) {
-      await deleteArtifact(published.meta.id, env).catch(() => {})
-      const why = e instanceof Error ? e.message : String(e)
-      throw new ArtifactError('share_failed', `couldn't copy the shared asset ${asset.id}: ${why}`)
-    }
-  }
   return { meta: published.meta, version: published.version.n }
 }
 

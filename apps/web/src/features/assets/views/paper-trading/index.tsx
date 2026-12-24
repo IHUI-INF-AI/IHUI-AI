@@ -22,8 +22,6 @@ import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { WorkspaceFrame, WorkspaceToolbar } from '@/components/layout/workspace-frame'
 import { useToast } from '@/hooks/use-toast'
-import { useConfirm } from '@/hooks/use-confirm'
-import { Tooltip } from '@/components/feedback'
 import { QuantBigScreen } from './big-screen'
 import { CyberSparkIcon } from './cyber-icons'
 import { SOURCE_LABELS, type PaperAccount, type PaperState } from './types'
@@ -33,7 +31,6 @@ const ICON_BUTTON =
 
 export default function PaperTradingView() {
   const toast = useToast()
-  const { confirm, ConfirmDialogRenderer } = useConfirm()
   const [state, setState] = React.useState<PaperState | null>(null)
   const [loading, setLoading] = React.useState(true)
   const [busy, setBusy] = React.useState('')
@@ -142,13 +139,12 @@ export default function PaperTradingView() {
     runAction(
       'reset',
       async () => {
-        const ok = await confirm({
-          title: '确定重置模拟盘吗？',
-          description:
-            '所有模拟持仓和记录会清空，并重新用最近约 41 天（1000 根 1 小时）真实行情回放，模拟资金恢复到 100,000.00。',
-          variant: 'destructive',
-        })
-        if (!ok) return
+        if (
+          !window.confirm(
+            '确定重置模拟盘吗？所有模拟持仓和记录会清空，并重新用最近约 41 天（1000 根 1 小时）真实行情回放，模拟资金恢复到 100,000.00。',
+          )
+        )
+          return
         const r = await fetchApi('/api/paper-trading/reset', { method: 'POST' })
         if (!r.success) throw new Error(r.error || '重置模拟盘失败')
       },
@@ -214,145 +210,130 @@ export default function PaperTradingView() {
     : '开启自动托管：后台每分钟持续自动判断，直到你手动停止。'
 
   return (
-    <>
-      <WorkspaceFrame className="rounded-xl bg-[#07111f] text-slate-100">
-        <WorkspaceToolbar
-          className="quant-workspace-header border-b-2 border-white/[0.06] py-2"
-          leading={
-            <>
-              <Tooltip content="返回资产总览">
-                <Link
-                  href="/assets"
-                  className={`${ICON_BUTTON} shrink-0`}
-                  aria-label="返回资产总览"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                </Link>
-              </Tooltip>
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-cyan-400/10 text-cyan-300">
-                <CyberSparkIcon className="h-4 w-4" />
-              </span>
-              <span className="truncate text-body font-semibold text-slate-50">
-                AI 量化交易大屏
-              </span>
-              <span className="flex shrink-0 items-center gap-1.5 text-label text-slate-400">
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    acc.autoEnabled ? 'quant-live-live-dot bg-emerald-300' : 'bg-amber-300'
-                  }`}
-                />
-                {acc.autoEnabled ? '自动托管中' : '托管已停止'}
-              </span>
-              <span className="quant-workspace-source shrink-0 text-label text-slate-500">
-                · 仅模拟 · {sourceLabel}
-              </span>
-            </>
-          }
-          actions={
-            <div className="flex items-center gap-1">
-              <Tooltip content={expanded ? '退出全屏' : '全屏展示'}>
+    <WorkspaceFrame className="rounded-xl bg-[#07111f] text-slate-100">
+      <WorkspaceToolbar
+        className="quant-workspace-header border-b border-white/[0.06] py-2"
+        leading={
+          <>
+            <Link
+              href="/assets"
+              className={`${ICON_BUTTON} shrink-0`}
+              title="返回资产总览"
+              aria-label="返回资产总览"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </Link>
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-cyan-400/10 text-cyan-300">
+              <CyberSparkIcon className="h-4 w-4" />
+            </span>
+            <span className="truncate text-body font-semibold text-slate-50">AI 量化交易大屏</span>
+            <span className="flex shrink-0 items-center gap-1.5 text-label text-slate-400">
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  acc.autoEnabled ? 'quant-live-live-dot bg-emerald-300' : 'bg-amber-300'
+                }`}
+              />
+              {acc.autoEnabled ? '自动托管中' : '托管已停止'}
+            </span>
+            <span className="quant-workspace-source shrink-0 text-label text-slate-500">
+              · 仅模拟 · {sourceLabel}
+            </span>
+          </>
+        }
+        actions={
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              className={ICON_BUTTON}
+              onClick={() => setExpanded((value) => !value)}
+              title={expanded ? '退出全屏' : '全屏展示'}
+              aria-label={expanded ? '退出全屏' : '全屏展示'}
+            >
+              {expanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+            </button>
+            <button
+              type="button"
+              className={ICON_BUTTON}
+              onClick={() => void runAction('refresh', load)}
+              title="刷新"
+              aria-label="刷新"
+            >
+              <RefreshCw className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              className={ICON_BUTTON}
+              disabled={busy === 'run'}
+              onClick={() => void runOnce()}
+              title="立即运行一轮"
+              aria-label="立即运行一轮"
+            >
+              {busy === 'run' ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Play className="h-4 w-4" />
+              )}
+            </button>
+            <button
+              type="button"
+              disabled={busy === 'auto'}
+              onClick={() => void toggleAuto()}
+              title={autoTitle}
+              aria-label={autoTitle}
+              className={`flex h-7 items-center gap-1.5 rounded-md px-2.5 text-label font-medium transition-colors disabled:opacity-50 ${
+                acc.autoEnabled
+                  ? 'bg-rose-500/15 text-rose-300 hover:bg-rose-500/25'
+                  : 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
+              }`}
+            >
+              {acc.autoEnabled ? (
+                <Square className="h-3.5 w-3.5" />
+              ) : (
+                <Play className="h-3.5 w-3.5" />
+              )}
+              {acc.autoEnabled ? '停止托管' : '开启托管'}
+            </button>
+            <details className="relative">
+              <summary
+                className={`${ICON_BUTTON} list-none cursor-pointer [&::-webkit-details-marker]:hidden`}
+                title="更多操作"
+                aria-label="更多操作"
+              >
+                <MoreHorizontal className="h-4 w-4" />
+              </summary>
+              <div className="absolute right-0 z-50 mt-1 w-36 rounded-lg border border-white/10 bg-[#0b1727] p-1 shadow-elevation-xl">
                 <button
                   type="button"
-                  className={ICON_BUTTON}
-                  onClick={() => setExpanded((value) => !value)}
-                  aria-label={expanded ? '退出全屏' : '全屏展示'}
+                  disabled={busy === 'reset'}
+                  onClick={(event) => {
+                    const details = event.currentTarget.closest('details')
+                    if (details) details.open = false
+                    void reset()
+                  }}
+                  className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-label text-rose-300 hover:bg-white/[0.06] disabled:opacity-50"
                 >
-                  {expanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  重置模拟盘
                 </button>
-              </Tooltip>
-              <Tooltip content="刷新">
-                <button
-                  type="button"
-                  className={ICON_BUTTON}
-                  onClick={() => void runAction('refresh', load)}
-                  aria-label="刷新"
-                >
-                  <RefreshCw className="h-4 w-4" />
-                </button>
-              </Tooltip>
-              <Tooltip content="立即运行一轮">
-                <span className="inline-flex">
-                  <button
-                    type="button"
-                    className={ICON_BUTTON}
-                    disabled={busy === 'run'}
-                    onClick={() => void runOnce()}
-                    aria-label="立即运行一轮"
-                  >
-                    {busy === 'run' ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Play className="h-4 w-4" />
-                    )}
-                  </button>
-                </span>
-              </Tooltip>
-              <Tooltip content={autoTitle}>
-                <span className="inline-flex">
-                  <button
-                    type="button"
-                    disabled={busy === 'auto'}
-                    onClick={() => void toggleAuto()}
-                    aria-label={autoTitle}
-                    className={`flex h-7 items-center gap-1.5 rounded-md px-2.5 text-label font-medium transition-colors disabled:opacity-50 ${
-                      acc.autoEnabled
-                        ? 'bg-rose-500/15 text-rose-300 hover:bg-rose-500/25'
-                        : 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
-                    }`}
-                  >
-                    {acc.autoEnabled ? (
-                      <Square className="h-3.5 w-3.5" />
-                    ) : (
-                      <Play className="h-3.5 w-3.5" />
-                    )}
-                    {acc.autoEnabled ? '停止托管' : '开启托管'}
-                  </button>
-                </span>
-              </Tooltip>
-              <details className="relative">
-                <Tooltip content="更多操作">
-                  <summary
-                    className={`${ICON_BUTTON} list-none cursor-pointer [&::-webkit-details-marker]:hidden`}
-                    aria-label="更多操作"
-                  >
-                    <MoreHorizontal className="h-4 w-4" />
-                  </summary>
-                </Tooltip>
-                <div className="absolute right-0 z-50 mt-1 w-36 rounded-lg border border-white/10 bg-[#0b1727] p-1 shadow-elevation-xl">
-                  <button
-                    type="button"
-                    disabled={busy === 'reset'}
-                    onClick={(event) => {
-                      const details = event.currentTarget.closest('details')
-                      if (details) details.open = false
-                      void reset()
-                    }}
-                    className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-label text-rose-300 hover:bg-white/[0.06] disabled:opacity-50"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    重置模拟盘
-                  </button>
-                </div>
-              </details>
-            </div>
-          }
-        />
+              </div>
+            </details>
+          </div>
+        }
+      />
 
-        <QuantBigScreen
-          account={acc}
-          orders={state.orders}
-          runs={state.runs}
-          analytics={state.analytics}
-          sourceLabel={sourceLabel}
-          sourceLive={sourceLive}
-          expanded={expanded}
-          syncedAt={syncedAt}
-          scheduler={state.scheduler}
-          fx={state.fx}
-          onToggleExpanded={() => setExpanded((value) => !value)}
-        />
-      </WorkspaceFrame>
-      <ConfirmDialogRenderer />
-    </>
+      <QuantBigScreen
+        account={acc}
+        orders={state.orders}
+        runs={state.runs}
+        analytics={state.analytics}
+        sourceLabel={sourceLabel}
+        sourceLive={sourceLive}
+        expanded={expanded}
+        syncedAt={syncedAt}
+        scheduler={state.scheduler}
+        fx={state.fx}
+        onToggleExpanded={() => setExpanded((value) => !value)}
+      />
+    </WorkspaceFrame>
   )
 }

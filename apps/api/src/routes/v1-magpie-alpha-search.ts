@@ -13,7 +13,7 @@ import {
   assertMagpieFullAccess,
   type MagpieGatewayCaller,
 } from '../services/relay-magpie-remote-serving.js'
-import { getMagpieAlphaSearchTargets } from '../services/relay-magpie-admin-providers.js'
+import { getMagpieAlphaSearchTarget } from '../services/relay-magpie-admin-providers.js'
 import { executeAlphaSearch } from '../services/relay-magpie-alpha-search.js'
 import { searchWithEnabledPluginApis } from '../services/relay-plugin-search-service.js'
 import { forwardToAiService } from './v1-mcp-gateway.js'
@@ -121,17 +121,17 @@ async function handleAlphaSearch(request: FastifyRequest, reply: FastifyReply): 
     return reply.status(status).send({ code: status, error: code, errorCode: code, message })
   }
   const rawBody = rawBodyOf(request)
-  let targets: Awaited<ReturnType<typeof getMagpieAlphaSearchTargets>> = []
+  let target = null
   try {
     const parsed = JSON.parse(rawBody.toString('utf8')) as { model?: unknown }
-    targets = await getMagpieAlphaSearchTargets(parsed?.model)
+    target = await getMagpieAlphaSearchTarget(parsed?.model)
   } catch {
-    targets = []
+    target = null
   }
   const outcome = await executeAlphaSearch({
     rawBody,
     incomingHeaders: request.headers as Record<string, string | string[] | number | undefined>,
-    targets,
+    target,
     searchLocal: (query) => localSearch(request, caller.userId, query),
     signal: request.raw.aborted ? AbortSignal.abort() : undefined,
   })

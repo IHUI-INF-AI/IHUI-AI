@@ -24,7 +24,6 @@ import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 
 import { openExternal } from '@ihui/ui-native/open-external'
-import { resolveContentCoverUrl } from '../lib/api-asset-url'
 type LocalParamList = RootStackParamList & {
   TeamDetail: { memberId: string }
   DistributionOrderList: undefined
@@ -91,7 +90,7 @@ export default function TeamDetailScreenWrapper() {
           id: member.id,
           nickname: member.nickname,
           phone: member.phone ?? '',
-          avatar: resolveContentCoverUrl(member.avatar) ?? null,
+          avatar: member.avatar,
           joinedAt: member.joinedAt,
           transactionVolume: member.transactionVolume,
           commission: member.commission,

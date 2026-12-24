@@ -79,7 +79,7 @@ export function LoginDialog() {
     if (opened) return
     console.warn('[sso] 默认浏览器打开失败,兜底项目内嵌浏览器')
     try {
-      await openEmbeddedBrowser(ssoUrl, t('embeddedLoginTitle'))
+      await openEmbeddedBrowser(ssoUrl, '登录智汇AI')
       rememberSsoEmbeddedWindow()
       return
     } catch {

@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { DISPLAY_GLYPH_SIZES } from '@ihui/design-tokens'
 import { useReloadKey } from '@ihui/shared/hooks/use-reload-key'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
@@ -13,6 +12,7 @@ import * as ImagePicker from '@/platform/image-picker'
 import {
   fetchApi,
   getProfile,
+  resolveFileUrl,
   uploadBusinessCard,
   uploadFileMultipart,
   type AuthUser,
@@ -27,10 +27,8 @@ import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import { buildSiteShareUrl } from '@ihui/shared/share'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { resolveContentCoverUrl, resolveStoredFileUrl } from '../lib/api-asset-url'
 
 import { useShare } from '../share/share-service'
-import QRCode from 'react-native-qrcode-svg'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 type BusinessCardRoute = RouteProp<RootStackParamList, 'BusinessCard'>
 
@@ -42,9 +40,7 @@ interface BusinessCardListItem {
   company: string | null
   wechat: string | null
   address: string | null
-  avatar: string | null
   authorId: string
-  authorAvatar: string | null
   intro: string | null
 }
 
@@ -222,10 +218,6 @@ function BusinessCardDetail({ userId }: { userId: string }) {
           setCard({
             id: target.id,
             name: target.name,
-            avatar:
-              resolveContentCoverUrl(
-                target.avatar || target.authorAvatar || (target.authorId === profile.id ? profile.avatar : ''),
-              ) ?? undefined,
             position: target.title ?? '',
             company: target.company ?? '',
             phone: profile.phone ?? '',
@@ -296,7 +288,7 @@ function BusinessCardDetail({ userId }: { userId: string }) {
         return
       }
       const cardRes = await uploadBusinessCard({
-        imageUrl: resolveStoredFileUrl(up.data.path),
+        imageUrl: resolveFileUrl(up.data.path),
         name: card?.name ?? '',
         company: card?.company ?? '',
         title: card?.position ?? '',
@@ -339,10 +331,6 @@ function BusinessCardDetail({ userId }: { userId: string }) {
       onShareWechat={onShareWechat}
       onShareMoments={onShareMoments}
       onRetry={reload}
-      qrValue={card?.id ? buildSiteShareUrl(`/business-card/share/${card.id}`) : ''}
-      renderQr={(value) => (
-        <QRCode value={value} size={DISPLAY_GLYPH_SIZES.qrCanvas} color="#000000" backgroundColor="#ffffff" />
-      )}
       colorScheme={resolvedTheme}
     />
   )
@@ -353,7 +341,6 @@ function buildDefaultCard(profile: AuthUser, tr: (key: string) => string): Busin
   return {
     id: '',
     name: profile.nickname || profile.username || tr('businesscard.unnamed'),
-    avatar: resolveContentCoverUrl(profile.avatar) ?? undefined,
     position: '',
     company: '',
     phone: profile.phone ?? '',

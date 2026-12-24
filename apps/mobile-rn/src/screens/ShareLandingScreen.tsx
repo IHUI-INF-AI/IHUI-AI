@@ -33,40 +33,11 @@ type ShareLandingRoute = RouteProp<RootStackParamList, 'ShareLanding'>
 
 /** 取数行 → 共享屏内容;每个展示字段在此映射一次 */
 function toShareLandingContent(record: ShareContent): ShareLandingContent {
-  const answer = record.answer ?? {}
-  const video = answer.video
-  const audio = answer.audio
   return {
     modelName: record.modelName,
     modelIcon: resolveContentCoverUrl(record.modelIcon) ?? '',
     question: record.question,
-    answer: {
-      ...answer,
-      ...(answer.images
-        ? { images: answer.images.map((url) => resolveContentCoverUrl(url) ?? url) }
-        : {}),
-      ...(video?.url
-        ? {
-            video: {
-              ...video,
-              url: resolveContentCoverUrl(video.url) ?? video.url,
-              cover: resolveContentCoverUrl(video.cover) ?? video.cover,
-            },
-          }
-        : {}),
-      ...(audio?.url
-        ? { audio: { ...audio, url: resolveContentCoverUrl(audio.url) ?? audio.url } }
-        : {}),
-      ...(answer.lists
-        ? {
-            lists: answer.lists.map((item) =>
-              item.type === 'image' || item.type === 'video' || item.type === 'audio'
-                ? { ...item, content: resolveContentCoverUrl(item.content) ?? item.content }
-                : item,
-            ),
-          }
-        : {}),
-    },
+    answer: record.answer ?? {},
     tokenCost: record.tokenCost,
     createdAt: record.createdAt,
     userAvatar: resolveContentCoverUrl(record.userAvatar) ?? null,
@@ -140,7 +111,7 @@ export function ShareLandingScreen() {
         colorScheme={resolvedTheme}
         renderVideo={(video) => (
           <VideoPlayer
-            url={resolveContentCoverUrl(video.url) ?? video.url}
+            url={video.url}
             poster={resolveContentCoverUrl(video.cover)}
             autoplay={false}
           />

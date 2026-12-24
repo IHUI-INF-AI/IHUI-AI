@@ -64,7 +64,6 @@ import {
 import { AppModal } from './common/AppModal'
 import { UpdateReadyMini } from './UpdateReadyMini'
 import { appAlert } from './BottomPops'
-import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { drawerActionKey, drawerActionSpec } from '@ihui/shared'
 import { useOrgServerStore, folderNameById } from '@ihui/shared/chat/conversation-org-server'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -159,8 +158,6 @@ export interface DrawerConversationItem {
   favorited?: boolean
   /** 会话来源(列表 API source;社区/客服/普通会话共用 Drawer 时用于分组) */
   source?: string | null
-  /** 会话备注(仅本人可见,存 metadata.remark) */
-  remark?: string
 }
 
 interface DrawerProps {
@@ -488,7 +485,6 @@ function SwipeableConversationItem({
               }}
             >
               {item.modelConfig?.name || t('drawer.defaultModel')}
-              {item.remark ? ` · ${item.remark}` : ''}
             </Text>
           </View>
         </Tappable>
@@ -777,10 +773,6 @@ export function Drawer(props: DrawerProps) {
   const [customOpen, setCustomOpen] = useState(true)
   const [renameTarget, setRenameTarget] = useState<DrawerConversationItem | null>(null)
   const [renameText, setRenameText] = useState('')
-  const [remarkText, setRemarkText] = useState('')
-  // 改名/备注保存后立即反映到当前列表,无需等待下次重新拉取
-  const [titleOverrides, setTitleOverrides] = useState<Record<string, string>>({})
-  const [remarkOverrides, setRemarkOverrides] = useState<Record<string, string>>({})
   // 历史搜索与重命名两处输入框已并到共享 TextField(它内部自带 focused 记账,
   // 满足 G-978007 那条"受控输入必须接 onFocus/focused"的普查锁 —— 记账从端内挪进组件)
   // 文件夹归属读 shared 服务端分组表(单一真相源,不再用端内本地元数据)
@@ -820,28 +812,17 @@ export function Drawer(props: DrawerProps) {
   // 收藏乐观覆盖仍逐条应用,不改变分组口径。
   const visibleConversations = useMemo(() => {
     const q = historyQuery.trim().toLowerCase()
-    const hasOverrides =
-      Object.keys(favOverrides).length > 0 ||
-      Object.keys(titleOverrides).length > 0 ||
-      Object.keys(remarkOverrides).length > 0
-    const patched = !hasOverrides
-      ? conversations
-      : conversations.map((c) => ({
-          ...c,
-          ...(c.id in favOverrides ? { favorited: favOverrides[c.id] } : {}),
-          ...(c.id in titleOverrides ? { title: titleOverrides[c.id] } : {}),
-          ...(c.id in remarkOverrides ? { remark: remarkOverrides[c.id] } : {}),
-        }))
-    const filtered = q
-      ? patched.filter(
-          (c) =>
-            c.title.toLowerCase().includes(q) || (c.remark ?? '').toLowerCase().includes(q),
-        )
-      : patched
+    const patched =
+      Object.keys(favOverrides).length === 0
+        ? conversations
+        : conversations.map((c) =>
+            c.id in favOverrides ? { ...c, favorited: favOverrides[c.id] } : c,
+          )
+    const filtered = q ? patched.filter((c) => c.title.toLowerCase().includes(q)) : patched
     return [...filtered].sort((a, b) =>
       historyNewestFirst ? b.createdAt - a.createdAt : a.createdAt - b.createdAt,
     )
-  }, [conversations, favOverrides, titleOverrides, remarkOverrides, historyQuery, historyNewestFirst])
+  }, [conversations, favOverrides, historyQuery, historyNewestFirst])
   const dateGroups = useMemo(() => groupByDate(visibleConversations), [visibleConversations])
   const historyCount = historyTotal ?? conversations.length
 
@@ -937,47 +918,16 @@ export function Drawer(props: DrawerProps) {
   const openRename = useCallback((item: DrawerConversationItem) => {
     setRenameTarget(item)
     setRenameText(item.title)
-    setRemarkText(item.remark ?? '')
   }, [])
 
   const confirmRename = useCallback(() => {
     const target = renameTarget
-    const nextTitle = renameText.trim()
-    const nextRemark = remarkText.trim()
-    if (!target || !nextTitle) return
+    const next = renameText.trim()
+    if (!target || !next) return
     const id = target.id
-    const patch: { title?: string; remark?: string | null } = {}
-    if (nextTitle !== target.title) patch.title = nextTitle
-    if (nextRemark !== (target.remark ?? '')) patch.remark = nextRemark || null
     setRenameTarget(null)
-    if (Object.keys(patch).length === 0) return
-    if (patch.title !== undefined) {
-      setTitleOverrides((prev) => ({ ...prev, [id]: patch.title as string }))
-    }
-    if ('remark' in patch) {
-      setRemarkOverrides((prev) => ({ ...prev, [id]: patch.remark ?? '' }))
-    }
-    void updateConversation(id, patch)
-      .then((res) => {
-        if (res?.success === false) throw new Error()
-      })
-      .catch(() => {
-        // 保存失败回滚本地显示,并明确告知用户
-        setTitleOverrides((prev) => {
-          const next = { ...prev }
-          if (target.title) next[id] = target.title
-          else delete next[id]
-          return next
-        })
-        setRemarkOverrides((prev) => {
-          const next = { ...prev }
-          if (target.remark) next[id] = target.remark
-          else delete next[id]
-          return next
-        })
-        appAlert(t('drawer.saveFailed'))
-      })
-  }, [renameTarget, renameText, remarkText, t])
+    void updateConversation(id, { title: next })
+  }, [renameTarget, renameText])
 
   /**
    * active 判定:取根栈顶路由名;顶栈是 Main Tab 容器时取 params.screen
@@ -1038,7 +988,7 @@ export function Drawer(props: DrawerProps) {
   // 用 `user.nickname` 判会永远为真,底部就永远出用户行、出不了 web 同款登录按钮。
   const isLoggedIn = Boolean(authUser?.id)
   const displayName = authUser?.nickname || user.nickname
-  const displayAvatar = resolveContentCoverUrl(authUser?.avatar || user.avatar)
+  const displayAvatar = authUser?.avatar || user.avatar
 
   /** 未登录 → Login 路由(对齐 web UserRow 登录入口) */
   const handleLoginPress = useCallback(() => {
@@ -1967,24 +1917,13 @@ export function Drawer(props: DrawerProps) {
               onPress={() => setRenameTarget(null)}
             />
             <View style={styles.renameCard}>
-              <Text style={styles.renameTitle}>{t('drawer.editConversation')}</Text>
-              <Text style={styles.renameLabel}>{t('drawer.titleLabel')}</Text>
+              <Text style={styles.renameTitle}>{t('drawer.rename')}</Text>
               <TextField
                 colorScheme={currentRnTheme()}
                 value={renameText}
                 onChangeText={setRenameText}
                 autoFocus
                 style={styles.renameField}
-                placeholderTextColor={tokens.text.medium}
-              />
-              <Text style={styles.renameLabel}>{t('drawer.remark')}</Text>
-              <TextField
-                colorScheme={currentRnTheme()}
-                value={remarkText}
-                onChangeText={setRemarkText}
-                maxLength={200}
-                style={styles.renameField}
-                placeholder={t('drawer.remarkPlaceholder')}
                 placeholderTextColor={tokens.text.medium}
               />
               <View className="mt-3 flex-row justify-end gap-3">
@@ -2102,13 +2041,6 @@ const styles = StyleSheet.create({
     padding: rnSpacing.md,
     borderRadius: rnRadiusFor.panel,
     backgroundColor: tokens.surface.card,
-  },
-  renameLabel: {
-    marginTop: rnSpacing.sm,
-    marginBottom: rnSpacing['2xs'],
-    color: tokens.text.secondary,
-    fontSize: rnType.caption.size,
-    lineHeight: rnType.caption.lineHeight,
   },
   renameTitle: {
     marginBottom: rnSpacing.sm,

@@ -85,7 +85,7 @@ export function describeRunControlError(
   error: unknown,
   t: RunControlT,
 ): { code: string; text: string } {
-  const raw = toFriendlyOr(error, '操作失败，请稍后重试')
+  const raw = toFriendlyOr(error, String(error ?? ''))
   const matched = /^([A-Z][A-Z0-9_]+):\s*([\s\S]*)$/.exec(raw)
   const code = matched?.[1] ?? ''
   const detail = (matched?.[2] ?? raw).trim()

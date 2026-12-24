@@ -282,19 +282,15 @@ describe('artifact refs, paths and store', () => {
 })
 
 describe('artifacts MCP tools', () => {
-  it('exposes endpoint, card, twelve tools and dispatch config', () => {
+  it('exposes endpoint, card, eight tools and dispatch config', () => {
     expect(ARTIFACTS_MCP_ENDPOINT).toBe('/mcp/magpie/artifacts')
     expect(ARTIFACTS_MCP_TOOLS.map((t) => t.name)).toEqual([
       'publish_artifact',
       'artifact_guide',
       'read_artifact',
-      'artifact_check',
-      'artifact_comments',
-      'artifact_room',
       'list_artifacts',
       'open_artifact',
       'artifact_data',
-      'artifact_endpoints',
       'share_artifact',
       'delete_artifact',
     ])
@@ -303,7 +299,7 @@ describe('artifacts MCP tools', () => {
       tools: unknown[]
     }
     expect(card.transport.endpoint).toBe('/mcp/magpie/artifacts')
-    expect(card.tools).toHaveLength(12)
+    expect(card.tools).toHaveLength(8)
     const cfg = buildMagpieArtifactsMcpDispatchConfig()
     const init = cfg.buildInitializeResult!({ protocolVersion: '2025-03-26' }) as {
       serverInfo: { name: string }
@@ -374,15 +370,13 @@ describe('artifacts MCP tools', () => {
     const dbOnly = await callArtifactsMcpTool('artifact_guide', { capabilities: ['db'] }, caller)
     expect(textOf(dbOnly)).toContain('artifact_data actions')
     expect(textOf(dbOnly)).not.toContain('## Other declared')
-    expect(textOf(guide)).toContain(
-      'dictation, tts, sample, embed, reads, trace, endpoints, server, session, call, desktop and ui',
-    )
+    expect(textOf(guide)).toContain('dictation, tts and sample')
     expect(textOf(guide)).toContain('room, network')
     const guideExpectations: Record<string, string> = {
       user: 'owner viewer',
       artifact: 'publish(html)',
       assets: 'upload(Blob',
-      permissions: 'state(name?)',
+      permissions: 'state()/request()',
       room: 'join(roomName)',
       network: 'origins()',
       paste: 'window.claude.use("paste").read()',
@@ -393,13 +387,6 @@ describe('artifacts MCP tools', () => {
       dictation: 'AnalyserNode',
       tts: 'window.claude.use("tts")',
       sample: 'sample.json()',
-      embed: 'render(element',
-      reads: 'source(alias)',
-      trace: 'shows(target',
-      endpoints: 'openapi()',
-      server: 'sync()',
-      session: 'onMessages(fn)',
-      desktop: 'window.claude.use("desktop")',
     }
     for (const [capability, expected] of Object.entries(guideExpectations)) {
       const one = await callArtifactsMcpTool(
@@ -432,17 +419,8 @@ describe('artifacts MCP tools', () => {
     expect(textOf(got)).toContain('"n": 1')
 
     const share = await callArtifactsMcpTool('share_artifact', { id: pubData.id }, caller)
-    expect(share.isError).not.toBe(true)
-    expect(textOf(share)).toContain('/s/')
-    expect((share.structuredContent as { shared?: boolean }).shared).toBe(true)
-
-    const stop = await callArtifactsMcpTool(
-      'share_artifact',
-      { id: pubData.id, stop: true },
-      caller,
-    )
-    expect(stop.isError).not.toBe(true)
-    expect((stop.structuredContent as { shared?: boolean }).shared).toBe(false)
+    expect(share.isError).toBe(true)
+    expect(textOf(share)).toContain('not available')
 
     const del = await callArtifactsMcpTool('delete_artifact', { id: pubData.id }, caller)
     expect(textOf(del)).toContain('Deleted artifact')
@@ -464,9 +442,6 @@ describe('artifact page route', () => {
         'app.js': { text: 'console.log(42)\n' },
         'style.css': { text: 'body{color:red}' },
         'page2.html': { text: '<p>second</p>' },
-        'full.html': {
-          text: '<!doctype html><html><head><title>Full</title></head><body><p>full doc</p></body></html>',
-        },
       },
     })
     const app = Fastify()
@@ -491,19 +466,6 @@ describe('artifact page route', () => {
 
     const pinned = await app.inject({ method: 'GET', url: `/a/${p.meta.id}@1/` })
     expect(pinned.headers['cache-control']).toContain('immutable')
-    // 目录地址缺尾斜杠时先 302 到带斜杠地址，相对资源才不会解析到 /a/ 根下。
-    const folder = await app.inject({ method: 'GET', url: `/a/${p.meta.id}` })
-    expect(folder.statusCode).toBe(302)
-    expect(folder.headers.location).toBe(`/a/${p.meta.id}/`)
-    const folderPinned = await app.inject({
-      method: 'GET',
-      url: `/a/${p.meta.id}@1?theme=dark`,
-    })
-    expect(folderPinned.statusCode).toBe(302)
-    expect(folderPinned.headers.location).toBe(`/a/${p.meta.id}@1/?theme=dark`)
-    const folderHead = await app.inject({ method: 'HEAD', url: `/a/${p.meta.id}` })
-    expect(folderHead.statusCode).toBe(302)
-    expect(folderHead.headers.location).toBe(`/a/${p.meta.id}/`)
     const js = await app.inject({ method: 'GET', url: `/a/${p.meta.id}/app.js` })
     expect(js.statusCode).toBe(200)
     expect(js.headers['content-type']).toContain('text/javascript')
@@ -532,15 +494,7 @@ describe('artifact page route', () => {
 
     const nested = await app.inject({ method: 'GET', url: `/a/${p.meta.id}@1/page2.html` })
     expect(nested.statusCode).toBe(200)
-    expect(nested.body).toContain('<!doctype html>')
-    expect(nested.body).toContain('<meta name="viewport"')
     expect(nested.body).toContain('<p>second</p>')
-    // 已带 doctype 的完整文档原样返回，不重复包装。
-    const fullDoc = await app.inject({ method: 'GET', url: `/a/${p.meta.id}@1/full.html` })
-    expect(fullDoc.statusCode).toBe(200)
-    expect(fullDoc.body).toBe(
-      '<!doctype html><html><head><title>Full</title></head><body><p>full doc</p></body></html>',
-    )
 
     expect((await app.inject({ method: 'GET', url: '/a/not-an-id/' })).statusCode).toBe(404)
     expect(
@@ -554,92 +508,5 @@ describe('artifact page route', () => {
     )
     expect((await app.inject({ method: 'GET', url: `/a/${p.meta.id}@9/` })).statusCode).toBe(404)
     await app.close()
-  })
-
-  it('filters list_artifacts by scope, icon query and opaque cursor', async () => {
-    const caller = { dir: root, agent: 'claude' }
-    const work = join(root, 'work')
-    mkdirSync(work, { recursive: true })
-    writeFileSync(join(work, 'pic.png'), Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4]))
-    const pub = async (args: Record<string, unknown>) => {
-      const res = await callArtifactsMcpTool('publish_artifact', args, caller)
-      expect(res.isError).not.toBe(true)
-      return (res.structuredContent as { id: string }).id
-    }
-    const alphaId = await pub({
-      title: 'Scope Alpha',
-      html: '<!doctype html><title>Scope Alpha</title><p>a</p>',
-      icon: 'rocket',
-      pin: true,
-      capabilities: { db: {}, assets: {} },
-      files: { 'a.js': { text: '1' } },
-    })
-    const uploaded = await callArtifactsMcpTool(
-      'publish_artifact',
-      { id: alphaId, asset: true, file_path: join(work, 'pic.png') },
-      caller,
-    )
-    expect(uploaded.isError).not.toBe(true)
-    const betaId = await pub({
-      title: 'Scope Beta',
-      html: '<!doctype html><title>Scope Beta</title><p>b</p>',
-    })
-    const gammaId = await pub({
-      title: 'Scope Gamma',
-      html: '<!doctype html><title>Scope Gamma</title><p>c</p>',
-    })
-    expect(betaId).not.toBe(alphaId)
-    expect(gammaId).not.toBe(alphaId)
-    const shared = await callArtifactsMcpTool('share_artifact', { id: gammaId }, caller)
-    expect(shared.isError).not.toBe(true)
-
-    const idsOf = (res: { structuredContent?: unknown }) =>
-      (res.structuredContent as { artifacts: Array<{ id: string }> }).artifacts.map((a) => a.id)
-
-    const pinned = await callArtifactsMcpTool('list_artifacts', { scope: 'pinned' }, caller)
-    expect(idsOf(pinned)).toEqual([alphaId])
-    const withFiles = await callArtifactsMcpTool('list_artifacts', { scope: 'files' }, caller)
-    expect(idsOf(withFiles)).toEqual([alphaId])
-    const withAssets = await callArtifactsMcpTool('list_artifacts', { scope: 'assets' }, caller)
-    expect(idsOf(withAssets)).toEqual([alphaId])
-    const sharedOnly = await callArtifactsMcpTool('list_artifacts', { scope: 'shared' }, caller)
-    expect(idsOf(sharedOnly)).toEqual([gammaId])
-    const mine = await callArtifactsMcpTool('list_artifacts', { scope: 'mine' }, caller)
-    expect(idsOf(mine).sort()).toEqual([alphaId, betaId, gammaId].sort())
-    const byIcon = await callArtifactsMcpTool('list_artifacts', { query: 'rocket' }, caller)
-    expect(idsOf(byIcon)).toEqual([alphaId])
-
-    const page1 = await callArtifactsMcpTool('list_artifacts', { query: 'Scope', limit: 2 }, caller)
-    const first = page1.structuredContent as {
-      total: number
-      nextCursor?: string
-      artifacts: Array<{ id: string }>
-    }
-    expect(first.total).toBe(3)
-    expect(first.artifacts).toHaveLength(2)
-    expect(first.nextCursor).toBeTruthy()
-    const page2 = await callArtifactsMcpTool(
-      'list_artifacts',
-      { query: 'Scope', limit: 2, cursor: first.nextCursor },
-      caller,
-    )
-    const second = page2.structuredContent as {
-      total: number
-      nextCursor?: string
-      artifacts: Array<{ id: string }>
-    }
-    expect(second.artifacts).toHaveLength(1)
-    expect(second.nextCursor).toBeUndefined()
-    expect([...first.artifacts, ...second.artifacts].map((a) => a.id).sort()).toEqual(
-      [alphaId, betaId, gammaId].sort(),
-    )
-    const badCursor = await callArtifactsMcpTool(
-      'list_artifacts',
-      { cursor: 'not-a-cursor' },
-      caller,
-    )
-    expect(badCursor.isError).toBe(true)
-    const badScope = await callArtifactsMcpTool('list_artifacts', { scope: 'weird' }, caller)
-    expect(badScope.isError).toBe(true)
   })
 })

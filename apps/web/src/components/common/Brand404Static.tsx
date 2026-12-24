@@ -10,7 +10,6 @@
 // 链接样式直接取 @ihui/design-tokens 的共享按钮档位(与 ui-react Button 同一源),
 // 不 import @ihui/ui-react 桶:该桶会加载 .css,构建期 renderToStaticMarkup(纯 Node)无法解析。
 
-import Link from 'next/link'
 import { SHARED_BUTTON_BASE_CLASS, SHARED_BUTTON_VARIANT_CLASSES } from '@ihui/design-tokens'
 
 import { NotFound } from './NotFound'
@@ -48,12 +47,12 @@ export function Brand404Static({ title, description }: Brand404StaticProps) {
         className="py-0"
         action={
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <Link href="/docs" className={OUTLINE_LINK_CLASS}>
+            <a href="/docs" className={OUTLINE_LINK_CLASS}>
               返回文档中心
-            </Link>
-            <Link href="/" className={PRIMARY_LINK_CLASS}>
+            </a>
+            <a href="/" className={PRIMARY_LINK_CLASS}>
               返回首页
-            </Link>
+            </a>
           </div>
         }
       />

@@ -66,7 +66,7 @@ describe('小程序圈子入口', () => {
 describe('圈子旧路由重定向', () => {
   it('广场旧页 → pkg-user/circle-index/index', () => {
     const source = read('src/pages/circle/index.tsx')
-    expect(source).toContain('to="/pkg-user/circle-index/index"')
+    expect(source).toContain("useLegacyRedirect('/pkg-user/circle-index/index')")
   })
 
   it('详情旧页 → pkg-user/circle-detail/index?id=', () => {
@@ -83,7 +83,7 @@ describe('圈子旧路由重定向', () => {
 
   it('AI 圈子旧页也回广场,不留第三份帖子流', () => {
     const source = read('src/pkg-ai/ai-circle/index.tsx')
-    expect(source).toContain('to="/pkg-user/circle-index/index"')
+    expect(source).toContain("useLegacyRedirect('/pkg-user/circle-index/index')")
   })
 
   it('详情/发帖共享壳页也关闭原生导航栏', () => {

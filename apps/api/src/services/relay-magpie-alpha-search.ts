@@ -202,10 +202,7 @@ async function searchLocally(
 interface ExecuteAlphaSearchInput {
   rawBody: Buffer
   incomingHeaders?: Record<string, string | string[] | number | undefined>
-  /** 单候选（兼容既有调用）；与 targets 同给时以 targets 为准。 */
-  target?: MagpieAlphaSearchTarget | null
-  /** 路由组按本次请求顺序展开后的候选列表，逐个供应商搜索失败时顺延到下一成员。 */
-  targets?: MagpieAlphaSearchTarget[]
+  target: MagpieAlphaSearchTarget | null
   searchLocal: (query: string) => Promise<string>
   fetchImpl?: typeof fetch
   signal?: AbortSignal
@@ -226,25 +223,18 @@ export async function executeAlphaSearch(
   if (!model) {
     return { kind: 'invalid', status: 400, message: 'the web search request names no model' }
   }
-  const candidates =
-    input.targets !== undefined ? input.targets : input.target ? [input.target] : []
-  const isDisabled = (target: MagpieAlphaSearchTarget): boolean =>
-    Boolean(
-      target.disabledModels?.some((m) => m === model || m === `${target.providerId}/${model}`),
-    )
-  if (candidates.length === 1 && isDisabled(candidates[0]!)) {
-    const only = candidates[0]!
+  const target = input.target
+  if (target?.disabledModels?.some((m) => m === model || m === `${target.providerId}/${model}`)) {
     return {
       kind: 'invalid',
       status: 403,
-      message: `供应商 ${only.providerName} 的模型 ${model} 已停用`,
+      message: `供应商 ${target.providerName} 的模型 ${model} 已停用`,
     }
   }
   const queries = buildAlphaSearchQueries(body)
   let note = ''
-  const failureReasons: string[] = []
-  for (const target of candidates) {
-    if (isDisabled(target) || !target.search) continue
+  let failureReason: string | undefined
+  if (target?.search) {
     const forwarded = await forwardToProvider(
       target,
       input.rawBody,
@@ -261,15 +251,13 @@ export async function executeAlphaSearch(
         providerId: target.providerId,
       }
     }
-    failureReasons.push(forwarded.reason)
-    note += `${target.providerName}'s web search failed (${forwarded.reason}); magpie searched in its place.\n\n`
+    failureReason = forwarded.reason
+    note = `${target.providerName}'s web search failed (${failureReason}); magpie searched in its place.\n\n`
   }
   const outcome = await searchLocally(queries, model, note, input.searchLocal)
   if (outcome.kind === 'local') {
-    const first = candidates[0]
-    const firstSearch = candidates.find((t) => t.search) ?? first
-    if (firstSearch) outcome.providerId = firstSearch.providerId
-    if (failureReasons.length > 0) outcome.failureReason = failureReasons.join('; ')
+    if (target) outcome.providerId = target.providerId
+    if (failureReason) outcome.failureReason = failureReason
   }
   return outcome
 }

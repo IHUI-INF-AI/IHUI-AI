@@ -19,7 +19,6 @@ import { Button, NativeSelect } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { createDateFormatter } from '@/lib/date-format'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
-import { useAiPanelStore } from '@/stores/ai-panel'
 
 /** AI 辅助按钮只在空态出现，按需分包，避免整包 AI 弹窗进入应用广场首屏。 */
 const AiAssistButton = dynamic(
@@ -136,8 +135,7 @@ export function GenAppsPanel() {
             {t('trash')}
           </Button>
           <Link
-            href="/"
-            onClick={() => useAiPanelStore.getState().openPanel()}
+            href="/chat"
             className="inline-flex h-9 items-center gap-1.5 rounded-md bg-cta px-3 text-caption font-medium text-cta-foreground hover:opacity-90"
           >
             <Plus className="h-4 w-4" />
@@ -222,8 +220,7 @@ export function GenAppsPanel() {
           <p className="mt-3 text-body font-medium">{t('noGenApps')}</p>
           <p className="mt-1 text-caption text-muted-foreground">{t('noGenAppsHint')}</p>
           <Link
-            href="/"
-            onClick={() => useAiPanelStore.getState().openPanel()}
+            href="/chat"
             className="mt-4 inline-flex h-9 items-center rounded-md bg-cta px-4 text-caption font-medium text-cta-foreground"
           >
             {t('goCreate')}

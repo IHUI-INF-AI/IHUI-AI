@@ -203,7 +203,7 @@ class CookieRefreshDaemon:
             conn = await get_db_conn()
             try:
                 row = await conn.fetchrow(
-                    "SELECT credentials_enc, user_id FROM publish_accounts WHERE id=$1",
+                    "SELECT credentials_enc FROM publish_accounts WHERE id=$1",
                     account_id,
                 )
             finally:
@@ -213,10 +213,6 @@ class CookieRefreshDaemon:
                     account_id=account_id, platform=platform, success=False,
                     message="账号不存在",
                 )
-            try:
-                owner_uid = str(row["user_id"] or "")
-            except (KeyError, IndexError, TypeError):
-                owner_uid = ""
             credentials = decrypt(row["credentials_enc"])
         except Exception as e:
             # 文案带"需重新扫码录入":这句话会原样进告警。原先只说"加载凭证失败:
@@ -273,28 +269,6 @@ class CookieRefreshDaemon:
                         "[cookie_daemon] account=%s cookie 已回写更新字段=%s",
                         account_id, sorted(changed),
                     )
-                    if owner_uid:
-                        try:
-                            from app.services.publish.login_profile_store import save_cookies_sync
-
-                            snapshot = merged.get("__cookie_jar__")
-                            if not isinstance(snapshot, list) or not snapshot:
-                                snapshot = CookieRefreshDaemon._build_playwright_cookies(
-                                    platform, merged, login_url
-                                )
-                            saved = await asyncio.to_thread(
-                                save_cookies_sync, owner_uid, platform, account_id, snapshot
-                            )
-                            if not saved:
-                                logger.info(
-                                    "[cookie_daemon] account=%s 云端登录态同步跳过(无有效快照)",
-                                    account_id,
-                                )
-                        except Exception as snap_err:  # noqa: BLE001 —— 云端同步失败不影响保活
-                            logger.warning(
-                                "[cookie_daemon] account=%s 云端登录态同步失败: %s",
-                                account_id, snap_err,
-                            )
                 except Exception as e:
                     logger.warning(
                         "[cookie_daemon] account=%s cookie 回写失败(不影响保活结论): %s",
@@ -338,26 +312,12 @@ class CookieRefreshDaemon:
             )
 
     @staticmethod
-    def _visit_url(platform: str, login_url: str) -> str:
-        """保活访问地址:有已登录后台入口的平台访问后台(与 cookie_session 同源),
-        不访问登录页;无后台入口的平台保留原登录地址兜底。"""
-        from app.services.publish.cookie_session import COOKIE_HOME_URLS
-
-        return COOKIE_HOME_URLS.get(platform) or login_url
-
-    @staticmethod
     def _visit_and_check(platform: str, login_url: str, credentials: dict[str, Any]) -> tuple[bool, dict[str, str]]:
-        """同步版保活:注入 cookies 访问平台首页/后台,返回(登录态是否仍有效, 平台最终下发的 cookie 值)。"""
+        """同步版保活:注入 cookies 访问平台首页,返回(目标 cookie 是否仍存在, 平台最终下发的 cookie 值)。"""
         from playwright.sync_api import sync_playwright
 
-        from app.services.publish.cookie_session import (
-            COOKIE_HOME_URLS,
-            LOGIN_BODY_MARKERS,
-            _login_redirect,
-        )
         from app.services.scan_login import PLATFORM_SCAN_CONFIG, _find_chromium_executable
         cfg = PLATFORM_SCAN_CONFIG[platform]
-        visit_url = CookieRefreshDaemon._visit_url(platform, login_url)
         with sync_playwright() as p:
             chromium_path = _find_chromium_executable()
             browser = p.chromium.launch(
@@ -374,34 +334,22 @@ class CookieRefreshDaemon:
                 )
                 # 注入已有 cookies(优先复用 cookie_session 的 __cookie_jar__ 完整域/路径解析)
                 cookies_list = CookieRefreshDaemon._build_playwright_cookies(
-                    platform, credentials, visit_url
+                    platform, credentials, login_url
                 )
                 if cookies_list:
                     context.add_cookies(cookies_list)
                 page = context.new_page()
                 try:
-                    page.goto(visit_url, wait_until="domcontentloaded", timeout=30000)
+                    page.goto(login_url, wait_until="domcontentloaded", timeout=30000)
                     page.wait_for_timeout(_VISIT_WAIT_SECONDS * 1000)
-                    # 检查登录态是否仍有效,并收集平台最终下发的值。
-                    # 有真实后台入口的平台按"是否被踢回登录页/露出登录层"判定
-                    # (与 cookie_session.verify_cookie_session 同一口径),不再只认
-                    # 可能随平台改名的目标 cookie;无后台入口的平台保留 cookie 名兜底。
+                    # 检查 cookie 是否仍存在(保活成功标志),并收集平台最终下发的值
                     final_cookies = context.cookies()
                     final_names = {c["name"] for c in final_cookies}
                     target = cfg["success_cookies"][0]
                     updated = CookieRefreshDaemon._merge_rotated_cookies(
                         credentials, final_cookies
                     )
-                    if platform in COOKIE_HOME_URLS:
-                        alive = not _login_redirect(platform, page.url)
-                        if alive:
-                            markers = LOGIN_BODY_MARKERS.get(platform, ())
-                            if markers:
-                                body = page.inner_text("body")
-                                alive = not any(marker in body for marker in markers)
-                    else:
-                        alive = target in final_names
-                    return alive, updated
+                    return target in final_names, updated
                 finally:
                     context.close()
             finally:

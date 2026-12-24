@@ -29,7 +29,6 @@ import {
 } from 'react-native'
 import { Avatar, badgeBox, cardSurface, Checkbox, Tappable } from '@ihui/ui-native'
 import { tokens } from '../theme/active-tokens'
-import { resolveContentCoverUrl } from '../lib/api-asset-url'
 
 import {
   rnSpacingFor,
@@ -41,7 +40,7 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
-import { EmptyState } from '@ihui/rn-app'
+import Empty from './common/Empty'
 
 /** 单个 Agent 条目(对齐 Uniapp AgentListItem 核心字段) */
 export interface AgentListItem {
@@ -141,9 +140,7 @@ function Row({
           <Avatar
             size={'xs'}
             name={item.name}
-            source={
-              item.avatar ? { uri: resolveContentCoverUrl(item.avatar) ?? item.avatar } : undefined
-            }
+            source={item.avatar ? { uri: item.avatar } : undefined}
             textColor={tokens.text.primary}
           />
         </View>
@@ -238,7 +235,7 @@ export default function AgentList({
           {!hasMore && items.length > 0 ? (
             <Text style={styles.noMoreText}>{t('order.noMore')}</Text>
           ) : null}
-          {items.length === 0 && !isLoading ? <EmptyState bare title={emptyText} /> : null}
+          {items.length === 0 && !isLoading ? <Empty bare text={emptyText} /> : null}
         </ScrollView>
       </View>
     </Animated.View>

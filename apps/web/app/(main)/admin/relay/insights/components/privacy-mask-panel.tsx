@@ -74,7 +74,7 @@ export function PrivacyMaskPanel() {
       if (!r.success) throw apiFailureToError(r)
       setPreview(r.data)
     } catch (e) {
-      setErr(toFriendlyOr(e, '操作失败，请稍后重试'))
+      setErr(toFriendlyOr(e, String(e)))
     } finally {
       setBusy(false)
     }

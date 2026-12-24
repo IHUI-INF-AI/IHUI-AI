@@ -29,7 +29,6 @@ import {
   Wrench,
 } from 'lucide-react-native'
 import { AppImage, cardSurfaceRaised } from '@ihui/ui-native'
-import { resolveContentCoverUrl } from '../../lib/api-asset-url'
 import { getTokens } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
@@ -236,11 +235,7 @@ function CanvasNodeCardInner({ node, viewport, selected, store, onTap }: CanvasN
             ) : null}
             {node.type === 'image' ? (
               urlValue ? (
-                <AppImage
-                  source={{ uri: resolveContentCoverUrl(urlValue) ?? urlValue }}
-                  style={styles.nodeMedia}
-                  resizeMode="cover"
-                />
+                <AppImage source={{ uri: urlValue }} style={styles.nodeMedia} resizeMode="cover" />
               ) : (
                 <View
                   style={[

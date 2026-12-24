@@ -354,102 +354,6 @@ async def backfill_identity_and_dedup() -> None:
                     key,
                 )
                 backfilled += 1
-
-            # 同一 pool_account_id 只允许挂一条签到账号:历史跨 owner 重复会让
-            # _find_pool_account(LIMIT 1) 一直选中旧坏行,号池状态/凭证都推错对象。
-            pool_rows = await conn.fetch(
-                """
-                SELECT id, jwt_enc, device_map, updated_at
-                FROM checkin_accounts
-                WHERE COALESCE(device_map->>'pool_account_id', '') <> ''
-                """
-            )
-            by_pool: dict[str, list[Any]] = {}
-            for pr in pool_rows:
-                dm = pr["device_map"]
-                if isinstance(dm, str):
-                    try:
-                        dm = json.loads(dm or "{}")
-                    except ValueError:
-                        dm = {}
-                pid = str((dm or {}).get("pool_account_id") or "").strip()
-                if pid:
-                    by_pool.setdefault(pid, []).append(pr)
-            pool_merged = 0
-            for pid, rows in by_pool.items():
-                if len(rows) <= 1:
-                    continue
-
-                def _rank(r: Any) -> tuple[int, float, int]:
-                    try:
-                        _decrypt_jwt(r["jwt_enc"])
-                        readable = 0
-                    except Exception:  # noqa: BLE001 —— 坏密文排最后
-                        readable = 1
-                    ts = r["updated_at"].timestamp() if getattr(r["updated_at"], "timestamp", None) else 0.0
-                    return (readable, -ts, int(r["id"]))
-
-                keep_row = min(rows, key=_rank)
-                keep = int(keep_row["id"])
-                for dup in rows:
-                    dup_id = int(dup["id"])
-                    if dup_id == keep:
-                        continue
-                    await conn.execute(
-                        "UPDATE checkin_records SET account_id = $2 WHERE account_id = $1",
-                        dup_id,
-                        keep,
-                    )
-                    await conn.execute("DELETE FROM checkin_accounts WHERE id = $1", dup_id)
-                    pool_merged += 1
-                logger.info(
-                    "[checkin_store] 同 pool_account_id 重复归并 pool=%s 保留 id=%s 删除 %s",
-                    pid,
-                    keep,
-                    [int(r["id"]) for r in rows if int(r["id"]) != keep],
-                )
-
-            # 池删除墓碑是 apply_pool_state 写下的硬状态:仍在启用态说明被旧路径/并发
-            # 重新翻起过;启动时收敛回 disabled,避免调度器反复撞死凭证并刷告警。
-            tombstone_fixed = await conn.execute(
-                """
-                UPDATE checkin_accounts
-                SET enabled = false, updated_at = now()
-                WHERE enabled = true
-                  AND COALESCE(device_map->>'pool_deleted_at', '') <> ''
-                """
-            )
-            if tombstone_fixed and not str(tombstone_fixed).strip().endswith(" 0"):
-                logger.info("[checkin_store] 已收回被重新启用的池删除墓碑账号: %s", tombstone_fixed)
-
-            # 号池侧已停用/已删除、签到侧仍 enabled 的历史行同理收回(只动非手工/非签到专用行),
-            # 让重启后的状态与号池对齐,不再把死凭证留在调度队列里刷告警。
-            try:
-                pool_table = await conn.fetchval("SELECT to_regclass('public.ai_relay_account_pool')")
-                if pool_table:
-                    pool_disabled_fixed = await conn.execute(
-                        """
-                        UPDATE checkin_accounts a
-                        SET enabled = false, updated_at = now()
-                        WHERE a.enabled = true
-                          AND COALESCE(a.device_map->>'pool_account_id', '') <> ''
-                          AND COALESCE(a.device_map->>'checkin_only', '') NOT IN ('true', '1')
-                          AND COALESCE(a.device_map->>'manual', '') NOT IN ('true', '1')
-                          AND NOT EXISTS (
-                              SELECT 1 FROM ai_relay_account_pool p
-                              WHERE p.id::text = a.device_map->>'pool_account_id'
-                                AND p.is_enabled = true
-                          )
-                        """
-                    )
-                    if pool_disabled_fixed and not str(pool_disabled_fixed).strip().endswith(" 0"):
-                        logger.info(
-                            "[checkin_store] 已按号池状态收回停用/删除账号: %s",
-                            pool_disabled_fixed,
-                        )
-            except Exception as e:  # noqa: BLE001 —— 号池表缺失/结构差异不阻断启动
-                logger.warning("[checkin_store] 按号池状态收敛签到启用态跳过: %s", e)
-            merged += pool_merged
         if backfilled or merged:
             logger.info("[checkin_store] 身份补键 %s 行,重复账号归并 %s 行", backfilled, merged)
     except Exception as e:  # noqa: BLE001 — 迁移失败不阻断启动
@@ -2012,7 +1916,7 @@ async def list_pool_accounts() -> list[dict[str, Any]]:
                 "poolCredVersion": _pool_cred_version_of(dm),
                 # 本地密文能否用当前主密钥/解密环解开:False 时号池对账会无视
                 # 版本号直接重推凭证,把旧钥遗失留下的死行自愈回来。
-                "decryptable": not _jwt_ciphertext_unreadable(r.get("jwt_enc")),
+                "credentialDecryptable": not _jwt_ciphertext_unreadable(r.get("jwt_enc")),
                 "poolPendingCred": (
                     {
                         "attempts": pending.get("attempts")

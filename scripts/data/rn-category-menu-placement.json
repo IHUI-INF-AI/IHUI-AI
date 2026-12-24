@@ -58,6 +58,12 @@
       ]
     },
     {
+      "file": "apps/mobile-rn/src/screens/AgentKanbanScreen.tsx",
+      "placements": [
+        "header"
+      ]
+    },
+    {
       "file": "apps/mobile-rn/src/screens/AgentScreen.tsx",
       "placements": [
         "local",

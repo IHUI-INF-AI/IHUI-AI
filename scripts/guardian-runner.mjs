@@ -1380,7 +1380,7 @@ const checks = [
       '',
       '  💡 红 = 全站 AI 协作路径有缺口(AGENTS §0b 第 1 条:每个页面/状态都要有 AI 入口)。',
       '     看 node scripts/check-ai-entry-coverage.mjs --verbose 列出的 [missing] 页面与',
-      '     [shell:*] 断链项:骨架断链改 GlobalShell/AISidePanel/SidebarQuickActions;',
+      '     [shell:*] 断链项:骨架断链改 GlobalShell/AISidePanel/MainShell;',
       '     页面缺入口接 <AiAssistButton ctx={{ channel: ... }} />;',
       '     确属刻意无入口的路径(如嵌入 iframe 的登录页)登记进 GlobalShell.tsx 的',
       '     [AI-ENTRY-EXEMPT] 块并写理由,不得在别处另抄白名单。',

@@ -14,7 +14,6 @@ import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { CHART_BLUE, CHART_GREEN, CHART_AMBER, CHART_RED, CHART_VIOLET } from '@ihui/design-tokens'
 import { BackButton } from '@/components/common'
-import { Button } from '@ihui/ui-react'
 import { Tag as TagChip } from '@/components/data/Tag'
 
 interface TagItem {
@@ -39,9 +38,7 @@ const TAG_CHIP_COLORS = [CHART_BLUE, CHART_GREEN, CHART_AMBER, CHART_RED, CHART_
 export default function TagsPage() {
   const t = useTranslations('tags')
 
-  const tc = useTranslations('common')
-
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['tags'],
     queryFn: () => apiOrThrow<{ tags: TagItem[] }>('/api/tags').then((d) => d.tags ?? []),
   })
@@ -72,12 +69,7 @@ export default function TagsPage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="flex flex-col items-center gap-3 py-10 text-center">
-          <p className="text-destructive">{toUserFriendlyMessage(error)}</p>
-          <Button variant="outline" size="sm" onClick={() => void refetch()}>
-            {tc('retry')}
-          </Button>
-        </div>
+        <div className="py-10 text-center text-destructive">{toUserFriendlyMessage(error)}</div>
       ) : tags.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-muted-foreground">
           <Tag className="h-8 w-8 opacity-40" />

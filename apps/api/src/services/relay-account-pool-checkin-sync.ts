@@ -1093,8 +1093,6 @@ export interface CheckinReconcilePeer {
   enabled: boolean
   poolCredVersion: number | null
   poolAccountId: string | null
-  /** 签到侧密文已解不开时,无视版本号补推一次(旧钥遗失自愈) */
-  decryptable?: boolean | null
 }
 
 type CheckinReconcileAction =
@@ -1178,7 +1176,7 @@ export function planCheckinEnabledReconcile(
       else out.actions.push({ kind: 'state', row, state: desired })
       continue
     }
-    if (row.credVersion > (peer.poolCredVersion ?? 0) || peer.decryptable === false) {
+    if (row.credVersion > (peer.poolCredVersion ?? 0)) {
       if (out.actions.length >= quota) out.truncated++
       else out.actions.push({ kind: 'cred', row })
       continue

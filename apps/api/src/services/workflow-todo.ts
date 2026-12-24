@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { and, count, desc, eq } from 'drizzle-orm'
+import { and, count, desc, eq, inArray, sql } from 'drizzle-orm'
 
 import { workflowTodo, type WorkflowTodo } from '@ihui/database'
 import { db } from '../db/index.js'
@@ -22,8 +22,97 @@ import { AppError } from '../errors/AppError.js'
  *      只由 `markStaleTodos` 显式处理(避免"流程跑挂了一半导致待办被误清")。
  */
 
-type TodoSeverity = 'blocker' | 'warn' | 'info'
+export type TodoSeverity = 'blocker' | 'warn' | 'info'
 type TodoStatus = 'open' | 'resolved' | 'ignored'
+
+/** 上报一条待办(幂等) */
+interface TodoUpsertInput {
+  dedupeKey: string
+  sourceType: string
+  sourceRef?: string | null
+  severity?: TodoSeverity
+  title: string
+  detail?: string | null
+  affectedCount?: number | null
+  affectedAmountCents?: number | null
+  actionPath?: string | null
+  actionHint?: string | null
+  context?: Record<string, unknown> | null
+}
+
+/**
+ * 批量上报(同一流程一次跑完的结果)。
+ *
+ * 返回本次真正"新开"的条数与"已存在被刷新"的条数,便于日志判断是不是新问题。
+ */
+export async function upsertTodos(
+  inputs: readonly TodoUpsertInput[],
+): Promise<{ created: number; refreshed: number; skippedResolved: number }> {
+  if (inputs.length === 0) return { created: 0, refreshed: 0, skippedResolved: 0 }
+
+  let created = 0
+  let refreshed = 0
+  let skippedResolved = 0
+
+  for (const input of inputs) {
+    const [existing] = await db
+      .select({ id: workflowTodo.id, status: workflowTodo.status })
+      .from(workflowTodo)
+      .where(eq(workflowTodo.dedupeKey, input.dedupeKey))
+      .limit(1)
+
+    if (existing) {
+      // 已结清/已忽略 ⇒ 只刷新 lastSeenAt 与计数,**不改 status**(不复活)
+      const isClosed = existing.status !== 'open'
+      if (isClosed) skippedResolved += 1
+      else refreshed += 1
+
+      await db
+        .update(workflowTodo)
+        .set({
+          // 已关闭的条目仍更新"影响规模",但不改 title/status:
+          // 万一下次问题更严重,规模数字要能反映出来
+          affectedCount: input.affectedCount ?? null,
+          affectedAmountCents: input.affectedAmountCents ?? null,
+          lastSeenAt: new Date(),
+          ...(isClosed
+            ? {}
+            : {
+                severity: input.severity ?? 'warn',
+                title: input.title,
+                detail: input.detail ?? null,
+                actionPath: input.actionPath ?? null,
+                actionHint: input.actionHint ?? null,
+                context: input.context ?? null,
+              }),
+        })
+        .where(eq(workflowTodo.id, existing.id))
+      continue
+    }
+
+    await db
+      .insert(workflowTodo)
+      .values({
+        dedupeKey: input.dedupeKey,
+        sourceType: input.sourceType,
+        sourceRef: input.sourceRef ?? null,
+        severity: input.severity ?? 'warn',
+        title: input.title,
+        detail: input.detail ?? null,
+        affectedCount: input.affectedCount ?? null,
+        affectedAmountCents: input.affectedAmountCents ?? null,
+        actionPath: input.actionPath ?? null,
+        actionHint: input.actionHint ?? null,
+        context: input.context ?? null,
+        status: 'open',
+      })
+      .onConflictDoNothing()
+    created += 1
+  }
+
+  logger.info('workflow todos upserted', { created, refreshed, skippedResolved })
+  return { created, refreshed, skippedResolved }
+}
 
 /** 列出待办(默认只看 open) */
 export async function listTodos(params: {
@@ -98,6 +187,32 @@ export async function resolveTodo(params: {
 }
 
 /**
+ * 结清一批(按 dedupeKey),供业务侧在"问题确实消失"时自动关闭。
+ *
+ * 例如:HR 补齐了 3 人的薪资配置并重算成功,流程可调用它把那条待办关掉。
+ * 与 `upsertTodos` 的"不复活"互补:一个负责开,一个负责关,都幂等。
+ */
+export async function resolveTodosByKeys(params: {
+  dedupeKeys: readonly string[]
+  note: string
+  resolvedBy?: string | null
+}): Promise<{ resolved: number }> {
+  const { dedupeKeys, note } = params
+  if (dedupeKeys.length === 0) return { resolved: 0 }
+  const updated = await db
+    .update(workflowTodo)
+    .set({
+      status: 'resolved',
+      resolvedBy: params.resolvedBy ?? null,
+      resolvedAt: new Date(),
+      resolutionNote: note.slice(0, 2000),
+    })
+    .where(and(inArray(workflowTodo.dedupeKey, [...dedupeKeys]), eq(workflowTodo.status, 'open')))
+    .returning({ id: workflowTodo.id })
+  return { resolved: updated.length }
+}
+
+/**
  * 统计摘要(管理端首页/角标用):按严重度分组计数。
  */
 export async function todoSummary(sourceType?: string): Promise<{
@@ -126,4 +241,9 @@ export async function todoSummary(sourceType?: string): Promise<{
   return out
 }
 
+/** 供测试与运维:统计某来源下 open 条数 */
+
+/** 内部工具:给 context 里的数字做安全取整(sql 聚合场景用) */
+
+export { sql }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

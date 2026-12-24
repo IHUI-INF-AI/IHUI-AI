@@ -28,8 +28,6 @@ import { z } from 'zod'
 import {
   fetchProviderHealth,
   isProviderHardUnavailable,
-  isOpenRouterFreeModelDbId,
-  isOpenRouterFreeQuotaExhausted,
   resolveProviderAvailability,
   type ProviderHealthSnapshot,
 } from '../lib/llm-provider-health.js'
@@ -697,22 +695,11 @@ async function fetchModels(
       } catch {
         peakWindows = []
       }
-      // OpenRouter 免费档共享每日额度：额度已耗尽时从公开目录隐藏免费档（付费档不受影响）。
-      const hasOpenRouterFreeRows = dbModels.some(
-        (m) => m.providerCode === 'openrouter' && isOpenRouterFreeModelDbId(m.id),
-      )
-      const openRouterFreeExhausted = hasOpenRouterFreeRows
-        ? await isOpenRouterFreeQuotaExhausted()
-        : false
       const relayList = await Promise.all(
         dbModels
           // 剔除只在本轮真取到数据时生效;known:false 时保留全部(与改动前逐字同形,刻意不改严)
           .filter(
-            (m) =>
-              !(health.known && isProviderHardUnavailable(m.providerCode, health.providers)) &&
-              !(openRouterFreeExhausted &&
-                m.providerCode === 'openrouter' &&
-                isOpenRouterFreeModelDbId(m.id)),
+            (m) => !(health.known && isProviderHardUnavailable(m.providerCode, health.providers)),
           )
           .map(async (m) => {
             const availability = resolveProviderAvailability(m.providerCode, health)

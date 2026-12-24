@@ -195,7 +195,7 @@
     "modelSelectTitle": "模型選擇",
     "modelSelectSearchCount": "搜索到 {count} 個模型",
     "modelSelectAgentCount": "共 {count} 個智能體",
-    "modelSelectGroupCount": "共 {count} 個模型 · 按用途分組",
+    "modelSelectGroupCount": "共 {count} 個模型 · 按廠商分組",
     "modelSearchPlaceholder": "搜索模型或廠商",
     "addCamera": "拍照",
     "addAlbum": "相冊",
@@ -489,7 +489,7 @@
     "viewAllCreations": "查看全部",
     "showLessCreations": "收合",
     "allFunctions": "全部功能",
-    "searchFunctions": "搜尋功能，空格分隔多個關鍵詞",
+    "searchFunctions": "搜尋功能",
     "noFunctionsFound": "找不到相關功能",
     "levelIntro": "等級介紹",
     "switchBenefit": "切換會員權益顯示",
@@ -715,64 +715,6 @@
     "noResults": "未找到相關結果"
   },
   "chat": {
-    "flowCanvas": {
-      "emptyBadge": "輸入",
-      "emptyTitle": "開始一段新對話",
-      "emptyHint": "在下方輸入框發送訊息，畫布會自上而下逐個框串流展開",
-      "directory": "節點目錄",
-      "directoryCount": "{{count}} 個節點",
-      "directoryEmpty": "畫布還沒有節點",
-      "fit": "適配",
-      "resetZoom": "重置為 100%",
-      "zoomPercent": "{{percent}}%",
-      "zoomIn": "放大畫布",
-      "zoomOut": "縮小畫布",
-      "follow": "回到最新輸出",
-      "quote": "引用",
-      "quoted": "已引用到輸入框",
-      "copy": "複製",
-      "copied": "已複製",
-      "thinkingHint": "正在思考，下一秒就落成新的框…",
-      "classic": "訊息",
-      "canvas": "畫布",
-      "searchPlaceholder": "搜尋節點內容…",
-      "searchEmpty": "沒有符合的節點",
-      "searchMatches": "符合 {{count}} 個",
-      "copyAll": "複製全文",
-      "copyAllDone": "已複製全文",
-      "clearSearch": "清除搜尋",
-      "gestureHint": "單指拖動畫面 · 雙指縮放 · 點節點內按鈕可引用或複製",
-      "kindUser": "輸入",
-      "kindReasoning": "思考",
-      "kindTool": "工具",
-      "kindOutput": "輸出",
-      "kindPending": "等待",
-      "kindError": "錯誤"
-    },
-    "modelScopeLabel": "模型來源範圍",
-    "modelScopePersonalHint": "僅消耗你名下的模型額度",
-    "modelScopeOpsHint": "使用平臺統一維運模型",
-    "modelScopePersonalEmpty": "尚未設定個人模型，暫不可選",
-    "modelScopeAutoDisabled": "個人模型範圍下不支援自動路由",
-    "modelRouteCount": "{count} 條線路",
-    "modelPoolPersonal": "個人模型池",
-    "modelPoolOps": "平臺維運池",
-    "modelTagOfficial": "正式版",
-    "modelTagSubsidy": "專屬補貼",
-    "modelLockedHint": "需升級會員才能使用",
-    "modelFree": "免費",
-    "modelNotConfigured": "當前模型 API Key 未配置,前往模型廣場頁一鍵配置",
-    "reasoningEffortLabel": "推理強度",
-    "reasoningEffortDefault": "預設",
-    "reasoningEffortMinimal": "極簡",
-    "reasoningEffortLow": "快速",
-    "reasoningEffortMedium": "均衡",
-    "reasoningEffortHigh": "深思",
-    "reasoningEffortXhigh": "極高",
-    "reasoningEffortMax": "最高",
-    "reasoningEffortUltra": "極限",
-    "reasoningEffortUnsupported": "該模型不支援選擇推理強度",
-    "reasoningEffortFallback": "推理強度已由後端調整為 {requested} → {effective}",
     "searchMessages": "搜尋訊息",
     "goalDone": "目標已標記完成",
     "goalNone": "目前沒有目標，先設定一個",
@@ -806,8 +748,8 @@
     "annotImgAdded": "標註圖已加入輸入框",
     "annotAdded": "標註已加入輸入框",
     "menuSwitchModel": "切換模型",
-    "modelScopePersonal": "個人",
-    "modelScopePlatformOps": "平臺維運",
+    "modelScopePersonal": "我的號池",
+    "modelScopePlatformOps": "智匯AI",
     "menuClear": "清空對話",
     "menuExport": "匯出對話",
     "menuShare": "分享對話",
@@ -865,13 +807,7 @@
     "title": "IHUI AI",
     "modelLabel": "模型",
     "selectModel": "選擇模型",
-    "contextLimitLabel": "上下文視窗",
-    "contextLimitAuto": "自動",
-    "contextLimitUnsupported": "目前模型未宣告上下文視窗，無法選擇檔位。",
-    "contextLimitOutside": "上次選擇的檔位超過目前模型上限，已按自動處理。",
     "modelAuto": "自動",
-    "manageModels": "自定義配置模型",
-    "modelAutoDescription": "自動選擇最優模型",
     "clearModel": "清除模型",
     "modelConfig": "模型設定",
     "thinking": "思考中...",
@@ -1188,8 +1124,10 @@
       "clearParam": "重設{name}",
       "useModelDefault": "使用模型預設值"
     },
-    "modelPromoCount": "{count} 項限時活動進行中",
-    "modelPromoEndsAt": "結束"
+    "contextLimitLabel": "上下文視窗",
+    "contextLimitAuto": "自動",
+    "contextLimitUnsupported": "目前模型未宣告上下文視窗，無法選擇檔位。",
+    "contextLimitOutside": "上次選擇的檔位超過目前模型上限，已按自動處理。"
   },
   "settings": {
     "title": "設定",
@@ -1447,12 +1385,7 @@
     "noFolders": "暫無分組",
     "handoffToDevice": "跨裝置繼續",
     "handoffNeedConversation": "先開啟一個已有對話，才能接力到其他裝置",
-    "handoffFailed": "接力連結生成失敗，請稍後再試",
-    "editConversation": "編輯會話",
-    "titleLabel": "會話名稱",
-    "remark": "備註",
-    "remarkPlaceholder": "新增備註，方便日後尋找（僅本人可見）",
-    "saveFailed": "儲存失敗，請稍後重試"
+    "handoffFailed": "接力連結生成失敗，請稍後再試"
   },
   "error": {
     "network": "網路錯誤,請稍後重試"
@@ -1892,7 +1825,7 @@
     "statOpensource": "100%",
     "statOpensourceDesc": "核心開源",
     "ctaTitle": "30 分鐘開始你的 AI 之旅",
-    "ctaDesc": "注冊即得每天 100 智匯值,全模型免費試用,無需信用卡。",
+    "ctaDesc": "注冊即得 1000 智匯值,全模型免費試用,無需信用卡。",
     "ctaPrimary": "免費注冊",
     "ctaSecondary": "查看文檔",
     "complianceTitle": "法律與合規資訊",
@@ -1954,8 +1887,6 @@
     "publishedCount": "已發布數",
     "pendingCount": "待審核數",
     "conversations": "對話數",
-    "aiConversations": "AI 對話",
-    "aiConversationsEmpty": "暫無 AI 對話",
     "messages": "訊息數",
     "tokens": "Token 消耗",
     "avgRating": "平均評分",
@@ -2019,8 +1950,7 @@
     "loadFailed": "載入失敗",
     "total": "合計",
     "selectAll": "全選",
-    "checkoutConfirm": "請確認所選商品,將透過微信支付完成付款",
-    "saveFailed": "儲存購物車失敗，請重試"
+    "checkoutConfirm": "請確認所選商品,將透過微信支付完成付款"
   },
   "carte": {
     "title": "智匯社社群",
@@ -3159,8 +3089,7 @@
     "saveFailed": "儲存失敗",
     "addMember": "新增成員",
     "memberAdded": "成員已新增",
-    "memberAddFailed": "新增成員失敗",
-    "memberRemoveFailed": "移出成員失敗"
+    "memberAddFailed": "新增成員失敗"
   },
   "userFans": {
     "title": "我的粉絲",
@@ -3763,11 +3692,9 @@
     "loginAlert": "登入提醒",
     "desc": "管理帳號安全相關的開關",
     "loadFailed": "載入安全設定失敗",
-    "readOnlyHint": "本頁顯示帳號安全狀態；登入提醒可直接開關，兩步驟驗證請在「安全中心」開啟或關閉",
+    "readOnlyHint": "本頁只顯示目前狀態，不提供修改入口。兩步驟驗證請在「安全中心」開啟或關閉",
     "stateOn": "已開啟",
-    "stateOff": "未開啟",
-    "loginAlertDesc": "登入異常時透過站內信、郵件等管道提醒本人；關閉後停止發送",
-    "updateFailed": "儲存失敗，請稍後重試"
+    "stateOff": "未開啟"
   },
   "settingsAccount": {
     "title": "帳號管理",
@@ -3797,8 +3724,6 @@
     "publishTimeLabel": "上架時間：",
     "myAgents": "我的智能體",
     "searchPh": "搜索智能體名稱",
-    "aiConversations": "AI 對話",
-    "aiConversationsEmpty": "暫無 AI 對話",
     "searchBtn": "搜索",
     "emptyNoMatch": "未找到匹配的智能體",
     "emptyAgents": "暫無智能體",
@@ -4484,9 +4409,7 @@
       "system": "系統"
     },
     "conversationFallback": "對話",
-    "searchPh": "搜尋對話記錄/聯絡人/服務號",
-    "aiConversations": "AI 對話",
-    "aiConversationsEmpty": "暫無 AI 對話"
+    "searchPh": "搜尋對話記錄/聯絡人/服務號"
   },
   "messageDirect": {
     "empty": "暫無私訊",
@@ -4762,8 +4685,7 @@
     "commentPlaceholder": "寫下你的評價（選填）",
     "ratingLoginHint": "登入後可評分",
     "importBtn": "導入",
-    "exportError": "導出失敗",
-    "previewHtml": "預覽渲染效果"
+    "exportError": "導出失敗"
   },
   "memory": {
     "detail": "詳情",
@@ -7343,7 +7265,7 @@
     "moveDown": "下移",
     "removeFile": "移除",
     "unitKb": "KB",
-    "splitDesc": "按頁碼範圍將一個 PDF 拆分為多個檔案",
+    "splitDesc": "將一個 PDF 按頁碼範圍、固定頁數或書籤拆分為多個檔案",
     "splitUploadLabel": "點選選擇一個 PDF 檔案",
     "modeLabel": "拆分模式",
     "modeRange": "按範圍",
@@ -7357,7 +7279,7 @@
     "wmDesc": "為 PDF 新增文字浮水印,自訂文字、位置、顏色與旋轉角度",
     "wmUploadLabel": "點選選擇一個 PDF 檔案",
     "wmText": "浮水印文字",
-    "defaultText": "IHUI AI",
+    "defaultText": "機密",
     "wmFontSize": "字型大小",
     "wmColor": "顏色",
     "wmOpacity": "透明度",
@@ -7949,10 +7871,7 @@
       "deleteTitle": "刪除群組",
       "confirmDelete": "確定刪除這個群組嗎？刪除後無法復原。",
       "error": "操作失敗，請重試",
-      "groupNameRequired": "請輸入群組名稱",
-      "removeMember": "移出成員",
-      "noMembers": "暫無成員",
-      "memberLoadFailed": "成員載入失敗"
+      "groupNameRequired": "請輸入群組名稱"
     },
     "stt": {
       "error": "轉寫失敗"

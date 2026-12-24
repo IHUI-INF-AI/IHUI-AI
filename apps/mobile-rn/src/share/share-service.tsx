@@ -132,7 +132,7 @@ async function shareToWechat(
     )
     return 'shared'
   } catch (e) {
-    const message = toFriendlyOr(e, '操作失败，请稍后重试')
+    const message = toFriendlyOr(e, String(e))
     if (message === 'USER_CANCEL') return 'dismissed'
     return copyPayload(payload, true)
   }

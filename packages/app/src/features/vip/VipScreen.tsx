@@ -90,8 +90,6 @@ export function VipScreen({
   features,
   viewBenefits,
   plans,
-  banner,
-  payMethodSection,
   buyBar,
   overlay,
   onOpenEnterprise,
@@ -137,13 +135,6 @@ export function VipScreen({
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         keyboardShouldPersistTaps="handled"
       >
-        {banner ? (
-          <View style={styles.banner}>
-            <Text style={styles.bannerTitle}>{banner.title}</Text>
-            <Text style={styles.bannerDesc}>{banner.description}</Text>
-          </View>
-        ) : null}
-
         {children}
 
         <ErrorToast message={error} />
@@ -226,39 +217,14 @@ export function VipScreen({
         {onOpenEnterprise ? (
           <VipEnterpriseEntry t={t} onPress={onOpenEnterprise} colorScheme={colorScheme} />
         ) : null}
-
-        {payMethodSection ? (
-          <View style={styles.payMethodSection}>
-            <Text style={styles.payMethodTitle}>{payMethodSection.title}</Text>
-            <View style={styles.payMethods}>
-              {payMethodSection.options.map((option) => (
-                <Tappable
-                  key={option.value}
-                  accessibilityRole="button"
-                  style={[
-                    styles.payMethodOption,
-                    payMethodSection?.value === option.value ? styles.payMethodOptionActive : null,
-                  ]}
-                  onPress={() => {
-                    payMethodSection?.onChange(option.value)
-                  }}
-                >
-                  <Text style={styles.payMethodText}>{option.label}</Text>
-                </Tappable>
-              ))}
-            </View>
-          </View>
-        ) : null}
       </ScrollView>
 
       {buyBar ? (
         <View style={styles.buyBar}>
-          {buyBar.price !== undefined ? (
-            <View style={styles.buyPrice}>
-              <Text style={styles.buyPriceSymbol}>¥</Text>
-              <Text style={styles.buyPriceNumber}>{buyBar.price}</Text>
-            </View>
-          ) : null}
+          <View style={styles.buyPrice}>
+            <Text style={styles.buyPriceSymbol}>¥</Text>
+            <Text style={styles.buyPriceNumber}>{buyBar.price}</Text>
+          </View>
           <MoneyCtaButton
             tone="gold"
             title={buyBar.label}
@@ -373,45 +339,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.vip.goldText,
     },
     membershipWrap: { marginTop: rnSpacing.lg },
-    banner: { marginBottom: rnSpacing.lg },
-    bannerTitle: {
-      fontSize: rnType.heading.size,
-      lineHeight: rnType.heading.lineHeight,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    },
-    bannerDesc: {
-      marginTop: rnSpacing.xs,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.secondary,
-    },
-    payMethodSection: {
-      ...cardSurface(tk),
-      marginTop: rnSpacing.lg,
-      padding: rnSpacing.lg,
-    },
-    payMethodTitle: {
-      fontSize: rnType.strong.size,
-      lineHeight: rnType.strong.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
-    payMethods: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing.md },
-    payMethodOption: {
-      flex: 1,
-      alignItems: 'center',
-      paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadiusFor.card,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.divider,
-    },
-    payMethodOptionActive: { borderColor: tk.line.selected, backgroundColor: tk.surface.muted },
-    payMethodText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.primary,
-    },
     introduceRow: { alignSelf: 'flex-end', paddingVertical: rnSpacing.xs },
     introduceLink: {
       fontSize: rnType.label.size,

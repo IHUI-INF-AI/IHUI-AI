@@ -4,7 +4,6 @@
 
 'use client'
 
-import { useTranslations } from 'next-intl'
 import { Copy, Layers, Lock, Palette, Unlock, X } from 'lucide-react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { Button, Input } from '@ihui/ui-react'
@@ -19,13 +18,13 @@ import {
 import { useCanvasWorkbench } from './canvas-context'
 import { Tooltip } from '@/components/feedback'
 
-const ACCENT_OPTIONS: readonly { value: CanvasNodeAccent; labelKey: string; dot: string }[] = [
-  { value: 'neutral', labelKey: 'accentNeutral', dot: 'bg-muted-foreground' },
-  { value: 'blue', labelKey: 'accentBlue', dot: 'bg-sky-500' },
-  { value: 'green', labelKey: 'accentGreen', dot: 'bg-emerald-500' },
-  { value: 'amber', labelKey: 'accentAmber', dot: 'bg-amber-500' },
-  { value: 'red', labelKey: 'accentRed', dot: 'bg-rose-500' },
-  { value: 'purple', labelKey: 'accentPurple', dot: 'bg-violet-500' },
+const ACCENT_OPTIONS: readonly { value: CanvasNodeAccent; label: string; dot: string }[] = [
+  { value: 'neutral', label: '中性', dot: 'bg-muted-foreground' },
+  { value: 'blue', label: '蓝色', dot: 'bg-sky-500' },
+  { value: 'green', label: '绿色', dot: 'bg-emerald-500' },
+  { value: 'amber', label: '琥珀', dot: 'bg-amber-500' },
+  { value: 'red', label: '红色', dot: 'bg-rose-500' },
+  { value: 'purple', label: '紫色', dot: 'bg-violet-500' },
 ]
 
 interface CanvasInspectorProps {
@@ -44,7 +43,6 @@ export function CanvasInspector({
   onDuplicate,
   onBringToFront,
 }: CanvasInspectorProps) {
-  const t = useTranslations('canvasUi')
   const { store, beginEdit, endEdit } = useCanvasWorkbench()
   const state = useCanvasStoreState(store)
   const spec = getCanvasNodeSpec(node.type)
@@ -61,12 +59,12 @@ export function CanvasInspector({
       className="absolute right-3 top-3 z-10 flex w-[252px] max-h-[calc(100%-24px)] flex-col overflow-y-auto rounded-lg border border-line-container bg-card p-3 shadow-elevation-md"
     >
       <div className="mb-2 flex items-center justify-between">
-        <span className="text-label font-medium">{t('nodeProps')}</span>
+        <span className="text-label font-medium">节点属性</span>
         <Button
           type="button"
           size="icon-sm"
           variant="icon-muted"
-          aria-label={t('closeAria')}
+          aria-label="关闭属性面板"
           onClick={onClose}
         >
           <X className="h-4 w-4" />
@@ -75,7 +73,7 @@ export function CanvasInspector({
       <div className="mb-3 text-size-caption text-muted-foreground">{spec.description}</div>
 
       <label className="mb-1 block text-size-caption text-muted-foreground">
-        {t('title')}
+        标题
         <Input
           value={node.title}
           onFocus={beginEdit}
@@ -87,7 +85,7 @@ export function CanvasInspector({
 
       <div className="mb-3 grid grid-cols-2 gap-2">
         <label className="block text-size-caption text-muted-foreground">
-          {t('width')}
+          宽度
           <Input
             type="number"
             min={spec.minWidth}
@@ -102,7 +100,7 @@ export function CanvasInspector({
           />
         </label>
         <label className="block text-size-caption text-muted-foreground">
-          {t('height')}
+          高度
           <Input
             type="number"
             min={spec.minHeight}
@@ -121,23 +119,23 @@ export function CanvasInspector({
       <div className="mb-3 grid grid-cols-2 gap-2 text-size-caption text-muted-foreground">
         <div>X: {Math.round(node.x)}</div>
         <div>Y: {Math.round(node.y)}</div>
-        <div>{t('upstream', { count: inCount })}</div>
-        <div>{t('downstream', { count: outCount })}</div>
+        <div>上游连线: {inCount}</div>
+        <div>下游连线: {outCount}</div>
       </div>
 
       <div className="mb-3 rounded-md bg-muted/30 p-2 text-size-caption text-muted-foreground">
         <div className="mb-1 flex items-center gap-1 text-foreground">
           <Palette className="h-3.5 w-3.5" />
-          {t('accent')}
+          强化标识
         </div>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('accentAria')}>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="节点强调色">
           {ACCENT_OPTIONS.map((option) => {
             const active = (node.accent ?? 'neutral') === option.value
             return (
-              <Tooltip key={option.value} content={t(option.labelKey)}>
+              <Tooltip key={option.value} content={option.label}>
                 <button
                   type="button"
-                  aria-label={t('accentOption', { label: t(option.labelKey) })}
+                  aria-label={`强调色 ${option.label}`}
                   aria-pressed={active}
                   onClick={() =>
                     store.updateNode(node.id, { accent: option.value }, { history: true })
@@ -155,17 +153,17 @@ export function CanvasInspector({
       </div>
 
       <div className="mb-3 rounded-md bg-muted/30 p-2 text-size-caption text-muted-foreground">
-        <div className="mb-1 text-foreground">{t('ports')}</div>
+        <div className="mb-1 text-foreground">端口</div>
         <div>
-          {t('inputPorts')}{' '}
+          输入:{' '}
           {inputPorts.length === 0
-            ? t('none')
+            ? '无'
             : inputPorts.map((port) => `${port.label}(${port.dataType})`).join('、')}
         </div>
         <div>
-          {t('outputPorts')}{' '}
+          输出:{' '}
           {outputPorts.length === 0
-            ? t('none')
+            ? '无'
             : outputPorts.map((port) => `${port.label}(${port.dataType})`).join('、')}
         </div>
       </div>
@@ -179,17 +177,17 @@ export function CanvasInspector({
         onClick={() => store.updateNode(node.id, { locked: !locked }, { history: true })}
       >
         {locked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
-        <span>{locked ? t('unlock') : t('lock')}</span>
+        <span>{locked ? '解除锁定' : '锁定节点位置'}</span>
       </Button>
 
       <div className="grid grid-cols-2 gap-1.5">
         <Button type="button" size="sm" variant="outline" onClick={onDuplicate}>
           <Copy className="h-3.5 w-3.5" />
-          <span>{t('duplicate')}</span>
+          <span>复制节点</span>
         </Button>
         <Button type="button" size="sm" variant="outline" onClick={onBringToFront}>
           <Layers className="h-3.5 w-3.5" />
-          <span>{t('bringFront')}</span>
+          <span>置于顶层</span>
         </Button>
         <RowDeleteButton
           type="button"
@@ -200,7 +198,7 @@ export function CanvasInspector({
           tone="default"
           iconClassName="h-3.5 w-3.5"
         >
-          <span>{t('delete')}</span>
+          <span>删除节点</span>
         </RowDeleteButton>
       </div>
     </aside>

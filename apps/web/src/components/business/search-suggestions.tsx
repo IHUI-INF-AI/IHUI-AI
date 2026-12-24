@@ -84,7 +84,7 @@ export function HistorySection({
         {...(onMoreClick ? { onClick: onMoreClick } : {})}
         className="-m-1 rounded p-1 text-size-caption text-muted-foreground transition-colors hover:text-foreground"
       >
-        {t('searchAllCount', { count: items.length })}
+        全部 {items.length} 条
       </Link>
     ) : null
   const clearButton =
@@ -131,14 +131,18 @@ interface PopularSectionProps {
   activeItem?: string
 }
 
+// 2026-07-28 注:热门段标签"热门搜索"暂硬编码,等 i18n subagent 补
+// search.popularSearches 后再切到 useTranslations('search')('popularSearches')。
+// 当前不允许修改 i18n JSON 文件(任务约束),next-intl 缺 key 会 throw。
+const POPULAR_LABEL = '热门搜索'
+
 /** 热门搜索段(只在 !value 时显示)。
  *  词条走共享 Button(secondary/xs,28 高小标签)流式换行:热门是多条短词,做成一行行小标签
  *  比「两列带橙色火焰图标的清单」轻一档,也和全站按钮同源(2026-12-19 精简美化)。 */
 export function PopularSection({ items, onItemClick, activeItem }: PopularSectionProps) {
-  const t = useTranslations('common')
   if (items.length === 0) return null
   return (
-    <Section label={t('searchPopular')}>
+    <Section label={POPULAR_LABEL}>
       <div className="flex flex-wrap gap-1.5 px-2">
         {items.map((item) => (
           <Button
@@ -188,11 +192,8 @@ export function dedupePopular(history: readonly string[], popular: readonly stri
 }
 
 /** 面板底部提示只写此刻真按得动的键:一个可点的词都没有时,↑↓ 按了也没有任何反应。 */
-export function panelHintFor(
-  rowCount: number,
-  labels: { withNav: string; submitOnly: string },
-): string {
-  return rowCount > 0 ? labels.withNav : labels.submitOnly
+export function panelHintFor(rowCount: number): string {
+  return rowCount > 0 ? '↑↓ 选择 · Enter 搜索 · Esc 关闭' : 'Enter 搜索 · Esc 关闭'
 }
 
 interface SuggestionsSectionProps {

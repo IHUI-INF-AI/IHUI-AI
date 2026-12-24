@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=b842bc531f35077133e3d61f3e57457be2a1542b65bc26de24035370afc0f920 navigator=00907d3b3316545b6b174ab417afd04b8a6b7f6be67ba24d9da56fdf71f333d2 overrides=e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4
+// inputSha256: contract=5db994922b0e3a19f021ab7c7b2d0a36cb0d65dc00cfabdfd55f949c21db4dd3 navigator=fcd018312d8592ddfabb83d0632ff05644d7de5e3438419c9477f5fe165f9c0e overrides=e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -142,6 +142,8 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
       'admin/menu-permission',
       'admin/meta-learner',
       'admin/model-pricing',
+      'admin/model-pricing/catalog',
+      'admin/model-pricing/console',
       'admin/monetization',
       'admin/monitor/alerts',
       'admin/monitor/funnel',
@@ -247,10 +249,12 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
     ],
   },
   Affiliates: 'resources/affiliates',
+  AgentCanvas: 'agent-canvas',
   AgentCategories: { path: 'agents/categories', alias: ['agents/categories/:id'] },
   AgentCreate: 'agents/create',
   AgentDetail: 'agents/:id',
   AgentEdit: 'agents/edit/:id',
+  AgentKanban: 'agent-kanban',
   AgentMarket: 'agents/featured',
   AgentPlanProgress: 'agent-plan/progress',
   AgentRuntime: { path: 'agent-runtime', alias: ['models/trajectory'] },
@@ -423,6 +427,18 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
       'docs/workflow',
     ],
   },
+  DomainHub: {
+    path: 'domains/ai',
+    alias: [
+      'domains/admin',
+      'domains/content',
+      'domains/developer',
+      'domains/edu',
+      'domains/hr',
+      'domains/personal',
+      'domains/trade',
+    ],
+  },
   DouyinWorkspace: 'publish/workspace',
   DownloadHub: 'download/:platform',
   Drama: 'drama',
@@ -526,6 +542,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   MasterApprovals: 'master/approvals',
   McpProjects: 'mcp-projects',
   McpStore: { path: 'registry', alias: ['mcp-store'] },
+  MemberDashboard: 'members',
   Memory: { path: 'memory', alias: ['memory/scope/:scope'] },
   MemoryDetail: 'memory/:id',
   MemoryNew: 'memory/new',

@@ -59,10 +59,8 @@ const DialogContent = React.forwardRef<
      *  仅用于极少数需要被 modal-overlay-watcher 豁免的全屏遮罩(如「关闭询问」弹窗),
      *  普通弹窗不应使用,以免其遮罩不再等效压暗窗口控件。 */
     overlayClassName?: string
-    /** 自定义 Portal 容器；工作表形态传入已有工作区卡片，让浮层绝对定位贴合卡片圆角与边距。 */
-    portalContainer?: Element | null
   }
->(({ className, children, hideCloseButton, overlayClassName, portalContainer, onEscapeKeyDown, ...props }, ref) => {
+>(({ className, children, hideCloseButton, overlayClassName, onEscapeKeyDown, ...props }, ref) => {
   // 2026-09-16:无 Root 时(React19 prerender context 断裂)渲染 null 而非抛错——
   // 同 DialogTrigger 降级逻辑(见文件头),异常分支仅 SSR HTML 缺失,真实交互路径不受影响。
   const inDialog = React.useContext(InDialogContext)
@@ -86,7 +84,7 @@ const DialogContent = React.forwardRef<
     //   偶尔残留 scale(1),导致弹窗跑到视口左上 50% 处(= 100% left+top 减去 0% translate),
     //   LoginDialog 顶部 WELCOME 标题被推到视口顶部、协议弹窗被推到视口底部。
     //   改为只保留 fade-in-0/fade-out-0(opacity 动画不影响 transform,居中永远稳)。
-    <DialogPrimitive.Portal container={portalContainer ?? (typeof document !== 'undefined' ? document.body : undefined)}>
+    <DialogPrimitive.Portal container={typeof document !== 'undefined' ? document.body : undefined}>
       {/* Overlay 无 fade-in 动画(2026-07-24 立):
         原 fade-in-0 让遮罩从 opacity:0 渐显,在 150ms 动画期间 AI 面板(z-sticky=990)
         以全亮度暴露在遮罩之下,用户视觉感知为"AI 面板跟着登录窗一起发亮"。

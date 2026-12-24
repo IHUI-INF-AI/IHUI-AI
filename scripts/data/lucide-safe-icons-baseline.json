@@ -144,7 +144,7 @@
     "apps/web/app/(main)/learn/review/page.tsx::Flame",
     "apps/web/app/(main)/live/PageClient.tsx::ExternalLink",
     "apps/web/app/(main)/memory/scope/[scope]/PageClient.tsx::AlertCircle",
-    "apps/web/app/(main)/models/pricing/ModelsPricingContent.tsx::ChevronDown",
+    "apps/web/app/(main)/models-pricing/ModelsPricingContent.tsx::ChevronDown",
     "apps/web/app/(main)/models/eval/page.tsx::Eye",
     "apps/web/app/(main)/models/prompts/page.tsx::Eye",
     "apps/web/app/(main)/models/trajectory/page.tsx::AlertCircle",

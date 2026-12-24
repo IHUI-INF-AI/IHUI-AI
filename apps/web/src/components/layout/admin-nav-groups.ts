@@ -9,7 +9,9 @@
 
 import type * as React from 'react'
 import {
+  LayoutDashboard,
   Users,
+  ShoppingCart,
   ShieldCheck,
   Shield,
   Lock,
@@ -20,8 +22,10 @@ import {
   FileText,
   HelpCircle,
   SlidersHorizontal,
+  Plug,
   ScrollText,
   Activity,
+  BadgeDollarSign,
   GraduationCap,
   BookOpen,
   UserCheck,
@@ -42,9 +46,12 @@ import {
   MousePointerClick,
   Code2,
   MessageSquareReply,
+  Smartphone,
   AlertTriangle,
   Receipt,
   Banknote,
+  CreditCard as PayIcon,
+  Ban,
   Filter,
   KeyRound,
   ShoppingBag,
@@ -56,6 +63,7 @@ import {
   Building2,
   Blocks,
   School,
+  UserSquare,
   IdCard,
   ClipboardCheck,
   History,
@@ -81,10 +89,240 @@ import {
 
 interface AdminNavItem {
   href: string
-  labelKey: string
+  labelKey:
+    | 'dashboard'
+    | 'users'
+    | 'projects'
+    | 'orders'
+    | 'roles'
+    | 'permissions'
+    | 'workflows'
+    | 'tags'
+    | 'feedbacks'
+    | 'announcements'
+    | 'docs'
+    | 'help'
+    | 'configs'
+    | 'integrations'
+    | 'logs'
+    | 'events'
+    | 'exam'
+    | 'learn'
+    | 'members'
+    | 'resources'
+    | 'live'
+    | 'news'
+    | 'certificate'
+    | 'point'
+    | 'agents'
+    | 'agentCategories'
+    | 'agentExamine'
+    | 'agentSettlement'
+    | 'demandSquare'
+    | 'backendHealth'
+    | 'performanceDashboard'
+    | 'databaseOptimization'
+    | 'eventBusMonitor'
+    | 'grayRelease'
+    | 'apiDebug'
+    | 'apiGroups'
+    | 'apiUsage'
+    | 'developer'
+    | 'dict'
+    | 'sms'
+    | 'notificationChannels'
+    | 'notificationPreferences'
+    | 'notificationLogs'
+    | 'recommendationConfig'
+    | 'mobileAdapter'
+    | 'oauthAuditDashboard'
+    | 'errorDashboard'
+    | 'monitoringDashboard'
+    | 'refund'
+    | 'apiPlatformApps'
+    | 'apiPlatformPackages'
+    | 'apiPlatformBilling'
+    | 'apiPlatformUsage'
+    | 'shopProducts'
+    | 'shopFunds'
+    | 'oauthApps'
+    | 'oauthTokens'
+    | 'monitorDashboard'
+    | 'monitorWallboard'
+    | 'monitorFunnel'
+    | 'monitorAlerts'
+    | 'memberUsers'
+    | 'memberRoles'
+    | 'memberPermissions'
+    | 'memberBlacklist'
+    | 'systemMonitor'
+    | 'systemTasks'
+    | 'realnameAudit'
+    | 'agentRules'
+    | 'taskDeveloper'
+    | 'contact'
+    | 'aboutUs'
+    | 'aiGc'
+    | 'advertise'
+    | 'carousel'
+    | 'zhsManage'
+    | 'agentTask'
+    | 'agentRule'
+    | 'developerLink'
+    | 'identityProportion'
+    | 'productIdentity'
+    | 'userAgentAssets'
+    | 'authAccounts'
+    | 'authDept'
+    | 'authFindInfo'
+    | 'authRole'
+    | 'authUserVip'
+    | 'authVeriCodes'
+    | 'eduOrganization'
+    | 'eduPlatform'
+    | 'eduUserPlatform'
+    | 'eduZhsIdentity'
+    | 'eduCourseAudit'
+    | 'eduCoursePay'
+    | 'eduCoursePlatformLog'
+    | 'eduScheduleMgr'
+    | 'eduFinanceMgr'
+    | 'student'
+    | 'systemLoginLogs'
+    | 'systemOperationLogs'
+    | 'systemTasksLog'
+    | 'rolesAuthUser'
+    | 'rolesSelectUser'
+    | 'ossFiles'
+    | 'notificationDispatch'
+    | 'messageOverview'
+    | 'visitTracking'
+    | 'behaviorAnalytics'
+    | 'examMarking'
+    | 'crew'
+    | 'knowledgeRag'
+    | 'saasTenants'
+    | 'saasCertificates'
+    | 'aiCost'
+    | 'pricing'
+    | 'adminRelayOverview'
+    | 'adminRelayModels'
+    | 'adminRelayKeyPool'
+    | 'adminRelayDiscovery'
+    | 'adminRelayLogs'
+    | 'adminRelayModelMappings'
+    | 'imChannels'
+    | 'topupConfig'
+    | 'relayParamOps'
+    | 'adminRelayAlertRules'
+    | 'adminRelayCapacity'
+    | 'adminRelayInsights'
+    | 'adminRelayEnterprise'
+    | 'adminRelayPlugins'
+    | 'adminRelayPeakPricing'
+    | 'adminRelayKeyScheduling'
+    | 'adminRelayErrorRules'
+    | 'adminRelayPromptAudit'
+    | 'adminRelayUserAttributes'
+    | 'adminRelayDataManagement'
+    | 'adminBackupJobs'
+    | 'deployDiagnosis'
+    | 'githubApp'
+    | 'smsReceive'
   icon: React.ComponentType<{ className?: string }>
   dynamicLabel?: string
 }
+
+export const ADMIN_NAV: AdminNavItem[] = [
+  { href: '/admin', labelKey: 'dashboard', icon: LayoutDashboard },
+  { href: '/admin/users', labelKey: 'users', icon: Users, dynamicLabel: '用户中心' },
+  { href: '/admin/orders', labelKey: 'orders', icon: ShoppingCart },
+  { href: '/admin/refund', labelKey: 'refund', icon: Receipt },
+  { href: '/admin/edu/exam', labelKey: 'exam', icon: GraduationCap },
+  { href: '/admin/edu/learn', labelKey: 'learn', icon: BookOpen },
+  { href: '/admin/resources', labelKey: 'resources', icon: Package },
+  { href: '/admin/live', labelKey: 'live', icon: Radio },
+  { href: '/admin/point', labelKey: 'point', icon: Coins },
+  { href: '/admin/news', labelKey: 'news', icon: Newspaper },
+  { href: '/admin/edu/certificate', labelKey: 'certificate', icon: Award },
+  // R3: 智能体市场
+  { href: '/admin/agents', labelKey: 'agents', icon: Bot },
+  { href: '/admin/agents/categories', labelKey: 'agentCategories', icon: Tag },
+  { href: '/admin/agents/examine', labelKey: 'agentExamine', icon: ShieldCheck },
+  // R6: 运维监控
+  { href: '/admin/ai-cost', labelKey: 'aiCost', icon: Coins },
+  // 2026-12-11:定价三页收敛为「定价工作台」,侧栏只留总览入口,治理与价目维护走页内标签。
+  {
+    href: '/admin/model-pricing',
+    labelKey: 'pricing',
+    icon: BadgeDollarSign,
+    dynamicLabel: '定价工作台',
+  },
+  // 2026-12-06 去重复入口：原「Agent Token 治理」(agentGovernance) 指向 /admin/agents，
+  // 与上方「智能体市场」同址，且该页无 Token 治理功能 ⇒ 删除重复入口，避免同名不同用的两个菜单项。
+  // G6 企业治理控制台(2026-10-30 立):组织统账 + 策略编辑/留痕(/api/org/*)
+  // 2026-12-07 收敛:监控只留 /admin/monitor/wallboard 一张总墙;
+  // 旧的 monitoring-dashboard 已删除,backend-health 不再挂导航。
+  // R6: API 管理
+  // R6: 开发者工具
+  { href: '/admin/sms', labelKey: 'sms', icon: MessageSquareReply },
+  // 2026-10-08 管理员短信接码(d1jiema 平台对接)
+  { href: '/admin/sms-receive', labelKey: 'smsReceive', icon: Smartphone },
+  // R6: 其他工具
+  { href: '/admin/feedbacks', labelKey: 'feedbacks', icon: MessageSquare },
+  { href: '/admin/announcements', labelKey: 'announcements', icon: Megaphone },
+  { href: '/admin/workflows', labelKey: 'workflows', icon: Workflow },
+  // 人事部(HR,2026-11-09 立):部门/员工/考勤/请假独立板块,复用 @ihui/attendance-core 判定内核
+  { href: '/admin/hr-attendance', labelKey: 'dashboard', icon: Users, dynamicLabel: '人事部' },
+  // 请假多级审批(2026-11-23):审批链配置 + 待办 + 超时升级一页
+  {
+    href: '/admin/hr-approval',
+    labelKey: 'dashboard',
+    icon: Workflow,
+    dynamicLabel: '请假审批',
+  },
+  // 2026-12-07 收敛:财务 AI 统一走主侧栏 /finance-ai;旧 /admin/finance-ai 已删除,后台导航不挂重复入口。
+  { href: '/admin/tags', labelKey: 'tags', icon: Tag },
+  { href: '/admin/configs', labelKey: 'configs', icon: SlidersHorizontal },
+  // D15④: GitHub App 安装台账 + webhook 配置状态(2026-09-26 立)
+  { href: '/admin/logs', labelKey: 'logs', icon: ScrollText },
+  // API 平台管理
+  // 商品管理(支付订单页列表接口不存在,唯一有效动作「发货」已并回订单管理)
+  // OAuth 开放平台
+  { href: '/admin/oauth/apps', labelKey: 'oauthApps', icon: Plug },
+  { href: '/admin/oauth/tokens', labelKey: 'oauthTokens', icon: KeyRound },
+  // 监控总仪表盘
+  // 2026-12-13 收敛:监控只留 /admin/monitor/panels 一个入口,大屏是它的 view=wallboard 形态。
+  // 旧 /admin/monitor/wallboard 路由已删除,不再在导航里保留兼容项。
+  { href: '/admin/monitor/funnel', labelKey: 'monitorFunnel', icon: Filter },
+  { href: '/admin/monitor/alerts', labelKey: 'monitorAlerts', icon: AlertTriangle },
+  // 会员管理(组织成员/角色/权限点均已并入「用户中心」「角色中心」「权限总览」,不再单列重复入口)
+  { href: '/admin/member/blacklist', labelKey: 'memberBlacklist', icon: Ban },
+  // 系统管理
+  // R65: 实名认证审核
+  // P0/P1 补齐页面（2026-07-12）
+  // AI 模块扩展
+  { href: '/admin/carousel', labelKey: 'carousel', icon: Images },
+  // P3: 多智能体协作 + RAG 知识库
+  // Auth 模块扩展
+  // 2026-12-07 去重:旧 /admin/login-logs 已删除,
+  // 本清单 System 模块下只保留 /admin/system/login-logs 一条真实入口。
+  // 教育模块扩展
+  { href: '/admin/edu/course/pay', labelKey: 'eduCoursePay', icon: PayIcon },
+  // 这三页早已实现、接口也在,但从未挂进这份静态清单 ⇒ 管理员只能手敲 URL 才进得去
+  // (本仓反复出现的"造好没装车"型:守门 64 / 115 同族)。
+  { href: '/admin/edu/class/schedule', labelKey: 'eduScheduleMgr', icon: School },
+  { href: '/admin/edu/student', labelKey: 'student', icon: UserSquare },
+  { href: '/admin/edu/finance', labelKey: 'eduFinanceMgr', icon: PayIcon },
+  // System 模块扩展
+  { href: '/admin/system/login-logs', labelKey: 'systemLoginLogs', icon: History },
+  { href: '/admin/system/operation-logs', labelKey: 'systemOperationLogs', icon: FileSearch },
+  // 文件管理
+  // 定向通知派发
+  // 官方页面
+  // R90: 运营监控 + 教育批阅
+  // P1 audit 遗留:试卷管理(未归入分组,保留为扁平 item,路径已修正)
+]
 
 type AdminGroupKey =
   | 'operation'
@@ -117,86 +355,101 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     items: [
       {
         href: '/admin/system/operation-logs',
-        labelKey: 'adminNavSystemOperationLogs',
+        labelKey: 'systemOperationLogs',
         icon: Activity,
+        dynamicLabel: '操作日志',
       },
       {
         // 2026-12-07:两条日志项原先都挂 labelKey:'dashboard'(复制粘贴遗留),
         // 顶栏标签因此解析成「仪表盘」——这里归到各自的真键,动态中文名不变。
         href: '/admin/system/login-logs',
-        labelKey: 'adminNavSystemLoginLogs',
+        labelKey: 'systemLoginLogs',
         icon: History,
+        dynamicLabel: '登录信息',
       },
       {
         href: '/admin/online-users',
-        labelKey: 'adminNavOnlineUsers',
+        labelKey: 'dashboard',
         icon: Users,
+        dynamicLabel: '在线用户',
       },
       {
         href: '/admin/announcements',
-        labelKey: 'adminNavAnnouncements',
+        labelKey: 'dashboard',
         icon: Megaphone,
+        dynamicLabel: '公告通知',
       },
       // 2026-12-11:协议正文维护页原先无导航;它是注册/隐私条款的唯一后台入口,补进运营管理。
       {
         href: '/admin/agreements',
-        labelKey: 'adminNavAgreements',
+        labelKey: 'dashboard',
         icon: ScrollText,
+        dynamicLabel: '协议管理',
       },
       {
         href: '/admin/configs',
-        labelKey: 'adminNavConfigs',
+        labelKey: 'dashboard',
         icon: SlidersHorizontal,
+        dynamicLabel: '系统配置',
       },
       {
         href: '/admin/theme',
-        labelKey: 'adminNavTheme',
+        labelKey: 'dashboard',
         icon: Sparkles,
+        dynamicLabel: '主题外观',
       },
       {
         href: '/admin/menu',
-        labelKey: 'adminNavMenu',
+        labelKey: 'dashboard',
         icon: ListChecks,
+        dynamicLabel: '菜单管理',
       },
       {
         href: '/admin/i18n-dashboard',
-        labelKey: 'adminNavI18nDashboard',
+        labelKey: 'dashboard',
         icon: FileText,
+        dynamicLabel: '多语言看板',
       },
       // 2026-12-17 零入口补登记:多语言对比是看板的对照视图,原先进看板后无入口可直达。
       {
         href: '/admin/i18n-dashboard/compare',
-        labelKey: 'adminNavI18nDashboardCompare',
+        labelKey: 'dashboard',
         icon: FileSearch,
+        dynamicLabel: '多语言对比',
       },
       // 2026-12-11:对象存储配置原先误挂在“客服工单”组,与工单毫无关系,归回系统运营。
       {
         href: '/admin/oss-config',
-        labelKey: 'adminNavOssConfig',
+        labelKey: 'dashboard',
         icon: Server,
+        dynamicLabel: '对象存储配置',
       },
       // 2026-12-11:存储驱动页管理各云厂商驱动,原先只能靠全站页面索引找,补到运营管理。
       {
         href: '/admin/oss',
-        labelKey: 'adminNavOss',
+        labelKey: 'dashboard',
         icon: Server,
+        dynamicLabel: '存储驱动',
       },
       {
         href: '/admin/schedule',
-        labelKey: 'adminNavSchedule',
+        labelKey: 'dashboard',
         icon: CalendarClock,
+        dynamicLabel: '定时任务',
       },
       {
         href: '/admin/tool/gen',
-        labelKey: 'adminNavToolGen',
+        labelKey: 'dashboard',
         icon: Code2,
+        dynamicLabel: '代码生成器',
       },
       // 2026-12-11:后台 908 个页面里有 100+ 个没有侧栏入口。全站页面索引已存在但也没入口,
       // 挂到运营管理作为统一兜底检索,不再为每个长尾页硬塞一条侧栏。
       {
         href: '/admin/site-map',
-        labelKey: 'adminNavSiteMap',
+        labelKey: 'dashboard',
         icon: Files,
+        dynamicLabel: '全站页面索引',
       },
     ],
   },
@@ -207,71 +460,84 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     items: [
       {
         href: '/admin/articles',
-        labelKey: 'adminNavArticles',
+        labelKey: 'dashboard',
         icon: FileText,
+        dynamicLabel: '文章审核',
       },
       // 2026-12-11:评论/问答原先只有直链可进,侧边栏无入口(实测 114 个后台静态页无导航)。
       // 评论审核与问答审核属于日常审核主线,补进「内容审核」,不再靠记 URL。
       {
         href: '/admin/comments',
-        labelKey: 'adminNavComments',
+        labelKey: 'dashboard',
         icon: MessageSquare,
+        dynamicLabel: '评论管理',
       },
       {
         href: '/admin/comment-logs',
-        labelKey: 'adminNavCommentLogs',
+        labelKey: 'dashboard',
         icon: MessageSquare,
+        dynamicLabel: '评论日志',
       },
       {
         href: '/admin/video-logs',
-        labelKey: 'adminNavVideoLogs',
+        labelKey: 'dashboard',
         icon: FileImage,
+        dynamicLabel: '视频日志',
       },
       {
         href: '/admin/asks',
-        labelKey: 'adminNavAsks',
+        labelKey: 'dashboard',
         icon: HelpCircle,
+        dynamicLabel: '问答管理',
       },
       {
         href: '/admin/edu/course',
-        labelKey: 'adminNavEduCourse',
+        labelKey: 'dashboard',
         icon: GraduationCap,
+        dynamicLabel: '课程管理',
       },
       {
         href: '/admin/edu/exam',
-        labelKey: 'adminNavEduExam',
+        labelKey: 'dashboard',
         icon: FileText,
+        dynamicLabel: '试卷审核',
       },
       {
         href: '/admin/edu/exam/questions',
-        labelKey: 'adminNavEduExamQuestions',
+        labelKey: 'dashboard',
         icon: HelpCircle,
+        dynamicLabel: '试题审核',
       },
       {
         href: '/admin/live/categories',
-        labelKey: 'adminNavLiveCategories',
+        labelKey: 'dashboard',
         icon: Radio,
+        dynamicLabel: '直播审核',
       },
       {
         href: '/admin/sensitive-word',
-        labelKey: 'adminNavSensitiveWord',
+        labelKey: 'dashboard',
         icon: AlertTriangle,
+        dynamicLabel: '敏感词',
       },
       {
         href: '/admin/feedbacks',
-        labelKey: 'adminNavFeedbacks',
+        labelKey: 'dashboard',
         icon: MessageSquare,
+        dynamicLabel: '用户反馈',
       },
       {
         href: '/admin/gen-apps/reports',
-        labelKey: 'adminNavGenAppsReports',
+        labelKey: 'dashboard',
         icon: ShieldCheck,
+        dynamicLabel: '广场举报',
       },
       // 2026-12-17 零入口补登记:需求审核是需求广场的审核工作台,原先无任何入口。
       {
         href: '/admin/demand-audit',
-        labelKey: 'adminNavDemandAudit',
+        labelKey: 'dashboard',
         icon: ClipboardCheck,
+        dynamicLabel: '需求审核',
       },
     ],
   },
@@ -282,40 +548,47 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     items: [
       {
         href: '/admin/shop/withdrawals',
-        labelKey: 'adminNavShopWithdrawals',
+        labelKey: 'dashboard',
         icon: Banknote,
+        dynamicLabel: '提现管理',
       },
       {
         href: '/admin/fiat-account',
-        labelKey: 'adminNavFiatAccount',
+        labelKey: 'dashboard',
         icon: Wallet,
+        dynamicLabel: '真钱账户',
       },
       {
         href: '/admin/invoices/applications',
-        labelKey: 'adminNavInvoicesApplications',
+        labelKey: 'dashboard',
         icon: ClipboardCheck,
+        dynamicLabel: '发票申请',
       },
       {
         href: '/admin/invoices/titles',
-        labelKey: 'adminNavInvoicesTitles',
+        labelKey: 'dashboard',
         icon: Receipt,
+        dynamicLabel: '发票管理',
       },
-      { href: '/admin/tax', labelKey: 'adminNavTax', icon: FileText },
+      { href: '/admin/tax', labelKey: 'dashboard', icon: FileText, dynamicLabel: '税务管理' },
       {
         href: '/admin/exchange-rates',
-        labelKey: 'adminNavExchangeRates',
+        labelKey: 'dashboard',
         icon: Coins,
+        dynamicLabel: '汇率管理',
       },
       {
         href: '/admin/user-margin',
-        labelKey: 'adminNavUserMargin',
+        labelKey: 'dashboard',
         icon: TrendingUp,
+        dynamicLabel: '用户毛利',
       },
       // 2026-12-11:财务账套是客户→账套→凭证→报表→报税的主线,原先侧栏完全没有入口。
       {
         href: '/finance-accounting',
-        labelKey: 'adminNavFinanceAccounting',
+        labelKey: 'dashboard',
         icon: BookOpen,
+        dynamicLabel: '财务账套',
       },
     ],
   },
@@ -326,33 +599,39 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     items: [
       {
         href: '/admin/hr-attendance',
-        labelKey: 'adminNavHrAttendance',
+        labelKey: 'dashboard',
         icon: ClipboardCheck,
+        dynamicLabel: '考勤总览',
       },
       {
         href: '/admin/hr-approval',
-        labelKey: 'adminNavHrApproval',
+        labelKey: 'dashboard',
         icon: FileText,
+        dynamicLabel: '请假审批',
       },
       {
         href: '/admin/hr-data',
-        labelKey: 'adminNavHrData',
+        labelKey: 'dashboard',
         icon: Database,
+        dynamicLabel: '人事数据中心',
       },
       {
         href: '/admin/hr-lifecycle',
-        labelKey: 'adminNavHrLifecycle',
+        labelKey: 'dashboard',
         icon: Workflow,
+        dynamicLabel: '人事生命周期',
       },
       {
         href: '/admin/social-insurance',
-        labelKey: 'adminNavSocialInsurance',
+        labelKey: 'dashboard',
         icon: ShieldCheck,
+        dynamicLabel: '社保医保',
       },
       {
         href: '/admin/post',
-        labelKey: 'adminNavPost',
+        labelKey: 'dashboard',
         icon: IdCard,
+        dynamicLabel: '岗位管理',
       },
     ],
   },
@@ -361,54 +640,56 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     groupKey: 'aiAgent',
     icon: Bot,
     items: [
-      // 2026-12-24 全站页面体检:/admin/agents(智能体管理)此前零入口,归入 AI 智能体组顶部。
-      {
-        href: '/admin/agents',
-        labelKey: 'adminNavAgents',
-        icon: Bot,
-      },
       {
         href: '/admin/agents/categories',
-        labelKey: 'adminNavAgentsCategories',
+        labelKey: 'dashboard',
         icon: Tag,
+        dynamicLabel: '智能体分类',
       },
       {
         href: '/admin/agent-rules',
-        labelKey: 'adminNavAgentRules',
+        labelKey: 'dashboard',
         icon: Shield,
+        dynamicLabel: '智能体规则',
       },
       {
         href: '/admin/agents/examine',
-        labelKey: 'adminNavAgentsExamine',
+        labelKey: 'dashboard',
         icon: ShieldCheck,
+        dynamicLabel: '智能体审核',
       },
       {
         href: '/admin/ai-models',
-        labelKey: 'adminNavAiModels',
+        labelKey: 'dashboard',
         icon: SlidersHorizontal,
+        dynamicLabel: '大模型配置',
       },
       // 2026-12-11:技能、AI 指标是排障与运营高频页,原先只能手敲 URL。
       // 供应商健康收进「健康检查」页内标签,不再单列。
       {
         href: '/admin/ai-skills',
-        labelKey: 'adminNavAiSkills',
+        labelKey: 'dashboard',
         icon: Blocks,
+        dynamicLabel: '技能管理',
       },
       {
         href: '/admin/ai-metrics',
-        labelKey: 'adminNavAiMetrics',
+        labelKey: 'dashboard',
         icon: Gauge,
+        dynamicLabel: 'AI 指标',
       },
       {
         href: '/admin/ai-feed',
-        labelKey: 'adminNavAiFeed',
+        labelKey: 'dashboard',
         icon: Newspaper,
+        dynamicLabel: 'AI 资讯采集',
       },
       // 2026-12-17 零入口补登记:AI 世界站点管理是真实可用的表格页,原先无任何入口。
       {
         href: '/admin/ai-world/sites',
-        labelKey: 'adminNavAiWorldSites',
+        labelKey: 'dashboard',
         icon: Link2,
+        dynamicLabel: 'AI 世界站点',
       },
       // 定价治理台不再单独占用侧栏,从「定价工作台」页内标签进入。
       // P0-5 模型 API 网关(2026-07-29 立,5 个入口)
@@ -418,21 +699,24 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       // 第三方 AI IDE 账号池(2026-10-22 立,trae/workbuddy/codearts 账号导入与调度)
       {
         href: '/admin/relay/account-pool',
-        labelKey: 'adminNavRelayAccountPool',
+        labelKey: 'dashboard',
         icon: IdCard,
+        dynamicLabel: '账号池',
       },
       // 号池自助授权会话(2026-11-17 立):免客户端 OAuth 设备授权 / PAT 直贴入池
       // dynamicLabel 沿用同组账号池惯例 ⇒ 不新增 i18n 键(避开他席在途的五语改动)
       {
         href: '/admin/relay/auth-sessions',
-        labelKey: 'adminNavRelayAuthSessions',
+        labelKey: 'dashboard',
         icon: IdCard,
+        dynamicLabel: '授权会话',
       },
       // 号池任务中心(2026-10-27 立,缺口④:四载体周期任务观测+手动触发)
       {
         href: '/admin/relay/tasks',
-        labelKey: 'adminNavRelayTasks',
+        labelKey: 'dashboard',
         icon: ListChecks,
+        dynamicLabel: '号池任务中心',
       },
       { href: '/admin/relay/discovery', labelKey: 'adminRelayDiscovery', icon: Activity },
       { href: '/admin/relay/logs', labelKey: 'adminRelayLogs', icon: Coins },
@@ -484,28 +768,32 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       // P0 第四批次(2026-08-01 立):渠道配额 + 充值阶梯折扣
       {
         href: '/admin/channel-quota',
-        labelKey: 'adminNavChannelQuota',
+        labelKey: 'dashboard',
         icon: Gauge,
+        dynamicLabel: '渠道配额',
       },
       {
         href: '/admin/topup-config',
-        labelKey: 'adminNavTopupConfig',
+        labelKey: 'topupConfig',
         icon: TrendingUp,
+        dynamicLabel: '充值配置',
       },
       // P0 IM 多平台远程连接控制(2026-07-31 立,16 平台适配器配置 + 消息历史)
       { href: '/admin/im-channels', labelKey: 'imChannels', icon: MessageSquareReply },
       // 微信智联(2026-11-23 立,账号扫码/长轮询/会话/发送/AI 分析/审计)
       {
         href: '/admin/wechat-hub',
-        labelKey: 'adminNavWechatHub',
+        labelKey: 'dashboard',
         icon: MessageSquareReply,
+        dynamicLabel: '微信智联',
       },
       // 2026-12-17 零入口补登记:生成式 UI 管理台(含 ai / audit-ledger / drift / preview 子页,
       // 原先进不到,/admin/gen-ui 只能靠手输地址;子页入口在管理台页头内)。
       {
         href: '/admin/gen-ui',
-        labelKey: 'adminNavGenUi',
+        labelKey: 'dashboard',
         icon: Sparkles,
+        dynamicLabel: '生成式 UI 管理台',
       },
     ],
   },
@@ -514,60 +802,70 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     groupKey: 'marketing',
     icon: Megaphone,
     items: [
-      { href: '/admin/lottery', labelKey: 'adminNavLottery', icon: Sparkles },
-      { href: '/admin/carousel', labelKey: 'adminNavCarousel', icon: Images },
+      { href: '/admin/lottery', labelKey: 'dashboard', icon: Sparkles, dynamicLabel: '抽奖活动' },
+      { href: '/admin/carousel', labelKey: 'dashboard', icon: Images, dynamicLabel: '横幅轮播' },
       {
         href: '/admin/signin-rule',
-        labelKey: 'adminNavSigninRule',
+        labelKey: 'dashboard',
         icon: CalendarClock,
+        dynamicLabel: '签到规则',
       },
       // 2026-12-11:分销、会员分组、积分商城、促销规则原先只有全站索引可搜到,
       // 都是日常运营动作,归到营销直播组,不再靠记 URL。
       {
         href: '/admin/distribution',
-        labelKey: 'adminNavDistribution',
+        labelKey: 'dashboard',
         icon: GitBranch,
+        dynamicLabel: '分销中心',
       },
       {
         href: '/admin/member-groups',
-        labelKey: 'adminNavMemberGroups',
+        labelKey: 'dashboard',
         icon: Users,
+        dynamicLabel: '会员分组',
       },
       {
         href: '/admin/points-mall',
-        labelKey: 'adminNavPointsMall',
+        labelKey: 'dashboard',
         icon: ShoppingBag,
+        dynamicLabel: '智汇值商城',
       },
       {
         href: '/admin/promotion-rule',
-        labelKey: 'adminNavPromotionRule',
+        labelKey: 'dashboard',
         icon: Percent,
+        dynamicLabel: '促销规则',
       },
       // 2026-12-11:热词、VIP 线索、VIP 漏斗、变现配置都是运营日常页,补进营销组。
       {
         href: '/admin/search-hot-words',
-        labelKey: 'adminNavSearchHotWords',
+        labelKey: 'dashboard',
         icon: FileSearch,
+        dynamicLabel: '搜索热词',
       },
       {
         href: '/admin/vip-enterprise-leads',
-        labelKey: 'adminNavVipEnterpriseLeads',
+        labelKey: 'dashboard',
         icon: UserPlus,
+        dynamicLabel: 'VIP 企业线索',
       },
       {
         href: '/admin/vip-funnel',
-        labelKey: 'adminNavVipFunnel',
+        labelKey: 'dashboard',
         icon: Filter,
+        dynamicLabel: 'VIP 漏斗',
       },
       {
         href: '/admin/monetization',
-        labelKey: 'adminNavMonetization',
+        labelKey: 'dashboard',
         icon: Percent,
+        dynamicLabel: '变现配置',
       },
       {
         href: '/admin/live/lecturers',
-        labelKey: 'adminNavLiveLecturers',
+        labelKey: 'dashboard',
         icon: UserCheck,
+        dynamicLabel: '讲师管理',
       },
     ],
   },
@@ -578,31 +876,37 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     items: [
       {
         href: '/admin/edu',
-        labelKey: 'adminNavEdu',
+        labelKey: 'dashboard',
         icon: School,
+        dynamicLabel: '教育中心',
       },
-      { href: '/admin/edu/learn', labelKey: 'adminNavEduLearn', icon: Network },
+      { href: '/admin/edu/learn', labelKey: 'dashboard', icon: Network, dynamicLabel: '学习地图' },
       {
         href: '/admin/edu/certificate',
-        labelKey: 'adminNavEduCertificate',
+        labelKey: 'dashboard',
         icon: Award,
+        dynamicLabel: '证书管理',
       },
       {
         href: '/admin/edu/answer/online',
-        labelKey: 'adminNavEduAnswerOnline',
+        labelKey: 'dashboard',
         icon: FileText,
+        dynamicLabel: '答卷管理',
       },
       {
         href: '/admin/edu/exam/categories',
-        labelKey: 'adminNavEduExamCategories',
+        labelKey: 'dashboard',
         icon: Tag,
+        dynamicLabel: '考试分类',
       },
       {
         href: '/admin/edu/exam/records',
-        labelKey: 'adminNavEduExamRecords',
+        labelKey: 'dashboard',
         icon: History,
+        dynamicLabel: '考试记录',
       },
-      // 教育教务三页挂在**分组 items** 上,侧栏与标签栏都只读这一份分组表(旧扁平 ADMIN_NAV 已删除)。
+      // 教育教务三页挂在**分组 items** 上(而不是只挂扁平 ADMIN_NAV —— 那份只被
+      // path-labels.ts 用于"路径→标题"映射)。
       // 补充(第九批曾据探针写"仍未生效",那是**无效证据**,别再照它排查):我找的
       // `button[aria-controls="admin-nav-group-courseExam"]` 属于本组件自身,而本组件
       // 没有任何布局挂载 —— 那个按钮注定不存在,不能用来证明侧栏没有这些项。
@@ -610,11 +914,12 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       // 所以数据已在渲染链上。可见性请按用户真实路径确认:侧栏 → 管理域(adminOnly) → 课程考试。
       {
         href: '/admin/edu/class/schedule',
-        labelKey: 'adminNavEduClassSchedule',
+        labelKey: 'dashboard',
         icon: GraduationCap,
+        dynamicLabel: '课表排课',
       },
-      { href: '/admin/edu/student', labelKey: 'adminNavEduStudent', icon: Users },
-      { href: '/admin/edu/finance', labelKey: 'adminNavEduFinance', icon: Wallet },
+      { href: '/admin/edu/student', labelKey: 'dashboard', icon: Users, dynamicLabel: '学员管理' },
+      { href: '/admin/edu/finance', labelKey: 'dashboard', icon: Wallet, dynamicLabel: '教育财务' },
     ],
   },
   // 监控 BI
@@ -625,31 +930,36 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       {
         // 0d7e617a 防回退口径:分析中心主入口统一到 /admin/bi-dashboard(统计快照走工作台页内标签)。
         href: '/admin/bi-dashboard',
-        labelKey: 'adminNavBiDashboard',
+        labelKey: 'dashboard',
         icon: BarChart3,
+        dynamicLabel: '分析中心',
       },
       {
         href: '/admin/behavior-analytics',
-        labelKey: 'adminNavBehaviorAnalytics',
+        labelKey: 'behaviorAnalytics',
         icon: MousePointerClick,
+        dynamicLabel: '行为分析',
       },
-      { href: '/admin/user-stat', labelKey: 'adminNavUserStat', icon: Users },
+      { href: '/admin/user-stat', labelKey: 'dashboard', icon: Users, dynamicLabel: '用户统计' },
       {
         href: '/admin/revenue-stat',
-        labelKey: 'adminNavRevenueStat',
+        labelKey: 'dashboard',
         icon: Banknote,
+        dynamicLabel: '营收统计',
       },
       {
         href: '/admin/downloads',
-        labelKey: 'adminNavDownloads',
+        labelKey: 'dashboard',
         icon: Download,
+        dynamicLabel: '下载统计',
       },
       // 2026-12-13 收敛:监控面板与大屏是同一页的两个视图,导航只保留这一个入口。
       // 大屏入口经 /admin/monitor/panels?view=wallboard 直达;旧墙板路由已删除。
       {
         href: '/admin/monitor/panels',
-        labelKey: 'adminNavMonitorPanels',
+        labelKey: 'monitorWallboard',
         icon: Gauge,
+        dynamicLabel: '监控中心',
       },
     ],
   },
@@ -661,24 +971,28 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       // 2026-12-11:在线客服是真实会话/发送接口,原先无导航入口,补到客服工单组首位。
       {
         href: '/admin/customer-service',
-        labelKey: 'adminNavCustomerService',
+        labelKey: 'dashboard',
         icon: MessageSquare,
+        dynamicLabel: '在线客服',
       },
       {
         href: '/admin/ticket',
-        labelKey: 'adminNavTicket',
+        labelKey: 'dashboard',
         icon: MessageSquare,
+        dynamicLabel: '工单管理',
       },
       // 2026-12-17 零入口补登记:工单回复页是工单处理的落脚页,原先只能手敲地址。
       {
         href: '/admin/ticket-reply',
-        labelKey: 'adminNavTicketReply',
+        labelKey: 'dashboard',
         icon: MessageSquareReply,
+        dynamicLabel: '工单回复',
       },
       {
         href: '/admin/private-letters',
-        labelKey: 'adminNavPrivateLetters',
+        labelKey: 'dashboard',
         icon: MessageSquareReply,
+        dynamicLabel: '私信管理',
       },
     ],
   },
@@ -690,18 +1004,21 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       // 2026-12-11:圈子列表页原先无导航,只能从动态页反查;补到社区分组首位。
       {
         href: '/admin/circles',
-        labelKey: 'adminNavCircles',
+        labelKey: 'dashboard',
         icon: Users,
+        dynamicLabel: '圈子管理',
       },
       {
         href: '/admin/circles/dynamics',
-        labelKey: 'adminNavCirclesDynamics',
+        labelKey: 'dashboard',
         icon: Activity,
+        dynamicLabel: '圈子动态',
       },
       {
         href: '/admin/news/categories',
-        labelKey: 'adminNavNewsCategories',
+        labelKey: 'dashboard',
         icon: Tag,
+        dynamicLabel: '资讯分类',
       },
     ],
   },
@@ -712,13 +1029,15 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     items: [
       {
         href: '/admin/resources/tags',
-        labelKey: 'adminNavResourcesTags',
+        labelKey: 'dashboard',
         icon: Tag,
+        dynamicLabel: '资源标签',
       },
       {
         href: '/admin/resources/products',
-        labelKey: 'adminNavResourcesProducts',
+        labelKey: 'dashboard',
         icon: Package,
+        dynamicLabel: '资源商品',
       },
     ],
   },
@@ -729,8 +1048,9 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     items: [
       {
         href: '/admin/menu-permission',
-        labelKey: 'adminNavMenuPermission',
+        labelKey: 'dashboard',
         icon: Lock,
+        dynamicLabel: '菜单权限',
       },
     ],
   },
@@ -752,8 +1072,9 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     items: [
       {
         href: '/admin/backend-health',
-        labelKey: 'adminNavBackendHealth',
+        labelKey: 'dashboard',
         icon: Activity,
+        dynamicLabel: '健康检查',
       },
     ],
   },

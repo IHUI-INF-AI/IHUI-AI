@@ -5,7 +5,6 @@
 'use client'
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
-import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { AlertCircle, AlertTriangle, Loader2 } from 'lucide-react'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
@@ -167,21 +166,13 @@ export const TELEMETRY_STATUS_KEY: Record<HealthStatus, string> = {
 // 工具函数
 // ────────────────────────────────────────────────────────────────────────────
 
-export function relativeTime(
-  ts: string | number | undefined,
-  t: (key: string, params?: Record<string, string | number>) => string,
-): string {
+export function relativeTime(ts?: string | number): string {
   if (!ts) return '-'
   const parts = getRelativeTimeParts(ts, { justNowMs: 0 })
   if (!parts) return '-'
-  if (parts.justNow) return t('relativeTime.justNow')
-  const keyByUnit = {
-    second: 'relativeTime.secondsAgo',
-    minute: 'relativeTime.minutesAgo',
-    hour: 'relativeTime.hoursAgo',
-    day: 'relativeTime.daysAgo',
-  } as const
-  return t(keyByUnit[parts.unit], { n: parts.value })
+  if (parts.justNow) return '刚刚'
+  const suffixByUnit = { second: '秒前', minute: '分钟前', hour: '小时前', day: '天前' } as const
+  return `${parts.value}${suffixByUnit[parts.unit]}`
 }
 
 export function num(v: unknown): number {
@@ -210,8 +201,6 @@ interface FetchState<T> {
 }
 
 export function useOrchFetch<T>(url: string | null, intervalMs?: number): FetchState<T> {
-  const tCommon = useTranslations('common')
-  const loadFailedText = tCommon('loadFailed')
   const [data, setData] = React.useState<T | null>(null)
   const [loading, setLoading] = React.useState<boolean>(url !== null)
   const [error, setError] = React.useState<string | null>(null)
@@ -238,7 +227,7 @@ export function useOrchFetch<T>(url: string | null, intervalMs?: number): FetchS
       } catch (e) {
         // Y-89: async 回调 reject 无处 go ⇒ unhandled rejection + loading 永 true。
         if (cancelled) return
-        setError(toFriendlyOr(e, loadFailedText))
+        setError(toFriendlyOr(e, '加载失败'))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -254,7 +243,7 @@ export function useOrchFetch<T>(url: string | null, intervalMs?: number): FetchS
     return () => {
       cancelled = true
     }
-  }, [url, intervalMs, tick, loadFailedText])
+  }, [url, intervalMs, tick])
 
   return { data, loading, error, refresh }
 }

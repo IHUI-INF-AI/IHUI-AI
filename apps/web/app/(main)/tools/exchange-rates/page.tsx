@@ -56,7 +56,6 @@ import {
 import { HistoryChart } from './history-chart'
 import { Tooltip } from '@/components/feedback'
 import { createDateFormatter } from '@/lib/date-format'
-import { usePrompt } from '@/hooks/use-confirm'
 
 /**
  * 汇率参考与换算（2026-12-12 立）。
@@ -71,7 +70,6 @@ import { usePrompt } from '@/hooks/use-confirm'
 export default function ExchangeRatesToolPage() {
   const t = useTranslations('exchangeRates')
   const locale = useLocale()
-  const { prompt, PromptDialogRenderer } = usePrompt()
   const [from, setFrom] = React.useState(DEFAULT_FROM)
   const [to, setTo] = React.useState(DEFAULT_TO)
   const [amount, setAmount] = React.useState(DEFAULT_AMOUNT)
@@ -282,7 +280,7 @@ export default function ExchangeRatesToolPage() {
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1800)
     } else {
-      void prompt({ title: t('promptCopyLink'), defaultValue: url })
+      window.prompt(t('promptCopyLink'), url)
     }
   }
 
@@ -338,154 +336,124 @@ export default function ExchangeRatesToolPage() {
   const status = statusLine(live, quote, t)
 
   return (
-    <>
-      <div className="mx-auto w-full max-w-5xl space-y-4 px-4 pb-6 pt-4">
-        <nav className="flex items-center gap-1 text-body text-muted-foreground">
-          <Link href="/tools" className="transition-colors hover:text-foreground">
-            {t('breadcrumbTools')}
-          </Link>
-          <ChevronRight className="h-4 w-4" />
-          <span className="text-foreground">{t('breadcrumbRates')}</span>
-        </nav>
+    <div className="mx-auto w-full max-w-5xl space-y-4 px-4 pb-6 pt-4">
+      <nav className="flex items-center gap-1 text-body text-muted-foreground">
+        <Link href="/tools" className="transition-colors hover:text-foreground">
+          {t('breadcrumbTools')}
+        </Link>
+        <ChevronRight className="h-4 w-4" />
+        <span className="text-foreground">{t('breadcrumbRates')}</span>
+      </nav>
 
-        <header className="flex flex-wrap items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <Coins className="h-5 w-5" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="page-title">{t('pageTitle')}</h1>
-            <p className="text-label text-muted-foreground">{t('pageSubtitle')}</p>
-          </div>
-          <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2">
-            <Tooltip content={t('exportTitle')}>
-              <span className="inline-flex">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={exportRates}
-                  disabled={!live?.usdPer || currencies.length === 0}
-                  aria-label={t('exportAria')}
-                >
-                  <Download className="h-4 w-4" />
-                  {t('export')}
-                </Button>
-              </span>
-            </Tooltip>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                void copyLink()
-              }}
-              aria-label={t('copyLinkAria')}
-            >
-              {copied ? <Check className="h-4 w-4" /> : <Link2 className="h-4 w-4" />}
-              {copied ? t('copied') : t('copyLink')}
-            </Button>
-            <Tooltip content={t('autoRefreshTitle')}>
+      <header className="flex flex-wrap items-start gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <Coins className="h-5 w-5" />
+        </div>
+        <div className="min-w-0">
+          <h1 className="page-title">{t('pageTitle')}</h1>
+          <p className="text-label text-muted-foreground">{t('pageSubtitle')}</p>
+        </div>
+        <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2">
+          <Tooltip content={t('exportTitle')}>
+            <span className="inline-flex">
               <Button
                 type="button"
-                variant={autoRefresh ? 'secondary' : 'outline'}
+                variant="outline"
                 size="sm"
-                onClick={() => {
-                  const next = !autoRefresh
-                  setAutoRefresh(next)
-                  if (next) refreshAll()
-                }}
-                aria-pressed={autoRefresh}
-                aria-label={t('autoRefreshAria')}
+                onClick={exportRates}
+                disabled={!live?.usdPer || currencies.length === 0}
+                aria-label={t('exportAria')}
               >
-                <Timer className="h-4 w-4" />
-                {t('autoRefresh')}
+                <Download className="h-4 w-4" />
+                {t('export')}
               </Button>
-            </Tooltip>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={refreshAll}
-              disabled={refreshing}
-              aria-label={t('refreshAria')}
-            >
-              <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
-              {refreshing ? t('refreshing') : t('refresh')}
-            </Button>
-          </div>
-        </header>
-
-        {liveQuery.isError ? (
-          <div
-            role="alert"
-            className="flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-label text-amber-900"
+            </span>
+          </Tooltip>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              void copyLink()
+            }}
+            aria-label={t('copyLinkAria')}
           >
-            <Info className="h-4 w-4 shrink-0" />
-            <span className="min-w-0 flex-1">{t('snapshotUnavailable')}</span>
+            {copied ? <Check className="h-4 w-4" /> : <Link2 className="h-4 w-4" />}
+            {copied ? t('copied') : t('copyLink')}
+          </Button>
+          <Tooltip content={t('autoRefreshTitle')}>
             <Button
               type="button"
-              variant="outline"
+              variant={autoRefresh ? 'secondary' : 'outline'}
               size="sm"
-              onClick={() => void liveQuery.refetch()}
-              disabled={liveQuery.isFetching}
+              onClick={() => {
+                const next = !autoRefresh
+                setAutoRefresh(next)
+                if (next) refreshAll()
+              }}
+              aria-pressed={autoRefresh}
+              aria-label={t('autoRefreshAria')}
             >
-              {liveQuery.isFetching ? t('reloading') : t('reload')}
+              <Timer className="h-4 w-4" />
+              {t('autoRefresh')}
             </Button>
-          </div>
-        ) : null}
+          </Tooltip>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={refreshAll}
+            disabled={refreshing}
+            aria-label={t('refreshAria')}
+          >
+            <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
+            {refreshing ? t('refreshing') : t('refresh')}
+          </Button>
+        </div>
+      </header>
 
-        <div className="grid gap-4 min-[900px]:grid-cols-[1.15fr_0.85fr]">
-          <Card>
-            <CardHeader>
-              <CardTitle>{t('amountTitle')}</CardTitle>
-              <CardDescription>{t('amountDesc')}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid items-end gap-3 min-[560px]:grid-cols-[1fr_auto_1fr]">
-                <label className="space-y-1.5">
-                  <span className="text-label text-muted-foreground">{t('from')}</span>
-                  <div className="flex gap-2">
-                    <Input
-                      value={amount}
-                      onChange={(event) => setAmount(event.target.value)}
-                      inputMode="decimal"
-                      aria-label={t('amountAria')}
-                      className="min-w-0 flex-1"
-                    />
-                    <NativeSelect
-                      value={from}
-                      onChange={(event) => setFrom(event.target.value)}
-                      aria-label={t('sourceCurrencyAria')}
-                      className="h-10 w-28 shrink-0 rounded-md border border-line-container bg-background px-2 text-body"
-                    >
-                      {currencies.map((item) => (
-                        <option key={item.code} value={item.code}>
-                          {item.code}
-                        </option>
-                      ))}
-                    </NativeSelect>
-                  </div>
-                </label>
+      {liveQuery.isError ? (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-label text-amber-900"
+        >
+          <Info className="h-4 w-4 shrink-0" />
+          <span className="min-w-0 flex-1">{t('snapshotUnavailable')}</span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void liveQuery.refetch()}
+            disabled={liveQuery.isFetching}
+          >
+            {liveQuery.isFetching ? t('reloading') : t('reload')}
+          </Button>
+        </div>
+      ) : null}
 
-                <Tooltip content={t('swapAria')}>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    onClick={swap}
-                    aria-label={t('swapAria')}
-                  >
-                    <ArrowLeftRight className="h-4 w-4" />
-                  </Button>
-                </Tooltip>
-
-                <label className="space-y-1.5">
-                  <span className="text-label text-muted-foreground">{t('to')}</span>
+      <div className="grid gap-4 min-[900px]:grid-cols-[1.15fr_0.85fr]">
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('amountTitle')}</CardTitle>
+            <CardDescription>{t('amountDesc')}</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid items-end gap-3 min-[560px]:grid-cols-[1fr_auto_1fr]">
+              <label className="space-y-1.5">
+                <span className="text-label text-muted-foreground">{t('from')}</span>
+                <div className="flex gap-2">
+                  <Input
+                    value={amount}
+                    onChange={(event) => setAmount(event.target.value)}
+                    inputMode="decimal"
+                    aria-label={t('amountAria')}
+                    className="min-w-0 flex-1"
+                  />
                   <NativeSelect
-                    value={to}
-                    onChange={(event) => setTo(event.target.value)}
-                    aria-label={t('targetCurrencyAria')}
-                    className="h-10 w-full rounded-md border border-line-container bg-background px-2 text-body"
+                    value={from}
+                    onChange={(event) => setFrom(event.target.value)}
+                    aria-label={t('sourceCurrencyAria')}
+                    className="h-10 w-28 shrink-0 rounded-md border border-line-container bg-background px-2 text-body"
                   >
                     {currencies.map((item) => (
                       <option key={item.code} value={item.code}>
@@ -493,293 +461,318 @@ export default function ExchangeRatesToolPage() {
                       </option>
                     ))}
                   </NativeSelect>
-                </label>
-              </div>
+                </div>
+              </label>
 
-              <div className="rounded-lg bg-muted/40 p-4" aria-live="polite">
-                <div className="text-label text-muted-foreground">
-                  {amountValid ? `${amountNumber} ${from} ≈` : t('invalidAmount')}
-                </div>
-                <div className="mt-1 flex flex-wrap items-baseline gap-2">
-                  <span className="text-display font-bold tabular-nums tracking-tight">
-                    {toMeta?.symbol ?? ''}
-                    {formatAmount(quote?.converted, toMeta?.decimals ?? 2, locale)}
-                  </span>
-                  <span className="text-body text-muted-foreground">{to}</span>
-                  {convertQuery.isFetching ? (
-                    <RefreshCw className="h-4 w-4 animate-spin text-muted-foreground" />
-                  ) : null}
-                </div>
-                <div className="mt-2 text-label text-muted-foreground">
-                  1 {from} = {formatRate(quote?.rate, locale)} {to}
-                  {quote?.inverse
-                    ? ` · 1 ${to} = ${formatRate(quote.inverse, locale)} ${from}`
-                    : ''}
-                </div>
-                {convertQuery.isError ? (
-                  <p className="mt-2 text-label text-destructive">{t('rateUnavailable')}</p>
+              <Tooltip content={t('swapAria')}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  onClick={swap}
+                  aria-label={t('swapAria')}
+                >
+                  <ArrowLeftRight className="h-4 w-4" />
+                </Button>
+              </Tooltip>
+
+              <label className="space-y-1.5">
+                <span className="text-label text-muted-foreground">{t('to')}</span>
+                <NativeSelect
+                  value={to}
+                  onChange={(event) => setTo(event.target.value)}
+                  aria-label={t('targetCurrencyAria')}
+                  className="h-10 w-full rounded-md border border-line-container bg-background px-2 text-body"
+                >
+                  {currencies.map((item) => (
+                    <option key={item.code} value={item.code}>
+                      {item.code}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </label>
+            </div>
+
+            <div className="rounded-lg bg-muted/40 p-4" aria-live="polite">
+              <div className="text-label text-muted-foreground">
+                {amountValid ? `${amountNumber} ${from} ≈` : t('invalidAmount')}
+              </div>
+              <div className="mt-1 flex flex-wrap items-baseline gap-2">
+                <span className="text-display font-bold tabular-nums tracking-tight">
+                  {toMeta?.symbol ?? ''}
+                  {formatAmount(quote?.converted, toMeta?.decimals ?? 2, locale)}
+                </span>
+                <span className="text-body text-muted-foreground">{to}</span>
+                {convertQuery.isFetching ? (
+                  <RefreshCw className="h-4 w-4 animate-spin text-muted-foreground" />
                 ) : null}
               </div>
+              <div className="mt-2 text-label text-muted-foreground">
+                1 {from} = {formatRate(quote?.rate, locale)} {to}
+                {quote?.inverse ? ` · 1 ${to} = ${formatRate(quote.inverse, locale)} ${from}` : ''}
+              </div>
+              {convertQuery.isError ? (
+                <p className="mt-2 text-label text-destructive">{t('rateUnavailable')}</p>
+              ) : null}
+            </div>
 
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-muted-foreground">
-                <span className="inline-flex items-center gap-1">
-                  <Info className="h-3.5 w-3.5" />
-                  {status}
-                </span>
-                <span>
-                  {t('effectiveAt', {
-                    time: formatDateTime(quote?.effectiveAt ?? live?.effectiveAt, locale),
-                  })}
-                </span>
-                <span>{t('sourcePrefix', { source: sourceLabel(quote?.source, t) })}</span>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>{t('currentBasisTitle')}</CardTitle>
-              <CardDescription>{t('currentBasisDesc')}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-lg bg-muted/40 p-3">
-                  <div className="text-label text-muted-foreground">{t('usdOne')}</div>
-                  <div className="mt-1 text-title font-semibold tabular-nums">
-                    ¥{formatRate(live?.cnyPer.USD, locale)}
-                  </div>
-                </div>
-                <div className="rounded-lg bg-muted/40 p-3">
-                  <div className="text-label text-muted-foreground">{t('usdtOne')}</div>
-                  <div className="mt-1 text-title font-semibold tabular-nums">
-                    ¥{formatRate(live?.cnyPer.USDT, locale)}
-                  </div>
-                </div>
-              </div>
-              <div className="space-y-1 text-label text-muted-foreground">
-                <p>
-                  {t('marketStatus', {
-                    status: t(
-                      STATUS_KEYS[quote?.marketStatus ?? live?.marketStatus ?? 'unknown'] ??
-                        'statusReference',
-                    ),
-                  })}
-                </p>
-                <p>{t('snapshotTime', { time: formatDateTime(live?.fetchedAt, locale) })}</p>
-                {typeof live?.sourceDivergencePercent === 'number' ? (
-                  <p>
-                    {t('sourceDivergence', {
-                      pct: live.sourceDivergencePercent.toFixed(2),
-                      state:
-                        live.sourceDivergencePercent <= 2
-                          ? t('divergenceNormal')
-                          : t('divergenceOver'),
-                    })}
-                  </p>
-                ) : null}
-                <p>{t('supportedCurrencies', { count: currencies.length || '—' })}</p>
-                {autoRefresh ? <p>{t('autoRefreshOn')}</p> : null}
-              </div>
-              <p className="rounded-md bg-muted/40 p-3 text-label leading-relaxed text-muted-foreground">
-                {t('disclaimer')}
-              </p>
-            </CardContent>
-          </Card>
-        </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-muted-foreground">
+              <span className="inline-flex items-center gap-1">
+                <Info className="h-3.5 w-3.5" />
+                {status}
+              </span>
+              <span>
+                {t('effectiveAt', {
+                  time: formatDateTime(quote?.effectiveAt ?? live?.effectiveAt, locale),
+                })}
+              </span>
+              <span>{t('sourcePrefix', { source: sourceLabel(quote?.source, t) })}</span>
+            </div>
+          </CardContent>
+        </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>{t('quickTitle')}</CardTitle>
-            <CardDescription>
-              {amountValid && fromMeta
-                ? t('quickDescAmount', { amount: amountNumber, currency: from })
-                : t('quickDescEmpty')}
-            </CardDescription>
+            <CardTitle>{t('currentBasisTitle')}</CardTitle>
+            <CardDescription>{t('currentBasisDesc')}</CardDescription>
           </CardHeader>
-          <CardContent>
-            {quickRows.length === 0 ? (
-              <p className="py-4 text-center text-label text-muted-foreground">{t('noQuick')}</p>
-            ) : (
-              <div className="grid grid-cols-2 gap-2 min-[560px]:grid-cols-4 min-[900px]:grid-cols-8">
-                {quickRows.map((row) => (
-                  <Button
-                    variant="bare"
-                    key={row.code}
-                    type="button"
-                    onClick={() => setTo(row.code)}
-                    aria-label={t('quickSwitchAria', { name: row.nameZh })}
-                    aria-pressed={row.code === to}
-                    className={`h-auto rounded-md p-2 text-left transition-colors ${
-                      row.code === to
-                        ? 'bg-primary/10 ring-1 ring-line-selected'
-                        : 'bg-muted/40 hover:bg-muted/60'
-                    }`}
-                  >
-                    <div className="flex items-baseline justify-between gap-1 text-label text-muted-foreground">
-                      <span>{row.code}</span>
-                      <span className="truncate">{row.nameZh}</span>
-                    </div>
-                    <div className="mt-1 truncate font-semibold tabular-nums">
-                      {row.symbol}
-                      {formatAmount(row.value, row.decimals, locale)}
-                    </div>
-                  </Button>
-                ))}
+          <CardContent className="space-y-3">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-lg bg-muted/40 p-3">
+                <div className="text-label text-muted-foreground">{t('usdOne')}</div>
+                <div className="mt-1 text-title font-semibold tabular-nums">
+                  ¥{formatRate(live?.cnyPer.USD, locale)}
+                </div>
               </div>
-            )}
-            <p className="mt-2 text-label text-muted-foreground">{t('quickNote')}</p>
+              <div className="rounded-lg bg-muted/40 p-3">
+                <div className="text-label text-muted-foreground">{t('usdtOne')}</div>
+                <div className="mt-1 text-title font-semibold tabular-nums">
+                  ¥{formatRate(live?.cnyPer.USDT, locale)}
+                </div>
+              </div>
+            </div>
+            <div className="space-y-1 text-label text-muted-foreground">
+              <p>
+                {t('marketStatus', {
+                  status: t(
+                    STATUS_KEYS[quote?.marketStatus ?? live?.marketStatus ?? 'unknown'] ??
+                      'statusReference',
+                  ),
+                })}
+              </p>
+              <p>{t('snapshotTime', { time: formatDateTime(live?.fetchedAt, locale) })}</p>
+              {typeof live?.sourceDivergencePercent === 'number' ? (
+                <p>
+                  {t('sourceDivergence', {
+                    pct: live.sourceDivergencePercent.toFixed(2),
+                    state:
+                      live.sourceDivergencePercent <= 2
+                        ? t('divergenceNormal')
+                        : t('divergenceOver'),
+                  })}
+                </p>
+              ) : null}
+              <p>{t('supportedCurrencies', { count: currencies.length || '—' })}</p>
+              {autoRefresh ? <p>{t('autoRefreshOn')}</p> : null}
+            </div>
+            <p className="rounded-md bg-muted/40 p-3 text-label leading-relaxed text-muted-foreground">
+              {t('disclaimer')}
+            </p>
           </CardContent>
         </Card>
+      </div>
 
-        <Card>
-          <CardHeader className="gap-3 min-[640px]:flex-row min-[640px]:items-start min-[640px]:justify-between">
-            <div>
-              <CardTitle>
-                {t('historyTitle', {
-                  period: historyDays === 365 ? t('oneYear') : t('daysN', { days: historyDays }),
-                })}
-              </CardTitle>
-              <CardDescription>
-                {historyEnabled ? t('historyDescActive', { from, to }) : t('historyDescDisabled')}
-              </CardDescription>
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('quickTitle')}</CardTitle>
+          <CardDescription>
+            {amountValid && fromMeta
+              ? t('quickDescAmount', { amount: amountNumber, currency: from })
+              : t('quickDescEmpty')}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {quickRows.length === 0 ? (
+            <p className="py-4 text-center text-label text-muted-foreground">{t('noQuick')}</p>
+          ) : (
+            <div className="grid grid-cols-2 gap-2 min-[560px]:grid-cols-4 min-[900px]:grid-cols-8">
+              {quickRows.map((row) => (
+                <Button
+                  variant="bare"
+                  key={row.code}
+                  type="button"
+                  onClick={() => setTo(row.code)}
+                  aria-label={t('quickSwitchAria', { name: row.nameZh })}
+                  aria-pressed={row.code === to}
+                  className={`h-auto rounded-md p-2 text-left transition-colors ${
+                    row.code === to
+                      ? 'bg-primary/10 ring-1 ring-line-selected'
+                      : 'bg-muted/40 hover:bg-muted/60'
+                  }`}
+                >
+                  <div className="flex items-baseline justify-between gap-1 text-label text-muted-foreground">
+                    <span>{row.code}</span>
+                    <span className="truncate">{row.nameZh}</span>
+                  </div>
+                  <div className="mt-1 truncate font-semibold tabular-nums">
+                    {row.symbol}
+                    {formatAmount(row.value, row.decimals, locale)}
+                  </div>
+                </Button>
+              ))}
             </div>
-            <div className="flex flex-wrap gap-1" role="group" aria-label={t('historyRangeAria')}>
-              {HISTORY_RANGES.map((range) => {
-                const active = historyDays === range.days
+          )}
+          <p className="mt-2 text-label text-muted-foreground">{t('quickNote')}</p>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="gap-3 min-[640px]:flex-row min-[640px]:items-start min-[640px]:justify-between">
+          <div>
+            <CardTitle>
+              {t('historyTitle', {
+                period: historyDays === 365 ? t('oneYear') : t('daysN', { days: historyDays }),
+              })}
+            </CardTitle>
+            <CardDescription>
+              {historyEnabled ? t('historyDescActive', { from, to }) : t('historyDescDisabled')}
+            </CardDescription>
+          </div>
+          <div className="flex flex-wrap gap-1" role="group" aria-label={t('historyRangeAria')}>
+            {HISTORY_RANGES.map((range) => {
+              const active = historyDays === range.days
+              return (
+                <Button
+                  key={range.days}
+                  type="button"
+                  size="sm"
+                  variant={active ? 'secondary' : 'ghost'}
+                  aria-pressed={active}
+                  disabled={!historyEnabled}
+                  onClick={() => setHistoryDays(range.days)}
+                >
+                  {t(range.labelKey)}
+                </Button>
+              )
+            })}
+          </div>
+        </CardHeader>
+        <CardContent>
+          {!historyEnabled ? (
+            <p className="py-6 text-center text-label text-muted-foreground">
+              {t('noHistoryPair')}
+            </p>
+          ) : historyQuery.isLoading ? (
+            <p className="py-6 text-center text-label text-muted-foreground">
+              {t('historyLoading')}
+            </p>
+          ) : historyQuery.isError && historyErrorStatus === 404 ? (
+            <p className="py-6 text-center text-label text-muted-foreground">
+              {t('noFreeHistory')}
+            </p>
+          ) : historyQuery.isError ? (
+            <div className="flex flex-col items-center gap-3 py-6 text-center">
+              <p className="text-label text-muted-foreground">{t('historyLoadFailed')}</p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void historyQuery.refetch()}
+                disabled={historyQuery.isFetching}
+              >
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${historyQuery.isFetching ? 'animate-spin' : ''}`}
+                />
+                {t('reload')}
+              </Button>
+            </div>
+          ) : !historyQuery.data ? (
+            <p className="py-6 text-center text-label text-muted-foreground">
+              {t('noFreeHistory')}
+            </p>
+          ) : (
+            <HistoryChart data={historyQuery.data} />
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="gap-3 min-[640px]:flex-row min-[640px]:items-center min-[640px]:justify-between">
+          <div>
+            <CardTitle>{t('allCurrenciesTitle')}</CardTitle>
+            <CardDescription>{t('allCurrenciesDesc')}</CardDescription>
+          </div>
+          <SearchInput
+            value={keyword}
+            onChange={(event) => setKeyword(event.target.value)}
+            placeholder={t('searchPlaceholder')}
+            aria-label={t('searchAria')}
+            wrapperClassName="w-full min-[640px]:w-64"
+          />
+        </CardHeader>
+        <CardContent>
+          {currenciesQuery.isLoading ? (
+            <p className="py-8 text-center text-label text-muted-foreground">
+              {t('loadingCurrencies')}
+            </p>
+          ) : currenciesQuery.isError ? (
+            <div className="py-8 text-center">
+              <p className="text-label text-destructive">{t('currenciesUnavailable')}</p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="mt-3"
+                onClick={refreshAll}
+              >
+                {t('reload')}
+              </Button>
+            </div>
+          ) : filtered.length === 0 ? (
+            <p className="py-8 text-center text-label text-muted-foreground">{t('noMatch')}</p>
+          ) : (
+            <div className="grid grid-cols-1 gap-2 min-[560px]:grid-cols-2 min-[900px]:grid-cols-3">
+              {filtered.map((item) => {
+                const perUsd = item.code === 'USD' ? 1 : live?.usdPer?.[item.code]
+                const active = item.code === from
                 return (
-                  <Button
-                    key={range.days}
-                    type="button"
-                    size="sm"
-                    variant={active ? 'secondary' : 'ghost'}
-                    aria-pressed={active}
-                    disabled={!historyEnabled}
-                    onClick={() => setHistoryDays(range.days)}
+                  <SelectableCard
+                    key={item.code}
+                    layout="block"
+                    variant="outline"
+                    selected={active}
+                    onClick={() => pickFrom(item.code)}
+                    className={cn(
+                      'rounded-lg',
+                      active
+                        ? 'bg-primary/5'
+                        : 'border-line-container bg-background hover:bg-accent',
+                    )}
                   >
-                    {t(range.labelKey)}
-                  </Button>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="section-title-sm">
+                        {locale.startsWith('zh') ? item.nameZh : item.nameEn || item.nameZh}
+                      </span>
+                      <span className="text-label tabular-nums text-muted-foreground">
+                        {item.code}
+                      </span>
+                    </div>
+                    <div className="mt-1 text-label text-muted-foreground">
+                      {item.symbol} · {item.stablecoin ? t('stablecoin') : t('fiat')}
+                    </div>
+                    <div className="mt-2 text-label tabular-nums text-muted-foreground">
+                      {t('usdRateLine', { rate: formatRate(perUsd, locale), code: item.code })}
+                    </div>
+                  </SelectableCard>
                 )
               })}
             </div>
-          </CardHeader>
-          <CardContent>
-            {!historyEnabled ? (
-              <p className="py-6 text-center text-label text-muted-foreground">
-                {t('noHistoryPair')}
-              </p>
-            ) : historyQuery.isLoading ? (
-              <p className="py-6 text-center text-label text-muted-foreground">
-                {t('historyLoading')}
-              </p>
-            ) : historyQuery.isError && historyErrorStatus === 404 ? (
-              <p className="py-6 text-center text-label text-muted-foreground">
-                {t('noFreeHistory')}
-              </p>
-            ) : historyQuery.isError ? (
-              <div className="flex flex-col items-center gap-3 py-6 text-center">
-                <p className="text-label text-muted-foreground">{t('historyLoadFailed')}</p>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => void historyQuery.refetch()}
-                  disabled={historyQuery.isFetching}
-                >
-                  <RefreshCw
-                    className={`h-3.5 w-3.5 ${historyQuery.isFetching ? 'animate-spin' : ''}`}
-                  />
-                  {t('reload')}
-                </Button>
-              </div>
-            ) : !historyQuery.data ? (
-              <p className="py-6 text-center text-label text-muted-foreground">
-                {t('noFreeHistory')}
-              </p>
-            ) : (
-              <HistoryChart data={historyQuery.data} />
-            )}
-          </CardContent>
-        </Card>
+          )}
+        </CardContent>
+      </Card>
 
-        <Card>
-          <CardHeader className="gap-3 min-[640px]:flex-row min-[640px]:items-center min-[640px]:justify-between">
-            <div>
-              <CardTitle>{t('allCurrenciesTitle')}</CardTitle>
-              <CardDescription>{t('allCurrenciesDesc')}</CardDescription>
-            </div>
-            <SearchInput
-              value={keyword}
-              onChange={(event) => setKeyword(event.target.value)}
-              placeholder={t('searchPlaceholder')}
-              aria-label={t('searchAria')}
-              wrapperClassName="w-full min-[640px]:w-64"
-            />
-          </CardHeader>
-          <CardContent>
-            {currenciesQuery.isLoading ? (
-              <p className="py-8 text-center text-label text-muted-foreground">
-                {t('loadingCurrencies')}
-              </p>
-            ) : currenciesQuery.isError ? (
-              <div className="py-8 text-center">
-                <p className="text-label text-destructive">{t('currenciesUnavailable')}</p>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="mt-3"
-                  onClick={refreshAll}
-                >
-                  {t('reload')}
-                </Button>
-              </div>
-            ) : filtered.length === 0 ? (
-              <p className="py-8 text-center text-label text-muted-foreground">{t('noMatch')}</p>
-            ) : (
-              <div className="grid grid-cols-1 gap-2 min-[560px]:grid-cols-2 min-[900px]:grid-cols-3">
-                {filtered.map((item) => {
-                  const perUsd = item.code === 'USD' ? 1 : live?.usdPer?.[item.code]
-                  const active = item.code === from
-                  return (
-                    <SelectableCard
-                      key={item.code}
-                      layout="block"
-                      variant="outline"
-                      selected={active}
-                      onClick={() => pickFrom(item.code)}
-                      className={cn(
-                        'rounded-lg',
-                        active
-                          ? 'bg-primary/5'
-                          : 'border-line-container bg-background hover:bg-accent',
-                      )}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="section-title-sm">
-                          {locale.startsWith('zh') ? item.nameZh : item.nameEn || item.nameZh}
-                        </span>
-                        <span className="text-label tabular-nums text-muted-foreground">
-                          {item.code}
-                        </span>
-                      </div>
-                      <div className="mt-1 text-label text-muted-foreground">
-                        {item.symbol} · {item.stablecoin ? t('stablecoin') : t('fiat')}
-                      </div>
-                      <div className="mt-2 text-label tabular-nums text-muted-foreground">
-                        {t('usdRateLine', { rate: formatRate(perUsd, locale), code: item.code })}
-                      </div>
-                    </SelectableCard>
-                  )
-                })}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <p className="text-center text-label text-muted-foreground">{t('footer')}</p>
-      </div>
-      <PromptDialogRenderer />
-    </>
+      <p className="text-center text-label text-muted-foreground">{t('footer')}</p>
+    </div>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

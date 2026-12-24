@@ -16,15 +16,14 @@
  * 点智能体跳已注册的 AgentDetail 路由(参数 { id: agentId })。
  */
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
-import { EmptyState, ErrorState } from '@ihui/rn-app'
-import { resolveContentCoverUrl } from '../lib/api-asset-url'
+import { ErrorState } from '@ihui/rn-app'
+import { resolveWebAssetUrl } from '../lib/web-asset-url'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { BottomPops } from '../components/BottomPops'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { CreditCard, Sparkles, Tag } from 'lucide-react-native'
-import BlockLoading from '../components/common/Loading'
 import { fetchApi } from '@ihui/api-client'
 import {
   ICON_SIZES,
@@ -40,7 +39,7 @@ import { NavChrome } from '../components/NavChrome'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { Avatar, badgeBox, cardSurface, AppImage, Tappable } from '@ihui/ui-native'
+import { Avatar, badgeBox, cardSurface, AppImage, Loading, Tappable } from '@ihui/ui-native'
 import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -145,7 +144,7 @@ export default function AgentCategoriesScreen() {
         <Text style={styles.subtitle}>{t('agentCategories.subtitle')}</Text>
 
         {loading ? (
-          <BlockLoading />
+          <Loading size={ICON_SIZES.xl} style={styles.stateBox} color={tokens.text.secondary} />
         ) : failed ? (
           <ErrorState
             message={t('agentCategories.loadFailed')}
@@ -154,13 +153,11 @@ export default function AgentCategoriesScreen() {
             colorScheme={resolvedTheme}
           />
         ) : categories.length === 0 ? (
-          <EmptyState
-            icon={Tag}
-            title={t('agentCategories.empty')}
-            desc={t('agentCategories.emptyHint')}
-            colorScheme={resolvedTheme}
-            askAiLabel={false}
-          />
+          <View style={styles.stateBox}>
+            <Tag size={ICON_SIZES['3xl']} color={tokens.text.secondary} />
+            <Text style={styles.muted}>{t('agentCategories.empty')}</Text>
+            <Text style={styles.hint}>{t('agentCategories.emptyHint')}</Text>
+          </View>
         ) : (
           categories.map((cat) => (
             <Tappable key={cat.categoryId} style={styles.card} onPress={() => void openPanel(cat)}>
@@ -168,7 +165,7 @@ export default function AgentCategoriesScreen() {
                 <View style={styles.iconBox}>
                   {cat.icon && (cat.icon.startsWith('http') || cat.icon.startsWith('/')) ? (
                     <AppImage
-                      source={{ uri: resolveContentCoverUrl(cat.icon) ?? cat.icon }}
+                      source={{ uri: cat.icon }}
                       style={styles.iconImage}
                       resizeMode="cover"
                     />
@@ -237,7 +234,7 @@ export default function AgentCategoriesScreen() {
             </View>
 
             {agentsLoading ? (
-              <BlockLoading />
+              <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
             ) : agentsFailed ? (
               <ErrorState
                 message={t('agentCategories.agentsLoadFailed')}
@@ -253,7 +250,7 @@ export default function AgentCategoriesScreen() {
               </View>
             ) : (
               agents.map((agent) => {
-                const avatarUri = resolveContentCoverUrl(agent.avatar)
+                const avatarUri = resolveWebAssetUrl(agent.avatar)
                 return (
                   <Tappable
                     key={agent.agentId}
@@ -358,6 +355,12 @@ function makeStyles() {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
+    },
+    stateBox: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: rnSpacing.sm,
+      paddingVertical: rnSpacing['5xl'],
     },
     sheetBody: { gap: rnSpacing.sm },
     statusBadge: {

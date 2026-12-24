@@ -20,8 +20,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import * as ImagePicker from '@/platform/image-picker'
 import { StyleSheet, Text, View } from 'react-native'
 import { FeedbackScreen as SharedFeedbackScreen } from '@ihui/rn-app'
-import { fetchApi, uploadFileMultipart } from '@ihui/api-client'
-import { resolveStoredFileUrl } from '../lib/api-asset-url'
+import { fetchApi, resolveFileUrl, uploadFileMultipart } from '@ihui/api-client'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -77,7 +76,7 @@ export function FeedbackScreen() {
           type: asset.mimeType ?? 'image/jpeg',
           name: asset.fileName ?? `feedback-${Date.now()}.jpg`,
         })
-        if (up.success && up.data?.path) urls.push(resolveStoredFileUrl(up.data.path))
+        if (up.success && up.data?.path) urls.push(resolveFileUrl(up.data.path))
       } catch {
         // 单张上传失败跳过,不阻塞其余
       }

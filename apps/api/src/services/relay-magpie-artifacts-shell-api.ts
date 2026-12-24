@@ -7,19 +7,14 @@
  *   制品删除时正常结束流；同进程走事件总线，跨进程每 2 秒比对 comments.json 时间戳与最新版本。
  */
 import type { FastifyReply, FastifyRequest } from 'fastify'
-import { promises as fs } from 'node:fs'
 import {
   CommentError,
-  commentImageFile,
   commentsStamp,
   deleteCommentThread,
-  editCommentThread,
   getCommentThread,
   listCommentThreads,
-  moveCommentThread,
   replyCommentThread,
   resolveCommentThread,
-  saveCommentImage,
   startCommentThread,
 } from './relay-magpie-artifacts-comments.js'
 import {
@@ -191,14 +186,7 @@ export async function handleArtifactComments(
           )
         }
       } else if (op !== 'can') {
-        if (
-          op === 'create' ||
-          op === 'reply' ||
-          op === 'resolve' ||
-          op === 'delete' ||
-          op === 'edit' ||
-          op === 'anchor'
-        ) {
+        if (op === 'create' || op === 'reply' || op === 'resolve' || op === 'delete') {
           throw new CommentError(
             'consent_required',
             "a page's comments are written through magpie's viewer, which asks the viewer first",
@@ -252,7 +240,6 @@ export async function handleArtifactComments(
         version: body.version ?? resolved.version,
         author: 'owner',
         text: body.text,
-        images: body.images,
         sent: body.send === true,
       })
       let run: string | undefined
@@ -275,7 +262,6 @@ export async function handleArtifactComments(
       const out = await replyCommentThread(resolved.id, tid, {
         author: 'owner',
         text: body.text,
-        images: body.images,
         sent: body.send === true,
       })
       let run: string | undefined
@@ -294,21 +280,6 @@ export async function handleArtifactComments(
         body.resolved !== false,
       )
       return jsonReply(reply, 200, { thread })
-    }
-    if (op === 'anchor') {
-      const tid = str(body.tid) || str(body.thread)
-      const thread = await getCommentThread(resolved.id, tid)
-      const patch =
-        body.anchor && typeof body.anchor === 'object'
-          ? body.anchor
-          : { ...(thread.anchor ?? {}), x: body.x, y: body.y }
-      const moved = await moveCommentThread(resolved.id, tid, patch)
-      return jsonReply(reply, 200, { thread: moved })
-    }
-    if (op === 'edit') {
-      const tid = str(body.tid) || str(body.thread)
-      const comment = await editCommentThread(resolved.id, tid, str(body.cid), body.text)
-      return jsonReply(reply, 200, { comment })
     }
     if (op === 'delete') {
       const tid = str(body.tid) || str(body.thread)
@@ -332,78 +303,6 @@ export async function handleArtifactComments(
       `${JSON.stringify(op)} isn't a comments op`,
       400,
     )
-  } catch (e) {
-    return errorReply(reply, e)
-  }
-}
-
-/** POST /a/<ref>/comment-image：外壳用自身令牌上传评论图片（原始二进制，≤5 MiB）。 */
-export async function handleArtifactCommentImageUpload(
-  request: FastifyRequest,
-  reply: FastifyReply,
-  refSeg: string,
-) {
-  try {
-    if (!loopback(request)) {
-      throw new ArtifactRuntimeError(
-        'revoked',
-        'artifact comments are reached from this computer only',
-        403,
-      )
-    }
-    const m = REF_RE.exec(refSeg)
-    if (!m) throw new ArtifactRuntimeError('not_granted', 'no such artifact here', 404)
-    const id = m[1]!
-    const token = str(request.headers['x-magpie-token'])
-    if (!(await verifyArtifactShellToken(id, token))) {
-      throw new ArtifactRuntimeError('not_granted', "this isn't the artifact's shell token", 403)
-    }
-    if (!Buffer.isBuffer(request.body)) {
-      throw new CommentError('invalid', 'a comment image is binary')
-    }
-    const imgId = await saveCommentImage(id, request.body, str(request.headers['content-type']))
-    return jsonReply(reply, 200, { id: imgId })
-  } catch (e) {
-    return errorReply(reply, e)
-  }
-}
-
-/** GET /a/<ref>/comment-image/<imgId>?t=：外壳令牌读取评论图片。 */
-export async function handleArtifactCommentImageGet(
-  request: FastifyRequest,
-  reply: FastifyReply,
-  refSeg: string,
-  imgId: string,
-) {
-  try {
-    if (!loopback(request)) {
-      throw new ArtifactRuntimeError(
-        'revoked',
-        'artifact comments are reached from this computer only',
-        403,
-      )
-    }
-    const m = REF_RE.exec(refSeg)
-    if (!m) throw new ArtifactRuntimeError('not_granted', 'no such artifact here', 404)
-    const id = m[1]!
-    const query = request.query as { t?: string }
-    if (!(await verifyArtifactShellToken(id, str(query.t)))) {
-      throw new ArtifactRuntimeError('not_granted', "this isn't the artifact's shell token", 403)
-    }
-    const file = await commentImageFile(id, imgId)
-    let data: Buffer
-    try {
-      data = await fs.readFile(file.path)
-    } catch {
-      throw new CommentError('not_found', 'no such image')
-    }
-    return reply
-      .status(200)
-      .header('Content-Type', file.contentType)
-      .header('Content-Length', String(data.length))
-      .header('Cache-Control', 'no-store')
-      .header('X-Content-Type-Options', 'nosniff')
-      .send(data)
   } catch (e) {
     return errorReply(reply, e)
   }

@@ -499,7 +499,7 @@ export function WebWorkPanel() {
       .then(({ listen }) =>
         listen<string>('browser-pip://failed', (event) => {
           if (disposed) return
-          toast.error(event.payload || tr('pipOpenFailed'))
+          toast.error(event.payload || '画中画窗口打开失败')
         }),
       )
       .then((off) => {
@@ -599,7 +599,7 @@ export function WebWorkPanel() {
     void dockedBrowserPick(next).then((err) => {
       if (!err) return
       setPicking(!next)
-      toast.error(tr('pickStartFailed', { error: err }))
+      toast.error(`元素选择启动失败：${err}`)
     })
   }, [isDockedMode, picking])
   // 换页/切 Tab 后点选态要归零(原生脚本在页面导航后本就失效)
@@ -1358,7 +1358,7 @@ export function WebWorkPanel() {
     if (!isDockedMode) return
     const seq = ++dockOverlaySeqRef.current
     if (!modalOpen) {
-      void setDockPageVisibleWithRetry(setDockedBrowserPageVisible, true, { fallbackMessage: tr('toggleDockPageFailed') }).then((error) => {
+      void setDockPageVisibleWithRetry(setDockedBrowserPageVisible, true).then((error) => {
         // 只有确认原生页已恢复才撤掉垫底快照；失败时保留快照，避免停在空白宿位。
         if (!error && seq === dockOverlaySeqRef.current) setDockOverlaySnapshot(null)
       })
@@ -1386,13 +1386,13 @@ export function WebWorkPanel() {
         })
         if (cancelled || seq !== dockOverlaySeqRef.current) return
       }
-      void setDockPageVisibleWithRetry(setDockedBrowserPageVisible, false, { fallbackMessage: tr('toggleDockPageFailed') })
+      void setDockPageVisibleWithRetry(setDockedBrowserPageVisible, false)
     }
     void hidePageWithSnapshot()
     return () => {
       cancelled = true
       // 离开/切换浮层前恢复原生页；快照由下一次 effect 在确认恢复后再撤，避免闪白。
-      void setDockPageVisibleWithRetry(setDockedBrowserPageVisible, true, { fallbackMessage: tr('toggleDockPageFailed') })
+      void setDockPageVisibleWithRetry(setDockedBrowserPageVisible, true)
     }
   }, [isDockedMode, modalOpen])
 
@@ -1826,7 +1826,7 @@ export function WebWorkPanel() {
     } catch (e) {
       toast.error(
         twRef.current('pageScreenshotFailed', {
-          error: toFriendlyOr(e, twRef.current('unknownError')),
+          error: toFriendlyOr(e, '未知错误'),
         }),
       )
     }
@@ -1843,7 +1843,7 @@ export function WebWorkPanel() {
     } catch (e) {
       toast.error(
         twRef.current('pageFullScreenshotFailed', {
-          error: toFriendlyOr(e, twRef.current('unknownError')),
+          error: toFriendlyOr(e, '未知错误'),
         }),
       )
     }
@@ -1857,17 +1857,14 @@ export function WebWorkPanel() {
       const b64 = res.ok && res.screenshot ? res.screenshot : ''
       if (!b64) throw new Error(res.error || 'empty screenshot')
       const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
-      const safeTitle = (title || twRef.current('pageFallback'))
+      const safeTitle = (title || '页面')
         .replace(/[\\/:*?"<>|]/g, '_')
         .replace(/\s+/g, ' ')
         .trim()
         .slice(0, 40)
       const delivered = await deliverDockedScreenshotToChat(
         b64,
-        twRef.current('screenshotFilename', {
-          title: safeTitle || twRef.current('pageFallback'),
-          stamp,
-        }),
+        `网页截图-${safeTitle || '页面'}-${stamp}.png`,
       )
       if (!delivered) {
         toast.error(twRef.current('chatUnavailable'))
@@ -1877,7 +1874,7 @@ export function WebWorkPanel() {
     } catch (e) {
       toast.error(
         twRef.current('sendScreenshotFailed', {
-          error: toFriendlyOr(e, twRef.current('unknownError')),
+          error: toFriendlyOr(e, '未知错误'),
         }),
       )
     }
@@ -1891,14 +1888,7 @@ export function WebWorkPanel() {
       toast.error(twRef.current('sendPageFailed', { error: res.error ?? '' }))
       return
     }
-    const text = buildDockedPageReference(res.context, { title, url }, {
-      pageHeader: tr('refPageHeader'),
-      title: tr('refTitle', { value: '{value}' }),
-      url: tr('refUrl', { value: '{value}' }),
-      description: tr('refDescription', { value: '{value}' }),
-      selectionHeader: tr('refSelectionHeader'),
-      bodyHeader: tr('refBodyHeader'),
-    })
+    const text = buildDockedPageReference(res.context, { title, url })
     if (!text) {
       toast.info(twRef.current('sendPageEmpty'))
       return
@@ -1920,8 +1910,8 @@ export function WebWorkPanel() {
         .trim()
         .slice(0, 60) || 'page'
     const path = await pickSavePath(`${safeName}.mhtml`, [
-      { name: twRef.current('archiveMhtmlName'), extensions: ['mhtml', 'mht'] },
-      { name: twRef.current('htmlName'), extensions: ['html', 'htm'] },
+      { name: '网页归档（MHTML）', extensions: ['mhtml', 'mht'] },
+      { name: '网页（HTML）', extensions: ['html', 'htm'] },
     ])
     if (!path) {
       toast.info(twRef.current('pageSavePickFailed'))
@@ -1962,7 +1952,7 @@ export function WebWorkPanel() {
         .trim()
         .slice(0, 60) || 'site'
     const path = await pickSavePath(`${safeName}.ihui-session.json`, [
-      { name: twRef.current('sessionSnapshotName'), extensions: ['json'] },
+      { name: 'IHUI 登录态快照', extensions: ['json'] },
     ])
     if (!path) {
       toast.info(twRef.current('pageSavePickFailed'))
@@ -1986,7 +1976,7 @@ export function WebWorkPanel() {
   const handleImportSession = React.useCallback(async () => {
     if (!isDockedMode) return
     setPageToolsMenu(null)
-    const path = await pickFile([{ name: twRef.current('sessionSnapshotName'), extensions: ['json'] }])
+    const path = await pickFile([{ name: 'IHUI 登录态快照', extensions: ['json'] }])
     if (!path) {
       toast.info(twRef.current('sessionImportPickCancelled'))
       return
@@ -2203,14 +2193,7 @@ export function WebWorkPanel() {
       toast.info(twRef.current('sendPageEmpty'))
       return
     }
-    const text = buildDockedSelectionReference(selection, { title, url }, {
-      pageHeader: tr('refPageHeader'),
-      title: tr('refTitle', { value: '{value}' }),
-      url: tr('refUrl', { value: '{value}' }),
-      description: tr('refDescription', { value: '{value}' }),
-      selectionHeader: tr('refSelectionHeader'),
-      bodyHeader: tr('refBodyHeader'),
-    })
+    const text = buildDockedSelectionReference(selection, { title, url })
     if (!text) {
       toast.info(twRef.current('sendPageEmpty'))
       return
@@ -3280,39 +3263,26 @@ export function WebWorkPanel() {
         }
         const clean = (value?: string) => (value || '').replace(/\s+/g, ' ').trim()
         const selector =
-          clean(info.selector) ||
-          (info.id ? `#${clean(info.id)}` : '') ||
-          clean(info.tag) ||
-          tr('elementFallback')
-        const lines = [
-          tr('pickedHeader'),
-          tr('pickedSelector', { selector }),
-        ]
-        if (info.tag) lines.push(tr('pickedTag', { tag: `<${clean(info.tag)}>` }))
+          clean(info.selector) || (info.id ? `#${clean(info.id)}` : '') || clean(info.tag) || '元素'
+        const lines = ['[浏览器元素]', `元素：${selector}`]
+        if (info.tag) lines.push(`标签：<${clean(info.tag)}>`)
         const pickedText = clean(info.text).slice(0, 200)
-        if (pickedText) lines.push(tr('pickedText', { text: pickedText }))
+        if (pickedText) lines.push(`文本：${pickedText}`)
         const cls = clean(info.cls).slice(0, 120)
-        if (cls) lines.push(tr('pickedClass', { value: cls }))
+        if (cls) lines.push(`类名：${cls}`)
         if (info.url) {
           const page = [clean(info.title), clean(info.url)].filter(Boolean).join(' · ')
-          if (page) lines.push(tr('pickedPage', { page }))
+          if (page) lines.push(`页面：${page}`)
         }
         if (info.rect) {
           lines.push(
-            tr('pickedPosition', {
-              position: tr('pickedRect', {
-                x: info.rect.x ?? 0,
-                y: info.rect.y ?? 0,
-                w: info.rect.w ?? 0,
-                h: info.rect.h ?? 0,
-              }),
-            }),
+            `位置：x=${info.rect.x ?? 0}, y=${info.rect.y ?? 0}, ${info.rect.w ?? 0}×${info.rect.h ?? 0}`,
           )
         }
         const text = lines.join('\n')
         void deliverDockedReferenceToChat(text).then((delivered) => {
           if (!delivered) {
-            toast.error(tr('pickedDialogClosed'))
+            toast.error('已选中页面元素，但对话框未打开，请打开 AI 对话后重试')
           }
         })
       } catch {

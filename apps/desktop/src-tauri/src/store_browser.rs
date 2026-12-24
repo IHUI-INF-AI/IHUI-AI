@@ -16,8 +16,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
 use tauri::webview::cookie::{Cookie, Expiration, SameSite};
-use tauri::webview::PageLoadEvent;
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{AppHandle, Manager, WebviewWindow};
 
 const STORE_WINDOW_PREFIX: &str = "store-account-";
 /// 已打开账号窗口的静默保活间隔:太密会触发平台风控,太疏起不到滑动续期作用。
@@ -43,9 +42,6 @@ static STORE_TAB_PROFILES: Mutex<Vec<(String, u64)>> = Mutex::new(Vec::new());
 /// 注入只能做一次(且在 CoreWebView2 就绪之后),重复注入会把平台自己刚更新的票
 /// 用旧种子顶回去 —— 那正是「登录完反而掉线」的成因。
 static SEEDED_TABS: Mutex<Vec<u64>> = Mutex::new(Vec::new());
-
-/// 已完成种子注入的后台保活窗口 label。
-static SEEDED_WINDOWS: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
 /// 记下「这个标签属于哪个平台」。同一平台重开时先摘旧 id,避免僵尸映射。
 fn remember_store_tab(id: u64, platform_code: &str) {
@@ -183,29 +179,12 @@ fn secret_dir() -> Option<PathBuf> {
     None
 }
 
-/// 本机桌面端数据目录兜底(未挂同步盘时也能自动落盘登录态种子)。
-fn local_seed_path() -> Option<PathBuf> {
-    std::env::var_os("LOCALAPPDATA")
-        .map(|v| PathBuf::from(v).join("com.ihui.desktop").join("store-sessions.json"))
-}
-
-/// 统一解析登录态种子文件路径:同步盘里已有种子优先读它;否则落到桌面端本机数据目录。
-fn store_sessions_path() -> Option<PathBuf> {
-    if let Some(dir) = secret_dir() {
-        let p = dir.join("store-sessions.json");
-        if p.exists() || local_seed_path().map(|lp| !lp.exists()).unwrap_or(true) {
-            return Some(p);
-        }
-    }
-    local_seed_path()
-}
-
-/// 读取 `store-sessions.json` 里某个平台的登录态种子(只从本机密钥库/数据目录读,不进仓)。
+/// 读取 `store-sessions.json` 里某个平台的登录态种子(只从本机密钥库读,不进仓)。
 fn load_session_seed(platform_code: &str) -> Option<serde_json::Value> {
     if platform_code.is_empty() {
         return None;
     }
-    let raw = std::fs::read_to_string(store_sessions_path()?).ok()?;
+    let raw = std::fs::read_to_string(secret_dir()?.join("store-sessions.json")).ok()?;
     let v: serde_json::Value = serde_json::from_str(&raw).ok()?;
     v.get("systems")?.get(platform_code).cloned()
 }
@@ -590,13 +569,12 @@ fn seed_native_cookies_with_policy<W: CookieJar>(
         // `.google.com`,而 LSID / `__Host-*PSID` 在 `accounts.google.com` 且是 host-only。
         // 旧实现把整份种子统一塞进 cookieDomain,host-only 票会被写到父域,服务端收不到 ⇒
         // 表现成「cookie 明明注入了 32/32,页面还是未登录」(2026-11-15 实测 Google Play)。
-        let raw_domain = item
+        let rec_domain = item
             .get("domain")
             .and_then(|v| v.as_str())
-            .map(|s| s.trim().to_string())
+            .map(|s| s.trim().trim_start_matches('.').to_ascii_lowercase())
             .filter(|s| !s.is_empty())
             .unwrap_or_else(|| domain.clone());
-        let rec_domain = raw_domain.trim_start_matches('.').to_ascii_lowercase();
         // 站内校验: 只接受与 cookieDomain 同站的后缀,避免种子被改写后往任意域写票
         if !(rec_domain == domain
             || rec_domain.ends_with(&format!(".{domain}"))
@@ -633,9 +611,7 @@ fn seed_native_cookies_with_policy<W: CookieJar>(
         // 全部子域共享）。cookie crate 的 domain() 会把前导点剥掉，wry 的 set_cookie 再
         // 按无点域名写回 ⇒ 变成只发 chinatax.gov.cn 的 host-only 票，跳到 tpass 子域
         // 立刻掉登录。这里按原始根域恢复前导点，走原生 CookieManager 精确写入。
-        let domain_attr = if !name.starts_with("__Host-")
-            && (raw_domain.starts_with('.') || rec_domain == "chinatax.gov.cn")
-        {
+        let domain_attr = if !name.starts_with("__Host-") && rec_domain == "chinatax.gov.cn" {
             format!(".{rec_domain}")
         } else {
             rec_domain.clone()
@@ -667,95 +643,6 @@ pub(crate) fn overwrite_native_cookies_for_webview(
     seed_native_cookies_with_policy(wv, host, seed, true)
 }
 
-/// 把当前税局子域（如 tpass）的 `token` Cookie 收敛成“只留当前主机这一枚”。
-///
-/// 快照里同一张税局 token 常同时落在 `.chinatax.gov.cn` 与 `tpass...` 两个域。
-/// TPass 登录页用 js-cookie 取 `document.cookie` 里的第一枚 `token`；父域旧票创建更早
-/// 会排在前面，登录成功后新写入的 host-only 票被旧票压住，`/auth/oauth2/userinfo`
-/// 就会带着旧 JWT 请求并返回 2101，随后被拦截器踢到 sessionInvalid（官方强制下线）。
-/// 这里在进入 TPass 登录域后先把父域/其它子域的票合并到当前主机，再删掉旧副本：
-/// 有效会话的静默 SSO 仍能读到同一张票，重新登录时 `$cookie.remove` 也能清干净。
-pub(crate) fn isolate_tax_host_token_cookie(
-    wv: &tauri::webview::Webview,
-    host: &str,
-) -> usize {
-    let host = host.trim_start_matches('.').to_ascii_lowercase();
-    if host.is_empty() {
-        return 0;
-    }
-    let Ok(cookies) = wv.cookies() else {
-        return 0;
-    };
-    let is_tax_domain = |d: &str| {
-        let d = d.trim_start_matches('.').to_ascii_lowercase();
-        d == "chinatax.gov.cn" || d.ends_with(".chinatax.gov.cn")
-    };
-    let token_cookies: Vec<Cookie<'static>> = cookies
-        .into_iter()
-        .filter(|c| {
-            c.name().eq_ignore_ascii_case("token")
-                && c.domain().map(is_tax_domain).unwrap_or(false)
-        })
-        .collect();
-    let has_host_token = token_cookies.iter().any(|c| {
-        c.domain()
-            .unwrap_or("")
-            .trim_start_matches('.')
-            .eq_ignore_ascii_case(&host)
-    });
-    // 当前主机没有专属票时，从父域复制一份同值 host-only 票，保留静默 SSO/自动登录能力。
-    if !has_host_token {
-        let parent = token_cookies.iter().find(|c| {
-            c.domain()
-                .unwrap_or("")
-                .trim_start_matches('.')
-                .eq_ignore_ascii_case("chinatax.gov.cn")
-        });
-        let Some(src) = parent else {
-            return 0;
-        };
-        let mut builder = Cookie::build(("token".to_string(), src.value().to_string()))
-            .path(src.path().unwrap_or("/").to_string())
-            .secure(src.secure().unwrap_or(true))
-            .http_only(src.http_only().unwrap_or(false))
-            .max_age(tauri::webview::cookie::time::Duration::days(30));
-        if let Some(ss) = src.same_site() {
-            builder = builder.same_site(ss);
-        }
-        if wv.jar_set_cookie_domain(builder.build(), &host).is_err() {
-            return 0;
-        }
-    }
-    let mut removed = 0usize;
-    for c in token_cookies {
-        let d = c
-            .domain()
-            .unwrap_or("")
-            .trim_start_matches('.')
-            .to_ascii_lowercase();
-        if d == host {
-            continue;
-        }
-        let ok = if d == "chinatax.gov.cn" {
-            // cookie crate 会剥掉前导点：WebView2 里 `.chinatax.gov.cn` 与 host-only
-            // `chinatax.gov.cn` 是两条不同记录，两种都尝试删除。
-            let dotted = wv
-                .jar_delete_cookie_domain(c.clone(), ".chinatax.gov.cn")
-                .is_ok();
-            let host_only = wv
-                .jar_delete_cookie_domain(c.clone(), "chinatax.gov.cn")
-                .is_ok();
-            dotted || host_only
-        } else {
-            wv.jar_delete_cookie_domain(c.clone(), &d).is_ok()
-        };
-        if ok {
-            removed += 1;
-        }
-    }
-    removed
-}
-
 /// 把账号窗口里的 Cookie 续期落盘。
 ///
 /// 两件事,同一个动作:
@@ -784,24 +671,19 @@ fn renew_store_cookies<W: CookieJar>(
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs() as i64)
         .unwrap_or(0);
-    let filter = domain_filter.map(|f| f.trim_start_matches('.').to_ascii_lowercase());
     let mut n = 0usize;
     for c in cookies {
         let name = c.name().to_string();
         if name.is_empty() || name == "__ihui_seed_v1" {
             continue;
         }
-        if let Some(f) = filter.as_deref() {
+        if let Some(f) = domain_filter {
             let d = c
                 .domain()
                 .unwrap_or("")
                 .trim_start_matches('.')
                 .to_ascii_lowercase();
-            if d.is_empty()
-                || !(d == f
-                    || d.ends_with(&format!(".{f}"))
-                    || f.ends_with(&format!(".{d}")))
-            {
+            if d.is_empty() || !(d == f || d.ends_with(&format!(".{f}"))) {
                 continue;
             }
         }
@@ -844,12 +726,9 @@ fn renew_store_cookies<W: CookieJar>(
         if let Some(ss) = c.same_site() {
             b = b.same_site(ss);
         }
-        // 续期同样不能把根域票降级成 host-only：平台根域（如 `.alipay.com`）与
-        // 税局根域必须带前导点，open/auth 等子域才都能收到这张票。
-        let domain_attr = if !name.starts_with("__Host-")
-            && (raw_domain == "chinatax.gov.cn"
-                || filter.as_deref() == Some(raw_domain.as_str()))
-        {
+        // 续期同样不能把根域票降级成 host-only：`chinatax.gov.cn` 必须带前导点
+        // 写成 Domain=.chinatax.gov.cn，tpass/etax/znhd 子域才都能收到这张票。
+        let domain_attr = if !name.starts_with("__Host-") && raw_domain == "chinatax.gov.cn" {
             format!(".{raw_domain}")
         } else {
             raw_domain
@@ -875,42 +754,20 @@ pub(crate) fn renew_tax_cookies(wv: &tauri::webview::Webview) -> usize {
 /// 注释)原样保留;种子文件不存在时跳过 —— 不在密钥目录里凭空造文件。
 /// **不打印任何 Cookie 值**,只在调用方日志里报条数。
 fn dump_store_sessions(app: &AppHandle) -> usize {
-    let Some(path) = store_sessions_path() else {
+    let Some(dir) = secret_dir() else {
         return 0;
     };
-    let mut root = match std::fs::read_to_string(&path) {
-        Ok(raw) => serde_json::from_str::<serde_json::Value>(&raw)
-            .unwrap_or_else(|_| serde_json::json!({ "systems": {} })),
-        Err(_) => serde_json::json!({ "systems": {} }),
+    let path = dir.join("store-sessions.json");
+    let Ok(raw) = std::fs::read_to_string(&path) else {
+        return 0;
+    };
+    let Ok(mut root) = serde_json::from_str::<serde_json::Value>(&raw) else {
+        return 0;
     };
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs() as i64)
         .unwrap_or(0);
-    // cookie 库的 domain() 会剥离前导点，WebView2 原始域名无法直接区分 host-only 与
-    // 跨子域 Domain 票。回写前记住种子里的父域票集合，落盘时原样保留前导点，避免
-    // 桌面端下一次重启补种时把 `.alipay.com` 一类共享票降级成 host-only。
-    let mut dotted_keys: std::collections::HashSet<(String, String, String)> =
-        std::collections::HashSet::new();
-    if let Some(systems) = root.get("systems").and_then(|v| v.as_object()) {
-        for slot in systems.values() {
-            if let Some(items) = slot.get("cookies").and_then(|v| v.as_array()) {
-                for item in items {
-                    let name = item.get("name").and_then(|v| v.as_str()).unwrap_or("");
-                    let raw_d = item.get("domain").and_then(|v| v.as_str()).unwrap_or("");
-                    let path = item.get("path").and_then(|v| v.as_str()).unwrap_or("/");
-                    if name.is_empty() || !raw_d.starts_with('.') {
-                        continue;
-                    }
-                    dotted_keys.insert((
-                        name.to_string(),
-                        raw_d.trim_start_matches('.').to_ascii_lowercase(),
-                        path.to_string(),
-                    ));
-                }
-            }
-        }
-    }
     let mut written = 0usize;
     for p in STORE_AUTO_OPEN {
         // Cookie 罐二选一:内置浏览器的标签页(默认形态)优先,其次是旧形态的独立窗口。
@@ -937,17 +794,11 @@ fn dump_store_sessions(app: &AppHandle) -> usize {
                     "value".to_string(),
                     serde_json::Value::String(c.value().to_string()),
                 );
-                if let Some(raw_d) = c.domain() {
-                    let d = raw_d
-                        .trim_start_matches('.')
-                        .to_ascii_lowercase();
-                    let name = c.name().to_string();
-                    let path = c.path().unwrap_or("/").to_string();
-                    let keep_dot = !name.starts_with("__Host-")
-                        && (d == domain
-                            || dotted_keys.contains(&(name, d.clone(), path)));
-                    let stored = if keep_dot { format!(".{d}") } else { d };
-                    obj.insert("domain".to_string(), serde_json::Value::String(stored));
+                if let Some(d) = c.domain() {
+                    obj.insert(
+                        "domain".to_string(),
+                        serde_json::Value::String(d.to_string()),
+                    );
                 }
                 if let Some(p) = c.path() {
                     obj.insert("path".to_string(), serde_json::Value::String(p.to_string()));
@@ -1014,12 +865,7 @@ fn dump_store_sessions(app: &AppHandle) -> usize {
     }
     if written > 0 {
         if let Ok(text) = serde_json::to_string_pretty(&root) {
-            if let Some(parent) = path.parent() {
-                let _ = std::fs::create_dir_all(parent);
-            }
-            if let Err(e) = std::fs::write(&path, text) {
-                log::warn!("[store-browser] 写入登录态种子失败: {e}");
-            }
+            let _ = std::fs::write(&path, text);
         }
     }
     written
@@ -1665,10 +1511,6 @@ pub fn on_browser_page_loaded(app: &AppHandle, tab_id: u64, wv: &tauri::webview:
             code,
             written
         );
-        let app_main = app.clone();
-        let _ = app.run_on_main_thread(move || {
-            ensure_background_store_windows(&app_main);
-        });
     }
 }
 
@@ -1712,27 +1554,16 @@ fn ensure_keepalive(app: &AppHandle) {
             // 错峰 3 秒,避免多个账号同时请求形成机器特征
             std::thread::sleep(Duration::from_secs(3));
         }
-        // ② 隐藏后台保活窗（每平台独立 profile，只挂各自平台域的票）
+        // ② 旧形态(`IHUI_STORE_WINDOW_MODE=1`):每账号独立窗口
         for (label, win) in app.webview_windows() {
             if !label.starts_with(STORE_WINDOW_PREFIX) {
                 continue;
             }
-            let key = label.trim_start_matches(STORE_WINDOW_PREFIX);
-            let code = key.split("__").next().unwrap_or("");
-            let domain = STORE_AUTO_OPEN
-                .iter()
-                .find(|p| p.provider_code == code)
-                .map(platform_domain)
-                .unwrap_or_default();
             // 优先重放页面自己识别出的高频心跳 GET(带捕获到的请求头);没识别到则回退站点根
             let _ = win.eval("window.__ihuiStoreKeepalive && window.__ihuiStoreKeepalive()");
             // 顺手把会话票续成持久:服务端不一定每次响应都重发 Set-Cookie,光靠它滑动,
             // 过期时间迟早走到头;这里每轮把「会话级 + 剩余不足 7 天」的票续回 30 天。
-            let renewed = if domain.is_empty() {
-                0
-            } else {
-                renew_store_cookies(&win, true, Some(domain.as_str()))
-            };
+            let renewed = renew_store_cookies(&win, true, None);
             if renewed > 0 {
                 log::info!("[store-browser] {} 续期 {} 枚 Cookie", label, renewed);
             }
@@ -1745,11 +1576,6 @@ fn ensure_keepalive(app: &AppHandle) {
         if written > 0 {
             log::info!("[store-browser] 已回写 {} 个平台的登录态种子", written);
         }
-        // 新出现的种子（豆包浏览器同步/首次面板登录）下一轮不必等重启，直接补建后台保活窗。
-        let app_main = app.clone();
-        let _ = app.run_on_main_thread(move || {
-            ensure_background_store_windows(&app_main);
-        });
     });
 }
 
@@ -1939,143 +1765,12 @@ fn open_store_window(
     hidden: bool,
     skip_if_exists: bool,
 ) -> Result<(), String> {
-    if !hidden {
-        // 可见入口继续走右侧工作区内置标签，绝不弹独立浏览器窗。
-        ensure_keepalive(app);
-        return crate::embedded_browser_dock::new_tab(app, Some(parsed.to_string())).map(|_| ());
-    }
-    let label = window_label(key);
-    if skip_if_exists && app.get_webview_window(&label).is_some() {
-        return Ok(());
-    }
-    let base = app
-        .path()
-        .app_local_data_dir()
-        .map_err(|e| format!("取桌面端数据目录失败: {e}"))?;
-    let profile_dir = base
-        .join("store-account-profiles")
-        .join(sanitize_profile_key(key));
-    std::fs::create_dir_all(&profile_dir)
-        .map_err(|e| format!("创建后台保活资料目录失败: {e}"))?;
-    let platform_code = key.split("__").next().unwrap_or("").to_string();
-    let app_load = app.clone();
-    let label_load = label.clone();
-    let builder = WebviewWindowBuilder::new(
-        app,
-        label.as_str(),
-        WebviewUrl::External(parsed.clone()),
-    )
-    .title(title)
-    .inner_size(1280.0, 860.0)
-    .visible(false)
-    .skip_taskbar(true)
-    .focused(false)
-    .decorations(false)
-    .shadow(false)
-    .data_directory(profile_dir)
-    .initialization_script(&page_script)
-    .on_page_load(move |_win, payload| {
-        if !matches!(payload.event(), PageLoadEvent::Finished) {
-            return;
-        }
-        let app_handle = app_load.clone();
-        let win_label = label_load.clone();
-        let code = platform_code.clone();
-        tauri::async_runtime::spawn(async move {
-            std::thread::sleep(Duration::from_millis(350));
-            let Some(win) = app_handle.get_webview_window(&win_label) else {
-                return;
-            };
-            // CookieManager 必须等文档就绪后再调用（同停靠标签的种子注入时序）。
-            let first = {
-                let mut guard = SEEDED_WINDOWS
-                    .lock()
-                    .unwrap_or_else(|e| e.into_inner());
-                if guard.iter().any(|x| x == &win_label) {
-                    false
-                } else {
-                    guard.push(win_label.clone());
-                    true
-                }
-            };
-            if first {
-                if let Some(p) = STORE_AUTO_OPEN
-                    .iter()
-                    .find(|p| p.provider_code == code.as_str())
-                {
-                    if let Some(seed) = load_session_seed(&p.provider_code) {
-                        let domain = platform_domain(p);
-                        let want = seed
-                            .get("cookies")
-                            .and_then(|v| v.as_array())
-                            .map(|a| a.len())
-                            .unwrap_or(0);
-                        let before = win.jar_cookies().map(|c| c.len()).unwrap_or(0);
-                        let (applied, skipped) = seed_native_cookies(&win, &domain, &seed);
-                        let after = win.jar_cookies().map(|c| c.len()).unwrap_or(0);
-                        log::info!(
-                            "[store-browser] 后台保活窗 {} 注入 {}/{} 枚(已有 {} 跳过),Cookie 罐 {} -> {}",
-                            p.provider_code,
-                            applied,
-                            want,
-                            skipped,
-                            before,
-                            after
-                        );
-                        if applied > 0 && after > before {
-                            let _ = win.reload();
-                            return;
-                        }
-                    }
-                }
-            }
-            let written = dump_store_sessions(&app_handle);
-            if written > 0 {
-                log::info!(
-                    "[store-browser] 后台保活窗 {} 加载后回写 {} 个平台种子",
-                    code,
-                    written
-                );
-            }
-        });
-    });
-    builder
-        .build()
-        .map_err(|e| format!("创建后台保活窗失败: {e}"))?;
-    log::info!("[store-browser] 后台保活窗已创建(隐藏): {label}");
-    Ok(())
-}
-
-/// 按本机已有登录态种子补建后台保活窗；必须在主线程调用。
-fn ensure_background_store_windows(app: &AppHandle) {
-    for p in STORE_AUTO_OPEN {
-        if load_session_seed(p.provider_code).is_none() {
-            continue;
-        }
-        let key = format!("{}__{}", p.provider_code, fnv1a_base36(p.default_uid));
-        if app.get_webview_window(&window_label(&key)).is_some() {
-            continue;
-        }
-        let parsed: tauri::Url = match p.login_url.parse::<tauri::Url>() {
-            Ok(u) if u.scheme() == "https" || u.scheme() == "http" => u,
-            _ => {
-                log::warn!("[store-browser] 平台 {} 登录地址无效，跳过后台保活", p.provider_code);
-                continue;
-            }
-        };
-        let hosts: Vec<String> = p.api_hosts.iter().map(|h| (*h).to_string()).collect();
-        match build_store_page_script(&parsed, p.provider_code, hosts, p.keepalive_hint.to_string()) {
-            Ok(script) => {
-                if let Err(e) = open_store_window(app, &parsed, &key, p.label, script, true, true) {
-                    log::warn!("[store-browser] 后台保活窗 {} 建立失败: {e}", p.provider_code);
-                }
-            }
-            Err(e) => {
-                log::warn!("[store-browser] 后台保活窗 {} 种子域不匹配: {e}", p.provider_code);
-            }
-        }
-    }
+    // 2026-12-17 产品规则:任何时候都不弹独立浏览器窗。
+    // 该函数是旧的「每账号一个独立 profile 窗」实现，已由 store_tabs_mode() 恒真旁路；
+    // 万一被别处触达，也强制改为右侧工作区的内置浏览器标签，绝不建顶层窗。
+    let _ = (key, title, &page_script, hidden, skip_if_exists);
     ensure_keepalive(app);
+    crate::embedded_browser_dock::new_tab(app, Some(parsed.to_string())).map(|_| ())
 }
 
 /// 复刻 web 端 `storeProfileKey` 的 FNV-1a 32 位哈希(base36),与
@@ -2266,29 +1961,23 @@ pub fn auto_open_store_accounts(app: &AppHandle) -> Result<(), String> {
         }
         return Ok(());
     }
-    // 默认形态:只为已有登录态种子的平台建立**隐藏后台保活窗**（不展开右侧工作区、不弹窗、
-    // 不依赖用户先打开面板）。首次登录仍由用户在豆包内置浏览器/桌面端面板扫码完成，
-    // 种子上游同步或页面加载回写后，下一轮保活自动补建对应后台窗。
+    // 默认形态:在**程序自己的内置浏览器**里一窗多标签打开,不跳出程序外。
+    // 建标签必须跑在工作线程(`add_child` 会阻塞等主线程),故整体交给 async runtime。
     if store_tabs_mode() {
-        let seeded = STORE_AUTO_OPEN
-            .iter()
-            .filter(|p| load_session_seed(p.provider_code).is_some())
-            .count();
-        if seeded == 0 {
-            log::info!(
-                "[store-browser] 启动自动保活: 本机暂无登录态种子，等待首次登录或同步"
-            );
-            return Ok(());
-        }
-        ensure_background_store_windows(app);
-        log::info!(
-            "[store-browser] 启动自动保活: 已按 {} 个平台种子建立隐藏后台保活窗",
-            seeded
-        );
+        let app_bg = app.clone();
+        tauri::async_runtime::spawn(async move {
+            match open_store_accounts_as_tabs(&app_bg, None, true).await {
+                Ok(n) => log::info!(
+                    "[store-browser] 启动自动打开: {} 个后台已作为内置浏览器标签打开",
+                    n
+                ),
+                Err(e) => log::info!("[store-browser] 启动自动打开跳过: {}", e),
+            }
+        });
         return Ok(());
     }
     for p in STORE_AUTO_OPEN {
-        let parsed: tauri::Url = match p.login_url.parse::<tauri::Url>() {
+        let parsed: tauri::Url = match p.login_url.parse() {
             Ok(u) => u,
             Err(e) => {
                 log::warn!(

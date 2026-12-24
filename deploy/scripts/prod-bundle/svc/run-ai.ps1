@@ -80,20 +80,24 @@ $env:PROVIDER_SLOT_LIMITS = '{"gemini":16,"agnes":4,"openrouter":12,"pollination
 $env:PROVIDER_SLOT_DEFAULT = '12'
 $env:PROVIDER_RPM_LIMITS = '{"gemini":15,"openrouter":20,"pollinations":5,"workbuddy_relay":20,"ihui_relay":30}'
 $env:BACKGROUND_TASK_MAX_CONCURRENT = '32'
-$env:LITELLM_MODEL = 'doubao/person-deepseek-v4-1-flash-261017'
-$env:LITELLM_FALLBACK_MODEL = 'workbuddy/hy4flash-free'
+$env:LITELLM_MODEL = 'openrouter/nemotron-3.5-lightning:free'
+$env:LITELLM_FALLBACK_MODEL = 'openrouter/recursive/flint-v1.1:free'
 # 成本感知重排只认 default_models.json 目录内模型;号池新模型不在目录,开启会把旧渠道
 # agnes 提到号池首档前。切号池期间关闭,按预设链顺序选号池首档;应急改回 true。
 # 2026-12-15 00:5x 立因(实测,非推测):下面这几个 $env: 赋值**优先于 apps\ai-service\.env**
 # 与 app/core/default_model.py 里的常量 —— pydantic 读 .env 不会覆盖已存在的进程环境变量。
 # 所以 12-14 夜里改了 .env 的 COMBO_CHAINS / LITELLM_MODEL、改了代码里的 _LAST_RESORT_CHAIN,
 # 请求却仍然全打 WorkBuddy:本文件才是服务真正的模型配置来源。这是"改了不生效"的机制本身。
-# 2026-12-24:OpenRouter `:free` 共享每日 1000 次额度(实测 used=1025、remaining=0,
-# 当天整族 429),已从默认模型/默认池/最大化免费链移除;改走豆包免费池 + WorkBuddy 免费档,
-# 三家不共享额度。OpenRouter 免费档仅保留在用户手动目录作体验档。
+# 旧值里 5 档 workbuddy + 4 档 ihui_relay + 6 档 raccoon,经 8802 带双密钥逐条实测:
+#   openrouter/nemotron-3.5-lightning:free  200
+#   openrouter/recursive/flint-v1.1:free     200
+#   pollinations/openai-fast                 200
+#   agnes/*  403 模型不在白名单 ; workbuddy/* 502 上游未配置 ; raccoon/* 已封禁
+# 故链路只保留实测 200 的三条,pollinations 因每 IP 45 秒 1 次限速垫底。
+# 恢复任一 provider 后应按同样方式先实测再前置,不要凭印象排链。
 $env:LLM_MODEL_ROUTER_WIRING_ENABLED = 'false'
-$env:DEFAULT_CHAT_MODEL_POOL = 'doubao/person-deepseek-v4-1-flash-261017=10,workbuddy/hy4flash-free=6'
-$env:COMBO_CHAINS = '{"maximize-free":{"strategy":"priority","chain":["doubao/person-deepseek-v4-1-flash-261017","workbuddy/hy4flash-free","pollinations/openai-fast"]}}'
+$env:DEFAULT_CHAT_MODEL_POOL = 'openrouter/nemotron-3.5-lightning:free=10,openrouter/recursive/flint-v1.1:free=6'
+$env:COMBO_CHAINS = '{"maximize-free":{"strategy":"priority","chain":["openrouter/nemotron-3.5-lightning:free","openrouter/recursive/flint-v1.1:free","pollinations/openai-fast"]}}'
 $python = Join-Path $Root 'apps\ai-service\.venv\Scripts\python.exe'
 $uvicornArgs = @(
     '-m', 'uvicorn', 'app.main:app',
@@ -108,9 +112,7 @@ $uvicornArgs = @(
 # 请求一次 127.0.0.1:8803/health(3s 超时)，启动宽限 25s，连续 3 次失败即拉起新的 Python
 # 子进程；若子进程自行退出则按原语义把退出码交还 NSSM。
 $watchdogIntervalSec = 10
-# 2026-12-24:启动宽限从 25s 提到 180s —— 生产库繁忙时启动期 schema_check/checkin
-# 初始化可能超过 55s(25s 宽限 + 3×10s 探测),旧值会在端口尚未绑定前就误杀并陷入重启循环。
-$watchdogStartupGraceSec = 180
+$watchdogStartupGraceSec = 25
 $watchdogFailureLimit = 3
 
 function Test-IhuiAiHealth {

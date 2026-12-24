@@ -117,9 +117,6 @@ struct DockContainer {
     /// 容器级设备内存 GB（navigator.deviceMemory）。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     device_memory: Option<u32>,
-    /// 容器级存储配额 MB（navigator.storage.estimate().quota，512/1024/2048/4096/8192）。
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    storage_quota_mb: Option<u32>,
     /// 容器级 WebGL 厂商字符串（UNMASKED_VENDOR_WEBGL）。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     webgl_vendor: Option<String>,
@@ -147,12 +144,6 @@ struct DockContainer {
     /// 是否对该容器启用 AudioContext 指纹噪声保护（按容器 id 生成稳定确定性扰动）。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     audio_noise: Option<bool>,
-    /// 容器级音频采样率（44100 / 48000 Hz），同步 AudioContext / OfflineAudioContext。
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    audio_sample_rate: Option<u32>,
-    /// 容器级媒体编解码支持档位（standard / extended / minimal）。
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    media_codec_profile: Option<String>,
     /// 是否对该容器启用 WebGL readPixels 指纹噪声保护（按容器 id 稳定扰动像素）。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     webgl_noise: Option<bool>,
@@ -225,33 +216,6 @@ struct DockContainer {
     /// 容器级键盘布局档位（us / uk / de / fr）。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     keyboard_layout: Option<String>,
-    /// 容器级颜色方案媒体查询（light / dark）。
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    color_scheme: Option<String>,
-    /// 容器级减少动态效果媒体查询（reduce / no-preference）。
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    reduced_motion: Option<String>,
-    /// 容器级对比度媒体查询（more / less / no-preference）。
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    contrast: Option<String>,
-    /// 容器级减少透明度媒体查询（reduce / no-preference）。
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    reduced_transparency: Option<String>,
-    /// 容器级强制颜色模式媒体查询（active / none）。
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    forced_colors: Option<String>,
-    /// 容器级反色显示媒体查询（inverted / none）。
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    inverted_colors: Option<String>,
-    /// 容器级色域媒体查询（srgb / p3 / rec2020）。
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    color_gamut: Option<String>,
-    /// 容器级动态范围媒体查询（standard / high）。
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    dynamic_range: Option<String>,
-    /// 容器级减少数据流量媒体查询（reduce / no-preference）。
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    prefers_reduced_data: Option<String>,
     /// 容器级通知权限状态（granted / denied / default）。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     notification_permission: Option<String>,
@@ -289,7 +253,6 @@ fn default_container() -> DockContainer {
         locale: None,
         cpu_cores: None,
         device_memory: None,
-        storage_quota_mb: None,
         webgl_vendor: None,
         webgl_renderer: None,
         screen_width: None,
@@ -299,8 +262,6 @@ fn default_container() -> DockContainer {
         canvas_noise: None,
         text_metrics_noise: None,
         audio_noise: None,
-        audio_sample_rate: None,
-        media_codec_profile: None,
         webgl_noise: None,
         client_rects_noise: None,
         platform: None,
@@ -325,15 +286,6 @@ fn default_container() -> DockContainer {
         speech_voices: None,
         webgpu_profile: None,
         keyboard_layout: None,
-        color_scheme: None,
-        reduced_motion: None,
-        contrast: None,
-        reduced_transparency: None,
-        forced_colors: None,
-        inverted_colors: None,
-        color_gamut: None,
-        dynamic_range: None,
-        prefers_reduced_data: None,
         notification_permission: None,
         camera_permission: None,
         microphone_permission: None,
@@ -535,32 +487,6 @@ fn tab_container_spec(app: &AppHandle, tab_id: u64) -> Option<DockContainer> {
     container_spec_by_id(app, &container_id)
 }
 
-/// 规范化容器音频采样率：空串清除；仅支持 44100 / 48000 Hz。
-fn clean_container_audio_sample_rate(raw: &str) -> Result<Option<u32>, String> {
-    let trimmed = raw.trim();
-    if trimmed.is_empty() {
-        return Ok(None);
-    }
-    trimmed
-        .parse::<u32>()
-        .ok()
-        .filter(|v| matches!(*v, 44100 | 48000))
-        .map(Some)
-        .ok_or_else(|| "音频采样率仅支持 44100 或 48000 Hz".to_string())
-}
-
-/// 规范化容器媒体编解码支持档位：空串清除；仅支持 standard / extended / minimal。
-fn clean_container_media_codec_profile(raw: &str) -> Result<Option<String>, String> {
-    let trimmed = raw.trim();
-    if trimmed.is_empty() {
-        return Ok(None);
-    }
-    if matches!(trimmed, "standard" | "extended" | "minimal") {
-        return Ok(Some(trimmed.to_string()));
-    }
-    Err("媒体编解码档位仅支持 standard / extended / minimal".to_string())
-}
-
 /// 规范化容器 CPU 核心数：空串清除；合法范围 1-128。
 fn clean_container_cpu_cores(raw: &str) -> Result<Option<u32>, String> {
     let trimmed = raw.trim();
@@ -587,20 +513,6 @@ fn clean_container_device_memory(raw: &str) -> Result<Option<u32>, String> {
         .filter(|v| (1..=64).contains(v))
         .map(Some)
         .ok_or_else(|| "设备内存需为 1-64 的整数（GB）".to_string())
-}
-
-/// 规范化容器存储配额（MB）：空串清除；仅支持 512 / 1024 / 2048 / 4096 / 8192。
-fn clean_container_storage_quota_mb(raw: &str) -> Result<Option<u32>, String> {
-    let trimmed = raw.trim();
-    if trimmed.is_empty() {
-        return Ok(None);
-    }
-    trimmed
-        .parse::<u32>()
-        .ok()
-        .filter(|v| matches!(*v, 512 | 1024 | 2048 | 4096 | 8192))
-        .map(Some)
-        .ok_or_else(|| "存储配额仅支持 512 MB / 1 GB / 2 GB / 4 GB / 8 GB".to_string())
 }
 
 /// 规范化容器 WebGL 厂商/渲染器字符串：空串清除，拒绝控制字符与超长内容。
@@ -714,23 +626,13 @@ fn container_ua_metadata_value(ua: &str, platform_override: Option<&str>) -> Val
     } else {
         ["Not_A Brand", "Chromium", "Google Chrome"]
     };
-    // 与页面注入脚本和真实 Chromium 一致：GREASE 品牌 Not_A Brand 固定 24，
-    // 其他品牌才跟随主版本号（此前误把 24 也写成主版本，导致顶层请求头与页面 userAgentData 对不上）。
-    let brand_version = |brand: &str| if brand == "Not_A Brand" { "24".to_string() } else { major.clone() };
     let brands: Vec<Value> = brand_names
         .iter()
-        .map(|brand| json!({ "brand": brand, "version": brand_version(brand) }))
+        .map(|brand| json!({ "brand": brand, "version": major }))
         .collect();
     let full_version_list: Vec<Value> = brand_names
         .iter()
-        .map(|brand| {
-            let version = if *brand == "Not_A Brand" {
-                "24.0.0.0".to_string()
-            } else {
-                full.clone()
-            };
-            json!({ "brand": brand, "version": version })
-        })
+        .map(|brand| json!({ "brand": brand, "version": full }))
         .collect();
     let mobile = lc.contains("mobile")
         || lc.contains("android")
@@ -766,218 +668,6 @@ fn locale_language_list(locale: &str) -> Vec<String> {
 /// 生成与容器语言标签一致的 Accept-Language 语言列表；WebView2/Chromium 会按顺序自动补 q 权重。
 fn accept_language_for_locale(locale: &str) -> String {
     locale_language_list(locale).join(",")
-}
-
-/// 生成与 Chromium 原生一致的 Accept-Language 请求头权重（ja-JP,ja;q=0.9）。
-fn accept_language_header_for_locale(locale: &str) -> String {
-    let list = locale_language_list(locale);
-    if list.is_empty() {
-        return String::new();
-    }
-    if list.len() == 1 {
-        return list[0].clone();
-    }
-    let mut out = String::new();
-    for (idx, lang) in list.iter().enumerate() {
-        if idx == 0 {
-            out.push_str(lang);
-        } else {
-            out.push_str(&format!(",{lang};q={:.1}", 0.9 - 0.1 * (idx as f64 - 1.0)));
-        }
-    }
-    out
-}
-
-/// 每个标签当前应下发的 Accept-Language 覆盖值；Worker 专用线程发起的脚本请求
-/// 不经过 CDP 顶层 locale 覆盖，需要靠 WebView2 请求拦截层按此表补齐，清空容器时移除。
-fn dock_request_accept_language() -> &'static Mutex<HashMap<u64, String>> {
-    static MAP: OnceLock<Mutex<HashMap<u64, String>>> = OnceLock::new();
-    MAP.get_or_init(|| Mutex::new(HashMap::new()))
-}
-
-fn set_dock_request_accept_language(tab_id: u64, locale: Option<&str>) {
-    let value = locale
-        .map(accept_language_header_for_locale)
-        .filter(|v| !v.is_empty());
-    let mut map = dock_request_accept_language()
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
-    match value {
-        Some(v) => {
-            map.insert(tab_id, v);
-        }
-        None => {
-            map.remove(&tab_id);
-        }
-    }
-}
-
-fn dock_request_accept_language_for(tab_id: u64) -> Option<String> {
-    dock_request_accept_language()
-        .lock()
-        .ok()
-        .and_then(|m| m.get(&tab_id).cloned())
-}
-
-/// 跨域 OOPIF 请求由 WebView2 浏览器进程重新生成 Client Hints，不继承顶层 CDP 的
-/// userAgentMetadata（实测会退回宿主 Windows + Edge 版本）。请求拦截层按容器有效 UA
-/// 与平台覆盖重写这些请求头，使子帧首包与页面内指纹一致。
-#[derive(Clone)]
-struct DockRequestClientHints {
-    sec_ch_ua: String,
-    sec_ch_ua_mobile: String,
-    sec_ch_ua_platform: String,
-    full_version: String,
-    full_version_list: String,
-    platform_version: String,
-    architecture: String,
-    bitness: String,
-    model: String,
-    wow64: String,
-    form_factors: String,
-}
-
-#[derive(Clone)]
-struct DockRequestUaIdentity {
-    user_agent: String,
-    client_hints: Option<DockRequestClientHints>,
-}
-
-const DOCK_CLIENT_HINT_HEADERS: [&str; 11] = [
-    "Sec-CH-UA",
-    "Sec-CH-UA-Mobile",
-    "Sec-CH-UA-Platform",
-    "Sec-CH-UA-Full-Version",
-    "Sec-CH-UA-Full-Version-List",
-    "Sec-CH-UA-Platform-Version",
-    "Sec-CH-UA-Arch",
-    "Sec-CH-UA-Bitness",
-    "Sec-CH-UA-Model",
-    "Sec-CH-UA-WoW64",
-    "Sec-CH-UA-Form-Factors",
-];
-
-fn dock_request_ua_identities() -> &'static Mutex<HashMap<u64, DockRequestUaIdentity>> {
-    static MAP: OnceLock<Mutex<HashMap<u64, DockRequestUaIdentity>>> = OnceLock::new();
-    MAP.get_or_init(|| Mutex::new(HashMap::new()))
-}
-
-fn set_dock_request_ua_identity(tab_id: u64, identity: Option<DockRequestUaIdentity>) {
-    let mut map = dock_request_ua_identities()
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
-    match identity {
-        Some(v) => {
-            map.insert(tab_id, v);
-        }
-        None => {
-            map.remove(&tab_id);
-        }
-    }
-}
-
-fn dock_request_ua_identity_for(tab_id: u64) -> Option<DockRequestUaIdentity> {
-    dock_request_ua_identities()
-        .lock()
-        .ok()
-        .and_then(|m| m.get(&tab_id).cloned())
-}
-
-fn dock_format_brand_list(list: &[Value], version_key: &str) -> Option<String> {
-    let parts: Vec<String> = list
-        .iter()
-        .filter_map(|item| {
-            let brand = item.get("brand")?.as_str()?;
-            let version = item.get(version_key)?.as_str()?;
-            Some(format!("\"{brand}\";v=\"{version}\""))
-        })
-        .collect();
-    (!parts.is_empty()).then(|| parts.join(", "))
-}
-
-fn container_request_ua_identity(
-    effective_ua: Option<&str>,
-    platform_override: Option<&str>,
-) -> Option<DockRequestUaIdentity> {
-    let ua = effective_ua?.trim();
-    if ua.is_empty() {
-        return None;
-    }
-    let lc = ua.to_ascii_lowercase();
-    let is_chromium = lc.contains("chrome/")
-        || lc.contains("chromium/")
-        || lc.contains("edg/")
-        || lc.contains("opr/")
-        || lc.contains("crios/");
-    if !is_chromium {
-        return Some(DockRequestUaIdentity {
-            user_agent: ua.to_string(),
-            client_hints: None,
-        });
-    }
-    let meta = container_ua_metadata_value(ua, platform_override);
-    let sec_ch_ua = dock_format_brand_list(meta.get("brands")?.as_array()?, "version")?;
-    let full_version_list =
-        dock_format_brand_list(meta.get("fullVersionList")?.as_array()?, "version")?;
-    let major = meta
-        .get("brands")
-        .and_then(Value::as_array)
-        .and_then(|b| b.last())
-        .and_then(|b| b.get("version"))
-        .and_then(Value::as_str)
-        .unwrap_or("131");
-    let mobile = meta.get("mobile").and_then(Value::as_bool).unwrap_or(false);
-    let platform = meta.get("platform").and_then(Value::as_str).unwrap_or("");
-    let notes = DockRequestClientHints {
-        sec_ch_ua,
-        sec_ch_ua_mobile: if mobile { "?1" } else { "?0" }.to_string(),
-        sec_ch_ua_platform: format!("\"{platform}\""),
-        full_version: format!("\"{major}.0.0.0\""),
-        full_version_list,
-        platform_version: format!(
-            "\"{}\"",
-            meta.get("platformVersion")
-                .and_then(Value::as_str)
-                .unwrap_or("10.0.0")
-        ),
-        architecture: format!(
-            "\"{}\"",
-            meta.get("architecture")
-                .and_then(Value::as_str)
-                .unwrap_or("x86")
-        ),
-        bitness: format!(
-            "\"{}\"",
-            meta.get("bitness").and_then(Value::as_str).unwrap_or("64")
-        ),
-        model: format!(
-            "\"{}\"",
-            meta.get("model").and_then(Value::as_str).unwrap_or("")
-        ),
-        wow64: if meta.get("wow64").and_then(Value::as_bool).unwrap_or(false) {
-            "?1".to_string()
-        } else {
-            "?0".to_string()
-        },
-        form_factors: if mobile { "\"Mobile\"" } else { "\"Desktop\"" }.to_string(),
-    };
-    Some(DockRequestUaIdentity {
-        user_agent: ua.to_string(),
-        client_hints: Some(notes),
-    })
-}
-
-fn sync_dock_request_identity(
-    tab_id: u64,
-    spec: Option<&DockContainer>,
-    effective_ua: Option<&str>,
-) {
-    set_dock_request_accept_language(tab_id, spec.and_then(|c| c.locale.as_deref()));
-    let platform = spec.and_then(|c| c.platform.as_deref());
-    set_dock_request_ua_identity(
-        tab_id,
-        container_request_ua_identity(effective_ua, platform),
-    );
 }
 
 /// 把自定义 UA 同步下发到 CDP 层：浏览器请求头里的 User-Agent 与
@@ -1128,16 +818,6 @@ fn clean_container_connection_type(raw: &str) -> Result<Option<String>, String> 
     Err("网络类型仅支持 slow-2g / 2g / 3g / 4g".to_string())
 }
 
-/// 容器网络类型对应的 RTT(ms)、下行带宽(Mbps)与省流量标记，主页面与 Worker 共用同一口径。
-fn connection_type_metrics(net: &str) -> (u32, f64, bool) {
-    match net {
-        "slow-2g" => (2000u32, 0.05f64, true),
-        "2g" => (1400u32, 0.25f64, true),
-        "3g" => (300u32, 1.5f64, false),
-        _ => (50u32, 10.0f64, false),
-    }
-}
-
 /// 判断 IPv4 是否属于可伪装的局域网私有/链路本地网段。
 fn is_private_lan_ipv4(raw: &str) -> bool {
     let Ok(ip) = raw.parse::<std::net::Ipv4Addr>() else {
@@ -1250,114 +930,6 @@ fn clean_container_keyboard_layout(raw: &str) -> Result<Option<String>, String> 
         return Ok(Some(trimmed.to_string()));
     }
     Err("键盘布局仅支持 us / uk / de / fr".to_string())
-}
-
-/// 规范化容器颜色方案媒体查询：空串清除，仅接受 light / dark。
-fn clean_container_color_scheme(raw: &str) -> Result<Option<String>, String> {
-    let trimmed = raw.trim();
-    if trimmed.is_empty() {
-        return Ok(None);
-    }
-    if matches!(trimmed, "light" | "dark") {
-        return Ok(Some(trimmed.to_string()));
-    }
-    Err("颜色方案仅支持 light / dark".to_string())
-}
-
-/// 规范化容器减少动态效果媒体查询：空串清除，仅接受 reduce / no-preference。
-fn clean_container_reduced_motion(raw: &str) -> Result<Option<String>, String> {
-    let trimmed = raw.trim();
-    if trimmed.is_empty() {
-        return Ok(None);
-    }
-    if matches!(trimmed, "reduce" | "no-preference") {
-        return Ok(Some(trimmed.to_string()));
-    }
-    Err("动态效果偏好仅支持 reduce / no-preference".to_string())
-}
-
-/// 规范化容器对比度媒体查询：空串清除，仅接受 more / less / no-preference。
-fn clean_container_contrast(raw: &str) -> Result<Option<String>, String> {
-    let trimmed = raw.trim();
-    if trimmed.is_empty() {
-        return Ok(None);
-    }
-    if matches!(trimmed, "more" | "less" | "no-preference") {
-        return Ok(Some(trimmed.to_string()));
-    }
-    Err("对比度偏好仅支持 more / less / no-preference".to_string())
-}
-
-/// 规范化容器减少透明度媒体查询：空串清除，仅接受 reduce / no-preference。
-fn clean_container_reduced_transparency(raw: &str) -> Result<Option<String>, String> {
-    let trimmed = raw.trim();
-    if trimmed.is_empty() {
-        return Ok(None);
-    }
-    if matches!(trimmed, "reduce" | "no-preference") {
-        return Ok(Some(trimmed.to_string()));
-    }
-    Err("减少透明度偏好仅支持 reduce / no-preference".to_string())
-}
-
-/// 规范化容器强制颜色模式媒体查询：空串清除，仅接受 active / none。
-fn clean_container_forced_colors(raw: &str) -> Result<Option<String>, String> {
-    let trimmed = raw.trim();
-    if trimmed.is_empty() {
-        return Ok(None);
-    }
-    if matches!(trimmed, "active" | "none") {
-        return Ok(Some(trimmed.to_string()));
-    }
-    Err("强制颜色模式仅支持 active / none".to_string())
-}
-
-/// 规范化容器反色显示媒体查询：空串清除，仅接受 inverted / none。
-fn clean_container_inverted_colors(raw: &str) -> Result<Option<String>, String> {
-    let trimmed = raw.trim();
-    if trimmed.is_empty() {
-        return Ok(None);
-    }
-    if matches!(trimmed, "inverted" | "none") {
-        return Ok(Some(trimmed.to_string()));
-    }
-    Err("反色显示偏好仅支持 inverted / none".to_string())
-}
-
-/// 规范化容器色域媒体查询：空串清除，仅接受 srgb / p3 / rec2020。
-fn clean_container_color_gamut(raw: &str) -> Result<Option<String>, String> {
-    let trimmed = raw.trim();
-    if trimmed.is_empty() {
-        return Ok(None);
-    }
-    if matches!(trimmed, "srgb" | "p3" | "rec2020") {
-        return Ok(Some(trimmed.to_string()));
-    }
-    Err("色域偏好仅支持 srgb / p3 / rec2020".to_string())
-}
-
-/// 规范化容器动态范围媒体查询：空串清除，仅接受 standard / high。
-fn clean_container_dynamic_range(raw: &str) -> Result<Option<String>, String> {
-    let trimmed = raw.trim();
-    if trimmed.is_empty() {
-        return Ok(None);
-    }
-    if matches!(trimmed, "standard" | "high") {
-        return Ok(Some(trimmed.to_string()));
-    }
-    Err("动态范围仅支持 standard / high".to_string())
-}
-
-/// 规范化容器减少数据流量媒体查询：空串清除，仅接受 reduce / no-preference。
-fn clean_container_prefers_reduced_data(raw: &str) -> Result<Option<String>, String> {
-    let trimmed = raw.trim();
-    if trimmed.is_empty() {
-        return Ok(None);
-    }
-    if matches!(trimmed, "reduce" | "no-preference") {
-        return Ok(Some(trimmed.to_string()));
-    }
-    Err("减少数据流量偏好仅支持 reduce / no-preference".to_string())
 }
 
 /// 规范化容器通知权限状态：空串清除，仅接受 granted / denied / default。
@@ -1518,643 +1090,6 @@ fn container_fingerprint_seed(id: &str) -> u32 {
 /// screen.width/height/availWidth/availHeight、devicePixelRatio，以及可选的
 /// Canvas / OfflineAudioContext / AnalyserNode 确定性噪声；
 /// 全部用可配置属性定义，页面自身的正常能力不受影响。
-/// 补丁源码伪装前置代码：安装阶段标记被改写/包装的函数并记录其原生名，
-/// 让 `Function.prototype.toString.call(fn)` 与 `fn.toString()` 仍返回
-/// `function <name>() { [native code] }`，避免站点通过函数源码对比识别环境伪造；
-/// 页面自定义函数不受影响。安装结束后恢复 `Object.defineProperty`。
-const NATIVE_MASK_SETUP_JS: &str = r#"const __ihuiOrigToString = Function.prototype.toString;
-const __ihuiOrigDefineProperty = Object.defineProperty;
-const __ihuiNativeNames = new WeakMap();
-const __ihuiMarkNative = function (fn, name) {
-  try {
-    if (typeof fn !== 'function') return fn;
-    let src = '';
-    try { src = __ihuiOrigToString.call(fn); } catch (e) {}
-    const nativeLike = /\[native code\]\s*$/.test(src);
-    if (typeof name === 'string' && name) {
-      if (!__ihuiNativeNames.has(fn)) {
-        __ihuiNativeNames.set(fn, name);
-        try { __ihuiOrigDefineProperty(fn, 'name', { value: name, configurable: true }); } catch (e) {}
-      }
-    } else if (!nativeLike || (/^function\s*\(\s*\)\s*\{\s*\[native code\]\s*\}$/.test(src) && fn.name)) {
-      const auto = String(fn.name || '');
-      __ihuiNativeNames.set(fn, auto);
-    }
-  } catch (e) {}
-  return fn;
-};
-const __ihuiMaskedToString = function () {
-  if (typeof this !== 'function') return __ihuiOrigToString.call(this);
-  try {
-    const nm = __ihuiNativeNames.get(this);
-    if (typeof nm === 'string') return 'function ' + nm + '() { [native code] }';
-  } catch (e) {}
-  return __ihuiOrigToString.call(this);
-};
-try { __ihuiOrigDefineProperty(__ihuiMaskedToString, 'name', { value: 'toString', configurable: true }); } catch (e) {}
-try { __ihuiOrigDefineProperty(__ihuiMaskedToString, 'length', { value: 0, configurable: true }); } catch (e) {}
-__ihuiMarkNative(__ihuiMaskedToString, 'toString');
-try { __ihuiOrigDefineProperty(Function.prototype, 'toString', { value: __ihuiMaskedToString, writable: true, configurable: true }); } catch (e) {}
-try {
-  Object.defineProperty = function (obj, prop, desc) {
-    try {
-      if (desc && typeof desc === 'object') {
-        const key = (typeof prop === 'string' || typeof prop === 'number') ? String(prop) : '';
-        if (typeof desc.value === 'function') __ihuiMarkNative(desc.value, key);
-        if (typeof desc.get === 'function') __ihuiMarkNative(desc.get, key ? 'get ' + key : '');
-        if (typeof desc.set === 'function') __ihuiMarkNative(desc.set, key ? 'set ' + key : '');
-      }
-    } catch (e) {}
-    return __ihuiOrigDefineProperty(obj, prop, desc);
-  };
-} catch (e) {}
-"#;
-
-/// 自动化特征清理：隐藏 `navigator.webdriver` 并移除常见 WebDriver/自动化注入全局变量；
-/// 与 NATIVE_MASK_SETUP_JS 同轮注入，getter 自动登记原生名，页面脚本执行前完成。
-const AUTOMATION_SHIM_JS: &str = r#"(function () {
-  try {
-    if (__ihuiGuard['__ihuiAutomationShimPatched']) return;
-    __ihuiGuard['__ihuiAutomationShimPatched'] = true;
-  } catch (e) { return; }
-  try {
-    const falseGetter = function () { return false; };
-    Object.defineProperty(Navigator.prototype, 'webdriver', { get: falseGetter, configurable: true, enumerable: true });
-  } catch (e) {
-    try { Object.defineProperty(navigator, 'webdriver', { get: function () { return false; }, configurable: true }); } catch (e2) {}
-  }
-  try {
-    const re = /^(?:\$?cdc_|__webdriver|__selenium|__fxdriver|__driver_|__playwright|__puppeteer|callSelenium|_phantom|__nightmare|domAutomation)/;
-    const keys = Object.getOwnPropertyNames(window);
-    for (let i = 0; i < keys.length; i++) {
-      const k = keys[i];
-      if (!k || !re.test(k)) continue;
-      try { delete window[k]; } catch (e) {}
-      try { if (window[k] !== undefined) Object.defineProperty(window, k, { value: undefined, configurable: true, enumerable: false, writable: false }); } catch (e) {}
-    }
-  } catch (e) {}
-})();
-"#;
-
-/// 桌面 Chromium 宿主对象补齐：WebView2 清理掉 `chrome.webview` 后通常只剩空壳，
-/// 按真实 Chrome 页面补齐 `chrome.app` / `chrome.csi` / `chrome.loadTimes` / `chrome.runtime`
-/// 的常见接口，避免被 `Object.keys(window.chrome)` 或 `chrome.runtime` 检测识别为 WebView/自动化环境；
-/// 非 Chromium UA 直接跳过（由 UA 品牌补丁移除 window.chrome）。
-const CHROME_OBJECT_SHIM_JS: &str = r#"(function () {
-  try {
-    if (__ihuiGuard['__ihuiChromeShimPatched']) return;
-    const ua = String((navigator && navigator.userAgent) || '');
-    if (!/Chrome\/|Chromium\/|Edg\//.test(ua)) return;
-    __ihuiGuard['__ihuiChromeShimPatched'] = true;
-  } catch (e) { return; }
-  const def = function (obj, key, value) {
-    try { Object.defineProperty(obj, key, { value: value, writable: true, enumerable: true, configurable: true }); } catch (e) {}
-  };
-  try {
-    let c = window.chrome;
-    if (!c || (typeof c !== 'object' && typeof c !== 'function')) {
-      c = {};
-      Object.defineProperty(window, 'chrome', { value: c, writable: true, enumerable: true, configurable: true });
-    }
-    if (!c.app) {
-      const app = {};
-      const installState = {}; def(installState, 'DISABLED', 'disabled'); def(installState, 'INSTALLED', 'installed'); def(installState, 'NOT_INSTALLED', 'not_installed');
-      const runningState = {}; def(runningState, 'CANNOT_RUN', 'cannot_run'); def(runningState, 'READY_TO_RUN', 'ready_to_run'); def(runningState, 'RUNNING', 'running');
-      def(app, 'InstallState', installState);
-      def(app, 'RunningState', runningState);
-      def(app, 'isInstalled', false);
-      def(app, 'getDetails', function getDetails() { return null; });
-      def(app, 'getIsInstalled', function getIsInstalled() { return false; });
-      def(c, 'app', app);
-    }
-    def(c, 'csi', function csi() {
-      let ns = 0;
-      try { ns = (performance.timing && performance.timing.navigationStart) || (Date.now() - 1); } catch (e) { ns = Date.now() - 1; }
-      const now = Date.now();
-      return { onloadT: ns + 120, startE: ns + 20, pageT: Math.max(1, now - ns), tran: 15, navigationStart: ns };
-    });
-    def(c, 'loadTimes', function loadTimes() {
-      const now = Date.now() / 1000;
-      let ns = now - 0.2;
-      try { if (performance.timing && performance.timing.navigationStart) ns = performance.timing.navigationStart / 1000; } catch (e) {}
-      return {
-        requestTime: ns, startLoadTime: ns + 0.01, commitLoadTime: ns + 0.04, finishDocumentLoadTime: ns + 0.12,
-        finishLoadTime: ns + 0.15, firstPaintTime: ns + 0.09, firstPaintAfterLoadTime: 0,
-        navigationType: 'Other', wasFetchedViaSpdy: true, wasNpnNegotiated: true,
-        npnNegotiatedProtocol: 'h2', wasAlternateProtocolAvailable: false, connectionInfo: 'h2',
-      };
-    });
-    if (!c.runtime) {
-      const runtime = {};
-      def(runtime, 'OnInstalledReason', { CHROME_UPDATE: 'chrome_update', INSTALL: 'install', SHARED_MODULE_UPDATE: 'shared_module_update', UPDATE: 'update' });
-      def(runtime, 'PlatformArch', { ARM: 'arm', ARM64: 'arm64', MIPS: 'mips', MIPS64: 'mips64', X86_32: 'x86-32', X86_64: 'x86-64' });
-      def(runtime, 'PlatformOs', { ANDROID: 'android', CROS: 'cros', LINUX: 'linux', MAC: 'mac', OPENBSD: 'openbsd', WIN: 'win' });
-      def(runtime, 'getManifest', function getManifest() { return {}; });
-      def(runtime, 'getURL', function getURL(path) { return String(path == null ? '' : path); });
-      def(runtime, 'connect', function connect() { return null; });
-      def(runtime, 'sendMessage', function sendMessage() { return undefined; });
-      def(c, 'runtime', runtime);
-    }
-  } catch (e) {}
-})();
-"#;
-
-/// 跨域 iframe / OOPIF 无法继承 CDP 的时区覆盖：文档创建前注入同一时区补丁，
-/// 顶层文档检测到原生时区已等于目标时区时直接跳过，避免影响已由 CDP 校正的宿主行为。
-/// 占位符：__TZ_GLOBAL__ = window/self，__TZ__ = 目标 IANA 时区 JSON，__TZ_LOCALE__ = 语言 JSON。
-const TIMEZONE_PATCH_JS: &str = r#"(function () {
-  const G = __TZ_GLOBAL__;
-  try { if (__ihuiGuard['__ihuiTzPatched']) return; } catch (e) { return; }
-  const TZ = __TZ__, LOCALE = __TZ_LOCALE__;
-  try { if (Intl.DateTimeFormat().resolvedOptions().timeZone === TZ) return; } catch (e) {}
-  __ihuiGuard['__ihuiTzPatched'] = true;
-  const NativeDTF = Intl.DateTimeFormat;
-  const supported = NativeDTF.supportedLocalesOf ? NativeDTF.supportedLocalesOf.bind(NativeDTF) : function () { return []; };
-  function PatchedDTF(locales, options) {
-    const opts = options == null ? {} : Object.assign({}, options);
-    if (!opts.timeZone) opts.timeZone = TZ;
-    return new NativeDTF(locales, opts);
-  }
-  try {
-    PatchedDTF.prototype = NativeDTF.prototype;
-    Object.setPrototypeOf(PatchedDTF, NativeDTF);
-    PatchedDTF.supportedLocalesOf = supported;
-    try { Object.defineProperty(PatchedDTF, 'name', { value: 'DateTimeFormat', configurable: true }); } catch (e) {}
-    Object.defineProperty(Intl, 'DateTimeFormat', { value: PatchedDTF, writable: true, configurable: true });
-  } catch (e) {}
-  const partsCache = {};
-  function baseFormatter(opts) {
-    const key = Object.keys(opts).sort().map(function (k) { return k + ':' + opts[k]; }).join('|');
-    let f = partsCache[key];
-    if (!f) { f = new NativeDTF('en-US', Object.assign({ timeZone: TZ }, opts)); partsCache[key] = f; }
-    return f;
-  }
-  function partMap(d) {
-    const out = {};
-    const list = baseFormatter({ hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(d);
-    for (let i = 0; i < list.length; i++) out[list[i].type] = list[i].value;
-    return out;
-  }
-  function utcOf(d) {
-    const p = partMap(d);
-    return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second);
-  }
-  function offsetMinutes(d) { return Math.round((d.getTime() - utcOf(d)) / 60000); }
-  function tzLabel(d) {
-    try {
-      const f = new NativeDTF(LOCALE || undefined, { timeZone: TZ, timeZoneName: 'long' });
-      const list = f.formatToParts(d);
-      for (let i = 0; i < list.length; i++) if (list[i].type === 'timeZoneName') return list[i].value;
-    } catch (e) {}
-    return TZ;
-  }
-  function enMap(d) {
-    const out = {};
-    const list = baseFormatter({ weekday: 'short', month: 'short', day: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(d);
-    for (let i = 0; i < list.length; i++) out[list[i].type] = list[i].value;
-    return out;
-  }
-  function gmtLabel(d) {
-    const off = -offsetMinutes(d);
-    const sign = off >= 0 ? '+' : '-';
-    const a = Math.abs(off);
-    return 'GMT' + sign + String(Math.floor(a / 60)).padStart(2, '0') + String(a % 60).padStart(2, '0');
-  }
-  try {
-    Object.defineProperty(Date.prototype, 'getTimezoneOffset', {
-      configurable: true, writable: true,
-      value: function () { const d = new Date(this.getTime()); return isNaN(d.getTime()) ? NaN : offsetMinutes(d); },
-    });
-    Object.defineProperty(Date.prototype, 'toString', {
-      configurable: true, writable: true,
-      value: function () {
-        const d = new Date(this.getTime()); if (isNaN(d.getTime())) return 'Invalid Date';
-        const p = enMap(d);
-        return p.weekday + ' ' + p.month + ' ' + p.day + ' ' + p.year + ' ' + p.hour + ':' + p.minute + ':' + p.second + ' ' + gmtLabel(d) + ' (' + tzLabel(d) + ')';
-      },
-    });
-    Object.defineProperty(Date.prototype, 'toTimeString', {
-      configurable: true, writable: true,
-      value: function () {
-        const d = new Date(this.getTime()); if (isNaN(d.getTime())) return 'Invalid Date';
-        const p = enMap(d);
-        return p.hour + ':' + p.minute + ':' + p.second + ' ' + gmtLabel(d) + ' (' + tzLabel(d) + ')';
-      },
-    });
-    Object.defineProperty(Date.prototype, 'toDateString', {
-      configurable: true, writable: true,
-      value: function () {
-        const d = new Date(this.getTime()); if (isNaN(d.getTime())) return 'Invalid Date';
-        const p = enMap(d);
-        return p.weekday + ' ' + p.month + ' ' + p.day + ' ' + p.year;
-      },
-    });
-    function localeOpts(base, options) {
-      const opts = Object.assign({}, base, options || {});
-      if (!opts.timeZone) opts.timeZone = TZ;
-      return opts;
-    }
-    Object.defineProperty(Date.prototype, 'toLocaleString', {
-      configurable: true, writable: true,
-      value: function (locales, options) { return new NativeDTF(locales || LOCALE || undefined, localeOpts({ year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }, options)).format(this); },
-    });
-    Object.defineProperty(Date.prototype, 'toLocaleDateString', {
-      configurable: true, writable: true,
-      value: function (locales, options) { return new NativeDTF(locales || LOCALE || undefined, localeOpts({ year: 'numeric', month: 'numeric', day: 'numeric' }, options)).format(this); },
-    });
-    Object.defineProperty(Date.prototype, 'toLocaleTimeString', {
-      configurable: true, writable: true,
-      value: function (locales, options) { return new NativeDTF(locales || LOCALE || undefined, localeOpts({ hour: 'numeric', minute: 'numeric', second: 'numeric' }, options)).format(this); },
-    });
-  } catch (e) {}
-})();"#;
-
-
-/// 跨域 iframe / OOPIF 与跨进程 Worker 无法继承 CDP 的 locale 覆盖：默认区域会回落到宿主语言，
-/// 出现 navigator.language=ja-JP 但 Intl.DateTimeFormat().resolvedOptions().locale=zh-CN 的矛盾。
-/// 该补丁仅在原生默认 locale 与目标不一致时包装 Intl 构造器与 toLocale* 方法，显式传入 locale 的调用保持原样。
-/// 占位符：__LOC_GLOBAL__ = window/self，__LOCALE__ = 目标 BCP 47 语言 JSON。
-const LOCALE_PATCH_JS: &str = r#"(function () {
-  const G = __LOC_GLOBAL__;
-  try { if (__ihuiGuard['__ihuiLocalePatched']) return; } catch (e) { return; }
-  const TARGET = __LOCALE__;
-  if (!TARGET) return;
-  let native = '';
-  try { native = Intl.DateTimeFormat().resolvedOptions().locale || ''; } catch (e) {}
-  if (String(native).toLowerCase() === String(TARGET).toLowerCase()) return;
-  __ihuiGuard['__ihuiLocalePatched'] = true;
-  const IntlObj = G.Intl || (typeof Intl !== 'undefined' ? Intl : null);
-  if (!IntlObj) return;
-  const withTarget = function (args) {
-    const out = Array.prototype.slice.call(args || []);
-    const defaulted = out.length === 0 || out[0] === undefined || out[0] === null;
-    if (defaulted) out[0] = TARGET;
-    return { args: out, defaulted: defaulted };
-  };
-  const settle = function (out, defaulted) {
-    if (!defaulted || !out || typeof out.resolvedOptions !== 'function') return out;
-    try {
-      const origResolve = out.resolvedOptions.bind(out);
-      Object.defineProperty(out, 'resolvedOptions', {
-        configurable: true,
-        writable: true,
-        value: function () {
-          const r = origResolve();
-          try {
-            if (r && typeof r.locale === 'string' && r.locale.toLowerCase() !== String(TARGET).toLowerCase()) {
-              const copy = Object.assign({}, r);
-              copy.locale = TARGET;
-              return copy;
-            }
-          } catch (e) {}
-          return r;
-        },
-      });
-    } catch (e) {}
-    return out;
-  };
-  const names = ['DateTimeFormat', 'NumberFormat', 'Collator', 'PluralRules', 'RelativeTimeFormat', 'ListFormat', 'DisplayNames', 'Segmenter', 'DurationFormat'];
-  for (let i = 0; i < names.length; i++) {
-    const name = names[i];
-    try {
-      const Native = IntlObj[name];
-      if (typeof Native !== 'function') continue;
-      const Patched = new Proxy(Native, {
-        construct: function (target, args) { const p = withTarget(args); return settle(Reflect.construct(target, p.args, target), p.defaulted); },
-        apply: function (target, thisArg, args) { const p = withTarget(args); return settle(Reflect.apply(target, thisArg, p.args), p.defaulted); },
-      });
-      Object.defineProperty(IntlObj, name, { value: Patched, writable: true, configurable: true });
-    } catch (e) {}
-  }
-  const wrapMethod = function (proto, key) {
-    try {
-      const orig = proto && proto[key];
-      if (typeof orig !== 'function') return;
-      const fn = function (locales, options) {
-        const loc = (locales === undefined || locales === null) ? TARGET : locales;
-        return orig.call(this, loc, options);
-      };
-      try { Object.defineProperty(fn, 'name', { value: key, configurable: true }); } catch (e) {}
-      try { Object.defineProperty(fn, 'length', { value: orig.length, configurable: true }); } catch (e) {}
-      Object.defineProperty(proto, key, { value: fn, writable: true, configurable: true });
-    } catch (e) {}
-  };
-  wrapMethod(G.Date && Date.prototype, 'toLocaleString');
-  wrapMethod(G.Date && Date.prototype, 'toLocaleDateString');
-  wrapMethod(G.Date && Date.prototype, 'toLocaleTimeString');
-  wrapMethod(G.Number && Number.prototype, 'toLocaleString');
-  wrapMethod(G.BigInt && BigInt.prototype, 'toLocaleString');
-  wrapMethod(G.String && String.prototype, 'toLocaleLowerCase');
-  wrapMethod(G.String && String.prototype, 'toLocaleUpperCase');
-  wrapMethod(G.Array && Array.prototype, 'toLocaleString');
-})();"#;
-
-fn locale_patch_script(global: &str, locale: &str) -> String {
-    let locale_json = serde_json::to_string(locale).unwrap_or_else(|_| "\"\"".to_string());
-    LOCALE_PATCH_JS
-        .replace("__LOC_GLOBAL__", global)
-        .replace("__LOCALE__", &locale_json)
-}
-
-const MEDIA_CODEC_SUPPORT_JS: &str = r#"const PROFILE = __PROFILE__;
-  const norm = function (s) { return String(s || '').trim().toLowerCase(); };
-  const support = function (type) {
-    const t = norm(type);
-    if (!t) return null;
-    if (t.indexOf('video/') !== 0 && t.indexOf('audio/') !== 0) return null;
-    const m = t.match(/codecs\s*=\s*"?([^";]+)"?/);
-    const codec = m ? m[1].split(',')[0].trim() : '';
-    const extOnly = /^av01\.|^hev1\.|^hvc1\.|^dvh1\.|^dvhe\.|^ac-3|^ec-3|^mlpa/.test(codec) || t.indexOf('audio/flac') === 0;
-    if (extOnly) return PROFILE === 'extended';
-    const legacy = /^avc1\.|^avc3\.|^mp4a\.|^mp3/.test(codec) || t.indexOf('video/mp4') === 0 || t.indexOf('audio/mp4') === 0;
-    if (legacy && !codec) return true;
-    if (/^avc1\.|^avc3\.|^mp4a\.|^mp3/.test(codec)) return true;
-    const open = /^vp8/.test(codec) || /^vp0?9/.test(codec) || /^opus/.test(codec) || /^vorbis/.test(codec) || t.indexOf('video/webm') === 0 || t.indexOf('audio/webm') === 0 || t.indexOf('audio/ogg') === 0 || t.indexOf('video/ogg') === 0;
-    if (open) return PROFILE !== 'minimal';
-    if (t.indexOf('video/') === 0 || t.indexOf('audio/') === 0) return false;
-    return null;
-  };
-  const supportCodec = function (codec, isAudio) {
-    const c = norm(codec);
-    if (!c) return null;
-    if (isAudio) {
-      if (/^flac|^ac-3|^ec-3|^mlpa/.test(c)) return PROFILE === 'extended';
-      if (/^opus|^vorbis/.test(c)) return PROFILE !== 'minimal';
-      if (/^mp4a|^aac|^mp3/.test(c)) return true;
-      return false;
-    }
-    if (/^av01|^hev1|^hvc1|^dvh1|^dvhe/.test(c)) return PROFILE === 'extended';
-    if (/^vp8|^vp0?9/.test(c)) return PROFILE !== 'minimal';
-    if (/^avc1|^avc3/.test(c)) return true;
-    return false;
-  };
-  const supportRtpCodec = function (mime, isAudio) {
-    const t = norm(mime);
-    if (!t) return null;
-    if (t.indexOf('audio/') === 0) {
-      if (/^audio\/flac$|^audio\/ac-?3$|^audio\/ec-?3$|^audio\/mlpa$/.test(t)) return PROFILE === 'extended';
-      if (/^audio\/opus$|^audio\/vorbis$/.test(t)) return PROFILE !== 'minimal';
-      return null;
-    }
-    if (t.indexOf('video/') === 0) {
-      if (/^video\/av1$|^video\/h26[56]$|^video\/dolby/.test(t)) return PROFILE === 'extended';
-      if (/^video\/vp[89]$/.test(t)) return PROFILE !== 'minimal';
-      return null;
-    }
-    return null;
-  };
-  const supportImage = function (type) {
-    const t = norm(type);
-    if (!t) return null;
-    if (t.indexOf('image/') !== 0) return null;
-    if (/^image\/avif$|^image\/heic$|^image\/heif$|^image\/jxl$/.test(t)) return PROFILE === 'extended';
-    return true;
-  };"#;
-
-const WEBGPU_PROFILE_PATCH_JS: &str = r#"(function (G, NAV, NAVPROTO, PRESET, DISABLED) {
-  if (__ihuiGuard['__ihuiWebgpuPatched']) return;
-  __ihuiGuard['__ihuiWebgpuPatched'] = true;
-  const def = function (obj, key, value) {
-    try { Object.defineProperty(obj, key, { value: value, enumerable: true, configurable: true, writable: true }); } catch (e) { try { obj[key] = value; } catch (e2) {} }
-  };
-  if (DISABLED) {
-    try { Object.defineProperty(NAVPROTO, 'gpu', { get: function () { return undefined; }, configurable: true }); } catch (e) {}
-    try { Object.defineProperty(NAV, 'gpu', { get: function () { return undefined; }, configurable: true }); } catch (e) {}
-    try { if (typeof G.GPU !== 'undefined') Object.defineProperty(G, 'GPU', { value: undefined, configurable: true }); } catch (e) {}
-    return;
-  }
-  const P = G.GPUAdapter && GPUAdapter.prototype;
-  const buildInfo = function (base) {
-    const info = Object.create(G.GPUAdapterInfo ? GPUAdapterInfo.prototype : Object.prototype);
-    def(info, 'vendor', PRESET.vendor);
-    def(info, 'architecture', PRESET.architecture);
-    def(info, 'device', PRESET.device);
-    def(info, 'description', PRESET.description);
-    const extras = ['subgroupMinSize', 'subgroupMaxSize', 'isFallbackAdapter'];
-    for (let i = 0; i < extras.length; i++) {
-      const key = extras[i];
-      let val;
-      try { if (base && key in base) val = base[key]; } catch (e) {}
-      if (val === undefined) {
-        if (key === 'subgroupMinSize') val = 4;
-        else if (key === 'subgroupMaxSize') val = 128;
-        else val = false;
-      }
-      def(info, key, val);
-    }
-    return info;
-  };
-  const buildFeatures = function () {
-    const set = new Set(['depth-clip-control', 'depth32float-stencil8', 'texture-compression-bc', 'timestamp-query', 'indirect-first-instance', 'shader-f16', 'rg11b10ufloat-renderable', 'bgra8unorm-storage']);
-    try {
-      if (G.GPUSupportedFeatures && GPUSupportedFeatures.prototype) {
-        return new Proxy(set, {
-          get: function (target, prop) {
-            const v = Reflect.get(target, prop, target);
-            return typeof v === 'function' ? v.bind(target) : v;
-          },
-          getPrototypeOf: function () { return GPUSupportedFeatures.prototype; },
-        });
-      }
-    } catch (e) {}
-    return set;
-  };
-  const buildLimits = function () {
-    const vals = {
-      maxTextureDimension1D: 16384, maxTextureDimension2D: 16384, maxTextureDimension3D: 8192,
-      maxTextureArrayLayers: 256, maxBindGroups: 4, maxBindGroupsPlusVertexBuffers: 24,
-      maxBindingsPerBindGroup: 640, maxDynamicUniformBuffersPerPipelineLayout: 8,
-      maxDynamicStorageBuffersPerPipelineLayout: 4, maxSampledTexturesPerShaderStage: 16,
-      maxSamplersPerShaderStage: 16, maxStorageBuffersPerShaderStage: 8,
-      maxStorageTexturesPerShaderStage: 4, maxUniformBuffersPerShaderStage: 12,
-      maxUniformBufferBindingSize: 65536, maxStorageBufferBindingSize: 134217728,
-      minUniformBufferOffsetAlignment: 256, minStorageBufferOffsetAlignment: 256,
-      maxVertexBuffers: 8, maxBufferSize: 268435456, maxVertexAttributes: 16,
-      maxVertexBufferArrayStride: 2048, maxInterStageShaderComponents: 60,
-      maxInterStageShaderVariables: 16, maxColorAttachments: 8,
-      maxColorAttachmentBytesPerSample: 32, maxComputeWorkgroupStorageSize: 32768,
-      maxComputeInvocationsPerWorkgroup: 1024, maxComputeWorkgroupSizeX: 1024,
-      maxComputeWorkgroupSizeY: 1024, maxComputeWorkgroupSizeZ: 64,
-      maxComputeWorkgroupsPerDimension: 65535
-    };
-    const proto = G.GPUSupportedLimits && GPUSupportedLimits.prototype;
-    const obj = proto ? Object.create(proto) : {};
-    Object.keys(vals).forEach(function (k) { def(obj, k, vals[k]); });
-    return obj;
-  };
-  const decorateDevice = function (device) {
-    if (!device) return makeFakeDevice();
-    try {
-      def(device, 'features', buildFeatures());
-      def(device, 'limits', buildLimits());
-    } catch (e) {}
-    return device;
-  };
-  const decorateAdapter = function (adapter) {
-    if (!adapter) return makeFakeAdapter();
-    try { def(adapter, 'features', buildFeatures()); } catch (e) {}
-    try { def(adapter, 'limits', buildLimits()); } catch (e) {}
-    try {
-      if (!__ihuiSeen('__ihuiGpuAdapterDecorated').has(adapter)) {
-        __ihuiSeen('__ihuiGpuAdapterDecorated').add(adapter);
-        const origDevice = adapter.requestDevice;
-        if (typeof origDevice === 'function') {
-          const wrappedDevice = function () {
-            let pending;
-            try { pending = origDevice.apply(this, arguments); } catch (e) { return Promise.reject(e); }
-            return Promise.resolve(pending).then(decorateDevice);
-          };
-          def(adapter, 'requestDevice', wrappedDevice);
-        }
-      }
-    } catch (e) {}
-    return adapter;
-  };
-  const makeFakeDevice = function () {
-    const noop = function () {};
-    return {
-      features: buildFeatures(),
-      limits: buildLimits(),
-      lost: new Promise(function () {}),
-      queue: {
-        submit: noop,
-        onSubmittedWorkDone: function () { return Promise.resolve(); },
-        writeBuffer: noop,
-        writeTexture: noop,
-        copyExternalImageToTexture: noop
-      },
-      destroy: noop,
-      addEventListener: noop,
-      removeEventListener: noop,
-      createShaderModule: function () { return { getCompilationInfo: function () { return Promise.resolve({ messages: [] }); } }; },
-      createBuffer: function () { return { destroy: noop, mapAsync: function () { return Promise.resolve(); }, getMappedRange: function () { return new ArrayBuffer(8); }, unmap: noop }; },
-      createTexture: function () { return { createView: function () { return {}; }, destroy: noop }; },
-      createSampler: function () { return {}; },
-      createBindGroupLayout: function () { return {}; },
-      createBindGroup: function () { return {}; },
-      createPipelineLayout: function () { return {}; },
-      createComputePipeline: function () { return { getBindGroupLayout: function () { return {}; } }; },
-      createComputePipelineAsync: function () { return Promise.resolve({ getBindGroupLayout: function () { return {}; } }); },
-      createRenderPipeline: function () { return { getBindGroupLayout: function () { return {}; } }; },
-      createRenderPipelineAsync: function () { return Promise.resolve({ getBindGroupLayout: function () { return {}; } }); },
-      createCommandEncoder: function () {
-        const pass = { setPipeline: noop, setBindGroup: noop, dispatchWorkgroups: noop, draw: noop, end: noop };
-        return { beginComputePass: function () { return pass; }, beginRenderPass: function () { return pass; }, finish: function () { return {}; } };
-      },
-      createQuerySet: function () { return {}; }
-    };
-  };
-  const makeFakeAdapter = function () {
-    const adapter = P ? Object.create(P) : {};
-    const info = buildInfo(null);
-    def(adapter, 'info', info);
-    def(adapter, 'features', buildFeatures());
-    def(adapter, 'limits', buildLimits());
-    def(adapter, 'isFallbackAdapter', false);
-    def(adapter, 'isCompatibilityMode', false);
-    def(adapter, 'requestDevice', function () { return Promise.resolve(makeFakeDevice()); });
-    def(adapter, 'requestAdapterInfo', function () { return Promise.resolve(info); });
-    return adapter;
-  };
-  const makeFakeGpu = function () {
-    const gpu = G.GPU && GPU.prototype ? Object.create(GPU.prototype) : {};
-    def(gpu, 'requestAdapter', function () { return Promise.resolve(makeFakeAdapter()); });
-    def(gpu, 'getPreferredCanvasFormat', function () { return 'bgra8unorm'; });
-    def(gpu, 'wgslLanguageFeatures', new Set(['readonly_and_readwrite_storage_textures']));
-    return gpu;
-  };
-  if (!G.GPU) {
-    const GPUStub = function GPU() {};
-    GPUStub.prototype.requestAdapter = __ihuiMarkNative(function () { return Promise.resolve(makeFakeAdapter()); }, 'requestAdapter');
-    GPUStub.prototype.getPreferredCanvasFormat = __ihuiMarkNative(function () { return 'bgra8unorm'; }, 'getPreferredCanvasFormat');
-    try { Object.defineProperty(G, 'GPU', { value: GPUStub, writable: true, configurable: true }); } catch (e) {}
-  }
-  const GP = G.GPU && GPU.prototype;
-  if (GP) {
-    try {
-      const desc = Object.getOwnPropertyDescriptor(P || {}, 'info');
-      const origGet = desc && desc.get;
-      if (P && desc && desc.configurable !== false) {
-        Object.defineProperty(P, 'info', {
-          configurable: true,
-          enumerable: desc.enumerable,
-          get: function () {
-            let base = null;
-            try { base = origGet ? origGet.call(this) : null; } catch (e) {}
-            return buildInfo(base);
-          },
-        });
-      }
-      const wrapAdapterGetter = function (key, build) {
-        if (!P) return;
-        try {
-          const d = Object.getOwnPropertyDescriptor(P, key);
-          if (d && d.configurable === false) return;
-          Object.defineProperty(P, key, {
-            configurable: true,
-            enumerable: d ? d.enumerable : true,
-            get: function () { return build(); },
-          });
-        } catch (e) {}
-      };
-      wrapAdapterGetter('features', buildFeatures);
-      wrapAdapterGetter('limits', buildLimits);
-      const DP = G.GPUDevice && GPUDevice.prototype;
-      if (DP) {
-        ['features', 'limits'].forEach(function (key) {
-          try {
-            const d = Object.getOwnPropertyDescriptor(DP, key);
-            if (d && d.configurable === false) return;
-            const build = key === 'features' ? buildFeatures : buildLimits;
-            Object.defineProperty(DP, key, {
-              configurable: true,
-              enumerable: d ? d.enumerable : true,
-              get: function () { return build(); },
-            });
-          } catch (e) {}
-        });
-      }
-      if (P && typeof P.requestAdapterInfo === 'function') {
-        P.requestAdapterInfo = function () {
-          const self = this;
-          return Promise.resolve().then(function () { return self.info; });
-        };
-      }
-      if (typeof GP.requestAdapter === 'function') {
-        const origReq = GP.requestAdapter;
-        GP.requestAdapter = function () {
-          const self = this;
-          let pending;
-          try { pending = origReq.apply(self, arguments); } catch (e) { return Promise.resolve(decorateAdapter(null)); }
-          return Promise.resolve(pending).then(function (adapter) {
-            return decorateAdapter(adapter);
-          }, function () {
-            return decorateAdapter(null);
-          });
-        };
-      }
-    } catch (e) {}
-  }
-  try {
-    let nativeGpu = null;
-    try { nativeGpu = NAV.gpu; } catch (e) {}
-    if (!nativeGpu) {
-      Object.defineProperty(NAVPROTO, 'gpu', { get: function () { return makeFakeGpu(); }, configurable: true });
-      try { Object.defineProperty(NAV, 'gpu', { get: function () { return makeFakeGpu(); }, configurable: true }); } catch (e) {}
-    }
-  } catch (e) {}
-
-})(__TARGET_GLOBAL__, __TARGET_NAV__, __TARGET_NAV_PROTO__, __PRESET__, __DISABLED__);"#;
-
-fn webgpu_profile_preset(profile: &str) -> (&'static str, &'static str, &'static str, &'static str) {
-    match profile {
-        "nvidia-rtx3060" => ("nvidia", "ampere", "0x2504", "NVIDIA GeForce RTX 3060"),
-        "amd-rx6700xt" => ("amd", "rdna-2", "0x73df", "AMD Radeon RX 6700 XT"),
-        "intel-iris-xe" => ("intel", "gen-12lp", "0x9a49", "Intel(R) Iris(R) Xe Graphics"),
-        _ => ("apple", "metal-3", "", "Apple M2"),
-    }
-}
-
 fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     let vendor = spec
         .webgl_vendor
@@ -2176,15 +1111,6 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     let canvas_noise = spec.canvas_noise == Some(true);
     let text_metrics_noise = spec.text_metrics_noise == Some(true);
     let audio_noise = spec.audio_noise == Some(true);
-    let audio_sample_rate = spec.audio_sample_rate.filter(|v| matches!(*v, 44100 | 48000));
-    let media_codec_profile = spec
-        .media_codec_profile
-        .as_deref()
-        .map(str::trim)
-        .filter(|v| matches!(*v, "standard" | "extended" | "minimal"));
-    let storage_quota_mb = spec
-        .storage_quota_mb
-        .filter(|v| matches!(*v, 512 | 1024 | 2048 | 4096 | 8192));
     let webgl_noise = spec.webgl_noise == Some(true);
     let client_rects_noise = spec.client_rects_noise == Some(true);
     let platform = spec
@@ -2199,11 +1125,6 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         .is_some_and(|s| !s.is_empty());
     let locale = spec
         .locale
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty());
-    let timezone = spec
-        .timezone
         .as_deref()
         .map(str::trim)
         .filter(|s| !s.is_empty());
@@ -2272,51 +1193,6 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         .as_deref()
         .map(str::trim)
         .filter(|v| matches!(*v, "us" | "uk" | "de" | "fr"));
-    let color_scheme = spec
-        .color_scheme
-        .as_deref()
-        .map(str::trim)
-        .filter(|v| matches!(*v, "light" | "dark"));
-    let reduced_motion = spec
-        .reduced_motion
-        .as_deref()
-        .map(str::trim)
-        .filter(|v| matches!(*v, "reduce" | "no-preference"));
-    let contrast = spec
-        .contrast
-        .as_deref()
-        .map(str::trim)
-        .filter(|v| matches!(*v, "more" | "less" | "no-preference"));
-    let reduced_transparency = spec
-        .reduced_transparency
-        .as_deref()
-        .map(str::trim)
-        .filter(|v| matches!(*v, "reduce" | "no-preference"));
-    let forced_colors = spec
-        .forced_colors
-        .as_deref()
-        .map(str::trim)
-        .filter(|v| matches!(*v, "active" | "none"));
-    let inverted_colors = spec
-        .inverted_colors
-        .as_deref()
-        .map(str::trim)
-        .filter(|v| matches!(*v, "inverted" | "none"));
-    let color_gamut = spec
-        .color_gamut
-        .as_deref()
-        .map(str::trim)
-        .filter(|v| matches!(*v, "srgb" | "p3" | "rec2020"));
-    let dynamic_range = spec
-        .dynamic_range
-        .as_deref()
-        .map(str::trim)
-        .filter(|v| matches!(*v, "standard" | "high"));
-    let prefers_reduced_data = spec
-        .prefers_reduced_data
-        .as_deref()
-        .map(str::trim)
-        .filter(|v| matches!(*v, "reduce" | "no-preference"));
     let notification_permission = spec
         .notification_permission
         .as_deref()
@@ -2345,9 +1221,6 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         && !canvas_noise
         && !text_metrics_noise
         && !audio_noise
-        && audio_sample_rate.is_none()
-        && media_codec_profile.is_none()
-        && storage_quota_mb.is_none()
         && !webgl_noise
         && !client_rects_noise
         && !has_system_fp
@@ -2366,69 +1239,40 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         && speech_voices.is_none()
         && webgpu_profile.is_none()
         && keyboard_layout.is_none()
-        && color_scheme.is_none()
-        && reduced_motion.is_none()
-        && contrast.is_none()
-        && reduced_transparency.is_none()
-        && forced_colors.is_none()
-        && inverted_colors.is_none()
-        && color_gamut.is_none()
-        && dynamic_range.is_none()
-        && prefers_reduced_data.is_none()
         && notification_permission.is_none()
         && camera_permission.is_none()
         && microphone_permission.is_none()
         && clipboard_permission.is_none()
         && locale.is_none()
-        && timezone.is_none()
     {
         return None;
     }
     let seed = container_fingerprint_seed(&spec.id);
     let mut js = String::from("(() => {\n");
-    js.push_str(NATIVE_MASK_SETUP_JS);
-    js.push_str("const __ihuiGuard = Object.create(null);\nconst __ihuiSeen = function (key) { let s = __ihuiGuard['s:' + key]; if (!s) s = __ihuiGuard['s:' + key] = new WeakSet(); return s; };\n");
-    js.push_str("\ntry {\n");
-    js.push_str(AUTOMATION_SHIM_JS);
-    js.push_str(CHROME_OBJECT_SHIM_JS);
     if let Some(locale) = locale {
         let normalized = locale.replace('_', "-");
         let langs = locale_language_list(&normalized);
         let locale_json = serde_json::to_string(&normalized).unwrap_or_else(|_| "\"\"".to_string());
         let langs_json = serde_json::to_string(&langs).unwrap_or_else(|_| "[]".to_string());
         let lang_js = r#"(function () {
-  if (__ihuiGuard['__ihuiLanguagePatched']) return;
-  __ihuiGuard['__ihuiLanguagePatched'] = true;
+  if (window.__ihuiLanguagePatched) return;
+  try { Object.defineProperty(window, '__ihuiLanguagePatched', { value: true, configurable: true }); } catch (e) {}
   const LANG = __LOCALE__;
   const LANGS = Object.freeze(__LANGS__);
-  const defNav = function (key, value) {
-    const getter = function () { return value; };
-    let onProto = false;
-    try { Object.defineProperty(Navigator.prototype, key, { get: getter, configurable: true }); onProto = true; } catch (e) {}
-    let mismatch = false;
-    try { mismatch = navigator[key] !== value; } catch (e) { mismatch = true; }
-    if (!onProto || mismatch) { try { Object.defineProperty(navigator, key, { get: getter, configurable: true }); } catch (e) {} }
+  const def = function (obj, key, value) {
+    try { Object.defineProperty(obj, key, { get: function () { return value; }, configurable: true }); } catch (e) {}
   };
   try {
-    defNav('language', LANG);
-    defNav('languages', LANGS);
+    def(Navigator.prototype, 'language', LANG);
+    def(Navigator.prototype, 'languages', LANGS);
+    def(navigator, 'language', LANG);
+    def(navigator, 'languages', LANGS);
   } catch (e) {}
 })();
 "#
         .replace("__LOCALE__", &locale_json)
         .replace("__LANGS__", &langs_json);
         js.push_str(&lang_js);
-        js.push_str(&locale_patch_script("window", &normalized));
-    }
-    if let Some(tz) = timezone {
-        let tz_json = serde_json::to_string(tz).unwrap_or_else(|_| "\"UTC\"".to_string());
-        let locale_json = serde_json::to_string(&locale).unwrap_or_else(|_| "null".to_string());
-        js.push_str(
-            &TIMEZONE_PATCH_JS
-                .replace("__TZ_GLOBAL__", "window")
-                .replace("__TZ__", &tz_json)
-                .replace("__TZ_LOCALE__", &locale_json),
-        );
     }
     if let Some(cores) = spec.cpu_cores {
         js.push_str(&format!(
@@ -2439,22 +1283,6 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         js.push_str(&format!(
             "try {{ Object.defineProperty(Navigator.prototype, 'deviceMemory', {{ get: () => {memory}, configurable: true }}); }} catch (e) {{ try {{ Object.defineProperty(navigator, 'deviceMemory', {{ get: () => {memory}, configurable: true }}); }} catch (e2) {{}} }}\n"
         ));
-        let used_heap: u64 = 9_437_184 + u64::from(memory) * 1_048_576;
-        let total_heap: u64 = used_heap + 6_815_744;
-        let heap_limit: u64 = u64::from(memory.min(8)) * 536_870_912;
-        let heap_js = r#"(function () {
-  if (__ihuiGuard['__ihuiMemoryInfoPatched']) return;
-  __ihuiGuard['__ihuiMemoryInfoPatched'] = true;
-  const INFO = Object.freeze({ jsHeapSizeLimit: __LIMIT__, totalJSHeapSize: __TOTAL__, usedJSHeapSize: __USED__ });
-  const getInfo = function () { return INFO; };
-  try { Object.defineProperty(performance, 'memory', { configurable: true, enumerable: true, get: getInfo }); } catch (e) {}
-  try { if (window.Performance && Performance.prototype) Object.defineProperty(Performance.prototype, 'memory', { configurable: true, enumerable: true, get: getInfo }); } catch (e) {}
-})();
-"#
-            .replace("__LIMIT__", &heap_limit.to_string())
-            .replace("__TOTAL__", &total_heap.to_string())
-            .replace("__USED__", &used_heap.to_string());
-        js.push_str(&heap_js);
     }
     if vendor.is_some() || renderer.is_some() {
         let vendor_json =
@@ -2474,75 +1302,15 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     }
     return { size: 16384, viewport: 32767, tex: 16, vtex: 16, ctex: 32, attrib: 16, vu: 4095, fu: 1024, vary: 30, samples: 8, point: 1024, aniso: 16 };
   })();
-  const ALLOWED_EXT = [
-    'ANGLE_instanced_arrays', 'EXT_blend_minmax', 'EXT_clip_control', 'EXT_color_buffer_float',
-    'EXT_color_buffer_half_float', 'EXT_conservative_depth', 'EXT_depth_clamp', 'EXT_disjoint_timer_query',
-    'EXT_disjoint_timer_query_webgl2', 'EXT_float_blend', 'EXT_frag_depth', 'EXT_polygon_offset_clamp',
-    'EXT_render_snorm', 'EXT_sRGB', 'EXT_shader_texture_lod', 'EXT_texture_compression_bptc',
-    'EXT_texture_compression_rgtc', 'EXT_texture_filter_anisotropic', 'EXT_texture_mirror_clamp_to_edge',
-    'EXT_texture_norm16', 'KHR_parallel_shader_compile', 'OES_draw_buffers_indexed', 'OES_element_index_uint',
-    'OES_fbo_render_mipmap', 'OES_sample_variables', 'OES_standard_derivatives', 'OES_texture_float',
-    'OES_texture_float_linear', 'OES_texture_half_float', 'OES_texture_half_float_linear',
-    'OES_vertex_array_object', 'WEBGL_blend_func_extended', 'WEBGL_clip_cull_distance',
-    'WEBGL_color_buffer_float', 'WEBGL_compressed_texture_astc', 'WEBGL_compressed_texture_etc',
-    'WEBGL_compressed_texture_etc1', 'WEBGL_compressed_texture_s3tc', 'WEBGL_compressed_texture_s3tc_srgb',
-    'WEBGL_debug_renderer_info', 'WEBGL_depth_texture', 'WEBGL_draw_buffers', 'WEBGL_lose_context',
-    'WEBGL_multi_draw', 'WEBGL_polygon_mode', 'WEBGL_provoking_vertex', 'WEBGL_stencil_texturing',
-  ];
-  const ALLOWED_SET = {};
-  for (let i = 0; i < ALLOWED_EXT.length; i++) ALLOWED_SET[ALLOWED_EXT[i]] = true;
-  const PRECISION = {
-    0x8DF2: [127, 127, 23],
-    0x8DF1: [15, 15, 10],
-    0x8DF0: [15, 15, 10],
-    0x8DF5: [31, 31, 0],
-    0x8DF4: [15, 15, 0],
-    0x8DF3: [15, 15, 0],
-  };
-  const pickPrecision = function (shaderType, precisionType) {
-    if (shaderType !== 0x8B31 && shaderType !== 0x8B30) return null;
-    const p = PRECISION[precisionType];
-    if (!p) return null;
-    return { rangeMin: p[0], rangeMax: p[1], precision: p[2] };
-  };
-  const patchApi = function (proto) {
-    if (!proto || __ihuiSeen('__ihuiApiPatched').has(proto)) return;
-    try {
-      __ihuiSeen('__ihuiApiPatched').add(proto);
-      if (proto.getSupportedExtensions) {
-        const origList = proto.getSupportedExtensions;
-        proto.getSupportedExtensions = __ihuiMarkNative(function () {
-          const list = origList.call(this);
-          if (!Array.isArray(list)) return list;
-          return list.filter(function (name) { return !!ALLOWED_SET[name]; });
-        }, 'getSupportedExtensions');
-      }
-      if (proto.getExtension) {
-        const origGet = proto.getExtension;
-        proto.getExtension = __ihuiMarkNative(function (name) {
-          if (typeof name === 'string' && !ALLOWED_SET[name]) return null;
-          return origGet.call(this, name);
-        }, 'getExtension');
-      }
-      if (proto.getShaderPrecisionFormat) {
-        const origPrec = proto.getShaderPrecisionFormat;
-        proto.getShaderPrecisionFormat = __ihuiMarkNative(function (shaderType, precisionType) {
-          const hit = pickPrecision(shaderType, precisionType);
-          if (hit) return hit;
-          return origPrec.call(this, shaderType, precisionType);
-        }, 'getShaderPrecisionFormat');
-      }
-    } catch (e) {}
-  };
   const isGL2 = function (ctx) {
     return typeof window.WebGL2RenderingContext === 'function' && ctx instanceof window.WebGL2RenderingContext;
   };
   const patch = function (proto) {
-    if (!proto || !proto.getParameter || __ihuiSeen('__ihuiFpPatched').has(proto)) return;
+    if (!proto || !proto.getParameter || proto.__ihuiFpPatched) return;
     try {
-      __ihuiSeen('__ihuiFpPatched').add(proto);
+      Object.defineProperty(proto, '__ihuiFpPatched', { value: true, configurable: true });
       const orig = proto.getParameter;
-      proto.getParameter = __ihuiMarkNative(function (param) {
+      proto.getParameter = function (param) {
         if (VENDOR !== null && (param === 0x9245 || param === 0x1F00)) return VENDOR;
         if (RENDERER !== null && (param === 0x9246 || param === 0x1F01)) return RENDERER;
         if (RENDERER !== null) {
@@ -2567,53 +1335,19 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
           }
         }
         return orig.call(this, param);
-      }, 'getParameter');
-      if (proto.getContextAttributes) {
-        const origAttrs = proto.getContextAttributes;
-        proto.getContextAttributes = __ihuiMarkNative(function () {
-          const attrs = origAttrs.call(this);
-          if (!attrs) return attrs;
-          const out = Object.assign({}, attrs);
-          out.alpha = true;
-          out.antialias = true;
-          out.depth = true;
-          out.desynchronized = false;
-          out.failIfMajorPerformanceCaveat = false;
-          out.powerPreference = 'default';
-          out.premultipliedAlpha = true;
-          out.preserveDrawingBuffer = false;
-          out.stencil = false;
-          return out;
-        }, 'getContextAttributes');
-        try { proto.getContextAttributes.toString = Function.prototype.toString.bind(origAttrs); } catch (e) {}
-      }
+      };
     } catch (e) {}
   };
   try { patch(window.WebGLRenderingContext && window.WebGLRenderingContext.prototype); } catch (e) {}
   try { patch(window.WebGL2RenderingContext && window.WebGL2RenderingContext.prototype); } catch (e) {}
-  try { patchApi(window.WebGLRenderingContext && window.WebGLRenderingContext.prototype); } catch (e) {}
-  try { patchApi(window.WebGL2RenderingContext && window.WebGL2RenderingContext.prototype); } catch (e) {}
-  __ihuiGuard['__ihuiWebglApiPatched'] = true;
-  __ihuiGuard['__ihuiWebglCapsPatched'] = true;
-  __ihuiGuard['__ihuiWebglAttrsPatched'] = true;
+  try { Object.defineProperty(window, '__ihuiWebglCapsPatched', { value: true, configurable: true }); } catch (e) {}
 })();
 "#
         .replace("__VENDOR__", &vendor_json)
         .replace("__RENDERER__", &renderer_json);
         js.push_str(&webgl);
     }
-    if has_screen
-        || max_touch_points.is_some()
-        || color_scheme.is_some()
-        || reduced_motion.is_some()
-        || contrast.is_some()
-        || reduced_transparency.is_some()
-        || forced_colors.is_some()
-        || inverted_colors.is_some()
-        || color_gamut.is_some()
-        || dynamic_range.is_some()
-        || prefers_reduced_data.is_some()
-    {
+    if has_screen || max_touch_points.is_some() {
         let sw = spec
             .screen_width
             .map(|v| v.to_string())
@@ -2632,24 +1366,6 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         let touch_json = max_touch_points
             .map(|v| v.to_string())
             .unwrap_or_else(|| "null".to_string());
-        let color_scheme_json =
-            serde_json::to_string(&color_scheme).unwrap_or_else(|_| "null".to_string());
-        let reduced_motion_json =
-            serde_json::to_string(&reduced_motion).unwrap_or_else(|_| "null".to_string());
-        let contrast_json =
-            serde_json::to_string(&contrast).unwrap_or_else(|_| "null".to_string());
-        let reduced_transparency_json =
-            serde_json::to_string(&reduced_transparency).unwrap_or_else(|_| "null".to_string());
-        let forced_colors_json =
-            serde_json::to_string(&forced_colors).unwrap_or_else(|_| "null".to_string());
-        let inverted_colors_json =
-            serde_json::to_string(&inverted_colors).unwrap_or_else(|_| "null".to_string());
-        let color_gamut_json =
-            serde_json::to_string(&color_gamut).unwrap_or_else(|_| "null".to_string());
-        let dynamic_range_json =
-            serde_json::to_string(&dynamic_range).unwrap_or_else(|_| "null".to_string());
-        let prefers_reduced_data_json = serde_json::to_string(&prefers_reduced_data)
-            .unwrap_or_else(|_| "null".to_string());
         let mobile_json = {
             let ua = spec.user_agent.as_deref().unwrap_or("").to_ascii_lowercase();
             let plat = spec.platform.as_deref().unwrap_or("").to_ascii_lowercase();
@@ -2663,14 +1379,10 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             if mobile { "true" } else { "false" }
         };
         let screen = r#"(function () {
-  if (__ihuiGuard['__ihuiScreenPatched']) return;
-  __ihuiGuard['__ihuiScreenPatched'] = true;
+  if (window.__ihuiScreenPatched) return;
+  try { Object.defineProperty(window, '__ihuiScreenPatched', { value: true, configurable: true }); } catch (e) {}
   const SW = __SW__, SH = __SH__, DPR = __DPR__, CDEPTH = __CDEPTH__;
-  const HAS_SCREEN = __HAS_SCREEN__;
   const TOUCH = __TOUCH__, MOBILE = __MOBILE__;
-  const COLOR_SCHEME = __COLOR_SCHEME__, REDUCED_MOTION = __REDUCED_MOTION__, CONTRAST = __CONTRAST__;
-  const REDUCED_TRANSPARENCY = __REDUCED_TRANSPARENCY__, FORCED_COLORS = __FORCED_COLORS__, INVERTED_COLORS = __INVERTED_COLORS__;
-  const COLOR_GAMUT = __COLOR_GAMUT__, DYNAMIC_RANGE = __DYNAMIC_RANGE__, PREFERS_REDUCED_DATA = __PREFERS_REDUCED_DATA__;
   const def = function (obj, key, val) {
     if (!obj || val === null) return;
     try { Object.defineProperty(obj, key, { get: function () { return val; }, configurable: true }); } catch (e) {}
@@ -2703,76 +1415,6 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       def(screen, 'pixelDepth', CDEPTH);
     }
   } catch (e) {}
-  // Window Management API 的 getScreenDetails 会返回多屏拓扑与每屏尺寸/缩放/色深；
-  // 只改 screen.* 会被它拆穿，因此配置任一屏幕字段时统一接管为与 screen 一致的单屏详情。
-  if (HAS_SCREEN) {
-    try {
-      if (window.Screen && Screen.prototype) def(Screen.prototype, 'isExtended', false);
-      if (window.screen) def(screen, 'isExtended', false);
-    } catch (e) {}
-    try {
-      const sdW = SW !== null ? SW : (Number(window.screen && screen.width) || 0);
-      const sdH = SH !== null ? SH : (Number(window.screen && screen.height) || 0);
-      const sdDpr = DPR !== null ? DPR : (Number(window.devicePixelRatio) || 1);
-      const sdDepth = CDEPTH !== null ? CDEPTH : (Number(window.screen && (screen.colorDepth || screen.pixelDepth)) || 24);
-      const sdOrient = sdH > sdW ? 'portrait-primary' : 'landscape-primary';
-      const sdProto = (window.ScreenDetailed && ScreenDetailed.prototype) || (window.Screen && Screen.prototype) || Object.prototype;
-      const detailed = Object.create(sdProto);
-      const orientation = {
-        type: sdOrient,
-        angle: 0,
-        onchange: null,
-        addEventListener: function () {},
-        removeEventListener: function () {},
-        dispatchEvent: function () { return true; },
-      };
-      const detailProps = {
-        width: sdW,
-        height: sdH,
-        availWidth: sdW,
-        availHeight: sdH,
-        availLeft: 0,
-        availTop: 0,
-        left: 0,
-        top: 0,
-        colorDepth: sdDepth,
-        pixelDepth: sdDepth,
-        devicePixelRatio: sdDpr,
-        isExtended: false,
-        isInternal: true,
-        label: '',
-      };
-      Object.keys(detailProps).forEach(function (k) {
-        try { Object.defineProperty(detailed, k, { get: function () { return detailProps[k]; }, enumerable: true, configurable: true }); } catch (e) {}
-      });
-      try { Object.defineProperty(detailed, 'orientation', { get: function () { return orientation; }, enumerable: true, configurable: true }); } catch (e) {}
-      try { Object.defineProperty(detailed, Symbol.toStringTag, { value: 'ScreenDetailed', configurable: true }); } catch (e) {}
-      const screens = Object.freeze([detailed]);
-      const makeDetails = function () {
-        const d = typeof EventTarget === 'function' ? new EventTarget() : {};
-        if (typeof EventTarget !== 'function') {
-          d.addEventListener = function () {};
-          d.removeEventListener = function () {};
-          d.dispatchEvent = function () { return true; };
-        }
-        try {
-          Object.defineProperties(d, {
-            currentScreen: { get: function () { return detailed; }, enumerable: true, configurable: true },
-            screens: { get: function () { return screens; }, enumerable: true, configurable: true },
-            oncurrentscreenchange: { value: null, writable: true, enumerable: true, configurable: true },
-            onscreenschange: { value: null, writable: true, enumerable: true, configurable: true },
-          });
-        } catch (e) {}
-        try { Object.defineProperty(d, Symbol.toStringTag, { value: 'ScreenDetails', configurable: true }); } catch (e) {}
-        return d;
-      };
-      const fakeGetScreenDetails = function getScreenDetails() {
-        try { return Promise.resolve(makeDetails()); } catch (e) { return Promise.reject(e); }
-      };
-      try { Object.defineProperty(window, 'getScreenDetails', { value: fakeGetScreenDetails, writable: true, configurable: true }); } catch (e) {}
-      try { if (window.Window && Window.prototype) Object.defineProperty(Window.prototype, 'getScreenDetails', { value: fakeGetScreenDetails, writable: true, configurable: true }); } catch (e) {}
-    } catch (e) {}
-  }
   try {
     if (SW !== null && SH !== null) {
       const OTYPE = SH > SW ? 'portrait-primary' : 'landscape-primary';
@@ -2901,68 +1543,6 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
           if (MOBILE) return v === 'none';
           return v === 'hover';
         }
-        if (f === 'prefers-color-scheme') {
-          if (COLOR_SCHEME === null) return null;
-          if (v !== 'light' && v !== 'dark') return null;
-          return v === COLOR_SCHEME;
-        }
-        if (f === 'prefers-reduced-motion') {
-          if (REDUCED_MOTION === null) return null;
-          if (v !== 'reduce' && v !== 'no-preference') return null;
-          return v === REDUCED_MOTION;
-        }
-        if (f === 'prefers-contrast') {
-          if (CONTRAST === null) return null;
-          if (v !== 'more' && v !== 'less' && v !== 'no-preference') return null;
-          return v === CONTRAST;
-        }
-        if (f === 'prefers-reduced-transparency') {
-          if (REDUCED_TRANSPARENCY === null) return null;
-          if (v !== 'reduce' && v !== 'no-preference') return null;
-          return v === REDUCED_TRANSPARENCY;
-        }
-        if (f === 'forced-colors') {
-          if (FORCED_COLORS === null) return null;
-          if (v !== 'active' && v !== 'none') return null;
-          return v === FORCED_COLORS;
-        }
-        if (f === 'inverted-colors') {
-          if (INVERTED_COLORS === null) return null;
-          if (v !== 'inverted' && v !== 'none') return null;
-          return v === INVERTED_COLORS;
-        }
-        if (f === 'color-gamut') {
-          if (COLOR_GAMUT === null) return null;
-          if (v !== 'srgb' && v !== 'p3' && v !== 'rec2020') return null;
-          if (COLOR_GAMUT === 'rec2020') return true;
-          if (COLOR_GAMUT === 'p3') return v === 'srgb' || v === 'p3';
-          return v === 'srgb';
-        }
-        if (f === 'dynamic-range') {
-          if (DYNAMIC_RANGE === null) return null;
-          if (v !== 'standard' && v !== 'high') return null;
-          return v === DYNAMIC_RANGE;
-        }
-        if (f === 'prefers-reduced-data') {
-          if (PREFERS_REDUCED_DATA === null) return null;
-          if (v !== 'reduce' && v !== 'no-preference') return null;
-          return v === PREFERS_REDUCED_DATA;
-        }
-        if (f === 'display-mode') {
-          if (v === 'browser') return true;
-          if (v === 'standalone' || v === 'minimal-ui' || v === 'fullscreen' || v === 'window-controls-overlay') return false;
-          return null;
-        }
-        if (f === 'update') {
-          if (v === 'fast') return true;
-          if (v === 'slow') return false;
-          return null;
-        }
-        if (f === 'scripting') {
-          if (v === 'enabled') return true;
-          if (v === 'none' || v === 'initial-only') return false;
-          return null;
-        }
         return null;
       };
       const evalQuery = function (q) {
@@ -3027,7 +1607,6 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
           return list;
         } catch (e) { return nativeMM(q); }
       };
-      __ihuiMarkNative(patchedMM, 'matchMedia');
       try { window.matchMedia = patchedMM; } catch (e) {}
       try { if (window.Window && Window.prototype) Object.defineProperty(Window.prototype, 'matchMedia', { value: patchedMM, writable: true, configurable: true }); } catch (e) {}
     }
@@ -3038,24 +1617,14 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         .replace("__SH__", &sh)
         .replace("__DPR__", &dpr)
         .replace("__CDEPTH__", &color_depth)
-        .replace("__HAS_SCREEN__", if has_screen { "true" } else { "false" })
         .replace("__TOUCH__", &touch_json)
-        .replace("__MOBILE__", &mobile_json)
-        .replace("__COLOR_SCHEME__", &color_scheme_json)
-        .replace("__REDUCED_MOTION__", &reduced_motion_json)
-        .replace("__CONTRAST__", &contrast_json)
-        .replace("__REDUCED_TRANSPARENCY__", &reduced_transparency_json)
-        .replace("__FORCED_COLORS__", &forced_colors_json)
-        .replace("__INVERTED_COLORS__", &inverted_colors_json)
-        .replace("__COLOR_GAMUT__", &color_gamut_json)
-        .replace("__DYNAMIC_RANGE__", &dynamic_range_json)
-        .replace("__PREFERS_REDUCED_DATA__", &prefers_reduced_data_json);
+        .replace("__MOBILE__", &mobile_json);
         js.push_str(&screen);
     }
     if canvas_noise {
         let canvas = r#"(function () {
-  if (__ihuiGuard['__ihuiCanvasNoisePatched']) return;
-  __ihuiGuard['__ihuiCanvasNoisePatched'] = true;
+  if (window.__ihuiCanvasNoisePatched) return;
+  try { Object.defineProperty(window, '__ihuiCanvasNoisePatched', { value: true, configurable: true }); } catch (e) {}
   const SEED = __SEED__;
   const proto = window.HTMLCanvasElement && HTMLCanvasElement.prototype;
   const nativeGet = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype.getImageData;
@@ -3113,43 +1682,21 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   };
   const nativeToDataURL = proto.toDataURL;
   try {
-    proto.toDataURL = __ihuiMarkNative(function () {
+    proto.toDataURL = function () {
       const clone = clonePerturbed(this);
       if (!clone) return nativeToDataURL.apply(this, arguments);
       return nativeToDataURL.apply(clone, arguments);
-    }, 'toDataURL');
+    };
   } catch (e) {}
   const nativeToBlob = proto.toBlob;
   try {
-    proto.toBlob = __ihuiMarkNative(function () {
+    proto.toBlob = function () {
       const args = Array.prototype.slice.call(arguments);
       const clone = clonePerturbed(this);
       if (!clone) return nativeToBlob.apply(this, args);
       return nativeToBlob.apply(clone, args);
-    }, 'toBlob');
+    };
   } catch (e) {}
-  const offCanvasProto = window.OffscreenCanvas && OffscreenCanvas.prototype;
-  const nativeConvertToBlob = offCanvasProto && offCanvasProto.convertToBlob;
-  if (offCanvasProto && typeof nativeConvertToBlob === 'function') {
-    try {
-      offCanvasProto.convertToBlob = __ihuiMarkNative(function () {
-        try {
-          const w = this.width, h = this.height;
-          if (w && h) {
-            const tmp = new OffscreenCanvas(w, h);
-            const ctx = tmp.getContext('2d');
-            if (ctx) {
-              ctx.drawImage(this, 0, 0);
-              const img = ctx.getImageData(0, 0, w, h);
-              ctx.putImageData(img, 0, 0);
-              return nativeConvertToBlob.apply(tmp, arguments);
-            }
-          }
-        } catch (e) {}
-        return nativeConvertToBlob.apply(this, arguments);
-      }, 'convertToBlob');
-    } catch (e) {}
-  }
 })();
 "#
         .replace("__SEED__", &seed.to_string());
@@ -3157,8 +1704,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     }
     if text_metrics_noise {
         let text_metrics = r#"(function () {
-  if (__ihuiGuard['__ihuiTextMetricsNoisePatched']) return;
-  __ihuiGuard['__ihuiTextMetricsNoisePatched'] = true;
+  if (window.__ihuiTextMetricsNoisePatched) return;
+  try { Object.defineProperty(window, '__ihuiTextMetricsNoisePatched', { value: true, configurable: true }); } catch (e) {}
   const SEED = __SEED__;
   const hashOf = function (font, text) {
     let h = SEED >>> 0;
@@ -3184,15 +1731,15 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     });
   };
   const patchProto = function (proto) {
-    if (!proto || typeof proto.measureText !== 'function' || __ihuiSeen('__ihuiMeasureTextPatched').has(proto)) return;
-    __ihuiSeen('__ihuiMeasureTextPatched').add(proto);
+    if (!proto || typeof proto.measureText !== 'function' || proto.__ihuiMeasureTextPatched) return;
+    try { Object.defineProperty(proto, '__ihuiMeasureTextPatched', { value: true, configurable: true }); } catch (e) {}
     const orig = proto.measureText;
-    proto.measureText = __ihuiMarkNative(function (text) {
+    proto.measureText = function (text) {
       const metrics = orig.apply(this, arguments);
       let font = '';
       try { font = this.font; } catch (e) {}
       return wrapMetrics(metrics, font, text);
-    }, 'measureText');
+    };
   };
   try { patchProto(window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype); } catch (e) {}
   try { patchProto(window.OffscreenCanvasRenderingContext2D && OffscreenCanvasRenderingContext2D.prototype); } catch (e) {}
@@ -3203,25 +1750,9 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     }
     if audio_noise {
         let audio = r#"(function () {
-  if (__ihuiGuard['__ihuiAudioNoisePatched']) return;
-  __ihuiGuard['__ihuiAudioNoisePatched'] = true;
+  if (window.__ihuiAudioNoisePatched) return;
+  try { Object.defineProperty(window, '__ihuiAudioNoisePatched', { value: true, configurable: true }); } catch (e) {}
   const SEED = __SEED__;
-  const perturbBuffer = function (buffer) {
-    try {
-      const getData = AudioBuffer.prototype.getChannelData;
-      const channels = buffer.numberOfChannels;
-      for (let c = 0; c < channels; c++) {
-        const data = getData.call(buffer, c);
-        if (!data || !data.length) continue;
-        const eps = ((SEED + c) & 1) ? 0.00000025 : -0.00000025;
-        const i = (SEED + c * 131) % data.length;
-        data[i] = data[i] + eps;
-        const j = (SEED * 17 + c * 977) % data.length;
-        data[j] = data[j] - eps;
-      }
-    } catch (e) {}
-    return buffer;
-  };
   const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   try {
     if (Offline && Offline.prototype && Offline.prototype.startRendering) {
@@ -3231,83 +1762,38 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         writable: true,
         value: function () {
           return origStart.apply(this, arguments).then(function (buffer) {
-            return perturbBuffer(buffer);
+            try {
+              const getData = AudioBuffer.prototype.getChannelData;
+              const channels = buffer.numberOfChannels;
+              for (let c = 0; c < channels; c++) {
+                const data = getData.call(buffer, c);
+                if (!data || !data.length) continue;
+                const eps = ((SEED + c) & 1) ? 0.00000025 : -0.00000025;
+                const i = (SEED + c * 131) % data.length;
+                data[i] = data[i] + eps;
+                const j = (SEED * 17 + c * 977) % data.length;
+                data[j] = data[j] - eps;
+              }
+            } catch (e) {}
+            return buffer;
           });
         },
       });
     }
   } catch (e) {}
   try {
-    const Base = window.BaseAudioContext && BaseAudioContext.prototype;
-    if (Base && typeof Base.decodeAudioData === 'function') {
-      const origDecode = Base.decodeAudioData;
-      Base.decodeAudioData = function () {
-        return origDecode.apply(this, arguments).then(function (buffer) {
-          return perturbBuffer(buffer);
-        });
-      };
-    }
-  } catch (e) {}
-  try {
     const analyser = window.AnalyserNode && AnalyserNode.prototype;
-    if (analyser) {
-      if (typeof analyser.getFloatFrequencyData === 'function') {
-        const orig = analyser.getFloatFrequencyData;
-        analyser.getFloatFrequencyData = function (arr) {
-          orig.apply(this, arguments);
-          try {
-            if (arr && arr.length) {
-              const i = SEED % arr.length;
-              if (isFinite(arr[i])) arr[i] = arr[i] + (((SEED & 1) ? 1 : -1) * 0.00001);
-            }
-          } catch (e) {}
-        };
-      }
-      if (typeof analyser.getByteFrequencyData === 'function') {
-        const orig = analyser.getByteFrequencyData;
-        analyser.getByteFrequencyData = function (arr) {
-          orig.apply(this, arguments);
-          try {
-            if (arr && arr.length) {
-              const i = SEED % arr.length;
-              let d = (SEED & 1) ? 1 : -1;
-              if (arr[i] <= 0 && d < 0) d = 1;
-              if (arr[i] >= 255 && d > 0) d = -1;
-              arr[i] = arr[i] + d;
-            }
-          } catch (e) {}
-        };
-      }
-      if (typeof analyser.getFloatTimeDomainData === 'function') {
-        const orig = analyser.getFloatTimeDomainData;
-        analyser.getFloatTimeDomainData = function (arr) {
-          orig.apply(this, arguments);
-          try {
-            if (arr && arr.length) {
-              const i = SEED % arr.length;
-              const d = ((SEED & 1) ? 1 : -1) * 0.00000025;
-              let v = arr[i] + d;
-              if (v > 1 || v < -1) v = arr[i] - d;
-              if (v >= -1 && v <= 1) arr[i] = v;
-            }
-          } catch (e) {}
-        };
-      }
-      if (typeof analyser.getByteTimeDomainData === 'function') {
-        const orig = analyser.getByteTimeDomainData;
-        analyser.getByteTimeDomainData = function (arr) {
-          orig.apply(this, arguments);
-          try {
-            if (arr && arr.length) {
-              const i = SEED % arr.length;
-              let d = (SEED & 1) ? 1 : -1;
-              if (arr[i] <= 0 && d < 0) d = 1;
-              if (arr[i] >= 255 && d > 0) d = -1;
-              arr[i] = arr[i] + d;
-            }
-          } catch (e) {}
-        };
-      }
+    if (analyser && analyser.getFloatFrequencyData) {
+      const origFloat = analyser.getFloatFrequencyData;
+      analyser.getFloatFrequencyData = function (arr) {
+        origFloat.apply(this, arguments);
+        try {
+          if (arr && arr.length) {
+            const i = SEED % arr.length;
+            arr[i] = arr[i] + (((SEED & 1) ? 1 : -1) * 0.00001);
+          }
+        } catch (e) {}
+      };
     }
   } catch (e) {}
 })();
@@ -3315,243 +1801,10 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         .replace("__SEED__", &seed.to_string());
         js.push_str(&audio);
     }
-    if let Some(rate) = audio_sample_rate {
-        let audio_hardware = r#"(function () {
-  if (__ihuiGuard['__ihuiAudioHardwarePatched']) return;
-  __ihuiGuard['__ihuiAudioHardwarePatched'] = true;
-  const RATE = __RATE__;
-  const Base = window.BaseAudioContext && window.BaseAudioContext.prototype;
-  try {
-    if (Base) {
-      Object.defineProperty(Base, 'sampleRate', {
-        configurable: true,
-        get: function () { return RATE; },
-      });
-      try {
-        Object.defineProperty(Base, 'baseLatency', {
-          configurable: true,
-          get: function () { return 512 / RATE; },
-        });
-      } catch (e) {}
-      try {
-        const AC = window.AudioContext && window.AudioContext.prototype;
-        if (AC) {
-          Object.defineProperty(AC, 'baseLatency', {
-            configurable: true,
-            get: function () { return 512 / RATE; },
-          });
-          Object.defineProperty(AC, 'outputLatency', {
-            configurable: true,
-            get: function () { return 1024 / RATE; },
-          });
-        }
-      } catch (e) {}
-    }
-  } catch (e) {}
-  try {
-    const AB = window.AudioBuffer && window.AudioBuffer.prototype;
-    if (AB) {
-      Object.defineProperty(AB, 'sampleRate', {
-        configurable: true,
-        get: function () { return RATE; },
-      });
-    }
-  } catch (e) {}
-  const patchCtor = function (name) {
-    try {
-      const Orig = window[name];
-      if (typeof Orig !== 'function') return;
-      const Wrapped = new Proxy(Orig, {
-        construct: function (target, args, newTarget) {
-          try {
-            if (name === 'AudioContext' || name === 'webkitAudioContext') {
-              const src = args[0] && typeof args[0] === 'object' ? args[0] : {};
-              const opts = Object.assign({}, src);
-              opts.sampleRate = RATE;
-              return Reflect.construct(target, [opts], newTarget);
-            }
-            if (name === 'OfflineAudioContext' || name === 'webkitOfflineAudioContext') {
-              if (args.length >= 3 && typeof args[0] !== 'object') {
-                return Reflect.construct(target, [args[0], args[1], RATE], newTarget);
-              }
-              const src = args[0] && typeof args[0] === 'object' ? args[0] : {};
-              const opts = Object.assign({}, src);
-              opts.sampleRate = RATE;
-              return Reflect.construct(target, [opts], newTarget);
-            }
-          } catch (e) {}
-          return Reflect.construct(target, args, newTarget);
-        },
-      });
-      Object.defineProperty(window, name, { configurable: true, writable: true, value: Wrapped });
-      try {
-        Object.defineProperty(Wrapped, 'toString', {
-          configurable: true,
-          value: Function.prototype.toString.bind(Orig),
-        });
-      } catch (e) {}
-      try {
-        Object.defineProperty(Orig.prototype, 'constructor', {
-          configurable: true,
-          writable: true,
-          value: Wrapped,
-        });
-      } catch (e) {}
-    } catch (e) {}
-  };
-  ['AudioContext', 'webkitAudioContext', 'OfflineAudioContext', 'webkitOfflineAudioContext'].forEach(patchCtor);
-})();
-"#
-            .replace("__RATE__", &rate.to_string());
-        js.push_str(&audio_hardware);
-    }
-    if let Some(mb) = storage_quota_mb {
-        let quota_bytes = (mb as u64) * 1024 * 1024;
-        let storage_quota = r#"(function () {
-  if (__ihuiGuard['__ihuiStorageQuotaPatched']) return;
-  __ihuiGuard['__ihuiStorageQuotaPatched'] = true;
-  const QUOTA = __QUOTA__;
-  const SM = window.StorageManager && window.StorageManager.prototype;
-  if (!SM || typeof SM.estimate !== 'function') return;
-  const orig = SM.estimate;
-  const wrapped = function () {
-    return Promise.resolve(orig.apply(this, arguments)).then(function (est) {
-      const out = Object.assign({}, est || {});
-      out.quota = QUOTA;
-      if (typeof out.usage !== 'number' || out.usage < 0) out.usage = 0;
-      if (out.usage > QUOTA) out.usage = Math.floor(QUOTA * 0.01);
-      if (out.usageDetails && typeof out.usageDetails === 'object') {
-        out.usageDetails = Object.assign({}, out.usageDetails);
-      }
-      return out;
-    }, function () { return { quota: QUOTA, usage: 0 }; });
-  };
-  try { Object.defineProperty(wrapped, 'toString', { configurable: true, value: Function.prototype.toString.bind(orig) }); } catch (e) {}
-  try { Object.defineProperty(SM, 'estimate', { configurable: true, writable: true, value: wrapped }); } catch (e) {}
-})();
-"#
-            .replace("__QUOTA__", &quota_bytes.to_string());
-        js.push_str(&storage_quota);
-    }
-    if let Some(profile) = media_codec_profile {
-        let media_profile_json = serde_json::to_string(profile).unwrap_or_else(|_| "\"extended\"".to_string());
-        let codec_profile = r#"(function () {
-  if (__ihuiGuard['__ihuiMediaCodecPatched']) return;
-  __ihuiGuard['__ihuiMediaCodecPatched'] = true;
-  __SUPPORT__
-  const wrapMethod = function (owner, key, make) {
-    if (!owner || typeof owner[key] !== 'function') return;
-    const orig = owner[key];
-    const wrapped = make(orig);
-    try { Object.defineProperty(wrapped, 'toString', { configurable: true, value: Function.prototype.toString.bind(orig) }); } catch (e) {}
-    try { Object.defineProperty(owner, key, { configurable: true, writable: true, value: wrapped }); } catch (e) {}
-  };
-  if (window.HTMLMediaElement && HTMLMediaElement.prototype) {
-    wrapMethod(HTMLMediaElement.prototype, 'canPlayType', function (orig) {
-      return function (type) {
-        const s = support(type);
-        if (s === null) return orig.apply(this, arguments);
-        return s ? 'probably' : '';
-      };
-    });
-  }
-  ['MediaSource', 'ManagedMediaSource'].forEach(function (name) {
-    const Ctor = window[name];
-    if (!Ctor || typeof Ctor.isTypeSupported !== 'function') return;
-    wrapMethod(Ctor, 'isTypeSupported', function (orig) {
-      return function (type) {
-        const s = support(type);
-        if (s === null) return orig.apply(this, arguments);
-        return s;
-      };
-    });
-  });
-  if (window.MediaRecorder && typeof MediaRecorder.isTypeSupported === 'function') {
-    wrapMethod(MediaRecorder, 'isTypeSupported', function (orig) {
-      return function (type) {
-        const s = support(type);
-        if (s === null) return orig.apply(this, arguments);
-        return s;
-      };
-    });
-  }
-  const MC = navigator.mediaCapabilities;
-  if (MC && typeof MC.decodingInfo === 'function') {
-    wrapMethod(MC, 'decodingInfo', function (orig) {
-      return function (config) {
-        const c = config || {};
-        const ct = c.video && c.video.contentType ? c.video.contentType : (c.audio && c.audio.contentType ? c.audio.contentType : '');
-        const s = support(ct);
-        if (s === null) return orig.apply(MC, arguments);
-        if (!s) return Promise.resolve({ supported: false, smooth: false, powerEfficient: false });
-        return Promise.resolve({ supported: true, smooth: true, powerEfficient: PROFILE !== 'minimal' });
-      };
-    });
-  }
-  if (MC && typeof MC.encodingInfo === 'function') {
-    wrapMethod(MC, 'encodingInfo', function (orig) {
-      return function (config) {
-        const c = config || {};
-        const ct = c.video && c.video.contentType ? c.video.contentType : (c.audio && c.audio.contentType ? c.audio.contentType : '');
-        const s = support(ct);
-        if (s === null) return orig.apply(MC, arguments);
-        if (!s) return Promise.resolve({ supported: false, smooth: false, powerEfficient: false });
-        return Promise.resolve({ supported: true, smooth: true, powerEfficient: PROFILE !== 'minimal' });
-      };
-    });
-  }
-  [['VideoDecoder', false], ['AudioDecoder', true], ['VideoEncoder', false], ['AudioEncoder', true]].forEach(function (pair) {
-    const Ctor = window[pair[0]];
-    if (!Ctor || typeof Ctor.isConfigSupported !== 'function') return;
-    wrapMethod(Ctor, 'isConfigSupported', function (orig) {
-      return function (config) {
-        const c = config || {};
-        const isAudio = pair[1];
-        const codec = typeof c.codec === 'string' ? c.codec : '';
-        if (!codec) return orig.apply(Ctor, arguments);
-        const s = supportCodec(codec, isAudio);
-        if (s === null) return orig.apply(Ctor, arguments);
-        return Promise.resolve({ supported: s, config: Object.assign({}, c) });
-      };
-    });
-  });
-  ['RTCRtpSender', 'RTCRtpReceiver'].forEach(function (name) {
-    const Ctor = window[name];
-    if (!Ctor || typeof Ctor.getCapabilities !== 'function') return;
-    wrapMethod(Ctor, 'getCapabilities', function (orig) {
-      return function (kind) {
-        const caps = orig.apply(Ctor, arguments);
-        if (!caps || !Array.isArray(caps.codecs)) return caps;
-        const isAudio = String(kind || '').toLowerCase() === 'audio';
-        const filtered = caps.codecs.filter(function (c) {
-          const mime = c && c.mimeType ? c.mimeType : '';
-          return supportRtpCodec(mime, isAudio) !== false;
-        });
-        if (filtered.length === caps.codecs.length) return caps;
-        const out = Object.assign({}, caps);
-        out.codecs = filtered;
-        return out;
-      };
-    });
-  });
-  if (window.ImageDecoder && typeof ImageDecoder.isTypeSupported === 'function') {
-    wrapMethod(ImageDecoder, 'isTypeSupported', function (orig) {
-      return function (type) {
-        const s = supportImage(type);
-        if (s === null) return orig.apply(ImageDecoder, arguments);
-        return Promise.resolve(s);
-      };
-    });
-  }
-})();
-"#
-            .replace("__SUPPORT__", &MEDIA_CODEC_SUPPORT_JS.replace("__PROFILE__", &media_profile_json));
-        js.push_str(&codec_profile);
-    }
     if webgl_noise {
         let webgl_noise_js = r#"(function () {
-  if (__ihuiGuard['__ihuiWebglNoisePatched']) return;
-  __ihuiGuard['__ihuiWebglNoisePatched'] = true;
+  if (window.__ihuiWebglNoisePatched) return;
+  try { Object.defineProperty(window, '__ihuiWebglNoisePatched', { value: true, configurable: true }); } catch (e) {}
   const SEED = __SEED__;
   const perturb = function (pixels) {
     if (!pixels || typeof pixels.length !== 'number' || pixels.length < 8) return;
@@ -3563,92 +1816,17 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     pixels[i2] = (pixels[i2] + ((SEED & 2) ? 1 : 254)) & 255;
   };
   const patch = function (proto) {
-    if (!proto || typeof proto.readPixels !== 'function' || __ihuiSeen('__ihuiReadPixelsPatched').has(proto)) return;
-    __ihuiSeen('__ihuiReadPixelsPatched').add(proto);
+    if (!proto || typeof proto.readPixels !== 'function' || proto.__ihuiReadPixelsPatched) return;
+    try { Object.defineProperty(proto, '__ihuiReadPixelsPatched', { value: true, configurable: true }); } catch (e) {}
     const orig = proto.readPixels;
-    proto.readPixels = __ihuiMarkNative(function () {
+    proto.readPixels = function () {
       const res = orig.apply(this, arguments);
       try { perturb(arguments[6]); } catch (e) {}
       return res;
-    }, 'readPixels');
+    };
   };
   try { patch(window.WebGLRenderingContext && WebGLRenderingContext.prototype); } catch (e) {}
   try { patch(window.WebGL2RenderingContext && WebGL2RenderingContext.prototype); } catch (e) {}
-  try {
-    const glCanvases = new WeakSet();
-    const markGetContext = function (proto) {
-      if (!proto || typeof proto.getContext !== 'function' || __ihuiSeen('__ihuiWebglExportMarked').has(proto)) return;
-      __ihuiSeen('__ihuiWebglExportMarked').add(proto);
-      const orig = proto.getContext;
-      proto.getContext = __ihuiMarkNative(function (type) {
-        const ctx = orig.apply(this, arguments);
-        try { if (typeof type === 'string' && /^webgl/i.test(type) && ctx) glCanvases.add(this); } catch (e) {}
-        return ctx;
-      }, 'getContext');
-    };
-    markGetContext(window.HTMLCanvasElement && HTMLCanvasElement.prototype);
-    markGetContext(window.OffscreenCanvas && OffscreenCanvas.prototype);
-    const ep = window.HTMLCanvasElement && HTMLCanvasElement.prototype;
-    if (ep && !__ihuiSeen('__ihuiWebglExportNoisePatched').has(ep)) {
-      __ihuiSeen('__ihuiWebglExportNoisePatched').add(ep);
-      const nativeToDataURL = ep.toDataURL;
-      const nativeToBlob = ep.toBlob;
-      const clonePerturbed = function (canvas) {
-        try {
-          const w = canvas.width, h = canvas.height;
-          if (!w || !h) return null;
-          const clone = document.createElement('canvas');
-          clone.width = w; clone.height = h;
-          const ctx = clone.getContext('2d');
-          if (!ctx) return null;
-          ctx.drawImage(canvas, 0, 0);
-          const img = ctx.getImageData(0, 0, w, h);
-          perturb(img.data);
-          ctx.putImageData(img, 0, 0);
-          return clone;
-        } catch (e) { return null; }
-      };
-      if (typeof nativeToDataURL === 'function') {
-        ep.toDataURL = __ihuiMarkNative(function () {
-          if (!glCanvases.has(this)) return nativeToDataURL.apply(this, arguments);
-          const clone = clonePerturbed(this);
-          if (!clone) return nativeToDataURL.apply(this, arguments);
-          return nativeToDataURL.apply(clone, arguments);
-        }, 'toDataURL');
-      }
-      if (typeof nativeToBlob === 'function') {
-        ep.toBlob = __ihuiMarkNative(function () {
-          if (!glCanvases.has(this)) return nativeToBlob.apply(this, arguments);
-          const clone = clonePerturbed(this);
-          if (!clone) return nativeToBlob.apply(this, arguments);
-          return nativeToBlob.apply(clone, arguments);
-        }, 'toBlob');
-      }
-    }
-    const ocp = window.OffscreenCanvas && OffscreenCanvas.prototype;
-    if (ocp && typeof ocp.convertToBlob === 'function' && !__ihuiSeen('__ihuiWebglExportNoisePatched').has(ocp)) {
-      __ihuiSeen('__ihuiWebglExportNoisePatched').add(ocp);
-      const nativeConvert = ocp.convertToBlob;
-      ocp.convertToBlob = __ihuiMarkNative(function () {
-        if (!glCanvases.has(this)) return nativeConvert.apply(this, arguments);
-        try {
-          const w = this.width, h = this.height;
-          if (w && h) {
-            const tmp = new OffscreenCanvas(w, h);
-            const ctx = tmp.getContext('2d');
-            if (ctx) {
-              ctx.drawImage(this, 0, 0);
-              const img = ctx.getImageData(0, 0, w, h);
-              perturb(img.data);
-              ctx.putImageData(img, 0, 0);
-              return nativeConvert.apply(tmp, arguments);
-            }
-          }
-        } catch (e) {}
-        return nativeConvert.apply(this, arguments);
-      }, 'convertToBlob');
-    }
-  } catch (e) {}
 })();
 "#
         .replace("__SEED__", &seed.to_string());
@@ -3656,8 +1834,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     }
     if client_rects_noise {
         let rects_noise_js = r#"(function () {
-  if (__ihuiGuard['__ihuiClientRectsNoisePatched']) return;
-  __ihuiGuard['__ihuiClientRectsNoisePatched'] = true;
+  if (window.__ihuiClientRectsNoisePatched) return;
+  try { Object.defineProperty(window, '__ihuiClientRectsNoisePatched', { value: true, configurable: true }); } catch (e) {}
   const SEED = __SEED__;
   const unit = function (slot) {
     const n = Math.imul((SEED + slot * 7919) >>> 0, 2654435761) >>> 0;
@@ -3694,7 +1872,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       }
       return makeRect(raw, 0);
     };
-    __ihuiSeen('__ihuiRectNoisePatched').add(wrapped);
+    try { Object.defineProperty(wrapped, '__ihuiRectNoisePatched', { value: true, configurable: true }); } catch (e) {}
     try { Object.defineProperty(proto, key, { value: wrapped, configurable: true, writable: true }); } catch (e) { try { proto[key] = wrapped; } catch (e2) {} }
   };
   try { patchRect(window.Element && Element.prototype, 'getBoundingClientRect'); } catch (e) {}
@@ -3737,49 +1915,9 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     try { Object.defineProperty(Navigator.prototype, 'platform', { get: function () { return info.nav; }, configurable: true }); }
     catch (e) { try { Object.defineProperty(navigator, 'platform', { get: function () { return info.nav; }, configurable: true }); } catch (e2) {} }
   }
-  try {
-    const isFirefox = /Firefox\//i.test(ua);
-    const isSafari = /Safari\//.test(ua) && !/Chrome\/|Chromium\/|Edg\//.test(ua);
-    const brandVendor = isFirefox ? '' : (isSafari ? 'Apple Computer, Inc.' : 'Google Inc.');
-    const productSub = isFirefox ? '20100101' : '20030107';
-    const defBrand = function (key, value) {
-      try { Object.defineProperty(Navigator.prototype, key, { get: function () { return value; }, configurable: true }); }
-      catch (e) { try { Object.defineProperty(navigator, key, { get: function () { return value; }, configurable: true }); } catch (e2) {} }
-    };
-    if (info) defBrand('appVersion', ua.replace(/^Mozilla\//, ''));
-    defBrand('appName', 'Netscape');
-    defBrand('appCodeName', 'Mozilla');
-    defBrand('product', 'Gecko');
-    defBrand('vendor', brandVendor);
-    defBrand('vendorSub', '');
-    defBrand('productSub', productSub);
-    if (isFirefox) {
-      const oscpu = /Windows/i.test(ua) ? 'Windows NT 10.0; Win64; x64'
-        : /Macintosh|Mac OS X/i.test(ua) ? 'Intel Mac OS X 10.15'
-        : /Android/i.test(ua) ? 'Linux armv8l'
-        : /Linux/i.test(ua) ? 'Linux x86_64' : '';
-      defBrand('oscpu', oscpu);
-      defBrand('buildID', '20240701000000');
-    }
-    const chromiumUa = /Chrome\/|Chromium\/|Edg\//.test(ua);
-    if (!chromiumUa) {
-      try { delete window.chrome; } catch (e) {}
-      try {
-        if (typeof window.chrome !== 'undefined') {
-          Object.defineProperty(window, 'chrome', { value: undefined, configurable: true, enumerable: false, writable: false });
-        }
-      } catch (e) {}
-    }
-    __ihuiGuard['__ihuiUaBrandPatched'] = true;
-  } catch (e) {}
   if (!info || !/Chrome\/|Chromium\/|Edg\//.test(ua)) {
-    try { delete window.NavigatorUAData; } catch (e) {}
-    try { if (typeof window.NavigatorUAData !== 'undefined') Object.defineProperty(window, 'NavigatorUAData', { value: undefined, configurable: true, writable: true }); } catch (e) {}
-    try { delete Navigator.prototype.userAgentData; } catch (e) {}
-    if (typeof navigator.userAgentData !== 'undefined') {
-      try { Object.defineProperty(Navigator.prototype, 'userAgentData', { get: function () { return undefined; }, configurable: true }); }
-      catch (e) { try { Object.defineProperty(navigator, 'userAgentData', { get: function () { return undefined; }, configurable: true }); } catch (e2) {} }
-    }
+    try { Object.defineProperty(Navigator.prototype, 'userAgentData', { get: function () { return undefined; }, configurable: true }); }
+    catch (e) { try { Object.defineProperty(navigator, 'userAgentData', { get: function () { return undefined; }, configurable: true }); } catch (e2) {} }
     return;
   }
   const majorMatch = ua.match(/(?:Chrome|Chromium)\/(\d+)/);
@@ -3790,70 +1928,24 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     ? [{ brand: 'Not_A Brand', version: '24' }, { brand: 'Chromium', version: major }, { brand: 'Microsoft Edge', version: major }]
     : [{ brand: 'Not_A Brand', version: '24' }, { brand: 'Chromium', version: major }, { brand: 'Google Chrome', version: major }];
   const mobile = /Mobile|Android|iPhone|iPad/i.test(ua);
-  const brandsValue = (function () {
-    const list = brands.map(function (b) { return { brand: b.brand, version: b.version }; });
-    try { return Object.freeze(list); } catch (e) { return list; }
-  })();
-  const fullVersionValue = function () {
-    return brands.map(function (b) { return { brand: b.brand, version: b.brand === 'Not_A Brand' ? '24.0.0.0' : full }; });
-  };
-  const high = function (hints) {
-    if (arguments.length === 0) throw new TypeError("Failed to execute 'getHighEntropyValues' on 'NavigatorUAData': 1 argument required, but only 0 present.");
-    let list = [];
-    if (hints != null) {
-      if (typeof hints !== 'object' || typeof hints.length !== 'number') {
-        throw new TypeError("Failed to execute 'getHighEntropyValues' on 'NavigatorUAData': The provided value cannot be converted to a sequence.");
-      }
-      list = Array.prototype.slice.call(hints);
-    }
-    const out = { brands: brandsValue, mobile: mobile, platform: info.os };
-    const vals = {
+  const high = function () {
+    return Promise.resolve({
+      brands: brands.slice(),
+      mobile: mobile,
+      platform: info.os,
       platformVersion: info.ver,
       architecture: info.arch,
       model: '',
       uaFullVersion: full,
+      fullVersionList: brands.map(function (b) { return { brand: b.brand, version: full }; }),
       bitness: '64',
       wow64: false,
       formFactors: mobile ? ['Mobile'] : ['Desktop'],
-    };
-    for (let i = 0; i < list.length; i++) {
-      const k = String(list[i]);
-      if (k === 'fullVersionList') out[k] = fullVersionValue();
-      else if (Object.prototype.hasOwnProperty.call(vals, k)) out[k] = vals[k];
-    }
-    return Promise.resolve(out);
+    });
   };
-  __ihuiMarkNative(high, 'getHighEntropyValues');
-  const toJSON = __ihuiMarkNative(function () { return { brands: brandsValue, mobile: mobile, platform: info.os }; }, 'toJSON');
-  let nativeUAData = null;
-  try {
-    const desc = window.Navigator && Navigator.prototype ? Object.getOwnPropertyDescriptor(Navigator.prototype, 'userAgentData') : null;
-    if (desc && typeof desc.get === 'function') nativeUAData = desc.get.call(navigator);
-  } catch (e) {}
-  const NativeUAData = window.NavigatorUAData;
-  const uaProto = (NativeUAData && NativeUAData.prototype) || (nativeUAData && Object.getPrototypeOf(nativeUAData));
-  let patchedProto = false;
-  if (uaProto) {
-    try {
-      Object.defineProperty(uaProto, 'brands', { configurable: true, enumerable: true, get: function () { return brandsValue; } });
-      Object.defineProperty(uaProto, 'mobile', { configurable: true, enumerable: true, get: function () { return mobile; } });
-      Object.defineProperty(uaProto, 'platform', { configurable: true, enumerable: true, get: function () { return info.os; } });
-      Object.defineProperty(uaProto, 'getHighEntropyValues', { configurable: true, enumerable: true, writable: true, value: high });
-      Object.defineProperty(uaProto, 'toJSON', { configurable: true, enumerable: true, writable: true, value: toJSON });
-      patchedProto = true;
-    } catch (e) {}
-  }
-  let uaData = nativeUAData;
-  if (!uaData && uaProto) {
-    try { uaData = Object.create(uaProto); } catch (e) { uaData = null; }
-  }
-  if (!uaData || !patchedProto) {
-    uaData = { brands: brandsValue, mobile: mobile, platform: info.os, getHighEntropyValues: high, toJSON: toJSON };
-  }
-  if (!(nativeUAData && patchedProto)) {
-    try { Object.defineProperty(Navigator.prototype, 'userAgentData', { get: function () { return uaData; }, configurable: true }); }
-    catch (e) { try { Object.defineProperty(navigator, 'userAgentData', { get: function () { return uaData; }, configurable: true }); } catch (e2) {} }
-  }
+  const uaData = { brands: brands.slice(), mobile: mobile, platform: info.os, getHighEntropyValues: high, toJSON: function () { return { brands: brands.slice(), mobile: mobile, platform: info.os }; } };
+  try { Object.defineProperty(Navigator.prototype, 'userAgentData', { get: function () { return uaData; }, configurable: true }); }
+  catch (e) { try { Object.defineProperty(navigator, 'userAgentData', { get: function () { return uaData; }, configurable: true }); } catch (e2) {} }
 })();
 "#
         .replace("__PLATFORM__", &platform_json);
@@ -3887,8 +1979,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         let mic_perm_json =
             serde_json::to_string(&microphone_permission).unwrap_or_else(|_| "null".to_string());
         let device = r#"(function () {
-  if (__ihuiGuard['__ihuiDevicePatched']) return;
-  __ihuiGuard['__ihuiDevicePatched'] = true;
+  if (window.__ihuiDevicePatched) return;
+  try { Object.defineProperty(window, '__ihuiDevicePatched', { value: true, configurable: true }); } catch (e) {}
   const TOUCH = __TOUCH__, DNT = __DNT__, PLUGINS = __PLUGINS__;
   const CAMERAS = __CAM__, MICS = __MIC__, SPEAKERS = __SPK__, SEED = __SEED__;
   const CAM_PERM = __CAM_PERM__, MIC_PERM = __MIC_PERM__;
@@ -3913,8 +2005,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
           if (base && base.prototype) {
             try { TouchEventCtor.prototype = Object.create(base.prototype, { constructor: { value: TouchEventCtor, configurable: true, writable: true } }); } catch (e) {}
           }
-          try { __ihuiMarkNative(TouchEventCtor, 'TouchEvent'); } catch (e) {}
-      try { window.TouchEvent = TouchEventCtor; } catch (e) {}
+          try { window.TouchEvent = TouchEventCtor; } catch (e) {}
         }
       }
     } catch (e) {}
@@ -4023,8 +2114,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       return out;
     };
     const patchDevices = function (target) {
-      if (!target || __ihuiSeen('__ihuiMediaPatched').has(target)) return;
-      __ihuiSeen('__ihuiMediaPatched').add(target);
+      if (!target || target.__ihuiMediaPatched) return;
+      try { Object.defineProperty(target, '__ihuiMediaPatched', { value: true, configurable: true }); } catch (e) {}
       if (typeof target.enumerateDevices === 'function') {
         const orig = target.enumerateDevices;
         target.enumerateDevices = function () {
@@ -4149,8 +2240,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       return stream;
     };
     const patchUserMedia = function (target) {
-      if (!target || typeof target.getUserMedia !== 'function' || __ihuiSeen('__ihuiGumPatched').has(target)) return;
-      __ihuiSeen('__ihuiGumPatched').add(target);
+      if (!target || typeof target.getUserMedia !== 'function' || target.__ihuiGumPatched) return;
+      try { Object.defineProperty(target, '__ihuiGumPatched', { value: true, configurable: true }); } catch (e) {}
       const origGum = target.getUserMedia;
       target.getUserMedia = function (constraints) {
         const c = constraints || {};
@@ -4217,15 +2308,6 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     ['accelerometer', 'gyroscope', 'magnetometer', 'ambient-light-sensor'].forEach(function (name) {
       OVERRIDES[name] = 'denied';
     });
-    ['usb', 'bluetooth', 'hid', 'serial', 'getGamepads', 'requestMIDIAccess'].forEach(function (name) {
-      var hide = function () { return undefined; };
-      var onProto = false;
-      try { Object.defineProperty(Navigator.prototype, name, { configurable: true, get: hide }); onProto = true; } catch (e) {}
-      if (!onProto || navigator[name] !== undefined) { try { Object.defineProperty(navigator, name, { configurable: true, get: hide }); } catch (e) {} }
-    });
-    ['USB', 'Bluetooth', 'HID', 'Serial', 'Gamepad', 'MIDI'].forEach(function (name) {
-      try { Object.defineProperty(window, name, { configurable: true, get: function () { return undefined; } }); } catch (e) {}
-    });
   }
   if (Object.keys(OVERRIDES).length) {
     try {
@@ -4254,7 +2336,6 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
           }
           return origQuery.apply(this, arguments);
         };
-        __ihuiMarkNative(query, 'query');
         if (PermissionsCtor && PermissionsCtor.prototype && typeof PermissionsCtor.prototype.query === 'function') {
           PermissionsCtor.prototype.query = query;
         } else {
@@ -4355,18 +2436,18 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     const eventTypes = ['devicemotion', 'deviceorientation', 'deviceorientationabsolute'];
     try {
       const proto = EventTarget.prototype;
-      if (proto && !__ihuiSeen('__ihuiSensorBlocked').has(proto)) {
-        __ihuiSeen('__ihuiSensorBlocked').add(proto);
+      if (proto && !proto.__ihuiSensorBlocked) {
+        Object.defineProperty(proto, '__ihuiSensorBlocked', { value: true, configurable: true });
         const origAdd = proto.addEventListener;
         const origRemove = proto.removeEventListener;
-        proto.addEventListener = __ihuiMarkNative(function (type) {
+        proto.addEventListener = function (type) {
           if (eventTypes.indexOf(String(type).toLowerCase()) >= 0) return;
           return origAdd.apply(this, arguments);
-        }, 'addEventListener');
-        proto.removeEventListener = __ihuiMarkNative(function (type) {
+        };
+        proto.removeEventListener = function (type) {
           if (eventTypes.indexOf(String(type).toLowerCase()) >= 0) return;
           return origRemove.apply(this, arguments);
-        }, 'removeEventListener');
+        };
       }
     } catch (e) {}
   }
@@ -4381,41 +2462,32 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         js.push_str(&status);
     }
     if let Some(net) = connection_type {
-        let (rtt, downlink, save_data) = connection_type_metrics(net);
+        let (rtt, downlink, save_data) = match net {
+            "slow-2g" => (2000u32, 0.05f64, true),
+            "2g" => (1400u32, 0.25f64, true),
+            "3g" => (300u32, 1.5f64, false),
+            _ => (50u32, 10.0f64, false),
+        };
         let net_js = r#"(function () {
-  if (__ihuiGuard['__ihuiConnectionPatched']) return;
-  __ihuiGuard['__ihuiConnectionPatched'] = true;
+  if (window.__ihuiConnectionPatched) return;
+  try { Object.defineProperty(window, '__ihuiConnectionPatched', { value: true, configurable: true }); } catch (e) {}
   const conn = {};
-  let connProto = null;
   try {
-    if (window.NetworkInformation && NetworkInformation.prototype) {
-      Object.setPrototypeOf(conn, NetworkInformation.prototype);
-      connProto = NetworkInformation.prototype;
-    }
+    if (window.NetworkInformation && NetworkInformation.prototype) Object.setPrototypeOf(conn, NetworkInformation.prototype);
   } catch (e) {}
-  if (!connProto) { try { const p = Object.getPrototypeOf(conn); if (p && p !== Object.prototype) connProto = p; } catch (e) {} }
   const def = function (name, value) {
-    const getter = function () { return value; };
-    let onProto = false;
-    if (connProto) { try { Object.defineProperty(connProto, name, { configurable: true, enumerable: true, get: getter }); onProto = true; } catch (e) {} }
-    let mismatch = false;
-    try { mismatch = conn[name] !== value; } catch (e) { mismatch = true; }
-    if (!onProto || mismatch) { try { Object.defineProperty(conn, name, { configurable: true, enumerable: true, get: getter }); } catch (e) {} }
+    try { Object.defineProperty(conn, name, { configurable: true, enumerable: true, get: function () { return value; } }); } catch (e) {}
   };
   def('effectiveType', __TYPE__);
   def('rtt', __RTT__);
   def('downlink', __DOWNLINK__);
   def('saveData', __SAVE_DATA__);
-  let onNavProto = false;
   try {
     Object.defineProperty(Navigator.prototype, 'connection', { configurable: true, enumerable: true, get: function () { return conn; } });
-    onNavProto = true;
   } catch (e) {}
-  let navMismatch = false;
-  try { navMismatch = navigator.connection !== conn; } catch (e) { navMismatch = true; }
-  if (!onNavProto || navMismatch) {
-    try { Object.defineProperty(navigator, 'connection', { configurable: true, enumerable: true, get: function () { return conn; } }); } catch (e) {}
-  }
+  try {
+    Object.defineProperty(navigator, 'connection', { configurable: true, enumerable: true, get: function () { return conn; } });
+  } catch (e) {}
 })();
 "#
         .replace(
@@ -4487,12 +2559,9 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         };
         let families_json =
             serde_json::to_string(&families).unwrap_or_else(|_| "[]".to_string());
-        let fallback_family = if profile == "macos" { "Helvetica" } else { "Arial" };
-        let fallback_json =
-            serde_json::to_string(fallback_family).unwrap_or_else(|_| "\"Arial\"".to_string());
         let font_js = r#"(function () {
-  if (__ihuiGuard['__ihuiFontProfilePatched']) return;
-  __ihuiGuard['__ihuiFontProfilePatched'] = true;
+  if (window.__ihuiFontProfilePatched) return;
+  try { Object.defineProperty(window, '__ihuiFontProfilePatched', { value: true, configurable: true }); } catch (e) {}
   const FAMILIES = __FAMILIES__;
   const ALLOWED = new Set(FAMILIES.map(function (f) { return f.toLowerCase(); }));
   const list = FAMILIES.map(function (f) {
@@ -4509,129 +2578,31 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   } catch (e) {
     try { window.queryLocalFonts = query; } catch (e2) {}
   }
-  const FALLBACK = __FALLBACK__;
-  const GENERIC = new Set(['sans-serif', 'serif', 'monospace', 'cursive', 'fantasy', 'system-ui', 'ui-sans-serif', 'ui-serif', 'ui-monospace', '-apple-system', 'blinkmacsystemfont', 'inherit', 'initial', 'unset']);
-  const firstFamily = function (raw) {
-    const s = String(raw || '');
-    if (!/\d+(?:\.\d+)?(?:px|pt|em|rem|%)/i.test(s)) return '';
-    const quoted = s.match(/["']([^"']+)["']/);
-    if (quoted) return quoted[1].trim();
-    const m = s.match(/\d+(?:\.\d+)?(?:px|pt|em|rem|%)(?:\s*\/\s*[^\s]+)?\s+(.+)$/i);
-    if (!m) return '';
-    const rest = m[1].split(',')[0].trim();
-    if (ALLOWED.has(rest.toLowerCase())) return rest;
-    const words = rest.split(/\s+/);
-    return words.length ? words[words.length - 1].replace(/^["']|["']$/g, '') : '';
-  };
-  const loadedFamilies = function (set) {
-    const out = new Set();
-    try { set.forEach(function (face) { out.add(String(face.family || '').replace(/["']/g, '').toLowerCase()); }); } catch (e) {}
-    return out;
-  };
-  const fontCheckVerdict = function (set, font) {
-    const raw = String(font || '');
-    const families = [];
-    raw.replace(/["']([^"']+)["']/g, function (_, name) { families.push(name.toLowerCase()); return ''; });
-    if (!families.length) {
-      const fam = firstFamily(raw);
-      if (fam) families.push(fam.toLowerCase());
-    }
-    if (!families.length) return null;
-    const loaded = loadedFamilies(set);
-    for (let i = 0; i < families.length; i++) {
-      const fam = families[i];
-      if (loaded.has(fam)) continue;
-      if (GENERIC.has(fam)) return null;
-      return ALLOWED.has(fam);
-    }
-    return null;
-  };
-  const OrigFontFace = window.FontFace;
   try {
     const proto = window.FontFaceSet && FontFaceSet.prototype;
-    if (proto && proto.check && !__ihuiSeen('__ihuiFontCheckPatched').has(proto)) {
-      __ihuiSeen('__ihuiFontCheckPatched').add(proto);
+    if (proto && proto.check && !proto.__ihuiFontCheckPatched) {
+      Object.defineProperty(proto, '__ihuiFontCheckPatched', { value: true, configurable: true });
       const origCheck = proto.check;
-      proto.check = __ihuiMarkNative(function (font, text) {
-        const verdict = fontCheckVerdict(this, font);
-        if (verdict === null) return origCheck.apply(this, arguments);
-        return verdict;
-      }, 'check');
-    }
-    if (proto && proto.load && !__ihuiSeen('__ihuiFontLoadPatched').has(proto)) {
-      __ihuiSeen('__ihuiFontLoadPatched').add(proto);
-      const origLoad = proto.load;
-      proto.load = __ihuiMarkNative(function (font, text) {
-        const fam = firstFamily(font);
-        if (!fam) return origLoad.apply(this, arguments);
-        const key = fam.toLowerCase();
-        if (GENERIC.has(key) || loadedFamilies(this).has(key)) return origLoad.apply(this, arguments);
-        if (!ALLOWED.has(key)) return Promise.resolve([]);
-        const synth = function () {
-          if (typeof OrigFontFace !== 'function') return Promise.resolve([]);
-          try {
-            const face = new OrigFontFace(fam, 'local("Arial")');
-            const pending = typeof face.load === 'function' ? face.load() : Promise.resolve(face);
-            return Promise.resolve(pending).then(function () { return [face]; }).catch(function () { return []; });
-          } catch (e) { return Promise.resolve([]); }
-        };
-        return origLoad.apply(this, arguments).then(function (faces) {
-          return faces && faces.length ? faces : synth();
-        }).catch(function () { return synth(); });
-      }, 'load');
+      proto.check = function (font, text) {
+        const raw = String(font || '');
+        const families = [];
+        raw.replace(/["']([^"']+)["']/g, function (_, name) { families.push(name.toLowerCase()); return ''; });
+        if (!families.length) return origCheck.apply(this, arguments);
+        const loaded = new Set();
+        try { this.forEach(function (face) { loaded.add(String(face.family || '').replace(/["']/g, '').toLowerCase()); }); } catch (e) {}
+        for (let i = 0; i < families.length; i++) {
+          const fam = families[i];
+          if (loaded.has(fam)) continue;
+          if (ALLOWED.has(fam)) return true;
+          return false;
+        }
+        return origCheck.apply(this, arguments);
+      };
     }
   } catch (e) {}
-  if (typeof OrigFontFace === 'function') {
-    const rewriteLocalSources = function (source) {
-      if (typeof source !== 'string') return source;
-      return source.replace(/local\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)/gi, function (_, a, b, c) {
-        const name = String(a || b || c || '').trim();
-        return ALLOWED.has(name.toLowerCase()) ? 'local("Arial")' : 'local("__ihui_missing_font__")';
-      });
-    };
-    const WrappedFontFace = function FontFace(family, source, descriptors) {
-      if (!(this instanceof WrappedFontFace)) {
-        throw new TypeError("Failed to construct 'FontFace': Please use the 'new' operator, this DOM object constructor cannot be called as a function.");
-      }
-      const src = rewriteLocalSources(source);
-      return arguments.length >= 3
-        ? new OrigFontFace(family, src, descriptors)
-        : new OrigFontFace(family, src);
-    };
-    try { WrappedFontFace.prototype = OrigFontFace.prototype; } catch (e) {}
-    try { __ihuiMarkNative(WrappedFontFace, 'FontFace'); } catch (e) {}
-    try { Object.defineProperty(window, 'FontFace', { configurable: true, writable: true, value: WrappedFontFace }); }
-    catch (e) { try { window.FontFace = WrappedFontFace; } catch (e2) {} }
-  }
-  const normalizeFont = function (raw) {
-    const m = String(raw || '').match(/^([\s\S]*?\d+(?:\.\d+)?px(?:\s*\/\s*[^\s]+)?\s+)(.+)$/i);
-    if (!m) return raw;
-    const first = m[2].split(',')[0].trim().replace(/^["']|["']$/g, '');
-    if (!first) return raw;
-    const lower = first.toLowerCase();
-    if (GENERIC.has(lower) || ALLOWED.has(lower)) return raw;
-    return m[1] + JSON.stringify(FALLBACK);
-  };
-  const patchCanvasFont = function (proto) {
-    if (!proto || __ihuiSeen('__ihuiCanvasFontPatched').has(proto)) return;
-    const desc = Object.getOwnPropertyDescriptor(proto, 'font');
-    if (!desc || typeof desc.set !== 'function' || desc.configurable === false) return;
-    try {
-      __ihuiSeen('__ihuiCanvasFontPatched').add(proto);
-      Object.defineProperty(proto, 'font', {
-        configurable: true,
-        enumerable: desc.enumerable,
-        get: desc.get,
-        set: function (value) { return desc.set.call(this, normalizeFont(value)); }
-      });
-    } catch (e) {}
-  };
-  try { patchCanvasFont(window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype); } catch (e) {}
-  try { patchCanvasFont(window.OffscreenCanvasRenderingContext2D && OffscreenCanvasRenderingContext2D.prototype); } catch (e) {}
 })();
 "#
-            .replace("__FAMILIES__", &families_json)
-            .replace("__FALLBACK__", &fallback_json);
+            .replace("__FAMILIES__", &families_json);
         js.push_str(&font_js);
     }
     if let Some(voices) = speech_voices {
@@ -4671,56 +2642,32 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         )
         .unwrap_or_else(|_| "[]".to_string());
         let speech_js = r#"(function () {
-  if (__ihuiGuard['__ihuiSpeechVoicesPatched']) return;
-  __ihuiGuard['__ihuiSpeechVoicesPatched'] = true;
+  if (window.__ihuiSpeechVoicesPatched) return;
+  try { Object.defineProperty(window, '__ihuiSpeechVoicesPatched', { value: true, configurable: true }); } catch (e) {}
   const DEFS = __VOICES__;
   const proto = window.SpeechSynthesisVoice && SpeechSynthesisVoice.prototype;
-  const voiceStore = new WeakMap();
-  let protoPatched = false;
-  const ensureVoiceProto = function () {
-    if (protoPatched || !proto) return;
-    ['voiceURI', 'name', 'lang', 'localService', 'default'].forEach(function (key) {
-      try {
-        Object.defineProperty(proto, key, {
-          configurable: true,
-          enumerable: true,
-          get: function () {
-            const rec = voiceStore.get(this);
-            return rec ? rec[key] : undefined;
-          },
-        });
-      } catch (e) {}
-    });
-    protoPatched = true;
-  };
-  if (proto) ensureVoiceProto();
   const list = DEFS.map(function (v) {
     const voice = proto ? Object.create(proto) : {};
-    const values = { voiceURI: v.name, name: v.name, lang: v.lang, localService: true, default: !!v.default };
-    if (proto) {
-      voiceStore.set(voice, values);
-    } else {
-      Object.keys(values).forEach(function (key) {
-        try { Object.defineProperty(voice, key, { value: values[key], configurable: true, enumerable: true }); } catch (e) { voice[key] = values[key]; }
-      });
-    }
+    const def = function (key, value) {
+      try { Object.defineProperty(voice, key, { value: value, configurable: true, enumerable: true }); } catch (e) { voice[key] = value; }
+    };
+    def('voiceURI', v.name);
+    def('name', v.name);
+    def('lang', v.lang);
+    def('localService', true);
+    def('default', !!v.default);
     return voice;
   });
-  const getVoices = __ihuiMarkNative(function () { return list.slice(); }, 'getVoices');
-  let synthProtoOk = false;
-  try {
-    const P = window.SpeechSynthesis && SpeechSynthesis.prototype;
-    if (P) {
-      Object.defineProperty(P, 'getVoices', { configurable: true, writable: true, value: getVoices });
-      synthProtoOk = true;
-    }
-  } catch (e) {}
+  const getVoices = function () { return list.slice(); };
   try {
     const synth = window.speechSynthesis;
-    if (synth) {
-      let mismatch = false;
-      try { mismatch = synth.getVoices !== getVoices; } catch (e) { mismatch = true; }
-      if (!synthProtoOk || mismatch) Object.defineProperty(synth, 'getVoices', { configurable: true, writable: true, value: getVoices });
+    if (synth) Object.defineProperty(synth, 'getVoices', { configurable: true, writable: true, value: getVoices });
+  } catch (e) {}
+  try {
+    const P = window.SpeechSynthesis && SpeechSynthesis.prototype;
+    if (P && !P.__ihuiSpeechVoicesPatched) {
+      Object.defineProperty(P, '__ihuiSpeechVoicesPatched', { value: true, configurable: true });
+      P.getVoices = getVoices;
     }
   } catch (e) {}
 })();
@@ -4729,26 +2676,205 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         js.push_str(&speech_js);
     }
     if let Some(profile) = webgpu_profile {
-        let disabled = profile == "disabled";
-        let preset_json = if disabled {
-            "null".to_string()
+        if profile == "disabled" {
+            let disabled_js = r#"(function () {
+  if (window.__ihuiWebgpuPatched) return;
+  try { Object.defineProperty(window, '__ihuiWebgpuPatched', { value: true, configurable: true }); } catch (e) {}
+  try { Object.defineProperty(Navigator.prototype, 'gpu', { get: function () { return undefined; }, configurable: true }); } catch (e) {}
+  try { Object.defineProperty(navigator, 'gpu', { get: function () { return undefined; }, configurable: true }); } catch (e) {}
+  try { if (typeof window.GPU !== 'undefined') Object.defineProperty(window, 'GPU', { value: undefined, configurable: true }); } catch (e) {}
+})();
+"#;
+            js.push_str(disabled_js);
         } else {
-            let (vendor, architecture, device, description) = webgpu_profile_preset(profile);
-            serde_json::to_string(&serde_json::json!({
+            let (vendor, architecture, device, description) = match profile {
+                "nvidia-rtx3060" => ("nvidia", "ampere", "0x2504", "NVIDIA GeForce RTX 3060"),
+                "amd-rx6700xt" => ("amd", "rdna-2", "0x73df", "AMD Radeon RX 6700 XT"),
+                "intel-iris-xe" => ("intel", "gen-12lp", "0x9a49", "Intel(R) Iris(R) Xe Graphics"),
+                _ => ("apple", "metal-3", "", "Apple M2"),
+            };
+            let preset_json = serde_json::to_string(&serde_json::json!({
                 "vendor": vendor,
                 "architecture": architecture,
                 "device": device,
                 "description": description,
             }))
-            .unwrap_or_else(|_| "null".to_string())
+            .unwrap_or_else(|_| "null".to_string());
+            let gpu_js = r#"(function () {
+  if (window.__ihuiWebgpuPatched) return;
+  try { Object.defineProperty(window, '__ihuiWebgpuPatched', { value: true, configurable: true }); } catch (e) {}
+  const PRESET = __PRESET__;
+  const P = window.GPUAdapter && GPUAdapter.prototype;
+  const def = function (obj, key, value) {
+    try { Object.defineProperty(obj, key, { value: value, enumerable: true, configurable: true, writable: true }); } catch (e) { try { obj[key] = value; } catch (e2) {} }
+  };
+  const buildInfo = function (base) {
+    const info = Object.create(window.GPUAdapterInfo ? GPUAdapterInfo.prototype : Object.prototype);
+    def(info, 'vendor', PRESET.vendor);
+    def(info, 'architecture', PRESET.architecture);
+    def(info, 'device', PRESET.device);
+    def(info, 'description', PRESET.description);
+    const extras = ['subgroupMinSize', 'subgroupMaxSize', 'isFallbackAdapter'];
+    for (let i = 0; i < extras.length; i++) {
+      const key = extras[i];
+      let val;
+      try { if (base && key in base) val = base[key]; } catch (e) {}
+      if (val === undefined) {
+        if (key === 'subgroupMinSize') val = 4;
+        else if (key === 'subgroupMaxSize') val = 128;
+        else val = false;
+      }
+      def(info, key, val);
+    }
+    return info;
+  };
+  const buildFeatures = function () {
+    const set = new Set(['depth-clip-control', 'depth32float-stencil8', 'texture-compression-bc', 'timestamp-query', 'indirect-first-instance', 'shader-f16', 'rg11b10ufloat-renderable', 'bgra8unorm-storage']);
+    try {
+      if (window.GPUSupportedFeatures && GPUSupportedFeatures.prototype) {
+        return new Proxy(set, {
+          get: function (target, prop) {
+            const v = Reflect.get(target, prop, target);
+            return typeof v === 'function' ? v.bind(target) : v;
+          },
+          getPrototypeOf: function () { return GPUSupportedFeatures.prototype; },
+        });
+      }
+    } catch (e) {}
+    return set;
+  };
+  const buildLimits = function () {
+    const vals = {
+      maxTextureDimension1D: 8192, maxTextureDimension2D: 8192, maxTextureDimension3D: 2048,
+      maxTextureArrayLayers: 256, maxBindGroups: 4, maxBindGroupsPlusVertexBuffers: 24,
+      maxBindingsPerBindGroup: 640, maxDynamicUniformBuffersPerPipelineLayout: 8,
+      maxDynamicStorageBuffersPerPipelineLayout: 4, maxSampledTexturesPerShaderStage: 16,
+      maxSamplersPerShaderStage: 16, maxStorageBuffersPerShaderStage: 8,
+      maxStorageTexturesPerShaderStage: 4, maxUniformBuffersPerShaderStage: 12,
+      maxUniformBufferBindingSize: 65536, maxStorageBufferBindingSize: 134217728,
+      minUniformBufferOffsetAlignment: 256, minStorageBufferOffsetAlignment: 256,
+      maxVertexBuffers: 8, maxBufferSize: 268435456, maxVertexAttributes: 16,
+      maxVertexBufferArrayStride: 2048, maxInterStageShaderComponents: 60,
+      maxInterStageShaderVariables: 16, maxColorAttachments: 8,
+      maxColorAttachmentBytesPerSample: 32, maxComputeWorkgroupStorageSize: 16384,
+      maxComputeInvocationsPerWorkgroup: 256, maxComputeWorkgroupSizeX: 256,
+      maxComputeWorkgroupSizeY: 256, maxComputeWorkgroupSizeZ: 64,
+      maxComputeWorkgroupsPerDimension: 65535
+    };
+    const proto = window.GPUSupportedLimits && GPUSupportedLimits.prototype;
+    const obj = proto ? Object.create(proto) : {};
+    Object.keys(vals).forEach(function (k) { def(obj, k, vals[k]); });
+    return obj;
+  };
+  const makeFakeDevice = function () {
+    const noop = function () {};
+    return {
+      features: buildFeatures(),
+      limits: buildLimits(),
+      lost: new Promise(function () {}),
+      queue: {
+        submit: noop,
+        onSubmittedWorkDone: function () { return Promise.resolve(); },
+        writeBuffer: noop,
+        writeTexture: noop,
+        copyExternalImageToTexture: noop
+      },
+      destroy: noop,
+      addEventListener: noop,
+      removeEventListener: noop,
+      createShaderModule: function () { return { getCompilationInfo: function () { return Promise.resolve({ messages: [] }); } }; },
+      createBuffer: function () { return { destroy: noop, mapAsync: function () { return Promise.resolve(); }, getMappedRange: function () { return new ArrayBuffer(8); }, unmap: noop }; },
+      createTexture: function () { return { createView: function () { return {}; }, destroy: noop }; },
+      createSampler: function () { return {}; },
+      createBindGroupLayout: function () { return {}; },
+      createBindGroup: function () { return {}; },
+      createPipelineLayout: function () { return {}; },
+      createComputePipeline: function () { return { getBindGroupLayout: function () { return {}; } }; },
+      createComputePipelineAsync: function () { return Promise.resolve({ getBindGroupLayout: function () { return {}; } }); },
+      createRenderPipeline: function () { return { getBindGroupLayout: function () { return {}; } }; },
+      createRenderPipelineAsync: function () { return Promise.resolve({ getBindGroupLayout: function () { return {}; } }); },
+      createCommandEncoder: function () {
+        const pass = { setPipeline: noop, setBindGroup: noop, dispatchWorkgroups: noop, draw: noop, end: noop };
+        return { beginComputePass: function () { return pass; }, beginRenderPass: function () { return pass; }, finish: function () { return {}; } };
+      },
+      createQuerySet: function () { return {}; }
+    };
+  };
+  const makeFakeAdapter = function () {
+    const adapter = P ? Object.create(P) : {};
+    const info = buildInfo(null);
+    def(adapter, 'info', info);
+    def(adapter, 'features', buildFeatures());
+    def(adapter, 'limits', buildLimits());
+    def(adapter, 'isFallbackAdapter', false);
+    def(adapter, 'isCompatibilityMode', false);
+    def(adapter, 'requestDevice', function () { return Promise.resolve(makeFakeDevice()); });
+    def(adapter, 'requestAdapterInfo', function () { return Promise.resolve(info); });
+    return adapter;
+  };
+  const makeFakeGpu = function () {
+    const gpu = window.GPU && GPU.prototype ? Object.create(GPU.prototype) : {};
+    def(gpu, 'requestAdapter', function () { return Promise.resolve(makeFakeAdapter()); });
+    def(gpu, 'getPreferredCanvasFormat', function () { return 'bgra8unorm'; });
+    def(gpu, 'wgslLanguageFeatures', new Set(['readonly_and_readwrite_storage_textures']));
+    return gpu;
+  };
+  if (!window.GPU) {
+    const GPUStub = function GPU() {};
+    GPUStub.prototype.requestAdapter = function () { return Promise.resolve(makeFakeAdapter()); };
+    GPUStub.prototype.getPreferredCanvasFormat = function () { return 'bgra8unorm'; };
+    try { Object.defineProperty(window, 'GPU', { value: GPUStub, writable: true, configurable: true }); } catch (e) {}
+  }
+  const GP = window.GPU && GPU.prototype;
+  if (GP) {
+    try {
+      const desc = Object.getOwnPropertyDescriptor(P || {}, 'info');
+      const origGet = desc && desc.get;
+      if (P && desc && desc.configurable !== false) {
+        Object.defineProperty(P, 'info', {
+          configurable: true,
+          enumerable: desc.enumerable,
+          get: function () {
+            let base = null;
+            try { base = origGet ? origGet.call(this) : null; } catch (e) {}
+            return buildInfo(base);
+          },
+        });
+      }
+      if (P && typeof P.requestAdapterInfo === 'function') {
+        P.requestAdapterInfo = function () {
+          const self = this;
+          return Promise.resolve().then(function () { return self.info; });
         };
-        let gpu_js = WEBGPU_PROFILE_PATCH_JS
-            .replace("__TARGET_GLOBAL__", "window")
-            .replace("__TARGET_NAV__", "navigator")
-            .replace("__TARGET_NAV_PROTO__", "Navigator.prototype")
-            .replace("__PRESET__", &preset_json)
-            .replace("__DISABLED__", if disabled { "true" } else { "false" });
-        js.push_str(&gpu_js);
+      }
+      if (typeof GP.requestAdapter === 'function') {
+        const origReq = GP.requestAdapter;
+        GP.requestAdapter = function () {
+          const self = this;
+          let pending;
+          try { pending = origReq.apply(self, arguments); } catch (e) { return Promise.resolve(makeFakeAdapter()); }
+          return Promise.resolve(pending).then(function (adapter) {
+            return adapter || makeFakeAdapter();
+          }, function () {
+            return makeFakeAdapter();
+          });
+        };
+      }
+    } catch (e) {}
+  }
+  try {
+    let nativeGpu = null;
+    try { nativeGpu = navigator.gpu; } catch (e) {}
+    if (!nativeGpu) {
+      Object.defineProperty(Navigator.prototype, 'gpu', { get: function () { return makeFakeGpu(); }, configurable: true });
+      try { Object.defineProperty(navigator, 'gpu', { get: function () { return makeFakeGpu(); }, configurable: true }); } catch (e) {}
+    }
+  } catch (e) {}
+})();
+"#
+            .replace("__PRESET__", &preset_json);
+            js.push_str(&gpu_js);
+        }
     }
     if let Some(layout) = keyboard_layout {
         let mut overrides = match layout {
@@ -4805,8 +2931,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         }
         let overrides_json = serde_json::to_string(&overrides).unwrap_or_else(|_| "{}".to_string());
         let keyboard_js = r#"(function () {
-  if (__ihuiGuard['__ihuiKeyboardLayoutPatched']) return;
-  __ihuiGuard['__ihuiKeyboardLayoutPatched'] = true;
+  if (window.__ihuiKeyboardLayoutPatched) return;
+  try { Object.defineProperty(window, '__ihuiKeyboardLayoutPatched', { value: true, configurable: true }); } catch (e) {}
   const OVERRIDES = __OVERRIDES__;
   const base = {
     Backquote: '`', Digit1: '1', Digit2: '2', Digit3: '3', Digit4: '4', Digit5: '5', Digit6: '6', Digit7: '7', Digit8: '8', Digit9: '9', Digit0: '0', Minus: '-', Equal: '=',
@@ -4857,12 +2983,12 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         let overrides_json = serde_json::Value::Object(permission_overrides)
             .to_string();
         let perm_js = r#"(function () {
-  if (__ihuiGuard['__ihuiPermissionsPatched']) return;
-  __ihuiGuard['__ihuiPermissionsPatched'] = true;
+  if (window.__ihuiPermissionsPatched) return;
+  try { Object.defineProperty(window, '__ihuiPermissionsPatched', { value: true, configurable: true }); } catch (e) {}
   const OVER = __OVERRIDES__;
   const NOTIF = Object.prototype.hasOwnProperty.call(OVER, 'notifications') ? OVER['notifications'] : null;
   if (NOTIF !== null) {
-    __ihuiGuard['__ihuiNotificationPermissionPatched'] = true;
+    try { Object.defineProperty(window, '__ihuiNotificationPermissionPatched', { value: true, configurable: true }); } catch (e) {}
     try {
       const NativeN = window.Notification;
       if (NativeN) {
@@ -4900,7 +3026,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
           },
         });
       };
-      P.query = __ihuiMarkNative(function (desc) {
+      P.query = function (desc) {
         return origQuery.apply(this, arguments).then(function (ps) {
           try {
             if (desc && typeof desc.name === 'string' && Object.prototype.hasOwnProperty.call(OVER, desc.name)) {
@@ -4909,7 +3035,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
           } catch (e) {}
           return ps;
         });
-      }, 'query');
+      };
     }
   } catch (e) {}
 })();
@@ -4940,11 +3066,11 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         let public_ip_json = serde_json::to_string(&webrtc_public_ip)
             .unwrap_or_else(|_| "null".to_string());
         let lan_js = r#"(function () {
-  if (!window.RTCPeerConnection || __ihuiGuard['__ihuiLanIpPatched']) return;
+  if (!window.RTCPeerConnection || window.__ihuiLanIpPatched) return;
   const LAN_IP = __LAN_IP__;
   const PUBLIC_IP = __PUBLIC_IP__;
-  __ihuiGuard['__ihuiLanIpPatched'] = true;
-  __ihuiGuard['__ihuiWebrtcPublicIpPatched'] = true;
+  try { Object.defineProperty(window, '__ihuiLanIpPatched', { value: true, configurable: true }); } catch (e) {}
+  try { Object.defineProperty(window, '__ihuiWebrtcPublicIpPatched', { value: true, configurable: true }); } catch (e) {}
   const rewriteSdp = function (sdp) {
     if (typeof sdp !== 'string') return sdp;
     const isLanV4 = function (ip) {
@@ -5122,771 +3248,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             .replace("__PUBLIC_IP__", &public_ip_json);
         js.push_str(&lan_js);
     }
-    let worker_has_nav_fp = has_system_fp
-        || locale.is_some()
-        || spec.cpu_cores.is_some()
-        || spec.device_memory.is_some()
-        || connection_type.is_some();
-    let worker_has_storage_quota = storage_quota_mb.is_some();
-    let worker_has_media_codec = media_codec_profile.is_some();
-    let worker_has_webgpu = webgpu_profile.is_some();
-    if canvas_noise
-        || text_metrics_noise
-        || webgl_noise
-        || worker_has_nav_fp
-        || worker_has_storage_quota
-        || worker_has_media_codec
-        || worker_has_webgpu
-        || vendor.is_some()
-        || renderer.is_some()
-    {
-        let worker_cpu_json = spec
-            .cpu_cores
-            .map(|v| v.to_string())
-            .unwrap_or_else(|| "null".to_string());
-        let worker_mem_json = spec
-            .device_memory
-            .map(|v| v.to_string())
-            .unwrap_or_else(|| "null".to_string());
-        let worker_platform_json =
-            serde_json::to_string(&platform).unwrap_or_else(|_| "null".to_string());
-        let worker_ua_json = serde_json::to_string(
-            &spec
-                .user_agent
-                .as_deref()
-                .map(str::trim)
-                .filter(|s| !s.is_empty()),
-        )
-        .unwrap_or_else(|_| "null".to_string());
-        let (worker_lang_json, worker_langs_json) = match locale {
-            Some(raw) => {
-                let normalized = raw.replace('_', "-");
-                let langs = locale_language_list(&normalized);
-                (
-                    serde_json::to_string(&normalized).unwrap_or_else(|_| "null".to_string()),
-                    serde_json::to_string(&langs).unwrap_or_else(|_| "null".to_string()),
-                )
-            }
-            None => ("null".to_string(), "null".to_string()),
-        };
-        let worker_tz_patch_js = match timezone {
-            Some(tz) => {
-                let tz_json = serde_json::to_string(tz).unwrap_or_else(|_| "\"UTC\"".to_string());
-                TIMEZONE_PATCH_JS
-                    .replace("__TZ_GLOBAL__", "self")
-                    .replace("__TZ__", &tz_json)
-                    .replace("__TZ_LOCALE__", &worker_lang_json)
-            }
-            None => String::new(),
-        };
-        let worker_locale_patch_js = match locale {
-            Some(raw) => locale_patch_script("self", &raw.replace('_', "-")),
-            None => String::new(),
-        };
-        let worker_vendor_json = serde_json::to_string(&vendor).unwrap_or_else(|_| "null".to_string());
-        let worker_renderer_json =
-            serde_json::to_string(&renderer).unwrap_or_else(|_| "null".to_string());
-        let worker_conn_json = match connection_type {
-            Some(net) => {
-                let (rtt, downlink, save_data) = connection_type_metrics(net);
-                serde_json::json!({
-                    "effectiveType": net,
-                    "rtt": rtt,
-                    "downlink": downlink,
-                    "saveData": save_data
-                })
-                .to_string()
-            }
-            None => "null".to_string(),
-        };
-        let worker_quota_json = storage_quota_mb
-            .map(|mb| ((mb as u64) * 1024 * 1024).to_string())
-            .unwrap_or_else(|| "null".to_string());
-        let worker_media_json = media_codec_profile
-            .map(|profile| serde_json::to_string(profile).unwrap_or_else(|_| "null".to_string()))
-            .unwrap_or_else(|| "null".to_string());
-        let worker_media_support_js = match media_codec_profile {
-            Some(profile) => {
-                let profile_json = serde_json::to_string(profile).unwrap_or_else(|_| "\"extended\"".to_string());
-                MEDIA_CODEC_SUPPORT_JS.replace("__PROFILE__", &profile_json)
-            }
-            None => "const PROFILE = 'extended'; const support = function () { return null; };".to_string(),
-        };
-        let worker_webgpu_patch_js = match webgpu_profile {
-            Some(profile) => {
-                let disabled = profile == "disabled";
-                let preset_json = if disabled {
-                    "null".to_string()
-                } else {
-                    let (vendor, architecture, device, description) = webgpu_profile_preset(profile);
-                    serde_json::to_string(&serde_json::json!({
-                        "vendor": vendor,
-                        "architecture": architecture,
-                        "device": device,
-                        "description": description,
-                    }))
-                    .unwrap_or_else(|_| "null".to_string())
-                };
-                WEBGPU_PROFILE_PATCH_JS
-                    .replace("__TARGET_GLOBAL__", "self")
-                    .replace("__TARGET_NAV__", "self.navigator")
-                    .replace("__TARGET_NAV_PROTO__", "(typeof WorkerNavigator !== 'undefined' && WorkerNavigator.prototype) || Object.getPrototypeOf(self.navigator) || self.navigator")
-                    .replace("__PRESET__", &preset_json)
-                    .replace("__DISABLED__", if disabled { "true" } else { "false" })
-            }
-            None => String::new(),
-        };
-        let worker_prelude = r#"(function __ihuiWorkerPrelude() {
-  __NATIVE_MASK_SETUP__
-  const __ihuiGuard = Object.create(null);
-  const __ihuiSeen = function (key) { let s = __ihuiGuard['s:' + key]; if (!s) s = __ihuiGuard['s:' + key] = new WeakSet(); return s; };
-  try {
-  const SEED = __SEED__;
-  const CANVAS = __CANVAS__, TEXT = __TEXT__, WEBGL = __WEBGL__;
-  const __IHUI_BASE__ = (typeof __IHUI_ORIG_BASE_URL__ === 'string' && __IHUI_ORIG_BASE_URL__) ? __IHUI_ORIG_BASE_URL__ : '';
-  const WORKER_CPU = __WCPU__, WORKER_MEM = __WMEM__;
-  const WORKER_PLATFORM = __WPLATFORM__, WORKER_UA = __WUA__;
-  const WORKER_LANG = __WLANG__, WORKER_LANGS = __WLANGS__;
-  __WORKER_LOCALE_PATCH__
-  __WORKER_TZ_PATCH__
-  const WORKER_CONN = __WCONN__;
-  const WORKER_QUOTA = __WQUOTA__;
-  const WORKER_MEDIA = __WMEDIA__;
-  const WGL_VENDOR = __WVENDOR__, WGL_RENDERER = __WRENDERER__;
-  try {
-    const wn = self.navigator;
-    if (wn) {
-      const wp = (typeof WorkerNavigator !== 'undefined' && WorkerNavigator.prototype) || Object.getPrototypeOf(wn) || wn;
-      const def = function (key, value) {
-        const getter = function () { return value; };
-        let onProto = false;
-        try { Object.defineProperty(wp, key, { get: getter, configurable: true }); onProto = true; } catch (e) {}
-        let mismatch = false;
-        try { mismatch = wn[key] !== value; } catch (e) { mismatch = true; }
-        if (!onProto || mismatch) { try { Object.defineProperty(wn, key, { get: getter, configurable: true }); } catch (e) {} }
-      };
-      if (typeof WORKER_CPU === 'number') def('hardwareConcurrency', WORKER_CPU);
-      if (typeof WORKER_MEM === 'number') def('deviceMemory', WORKER_MEM);
-      def('webdriver', false);
-      const ua = (typeof WORKER_UA === 'string' && WORKER_UA) ? WORKER_UA : String(wn.userAgent || '');
-      if (typeof WORKER_UA === 'string' && WORKER_UA) def('userAgent', WORKER_UA);
-      let plat = (typeof WORKER_PLATFORM === 'string' && WORKER_PLATFORM) ? WORKER_PLATFORM : '';
-      if (!plat) {
-        if (/Windows/i.test(ua)) plat = 'Win32';
-        else if (/iPhone/i.test(ua)) plat = 'iPhone';
-        else if (/iPad/i.test(ua)) plat = 'MacIntel';
-        else if (/Android/i.test(ua)) plat = 'Linux armv8l';
-        else if (/Macintosh|Mac OS X/i.test(ua)) plat = 'MacIntel';
-        else if (/CrOS/i.test(ua)) plat = 'Linux x86_64';
-        else if (/Linux/i.test(ua)) plat = 'Linux x86_64';
-      }
-      if (plat) def('platform', plat);
-      if (typeof WORKER_UA === 'string' && WORKER_UA) {
-        def('appVersion', WORKER_UA.replace(/^Mozilla\//, ''));
-        def('appName', 'Netscape');
-        def('appCodeName', 'Mozilla');
-        def('product', 'Gecko');
-      }
-      if (ua) {
-        const isFirefox = /Firefox\//i.test(ua);
-        const isSafari = /Safari\//.test(ua) && !/Chrome\/|Chromium\/|Edg\//.test(ua);
-        def('vendor', isFirefox ? '' : (isSafari ? 'Apple Computer, Inc.' : 'Google Inc.'));
-        def('vendorSub', '');
-        def('productSub', isFirefox ? '20100101' : '20030107');
-      }
-      if (typeof WORKER_LANG === 'string' && WORKER_LANG) {
-        def('language', WORKER_LANG);
-        if (Array.isArray(WORKER_LANGS)) def('languages', Object.freeze(WORKER_LANGS.slice()));
-      }
-      if (typeof WORKER_UA === 'string' && WORKER_UA) {
-        const chromiumUa = /Chrome\/|Chromium\/|Edg\//.test(ua);
-        if (!chromiumUa) {
-          def('userAgentData', undefined);
-          try { delete self.NavigatorUAData; } catch (e) {}
-          try { if (typeof self.NavigatorUAData !== 'undefined') Object.defineProperty(self, 'NavigatorUAData', { value: undefined, configurable: true, writable: true }); } catch (e) {}
-        } else {
-          const majorMatch = ua.match(/(?:Chrome|Chromium)\/(\d+)/);
-          const major = majorMatch ? majorMatch[1] : '131';
-          const isEdge = /Edg\//.test(ua);
-          const full = major + '.0.0.0';
-          const brands = isEdge
-            ? [{ brand: 'Not_A Brand', version: '24' }, { brand: 'Chromium', version: major }, { brand: 'Microsoft Edge', version: major }]
-            : [{ brand: 'Not_A Brand', version: '24' }, { brand: 'Chromium', version: major }, { brand: 'Google Chrome', version: major }];
-          const mobile = /Mobile|Android|iPhone|iPad/i.test(ua);
-          const osInfo = plat === 'MacIntel' ? { os: 'macOS', ver: '14.6.0', arch: 'arm' }
-            : /Win/i.test(plat) ? { os: 'Windows', ver: '10.0.0', arch: 'x86' }
-            : /iPhone|iPad|iOS/i.test(plat) ? { os: 'iOS', ver: '17.5.0', arch: 'arm' }
-            : /Android/i.test(plat) ? { os: 'Android', ver: '14.0.0', arch: 'arm' }
-            : /Linux/i.test(plat) ? { os: 'Linux', ver: '6.8.0', arch: 'x86' }
-            : { os: '', ver: '', arch: '' };
-          const brandsValue = (function () {
-            const list = brands.map(function (b) { return { brand: b.brand, version: b.version }; });
-            try { return Object.freeze(list); } catch (e) { return list; }
-          })();
-          const fullVersionValue = function () {
-            return brands.map(function (b) { return { brand: b.brand, version: b.brand === 'Not_A Brand' ? '24.0.0.0' : full }; });
-          };
-          const high = function (hints) {
-            if (arguments.length === 0) throw new TypeError("Failed to execute 'getHighEntropyValues' on 'NavigatorUAData': 1 argument required, but only 0 present.");
-            let list = [];
-            if (hints != null) {
-              if (typeof hints !== 'object' || typeof hints.length !== 'number') {
-                throw new TypeError("Failed to execute 'getHighEntropyValues' on 'NavigatorUAData': The provided value cannot be converted to a sequence.");
-              }
-              list = Array.prototype.slice.call(hints);
-            }
-            const out = { brands: brandsValue, mobile: mobile, platform: osInfo.os };
-            const vals = {
-              platformVersion: osInfo.ver, architecture: osInfo.arch, model: '',
-              uaFullVersion: full, bitness: '64', wow64: false, formFactors: mobile ? ['Mobile'] : ['Desktop'],
-            };
-            for (let i = 0; i < list.length; i++) {
-              const k = String(list[i]);
-              if (k === 'fullVersionList') out[k] = fullVersionValue();
-              else if (Object.prototype.hasOwnProperty.call(vals, k)) out[k] = vals[k];
-            }
-            return Promise.resolve(out);
-          };
-          __ihuiMarkNative(high, 'getHighEntropyValues');
-          const toJSON = __ihuiMarkNative(function () { return { brands: brandsValue, mobile: mobile, platform: osInfo.os }; }, 'toJSON');
-          let nativeWorkerUAData = null;
-          try {
-            const wdesc = Object.getOwnPropertyDescriptor(wp, 'userAgentData') || Object.getOwnPropertyDescriptor(Object.getPrototypeOf(wn) || {}, 'userAgentData');
-            if (wdesc && typeof wdesc.get === 'function') nativeWorkerUAData = wdesc.get.call(wn);
-          } catch (e) {}
-          const NativeWorkerUAData = self.NavigatorUAData || (typeof NavigatorUAData !== 'undefined' ? NavigatorUAData : null);
-          const uaProto = (NativeWorkerUAData && NativeWorkerUAData.prototype) || (nativeWorkerUAData && Object.getPrototypeOf(nativeWorkerUAData));
-          let patchedProto = false;
-          if (uaProto) {
-            try {
-              Object.defineProperty(uaProto, 'brands', { configurable: true, enumerable: true, get: function () { return brandsValue; } });
-              Object.defineProperty(uaProto, 'mobile', { configurable: true, enumerable: true, get: function () { return mobile; } });
-              Object.defineProperty(uaProto, 'platform', { configurable: true, enumerable: true, get: function () { return osInfo.os; } });
-              Object.defineProperty(uaProto, 'getHighEntropyValues', { configurable: true, enumerable: true, writable: true, value: high });
-              Object.defineProperty(uaProto, 'toJSON', { configurable: true, enumerable: true, writable: true, value: toJSON });
-              patchedProto = true;
-            } catch (e) {}
-          }
-          if (!(nativeWorkerUAData && patchedProto)) {
-            let uaData = null;
-            if (uaProto) { try { uaData = Object.create(uaProto); } catch (e) { uaData = null; } }
-            if (!uaData || !patchedProto) {
-              uaData = { brands: brandsValue, mobile: mobile, platform: osInfo.os, getHighEntropyValues: high, toJSON: toJSON };
-            }
-            def('userAgentData', uaData);
-          }
-        }
-      }
-      if (WORKER_CONN) {
-        const conn = {};
-        let connProto = null;
-        try {
-          const ctor = (typeof NetworkInformation !== 'undefined') ? NetworkInformation : null;
-          const candidate = (ctor && ctor.prototype) || null;
-          if (candidate && candidate !== Object.prototype) { Object.setPrototypeOf(conn, candidate); connProto = candidate; }
-        } catch (e) {}
-        const defConn = function (key, value) {
-          const getter = function () { return value; };
-          let onProto = false;
-          if (connProto) { try { Object.defineProperty(connProto, key, { configurable: true, enumerable: true, get: getter }); onProto = true; } catch (e) {} }
-          let mismatch = false;
-          try { mismatch = conn[key] !== value; } catch (e) { mismatch = true; }
-          if (!onProto || mismatch) { try { Object.defineProperty(conn, key, { configurable: true, enumerable: true, get: getter }); } catch (e) {} }
-        };
-        defConn('effectiveType', WORKER_CONN.effectiveType);
-        defConn('rtt', WORKER_CONN.rtt);
-        defConn('downlink', WORKER_CONN.downlink);
-        defConn('saveData', WORKER_CONN.saveData);
-        def('connection', conn);
-      }
-    }
-  } catch (e) {}
-  if (typeof WORKER_QUOTA === 'number') {
-    try {
-      const ws = self.navigator && self.navigator.storage;
-      const sp = ws && Object.getPrototypeOf(ws);
-      const origEst = sp && sp.estimate;
-      if (sp && typeof origEst === 'function' && !__ihuiSeen('__ihuiWorkerStoragePatched').has(sp)) {
-        __ihuiSeen('__ihuiWorkerStoragePatched').add(sp);
-        const wrappedEst = function () {
-          return Promise.resolve(origEst.apply(this, arguments)).then(function (est) {
-            const out = Object.assign({}, est || {});
-            out.quota = WORKER_QUOTA;
-            if (typeof out.usage !== 'number' || out.usage < 0) out.usage = 0;
-            if (out.usage > WORKER_QUOTA) out.usage = Math.floor(WORKER_QUOTA * 0.01);
-            if (out.usageDetails && typeof out.usageDetails === 'object') out.usageDetails = Object.assign({}, out.usageDetails);
-            return out;
-          }, function () { return { quota: WORKER_QUOTA, usage: 0 }; });
-        };
-        try { Object.defineProperty(wrappedEst, 'toString', { configurable: true, value: Function.prototype.toString.bind(origEst) }); } catch (e) {}
-        try { Object.defineProperty(sp, 'estimate', { configurable: true, writable: true, value: wrappedEst }); } catch (e) {}
-      }
-    } catch (e) {}
-  }
-  if (WORKER_MEDIA) {
-    try {
-      const mc = self.navigator && self.navigator.mediaCapabilities;
-      __MEDIA_SUPPORT__
-      if (mc) {
-        const wrapInfo = function (key) {
-          const orig = mc[key];
-          if (typeof orig !== 'function') return;
-          const wrapped = function (config) {
-            const c = config || {};
-            const ct = c.video && c.video.contentType ? c.video.contentType : (c.audio && c.audio.contentType ? c.audio.contentType : '');
-            const s = support(ct);
-            if (s === null) return orig.apply(mc, arguments);
-            if (!s) return Promise.resolve({ supported: false, smooth: false, powerEfficient: false });
-            return Promise.resolve({ supported: true, smooth: true, powerEfficient: PROFILE !== 'minimal' });
-          };
-          try { Object.defineProperty(wrapped, 'toString', { configurable: true, value: Function.prototype.toString.bind(orig) }); } catch (e) {}
-          try { Object.defineProperty(mc, key, { configurable: true, writable: true, value: wrapped }); } catch (e) {}
-        };
-        wrapInfo('decodingInfo');
-        wrapInfo('encodingInfo');
-      }
-      [['VideoDecoder', false], ['AudioDecoder', true], ['VideoEncoder', false], ['AudioEncoder', true]].forEach(function (pair) {
-        const Ctor = self[pair[0]];
-        if (!Ctor || typeof Ctor.isConfigSupported !== 'function') return;
-        const orig = Ctor.isConfigSupported;
-        const wrapped = function (config) {
-          const c = config || {};
-          const isAudio = pair[1];
-          const codec = typeof c.codec === 'string' ? c.codec : '';
-          if (!codec) return orig.apply(Ctor, arguments);
-          const s = supportCodec(codec, isAudio);
-          if (s === null) return orig.apply(Ctor, arguments);
-          return Promise.resolve({ supported: s, config: Object.assign({}, c) });
-        };
-        try { Object.defineProperty(wrapped, 'toString', { configurable: true, value: Function.prototype.toString.bind(orig) }); } catch (e) {}
-        try { Object.defineProperty(Ctor, 'isConfigSupported', { configurable: true, writable: true, value: wrapped }); } catch (e) {}
-      });
-      if (self.ImageDecoder && typeof self.ImageDecoder.isTypeSupported === 'function') {
-        const Ctor = self.ImageDecoder;
-        const orig = Ctor.isTypeSupported;
-        const wrapped = function (type) {
-          const s = supportImage(type);
-          if (s === null) return orig.apply(Ctor, arguments);
-          return Promise.resolve(s);
-        };
-        try { Object.defineProperty(wrapped, 'toString', { configurable: true, value: Function.prototype.toString.bind(orig) }); } catch (e) {}
-        try { Object.defineProperty(Ctor, 'isTypeSupported', { configurable: true, writable: true, value: wrapped }); } catch (e) {}
-      }
-    } catch (e) {}
-  }
-  __WWEBGPU_PATCH__
-  const __ihuiResolve = function (u) {
-    try {
-      if (!__IHUI_BASE__ || typeof u !== 'string') return u;
-      if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(u) || u.indexOf('//') === 0) return u;
-      return new URL(u, __IHUI_BASE__).href;
-    } catch (e) { return u; }
-  };
-  try {
-    const nativeFetch = self.fetch;
-    if (typeof nativeFetch === 'function') {
-      self.fetch = __ihuiMarkNative(function (input, init) {
-        try { input = __ihuiResolve(input); } catch (e) {}
-        return nativeFetch.call(this, input, init);
-      }, 'fetch');
-    }
-  } catch (e) {}
-  try {
-    if (self.XMLHttpRequest && XMLHttpRequest.prototype && XMLHttpRequest.prototype.open) {
-      const nativeOpen = XMLHttpRequest.prototype.open;
-      XMLHttpRequest.prototype.open = __ihuiMarkNative(function () {
-        const args = Array.prototype.slice.call(arguments);
-        try { if (args.length > 1) args[1] = __ihuiResolve(args[1]); } catch (e) {}
-        return nativeOpen.apply(this, args);
-      }, 'open');
-    }
-  } catch (e) {}
-  try {
-    const nativeImportScripts = self.importScripts;
-    if (typeof nativeImportScripts === 'function') {
-      self.importScripts = __ihuiMarkNative(function () {
-        const args = Array.prototype.slice.call(arguments).map(function (u) {
-          try { return __ihuiResolve(String(u)); } catch (e) { return u; }
-        });
-        return nativeImportScripts.apply(self, args);
-      }, 'importScripts');
-    }
-  } catch (e) {}
-  if (CANVAS) {
-    const perturb = function (data, w, h) {
-      if (!data || !w || !h) return;
-      const total = w * h;
-      if (total <= 0 || data.length < total * 4) return;
-      const i1 = (SEED % total) * 4;
-      data[i1] = (data[i1] + ((SEED & 1) ? 1 : 255)) & 255;
-      const i2 = (((SEED * 31 + 17) % total) * 4) + 1;
-      data[i2] = (data[i2] + ((SEED & 2) ? 1 : 255)) & 255;
-    };
-    const proto = typeof OffscreenCanvasRenderingContext2D !== 'undefined' && OffscreenCanvasRenderingContext2D.prototype;
-    if (proto && proto.getImageData && !__ihuiSeen('__ihuiWorkerCanvasPatched').has(proto)) {
-      __ihuiSeen('__ihuiWorkerCanvasPatched').add(proto);
-      const nativeGet = proto.getImageData;
-      try {
-        Object.defineProperty(proto, 'getImageData', {
-          configurable: true, writable: true,
-          value: function () {
-            const out = nativeGet.apply(this, arguments);
-            try { perturb(out.data, out.width, out.height); } catch (e) {}
-            return out;
-          },
-        });
-      } catch (e) {}
-    }
-    const offProto = typeof OffscreenCanvas !== 'undefined' && OffscreenCanvas.prototype;
-    const nativeConvert = offProto && offProto.convertToBlob;
-    if (offProto && typeof nativeConvert === 'function' && !__ihuiSeen('__ihuiWorkerConvertPatched').has(offProto)) {
-      __ihuiSeen('__ihuiWorkerConvertPatched').add(offProto);
-      try {
-        offProto.convertToBlob = __ihuiMarkNative(function () {
-          try {
-            const w = this.width, h = this.height;
-            if (w && h) {
-              const tmp = new OffscreenCanvas(w, h);
-              const ctx = tmp.getContext('2d');
-              if (ctx) {
-                ctx.drawImage(this, 0, 0);
-                const img = ctx.getImageData(0, 0, w, h);
-                ctx.putImageData(img, 0, 0);
-                return nativeConvert.apply(tmp, arguments);
-              }
-            }
-          } catch (e) {}
-          return nativeConvert.apply(this, arguments);
-        }, 'convertToBlob');
-      } catch (e) {}
-    }
-  }
-  if (TEXT) {
-    const tproto = typeof OffscreenCanvasRenderingContext2D !== 'undefined' && OffscreenCanvasRenderingContext2D.prototype;
-    if (tproto && typeof tproto.measureText === 'function' && !__ihuiSeen('__ihuiWorkerMeasurePatched').has(tproto)) {
-      __ihuiSeen('__ihuiWorkerMeasurePatched').add(tproto);
-      const hashOf = function (font, text) {
-        let h = SEED >>> 0;
-        const src = String(font || '') + '|' + String(text || '');
-        for (let i = 0; i < src.length; i++) h = Math.imul(h ^ src.charCodeAt(i), 16777619) >>> 0;
-        return h;
-      };
-      const bump = function (value, hash) {
-        if (typeof value !== 'number' || !isFinite(value) || value === 0) return value;
-        const delta = (((hash % 2001) - 1000) / 1000) * 0.06;
-        return value + (value < 0 ? -delta : delta);
-      };
-      const metricKeys = ['width', 'actualBoundingBoxLeft', 'actualBoundingBoxRight', 'actualBoundingBoxAscent', 'actualBoundingBoxDescent', 'fontBoundingBoxAscent', 'fontBoundingBoxDescent', 'emHeightAscent', 'emHeightDescent', 'hangingBaseline', 'alphabeticBaseline', 'ideographicBaseline'];
-      const wrapMetrics = function (metrics, font, text) {
-        if (!metrics) return metrics;
-        const hash = hashOf(font, text);
-        return new Proxy(metrics, {
-          get: function (target, prop) {
-            const val = Reflect.get(target, prop, target);
-            if (typeof prop === 'string' && metricKeys.indexOf(prop) !== -1) return bump(val, (hash + prop.length * 131) >>> 0);
-            return val;
-          },
-        });
-      };
-      const orig = tproto.measureText;
-      tproto.measureText = __ihuiMarkNative(function (text) {
-        const metrics = orig.apply(this, arguments);
-        let font = '';
-        try { font = this.font; } catch (e) {}
-        return wrapMetrics(metrics, font, text);
-      }, 'measureText');
-    }
-  }
-  if (WEBGL) {
-    const perturbPixels = function (pixels) {
-      if (!pixels || typeof pixels.length !== 'number' || pixels.length < 8) return;
-      if (pixels.BYTES_PER_ELEMENT !== 1) return;
-      const total = pixels.length;
-      const i1 = SEED % total;
-      pixels[i1] = (pixels[i1] + ((SEED & 1) ? 1 : 255)) & 255;
-      const i2 = (SEED * 53 + 29) % total;
-      pixels[i2] = (pixels[i2] + ((SEED & 2) ? 1 : 254)) & 255;
-    };
-    const patchGL = function (proto) {
-      if (!proto || typeof proto.readPixels !== 'function' || __ihuiSeen('__ihuiWorkerReadPixelsPatched').has(proto)) return;
-      __ihuiSeen('__ihuiWorkerReadPixelsPatched').add(proto);
-      const orig = proto.readPixels;
-      proto.readPixels = __ihuiMarkNative(function () {
-        const res = orig.apply(this, arguments);
-        try { perturbPixels(arguments[6]); } catch (e) {}
-        return res;
-      }, 'readPixels');
-    };
-    try { if (typeof WebGLRenderingContext !== 'undefined') patchGL(WebGLRenderingContext.prototype); } catch (e) {}
-    try { if (typeof WebGL2RenderingContext !== 'undefined') patchGL(WebGL2RenderingContext.prototype); } catch (e) {}
-    try {
-      const wGlCanvases = new WeakSet();
-      const wMark = function (proto) {
-        if (!proto || typeof proto.getContext !== 'function' || __ihuiSeen('__ihuiWorkerWebglExportMarked').has(proto)) return;
-        __ihuiSeen('__ihuiWorkerWebglExportMarked').add(proto);
-        const orig = proto.getContext;
-        proto.getContext = __ihuiMarkNative(function (type) {
-          const ctx = orig.apply(this, arguments);
-          try { if (typeof type === 'string' && /^webgl/i.test(type) && ctx) wGlCanvases.add(this); } catch (e) {}
-          return ctx;
-        }, 'getContext');
-      };
-      const ocp = typeof OffscreenCanvas !== 'undefined' && OffscreenCanvas.prototype;
-      wMark(ocp);
-      if (ocp && typeof ocp.convertToBlob === 'function' && !__ihuiSeen('__ihuiWorkerWebglExportPatched').has(ocp)) {
-        __ihuiSeen('__ihuiWorkerWebglExportPatched').add(ocp);
-        const nativeConvert = ocp.convertToBlob;
-        ocp.convertToBlob = __ihuiMarkNative(function () {
-          if (!wGlCanvases.has(this)) return nativeConvert.apply(this, arguments);
-          try {
-            const w = this.width, h = this.height;
-            if (w && h) {
-              const tmp = new OffscreenCanvas(w, h);
-              const ctx = tmp.getContext('2d');
-              if (ctx) {
-                ctx.drawImage(this, 0, 0);
-                const img = ctx.getImageData(0, 0, w, h);
-                perturbPixels(img.data);
-                ctx.putImageData(img, 0, 0);
-                return nativeConvert.apply(tmp, arguments);
-              }
-            }
-          } catch (e) {}
-          return nativeConvert.apply(this, arguments);
-        }, 'convertToBlob');
-      }
-    } catch (e) {}
-  }
-  if (WGL_VENDOR !== null || WGL_RENDERER !== null) {
-    const ALLOWED_EXT = [
-      'ANGLE_instanced_arrays', 'EXT_blend_minmax', 'EXT_clip_control', 'EXT_color_buffer_float',
-      'EXT_color_buffer_half_float', 'EXT_conservative_depth', 'EXT_depth_clamp', 'EXT_disjoint_timer_query',
-      'EXT_disjoint_timer_query_webgl2', 'EXT_float_blend', 'EXT_frag_depth', 'EXT_polygon_offset_clamp',
-      'EXT_render_snorm', 'EXT_sRGB', 'EXT_shader_texture_lod', 'EXT_texture_compression_bptc',
-      'EXT_texture_compression_rgtc', 'EXT_texture_filter_anisotropic', 'EXT_texture_mirror_clamp_to_edge',
-      'EXT_texture_norm16', 'KHR_parallel_shader_compile', 'OES_draw_buffers_indexed', 'OES_element_index_uint',
-      'OES_fbo_render_mipmap', 'OES_sample_variables', 'OES_standard_derivatives', 'OES_texture_float',
-      'OES_texture_float_linear', 'OES_texture_half_float', 'OES_texture_half_float_linear',
-      'OES_vertex_array_object', 'WEBGL_blend_func_extended', 'WEBGL_clip_cull_distance',
-      'WEBGL_color_buffer_float', 'WEBGL_compressed_texture_astc', 'WEBGL_compressed_texture_etc',
-      'WEBGL_compressed_texture_etc1', 'WEBGL_compressed_texture_s3tc', 'WEBGL_compressed_texture_s3tc_srgb',
-      'WEBGL_debug_renderer_info', 'WEBGL_depth_texture', 'WEBGL_draw_buffers', 'WEBGL_lose_context',
-      'WEBGL_multi_draw', 'WEBGL_polygon_mode', 'WEBGL_provoking_vertex', 'WEBGL_stencil_texturing',
-    ];
-    const ALLOWED_SET = {};
-    for (let i = 0; i < ALLOWED_EXT.length; i++) ALLOWED_SET[ALLOWED_EXT[i]] = true;
-    const PRECISION = { 0x8DF2: [127, 127, 23], 0x8DF1: [15, 15, 10], 0x8DF0: [15, 15, 10], 0x8DF5: [31, 31, 0], 0x8DF4: [15, 15, 0], 0x8DF3: [15, 15, 0] };
-    const caps = (function () {
-      const t = String(WGL_RENDERER || '') + ' ' + String(WGL_VENDOR || '');
-      if (/swiftshader|llvmpipe|software|basic render|microsoft basic/i.test(t)) {
-        return { size: 8192, viewport: 16384, tex: 16, vtex: 16, ctex: 32, attrib: 16, vu: 4095, fu: 1024, vary: 30, samples: 4, point: 1024, aniso: 4 };
-      }
-      if (/apple|\bm1\b|\bm2\b|\bm3\b|metal/i.test(t)) {
-        return { size: 16384, viewport: 16384, tex: 16, vtex: 16, ctex: 32, attrib: 16, vu: 1024, fu: 1024, vary: 31, samples: 4, point: 511, aniso: 16 };
-      }
-      return { size: 16384, viewport: 32767, tex: 16, vtex: 16, ctex: 32, attrib: 16, vu: 4095, fu: 1024, vary: 30, samples: 8, point: 1024, aniso: 16 };
-    })();
-    const isGL2 = function (ctx) { return typeof WebGL2RenderingContext === 'function' && ctx instanceof WebGL2RenderingContext; };
-    const patchWgl = function (proto) {
-      if (!proto || !proto.getParameter || __ihuiSeen('__ihuiWorkerGlVendorPatched').has(proto)) return;
-      __ihuiSeen('__ihuiWorkerGlVendorPatched').add(proto);
-      const orig = proto.getParameter;
-      proto.getParameter = __ihuiMarkNative(function (param) {
-        if (WGL_VENDOR !== null && (param === 0x9245 || param === 0x1F00)) return WGL_VENDOR;
-        if (WGL_RENDERER !== null && (param === 0x9246 || param === 0x1F01)) return WGL_RENDERER;
-        if (WGL_RENDERER !== null) {
-          switch (param) {
-            case 0x0D33: case 0x851C: case 0x84E8: return caps.size;
-            case 0x0D3A: return new Int32Array([caps.viewport, caps.viewport]);
-            case 0x8872: return caps.tex;
-            case 0x8B4C: return caps.vtex;
-            case 0x8B4D: return caps.ctex;
-            case 0x8869: return caps.attrib;
-            case 0x8DFB: return caps.vu;
-            case 0x8DFD: return caps.fu;
-            case 0x8DFC: return caps.vary;
-            case 0x8D57: return isGL2(this) ? caps.samples : orig.call(this, param);
-            case 0x846E: return new Float32Array([1, 1]);
-            case 0x846D: return new Float32Array([1, caps.point]);
-            case 0x84FF: { const cur = orig.call(this, param); if (cur !== null && cur !== undefined) return caps.aniso; break; }
-          }
-        }
-        return orig.call(this, param);
-      }, 'getParameter');
-      if (proto.getExtension) {
-        const origGet = proto.getExtension;
-        proto.getExtension = __ihuiMarkNative(function (name) {
-          if (typeof name === 'string' && !ALLOWED_SET[name]) return null;
-          return origGet.call(this, name);
-        }, 'getExtension');
-      }
-      if (proto.getSupportedExtensions) {
-        const origList = proto.getSupportedExtensions;
-        proto.getSupportedExtensions = __ihuiMarkNative(function () {
-          const list = origList.call(this);
-          if (!Array.isArray(list)) return list;
-          return list.filter(function (name) { return !!ALLOWED_SET[name]; });
-        }, 'getSupportedExtensions');
-      }
-      if (proto.getShaderPrecisionFormat) {
-        const origPrec = proto.getShaderPrecisionFormat;
-        proto.getShaderPrecisionFormat = __ihuiMarkNative(function (shaderType, precisionType) {
-          const p = PRECISION[precisionType];
-          if ((shaderType === 0x8B31 || shaderType === 0x8B30) && p) return { rangeMin: p[0], rangeMax: p[1], precision: p[2] };
-          return origPrec.call(this, shaderType, precisionType);
-        }, 'getShaderPrecisionFormat');
-      }
-      if (proto.getContextAttributes) {
-        const origAttrs = proto.getContextAttributes;
-        proto.getContextAttributes = __ihuiMarkNative(function () {
-          const attrs = origAttrs.call(this);
-          if (!attrs) return attrs;
-          return Object.assign({}, attrs, { alpha: true, antialias: true, depth: true, desynchronized: false, failIfMajorPerformanceCaveat: false, powerPreference: 'default', premultipliedAlpha: true, preserveDrawingBuffer: false, stencil: false });
-        }, 'getContextAttributes');
-      }
-    };
-    try { if (typeof WebGLRenderingContext !== 'undefined') patchWgl(WebGLRenderingContext.prototype); } catch (e) {}
-    try { if (typeof WebGL2RenderingContext !== 'undefined') patchWgl(WebGL2RenderingContext.prototype); } catch (e) {}
-  }
-  try {
-    const NativeWorker = self.Worker;
-    if (typeof NativeWorker === 'function' && !__ihuiGuard['__ihuiNestedWorkerPatched']) {
-      const SELF_SRC = '(' + __ihuiWorkerPrelude.toString() + ')();\n';
-      const resolveNestedTarget = function (raw) {
-        try {
-          if (raw instanceof URL) raw = raw.href;
-          if (typeof raw !== 'string') return '';
-          const base = __IHUI_BASE__ || ((self.location && self.location.href) ? self.location.href : '');
-          const resolved = new URL(raw, base);
-          const origin = (self.location && self.location.origin) ? self.location.origin : '';
-          if (resolved.protocol === 'http:' || resolved.protocol === 'https:') {
-            return resolved.origin === origin ? resolved.href : '';
-          }
-          if (resolved.protocol === 'blob:') {
-            return resolved.origin === origin ? resolved.href : '';
-          }
-          return '';
-        } catch (e) { return ''; }
-      };
-      const wrapNestedSource = function (target, isModule) {
-        const base = 'const __IHUI_ORIG_BASE_URL__ = ' + JSON.stringify(target) + ';\n';
-        return base + SELF_SRC + '\n;' + (isModule
-          ? 'await import(' + JSON.stringify(target) + ');'
-          : 'importScripts(' + JSON.stringify(target) + ');');
-      };
-      const spawnNestedWrapped = function (url, options, target, isModule) {
-        const blob = new Blob([wrapNestedSource(target, isModule)], { type: 'text/javascript' });
-        const blobUrl = URL.createObjectURL(blob);
-        try {
-          const worker = new NativeWorker(blobUrl, options);
-          setTimeout(function () { try { URL.revokeObjectURL(blobUrl); } catch (e) {} }, 60000);
-          return worker;
-        } catch (e) {
-          try { URL.revokeObjectURL(blobUrl); } catch (e2) {}
-          return new NativeWorker(url, options);
-        }
-      };
-      const NestedWrappedWorker = function Worker(url, options) {
-        try {
-          const opts = options || {};
-          const isModule = opts.type === 'module';
-          if (!opts.type || opts.type === 'classic' || isModule) {
-            const target = resolveNestedTarget(url);
-            if (target) return spawnNestedWrapped(url, options, target, isModule);
-          }
-        } catch (e) {}
-        return new NativeWorker(url, options);
-      };
-      NestedWrappedWorker.prototype = NativeWorker.prototype;
-      try { Object.defineProperty(NestedWrappedWorker, 'toString', { value: Function.prototype.toString.bind(NativeWorker), configurable: true }); } catch (e) {}
-      try { Object.defineProperty(self, 'Worker', { configurable: true, writable: true, value: NestedWrappedWorker }); } catch (e) {}
-      __ihuiGuard['__ihuiNestedWorkerPatched'] = true;
-    }
-  } catch (e) {}
-  } finally {
-    try { Object.defineProperty = __ihuiOrigDefineProperty; } catch (e) {}
-  }
-})();"#
-            .replace("__NATIVE_MASK_SETUP__", NATIVE_MASK_SETUP_JS)
-            .replace("__SEED__", &seed.to_string())
-            .replace("__CANVAS__", if canvas_noise { "true" } else { "false" })
-            .replace("__TEXT__", if text_metrics_noise { "true" } else { "false" })
-            .replace("__WEBGL__", if webgl_noise { "true" } else { "false" })
-            .replace("__WCPU__", &worker_cpu_json)
-            .replace("__WMEM__", &worker_mem_json)
-            .replace("__WPLATFORM__", &worker_platform_json)
-            .replace("__WUA__", &worker_ua_json)
-            .replace("__WLANG__", &worker_lang_json)
-            .replace("__WLANGS__", &worker_langs_json)
-            .replace("__WORKER_LOCALE_PATCH__", &worker_locale_patch_js)
-            .replace("__WORKER_TZ_PATCH__", &worker_tz_patch_js)
-            .replace("__WCONN__", &worker_conn_json)
-            .replace("__WQUOTA__", &worker_quota_json)
-            .replace("__WMEDIA__", &worker_media_json)
-            .replace("__MEDIA_SUPPORT__", &worker_media_support_js)
-            .replace("__WVENDOR__", &worker_vendor_json)
-            .replace("__WRENDERER__", &worker_renderer_json)
-            .replace("__WWEBGPU_PATCH__", &worker_webgpu_patch_js);
-        let prelude_json =
-            serde_json::to_string(&worker_prelude).unwrap_or_else(|_| "\"\"".to_string());
-        let worker_wrap = r#"(function () {
-  if (__ihuiGuard['__ihuiWorkerNoisePatched']) return;
-  const NativeWorker = window.Worker;
-  if (typeof NativeWorker !== 'function') return;
-  const PRELUDE = __PRELUDE__;
-  const resolveTarget = function (raw) {
-    try {
-      if (raw instanceof URL) raw = raw.href;
-      if (typeof raw !== 'string') return '';
-      const resolved = new URL(raw, location.href);
-      if (resolved.protocol === 'http:' || resolved.protocol === 'https:') {
-        return resolved.origin === location.origin ? resolved.href : '';
-      }
-      if (resolved.protocol === 'blob:') {
-        return resolved.origin === location.origin ? resolved.href : '';
-      }
-      return '';
-    } catch (e) { return ''; }
-  };
-  const wrapSource = function (target, isModule) {
-    const base = 'const __IHUI_ORIG_BASE_URL__ = ' + JSON.stringify(target) + ';\n';
-    return base + PRELUDE + '\n;' + (isModule
-      ? 'await import(' + JSON.stringify(target) + ');'
-      : 'importScripts(' + JSON.stringify(target) + ');');
-  };
-  const spawnWrapped = function (url, options, target, isModule) {
-    const blob = new Blob([wrapSource(target, isModule)], { type: 'text/javascript' });
-    const blobUrl = URL.createObjectURL(blob);
-    try {
-      const worker = new NativeWorker(blobUrl, options);
-      setTimeout(function () { try { URL.revokeObjectURL(blobUrl); } catch (e) {} }, 60000);
-      return worker;
-    } catch (e) {
-      try { URL.revokeObjectURL(blobUrl); } catch (e2) {}
-      return new NativeWorker(url, options);
-    }
-  };
-  const WrappedWorker = function Worker(url, options) {
-    try {
-      const opts = options || {};
-      const isModule = opts.type === 'module';
-      if (!opts.type || opts.type === 'classic' || isModule) {
-        const target = resolveTarget(url);
-        if (target) return spawnWrapped(url, options, target, isModule);
-      }
-    } catch (e) {}
-    return new NativeWorker(url, options);
-  };
-  WrappedWorker.prototype = NativeWorker.prototype;
-  try { Object.defineProperty(WrappedWorker, 'toString', { value: Function.prototype.toString.bind(NativeWorker), configurable: true }); } catch (e) {}
-  try { Object.defineProperty(window, 'Worker', { configurable: true, writable: true, value: WrappedWorker }); } catch (e) {}
-  __ihuiGuard['__ihuiWorkerNoisePatched'] = true;
-})();
-"#
-            .replace("__PRELUDE__", &prelude_json);
-        js.push_str(&worker_wrap);
-    }
-    js.push_str("} finally {\n  try { Object.defineProperty = __ihuiOrigDefineProperty; } catch (e) {}\n}\n})();");
+    js.push_str("})();");
     Some(js)
 }
 
@@ -5956,44 +3318,25 @@ fn container_browser_args(container: Option<&DockContainer>) -> String {
     let base = crate::embedded_browser::browser_args_with_extensions();
     let proxy = container.and_then(|c| c.proxy.as_ref());
     let disable_gpu = container.and_then(|c| c.disable_gpu).unwrap_or(false);
-    // 语言标签放到 WebView2 浏览器进程启动参数上，而不是只靠 CDP / 请求拦截：
-    // 跨进程 OOPIF 里的 nested Worker 请求不经过顶层 CDP locale，请求拦截也不一定覆盖，
-    // 只有浏览器进程级 --lang / --accept-lang 能让所有子进程的默认 Accept-Language 一致。
-    let locale = container
-        .and_then(|c| c.locale.as_deref())
-        .map(|v| v.trim().replace('_', "-"))
-        .filter(|v| !v.is_empty());
+    if proxy.is_none() && !disable_gpu {
+        return base;
+    }
     let cleaned = base
         .split_whitespace()
         .filter(|token| {
             !token.starts_with("--proxy-server=")
                 && !token.starts_with("--proxy-bypass-list=")
                 && !token.starts_with("--force-webrtc-ip-handling-policy=")
-                && !token.starts_with("--lang=")
-                && !token.starts_with("--accept-lang=")
                 && !matches!(
                     *token,
                     "--disable-gpu"
                         | "--disable-gpu-compositing"
                         | "--disable-accelerated-2d-canvas"
-                        | "--disable-site-isolation-trials"
                 )
-        })
-        // 跨站 iframe 默认是独立渲染进程 OOPIF，顶层 WebResourceRequested 与 CDP
-        // 都覆盖不到它，宿主 Edge 的 Client Hints 会在 OOPIF 首包/子请求里原样泄漏。
-        // 指纹浏览器同一容器内关闭站点隔离，让跨域子帧与顶层同一进程并走同一套
-        // 请求拦截与 UA 身份改写；容器之间仍由独立 WebView2 环境隔离。
-        .map(|token| {
-            if let Some(rest) = token.strip_prefix("--disable-features=") {
-                format!("--disable-features={rest},IsolateOrigins,site-per-process")
-            } else {
-                token.to_string()
-            }
         })
         .collect::<Vec<_>>()
         .join(" ");
     let mut args = cleaned;
-    args.push_str(" --disable-site-isolation-trials");
     if let Some(proxy) = proxy {
         args.push_str(&format!(
             " --proxy-server={} --proxy-bypass-list=localhost;127.0.0.1;::1 --force-webrtc-ip-handling-policy=disable_non_proxied_udp",
@@ -6002,14 +3345,6 @@ fn container_browser_args(container: Option<&DockContainer>) -> String {
     }
     if disable_gpu {
         args.push_str(" --disable-gpu --disable-gpu-compositing --disable-accelerated-2d-canvas");
-    }
-    if let Some(locale) = locale {
-        let langs = accept_language_for_locale(&locale);
-        if !langs.is_empty() {
-            // --lang 决定界面/浏览器默认语言，--accept-lang 决定网络层初始 Accept-Language；
-            // 两者同源同一 locale，页面内 navigator.language 仍由既有注入保持同一值。
-            args.push_str(&format!(" --lang={locale} --accept-lang={langs}"));
-        }
     }
     args
 }
@@ -6110,7 +3445,6 @@ fn containers_json(app: &AppHandle) -> Value {
                 "locale": c.locale,
                 "cpuCores": c.cpu_cores,
                 "deviceMemory": c.device_memory,
-                "storageQuotaMb": c.storage_quota_mb,
                 "webglVendor": c.webgl_vendor,
                 "webglRenderer": c.webgl_renderer,
                 "screenWidth": c.screen_width,
@@ -6120,8 +3454,6 @@ fn containers_json(app: &AppHandle) -> Value {
                 "canvasNoise": c.canvas_noise,
                 "textMetricsNoise": c.text_metrics_noise,
                 "audioNoise": c.audio_noise,
-                "audioSampleRate": c.audio_sample_rate,
-                "mediaCodecProfile": c.media_codec_profile,
                 "webglNoise": c.webgl_noise,
                 "clientRectsNoise": c.client_rects_noise,
                 "platform": c.platform,
@@ -6146,15 +3478,6 @@ fn containers_json(app: &AppHandle) -> Value {
                 "speechVoices": c.speech_voices,
                 "webgpuProfile": c.webgpu_profile,
                 "keyboardLayout": c.keyboard_layout,
-                "colorScheme": c.color_scheme,
-                "reducedMotion": c.reduced_motion,
-                "contrast": c.contrast,
-                "reducedTransparency": c.reduced_transparency,
-                "forcedColors": c.forced_colors,
-                "invertedColors": c.inverted_colors,
-                "colorGamut": c.color_gamut,
-                "dynamicRange": c.dynamic_range,
-                "prefersReducedData": c.prefers_reduced_data,
                 "notificationPermission": c.notification_permission,
                 "cameraPermission": c.camera_permission,
                 "microphonePermission": c.microphone_permission,
@@ -6712,7 +4035,7 @@ struct DockState {
     openers: HashMap<u64, u64>,
     /// 子标签 -> 父页给它的窗口 key（父页按 key 找到自己那个假子窗对象）。
     child_keys: HashMap<u64, String>,
-    /// 每个标签当前注册的容器全帧指纹脚本 id（WebView2 AddScriptToExecuteOnDocumentCreated）。
+    /// 每个标签当前注册的容器硬件指纹脚本 id（Page.addScriptToEvaluateOnNewDocument）。
     fp_scripts: HashMap<u64, String>,
 }
 
@@ -8730,83 +6053,8 @@ async fn run_container_cdp_calls(_wv: &Webview, _calls: Vec<(&'static str, Strin
     false
 }
 
-/// 同步单个标签的容器指纹脚本：改用 WebView2 原生 `AddScriptToExecuteOnDocumentCreated`，
-/// 它会在顶层文档及所有子帧（含跨域 iframe / OOPIF）创建时执行；旧的 CDP
-/// `Page.addScriptToEvaluateOnNewDocument` 只作用于顶层目标，跨域 iframe 会漏出宿主指纹。
-#[cfg(target_os = "windows")]
-async fn add_dock_init_script(
-    wv: &tauri::webview::Webview,
-    source: String,
-) -> Result<String, String> {
-    use webview2_com::AddScriptToExecuteOnDocumentCreatedCompletedHandler;
-    use windows_core::HSTRING;
-    let (tx, rx) = std::sync::mpsc::channel::<Result<String, String>>();
-    let tx_ok = tx.clone();
-    let tx_fail = tx.clone();
-    let delivered = wv.with_webview(move |pw| {
-        let outcome = (|| -> windows::core::Result<()> {
-            let core = unsafe { pw.controller().CoreWebView2()? };
-            let tx_handler = tx_ok.clone();
-            let handler = AddScriptToExecuteOnDocumentCreatedCompletedHandler::create(Box::new(
-                move |hr, id: String| {
-                    let out = match hr {
-                        Ok(()) => Ok(id),
-                        Err(e) => Err(format!("AddScriptToExecuteOnDocumentCreated 失败: {e}")),
-                    };
-                    let _ = tx_handler.send(out);
-                    Ok(())
-                },
-            ));
-            unsafe {
-                core.AddScriptToExecuteOnDocumentCreated(
-                    &HSTRING::from(source.as_str()),
-                    &handler,
-                )?;
-            }
-            Ok(())
-        })();
-        if let Err(e) = outcome {
-            let _ = tx_fail.send(Err(format!(
-                "AddScriptToExecuteOnDocumentCreated 调用失败: {e}"
-            )));
-        }
-    });
-    if let Err(e) = delivered {
-        return Err(format!("AddScriptToExecuteOnDocumentCreated 调用失败: {e}"));
-    }
-    let waited = tauri::async_runtime::spawn_blocking(move || {
-        rx.recv_timeout(Duration::from_secs(12))
-    })
-    .await
-    .map_err(|e| format!("等待 AddScriptToExecuteOnDocumentCreated 返回失败: {e}"))?;
-    match waited {
-        Ok(Ok(id)) => Ok(id),
-        Ok(Err(e)) => Err(e),
-        Err(_) => Err("AddScriptToExecuteOnDocumentCreated 超时".to_string()),
-    }
-}
-
-#[cfg(target_os = "windows")]
-fn remove_dock_init_script(wv: &tauri::webview::Webview, id: String) {
-    use windows_core::HSTRING;
-    let id_log = id.clone();
-    let delivered = wv.with_webview(move |pw| {
-        let outcome = (|| -> windows::core::Result<()> {
-            let core = unsafe { pw.controller().CoreWebView2()? };
-            unsafe {
-                core.RemoveScriptToExecuteOnDocumentCreated(&HSTRING::from(id.as_str()))?;
-            }
-            Ok(())
-        })();
-        if let Err(e) = outcome {
-            log::warn!("[embedded-browser-dock] 移除全帧指纹脚本失败 {id_log}: {e}");
-        }
-    });
-    if let Err(e) = delivered {
-        log::warn!("[embedded-browser-dock] 移除全帧指纹脚本调用失败: {e}");
-    }
-}
-
+/// 同步单个标签的容器硬件指纹脚本：先移除旧脚本，再按需注册新脚本。
+/// 脚本在每次新文档创建时自动执行，跨导航持续生效；清空所有硬件字段即彻底移除。
 #[cfg(target_os = "windows")]
 async fn apply_container_fingerprint_script(
     app: &AppHandle,
@@ -8814,15 +6062,29 @@ async fn apply_container_fingerprint_script(
     wv: &Webview,
     script: Option<String>,
 ) -> Result<(), String> {
+    // WebView2 的 CDP 需要先启用 Page 域，addScriptToEvaluateOnNewDocument 才会真正在后续新文档生效。
+    let _ = call_dock_cdp_method(wv, "Page.enable", "{}".to_string()).await;
     let previous = { state(app).fp_scripts.get(&tab_id).cloned() };
     if let Some(old_id) = previous {
-        remove_dock_init_script(wv, old_id);
+        let _ = call_dock_cdp_method(
+            wv,
+            "Page.removeScriptToEvaluateOnNewDocument",
+            json!({ "identifier": old_id }).to_string(),
+        )
+        .await;
         state(app).fp_scripts.remove(&tab_id);
     }
     if let Some(source) = script {
-        let identifier = add_dock_init_script(wv, source).await?;
-        if !identifier.is_empty() {
-            state(app).fp_scripts.insert(tab_id, identifier);
+        let parsed = call_dock_cdp_method(
+            wv,
+            "Page.addScriptToEvaluateOnNewDocument",
+            json!({ "source": source }).to_string(),
+        )
+        .await?;
+        if let Some(identifier) = parsed.get("identifier").and_then(Value::as_str) {
+            state(app)
+                .fp_scripts
+                .insert(tab_id, identifier.to_string());
         }
     }
     Ok(())
@@ -8862,11 +6124,6 @@ fn apply_site_mode_for_url(app: &AppHandle, id: u64, url: &str, reload_if_change
             let app_cdp = app.clone();
             let target_cdp = target.clone();
             let default_ua = cached_default_user_agent(id);
-            sync_dock_request_identity(
-                id,
-                container.as_ref(),
-                target.as_deref().or(default_ua.as_deref()),
-            );
             tauri::async_runtime::spawn(async move {
                 if let Some(wv_cdp) = app_cdp.get_webview(&tab_label(id)) {
                     let call = container_ua_cdp_call(
@@ -8923,17 +6180,12 @@ fn set_active_site_mode(app: &AppHandle, mobile: bool) -> Result<Value, String> 
     let desktop_ua = container.as_ref().and_then(|c| c.user_agent.clone());
     let target = desired_site_user_agent(mobile, container.as_ref());
     set_webview_user_agent(&wv, id, target.as_deref())?;
-    let default_ua = cached_default_user_agent(id);
-    sync_dock_request_identity(
-        id,
-        container.as_ref(),
-        target.as_deref().or(default_ua.as_deref()),
-    );
     let platform_override = container.as_ref().and_then(|c| c.platform.clone());
     let locale_override = container.as_ref().and_then(|c| c.locale.clone());
     mark_site_mode_applied(id, &key, mobile, desktop_ua.as_deref());
     let app_cdp = app.clone();
     let target_cdp = target.clone();
+    let default_ua = cached_default_user_agent(id);
     tauri::async_runtime::spawn(async move {
         if let Some(wv_cdp) = app_cdp.get_webview(&tab_label(id)) {
             let call = container_ua_cdp_call(
@@ -9703,71 +6955,6 @@ fn install_dock_adblock(
         let Ok(request) = (unsafe { args.Request() }) else {
             return Ok(());
         };
-        // Worker 脚本请求不走 CDP 顶层 locale 覆盖；复用本处已挂载的全量请求拦截，
-        // 为 WebView2 请求事件可见的文档/子帧/同进程 Worker 请求补齐容器语言头。
-        if let Some(accept_language) = dock_request_accept_language_for(tab_id) {
-            if let Ok(headers) = unsafe { request.Headers() } {
-                let hname = HSTRING::from("Accept-Language");
-                let hvalue = HSTRING::from(accept_language.as_str());
-                if let Err(e) = unsafe {
-                    headers.SetHeader(PCWSTR(hname.as_ptr()), PCWSTR(hvalue.as_ptr()))
-                } {
-                    log::debug!(
-                        "[embedded-browser-dock] 标签 {tab_id} 改写 Accept-Language 失败: {e}"
-                    );
-                }
-            }
-        }
-        if let Some(identity) = dock_request_ua_identity_for(tab_id) {
-            if let Ok(headers) = unsafe { request.Headers() } {
-                let set_header = |name: &str, value: &str| {
-                    let hname = HSTRING::from(name);
-                    let hvalue = HSTRING::from(value);
-                    let _ = unsafe {
-                        headers.SetHeader(PCWSTR(hname.as_ptr()), PCWSTR(hvalue.as_ptr()))
-                    };
-                };
-                set_header("User-Agent", identity.user_agent.as_str());
-                match identity.client_hints.as_ref() {
-                    Some(hints) => {
-                        set_header("Sec-CH-UA", hints.sec_ch_ua.as_str());
-                        set_header("Sec-CH-UA-Mobile", hints.sec_ch_ua_mobile.as_str());
-                        set_header("Sec-CH-UA-Platform", hints.sec_ch_ua_platform.as_str());
-                        // 高熵提示只在站点通过 Accept-CH 主动请求时覆盖；不主动凭空添加，
-                        // 避免与真实 Chrome 未协商时的请求头集合不一致。
-                        let high: [(&str, &String); 8] = [
-                            ("Sec-CH-UA-Full-Version", &hints.full_version),
-                            ("Sec-CH-UA-Full-Version-List", &hints.full_version_list),
-                            ("Sec-CH-UA-Platform-Version", &hints.platform_version),
-                            ("Sec-CH-UA-Arch", &hints.architecture),
-                            ("Sec-CH-UA-Bitness", &hints.bitness),
-                            ("Sec-CH-UA-Model", &hints.model),
-                            ("Sec-CH-UA-WoW64", &hints.wow64),
-                            ("Sec-CH-UA-Form-Factors", &hints.form_factors),
-                        ];
-                        for (name, value) in high {
-                            let hname = HSTRING::from(name);
-                            let mut present = windows::core::BOOL(0);
-                            if unsafe {
-                                headers.Contains(PCWSTR(hname.as_ptr()), &mut present)
-                            }
-                            .is_ok()
-                                && present.as_bool()
-                            {
-                                set_header(name, value.as_str());
-                            }
-                        }
-                    }
-                    None => {
-                        // 非 Chromium UA 在真实浏览器没有 Client Hints，移除 OOPIF 宿主进程补出的头。
-                        for name in DOCK_CLIENT_HINT_HEADERS {
-                            let hname = HSTRING::from(name);
-                            let _ = unsafe { headers.RemoveHeader(PCWSTR(hname.as_ptr())) };
-                        }
-                    }
-                }
-            }
-        }
         let mut raw = PWSTR::null();
         if unsafe { request.Uri(&mut raw) }.is_err() || raw.is_null() {
             return Ok(());
@@ -11750,7 +8937,6 @@ async fn apply_emulation_fields(
 }
 
 /// 模拟设备视口、深浅色/减弱动效/强制配色/高对比度偏好、时区、语言与地理位置；reset=true 或 operation=reset 全部恢复。
-#[tauri::command]
 pub async fn embedded_browser_dock_emulate(app: AppHandle, params: Value) -> Result<Value, String> {
     #[cfg(target_os = "windows")]
     {
@@ -12732,9 +9918,7 @@ const PAGE_WINDOW_SHIM_JS: &str = r#"(function(){
     window.__ihuiWindowShim = 1;
   } catch (e) { return; }
   function post(o) {
-    try {
-      window.dispatchEvent(new CustomEvent('__ihui_host_post_v1', { detail: JSON.stringify(o) }));
-    } catch (e) {}
+    try { window.chrome.webview.postMessage(JSON.stringify(o)); } catch (e) {}
   }
   window.__ihuiSeq = window.__ihuiSeq || 0;
   var children = {};
@@ -12803,47 +9987,11 @@ const PAGE_WINDOW_SHIM_JS: &str = r#"(function(){
 /// 停靠页右键菜单脚本：拦截 WebView2 默认菜单，把坐标、选中文本、链接、图片和输入框
 /// 上下文经 WebMessage 上报宿主，由主界面按统一设计弹出菜单（复制/搜索/发送到对话/打开链接图片等）。
 /// 坐标用 CSS 像素 + 视口宽高上报，前端按宿位矩形等比换算，缩放与 DPI 变化都不会错位。
-/// 停靠标签公共宿主桥接隐藏脚本：在页面脚本运行前把 Tauri / WebView2 宿主痕迹从
-/// 网页全局对象移除，内部脚本（弹窗代理、右键菜单、opener 代理）统一通过私有事件
-/// 通道回传宿主消息，避免第三方页面通过 `__TAURI_INTERNALS__`、`isTauri` 或
-/// `window.chrome.webview` 识别桌面宿主。
-const PAGE_HOST_BRIDGE_SHIM_JS: &str = r#"(function(){
-  var nativePost = null;
-  try {
-    var wv = window.chrome && window.chrome.webview;
-    if (wv && typeof wv.postMessage === 'function') nativePost = wv.postMessage.bind(wv);
-  } catch (e) {}
-  try {
-    window.addEventListener('__ihui_host_post_v1', function (ev) {
-      if (!ev || typeof ev.detail !== 'string') { return; }
-      try { if (nativePost) { nativePost(ev.detail); } } catch (e) {}
-    }, false);
-  } catch (e) {}
-  function hide(obj, key) {
-    if (!obj) { return; }
-    try { delete obj[key]; } catch (e) {}
-    try {
-      if (obj[key] !== undefined) {
-        Object.defineProperty(obj, key, { value: undefined, configurable: true, enumerable: false, writable: false });
-      }
-    } catch (e) {}
-  }
-  hide(window, '__TAURI_INTERNALS__');
-  hide(window, '__TAURI__');
-  hide(window, 'isTauri');
-  try { hide(window.chrome, 'webview'); } catch (e) {}
-})();"#;
-
 const PAGE_CONTEXT_MENU_JS: &str = r#"(function(){
   try {
     if (window.__ihuiContextMenu) { return; }
     window.__ihuiContextMenu = 1;
   } catch (e) { return; }
-  function sendHost(payload) {
-    try {
-      window.dispatchEvent(new CustomEvent('__ihui_host_post_v1', { detail: payload }));
-    } catch (e) {}
-  }
   function clip(v, max) {
     try { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max); } catch (e) { return ''; }
   }
@@ -12904,7 +10052,7 @@ const PAGE_CONTEXT_MENU_JS: &str = r#"(function(){
         try {
           if (e.defaultPrevented) { return; }
           e.preventDefault();
-          sendHost(payload);
+          window.chrome.webview.postMessage(payload);
         } catch (err) {}
       }, 0);
     } catch (err) {}
@@ -13174,12 +10322,12 @@ const OPENER_PROXY_JS: &str = r#"(function(){
   var OPEN_URL = __OPEN_URL__;
   function send(kind, payload, origin) {
     try {
-      window.dispatchEvent(new CustomEvent('__ihui_host_post_v1', { detail: JSON.stringify({
+      window.chrome.webview.postMessage(JSON.stringify({
         __ihuiOpener: 1,
         kind: kind,
         payload: payload == null ? "" : String(payload),
         origin: origin || "*"
-      }) }));
+      }));
     } catch (e) {}
   }
   var loc = {
@@ -13469,7 +10617,6 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Res
         // 同标签跳转，SSO 授权码就没人接应（真机"登录成功仍显示未登录"的根因）。
         .initialization_script(PAGE_WINDOW_SHIM_JS)
         .initialization_script(PAGE_CONTEXT_MENU_JS)
-        .initialization_script(PAGE_HOST_BRIDGE_SHIM_JS)
         .on_navigation(move |u| {
             if let Some(data) = is_pick_navigation(u, &token_nav) {
                 state(&app_nav).picked = false;
@@ -13772,11 +10919,6 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Res
             // 硬件指纹脚本同样要在首次导航前注册，有配置时把首次导航挪到异步任务里。
             let env_spec = container_spec_by_id(app, &container);
             let default_ua = cached_default_user_agent(id);
-            sync_dock_request_identity(
-                id,
-                env_spec.as_ref().or(container_spec.as_ref()),
-                initial_ua.as_deref().or(default_ua.as_deref()),
-            );
             let env_calls = env_spec
                 .as_ref()
                 .map(|spec| {
@@ -14693,8 +11835,6 @@ pub fn close_tab(app: &AppHandle, id: u64) -> Result<(), String> {
         }
     }
     // 先隐藏再关闭，避免异步 close 落地前旧页面仍盖在新活动页上。
-    set_dock_request_accept_language(id, None);
-    set_dock_request_ua_identity(id, None);
     close_host(app, id);
     let next = {
         let mut s = state(app);
@@ -15438,7 +12578,6 @@ pub fn embedded_browser_dock_container_create(app: AppHandle, name: String) -> R
         locale: None,
         cpu_cores: None,
         device_memory: None,
-        storage_quota_mb: None,
         webgl_vendor: None,
         webgl_renderer: None,
         screen_width: None,
@@ -15448,8 +12587,6 @@ pub fn embedded_browser_dock_container_create(app: AppHandle, name: String) -> R
         canvas_noise: None,
         text_metrics_noise: None,
         audio_noise: None,
-        audio_sample_rate: None,
-        media_codec_profile: None,
         webgl_noise: None,
         client_rects_noise: None,
         platform: None,
@@ -15474,15 +12611,6 @@ pub fn embedded_browser_dock_container_create(app: AppHandle, name: String) -> R
         speech_voices: None,
         webgpu_profile: None,
         keyboard_layout: None,
-        color_scheme: None,
-        reduced_motion: None,
-        contrast: None,
-        reduced_transparency: None,
-        forced_colors: None,
-        inverted_colors: None,
-        color_gamut: None,
-        dynamic_range: None,
-        prefers_reduced_data: None,
         notification_permission: None,
         camera_permission: None,
         microphone_permission: None,
@@ -15585,7 +12713,6 @@ pub fn embedded_browser_dock_container_update(
     locale: Option<String>,
     cpu_cores: Option<String>,
     device_memory: Option<String>,
-    storage_quota_mb: Option<String>,
     webgl_vendor: Option<String>,
     webgl_renderer: Option<String>,
     screen_width: Option<String>,
@@ -15595,8 +12722,6 @@ pub fn embedded_browser_dock_container_update(
     canvas_noise: Option<bool>,
     text_metrics_noise: Option<bool>,
     audio_noise: Option<bool>,
-    audio_sample_rate: Option<String>,
-    media_codec_profile: Option<String>,
     webgl_noise: Option<bool>,
     client_rects_noise: Option<bool>,
     platform: Option<String>,
@@ -15621,15 +12746,6 @@ pub fn embedded_browser_dock_container_update(
     speech_voices: Option<String>,
     webgpu_profile: Option<String>,
     keyboard_layout: Option<String>,
-    color_scheme: Option<String>,
-    reduced_motion: Option<String>,
-    contrast: Option<String>,
-    reduced_transparency: Option<String>,
-    forced_colors: Option<String>,
-    inverted_colors: Option<String>,
-    color_gamut: Option<String>,
-    dynamic_range: Option<String>,
-    prefers_reduced_data: Option<String>,
     notification_permission: Option<String>,
     camera_permission: Option<String>,
     microphone_permission: Option<String>,
@@ -15676,13 +12792,6 @@ pub fn embedded_browser_dock_container_update(
     } else {
         device_memory
             .map(|raw| clean_container_device_memory(&raw))
-            .transpose()?
-    };
-    let storage_quota_mb_patch: Option<Option<u32>> = if clear_all {
-        Some(None)
-    } else {
-        storage_quota_mb
-            .map(|raw| clean_container_storage_quota_mb(&raw))
             .transpose()?
     };
     let webgl_vendor_patch: Option<Option<String>> = if clear_all {
@@ -15741,20 +12850,6 @@ pub fn embedded_browser_dock_container_update(
         Some(None)
     } else {
         audio_noise.map(Some)
-    };
-    let audio_sample_rate_patch: Option<Option<u32>> = if clear_all {
-        Some(None)
-    } else {
-        audio_sample_rate
-            .map(|raw| clean_container_audio_sample_rate(&raw))
-            .transpose()?
-    };
-    let media_codec_profile_patch: Option<Option<String>> = if clear_all {
-        Some(None)
-    } else {
-        media_codec_profile
-            .map(|raw| clean_container_media_codec_profile(&raw))
-            .transpose()?
     };
     let webgl_noise_patch: Option<Option<bool>> = if clear_all {
         Some(None)
@@ -15908,69 +13003,6 @@ pub fn embedded_browser_dock_container_update(
     } else {
         keyboard_layout
             .map(|raw| clean_container_keyboard_layout(&raw))
-            .transpose()?
-    };
-    let color_scheme_patch: Option<Option<String>> = if clear_all {
-        Some(None)
-    } else {
-        color_scheme
-            .map(|raw| clean_container_color_scheme(&raw))
-            .transpose()?
-    };
-    let reduced_motion_patch: Option<Option<String>> = if clear_all {
-        Some(None)
-    } else {
-        reduced_motion
-            .map(|raw| clean_container_reduced_motion(&raw))
-            .transpose()?
-    };
-    let contrast_patch: Option<Option<String>> = if clear_all {
-        Some(None)
-    } else {
-        contrast
-            .map(|raw| clean_container_contrast(&raw))
-            .transpose()?
-    };
-    let reduced_transparency_patch: Option<Option<String>> = if clear_all {
-        Some(None)
-    } else {
-        reduced_transparency
-            .map(|raw| clean_container_reduced_transparency(&raw))
-            .transpose()?
-    };
-    let forced_colors_patch: Option<Option<String>> = if clear_all {
-        Some(None)
-    } else {
-        forced_colors
-            .map(|raw| clean_container_forced_colors(&raw))
-            .transpose()?
-    };
-    let inverted_colors_patch: Option<Option<String>> = if clear_all {
-        Some(None)
-    } else {
-        inverted_colors
-            .map(|raw| clean_container_inverted_colors(&raw))
-            .transpose()?
-    };
-    let color_gamut_patch: Option<Option<String>> = if clear_all {
-        Some(None)
-    } else {
-        color_gamut
-            .map(|raw| clean_container_color_gamut(&raw))
-            .transpose()?
-    };
-    let dynamic_range_patch: Option<Option<String>> = if clear_all {
-        Some(None)
-    } else {
-        dynamic_range
-            .map(|raw| clean_container_dynamic_range(&raw))
-            .transpose()?
-    };
-    let prefers_reduced_data_patch: Option<Option<String>> = if clear_all {
-        Some(None)
-    } else {
-        prefers_reduced_data
-            .map(|raw| clean_container_prefers_reduced_data(&raw))
             .transpose()?
     };
     let notification_permission_patch: Option<Option<String>> = if clear_all {
@@ -16137,9 +13169,6 @@ pub fn embedded_browser_dock_container_update(
         if let Some(next) = memory_patch {
             target.device_memory = next;
         }
-        if let Some(next) = storage_quota_mb_patch {
-            target.storage_quota_mb = next;
-        }
         if let Some(next) = webgl_vendor_patch {
             target.webgl_vendor = next;
         }
@@ -16166,12 +13195,6 @@ pub fn embedded_browser_dock_container_update(
         }
         if let Some(next) = audio_noise_patch {
             target.audio_noise = next;
-        }
-        if let Some(next) = audio_sample_rate_patch {
-            target.audio_sample_rate = next;
-        }
-        if let Some(next) = media_codec_profile_patch {
-            target.media_codec_profile = next;
         }
         if let Some(next) = webgl_noise_patch {
             target.webgl_noise = next;
@@ -16253,33 +13276,6 @@ pub fn embedded_browser_dock_container_update(
         if let Some(next) = keyboard_layout_patch {
             target.keyboard_layout = next;
         }
-        if let Some(next) = color_scheme_patch {
-            target.color_scheme = next;
-        }
-        if let Some(next) = reduced_motion_patch {
-            target.reduced_motion = next;
-        }
-        if let Some(next) = contrast_patch {
-            target.contrast = next;
-        }
-        if let Some(next) = reduced_transparency_patch {
-            target.reduced_transparency = next;
-        }
-        if let Some(next) = forced_colors_patch {
-            target.forced_colors = next;
-        }
-        if let Some(next) = inverted_colors_patch {
-            target.inverted_colors = next;
-        }
-        if let Some(next) = color_gamut_patch {
-            target.color_gamut = next;
-        }
-        if let Some(next) = dynamic_range_patch {
-            target.dynamic_range = next;
-        }
-        if let Some(next) = prefers_reduced_data_patch {
-            target.prefers_reduced_data = next;
-        }
         if let Some(next) = notification_permission_patch {
             target.notification_permission = next;
         }
@@ -16330,12 +13326,6 @@ pub fn embedded_browser_dock_container_update(
                 if let Err(e) = set_webview_user_agent(&wv, tab_id, target.as_deref()) {
                     log::warn!("[embedded-browser-dock] 更新容器 UA 失败 tab={tab_id}: {e}");
                 }
-                let default_ua = cached_default_user_agent(tab_id);
-                sync_dock_request_identity(
-                    tab_id,
-                    Some(&spec_bg),
-                    target.as_deref().or(default_ua.as_deref()),
-                );
                 let mut calls: Vec<(&'static str, String)> = Vec::new();
                 match spec_bg.timezone.as_deref().filter(|s| !s.is_empty()) {
                     Some(tz) => calls.push((
@@ -16357,6 +13347,7 @@ pub fn embedded_browser_dock_container_update(
                         json!({ "locale": "" }).to_string(),
                     )),
                 }
+                let default_ua = cached_default_user_agent(tab_id);
                 let ua_call = container_ua_cdp_call(
                     target.as_deref(),
                     spec_bg.platform.as_deref(),
@@ -16973,16 +13964,6 @@ mod tests {
         assert!(clean_container_device_memory("0").is_err());
         assert!(clean_container_device_memory("65").is_err());
         assert_eq!(
-            clean_container_storage_quota_mb(" 2048 ").unwrap(),
-            Some(2048)
-        );
-        assert_eq!(
-            clean_container_storage_quota_mb("8192").unwrap(),
-            Some(8192)
-        );
-        assert_eq!(clean_container_storage_quota_mb("").unwrap(), None);
-        assert!(clean_container_storage_quota_mb("1000").is_err());
-        assert_eq!(
             clean_container_webgl_string("  IHUI GPU  ", "WebGL 厂商").unwrap().as_deref(),
             Some("IHUI GPU")
         );
@@ -17000,33 +13981,11 @@ mod tests {
         assert!(js.contains("get: () => 4"));
         assert!(js.contains("deviceMemory"));
         assert!(js.contains("get: () => 8"));
-        assert!(js.contains("__ihuiMemoryInfoPatched"));
-        assert!(js.contains("const __ihuiGuard = Object.create(null);"));
-        assert!(js.contains("__ihuiGuard['__ihuiMemoryInfoPatched']"));
-        assert!(!js.contains("Object.defineProperty(window, '__ihuiMemoryInfoPatched'"));
-        assert!(js.contains("jsHeapSizeLimit: 4294967296"));
-        assert!(js.contains("__ihuiWorkerPrelude"));
-        assert!(js.contains("const WORKER_CPU = 4, WORKER_MEM = 8;"));
-        assert!(js.contains("WorkerNavigator.prototype"));
-        assert!(!js.contains("__WCPU__"));
-        assert!(!js.contains("__WMEM__"));
         assert!(js.contains("\"IHUI GPU\""));
         assert!(js.contains("\"IHUI ANGLE Renderer\""));
         assert!(js.contains("0x9245"));
         assert!(js.contains("0x9246"));
         assert!(js.contains("__ihuiWebglCapsPatched"));
-        assert!(js.contains("__ihuiSeen('__ihuiWebglCapsPatched').has("));
-        assert!(!js.contains("Object.defineProperty(proto, '__ihuiWebglCapsPatched'"));
-        assert!(js.contains("__ihuiWebglApiPatched"));
-        assert!(js.contains("__ihuiWebglAttrsPatched"));
-        assert!(js.contains("getContextAttributes"));
-        assert!(js.contains("powerPreference"));
-        assert!(js.contains("getSupportedExtensions"));
-        assert!(js.contains("WEBGL_debug_shaders") == false);
-        assert!(js.contains("getShaderPrecisionFormat"));
-        assert!(js.contains("0x8DF2"));
-        assert!(js.contains("0x8DF5"));
-        assert!(js.contains("0x8B30"));
         assert!(js.contains("0x0D33"));
         assert!(js.contains("0x8DFB"));
         assert!(js.contains("0x846D"));
@@ -17088,13 +14047,6 @@ mod tests {
         spec.client_rects_noise = Some(true);
         let js = container_fingerprint_script(&spec).unwrap();
         assert!(js.contains("const SW = 1920, SH = 1080, DPR = 1.25, CDEPTH = 24;"));
-        assert!(js.contains("const HAS_SCREEN = true;"));
-        assert!(js.contains("getScreenDetails"));
-        assert!(js.contains("ScreenDetailed"));
-        assert!(js.contains("ScreenDetails"));
-        assert!(js.contains("isExtended"));
-        assert!(js.contains("__ihuiScreenPatched"));
-        assert!(!js.contains("__HAS_SCREEN__"));
         assert!(js.contains("'colorDepth'"));
         assert!(js.contains("'pixelDepth'"));
         assert!(js.contains("__ihuiCanvasNoisePatched"));
@@ -17104,36 +14056,10 @@ mod tests {
         assert!(js.contains("actualBoundingBoxRight"));
         assert!(js.contains("OffscreenCanvasRenderingContext2D"));
         assert!(js.contains("toDataURL"));
-        assert!(js.contains("convertToBlob"));
-        assert!(js.contains("__ihuiWorkerNoisePatched"));
-        assert!(js.contains("__ihuiWorkerCanvasPatched"));
-        assert!(js.contains("__ihuiSeen('__ihuiWorkerCanvasPatched').has(proto)"));
-        assert!(js.contains("const __ihuiGuard = Object.create(null);"));
-        assert!(!js.contains("Object.defineProperty(proto, '__ihuiWorkerCanvasPatched'"));
-        assert!(js.contains("__ihuiWorkerConvertPatched"));
-        assert!(js.contains("__ihuiWorkerMeasurePatched"));
-        assert!(js.contains("__ihuiWorkerReadPixelsPatched"));
-        assert!(js.contains("__ihuiWorkerPrelude"));
-        assert!(js.contains("__ihuiNestedWorkerPatched"));
-        assert!(js.contains("NestedWrappedWorker"));
-        assert!(js.contains("importScripts"));
-        assert!(js.contains("__IHUI_ORIG_BASE_URL__"));
-        assert!(js.contains("await import("));
-        assert!(js.contains("XMLHttpRequest.prototype.open"));
-        assert!(js.contains("nativeImportScripts"));
         assert!(js.contains("startRendering"));
         assert!(js.contains("getFloatFrequencyData"));
-        assert!(js.contains("getByteFrequencyData"));
-        assert!(js.contains("getFloatTimeDomainData"));
-        assert!(js.contains("getByteTimeDomainData"));
-        assert!(js.contains("decodeAudioData"));
-        assert!(js.contains("perturbBuffer"));
         assert!(js.contains("__ihuiWebglNoisePatched"));
         assert!(js.contains("readPixels"));
-        assert!(js.contains("__ihuiWebglExportNoisePatched"));
-        assert!(js.contains("__ihuiWebglExportMarked"));
-        assert!(js.contains("__ihuiWorkerWebglExportMarked"));
-        assert!(js.contains("__ihuiWorkerWebglExportPatched"));
         assert!(js.contains("__ihuiClientRectsNoisePatched"));
         assert!(js.contains("getBoundingClientRect"));
         assert!(js.contains("getClientRects"));
@@ -17215,95 +14141,6 @@ mod tests {
         assert_eq!(clean_container_keyboard_layout("").unwrap(), None);
         assert!(clean_container_keyboard_layout("jp").is_err());
         assert_eq!(
-            clean_container_audio_sample_rate(" 44100 ").unwrap(),
-            Some(44100)
-        );
-        assert_eq!(
-            clean_container_audio_sample_rate("48000").unwrap(),
-            Some(48000)
-        );
-        assert_eq!(clean_container_audio_sample_rate("").unwrap(), None);
-        assert!(clean_container_audio_sample_rate("96000").is_err());
-        assert_eq!(
-            clean_container_media_codec_profile(" extended ").unwrap().as_deref(),
-            Some("extended")
-        );
-        assert_eq!(clean_container_media_codec_profile("minimal").unwrap().as_deref(), Some("minimal"));
-        assert_eq!(clean_container_media_codec_profile("").unwrap(), None);
-        assert!(clean_container_media_codec_profile("ultra").is_err());
-        assert_eq!(
-            clean_container_color_scheme(" dark ").unwrap().as_deref(),
-            Some("dark")
-        );
-        assert_eq!(clean_container_color_scheme("").unwrap(), None);
-        assert!(clean_container_color_scheme("auto").is_err());
-        assert_eq!(
-            clean_container_reduced_motion(" reduce ").unwrap().as_deref(),
-            Some("reduce")
-        );
-        assert_eq!(clean_container_reduced_motion("").unwrap(), None);
-        assert!(clean_container_reduced_motion("slow").is_err());
-        assert_eq!(
-            clean_container_contrast(" more ").unwrap().as_deref(),
-            Some("more")
-        );
-        assert_eq!(clean_container_contrast("").unwrap(), None);
-        assert!(clean_container_contrast("high").is_err());
-        assert_eq!(
-            clean_container_reduced_transparency(" reduce ").unwrap().as_deref(),
-            Some("reduce")
-        );
-        assert_eq!(clean_container_reduced_transparency("").unwrap(), None);
-        assert!(clean_container_reduced_transparency("opaque").is_err());
-        assert_eq!(
-            clean_container_forced_colors(" active ").unwrap().as_deref(),
-            Some("active")
-        );
-        assert_eq!(clean_container_forced_colors("none").unwrap().as_deref(), Some("none"));
-        assert_eq!(clean_container_forced_colors("").unwrap(), None);
-        assert!(clean_container_forced_colors("dark").is_err());
-        assert_eq!(
-            clean_container_inverted_colors(" inverted ").unwrap().as_deref(),
-            Some("inverted")
-        );
-        assert_eq!(clean_container_inverted_colors("none").unwrap().as_deref(), Some("none"));
-        assert_eq!(clean_container_inverted_colors("").unwrap(), None);
-        assert!(clean_container_inverted_colors("invert").is_err());
-        assert_eq!(
-            clean_container_color_gamut(" p3 ").unwrap().as_deref(),
-            Some("p3")
-        );
-        assert_eq!(
-            clean_container_color_gamut("rec2020").unwrap().as_deref(),
-            Some("rec2020")
-        );
-        assert_eq!(clean_container_color_gamut("").unwrap(), None);
-        assert!(clean_container_color_gamut("adobergb").is_err());
-        assert_eq!(
-            clean_container_dynamic_range(" high ").unwrap().as_deref(),
-            Some("high")
-        );
-        assert_eq!(
-            clean_container_dynamic_range("standard").unwrap().as_deref(),
-            Some("standard")
-        );
-        assert_eq!(clean_container_dynamic_range("").unwrap(), None);
-        assert!(clean_container_dynamic_range("hdr").is_err());
-        assert_eq!(
-            clean_container_prefers_reduced_data(" reduce ")
-                .unwrap()
-                .as_deref(),
-            Some("reduce")
-        );
-        assert_eq!(
-            clean_container_prefers_reduced_data("no-preference")
-                .unwrap()
-                .as_deref(),
-            Some("no-preference")
-        );
-        assert_eq!(clean_container_prefers_reduced_data("").unwrap(), None);
-        assert!(clean_container_prefers_reduced_data("slow").is_err());
-        assert_eq!(
             clean_container_notification_permission(" granted ")
                 .unwrap()
                 .as_deref(),
@@ -17340,13 +14177,6 @@ mod tests {
         assert!(lf_js.contains("queryLocalFonts"));
         assert!(lf_js.contains("Helvetica Neue"));
         assert!(lf_js.contains("__ihuiFontCheckPatched"));
-        assert!(lf_js.contains("__ihuiFontLoadPatched"));
-        assert!(lf_js.contains("rewriteLocalSources"));
-        assert!(lf_js.contains("WrappedFontFace"));
-        assert!(lf_js.contains("__ihui_missing_font__"));
-        assert!(lf_js.contains("__ihuiCanvasFontPatched"));
-        assert!(lf_js.contains("normalizeFont"));
-        assert!(lf_js.contains("CanvasRenderingContext2D"));
 
         let mut public_ip_only = default_container();
         public_ip_only.webrtc_public_ip = Some("45.77.12.34".to_string());
@@ -17364,10 +14194,6 @@ mod tests {
         assert!(voices_js.contains("__ihuiSpeechVoicesPatched"));
         assert!(voices_js.contains("speechSynthesis"));
         assert!(voices_js.contains("getVoices"));
-        assert!(voices_js.contains("voiceStore = new WeakMap()"));
-        assert!(voices_js.contains("ensureVoiceProto"));
-        assert!(voices_js.contains("synthProtoOk"));
-        assert!(voices_js.contains("__ihuiMarkNative(function () { return list.slice(); }, 'getVoices')"));
         assert!(voices_js.contains("Samantha"));
         assert!(voices_js.contains("Ting-Ting"));
         let mut silent_voices = default_container();
@@ -17389,39 +14215,11 @@ mod tests {
         assert!(gpu_js.contains("requestDevice"));
         assert!(gpu_js.contains("GPUSupportedLimits"));
         assert!(gpu_js.contains("GPUStub"));
-        assert!(gpu_js.contains("wrapAdapterGetter('features', buildFeatures)"));
-        assert!(gpu_js.contains("wrapAdapterGetter('limits', buildLimits)"));
-        assert!(gpu_js.contains("decorateAdapter"));
-        assert!(gpu_js.contains("decorateDevice"));
-        assert!(gpu_js.contains("GPUDevice && GPUDevice.prototype"));
-        assert!(gpu_js.contains("origDevice"));
-        assert!(gpu_js.contains("maxTextureDimension1D: 16384"));
-        assert!(gpu_js.contains("maxComputeInvocationsPerWorkgroup: 1024"));
-        assert!(!gpu_js.contains("WGL_VENDOR"));
-        let mut worker_gl_only = default_container();
-        worker_gl_only.webgl_vendor = Some("NVIDIA Corporation".to_string());
-        worker_gl_only.webgl_renderer = Some("ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0)".to_string());
-        let worker_gl_js = container_fingerprint_script(&worker_gl_only).unwrap();
-        assert!(worker_gl_js.contains("__ihuiWorkerGlVendorPatched"));
-        assert!(worker_gl_js.contains("WGL_VENDOR"));
-        assert!(worker_gl_js.contains("def('vendor'"));
-        assert!(worker_gl_js.contains("productSub"));
-        assert!(!worker_gl_js.contains("__WVENDOR__"));
-        assert!(!worker_gl_js.contains("__WRENDERER__"));
         let mut gpu_off = default_container();
         gpu_off.webgpu_profile = Some("disabled".to_string());
         let gpu_off_js = container_fingerprint_script(&gpu_off).unwrap();
         assert!(gpu_off_js.contains("__ihuiWebgpuPatched"));
         assert!(gpu_off_js.contains("Navigator.prototype, 'gpu'"));
-        assert!(gpu_off_js.contains("typeof WorkerNavigator !== 'undefined'"));
-        assert!(gpu_off_js.contains("self.navigator, 'gpu'") || gpu_off_js.contains("WorkerNavigator.prototype") );
-        assert_eq!(gpu_off_js.matches("__ihuiWebgpuPatched").count(), 2);
-        assert!(gpu_js.contains("self.navigator"));
-        assert!(gpu_js.contains("WorkerNavigator"));
-        assert_eq!(gpu_js.matches("__ihuiWebgpuPatched").count(), 2);
-        assert!(!gpu_js.contains("__TARGET_"));
-        assert!(!gpu_js.contains("__PRESET__"));
-        assert!(!gpu_js.contains("__WWEBGPU_PATCH__"));
 
         let mut keyboard_only = default_container();
         keyboard_only.keyboard_layout = Some("de".to_string());
@@ -17430,112 +14228,6 @@ mod tests {
         assert!(keyboard_js.contains("\"KeyY\":\"z\""));
         assert!(keyboard_js.contains("getLayoutMap"));
         assert!(keyboard_js.contains("Keyboard.prototype"));
-
-        let mut quota_only = default_container();
-        quota_only.storage_quota_mb = Some(1024);
-        let quota_js = container_fingerprint_script(&quota_only).unwrap();
-        assert!(quota_js.contains("const QUOTA = 1073741824"));
-        assert!(quota_js.contains("__ihuiStorageQuotaPatched"));
-        assert!(quota_js.contains("StorageManager"));
-        assert!(quota_js.contains("estimate"));
-        assert!(quota_js.contains("WORKER_QUOTA"));
-        assert!(quota_js.contains("__ihuiWorkerStoragePatched"));
-        assert!(!quota_js.contains("__QUOTA__"));
-        assert!(!quota_js.contains("__WQUOTA__"));
-        let mut codec_worker_only = default_container();
-        codec_worker_only.media_codec_profile = Some("extended".to_string());
-        let codec_worker_js = container_fingerprint_script(&codec_worker_only).unwrap();
-        assert!(codec_worker_js.contains("WORKER_MEDIA"));
-        assert!(codec_worker_js.contains("wrapInfo('decodingInfo')"));
-        assert!(codec_worker_js.contains("wrapInfo('encodingInfo')"));
-        assert!(codec_worker_js.contains("supportCodec"));
-        assert!(codec_worker_js.contains("VideoDecoder"));
-        assert!(codec_worker_js.contains("AudioDecoder"));
-        assert!(codec_worker_js.contains("VideoEncoder"));
-        assert!(codec_worker_js.contains("AudioEncoder"));
-        assert!(codec_worker_js.contains("isConfigSupported"));
-        assert!(codec_worker_js.contains("ImageDecoder"));
-        assert!(codec_worker_js.contains("supportImage"));
-        assert!(codec_worker_js.contains("const PROFILE = \"extended\""));
-        assert!(!codec_worker_js.contains("__WMEDIA__"));
-        assert!(!codec_worker_js.contains("__MEDIA_SUPPORT__"));
-
-        let mut codec_only = default_container();
-        codec_only.media_codec_profile = Some("extended".to_string());
-        let codec_js = container_fingerprint_script(&codec_only).unwrap();
-        assert!(codec_js.contains("__ihuiMediaCodecPatched"));
-        assert!(codec_js.contains("const PROFILE = 'extended'"));
-        assert!(codec_js.contains("canPlayType"));
-        assert!(codec_js.contains("isTypeSupported"));
-        assert!(codec_js.contains("MediaRecorder"));
-        assert!(codec_js.contains("encodingInfo"));
-        assert!(codec_js.contains("decodingInfo"));
-        assert!(codec_js.contains("supportCodec"));
-        assert!(codec_js.contains("VideoDecoder"));
-        assert!(codec_js.contains("AudioDecoder"));
-        assert!(codec_js.contains("VideoEncoder"));
-        assert!(codec_js.contains("AudioEncoder"));
-        assert!(codec_js.contains("isConfigSupported"));
-        assert!(codec_js.contains("supportRtpCodec"));
-        assert!(codec_js.contains("supportImage"));
-        assert!(codec_js.contains("ImageDecoder"));
-        assert!(codec_js.contains("image\\/avif"));
-        assert!(codec_js.contains("RTCRtpSender"));
-        assert!(codec_js.contains("RTCRtpReceiver"));
-        assert!(codec_js.contains("getCapabilities"));
-        assert!(codec_js.contains("video\\/vp[89]"));
-        assert!(codec_js.contains("MediaCapabilities") == false || codec_js.contains("mediaCapabilities"));
-        assert!(codec_js.contains("__ihuiMediaCodecPatched"));
-        assert!(!codec_js.contains("__SUPPORT__"));
-        assert!(codec_js.contains("const PROFILE = \"extended\""));
-
-        let mut audio_rate_only = default_container();
-        audio_rate_only.audio_sample_rate = Some(44100);
-        let audio_rate_js = container_fingerprint_script(&audio_rate_only).unwrap();
-        assert!(audio_rate_js.contains("const RATE = 44100"));
-        assert!(audio_rate_js.contains("__ihuiAudioHardwarePatched"));
-        assert!(audio_rate_js.contains("BaseAudioContext"));
-        assert!(audio_rate_js.contains("AudioBuffer"));
-        assert!(audio_rate_js.contains("OfflineAudioContext"));
-        assert!(audio_rate_js.contains("baseLatency"));
-        assert!(audio_rate_js.contains("outputLatency"));
-        assert!(!audio_rate_js.contains("__RATE__"));
-
-        let mut prefs_only = default_container();
-        prefs_only.color_scheme = Some("dark".to_string());
-        prefs_only.reduced_motion = Some("reduce".to_string());
-        prefs_only.contrast = Some("more".to_string());
-        prefs_only.reduced_transparency = Some("reduce".to_string());
-        prefs_only.forced_colors = Some("active".to_string());
-        prefs_only.inverted_colors = Some("inverted".to_string());
-        prefs_only.color_gamut = Some("p3".to_string());
-        prefs_only.dynamic_range = Some("high".to_string());
-        prefs_only.prefers_reduced_data = Some("reduce".to_string());
-        let prefs_js = container_fingerprint_script(&prefs_only).unwrap();
-        assert!(prefs_js.contains("COLOR_SCHEME = \"dark\""));
-        assert!(prefs_js.contains("REDUCED_MOTION = \"reduce\""));
-        assert!(prefs_js.contains("CONTRAST = \"more\""));
-        assert!(prefs_js.contains("REDUCED_TRANSPARENCY = \"reduce\""));
-        assert!(prefs_js.contains("FORCED_COLORS = \"active\""));
-        assert!(prefs_js.contains("INVERTED_COLORS = \"inverted\""));
-        assert!(prefs_js.contains("const HAS_SCREEN = false;"));
-        assert!(prefs_js.contains("COLOR_GAMUT = \"p3\""));
-        assert!(prefs_js.contains("DYNAMIC_RANGE = \"high\""));
-        assert!(prefs_js.contains("PREFERS_REDUCED_DATA = \"reduce\""));
-        assert!(prefs_js.contains("prefers-color-scheme"));
-        assert!(prefs_js.contains("prefers-reduced-motion"));
-        assert!(prefs_js.contains("prefers-contrast"));
-        assert!(prefs_js.contains("prefers-reduced-transparency"));
-        assert!(prefs_js.contains("forced-colors"));
-        assert!(prefs_js.contains("inverted-colors"));
-        assert!(prefs_js.contains("color-gamut"));
-        assert!(prefs_js.contains("dynamic-range"));
-        assert!(prefs_js.contains("prefers-reduced-data"));
-        assert!(!prefs_js.contains("__COLOR_SCHEME__"));
-        assert!(!prefs_js.contains("__REDUCED_TRANSPARENCY__"));
-        assert!(!prefs_js.contains("__COLOR_GAMUT__"));
-        assert!(!prefs_js.contains("__DYNAMIC_RANGE__"));
-        assert!(!prefs_js.contains("__PREFERS_REDUCED_DATA__"));
 
         let mut notif_only = default_container();
         notif_only.notification_permission = Some("granted".to_string());
@@ -17586,25 +14278,11 @@ mod tests {
         net_only.connection_type = Some("3g".to_string());
         let net_js = container_fingerprint_script(&net_only).unwrap();
         assert!(net_js.contains("__ihuiConnectionPatched"));
-        assert!(net_js.contains("connProto = NetworkInformation.prototype"));
-        assert!(net_js.contains("if (!onProto || mismatch)"));
-        assert!(net_js.contains("if (!onNavProto || navMismatch)"));
-        assert!(net_js.contains("wn[key] !== value"));
-        let mut sens = default_container();
-        sens.disable_sensors = Some(true);
-        let sens_js = container_fingerprint_script(&sens).unwrap();
-        assert!(sens_js.contains("if (!onProto || navigator[name] !== undefined)"));
         assert!(net_js.contains("def('effectiveType', \"3g\")"));
         assert!(net_js.contains("def('rtt', 300)"));
         assert!(net_js.contains("def('downlink', 1.5)"));
         assert!(net_js.contains("def('saveData', false)"));
         assert!(net_js.contains("Navigator.prototype, 'connection'"));
-        assert!(net_js.contains("WORKER_CONN"));
-        assert!(net_js.contains("def('appVersion', WORKER_UA.replace"));
-        assert!(net_js.contains("effectiveType: WORKER_CONN.effectiveType"));
-        assert!(net_js.contains("\"effectiveType\":\"3g\""));
-        assert!(net_js.contains("\"rtt\":300"));
-        assert!(!net_js.contains("__WCONN__"));
         assert!(!net_js.contains("PLATFORM_OVERRIDE"));
 
         let mut spec = default_container();
@@ -17617,22 +14295,7 @@ mod tests {
         assert!(js.contains("Navigator.prototype, 'platform'"));
         assert!(js.contains("userAgentData"));
         assert!(js.contains("getHighEntropyValues"));
-        assert!(js.contains("__ihuiUaBrandPatched"));
-        assert!(js.contains("brandsValue"));
-        assert!(js.contains("NativeUAData && NativeUAData.prototype"));
-        assert!(js.contains("Object.create(uaProto)"));
-        assert!(js.contains("__ihuiMarkNative(high, 'getHighEntropyValues')"));
-        assert!(js.contains("delete window.NavigatorUAData"));
-        assert!(js.contains("nativeWorkerUAData"));
-        assert!(js.contains("delete self.NavigatorUAData"));
-        assert!(js.contains("productSub"));
-        assert!(js.contains("delete window.chrome"));
-        assert!(js.contains("Object.defineProperty(window, 'chrome'"));
-        assert!(js.contains("oscpu"));
-        assert!(js.contains("buildID"));
         assert!(js.contains("platformVersion"));
-        assert!(js.contains("vals[k]"));
-        assert!(js.contains("Object.prototype.hasOwnProperty.call(vals, k)"));
         assert!(!js.contains("delete window.RTCPeerConnection"));
 
         let mut ua_only = default_container();
@@ -17821,59 +14484,6 @@ mod tests {
     }
 
     #[test]
-    fn container_timezone_all_frame_script_keeps_native_match_guard() {
-        let mut spec = default_container();
-        spec.timezone = Some("Asia/Tokyo".to_string());
-        let js = container_fingerprint_script(&spec).unwrap();
-        assert!(js.contains("__ihuiTzPatched"));
-        assert!(js.contains("Intl.DateTimeFormat().resolvedOptions().timeZone === TZ"));
-        assert!(js.contains("const TZ = \"Asia/Tokyo\""));
-        assert!(js.contains("PatchedDTF"));
-        assert!(js.contains("Date.prototype, 'getTimezoneOffset'"));
-        assert!(js.contains("WORKER_TZ_PATCH"));
-        assert!(!js.contains("__TZ__"));
-        assert!(!js.contains("__WORKER_TZ_PATCH__"));
-        let mut with_locale = spec.clone();
-        with_locale.locale = Some("ja-JP".to_string());
-        let tz_js = container_fingerprint_script(&with_locale).unwrap();
-        assert!(tz_js.contains("const TZ = \"Asia/Tokyo\", LOCALE = \"ja-JP\""));
-        assert!(tz_js.contains("Asia/Tokyo"));
-        assert!(tz_js.contains("__ihuiLocalePatched"));
-        assert!(tz_js.contains("const TARGET = \"ja-JP\""));
-        assert!(tz_js.contains("Intl.DateTimeFormat().resolvedOptions().locale"));
-        assert!(tz_js.contains("copy.locale = TARGET"));
-        assert!(tz_js.contains("hour: 'numeric', minute: 'numeric', second: 'numeric'"));
-        assert!(!tz_js.contains("__WORKER_LOCALE_PATCH__"));
-        assert!(!tz_js.contains("__LOC_GLOBAL__"));
-        assert!(!tz_js.contains("__LOCALE__"));
-    }
-
-    #[test]
-    fn container_fingerprint_native_mask_wraps_main_and_worker() {
-        let mut spec = default_container();
-        spec.locale = Some("ja-JP".to_string());
-        spec.timezone = Some("Asia/Tokyo".to_string());
-        spec.canvas_noise = Some(true);
-        spec.audio_sample_rate = Some(44100);
-        spec.webgl_vendor = Some("Google Inc.".to_string());
-        spec.webgl_renderer = Some("ANGLE (NVIDIA)".to_string());
-        spec.speech_voices = Some("windows".to_string());
-        let js = container_fingerprint_script(&spec).unwrap();
-        assert!(js.contains("const __ihuiNativeNames = new WeakMap()"));
-        assert!(js.contains("const __ihuiMaskedToString = function ()"));
-        assert!(js.contains("if (typeof nm === 'string') return 'function ' + nm + '() { [native code] }';"));
-        assert!(js.contains("Object.defineProperty = __ihuiOrigDefineProperty"));
-        assert!(js.contains("__ihuiOrigDefineProperty(fn, 'name', { value: name, configurable: true })"));
-        assert!(js.contains("const __ihuiOrigToString"));
-        assert!(js.contains("proto.toDataURL = __ihuiMarkNative(function ()"));
-        assert!(js.contains("proto.measureText = __ihuiMarkNative(function (text)"));
-        assert!(js.contains("proto.getParameter = __ihuiMarkNative(function (param)"));
-        assert!(js.contains("self.fetch = __ihuiMarkNative(function (input, init)"));
-        assert!(js.contains("ocp.convertToBlob = __ihuiMarkNative(function ()"));
-        assert!(!js.contains("__NATIVE_MASK_SETUP__"));
-    }
-
-    #[test]
     fn container_emulation_calls_cover_timezone_and_locale() {
         let mut spec = default_container();
         assert!(container_emulation_cdp_calls(&spec).is_empty());
@@ -17909,20 +14519,8 @@ mod tests {
         assert!(js.contains("__ihuiLanguagePatched"));
         assert!(js.contains("const LANG = \"en-US\""));
         assert!(js.contains("const LANGS = Object.freeze([\"en-US\",\"en\"])"));
-        assert!(js.contains("defNav('language', LANG)"));
-        assert!(js.contains("defNav('languages', LANGS)"));
-        assert!(js.contains("navigator[key] !== value"));
         assert_eq!(locale_language_list("zh_CN"), vec!["zh-CN", "zh"]);
         assert_eq!(accept_language_for_locale("ja-JP"), "ja-JP,ja");
-        assert_eq!(accept_language_header_for_locale("ja-JP"), "ja-JP,ja;q=0.9");
-        assert_eq!(accept_language_header_for_locale("de"), "de");
-        set_dock_request_accept_language(991, Some("ja-JP"));
-        assert_eq!(
-            dock_request_accept_language_for(991).as_deref(),
-            Some("ja-JP,ja;q=0.9")
-        );
-        set_dock_request_accept_language(991, None);
-        assert_eq!(dock_request_accept_language_for(991), None);
 
         spec.locale = Some("ja".to_string());
         let single = container_cdp_env_calls(&spec, None, Some(host_ua));
@@ -18024,11 +14622,10 @@ mod tests {
         assert!(clean_container_proxy_host("").is_err());
 
         let mut spec = default_container();
-        let base_args = container_browser_args(Some(&spec));
-        assert!(base_args.contains("--disable-features="));
-        assert!(base_args.contains("IsolateOrigins,site-per-process"));
-        assert!(base_args.contains("--disable-site-isolation-trials"));
-        assert_eq!(base_args.matches("--disable-site-isolation-trials").count(), 1);
+        assert_eq!(
+            container_browser_args(Some(&spec)),
+            crate::embedded_browser::browser_args_with_extensions()
+        );
         spec.proxy = Some(DockProxyConfig {
             protocol: "socks5".to_string(),
             host: "2001:db8::1".to_string(),
@@ -18059,103 +14656,6 @@ mod tests {
         let gpu_only = container_browser_args(Some(&spec));
         assert!(gpu_only.split_whitespace().any(|t| t == "--disable-gpu"));
         assert!(!gpu_only.contains("--proxy-server="));
-    }
-
-    #[test]
-    fn container_locale_sets_browser_process_language_args() {
-        let mut spec = default_container();
-        let base_args = container_browser_args(Some(&spec));
-        assert!(base_args.contains("IsolateOrigins,site-per-process"));
-        assert!(base_args.contains("--disable-site-isolation-trials"));
-        spec.locale = Some("de_DE".to_string());
-        let args = container_browser_args(Some(&spec));
-        let tokens: Vec<&str> = args.split_whitespace().collect();
-        assert!(tokens.contains(&"--lang=de-DE"));
-        assert!(tokens.contains(&"--accept-lang=de-DE,de"));
-        assert_eq!(args.matches("--lang=").count(), 1);
-        assert_eq!(args.matches("--accept-lang=").count(), 1);
-        spec.locale = Some("ja-JP".to_string());
-        spec.proxy = Some(DockProxyConfig {
-            protocol: "http".to_string(),
-            host: "127.0.0.1".to_string(),
-            port: 18080,
-            username: None,
-            password: None,
-        });
-        spec.disable_gpu = Some(true);
-        let combo = container_browser_args(Some(&spec));
-        let combo_tokens: Vec<&str> = combo.split_whitespace().collect();
-        assert!(combo_tokens.contains(&"--lang=ja-JP"));
-        assert!(combo_tokens.contains(&"--accept-lang=ja-JP,ja"));
-        assert!(combo_tokens.contains(&"--proxy-server=http://127.0.0.1:18080"));
-        assert!(combo_tokens.contains(&"--disable-gpu"));
-        spec.locale = None;
-        let no_locale = container_browser_args(Some(&spec));
-        assert!(!no_locale.contains("--lang="));
-        assert!(!no_locale.contains("--accept-lang="));
-    }
-
-    #[test]
-    fn container_request_ua_identity_matches_ooplif_client_hints() {
-        let mac_ua = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
-        let id = container_request_ua_identity(Some(mac_ua), None).unwrap();
-        assert_eq!(id.user_agent, mac_ua);
-        let hints = id.client_hints.unwrap();
-        assert_eq!(
-            hints.sec_ch_ua,
-            "\"Not_A Brand\";v=\"24\", \"Chromium\";v=\"131\", \"Google Chrome\";v=\"131\""
-        );
-        assert_eq!(hints.sec_ch_ua_mobile, "?0");
-        assert_eq!(hints.sec_ch_ua_platform, "\"macOS\"");
-        assert_eq!(hints.full_version, "\"131.0.0.0\"");
-        assert_eq!(
-            hints.full_version_list,
-            "\"Not_A Brand\";v=\"24.0.0.0\", \"Chromium\";v=\"131.0.0.0\", \"Google Chrome\";v=\"131.0.0.0\""
-        );
-        assert_eq!(hints.platform_version, "\"14.6.0\"");
-        assert_eq!(hints.architecture, "\"arm\"");
-        assert_eq!(hints.bitness, "\"64\"");
-        assert_eq!(hints.model, "\"\"");
-        assert_eq!(hints.wow64, "?0");
-        assert_eq!(hints.form_factors, "\"Desktop\"");
-        let win = container_request_ua_identity(Some(mac_ua), Some("Win32")).unwrap();
-        assert_eq!(win.client_hints.unwrap().sec_ch_ua_platform, "\"Windows\"");
-
-        let edge_android = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36 Edg/131.0.0.0";
-        let edge = container_request_ua_identity(Some(edge_android), None).unwrap();
-        let eh = edge.client_hints.unwrap();
-        assert!(eh.sec_ch_ua.contains("\"Microsoft Edge\";v=\"131\""));
-        assert_eq!(eh.sec_ch_ua_mobile, "?1");
-        assert_eq!(eh.sec_ch_ua_platform, "\"Android\"");
-        assert_eq!(eh.form_factors, "\"Mobile\"");
-
-        let firefox = container_request_ua_identity(
-            Some("Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0"),
-            None,
-        )
-        .unwrap();
-        assert!(firefox.client_hints.is_none());
-        assert!(container_request_ua_identity(None, None).is_none());
-
-        let mut spec = default_container();
-        spec.locale = Some("de-DE".to_string());
-        spec.platform = Some("MacIntel".to_string());
-        sync_dock_request_identity(992, Some(&spec), Some(mac_ua));
-        assert_eq!(
-            dock_request_accept_language_for(992).as_deref(),
-            Some("de-DE,de;q=0.9")
-        );
-        assert_eq!(
-            dock_request_ua_identity_for(992)
-                .unwrap()
-                .client_hints
-                .unwrap()
-                .sec_ch_ua_platform,
-            "\"macOS\""
-        );
-        sync_dock_request_identity(992, None, None);
-        assert!(dock_request_ua_identity_for(992).is_none());
-        assert!(dock_request_accept_language_for(992).is_none());
     }
 
     #[test]
@@ -18380,11 +14880,7 @@ mod tests {
         assert!(PAGE_CONTEXT_MENU_JS.contains("selection"));
         assert!(PAGE_CONTEXT_MENU_JS.contains("selectionStart"));
         assert!(PAGE_CONTEXT_MENU_JS.contains("clipText"));
-        assert!(PAGE_CONTEXT_MENU_JS.contains("__ihui_host_post_v1"));
-        assert!(PAGE_HOST_BRIDGE_SHIM_JS.contains("__TAURI_INTERNALS__"));
-        assert!(PAGE_HOST_BRIDGE_SHIM_JS.contains("isTauri"));
-        assert!(PAGE_HOST_BRIDGE_SHIM_JS.contains("window.chrome"));
-        assert!(PAGE_HOST_BRIDGE_SHIM_JS.contains("webview"));
+        assert!(PAGE_CONTEXT_MENU_JS.contains("window.chrome.webview.postMessage"));
         assert!(SELECT_ALL_PAGE_JS.contains("selectNodeContents"));
         assert!(SELECT_ALL_PAGE_JS.contains("el.select()"));
     }
@@ -18550,41 +15046,6 @@ mod tests {
         assert_eq!(val["geolocation"]["longitude"], 116.4074);
         assert_eq!(val["geolocation"]["accuracy"], 30.0);
         assert!(val.get("reducedMotion").is_none());
-    }
-
-    #[test]
-    fn container_fingerprint_automation_shim_and_display_mode() {
-        let mut spec = default_container();
-        spec.screen_width = Some(1600);
-        spec.screen_height = Some(900);
-        spec.device_pixel_ratio = Some(1.25);
-        let js = container_fingerprint_script(&spec).unwrap();
-        assert!(js.contains("__ihuiAutomationShimPatched"));
-        assert!(js.contains("Navigator.prototype, 'webdriver'"));
-        assert!(js.contains("const falseGetter = function () { return false; };"));
-        assert!(js.contains("cdc_"));
-        assert!(js.contains("__webdriver"));
-        assert!(js.contains("domAutomation"));
-        assert!(js.contains("display-mode"));
-        assert!(js.contains("window-controls-overlay"));
-        assert!(js.contains("f === 'update'"));
-        assert!(js.contains("f === 'scripting'"));
-        assert!(js.contains("def('webdriver', false)"));
-    }
-
-    #[test]
-    fn container_fingerprint_chrome_object_shim() {
-        let mut spec = default_container();
-        spec.canvas_noise = Some(true);
-        let js = container_fingerprint_script(&spec).unwrap();
-        assert!(js.contains("__ihuiChromeShimPatched"));
-        assert!(js.contains("if (!c.app)"));
-        assert!(js.contains("def(c, 'csi', function csi()"));
-        assert!(js.contains("def(c, 'loadTimes', function loadTimes()"));
-        assert!(js.contains("if (!c.runtime)"));
-        assert!(js.contains("function getManifest() { return {}; }"));
-        assert!(js.contains("function sendMessage() { return undefined; }"));
-        assert!(js.contains("if (!/Chrome\\/|Chromium\\/|Edg\\//.test(ua)) return;"));
     }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -27,8 +27,8 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { tokens, currentRnTheme } from '../theme/active-tokens'
-import { resolveContentCoverUrl } from '../lib/api-asset-url'
-import { EmptyState, MoreLink, SegmentedTabs, scaleText } from '@ihui/rn-app'
+import { MoreLink, SegmentedTabs, scaleText } from '@ihui/rn-app'
+import Empty from './common/Empty'
 import { formatRelativeTime } from '@ihui/shared'
 import type { ComponentType } from 'react'
 import { Eye, MessageCircle, ThumbsUp } from 'lucide-react-native'
@@ -165,11 +165,7 @@ export function KnowledgePlanet({
           <View style={[styles.cardFace, styles.card, pressed ? styles.cardPressed : null]}>
             <View style={styles.cardTop}>
               {item.cover ? (
-                <AppImage
-                  source={{ uri: resolveContentCoverUrl(item.cover) ?? item.cover }}
-                  style={styles.cover}
-                  resizeMode="cover"
-                />
+                <AppImage source={{ uri: item.cover }} style={styles.cover} resizeMode="cover" />
               ) : null}
               <View style={[styles.content, item.cover ? styles.contentGap : null]}>
                 <Text style={styles.title} numberOfLines={2}>
@@ -267,12 +263,12 @@ export function KnowledgePlanet({
           onRefresh ? <Refreshable refreshing={refreshing} onRefresh={onRefresh} /> : undefined
         }
         ListEmptyComponent={
-          <EmptyState
+          <Empty
             bare
             bareSize="body"
             bareTone="medium"
             barePadding="5xl"
-            title={t('common.emptyContent')}
+            text={t('common.emptyContent')}
           />
         }
       />

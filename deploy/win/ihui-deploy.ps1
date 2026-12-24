@@ -838,14 +838,11 @@ function Get-EntryLayerHash {
     $map = @{}
     # 2026-12-21 收窄判据面:原先把 deploy\win 下全部 *.mjs(含蓝绿编排/边缘守护/构建器/测试)
     # 都算进"入口层",改一个部署辅助脚本就重启 WEB/API router(约 45s 抖动,还会在路由重启窗口
-    # 诱发本机加速器崩溃/443 无监听)。入口层真正需要随代码重载的只有 router 主程序、常驻 supervisor 与其 lib 依赖。
+    # 诱发本机加速器崩溃/443 无监听)。入口层真正需要随代码重载的只有 router 主程序与其 lib 依赖。
     $winDir = Join-Path $RepoRoot 'deploy\win'
     $files = @()
     $routerMain = Join-Path $winDir 'ihui-api-router.mjs'
     if (Test-Path -LiteralPath $routerMain) { $files += Get-Item -LiteralPath $routerMain }
-    # 2026-12-24:常驻 supervisor 也在入口热重载判据面内(改它同样触发无停机滚动重载)
-    $routerSupervisor = Join-Path $winDir 'ihui-router-supervisor.mjs'
-    if (Test-Path -LiteralPath $routerSupervisor) { $files += Get-Item -LiteralPath $routerSupervisor }
     $libDir = Join-Path $winDir 'lib'
     if (Test-Path -LiteralPath $libDir) {
         $files += @(Get-ChildItem -LiteralPath $libDir -Recurse -File -Filter '*.mjs' -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch '\\__tests__\\' })
@@ -933,65 +930,10 @@ function Invoke-EntryLayerRefresh {
         $bgFile = Join-Path $Root 'deploy\run\web-bluegreen.json'
         if (Test-Path -LiteralPath $bgFile) { $bgStateTxt = ((Get-Content -LiteralPath $bgFile -Raw -Encoding utf8) -replace "`r?`n", ' ').Trim() }
     } catch {}
-    Log "ROLLOUT 重启前备援说明:web 双色状态=$bgStateTxt;优先走 supervisor 无停机滚动重载;若回落旧重启通道,45s 窗口内双色进程仍在各自端口服务(人工出路=Start-Service <服务名>);本步失败将按硬失败收场(不刷绿、不打印部署完成)"
-    $runDir = Join-Path $Root 'deploy\run'
+    Log "ROLLOUT 重启前备援说明:web 双色状态=$bgStateTxt;router 重启的 45s 窗口内若未回来,双色进程仍在各自端口服务(人工出路=Start-Service <服务名>);本步失败将按硬失败收场(不刷绿、不打印部署完成)"
     $allOk = $true
     foreach ($t in $targets) {
         $ok = $false
-        # 2026-12-24 零停机滚动重载：router 服务由常驻 supervisor(cluster 主进程)持有监听端口，
-        # 部署写重载请求，新 worker 先 listening 再断开旧 worker 的新连接，8801/8802 全程不断。
-        # 仅当 supervisor 心跳不在位(首次安装前/旧形态)才回落 Restart-IhuiService 旧通道。
-        $role = if ($t.Name -eq 'IHUI-WEB-ROUTER') { 'web' } elseif ($t.Name -eq 'IHUI-API-ROUTER') { 'api' } else { '' }
-        if ($role) {
-            $hbFile = Join-Path $runDir "router-reload-$role.heartbeat.json"
-            $hbFresh = $false
-            if (Test-Path -LiteralPath $hbFile) {
-                try {
-                    $hb = Get-Content -LiteralPath $hbFile -Raw -Encoding utf8 | ConvertFrom-Json
-                    $hbAge = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() - [long]$hb.updatedAtMs
-                    if ($hbAge -ge 0 -and $hbAge -le 12000 -and [int]$hb.workerPid -gt 0) { $hbFresh = $true }
-                } catch {}
-            }
-            if ($hbFresh) {
-                $reqId = "$role-$Sha-$(Get-Date -Format 'yyyyMMddHHmmssfff')"
-                $reqFile = Join-Path $runDir "router-reload-$role.request.json"
-                $resFile = Join-Path $runDir "router-reload-$role.result.json"
-                $reqWritten = $false
-                try {
-                    $tmpReq = "$reqFile.tmp"
-                    (@{ id = $reqId; role = $role; sha = $Sha; overall = $cur.Overall; atMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() } | ConvertTo-Json -Compress) | Set-Content -LiteralPath $tmpReq -Encoding utf8 -NoNewline
-                    Move-Item -LiteralPath $tmpReq -Destination $reqFile -Force
-                    $reqWritten = $true
-                } catch {
-                    Log "WARN  入口层滚动重载请求写入失败:$($_.Exception.Message)"
-                }
-                $reloadDeadline = (Get-Date).AddSeconds(75)
-                $res = $null
-                while ($reqWritten -and (Get-Date) -lt $reloadDeadline) {
-                    Start-Sleep -Milliseconds 500
-                    Update-DeployLockHeartbeat
-                    if (-not (Test-Path -LiteralPath $resFile)) { continue }
-                    try { $res = Get-Content -LiteralPath $resFile -Raw -Encoding utf8 | ConvertFrom-Json } catch { continue }
-                    if ([string]$res.id -ne $reqId) { continue }
-                    if ($res.ok -eq $true) {
-                        if (Wait-ServiceProbe -Url $t.Url -TimeoutSec 15) {
-                            $ok = $true
-                            Ok "入口层 $($t.Name) 已通过 supervisor 无停机滚动重载(端口不断,新 worker pid=$($res.pid),耗时 $($res.costMs)ms)"
-                        } else {
-                            Log "WARN  $($t.Name) supervisor 已换新 worker(pid=$($res.pid))但 15s 内 :$($t.Port)/__bg/status 未返回 200 ⇒ 回落旧通道"
-                        }
-                    } else {
-                        Write-HardFailSummary -Class 'entry-layer-router' -Attempts 1 -Detail "supervisor reload failed: $($res.error); 变化文件:$($changed -join ', ')"
-                        Fail "入口层代码变化后 supervisor 滚动重载失败(旧 router 仍在服务,线上未停机):$($res.error)" -Detail "变化文件:$($changed -join ', ');旧 worker pid=$($res.keptPid)" -Reason 'entry-layer-router-reload-failed'
-                    }
-                    break
-                }
-                if (-not $ok) { Log "WARN  $($t.Name) supervisor 滚动重载 75s 内未成功 ⇒ 回落旧重启通道" }
-            } else {
-                Log "ROLLOUT 未发现 $($t.Name) 的 supervisor 心跳(未安装或 worker 不在位)⇒ 走旧重启通道"
-            }
-        }
-        if ($ok) { continue }
         for ($attempt = 1; $attempt -le 2; $attempt++) {
             Log "ROLLOUT 重启 $($t.Name)(第 $attempt/2 次)"
             $restarted = Restart-IhuiService -Name $t.Name
@@ -3463,9 +3405,7 @@ function Build-Web {
                     $tscProc = Start-Process -FilePath $nodeExe -ArgumentList '--max-old-space-size=8192', 'node_modules/typescript/bin/tsc', '-p', 'tsconfig.build.json', '--noEmit', '--incremental', '--tsBuildInfoFile', $tscBuildInfo, '--pretty', 'false' `
                         -WorkingDirectory $bwd -NoNewWindow -PassThru `
                         -RedirectStandardOutput $tscOut -RedirectStandardError $tscErr
-                    # 2026-12-24 稳产优先:构建只提到 AboveNormal(仍高于并发会话的 Normal),不得与线上服务同为 High;
-                    # 实测构建 23 个 High 子进程与生产服务平权抢核时,活跃色 /health 探针偶发 3s 超时。
-                    try { $tscProc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::AboveNormal } catch { }
+                    try { $tscProc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::High } catch { }
                 } catch {
                     Log "[TYPE-PARALLEL] WARN 启动 tsc 失败(回退 Next 内置串行类型检查):$($_.Exception.Message)"
                     $tscProc = $null
@@ -3476,11 +3416,10 @@ function Build-Web {
                 $bldProc = Start-Process -FilePath (Join-Path $DevEnvRoot 'tools\npm-global\pnpm.cmd') -ArgumentList 'build' `
                     -WorkingDirectory $bwd -NoNewWindow -PassThru `
                     -RedirectStandardOutput $bldOut -RedirectStandardError $bldErr
-                try { $bldProc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::AboveNormal } catch { }
+                try { $bldProc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::High } catch { }
                 # 2026-12-18 提速:Windows 实测 cmd/pnpm/node 的子进程不会继承父进程 PriorityClass
-                # (父=高优先级时新起的 node 仍为 Normal,曾让 next build/Turbopack workers 全程被并发会话平权抢核)。
-                # 2026-12-24 调档:构建树统一 AboveNormal —— 仍高于并发会话的 Normal,但严格低于线上服务的 High,
-                # 生产入口/路由/活跃色/看门可随时抢占 CPU,不再因构建满载导致 /health 超时或 Cloudflare 502。
+                # (父=High 时新起的 node 仍为 Normal,曾让 next build/Turbopack workers 全程被并发会话平权抢核)。
+                # 构建期间沿进程树把全部后代持续补提为 High,让关键路径真正优先;任一查询失败只跳过本轮补齐,不影响构建。
                 $boostedPids = @{}
                 $boostCount = 0
                 $lastBoostAt = [DateTime]::MinValue
@@ -3551,8 +3490,8 @@ function Build-Web {
                                             $boostedPids[$cid] = $true
                                             try {
                                                 $cp = [System.Diagnostics.Process]::GetProcessById($cid)
-                                                if ($cp.PriorityClass -ne [System.Diagnostics.ProcessPriorityClass]::AboveNormal) {
-                                                    $cp.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::AboveNormal
+                                                if ($cp.PriorityClass -ne [System.Diagnostics.ProcessPriorityClass]::High) {
+                                                    $cp.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::High
                                                     $boostCount++
                                                 }
                                             } catch {}
@@ -3564,7 +3503,7 @@ function Build-Web {
                         } catch {}
                     }
                 }
-                if ($boostCount -gt 0) { Log "[BUILD-TIME] 构建后代进程补提 AboveNormal 优先级 $boostCount 个(高于并发会话 Normal、低于线上服务 High)" }
+                if ($boostCount -gt 0) { Log "[BUILD-TIME] 构建后代进程补提 High 优先级 $boostCount 个(Windows 子进程不继承父优先级)" }
             } catch {
                 Log "Start-Process 构建异常($($_.Exception.Message)),回退直调"
                 & (Join-Path $DevEnvRoot 'tools\npm-global\pnpm.cmd') build
@@ -5513,80 +5452,12 @@ function Invoke-RenameFastForward {
             try { [System.IO.File]::Move($_.FullName, (Join-Path $lockJunk $junkName)) } catch {}
         }
     }
-    # 2026-12-24 加:并发会话的 git commit/merge 会短暂持有 .git/index.lock(实测 01:47 那轮
-    # 工作树 85 个文件已对齐成功,read-tree 正撞上另一会话正在跑的 commit 而整轮作废,回落
-    # BLOCKED-WIP)。锁是瞬时的,这里对 read-tree / update-ref 做有界重试(6 次 × 3 秒,期间
-    # 按年龄挪走陈旧 .lock 残渣),不再一击放弃。
-    $rtOk = $false
-    for ($rtTry = 1; $rtTry -le 6; $rtTry++) {
-        & git -C $Root read-tree $Tip 2>&1 | Out-Null
-        if ($LASTEXITCODE -eq 0) { $rtOk = $true; break }
-        Start-Sleep -Seconds 3
-        Remove-StaleGitIndexLock
-    }
-    if (-not $rtOk) { Log "FF-RENAME read-tree 失败(重试 6 次仍未成)"; return $false }
-    $urOk = $false
-    for ($urTry = 1; $urTry -le 6; $urTry++) {
-        & git -C $Root update-ref HEAD $Tip $old 2>&1 | Out-Null
-        if ($LASTEXITCODE -eq 0) { $urOk = $true; break }
-        Start-Sleep -Seconds 3
-    }
-    if (-not $urOk) { Log "FF-RENAME update-ref 失败(重试 6 次仍未成)"; return $false }
+    & git -C $Root read-tree $Tip 2>&1 | Out-Null
+    if ($LASTEXITCODE -ne 0) { Log "FF-RENAME read-tree 失败"; return $false }
+    & git -C $Root update-ref HEAD $Tip $old 2>&1 | Out-Null
+    if ($LASTEXITCODE -ne 0) { Log "FF-RENAME update-ref 失败"; return $false }
     if ($skipCount -gt 0) { Log "FF-RENAME 跳过 $skipCount 个" }
     return $true
-}
-
-# ── 陈旧副本挡路自动复原(2026-12-24 立)───────────────────────────────────────
-# 现场(12-24 01:55 一轮):挡路的 7 个文件(i18n 五语言包 + desktop-hud.js +
-# desktop_quick_commands.rs)内容都是本路径较早提交的旧版本、或干脆就是本轮 tip 的内容;
-# git 只因「index 与 HEAD 不一致」拒绝 ff,部署环每轮被同一批陈旧副本挡死,只做救援快照
-# 不放行。这里在「活文档复原」「自动块复原」都不适用时再收一类,判据逐文件三选一:
-#   ① 工作区内容 == 本轮 tip 内容(零内容差异,只把 index 记成 tip 的 blob);
-#   ② 工作区内容 == 本路径近 30 个历史提交里的某个旧 blob(旧版本副本 ⇒ 逐字节备份后写回 tip);
-#   ③ 其余(本仓历史里查不到 = 可能真有人在写)⇒ 一个都不碰,照旧 BLOCKED-WIP。
-# 只动 blockers(= 脏 ∩ 本次要更新),绝不改 HEAD、不碰无关脏文件。
-function Invoke-StaleCopyRecovery {
-    param([string[]]$Blockers, [string]$Tip)
-    $stamp = Get-Date -Format 'yyyyMMddHHmmss'
-    $bakDir = Join-Path $Root ".ihui-agent/tmp/stale-copy-recovery/$stamp"
-    $recovered = 0; $sameTip = 0; $unknown = @()
-    foreach ($rel in $Blockers) {
-        $lsOut = (& git -C $Root ls-tree $Tip -- $rel 2>$null | Out-String).Trim()
-        if ($lsOut -notmatch '^(\d+) blob ([0-9a-f]{40})') { $unknown += $rel; continue }
-        $mode = $Matches[1]; $tipHash = $Matches[2]
-        $abs = Join-Path $Root $rel
-        $nowHash = ''
-        if (Test-Path -LiteralPath $abs) { $nowHash = (& git -C $Root hash-object -- $abs 2>&1 | Out-String).Trim() }
-        if ($nowHash -eq $tipHash) {
-            & git -C $Root update-index --cacheinfo "$mode,$tipHash,$rel" 2>&1 | Out-Null
-            if ($LASTEXITCODE -eq 0) { $sameTip++ } else { $unknown += $rel }
-            continue
-        }
-        $isOld = $false
-        foreach ($c in @(& git -C $Root log --format=%H -n 30 -- $rel 2>$null)) {
-            $b = (& git -C $Root rev-parse "${c}:${rel}" 2>$null | Out-String).Trim()
-            if ($b -and $b -eq $nowHash) { $isOld = $true; break }
-        }
-        if (-not $isOld) { $unknown += $rel; continue }
-        try {
-            New-Item -ItemType Directory -Path $bakDir -Force | Out-Null
-            Copy-Item -LiteralPath $abs -Destination (Join-Path $bakDir ($rel -replace '[\\/:]', '_')) -Force
-        } catch { $unknown += $rel; continue }
-        $dir = Split-Path -Parent $abs
-        $tmp = Join-Path $dir ('.ihui-sc-' + [guid]::NewGuid().ToString('N') + '.tmp')
-        cmd /c "cd /d `"$Root`" && git cat-file blob `"${Tip}:${rel}`" > `"$tmp`"" 2>$null | Out-Null
-        if (-not (Test-Path -LiteralPath $tmp)) { $unknown += $rel; continue }
-        try { [System.IO.File]::Move($tmp, $abs, $true) } catch { $unknown += $rel; continue }
-        & git -C $Root update-index --cacheinfo "$mode,$tipHash,$rel" 2>&1 | Out-Null
-        if ($LASTEXITCODE -eq 0) { $recovered++ } else { $unknown += $rel }
-    }
-    if ($unknown.Count -gt 0) {
-        Log "STALE-COPY 未复原 $($unknown.Count) 个(内容不是历史旧版本,可能是真人在写):$(($unknown | Select-Object -First 5) -join ' | ')"
-    }
-    if ($recovered -gt 0 -or $sameTip -gt 0) {
-        Log "STALE-COPY 已对齐 $recovered 个旧版本副本到 tip(逐文件备份在 $bakDir),另 $sameTip 个内容本就等于 tip 只补 index"
-    }
-    return ($unknown.Count -eq 0 -and ($recovered + $sameTip) -gt 0)
 }
 
 if ($behind -gt 0) {
@@ -5707,16 +5578,6 @@ if ($behind -gt 0) {
                     $ffRecovered = $true
                     Log "AUTO-BLOCK ff 重试成功,本轮按正常路径继续(仍要走下面的'HEAD 必须含本轮 tip'内容复核)"
                 }
-            } elseif (Invoke-StaleCopyRecovery -Blockers $blockers -Tip $remoteTip) {
-                # 2026-12-24 加:挡路文件是旧版本副本/内容已等于 tip ⇒ 上面已逐文件备份并对齐 index,
-                # 这里重试一次 ff。ff 成功后这些文件由远端 tip 决定,不再挡路。
-                Log "STALE-COPY 复原后重试一次 ff-only"
-                $mergeOut = (& git -C $Root merge --ff-only $remoteTip 2>&1 | Out-String)
-                Write-Host $mergeOut
-                if ($LASTEXITCODE -eq 0) {
-                    $ffRecovered = $true
-                    Log "STALE-COPY ff 重试成功,本轮按正常路径继续(仍要走下面的'HEAD 必须含本轮 tip'内容复核)"
-                }
             }
             if (-not $ffRecovered) {
                 # 2026-12-20 根治(14:00 实测事故):原「自动落仓」把共享签出里 569 个脏文件
@@ -5830,10 +5691,6 @@ Ok "根护栏通过(闸面=HEAD=$((& git -C $Root rev-parse --short HEAD 2>$null
 # web/api 未知、缓存预热全失败。部署进程以 SYSTEM 身份运行,每轮在健康门禁前检查并
 # 拉起停止的本机加速器,避免"部署显示成功但本机入口 443 已死"静默故障。
 $leSvcName = 'IHUI-LOCAL-EDGE'
-# 2026-12-24：443 由常驻四层转发器 IHUI-EDGE-FRONT 持有（不随边缘代码重启）；本机加速器迁到内部端口
-# 1443 当主源，公网边缘 IHUI-PUBLIC-EDGE(192.168.1.37:8443) 当备源，边缘重启期间转发器自动切活源。
-$leSvcPort = 1443
-$edgeFrontSvcName = 'IHUI-EDGE-FRONT'
 # 2026-12-21 根治级联停摆:该服务曾依赖 IHUI-WEB-ROUTER,router 重启/停止时 Windows 会连带把
 # 443 入口一起停掉 ⇒ 健康门禁/缓存预热全部 unknown。通过 SCM API 解除依赖(改写注册表 SCM 内存
 # 不刷新),随后重启一次服务让新配置生效,后续停 router 不再误伤 443。
@@ -5880,27 +5737,6 @@ public static class IhuiSvcCfg {
         Log "本机加速器解除对 IHUI-WEB-ROUTER 的级联依赖(scmApi=$leDepCleared)⇒ 重启一次使配置生效"
     }
 } catch { Log "WARN 读取本机加速器服务依赖失败:$($_.Exception.Message)" }
-# 2026-12-24：入口转发器 IHUI-EDGE-FRONT 是 443 的唯一持有者，停了就立刻拉起（只拉起服务，不改配置）。
-$efSvc = Get-Service -Name $edgeFrontSvcName -ErrorAction SilentlyContinue
-if ($efSvc -and $efSvc.Status -ne 'Running') {
-    Log "入口转发器 $edgeFrontSvcName 当前状态=$($efSvc.Status) ⇒ 部署进程自愈拉起"
-    for ($efTry = 1; $efTry -le 2; $efTry++) {
-        try {
-            Start-Service -Name $edgeFrontSvcName -ErrorAction Stop
-            $efDeadline = (Get-Date).AddSeconds(10)
-            $efOk = $false
-            while ((Get-Date) -lt $efDeadline) {
-                Start-Sleep -Milliseconds 400
-                $efNow = Get-Service -Name $edgeFrontSvcName -ErrorAction SilentlyContinue
-                $efListen = Get-NetTCPConnection -LocalPort 443 -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
-                if ($efNow -and $efNow.Status -eq 'Running' -and $efListen) { $efOk = $true; break }
-            }
-            if ($efOk) { Ok "入口转发器 $edgeFrontSvcName 已就绪(Running 且 443 已监听)"; break }
-            Log "WARN 入口转发器自愈第 $efTry 次未就绪"
-        } catch { Log "WARN 入口转发器自愈第 $efTry 次异常:$($_.Exception.Message)" }
-        Start-Sleep -Seconds 1
-    }
-}
 $leSvc = Get-Service -Name $leSvcName -ErrorAction SilentlyContinue
 if ($leSvc -and ($leSvc.Status -ne 'Running' -or $leDepCleared)) {
     Log "本机加速器 $leSvcName 当前状态=$($leSvc.Status) 依赖已解除=$leDepCleared ⇒ 部署进程自愈拉起"
@@ -5927,13 +5763,13 @@ if ($leSvc -and ($leSvc.Status -ne 'Running' -or $leDepCleared)) {
                 Start-Sleep -Milliseconds 400
                 $leNow = (Get-Service -Name $leSvcName -ErrorAction SilentlyContinue).Status
                 if ($leNow -ne 'Running') { break }
-                $leListen = Get-NetTCPConnection -LocalPort $leSvcPort -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+                $leListen = Get-NetTCPConnection -LocalPort 443 -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
                 if ($leListen) { break }
             }
             $leNow = (Get-Service -Name $leSvcName -ErrorAction SilentlyContinue).Status
-            $leListen = Get-NetTCPConnection -LocalPort $leSvcPort -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+            $leListen = Get-NetTCPConnection -LocalPort 443 -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
             if ($leNow -eq 'Running' -and $leListen) {
-                Ok "本机加速器 $leSvcName 已自愈(Running 且 $leSvcPort 已监听)"
+                Ok "本机加速器 $leSvcName 已自愈(Running 且 443 已监听)"
                 break
             }
             Log "WARN 本机加速器自愈第 $leTry 次未就绪 status=$leNow listen=$([bool]$leListen)"
@@ -6508,20 +6344,11 @@ if ($webBg) {
     if ($bgGate -and (Test-Path -LiteralPath $edgePreScript) -and ($buildSha -match '^[0-9a-f]{7,40}$') -and $edgeTargetPort -gt 0) {
         $edgePreSha = $buildSha.ToLowerInvariant()
         $edgePreCmd = ('"{0}" "{1}" --color {2} --sha {3} --port {4}' -f $bgNode, $edgePreScript, $webTarget, $edgePreSha, $edgeTargetPort)
-        $edgeBaseGateCmd = $bgGate
-        $bgGate = "$edgePreCmd && $edgeBaseGateCmd"
+        $bgGate = "$edgePreCmd && $bgGate"
         Log "[EDGE-PREBUILD] 切流前预构建并入前置闸:target=$webTarget sha=$($edgePreSha.Substring(0,[Math]::Min(10,$edgePreSha.Length))) port=$edgeTargetPort"
-        # 切流前等边缘把目标色全部公开页/应用外壳渲染并暂存完再切流，消除首批访客冷 SSR 的秒级窗口；
-        # 等待器本身失败/超时只告警放行，不阻断部署。
-        $edgeWarmWaitScript = Join-Path $Root 'deploy\win\edge-inactive-prewarm-wait.mjs'
-        if (Test-Path -LiteralPath $edgeWarmWaitScript) {
-            $edgeWarmWaitCmd = ('"{0}" "{1}" --color {2} --sha {3}' -f $bgNode, $edgeWarmWaitScript, $webTarget, $edgePreSha)
-            $bgGate = "$edgePreCmd && $edgeWarmWaitCmd && $edgeBaseGateCmd"
-            Log "[EDGE-PREBUILD] 切流前等待目标色全量预热:target=$webTarget sha=$($edgePreSha.Substring(0,[Math]::Min(10,$edgePreSha.Length)))"
-        }
     }
     $bgGateArgs = @()
-    if ($bgGate) { $bgGateArgs = @('--gate-cmd', $bgGate, '--gate-timeout', '1900') }
+    if ($bgGate) { $bgGateArgs = @('--gate-cmd', $bgGate, '--gate-timeout', '300') }
     # 2026-12-18 提速:web 蓝绿切换期间(起目标色/对照闸/切流/20s 排空,约 30s)后台预热 API 非活跃色。
     # 预热的只是 standby 色(不接流量、不跑定时任务),写 runtime 记录与 code-sha;之后真正 api 蓝绿
     # 看到目标色已健康且 sha 一致会跳过启动,把 API 目标色冷启动(实测 ~17s)完全藏进 web 切换窗口。
@@ -6554,16 +6381,12 @@ if ($webBg) {
     # 记录本轮实际构建产物对应的 sha(不能用并行提交推进后的 HEAD,否则 runtime 会把旧产物标成新提交)。
     $webCodeShaArg = if ($buildSha -match '^[0-9a-f]{40,64}$') { " --code-sha $buildSha" } else { '' }
     $bgArgLine = "$(ConvertTo-IhuiWinArg $bgMjs) --target $webTarget --defer-drain --svc-blue IHUI-WEB-BLUE --svc-green IHUI-WEB-GREEN --port-blue 8851 --port-green 8852 --health-path / --health-match `"<!DOCTYPE html`" --state-file $(ConvertTo-IhuiWinArg $WebBgStateFile) --log-file $(ConvertTo-IhuiWinArg $WebBgLogFile)$webCodeShaArg"
-    if ($bgGate) { $bgArgLine += " --gate-cmd $(ConvertTo-IhuiWinArg $bgGate) --gate-timeout 1900" }
+    if ($bgGate) { $bgArgLine += " --gate-cmd $(ConvertTo-IhuiWinArg $bgGate) --gate-timeout 300" }
     $webBgProc = Start-Process -FilePath $bgNode -ArgumentList $bgArgLine -WorkingDirectory $Root -WindowStyle Hidden -PassThru -RedirectStandardOutput $bgOutFile -RedirectStandardError $bgErrFile
     $webBgSw = [Diagnostics.Stopwatch]::StartNew()
     $webSwitchSeen = $false
     $lastBgHb = Get-Date
-    # 外层等待必须覆盖切流前置闸内部上界(1900s)+目标色启动健康检查与切流收尾:
-    # 旧值 420s 会抢在备色全量预热/预水合(约 15~18 分钟)完成前杀掉编排器,
-    # 导致每轮都在预热中途失败、目标色预热被下一轮构建打断,永远切不了流。
-    $webBgWaitMaxSec = 2400
-    while (-not $webBgProc.HasExited -and $webBgSw.Elapsed.TotalSeconds -lt $webBgWaitMaxSec) {
+    while (-not $webBgProc.HasExited -and $webBgSw.Elapsed.TotalSeconds -lt 420) {
         Start-Sleep -Milliseconds 250
         if (-not $webSwitchSeen) {
             try {
@@ -6621,7 +6444,7 @@ if ($webBg) {
     }
     if (-not $webBgProc.HasExited) {
         try { $webBgProc.Kill($true) } catch {}
-        Log "WARN  web 蓝绿编排器 ${webBgWaitMaxSec}s 未退出,已终止"
+        Log "WARN  web 蓝绿编排器 420s 未退出,已终止"
     } else {
         $null = $webBgProc.WaitForExit(5000)
     }
@@ -6765,32 +6588,15 @@ if (-not $dryrun) {
                 $lePostOk = $false
                 while ((Get-Date) -lt $lePostDeadline) {
                     $lePostNow = Get-Service -Name 'IHUI-LOCAL-EDGE' -ErrorAction SilentlyContinue
-                    $lePostListen = @(Get-NetTCPConnection -State Listen -LocalPort $leSvcPort -ErrorAction SilentlyContinue)
+                    $lePostListen = @(Get-NetTCPConnection -State Listen -LocalPort 443 -ErrorAction SilentlyContinue)
                     if ($lePostNow -and $lePostNow.Status -eq 'Running' -and $lePostListen.Count -gt 0) { $lePostOk = $true; break }
                     Start-Sleep -Milliseconds 500
                 }
-                if ($lePostOk) { Ok "本机加速器 IHUI-LOCAL-EDGE 已恢复(Running 且 $leSvcPort 已监听)"; break }
+                if ($lePostOk) { Ok "本机加速器 IHUI-LOCAL-EDGE 已恢复(Running 且 443 已监听)"; break }
                 Log "WARN  本机加速器恢复后未就绪(第 $lePostTry/2 次)"
             } catch { Log "WARN  本机加速器恢复异常(第 $lePostTry/2 次):$($_.Exception.Message)" }
             Start-Sleep -Milliseconds 800
         }
-    }
-    # 2026-12-24：443 常驻转发器 IHUI-EDGE-FRONT 兜底复核（它停了 443 直接失联）
-    $efAfter = Get-Service -Name 'IHUI-EDGE-FRONT' -ErrorAction SilentlyContinue
-    if ($efAfter -and $efAfter.Status -ne 'Running') {
-        Log "入口层刷新后 IHUI-EDGE-FRONT=$($efAfter.Status) ⇒ 重新拉起(443 常驻转发器)"
-        try {
-            Start-Service -Name 'IHUI-EDGE-FRONT' -ErrorAction Stop
-            $efPostDeadline = (Get-Date).AddSeconds(10)
-            $efPostOk = $false
-            while ((Get-Date) -lt $efPostDeadline) {
-                $efPostNow = Get-Service -Name 'IHUI-EDGE-FRONT' -ErrorAction SilentlyContinue
-                $efPostListen = @(Get-NetTCPConnection -State Listen -LocalPort 443 -ErrorAction SilentlyContinue)
-                if ($efPostNow -and $efPostNow.Status -eq 'Running' -and $efPostListen.Count -gt 0) { $efPostOk = $true; break }
-                Start-Sleep -Milliseconds 500
-            }
-            if ($efPostOk) { Ok "入口转发器 IHUI-EDGE-FRONT 已就绪(Running 且 443 已监听)" } else { Log "WARN  入口转发器启动后未就绪" }
-        } catch { Log "WARN  入口转发器拉起异常:$($_.Exception.Message)" }
     }
 }
 

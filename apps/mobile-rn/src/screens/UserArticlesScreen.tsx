@@ -3,22 +3,23 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useState } from 'react'
-import { ErrorState, ListPager, EmptyState } from '@ihui/rn-app'
+import { ErrorState } from '@ihui/rn-app'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
   badgeBox,
   cardSurface,
   buttonForeground,
   AppImage,
+  Loading,
   Tappable,
   badgeTextStyle,
+  Button,
   BUTTON_DISABLED_OPACITY,
 } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { Eye, FileText } from 'lucide-react-native'
+import { ChevronLeft, ChevronRight, Eye, FileText } from 'lucide-react-native'
 import { listMyArticles } from '@ihui/api-client'
-import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
@@ -28,7 +29,6 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
-import BlockLoading from '../components/common/Loading'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
 import { usePageNavigator } from '../hooks/use-page-navigator'
@@ -92,13 +92,7 @@ export default function UserArticlesScreen() {
         pageSize: PAGE_SIZE,
       })
       if (!res.success) throw new Error(res.error)
-      const list = res.data?.list ?? []
-      setRows(
-        list.map((row) => ({
-          ...row,
-          coverImage: resolveContentCoverUrl(row.coverImage) ?? null,
-        })),
-      )
+      setRows(res.data?.list ?? [])
       setTotal(res.data?.total ?? 0)
     } catch {
       setRows([])
@@ -128,7 +122,7 @@ export default function UserArticlesScreen() {
 
       <ScrollView contentContainerStyle={styles.body}>
         {loading ? (
-          <BlockLoading />
+          <Loading size={ICON_SIZES.xl} style={styles.stateBox} color={tokens.text.secondary} />
         ) : failed ? (
           <ErrorState
             dense
@@ -138,13 +132,10 @@ export default function UserArticlesScreen() {
             colorScheme={resolvedTheme}
           />
         ) : rows.length === 0 ? (
-          <EmptyState
-            icon={FileText}
-            title={t('userArticles.empty')}
-            colorScheme={resolvedTheme}
-            dense
-            askAiLabel={false}
-          />
+          <View style={styles.stateBox}>
+            <FileText size={ICON_SIZES['3xl']} color={tokens.text.secondary} />
+            <Text style={styles.muted}>{t('userArticles.empty')}</Text>
+          </View>
         ) : (
           <>
             <Text style={styles.total}>{t('userArticles.total', { total })}</Text>
@@ -155,7 +146,7 @@ export default function UserArticlesScreen() {
                 onPress={() => navigation.navigate('ArticleDetail', { id: a.id })}
               >
                 {a.coverImage ? (
-                  <AppImage source={{ uri: resolveContentCoverUrl(a.coverImage) ?? a.coverImage }} style={styles.cover} />
+                  <AppImage source={{ uri: a.coverImage }} style={styles.cover} />
                 ) : null}
                 <View style={styles.cardMain}>
                   <View style={styles.titleRow}>
@@ -195,13 +186,33 @@ export default function UserArticlesScreen() {
                 </View>
               </Tappable>
             ))}
-            <ListPager
-              t={t}
-              page={page}
-              totalPages={totalPages}
-              onPageChange={goPage}
-              colorScheme={resolvedTheme}
-            />
+            {totalPages > 1 ? (
+              <View style={styles.pager}>
+                <Button
+                  variant="secondary"
+                  size="regular"
+                  style={page <= 1 && styles.pageBtnDisabled}
+                  onPress={() => goPage(page - 1)}
+                  disabled={page <= 1}
+                >
+                  <ChevronLeft size={ICON_SIZES.md} color={tokens.text.primary} />
+                  <Text style={styles.pageBtnText}>{t('user.articles.prevPage')}</Text>
+                </Button>
+                <Text style={styles.pageInfo}>
+                  {t('userArticles.pageInfo', { page, totalPages })}
+                </Text>
+                <Button
+                  variant="secondary"
+                  size="regular"
+                  style={page >= totalPages && styles.pageBtnDisabled}
+                  onPress={() => goPage(page + 1)}
+                  disabled={page >= totalPages}
+                >
+                  <Text style={styles.pageBtnText}>{t('user.articles.nextPage')}</Text>
+                  <ChevronRight size={ICON_SIZES.md} color={tokens.text.primary} />
+                </Button>
+              </View>
+            ) : null}
           </>
         )}
       </ScrollView>
@@ -218,6 +229,13 @@ function makeStyles() {
       gap: rnSpacing.sm,
       paddingBottom: rnSpacingFor.pageBottom,
     },
+    stateBox: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: rnSpacing.sm,
+      paddingVertical: rnSpacing['5xl'],
+    },
+    muted: { fontSize: rnType.label.size, color: tokens.text.secondary },
     total: {
       fontSize: rnType.label.size,
       color: tokens.text.medium,

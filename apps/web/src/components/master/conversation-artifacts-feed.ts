@@ -77,11 +77,7 @@ export function useConversationArtifacts() {
   useEffect(() => {
     void load(false)
     if (!masterSessionId) return
-    const timer = window.setInterval(() => {
-      // 页面隐藏时不空转请求，回到可见后下一拍（≤5 秒）自然接上。
-      if (document.visibilityState !== 'visible') return
-      void load(true)
-    }, 5_000)
+    const timer = window.setInterval(() => void load(true), 5_000)
     return () => window.clearInterval(timer)
   }, [load, masterSessionId])
 

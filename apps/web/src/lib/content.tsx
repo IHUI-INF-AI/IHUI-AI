@@ -11,7 +11,7 @@ import { apiOrThrow } from '@/lib/api'
 export { apiOrThrow as api }
 
 // ---------------- Announcements ----------------
-type AnnouncementType = 'info' | 'warning' | 'maintenance' | 'update'
+export type AnnouncementType = 'info' | 'warning' | 'maintenance' | 'update'
 
 export interface Announcement {
   id: string
@@ -52,6 +52,21 @@ export const ANN_TYPE_KEY: Record<AnnouncementType, string> = {
  */
 
 // ---------------- Help ----------------
+interface HelpArticleSummary {
+  slug: string
+  title: string
+  /** 摘要：后端 help_articles 表无 summary 列，需从 content 派生（见 excerptFromContent） */
+  summary?: string
+  content?: string
+  category: string
+  updatedAt: string
+}
+
+export interface HelpArticle extends HelpArticleSummary {
+  content: string
+  viewCount?: number
+}
+
 /** 从 markdown content 派生纯文本摘要（去标记 + 截断）。 */
 export function excerptFromContent(content?: string, max = 150): string {
   if (!content) return ''
@@ -78,7 +93,7 @@ export interface DocSummary {
   updatedAt: string
 }
 
-interface Doc extends DocSummary {
+export interface Doc extends DocSummary {
   content: string
   viewCount?: number
 }
@@ -91,7 +106,7 @@ export interface DocDetail {
 
 // ---------------- Markdown helpers ----------------
 // 使用 Unicode 属性转义 \p{L}\p{N} 保留中日韩字符,避免 CJK 标题锚点退化为空。
-interface TocItem {
+export interface TocItem {
   id: string
   text: string
   level: number

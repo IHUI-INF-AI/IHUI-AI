@@ -25,10 +25,8 @@
  * - 本模块拼的是 **API 底座**(`/uploads/<id>` 这类由 API 直接吐的素材)。
  * 两者底座不同,合并成一个函数就会把其中一类资源导向 404 的域。
  */
-import { resolveFileUrl } from '@ihui/api-client'
 import { joinUrl } from '@ihui/shared/utils/image-helpers'
-import { DEFAULT_AGENT_AVATAR_PATH } from '@ihui/shared/constants'
-import { API_BASE_URL, WEB_BASE_URL } from './config'
+import { API_BASE_URL } from './config'
 import { directAssetBase } from './direct-transport'
 import { resolveWebAssetUrl } from './web-asset-url'
 
@@ -43,66 +41,17 @@ export function resolveApiAssetUrl(path: string): string {
 }
 
 /**
- * 内容封面 / 头像等站内素材路径解析（资讯、话题、课程、文章、资源、智能体等）。
+ * 内容封面路径解析（资讯、话题、课程、文章、资源等）。
  *
- * 素材有两类来源：
- * - 后台上传的 `/uploads/...`（以及 `/api/...` 接口地址）由 API 底座直出；
- * - 种子/回填的站内静态图（`/images/...`、`/agents/...`、`/brands/...` 等）位于 Web
- *   站点根目录，由 Web 底座直出。两者底座不同，不能用同一个前缀规则。
+ * 内容封面有两种合法来源：种子/回填的站内静态图 `/images/...`（由 Web 站点根直出），
+ * 以及后台上传的 `/uploads/...`（由 API 底座直出）。两者底座不同，不能用同一个 helper。
  */
 export function resolveContentCoverUrl(path: string): string
 export function resolveContentCoverUrl(path?: string | null): string | undefined
 export function resolveContentCoverUrl(path?: string | null): string | undefined {
   const raw = path?.trim()
   if (!raw) return undefined
-  // 本地相册/文件选择器可能返回 content://（Android）或 ph://（iOS），必须原样透传，
-  // 不能当作站内相对路径拼到 Web/API 底座上变成白块。
-  if (/^(?:content:|file:|data:|blob:|wxfile:|ph:)/i.test(raw)) return raw
-  if (/^\/?(?:uploads|api)\//.test(raw)) return resolveApiAssetUrl(raw)
-  if (/^https?:\/\//i.test(raw)) {
-    try {
-      const parsed = new URL(raw)
-      const webOrigins = new Set<string>()
-      try {
-        webOrigins.add(new URL(WEB_BASE_URL).origin)
-      } catch {
-        // 非法配置不参与旧地址纠偏
-      }
-      try {
-        const directBase = directAssetBase(WEB_BASE_URL)
-        if (directBase) webOrigins.add(new URL(directBase).origin)
-      } catch {
-        // 直连底座不可用时只按主站 origin 判断
-      }
-      // 历史代码曾把 /uploads 上传图拼到 Web 底座，这里统一纠偏回 API 底座
-      if (webOrigins.has(parsed.origin) && parsed.pathname.startsWith('/uploads/')) {
-        return resolveApiAssetUrl(`${parsed.pathname}${parsed.search}${parsed.hash}`)
-      }
-    } catch {
-      // 非合法 URL 继续按资源路径透传
-    }
-  }
-  return resolveWebAssetUrl(raw)
-}
-
-/**
- * 上传/生成接口返回的文件路径 → 可渲染或下载地址。
- * 先按文件底座补全相对路径，再统一纠偏历史误拼到 Web 底座的 `/uploads` 地址。
- */
-export function resolveStoredFileUrl(path: string): string {
-  const resolved = resolveFileUrl(path)
-  return resolveContentCoverUrl(resolved) ?? resolved
-}
-
-/**
- * 智能体头像 URL 解析：有 avatar 时按内容素材规则归一为可渲染绝对 URL；
- * 空值/空白回退到 Web 站点默认智能体图，不再让调用方落到文字首字占位。
- */
-export function resolveAgentAvatarUrl(path?: string | null): string {
-  return (
-    resolveContentCoverUrl(path) ??
-    resolveWebAssetUrl(DEFAULT_AGENT_AVATAR_PATH) ??
-    DEFAULT_AGENT_AVATAR_PATH
-  )
+  if (/^\/(?:images|assets)\//.test(raw)) return resolveWebAssetUrl(raw)
+  return resolveApiAssetUrl(raw)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

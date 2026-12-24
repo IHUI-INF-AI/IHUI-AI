@@ -321,25 +321,16 @@ function hasAnyEvidence(e: EvidenceMeta | null): boolean {
   )
 }
 
-function formatRelativeTime(
-  timestamp: string,
-  now: number | null,
-  t: ReturnType<typeof useTranslations<'ai.pane'>>,
-): string {
+function formatRelativeTime(timestamp: string, now: number | null): string {
   // Phase 24(2026-07-29):SSR 安全 — 传入 now=null(SSR)时返回空字符串,
   // 避免 Date.now() 在 SSR/CSR 之间时间不同导致 React Hydration 错误。
   // 调用方在 useEffect 内 setNow(Date.now()) 后,会触发重渲染并填入相对时间。
   if (now === null) return ''
   const parts = getRelativeTimeParts(timestamp, { now })
   if (!parts) return ''
-  if (parts.justNow) return t('relativeTime.justNow')
-  const keyByUnit = {
-    second: 'relativeTime.secondsAgo',
-    minute: 'relativeTime.minutesAgo',
-    hour: 'relativeTime.hoursAgo',
-    day: 'relativeTime.daysAgo',
-  } as const
-  return t(keyByUnit[parts.unit], { n: parts.value })
+  if (parts.justNow) return '刚刚'
+  const suffixByUnit = { second: 's', minute: 'm', hour: 'h', day: 'd' } as const
+  return `${parts.value}${suffixByUnit[parts.unit]} 前`
 }
 
 // 相对时间 60s 刻度统一由共享 useNow 提供(SSR 首帧为 null,挂载后填入当前时间)。
@@ -523,7 +514,7 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
           aria-hidden
         />
         <span className="shrink-0 text-size-badge tabular-nums text-muted-foreground/50">
-          {formatRelativeTime(event.timestamp, nowMs, t)}
+          {formatRelativeTime(event.timestamp, nowMs)}
         </span>
       </TapTarget>
       {isExpandable && isExpanded && (
@@ -632,7 +623,7 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
                       className="text-size-badge text-emerald-600 dark:text-emerald-400"
                       data-testid="timeline-evidence-rollback"
                     >
-                      {t('timelineRolledBack')}
+                      已回滚
                     </span>
                   ) : (
                     <Button
@@ -648,11 +639,11 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
                       ) : (
                         <RotateCcw className="h-2.5 w-2.5" aria-hidden />
                       )}
-                      {t('timelineRollback')}
+                      回滚
                     </Button>
                   )}
                   {rollbackState === 'failed' && (
-                    <span className="text-size-badge text-destructive">{t('timelineRollbackFailed')}</span>
+                    <span className="text-size-badge text-destructive">回滚失败</span>
                   )}
                 </div>
               )}
@@ -663,7 +654,7 @@ export const TimelineEventRow = React.memo(function TimelineEventRow({
                 >
                   <div className="font-medium text-destructive">
                     {evidence!.conflict.code}
-                    {evidence!.conflict.rejected && <span> {t('timelineRejectedOverwrite')}</span>}
+                    {evidence!.conflict.rejected && <span> · 已拒绝覆盖</span>}
                   </div>
                   {evidence!.conflict.path && (
                     <div className="truncate text-muted-foreground/60">

@@ -60,15 +60,13 @@ describe('侧边栏简洁模式:可见项计量', () => {
     expect(simplified).toBe(14)
   })
 
-  it('AI 域清单四档全隐藏后收掉 27 项(收敛没让档位判据失效)', () => {
-    // 30 = 网关后台 5(/models 的 relayOps 子项:channels/trajectory/prompts/eval + available-channels;
+  it('AI 域清单四档全隐藏后收掉 29 项(收敛没让档位判据失效)', () => {
+    // 31 = 网关后台 5(/models 的 relayOps 子项:channels/trajectory/prompts/eval + available-channels;
     //        2026-12-07 十二个假数据页 308 到真实现后,原本 14 枚 relayOps 子项只剩这 5 枚)
     //      + 高级 AI 工具 16(15 子项 + 父项 /memory,含 2026-12-03 新增 /forge)
-    //      + 实验性 8(agent-workbench/web-tools/figma-import/checkin
+    //      + 实验性 10(agent-workbench/agent-canvas/web-tools/figma-import/voices/checkin
     //        + 知识库里的 repo-wiki/knowledge-cards/team-knowledge
     //        + 个人号池 /account-pool,2026-10-23 随 b23f01cf21 入本域并标 experimental)
-    //        〔2026-12-23 页面治理〕旧 /agent-canvas 兼容跳转项摘除,实验性 10→9;
-    //        〔2026-12-24〕下线无供应商的声纹克隆 /voices,实验性 9→8。
     // 手算极易漏掉那个"+父项":「高级 AI 工具」整组对用户无价值,故连父项一起隐藏;
     // 而 /models 恰恰相反,父项必须保留以承载 usage,只能逐子项标注。
     // 44 = AI_HUB_ITEMS flatten 全量(普通用户 role 过滤不掉任何一项,本域无权限点)。
@@ -82,17 +80,9 @@ describe('侧边栏简洁模式:可见项计量', () => {
     const all = itemsForNormalUser(AI_HUB_ITEMS)
     const full = flattenNavItems(all).length
     const simplified = flattenNavItems(filterNavItemsByTier(all, ALL_NAV_TIERS)).length
-    // 〔2026-12-23〕/personas 收口管理员可见,普通用户 role 过滤后 54→53;
-    // 〔2026-12-23 页面治理〕摘除旧 /agent-canvas(experimental 档)→ 52。
-    // 〔2026-12-24 全站页面体检〕12-23 21:24 补回的 /ai-career、/rea-capabilities 两条入口未标档,
-    // 实跑读数:全量 55、四档全隐藏后可见 28、收掉 27(此前本处仍写 54/27/27,已按实测更新)。
-    // 〔2026-12-24〕下线 /voices(experimental 档):全量 55→54、收掉 27→26,可见 28 不变。
     expect(full).toBe(54)
-    // 〔2026-12-23〕/personas 先被 role 过滤,不再计入档位差集:29→28;
-    // 摘除 /agent-canvas → 27;12-24 复测收掉数仍为 27(新增两条未标档,不影响差集);
-    // 下线 /voices 后收掉数 27→26。
-    expect(full - simplified).toBe(26)
-    expect(simplified).toBe(28)
+    expect(full - simplified).toBe(29)
+    expect(simplified).toBe(25)
   })
 
   it('个人域清单不受档位影响(全是用户自己的东西,一个都没标档)', () => {
@@ -131,14 +121,14 @@ describe('侧边栏简洁模式:分档归属与继承', () => {
     // (域入口页 /domains/developer 经 CategoryShell 承载,URL 全保留)。
     // 侧边栏只剩域入口 1 枚标档 —— 藏 developer 档即把外部开发者入口对普通用户整枚藏掉。
     const tree = sidebarTree()
-    const hub = tree.find((i) => i.href === '/developer')
+    const hub = tree.find((i) => i.href === '/domains/developer')
     expect(hub?.advancedOnly).toBe('developer')
     expect(hub?.labelKey).toBe('developerTools')
     // 侧边栏不再挂 children(2026-11-16 用户规范:不许下拉)
     expect(hub?.children).toBeUndefined()
     const visible = flattenNavItems(filterNavItemsByTier(tree, ['developer']))
     // 藏档后域入口消失;子项本就不在侧边栏面(移入域清单),故同样不在可见集
-    expect(visible.some((i) => i.href === '/developer')).toBe(false)
+    expect(visible.some((i) => i.href === '/domains/developer')).toBe(false)
     expect(visible.some((i) => i.href === '/developer/webhooks')).toBe(false)
     expect(visible.some((i) => i.href === '/playground')).toBe(false)
   })
@@ -171,11 +161,11 @@ describe('侧边栏简洁模式:分档归属与继承', () => {
     const visible = flattenNavItems(filterNavItemsByTier(tree, ALL_NAV_TIERS))
     for (const href of [
       '/community',
-      '/learn',
-      '/community/plaza',
-      '/assets',
-      '/models',
-      '/user/profile',
+      '/domains/edu',
+      '/domains/content',
+      '/domains/trade',
+      '/domains/ai',
+      '/domains/personal',
     ]) {
       expect(visible.some((i) => i.href === href)).toBe(true)
     }

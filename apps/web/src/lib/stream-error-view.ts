@@ -24,6 +24,10 @@ import {
  * 漏一次就是 web 与 RN 的错误卡给出不同按钮。
  */
 export {
+  actionText,
+  admissionPhaseText,
+  assertLabelCoverage,
+  buildStreamErrorView,
   emitPlannedStreamErrorToast,
   planStreamErrorToast,
   presentStreamError,

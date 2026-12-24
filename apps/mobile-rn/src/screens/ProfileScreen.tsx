@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
-import { resolveContentCoverUrl, resolveStoredFileUrl } from '../lib/api-asset-url'
+import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -50,7 +50,6 @@ import {
 import { uploadFileWithProgress } from './AigcPublishUpload'
 import { tokens } from '../theme/active-tokens'
 import {
-  EmptyState,
   BarHaloBlurTarget,
   CategoryMenu,
   ErrorToast,
@@ -75,6 +74,7 @@ import {
   getSubscriptionStatus,
   getUserStatistics,
   listConversations,
+  resolveFileUrl,
   updateProfile,
   type AuthUser,
   type UserStatistics,
@@ -97,6 +97,7 @@ import { useUiTextField } from '../lib/use-ui-text-field'
 import { LoginPopUp } from '../components/LoginPopUp'
 import ImagePreviewModal from '../components/ImagePreviewModal'
 import { VideoPlayer } from '../components/VideoPlayer'
+import Empty from '../components/common/Empty'
 import { FloatBox, type FloatBoxType } from '../components/FloatBox'
 // 横向尺寸按应用框架实际宽(430 壳)取,不用视口宽(2026-10-15 修溢出,与 SearchOverlay 同轨):
 // web 预览 #root 被壳约束 430,useWindowDimensions 返回整窗 ~586 —— 页内海报/视频/预览图按
@@ -837,17 +838,15 @@ export function ProfileScreen() {
                         <ChevronDown size={ICON_SIZES.xl} color={tokens.text.secondary} />
                       </View>
                     </Tappable>
-                    <Button
-                      variant="ghost"
-                      size="mini"
-                      className="h-auto"
+                    <Tappable
                       style={styles.levelIntroLink}
                       onPress={() => setLevelIntroVisible(true)}
+                      accessibilityRole="button"
                       accessibilityLabel={t('profile.levelIntro')}
                     >
                       <Text style={styles.levelIntroText}>{t('profile.levelIntro')}</Text>
                       <ChevronRight size={ICON_SIZES.sm} color={tokens.text.secondary} />
-                    </Button>
+                    </Tappable>
                   </View>
                   {showMembershipBenefits ? (
                     <View style={styles.membershipBody}>
@@ -870,12 +869,10 @@ export function ProfileScreen() {
                             )}
                           </Text>
                         </View>
-                        <Button
-                          variant="ghost"
-                          size="mini"
-                          className="h-auto"
+                        <Tappable
                           style={styles.membershipUpgradeLink}
                           onPress={() => rootNav?.navigate('Vip')}
+                          accessibilityRole="button"
                           accessibilityLabel={t(
                             user?.isVip === 1 ? 'menu.vip' : 'vipTrader.openTitle',
                           )}
@@ -884,7 +881,7 @@ export function ProfileScreen() {
                             {t(user?.isVip === 1 ? 'menu.vip' : 'vipTrader.openTitle')}
                           </Text>
                           <ChevronRight size={ICON_SIZES.sm} color={tokens.text.secondary} />
-                        </Button>
+                        </Tappable>
                       </View>
                       <View style={styles.membershipBenefitList}>
                         {MEMBERSHIP_BENEFITS.map((benefit) => {
@@ -1102,7 +1099,7 @@ function EditProfileModal({
         setAvatarHint(uploadRes.error || t('profile.avatarUploadFail'))
         return
       }
-      const avatarUrl = resolveStoredFileUrl(uploadRes.data.path)
+      const avatarUrl = resolveFileUrl(uploadRes.data.path)
       const updateRes = await updateProfile({ avatar: avatarUrl })
       if (!updateRes.success) {
         setAvatarHint(updateRes.error || t('profile.avatarUpdateFail'))
@@ -1232,7 +1229,7 @@ function EditProfileModal({
             placeholderTextColor={tokens.text.secondary}
             maxLength={8}
           />
-          <FieldError colorScheme={resolvedTheme} message={nicknameError} />
+          <FieldError message={nicknameError} />
         </View>
 
         {/* 账号信息(只读):图标 + 标签/值两行,比禁用输入框更轻、更易读 */}
@@ -1515,9 +1512,7 @@ function ProfileContentSection(): React.JSX.Element {
               id: conv.id,
               title,
               time,
-              videoUrl: meta.videoUrl
-                ? (resolveContentCoverUrl(meta.videoUrl) ?? meta.videoUrl)
-                : '',
+              videoUrl: meta.videoUrl ?? '',
               posterUrl: meta.posterUrl ? resolveContentCoverUrl(meta.posterUrl) : undefined,
               width: meta.width,
               height: meta.height,
@@ -1527,9 +1522,7 @@ function ProfileContentSection(): React.JSX.Element {
               id: conv.id,
               title,
               time,
-              audioUrl: meta.audioUrl
-                ? (resolveContentCoverUrl(meta.audioUrl) ?? meta.audioUrl)
-                : '',
+              audioUrl: meta.audioUrl ?? '',
             })
           } else {
             // text tab(含 contentType 缺失 fallback)
@@ -1697,7 +1690,7 @@ interface TextTabProps {
 function TextTabContent({ list }: TextTabProps): React.JSX.Element {
   const { t } = useI18n()
   if (list.length === 0) {
-    return <EmptyState title={t('profile.emptyTextCat')} icon={FileText} />
+    return <Empty text={t('profile.emptyTextCat')} icon={FileText} />
   }
   return (
     <View>
@@ -1738,7 +1731,7 @@ interface ImageTabProps {
 function ImageTabContent({ list, onPreview }: ImageTabProps): React.JSX.Element {
   const { t } = useI18n()
   if (list.length === 0) {
-    return <EmptyState title={t('profile.emptyImageCat')} icon={ImageIcon} />
+    return <Empty text={t('profile.emptyImageCat')} icon={ImageIcon} />
   }
   return (
     <FlatList
@@ -1804,7 +1797,7 @@ function VideoTabContent({ list, onPlay }: VideoTabProps): React.JSX.Element {
   const posterHeight = videoHeightFor(posterWidth)
 
   if (list.length === 0) {
-    return <EmptyState title={t('profile.emptyVideoCat')} icon={Film} />
+    return <Empty text={t('profile.emptyVideoCat')} icon={Film} />
   }
   return (
     <FlatList
@@ -1866,7 +1859,7 @@ interface AudioTabProps {
 function AudioTabContent({ list }: AudioTabProps): React.JSX.Element {
   const { t } = useI18n()
   if (list.length === 0) {
-    return <EmptyState title={t('profile.emptyAudioCat')} icon={Music} />
+    return <Empty text={t('profile.emptyAudioCat')} icon={Music} />
   }
   return (
     <FlatList
@@ -2808,9 +2801,15 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   editProfileInput: {
+    borderWidth: STROKE_WIDTH.base,
+    borderColor: tokens.line.container,
+    borderRadius: rnRadius.md,
+    paddingHorizontal: rnSpacing.md,
+    paddingVertical: rnSpacing['sm-loose'],
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
     color: tokens.text.primary,
+    backgroundColor: tokens.surface.inputBg,
   },
   /** 只读账号信息:图标 + 标签/值两行,行间走发丝分隔线 */
   editProfileAccountRow: {

@@ -9,7 +9,5 @@
  */
 import LegacyRedirectPage from '../../components/legacy-redirect-page'
 
-const AiCircleLegacyPage = () => (
-  <LegacyRedirectPage to="/pkg-user/circle-index/index" />
-)
+const AiCircleLegacyPage = LegacyRedirectPage
 export default AiCircleLegacyPage

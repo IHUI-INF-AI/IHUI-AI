@@ -352,7 +352,6 @@ function MessageInputImpl(props: MessageInputProps) {
   // 2026-12-23:主输入框「作业拍照批改」快捷提示词按钮。
   // 有已上传作业图 ⇒ 一键直接发送「帮我批改这份作业」；没图 ⇒ 一键打开选图，上传完成后自动发送。
   const tMarking = useTranslations('eduAi.marking')
-  const tChat = useTranslations('chat')
   const markingPickPendingRef = useRef(false)
   const [markingAwaitingUpload, setMarkingAwaitingUpload] = useState(false)
   const markingImages = allReferences.filter((r) => r.type === 'image')
@@ -770,8 +769,8 @@ function MessageInputImpl(props: MessageInputProps) {
                   type="button"
                   data-testid="workspace-context-attach"
                   disabled={isStreaming}
-                  aria-label={workspaceContext ? tChat('workspaceContextUpdate') : tChat('workspaceContextQuote')}
-                  title={workspaceContext ? tChat('workspaceContextUpdate') : tChat('workspaceContextQuote')}
+                  aria-label={workspaceContext ? '更新当前页面上下文' : '引用当前页面'}
+                  title={workspaceContext ? '更新当前页面上下文' : '引用当前页面'}
                   onClick={() => {
                     if (isStreaming) return
                     const context = captureWorkspaceContext()

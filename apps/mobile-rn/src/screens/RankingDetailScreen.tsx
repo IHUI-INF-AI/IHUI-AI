@@ -15,7 +15,7 @@ import { StyleSheet, View } from 'react-native'
 import { appAlert } from '../components/BottomPops'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { listConversations, deleteConversation, fetchApi, type ConversationDetail } from '@ihui/api-client'
+import { listConversations, fetchApi, type ConversationDetail } from '@ihui/api-client'
 import type { RootNav } from '../navigation/root-nav'
 import { navigateDrawerTab } from '../navigation/tab-utils'
 import { tokens } from '../theme/active-tokens'
@@ -34,7 +34,6 @@ import { PanelLeftRounded } from '../components/PanelLeftRounded'
 import { useRefreshOnFocus } from '../hooks'
 
 import { copyText } from '../lib/clipboard-copy'
-import { resolveContentCoverUrl } from '../lib/api-asset-url'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 type RankingDetailRouteProp = RouteProp<RootStackParamList, 'RankingDetail'>
@@ -76,6 +75,7 @@ export default function RankingDetailScreenWrapper() {
   // 回屏即重取(对齐小程序 useDidShow 的每次显示刷新;首次挂载由上面的 useEffect 负责)
   useRefreshOnFocus(loadHistory)
 
+
   const onNavigate = (tab: DrawerTab) => {
     navigateDrawerTab(rootNav, tab)
   }
@@ -105,18 +105,8 @@ export default function RankingDetailScreenWrapper() {
       name: conv?.title ?? t('ranking.histFallback'),
     })
   }
-  const onDeleteConversation = async (convId: string) => {
-    try {
-      const res = await deleteConversation(convId)
-      if (!res.success) {
-        appAlert(t('common.failed'), res.error || t('common.failed'))
-        return
-      }
-      setHistory((prev) => prev.filter((c) => c.id !== convId))
-    } catch {
-      appAlert(t('common.failed'), t('common.failed'))
-    }
-  }
+  const onDeleteConversation = (convId: string) =>
+    setHistory((prev) => prev.filter((c) => c.id !== convId))
   const onOpenSettings = () => navigation.navigate('Settings')
   const onOpenMessages = () => navigation.navigate('MessageCenter')
 
@@ -133,7 +123,7 @@ export default function RankingDetailScreenWrapper() {
     void (async () => {
       try {
         const res = await fetchApi<unknown>('/ranking/users', {
-          params: { period: 'total', limit: 50, userId: String(id) },
+          params: { period: 'total', limit: 50 },
         })
         if (!res.success || cancelled) return
         const row = toRankingRows(res.data).find((r) => r.id === String(id))
@@ -142,7 +132,7 @@ export default function RankingDetailScreenWrapper() {
           id: row.id,
           rank: row.rank,
           nickname: row.nickname,
-          avatar: resolveContentCoverUrl(row.avatar) ?? null,
+          avatar: row.avatar,
           points: row.points,
           level: row.level ?? undefined,
           isMe: false,
@@ -160,7 +150,7 @@ export default function RankingDetailScreenWrapper() {
   const source = item ?? fetched
   const detail = source
     ? {
-        avatar: resolveContentCoverUrl(source.avatar) ?? null,
+        avatar: source.avatar ?? null,
         title: source.nickname,
         rank: source.rank,
         points: source.points,
@@ -186,11 +176,7 @@ export default function RankingDetailScreenWrapper() {
           title={detail.title}
           onBack={() => navigation.goBack()}
           rightActions={[
-            {
-              icon: PanelLeftRounded,
-              a11yLabel: t('ranking.historyBoard'),
-              onPress: () => setDrawerVisible(true),
-            },
+            { icon: PanelLeftRounded, a11yLabel: t('ranking.historyBoard'), onPress: () => setDrawerVisible(true) },
           ]}
         />
       </NavChrome>

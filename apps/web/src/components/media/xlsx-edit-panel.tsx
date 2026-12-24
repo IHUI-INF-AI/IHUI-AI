@@ -10,7 +10,6 @@ import {
   AlignLeft,
   AlignRight,
   Bold,
-  Filter,
   Italic,
   Loader2,
   Merge as MergeIcon,
@@ -24,7 +23,6 @@ import {
   WrapText,
   X,
 } from 'lucide-react'
-import { useTranslations } from 'next-intl'
 import { Button, NativeSelect } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { toast } from '@/components/common'
@@ -52,21 +50,13 @@ import {
   buildGridMergeMaps,
   buildSpreadsheetPrintInput,
   cellRefAt,
-  computeAutoFitColumnWidths,
-  computeAutoFitRowHeights,
   createBlankSpreadsheetSheet,
-  deleteSpreadsheetColumn,
-  deleteSpreadsheetRow,
   displayValueFromRaw,
   editedSpreadsheetName,
-  filterSpreadsheetRowIndexes,
-  insertSpreadsheetColumn,
-  insertSpreadsheetRow,
   parseCellRefAbs,
   patchSheetJsWorkbook,
   readSpreadsheetModel,
   serializeDelimitedRows,
-  spreadsheetAutoFilterRange,
   spreadsheetExtOf,
   spreadsheetMimeOf,
   styleToCss,
@@ -80,7 +70,6 @@ import {
   type SpreadsheetEditExt,
   type SpreadsheetSheetModel,
 } from '@/lib/spreadsheet-workbook'
-import { recalculateSpreadsheetSheet } from '@/lib/spreadsheet-formula'
 import { cn } from '@/lib/utils'
 import { xlsxColumnRef } from './office-preview-helpers'
 import { SpreadsheetPrintDialog } from './spreadsheet-print-dialog'
@@ -102,9 +91,6 @@ interface OriginSheetSnapshot {
   readonly merges: readonly string[]
   readonly colWidths: Readonly<Record<number, number>>
   readonly rowHeights: Readonly<Record<number, number>>
-  readonly frozenRows?: number
-  readonly frozenCols?: number
-  readonly autoFilter?: string
 }
 
 interface WorkbookState {
@@ -137,44 +123,27 @@ interface SelectionRect {
 const EMPTY_HISTORY: HistoryState = { past: [], future: [] }
 const EMPTY_STATE: WorkbookState = { sheets: [], activeId: '' }
 
-const FONT_FAMILIES = [
-  { value: '', label: 'fontOption' },
-  { value: '\u5b8b\u4f53', label: 'fontSimSun' },
-  { value: '\u9ed1\u4f53', label: 'fontSimHei' },
-  { value: '\u5fae\u8f6f\u96c5\u9ed1', label: 'fontYaHei' },
-  { value: '\u6977\u4f53', label: 'fontKaiTi' },
-  { value: '\u4eff\u5b8b', label: 'fontFangSong' },
-  { value: '\u7b49\u7ebf', label: 'fontDengXian' },
-  { value: 'Arial', label: 'fontArial' },
-  { value: 'Times New Roman', label: 'fontTimes' },
-]
 const FONT_SIZES = [9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36]
 const NUM_FMT_OPTIONS = [
-  { value: '', label: 'numGeneral' },
-  { value: '0.00', label: 'numDecimal' },
-  { value: '#,##0.00', label: 'numThousands' },
-  { value: '\u00a5#,##0.00', label: 'numCurrency' },
-  { value: '0.00%', label: 'numPercent' },
-  { value: 'yyyy-mm-dd', label: 'numDate' },
-  { value: '@', label: 'numText' },
+  { value: '', label: '常规' },
+  { value: '0.00', label: '数字 0.00' },
+  { value: '#,##0.00', label: '千分位' },
+  { value: '¥#,##0.00', label: '人民币' },
+  { value: '0.00%', label: '百分比' },
+  { value: 'yyyy-mm-dd', label: '日期' },
+  { value: '@', label: '文本' },
 ]
 const BORDER_PRESETS = [
-  { value: 'all', label: 'borderAll' },
-  { value: 'outer', label: 'borderOuter' },
-  { value: 'thickOuter', label: 'borderThickOuter' },
-  { value: 'bottom', label: 'borderBottom' },
-  { value: 'top', label: 'borderTop' },
-  { value: 'left', label: 'borderLeft' },
-  { value: 'right', label: 'borderRight' },
-  { value: 'none', label: 'borderNone' },
+  { value: 'all', label: '全部框线' },
+  { value: 'outer', label: '外侧框线' },
+  { value: 'thickOuter', label: '粗外框' },
+  { value: 'bottom', label: '下框线' },
+  { value: 'top', label: '上框线' },
+  { value: 'left', label: '左框线' },
+  { value: 'right', label: '右框线' },
+  { value: 'none', label: '无框线' },
 ] as const
 type BorderPreset = (typeof BORDER_PRESETS)[number]['value']
-const FREEZE_PRESETS = [
-  { value: '0:0', label: 'freezeNone' },
-  { value: '1:0', label: 'freezeFirstRow' },
-  { value: '0:1', label: 'freezeFirstCol' },
-  { value: '1:1', label: 'freezeBoth' },
-] as const
 
 const STYLE_FIELDS: ReadonlyArray<keyof SpreadsheetCellStyle> = [
   'bold',
@@ -195,7 +164,6 @@ const CLEAR_FORMAT_PATCH: XlsxStylePatch = {
   italic: false,
   underline: false,
   fontSize: 11,
-  fontFamily: null,
   color: null,
   fill: null,
   align: null,
@@ -217,24 +185,24 @@ function borderSide(style: XlsxBorderLineStyle, color: string): XlsxBorderSide {
   return { style, color }
 }
 
-function reasonText(reason: XlsxPatchReason | undefined, t: (key: string) => string): string {
+function reasonText(reason: XlsxPatchReason | undefined): string {
   switch (reason) {
     case 'not-xlsx':
-      return t('reasonNotXlsx')
+      return '读取表格文件失败，请确认文件没有损坏。'
     case 'no-workbook':
     case 'no-sheet':
     case 'invalid-sheet':
-      return t('reasonStructure')
+      return '表格结构无法写回，请换一个文件重试。'
     case 'invalid-cell':
-      return t('reasonInvalidCell')
+      return '存在无法识别的单元格位置。'
     case 'invalid-sheet-name':
-      return t('reasonInvalidSheetName')
+      return '工作表名称不合法：不能为空、不能超过 31 个字、不能含 \\ / ? * [ ] :，且不能重名。'
     case 'duplicate-sheet':
-      return t('reasonDuplicateSheet')
+      return '工作表名称不能重复。'
     case 'last-sheet':
-      return t('reasonLastSheet')
+      return '至少需要保留一张工作表。'
     default:
-      return t('saveFailed')
+      return '保存失败，请稍后重试。'
   }
 }
 
@@ -396,21 +364,11 @@ function collectSizeEdits(
     const rowChanged = [...rowKeys].some(
       (key) => (sheet.rowHeights[Number(key)] ?? 32) !== (originRows[Number(key)] ?? 32),
     )
-    const originFrozenRows = origin?.frozenRows ?? 0
-    const originFrozenCols = origin?.frozenCols ?? 0
-    const frozenRows = sheet.frozenRows ?? 0
-    const frozenCols = sheet.frozenCols ?? 0
-    const frozenChanged = frozenRows !== originFrozenRows || frozenCols !== originFrozenCols
-    const originAutoFilter = origin?.autoFilter ?? ''
-    const autoFilter = sheet.autoFilter ?? ''
-    const autoFilterChanged = autoFilter !== originAutoFilter
-    if (!colChanged && !rowChanged && !frozenChanged && !autoFilterChanged) continue
+    if (!colChanged && !rowChanged) continue
     edits.push({
       sheet: sheet.name,
       colWidths: { ...sheet.colWidths },
       rowHeights: { ...sheet.rowHeights },
-      ...(frozenChanged ? { frozenRows, frozenCols } : {}),
-      ...(autoFilterChanged ? { autoFilter: autoFilter || null } : {}),
     })
   }
   return edits
@@ -433,13 +391,6 @@ function countSizeChanges(
     for (const key of rowKeys) {
       if ((sheet.rowHeights[Number(key)] ?? 32) !== (originRows[Number(key)] ?? 32)) count += 1
     }
-    if (
-      (sheet.frozenRows ?? 0) !== (origin?.frozenRows ?? 0) ||
-      (sheet.frozenCols ?? 0) !== (origin?.frozenCols ?? 0)
-    ) {
-      count += 1
-    }
-    if ((sheet.autoFilter ?? '') !== (origin?.autoFilter ?? '')) count += 1
   }
   return count
 }
@@ -564,29 +515,29 @@ function compareSortText(a: string, b: string, descending: boolean): number {
   return descending ? -result : result
 }
 
-function saveLabel(ext: SpreadsheetEditExt, t: (key: string) => string): string {
+function saveLabel(ext: SpreadsheetEditExt): string {
   switch (ext) {
     case 'xls':
-      return t('saveXls')
+      return '保存为 XLS'
     case 'ods':
-      return t('saveOds')
+      return '保存为 ODS'
     case 'csv':
-      return t('exportCsv')
+      return '导出 CSV'
     case 'tsv':
-      return t('exportTsv')
+      return '导出 TSV'
     default:
-      return t('saveExcel')
+      return '保存为 Excel'
   }
 }
 
-function formatHintText(ext: SpreadsheetEditExt, t: (key: string) => string): string {
+function formatHintText(ext: SpreadsheetEditExt): string {
   if (ext === 'xlsx') {
-    return t('hintXlsx')
+    return '点击单元格改值，= 开头写公式，单引号开头按文本；支持样式、边框、行列尺寸、合并、工作表与打印，保存导出编辑稿，原文件不被覆盖。'
   }
   if (ext === 'xls' || ext === 'ods') {
-    return t('hintLegacy')
+    return '支持改值、公式、合并与工作表操作，保存按原格式导出编辑稿，原文件不被覆盖；样式与行列尺寸请使用 xlsx 文件。'
   }
-  return t('hintDelimited')
+  return '支持改值、公式、查找替换与排序，保存按原分隔符导出编辑稿；样式、行列尺寸与多工作表请使用 Excel 文件。'
 }
 
 /**
@@ -594,7 +545,6 @@ function formatHintText(ext: SpreadsheetEditExt, t: (key: string) => string): st
  * 支持 xlsx / xls / csv / tsv / ods 的内容编辑，样式、合并、工作表与打印统一走现有办公链。
  */
 export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelProps) {
-  const t = useTranslations('xlsxEdit')
   const ext: SpreadsheetEditExt = React.useMemo(() => spreadsheetExtOf(name), [name])
   const stylesSupported = supportsSpreadsheetStyles(ext)
   const sheetsSupported = supportsSpreadsheetSheets(ext)
@@ -623,12 +573,6 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
   const [findOpen, setFindOpen] = React.useState(false)
   const [findText, setFindText] = React.useState('')
   const [replaceText, setReplaceText] = React.useState('')
-  const [filterPopoverCol, setFilterPopoverCol] = React.useState<number | null>(null)
-  const [filterDraft, setFilterDraft] = React.useState<string[]>([])
-  const [filterCriteria, setFilterCriteria] = React.useState<{
-    sheetId: string
-    columns: Record<number, string[]>
-  }>({ sheetId: '', columns: {} })
   const draggingRef = React.useRef(false)
   const editSessionRef = React.useRef<string | null>(null)
   const findCursorRef = React.useRef<CellPoint | null>(null)
@@ -637,10 +581,6 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
   React.useEffect(() => {
     selectionRef.current = selection
   }, [selection])
-
-  React.useEffect(() => {
-    setFilterPopoverCol(null)
-  }, [workbookState.activeId])
 
   React.useEffect(() => {
     if (!renamingId) return
@@ -695,17 +635,6 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
       const current = stateRef.current
       const next = updater(current)
       if (next === current) return
-      const previousById = new Map(current.sheets.map((sheet) => [sheet.id, sheet]))
-      let needsRecalc = false
-      const sheets = next.sheets.map((sheet) => {
-        const previous = previousById.get(sheet.id)
-        if (previous && previous.raws === sheet.raws && previous.styles === sheet.styles) {
-          return sheet
-        }
-        needsRecalc = true
-        return recalculateSpreadsheetSheet(sheet)
-      })
-      const nextState = needsRecalc ? { ...next, sheets } : next
       if (options?.record !== false) {
         const h = historyRef.current
         updateHistory({
@@ -713,7 +642,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
           future: [],
         })
       }
-      updateWorkbookState(nextState)
+      updateWorkbookState(next)
     },
     [updateHistory, updateWorkbookState],
   )
@@ -744,8 +673,6 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     setReplaceText('')
     findCursorRef.current = null
     originRef.current = new Map()
-    setFilterPopoverCol(null)
-    setFilterCriteria({ sheetId: '', columns: {} })
     resetEditSession()
 
     void file
@@ -765,9 +692,6 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
             merges: sheet.merges,
             colWidths: sheet.colWidths,
             rowHeights: sheet.rowHeights,
-            frozenRows: sheet.frozenRows,
-            frozenCols: sheet.frozenCols,
-            autoFilter: sheet.autoFilter,
           })
         }
         if (cancelled) return
@@ -779,8 +703,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
         if (!cancelled) {
           setLoadError(
             ext === 'xlsx' || ext === 'xls' || ext === 'ods'
-              ? t('loadInvalidDoc')
-              : t('loadInvalidDelimited'),
+              ? '读取表格文件失败，请确认文件是有效的表格文档。'
+              : '读取表格文件失败，请确认文件编码与分隔符有效。',
           )
         }
       })
@@ -919,12 +843,12 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
   const applyStyle = React.useCallback(
     (patch: XlsxStylePatch) => {
       if (!stylesSupported) {
-        toast.error(t('styleUnsupported'))
+        toast.error('当前格式不支持保存样式，请使用 xlsx 文件编辑样式。')
         return
       }
       const rectNow = rectOfSelection(selectionRef.current, activeSheetOf(stateRef.current))
       if (!rectNow) {
-        toast.error(t('selectStyleCells'))
+        toast.error('请先选择要设置格式的单元格。')
         return
       }
       resetEditSession()
@@ -954,12 +878,12 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
   const applyBorderPreset = React.useCallback(
     (preset: BorderPreset, color: string) => {
       if (!stylesSupported) {
-        toast.error(t('styleUnsupported'))
+        toast.error('当前格式不支持保存样式，请使用 xlsx 文件编辑样式。')
         return
       }
       const rectNow = rectOfSelection(selectionRef.current, activeSheetOf(stateRef.current))
       if (!rectNow) {
-        toast.error(t('selectBorderCells'))
+        toast.error('请先选择要设置边框的单元格。')
         return
       }
       const thin = borderSide('thin', color)
@@ -1019,14 +943,14 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
 
   const mergeSelection = React.useCallback(() => {
     if (!mergesSupported) {
-      toast.error(t('mergeUnsupported'))
+      toast.error('当前格式不支持合并单元格，请使用 Excel 文件。')
       return
     }
     const sheet = activeSheetOf(stateRef.current)
     const rectNow = rectOfSelection(selectionRef.current, sheet)
     if (!sheet || !rectNow) return
     if (rectNow.r1 === rectNow.r2 && rectNow.c1 === rectNow.c2) {
-      toast.error(t('mergeNeedTwo'))
+      toast.error('请选择至少两个单元格再合并。')
       return
     }
     const startRef = cellRefAt(sheet, rectNow.r1, rectNow.c1)
@@ -1051,7 +975,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
 
   const unmergeSelection = React.useCallback(() => {
     if (!mergesSupported) {
-      toast.error(t('mergeUnsupported'))
+      toast.error('当前格式不支持合并单元格，请使用 Excel 文件。')
       return
     }
     const sheet = activeSheetOf(stateRef.current)
@@ -1062,7 +986,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     const probe = `${startRef}:${endRef}`
     const remaining = sheet.merges.filter((merge) => !mergeRangesOverlap(merge, probe))
     if (remaining.length === sheet.merges.length) {
-      toast.error(t('noMergedSelection'))
+      toast.error('当前选区没有合并单元格。')
       return
     }
     resetEditSession()
@@ -1132,7 +1056,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     if (!sheet) return
     const colCount = sheet.rows[0]?.length ?? 0
     if (sheet.rows.length >= SPREADSHEET_MAX_EDIT_ROWS) {
-      toast.error(t('maxRows', { count: SPREADSHEET_MAX_EDIT_ROWS }))
+      toast.error(`最多支持编辑前 ${SPREADSHEET_MAX_EDIT_ROWS} 行。`)
       return
     }
     resetEditSession()
@@ -1155,7 +1079,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     if (!sheet) return
     const colCount = sheet.rows[0]?.length ?? 0
     if (colCount >= SPREADSHEET_MAX_EDIT_COLS) {
-      toast.error(t('maxCols', { count: SPREADSHEET_MAX_EDIT_COLS }))
+      toast.error(`最多支持编辑前 ${SPREADSHEET_MAX_EDIT_COLS} 列。`)
       return
     }
     resetEditSession()
@@ -1172,182 +1096,6 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
       ),
     }))
   }, [mutate, resetEditSession])
-
-  const insertRowAtSelection = React.useCallback(() => {
-    const sheet = activeSheetOf(stateRef.current)
-    const point = selectionRef.current?.anchor
-    if (!sheet || !point) {
-      toast.error(t('selectInsertRow'))
-      return
-    }
-    if (sheet.truncated) {
-      toast.error(t('insertRowUnsupported'))
-      return
-    }
-    const next = insertSpreadsheetRow(sheet, point.row)
-    if (!next) {
-      toast.error(t('maxRows', { count: SPREADSHEET_MAX_EDIT_ROWS }))
-      return
-    }
-    resetEditSession()
-    mutate((current) => ({
-      ...current,
-      sheets: current.sheets.map((item) => (item.id === sheet.id ? next : item)),
-    }))
-    const nextSelection = { anchor: point, focus: point }
-    selectionRef.current = nextSelection
-    setSelection(nextSelection)
-  }, [mutate, resetEditSession])
-
-  const deleteRowAtSelection = React.useCallback(() => {
-    const sheet = activeSheetOf(stateRef.current)
-    const point = selectionRef.current?.anchor
-    if (!sheet || !point) {
-      toast.error(t('selectDeleteRow'))
-      return
-    }
-    if (sheet.truncated) {
-      toast.error(t('deleteRowUnsupported'))
-      return
-    }
-    const next = deleteSpreadsheetRow(sheet, point.row)
-    if (!next) {
-      toast.error(t('keepOneRow'))
-      return
-    }
-    resetEditSession()
-    mutate((current) => ({
-      ...current,
-      sheets: current.sheets.map((item) => (item.id === sheet.id ? next : item)),
-    }))
-    const col = Math.min(point.col, Math.max(0, (next.rows[0]?.length ?? 1) - 1))
-    const nextSelection = {
-      anchor: { row: Math.min(point.row, next.rows.length - 1), col },
-      focus: { row: Math.min(point.row, next.rows.length - 1), col },
-    }
-    selectionRef.current = nextSelection
-    setSelection(nextSelection)
-  }, [mutate, resetEditSession])
-
-  const insertColumnAtSelection = React.useCallback(() => {
-    const sheet = activeSheetOf(stateRef.current)
-    const point = selectionRef.current?.anchor
-    if (!sheet || !point) {
-      toast.error(t('selectInsertCol'))
-      return
-    }
-    if (sheet.truncated) {
-      toast.error(t('insertColUnsupported'))
-      return
-    }
-    const next = insertSpreadsheetColumn(sheet, point.col)
-    if (!next) {
-      toast.error(t('maxCols', { count: SPREADSHEET_MAX_EDIT_COLS }))
-      return
-    }
-    resetEditSession()
-    mutate((current) => ({
-      ...current,
-      sheets: current.sheets.map((item) => (item.id === sheet.id ? next : item)),
-    }))
-    const nextSelection = { anchor: point, focus: point }
-    selectionRef.current = nextSelection
-    setSelection(nextSelection)
-  }, [mutate, resetEditSession])
-
-  const deleteColumnAtSelection = React.useCallback(() => {
-    const sheet = activeSheetOf(stateRef.current)
-    const point = selectionRef.current?.anchor
-    if (!sheet || !point) {
-      toast.error(t('selectDeleteCol'))
-      return
-    }
-    if (sheet.truncated) {
-      toast.error(t('deleteColUnsupported'))
-      return
-    }
-    const next = deleteSpreadsheetColumn(sheet, point.col)
-    if (!next) {
-      toast.error(t('keepOneCol'))
-      return
-    }
-    resetEditSession()
-    mutate((current) => ({
-      ...current,
-      sheets: current.sheets.map((item) => (item.id === sheet.id ? next : item)),
-    }))
-    const col = Math.min(point.col, Math.max(0, (next.rows[0]?.length ?? 1) - 1))
-    const row = Math.min(point.row, next.rows.length - 1)
-    const nextSelection = { anchor: { row, col }, focus: { row, col } }
-    selectionRef.current = nextSelection
-    setSelection(nextSelection)
-  }, [mutate, resetEditSession])
-
-  const autoFitColumnWidths = React.useCallback(() => {
-    const sheet = activeSheetOf(stateRef.current)
-    if (!sheet) return
-    resetEditSession()
-    const colWidths = computeAutoFitColumnWidths(sheet)
-    mutate((current) => ({
-      ...current,
-      sheets: current.sheets.map((item) => (item.id === sheet.id ? { ...item, colWidths } : item)),
-    }))
-  }, [mutate, resetEditSession])
-
-  const autoFitRowHeights = React.useCallback(() => {
-    const sheet = activeSheetOf(stateRef.current)
-    if (!sheet) return
-    resetEditSession()
-    const rowHeights = computeAutoFitRowHeights(sheet)
-    mutate((current) => ({
-      ...current,
-      sheets: current.sheets.map((item) => (item.id === sheet.id ? { ...item, rowHeights } : item)),
-    }))
-  }, [mutate, resetEditSession])
-
-  const setFrozenPanes = React.useCallback(
-    (nextRows: number, nextCols: number) => {
-      const sheet = activeSheetOf(stateRef.current)
-      if (!sheet || !sizesSupported) return
-      resetEditSession()
-      mutate((current) => ({
-        ...current,
-        sheets: current.sheets.map((item) =>
-          item.id === sheet.id ? { ...item, frozenRows: nextRows, frozenCols: nextCols } : item,
-        ),
-      }))
-    },
-    [mutate, resetEditSession, sizesSupported],
-  )
-
-  const toggleAutoFilter = React.useCallback(() => {
-    const sheet = activeSheetOf(stateRef.current)
-    if (!sheet || !sizesSupported) return
-    resetEditSession()
-    setFilterPopoverCol(null)
-    if (sheet.autoFilter) {
-      setFilterCriteria({ sheetId: sheet.id, columns: {} })
-      mutate((current) => ({
-        ...current,
-        sheets: current.sheets.map((item) =>
-          item.id === sheet.id ? { ...item, autoFilter: undefined } : item,
-        ),
-      }))
-      return
-    }
-    const range = spreadsheetAutoFilterRange(sheet)
-    if (!range) {
-      toast.error(t('filterNeedsData'))
-      return
-    }
-    setFilterCriteria({ sheetId: sheet.id, columns: {} })
-    mutate((current) => ({
-      ...current,
-      sheets: current.sheets.map((item) =>
-        item.id === sheet.id ? { ...item, autoFilter: range } : item,
-      ),
-    }))
-  }, [mutate, resetEditSession, sizesSupported])
 
   const applyStylePatchFromSelection = React.useCallback(
     (patch: XlsxStylePatch) => applyStyle(patch),
@@ -1409,14 +1157,14 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     setRenamingId(null)
     if (!target || nextName === target.name) return
     if (!nextName || nextName.length > 31 || /[\\/?*[\]:]/.test(nextName)) {
-      toast.error(t('sheetNameInvalid'))
+      toast.error('工作表名称不能为空、不能超过 31 个字，且不能包含 \\ / ? * [ ] :。')
       return
     }
     const duplicate = workbookState.sheets.some(
       (sheet) => sheet.id !== target.id && sheet.name.toLowerCase() === nextName.toLowerCase(),
     )
     if (duplicate) {
-      toast.error(t('sheetNameDuplicate'))
+      toast.error('工作表名称不能重复。')
       return
     }
     resetEditSession()
@@ -1454,7 +1202,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
       if (!sheetsSupported) return
       const current = stateRef.current
       if (current.sheets.length <= 1) {
-        toast.error(t('keepOneSheet'))
+        toast.error('至少需要保留一张工作表。')
         return
       }
       resetEditSession()
@@ -1515,7 +1263,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
       const sheet = activeSheetOf(stateRef.current)
       const rectNow = rectOfSelection(selectionRef.current, sheet)
       if (!sheet || !rectNow) {
-        toast.error(t('selectSortRange'))
+        toast.error('请先选择要排序的列或区域。')
         return
       }
       const sortCol = rectNow.c1
@@ -1527,7 +1275,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
         while (rowEnd > rowStart && (sheet.raws[rowEnd]?.[sortCol] ?? '') === '') rowEnd -= 1
       }
       if (rowEnd <= rowStart) {
-        toast.error(t('sortNoData'))
+        toast.error('选区内没有可排序的数据。')
         return
       }
       const blocked = sheet.merges.some((merge) => {
@@ -1539,7 +1287,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
         return r1 <= rowEnd && r2 >= rowStart
       })
       if (blocked) {
-        toast.error(t('sortMerged'))
+        toast.error('选区内含合并单元格，暂不支持排序，请先取消合并。')
         return
       }
       resetEditSession()
@@ -1588,7 +1336,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     const needle = findText.trim().toLowerCase()
     if (!sheet) return
     if (!needle) {
-      toast.error(t('enterFindText'))
+      toast.error('请输入要查找的内容。')
       return
     }
     const colCount = sheet.rows[0]?.length ?? 0
@@ -1608,7 +1356,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
         return
       }
     }
-    toast.error(t('notFound', { text: findText }))
+    toast.error(`未找到“${findText}”。`)
   }, [findText, scrollToCell])
 
   const replaceAll = React.useCallback(() => {
@@ -1616,7 +1364,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     const needle = findText
     if (!sheet) return
     if (!needle) {
-      toast.error(t('enterFindText'))
+      toast.error('请输入要查找的内容。')
       return
     }
     let count = 0
@@ -1646,8 +1394,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
         return { ...item, rows, raws }
       }),
     }))
-    if (count > 0) toast.success(t('replacedCells', { count }))
-    else toast.error(t('notFound', { text: needle }))
+    if (count > 0) toast.success(`已替换 ${count} 个单元格。`)
+    else toast.error(`未找到“${needle}”。`)
   }, [findText, mutate, replaceText, resetEditSession])
 
   const handleCopy = React.useCallback((event: React.ClipboardEvent<HTMLDivElement>) => {
@@ -1800,7 +1548,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
       sizeEdits.length === 0 &&
       !hasStructure
     ) {
-      toast.error(t('noCellChanges'))
+      toast.error('还没有修改任何单元格。')
       return
     }
     setSaving(true)
@@ -1818,7 +1566,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
         if (hasStructure) {
           const result = await patchXlsxSheetStructure(bytes, structure)
           if (!result.bytes) {
-            toast.error(reasonText(result.reason, t))
+            toast.error(reasonText(result.reason))
             return
           }
           bytes = result.bytes
@@ -1834,7 +1582,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
           )
           const result = await patchXlsxCells(bytes, edits)
           if (!result.bytes) {
-            toast.error(reasonText(result.reason, t))
+            toast.error(reasonText(result.reason))
             return
           }
           bytes = result.bytes
@@ -1842,7 +1590,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
         if (styleEdits.length > 0) {
           const result = await patchXlsxCellStyles(bytes, styleEdits)
           if (!result.bytes) {
-            toast.error(reasonText(result.reason, t))
+            toast.error(reasonText(result.reason))
             return
           }
           bytes = result.bytes
@@ -1850,7 +1598,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
         if (mergeEdits.length > 0) {
           const result = await patchXlsxMerges(bytes, mergeEdits)
           if (!result.bytes) {
-            toast.error(reasonText(result.reason, t))
+            toast.error(reasonText(result.reason))
             return
           }
           bytes = result.bytes
@@ -1858,7 +1606,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
         if (sizeEdits.length > 0) {
           const result = await patchXlsxSheetSizes(bytes, sizeEdits)
           if (!result.bytes) {
-            toast.error(reasonText(result.reason, t))
+            toast.error(reasonText(result.reason))
             return
           }
           bytes = result.bytes
@@ -1879,13 +1627,13 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
           merges: mergeEdits.map((merge) => ({ sheet: merge.sheet, merges: merge.merges })),
         })
         if (!result) {
-          toast.error(t('saveFailedCorrupt'))
+          toast.error('保存失败，请确认文件没有损坏后重试。')
           return
         }
         outputBytes = result
       }
       if (!outputBytes) {
-        toast.error(t('saveFailed'))
+        toast.error('保存失败，请稍后重试。')
         return
       }
       const copy = new Uint8Array(outputBytes.byteLength)
@@ -1893,10 +1641,10 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
       const output = new Blob([copy], { type: spreadsheetMimeOf(ext) })
       const outputName = editedSpreadsheetName(name, ext)
       downloadBlob(output, outputName, { revokeDelayMs: 30_000 })
-      toast.success(t('generatedCopy', { name: outputName }))
+      toast.success(`已生成表格编辑稿：${outputName}`)
       onSaved?.(output, outputName)
     } catch {
-      toast.error(t('saveFailed'))
+      toast.error('保存失败，请稍后重试。')
     } finally {
       setSaving(false)
     }
@@ -1925,92 +1673,25 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
   const fontSizeOptions = FONT_SIZES.includes(Number(fontSizeValue))
     ? FONT_SIZES
     : [...FONT_SIZES, Number(fontSizeValue)].sort((a, b) => a - b)
-  const fontFamilyValue = currentStyle?.fontFamily ?? ''
-  const hasCustomFontFamily =
-    Boolean(fontFamilyValue) && !FONT_FAMILIES.some((option) => option.value === fontFamilyValue)
   const numFmtValue = currentStyle?.numFmt ?? ''
   const hasCustomNumFmt =
     numFmtValue !== '' && !NUM_FMT_OPTIONS.some((option) => option.value === numFmtValue)
-  const freezeRows = Math.max(0, activeSheet?.frozenRows ?? 0)
-  const freezeCols = Math.max(0, activeSheet?.frozenCols ?? 0)
-  const freezeSelectValue = `${freezeRows}:${freezeCols}`
-  const hasCustomFreeze = !FREEZE_PRESETS.some((option) => option.value === freezeSelectValue)
-  const frozenTopByRow = new Map<number, number>()
-  if (freezeRows > 0) {
-    let top = 28
-    for (let rowIndex = 0; rowIndex < freezeRows && rowIndex < rows.length; rowIndex += 1) {
-      frozenTopByRow.set(rowIndex, top)
-      const rowNo = (activeSheet?.startRow ?? 0) + rowIndex + 1
-      top += activeSheet?.rowHeights[rowNo] ?? 32
-    }
-  }
-  const frozenLeftByCol = new Map<number, number>()
-  if (freezeCols > 0) {
-    let left = 40
-    for (let colIndex = 0; colIndex < freezeCols && colIndex < colCount; colIndex += 1) {
-      frozenLeftByCol.set(colIndex, left)
-      left += activeSheet?.colWidths[(activeSheet.startCol ?? 0) + colIndex] ?? 96
-    }
-  }
-  const autoFilterActive = Boolean(activeSheet?.autoFilter)
-  const filterColumns =
-    activeSheet && filterCriteria.sheetId === activeSheet.id ? filterCriteria.columns : {}
-  const visibleRowIndexes =
-    activeSheet && autoFilterActive
-      ? filterSpreadsheetRowIndexes(activeSheet, filterColumns)
-      : rows.map((_, rowIndex) => rowIndex)
-  const uniqueFilterValues = (colIndex: number): string[] => {
-    const values = new Set<string>()
-    for (let rowIndex = 1; rowIndex < rows.length; rowIndex += 1) {
-      values.add(String(rows[rowIndex]?.[colIndex] ?? ''))
-    }
-    return [...values].sort((a, b) => a.localeCompare(b, 'zh-CN', { numeric: true }))
-  }
-  const openFilterPopover = (colIndex: number): void => {
-    if (!activeSheet) return
-    if (filterPopoverCol === colIndex) {
-      setFilterPopoverCol(null)
-      return
-    }
-    const allValues = uniqueFilterValues(colIndex)
-    setFilterDraft([...(filterColumns[colIndex] ?? allValues)])
-    setFilterPopoverCol(colIndex)
-  }
-  const applyColumnFilter = (colIndex: number): void => {
-    if (!activeSheet) return
-    const allValues = uniqueFilterValues(colIndex)
-    const next = { ...filterColumns }
-    if (filterDraft.length === 0 || filterDraft.length === allValues.length) {
-      delete next[colIndex]
-    } else {
-      next[colIndex] = [...filterDraft]
-    }
-    setFilterCriteria({ sheetId: activeSheet.id, columns: next })
-    setFilterPopoverCol(null)
-  }
-  const clearColumnFilter = (colIndex: number): void => {
-    if (!activeSheet) return
-    const next = { ...filterColumns }
-    delete next[colIndex]
-    setFilterCriteria({ sheetId: activeSheet.id, columns: next })
-    setFilterPopoverCol(null)
-  }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-shell-panel">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2">
         <div className="min-w-0 text-label text-muted-foreground">
-          <span className="font-medium text-foreground">{t('titleEdit')}</span>
+          <span className="font-medium text-foreground">编辑表格</span>
           <span className="mx-1.5">·</span>
-          <span>{formatHintText(ext, t)}</span>
+          <span>{formatHintText(ext)}</span>
           {modifiedCount > 0 || sizeChangeCount > 0 ? (
             <span className="ml-2 text-foreground" data-testid="xlsx-edit-changed">
               {[
-                modifiedCount > 0 ? t('modifiedCells', { count: modifiedCount }) : '',
-                sizeChangeCount > 0 ? t('sizeChanges', { count: sizeChangeCount }) : '',
+                modifiedCount > 0 ? `已修改 ${modifiedCount} 个单元格` : '',
+                sizeChangeCount > 0 ? `${sizeChangeCount} 处行列尺寸` : '',
               ]
                 .filter(Boolean)
-                .join(t('listSep'))}
+                .join('、')}
             </span>
           ) : null}
         </div>
@@ -2025,11 +1706,11 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
             className="gap-1.5"
           >
             <Printer className="h-4 w-4" />
-            {t('print')}
+            打印
           </Button>
           <Button variant="ghost" size="sm" type="button" onClick={onClose} className="gap-1.5">
             <X className="h-4 w-4" />
-            {t('exitEdit')}
+            退出编辑
           </Button>
           <Button
             variant="default"
@@ -2040,7 +1721,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
             className="gap-1.5"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-            {saving ? t('generating') : saveLabel(ext, t)}
+            {saving ? '正在生成…' : saveLabel(ext)}
           </Button>
         </div>
       </div>
@@ -2048,7 +1729,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
       {loading ? (
         <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          {t('preparing')}
+          正在准备表格编辑…
         </div>
       ) : loadError ? (
         <div className="m-4 rounded-md bg-destructive/5 px-3 py-3 text-body text-destructive">
@@ -2082,7 +1763,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                   <button
                     type="button"
                     data-testid="xlsx-edit-sheet-tab"
-                    aria-label={sheetsSupported ? t('sheetRenameAria', { name: sheet.name }) : sheet.name}
+                    aria-label={sheetsSupported ? `${sheet.name}，双击重命名` : sheet.name}
                     onClick={() => switchSheet(sheet.id)}
                     onDoubleClick={() => startRename(sheet)}
                     className={cn(
@@ -2098,7 +1779,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                 {sheetsSupported && workbookState.sheets.length > 1 ? (
                   <button
                     type="button"
-                    aria-label={t('deleteSheetAria', { name: sheet.name })}
+                    aria-label={`删除工作表 ${sheet.name}`}
                     onClick={(event) => {
                       event.stopPropagation()
                       deleteSheet(sheet.id)
@@ -2113,25 +1794,25 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
             {sheetsSupported ? (
               <button
                 type="button"
-                aria-label={t('addSheetAria')}
+                aria-label="新增工作表"
                 onClick={addSheet}
                 className="inline-flex h-6 items-center gap-0.5 rounded-md px-1.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
               >
                 <Plus className="h-3 w-3" />
-                {t('sheetLabel')}
+                工作表
               </button>
             ) : null}
             {activeSheet?.truncated ? (
               <span className="ml-auto text-size-badge text-muted-foreground">
-                {t('truncatedHint', { rows: SPREADSHEET_MAX_EDIT_ROWS, cols: SPREADSHEET_MAX_EDIT_COLS })}
+                单元格较多，仅显示前 {SPREADSHEET_MAX_EDIT_ROWS} 行 / {SPREADSHEET_MAX_EDIT_COLS} 列
               </span>
             ) : null}
           </div>
 
           <div className="flex flex-wrap items-center gap-1 border-b border-border bg-background px-3 py-1.5">
             <ToolButton
-              title={t('undoTitle')}
-              aria-label={t('undo')}
+              title="撤销 (Ctrl+Z)"
+              aria-label="撤销"
               onClick={undo}
               disabled={history.past.length === 0}
               testId="xlsx-edit-undo"
@@ -2139,8 +1820,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               <Undo2 className="h-3.5 w-3.5" />
             </ToolButton>
             <ToolButton
-              title={t('redoTitle')}
-              aria-label={t('redo')}
+              title="重做 (Ctrl+Y)"
+              aria-label="重做"
               onClick={redo}
               disabled={history.future.length === 0}
               testId="xlsx-edit-redo"
@@ -2149,8 +1830,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
             </ToolButton>
             <span className="mx-0.5 h-5 w-px bg-border" />
             <ToolButton
-              title={t('findTitle')}
-              aria-label={t('find')}
+              title="查找与替换 (Ctrl+F)"
+              aria-label="查找与替换"
               onClick={() => setFindOpen((prev) => !prev)}
               active={findOpen}
               testId="xlsx-edit-find-toggle"
@@ -2158,23 +1839,23 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               <Search className="h-3.5 w-3.5" />
             </ToolButton>
             <ToolButton
-              title={t('sortAscTitle')}
+              title="按当前列升序排序"
               onClick={() => sortActiveSelection(false)}
               testId="xlsx-edit-sort-asc"
             >
-              {t('sortAsc')}
+              升序
             </ToolButton>
             <ToolButton
-              title={t('sortDescTitle')}
+              title="按当前列降序排序"
               onClick={() => sortActiveSelection(true)}
               testId="xlsx-edit-sort-desc"
             >
-              {t('sortDesc')}
+              降序
             </ToolButton>
             <span className="mx-0.5 h-5 w-px bg-border" />
             <ToolButton
-              title={t('bold')}
-              aria-label={t('bold')}
+              title="加粗"
+              aria-label="加粗"
               onClick={() => applyStylePatchFromSelection({ bold: !currentStyle?.bold })}
               disabled={!stylesSupported || !activeSheet}
               active={Boolean(currentStyle?.bold)}
@@ -2183,8 +1864,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               <Bold className="h-3.5 w-3.5" />
             </ToolButton>
             <ToolButton
-              title={t('italic')}
-              aria-label={t('italic')}
+              title="斜体"
+              aria-label="斜体"
               onClick={() => applyStylePatchFromSelection({ italic: !currentStyle?.italic })}
               disabled={!stylesSupported || !activeSheet}
               active={Boolean(currentStyle?.italic)}
@@ -2193,8 +1874,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               <Italic className="h-3.5 w-3.5" />
             </ToolButton>
             <ToolButton
-              title={t('underline')}
-              aria-label={t('underline')}
+              title="下划线"
+              aria-label="下划线"
               onClick={() => applyStylePatchFromSelection({ underline: !currentStyle?.underline })}
               disabled={!stylesSupported || !activeSheet}
               active={Boolean(currentStyle?.underline)}
@@ -2203,28 +1884,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               <Underline className="h-3.5 w-3.5" />
             </ToolButton>
             <NativeSelect
-              title={t('fontLabel')}
-              aria-label={t('fontLabel')}
-              value={fontFamilyValue}
-              disabled={!stylesSupported || !activeSheet}
-              onChange={(event) =>
-                applyStylePatchFromSelection({ fontFamily: event.target.value || null })
-              }
-              className="h-7 max-w-[112px] rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
-              data-testid="xlsx-edit-font-family"
-            >
-              {FONT_FAMILIES.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {t(option.label)}
-                </option>
-              ))}
-              {hasCustomFontFamily ? (
-                <option value={fontFamilyValue}>{fontFamilyValue}</option>
-              ) : null}
-            </NativeSelect>
-            <NativeSelect
-              title={t('fontSize')}
-              aria-label={t('fontSize')}
+              title="字号"
+              aria-label="字号"
               value={fontSizeValue}
               disabled={!stylesSupported || !activeSheet}
               onChange={(event) =>
@@ -2234,7 +1895,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
             >
               {fontSizeOptions.map((size) => (
                 <option key={size} value={String(size)}>
-                  {t('fontSizeValue', { size })}
+                  {size} 号
                 </option>
               ))}
             </NativeSelect>
@@ -2244,10 +1905,10 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                 (!stylesSupported || !activeSheet) && 'opacity-45',
               )}
             >
-              <span aria-hidden>{t('textColorLabel')}</span>
+              <span aria-hidden>字色</span>
               <input
                 type="color"
-                aria-label={t('textColorAria')}
+                aria-label="文字颜色"
                 disabled={!stylesSupported || !activeSheet}
                 value={currentStyle?.color ?? '#111827'}
                 onChange={(event) => applyStylePatchFromSelection({ color: event.target.value })}
@@ -2260,10 +1921,10 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                 (!stylesSupported || !activeSheet) && 'opacity-45',
               )}
             >
-              <span aria-hidden>{t('fillColorLabel')}</span>
+              <span aria-hidden>底色</span>
               <input
                 type="color"
-                aria-label={t('fillColorAria')}
+                aria-label="填充颜色"
                 disabled={!stylesSupported || !activeSheet}
                 value={currentStyle?.fill ?? '#FFF2CC'}
                 onChange={(event) => applyStylePatchFromSelection({ fill: event.target.value })}
@@ -2276,10 +1937,10 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                 (!stylesSupported || !activeSheet) && 'opacity-45',
               )}
             >
-              <span aria-hidden>{t('borderColorLabel')}</span>
+              <span aria-hidden>边色</span>
               <input
                 type="color"
-                aria-label={t('borderColorAria')}
+                aria-label="边框颜色"
                 disabled={!stylesSupported || !activeSheet}
                 value={borderColor}
                 onChange={(event) => setBorderColor(event.target.value)}
@@ -2287,8 +1948,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               />
             </label>
             <NativeSelect
-              title={t('cellBorder')}
-              aria-label={t('cellBorder')}
+              title="单元格边框"
+              aria-label="单元格边框"
               value=""
               disabled={!stylesSupported || !activeSheet}
               onChange={(event) => {
@@ -2298,16 +1959,16 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               className="h-7 max-w-[104px] rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
               data-testid="xlsx-edit-border-preset"
             >
-              <option value="">{t('borderSelect')}</option>
+              <option value="">框线</option>
               {BORDER_PRESETS.map((preset) => (
                 <option key={preset.value} value={preset.value}>
-                  {t(preset.label)}
+                  {preset.label}
                 </option>
               ))}
             </NativeSelect>
             <ToolButton
-              title={t('alignLeft')}
-              aria-label={t('alignLeft')}
+              title="左对齐"
+              aria-label="左对齐"
               onClick={() => applyStylePatchFromSelection({ align: 'left' })}
               disabled={!stylesSupported || !activeSheet}
               active={currentStyle?.align === 'left'}
@@ -2315,8 +1976,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               <AlignLeft className="h-3.5 w-3.5" />
             </ToolButton>
             <ToolButton
-              title={t('alignCenter')}
-              aria-label={t('alignCenter')}
+              title="居中"
+              aria-label="居中"
               onClick={() => applyStylePatchFromSelection({ align: 'center' })}
               disabled={!stylesSupported || !activeSheet}
               active={currentStyle?.align === 'center'}
@@ -2324,8 +1985,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               <AlignCenter className="h-3.5 w-3.5" />
             </ToolButton>
             <ToolButton
-              title={t('alignRight')}
-              aria-label={t('alignRight')}
+              title="右对齐"
+              aria-label="右对齐"
               onClick={() => applyStylePatchFromSelection({ align: 'right' })}
               disabled={!stylesSupported || !activeSheet}
               active={currentStyle?.align === 'right'}
@@ -2333,8 +1994,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               <AlignRight className="h-3.5 w-3.5" />
             </ToolButton>
             <ToolButton
-              title={t('wrap')}
-              aria-label={t('wrap')}
+              title="自动换行"
+              aria-label="自动换行"
               onClick={() => applyStylePatchFromSelection({ wrap: !currentStyle?.wrap })}
               disabled={!stylesSupported || !activeSheet}
               active={Boolean(currentStyle?.wrap)}
@@ -2342,27 +2003,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               <WrapText className="h-3.5 w-3.5" />
             </ToolButton>
             <NativeSelect
-              title={t('verticalAlign')}
-              aria-label={t('verticalAlign')}
-              value={currentStyle?.vertical ?? ''}
-              disabled={!stylesSupported || !activeSheet}
-              onChange={(event) => {
-                const value = event.target.value
-                applyStylePatchFromSelection({
-                  vertical: value ? (value as 'top' | 'center' | 'bottom') : null,
-                })
-              }}
-              className="h-7 max-w-[88px] rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
-              data-testid="xlsx-edit-vertical-align"
-            >
-              <option value="">{t('verticalSelect')}</option>
-              <option value="top">{t('verticalTop')}</option>
-              <option value="center">{t('verticalCenter')}</option>
-              <option value="bottom">{t('verticalBottom')}</option>
-            </NativeSelect>
-            <NativeSelect
-              title={t('numFormat')}
-              aria-label={t('numFormat')}
+              title="数字格式"
+              aria-label="数字格式"
               value={numFmtValue}
               disabled={!stylesSupported || !activeSheet}
               onChange={(event) =>
@@ -2372,80 +2014,48 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
             >
               {NUM_FMT_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
-                  {t(option.label)}
+                  {option.label}
                 </option>
               ))}
               {hasCustomNumFmt ? <option value={numFmtValue}>{numFmtValue}</option> : null}
             </NativeSelect>
             <ToolButton
-              title={t('clearFormat')}
+              title="清除格式"
               onClick={() => applyStylePatchFromSelection(CLEAR_FORMAT_PATCH)}
               disabled={!stylesSupported || !activeSheet}
             >
-              {t('clearFormatShort')}
+              清格式
             </ToolButton>
             <span className="mx-0.5 h-5 w-px bg-border" />
             <ToolButton
-              title={t('mergeTitle')}
+              title="合并选中单元格"
               onClick={mergeSelection}
               disabled={!mergesSupported || !activeSheet}
               testId="xlsx-edit-merge"
             >
               <MergeIcon className="h-3.5 w-3.5" />
-              {t('merge')}
+              合并
             </ToolButton>
             <ToolButton
-              title={t('unmergeTitle')}
+              title="取消合并单元格"
               onClick={unmergeSelection}
               disabled={!mergesSupported || !activeSheet}
               testId="xlsx-edit-unmerge"
             >
-              {t('unmerge')}
+              拆分
             </ToolButton>
             <span className="mx-0.5 h-5 w-px bg-border" />
-            <ToolButton title={t('addRowTitle')} onClick={addRow} disabled={!activeSheet}>
+            <ToolButton title="新增一行" onClick={addRow} disabled={!activeSheet}>
               <Plus className="h-3.5 w-3.5" />
-              {t('addRow')}
+              一行
             </ToolButton>
-            <ToolButton title={t('addColTitle')} onClick={addColumn} disabled={!activeSheet}>
+            <ToolButton title="新增一列" onClick={addColumn} disabled={!activeSheet}>
               <Plus className="h-3.5 w-3.5" />
-              {t('addCol')}
-            </ToolButton>
-            <ToolButton
-              title={t('insertRowTitle')}
-              onClick={insertRowAtSelection}
-              disabled={!activeSheet || activeSheet.truncated}
-              testId="xlsx-edit-insert-row"
-            >
-              {t('insertRow')}
-            </ToolButton>
-            <ToolButton
-              title={t('deleteRowTitle')}
-              onClick={deleteRowAtSelection}
-              disabled={!activeSheet || activeSheet.truncated}
-              testId="xlsx-edit-delete-row"
-            >
-              {t('deleteRow')}
-            </ToolButton>
-            <ToolButton
-              title={t('insertColTitle')}
-              onClick={insertColumnAtSelection}
-              disabled={!activeSheet || activeSheet.truncated}
-              testId="xlsx-edit-insert-col"
-            >
-              {t('insertCol')}
-            </ToolButton>
-            <ToolButton
-              title={t('deleteColTitle')}
-              onClick={deleteColumnAtSelection}
-              disabled={!activeSheet || activeSheet.truncated}
-              testId="xlsx-edit-delete-col"
-            >
-              {t('deleteCol')}
+              一列
             </ToolButton>
             {!stylesSupported ? (
               <span className="ml-1 text-size-badge text-muted-foreground">
-                {t('styleHint')}
+                当前格式不保存样式，样式请用 xlsx 文件
               </span>
             ) : null}
           </div>
@@ -2459,7 +2069,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               data-testid="xlsx-edit-formula-input"
               value={editValue}
               disabled={!activePoint}
-              placeholder={activePoint ? t('formulaPlaceholder') : t('cellPlaceholder')}
+              placeholder={activePoint ? '输入内容或公式，如 =SUM(A1:A3)' : '先点击下方单元格'}
               onChange={(event) => {
                 if (activePoint) updateCellRaw(activePoint.row, activePoint.col, event.target.value)
               }}
@@ -2484,7 +2094,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                 (!sizesSupported || !activePoint) && 'opacity-45',
               )}
             >
-              <span aria-hidden>{t('colWidth')}</span>
+              <span aria-hidden>列宽</span>
               <input
                 key={`col-width-${sizeInputKey}`}
                 data-testid="xlsx-edit-col-width"
@@ -2520,7 +2130,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                 (!sizesSupported || !activePoint) && 'opacity-45',
               )}
             >
-              <span aria-hidden>{t('rowHeight')}</span>
+              <span aria-hidden>行高</span>
               <input
                 key={`row-height-${sizeInputKey}`}
                 data-testid="xlsx-edit-row-height"
@@ -2550,63 +2160,6 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                 className="h-5 w-14 rounded border border-border bg-background px-1 text-label tabular-nums text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected disabled:opacity-60"
               />
             </label>
-            <ToolButton
-              title={t('autoColTitle')}
-              onClick={autoFitColumnWidths}
-              disabled={!sizesSupported || !activeSheet}
-              testId="xlsx-edit-auto-col-width"
-            >
-              {t('autoCol')}
-            </ToolButton>
-            <ToolButton
-              title={t('autoRowTitle')}
-              onClick={autoFitRowHeights}
-              disabled={!sizesSupported || !activeSheet}
-              testId="xlsx-edit-auto-row-height"
-            >
-              {t('autoRow')}
-            </ToolButton>
-            <NativeSelect
-              title={t('freezeTitle')}
-              aria-label={t('freezeTitle')}
-              value={freezeSelectValue}
-              disabled={!sizesSupported || !activeSheet}
-              onChange={(event) => {
-                const [nextRows, nextCols] = event.target.value.split(':').map(Number)
-                setFrozenPanes(nextRows || 0, nextCols || 0)
-              }}
-              className="h-7 max-w-[128px] rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
-              data-testid="xlsx-edit-freeze-panes"
-            >
-              {FREEZE_PRESETS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {t(option.label)}
-                </option>
-              ))}
-              {hasCustomFreeze ? (
-                <option value={freezeSelectValue}>
-                  {t('frozenSummary', { rows: freezeRows, cols: freezeCols })}
-                </option>
-              ) : null}
-            </NativeSelect>
-            <ToolButton
-              title={autoFilterActive ? t('filterOff') : t('filterOn')}
-              onClick={toggleAutoFilter}
-              disabled={!sizesSupported || !activeSheet}
-              active={autoFilterActive}
-              testId="xlsx-edit-autofilter-toggle"
-            >
-              <Filter className="h-3.5 w-3.5" />
-              {t('filter')}
-            </ToolButton>
-            {autoFilterActive ? (
-              <span
-                className="text-size-badge text-muted-foreground"
-                data-testid="xlsx-edit-filter-count"
-              >
-                {t('filterCount', { visible: Math.max(0, visibleRowIndexes.length - 1), total: Math.max(0, rows.length - 1) })}
-              </span>
-            ) : null}
           </div>
 
           {findOpen ? (
@@ -2620,25 +2173,25 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                     findNext()
                   }
                 }}
-                placeholder={t('findPlaceholder')}
+                placeholder="查找内容"
                 wrapperClassName="w-44"
                 data-testid="xlsx-edit-find-input"
               />
               <input
                 value={replaceText}
                 onChange={(event) => setReplaceText(event.target.value)}
-                placeholder={t('replacePlaceholder')}
+                placeholder="替换为"
                 className="h-7 w-40 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
               />
-              <ToolButton title={t('findNextTitle')} onClick={findNext}>
-                {t('findNext')}
+              <ToolButton title="查找下一个" onClick={findNext}>
+                查找下一个
               </ToolButton>
-              <ToolButton title={t('replaceAllTitle')} onClick={replaceAll}>
-                {t('replaceAll')}
+              <ToolButton title="替换当前工作表全部匹配" onClick={replaceAll}>
+                全部替换
               </ToolButton>
               <button
                 type="button"
-                aria-label={t('closeFind')}
+                aria-label="关闭查找"
                 onClick={() => setFindOpen(false)}
                 className="ml-auto rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
               >
@@ -2650,7 +2203,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
           <div
             ref={scrollRef}
             role="grid"
-            aria-label={t('gridAria')}
+            aria-label="表格网格"
             tabIndex={0}
             onKeyDown={handleRootKeyDown}
             onCopy={handleCopy}
@@ -2660,94 +2213,24 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
             <table className="border-collapse text-label" data-testid="xlsx-edit-table">
               <thead className="sticky top-0 z-10">
                 <tr>
-                  <th className="sticky left-0 z-20 h-7 w-10 border border-line-container bg-muted px-1 py-1 text-size-badge text-muted-foreground" />
+                  <th className="sticky left-0 z-20 w-10 border border-line-container bg-muted px-1 py-1 text-size-badge text-muted-foreground" />
                   {Array.from({ length: colCount }, (_, col) => {
                     const width = activeSheet?.colWidths[(activeSheet.startCol ?? 0) + col] ?? 96
                     return (
                       <th
                         key={`col-${col}`}
                         style={{ minWidth: width, width }}
-                        className="relative h-7 border border-line-container bg-muted px-1.5 py-1 text-size-badge font-medium text-muted-foreground"
+                        className="border border-line-container bg-muted px-2 py-1 text-size-badge font-medium text-muted-foreground"
                       >
-                        <div className="flex items-center justify-between gap-1">
-                          <span>{xlsxColumnRef((activeSheet?.startCol ?? 0) + col)}</span>
-                          {autoFilterActive ? (
-                            <button
-                              type="button"
-                              aria-label={t('filterColAria', { index: col + 1 })}
-                              title={t('filterColTitle')}
-                              data-testid={`xlsx-edit-filter-${col}`}
-                              onMouseDown={(event) => event.stopPropagation()}
-                              onClick={(event) => {
-                                event.stopPropagation()
-                                openFilterPopover(col)
-                              }}
-                              className={cn(
-                                'inline-flex h-4 w-4 items-center justify-center rounded text-muted-foreground hover:bg-background hover:text-foreground',
-                                filterColumns[col] && 'bg-primary/15 text-foreground',
-                              )}
-                            >
-                              <Filter className="h-3 w-3" />
-                            </button>
-                          ) : null}
-                        </div>
-                        {autoFilterActive && filterPopoverCol === col ? (
-                          <div
-                            data-testid="xlsx-edit-filter-popover"
-                            className="absolute left-0 top-full z-50 mt-0.5 w-44 rounded-md border border-border bg-card p-2 text-left text-label font-normal normal-case text-foreground shadow-lg"
-                          >
-                            <div className="max-h-44 space-y-0.5 overflow-auto pr-1">
-                              {uniqueFilterValues(col).map((value) => (
-                                <label
-                                  key={value || '__blank__'}
-                                  className="flex cursor-pointer items-center gap-1.5 rounded px-1 py-0.5 hover:bg-muted"
-                                >
-                                  <input
-                                    type="checkbox"
-                                    checked={filterDraft.includes(value)}
-                                    onChange={(event) =>
-                                      setFilterDraft((previous) =>
-                                        event.target.checked
-                                          ? [...previous, value]
-                                          : previous.filter((item) => item !== value),
-                                      )
-                                    }
-                                    className="h-3.5 w-3.5 shrink-0"
-                                  />
-                                  <span className="truncate">
-                                    {value === '' ? t('blankValue') : value}
-                                  </span>
-                                </label>
-                              ))}
-                            </div>
-                            <div className="mt-1.5 flex items-center justify-between gap-1 border-t border-border pt-1.5">
-                              <button
-                                type="button"
-                                onClick={() => clearColumnFilter(col)}
-                                className="rounded px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
-                              >
-                                {t('clearCol')}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => applyColumnFilter(col)}
-                                className="rounded bg-primary px-2 py-0.5 text-size-badge text-primary-foreground hover:opacity-90"
-                              >
-                                {t('confirm')}
-                              </button>
-                            </div>
-                          </div>
-                        ) : null}
+                        {xlsxColumnRef((activeSheet?.startCol ?? 0) + col)}
                       </th>
                     )
                   })}
                 </tr>
               </thead>
               <tbody>
-                {visibleRowIndexes.map((rowIndex) => {
-                  const row = rows[rowIndex] ?? []
+                {rows.map((row, rowIndex) => {
                   const rowNo = (activeSheet?.startRow ?? 0) + rowIndex + 1
-                  const frozenTop = frozenTopByRow.get(rowIndex)
                   return (
                     <tr
                       key={`row-${rowIndex}`}
@@ -2757,13 +2240,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                           : undefined
                       }
                     >
-                      <th
-                        style={frozenTop !== undefined ? { top: frozenTop } : undefined}
-                        className={cn(
-                          'sticky left-0 border border-line-container bg-muted px-1 py-1 text-size-badge font-normal text-muted-foreground',
-                          frozenTop !== undefined ? 'z-30' : 'z-10',
-                        )}
-                      >
+                      <th className="sticky left-0 z-10 border border-line-container bg-muted px-1 py-1 text-size-badge font-normal text-muted-foreground">
                         {rowNo}
                       </th>
                       {row.map((display, colIndex) => {
@@ -2798,21 +2275,6 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                         const rawValue = activeSheet?.raws[rowIndex]?.[colIndex] ?? ''
                         const width =
                           activeSheet?.colWidths[(activeSheet.startCol ?? 0) + colIndex] ?? 96
-                        const frozenLeft = frozenLeftByCol.get(colIndex)
-                        const isFrozenCell = frozenTop !== undefined || frozenLeft !== undefined
-                        const cellCss = styleToCss(style)
-                        const cellStyle: React.CSSProperties = isFrozenCell
-                          ? {
-                              ...cellCss,
-                              ...(!cellCss.backgroundColor
-                                ? { backgroundColor: 'var(--color-background, #fff)' }
-                                : {}),
-                              ...(frozenTop !== undefined ? { top: frozenTop } : {}),
-                              ...(frozenLeft !== undefined ? { left: frozenLeft } : {}),
-                              position: 'sticky',
-                              zIndex: frozenTop !== undefined || frozenLeft !== undefined ? 20 : 0,
-                            }
-                          : cellCss
                         return (
                           <td
                             key={`cell-${colIndex}`}
@@ -2820,7 +2282,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                             data-cell-ref={activeSheet ? `${activeSheet.id}!${ref}` : undefined}
                             rowSpan={span?.rowSpan}
                             colSpan={span?.colSpan}
-                            style={cellStyle}
+                            style={styleToCss(style)}
                             onMouseDown={(event) => {
                               if (event.button !== 0) return
                               const target = event.target as HTMLElement

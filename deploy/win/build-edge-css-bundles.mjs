@@ -58,7 +58,7 @@ const BASE_ROUTES = [
   '/agreement/user-agreement',
   '/agreement/privacy-policy',
   '/models/pricing',
-  '/models/pricing',
+  '/models-pricing',
   '/models',
   '/docs',
   '/tools',

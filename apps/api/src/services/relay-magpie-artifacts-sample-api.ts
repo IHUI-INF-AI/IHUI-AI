@@ -7,27 +7,19 @@
  * - 答案以 NDJSON 返回：一段 text 行 + end 行（stop/truncated/tier/model/content），失败返回 JSON error；
  * - 每制品每分钟 60 轮、同时 2 轮、排队 6 轮；无工具时可缓存 5 分钟（gcTime 最长 1 天，最多 256 条）。
  */
-import { createHash } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
+import { promises as fs, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { forwardToChannel } from './relay-upstream-forwarder.js'
 import { ArtifactRuntimeError } from './relay-magpie-artifacts-runtime.js'
 import { openRuntime } from './relay-magpie-artifacts-runtime-api.js'
-import { allowArtifactMinuteRate, artifactMinuteRatePath } from './relay-magpie-artifacts-rate.js'
-import { ArtifactSampleError } from './relay-magpie-artifacts-sample-error.js'
-import {
-  acquireArtifactSampleSlot,
-  resetArtifactSampleSlots,
-} from './relay-magpie-artifacts-sample-slots.js'
-
-export { ArtifactSampleError } from './relay-magpie-artifacts-sample-error.js'
-export {
-  ARTIFACT_SAMPLE_RUNNING,
-  ARTIFACT_SAMPLE_WAITING,
-  acquireArtifactSampleSlot,
-  artifactSampleActive,
-} from './relay-magpie-artifacts-sample-slots.js'
+import { artifactFolder } from './relay-magpie-artifacts.js'
+import { acquireFileLock } from './relay-magpie-file-lock.js'
 
 export const ARTIFACT_SAMPLE_MOST = 60
+export const ARTIFACT_SAMPLE_RUNNING = 2
+export const ARTIFACT_SAMPLE_WAITING = 6
 export const ARTIFACT_SAMPLE_TEXT = 256 << 10
 export const ARTIFACT_SAMPLE_TOKENS = 16000
 export const ARTIFACT_SAMPLE_TOOLS = 32
@@ -66,23 +58,136 @@ export interface SampleCall {
   cache?: { off?: boolean; gcTime?: number; refresh?: boolean }
 }
 
+export class ArtifactSampleError extends Error {
+  readonly status: number
+  readonly code: string
+  readonly reason?: string
+  constructor(status: number, code: string, message: string, reason?: string) {
+    super(message)
+    this.name = 'ArtifactSampleError'
+    this.status = status
+    this.code = code
+    this.reason = reason
+  }
+}
+
 // ---- 限流与队列 ------------------------------------------------------------
 
 export function artifactSampleRatePath(
   artifactId: string,
   env: NodeJS.ProcessEnv = process.env,
 ): string {
-  return artifactMinuteRatePath(artifactId, 'sample-rate.json', env)
+  return join(artifactFolder(artifactId, env), 'sample-rate.json')
 }
 
-/** 每制品每分钟 60 轮限流：复用共享落盘限流，多进程与重启后仍生效。 */
-export async function allowArtifactSample(artifactId: string, now = Date.now()): Promise<boolean> {
-  return allowArtifactMinuteRate(artifactId, 'sample-rate.json', ARTIFACT_SAMPLE_MOST, now)
+function readPersistedSampleRate(artifactId: string): number[] {
+  try {
+    const raw = readFileSync(artifactSampleRatePath(artifactId), 'utf8')
+    const parsed = JSON.parse(raw) as { rate?: unknown }
+    if (!Array.isArray(parsed.rate)) return []
+    return parsed.rate.filter((n): n is number => typeof n === 'number' && Number.isFinite(n))
+  } catch {
+    return []
+  }
 }
+
+async function persistSampleRate(artifactId: string, rate: number[]): Promise<void> {
+  const path = artifactSampleRatePath(artifactId)
+  const folder = artifactFolder(artifactId)
+  await fs.mkdir(folder, { recursive: true })
+  const tmp = `${path}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`
+  try {
+    await fs.writeFile(tmp, JSON.stringify({ version: 1, rate }, null, 2), {
+      encoding: 'utf8',
+      mode: 0o600,
+    })
+    await fs.rename(tmp, path)
+  } catch (e) {
+    await fs.rm(tmp, { force: true }).catch(() => undefined)
+    throw e
+  }
+}
+
+/** 每制品每分钟 60 轮限流：锁内读盘计数并原子落盘，多进程与重启后仍生效。 */
+export async function allowArtifactSample(artifactId: string, now = Date.now()): Promise<boolean> {
+  const folder = artifactFolder(artifactId)
+  await fs.mkdir(folder, { recursive: true })
+  const lock = await acquireFileLock(join(folder, '.sample-rate-lock'), {
+    timeoutMs: 5_000,
+    staleMs: 10_000,
+  })
+  try {
+    const cutoff = now - 60_000
+    const recent = readPersistedSampleRate(artifactId).filter((t) => t > cutoff)
+    if (recent.length >= ARTIFACT_SAMPLE_MOST) return false
+    recent.push(now)
+    await persistSampleRate(artifactId, recent)
+    return true
+  } finally {
+    await lock.release()
+  }
+}
+
+interface SampleSlots {
+  running: number
+  waiting: Array<() => void>
+}
+
+const slots = new Map<string, SampleSlots>()
 
 export function resetArtifactSampleState(): void {
-  resetArtifactSampleSlots()
+  slots.clear()
   cache.clear()
+}
+
+export function artifactSampleActive(artifactId: string): number {
+  return slots.get(artifactId)?.running ?? 0
+}
+
+export async function acquireArtifactSampleSlot(
+  artifactId: string,
+  timeoutMs = 5 * 60_000,
+): Promise<() => void> {
+  let s = slots.get(artifactId)
+  if (!s) {
+    s = { running: 0, waiting: [] }
+    slots.set(artifactId, s)
+  }
+  const release = () => {
+    const cur = slots.get(artifactId)
+    if (!cur) return
+    const next = cur.waiting.shift()
+    if (next) {
+      next()
+      return
+    }
+    cur.running = Math.max(0, cur.running - 1)
+    if (cur.running === 0 && cur.waiting.length === 0) slots.delete(artifactId)
+  }
+  if (s.running < ARTIFACT_SAMPLE_RUNNING) {
+    s.running++
+    return release
+  }
+  if (s.waiting.length >= ARTIFACT_SAMPLE_WAITING) {
+    throw new ArtifactSampleError(
+      429,
+      'rate_limited',
+      `${ARTIFACT_SAMPLE_RUNNING} rounds of this page are running and ${ARTIFACT_SAMPLE_WAITING} waiting`,
+    )
+  }
+  await new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      const i = s!.waiting.indexOf(go)
+      if (i >= 0) s!.waiting.splice(i, 1)
+      reject(new ArtifactSampleError(429, 'rate_limited', 'the round waited too long for its turn'))
+    }, timeoutMs)
+    const go = () => {
+      clearTimeout(timer)
+      resolve()
+    }
+    s!.waiting.push(go)
+  })
+  return release
 }
 
 // ---- 模型目录与选择 --------------------------------------------------------

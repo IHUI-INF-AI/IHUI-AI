@@ -16,8 +16,7 @@
  * `filterNavItemsByTier`/`filterNavItemsByRole` 的实跑移除集为裁决。
  *
  * HEAD 面(= 合并时 HEAD commit 的 nd-ours 快照)标注普查(脚本现读,非手抄):
- *  advancedOnly 直标 20 枚 = developer 5 + relayOps 5 + experimental 9 + advancedAi 1
- *  〔2026-12-23 页面治理〕旧 /agent-canvas 兼容跳转项退出导航,experimental 10→9、总 21→20。
+ *  advancedOnly 直标 21 枚 = developer 5 + relayOps 5 + experimental 10 + advancedAi 1
  *  〔2026-12-13〕relayOps 由 16 降 5:旧模型域名页(keys/api-docs/overview/logs/chats/
  *  users/groups/billing/redeem/referral/skills)已整族删除,统一走 `/developer/relay/keys`、
  *  `/developer/api-docs` 等真实页面 —— 不是丢档而是入口下线。
@@ -66,7 +65,7 @@ const HEAD_ADVANCED_DIRECT: Record<NavAdvancedTier, string[]> = {
   experimental: [
     // 个人号池(nav-data.ts 2026-10-23 立,advancedOnly: 'experimental')—— 快照补齐,同源现读
     '/account-pool',
-    // 〔2026-12-23 页面治理〕旧 /agent-canvas 兼容跳转项摘除(画布入口在 AI 面板内),10→9 枚。
+    '/agent-canvas',
     '/agent-workbench',
     '/checkin',
     '/figma-import',
@@ -116,6 +115,7 @@ const HEAD_ADMIN_ONLY_ROWS = [
   '/admin/theme/presets',
   '/admin/workflows',
   '/edu-ai/tbox',
+  '/members',
 ]
 
 /** HEAD 面 permission 枚(10,全部 edu:manage) */
@@ -171,7 +171,7 @@ const removedByTier = (facet: NavItem[], tier: NavAdvancedTier): string[] => {
 const sidebarFacet = () => NAV_GROUPS.flatMap((g) => g.items)
 
 describe('三方合并档位对账:advancedOnly', () => {
-  it('结果面直标普查:除记档的 4 枚 developer 转继承外,HEAD 20 枚直标一枚不少一枚不多', () => {
+  it('结果面直标普查:除记档的 4 枚 developer 转继承外,HEAD 21 枚直标一枚不少一枚不多', () => {
     const census = (tier: NavAdvancedTier) =>
       RESULT_ROWS.filter((i) => i.advancedOnly === tier)
         .map((i) => i.href)

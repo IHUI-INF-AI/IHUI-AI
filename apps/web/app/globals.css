@@ -2705,13 +2705,8 @@ html[data-workbench-immersive='true'] aside[data-main-sidebar] {
    被下面这条按 [class*='bg-card'] 兜底的规则误当成卡片,悬停/聚焦时放大、上浮并加投影,
    盖住相邻控件。这里按结构排除含 input/textarea/select/contenteditable 的容器,
    同时给 SearchInput/InputShell 挂 data-no-hover-lift 作为无输入控件阶段的双保险。 */
-.ui-lift:not(.ui-lift-off):not([data-no-hover-lift]):not(
-    :has(input:not([type='hidden']), textarea, select, [contenteditable='true'])
-  ),
-main
-  :is(div, section, article)[class*='bg-card']:not(.ui-lift-off):not([class*='h-full']):not(
-    [data-no-hover-lift]
-  ):not(:has(input:not([type='hidden']), textarea, select, [contenteditable='true'])) {
+.ui-lift:not(.ui-lift-off):not([data-no-hover-lift]):not(:has(input:not([type='hidden']), textarea, select, [contenteditable='true'])),
+main :is(div, section, article)[class*='bg-card']:not(.ui-lift-off):not([class*='h-full']):not([data-no-hover-lift]):not(:has(input:not([type='hidden']), textarea, select, [contenteditable='true'])) {
   transition:
     transform var(--duration-lift) var(--ease-premium-out),
     box-shadow var(--duration-lift) var(--ease-premium-out);
@@ -2723,13 +2718,8 @@ main
    hover 只改这两样(位移缩放 + 投影):**不碰 border-color、不碰底色** —— 上一版我给暗档加了
    "边缘变亮"(border-color 混 45% 白),结果就是一圈描边,正撞在 §4「hover 用 subtle 变化,
    不要发光边框」的反例上,机主 2026-10-23 点名退掉。 */
-.ui-lift:not(.ui-lift-off):not([data-no-hover-lift]):not(
-    :has(input:not([type='hidden']), textarea, select, [contenteditable='true'])
-  ):hover,
-main
-  :is(div, section, article)[class*='bg-card']:not(.ui-lift-off):not([class*='h-full']):not(
-    [data-no-hover-lift]
-  ):not(:has(input:not([type='hidden']), textarea, select, [contenteditable='true'])):hover {
+.ui-lift:not(.ui-lift-off):not([data-no-hover-lift]):not(:has(input:not([type='hidden']), textarea, select, [contenteditable='true'])):hover,
+main :is(div, section, article)[class*='bg-card']:not(.ui-lift-off):not([class*='h-full']):not([data-no-hover-lift]):not(:has(input:not([type='hidden']), textarea, select, [contenteditable='true'])):hover {
   z-index: 1;
   transform: translateY(var(--lift-offset)) scale(var(--lift-scale));
   box-shadow: var(--shadow-elevation-lg);
@@ -3827,101 +3817,10 @@ html.high-contrast .ink-scenery {
   }
 }
 
-/* 打印/导出:纹样一律不上纸,避免成品底纹干扰正文。
-   应用壳（侧边栏/顶栏/AI 面板）不参与任何打印：统一办公打印与原生系统打印都只出文档内容。 */
-#ihui-print-root {
-  display: none;
-}
+/* 打印/导出:纹样一律不上纸,避免成品底纹干扰正文 */
 @media print {
   .ink-scenery {
     display: none;
-  }
-
-  /* 统一办公打印（printHtmlDocument）：只显示独立打印根节点，整页交给打印稿自身样式 */
-  html[data-ihui-print-mode='html'] body > *:not(#ihui-print-root) {
-    display: none !important;
-  }
-  html[data-ihui-print-mode='html'] body > #ihui-print-root {
-    display: block !important;
-  }
-  html[data-ihui-print-mode='html'],
-  html[data-ihui-print-mode='html'] body {
-    display: block !important;
-    width: auto !important;
-    height: auto !important;
-    min-height: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    overflow: visible !important;
-    background: #fff !important;
-  }
-
-  /* 原生系统打印（Ctrl+P 等）：隐藏全局壳层，不把侧边栏、顶栏、AI 面板带上纸 */
-  html:not([data-ihui-print-mode='html']) [data-global-topbar],
-  html:not([data-ihui-print-mode='html']) aside[data-main-sidebar],
-  html:not([data-ihui-print-mode='html']) [data-testid='ai-panel-root'],
-  html:not([data-ihui-print-mode='html']) [data-testid='ai-panel-fab'],
-  html:not([data-ihui-print-mode='html']) [data-file-viewer-header],
-  html:not([data-ihui-print-mode='html'])
-    [data-file-viewer-content]
-    > :not([data-file-viewer-preview]) {
-    display: none !important;
-  }
-  html:not([data-ihui-print-mode='html']) [data-global-shell],
-  html:not([data-ihui-print-mode='html']) [data-ai-row],
-  html:not([data-ihui-print-mode='html']) #work-area-portal-root,
-  html:not([data-ihui-print-mode='html']) [data-work-area-content],
-  html:not([data-ihui-print-mode='html']) [data-workspace-card],
-  html:not([data-ihui-print-mode='html']) #main {
-    display: block !important;
-    height: auto !important;
-    max-height: none !important;
-    min-height: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    overflow: visible !important;
-    border: 0 !important;
-    border-radius: 0 !important;
-    background: #fff !important;
-  }
-  html:not([data-ihui-print-mode='html'])[data-file-viewer-open='true']
-    body
-    > *:not(:has([data-file-viewer-dialog])) {
-    display: none !important;
-  }
-  html:not([data-ihui-print-mode='html'])[data-file-viewer-open='true']
-    [data-workspace-card]
-    > :not([data-file-viewer-dialog]) {
-    display: none !important;
-  }
-  html:not([data-ihui-print-mode='html'])[data-file-viewer-open='true'] [data-file-viewer-dialog] {
-    position: static !important;
-    inset: auto !important;
-    width: auto !important;
-    height: auto !important;
-    max-width: none !important;
-    max-height: none !important;
-    transform: none !important;
-    translate: none !important;
-    display: block !important;
-    overflow: visible !important;
-    border: 0 !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-    background: #fff !important;
-    z-index: auto !important;
-  }
-  html:not([data-ihui-print-mode='html'])[data-file-viewer-open='true'] [data-file-viewer-content] {
-    display: block !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    overflow: visible !important;
-    padding: 0 !important;
-  }
-  html:not([data-ihui-print-mode='html'])[data-file-viewer-open='true'] [data-file-viewer-preview] {
-    min-height: 0 !important;
-    max-height: none !important;
-    overflow: visible !important;
   }
 }
 
@@ -4215,133 +4114,14 @@ html.high-contrast .ink-scenery {
   }
 }
 .quant-live-floating-line {
-  /* 豁免类别:quant-live 标题栏底边流动光带辉光,效果光不是层级投影 */
-  box-shadow: 0 0 10px rgba(34, 211, 238, 0.55);
   background: linear-gradient(
     90deg,
     rgba(52, 211, 153, 0.05),
-    rgba(34, 211, 238, 0.88),
-    rgba(255, 255, 255, 0.92) 50%,
-    rgba(34, 211, 238, 0.88),
+    rgba(34, 211, 238, 0.78),
     rgba(52, 211, 153, 0.05)
   );
   background-size: 200% 100%;
   animation: quant-live-flow 2.2s linear infinite;
-}
-@keyframes quant-live-header-aura {
-  0% {
-    transform: translate3d(-1%, 0, 0);
-    opacity: 0.6;
-  }
-  100% {
-    transform: translate3d(1%, 0, 0);
-    opacity: 1;
-  }
-}
-.quant-live-header-aura {
-  background:
-    radial-gradient(ellipse 36% 130% at 8% 50%, rgba(34, 211, 238, 0.15), transparent 70%),
-    radial-gradient(ellipse 26% 120% at 74% 50%, rgba(129, 140, 248, 0.11), transparent 72%);
-  animation: quant-live-header-aura 8s ease-in-out infinite alternate;
-  will-change: transform, opacity;
-}
-@keyframes quant-live-accent-pulse {
-  0% {
-    opacity: 0.42;
-  }
-  100% {
-    opacity: 1;
-  }
-}
-.quant-live-accent-pulse {
-  overflow: hidden;
-  animation: quant-live-accent-pulse 3.2s ease-in-out infinite alternate;
-}
-@keyframes quant-live-accent-glint {
-  0% {
-    transform: translateX(-160%);
-    opacity: 0;
-  }
-  18% {
-    opacity: 0.95;
-  }
-  72% {
-    opacity: 0.8;
-  }
-  100% {
-    transform: translateX(320%);
-    opacity: 0;
-  }
-}
-.quant-live-accent-pulse::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 34%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.95), transparent);
-  filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.85));
-  animation: quant-live-accent-glint 4.8s ease-in-out infinite;
-  pointer-events: none;
-}
-@keyframes quant-live-ripple {
-  0% {
-    transform: scale(0.72);
-    opacity: 0.72;
-  }
-  75% {
-    transform: scale(2.35);
-    opacity: 0;
-  }
-  100% {
-    transform: scale(2.35);
-    opacity: 0;
-  }
-}
-.quant-live-ping {
-  animation: quant-live-ripple 2.1s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
-  pointer-events: none;
-}
-.quant-live-ping-late {
-  animation-delay: 1.05s;
-}
-@keyframes quant-live-signal {
-  0%,
-  100% {
-    transform: scaleY(0.38);
-    opacity: 0.55;
-  }
-  50% {
-    transform: scaleY(1);
-    opacity: 1;
-  }
-}
-.quant-live-signal {
-  display: inline-flex;
-  height: 9px;
-  align-items: center;
-  gap: 2px;
-  color: #22d3ee;
-}
-.quant-live-signal-bar {
-  width: 2px;
-  height: 7px;
-  border-radius: 999px;
-  background: currentColor;
-  transform-origin: center;
-  box-shadow: 0 0 4px rgba(34, 211, 238, 0.45);
-  animation: quant-live-signal 1.15s ease-in-out infinite;
-}
-.quant-live-signal-bar:nth-child(2) {
-  height: 9px;
-  animation-delay: 0.18s;
-  opacity: 0.85;
-}
-.quant-live-signal-bar:nth-child(3) {
-  height: 5px;
-  animation-delay: 0.36s;
 }
 @keyframes quant-live-cursor {
   0%,
@@ -4547,17 +4327,9 @@ main[data-workspace-has-frame] {
   position: absolute;
   left: -34%;
   width: 32%;
-  height: 1.5px;
-  border-radius: 999px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(103, 232, 249, 0.85),
-    #fff 50%,
-    rgba(103, 232, 249, 0.85),
-    transparent
-  );
-  filter: drop-shadow(0 0 5px rgba(34, 211, 238, 0.8));
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(103, 232, 249, 0.62), transparent);
+  filter: drop-shadow(0 0 4px rgba(34, 211, 238, 0.55));
   animation: quant-live-stream 6.8s linear infinite;
   pointer-events: none;
 }
@@ -4574,133 +4346,13 @@ main[data-workspace-has-frame] {
   animation-delay: 4.5s;
   background: linear-gradient(90deg, transparent, rgba(167, 139, 250, 0.48), transparent);
 }
-.quant-live-beam-glow {
-  position: absolute;
-  left: -34%;
-  top: -3px;
-  width: 32%;
-  height: 8px;
-  border-radius: 999px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(34, 211, 238, 0.58),
-    rgba(255, 255, 255, 0.55) 50%,
-    rgba(129, 140, 248, 0.4),
-    transparent
-  );
-  filter: blur(4px);
-  opacity: 0.72;
-  animation: quant-live-stream 6.8s linear infinite;
-  pointer-events: none;
-}
 @keyframes quant-live-dash {
   to {
     stroke-dashoffset: -120;
   }
 }
 .quant-live-dash {
-  filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.9));
   animation: quant-live-dash 4.6s linear infinite;
-  pointer-events: none;
-}
-@keyframes quant-live-grid-dash {
-  to {
-    stroke-dashoffset: -64;
-  }
-}
-.quant-live-grid-dash {
-  animation: quant-live-grid-dash 16s linear infinite;
-}
-@keyframes quant-live-area-breathe {
-  0% {
-    opacity: 0.78;
-  }
-  100% {
-    opacity: 1;
-  }
-}
-.quant-live-area-breathe {
-  animation: quant-live-area-breathe 4.2s ease-in-out infinite alternate;
-}
-@keyframes quant-live-line-glow {
-  0% {
-    filter: drop-shadow(0 0 2px color-mix(in srgb, currentColor 25%, transparent));
-    opacity: 0.9;
-  }
-  100% {
-    filter: drop-shadow(0 0 5px color-mix(in srgb, currentColor 55%, transparent));
-    opacity: 1;
-  }
-}
-.quant-live-profit-line {
-  animation: quant-live-line-glow 3.6s ease-in-out infinite alternate;
-}
-@keyframes quant-live-point-halo {
-  0% {
-    transform: scale(0.55);
-    opacity: 0.55;
-  }
-  65% {
-    transform: scale(1.5);
-    opacity: 0;
-  }
-  100% {
-    transform: scale(1.5);
-    opacity: 0;
-  }
-}
-.quant-live-point-halo {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: quant-live-point-halo 2.8s ease-out infinite;
-}
-@keyframes quant-live-refresh-cycle {
-  0% {
-    transform: scaleX(0);
-    opacity: 0.15;
-  }
-  10% {
-    opacity: 0.9;
-  }
-  88% {
-    opacity: 0.55;
-  }
-  100% {
-    transform: scaleX(1);
-    opacity: 0;
-  }
-}
-.quant-live-refresh-cycle {
-  transform-origin: left center;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(34, 211, 238, 0.55) 70%,
-    rgba(34, 211, 238, 0.95)
-  );
-  animation: quant-live-refresh-cycle 5s linear infinite;
-  pointer-events: none;
-}
-@keyframes quant-live-chart-sweep {
-  0% {
-    transform: translateX(0);
-    opacity: 0;
-  }
-  12% {
-    opacity: 0.72;
-  }
-  82% {
-    opacity: 0.45;
-  }
-  100% {
-    transform: translateX(892px);
-    opacity: 0;
-  }
-}
-.quant-live-chart-sweep {
-  filter: drop-shadow(0 0 4px rgba(34, 211, 238, 0.65));
-  animation: quant-live-chart-sweep 7.2s linear infinite;
   pointer-events: none;
 }
 .quant-live-corner {
@@ -4782,134 +4434,6 @@ main[data-workspace-has-frame] {
 .quant-live-icon-frame svg {
   filter: drop-shadow(0 0 3px currentColor);
 }
-/* 柔光能量核图标：圆形软边 + 呼吸光晕 + 绕轨光弧，替代硬切角装甲 */
-.quant-live-icon-orb {
-  isolation: isolate;
-  /* 豁免类别:quant-live 柔光图标外发光与内高光,效果光不是层级投影 */
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.65),
-    inset 0 0 0 1px color-mix(in srgb, currentColor 16%, transparent),
-    0 2px 10px -4px color-mix(in srgb, currentColor 48%, transparent);
-}
-.quant-live-icon-orb svg {
-  filter: drop-shadow(0 0 3px color-mix(in srgb, currentColor 50%, transparent));
-}
-.quant-live-icon-halo {
-  z-index: -1;
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, currentColor 32%, transparent) 0%,
-    transparent 70%
-  );
-  filter: blur(4px);
-  opacity: 0.5;
-  transition: opacity 0.3s ease;
-}
-.quant-live-icon-orb-live .quant-live-icon-halo {
-  animation: quant-live-icon-breathe 3.8s ease-in-out infinite alternate;
-}
-@keyframes quant-live-icon-ripple {
-  0% {
-    transform: scale(0.82);
-    opacity: 0.55;
-  }
-  70% {
-    transform: scale(1.65);
-    opacity: 0;
-  }
-  100% {
-    transform: scale(1.65);
-    opacity: 0;
-  }
-}
-.quant-live-icon-ripple {
-  border-color: color-mix(in srgb, currentColor 36%, transparent);
-  animation: quant-live-icon-ripple 3.8s ease-out infinite;
-  pointer-events: none;
-}
-@keyframes quant-live-flow-glow {
-  0% {
-    opacity: 0.68;
-    filter: drop-shadow(0 0 2px currentColor);
-  }
-  100% {
-    opacity: 1;
-    filter: drop-shadow(0 0 5px currentColor);
-  }
-}
-.quant-live-flow-tracer {
-  animation: quant-live-flow-glow 2.8s ease-in-out infinite alternate;
-  pointer-events: none;
-}
-@keyframes quant-live-icon-breathe {
-  0% {
-    opacity: 0.32;
-    transform: scale(0.88);
-  }
-  100% {
-    opacity: 0.82;
-    transform: scale(1.18);
-  }
-}
-.quant-live-icon-orbit {
-  background: conic-gradient(
-    from 0deg,
-    transparent 0deg 70deg,
-    color-mix(in srgb, currentColor 42%, transparent) 96deg,
-    transparent 120deg 240deg,
-    color-mix(in srgb, currentColor 90%, transparent) 300deg,
-    transparent 348deg
-  );
-  -webkit-mask: radial-gradient(
-    farthest-side,
-    transparent calc(100% - 1.7px),
-    #000 calc(100% - 1.5px)
-  );
-  mask: radial-gradient(farthest-side, transparent calc(100% - 1.7px), #000 calc(100% - 1.5px));
-  opacity: 0.9;
-  animation: quant-live-icon-orbit-spin 4.8s linear infinite;
-  pointer-events: none;
-}
-@keyframes quant-live-icon-orbit-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-.quant-live-icon-spark {
-  z-index: 1;
-  animation: quant-live-icon-orbit-spin 4.8s linear infinite;
-  pointer-events: none;
-}
-.quant-live-icon-spark::before {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 0;
-  width: 3px;
-  height: 3px;
-  margin-left: -1.5px;
-  margin-top: -1px;
-  border-radius: 999px;
-  background: color-mix(in srgb, currentColor 82%, #fff);
-  box-shadow:
-    0 0 4px color-mix(in srgb, currentColor 85%, transparent),
-    0 0 9px color-mix(in srgb, currentColor 52%, transparent);
-}
-.quant-live-icon-spark-2 {
-  animation-duration: 7.4s;
-  animation-direction: reverse;
-  animation-delay: -2.5s;
-  opacity: 0.68;
-}
-.quant-live-icon-spark-2::before {
-  width: 2.5px;
-  height: 2.5px;
-  margin-left: -1.25px;
-  margin-top: -0.5px;
-  box-shadow:
-    0 0 3px color-mix(in srgb, currentColor 75%, transparent),
-    0 0 6px color-mix(in srgb, currentColor 40%, transparent);
-}
 /* 全球真股票行情雷达 */
 .quant-stock-radar {
   background:
@@ -4937,33 +4461,12 @@ main[data-workspace-has-frame] {
   .quant-live-cursor,
   .quant-live-aura,
   .quant-live-stream,
-  .quant-live-beam-glow,
   .quant-live-dash,
-  .quant-live-grid-dash,
-  .quant-live-area-breathe,
-  .quant-live-profit-line,
-  .quant-live-point-halo,
-  .quant-live-refresh-cycle,
-  .quant-live-header-aura,
-  .quant-live-accent-pulse,
-  .quant-live-accent-pulse::after,
-  .quant-live-chart-sweep,
-  .quant-live-signal-bar,
-  .quant-live-ping,
-  .quant-live-icon-halo,
-  .quant-live-icon-orbit,
-  .quant-live-icon-spark,
-  .quant-live-icon-ripple,
-  .quant-live-flow-tracer,
   .quant-live-orbit,
   .quant-live-orbit-rev,
   .quant-live-ring,
   .quant-live-agent-scan {
     animation: none !important;
-  }
-  .quant-live-icon-ripple,
-  .quant-live-flow-tracer {
-    display: none !important;
   }
 }
 

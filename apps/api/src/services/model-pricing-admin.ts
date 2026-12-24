@@ -24,7 +24,6 @@ import { db } from '../db/index.js'
 import { logger } from '../utils/logger.js'
 import {
   repricePlaceholderModels,
-  usdToCny,
   PROFIT_FACTOR,
   type ApplyPricingArgs,
 } from './model-price-resolver.js'
@@ -470,7 +469,7 @@ export async function syncPublicCatalog(): Promise<{
 
 export type ProfitGroupBy = 'day' | 'model' | 'provider'
 
-interface ProfitBucket {
+export interface ProfitBucket {
   bucket: string
   calls: number
   /** 成本已知的调用数 */
@@ -487,7 +486,7 @@ interface ProfitBucket {
   margin: number
 }
 
-interface ProfitReport {
+export interface ProfitReport {
   from: string
   to: string
   groupBy: ProfitGroupBy
@@ -585,18 +584,17 @@ export async function getProfitReport(args: {
 // 三个口径分开算,绝不混账:
 // - relay:Node 中转计费行,实收 = cost_cents,成本 = metadata.providerCostCents
 //   (成本未知行只计收入、不计毛利,用 costCoverage 与 gapRevenueCents 明示缺口);
-// - gateway:ai-service.llm_gateway 行,cost_cents 单位是上游成本“美元分”,
-//   汇总/明细都必须先按统一汇率折成“人民币分”再单列为平台自用成本(不能直接相加);
+// - gateway:ai-service.llm_gateway 行,cost_cents 是上游采购成本,单列为平台自用成本;
 // - media:ai_cost_records 的 media_* 行,实收 = metadata.userPricePoints(智汇值),
 //   成本 = cost,成本未定(unknown/null)行同样只计收入不算毛利;
 // - consumer:消费端 AI 的智汇值支出(zhihui_value_transactions,排除已计媒体口径的 ai_media)
 //   与 ai_cost_records 非媒体成本,按引用去重后单列积分口径,不混入中转/媒体对外毛利合计。
 // 对外经营毛利 = relay 已留痕毛利 + media 已留痕毛利;gateway 是成本中心不参与毛利。
 
-export type LiveProfitWindow = '1h' | 'today' | '24h' | '7d' | '30d'
-type LiveProfitSource = 'relay' | 'gateway' | 'media'
+export type LiveProfitWindow = 'today' | '24h' | '7d'
+export type LiveProfitSource = 'relay' | 'gateway' | 'media'
 
-interface LiveProfitModelRow {
+export interface LiveProfitModelRow {
   source: LiveProfitSource
   model: string
   calls: number
@@ -610,13 +608,9 @@ interface LiveProfitModelRow {
   costCoverage: number
   /** 按收入加权的成本覆盖率;避免零收入内部调用拉低经营口径 */
   revenueCostCoverage: number
-  /** 窗口内成功调用日志记录的实际计费倍率均值(仅中转有值) */
-  observedMultiplier: number | null
-  /** 带计费倍率留痕的调用数 */
-  multiplierCalls: number
 }
 
-interface LiveProfitTrendPoint {
+export interface LiveProfitTrendPoint {
   bucket: string
   revenueCents: number
   costedRevenueCents: number
@@ -625,39 +619,7 @@ interface LiveProfitTrendPoint {
   gatewayCostCents: number
 }
 
-export interface LiveProfitComparison {
-  previousSince: string
-  previousUntil: string
-  revenueCents: number
-  costCents: number
-  profitCents: number
-  revenueCalls: number
-  margin: number
-  revenueDeltaCents: number
-  revenueDeltaPct: number | null
-  costDeltaCents: number
-  costDeltaPct: number | null
-  profitDeltaCents: number
-  profitDeltaPct: number | null
-  callsDelta: number
-}
-
-export interface LiveProfitRange {
-  window: LiveProfitWindow
-  since: Date
-  until: Date
-  sinceIso: string
-  untilIso: string
-  previousSince: Date
-  previousUntil: Date
-  previousSinceIso: string
-  previousUntilIso: string
-  bucketTrunc: 'day' | 'hour' | 'minute'
-  bucketFmt: string
-  bucketLabels: string[]
-}
-
-interface LiveProfitReport {
+export interface LiveProfitReport {
   generatedAt: string
   window: LiveProfitWindow
   since: string
@@ -678,9 +640,6 @@ interface LiveProfitReport {
     revenueCostCoverage: number
     gapRevenueCents: number
     gatewayCalls: number
-    gatewayCostedCalls: number
-    gatewayUnknownCostCalls: number
-    /** 平台自用上游成本(已按 USD→CNY 折算为人民币分) */
     gatewayCostCents: number
     mediaCalls: number
     mediaRevenueCents: number
@@ -692,28 +651,9 @@ interface LiveProfitReport {
     consumerProfitCents: number
     consumerUnknownCostCalls: number
     negativeModels: number
-    /** 成功调用中完全缺少成本留痕的次数（全量口径成本敞口） */
-    unknownCostCalls: number
-    /** 窗口内已退款异步任务：不计入实收/成本/毛利，单独透明列示 */
-    refundedCalls: number
-    refundedRevenueCents: number
-    refundedCostCents: number
   }
-  comparison: LiveProfitComparison
   rows: LiveProfitModelRow[]
-  /** 成本利润明细总行数（rows 在未指定 limit 时返回全量） */
-  rowsTotal: number
-  /** 近 30 分钟逐分钟利润序列（用于实时利润曲线） */
-  realtimeTrend: LiveProfitMinutePoint[]
   trend: LiveProfitTrendPoint[]
-}
-
-export interface LiveProfitMinutePoint {
-  bucket: string
-  calls: number
-  revenueCents: number
-  costCents: number
-  profitCents: number
 }
 
 const LIVE_GATEWAY_WRITER = 'ai-service.llm_gateway'
@@ -731,102 +671,40 @@ function liveBucketLabel(window: LiveProfitWindow, hourStartMs: number): string 
   const mm = String(local.getUTCMonth() + 1).padStart(2, '0')
   const dd = String(local.getUTCDate()).padStart(2, '0')
   const hh = String(local.getUTCHours()).padStart(2, '0')
-  const mi = String(local.getUTCMinutes()).padStart(2, '0')
-  if (window === '1h') return `${hh}:${mi}`
-  if (window === '7d' || window === '30d') return `${mm}-${dd}`
+  if (window === '7d') return `${mm}-${dd}`
   if (window === '24h') return `${mm}-${dd} ${hh}:00`
   return `${hh}:00`
 }
 
-function normalizeLiveProfitWindow(input?: LiveProfitWindow): LiveProfitWindow {
-  return input === '1h' || input === '24h' || input === '7d' || input === '30d' || input === 'today'
-    ? input
-    : 'today'
-}
-
-/**
- * 解析实时监控窗口(当前区间 + 紧邻同等长度上一周期 + 连续时间桶标签)。
- * 利润、倍率、连通性共用同一份区间,避免各算各的时间导致口径漂移。
- */
-export function resolveLiveProfitRange(
-  windowInput?: LiveProfitWindow,
-  untilInput?: Date,
-): LiveProfitRange {
-  const window = normalizeLiveProfitWindow(windowInput)
-  const until =
-    untilInput instanceof Date && Number.isFinite(untilInput.getTime()) ? untilInput : new Date()
+export async function getLiveProfitReport(
+  args: { window?: LiveProfitWindow; limit?: number } = {},
+): Promise<LiveProfitReport> {
+  const window: LiveProfitWindow =
+    args.window === '24h' || args.window === '7d' ? args.window : 'today'
+  const rawLimit = Number(args.limit ?? 40)
+  const limit = Math.min(Math.max(Number.isFinite(rawLimit) ? Math.trunc(rawLimit) : 40, 1), 100)
+  const until = new Date()
   const since =
-    window === '1h'
-      ? new Date(until.getTime() - 3600_000)
-      : window === '24h'
-        ? new Date(until.getTime() - 24 * 3600_000)
-        : window === '7d'
-          ? new Date(shanghaiDayStart(until).getTime() - 6 * 24 * 3600_000)
-          : window === '30d'
-            ? new Date(shanghaiDayStart(until).getTime() - 29 * 24 * 3600_000)
-            : shanghaiDayStart(until)
-  const durationMs = Math.max(1, until.getTime() - since.getTime())
-  const previousSince = new Date(since.getTime() - durationMs)
-  const previousUntil = new Date(since.getTime() - 1)
-  const bucketTrunc: 'day' | 'hour' | 'minute' =
-    window === '1h' ? 'minute' : window === '7d' || window === '30d' ? 'day' : 'hour'
-  const bucketFmt =
-    window === '1h'
-      ? 'HH24:MI'
-      : window === '7d' || window === '30d'
-        ? 'MM-DD'
-        : window === '24h'
-          ? 'MM-DD HH24:00'
-          : 'HH24:00'
-  const bucketLabels: string[] = []
-  if (window === '7d' || window === '30d') {
-    const dayCount = window === '30d' ? 30 : 7
-    const start = shanghaiDayStart(since).getTime()
-    for (let i = 0; i < dayCount; i++) {
-      bucketLabels.push(liveBucketLabel(window, start + i * 24 * 3600_000))
-    }
-  } else if (window === '1h') {
-    const endMinute = Math.floor(until.getTime() / 60_000) * 60_000
-    for (let i = 59; i >= 0; i--) {
-      bucketLabels.push(liveBucketLabel(window, endMinute - i * 60_000))
-    }
-  } else {
-    const startHour = Math.floor(since.getTime() / 3600_000) * 3600_000
-    const endHour = Math.floor(until.getTime() / 3600_000) * 3600_000
-    for (let ms = startHour; ms <= endHour; ms += 3600_000) {
-      bucketLabels.push(liveBucketLabel(window, ms))
-    }
-  }
-  return {
-    window,
-    since,
-    until,
-    sinceIso: since.toISOString(),
-    untilIso: until.toISOString(),
-    previousSince,
-    previousUntil,
-    previousSinceIso: previousSince.toISOString(),
-    previousUntilIso: previousUntil.toISOString(),
-    bucketTrunc,
-    bucketFmt,
-    bucketLabels,
-  }
-}
+    window === '24h'
+      ? new Date(until.getTime() - 24 * 3600_000)
+      : window === '7d'
+        ? new Date(shanghaiDayStart(until).getTime() - 6 * 24 * 3600_000)
+        : shanghaiDayStart(until)
+  const sinceIso = since.toISOString()
+  const untilIso = until.toISOString()
+  const bucketTrunc = window === '7d' ? 'day' : 'hour'
+  const bucketFmt = window === '7d' ? 'MM-DD' : window === '24h' ? 'MM-DD HH24:00' : 'HH24:00'
 
-function buildLiveProfitTotalsSql(range: { sinceIso: string; untilIso: string }) {
-  const { sinceIso, untilIso } = range
   const relayWhere = sql`
     created_at >= ${sinceIso}::timestamptz
     and created_at <= ${untilIso}::timestamptz
     and status in ('success', 'partial')
-    and refunded = false
     and coalesce(metadata->>'writer', '') <> ${LIVE_GATEWAY_WRITER}
   `
   const gatewayWhere = sql`
     created_at >= ${sinceIso}::timestamptz
     and created_at <= ${untilIso}::timestamptz
     and status in ('success', 'partial')
-    and refunded = false
     and metadata->>'writer' = ${LIVE_GATEWAY_WRITER}
   `
   const mediaWhere = sql`
@@ -840,166 +718,95 @@ function buildLiveProfitTotalsSql(range: { sinceIso: string; untilIso: string })
   const mediaRevenueExpr = sql`
     coalesce(nullif(metadata::jsonb->>'userPricePoints', '')::numeric, 0)
   `
-  return sql`
-    with relay as (
-      select
-        count(*)::int as calls,
-        count(*) filter (where metadata ? 'providerCostCents')::int as costed_calls,
-        count(*) filter (where cost_cents > 0)::int as revenue_calls,
-        count(*) filter (where cost_cents > 0 and metadata ? 'providerCostCents')::int as revenue_costed_calls,
-        coalesce(sum(cost_cents), 0)::numeric as revenue_cents,
-        coalesce(sum(case when metadata ? 'providerCostCents' then cost_cents else 0 end), 0)::numeric as costed_revenue_cents,
-        coalesce(sum(case when metadata ? 'providerCostCents' then coalesce((metadata->>'providerCostCents')::numeric, 0) else 0 end), 0)::numeric as cost_cents
-      from llm_call_logs
-      where ${relayWhere}
-    ),
-    gateway as (
-      select
-        count(*)::int as calls,
-        count(cost_cents)::int as costed_calls,
-        coalesce(sum(cost_cents), 0)::numeric as cost_cents
-      from llm_call_logs
-      where ${gatewayWhere}
-    ),
-    refunded as (
-      select
-        count(*)::int as calls,
-        coalesce(sum(cost_cents), 0)::numeric as revenue_cents,
-        coalesce(
-          sum(
-            case
-              when metadata ? 'providerCostCents'
-                then coalesce((metadata->>'providerCostCents')::numeric, 0)
-              else 0
-            end
-          ),
-          0
-        )::numeric as cost_cents
-      from llm_call_logs
-      where created_at >= ${sinceIso}::timestamptz
-        and created_at <= ${untilIso}::timestamptz
-        and status in ('success', 'partial')
-        and refunded = true
-        and coalesce(metadata->>'writer', '') <> ${LIVE_GATEWAY_WRITER}
-    ),
-    media as (
-      select
-        count(*)::int as calls,
-        count(*) filter (where ${mediaCostedCond})::int as costed_calls,
-        count(*) filter (where ${mediaRevenueExpr} > 0)::int as revenue_calls,
-        count(*) filter (where ${mediaRevenueExpr} > 0 and ${mediaCostedCond})::int as revenue_costed_calls,
-        coalesce(sum(${mediaRevenueExpr}), 0)::numeric as revenue_cents,
-        coalesce(sum(case when ${mediaCostedCond} then ${mediaRevenueExpr} else 0 end), 0)::numeric as costed_revenue_cents,
-        coalesce(sum(case when ${mediaCostedCond} then coalesce(cost, 0) else 0 end), 0)::numeric as cost_cents
-      from ai_cost_records
-      where ${mediaWhere}
-    ),
-    consumer_rev as (
-      select count(*)::int as calls, coalesce(sum(abs(amount_cents)), 0)::numeric as revenue_cents
-      from zhihui_value_transactions
-      where created_at >= ${sinceIso}::timestamptz
-        and created_at <= ${untilIso}::timestamptz
-        and type = 'spend'
-        and coalesce(source, '') <> 'ai_media'
-    ),
-    consumer_cost_rows as (
-      select distinct on (ref_key) id, cost, cost_status, created_at
-      from (
+
+  const [totalsRes, modelRes, trendRes] = await Promise.all([
+    db.execute(sql`
+      with relay as (
         select
-          coalesce(
-            nullif(metadata::jsonb->>'billingReferenceId', ''),
-            nullif(metadata::jsonb->>'referenceId', ''),
-            nullif(regexp_replace(coalesce(metadata::jsonb->>'idempotencyKey', ''), '^llm_cost:', ''), ''),
-            id::text
-          ) as ref_key,
-          id, cost, cost_status, created_at
+          count(*)::int as calls,
+          count(*) filter (where metadata ? 'providerCostCents')::int as costed_calls,
+          count(*) filter (where cost_cents > 0)::int as revenue_calls,
+          count(*) filter (where cost_cents > 0 and metadata ? 'providerCostCents')::int as revenue_costed_calls,
+          coalesce(sum(cost_cents), 0)::numeric as revenue_cents,
+          coalesce(sum(case when metadata ? 'providerCostCents' then cost_cents else 0 end), 0)::numeric as costed_revenue_cents,
+          coalesce(sum(case when metadata ? 'providerCostCents' then coalesce((metadata->>'providerCostCents')::numeric, 0) else 0 end), 0)::numeric as cost_cents
+        from llm_call_logs
+        where ${relayWhere}
+      ),
+      gateway as (
+        select count(*)::int as calls, coalesce(sum(cost_cents), 0)::numeric as cost_cents
+        from llm_call_logs
+        where ${gatewayWhere}
+      ),
+      media as (
+        select
+          count(*)::int as calls,
+          count(*) filter (where ${mediaCostedCond})::int as costed_calls,
+          count(*) filter (where ${mediaRevenueExpr} > 0)::int as revenue_calls,
+          count(*) filter (where ${mediaRevenueExpr} > 0 and ${mediaCostedCond})::int as revenue_costed_calls,
+          coalesce(sum(${mediaRevenueExpr}), 0)::numeric as revenue_cents,
+          coalesce(sum(case when ${mediaCostedCond} then ${mediaRevenueExpr} else 0 end), 0)::numeric as costed_revenue_cents,
+          coalesce(sum(case when ${mediaCostedCond} then coalesce(cost, 0) else 0 end), 0)::numeric as cost_cents
         from ai_cost_records
+        where ${mediaWhere}
+      ),
+      consumer_rev as (
+        select count(*)::int as calls, coalesce(sum(abs(amount_cents)), 0)::numeric as revenue_cents
+        from zhihui_value_transactions
         where created_at >= ${sinceIso}::timestamptz
           and created_at <= ${untilIso}::timestamptz
-          and request_type not like 'media_%'
-      ) x
-      order by ref_key, created_at desc
-    ),
-    consumer_cost as (
+          and type = 'spend'
+          and coalesce(source, '') <> 'ai_media'
+      ),
+      consumer_cost_rows as (
+        select distinct on (ref_key) id, cost, cost_status, created_at
+        from (
+          select
+            coalesce(
+              nullif(metadata::jsonb->>'billingReferenceId', ''),
+              nullif(metadata::jsonb->>'referenceId', ''),
+              nullif(regexp_replace(coalesce(metadata::jsonb->>'idempotencyKey', ''), '^llm_cost:', ''), ''),
+              id::text
+            ) as ref_key,
+            id, cost, cost_status, created_at
+          from ai_cost_records
+          where created_at >= ${sinceIso}::timestamptz
+            and created_at <= ${untilIso}::timestamptz
+            and request_type not like 'media_%'
+        ) x
+        order by ref_key, created_at desc
+      ),
+      consumer_cost as (
+        select
+          count(*)::int as calls,
+          count(*) filter (where cost is not null and coalesce(cost_status, '') <> 'unknown')::int as costed_calls,
+          coalesce(sum(case when cost is not null and coalesce(cost_status, '') <> 'unknown' then coalesce(cost, 0) else 0 end), 0)::numeric as cost_cents
+        from consumer_cost_rows
+      )
       select
-        count(*)::int as calls,
-        count(*) filter (where cost is not null and coalesce(cost_status, '') <> 'unknown')::int as costed_calls,
-        coalesce(sum(case when cost is not null and coalesce(cost_status, '') <> 'unknown' then coalesce(cost, 0) else 0 end), 0)::numeric as cost_cents
-      from consumer_cost_rows
-    )
-    select
-      relay.calls as relay_calls,
-      relay.costed_calls as relay_costed_calls,
-      relay.revenue_calls as relay_revenue_calls,
-      relay.revenue_costed_calls as relay_revenue_costed_calls,
-      relay.revenue_cents as relay_revenue_cents,
-      relay.costed_revenue_cents as relay_costed_revenue_cents,
-      relay.cost_cents as relay_cost_cents,
-      gateway.calls as gateway_calls,
-      gateway.costed_calls as gateway_costed_calls,
-      gateway.cost_cents as gateway_cost_cents,
-      refunded.calls as refunded_calls,
-      refunded.revenue_cents as refunded_revenue_cents,
-      refunded.cost_cents as refunded_cost_cents,
-      media.calls as media_calls,
-      media.costed_calls as media_costed_calls,
-      media.revenue_calls as media_revenue_calls,
-      media.revenue_costed_calls as media_revenue_costed_calls,
-      media.revenue_cents as media_revenue_cents,
-      media.costed_revenue_cents as media_costed_revenue_cents,
-      media.cost_cents as media_cost_cents,
-      consumer_rev.calls as consumer_rev_calls,
-      consumer_rev.revenue_cents as consumer_revenue_cents,
-      consumer_cost.calls as consumer_cost_calls,
-      consumer_cost.costed_calls as consumer_costed_calls,
-      consumer_cost.cost_cents as consumer_cost_cents
-    from relay, gateway, refunded, media, consumer_rev, consumer_cost
-  `
-}
-
-export async function getLiveProfitReport(
-  args: { window?: LiveProfitWindow; limit?: number; until?: Date } = {},
-): Promise<LiveProfitReport> {
-  const range = resolveLiveProfitRange(args.window, args.until)
-  const { window, sinceIso, untilIso, bucketTrunc, bucketFmt, bucketLabels } = range
-  const rawLimit = args.limit === undefined ? null : Number(args.limit)
-  const limit =
-    rawLimit === null || !Number.isFinite(rawLimit)
-      ? null
-      : Math.min(Math.max(Math.trunc(rawLimit), 1), 500)
-  const until = range.until
-  const realtimeEndMinute = Math.floor(until.getTime() / 60_000) * 60_000
-  const realtimeStartIso = new Date(realtimeEndMinute - 29 * 60_000).toISOString()
-  const limitClause = limit === null ? sql`` : sql`limit ${limit}`
-
-  const relayWhere = sql`
-    created_at >= ${sinceIso}::timestamptz
-    and created_at <= ${untilIso}::timestamptz
-    and status in ('success', 'partial')
-    and refunded = false
-    and coalesce(metadata->>'writer', '') <> ${LIVE_GATEWAY_WRITER}
-  `
-  const gatewayWhere = sql`
-    created_at >= ${sinceIso}::timestamptz
-    and created_at <= ${untilIso}::timestamptz
-    and status in ('success', 'partial')
-    and refunded = false
-    and metadata->>'writer' = ${LIVE_GATEWAY_WRITER}
-  `
-  const mediaWhere = sql`
-    created_at >= ${sinceIso}::timestamptz
-    and created_at <= ${untilIso}::timestamptz
-    and request_type like 'media_%'
-  `
-  const mediaCostedCond = sql`
-    cost is not null and coalesce(cost_status, '') <> 'unknown'
-  `
-  const mediaRevenueExpr = sql`
-    coalesce(nullif(metadata::jsonb->>'userPricePoints', '')::numeric, 0)
-  `
-
-  const [totalsRes, modelRes, trendRes, realtimeRes, previousTotalsRes] = await Promise.all([
-    db.execute(buildLiveProfitTotalsSql(range)),
+        relay.calls as relay_calls,
+        relay.costed_calls as relay_costed_calls,
+        relay.revenue_calls as relay_revenue_calls,
+        relay.revenue_costed_calls as relay_revenue_costed_calls,
+        relay.revenue_cents as relay_revenue_cents,
+        relay.costed_revenue_cents as relay_costed_revenue_cents,
+        relay.cost_cents as relay_cost_cents,
+        gateway.calls as gateway_calls,
+        gateway.cost_cents as gateway_cost_cents,
+        media.calls as media_calls,
+        media.costed_calls as media_costed_calls,
+        media.revenue_calls as media_revenue_calls,
+        media.revenue_costed_calls as media_revenue_costed_calls,
+        media.revenue_cents as media_revenue_cents,
+        media.costed_revenue_cents as media_costed_revenue_cents,
+        media.cost_cents as media_cost_cents,
+        consumer_rev.calls as consumer_rev_calls,
+        consumer_rev.revenue_cents as consumer_revenue_cents,
+        consumer_cost.calls as consumer_cost_calls,
+        consumer_cost.costed_calls as consumer_costed_calls,
+        consumer_cost.cost_cents as consumer_cost_cents
+      from relay, gateway, media, consumer_rev, consumer_cost
+    `),
     db.execute(sql`
       select * from (
         select
@@ -1009,9 +816,7 @@ export async function getLiveProfitReport(
           count(*) filter (where metadata ? 'providerCostCents')::int as costed_calls,
           coalesce(sum(cost_cents), 0)::numeric as revenue_cents,
           coalesce(sum(case when metadata ? 'providerCostCents' then cost_cents else 0 end), 0)::numeric as costed_revenue_cents,
-          coalesce(sum(case when metadata ? 'providerCostCents' then coalesce((metadata->>'providerCostCents')::numeric, 0) else 0 end), 0)::numeric as cost_cents,
-          avg(nullif(metadata->>'multiplier', '')::numeric) filter (where metadata ? 'multiplier') as avg_multiplier,
-          count(*) filter (where metadata ? 'multiplier')::int as multiplier_calls
+          coalesce(sum(case when metadata ? 'providerCostCents' then coalesce((metadata->>'providerCostCents')::numeric, 0) else 0 end), 0)::numeric as cost_cents
         from llm_call_logs
         where ${relayWhere}
         group by 2
@@ -1020,12 +825,10 @@ export async function getLiveProfitReport(
           'gateway' as source,
           coalesce(model, 'unknown') as model,
           count(*)::int as calls,
-          count(cost_cents)::int as costed_calls,
+          count(*)::int as costed_calls,
           0::numeric as revenue_cents,
           0::numeric as costed_revenue_cents,
-          coalesce(sum(cost_cents), 0)::numeric as cost_cents,
-          null::numeric as avg_multiplier,
-          0::int as multiplier_calls
+          coalesce(sum(cost_cents), 0)::numeric as cost_cents
         from llm_call_logs
         where ${gatewayWhere}
         group by 2
@@ -1037,15 +840,13 @@ export async function getLiveProfitReport(
           count(*) filter (where ${mediaCostedCond})::int as costed_calls,
           coalesce(sum(${mediaRevenueExpr}), 0)::numeric as revenue_cents,
           coalesce(sum(case when ${mediaCostedCond} then ${mediaRevenueExpr} else 0 end), 0)::numeric as costed_revenue_cents,
-          coalesce(sum(case when ${mediaCostedCond} then coalesce(cost, 0) else 0 end), 0)::numeric as cost_cents,
-          null::numeric as avg_multiplier,
-          0::int as multiplier_calls
+          coalesce(sum(case when ${mediaCostedCond} then coalesce(cost, 0) else 0 end), 0)::numeric as cost_cents
         from ai_cost_records
         where ${mediaWhere}
         group by 2
       ) u
       order by (source = 'gateway'), revenue_cents desc, cost_cents desc
-      ${limitClause}
+      limit ${limit}
     `),
     db.execute(sql`
       select source, bucket, first_at, revenue_cents, costed_revenue_cents, cost_cents
@@ -1085,27 +886,6 @@ export async function getLiveProfitReport(
       ) t
       order by first_at asc
     `),
-    db.execute(sql`
-      select
-        to_char(date_trunc('minute', created_at at time zone 'Asia/Shanghai'), 'HH24:MI') as bucket,
-        count(*)::int as calls,
-        coalesce(sum(cost_cents), 0)::numeric as revenue_cents,
-        coalesce(sum(case when metadata ? 'providerCostCents' then cost_cents else 0 end), 0)::numeric as costed_revenue_cents,
-        coalesce(sum(case when metadata ? 'providerCostCents' then coalesce((metadata->>'providerCostCents')::numeric, 0) else 0 end), 0)::numeric as cost_cents
-      from llm_call_logs
-      where created_at >= ${realtimeStartIso}::timestamptz
-        and created_at <= ${untilIso}::timestamptz
-        and status in ('success', 'partial')
-        and refunded = false
-        and coalesce(metadata->>'writer', '') <> ${LIVE_GATEWAY_WRITER}
-      group by 1
-    `),
-    db.execute(
-      buildLiveProfitTotalsSql({
-        sinceIso: range.previousSinceIso,
-        untilIso: range.previousUntilIso,
-      }),
-    ),
   ])
 
   const t = rowsOf<Record<string, unknown>>(totalsRes)[0] ?? {}
@@ -1116,17 +896,8 @@ export async function getLiveProfitReport(
   const relayRevenue = asNum(t.relay_revenue_cents)
   const relayCostedRevenue = asNum(t.relay_costed_revenue_cents)
   const relayCost = asNum(t.relay_cost_cents)
-  const refundedCalls = asNum(t.refunded_calls)
-  const refundedRevenueCents = asNum(t.refunded_revenue_cents)
-  const refundedCostCents = asNum(t.refunded_cost_cents)
   const gatewayCalls = asNum(t.gateway_calls)
-  const gatewayCostedCalls = asNum(t.gateway_costed_calls)
-  // ai-service 网关日志的 cost_cents 单位是“美元分”，这里统一按价格解析同源汇率折成
-  // “人民币分”，与 relay/media 的 costCents 同单位；未知(NULL)不参与成本合计。
-  const gatewayFx = usdToCny()
-  const gatewayToCnyCents = (usdCents: number) => Math.round(usdCents * gatewayFx * 1e6) / 1e6
-  const gatewayCost = gatewayToCnyCents(asNum(t.gateway_cost_cents))
-  const gatewayUnknownCostCalls = Math.max(0, gatewayCalls - gatewayCostedCalls)
+  const gatewayCost = asNum(t.gateway_cost_cents)
   const mediaCalls = asNum(t.media_calls)
   const mediaCostedCalls = asNum(t.media_costed_calls)
   const mediaRevenueCalls = asNum(t.media_revenue_calls)
@@ -1163,21 +934,16 @@ export async function getLiveProfitReport(
         source,
         model: String(r.model ?? 'unknown'),
         calls: rowCalls,
-        costedCalls: costed,
+        costedCalls: rowCalls,
         revenueCents: 0,
         costedRevenueCents: 0,
-        costCents: gatewayToCnyCents(cost),
+        costCents: cost,
         profitCents: null,
         margin: null,
-        costCoverage: rowCalls > 0 ? costed / rowCalls : 0,
+        costCoverage: rowCalls > 0 ? 1 : 0,
         revenueCostCoverage: 1,
-        observedMultiplier: null,
-        multiplierCalls: 0,
       }
     }
-    const observedRaw = r.avg_multiplier
-    const observedMultiplier =
-      observedRaw === null || observedRaw === undefined ? null : asNum(observedRaw)
     const rowProfit = costedRevenue - cost
     return {
       source,
@@ -1191,13 +957,12 @@ export async function getLiveProfitReport(
       margin: costedRevenue > 0 ? rowProfit / costedRevenue : 0,
       costCoverage: rowCalls > 0 ? costed / rowCalls : 0,
       revenueCostCoverage: revenue > 0 ? costedRevenue / revenue : 0,
-      observedMultiplier,
-      multiplierCalls: asNum(r.multiplier_calls),
     }
   })
 
   type TrendAcc = {
     label: string
+    order: number
     revenueCents: number
     costedRevenueCents: number
     costCents: number
@@ -1208,10 +973,12 @@ export async function getLiveProfitReport(
     const label = String(r.bucket ?? '')
     if (!label) continue
     const source = String(r.source)
+    const firstAt = new Date(String(r.first_at ?? '')).getTime()
     const current =
       trendMap.get(label) ??
       ({
         label,
+        order: Number.isFinite(firstAt) ? firstAt : 0,
         revenueCents: 0,
         costedRevenueCents: 0,
         costCents: 0,
@@ -1228,74 +995,29 @@ export async function getLiveProfitReport(
   }
 
   // 补齐空白时间桶,保证曲线连续且横轴稳定
-  const trend: LiveProfitTrendPoint[] = bucketLabels.map((label) => {
+  const trend: LiveProfitTrendPoint[] = []
+  const pushBucket = (label: string) => {
     const acc = trendMap.get(label)
     const costedRevenue = acc?.costedRevenueCents ?? 0
     const cost = acc?.costCents ?? 0
-    return {
+    trend.push({
       bucket: label,
       revenueCents: acc?.revenueCents ?? 0,
       costedRevenueCents: costedRevenue,
       costCents: cost,
       profitCents: costedRevenue - cost,
-      gatewayCostCents: gatewayToCnyCents(acc?.gatewayCostCents ?? 0),
-    }
-  })
-
-  // 近 30 分钟逐分钟利润序列：即使 7 天/30 天窗口按天聚合，也能看到当下实时经营脉冲
-  const rtProfitMap = new Map<
-    string,
-    { calls: number; revenueCents: number; costedRevenueCents: number; costCents: number }
-  >()
-  for (const r of rowsOf<Record<string, unknown>>(realtimeRes)) {
-    const label = String(r.bucket ?? '')
-    if (!label) continue
-    rtProfitMap.set(label, {
-      calls: asNum(r.calls),
-      revenueCents: asNum(r.revenue_cents),
-      costedRevenueCents: asNum(r.costed_revenue_cents),
-      costCents: asNum(r.cost_cents),
+      gatewayCostCents: acc?.gatewayCostCents ?? 0,
     })
   }
-  const realtimeTrend: LiveProfitMinutePoint[] = Array.from({ length: 30 }, (_, i) => {
-    const bucket = liveBucketLabel('1h', realtimeEndMinute - (29 - i) * 60_000)
-    const acc = rtProfitMap.get(bucket)
-    const costedRevenue = acc?.costedRevenueCents ?? 0
-    const cost = acc?.costCents ?? 0
-    return {
-      bucket,
-      calls: acc?.calls ?? 0,
-      revenueCents: acc?.revenueCents ?? 0,
-      costCents: cost,
-      profitCents: costedRevenue - cost,
+  if (window === '7d') {
+    const start = shanghaiDayStart(since).getTime()
+    for (let i = 0; i < 7; i++) pushBucket(liveBucketLabel(window, start + i * 24 * 3600_000))
+  } else {
+    const startHour = Math.floor(since.getTime() / 3600_000) * 3600_000
+    const endHour = Math.floor(until.getTime() / 3600_000) * 3600_000
+    for (let ms = startHour; ms <= endHour; ms += 3600_000) {
+      pushBucket(liveBucketLabel(window, ms))
     }
-  })
-
-  const prev = rowsOf<Record<string, unknown>>(previousTotalsRes)[0] ?? {}
-  const previousRevenueCents = asNum(prev.relay_revenue_cents) + asNum(prev.media_revenue_cents)
-  const previousCostedRevenueCents =
-    asNum(prev.relay_costed_revenue_cents) + asNum(prev.media_costed_revenue_cents)
-  const previousCostCents = asNum(prev.relay_cost_cents) + asNum(prev.media_cost_cents)
-  const previousProfitCents = previousCostedRevenueCents - previousCostCents
-  const previousRevenueCalls = asNum(prev.relay_revenue_calls) + asNum(prev.media_revenue_calls)
-  const previousCalls = asNum(prev.relay_calls) + asNum(prev.media_calls)
-  const pctDelta = (current: number, previous: number): number | null =>
-    previous > 0 ? (current - previous) / previous : null
-  const comparison: LiveProfitComparison = {
-    previousSince: range.previousSinceIso,
-    previousUntil: range.previousUntilIso,
-    revenueCents: previousRevenueCents,
-    costCents: previousCostCents,
-    profitCents: previousProfitCents,
-    revenueCalls: previousRevenueCalls,
-    margin: previousCostedRevenueCents > 0 ? previousProfitCents / previousCostedRevenueCents : 0,
-    revenueDeltaCents: revenueCents - previousRevenueCents,
-    revenueDeltaPct: pctDelta(revenueCents, previousRevenueCents),
-    costDeltaCents: costCents - previousCostCents,
-    costDeltaPct: pctDelta(costCents, previousCostCents),
-    profitDeltaCents: profitCents - previousProfitCents,
-    profitDeltaPct: pctDelta(profitCents, previousProfitCents),
-    callsDelta: calls - previousCalls,
   }
 
   const negativeModels = rows.filter(
@@ -1321,8 +1043,6 @@ export async function getLiveProfitReport(
       revenueCostCoverage: revenueCents > 0 ? costedRevenueCents / revenueCents : 0,
       gapRevenueCents: Math.max(0, revenueCents - costedRevenueCents),
       gatewayCalls,
-      gatewayCostedCalls,
-      gatewayUnknownCostCalls,
       gatewayCostCents: gatewayCost,
       mediaCalls,
       mediaRevenueCents: mediaRevenue,
@@ -1334,15 +1054,8 @@ export async function getLiveProfitReport(
       consumerProfitCents: consumerRevenue - consumerCost,
       consumerUnknownCostCalls,
       negativeModels,
-      unknownCostCalls: Math.max(0, calls - costedCalls),
-      refundedCalls,
-      refundedRevenueCents,
-      refundedCostCents,
     },
-    comparison,
     rows,
-    rowsTotal: rows.length,
-    realtimeTrend,
     trend,
   }
 }
@@ -1690,7 +1403,7 @@ export async function backfillCallCosts(args?: {
 
 export type ChannelGroupBy = 'provider' | 'keypool'
 
-interface ChannelCostRow {
+export interface ChannelCostRow {
   bucket: string
   calls: number
   errorCalls: number
@@ -1709,7 +1422,7 @@ interface ChannelCostRow {
   costCoverage: number
 }
 
-interface ChannelCostReport {
+export interface ChannelCostReport {
   from: string
   to: string
   groupBy: ChannelGroupBy
@@ -1971,7 +1684,7 @@ function effectivePlaceholderCheck(inP: number, outP: number, tier: string): boo
   return tier === 'exact' || tier === 'alias' || tier === 'official'
 }
 
-interface UnpricedAlertRow {
+export interface UnpricedAlertRow {
   modelId: string
   configId: number
   isRelayPublic: boolean
@@ -2074,7 +1787,7 @@ export async function getMissingCostModels(args?: {
   }
 }
 
-interface UnpricedAlertReport {
+export interface UnpricedAlertReport {
   days: number
   /** 已上架且当前零价的模型数 */
   publishedUnpriced: number
