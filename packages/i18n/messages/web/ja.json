@@ -10602,6 +10602,23 @@
       "noReport": "報告なし",
       "unknown": "不明",
       "modelTags": "モデルタグ"
+    },
+    "privacyAuditPanel": {
+      "title": "プライバシーマスキング監査",
+      "loading": "読み込み中",
+      "windowDays": "直近 {days} 日",
+      "refresh": "監査を更新",
+      "maskedCalls": "マスク済み呼び出し",
+      "totalHits": "ヒット数",
+      "placeholders": "プレースホルダー",
+      "warnedCalls": "警告付き呼び出し",
+      "blockedCalls": "ブロック済み呼び出し",
+      "empty": "直近 {days} 日間にマスキング規則にヒットした呼び出しはありません。プライバシーマスキングを有効にすると、ヒットごとに原文を保存せず要約だけがここに残ります。",
+      "recentTitle": "最近のヒット",
+      "unknownModel": "不明なモデル",
+      "hitSummary": "{hits} 件ヒット / プレースホルダー {distinct} 個",
+      "warned": "警告",
+      "blocked": "ブロック済み"
     }
   },
   "connectors": {
