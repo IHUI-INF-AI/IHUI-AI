@@ -132,6 +132,7 @@ function TextShapeView({ shape }: { shape: PptxTextShape }) {
                   fontStyle: run.italic ? 'italic' : undefined,
                   textDecoration: run.underline ? 'underline' : undefined,
                   color: run.color,
+                  backgroundColor: run.highlight,
                 }}
               >
                 {run.text}

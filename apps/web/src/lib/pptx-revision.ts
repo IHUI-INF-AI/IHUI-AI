@@ -71,6 +71,8 @@ export interface PptxTextStyle {
   readonly italic?: boolean
   readonly underline?: boolean
   readonly color?: string
+  /** 文本高亮底色；传 null 或空字符串表示清除高亮。 */
+  readonly highlight?: string | null
   readonly align?: PptxTextAlign
   /** 行距百分比（100 = 单倍行距）。 */
   readonly lineSpacing?: number
@@ -83,6 +85,7 @@ export interface PptxTextStyleState {
   readonly italic: boolean
   readonly underline: boolean
   readonly color: string
+  readonly highlight: string | null
   readonly align: PptxTextAlign
   readonly lineSpacing: number
   readonly bullet: PptxBulletStyle
@@ -437,6 +440,7 @@ function blockStyle(shape: PptxTextShape): PptxTextStyleState {
     italic: firstRun?.italic ?? false,
     underline: firstRun?.underline ?? false,
     color: firstRun?.color ?? '#111827',
+    highlight: firstRun?.highlight ?? null,
     align: firstParagraph?.align ?? 'left',
     lineSpacing: firstParagraph?.lineSpacing ?? 100,
     bullet: firstParagraph?.bulletStyle ?? 'none',
@@ -453,6 +457,11 @@ function applyTextStyle(doc: Document, txBody: Element, style: PptxTextStyle): v
   const color =
     typeof style.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(style.color)
       ? style.color.slice(1).toUpperCase()
+      : null
+  const clearHighlight = style.highlight === null || style.highlight === ''
+  const highlight =
+    typeof style.highlight === 'string' && /^#[0-9a-fA-F]{6}$/.test(style.highlight)
+      ? style.highlight.slice(1).toUpperCase()
       : null
   const align =
     style.align === 'center'
@@ -576,6 +585,35 @@ function applyTextStyle(doc: Document, txBody: Element, style: PptxTextStyle): v
         const before = Array.from(rPr.children).find((el) => laterNames.has(el.localName))
         if (before) rPr.insertBefore(solidFill, before)
         else rPr.appendChild(solidFill)
+      }
+      if (highlight || clearHighlight) {
+        for (const child of Array.from(rPr.children)) {
+          if (child.localName === 'highlight') rPr.removeChild(child)
+        }
+        if (highlight) {
+          const hl = doc.createElementNS(A_NS, 'a:highlight')
+          const srgb = doc.createElementNS(A_NS, 'a:srgbClr')
+          srgb.setAttribute('val', highlight)
+          hl.appendChild(srgb)
+          const beforeHl = Array.from(rPr.children).find((el) =>
+            [
+              'uLnTx',
+              'uLn',
+              'uFillTx',
+              'uFill',
+              'latin',
+              'ea',
+              'cs',
+              'sym',
+              'hlinkClick',
+              'hlinkMouseOver',
+              'rtl',
+              'extLst',
+            ].includes(el.localName),
+          )
+          if (beforeHl) rPr.insertBefore(hl, beforeHl)
+          else rPr.appendChild(hl)
+        }
       }
     }
   }

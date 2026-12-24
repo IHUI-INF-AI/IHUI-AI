@@ -101,6 +101,7 @@ const BLANK_TITLE_STYLE: PptxTextStyleState = {
   italic: false,
   underline: false,
   color: '#111827',
+  highlight: null,
   align: 'left',
   lineSpacing: 100,
   bullet: 'none',
@@ -111,6 +112,7 @@ const BLANK_BODY_STYLE: PptxTextStyleState = {
   italic: false,
   underline: false,
   color: '#111827',
+  highlight: null,
   align: 'left',
   lineSpacing: 100,
   bullet: 'none',
@@ -494,6 +496,7 @@ function stylePatchOf(base: PptxTextStyleState, next: PptxTextStyleState): PptxT
   if (next.italic !== base.italic) patch.italic = next.italic
   if (next.underline !== base.underline) patch.underline = next.underline
   if (next.color !== base.color) patch.color = next.color
+  if (next.highlight !== base.highlight) patch.highlight = next.highlight
   if (next.align !== base.align) patch.align = next.align
   if (next.lineSpacing !== base.lineSpacing) patch.lineSpacing = next.lineSpacing
   if (next.bullet !== base.bullet) patch.bullet = next.bullet
@@ -3592,6 +3595,40 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                 />
                                 {t('textColorShort')}
                               </label>
+                              <select
+                                value={style.highlight ?? ''}
+                                onChange={(event) =>
+                                  setBlockStyle(block, {
+                                    highlight: event.target.value
+                                      ? event.target.value.toUpperCase()
+                                      : null,
+                                  })
+                                }
+                                aria-label={`${block.name} 高亮颜色`}
+                                title="文本高亮"
+                                data-testid={`pptx-edit-highlight-${activeNumber}-${block.sourceIndex}`}
+                                className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                              >
+                                <option value="">无高亮</option>
+                                <option value="#FFF176">黄色高亮</option>
+                                <option value="#BBF7D0">绿色高亮</option>
+                                <option value="#BFDBFE">蓝色高亮</option>
+                                <option value="#FBCFE8">粉色高亮</option>
+                                <option value="#FDE68A">橙色高亮</option>
+                              </select>
+                              {style.highlight ? (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => setBlockStyle(block, { highlight: null })}
+                                  aria-label={`${block.name} 清除高亮`}
+                                  title="清除高亮"
+                                  data-testid={`pptx-edit-highlight-clear-${activeNumber}-${block.sourceIndex}`}
+                                  className="h-7 w-7 p-0"
+                                >
+                                  <X className="h-3.5 w-3.5" />
+                                </Button>
+                              ) : null}
                               <span className="mx-0.5 h-4 w-px bg-border" aria-hidden />
                               <select
                                 value={style.lineSpacing}

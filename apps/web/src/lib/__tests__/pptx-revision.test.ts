@@ -251,6 +251,7 @@ describe('pptx-revision', () => {
       italic: false,
       underline: false,
       color: '#111827',
+      highlight: null,
       align: 'left',
       lineSpacing: 100,
       bullet: 'none',
@@ -339,6 +340,51 @@ describe('pptx-revision', () => {
     expect(slideXml).toContain('u="sng"')
     expect(slideXml).toContain('val="C00000"')
     expect(slideXml).toContain('algn="ctr"')
+  })
+
+  it('写回文本高亮底色并支持清除高亮', async () => {
+    const original = await makePptx()
+    const highlighted = await patchPptxEdits(original, {
+      textEdits: [
+        {
+          slideIndex: 1,
+          sourceIndex: 0,
+          text: '高亮标题',
+          style: { highlight: '#fff176' },
+        },
+      ],
+    })
+    expect(highlighted.reason).toBeUndefined()
+    expect(highlighted.changed).toBe(1)
+    const highlightedDeck = await parsePptxVisual(highlighted.bytes!.buffer as ArrayBuffer)
+    const highlightedTitle = highlightedDeck.slides[0]?.shapes[0]
+    expect(highlightedTitle?.kind).toBe('text')
+    if (highlightedTitle?.kind !== 'text') return
+    expect(highlightedTitle.paragraphs[0]?.runs[0]?.highlight).toBe('#FFF176')
+    const highlightedZip = await JSZip.loadAsync(highlighted.bytes!)
+    const highlightedXml = await highlightedZip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(highlightedXml).toContain('<a:highlight><a:srgbClr val="FFF176"/></a:highlight>')
+
+    const cleared = await patchPptxEdits(highlighted.bytes!.buffer as ArrayBuffer, {
+      textEdits: [
+        {
+          slideIndex: 1,
+          sourceIndex: 0,
+          text: '高亮标题',
+          style: { highlight: null },
+        },
+      ],
+    })
+    expect(cleared.reason).toBeUndefined()
+    expect(cleared.changed).toBe(1)
+    const clearedDeck = await parsePptxVisual(cleared.bytes!.buffer as ArrayBuffer)
+    const clearedTitle = clearedDeck.slides[0]?.shapes[0]
+    expect(
+      clearedTitle?.kind === 'text' && clearedTitle.paragraphs[0]?.runs[0]?.highlight,
+    ).toBeUndefined()
+    const clearedZip = await JSZip.loadAsync(cleared.bytes!)
+    const clearedXml = await clearedZip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(clearedXml).not.toContain('<a:highlight')
   })
 
   it('调整段落行距与项目符号并写回段落属性', async () => {

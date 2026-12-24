@@ -32,6 +32,8 @@ interface PptxRun {
   readonly italic: boolean
   readonly underline: boolean
   readonly color?: string
+  /** 文本高亮底色；未设置表示无高亮。 */
+  readonly highlight?: string
 }
 
 export type PptxBulletStyle = 'none' | 'dot' | 'dash'
@@ -621,6 +623,8 @@ function parseParagraphs(
       if (!text) continue
       const rPr = firstKid(child, 'rPr')
       const size = numAttr(rPr, 'sz')
+      const highlightEl = firstDesc(rPr, 'highlight')
+      const highlight = highlightEl ? colorOfFill(highlightEl, context) : undefined
       runs.push({
         text,
         sizePt: size && size > 0 ? size / 100 : defaultPt,
@@ -631,6 +635,7 @@ function parseParagraphs(
           return !!u && u !== 'none'
         })(),
         color: solidFillOf(rPr, context),
+        ...(highlight ? { highlight } : {}),
       })
     }
     if (runs.length > 0) paragraphs.push({ align, bullet, bulletStyle, lineSpacing, runs })
