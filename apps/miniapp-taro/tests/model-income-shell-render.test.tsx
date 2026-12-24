@@ -9,7 +9,7 @@
  *  ② 页内不再保留第二份「汇总卡/tabs/列表项」实现(旧 income-card/income-tabs/income-list-item 全撤);
  *  ③ 壳 → 共享屏的 props 契约锁(含 withdrawDisabled 真值);
  *  ④ 共享屏确有列表项可选字段与 withdrawDisabled 的可选承接分支(删分支即红);
- *  ⑤ 缺段仍在页内:服务费提示、提现明细入口/面板 cashList、提现金额弹窗(FocusInput);
+ *  ⑤ 缺段仍在:服务费提示、提现明细入口/面板、提现金额弹窗经共享屏可选 props 接入;
  *  ⑥ 小程序不传 orderAmount / rate(接口无此列),只由 RN 传真值(列表项可选字段不是小程序独占 prop);
  *  ⑦ 无新 i18n key(页面 tt() 的 key 全部能在 miniapp-taro 词包里解析);
  *  ⑧ 数据层/分页/useDidShow/鉴权门/提现提交保留。
@@ -172,20 +172,32 @@ describe('pkg-ai/developer/income 薄壳(直载 model-income/ModelIncomeScreen +
     expect(SHARED_SOURCE).toContain("isSettled(item.status ?? '')")
   })
 
-  it('⑤ 缺段仍在页内(服务费提示 / 提现明细入口+面板 / 金额弹窗)', () => {
-    expect(PAGE_SOURCE).toContain('income-fee-tip')
+  it('⑤ 缺段仍在(服务费提示 / 提现明细入口+面板 / 金额弹窗)并交共享屏可选承接', () => {
     expect(PAGE_SOURCE).toContain("tt('developer.income.feeTip'")
+    expect(PAGE_SOURCE).toContain("tt('developer.income.cashDetail'")
+    expect(PAGE_SOURCE).toContain('feeTip={')
+    expect(PAGE_SOURCE).toContain('cashEntry={{')
     expect(PAGE_SOURCE).toContain('onSwitchToDetail')
     expect(PAGE_SOURCE).toContain('loadCashList')
     expect(PAGE_SOURCE).toContain('getDeveloperWithdrawalList')
-    expect(PAGE_SOURCE).toContain('cash-list')
     expect(PAGE_SOURCE).toContain('cashStatusText')
-    expect(PAGE_SOURCE).toContain('FocusInput')
+    expect(PAGE_SOURCE).toContain('cashDetail={')
+    expect(PAGE_SOURCE).toContain('withdrawAmountModal={{')
+    expect(PAGE_SOURCE).toContain('amountValue: amount')
+    expect(PAGE_SOURCE).toContain('onAmountChange: setAmount')
     expect(PAGE_SOURCE).toContain("post('/developer/withdrawals'")
-    // 缺段不进共享屏:RN 侧没有这些段,共享屏也不承接
-    expect(SHARED_SOURCE).not.toContain('cashList')
-    expect(SHARED_SOURCE).not.toContain('withdrawals')
-    expect(SHARED_SOURCE).not.toContain('feeTip')
+    expect(props().feeTip).toContain('平台限时')
+    expect(props().cashEntry).toMatchObject({ label: '提现明细' })
+    expect(props().cashDetail).toBeUndefined()
+    expect(props().withdrawAmountModal).toMatchObject({ visible: false, amountValue: '' })
+    expect(typeof (props().withdrawAmountModal as Record<string, unknown>).onAmountChange).toBe(
+      'function',
+    )
+    // 缺段由共享屏可选分支承接(删分支即红)
+    expect(SHARED_SOURCE).toContain('{feeTip ?')
+    expect(SHARED_SOURCE).toContain('{cashEntry ?')
+    expect(SHARED_SOURCE).toContain('if (cashDetail) {')
+    expect(SHARED_SOURCE).toContain('{withdrawAmountModal ? (')
   })
 
   it('⑥ 列表项可选字段由 RN 传真值,小程序不造假', () => {
