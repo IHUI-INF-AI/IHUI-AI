@@ -6,6 +6,7 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils'
 import * as React from 'react'
+import Link from 'next/link'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
@@ -55,6 +56,7 @@ export default function LearnPage() {
   const t = useTranslations('learn')
   const tc = useTranslations('common')
   const tEdu = useTranslations('eduCoursesPage')
+  const tStudent = useTranslations('student')
   const [search, setSearch] = React.useState('')
   const [categoryId, setCategoryId] = React.useState('all')
   const [page, setPage] = React.useState(1)
@@ -87,6 +89,31 @@ export default function LearnPage() {
       <div className="rounded-lg bg-card px-3 py-2">
         <p className="body-muted">{tEdu('subtitle')}</p>
       </div>
+
+      {/* 2026-12-24 体检整改(G5):学员个人页此前只在学员中心或顶部跨族入口出现,
+          在选课页补一行直达入口,看完课程可直接去我的课程/笔记/证书/错题本。 */}
+      <nav
+        aria-label={tStudent('title')}
+        className="flex flex-wrap items-center gap-1.5 text-label"
+      >
+        {(
+          [
+            { href: '/student', labelKey: 'title' },
+            { href: '/student/my-lessons', labelKey: 'myLessons' },
+            { href: '/student/notes', labelKey: 'myNotes' },
+            { href: '/student/certificates', labelKey: 'myCertificates' },
+            { href: '/exam/wrong-questions', labelKey: 'wrongBook' },
+          ] as const
+        ).map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className="inline-flex h-7 items-center rounded-md border border-line-divider bg-background px-2.5 font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]"
+          >
+            <span>{tStudent(item.labelKey)}</span>
+          </Link>
+        ))}
+      </nav>
 
       <div className="flex flex-wrap items-center gap-2">
         <SearchInput
