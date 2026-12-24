@@ -252,6 +252,38 @@ class TestAiEndpointsSuccess:
         assert "covers" in data["data"]
         mock_ai_and_auth["analyze_all"].assert_awaited_once()
 
+    async def test_ai_seo_forwards_system_prompt(self, client, mock_ai_and_auth):
+        """POST /ai/seo 可带 system_prompt(桌面端自定义长期指令)并透传。"""
+        resp = await client.post("/api/publish/ai/seo", json={
+            "title": "测试标题",
+            "content": "测试正文",
+            "platform": "csdn",
+            "system_prompt": "<<<CUSTOM_INSTRUCTIONS\n先给结论\nCUSTOM_INSTRUCTIONS>>>",
+        })
+        assert resp.status_code == 200
+        mock_ai_and_auth["analyze_seo"].assert_awaited_once_with(
+            "测试标题",
+            "测试正文",
+            "csdn",
+            system_prompt="<<<CUSTOM_INSTRUCTIONS\n先给结论\nCUSTOM_INSTRUCTIONS>>>",
+        )
+
+    async def test_ai_analyze_all_forwards_system_prompt(self, client, mock_ai_and_auth):
+        """POST /ai/analyze-all 可带 system_prompt 并透传给批量分析服务。"""
+        resp = await client.post("/api/publish/ai/analyze-all", json={
+            "content": "测试正文",
+            "title": "测试标题",
+            "platform": "csdn",
+            "system_prompt": "偏好补充",
+        })
+        assert resp.status_code == 200
+        mock_ai_and_auth["analyze_all"].assert_awaited_once_with(
+            "测试正文",
+            "测试标题",
+            "csdn",
+            system_prompt="偏好补充",
+        )
+
 
 # =============================================================================
 # 2. Pydantic 校验失败返回 422(7 tests,parametrized)

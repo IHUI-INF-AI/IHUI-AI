@@ -600,19 +600,29 @@ export async function analyzePublishSeo(
   title: string,
   content: string,
   platform: string,
+  systemPrompt?: string,
 ): Promise<ApiResult<{ seo: SeoReport }>> {
   return fetchApi<{ seo: SeoReport }>('/api/publish/ai/seo', {
     method: 'POST',
-    body: JSON.stringify({ title, content, platform }),
+    body: JSON.stringify({
+      title,
+      content,
+      platform,
+      ...(systemPrompt ? { system_prompt: systemPrompt } : {}),
+    }),
   })
 }
 
 export async function suggestPublishCovers(
   content: string,
+  systemPrompt?: string,
 ): Promise<ApiResult<{ covers: string[] }>> {
   return fetchApi<{ covers: string[] }>('/api/publish/ai/cover', {
     method: 'POST',
-    body: JSON.stringify({ content }),
+    body: JSON.stringify({
+      content,
+      ...(systemPrompt ? { system_prompt: systemPrompt } : {}),
+    }),
   })
 }
 
@@ -628,10 +638,16 @@ export async function analyzePublishAll(
   content: string,
   title: string,
   platform = '',
+  systemPrompt?: string,
 ): Promise<ApiResult<AiAnalyzeAllResult>> {
   return fetchApi<AiAnalyzeAllResult>('/api/publish/ai/analyze-all', {
     method: 'POST',
-    body: JSON.stringify({ content, title, platform }),
+    body: JSON.stringify({
+      content,
+      title,
+      platform,
+      ...(systemPrompt ? { system_prompt: systemPrompt } : {}),
+    }),
   })
 }
 

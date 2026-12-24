@@ -23,7 +23,7 @@
 | 7 | 停止:Stop 按钮、连按两次 Esc、快捷键、侧栏菜单 | **已对齐** | HUD 停止按钮、双击 Esc 急停、`session_stop` MCP、本机确认恢复;第四批侧栏头像菜单新增独立「停止桌面操控 / 恢复桌面操控」菜单项(仅桌面壳显示,复用 `desktop_hud_action` 的 `stop`/`resume`);`Ctrl+Alt+H` 及自定义快捷键显隐协作条。 | 侧栏四项与 HUD 共用同一状态机;Windows 双击 Esc 已可用,不依赖 Mac 键位。 |
 | 8 | 人工接管:移动鼠标/开始打字立即暂停,停手后可继续 | **已对齐** | `desktop_privacy`/安全内核用 `GetLastInputInfo` 判物理接管,AI 注入带 `dwExtraInfo` 标记避免误判;接管后拒绝变更动作并返回 `USER_TAKEOVER`,恢复走 `session_resume` 本机确认。 | 与官方一致的"接管即暂停";恢复需要用户确认,比官方自动继续更保守。 |
 | 9 | 操作速度三档(Deliberate/Balanced/Fast),模型速度与鼠标速度可独立调 | **部分对齐** | `desktop_skydive_settings.rs` + `skydive-settings.json`:三档持久化,连点/逐字输入/分段粘贴/默认拖拽节奏分档;HUD 速度徽章点击循环并即时生效;集中设置面板可直观选择三档并保存;第四批新增独立鼠标速度三档 `PointerSpeed`(slow/standard/fast),只缩放 `drag_duration_ms` 默认拖拽/滑动时长(慢 1.5×、标准 1×、快 0.6×,限制 80–3000ms),显式 `durationMs` 仍以模型指定为准;`desktop_computer.rs` 热路径统一读取。 | 操作速度与鼠标速度已可用且互不绑定;模型速度档(Default/Fastest/Pro 500)未做,其中 Pro 500 属订阅付费语义,按零付费铁律不照搬。 |
-| 10 | 自定义长期指令(影响所有会话) | **部分对齐** | 设置窗口可填写并保存自定义长期指令(`SkydiveSettings.custom_instructions`,统一换行/去空白/上限 1200 字);实时语音启动帧随 `customInstructions` 带上去,服务端按会话绑定:直连模型拼进 system prompt 末尾并写明"仅作偏好补充、不得覆盖安全/工具/权限规则,与当轮冲突以当轮为准",引擎回落路径包在本轮输入前;第四批网页文字对话三条主链路(首答 `send-message.ts`、追问续答 `send-answer.ts`、断流续传 `resume-stream.ts`)同批通过共享 `desktop-custom-instructions.ts` 读取同一份设置并包成带边界的偏好补充段,非桌面端/旧壳返回空串不改变请求体。 | 已覆盖实时语音与网页文字对话主链路;独立写作助手/行内改写等工具型模型调用尚未携带;语音与文字一键迁移草稿仍未做。 |
+| 10 | 自定义长期指令(影响所有会话) | **部分对齐** | 设置窗口可填写并保存自定义长期指令(`SkydiveSettings.custom_instructions`,统一换行/去空白/上限 1200 字);实时语音启动帧随 `customInstructions` 带上去,服务端按会话绑定:直连模型拼进 system prompt 末尾并写明"仅作偏好补充、不得覆盖安全/工具/权限规则,与当轮冲突以当轮为准",引擎回落路径包在本轮输入前;第四批网页文字对话三条主链路(首答 `send-message.ts`、追问续答 `send-answer.ts`、断流续传 `resume-stream.ts`)同批通过共享 `desktop-custom-instructions.ts` 读取同一份设置并包成带边界的偏好补充段,非桌面端/旧壳返回空串不改变请求体;第六批独立写作助手 7 项功能(流式标题/润色/标签/摘要 + SEO/封面/批量分析端点)与 IDE 行内改写(`use-inline-edit.ts`)全部接入同一 helper,流式经 `extraBody.systemPrompt`、发布端点经可选 `system_prompt`(API 客户端透传至 ai-service,请求模型限长 4000 字)附加,非桌面端请求体保持原样。 | 已覆盖实时语音、网页文字对话主链路、独立写作助手 7 项功能与 IDE 行内改写;语音与文字一键迁移草稿仍未做;输入框 `/polish` 等零散工具调用未逐个核对。 |
 | 11 | 使用量与上下文提示(50% used 时提示开新会话) | **不适用** | 本项目零付费,不接官方订阅额度;语音会话有自己的上下文与历史裁剪(`_VOICE_HISTORY_TURNS = 12`),HUD 有操作统计看板。 | 官方订阅额度语义不照搬;可考虑后续加"本轮上下文接近上限/语音历史将裁剪"的本地提示,但与官方计费无关。 |
 | 12 | 动作发出前实时安全检查;不可恢复动作暂停审批;拒绝有害指令 | **已对齐** | `desktop_computer.rs` 安全内核:总开关、四档模式、本机 `MessageBoxW` 确认、危险文本/组合键强制确认(20 秒窗口)、急停/接管检查、重复/循环守卫、窗口守卫、隐私输入拦截;MCP 高危审批仍在 `agent_loop_v2`。 | 官方是模型侧安全审核+用户审阅;IHUI 是"模型审批 + 原生本机确认 + 输入注入拦截"多重门,路径不同但目标一致;危险文本规则需持续维护。 |
 | 13 | 隐私:不保存屏幕录制/音频/截图用于训练;安全标记可能保留摘要 | **已对齐** | 截屏走 WGC→staging,隐私应用由 `desktop_privacy` 屏蔽;桌面桥与 MCP 不把录音/整段视频落盘训练;标注层从截屏排除;日志只留动作摘要/时间线。 | 具体数据保留策略以 IHUI 隐私政策与部署配置为准;本仓库不声称与 OpenAI 的数据处理条款相同。 |
@@ -69,13 +69,19 @@
 - **第五批验证现读**:Rust `desktop_annotation_overlay` **7 passed**(含新增“自由画笔校验轨迹点并带出坐标与id”“悬停命中按缩放半径选中最近的删除按钮”)、`desktop_computer` **48 passed, 2 ignored**(含自由画笔摘要断言)、`desktop_hud_window` **13 passed**;AI 服务目标测试 `test_desktop_act_routes_overlay_clear_and_persist_schema` **1 passed**(因并发会话改坏 `tests/conftest.py`,用 `--noconftest` 单跑,不声称整套 AI 测试通过);标注脚本 `node --check` 通过;内置浏览器真实打开 `desktop-annotation.html?preview=freehand` 核对橙色平滑自由曲线、目标按钮框与悬停小 ×,点击 × 后只剩目标按钮框,截图 `annotation-freehand-delete.png` / `annotation-single-delete-after.png`。
 - **复用说明**:自由画笔、单删与悬停全部扩展现有 `desktop_annotation_overlay.rs`、`desktop-annotation.js/html` 与 `desktop_hud_window.rs` 的 `desktop_hud_action` 分派,未新建第二套标注窗口、未新增 Tauri 命令/桥清单条目(仍 37 项、摘要 `c41bdf85`、预算 37)。平台独占:Windows 桌面端。
 
+**第六批(2026-12-24,原地扩展):自定义长期指令覆盖独立写作助手与 IDE 行内改写**
+- **流式写作工具**:`AiWritingAssistant.tsx` 的标题/润色/标签/摘要四项调用读取 `loadDesktopCustomInstructionsDirective()`,非空时以 `extraBody.systemPrompt` 附加到既有 `streamChat` 请求;空指令不写该字段,普通浏览器/旧壳请求体不变。`use-inline-edit.ts` 的 IDE 行内改写同样附加该指令,复用同一 helper。
+- **发布 AI 端点**:SEO/封面/批量分析三项经 `api-client` 的 `analyzePublishSeo`/`suggestPublishCovers`/`analyzePublishAll` 新增可选 `systemPrompt` 参数并写入请求体 `system_prompt`(未传不写 key);ai-service `publish.py` 的 7 个 `Ai*Request` 模型新增 `system_prompt`(默认空串、限长 4000 字)并透传到 `AiWritingService` 各方法及 `analyze_all` 的 5 个子调用;`_complete/_astream` 统一归一化,空白 system 不生成空 system 消息。
+- **第六批验证现读**:AI 服务 `tests/test_ai_assistant.py` **59 passed**(含新增“system_prompt 透传到批量分析 5 个子调用”“空白 system 不发送”);`py_compile` 通过;因并发会话改坏 `tests/conftest.py`,端点测试文件无法整文件运行,改为直调 7 个路由处理函数验证 `system_prompt` 全部透传且超 4000 字被 Pydantic 拒绝(退出码 0);Web `desktop-custom-instructions.test.ts` **4 passed**(含新增写作助手/行内改写接线断言)。
+- **复用说明**:全部复用既有 `loadDesktopCustomInstructionsDirective`、`streamChat` 的 `extraBody` 通道、`api-client` 发布端点与 `AiWritingService._complete/_astream` 的 system 参数,未新增设置存储、第二套指令构造或新工具名。平台独占:Windows 桌面端设置来源(Web 文字对话链路本就存在于 Web 端,RN 端不读取本机桌面设置)。
+
 ## 3. 仍未补齐的差距(不藏着)
 
 按对"像官方一样顺手"的影响排序:
 1. **连续看屏与边说边执行**:当前依赖截屏触发与静音后提交 turn,不是官方持续视频流/边说边动手;这是架构级差距,需要独立的常驻视觉流与增量动作调度,不能靠改一两个按钮伪装。
-2. **自定义指令覆盖范围**:实时语音与网页文字对话主链路已覆盖,但独立写作助手、行内改写等工具型模型调用尚未携带;语音与文字一键迁移草稿也未做。
+2. **自定义指令覆盖范围**:实时语音、网页文字对话主链路、独立写作助手 7 项功能与 IDE 行内改写已覆盖;语音与文字一键迁移草稿仍未做,输入框 `/polish` 等零散工具调用未逐个核对。
 3. **标注交互实机验收余项**:自由画笔、悬停小 × 单删、24 条常驻上限已实现并有单测与浏览器真实预览;真实 Tauri 窗口里鼠标悬停命中并点击小 × 的端到端验收尚未实机跑过。
 4. **模型速度档**:操作速度与鼠标速度已可独立调;官方模型速度档(Default/Fastest/Pro 500)未做,其中 Pro 500 属订阅付费语义,按零付费铁律不照搬。
 5. **多屏连续理解**:只能按 `displayIndex` 逐屏观察,不能同时持续理解多块屏幕。
 
-对外只能表述为"已覆盖 Skydive 的主路径并补齐操作速度/独立鼠标速度/静音/标注自由画笔与配色/悬停单删/标注清除/可改全局快捷键/HUD 贴角记忆/集中设置面板/侧栏独立菜单/实时语音与网页文字对话自定义长期指令,但仍未与官方逐项一致"。
+对外只能表述为"已覆盖 Skydive 的主路径并补齐操作速度/独立鼠标速度/静音/标注自由画笔与配色/悬停单删/标注清除/可改全局快捷键/HUD 贴角记忆/集中设置面板/侧栏独立菜单/实时语音、网页文字对话、独立写作助手与 IDE 行内改写的自定义长期指令,但仍未与官方逐项一致"。
