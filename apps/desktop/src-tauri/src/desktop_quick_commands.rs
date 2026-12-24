@@ -1215,6 +1215,7 @@ async fn execute_single_command(cmd: &QuickCommand) -> Value {
     let kind = cmd.kind();
     if matches!(cmd, QuickCommand::Stop) {
         let status = crate::desktop_computer::stop();
+        crate::desktop_computer::record_quick_command(kind, "ok", false);
         return json!({
             "matched": true,
             "executed": true,
@@ -1226,21 +1227,27 @@ async fn execute_single_command(cmd: &QuickCommand) -> Value {
         return json!({ "matched": false, "executed": false });
     };
     match crate::desktop_computer::execute_quick_action(&action, &params).await {
-        Ok(result) => json!({
-            "matched": true,
-            "executed": true,
-            "kind": kind,
-            "action": action,
-            "result": result,
-        }),
-        Err(err) => json!({
-            "matched": true,
-            "executed": false,
-            "kind": kind,
-            "action": action,
-            "errorCode": err.code,
-            "message": crate::desktop_computer::failure_reason(err.code),
-        }),
+        Ok(result) => {
+            crate::desktop_computer::record_quick_command(kind, "ok", false);
+            json!({
+                "matched": true,
+                "executed": true,
+                "kind": kind,
+                "action": action,
+                "result": result,
+            })
+        }
+        Err(err) => {
+            crate::desktop_computer::record_quick_command(kind, "not_executed", false);
+            json!({
+                "matched": true,
+                "executed": false,
+                "kind": kind,
+                "action": action,
+                "errorCode": err.code,
+                "message": crate::desktop_computer::failure_reason(err.code),
+            })
+        }
     }
 }
 
@@ -1313,6 +1320,14 @@ async fn execute_quick_chain(commands: &[QuickCommand]) -> Value {
             .unwrap_or_else(|| json!("EXECUTION_FAILED")));
         out["message"] = json!(message);
     }
+    let outcome = if all_ok {
+        "ok"
+    } else if completed > 0 {
+        "partial"
+    } else {
+        "not_executed"
+    };
+    crate::desktop_computer::record_quick_command("chain", outcome, true);
     out
 }
 

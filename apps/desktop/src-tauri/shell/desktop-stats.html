@@ -151,6 +151,20 @@
       </div>
     </section>
 
+    <section class="card" aria-label="本地快捷口令统计">
+      <div class="panel-title">
+        <h2>本地快捷口令（零模型）</h2>
+        <span id="quick-note">等待本地口令</span>
+      </div>
+      <div class="model-stats">
+        <div class="model-stat"><span>命中次数</span><b id="quick-total">0</b></div>
+        <div class="model-stat"><span>执行成功</span><b id="quick-ok">0</b></div>
+        <div class="model-stat"><span>未执行（拦截 / 失败）</span><b id="quick-not-executed">0</b></div>
+        <div class="model-stat"><span>多步口令链</span><b id="quick-chains">0</b></div>
+      </div>
+      <div class="model-empty" id="quick-empty">还没有本地快捷口令命中；说“打开记事本”“下一页”或“复制”这类口令时，本地直接执行、不调用模型。</div>
+    </section>
+
     <section class="card" aria-label="模型调用统计">
       <div class="panel-title">
         <h2>模型调用（真实上报）</h2>
@@ -192,7 +206,7 @@
     </section>
 
     <footer>
-      统计口径：桌面动作从本次桌面端启动起累计，所有经安全内核处理的桌面动作都计入（包括被模式挡下、用户取消与等待超时）；P95 由最近最多 256 条耗时样本计算。模型用量只统计后端回复流实际返回的 usage 帧，成本缺失显示“—”而不是当作 0 元。
+      统计口径：桌面动作从本次桌面端启动起累计，所有经安全内核处理的桌面动作都计入（包括被模式挡下、用户取消与等待超时）；P95 由最近最多 256 条耗时样本计算。模型用量只统计后端回复流实际返回的 usage 帧，成本缺失显示“—”而不是当作 0 元。本地快捷口令只记动作类型、成功/未执行与是否多步链，不记录用户口令原文。
     </footer>
   </div>
   <script src="desktop-stats.js"></script>

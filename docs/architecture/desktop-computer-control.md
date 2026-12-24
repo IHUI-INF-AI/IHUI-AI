@@ -438,6 +438,15 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **窗口左右贴靠**:在整句快捷键别名中新增「左半屏 / 放到左半屏 / 贴到左边 / 贴靠左边 / 窗口放左边 / 向左分屏」→ `Win+Left`,「右半屏 / 放到右半屏 / 贴到右边 / 贴靠右边 / 窗口放右边 / 向右分屏」→ `Win+Right`;复用 `keyboard_hotkey` 与危险组合键检查,不新增窗口管理动作。
 - **验证**:Rust `desktop_quick_commands` 21 项(新增 `parses_mouse_move_and_window_snap_aliases`,覆盖多步链「移动鼠标到 100 200，然后点击 100 200」、语义不抢活与非法坐标)、`desktop_computer` 39 项(补 `is_quick_action("mouse_move")` 断言)、`desktop_hud_window` 10 项、`desktop_privacy` 4 项、`desktop_uia` 4 项合计 78 项通过;动作契约守门 20 项、桌面通道注册表 34/34 通过。本批为本地口令解析与动作白名单扩展,无界面样式变化,未改 HUD/Web 视图。
 
+### 8.31 统计看板新增本地快捷口令（零模型）统计(平台独占:Windows 桌面端)
+
+把「先本地动手」的确定层命中与执行结果纳入已有桌面操作统计窗口,让用户一眼看到本地口令处理了多少次、成功多少、是否多步链;只读复用现有 `desktop_hud_status` 快照,不新增 Tauri 命令、IPC 权限或远程暴露面。
+
+- **状态统计**:`desktop_computer.rs` 的 `RuntimeState` 新增 `quick_usage: QuickCommandUsage`,提供 `record_quick_command(kind, outcome, chain)`,只累计命中次数 `total`、执行成功 `ok`、未执行 `notExecuted`、多步链 `chains` 以及最近类型 `lastKind` 与结果 `lastOutcome`(固定动作类型字符串,如 `launch_app`/`press_key`/`chain`,绝不记录用户口令原文或输入文本);`status_json()` 新增 `quickUsage` 字段,`resume()` 不清理这些累计统计(与动作指标、模型用量同口径:自本次启动起累计)。
+- **记录点**:`desktop_quick_commands.rs` 的 `execute_single_command` 在急停与动作成功时记 `ok`、被安全门拦下/失败时记 `not_executed`;`execute_quick_chain` 在全部成功记 `ok`、部分完成记 `partial`、一步未成记 `not_executed`;解析未命中的口令不计数,避免把普通对话算成本地命中。
+- **统计窗口**:`shell/desktop-stats.html` / `desktop-stats.js` 在结果分布下方新增「本地快捷口令（零模型）」紧凑卡片,四格展示命中次数、执行成功、未执行(拦截/失败)、多步口令链,右上角显示「最近：单键 · 成功 · 未调用模型」(类型映射为中文标签);无记录时显示空态说明。`?preview=1` 提供样例数据(命中 18、成功 16、未执行 2、多步链 3)供真实浏览器截图验收。
+- **验证**:Rust `desktop_quick_commands` 21 项、`desktop_computer` 40 项(新增 `本地快捷口令统计记录命中成功未执行与多步链`)、`desktop_hud_window` 10 项、`desktop_privacy` 4 项、`desktop_uia` 4 项合计 79 项通过;`node --check` 检查 `desktop-stats.js`/`desktop-hud.js` 通过;动作契约守门 20 项、桌面通道注册表 34/34 通过;用内置浏览器真实打开 `?preview=1` 截图验收(`desktop-stats-quick-usage.png`,930×740)。
+
 ## 9. 验证
 
 ```powershell

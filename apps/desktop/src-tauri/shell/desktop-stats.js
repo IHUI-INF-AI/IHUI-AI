@@ -2,8 +2,9 @@
  * © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
  * Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
  *
- * 桌面操作统计窗口：只读复用 `desktop_hud_status` 的 `computer.metrics`，
- * 不新增远程命令、不自己估算延迟；`?preview=1` 用静态样例验收布局。
+ * 桌面操作统计窗口：只读复用 `desktop_hud_status` 的 `computer.metrics`、
+ * `computer.modelUsage` 与 `computer.quickUsage`，不新增远程命令、不自己估算延迟；
+ * `?preview=1` 用静态样例验收布局。
  * 平台独占：Windows 桌面端。
  */
 (function () {
@@ -53,6 +54,37 @@
     lastModel: 'deepseek-v4-flash'
   };
 
+  var PREVIEW_QUICK_USAGE = {
+    total: 18,
+    ok: 16,
+    notExecuted: 2,
+    chains: 3,
+    lastKind: 'press_key',
+    lastOutcome: 'ok'
+  };
+
+  var QUICK_KIND_LABELS = {
+    launch_app: '打开应用',
+    screenshot: '截图',
+    scroll: '滚动',
+    click_index: '点第几个',
+    click_label: '按标签点击',
+    type_text: '输入文本',
+    clipboard_set: '写剪贴板',
+    hotkey: '组合键',
+    press_key: '单键',
+    close_window: '关闭窗口',
+    minimize_window: '最小化窗口',
+    maximize_window: '最大化窗口',
+    show_desktop: '显示桌面',
+    activate_window: '切到窗口',
+    mouse_move: '移动鼠标',
+    click_at: '坐标点击',
+    drag: '拖拽',
+    chain: '多步链',
+    stop: '急停'
+  };
+
   function byId(id) { return document.getElementById(id); }
 
   function formatMs(ms) {
@@ -81,8 +113,9 @@
     else el.className = 'rate-low';
   }
 
-  function render(metrics, modelUsage) {
+  function render(metrics, modelUsage, quickUsage) {
     renderModelUsage(modelUsage);
+    renderQuickUsage(quickUsage);
     var data = metrics && typeof metrics === 'object' ? metrics : {};
     var actions = Array.isArray(data.actions) ? data.actions.slice() : [];
     var total = Number(data.total) || 0;
@@ -203,6 +236,30 @@
     byId('model-empty').hidden = calls > 0;
   }
 
+  function renderQuickUsage(usage) {
+    var data = usage && typeof usage === 'object' ? usage : {};
+    var total = Number(data.total) || 0;
+    var ok = Number(data.ok) || 0;
+    var notExecuted = Number(data.notExecuted) || 0;
+    var chains = Number(data.chains) || 0;
+    byId('quick-total').textContent = formatTokens(total);
+    byId('quick-ok').textContent = formatTokens(ok);
+    byId('quick-not-executed').textContent = formatTokens(notExecuted);
+    byId('quick-chains').textContent = formatTokens(chains);
+    var note = byId('quick-note');
+    if (!total) {
+      note.textContent = '等待本地口令';
+    } else {
+      var kind = String(data.lastKind || '');
+      var kindLabel = QUICK_KIND_LABELS[kind] || kind || '本地口令';
+      var outcome = data.lastOutcome === 'ok'
+        ? '成功'
+        : (data.lastOutcome === 'partial' ? '部分完成' : '未执行');
+      note.textContent = '最近：' + kindLabel + ' · ' + outcome + ' · 未调用模型';
+    }
+    byId('quick-empty').hidden = total > 0;
+  }
+
   function setLive(online, label) {
     byId('live-label').textContent = label;
     byId('live-dot').style.background = online ? '#3ee0a1' : '#ffc857';
@@ -218,7 +275,7 @@
     internals.invoke('desktop_hud_status').then(function (status) {
       var computer = (status && status.computer) || {};
       setLive(true, '实时刷新');
-      render(computer.metrics || {}, computer.modelUsage || {});
+      render(computer.metrics || {}, computer.modelUsage || {}, computer.quickUsage || {});
     }).catch(function () {
       setLive(false, '连接中断，稍后重试');
     });
@@ -226,7 +283,7 @@
 
   if (previewMode) {
     setLive(true, '预览数据');
-    render(PREVIEW_METRICS, PREVIEW_MODEL_USAGE);
+    render(PREVIEW_METRICS, PREVIEW_MODEL_USAGE, PREVIEW_QUICK_USAGE);
   } else {
     poll();
     window.setInterval(poll, 1000);

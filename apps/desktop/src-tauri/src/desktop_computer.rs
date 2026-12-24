@@ -474,6 +474,51 @@ impl ModelUsageStats {
     }
 }
 
+/// 本地快捷口令(零模型确定层)的命中与执行统计:只记固定动作类型和结果,不记用户口令原文。
+#[derive(Default)]
+struct QuickCommandUsage {
+    total: u64,
+    ok: u64,
+    not_executed: u64,
+    chains: u64,
+    last_kind: String,
+    last_outcome: String,
+}
+
+impl QuickCommandUsage {
+    fn record(&mut self, kind: &str, outcome: &str, chain: bool) {
+        self.total = self.total.saturating_add(1);
+        if outcome == "ok" {
+            self.ok = self.ok.saturating_add(1);
+        } else {
+            self.not_executed = self.not_executed.saturating_add(1);
+        }
+        if chain {
+            self.chains = self.chains.saturating_add(1);
+        }
+        self.last_kind = kind.to_string();
+        self.last_outcome = outcome.to_string();
+    }
+
+    fn to_json(&self) -> Value {
+        json!({
+            "total": self.total,
+            "ok": self.ok,
+            "notExecuted": self.not_executed,
+            "chains": self.chains,
+            "lastKind": self.last_kind,
+            "lastOutcome": self.last_outcome,
+        })
+    }
+}
+
+/// 记录一次本地快捷口令执行结果(成功/未执行、是否多步链);只接收动作类型,不记录原文。
+pub(crate) fn record_quick_command(kind: &str, outcome: &str, chain: bool) {
+    if let Ok(mut st) = state().lock() {
+        st.quick_usage.record(kind, outcome, chain);
+    }
+}
+
 /// 记录一条真实模型用量(由 Web 对话层在收到后端 usage 帧时调用,仅接受数值与模型名)。
 #[allow(clippy::too_many_arguments)]
 pub fn record_model_usage(
@@ -574,6 +619,8 @@ struct RuntimeState {
     metrics_started_ms: u64,
     /// 真实模型调用用量(输入/输出 token、首字与总耗时、可选成本),来自后端 usage 上报。
     model_usage: ModelUsageStats,
+    /// 本地快捷口令(零模型确定层)的命中与执行统计,只记动作类型与结果,不落盘。
+    quick_usage: QuickCommandUsage,
 }
 
 static STATE: OnceLock<Mutex<RuntimeState>> = OnceLock::new();
@@ -804,6 +851,7 @@ pub fn status_json() -> Value {
         },
         "metrics": metrics_json_from(&st.metrics, st.metrics_started_ms),
         "modelUsage": st.model_usage.to_json(),
+        "quickUsage": st.quick_usage.to_json(),
     })
 }
 
@@ -4506,5 +4554,28 @@ mod tests {
         only_missing.record(1, 1, Some(2), None, None, None, Some(f64::NAN), None, 1);
         assert!(only_missing.to_json()["costUsd"].is_null());
         assert_eq!(only_missing.to_json()["costMissingCalls"], 1);
+    }
+
+    #[test]
+    fn 本地快捷口令统计记录命中成功未执行与多步链() {
+        let mut usage = QuickCommandUsage::default();
+        let empty = usage.to_json();
+        assert_eq!(empty["total"], 0);
+        assert_eq!(empty["ok"], 0);
+        assert_eq!(empty["notExecuted"], 0);
+        assert_eq!(empty["chains"], 0);
+        assert_eq!(empty["lastKind"], "");
+        assert_eq!(empty["lastOutcome"], "");
+
+        usage.record("launch_app", "ok", false);
+        usage.record("scroll", "not_executed", false);
+        usage.record("chain", "partial", true);
+        let value = usage.to_json();
+        assert_eq!(value["total"], 3);
+        assert_eq!(value["ok"], 1);
+        assert_eq!(value["notExecuted"], 2);
+        assert_eq!(value["chains"], 1);
+        assert_eq!(value["lastKind"], "chain");
+        assert_eq!(value["lastOutcome"], "partial");
     }
 }
