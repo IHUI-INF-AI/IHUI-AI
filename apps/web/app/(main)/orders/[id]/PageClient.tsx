@@ -6,6 +6,7 @@
 
 import { toFriendlyOr, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatLocalDateTime } from '@/lib/date-utils'
+import { navigateBackOr } from '@/lib/browser-back'
 import { useParams, useRouter } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
@@ -116,7 +117,7 @@ export default function OrderDetailPage() {
           variant="ghost"
           size="sm"
           className="whitespace-nowrap"
-          onClick={() => router.back()}
+          onClick={() => navigateBackOr(router, '/orders')}
         >
           <ArrowLeft className="mr-1.5 h-4 w-4 shrink-0" />
           {tc('back')}
@@ -165,7 +166,7 @@ export default function OrderDetailPage() {
 
   return (
     <div className="px-4 py-4 mx-auto max-w-2xl space-y-4">
-      <Button variant="ghost" size="sm" className="whitespace-nowrap" onClick={() => router.back()}>
+      <Button variant="ghost" size="sm" className="whitespace-nowrap" onClick={() => navigateBackOr(router, '/orders')}>
         <ArrowLeft className="mr-1.5 h-4 w-4 shrink-0" />
         {tc('back')}
       </Button>

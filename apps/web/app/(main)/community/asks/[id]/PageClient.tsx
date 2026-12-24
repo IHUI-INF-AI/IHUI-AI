@@ -14,6 +14,7 @@ import { toast } from '@/components/common/Toaster'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 import { apiOrThrow } from '@/lib/api'
+import { navigateBackOr } from '@/lib/browser-back'
 import { useAuth } from '@/hooks/use-auth'
 import { useConfirm } from '@/hooks/use-confirm'
 import { fetchAsk, fetchAskAnswers } from '../../_shared/api'
@@ -141,7 +142,7 @@ export default function AskDetailPage() {
     return (
       <AskDetailErrorView
         error={error}
-        onBack={() => router.back()}
+        onBack={() => navigateBackOr(router, '/community/asks')}
         onRetry={() => void refetch()}
       />
     )
@@ -194,7 +195,7 @@ export default function AskDetailPage() {
         isOwner={isOwner}
         isDeleting={removeAskMut.isPending}
         onDelete={() => void handleDeleteAsk()}
-        onBack={() => router.back()}
+        onBack={() => navigateBackOr(router, '/community/asks')}
       />
 
       <AskQuestionCard ask={ask} totalAnswers={totalAnswers} />

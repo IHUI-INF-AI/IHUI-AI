@@ -13,6 +13,7 @@ import { useTranslations } from 'next-intl'
 import { ArrowLeft, Loader2, ShoppingCart, Tag, Check } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
+import { navigateBackOr } from '@/lib/browser-back'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { Input } from '@/components/form'
 import { cn } from '@/lib/utils'
@@ -106,7 +107,7 @@ function BuyConfirmContent() {
       <div className="mx-auto w-full max-w-3xl space-y-4">
         <button
           type="button"
-          onClick={() => router.back()}
+          onClick={() => navigateBackOr(router, courseId ? `/learn/${courseId}` : '/learn')}
           className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
@@ -120,7 +121,7 @@ function BuyConfirmContent() {
     <div className="px-4 py-4 mx-auto w-full max-w-3xl space-y-5">
       <button
         type="button"
-        onClick={() => router.back()}
+        onClick={() => navigateBackOr(router, courseId ? `/learn/${courseId}` : '/learn')}
         className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
@@ -239,7 +240,7 @@ function BuyConfirmContent() {
               {createMut.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
               {t('confirmPurchase')}
             </Button>
-            <Button variant="tertiary" onClick={() => router.back()}>
+            <Button variant="tertiary" onClick={() => navigateBackOr(router, courseId ? `/learn/${courseId}` : '/learn')}>
               {tc('cancel')}
             </Button>
           </div>
