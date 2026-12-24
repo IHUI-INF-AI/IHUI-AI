@@ -26667,7 +26667,7 @@
     "studentCenter": "学员中心",
     "myLessons": "我的课程",
     "studyNotes": "学习笔记",
-    "examPapers": "试卷",
+    "examPapers": "我的论文",
     "certificates": "证书",
     "myArticlesNav": "我的文章",
     "myQa": "我的问答",
@@ -32336,7 +32336,7 @@
     "editProfile": "编辑资料"
   },
   "qrCode": {
-    "title": "扫描二维码",
+    "title": "我的二维码",
     "scanTip": "使用智汇 AI 客户端扫描二维码",
     "share": "复制邀请链接",
     "loading": "加载中...",

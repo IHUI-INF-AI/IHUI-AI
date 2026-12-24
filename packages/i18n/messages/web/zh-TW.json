@@ -26658,7 +26658,7 @@
     "studentCenter": "學員中心",
     "myLessons": "我的課程",
     "studyNotes": "學習筆記",
-    "examPapers": "試卷",
+    "examPapers": "我的論文",
     "certificates": "證書",
     "myArticlesNav": "我的文章",
     "myQa": "我的問答",
@@ -32326,7 +32326,7 @@
     "editProfile": "編輯資料"
   },
   "qrCode": {
-    "title": "掃描 QR Code",
+    "title": "我的二維碼",
     "scanTip": "使用智匯 AI 用戶端掃描 QR Code",
     "share": "複製邀請連結",
     "loading": "載入中...",

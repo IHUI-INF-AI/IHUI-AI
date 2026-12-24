@@ -26468,7 +26468,7 @@
     "studentCenter": "受講生センター",
     "myLessons": "マイコース",
     "studyNotes": "学習ノート",
-    "examPapers": "試験問題",
+    "examPapers": "マイ論文",
     "certificates": "証明書",
     "myArticlesNav": "マイ記事",
     "myQa": "マイQ&A",
@@ -32135,7 +32135,7 @@
     "editProfile": "プロフィール編集"
   },
   "qrCode": {
-    "title": "QR コードをスキャン",
+    "title": "マイQRコード",
     "scanTip": "生慧 AI アプリで QR コードをスキャンしてください",
     "share": "招待リンクをコピー",
     "loading": "読み込み中...",

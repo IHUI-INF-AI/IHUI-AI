@@ -279,7 +279,7 @@ describe('后台页签专属页与前台无标签页(2026-12-24 体检整改第 
     })
     expect(resolvePathLabelSpec('/settings/devices')).toEqual({
       ns: 'settings',
-      key: 'devices.title',
+      key: 'devices.navTitle',
     })
     expect(resolvePathLabelSpec('/settings/agent-security')).toEqual({
       ns: 'settings',
@@ -305,6 +305,49 @@ describe('后台页签专属页与前台无标签页(2026-12-24 体检整改第 
     })
     expect(resolvePathDynamicLabel('/vip/enterprise')).toBe('企业版')
     expect(resolvePathDynamicLabel('/vip/license')).toBe('授权说明')
+  })
+
+  it('顶栏标签规格指向页面真实词条(修复错配与同模块串名)', () => {
+    expect(resolvePathLabelSpec('/news/articles/edit')).toEqual({
+      ns: 'articles',
+      key: 'editTitle',
+    })
+    expect(resolvePathLabelSpec('/community/circles/post')).toEqual({
+      ns: 'circlePostPage',
+      key: 'cardTitle',
+    })
+    expect(resolvePathLabelSpec('/community/asks/edit')).toEqual({
+      ns: 'asksEditFormPage',
+      key: 'publishTitle',
+    })
+    expect(resolvePathLabelSpec('/community/asks/edit/[id]')).toEqual({
+      ns: 'asksEditFormPage',
+      key: 'editTitle',
+    })
+    expect(resolvePathLabelSpec('/feature-center/agents')).toEqual({
+      ns: 'featureCenter.agents',
+      key: 'title',
+    })
+    expect(resolvePathLabelSpec('/distribution/company')).toEqual({
+      ns: 'nav',
+      key: 'companyEntity',
+    })
+    expect(resolvePathLabelSpec('/resources/affiliates')).toEqual({
+      ns: 'affiliates',
+      key: 'heroTitle',
+    })
+    expect(resolvePathLabelSpec('/settings/connected-accounts')).toEqual({
+      ns: 'settings',
+      key: 'connectedAccountsTitle',
+    })
+    expect(resolvePathLabelSpec('/settings/llm')).toEqual({
+      ns: 'settings',
+      key: 'llmConfigsTitle',
+    })
+    expect(resolvePathLabelSpec('/student/papers')).toEqual({ ns: 'nav', key: 'examPapers' })
+    expect(resolvePathLabelSpec('/mcp-store')).toEqual({ ns: 'mcpStore', key: 'title' })
+    expect(resolvePathDynamicLabel('/openclaw')).toBe('OpenClaw 工作台')
+    expect(resolvePathDynamicLabel('/tools/pdf/merge')).toBe('PDF 合并')
   })
 
   it('前台 17 个原无标签页已命名(不再回退英文 slug)', () => {
