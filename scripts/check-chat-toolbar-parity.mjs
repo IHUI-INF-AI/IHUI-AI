@@ -1,0 +1,450 @@
+#!/usr/bin/env node
+/* eslint-disable no-console -- 守门脚本为 CLI 工具,需 console 输出诊断信息 */
+/**
+ * check-chat-toolbar-parity.mjs — 对话输入框 / 画布工具栏跨端同步守门
+ *
+ * 立因(2026-12-24 李总):「这些东西应该是自动对齐、同步开发调整的,为啥总出现这问题」。
+ * 旧守门 R50 只锁 RN 输入框双圈,R51 只锁 RN 内部几个锚点;两端结构没有对账,
+ * 改 Web 不同步 RN、或改 RN 不同步 Web 都能提交,于是底栏语音笔记/缩放按钮反复漂移。
+ *
+ * 本守门补上跨端这道闸:
+ *   1) 结构对账:Web 与 RN 的输入框底栏右簇必须同为 voice → model → send,
+ *      语音笔记必须只在「+」菜单、不得常驻底栏;
+ *      画布顶栏右簇必须同为 zoom-out → zoom-reset → zoom-in → fit,
+ *      底部只允许「回到最新输出」悬浮钮,不得出现缩放条。
+ *   2) 同批开发:暂存了 Web 对话工具条锚点文件却没有任何 RN 锚点改动(或反过来),
+ *      直接拒提交——逼着两端同批改、同批验。
+ *
+ * 判定面:
+ *   --staged   索引面(提交链用,默认)
+ *   --worktree 工作区(人工逃生舱)
+ *   --head      HEAD 面(CI 全量)
+ * 退出码: 0 通过 / 1 违约 / 2 未判定
+ * 应急: HUSKY_SKIP_CHAT_TOOLBAR_PARITY=1 git commit ...(须在提交信息写「跨端:仅Web/仅RN(原因)」)
+ */
+import { execFileSync } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
+
+const FILES = {
+  spec: 'packages/shared/src/ui/master-composer-spec.ts',
+  webInput: 'apps/web/src/components/chat/message-input.tsx',
+  webFlow: 'apps/web/src/components/chat/chat-flow-canvas.tsx',
+  rnInput: 'apps/mobile-rn/src/components/InputArea.tsx',
+  rnChatBar: 'apps/mobile-rn/src/components/chat/ChatInputBar.tsx',
+  rnHome: 'apps/mobile-rn/src/screens/HomeScreen.tsx',
+  rnAgentChat: 'apps/mobile-rn/src/screens/AgentChatScreen.tsx',
+  rnVoiceNote: 'apps/mobile-rn/src/components/chat/VoiceNote.tsx',
+  rnFlow: 'packages/app/src/features/chat/ChatFlowCanvas.tsx',
+}
+
+/** Web 对话工具条锚点:改这些文件必须同批出现 RN 对话工具条实现改动 */
+const WEB_BATCH_ANCHORS = new Set([
+  'apps/web/src/components/chat/message-input.tsx',
+  'apps/web/src/components/chat/realtime-voice-button.tsx',
+  'apps/web/src/components/chat/model-selector.tsx',
+  'apps/web/src/components/chat/chat-flow-canvas.tsx',
+  'apps/web/src/components/chat/voice-note.tsx',
+])
+
+/** RN 对话工具条锚点:改这些文件必须同批出现 Web 对话工具条实现改动 */
+const RN_BATCH_ANCHORS = new Set([
+  'apps/mobile-rn/src/components/InputArea.tsx',
+  'apps/mobile-rn/src/components/chat/ChatInputBar.tsx',
+  'apps/mobile-rn/src/components/chat/VoiceNote.tsx',
+  'packages/app/src/features/chat/ChatFlowCanvas.tsx',
+])
+
+function normPath(file) {
+  return String(file || '').replace(/\\/g, '/').replace(/^\.\//, '')
+}
+
+/** 去注释后再做结构对账,注释里写一句不算 */
+function stripComments(src) {
+  return String(src)
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .split(/\r?\n/)
+    .filter((line) => !/^\s*(\/\/|\*)/.test(line))
+    .join('\n')
+}
+
+/** 按出现顺序收集 (token, index),用于比较两端槽位顺序 */
+function orderedTokens(pairs) {
+  return pairs
+    .filter(([, idx]) => idx >= 0)
+    .sort((a, b) => a[1] - b[1])
+    .map(([token]) => token)
+}
+
+/** Web 输入框底栏:右簇固定 voice → model → send */
+function extractWebComposerTokens(raw) {
+  const src = stripComments(raw)
+  const actionsStart = src.indexOf('ai-input-toolbar-actions')
+  const sendStart = src.indexOf('ai-input-toolbar-send', actionsStart)
+  if (actionsStart < 0 || sendStart < 0) return null
+  const actions = src.slice(actionsStart, sendStart)
+  const voiceIdx = actions.indexOf('<MemoRealtimeVoiceButton')
+  const modelIdx = Math.min(
+    ...[actions.indexOf('<MemoModelSelector'), actions.indexOf('props.modelSlot')].filter(
+      (i) => i >= 0,
+    ),
+  )
+  const seq = orderedTokens([
+    ['voice', voiceIdx],
+    ['model', modelIdx],
+  ])
+  return [...seq, 'send']
+}
+
+/** RN 输入框底栏:toolbarRow 内固定 voice → model → send */
+function extractRnComposerTokens(raw) {
+  const src = stripComments(raw)
+  const rowStart = src.indexOf('styles.toolbarRow')
+  if (rowStart < 0) return null
+  const row = src.slice(rowStart)
+  const modelIdx = row.indexOf('resolvedModelButtonNode')
+  const sendIdx = row.indexOf('sendInShellNode}')
+  const voiceIdx = row.indexOf('micIconOnly')
+  const seq = orderedTokens([
+    ['voice', voiceIdx],
+    ['model', modelIdx],
+    ['send', sendIdx],
+  ])
+  return seq.length === 3 ? seq : null
+}
+
+/** Web 画布顶栏右簇:zoom-out → zoom-reset → zoom-in → fit */
+function extractWebFlowTokens(raw) {
+  const src = stripComments(raw)
+  const zoomOut = src.indexOf("t('flow.zoomOut')")
+  const reset = src.indexOf('onClick={resetZoom}', zoomOut)
+  const zoomIn = src.indexOf("t('flow.zoomIn')", reset)
+  const fit = src.indexOf('onClick={fitView}', zoomIn)
+  const seq = orderedTokens([
+    ['zoom-out', zoomOut],
+    ['zoom-reset', reset],
+    ['zoom-in', zoomIn],
+    ['fit', fit],
+  ])
+  return seq.length === 4 ? seq : null
+}
+
+/** RN 画布顶栏右簇:按 Web 同序的四个 testID */
+function extractRnFlowTokens(raw) {
+  const src = stripComments(raw)
+  const seq = orderedTokens([
+    ['zoom-out', src.indexOf('testID="flow-zoom-out"')],
+    ['zoom-reset', src.indexOf('testID="flow-reset-zoom"')],
+    ['zoom-in', src.indexOf('testID="flow-zoom-in"')],
+    ['fit', src.indexOf('testID="flow-fit-button"')],
+  ])
+  return seq.length === 4 ? seq : null
+}
+
+/** 纯判据:输入各端源码文本,返回违约列表(空 = 通过) */
+export function evaluateToolbarParity(sources) {
+  const violations = []
+  const s = Object.fromEntries(
+    Object.entries(sources).map(([k, v]) => [k, stripComments(v || '')]),
+  )
+
+  // 共享槽位契约是唯一真相源:改 spec 就必须两端同批跟上
+  const slotMatch = s.spec.match(/right:\s*\[([^\]]+)\]/)
+  const expectedSeq = slotMatch
+    ? [...slotMatch[1].matchAll(/['"]([a-z0-9-]+)['"]/g)].map((m) => m[1])
+    : []
+  if (expectedSeq.length === 0) {
+    violations.push('共享契约 MASTER_COMPOSER_TOOLBAR_SLOTS.right 缺失或无法解析')
+  }
+
+  const webSeq = extractWebComposerTokens(s.webInput)
+  const rnSeq = extractRnComposerTokens(s.rnInput)
+  if (!webSeq) violations.push('Web 输入框底栏锚点缺失(找不到 ai-input-toolbar-actions/send)')
+  if (!rnSeq) violations.push('RN 输入框底栏锚点缺失(找不到 toolbarRow 内的语音/模型/发送位)')
+  if (webSeq && expectedSeq.length > 0 && webSeq.join('>') !== expectedSeq.join('>')) {
+    violations.push(
+      `Web 底栏右簇未跟上共享契约:契约=${expectedSeq.join(' > ')} / Web=${webSeq.join(' > ')}`,
+    )
+  }
+  if (rnSeq && expectedSeq.length > 0 && rnSeq.join('>') !== expectedSeq.join('>')) {
+    violations.push(
+      `RN 底栏右簇未跟上共享契约:契约=${expectedSeq.join(' > ')} / RN=${rnSeq.join(' > ')}`,
+    )
+  }
+  if (webSeq && rnSeq && webSeq.join('>') !== rnSeq.join('>')) {
+    violations.push(`输入框底栏右簇漂移:Web=${webSeq.join(' > ')} / RN=${rnSeq.join(' > ')}`)
+  }
+
+  // 语音笔记只在「+」菜单:Web 全文件只允许出现一次 VoiceNote,且在 toolsMenuItems 内
+  const voiceNoteUses = (s.webInput.match(/<VoiceNote\b/g) || []).length
+  if (voiceNoteUses !== 1 || s.webInput.indexOf('<VoiceNote') < s.webInput.indexOf('toolsMenuItems')) {
+    violations.push('Web 语音笔记必须只从「+ → 更多工具」进入(全文件仅 1 处 <VoiceNote>)')
+  }
+  if (/\bvoiceNoteNode\b/.test(s.rnInput)) {
+    violations.push('RN InputArea 重新出现 voiceNoteNode 常驻底栏插槽')
+  }
+  if (!/maxWidth:\s*160\b/.test(s.rnInput)) {
+    violations.push('RN 模型按钮宽度上限未对齐 Web max-w-40(160)')
+  }
+  if (/icon-lg/.test(s.rnInput)) {
+    violations.push('RN 底栏语音钮重新出现 40px 图标档(必须 32×32 AudioLines)')
+  }
+  if (!/variant=\{micActive \? 'tertiary' : 'icon-muted'\}[\s\S]{0,160}size="icon-sm"/.test(s.rnInput)) {
+    violations.push('RN 回退语音钮不再是 32×32 icon-sm AudioLines 分支')
+  }
+
+  // + 面板必须提供语音笔记入口,且不得用常驻触发钮
+  if (!/key:\s*'voice-note'/.test(s.rnChatBar) || !/hideTrigger/.test(s.rnChatBar)) {
+    violations.push('RN ChatInputBar 的 + 面板缺少 voice-note 项或 VoiceNote 未隐藏常驻触发钮')
+  }
+  for (const [label, host] of [
+    ['HomeScreen', s.rnHome],
+    ['AgentChatScreen', s.rnAgentChat],
+  ]) {
+    if (!/key:\s*'voice-note'/.test(host) || !/hideTrigger/.test(host)) {
+      violations.push(`RN ${label} 的 + 面板缺少 voice-note 项或 VoiceNote 未隐藏常驻触发钮`)
+    }
+    if (/\bvoiceNoteNode\b/.test(host)) {
+      violations.push(`RN ${label} 重新把语音笔记塞回底栏 voiceNoteNode`)
+    }
+  }
+  if (!/visible\?: boolean/.test(s.rnVoiceNote) || !/hideTrigger\?/.test(s.rnVoiceNote)) {
+    violations.push('RN VoiceNote 受控面板能力(visible/onClose/hideTrigger)回退')
+  }
+
+  // 画布工具栏:两端顶栏同序,底部只留回到最新
+  const webFlowSeq = extractWebFlowTokens(s.webFlow)
+  const rnFlowSeq = extractRnFlowTokens(s.rnFlow)
+  if (!webFlowSeq) violations.push('Web 画布顶栏缩放簇锚点缺失')
+  if (!rnFlowSeq) violations.push('RN 画布顶栏缩放簇锚点缺失')
+  if (webFlowSeq && rnFlowSeq && webFlowSeq.join('>') !== rnFlowSeq.join('>')) {
+    violations.push(`画布顶栏右簇漂移:Web=${webFlowSeq.join(' > ')} / RN=${rnFlowSeq.join(' > ')}`)
+  }
+  const rnZoomIn = (s.rnFlow.match(/testID="flow-zoom-in"/g) || []).length
+  const rnZoomOut = (s.rnFlow.match(/testID="flow-zoom-out"/g) || []).length
+  if (rnZoomIn !== 1 || rnZoomOut !== 1) {
+    violations.push('RN 画布缩放钮必须各只有 1 份(顶部一份,底部不得复制)')
+  }
+  if (/\b(?:bottomBar|zoomControls)\b/.test(s.rnFlow)) {
+    violations.push('RN 画布重新出现底部缩放条(bottomBar/zoomControls)')
+  }
+  if (!/followBar:\s*\{[\s\S]{0,160}position:\s*'absolute'[\s\S]{0,120}alignItems:\s*'center'/.test(s.rnFlow)) {
+    violations.push('RN 画布「回到最新输出」未采用底部居中悬浮层')
+  }
+  const webBack = s.webFlow.slice(s.webFlow.indexOf("t('flow.backToLatest')"))
+  if (webBack.includes("t('flow.zoomIn')")) {
+    violations.push('Web 画布底部重新出现了缩放控件(基准已变,同步更新 RN 与判据)')
+  }
+
+  return violations
+}
+
+/** 判据:暂存两端锚点必须同批出现(单端改工具条直接拒提交) */
+export function evaluateSameBatch(files) {
+  const list = (Array.isArray(files) ? files : []).map(normPath)
+  const web = list.filter((f) => WEB_BATCH_ANCHORS.has(f))
+  const rn = list.filter((f) => RN_BATCH_ANCHORS.has(f))
+  const violations = []
+  if (web.length > 0 && rn.length === 0) {
+    violations.push(
+      `本次只改了 Web 对话工具条锚点(${web.join(', ')}),未见同批 RN 工具条改动(${[...RN_BATCH_ANCHORS].join(', ')})`,
+    )
+  }
+  if (rn.length > 0 && web.length === 0) {
+    violations.push(
+      `本次只改了 RN 对话工具条锚点(${rn.join(', ')}),未见同批 Web 基准改动(${[...WEB_BATCH_ANCHORS].join(', ')})`,
+    )
+  }
+  return violations
+}
+
+function gitShow(revPath) {
+  try {
+    return execFileSync('git', ['show', revPath], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      windowsHide: true,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    })
+  } catch {
+    return null
+  }
+}
+
+function loadFace(face) {
+  if (face === 'head' || face === 'staged') {
+    const prefix = face === 'head' ? 'HEAD:' : ':'
+    const out = {}
+    for (const [key, rel] of Object.entries(FILES)) {
+      const text = gitShow(`${prefix}${rel}`)
+      if (text === null) {
+        console.error(`❌ 取不到 ${face} 面文件:${rel}(未判定)`)
+        process.exit(2)
+      }
+      out[key] = text
+    }
+    return out
+  }
+  const out = {}
+  for (const [key, rel] of Object.entries(FILES)) {
+    const full = join(ROOT, rel)
+    if (!existsSync(full)) {
+      console.error(`❌ 找不到源文件:${rel}(未判定)`)
+      process.exit(2)
+    }
+    out[key] = readFileSync(full, 'utf8')
+  }
+  return out
+}
+
+function stagedFiles() {
+  try {
+    return execFileSync('git', ['diff', '--cached', '--name-only'], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      windowsHide: true,
+    })
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean)
+  } catch {
+    console.error('❌ 取不到暂存文件清单(未判定)')
+    process.exit(2)
+  }
+}
+
+function selfTest() {
+  const base = {
+    spec: `export const MASTER_COMPOSER_TOOLBAR_SLOTS = { left: ['plus'], right: ['voice', 'model', 'send'] } as const`,
+    webInput: `
+      const toolsMenuItems = <div><VoiceNote conversationId={conversationId} variant="row" /></div>
+      <div className="ai-input-toolbar-actions">
+        <MemoRealtimeVoiceButton disabled={isStreaming} />
+        <MemoModelSelector value={model} />
+      </div>
+      <div className="ai-input-toolbar-send"><button data-testid="send" /></div>`,
+    rnInput: `
+      // toolbarRow
+      <View style={styles.toolbarRow}>
+        {micIconOnly ? <AudioLines size={16} /> : null}
+        <View variant={micActive ? 'tertiary' : 'icon-muted'} size="icon-sm" />
+        {resolvedModelButtonNode}
+        {sendInShellNode}
+      </View>
+      const catChip = { maxWidth: 160 };`,
+    rnChatBar: `const item = { key: 'voice-note' }; <VoiceNote hideTrigger visible={voiceNoteVisible} />`,
+    rnHome: `const item = { key: 'voice-note' }; <VoiceNote hideTrigger />`,
+    rnAgentChat: `const item = { key: 'voice-note' }; <VoiceNote hideTrigger />`,
+    rnVoiceNote: `interface P { visible?: boolean; hideTrigger?: boolean }`,
+    webFlow: `const x = t('flow.zoomOut'); const y = <Button onClick={resetZoom}>100%</Button>; const z = t('flow.zoomIn'); const f = <Button onClick={fitView}>fit</Button>; const b = t('flow.backToLatest');`,
+    rnFlow: `
+      <Button testID="flow-zoom-out" />
+      <Button testID="flow-reset-zoom" />
+      <Button testID="flow-zoom-in" />
+      <Button testID="flow-fit-button" />
+      const styles = { followBar: { position: 'absolute', alignItems: 'center' } };`,
+  }
+  const cases = [
+    ['合规基线', base, 0],
+    [
+      'RN 底栏重新出现 voiceNoteNode',
+      { ...base, rnInput: base.rnInput + '\nconst x = voiceNoteNode' },
+      1,
+    ],
+    [
+      'RN 底栏顺序颠倒(model 在 voice 前)',
+      {
+        ...base,
+        rnInput: base.rnInput.replace(
+          '{micIconOnly ? <AudioLines size={16} /> : null}\n        <View variant={micActive ? \'tertiary\' : \'icon-muted\'} size="icon-sm" />\n        {resolvedModelButtonNode}',
+          '{resolvedModelButtonNode}\n        {micIconOnly ? <AudioLines size={16} /> : null}\n        <View variant={micActive ? \'tertiary\' : \'icon-muted\'} size="icon-sm" />',
+        ),
+      },
+      1,
+    ],
+    [
+      'RN 画布底部冒出缩放条',
+      {
+        ...base,
+        rnFlow: base.rnFlow + '\nconst old = bottomBar',
+      },
+      1,
+    ],
+    [
+      'RN + 面板漏掉语音笔记',
+      {
+        ...base,
+        rnChatBar: `<VoiceNote hideTrigger />`,
+      },
+      1,
+    ],
+    [
+      'Web 把语音笔记挪回底栏',
+      {
+        ...base,
+        webInput: base.webInput.replace(
+          '</div>',
+          '</div><VoiceNote conversationId={conversationId} variant="row" />',
+        ),
+      },
+      1,
+    ],
+    ['仅改 Web 不同步 RN', { files: ['apps/web/src/components/chat/message-input.tsx'] }, 1],
+    [
+      '共享契约新增槽位但两端未跟进',
+      {
+        ...base,
+        spec: `export const MASTER_COMPOSER_TOOLBAR_SLOTS = { left: ['plus'], right: ['voice', 'model', 'attach', 'send'] } as const`,
+      },
+      1,
+    ],
+    ['两端同批改', { files: [...WEB_BATCH_ANCHORS, ...RN_BATCH_ANCHORS] }, 0],
+  ]
+  let failed = 0
+  for (const [name, payload, want] of cases) {
+    const violations = payload.files
+      ? evaluateSameBatch(payload.files)
+      : evaluateToolbarParity(payload)
+    if ((violations.length > 0 ? 1 : 0) !== want) {
+      failed += 1
+      console.error(`✗ 自测失败:${name} 期望${want ? '拦' : '放'} 实得:${violations.join(' | ') || '通过'}`)
+    }
+  }
+  if (failed > 0) process.exit(1)
+  console.log(`✅ 对话工具条跨端对账自测通过(${cases.length} 例)`)
+}
+
+function main() {
+  const args = process.argv.slice(2)
+  if (args.includes('--self-test')) {
+    selfTest()
+    return
+  }
+  const face = args.includes('--head')
+    ? 'head'
+    : args.includes('--worktree')
+      ? 'worktree'
+      : 'staged'
+  const sources = loadFace(face)
+  const violations = evaluateToolbarParity(sources)
+  if (face === 'staged') {
+    violations.push(...evaluateSameBatch(stagedFiles()))
+  }
+  if (violations.length > 0) {
+    console.error(`❌ 对话工具条跨端同步守门失败(${face} 面):`)
+    for (const v of violations) console.error(`  - ${v}`)
+    console.error(
+      '修复:两端按 Web 基准同批改;底栏右簇 voice → model → send、语音笔记放 + 菜单;画布顶栏 - → 100% → + → 适配、底部只留回到最新。' +
+        '确属单端兼容修复时在提交信息写「跨端:仅Web/仅RN(原因)」并用 HUSKY_SKIP_CHAT_TOOLBAR_PARITY=1 跳过。',
+    )
+    process.exit(1)
+  }
+  console.log(`✅ 对话工具条跨端对账通过(${face} 面)`)
+}
+
+if (process.argv[1] && normPath(process.argv[1]).endsWith('check-chat-toolbar-parity.mjs')) {
+  main()
+}
