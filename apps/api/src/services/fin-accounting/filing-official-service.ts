@@ -112,6 +112,24 @@ export function buildFilingOfficialVars(row: FilingOfficialVarsRow): Record<stri
   return vars
 }
 
+const FORBIDDEN_BUTTON_RE = /缴款|扣款|作废申报/
+
+/** 申报自动脚本只允许填报并提交申报;缴款/扣款/作废类按钮一律拒绝,避免误操作资金或作废申报 */
+export function findForbiddenFilingStep(steps: readonly OfficialStep[]): string | null {
+  for (const [index, step] of steps.entries()) {
+    const texts =
+      step.type === 'clickText'
+        ? [step.text ?? '']
+        : step.type === 'clickAnyText'
+          ? (step.texts ?? [])
+          : []
+    if (texts.some((text) => FORBIDDEN_BUTTON_RE.test(text))) {
+      return `第 ${index + 1} 步包含缴款/扣款/作废申报类按钮，申报自动脚本只允许填报并提交申报，不允许自动缴款或作废`
+    }
+  }
+  return null
+}
+
 /** 是否已进入提交阶段但结果不确定(此时禁止自动重试,避免重复申报) */
 export function isUncertainOfficialRun(
   payload: Record<string, unknown> | null | undefined,
@@ -161,6 +179,8 @@ export function evaluateFilingOfficialReadiness(input: {
   const valid = validateSteps(input.steps)
   if (!valid.ok)
     return fail('FILING_OFFICIAL_SCRIPT_INVALID', `官方页面步骤脚本无效：${valid.reason}`)
+  const forbidden = findForbiddenFilingStep(input.steps)
+  if (forbidden) return fail('FILING_OFFICIAL_SCRIPT_INVALID', forbidden)
   if (!input.steps.some((step) => isCommitStep(step))) {
     return fail(
       'FILING_OFFICIAL_COMMIT_STEP_MISSING',
@@ -181,6 +201,8 @@ export function evaluateFilingOfficialPreflight(input: {
   const valid = validateSteps(input.steps)
   if (!valid.ok)
     return fail('FILING_OFFICIAL_SCRIPT_INVALID', `官方页面步骤脚本无效：${valid.reason}`)
+  const forbidden = findForbiddenFilingStep(input.steps)
+  if (forbidden) return fail('FILING_OFFICIAL_SCRIPT_INVALID', forbidden)
   if (!input.steps.some((step) => isCommitStep(step))) {
     return fail(
       'FILING_OFFICIAL_COMMIT_STEP_MISSING',
@@ -264,6 +286,10 @@ export async function saveFilingOfficialScriptForReturn(
       400,
       'FILING_OFFICIAL_COMMIT_STEP_MISSING',
     )
+  }
+  const forbidden = findForbiddenFilingStep(input.steps as OfficialStep[])
+  if (forbidden) {
+    throw new AppError(forbidden, 400, 'FILING_OFFICIAL_SCRIPT_INVALID')
   }
   try {
     await saveOfficialScript({

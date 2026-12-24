@@ -9,6 +9,7 @@ import {
   evaluateFilingOfficialPreflight,
   evaluateFilingOfficialReadiness,
   filingScriptKey,
+  findForbiddenFilingStep,
   isUncertainOfficialRun,
   resolveOfficialReceipt,
   type FilingOfficialVarsRow,
@@ -147,6 +148,24 @@ describe('申报表自动报送硬闸门', () => {
         steps: [{ type: 'clickText', text: '我要查询' }],
       }),
     ).toMatchObject({ ok: false, code: 'FILING_OFFICIAL_COMMIT_STEP_MISSING' })
+  })
+
+  it('脚本包含缴款、扣款或作废申报按钮时拒绝(只允许提交申报)', () => {
+    const unsafeSteps: OfficialStep[] = [
+      ...COMMIT_STEPS,
+      { type: 'clickText', text: '立即缴款', commit: true },
+    ]
+    expect(evaluateFilingOfficialReadiness({ ...ready, steps: unsafeSteps })).toMatchObject({
+      ok: false,
+      code: 'FILING_OFFICIAL_SCRIPT_INVALID',
+    })
+    expect(
+      evaluateFilingOfficialPreflight({ status: 'approved', steps: unsafeSteps }),
+    ).toMatchObject({
+      ok: false,
+      code: 'FILING_OFFICIAL_SCRIPT_INVALID',
+    })
+    expect(findForbiddenFilingStep(unsafeSteps)).toContain('缴款')
   })
 })
 
