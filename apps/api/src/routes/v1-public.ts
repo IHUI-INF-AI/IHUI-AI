@@ -82,6 +82,7 @@ import {
   preDeductQuota,
   resolveBillingModel,
   BillingUnavailableError,
+  ModelPricingMissingError,
   type PreDeduction,
 } from '../services/relay-billing-service.js'
 // 用户级并发限制(H,2026-09-16 立;G-727 收口泄漏面:占用与登记同笔完成)
@@ -2861,6 +2862,15 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
                 'Billing is temporarily unavailable (pricing store unreachable). Please retry shortly.',
               type: 'billing_unavailable',
               code: 'billing_unavailable',
+            },
+          })
+        }
+        if (err instanceof ModelPricingMissingError) {
+          return reply.status(400).send({
+            error: {
+              message: `Model "${err.model}" is not available for API billing.`,
+              type: 'model_pricing_missing',
+              code: 'model_pricing_missing',
             },
           })
         }

@@ -29,7 +29,11 @@ import {
   type FastifyPluginAsync,
 } from './_shared.js'
 import { MEDIA_BASE64_BODY_LIMIT } from '../../config/body-limits.js'
-import { chargeMediaPoints, ensureMediaPointsBalance } from '../../services/media-billing.js'
+import {
+  chargeMediaPoints,
+  ensureMediaPointsBalance,
+  releaseMediaPointsHold,
+} from '../../services/media-billing.js'
 
 /** 从 `"5"` / `"5s"` / 5 里取出正整数秒,取不到就用 fallback。 */
 function durationSeconds(value: unknown, fallback = 5): number {
@@ -457,7 +461,10 @@ export const extendedMediaVendorRoutes: FastifyPluginAsync = async (server) => {
         method: 'POST',
         body: JSON.stringify(payload),
       })
-      if (data === null) return
+      if (data === null) {
+        await releaseMediaPointsHold(request)
+        return
+      }
       const task = createTask(request.userId!, 'runway', 'video', data)
       recordUsage(request.userId!, 'runway')
       await chargeMediaPoints(request, model, 'video', billingUnits, `runway:${request.id}`)
@@ -539,7 +546,10 @@ export const extendedMediaVendorRoutes: FastifyPluginAsync = async (server) => {
         reply,
         { method: 'POST', body: JSON.stringify(payload) },
       )
-      if (data === null) return
+      if (data === null) {
+        await releaseMediaPointsHold(request)
+        return
+      }
       const task = createTask(request.userId!, 'luma', 'video', data)
       recordUsage(request.userId!, 'luma')
       await chargeMediaPoints(request, model, 'video', billingUnits, `luma:${request.id}`)
@@ -603,7 +613,10 @@ export const extendedMediaVendorRoutes: FastifyPluginAsync = async (server) => {
         reply,
         { method: 'POST', body: JSON.stringify(payload) },
       )
-      if (data === null) return
+      if (data === null) {
+        await releaseMediaPointsHold(request)
+        return
+      }
       const task = createTask(request.userId!, 'minimax', 'video', data)
       recordUsage(request.userId!, 'minimax')
       await chargeMediaPoints(request, model, 'video', 5, `minimax-video:${request.id}`)
@@ -664,7 +677,10 @@ export const extendedMediaVendorRoutes: FastifyPluginAsync = async (server) => {
         reply,
         { method: 'POST', body: JSON.stringify(body) },
       )
-      if (data === null) return
+      if (data === null) {
+        await releaseMediaPointsHold(request)
+        return
+      }
       recordUsage(request.userId!, 'minimax')
       await chargeMediaPoints(request, model, 'audio', 1, `minimax-music:${request.id}`)
       return reply.send(success(data))

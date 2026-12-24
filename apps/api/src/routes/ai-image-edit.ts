@@ -514,7 +514,7 @@ export const aiImageEditRoutes: FastifyPluginAsync = async (server) => {
           .status(503)
           .send(error(503, '豆包图片编辑服务未配置（需设置 DOUBAO_API_KEY 环境变量）'))
       }
-      if (!(await ensureMediaPointsBalance(request, reply, 'image-edit', 'image', 1))) return
+      if (!(await ensureMediaPointsBalance(request, reply, useModel, 'image', 1))) return
 
       try {
         const resp = await fetchWithTimeout(
@@ -595,7 +595,7 @@ export const aiImageEditRoutes: FastifyPluginAsync = async (server) => {
           .status(503)
           .send(error(503, '豆包图片修复服务未配置（需设置 DOUBAO_API_KEY 环境变量）'))
       }
-      if (!(await ensureMediaPointsBalance(request, reply, 'image-edit', 'image', 1))) return
+      if (!(await ensureMediaPointsBalance(request, reply, useModel, 'image', 1))) return
 
       try {
         const resp = await fetchWithTimeout(
@@ -675,7 +675,9 @@ export const aiImageEditRoutes: FastifyPluginAsync = async (server) => {
           .status(503)
           .send(error(503, '通义图片编辑服务未配置（需设置 DASHSCOPE_API_KEY 环境变量）'))
       }
-      if (!(await ensureMediaPointsBalance(request, reply, 'image-edit', 'image', 1))) return
+      const billingUnits = Math.max(1, Math.floor(n ?? 1))
+      if (!(await ensureMediaPointsBalance(request, reply, useModel, 'image', billingUnits)))
+        return
 
       try {
         const resp = await fetchWithTimeout(
@@ -709,7 +711,7 @@ export const aiImageEditRoutes: FastifyPluginAsync = async (server) => {
         const outputImages = ((result.output as { images?: { url?: string }[] })?.images ?? []).map(
           (img) => img.url ?? '',
         )
-        await chargeMediaPoints(request, useModel, 'image', 1, request.id)
+        await chargeMediaPoints(request, useModel, 'image', billingUnits, request.id)
         const historyId = await saveHistory({
           userId: request.userId!,
           vendor: 'tongyi',
@@ -757,7 +759,9 @@ export const aiImageEditRoutes: FastifyPluginAsync = async (server) => {
         .status(503)
         .send(error(503, '通义文生图服务未配置（需设置 DASHSCOPE_API_KEY 环境变量）'))
     }
-    if (!(await ensureMediaPointsBalance(request, reply, 'image-edit', 'image', 1))) return
+    const billingUnits = Math.max(1, Math.floor(n ?? 1))
+    if (!(await ensureMediaPointsBalance(request, reply, useModel, 'image', billingUnits)))
+      return
 
     try {
       const resp = await fetchWithTimeout(
@@ -791,7 +795,7 @@ export const aiImageEditRoutes: FastifyPluginAsync = async (server) => {
 
       const result = (await resp.json()) as Record<string, unknown>
       const taskId = (result.output as { task_id?: string })?.task_id
-      await chargeMediaPoints(request, useModel, 'image', 1, request.id)
+      await chargeMediaPoints(request, useModel, 'image', billingUnits, request.id)
       const historyId = await saveHistory({
         userId: request.userId!,
         vendor: 'tongyi',
@@ -850,7 +854,7 @@ export const aiImageEditRoutes: FastifyPluginAsync = async (server) => {
         .status(503)
         .send(error(503, 'Agnes 图像通道未配置（需设置 AGNES_API_KEY 环境变量）'))
     }
-    if (!(await ensureMediaPointsBalance(request, reply, 'image-edit', 'image', 1))) return
+    if (!(await ensureMediaPointsBalance(request, reply, useModel, 'image', 1))) return
 
     const { width, height } = parsePollinationsSize(size)
     try {
@@ -1264,7 +1268,9 @@ export const aiImageEditRoutes: FastifyPluginAsync = async (server) => {
           .status(503)
           .send(error(503, '通义图生图服务未配置（需设置 DASHSCOPE_API_KEY 环境变量）'))
       }
-      if (!(await ensureMediaPointsBalance(request, reply, 'image-edit', 'image', 1))) return
+      const billingUnits = Math.max(1, Math.floor(n ?? 1))
+      if (!(await ensureMediaPointsBalance(request, reply, useModel, 'image', billingUnits)))
+        return
 
       try {
         const resp = await fetchWithTimeout(
@@ -1297,7 +1303,7 @@ export const aiImageEditRoutes: FastifyPluginAsync = async (server) => {
 
         const result = (await resp.json()) as Record<string, unknown>
         const taskId = (result.output as { task_id?: string })?.task_id
-        await chargeMediaPoints(request, useModel, 'image', 1, request.id)
+        await chargeMediaPoints(request, useModel, 'image', billingUnits, request.id)
         const historyId = await saveHistory({
           userId: request.userId!,
           vendor: 'tongyi',
@@ -1527,7 +1533,7 @@ export const aiImageEditRoutes: FastifyPluginAsync = async (server) => {
           .status(503)
           .send(error(503, '通义风格迁移服务未配置（需设置 DASHSCOPE_API_KEY 环境变量）'))
       }
-      if (!(await ensureMediaPointsBalance(request, reply, 'image-edit', 'image', 1))) return
+      if (!(await ensureMediaPointsBalance(request, reply, useModel, 'image', 1))) return
 
       try {
         const resp = await fetchWithTimeout(
@@ -1604,7 +1610,7 @@ export const aiImageEditRoutes: FastifyPluginAsync = async (server) => {
           .status(503)
           .send(error(503, '通义背景生成服务未配置（需设置 DASHSCOPE_API_KEY 环境变量）'))
       }
-      if (!(await ensureMediaPointsBalance(request, reply, 'image-edit', 'image', 1))) return
+      if (!(await ensureMediaPointsBalance(request, reply, useModel, 'image', 1))) return
 
       try {
         const resp = await fetchWithTimeout(
@@ -1678,7 +1684,7 @@ export const aiImageEditRoutes: FastifyPluginAsync = async (server) => {
         .status(503)
         .send(error(503, '通义虚拟试衣服务未配置（需设置 DASHSCOPE_API_KEY 环境变量）'))
     }
-    if (!(await ensureMediaPointsBalance(request, reply, 'image-edit', 'image', 1))) return
+    if (!(await ensureMediaPointsBalance(request, reply, useModel, 'image', 1))) return
 
     try {
       const inputData: Record<string, string> = { person_image_url: personImageUrl }

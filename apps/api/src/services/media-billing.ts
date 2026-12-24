@@ -146,6 +146,7 @@ export async function ensureMediaPointsBalance(
       modelId,
       ttlMs: MEDIA_HOLD_TTL_MS,
       pricingSnapshot: {
+        modelId,
         category,
         units: quote.units,
         unitPricePoints: quote.unitPricePoints,
@@ -218,8 +219,18 @@ function quoteFromHoldSnapshot(
   snapshot: Record<string, unknown> | null,
   category: MediaCategory,
   units: number,
+  modelId?: string,
 ): MediaPointsQuote | null {
   if (!snapshot || snapshot.category !== category) return null
+  // 预检与结算必须是同一个模型。旧代码用占位模型预检、实际模型结算，快照价会把
+  // 90 分的编辑模型按 60 分占位价结算；模型不同则丢弃快照，按真实模型实时报价。
+  if (
+    typeof snapshot.modelId === 'string' &&
+    modelId &&
+    snapshot.modelId.trim().toLowerCase() !== modelId.trim().toLowerCase()
+  ) {
+    return null
+  }
   const unit = snapshot.unitPricePoints
   if (typeof unit !== 'number' || !Number.isFinite(unit) || unit <= 0) return null
   const costUnit = snapshot.costUnitPrice
@@ -254,7 +265,7 @@ export async function chargeMediaPoints(
     referenceId: holdReferenceId,
   })
   const quote =
-    quoteFromHoldSnapshot(snapshot, category, units) ??
+    quoteFromHoldSnapshot(snapshot, category, units, modelId) ??
     (await resolveMediaPointsQuote(modelId, category, units))
   if (!quote) {
     // 预检时已有定价、产物交付时定价行刚好过期/被下架:不能 0 元放走。
