@@ -11377,6 +11377,34 @@
       "tooltip": "{date} PV {pv} UV {uv}",
       "sourceShare": "来源占比",
       "topPages": "热门页面"
+    },
+    "adminAiModels": {
+      "table": {
+        "name": "名称",
+        "openTelemetryTip": "打开模型级遥测与调用明细",
+        "dupName": "重名配置",
+        "aliasConflict": "别名冲突 {count}",
+        "publicDisabled": "公开但停用",
+        "noOpsAccount": "无运营号",
+        "providerModels": "模型 {models} · 公开 {publicModels}",
+        "format": "格式",
+        "configured": "已配置",
+        "notConfigured": "未配置",
+        "enabled": "启用",
+        "test": "测试",
+        "connected": "连通成功",
+        "connectFailed": "连通测试失败",
+        "lastTestedAt": "最近测试 {time}",
+        "successMs": "成功 {ms}ms",
+        "failed": "失败",
+        "untested": "未测试",
+        "actions": "操作",
+        "telemetry": "模型级遥测",
+        "testConnectivity": "测试连通",
+        "edit": "编辑",
+        "delete": "删除",
+        "noData": "暂无数据"
+      }
     }
   },
   "connectors": {

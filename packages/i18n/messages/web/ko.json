@@ -11407,6 +11407,34 @@
       "tooltip": "{date} PV {pv} UV {uv}",
       "sourceShare": "유입 비중",
       "topPages": "인기 페이지"
+    },
+    "adminAiModels": {
+      "table": {
+        "name": "이름",
+        "openTelemetryTip": "모델 수준 텔레메트리 및 호출 상세 열기",
+        "dupName": "중복 설정",
+        "aliasConflict": "별칭 충돌 {count}",
+        "publicDisabled": "공개되었지만 비활성화됨",
+        "noOpsAccount": "운영 계정 없음",
+        "providerModels": "모델 {models} · 공개 {publicModels}",
+        "format": "형식",
+        "configured": "설정됨",
+        "notConfigured": "미설정",
+        "enabled": "활성화",
+        "test": "테스트",
+        "connected": "연결 성공",
+        "connectFailed": "연결 테스트 실패",
+        "lastTestedAt": "최근 테스트 {time}",
+        "successMs": "성공 {ms}ms",
+        "failed": "실패",
+        "untested": "테스트 안 함",
+        "actions": "작업",
+        "telemetry": "모델 텔레메트리",
+        "testConnectivity": "연결 테스트",
+        "edit": "편집",
+        "delete": "삭제",
+        "noData": "데이터 없음"
+      }
     }
   },
   "connectors": {

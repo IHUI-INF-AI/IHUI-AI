@@ -151,10 +151,10 @@ export function AiModelsTable({
   const columns: Column<ModelRow>[] = [
     {
       key: 'name',
-      title: '名称',
+      title: t('table.name'),
       render: (item) => (
         <>
-          <Tooltip content={'打开模型级遥测与调用明细'}>
+          <Tooltip content={t('table.openTelemetryTip')}>
             <button
               type="button"
               className="text-left font-medium text-foreground underline-offset-2 hover:underline"
@@ -175,17 +175,17 @@ export function AiModelsTable({
               const badges: Array<{ text: string; tone: string }> = []
               if (meta.duplicateName)
                 badges.push({
-                  text: '重名配置',
+                  text: t('table.dupName'),
                   tone: 'text-amber-700 dark:text-amber-400',
                 })
               if (meta.aliasConflictModels.length > 0)
                 badges.push({
-                  text: `别名冲突 ${meta.aliasConflictModels.length}`,
+                  text: t('table.aliasConflict', { count: meta.aliasConflictModels.length }),
                   tone: 'text-destructive',
                 })
               if (meta.publicModelCount > 0 && !item.enabled)
                 badges.push({
-                  text: '公开但停用',
+                  text: t('table.publicDisabled'),
                   tone: 'text-destructive',
                 })
               if (
@@ -194,7 +194,7 @@ export function AiModelsTable({
                 meta.accountPool.opsHealthy === 0
               )
                 badges.push({
-                  text: '无运营号',
+                  text: t('table.noOpsAccount'),
                   tone: 'text-destructive',
                 })
               if (badges.length === 0) return null
@@ -243,8 +243,7 @@ export function AiModelsTable({
           </div>
           {governance?.byConfig[String(item.id)] && (
             <div className="mt-0.5 font-sans text-size-badge text-muted-foreground">
-              模型 {governance.byConfig[String(item.id)]!.modelCount} · 公开{' '}
-              {governance.byConfig[String(item.id)]!.publicModelCount}
+              {t('table.providerModels', { models: governance.byConfig[String(item.id)]!.modelCount, publicModels: governance.byConfig[String(item.id)]!.publicModelCount })}
             </div>
           )}
         </>
@@ -261,7 +260,7 @@ export function AiModelsTable({
     },
     {
       key: 'apiFormat',
-      title: '格式',
+      title: t('table.format'),
       render: (item) => <span className="text-label">{item.apiFormat}</span>,
     },
     {
@@ -275,13 +274,13 @@ export function AiModelsTable({
               : 'bg-muted text-muted-foreground'
           }`}
         >
-          {item.hasApiKey ? '已配置' : '未配置'}
+          {item.hasApiKey ? t('table.configured') : t('table.notConfigured')}
         </span>
       ),
     },
     {
       key: 'enabled',
-      title: '启用',
+      title: t('table.enabled'),
       render: (item) => (
         <Switch
           checked={item.enabled}
@@ -311,14 +310,14 @@ export function AiModelsTable({
     },
     {
       key: 'lastTest',
-      title: '测试',
+      title: t('table.test'),
       render: (item) =>
         item.lastTestStatus ? (
           <Tooltip
             content={[
               item.lastTestError ||
-                (item.lastTestStatus === 'success' ? '连通成功' : '连通测试失败'),
-              item.lastTestedAt ? `最近测试 ${formatDate(new Date(item.lastTestedAt))}` : null,
+                (item.lastTestStatus === 'success' ? t('table.connected') : t('table.connectFailed')),
+              item.lastTestedAt ? t('table.lastTestedAt', { time: formatDate(new Date(item.lastTestedAt)) }) : null,
             ]
               .filter(Boolean)
               .join(' · ')}
@@ -331,32 +330,32 @@ export function AiModelsTable({
               }`}
             >
               {item.lastTestStatus === 'success'
-                ? `成功 ${item.lastTestResponseMs ?? 0}ms`
-                : '失败'}
+                ? t('table.successMs', { ms: item.lastTestResponseMs ?? 0 })
+                : t('table.failed')}
             </span>
           </Tooltip>
         ) : (
-          <span className="text-label text-muted-foreground">未测试</span>
+          <span className="text-label text-muted-foreground">{t('table.untested')}</span>
         ),
     },
     {
       key: 'actions',
-      title: '操作',
+      title: t('table.actions'),
       render: (item) => (
         <div className="flex items-center gap-1">
-          <Tooltip content="模型级遥测">
+          <Tooltip content={t('table.telemetry')}>
             <span className="inline-flex">
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => onInspect(item.id)}
-                aria-label="模型级遥测"
+                aria-label={t('table.telemetry')}
               >
                 <Eye className="h-4 w-4" />
               </Button>
             </span>
           </Tooltip>
-          <Tooltip content="测试连通">
+          <Tooltip content={t('table.testConnectivity')}>
             <span className="inline-flex">
               <Button
                 variant="ghost"
@@ -368,12 +367,12 @@ export function AiModelsTable({
               </Button>
             </span>
           </Tooltip>
-          <Tooltip content="编辑">
+          <Tooltip content={t('table.edit')}>
             <Button variant="ghost" size="sm" onClick={() => onEdit(item)}>
               <Pencil className="h-3.5 w-3.5" />
             </Button>
           </Tooltip>
-          <Tooltip content="删除">
+          <Tooltip content={t('table.delete')}>
             <RowDeleteButton
               variant="ghost"
               size="sm"
@@ -393,7 +392,7 @@ export function AiModelsTable({
       data={list}
       rowKey={(item) => String(item.id)}
       loading={isLoading}
-      emptyState="暂无数据"
+      emptyState={t('table.noData')}
     />
   )
 }
