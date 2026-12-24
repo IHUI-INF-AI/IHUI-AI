@@ -49,6 +49,9 @@ const PRICE_SCALE = 1_000_000
 /** modelId 列最大长度(与 schema varchar(128) 对齐) */
 const MAX_MODEL_ID_LENGTH = 128
 
+/** 合理 token 单价上限(分/千 token):1000 分/千 = ¥10000/百万 token;超过视为上游单位错误 */
+const MAX_REASONABLE_TOKEN_PRICE_CENTS_PER_1K = 1000
+
 interface SyncStats {
   fetched: number
   inserted: number
@@ -137,12 +140,20 @@ export function mapLiteLLMEntry(
   const output = rec.output_cost_per_token
   if (typeof input !== 'number' || !Number.isFinite(input) || input < 0) return null
   if (typeof output !== 'number' || !Number.isFinite(output) || output < 0) return null
+  const inputTokenPrice =
+    Math.round(input * rate * USD_PER_TOKEN_TO_CENTS_PER_1K * PRICE_SCALE) / PRICE_SCALE
+  const outputTokenPrice =
+    Math.round(output * rate * USD_PER_TOKEN_TO_CENTS_PER_1K * PRICE_SCALE) / PRICE_SCALE
+  if (
+    inputTokenPrice > MAX_REASONABLE_TOKEN_PRICE_CENTS_PER_1K ||
+    outputTokenPrice > MAX_REASONABLE_TOKEN_PRICE_CENTS_PER_1K
+  ) {
+    return null
+  }
   return {
     modelId: id,
-    inputTokenPrice:
-      Math.round(input * rate * USD_PER_TOKEN_TO_CENTS_PER_1K * PRICE_SCALE) / PRICE_SCALE,
-    outputTokenPrice:
-      Math.round(output * rate * USD_PER_TOKEN_TO_CENTS_PER_1K * PRICE_SCALE) / PRICE_SCALE,
+    inputTokenPrice,
+    outputTokenPrice,
   }
 }
 

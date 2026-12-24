@@ -87,6 +87,31 @@ describe('litellm-price-sync — mapLiteLLMEntry', () => {
       ).toBeNull()
     })
 
+    it('天价单位错误条目(超过 ¥10000/百万 token)→ null', () => {
+      // 典型上游单位错误:把每千 token 价写成每 token 价(0.05124 USD/token → 36895 分/千 token)
+      expect(
+        mapLiteLLMEntry('wandb/zai-org/glm-4.5', {
+          input_cost_per_token: 0.0512432,
+          output_cost_per_token: 0.1863389,
+        }),
+      ).toBeNull()
+      // 仅输出侧异常也会被拦下
+      expect(
+        mapLiteLLMEntry('x', {
+          input_cost_per_token: 0.0000025,
+          output_cost_per_token: 0.05,
+        }),
+      ).toBeNull()
+    })
+
+    it('合理高价模型(claude-opus-4 108/540 分/千 token)仍可通过', () => {
+      const m = mapLiteLLMEntry('claude-opus-4', {
+        input_cost_per_token: 0.00015,
+        output_cost_per_token: 0.00075,
+      })
+      expect(m).toEqual({ modelId: 'claude-opus-4', inputTokenPrice: 108, outputTokenPrice: 540 })
+    })
+
     it('非对象条目(null/数组/字符串)→ null', () => {
       expect(mapLiteLLMEntry('x', null)).toBeNull()
       expect(mapLiteLLMEntry('x', [1, 2])).toBeNull()

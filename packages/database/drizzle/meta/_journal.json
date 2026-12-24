@@ -4001,6 +4001,13 @@
       "when": 1798099200000,
       "tag": "20261224170000_remove_unused_voice_pricing",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 574,
+      "when": 1798102800000,
+      "tag": "20261224180000_remove_absurd_wandb_pricing",
+      "breakpoints": true
     }
   ]
 }
