@@ -82,10 +82,10 @@ export interface PptxTextStyleState {
 
 export interface PptxTextBoxGeometry {
   /** 相对幻灯片宽高的比例(0–1),例如 0.07 表示距左缘 7%。 */
-  readonly x: number
-  readonly y: number
-  readonly w: number
-  readonly h: number
+  x: number
+  y: number
+  w: number
+  h: number
 }
 
 export interface PptxEditableTextBlock {
@@ -221,6 +221,8 @@ export interface PptxTableStructureOp {
 }
 
 export interface PptxSlideTableStructureEdit {
+  /** 按页写回载荷中使用；整份演示文稿计划中由外层幻灯片决定页码。 */
+  readonly slideIndex?: number
   readonly sourceIndex: number
   readonly ops: readonly PptxTableStructureOp[]
 }
@@ -254,6 +256,8 @@ export interface PptxTableCellStyleEdit extends PptxSlideTableCellStyleEdit {
 }
 
 export interface PptxSlideTableGeometryEdit {
+  /** 按页写回载荷中使用；整份演示文稿计划中由外层幻灯片决定页码。 */
+  readonly slideIndex?: number
   readonly sourceIndex: number
   /** 调整后的列宽（EMU）；未传表示保持原列宽。 */
   readonly columnWidths?: readonly number[]
@@ -353,8 +357,8 @@ export interface PptxContentEdits {
   readonly textEdits?: readonly PptxTextEdit[]
   readonly cellEdits?: readonly PptxTableCellEdit[]
   readonly cellStyleEdits?: readonly PptxTableCellStyleEdit[]
-  readonly tableStructures?: readonly PptxTableStructureEdit[]
-  readonly tableGeometry?: readonly PptxTableGeometryEdit[]
+  readonly tableStructures?: readonly PptxSlideTableStructureEdit[]
+  readonly tableGeometry?: readonly PptxSlideTableGeometryEdit[]
   /** 整份演示文稿的幻灯片结构计划；提供时按它重建顺序，支持新增、复制、删除与排序。 */
   readonly deck?: readonly PptxDeckSlide[]
 }
@@ -2767,14 +2771,16 @@ export async function patchPptxEdits(
   }
   const tableStructureBySlide = new Map<number, PptxTableStructureEdit[]>()
   for (const edit of tableStructures) {
+    if (edit.slideIndex === undefined) continue
     const list = tableStructureBySlide.get(edit.slideIndex) ?? []
-    list.push(edit)
+    list.push(edit as PptxTableStructureEdit)
     tableStructureBySlide.set(edit.slideIndex, list)
   }
   const tableGeometryBySlide = new Map<number, PptxTableGeometryEdit[]>()
   for (const edit of tableGeometry) {
+    if (edit.slideIndex === undefined) continue
     const list = tableGeometryBySlide.get(edit.slideIndex) ?? []
-    list.push(edit)
+    list.push(edit as PptxTableGeometryEdit)
     tableGeometryBySlide.set(edit.slideIndex, list)
   }
   const slideIndexes = new Set<number>([

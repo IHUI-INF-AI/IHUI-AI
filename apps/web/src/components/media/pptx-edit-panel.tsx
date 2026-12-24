@@ -60,8 +60,6 @@ import {
   type PptxSlideTableGeometryEdit,
   type PptxSlideTableStructureEdit,
   type PptxSlideTextEdit,
-  type PptxTableGeometryEdit,
-  type PptxTableStructureEdit,
   type PptxTableCellStyle,
   type PptxTableStructureOp,
   type PptxTableCellEdit,
@@ -1276,7 +1274,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     target: 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom',
   ) => {
     const box = shapeStateOf(shape).box
-    const next: { x: number; y: number; w: number; h: number } = { ...box }
+    const next: PptxTextBoxGeometry = { ...box }
     if (target === 'left') next.x = 0
     if (target === 'center') next.x = Math.max(0, Math.round(((1 - box.w) / 2) * 10000) / 10000)
     if (target === 'right') next.x = Math.max(0, Math.round((1 - box.w) * 10000) / 10000)
@@ -1918,8 +1916,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       const textEdits: PptxTextEdit[] = []
       const cellEdits: PptxTableCellEdit[] = []
       const cellStyleEdits: PptxSlideTableCellStyleEdit[] = []
-      const tableStructures: PptxTableStructureEdit[] = []
-      const tableGeometry: PptxTableGeometryEdit[] = []
+      const tableStructures: PptxSlideTableStructureEdit[] = []
+      const tableGeometry: PptxSlideTableGeometryEdit[] = []
       for (const slide of slides) {
         if (slide.originIndex === undefined) continue
         for (const block of slide.blocks) {
