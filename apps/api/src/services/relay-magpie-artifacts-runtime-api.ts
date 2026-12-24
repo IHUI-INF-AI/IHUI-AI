@@ -1238,6 +1238,9 @@ export async function handleArtifactRuntimePost(request: FastifyRequest, reply: 
   }
 }
 
+export const ARTIFACT_BLOB_CSP =
+  "sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'"
+
 export async function serveArtifactBlob(request: FastifyRequest, reply: FastifyReply) {
   try {
     const id = String((request.params as { id?: string }).id ?? '')
@@ -1255,10 +1258,7 @@ export async function serveArtifactBlob(request: FastifyRequest, reply: FastifyR
     reply
       .header('Content-Type', contentType)
       .header('Content-Length', String(found.asset.size))
-      .header(
-        'Content-Security-Policy',
-        "sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'",
-      )
+      .header('Content-Security-Policy', ARTIFACT_BLOB_CSP)
       .header('X-Content-Type-Options', 'nosniff')
       .header('Referrer-Policy', 'no-referrer')
       .header('Access-Control-Allow-Origin', '*')

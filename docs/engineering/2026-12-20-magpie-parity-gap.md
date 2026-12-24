@@ -3109,3 +3109,14 @@
 - **验证读数**：`relay-magpie-artifacts-share.test.ts` **7/7 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `sharedArtifact` 与第 444 批结果字段，只在展示查询外包一层错误分流；没有新建分享状态存储或第二套分享识别逻辑。
 - **边界说明**：`shareError` 只出现在只读展示结果，不改变 publish/read/list 的主操作成败；`share_artifact` 的 share/unshare/access 等写操作仍保持 fail-closed；scope=shared 过滤把损坏分享记录仍计入共享条目并带出错误，便于用户看到而不是静默消失。
+
+### 第 446 批（2026-12-24）：共享资产响应补不透明源沙箱 CSP（PDF 除外）
+
+- **缺口与目标**：上游文档写明内容域资产响应带网关同套头：类型、nosniff，以及除 PDF 外一律加沙箱 CSP。本仓本地 `/_blob/<id>` 已有 `sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'`，但公开分享路由 `/s/<shareId>/_blob/<assetId>` 只设了类型、nosniff 与缓存头；上传的 HTML/SVG 等资产若被直接打开会在站点源执行脚本，属于安全边界缺口。
+- **实现**：
+  - `services/relay-magpie-artifacts-runtime-api.ts`：把本地资产路由的沙箱 CSP 抽成导出常量 `ARTIFACT_BLOB_CSP`，本地 `serveArtifactBlob` 改为引用同一常量。
+  - `routes/magpie-artifacts-share.ts`：共享 `_blob` 响应除 `application/pdf` 外统一附带 `ARTIFACT_BLOB_CSP`；PDF 保持不带沙箱 CSP，与上游一致。
+  - `tests/relay-magpie-artifacts-share.test.ts`：夹具追加 PDF 资产，断言 PNG 共享响应带 `sandbox` CSP、PDF 响应不带 CSP，bundle 同时携带两类资产。
+- **验证读数**：`relay-magpie-artifacts-share.test.ts` **7/7 通过**、`relay-magpie-artifacts-mcp.test.ts` **9/9 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用本地 `/_blob` 既有沙箱 CSP 字符串，抽成单一常量供本地与分享路由共用；没有另写第二套 CSP 规则或资产响应器。
+- **边界说明**：沙箱不含 `allow-same-origin`，共享资产页读不到站点 Cookie/存储且无法执行同源脚本；PDF 例外用于浏览器内置 PDF 查看器正常打开；内容类型、缓存头、nosniff、referrer 策略与门禁不变。

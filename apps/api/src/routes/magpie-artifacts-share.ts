@@ -20,6 +20,7 @@ import {
   injectArtifactRuntime,
   openArtifactAsset,
 } from '../services/relay-magpie-artifacts-runtime.js'
+import { ARTIFACT_BLOB_CSP } from '../services/relay-magpie-artifacts-runtime-api.js'
 import {
   appendSetCookie,
   attachSharedRoomSocket,
@@ -386,14 +387,18 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
     }
     try {
       const bytes = await fs.readFile(asset.absolutePath)
-      return reply
+      const response = reply
         .status(200)
         .header('Content-Type', asset.asset.contentType)
         .header('Content-Length', String(bytes.length))
         .header('X-Content-Type-Options', 'nosniff')
         .header('Referrer-Policy', 'no-referrer')
         .header('Cache-Control', 'public, max-age=300, no-transform')
-        .send(bytes)
+      // 与本地 /_blob 同口径：除 PDF 外一律加不透明源沙箱 CSP，避免上传的 HTML/SVG 在站点源执行脚本。
+      if (asset.asset.contentType !== 'application/pdf') {
+        response.header('Content-Security-Policy', ARTIFACT_BLOB_CSP)
+      }
+      return response.send(bytes)
     } catch {
       return textReply(reply, 404, 'no such asset in this shared artifact')
     }
