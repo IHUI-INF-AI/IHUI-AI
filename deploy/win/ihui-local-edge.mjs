@@ -8263,7 +8263,7 @@ async function writeDiskHtmlCacheEntry(key, entry) {
   }
   let payload
   try {
-    payload = Buffer.concat([Buffer.from(`${JSON.stringify(header)}\n`, 'utf8'), ...blobs])
+    payload = Buffer.concat([Buffer.from(`${DISK_HTML_CACHE_MAGIC}${JSON.stringify(header)}\n`, 'utf8'), ...blobs])
   } catch { return false }
   const dir = dirname(file)
   try {
@@ -8341,7 +8341,11 @@ async function readDiskHtmlCacheEntry(key) {
     if (flightRaw) {
       const asset = { raw: flightRaw, br: null, gz: null, brTask: null, gzTask: null, createdAt: now }
       const cache = header.flight.live ? flightLiveCache : flightCache
-      if (!cache.has(header.flight.name)) cache.set(header.flight.name, asset)
+      if (!cache.has(header.flight.name)) {
+        cache.set(header.flight.name, asset)
+        if (header.flight.live) pruneFlightCache(flightLiveCache, FLIGHT_LIVE_CACHE_MAX_ENTRIES, FLIGHT_LIVE_CACHE_PROTECT_MS)
+        else pruneFlightCache(flightCache, FLIGHT_CACHE_MAX_ENTRIES, FLIGHT_CACHE_PROTECT_MS)
+      }
       entry.flightRef = { live: Boolean(header.flight.live), name: header.flight.name, asset }
     }
   }
