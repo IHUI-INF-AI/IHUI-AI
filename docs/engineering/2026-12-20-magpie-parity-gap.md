@@ -3359,3 +3359,17 @@
 - **验证读数**：`relay-magpie-artifacts-desktop-dialog.test.ts` **4/4**、`relay-magpie-artifacts-desktop.test.ts` **4/4**、`relay-magpie-artifacts-mcp.test.ts` **10/10** 共 **18/18** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有桌面三层权限模型（`dialog`/`clipboard` 属 default）、`handleDesktopCall` 分发、`wrapMethods`/`rpc` 运行时通道与 `desktop-rpc` 外壳桥接；不新增第二套桌面协议或独立桥接层，只补齐上游已有模块。
 - **边界说明**：原生选择器与剪贴板依赖本机桌面会话和系统组件（Linux 需 `zenity`/`kdialog`、`wl-clipboard` 或 `xclip`，Windows 需 `powershell.exe` 与桌面会话），无桌面/无工具时返回 `ENOSYS`/`EIO` 或空图片；与上游一致，取消对话框返回 `canceled: true`，`readImage` 失败返回空串；桌面桥仍只接受本机回环 Host 与查看器外壳令牌；未在真实桌面环境人工弹窗验收。
+
+### 第 468 批（2026-12-24）：数据库 FieldValue、分页计数、批量写入与事务对齐上游
+
+- **缺口与目标**：上游最新 `runtime.js` 与 `internal/artifact/db.go` 为页面数据库补齐了 `FieldValue` 哨兵（`increment`、`arrayUnion`、`arrayRemove`、`serverTimestamp`、`deleteField`）、`writeBatch()`（set/update/delete/commit，提交后封存）、`runTransaction(updateFn,{maxAttempts})`（tx get/set/update/delete、读取版本号、`commit_tx` 原子提交、冲突/中止自动重试）、查询 `startAfter(docOrId)` 与 `count()`，并把单文档 set/update/batch 统一改为解析字段操作哨兵、提交前校验最多 500 条读前置与写操作。本仓此前只有基础 get/query/set/update/delete/batch/acquire，没有上述扩展。
+- **实现**：
+  - `services/relay-magpie-artifacts.ts`：`artifactData` 支持动作新增 `count`、`commit_tx`；`applyFieldOps` 对齐上游 `applyFieldOps` 解析 `__magpie_op__` 五类哨兵与旧 `{"__delete__": true}`（set 拒绝旧删除哨兵、update 删除/递归合并、数组内旧哨兵拒绝），`increment` 校验有限数与溢出、`arrayUnion`/`arrayRemove` 按 JSON 序列化去重，`serverTimestamp` 生成 UTC ISO 时间；query 支持 `start_after`（按排序结果定位后截断）；`count` 支持 where 过滤；`batch` 与 `commit_tx` 共用克隆后原子写流程，`commit_tx` 先校验最多 500 条读前置（存在性与版本号不匹配抛 `aborted`）再应用全部写操作，全部成功才落盘并广播路径。
+  - `services/relay-magpie-artifacts-runtime-api.ts`：`/a/<id>/_api/db` 增加 `count`、`batch`、`commit_tx` 动作与 `query.startAfter` 透传；`apiError` 将 `aborted` 映射为 HTTP 409。
+  - `services/relay-magpie-artifacts-runtime.ts`：页面运行时 `db` 新增非枚举 `FieldValue`、`writeBatch`、`runTransaction`；查询对象与集合对象新增非枚举 `startAfter`/`count`，查询链保留 `startAfter`；`writeBatch` 提交后通知各路径并拒绝复用；`runTransaction` 记录首次读取版本作为 `reads`，冲突按 `15*n+随机抖动` 退避重试（1~10 次，默认 5）；`clonePlainDoc` 校验文档为 JSON 对象。
+  - `tests/relay-magpie-artifacts-data-ext.test.ts`：新增后端用例，覆盖 set 拒绝旧哨兵、update 五类 FieldValue、非法 increment 拒绝、count 带过滤、query 分页与不存在的游标、`commit_tx` 版本冲突中止且不落任何写、正确版本原子提交。
+  - `tests/relay-magpie-artifacts-db-ext.test.ts`：新增 3 个运行时 VM 用例，覆盖 `startAfter`/`count` 请求体与非枚举属性、FieldValue 哨兵与非法参数、writeBatch 原子提交/二次提交拒绝/空批不发请求、runTransaction 冲突重试与读前置/写操作载荷、达到 maxAttempts 抛 `aborted`。
+  - `tests/relay-magpie-artifacts-runtime.test.ts`：HTTP API 用例补充 `query.startAfter`、`count`、`batch` 字段自增、`commit_tx` 版本冲突 409 与成功提交后的文档读数。
+- **验证读数**：`relay-magpie-artifacts-data-ext.test.ts` **5/5**、`relay-magpie-artifacts-db-ext.test.ts` **3/3**、`relay-magpie-artifacts-runtime.test.ts` **9/9**、`relay-magpie-artifacts-data-rules.test.ts` **4/4**，合计 **21/21** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `artifactData` 单存储、`applyDataWrite`/`checkDataIfVersion`/`withArtifactLock` 锁与事件广播、`handleDb` HTTP 路由与 `callDb`/`queryRef`/`collRef` 运行时客户端、以及既有测试夹具；事务与批量写只是在原存储上增加原子写入口，没有新建第二套数据存储或事务引擎。
+- **边界说明**：`commit_tx` 的读前置为乐观版本检查，未实现数据库级可串行化快照；`runTransaction` 每次重试都会重新执行用户回调，页面回调需自行保证无外部副作用；`batch` 仍保留本仓既有的 `if_version` 校验；`count`/`commit_tx` 目前只在页面运行时 `/api/db` 与内部 `artifactData` 开放，未加入 `artifact_data` MCP 工具动作说明；未做真实浏览器/真机截图验收。
