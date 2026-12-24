@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { btnGhost } from '../../../app/(main)/admin/hr-lifecycle/ui'
 import { describeStep, type useOfficialScript } from './official-script'
@@ -22,6 +23,7 @@ export function OfficialScriptSection({
   canPreflight,
   preflightHint,
 }: OfficialScriptSectionProps) {
+  const t = useTranslations('socialInsuranceScript')
   const {
     scriptFor,
     scriptLabel,
@@ -40,20 +42,20 @@ export function OfficialScriptSection({
   return (
     <div className="rounded-md border border-line-container p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-title font-medium">「{scriptLabel}」步骤</p>
+        <p className="text-title font-medium">{t('stepTitle', { label: scriptLabel })}</p>
         <div className="flex items-center gap-2">
           {script?.calibrated ? (
-            <span className="text-label text-success">已校准（第 {script.version} 版）</span>
+            <span className="text-label text-success">{t('calibrated', { version: script.version })}</span>
           ) : (
-            <span className="text-label text-warning">未校准</span>
+            <span className="text-label text-warning">{t('uncalibrated')}</span>
           )}
           <button className={btnGhost} onClick={closeScript}>
-            收起
+            {t('collapse')}
           </button>
         </div>
       </div>
       {scriptLoading ? (
-        <p className="mt-2 text-label text-muted-foreground">正在读取步骤…</p>
+        <p className="mt-2 text-label text-muted-foreground">{t('readingSteps')}</p>
       ) : null}
       {script ? (
         <>
@@ -62,7 +64,7 @@ export function OfficialScriptSection({
           ) : null}
           <ol className="mt-2 list-decimal space-y-0.5 pl-5 text-label">
             {script.steps.map((step, idx) => (
-              <li key={idx}>{describeStep(step, idx)}</li>
+              <li key={idx}>{describeStep(step, idx, t)}</li>
             ))}
           </ol>
           {!script.calibrated ? (
@@ -75,8 +77,8 @@ export function OfficialScriptSection({
                     disabled={busyKey !== null}
                   >
                     {busyKey === `preflight:${scriptJobId}`
-                      ? '正在官方页面预检…'
-                      : '预检并校准（停在提交前，不发送申请）'}
+                      ? t('preflighting')
+                      : t('preflightBtn')}
                   </Button>
                   <span className="text-label text-muted-foreground">{preflightHint}</span>
                 </div>
@@ -88,7 +90,7 @@ export function OfficialScriptSection({
                     checked={confirmed}
                     onChange={(e) => setConfirmed(e.target.checked)}
                   />
-                  或：我已在官方页面按这份步骤完整走通并核对
+                  {t('manualCheck')}
                 </label>
                 <Button
                   size="sm"
@@ -96,7 +98,7 @@ export function OfficialScriptSection({
                   onClick={() => void markCalibrated()}
                   disabled={!confirmed}
                 >
-                  标记为已校准
+                  {t('markCalibrated')}
                 </Button>
               </div>
               {preflightLines.length ? (

@@ -28,6 +28,7 @@ import {
   isDirectDownloadPath,
   MAX_CACHED_APK_BYTES,
   MAX_CACHED_APK_ENTRIES,
+  prewarmLatestMobileDownloads,
   serveEdgeApkDownload,
 } from './lib/apk-download-edge.mjs'
 import { buildDirectRouteBootScript } from './lib/direct-route-boot-script.mjs'
@@ -71,6 +72,16 @@ const apkDownloadCache = createApkBufferCache({
   maxEntries: MAX_CACHED_APK_ENTRIES,
   maxTotalBytes: MAX_CACHED_APK_BYTES,
 })
+// 启动即预载当前 latest APK/IPA 到内存：首个访客的 HEAD/Range 直接命中内存，不再等 68MB 磁盘整读。
+function warmEdgeDownloadCache(reason = 'startup') {
+  prewarmLatestMobileDownloads({ rootDir: SERVER_ROOT, cache: apkDownloadCache })
+    .then((loaded) => {
+      if (loaded.length) {
+        console.log(`${new Date().toISOString()} prewarmed mobile downloads ${loaded.map((x) => `${x.name}(${x.size})`).join(', ')} (${reason})`)
+      }
+    })
+    .catch(() => {})
+}
 
 // 2026-12-17 第五轮：公开页首屏 JS 合并包。79 个全页共用 chunk 合为 core 包、每页少量独有
 // chunk 合为 route 包，整包 Brotli q11 比逐文件压缩再省约 140KB/页，脚本请求 90→2 个；
@@ -10252,6 +10263,8 @@ if (LOGIN_CACHE_TTL_MS > 0) {
   const refreshEvery = Math.max(5000, Math.min(LOGIN_CACHE_REFRESH_MS, Math.floor(LOGIN_CACHE_TTL_MS * 0.9)))
   // R39：监听就绪立即开始预热，不再白等 300ms。
   prewarmDesktopLegRedirectPaths(DESKTOP_LEG_PREWARM_PATHS).catch(() => {})
+  warmEdgeDownloadCache('startup')
+  setInterval(() => { warmEdgeDownloadCache('refresh') }, 60000).unref?.()
   warmAll()
   setInterval(warmAll, refreshEvery).unref?.()
   // 热门动态详情页独立补热节拍：内容榜单几分钟一变，不等 8 分钟一轮的公开页全量预热。

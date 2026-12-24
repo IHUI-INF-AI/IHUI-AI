@@ -61,6 +61,7 @@ import {
   type PptxTextBoxGeometry,
   type PptxTextAlign,
   type PptxTextEdit,
+  type PptxBulletStyle,
   type PptxTextStyle,
   type PptxTextStyleState,
 } from '@/lib/pptx-revision'
@@ -90,6 +91,8 @@ const BLANK_TITLE_STYLE: PptxTextStyleState = {
   underline: false,
   color: '#111827',
   align: 'left',
+  lineSpacing: 100,
+  bullet: 'none',
 }
 const BLANK_BODY_STYLE: PptxTextStyleState = {
   fontSizePt: 18,
@@ -98,6 +101,8 @@ const BLANK_BODY_STYLE: PptxTextStyleState = {
   underline: false,
   color: '#111827',
   align: 'left',
+  lineSpacing: 100,
+  bullet: 'none',
 }
 
 interface UiTextBlock extends PptxEditableTextBlock {
@@ -380,6 +385,8 @@ function stylePatchOf(base: PptxTextStyleState, next: PptxTextStyleState): PptxT
   if (next.underline !== base.underline) patch.underline = next.underline
   if (next.color !== base.color) patch.color = next.color
   if (next.align !== base.align) patch.align = next.align
+  if (next.lineSpacing !== base.lineSpacing) patch.lineSpacing = next.lineSpacing
+  if (next.bullet !== base.bullet) patch.bullet = next.bullet
   return Object.keys(patch).length > 0 ? patch : null
 }
 
@@ -2538,6 +2545,41 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                 />
                                 {t('textColorShort')}
                               </label>
+                              <span className="mx-0.5 h-4 w-px bg-border" aria-hidden />
+                              <select
+                                value={style.lineSpacing}
+                                onChange={(event) =>
+                                  setBlockStyle(block, {
+                                    lineSpacing: Number(event.target.value),
+                                  })
+                                }
+                                aria-label={t('lineSpacingAria', { name: block.name })}
+                                title={t('lineSpacing')}
+                                data-testid={`pptx-edit-linespacing-${activeNumber}-${block.sourceIndex}`}
+                                className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                              >
+                                {[100, 115, 150, 200].map((spacing) => (
+                                  <option key={spacing} value={spacing}>
+                                    {`${(spacing / 100).toFixed(spacing % 100 === 0 ? 1 : 2)}×`}
+                                  </option>
+                                ))}
+                              </select>
+                              <select
+                                value={style.bullet}
+                                onChange={(event) =>
+                                  setBlockStyle(block, {
+                                    bullet: event.target.value as PptxBulletStyle,
+                                  })
+                                }
+                                aria-label={t('bulletAria', { name: block.name })}
+                                title={t('bullet')}
+                                data-testid={`pptx-edit-bullet-${activeNumber}-${block.sourceIndex}`}
+                                className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                              >
+                                <option value="none">{t('bulletNone')}</option>
+                                <option value="dot">{t('bulletDot')}</option>
+                                <option value="dash">{t('bulletDash')}</option>
+                              </select>
                             </div>
                             {canAdjustBox ? (
                               <div className="mb-2 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">

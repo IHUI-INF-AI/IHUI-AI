@@ -34,9 +34,14 @@ interface PptxRun {
   readonly color?: string
 }
 
+export type PptxBulletStyle = 'none' | 'dot' | 'dash'
+
 interface PptxParagraph {
   readonly align: 'left' | 'center' | 'right' | 'justify'
   readonly bullet: string | null
+  readonly bulletStyle: PptxBulletStyle
+  /** 行距百分比（100 = 单倍行距）。 */
+  readonly lineSpacing: number
   readonly runs: readonly PptxRun[]
 }
 
@@ -529,7 +534,20 @@ function parseParagraphs(
             ? 'justify'
             : 'left'
     const buChar = firstDesc(p, 'buChar')?.getAttribute('char')
-    const bullet = buChar ? `${buChar} ` : firstDesc(p, 'buAutoNum') ? '• ' : null
+    const bulletStyle: PptxBulletStyle = buChar
+      ? ['•', '●', '·', '▪'].includes(buChar)
+        ? 'dot'
+        : 'dash'
+      : firstDesc(p, 'buAutoNum')
+        ? 'dot'
+        : 'none'
+    const bullet = bulletStyle === 'none' ? null : `${buChar ?? '•'} `
+    const lnSpc = pPr ? firstKid(pPr, 'lnSpc') : undefined
+    const lnPctRaw = lnSpc ? numAttr(firstDesc(lnSpc, 'spcPct'), 'val') : null
+    const lineSpacing =
+      lnPctRaw !== null && lnPctRaw > 0
+        ? Math.max(50, Math.min(400, Math.round(lnPctRaw / 1000)))
+        : 100
     const runs: PptxRun[] = []
     for (const child of Array.from(p.children)) {
       if (child.localName === 'br') {
@@ -561,7 +579,7 @@ function parseParagraphs(
         color: solidFillOf(rPr, context),
       })
     }
-    if (runs.length > 0) paragraphs.push({ align, bullet, runs })
+    if (runs.length > 0) paragraphs.push({ align, bullet, bulletStyle, lineSpacing, runs })
   }
   return paragraphs
 }

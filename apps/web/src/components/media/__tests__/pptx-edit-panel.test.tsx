@@ -239,6 +239,12 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
       target: { value: '补充说明' },
     })
     fireEvent.click(screen.getByTestId('pptx-edit-bold-1-1000'))
+    fireEvent.change(screen.getByTestId('pptx-edit-linespacing-1-1000'), {
+      target: { value: '150' },
+    })
+    fireEvent.change(screen.getByTestId('pptx-edit-bullet-1-1000'), {
+      target: { value: 'dash' },
+    })
     fireEvent.click(screen.getByTestId('pptx-edit-delete-block-1-0'))
     expect(screen.queryByTestId('pptx-edit-block-1-0')).toBeNull()
     expect(screen.getByTestId('pptx-edit-block-1-1000')).toBeTruthy()
@@ -257,6 +263,11 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     expect(added.paragraphs[0]?.runs[0]).toMatchObject({
       text: '补充说明',
       bold: true,
+    })
+    expect(added.paragraphs[0]).toMatchObject({
+      lineSpacing: 150,
+      bulletStyle: 'dash',
+      bullet: '– ',
     })
     const untouched = deck.slides[1]?.shapes[0]
     expect(untouched?.kind === 'text' && untouched.paragraphs[0]?.runs[0]?.text).toBe('第二页标题')
