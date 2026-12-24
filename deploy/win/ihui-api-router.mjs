@@ -1432,7 +1432,8 @@ function proxyHttp(
   fixed = null,
 ) {
   const ports = fixed ? [fixed.port] : upstreams()
-  const port = ports[attempt]
+  // attempt: 0=活跃色, 1=备色, >=2=双色同瞬 5xx 后延迟重探活跃色(仅幂等 GET/HEAD, 见下)
+  const port = fixed ? fixed.port : attempt >= 2 ? ports[0] : ports[attempt]
   const requestEpoch = activeEpoch
   if (!port) {
     sendJson(res, 502, { code: 502, message: 'api upstream unavailable' })
@@ -1544,7 +1545,8 @@ function proxyHttp(
       idempotent &&
       standbyReachable &&
       String(req.url || '').startsWith('/_next/static/')
-    if (!fixed && attempt === 0 && idempotent && (upStatus === 502 || upStatus === 503 || upStatus === 504 || missingOldChunk)) {
+    const transient5xx = upStatus === 502 || upStatus === 503 || upStatus === 504
+    if (!fixed && attempt === 0 && idempotent && (transient5xx || missingOldChunk)) {
       log('warn', missingOldChunk ? 'active static chunk 404, retrying standby' : 'primary upstream 5xx, retrying secondary', {
         primary: ports[0],
         secondary: ports[1],
@@ -1554,6 +1556,25 @@ function proxyHttp(
       settled = true
       upRes.resume()
       proxyHttp(req, res, 1, edgeReason, replay, bodyScanner, fixed)
+      return
+    }
+    // 2026-12-24:双色在同一瞬间都回 5xx(实测切流/滚动重载后 Next→API 连接池短暂抖动 2 轮),
+    // 立即补打备色也失败时不要立刻把 502 甩给用户:幂等 GET/HEAD 短等后重探活跃色一次,
+    // 覆盖瞬时陈旧连接回收窗口;仍失败才原样返回最后状态,不掩盖真实故障。
+    if (!fixed && attempt === 1 && idempotent && transient5xx) {
+      log('warn', 'both colors 5xx, delayed retry active', {
+        active: ports[0],
+        standby: ports[1],
+        status: upStatus,
+        url: req.url,
+      })
+      settled = true
+      upRes.resume()
+      const retryTimer = setTimeout(() => {
+        if (res.writableEnded || res.destroyed) return
+        proxyHttp(req, res, 2, edgeReason, replay, bodyScanner, fixed)
+      }, 250)
+      retryTimer.unref?.()
       return
     }
     settled = true
@@ -1594,6 +1615,28 @@ function proxyHttp(
       })
       settled = true
       proxyHttp(req, res, 1, edgeReason, replay, bodyScanner, fixed)
+      return
+    }
+    // 双色同时连接级失败(切流/重载瞬间旧端口已停)时,幂等 GET/HEAD 同 5xx 一样短等重探活跃色一次。
+    const transientConnErr =
+      err.code === 'ECONNREFUSED' ||
+      err.code === 'EHOSTUNREACH' ||
+      err.code === 'ECONNRESET' ||
+      err.code === 'EPIPE' ||
+      err.code === 'ECONNABORTED'
+    if (idempotentReset && attempt === 1 && transientConnErr && !fixed) {
+      log('warn', 'both colors connection error, delayed retry active', {
+        active: ports[0],
+        standby: ports[1],
+        code: err.code,
+        url: req.url,
+      })
+      settled = true
+      const retryTimer = setTimeout(() => {
+        if (res.writableEnded || res.destroyed) return
+        proxyHttp(req, res, 2, edgeReason, replay, bodyScanner, fixed)
+      }, 250)
+      retryTimer.unref?.()
       return
     }
     log('error', 'proxy error', { port, url: req.url, code: err.code, message: err.message })
