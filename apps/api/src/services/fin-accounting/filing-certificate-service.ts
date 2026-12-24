@@ -22,7 +22,7 @@ import { dirname, resolve, sep } from 'node:path'
 
 import { and, asc, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm'
 
-import { finClient, finFilingTask } from '@ihui/database'
+import { finClient, finFilingTask, finVoucher, finVoucherAttachment } from '@ihui/database'
 
 import { db } from '../../db/index.js'
 import { AppError } from '../../errors/AppError.js'
@@ -49,6 +49,8 @@ import {
   type PaymentScriptValidation,
   type PaymentVarsRow,
 } from './filing-payment-service.js'
+import { taxPaymentSourceRef } from './tax-accrual-voucher.js'
+import { addVoucherAttachment } from './voucher-attachment-service.js'
 import { fromCents, toCents } from './money.js'
 
 export type CertificateTask = typeof finFilingTask.$inferSelect
@@ -83,6 +85,18 @@ export interface PublicTaxCertificateMeta {
   scriptKey: string
   scriptVersion: number
   downloadPath: string
+}
+
+export interface CertificateVoucherAttachmentResult {
+  voucherId: string
+  attachmentId: string
+  fileId: string
+  name: string
+  url: string
+  mimeType: string
+  size: number
+  sha256: string
+  alreadyAttached: boolean
 }
 
 export interface CertificateBatchRow {
@@ -120,6 +134,8 @@ export interface CertificateBatchItemResult {
   officialRef?: string | null
   summary?: string | null
   certificate?: PublicTaxCertificateMeta | null
+  voucherAttachment?: CertificateVoucherAttachmentResult | null
+  attachmentWarning?: string | null
   code?: string
   message?: string
 }
@@ -378,6 +394,81 @@ export function publicCertificateMeta(
     scriptKey: meta.scriptKey,
     scriptVersion: meta.scriptVersion,
     downloadPath: `/api/fin-accounting/filing-tasks/${taskId}/certificate-official/file`,
+  }
+}
+
+/** 挂到缴税凭证附件时使用的稳定文件标识(同一任务同一份完税凭证,长度 ≤64) */
+export function certificateVoucherFileId(taskId: string): string {
+  return `tax-certificate:${taskId}`.slice(0, 64)
+}
+
+/** 构造凭证附件输入(纯函数):只引用鉴权下载地址,不复制官方 PDF */
+export function buildCertificateVoucherAttachment(
+  task: Pick<CertificateTask, 'id' | 'taxType' | 'period'>,
+  meta: Pick<TaxCertificateMeta, 'mime' | 'bytes' | 'sha256'>,
+) {
+  return {
+    fileId: certificateVoucherFileId(task.id),
+    name: `完税凭证-${task.taxType}-${task.period}.pdf`,
+    url: `/api/fin-accounting/filing-tasks/${task.id}/certificate-official/file`,
+    mimeType: meta.mime,
+    size: meta.bytes,
+    sha256: meta.sha256,
+  }
+}
+
+async function attachCertificateToPaymentVoucher(
+  task: CertificateTask,
+  meta: TaxCertificateMeta,
+  userId?: string | null,
+): Promise<{ attachment: CertificateVoucherAttachmentResult | null; warning: string | null }> {
+  const [voucher] = await db
+    .select({ id: finVoucher.id })
+    .from(finVoucher)
+    .where(
+      and(eq(finVoucher.sourceRef, taxPaymentSourceRef(task.id)), isNull(finVoucher.deletedAt)),
+    )
+    .limit(1)
+  if (!voucher) return { attachment: null, warning: null }
+  const input = buildCertificateVoucherAttachment(task, meta)
+  try {
+    const [existing] = await db
+      .select({ id: finVoucherAttachment.id })
+      .from(finVoucherAttachment)
+      .where(
+        and(
+          eq(finVoucherAttachment.voucherId, voucher.id),
+          eq(finVoucherAttachment.fileId, input.fileId),
+          isNull(finVoucherAttachment.deletedAt),
+        ),
+      )
+      .limit(1)
+    if (existing) {
+      return {
+        attachment: {
+          voucherId: voucher.id,
+          attachmentId: existing.id,
+          ...input,
+          alreadyAttached: true,
+        },
+        warning: null,
+      }
+    }
+    const added = await addVoucherAttachment(voucher.id, input, userId ?? null)
+    return {
+      attachment: {
+        voucherId: voucher.id,
+        attachmentId: added.attachment.id,
+        ...input,
+        alreadyAttached: false,
+      },
+      warning: null,
+    }
+  } catch (err) {
+    return {
+      attachment: null,
+      warning: err instanceof Error ? err.message : '完税凭证附加到缴税凭证失败',
+    }
   }
 }
 
@@ -674,6 +765,7 @@ export async function runFilingTaskCertificateOfficial(
       'FILING_CERTIFICATE_TASK_UPDATE_FAILED',
     )
   }
+  const linked = await attachCertificateToPaymentVoucher(task, meta, input.userId ?? null)
   return {
     ok: true,
     taskId: task.id,
@@ -685,6 +777,8 @@ export async function runFilingTaskCertificateOfficial(
     summary,
     archived: true,
     certificate: publicCertificateMeta(task.id, meta),
+    voucherAttachment: linked.attachment,
+    attachmentWarning: linked.warning,
     task: updated,
     logLines: captured.result.log,
   }
@@ -822,6 +916,8 @@ export async function runFilingCertificateBatch(input: {
         officialRef: out.officialRef,
         summary: out.summary,
         certificate: out.certificate,
+        voucherAttachment: out.voucherAttachment,
+        attachmentWarning: out.attachmentWarning,
       })
     } catch (err) {
       const code = err instanceof AppError ? err.errorCode : 'FILING_CERTIFICATE_BATCH_ITEM_FAILED'

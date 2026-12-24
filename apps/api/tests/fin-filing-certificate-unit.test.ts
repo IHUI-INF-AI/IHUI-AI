@@ -8,9 +8,11 @@ import { describe, expect, it } from 'vitest'
 
 import {
   buildCertificateVars,
+  buildCertificateVoucherAttachment,
   certificateArchivePath,
   certificateArchiveRelPath,
   certificateScriptKey,
+  certificateVoucherFileId,
   evaluateCertificateReadiness,
   isPathInsideDir,
   planCertificateBatch,
@@ -229,6 +231,20 @@ describe('完税凭证归档路径与元数据', () => {
     )
     expect(Object.keys(pub)).not.toContain('path')
     expect(JSON.stringify(pub)).not.toContain('tax-certificates/')
+  })
+
+  it('缴税凭证附件引用使用稳定 fileId、鉴权下载地址与官方文件指纹', () => {
+    expect(certificateVoucherFileId(TASK.id)).toBe(`tax-certificate:${TASK.id}`)
+    expect(certificateVoucherFileId('a'.repeat(120)).length).toBe(64)
+
+    const input = buildCertificateVoucherAttachment(TASK, VALID_META)
+    expect(input.fileId).toBe(`tax-certificate:${TASK.id}`)
+    expect(input.fileId.length).toBeLessThanOrEqual(64)
+    expect(input.name).toBe('完税凭证-VAT-2026-11.pdf')
+    expect(input.url).toBe(`/api/fin-accounting/filing-tasks/${TASK.id}/certificate-official/file`)
+    expect(input.mimeType).toBe('application/pdf')
+    expect(input.size).toBe(VALID_META.bytes)
+    expect(input.sha256).toBe(VALID_META.sha256)
   })
 })
 
