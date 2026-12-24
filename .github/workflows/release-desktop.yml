@@ -359,14 +359,14 @@ jobs:
       - name: Install beforeBuildCommand deps (Windows NSIS assets)
         if: runner.os == 'Windows'
         shell: bash
-        env:
-          # Windows 上 Git Bash 自带 GNU tar 会把 `C:\...` 路径当成远程主机（Cannot connect to C:），
-          # 导致 llama.rn postinstall 解包失败、主安装步直接中断；--force-local 明确按本地路径处理。
-          TAR_OPTIONS: --force-local
         run: |
           set -euo pipefail
           echo "为 beforeBuildCommand 装 workspace 依赖(sharp + CLI 内置产物所需的 @ihui/* dist 构建链) —— pnpm 认 workspace: 协议,且产物落在仓库根 node_modules"
-          pnpm install --frozen-lockfile
+          # 2026-12-24:llama.rn 的 postinstall 在 Windows 上调用 GNU tar 解包 Android/iOS 原生库,
+          # 目标路径是带盘符的 Windows 路径,Git Bash 的 tar 会把它误解析/转义(即使 --force-local 仍失败),
+          # 整步在编译前就中断;桌面端并不消费 RN 的 llama.rn。安装时跳过生命周期脚本,
+          # 所需的 sharp/esbuild 等原生件由 optionalDependencies 的平台包提供,下方 sharp 解析校验兜底。
+          pnpm install --frozen-lockfile --ignore-scripts
           # 用脚本自己的解析方式验证(createRequire from apps/desktop):
           # 这才是 beforeBuildCommand 真实走的那条解析链,别用 require('sharp') 糊过去。
           node -e "const {createRequire}=require('module'); const r=createRequire(process.cwd()+'/apps/desktop/package.json'); const s=r('sharp'); console.log('sharp ok | libvips=', s.versions.vips)"
