@@ -252,6 +252,7 @@ async function serveArtifact(request: FastifyRequest, reply: FastifyReply) {
         const hasRoom = Object.prototype.hasOwnProperty.call(capsRaw, 'room')
         const hasCall = Object.prototype.hasOwnProperty.call(capsRaw, 'call')
         const hasDesktop = Object.prototype.hasOwnProperty.call(capsRaw, 'desktop')
+        const hasTrace = Object.prototype.hasOwnProperty.call(capsRaw, 'trace')
         const devices = ARTIFACT_DEVICE_CAPABILITIES.filter((cap) =>
           Object.prototype.hasOwnProperty.call(capsRaw, cap),
         )
@@ -277,6 +278,7 @@ async function serveArtifact(request: FastifyRequest, reply: FastifyReply) {
             ...(hasRoom ? { room: true } : {}),
             ...(hasCall ? { call: true } : {}),
             ...(hasDesktop ? { desktop: true } : {}),
+            ...(hasTrace ? { trace: true } : {}),
             ...(devices.length ? { devices } : {}),
           },
           nonce,
