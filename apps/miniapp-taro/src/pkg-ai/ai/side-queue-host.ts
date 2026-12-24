@@ -19,9 +19,12 @@
  * 由调用方(chat.tsx 流结束 effect)决定何时取、取了发给谁。
  */
 
+import Taro from '@tarojs/taro'
 import { useCallback, useRef, useState } from 'react'
 import {
+  FOLLOW_UP_MODE_STORAGE_KEY,
   applyQueueEdit,
+  isFollowUpMode,
   reorderQueue,
   type FollowUpMode,
 } from '@ihui/shared/chat/queue-interactions'
@@ -105,8 +108,21 @@ interface SideQueueHost {
   reorder: (fromIndex: number, toIndex: number) => void
   /** 模式切换(用户偏好恒可切;不支持插话时的降级由 effectiveMode 渲染,不在门里拦) */
   setMode: (mode: FollowUpMode) => void
+  /** 从本地存储重新读回模式(从设置页返回聊天页时调用,让新偏好立刻生效) */
+  reloadMode: () => void
   /** 出队队首;空队列返回 null(队首选择逻辑不在本模块) */
   takeHead: () => SideQueueItem | null
+}
+
+/** 读本地持久化的跟进方式;缺省/坏值返回 null(调用方保留当前值或回落默认 queue) */
+function readStoredFollowUpMode(): FollowUpMode | null {
+  try {
+    const raw: unknown = Taro.getStorageSync(FOLLOW_UP_MODE_STORAGE_KEY)
+    if (typeof raw === 'string' && isFollowUpMode(raw)) return raw
+  } catch {
+    // 存储层异常不阻塞进屏,按缺省处理
+  }
+  return null
 }
 
 /**
@@ -116,7 +132,8 @@ interface SideQueueHost {
  */
 export function useSideQueue(): SideQueueHost {
   const [items, setItems] = useState<readonly SideQueueItem[]>([])
-  const [mode, setMode] = useState<FollowUpMode>('queue')
+  // 跟进方式是本地偏好(2026-12-25):与设置页共用同一存储键,默认排队等待。
+  const [mode, setModeState] = useState<FollowUpMode>(() => readStoredFollowUpMode() ?? 'queue')
   // 序号只在本会话内单调:队列是本地态,不需要全局唯一 id(与 RN 同形)
   const seq = useRef(0)
 
@@ -153,6 +170,20 @@ export function useSideQueue(): SideQueueHost {
     setItems((prev) => reorderQueueItems(prev, fromIndex, toIndex))
   }, [])
 
+  const setMode = useCallback((next: FollowUpMode): void => {
+    setModeState(next)
+    try {
+      Taro.setStorageSync(FOLLOW_UP_MODE_STORAGE_KEY, next)
+    } catch {
+      // 写盘失败:本次会话内仍按新偏好执行
+    }
+  }, [])
+
+  const reloadMode = useCallback((): void => {
+    const stored = readStoredFollowUpMode()
+    if (stored) setModeState(stored)
+  }, [])
+
   const takeHead = useCallback((): SideQueueItem | null => {
     const next = takeHeadItem(items)
     if (!next.head) return null
@@ -160,5 +191,5 @@ export function useSideQueue(): SideQueueHost {
     return next.head
   }, [items])
 
-  return { items, mode, enqueue, edit, remove, reorder, setMode, takeHead }
+  return { items, mode, enqueue, edit, remove, reorder, setMode, reloadMode, takeHead }
 }

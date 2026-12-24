@@ -8,6 +8,9 @@ import { deniedNotice, queueInteractionPerms, queueReasonKey } from '../input-no
 import {
   FOLLOW_UP_DEGRADE_KEY,
   FOLLOW_UP_MODES,
+  FOLLOW_UP_MODE_STORAGE_KEY,
+  FOLLOW_UP_MODE_UI_ORDER,
+  parseFollowUpMode,
   QUEUE_INTERACTION_KINDS,
   applyQueueEdit,
   effectiveMode,
@@ -484,4 +487,21 @@ describe('限流队列动词:没量到名单不改顺序', () => {
     expect(followUpAutoFlushAllowed(null)).toBe(false)
   })
 })
+describe('运行中发送消息设置项共享真相源(2026-12-25)', () => {
+  it('展示顺序固定 queue → steer,存储键三端共用', () => {
+    expect(FOLLOW_UP_MODE_UI_ORDER).toEqual(['queue', 'steer'])
+    expect(FOLLOW_UP_MODE_STORAGE_KEY).toBe('ihui.chat.followUpMode')
+  })
+
+  it('坏值/空值/非字符串一律回落 queue,合法值原样返回', () => {
+    expect(parseFollowUpMode('steer')).toBe('steer')
+    expect(parseFollowUpMode('queue')).toBe('queue')
+    expect(parseFollowUpMode(null)).toBe('queue')
+    expect(parseFollowUpMode(undefined)).toBe('queue')
+    expect(parseFollowUpMode('')).toBe('queue')
+    expect(parseFollowUpMode('interrupt')).toBe('queue')
+    expect(parseFollowUpMode(1)).toBe('queue')
+  })
+})
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

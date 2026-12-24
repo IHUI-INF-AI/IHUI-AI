@@ -16,8 +16,10 @@ import { ArrowLeft, Loader2, Settings } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { openChatHome } from '@/lib/open-chat-home'
+import { useChatStore } from '@/stores/chat'
+import { FOLLOW_UP_MODE_UI_ORDER, type FollowUpMode } from '@ihui/shared/chat/queue-interactions'
 import { FALLBACK_MODELS } from '@ihui/shared'
-import { Button, Card, CardContent, Input, Label, Textarea, NativeSelect } from '@ihui/ui-react'
+import { Button, Card, CardContent, Input, Label, Textarea, NativeSelect, SelectableCard } from '@ihui/ui-react'
 
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -53,6 +55,13 @@ function useConfiguredModels(enabled: boolean) {
 export default function ChatSettingsPage() {
   const router = useRouter()
   const t = useTranslations('chatSettingsPage')
+  const followUpMode = useChatStore((s) => s.followUpQueueMode)
+  const setFollowUpMode = useChatStore((s) => s.setFollowUpQueueMode)
+
+  const followUpModeCopy: Record<FollowUpMode, { label: string; description: string }> = {
+    queue: { label: t('followUpMode.queue'), description: t('followUpMode.queueDesc') },
+    steer: { label: t('followUpMode.steer'), description: t('followUpMode.steerDesc') },
+  }
 
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
@@ -127,7 +136,43 @@ export default function ChatSettingsPage() {
       {!allow ? (
         <AuthGatePrompt />
       ) : (
-        <form onSubmit={submit} className="space-y-4">
+        <>
+          <Card>
+            <CardContent className="space-y-3 p-3">
+              <div className="space-y-1">
+                <div className="text-body font-medium">{t('followUpMode.title')}</div>
+                <p className="text-caption text-muted-foreground">{t('followUpMode.subtitle')}</p>
+              </div>
+              <div
+                className="grid grid-cols-1 gap-2 min-[640px]:grid-cols-2"
+                role="group"
+                aria-label={t('followUpMode.title')}
+              >
+                {FOLLOW_UP_MODE_UI_ORDER.map((mode) => {
+                  const copy = followUpModeCopy[mode]
+                  return (
+                    <SelectableCard
+                      key={mode}
+                      selected={followUpMode === mode}
+                      onClick={() => setFollowUpMode(mode)}
+                      variant="outline"
+                      layout="block"
+                      className="space-y-1"
+                      data-testid={`chat-settings-follow-up-${mode}`}
+                    >
+                      <span className="block text-body font-medium">{copy.label}</span>
+                      <span className="block text-caption text-muted-foreground">
+                        {copy.description}
+                      </span>
+                    </SelectableCard>
+                  )
+                })}
+              </div>
+              <p className="text-caption text-muted-foreground">{t('followUpMode.localHint')}</p>
+            </CardContent>
+          </Card>
+
+          <form onSubmit={submit} className="space-y-4">
           <Card>
             <CardContent className="min-[640px]:p-3 space-y-4 p-3">
               <div className="space-y-2">
@@ -209,6 +254,7 @@ export default function ChatSettingsPage() {
             </Button>
           </div>
         </form>
+        </>
       )}
     </div>
   )

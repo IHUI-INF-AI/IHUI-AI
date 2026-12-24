@@ -5653,6 +5653,15 @@
     "cancelJoin": "참여 취소"
   },
   "chatSettingsPage": {
+    "followUpMode": {
+      "title": "응답 중 메시지 보내기",
+      "subtitle": "AI가 답변하는 동안 새 메시지를 보낼 때의 동작을 선택하세요",
+      "localHint": "이 기기에만 저장되며 변경 즉시 적용됩니다",
+      "queue": "대기열에 추가",
+      "queueDesc": "현재 응답이 끝난 뒤 순서대로 보냅니다",
+      "steer": "우선 끼어들기",
+      "steerDesc": "지원되는 경우 즉시 끼어들어 AI에 전달하고, 지원되지 않으면 대기열로 전환해 알려줍니다"
+    },
     "model": "모델"
   },
   "eduProgressPage": {

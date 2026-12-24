@@ -271,6 +271,23 @@ export function isFollowUpMode(value: string): value is FollowUpMode {
   return FOLLOW_UP_MODE_SET.has(value)
 }
 
+/**
+ * 跟进方式本地持久化键(2026-12-25 李总定案:队列条不再放模式按钮,偏好移到设置页)。
+ * Web 由 chat store 的 persist 承载,RN 用 AsyncStorage、小程序用 Taro storage;三端共用同一键名。
+ */
+export const FOLLOW_UP_MODE_STORAGE_KEY = 'ihui.chat.followUpMode' as const
+
+/** 设置页展示顺序(默认排队在前、插话优先后):三端共用,端内不得各排一套。 */
+export const FOLLOW_UP_MODE_UI_ORDER = ['queue', 'steer'] as const satisfies readonly FollowUpMode[]
+
+/**
+ * 把存储/外部读回的任意值收敛成合法 FollowUpMode。
+ * 缺失、空串、坏值一律回落默认 'queue'(坏偏好不得改变发送行为),且不抛错。
+ */
+export function parseFollowUpMode(value: unknown): FollowUpMode {
+  return typeof value === 'string' && isFollowUpMode(value) ? value : 'queue'
+}
+
 /** 模式文案键(`ai.pane.queueOps.mode.<mode>`) */
 export function followUpModeKey(mode: FollowUpMode): string {
   return `mode.${mode}`

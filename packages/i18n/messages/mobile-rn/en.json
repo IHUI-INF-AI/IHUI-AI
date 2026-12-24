@@ -7897,6 +7897,15 @@
     "fenlei": "Categories"
   },
   "chatSettingsPage": {
+    "followUpMode": {
+      "title": "Send while replying",
+      "subtitle": "Choose what happens when you send a new message while the AI is still replying",
+      "localHint": "Saved on this device only. Changes take effect immediately",
+      "queue": "Queue",
+      "queueDesc": "Send in order after the current reply finishes",
+      "steer": "Steer first",
+      "steerDesc": "Insert right away when supported; otherwise it queues and tells you"
+    },
     "model": "Model",
     "systemPrompt": "System prompt"
   },

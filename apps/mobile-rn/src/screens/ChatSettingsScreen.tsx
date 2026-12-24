@@ -9,10 +9,17 @@
  * 模型、温度、最大 token、系统提示词，保存后聊天按同一份后端配置执行。
  */
 
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
+import {
+  FOLLOW_UP_MODE_STORAGE_KEY,
+  FOLLOW_UP_MODE_UI_ORDER,
+  parseFollowUpMode,
+  type FollowUpMode,
+} from '@ihui/shared/chat/queue-interactions'
 import { useCallback, useEffect, useState } from 'react'
 import { FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
-import { Button, Input } from '@ihui/ui-native'
+import { Button, Input, OptionChip, cardSurface } from '@ihui/ui-native'
 import BlockLoading from '../components/common/Loading'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
@@ -37,6 +44,7 @@ export function ChatSettingsScreen() {
   const navigation = useNavigation<NavigationProp>()
   const { resolvedTheme } = useTheme()
   const { t } = useI18n()
+  const [followUpMode, setFollowUpMode] = useState<FollowUpMode>('queue')
   const [form, setForm] = useState({
     model: '',
     temperature: '0.7',
@@ -72,6 +80,41 @@ export function ChatSettingsScreen() {
   useEffect(() => {
     void load()
   }, [load])
+
+  // 跟进方式是本地偏好(2026-12-25):与聊天页共用 FOLLOW_UP_MODE_STORAGE_KEY,
+  // 修改即时落盘并回到聊天页生效;不随下面的服务端参数保存,也不依赖登录态。
+  useEffect(() => {
+    let cancelled = false
+    AsyncStorage.getItem(FOLLOW_UP_MODE_STORAGE_KEY)
+      .then((raw) => {
+        if (cancelled || raw === null) return
+        setFollowUpMode(parseFollowUpMode(raw))
+      })
+      .catch(() => {
+        // 存储层故障不阻塞设置页,沿用默认排队
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const selectFollowUpMode = (mode: FollowUpMode): void => {
+    setFollowUpMode(mode)
+    void AsyncStorage.setItem(FOLLOW_UP_MODE_STORAGE_KEY, mode).catch(() => {
+      // 写盘失败:本次会话内仍按新偏好执行,下次打开回落到上次成功保存的值
+    })
+  }
+
+  const followUpModeCopy: Record<FollowUpMode, { label: string; desc: string }> = {
+    queue: {
+      label: t('chatSettingsPage.followUpMode.queue'),
+      desc: t('chatSettingsPage.followUpMode.queueDesc'),
+    },
+    steer: {
+      label: t('chatSettingsPage.followUpMode.steer'),
+      desc: t('chatSettingsPage.followUpMode.steerDesc'),
+    },
+  }
 
   const save = async () => {
     setError('')
@@ -123,6 +166,38 @@ export function ChatSettingsScreen() {
       ) : (
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           <ErrorToast message={toastError} />
+          <View style={[styles.localCard, cardSurface(tk)]}>
+            <Text style={[styles.sectionTitle, { color: tk.text.primary }]}>
+              {t('chatSettingsPage.followUpMode.title')}
+            </Text>
+            <Text style={[styles.sectionHint, { color: tk.text.secondary }]}>
+              {t('chatSettingsPage.followUpMode.subtitle')}
+            </Text>
+            <View style={styles.modeRow}>
+              {FOLLOW_UP_MODE_UI_ORDER.map((mode) => {
+                const copy = followUpModeCopy[mode]
+                return (
+                  <OptionChip
+                    key={mode}
+                    selected={followUpMode === mode}
+                    role="radio"
+                    onPress={() => selectFollowUpMode(mode)}
+                    label={copy.label}
+                    variant="outline"
+                    accessibilityLabel={copy.label}
+                    testID={`chat-settings-follow-up-${mode}`}
+                    style={styles.modeChip}
+                  />
+                )
+              })}
+            </View>
+            <Text style={[styles.sectionHint, { color: tk.text.secondary }]}>
+              {followUpModeCopy[followUpMode].desc}
+            </Text>
+            <Text style={[styles.sectionFootnote, { color: tk.text.tertiary }]}>
+              {t('chatSettingsPage.followUpMode.localHint')}
+            </Text>
+          </View>
           <Text style={[styles.label, { color: tk.text.secondary }]}>默认模型 ID</Text>
           <Input
             value={form.model}
@@ -174,6 +249,31 @@ const styles = StyleSheet.create({
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
     gap: rnSpacing.sm,
+  },
+  localCard: {
+    gap: rnSpacing.xs,
+  },
+  sectionTitle: {
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
+  sectionHint: {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+  },
+  sectionFootnote: {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+  },
+  modeRow: {
+    flexDirection: 'row',
+    gap: rnSpacing.sm,
+    marginTop: rnSpacing.xs,
+  },
+  modeChip: {
+    flex: 1,
+    justifyContent: 'center',
   },
   label: {
     fontSize: rnType.label.size,
