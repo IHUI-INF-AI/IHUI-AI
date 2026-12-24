@@ -10034,6 +10034,31 @@
       "batchUnshare": "一括共有解除",
       "noPersonal": "選択内容に個人プールのアカウントがありません（運用プールは元々グローバル利用可能）",
       "clearSelection": "選択解除"
+    },
+    "wechatAccountsPanel": {
+      "connectFailed": "接続に失敗しました",
+      "disconnectFailed": "切断に失敗しました",
+      "title": "WeChat アカウント",
+      "onlineCount": "オンライン {online}/{total}",
+      "desc": "選択すると下で会話、グループ、自動化を管理できます。資格情報は暗号化して保存します。",
+      "opFailed": "操作に失敗しました",
+      "empty": "WeChat アカウントはまだありません。iLink アカウントを追加して QR をスキャンするか、Mock バックエンドで全体フローを確認してください。",
+      "masterBound": "AI チーフが受信箱会話を紐付け済み",
+      "masterPending": "AI チーフは /master の紐付け待ち",
+      "masterBadge": "AI チーフ",
+      "allowlist": "ホワイトリスト",
+      "lastPoll": "最終ポーリング {time}",
+      "never": "なし",
+      "pushPending": "プッシュ送信の更新待ち：WeChat でチーフに何か一言送ってコンテキストを更新してください。",
+      "notBound": "受信箱会話がまだ紐付いていません：WeChat で ClawBot を開き、チーフに「/master」と送ってください。",
+      "disconnect": "切断",
+      "qrLogin": "QR ログイン",
+      "connect": "接続",
+      "qrAria": "{label} の QR コード",
+      "policyAria": "{label} のポリシー",
+      "policyTip": "ポリシー",
+      "deleteAria": "{label} を削除",
+      "deleteTip": "削除"
     }
   },
   "connectors": {

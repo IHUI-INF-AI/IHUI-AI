@@ -10004,6 +10004,31 @@
       "batchUnshare": "批次取消共享",
       "noPersonal": "選取項裡沒有個人池帳號（營運池帳號本來就全域可用）",
       "clearSelection": "取消選取"
+    },
+    "wechatAccountsPanel": {
+      "connectFailed": "連線失敗",
+      "disconnectFailed": "中斷連線失敗",
+      "title": "微信帳號",
+      "onlineCount": "線上 {online}/{total}",
+      "desc": "選取後在下方管理會話、群組與自動化，憑證加密儲存。",
+      "opFailed": "操作失敗",
+      "empty": "還沒有微信帳號。先新增一個 iLink 帳號掃碼，或用 Mock 後端把整條鏈路跑通。",
+      "masterBound": "AI 總管已綁定收件會話",
+      "masterPending": "AI 總管待傳 /master 綁定",
+      "masterBadge": "AI 總管",
+      "allowlist": "白名單",
+      "lastPoll": "最近輪詢 {time}",
+      "never": "從未",
+      "pushPending": "主動推送待續期：請在微信裡給總管傳任意一句話重新整理上下文。",
+      "notBound": "還沒綁定收件會話：在微信裡開啟 ClawBot 給總管傳一句「/master」。",
+      "disconnect": "中斷",
+      "qrLogin": "掃碼登入",
+      "connect": "連線",
+      "qrAria": "{label} 二維碼",
+      "policyAria": "{label} 策略",
+      "policyTip": "策略",
+      "deleteAria": "{label} 刪除",
+      "deleteTip": "刪除"
     }
   },
   "connectors": {

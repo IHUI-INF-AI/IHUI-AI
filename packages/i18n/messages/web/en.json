@@ -10004,6 +10004,31 @@
       "batchUnshare": "Batch unshare",
       "noPersonal": "No personal pool accounts in the selection (operations pool accounts are already globally available)",
       "clearSelection": "Clear selection"
+    },
+    "wechatAccountsPanel": {
+      "connectFailed": "Connection failed",
+      "disconnectFailed": "Disconnect failed",
+      "title": "WeChat accounts",
+      "onlineCount": "Online {online}/{total}",
+      "desc": "Select an account to manage conversations, groups and automation below; credentials are stored encrypted.",
+      "opFailed": "Operation failed",
+      "empty": "No WeChat accounts yet. Add an iLink account to scan the QR code, or use the Mock backend to exercise the whole flow.",
+      "masterBound": "AI Chief has bound the inbox conversation",
+      "masterPending": "AI Chief awaiting /master binding",
+      "masterBadge": "AI Chief",
+      "allowlist": "Allowlist",
+      "lastPoll": "Last poll {time}",
+      "never": "Never",
+      "pushPending": "Proactive push needs renewal: send any message to the Chief in WeChat to refresh the context.",
+      "notBound": "No inbox conversation bound yet: open ClawBot in WeChat and send \"/master\" to the Chief.",
+      "disconnect": "Disconnect",
+      "qrLogin": "Scan to log in",
+      "connect": "Connect",
+      "qrAria": "{label} QR code",
+      "policyAria": "{label} policy",
+      "policyTip": "Policy",
+      "deleteAria": "{label} delete",
+      "deleteTip": "Delete"
     }
   },
   "connectors": {
