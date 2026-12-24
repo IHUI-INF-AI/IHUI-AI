@@ -558,6 +558,54 @@ describe('pptx-revision', () => {
     expect(removedXml).toContain('cx="3000000" cy="1000000"')
   })
 
+  it('写回表格单元格加粗斜体下划线、对齐、字号、文字色与底纹', async () => {
+    const original = await makeTablePptx()
+    const result = await patchPptxEdits(original, {
+      cellStyleEdits: [
+        {
+          slideIndex: 1,
+          sourceIndex: 0,
+          row: 0,
+          col: 1,
+          style: {
+            fontSizePt: 16,
+            bold: true,
+            italic: true,
+            underline: true,
+            color: '#C00000',
+            align: 'center',
+            fill: '#FDE68A',
+          },
+        },
+      ],
+    })
+    expect(result.reason).toBeUndefined()
+    expect(result.changed).toBe(1)
+    const deck = await parsePptxVisual(result.bytes!.buffer as ArrayBuffer)
+    const table = deck.slides[0]?.shapes.find((shape) => shape.kind === 'table')
+    expect(table?.kind).toBe('table')
+    if (table?.kind !== 'table') return
+    expect(table.cellStyles?.[0]?.[1]).toEqual({
+      fontSizePt: 16,
+      bold: true,
+      italic: true,
+      underline: true,
+      color: '#C00000',
+      align: 'center',
+      fill: '#FDE68A',
+    })
+    expect(table.cellStyles?.[1]?.[0]).toMatchObject({ fontSizePt: 14, bold: false, fill: null })
+    const zip = await JSZip.loadAsync(result.bytes!)
+    const slideXml = await zip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(slideXml).toContain('val="FDE68A"')
+    expect(slideXml).toContain('sz="1600"')
+    expect(slideXml).toContain('b="1"')
+    expect(slideXml).toContain('i="1"')
+    expect(slideXml).toContain('u="sng"')
+    expect(slideXml).toContain('algn="ctr"')
+    expect(slideXml).toContain('val="C00000"')
+  })
+
   it('表格至少保留一行一列，越界结构操作返回可读原因', async () => {
     const original = await makeTablePptx()
     const tooFew = await patchPptxEdits(original, {

@@ -56,8 +56,10 @@ import {
   type PptxSlideImageEdit,
   type PptxSlideLayerMove,
   type PptxSlideShapeEdit,
+  type PptxSlideTableCellStyleEdit,
   type PptxSlideTableStructureEdit,
   type PptxSlideTextEdit,
+  type PptxTableCellStyle,
   type PptxTableStructureOp,
   type PptxTableCellEdit,
   type PptxTextBoxGeometry,
@@ -116,6 +118,29 @@ interface UiTextBlock extends PptxEditableTextBlock {
 
 interface UiTableCell extends PptxEditableTableCell {
   readonly patchText: string
+  readonly patchStyle: PptxTableCellStyle
+}
+
+const DEFAULT_TABLE_CELL_STYLE: PptxTableCellStyle = {
+  fontSizePt: 18,
+  bold: false,
+  italic: false,
+  underline: false,
+  color: '#111827',
+  align: 'left',
+  fill: null,
+}
+
+function sameCellStyle(a: PptxTableCellStyle, b: PptxTableCellStyle): boolean {
+  return (
+    a.fontSizePt === b.fontSizePt &&
+    a.bold === b.bold &&
+    a.italic === b.italic &&
+    a.underline === b.underline &&
+    a.color === b.color &&
+    a.align === b.align &&
+    a.fill === b.fill
+  )
 }
 
 interface UiTable extends Omit<PptxEditableTable, 'cells'> {
@@ -254,6 +279,7 @@ function uiSlidesFromSeed(seed: PptxEditorSeed): UiSlide[] {
           id: `${tableKey}:${cell.row}:${cell.col}`,
           tableId: tableKey,
           patchText: cell.text,
+          patchStyle: cell.style,
         })),
       }
     })
@@ -456,6 +482,9 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
   const [tableSelections, setTableSelections] = React.useState<
     Record<string, { row: number; col: number }>
   >({})
+  const [cellStyleDrafts, setCellStyleDrafts] = React.useState<Record<string, PptxTableCellStyle>>(
+    {},
+  )
   const [styleDrafts, setStyleDrafts] = React.useState<Record<string, PptxTextStyleState>>({})
   const [boxDrafts, setBoxDrafts] = React.useState<Record<string, PptxTextBoxGeometry>>({})
   const [imageDrafts, setImageDrafts] = React.useState<Record<string, string>>({})
@@ -489,6 +518,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     setDrafts({})
     setTableOpsDrafts({})
     setTableSelections({})
+    setCellStyleDrafts({})
     setStyleDrafts({})
     setBoxDrafts({})
     setImageDrafts({})
@@ -548,12 +578,14 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       }
       for (const table of slide.tables) {
         for (const cell of table.cells) {
+          const styleDraft = cellStyleDrafts[cell.id]
           if ((drafts[cell.id] ?? cell.text) !== cell.text) count += 1
+          if (styleDraft && !sameCellStyle(styleDraft, cell.style)) count += 1
         }
       }
     }
     return count
-  }, [drafts, slides, styleDrafts])
+  }, [cellStyleDrafts, drafts, slides, styleDrafts])
 
   const structuralChanges = React.useMemo(() => {
     if (!seed) return 0
@@ -733,7 +765,13 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     return slide.tables.some(
       (table) =>
         (tableOpsDrafts[table.id]?.length ?? 0) > 0 ||
-        table.cells.some((cell) => (drafts[cell.id] ?? cell.text) !== cell.text),
+        table.cells.some((cell) => {
+          const styleDraft = cellStyleDrafts[cell.id]
+          return (
+            (drafts[cell.id] ?? cell.text) !== cell.text ||
+            (styleDraft ? !sameCellStyle(styleDraft, cell.style) : false)
+          )
+        }),
     )
   }
 
@@ -805,6 +843,13 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       delete next[table.id]
       return next
     })
+    setCellStyleDrafts((prev) => {
+      const next = { ...prev }
+      for (const key of Object.keys(next)) {
+        if (key.startsWith(`${table.id}:`)) delete next[key]
+      }
+      return next
+    })
     if (!seed || !active) return
     const sourceIndex = active.copyOfIndex ?? active.originIndex
     const baselineTable = seed.slides
@@ -820,6 +865,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         id: `${table.id}:${cell.row}:${cell.col}`,
         tableId: table.id,
         patchText: cell.text,
+        patchStyle: cell.style,
       })),
     }
     setSlides((prev) =>
@@ -832,6 +878,13 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           : slide,
       ),
     )
+  }
+
+  const setCellStyle = (cell: UiTableCell, patch: Partial<PptxTableCellStyle>) => {
+    setCellStyleDrafts((prev) => ({
+      ...prev,
+      [cell.id]: { ...(prev[cell.id] ?? cell.style), ...patch },
+    }))
   }
 
   const applyTableOp = (table: UiTable, op: PptxTableStructureOp) => {
@@ -855,7 +908,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     const cellByPos = new Map<string, UiTableCell>()
     for (const cell of table.cells) cellByPos.set(`${cell.row}:${cell.col}`, cell)
     const displayByCell = new Map<UiTableCell, string>()
-    for (const cell of table.cells) displayByCell.set(cell, drafts[cell.id] ?? cell.text)
+    const styleByCell = new Map<UiTableCell, PptxTableCellStyle>()
+    for (const cell of table.cells) {
+      displayByCell.set(cell, drafts[cell.id] ?? cell.text)
+      styleByCell.set(cell, cellStyleDrafts[cell.id] ?? cell.style)
+    }
     const rows: (UiTableCell | null)[][] = Array.from({ length: table.rowCount }, (_, r) =>
       Array.from({ length: table.colCount }, (_, c) => cellByPos.get(`${r}:${c}`) ?? null),
     )
@@ -875,6 +932,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     const rowCount = rows.length
     const colCount = rows[0]?.length ?? 0
     const displayByNewId = new Map<string, string>()
+    const styleByNewId = new Map<string, PptxTableCellStyle>()
     const cells: UiTableCell[] = rows.flatMap((rowCells, r) =>
       rowCells.map((cell, c) => {
         if (cell) {
@@ -890,6 +948,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           }
           const display = displayByCell.get(cell) ?? cell.patchText
           if (display !== nextCell.patchText) displayByNewId.set(nextCell.id, display)
+          const cellStyle = styleByCell.get(cell) ?? cell.patchStyle
+          if (!sameCellStyle(cellStyle, nextCell.patchStyle)) {
+            styleByNewId.set(nextCell.id, cellStyle)
+          }
           return nextCell
         }
         return {
@@ -904,6 +966,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           name: `第 ${r + 1} 行第 ${c + 1} 列`,
           text: '',
           patchText: '',
+          style: DEFAULT_TABLE_CELL_STYLE,
+          patchStyle: DEFAULT_TABLE_CELL_STYLE,
         }
       }),
     )
@@ -924,6 +988,14 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         if (key.startsWith(`${table.id}:`)) delete next[key]
       }
       for (const [id, display] of displayByNewId) next[id] = display
+      return next
+    })
+    setCellStyleDrafts((prev) => {
+      const next = { ...prev }
+      for (const key of Object.keys(next)) {
+        if (key.startsWith(`${table.id}:`)) delete next[key]
+      }
+      for (const [id, cellStyle] of styleByNewId) next[id] = cellStyle
       return next
     })
     setTableOpsDrafts((prev) => ({
@@ -1347,12 +1419,15 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         id: tableKey,
         cells: table.cells.map((cell) => {
           const currentText = drafts[cell.id] ?? cell.text
+          const currentStyle = cellStyleDrafts[cell.id] ?? cell.style
           return {
             ...cell,
             id: `${tableKey}:${cell.row}:${cell.col}`,
             tableId: tableKey,
             text: currentText,
+            style: currentStyle,
             patchText: blankCopy ? currentText : cell.patchText,
+            patchStyle: blankCopy ? currentStyle : cell.patchStyle,
           }
         }),
       }
@@ -1562,6 +1637,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           }
         }
         const cellEdits: PptxSlideCellEdit[] = []
+        const cellStyleEdits: PptxSlideTableCellStyleEdit[] = []
         const tableStructures: PptxSlideTableStructureEdit[] = []
         for (const table of slide.tables) {
           const ops = tableOpsDrafts[table.id]
@@ -1576,6 +1652,15 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                 row: cell.row,
                 col: cell.col,
                 text: currentText,
+              })
+            }
+            const currentStyle = cellStyleDrafts[cell.id] ?? cell.style
+            if (!sameCellStyle(currentStyle, cell.patchStyle)) {
+              cellStyleEdits.push({
+                sourceIndex: cell.sourceIndex,
+                row: cell.row,
+                col: cell.col,
+                style: currentStyle,
               })
             }
           }
@@ -1677,6 +1762,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           textEdits.length +
           boxEdits.length +
           cellEdits.length +
+          cellStyleEdits.length +
           tableStructures.reduce((sum, item) => sum + item.ops.length, 0) +
           imageEdits.length +
           imageBoxEdits.length +
@@ -1696,6 +1782,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           ...(textEdits.length > 0 ? { textEdits } : {}),
           ...(boxEdits.length > 0 ? { boxEdits } : {}),
           ...(cellEdits.length > 0 ? { cellEdits } : {}),
+          ...(cellStyleEdits.length > 0 ? { cellStyleEdits } : {}),
           ...(tableStructures.length > 0 ? { tableStructures } : {}),
           ...(imageEdits.length > 0 ? { imageEdits } : {}),
           ...(imageBoxEdits.length > 0 ? { imageBoxEdits } : {}),
@@ -1715,6 +1802,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     } else {
       const textEdits: PptxTextEdit[] = []
       const cellEdits: PptxTableCellEdit[] = []
+      const cellStyleEdits: PptxSlideTableCellStyleEdit[] = []
       const tableStructures: PptxSlideTableStructureEdit[] = []
       for (const slide of slides) {
         if (slide.originIndex === undefined) continue
@@ -1752,16 +1840,28 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                 text,
               })
             }
+            const currentStyle = cellStyleDrafts[cell.id] ?? cell.style
+            if (!sameCellStyle(currentStyle, cell.patchStyle)) {
+              cellStyleEdits.push({
+                slideIndex: slide.originIndex,
+                sourceIndex: cell.sourceIndex,
+                row: cell.row,
+                col: cell.col,
+                style: currentStyle,
+              })
+            }
           }
         }
       }
       totalEdits =
         textEdits.length +
         cellEdits.length +
+        cellStyleEdits.length +
         tableStructures.reduce((sum, item) => sum + item.ops.length, 0)
       editsPayload = {
         textEdits,
         cellEdits,
+        ...(cellStyleEdits.length > 0 ? { cellStyleEdits } : {}),
         ...(tableStructures.length > 0 ? { tableStructures } : {}),
       }
     }
@@ -2833,9 +2933,22 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                           0,
                           Math.min(table.colCount - 1, tableSelection.col),
                         )
+                        const selectedCell =
+                          table.cells.find(
+                            (cell) => cell.row === selectedRow && cell.col === selectedCol,
+                          ) ?? null
+                        const selectedCellStyle = selectedCell
+                          ? (cellStyleDrafts[selectedCell.id] ?? selectedCell.style)
+                          : null
                         const tableModified =
                           (tableOpsDrafts[table.id]?.length ?? 0) > 0 ||
-                          table.cells.some((cell) => (drafts[cell.id] ?? cell.text) !== cell.text)
+                          table.cells.some((cell) => {
+                            const styleDraft = cellStyleDrafts[cell.id]
+                            return (
+                              (drafts[cell.id] ?? cell.text) !== cell.text ||
+                              (styleDraft ? !sameCellStyle(styleDraft, cell.style) : false)
+                            )
+                          })
                         return (
                           <div
                             key={table.id}
@@ -2947,6 +3060,138 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                 {t('tableDeleteCol')}
                               </Button>
                             </div>
+                            {selectedCell && selectedCellStyle ? (
+                              <div className="mb-2 flex flex-wrap items-center gap-1">
+                                <span className="mr-1 text-size-badge text-muted-foreground">
+                                  单元格样式
+                                </span>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() =>
+                                    setCellStyle(selectedCell, { bold: !selectedCellStyle.bold })
+                                  }
+                                  aria-label={t('boldAria', { name: selectedCell.name })}
+                                  aria-pressed={selectedCellStyle.bold}
+                                  title={t('boldTitle')}
+                                  data-testid={`pptx-edit-cell-bold-${activeNumber}-${table.sourceIndex}`}
+                                  className={toggleButtonClass(selectedCellStyle.bold)}
+                                >
+                                  <Bold className="h-3.5 w-3.5" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() =>
+                                    setCellStyle(selectedCell, {
+                                      italic: !selectedCellStyle.italic,
+                                    })
+                                  }
+                                  aria-label={t('italicAria', { name: selectedCell.name })}
+                                  aria-pressed={selectedCellStyle.italic}
+                                  title={t('italicTitle')}
+                                  data-testid={`pptx-edit-cell-italic-${activeNumber}-${table.sourceIndex}`}
+                                  className={toggleButtonClass(selectedCellStyle.italic)}
+                                >
+                                  <Italic className="h-3.5 w-3.5" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() =>
+                                    setCellStyle(selectedCell, {
+                                      underline: !selectedCellStyle.underline,
+                                    })
+                                  }
+                                  aria-label={t('underlineAria', { name: selectedCell.name })}
+                                  aria-pressed={selectedCellStyle.underline}
+                                  title={t('underlineTitle')}
+                                  data-testid={`pptx-edit-cell-underline-${activeNumber}-${table.sourceIndex}`}
+                                  className={toggleButtonClass(selectedCellStyle.underline)}
+                                >
+                                  <Underline className="h-3.5 w-3.5" />
+                                </Button>
+                                <span className="mx-0.5 h-4 w-px bg-border" aria-hidden />
+                                {ALIGN_OPTIONS.map((item) => (
+                                  <Button
+                                    key={item.value}
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() =>
+                                      setCellStyle(selectedCell, { align: item.value })
+                                    }
+                                    aria-label={`${selectedCell.name} ${t(item.labelKey)}`}
+                                    aria-pressed={selectedCellStyle.align === item.value}
+                                    title={t(item.labelKey)}
+                                    data-testid={`pptx-edit-cell-align-${item.value}-${activeNumber}-${table.sourceIndex}`}
+                                    className={toggleButtonClass(
+                                      selectedCellStyle.align === item.value,
+                                    )}
+                                  >
+                                    {alignIconOf(item.value)}
+                                  </Button>
+                                ))}
+                                <span className="mx-0.5 h-4 w-px bg-border" aria-hidden />
+                                <select
+                                  value={
+                                    FONT_SIZE_OPTIONS.includes(selectedCellStyle.fontSizePt)
+                                      ? selectedCellStyle.fontSizePt
+                                      : 18
+                                  }
+                                  onChange={(event) =>
+                                    setCellStyle(selectedCell, {
+                                      fontSizePt: Number(event.target.value),
+                                    })
+                                  }
+                                  aria-label={t('fontSizeAria', { name: selectedCell.name })}
+                                  title={t('fontSizeTitle')}
+                                  data-testid={`pptx-edit-cell-fontsize-${activeNumber}-${table.sourceIndex}`}
+                                  className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                                >
+                                  {FONT_SIZE_OPTIONS.map((size) => (
+                                    <option key={size} value={size}>
+                                      {t('fontSizeValue', { size })}
+                                    </option>
+                                  ))}
+                                </select>
+                                <select
+                                  value={selectedCellStyle.fill ?? ''}
+                                  onChange={(event) =>
+                                    setCellStyle(selectedCell, {
+                                      fill: event.target.value || null,
+                                    })
+                                  }
+                                  aria-label={`${selectedCell.name} 底纹`}
+                                  data-testid={`pptx-edit-cell-fill-${activeNumber}-${table.sourceIndex}`}
+                                  className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                                >
+                                  {colorOptionsWith(
+                                    SHAPE_FILL_OPTIONS,
+                                    selectedCellStyle.fill ?? '',
+                                  ).map((option) => (
+                                    <option key={option.value} value={option.value}>
+                                      {option.label}
+                                    </option>
+                                  ))}
+                                </select>
+                                <label className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-border bg-background px-1.5 text-size-badge text-muted-foreground hover:bg-muted">
+                                  <input
+                                    type="color"
+                                    value={safeHexColor(selectedCellStyle.color)}
+                                    onChange={(event) =>
+                                      setCellStyle(selectedCell, {
+                                        color: event.target.value.toUpperCase(),
+                                      })
+                                    }
+                                    aria-label={t('textColorAria', { name: selectedCell.name })}
+                                    title={t('textColorTitle')}
+                                    data-testid={`pptx-edit-cell-color-${activeNumber}-${table.sourceIndex}`}
+                                    className="h-4 w-4 cursor-pointer border-0 bg-transparent p-0"
+                                  />
+                                  {t('textColorShort')}
+                                </label>
+                              </div>
+                            ) : null}
                             <div className="overflow-x-auto">
                               <table className="w-full table-fixed border-collapse">
                                 <thead>

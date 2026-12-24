@@ -74,6 +74,26 @@ interface PptxImageShape extends PptxBox {
   readonly crop?: PptxImageCrop
 }
 
+export interface PptxTableCellStyle {
+  readonly fontSizePt: number
+  readonly bold: boolean
+  readonly italic: boolean
+  readonly underline: boolean
+  readonly color: string
+  readonly align: 'left' | 'center' | 'right' | 'justify'
+  readonly fill: string | null
+}
+
+export const DEFAULT_PPTX_TABLE_CELL_STYLE: PptxTableCellStyle = {
+  fontSizePt: 18,
+  bold: false,
+  italic: false,
+  underline: false,
+  color: '#111827',
+  align: 'left',
+  fill: null,
+}
+
 export interface PptxTableShape extends PptxBox {
   readonly kind: 'table'
   /** 该表格在幻灯片 XML 中第几个 `<p:graphicFrame>`(0 基),用于编辑写回时精确定位。 */
@@ -81,6 +101,8 @@ export interface PptxTableShape extends PptxBox {
   readonly rows: readonly (readonly string[])[]
   /** 每个单元格按段落保留的文本(段落间以换行连接),供演示文稿编辑器回填与写回。 */
   readonly cellTexts?: readonly (readonly string[])[]
+  /** 每个单元格的字体、对齐与填充样式，与 `rows` 的行列一一对应。 */
+  readonly cellStyles?: readonly (readonly PptxTableCellStyle[])[]
 }
 
 export type PptxShapePreset = 'rect' | 'roundRect' | 'ellipse' | 'rightArrow' | 'line'
@@ -765,7 +787,45 @@ function normalizeTableCellText(tc: Element): string {
     .join('\n')
 }
 
-function parseTableShape(frame: Element, cx: number, cy: number): PptxTableShape | null {
+function parseTableCellStyle(
+  tc: Element,
+  context: ColorContext = DEFAULT_COLOR_CONTEXT,
+): PptxTableCellStyle {
+  const txBody = firstDesc(tc, 'txBody')
+  const paragraph = txBody ? firstKid(txBody, 'p') : undefined
+  const pPr = paragraph ? firstKid(paragraph, 'pPr') : undefined
+  const alignRaw = pPr?.getAttribute('algn')
+  const align: PptxTableCellStyle['align'] =
+    alignRaw === 'ctr'
+      ? 'center'
+      : alignRaw === 'r'
+        ? 'right'
+        : alignRaw === 'just'
+          ? 'justify'
+          : 'left'
+  const run = paragraph ? (firstKid(paragraph, 'r') ?? firstKid(paragraph, 'fld')) : undefined
+  const rPr = run ? firstKid(run, 'rPr') : paragraph ? firstKid(paragraph, 'endParaRPr') : undefined
+  const sz = numAttr(rPr, 'sz')
+  const u = rPr?.getAttribute('u')
+  const tcPr = firstKid(tc, 'tcPr')
+  const fill = colorOfFill(firstKid(tcPr, 'solidFill'), context) ?? null
+  return {
+    fontSizePt: sz && sz > 0 ? sz / 100 : DEFAULT_PPTX_TABLE_CELL_STYLE.fontSizePt,
+    bold: boolAttr(rPr, 'b'),
+    italic: boolAttr(rPr, 'i'),
+    underline: !!u && u !== 'none',
+    color: solidFillOf(rPr, context) ?? DEFAULT_PPTX_TABLE_CELL_STYLE.color,
+    align,
+    fill,
+  }
+}
+
+function parseTableShape(
+  frame: Element,
+  cx: number,
+  cy: number,
+  context: ColorContext = DEFAULT_COLOR_CONTEXT,
+): PptxTableShape | null {
   const raw = readBox(frame)
   const box = raw ? toBox(raw, cx, cy) : null
   if (!box) return null
@@ -780,6 +840,9 @@ function parseTableShape(frame: Element, cx: number, cy: number): PptxTableShape
     ),
   )
   const cellTexts = tableRows.map((tr) => kids(tr, 'tc').map(normalizeTableCellText))
+  const cellStyles = tableRows.map((tr) =>
+    kids(tr, 'tc').map((tc) => parseTableCellStyle(tc, context)),
+  )
   if (rows.length === 0) return null
   return {
     kind: 'table',
@@ -788,6 +851,7 @@ function parseTableShape(frame: Element, cx: number, cy: number): PptxTableShape
     rotation: rotationOf(frame),
     rows,
     cellTexts,
+    cellStyles,
   }
 }
 
@@ -926,7 +990,7 @@ export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDe
     for (let frameIndex = 0; frameIndex < frameElements.length; frameIndex += 1) {
       const frame = frameElements[frameIndex]
       if (!frame) continue
-      const shape = parseTableShape(frame, cx, cy)
+      const shape = parseTableShape(frame, cx, cy, colorContext)
       if (shape) shapes.push({ ...shape, sourceIndex: frameIndex })
     }
 
