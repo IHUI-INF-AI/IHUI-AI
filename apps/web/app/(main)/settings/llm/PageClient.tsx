@@ -430,7 +430,7 @@ export default function UserLlmConfigsPage() {
             open={moreOpen}
             anchorRef={moreAnchorRef}
             side="bottom"
-            align="end"
+            align="center"
             gap={6}
             onClose={closeMore}
             role="menu"
@@ -463,7 +463,7 @@ export default function UserLlmConfigsPage() {
             open={guideOpen}
             anchorRef={guideAnchorRef}
             side="bottom"
-            align="end"
+            align="center"
             gap={8}
             onClose={closeGuide}
             role="dialog"

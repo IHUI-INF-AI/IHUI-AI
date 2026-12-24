@@ -30,7 +30,7 @@ import {
 } from 'lucide-react'
 
 import { apiOrThrow as api } from '@/lib/api'
-import { PageShell } from '@/components/common'
+import { AdminPageTitle, PageShell } from '@/components/common'
 import { dockedBrowserNavigate, dockedBrowserNewTab } from '@/lib/tauri-bridge'
 import { Button, Input } from '@ihui/ui-react'
 
@@ -214,7 +214,9 @@ export default function TaxSessionPage() {
     <PageShell adminSurface className="space-y-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-display font-semibold tracking-tight">{translate('heading')}</h1>
+          <AdminPageTitle className="text-display font-semibold tracking-tight">
+            {translate('heading')}
+          </AdminPageTitle>
           <p className="font-[weight:inherit] mt-1 text-body text-muted-foreground">
             {translate('subtitle')}
           </p>
@@ -256,7 +258,9 @@ export default function TaxSessionPage() {
                 ) : (
                   <AlertTriangle className="mr-1 h-3 w-3" />
                 )}
-                {STATE_LABEL_KEY[primary.sessionState] ? translate(STATE_LABEL_KEY[primary.sessionState] ?? primary.sessionState) : primary.sessionState}
+                {STATE_LABEL_KEY[primary.sessionState]
+                  ? translate(STATE_LABEL_KEY[primary.sessionState] ?? primary.sessionState)
+                  : primary.sessionState}
               </span>
             </div>
             <div className="font-[weight:inherit] text-body text-muted-foreground">
@@ -342,7 +346,10 @@ export default function TaxSessionPage() {
                 {translate('checkNow')}
               </Button>
               <span className="font-[weight:inherit] text-label text-muted-foreground">
-                {translate('failureSummary', { failures: primary.consecutiveFailures, minutes: primary.probeIntervalMinutes })}
+                {translate('failureSummary', {
+                  failures: primary.consecutiveFailures,
+                  minutes: primary.probeIntervalMinutes,
+                })}
               </span>
             </div>
           </div>

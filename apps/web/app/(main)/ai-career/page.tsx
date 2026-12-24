@@ -307,7 +307,7 @@ export default function AICareerPage() {
                     </span>
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
+                <DropdownMenuContent align="center">
                   <DropdownMenuItem onClick={() => handleExport('pdf')}>
                     <FileText className="mr-2 h-4 w-4" />
                     {t('export.pdf')}

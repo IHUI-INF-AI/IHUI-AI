@@ -30,6 +30,7 @@ import {
 } from 'lucide-react'
 
 import { SearchInput } from '@ihui/ui-react/search-input'
+import { AdminTable } from '@/components/common/AdminTable'
 import { cn } from '@/lib/utils'
 
 export type MonitorTechTone = 'info' | 'success' | 'warning' | 'danger' | 'neutral'
@@ -1061,7 +1062,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
           ) : (
             <>
               <div className="max-h-[420px] overflow-auto">
-                <table className="w-full min-w-[760px] text-left text-label">
+                <AdminTable className="w-full min-w-[760px] text-left text-label">
                   <thead className="sticky top-0 z-10 bg-muted text-size-badge text-muted-foreground">
                     <tr>
                       <th className="px-2 py-1.5 font-normal">模型</th>
@@ -1228,7 +1229,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                       )
                     })}
                   </tbody>
-                </table>
+                </AdminTable>
               </div>
               {visibleRows.length > 6 ? (
                 <div className="flex justify-center border-t border-line-container/70 py-1.5">
@@ -2128,7 +2129,7 @@ export function ConnectivityAnalysisPanel({
           ) : (
             <>
               <div className="max-h-[420px] overflow-auto">
-                <table className="w-full min-w-[760px] text-left text-label">
+                <AdminTable className="w-full min-w-[760px] text-left text-label">
                   <thead className="sticky top-0 z-10 bg-muted text-size-badge text-muted-foreground">
                     <tr>
                       <th className="px-2 py-1.5 font-normal">模型 / 来源</th>
@@ -2365,7 +2366,7 @@ export function ConnectivityAnalysisPanel({
                       )
                     })}
                   </tbody>
-                </table>
+                </AdminTable>
               </div>
               {visibleRows.length > 6 ? (
                 <div className="flex justify-center border-t border-line-container/70 py-1.5">
