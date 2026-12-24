@@ -12174,6 +12174,54 @@
       "analyzing": "分析中...",
       "allNormal": "すべて正常:エラー急増、コスト異常、容量リスクは検出されませんでした。",
       "suggestion": "提案:"
+    },
+    "magpieUsageSummary": {
+      "loadFailed": "利用集計の読み込みに失敗しました：{reason}",
+      "loading": "利用集計を読み込み中...",
+      "requests": "リクエスト数",
+      "failedSessions": "失敗 {failed} · セッション {sessions}",
+      "tokenTotal": "Token 合計",
+      "io": "入力 {in} / 出力 {out}",
+      "gateway": "ゲートウェイ経由",
+      "direct": "直接読取 + 報告",
+      "tokenValue": "{tokens} token"
+    },
+    "wechatBroadcast": {
+      "title": "一斉送信",
+      "desc": "タグ指定またはブロックされていない全連絡先に一斉送信します。1 回最大 100 件で、各件ごとに許可リスト/NG ワード/レート制限を通します。",
+      "bodyLabel": "本文",
+      "placeholder": "一斉送信文。タグなしの場合はブロックされていない全連絡先へ送信します。",
+      "tagsLabel": "これらのタグのみに送信（任意）",
+      "tagsPlaceholder": "VIP, 既存顧客（いずれか一致）",
+      "dryRun": "リハーサルのみ",
+      "doneTitle": "一斉送信完了：成功 {sent} / {total}",
+      "allDelivered": "すべての対象に送信しました。",
+      "listSep": "；",
+      "failedTitle": "一斉送信失敗",
+      "unknownError": "不明なエラー",
+      "start": "一斉送信を開始"
+    },
+    "wechatAutoReply": {
+      "title": "自動返信ルール",
+      "desc": "既定ではオフ。有効にすると受信メッセージのみで発火し、同じ送信ポリシーを通します。",
+      "newRule": "新規ルール",
+      "loading": "ルールを読み込み中…",
+      "empty": "ルールはまだありません。",
+      "agentReply": "AI スマート返信",
+      "allMessages": "すべてのメッセージ",
+      "noKeywords": "キーワードなし",
+      "enableAria": "{name} を有効化"
+    },
+    "wechatAutoReplyPreview": {
+      "defaultText": "こんにちは、少し相談したいです。",
+      "title": "AI 返信プレビュー",
+      "desc": "生成のみで送信せず、ルールのクールダウンも消費しません。既定ではこのアカウントの直近のアクティブセッションを文脈にします。",
+      "placeholder": "顧客メッセージを入力して AI の返信を確認",
+      "generate": "プレビュー生成",
+      "ruleLabel": "ルール：{name}",
+      "failedTitle": "生成失敗",
+      "unknownError": "不明なエラー",
+      "emptyReply": "(モデルが空のテキストを返しました)"
     }
   },
   "connectors": {

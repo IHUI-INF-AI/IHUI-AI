@@ -12144,6 +12144,54 @@
       "analyzing": "Analyzing...",
       "allNormal": "All normal: no error spikes, cost anomalies or capacity risks detected.",
       "suggestion": "Suggestion:"
+    },
+    "magpieUsageSummary": {
+      "loadFailed": "Failed to load usage summary: {reason}",
+      "loading": "Loading usage summary...",
+      "requests": "Requests",
+      "failedSessions": "Failed {failed} · Sessions {sessions}",
+      "tokenTotal": "Total Tokens",
+      "io": "In {in} / Out {out}",
+      "gateway": "Via Gateway",
+      "direct": "Direct + Reported",
+      "tokenValue": "{tokens} token"
+    },
+    "wechatBroadcast": {
+      "title": "Broadcast",
+      "desc": "Broadcast to tagged contacts or all non-blocked contacts; up to 100 targets per run, each checked against allowlist/sensitive words/rate limits.",
+      "bodyLabel": "Message",
+      "placeholder": "Broadcast text; sent to all non-blocked contacts when no tags are set.",
+      "tagsLabel": "Only to these tags (optional)",
+      "tagsPlaceholder": "VIP, returning customer (any match)",
+      "dryRun": "Dry Run Only",
+      "doneTitle": "Broadcast finished: {sent} / {total} sent",
+      "allDelivered": "All targets delivered.",
+      "listSep": "; ",
+      "failedTitle": "Broadcast Failed",
+      "unknownError": "Unknown error",
+      "start": "Start Broadcast"
+    },
+    "wechatAutoReply": {
+      "title": "Auto-Reply Rules",
+      "desc": "Off by default; once enabled, only inbound messages trigger it and follow the same outbound policy.",
+      "newRule": "New Rule",
+      "loading": "Loading rules…",
+      "empty": "No rules yet.",
+      "agentReply": "AI Smart Reply",
+      "allMessages": "All messages",
+      "noKeywords": "No keywords",
+      "enableAria": "Enable {name}"
+    },
+    "wechatAutoReplyPreview": {
+      "defaultText": "Hi, I would like to ask a question.",
+      "title": "AI Reply Preview",
+      "desc": "Generates only, never sends, and does not consume rule cooldown; uses the account's most recent active session as context by default.",
+      "placeholder": "Enter a customer message to see how AI replies",
+      "generate": "Generate Preview",
+      "ruleLabel": "Rule: {name}",
+      "failedTitle": "Generation Failed",
+      "unknownError": "Unknown error",
+      "emptyReply": "(Model returned empty text)"
     }
   },
   "connectors": {

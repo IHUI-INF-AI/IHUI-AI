@@ -12144,6 +12144,54 @@
       "analyzing": "分析中...",
       "allNormal": "一切正常:未检测到错误突增、成本异常或容量风险。",
       "suggestion": "建议:"
+    },
+    "magpieUsageSummary": {
+      "loadFailed": "读取用量汇总失败：{reason}",
+      "loading": "加载用量汇总...",
+      "requests": "请求数",
+      "failedSessions": "失败 {failed} · 会话 {sessions}",
+      "tokenTotal": "Token 总量",
+      "io": "入 {in} / 出 {out}",
+      "gateway": "网关经过",
+      "direct": "直读 + 上报",
+      "tokenValue": "{tokens} token"
+    },
+    "wechatBroadcast": {
+      "title": "群发",
+      "desc": "按标签或全部未拉黑联系人群发；单次最多 100 个目标，逐条走白名单/敏感词/限流。",
+      "bodyLabel": "正文",
+      "placeholder": "群发文案；不带标签时发给全部未拉黑联系人。",
+      "tagsLabel": "只发给这些标签（可选）",
+      "tagsPlaceholder": "VIP, 老客户（任一命中）",
+      "dryRun": "只预演",
+      "doneTitle": "群发完成：成功 {sent} / {total}",
+      "allDelivered": "全部目标已投递。",
+      "listSep": "；",
+      "failedTitle": "群发失败",
+      "unknownError": "未知错误",
+      "start": "开始群发"
+    },
+    "wechatAutoReply": {
+      "title": "自动回复规则",
+      "desc": "默认关闭；启用后只对入站消息触发，并走同一套出站策略。",
+      "newRule": "新建规则",
+      "loading": "加载规则…",
+      "empty": "还没有规则。",
+      "agentReply": "AI 智能回复",
+      "allMessages": "全部消息",
+      "noKeywords": "无关键词",
+      "enableAria": "启用 {name}"
+    },
+    "wechatAutoReplyPreview": {
+      "defaultText": "你好，想咨询一下。",
+      "title": "AI 回复预览",
+      "desc": "只生成不发送，不占规则冷却；默认取该账号最近活跃会话作为上下文。",
+      "placeholder": "输入一条客户消息，看看 AI 会怎么回",
+      "generate": "生成预览",
+      "ruleLabel": "规则：{name}",
+      "failedTitle": "生成失败",
+      "unknownError": "未知错误",
+      "emptyReply": "(模型返回空文本)"
     }
   },
   "connectors": {
