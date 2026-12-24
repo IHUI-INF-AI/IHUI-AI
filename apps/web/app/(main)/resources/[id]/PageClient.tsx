@@ -11,7 +11,7 @@ import Image from 'next/image'
 import dynamic from 'next/dynamic'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, BookOpen, Download, Eye, FileText, Loader2 } from 'lucide-react'
+import { ArrowLeft, BookOpen, Download, Eye, FileText, Loader2, Pencil } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
@@ -97,7 +97,8 @@ export default function ResourceDetailPage() {
   const { id } = useParams<{ id: string }>()
   const t = useTranslations('resources')
   const tc = useTranslations('common')
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, user } = useAuth()
+  const isAdmin = (user?.roleId ?? 0) >= 1
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['resources', 'detail', id],
@@ -184,25 +185,35 @@ export default function ResourceDetailPage() {
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle className="text-base">{t('detailContent')}</CardTitle>
           {resource.id && (
-            <Button size="sm" asChild>
-              {isAuthenticated ? (
-                <a
-                  href={`/api/resources/${resource.id}/download`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <Download className="mr-1 h-4 w-4" />
-                  {t('download')}
-                </a>
-              ) : (
-                <Link
-                  href={`/sso/login?redirect=${encodeURIComponent(`/resources/${resource.id}`)}`}
-                >
-                  <Download className="mr-1 h-4 w-4" />
-                  {t('download')}
-                </Link>
+            <div className="flex items-center gap-2">
+              {isAdmin && (
+                <Button size="sm" variant="outline" asChild>
+                  <Link href={`/resources/edit?id=${encodeURIComponent(resource.id)}`}>
+                    <Pencil className="mr-1 h-4 w-4" />
+                    {t('edit')}
+                  </Link>
+                </Button>
               )}
-            </Button>
+              <Button size="sm" asChild>
+                {isAuthenticated ? (
+                  <a
+                    href={`/api/resources/${resource.id}/download`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Download className="mr-1 h-4 w-4" />
+                    {t('download')}
+                  </a>
+                ) : (
+                  <Link
+                    href={`/sso/login?redirect=${encodeURIComponent(`/resources/${resource.id}`)}`}
+                  >
+                    <Download className="mr-1 h-4 w-4" />
+                    {t('download')}
+                  </Link>
+                )}
+              </Button>
+            </div>
           )}
         </CardHeader>
         <CardContent>

@@ -4,6 +4,9 @@
 
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import Fastify, { type FastifyInstance } from 'fastify'
+import { existsSync, readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { dirname, join } from 'node:path'
 
 vi.hoisted(() => {
   process.env.DATABASE_URL ??= 'postgresql://test:test@localhost:5432/test'
@@ -69,7 +72,7 @@ describe('Payment Extended API', () => {
       })
       expect(res.statusCode).toBe(302)
       const location = res.headers['location']
-      expect(location).toContain('/payment/fail')
+      expect(location).toContain('/assets/recharge/fail')
     })
 
     it('trade_status 非 TRADE_SUCCESS 时 302 重定向到 fail 页', async () => {
@@ -79,7 +82,24 @@ describe('Payment Extended API', () => {
       })
       expect(res.statusCode).toBe(302)
       const location = res.headers['location']
-      expect(location).toContain('/payment/fail')
+      expect(location).toContain('/assets/recharge/fail')
+    })
+
+    it('同步返回重定向目标必须对应真实存在的 Web 页面（防旧 /payment/* 404 回归）', () => {
+      const here = dirname(fileURLToPath(import.meta.url))
+      const source = readFileSync(join(here, '../payment-extended.ts'), 'utf8')
+      const targets = new Set(
+        [...source.matchAll(/config\.CORS_ORIGIN\}(\/[A-Za-z0-9/_-]+)/g)].map((m) =>
+          String(m[1] ?? ''),
+        ),
+      )
+      expect(targets.has('/assets/recharge/fail')).toBe(true)
+      expect(targets.has('/assets/recharge/success')).toBe(true)
+      expect([...targets].some((t) => t.startsWith('/payment/'))).toBe(false)
+      for (const target of targets) {
+        const page = join(here, '../../../../../apps/web/app/(main)', target, 'page.tsx')
+        expect(existsSync(page), `重定向目标缺少页面: ${target}`).toBe(true)
+      }
     })
   })
 

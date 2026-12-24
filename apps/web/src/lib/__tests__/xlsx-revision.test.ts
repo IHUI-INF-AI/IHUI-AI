@@ -10,6 +10,7 @@ import {
   patchXlsxCells,
   patchXlsxCellStyles,
   patchXlsxMerges,
+  patchXlsxSheetFeatures,
   patchXlsxSheetSizes,
   patchXlsxSheetStructure,
 } from '../xlsx-revision'
@@ -543,6 +544,108 @@ describe('xlsx 行列尺寸写回', () => {
     ])
     expect(invalid.bytes).toBeNull()
     expect(invalid.reason).toBe('invalid-cell')
+  })
+})
+
+describe('xlsx 表格特性写回', () => {
+  it('隐藏行列、保护、条件格式与数据验证写入并回读，可整体清除', async () => {
+    const patched = await patchXlsxSheetFeatures(makeWorkbook(), [
+      {
+        sheet: '成绩',
+        hiddenRows: [2],
+        hiddenCols: [1, 2],
+        protected: true,
+        conditionalFormats: [
+          { range: 'B2:B3', kind: 'greaterThan', value: '88', fill: '#FEF3C7', color: '#92400E' },
+          { range: 'A2:A3', kind: 'duplicate', fill: '#DBEAFE' },
+          { range: 'C2:C3', kind: 'contains', value: '补', fill: '#FCE7F3' },
+        ],
+        dataValidations: [
+          { range: 'B2:B3', type: 'whole', operator: 'between', formula1: '0', formula2: '100', prompt: '请输入分数' },
+          { range: 'C2:C3', type: 'list', formula1: '是,否' },
+        ],
+      },
+    ])
+    expect(patched.reason).toBeUndefined()
+    expect(patched.bytes).toBeTruthy()
+    const sheetXml = await readSheetXml(patched.bytes!)
+    expect(sheetXml).toContain('<row r="2" hidden="1">')
+    expect(sheetXml).toContain('<col min="2" max="2" hidden="1"/>')
+    expect(sheetXml).toContain('<sheetProtection sheet="1"')
+    expect(sheetXml).toContain('<conditionalFormatting sqref="B2:B3">')
+    expect(sheetXml).toContain('<dataValidations count="2">')
+    const stylesXml = await (async () => {
+      const zip = await JSZip.loadAsync(patched.bytes!)
+      return zip.file('xl/styles.xml')!.async('string')
+    })()
+    expect(stylesXml).toContain('<dxfs count="3">')
+
+    const model = await readSpreadsheetModel(patched.bytes!, 'xlsx')
+    const sheet = model.sheets.find((item) => item.name === '成绩')
+    expect(sheet?.hiddenRows).toEqual([2])
+    expect(sheet?.hiddenCols).toEqual([1, 2])
+    expect(sheet?.protected).toBe(true)
+    expect(sheet?.conditionalFormats).toHaveLength(3)
+    expect(sheet?.conditionalFormats?.[0]).toMatchObject({
+      range: 'B2:B3',
+      kind: 'greaterThan',
+      value: '88',
+      fill: '#FEF3C7',
+    })
+    expect(sheet?.conditionalFormats?.[1]).toMatchObject({ range: 'A2:A3', kind: 'duplicate' })
+    expect(sheet?.conditionalFormats?.[2]).toMatchObject({ range: 'C2:C3', kind: 'contains', value: '补' })
+    expect(sheet?.dataValidations).toHaveLength(2)
+    expect(sheet?.dataValidations?.[0]).toMatchObject({
+      range: 'B2:B3',
+      type: 'whole',
+      operator: 'between',
+      formula1: '0',
+      formula2: '100',
+      prompt: '请输入分数',
+    })
+    expect(sheet?.dataValidations?.[1]).toMatchObject({ range: 'C2:C3', type: 'list', formula1: '是,否' })
+
+    const cleared = await patchXlsxSheetFeatures(patched.bytes!, [
+      {
+        sheet: '成绩',
+        hiddenRows: [],
+        hiddenCols: [],
+        protected: false,
+        conditionalFormats: [],
+        dataValidations: [],
+      },
+    ])
+    expect(cleared.reason).toBeUndefined()
+    const clearedXml = await readSheetXml(cleared.bytes!)
+    expect(clearedXml).not.toContain('hidden="1"')
+    expect(clearedXml).not.toContain('<sheetProtection')
+    expect(clearedXml).not.toContain('<conditionalFormatting')
+    expect(clearedXml).not.toContain('<dataValidations')
+    const clearedModel = await readSpreadsheetModel(cleared.bytes!, 'xlsx')
+    const clearedSheet = clearedModel.sheets.find((item) => item.name === '成绩')
+    expect(clearedSheet?.hiddenRows).toBeUndefined()
+    expect(clearedSheet?.hiddenCols).toBeUndefined()
+    expect(clearedSheet?.protected).toBeUndefined()
+    expect(clearedSheet?.conditionalFormats).toBeUndefined()
+    expect(clearedSheet?.dataValidations).toBeUndefined()
+  })
+
+  it('缺少必填值或非法区域时拒绝写入', async () => {
+    const noValue = await patchXlsxSheetFeatures(makeWorkbook(), [
+      { sheet: '成绩', conditionalFormats: [{ range: 'A1:A2', kind: 'greaterThan', value: '', fill: '#FEF3C7' }] },
+    ])
+    expect(noValue.bytes).toBeNull()
+    expect(noValue.reason).toBe('invalid-cell')
+    const badRange = await patchXlsxSheetFeatures(makeWorkbook(), [
+      { sheet: '成绩', dataValidations: [{ range: 'bad', type: 'list', formula1: '是,否' }] },
+    ])
+    expect(badRange.bytes).toBeNull()
+    expect(badRange.reason).toBe('invalid-cell')
+    const noFormula = await patchXlsxSheetFeatures(makeWorkbook(), [
+      { sheet: '成绩', dataValidations: [{ range: 'A1', type: 'whole', operator: 'between', formula1: '1', formula2: '' }] },
+    ])
+    expect(noFormula.bytes).toBeNull()
+    expect(noFormula.reason).toBe('invalid-cell')
   })
 })
 
