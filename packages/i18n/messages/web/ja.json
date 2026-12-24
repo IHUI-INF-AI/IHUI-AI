@@ -14826,6 +14826,7 @@
     "realtimeVoiceStart": "会話を開始",
     "realtimeVoiceFileTest": "音声ファイルでテスト",
     "realtimeVoiceClose": "リアルタイム音声を閉じる",
+    "realtimeVoiceToDraft": "テキスト草稿に変換",
     "resizeComposerAria": "入力欄の高さを調整",
     "flow": {
       "canvasAria": "会話の無限キャンバス",

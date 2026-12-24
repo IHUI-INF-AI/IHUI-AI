@@ -14797,6 +14797,7 @@
     "realtimeVoiceStart": "Start conversation",
     "realtimeVoiceFileTest": "Test with an audio file",
     "realtimeVoiceClose": "Close realtime voice",
+    "realtimeVoiceToDraft": "Turn into text draft",
     "resizeComposerAria": "Resize input box height",
     "flow": {
       "canvasAria": "Infinite conversation canvas",

@@ -14795,6 +14795,7 @@
     "realtimeVoiceStart": "開始對話",
     "realtimeVoiceFileTest": "用音訊檔測試",
     "realtimeVoiceClose": "關閉即時語音",
+    "realtimeVoiceToDraft": "轉成文字草稿",
     "resizeComposerAria": "調整輸入框高度",
     "flow": {
       "canvasAria": "對話無限畫布",

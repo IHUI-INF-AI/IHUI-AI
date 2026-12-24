@@ -42,6 +42,7 @@
   var btnCommand = document.getElementById('btn-command');
   var btnMute = document.getElementById('btn-mute');
   var commandInput = document.getElementById('command-input');
+  var btnCommandDraft = document.getElementById('command-draft');
 
   var bars = BAR_WEIGHTS.map(function (weight) {
     var bar = document.createElement('span');
@@ -56,6 +57,7 @@
   var smoothLevel = 0;
   var rafTick = 0;
   var previewCommand = /(?:\?|&)preview=command(?:&|$)/.test(window.location.search);
+  var previewDraft = /(?:\?|&)preview=draft(?:&|$)/.test(window.location.search);
   var previewAsk = /(?:\?|&)preview=ask(?:&|$)/.test(window.location.search);
   var previewPrivacy = /(?:\?|&)preview=privacy(?:&|$)/.test(window.location.search);
   var previewRollback = /(?:\?|&)preview=rollback(?:&|$)/.test(window.location.search);
@@ -67,7 +69,7 @@
   var previewLaunch = /(?:\?|&)preview=launch(?:&|$)/.test(window.location.search);
   var previewActivate = /(?:\?|&)preview=activate(?:&|$)/.test(window.location.search);
   var previewModeChip = /(?:\?|&)preview=mode(?:&|$)/.test(window.location.search);
-  var previewMode = previewCommand || previewAsk || previewPrivacy || previewPrivacyAction || previewRollback || previewLoop || previewMismatch || previewWait || previewWaitControl || previewLaunch || previewActivate || previewModeChip || /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
+  var previewMode = previewCommand || previewDraft || previewAsk || previewPrivacy || previewPrivacyAction || previewRollback || previewLoop || previewMismatch || previewWait || previewWaitControl || previewLaunch || previewActivate || previewModeChip || /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
   var commandBusy = false;
   var lastVoiceCommandSeq = 0;
   var voiceQuickBusy = false;
@@ -325,6 +327,59 @@
     }
   }
 
+  /**
+   * 草稿箱来源:命令框里正在打的字优先,没打字就取刚才的语音转写(只认用户正在听/刚落音的那句,
+   * 不读 AI 回答字幕)。复用 desktop_hud_ask 既有窄桥,不新增 Tauri 命令。
+   */
+  function voiceDraftText(snap) {
+    if (!snap) return '';
+    var transcript = typeof snap.voiceTranscript === 'string' ? snap.voiceTranscript.trim() : '';
+    if (transcript) return transcript;
+    var voice = snap.voiceState || 'idle';
+    var caption = typeof snap.caption === 'string' ? snap.caption.trim() : '';
+    return voice === 'listening' || voice === 'connecting' ? caption : '';
+  }
+
+  function currentDraftSource() {
+    var typed = (commandInput.value || '').trim();
+    if (typed) return { text: typed, source: 'input' };
+    var spoken = voiceDraftText(snapshot);
+    if (spoken) return { text: spoken, source: 'voice' };
+    return { text: '', source: '' };
+  }
+
+  function transferDraftToDialog() {
+    if (commandBusy) return;
+    var draft = currentDraftSource();
+    if (!draft.text) {
+      commandInput.placeholder = '先输入文字，或说一句再点转草稿';
+      commandInput.focus();
+      return;
+    }
+    var doneText = '已放进对话框草稿';
+    if (previewMode) {
+      commandInput.value = '';
+      commandInput.placeholder = doneText;
+      setCommandOpen(true);
+      return;
+    }
+    commandBusy = true;
+    bridgeInvoke('desktop_hud_ask', { text: draft.text }).then(
+      function () {
+        commandBusy = false;
+        commandInput.value = '';
+        commandInput.placeholder = doneText;
+        setCommandOpen(false);
+      },
+      function (error) {
+        commandBusy = false;
+        commandInput.placeholder = '放进对话框失败，请再试一次';
+        commandInput.focus();
+        console.warn('[desktop-hud] draft transfer failed', error);
+      }
+    );
+  }
+
   function submitCommand() {
     var text = (commandInput.value || '').trim();
     if (!text || commandBusy) return;
@@ -406,11 +461,14 @@
     var open = hud.dataset.command !== 'open';
     setCommandOpen(open);
     if (open && previewCommand) commandInput.value = '打开记事本，然后输入 你好';
+    if (open && previewDraft) commandInput.placeholder = '也可以直接输入文字再点转草稿';
   });
+  btnCommandDraft.addEventListener('click', transferDraftToDialog);
   commandInput.addEventListener('keydown', function (event) {
     if (event.key === 'Enter') {
       event.preventDefault();
-      submitCommand();
+      if (event.ctrlKey || event.metaKey) transferDraftToDialog();
+      else submitCommand();
     } else if (event.key === 'Escape') {
       event.preventDefault();
       setCommandOpen(false);
@@ -607,6 +665,25 @@
           focusWindow: '1Password'
         }
       });
+      return;
+    }
+    if (previewDraft) {
+      applySnapshot({
+        voiceState: 'thinking',
+        volume: 0,
+        caption: '把刚才讨论的三条要点整理成待办清单',
+        voiceTranscript: '把刚才讨论的三条要点整理成待办清单',
+        computer: {
+          enabled: true,
+          mode: 'standard',
+          active: false,
+          stopped: false,
+          userTaken: false
+        }
+      });
+      setCommandOpen(true);
+      commandInput.value = '';
+      commandInput.placeholder = '也可以直接输入文字再点转草稿';
       return;
     }
     if (previewAsk) {

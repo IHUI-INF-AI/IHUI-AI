@@ -4,6 +4,16 @@
 /** 桌面协作条 HUD 本地口令未命中时转交主窗口对话输入框的窄桥(平台独占:Windows 桌面端)。 */
 
 export const HUD_ASK_PENDING_KEY = 'ihui.hud-pending-ask'
+export const HUD_ASK_EVENT = 'ihui:hud-ask'
+
+/** 把语音转写或 HUD 原话投递给主窗口输入框草稿;复用既有 ihui:hud-ask 事件,不改请求或自动发送。 */
+export function requestHudAskDraft(text: string): boolean {
+  const next = text.trim()
+  if (!next) return false
+  if (typeof window === 'undefined') return false
+  window.dispatchEvent(new CustomEvent(HUD_ASK_EVENT, { detail: { text: next } }))
+  return true
+}
 
 /** 把 HUD 递来的原话追加到当前输入框草稿;已有相同内容不重复追加,空值不覆盖草稿。 */
 export function appendHudAsk(current: string, incoming: string): string {
