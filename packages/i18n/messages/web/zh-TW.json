@@ -7557,6 +7557,18 @@
       "deleteTitle": "刪除簡訊模板",
       "deleteConfirm": "確認刪除「{title}」？刪除後無法復原。",
       "confirmDelete": "刪除"
+    },
+    "monitorPanels": {
+      "queryError": "查詢異常",
+      "loading": "載入中…",
+      "upstreamFailed": "上游查詢失敗",
+      "noData": "目前時間窗內暫無資料",
+      "statsMore": "共 {count} 項，僅顯示前 6 項",
+      "colSeries": "序列",
+      "colCurrent": "目前值",
+      "emptyData": "暫無資料",
+      "boolYes": "是",
+      "boolNo": "否"
     }
   },
   "connectors": {

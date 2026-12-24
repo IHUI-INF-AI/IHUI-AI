@@ -7557,6 +7557,18 @@
       "deleteTitle": "删除短信模板",
       "deleteConfirm": "确认删除「{title}」？删除后无法恢复。",
       "confirmDelete": "删除"
+    },
+    "monitorPanels": {
+      "queryError": "查询异常",
+      "loading": "加载中…",
+      "upstreamFailed": "上游查询失败",
+      "noData": "当前时间窗内暂无数据",
+      "statsMore": "共 {count} 项，仅显示前 6 项",
+      "colSeries": "序列",
+      "colCurrent": "当前值",
+      "emptyData": "暂无数据",
+      "boolYes": "是",
+      "boolNo": "否"
     }
   },
   "connectors": {

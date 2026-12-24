@@ -7587,6 +7587,18 @@
       "deleteTitle": "SMS 템플릿 삭제",
       "deleteConfirm": "「{title}」을(를) 삭제할까요? 삭제 후 복구할 수 없습니다.",
       "confirmDelete": "삭제"
+    },
+    "monitorPanels": {
+      "queryError": "조회 오류",
+      "loading": "불러오는 중…",
+      "upstreamFailed": "업스트림 조회 실패",
+      "noData": "현재 시간 범위에 데이터가 없습니다",
+      "statsMore": "총 {count}개 중 처음 6개만 표시",
+      "colSeries": "시리즈",
+      "colCurrent": "현재 값",
+      "emptyData": "데이터 없음",
+      "boolYes": "예",
+      "boolNo": "아니요"
     }
   },
   "connectors": {
