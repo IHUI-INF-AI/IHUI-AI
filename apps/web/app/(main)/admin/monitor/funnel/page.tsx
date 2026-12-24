@@ -6,6 +6,7 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { Loader2, Filter, TrendingDown } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
@@ -38,12 +39,13 @@ interface FunnelView {
 }
 
 /** 漏斗四档的档位码→显示名(顺序即漏斗顺序,与端点返回顺序一致)。 */
-const STAGE_LABELS: Record<ConversionStageCode, string> = {
-  register: '注册',
-  active: '活跃',
-  byok: '自带 Key',
-  vip: '会员',
+const STAGE_LABEL_KEYS: Record<ConversionStageCode, string> = {
+  register: 'stageRegister',
+  active: 'stageActive',
+  byok: 'stageByok',
+  vip: 'stageVip',
 }
+type TFn = (key: string, values?: Record<string, string | number>) => string
 
 /**
  * 占比算式(全页唯一实现,禁止在 JSX 里再手抄一份):分母不 &gt; 0 时返回 0,
@@ -60,22 +62,22 @@ function rateOf(count: number, total: number): number {
  * 把「无分母」伪装成「0%」是假档(同型判例:monitoring/panel-defs/panels/business-funnel.json
  * 因无事件源把两档从看板整体摘除,而不是补 0)。
  */
-function readRate(rate: number, undetermined: boolean, digits: number): string {
-  return undetermined ? '未判定' : `${rate.toFixed(digits)}%`
+function readRate(rate: number, undetermined: boolean, digits: number, t: TFn): string {
+  return undetermined ? t('undetermined') : `${rate.toFixed(digits)}%`
 }
 
 /**
  * stage 序列 → 页面汇总量的本地投影(单一实现;端点只给 [{stage,count}],不给汇总量)。
  * totalUsers = 首档人数;convertedUsers = 末档人数;转化率同 rateOf 算式。
  */
-function projectFunnel(stats: ConversionStageStat[]): FunnelView {
+function projectFunnel(stats: ConversionStageStat[], t: TFn): FunnelView {
   const totalUsers = stats[0]?.count ?? 0
   const convertedUsers = stats.at(-1)?.count ?? 0
   const undetermined = !Number.isFinite(totalUsers) || totalUsers <= 0
   return {
     stages: stats.map((s) => ({
       key: s.stage,
-      label: STAGE_LABELS[s.stage] ?? s.stage,
+      label: STAGE_LABEL_KEYS[s.stage] ? t(STAGE_LABEL_KEYS[s.stage]!) : s.stage,
       count: s.count,
       rate: rateOf(s.count, totalUsers),
     })),
@@ -87,6 +89,7 @@ function projectFunnel(stats: ConversionStageStat[]): FunnelView {
 }
 
 export default function AdminMonitorFunnelPage() {
+  const t = useTranslations('admin.monitorFunnelPage') as unknown as TFn
   const { data, isLoading, isError, error, refetch } = useQuery({
     // 与 /earnings 页共用同一枚缓存键:同一个端点、同一份数据,不各存一份(§0.6)
     queryKey: ['earnings', 'funnel'],
@@ -94,7 +97,7 @@ export default function AdminMonitorFunnelPage() {
   })
 
   // 取数失败/未完成时不投影(空数组交给下游空态,错误态由 isError 分支如实显示)
-  const view = data ? projectFunnel(data) : null
+  const view = data ? projectFunnel(data, t) : null
   const stages = view?.stages ?? []
   const maxCount = stages.length > 0 ? (stages[0]?.count ?? 1) : 1
   // 无分母 ⇒ 全部比值读数走「未判定」(算式与读法各只有一份实现)
@@ -106,8 +109,8 @@ export default function AdminMonitorFunnelPage() {
         <AdminPageHeading
           icon={Filter}
           titleClassName="flex items-center gap-2"
-          title="业务漏斗仪表盘"
-          subtitle="关键业务转化漏斗分析"
+          title={t('title')}
+          subtitle={t('subtitle')}
         />
         {/* 档位选择器已摘除(2026-11-01):后端只有一套真漏斗 GET /api/earnings/funnel
             (register→active→byok→vip),原先的 signup/purchase/activation/retention 四档
@@ -118,7 +121,7 @@ export default function AdminMonitorFunnelPage() {
         <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-3">
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-label font-medium text-muted-foreground">总用户</CardTitle>
+              <CardTitle className="text-label font-medium text-muted-foreground">{t('totalUsers')}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-display font-bold text-primary">
@@ -129,7 +132,7 @@ export default function AdminMonitorFunnelPage() {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-label font-medium text-muted-foreground">
-                转化用户
+                {t('convertedUsers')}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -140,11 +143,11 @@ export default function AdminMonitorFunnelPage() {
           </Card>
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-label font-medium text-muted-foreground">转化率</CardTitle>
+              <CardTitle className="text-label font-medium text-muted-foreground">{t('conversionRate')}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-display font-bold text-warning-text">
-                {readRate(view.conversionRate, undetermined, 2)}
+                {readRate(view.conversionRate, undetermined, 2, t)}
               </div>
             </CardContent>
           </Card>
@@ -155,23 +158,23 @@ export default function AdminMonitorFunnelPage() {
         <CardHeader className="pb-2">
           <CardTitle className="flex items-center gap-2 text-base">
             <TrendingDown className="h-4 w-4" />
-            漏斗各阶段
+            {t('funnelStages')}
           </CardTitle>
         </CardHeader>
         <CardContent>
           {isError ? (
             <ErrorState
-              message="漏斗数据加载失败"
+              message={t('loadFailed')}
               hint={toFriendlyOr(error, '')}
               onRetry={() => void refetch()}
-              retryLabel="重试"
+              retryLabel={t('retry')}
             />
           ) : isLoading ? (
             <div className="flex items-center justify-center py-10 text-muted-foreground">
               <Loader2 className="mr-2 h-5 w-5 animate-spin" />
             </div>
           ) : stages.length === 0 ? (
-            <Empty icon={TrendingDown} title="暂无漏斗数据" />
+            <Empty icon={TrendingDown} title={t('noData')} />
           ) : (
             <div className="space-y-3">
               {stages.map((s, i) => {
@@ -185,7 +188,7 @@ export default function AdminMonitorFunnelPage() {
                       <span className="font-medium">{s.label}</span>
                       <span className="text-muted-foreground">
                         {formatNumber(s.count)}{' '}
-                        <span className="text-label">({readRate(s.rate, undetermined, 1)})</span>
+                        <span className="text-label">({readRate(s.rate, undetermined, 1, t)})</span>
                       </span>
                     </div>
                     <div className="relative h-8 overflow-hidden rounded-md bg-muted">
@@ -200,12 +203,12 @@ export default function AdminMonitorFunnelPage() {
                         )}
                         style={{ width: `${Math.max(width, 15)}%` }}
                       >
-                        {readRate(s.rate, undetermined, 0)}
+                        {readRate(s.rate, undetermined, 0, t)}
                       </div>
                     </div>
                     {i > 0 && dropRate > 0 && (
                       <div className="text-label text-danger-text">
-                        ↓ 流失 {dropRate.toFixed(1)}%
+                        {t('churn', { rate: dropRate.toFixed(1) })}
                       </div>
                     )}
                   </div>

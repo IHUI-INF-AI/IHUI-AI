@@ -11601,6 +11601,23 @@
       "enableName": "Enable {name}",
       "saveConfig": "Save configuration",
       "testSend": "Send test"
+    },
+    "monitorFunnelPage": {
+      "stageRegister": "Registered",
+      "stageActive": "Active",
+      "stageByok": "Bring your own key",
+      "stageVip": "Member",
+      "undetermined": "Indeterminate",
+      "title": "Business Funnel Dashboard",
+      "subtitle": "Key business conversion funnel analysis",
+      "totalUsers": "Total users",
+      "convertedUsers": "Converted users",
+      "conversionRate": "Conversion rate",
+      "funnelStages": "Funnel stages",
+      "loadFailed": "Failed to load funnel data",
+      "retry": "Retry",
+      "noData": "No funnel data",
+      "churn": "↓ Churn {rate}%"
     }
   },
   "connectors": {
