@@ -76,6 +76,7 @@
     close_window: '关闭窗口',
     minimize_window: '最小化窗口',
     maximize_window: '最大化窗口',
+    restore_window: '还原窗口',
     show_desktop: '显示桌面',
     activate_window: '切到窗口',
     mouse_move: '移动鼠标',

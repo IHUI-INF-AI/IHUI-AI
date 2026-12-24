@@ -39,6 +39,7 @@ pub enum QuickCommand {
     CloseWindow,
     MinimizeWindow,
     MaximizeWindow,
+    RestoreWindow,
     ShowDesktop,
     ActivateWindow { window: String },
     MouseMove { x: i64, y: i64 },
@@ -63,6 +64,7 @@ impl QuickCommand {
             Self::CloseWindow => "close_window",
             Self::MinimizeWindow => "minimize_window",
             Self::MaximizeWindow => "maximize_window",
+            Self::RestoreWindow => "restore_window",
             Self::ShowDesktop => "show_desktop",
             Self::ActivateWindow { .. } => "activate_window",
             Self::MouseMove { .. } => "mouse_move",
@@ -121,6 +123,7 @@ impl QuickCommand {
             Self::CloseWindow => json!({ "kind": "close_window" }),
             Self::MinimizeWindow => json!({ "kind": "minimize_window" }),
             Self::MaximizeWindow => json!({ "kind": "maximize_window" }),
+            Self::RestoreWindow => json!({ "kind": "restore_window" }),
             Self::ShowDesktop => json!({ "kind": "show_desktop" }),
             Self::ActivateWindow { window } => {
                 json!({ "kind": "activate_window", "window": window })
@@ -184,6 +187,7 @@ impl QuickCommand {
             Self::CloseWindow => Some(("close_window", json!({}))),
             Self::MinimizeWindow => Some(("minimize_window", json!({}))),
             Self::MaximizeWindow => Some(("maximize_window", json!({}))),
+            Self::RestoreWindow => Some(("restore_window", json!({}))),
             Self::ShowDesktop => Some(("show_desktop", json!({}))),
             Self::ActivateWindow { window } => {
                 Some(("activate_window", json!({ "window": window })))
@@ -1141,6 +1145,12 @@ fn parse_single_normalized(input: &str) -> Option<QuickCommand> {
     }
     if matches!(
         lower.as_str(),
+        "还原" | "还原窗口" | "还原当前窗口" | "恢复窗口" | "复原窗口" | "取消最大化" | "退出最大化" | "restore" | "restore window" | "unmaximize"
+    ) {
+        return Some(QuickCommand::RestoreWindow);
+    }
+    if matches!(
+        lower.as_str(),
         "显示桌面" | "回到桌面" | "返回桌面" | "show desktop"
     ) {
         return Some(QuickCommand::ShowDesktop);
@@ -1900,6 +1910,9 @@ mod tests {
         assert_eq!(parse("关掉当前窗口").unwrap(), QuickCommand::CloseWindow);
         assert_eq!(parse("最小化").unwrap(), QuickCommand::MinimizeWindow);
         assert_eq!(parse("最大化窗口").unwrap(), QuickCommand::MaximizeWindow);
+        assert_eq!(parse("还原窗口").unwrap(), QuickCommand::RestoreWindow);
+        assert_eq!(parse("取消最大化").unwrap(), QuickCommand::RestoreWindow);
+        assert_eq!(parse("restore window").unwrap(), QuickCommand::RestoreWindow);
         assert_eq!(parse("回到桌面").unwrap(), QuickCommand::ShowDesktop);
         assert_eq!(parse("停下").unwrap(), QuickCommand::Stop);
     }
@@ -1979,6 +1992,7 @@ mod tests {
             ("关闭窗口", "close_window"),
             ("最小化", "minimize_window"),
             ("最大化", "maximize_window"),
+            ("还原窗口", "restore_window"),
             ("回到桌面", "show_desktop"),
             ("切到窗口 记事本", "activate_window"),
             ("从 100 200 拖到 300 400", "mouse_drag"),
