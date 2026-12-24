@@ -15,7 +15,7 @@
 | AI 核心 | 13 | `chat:read` `chat:write` `models:read` `models:write` `embeddings:write` | Chat 补全(流式)/ 视觉理解 / MOA 多模型聚合 / Embedding 向量 / 模型 CRUD / 厂商模型 / MoA 预设 |
 | 智能体 | 12 | `agents:read` `agents:call` | Agent 列表 / 调用 / 高级执行 / 流式执行 / Pipeline 编排 / 并行执行 / 任务分解 / 会话管理 |
 | 文件 | 9 | `files:read` `files:write` | 文件上传(multipart)/ 分片上传(3 步)/ 列表 / 详情 / 内容 / 版本 / 删除 |
-| 音频 | 8 | `audio:read` `audio:write` | TTS 语音合成 / ASR 语音识别 / 语音对话 / 声纹注册 / 声纹比对 / 音乐生成 |
+| 音频 | 5 | `audio:read` `audio:write` | TTS 语音合成 / ASR 语音识别 / 语音对话 / 音乐生成 |
 | 图像 | 6 | `images:write` | 文生图 / 编辑 / 修复 / 风格迁移 / 虚拟试穿 / 背景生成 |
 | 视频 | 3 | `videos:write` `videos:read` | 视频生成 / 任务查询 / 视频编排 |
 | 3D 模型 | 1 | `threed:write` | 文本/图像生成 3D 模型 |

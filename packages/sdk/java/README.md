@@ -63,7 +63,7 @@ System.out.println(resp.getContent());
 | ------------------- | --------------- | ------ | ------------------------------------------------------- |
 | `client.ai`         | `AiApi`         | 13     | chat / embeddings / vision / moa / models / userModels  |
 | `client.agents`     | `AgentsApi`     | 12     | Agent 列表 / 调用 / 高级执行 / Pipeline / 并行          |
-| `client.audio`      | `AudioApi`      | 8      | TTS / ASR / 语音对话 / 声纹 / 音乐                      |
+| `client.audio`      | `AudioApi`      | 5      | TTS / ASR / 语音对话 / 音乐                             |
 | `client.images`     | `ImagesApi`     | 6      | 文生图 / 编辑 / 修复 / 风格迁移 / 虚拟试穿 / 背景       |
 | `client.videos`     | `VideosApi`     | 3      | 视频生成 / 任务查询 / 编排                              |
 | `client.threed`     | `ThreeDApi`     | 1      | 3D 模型生成                                             |
@@ -259,7 +259,7 @@ SDK 自动为每个请求注入以下 header:
 
 - `client.ai.*` → 13 端点(chat / embeddings / vision / moa / models / userModels)
 - `client.agents.*` → 12 端点
-- `client.audio.*` → 8 端点
+- `client.audio.*` → 5 端点
 - `client.images.*` → 6 端点
 - `client.videos.*` → 3 端点
 - `client.threed.*` → 1 端点

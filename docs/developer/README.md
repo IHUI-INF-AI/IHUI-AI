@@ -36,7 +36,7 @@ curl -X POST http://localhost:8802/v1/chat/completions \
 | AI 核心(对话/向量/模型/MOA) | [chat.md](./api/chat.md) · [embeddings.md](./api/embeddings.md) · [models.md](./api/models.md) | 13 | `chat:read` `chat:write` `models:read` `models:write` `embeddings:write` |
 | 智能体 | [agents.md](./api/agents.md) | 12 | `agents:read` `agents:call` |
 | 文件 | [files.md](./api/files.md) | 9 | `files:read` `files:write` |
-| 音频 | [audio.md](./api/audio.md) | 8 | `audio:read` `audio:write` |
+| 音频 | [audio.md](./api/audio.md) | 5 | `audio:read` `audio:write` |
 | 图像 | [images.md](./api/images.md) | 6 | `images:write` |
 | 视频 | [videos.md](./api/videos.md) | 3 | `videos:write` `videos:read` |
 | 3D 模型 | [threed.md](./api/threed.md) | 1 | `threed:write` |

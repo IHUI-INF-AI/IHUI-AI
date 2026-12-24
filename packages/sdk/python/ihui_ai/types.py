@@ -386,37 +386,6 @@ class V1AudioChatResponse(TypedDict, total=False):
     sessionId: str
 
 
-class V1RegisterSpeakerRequest(TypedDict, total=False):
-    name: str
-    audio: str
-
-
-class V1RegisterSpeakerResponse(TypedDict, total=False):
-    speakerId: str
-    status: str  # 'registered'
-
-
-class V1Speaker(TypedDict, total=False):
-    id: str
-    name: str
-    registeredAt: str
-
-
-class V1SpeakersListResponse(TypedDict, total=False):
-    object: str  # 'list'
-    data: List[V1Speaker]
-
-
-class V1CompareSpeakersRequest(TypedDict, total=False):
-    speakerId: str
-    audio: str
-
-
-class V1CompareSpeakersResponse(TypedDict, total=False):
-    score: float
-    matched: bool
-
-
 class V1MusicGenerationsRequest(TypedDict, total=False):
     prompt: str
     lyrics: str
@@ -1265,11 +1234,6 @@ __all__ = [
     "V1AudioTranscriptionsResponse",
     "V1AudioChatRequest",
     "V1AudioChatResponse",
-    "V1RegisterSpeakerRequest",
-    "V1RegisterSpeakerResponse",
-    "V1SpeakersListResponse",
-    "V1CompareSpeakersRequest",
-    "V1CompareSpeakersResponse",
     "V1MusicGenerationsRequest",
     "V1MusicGenerationsResponse",
     # Images

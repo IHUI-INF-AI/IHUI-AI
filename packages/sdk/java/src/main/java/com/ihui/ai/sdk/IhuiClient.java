@@ -56,7 +56,7 @@ public final class IhuiClient {
     /** Agent:列表 / 调用 / 高级执行 / Pipeline / 并行(12 端点)。 */
     public final AgentsApi agents;
 
-    /** 音频:TTS / ASR / 语音对话 / 声纹 / 音乐(8 端点)。 */
+    /** 音频:TTS / ASR / 语音对话 / 音乐(5 端点)。 */
     public final AudioApi audio;
 
     /** 图像:文生图 / 编辑 / 修复 / 风格迁移 / 虚拟试穿 / 背景(6 端点)。 */

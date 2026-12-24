@@ -296,24 +296,6 @@ export interface V1AudioChatResponse {
   sessionId: string
 }
 
-/** POST /v1/audio/speakers 请求体(声纹注册)。 */
-export interface V1RegisterSpeakerRequest {
-  name: string
-  audio: string
-}
-
-/** POST /v1/audio/speakers/compare 请求体(声纹比对)。 */
-export interface V1CompareSpeakersRequest {
-  speakerId: string
-  audio: string
-}
-
-/** POST /v1/audio/speakers/compare 响应体。 */
-export interface V1CompareSpeakersResponse {
-  score: number
-  matched: boolean
-}
-
 // =============================================================================
 // 4. 多模态 - Images
 // =============================================================================

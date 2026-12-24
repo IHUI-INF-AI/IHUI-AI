@@ -100,7 +100,6 @@ function platformDirectPaidChannels(): PaidChannelCatalogEntry[] {
       models: [
         { modelId: 'paraformer-v2', displayName: '语音识别' },
         { modelId: 'cosyvoice-v2', displayName: '语音合成' },
-        { modelId: 'speaker-recognition', displayName: '说话人识别' },
         { modelId: 'watermark-image', displayName: '图片水印' },
         { modelId: 'watermark-video', displayName: '视频水印' },
         { modelId: 'qwen-turbo', displayName: '通义千问 Turbo' },

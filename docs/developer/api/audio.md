@@ -6,7 +6,7 @@
 
 # 音频 API
 
-> 权限点:`audio:read`(音色/声纹查询、声纹比对)、`audio:write`(TTS/ASR/语音对话/声纹注册/音乐生成)。本模块覆盖 8 个端点,内部转发到 ai-service。
+> 权限点:`audio:read`(音色查询)、`audio:write`(TTS/ASR/语音对话/音乐生成)。本模块覆盖 5 个端点,内部转发到 ai-service。
 
 ## GET /v1/audio/voices
 
@@ -171,103 +171,6 @@ console.log(result.text)
 const result = await client.audio.chat({
   audio: Buffer.from(fs.readFileSync('question.mp3')).toString('base64'),
   model: 'gpt-4',
-})
-```
-
-## GET /v1/audio/speakers
-
-声纹列表(已注册的声纹)。
-
-**权限点**:`audio:read`
-
-### 响应(200)
-
-```json
-{
-  "object": "list",
-  "data": [
-    { "id": "speaker-1", "name": "张三", "registeredAt": "2026-07-22T08:00:00Z" }
-  ]
-}
-```
-
-### 代码示例
-
-```typescript
-const speakers = await client.audio.listSpeakers()
-```
-
-## POST /v1/audio/speakers
-
-声纹注册。
-
-**权限点**:`audio:write`
-
-### 请求
-
-```json
-{
-  "name": "张三",
-  "audio": "base64编码的音频样本"
-}
-```
-
-| 参数 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| name | string | 是 | 声纹名称 |
-| audio | string | 是 | base64 编码的注册音频 |
-
-### 响应(201)
-
-```json
-{
-  "id": "speaker-1",
-  "name": "张三",
-  "registeredAt": "2026-07-22T08:00:00Z"
-}
-```
-
-### 代码示例
-
-```typescript
-const speaker = await client.audio.registerSpeaker({
-  name: '张三',
-  audio: Buffer.from(fs.readFileSync('sample.mp3')).toString('base64'),
-})
-```
-
-## POST /v1/audio/speakers/compare
-
-声纹比对,验证音频是否匹配已注册声纹。
-
-**权限点**:`audio:read`
-
-### 请求
-
-```json
-{
-  "speakerId": "speaker-1",
-  "audio": "base64编码的待验证音频"
-}
-```
-
-### 响应(200)
-
-```json
-{
-  "score": 0.92,
-  "matched": true
-}
-```
-
-> `score` 为相似度(0-1),`matched` 为是否达到匹配阈值。
-
-### 代码示例
-
-```typescript
-const result = await client.audio.compareSpeakers({
-  speakerId: 'speaker-1',
-  audio: Buffer.from(fs.readFileSync('verify.mp3')).toString('base64'),
 })
 ```
 

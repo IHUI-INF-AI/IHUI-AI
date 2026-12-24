@@ -1,6 +1,6 @@
 {
   "version": "0.0.0",
-  "generatedAt": "2026-12-12T12:35:36.784Z",
+  "generatedAt": "2026-12-24T01:42:50.491Z",
   "dataClasses": [
     "compute",
     "scoped-read",
@@ -284,10 +284,9 @@
       "billable": false,
       "thirdPartyEligible": true,
       "idempotencyRequired": false,
-      "description": "音色/声纹清单",
+      "description": "音色清单",
       "routes": [
-        "GET /v1/audio/voices",
-        "GET /v1/audio/speakers"
+        "GET /v1/audio/voices"
       ],
       "tools": [],
       "rate": {
@@ -306,7 +305,7 @@
       "billable": true,
       "thirdPartyEligible": true,
       "idempotencyRequired": false,
-      "description": "TTS/ASR/声纹注册",
+      "description": "TTS/ASR",
       "routes": [
         "POST /v1/audio/speech",
         "POST /v1/audio/transcriptions"

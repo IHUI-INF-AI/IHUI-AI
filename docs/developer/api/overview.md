@@ -111,8 +111,8 @@ API Key 创建时需从以下 **27 个** 权限点中选择授予:
 | `embeddings:write` | Embedding 向量生成 | `POST /v1/embeddings` |
 | `files:read` | 读取文件列表/详情/内容/版本 | `GET /v1/files` `GET /v1/files/:id` `GET /v1/files/:id/content` `GET /v1/files/:id/versions` |
 | `files:write` | 上传/删除文件 + 分片上传 | `POST /v1/files` `DELETE /v1/files/:id` `POST /v1/files/upload-init` `POST /v1/files/upload-chunk` `POST /v1/files/complete` |
-| `audio:read` | 读取音色/声纹列表/声纹比对 | `GET /v1/audio/voices` `GET /v1/audio/speakers` `POST /v1/audio/speakers/compare` |
-| `audio:write` | TTS / ASR / 语音对话 / 声纹注册 / 音乐生成 | `POST /v1/audio/speech` `POST /v1/audio/transcriptions` `POST /v1/audio/chat` `POST /v1/audio/speakers` `POST /v1/audio/music` |
+| `audio:read` | 读取音色列表 | `GET /v1/audio/voices` |
+| `audio:write` | TTS / ASR / 语音对话 / 音乐生成 | `POST /v1/audio/speech` `POST /v1/audio/transcriptions` `POST /v1/audio/chat` `POST /v1/audio/music` |
 | `images:write` | 文生图 / 编辑 / 修复 / 风格迁移 / 虚拟试穿 / 背景 | `POST /v1/images/generations` `POST /v1/images/edits` `POST /v1/images/inpaint` `POST /v1/images/style-transfer` `POST /v1/images/virtual-try-on` `POST /v1/images/background` |
 | `videos:write` | 视频生成 / 编排 | `POST /v1/videos/generations` `POST /v1/videos/compose` |
 | `videos:read` | 视频任务查询 | `GET /v1/videos/tasks/:id` |
@@ -132,7 +132,7 @@ API Key 创建时需从以下 **27 个** 权限点中选择授予:
 | `workflows:write` | 工作流实例执行 + Agent | `POST /v1/workflows/instances` `POST /v1/workflows/agent/run` |
 | `stats:read` | 使用量统计 | `GET /v1/usage` `GET /v1/usage/:vendor` |
 
-## 105 端点完整清单
+## 102 端点完整清单
 
 ### AI 核心(13 端点)
 
@@ -183,7 +183,7 @@ API Key 创建时需从以下 **27 个** 权限点中选择授予:
 | `/v1/files/upload-chunk` | POST | `files:write` | 上传分片 |
 | `/v1/files/complete` | POST | `files:write` | 完成分片上传 |
 
-### 音频(8 端点)
+### 音频(5 端点)
 
 | 端点 | 方法 | 权限点 | 说明 |
 |------|------|--------|------|
@@ -191,9 +191,6 @@ API Key 创建时需从以下 **27 个** 权限点中选择授予:
 | `/v1/audio/speech` | POST | `audio:write` | TTS 语音合成 |
 | `/v1/audio/transcriptions` | POST | `audio:write` | ASR 语音识别 |
 | `/v1/audio/chat` | POST | `audio:write` | 语音对话 |
-| `/v1/audio/speakers` | GET | `audio:read` | 声纹列表 |
-| `/v1/audio/speakers` | POST | `audio:write` | 声纹注册 |
-| `/v1/audio/speakers/compare` | POST | `audio:read` | 声纹比对 |
 | `/v1/audio/music` | POST | `audio:write` | 音乐生成 |
 
 ### 图像(6 端点)

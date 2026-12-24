@@ -47,7 +47,7 @@ class AsyncIhuiClient:
     Attributes:
         ai: AI 核心(chat / embeddings / models / moa)。
         agents: Agent(列表 / 调用 / 高级执行 / Pipeline / 并行)。
-        audio: 音频(TTS / ASR / 语音对话 / 声纹 / 音乐)。
+        audio: 音频(TTS / ASR / 语音对话 / 音乐)。
         images: 图像(文生图 / 编辑 / 修复 / 风格迁移 / 虚拟试穿 / 背景)。
         videos: 视频(生成 / 任务查询 / 编排)。
         threed: 3D 模型生成。

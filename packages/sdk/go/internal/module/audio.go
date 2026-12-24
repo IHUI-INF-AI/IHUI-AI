@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-// Package module 的音频模块(8 端点)。
+// Package module 的音频模块(5 端点)。
 package module
 
 import (
@@ -12,7 +12,7 @@ import (
 	"github.com/IHUI-INF-AI/IHUI-AI/packages/sdk/go/internal/model"
 )
 
-// AudioApi 封装音频端点(8 个):TTS / ASR / 语音对话 / 声纹 / 音乐。
+// AudioApi 封装音频端点(5 个):TTS / ASR / 语音对话 / 音乐。
 type AudioApi struct {
 	client *client.BaseClient
 }
@@ -53,33 +53,6 @@ func (a *AudioApi) Transcriptions(ctx context.Context, req *model.AudioTranscrip
 func (a *AudioApi) Chat(ctx context.Context, req *model.AudioChatRequest) (*model.AudioChatResponse, error) {
 	out := &model.AudioChatResponse{}
 	if err := a.client.Request(ctx, "POST", "/audio/chat", req, out); err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-// ListSpeakers GET /v1/audio/speakers(声纹列表)。
-func (a *AudioApi) ListSpeakers(ctx context.Context) (*model.SpeakersListResponse, error) {
-	out := &model.SpeakersListResponse{}
-	if err := a.client.Request(ctx, "GET", "/audio/speakers", nil, out); err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-// RegisterSpeaker POST /v1/audio/speakers(声纹注册)。
-func (a *AudioApi) RegisterSpeaker(ctx context.Context, req *model.RegisterSpeakerRequest) (*model.RegisterSpeakerResponse, error) {
-	out := &model.RegisterSpeakerResponse{}
-	if err := a.client.Request(ctx, "POST", "/audio/speakers", req, out); err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-// CompareSpeakers POST /v1/audio/speakers/compare(声纹比对)。
-func (a *AudioApi) CompareSpeakers(ctx context.Context, req *model.CompareSpeakersRequest) (*model.CompareSpeakersResponse, error) {
-	out := &model.CompareSpeakersResponse{}
-	if err := a.client.Request(ctx, "POST", "/audio/speakers/compare", req, out); err != nil {
 		return nil, err
 	}
 	return out, nil

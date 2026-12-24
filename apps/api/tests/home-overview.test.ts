@@ -24,7 +24,7 @@ describe('首页实时概览统计', () => {
     const routesTree = [
       '├── /v1/chat/completions (POST)',
       '├── /v1/models (GET, HEAD)',
-      '├── /v1/audio/speakers (GET, HEAD, POST)',
+      '├── /v1/files (GET, HEAD, POST)',
       '├── /v1beta/models (GET, HEAD)',
       '├── /v1/realtime (GET, HEAD)',
       '├── /v1/ai/capabilities/ws/stream (GET, HEAD)',

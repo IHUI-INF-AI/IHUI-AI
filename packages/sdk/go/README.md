@@ -95,7 +95,7 @@ client := ihui.NewIhuiClient(
 | ---------- | ------------ | ------- | ------------------------------------------------- |
 | AI 核心    | `AI`         | 13      | chat / embeddings / vision / moa / models         |
 | Agents     | `Agents`     | 12      | 列表 / 调用 / 高级执行 / Pipeline / 并行 / 分解   |
-| Audio      | `Audio`      | 8       | TTS / ASR / 语音对话 / 声纹 / 音乐                |
+| Audio      | `Audio`      | 5       | TTS / ASR / 语音对话 / 音乐                      |
 | Images     | `Images`     | 6       | 文生图 / 编辑 / 修复 / 风格迁移 / 虚拟试穿 / 背景 |
 | Videos     | `Videos`     | 3       | 生成 / 任务查询 / 编排                            |
 | 3D         | `ThreeD`     | 1       | 3D 模型生成                                       |
@@ -374,7 +374,7 @@ packages/sdk/go/
 │   │   ├── user_model.go       # UserModelConfig + CreateUserModelRequest
 │   │   ├── moa.go              # MoaPresetsResponse + CreateMoaPresetRequest
 │   │   ├── agents.go           # AgentExecuteRequest/Response + Pipeline/Parallel
-│   │   ├── audio.go            # AudioSpeechRequest/Response + ASR + 声纹 + 音乐
+│   │   ├── audio.go            # AudioSpeechRequest/Response + ASR + 音乐
 │   │   ├── images.go           # ImageGenerationsRequest/Response + 6 个图像端点
 │   │   ├── videos.go           # VideoGenerationsRequest/Response + Compose
 │   │   ├── threed.go           # ThreeDGenerationsRequest/Response
@@ -388,7 +388,7 @@ packages/sdk/go/
 │   └── module/                 # 13 个业务模块(106 端点)
 │       ├── ai.go               # AiApi(14 端点)
 │       ├── agents.go           # AgentsApi(12 端点)
-│       ├── audio.go            # AudioApi(8 端点)
+│       ├── audio.go            # AudioApi(5 端点)
 │       ├── images.go           # ImagesApi(6 端点)
 │       ├── videos.go           # VideosApi(3 端点)
 │       ├── threed.go           # ThreeDApi(1 端点)

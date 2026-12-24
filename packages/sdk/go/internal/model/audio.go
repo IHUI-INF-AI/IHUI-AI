@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-// Package model 的音频(TTS / ASR / 语音对话 / 声纹 / 音乐)类型。
+// Package model 的音频(TTS / ASR / 语音对话 / 音乐)类型。
 package model
 
 // AudioSpeechRequest 是 POST /v1/audio/speech 请求体(TTS)。
@@ -72,40 +72,6 @@ type AudioChatResponse struct {
 	Text      string `json:"text"`
 	Audio     string `json:"audio"`
 	SessionID string `json:"sessionId"`
-}
-
-// RegisterSpeakerRequest 是 POST /v1/audio/speakers 请求体(声纹注册)。
-type RegisterSpeakerRequest struct {
-	Name  string `json:"name"`
-	Audio string `json:"audio"`
-}
-
-// RegisterSpeakerResponse 是声纹注册响应。
-type RegisterSpeakerResponse struct {
-	SpeakerID string `json:"speakerId"`
-	Status    string `json:"status"`
-}
-
-// SpeakersListResponse 是 GET /v1/audio/speakers 响应体(声纹列表)。
-type SpeakersListResponse struct {
-	Object string `json:"object"`
-	Data   []struct {
-		ID           string `json:"id"`
-		Name         string `json:"name"`
-		RegisteredAt string `json:"registeredAt"`
-	} `json:"data"`
-}
-
-// CompareSpeakersRequest 是 POST /v1/audio/speakers/compare 请求体(声纹比对)。
-type CompareSpeakersRequest struct {
-	SpeakerID string `json:"speakerId"`
-	Audio     string `json:"audio"`
-}
-
-// CompareSpeakersResponse 是 POST /v1/audio/speakers/compare 响应体。
-type CompareSpeakersResponse struct {
-	Score   float64 `json:"score"`
-	Matched bool    `json:"matched"`
 }
 
 // MusicGenerationsRequest 是 POST /v1/audio/music 请求体(音乐生成)。

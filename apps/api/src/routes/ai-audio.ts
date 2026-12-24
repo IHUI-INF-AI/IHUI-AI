@@ -3,10 +3,9 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * R4 AI audio 子模块路由:TTS / ASR / 声纹识别 / 实时语音 WebSocket。
+ * R4 AI audio 子模块路由:TTS / ASR / 实时语音 WebSocket。
  *
- * 基于 DashScope CosyVoice(语音合成)、Paraformer / qwen3-asr(语音识别)、
- * Speaker Recognition(声纹注册/比对/列表/删除)。
+ * 基于 DashScope CosyVoice(语音合成)、Paraformer / qwen3-asr(语音识别)。
  *
  * 环境变量:
  * - DASHSCOPE_API_KEY(阿里通义 DashScope API Key)
@@ -163,7 +162,7 @@ const COSYVOICE_VOICES = [
 ]
 
 // ============================================================================
-// 支持的音频模型列表(TTS / ASR / 声纹)
+// 支持的音频模型列表(TTS / ASR)
 // ============================================================================
 
 const AUDIO_MODELS = [
@@ -207,21 +206,7 @@ const AUDIO_MODELS = [
     sample_rate: 16000,
     description: 'DashScope Qwen3-ASR 多模态语音识别(走多模态对话端点)',
   },
-  {
-    id: 'speaker-recognition',
-    name: 'Speaker Recognition',
-    type: 'voiceprint',
-    manufacturer: 'dashscope',
-    sample_rate: 16000,
-    description: 'DashScope 声纹识别(注册 / 比对 / 列表 / 删除)',
-  },
 ] as const
-
-// ============================================================================
-// DashScope 声纹识别 API（Speaker Recognition）
-// ============================================================================
-
-const DS_SPEAKER_URL = `${DASHSCOPE_BASE}/services/audio/asr/speaker-recognition`
 
 // ============================================================================
 // 路由
@@ -263,13 +248,6 @@ export const aiAudioRoutes: FastifyPluginAsync = async (server) => {
     model: z.string().optional(),
     language: z.string().optional(),
   })
-  const cloneBody = z.object({
-    voice_id: z.string().optional(),
-    audio_url: z.string().optional(),
-    audio_base64: z.string().max(MAX_AUDIO_BASE64_LENGTH).optional(),
-    sample_rate: z.number().optional(),
-  })
-  const voiceIdParam = z.object({ voiceId: z.string() })
   const tokenQuery = z.object({ token: z.string().optional() })
 
   server.addHook('preHandler', async (request: FastifyRequest, reply: FastifyReply) => {
@@ -962,262 +940,14 @@ export const aiAudioRoutes: FastifyPluginAsync = async (server) => {
   })
 
   // ==========================================================================
-  // 声纹管理:4 端点（DashScope Speaker Recognition API）
-  // ==========================================================================
-
-  // 7. POST /speaker/register — 注册声纹
-  // 2026-10-28 DDoS P2:音频 base64 上限 ~33.3MB(zod MAX_AUDIO_BASE64_LENGTH),显式放开脱离全局 2MiB,
-  // 使 zod 校验先于 Fastify 413 生效。
-  // F-106:DashScope 声纹是账号级共享命名空间,本层以 `u{userId}_` 前缀做属主标记
-  // (免迁移方案,归属内嵌 voice_id):register 盖章、list 过滤、compare/delete 校验,
-  // 任意登录用户不再能枚举/删除/覆盖他人声纹。
-  const speakerOwnerPrefix = (userId: string): string => `u${userId}_`
-  const speakerOwned = (userId: string, voiceId: string): boolean =>
-    typeof voiceId === 'string' && voiceId.startsWith(speakerOwnerPrefix(userId))
-  const requireSpeakerOwner = (
-    request: FastifyRequest,
-    reply: FastifyReply,
-    voiceId: string,
-  ): string | null => {
-    const requesterId = String((request as { userId?: unknown }).userId ?? '')
-    if (!requesterId) {
-      reply.status(401).send(error(401, '需要用户身份'))
-      return null
-    }
-    if (!speakerOwned(requesterId, voiceId)) {
-      reply.status(403).send(error(403, 'voiceId 不属于当前用户'))
-      return null
-    }
-    return requesterId
-  }
-  server.post('/speaker/register', { bodyLimit: 34 * 1024 * 1024 }, async (request, reply) => {
-    if (!requireDsKey(reply)) return
-    if (!(await isPaidChannelRequestAllowed(request, 'dashscope', 'speaker-recognition'))) {
-      return reply
-        .status(403)
-        .send(paidChannelDeniedResponse('dashscope', 'speaker-recognition'))
-    }
-    if (!(await ensureMediaPointsBalance(request, reply, 'speaker-recognition', 'voiceprint', 1)))
-      return
-    const parsed = cloneBody.safeParse(request.body)
-    if (!parsed.success || !parsed.data.voice_id) {
-      reply.status(400).send(error(400, '请提供 voice_id'))
-      return
-    }
-    const body = parsed.data
-    const requesterId = String((request as { userId?: unknown }).userId ?? '')
-    if (!requesterId) {
-      reply.status(401).send(error(401, '需要用户身份'))
-      return
-    }
-    // F-106:register 强制归属盖章——非本用户前缀的一律重前缀,杜绝指定任意 voice_id 覆盖他人
-    const rawVoiceId = body.voice_id as string
-    const ownedVoiceId = speakerOwned(requesterId, rawVoiceId)
-      ? rawVoiceId
-      : `${speakerOwnerPrefix(requesterId)}${rawVoiceId}`
-    if (!body.audio_url && !body.audio_base64) {
-      reply.status(400).send(error(400, '请提供 audio_url 或 audio_base64'))
-      return
-    }
-    const audioUrl = body.audio_url ?? `data:audio/wav;base64,${body.audio_base64}`
-    const payload = {
-      model: 'speaker-recognition',
-      input: {
-        action: 'register',
-        voice_id: ownedVoiceId,
-        audio_url: audioUrl,
-        sample_rate: body.sample_rate ?? 16000,
-      },
-    }
-    try {
-      const resp = await fetchWithTimeout(
-        DS_SPEAKER_URL,
-        { method: 'POST', headers: dsHeaders(), body: JSON.stringify(payload) },
-        60_000,
-      )
-      // G-815411:!resp.ok 先判;成功分支 abort 不折叠成空结果
-      if (!resp.ok) {
-        const data = await resp.json().catch(() => ({}))
-        const msg = (data as { message?: string }).message ?? `注册失败 ${resp.status}`
-        reply.status(502).send(error(502, `声纹注册失败: ${msg}`))
-        return
-      }
-      const data = await readOutboundJson(resp)
-      const output = (data as { output?: { voice_id?: string; status?: string } }).output ?? {}
-      await chargeMediaPoints(request, 'speaker-recognition', 'voiceprint', 1, request.id)
-      reply.send(
-        success({
-          voice_id: speakerOwned(
-            String((request as { userId?: unknown }).userId ?? ''),
-            output.voice_id ?? '',
-          )
-            ? output.voice_id
-            : ownedVoiceId,
-          status: output.status ?? 'registered',
-        }),
-      )
-    } catch (e) {
-      logOutboundFailure(request, e)
-      const msg = (e as Error).name === 'AbortError' ? '声纹注册超时' : (e as Error).message
-      reply.status(502).send(error(502, `声纹注册异常: ${msg}`))
-    }
-  })
-
-  // 8. POST /speaker/compare — 声纹比对
-  // 2026-10-28 DDoS P2:音频 base64 上限 ~33.3MB(zod MAX_AUDIO_BASE64_LENGTH),显式放开脱离全局 2MiB,
-  // 使 zod 校验先于 Fastify 413 生效。
-  server.post('/speaker/compare', { bodyLimit: 34 * 1024 * 1024 }, async (request, reply) => {
-    if (!requireDsKey(reply)) return
-    if (!(await isPaidChannelRequestAllowed(request, 'dashscope', 'speaker-recognition'))) {
-      return reply
-        .status(403)
-        .send(paidChannelDeniedResponse('dashscope', 'speaker-recognition'))
-    }
-    if (!(await ensureMediaPointsBalance(request, reply, 'speaker-recognition', 'voiceprint', 1)))
-      return
-    const parsed = cloneBody.safeParse(request.body)
-    if (!parsed.success || !parsed.data.voice_id) {
-      reply.status(400).send(error(400, '请提供 voice_id'))
-      return
-    }
-    const body = parsed.data
-    // F-106:compare 只允许比对本用户名下的声纹
-    if (requireSpeakerOwner(request, reply, body.voice_id as string) === null) return
-    if (!body.audio_url && !body.audio_base64) {
-      reply.status(400).send(error(400, '请提供 audio_url 或 audio_base64'))
-      return
-    }
-    const audioUrl = body.audio_url ?? `data:audio/wav;base64,${body.audio_base64}`
-    const payload = {
-      model: 'speaker-recognition',
-      input: {
-        action: 'compare',
-        voice_id: body.voice_id,
-        audio_url: audioUrl,
-        sample_rate: body.sample_rate ?? 16000,
-      },
-    }
-    try {
-      const resp = await fetchWithTimeout(
-        DS_SPEAKER_URL,
-        { method: 'POST', headers: dsHeaders(), body: JSON.stringify(payload) },
-        60_000,
-      )
-      // G-815411:!resp.ok 先判;成功分支 abort 不折叠成空结果
-      if (!resp.ok) {
-        const data = await resp.json().catch(() => ({}))
-        const msg = (data as { message?: string }).message ?? `比对失败 ${resp.status}`
-        reply.status(502).send(error(502, `声纹比对失败: ${msg}`))
-        return
-      }
-      const data = await readOutboundJson(resp)
-      const output =
-        (data as { output?: { matched?: boolean; confidence?: number; score?: number } }).output ??
-        {}
-      await chargeMediaPoints(request, 'speaker-recognition', 'voiceprint', 1, request.id)
-      reply.send(
-        success({
-          voice_id: body.voice_id,
-          matched: output.matched ?? false,
-          confidence: output.confidence ?? output.score ?? 0,
-        }),
-      )
-    } catch (e) {
-      logOutboundFailure(request, e)
-      const msg = (e as Error).name === 'AbortError' ? '声纹比对超时' : (e as Error).message
-      reply.status(502).send(error(502, `声纹比对异常: ${msg}`))
-    }
-  })
-
-  // 9. GET /speaker/list — 声纹组列表
-  server.get('/speaker/list', async (request, reply) => {
-    if (!requireDsKey(reply)) return
-    if (!(await isPaidChannelRequestAllowed(request, 'dashscope', 'speaker-recognition'))) {
-      return reply
-        .status(403)
-        .send(paidChannelDeniedResponse('dashscope', 'speaker-recognition'))
-    }
-    try {
-      const resp = await fetchWithTimeout(
-        `${DS_SPEAKER_URL}?action=list`,
-        { method: 'GET', headers: dsHeaders() },
-        30_000,
-      )
-      // G-815411:!resp.ok 先判;成功分支 abort 不折叠成空结果
-      if (!resp.ok) {
-        const data = await resp.json().catch(() => ({}))
-        const msg = (data as { message?: string }).message ?? `查询失败 ${resp.status}`
-        reply.status(502).send(error(502, `声纹列表查询失败: ${msg}`))
-        return
-      }
-      const data = await readOutboundJson(resp)
-      const output = (data as { output?: { voices?: unknown[] } }).output ?? {}
-      // F-106:list 只暴露本用户名下的声纹(共享命名空间按 `u{userId}_` 前缀隔离)
-      const prefix = speakerOwnerPrefix(String((request as { userId?: unknown }).userId ?? ''))
-      const allVoices = (output.voices ?? []) as Array<unknown>
-      const ownVoices = allVoices.filter((v) => {
-        const vid =
-          typeof v === 'string'
-            ? v
-            : typeof v === 'object' && v !== null && 'voice_id' in (v as Record<string, unknown>)
-              ? String((v as Record<string, unknown>).voice_id ?? '')
-              : ''
-        return vid.startsWith(prefix)
-      })
-      reply.send(success({ voices: ownVoices, count: ownVoices.length }))
-    } catch (e) {
-      logOutboundFailure(request, e)
-      const msg = (e as Error).name === 'AbortError' ? '查询超时' : (e as Error).message
-      reply.status(502).send(error(502, `声纹列表查询异常: ${msg}`))
-    }
-  })
-
-  // 10. DELETE /speaker/:voiceId — 删除声纹
-  server.delete('/speaker/:voiceId', async (request, reply) => {
-    if (!requireDsKey(reply)) return
-    if (!(await isPaidChannelRequestAllowed(request, 'dashscope', 'speaker-recognition'))) {
-      return reply
-        .status(403)
-        .send(paidChannelDeniedResponse('dashscope', 'speaker-recognition'))
-    }
-    const { voiceId } = voiceIdParam.parse(request.params)
-    if (!voiceId) {
-      reply.status(400).send(error(400, '请提供 voiceId'))
-      return
-    }
-    // F-106:删除只允许本用户名下的声纹(防跨用户删除他人声纹)
-    if (requireSpeakerOwner(request, reply, voiceId) === null) return
-    try {
-      const resp = await fetchWithTimeout(
-        `${DS_SPEAKER_URL}?action=delete&voice_id=${encodeURIComponent(voiceId)}`,
-        { method: 'DELETE', headers: dsHeaders() },
-        30_000,
-      )
-      // G-815411:!resp.ok 先判;成功分支 abort 不折叠成空结果
-      if (!resp.ok) {
-        const data = await resp.json().catch(() => ({}))
-        const msg = (data as { message?: string }).message ?? `删除失败 ${resp.status}`
-        reply.status(502).send(error(502, `声纹删除失败: ${msg}`))
-        return
-      }
-      await readOutboundJson(resp)
-      reply.send(success({ voice_id: voiceId, deleted: true }))
-    } catch (e) {
-      logOutboundFailure(request, e)
-      const msg = (e as Error).name === 'AbortError' ? '删除超时' : (e as Error).message
-      reply.status(502).send(error(502, `声纹删除异常: ${msg}`))
-    }
-  })
-
-  // ==========================================================================
-  // 11. GET /audio/models — 支持的音频模型列表(TTS / ASR / 声纹)
+  // 7. GET /audio/models — 支持的音频模型列表(TTS / ASR)
   // ==========================================================================
   server.get('/audio/models', async (_request, reply) => {
     reply.send(success({ models: AUDIO_MODELS, count: AUDIO_MODELS.length }))
   })
 
   // ==========================================================================
-  // 12. GET /audio/health — 音频服务健康检查
+  // 8. GET /audio/health — 音频服务健康检查
   // ==========================================================================
   server.get('/audio/health', async (_request, reply) => {
     const dashscopeConfigured = Boolean(process.env.DASHSCOPE_API_KEY)
@@ -1232,7 +962,7 @@ export const aiAudioRoutes: FastifyPluginAsync = async (server) => {
   })
 
   // ==========================================================================
-  // 13. WS /audio/realtime — 实时语音识别 WebSocket（引导至 /ws/realtime/pcm）
+  // 9. WS /audio/realtime — 实时语音识别 WebSocket（引导至 /ws/realtime/pcm）
   // ==========================================================================
   server.get(
     '/audio/realtime',

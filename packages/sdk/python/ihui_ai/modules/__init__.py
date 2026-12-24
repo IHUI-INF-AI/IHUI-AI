@@ -7,7 +7,7 @@
 模块清单:
 - ai: Chat / Embeddings / Models / MoA(13 端点)
 - agents: Agent 列表 / 调用 / 高级执行 / Pipeline / 并行(12 端点)
-- audio: TTS / ASR / 语音对话 / 声纹 / 音乐(8 端点)
+- audio: TTS / ASR / 语音对话 / 音乐(5 端点)
 - images: 文生图 / 编辑 / 修复 / 风格迁移 / 虚拟试穿 / 背景(6 端点)
 - videos: 生成 / 任务查询 / 编排(3 端点)
 - threed: 3D 模型生成(1 端点)

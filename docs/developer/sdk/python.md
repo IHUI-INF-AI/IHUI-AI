@@ -98,7 +98,7 @@ X-Api-Secret: sk_xxx  (若配置了 secret)
 |------|-----------|--------|------|
 | AI 核心 | `client.ai` | 13 | chat / embeddings / models / moa |
 | Agent | `client.agents` | 12 | 列表 / 调用 / 高级执行 / Pipeline / 并行 |
-| 音频 | `client.audio` | 8 | TTS / ASR / 语音对话 / 声纹 / 音乐 |
+| 音频 | `client.audio` | 5 | TTS / ASR / 语音对话 / 音乐 |
 | 图像 | `client.images` | 6 | 文生图 / 编辑 / 修复 / 风格迁移 / 虚拟试穿 / 背景 |
 | 视频 | `client.videos` | 3 | 生成 / 任务查询 / 编排 |
 | 3D | `client.threed` | 1 | 3D 模型生成 |
