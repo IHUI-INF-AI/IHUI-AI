@@ -40,7 +40,7 @@ export const MASTER_COMPOSER_SPEC = {
     /** 拖拽/键盘每次调整的步长（Web ↑/↓ 每次 8px）。 */
     dragStep: 8,
   },
-  /** 文本区：web 外层 `px-1 pt-2`，textarea `py-0 px-3`、`text-body leading-snug`、`height: 3lh`、`pr-3`；内外横距合计 16px，与工具条首个图标/发送箭头同线。 */
+  /** 文本区：web 外层 `px-1 pt-2`，textarea `py-0 px-3`、`text-body leading-snug`、`height: 3lh`、`pr-3`；Web 内外横距合计 16px，与工具条首个图标/发送箭头同线；RN 左侧按原生首个图标可见左缘校准，右侧仍与清除钮/字符计数/发送钮同线。 */
   input: {
     defaultLines: 3,
     fontSize: rnType.body.size,
@@ -49,8 +49,12 @@ export const MASTER_COMPOSER_SPEC = {
     /** web 外层 `px-1`(4)；内层共享 Textarea 自带 `px-3`(12)，合起来与 16px 工具条图标对齐。 */
     wrapperPadX: rnSpacing.xs,
     wrapperPadTop: rnSpacing.sm,
-    /** 左右各 12 与 web Textarea 的 `px-3` 同值；RN 原生输入无自带横距，需补齐到同一 16px。 */
-    padLeft: rnSpacing.md,
+    /**
+     * RN 原生输入无自带横距：左侧取 `xs-loose`(6dp)，外层 `wrapperPadX`(4)+6+字形边距约 1=11dp，
+     * 对齐 RN 首个 `icon-sm` 工具钮实际可见左缘（该钮实宽 16dp，加号左缘距输入卡内左约 11dp）；
+     * 右侧仍取 `md`(12dp)，与外层合 16dp，与右侧清除钮/字符计数/发送钮同线（Web 仍为外层 4+Textarea 12=16px）。
+     */
+    padLeft: rnSpacing['xs-loose'],
     padRight: rnSpacing.md,
     /** 纵向由外层 `pt-2` 独占（web `py-0` 清零共享 Textarea 自身 py-2），首行与清除钮同线。 */
     padTop: 0,

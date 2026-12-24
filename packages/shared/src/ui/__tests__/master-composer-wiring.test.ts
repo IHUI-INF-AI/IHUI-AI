@@ -56,7 +56,7 @@ describe('master composer shared spec', () => {
       lineHeight: 19.25,
       wrapperPadX: 4,
       wrapperPadTop: 8,
-      padLeft: 12,
+      padLeft: 6,
       padRight: 12,
       padTop: 0,
       padBottom: 0,
