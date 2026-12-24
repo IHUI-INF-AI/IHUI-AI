@@ -35,12 +35,6 @@ export const WAGE_KINDS = [
   { key: 'monthly', label: 'wageMonthly' },
 ] as const
 
-export const WAGE_KINDS = [
-  { key: 'annual', label: '年度缴费工资申报' },
-  { key: 'adjust', label: '年度缴费工资调整' },
-  { key: 'monthly', label: '月度缴费工资申报' },
-] as const
-
 export interface EmployeeRow {
   id: string
   unitNo: string

@@ -544,7 +544,7 @@ function WagePanel({ period, onChanged }: { period: string; onChanged: () => Pro
     { key: 'itemCount', title: t('colCount'), render: (row) => row.itemCount },
     {
       key: 'status',
-      title: '状态',
+      title: t('colStatus'),
       render: (row) => <Badge status={row.status === 'submitted' ? t('statusSubmitted') : t('statusDraft')} />,
     },
     { key: 'officialRef', title: t('colOfficialRef'), render: (row) => row.officialRef || '—' },
