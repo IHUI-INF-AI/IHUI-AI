@@ -7,6 +7,7 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { makeCloseFormHandler, makeOpenFormHandler, openEditFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { confirmDialog, Tooltip } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
@@ -26,6 +27,7 @@ import { Button } from '@ihui/ui-react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 export default function AdminMemberCompanyTypesPage() {
+  const t = useTranslations('admin.companyTypesPage')
   const qc = useQueryClient()
   const [page, setPage] = React.useState(1)
   const [open, setOpen] = React.useState(false)
@@ -58,7 +60,7 @@ export default function AdminMemberCompanyTypesPage() {
       })
     },
     onSuccess: () => {
-      toast.success(editing ? '更新成功' : '创建成功')
+      toast.success(editing ? t('updateSuccess') : t('createSuccess'))
       qc.invalidateQueries({ queryKey: ['admin', 'member', 'company-types'] })
       closeDialog()
     },
@@ -69,7 +71,7 @@ export default function AdminMemberCompanyTypesPage() {
     mutationFn: (id: string) =>
       apiOrThrow(`/api/admin/members/company-types/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
-      toast.success('删除成功')
+      toast.success(t('deleteSuccess'))
       qc.invalidateQueries({ queryKey: ['admin', 'member', 'company-types'] })
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
@@ -91,13 +93,13 @@ export default function AdminMemberCompanyTypesPage() {
     e.preventDefault()
     setErr(null)
     if (!form.name.trim()) {
-      setErr('名称不能为空')
+      setErr(t('nameRequired'))
       return
     }
     saveMut.mutate()
   }
   function handleDelete(type: CompanyType) {
-    void confirmDialog({ title: `确定删除「${type.name}」？` }).then((ok) => {
+    void confirmDialog({ title: t('confirmDelete', { name: type.name }) }).then((ok) => {
       if (ok) deleteMut.mutate(type.id)
     })
   }
@@ -106,12 +108,12 @@ export default function AdminMemberCompanyTypesPage() {
   const types = data?.list ?? []
 
   const columns: Column<CompanyType>[] = [
-    { key: 'name', title: '名称', render: (t) => <span className="font-medium">{t.name}</span> },
-    { key: 'description', title: '描述', render: (t) => t.description ?? '—' },
-    { key: 'sort', title: '排序', render: (t) => t.sort },
+    { key: 'name', title: t('colName'), render: (t) => <span className="font-medium">{t.name}</span> },
+    { key: 'description', title: t('colDesc'), render: (t) => t.description ?? '—' },
+    { key: 'sort', title: t('colSort'), render: (t) => t.sort },
     {
       key: 'status',
-      title: '状态',
+      title: t('colStatus'),
       render: (t) => {
         const enabled = t.status === 1
         return (
@@ -129,14 +131,14 @@ export default function AdminMemberCompanyTypesPage() {
                 enabled ? 'bg-emerald-500' : 'bg-muted-foreground',
               )}
             />
-            {enabled ? '启用' : '禁用'}
+            {enabled ? t('active') : t('disabled')}
           </span>
         )
       },
     },
     {
       key: 'createdAt',
-      title: '创建时间',
+      title: t('colCreatedAt'),
       render: (t) => (
         <span className="text-label text-muted-foreground">
           {t.createdAt ? formatDateOnly(t.createdAt) : '-'}
@@ -145,16 +147,16 @@ export default function AdminMemberCompanyTypesPage() {
     },
     {
       key: 'actions',
-      title: '操作',
+      title: t('actions'),
       align: 'right',
       render: (t) => (
         <div className="flex items-center justify-end gap-1">
-          <Tooltip content="编辑">
+          <Tooltip content={t('edit')}>
             <Button variant="ghost" size="sm" onClick={() => openEdit(t)}>
               <Edit className="h-4 w-4" />
             </Button>
           </Tooltip>
-          <Tooltip content="删除">
+          <Tooltip content={t('delete')}>
             <span className="inline-flex">
               <RowDeleteButton onClick={() => handleDelete(t)} disabled={deleteMut.isPending} />
             </span>
@@ -176,14 +178,14 @@ export default function AdminMemberCompanyTypesPage() {
           error ? (
             <ErrorState
               dense
-              message="单位类型加载失败"
+              message={t('loadFailed')}
               hint={toUserFriendlyMessage(error)}
               onRetry={() => void refetch()}
             />
           ) : (
             <div className="empty-state">
               <Building2 className="empty-state-icon" />
-              暂无数据
+              {t('empty')}
             </div>
           )
         }
