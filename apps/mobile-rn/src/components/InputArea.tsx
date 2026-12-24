@@ -83,6 +83,7 @@ import {
   rnSpacing,
   rnType,
   rnCssLight,
+  rnHue,
   withAlpha,
 } from '@ihui/design-tokens'
 import { MASTER_COMPOSER_SPEC } from '@ihui/shared/ui/master-composer-spec'
@@ -574,7 +575,7 @@ export function InputArea({
         ]}
         onPress={onInterruptAndSend}
         accessibilityRole="button"
-        accessibilityLabel="打断并发送"
+        accessibilityLabel={t('ai.pane.queueOps.interruptAndRun')}
       >
         <ArrowUp size={ICON_SIZES.md} color={streamIconColor} />
       </Button>
@@ -1384,21 +1385,21 @@ const styles = StyleSheet.create({
     height: MASTER_COMPOSER_SPEC.toolbar.control,
     paddingHorizontal: 0,
   },
-  /** 流式态 send cluster：与 Web 同序（打断并发送 → 停止），同 gap-1、同 32 高。 */
+  /** 流式态 send cluster：与 Web 同序 Steer → 打断并发送 → 停止，同 gap-1、同 32 高。 */
   sendCluster: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: MASTER_COMPOSER_SPEC.toolbar.clusterGap,
   },
-  /** 停止钮：对齐 Web Stop 天蓝底白图标（不取 destructive 红）。 */
-  // button-exempt: 流式停止钮专属状态色（对齐 Web 天蓝 Stop），共享 Button 暂无 info 实底语义档
+  /** 停止钮：对齐 Web bg-sky-500（#0ea5e9，rnHue.sky.dot 为其唯一同值源）天蓝底白图标（不取 destructive 红）。 */
+  // button-exempt: 流式停止钮专属状态色（对齐 Web bg-sky-500），共享 Button 暂无 info 实底语义档
   stopInShell: {
-    backgroundColor: rnCssLight.info,
+    backgroundColor: rnHue.sky.dot,
   },
-  /** 打断并发送：对齐 Web 紫罗兰底白图标。 */
-  // button-exempt: 流式打断并发送专属状态色（对齐 Web 紫罗兰），共享 Button 暂无该实底语义档
+  /** 打断并发送：对齐 Web bg-violet-500（#8b5cf6），tokens.aiInputGlow.DEFAULT 为其同值源；不得用会被皮肤改成墨绿的 brandAccent.deep。 */
+  // button-exempt: 流式打断并发送专属状态色（对齐 Web bg-violet-500），共享 Button 暂无该实底语义档
   interruptInShell: {
-    backgroundColor: tokens.brandAccent.deep,
+    backgroundColor: tokens.aiInputGlow.DEFAULT,
   },
   /** Steer(中途引导)：对齐 Web 琥珀底白图标（tokens.warning.amber = #f59e0b）。 */
   // button-exempt: 流式 Steer 专属状态色（对齐 Web bg-amber-500），共享 Button 暂无该实底语义档
