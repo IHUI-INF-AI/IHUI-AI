@@ -12,6 +12,7 @@ import {
   summarizePrepReturns,
   type PrepReturnBrief,
 } from '../src/services/fin-accounting/filing-prep-board.js'
+import { supportsDeterministicFilingDerivation } from '../src/services/fin-accounting/filing-derive-service.js'
 
 /**
  * 多客户办税总控 · 下一步动作单测(2026-12-24 立)。
@@ -297,6 +298,23 @@ describe('办税总控:官方页面脚本校准状态', () => {
     }).view
     const items = [{ scriptReadiness: vat }, { scriptReadiness: vat }, { scriptReadiness: cit }]
     expect(collectPendingPrepScriptKeys(items)).toEqual(['cert_VAT', 'pay_CIT', 'pay_VAT', 'tx_VAT'])
+  })
+})
+
+describe('办税总控:无自动取数器税种的手工录入动作', () => {
+  it('无确定性取数器且未录金额 -> 先手工录入计税依据与应纳税额', () => {
+    expect(derivePrepNextAction('pending', [], undefined, undefined, true)).toBe(
+      'enter_manual_amount',
+    )
+    expect(derivePrepNextAction('pending', [], undefined, undefined, false)).toBe('generate_return')
+  })
+
+  it('确定性取数只认现有五类取数器,其他税种走手工录入', () => {
+    for (const taxType of ['VAT', 'SURTAX', 'STAMP', 'CIT', 'IIT']) {
+      expect(supportsDeterministicFilingDerivation(taxType)).toBe(true)
+    }
+    expect(supportsDeterministicFilingDerivation('CONSUMPTION')).toBe(false)
+    expect(supportsDeterministicFilingDerivation('OTHER')).toBe(false)
   })
 })
 
