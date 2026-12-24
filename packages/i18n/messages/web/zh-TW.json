@@ -7249,6 +7249,38 @@
       "missingItems": "缺件條目",
       "notRegistered": "未註冊",
       "allGood": "全部在位"
+    },
+    "unauthorizedPage": {
+      "title": "無存取權限",
+      "description": "抱歉，您沒有權限存取此頁面。請聯絡管理員取得相應權限。",
+      "backPrev": "返回上一頁"
+    },
+    "monitorAlerts": {
+      "title": "告警管理",
+      "subtitle": "監控告警處理與規則管理",
+      "listLoadFailed": "告警列表載入失敗",
+      "activeAlerts": "活躍告警",
+      "criticalAlerts": "嚴重告警",
+      "warningAlerts": "警告",
+      "rulesLoadFailed": "告警規則載入失敗",
+      "severityAria": "嚴重級別",
+      "allSeverities": "全部級別",
+      "statusAria": "狀態",
+      "allStatuses": "全部狀態",
+      "colSeverity": "級別",
+      "colTitle": "標題",
+      "colSource": "來源",
+      "colStatus": "狀態",
+      "colTime": "時間",
+      "colActions": "操作",
+      "ack": "確認",
+      "resolve": "解決",
+      "empty": "暫無告警",
+      "rulesTitle": "告警規則",
+      "ruleSource": "來源 {source} · 抑制 {minutes} 分鐘",
+      "allSources": "全部",
+      "enabled": "啟用",
+      "disabled": "停用"
     }
   },
   "connectors": {
@@ -7594,7 +7626,9 @@
       "services": "服務列表",
       "subtitle": "監控後端服務運行狀態",
       "title": "後端健康檢查",
-      "unhealthy": "異常"
+      "unhealthy": "異常",
+      "serviceLoadFailed": "服務狀態載入失敗",
+      "eventsLoadFailed": "最近事件載入失敗"
     },
     "dbOpt": {
       "calls": "次調用",
@@ -15740,7 +15774,9 @@
     "searchFieldPlaceholder": "搜尋{field}",
     "richTextPlaceholder": "請輸入內容...",
     "richTextAria": "正文編輯",
-    "createdAt": "建立時間"
+    "createdAt": "建立時間",
+    "adminRouteError": "管理後台發生錯誤",
+    "errorDescription": "頁面載入時發生錯誤，請稍後重試。"
   },
   "contactPage": {
     "addressTitle": "公司地址",
@@ -28355,7 +28391,19 @@
     "phone": "電話",
     "email": "信箱",
     "guestShort": "客",
-    "imageAlt": "圖片"
+    "imageAlt": "圖片",
+    "adminPage": {
+      "loadFailed": "客服會話載入失敗",
+      "sessionList": "會話列表",
+      "noSessions": "暫無會話",
+      "noMessages": "暫無訊息",
+      "replyPlaceholder": "輸入回覆...",
+      "sendReply": "傳送回覆",
+      "selectSession": "選擇左側會話查看詳情",
+      "statOnline": "線上客服",
+      "statWaiting": "等待中",
+      "statProcessed": "今日已處理"
+    }
   },
   "examHistory": {
     "title": "考試記錄",
@@ -41574,7 +41622,8 @@
     "strike": "刪除線",
     "indent": "縮排",
     "indentNone": "無縮排",
-    "indentLevel": "縮排 {level} 級"
+    "indentLevel": "縮排 {level} 級",
+    "alignJustify": "左右對齊"
   },
   "socialInsuranceAssist": {
     "registerRef": "登記受理號",

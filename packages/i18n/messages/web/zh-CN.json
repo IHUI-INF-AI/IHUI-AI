@@ -7249,6 +7249,38 @@
       "missingItems": "缺件条目",
       "notRegistered": "未注册",
       "allGood": "全部在位"
+    },
+    "unauthorizedPage": {
+      "title": "无访问权限",
+      "description": "抱歉，您没有权限访问此页面。请联系管理员获取相应权限。",
+      "backPrev": "返回上一页"
+    },
+    "monitorAlerts": {
+      "title": "告警管理",
+      "subtitle": "监控告警处理与规则管理",
+      "listLoadFailed": "告警列表加载失败",
+      "activeAlerts": "活跃告警",
+      "criticalAlerts": "严重告警",
+      "warningAlerts": "警告",
+      "rulesLoadFailed": "告警规则加载失败",
+      "severityAria": "严重级别",
+      "allSeverities": "全部级别",
+      "statusAria": "状态",
+      "allStatuses": "全部状态",
+      "colSeverity": "级别",
+      "colTitle": "标题",
+      "colSource": "来源",
+      "colStatus": "状态",
+      "colTime": "时间",
+      "colActions": "操作",
+      "ack": "确认",
+      "resolve": "解决",
+      "empty": "暂无告警",
+      "rulesTitle": "告警规则",
+      "ruleSource": "来源 {source} · 抑制 {minutes} 分钟",
+      "allSources": "全部",
+      "enabled": "启用",
+      "disabled": "停用"
     }
   },
   "connectors": {
@@ -7594,7 +7626,9 @@
       "services": "服务列表",
       "subtitle": "监控后端服务运行状态",
       "title": "后端健康检查",
-      "unhealthy": "异常"
+      "unhealthy": "异常",
+      "serviceLoadFailed": "服务状态加载失败",
+      "eventsLoadFailed": "最近事件加载失败"
     },
     "dbOpt": {
       "calls": "次调用",
@@ -15750,7 +15784,9 @@
     "searchFieldPlaceholder": "搜索{field}",
     "richTextPlaceholder": "请输入内容...",
     "richTextAria": "正文编辑",
-    "createdAt": "创建时间"
+    "createdAt": "创建时间",
+    "adminRouteError": "管理后台发生错误",
+    "errorDescription": "页面加载时发生错误，请稍后重试。"
   },
   "contactPage": {
     "addressTitle": "公司地址",
@@ -28365,7 +28401,19 @@
     "phone": "电话",
     "email": "邮箱",
     "guestShort": "客",
-    "imageAlt": "图片"
+    "imageAlt": "图片",
+    "adminPage": {
+      "loadFailed": "客服会话加载失败",
+      "sessionList": "会话列表",
+      "noSessions": "暂无会话",
+      "noMessages": "暂无消息",
+      "replyPlaceholder": "输入回复...",
+      "sendReply": "发送回复",
+      "selectSession": "选择左侧会话查看详情",
+      "statOnline": "在线客服",
+      "statWaiting": "等待中",
+      "statProcessed": "今日已处理"
+    }
   },
   "examHistory": {
     "title": "考试记录",
@@ -41574,7 +41622,8 @@
     "strike": "删除线",
     "indent": "缩进",
     "indentNone": "无缩进",
-    "indentLevel": "缩进 {level} 级"
+    "indentLevel": "缩进 {level} 级",
+    "alignJustify": "两端对齐"
   },
   "socialInsuranceAssist": {
     "registerRef": "登记受理号",

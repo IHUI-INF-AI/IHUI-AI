@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Bell } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
@@ -14,13 +15,14 @@ interface Props {
 }
 
 export function AlertRules({ rules }: Props) {
+  const t = useTranslations('admin.monitorAlerts')
   if (rules.length === 0) return null
   return (
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-base">
           <Bell className="h-4 w-4" />
-          告警规则
+          {t('rulesTitle')}
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -33,7 +35,7 @@ export function AlertRules({ rules }: Props) {
               <div>
                 <span className="font-medium">{r.name}</span>
                 <span className="ml-2 text-label text-muted-foreground">
-                  来源 {r.matchSource ?? '全部'} · 抑制 {r.suppressMinutes} 分钟
+                  {t('ruleSource', { source: r.matchSource ?? t('allSources'), minutes: r.suppressMinutes })}
                 </span>
               </div>
               <span
@@ -50,7 +52,7 @@ export function AlertRules({ rules }: Props) {
                     r.isActive ? 'bg-success' : 'bg-muted-foreground',
                   )}
                 />
-                {r.isActive ? '启用' : '停用'}
+                {r.isActive ? t('enabled') : t('disabled')}
               </span>
             </div>
           ))}

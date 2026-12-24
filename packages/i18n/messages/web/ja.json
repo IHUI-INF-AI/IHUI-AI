@@ -7279,6 +7279,38 @@
       "missingItems": "不足項目",
       "notRegistered": "未登録",
       "allGood": "すべて配置済み"
+    },
+    "unauthorizedPage": {
+      "title": "アクセス権限がありません",
+      "description": "このページにアクセスする権限がありません。管理者に権限を依頼してください。",
+      "backPrev": "前のページに戻る"
+    },
+    "monitorAlerts": {
+      "title": "アラート管理",
+      "subtitle": "監視アラートの対応とルール管理",
+      "listLoadFailed": "アラート一覧を読み込めませんでした",
+      "activeAlerts": "有効なアラート",
+      "criticalAlerts": "重大なアラート",
+      "warningAlerts": "警告",
+      "rulesLoadFailed": "アラートルールを読み込めませんでした",
+      "severityAria": "重要度",
+      "allSeverities": "すべての重要度",
+      "statusAria": "ステータス",
+      "allStatuses": "すべてのステータス",
+      "colSeverity": "重要度",
+      "colTitle": "タイトル",
+      "colSource": "ソース",
+      "colStatus": "ステータス",
+      "colTime": "時刻",
+      "colActions": "操作",
+      "ack": "確認",
+      "resolve": "解決",
+      "empty": "アラートはありません",
+      "rulesTitle": "アラートルール",
+      "ruleSource": "ソース {source} · {minutes} 分抑制",
+      "allSources": "すべて",
+      "enabled": "有効",
+      "disabled": "無効"
     }
   },
   "connectors": {
@@ -7624,7 +7656,9 @@
       "services": "サービス",
       "subtitle": "バックエンドサービスの状態を監視",
       "title": "バックエンドヘルスチェック",
-      "unhealthy": "エラー"
+      "unhealthy": "エラー",
+      "serviceLoadFailed": "サービスの状態を読み込めませんでした",
+      "eventsLoadFailed": "最近のイベントを読み込めませんでした"
     },
     "dbOpt": {
       "calls": "びし",
@@ -15759,7 +15793,9 @@
     "searchFieldPlaceholder": "{field}を検索",
     "richTextPlaceholder": "内容を入力...",
     "richTextAria": "本文エディター",
-    "createdAt": "作成日時"
+    "createdAt": "作成日時",
+    "adminRouteError": "管理画面でエラーが発生しました",
+    "errorDescription": "ページの読み込み中にエラーが発生しました。しばらくしてから再度お試しください。"
   },
   "contactPage": {
     "addressTitle": "会社住所",
@@ -28164,7 +28200,19 @@
     "phone": "電話",
     "email": "メール",
     "guestShort": "客",
-    "imageAlt": "画像"
+    "imageAlt": "画像",
+    "adminPage": {
+      "loadFailed": "サポート会話を読み込めませんでした",
+      "sessionList": "会話一覧",
+      "noSessions": "会話はまだありません",
+      "noMessages": "メッセージはまだありません",
+      "replyPlaceholder": "返信を入力...",
+      "sendReply": "返信を送信",
+      "selectSession": "左の会話を選択すると詳細が表示されます",
+      "statOnline": "オンライン対応中",
+      "statWaiting": "対応待ち",
+      "statProcessed": "本日の対応済み"
+    }
   },
   "examHistory": {
     "title": "試験履歴",
@@ -41563,7 +41611,8 @@
     "strike": "取り消し線",
     "indent": "インデント",
     "indentNone": "インデントなし",
-    "indentLevel": "インデント {level}"
+    "indentLevel": "インデント {level}",
+    "alignJustify": "両端揃え"
   },
   "socialInsuranceAssist": {
     "registerRef": "受理番号を登録",
