@@ -4,6 +4,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { Copy, Link2, Loader2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
@@ -25,6 +26,7 @@ interface Props {
 }
 
 export function RelayImportGenerator({ onUseLink }: Props) {
+  const t = useTranslations('admin.relayImportGenerator')
   const [form, setForm] = React.useState<RelayImportGeneratorForm>(EMPTY_GENERATOR_FORM)
   const [built, setBuilt] = React.useState<RelayImportBuildResult | null>(null)
   const [building, setBuilding] = React.useState(false)
@@ -49,7 +51,7 @@ export function RelayImportGenerator({ onUseLink }: Props) {
   const build = async () => {
     const params = generatorParams(form)
     if (Object.keys(params).length === 0) {
-      toast.error('请至少填写预设、名称或一个 API 端点')
+      toast.error(t('needSomething'))
       return
     }
     setBuilding(true)
@@ -60,10 +62,10 @@ export function RelayImportGenerator({ onUseLink }: Props) {
       })
       if (!r.success) throw apiFailureToError(r)
       setBuilt(r.data)
-      toast.success('导入链接已生成')
+      toast.success(t('linkGenerated'))
     } catch (e) {
       setBuilt(null)
-      toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '生成导入链接失败')
+      toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('buildFailed'))
     } finally {
       setBuilding(false)
     }
@@ -73,9 +75,9 @@ export function RelayImportGenerator({ onUseLink }: Props) {
     if (!built) return
     try {
       await navigator.clipboard.writeText(built.link)
-      toast.success('导入链接已复制')
+      toast.success(t('linkCopied'))
     } catch {
-      toast.error('复制失败，请手动选中复制')
+      toast.error(t('copyFailed'))
     }
   }
 
@@ -86,40 +88,40 @@ export function RelayImportGenerator({ onUseLink }: Props) {
     <div className="space-y-3" data-testid="relay-import-generator">
       <div className="grid gap-3 md:grid-cols-2">
         <div className="space-y-1">
-          <Label htmlFor="relay-gen-preset">内置预设（可选，选定后只需补模型）</Label>
+          <Label htmlFor="relay-gen-preset">{t('presetLabel')}</Label>
           <select
             id="relay-gen-preset"
             value={form.preset}
             onChange={(e) => patch({ preset: e.target.value, region: '' })}
             className={selectClass}
           >
-            <option value="">自定义 / 不使用预设</option>
+            <option value="">{t('presetCustom')}</option>
             {presets.map((preset) => (
               <option key={preset.id} value={preset.id}>
-                {preset.name}（{preset.id}）
+                {t('presetOption', { name: preset.name, id: preset.id })}
               </option>
             ))}
           </select>
         </div>
         <div className="space-y-1">
-          <Label htmlFor="relay-gen-name">展示名称（可选，预设可覆盖默认名称）</Label>
+          <Label htmlFor="relay-gen-name">{t('nameLabel')}</Label>
           <Input
             id="relay-gen-name"
             value={form.name}
             onChange={(e) => patch({ name: e.target.value })}
-            placeholder="例如 Acme Relay"
+            placeholder={t('namePlaceholder')}
           />
         </div>
         {selectedPreset?.regions?.length ? (
           <div className="space-y-1">
-            <Label htmlFor="relay-gen-region">区域</Label>
+            <Label htmlFor="relay-gen-region">{t('regionLabel')}</Label>
             <select
               id="relay-gen-region"
               value={form.region}
               onChange={(e) => patch({ region: e.target.value })}
               className={selectClass}
             >
-              <option value="">默认</option>
+              <option value="">{t('defaultRegion')}</option>
               {selectedPreset.regions.map((region) => (
                 <option key={region} value={region}>
                   {region}
@@ -129,7 +131,7 @@ export function RelayImportGenerator({ onUseLink }: Props) {
           </div>
         ) : null}
         <div className="space-y-1">
-          <Label htmlFor="relay-gen-id">Provider ID（可选，留空自动从名称派生）</Label>
+          <Label htmlFor="relay-gen-id">{t('idLabel')}</Label>
           <Input
             id="relay-gen-id"
             value={form.id}
@@ -138,7 +140,7 @@ export function RelayImportGenerator({ onUseLink }: Props) {
           />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="relay-gen-key">API Key（可选，会明文写进链接，谨慎分享）</Label>
+          <Label htmlFor="relay-gen-key">{t('keyLabel')}</Label>
           <Input
             id="relay-gen-key"
             type="password"
@@ -158,16 +160,16 @@ export function RelayImportGenerator({ onUseLink }: Props) {
           ) : (
             <Link2 className="h-3.5 w-3.5" />
           )}
-          生成导入链接
+          {t('generate')}
         </Button>
         {built ? (
           <>
             <Button size="sm" variant="outline" onClick={() => void copy()}>
               <Copy className="h-3.5 w-3.5" />
-              复制链接
+              {t('copyLink')}
             </Button>
             <Button size="sm" variant="outline" onClick={() => onUseLink(built.link)}>
-              用这个链接去导入
+              {t('useLink')}
             </Button>
           </>
         ) : null}
@@ -175,7 +177,7 @@ export function RelayImportGenerator({ onUseLink }: Props) {
 
       {built ? (
         <div className="space-y-2">
-          <Label htmlFor="relay-gen-output">生成的导入链接</Label>
+          <Label htmlFor="relay-gen-output">{t('outputLabel')}</Label>
           <textarea
             id="relay-gen-output"
             readOnly
