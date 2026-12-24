@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { describe, expect, it } from 'vitest'
-import { recalculateSpreadsheetSheet } from '../spreadsheet-formula'
+import { recalculateSpreadsheetSheet, recalculateSpreadsheetWorkbook } from '../spreadsheet-formula'
 import type { SpreadsheetCellStyle, SpreadsheetSheetModel } from '../spreadsheet-workbook'
 
 function makeSheet(
@@ -202,5 +202,44 @@ describe('表格公式重算', () => {
       '#N/A',
       '兜底',
     ])
+  })
+
+  it('支持跨工作表引用、跨表区域统计与带空格工作表名', () => {
+    const sales = {
+      ...makeSheet([
+        ['10', '甲'],
+        ['20', '乙'],
+        ['30', '丙'],
+      ]),
+      id: 'sales',
+      name: '销售',
+    }
+    const detail = {
+      ...makeSheet([['5']]),
+      id: 'detail',
+      name: '销售 明细',
+    }
+    const summary = {
+      ...makeSheet([
+        ['=SUM(销售!A1:A3)', '=销售!A1*2', '=AVERAGE(销售!A1:A3)', "='销售 明细'!A1+1"],
+        ['=COUNTIF(销售!A1:A3,">=20")', '=VLOOKUP(20,销售!A1:B3,2,0)', '=不存在!A1', '=A1+1'],
+      ]),
+      id: 'summary',
+      name: '汇总',
+    }
+    const result = recalculateSpreadsheetWorkbook([sales, detail, summary])
+    expect(result[2]?.rows[0]).toEqual(['60', '20', '20', '6'])
+    expect(result[2]?.rows[1]).toEqual(['2', '乙', '#REF!', '61'])
+    const single = recalculateSpreadsheetSheet(summary, { sheets: [sales, detail, summary] })
+    expect(single.rows[0]).toEqual(['60', '20', '20', '6'])
+    expect(single.rows[1]).toEqual(['2', '乙', '#REF!', '61'])
+  })
+
+  it('跨工作表循环引用返回循环错误', () => {
+    const first = { ...makeSheet([['=Sheet2!A1']]), id: 's1', name: 'Sheet1' }
+    const second = { ...makeSheet([['=Sheet1!A1']]), id: 's2', name: 'Sheet2' }
+    const result = recalculateSpreadsheetWorkbook([first, second])
+    expect(result[0]?.rows[0]?.[0]).toBe('#CIRC!')
+    expect(result[1]?.rows[0]?.[0]).toBe('#CIRC!')
   })
 })
