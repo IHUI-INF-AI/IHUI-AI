@@ -245,6 +245,49 @@ describe('publish_artifact metadata, version locks and targeted edits', () => {
     expect(badEdits.isError).toBe(true)
   })
 
+  it('stores the declared runtime contract version, validates it and carries it forward', async () => {
+    const p1 = await callArtifactsMcpTool('publish_artifact', {
+      html: '<title>Contract</title><p>one</p>',
+      contract: '0.2.110',
+    })
+    expect(p1.isError).not.toBe(true)
+    expect(textOf(p1)).toContain('contract: 0.2.110')
+    const id = (p1.structuredContent as { id: string }).id
+    const r1 = await callArtifactsMcpTool('read_artifact', { id })
+    expect(textOf(r1)).toContain('contract: 0.2.110')
+    expect((r1.structuredContent as { version: { contract?: string } }).version.contract).toBe(
+      '0.2.110',
+    )
+
+    const p2 = await callArtifactsMcpTool('publish_artifact', {
+      id,
+      html: '<title>Contract</title><p>two</p>',
+    })
+    expect(p2.isError).not.toBe(true)
+    expect(p2.structuredContent).toMatchObject({ version: 2, contract: '0.2.110' })
+    expect(textOf(p2)).toContain('contract: 0.2.110')
+
+    for (const bad of ['0.3', 'v0.2.110', '0.2.110-beta']) {
+      const res = await callArtifactsMcpTool('publish_artifact', {
+        id,
+        html: '<title>Contract</title><p>bad</p>',
+        contract: bad,
+      })
+      expect(res.isError).toBe(true)
+      expect(textOf(res)).toContain("isn't a runtime contract version")
+    }
+
+    const p3 = await callArtifactsMcpTool('publish_artifact', {
+      id,
+      html: '<title>Contract</title><p>three</p>',
+      contract: '0.2.111',
+    })
+    expect(p3.isError).not.toBe(true)
+    expect(p3.structuredContent).toMatchObject({ version: 3, contract: '0.2.111' })
+    const shown = ARTIFACTS_MCP_TOOLS.find((t) => t.name === 'publish_artifact')
+    expect(JSON.stringify(shown)).toContain('"contract"')
+  })
+
   it('cleans abandoned version folders and keeps updated stamps strictly increasing', async () => {
     const spy = vi.spyOn(Date, 'now').mockReturnValue(1_800_000_000_000)
     try {

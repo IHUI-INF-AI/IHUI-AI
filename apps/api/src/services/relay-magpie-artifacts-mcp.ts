@@ -221,6 +221,11 @@ export const ARTIFACTS_MCP_TOOLS = [
           description:
             'Cross-session memo kept on the artifact (up to 8192 bytes; pass "" to clear)',
         },
+        contract: {
+          type: 'string',
+          description:
+            'Runtime contract version declared for this version (e.g. "0.2.110"); carried forward when left out',
+        },
         pin: {
           type: 'boolean',
           description: 'Pin or unpin the artifact',
@@ -925,6 +930,8 @@ async function runPublish(args: Record<string, unknown>, caller: ArtifactsCaller
   const hasCaps = args.capabilities !== undefined && args.capabilities !== null
   const labelArg = str(args, 'label')
   const hasLabel = labelArg.trim() !== ''
+  const contractArg = str(args, 'contract').trim()
+  const hasContract = contractArg !== ''
   const titleArg = str(args, 'title')
   const descArg = str(args, 'description')
   const iconProvided = args.icon !== undefined && args.icon !== null
@@ -942,6 +949,7 @@ async function runPublish(args: Record<string, unknown>, caller: ArtifactsCaller
     !hasFiles &&
     !hasCaps &&
     !hasLabel &&
+    !hasContract &&
     (iconProvided || sessionProvided || pinned !== undefined || titleArg !== '' || descArg !== '')
   ) {
     const patch: ArtifactMetaPatch = {
@@ -977,6 +985,7 @@ async function runPublish(args: Record<string, unknown>, caller: ArtifactsCaller
     ...(args.description !== undefined ? { description: descArg } : {}),
     ...(args.id !== undefined ? { id: str(args, 'id') } : {}),
     ...(args.label !== undefined ? { label: labelArg } : {}),
+    ...(hasContract ? { contract: contractArg } : {}),
     ...(args.files !== undefined ? { files: parseFiles(args.files) } : {}),
     ...(args.capabilities !== undefined
       ? { capabilities: parseCapabilities(args.capabilities) }
@@ -1021,6 +1030,7 @@ async function runPublish(args: Record<string, unknown>, caller: ArtifactsCaller
     ...(meta.icon ? [`icon: ${meta.icon}`] : []),
     ...(meta.pinned ? ['pinned'] : []),
     ...(meta.sessionContext ? [`session_context: ${meta.sessionContext}`] : []),
+    ...(ver.contract ? [`contract: ${ver.contract}`] : []),
     ...(ver.capabilities
       ? [`capabilities: ${Object.keys(ver.capabilities).join(', ') || '(none)'}`]
       : []),
@@ -1039,6 +1049,7 @@ async function runPublish(args: Record<string, unknown>, caller: ArtifactsCaller
     ...(meta.icon ? { icon: meta.icon } : {}),
     ...(meta.pinned ? { pinned: true } : {}),
     ...(meta.sessionContext ? { sessionContext: meta.sessionContext } : {}),
+    ...(ver.contract ? { contract: ver.contract } : {}),
     files: ver.files,
     ...(ver.capabilities ? { capabilities: ver.capabilities } : {}),
   })
@@ -1342,6 +1353,7 @@ function readHeadLines(
     ...(r.artifact.icon ? [`icon: ${r.artifact.icon}`] : []),
     ...(r.artifact.pinned ? ['pinned: true'] : []),
     ...(r.artifact.sessionContext ? [`session_context: ${r.artifact.sessionContext}`] : []),
+    ...(r.version.contract ? [`contract: ${r.version.contract}`] : []),
     `version: ${r.version.n} of ${r.artifact.versions.length} (${r.version.time})${r.version.label ? ` — ${r.version.label}` : ''}`,
     `address: ${url}`,
     ...(shareInfo.share ? [`shared: ${shareInfo.share.url} (v${shareInfo.share.version})`] : []),

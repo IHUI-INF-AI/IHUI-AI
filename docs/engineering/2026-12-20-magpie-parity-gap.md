@@ -3177,3 +3177,14 @@
 - **验证读数**：`relay-magpie-artifacts-mcp.test.ts` **9/9 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：直接复用既有资产列表与评论线程列表函数，在现有 `read_artifact` 摘要链路原地扩展，没有新增接口或第二套统计。
 - **边界说明**：资产只返回数量与总字节，不把完整资产清单塞进摘要，避免大制品输出膨胀；评论按 `resolved !== true` 计未解决；多文件读取（`paths`）、单文件读取、写盘 `out_dir` 与页面读取四条分支都带同样字段。
+
+### 第 452 批（2026-12-24）：publish_artifact 支持 runtime contract 版本声明与继承
+
+- **缺口与目标**：上游 `publish_artifact` 接受 `contract`（运行时契约版本，形如 `0.2.110`）：按版本保存、缺省继承上一版、格式不对直接拒绝，`read_artifact` 摘要会显示 `contract:`；本仓版本元数据没有该字段，声明了也存不下来，读回时无从判断页面按哪版运行时契约编写。
+- **实现**：
+  - `services/relay-magpie-artifacts.ts`：`ArtifactVersion` 与 `ArtifactPublishInput` 增加可选 `contract`；发布时用与上游相同的 `^\d+\.\d+\.\d+$` 校验，错误码 `bad_contract`；本次未传时继承上一版 `contract`，并写入版本元数据。
+  - `services/relay-magpie-artifacts-mcp.ts`：`publish_artifact` 工具声明增加 `contract` 参数；带非空 `contract` 时不走纯元数据更新分支（与上游一致，必须产生新版本）；发布回执与结构化结果带 `contract`；`read_artifact` 摘要新增 `contract:` 行。
+  - `tests/relay-magpie-artifacts-publish-meta.test.ts`：覆盖声明保存、读回摘要、后续发布自动继承、三种非法格式拒绝、改声明产生新版本，以及工具声明中存在该参数。
+- **验证读数**：`relay-magpie-artifacts-publish-meta.test.ts` **6/6**、`relay-magpie-artifacts-mcp.test.ts` **9/9** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：在现有版本元数据、发布流程与 `publish_artifact`/`read_artifact` 工具原地扩展字段，复用已有版本锁与继承逻辑，没有另建契约配置文件。
+- **边界说明**：空字符串视为未声明并沿用上一版，不提供“清空契约版本”语义（与上游一致）；历史版本没有该字段时摘要不显示该行，旧数据无需迁移。
