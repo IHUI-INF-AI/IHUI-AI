@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { makeOpenFormHandler, openEditFormDialog } from '@/lib/form-dialog'
 import { unwrapApiResult } from '@/lib/api-result'
@@ -51,6 +52,7 @@ interface FormState {
 const EMPTY_FORM: FormState = { name: '', rate: 0, description: '' }
 
 export default function AdminDistributionRulesPage() {
+  const t = useTranslations('distribution.adminRules')
   const qc = useQueryClient()
   const [editing, setEditing] = React.useState<Rule | null>(null)
   const [open, setOpen] = React.useState(false)
@@ -73,11 +75,11 @@ export default function AdminDistributionRulesPage() {
       return unwrapApiResult(r)
     },
     onSuccess: () => {
-      toast.success('保存成功')
+      toast.success(t('saveSuccess'))
       setOpen(false)
       qc.invalidateQueries({ queryKey: ['admin', 'distribution', 'rules'] })
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '保存失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('saveFailed')),
   })
 
   const openEdit = (r: Rule) => {
@@ -95,28 +97,28 @@ export default function AdminDistributionRulesPage() {
   const columns: Column<(typeof items)[number]>[] = [
     {
       key: 'c1',
-      title: '规则名称',
+      title: t('colName'),
       render: (it) => <>{it.name}</>,
     },
     {
       key: 'c2',
-      title: '等级',
+      title: t('colLevel'),
       render: (it) => <>{it.level ?? '-'}</>,
     },
     {
       key: 'c3',
-      title: '佣金比例',
+      title: t('colRate'),
       align: 'right',
       render: (it) => <>{fmtRate(it.rate)}</>,
     },
     {
       key: 'c4',
-      title: '说明',
+      title: t('colDesc'),
       render: (it) => <>{it.description ?? '-'}</>,
     },
     {
       key: 'c5',
-      title: '状态',
+      title: t('colStatus'),
       render: (it) => (
         <>
           <span
@@ -127,18 +129,18 @@ export default function AdminDistributionRulesPage() {
                 : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
             )}
           >
-            {it.status === 'disabled' ? '已停用' : '启用中'}
+            {it.status === 'disabled' ? t('statusDisabled') : t('statusEnabled')}
           </span>
         </>
       ),
     },
     {
       key: 'c6',
-      title: '操作',
+      title: t('colActions'),
       align: 'right',
       render: (it) => (
         <>
-          <Button aria-label="编辑规则" variant="ghost" size="sm" onClick={() => openEdit(it)}>
+          <Button aria-label={t('editAria')} variant="ghost" size="sm" onClick={() => openEdit(it)}>
             <Pencil className="h-3.5 w-3.5" />
           </Button>
         </>
@@ -152,14 +154,14 @@ export default function AdminDistributionRulesPage() {
         href="/admin/distribution"
         className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
-        返回分销中心
+        {t('back')}
       </Link>
 
       <div className="flex items-center justify-between">
-        <AdminPageHeading title="佣金规则" subtitle="配置分级佣金比例" />
+        <AdminPageHeading title={t('pageTitle')} subtitle={t('pageSubtitle')} />
         <Button onClick={openCreate}>
           <Plus className="h-4 w-4" />
-          新增规则
+          {t('create')}
         </Button>
       </div>
 
@@ -167,8 +169,8 @@ export default function AdminDistributionRulesPage() {
         <AiAlert
           ctx={{ channel: 'list', errorCode: 'page.distribution.rules.error' }}
           variant="danger"
-          title="加载失败"
-          description="无法获取佣金规则列表"
+          title={t('loadFailed')}
+          description={t('loadFailedDesc')}
         />
       )}
 
@@ -178,7 +180,7 @@ export default function AdminDistributionRulesPage() {
           data={items}
           rowKey={(it, index) => String(it.id ?? index)}
           loading={listQ.isLoading}
-          emptyState={<>暂无规则,点击"新增规则"创建</>}
+          emptyState={<>{t('empty')}</>}
           rowClassName="hover:bg-muted/30"
         />
       </div>
@@ -186,45 +188,45 @@ export default function AdminDistributionRulesPage() {
       <Drawer
         open={open}
         onClose={() => setOpen(false)}
-        title={editing ? '编辑规则' : '新增规则'}
+        title={editing ? t('editTitle') : t('createTitle')}
         width="28rem"
       >
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <Label>规则名称</Label>
+            <Label>{t('nameLabel')}</Label>
             <Input
               value={form.name}
               onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-              placeholder="如:一级分销"
+              placeholder={t('namePlaceholder')}
             />
           </div>
           <div className="space-y-1.5">
-            <Label>佣金比例(%)</Label>
+            <Label>{t('rateLabel')}</Label>
             <Input
               type="number"
               value={form.rate / 100}
               onChange={(e) => setForm((f) => ({ ...f, rate: Number(e.target.value) * 100 }))}
-              placeholder="如:10"
+              placeholder={t('ratePlaceholder')}
             />
-            <p className="text-label text-muted-foreground">输入百分比数值,如 10 表示 10%</p>
+            <p className="text-label text-muted-foreground">{t('rateHint')}</p>
           </div>
           <div className="space-y-1.5">
-            <Label>说明</Label>
+            <Label>{t('descLabel')}</Label>
             <Input
               value={form.description}
               onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-              placeholder="可选"
+              placeholder={t('descPlaceholder')}
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="tertiary" onClick={() => setOpen(false)}>
-              取消
+              {t('cancel')}
             </Button>
             <Button
               onClick={() => saveMut.mutate()}
               disabled={saveMut.isPending || !form.name.trim()}
             >
-              {saveMut.isPending ? '保存中...' : '保存'}
+              {saveMut.isPending ? t('saving') : t('save')}
             </Button>
           </div>
         </div>
