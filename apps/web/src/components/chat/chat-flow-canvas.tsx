@@ -251,16 +251,6 @@ export function ChatFlowCanvas({
     scheduleFollow()
   }, [resetKey, scheduleFollow])
 
-  // 流式开始 → 自动恢复跟随最新
-  const prevStreamingRef = React.useRef(isStreaming)
-  React.useEffect(() => {
-    if (isStreaming && !prevStreamingRef.current) {
-      followRef.current = true
-      setFollow(true)
-    }
-    prevStreamingRef.current = isStreaming
-  }, [isStreaming])
-
   // 内容高度变化由 ResizeObserver 驱动跟随:不再每条增量都跑 useLayoutEffect + 读 offsetHeight
   // (那只会在每个 token 上强制一次同步布局,并多排一轮 setState)。
   React.useEffect(() => {
@@ -449,6 +439,18 @@ export function ChatFlowCanvas({
     setHighlightedId(null)
     setHighlightQuery('')
   }, [])
+
+  // 流式开始 → 自动恢复跟随最新,并收起上一轮的搜索结果导航(两端同判据),
+  // 避免用户搜完旧节点后发新问题,画面停在旧位置或旧搜索条挡住正在生成的回答。
+  const prevStreamingRef = React.useRef(isStreaming)
+  React.useEffect(() => {
+    if (isStreaming && !prevStreamingRef.current) {
+      followRef.current = true
+      setFollow(true)
+      closeSearchNav()
+    }
+    prevStreamingRef.current = isStreaming
+  }, [isStreaming, closeSearchNav])
 
   // 搜索逐条查看的键盘快捷操作:Esc 退出、回车/↓ 下一个、Shift+回车/↑ 上一个。
   // 输入框内不劫持按键(目录搜索框自己处理回车/Esc);聚焦按钮时回车保留原生点击行为。
