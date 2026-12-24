@@ -107,7 +107,9 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
   const [pageNumberMode, setPageNumberMode] = React.useState<PrintPageNumberMode>('none')
   const [pageRangeMode, setPageRangeMode] = React.useState<'all' | 'custom'>('all')
   const [pageRangeText, setPageRangeText] = React.useState('')
-  const [includeSlideNotes, setIncludeSlideNotes] = React.useState(false)
+  const [slideLayout, setSlideLayout] = React.useState<
+    'standard' | 'notes' | 'handout2' | 'handout4' | 'handout6'
+  >('standard')
   const [sheetOptions, setSheetOptions] = React.useState<SpreadsheetPrintOptions>(
     DEFAULT_SPREADSHEET_PRINT_OPTIONS,
   )
@@ -146,7 +148,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
     setPageNumberMode('none')
     setPageRangeMode('all')
     setPageRangeText('')
-    setIncludeSlideNotes(false)
+    setSlideLayout('standard')
     setBusy(null)
     setPrinterError(null)
     if (source.kind === 'spreadsheet') {
@@ -220,10 +222,18 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
     return renderSlideElementsToPageImages(slides, {
       paper,
       orientation,
-      includeNotes: includeSlideNotes,
+      includeNotes: slideLayout === 'notes',
+      handoutSlots:
+        slideLayout === 'handout2'
+          ? 2
+          : slideLayout === 'handout4'
+            ? 4
+            : slideLayout === 'handout6'
+              ? 6
+              : undefined,
       notesLabel: t('slideNotesLabel'),
     })
-  }, [includeSlideNotes, orientation, paper, sheetOptions, source, t])
+  }, [orientation, paper, sheetOptions, slideLayout, source, t])
 
   const prepareFinalPages = React.useCallback(async (): Promise<{
     pages: PrintPageImage[]
@@ -668,16 +678,26 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
           )}
 
           {source?.kind === 'pptx' ? (
-            <label className="flex cursor-pointer items-center gap-2 text-label">
-              <input
-                type="checkbox"
-                className="h-4 w-4 rounded border-border accent-primary"
-                checked={includeSlideNotes}
+            <label className="flex max-w-[280px] flex-col gap-1">
+              <span className="text-muted-foreground">{t('slideLayoutLabel')}</span>
+              <select
+                className={SELECT_CLASS}
+                value={slideLayout}
                 disabled={busyAny}
-                onChange={(event) => setIncludeSlideNotes(event.target.checked)}
-                data-testid="office-print-slide-notes"
-              />
-              <span>{t('slideNotesPrint')}</span>
+                onChange={(event) =>
+                  setSlideLayout(
+                    event.target.value as
+                      'standard' | 'notes' | 'handout2' | 'handout4' | 'handout6',
+                  )
+                }
+                data-testid="office-print-slide-layout"
+              >
+                <option value="standard">{t('slideLayoutStandard')}</option>
+                <option value="notes">{t('slideLayoutNotes')}</option>
+                <option value="handout2">{t('slideLayoutHandout2')}</option>
+                <option value="handout4">{t('slideLayoutHandout4')}</option>
+                <option value="handout6">{t('slideLayoutHandout6')}</option>
+              </select>
             </label>
           ) : null}
 
