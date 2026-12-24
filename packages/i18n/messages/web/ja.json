@@ -11086,7 +11086,8 @@
     "metaOgTitle": "AI コンテンツ生成 — テキスト / 画像 / 動画 / 音楽 / 3D",
     "metaOgDescription": "マルチモーダル AI クリエイションプラットフォーム。DALL-E / SD / Sora / Suno を統合",
     "klingVideoFailed": "Kling 動画の生成に失敗しました",
-    "klingVideoTimeout": "Kling 動画の生成がタイムアウトしました"
+    "klingVideoTimeout": "Kling 動画の生成がタイムアウトしました",
+    "taskIdMissing": "生成タスクからタスク ID が返されませんでした"
   },
   "aiNews": {
     "radarCoding": "コード",
@@ -12331,7 +12332,8 @@
       "sourceName": {
         "opencompass": "OpenCompass 司南"
       }
-    }
+    },
+    "coverFallbackTitle": "AI ニュース厳選"
   },
   "aiSkillDetail": {
     "addToAgent": "エージェントに追加",
@@ -19979,7 +19981,9 @@
       "fulltextNoHits": "ヒットなし、{total} 件をインデックス済み",
       "fulltextHitCount": "{count} 件ヒット、全 {total} 件"
     },
-    "openFileFirst": "先にエディターでファイルを開いてください"
+    "openFileFirst": "先にエディターでファイルを開いてください",
+    "attributionAiOnly": "AI が書き込み、まだ人手で編集されていません",
+    "attributionAiThenHuman": "AI が書き込んだ後に人手で編集されました"
   },
   "imageGenPage": {
     "download": "ダウンロード",
@@ -40208,7 +40212,10 @@
     "aiReviewFullFoundNewPositions": "AI が {count} 箇所を読み、{found} 件の新しい指摘を検出",
     "officeReviewFullDedup": "AI が全文を読みました：同じ位置の指摘は既に存在します。",
     "officeFullTooltipTruncated": "AI が全文を読み、段落/セルに指摘を紐づけます。長い文書は前段のみレビュー",
-    "officeFullTooltip": "AI が全文を読み、段落/セルに指摘を紐づけます"
+    "officeFullTooltip": "AI が全文を読み、段落/セルに指摘を紐づけます",
+    "officeReviewDocRange": "文書 {start}～{end} 段落 · AI 全文",
+    "officeReviewDocParagraph": "文書 {start} 段落 · AI 全文",
+    "officeReviewSheetRange": "{sheet} · {range} · AI 全文"
   },
   "companyPage": {
     "brand": "OPC · 一人会社",

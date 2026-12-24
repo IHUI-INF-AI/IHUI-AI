@@ -11056,7 +11056,8 @@
     "metaOgTitle": "AI 内容生成 — 文本 / 图像 / 视频 / 音乐 / 3D",
     "metaOgDescription": "多模态 AI 创作平台，集成 DALL-E / SD / Sora / Suno",
     "klingVideoFailed": "Kling 视频生成失败",
-    "klingVideoTimeout": "Kling 视频生成超时"
+    "klingVideoTimeout": "Kling 视频生成超时",
+    "taskIdMissing": "生成任务未返回任务编号"
   },
   "aiNews": {
     "radarCoding": "代码",
@@ -12301,7 +12302,8 @@
       "sourceName": {
         "opencompass": "OpenCompass 司南"
       }
-    }
+    },
+    "coverFallbackTitle": "AI 资讯精选"
   },
   "aiSkillDetail": {
     "addToAgent": "添加到智能体",
@@ -19970,7 +19972,9 @@
       "statusExited": "已退出",
       "title": "终端会话"
     },
-    "openFileFirst": "请先在编辑器中打开一个文件"
+    "openFileFirst": "请先在编辑器中打开一个文件",
+    "attributionAiOnly": "此段由 AI 写入，尚未经人工改动",
+    "attributionAiThenHuman": "此段由 AI 写入后经人工改动"
   },
   "imageGenPage": {
     "download": "下载",
@@ -40219,7 +40223,10 @@
     "aiReviewFullFoundNewPositions": "AI 已通读 {count} 个位置，发现 {found} 条新意见",
     "officeReviewFullDedup": "AI 已通读全文：同一位置的意见已存在",
     "officeFullTooltipTruncated": "AI 通读全文并把结论落到段落/单元格；文档过长时只审阅前段",
-    "officeFullTooltip": "AI 通读全文并把结论落到段落/单元格"
+    "officeFullTooltip": "AI 通读全文并把结论落到段落/单元格",
+    "officeReviewDocRange": "文档第 {start}-{end} 段 · AI 全文",
+    "officeReviewDocParagraph": "文档第 {start} 段 · AI 全文",
+    "officeReviewSheetRange": "{sheet} · {range} · AI 全文"
   },
   "companyPage": {
     "brand": "OPC · 一人公司",

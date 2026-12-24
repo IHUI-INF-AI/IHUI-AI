@@ -13,7 +13,7 @@
  */
 
 import Link from 'next/link'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { ArrowUpRight, Loader2, RefreshCw } from 'lucide-react'
 
 import { Card, CardContent } from '@ihui/ui-react'
@@ -41,13 +41,13 @@ interface Props {
   onRefresh?: () => void
 }
 
-function formatCount(value: number): string {
-  if (value >= 100_000_000) return `${(value / 100_000_000).toFixed(1)}亿`
-  if (value >= 10_000) return `${(value / 10_000).toFixed(1)}万`
-  return String(value)
+function formatCount(value: number, locale: string): string {
+  if (value < 10000) return String(value)
+  return new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(value)
 }
 
 export function DouyinOfficialCard({ data, loading, refreshing, onRefresh }: Props) {
+  const locale = useLocale()
   const t = useTranslations('publish.analytics.douyin')
 
   if (loading) {
@@ -141,7 +141,7 @@ export function DouyinOfficialCard({ data, loading, refreshing, onRefresh }: Pro
             <div key={item.key} className="rounded-md bg-muted/50 px-3 py-2">
               <p className="text-label text-muted-foreground">{item.label}</p>
               <p className="text-base font-semibold tabular-nums">
-                {item.key === 'videos' ? item.value : formatCount(item.value)}
+                {item.key === 'videos' ? item.value : formatCount(item.value, locale)}
               </p>
             </div>
           ))}

@@ -11086,7 +11086,8 @@
     "metaOgTitle": "AI 콘텐츠 생성 — 텍스트 / 이미지 / 동영상 / 음악 / 3D",
     "metaOgDescription": "멀티 모달 AI 창작 플랫폼, DALL-E / SD / Sora / Suno 통합",
     "klingVideoFailed": "Kling 영상 생성 실패",
-    "klingVideoTimeout": "Kling 영상 생성 시간 초과"
+    "klingVideoTimeout": "Kling 영상 생성 시간 초과",
+    "taskIdMissing": "생성 작업에서 작업 ID를 반환하지 않았습니다"
   },
   "aiNews": {
     "radarCoding": "코드",
@@ -12331,7 +12332,8 @@
       "sourceName": {
         "opencompass": "OpenCompass"
       }
-    }
+    },
+    "coverFallbackTitle": "AI 뉴스 엄선"
   },
   "aiSkillDetail": {
     "addToAgent": "에이전트에 추가",
@@ -19979,7 +19981,9 @@
       "fulltextNoHits": "일치 항목 없음, {total}개 색인됨",
       "fulltextHitCount": "{count}건 일치, 전체 {total}개"
     },
-    "openFileFirst": "편집기에서 먼저 파일을 열어 주세요"
+    "openFileFirst": "편집기에서 먼저 파일을 열어 주세요",
+    "attributionAiOnly": "AI가 작성했으며 아직 사람이 수정하지 않았습니다",
+    "attributionAiThenHuman": "AI가 작성한 후 사람이 수정했습니다"
   },
   "imageGenPage": {
     "download": "다운로드",
@@ -40208,7 +40212,10 @@
     "aiReviewFullFoundNewPositions": "AI가 {count}개 위치를 읽고 새 의견 {found}개를 발견했습니다",
     "officeReviewFullDedup": "AI가 전체 문서를 읽었습니다: 같은 위치의 의견이 이미 있습니다.",
     "officeFullTooltipTruncated": "AI가 전체 문서를 읽고 단락/셀에 지적 사항을 연결합니다. 긴 문서는 앞부분만 검토",
-    "officeFullTooltip": "AI가 전체 문서를 읽고 단락/셀에 지적 사항을 연결합니다"
+    "officeFullTooltip": "AI가 전체 문서를 읽고 단락/셀에 지적 사항을 연결합니다",
+    "officeReviewDocRange": "문서 {start}-{end}단락 · AI 전체",
+    "officeReviewDocParagraph": "문서 {start}단락 · AI 전체",
+    "officeReviewSheetRange": "{sheet} · {range} · AI 전체"
   },
   "companyPage": {
     "brand": "OPC · 1인 회사",

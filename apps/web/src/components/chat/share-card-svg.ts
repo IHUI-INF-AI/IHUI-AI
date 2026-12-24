@@ -26,8 +26,8 @@ interface ShareCardInput {
   model: string
   /** 项目品牌色(覆盖默认) */
   brandColor?: string
-  /** 角色标签文案(i18n 由调用方传入,默认「用户」) */
-  userLabel?: string
+  /** 角色标签文案(i18n 由调用方传入) */
+  userLabel: string
 }
 
 /** 估算单字符显示宽度(无 canvas 环境也可运行,用于按宽度截断)。 */
@@ -97,7 +97,7 @@ export function buildShareCardSvg(input: ShareCardInput): string {
     `<rect width="${SHARE_CARD_WIDTH}" height="${SHARE_CARD_HEIGHT}" fill="#ffffff"/>` +
     `<rect width="${SHARE_CARD_WIDTH}" height="8" fill="${brand}"/>` +
     `<text x="${pad}" y="${56}" font-family="system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="26" font-weight="700" fill="#111111">${titleSpans}</text>` +
-    `<text x="${pad}" y="${132}" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="${brand}">${escapeXml(input.userLabel || '用户')}</text>` +
+    `<text x="${pad}" y="${132}" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="${brand}">${escapeXml(input.userLabel || 'User')}</text>` +
     `<text x="${pad}" y="${152}" font-family="system-ui, sans-serif" font-size="14" fill="#1e293b">${userSpans}</text>` +
     `<text x="${pad}" y="${212}" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="${brand}">AI</text>` +
     `<text x="${pad}" y="${232}" font-family="system-ui, sans-serif" font-size="14" fill="#334155">${aiSpans}</text>` +

@@ -53,7 +53,7 @@ export function VideoGenKling() {
       )
       if (!res.success) throw new Error(res.error)
       const taskId = res.data?.task_id
-      if (!taskId) throw new Error('生成任务未返回 task_id')
+      if (!taskId) throw new Error(t('taskIdMissing'))
       return { taskId }
     },
     onSuccess: (data) => {

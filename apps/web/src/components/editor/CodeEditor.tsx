@@ -86,6 +86,8 @@ export function CodeEditor({
   onOpenLocation,
   attributionSources,
   attributionVisible = true,
+  attributionAiLabel,
+  attributionAiThenHumanLabel,
 }: CodeEditorProps) {
   const { resolvedTheme } = useTheme()
   const theme = resolvedTheme === 'dark' ? 'vs-dark' : 'vs'
@@ -233,9 +235,12 @@ export function CodeEditor({
       attributionDecosRef.current = e.deltaDecorations(attributionDecosRef.current, [])
       return
     }
-    const decorations = buildAttributionDecorations(attributionSources)
+    const decorations = buildAttributionDecorations(attributionSources, {
+      ai: attributionAiLabel,
+      aiThenHuman: attributionAiThenHumanLabel,
+    })
     attributionDecosRef.current = e.deltaDecorations(attributionDecosRef.current, decorations)
-  }, [editorReady, attributionVisible, attributionSources, value])
+  }, [editorReady, attributionVisible, attributionSources, value, attributionAiLabel, attributionAiThenHumanLabel])
   const applySelectedEditIntents = React.useCallback(
     (indices: number[]) => {
       if (!editIntent) return

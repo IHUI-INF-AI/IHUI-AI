@@ -11056,7 +11056,8 @@
     "metaOgTitle": "AI Content Generation — Text / Image / Video / Music / 3D",
     "metaOgDescription": "Multimodal AI creation platform, integrating DALL-E / SD / Sora / Suno",
     "klingVideoFailed": "Kling video generation failed",
-    "klingVideoTimeout": "Kling video generation timed out"
+    "klingVideoTimeout": "Kling video generation timed out",
+    "taskIdMissing": "Generation task did not return a task ID"
   },
   "aiNews": {
     "radarCoding": "Code",
@@ -12301,7 +12302,8 @@
       "sourceName": {
         "opencompass": "OpenCompass"
       }
-    }
+    },
+    "coverFallbackTitle": "AI News Highlights"
   },
   "aiSkillDetail": {
     "addToAgent": "Add to agent",
@@ -19945,7 +19947,9 @@
       "statusExited": "Exited",
       "title": "Terminal Sessions"
     },
-    "openFileFirst": "Please open a file in the editor first"
+    "openFileFirst": "Please open a file in the editor first",
+    "attributionAiOnly": "Written by AI, not yet edited by a human",
+    "attributionAiThenHuman": "Written by AI and then edited by a human"
   },
   "imageGenPage": {
     "download": "Download",
@@ -40204,7 +40208,10 @@
     "aiReviewFullFoundNewPositions": "AI read {count} locations and found {found} new comments",
     "officeReviewFullDedup": "AI read the whole document: comments already exist at the same positions.",
     "officeFullTooltipTruncated": "AI reads the whole document and anchors findings to paragraphs/cells; long documents are reviewed from the beginning only",
-    "officeFullTooltip": "AI reads the whole document and anchors findings to paragraphs/cells"
+    "officeFullTooltip": "AI reads the whole document and anchors findings to paragraphs/cells",
+    "officeReviewDocRange": "Document paragraphs {start}-{end} · AI full review",
+    "officeReviewDocParagraph": "Document paragraph {start} · AI full review",
+    "officeReviewSheetRange": "{sheet} · {range} · AI full review"
   },
   "companyPage": {
     "brand": "OPC · One-Person Company",
