@@ -81,4 +81,60 @@ describe('docx 批注、脚注与目录域', () => {
     expect(removedXml).not.toContain('w:instrText')
     expect(removedXml).toContain('第一章 总则')
   })
+
+  it('支持编辑已有批注与脚注，并删除脚注引用及部件', async () => {
+    const bytes = await makeDocx(['第一段内容', '第二段内容'])
+    const seeded = await patchDocxExtras(bytes, {
+      commentsToAdd: [{ paragraphIndex: 0, text: '原始批注', author: '李总' }],
+      footnotesToAdd: [
+        { paragraphIndex: 0, text: '第一条脚注' },
+        { paragraphIndex: 1, text: '第二条脚注' },
+      ],
+    })
+    const before = await extractDocxExtras(seeded.bytes!)
+    const commentId = before.comments[0]!.id
+    const firstFootnoteId = before.footnotes[0]!.id
+    const secondFootnoteId = before.footnotes[1]!.id
+
+    const edited = await patchDocxExtras(seeded.bytes!, {
+      commentsToUpdate: [{ id: commentId, text: '已修改的批注', author: '审阅人' }],
+      footnotesToUpdate: [{ id: firstFootnoteId, text: '已修改的脚注' }],
+    })
+    expect(edited.bytes).toBeTruthy()
+    const afterEdit = await extractDocxExtras(edited.bytes!)
+    expect(afterEdit.comments[0]).toMatchObject({
+      id: commentId,
+      author: '审阅人',
+      text: '已修改的批注',
+    })
+    expect(afterEdit.footnotes).toEqual([
+      { id: firstFootnoteId, text: '已修改的脚注' },
+      { id: secondFootnoteId, text: '第二条脚注' },
+    ])
+
+    const deletedOne = await patchDocxExtras(edited.bytes!, {
+      deletedFootnoteIds: [firstFootnoteId],
+    })
+    const afterDeleteOne = await extractDocxExtras(deletedOne.bytes!)
+    expect(afterDeleteOne.footnotes).toEqual([{ id: secondFootnoteId, text: '第二条脚注' }])
+    const xmlAfterOne = await readDocumentXml(deletedOne.bytes!)
+    expect(xmlAfterOne).not.toContain(`w:footnoteReference w:id="${firstFootnoteId}"`)
+    expect(xmlAfterOne).toContain(`w:footnoteReference w:id="${secondFootnoteId}"`)
+
+    const deletedAll = await patchDocxExtras(deletedOne.bytes!, {
+      deletedFootnoteIds: [secondFootnoteId],
+    })
+    const afterDeleteAll = await extractDocxExtras(deletedAll.bytes!)
+    expect(afterDeleteAll.footnotes).toEqual([])
+    const xmlAfterAll = await readDocumentXml(deletedAll.bytes!)
+    expect(xmlAfterAll).not.toContain('w:footnoteReference')
+    const zip = await JSZip.loadAsync(deletedAll.bytes!)
+    expect(zip.file('word/footnotes.xml')).toBeNull()
+    expect(await zip.file('word/_rels/document.xml.rels')?.async('string')).not.toContain(
+      'footnotes.xml',
+    )
+    expect(await zip.file('[Content_Types].xml')?.async('string')).not.toContain(
+      '/word/footnotes.xml',
+    )
+  })
 })
