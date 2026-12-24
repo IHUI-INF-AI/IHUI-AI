@@ -1233,6 +1233,9 @@ fn container_cdp_env_calls(
     default_ua: Option<&str>,
 ) -> Vec<(&'static str, String)> {
     let mut calls = container_emulation_cdp_calls(spec);
+    if let Some(call) = container_media_cdp_call_merged(spec, None) {
+        calls.push(call);
+    }
     let platform = spec.platform.as_deref();
     let locale = spec.locale.as_deref();
     if container_cdp_effective_user_agent(desired_ua, platform, default_ua, locale).is_some() {
@@ -12213,6 +12216,15 @@ fn tab_emulation_viewport_active(tab_id: u64) -> bool {
         .is_some()
 }
 
+/// 读取标签当前的页面环境模拟状态（无则 None）。
+fn tab_emulation_state(tab_id: u64) -> Option<DockEmulationState> {
+    emulation_store()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get(&tab_id)
+        .cloned()
+}
+
 /// 容器 CDP 覆盖中尚未被页面模拟状态覆盖的部分：重置/回滚/清空字段后补回到容器基线。
 fn container_emulation_cdp_calls_missing(
     spec: &DockContainer,
@@ -12229,6 +12241,65 @@ fn container_emulation_cdp_calls_missing(
         .collect()
 }
 
+/// 把容器显示偏好配置翻译为 CSS 媒体特性名值对（与页面注入 matchMedia 口径一致）。
+fn container_media_feature_pairs(spec: &DockContainer) -> Vec<(&'static str, String)> {
+    let mut out: Vec<(&'static str, String)> = Vec::new();
+    let mut push = |name: &'static str, raw: Option<&str>| {
+        if let Some(v) = raw.map(str::trim).filter(|v| !v.is_empty()) {
+            out.push((name, v.to_string()));
+        }
+    };
+    push("prefers-color-scheme", spec.color_scheme.as_deref());
+    push("prefers-reduced-motion", spec.reduced_motion.as_deref());
+    push("prefers-contrast", spec.contrast.as_deref());
+    push("prefers-reduced-transparency", spec.reduced_transparency.as_deref());
+    push("forced-colors", spec.forced_colors.as_deref());
+    push("inverted-colors", spec.inverted_colors.as_deref());
+    push("color-gamut", spec.color_gamut.as_deref());
+    push("dynamic-range", spec.dynamic_range.as_deref());
+    push("prefers-reduced-data", spec.prefers_reduced_data.as_deref());
+    out
+}
+
+/// 合并容器显示偏好与页面模拟覆盖，输出 CDP Emulation.setEmulatedMedia 的 features 列表。
+fn merged_media_features(spec: &DockContainer, state: Option<&DockEmulationState>) -> Vec<Value> {
+    let mut pairs = container_media_feature_pairs(spec);
+    let upsert = |pairs: &mut Vec<(&'static str, String)>, name: &'static str, value: &Option<String>| {
+        if let Some(v) = value.as_deref().map(str::trim).filter(|v| !v.is_empty()) {
+            if let Some(slot) = pairs.iter_mut().find(|(k, _)| *k == name) {
+                slot.1 = v.to_string();
+            } else {
+                pairs.push((name, v.to_string()));
+            }
+        }
+    };
+    if let Some(st) = state {
+        upsert(&mut pairs, "prefers-color-scheme", &st.color_scheme);
+        upsert(&mut pairs, "prefers-reduced-motion", &st.reduced_motion);
+        upsert(&mut pairs, "prefers-contrast", &st.prefers_contrast);
+        upsert(&mut pairs, "forced-colors", &st.forced_colors);
+    }
+    pairs
+        .into_iter()
+        .map(|(name, value)| json!({ "name": name, "value": value }))
+        .collect()
+}
+
+/// 容器显示偏好 + 页面模拟覆盖的 CSS 媒体查询 CDP 调用；两者都为空时返回 None。
+fn container_media_cdp_call_merged(
+    spec: &DockContainer,
+    state: Option<&DockEmulationState>,
+) -> Option<(&'static str, String)> {
+    let features = merged_media_features(spec, state);
+    if features.is_empty() {
+        return None;
+    }
+    Some((
+        "Emulation.setEmulatedMedia",
+        json!({ "features": features }).to_string(),
+    ))
+}
+
 /// 页面模拟清除某类字段后，把容器对应且未被页面模拟覆盖的时区/语言/屏幕 CDP 覆盖重新落回，
 /// 避免 reset / 清空字段 / 应用失败回滚把 CDP 环境留在宿主默认值。
 async fn reapply_container_cdp(
@@ -12238,7 +12309,10 @@ async fn reapply_container_cdp(
     state: &DockEmulationState,
 ) {
     if let Some(spec) = tab_container_spec(app, tab_id) {
-        let calls = container_emulation_cdp_calls_missing(&spec, state);
+        let mut calls = container_emulation_cdp_calls_missing(&spec, state);
+        if let Some(call) = container_media_cdp_call_merged(&spec, Some(state)) {
+            calls.push(call);
+        }
         if !calls.is_empty() {
             let _ = run_container_cdp_calls(wv, calls).await;
         }
@@ -14316,6 +14390,13 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Res
                     .unwrap_or_default();
                 if tab_emulation_viewport_active(id) {
                     env_calls.retain(|(method, _)| *method != "Emulation.setDeviceMetricsOverride");
+                }
+                if let Some(spec) = spec_opt.as_ref() {
+                    let emu_state = tab_emulation_state(id);
+                    env_calls.retain(|(method, _)| *method != "Emulation.setEmulatedMedia");
+                    if let Some(call) = container_media_cdp_call_merged(spec, emu_state.as_ref()) {
+                        env_calls.push(call);
+                    }
                 }
                 if !env_calls.is_empty() {
                     let app_env = app.clone();
@@ -17690,6 +17771,14 @@ pub fn embedded_browser_dock_container_update(
                         None => calls.push(("Emulation.clearDeviceMetricsOverride", "{}".to_string())),
                     }
                 }
+                let emu_state = tab_emulation_state(tab_id);
+                match container_media_cdp_call_merged(&spec_bg, emu_state.as_ref()) {
+                    Some(call) => calls.push(call),
+                    None => calls.push((
+                        "Emulation.setEmulatedMedia",
+                        json!({ "features": [] }).to_string(),
+                    )),
+                }
                 let _ = run_container_cdp_calls(&wv, calls).await;
                 let fp_script = container_fingerprint_script(&spec_bg);
                 if let Err(e) =
@@ -19269,6 +19358,61 @@ mod tests {
         assert!(js.contains("self.fetch = __ihuiMarkNative(function (input, init)"));
         assert!(js.contains("ocp.convertToBlob = __ihuiMarkNative(function ()"));
         assert!(!js.contains("__NATIVE_MASK_SETUP__"));
+    }
+
+    #[test]
+    fn container_media_features_match_display_preferences_and_state_overrides() {
+        let mut spec = default_container();
+        assert!(container_media_cdp_call_merged(&spec, None).is_none());
+        spec.color_scheme = Some("dark".to_string());
+        spec.reduced_motion = Some("reduce".to_string());
+        spec.contrast = Some("more".to_string());
+        spec.reduced_transparency = Some("reduce".to_string());
+        spec.forced_colors = Some("active".to_string());
+        spec.inverted_colors = Some("inverted".to_string());
+        spec.color_gamut = Some("p3".to_string());
+        spec.dynamic_range = Some("high".to_string());
+        spec.prefers_reduced_data = Some("reduce".to_string());
+        let call = container_media_cdp_call_merged(&spec, None).expect("media call");
+        assert_eq!(call.0, "Emulation.setEmulatedMedia");
+        let payload: Value = serde_json::from_str(&call.1).unwrap();
+        let features = payload.get("features").and_then(Value::as_array).unwrap();
+        let find = |name: &str| {
+            features
+                .iter()
+                .find(|f| f.get("name").and_then(Value::as_str) == Some(name))
+                .and_then(|f| f.get("value").and_then(Value::as_str))
+        };
+        assert_eq!(find("prefers-color-scheme"), Some("dark"));
+        assert_eq!(find("prefers-reduced-motion"), Some("reduce"));
+        assert_eq!(find("prefers-contrast"), Some("more"));
+        assert_eq!(find("prefers-reduced-transparency"), Some("reduce"));
+        assert_eq!(find("forced-colors"), Some("active"));
+        assert_eq!(find("inverted-colors"), Some("inverted"));
+        assert_eq!(find("color-gamut"), Some("p3"));
+        assert_eq!(find("dynamic-range"), Some("high"));
+        assert_eq!(find("prefers-reduced-data"), Some("reduce"));
+        let state = DockEmulationState {
+            color_scheme: Some("light".to_string()),
+            reduced_motion: Some("no-preference".to_string()),
+            prefers_contrast: Some("less".to_string()),
+            forced_colors: Some("none".to_string()),
+            ..Default::default()
+        };
+        let merged = container_media_cdp_call_merged(&spec, Some(&state)).expect("merged");
+        let payload2: Value = serde_json::from_str(&merged.1).unwrap();
+        let features2 = payload2.get("features").and_then(Value::as_array).unwrap();
+        let find2 = |name: &str| {
+            features2
+                .iter()
+                .find(|f| f.get("name").and_then(Value::as_str) == Some(name))
+                .and_then(|f| f.get("value").and_then(Value::as_str))
+        };
+        assert_eq!(find2("prefers-color-scheme"), Some("light"));
+        assert_eq!(find2("prefers-reduced-motion"), Some("no-preference"));
+        assert_eq!(find2("prefers-contrast"), Some("less"));
+        assert_eq!(find2("forced-colors"), Some("none"));
+        assert_eq!(find2("prefers-reduced-data"), Some("reduce"));
     }
 
     #[test]
