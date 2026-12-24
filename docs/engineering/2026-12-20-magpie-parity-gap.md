@@ -3243,3 +3243,17 @@
 - **验证读数**：`relay-magpie-artifacts-server.test.ts` **3/3** 通过（原 2 例 + 新增 1 例）；隔离 TypeScript `[api] TOTAL_DIAGS 48 MY_DIAGS 0`（check301 roots 新增 `relay-magpie-artifacts-server.ts` 与对应测试并清零其既有诊断）；Prettier 通过。
 - **复用说明**：在本仓既有 `applyServerOps`、`applyTextOp`、`syncServerOps` 上原地扩展，共享页 `rt/server` 与本地 `/a/:ref/_api/server` 共用同一入口，天然同时获得 OT 能力；没有另建第二个服务器状态模块。
 - **边界说明**：`baseSeq` 只对 splice（未带 `set`）生效，带 `set` 或 `baseSeq<=0` 时不做变换；变换使用 Unicode 码点计数，与 `applyTextOp` 保持一致；日志上限/字节预算/去重幂等与 reducer 执行顺序不变；客户端不传 `baseSeq` 时行为与上一批完全一致，向后兼容。
+
+### 第 458 批（2026-12-24）：页面运行时补齐 `server` 的 `lazy`/`digest`/`capture`/`follow` 与 splice `baseSeq`
+
+- **缺口与目标**：对齐上游最新 `internal/artifact/runtime.js` 的 `server` 客户端能力：此前本仓运行时只有 `sync/state/journal/unsent/computed/text/files`，缺少按需缓存 `server.lazy`、内容摘要 `server.digest`、快照捕获恢复 `server.capture`、跟随状态 `server.follow`，且 `text.splice` 未携带 `baseSeq`，导致刚补齐的服务端 OT 没有客户端触发入口。
+- **实现**：
+  - `services/relay-magpie-artifacts-runtime.ts` 的 `server` IIFE：新增 `lazyCache`/`followingPeer`/`followFns` 与 `canonJSON`、`fnvHex`、`digestHash` 助手；`text.splice` 提交时写入 `baseSeq: seq`（与服务端序号一致）；补充四个冻结子 API：
+    - `server.lazy`：`load(key, loader?)` 优先走 loader 并缓存同一 Promise，否则同步等待后从 `state`/`files` 取值；支持 `loaded()` 与 `invalidate(key?)`。
+    - `server.digest`：对 `{state,texts,files:排序后的文件名}` 做规范化 JSON 后计算 SHA-256（`crypto.subtle` 可用时），不可用时回落 `fnv_<8位>`；提供 `hash()` 与 `verify(expected)`。
+    - `server.capture`：`snapshot()` 返回深冻结的 `{seq,state,computed,texts,files,capturedAt}`；`restore(snap)` 依次补发删除缺失 state 键、恢复 state 键与覆盖 texts 的 `set`/`delete`/`text` 操作并 `doSync()`，非对象入参以 `invalid_argument` 拒绝。
+    - `server.follow`：`follow(peerId)`/`unfollow()`/`following()`/`onFollow(fn)`，状态变化触发订阅者，返回取消订阅函数。
+  - `tests/relay-magpie-artifacts-server.test.ts`：运行时用例断言 splice 日志携带大于 0 的 `baseSeq`，并覆盖 lazy 缓存/默认取值/失效、digest 自校验、capture 快照冻结与恢复回滚、非法快照拒绝、follow 订阅与取消。
+- **验证读数**：`relay-magpie-artifacts-server.test.ts` **3/3** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 48 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：全部在既有 `server` IIFE 上原地扩展，继续复用现有 `state/texts/files/seq`、`enqueue`、`doSync`、`deepFreeze` 与服务端 OT 入口，没有新增第二套同步或存储实现。
+- **边界说明**：`digest` 在无 WebCrypto 的嵌入式/测试环境回落 FNV-1a 摘要（前缀 `fnv_`），浏览器环境使用 SHA-256；`capture.restore` 与上游一致只恢复 state 与 texts，不重写 files/computed（由后续同步或 reducer 更新）；`lazy` 缓存 Promise 失败时与上游一致保留失败缓存，需 `invalidate` 后重试；`follow` 仅保存/广播跟随对象 id，不创建网络连接，实际跟随渲染由页面自行实现。
