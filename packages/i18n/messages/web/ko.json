@@ -12302,6 +12302,32 @@
       "forceHint": "기본적으로 본인 확보 계정만 해제할 수 있습니다. 체크하면 타인 확보를 강제 해제합니다(warn 감사 로그 기록).",
       "confirmClaim": "확보 확인",
       "confirmRelease": "해제 확인"
+    },
+    "userDeptPage": {
+      "updated": "업데이트 완료",
+      "created": "생성 완료",
+      "required": "{label}은(는) 필수입니다",
+      "exportName": "사용자 부서",
+      "exportFailed": "내보내기 실패",
+      "title": "사용자 부서",
+      "exportBtn": "내보내기",
+      "addBtn": "추가",
+      "summary": "총 {total}개 · {page}/{totalPages}",
+      "prev": "이전",
+      "next": "다음"
+    },
+    "themeFontsPage": {
+      "loadFailed": "불러오기 실패",
+      "uploadFailed": "업로드 실패",
+      "deleteConfirm": "이 글꼴을 삭제할까요?",
+      "title": "글꼴 설정",
+      "subtitle": "사용자 지정 및 시스템 글꼴 관리",
+      "uploadTitle": "글꼴 파일 업로드",
+      "pickHint": ".woff / .woff2 / .ttf 파일을 클릭하여 선택",
+      "systemFonts": "시스템 글꼴",
+      "previewText": "다람쥐 헌 쳇바퀴에 타고파 The quick brown fox.",
+      "system": "시스템",
+      "deleteAria": "삭제"
     }
   },
   "connectors": {

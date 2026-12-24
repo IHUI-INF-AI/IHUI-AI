@@ -12272,6 +12272,32 @@
       "forceHint": "默认仅能释放本人认领的账号;勾选后可强制释放他人认领(操作会记 warn 审计日志)。",
       "confirmClaim": "确认认领",
       "confirmRelease": "确认释放"
+    },
+    "userDeptPage": {
+      "updated": "更新成功",
+      "created": "创建成功",
+      "required": "{label}为必填项",
+      "exportName": "用户部门",
+      "exportFailed": "导出失败",
+      "title": "用户部门",
+      "exportBtn": "导出",
+      "addBtn": "新增",
+      "summary": "共 {total} 条 · {page}/{totalPages}",
+      "prev": "上一页",
+      "next": "下一页"
+    },
+    "themeFontsPage": {
+      "loadFailed": "加载失败",
+      "uploadFailed": "上传失败",
+      "deleteConfirm": "确定删除此字体?",
+      "title": "字体配置",
+      "subtitle": "管理自定义与系统字体",
+      "uploadTitle": "上传字体文件",
+      "pickHint": "点击选择 .woff / .woff2 / .ttf 文件",
+      "systemFonts": "系统字体",
+      "previewText": "永和九年,岁在癸丑,暮春之初。The quick brown fox.",
+      "system": "系统",
+      "deleteAria": "删除"
     }
   },
   "connectors": {
