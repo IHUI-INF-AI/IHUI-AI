@@ -10752,6 +10752,22 @@
       "remarkPlaceholder": "備註（可空）",
       "cancel": "取消",
       "save": "儲存"
+    },
+    "magpieProvidersPanel": {
+      "enabledToast": "已開啟供應商自有搜尋",
+      "disabledToast": "已關閉供應商自有搜尋",
+      "saveFailed": "儲存失敗",
+      "title": "供應商自有搜尋",
+      "desc": "開啟後，搜尋請求會優先轉送給該供應商自有的 web 搜尋能力，失敗時自動回落本倉搜尋。",
+      "platformOnly": "平台獨占：Web 管理端",
+      "loading": "載入供應商中…",
+      "empty": "還沒有可設定的供應商。",
+      "disabled": "已停用",
+      "customProvider": "自訂供應商",
+      "summaryOn": "{host} · 模型 {count} 個 · 自有搜尋已開啟",
+      "summaryOff": "{host} · 模型 {count} 個 · 自有搜尋未開啟",
+      "disableSearch": "關閉自有搜尋",
+      "enableSearch": "開啟自有搜尋"
     }
   },
   "connectors": {
