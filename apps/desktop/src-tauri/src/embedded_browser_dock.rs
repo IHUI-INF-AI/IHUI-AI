@@ -6795,6 +6795,57 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   const WORKER_QUOTA = __WQUOTA__;
   const WORKER_MEDIA = __WMEDIA__;
   const WGL_VENDOR = __WVENDOR__, WGL_RENDERER = __WRENDERER__;
+  // 第 99 批：专用 Worker/SharedWorker 的同源包装脚本 URL 带有 __ihui_worker_wrap 查询标记，
+  // Worker 内主动读 location.href/search/toString 会看到宿主辅助参数；这里在包装脚本执行前
+  // 把 WorkerLocation 原型上的地址分量改为原始脚本 URL（仅命中包装标记时），与原生 Worker 一致。
+  // blob/data 包装地址不含该标记，保持原生 blob: URL 行为不变。
+  try {
+    if (!__ihuiGuard['__ihuiWorkerLocPatched']) {
+      const __ihuiLocRef = self.location;
+      const __ihuiLocHref = (__ihuiLocRef && typeof __ihuiLocRef.href === 'string') ? __ihuiLocRef.href : '';
+      const __ihuiLocSearch = (__ihuiLocRef && typeof __ihuiLocRef.search === 'string') ? __ihuiLocRef.search : '';
+      if (__ihuiLocHref && __ihuiLocSearch.indexOf('__ihui_worker_wrap=1') >= 0) {
+        const __ihuiRealLoc = new URL(__IHUI_BASE__ || __ihuiLocHref);
+        if (__ihuiRealLoc && __ihuiRealLoc.href) {
+          const __ihuiLocProto = Object.getPrototypeOf(__ihuiLocRef);
+          const __ihuiLocValues = {
+            href: __ihuiRealLoc.href,
+            origin: __ihuiRealLoc.origin,
+            protocol: __ihuiRealLoc.protocol,
+            host: __ihuiRealLoc.host,
+            hostname: __ihuiRealLoc.hostname,
+            port: __ihuiRealLoc.port,
+            pathname: __ihuiRealLoc.pathname,
+            search: __ihuiRealLoc.search,
+            hash: __ihuiRealLoc.hash,
+          };
+          Object.keys(__ihuiLocValues).forEach(function (key) {
+            try {
+              const d = Object.getOwnPropertyDescriptor(__ihuiLocProto, key);
+              if (!d || d.configurable === false || typeof d.get !== 'function') return;
+              Object.defineProperty(__ihuiLocProto, key, {
+                configurable: d.configurable,
+                enumerable: d.enumerable,
+                get: __ihuiMarkNative(function () { return __ihuiLocValues[key]; }, 'get ' + key),
+              });
+            } catch (e) {}
+          });
+          try {
+            const td = Object.getOwnPropertyDescriptor(__ihuiLocProto, 'toString');
+            if (td && td.configurable !== false) {
+              Object.defineProperty(__ihuiLocProto, 'toString', {
+                configurable: td.configurable,
+                enumerable: td.enumerable,
+                writable: td.writable === true,
+                value: __ihuiMarkNative(function () { return __ihuiRealLoc.href; }, 'toString'),
+              });
+            }
+          } catch (e) {}
+          __ihuiGuard['__ihuiWorkerLocPatched'] = true;
+        }
+      }
+    }
+  } catch (e) {}
   try {
     const wn = self.navigator;
     if (wn) {
@@ -21843,6 +21894,7 @@ mod tests {
         let js = container_fingerprint_script(&spec).unwrap();
         assert!(js.contains("__ihuiWorkerPrelude"));
         assert!(js.contains("buildWrappedUrl"));
+        assert!(js.contains("__ihuiWorkerLocPatched"));
         assert!(js.contains("buildWrappedUrl(url, 'worker', isModule)"));
         assert!(!js.contains("ServiceWorkerContainer.prototype"));
 
