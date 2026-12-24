@@ -87,6 +87,7 @@ export function TeamScreen() {
           status: m.status,
           relation: m.relation,
           transactionVolume: m.transactionVolume,
+          commission: m.commission,
           orderNum: m.orderNum,
           createdAtLabel: formatDateOnly(m.joinDate),
         })),
