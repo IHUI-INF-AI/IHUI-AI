@@ -41119,7 +41119,9 @@
     "findMatchCount": "{count} matches",
     "replaceAll": "Replace all",
     "replaceDone": "Replaced {count} matches",
-    "findNoMatch": "No matches found"
+    "findNoMatch": "No matches found",
+    "applyToAllSlides": "Apply to all slides",
+    "applyToAllSlidesDone": "Applied to all slides"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "Failed to read the spreadsheet. Make sure the file is not corrupted.",

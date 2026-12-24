@@ -41134,7 +41134,9 @@
     "findMatchCount": "找到 {count} 处",
     "replaceAll": "全部替换",
     "replaceDone": "已替换 {count} 处",
-    "findNoMatch": "没有找到匹配内容"
+    "findNoMatch": "没有找到匹配内容",
+    "applyToAllSlides": "应用到全部幻灯片",
+    "applyToAllSlidesDone": "已应用到全部幻灯片"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "读取表格文件失败，请确认文件没有损坏。",

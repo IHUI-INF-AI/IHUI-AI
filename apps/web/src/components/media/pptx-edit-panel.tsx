@@ -840,6 +840,26 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
   const setTransitionDraft = (slideKey: string, transition: PptxSlideTransition | null) => {
     setTransitionDrafts((prev) => ({ ...prev, [slideKey]: transition }))
   }
+  const applyBackgroundToAllSlides = () => {
+    if (!active) return
+    const value = activeBackground
+    setBackgroundDrafts((prev) => {
+      const next = { ...prev }
+      for (const slide of slides) next[slide.key] = value
+      return next
+    })
+    toast.success(t('applyToAllSlidesDone'))
+  }
+  const applyTransitionToAllSlides = () => {
+    if (!active) return
+    const value = activeTransition
+    setTransitionDrafts((prev) => {
+      const next = { ...prev }
+      for (const slide of slides) next[slide.key] = value
+      return next
+    })
+    toast.success(t('applyToAllSlidesDone'))
+  }
   const transitionChanges = React.useMemo(() => {
     let count = 0
     for (const slide of slides) {
@@ -2983,19 +3003,30 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                           </span>
                         ) : null}
                       </div>
-                      {activeBackgroundModified ? (
+                      <div className="flex items-center gap-1">
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => setBackgroundDraft(active.key, active.background)}
-                          aria-label={t('restoreBackgroundAria')}
-                          data-testid={`pptx-edit-background-reset-${activeNumber}`}
+                          onClick={applyBackgroundToAllSlides}
+                          data-testid={`pptx-edit-background-apply-all-${activeNumber}`}
                           className="h-7 gap-1"
                         >
-                          <RotateCcw className="h-3.5 w-3.5" />
-                          {t('restoreOriginalBackground')}
+                          {t('applyToAllSlides')}
                         </Button>
-                      ) : null}
+                        {activeBackgroundModified ? (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setBackgroundDraft(active.key, active.background)}
+                            aria-label={t('restoreBackgroundAria')}
+                            data-testid={`pptx-edit-background-reset-${activeNumber}`}
+                            className="h-7 gap-1"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" />
+                            {t('restoreOriginalBackground')}
+                          </Button>
+                        ) : null}
+                      </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <select
@@ -3056,25 +3087,36 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                           </span>
                         ) : null}
                       </div>
-                      {activeTransitionModified ? (
+                      <div className="flex items-center gap-1">
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => {
-                            setTransitionDrafts((prev) => {
-                              const next = { ...prev }
-                              delete next[active.key]
-                              return next
-                            })
-                          }}
-                          aria-label={t('restoreTransitionAria')}
-                          data-testid={`pptx-edit-transition-reset-${activeNumber}`}
+                          onClick={applyTransitionToAllSlides}
+                          data-testid={`pptx-edit-transition-apply-all-${activeNumber}`}
                           className="h-7 gap-1"
                         >
-                          <RotateCcw className="h-3.5 w-3.5" />
-                          {t('restoreOriginalTransition')}
+                          {t('applyToAllSlides')}
                         </Button>
-                      ) : null}
+                        {activeTransitionModified ? (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              setTransitionDrafts((prev) => {
+                                const next = { ...prev }
+                                delete next[active.key]
+                                return next
+                              })
+                            }}
+                            aria-label={t('restoreTransitionAria')}
+                            data-testid={`pptx-edit-transition-reset-${activeNumber}`}
+                            className="h-7 gap-1"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" />
+                            {t('restoreOriginalTransition')}
+                          </Button>
+                        ) : null}
+                      </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <select

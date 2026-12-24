@@ -41123,7 +41123,9 @@
     "findMatchCount": "{count} 件一致",
     "replaceAll": "すべて置換",
     "replaceDone": "{count} 件を置換しました",
-    "findNoMatch": "一致する内容が見つかりません"
+    "findNoMatch": "一致する内容が見つかりません",
+    "applyToAllSlides": "すべてのスライドに適用",
+    "applyToAllSlidesDone": "すべてのスライドに適用しました"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "スプレッドシートの読み込みに失敗しました。ファイルが破損していないか確認してください。",

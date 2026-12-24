@@ -41123,7 +41123,9 @@
     "findMatchCount": "{count}개 일치",
     "replaceAll": "모두 바꾸기",
     "replaceDone": "{count}개를 바꿨습니다",
-    "findNoMatch": "일치하는 내용이 없습니다"
+    "findNoMatch": "일치하는 내용이 없습니다",
+    "applyToAllSlides": "모든 슬라이드에 적용",
+    "applyToAllSlidesDone": "모든 슬라이드에 적용했습니다"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "스프레드시트를 읽지 못했습니다. 파일이 손상되지 않았는지 확인하세요.",

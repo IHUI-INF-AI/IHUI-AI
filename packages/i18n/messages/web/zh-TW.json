@@ -41134,7 +41134,9 @@
     "findMatchCount": "找到 {count} 處",
     "replaceAll": "全部取代",
     "replaceDone": "已取代 {count} 處",
-    "findNoMatch": "沒有找到符合內容"
+    "findNoMatch": "沒有找到符合內容",
+    "applyToAllSlides": "套用到全部投影片",
+    "applyToAllSlidesDone": "已套用到全部投影片"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "讀取試算表檔案失敗，請確認檔案沒有損毀。",
