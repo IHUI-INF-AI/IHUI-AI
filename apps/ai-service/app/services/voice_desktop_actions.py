@@ -71,6 +71,13 @@ _SCREEN_MOSAIC_GAP = 12
 _SCREEN_MOSAIC_BG = (18, 24, 38)
 _SCREEN_MOSAIC_FG = (245, 248, 255)
 _SCREEN_MOSAIC_MAX_INPUT_BYTES = 6 * 1024 * 1024
+_SCREEN_FRAME_MAX_CHARS = 5_000_000
+_SCREEN_FRAME_SUMMARY_MAX_CHARS = 120
+_SCREEN_FRAME_VISION_TASK = (
+    "这是一帧来自连续看屏的最新 Windows 屏幕画面。请用不超过 100 个字的中文口语,"
+    "说清当前屏幕最主要发生了什么变化或当前正在显示什么;只描述看得见的内容,"
+    "不要猜屏幕外的信息,不要分点,不要用 Markdown。"
+)
 _READ_WINDOW_TIMEOUT_S = 2.6
 _CONTROL_STATUS_TIMEOUT_S = 1.2
 _CONTROL_STOP_TIMEOUT_S = 3.0
@@ -904,6 +911,95 @@ def build_screen_mosaic(labelled_images: list[tuple[str, str]]) -> str | None:
         return f"data:image/png;base64,{encoded}"
     except Exception:  # noqa: BLE001 - 拼图失败一律回落逐屏
         return None
+
+
+class LiveScreenFrameContext:
+    """会话内连续看屏帧的接收槽:收最新一帧、后台做一次视觉摘要、下一轮语音当上下文。
+
+    帧由桌面端变化帧门控后才上送,这里再限长/校验图片头,避免异常客户端灌爆内存;
+    只保留最新一帧和最近一次摘要,不落盘、不进日志,连接结束即释放。
+    """
+
+    def __init__(self, user_id: str) -> None:
+        self._user_id = user_id
+        self._latest_image = ""
+        self._summary = ""
+        self._task: asyncio.Task[Any] | None = None
+        self._closed = False
+        self._accepted = 0
+        self._analyzed = 0
+
+    @staticmethod
+    def valid_image(value: Any) -> bool:
+        if not isinstance(value, str):
+            return False
+        if len(value) > _SCREEN_FRAME_MAX_CHARS:
+            return False
+        return value.startswith("data:image/png;base64,") or value.startswith(
+            "data:image/jpeg;base64,"
+        )
+
+    async def submit(self, image: Any) -> bool:
+        if self._closed or not self.valid_image(image):
+            return False
+        self._latest_image = str(image)
+        self._accepted += 1
+        if self._task is None or self._task.done():
+            self._task = asyncio.create_task(self._analyze(self._latest_image))
+        return True
+
+    async def _analyze(self, image: str) -> None:
+        from . import mcp_server
+        from .agent_security_prefs import security_principal_scope
+
+        vision_tool = getattr(mcp_server, "_tool_vision_analyze", None)
+        if not callable(vision_tool):
+            return
+        current = image
+        while not self._closed:
+            try:
+                with security_principal_scope(self._user_id):
+                    vision = await asyncio.wait_for(
+                        vision_tool(
+                            {"image_url": current, "task": _SCREEN_FRAME_VISION_TASK}
+                        ),
+                        timeout=SCREEN_VIEW_VISION_TIMEOUT_S,
+                    )
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:  # noqa: BLE001 - 后台看图失败不打断语音主链路
+                logger.info("[voice-desktop] 连续看屏帧分析失败: %s", exc)
+                vision = None
+            if isinstance(vision, dict) and vision.get("ok"):
+                summary = _clip(
+                    vision.get("analysis"), _SCREEN_FRAME_SUMMARY_MAX_CHARS
+                ).rstrip("。！？!?；;，, ")
+                if summary:
+                    self._summary = summary
+                    self._analyzed += 1
+            # 分析期间又来了更新的一帧:继续把最新画面追上,旧帧摘要直接让位
+            if self._latest_image == current:
+                return
+            current = self._latest_image
+
+    def summary(self) -> str:
+        return self._summary
+
+    @property
+    def stats(self) -> tuple[int, int]:
+        return self._accepted, self._analyzed
+
+    async def close(self) -> None:
+        self._closed = True
+        if self._task is not None and not self._task.done():
+            self._task.cancel()
+            try:
+                await self._task
+            except (asyncio.CancelledError, Exception):
+                pass
+        self._task = None
+        self._latest_image = ""
+        self._summary = ""
 
 
 def _compose_screen_view_reply(

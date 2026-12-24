@@ -31,6 +31,7 @@ import { VoiceStreamClient, type VoiceStreamEvent, type VoiceTurnMetrics } from 
 import { AUDIO_ANALYSER_SMOOTHING } from '@ihui/shared'
 import { getStreamBaseUrl } from '@/lib/api'
 import {
+  captureDesktopWatchFrame,
   closeDesktopHudVoice,
   getDesktopSkydiveSettings,
   onDesktopHudToggleMute,
@@ -175,6 +176,7 @@ export function useRealtimeVoice(
   const voiceQuickUnlistenRef = React.useRef<(() => void) | null>(null)
   const voiceMuteUnlistenRef = React.useRef<(() => void) | null>(null)
   const voiceTextUnlistenRef = React.useRef<(() => void) | null>(null)
+  const watchFrameBusyRef = React.useRef(false)
   const mutedRef = React.useRef(false)
   const applyMuted = React.useCallback((next: boolean) => {
     mutedRef.current = next
@@ -578,6 +580,7 @@ export function useRealtimeVoice(
     volumeRef.current = 0
     speakingRef.current = false
     loudFramesRef.current = 0
+    watchFrameBusyRef.current = false
     setVolume(0)
     setSpeakingText('')
     setScreenWatch({ enabled: false, focusWindow: '' })
@@ -619,6 +622,46 @@ export function useRealtimeVoice(
     },
     [ensureCaptureCtx],
   )
+
+  // 连续看屏帧流:服务端确认进入“开始看屏”后,每 2.5 秒向桌面壳取一帧变化画面并走
+// 既有 VoiceStream 文本帧上送;桌面壳自己做了变化帧门控与隐私屏蔽,画面没变时不传大图。
+  const voiceSessionActive = state !== 'idle'
+  React.useEffect(() => {
+    const client = clientRef.current
+    if (!screenWatch.enabled || !voiceSessionActive || !client) return
+    let cancelled = false
+    const tick = async () => {
+      if (cancelled || stoppedRef.current || watchFrameBusyRef.current) return
+      if (clientRef.current !== client || client.getStatus() !== 'open') return
+      watchFrameBusyRef.current = true
+      try {
+        const frame = await captureDesktopWatchFrame()
+        if (
+          !cancelled &&
+          frame?.changed &&
+          frame.image &&
+          clientRef.current === client &&
+          client.getStatus() === 'open'
+        ) {
+          client.sendScreenFrame({
+            image: frame.image,
+            displayIndex: frame.displayIndex,
+            changedRatio: frame.changedRatio,
+          })
+        }
+      } finally {
+        watchFrameBusyRef.current = false
+      }
+    }
+    void tick()
+    const timer = window.setInterval(() => {
+      void tick()
+    }, 2500)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [screenWatch.enabled, voiceSessionActive])
 
   // 桌面端协作条:与语音状态/实时音量同源同步,不另建第二套状态机;字幕取当前说话方那一句。
   const hudCaption = state === 'speaking' ? speakingText || reply : transcript
