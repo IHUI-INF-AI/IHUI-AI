@@ -5,6 +5,7 @@
 'use client'
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
+import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -76,6 +77,7 @@ type TabKey =
   | 'knowledge'
 
 export default function PageClient() {
+  const t = useTranslations('admin.wechatPage')
   const qc = useQueryClient()
   const [selectedId, setSelectedId] = React.useState<string | null>(null)
   const [tab, setTab] = React.useState<TabKey>('conversations')
@@ -123,7 +125,7 @@ export default function PageClient() {
     return (
       <div className="flex items-center justify-center py-16 text-muted-foreground">
         <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-        加载微信账号…
+        {t('loading')}
       </div>
     )
   }
@@ -132,22 +134,22 @@ export default function PageClient() {
     <PageShell adminSurface className="space-y-sm">
       <AdminPageHeader
         icon={MessagesSquare}
-        title="微信智联"
-        subtitle="接入微信，管理会话、群与自动化，并统一设置总管汇报。"
+        title={t('title')}
+        subtitle={t('subtitle')}
         actions={
           <Button type="button" size="sm" variant="outline" onClick={() => setReportingOpen(true)}>
             <BellRing className="mr-1.5 h-4 w-4" aria-hidden />
-            总管汇报设置
+            {t('reportingSettings')}
           </Button>
         }
       />
 
       {accountsQuery.isError ? (
         <ErrorState
-          message="加载微信账号失败"
-          hint={toFriendlyOr(accountsQuery.error, '未知错误')}
+          message={t('loadFailed')}
+          hint={toFriendlyOr(accountsQuery.error, t('unknownError'))}
           onRetry={() => void accountsQuery.refetch()}
-          retryLabel="重试"
+          retryLabel={t('retry')}
           dense
         />
       ) : null}
@@ -155,8 +157,8 @@ export default function PageClient() {
       {readOnlyOcr ? (
         <Alert
           variant="info"
-          title="截图 OCR 只读接入"
-          description="只能读取微信当前打开的会话，且 OCR 可能有错字，按原文入库；发送、群管理动作、自动回复、定时日报与群发不可用。朋友圈只读归档与本地媒体，发布不可用。"
+          title={t('ocrTitle')}
+          description={t('ocrDesc')}
         />
       ) : null}
 
@@ -180,61 +182,61 @@ export default function PageClient() {
         <Tabs value={tab} onValueChange={(value) => setTab(value as TabKey)}>
           <TabsList
             variant="bar"
-            aria-label="微信智联功能"
+            aria-label={t('tabsAria')}
             className="flex-wrap gap-0.5 overflow-x-visible [&>button]:px-2.5"
           >
             <TabsTrigger value="conversations">
               <MessageSquare className="h-3.5 w-3.5 shrink-0" aria-hidden />
-              <span>会话</span>
+              <span>{t('tabConversations')}</span>
             </TabsTrigger>
             <TabsTrigger value="contacts">
               <Contact className="h-3.5 w-3.5 shrink-0" aria-hidden />
-              <span>联系人</span>
+              <span>{t('tabContacts')}</span>
             </TabsTrigger>
             {readOnlyOcr ? (
               <TabsTrigger value="groupOps">
                 <Users className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                <span>朋友圈归档</span>
+                <span>{t('tabArchive')}</span>
               </TabsTrigger>
             ) : (
               <>
                 <TabsTrigger value="send">
                   <Send className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                  <span>主动发送</span>
+                  <span>{t('tabSend')}</span>
                 </TabsTrigger>
                 <TabsTrigger value="groupOps">
                   <Users className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                  <span>群与朋友圈</span>
+                  <span>{t('tabGroupOps')}</span>
                 </TabsTrigger>
                 <TabsTrigger value="knowledge">
                   <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                  <span>知识库与群发</span>
+                  <span>{t('tabKnowledge')}</span>
                 </TabsTrigger>
                 <TabsTrigger value="autoReply">
                   <Bot className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                  <span>自动回复</span>
+                  <span>{t('tabAutoReply')}</span>
                 </TabsTrigger>
                 <TabsTrigger value="digest">
                   <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                  <span>定时日报</span>
+                  <span>{t('tabDigest')}</span>
                 </TabsTrigger>
                 <TabsTrigger value="jobs">
                   <CalendarClock className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                  <span>定时任务</span>
+                  <span>{t('tabJobs')}</span>
                 </TabsTrigger>
               </>
             )}
             <TabsTrigger value="analysis">
               <Brain className="h-3.5 w-3.5 shrink-0" aria-hidden />
-              <span>AI 分析</span>
+              <span>{t('tabAnalysis')}</span>
             </TabsTrigger>
             <TabsTrigger value="insights">
               <BarChart3 className="h-3.5 w-3.5 shrink-0" aria-hidden />
-              <span>报告与问数</span>
+              <span>{t('tabInsights')}</span>
             </TabsTrigger>
             <TabsTrigger value="audit">
               <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden />
-              <span>动作审计</span>
+              <span>{t('tabAudit')}</span>
             </TabsTrigger>
           </TabsList>
           <TabsContent value="conversations" className="mt-sm">
@@ -293,7 +295,7 @@ export default function PageClient() {
         <Card>
           <CardContent className="flex flex-col items-center justify-center gap-2 py-10 text-center text-body text-muted-foreground">
             <MessageSquare className="h-5 w-5 text-muted-foreground" aria-hidden />
-            <p>先新增一个微信账号并连接，然后这里会出现会话、发送、AI 分析与审计面板。</p>
+            <p>{t('empty')}</p>
           </CardContent>
         </Card>
       )}
@@ -303,7 +305,7 @@ export default function PageClient() {
           <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-body font-medium [&::-webkit-details-marker]:hidden">
             <span className="flex items-center gap-2">
               <Info className="h-4 w-4 text-muted-foreground" aria-hidden />
-              接入方式与能力对照
+              {t('capabilities')}
             </span>
             <ChevronDown
               className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180"
@@ -319,9 +321,9 @@ export default function PageClient() {
       <Dialog open={reportingOpen} onOpenChange={setReportingOpen}>
         <DialogContent className="max-h-[88vh] w-[calc(100vw-2rem)] max-w-3xl overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>总管秘书 · 汇报设置</DialogTitle>
+            <DialogTitle>{t('dialogTitle')}</DialogTitle>
             <DialogDescription>
-              选择哪些项目动态让总管盯着并推到微信；关掉的只留在站内。也可以在微信里发「/汇报」查看或临时开关。
+              {t('dialogDesc')}
             </DialogDescription>
           </DialogHeader>
           <MasterReportingCard embedded />
