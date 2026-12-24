@@ -26,6 +26,7 @@ import { Tooltip } from '@/components/feedback'
 import {
   SLIDE_BASE_PX,
   type PptxBasicShape,
+  type PptxChartShape,
   type PptxTextShape,
   type PptxTableShape,
   type PptxVisualShape,
@@ -385,6 +386,151 @@ function TableShapeView({ shape }: { shape: PptxTableShape }) {
   )
 }
 
+const CHART_COLORS = ['#2563EB', '#DC2626', '#16A34A', '#D97706', '#7C3AED', '#0891B2']
+
+function ChartShapeView({ shape }: { shape: PptxChartShape }) {
+  const { data } = shape
+  const categories = data.categories.slice(0, 12)
+  const series = data.series.slice(0, 6)
+  const maxValue = Math.max(
+    1,
+    ...series.flatMap((item) => item.values.slice(0, categories.length).map((v) => Math.abs(v))),
+  )
+  const plotLeft = 46
+  const plotRight = 388
+  const plotTop = 58
+  const plotBottom = 212
+  const plotW = plotRight - plotLeft
+  const plotH = plotBottom - plotTop
+  const count = Math.max(1, categories.length)
+  const groupW = plotW / count
+  const isLine =
+    data.chartType === 'line' || data.chartType === 'scatter' || data.chartType === 'radar'
+  const isPie = data.chartType === 'pie' || data.chartType === 'doughnut'
+  const barW = Math.max(3, (groupW * 0.72) / Math.max(1, series.length))
+  let pieAccum = 0
+  const pieTotal = Math.max(
+    1,
+    (series[0]?.values ?? []).slice(0, categories.length).reduce((sum, v) => sum + Math.abs(v), 0),
+  )
+  return (
+    <div
+      className="absolute overflow-hidden rounded-[2px] border border-line-container bg-white"
+      style={{
+        left: `${shape.x * 100}%`,
+        top: `${shape.y * 100}%`,
+        width: `${shape.w * 100}%`,
+        height: `${shape.h * 100}%`,
+        transform: shape.rotation ? `rotate(${shape.rotation}deg)` : undefined,
+      }}
+      data-testid="pptx-chart-shape"
+      data-chart-path={shape.chartPath}
+    >
+      <svg viewBox="0 0 400 240" className="h-full w-full" preserveAspectRatio="xMidYMid meet">
+        <text x="200" y="18" textAnchor="middle" fontSize="12" fontWeight="600" fill="#111827">
+          {data.title || '图表'}
+        </text>
+        {series.map((item, index) => (
+          <g key={item.name + index} transform={`translate(${52 + index * 68}, 34)`}>
+            <rect width="9" height="9" rx="1.5" fill={CHART_COLORS[index % CHART_COLORS.length]} />
+            <text x="13" y="8.5" fontSize="8" fill="#374151">
+              {item.name.slice(0, 9)}
+            </text>
+          </g>
+        ))}
+        <line x1={plotLeft} y1={plotBottom} x2={plotRight} y2={plotBottom} stroke="#D1D5DB" />
+        <line x1={plotLeft} y1={plotTop} x2={plotLeft} y2={plotBottom} stroke="#D1D5DB" />
+        {isPie
+          ? (series[0]?.values ?? []).slice(0, categories.length).map((value, index) => {
+              const start = (pieAccum / pieTotal) * Math.PI * 2 - Math.PI / 2
+              pieAccum += Math.abs(value)
+              const end = (pieAccum / pieTotal) * Math.PI * 2 - Math.PI / 2
+              const cx = 200
+              const cy = 138
+              const r = 66
+              const x1 = cx + r * Math.cos(start)
+              const y1 = cy + r * Math.sin(start)
+              const x2 = cx + r * Math.cos(end)
+              const y2 = cy + r * Math.sin(end)
+              const large = end - start > Math.PI ? 1 : 0
+              const d = `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} Z`
+              return <path key={index} d={d} fill={CHART_COLORS[index % CHART_COLORS.length]} />
+            })
+          : isLine
+            ? series.map((item, sIdx) => {
+                const points = categories
+                  .map((_, cIdx) => {
+                    const x = plotLeft + groupW * (cIdx + 0.5)
+                    const y = plotBottom - (Math.abs(item.values[cIdx] ?? 0) / maxValue) * plotH
+                    return `${x},${y}`
+                  })
+                  .join(' ')
+                return (
+                  <polyline
+                    key={sIdx}
+                    points={points}
+                    fill="none"
+                    stroke={CHART_COLORS[sIdx % CHART_COLORS.length]}
+                    strokeWidth="2.5"
+                  />
+                )
+              })
+            : series.map((item, sIdx) =>
+                categories.map((_, cIdx) => {
+                  const value = Math.abs(item.values[cIdx] ?? 0)
+                  const h = (value / maxValue) * plotH
+                  const x =
+                    plotLeft +
+                    groupW * cIdx +
+                    (groupW * 0.72 - barW * series.length) / 2 +
+                    sIdx * barW
+                  return (
+                    <rect
+                      key={`${sIdx}-${cIdx}`}
+                      x={x}
+                      y={plotBottom - h}
+                      width={Math.max(1, barW - 1)}
+                      height={h}
+                      fill={CHART_COLORS[sIdx % CHART_COLORS.length]}
+                    />
+                  )
+                }),
+              )}
+        {!isPie
+          ? categories.map((category, index) => (
+              <text
+                key={index}
+                x={plotLeft + groupW * (index + 0.5)}
+                y={plotBottom + 14}
+                textAnchor="middle"
+                fontSize="7"
+                fill="#4B5563"
+              >
+                {category.slice(0, 5)}
+              </text>
+            ))
+          : null}
+        <line
+          x1={plotLeft}
+          y1={plotTop}
+          x2={plotLeft}
+          y2={plotBottom}
+          stroke="#E5E7EB"
+          strokeDasharray="3 3"
+        />
+        <line
+          x1={plotLeft}
+          y1={plotBottom - 0.5 * plotH}
+          x2={plotRight}
+          y2={plotBottom - 0.5 * plotH}
+          stroke="#E5E7EB"
+          strokeDasharray="3 3"
+        />
+      </svg>
+    </div>
+  )
+}
+
 function shapeNameOf(shape: PptxVisualShape, index: number): string {
   return shape.name || `#${index + 1}`
 }
@@ -494,6 +640,7 @@ function VisualSlideView({
           if (shape.kind === 'text') return <TextShapeView key={index} shape={shape} />
           if (shape.kind === 'shape') return <BasicShapeView key={index} shape={shape} />
           if (shape.kind === 'table') return <TableShapeView key={index} shape={shape} />
+          if (shape.kind === 'chart') return <ChartShapeView key={index} shape={shape} />
           const crop = shape.crop
           if (!crop || (!crop.left && !crop.top && !crop.right && !crop.bottom)) {
             return (
