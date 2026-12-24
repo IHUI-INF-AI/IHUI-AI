@@ -10502,6 +10502,30 @@
       "setTextAria": "指令集 {id} 内容",
       "setTextPlaceholder": "这段指令会追加给所选 Agent",
       "agentsLabel": "适用 Agent（不勾选 = 全部）："
+    },
+    "pluginSearchRow": {
+      "enabled": "已启用",
+      "disabled": "已停用",
+      "unconfigured": "未配置",
+      "keyOptional": "Key 可选",
+      "urlRequired": "需填服务地址",
+      "authUsing": "使用插件登录态：{auth}",
+      "keySaved": "已保存 Key",
+      "keySavedCount": "已保存 Key（{count} 个）",
+      "apiKeyAria": "{name} API Key",
+      "keyPlaceholderSaved": "已保存 Key（留空保持不变）",
+      "keyPlaceholderOptional": "可留空",
+      "keyPlaceholderInput": "输入 API Key",
+      "urlAria": "{name} 服务地址",
+      "saveEnable": "保存并启用",
+      "disable": "停用",
+      "enable": "启用",
+      "removeConfig": "移除配置",
+      "getKey": "获取 Key",
+      "queryAria": "{name} 试搜关键词",
+      "queryPlaceholder": "试搜关键词",
+      "test": "试搜",
+      "noResults": "没有返回结果"
     }
   },
   "connectors": {

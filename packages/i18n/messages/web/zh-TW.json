@@ -10502,6 +10502,30 @@
       "setTextAria": "指令集 {id} 內容",
       "setTextPlaceholder": "這段指令會附加給所選 Agent",
       "agentsLabel": "適用 Agent（不勾選 = 全部）："
+    },
+    "pluginSearchRow": {
+      "enabled": "已啟用",
+      "disabled": "已停用",
+      "unconfigured": "未設定",
+      "keyOptional": "Key 可選",
+      "urlRequired": "需填寫服務位址",
+      "authUsing": "使用外掛登入態：{auth}",
+      "keySaved": "已儲存 Key",
+      "keySavedCount": "已儲存 Key（{count} 個）",
+      "apiKeyAria": "{name} API Key",
+      "keyPlaceholderSaved": "已儲存 Key（留空保持不變）",
+      "keyPlaceholderOptional": "可留空",
+      "keyPlaceholderInput": "輸入 API Key",
+      "urlAria": "{name} 服務位址",
+      "saveEnable": "儲存並啟用",
+      "disable": "停用",
+      "enable": "啟用",
+      "removeConfig": "移除設定",
+      "getKey": "取得 Key",
+      "queryAria": "{name} 試搜關鍵字",
+      "queryPlaceholder": "試搜關鍵字",
+      "test": "試搜",
+      "noResults": "沒有傳回結果"
     }
   },
   "connectors": {

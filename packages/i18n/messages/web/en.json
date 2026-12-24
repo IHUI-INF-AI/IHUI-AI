@@ -10502,6 +10502,30 @@
       "setTextAria": "Instruction set {id} content",
       "setTextPlaceholder": "These instructions are appended to the selected Agents",
       "agentsLabel": "Applies to Agents (none checked = all):"
+    },
+    "pluginSearchRow": {
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "unconfigured": "Not configured",
+      "keyOptional": "Key optional",
+      "urlRequired": "Service URL required",
+      "authUsing": "Uses plugin session: {auth}",
+      "keySaved": "Key saved",
+      "keySavedCount": "Key saved ({count})",
+      "apiKeyAria": "{name} API Key",
+      "keyPlaceholderSaved": "Key saved (leave blank to keep)",
+      "keyPlaceholderOptional": "Optional",
+      "keyPlaceholderInput": "Enter API Key",
+      "urlAria": "{name} service URL",
+      "saveEnable": "Save and enable",
+      "disable": "Disable",
+      "enable": "Enable",
+      "removeConfig": "Remove configuration",
+      "getKey": "Get Key",
+      "queryAria": "{name} test query",
+      "queryPlaceholder": "Test query",
+      "test": "Test search",
+      "noResults": "No results returned"
     }
   },
   "connectors": {
