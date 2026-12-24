@@ -839,5 +839,51 @@ describe('DocEditPanel 合并单元格与文档附加能力', () => {
     expect(xml).toContain('<w:pgNumType w:fmt="upperLetter" w:start="2"/>')
     expect(await zip.file('word/footerIhui1.xml')?.async('string')).toContain('PAGE')
   })
+
+  it('支持设置首页独立页眉页脚并写回', async () => {
+    const bytes = await makeImageDocx({ paragraphs: ['正文'] })
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <DocEditPanel
+        file={docxBlob(bytes)}
+        name="首页页眉页脚.docx"
+        onClose={() => {}}
+        onSaved={(blob, name) => saved.push({ blob, name })}
+      />,
+    )
+
+    await screen.findByTestId('doc-edit-different-first-page')
+    expect(screen.queryByTestId('doc-edit-first-header')).toBeNull()
+    fireEvent.click(screen.getByTestId('doc-edit-different-first-page'))
+    fireEvent.change(screen.getByTestId('doc-edit-first-header'), {
+      target: { value: '封面页眉' },
+    })
+    fireEvent.change(screen.getByTestId('doc-edit-first-footer'), {
+      target: { value: '封面页脚' },
+    })
+    fireEvent.click(screen.getByText('保存为 Word'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const buffer = await saved[0]!.blob.arrayBuffer()
+    const zip = await JSZip.loadAsync(buffer)
+    const xml = await zip.file('word/document.xml')!.async('string')
+    expect(xml).toContain('<w:titlePg/>')
+    expect(xml).toContain('w:type="first"')
+    const headerParts = Object.keys(zip.files).filter((name) =>
+      /^word\/headerIhui\d+\.xml$/.test(name),
+    )
+    expect(headerParts).toHaveLength(1)
+    const headerContents = await Promise.all(
+      headerParts.map((name) => zip.file(name)!.async('string')),
+    )
+    expect(headerContents.some((content) => content.includes('封面页眉'))).toBe(true)
+    const footerParts = Object.keys(zip.files).filter((name) =>
+      /^word\/footerIhui\d+\.xml$/.test(name),
+    )
+    expect(footerParts).toHaveLength(1)
+    const footerContents = await Promise.all(
+      footerParts.map((name) => zip.file(name)!.async('string')),
+    )
+    expect(footerContents.some((content) => content.includes('封面页脚'))).toBe(true)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
