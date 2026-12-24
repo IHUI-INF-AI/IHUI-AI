@@ -49,6 +49,11 @@ const FILES = {
   masterWebPanel: 'apps/web/src/components/master/MasterChatPanel.tsx',
   masterRnScreen: 'apps/mobile-rn/src/screens/MasterScreen.tsx',
   masterMiniapp: 'apps/miniapp-taro/src/pages/master/index.tsx',
+  // 队列条三端唯一实现:输入框上方的排队条只允许保留排队项与撤回/编辑/重排,
+  // 不得再出现底部「打断并执行 / 模式切换」按钮排(2026-12-25 李总收口)。
+  webQueue: 'apps/web/src/components/chat/queue-interaction-bar.tsx',
+  rnQueue: 'apps/mobile-rn/src/components/ai/QueueInteractionBar.tsx',
+  miniappQueue: 'apps/miniapp-taro/src/pkg-ai/ai/queue-interaction-bar.tsx',
 }
 
 /** Web 对话工具条锚点:改这些文件必须同批出现 RN 对话工具条实现改动 */
@@ -58,6 +63,7 @@ const WEB_BATCH_ANCHORS = new Set([
   'apps/web/src/components/chat/model-selector.tsx',
   'apps/web/src/components/chat/chat-flow-canvas.tsx',
   'apps/web/src/components/chat/voice-note.tsx',
+  'apps/web/src/components/chat/queue-interaction-bar.tsx',
 ])
 
 /** RN 对话工具条锚点:改这些文件必须同批出现 Web 对话工具条实现改动 */
@@ -65,6 +71,7 @@ const RN_BATCH_ANCHORS = new Set([
   'apps/mobile-rn/src/components/InputArea.tsx',
   'apps/mobile-rn/src/components/chat/ChatInputBar.tsx',
   'apps/mobile-rn/src/components/chat/VoiceNote.tsx',
+  'apps/mobile-rn/src/components/ai/QueueInteractionBar.tsx',
   'packages/app/src/features/chat/ChatFlowCanvas.tsx',
 ])
 
@@ -319,8 +326,31 @@ export function evaluateToolbarParity(sources) {
   if (webStopPos < 0 || !/<LaserHaloRing active \/>/.test(s.webInput.slice(webStopPos, webStopPos + 400))) {
     violations.push('Web 停止钮未挂 LaserHaloRing(任务进行中光带约定)')
   }
-  if (!/<QueueInteractionBar\b/.test(s.webInput) || !/onModeChange=/.test(s.webInput)) {
-    violations.push('Web 输入框上方队列条(queue bar)或跟进行为模式切换缺失')
+  if (!/<QueueInteractionBar\b/.test(s.webInput)) {
+    violations.push('Web 输入框上方队列条(queue bar)缺失')
+  }
+
+  // 队列条三端同口径(2026-12-25 李总收口):只保留排队项与撤回/编辑/重排(Web 另有插到队首),
+  // 底部「打断并执行 / 队列模式 / 插话优先 / 排队优先」按钮排与控制性/降级提示一律不得再出现。
+  const queueBars = [
+    ['Web', s.webQueue],
+    ['RN', s.rnQueue],
+    ['小程序', s.miniappQueue],
+  ]
+  const queueBarForbidden = [
+    ['打断并执行控件', /interactionAllowed\(\s*['"]interruptAndRun['"]/],
+    ['打断并执行 data 标记', /data-queue-op=["']interruptAndRun["']|queue-op-interrupt-and-run/],
+    ['模式切换按钮', /data-queue-op=["']mode["']|queue-op-mode-|onModeChange\?\.\(/],
+    ['模式标签/根属性', /data-queue-mode-label|data-queue-ops-mode|qk\(\s*['"]mode\.label['"]\s*\)/],
+    ['模式降级句', /data-mode-degraded|queue-mode-degraded|degraded\.runtimeNoInterject/],
+    ['模式/打断文案键', /qk\(\s*['"]interruptAndRun['"]\s*\)|qk\(\s*`mode\.\$\{|t\(\s*['"]mode\./],
+  ]
+  for (const [label, src] of queueBars) {
+    for (const [what, re] of queueBarForbidden) {
+      if (re.test(src)) {
+        violations.push(`${label} 队列条重新出现${what}(底部按钮排已收口,对齐豆包/Trae/Qoder 只列排队项)`)
+      }
+    }
   }
 
   const rnStreamBinding = extractRnStreamBinding(s.rnInput)
@@ -382,12 +412,8 @@ export function evaluateToolbarParity(sources) {
   if (!/onStop=\{stop\}/.test(s.rnChatScreen)) {
     violations.push('RN ChatScreen 未给输入条接独立 onStop')
   }
-  if (
-    !/<QueueInteractionBar\b/.test(s.rnChatScreen) ||
-    !/onModeChange=/.test(s.rnChatScreen) ||
-    !/onInterruptAndRun=/.test(s.rnChatScreen)
-  ) {
-    violations.push('RN 输入框上方 QueueInteractionBar 缺失或未接模式切换/队列内打断执行')
+  if (!/<QueueInteractionBar\b/.test(s.rnChatScreen)) {
+    violations.push('RN 输入框上方 QueueInteractionBar 缺失')
   }
   if (
     !/dispatchRunningSteer/.test(s.rnChatScreen) ||
@@ -665,6 +691,9 @@ function selfTest() {
     masterWebPanel: `const p = <WebMasterComposer onStop={stop} onQueueFollowUp={queueFollowUp} />`,
     masterRnScreen: `const p = <SharedMasterScreen onStop={() => chat.stop()} onQueueFollowUp={(text) => { pendingFollowUpRef.current = text }} />`,
     masterMiniapp: `const p = <SharedMasterScreen onStop={() => chat.stop()} onQueueFollowUp={(text) => { pendingFollowUpRef.current = text }} />`,
+    webQueue: `export function QueueInteractionBar() { return <div data-queue-ops="1"><button data-queue-op="reorderHandle" /><button data-queue-op="undo" /><button data-queue-op="edit" /></div> }`,
+    rnQueue: `export function QueueInteractionBar() { return <View testID="queue-interaction-bar"><Button testID="queue-op-undo-x" /><Button testID="queue-op-edit-x" /></View> }`,
+    miniappQueue: `export default function QueueInteractionBar() { return <View data-testid="queue-interaction-bar"><View data-testid="queue-op-undo-x" /></View> }`,
   }
   const cases = [
     ['合规基线', base, 0],
@@ -816,8 +845,44 @@ function selfTest() {
       1,
     ],
     [
-      'RN 队列条缺模式切换入口',
-      { ...base, rnChatScreen: base.rnChatScreen.replace('onModeChange={setMode} ', '') },
+      'RN 队列条重新出现打断并执行按钮',
+      {
+        ...base,
+        rnQueue: base.rnQueue.replace(
+          '</View>',
+          '<Button testID="queue-op-interrupt-and-run" /></View>',
+        ),
+      },
+      1,
+    ],
+    [
+      'Web 队列条重新出现模式切换按钮',
+      {
+        ...base,
+        webQueue: base.webQueue.replace(
+          '</div>',
+          '<button data-queue-op="mode" data-mode="steer" /></div>',
+        ),
+      },
+      1,
+    ],
+    [
+      '小程序队列条重新出现模式切换按钮',
+      {
+        ...base,
+        miniappQueue: base.miniappQueue.replace(
+          '</View>',
+          '<View data-testid="queue-op-mode-steer" /></View>',
+        ),
+      },
+      1,
+    ],
+    [
+      'Web 队列条重新出现降级句',
+      {
+        ...base,
+        webQueue: base.webQueue.replace('</div>', '<span data-mode-degraded="x" /></div>'),
+      },
       1,
     ],
     [

@@ -12,7 +12,9 @@
  *
  * 协议(与 ai-service `routers/voice_stream.py`、主 API `plugins/ws-voice-stream.ts` 一致):
  *   上行文本: {type:'start',threadId?,sttLanguage?,ttsVoice?,autoCommit?,customInstructions?,modelSpeed?} /
- *             {type:'text',text}(文字回合:跳过转写,直接生成并语音回复) / commit / interrupt / close
+ *             {type:'text',text}(文字回合:跳过转写,直接生成并语音回复) /
+ *             {type:'screen_frame',image,displayIndex?,changedRatio?}(持续看屏变化帧,仅看屏开启时) /
+ *             commit / interrupt / close
  *   上行二进制: PCM 16kHz 单声道 16bit 小端,建议 100ms 一帧(3200 字节)
  *   下行文本: ready / started / frame / stt / final / segment_start / segment_end /
  *             turn_end / interrupted / closed / error / screen_watch(持续看屏状态与当前前台窗口)
@@ -241,6 +243,38 @@ export class VoiceStreamClient {
     if (!trimmed) return false
     if (!this.socket || this.socket.readyState !== 1) return false
     this.sendJson({ type: 'text', text: trimmed })
+    return true
+  }
+
+  /** 发一帧持续看屏变化画面(PNG/JPEG data URL);桌面帧门控后低频调用,空/超限/非图片返回 false */
+  sendScreenFrame(input: {
+    image: string
+    displayIndex?: number
+    changedRatio?: number
+  }): boolean {
+    const image = typeof input.image === 'string' ? input.image : ''
+    if (
+      !image.startsWith('data:image/png;base64,') &&
+      !image.startsWith('data:image/jpeg;base64,')
+    ) {
+      return false
+    }
+    if (image.length > 5_000_000) return false
+    if (!this.socket || this.socket.readyState !== 1) return false
+    const displayIndex =
+      typeof input.displayIndex === 'number' && Number.isInteger(input.displayIndex)
+        ? input.displayIndex
+        : 0
+    const ratio =
+      typeof input.changedRatio === 'number' && Number.isFinite(input.changedRatio)
+        ? input.changedRatio
+        : 0
+    this.sendJson({
+      type: 'screen_frame',
+      image,
+      displayIndex: Math.max(0, Math.min(displayIndex, 15)),
+      changedRatio: Math.max(0, Math.min(ratio, 1)),
+    })
     return true
   }
 

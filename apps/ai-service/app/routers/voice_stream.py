@@ -401,6 +401,7 @@ async def _voice_turn_stream(
     role_id: int,
     screen_cache: voice_desktop_actions.ScreenContextCache | None = None,
     screen_watcher: voice_desktop_actions.ScreenWatcher | None = None,
+    live_screen: voice_desktop_actions.LiveScreenFrameContext | None = None,
 ):
     """一轮语音/文字输入的回复源:按需或持续看屏,桌面指令走既有快判安全门,否则普通聊天。"""
     watch_command = voice_desktop_actions.desktop_watch_command(text)
@@ -443,6 +444,12 @@ async def _voice_turn_stream(
         and screen_cache is not None
     ):
         screen_context = screen_cache.get_with_change()
+    # 连续看屏帧的后台视觉摘要只在看屏开启时并入上下文,只给文字摘要不给 base64 图
+    if live_screen is not None and screen_watcher is not None and screen_watcher.enabled:
+        live_summary = live_screen.summary()
+        if live_summary:
+            live_note = f"连续看屏最新画面：{live_summary}"
+            screen_context = f"{screen_context}；{live_note}" if screen_context else live_note
     if voice_desktop_actions.looks_like_desktop_command(text, screen_context):
         try:
             desktop_reply = await voice_desktop_actions.run_desktop_goal(
@@ -802,6 +809,8 @@ async def voice_stream_ws(ws: WebSocket) -> None:
         interval_s=voice_desktop_actions.SCREEN_WATCH_INTERVAL_S,
         on_state=_sync_screen_watch_state,
     )
+    # 连续看屏帧槽:桌面端每 2.5 秒最多送一帧变化画面,后台分析摘要供下一轮上下文
+    live_screen = voice_desktop_actions.LiveScreenFrameContext(user_id)
     # 帧审计账本:每帧一行,可逐行回放(见 realtime_voice_session 模块)
     ledger: list[dict[str, Any]] = []
     audit_session: dict[str, Any] = {
@@ -1025,7 +1034,13 @@ async def voice_stream_ws(ws: WebSocket) -> None:
         error_frame: dict[str, Any] | None = None
         try:
             async for piece in _voice_turn_stream(
-                thread_id, transcript, user_id, role_id, screen_cache, screen_watcher
+                thread_id,
+                transcript,
+                user_id,
+                role_id,
+                screen_cache,
+                screen_watcher,
+                live_screen,
             ):
                 if first_reply[0] is None:
                     first_reply[0] = round((time.perf_counter() - t0) * 1000, 1)
@@ -1275,6 +1290,28 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 turn = asyncio.ensure_future(_run_turn(b"", None, typed_text=typed))
                 continue
 
+            if kind == "screen_frame":
+                # 连续看屏帧:只在会话已显式开启持续看屏时接收,后台做视觉摘要供下一轮上下文
+                if not screen_watcher.enabled:
+                    await conn.text(
+                        {
+                            "type": "error",
+                            "stage": "screen_frame",
+                            "message": "先用语音说“开始看屏”再上传画面",
+                        }
+                    )
+                    continue
+                accepted = await live_screen.submit(payload_obj.get("image"))
+                if not accepted:
+                    await conn.text(
+                        {
+                            "type": "error",
+                            "stage": "screen_frame",
+                            "message": "画面格式不支持或超过大小上限",
+                        }
+                    )
+                continue
+
             if kind == "interrupt":
                 await _cancel_turn()
                 _cancel_pre_stt()
@@ -1288,6 +1325,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
             if kind == "close":
                 audit_session["state"] = STATE_CLOSED
                 await screen_watcher.stop()
+                await live_screen.close()
                 await _cancel_turn()
                 _cancel_pre_stt()
                 await conn.text({"type": "closed", "sessionId": session_id})
@@ -1303,6 +1341,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
     finally:
         audit_session["state"] = STATE_CLOSED
         await screen_watcher.stop()
+        await live_screen.close()
         await _cancel_turn()
         _cancel_pre_stt()
         if thread_id:

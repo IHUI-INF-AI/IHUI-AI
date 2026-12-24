@@ -79,8 +79,10 @@ export const SPREADSHEET_MIN_ROWS = 12
 export const SPREADSHEET_MIN_COLS = 6
 
 let nextSheetIdCounter = 1
+// 每个客户端会话带独立前缀,多人同时新增工作表时不会生成相同 id 互相覆盖。
+const sheetIdSessionPrefix = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 export function nextSheetId(): string {
-  const id = `sheet-${nextSheetIdCounter}`
+  const id = `sheet-${sheetIdSessionPrefix}-${nextSheetIdCounter}`
   nextSheetIdCounter += 1
   return id
 }

@@ -6795,6 +6795,111 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   const WORKER_QUOTA = __WQUOTA__;
   const WORKER_MEDIA = __WMEDIA__;
   const WGL_VENDOR = __WVENDOR__, WGL_RENDERER = __WRENDERER__;
+  // 第 100 批：模块 SharedWorker 包装脚本用顶层 await import 加载原脚本，连接事件可能在原脚本
+  // 注册 onconnect / addEventListener('connect') 之前派发导致连接丢失。这里提前挂接 connect
+  // 监听并暂存早到的连接事件，待原脚本注册处理器后补发；专用 Worker 无 SharedWorkerGlobalScope 不受影响。
+  try {
+    if (typeof SharedWorkerGlobalScope !== 'undefined' && typeof self !== 'undefined'
+        && self instanceof SharedWorkerGlobalScope && !__ihuiGuard['__ihuiSharedConnectBridge']) {
+      // 实测 WebView2 把 onconnect 装成 Worker 全局对象自有的可配置访问器（不在
+      // SharedWorkerGlobalScope.prototype 上），因此先查 self 自有描述符，没有才沿原型链找。
+      let __ihuiSwOnTarget = self;
+      let __ihuiSwDescOn = Object.getOwnPropertyDescriptor(self, 'onconnect');
+      if (!__ihuiSwDescOn) {
+        let __ihuiSwP = Object.getPrototypeOf(self);
+        while (__ihuiSwP && !__ihuiSwDescOn) {
+          __ihuiSwDescOn = Object.getOwnPropertyDescriptor(__ihuiSwP, 'onconnect');
+          if (__ihuiSwDescOn) __ihuiSwOnTarget = __ihuiSwP;
+          __ihuiSwP = Object.getPrototypeOf(__ihuiSwP);
+        }
+      }
+      const __ihuiSwAdd = EventTarget.prototype.addEventListener;
+      const __ihuiSwRemove = EventTarget.prototype.removeEventListener;
+      const __ihuiSwDescAdd = Object.getOwnPropertyDescriptor(EventTarget.prototype, 'addEventListener');
+      const __ihuiSwDescRemove = Object.getOwnPropertyDescriptor(EventTarget.prototype, 'removeEventListener');
+      if (__ihuiSwDescOn && __ihuiSwDescOn.configurable !== false && __ihuiSwDescAdd && __ihuiSwDescAdd.configurable !== false) {
+        let __ihuiSwHandler = null;
+        let __ihuiSwClearTimer = 0;
+        const __ihuiSwListeners = [];
+        const __ihuiSwPending = [];
+        const __ihuiSwCall = function (target, ev) {
+          try {
+            if (typeof target === 'function') target.call(self, ev);
+            else if (target && typeof target.handleEvent === 'function') target.handleEvent(ev);
+          } catch (e) {
+            setTimeout(function () { throw e; }, 0);
+          }
+        };
+        const __ihuiSwFlushPending = function () {
+          if (__ihuiSwClearTimer) return;
+          __ihuiSwClearTimer = setTimeout(function () {
+            __ihuiSwClearTimer = 0;
+            __ihuiSwPending.length = 0;
+          }, 0);
+        };
+        const __ihuiSwEarlyConnect = function (ev) {
+          if (!__ihuiSwHandler && !__ihuiSwListeners.length) {
+            __ihuiSwPending.push({ ev: ev, handlerDone: false, delivered: [] });
+            return;
+          }
+          if (__ihuiSwHandler) __ihuiSwCall(__ihuiSwHandler, ev);
+          __ihuiSwListeners.slice().forEach(function (l) { __ihuiSwCall(l, ev); });
+        };
+        __ihuiSwAdd.call(self, 'connect', __ihuiSwEarlyConnect);
+        Object.defineProperty(__ihuiSwOnTarget, 'onconnect', {
+          configurable: __ihuiSwDescOn.configurable,
+          enumerable: __ihuiSwDescOn.enumerable,
+          get: __ihuiMarkNative(function () { return __ihuiSwHandler; }, 'get onconnect'),
+          set: __ihuiMarkNative(function (fn) {
+            __ihuiSwHandler = (typeof fn === 'function' || (fn && typeof fn === 'object')) ? fn : null;
+            if (__ihuiSwHandler && __ihuiSwPending.length) {
+              __ihuiSwPending.forEach(function (entry) {
+                if (!entry.handlerDone) { entry.handlerDone = true; __ihuiSwCall(__ihuiSwHandler, entry.ev); }
+              });
+              __ihuiSwFlushPending();
+            }
+          }, 'set onconnect'),
+        });
+        Object.defineProperty(EventTarget.prototype, 'addEventListener', {
+          configurable: __ihuiSwDescAdd.configurable,
+          enumerable: __ihuiSwDescAdd.enumerable,
+          writable: __ihuiSwDescAdd.writable === true,
+          value: __ihuiMarkNative(function (type, listener) {
+            if (this === self && String(type) === 'connect' && listener != null) {
+              if (__ihuiSwListeners.indexOf(listener) < 0) __ihuiSwListeners.push(listener);
+              if (__ihuiSwPending.length) {
+                __ihuiSwPending.forEach(function (entry) {
+                  if (entry.delivered.indexOf(listener) < 0) {
+                    entry.delivered.push(listener);
+                    __ihuiSwCall(listener, entry.ev);
+                  }
+                });
+                __ihuiSwFlushPending();
+              }
+              return;
+            }
+            return __ihuiSwAdd.apply(this, arguments);
+          }, 'addEventListener'),
+        });
+        if (__ihuiSwDescRemove && __ihuiSwDescRemove.configurable !== false) {
+          Object.defineProperty(EventTarget.prototype, 'removeEventListener', {
+            configurable: __ihuiSwDescRemove.configurable,
+            enumerable: __ihuiSwDescRemove.enumerable,
+            writable: __ihuiSwDescRemove.writable === true,
+            value: __ihuiMarkNative(function (type, listener) {
+              if (this === self && String(type) === 'connect') {
+                const idx = __ihuiSwListeners.indexOf(listener);
+                if (idx >= 0) __ihuiSwListeners.splice(idx, 1);
+                return;
+              }
+              return __ihuiSwRemove.apply(this, arguments);
+            }, 'removeEventListener'),
+          });
+        }
+        __ihuiGuard['__ihuiSharedConnectBridge'] = true;
+      }
+    }
+  } catch (e) {}
   // 第 99 批：专用 Worker/SharedWorker 的同源包装脚本 URL 带有 __ihui_worker_wrap 查询标记，
   // Worker 内主动读 location.href/search/toString 会看到宿主辅助参数；这里在包装脚本执行前
   // 把 WorkerLocation 原型上的地址分量改为原始脚本 URL（仅命中包装标记时），与原生 Worker 一致。
@@ -21895,6 +22000,7 @@ mod tests {
         assert!(js.contains("__ihuiWorkerPrelude"));
         assert!(js.contains("buildWrappedUrl"));
         assert!(js.contains("__ihuiWorkerLocPatched"));
+        assert!(js.contains("__ihuiSharedConnectBridge"));
         assert!(js.contains("buildWrappedUrl(url, 'worker', isModule)"));
         assert!(!js.contains("ServiceWorkerContainer.prototype"));
 

@@ -149,6 +149,65 @@ describe('workspace collab routes · 鉴权与广播', () => {
     await app.close()
   })
 
+  it('文档状态补丁成功落房间并广播 kind=state 帧,心跳快照携带 states', async () => {
+    const app = await buildApp()
+    const res = await app.inject({
+      method: 'POST',
+      url: `/api/workspace/files/${FILE_ID}/collab/state`,
+      payload: {
+        peerId: 'peer-a',
+        name: '张三',
+        scope: 'docx',
+        fields: { html: '<p>协同正文</p>', tableDrafts: { 1: { rows: [['A']] } } },
+      },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json().data).toEqual({
+      seq: 1,
+      scope: 'docx',
+      fields: { html: '<p>协同正文</p>', tableDrafts: { 1: { rows: [['A']] } } },
+    })
+    expect(state.broadcastToUser).toHaveBeenCalledTimes(4)
+    for (const call of state.broadcastToUser.mock.calls) {
+      expect(call[1]).toBe('office:collab')
+      expect(call[2]).toMatchObject({
+        fileId: FILE_ID,
+        kind: 'state',
+        scope: 'docx',
+        peerId: 'peer-a',
+        fields: { html: '<p>协同正文</p>' },
+        seq: 1,
+      })
+      expect(call[2]).not.toHaveProperty('userId')
+    }
+    const snap = await app.inject({
+      method: 'GET',
+      url: `/api/workspace/files/${FILE_ID}/collab`,
+    })
+    expect(snap.statusCode).toBe(200)
+    expect(snap.json().data.states.docx.html).toBe('<p>协同正文</p>')
+    await app.close()
+  })
+
+  it('文档状态补丁含身份键或非法格式返回 400,不落房间不广播', async () => {
+    const app = await buildApp()
+    const badScope = await app.inject({
+      method: 'POST',
+      url: `/api/workspace/files/${FILE_ID}/collab/state`,
+      payload: { peerId: 'peer-a', scope: 'pdf', fields: { html: 'x' } },
+    })
+    expect(badScope.statusCode).toBe(400)
+    const badFields = await app.inject({
+      method: 'POST',
+      url: `/api/workspace/files/${FILE_ID}/collab/state`,
+      payload: { peerId: 'peer-a', scope: 'pptx', fields: { nested: { userId: 'u-1' } } },
+    })
+    expect(badFields.statusCode).toBe(400)
+    expect(officeCollabHub.peek(FILE_ID).seq).toBe(0)
+    expect(state.broadcastToUser).not.toHaveBeenCalled()
+    await app.close()
+  })
+
   it('离开接口剔除在线状态', async () => {
     const app = await buildApp()
     await app.inject({

@@ -1125,10 +1125,38 @@ pub fn desktop_hud_status() -> Value {
 /// typing:on|off(语音会话内切换打字/语音模式,Windows 等价 Cmd+D)/
 /// voice-text(:文本,仅语音会话活跃时投给主窗口文字回合)/
 /// annotation-remove(:id)(点标注右上角小 × 单独删除一条常驻标注)。
+/// 连续看屏帧参数:复用既有 screenshot_screen 动作的安全门/隐私屏蔽/变化帧门控,
+/// 限制宽度 960 只为实时看屏省带宽;`watch-frame` 跟随前台屏幕,`watch-frame:<n>` 指定显示器。
+fn watch_frame_params(raw: &str) -> Option<Value> {
+    let lower = raw.trim().to_ascii_lowercase();
+    let suffix = if lower == "watch-frame" {
+        ""
+    } else if let Some(rest) = lower.strip_prefix("watch-frame:") {
+        rest.trim()
+    } else {
+        return None;
+    };
+    let mut params = json!({ "changedOnly": true, "maxWidth": 960 });
+    if !suffix.is_empty() {
+        let index = suffix
+            .parse::<usize>()
+            .map_err(|_| "看屏显示器编号无效".to_string())
+            .ok()?;
+        params["displayIndex"] = json!(index);
+    }
+    Some(params)
+}
+
 #[tauri::command]
-pub fn desktop_hud_action(app: AppHandle, action: String) -> Result<Value, String> {
+pub async fn desktop_hud_action(app: AppHandle, action: String) -> Result<Value, String> {
     let raw = action.trim();
     let lower = raw.to_ascii_lowercase();
+    if lower == "watch-frame" || lower.starts_with("watch-frame:") {
+        let params = watch_frame_params(raw).ok_or_else(|| "看屏显示器编号无效".to_string())?;
+        return crate::desktop_computer::execute_action("screenshot_screen", &params)
+            .await
+            .map_err(|err| format!("看屏截帧失败[{}]: {}", err.code, err.message));
+    }
     match lower.as_str() {
         "stop" => {
             crate::desktop_computer::stop();
@@ -1581,5 +1609,18 @@ mod tests {
         // 负坐标副屏同样按各自显示器中心比较。
         assert_eq!(classify_hud_corner(-1500, -960, 1920), HudCorner::Left);
         assert_eq!(classify_hud_corner(-400, -960, 1920), HudCorner::Right);
+    }
+
+    #[test]
+    fn watch_frame_action_parses_auto_and_explicit_display() {
+        let auto = watch_frame_params("watch-frame").expect("auto params");
+        assert_eq!(auto["changedOnly"], true);
+        assert_eq!(auto["maxWidth"], 960);
+        assert!(auto.get("displayIndex").is_none());
+        let explicit = watch_frame_params("watch-frame:1").expect("display params");
+        assert_eq!(explicit["displayIndex"], 1);
+        assert_eq!(explicit["changedOnly"], true);
+        assert!(watch_frame_params("watch-frame:bad").is_none());
+        assert!(watch_frame_params("show").is_none());
     }
 }

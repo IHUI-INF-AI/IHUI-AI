@@ -32,6 +32,14 @@ vi.mock('next-intl', async () => {
   const mod = await import('@ihui/i18n/messages/web/zh-CN.json')
   const data = (mod.default ?? mod) as Record<string, unknown>
   const lookup = (ns: string, key: string): string => {
+    if (ns === 'officeCollab') {
+      const fallback: Record<string, string> = {
+        online: '{count} 人在线',
+        connected: '协同编辑已连接',
+        self: '我',
+      }
+      if (fallback[key]) return fallback[key]!
+    }
     let cur: unknown = data
     for (const part of `${ns}.${key}`.split('.')) {
       if (cur && typeof cur === 'object' && part in cur) {
@@ -101,6 +109,67 @@ describe('XlsxEditPanel 多人实时协同', () => {
 
   afterEach(() => {
     cleanup()
+  })
+
+  it('结构与样式变化走状态补丁同步,远端表格状态可合并到当前工作簿', async () => {
+    const bytes = await makeWorkbook()
+    const file = new File([bytes], '销售.xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    })
+    render(
+      <XlsxEditPanel
+        file={file}
+        name="销售.xlsx"
+        collabFileId="file-1"
+        onClose={() => undefined}
+      />,
+    )
+    await screen.findByTestId('xlsx-collab-presence')
+    await waitFor(() => expect(screen.getByText('月份')).toBeTruthy())
+    fireEvent.click(screen.getByTestId('xlsx-edit-sheet-duplicate'))
+    await waitFor(() => {
+      const stateCalls = mocks.fetchApi.mock.calls.filter(([url]) =>
+        String(url).endsWith('/collab/state'),
+      )
+      expect(stateCalls.length).toBeGreaterThan(0)
+    })
+    const stateCalls = mocks.fetchApi.mock.calls.filter(([url]) =>
+      String(url).endsWith('/collab/state'),
+    )
+    const body = JSON.parse(stateCalls[0]![1].body as string) as {
+      scope: string
+      fields: { sheets: Array<{ rows: string[][]; raws: string[][] }> }
+    }
+    expect(body.scope).toBe('xlsx')
+    expect(body.fields.sheets.length).toBe(2)
+
+    const remoteSheets = body.fields.sheets.map((sheet, index) => ({
+      ...sheet,
+      ...(index === 0 ? { name: '远端表' } : {}),
+      rows: sheet.rows.map((row, r) =>
+        r === 0 ? row.map((v, c) => (c === 0 ? '远端样式' : v)) : row,
+      ),
+      raws: sheet.raws.map((row, r) =>
+        r === 0 ? row.map((v, c) => (c === 0 ? '远端样式' : v)) : row,
+      ),
+    }))
+    await waitFor(() => expect(mocks.handlers).not.toBeNull())
+    act(() => {
+      mocks.handlers?.['office:collab']?.({
+        event: 'office:collab',
+        data: {
+          fileId: 'file-1',
+          kind: 'state',
+          scope: 'xlsx',
+          peerId: 'peer-remote',
+          fields: { sheets: remoteSheets },
+          seq: 3,
+          at: new Date().toISOString(),
+        },
+      })
+    })
+    await waitFor(() => expect(screen.getByText('远端样式')).toBeTruthy())
+    expect(screen.getByText('远端表')).toBeTruthy()
   })
 
   it('显示在线协作者、合并远端单元格改动并上报本地改值', async () => {

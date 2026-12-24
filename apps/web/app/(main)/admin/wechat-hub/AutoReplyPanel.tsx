@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Loader2, Plus } from 'lucide-react'
 import {
@@ -22,7 +23,10 @@ import AutoReplyPreview from './AutoReplyPreview'
 import AutoReplyRuleForm from './AutoReplyRuleForm'
 import { wechatHubApi } from './wechat-hub-api'
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
+
 export default function AutoReplyPanel({ accountId }: { accountId: string }) {
+  const t = useTranslations('admin.wechatAutoReply') as unknown as TFn
   const [selectedId, setSelectedId] = React.useState<string | null>(null)
   const [showForm, setShowForm] = React.useState(false)
 
@@ -44,8 +48,8 @@ export default function AutoReplyPanel({ accountId }: { accountId: string }) {
     <div className="grid grid-cols-1 gap-3 min-[1100px]:grid-cols-[360px_1fr]">
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-body">自动回复规则</CardTitle>
-          <CardDescription>默认关闭；启用后只对入站消息触发，并走同一套出站策略。</CardDescription>
+          <CardTitle className="text-body">{t('title')}</CardTitle>
+          <CardDescription>{t('desc')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-2">
           <Button
@@ -58,15 +62,15 @@ export default function AutoReplyPanel({ accountId }: { accountId: string }) {
             }}
           >
             <Plus className="mr-1 h-3.5 w-3.5" />
-            新建规则
+            {t('newRule')}
           </Button>
           {rulesQuery.isLoading ? (
             <div className="font-[weight:inherit] flex items-center gap-2 py-4 text-body text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" />
-              加载规则…
+              {t('loading')}
             </div>
           ) : rules.length === 0 ? (
-            <p className="font-[weight:inherit] py-4 text-body text-muted-foreground">还没有规则。</p>
+            <p className="font-[weight:inherit] py-4 text-body text-muted-foreground">{t('empty')}</p>
           ) : (
             <div className="max-h-[520px] space-y-1 overflow-y-auto pr-1">
               {rules.map((rule) => (
@@ -87,16 +91,16 @@ export default function AutoReplyPanel({ accountId }: { accountId: string }) {
                   >
                     <span className="block truncate text-body font-medium">{rule.name}</span>
                     <span className="font-[weight:inherit] mt-0.5 block truncate text-label text-muted-foreground">
-                      {rule.matchType === 'agent' ? 'AI 智能回复' : rule.matchType} ·{' '}
+                      {rule.matchType === 'agent' ? t('agentReply') : rule.matchType} ·{' '}
                       {rule.keywords.join(' / ') ||
-                        (rule.matchType === 'agent' ? '全部消息' : '无关键词')}
+                        (rule.matchType === 'agent' ? t('allMessages') : t('noKeywords'))}
                     </span>
                   </button>
                   <Switch
                     checked={rule.enabled}
                     size="sm"
                     onCheckedChange={(enabled) => toggleMutation.mutate({ rule, enabled })}
-                    aria-label={`启用 ${rule.name}`}
+                    aria-label={t('enableAria', { name: rule.name })}
                   />
                 </div>
               ))}

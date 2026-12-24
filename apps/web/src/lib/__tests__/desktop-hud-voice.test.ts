@@ -14,6 +14,7 @@ vi.mock('@tauri-apps/api/core', () => ({ invoke: invokeMock }))
 vi.mock('@/lib/api-base-url', () => ({ isTauriRuntime: isTauriMock }))
 
 import {
+  captureDesktopWatchFrame,
   onDesktopHudVoiceQuickMatch,
   onDesktopHudVoiceText,
   syncDesktopHudVoice,
@@ -92,5 +93,29 @@ describe('HUD 本地口令命中事件桥', () => {
       screenWatching: false,
       screenFocusWindow: '',
     })
+  })
+
+  it('captureDesktopWatchFrame 经 HUD 窄桥取变化帧并转成 PNG data URL', async () => {
+    invokeMock.mockResolvedValueOnce({
+      screenshot: 'AAAA',
+      displayIndex: 1,
+      changedRatio: 0.32,
+    })
+    await expect(captureDesktopWatchFrame()).resolves.toEqual({
+      changed: true,
+      image: 'data:image/png;base64,AAAA',
+      displayIndex: 1,
+      changedRatio: 0.32,
+    })
+    expect(invokeMock).toHaveBeenLastCalledWith('desktop_hud_action', { action: 'watch-frame' })
+
+    invokeMock.mockResolvedValueOnce({ screenshot: null, changed: false, changedRatio: 0 })
+    await expect(captureDesktopWatchFrame(2)).resolves.toEqual({ changed: false })
+    expect(invokeMock).toHaveBeenLastCalledWith('desktop_hud_action', {
+      action: 'watch-frame:2',
+    })
+
+    invokeMock.mockRejectedValueOnce(new Error('not ready'))
+    await expect(captureDesktopWatchFrame(1)).resolves.toBeNull()
   })
 })

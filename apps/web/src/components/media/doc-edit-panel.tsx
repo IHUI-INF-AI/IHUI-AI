@@ -23,7 +23,9 @@ import { Button } from '@ihui/ui-react'
 import { toast } from '@/components/common'
 import { RichTextEditor, type RichTextEditorHandle } from '@/components/editor/RichTextEditor'
 import { downloadBlob } from '@/lib/download'
+import { useOfficeCollabDocument } from '@/hooks/use-office-collab-document'
 import { DocxReviewDialog } from './docx-review-dialog'
+import { OfficeCollabPresence } from './office-collab-presence'
 import { readImageFileAsDataUrl } from '@/lib/office-image'
 import {
   patchDocxContentControls,
@@ -175,6 +177,8 @@ interface DocEditPanelProps {
   readonly onClose: () => void
   /** 保存成功后把编辑稿交给查看器刷新预览。 */
   readonly onSaved?: (blob: Blob, name: string) => void
+  /** 工作区文件 ID:传入后启用多人实时协同(正文与全部编辑态字段)。 */
+  readonly collabFileId?: string
 }
 
 interface UiDocImage {
@@ -543,7 +547,7 @@ function sameTableOrigins(
  * 复用现成富文本工具栏（加粗/标题/列表/对齐/撤销重做等）+ 既有 docx 段落写回引擎，
  * 并支持正文图片插入、替换、删除与尺寸调整；保存后导出 Word 编辑稿。
  */
-export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps) {
+export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: DocEditPanelProps) {
   const t = useTranslations('docEdit')
   const editorRef = React.useRef<RichTextEditorHandle | null>(null)
   const [html, setHtml] = React.useState('')
@@ -1835,6 +1839,113 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
 
   const stats = React.useMemo(() => countWords(html), [html])
 
+  const collabFields = React.useMemo(
+    () => ({
+      html,
+      images,
+      tables,
+      pageLayout,
+      sectionCount,
+      insertSectionBreak,
+      sectionBreakParagraph,
+      extras,
+      deletedCommentIds,
+      commentEdits,
+      footnoteEdits,
+      deletedFootnoteIds,
+      tocEnabled,
+      tocUpdateRequested,
+      contentControls,
+      controlDrafts,
+      pendingControls,
+      tableDrafts,
+      imageDrafts,
+      imageSizeDrafts,
+    }),
+    [
+      html,
+      images,
+      tables,
+      pageLayout,
+      sectionCount,
+      insertSectionBreak,
+      sectionBreakParagraph,
+      extras,
+      deletedCommentIds,
+      commentEdits,
+      footnoteEdits,
+      deletedFootnoteIds,
+      tocEnabled,
+      tocUpdateRequested,
+      contentControls,
+      controlDrafts,
+      pendingControls,
+      tableDrafts,
+      imageDrafts,
+      imageSizeDrafts,
+    ],
+  )
+
+  const applyRemoteFields = React.useCallback((patch: Record<string, unknown>) => {
+    if (typeof patch.html === 'string') setHtml(patch.html)
+    if (Array.isArray(patch.images)) setImages(patch.images as UiDocImage[])
+    if (Array.isArray(patch.tables)) setTables(patch.tables as DocxEditableTable[])
+    if (typeof patch.pageLayout === 'object' && patch.pageLayout !== null) {
+      setPageLayout(patch.pageLayout as DocxPageLayout)
+    }
+    if (typeof patch.sectionCount === 'number') setSectionCount(patch.sectionCount)
+    if (typeof patch.insertSectionBreak === 'boolean') {
+      setInsertSectionBreak(patch.insertSectionBreak)
+    }
+    if (typeof patch.sectionBreakParagraph === 'number') {
+      setSectionBreakParagraph(patch.sectionBreakParagraph)
+    }
+    if (typeof patch.extras === 'object' && patch.extras !== null) {
+      setExtras(patch.extras as DocxExtras)
+    }
+    if (Array.isArray(patch.deletedCommentIds)) {
+      setDeletedCommentIds(patch.deletedCommentIds as number[])
+    }
+    if (typeof patch.commentEdits === 'object' && patch.commentEdits !== null) {
+      setCommentEdits(patch.commentEdits as Record<number, string>)
+    }
+    if (typeof patch.footnoteEdits === 'object' && patch.footnoteEdits !== null) {
+      setFootnoteEdits(patch.footnoteEdits as Record<number, string>)
+    }
+    if (Array.isArray(patch.deletedFootnoteIds)) {
+      setDeletedFootnoteIds(patch.deletedFootnoteIds as number[])
+    }
+    if (typeof patch.tocEnabled === 'boolean') setTocEnabled(patch.tocEnabled)
+    if (typeof patch.tocUpdateRequested === 'boolean') {
+      setTocUpdateRequested(patch.tocUpdateRequested)
+    }
+    if (Array.isArray(patch.contentControls)) {
+      setContentControls(patch.contentControls as DocxContentControl[])
+    }
+    if (typeof patch.controlDrafts === 'object' && patch.controlDrafts !== null) {
+      setControlDrafts(patch.controlDrafts as Record<number, { checked?: boolean; value?: string }>)
+    }
+    if (Array.isArray(patch.pendingControls)) {
+      setPendingControls(patch.pendingControls as DocxNewContentControl[])
+    }
+    if (typeof patch.tableDrafts === 'object' && patch.tableDrafts !== null) {
+      setTableDrafts(patch.tableDrafts as Record<number, UiTableDraft>)
+    }
+    if (typeof patch.imageDrafts === 'object' && patch.imageDrafts !== null) {
+      setImageDrafts(patch.imageDrafts as Record<string, string>)
+    }
+    if (typeof patch.imageSizeDrafts === 'object' && patch.imageSizeDrafts !== null) {
+      setImageSizeDrafts(patch.imageSizeDrafts as Record<string, UiDocImageDraft>)
+    }
+  }, [])
+
+  const collab = useOfficeCollabDocument({
+    fileId: loading || loadError ? undefined : collabFileId,
+    scope: 'docx',
+    fields: collabFields,
+    onRemoteFields: applyRemoteFields,
+  })
+
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-shell-panel">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2">
@@ -1847,6 +1958,12 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
           </span>
         </div>
         <div className="flex shrink-0 items-center gap-1">
+          <OfficeCollabPresence
+            active={collab.active}
+            connected={collab.connected}
+            peers={collab.peers}
+            testIdPrefix="doc-collab"
+          />
           <Button
             variant="ghost"
             size="sm"

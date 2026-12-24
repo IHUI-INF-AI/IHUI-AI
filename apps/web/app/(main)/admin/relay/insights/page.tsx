@@ -14,6 +14,7 @@
  * 规则驱动(数字全部来自 SQL 实测聚合),不做 LLM 臆断。
  */
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { BrainCircuit, Loader2, RefreshCw } from 'lucide-react'
 
@@ -59,21 +60,22 @@ interface InsightsResult {
   summary: { critical: number; warning: number; info: number }
 }
 
-const SEV_STYLE: Record<Severity, { badge: string; border: string; label: string }> = {
+type TFn = (key: string, values?: Record<string, string | number>) => string
+const SEV_STYLE: Record<Severity, { badge: string; border: string; labelKey: string }> = {
   critical: {
     badge: 'bg-red-500/10 text-red-600 dark:text-red-400',
     border: '',
-    label: '严重',
+    labelKey: 'sevCritical',
   },
   warning: {
     badge: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
     border: '',
-    label: '警告',
+    labelKey: 'sevWarning',
   },
   info: {
     badge: 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
     border: '',
-    label: '提示',
+    labelKey: 'sevInfo',
   },
 }
 
@@ -81,6 +83,7 @@ export default function InsightsPage() {
   // 实时化升级(2026-09-19):60s 前端轮询 → SSE 推送(use-admin-insights-stream
   // 订阅 /relay/insights/stream,服务端每 60s 推一次并直写 react-query 缓存);
   // 保留"重新分析"手动刷新作为 SSE 断连/降级兜底。
+  const t = useTranslations('admin.relayInsightsPage') as unknown as TFn
   const { live } = useAdminInsightsStream()
   const { data, isLoading, error, refetch, isFetching } = useQuery({
     queryKey: ADMIN_INSIGHTS_QUERY_KEY,
@@ -100,24 +103,24 @@ export default function InsightsPage() {
         <div>
           <AdminPageTitle className="flex items-center gap-2">
             <BrainCircuit className="h-5 w-5" aria-hidden />
-            运营洞察
+            {t('title')}
             {live && (
               <span className="inline-flex items-center gap-1 rounded bg-emerald-500/10 px-2 py-0.5 text-label font-normal text-emerald-600 dark:text-emerald-400">
                 <span
                   className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500"
                   aria-hidden
                 />
-                实时
+                {t('live')}
               </span>
             )}
           </AdminPageTitle>
           <p className="page-subtitle">
-            基于对外业务实测数据自动诊断:错误突增、成本异常、容量预警、慢调用与免费敞口;已排除管理员、开发测试及内部自用调用。并汇总额度、路由实时预览、号池策略与隐私脱敏状态。
+            {t('subtitle')}
           </p>
         </div>
         <Button size="sm" variant="outline" onClick={() => refetch()} disabled={isFetching}>
           <RefreshCw className={cn('h-4 w-4', isFetching && 'animate-spin')} aria-hidden />
-          <span>重新分析</span>
+          <span>{t('reanalyze')}</span>
         </Button>
       </div>
 
@@ -127,7 +130,7 @@ export default function InsightsPage() {
             <div key={s} className="rounded-lg bg-card p-3 text-center">
               <p className="text-display font-medium tabular-nums">{summary[s]}</p>
               <p className={cn('mt-1 rounded-md px-2 py-0.5 text-label', SEV_STYLE[s].badge)}>
-                {SEV_STYLE[s].label}
+                {t(SEV_STYLE[s].labelKey)}
               </p>
             </div>
           ))}
@@ -143,11 +146,11 @@ export default function InsightsPage() {
       {isLoading ? (
         <div className="flex items-center justify-center py-12 text-muted-foreground">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-          分析中...
+          {t('analyzing')}
         </div>
       ) : insights.length === 0 ? (
         <p className="py-12 text-center text-body text-muted-foreground">
-          一切正常:未检测到错误突增、成本异常或容量风险。
+          {t('allNormal')}
         </p>
       ) : (
         <div className="space-y-3">
@@ -164,13 +167,13 @@ export default function InsightsPage() {
                       SEV_STYLE[i.severity].badge,
                     )}
                   >
-                    {SEV_STYLE[i.severity].label}
+                    {t(SEV_STYLE[i.severity].labelKey)}
                   </span>
                   <p className="text-body font-medium">{i.title}</p>
                 </div>
                 <p className="text-label text-muted-foreground">{i.detail}</p>
                 <p className="text-label">
-                  <span className="font-medium">建议:</span>
+                  <span className="font-medium">{t('suggestion')}</span>
                   <span className="text-muted-foreground">{i.suggestion}</span>
                 </p>
               </CardContent>

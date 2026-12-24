@@ -5,6 +5,7 @@
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bot, Trash2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
@@ -20,6 +21,7 @@ import type { LibraryScanList, LibraryScanReport } from './agent-library-scan-ty
 import { AgentLibraryScanSheet } from './agent-library-scan-sheet'
 import { ScanLegend, ScanTags } from './agent-library-scan-ui'
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
 export function AgentLibrarySubagents({
   status,
   onSaved,
@@ -27,6 +29,7 @@ export function AgentLibrarySubagents({
   status: LibraryStatus
   onSaved: () => void
 }) {
+  const t = useTranslations('admin.agentLibrarySubagents') as unknown as TFn
   const qc = useQueryClient()
   const [editing, setEditing] = React.useState<LibrarySubagent | null>(null)
   const [formKey, setFormKey] = React.useState(0)
@@ -55,12 +58,12 @@ export function AgentLibrarySubagents({
         method: 'DELETE',
       }),
     onSuccess: () => {
-      toast.success('子代理已从 Library 删除')
+      toast.success(t('deleted'))
       setEditing(null)
       setFormKey((n) => n + 1)
       refresh()
     },
-    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '删除子代理失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('deleteFailed')),
   })
 
   return (
@@ -68,16 +71,15 @@ export function AgentLibrarySubagents({
       <div>
         <h3 className="flex items-center gap-1.5 text-body font-medium">
           <Bot className="h-4 w-4" aria-hidden />
-          子代理 Subagents
+          {t('title')}
         </h3>
         <p className="text-label text-muted-foreground">
-          一次编写，按 Claude Code / Codex / OpenCode / Gemini CLI / Qwen Code
-          各自原生格式写入；你手改过的文件不会被覆盖或删除。
+          {t('desc')}
         </p>
         <ScanLegend off={status.skillCheckOff === true} hasWarnings={hasWarnings} />
       </div>
       {subagents.length === 0 ? (
-        <p className="text-label text-muted-foreground">还没有子代理。</p>
+        <p className="text-label text-muted-foreground">{t('empty')}</p>
       ) : (
         <div className="space-y-2">
           {subagents.map((s) => (
@@ -99,8 +101,8 @@ export function AgentLibrarySubagents({
                 <p className="text-label text-muted-foreground">{s.description}</p>
                 <p className="text-label text-muted-foreground">
                   {s.agents && s.agents.length > 0
-                    ? `适用：${s.agents.join('、')}`
-                    : '适用：全部 Agent'}
+                    ? t('appliesTo', { list: s.agents.join(t('listSep')) })
+                    : t('appliesAll')}
                 </p>
               </div>
               <div className="flex items-center gap-1.5">
@@ -112,14 +114,14 @@ export function AgentLibrarySubagents({
                     setFormKey((n) => n + 1)
                   }}
                 >
-                  编辑
+                  {t('edit')}
                 </Button>
                 <Button
                   size="sm"
                   variant="ghost"
                   onClick={() => removeMut.mutate(s.name)}
                   disabled={removeMut.isPending}
-                  aria-label={`删除子代理 ${s.name}`}
+                  aria-label={t('deleteAria', { name: s.name })}
                 >
                   <Trash2 className="h-4 w-4" aria-hidden />
                 </Button>
