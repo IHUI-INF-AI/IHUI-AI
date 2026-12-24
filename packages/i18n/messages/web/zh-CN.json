@@ -10482,6 +10482,26 @@
       "edit": "编辑",
       "copy": "复制",
       "del": "删除"
+    },
+    "agentLibraryInstructions": {
+      "saved": "指令已保存",
+      "saveFailed": "保存失败",
+      "defaultSetName": "指令集 {n}",
+      "title": "指令 Instructions",
+      "desc": "共享指令对所有 Agent 生效；指令集可按 Agent 定向，只写入受管块，不覆盖你原有规则。",
+      "addSet": "新增指令集",
+      "save": "保存指令",
+      "sharedLabel": "共享指令",
+      "sharedPlaceholder": "例如：所有项目先阅读 AGENTS.md，变更前先备份，回复保持中文。",
+      "empty": "还没有定向指令集。",
+      "setIdAria": "指令集 id",
+      "setIdPlaceholder": "id（字母数字）",
+      "setNameAria": "指令集名称",
+      "setNamePlaceholder": "指令集名称",
+      "deleteSetAria": "删除指令集 {id}",
+      "setTextAria": "指令集 {id} 内容",
+      "setTextPlaceholder": "这段指令会追加给所选 Agent",
+      "agentsLabel": "适用 Agent（不勾选 = 全部）："
     }
   },
   "connectors": {
