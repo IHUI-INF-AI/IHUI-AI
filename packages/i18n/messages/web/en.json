@@ -35277,7 +35277,11 @@
     "searchPlaceholder": "Search name, description, or skill",
     "searchAria": "Search agents",
     "noMatch": "No agent matches “{keyword}”. Try another term or clear the search to see all.",
-    "autoRefresh": "Auto-refreshes every 5s · last {time}"
+    "autoRefresh": "Auto-refreshes every 5s · last {time}",
+    "duplicateTitle": "Found {count} duplicate-name groups",
+    "duplicateHint": "Keep the most active one per group; {count} can be cleaned up",
+    "duplicateSelect": "Select {count} extras",
+    "duplicateSelected": "{count} selected"
   },
   "createdAgentsAll": {
     "loading": "Merging agents from all three systems…",
@@ -36531,7 +36535,8 @@
     "guestAction": "Sign in to view",
     "guestNotifyTitle": "Sign in to turn on desktop notifications",
     "guestNotifyDesc": "Sign in first, then come back and turn on desktop notifications",
-    "tileGuestAria": "Sign in to view {label}"
+    "tileGuestAria": "Sign in to view {label}",
+    "askWhyAction": "Ask why"
   },
   "masterRunControl": {
     "compactTitle": "Control a specific task",
