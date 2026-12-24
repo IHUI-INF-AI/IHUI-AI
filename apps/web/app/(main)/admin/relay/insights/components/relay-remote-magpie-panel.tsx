@@ -5,6 +5,7 @@
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { Loader2, PlugZap, RefreshCw } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
@@ -14,6 +15,7 @@ import { RelayRemoteMagpieCard, type RemoteMagpieView } from './relay-remote-mag
 
 /** Remote magpie：把另一台 Magpie 网关接成本机 Provider（2026-12-21，第 170 批）。 */
 export function RelayRemoteMagpiePanel() {
+  const t = useTranslations('admin.relayRemoteMagpiePanel')
   const [url, setUrl] = React.useState('')
   const [key, setKey] = React.useState('')
   const [id, setId] = React.useState('')
@@ -29,11 +31,11 @@ export function RelayRemoteMagpiePanel() {
 
   const connect = async () => {
     if (!url.trim()) {
-      toast.error('请填写远程 Magpie 地址')
+      toast.error(t('urlRequired'))
       return
     }
     if (!key.trim()) {
-      toast.error('请填写远程 Magpie 的网关 Key')
+      toast.error(t('keyRequired'))
       return
     }
     setConnecting(true)
@@ -51,11 +53,11 @@ export function RelayRemoteMagpiePanel() {
           }),
         },
       )
-      toast.success(`已连接 ${result.provider.name}，发现 ${result.discovered} 个模型`)
+      toast.success(t('connected', { name: result.provider.name, discovered: result.discovered }))
       setKey('')
       await q.refetch()
     } catch (e) {
-      toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '连接远程 Magpie 失败')
+      toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('connectFailed'))
     } finally {
       setConnecting(false)
     }
@@ -69,25 +71,24 @@ export function RelayRemoteMagpiePanel() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-body font-medium">
-            Remote magpie 远程网关
+            {t('title')}
             <span className="ml-2 text-label font-normal text-muted-foreground">
-              平台独占：Web 管理端
+              {t('platformOnly')}
             </span>
           </h3>
           <p className="text-label text-muted-foreground">
-            把另一台电脑或实例上的 Magpie 兼容网关接进来：填写地址与网关 Key，自动探测远端
-            /v1/models 并保存为 Provider。仅本机/局域网允许 http，公网地址必须 https。
+            {t('desc')}
           </p>
         </div>
         <Button size="sm" variant="outline" onClick={() => q.refetch()} disabled={q.isFetching}>
           <RefreshCw className={q.isFetching ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} aria-hidden />
-          刷新列表
+          {t('refresh')}
         </Button>
       </div>
 
       <div className="grid gap-2 min-[640px]:grid-cols-2">
         <div className="space-y-1">
-          <Label htmlFor="remote-magpie-url">远程地址</Label>
+          <Label htmlFor="remote-magpie-url">{t('urlLabel')}</Label>
           <Input
             id="remote-magpie-url"
             value={url}
@@ -96,7 +97,7 @@ export function RelayRemoteMagpiePanel() {
           />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="remote-magpie-key">网关 Key</Label>
+          <Label htmlFor="remote-magpie-key">{t('keyLabel')}</Label>
           <Input
             id="remote-magpie-key"
             type="password"
@@ -106,7 +107,7 @@ export function RelayRemoteMagpiePanel() {
           />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="remote-magpie-id">Provider ID（可选）</Label>
+          <Label htmlFor="remote-magpie-id">{t('idLabel')}</Label>
           <Input
             id="remote-magpie-id"
             value={id}
@@ -115,12 +116,12 @@ export function RelayRemoteMagpiePanel() {
           />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="remote-magpie-name">显示名称（可选）</Label>
+          <Label htmlFor="remote-magpie-name">{t('nameLabel')}</Label>
           <Input
             id="remote-magpie-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="办公室 Magpie"
+            placeholder={t('namePlaceholder')}
           />
         </div>
       </div>
@@ -131,24 +132,24 @@ export function RelayRemoteMagpiePanel() {
           ) : (
             <PlugZap className="h-4 w-4" aria-hidden />
           )}
-          连接并探测模型
+          {t('connect')}
         </Button>
         <span className="text-label text-muted-foreground">
-          Key 只发往填写的远端地址，不在这里回显。
+          {t('keyHint')}
         </span>
       </div>
 
       {q.isLoading ? (
         <p className="flex items-center gap-1.5 text-label text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-          读取远程 Magpie…
+          {t('loading')}
         </p>
       ) : q.error ? (
         <p className="rounded-md bg-destructive/5 p-3 text-body text-destructive">
-          {q.error instanceof Error ? toUserFriendlyMessage(q.error) : '读取远程 Magpie 失败'}
+          {q.error instanceof Error ? toUserFriendlyMessage(q.error) : t('loadFailed')}
         </p>
       ) : items.length === 0 ? (
-        <p className="text-label text-muted-foreground">还没有连接远程 Magpie。</p>
+        <p className="text-label text-muted-foreground">{t('empty')}</p>
       ) : (
         <div className="grid gap-2 min-[640px]:grid-cols-2">
           {items.map((p) => (

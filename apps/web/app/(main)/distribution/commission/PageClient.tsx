@@ -26,8 +26,13 @@ import {
 } from '@ihui/ui-react'
 import { AuthGatePrompt, ListPager } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+import { MoneyNumberText } from '@/components/common/MoneyNumberText'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { formatYuan as fmtYuan } from '@/lib/display-currency'
+import {
+  formatYuanMoneyNumber,
+  formatYuanMoneyNumberCount,
+  formatYuan as fmtYuan,
+} from '@/lib/display-currency'
 
 interface CommissionSummaryData {
   totalAmount: number
@@ -107,17 +112,20 @@ export default function MyCommissionPage() {
   const stats = [
     {
       label: t('totalAmount'),
-      value: summaryQ.error ? '—' : fmtYuan(summaryQ.data?.totalAmount ?? 0),
+      value: summaryQ.error ? '—' : undefined,
+      valueCents: summaryQ.error ? undefined : (summaryQ.data?.totalAmount ?? 0),
       loading: summaryQ.isLoading,
     },
     {
       label: t('availableAmount'),
-      value: availableQ.error ? '—' : fmtYuan(availableQ.data?.available ?? 0),
+      value: availableQ.error ? '—' : undefined,
+      valueCents: availableQ.error ? undefined : (availableQ.data?.available ?? 0),
       loading: availableQ.isLoading,
     },
     {
       label: t('withdrawnAmount'),
-      value: withdrawnQ.error ? '—' : fmtYuan(withdrawnQ.data?.totalWithdrawn ?? 0),
+      value: withdrawnQ.error ? '—' : undefined,
+      valueCents: withdrawnQ.error ? undefined : (withdrawnQ.data?.totalWithdrawn ?? 0),
       loading: withdrawnQ.isLoading,
     },
   ]
@@ -171,7 +179,18 @@ export default function MyCommissionPage() {
                   {s.loading ? (
                     <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
                   ) : (
-                    <div className="page-heading">{s.value}</div>
+                    <div className="page-heading">
+                      {s.valueCents !== undefined ? (
+                        <MoneyNumberText
+                          value={s.valueCents}
+                          format={formatYuanMoneyNumber}
+                          formatCount={formatYuanMoneyNumberCount}
+                          tone="money"
+                        />
+                      ) : (
+                        (s.value ?? '—')
+                      )}
+                    </div>
                   )}
                 </CardContent>
               </Card>

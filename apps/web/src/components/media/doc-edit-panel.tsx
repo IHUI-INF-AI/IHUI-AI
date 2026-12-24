@@ -62,6 +62,7 @@ const DEFAULT_PAGE_LAYOUT: DocxPageLayout = {
   margin: 'custom',
   margins: { top: 1440, right: 1800, bottom: 1440, left: 1800 },
   backgroundColor: null,
+  pageBorders: null,
   header: '',
   footer: '',
   pageNumber: false,
@@ -84,6 +85,23 @@ const PAGE_MARGIN_PRESETS: Record<'narrow' | 'normal' | 'wide', DocxPageMargins>
   narrow: { top: 720, right: 720, bottom: 720, left: 720 },
   normal: { top: 1440, right: 1800, bottom: 1440, left: 1800 },
   wide: { top: 1800, right: 2880, bottom: 1800, left: 2880 },
+}
+
+function samePageBorders(
+  left: DocxPageLayout['pageBorders'],
+  right: DocxPageLayout['pageBorders'],
+): boolean {
+  if (left === right) return true
+  if (!left || !right) return false
+  return (
+    left.top === right.top &&
+    left.right === right.right &&
+    left.bottom === right.bottom &&
+    left.left === right.left &&
+    left.style === right.style &&
+    left.size === right.size &&
+    left.color === right.color
+  )
 }
 
 function samePageMargins(left: DocxPageMargins, right: DocxPageMargins): boolean {
@@ -517,6 +535,9 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     hasToc: false,
   })
   const [deletedCommentIds, setDeletedCommentIds] = React.useState<number[]>([])
+  const [commentEdits, setCommentEdits] = React.useState<Record<number, string>>({})
+  const [footnoteEdits, setFootnoteEdits] = React.useState<Record<number, string>>({})
+  const [deletedFootnoteIds, setDeletedFootnoteIds] = React.useState<number[]>([])
   const [commentParagraph, setCommentParagraph] = React.useState(1)
   const [commentText, setCommentText] = React.useState('')
   const [footnoteParagraph, setFootnoteParagraph] = React.useState(1)
@@ -555,6 +576,9 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     setPageLayout(DEFAULT_PAGE_LAYOUT)
     setExtras({ comments: [], footnotes: [], hasToc: false })
     setDeletedCommentIds([])
+    setCommentEdits({})
+    setFootnoteEdits({})
+    setDeletedFootnoteIds([])
     setCommentParagraph(1)
     setCommentText('')
     setFootnoteParagraph(1)
@@ -1353,6 +1377,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
       columns?: DocxPageLayout['columns']
       margins?: DocxPageMargins
       backgroundColor?: string | null
+      pageBorders?: DocxPageLayout['pageBorders']
     } = {}
     if (pageLayout.paper !== originalPageLayout.paper && pageLayout.paper !== 'custom') {
       patch.paper = pageLayout.paper
@@ -1367,6 +1392,9 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     }
     if (pageLayout.backgroundColor !== originalPageLayout.backgroundColor) {
       patch.backgroundColor = pageLayout.backgroundColor
+    }
+    if (!samePageBorders(pageLayout.pageBorders, originalPageLayout.pageBorders)) {
+      patch.pageBorders = pageLayout.pageBorders
     }
     if (pageLayout.header.trim() !== originalPageLayout.header.trim()) {
       patch.header = pageLayout.header
@@ -1389,12 +1417,39 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
   const extrasPatch = React.useMemo<DocxExtrasPatch | undefined>(() => {
     const patch: {
       commentsToAdd?: Array<{ paragraphIndex: number; text: string }>
+      commentsToUpdate?: Array<{ id: number; text: string }>
       deletedCommentIds?: number[]
       footnotesToAdd?: Array<{ paragraphIndex: number; text: string }>
+      footnotesToUpdate?: Array<{ id: number; text: string }>
+      deletedFootnoteIds?: number[]
       insertToc?: boolean
       removeToc?: boolean
     } = {}
     if (deletedCommentIds.length > 0) patch.deletedCommentIds = [...deletedCommentIds]
+    const changedComments = extras.comments
+      .filter((comment) => !deletedCommentIds.includes(comment.id))
+      .map((comment) => ({
+        id: comment.id,
+        text: (commentEdits[comment.id] ?? comment.text).trim(),
+      }))
+      .filter(
+        (item) =>
+          item.text.length > 0 && item.text !== extras.comments.find((c) => c.id === item.id)?.text,
+      )
+    if (changedComments.length > 0) patch.commentsToUpdate = changedComments
+    const changedFootnotes = extras.footnotes
+      .filter((footnote) => !deletedFootnoteIds.includes(footnote.id))
+      .map((footnote) => ({
+        id: footnote.id,
+        text: (footnoteEdits[footnote.id] ?? footnote.text).trim(),
+      }))
+      .filter(
+        (item) =>
+          item.text.length > 0 &&
+          item.text !== extras.footnotes.find((f) => f.id === item.id)?.text,
+      )
+    if (changedFootnotes.length > 0) patch.footnotesToUpdate = changedFootnotes
+    if (deletedFootnoteIds.length > 0) patch.deletedFootnoteIds = [...deletedFootnoteIds]
     if (commentText.trim()) {
       patch.commentsToAdd = [
         {
@@ -1415,10 +1470,15 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     if (!tocEnabled && extras.hasToc) patch.removeToc = true
     return Object.keys(patch).length > 0 ? patch : undefined
   }, [
+    commentEdits,
     commentParagraph,
     commentText,
     deletedCommentIds,
+    deletedFootnoteIds,
+    extras.comments,
+    extras.footnotes,
     extras.hasToc,
+    footnoteEdits,
     footnoteParagraph,
     footnoteText,
     tocEnabled,
@@ -1784,6 +1844,100 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                   >
                     {t('colorDefault')}
                   </button>
+                ) : null}
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-3 text-size-badge text-muted-foreground">
+                <label className="flex items-center gap-1">
+                  <input
+                    type="checkbox"
+                    checked={pageLayout.pageBorders !== null}
+                    onChange={(event) =>
+                      setPageLayout((prev) => ({
+                        ...prev,
+                        pageBorders: event.target.checked
+                          ? {
+                              top: true,
+                              right: true,
+                              bottom: true,
+                              left: true,
+                              style: 'single',
+                              size: 8,
+                              color: '000000',
+                            }
+                          : null,
+                      }))
+                    }
+                    data-testid="doc-edit-page-border-toggle"
+                    className="h-3.5 w-3.5 rounded border-border"
+                  />
+                  {t('pageBorder')}
+                </label>
+                {pageLayout.pageBorders ? (
+                  <>
+                    <select
+                      value={pageLayout.pageBorders.style}
+                      onChange={(event) =>
+                        setPageLayout((prev) => ({
+                          ...prev,
+                          pageBorders: prev.pageBorders
+                            ? {
+                                ...prev.pageBorders,
+                                style: event.target.value as NonNullable<
+                                  DocxPageLayout['pageBorders']
+                                >['style'],
+                              }
+                            : prev.pageBorders,
+                        }))
+                      }
+                      data-testid="doc-edit-page-border-style"
+                      className="h-6 rounded border border-border bg-background px-1 text-size-badge text-foreground"
+                    >
+                      <option value="single">{t('borderStyleSingle')}</option>
+                      <option value="double">{t('borderStyleDouble')}</option>
+                      <option value="dashed">{t('borderStyleDashed')}</option>
+                      <option value="dotted">{t('borderStyleDotted')}</option>
+                    </select>
+                    <label className="flex items-center gap-1">
+                      {t('borderSize')}
+                      <input
+                        type="number"
+                        min={0.25}
+                        max={12}
+                        step={0.25}
+                        value={pageLayout.pageBorders.size / 8}
+                        onChange={(event) => {
+                          const size = Math.round(Number(event.target.value) * 8)
+                          if (!Number.isInteger(size) || size < 2 || size > 96) return
+                          setPageLayout((prev) => ({
+                            ...prev,
+                            pageBorders: prev.pageBorders
+                              ? { ...prev.pageBorders, size }
+                              : prev.pageBorders,
+                          }))
+                        }}
+                        data-testid="doc-edit-page-border-size"
+                        className="h-6 w-16 rounded border border-border bg-background px-1 text-size-badge text-foreground"
+                      />
+                      pt
+                    </label>
+                    <input
+                      type="color"
+                      value={`#${pageLayout.pageBorders.color}`}
+                      onChange={(event) =>
+                        setPageLayout((prev) => ({
+                          ...prev,
+                          pageBorders: prev.pageBorders
+                            ? {
+                                ...prev.pageBorders,
+                                color: event.target.value.slice(1).toUpperCase(),
+                              }
+                            : prev.pageBorders,
+                        }))
+                      }
+                      data-testid="doc-edit-page-border-color"
+                      className="h-6 w-8 cursor-pointer rounded border border-border bg-background p-0"
+                    />
+                  </>
                 ) : null}
               </div>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -2631,10 +2785,21 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                             key={comment.id}
                             className="flex items-center justify-between gap-2 rounded border border-border px-2 py-1"
                           >
-                            <span className="min-w-0 break-words">
-                              <span className="font-medium text-foreground">{comment.author}</span>
-                              <span className="mx-1 text-muted-foreground">·</span>
-                              {comment.text}
+                            <span className="min-w-0 flex-1 break-words">
+                              <span className="mr-1 font-medium text-foreground">
+                                {comment.author}
+                              </span>
+                              <input
+                                value={commentEdits[comment.id] ?? comment.text}
+                                onChange={(event) =>
+                                  setCommentEdits((prev) => ({
+                                    ...prev,
+                                    [comment.id]: event.target.value,
+                                  }))
+                                }
+                                data-testid={`doc-edit-comment-edit-${comment.id}`}
+                                className="ml-1 h-6 w-[calc(100%-4rem)] rounded border border-border bg-background px-1 text-size-badge text-foreground"
+                              />
                             </span>
                             <button
                               type="button"
@@ -2683,15 +2848,43 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                   <div className="mb-1 text-muted-foreground">
                     {t('footnotesSection')}（{extras.footnotes.length}）
                   </div>
-                  {extras.footnotes.length === 0 ? (
+                  {extras.footnotes.filter((footnote) => !deletedFootnoteIds.includes(footnote.id))
+                    .length === 0 ? (
                     <div className="text-muted-foreground">{t('noFootnotes')}</div>
                   ) : (
                     <ul className="space-y-1">
-                      {extras.footnotes.map((footnote) => (
-                        <li key={footnote.id} className="rounded border border-border px-2 py-1">
-                          {footnote.text}
-                        </li>
-                      ))}
+                      {extras.footnotes
+                        .filter((footnote) => !deletedFootnoteIds.includes(footnote.id))
+                        .map((footnote) => (
+                          <li
+                            key={footnote.id}
+                            className="flex items-center gap-2 rounded border border-border px-2 py-1"
+                          >
+                            <input
+                              value={footnoteEdits[footnote.id] ?? footnote.text}
+                              onChange={(event) =>
+                                setFootnoteEdits((prev) => ({
+                                  ...prev,
+                                  [footnote.id]: event.target.value,
+                                }))
+                              }
+                              data-testid={`doc-edit-footnote-edit-${footnote.id}`}
+                              className="h-6 min-w-0 flex-1 rounded border border-border bg-background px-1 text-size-badge text-foreground"
+                            />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setDeletedFootnoteIds((prev) =>
+                                  prev.includes(footnote.id) ? prev : [...prev, footnote.id],
+                                )
+                              }
+                              data-testid={`doc-edit-footnote-delete-${footnote.id}`}
+                              className="shrink-0 rounded border border-border px-2 py-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
+                            >
+                              {t('deleteComment')}
+                            </button>
+                          </li>
+                        ))}
                     </ul>
                   )}
                   <div className="mt-2 flex flex-wrap items-end gap-2">

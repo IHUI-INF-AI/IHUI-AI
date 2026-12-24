@@ -16,6 +16,7 @@ import { apiOrThrow } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt, ListPager } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+import { MoneyNumberText } from '@/components/common/MoneyNumberText'
 import {
   Card,
   CardContent,
@@ -27,7 +28,10 @@ import {
   TableCell,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { formatYuan as fmtYuan } from '@/lib/display-currency'
+import {
+  formatYuanMoneyNumber,
+  formatYuanMoneyNumberCount,
+} from '@/lib/display-currency'
 import { Avatar } from '@/components/data/Avatar'
 
 interface TeamCenterData {
@@ -97,7 +101,8 @@ export default function DistributionTeamPage() {
     },
     {
       label: t('teamCommission'),
-      value: teamQ.error ? '—' : fmtYuan(teamQ.data?.commissionTotal ?? 0),
+      value: teamQ.error ? '—' : undefined,
+      valueCents: teamQ.error ? undefined : (teamQ.data?.commissionTotal ?? 0),
       icon: Users,
     },
   ]
@@ -149,7 +154,18 @@ export default function DistributionTeamPage() {
                     {teamQ.isLoading ? (
                       <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
                     ) : (
-                      <div className="page-heading">{s.value}</div>
+                      <div className="page-heading">
+                        {s.valueCents !== undefined ? (
+                          <MoneyNumberText
+                            value={s.valueCents}
+                            format={formatYuanMoneyNumber}
+                            formatCount={formatYuanMoneyNumberCount}
+                            tone="money"
+                          />
+                        ) : (
+                          s.value
+                        )}
+                      </div>
                     )}
                   </CardContent>
                 </Card>

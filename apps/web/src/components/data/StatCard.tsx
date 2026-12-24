@@ -9,7 +9,7 @@ import { TruncatedText } from '@/components/common'
 
 interface StatCardProps {
   title: string
-  value: string | number
+  value: React.ReactNode
   icon?: React.ComponentType<{ className?: string }>
   trend?: number
   trendLabel?: string

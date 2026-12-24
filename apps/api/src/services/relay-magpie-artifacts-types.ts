@@ -46,9 +46,14 @@ const BUILT_IN_TYPES: ArtifactType[] = [
       comments: {},
       downloads: {},
     },
-    offlineLibs: ['/a/_libs/marked.js', '/a/_libs/fonts.css'],
+    offlineLibs: [
+      '/a/_libs/marked.js',
+      '/a/_libs/katex.js',
+      '/a/_libs/katex.css',
+      '/a/_libs/fonts.css',
+    ],
     designNotes:
-      'Use clean editorial typography (Inter + Space Grotesk via /a/_libs/fonts.css), live TOC outline, data-comment-target on headings, db autosave, and /a/_libs/marked.js (Marked 15).',
+      'Use clean editorial typography (Inter + Space Grotesk via /a/_libs/fonts.css), live TOC outline, data-comment-target on headings, db autosave, /a/_libs/marked.js (Marked 15), and /a/_libs/katex.js + katex.css for offline math.',
     templateFile: 'templates/docs.html',
   },
   {
@@ -62,7 +67,13 @@ const BUILT_IN_TYPES: ArtifactType[] = [
       comments: {},
       downloads: {},
     },
-    offlineLibs: ['/a/_libs/chart.js', '/a/_libs/mermaid.js', '/a/_libs/fonts.css'],
+    offlineLibs: [
+      '/a/_libs/chart.js',
+      '/a/_libs/mermaid.js',
+      '/a/_libs/katex.js',
+      '/a/_libs/katex.css',
+      '/a/_libs/fonts.css',
+    ],
     designNotes:
       'Keep each slide crisp in a 16:9 stage with slide rail, layout switching (title/bullets/metrics), speaker notes, P presenter mode, db persistence, and @media print one slide per page.',
     templateFile: 'templates/slides.html',
@@ -79,9 +90,15 @@ const BUILT_IN_TYPES: ArtifactType[] = [
       comments: { customAnchors: true },
       downloads: {},
     },
-    offlineLibs: ['/a/_libs/fonts.css'],
+    offlineLibs: [
+      '/a/_libs/tailwind.js',
+      '/a/_libs/lucide.js',
+      '/a/_libs/react.js',
+      '/a/_libs/react-dom.js',
+      '/a/_libs/fonts.css',
+    ],
     designNotes:
-      'Render interactive artboards on a pan/zoom dot grid with layer list, property inspector, db autosave, SVG export, and data-comment-target / comments.customAnchors().',
+      'Render interactive artboards on a pan/zoom dot grid with layer list, property inspector, db autosave, SVG export, data-comment-target / comments.customAnchors(), and offline React/Tailwind/Lucide when a component UI helps.',
     templateFile: 'templates/design.html',
   },
   {
@@ -113,10 +130,11 @@ const BUILT_IN_TYPES: ArtifactType[] = [
       '/a/_libs/chart.js',
       '/a/_libs/grid.js',
       '/a/_libs/grid.css',
+      '/a/_libs/d3.js',
       '/a/_libs/fonts.css',
     ],
     designNotes:
-      'Combine KPI summary tiles, full Chart.js 4.5 charts (/a/_libs/chart.js), and sortable/filterable grids (/a/_libs/grid.js + /a/_libs/grid.css); load real data from db or artifact_data.',
+      'Combine KPI summary tiles, full Chart.js 4.5 charts (/a/_libs/chart.js), D3 7 (/a/_libs/d3.js) for custom visual marks, and sortable/filterable grids (/a/_libs/grid.js + /a/_libs/grid.css); load real data from db or artifact_data.',
     templateFile: 'templates/data.html',
   },
   {
@@ -146,9 +164,9 @@ const BUILT_IN_TYPES: ArtifactType[] = [
     capabilities: {
       downloads: {},
     },
-    offlineLibs: ['/a/_libs/fonts.css'],
+    offlineLibs: ['/a/_libs/three.js', '/a/_libs/fonts.css'],
     designNotes:
-      'Use shaded 3D projection/WebGL with zero external CDN dependencies so scenes render offline with pointer orbit/wheel zoom, mesh presets, wireframe toggle, and PNG snapshot export.',
+      'Use /a/_libs/three.js (Three.js r170) for shaded WebGL scenes with zero external CDN dependencies: pointer orbit/wheel zoom, mesh presets, wireframe toggle, and PNG snapshot export.',
     templateFile: 'templates/3d.html',
   },
 ]

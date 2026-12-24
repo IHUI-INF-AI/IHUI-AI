@@ -32,10 +32,24 @@ export interface DocxFootnoteDraft {
   readonly text: string
 }
 
+export interface DocxCommentUpdate {
+  readonly id: number
+  readonly text: string
+  readonly author?: string
+}
+
+export interface DocxFootnoteUpdate {
+  readonly id: number
+  readonly text: string
+}
+
 export interface DocxExtrasPatch {
   readonly commentsToAdd?: readonly DocxCommentDraft[]
+  readonly commentsToUpdate?: readonly DocxCommentUpdate[]
   readonly deletedCommentIds?: readonly number[]
   readonly footnotesToAdd?: readonly DocxFootnoteDraft[]
+  readonly footnotesToUpdate?: readonly DocxFootnoteUpdate[]
+  readonly deletedFootnoteIds?: readonly number[]
   readonly insertToc?: boolean
   readonly removeToc?: boolean
 }
@@ -305,6 +319,34 @@ export async function patchDocxExtras(
   if (deletedCommentIds.some((id) => !Number.isInteger(id) || id < 0)) {
     return { bytes: null, reason: 'xml-failed' }
   }
+  for (const update of patch.commentsToUpdate ?? []) {
+    if (
+      !Number.isInteger(update.id) ||
+      update.id < 0 ||
+      typeof update.text !== 'string' ||
+      update.text.trim().length === 0 ||
+      update.text.length > 2000 ||
+      (update.author !== undefined &&
+        (typeof update.author !== 'string' || update.author.length > 80))
+    ) {
+      return { bytes: null, reason: 'xml-failed' }
+    }
+  }
+  const deletedFootnoteIds = patch.deletedFootnoteIds ?? []
+  if (deletedFootnoteIds.some((id) => !Number.isInteger(id) || id < 1)) {
+    return { bytes: null, reason: 'xml-failed' }
+  }
+  for (const update of patch.footnotesToUpdate ?? []) {
+    if (
+      !Number.isInteger(update.id) ||
+      update.id < 1 ||
+      typeof update.text !== 'string' ||
+      update.text.trim().length === 0 ||
+      update.text.length > 2000
+    ) {
+      return { bytes: null, reason: 'xml-failed' }
+    }
+  }
   const zip = await loadZip(data)
   if (!zip) return { bytes: null, reason: 'not-docx' }
   const docEntry = zip.file('word/document.xml')
@@ -356,6 +398,36 @@ export async function patchDocxExtras(
     }
   }
 
+  // 1b. 编辑已有批注内容与作者。
+  if (patch.commentsToUpdate && patch.commentsToUpdate.length > 0 && commentsXml) {
+    for (const update of patch.commentsToUpdate) {
+      const pattern = new RegExp(
+        `<w:comment\\b([^>]*\\bw:id="${update.id}"[^>]*)>([\\s\\S]*?)<\\/w:comment>`,
+      )
+      const match = pattern.exec(commentsXml)
+      if (!match) continue
+      let attrs = match[1] ?? ''
+      if (update.author !== undefined) {
+        const author = update.author.trim() || '作者'
+        if (/w:author="[^"]*"/.test(attrs)) {
+          attrs = attrs.replace(/w:author="[^"]*"/, `w:author="${escapeXmlAttr(author)}"`)
+        } else {
+          attrs += ` w:author="${escapeXmlAttr(author)}"`
+        }
+        if (/w:initials="[^"]*"/.test(attrs)) {
+          attrs = attrs.replace(
+            /w:initials="[^"]*"/,
+            `w:initials="${escapeXmlAttr(author.slice(0, 2))}"`,
+          )
+        }
+      }
+      const rebuilt = `<w:comment${attrs}><w:p><w:r><w:t xml:space="preserve">${escapeXmlText(update.text)}</w:t></w:r></w:p></w:comment>`
+      commentsXml = commentsXml.replace(match[0], rebuilt)
+      changedComments += 1
+      changed = true
+    }
+  }
+
   // 2. 新增批注。
   if (commentsToAdd.length > 0) {
     let paragraphs = nonEmptyParagraphs(xml)
@@ -367,10 +439,7 @@ export async function patchDocxExtras(
     const existingEntries = parseCommentEntries(commentsXml)
     let maxId = existingEntries.reduce((max, entry) => Math.max(max, entry.id), -1)
     const entries: string[] = []
-    // 同一段落的多条批注从后往前替换，避免位置偏移。
-    const indexed = commentsToAdd.map((draft, order) => ({ draft, order }))
-    indexed.sort((left, right) => right.draft.paragraphIndex - left.draft.paragraphIndex)
-    for (const { draft } of indexed) {
+    for (const draft of commentsToAdd) {
       const id = maxId + 1
       maxId = id
       const paragraph = paragraphs[draft.paragraphIndex]!
@@ -399,6 +468,39 @@ export async function patchDocxExtras(
     }
   }
 
+  if (deletedFootnoteIds.length > 0 && footnotesXml) {
+    const existing = parseFootnoteEntries(footnotesXml)
+    for (const id of new Set(deletedFootnoteIds)) {
+      if (!existing.some((entry) => entry.id === id)) continue
+      const refPattern = new RegExp(
+        `<w:r\\b[^>]*>\\s*<w:rPr>[\\s\\S]*?<\\/w:rPr>\\s*<w:footnoteReference w:id="${id}"\\s*\\/>\\s*<\\/w:r>|<w:r\\b[^>]*>\\s*<w:footnoteReference w:id="${id}"\\s*\\/>\\s*<\\/w:r>|<w:footnoteReference w:id="${id}"\\s*\\/>`,
+        'g',
+      )
+      xml = xml.replace(refPattern, '')
+      footnotesXml = footnotesXml.replace(
+        new RegExp(`<w:footnote\\b[^>]*\\bw:id="${id}"[^>]*>[\\s\\S]*?<\\/w:footnote>`, 'g'),
+        '',
+      )
+      changedFootnotes += 1
+      changed = true
+    }
+  }
+
+  // 2c. 编辑已有脚注内容。
+  if (patch.footnotesToUpdate && patch.footnotesToUpdate.length > 0 && footnotesXml) {
+    for (const update of patch.footnotesToUpdate) {
+      const pattern = new RegExp(
+        `<w:footnote\\b([^>]*\\bw:id="${update.id}"[^>]*)>[\\s\\S]*?<\\/w:footnote>`,
+      )
+      const match = pattern.exec(footnotesXml)
+      if (!match) continue
+      const rebuilt = `<w:footnote${match[1]}><w:p><w:pPr><w:pStyle w:val="FootnoteText"/></w:pPr><w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteRef/></w:r><w:r><w:t xml:space="preserve">${escapeXmlText(update.text)}</w:t></w:r></w:p></w:footnote>`
+      footnotesXml = footnotesXml.replace(match[0], rebuilt)
+      changedFootnotes += 1
+      changed = true
+    }
+  }
+
   // 3. 新增脚注。
   if (footnotesToAdd.length > 0) {
     const paragraphs = nonEmptyParagraphs(xml)
@@ -413,9 +515,7 @@ export async function patchDocxExtras(
       footnotesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:footnotes xmlns:w="${W_NS}" xmlns:r="${R_NS}"><w:footnote w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:footnote><w:footnote w:type="continuationSeparator" w:id="0"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote></w:footnotes>`
     }
     const entries: string[] = []
-    const indexed = footnotesToAdd.map((draft, order) => ({ draft, order }))
-    indexed.sort((left, right) => right.draft.paragraphIndex - left.draft.paragraphIndex)
-    for (const { draft } of indexed) {
+    for (const draft of footnotesToAdd) {
       const id = maxId + 1
       maxId = id
       const paragraph = nonEmptyParagraphs(xml)[draft.paragraphIndex]!
@@ -476,12 +576,17 @@ export async function patchDocxExtras(
     if (typesXml) typesXml = removeContentTypeOverride(typesXml, '/word/comments.xml')
   }
 
-  if (footnotesXml) {
+  const remainingFootnotes = parseFootnoteEntries(footnotesXml)
+  if (remainingFootnotes.length > 0) {
     zip.file(footnotesXmlPath, footnotesXml)
     relsXml = ensureRelationship(relsXml, FOOTNOTES_REL, 'footnotes.xml')
     if (typesXml) {
       typesXml = ensureContentTypeOverride(typesXml, '/word/footnotes.xml', FOOTNOTES_TYPE)
     }
+  } else if (footnotesXml) {
+    zip.remove(footnotesXmlPath)
+    relsXml = removeRelationship(relsXml, FOOTNOTES_REL)
+    if (typesXml) typesXml = removeContentTypeOverride(typesXml, '/word/footnotes.xml')
   }
 
   // 让 Word 打开文档时自动更新目录域。

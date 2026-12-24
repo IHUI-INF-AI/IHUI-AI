@@ -5,6 +5,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import JSZip from 'jszip'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { patchDocxExtras } from '@/lib/docx-extras'
 
 const downloadBlobMock = vi.fn()
 vi.mock('@/lib/download', () => ({
@@ -738,6 +739,75 @@ describe('DocEditPanel 合并单元格与文档附加能力', () => {
     expect(xml).toContain('w:instrText')
     expect(await zip.file('word/comments.xml')?.async('string')).toContain('请核对第二段')
     expect(await zip.file('word/footnotes.xml')?.async('string')).toContain('脚注说明')
+  })
+
+  it('支持编辑已有批注与脚注并删除脚注', async () => {
+    const base = await makeImageDocx({ paragraphs: ['第一段正文', '第二段正文'] })
+    const seeded = await patchDocxExtras(base, {
+      commentsToAdd: [{ paragraphIndex: 0, text: '原始批注', author: '李总' }],
+      footnotesToAdd: [{ paragraphIndex: 0, text: '待删除脚注' }],
+    })
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <DocEditPanel
+        file={docxBlob(seeded.bytes!)}
+        name="批注脚注编辑.docx"
+        onClose={() => {}}
+        onSaved={(blob, name) => saved.push({ blob, name })}
+      />,
+    )
+
+    const commentInput = (await screen.findByTestId('doc-edit-comment-edit-0')) as HTMLInputElement
+    expect(commentInput.value).toBe('原始批注')
+    fireEvent.change(commentInput, { target: { value: '修改后的批注' } })
+    const footnoteInput = screen.getByTestId('doc-edit-footnote-edit-1') as HTMLInputElement
+    expect(footnoteInput.value).toBe('待删除脚注')
+    fireEvent.change(footnoteInput, { target: { value: '修改后的脚注' } })
+    fireEvent.click(screen.getByTestId('doc-edit-footnote-delete-1'))
+    expect(screen.getByText('暂无脚注')).toBeTruthy()
+
+    fireEvent.click(screen.getByText('保存为 Word'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const buffer = await saved[0]!.blob.arrayBuffer()
+    const zip = await JSZip.loadAsync(buffer)
+    expect(await zip.file('word/comments.xml')?.async('string')).toContain('修改后的批注')
+    expect(zip.file('word/footnotes.xml')).toBeNull()
+    const xml = await zip.file('word/document.xml')!.async('string')
+    expect(xml).not.toContain('w:footnoteReference')
+  })
+
+  it('支持启用页面边框并设置样式、粗细与颜色', async () => {
+    const bytes = await makeImageDocx({ paragraphs: ['正文'] })
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <DocEditPanel
+        file={docxBlob(bytes)}
+        name="页面边框.docx"
+        onClose={() => {}}
+        onSaved={(blob, name) => saved.push({ blob, name })}
+      />,
+    )
+
+    await screen.findByTestId('doc-edit-page-border-toggle')
+    expect(screen.queryByTestId('doc-edit-page-border-style')).toBeNull()
+    fireEvent.click(screen.getByTestId('doc-edit-page-border-toggle'))
+    fireEvent.change(screen.getByTestId('doc-edit-page-border-style'), {
+      target: { value: 'dotted' },
+    })
+    fireEvent.change(screen.getByTestId('doc-edit-page-border-size'), {
+      target: { value: '2' },
+    })
+    fireEvent.change(screen.getByTestId('doc-edit-page-border-color'), {
+      target: { value: '#336699' },
+    })
+    fireEvent.click(screen.getByText('保存为 Word'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const buffer = await saved[0]!.blob.arrayBuffer()
+    const zip = await JSZip.loadAsync(buffer)
+    const xml = await zip.file('word/document.xml')!.async('string')
+    expect(xml).toContain('<w:pgBorders w:offsetFrom="page">')
+    expect(xml).toContain('<w:top w:val="dotted" w:sz="16" w:space="24" w:color="336699"/>')
+    expect(xml).toContain('<w:left w:val="dotted" w:sz="16" w:space="24" w:color="336699"/>')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

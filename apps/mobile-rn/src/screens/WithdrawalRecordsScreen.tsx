@@ -25,7 +25,8 @@ import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { formatPriceCny } from '@ihui/shared/utils/format'
-import { ErrorState, PageShell } from '@ihui/rn-app'
+import { moneyNumberFormatMoney, moneyNumberFormatMoneyCount } from '@ihui/shared/ui'
+import { ErrorState, MoneyNumberText, PageShell } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -125,9 +126,15 @@ export function WithdrawalRecordsScreen() {
                   style={[styles.summaryCard, cardSurface(tk)]}
                 >
                   <Text style={[styles.label, { color: tk.text.secondary }]}>累计提现</Text>
-                  <Text style={[styles.value, { color: tk.text.primary }]}>
-                    {yuan(summary.totalWithdrawn)}
-                  </Text>
+                  <MoneyNumberText
+                    value={summary.totalWithdrawn}
+                    format={moneyNumberFormatMoney}
+                    formatCount={moneyNumberFormatMoneyCount}
+                    textStyle={styles.value}
+                    lineHeight={rnType.title.lineHeight}
+                    baseColor={tk.text.primary}
+                    tone="money"
+                  />
                 </View>
                 <View
                   style={[styles.summaryCard, cardSurface(tk)]}
@@ -135,9 +142,15 @@ export function WithdrawalRecordsScreen() {
                   <Text style={[styles.label, { color: tk.text.secondary }]}>
                     {t('wallet.processingAmount')}
                   </Text>
-                  <Text style={[styles.value, { color: tk.text.primary }]}>
-                    {yuan(summary.pendingAmount)}
-                  </Text>
+                  <MoneyNumberText
+                    value={summary.pendingAmount}
+                    format={moneyNumberFormatMoney}
+                    formatCount={moneyNumberFormatMoneyCount}
+                    textStyle={styles.value}
+                    lineHeight={rnType.title.lineHeight}
+                    baseColor={tk.text.primary}
+                    tone="money"
+                  />
                 </View>
                 <View
                   style={[styles.summaryCard, cardSurface(tk)]}

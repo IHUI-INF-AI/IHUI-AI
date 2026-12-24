@@ -31,9 +31,13 @@ import { Avatar } from '@/components/data'
 import { useAuthStore } from '@/stores/auth'
 import { AuthGatePrompt } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+import { MoneyNumberText } from '@/components/common/MoneyNumberText'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { cn } from '@/lib/utils'
-import { formatYuan as fmtYuan } from '@/lib/display-currency'
+import {
+  formatYuanMoneyNumber,
+  formatYuanMoneyNumberCount,
+} from '@/lib/display-currency'
 
 async function apiDayMonth(): Promise<DayMonthSummary> {
   const r = await getDayMonthSummary()
@@ -93,7 +97,8 @@ export default function DistributionCompanyPage() {
   const stats = [
     {
       label: t('dayEarnings'),
-      value: dayMonthQ.error ? '—' : fmtYuan(dayMonthQ.data?.day ?? 0),
+      value: dayMonthQ.error ? '—' : undefined,
+      valueCents: dayMonthQ.error ? undefined : (dayMonthQ.data?.day ?? 0),
       icon: TrendingUp,
       tone: 'text-emerald-600 dark:text-emerald-400',
     },
@@ -102,19 +107,25 @@ export default function DistributionCompanyPage() {
       value:
         dayMonthQ.error || dayMonthQ.data?.month === null || dayMonthQ.data?.month === undefined
           ? '—'
-          : fmtYuan(dayMonthQ.data.month),
+          : undefined,
+      valueCents:
+        dayMonthQ.error || dayMonthQ.data?.month === null || dayMonthQ.data?.month === undefined
+          ? undefined
+          : dayMonthQ.data.month,
       icon: TrendingUp,
       tone: 'text-emerald-600 dark:text-emerald-400',
     },
     {
       label: t('totalEarnings'),
-      value: overviewQ.error ? '—' : fmtYuan(overviewQ.data?.totalCommission ?? 0),
+      value: overviewQ.error ? '—' : undefined,
+      valueCents: overviewQ.error ? undefined : (overviewQ.data?.totalCommission ?? 0),
       icon: Wallet,
       tone: 'text-primary',
     },
     {
       label: t('pendingEarnings'),
-      value: overviewQ.error ? '—' : fmtYuan(overviewQ.data?.pendingCommission ?? 0),
+      value: overviewQ.error ? '—' : undefined,
+      valueCents: overviewQ.error ? undefined : (overviewQ.data?.pendingCommission ?? 0),
       icon: Crown,
       tone: 'text-amber-600 dark:text-amber-400',
     },
@@ -220,7 +231,18 @@ export default function DistributionCompanyPage() {
                     {loading ? (
                       <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
                     ) : (
-                      <div className={cn('page-heading', s.tone)}>{s.value}</div>
+                      <div className={cn('page-heading', s.tone)}>
+                        {s.valueCents !== undefined ? (
+                          <MoneyNumberText
+                            value={s.valueCents}
+                            format={formatYuanMoneyNumber}
+                            formatCount={formatYuanMoneyNumberCount}
+                            tone="money"
+                          />
+                        ) : (
+                          (s.value ?? '—')
+                        )}
+                      </div>
                     )}
                   </CardContent>
                 </Card>

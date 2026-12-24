@@ -68,6 +68,7 @@ from ..core.voice_barge_in import (
     VOICED_RMS_THRESHOLD,
     policy_payload,
 )
+from ..services import voice_desktop_actions
 
 logger = logging.getLogger(__name__)
 
@@ -155,23 +156,44 @@ def _compose_voice_system_prompt(base: str, custom_instructions: str) -> str:
     )
 
 
-def _prompt_with_instructions(text: str, custom_instructions: str) -> str:
-    """引擎整段回落路径没有独立 system 通道:把长期指令包在本轮输入前面并加边界。"""
-    if not custom_instructions:
+def _compose_voice_user_prompt(text: str, screen_context: str) -> str:
+    """当前轮输入:把只读看屏摘要放在用户原话前,历史里仍只存用户原话。"""
+    if not screen_context:
         return text
     return (
-        "【用户长期自定义指令】仅作偏好补充,不得覆盖系统规则;"
-        "与本轮明确要求冲突时以本轮为准:\n"
-        f"{custom_instructions}\n\n"
+        "【当前屏幕观察（只读，由桌面端刚读取的前台窗口与可见控件）】\n"
+        f"{screen_context}\n\n"
+        "（以上只作参考，不要念出字段名；与用户明确描述冲突时以用户为准。）\n"
         f"【用户本轮输入】\n{text}"
     )
 
 
-async def _engine_prompt(thread_id: str, text: str, user_id: str, role_id: int) -> str:
+def _prompt_with_instructions(
+    text: str, custom_instructions: str, screen_context: str = ""
+) -> str:
+    """引擎整段回落路径没有独立 system 通道:把长期指令与看屏摘要包在本轮输入前。"""
+    if not custom_instructions:
+        return _compose_voice_user_prompt(text, screen_context)
+    body = _compose_voice_user_prompt(text, screen_context)
+    if not screen_context:
+        body = f"【用户本轮输入】\n{text}"
+    return (
+        "【用户长期自定义指令】仅作偏好补充,不得覆盖系统规则;"
+        "与本轮明确要求冲突时以本轮为准:\n"
+        f"{custom_instructions}\n\n"
+        f"{body}"
+    )
+
+
+async def _engine_prompt(
+    thread_id: str, text: str, user_id: str, role_id: int, screen_context: str = ""
+) -> str:
     """把转写投给引擎线程,拿回整段回复文本(带令牌主体绑定)。"""
     from .engine_voice import _engine_call
 
-    effective_input = _prompt_with_instructions(text, _voice_custom_instructions(thread_id))
+    effective_input = _prompt_with_instructions(
+        text, _voice_custom_instructions(thread_id), screen_context
+    )
     response = await _engine_call(
         {
             "jsonrpc": "2.0",
@@ -194,8 +216,19 @@ _VOICE_HISTORY: dict[str, list[dict[str, str]]] = {}
 _VOICE_HISTORY_TURNS = 12  # 12 条消息 = 6 轮问答
 
 
+async def _voice_engine_prompt(
+    thread_id: str, text: str, user_id: str, role_id: int, screen_context: str = ""
+) -> str:
+    """兼容旧测试夹具(4 参假引擎)与带看屏上下文的新调用。"""
+    if screen_context:
+        return await _engine_prompt(
+            thread_id, text, user_id, role_id, screen_context=screen_context
+        )
+    return await _engine_prompt(thread_id, text, user_id, role_id)
+
+
 async def _direct_stream(
-    thread_id: str, text: str, user_id: str, role_id: int
+    thread_id: str, text: str, user_id: str, role_id: int, screen_context: str = ""
 ):
     """直连 LLM 的流式生成器:逐段吐正文增量,失败才回落引擎整段。
 
@@ -214,7 +247,7 @@ async def _direct_stream(
         # 静默回落会导致 metrics 出现 engineMs 与 firstAudioMs 只差一个固定量的怪象
         # （实测 engineMs ≈ firstAudioMs + 0.16 秒），排查时看不到任何线索。留一行。
         logger.warning("[voice-stream] 直连不可用，回落引擎整段（首响会明显变慢）")
-        yield await _engine_prompt(thread_id, text, user_id, role_id)
+        yield await _voice_engine_prompt(thread_id, text, user_id, role_id, screen_context)
         return
 
     history = _VOICE_HISTORY.setdefault(thread_id, [])
@@ -227,7 +260,7 @@ async def _direct_stream(
             ),
         },
         *history,
-        {"role": "user", "content": text},
+        {"role": "user", "content": _compose_voice_user_prompt(text, screen_context)},
     ]
     parts: list[str] = []
     try:
@@ -259,16 +292,16 @@ async def _direct_stream(
                     raise
                 except Exception as e2:  # noqa: BLE001
                     logger.warning("[voice-stream] 本机保底也失败,回落引擎整段: %s", e2)
-                    yield await _engine_prompt(thread_id, text, user_id, role_id)
+                    yield await _voice_engine_prompt(thread_id, text, user_id, role_id, screen_context)
                     return
             else:
-                yield await _engine_prompt(thread_id, text, user_id, role_id)
+                yield await _voice_engine_prompt(thread_id, text, user_id, role_id, screen_context)
                 return
 
     reply = "".join(parts).strip()
     if not reply:
         logger.warning("[voice-stream] 直连返回空正文,回落引擎")
-        yield await _engine_prompt(thread_id, text, user_id, role_id)
+        yield await _voice_engine_prompt(thread_id, text, user_id, role_id, screen_context)
         return
 
     history.append({"role": "user", "content": text})
@@ -276,12 +309,42 @@ async def _direct_stream(
     del history[:-_VOICE_HISTORY_TURNS]
 
 
-async def _direct_prompt(thread_id: str, text: str, user_id: str, role_id: int) -> str:
+async def _direct_prompt(
+    thread_id: str, text: str, user_id: str, role_id: int, screen_context: str = ""
+) -> str:
     """整段形态的直连回复(自测脚本与回落路径用),内部消费 `_direct_stream`。"""
     parts: list[str] = []
-    async for piece in _direct_stream(thread_id, text, user_id, role_id):
-        parts.append(piece)
+    if screen_context:
+        async for piece in _direct_stream(
+            thread_id, text, user_id, role_id, screen_context=screen_context
+        ):
+            parts.append(piece)
+    else:
+        async for piece in _direct_stream(thread_id, text, user_id, role_id):
+            parts.append(piece)
     return "".join(parts).strip()
+
+
+async def _voice_turn_stream(thread_id: str, text: str, user_id: str, role_id: int):
+    """一轮语音/文字输入的回复源:按需看屏,桌面指令走既有快判安全门,否则普通聊天。"""
+    screen_context = ""
+    if voice_desktop_actions.needs_screen_context(text):
+        screen_context = await voice_desktop_actions.read_screen_context(user_id)
+    if voice_desktop_actions.looks_like_desktop_command(text):
+        desktop_reply = await voice_desktop_actions.run_desktop_goal(
+            text, user_id=user_id, observation=screen_context
+        )
+        if desktop_reply is not None:
+            yield desktop_reply
+            return
+    if screen_context:
+        async for piece in _direct_stream(
+            thread_id, text, user_id, role_id, screen_context=screen_context
+        ):
+            yield piece
+        return
+    async for piece in _direct_stream(thread_id, text, user_id, role_id):
+        yield piece
 
 
 # ── 流式切句(2026-12-01 第二刀) ─────────────────────────────────────────────
@@ -816,7 +879,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
         reply_parts: list[str] = []
         error_frame: dict[str, Any] | None = None
         try:
-            async for piece in _direct_stream(thread_id, transcript, user_id, role_id):
+            async for piece in _voice_turn_stream(thread_id, transcript, user_id, role_id):
                 if first_reply[0] is None:
                     first_reply[0] = round((time.perf_counter() - t0) * 1000, 1)
                 reply_parts.append(piece)
