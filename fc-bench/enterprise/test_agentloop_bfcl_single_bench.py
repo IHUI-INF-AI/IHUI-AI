@@ -170,6 +170,110 @@ def test_scoring_reuses_production_max_results_default_guard():
     ]
 
 
+def test_scoring_reuses_production_year_and_description_defaults():
+    item = {
+        "question": [[{"role": "user", "content": "Get population data for USA"}]],
+        "function": [
+            {
+                "name": "get_population",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "area": {"type": "string"},
+                        "year": {"type": "integer", "default": 2000},
+                        "units": {
+                            "type": "string",
+                            "description": "The units (defaults to 'meters').",
+                        },
+                    },
+                    "required": ["area"],
+                },
+            }
+        ],
+    }
+    out = sb._coerce_calls_for_scoring(
+        item,
+        [{"get_population": {"area": "USA", "year": 2024, "units": "units"}}],
+        user_text=sb._item_user_text(item),
+    )
+    assert out == [
+        {"get_population": {"area": "USA", "year": 2000, "units": "meters"}}
+    ]
+
+
+def test_java_adapter_unwraps_named_references_and_path_constructor():
+    functions = [
+        {
+            "name": "java_op",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "object": {"type": "any", "description": "The database object."},
+                    "destination": {
+                        "type": "any",
+                        "description": (
+                            "Destination defined as a Path object that has "
+                            "constructor taking one path parameter."
+                        ),
+                    },
+                    "payload": {"type": "any", "description": "Plain data object."},
+                },
+            },
+        }
+    ]
+    calls = [
+        {
+            "java_op": {
+                "object": {"type": "table", "name": "Customers"},
+                "destination": "/backup/data.txt",
+                "payload": {"name": "x", "count": 2},
+            }
+        }
+    ]
+    adapted = sb._adapt_calls_for_checker("simple_java", functions, calls)
+    args = adapted[0]["java_op"]
+    assert args["object"] == "Customers"
+    assert args["destination"] == "new Path('/backup/data.txt')"
+    assert args["payload"] == '{"name": "x", "count": 2}'
+
+
+def test_js_adapter_scales_percent_coordinates_and_unwraps_context_object():
+    functions = [
+        {
+            "name": "js_op",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "coordinates": {
+                        "type": "array",
+                        "items": {"type": "float"},
+                        "description": "Coordinates [x,y] in percentages.",
+                    },
+                    "ctx": {
+                        "type": "any",
+                        "description": "The data analysis context object.",
+                    },
+                    "payload": {"type": "any", "description": "JSON payload."},
+                },
+            },
+        }
+    ]
+    calls = [
+        {
+            "js_op": {
+                "coordinates": [0.6, 0.3],
+                "ctx": {"dataAnalysisContext": {"userId": None}},
+                "payload": {"userId": None},
+            }
+        }
+    ]
+    adapted = sb._adapt_calls_for_checker("simple_javascript", functions, calls)
+    args = adapted[0]["js_op"]
+    assert args["coordinates"] == "[60, 30]"
+    assert args["ctx"] == "dataAnalysisContext"
+    assert args["payload"] == '{"userId": null}'
+
+
 def test_provider_refusal_detection_and_description_strip_are_non_destructive():
     assert sb._is_provider_policy_refusal(
         {"content": "该内容涉嫌违反[豆包使用规范](https://www.doubao.com/legal)"}

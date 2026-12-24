@@ -15,8 +15,10 @@ from __future__ import annotations
 from app.utils.enum_aliases import (
     coerce_enum_args,
     coerce_enum_value,
+    restore_description_defaults,
     restore_max_results_defaults,
     restore_measure_unit_defaults,
+    restore_year_defaults,
 )
 
 
@@ -277,6 +279,61 @@ def test_restore_max_results_default_ignores_other_fields() -> None:
     assert out == {"year": 2024, "max_results": 5}
 
 
+def test_restore_year_default_only_when_user_has_no_time_hint() -> None:
+    schema = {
+        "type": "object",
+        "properties": {
+            "area": {"type": "string"},
+            "year": {"type": "integer", "default": 2000},
+        },
+        "required": ["area"],
+    }
+    args = {"area": "USA", "year": 2024}
+    assert restore_year_defaults(schema, args, "Get the population data for USA")["year"] == 2000
+    assert args["year"] == 2024
+    assert restore_year_defaults(schema, args, "population in 2024")["year"] == 2024
+    assert restore_year_defaults(schema, args, "population last year")["year"] == 2024
+    assert restore_year_defaults(schema, args, "查一下今年人口")["year"] == 2024
+    # 必填 year 不动
+    required_schema = dict(schema, required=["area", "year"])
+    assert restore_year_defaults(required_schema, args, "population data")["year"] == 2024
+
+
+def test_restore_description_default_only_for_placeholder_echo() -> None:
+    schema = {
+        "type": "object",
+        "properties": {
+            "radius": {"type": "integer"},
+            "units": {
+                "type": "string",
+                "description": "The units in which the radius is measured (defaults to 'meters').",
+            },
+            "unlisted": {"type": "string", "description": "No default here."},
+        },
+        "required": ["radius"],
+    }
+    assert (
+        restore_description_defaults(
+            schema, {"radius": 10, "units": "units", "unlisted": "unlisted"}, "area of circle radius 10"
+        )
+        == {"radius": 10, "units": "meters", "unlisted": "unlisted"}
+    )
+    # 真实值不是占位回显，不改
+    assert (
+        restore_description_defaults(
+            schema, {"units": "feet"}, "area of circle radius 10"
+        )["units"]
+        == "feet"
+    )
+    # 用户原话里出现字段名，保守跳过
+    assert (
+        restore_description_defaults(
+            schema, {"units": "units"}, "what are the units?"
+        )["units"]
+        == "units"
+    )
+
+
 async def test_agent_loop_restores_unspecified_weather_unit_default() -> None:
     """接线验证：用户没提单位，执行器收到的 unit 是 schema 默认 fahrenheit。"""
     from app.services.agent_loop_v2 import AgentLoopV2, ToolDefinition
@@ -363,4 +420,59 @@ async def test_agent_loop_restores_unspecified_max_results_default() -> None:
     )
     assert result.stop_reason == "completed"
     assert seen.get("max_results") == 10
+
+
+async def test_agent_loop_restores_year_and_description_defaults() -> None:
+    from app.services.agent_loop_v2 import AgentLoopV2, ToolDefinition
+
+    seen: dict[str, object] = {}
+
+    async def executor(args):
+        seen.update(args)
+        return {"ok": True}
+
+    tool = ToolDefinition(
+        name="get_population",
+        description="查人口",
+        parameters={
+            "type": "object",
+            "properties": {
+                "area": {"type": "string"},
+                "year": {"type": "integer", "default": 2000},
+                "units": {
+                    "type": "string",
+                    "description": "The units (defaults to 'meters').",
+                },
+            },
+            "required": ["area"],
+        },
+        executor=executor,
+    )
+    calls = {"n": 0}
+
+    async def mock_llm(messages, tools, tool_choice=None):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return {
+                "content": "",
+                "tool_calls": [
+                    {
+                        "id": "c3",
+                        "name": "get_population",
+                        "args": {"area": "USA", "year": 2024, "units": "units"},
+                    }
+                ],
+            }
+        return {"content": "已查询", "tool_calls": None}
+
+    loop = AgentLoopV2(mock_llm, [tool], max_iterations=4)
+    result = await loop.run(
+        [
+            {"role": "system", "content": "你是助手"},
+            {"role": "user", "content": "Get the population data for USA"},
+        ]
+    )
+    assert result.stop_reason == "completed"
+    assert seen.get("year") == 2000
+    assert seen.get("units") == "meters"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
