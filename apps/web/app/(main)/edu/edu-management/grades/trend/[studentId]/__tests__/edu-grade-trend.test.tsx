@@ -1,51 +1,32 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 const mocks = vi.hoisted(() => ({
-  captured: null as Record<string, unknown> | null,
   trend: vi.fn(),
   weakness: vi.fn(),
-  push: vi.fn(),
 }))
 
 vi.mock('next/navigation', () => ({
   useParams: () => ({ studentId: 'stu-1' }),
-  useRouter: () => ({ push: mocks.push, replace: vi.fn(), back: vi.fn() }),
+  usePathname: () => '/edu/edu-management/grades/trend/stu-1',
 }))
 
 vi.mock('next-intl', () => ({
-  useTranslations: () => (k: string) => k,
-}))
-
-vi.mock('@/hooks/use-theme', () => ({
-  useTheme: () => ({ resolvedTheme: 'light' }),
-}))
-
-vi.mock('@ihui/api-client', () => ({
-  eduExamScoreTrend: mocks.trend,
-  eduExamScoreWeakness: mocks.weakness,
-}))
-
-vi.mock('@ihui/rn-app/pilot', () => ({
-  EduGradeTrendScreen: (p: Record<string, unknown>) => {
-    mocks.captured = p
-    return (
-      <div>
-        <span data-testid="entries">{(p.entries as unknown[]).length}</span>
-        <span data-testid="weaknesses">{(p.weaknesses as unknown[]).length}</span>
-        <span data-testid="selected">{String(p.selectedSubject)}</span>
-        <button type="button" onClick={() => (p.onSelectSubject as (s: string) => void)('数学')}>
-          pick-subject
-        </button>
-      </div>
-    )
+  useTranslations: (ns?: string) => (key: string, vars?: Record<string, unknown>) => {
+    const full = ns ? `${ns}.${key}` : key
+    return vars ? `${full}:${JSON.stringify(vars)}` : full
   },
 }))
+
+vi.mock('@ihui/api-client', async (importOriginal) => {
+  const actual = (await importOriginal()) as Record<string, unknown>
+  return {
+    ...actual,
+    eduExamScoreTrend: (...a: unknown[]) => mocks.trend(...a),
+    eduExamScoreWeakness: (...a: unknown[]) => mocks.weakness(...a),
+  }
+})
 
 import PageClient from '../PageClient'
 
@@ -59,13 +40,20 @@ function renderPage() {
 }
 
 beforeEach(() => {
-  mocks.captured = null
-  mocks.push.mockReset()
+  mocks.trend.mockReset()
+  mocks.weakness.mockReset()
   mocks.trend.mockResolvedValue({
     success: true,
     data: {
       list: [
-        { id: '1', examName: '期中', subject: '数学', score: 88, totalScore: 100, examDate: '2026-11-01' },
+        {
+          id: '1',
+          examName: '期中',
+          subject: '数学',
+          score: 88,
+          totalScore: 100,
+          examDate: '2026-11-01',
+        },
       ],
     },
   })
@@ -83,26 +71,38 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-describe('成绩趋势页承载器', () => {
-  it('认后端真键 weaknesses,并现算 percentage / 回落 weak 判薄弱', async () => {
+describe('成绩趋势页', () => {
+  it('认后端真键 weaknesses，并现算百分比与薄弱标记', async () => {
     renderPage()
-    await waitFor(() => expect(screen.getByTestId('weaknesses').textContent).toBe('1'))
-    const p = mocks.captured
-    expect(p).not.toBeNull()
-    const rows = p!.weaknesses as Array<Record<string, unknown>>
-    expect(rows[0]).toMatchObject({ subject: '数学', percentage: 55, isWeak: true, examCount: 3 })
-    expect((p!.entries as Array<Record<string, unknown>>)[0]).toMatchObject({ score: 88, totalScore: 100 })
+    await waitFor(() => expect(screen.getByText('数学')).toBeTruthy())
+    expect(screen.getByText('eduGrades.weakBadge')).toBeTruthy()
+    expect(screen.getByText(/"percentage":55/)).toBeTruthy()
+    expect(screen.getByText(/"count":3/)).toBeTruthy()
+    expect(mocks.trend).toHaveBeenCalledWith('stu-1', { subject: undefined })
   })
 
-  it('未选科目时不带 subject 参数,选科后第二次请求带 subject', async () => {
+  it('选科后重新请求带 subject，切回全部科目时不带 subject', async () => {
     renderPage()
-    await waitFor(() => expect(mocks.trend).toHaveBeenCalled())
+    await waitFor(() => expect(screen.getByText('数学')).toBeTruthy())
     expect(mocks.trend.mock.calls[0]?.[1]).toEqual({ subject: undefined })
 
-    screen.getByText('pick-subject').click()
+    const trigger = screen.getByRole('combobox')
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: 'mouse' })
+    fireEvent.click(trigger)
+    const option = await screen.findByRole('option', { name: '数学' })
+    fireEvent.click(option)
+
     await waitFor(() => expect(mocks.trend.mock.calls.length).toBeGreaterThan(1))
     expect(mocks.trend.mock.lastCall?.[1]).toEqual({ subject: '数学' })
-    await waitFor(() => expect(screen.getByTestId('selected').textContent).toBe('数学'))
+
+    const triggerAfterSubject = await screen.findByRole('combobox')
+    fireEvent.pointerDown(triggerAfterSubject, {
+      button: 0,
+      ctrlKey: false,
+      pointerType: 'mouse',
+    })
+    fireEvent.click(triggerAfterSubject)
+    fireEvent.click(await screen.findByRole('option', { name: 'eduGrades.allSubjects' }))
+    await waitFor(() => expect(mocks.trend.mock.lastCall?.[1]).toEqual({ subject: undefined }))
   })
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

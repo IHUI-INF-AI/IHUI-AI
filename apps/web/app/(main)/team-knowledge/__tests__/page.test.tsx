@@ -1,35 +1,22 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
-import * as React from 'react'
-import { describe, expect, it, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
-
-/** 捕获传给共享屏的 props，只验证承载器接线，不渲染 RN 实体。 */
-const captured: { props?: Record<string, unknown> } = {}
-
-vi.mock('@ihui/rn-app/pilot', () => ({
-  TeamKnowledgeScreen: (props: Record<string, unknown>) => {
-    captured.props = props
-    return <div data-testid="tk-screen">screen</div>
-  },
+const mocks = vi.hoisted(() => ({
+  list: vi.fn(),
+  create: vi.fn(),
 }))
 
-const listKnowledgeSpaces = vi.fn()
-const createKnowledgeSpace = vi.fn()
+vi.mock('@ihui/api-client', async (importOriginal) => {
+  const actual = (await importOriginal()) as Record<string, unknown>
+  return {
+    ...actual,
+    listKnowledgeSpaces: (...a: unknown[]) => mocks.list(...a),
+    createKnowledgeSpace: (...a: unknown[]) => mocks.create(...a),
+  }
+})
 
-vi.mock('@ihui/api-client', () => ({
-  listKnowledgeSpaces: (...args: unknown[]) => listKnowledgeSpaces(...args),
-  createKnowledgeSpace: (...args: unknown[]) => createKnowledgeSpace(...args),
-}))
-
-vi.mock('@/hooks/use-theme', () => ({
-  useTheme: () => ({ resolvedTheme: 'light' }),
-}))
-
-vi.mock('@/components/feedback', () => ({
-  confirmDialog: vi.fn(async () => true),
+vi.mock('next-intl', () => ({
+  useTranslations: (ns?: string) => (key: string) => (ns ? `${ns}.${key}` : key),
 }))
 
 vi.mock('../_components/SpaceMembersPanel', () => ({
@@ -44,76 +31,48 @@ vi.mock('../_components/KnowledgeItemList', () => ({
   ),
 }))
 
-vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
-}))
-
 import TeamKnowledgePage from '../page'
 
-type ScreenProps = {
-  teamId: string
-  spaces: Array<{ id: string }>
-  selectedSpaceId: string
-  onChangeTeamId: (v: string) => void
-  onSearch: () => Promise<void>
-  renderMembers: (id: string) => React.ReactNode
-  renderItems: (id: string) => React.ReactNode
-}
-
-const spaces = [
+const SPACES = [
   { id: 's1', name: '空间一', myRole: 'owner', visibility: 'team' },
   { id: 's2', name: '空间二', myRole: 'viewer', visibility: 'restricted' },
 ]
 
-/** 改完 teamId 后必须等一次重渲染，拿到的 onSearch 才用新值。 */
-async function setTeamAndSearch(value: string) {
-  const before = captured.props as ScreenProps
-  before.onChangeTeamId(value)
-  await waitFor(() => expect((captured.props as ScreenProps).teamId).toBe(value))
-  await (captured.props as ScreenProps).onSearch()
+async function searchTeam(teamId: string) {
+  fireEvent.change(screen.getByLabelText('teamKnowledge.teamLabel'), {
+    target: { value: teamId },
+  })
+  fireEvent.click(screen.getByText('teamKnowledge.searchBtn'))
 }
 
-describe('团队知识页（共享屏承载器）', () => {
+describe('团队知识页', () => {
   beforeEach(() => {
-    captured.props = undefined
-    listKnowledgeSpaces.mockReset()
-    createKnowledgeSpace.mockReset()
+    cleanup()
     window.localStorage.clear()
+    mocks.list.mockReset()
+    mocks.list.mockResolvedValue(SPACES)
+    mocks.create.mockReset()
   })
 
-  it('查询后把空间列表与首个选中项传给共享屏', async () => {
-    listKnowledgeSpaces.mockResolvedValue(spaces)
+  it('输入团队 ID 查询后展示空间列表，默认选中首个空间并挂载成员与条目面板', async () => {
     render(<TeamKnowledgePage />)
+    await searchTeam('team-1')
 
-    await waitFor(() => expect(captured.props).toBeDefined())
-    await setTeamAndSearch('team-1')
-
-    await waitFor(() => expect((captured.props as ScreenProps).spaces).toHaveLength(2))
-    expect(listKnowledgeSpaces).toHaveBeenCalledWith({ teamId: 'team-1' })
-    expect((captured.props as ScreenProps).selectedSpaceId).toBe('s1')
-    expect(screen.getByTestId('tk-screen')).toBeTruthy()
+    await waitFor(() => expect(mocks.list).toHaveBeenCalledWith({ teamId: 'team-1' }))
+    expect(await screen.findByText('空间一')).toBeTruthy()
+    expect(screen.getByText('空间二')).toBeTruthy()
+    expect(screen.getByTestId('members-panel').textContent).toBe('s1')
+    expect(screen.getByTestId('items-panel').textContent).toBe('s1')
+    expect(window.localStorage.getItem('ihui:team-knowledge:teamId')).toBe('team-1')
   })
 
-  it('两个注入槽按空间取到各自的 web 富面板', async () => {
-    listKnowledgeSpaces.mockResolvedValue(spaces)
+  it('切换空间后成员与条目面板跟着切到选中空间', async () => {
     render(<TeamKnowledgePage />)
+    await searchTeam('team-1')
+    await screen.findByText('空间二')
 
-    await waitFor(() => expect(captured.props).toBeDefined())
-    await setTeamAndSearch('team-1')
-    await waitFor(() => expect((captured.props as ScreenProps).spaces).toHaveLength(2))
-
-    const { renderMembers, renderItems } = captured.props as ScreenProps
-
-    const members = render(<>{renderMembers('s2')}</>)
-    expect(members.getByTestId('members-panel').textContent).toBe('s2')
-    members.unmount()
-
-    const items = render(<>{renderItems('s2')}</>)
-    expect(items.getByTestId('items-panel').textContent).toBe('s2')
-    items.unmount()
-
-    // 不存在的空间不渲染任何东西
-    expect(renderMembers('nope')).toBeNull()
+    fireEvent.click(screen.getByText('空间二'))
+    await waitFor(() => expect(screen.getByTestId('members-panel').textContent).toBe('s2'))
+    expect(screen.getByTestId('items-panel').textContent).toBe('s2')
   })
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

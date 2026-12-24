@@ -36,6 +36,8 @@ import {
 import { ChartTip } from '@/components/charts/ChartTip'
 import { FeaturePageShell } from '@/components/layout'
 import {
+  Badge,
+  Button,
   Card,
   CardContent,
   CardHeader,
@@ -45,7 +47,6 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Badge,
 } from '@ihui/ui-react'
 
 /* ─── Types ─── */
@@ -66,6 +67,21 @@ interface WeaknessItem {
   percentage: number
   examCount: number
   isWeak: boolean
+}
+
+interface RawWeaknessItem {
+  subject: string
+  avgScore: number
+  totalScore?: number
+  percentage?: number
+  examCount?: number
+  isWeak?: boolean
+  weak?: boolean | number
+}
+
+interface WeaknessResp {
+  weaknesses?: RawWeaknessItem[]
+  weakness?: RawWeaknessItem[]
 }
 
 /* ─── API helper ─── */
@@ -89,11 +105,17 @@ export default function TrendPage() {
   const params = useParams()
   const studentId = params?.studentId as string
   const t = useTranslations('eduGrades')
+  const tc = useTranslations('common')
 
   const [selectedSubject, setSelectedSubject] = React.useState('')
 
   /* ── Queries ── */
-  const { data: trendData, isLoading: trendLoading } = useQuery({
+  const {
+    data: trendData,
+    isLoading: trendLoading,
+    isError: trendError,
+    refetch: refetchTrend,
+  } = useQuery({
     queryKey: ['edu-ai-management', 'exam-score', 'trend', studentId, selectedSubject],
     queryFn: async () => {
       const r = await eduExamScoreTrend<{ list: TrendEntry[] }>(studentId, {
@@ -103,12 +125,19 @@ export default function TrendPage() {
       return r.data
     },
     enabled: !!studentId,
+    // 切换科目时保留旧数据，筛选器与图表不整页闪烁
+    placeholderData: (prev) => prev,
   })
 
-  const { data: weaknessData, isLoading: weaknessLoading } = useQuery({
+  const {
+    data: weaknessData,
+    isLoading: weaknessLoading,
+    isError: weaknessError,
+    refetch: refetchWeakness,
+  } = useQuery({
     queryKey: ['edu-ai-management', 'exam-score', 'weakness', studentId],
     queryFn: async () => {
-      const r = await eduExamScoreWeakness<{ weakness: WeaknessItem[] }>(studentId)
+      const r = await eduExamScoreWeakness<WeaknessResp>(studentId)
       if (!r.success) throw new Error(r.error)
       return r.data
     },
@@ -116,7 +145,34 @@ export default function TrendPage() {
   })
 
   const trendList = React.useMemo(() => trendData?.list ?? [], [trendData])
-  const weakness = React.useMemo(() => weaknessData?.weakness ?? [], [weaknessData])
+  const weakness = React.useMemo<WeaknessItem[]>(() => {
+    const rows = weaknessData?.weaknesses ?? weaknessData?.weakness ?? []
+    return rows.map((row) => {
+      const totalScore = row.totalScore ?? 0
+      const percentage =
+        typeof row.percentage === 'number'
+          ? row.percentage
+          : totalScore > 0
+            ? Math.round((row.avgScore / totalScore) * 100)
+            : 0
+      const isWeak =
+        typeof row.isWeak === 'boolean'
+          ? row.isWeak
+          : typeof row.weak === 'boolean'
+            ? row.weak
+            : typeof row.weak === 'number'
+              ? row.weak > 0
+              : percentage < 60
+      return {
+        subject: row.subject,
+        avgScore: row.avgScore,
+        totalScore,
+        percentage,
+        examCount: row.examCount ?? 0,
+        isWeak,
+      }
+    })
+  }, [weaknessData])
 
   /* ── Derived ── */
   const subjects = React.useMemo(() => {
@@ -151,7 +207,7 @@ export default function TrendPage() {
   }, [weakness])
 
   /* ── Loading / Error ── */
-  if (trendLoading || weaknessLoading) {
+  if ((trendLoading && !trendData) || (weaknessLoading && !weaknessData)) {
     return (
       <FeaturePageShell
         title={t('trendTitle')}
@@ -182,7 +238,10 @@ export default function TrendPage() {
       <Card>
         <CardContent className="min-[640px]:p-3 flex items-center gap-3 p-3">
           <BookOpen className="h-4 w-4 text-muted-foreground" />
-          <Select value={selectedSubject} onValueChange={setSelectedSubject}>
+          <Select
+            value={selectedSubject || 'all'}
+            onValueChange={(value) => setSelectedSubject(value === 'all' ? '' : value)}
+          >
             <SelectTrigger className="w-40">
               <SelectValue placeholder={t('allSubjects')} />
             </SelectTrigger>
@@ -204,10 +263,19 @@ export default function TrendPage() {
           <CardTitle className="flex items-center gap-2 text-body font-medium">
             <TrendingUp className="h-4 w-4" />
             {t('scoreTrend')}
+            {trendLoading && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
           </CardTitle>
         </CardHeader>
         <CardContent>
-          {trendList.length === 0 ? (
+          {trendError ? (
+            <div className="flex flex-col items-center justify-center gap-3 py-12 text-muted-foreground">
+              <AlertCircle className="h-8 w-8" />
+              <p className="text-body">{tc('loadFailed')}</p>
+              <Button variant="secondary" size="sm" onClick={() => refetchTrend()}>
+                {tc('retry')}
+              </Button>
+            </div>
+          ) : trendList.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
               <AlertCircle className="mb-2 h-8 w-8" />
               <p className="text-body">{t('emptyScores')}</p>
@@ -256,7 +324,15 @@ export default function TrendPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          {radarData.length === 0 ? (
+          {weaknessError ? (
+            <div className="flex flex-col items-center justify-center gap-3 py-12 text-muted-foreground">
+              <AlertCircle className="h-8 w-8" />
+              <p className="text-body">{tc('loadFailed')}</p>
+              <Button variant="secondary" size="sm" onClick={() => refetchWeakness()}>
+                {tc('retry')}
+              </Button>
+            </div>
+          ) : radarData.length === 0 ? (
             <div className="flex items-center justify-center py-12 text-muted-foreground">
               <p className="text-body">{t('emptySubjects')}</p>
             </div>
@@ -282,44 +358,46 @@ export default function TrendPage() {
       </Card>
 
       {/* Weakness List */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-body font-medium">
-            <AlertTriangle className="h-4 w-4" />
-            {t('weaknesses')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {weakness.length === 0 ? (
-            <div className="empty-state-center">
-              <p className="text-body">{t('emptyData')}</p>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {weakness.map((w) => (
-                <div
-                  key={w.subject}
-                  className="flex items-center justify-between rounded-md border p-3"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="font-medium">{w.subject}</span>
-                    {w.isWeak && (
-                      <Badge variant="destructive" className="text-size-badge">
-                        {t('weakBadge')}
-                      </Badge>
-                    )}
+      {!weaknessError && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-body font-medium">
+              <AlertTriangle className="h-4 w-4" />
+              {t('weaknesses')}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {weakness.length === 0 ? (
+              <div className="empty-state-center">
+                <p className="text-body">{t('emptyData')}</p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {weakness.map((w) => (
+                  <div
+                    key={w.subject}
+                    className="flex items-center justify-between rounded-md border p-3"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="font-medium">{w.subject}</span>
+                      {w.isWeak && (
+                        <Badge variant="destructive" className="text-size-badge">
+                          {t('weakBadge')}
+                        </Badge>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-4 text-body text-muted-foreground">
+                      <span>{t('avgScoreStat', { score: w.avgScore })}</span>
+                      <span>{t('scoreRateStat', { percentage: w.percentage })}</span>
+                      <span>{t('examCountStat', { count: w.examCount })}</span>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-4 text-body text-muted-foreground">
-                    <span>{t('avgScoreStat', { score: w.avgScore })}</span>
-                    <span>{t('scoreRateStat', { percentage: w.percentage })}</span>
-                    <span>{t('examCountStat', { count: w.examCount })}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
     </FeaturePageShell>
   )
 }

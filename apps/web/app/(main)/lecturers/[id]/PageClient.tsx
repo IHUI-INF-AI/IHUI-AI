@@ -10,8 +10,9 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { PlayCircle, Eye, ArrowLeft, Loader2 } from 'lucide-react'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { Avatar } from '@/components/data/Avatar'
 
 interface Lecturer {
@@ -47,6 +48,7 @@ export default function LecturerDetailPageClient() {
   const { id } = useParams<{ id: string }>()
   const t = useTranslations('lecturer')
   const tl = useTranslations('live')
+  const tCommon = useTranslations('common')
 
   const lecturerQuery = useQuery({
     queryKey: ['live', 'lecturer', id],
@@ -67,6 +69,30 @@ export default function LecturerDetailPageClient() {
     return (
       <div className="mx-auto flex w-full max-w-6xl items-center justify-center py-12">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    )
+  }
+
+  const lecturerError = lecturerQuery.error as (Error & { status?: number }) | null
+  if (lecturerError && lecturerError.status !== 404) {
+    return (
+      <div className="mx-auto w-full max-w-6xl space-y-4 py-12 text-center">
+        <PlayCircle className="mx-auto h-10 w-10 text-muted-foreground" />
+        <p className="text-body text-destructive">
+          {toUserFriendlyMessage(lecturerError) || tCommon('loadFailed')}
+        </p>
+        <div className="flex items-center justify-center gap-2">
+          <Button size="sm" variant="outline" onClick={() => void lecturerQuery.refetch()}>
+            {tCommon('retry')}
+          </Button>
+          <Link
+            href="/lecturers"
+            className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            {t('backToList')}
+          </Link>
+        </div>
       </div>
     )
   }
@@ -122,6 +148,13 @@ export default function LecturerDetailPageClient() {
         {channelsQuery.isLoading ? (
           <div className="flex items-center justify-center py-8">
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+          </div>
+        ) : channelsQuery.error ? (
+          <div className="form-error-box flex flex-wrap items-center justify-between gap-2">
+            <span>{toUserFriendlyMessage(channelsQuery.error) || tCommon('loadFailed')}</span>
+            <Button size="sm" variant="outline" onClick={() => void channelsQuery.refetch()}>
+              {tCommon('retry')}
+            </Button>
           </div>
         ) : channels.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
