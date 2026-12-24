@@ -1,0 +1,73 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// 公网边缘公开路由配置回归：
+// ① 静态打包路由必须对应真实 Web 页面，已删除旧页不得残留回潮；
+// ② 静态路由不得与动态模板重叠，否则精确静态命中会让预热缓存键错配、切流后首访重新回源；
+// ③ HTTP/3 Alt-Svc 的 IPv4 广播端口必须与 Caddy QUIC 实际监听端口一致。
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync, readdirSync } from 'node:fs'
+import { dirname, join, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
+const readText = (rel) => readFileSync(join(ROOT, rel), 'utf8')
+const staticRoutes = JSON.parse(readText('deploy/win/edge-bundle-app-routes.json'))
+
+function walkPages(dir, out = []) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue
+    const full = join(dir, entry.name)
+    if (entry.isDirectory()) walkPages(full, out)
+    else if (/^page\.(?:tsx|jsx|js)$/.test(entry.name)) out.push(full)
+  }
+  return out
+}
+
+function actualPageRoutes() {
+  return new Set(walkPages(join(ROOT, 'apps/web/app')).map((file) => {
+    const segments = relative(join(ROOT, 'apps/web/app'), dirname(file))
+      .replaceAll('\\', '/')
+      .split('/')
+      .filter((segment) => segment && !/^\([^)]*\)$/.test(segment))
+    return `/${segments.join('/')}`
+  }))
+}
+
+test('edge-bundle-app-routes 每条静态路由都必须有真实页面', () => {
+  const pages = actualPageRoutes()
+  const missing = staticRoutes.filter((route) => !pages.has(route))
+  assert.deepEqual(missing, [], `发现没有真实页面支撑的静态路由（已删旧页不得残留）: ${missing.join(', ')}`)
+})
+
+test('静态路由不得与公开动态模板重叠（防预热缓存键错配）', () => {
+  const edgeSource = readText('deploy/win/ihui-local-edge.mjs')
+  const block = edgeSource.match(/const PUBLIC_DYNAMIC_CACHE_BUNDLE_KEYS = new Set\(\[([\s\S]*?)\]\)/)?.[1] || ''
+  const publicDynamicKeys = new Set([...block.matchAll(/'([^']+)'/g)].map((m) => m[1]))
+  assert.ok(publicDynamicKeys.size > 0, '未解析到 PUBLIC_DYNAMIC_CACHE_BUNDLE_KEYS')
+  const patterns = JSON.parse(readText('deploy/win/edge-bundle-pattern-routes.json'))
+    .filter((item) => publicDynamicKeys.has(item.key) && item.key.includes('['))
+    .map((item) => ({ key: item.key, re: new RegExp(item.regex) }))
+  const overlaps = staticRoutes.flatMap((route) => {
+    const hit = patterns.find((item) => item.re.test(route))
+    return hit ? [`${route} => ${hit.key}`] : []
+  })
+  assert.deepEqual(overlaps, [], `静态路由与动态模板重叠会让公开页绕过预热缓存: ${overlaps.join(', ')}`)
+})
+
+test('HTTP/3 Alt-Svc 广播端口必须与 Caddy 监听端口一致', () => {
+  const caddy = readText('deploy/win/Caddyfile-quic')
+  const match = caddy.match(/^https:\/\/:(\d+)\b/m)
+  assert.ok(match, 'Caddyfile-quic 缺少 https://:<port> 监听配置')
+  const port = match[1]
+  const install = readText('deploy/win/install-public-edge.ps1')
+  assert.ok(
+    install.includes(`IHUI_LOCAL_EDGE_ALT_SVC_V4=h3=":${port}"`),
+    `install-public-edge.ps1 的 IPv4 Alt-Svc 端口必须指向 ${port}`,
+  )
+  assert.ok(
+    install.includes(`IHUI_LOCAL_EDGE_ALT_SVC=h3=":${port}"`),
+    `install-public-edge.ps1 的默认 Alt-Svc 端口必须指向 ${port}`,
+  )
+})
