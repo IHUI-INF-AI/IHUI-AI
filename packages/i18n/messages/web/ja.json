@@ -28639,6 +28639,7 @@
     "clear": "クリア",
     "clearAll": "すべてクリア",
     "emptyKeyword": "検索キーワードを入力してください",
+    "fileCount": "{count} ファイル",
     "contentEmpty": "一致するユーザー・プロジェクト・ファイルはありません",
     "emptyResult": "するがつかりません",
     "history": "検索履歴",

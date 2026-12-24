@@ -28815,6 +28815,7 @@
     "clear": "Clear",
     "clearAll": "Clear All",
     "emptyKeyword": "Enter a keyword to search",
+    "fileCount": "{count} files",
     "contentEmpty": "No matching users, projects, or files",
     "emptyResult": "No matching results",
     "history": "Search History",

@@ -28830,6 +28830,7 @@
     "clear": "清除",
     "clearAll": "清除全部",
     "emptyKeyword": "請輸入搜索關鍵詞",
+    "fileCount": "{count} 個檔案",
     "contentEmpty": "未在使用者、專案或檔案中找到相符內容",
     "emptyResult": "未找到匹配結果",
     "history": "搜索歷史",
