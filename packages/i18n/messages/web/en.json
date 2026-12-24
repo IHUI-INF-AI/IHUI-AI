@@ -12437,9 +12437,7 @@
         }
       }
     },
-    "title": "AI World",
-    "loadMore": "Load more",
-    "loadFailed": "Failed to load"
+    "title": "AI World"
   },
   "aiWorldCreatePage": {
     "back": "Back",
@@ -17300,8 +17298,7 @@
     "image": "Insert image",
     "wordCount": "{count} words",
     "readingTime": "About {minutes} min",
-    "autoSaved": "Auto saved",
-    "skeletonLoading": "Loading editor…"
+    "autoSaved": "Auto saved"
   },
   "edu": {
     "qa": {
@@ -19934,11 +19931,7 @@
       "statusClosed": "Closed",
       "statusExited": "Exited",
       "title": "Terminal Sessions"
-    },
-    "pathOutOfBounds": "Path is out of bounds",
-    "timelineNoCommitMessage": "No commit message",
-    "timelineLoadFailed": "Failed to load Git history",
-    "statusCheckPassed": "Checks passed"
+    }
   },
   "imageGenPage": {
     "download": "Download",
@@ -21306,8 +21299,7 @@
       "title": "Start by role",
       "titleEn": "START BY ROLE",
       "subtitle": "Not sure where to start? Pick your role and jump straight to the features you'll use most."
-    },
-    "previewBanner": "Draft preview mode — this is an admin draft preview; production is unchanged"
+    }
   },
   "mcp": {
     "addServer": "Add external tool",
@@ -21372,9 +21364,7 @@
     "appResourceNoHtml": "This resource has no renderable HTML body",
     "appUnknownMethod": "Unknown method: {method}",
     "appHostNoServer": "This host has no server ownership and cannot proxy outbound requests",
-    "appToolCallMissingName": "tools/call is missing name",
-    "collapseNode": "Collapse node",
-    "expandNode": "Expand node"
+    "appToolCallMissingName": "tools/call is missing name"
   },
   "mcpStore": {
     "title": "Tool extensions",
@@ -21575,8 +21565,7 @@
   },
   "mentionSearch": {
     "keywordAriaLabel": "Keyword",
-    "mentionTypeAriaLabel": "Mention type",
-    "searchFailed": "Search failed"
+    "mentionTypeAriaLabel": "Mention type"
   },
   "mobileDashboardPage": {
     "dauTrend": {
@@ -25731,9 +25720,7 @@
       "invalid": "Please enter a valid IP address",
       "loadFailed": "Failed to load IP whitelist",
       "placeholder": "Enter IP address",
-      "title": "IP Whitelist",
-      "addAria": "Add IP allowlist entry",
-      "removeAria": "Remove IP allowlist entry"
+      "title": "IP Whitelist"
     },
     "labels": {
       "notificationSound": "Notice",
@@ -25907,8 +25894,7 @@
       "scanQR": "Scan the QR code with an authenticator app",
       "statusLoadFailed": "Failed to load two-factor authentication status",
       "title": "Two-Factor Authentication",
-      "verify": "Verify & enable",
-      "copySecretAria": "Copy two-factor authentication secret"
+      "verify": "Verify & enable"
     },
     "appPermission": "App Permissions",
     "changePassword": "Change Password",
@@ -26055,8 +26041,7 @@
     "billing": {
       "loginRequired": "Sign in to view billing rules, usage, and invoices"
     },
-    "operationFailedRetry": "Operation failed. Please try again later.",
-    "overviewLoadFailed": "Failed to load data"
+    "operationFailedRetry": "Operation failed. Please try again later."
   },
   "shareContentPage": {
     "aiGenerated": "Zhihui AI Generated",
@@ -27951,9 +27936,7 @@
     "workspacePermissionTitle": "Workspace folder access needs confirmation",
     "workspacePermissionDescription": "Folder access for \"{name}\" needs to be selected again after refresh before AI can read or write files. Click \"Add workspace\" and select the same folder again.",
     "workspaceRemoteTitle": "Local file tools are unavailable",
-    "workspaceRemoteDescription": "This desktop app is loading the online site with the \"Cloud\" engine, so the server cannot read your local disk. Go to Settings → Preferences → Execution engine, switch to \"Local\" and start the local service, or use the browser folder picker instead.",
-    "fileTooLarge": "File exceeds the size limit ({size} MB): {names}",
-    "maxSelectCount": "You can select up to {count} files at once"
+    "workspaceRemoteDescription": "This desktop app is loading the online site with the \"Cloud\" engine, so the server cannot read your local disk. Go to Settings → Preferences → Execution engine, switch to \"Local\" and start the local service, or use the browser folder picker instead."
   },
   "kanban": {
     "newTask": "New task",
@@ -33231,8 +33214,7 @@
     "maintRestore": "Restore",
     "maintDelete": "Delete",
     "maintClose": "Close",
-    "localSession": "local session",
-    "taskPanelLoading": "Loading task panel…"
+    "localSession": "local session"
   },
   "appUpdate": {
     "gateQuitFailed": "Failed to quit",
@@ -38288,10 +38270,7 @@
     "syncLogStatusSuccess": "Success",
     "syncLogStatusFail": "Failed",
     "syncLogStatusSkipped": "Skipped",
-    "syncLogStatusRunning": "Running",
-    "sortLatest": "Latest",
-    "sortHot": "Hot",
-    "sortBest": "Best"
+    "syncLogStatusRunning": "Running"
   },
   "publishAcceptance": {
     "verified": "Verified",
@@ -41218,24 +41197,24 @@
     "highlightPink": "Pink",
     "highlightOrange": "Orange",
     "tableName": "Table {ordinal}",
-    "cellIndexName": "Row {row}, column {col}",
+    "cellIndexName": "Cell {row}-{col}",
     "insertTable": "Insert table",
     "slideSizeLabel": "Slide size",
-    "slideSizeCustom": "Custom",
-    "slideSizeHint": "Applies to the whole presentation",
-    "slideSizeReset": "Reset size",
+    "slideSizeCustom": "Current custom size",
+    "slideSizeHint": "All slide content scales proportionally on save",
+    "slideSizeReset": "Restore original size",
     "fontAria": "{name} font",
     "fontTitle": "Font",
-    "letterSpacingFieldAria": "{name} letter spacing",
-    "letterSpacingTitle": "Letter spacing",
+    "letterSpacingFieldAria": "{name} character spacing",
+    "letterSpacingTitle": "Character spacing",
     "spacingWide": "Wide {value} pt",
     "spacingTight": "Tight {value} pt",
     "strikeAria": "{name} strikethrough",
     "highlightAria": "{name} highlight color",
-    "highlightTitle": "Highlight color",
-    "clearHighlightAria": "Clear highlight on {name}",
+    "highlightTitle": "Text highlight",
+    "clearHighlightAria": "{name} clear highlight",
     "clearHighlight": "Clear highlight",
-    "cellHighlightAria": "{name} cell highlight color"
+    "cellHighlightAria": "{name} text highlight"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "Failed to read the spreadsheet. Make sure the file is not corrupted.",

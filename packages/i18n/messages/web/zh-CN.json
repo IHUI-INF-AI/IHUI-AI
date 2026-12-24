@@ -12437,9 +12437,7 @@
         }
       }
     },
-    "title": "AI 世界",
-    "loadMore": "加载更多",
-    "loadFailed": "加载失败"
+    "title": "AI 世界"
   },
   "aiWorldCreatePage": {
     "back": "返回",
@@ -17325,8 +17323,7 @@
     "image": "插入图片",
     "wordCount": "{count} 字",
     "readingTime": "约 {minutes} 分钟",
-    "autoSaved": "已自动保存",
-    "skeletonLoading": "编辑器加载中…"
+    "autoSaved": "已自动保存"
   },
   "edu": {
     "qa": {
@@ -19959,11 +19956,7 @@
       "statusClosed": "已关闭",
       "statusExited": "已退出",
       "title": "终端会话"
-    },
-    "pathOutOfBounds": "路径越界",
-    "timelineNoCommitMessage": "暂无提交信息",
-    "timelineLoadFailed": "Git 历史加载失败",
-    "statusCheckPassed": "检查通过"
+    }
   },
   "imageGenPage": {
     "download": "下载",
@@ -21331,8 +21324,7 @@
       "title": "按身份选场景",
       "titleEn": "START BY ROLE",
       "subtitle": "不确定从哪开始？找到你的身份，常用功能一键直达。"
-    },
-    "previewBanner": "草稿预览模式 — 此为后台草稿预览，生产环境未变化"
+    }
   },
   "mcp": {
     "addServer": "添加外部工具",
@@ -21397,9 +21389,7 @@
     "appResourceNoHtml": "该资源没有可渲染的 HTML 正文",
     "appUnknownMethod": "未知方法: {method}",
     "appHostNoServer": "该宿主没有 server 归属,不能代理出站",
-    "appToolCallMissingName": "tools/call 缺少 name",
-    "collapseNode": "收起节点",
-    "expandNode": "展开节点"
+    "appToolCallMissingName": "tools/call 缺少 name"
   },
   "mcpStore": {
     "title": "工具扩展",
@@ -21600,8 +21590,7 @@
   },
   "mentionSearch": {
     "keywordAriaLabel": "关键词",
-    "mentionTypeAriaLabel": "提及类型",
-    "searchFailed": "搜索失败"
+    "mentionTypeAriaLabel": "提及类型"
   },
   "mobileDashboardPage": {
     "dauTrend": {
@@ -25756,9 +25745,7 @@
       "invalid": "请输入有效的 IP 地址",
       "placeholder": "请输入 IP 地址",
       "title": "IP 白名单",
-      "loadFailed": "IP 白名单加载失败",
-      "addAria": "添加 IP 白名单",
-      "removeAria": "移除 IP 白名单"
+      "loadFailed": "IP 白名单加载失败"
     },
     "labels": {
       "notificationSound": "通知声音",
@@ -25932,8 +25919,7 @@
       "scanQR": "使用 authenticator 扫描二维码",
       "statusLoadFailed": "双因素认证状态加载失败",
       "title": "双因素认证",
-      "verify": "验证并启用",
-      "copySecretAria": "复制两步验证密钥"
+      "verify": "验证并启用"
     },
     "appPermission": "应用权限",
     "changePassword": "修改密码",
@@ -26080,8 +26066,7 @@
     "billing": {
       "loginRequired": "登录后查看计费规则、用量与发票记录"
     },
-    "operationFailedRetry": "操作失败，请稍后重试",
-    "overviewLoadFailed": "数据加载失败"
+    "operationFailedRetry": "操作失败，请稍后重试"
   },
   "shareContentPage": {
     "aiGenerated": "智汇 AI 生成",
@@ -27976,9 +27961,7 @@
     "workspacePermissionTitle": "工作区目录授权需要重新确认",
     "workspacePermissionDescription": "「{name}」的目录授权在刷新后需要重新选择一次该目录,AI 才能继续读写文件。请点「添加工作区」重新选择同一目录。",
     "workspaceRemoteTitle": "本地文件工具当前不可用",
-    "workspaceRemoteDescription": "当前桌面端加载的是线上站点且引擎为「云端」,服务器读不到本机磁盘。请在 设置→偏好→执行引擎 切到「本地」并启动本机服务,或改用浏览器选择目录。",
-    "fileTooLarge": "文件超过大小上限({size}MB):{names}",
-    "maxSelectCount": "单次最多选择 {count} 个文件"
+    "workspaceRemoteDescription": "当前桌面端加载的是线上站点且引擎为「云端」,服务器读不到本机磁盘。请在 设置→偏好→执行引擎 切到「本地」并启动本机服务,或改用浏览器选择目录。"
   },
   "kanban": {
     "newTask": "新建任务",
@@ -33256,8 +33239,7 @@
     "maintRestore": "恢复",
     "maintDelete": "删除",
     "maintClose": "关闭",
-    "localSession": "本机会话",
-    "taskPanelLoading": "加载任务面板…"
+    "localSession": "本机会话"
   },
   "appUpdate": {
     "gateQuitFailed": "退出失败",
@@ -38046,10 +38028,7 @@
     "syncLogStatusSuccess": "成功",
     "syncLogStatusFail": "失败",
     "syncLogStatusSkipped": "跳过",
-    "syncLogStatusRunning": "运行中",
-    "sortLatest": "最新",
-    "sortHot": "最热",
-    "sortBest": "最优"
+    "syncLogStatusRunning": "运行中"
   },
   "publishAcceptance": {
     "verified": "已验证",
@@ -41222,10 +41201,10 @@
     "fontArial": "Arial",
     "fontTimesNewRoman": "Times New Roman",
     "spacingStandard": "标准",
-    "spacingWide1": "加宽 1 pt",
-    "spacingWide2": "加宽 2 pt",
-    "spacingWide3": "加宽 3 pt",
-    "spacingTight1": "紧缩 1 pt",
+    "spacingWide1": "加宽 1 磅",
+    "spacingWide2": "加宽 2 磅",
+    "spacingWide3": "加宽 3 磅",
+    "spacingTight1": "紧缩 1 磅",
     "highlightNone": "无",
     "highlightYellow": "黄色",
     "highlightGreen": "绿色",
@@ -41233,24 +41212,24 @@
     "highlightPink": "粉色",
     "highlightOrange": "橙色",
     "tableName": "表格 {ordinal}",
-    "cellIndexName": "第 {row} 行第 {col} 列",
+    "cellIndexName": "单元格 {row}-{col}",
     "insertTable": "插入表格",
     "slideSizeLabel": "幻灯片尺寸",
-    "slideSizeCustom": "自定义",
-    "slideSizeHint": "更改会应用到整份演示文稿",
+    "slideSizeCustom": "当前自定义尺寸",
+    "slideSizeHint": "保存后按新比例等比缩放全部页面内容",
     "slideSizeReset": "恢复原尺寸",
     "fontAria": "{name} 字体",
     "fontTitle": "字体",
-    "letterSpacingFieldAria": "{name} 字间距",
-    "letterSpacingTitle": "字间距",
-    "spacingWide": "加宽 {value} pt",
-    "spacingTight": "紧缩 {value} pt",
+    "letterSpacingFieldAria": "{name} 字符间距",
+    "letterSpacingTitle": "字符间距",
+    "spacingWide": "加宽 {value} 磅",
+    "spacingTight": "紧缩 {value} 磅",
     "strikeAria": "{name} 删除线",
     "highlightAria": "{name} 高亮颜色",
-    "highlightTitle": "高亮颜色",
-    "clearHighlightAria": "清除 {name} 高亮",
+    "highlightTitle": "文本高亮",
+    "clearHighlightAria": "{name} 清除高亮",
     "clearHighlight": "清除高亮",
-    "cellHighlightAria": "{name} 单元格高亮颜色"
+    "cellHighlightAria": "{name} 文字高亮"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "读取表格文件失败，请确认文件没有损坏。",

@@ -12467,9 +12467,7 @@
         }
       }
     },
-    "title": "AI 世界",
-    "loadMore": "もっと読み込む",
-    "loadFailed": "読み込みに失敗しました"
+    "title": "AI 世界"
   },
   "aiWorldCreatePage": {
     "back": "戻る",
@@ -17334,8 +17332,7 @@
     "image": "画像を挿入",
     "wordCount": "{count} 文字",
     "readingTime": "約 {minutes} 分",
-    "autoSaved": "自動保存しました",
-    "skeletonLoading": "エディターを読み込み中…"
+    "autoSaved": "自動保存しました"
   },
   "edu": {
     "qa": {
@@ -19968,11 +19965,7 @@
       "fulltextClear": "全文検索をクリア",
       "fulltextNoHits": "ヒットなし、{total} 件をインデックス済み",
       "fulltextHitCount": "{count} 件ヒット、全 {total} 件"
-    },
-    "pathOutOfBounds": "パスが範囲外です",
-    "timelineNoCommitMessage": "コミットメッセージなし",
-    "timelineLoadFailed": "Git 履歴の読み込みに失敗しました",
-    "statusCheckPassed": "チェック合格"
+    }
   },
   "imageGenPage": {
     "download": "ダウンロード",
@@ -21340,8 +21333,7 @@
       "title": "役割から選ぶ",
       "titleEn": "START BY ROLE",
       "subtitle": "どこから始めるか迷ったら、あなたの役割を選んでよく使う機能へ直接移動。"
-    },
-    "previewBanner": "下書きプレビューモード — 管理画面の下書きプレビューであり、本番環境は変更されていません"
+    }
   },
   "mcp": {
     "delete": "削除",
@@ -21406,9 +21398,7 @@
     "appResourceNoHtml": "このリソースにはレンダリング可能な HTML 本文がありません",
     "appUnknownMethod": "不明なメソッド: {method}",
     "appHostNoServer": "このホストには server の所属がなく、アウトバウンドを代行できません",
-    "appToolCallMissingName": "tools/call に name がありません",
-    "collapseNode": "ノードを折りたたむ",
-    "expandNode": "ノードを展開"
+    "appToolCallMissingName": "tools/call に name がありません"
   },
   "mcpStore": {
     "title": "ツール拡張",
@@ -21609,8 +21599,7 @@
   },
   "mentionSearch": {
     "keywordAriaLabel": "キーワード",
-    "mentionTypeAriaLabel": "メンションタイプ",
-    "searchFailed": "検索に失敗しました"
+    "mentionTypeAriaLabel": "メンションタイプ"
   },
   "mobileDashboardPage": {
     "dauTrend": {
@@ -25555,9 +25544,7 @@
       "invalid": "有効な IP アドレスを入力してください",
       "loadFailed": "IPホワイトリストの読み込みに失敗しました",
       "placeholder": "...",
-      "title": "IPホワイトリスト",
-      "addAria": "IP ホワイトリストに追加",
-      "removeAria": "IP ホワイトリストから削除"
+      "title": "IPホワイトリスト"
     },
     "labels": {
       "notificationSound": "通知音声",
@@ -25731,8 +25718,7 @@
       "scanQR": "アプリでQRコードをスキャンしてください",
       "statusLoadFailed": "二要素認証の状態の読み込みに失敗しました",
       "title": "二要素認証",
-      "verify": "してあり",
-      "copySecretAria": "二要素認証のシークレットをコピー"
+      "verify": "してあり"
     },
     "appPermission": "アプリ権限",
     "changePassword": "パスワード変更",
@@ -25879,8 +25865,7 @@
     "billing": {
       "loginRequired": "ログインすると料金ルール、利用量、請求書を確認できます"
     },
-    "operationFailedRetry": "操作に失敗しました。後でもう一度お試しください。",
-    "overviewLoadFailed": "データの読み込みに失敗しました"
+    "operationFailedRetry": "操作に失敗しました。後でもう一度お試しください。"
   },
   "shareContentPage": {
     "aiGenerated": "Zhihui AI 生成",
@@ -27775,9 +27760,7 @@
     "workspacePermissionTitle": "ワークスペースフォルダの権限確認が必要です",
     "workspacePermissionDescription": "更新後、「{name}」のフォルダ権限を選び直す必要があります。AI がファイルを読み書きできるように、「ワークスペースを追加」を押して同じフォルダを選び直してください。",
     "workspaceRemoteTitle": "ローカルファイルツールは現在使用できません",
-    "workspaceRemoteDescription": "このデスクトップ版はオンラインサイトを読み込み、エンジンが「クラウド」になっているため、サーバーからローカルディスクを参照できません。「設定→環境設定→実行エンジン」で「ローカル」に切り替えてローカルサービスを起動するか、ブラウザのフォルダ選択をご利用ください。",
-    "fileTooLarge": "ファイルがサイズ上限（{size}MB）を超えています: {names}",
-    "maxSelectCount": "一度に選択できるファイルは最大 {count} 個です"
+    "workspaceRemoteDescription": "このデスクトップ版はオンラインサイトを読み込み、エンジンが「クラウド」になっているため、サーバーからローカルディスクを参照できません。「設定→環境設定→実行エンジン」で「ローカル」に切り替えてローカルサービスを起動するか、ブラウザのフォルダ選択をご利用ください。"
   },
   "kanban": {
     "newTask": "新規タスク",
@@ -33055,8 +33038,7 @@
     "maintRestore": "復元",
     "maintDelete": "削除",
     "maintClose": "閉じる",
-    "localSession": "ローカルセッション",
-    "taskPanelLoading": "タスクパネルを読み込み中…"
+    "localSession": "ローカルセッション"
   },
   "appUpdate": {
     "gateQuitFailed": "終了に失敗しました",
@@ -38292,10 +38274,7 @@
     "syncLogStatusSuccess": "成功",
     "syncLogStatusFail": "失敗",
     "syncLogStatusSkipped": "スキップ",
-    "syncLogStatusRunning": "実行中",
-    "sortLatest": "最新",
-    "sortHot": "人気",
-    "sortBest": "おすすめ"
+    "syncLogStatusRunning": "実行中"
   },
   "publishAcceptance": {
     "verified": "確認済み",
@@ -41222,24 +41201,24 @@
     "highlightPink": "ピンク",
     "highlightOrange": "オレンジ",
     "tableName": "表 {ordinal}",
-    "cellIndexName": "{row} 行 {col} 列",
+    "cellIndexName": "セル {row}-{col}",
     "insertTable": "表を挿入",
-    "slideSizeLabel": "スライドのサイズ",
-    "slideSizeCustom": "カスタム",
-    "slideSizeHint": "プレゼンテーション全体に適用されます",
-    "slideSizeReset": "サイズを元に戻す",
+    "slideSizeLabel": "スライドサイズ",
+    "slideSizeCustom": "現在のカスタムサイズ",
+    "slideSizeHint": "保存時にすべてのページ内容を新しい比率で均等に拡大縮小します",
+    "slideSizeReset": "元のサイズに戻す",
     "fontAria": "{name} のフォント",
     "fontTitle": "フォント",
     "letterSpacingFieldAria": "{name} の文字間隔",
     "letterSpacingTitle": "文字間隔",
-    "spacingWide": "拡大 {value} pt",
-    "spacingTight": "詰め {value} pt",
+    "spacingWide": "広く {value} pt",
+    "spacingTight": "狭く {value} pt",
     "strikeAria": "{name} の取り消し線",
     "highlightAria": "{name} のハイライト色",
-    "highlightTitle": "ハイライト色",
+    "highlightTitle": "テキストのハイライト",
     "clearHighlightAria": "{name} のハイライトを解除",
     "clearHighlight": "ハイライトを解除",
-    "cellHighlightAria": "{name} セルのハイライト色"
+    "cellHighlightAria": "{name} のテキストハイライト"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "スプレッドシートの読み込みに失敗しました。ファイルが破損していないか確認してください。",
