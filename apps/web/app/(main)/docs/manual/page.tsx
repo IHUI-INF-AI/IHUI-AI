@@ -163,7 +163,7 @@ export default async function ManualIndexPage() {
       <ol className="mt-12 space-y-3">
         {chapters.map((ch) => (
           <li key={ch.href}>
-            <a
+            <Link
               href={ch.href}
               className="group flex items-center gap-4 rounded-lg border border-line-container bg-card p-3 transition-colors hover:bg-accent"
             >
@@ -185,7 +185,7 @@ export default async function ManualIndexPage() {
                 className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1"
                 aria-hidden
               />
-            </a>
+            </Link>
           </li>
         ))}
       </ol>

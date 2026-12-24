@@ -2,6 +2,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, cleanup } from '@testing-library/react'
 import React from 'react'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 
 const mockPathname = vi.hoisted(() => ({ value: '/docs/manual/agent' }))
 vi.mock('next/navigation', () => ({
@@ -57,6 +59,13 @@ describe('使用说明手册章节导航', () => {
     const current = container.querySelectorAll('[aria-current="page"]')
     expect(current).toHaveLength(1)
     expect(current[0]?.getAttribute('href')).toBe('/docs/manual/agent')
+  })
+
+  it('手册总览 8 张章节卡片走客户端路由 Link，不再整页刷新', () => {
+    const src = readFileSync(path.resolve(process.cwd(), 'app/(main)/docs/manual/page.tsx'), 'utf8')
+    expect(src).toContain('<Link')
+    expect(src).toContain('href={ch.href}')
+    expect(src).not.toMatch(/<a\s*\n\s*href=\{ch\.href\}/)
   })
 
   it('手册总览与无关路径不渲染章节目录条', () => {
