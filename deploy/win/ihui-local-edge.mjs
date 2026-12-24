@@ -2796,10 +2796,21 @@ function clientIpFor(req) {
   return remote
 }
 
-/** 按路径挑上游端口：`/ws/*` 直连 API；`/downloads/*` 直连静态 cdn-server；其余仍走 Web。 */
+// R58：公开分享页 `/s/<shareId>` 及分享页实时 WebSocket 由 API 自己承载（访问控制、子资源、事件流都在 8802）；
+// 边缘不缓存、不经 Next 路由。`/a/` 仍是仅回环的店主视图，不在这里公开，避免绕过分享 ACL。
+function artifactShareApiPortFor(url) {
+  const pathname = String(url || '').split('?')[0]
+  if (pathname === '/s' || pathname.startsWith('/s/')) return API_PORT
+  if (/^\/api\/shares\/[^/]+\/rt\/_api\/live$/.test(pathname)) return API_PORT
+  return null
+}
+
+/** 按路径挑上游端口：`/ws/*`、公开分享页与分享页实时 WS 直连 API；`/downloads/*` 直连静态 cdn-server；其余仍走 Web。 */
 function upstreamPortFor(url) {
   const path = String(url || '')
   if (path.startsWith('/ws/') || path === '/ws') return API_PORT
+  const sharePort = artifactShareApiPortFor(path)
+  if (sharePort) return sharePort
   if (isDirectDownloadPath(path)) return CDN_PORT
   return UPSTREAM_PORT
 }
@@ -10303,6 +10314,11 @@ function handle(req, res) {
   }
   // R55：默认 /api/* 直连 8802，绕开 Web 路由与 Next 重写（SSE/流式响应原样 pipe，不压缩）。
   if (isDirectApiRequest(req)) {
+    proxyToUpstream(req, res, started, API_PORT)
+    return
+  }
+  // R58：公开分享页 `/s/<shareId>` 直连 API（页面、访问控制、子资源都在 8802），且不进匿名 404 缓存。
+  if (artifactShareApiPortFor(req.url)) {
     proxyToUpstream(req, res, started, API_PORT)
     return
   }
