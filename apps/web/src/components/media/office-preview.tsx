@@ -851,7 +851,7 @@ export function OfficePreview({
         if (!block) continue
         const saved = await saveAiFindings({
           documentId,
-          label: officeReviewLabel(reviewKind, block),
+          label: officeReviewLabel(reviewKind, block, tv),
           anchorKind: reviewKind,
           anchor: block.anchor,
           findings: group.slice(0, 5),

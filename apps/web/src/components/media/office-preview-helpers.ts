@@ -293,16 +293,28 @@ export function buildXlsxWorkbookReviewBlocks(sheets: readonly XlsxReviewSheet[]
   return { blocks, truncated }
 }
 
-export function officeReviewLabel(kind: 'docx' | 'xlsx', block: AiReviewBlock): string {
+type OfficeReviewTranslate = (
+  key: 'officeReviewDocRange' | 'officeReviewDocParagraph' | 'officeReviewSheetRange',
+  values?: { start?: number; end?: number; sheet?: string; range?: string },
+) => string
+
+export function officeReviewLabel(
+  kind: 'docx' | 'xlsx',
+  block: AiReviewBlock,
+  translate: OfficeReviewTranslate,
+): string {
   if (kind === 'docx') {
     const start = Number(block.anchor.paragraph)
     const end = Number(block.anchor.paragraphEnd)
     if (Number.isInteger(start) && Number.isInteger(end) && end > start) {
-      return `文档第 ${start}-${end} 段 · AI 全文`
+      return translate('officeReviewDocRange', { start, end })
     }
-    return `文档第 ${start} 段 · AI 全文`
+    return translate('officeReviewDocParagraph', { start })
   }
-  return `${String(block.anchor.sheet ?? '')} · ${String(block.anchor.range ?? '')} · AI 全文`
+  return translate('officeReviewSheetRange', {
+    sheet: String(block.anchor.sheet ?? ''),
+    range: String(block.anchor.range ?? ''),
+  })
 }
 
 interface XlsxMergeSpan {

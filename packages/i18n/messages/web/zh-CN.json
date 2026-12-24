@@ -11056,7 +11056,9 @@
     "metaOgTitle": "AI 内容生成 — 文本 / 图像 / 视频 / 音乐 / 3D",
     "metaOgDescription": "多模态 AI 创作平台，集成 DALL-E / SD / Sora / Suno",
     "klingVideoFailed": "Kling 视频生成失败",
-    "klingVideoTimeout": "Kling 视频生成超时"
+    "klingVideoTimeout": "Kling 视频生成超时",
+    "taskIdMissing": "生成任务未返回任务编号",
+    "copyCode": "复制代码"
   },
   "aiNews": {
     "radarCoding": "代码",
@@ -12301,7 +12303,8 @@
       "sourceName": {
         "opencompass": "OpenCompass 司南"
       }
-    }
+    },
+    "coverFallbackTitle": "AI 资讯精选"
   },
   "aiSkillDetail": {
     "addToAgent": "添加到智能体",
@@ -12445,7 +12448,9 @@
         }
       }
     },
-    "title": "AI 世界"
+    "title": "AI 世界",
+    "loadFailed": "加载失败",
+    "loadMore": "加载更多"
   },
   "aiWorldCreatePage": {
     "back": "返回",
@@ -17336,7 +17341,8 @@
     "image": "插入图片",
     "wordCount": "{count} 字",
     "readingTime": "约 {minutes} 分钟",
-    "autoSaved": "已自动保存"
+    "autoSaved": "已自动保存",
+    "skeletonLoading": "编辑器加载中…"
   },
   "edu": {
     "qa": {
@@ -19970,7 +19976,13 @@
       "statusExited": "已退出",
       "title": "终端会话"
     },
-    "openFileFirst": "请先在编辑器中打开一个文件"
+    "openFileFirst": "请先在编辑器中打开一个文件",
+    "attributionAiOnly": "此段由 AI 写入，尚未经人工改动",
+    "attributionAiThenHuman": "此段由 AI 写入后经人工改动",
+    "pathOutOfBounds": "路径越界",
+    "timelineNoCommitMessage": "暂无提交信息",
+    "timelineLoadFailed": "Git 历史加载失败",
+    "statusCheckPassed": "检查通过"
   },
   "imageGenPage": {
     "download": "下载",
@@ -21341,7 +21353,8 @@
     },
     "githubStar": "去 GitHub 点 Star",
     "githubCommunity": "社区讨论",
-    "githubAwesomePr": "支持 awesome PR"
+    "githubAwesomePr": "支持 awesome PR",
+    "previewBanner": "草稿预览模式 — 此为后台草稿预览，生产环境未变化"
   },
   "mcp": {
     "addServer": "添加外部工具",
@@ -21406,7 +21419,9 @@
     "appResourceNoHtml": "该资源没有可渲染的 HTML 正文",
     "appUnknownMethod": "未知方法: {method}",
     "appHostNoServer": "该宿主没有 server 归属,不能代理出站",
-    "appToolCallMissingName": "tools/call 缺少 name"
+    "appToolCallMissingName": "tools/call 缺少 name",
+    "collapseNode": "收起节点",
+    "expandNode": "展开节点"
   },
   "mcpStore": {
     "title": "工具扩展",
@@ -21607,7 +21622,8 @@
   },
   "mentionSearch": {
     "keywordAriaLabel": "关键词",
-    "mentionTypeAriaLabel": "提及类型"
+    "mentionTypeAriaLabel": "提及类型",
+    "searchFailed": "搜索失败"
   },
   "mobileDashboardPage": {
     "dauTrend": {
@@ -25763,7 +25779,9 @@
       "invalid": "请输入有效的 IP 地址",
       "placeholder": "请输入 IP 地址",
       "title": "IP 白名单",
-      "loadFailed": "IP 白名单加载失败"
+      "loadFailed": "IP 白名单加载失败",
+      "addAria": "添加 IP 白名单",
+      "removeAria": "移除 IP 白名单"
     },
     "labels": {
       "notificationSound": "通知声音",
@@ -25937,7 +25955,8 @@
       "scanQR": "使用 authenticator 扫描二维码",
       "statusLoadFailed": "双因素认证状态加载失败",
       "title": "双因素认证",
-      "verify": "验证并启用"
+      "verify": "验证并启用",
+      "copySecretAria": "复制两步验证密钥"
     },
     "appPermission": "应用权限",
     "changePassword": "修改密码",
@@ -26088,7 +26107,8 @@
     },
     "operationFailedRetry": "操作失败，请稍后重试",
     "engineModeTitle": "agent 执行引擎",
-    "engineModeDesc": "选择 agent 执行编排所在位置。「本地」在本机跑编排与工具,不占用线上服务器资源;浏览器端选择本地需本机运行 ai-service(8803)。"
+    "engineModeDesc": "选择 agent 执行编排所在位置。「本地」在本机跑编排与工具,不占用线上服务器资源;浏览器端选择本地需本机运行 ai-service(8803)。",
+    "overviewLoadFailed": "数据加载失败"
   },
   "shareContentPage": {
     "aiGenerated": "智汇 AI 生成",
@@ -27983,7 +28003,9 @@
     "workspacePermissionTitle": "工作区目录授权需要重新确认",
     "workspacePermissionDescription": "「{name}」的目录授权在刷新后需要重新选择一次该目录,AI 才能继续读写文件。请点「添加工作区」重新选择同一目录。",
     "workspaceRemoteTitle": "本地文件工具当前不可用",
-    "workspaceRemoteDescription": "当前桌面端加载的是线上站点且引擎为「云端」,服务器读不到本机磁盘。请在 设置→偏好→执行引擎 切到「本地」并启动本机服务,或改用浏览器选择目录。"
+    "workspaceRemoteDescription": "当前桌面端加载的是线上站点且引擎为「云端」,服务器读不到本机磁盘。请在 设置→偏好→执行引擎 切到「本地」并启动本机服务,或改用浏览器选择目录。",
+    "fileTooLarge": "文件超过大小上限({size}MB):{names}",
+    "maxSelectCount": "单次最多选择 {count} 个文件"
   },
   "kanban": {
     "newTask": "新建任务",
@@ -33261,7 +33283,8 @@
     "maintRestore": "恢复",
     "maintDelete": "删除",
     "maintClose": "关闭",
-    "localSession": "本机会话"
+    "localSession": "本机会话",
+    "taskPanelLoading": "加载任务面板…"
   },
   "appUpdate": {
     "gateQuitFailed": "退出失败",
@@ -38051,7 +38074,10 @@
     "syncLogStatusSuccess": "成功",
     "syncLogStatusFail": "失败",
     "syncLogStatusSkipped": "跳过",
-    "syncLogStatusRunning": "运行中"
+    "syncLogStatusRunning": "运行中",
+    "sortLatest": "最新",
+    "sortHot": "最热",
+    "sortBest": "最优"
   },
   "publishAcceptance": {
     "verified": "已验证",
@@ -40219,7 +40245,10 @@
     "aiReviewFullFoundNewPositions": "AI 已通读 {count} 个位置，发现 {found} 条新意见",
     "officeReviewFullDedup": "AI 已通读全文：同一位置的意见已存在",
     "officeFullTooltipTruncated": "AI 通读全文并把结论落到段落/单元格；文档过长时只审阅前段",
-    "officeFullTooltip": "AI 通读全文并把结论落到段落/单元格"
+    "officeFullTooltip": "AI 通读全文并把结论落到段落/单元格",
+    "officeReviewDocRange": "文档第 {start}-{end} 段 · AI 全文",
+    "officeReviewDocParagraph": "文档第 {start} 段 · AI 全文",
+    "officeReviewSheetRange": "{sheet} · {range} · AI 全文"
   },
   "companyPage": {
     "brand": "OPC · 一人公司",

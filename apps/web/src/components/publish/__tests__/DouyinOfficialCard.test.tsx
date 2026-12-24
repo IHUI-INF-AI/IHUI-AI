@@ -10,6 +10,7 @@ import { DouyinOfficialCard, type DouyinAnalytics } from '../DouyinOfficialCard'
 
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
+  useLocale: () => 'zh-CN',
 }))
 vi.mock('next/link', () => ({
   default: ({ href, children }: { href: string; children: ReactNode }) => (

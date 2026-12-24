@@ -339,6 +339,8 @@ export function CodeEditorPane() {
                 onMount={handleEditorMount}
                 attributionSources={attributionSources}
                 attributionVisible={attributionEnabled}
+                attributionAiLabel={t('attributionAiOnly')}
+                attributionAiThenHumanLabel={t('attributionAiThenHuman')}
                 showMinimap
                 className="flex-1"
               />

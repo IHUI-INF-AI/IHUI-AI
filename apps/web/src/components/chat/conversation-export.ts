@@ -335,7 +335,7 @@ export async function shareConversationLink(
   const r = await fetchApi<{ token: string }>(`/api/chat/conversations/${id}/share`, {
     method: 'POST',
   })
-  if (!r.success || !r.data?.token) throw new Error(r.error || options?.failedMessage || '分享失败')
+  if (!r.success || !r.data?.token) throw new Error(r.error || options?.failedMessage || 'Share failed')
   const shareUrl = `${SITE_ORIGIN}/chat/share/${r.data.token}`
   await shareOnWeb({ title, url: shareUrl }, options)
 }

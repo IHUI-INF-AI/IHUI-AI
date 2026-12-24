@@ -7,6 +7,7 @@
 'use client'
 
 import { useState, type CSSProperties } from 'react'
+import { useTranslations } from 'next-intl'
 import { isAggregatorNewsCover, NEWS_DEFAULT_COVER_PATH } from '@ihui/shared/news'
 
 /** 兼容既有导出名:默认封面路径唯一源 = `@ihui/shared/news` 的 `NEWS_DEFAULT_COVER_PATH` */
@@ -18,7 +19,7 @@ const NEWS_FALLBACK_COVER = NEWS_DEFAULT_COVER_PATH
  */
 function localizeNewsCoverSrc(raw: string, alt: string): string {
   if (isAggregatorNewsCover(raw)) {
-    const params = new URLSearchParams({ title: alt || 'AI 资讯精选', v: '2' })
+    const params = new URLSearchParams({ title: alt, v: '2' })
     return `/news-cover?${params.toString()}`
   }
   return raw
@@ -49,7 +50,11 @@ export function NewsCoverImage({
   width,
   height,
 }: Props) {
-  const normalizedSrc = localizeNewsCoverSrc((src ?? '').trim() || NEWS_FALLBACK_COVER, alt)
+  const t = useTranslations('aiNews')
+  const normalizedSrc = localizeNewsCoverSrc(
+    (src ?? '').trim() || NEWS_FALLBACK_COVER,
+    alt || t('coverFallbackTitle'),
+  )
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
   const failed = failedSrc === normalizedSrc
   const broken = failedSrc === `broken:${normalizedSrc}`
