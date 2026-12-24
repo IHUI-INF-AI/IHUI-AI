@@ -40578,5 +40578,25 @@
     "restoreTableText": "還原表格原文",
     "cellAria": "{number} 頁 {name} {cell}",
     "cellPlaceholder": "輸入內容"
+  },
+  "xlsxEdit": {
+    "reasonNotXlsx": "讀取試算表檔案失敗，請確認檔案沒有損毀。",
+    "reasonStructure": "試算表結構無法寫回，請換一個檔案重試。",
+    "reasonInvalidCell": "存在無法辨識的儲存格位置。",
+    "reasonInvalidSheetName": "工作表名稱不合法：不能為空、不能超過 31 個字、不能含 \\ / ? * [ ] :，且不能重名。",
+    "reasonDuplicateSheet": "工作表名稱不能重複。",
+    "reasonLastSheet": "至少需要保留一張工作表。",
+    "saveFailed": "儲存失敗，請稍後再試。",
+    "saveXls": "儲存為 XLS",
+    "saveOds": "儲存為 ODS",
+    "exportCsv": "匯出 CSV",
+    "exportTsv": "匯出 TSV",
+    "saveExcel": "儲存為 Excel",
+    "hintXlsx": "點擊儲存格改值，= 開頭寫公式，單引號開頭按文字；支援樣式、框線、行列尺寸、合併、工作表與列印，儲存匯出編輯稿，原檔不被覆蓋。",
+    "hintLegacy": "支援改值、公式、合併與工作表操作，儲存按原格式匯出編輯稿，原檔不被覆蓋；樣式與行列尺寸請使用 xlsx 檔案。",
+    "hintDelimited": "支援改值、公式、尋找取代與排序，儲存按原分隔符匯出編輯稿；樣式、行列尺寸與多工作表請使用 Excel 檔案。",
+    "loadInvalidDoc": "讀取試算表檔案失敗，請確認檔案是有效的試算表文件。",
+    "loadInvalidDelimited": "讀取試算表檔案失敗，請確認檔案編碼與分隔符有效。",
+    "generating": "正在產生…"
   }
 }
