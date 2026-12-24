@@ -12,11 +12,13 @@
  *   · 只落草稿(post=false),不自动过账——过账仍走账套的复核闸与结账期约束;
  *   · 幂等:同一申报任务只有一张计提凭证(sourceRef = tax-accrual:<taskId>)与
  *     一张缴税凭证(sourceRef = tax-payment:<taskId>),重复触发返回原凭证;
- *   · 计提只支持科目口径唯一、不会猜错的税种:
+ *   · 计提支持科目口径确定的税种:
  *       印花税 STAMP    借 5403 税金及附加 / 贷 222110 应交税费—印花税
  *       企业所得税 CIT  借 5701 所得税费用 / 贷 222111 应交税费—企业所得税
- *     附加税(城建/教育/地方教育按纳税人所在地 7/5/1 与 3/2 分摊,不猜)、
- *     个税(工资自动制单已贷 222112)等一律不在这里生成,避免重复或错分。
+ *       附加税 SURTAX   借 5403 税金及附加 / 贷 222107 城建税、222108 教育费附加、
+ *                       222109 地方教育附加(按现行系统 7%/3%/2% 口径对任务总额分摊,
+ *                       尾差按最大余数法落分;城建税为 5%/1% 的地区请人工复核调整)
+ *     个税(工资自动制单已贷 222112)等不在计提里生成,避免重复或错分。
  *   · 增值税月末结转(2026-12-24):VAT 任务算出应纳税额且 > 0 时自动落「结转未交增值税」
  *     草稿凭证(sourceRef = tax-vat-transfer:<taskId>,借 222105 / 贷 222106),
  *     留抵/零税额不生成;缴款后由缴税凭证冲减 222106。
@@ -25,8 +27,8 @@
  *     只在任务状态为 computed/drafted/submitted/accepted 且应纳税额 > 0 时生成;
  *     已结账期间由 createVoucher 拒绝,调用方拿到明确错误而不是硬写。
  *   · 缴税凭证:任务已提交/已受理,且已缴税额 > 0 并等于应纳税额时生成
- *     (借 222106/222110/222111/222112 应交税费,贷 1002 银行存款);部分缴款、含滞纳金
- *     导致已缴 ≠ 应纳税额时拒绝自动制单交人工;缴款日期由调用方给(缺省取当天)。
+ *     (借 222106 增值税/222107-222109 附加税分项/222110/222111/222112,贷 1002 银行存款);
+ *     部分缴款、含滞纳金导致已缴 ≠ 应纳税额时拒绝自动制单交人工;缴款日期由调用方给(缺省取当天)。
  */
 
 import { errorMessage } from '@ihui/shared/utils/error-messages'
@@ -41,9 +43,49 @@ import { assertPeriod, lastDayOf } from './period.js'
 import { periodLastMonth } from './tax-period.js'
 import { createVoucher } from './voucher-service.js'
 
-const ACCRUAL_RULES: Record<string, { label: string; debit: string; credit: string }> = {
+/** 附加税分项科目与现行 7%/3%/2% 分摊权重(与申报取数/表样口径一致)。 */
+const SURTAX_SPLIT_ITEMS = [
+  { accountCode: '222107', label: '城市维护建设税', weight: 7 },
+  { accountCode: '222108', label: '教育费附加', weight: 3 },
+  { accountCode: '222109', label: '地方教育附加', weight: 2 },
+] as const
+
+/**
+ * 纯函数:把附加税总额(分)按 7:3:2 分摊到城建税/教育费附加/地方教育附加。
+ * 用最大余数法处理尾差,三项之和始终等于总额;权重并列时按科目顺序优先。
+ */
+export function splitSurtaxCents(cents: number): Array<{
+  accountCode: string
+  label: string
+  cents: number
+}> {
+  const totalWeight = SURTAX_SPLIT_ITEMS.reduce((sum, item) => sum + item.weight, 0)
+  const allocated = SURTAX_SPLIT_ITEMS.map((item) =>
+    Math.floor((cents * item.weight) / totalWeight),
+  )
+  const remainder = cents - allocated.reduce((sum, value) => sum + value, 0)
+  const order = SURTAX_SPLIT_ITEMS.map((item, index) => ({
+    index,
+    fraction: (cents * item.weight) % totalWeight,
+  })).sort((a, b) => b.fraction - a.fraction || a.index - b.index)
+  for (let i = 0; i < remainder; i += 1) {
+    const target = order[i]
+    if (target) allocated[target.index] = (allocated[target.index] ?? 0) + 1
+  }
+  return SURTAX_SPLIT_ITEMS.map((item, index) => ({
+    accountCode: item.accountCode,
+    label: item.label,
+    cents: allocated[index] ?? 0,
+  }))
+}
+
+const ACCRUAL_RULES: Record<
+  string,
+  { label: string; debit: string; credit?: string; surtaxSplit?: boolean }
+> = {
   STAMP: { label: '印花税', debit: '5403', credit: '222110' },
   CIT: { label: '企业所得税', debit: '5701', credit: '222111' },
+  SURTAX: { label: '附加税', debit: '5403', surtaxSplit: true },
 }
 
 const ELIGIBLE_STATUSES: ReadonlySet<string> = new Set([
@@ -103,7 +145,7 @@ export function buildTaxAccrualDraft(task: TaxAccrualTaskLike): TaxAccrualDraft 
   const rule = ACCRUAL_RULES[task.taxType]
   if (!rule) {
     throw new AppError(
-      `${task.taxType} 暂不支持自动计提税金(仅印花税、企业所得税有确定科目口径)`,
+      `${task.taxType} 暂不支持自动计提税金(仅印花税、企业所得税、附加税有确定科目口径)`,
       409,
       'TAX_ACCRUAL_UNSUPPORTED',
     )
@@ -130,6 +172,23 @@ export function buildTaxAccrualDraft(task: TaxAccrualTaskLike): TaxAccrualDraft 
     taxType: task.taxType,
     taskPeriod: task.period,
   }
+  const lines: TaxAccrualDraftLine[] = [
+    { accountCode: rule.debit, direction: 'debit', amount, summary, aux },
+  ]
+  if (rule.credit) {
+    lines.push({ accountCode: rule.credit, direction: 'credit', amount, summary, aux })
+  } else if (rule.surtaxSplit) {
+    for (const part of splitSurtaxCents(cents)) {
+      if (part.cents <= 0) continue
+      lines.push({
+        accountCode: part.accountCode,
+        direction: 'credit',
+        amount: fromCents(part.cents),
+        summary,
+        aux,
+      })
+    }
+  }
   return {
     taxType: task.taxType,
     taxLabel: rule.label,
@@ -137,10 +196,7 @@ export function buildTaxAccrualDraft(task: TaxAccrualTaskLike): TaxAccrualDraft 
     voucherDate,
     amount,
     summary,
-    lines: [
-      { accountCode: rule.debit, direction: 'debit', amount, summary, aux },
-      { accountCode: rule.credit, direction: 'credit', amount, summary, aux },
-    ],
+    lines,
   }
 }
 
@@ -420,11 +476,15 @@ export async function tryVatTransferAfterDerive(
 
 // ==================== 税金缴纳自动制单(2026-12-24) ====================
 
-const PAYMENT_RULES: Record<string, { label: string; payable: string }> = {
+const PAYMENT_RULES: Record<
+  string,
+  { label: string; payable?: string; surtaxSplit?: boolean }
+> = {
   VAT: { label: '增值税', payable: '222106' },
   STAMP: { label: '印花税', payable: '222110' },
   CIT: { label: '企业所得税', payable: '222111' },
   IIT: { label: '个人所得税', payable: '222112' },
+  SURTAX: { label: '附加税', surtaxSplit: true },
 }
 
 const PAYMENT_STATUSES: ReadonlySet<string> = new Set(['submitted', 'accepted'])
@@ -466,7 +526,7 @@ export function buildTaxPaymentDraft(task: TaxPaymentTaskLike, paidDate: string)
   const rule = PAYMENT_RULES[task.taxType]
   if (!rule) {
     throw new AppError(
-      `${task.taxType} 暂不支持自动生成缴税凭证(仅增值税、印花税、企业所得税、个人所得税有确定应交科目口径)`,
+      `${task.taxType} 暂不支持自动生成缴税凭证(仅增值税、印花税、企业所得税、个人所得税、附加税有确定应交科目口径)`,
       409,
       'TAX_PAYMENT_UNSUPPORTED',
     )
@@ -506,6 +566,22 @@ export function buildTaxPaymentDraft(task: TaxPaymentTaskLike, paidDate: string)
     taxType: task.taxType,
     taskPeriod: task.period,
   }
+  const lines: TaxAccrualDraftLine[] = []
+  if (rule.surtaxSplit) {
+    for (const part of splitSurtaxCents(paidCents)) {
+      if (part.cents <= 0) continue
+      lines.push({
+        accountCode: part.accountCode,
+        direction: 'debit',
+        amount: fromCents(part.cents),
+        summary,
+        aux,
+      })
+    }
+  } else if (rule.payable) {
+    lines.push({ accountCode: rule.payable, direction: 'debit', amount, summary, aux })
+  }
+  lines.push({ accountCode: BANK_DEPOSIT_ACCOUNT, direction: 'credit', amount, summary, aux })
   return {
     taxType: task.taxType,
     taxLabel: rule.label,
@@ -513,10 +589,7 @@ export function buildTaxPaymentDraft(task: TaxPaymentTaskLike, paidDate: string)
     voucherDate: paidDate,
     amount,
     summary,
-    lines: [
-      { accountCode: rule.payable, direction: 'debit', amount, summary, aux },
-      { accountCode: BANK_DEPOSIT_ACCOUNT, direction: 'credit', amount, summary, aux },
-    ],
+    lines,
   }
 }
 

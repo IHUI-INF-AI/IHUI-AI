@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { AppError } from '../src/errors/AppError.js'
 import {
   buildTaxAccrualDraft,
+  splitSurtaxCents,
   taxAccrualSourceRef,
   tryAccrualAfterDerive,
   type TaxAccrualTaskLike,
@@ -79,6 +80,55 @@ describe('buildTaxAccrualDraft:印花税与企业所得税', () => {
     expect(d.amount).toBe('1000.00')
   })
 
+  it('附加税季报:借 5403 / 贷 222107/222108/222109,按 7:3:2 分摊任务总额', () => {
+    const d = buildTaxAccrualDraft(
+      task({ taxType: 'SURTAX', period: '2026-Q1', taxAmount: '120.00', status: 'computed' }),
+    )
+    expect(d).toMatchObject({
+      taxType: 'SURTAX',
+      taxLabel: '附加税',
+      voucherPeriod: '2026-03',
+      voucherDate: '2026-03-31',
+      amount: '120.00',
+      summary: '2026-03 计提附加税(所属期 2026-Q1)',
+    })
+    expect(d.lines).toHaveLength(4)
+    expect(d.lines[0]).toMatchObject({ accountCode: '5403', direction: 'debit', amount: '120.00' })
+    expect(d.lines[1]).toMatchObject({
+      accountCode: '222107',
+      direction: 'credit',
+      amount: '70.00',
+    })
+    expect(d.lines[2]).toMatchObject({
+      accountCode: '222108',
+      direction: 'credit',
+      amount: '30.00',
+    })
+    expect(d.lines[3]).toMatchObject({
+      accountCode: '222109',
+      direction: 'credit',
+      amount: '20.00',
+    })
+  })
+
+  it('附加税一分钱时只保留有金额的分项,借贷仍然平衡', () => {
+    const d = buildTaxAccrualDraft(task({ taxType: 'SURTAX', taxAmount: '0.01' }))
+    expect(d.lines.map((l) => [l.accountCode, l.direction, l.amount])).toEqual([
+      ['5403', 'debit', '0.01'],
+      ['222107', 'credit', '0.01'],
+    ])
+  })
+
+  it('附加税分项尾差按最大余数法落分,分项合计始终等于总额', () => {
+    expect(splitSurtaxCents(1).map((p) => p.cents)).toEqual([1, 0, 0])
+    expect(splitSurtaxCents(50).map((p) => p.cents)).toEqual([29, 13, 8])
+    for (const cents of [1, 2, 3, 10, 50, 100, 12345, 999999]) {
+      const parts = splitSurtaxCents(cents)
+      expect(parts.reduce((sum, part) => sum + part.cents, 0)).toBe(cents)
+      expect(parts.every((part) => part.cents >= 0)).toBe(true)
+    }
+  })
+
   it('一位小数金额补齐两位,借贷两侧金额一致', () => {
     const d = buildTaxAccrualDraft(task({ taxAmount: '100.5' }))
     expect(d.amount).toBe('100.50')
@@ -91,8 +141,8 @@ describe('buildTaxAccrualDraft:印花税与企业所得税', () => {
 })
 
 describe('buildTaxAccrualDraft:拒绝边界(不猜不静默)', () => {
-  it('不支持的税种一律拒绝(增值税/附加税/个税等不自动计提)', () => {
-    for (const taxType of ['VAT', 'SURTAX', 'IIT', 'CONSUMPTION', 'PROPERTY', 'LAND_USE', 'OTHER']) {
+  it('不支持的税种一律拒绝(增值税/个税等不自动计提)', () => {
+    for (const taxType of ['VAT', 'IIT', 'CONSUMPTION', 'PROPERTY', 'LAND_USE', 'OTHER']) {
       expect(codeOf(() => buildTaxAccrualDraft(task({ taxType })))).toBe('TAX_ACCRUAL_UNSUPPORTED')
     }
   })

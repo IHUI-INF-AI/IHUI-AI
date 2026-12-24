@@ -312,7 +312,7 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
     },
   )
 
-  // 申报任务→财务:为印花税/企业所得税已算出税额的任务落一张**草稿**计提凭证(幂等,不自动过账)
+  // 申报任务→财务:为印花税/企业所得税/附加税已算出税额的任务落一张**草稿**计提凭证(幂等,不自动过账)
   server.post(
     '/ledgers/:id/tax-accrual-voucher',
     async (request, reply) => {
