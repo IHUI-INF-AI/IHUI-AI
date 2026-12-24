@@ -128,6 +128,14 @@ export interface PptxBasicShape extends PptxBox {
 
 export type PptxVisualShape = PptxTextShape | PptxImageShape | PptxTableShape | PptxBasicShape
 
+export type PptxSlideTransitionEffect = 'fade' | 'push' | 'wipe' | 'cut'
+export type PptxSlideTransitionSpeed = 'slow' | 'med' | 'fast'
+
+export interface PptxSlideTransition {
+  readonly effect: PptxSlideTransitionEffect
+  readonly speed: PptxSlideTransitionSpeed
+}
+
 export interface PptxVisualSlide {
   readonly index: number
   /** 幻灯片在 pptx 包内的 XML 路径(编辑写回定位用)。 */
@@ -136,6 +144,8 @@ export interface PptxVisualSlide {
   /** 幻灯片自身设置的背景色；未设置时为 null，表示沿用版式或母版背景。 */
   readonly backgroundOverride?: string | null
   readonly backgroundImage?: string
+  /** 幻灯片切换效果；未设置时为 null。 */
+  readonly transition?: PptxSlideTransition | null
   readonly shapes: readonly PptxVisualShape[]
   readonly notes: string | null
 }
@@ -896,6 +906,18 @@ function parseTableShape(
   }
 }
 
+function parseSlideTransition(slideDoc: Document): PptxSlideTransition | null {
+  const transition = kids(slideDoc.documentElement, 'transition')[0]
+  if (!transition) return null
+  const effects: readonly PptxSlideTransitionEffect[] = ['fade', 'push', 'wipe', 'cut']
+  const effect = effects.find((name) => kids(transition, name).length > 0)
+  if (!effect) return null
+  const rawSpeed = transition.getAttribute('spd')
+  const speed: PptxSlideTransitionSpeed =
+    rawSpeed === 'slow' || rawSpeed === 'fast' ? rawSpeed : 'med'
+  return { effect, speed }
+}
+
 export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDeck> {
   const JSZip = await loadZip()
   const zip = await JSZip.loadAsync(buffer)
@@ -1062,6 +1084,7 @@ export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDe
       slidePath,
       background,
       backgroundOverride,
+      transition: parseSlideTransition(slideDoc),
       backgroundImage,
       shapes,
       notes,

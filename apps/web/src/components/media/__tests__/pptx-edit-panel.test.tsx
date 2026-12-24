@@ -380,6 +380,38 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     expect(table.rowHeights).toEqual([1080000, 1000000])
   })
 
+  it('支持修改当前幻灯片切换效果与速度并写回演示文稿', async () => {
+    const bytes = await makePptx()
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <PptxEditPanel
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
+        name="切换验证.pptx"
+        onClose={() => {}}
+        onSaved={(blob, name) => {
+          saved.push({ blob, name })
+        }}
+      />,
+    )
+
+    await screen.findByTestId('pptx-edit-transition-card-1')
+    fireEvent.change(screen.getByTestId('pptx-edit-transition-select-1'), {
+      target: { value: 'fade' },
+    })
+    fireEvent.change(screen.getByTestId('pptx-edit-transition-speed-1'), {
+      target: { value: 'fast' },
+    })
+    expect(screen.getByTestId('pptx-edit-transition-reset-1')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('pptx-edit-save'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const deck = await parsePptxVisual(await saved[0]!.blob.arrayBuffer())
+    expect(deck.slides[0]?.transition).toEqual({ effect: 'fade', speed: 'fast' })
+  })
+
   it('支持修改当前幻灯片背景色并写回演示文稿', async () => {
     const bytes = await makePptx()
     const saved: { blob: Blob; name: string }[] = []
