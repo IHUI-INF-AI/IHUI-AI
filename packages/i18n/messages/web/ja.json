@@ -41462,7 +41462,11 @@
     "fillDownTitle": "先頭行の規則で選択範囲を下方向へコピー",
     "fillRightTitle": "先頭列の規則で選択範囲を右方向へコピー",
     "fillDownNeedsRange": "下方向へコピーするには 2 行以上選択してください",
-    "fillRightNeedsRange": "右方向へコピーするには 2 列以上選択してください"
+    "fillRightNeedsRange": "右方向へコピーするには 2 列以上選択してください",
+    "autoSum": "オート SUM",
+    "autoSumTitle": "オート SUM（選択範囲の下または現在のセルに合計式を挿入）",
+    "autoSumNoNumbers": "現在の選択範囲の上または左に合計できる数値がありません",
+    "autoSumNoSpace": "選択範囲の下または右に結果を入れる空きセルがありません"
   },
   "socialInsuranceAssist": {
     "registerRef": "受理番号を登録",

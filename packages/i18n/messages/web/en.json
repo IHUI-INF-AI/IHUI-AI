@@ -41458,7 +41458,11 @@
     "fillDownTitle": "Fill selection downward from first row",
     "fillRightTitle": "Fill selection rightward from first column",
     "fillDownNeedsRange": "Select at least two rows to fill down",
-    "fillRightNeedsRange": "Select at least two columns to fill right"
+    "fillRightNeedsRange": "Select at least two columns to fill right",
+    "autoSum": "AutoSum",
+    "autoSumTitle": "AutoSum (insert a SUM formula below the selection or in the current cell)",
+    "autoSumNoNumbers": "No numbers to sum above or to the left of the current selection",
+    "autoSumNoSpace": "No empty cell below or to the right of the selection for the result"
   },
   "socialInsuranceAssist": {
     "registerRef": "Register receipt no.",

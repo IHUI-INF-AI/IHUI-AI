@@ -41473,7 +41473,11 @@
     "fillDownTitle": "按首行规律向下填充选区",
     "fillRightTitle": "按首列规律向右填充选区",
     "fillDownNeedsRange": "请选择至少两行的区域再向下填充",
-    "fillRightNeedsRange": "请选择至少两列的区域再向右填充"
+    "fillRightNeedsRange": "请选择至少两列的区域再向右填充",
+    "autoSum": "自动求和",
+    "autoSumTitle": "自动求和（在选区下方或当前单元格插入求和公式）",
+    "autoSumNoNumbers": "当前选区上方或左侧没有可求和的数字",
+    "autoSumNoSpace": "所选区域下方或右侧没有空位放置求和结果"
   },
   "socialInsuranceAssist": {
     "registerRef": "登记受理号",
