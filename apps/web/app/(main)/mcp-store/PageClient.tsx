@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import Link from 'next/link'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -83,6 +84,7 @@ const KEY_ICON: Record<string, LucideIcon> = {
  */
 export default function McpStorePageClient() {
   const t = useTranslations('mcpStore')
+  const tn = useTranslations('nav')
   const queryClient = useQueryClient()
   /**
    * 当前登录主体 id(未取到主体时为 null)。只订阅 `user?.id` 这一个标量,
@@ -337,6 +339,25 @@ export default function McpStorePageClient() {
             )}
           </div>
           <p className="text-label text-muted-foreground">{t('subtitle')}</p>
+          {/* 2026-12-24 体检整改(G1):连接器/扩展工作台/能力管理从市场导航条撤下后,
+              统一由 MCP 工具扩展主入口提供次级入口,功能入口一个不少。 */}
+          <div className="flex flex-wrap items-center gap-1.5 pt-1 text-label">
+            {(
+              [
+                { href: '/mcp-projects', labelKey: 'mcpProjects' },
+                { href: '/connectors', labelKey: 'connectorsNav' },
+                { href: '/capability-market', labelKey: 'capabilityMarket' },
+              ] as const
+            ).map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="inline-flex h-7 items-center rounded-md border border-line-divider bg-background px-2.5 font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]"
+              >
+                <span>{tn(item.labelKey)}</span>
+              </Link>
+            ))}
+          </div>
         </header>
 
         {/* 目录列表(含安装状态) */}
