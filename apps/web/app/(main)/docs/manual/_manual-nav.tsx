@@ -4,22 +4,13 @@
 
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
-
-interface NavChapter {
-  href: string
-  num: string
-  title: string
-}
+import { MANUAL_CHAPTERS, manualTitleKey, type ManualChapter } from './_manual-chapters'
 
 interface ManualNavProps {
-  prev?: NavChapter
-  next?: NavChapter
+  prev?: ManualChapter
+  next?: ManualChapter
   /** 本章对应的开发专题(/docs/* 深化篇):手册讲「怎么用」,专题讲「怎么接」,页尾给一条直达出口 */
   topic?: { href: string; labelKey: string }
-}
-
-function titleKey(ch: NavChapter): string {
-  return `manual.${ch.href.split('/').pop()}.title`
 }
 
 export async function ManualNav({ prev, next, topic }: ManualNavProps) {
@@ -51,7 +42,7 @@ export async function ManualNav({ prev, next, topic }: ManualNavProps) {
             <div className="font-[weight:inherit] text-label font-mono text-muted-foreground">
               ← {t('common.chapterBadge', { num: prev.num })}
             </div>
-            <div className="mt-1 text-body font-medium">{t(titleKey(prev))}</div>
+            <div className="mt-1 text-body font-medium">{t(manualTitleKey(prev))}</div>
           </Link>
         ) : (
           <div className="rounded-lg bg-muted/20 p-3 opacity-50">
@@ -69,7 +60,7 @@ export async function ManualNav({ prev, next, topic }: ManualNavProps) {
             <div className="font-[weight:inherit] text-label font-mono text-muted-foreground">
               {t('common.chapterBadge', { num: next.num })} →
             </div>
-            <div className="mt-1 text-body font-medium">{t(titleKey(next))}</div>
+            <div className="mt-1 text-body font-medium">{t(manualTitleKey(next))}</div>
           </Link>
         ) : (
           <div className="rounded-lg bg-muted/20 p-3 text-right opacity-50">
@@ -84,15 +75,9 @@ export async function ManualNav({ prev, next, topic }: ManualNavProps) {
   )
 }
 
-export const chapters = {
-  '01': { href: '/docs/manual/getting-started', num: '01', title: '开始使用' },
-  '02': { href: '/docs/manual/ai-chat', num: '02', title: 'AI 对话' },
-  '03': { href: '/docs/manual/agent', num: '03', title: '使用 Agent' },
-  '04': { href: '/docs/manual/knowledge-base', num: '04', title: '知识库' },
-  '05': { href: '/docs/manual/billing', num: '05', title: '智汇值与订阅' },
-  '06': { href: '/docs/manual/account', num: '06', title: '账户设置' },
-  '07': { href: '/docs/manual/faq', num: '07', title: '常见问题' },
-  '08': { href: '/docs/manual/developer-access', num: '08', title: '开发者接入' },
-} as const
+export const chapters: Record<string, ManualChapter> = Object.fromEntries(
+  MANUAL_CHAPTERS.map((ch) => [ch.num, ch]),
+)
+
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
