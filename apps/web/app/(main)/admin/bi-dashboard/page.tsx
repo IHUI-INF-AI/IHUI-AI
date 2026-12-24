@@ -552,10 +552,11 @@ export default function BiDashboardPage() {
               {browsers.map((b) => {
                 const max = browsers[0]?.pv || 1
                 const pct = Math.round((b.pv / max) * 100)
+                const labelKey = BROWSER_LABEL_KEY[b.family]
                 return (
                   <div key={b.family} className="flex items-center gap-2">
                     <span className="w-[38%] truncate text-label text-foreground">
-                      {BROWSER_LABEL_KEY[b.family] ? translate(BROWSER_LABEL_KEY[b.family]) : b.family}
+                      {labelKey ? translate(labelKey) : b.family}
                     </span>
                     <div className="h-1.5 flex-1 overflow-hidden rounded-md bg-muted">
                       <div
