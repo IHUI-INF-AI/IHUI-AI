@@ -14,6 +14,7 @@ import {
   Download,
   FileText,
   Bell,
+  Building2,
   PackagePlus,
   Network,
   KeyRound,
@@ -160,6 +161,15 @@ export const SUB_PAGES = [
     titleKey: 'accountDeletionTitle',
     descKey: 'accountDeletionDesc',
     groupKey: 'navAccount',
+  },
+  {
+    href: '/settings/tenant-apps',
+    icon: Building2,
+    titleKey: 'title',
+    descKey: 'entryDesc',
+    groupKey: 'navAccount',
+    namespace: 'tenantApps',
+    adminOnly: true,
   },
   {
     href: '/settings/authorizations',
