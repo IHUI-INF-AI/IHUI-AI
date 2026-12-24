@@ -10659,6 +10659,31 @@
       "loading": "원격 Magpie 불러오는 중…",
       "loadFailed": "원격 Magpie를 불러오지 못했습니다",
       "empty": "아직 연결된 원격 Magpie가 없습니다."
+    },
+    "pluginPiRow": {
+      "statusDone": "완료됨",
+      "statusFailed": "실패",
+      "statusPrompt": "입력 필요",
+      "statusPending": "대기 중",
+      "signedIn": "로그인됨({method})",
+      "notSignedIn": "로그인 안 됨",
+      "modelCount": "모델 {count}개",
+      "pluginPrefix": "플러그인 ",
+      "gatewayModels": "게이트웨이 호출 모델: {models}",
+      "gatewayModelsMore": " 등 총 {count}개",
+      "refreshing": "새로고침 중…",
+      "refresh": "모델 새로고침",
+      "testing": "테스트 중…",
+      "testRequest": "요청 테스트",
+      "logout": "로그아웃",
+      "starting": "시작 중…",
+      "loginWith": "로그인({name})",
+      "login": "로그인",
+      "loginStatus": "로그인 상태: {status}",
+      "authLink": "인증 링크:",
+      "selectPlaceholder": "선택하세요",
+      "submitting": "제출 중…",
+      "submit": "제출"
     }
   },
   "connectors": {
