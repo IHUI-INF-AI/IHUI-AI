@@ -3466,3 +3466,13 @@
 - **验证读数**：`relay-magpie-artifacts-share-comments.test.ts` **7/7** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用分享评论后端既有的 `spotOf` 锚点校验、`anchor/label/quote` 存储与线程视图返回，不新增评论字段或接口；面板只补选区和提交数据拼装。
 - **边界说明**：面板只记录锚点并展示引用，不在页面上绘制定位图钉、点击线程回滚到对应元素，也不支持区域框选；锚点元素路径对无稳定 id 的页面依赖 DOM 层级，页面改版后可能漂移；未做真实浏览器/真机截图验收。
+
+### 第 477 批（2026-12-24）：访客评论面板补齐删除与解决/重开操作
+
+- **缺口与目标**：分享评论 API 已支持访客删除自己评论、管理员/店主删除任意评论与解决/重开线程，但第 475/476 批面板只能浏览、新建与回复，无法完成评论生命周期管理。
+- **实现**：
+  - `services/relay-magpie-artifacts-share-live.ts`：`injectShareCommentsWidget` 的页面配置补充 `viewerId` 与 `canModerate`（`viewer.owner` 或 `role` 为 `admin/owner`）；每条评论按“本人或管理员”显示 `Delete` 按钮调用 `delete`，顶层线程按权限显示 `Resolve/Reopen` 与 `Delete thread` 按钮调用 `resolve/delete`，操作成功后刷新列表、失败行内提示。
+  - `tests/relay-magpie-artifacts-share-comments.test.ts`：第 7 个用例补充断言注入脚本包含 `viewerId`、`canModerate`、`resolve` 操作与 `Delete thread`，继续校验脚本语法可解析。
+- **验证读数**：`relay-magpie-artifacts-share-comments.test.ts` **7/7** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有评论接口的 `resolve/delete` 操作、权限判定（作者本人或 `admin/owner`）与线程 `authorId` 返回，不新增删除/解决接口或第二套权限表。
+- **边界说明**：面板未提供按访客批量清除（`purge`）入口，也未对删除操作加二次确认弹窗；删除与解决依赖人工点击，没有乐观更新或并发冲突提示；未做真实浏览器/真机截图验收。

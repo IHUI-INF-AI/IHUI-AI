@@ -969,6 +969,10 @@ describe('comment seal during take-down (batch 434)', () => {
       expect(page.body).toContain('msc-compose-quote')
       expect(page.body).toContain('body.anchor=pending.anchor')
       expect(page.body).toContain('body.quote=pending.quote')
+      expect(page.body).toContain('viewerId')
+      expect(page.body).toContain('canModerate')
+      expect(page.body).toContain('op:"resolve"')
+      expect(page.body).toContain('Delete thread')
       const m = /<div id="magpie-share-comments"[^>]*><\/div><script>([\s\S]*?)<\/script>/.exec(
         page.body,
       )
