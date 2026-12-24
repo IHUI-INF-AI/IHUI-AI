@@ -189,6 +189,15 @@ export function buildAutoPoolCandidates(
   ]
 }
 
+/** 自动候选是否为目录 known-good 的 default 行(2026-12-24:优先预检,避免先挑到坏链)。 */
+export function isKnownGoodAutoCandidate(
+  candidate: Pick<AutoPoolCandidate, 'requestModel' | 'handle'>,
+): boolean {
+  const requestModel = candidate.requestModel?.trim()
+  const handle = candidate.handle?.trim() ?? ''
+  return requestModel === 'default' || handle === 'default' || handle.endsWith('/default')
+}
+
 /** 预检上限:自动模式不能让用户为一条坏链等十几次选号。 */
 const MAX_AUTO_POOL_PROBES = 5
 
@@ -234,6 +243,29 @@ export async function resolveAutoChatRouteLive(
     }
     const candidates = buildAutoPoolCandidates(rows)
     if (candidates.length === 0) return platformResult
+
+    // 2026-12-24 李总反馈「怎么还能报错呢」:目录自带 known-good 的 default 行(展示名「自动」),
+    // 先预检它,有容量直接落地 —— 不再先让复杂度/代次分类决定去选一个会失败的候选。
+    const defaultCandidate = candidates.find(isKnownGoodAutoCandidate)
+    if (defaultCandidate) {
+      const probe = await probeAccountPoolCapacity(
+        {
+          model: defaultCandidate.requestModel,
+          stream: true,
+          userId: input.userId,
+          poolScope: defaultCandidate.poolScope,
+        },
+        defaultCandidate.requestModel,
+      )
+      if (probe.hasCapacity) {
+        return {
+          channel: 'pool',
+          model: defaultCandidate.requestModel,
+          source: defaultCandidate.source,
+          complexity: null,
+        }
+      }
+    }
 
     const complexity = await assessComplexityViaInternal({
       userId: input.userId,

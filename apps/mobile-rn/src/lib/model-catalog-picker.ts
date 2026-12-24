@@ -83,6 +83,12 @@ export function pickDefaultRnChatModel(
     (item) => item.category === 'chat' || item.category === 'vision',
   )
   if (items.length === 0) return null
+  // 2026-12-24:目录自带 known-good 的 default 行(展示名「自动」)优先于服务端
+  // preferred/default 值(那可能指向会拒答的好模型);普通用户打开对话页即走稳定通道。
+  const knownGood = items.find(
+    (item) => item.id === 'default' || (item.matchIds ?? []).includes('default'),
+  )
+  if (knownGood) return knownGood
   for (const raw of preferredIds ?? []) {
     const preferred = (raw ?? '').trim()
     if (!preferred) continue

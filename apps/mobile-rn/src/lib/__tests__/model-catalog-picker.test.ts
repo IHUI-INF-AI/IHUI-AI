@@ -66,6 +66,18 @@ describe('pickDefaultRnChatModel', () => {
     expect(picked?.id).not.toBe('pollinations/openai-fast')
   })
 
+  it('目录带 known-good 的 default 行时优先选它,不落到会拒答的服务端默认模型', () => {
+    const picked = pickDefaultRnChatModel(
+      [
+        ...catalog,
+        model({ id: 'default', name: '自动', channel: 'pool', pool_scope: 'ops' }),
+      ],
+      'ops',
+      ['doubao/person-deepseek-v4-1-flash-261017'],
+    )
+    expect(picked?.id).toBe('default')
+  })
+
   it('显式路由模型优先于服务端默认值', () => {
     const picked = pickDefaultRnChatModel(catalog, 'ops', [
       'deepseek-v4.1-flash',

@@ -567,17 +567,18 @@ export async function streamPoolChat(
   }
 
   try {
+    let activeModel = input.model
     for (let round = 0; round < maxRounds; round += 1) {
       const consentHeader = request.headers['x-ihui-paid-consent']
       const paidConsentToken = Array.isArray(consentHeader) ? consentHeader[0] : consentHeader
-      const forwardOnce = () =>
+      const forwardOnce = (model: string, poolScope: PoolChatInput['poolScope']) =>
         forwardToChannel({
-          model: input.model,
+          model,
           messages: messages as Array<{ role: string; content?: unknown; [key: string]: unknown }>,
           stream: true,
           userId: request.userId,
           paidConsentToken: typeof paidConsentToken === 'string' ? paidConsentToken : undefined,
-          poolScope: input.poolScope,
+          poolScope,
           affinityKey: input.conversationId,
           temperature: input.temperature,
           maxTokens: input.maxTokens,
@@ -587,22 +588,55 @@ export async function streamPoolChat(
           toolChoice: tools.length ? input.toolChoice : undefined,
           signal: controller.signal,
         })
-      let result = await forwardOnce()
-      // 2026-12-04 立:号池上游「并发会话数已达上限(3个)」是账号侧的瞬时占用(前几轮的会话
-      // 还没随空闲释放),不是这一帧请求本身坏。此处尚未向上游写出任何字节,退避后原样重发
-      // 是安全的;不重发会把整班长会话(CLI 无头工具回路)判死,一次瞬时占用顶掉一张票。
-      for (
-        let retry = 0;
-        retry < 2 && result && !result.ok && /并发会话数已达上限|TM\.00001041/.test(result.reason);
-        retry += 1
-      ) {
+      // 2026-12-24:所选号池模型在写出任何内容前就转发失败/抛错时,自动切到目录 known-good 的
+      // default 行再试一次 —— 普通用户不该因为模型通道坏掉看到一张错误卡。
+      const mayFallbackDefault =
+        activeModel !== 'default' && round === 0 && roundContentParts.length === 0
+      let result: Awaited<ReturnType<typeof forwardOnce>> = null
+      try {
+        result = await forwardOnce(activeModel, input.poolScope)
+        // 2026-12-04 立:号池上游「并发会话数已达上限(3个)」是账号侧的瞬时占用(前几轮的会话
+        // 还没随空闲释放),不是这一帧请求本身坏。此处尚未向上游写出任何字节,退避后原样重发
+        // 是安全的;不重发会把整班长会话(CLI 无头工具回路)判死,一次瞬时占用顶掉一张票。
+        for (
+          let retry = 0;
+          retry < 2 && result && !result.ok && /并发会话数已达上限|TM\.00001041/.test(result.reason);
+          retry += 1
+        ) {
+          request.log.warn(
+            { round, reason: result.reason, retry: retry + 1 },
+            '[pool-chat] 上游并发会话已满,退避 30s 后原样重发(本帧未写出任何内容)',
+          )
+          await new Promise((resolve) => setTimeout(resolve, 30_000))
+          if (controller.signal.aborted) return
+          result = await forwardOnce(activeModel, input.poolScope)
+        }
+      } catch (e) {
+        if (!mayFallbackDefault) throw e
         request.log.warn(
-          { round, reason: result.reason, retry: retry + 1 },
-          '[pool-chat] 上游并发会话已满,退避 30s 后原样重发(本帧未写出任何内容)',
+          { err: e, model: activeModel },
+          '[pool-chat] 号池模型转发异常,准备切换 default 兜底',
         )
-        await new Promise((resolve) => setTimeout(resolve, 30_000))
-        if (controller.signal.aborted) return
-        result = await forwardOnce()
+      }
+      const paidBlocked = result?.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED'
+      if (mayFallbackDefault && !paidBlocked && (!result || !result.ok)) {
+        try {
+          const fallbackResult = await forwardOnce('default', 'ops')
+          if (fallbackResult && fallbackResult.ok) {
+            activeModel = 'default'
+            result = fallbackResult
+            writeSse(reply, {
+              type: 'fallback',
+              primary_model: input.model,
+              backup_model: 'default',
+              reason: '当前模型通道暂时不可用,已为你自动切换默认通道',
+            })
+          } else if (!result && fallbackResult) {
+            result = fallbackResult
+          }
+        } catch (e) {
+          request.log.warn({ err: e, model: input.model }, '[pool-chat] default 兜底转发也失败')
+        }
       }
 
       if (!result) {
