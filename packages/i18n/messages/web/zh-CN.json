@@ -27813,7 +27813,13 @@
       "retry": "重试",
       "rootHint": "在此电脑层级选择一个盘符，或在上方输入完整路径",
       "rowOpenHint": "打开",
-      "title": "选择本地项目文件夹"
+      "title": "选择本地项目文件夹",
+      "localChannelRejected": "本机通道拒绝({kind})",
+      "rootNotAuthorizedHint": "本机尚未授权该目录：请先点硬盘图标或下方「选择本机文件夹」，在系统对话框里选中它。",
+      "authFailed": "本机授权失败({kind})",
+      "localAuthorizedHint": "已在**本机**授权工作区:{root}",
+      "pickLocalFolder": "选择本机文件夹（本机执行）",
+      "localExecHint": "桌面端本机执行：点右侧硬盘图标选择你电脑上的文件夹，选中即在**本机**授权，列目录与读写都不经过服务器白名单。"
     },
     "loadErrorDesc": "无法连接到服务器，请检查网络或稍后重试",
     "loadErrorTitle": "加载项目失败",
