@@ -3966,6 +3966,13 @@
       "when": 1798081200000,
       "tag": "20261224110000_backfill_swiftapi_image_costs",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 569,
+      "when": 1798084800000,
+      "tag": "20261224130000_disable_unconfigured_zhipu_free_config",
+      "breakpoints": true
     }
   ]
 }
