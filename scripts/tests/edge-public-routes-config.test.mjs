@@ -148,6 +148,12 @@ test('边缘切流与热重载必须释放旧快照缓存并暴露内存诊断',
   assert.match(edge, /staged\.body = null/, '切流前预水合必须及时释放暂存压缩体，避免与预水合正文叠加导致内存溢出')
   assert.match(
     edge,
+    /scheduleEdgeAsyncMajorGc\('prehydrate-checkpoint'\)/,
+    '预水合必须周期性并发整堆回收，避免临时 HTML 字符串堆到阶段结束才回收把边缘顶到堆上限',
+  )
+  assert.match(edge, /edgeAsyncMajorGcInFlight/, '异步整堆回收必须互斥，避免并发回收叠加抢占主线程')
+  assert.match(
+    edge,
     /diskReady && webBuildRevision\(activeWebBuildSignature\) !== sha/,
     '备色预热快照落盘成功后必须释放内存副本，避免部署失败重试时上一版暂存与新构建叠加',
   )
