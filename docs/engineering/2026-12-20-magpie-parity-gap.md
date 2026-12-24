@@ -3623,3 +3623,13 @@
 - **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` **3/3** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `renderThreads`、`threadEls`、`.thread.flash` 高亮样式与 `setStatus` 状态栏，不新增第二套评论列表渲染。
 - **边界说明**：未实现评论拖框区域评论（`>= 12px` 拖拽生成 `{path,x,y,w,h}`）与浏览器端实机交互验收；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
+
+### 第 492 批（2026-12-24）：外壳版本菜单源码抽屉与 HTML/ZIP 导出入口
+
+- **缺口与目标**：上游 Viewer Shell UI 工具条含 Source viewer 抽屉与 Export HTML / ZIP 入口；我方第 482 批已具备 `source`/`export` 外壳动作，但版本菜单里没有对应按钮，用户无法从界面触发。
+- **实现**：
+  - `services/relay-magpie-artifacts-shell.ts`：版本菜单新增 `View source`、`Export HTML`、`Export ZIP` 按钮；新增 `openSourceDrawer` 复用 `openDrawer`、`diff-list` 样式与 `api("source")`，支持文件下拉切换、文本展示/二进制与超大文件提示、`Copy file` 复制；新增 `downloadExport` 直接 `fetch` 导出接口，按 `X-Magpie-Filename` 下载附件并回收对象 URL。
+  - `tests/relay-magpie-artifacts-shell-tools.test.ts`：断言源码抽屉、导出函数与三个菜单项文案存在。
+- **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` **3/3** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `openDrawer`、`api`、`source`/`export` 外壳动作与下载响应头，不新增后端接口。
+- **边界说明**：工具条 More 菜单中的重命名/复制/存储对话框/删除按钮与 Print 仍未接入界面；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。

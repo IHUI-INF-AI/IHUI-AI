@@ -494,6 +494,15 @@ function renderVersions(){
   var dbBtn=el("button","","Browse data");dbBtn.type="button";
   dbBtn.addEventListener("click",function(){vmenu.hidden=true;openDBBrowser()});
   vmenu.appendChild(dbBtn);
+  var srcBtn=el("button","","View source");srcBtn.type="button";
+  srcBtn.addEventListener("click",function(){vmenu.hidden=true;openSourceDrawer()});
+  vmenu.appendChild(srcBtn);
+  var expHtml=el("button","","Export HTML");expHtml.type="button";
+  expHtml.addEventListener("click",function(){vmenu.hidden=true;downloadExport("html")});
+  vmenu.appendChild(expHtml);
+  var expZip=el("button","","Export ZIP");expZip.type="button";
+  expZip.addEventListener("click",function(){vmenu.hidden=true;downloadExport("zip")});
+  vmenu.appendChild(expZip);
 }
 function closeDrawer(){if(!drawer)return;drawer.hidden=true;drawerTitle.textContent="";drawerBody.textContent=""}
 if(drawerClose)drawerClose.addEventListener("click",closeDrawer);
@@ -535,6 +544,35 @@ function openDiffDrawer(fromVer,toVer){
     },function(e){if(!drawer.hidden)list.textContent=e.message||String(e)});
   }
   fromSel.addEventListener("change",loadDiff);toSel.addEventListener("change",loadDiff);loadDiff();
+}
+function openSourceDrawer(){
+  var body=openDrawer("Source");if(!body)return;
+  var bar=el("div","diff-pick"),sel=el("select","diff-sel"),copy=el("button","","Copy file"),pre=el("div","diff-list","…");
+  copy.type="button";bar.appendChild(sel);bar.appendChild(copy);body.appendChild(bar);body.appendChild(pre);
+  var files=[];
+  function show(){var f=files[sel.selectedIndex];if(!f){pre.textContent="No files";return}if(typeof f.content==="string")pre.textContent=f.content;else if(f.binary)pre.textContent="Binary file ("+fmtBytes(f.size)+")";else if(f.truncated)pre.textContent="Too large to show ("+fmtBytes(f.size)+")";else pre.textContent=""}
+  sel.addEventListener("change",show);
+  copy.addEventListener("click",function(){
+    var f=files[sel.selectedIndex];if(!f||typeof f.content!=="string")return;
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(f.content).then(function(){setStatus("Source copied")}).catch(function(){setStatus("Copy failed")});
+    else setStatus("Clipboard unavailable");
+  });
+  api("source",{version:shown||latest}).then(function(j){
+    if(drawer.hidden)return;
+    files=Array.isArray(j.files)?j.files:[];
+    files.forEach(function(f){var o=el("option",null,f.path+" · "+fmtBytes(f.size));sel.appendChild(o)});
+    show();
+  },function(e){pre.textContent=e.message||String(e)});
+}
+function downloadExport(format){
+  fetch(S.api+"/_api/comments",{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({t:S.token,op:"export",format:format,version:shown||latest}),cache:"no-store"}).then(function(r){
+    if(!r.ok)return r.json().catch(function(){return null}).then(function(j){throw new Error(j&&j.error&&j.error.message||("Export failed ("+r.status+")"))});
+    var name=r.headers.get("X-Magpie-Filename")||("artifact."+format);
+    return r.blob().then(function(blob){
+      var url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+      setTimeout(function(){URL.revokeObjectURL(url)},2000);setStatus("Exported "+name);
+    });
+  }).catch(function(e){setStatus(e.message||String(e))});
 }
 function openDBBrowser(){
   var body=openDrawer("Browse data");if(!body)return;
