@@ -10526,6 +10526,29 @@
       "queryPlaceholder": "试搜关键词",
       "test": "试搜",
       "noResults": "没有返回结果"
+    },
+    "magpieMcpWhitelist": {
+      "allowedAllToast": "已允许该 Key 调用全部 MCP",
+      "savedToast": "MCP 白名单已保存",
+      "saveFailed": "保存失败",
+      "title": "网关 Key MCP 白名单",
+      "descPrefix": "每个网关 Key 可单独限制可调用的 MCP 服务器/工具；留空表示允许全部。支持",
+      "descOr": "或",
+      "serverName": "服务器名",
+      "serverToolName": "服务器名/工具名",
+      "platformOnly": "平台独占：Web 管理端",
+      "loading": "加载网关 Key 中…",
+      "noKeys": "当前管理员还没有网关 Key，请先在 API Key 管理中创建。",
+      "disabled": "已停用",
+      "modelAll": "全部",
+      "modelCount": "{count} 个",
+      "mcpAll": "全部（未限制）",
+      "mcpWhitelist": "{count} 项白名单",
+      "summary": "模型：{models} · MCP：{mcp}",
+      "mcpLabel": "MCP 白名单（逗号或空格分隔，留空=全部）",
+      "mcpPlaceholder": "例如 ihui-magpie-search, ihui-magpie-artifacts/publish_artifact",
+      "save": "保存",
+      "configured": "已配置 MCP："
     }
   },
   "connectors": {
