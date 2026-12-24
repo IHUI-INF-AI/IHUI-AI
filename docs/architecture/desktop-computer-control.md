@@ -162,7 +162,7 @@ desktop_computer 安全内核
 
 `desktop_quick_commands.rs` 是 Skydive 类「先本地动手、解析不了再问模型」的确定层;`desktop_uia.rs` 用 Windows UI Automation 读取前台窗口控件树。
 
-- **支持**:截图(可指定屏幕)、上下左右滚动(可带行数/一屏)、翻页与首尾导航(上一页/下一页/回到顶部/到底部)、刷新/全屏/缩放/前进后退/标签切换、窗口左右贴靠(左半屏/右半屏)、移动鼠标到坐标、点第 N 个/双击第 N 个、按标签点击、输入文本、写剪贴板(「把“…”复制到剪贴板」)、常用编辑快捷键别名(复制/粘贴/剪切/全选/撤销/重做/保存/新建/查找/打印/回车/取消/空格/退格/制表符)、组合键/单键、打开应用、关闭/最小化/最大化窗口、显示桌面、停止。
+- **支持**:截图(可指定屏幕)、上下左右滚动(可带行数/一屏)、翻页与首尾导航(上一页/下一页/回到顶部/到底部)、刷新/全屏/缩放/前进后退/标签切换、窗口左右贴靠(左半屏/右半屏)、移动鼠标到坐标、鼠标相对移动(向右/左/上/下移动 N 像素)、窗口切换与任务视图(切换窗口/任务视图)、点第 N 个/双击第 N 个、按标签点击、输入文本、写剪贴板(「把“…”复制到剪贴板」)、常用编辑快捷键别名(复制/粘贴/剪切/全选/撤销/重做/保存/新建/查找/打印/回车/取消/空格/退格/制表符)、组合键/单键、打开应用、关闭/最小化/最大化窗口、显示桌面、停止。
 - **唤醒词与前缀**:剥离「小汇/智汇/ihui/嘿/请/帮我」等口头前缀与句末标点。
 - **本地执行**:`desktop_quick_command_execute(text)` 解析后零模型调用交给 `desktop_computer::execute_quick_action` → `execute_action` 全量安全门(总开关/四档模式/急停/接管/危险确认/物理接管/重复守卫/时间线);「停」直接触发急停。未匹配返回 `matched:false` 交回模型,不执行任何副作用。
 - **桌面动作**:在网页十动作与四个会话动作之外新增 7 个本地快捷动作 `launch_app` / `click_index` / `click_label` / `close_window` / `minimize_window` / `maximize_window` / `show_desktop`(只进 `DESKTOP_QUICK_ACTIONS`,不改变 `COMPUTER_ACTIONS` 十动作契约)。应用名在解析与执行两端共用 `safe_app_name`(白名单短名称 + `ShellExecuteW open`,拒绝路径/URL/命令分隔符/危险关键词);控件点击经独立 MTA 线程 `IUIAutomation` 读取当前外部前台窗口最多 60 个可点控件,按 `index` 或标签(完全匹配 > 前缀 > 包含,取最短)取包围盒中心再走真实鼠标注入;窗口关闭/最小化/最大化只作用于 `LAST_EXTERNAL_FOREGROUND` 记录的非自身进程前台窗口,避免把 HUD 自己当目标;`close_window` 命中危险确认。
@@ -446,6 +446,15 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **记录点**:`desktop_quick_commands.rs` 的 `execute_single_command` 在急停与动作成功时记 `ok`、被安全门拦下/失败时记 `not_executed`;`execute_quick_chain` 在全部成功记 `ok`、部分完成记 `partial`、一步未成记 `not_executed`;解析未命中的口令不计数,避免把普通对话算成本地命中。
 - **统计窗口**:`shell/desktop-stats.html` / `desktop-stats.js` 在结果分布下方新增「本地快捷口令（零模型）」紧凑卡片,四格展示命中次数、执行成功、未执行(拦截/失败)、多步口令链,右上角显示「最近：单键 · 成功 · 未调用模型」(类型映射为中文标签);无记录时显示空态说明。`?preview=1` 提供样例数据(命中 18、成功 16、未执行 2、多步链 3)供真实浏览器截图验收。
 - **验证**:Rust `desktop_quick_commands` 21 项、`desktop_computer` 40 项(新增 `本地快捷口令统计记录命中成功未执行与多步链`)、`desktop_hud_window` 10 项、`desktop_privacy` 4 项、`desktop_uia` 4 项合计 79 项通过;`node --check` 检查 `desktop-stats.js`/`desktop-hud.js` 通过;动作契约守门 20 项、桌面通道注册表 34/34 通过;用内置浏览器真实打开 `?preview=1` 截图验收(`desktop-stats-quick-usage.png`,930×740)。
+
+### 8.32 本地快捷口令支持相对移动鼠标与窗口切换快捷键(平台独占:Windows 桌面端)
+
+在 §8.30 绝对坐标移动的基础上补齐「小幅微调指针」和「切换窗口」两类高频说法;继续复用既有 `mouse_move` 与 `keyboard_hotkey` 动作和完整安全内核,不新增桌面动作类型,不改变 Web/MCP 十动作契约与界面样式。
+
+- **相对移动鼠标**:新增 `QuickCommand::MouseMoveRelative { dx, dy }`,识别「鼠标向右移动 50」「把指针往左移 30 像素」「鼠标向下移动 20」「move mouse up 15」等单方向说法,要求没有「到 / to」、方向唯一且恰好一个 1..=10000 的像素距离,映射为 `mouse_move`(`absolute:false`,右/下为正、左/上为负)。带「到」的继续走 §8.30 绝对坐标;拖拽/点击/滚动不抢活;步数超限、无方向或多方向歧义一律返回未匹配交回模型。
+- **窗口切换与任务视图**:整句快捷键别名新增「切换窗口 / 下一个窗口 / 上一个窗口 / switch window / next window」→ `Alt+Tab`,「任务视图 / 所有窗口 / task view」→ `Win+Tab`;复用 `keyboard_hotkey` 与既有危险组合键检查。
+- **多步链兼容**:`parse_chain` 单句兜底名单纳入 `MouseMoveRelative`,「鼠标向右移动 50，然后点击 100 200」可作为两步链顺序执行,每步仍单独过安全门。
+- **验证**:Rust `desktop_quick_commands` 22 项(新增 `parses_relative_mouse_move_and_window_switch_aliases`,覆盖四方向、绝对/相对互不抢占、超限与歧义拒绝、多步链与窗口切换别名)、`desktop_computer` 40 项、`desktop_hud_window` 10 项、`desktop_privacy` 4 项、`desktop_uia` 4 项合计 80 项通过;动作契约守门 20 项、桌面通道注册表 34/34 通过。本批为本地口令解析扩展,无界面样式变化,未改 HUD/Web 视图。
 
 ## 9. 验证
 

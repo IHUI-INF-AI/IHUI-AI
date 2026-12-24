@@ -42,6 +42,7 @@ pub enum QuickCommand {
     ShowDesktop,
     ActivateWindow { window: String },
     MouseMove { x: i64, y: i64 },
+    MouseMoveRelative { dx: i64, dy: i64 },
     ClickAt { x: i64, y: i64, button: String, count: u32 },
     Drag { from_x: i64, from_y: i64, to_x: i64, to_y: i64 },
     Stop,
@@ -65,6 +66,7 @@ impl QuickCommand {
             Self::ShowDesktop => "show_desktop",
             Self::ActivateWindow { .. } => "activate_window",
             Self::MouseMove { .. } => "mouse_move",
+            Self::MouseMoveRelative { .. } => "mouse_move",
             Self::ClickAt { .. } => "click_at",
             Self::Drag { .. } => "drag",
             Self::Stop => "stop",
@@ -126,6 +128,9 @@ impl QuickCommand {
             Self::MouseMove { x, y } => {
                 json!({ "kind": "mouse_move", "x": x, "y": y, "absolute": true })
             }
+            Self::MouseMoveRelative { dx, dy } => {
+                json!({ "kind": "mouse_move", "x": dx, "y": dy, "absolute": false })
+            }
             Self::ClickAt {
                 x,
                 y,
@@ -186,6 +191,10 @@ impl QuickCommand {
             Self::MouseMove { x, y } => Some((
                 "mouse_move",
                 json!({ "x": x, "y": y, "absolute": true }),
+            )),
+            Self::MouseMoveRelative { dx, dy } => Some((
+                "mouse_move",
+                json!({ "x": dx, "y": dy, "absolute": false }),
             )),
             Self::ClickAt {
                 x,
@@ -489,6 +498,65 @@ fn parse_mouse_move(s: &str) -> Option<QuickCommand> {
     })
 }
 
+/// 「鼠标向右移动 50」/「把指针往左移 30 像素」/「move mouse down 25」:
+/// 单方向相对移动恰好一个像素距离(1..=10000),映射既有 mouse_move 的 absolute:false 模式。
+fn parse_mouse_move_relative(s: &str) -> Option<QuickCommand> {
+    let lower = s.to_ascii_lowercase();
+    let mentions_pointer = s.contains("鼠标")
+        || s.contains("指针")
+        || lower.contains("mouse")
+        || lower.contains("cursor");
+    if !mentions_pointer || !(s.contains("移") || lower.contains("move")) {
+        return None;
+    }
+    if s.contains("拖")
+        || lower.contains("drag")
+        || s.contains("点")
+        || s.contains("击")
+        || lower.contains("click")
+        || s.contains("滚")
+        || lower.contains("scroll")
+    {
+        return None;
+    }
+    // 带「到 / to」的是绝对坐标移动,交给 parse_mouse_move。
+    if s.contains('到') || lower.contains(" to ") {
+        return None;
+    }
+    let mut directions: Vec<char> = Vec::new();
+    if s.contains("右移") || s.contains("向右") || s.contains("往右") || lower.contains("right") {
+        directions.push('R');
+    }
+    if s.contains("左移") || s.contains("向左") || s.contains("往左") || lower.contains("left") {
+        directions.push('L');
+    }
+    if s.contains("上移") || s.contains("向上") || s.contains("往上") || lower.contains("up") {
+        directions.push('U');
+    }
+    if s.contains("下移") || s.contains("向下") || s.contains("往下") || lower.contains("down") {
+        directions.push('D');
+    }
+    if directions.len() != 1 {
+        return None;
+    }
+    let nums = extract_signed_numbers(s)?;
+    if nums.len() != 1 {
+        return None;
+    }
+    let magnitude = nums[0];
+    if !(1..=10_000).contains(&magnitude) {
+        return None;
+    }
+    let (dx, dy) = match directions[0] {
+        'R' => (magnitude, 0),
+        'L' => (-magnitude, 0),
+        'U' => (0, -magnitude),
+        'D' => (0, magnitude),
+        _ => return None,
+    };
+    Some(QuickCommand::MouseMoveRelative { dx, dy })
+}
+
 /// 「点击 100 200」/「双击 (100, 200)」/「右键点击 300 400」/「right click 100 200」:
 /// 只接受恰好两个坐标数字,按键/连点次数从原句读取,交给已有 mouse_click 安全内核。
 fn parse_click_at(s: &str) -> Option<QuickCommand> {
@@ -758,6 +826,10 @@ fn parse_shortcut_alias(s: &str) -> Option<QuickCommand> {
         "右半屏" | "放到右半屏" | "贴到右边" | "贴靠右边" | "窗口放右边" | "向右分屏" => {
             return Some(hotkey_command(&["Win", "Right"]))
         }
+        "切换窗口" | "下一个窗口" | "上一个窗口" | "switch window" | "next window" => {
+            return Some(hotkey_command(&["Alt", "Tab"]))
+        }
+        "任务视图" | "所有窗口" | "task view" => return Some(hotkey_command(&["Win", "Tab"])),
         _ => {}
     }
     let key = match lower.as_str() {
@@ -1046,6 +1118,9 @@ fn parse_single_normalized(input: &str) -> Option<QuickCommand> {
     if let Some(cmd) = parse_mouse_move(&input) {
         return Some(cmd);
     }
+    if let Some(cmd) = parse_mouse_move_relative(&input) {
+        return Some(cmd);
+    }
     if let Some(cmd) = parse_drag(&input) {
         return Some(cmd);
     }
@@ -1171,6 +1246,7 @@ pub fn parse_chain(raw: &str) -> Option<Vec<QuickCommand>> {
                 | QuickCommand::ClickLabel { .. }
                 | QuickCommand::ClickAt { .. }
                 | QuickCommand::MouseMove { .. }
+                | QuickCommand::MouseMoveRelative { .. }
                 | QuickCommand::Drag { .. }),
             ) => Some(vec![cmd]),
             _ => None,
@@ -1701,6 +1777,65 @@ mod tests {
     }
 
     #[test]
+    fn parses_relative_mouse_move_and_window_switch_aliases() {
+        assert_eq!(
+            parse("鼠标向右移动 50").unwrap(),
+            QuickCommand::MouseMoveRelative { dx: 50, dy: 0 }
+        );
+        assert_eq!(
+            parse("把指针往左移 30 像素").unwrap(),
+            QuickCommand::MouseMoveRelative { dx: -30, dy: 0 }
+        );
+        assert_eq!(
+            parse("鼠标向下移动 20").unwrap(),
+            QuickCommand::MouseMoveRelative { dx: 0, dy: 20 }
+        );
+        assert_eq!(
+            parse("move mouse up 15").unwrap(),
+            QuickCommand::MouseMoveRelative { dx: 0, dy: -15 }
+        );
+        // 带「到」的仍走绝对坐标,不被相对移动吞掉。
+        assert_eq!(
+            parse("鼠标向右移到 100 200").unwrap(),
+            QuickCommand::MouseMove { x: 100, y: 200 }
+        );
+        assert_eq!(parse("鼠标向右移动"), None);
+        assert_eq!(parse("鼠标向右移动 0"), None);
+        assert_eq!(parse("鼠标向右移动 10001"), None);
+        assert_eq!(parse("鼠标向右左移动 50"), None);
+        assert_eq!(
+            parse_chain("鼠标向右移动 50，然后点击 100 200").unwrap(),
+            vec![
+                QuickCommand::MouseMoveRelative { dx: 50, dy: 0 },
+                QuickCommand::ClickAt {
+                    x: 100,
+                    y: 200,
+                    button: "left".to_string(),
+                    count: 1,
+                },
+            ]
+        );
+        assert_eq!(
+            parse("切换窗口").unwrap(),
+            QuickCommand::Hotkey {
+                keys: vec!["Alt".to_string(), "Tab".to_string()]
+            }
+        );
+        assert_eq!(
+            parse("任务视图").unwrap(),
+            QuickCommand::Hotkey {
+                keys: vec!["Win".to_string(), "Tab".to_string()]
+            }
+        );
+        assert_eq!(
+            parse("下一个窗口").unwrap(),
+            QuickCommand::Hotkey {
+                keys: vec!["Alt".to_string(), "Tab".to_string()]
+            }
+        );
+    }
+
+    #[test]
     fn parses_window_controls_and_stop() {
         assert_eq!(parse("关掉当前窗口").unwrap(), QuickCommand::CloseWindow);
         assert_eq!(parse("最小化").unwrap(), QuickCommand::MinimizeWindow);
@@ -1771,8 +1906,11 @@ mod tests {
             ("下一个标签页", "keyboard_hotkey"),
             ("上一个标签页", "keyboard_hotkey"),
             ("移动鼠标到 100 200", "mouse_move"),
+            ("鼠标向右移动 50", "mouse_move"),
             ("左半屏", "keyboard_hotkey"),
             ("贴靠右边", "keyboard_hotkey"),
+            ("切换窗口", "keyboard_hotkey"),
+            ("任务视图", "keyboard_hotkey"),
             ("关闭窗口", "close_window"),
             ("最小化", "minimize_window"),
             ("最大化", "maximize_window"),
