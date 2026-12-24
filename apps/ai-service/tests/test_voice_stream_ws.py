@@ -76,6 +76,23 @@ def test_requires_auth(monkeypatch):
             ws.receive_json()
 
 
+def test_start_custom_instructions_bound_and_cleared_on_close(client):
+    """start 帧里的长期指令归一到当前会话;会话收尾时只清自己写的那份。"""
+    thread_id = "th_test"
+    voice_stream._VOICE_CUSTOM_INSTRUCTIONS.pop(thread_id, None)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        ws.receive_json()
+        ws.send_json({"type": "start", "customInstructions": " 回答尽量简短 \r\n"})
+        started = ws.receive_json()
+        assert started == {"type": "started", "threadId": thread_id}
+        entry = voice_stream._VOICE_CUSTOM_INSTRUCTIONS.get(thread_id)
+        assert entry is not None
+        assert entry[1] == "回答尽量简短"
+        ws.send_json({"type": "close"})
+        assert ws.receive_json()["type"] == "closed"
+    assert thread_id not in voice_stream._VOICE_CUSTOM_INSTRUCTIONS
+
+
 def test_happy_path_commit_and_stream(client):
     """主链路:ready → started → 音频帧 → commit → stt/final/逐段音频/turn_end。"""
     with client.websocket_connect("/api/voice/stream?token=t") as ws:

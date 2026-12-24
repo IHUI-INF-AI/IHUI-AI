@@ -32,6 +32,7 @@ import { AUDIO_ANALYSER_SMOOTHING } from '@ihui/shared'
 import { getStreamBaseUrl } from '@/lib/api'
 import {
   closeDesktopHudVoice,
+  getDesktopSkydiveSettings,
   onDesktopHudToggleMute,
   onDesktopHudVoiceQuickMatch,
   syncDesktopHudVoice,
@@ -346,6 +347,14 @@ export function useRealtimeVoice(
       setState('error')
       return
     }
+    let customInstructions = ''
+    try {
+      const settings = await getDesktopSkydiveSettings()
+      customInstructions = (settings?.customInstructions ?? '').trim()
+    } catch {
+      /* 读不到设置时按空指令继续,语音主链路不能被桌面设置拖住 */
+    }
+    if (stoppedRef.current) return
     const client = new VoiceStreamClient({
       baseUrl: getStreamBaseUrl(),
       tokenProvider: () => useAuthStore.getState().token,
@@ -398,7 +407,10 @@ export function useRealtimeVoice(
     })
     try {
       await client.connect()
-      client.start({ autoCommit: true })
+      client.start({
+        autoCommit: true,
+        ...(customInstructions ? { customInstructions } : {}),
+      })
     } catch (e) {
       setErrorText(toFriendlyOr(e, '连接失败'))
       setState('error')

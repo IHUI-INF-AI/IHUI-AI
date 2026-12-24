@@ -88,6 +88,25 @@ export async function onDesktopHudToggleMute(
   }
 }
 
+/** 本机 Skydive 设置的只读快照(桌面端未连接或旧壳时返回 null,调用方按默认值处理)。 */
+export interface DesktopSkydiveSettings {
+  actionSpeed?: string
+  actionSpeedLabel?: string
+  hudCorner?: string
+  customInstructions?: string
+}
+
+/** 读取本机 Skydive 设置;实时语音启动前取自定义长期指令用,失败不影响语音主链路。 */
+export async function getDesktopSkydiveSettings(): Promise<DesktopSkydiveSettings | null> {
+  const invoke = await loadInvoke()
+  if (!invoke) return null
+  try {
+    return await invoke<DesktopSkydiveSettings>(DESKTOP_COMMANDS.desktopSkydiveSettingsGet)
+  } catch {
+    return null
+  }
+}
+
 /** 语音会话结束/组件卸载时收起协作条;电脑控制仍在急停/接管时由 Rust 侧保留 HUD。 */
 export async function closeDesktopHudVoice(): Promise<void> {
   const invoke = await loadInvoke()

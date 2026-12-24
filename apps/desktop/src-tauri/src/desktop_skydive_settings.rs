@@ -3,10 +3,11 @@
 
 //! Skydive 类桌面操控的用户设置(2026-12-24 立,官方 Skydive 对齐第一批)。
 //!
-//! 只存跨会话设置:操作速度三档(Deliberate/Balanced/Fast)与 HUD 贴角位置(Center/Left/Right)。
+//! 只存跨会话设置:操作速度三档(Deliberate/Balanced/Fast)、HUD 贴角位置(Center/Left/Right)
+//! 与自定义长期指令(每次语音操控都会作为偏好补充带给模型)。
 //! 设置落 `<app_config_dir>/skydive-settings.json`,在 `setup` 里由 `init` 读一次;
 //! 动作热路径只读内存里的 `ACTION_SPEED`,不碰磁盘,避免每点一次鼠标都读文件。
-//! 未经初始化的单测/无界面进程走默认值 Balanced / Center。
+//! 未经初始化的单测/无界面进程走默认值 Balanced / Center / 空指令。
 
 use std::{
     path::{Path, PathBuf},
@@ -14,9 +15,11 @@ use std::{
 };
 
 use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
 use tauri::Manager;
 
 pub const SETTINGS_FILE_NAME: &str = "skydive-settings.json";
+pub const MAX_CUSTOM_INSTRUCTIONS_CHARS: usize = 1200;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -131,6 +134,7 @@ impl HudCorner {
 pub struct SkydiveSettings {
     pub action_speed: ActionSpeed,
     pub hud_corner: HudCorner,
+    pub custom_instructions: String,
 }
 
 impl Default for SkydiveSettings {
@@ -138,12 +142,24 @@ impl Default for SkydiveSettings {
         Self {
             action_speed: ActionSpeed::Balanced,
             hud_corner: HudCorner::Center,
+            custom_instructions: String::new(),
         }
     }
 }
 
 impl SkydiveSettings {
-    pub fn normalized(self) -> Self {
+    pub fn normalized(mut self) -> Self {
+        let cleaned = self
+            .custom_instructions
+            .replace("\r\n", "\n")
+            .replace('\r', "\n");
+        let trimmed = cleaned.trim();
+        self.custom_instructions = trimmed
+            .chars()
+            .take(MAX_CUSTOM_INSTRUCTIONS_CHARS)
+            .collect::<String>()
+            .trim_end()
+            .to_string();
         self
     }
 }
@@ -233,6 +249,24 @@ pub fn set_hud_corner(raw: &str) -> Result<SkydiveSettings, String> {
     update(next)
 }
 
+pub fn set_custom_instructions(text: &str) -> Result<SkydiveSettings, String> {
+    let mut next = current();
+    next.custom_instructions = text.to_string();
+    update(next)
+}
+
+/// 查询本机 Skydive 设置(速度/HUD 贴角/自定义长期指令),供主窗语音启动时读取。
+#[tauri::command]
+pub fn desktop_skydive_settings_get() -> Value {
+    let settings = current();
+    json!({
+        "actionSpeed": settings.action_speed.as_str(),
+        "actionSpeedLabel": settings.action_speed.label(),
+        "hudCorner": settings.hud_corner.as_str(),
+        "customInstructions": settings.custom_instructions,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -256,12 +290,14 @@ mod tests {
         let settings = SkydiveSettings {
             action_speed: ActionSpeed::Fast,
             hud_corner: HudCorner::Left,
+            custom_instructions: "  先说结论\r\n再给步骤  ".to_string(),
         }
         .normalized();
         save_to(&path, &settings).unwrap();
         let loaded = load_from(&path);
         assert_eq!(loaded.action_speed, ActionSpeed::Fast);
         assert_eq!(loaded.hud_corner, HudCorner::Left);
+        assert_eq!(loaded.custom_instructions, "先说结论\n再给步骤");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -274,7 +310,28 @@ mod tests {
         let loaded = load_from(&path);
         assert_eq!(loaded.action_speed, ActionSpeed::Fast);
         assert_eq!(loaded.hud_corner, HudCorner::Center);
+        assert_eq!(loaded.custom_instructions, "");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn 自定义指令去首尾空白并限制1200字() {
+        let long = format!("  {}\r\n第二行  ", "字".repeat(1300));
+        let normalized = SkydiveSettings {
+            custom_instructions: long,
+            ..SkydiveSettings::default()
+        }
+        .normalized();
+        assert_eq!(normalized.custom_instructions.chars().count(), MAX_CUSTOM_INSTRUCTIONS_CHARS);
+        assert!(!normalized.custom_instructions.contains('\r'));
+        assert!(normalized.custom_instructions.starts_with("字字"));
+        assert!(!normalized.custom_instructions.ends_with(' '));
+        let cleared = SkydiveSettings {
+            custom_instructions: "  \r\n ".to_string(),
+            ..SkydiveSettings::default()
+        }
+        .normalized();
+        assert!(cleared.custom_instructions.is_empty());
     }
 
     #[test]

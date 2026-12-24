@@ -27,6 +27,8 @@ export const DESKTOP_COMMANDS = {
   desktopHudModelUsageUpdate: 'desktop_hud_model_usage_update',
   /** 通知桌面协作条 HUD 语音会话结束(owner: desktop-hud-voice) */
   desktopHudVoiceClose: 'desktop_hud_voice_close',
+  /** 读取本机 Skydive 设置:速度/HUD贴角/自定义长期指令(owner: desktop-skydive-settings) */
+  desktopSkydiveSettingsGet: 'desktop_skydive_settings_get',
   /** 打开浏览器画中画窗口(owner: tauri-bridge) */
   openBrowserPipWindow: 'open_browser_pip_window',
   /** 关闭浏览器画中画窗口(owner: tauri-bridge) */

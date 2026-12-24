@@ -8992,6 +8992,7 @@ pub fn run() {
             desktop_hud_window::desktop_hud_voice_close,
             desktop_hud_window::desktop_hud_status,
             desktop_hud_window::desktop_hud_action,
+            desktop_skydive_settings::desktop_skydive_settings_get,
             desktop_quick_commands::desktop_quick_command_parse,
             desktop_quick_commands::desktop_quick_command_execute,
             clipboard_get,

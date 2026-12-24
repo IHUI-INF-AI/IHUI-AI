@@ -38,6 +38,7 @@
   var btnClose = document.getElementById('btn-close');
   var btnTimeline = document.getElementById('btn-timeline');
   var btnStats = document.getElementById('btn-stats');
+  var btnSettings = document.getElementById('btn-settings');
   var btnCommand = document.getElementById('btn-command');
   var btnMute = document.getElementById('btn-mute');
   var commandInput = document.getElementById('command-input');
@@ -373,6 +374,7 @@
   btnClose.addEventListener('click', function () { fireAction('hide'); });
   btnTimeline.addEventListener('click', function () { fireAction('timeline'); });
   btnStats.addEventListener('click', function () { fireAction('stats'); });
+  btnSettings.addEventListener('click', function () { fireAction('settings'); });
   modeChip.addEventListener('click', function () {
     if (previewMode) return;
     var current = modeChip.dataset.mode || 'standard';
