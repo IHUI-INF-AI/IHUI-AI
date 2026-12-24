@@ -6447,13 +6447,25 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   const NativeWorker = window.Worker;
   if (typeof NativeWorker !== 'function') return;
   const PRELUDE = __PRELUDE__;
+  const pageOrigin = (function () {
+    try {
+      if (self.origin && self.origin !== 'null') return String(self.origin);
+    } catch (e) {}
+    try {
+      if (location.origin && location.origin !== 'null') return String(location.origin);
+    } catch (e) {}
+    try {
+      if (location.ancestorOrigins && location.ancestorOrigins.length && location.ancestorOrigins[0] !== 'null') return String(location.ancestorOrigins[0]);
+    } catch (e) {}
+    return '';
+  })();
   const buildWrappedUrl = function (raw, kind, isModule) {
     try {
       if (raw instanceof URL) raw = raw.href;
       if (typeof raw !== 'string' || !raw) return '';
-      const resolved = new URL(raw, location.href);
+      const resolved = new URL(raw, document.baseURI || location.href);
       if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:') return '';
-      if (resolved.origin !== location.origin) return '';
+      if (resolved.origin !== pageOrigin) return '';
       if (resolved.search && resolved.search.indexOf('__ihui_worker_wrap=') >= 0) return '';
       const base = resolved.origin + resolved.pathname + resolved.search;
       const sep = resolved.search ? '&' : '?';
@@ -6464,12 +6476,18 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     try {
       if (raw instanceof URL) raw = raw.href;
       if (typeof raw !== 'string') return '';
-      const resolved = new URL(raw, location.href);
+      const resolved = new URL(raw, document.baseURI || location.href);
       if (resolved.protocol === 'http:' || resolved.protocol === 'https:') {
-        return resolved.origin === location.origin ? resolved.href : '';
+        return resolved.origin === pageOrigin ? resolved.href : '';
       }
       if (resolved.protocol === 'blob:') {
-        return resolved.origin === location.origin ? resolved.href : '';
+        return resolved.origin === pageOrigin ? resolved.href : '';
+      }
+      if (resolved.protocol === 'filesystem:') {
+        return resolved.origin === pageOrigin ? resolved.href : '';
+      }
+      if (resolved.protocol === 'data:') {
+        return resolved.href;
       }
       return '';
     } catch (e) { return ''; }
@@ -6500,7 +6518,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       const key = (isModule ? 'm:' : 'c:') + target;
       if (blobSharedCache[key]) return blobSharedCache[key];
       const source = 'const __IHUI_ORIG_BASE_URL__ = ' + JSON.stringify(target) + ';\n' + PRELUDE + '\n;' + (isModule
-        ? 'await import(' + JSON.stringify(target) + ');'
+        ? 'import ' + JSON.stringify(target) + ';'
         : 'importScripts(' + JSON.stringify(target) + ');');
       const blob = new Blob([source], { type: 'text/javascript' });
       const url = URL.createObjectURL(blob);
@@ -14588,13 +14606,34 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Res
                 }
             }
             let _ = run_container_cdp_calls(&wv_nav, calls).await;
+            // 必须在首次导航前完成 ServiceWorker 自动附加，否则文档解析期同步注册的
+            // 顶层 ServiceWorker 可能抢在 setAutoAttach 之前执行脚本，首屏信标读到宿主值。
+            #[cfg(target_os = "windows")]
+            ensure_service_worker_autoattach(app_nav.clone(), id).await;
             if let Err(e) = wv_nav.navigate(url_nav.clone()) {
                 log::warn!("[embedded-browser-dock] 标签 {id} 容器环境首次导航失败: {e}");
             }
         });
-    } else if let Some(wv) = app.get_webview(&label) {
-        if let Err(e) = wv.navigate(url.clone()) {
-            log::warn!("[embedded-browser-dock] 标签 {id} 首次导航失败: {e}");
+    } else {
+        #[cfg(target_os = "windows")]
+        {
+            let app_nav = app.clone();
+            let label_nav = label.clone();
+            let url_nav = url.clone();
+            tauri::async_runtime::spawn(async move {
+                ensure_service_worker_autoattach(app_nav.clone(), id).await;
+                if let Some(wv_nav) = app_nav.get_webview(&label_nav) {
+                    if let Err(e) = wv_nav.navigate(url_nav.clone()) {
+                        log::warn!("[embedded-browser-dock] 标签 {id} 首次导航失败: {e}");
+                    }
+                }
+            });
+        }
+        #[cfg(not(target_os = "windows"))]
+        if let Some(wv) = app.get_webview(&label) {
+            if let Err(e) = wv.navigate(url.clone()) {
+                log::warn!("[embedded-browser-dock] 标签 {id} 首次导航失败: {e}");
+            }
         }
     }
     Ok(id)
@@ -18311,6 +18350,12 @@ mod tests {
         assert!(js.contains("__ihui_worker_wrap=1"));
         assert!(js.contains("buildBlobSharedUrl"));
         assert!(js.contains("blobSharedCache"));
+        assert!(js.contains("resolved.protocol === 'data:'"));
+        assert!(js.contains("resolved.protocol === 'filesystem:'"));
+        assert!(js.contains("document.baseURI || location.href"));
+        assert!(js.contains("if (self.origin && self.origin !== 'null')"));
+        assert!(js.contains("resolved.origin !== pageOrigin"));
+        assert!(js.contains("'import ' + JSON.stringify(target)"));
         assert!(js.contains("NativeSharedWorker"));
         assert!(!js.contains("ServiceWorkerContainer.prototype"));
         assert!(!js.contains("__ihuiServiceWorkerWrapPatched"));
