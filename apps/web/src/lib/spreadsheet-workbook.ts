@@ -62,6 +62,8 @@ export interface SpreadsheetSheetModel {
   readonly protected?: boolean
   /** 工作表标签颜色（#RRGGBB）。 */
   readonly tabColor?: string
+  /** 工作表是否被隐藏。 */
+  readonly hidden?: boolean
   /** 条件格式高亮规则。 */
   readonly conditionalFormats?: readonly XlsxConditionalRule[]
   /** 数据验证规则。 */
@@ -494,6 +496,7 @@ interface XlsxSheetFeatures {
   readonly hiddenCols?: readonly number[]
   readonly protected?: boolean
   readonly tabColor?: string
+  readonly hidden?: boolean
   readonly conditionalFormats?: readonly XlsxConditionalRule[]
   readonly dataValidations?: readonly XlsxDataValidationRule[]
   readonly hyperlinks?: Readonly<Record<string, string>>
@@ -677,10 +680,17 @@ async function readXlsxSheetFeaturesBySheet(
       relsEntry.async('string'),
     ])
     const paths = parseWorkbookSheetPaths(workbookXml, relsXml)
+    const hiddenSheetNames = new Set<string>()
+    for (const sheetMatch of workbookXml.matchAll(/<sheet\b[^>]*?\/?>/g)) {
+      const name = xmlAttr(sheetMatch[0], 'name')
+      const state = xmlAttr(sheetMatch[0], 'state')
+      if (name && (state === 'hidden' || state === 'veryHidden')) hiddenSheetNames.add(name)
+    }
     const stylesXml = (await zip.file('xl/styles.xml')?.async('string')) ?? ''
     const palette = parseDxfPalette(stylesXml)
     const result = new Map<string, XlsxSheetFeatures>()
     for (const [sheetName, path] of paths) {
+      const hidden = hiddenSheetNames.has(sheetName)
       const entry = zip.file(path)
       if (!entry) continue
       const sheetXml = await entry.async('string')
@@ -752,6 +762,7 @@ async function readXlsxSheetFeaturesBySheet(
         hiddenCols.length > 0 ||
         protectionFlag ||
         tabColor ||
+        hidden ||
         conditionalFormats.length > 0 ||
         dataValidations.length > 0 ||
         Object.keys(hyperlinks).length > 0
@@ -768,6 +779,7 @@ async function readXlsxSheetFeaturesBySheet(
             : {}),
           ...(protectionFlag ? { protected: true } : {}),
           ...(tabColor ? { tabColor } : {}),
+          ...(hidden ? { hidden: true } : {}),
           ...(conditionalFormats.length > 0 ? { conditionalFormats } : {}),
           ...(dataValidations.length > 0 ? { dataValidations } : {}),
           ...(Object.keys(hyperlinks).length > 0 ? { hyperlinks } : {}),
@@ -932,6 +944,7 @@ export async function readSpreadsheetModel(
           ...(features?.hiddenCols ? { hiddenCols: features.hiddenCols } : {}),
           ...(features?.protected ? { protected: true } : {}),
           ...(features?.tabColor ? { tabColor: features.tabColor } : {}),
+          ...(features?.hidden ? { hidden: true } : {}),
           ...(features?.conditionalFormats
             ? { conditionalFormats: features.conditionalFormats }
             : {}),
