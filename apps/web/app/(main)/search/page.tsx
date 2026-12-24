@@ -117,6 +117,7 @@ function SearchContent() {
     <PageShell className="mx-auto w-full max-w-5xl space-y-5">
       <SearchBar
         placeholder={tc('search')}
+        query={q}
         onSearch={handleSearch}
         history={history}
         onHistoryClick={handleSearch}

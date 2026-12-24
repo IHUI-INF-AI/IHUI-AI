@@ -26,6 +26,8 @@ import {
 
 interface SearchBarProps {
   placeholder?: string
+  /** 外部查询词(如地址栏 q):带词直达或前进/后退时回显到输入框,不覆盖用户正在输入的内容 */
+  query?: string
   onSearch?: (value: string) => void
   suggestions?: string[]
   history?: string[]
@@ -45,6 +47,7 @@ interface SearchBarProps {
 
 export function SearchBar({
   placeholder,
+  query,
   onSearch,
   suggestions = [],
   history: historyProp,
@@ -59,7 +62,7 @@ export function SearchBar({
 }: SearchBarProps) {
   const t = useTranslations('common')
   const resolvedPlaceholder = placeholder ?? t('searchPlaceholder')
-  const [value, setValue] = React.useState('')
+  const [value, setValue] = React.useState(query ?? '')
   const [innerOpen, setInnerOpen] = React.useState(false)
   const open = openProp ?? innerOpen
   const setOpen = React.useCallback(
@@ -104,6 +107,12 @@ export function SearchBar({
   const popular = popularProp ?? popularFromHook
   // 方向键选中的词:面板底部的「↑↓ 选择」提示必须真能按,不能只是画在卡片上
   const [activeItem, setActiveItem] = React.useState<string>('')
+  // 地址栏 q 变化(带词直达、浏览器前进/后退)时回显；用户输入不会改 query,因此不会被覆盖。
+  React.useEffect(() => {
+    if (query === undefined) return
+    setValue(query)
+    setActiveItem('')
+  }, [query])
   // 高亮移出可视区时把那一行滚回来 —— 历史 + 热门最多 16 条,卡片只有 52vh,
   // 光让高亮跑、不跟滚动,走到下半屏就"选中了但看不见"(2026-12-18 补)。
   const panelBodyRef = React.useRef<HTMLDivElement | null>(null)
