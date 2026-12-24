@@ -18345,14 +18345,18 @@ _TOOLS: list[MCPTool] = [
     MCPTool(
         name="computer_screenshot_screen",
         description=(
-            "截当前电脑屏幕（返回 base64 PNG，支持多显示器 + 区域截取）。何时用："
-            "需要看桌面应用、浏览器之外的窗口，或确认鼠标点击位置。不要用：截网页用 "
-            "browser_screenshot；只读窗口标题用 computer_active_window。"
+            "截当前电脑屏幕（返回 base64 PNG，支持多显示器 + 区域截取；不指定显示器时"
+            "自动跟随前台窗口所在屏幕）。何时用：需要看桌面应用、浏览器之外的窗口，"
+            "或确认鼠标点击位置。不要用：截网页用 browser_screenshot；只读窗口标题用 "
+            "computer_active_window。"
         ),
         input_schema={
             "type": "object",
             "properties": {
-                "displayIndex": {"type": "integer", "default": 0, "description": "显示器索引,默认 0(主屏)"},
+                "displayIndex": {
+                    "type": "integer",
+                    "description": "显示器索引(从 0 开始);不填自动跟随前台窗口所在屏幕,找不到或窗口离屏时看主屏",
+                },
                 "region": {"type": "array", "items": {"type": "number"}, "description": "[x, y, w, h] 截取区域,默认全屏"},
             },
         },
@@ -18461,7 +18465,7 @@ _TOOLS: list[MCPTool] = [
         input_schema={
             "type": "object",
             "properties": {
-                "displayIndex": {"type": "integer", "description": "显示器序号,从 0 开始;不填看主屏"},
+                "displayIndex": {"type": "integer", "description": "显示器序号,从 0 开始;不填自动跟随前台窗口所在屏幕,找不到或窗口离屏时看主屏"},
                 "region": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4, "description": "只看屏幕局部 [x, y, 宽, 高]"},
                 "includeWindow": {"type": "boolean", "description": "同时返回前台窗口信息,默认 true", "default": True},
                 "includeControls": {"type": "boolean", "description": "同时列出当前前台窗口可点控件(UIA,最多 60 个,含标签/类型/中心坐标),隐私应用或密码框前会自动屏蔽;默认 false", "default": False},
@@ -18519,7 +18523,7 @@ _TOOLS: list[MCPTool] = [
                                 ],
                             },
                             "delayMs": {"type": "integer", "minimum": 0, "maximum": 3000, "description": "这一步成功后的等待毫秒,最后一步忽略"},
-                            "displayIndex": {"type": "integer", "description": "显示器序号(从 0 开始):move_window 时把当前窗口移动并居中到该显示器工作区(可与 width/height 同用);其他动作配合 x/y 使用局部坐标"},
+                            "displayIndex": {"type": "integer", "description": "显示器序号(从 0 开始):screenshot_screen 不填时自动跟随前台窗口所在屏幕(找不到或离屏看主屏);move_window 时把当前窗口移动并居中到该显示器工作区(可与 width/height 同用);其他动作配合 x/y 使用局部坐标"},
                             "x": {"type": "number", "description": "屏幕横坐标(物理像素);move_window 时为窗口左上角横坐标(不传保持原位)"},
                             "y": {"type": "number", "description": "屏幕纵坐标(物理像素);move_window 时为窗口左上角纵坐标(不传保持原位)"},
                             "toX": {"type": "number", "description": "仅 mouse_drag/drag_label 用:拖拽终点横坐标(与起点同一坐标系;带 displayIndex 时为该显示器局部坐标)"},
@@ -18562,7 +18566,7 @@ _TOOLS: list[MCPTool] = [
                 },
                 "displayIndex": {
                     "type": "integer",
-                    "description": "显示器序号(从 0 开始):move_window 时把当前窗口移动并居中到该显示器工作区(可与 width/height 同用);其他动作配合 x/y 使用局部坐标:把 x/y 当作该显示器内的局部像素坐标(从截图左上角起算),原生侧自动换算到虚拟桌面坐标;不填时 x/y 为整个虚拟桌面坐标",
+                    "description": "显示器序号(从 0 开始):screenshot_screen 不填时自动跟随前台窗口所在屏幕(找不到或离屏看主屏);move_window 时把当前窗口移动并居中到该显示器工作区(可与 width/height 同用);其他动作配合 x/y 使用局部坐标:把 x/y 当作该显示器内的局部像素坐标(从截图左上角起算),原生侧自动换算到虚拟桌面坐标;不填时 x/y 为整个虚拟桌面坐标",
                 },
                 "x": {"type": "number", "description": "屏幕横坐标(物理像素);move_window 时为窗口左上角横坐标(不传保持原位);带 displayIndex 时为该显示器局部横坐标"},
                 "y": {"type": "number", "description": "屏幕纵坐标(物理像素);move_window 时为窗口左上角纵坐标(不传保持原位);带 displayIndex 时为该显示器局部纵坐标"},
