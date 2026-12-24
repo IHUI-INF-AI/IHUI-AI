@@ -32,6 +32,7 @@ pub enum QuickCommand {
     Scroll { direction: ScrollDirection, notches: i32 },
     ClickIndex { index: u32, button: String, count: u32 },
     ClickLabel { label: String, button: String, count: u32 },
+    HoverLabel { label: String },
     TypeText { text: String },
     ClipboardSet { content: String },
     Hotkey { keys: Vec<String> },
@@ -58,6 +59,7 @@ impl QuickCommand {
             Self::Scroll { .. } => "scroll",
             Self::ClickIndex { .. } => "click_index",
             Self::ClickLabel { .. } => "click_label",
+            Self::HoverLabel { .. } => "hover_label",
             Self::TypeText { .. } => "type_text",
             Self::ClipboardSet { .. } => "clipboard_set",
             Self::Hotkey { .. } => "hotkey",
@@ -128,6 +130,7 @@ impl QuickCommand {
                 "count": count,
                 "double": *count == 2,
             }),
+            Self::HoverLabel { label } => json!({ "kind": "hover_label", "label": label }),
             Self::TypeText { text } => json!({ "kind": "type_text", "text": text }),
             Self::ClipboardSet { content } => {
                 json!({ "kind": "clipboard_set", "content": content })
@@ -212,6 +215,7 @@ impl QuickCommand {
                     "double": *count == 2,
                 }),
             )),
+            Self::HoverLabel { label } => Some(("hover_label", json!({ "label": label }))),
             Self::TypeText { text } => Some(("keyboard_type", json!({ "text": text }))),
             Self::ClipboardSet { content } => {
                 Some(("clipboard_set", json!({ "content": content })))
@@ -746,23 +750,46 @@ fn parse_click_index(s: &str) -> Option<QuickCommand> {
     None
 }
 
+fn extract_quoted_label(s: &str) -> Option<String> {
+    let start = s.find(|c: char| matches!(c, '“' | '「' | '"' | '‘' | '《'))?;
+    let rest = &s[start..];
+    let first = rest.chars().next()?;
+    let close = match first {
+        '“' => '”',
+        '「' => '」',
+        '"' => '"',
+        '‘' => '’',
+        '《' => '》',
+        _ => return None,
+    };
+    let after = &rest[first.len_utf8()..];
+    let end = after.find(close)?;
+    Some(after[..end].to_string())
+}
+
+/// 点击与悬停共用的控件标签清理:去包裹引号、限长 24 字、拒绝没有定位对象的泛称。
+fn normalize_control_label(raw: &str) -> Option<String> {
+    let label = strip_wrapping_quotes(raw.trim()).trim().to_string();
+    if label.is_empty() || label.chars().count() > 24 {
+        return None;
+    }
+    if matches!(
+        label.as_str(),
+        "按钮" | "这个" | "那个" | "一下" | "这里" | "那里" | "控件" | "上" | "这个按钮" | "这个控件"
+    ) {
+        return None;
+    }
+    Some(label)
+}
+
 fn parse_click_label(s: &str) -> Option<QuickCommand> {
     let lower = s.to_ascii_lowercase();
+    if !(s.contains("点") || s.contains("击") || s.contains("选择") || lower.contains("click")) {
+        return None;
+    }
     let (button, count) = click_button_and_count(s, &lower);
-    let mut label = if let Some(start) = s.find(|c: char| matches!(c, '“' | '「' | '"' | '‘' | '《')) {
-        let rest = &s[start..];
-        let first = rest.chars().next()?;
-        let close = match first {
-            '“' => '”',
-            '「' => '」',
-            '"' => '"',
-            '‘' => '’',
-            '《' => '》',
-            _ => return None,
-        };
-        let after = &rest[first.len_utf8()..];
-        let end = after.find(close)?;
-        after[..end].to_string()
+    let mut label = if let Some(quoted) = extract_quoted_label(s) {
+        quoted
     } else {
         let mut body = s;
         for prefix in [
@@ -803,19 +830,124 @@ fn parse_click_label(s: &str) -> Option<QuickCommand> {
         }
         body.to_string()
     };
-    label = strip_wrapping_quotes(&label).trim().to_string();
-    if label.is_empty() || label.chars().count() > 24 {
-        return None;
-    }
-    // 纯「按钮/这个/一下」没有可定位对象,交回模型。
-    if matches!(label.as_str(), "按钮" | "这个" | "那个" | "一下" | "这里" | "那里") {
-        return None;
-    }
+    label = normalize_control_label(&label)?;
     Some(QuickCommand::ClickLabel {
         label,
         button: button.to_string(),
         count,
     })
+}
+
+/// 「把鼠标移到“保存”按钮上」/「悬停在“设置”上」/「hover over Save button」:
+/// 按标签定位控件后只把指针移过去、不点击,用于触发悬停菜单或提示;复用 click_label 同一套 UIA 定位。
+/// 带坐标数字的仍归 parse_mouse_move,不在这里抢。
+fn parse_hover_label(s: &str) -> Option<QuickCommand> {
+    let lower = s.to_ascii_lowercase();
+    let mentions_pointer = s.contains("鼠标")
+        || s.contains("指针")
+        || s.contains("光标")
+        || lower.contains("mouse")
+        || lower.contains("cursor");
+    let has_hover_word = s.contains("悬停") || lower.contains("hover");
+    let pointer_move_prefix = mentions_pointer
+        && (s.contains("移到") || s.contains("移动到") || s.contains("移过去") || lower.contains("move"));
+    if !has_hover_word && !pointer_move_prefix {
+        return None;
+    }
+    if s.contains("拖")
+        || lower.contains("drag")
+        || s.contains("点")
+        || s.contains("击")
+        || lower.contains("click")
+        || s.contains("滚")
+        || lower.contains("scroll")
+    {
+        return None;
+    }
+    let raw = if let Some(quoted) = extract_quoted_label(s) {
+        quoted
+    } else {
+        let mut body = s.trim();
+        let lower_body = body.to_ascii_lowercase();
+        let prefixes = [
+            "把鼠标悬停在",
+            "将鼠标悬停在",
+            "鼠标悬停在",
+            "把鼠标悬停到",
+            "鼠标悬停到",
+            "悬停在",
+            "悬停到",
+            "把鼠标移动到",
+            "将鼠标移动到",
+            "把鼠标移到",
+            "将鼠标移到",
+            "移动鼠标到",
+            "移动鼠标至",
+            "鼠标移动到",
+            "鼠标移到",
+            "把光标移到",
+            "把光标移动到",
+            "光标移动到",
+            "光标移到",
+            "指针移到",
+            "指针移动到",
+            "move mouse over ",
+            "move mouse onto ",
+            "move mouse to ",
+            "move cursor over ",
+            "move cursor to ",
+            "hover over ",
+            "hover on ",
+            "hover ",
+            "悬停",
+        ];
+        let mut matched = false;
+        for prefix in prefixes {
+            if prefix.is_ascii() {
+                if lower_body.starts_with(prefix) {
+                    body = &body[prefix.len()..];
+                    matched = true;
+                    break;
+                }
+            } else if let Some(rest) = body.strip_prefix(prefix) {
+                body = rest;
+                matched = true;
+                break;
+            }
+        }
+        if !matched {
+            return None;
+        }
+        let mut body = body
+            .trim_start_matches(|c: char| c.is_whitespace() || c == ':' || c == '：')
+            .trim();
+        for suffix in [
+            "这个按钮",
+            "按钮上",
+            "按钮",
+            "这个控件",
+            "控件上",
+            "控件",
+            "这个选项",
+            "选项上",
+            "选项",
+            "这里",
+            "那里",
+            "上",
+        ] {
+            if let Some(stripped) = body.strip_suffix(suffix) {
+                body = stripped.trim();
+                break;
+            }
+        }
+        let lower_body = body.to_ascii_lowercase();
+        if lower_body.ends_with(" button") {
+            body = body[..body.len() - " button".len()].trim();
+        }
+        body.to_string()
+    };
+    let label = normalize_control_label(&raw)?;
+    Some(QuickCommand::HoverLabel { label })
 }
 
 fn parse_type_text(s: &str) -> Option<QuickCommand> {
@@ -1317,6 +1449,9 @@ fn parse_single_normalized(input: &str) -> Option<QuickCommand> {
     if let Some(cmd) = parse_drag_relative(&input) {
         return Some(cmd);
     }
+    if let Some(cmd) = parse_hover_label(&input) {
+        return Some(cmd);
+    }
     if let Some(cmd) = parse_click_at(&input) {
         return Some(cmd);
     }
@@ -1465,6 +1600,7 @@ pub fn parse_chain(raw: &str) -> Option<Vec<QuickCommand>> {
                 cmd @ (QuickCommand::TypeText { .. }
                 | QuickCommand::ClipboardSet { .. }
                 | QuickCommand::ClickLabel { .. }
+                | QuickCommand::HoverLabel { .. }
                 | QuickCommand::ClickAt { .. }
                 | QuickCommand::MouseMove { .. }
                 | QuickCommand::MouseMoveRelative { .. }
@@ -1776,6 +1912,58 @@ mod tests {
             }
         );
         assert_eq!(parse("点击按钮"), None);
+    }
+
+    #[test]
+    fn parses_hover_label_without_clicking() {
+        assert_eq!(
+            parse("把鼠标移到“保存”按钮上").unwrap(),
+            QuickCommand::HoverLabel {
+                label: "保存".to_string()
+            }
+        );
+        assert_eq!(
+            parse("把鼠标移到保存按钮上").unwrap(),
+            QuickCommand::HoverLabel {
+                label: "保存".to_string()
+            }
+        );
+        assert_eq!(
+            parse("鼠标悬停在“设置”上").unwrap(),
+            QuickCommand::HoverLabel {
+                label: "设置".to_string()
+            }
+        );
+        assert_eq!(
+            parse("悬停到新建标签页按钮").unwrap(),
+            QuickCommand::HoverLabel {
+                label: "新建标签页".to_string()
+            }
+        );
+        assert_eq!(
+            parse("hover over “Save” button").unwrap(),
+            QuickCommand::HoverLabel {
+                label: "Save".to_string()
+            }
+        );
+        assert_eq!(
+            parse("move mouse over Save button").unwrap(),
+            QuickCommand::HoverLabel {
+                label: "Save".to_string()
+            }
+        );
+        let json = parse("把鼠标移到“保存”按钮上").unwrap().to_json();
+        assert_eq!(json["kind"], "hover_label");
+        assert_eq!(json["label"], "保存");
+        assert_eq!(parse("悬停"), None);
+        assert_eq!(parse("悬停在上"), None);
+        // 带坐标的移动仍走 mouse_move,悬停不会抢占。
+        assert_eq!(
+            parse("移动鼠标到 100 200").unwrap(),
+            QuickCommand::MouseMove { x: 100, y: 200 }
+        );
+        // 没有点击动词的普通引号句子不再被 click_label 误吞。
+        assert_eq!(parse("“保存”"), None);
     }
 
     #[test]
@@ -2333,6 +2521,7 @@ mod tests {
             ("向下滚动 3 格", "mouse_scroll"),
             ("点击第 2 个", "click_index"),
             ("点击“保存”", "click_label"),
+            ("把鼠标移到“保存”按钮上", "hover_label"),
             ("点击 100 200", "mouse_click"),
             ("双击 (100, 200)", "mouse_click"),
             ("输入 hello", "keyboard_type"),

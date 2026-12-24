@@ -303,6 +303,51 @@ def test_desktop_act_routes_mouse_drag_and_schema(monkeypatch) -> None:
     assert "mouse_drag" in step_props["action"]["enum"]
 
 
+def test_desktop_act_routes_hover_label_and_schema(monkeypatch) -> None:
+    import app.services.mcp_server as mcp_server
+
+    calls: list[tuple[str, str, dict]] = []
+
+    async def fake_agent_control(category: str, action: str, arguments: dict) -> dict:
+        calls.append((category, action, dict(arguments)))
+        return {"ok": True, "result": {"hovered": "保存"}}
+
+    monkeypatch.setattr(mcp_server, "_tool_agent_control", fake_agent_control)
+    single = asyncio.run(
+        mcp_server._tool_desktop_act(
+            {"action": "hover_label", "label": "保存", "waitControlMs": 1200}
+        )
+    )
+    plan = asyncio.run(
+        mcp_server._tool_desktop_act(
+            {
+                "steps": [
+                    {"action": "hover_label", "label": "文件", "delayMs": 100},
+                    {"action": "click_label", "label": "保存"},
+                ]
+            }
+        )
+    )
+    assert calls[0] == (
+        "computer",
+        "hover_label",
+        {"label": "保存", "waitControlMs": 1200},
+    )
+    assert calls[1] == ("computer", "hover_label", {"label": "文件"})
+    assert calls[2] == ("computer", "click_label", {"label": "保存"})
+    assert single["ok"] and single["requestedAction"] == "hover_label"
+    assert plan["ok"] and plan["completedSteps"] == 2
+    assert "hover_label" in mcp_server._DESKTOP_ACT_ALLOWED_ACTIONS
+    tool = next(t for t in mcp_server._TOOLS if t.name == "desktop_act")
+    props = tool.input_schema["properties"]
+    key_phrase = "click_label/click_index/hover_label"
+    assert "hover_label" in props["action"]["enum"]
+    assert "hover_label" in props["steps"]["items"]["properties"]["action"]["enum"]
+    assert "hover_label" in props["action"]["description"]
+    assert key_phrase in props["waitControlMs"]["description"]
+    assert "hover_label" in props["label"]["description"]
+
+
 def test_desktop_act_exposes_click_count_and_relative_move(monkeypatch) -> None:
     import app.services.mcp_server as mcp_server
 

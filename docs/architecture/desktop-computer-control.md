@@ -162,10 +162,10 @@ desktop_computer 安全内核
 
 `desktop_quick_commands.rs` 是 Skydive 类「先本地动手、解析不了再问模型」的确定层;`desktop_uia.rs` 用 Windows UI Automation 读取前台窗口控件树。
 
-- **支持**:截图(可指定屏幕)、上下左右滚动(可带行数/一屏)、翻页与首尾导航(上一页/下一页/回到顶部/到底部)、刷新/全屏/缩放/前进后退/标签切换、窗口左右贴靠(左半屏/右半屏)、四角分屏(窗口放左上角/右上角/左下角/右下角)、移动鼠标到坐标、鼠标相对移动(向右/左/上/下移动 N 像素)、鼠标相对拖拽(把鼠标向右/左/上/下拖 N 像素)、窗口切换(下一个窗口 Alt+Tab / 上一个窗口反向 Alt+Shift+Tab)与任务视图(切换窗口/任务视图)、媒体播放与音量控制(播放/暂停播放、下一首/上一首、静音、音量加/减)、点击控件(按第 N 个或标签，支持左/中/右键与单击/双击/三击)、按标签点击、输入文本、写剪贴板(「把“…”复制到剪贴板」)、常用编辑与浏览器快捷键别名(复制/粘贴/剪切/全选/撤销/重做/保存/新建/查找/打印/另存为/纯文本粘贴/新标签页/重新打开标签页/强制刷新/历史记录/回车/取消/空格/退格/制表符/上下左右方向键)、组合键/单键、打开应用、关闭/最小化/最大化/还原窗口、显示桌面、停止。
+- **支持**:截图(可指定屏幕)、上下左右滚动(可带行数/一屏)、翻页与首尾导航(上一页/下一页/回到顶部/到底部)、刷新/全屏/缩放/前进后退/标签切换、窗口左右贴靠(左半屏/右半屏)、四角分屏(窗口放左上角/右上角/左下角/右下角)、移动鼠标到坐标、鼠标相对移动(向右/左/上/下移动 N 像素)、鼠标相对拖拽(把鼠标向右/左/上/下拖 N 像素)、窗口切换(下一个窗口 Alt+Tab / 上一个窗口反向 Alt+Shift+Tab)与任务视图(切换窗口/任务视图)、媒体播放与音量控制(播放/暂停播放、下一首/上一首、静音、音量加/减)、点击控件(按第 N 个或标签，支持左/中/右键与单击/双击/三击)、按标签点击、悬停到控件(按标签定位后只移指针不点击)、输入文本、写剪贴板(「把“…”复制到剪贴板」)、常用编辑与浏览器快捷键别名(复制/粘贴/剪切/全选/撤销/重做/保存/新建/查找/打印/另存为/纯文本粘贴/新标签页/重新打开标签页/强制刷新/历史记录/回车/取消/空格/退格/制表符/上下左右方向键)、组合键/单键、打开应用、关闭/最小化/最大化/还原窗口、显示桌面、停止。
 - **唤醒词与前缀**:剥离「小汇/智汇/ihui/嘿/请/帮我」等口头前缀与句末标点;多步口令还剥离句首「首先/先/再」这类连接词,「先打开记事本，再输入 你好」「首先截图然后最小化窗口」与无连接词写法等价,命令正文中的「先/再」保持原样。
 - **本地执行**:`desktop_quick_command_execute(text)` 解析后零模型调用交给 `desktop_computer::execute_quick_action` → `execute_action` 全量安全门(总开关/四档模式/急停/接管/危险确认/物理接管/重复守卫/时间线);「停」直接触发急停。未匹配返回 `matched:false` 交回模型,不执行任何副作用。
-- **桌面动作**:在网页十动作与四个会话动作之外提供 10 个本地快捷动作 `launch_app` / `activate_window` / `click_index` / `click_label` / `close_window` / `minimize_window` / `maximize_window` / `restore_window` / `show_desktop` / `mouse_drag`(只进 `DESKTOP_QUICK_ACTIONS`,不改变 `COMPUTER_ACTIONS` 十动作契约)。应用名在解析与执行两端共用 `safe_app_name`(白名单短名称 + `ShellExecuteW open`,拒绝路径/URL/命令分隔符/危险关键词);控件点击经独立 MTA 线程 `IUIAutomation` 读取当前外部前台窗口最多 60 个可点控件,按 `index` 或标签(完全匹配 > 前缀 > 包含,取最短)取包围盒中心再走真实鼠标注入;窗口关闭/最小化/最大化/还原只作用于 `LAST_EXTERNAL_FOREGROUND` 记录的非自身进程前台窗口,避免把 HUD 自己当目标;`close_window` 命中危险确认。
+- **桌面动作**:在网页十动作与四个会话动作之外提供 11 个本地快捷动作 `launch_app` / `activate_window` / `click_index` / `click_label` / `hover_label` / `close_window` / `minimize_window` / `maximize_window` / `restore_window` / `show_desktop` / `mouse_drag`(只进 `DESKTOP_QUICK_ACTIONS`,不改变 `COMPUTER_ACTIONS` 十动作契约)。应用名在解析与执行两端共用 `safe_app_name`(白名单短名称 + `ShellExecuteW open`,拒绝路径/URL/命令分隔符/危险关键词);控件点击经独立 MTA 线程 `IUIAutomation` 读取当前外部前台窗口最多 60 个可点控件,按 `index` 或标签(完全匹配 > 前缀 > 包含,取最短)取包围盒中心再走真实鼠标注入;窗口关闭/最小化/最大化/还原只作用于 `LAST_EXTERNAL_FOREGROUND` 记录的非自身进程前台窗口,避免把 HUD 自己当目标;`close_window` 命中危险确认。
 - **等待新窗口就绪**:`launch_app` 调 `ShellExecuteW` 后最多等 2500ms(每 80ms 复查)直到前台切到新的外部窗口;等待期间 HUD 显示「正在操作电脑 / 等“记事本”窗口打开」,急停或人工接管立即中止;回执附带 `windowReady`,尽量让「打开记事本，然后输入 你好」在应用窗口就绪后再走下一步;超时照常返回成功但 `windowReady=false`,不改变原口令链的成败语义。
 - **安全**:删除/清空/格式化/关机/重启/付款/转账/密码/验证码/私钥/提交/发送/终端/命令行/控制面板等危险关键词直接返回未匹配,交回模型与确认流;解析结果不拼 shell 命令。
 - **IPC 与界面**:`desktop_quick_command_parse(text)` 只解析;`desktop_quick_command_execute(text)` 仅本地 `desktop-hud.json` 能力放行,remote `default.json` 不授权。HUD 胶囊新增「口令」按钮,点开切换为单行输入框(Enter 执行、Esc 收起、未匹配在占位文案提示),执行结果复用 HUD 状态轮询显示;`?preview=command` 供真实浏览器外观验收。
@@ -249,7 +249,7 @@ desktop_computer 安全内核
 
 `desktop_privacy.rs` 的隐私判定从「截屏前拒绝抓屏」扩展到「键鼠/文本/剪贴板注入前拒绝动手」,模型参数同样无法关闭,防止截屏被挡后改用盲打/盲点绕过。
 
-- **覆盖动作**:`mouse_move`、`mouse_click`、`mouse_scroll`、`keyboard_type`、`keyboard_press`、`keyboard_hotkey`、`clipboard_set`,以及本地快捷动作 `click_index`/`click_label`;`launch_app`/窗口管理/只读观察与 `overlay_annotate` 不在其列,仍可执行。
+- **覆盖动作**:`mouse_move`、`mouse_click`、`mouse_scroll`、`keyboard_type`、`keyboard_press`、`keyboard_hotkey`、`clipboard_set`,以及本地快捷动作 `click_index`/`click_label`/`hover_label`;`launch_app`/窗口管理/只读观察与 `overlay_annotate` 不在其列,仍可执行。
 - **复用同一判定**:`desktop_privacy::active_input_shield_reason()` 复用 `shield_kind`/`matched_app`/`matched_title` 与 `desktop_uia::focused_is_password()`,命中进程名、标题关键词或焦点密码框即返回 `PRIVACY_SHIELDED`;`shield_reason_for`(截屏)与 `input_shield_reason_for`(动作)共享同一判定,只区分人话文案「已拦截截屏」/「已拦截操作」。
 - **拦截位置**:`execute_action` 在 `begin_action()` 之后、`expectWindow`/重复守卫/循环守卫/模式确认之前执行,命中即记录 `blocked` + 时间线,不弹确认、不注入任何输入;通用兜底文案改为「隐私保护，已停手」。
 - **HUD**:`?preview=privacy-action` 展示「没有执行 / 隐私应用已拦截操作 / 1Password」态。
@@ -280,11 +280,11 @@ desktop_computer 安全内核
 
 ### 8.13 按控件点击支持等控件出现 waitControlMs(平台独占:Windows 桌面端)
 
-`click_label` 和 `click_index` 新增可选 `waitControlMs`(0-5000 毫秒):点完一个按钮后弹窗/新面板的控件可能稍后才出现,模型无需靠猜时间或重复调用,等目标控件出现再点。
+`click_label`、`click_index` 和 `hover_label` 支持可选 `waitControlMs`(0-5000 毫秒):点完一个按钮后弹窗/新面板的控件可能稍后才出现,模型无需靠猜时间或重复调用,等目标控件出现再点。
 
 - **等待行为**:首次找不到控件或前台窗口暂时不可用时,每 120 毫秒复查一次;期间 HUD 状态显示「等“确定”控件出现」或「等第 N 个控件出现」。等待期间急停/人工接管立即中止并返回 `USER_TAKEOVER`。
 - **超时语义**:到时限仍找不到返回 `ELEMENT_NOT_FOUND`,消息附「已等 N 毫秒」;正常定位成功则点中心点,和原来完全一致。
-- **安全门不变**:该参数只延长定位等待,仍先过隐私输入拦截、`expectWindow`/`waitWindowMs`、重复与循环守卫、四档控制模式与本机确认,再进入执行;非 `click_label`/`click_index` 传非零值直接 `PARAM_INVALID`。
+- **安全门不变**:该参数只延长定位等待,仍先过隐私输入拦截、`expectWindow`/`waitWindowMs`、重复与循环守卫、四档控制模式与本机确认,再进入执行;非 `click_label`/`click_index`/`hover_label` 传非零值直接 `PARAM_INVALID`。
 - **预览**:HUD 新增 `?preview=wait-control` 展示「待命 / 等“确定”控件出现」。
 
 ### 8.14 模型打开安全白名单应用 launch_app(平台独占:Windows 桌面端)
@@ -480,7 +480,7 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 
 - **口令识别**:「还原 / 还原窗口 / 还原当前窗口 / 恢复窗口 / 复原窗口 / 取消最大化 / 退出最大化 / restore / restore window / unmaximize」→ `QuickCommand::RestoreWindow`,映射 `restore_window`;整句「恢复」仍是编辑快捷键重做,不会被本动作抢走。
 - **原生执行**:`window_control` 新增 `SW_RESTORE`,对 `LAST_EXTERNAL_FOREGROUND` 记录的外部前台窗口执行还原,不把 HUD 自己当目标;动作清单、HUD/时间线中文描述均为「还原窗口 / 还原当前窗口」。
-- **契约边界**:仅加入 `DESKTOP_QUICK_ACTIONS`(10 个),不改变 `COMPUTER_ACTIONS` 十动作清单与 Web/MCP 工具契约;是否允许执行继续受总开关、四档模式、急停、接管、危险确认、重复守卫约束。
+- **契约边界**:仅加入 `DESKTOP_QUICK_ACTIONS`(11 个),不改变 `COMPUTER_ACTIONS` 十动作清单与 Web/MCP 工具契约;是否允许执行继续受总开关、四档模式、急停、接管、危险确认、重复守卫约束。
 - **验证**:Rust `desktop_quick_commands` 24 项、`desktop_computer` 40 项、`desktop_hud_window` 10 项、`desktop_privacy` 4 项、`desktop_uia` 4 项合计 82 项通过(含还原窗口口令解析、动作映射白名单与中文描述断言);动作契约守门 20 项、桌面通道注册表 34/34 通过。本批无界面样式变化。
 
 ### 8.36 本地快捷口令支持相对当前鼠标位置拖拽(平台独占:Windows 桌面端)
@@ -526,6 +526,16 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **安全边界**:仍走原有点击前隐私应用/密码框拦截、急停/接管、四档模式、窗口守卫与时间线;不新增动作白名单,右键菜单出现后的下一步仍需单独过安全门。
 - **文案与回执**:HUD 动作描述按实际按键和次数说人话(点击/双击/三击/右键点击/中键点击),默认左键单击文案保持原样;回执新增 `button`/`count`,保留 `double`。
 - **验证**:`desktop_quick_commands` 测试覆盖中英文右键序号、右键标签、双击标签、中键标签;`desktop_computer` 覆盖参数校验与默认/右/中/双击描述;全部桌面模块单测与动作契约守门通过。本批无界面样式变化。
+
+### 8.41 按标签悬停控件 `hover_label`(平台独占:Windows 桌面端)
+
+此前只能点击控件或用坐标移动鼠标,想触发按钮提示、下拉菜单或悬浮操作条时只能猜坐标。本批在本地快捷动作里新增 `hover_label`:按控件标签定位后只把鼠标移过去,不点击、不按键。
+
+- **支持口令**:「把鼠标移到“保存”按钮上」「把鼠标移到保存按钮上」「鼠标悬停在“设置”上」「悬停到新建标签页按钮」「hover over “Save” button」「move mouse over Save button」;带坐标数字的「移动鼠标到 100 200」仍走原 `mouse_move`,不会被悬停抢走。
+- **参数与回执**:`hover_label` 接收 `label`(控件可见文字,最多 24 字,匹配顺序沿用完全匹配→前缀→包含→同类取最短)与可选 `waitControlMs`(0-5000 毫秒);回执返回 `hovered`/`controlType`/`x`/`y`,不产生点击。
+- **复用现有实现**:控件定位复用 `click_label` 的独立 MTA 线程 `IUIAutomation` 查找与等待逻辑,鼠标移动复用现有 `move_pointer` 与指针高亮层;没有另写第二套控件查找或鼠标注入。动作名加入 `DESKTOP_QUICK_ACTIONS`(共 11 个),不改变网页十动作契约;`desktop_act` 单步与 `steps` 小计划、快判提示词、统计看板标签同步开放。
+- **安全边界**:与点击同一套安全内核——隐私应用/密码框拦截、急停/人工接管、四档模式、窗口守卫、时间线;悬停只移指针,不触发点击,也不进循环守卫(与 `mouse_move` 一致);`click_label` 同时收紧为必须含点击动词,普通带引号句子不再被误判成点击。
+- **验证**:Rust 5 个桌面模块单测全部通过;AI 服务 `desktop_act` 转发与 schema 测试通过;动作契约守门 20 项、桌面通道注册表 34/34 通过。本批无界面样式变化。
 
 ## 9. 验证
 

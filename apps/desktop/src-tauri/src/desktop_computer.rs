@@ -97,6 +97,7 @@ pub const DESKTOP_QUICK_ACTIONS: &[&str] = &[
     "activate_window",
     "click_index",
     "click_label",
+    "hover_label",
     "close_window",
     "minimize_window",
     "maximize_window",
@@ -311,6 +312,7 @@ fn action_label(action: &str) -> &'static str {
         "activate_window" => "切到窗口",
         "click_index" => "点第 N 个控件",
         "click_label" => "按标签点控件",
+        "hover_label" => "按标签悬停控件",
         "close_window" => "关闭窗口",
         "minimize_window" => "最小化窗口",
         "maximize_window" => "最大化窗口",
@@ -1483,7 +1485,7 @@ fn timeline_target(action: &str, params: &Value) -> Option<String> {
             .get("index")
             .and_then(Value::as_u64)
             .map(|index| format!("第 {} 个控件", index)),
-        "click_label" => params
+        "click_label" | "hover_label" => params
             .get("label")
             .and_then(Value::as_str)
             .map(|label| format!("控件“{}”", clipped(label, 24))),
@@ -1564,7 +1566,7 @@ const LOOP_GUARD_MAX_REPEAT: u32 = 5;
 const LOOP_GUARD_WINDOW_MS: u64 = 12_000;
 
 fn loop_guard_applies(action: &str) -> bool {
-    !is_read_only(action) && !matches!(action, "mouse_move" | "mouse_scroll")
+    !is_read_only(action) && !matches!(action, "mouse_move" | "mouse_scroll" | "hover_label")
 }
 
 fn action_digest(action: &str, params: &Value) -> String {
@@ -1780,10 +1782,10 @@ fn wait_control_ms(action: &str, params: &Value) -> Result<u64, ComputerError> {
                     format!("waitControlMs 最长 {CONTROL_WAIT_MAX_MS} 毫秒"),
                 ));
             }
-            if ms > 0 && !matches!(action, "click_label" | "click_index") {
+            if ms > 0 && !matches!(action, "click_label" | "click_index" | "hover_label") {
                 return Err(ComputerError::new(
                     "PARAM_INVALID",
-                    "waitControlMs 只能用于 click_label 或 click_index",
+                    "waitControlMs 只能用于 click_label、click_index 或 hover_label",
                 ));
             }
             Ok(ms)
@@ -1822,6 +1824,7 @@ fn needs_input_privacy_guard(action: &str) -> bool {
             | "clipboard_set"
             | "click_index"
             | "click_label"
+            | "hover_label"
             | "mouse_drag"
     )
 }
@@ -2245,6 +2248,27 @@ async fn execute_mutating(action: &str, params: &Value) -> Result<Value, Compute
                 "button": button,
                 "count": count,
                 "double": count == 2,
+            }));
+        }
+        "hover_label" => {
+            let label = params
+                .get("label")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|value| !value.is_empty() && value.chars().count() <= 24)
+                .ok_or_else(|| ComputerError::invalid("label 必填且不超过 24 字"))?
+                .to_string();
+            let target =
+                wait_for_click_control(ClickControl::Label(label), control_wait).await?;
+            let (x, y) = target.center();
+            validate_point(x, y)?;
+            move_pointer(x, y)?;
+            crate::desktop_cursor_overlay::pulse("move", x, y);
+            return Ok(json!({
+                "hovered": target.name,
+                "controlType": crate::desktop_uia::control_type_label(target.control_type),
+                "x": x,
+                "y": y,
             }));
         }
         "close_window" | "minimize_window" | "maximize_window" | "restore_window" => {
@@ -3439,6 +3463,10 @@ fn describe_action(action: &str, params: &Value) -> String {
             let (button, count) = parse_click_params(params).unwrap_or(("left", 1));
             format!("{}“{label}”", click_verb(button, count))
         }
+        "hover_label" => {
+            let label = params.get("label").and_then(Value::as_str).unwrap_or("");
+            format!("悬停到“{label}”")
+        }
         "close_window" => "关闭当前窗口".to_string(),
         "minimize_window" => "最小化当前窗口".to_string(),
         "maximize_window" => "最大化当前窗口".to_string(),
@@ -4362,6 +4390,27 @@ mod tests {
         assert_eq!(
             describe_action("click_index", &json!({"index": 3, "button": "middle"})),
             "中键点击第 3 个可点控件"
+        );
+    }
+
+    #[test]
+    fn 悬停控件动作复用控件定位与安全归类() {
+        assert!(is_quick_action("hover_label"));
+        assert!(DESKTOP_QUICK_ACTIONS.contains(&"hover_label"));
+        assert!(needs_input_privacy_guard("hover_label"));
+        assert!(!loop_guard_applies("hover_label"));
+        assert_eq!(action_label("hover_label"), "按标签悬停控件");
+        assert_eq!(
+            timeline_target("hover_label", &json!({"label": "保存"})).as_deref(),
+            Some("控件“保存”")
+        );
+        assert_eq!(
+            describe_action("hover_label", &json!({"label": "保存"})),
+            "悬停到“保存”"
+        );
+        assert_eq!(
+            wait_control_ms("hover_label", &json!({"waitControlMs": 1500})).unwrap(),
+            1500
         );
     }
 
