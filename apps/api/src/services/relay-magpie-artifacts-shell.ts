@@ -632,12 +632,25 @@ function renderStoragePerm(st){
   });
   var lab=el("label");lab.appendChild(cb);lab.appendChild(document.createTextNode(" Allow comments on share"));
   storagePerm.appendChild(lab);
+  var accessSel=document.createElement("select");accessSel.setAttribute("aria-label","Share access");
+  ["anyone","invited"].forEach(function(v){var o=document.createElement("option");o.value=v;o.textContent=v==="anyone"?"Anyone with link":"Invited people only";accessSel.appendChild(o)});
+  accessSel.value=st.access||"anyone";
+  accessSel.addEventListener("change",function(){
+    var prev=st.access||"anyone";
+    api("access",{access:accessSel.value}).then(function(j){renderStoragePerm(j);setStatus("Share access updated")}).catch(function(e){accessSel.value=prev;setStatus(e.message||String(e))});
+  });
+  var accessLab=el("label");accessLab.appendChild(document.createTextNode("Access "));accessLab.appendChild(accessSel);
+  var roleSel=document.createElement("select");roleSel.setAttribute("aria-label","Default role");
+  ["view","comment","interact","edit","admin"].forEach(function(v){var o=document.createElement("option");o.value=v;o.textContent=v;roleSel.appendChild(o)});
+  roleSel.value=st.defaultRole||"view";
+  roleSel.addEventListener("change",function(){
+    var prev=st.defaultRole||"view";
+    api("access",{defaultRole:roleSel.value}).then(function(j){renderStoragePerm(j);setStatus("Default role updated")}).catch(function(e){roleSel.value=prev;setStatus(e.message||String(e))});
+  });
+  var roleLab=el("label");roleLab.appendChild(document.createTextNode("Role "));roleLab.appendChild(roleSel);
+  var modeRow=el("div","trow");modeRow.appendChild(accessLab);modeRow.appendChild(roleLab);storagePerm.appendChild(modeRow);
   storagePerm.appendChild(el("div","tmeta",st.url||""));
-  var extra=[];
-  if(st.access)extra.push("access: "+st.access);
-  if(st.defaultRole)extra.push("default role: "+st.defaultRole);
-  if(st.version)extra.push("v"+st.version);
-  if(extra.length)storagePerm.appendChild(el("div","tmeta",extra.join(" · ")));
+  if(st.version)storagePerm.appendChild(el("div","tmeta","v"+st.version));
   var acts=el("div","trow");
   var copyBtn=el("button","","Copy link");copyBtn.type="button";
   copyBtn.addEventListener("click",function(){

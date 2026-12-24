@@ -103,6 +103,7 @@ import { autoVoucherForPayroll } from '../services/fin-accounting/payroll-auto-v
 import {
   autoVoucherForFilingTaskAccrual,
   autoVoucherForFilingTaskPayment,
+  autoVoucherForFilingTaskVatTransfer,
 } from '../services/fin-accounting/tax-accrual-voucher.js'
 import {
   assetSummary,
@@ -320,6 +321,19 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
       const { id } = request.params as { id: string }
       await guard(reply, () =>
         autoVoucherForFilingTaskAccrual(id, parsed.data.taskId, userIdOf(request)),
+      )
+    },
+  )
+
+  // 申报任务→财务:为增值税任务落一张**草稿**结转未交增值税凭证(借 222105/贷 222106;幂等,不过账)
+  server.post(
+    '/ledgers/:id/tax-vat-transfer-voucher',
+    async (request, reply) => {
+      const parsed = z.object({ taskId: z.string().uuid('申报任务 ID 非法') }).safeParse(request.body)
+      if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
+      const { id } = request.params as { id: string }
+      await guard(reply, () =>
+        autoVoucherForFilingTaskVatTransfer(id, parsed.data.taskId, userIdOf(request)),
       )
     },
   )
