@@ -2686,23 +2686,17 @@ class BrowserHub:
             logger.info("[browser_hub] 启动 Chromium 实例(sync_playwright + 专用线程)...")
 
             def _sync_start() -> None:
+                from app.services.own_browser import OwnBrowserSyncBrowser
+
                 self._playwright = sync_playwright().start()
-                chromium_path = _find_chromium_executable()
-                logger.info(f"[browser_hub] Chromium 路径: {chromium_path or '(Playwright 默认)'}")
-                self._browser = self._playwright.chromium.launch(
-                    executable_path=chromium_path,
-                    headless=True,
-                    args=[
-                        "--no-sandbox",
-                        "--disable-setuid-sandbox",
-                        "--disable-dev-shm-usage",
-                        "--disable-gpu",
-                        "--disable-blink-features=AutomationControlled",
-                    ],
-                )
+                # 2026-12-24 李总定规:产品运行期一律只用项目桌面端「智汇AI」内置浏览器,
+                # 不再拉起系统 Chrome/Edge 或 Playwright 自带 Chromium。
+                # 连接按需建立(首次 new_context 时),桌面端未启动时不影响服务启动。
+                self._browser = OwnBrowserSyncBrowser(self._playwright)
+                logger.info("[browser_hub] 使用项目自有浏览器(智汇AI内置浏览器)")
             await asyncio.get_running_loop().run_in_executor(self._executor, _sync_start)
             self._started = True
-            logger.info("[browser_hub] Chromium 实例已启动")
+            logger.info("[browser_hub] 项目自有浏览器接入就绪")
             await self._restore_persisted_sessions()
             if self._snapshot_task is None or self._snapshot_task.done():
                 self._snapshot_task = asyncio.create_task(self._session_snapshot_loop())

@@ -1207,20 +1207,31 @@ class _FakePlaywright:
         return _FakeLeaseBrowser()
 
 
-def test_open_browser_and_lease_persistent_fallback_and_kill_switch(monkeypatch, tmp_path):
-    """常驻档成功→无独立 browser;启动失败(如同平台并发占用)→静默退回临时档;
-    SCAN_LOGIN_PERSISTENT_PROFILE=0 → 直接临时档。复用/缓存档绝不能变成故障档。"""
+def test_open_browser_and_lease_uses_own_browser(monkeypatch, tmp_path):
+    """2026-12-24:扫码登录只走项目自有浏览器(智汇AI内置浏览器),不再拉起外部 Chromium。"""
+    from app.services import own_browser as own_browser_mod
+
     monkeypatch.setenv("SCAN_LOGIN_PROFILE_DIR", str(tmp_path))
+
+    class _FakeOwnBrowser:
+        def __init__(self, p: object) -> None:
+            self.p = p
+            self.closed = False
+
+        def new_context(self, **kw: object) -> _FakeLeaseContext:
+            return _FakeLeaseContext("own")
+
+        def close(self) -> None:
+            self.closed = True
+
+    monkeypatch.setattr(own_browser_mod, "OwnBrowserSyncBrowser", _FakeOwnBrowser)
     lease = scan_login_mod._open_browser_and_lease(_FakePlaywright(False), "zhihu", None)
-    assert lease._browser is None and lease.context.tag == "persistent"
-    assert (tmp_path / "zhihu").is_dir()
-
-    lease2 = scan_login_mod._open_browser_and_lease(_FakePlaywright(True), "zhihu", None)
-    assert lease2._browser is not None and lease2.context.tag == "ephemeral"
-
-    monkeypatch.setenv("SCAN_LOGIN_PERSISTENT_PROFILE", "0")
-    lease3 = scan_login_mod._open_browser_and_lease(_FakePlaywright(False), "zhihu", None)
-    assert lease3._browser is not None and lease3.context.tag == "ephemeral"
+    assert lease.context.tag == "own"
+    assert lease._browser is not None
+    lease.close()
+    assert lease._browser.closed is True
+    # 不再创建每平台独立的 Playwright user_data_dir
+    assert not (tmp_path / "zhihu").exists()
 
 
 def test_start_scan_request_reuse_session_field():
