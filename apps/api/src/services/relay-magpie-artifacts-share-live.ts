@@ -332,7 +332,8 @@ export function injectShareCommentsWidget(html: string, cfg: ArtifactRuntimeConf
     '.msc-btn{position:relative;width:44px;height:44px;border-radius:50%;border:1px solid rgba(0,0,0,.14);background:#fff;color:#111;box-shadow:0 6px 20px rgba(0,0,0,.18);cursor:pointer;font-size:19px;line-height:1}',
     '.msc-badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#111;color:#fff;font-size:11px;line-height:18px;text-align:center}',
     '.msc-panel{position:absolute;right:0;bottom:54px;width:min(330px,calc(100vw - 32px));max-height:min(70vh,540px);display:flex;flex-direction:column;border-radius:12px;border:1px solid rgba(0,0,0,.12);background:#fff;box-shadow:0 12px 40px rgba(0,0,0,.22);overflow:hidden}',
-    '.msc-panel[hidden],.msc-badge[hidden],.msc-form[hidden]{display:none}',
+    '.msc-panel[hidden],.msc-badge[hidden],.msc-form[hidden],.msc-compose-quote[hidden]{display:none}',
+    '.msc-compose-quote{margin:8px 8px 0;padding:6px 8px;border-left:3px solid #111;background:#f4f4f4;border-radius:4px;color:#444;font-size:12px;max-height:72px;overflow:auto;white-space:pre-wrap}',
     '.msc-head{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid rgba(0,0,0,.08)}',
     '.msc-close{border:0;background:transparent;font-size:20px;line-height:1;cursor:pointer;color:#555;padding:0 4px}',
     '.msc-list{flex:1;overflow:auto;padding:8px 12px;display:flex;flex-direction:column;gap:10px}',
@@ -360,13 +361,40 @@ var head=el("div","msc-head");var title=el("strong",null);title.textContent="Com
 var close=el("button","msc-close");close.type="button";close.setAttribute("aria-label","Close comments");close.textContent="×";
 head.appendChild(title);head.appendChild(close);
 var list=el("div","msc-list");
+var quoteBox=el("div","msc-compose-quote");quoteBox.hidden=true;
 var form=el("form","msc-form");var input=el("textarea","msc-input");input.placeholder="Add a comment…";input.rows=2;
 var submit=el("button","msc-submit");submit.type="button";submit.textContent="Post";form.appendChild(input);form.appendChild(submit);
 var status=el("div","msc-status");status.hidden=true;
-panel.appendChild(head);panel.appendChild(list);panel.appendChild(form);panel.appendChild(status);
+panel.appendChild(head);panel.appendChild(list);panel.appendChild(quoteBox);panel.appendChild(form);panel.appendChild(status);
 root.appendChild(btn);root.appendChild(panel);
 form.hidden=!D.canComment;
-var threads=[],seq=0,open=false,loading=false;
+var threads=[],seq=0,open=false,loading=false,pending=null,captured=false;
+function clamp(v){return Math.max(0,Math.min(1,Number.isFinite(v)?v:.5))}
+function pathOf(e){
+  var parts=[],n=e,guard=0;
+  while(n&&n.nodeType===1&&n!==d.documentElement&&guard++<24){
+    if(n.id){parts.unshift("#"+n.id.replace(/[^A-Za-z0-9_-]/g,"_"));break}
+    var tag=n.tagName.toLowerCase(),i=1,sib=n;
+    while((sib=sib.previousElementSibling)){if(sib.tagName===n.tagName)i++}
+    parts.unshift(tag+":nth-of-type("+i+")");n=n.parentElement;
+  }
+  return parts.join(">")||"body";
+}
+function selectionInfo(){
+  var sel=window.getSelection&&window.getSelection();
+  if(!sel||sel.isCollapsed||!sel.rangeCount)return null;
+  var range=sel.getRangeAt(0),quote=String(sel).replace(/\\s+/g," ").trim().slice(0,500);
+  if(!quote)return null;
+  var node=range.commonAncestorContainer,e=node&&node.nodeType===1?node:node&&node.parentElement;
+  if(!e||root.contains(e))return null;
+  var er=e.getBoundingClientRect(),rr=range.getBoundingClientRect();
+  var raw=e.getAttribute("aria-label")||e.getAttribute("alt")||e.getAttribute("title")||e.tagName.toLowerCase();
+  return {anchor:{path:pathOf(e),x:Math.round(clamp(er.width?(rr.left+rr.width/2-er.left)/er.width:.5)*1000)/1000,y:Math.round(clamp(er.height?(rr.top+rr.height/2-er.top)/er.height:.5)*1000)/1000},label:String(raw).replace(/\\s+/g," ").trim().slice(0,60),quote:quote};
+}
+function showPending(){
+  if(pending){quoteBox.textContent="“"+pending.quote+"”";quoteBox.hidden=false}
+  else{quoteBox.textContent="";quoteBox.hidden=true}
+}
 function fmt(t){try{return new Date(t).toLocaleString()}catch(e){return ""}}
 function say(msg){status.textContent=msg||"";status.hidden=!msg}
 function api(body){body.t=D.t;return fetch(D.api+"/comments",{method:"POST",body:JSON.stringify(body),headers:{"Content-Type":"text/plain"},cache:"no-store"}).then(function(r){return r.json().catch(function(){return {error:{message:"Comments answered "+r.status}}})}).then(function(j){if(j&&j.error)throw new Error(j.error.message||j.error.code||"Comments failed");return j})}
@@ -393,11 +421,12 @@ function load(force){
   var q={op:"list"};if(!force&&seq)q.seq=seq;
   api(q).then(function(j){loading=false;if(j.same)return;seq=j.seq||0;threads=Array.isArray(j.threads)?j.threads:[];render()}).catch(function(e){loading=false;say(e.message||"Could not load comments")});
 }
-submit.onclick=function(){var text=input.value.trim();if(!text)return;submit.disabled=true;api({op:"create",version:D.version,text:text}).then(function(){input.value="";submit.disabled=false;return load(true)}).catch(function(e){say(e.message);submit.disabled=false})};
+submit.onclick=function(){var text=input.value.trim();if(!text)return;submit.disabled=true;var body={op:"create",version:D.version,text:text};if(pending){body.anchor=pending.anchor;body.label=pending.label;body.quote=pending.quote}api(body).then(function(){input.value="";submit.disabled=false;pending=null;showPending();return load(true)}).catch(function(e){say(e.message);submit.disabled=false})};
 input.addEventListener("keydown",function(ev){if(ev.key==="Enter"&&(ev.metaKey||ev.ctrlKey)){ev.preventDefault();submit.click()}});
-function toggle(on){open=on;panel.hidden=!on;btn.setAttribute("aria-expanded",on?"true":"false");if(on)load(true)}
+function toggle(on){if(!on){pending=null;showPending()}open=on;panel.hidden=!on;btn.setAttribute("aria-expanded",on?"true":"false");if(on)load(true)}
 close.onclick=function(){toggle(false)};
-btn.setAttribute("aria-expanded","false");btn.onclick=function(){toggle(!open)};
+btn.addEventListener("mousedown",function(){if(!open){pending=selectionInfo();captured=true}});
+btn.setAttribute("aria-expanded","false");btn.onclick=function(){if(!open&&!captured)pending=selectionInfo();captured=false;showPending();toggle(!open)};
 setInterval(function(){if(open)load(false)},5000);
 load(true);
 })(document);`
