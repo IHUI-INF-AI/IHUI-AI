@@ -11558,6 +11558,27 @@
       "pageSubtitle": "4 種類のキャリアの定期タスクを一覧表示：前回実行・次回実行・成否。スケジューリングは各キャリアが担い、この画面は観測と手動トリガーのみ行います。",
       "pageRefresh": "更新",
       "pageLoading": "読み込み中…"
+    },
+    "generatedSpecPage": {
+      "sourceConfig": "公開済みバージョン",
+      "sourceDraft": "下書きバージョン",
+      "sourceFallback": "内蔵デフォルトページ",
+      "genUiAdmin": "生成型 UI 管理画面",
+      "sourceLabel": "ソース：{source}",
+      "readErrors": "読み取り/検証エラー {count} 件",
+      "loadingConfig": "ページ設定を読み込み中…",
+      "noPublished": "このページにはまだ公開バージョンがありません。",
+      "noPublishedDesc": "管理画面で生成して下書き保存 → プレビュー確認 → 公開すると、このアドレスにアクセスできます。",
+      "goAdmin": "管理画面へ",
+      "driftBlocked": "スキーマブロック：書き込み操作を一時的に無効化しました",
+      "driftWarning": "スキーマに非阻害の警告があります",
+      "issueCount": "計 {count} 件",
+      "blockedDesc": "一覧は閲覧可能です。修正まで新規/編集/削除の入口は表示せず、必ず失敗する書き込みを防ぎます。",
+      "warningDesc": "ページは引き続き利用可能です。ページ設定を同期してから公開してください。",
+      "viewDrift": "スキーマ巡回を表示 →",
+      "techInfo": "技術情報（開発者向け）",
+      "pageConfigId": "ページ設定番号：",
+      "pageUrl": "ページ URL："
     }
   },
   "connectors": {

@@ -11528,6 +11528,27 @@
       "pageSubtitle": "四类载体的周期任务一张表:上次执行/下次执行/成败。调度仍由各载体自己承载,此处只观测与手动触发。",
       "pageRefresh": "刷新",
       "pageLoading": "加载中…"
+    },
+    "generatedSpecPage": {
+      "sourceConfig": "已发布版本",
+      "sourceDraft": "草稿版本",
+      "sourceFallback": "内置默认页",
+      "genUiAdmin": "生成式 UI 管理台",
+      "sourceLabel": "来源：{source}",
+      "readErrors": "读取/校验错误 {count} 条",
+      "loadingConfig": "正在读取页面配置…",
+      "noPublished": "这个页面还没有发布版本。",
+      "noPublishedDesc": "在管理台里生成并存草稿 → 预览确认 → 发布后，这个地址即可访问。",
+      "goAdmin": "去管理台",
+      "driftBlocked": "表结构阻断：已暂时禁用写操作",
+      "driftWarning": "表结构有非阻断警告",
+      "issueCount": "共 {count} 项",
+      "blockedDesc": "列表仍可查看；修复前不会显示新建/编辑/删除入口，避免写入必然失败的字段。",
+      "warningDesc": "页面仍可正常使用；建议同步页面配置后再发布。",
+      "viewDrift": "查看表结构巡检 →",
+      "techInfo": "技术信息（给开发看）",
+      "pageConfigId": "页面配置编号：",
+      "pageUrl": "页面地址："
     }
   },
   "connectors": {

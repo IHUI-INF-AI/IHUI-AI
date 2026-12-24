@@ -11528,6 +11528,27 @@
       "pageSubtitle": "Periodic tasks from four carriers in one table: last run, next run, and success status. Scheduling is still handled by each carrier; this page only observes and triggers manually.",
       "pageRefresh": "Refresh",
       "pageLoading": "Loading…"
+    },
+    "generatedSpecPage": {
+      "sourceConfig": "Published version",
+      "sourceDraft": "Draft version",
+      "sourceFallback": "Built-in default page",
+      "genUiAdmin": "Generative UI console",
+      "sourceLabel": "Source: {source}",
+      "readErrors": "{count} read/validation errors",
+      "loadingConfig": "Reading page configuration…",
+      "noPublished": "This page has no published version yet.",
+      "noPublishedDesc": "Generate and save a draft in the console → preview and confirm → publish, then this URL becomes accessible.",
+      "goAdmin": "Open console",
+      "driftBlocked": "Schema blocked: write operations are temporarily disabled",
+      "driftWarning": "Schema has non-blocking warnings",
+      "issueCount": "{count} items",
+      "blockedDesc": "The list remains visible; create/edit/delete entries are hidden until fixed to avoid writing to fields that will inevitably fail.",
+      "warningDesc": "The page still works; synchronize the page configuration before publishing.",
+      "viewDrift": "View schema inspection →",
+      "techInfo": "Technical info (for developers)",
+      "pageConfigId": "Page configuration ID:",
+      "pageUrl": "Page URL:"
     }
   },
   "connectors": {
