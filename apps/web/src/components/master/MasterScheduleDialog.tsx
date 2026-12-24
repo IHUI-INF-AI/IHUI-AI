@@ -18,6 +18,7 @@
  */
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { ChevronRight, Clock, Loader2, Plus, ShieldCheck, X } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
@@ -59,6 +60,7 @@ function MasterScheduleDialogBody({
   pendingCount,
   onOpenApprovals,
 }: Omit<MasterScheduleDialogProps, 'open'>) {
+  const t = useTranslations('masterSchedule')
   const s = useMasterSchedule(true)
   const { composing, setComposing, setEditing } = s
   const panelRef = React.useRef<HTMLDivElement>(null)
@@ -82,7 +84,7 @@ function MasterScheduleDialogBody({
       className="fixed inset-0 z-modal flex items-center justify-center bg-black/25 p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="待办"
+      aria-label={t('todo')}
     >
       <div
         ref={panelRef}
@@ -91,9 +93,9 @@ function MasterScheduleDialogBody({
         <header className="flex h-11 shrink-0 items-center justify-between border-b border-line-container px-3">
           <span className="inline-flex items-center gap-1.5 text-body font-medium text-master-ink">
             <Clock className="h-4 w-4 text-master-ink-muted" aria-hidden />
-            待办
+            {t('todo')}
             <span className="text-size-badge font-normal text-master-ink-faint">
-              定时任务与待你确认
+              {t('subtitle')}
             </span>
           </span>
           <div className="flex items-center gap-0.5">
@@ -110,17 +112,17 @@ function MasterScheduleDialogBody({
                 s.setEditing(null)
                 s.setComposing(true)
               }}
-              aria-label={s.composing && !s.editing ? '收起新建表单' : '新建定时任务'}
+              aria-label={s.composing && !s.editing ? t('collapseComposeAria') : t('newTaskAria')}
               aria-expanded={s.composing}
               className=" inline-flex items-center gap-1 rounded-md px-1.5 text-size-badge text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
             >
               <Plus className="h-3 w-3" aria-hidden />
-              新建
+              {t('newBtn')}
             </Button>
             <TapTarget
               type="button"
               onClick={onClose}
-              aria-label="关闭待办"
+              aria-label={t('closeAria')}
               className="flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft"
             >
               <X className="h-4 w-4" aria-hidden />
@@ -134,14 +136,14 @@ function MasterScheduleDialogBody({
           <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line-container bg-master-gold-soft px-3 py-1.5">
             <span className="inline-flex items-center gap-1 text-size-badge text-master-gold">
               <ShieldCheck className="h-3 w-3" aria-hidden />
-              还有 {pendingCount} 件等你确认
+              {t('pendingConfirm', { count: pendingCount })}
             </span>
             <button
               type="button"
               onClick={onOpenApprovals}
               className="inline-flex items-center gap-0.5 text-size-badge text-master-ink-muted transition hover:text-master-ink"
             >
-              去处理
+              {t('goHandle')}
               <ChevronRight className="h-3 w-3" aria-hidden />
             </button>
           </div>
@@ -169,9 +171,9 @@ function MasterScheduleDialogBody({
           <div className="flex shrink-0 items-center gap-1 border-b border-line-container px-3 py-1.5">
             {(
               [
-                { key: 'all', label: `全部 ${s.ordered.length}` },
-                { key: 'remind', label: `提醒 ${s.remindCount}` },
-                { key: 'dispatch', label: `派活 ${s.dispatchCount}` },
+                { key: 'all', label: t('filterAll', { count: s.ordered.length }) },
+                { key: 'remind', label: t('filterRemind', { count: s.remindCount }) },
+                { key: 'dispatch', label: t('filterDispatch', { count: s.dispatchCount }) },
               ] as const
             ).map((chip) => (
               <TapTarget
@@ -189,7 +191,7 @@ function MasterScheduleDialogBody({
                 {chip.label}
               </TapTarget>
             ))}
-            <span className="ml-auto text-size-badge text-master-ink-subtle">先响的在上</span>
+            <span className="ml-auto text-size-badge text-master-ink-subtle">{t('soonestFirst')}</span>
           </div>
         ) : null}
 
@@ -197,12 +199,12 @@ function MasterScheduleDialogBody({
           {s.items === null && !s.unavailable ? (
             <p className="inline-flex items-center gap-2 text-size-label text-master-ink-subtle">
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-              正在读…
+              {t('loading')}
             </p>
           ) : s.unavailable ? (
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-size-label leading-5 text-master-ink-subtle">
-                定时任务面暂时读不到，稍后再看。建法照旧：在总管对话里说「每天九点提醒我……」，或点右上角「新建」。
+                {t('unavailable')}
               </p>
               <TapTarget
                 type="button"
@@ -213,16 +215,16 @@ function MasterScheduleDialogBody({
                 }}
                 className="rounded-md border border-line-container px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink"
               >
-                重新读取
+                {t('reload')}
               </TapTarget>
             </div>
           ) : s.items && s.items.length === 0 ? (
             <p className="text-size-label leading-5 text-master-ink-subtle">
-              还没有定时任务。点右上角「新建」一条条填，或在总管对话里说一句——比如「每天九点提醒我看看昨天的失败复盘」，或者「每天早上八点半让内容策划助手整理选题」。
+              {t('emptyAll')}
             </p>
           ) : s.visible.length === 0 ? (
             <p className="text-size-label leading-5 text-master-ink-subtle">
-              这个档位下还没有任务，切回「全部」看看。
+              {t('emptyFiltered')}
             </p>
           ) : (
             <ul className="space-y-2">
