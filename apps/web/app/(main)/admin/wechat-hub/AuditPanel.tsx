@@ -5,6 +5,7 @@
 'use client'
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
+import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { Loader2, RefreshCw, ShieldCheck } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
@@ -15,9 +16,11 @@ import { Badge } from '@/components/data'
 import { cn } from '@/lib/utils'
 import { wechatHubApi } from './wechat-hub-api'
 import { formatWechatMonthDayTime } from './format-time'
+type TFn = (key: string, values?: Record<string, string | number>) => string
 import { ErrorState } from '@/components/common/ErrorState'
 
 export default function AuditPanel({ accountId }: { accountId: string }) {
+  const t = useTranslations('admin.wechatHubUi') as unknown as TFn
   const actionsQuery = useQuery({
     queryKey: ['wechat-hub', 'actions', accountId],
     queryFn: () => wechatHubApi.actions(accountId, 200),
@@ -27,29 +30,29 @@ export default function AuditPanel({ accountId }: { accountId: string }) {
   const columns: Column<WechatActionLogView>[] = [
     {
       key: 'c1',
-      title: '时间',
+      title: t('time'),
       render: (item) => <>{formatWechatMonthDayTime(item.createdAt)}</>,
     },
     {
       key: 'c2',
-      title: '动作',
+      title: t('action'),
       render: (item) => <>{item.action}</>,
     },
     {
       key: 'c3',
-      title: '目标',
+      title: t('target'),
       render: (item) => <>{item.target ?? '—'}</>,
     },
     {
       key: 'c4',
-      title: '状态',
+      title: t('status'),
       render: (item) => (
         <Badge variant={item.status === 'success' ? 'success' : 'danger'}>{item.status}</Badge>
       ),
     },
     {
       key: 'c5',
-      title: '错误',
+      title: t('error'),
       render: (item) => <>{item.error ?? '—'}</>,
     },
   ]
@@ -59,10 +62,10 @@ export default function AuditPanel({ accountId }: { accountId: string }) {
       <CardHeader className="flex flex-row items-center justify-between pb-2">
         <CardTitle className="flex items-center gap-2 text-body">
           <ShieldCheck className="h-4 w-4 text-primary" />
-          动作审计
+          {t('actionAuditTitle')}
         </CardTitle>
         <Button
-          aria-label="刷新动作审计"
+          aria-label={t('refreshAudit')}
           size="sm"
           variant="ghost"
           onClick={() => void actionsQuery.refetch()}
@@ -74,20 +77,20 @@ export default function AuditPanel({ accountId }: { accountId: string }) {
       <CardContent className="space-y-2">
         {actionsQuery.isError ? (
           <ErrorState
-            message="读取审计失败"
-            hint={toFriendlyOr(actionsQuery.error, '未知错误')}
+            message={t('loadAuditFailed')}
+            hint={toFriendlyOr(actionsQuery.error, t('unknownError'))}
             onRetry={() => void actionsQuery.refetch()}
-            retryLabel="重试"
+            retryLabel={t('retry')}
             dense
           />
         ) : actionsQuery.isLoading ? (
           <div className="font-[weight:inherit] flex items-center gap-2 py-6 text-body text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
-            加载审计…
+            {t('loadingAudit')}
           </div>
         ) : (actionsQuery.data ?? []).length === 0 ? (
           <p className="font-[weight:inherit] py-6 text-center text-body text-muted-foreground">
-            暂无动作。连接、发送、分析都会在这里留痕。
+            {t('auditEmpty')}
           </p>
         ) : (
           <div className="max-h-[560px] overflow-y-auto">

@@ -10,6 +10,7 @@
  * upstream_header_inject(上游头注入);安装默认停用,验证后手动启用。
  */
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { ToneBadge } from '@/components/common/tone-badge'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Blocks, Loader2, RefreshCw } from 'lucide-react'
@@ -33,14 +34,10 @@ interface Plugin {
   createdAt: string
 }
 
-const TYPE_LABEL: Record<string, string> = {
-  request_block: '请求拦截',
-  upstream_header_inject: '上游头注入',
-}
-
-const TYPE_PLACEHOLDER: Record<string, string> = {
-  request_block: '{"modelPatterns":["gpt-4"],"ipList":[],"blockMessage":"请求被拦截"}',
-  upstream_header_inject: '{"headers":{"X-Custom":"value"}}',
+type TFn = (key: string, values?: Record<string, string | number>) => string
+const TYPE_LABEL_KEYS: Record<string, string> = {
+  request_block: 'typeRequestBlock',
+  upstream_header_inject: 'typeUpstreamHeader',
 }
 
 const BADGE: Record<string, string> = {
@@ -49,6 +46,7 @@ const BADGE: Record<string, string> = {
 }
 
 export default function RelayPluginsPage() {
+  const t = useTranslations('admin.relayPluginsPage') as unknown as TFn
   const qc = useQueryClient()
   const [msg, setMsg] = React.useState('')
   const [busy, setBusy] = React.useState(false)
@@ -78,7 +76,7 @@ export default function RelayPluginsPage() {
         body: body ? JSON.stringify(body) : undefined,
       })
       if (!r.success) throw apiFailureToError(r)
-      setMsg('操作成功')
+      setMsg(t('opSuccess'))
       void qc.invalidateQueries({ queryKey: ['admin', 'relay', 'plugins'] })
     } catch (e) {
       setMsg(toUserFriendlyMessage(e))
@@ -93,7 +91,7 @@ export default function RelayPluginsPage() {
       // method 用小写字面量:check-api-routes 的 sameLine 正则区分大小写
       const r = await fetchApi(path, { method: 'delete' })
       if (!r.success) throw apiFailureToError(r)
-      setMsg('操作成功')
+      setMsg(t('opSuccess'))
       void qc.invalidateQueries({ queryKey: ['admin', 'relay', 'plugins'] })
     } catch (e) {
       setMsg(toUserFriendlyMessage(e))
@@ -107,7 +105,7 @@ export default function RelayPluginsPage() {
     try {
       config = form.config.trim() ? JSON.parse(form.config) : {}
     } catch {
-      setMsg('配置必须是合法 JSON')
+      setMsg(t('invalidJson'))
       return
     }
     void post('/api/admin/relay/plugins', {
@@ -126,27 +124,27 @@ export default function RelayPluginsPage() {
           iconClassName="h-5 w-5"
           iconAriaHidden
           titleClassName="flex items-center gap-2"
-          title="插件系统"
-          subtitle="声明式插件,零任意代码执行;请求拦截在计费/审计前生效(403),上游头注入作用于全部渠道直连路径。"
+          title={t('title')}
+          subtitle={t('subtitle')}
         />
         <Button size="sm" variant="outline" onClick={() => q.refetch()} disabled={q.isFetching}>
           <RefreshCw className={cn('h-4 w-4', q.isFetching && 'animate-spin')} aria-hidden />
-          <span>刷新</span>
+          <span>{t('refresh')}</span>
         </Button>
       </div>
       {msg && <p className="text-body text-muted-foreground">{msg}</p>}
 
       {/* 安装表单 */}
       <div className="rounded-lg bg-card p-3 space-y-2">
-        <p className="text-body font-medium">安装/覆盖插件</p>
+        <p className="text-body font-medium">{t('installTitle')}</p>
         <div className="grid gap-2 min-[640px]:grid-cols-3">
           <Input
-            placeholder="插件键(小写字母/数字/_/-)"
+            placeholder={t('pluginKeyPlaceholder')}
             value={form.pluginKey}
             onChange={(e) => setForm({ ...form, pluginKey: e.target.value })}
           />
           <Input
-            placeholder="名称"
+            placeholder={t('namePlaceholder')}
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
           />
@@ -154,21 +152,21 @@ export default function RelayPluginsPage() {
             className="rounded-md border border-line-container bg-background px-3 py-2 text-body"
             value={form.pluginType}
             onChange={(e) => setForm({ ...form, pluginType: e.target.value, config: '' })}
-            aria-label="插件类型"
+            aria-label={t('pluginTypeAria')}
           >
-            <option value="request_block">request_block(请求拦截)</option>
-            <option value="upstream_header_inject">upstream_header_inject(上游头注入)</option>
+            <option value="request_block">{t('optionRequestBlock')}</option>
+            <option value="upstream_header_inject">{t('optionUpstreamHeader')}</option>
           </NativeSelect>
         </div>
         <Textarea
           className="min-h-[72px] w-full rounded-md border border-line-container bg-background px-3 py-2 font-mono text-label"
-          placeholder={`JSON 配置,如 ${TYPE_PLACEHOLDER[form.pluginType]}`}
+          placeholder={t('configPlaceholder', { example: form.pluginType === 'upstream_header_inject' ? t('exampleUpstreamHeader') : t('exampleRequestBlock') })}
           value={form.config}
           onChange={(e) => setForm({ ...form, config: e.target.value })}
-          aria-label="插件配置 JSON"
+          aria-label={t('configAria')}
         />
         <Button size="sm" disabled={busy || !form.pluginKey || !form.name} onClick={install}>
-          <span>安装(默认停用)</span>
+          <span>{t('installButton')}</span>
         </Button>
       </div>
 
@@ -176,10 +174,10 @@ export default function RelayPluginsPage() {
       {q.isLoading ? (
         <div className="flex items-center justify-center py-12 text-muted-foreground">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-          加载中...
+          {t('loading')}
         </div>
       ) : (q.data ?? []).length === 0 ? (
-        <p className="py-12 text-center text-body text-muted-foreground">暂无插件</p>
+        <p className="py-12 text-center text-body text-muted-foreground">{t('empty')}</p>
       ) : (
         <div className="space-y-3">
           {(q.data ?? []).map((p) => (
@@ -188,9 +186,9 @@ export default function RelayPluginsPage() {
                 <p className="text-body font-medium">{p.name}</p>
                 <ToneBadge status={p.status} tone={BADGE} />
                 <span className="rounded-md bg-muted px-2 py-0.5 text-label">
-                  {TYPE_LABEL[p.pluginType] ?? p.pluginType}
+                  {TYPE_LABEL_KEYS[p.pluginType] ? t(TYPE_LABEL_KEYS[p.pluginType]!) : p.pluginType}
                 </span>
-                <span className="text-label text-muted-foreground">优先级 {p.priority}</span>
+                <span className="text-label text-muted-foreground">{t('priority', { priority: p.priority })}</span>
               </div>
               <p className="text-label text-muted-foreground">
                 {p.pluginKey}
@@ -205,7 +203,7 @@ export default function RelayPluginsPage() {
                   disabled={busy || p.status === 'enabled'}
                   onClick={() => post(`/api/admin/relay/plugins/${p.id}/enable`)}
                 >
-                  <span>启用</span>
+                  <span>{t('enable')}</span>
                 </Button>
                 <Button
                   size="xs"
@@ -213,7 +211,7 @@ export default function RelayPluginsPage() {
                   disabled={busy || p.status === 'disabled'}
                   onClick={() => post(`/api/admin/relay/plugins/${p.id}/disable`)}
                 >
-                  <span>停用</span>
+                  <span>{t('disable')}</span>
                 </Button>
                 <Button
                   size="xs"
@@ -221,7 +219,7 @@ export default function RelayPluginsPage() {
                   disabled={busy}
                   onClick={() => del(`/api/admin/relay/plugins/${p.id}`)}
                 >
-                  <span>删除</span>
+                  <span>{t('delete')}</span>
                 </Button>
               </div>
             </div>
