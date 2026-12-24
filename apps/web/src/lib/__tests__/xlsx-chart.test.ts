@@ -8,6 +8,7 @@ import {
   parseXlsxChartAnchor,
   parseXlsxChartRange,
   patchXlsxCharts,
+  readXlsxCharts,
   xlsxChartPreviewData,
   type XlsxChartDraft,
 } from '../xlsx-chart'
@@ -137,6 +138,86 @@ describe('xlsx-chart', () => {
     const sheet = await zip.file('xl/worksheets/sheet1.xml')!.async('string')
     expect(sheet.match(/<drawing\b/g)).toHaveLength(1)
     expect(sheet).toContain('r:id="rId7"')
+  })
+
+  it('读取并更新已有图表：类型、标题、区域与锚点写回原图表部件', async () => {
+    const original = await makeWorkbook()
+    const added = await patchXlsxCharts(original, [barChart])
+    const drafts = await readXlsxCharts(added.bytes!)
+    expect(drafts).toHaveLength(1)
+    const existing = drafts[0]!
+    expect(existing).toMatchObject({
+      sheetName: '销售表',
+      type: 'bar',
+      title: '季度销量',
+      range: 'A1:B4',
+      anchor: { col: 4, row: 1 },
+      chartPath: 'xl/charts/chart1.xml',
+      drawingPath: 'xl/drawings/drawing1.xml',
+      chartRid: 'rId1',
+    })
+
+    const updated = await patchXlsxCharts(added.bytes!, [
+      {
+        ...existing,
+        type: 'line',
+        title: '销量趋势',
+        range: 'A1:B3',
+        anchor: { col: 1, row: 6 },
+        widthCols: 8,
+        heightRows: 12,
+      },
+    ])
+    expect(updated.reason).toBeUndefined()
+    expect(updated.changedCharts).toBe(1)
+    const zip = await JSZip.loadAsync(updated.bytes!)
+    expect(zip.file('xl/charts/chart2.xml')).toBeNull()
+    const chartXml = await zip.file('xl/charts/chart1.xml')!.async('string')
+    expect(chartXml).toContain('<c:lineChart>')
+    expect(chartXml).toContain('销量趋势')
+    expect(chartXml).toContain('&apos;销售表&apos;!$B$2:$B$3')
+    const drawing = await zip.file('xl/drawings/drawing1.xml')!.async('string')
+    expect(drawing.match(/<xdr:twoCellAnchor\b/g)).toHaveLength(1)
+    expect(drawing).toContain('<xdr:col>1</xdr:col>')
+    expect(drawing).toContain('<xdr:row>6</xdr:row>')
+    expect(drawing).toContain('name="销量趋势"')
+    const reread = await readXlsxCharts(updated.bytes!)
+    expect(reread[0]).toMatchObject({
+      type: 'line',
+      title: '销量趋势',
+      range: 'A1:B3',
+      anchor: { col: 1, row: 6 },
+      widthCols: 8,
+      heightRows: 12,
+    })
+  })
+
+  it('删除已有图表时清理绘图锚点、关系与图表部件', async () => {
+    const original = await makeWorkbook()
+    const added = await patchXlsxCharts(original, [barChart])
+    const existing = (await readXlsxCharts(added.bytes!))[0]!
+    const removed = await patchXlsxCharts(
+      added.bytes!,
+      [],
+      [
+        {
+          chartPath: existing.chartPath!,
+          drawingPath: existing.drawingPath!,
+          chartRid: existing.chartRid!,
+        },
+      ],
+    )
+    expect(removed.reason).toBeUndefined()
+    expect(removed.changedCharts).toBe(1)
+    const zip = await JSZip.loadAsync(removed.bytes!)
+    expect(zip.file('xl/charts/chart1.xml')).toBeNull()
+    const drawing = await zip.file('xl/drawings/drawing1.xml')!.async('string')
+    expect(drawing).not.toContain('<xdr:twoCellAnchor')
+    const rels = await zip.file('xl/drawings/_rels/drawing1.xml.rels')!.async('string')
+    expect(rels).not.toContain('charts/chart1.xml')
+    const types = await zip.file('[Content_Types].xml')!.async('string')
+    expect(types).not.toContain('/xl/charts/chart1.xml')
+    expect(await readXlsxCharts(removed.bytes!)).toEqual([])
   })
 
   it('拒绝非法数据区域且不破坏工作簿', async () => {

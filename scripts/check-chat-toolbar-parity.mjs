@@ -44,6 +44,10 @@ const FILES = {
   rnVoiceNote: 'apps/mobile-rn/src/components/chat/VoiceNote.tsx',
   rnChatScreen: 'apps/mobile-rn/src/screens/ChatScreen.tsx',
   rnFlow: 'packages/app/src/features/chat/ChatFlowCanvas.tsx',
+  masterWeb: 'apps/web/src/components/master/web-master-composer.tsx',
+  masterRn: 'packages/app/src/components/MasterComposer.tsx',
+  masterWebPanel: 'apps/web/src/components/master/MasterChatPanel.tsx',
+  masterRnScreen: 'apps/mobile-rn/src/screens/MasterScreen.tsx',
 }
 
 /** Web 对话工具条锚点:改这些文件必须同批出现 RN 对话工具条实现改动 */
@@ -121,39 +125,46 @@ function extractRnComposerTokens(raw) {
   return seq.length === 3 ? seq : null
 }
 
-/** Web 流式发送簇:必须按共享契约顺序渲染 Steer → 打断并发送 → Stop 三枚 */
+/** Web 流式发送簇:草稿非空才出现的 Send → 恒常驻 Stop(唯一顺序见共享契约);禁止常驻 Steer/打断并发送 */
 function extractWebStreamTokens(raw) {
   const src = stripComments(raw)
-  const steer = src.indexOf('data-testid="steer-button"')
-  const interrupt = src.indexOf('data-testid="interrupt-and-send-button"')
-  const stop = src.indexOf('data-testid="stop-button"')
+  if (
+    src.includes('data-testid="steer-button"') ||
+    src.includes('data-testid="interrupt-and-send-button"')
+  ) {
+    return null
+  }
+  const send = src.indexOf('data-testid="send-button"')
+  const stop = src.indexOf('data-testid="stop-button"', send)
   const seq = orderedTokens([
-    ['steer', steer],
-    ['interrupt', interrupt],
+    ['send', send],
     ['stop', stop],
   ])
-  return seq.length === 3 ? seq : null
+  return seq.length === 2 ? seq : null
 }
 
-/** RN 流式发送簇:sendCluster 内按契约顺序渲染 Steer → 打断并发送 → Stop 三枚 */
+/** RN 流式发送簇:sendCluster 内按契约顺序 Send → Stop,且空草稿不渲染发送 */
 function extractRnStreamTokens(raw) {
   const src = stripComments(raw)
   if (
-    src.indexOf('testID="steer-button"') < 0 ||
-    src.indexOf('testID="interrupt-and-send-button"') < 0 ||
-    src.indexOf('testID="stop-button"') < 0
+    src.includes('testID="steer-button"') ||
+    src.includes('testID="interrupt-and-send-button"') ||
+    /\bonSteer\b/.test(src) ||
+    /\bonInterruptAndSend\b/.test(src)
   ) {
     return null
   }
   const clusterStart = src.indexOf('<View style={styles.sendCluster}>')
   if (clusterStart < 0) return null
-  const cluster = src.slice(clusterStart, clusterStart + 400)
+  const clusterEnd = src.indexOf('</View>', clusterStart)
+  if (clusterEnd < 0) return null
+  const cluster = src.slice(clusterStart, clusterEnd)
+  if (!cluster.includes('hasDraft ? sendButtonNode : null')) return null
   const seq = orderedTokens([
-    ['steer', cluster.indexOf('{steerButtonNode}')],
-    ['interrupt', cluster.indexOf('{interruptButtonNode}')],
-    ['stop', cluster.indexOf('{stopButtonNode}')],
+    ['send', cluster.indexOf('sendButtonNode')],
+    ['stop', cluster.indexOf('stopButtonNode')],
   ])
-  return seq.length === 3 ? seq : null
+  return seq.length === 2 ? seq : null
 }
 
 /** Web 流式按钮开标签(按 data-testid 定位,用于核对底色类与无障碍标签) */
@@ -261,27 +272,23 @@ export function evaluateToolbarParity(sources) {
   if (!/variant=\{micActive \? 'tertiary' : 'icon-muted'\}[\s\S]{0,160}size="icon-sm"/.test(s.rnInput)) {
     violations.push('RN 回退语音钮不再是 32×32 icon-sm AudioLines 分支')
   }
-  if (!/onInterruptAndSend=\{props\.onInterruptAndSend\}/.test(s.rnChatBar)) {
-    violations.push('RN ChatInputBar 未把 onInterruptAndSend 透传给 InputArea(流式三按钮缺一)')
-  }
-  if (
-    !/onInterruptAndSend=\{[\s\S]{0,180}void send\([\s\S]{0,120}stop\(\)/.test(s.rnChatScreen)
-  ) {
-    violations.push('RN ChatScreen 未接线「打断并执行」(输入框有草稿时的紫罗兰按钮退化为停止)')
+  if (/\bonInterruptAndSend\b/.test(s.rnChatBar) || /\bonSteer\b/.test(s.rnChatBar)) {
+    violations.push('RN ChatInputBar 重新透传 onInterruptAndSend/onSteer(旧三色三按钮已收口,只允许发送 + 停止)')
   }
 
-  // 流式发送簇:共享 MASTER_COMPOSER_STREAM_SLOTS 是唯一真相源,两端三按钮同序同能力
+  // 流式发送簇:共享 MASTER_COMPOSER_STREAM_SLOTS 是唯一真相源(参照豆包/Trae/Qoder):
+  // 主操作位只有 Send(草稿非空才出现) → Stop(恒常驻);不再有常驻 Steer / 打断并发送。
   const streamMatch = s.spec.match(/MASTER_COMPOSER_STREAM_SLOTS\s*=\s*\[([^\]]+)\]/)
   const expectedStream = streamMatch
     ? [...streamMatch[1].matchAll(/['"]([a-z]+)['"]/g)].map((m) => m[1])
     : []
-  if (expectedStream.join('>') !== 'steer>interrupt>stop') {
-    violations.push('共享契约 MASTER_COMPOSER_STREAM_SLOTS 缺失或不是 steer > interrupt > stop')
+  if (expectedStream.join('>') !== 'send>stop') {
+    violations.push('共享契约 MASTER_COMPOSER_STREAM_SLOTS 缺失或不是 send > stop')
   }
   const webStream = extractWebStreamTokens(s.webInput)
   const rnStream = extractRnStreamTokens(s.rnInput)
-  if (!webStream) violations.push('Web 流式发送簇锚点缺失(需同时存在 steer/interrupt/stop 三个按钮)')
-  if (!rnStream) violations.push('RN 流式发送簇锚点缺失(需同时存在 steer/interrupt/stop 三个按钮)')
+  if (!webStream) violations.push('Web 流式发送簇锚点缺失(只允许 send/stop 两枚,不得常驻 steer/interrupt)')
+  if (!rnStream) violations.push('RN 流式发送簇锚点缺失(只允许 send/stop 两枚,且 send 仅草稿非空时渲染)')
   if (webStream && expectedStream.length > 0 && webStream.join('>') !== expectedStream.join('>')) {
     violations.push(
       `Web 流式发送簇未跟上共享契约:契约=${expectedStream.join(' > ')} / Web=${webStream.join(' > ')}`,
@@ -296,61 +303,85 @@ export function evaluateToolbarParity(sources) {
     violations.push(`流式发送簇漂移:Web=${webStream.join(' > ')} / RN=${rnStream.join(' > ')}`)
   }
 
-  // 流式三按钮配色与无障碍标签:只对顺序不够,颜色/文案曾经各自手抄后漂移
-  // (Web bg-violet-500 紫罗兰,RN 误用会被皮肤改成墨绿的 brandAccent.deep)。
-  const webSteer = extractWebStreamButton(s.webInput, 'steer-button')
-  const webInterrupt = extractWebStreamButton(s.webInput, 'interrupt-and-send-button')
+  // 主操作位配色与无障碍:只走品牌 CTA + 中性次级停止,禁止回潮三色状态按钮。
+  const webSend = extractWebStreamButton(s.webInput, 'send-button')
   const webStop = extractWebStreamButton(s.webInput, 'stop-button')
-  for (const [label, block, need] of [
-    ['Steer 琥珀底', webSteer, 'bg-amber-500'],
-    ['打断并发送紫罗兰底', webInterrupt, 'bg-violet-500'],
-    ['Stop 天蓝底', webStop, 'bg-sky-500'],
-  ]) {
-    if (!block || !block.includes(need)) {
-      violations.push(`Web 流式${label}未对齐基准类 ${need}(改 Web 配色须同批改 RN 与判据)`)
-    }
+  if (!webSend || !webSend.includes('bg-cta')) {
+    violations.push('Web 流式发送钮未使用主 CTA 底色 bg-cta')
   }
-  if (!webInterrupt.includes("tq('interruptAndRun')")) {
-    violations.push('Web 打断并发送按钮 aria/tooltip 未用共享 i18n 的 tq(interruptAndRun)')
+  if (
+    !webStop ||
+    !webStop.includes('onClick={onStop}') ||
+    !webStop.includes("aria-label={stopLabel ?? t('stop')}")
+  ) {
+    violations.push('Web 停止钮缺失 onStop 或无共享 i18n 无障碍标签')
   }
-  const rnSteerStyle = extractRnStyle(s.rnInput, 'steerInShell')
-  const rnInterruptStyle = extractRnStyle(s.rnInput, 'interruptInShell')
-  const rnStopStyle = extractRnStyle(s.rnInput, 'stopInShell')
-  const rnSteerBtn = extractRnStreamButton(s.rnInput, 'steer-button')
-  const rnInterruptBtn = extractRnStreamButton(s.rnInput, 'interrupt-and-send-button')
+  if (
+    /bg-amber-500|bg-violet-500|bg-sky-500|data-testid="steer-button"|data-testid="interrupt-and-send-button"/.test(
+      s.webInput,
+    )
+  ) {
+    violations.push('Web 输入框重新出现旧三色按钮(Steer 琥珀 / 打断并发送 紫罗兰 / Stop 天蓝)')
+  }
+  const webStopPos = s.webInput.indexOf('data-testid="stop-button"')
+  if (webStopPos < 0 || !/<LaserHaloRing active \/>/.test(s.webInput.slice(webStopPos, webStopPos + 400))) {
+    violations.push('Web 停止钮未挂 LaserHaloRing(任务进行中光带约定)')
+  }
+  if (!/<QueueInteractionBar\b/.test(s.webInput) || !/onModeChange=/.test(s.webInput)) {
+    violations.push('Web 输入框上方队列条(queue bar)或跟进行为模式切换缺失')
+  }
+
+  const rnSendBtn = extractRnStreamButton(s.rnInput, 'send-button')
   const rnStopBtn = extractRnStreamButton(s.rnInput, 'stop-button')
+  const rnStopStyle = extractRnStyle(s.rnInput, 'stopInShell')
+  const rnStopSecondaryStyle = extractRnStyle(s.rnInput, 'stopSecondaryInShell')
+  if (
+    !rnSendBtn ||
+    !rnSendBtn.includes('onPress={handleSubmit}') ||
+    !rnSendBtn.includes('tokens.brand.ctaForeground')
+  ) {
+    violations.push('RN 流式发送钮缺失(需 onPress={handleSubmit} + 品牌 CTA 前景色)')
+  }
+  if (
+    !rnStopBtn ||
+    !rnStopBtn.includes('onPress={onStop}') ||
+    !rnStopBtn.includes('styles.stopInShell') ||
+    !rnStopBtn.includes('styles.stopSecondaryInShell')
+  ) {
+    violations.push('RN 停止钮未绑定独立 onStop 或 stopInShell/stopSecondaryInShell 双态样式')
+  }
   for (const [label, styleSrc, need] of [
-    ['Steer', rnSteerStyle, 'tokens.warning.amber'],
-    ['打断并发送', rnInterruptStyle, 'tokens.aiInputGlow.DEFAULT'],
-    ['Stop', rnStopStyle, 'rnHue.sky.dot'],
+    ['Stop(空草稿)', rnStopStyle, 'tokens.brand.cta'],
+    ['Stop(有草稿次级)', rnStopSecondaryStyle, 'tokens.surface.muted'],
   ]) {
     if (!styleSrc || !styleSrc.includes(need)) {
-      violations.push(`RN 流式${label}样式未对齐 Web 同值色 ${need}(不得改回会被皮肤覆盖的品牌语义色)`)
+      violations.push(`RN 流式${label}样式未对齐 ${need}`)
     }
   }
-  if (rnInterruptStyle.includes('brandAccent')) {
-    violations.push('RN 打断并发送样式回到 brandAccent(皮肤会改成墨绿,与 Web 紫罗兰 bg-violet-500 漂移)')
+  if (
+    /rnHue\.sky\.dot|tokens\.aiInputGlow\.DEFAULT|tokens\.warning\.amber|tokens\.brandAccent|steerInShell|interruptInShell|streamActionDisabledInShell|steer-button|interrupt-and-send-button|onInterruptAndSend|onSteer/.test(
+      s.rnInput,
+    )
+  ) {
+    violations.push('RN InputArea 重新出现旧三色按钮/旧 props(Steer 琥珀 / 打断并发送 紫罗兰 / Stop 天蓝)')
   }
-  for (const [label, block, styleName] of [
-    ['Steer', rnSteerBtn, 'styles.steerInShell'],
-    ['打断并发送', rnInterruptBtn, 'styles.interruptInShell'],
-    ['Stop', rnStopBtn, 'styles.stopInShell'],
-  ]) {
-    if (!block || !block.includes(styleName)) {
-      violations.push(`RN 流式${label}按钮未绑定 ${styleName}(底色契约失效)`)
-    }
+  const chatBarStart = s.rnChatScreen.indexOf('<ChatInputBar')
+  const chatBarCall =
+    chatBarStart >= 0
+      ? s.rnChatScreen.slice(chatBarStart, s.rnChatScreen.indexOf('/>', chatBarStart) + 2)
+      : ''
+  if (/\bonInterruptAndSend\b/.test(chatBarCall) || /\bonSteer\b/.test(chatBarCall)) {
+    violations.push('RN ChatScreen 重新把 onInterruptAndSend/onSteer 传进输入条')
   }
-  if (!rnInterruptBtn.includes('ai.pane.queueOps.interruptAndRun')) {
-    violations.push('RN 打断并发送按钮无障碍标签未用共享 i18n(ai.pane.queueOps.interruptAndRun)')
+  if (!/onStop=\{stop\}/.test(s.rnChatScreen)) {
+    violations.push('RN ChatScreen 未给输入条接独立 onStop')
   }
-  if (rnInterruptBtn.includes('打断并发送')) {
-    violations.push('RN 打断并发送按钮重新写死中文文案(必须消费共享 i18n)')
-  }
-  if (!/onSteer=\{props\.onSteer\}/.test(s.rnChatBar)) {
-    violations.push('RN ChatInputBar 未把 onSteer 透传给 InputArea(流式三按钮缺 Steer)')
-  }
-  if (!/onSteer=\{/.test(s.rnChatScreen)) {
-    violations.push('RN ChatScreen 未把 onSteer 传给 ChatInputBar(Steer 按钮不会出现)')
+  if (
+    !/<QueueInteractionBar\b/.test(s.rnChatScreen) ||
+    !/onModeChange=/.test(s.rnChatScreen) ||
+    !/onInterruptAndRun=/.test(s.rnChatScreen)
+  ) {
+    violations.push('RN 输入框上方 QueueInteractionBar 缺失或未接模式切换/队列内打断执行')
   }
   if (
     !/dispatchRunningSteer/.test(s.rnChatScreen) ||
@@ -361,6 +392,41 @@ export function evaluateToolbarParity(sources) {
   }
   if (!/messageId:\s*aiMsg\.id/.test(s.rnChatScreen)) {
     violations.push('RN 流请求 metadata 未携带 messageId:aiMsg.id(服务端 replayKey 无法定位 Steer 流)')
+  }
+  if (!/followUpMode === 'steer'/.test(s.rnChatScreen)) {
+    violations.push("RN ChatScreen 未按 followUpMode='steer' 让流式发送走插话(其余入队)")
+  }
+
+  // 总管输入卡同族收口:Web/RN 共用同一契约(草稿发送排队 → 恒常驻停止),不得再回退紫罗兰打断钮
+  if (
+    /master-composer-interrupt|打断并发送/.test(s.masterWeb) ||
+    !/onQueueFollowUp/.test(s.masterWeb) ||
+    !/handleQueueFollowUp/.test(s.masterWeb)
+  ) {
+    violations.push('Web 总管输入卡重新出现「打断并发送」或未接队列跟进(onQueueFollowUp)')
+  }
+  if (
+    /master-composer-interrupt|onInterruptAndSend|interruptInShell|rnCssLight\.info|brandAccent\.deep/.test(
+      s.masterRn,
+    ) ||
+    !/queueFollowUpNow/.test(s.masterRn) ||
+    !/hasDraft && onQueueFollowUp/.test(s.masterRn) ||
+    !/tk\.surface\.muted/.test(s.masterRn)
+  ) {
+    violations.push('RN 总管输入卡重新出现紫罗兰/天蓝旧按钮或停止钮未走双态中性样式')
+  }
+  if (
+    /onInterruptAndSend/.test(s.masterWebPanel) ||
+    !/onQueueFollowUp=\{queueFollowUp\}/.test(s.masterWebPanel)
+  ) {
+    violations.push('Web 总管面板未把队列跟进接到输入卡或仍在传旧打断回调')
+  }
+  if (
+    /onInterruptAndSend/.test(s.masterRnScreen) ||
+    !/onQueueFollowUp=/.test(s.masterRnScreen) ||
+    !/pendingFollowUpRef/.test(s.masterRnScreen)
+  ) {
+    violations.push('RN 总管屏未接队列跟进或仍在传旧打断回调')
   }
 
   // + 面板必须提供语音笔记入口,且不得用常驻触发钮
@@ -486,17 +552,21 @@ function stagedFiles() {
 function selfTest() {
   const base = {
     spec: `export const MASTER_COMPOSER_TOOLBAR_SLOTS = { left: ['plus'], right: ['voice', 'model', 'send'] } as const
-      export const MASTER_COMPOSER_STREAM_SLOTS = ['steer', 'interrupt', 'stop'] as const`,
+      export const MASTER_COMPOSER_STREAM_SLOTS = ['send', 'stop'] as const`,
     webInput: `
       const toolsMenuItems = <div><VoiceNote conversationId={conversationId} variant="row" /></div>
       <div className="ai-input-toolbar-actions">
         <MemoRealtimeVoiceButton disabled={isStreaming} />
         <MemoModelSelector value={model} />
       </div>
-      <button onClick={() => void steer()} className="bg-amber-500 text-white" aria-label={t('steer')} data-testid="steer-button" />
-      <button onClick={() => void interruptAndSend()} className="bg-violet-500 text-white" aria-label={tq('interruptAndRun')} data-testid="interrupt-and-send-button" />
-      <button onClick={onStop} className="relative bg-sky-500 text-white" aria-label={t('stop')} data-testid="stop-button" />
-      <div className="ai-input-toolbar-send"><button data-testid="send" /></div>`,
+      <QueueInteractionBar onModeChange={(mode) => setMode(mode)} />
+      {value.trim() ? (
+        <button onClick={() => void submitAndDismissLinkPreview()} className="bg-cta text-cta-foreground" aria-label={t('send')} data-testid="send-button" />
+      ) : null}
+      <button onClick={onStop} className="relative bg-cta text-cta-foreground" aria-label={stopLabel ?? t('stop')} data-testid="stop-button">
+        <Square /><LaserHaloRing active />
+      </button>
+      <div className="ai-input-toolbar-send"><button onClick={() => void submit()} className="bg-cta" data-testid="send-button" /></div>`,
     rnInput: `
       // toolbarRow
       <View style={styles.toolbarRow}>
@@ -505,18 +575,16 @@ function selfTest() {
         {resolvedModelButtonNode}
         {sendInShellNode}
       </View>
-      <Button testID="steer-button" style={styles.steerInShell} accessibilityLabel={t('chat.steer')}><Zap /></Button>
-      <Button testID="interrupt-and-send-button" style={styles.interruptInShell} accessibilityLabel={t('ai.pane.queueOps.interruptAndRun')}><ArrowUp /></Button>
-      <Button testID="stop-button" style={styles.stopInShell} accessibilityLabel={stopLabel ?? t('iaa.stop')}><Square /></Button>
-      <View style={styles.sendCluster}>{steerButtonNode}{interruptButtonNode}{stopButtonNode}</View>
+      const sendButtonNode = <Button testID="send-button" style={styles.sendInShell} onPress={handleSubmit}><ArrowUp color={tokens.brand.ctaForeground} /></Button>
+      const stopButtonNode = <Button testID="stop-button" style={[styles.sendInShell, hasDraft ? styles.stopSecondaryInShell : styles.stopInShell]} onPress={onStop}><Square /></Button>
+      <View style={styles.sendCluster}>{hasDraft ? sendButtonNode : null}{stopButtonNode}</View>
       const catChip = { maxWidth: 160 };
       const styles = {
-        steerInShell: { backgroundColor: tokens.warning.amber },
-        interruptInShell: { backgroundColor: tokens.aiInputGlow.DEFAULT },
-        stopInShell: { backgroundColor: rnHue.sky.dot },
+        stopInShell: { backgroundColor: tokens.brand.cta },
+        stopSecondaryInShell: { backgroundColor: tokens.surface.muted },
       };`,
-    rnChatBar: `const item = { key: 'voice-note' }; <VoiceNote hideTrigger visible={voiceNoteVisible} /><InputArea onInterruptAndSend={props.onInterruptAndSend} onSteer={props.onSteer} />`,
-    rnChatScreen: `const p = <ChatInputBar onInterruptAndSend={isStreaming ? () => { void send(undefined, undefined, true); stop() } : undefined} onSteer={isStreaming ? () => void dispatchRunningSteer(prompt.trim()) : undefined} />; const sendSteer = () => steerChatStream({ conversationId, messageId: streamingAssistantId, text }); metadata: { conversationId, messageId: aiMsg.id }`,
+    rnChatBar: `const item = { key: 'voice-note' }; <VoiceNote hideTrigger visible={voiceNoteVisible} /><InputArea onStop={props.onStop} />`,
+    rnChatScreen: `const p = <ChatInputBar onStop={stop} onSend={() => send()} />; const q = <QueueInteractionBar onModeChange={setMode} onInterruptAndRun={run} />; if (followUpMode === 'steer') dispatchRunningSteer(text); const sendSteer = () => steerChatStream({ conversationId, messageId: streamingAssistantId, text }); metadata: { conversationId, messageId: aiMsg.id }`,
     rnHome: `const item = { key: 'voice-note' }; <VoiceNote hideTrigger />`,
     rnAgentChat: `const item = { key: 'voice-note' }; <VoiceNote hideTrigger />`,
     rnVoiceNote: `interface P { visible?: boolean; hideTrigger?: boolean }`,
@@ -527,6 +595,10 @@ function selfTest() {
       <Button testID="flow-zoom-in" />
       <Button testID="flow-fit-button" />
       const styles = { followBar: { position: 'absolute', alignItems: 'center' } };`,
+    masterWeb: `const h = handleQueueFollowUp; const a = onQueueFollowUp; <button data-testid="master-composer-send" onClick={h} /><button data-testid="master-composer-stop" onClick={() => onStop?.()} />`,
+    masterRn: `const queueFollowUpNow = () => onQueueFollowUp(); const x = hasDraft && onQueueFollowUp && !sendBlocked ? sendButtonNode : null; const c = tk.surface.muted; const d = tk.brand.cta;`,
+    masterWebPanel: `const p = <WebMasterComposer onStop={stop} onQueueFollowUp={queueFollowUp} />`,
+    masterRnScreen: `const p = <SharedMasterScreen onStop={() => chat.stop()} onQueueFollowUp={(text) => { pendingFollowUpRef.current = text }} />`,
   }
   const cases = [
     ['合规基线', base, 0],
@@ -582,59 +654,95 @@ function selfTest() {
       },
       1,
     ],
-    ['RN ChatScreen 漏接「打断并执行」', { ...base, rnChatScreen: `const stop = () => {}` }, 1],
     [
-      'RN 流式发送簇漏掉 Steer',
-      {
-        ...base,
-        rnInput: base.rnInput.replace(/\s*<Button testID="steer-button"[\s\S]*?<\/Button>/, ''),
-      },
-      1,
-    ],
-    [
-      'Web 流式发送簇顺序漂移(打断并发送跑到 Steer 前)',
+      'Web 重新常驻 Steer 按钮',
       {
         ...base,
         webInput: base.webInput.replace(
-          '      <button onClick={() => void steer()} className="bg-amber-500 text-white" aria-label={t(\'steer\')} data-testid="steer-button" />\n      <button onClick={() => void interruptAndSend()} className="bg-violet-500 text-white" aria-label={tq(\'interruptAndRun\')} data-testid="interrupt-and-send-button" />',
-          '      <button onClick={() => void interruptAndSend()} className="bg-violet-500 text-white" aria-label={tq(\'interruptAndRun\')} data-testid="interrupt-and-send-button" />\n      <button onClick={() => void steer()} className="bg-amber-500 text-white" aria-label={t(\'steer\')} data-testid="steer-button" />',
+          '<QueueInteractionBar',
+          '<button className="bg-amber-500" data-testid="steer-button" /><QueueInteractionBar',
         ),
       },
       1,
     ],
     [
-      'RN 打断并发送颜色回退 brandAccent(会随皮肤变墨绿)',
+      'RN 重新常驻「打断并发送」按钮',
       {
         ...base,
         rnInput: base.rnInput.replace(
-          'backgroundColor: tokens.aiInputGlow.DEFAULT',
-          'backgroundColor: tokens.brandAccent.deep',
+          'const sendButtonNode =',
+          'const interruptButtonNode = <Button testID="interrupt-and-send-button" style={styles.interruptInShell}><ArrowUp /></Button>\nconst sendButtonNode =',
         ),
       },
       1,
     ],
     [
-      'Web 打断并发送颜色漂移(violet-500 → indigo-500)',
+      'RN 流式发送簇漏掉 stopButtonNode',
       {
         ...base,
-        webInput: base.webInput.replace('bg-violet-500', 'bg-indigo-500'),
+        rnInput: base.rnInput.replace('{stopButtonNode}', ''),
       },
       1,
     ],
     [
-      'RN 打断并发送无障碍标签写死中文',
+      'Web 流式发送簇缺失 Send(只剩 Stop)',
+      {
+        ...base,
+        webInput: base.webInput.replace(
+          'className="bg-cta text-cta-foreground" aria-label={t(\'send\')} data-testid="send-button"',
+          'className="bg-cta text-cta-foreground" aria-label={t(\'send\')} data-testid="draft-send-missing"',
+        ),
+      },
+      1,
+    ],
+    [
+      'RN Stop 颜色回退旧天蓝色',
       {
         ...base,
         rnInput: base.rnInput.replace(
-          "accessibilityLabel={t('ai.pane.queueOps.interruptAndRun')}",
-          'accessibilityLabel="打断并发送"',
+          'backgroundColor: tokens.brand.cta',
+          'backgroundColor: rnHue.sky.dot',
         ),
       },
+      1,
+    ],
+    [
+      'RN 发送钮颜色回退非 CTA',
+      {
+        ...base,
+        rnInput: base.rnInput.replace('tokens.brand.ctaForeground', 'rnCssLight.white95'),
+      },
+      1,
+    ],
+    [
+      'RN ChatScreen 重新把 onSteer 传进输入条',
+      { ...base, rnChatScreen: base.rnChatScreen.replace('<ChatInputBar ', '<ChatInputBar onSteer={x} ') },
       1,
     ],
     [
       'RN ChatScreen 未接线 Steer',
       { ...base, rnChatScreen: base.rnChatScreen.replace(/steerChatStream\(/, 'fakeSteer(') },
+      1,
+    ],
+    [
+      'RN 队列条缺模式切换入口',
+      { ...base, rnChatScreen: base.rnChatScreen.replace('onModeChange={setMode} ', '') },
+      1,
+    ],
+    [
+      '总管输入卡(Web)回退打断并发送按钮',
+      {
+        ...base,
+        masterWeb: base.masterWeb.replace(
+          'data-testid="master-composer-send"',
+          'data-testid="master-composer-interrupt"',
+        ),
+      },
+      1,
+    ],
+    [
+      '总管输入卡(RN)回退紫罗兰强调色',
+      { ...base, masterRn: `${base.masterRn} brandAccent.deep` },
       1,
     ],
     ['两端同批改', { files: [...WEB_BATCH_ANCHORS, ...RN_BATCH_ANCHORS] }, 0],

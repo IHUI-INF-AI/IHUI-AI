@@ -10,7 +10,7 @@
  * - Web 经 react-native-web 渲染（next.config.ts 已 alias react-native -> react-native-web）。
  *
  * 同一份源码负责：外壳/描边/圆角/聚焦辉光、顶部拖拽手柄、3 行文本区（最多 320px）、
- * 清除钮与字符计数、底部工具条（+ / 语音 / 模型槽 / 发送·停止·打断）、
+ * 清除钮与字符计数、底部工具条（+ / 语音 / 模型槽 / 发送·停止）、
  * 按住说话录音态（实时波形 + 计时 + 转写中，单行无底排占位）、Web 端 Enter 发送（IME 组合态保护）。
  *
  * 两端宿主只做薄壳注入能力：
@@ -31,7 +31,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { ArrowUp, AudioLines, Brush, Plus, Repeat, Square } from 'lucide-react-native'
-import { ICON_SIZES, rnCssLight, withAlpha, getRnTokens } from '@ihui/design-tokens'
+import { ICON_SIZES, withAlpha, getRnTokens } from '@ihui/design-tokens'
 import {
   isCompositionEndPress,
   noteCompositionEnd,
@@ -60,7 +60,7 @@ interface MasterComposerProps {
   colorScheme?: 'light' | 'dark'
   /** 不可输入（禁用发送与输入） */
   disabled?: boolean
-  /** 流式回答中：发送钮切停止簇（有草稿时显示打断并发送） */
+  /** 流式回答中：发送钮切发送/停止簇（有草稿时显示发送，走队列跟进） */
   loading?: boolean
   sendBlocked?: boolean
   autoFocus?: boolean
@@ -71,11 +71,10 @@ interface MasterComposerProps {
   /** 提交正文（已 trim）；返回 false 表示未发送，宿主保留草稿 */
   onSubmit: (text: string) => void | boolean | Promise<void | boolean>
   onStop?: () => void
-  /** 流式态且草稿非空时显示紫罗兰发送钮；返回 false 时保留草稿 */
-  onInterruptAndSend?: () => void | boolean | Promise<void | boolean>
+  /** 流式态且草稿非空时显示发送钮（排队等本轮结束后发送，不打断当前回复）；返回 false 时保留草稿 */
+  onQueueFollowUp?: () => void | boolean | Promise<void | boolean>
   sendLabel?: string
   stopLabel?: string
-  interruptLabel?: string
   clearLabel?: string
   charCountLabel?: (count: number) => string
 
@@ -148,10 +147,9 @@ export function MasterComposer({
   onBlur,
   onSubmit,
   onStop,
-  onInterruptAndSend,
+  onQueueFollowUp,
   sendLabel = '发送',
   stopLabel = '停止',
-  interruptLabel = '打断并发送',
   clearLabel = '清空输入',
   charCountLabel,
   onPlusPress,
@@ -259,13 +257,13 @@ export function MasterComposer({
     [disabled, loading, onSubmit, sendBlocked, value],
   )
 
-  const interruptNow = useCallback(() => {
-    if (!hasDraft || !loading || sendBlocked || !onInterruptAndSend) return
-    const result = onInterruptAndSend()
+  const queueFollowUpNow = useCallback(() => {
+    if (!hasDraft || !loading || sendBlocked || !onQueueFollowUp) return
+    const result = onQueueFollowUp()
     if (result && typeof (result as Promise<unknown>).then === 'function') {
       void Promise.resolve(result).catch(() => {})
     }
-  }, [hasDraft, loading, onInterruptAndSend, sendBlocked])
+  }, [hasDraft, loading, onQueueFollowUp, sendBlocked])
 
   // Web 键盘：Enter 发送 / Shift+Enter 换行；IME 组合态复用共享 enter-submit 判据（四腿 + 收尾闩锁）。
   const valueRef = useRef(value)
@@ -532,63 +530,60 @@ export function MasterComposer({
     </Button>
   ) : null
 
-  const stopButtonNode =
-    loading && onStop ? (
-      /* button-exempt: 停止钮用信息蓝区分“打断生成”的传输语义，Button 变体表无此状态色 */
-      <Button
-        variant="default"
-        size="sm"
-        testID="master-composer-stop"
-        style={[styles.sendInShell, { backgroundColor: rnCssLight.info }]}
-        onPress={onStop}
-        accessibilityRole="button"
-        accessibilityLabel={stopLabel}
-      >
-        <Square size={ICON_SIZES.md} color={rnCssLight.white95} fill={rnCssLight.white95} />
-      </Button>
-    ) : null
+  // 流式主操作位与主对话 InputArea 同一契约(见 MASTER_COMPOSER_STREAM_SLOTS):
+  // 草稿非空才出现发送(走队列跟进,不打断当前回复) → 停止恒常驻。
+  const streamingControllable = loading && onStop ? true : false
+  const stopButtonNode = streamingControllable ? (
+    <Button
+      variant="default"
+      size="sm"
+      testID="master-composer-stop"
+      style={[
+        styles.sendInShell,
+        { backgroundColor: hasDraft ? tk.surface.muted : tk.brand.cta },
+      ]}
+      onPress={onStop}
+      accessibilityRole="button"
+      accessibilityLabel={stopLabel}
+    >
+      <Square
+        size={ICON_SIZES.md}
+        color={hasDraft ? tk.text.primary : tk.brand.ctaForeground}
+        fill={hasDraft ? tk.text.primary : tk.brand.ctaForeground}
+      />
+    </Button>
+  ) : null
 
-  const interruptButtonNode =
-    loading && onInterruptAndSend && hasDraft && !sendBlocked ? (
-      /* button-exempt: 打断并发送用紫罗兰强调色与普通发送做状态区分，属品类身份色 */
-      <Button
-        variant="default"
-        size="sm"
-        testID="master-composer-interrupt"
-        style={[styles.sendInShell, { backgroundColor: tk.brandAccent.deep }]}
-        onPress={interruptNow}
-        accessibilityRole="button"
-        accessibilityLabel={interruptLabel}
-      >
-        <ArrowUp size={ICON_SIZES.md} color={rnCssLight.white95} />
-      </Button>
-    ) : null
+  const sendButtonNode = (
+    /* button-exempt: 发送钮底色按品牌 CTA token 实时切换亮暗反转，Button 变体未暴露 token 入参 */
+    <Button
+      variant="default"
+      size="sm"
+      testID="master-composer-send"
+      style={[styles.sendInShell, { backgroundColor: tk.brand.cta }]}
+      onPress={streamingControllable ? queueFollowUpNow : () => submitNow()}
+      disabled={streamingControllable ? !hasDraft || sendBlocked || disabled : !canSend}
+      accessibilityRole="button"
+      accessibilityLabel={sendLabel}
+    >
+      {streamingControllable ? (
+        <ArrowUp size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
+      ) : loading ? (
+        <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
+      ) : (
+        <ArrowUp size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
+      )}
+    </Button>
+  )
 
-  const sendInShellNode =
-    loading && onStop ? (
-      <View style={styles.sendCluster}>
-        {interruptButtonNode}
-        {stopButtonNode}
-      </View>
-    ) : (
-      /* button-exempt: 发送钮底色按品牌 CTA token 实时切换亮暗反转，Button 变体未暴露 token 入参 */
-      <Button
-        variant="default"
-        size="sm"
-        testID="master-composer-send"
-        style={[styles.sendInShell, { backgroundColor: tk.brand.cta }]}
-        onPress={() => submitNow()}
-        disabled={!canSend}
-        accessibilityRole="button"
-        accessibilityLabel={sendLabel}
-      >
-        {loading ? (
-          <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
-        ) : (
-          <ArrowUp size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
-        )}
-      </Button>
-    )
+  const sendInShellNode = streamingControllable ? (
+    <View style={styles.sendCluster}>
+      {hasDraft && onQueueFollowUp && !sendBlocked ? sendButtonNode : null}
+      {stopButtonNode}
+    </View>
+  ) : (
+    sendButtonNode
+  )
 
   return (
     <View style={styles.root} testID={testID}>

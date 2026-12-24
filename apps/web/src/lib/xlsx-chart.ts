@@ -24,6 +24,18 @@ export interface XlsxChartDraft {
   readonly anchor: XlsxChartAnchor
   readonly widthCols: number
   readonly heightRows: number
+  /** 已有图表的工作簿部件路径；新增图表留空。 */
+  readonly chartPath?: string
+  readonly drawingPath?: string
+  /** 绘图关系中指向该图表的关系标识。 */
+  readonly chartRid?: string
+}
+
+/** 待从工作簿中移除的已有图表。 */
+export interface XlsxChartRemoval {
+  readonly chartPath: string
+  readonly drawingPath: string
+  readonly chartRid: string
 }
 
 export interface XlsxChartPreviewSeries {
@@ -283,12 +295,229 @@ function addContentType(xml: string, partPath: string, contentType: string): str
   )
 }
 
+function decodeXml(value: string): string {
+  return value
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, '&')
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+function chartTypeOfXml(xml: string): XlsxChartType | null {
+  const has = (tag: string) => new RegExp(`<(?:[A-Za-z0-9_]+:)?${tag}\\b`).test(xml)
+  if (has('pieChart')) return 'pie'
+  if (has('lineChart')) return 'line'
+  if (has('areaChart')) return 'area'
+  if (has('barChart')) return 'bar'
+  return null
+}
+
+function chartTitleOfXml(xml: string): string {
+  const block = /<(?:[A-Za-z0-9_]+:)?title\b[^>]*>([\s\S]*?)<\/(?:[A-Za-z0-9_]+:)?title>/.exec(
+    xml,
+  )?.[1]
+  if (!block) return ''
+  const parts: string[] = []
+  for (const match of block.matchAll(
+    /<(?:[A-Za-z0-9_]+:)?t\b[^>]*>([\s\S]*?)<\/(?:[A-Za-z0-9_]+:)?t>/g,
+  )) {
+    parts.push(decodeXml(match[1] ?? ''))
+  }
+  return parts.join('').trim()
+}
+
+/** 从图表 XML 的系列公式恢复数据区域（含表头行与分类列）。 */
+function chartRangeOfXml(xml: string): string | null {
+  let minCol = Infinity
+  let maxCol = -1
+  let minRow = Infinity
+  let maxRow = -1
+  let singleRow = -1
+  for (const match of xml.matchAll(
+    /<(?:[A-Za-z0-9_]+:)?f\b[^>]*>([\s\S]*?)<\/(?:[A-Za-z0-9_]+:)?f>/g,
+  )) {
+    const formula = decodeXml(match[1] ?? '').trim()
+    const refPattern =
+      /(?:'((?:[^']|'')+)'|([^!,()\s]+))!\s*(\$?[A-Z]{1,3}\$?\d+)(?::(\$?[A-Z]{1,3}\$?\d+))?/gi
+    for (const ref of formula.matchAll(refPattern)) {
+      const start = parseRef(ref[3] ?? '')
+      const end = ref[4] ? parseRef(ref[4]) : start
+      if (!start || !end) continue
+      const c1 = Math.min(start.col, end.col)
+      const c2 = Math.max(start.col, end.col)
+      const r1 = Math.min(start.row, end.row)
+      const r2 = Math.max(start.row, end.row)
+      minCol = Math.min(minCol, c1)
+      maxCol = Math.max(maxCol, c2)
+      minRow = Math.min(minRow, r1)
+      maxRow = Math.max(maxRow, r2)
+      if (start.col === end.col && start.row === end.row) singleRow = Math.max(singleRow, start.row)
+    }
+  }
+  if (!Number.isFinite(minCol) || !Number.isFinite(minRow) || maxCol < minCol || maxRow < minRow) {
+    return null
+  }
+  // 系列名称可能写字面量而非单元格，此时把数据区上一行还原为表头行。
+  if (singleRow !== minRow && maxRow > minRow) minRow = Math.max(0, minRow - 1)
+  const normalized = `${colLetters(minCol)}${minRow + 1}:${colLetters(maxCol)}${maxRow + 1}`
+  return parseXlsxChartRange(normalized)?.normalized ?? null
+}
+
+function anchorBoundsOfXml(anchorXmlText: string): {
+  col: number
+  row: number
+  widthCols: number
+  heightRows: number
+} {
+  const from =
+    /<(?:[A-Za-z0-9_]+:)?from\b[^>]*>([\s\S]*?)<\/(?:[A-Za-z0-9_]+:)?from>/.exec(
+      anchorXmlText,
+    )?.[1] ?? ''
+  const to =
+    /<(?:[A-Za-z0-9_]+:)?to\b[^>]*>([\s\S]*?)<\/(?:[A-Za-z0-9_]+:)?to>/.exec(anchorXmlText)?.[1] ??
+    ''
+  const num = (xml: string, tag: string): number | null => {
+    const raw = new RegExp(`<(?:[A-Za-z0-9_]+:)?${tag}>\\s*(-?\\d+)\\s*<`).exec(xml)?.[1]
+    if (raw === undefined) return null
+    const value = Number(raw)
+    return Number.isFinite(value) ? value : null
+  }
+  const col = Math.max(0, num(from, 'col') ?? 0)
+  const row = Math.max(0, num(from, 'row') ?? 0)
+  const toCol = num(to, 'col')
+  const toRow = num(to, 'row')
+  return {
+    col,
+    row,
+    widthCols: toCol !== null && toCol > col ? toCol - col : 10,
+    heightRows: toRow !== null && toRow > row ? toRow - row : 16,
+  }
+}
+
+const ANCHOR_PATTERN =
+  /<[A-Za-z0-9_:]*(?:twoCellAnchor|oneCellAnchor)\b[^>]*>[\s\S]*?<\/[A-Za-z0-9_:]*(?:twoCellAnchor|oneCellAnchor)>/g
+
+function hasRelationId(block: string, rid: string): boolean {
+  return new RegExp(`\\br:id=["']${escapeRegExp(rid)}["']`).test(block)
+}
+
+function anchorRangeOf(
+  xml: string,
+  rid: string,
+): { start: number; end: number; block: string } | null {
+  ANCHOR_PATTERN.lastIndex = 0
+  for (const match of xml.matchAll(ANCHOR_PATTERN)) {
+    if (match.index === undefined) continue
+    if (!hasRelationId(match[0], rid)) continue
+    return { start: match.index, end: match.index + match[0].length, block: match[0] }
+  }
+  return null
+}
+
+function removeRelationship(relsXml: string, rid: string): string {
+  return relsXml.replace(
+    new RegExp(`<Relationship\\b[^>]*\\bId=["']${escapeRegExp(rid)}["'][^>]*/>`, 'g'),
+    '',
+  )
+}
+
+function removeContentTypeOverride(xml: string, partPath: string): string {
+  return xml.replace(
+    new RegExp(`<Override\\b[^>]*\\bPartName=["']/${escapeRegExp(partPath)}["'][^>]*/>`, 'g'),
+    '',
+  )
+}
+
+/** 读取工作簿中已有的基础类型图表（柱/折线/饼/面积），供在线编辑与删除。 */
+export async function readXlsxCharts(data: Uint8Array): Promise<XlsxChartDraft[]> {
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return []
+  }
+  const workbookEntry = zip.file('xl/workbook.xml')
+  if (!workbookEntry) return []
+  const workbookXml = await workbookEntry.async('string')
+  const workbookRelsEntry = zip.file('xl/_rels/workbook.xml.rels')
+  const sheetPaths = sheetPathsMap(
+    workbookXml,
+    workbookRelsEntry ? await workbookRelsEntry.async('string') : '',
+  )
+  const drafts: XlsxChartDraft[] = []
+  for (const [sheetName, sheetPath] of sheetPaths) {
+    const sheetEntry = zip.file(sheetPath)
+    if (!sheetEntry) continue
+    const sheetXml = await sheetEntry.async('string')
+    const sheetDir = sheetPath.slice(0, sheetPath.lastIndexOf('/'))
+    const sheetBase = sheetPath.slice(sheetPath.lastIndexOf('/') + 1)
+    const sheetRelsEntry = zip.file(`${sheetDir}/_rels/${sheetBase}.rels`)
+    if (!sheetRelsEntry) continue
+    const sheetRels = relsMap(await sheetRelsEntry.async('string'))
+    const drawingRef = /<drawing\b[^>]*\br:id=["']([^"']+)["']/.exec(sheetXml)
+    const drawingTarget = drawingRef?.[1] ? sheetRels.get(drawingRef[1]) : undefined
+    if (!drawingTarget) continue
+    const drawingPath = resolveTarget(sheetDir, drawingTarget)
+    const drawingEntry = zip.file(drawingPath)
+    if (!drawingEntry) continue
+    const drawingXml = await drawingEntry.async('string')
+    const drawingDir = drawingPath.slice(0, drawingPath.lastIndexOf('/'))
+    const drawingBase = drawingPath.slice(drawingPath.lastIndexOf('/') + 1)
+    const drawingRelsEntry = zip.file(`${drawingDir}/_rels/${drawingBase}.rels`)
+    if (!drawingRelsEntry) continue
+    const drawingRels = relsMap(await drawingRelsEntry.async('string'))
+    ANCHOR_PATTERN.lastIndex = 0
+    for (const match of drawingXml.matchAll(ANCHOR_PATTERN)) {
+      const block = match[0]
+      const chartRef = /<(?:[A-Za-z0-9_]+:)?chart\b[^>]*\br:id=["']([^"']+)["']/.exec(block)
+      const chartRid = chartRef?.[1]
+      const chartTarget = chartRid ? drawingRels.get(chartRid) : undefined
+      if (!chartRid || !chartTarget) continue
+      const chartPath = resolveTarget(drawingDir, chartTarget)
+      const chartEntry = zip.file(chartPath)
+      if (!chartEntry) continue
+      const chartXml = await chartEntry.async('string')
+      const type = chartTypeOfXml(chartXml)
+      const range = chartRangeOfXml(chartXml)
+      if (!type || !range) continue
+      drafts.push({
+        id: `chart-existing-${chartPath}`,
+        sheetName,
+        type,
+        title: chartTitleOfXml(chartXml),
+        range,
+        ...(() => {
+          const bounds = anchorBoundsOfXml(block)
+          return {
+            anchor: { col: bounds.col, row: bounds.row },
+            widthCols: bounds.widthCols,
+            heightRows: bounds.heightRows,
+          }
+        })(),
+        chartPath,
+        drawingPath,
+        chartRid,
+      })
+    }
+  }
+  return drafts
+}
+
 /** 把新增图表写入 xlsx：生成 chart 与 drawing 部件，并同步工作表关系、绘图锚点与内容类型。 */
 export async function patchXlsxCharts(
   data: Uint8Array,
   charts: readonly XlsxChartDraft[],
+  removed: readonly XlsxChartRemoval[] = [],
 ): Promise<XlsxPatchResult & { readonly changedCharts?: number }> {
-  if (charts.length === 0) return { bytes: data, changedCells: 0, changedCharts: 0 }
+  if (charts.length === 0 && removed.length === 0) {
+    return { bytes: data, changedCells: 0, changedCharts: 0 }
+  }
   let zip: JSZip
   try {
     const { default: JSZipImpl } = await import('jszip')
@@ -324,6 +553,25 @@ export async function patchXlsxCharts(
   }
   try {
     for (const { chart, rect, sheetPath } of validCharts) {
+      if (chart.chartPath && chart.drawingPath && chart.chartRid) {
+        const chartEntry = zip.file(chart.chartPath)
+        const drawingEntry = zip.file(chart.drawingPath)
+        if (!chartEntry || !drawingEntry) return { bytes: null, reason: 'no-chart' }
+        const currentDrawing = await drawingEntry.async('string')
+        const anchorRange = anchorRangeOf(currentDrawing, chart.chartRid)
+        if (!anchorRange) return { bytes: null, reason: 'no-chart' }
+        const shapeIdMatch = /<(?:[A-Za-z0-9_]+:)?cNvPr\b[^>]*\bid=["'](\d+)["']/.exec(
+          anchorRange.block,
+        )
+        const shapeId = shapeIdMatch ? Number(shapeIdMatch[1]) : 2
+        const nextAnchor = anchorXml(chart, chart.chartRid, Number.isFinite(shapeId) ? shapeId : 2)
+        zip.file(chart.chartPath, buildChartXml(chart, rect))
+        zip.file(
+          chart.drawingPath,
+          `${currentDrawing.slice(0, anchorRange.start)}${nextAnchor}${currentDrawing.slice(anchorRange.end)}`,
+        )
+        continue
+      }
       const sheetEntry = zip.file(sheetPath)
       if (!sheetEntry) return { bytes: null, reason: 'no-sheet' }
       let sheetXml = await sheetEntry.async('string')
@@ -397,9 +645,36 @@ export async function patchXlsxCharts(
         )
       }
     }
+    for (const item of removed) {
+      const drawingEntry = zip.file(item.drawingPath)
+      if (drawingEntry) {
+        const currentDrawing = await drawingEntry.async('string')
+        const anchorRange = anchorRangeOf(currentDrawing, item.chartRid)
+        if (anchorRange) {
+          zip.file(
+            item.drawingPath,
+            `${currentDrawing.slice(0, anchorRange.start)}${currentDrawing.slice(anchorRange.end)}`,
+          )
+        }
+        const drawingDir = item.drawingPath.slice(0, item.drawingPath.lastIndexOf('/'))
+        const drawingBase = item.drawingPath.slice(item.drawingPath.lastIndexOf('/') + 1)
+        const relsPath = normalizePath(`${drawingDir}/_rels/${drawingBase}.rels`)
+        const relsEntry = zip.file(relsPath)
+        if (relsEntry) {
+          zip.file(relsPath, removeRelationship(await relsEntry.async('string'), item.chartRid))
+        }
+      }
+      zip.remove(item.chartPath)
+      if (contentTypesXml)
+        contentTypesXml = removeContentTypeOverride(contentTypesXml, item.chartPath)
+    }
     if (contentTypesEntry && contentTypesXml) zip.file('[Content_Types].xml', contentTypesXml)
     const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
-    return { bytes, changedCells: validCharts.length, changedCharts: validCharts.length }
+    return {
+      bytes,
+      changedCells: validCharts.length + removed.length,
+      changedCharts: validCharts.length + removed.length,
+    }
   } catch {
     return { bytes: null, reason: 'zip-failed' }
   }

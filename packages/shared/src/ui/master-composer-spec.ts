@@ -29,8 +29,12 @@ export const MASTER_COMPOSER_TOOLBAR_SLOTS = {
   right: ['voice', 'model', 'send'],
 } as const
 
-/** 流式态发送簇唯一顺序(对齐 Web message-input)：Steer(琥珀) → 打断并发送(紫罗兰) → Stop(天蓝)。 */
-export const MASTER_COMPOSER_STREAM_SLOTS = ['steer', 'interrupt', 'stop'] as const
+/**
+ * 流式态发送簇唯一顺序(对齐 Web message-input / RN InputArea,参照豆包/Trae/Qoder):
+ * Send(草稿非空才出现,走既有 followUpMode 排队或插话) → Stop(恒常驻,独立终止)。
+ * 不再有常驻 Steer / 打断并发送 按钮:跟进行为在输入框上方的队列条里处理。
+ */
+export const MASTER_COMPOSER_STREAM_SLOTS = ['send', 'stop'] as const
 
 export const MASTER_COMPOSER_SPEC = {
   shell: {

@@ -7,6 +7,7 @@
 import { selectClassCompactAuto } from '@/lib/form-styles'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Ban, RotateCcw } from 'lucide-react'
@@ -46,9 +47,9 @@ interface BlacklistItem {
   nonDiscriminationNote?: string | null
 }
 
-const TYPE_LABEL: Record<BlacklistItem['type'], string> = { user: '用户', ip: 'IP', device: '设备' }
-
 export default function AdminMemberBlacklistPage() {
+  const t = useTranslations('admin.blacklistPage')
+  const typeLabel: Record<BlacklistItem['type'], string> = { user: t('typeUser'), ip: t('typeIp'), device: t('typeDevice') }
   const qc = useQueryClient()
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   const [search, setSearch] = React.useState('')
@@ -81,18 +82,18 @@ export default function AdminMemberBlacklistPage() {
   const columns: Column<(typeof list)[number]>[] = [
     {
       key: 'c1',
-      title: '类型',
+      title: t('colType'),
       render: (b) => (
         <>
           <span className="inline-flex rounded bg-muted px-1.5 py-0.5 text-label">
-            {TYPE_LABEL[b.type]}
+            {typeLabel[b.type]}
           </span>
         </>
       ),
     },
     {
       key: 'c2',
-      title: '标识',
+      title: t('colIdentifier'),
       render: (b) => (
         <>
           {b.identifier}
@@ -113,17 +114,17 @@ export default function AdminMemberBlacklistPage() {
     },
     {
       key: 'c3',
-      title: '用户',
+      title: t('colUser'),
       render: (b) => <>{b.user || '-'}</>,
     },
     {
       key: 'c4',
-      title: '原因',
+      title: t('colReason'),
       render: (b) => <>{b.reason}</>,
     },
     {
       key: 'c5',
-      title: '状态',
+      title: t('colStatus'),
       render: (b) => (
         <>
           <span
@@ -140,24 +141,24 @@ export default function AdminMemberBlacklistPage() {
                 b.status === 'active' ? 'bg-red-500' : 'bg-muted-foreground',
               )}
             />
-            {b.status === 'active' ? '封禁中' : '已解除'}
+            {b.status === 'active' ? t('statusActive') : t('statusRemoved')}
           </span>
         </>
       ),
     },
     {
       key: 'c6',
-      title: '封禁时间',
+      title: t('colBannedAt'),
       render: (b) => <>{formatDate(b.createdAt)}</>,
     },
     {
       key: 'c7',
-      title: '到期',
-      render: (b) => <>{b.expiresAt ? formatDate(b.expiresAt) : '永久'}</>,
+      title: t('colExpires'),
+      render: (b) => <>{b.expiresAt ? formatDate(b.expiresAt) : t('permanent')}</>,
     },
     {
       key: 'c8',
-      title: '操作',
+      title: t('actions'),
       align: 'right',
       render: (b) => (
         <>
@@ -169,16 +170,16 @@ export default function AdminMemberBlacklistPage() {
               onClick={() => removeMut.mutate(b.id)}
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              解除
+              {t('unban')}
             </Button>
           )}
           <RowDeleteButton
-            aria-label="删除黑名单记录"
+            aria-label={t('deleteAria')}
             size="sm"
             variant="ghost"
             onClick={() => {
               void confirm({
-                title: '确认删除记录？',
+                title: t('confirmDelete'),
                 variant: 'destructive',
               }).then((ok) => {
                 if (ok) delMut.mutate(b.id)
@@ -197,27 +198,27 @@ export default function AdminMemberBlacklistPage() {
       <AdminPageHeading
         icon={Ban}
         titleClassName="flex items-center gap-2"
-        title="会员黑名单"
-        subtitle="管理被封禁的用户/IP/设备"
+        title={t('title')}
+        subtitle={t('subtitle')}
       />
 
       <div className="flex flex-wrap items-center gap-2">
         <SearchInput
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="搜索用户/标识"
+          placeholder={t('searchPlaceholder')}
           size="lg"
           wrapperClassName="w-full max-w-xs"
         />
         <Select value={type} onValueChange={setType}>
-          <SelectTrigger className={selectClassCompactAuto} aria-label="类型">
+          <SelectTrigger className={selectClassCompactAuto} aria-label={t('colType')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">全部类型</SelectItem>
-            <SelectItem value="user">用户</SelectItem>
-            <SelectItem value="ip">IP</SelectItem>
-            <SelectItem value="device">设备</SelectItem>
+            <SelectItem value="all">{t('allTypes')}</SelectItem>
+            <SelectItem value="user">{t('typeUser')}</SelectItem>
+            <SelectItem value="ip">{t('typeIp')}</SelectItem>
+            <SelectItem value="device">{t('typeDevice')}</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -227,7 +228,7 @@ export default function AdminMemberBlacklistPage() {
         data={list}
         rowKey={(b, index) => String(b.id ?? index)}
         loading={isLoading}
-        emptyState={<>暂无黑名单记录</>}
+        emptyState={<>{t('empty')}</>}
         rowClassName="hover:bg-muted/30"
       />
 

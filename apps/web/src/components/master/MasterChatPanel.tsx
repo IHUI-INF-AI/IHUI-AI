@@ -70,8 +70,8 @@ export function MasterChatPanel({
   const effectivePageContext = pageContextOff ? null : pageContext
   const [sending, setSending] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
-  // 2026-12-18：流式中点「打断并发送」先记账，等中止收尾 sending=false 后再发这一轮。
-  const pendingInterruptRef = useRef<{
+  // 2026-12-25：流式中点发送先记账，等当前回复收尾 sending=false 后再按队列发出，不打断当前回复。
+  const pendingFollowUpRef = useRef<{
     content: string
     attachments?: ChatAttachmentInput[]
   } | null>(null)
@@ -103,11 +103,10 @@ export function MasterChatPanel({
     abortRef.current?.abort()
   }, [])
 
-  const interruptAndSend = useCallback(
+  const queueFollowUp = useCallback(
     (content: string, attachments?: ChatAttachmentInput[]) => {
       if (!sendingRef.current) return false
-      pendingInterruptRef.current = { content, attachments }
-      abortRef.current?.abort()
+      pendingFollowUpRef.current = { content, attachments }
       return true
     },
     [sendingRef],
@@ -151,12 +150,12 @@ export function MasterChatPanel({
     if (next) sendMessage(next)
   }, [followupPending, sending, sendMessage])
 
-  // 流式「打断并发送」：中止收尾后立刻补发刚记下的这一轮草稿（含附件）。
+  // 流式队列跟进：本轮收尾后按顺序发出刚记下的这一轮草稿（含附件），不停止当前回复。
   useEffect(() => {
     if (sending) return
-    const pending = pendingInterruptRef.current
+    const pending = pendingFollowUpRef.current
     if (!pending) return
-    pendingInterruptRef.current = null
+    pendingFollowUpRef.current = null
     sendMessage(pending.content, pending.attachments)
   }, [sending, sendMessage])
 
@@ -229,7 +228,7 @@ export function MasterChatPanel({
             isStreaming={sending}
             onSend={sendMessage}
             onStop={stop}
-            onInterruptAndSend={interruptAndSend}
+            onQueueFollowUp={queueFollowUp}
             focusOnMount={focusOnMount}
             modelSlot={<MasterTierPicker disabled={sending} />}
             onNewSession={startNewSession}

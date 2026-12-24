@@ -127,8 +127,8 @@ export interface MasterComposerSlotState {
   onSubmit: (text?: string) => void
   /** 流式态停止当前回复（宿主注入；不注入则显示加载中） */
   onStop?: () => void
-  /** 流式态「打断并发送」：先停当前流，再把草稿作为新消息发出 */
-  interruptAndSend?: () => void
+  /** 流式态发送草稿：不打断当前回复，等本轮结束后按队列发出 */
+  queueFollowUp?: () => void
   /** 输入卡「+」面板可用的会话动作（宿主未提供时对应项不渲染） */
   onNewSession?: () => void
   onToggleHistory?: () => void
@@ -172,8 +172,8 @@ export interface SharedMasterScreenProps {
   onSend: (text: string) => void
   /** 停止当前流式回复（RN 流式通道支持中止；不传则退化为仅禁用） */
   onStop?: () => void
-  /** 打断当前流并立即发送新消息（Web 流式三动作中的「打断并发送」同义） */
-  onInterruptAndSend?: (text: string) => void
+  /** 流式态发送草稿：排队等当前回复结束后发送，不打断也不停止 */
+  onQueueFollowUp?: (text: string) => void
   onNewSession: () => void
   onBack?: () => void
   /** 2026-12-16：从「我的任务」失败卡跳来时预填的恢复指令（不自动发送，由人确认）。 */

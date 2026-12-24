@@ -77,7 +77,13 @@ function shapeXml(options: {
   </p:sp>`
 }
 
-async function makePptx(options: { readonly gradient?: boolean } = {}): Promise<ArrayBuffer> {
+async function makePptx(
+  options: {
+    readonly gradient?: boolean
+    readonly hideSlide1?: boolean
+    readonly slide2Transition?: string
+  } = {},
+): Promise<ArrayBuffer> {
   const zip = new JSZip()
   zip.file(
     'ppt/presentation.xml',
@@ -95,7 +101,7 @@ async function makePptx(options: { readonly gradient?: boolean } = {}): Promise<
   )
   zip.file(
     'ppt/slides/slide1.xml',
-    `<?xml version="1.0"?><p:sld ${NS}><p:cSld>
+    `<?xml version="1.0"?><p:sld ${NS}${options.hideSlide1 ? ' show="0"' : ''}><p:cSld>
       <p:bg><p:bgPr><a:blipFill><a:blip r:embed="rIdBg"/></a:blipFill></p:bgPr></p:bg>
       <p:spTree>${shapeXml({
         name: '标题 1',
@@ -152,7 +158,54 @@ async function makePptx(options: { readonly gradient?: boolean } = {}): Promise<
       cy: 2746388,
       text: '第二页正文',
       size: 2000,
-    })}</p:spTree></p:cSld></p:sld>`,
+    })}</p:spTree></p:cSld>${options.slide2Transition ?? ''}</p:sld>`,
+  )
+  return zip.generateAsync({ type: 'arraybuffer' })
+}
+
+async function makeSmartArtPptx(): Promise<ArrayBuffer> {
+  const zip = new JSZip()
+  zip.file(
+    'ppt/presentation.xml',
+    `<?xml version="1.0"?><p:presentation ${NS}>
+      <p:sldIdLst><p:sldId id="256" r:id="rId1"/></p:sldIdLst>
+      <p:sldSz cx="12192000" cy="6858000"/>
+    </p:presentation>`,
+  )
+  zip.file(
+    'ppt/_rels/presentation.xml.rels',
+    `<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+      <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide1.xml"/>
+    </Relationships>`,
+  )
+  zip.file(
+    'ppt/slides/slide1.xml',
+    `<?xml version="1.0"?><p:sld ${NS} xmlns:dgm="http://schemas.openxmlformats.org/drawingml/2006/diagram"><p:cSld><p:spTree>
+      <p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>
+      <p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>
+      <p:graphicFrame>
+        <p:nvGraphicFramePr><p:cNvPr id="4" name="SmartArt 1"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr>
+        <p:xfrm><a:off x="914400" y="914400"/><a:ext cx="7315200" cy="4572000"/></p:xfrm>
+        <a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/diagram">
+          <dgm:relIds r:dm="rId2" r:lo="rId3" r:qs="rId4" r:cs="rId5"/>
+        </a:graphicData></a:graphic>
+      </p:graphicFrame>
+    </p:spTree></p:cSld></p:sld>`,
+  )
+  zip.file(
+    'ppt/slides/_rels/slide1.xml.rels',
+    `<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+      <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/diagramData" Target="../diagrams/data1.xml"/>
+    </Relationships>`,
+  )
+  zip.file(
+    'ppt/diagrams/data1.xml',
+    `<?xml version="1.0"?><dgm:dataModel xmlns:dgm="http://schemas.openxmlformats.org/drawingml/2006/diagram" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><dgm:ptLst>
+      <dgm:pt modelId="1" type="node"><dgm:t><a:p><a:r><a:t>发现问题</a:t></a:r></a:p></dgm:t></dgm:pt>
+      <dgm:pt modelId="2" type="parTrans"><dgm:t><a:p><a:r><a:t>忽略文本</a:t></a:r></a:p></dgm:t></dgm:pt>
+      <dgm:pt modelId="3" type="node"><dgm:t><a:p><a:r><a:t>分析原因</a:t></a:r></a:p></dgm:t></dgm:pt>
+      <dgm:pt modelId="4" type="node"><dgm:t><a:p><a:r><a:t>验证方案</a:t></a:r></a:p></dgm:t></dgm:pt>
+    </dgm:ptLst></dgm:dataModel>`,
   )
   return zip.generateAsync({ type: 'arraybuffer' })
 }
@@ -319,6 +372,24 @@ describe('parsePptxVisual', () => {
     expect(screen.queryByRole('button', { name: 'AI 全文预审' })).toBeNull()
   })
 
+  it('解析并展示 SmartArt 结构图节点文本，忽略辅助节点', async () => {
+    const deck = await parsePptxVisual(await makeSmartArtPptx())
+    const diagram = deck.slides[0]?.shapes.find((shape) => shape.kind === 'diagram')
+    expect(diagram).toMatchObject({
+      kind: 'diagram',
+      diagramPath: 'ppt/diagrams/data1.xml',
+      items: ['发现问题', '分析原因', '验证方案'],
+    })
+    cleanup()
+    render(<PptxPreview data={await makeSmartArtPptx()} />)
+    await screen.findByTestId('pptx-visual-deck')
+    const view = await screen.findByTestId('pptx-smartart-shape')
+    expect(view.textContent).toContain('发现问题')
+    expect(view.textContent).toContain('分析原因')
+    expect(view.textContent).toContain('验证方案')
+    expect(view.textContent).not.toContain('忽略文本')
+  })
+
   it('支持全屏幻灯片放映,方向键切页、按钮切页并可退出', async () => {
     render(<PptxPreview data={await makePptx()} />)
     await screen.findByTestId('pptx-visual-deck')
@@ -340,6 +411,45 @@ describe('parsePptxVisual', () => {
 
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(screen.queryByTestId('pptx-slideshow-overlay')).toBeNull()
+  })
+
+  it('放映时跳过隐藏页并应用切换动画', async () => {
+    render(
+      <PptxPreview
+        data={await makePptx({
+          hideSlide1: true,
+          slide2Transition: '<p:transition spd="fast"><p:fade/></p:transition>',
+        })}
+      />,
+    )
+    await screen.findByTestId('pptx-visual-deck')
+    fireEvent.click(screen.getByTestId('pptx-slideshow-start'))
+    expect(screen.getByTestId('pptx-slideshow-counter').textContent).toBe('1 / 1')
+    const stage = screen.getByTestId('pptx-slideshow-slide')
+    expect(stage.textContent).toContain('第二页正文')
+    expect(stage.getAttribute('data-transition')).toBe('fade')
+    expect(screen.getByTestId('pptx-slideshow-animation').style.animation).toContain(
+      'pptx-slide-fade 200ms',
+    )
+    expect((screen.getByTestId('pptx-slideshow-next') as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('设置自动换片时间后放映会按设定秒数自动切到下一页', async () => {
+    render(
+      <PptxPreview
+        data={await makePptx({
+          slide2Transition: '<p:transition advTm="50"><p:cut/></p:transition>',
+        })}
+      />,
+    )
+    await screen.findByTestId('pptx-visual-deck')
+    fireEvent.click(screen.getByTestId('pptx-slideshow-start'))
+    expect(screen.getByTestId('pptx-slideshow-counter').textContent).toBe('1 / 2')
+    await waitFor(
+      () => expect(screen.getByTestId('pptx-slideshow-counter').textContent).toBe('2 / 2'),
+      { timeout: 1500 },
+    )
+    expect(screen.getByTestId('pptx-slideshow-slide').textContent).toContain('视觉标题')
   })
 
   it('退出放映按钮可关闭放映层', async () => {

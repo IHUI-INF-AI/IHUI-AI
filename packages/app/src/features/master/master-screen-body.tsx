@@ -365,7 +365,7 @@ export function MasterComposer({
   sending,
   onSubmit,
   onStop,
-  interruptAndSend,
+  queueFollowUp,
   onVoiceToggle,
   voiceBusy,
   voiceRecording,
@@ -385,7 +385,7 @@ export function MasterComposer({
   sending: boolean
   onSubmit: () => void
   onStop?: () => void
-  interruptAndSend?: () => void
+  queueFollowUp?: () => void
   onVoiceToggle?: () => void
   voiceBusy: boolean
   voiceRecording: boolean
@@ -413,7 +413,7 @@ export function MasterComposer({
         onSubmit()
       }}
       onStop={onStop}
-      onInterruptAndSend={interruptAndSend}
+      onQueueFollowUp={queueFollowUp}
       sendLabel={sendLabel}
       showVoice={Boolean(onVoiceToggle)}
       voiceMode="tap"

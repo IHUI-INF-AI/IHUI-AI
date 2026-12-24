@@ -373,7 +373,11 @@ const SLIDE_TRANSITION_SPEED_OPTIONS: readonly {
 ]
 
 function sameTransition(a: PptxSlideTransition | null, b: PptxSlideTransition | null): boolean {
-  return a?.effect === b?.effect && a?.speed === b?.speed
+  return (
+    a?.effect === b?.effect &&
+    a?.speed === b?.speed &&
+    (a?.advanceMs ?? undefined) === (b?.advanceMs ?? undefined)
+  )
 }
 
 const SHAPE_LINE_OPTIONS: readonly { readonly value: string; readonly labelKey: string }[] = [
@@ -3509,6 +3513,9 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                           setTransitionDraft(active.key, {
                             effect: value,
                             speed: activeTransition?.speed ?? 'med',
+                            ...(activeTransition?.advanceMs
+                              ? { advanceMs: activeTransition.advanceMs }
+                              : {}),
                           })
                         }}
                         aria-label={t('transitionAria', { number: activeNumber })}
@@ -3529,6 +3536,9 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                           setTransitionDraft(active.key, {
                             effect: activeTransition.effect,
                             speed: event.target.value as PptxSlideTransition['speed'],
+                            ...(activeTransition.advanceMs
+                              ? { advanceMs: activeTransition.advanceMs }
+                              : {}),
                           })
                         }}
                         aria-label={t('transitionSpeedAria', { number: activeNumber })}
@@ -3541,6 +3551,47 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                           </option>
                         ))}
                       </select>
+                      <label className="inline-flex items-center gap-1 text-size-badge text-muted-foreground">
+                        {t('transitionAutoAdvance')}
+                        <input
+                          type="number"
+                          min={1}
+                          max={600}
+                          step={0.5}
+                          disabled={!activeTransition}
+                          value={
+                            activeTransition?.advanceMs
+                              ? String(activeTransition.advanceMs / 1000)
+                              : ''
+                          }
+                          onChange={(event) => {
+                            if (!activeTransition) return
+                            const raw = event.target.value.trim()
+                            if (!raw) {
+                              setTransitionDraft(active.key, {
+                                effect: activeTransition.effect,
+                                speed: activeTransition.speed,
+                              })
+                              return
+                            }
+                            const seconds = Number(raw)
+                            if (!Number.isFinite(seconds) || seconds <= 0) return
+                            const advanceMs = Math.min(
+                              600000,
+                              Math.max(1000, Math.round(seconds * 1000)),
+                            )
+                            setTransitionDraft(active.key, {
+                              effect: activeTransition.effect,
+                              speed: activeTransition.speed,
+                              advanceMs,
+                            })
+                          }}
+                          aria-label={t('transitionAutoAdvanceAria', { number: activeNumber })}
+                          data-testid={`pptx-edit-transition-advance-${activeNumber}`}
+                          className="h-7 w-16 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary disabled:cursor-not-allowed disabled:opacity-50"
+                        />
+                        {t('transitionAutoAdvanceUnit')}
+                      </label>
                     </div>
                   </div>
 

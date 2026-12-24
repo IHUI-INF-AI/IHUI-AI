@@ -1042,6 +1042,27 @@ describe('pptx-revision', () => {
     const appliedXml = await appliedZip.file('ppt/slides/slide1.xml')!.async('string')
     expect(appliedXml).toContain('<p:transition spd="slow"><p:push dir="l"/></p:transition>')
 
+    const timed = await patchPptxEdits(applied.bytes!.buffer as ArrayBuffer, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          transition: { effect: 'fade', speed: 'fast', advanceMs: 5000 },
+        },
+        { kind: 'keep', sourceIndex: 2 },
+      ],
+    })
+    expect(timed.reason).toBeUndefined()
+    const timedDeck = await parsePptxVisual(timed.bytes!.buffer as ArrayBuffer)
+    expect(timedDeck.slides[0]?.transition).toEqual({
+      effect: 'fade',
+      speed: 'fast',
+      advanceMs: 5000,
+    })
+    const timedZip = await JSZip.loadAsync(timed.bytes!)
+    const timedXml = await timedZip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(timedXml).toContain('<p:transition spd="fast" advTm="5000"><p:fade/></p:transition>')
+
     const cleared = await patchPptxEdits(applied.bytes!.buffer as ArrayBuffer, {
       deck: [
         { kind: 'keep', sourceIndex: 1, transition: null },

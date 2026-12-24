@@ -70,7 +70,6 @@ import {
   Sparkles,
   Square,
   X,
-  Zap,
 } from 'lucide-react-native'
 import { BrandIcon } from './brand-icon'
 import { inferVendor } from '../lib/vendor-infer'
@@ -83,7 +82,6 @@ import {
   rnSpacing,
   rnType,
   rnCssLight,
-  rnHue,
   withAlpha,
 } from '@ihui/design-tokens'
 import { MASTER_COMPOSER_SPEC } from '@ihui/shared/ui/master-composer-spec'
@@ -169,12 +167,8 @@ export interface InputAreaProps {
   onKeyboardHeightChange?: (height: number) => void
   /** 发送中:按钮显示 ActivityIndicator 替代 ➤ 图标 */
   loading?: boolean
-  /** 停止回调:提供后,loading 时显示停止钮(与 Web send cluster 同序)。用于流式对话中断 */
+  /** 停止回调:提供后,loading 时显示独立停止钮(与 Web 同槽位契约;发送另由草稿非空时的发送钮承担) */
   onStop?: () => void
-  /** 打断并发送：流式态且草稿非空时显示紫罗兰发送钮；点击即停当前流并发出新消息 */
-  onInterruptAndSend?: () => void
-  /** Steer(中途引导)：流式态且草稿非空时显示琥珀闪电钮，对齐 Web send cluster 第一枚 */
-  onSteer?: () => void
   /** 停止按钮文字,缺省"停止" */
   stopLabel?: string
   /** 发送按钮可访问文案(i18n 注入);未提供时回退 "send" */
@@ -334,8 +328,6 @@ export function InputArea({
   onKeyboardHeightChange,
   loading = false,
   onStop,
-  onInterruptAndSend,
-  onSteer,
   stopLabel,
   sendLabel,
   extraCanSend = false,
@@ -387,8 +379,11 @@ export function InputArea({
       hideSub.remove()
     }
   }, [onKeyboardHeightChange])
-  const isSendBlocked = disabled || loading
-  const canSend = (value.trim().length > 0 || extraCanSend) && !isSendBlocked
+  // 流式可控(有独立停止钮)时允许草稿发送:发送钮只在草稿非空时出现,走既有 followUpMode(排队/插话);
+  // 非流式 loading(无停止钮)仍按原行为禁用输入与发送。
+  const streamingControllable = loading && onStop !== undefined
+  const canSend =
+    (value.trim().length > 0 || extraCanSend) && !disabled && (!loading || streamingControllable)
   const isAiCard = variant === 'ai-home' || showVoiceMic
   // AI 大输入卡默认 3 行(对齐 web 3lh),其余变体仍按共享档 1 行(48)。
   const defaultInputHeight = isAiCard ? AI_INPUT_DEFAULT_HEIGHT : MIN_INPUT_HEIGHT
@@ -523,87 +518,54 @@ export function InputArea({
   }
 
   // 框内发送钮(单行/两行两种布局同一渲染,提取一次避免重复 JSX)。
-  // 发送/停止与 web 输入卡同图标口径:发送 ArrowUp、停止 Square,不再用文字/纸飞机
+  // 2026-12-25 参照豆包 / Trae / Qoder 收口主操作位(唯一顺序见 MASTER_COMPOSER_STREAM_SLOTS):
+  // 发送 ArrowUp(草稿非空才出现,走既有 followUpMode:默认排队,插话优先时 steer) +
+  // 停止 Square(恒常驻,独立终止)。不再常驻 Steer / 打断并发送两枚额外按钮,
+  // 跟进行为与打断由输入框上方队列条(QUEUE INTERACTION)承担。
   const hasDraft = value.trim().length > 0
-  // 流式态与 Web send cluster 对齐（唯一顺序见 MASTER_COMPOSER_STREAM_SLOTS）：
-  // Steer(琥珀 Zap) → 打断并发送(紫罗兰 ArrowUp) → Stop(天蓝 Square)。
-  // 前两枚在空输入时保持同源置灰禁用态且常驻，Stop 恒可点。
-  const streamDisabled = !hasDraft
-  const streamIconColor = streamDisabled ? rnCssLight.mutedForeground : rnCssLight.white95
-  const stopButtonNode =
-    loading && onStop ? (
-      <Button
-        variant="default"
-        size="sm"
-        testID="stop-button"
-        style={[styles.sendInShell, styles.stopInShell]}
-        onPress={onStop}
-        accessibilityRole="button"
-        accessibilityLabel={stopLabel ?? t('iaa.stop')}
-      >
-        <Square size={ICON_SIZES.md} color={rnCssLight.white95} fill={rnCssLight.white95} />
-      </Button>
-    ) : null
-  const steerButtonNode =
-    loading && onSteer ? (
-      <Button
-        variant="default"
-        size="sm"
-        testID="steer-button"
-        disabled={streamDisabled}
-        style={[
-          styles.sendInShell,
-          streamDisabled ? styles.streamActionDisabledInShell : styles.steerInShell,
-        ]}
-        onPress={onSteer}
-        accessibilityRole="button"
-        accessibilityLabel={t('chat.steer')}
-      >
-        <Zap size={ICON_SIZES.md} color={streamIconColor} />
-      </Button>
-    ) : null
-  const interruptButtonNode =
-    loading && onInterruptAndSend ? (
-      <Button
-        variant="default"
-        size="sm"
-        testID="interrupt-and-send-button"
-        disabled={streamDisabled}
-        style={[
-          styles.sendInShell,
-          streamDisabled ? styles.streamActionDisabledInShell : styles.interruptInShell,
-        ]}
-        onPress={onInterruptAndSend}
-        accessibilityRole="button"
-        accessibilityLabel={t('ai.pane.queueOps.interruptAndRun')}
-      >
-        <ArrowUp size={ICON_SIZES.md} color={streamIconColor} />
-      </Button>
-    ) : null
-  const sendInShellNode =
-    loading && onStop ? (
-      <View style={styles.sendCluster}>
-        {steerButtonNode}
-        {interruptButtonNode}
-        {stopButtonNode}
-      </View>
-    ) : (
-      <Button
-        variant="default"
-        size="sm"
-        style={styles.sendInShell}
-        onPress={handleSubmit}
-        disabled={!canSend}
-        accessibilityRole="button"
-        accessibilityLabel={sendLabel ?? 'send'}
-      >
-        {loading ? (
-          <Loading size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
-        ) : (
-          <ArrowUp size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
-        )}
-      </Button>
-    )
+  const sendButtonNode = (
+    <Button
+      variant="default"
+      size="sm"
+      testID="send-button"
+      style={styles.sendInShell}
+      onPress={handleSubmit}
+      disabled={!canSend}
+      accessibilityRole="button"
+      accessibilityLabel={sendLabel ?? 'send'}
+    >
+      {!streamingControllable && loading ? (
+        <Loading size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
+      ) : (
+        <ArrowUp size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
+      )}
+    </Button>
+  )
+  const stopButtonNode = streamingControllable ? (
+    <Button
+      variant="default"
+      size="sm"
+      testID="stop-button"
+      style={[styles.sendInShell, hasDraft ? styles.stopSecondaryInShell : styles.stopInShell]}
+      onPress={onStop}
+      accessibilityRole="button"
+      accessibilityLabel={stopLabel ?? t('iaa.stop')}
+    >
+      <Square
+        size={ICON_SIZES.md}
+        color={hasDraft ? tokens.text.primary : tokens.brand.ctaForeground}
+        fill={hasDraft ? tokens.text.primary : tokens.brand.ctaForeground}
+      />
+    </Button>
+  ) : null
+  const sendInShellNode = streamingControllable ? (
+    <View style={styles.sendCluster}>
+      {hasDraft ? sendButtonNode : null}
+      {stopButtonNode}
+    </View>
+  ) : (
+    sendButtonNode
+  )
 
   // 模型触发钮:与 web ModelSelector 触发钮同形(ghost:无边框无底色,hover 才换 accent)。
   // 品牌图标 16 + 模型名(截断 160,对齐 Web max-w-40) + ChevronDown 14;未选/自动路由时 Sparkles + 「自动」。
@@ -1385,31 +1347,19 @@ const styles = StyleSheet.create({
     height: MASTER_COMPOSER_SPEC.toolbar.control,
     paddingHorizontal: 0,
   },
-  /** 流式态 send cluster：与 Web 同序 Steer → 打断并发送 → 停止，同 gap-1、同 32 高。 */
+  /** 流式态发送簇唯一顺序(见 MASTER_COMPOSER_STREAM_SLOTS):发送(草稿非空才出现) → 停止(恒常驻)。 */
   sendCluster: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: MASTER_COMPOSER_SPEC.toolbar.clusterGap,
   },
-  /** 停止钮：对齐 Web bg-sky-500（#0ea5e9，rnHue.sky.dot 为其唯一同值源）天蓝底白图标（不取 destructive 红）。 */
-  // button-exempt: 流式停止钮专属状态色（对齐 Web bg-sky-500），共享 Button 暂无 info 实底语义档
+  /** 停止钮:草稿为空时独占主操作位,走品牌 CTA(不再用天蓝等额外状态色)。 */
   stopInShell: {
-    backgroundColor: rnHue.sky.dot,
+    backgroundColor: tokens.brand.cta,
   },
-  /** 打断并发送：对齐 Web bg-violet-500（#8b5cf6），tokens.aiInputGlow.DEFAULT 为其同值源；不得用会被皮肤改成墨绿的 brandAccent.deep。 */
-  // button-exempt: 流式打断并发送专属状态色（对齐 Web bg-violet-500），共享 Button 暂无该实底语义档
-  interruptInShell: {
-    backgroundColor: tokens.aiInputGlow.DEFAULT,
-  },
-  /** Steer(中途引导)：对齐 Web 琥珀底白图标（tokens.warning.amber = #f59e0b）。 */
-  // button-exempt: 流式 Steer 专属状态色（对齐 Web bg-amber-500），共享 Button 暂无该实底语义档
-  steerInShell: {
-    backgroundColor: tokens.warning.amber,
-  },
-  /** 流式 Steer/打断并发送空草稿禁用态：对齐 Web bg-muted + 半透明前景。 */
-  // button-exempt: 与 Web ICON_BUTTON_ACTION_DISABLED_CLASS 同源置灰态，需压过前两枚实底状态色
-  streamActionDisabledInShell: {
-    backgroundColor: rnCssLight.muted,
+  /** 草稿非空时与发送钮并排:发送为主 CTA,停止退为中性次级(墨色图标 + 浅底),不抢主操作。 */
+  stopSecondaryInShell: {
+    backgroundColor: tokens.surface.muted,
   },
 
   inputColumn: {
