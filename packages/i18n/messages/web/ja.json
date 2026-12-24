@@ -42542,7 +42542,10 @@
     "tabColorAmber": "オレンジ",
     "tabColorGreen": "緑",
     "tabColorBlue": "青",
-    "tabColorViolet": "紫"
+    "tabColorViolet": "紫",
+    "cannotHideLastSheet": "表示するシートを少なくとも 1 枚残してください。",
+    "hideSheetAria": "シート {name} を非表示",
+    "showSheetAria": "シート {name} を再表示"
   },
   "socialInsuranceAssist": {
     "registerRef": "受理番号を登録",

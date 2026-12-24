@@ -29,6 +29,7 @@ import {
   ShieldCheck,
   Sparkles,
   Strikethrough,
+  Eye,
   EyeOff,
   Underline,
   Undo2,
@@ -130,6 +131,7 @@ interface OriginSheetSnapshot {
   readonly hiddenCols?: readonly number[]
   readonly protected?: boolean
   readonly tabColor?: string
+  readonly hidden?: boolean
   readonly conditionalFormats?: readonly XlsxConditionalRule[]
   readonly dataValidations?: readonly XlsxDataValidationRule[]
   readonly hyperlinks?: Readonly<Record<string, string>>
@@ -340,7 +342,18 @@ function collectSheetStructure(
   expectedOrder.push(...add)
   const actualOrder = state.sheets.map((sheet) => sheet.name)
   const orderChanged = expectedOrder.join('\u0000') !== actualOrder.join('\u0000')
-  return { rename, add, delete: remove, ...(orderChanged ? { order: actualOrder } : {}) }
+  const hidden: Record<string, boolean> = {}
+  for (const sheet of state.sheets) {
+    const wasHidden = Boolean(originMap.get(sheet.id)?.hidden)
+    if (Boolean(sheet.hidden) !== wasHidden) hidden[sheet.name] = Boolean(sheet.hidden)
+  }
+  return {
+    rename,
+    add,
+    delete: remove,
+    ...(orderChanged ? { order: actualOrder } : {}),
+    ...(Object.keys(hidden).length > 0 ? { hidden } : {}),
+  }
 }
 
 interface CellChange {
@@ -980,6 +993,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
             hiddenCols: sheet.hiddenCols,
             protected: sheet.protected,
             tabColor: sheet.tabColor,
+            hidden: sheet.hidden,
             conditionalFormats: sheet.conditionalFormats,
             dataValidations: sheet.dataValidations,
             hyperlinks: sheet.hyperlinks,
@@ -988,7 +1002,10 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
         if (cancelled) return
         originRef.current = origins
         setOriginalBytes(bytes)
-        updateWorkbookState({ sheets, activeId: sheets[0]!.id })
+        updateWorkbookState({
+          sheets,
+          activeId: (sheets.find((sheet) => !sheet.hidden) ?? sheets[0])!.id,
+        })
       })
       .catch(() => {
         if (!cancelled) {
@@ -1768,6 +1785,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
           merges: [...source.merges],
           colWidths: { ...source.colWidths },
           rowHeights: { ...source.rowHeights },
+          hidden: undefined,
           hiddenRows: source.hiddenRows ? [...source.hiddenRows] : undefined,
           hiddenCols: source.hiddenCols ? [...source.hiddenCols] : undefined,
           conditionalFormats: source.conditionalFormats
@@ -1784,6 +1802,43 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
       })
       setSelection(null)
       findCursorRef.current = null
+    },
+    [mutate, resetEditSession, sheetsSupported, t],
+  )
+
+  const toggleSheetHidden = React.useCallback(
+    (sheetId: string) => {
+      if (!sheetsSupported) return
+      const current = stateRef.current
+      const target = current.sheets.find((sheet) => sheet.id === sheetId)
+      if (!target) return
+      const nextHidden = !target.hidden
+      if (
+        nextHidden &&
+        current.sheets.filter((sheet) => sheet.id !== sheetId && !sheet.hidden).length === 0
+      ) {
+        toast.error(t('cannotHideLastSheet'))
+        return
+      }
+      resetEditSession()
+      mutate((state) => {
+        const sheets = state.sheets.map((sheet) => {
+          if (sheet.id !== sheetId) return sheet
+          if (nextHidden) return { ...sheet, hidden: true }
+          const next = { ...sheet }
+          delete next.hidden
+          return next
+        })
+        const activeId =
+          nextHidden && state.activeId === sheetId
+            ? (sheets.find((sheet) => !sheet.hidden)?.id ?? state.activeId)
+            : state.activeId
+        return { ...state, sheets, activeId }
+      })
+      if (nextHidden && current.activeId === sheetId) {
+        setSelection(null)
+        findCursorRef.current = null
+      }
     },
     [mutate, resetEditSession, sheetsSupported, t],
   )
@@ -2448,7 +2503,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
       (structure.rename?.length ?? 0) +
         (structure.add?.length ?? 0) +
         (structure.delete?.length ?? 0) +
-        (structure.order?.length ?? 0) >
+        (structure.order?.length ?? 0) +
+        Object.keys(structure.hidden ?? {}).length >
       0
     if (
       cellChanges.length === 0 &&
@@ -2817,6 +2873,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                       sheet.id === activeSheet?.id
                         ? 'bg-primary/10 font-medium text-foreground'
                         : 'text-muted-foreground hover:bg-muted',
+                      sheet.hidden && 'italic opacity-60',
                     )}
                   >
                     {sheet.tabColor ? (
@@ -2830,6 +2887,29 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                     {sheet.name}
                   </button>
                 )}
+                {sheetsSupported ? (
+                  <button
+                    type="button"
+                    data-testid="xlsx-edit-sheet-hide"
+                    aria-label={
+                      sheet.hidden
+                        ? t('showSheetAria', { name: sheet.name })
+                        : t('hideSheetAria', { name: sheet.name })
+                    }
+                    title={
+                      sheet.hidden
+                        ? t('showSheetAria', { name: sheet.name })
+                        : t('hideSheetAria', { name: sheet.name })
+                    }
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      toggleSheetHidden(sheet.id)
+                    }}
+                    className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                  >
+                    {sheet.hidden ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+                  </button>
+                ) : null}
                 {sheetsSupported ? (
                   <button
                     type="button"

@@ -42542,7 +42542,10 @@
     "tabColorAmber": "주황색",
     "tabColorGreen": "초록색",
     "tabColorBlue": "파란색",
-    "tabColorViolet": "보라색"
+    "tabColorViolet": "보라색",
+    "cannotHideLastSheet": "표시할 시트를 하나 이상 유지하세요.",
+    "hideSheetAria": "시트 {name} 숨기기",
+    "showSheetAria": "시트 {name} 숨기기 취소"
   },
   "socialInsuranceAssist": {
     "registerRef": "접수번호 등록",
