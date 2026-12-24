@@ -414,6 +414,8 @@ export interface PptxNewTable {
   readonly rowHeights?: readonly number[]
   readonly merges?: readonly PptxTableMerge[]
   readonly cells: readonly PptxNewTableCell[]
+  /** 新表格外部超链接地址（http/https/mailto）。 */
+  readonly hyperlink?: string
 }
 
 export type PptxDeckSlide =
@@ -2376,6 +2378,7 @@ function appendNewTables(
   tables: readonly PptxNewTable[] | undefined,
   cx: number,
   cy: number,
+  hyperlinkRids?: readonly (string | null)[],
 ): PptxPatchReason | null {
   if (!tables || tables.length === 0) return null
   const spTree = descendants(doc.documentElement, 'spTree')[0]
@@ -2402,6 +2405,9 @@ function appendNewTables(
     const y = Math.round(cy * (0.3 + index * 0.05))
     const element = buildNewTableElement(doc, id, name, table, x, y, cx, cy)
     if (!element) return 'xml-failed'
+    if (hyperlinkRids && !setShapeHyperlink(doc, element, hyperlinkRids[index] ?? null)) {
+      return 'xml-failed'
+    }
     if (extLst) spTree.insertBefore(element, extLst)
     else spTree.appendChild(element)
   }
@@ -2423,6 +2429,7 @@ function buildBlankSlideXml(
   hidden?: boolean,
   extraShapeHyperlinkRids?: readonly (string | null)[],
   extraTextBoxHyperlinkRids?: readonly (string | null)[],
+  addedTableHyperlinkRids?: readonly (string | null)[],
 ): string | null {
   const xml = blankSlideXml(cx, cy, title, body, background, transition, hidden)
   if (
@@ -2449,7 +2456,7 @@ function buildBlankSlideXml(
   if (appendError) return null
   const shapesError = appendBasicShapes(doc, extraShapes, cx, cy, extraShapeHyperlinkRids)
   if (shapesError) return null
-  const tablesError = appendNewTables(doc, addedTables, cx, cy)
+  const tablesError = appendNewTables(doc, addedTables, cx, cy, addedTableHyperlinkRids)
   if (tablesError) return null
   return serializeXml(doc, xml)
 }
@@ -2983,6 +2990,7 @@ function applySlideEdits(
   textHyperlinkRids?: ReadonlyMap<number, string | null>,
   tableHyperlinkRids?: ReadonlyMap<number, string | null>,
   addedTextBoxHyperlinkRids?: readonly (string | null)[],
+  addedTableHyperlinkRids?: readonly (string | null)[],
 ): PptxPatchReason | null {
   if (!applySlideBackground(doc, plan.background)) return 'xml-failed'
   if (!applySlideTransition(doc, plan.transition)) return 'xml-failed'
@@ -3071,7 +3079,7 @@ function applySlideEdits(
     const imageError = applySlideImageOps(doc, imageOps, cx, cy)
     if (imageError) return imageError
   }
-  const tablesError = appendNewTables(doc, plan.addedTables, cx, cy)
+  const tablesError = appendNewTables(doc, plan.addedTables, cx, cy, addedTableHyperlinkRids)
   if (tablesError) return tablesError
   return null
 }
@@ -3401,6 +3409,11 @@ async function patchPptxDeck(
         return { changed: 0, reason: textLinkAllocation.error }
       }
       if (textLinkAllocation.rels !== undefined) relsXml = textLinkAllocation.rels
+      const tableLinkAllocation = allocateNewHyperlinks(spec.addedTables, relsXml)
+      if (tableLinkAllocation.error) {
+        return { changed: 0, reason: tableLinkAllocation.error }
+      }
+      if (tableLinkAllocation.rels !== undefined) relsXml = tableLinkAllocation.rels
       let xml = buildBlankSlideXml(
         originalDeck.cx,
         originalDeck.cy,
@@ -3416,6 +3429,7 @@ async function patchPptxDeck(
         spec.hidden,
         blankShapeHyperlinkRids,
         textLinkAllocation.rids,
+        tableLinkAllocation.rids,
       )
       if (!xml) return { changed: 0, reason: 'xml-failed' }
       if (spec.background && tableCellHex(spec.background)) contentEdits += 1
@@ -3592,6 +3606,14 @@ async function patchPptxDeck(
       workingRels = addedTextLinkAllocation.rels
       relsXml = addedTextLinkAllocation.rels
     }
+    const addedTableLinkAllocation = allocateNewHyperlinks(spec.addedTables, workingRels)
+    if (addedTableLinkAllocation.error) {
+      return { changed: 0, reason: addedTableLinkAllocation.error }
+    }
+    if (addedTableLinkAllocation.rels !== undefined) {
+      workingRels = addedTableLinkAllocation.rels
+      relsXml = addedTableLinkAllocation.rels
+    }
     const textHyperlinkRids = new Map<number, string | null>()
     if (spec.textEdits?.some((edit) => edit.hyperlink !== undefined)) {
       for (const edit of spec.textEdits) {
@@ -3641,6 +3663,7 @@ async function patchPptxDeck(
         textHyperlinkRids,
         tableHyperlinkRids,
         addedTextLinkAllocation.rids,
+        addedTableLinkAllocation.rids,
       )
       if (error) return { changed: 0, reason: error }
       xml = serializeXml(doc, rawXml)
