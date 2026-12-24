@@ -650,4 +650,106 @@ describe('Magpie Artifacts endpoints capability', () => {
     })
     await app.close()
   })
+
+  it('validates declarative endpoint schedules and exposes list_schedules/run_schedule in MCP', async () => {
+    await expect(
+      publishArtifact({
+        html: '<!doctype html><title>Bad sched</title>',
+        capabilities: {
+          endpoints: {
+            paths: { '/tick': { get: {} } },
+            schedules: [{ name: 'tick', path: '/tick', everySeconds: 0 }],
+          },
+        },
+      }),
+    ).rejects.toMatchObject({ code: 'bad_capabilities' })
+    await expect(
+      publishArtifact({
+        html: '<!doctype html><title>Dup sched</title>',
+        capabilities: {
+          endpoints: {
+            paths: { '/tick': { get: {} } },
+            schedules: [
+              { name: 'tick', path: '/tick', everySeconds: 30 },
+              { name: 'tick', path: '/tick', everySeconds: 60 },
+            ],
+          },
+        },
+      }),
+    ).rejects.toMatchObject({ code: 'bad_capabilities' })
+
+    const art = await publishArtifact({
+      html: '<!doctype html><title>Scheduled</title><p>s</p>',
+      capabilities: {
+        endpoints: {
+          paths: { '/tick': { get: {} } },
+          schedules: [{ name: 'tick', method: 'get', path: '/tick', everySeconds: 60 }],
+        },
+      },
+      files: {
+        '_endpoints.js': {
+          text: 'export default (req) => ({ status: 200, body: { sched: req.headers["x-magpie-schedule"] || "" } })',
+        },
+      },
+    })
+    const id = art.meta.id
+    const listed = await callArtifactsMcpTool(
+      'artifact_endpoints',
+      { id, action: 'get_endpoints' },
+      {},
+    )
+    expect(listed.isError).not.toBe(true)
+    expect(listed.structuredContent).toMatchObject({
+      schedules: [{ name: 'tick', method: 'GET', path: '/tick', everySeconds: 60 }],
+    })
+
+    const before = await callArtifactsMcpTool(
+      'artifact_endpoints',
+      { id, action: 'list_schedules' },
+      {},
+    )
+    expect(before.isError).not.toBe(true)
+    expect(before.structuredContent).toMatchObject({
+      schedules: [{ name: 'tick', method: 'GET', path: '/tick', everySeconds: 60 }],
+      recentRuns: [],
+    })
+
+    const ran = await callArtifactsMcpTool(
+      'artifact_endpoints',
+      { id, action: 'run_schedule', schedule: 'tick' },
+      {},
+    )
+    expect(ran.isError).not.toBe(true)
+    expect(ran.structuredContent).toMatchObject({
+      run: { schedule: 'tick', method: 'GET', path: '/tick', status: 200 },
+      response: { status: 200, body: { sched: 'tick' } },
+    })
+    expect(typeof (ran.structuredContent as { run: { durationMs: unknown } }).run.durationMs).toBe(
+      'number',
+    )
+
+    const after = await callArtifactsMcpTool(
+      'artifact_endpoints',
+      { id, action: 'list_schedules' },
+      {},
+    )
+    const runs = (after.structuredContent as { recentRuns: Array<Record<string, unknown>> })
+      .recentRuns
+    expect(runs).toHaveLength(1)
+    expect(runs[0]).toMatchObject({ schedule: 'tick', method: 'GET', path: '/tick', status: 200 })
+    expect(typeof runs[0]!.ranAt).toBe('string')
+
+    const missing = await callArtifactsMcpTool(
+      'artifact_endpoints',
+      { id, action: 'run_schedule', schedule: 'nope' },
+      {},
+    )
+    expect(missing.isError).toBe(true)
+    const unnamed = await callArtifactsMcpTool(
+      'artifact_endpoints',
+      { id, action: 'run_schedule' },
+      {},
+    )
+    expect(unnamed.isError).toBe(true)
+  })
 })

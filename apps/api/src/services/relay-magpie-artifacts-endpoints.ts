@@ -9,11 +9,14 @@
  * - MCP artifact_endpoints 工具提供 get_endpoints / call_endpoint / run_script。
  */
 import { runInContext, createContext } from 'node:vm'
+import { promises as fs } from 'node:fs'
+import { join } from 'node:path'
 import { getEndpointEnv } from './relay-magpie-artifacts-endpoints-env.js'
 import type { Readable } from 'node:stream'
 import {
   ArtifactError,
   artifactData,
+  artifactFolder,
   openArtifactFile,
   readArtifactMeta,
   type ArtifactDataStoreScope,
@@ -25,10 +28,15 @@ import {
   ENDPOINT_METHODS,
   matchEndpointPath,
   parseEndpointsConfig,
+  type EndpointSchedule,
   type EndpointsConfig,
 } from './relay-magpie-artifacts-endpoints-config.js'
 export { ENDPOINT_METHODS, matchEndpointPath, parseEndpointsConfig }
-export type { EndpointInfo, EndpointsConfig } from './relay-magpie-artifacts-endpoints-config.js'
+export type {
+  EndpointInfo,
+  EndpointSchedule,
+  EndpointsConfig,
+} from './relay-magpie-artifacts-endpoints-config.js'
 
 export const ENDPOINT_TIMEOUT_MS = 15_000
 export const ENDPOINT_MAX_HANDLER = 1 << 20
@@ -847,5 +855,114 @@ ${code}
     ...(result !== undefined ? { result } : {}),
     ...(logs.length ? { logs: logs.join('') } : {}),
     ...(error ? { error } : {}),
+  }
+}
+
+// -- declarative endpoint schedules ----------------------------------------
+export interface EndpointScheduleRun {
+  schedule: string
+  method: string
+  path: string
+  status?: number
+  error?: string
+  ranAt: string
+  durationMs: number
+}
+
+export const ENDPOINT_SCHEDULE_LOG_FILE = 'endpoint_schedules.json'
+export const ENDPOINT_SCHEDULE_MAX_LOGS = 50
+let scheduleLogChain: Promise<unknown> = Promise.resolve()
+
+export async function listEndpointScheduleLogs(
+  id: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<EndpointScheduleRun[]> {
+  try {
+    const raw = await fs.readFile(join(artifactFolder(id, env), ENDPOINT_SCHEDULE_LOG_FILE), 'utf8')
+    const parsed = JSON.parse(raw) as unknown
+    return Array.isArray(parsed) ? (parsed as EndpointScheduleRun[]) : []
+  } catch {
+    return []
+  }
+}
+
+async function appendEndpointScheduleLog(
+  id: string,
+  run: EndpointScheduleRun,
+  env: NodeJS.ProcessEnv,
+): Promise<void> {
+  const folder = artifactFolder(id, env)
+  const job = scheduleLogChain.then(async () => {
+    let list: EndpointScheduleRun[] = []
+    try {
+      const parsed = JSON.parse(
+        await fs.readFile(join(folder, ENDPOINT_SCHEDULE_LOG_FILE), 'utf8'),
+      ) as unknown
+      if (Array.isArray(parsed)) list = parsed as EndpointScheduleRun[]
+    } catch {
+      list = []
+    }
+    list.push(run)
+    if (list.length > ENDPOINT_SCHEDULE_MAX_LOGS) {
+      list = list.slice(list.length - ENDPOINT_SCHEDULE_MAX_LOGS)
+    }
+    await fs.mkdir(folder, { recursive: true })
+    await fs.writeFile(join(folder, ENDPOINT_SCHEDULE_LOG_FILE), JSON.stringify(list, null, 2), {
+      mode: 0o600,
+    })
+  })
+  scheduleLogChain = job.catch(() => undefined)
+  return job
+}
+
+export function endpointSchedulesOfVersion(version: ArtifactVersion): EndpointSchedule[] {
+  const raw = version.capabilities?.endpoints
+  if (!raw) return []
+  try {
+    return parseEndpointsConfig(raw).schedules ?? []
+  } catch {
+    return []
+  }
+}
+
+export async function runEndpointSchedule(
+  id: string,
+  version: number,
+  scheduleName: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<{ run: EndpointScheduleRun; response?: EndpointResponse }> {
+  const meta = await readArtifactMeta(id, env)
+  const ver =
+    meta.versions.find((v) => v.n === (version || meta.versions[meta.versions.length - 1]?.n)) ??
+    null
+  if (!ver) throw new ArtifactError('not_found', `artifact ${id} has no version ${version}`)
+  const cfg = endpointConfigOfVersion(ver)
+  const target = (cfg.schedules ?? []).find((s) => s.name === scheduleName)
+  if (!target) {
+    throw new ArtifactError('invalid_argument', `no schedule named ${JSON.stringify(scheduleName)}`)
+  }
+  const started = Date.now()
+  const run: EndpointScheduleRun = {
+    schedule: target.name,
+    method: target.method,
+    path: target.path,
+    ranAt: new Date(started).toISOString(),
+    durationMs: 0,
+  }
+  try {
+    const response = await invokeArtifactEndpoint(id, ver.n, {
+      method: target.method,
+      path: target.path,
+      headers: { 'x-magpie-schedule': target.name },
+    })
+    run.status = response.status
+    run.durationMs = Date.now() - started
+    await appendEndpointScheduleLog(id, run, env)
+    return { run, response }
+  } catch (e) {
+    run.error = e instanceof Error ? e.message : String(e)
+    run.durationMs = Date.now() - started
+    await appendEndpointScheduleLog(id, run, env)
+    throw e
   }
 }
