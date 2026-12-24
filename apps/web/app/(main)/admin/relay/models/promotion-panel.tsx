@@ -8,6 +8,7 @@
  * 限时活动管理面板(平台运维 · 模型管理页)。
  * 活动折扣作用于日常倍率(成本×3),最低 6 折(仍为成本×1.8);展示价与实扣价同源。
  */
+import { useTranslations } from 'next-intl'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -61,14 +62,14 @@ function defaultForm(): DiscountForm {
   }
 }
 
-function statusOf(item: DiscountSchedule, nowMs: number): { label: string; className: string } {
-  if (!item.enabled) return { label: '已停用', className: 'bg-muted text-muted-foreground' }
+function statusOf(item: DiscountSchedule, nowMs: number): { labelKey: string; className: string } {
+  if (!item.enabled) return { labelKey: 'statusDisabled', className: 'bg-muted text-muted-foreground' }
   const start = Date.parse(item.startsAt)
   const end = Date.parse(item.endsAt)
-  if (nowMs < start) return { label: '未开始', className: 'bg-muted text-muted-foreground' }
-  if (nowMs >= end) return { label: '已结束', className: 'bg-muted text-muted-foreground' }
+  if (nowMs < start) return { labelKey: 'statusNotStarted', className: 'bg-muted text-muted-foreground' }
+  if (nowMs >= end) return { labelKey: 'statusEnded', className: 'bg-muted text-muted-foreground' }
   return {
-    label: '进行中',
+    labelKey: 'statusActive',
     className: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
   }
 }
@@ -78,6 +79,7 @@ function foldOf(item: DiscountSchedule): string {
 }
 
 export function PromotionPanel() {
+  const t = useTranslations('admin.relayPromotionPanel')
   const qc = useQueryClient()
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   const [open, setOpen] = React.useState(false)
@@ -120,12 +122,12 @@ export function PromotionPanel() {
       return unwrapApiResult(r)
     },
     onSuccess: () => {
-      toast.success(editTarget ? '活动已更新' : '活动已创建')
+      toast.success(editTarget ? t('updated') : t('created'))
       setOpen(false)
       setEditTarget(null)
       refresh()
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '保存活动失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('saveFailed')),
   })
 
   const toggleMutation = useMutation({
@@ -140,7 +142,7 @@ export function PromotionPanel() {
     onSuccess: () => {
       refresh()
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '切换活动状态失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('toggleFailed')),
   })
 
   const deleteMutation = useMutation({
@@ -151,10 +153,10 @@ export function PromotionPanel() {
       return unwrapApiResult(r)
     },
     onSuccess: () => {
-      toast.success('活动已删除')
+      toast.success(t('deleted'))
       refresh()
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '删除活动失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('deleteFailed')),
   })
 
   const openCreate = () => {
@@ -179,19 +181,19 @@ export function PromotionPanel() {
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     const name = form.name.trim()
-    if (!name) return toast.error('请填写活动名称')
+    if (!name) return toast.error(t('nameRequired'))
     const fold = Number(form.fold)
     if (!Number.isFinite(fold) || fold < 6 || fold > 10) {
-      return toast.error('活动折扣需在 6–10 折之间（最低 6 折，保留正毛利）')
+      return toast.error(t('foldRange'))
     }
     const modelId = form.scope === 'model' ? form.modelId.trim() : null
-    if (form.scope === 'model' && !modelId) return toast.error('请填写指定模型 ID')
+    if (form.scope === 'model' && !modelId) return toast.error(t('modelRequired'))
     const start = new Date(form.startsAt)
     const end = new Date(form.endsAt)
     if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime())) {
-      return toast.error('请填写有效的起止时间')
+      return toast.error(t('timeInvalid'))
     }
-    if (end <= start) return toast.error('结束时间必须晚于开始时间')
+    if (end <= start) return toast.error(t('endAfterStart'))
     saveMutation.mutate({
       id: editTarget?.id,
       body: {
@@ -208,15 +210,14 @@ export function PromotionPanel() {
     <section className="rounded-lg border border-line-container bg-card p-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="text-title font-semibold">限时活动价</h2>
+          <h2 className="text-title font-semibold">{t('title')}</h2>
           <p className="mt-0.5 text-label text-muted-foreground">
-            日常倍率固定为成本×3；活动可下调至最低 6
-            折（成本×1.8）。活动价即实际扣费价，到期自动恢复日常价，同一模型全渠道统一。
+            {t('subtitle')}
           </p>
         </div>
         <Button type="button" size="sm" onClick={openCreate}>
           <Plus className="h-4 w-4" />
-          新建活动
+          {t('create')}
         </Button>
       </div>
 
@@ -224,26 +225,26 @@ export function PromotionPanel() {
         {isLoading ? (
           <div className="flex items-center gap-2 py-4 text-label text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
-            加载活动…
+            {t('loading')}
           </div>
         ) : isError ? (
           <p role="alert" className="py-3 text-label text-destructive">
-            活动列表加载失败：{error instanceof Error ? toUserFriendlyMessage(error) : '请稍后重试'}
+            {t('loadFailed', { message: error instanceof Error ? toUserFriendlyMessage(error) : t('retry') })}
           </p>
         ) : list.length === 0 ? (
           <p className="py-3 text-label text-muted-foreground">
-            暂无活动，当前所有模型按日常倍率（成本×3）展示并扣费。
+            {t('empty')}
           </p>
         ) : (
           <table className="w-full text-label">
             <thead>
               <tr className="border-b border-line-divider text-left text-muted-foreground">
-                <th className="py-2 pr-3 font-medium">活动名称</th>
-                <th className="py-2 pr-3 font-medium">适用范围</th>
-                <th className="py-2 pr-3 font-medium">折扣</th>
-                <th className="py-2 pr-3 font-medium">起止时间</th>
-                <th className="py-2 pr-3 font-medium">状态</th>
-                <th className="py-2 text-right font-medium">操作</th>
+                <th className="py-2 pr-3 font-medium">{t('colName')}</th>
+                <th className="py-2 pr-3 font-medium">{t('colScope')}</th>
+                <th className="py-2 pr-3 font-medium">{t('colDiscount')}</th>
+                <th className="py-2 pr-3 font-medium">{t('colPeriod')}</th>
+                <th className="py-2 pr-3 font-medium">{t('colStatus')}</th>
+                <th className="py-2 text-right font-medium">{t('colActions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -253,9 +254,9 @@ export function PromotionPanel() {
                   <tr key={item.id} className="border-b border-line-divider last:border-b-0">
                     <td className="py-2 pr-3 font-medium">{item.name}</td>
                     <td className="py-2 pr-3 text-muted-foreground">
-                      {item.modelId ? item.modelId : '全部模型'}
+                      {item.modelId ? item.modelId : t('allModels')}
                     </td>
-                    <td className="py-2 pr-3 tabular-nums">{foldOf(item)} 折</td>
+                    <td className="py-2 pr-3 tabular-nums">{t('foldUnit', { fold: foldOf(item) })}</td>
                     <td className="py-2 pr-3 tabular-nums text-muted-foreground">
                       {new Date(item.startsAt).toLocaleString('zh-CN', {
                         month: 'numeric',
@@ -263,7 +264,7 @@ export function PromotionPanel() {
                         hour: '2-digit',
                         minute: '2-digit',
                       })}
-                      {' 至 '}
+                      {' '}{t('dateTo')}{' '}
                       {new Date(item.endsAt).toLocaleString('zh-CN', {
                         month: 'numeric',
                         day: 'numeric',
@@ -273,7 +274,7 @@ export function PromotionPanel() {
                     </td>
                     <td className="py-2 pr-3">
                       <span className={`rounded-md px-2 py-0.5 text-size-badge ${st.className}`}>
-                        {st.label}
+                        {t(st.labelKey)}
                       </span>
                     </td>
                     <td className="py-2 text-right">
@@ -285,7 +286,7 @@ export function PromotionPanel() {
                           disabled={toggleMutation.isPending}
                           onClick={() => toggleMutation.mutate(item)}
                         >
-                          {item.enabled ? '停用' : '启用'}
+                          {item.enabled ? t('disable') : t('enable')}
                         </Button>
                         <Button
                           type="button"
@@ -294,7 +295,7 @@ export function PromotionPanel() {
                           onClick={() => openEdit(item)}
                         >
                           <Pencil className="h-4 w-4" />
-                          编辑
+                          {t('edit')}
                         </Button>
                         <Button
                           type="button"
@@ -303,7 +304,7 @@ export function PromotionPanel() {
                           disabled={deleteMutation.isPending}
                           onClick={async () => {
                             const ok = await confirm({
-                              title: `确定删除活动「${item.name}」？`,
+                              title: t('deleteConfirm', { name: item.name }),
                               variant: 'destructive',
                             })
                             if (ok) {
@@ -312,7 +313,7 @@ export function PromotionPanel() {
                           }}
                         >
                           <Trash2 className="h-4 w-4" />
-                          删除
+                          {t('delete')}
                         </Button>
                       </div>
                     </td>
@@ -327,21 +328,21 @@ export function PromotionPanel() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>{editTarget ? '编辑限时活动' : '新建限时活动'}</DialogTitle>
+            <DialogTitle>{editTarget ? t('editTitle') : t('createTitle')}</DialogTitle>
           </DialogHeader>
           <form onSubmit={submit} className="space-y-3">
             <div className="space-y-1.5">
-              <Label htmlFor="promo-name">活动名称</Label>
+              <Label htmlFor="promo-name">{t('nameLabel')}</Label>
               <Input
                 id="promo-name"
                 value={form.name}
                 onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                placeholder="例如：年末全场 6 折"
+                placeholder={t('namePlaceholder')}
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label>适用范围</Label>
+                <Label>{t('scopeLabel')}</Label>
                 <div className="flex items-center gap-3 pt-1.5 text-label">
                   <label className="inline-flex items-center gap-1.5">
                     <input
@@ -350,7 +351,7 @@ export function PromotionPanel() {
                       checked={form.scope === 'all'}
                       onChange={() => setForm((f) => ({ ...f, scope: 'all' }))}
                     />
-                    全部模型
+                    {t('allModelsOption')}
                   </label>
                   <label className="inline-flex items-center gap-1.5">
                     <input
@@ -359,12 +360,12 @@ export function PromotionPanel() {
                       checked={form.scope === 'model'}
                       onChange={() => setForm((f) => ({ ...f, scope: 'model' }))}
                     />
-                    指定模型
+                    {t('modelOption')}
                   </label>
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="promo-fold">折扣（折）</Label>
+                <Label htmlFor="promo-fold">{t('foldLabel')}</Label>
                 <Input
                   id="promo-fold"
                   type="number"
@@ -374,23 +375,23 @@ export function PromotionPanel() {
                   value={form.fold}
                   onChange={(e) => setForm((f) => ({ ...f, fold: e.target.value }))}
                 />
-                <p className="text-size-badge text-muted-foreground">6 折最低，即成本×1.8</p>
+                <p className="text-size-badge text-muted-foreground">{t('foldHint')}</p>
               </div>
             </div>
             {form.scope === 'model' ? (
               <div className="space-y-1.5">
-                <Label htmlFor="promo-model">指定模型</Label>
+                <Label htmlFor="promo-model">{t('modelLabel')}</Label>
                 <Input
                   id="promo-model"
                   value={form.modelId}
                   onChange={(e) => setForm((f) => ({ ...f, modelId: e.target.value }))}
-                  placeholder="填写模型 ID（同逻辑模型全渠道统一生效）"
+                  placeholder={t('modelPlaceholder')}
                 />
               </div>
             ) : null}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="promo-start">开始时间</Label>
+                <Label htmlFor="promo-start">{t('startLabel')}</Label>
                 <Input
                   id="promo-start"
                   type="datetime-local"
@@ -399,7 +400,7 @@ export function PromotionPanel() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="promo-end">结束时间</Label>
+                <Label htmlFor="promo-end">{t('endLabel')}</Label>
                 <Input
                   id="promo-end"
                   type="datetime-local"
@@ -410,11 +411,11 @@ export function PromotionPanel() {
             </div>
             <DialogFooter className="pt-1">
               <Button type="button" variant="tertiary" size="sm" onClick={() => setOpen(false)}>
-                取消
+                {t('cancel')}
               </Button>
               <Button type="submit" size="sm" disabled={saveMutation.isPending}>
                 {saveMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                保存
+                {t('save')}
               </Button>
             </DialogFooter>
           </form>
