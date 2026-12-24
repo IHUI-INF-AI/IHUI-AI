@@ -1195,6 +1195,8 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         dynamicLabel: 'Token 可视化',
       },
       { href: '/memory/new', labelKey: 'allFeatures', icon: NotebookPen, dynamicLabel: '新建记忆' },
+      // 2026-12-24 体检整改(9.61):新建计划只能从执行计划页内按钮进入，补录到自动化与智能体。
+      { href: '/plan/new', labelKey: 'allFeatures', icon: ClipboardList, dynamicLabel: '新建计划' },
     ],
   },
   {
@@ -1211,6 +1213,8 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
       { href: '/publish', labelKey: 'allFeatures', icon: Rocket, dynamicLabel: '多平台一键发布' },
       // 2026-12-24 体检整改(9.60):AI 资讯桌藏在 /news 页内，全部功能与站内搜索补录入口。
       { href: '/news/ai-news', labelKey: 'allFeatures', icon: Newspaper, dynamicLabel: 'AI 资讯' },
+      // 2026-12-24 体检整改(9.61):主播中心只能从直播页内进入，补录到内容与创作。
+      { href: '/live/host', labelKey: 'allFeatures', icon: PlayCircle, dynamicLabel: '主播中心' },
     ],
   },
   {
@@ -1263,6 +1267,19 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         labelKey: 'allFeatures',
         icon: Star,
         dynamicLabel: '收藏的名片',
+      },
+      // 2026-12-24 体检整改(9.61):创建名片与企业服务只能从名片页/开发者页内进入，补齐入口。
+      {
+        href: '/business-card/edit',
+        labelKey: 'allFeatures',
+        icon: FileEdit,
+        dynamicLabel: '创建名片',
+      },
+      {
+        href: '/developer/enterprise',
+        labelKey: 'allFeatures',
+        icon: Building2,
+        dynamicLabel: '企业服务',
       },
     ],
   },
