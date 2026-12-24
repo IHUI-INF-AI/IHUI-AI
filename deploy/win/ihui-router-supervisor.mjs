@@ -17,7 +17,9 @@ const requestFile = path.join(runDir, `router-reload-${role}.request.json`)
 const resultFile = path.join(runDir, `router-reload-${role}.result.json`)
 const heartbeatFile = path.join(runDir, `router-reload-${role}.heartbeat.json`)
 const workerEntry = process.env.IHUI_ROUTER_WORKER_ENTRY || path.join(here, 'ihui-api-router.mjs')
-const drainMs = Math.max(1000, Number(process.env.IHUI_ROUTER_DRAIN_MS || 30000) || 30000)
+// 旧 worker 先断开共享监听句柄,只把已建立连接(含最长 180s 的 AI 流式/S·S·E 与 WebSocket)
+// 自然送完再退出;强制回收上限必须高于路由器长请求超时 180s,否则热重载会截断在途长流。
+const drainMs = Math.max(1000, Number(process.env.IHUI_ROUTER_DRAIN_MS || 200000) || 200000)
 const startTimeoutMs = Math.max(1000, Number(process.env.IHUI_ROUTER_START_TIMEOUT_MS || 60000) || 60000)
 const drainReadyTimeoutMs = Math.max(200, Number(process.env.IHUI_ROUTER_DRAIN_READY_MS || 6000) || 6000)
 const pollMs = 400
