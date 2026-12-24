@@ -529,7 +529,7 @@ const UNLABELLED_PAGE_LABELS: PathLabelEntry[] = [
   { href: '/free-ai', spec: { ns: 'nav', key: 'allFeatures' }, dynamicLabel: '免费 AI' },
   { href: '/member/exam/sign-up', spec: { ns: 'nav', key: 'examSignup' } },
   { href: '/openclaw', spec: { ns: 'nav', key: 'openclawDeploy' } },
-  { href: '/publish/account-pool', spec: { ns: 'publish', key: 'tabs.accountPool' } },
+  { href: '/publish/account-pool', spec: { ns: 'publishAccountPool', key: 'pageTitle' } },
   { href: '/publish/ai-draft', spec: { ns: 'publish', key: 'tabs.aiDraft' } },
   { href: '/publish/monitor', spec: { ns: 'publish', key: 'tabs.monitor' } },
   { href: '/publish/workspace', spec: { ns: 'publish', key: 'tabs.workspace' } },

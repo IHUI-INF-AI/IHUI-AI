@@ -1,10 +1,13 @@
 // 「全部功能」补录清单回归锁（2026-12-24 页面体检整改 · 第 1 批 目录归一）
 // 钉住三件事：① 补录分组非空且每条都有展示名；② 组内/组间 href 不重复，也不与既有导航清单重复；
 // ③ 每个 href 都是真实存在的页面路由（UI_ROUTES），避免补录出一批死链。
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, it, expect } from 'vitest'
 import {
   ALL_EXTRA_FEATURE_GROUPS,
   ALL_NAV_HREFS,
+  NAV_GROUPS,
   flattenNavItems,
 } from '@/components/sidebar/nav-data'
 import { UI_ROUTES } from '@/lib/ui-routes.generated'
@@ -54,7 +57,7 @@ describe('全部功能 · 补录清单（ALL_EXTRA_FEATURE_GROUPS）', () => {
 
   it('教育总览与学员个人页补齐进全部功能目录（G5+G7）', () => {
     const byHref = new Map(items.map((item) => [item.href, item]))
-    expect(byHref.get('/edu')?.dynamicLabel).toBe('教育')
+    expect(byHref.get('/edu')?.dynamicLabel).toBe('教育总览')
     for (const [href, label] of [
       ['/student/certificates', '我的证书'],
       ['/student/papers', '我的试卷'],
@@ -65,11 +68,14 @@ describe('全部功能 · 补录清单（ALL_EXTRA_FEATURE_GROUPS）', () => {
     }
   })
 
-  it('发布中台、人事部与会员中心三个模块总览页补齐进全部功能目录', () => {
+  it('发布中台与会员中心总览页补齐进全部功能目录，人事部由侧栏总览入口直接承载', () => {
     const byHref = new Map(items.map((item) => [item.href, item]))
     expect(byHref.get('/publish')?.dynamicLabel).toBe('多平台一键发布')
-    expect(byHref.get('/hr')?.dynamicLabel).toBe('人事部')
     expect(byHref.get('/member')?.dynamicLabel).toBe('会员中心')
+    expect(byHref.get('/hr')).toBeUndefined()
+    const hrEntry = NAV_GROUPS.find((group) => group.label === 'hrGroup')?.items[0]
+    expect(hrEntry?.href).toBe('/hr')
+    expect(hrEntry?.labelKey).toBe('hrGroup')
   })
 
   it('设置中心子页补齐进全部功能目录（含管理员专属企业应用凭据）', () => {
@@ -148,7 +154,7 @@ describe('全部功能 · 补录清单（ALL_EXTRA_FEATURE_GROUPS）', () => {
     const byHref = new Map(items.map((item) => [item.href, item]))
     for (const [href, label] of [
       ['/publish/accounts', '账号管理'],
-      ['/publish/account-pool', '账号池'],
+      ['/publish/account-pool', '发布账号池'],
       ['/publish/new', '新建任务'],
       ['/publish/ai-draft', 'AI 一句话出稿'],
       ['/publish/calendar', '发布日历'],
@@ -195,7 +201,7 @@ describe('全部功能 · 补录清单（ALL_EXTRA_FEATURE_GROUPS）', () => {
       ['/live/host', '主播中心'],
       ['/plan/new', '新建计划'],
       ['/business-card/edit', '创建名片'],
-      ['/developer/enterprise', '企业服务'],
+      ['/developer/enterprise', '企业认证与服务'],
     ] as const) {
       expect(byHref.get(href)?.dynamicLabel, href).toBe(label)
     }
@@ -298,6 +304,35 @@ describe('全部功能 · 补录清单（ALL_EXTRA_FEATURE_GROUPS）', () => {
     const byHref = new Map(items.map((item) => [item.href, item]))
     expect(byHref.get('/company/capabilities')?.dynamicLabel).toBe('全公司能力库')
     expect(byHref.get('/enterprise/inquiry')?.dynamicLabel).toBe('企业咨询')
+  })
+
+  it('不同页面在站内搜索中的中文展示名互不重名', () => {
+    const zh = JSON.parse(
+      readFileSync(
+        join(__dirname, '../../../../../../packages/i18n/messages/web/zh-CN.json'),
+        'utf8',
+      ),
+    ) as { nav?: Record<string, unknown> }
+    const resolveLabel = (item: ReturnType<typeof collectSearchableNavItems>[number]): string => {
+      if (item.dynamicLabel) return item.dynamicLabel
+      let cur: unknown = zh.nav
+      for (const seg of item.labelKey.split('.')) {
+        if (!cur || typeof cur !== 'object') return item.labelKey
+        cur = (cur as Record<string, unknown>)[seg]
+      }
+      return typeof cur === 'string' ? cur : item.labelKey
+    }
+    const byLabel = new Map<string, Set<string>>()
+    for (const item of collectSearchableNavItems()) {
+      const label = resolveLabel(item)
+      const hrefs = byLabel.get(label) ?? new Set<string>()
+      hrefs.add(item.href)
+      byLabel.set(label, hrefs)
+    }
+    const dup = [...byLabel.entries()]
+      .filter(([, hrefs]) => hrefs.size > 1)
+      .map(([label, hrefs]) => `${label} → ${[...hrefs].sort().join(' / ')}`)
+    expect(dup).toEqual([])
   })
 
   it('全部功能、主导航与领域枢纽入口在顶栏标签都有明确中文名，不退化成英文路由段', () => {
