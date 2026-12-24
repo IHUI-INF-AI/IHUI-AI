@@ -390,7 +390,7 @@ export function useMessageItemActions({
     setSelectionText(null)
   }, [selectionText, conversationId, m.id])
 
-  const copyLabel = t('copy') === 'copy' ? '复制' : t('copy')
+  const copyLabel = t('copy')
 
   return {
     copied,

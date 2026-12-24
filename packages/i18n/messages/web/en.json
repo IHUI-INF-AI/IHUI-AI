@@ -1212,7 +1212,9 @@
     "expandCode": "Expand code",
     "collapseCode": "Collapse code",
     "imageWithAlt": "Image: {alt}",
-    "clickEnlargeImage": "Click to enlarge image"
+    "clickEnlargeImage": "Click to enlarge image",
+    "taskCompleted": "Completed",
+    "taskIncomplete": "Not completed"
   },
   "about": {
     "ctaDesc": "Sign up and get 100 credits every day, free trial of all models, no credit card required.",
@@ -14761,7 +14763,8 @@
     "pptxSlideshowPrev": "Previous slide",
     "pptxSlideshowNext": "Next slide",
     "pptxSlideshowHint": "Arrow keys to switch · Esc to exit",
-    "viewAnnotation": "View comment: {label}"
+    "viewAnnotation": "View comment: {label}",
+    "sessionFallbackTitle": "Conversation"
   },
   "chatHistory": {
     "moveToGroup": "Move to group",
@@ -26030,7 +26033,9 @@
       "diffAcceptSelected": "Apply selected ({count})",
       "diffRejectAll": "Reject all",
       "navTitle": "Devices",
-      "navDesc": "Review signed-in devices and manage their sessions"
+      "navDesc": "Review signed-in devices and manage their sessions",
+      "executorDeviceName": "{host} · Desktop",
+      "executorIssueFailed": "Failed to issue device token"
     },
     "ringtonePreview": "Preview",
     "ringtoneNames": {
@@ -34693,7 +34698,8 @@
     "planRolledBack": "Rolled back",
     "planRollbackFailed": "Rollback failed",
     "planClose": "Close",
-    "stuckTitle": "Still loading after {seconds}s"
+    "stuckTitle": "Still loading after {seconds}s",
+    "pageLoadStuckError": "Page has been loading for more than {seconds} seconds"
   },
   "plazaMarket": {
     "detailTitle": "Requirement details",

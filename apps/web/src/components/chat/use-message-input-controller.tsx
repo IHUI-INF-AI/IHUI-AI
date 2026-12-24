@@ -863,7 +863,7 @@ export function useMessageInputController(props: MessageInputProps) {
         }
         if (!conv?.id) return
         // 引用标签会进用户消息正文(随后按 Markdown 渲染),标题先过纯文本净化。
-        const refTitle = plainTitleText(conv.title ?? '') ?? '会话'
+        const refTitle = plainTitleText(conv.title ?? '') ?? t('sessionFallbackTitle')
         void (async () => {
           try {
             const result = await getMessages(conv.id, { direction: 'initial', pageSize: 50 })

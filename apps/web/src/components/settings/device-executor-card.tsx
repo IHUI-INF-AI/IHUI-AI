@@ -84,9 +84,9 @@ export function DeviceExecutorCard() {
       wasRunning = before.running
       if (wasRunning) await stopDeviceExecutor()
       const host = await getExecutorHostName()
-      const name = `${host} · 桌面端`
+      const name = t('devices.executorDeviceName', { host })
       const issued = await issueSelfDeviceToken({ name, os: navigator.platform || null })
-      if (!issued.success || !issued.data) throw new Error(issued.error ?? '签发设备令牌失败')
+      if (!issued.success || !issued.data) throw new Error(issued.error ?? t('devices.executorIssueFailed'))
       const adopted = await adoptDeviceExecutor({
         deviceId: issued.data.device_id,
         deviceToken: issued.data.device_token,

@@ -44,7 +44,7 @@ export function AiStuckHint({ active, delayMs = 8000, context, className }: AiSt
   const seconds = Math.round(delayMs / 1000)
   const ctx: AiAssistContext = context ?? {
     channel: 'generic',
-    errorText: `页面加载超过 ${seconds} 秒仍未完成`,
+    errorText: t('pageLoadStuckError', { seconds }),
   }
 
   return (

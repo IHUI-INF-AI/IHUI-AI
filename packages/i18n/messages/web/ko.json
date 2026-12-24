@@ -1212,7 +1212,9 @@
     "expandCode": "코드 펼치기",
     "collapseCode": "코드 접기",
     "imageWithAlt": "이미지: {alt}",
-    "clickEnlargeImage": "클릭하여 이미지 확대"
+    "clickEnlargeImage": "클릭하여 이미지 확대",
+    "taskCompleted": "완료됨",
+    "taskIncomplete": "미완료"
   },
   "about": {
     "ctaDesc": "매일 100 크레딧 제공, 모든 모델 무료 체험, 신용 카드 불필요.",
@@ -14791,7 +14793,8 @@
     "pptxSlideshowPrev": "이전 슬라이드",
     "pptxSlideshowNext": "다음 슬라이드",
     "pptxSlideshowHint": "방향키로 전환 · Esc로 종료",
-    "viewAnnotation": "댓글 보기: {label}"
+    "viewAnnotation": "댓글 보기: {label}",
+    "sessionFallbackTitle": "대화"
   },
   "chatHistory": {
     "selectModeAriaLabel": "작업 다중 선택 모드 전환",
@@ -25846,7 +25849,9 @@
       "diffAcceptSelected": "선택한 {count}개 적용",
       "diffRejectAll": "모두 거부",
       "navTitle": "기기",
-      "navDesc": "로그인된 기기를 확인하고 세션을 관리합니다"
+      "navDesc": "로그인된 기기를 확인하고 세션을 관리합니다",
+      "executorDeviceName": "{host} · 데스크톱",
+      "executorIssueFailed": "기기 토큰 발급에 실패했습니다"
     },
     "analyticsEnabled": "사용량 분석",
     "analyticsEnabledDesc": "활성화 시, 플랫폼이 기능 사용 통계(클릭, 페이지 방문, 소요 시간 등 익명 이벤트)를 기록하여 제품 개선에 사용합니다. 사용자 입력, 코드, 파일 경로 등은 기록하지 않습니다. 비활성화 시 즉시 수집이 중단되며, 기능에는 영향이 없습니다.",
@@ -34697,7 +34702,8 @@
     "planRolledBack": "롤백됨",
     "planRollbackFailed": "롤백 실패",
     "planClose": "닫기",
-    "stuckTitle": "{seconds}초가 지나도 아직 로드되지 않았습니다"
+    "stuckTitle": "{seconds}초가 지나도 아직 로드되지 않았습니다",
+    "pageLoadStuckError": "페이지 로딩이 {seconds}초 이상 완료되지 않았습니다"
   },
   "plazaMarket": {
     "detailTitle": "요구사항 상세",
