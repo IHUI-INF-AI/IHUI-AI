@@ -56,6 +56,8 @@ param(
   [string]$AiServiceName = 'IHUI-AI-SERVICE',
   # AI 服务进程刚重启(部署换码)时启动可能超过 RouterFailThreshold×IntervalSec，宽限期内不抢着重启，交由包装器看门狗接管
   [int]$AiStartupGraceSec = 180,
+  # 8803 常驻入口转发器；它若意外退出(端口无监听)应重启转发器而不是重启后端
+  [string]$AiFrontServiceName = 'IHUI-AI-FRONT',
   # Web/API 蓝绿活跃色自愈：直接探活跃色端口，异常时优先重启活跃色，双色皆挂时再拉起备色
   [string]$WebBluegreenStatePath = 'C:\DevEnv\ihui-prod\deploy\run\web-bluegreen.json',
   [string]$ApiBluegreenStatePath = 'C:\DevEnv\ihui-prod\deploy\run\api-bluegreen.json',
@@ -256,6 +258,28 @@ function Invoke-RouterWatch([string]$key, [string]$label, [string]$probeUrl, [st
       }
     } catch {}
     if ($inStartupGrace) { return $true }
+  }
+  if ($serviceName -eq $AiServiceName -and $AiFrontServiceName) {
+    $frontAlive = $false
+    try {
+      $aiPort = ([uri]$AiHealthUrl).Port
+      if (Get-NetTCPConnection -LocalPort $aiPort -State Listen -ErrorAction Stop | Select-Object -First 1) { $frontAlive = $true }
+    } catch {}
+    if (-not $frontAlive) {
+      Write-GuardLog ($label + " 端口无监听(AI 入口转发器可能已退出) -> 重启服务 " + $AiFrontServiceName)
+      try { Restart-Service -Name $AiFrontServiceName -Force -ErrorAction Stop | Out-Null } catch { Write-GuardLog ("重启服务 " + $AiFrontServiceName + " 失败: " + $_.Exception.Message) }
+      $ok = $false
+      $final = $code
+      $deadline = (Get-Date).AddSeconds($RouterRestartWaitSec)
+      while ((Get-Date) -lt $deadline) {
+        Start-Sleep -Seconds 2
+        $final = Get-CurlHttpCode @('-H', 'Host: 127.0.0.1', $probeUrl) 3
+        if ($final -eq '200') { $ok = $true; break }
+      }
+      if ($ok) { Write-GuardLog ("服务 " + $AiFrontServiceName + " 重启后状态探针已恢复 200") } else { Write-GuardLog ("服务 " + $AiFrontServiceName + " 重启后状态探针仍未恢复 health=" + $final) }
+      $states[$key] = @{ fs = 0; rt = $nowTs; el = $false }
+      return $true
+    }
   }
   Write-GuardLog ($label + " 状态探针 health=" + $code + " 连续 " + $streak + " 次异常 -> 重启服务 " + $serviceName)
   try { Restart-Service -Name $serviceName -Force -ErrorAction Stop | Out-Null } catch { Write-GuardLog ("重启服务 " + $serviceName + " 失败: " + $_.Exception.Message) }
