@@ -16,6 +16,9 @@ import {
   uploadArtifactAsset,
 } from '../src/services/relay-magpie-artifacts-runtime.js'
 import {
+  ConfiguredShareSite,
+  EffectiveShareSite,
+  SetShareSite,
   allowShareAddressRate,
   createShareInviteLink,
   fetchShareBundle,
@@ -718,5 +721,86 @@ describe('self-hosted share site, bundles and import', () => {
     ).rejects.toMatchObject({ code: 'bad_request' })
     const assets = await listArtifactAssets('aaaaaaaaaaaaaaaaaaaaaaaaaa')
     expect(assets.assets).toEqual([])
+  })
+
+  it('configures a custom share site for new links without rewriting existing shares', async () => {
+    const prevSite = process.env.MAGPIE_SHARE_SITE
+    const prevPub = process.env.RELAY_MAGPIE_PUBLIC_URL
+    const caller = { dir: root }
+    try {
+      delete process.env.MAGPIE_SHARE_SITE
+      process.env.RELAY_MAGPIE_PUBLIC_URL = 'https://default.example'
+      expect(EffectiveShareSite()).toBe('https://default.example')
+
+      await expect(SetShareSite('http://share.example.com')).rejects.toMatchObject({
+        code: 'bad_request',
+      })
+      await expect(SetShareSite('ftp://share.example.com')).rejects.toMatchObject({
+        code: 'bad_request',
+      })
+      expect(await SetShareSite('http://127.0.0.1:8802/')).toBe('http://127.0.0.1:8802')
+      expect(ConfiguredShareSite()).toBe('http://127.0.0.1:8802')
+      expect(existsSync(join(root, 'artifacts', 'share_site.json'))).toBe(true)
+
+      const first = await publishArtifact({ html: '<title>Site A</title><p>one</p>' }, caller)
+      const firstShare = await callArtifactsMcpTool('share_artifact', { id: first.meta.id }, caller)
+      const firstOut = firstShare.structuredContent as { url: string; shareId: string }
+      expect(firstOut.url).toBe(`http://127.0.0.1:8802/s/${firstOut.shareId}`)
+
+      const setSite = await callArtifactsMcpTool(
+        'share_artifact',
+        { action: 'set_share_site', site: 'https://share.example.com/base/' },
+        caller,
+      )
+      expect(setSite.isError).not.toBe(true)
+      expect(setSite.structuredContent).toMatchObject({
+        site: 'https://share.example.com/base',
+        configured: 'https://share.example.com/base',
+        envOverride: false,
+      })
+
+      const second = await publishArtifact({ html: '<title>Site B</title><p>two</p>' }, caller)
+      const secondShare = await callArtifactsMcpTool(
+        'share_artifact',
+        { id: second.meta.id },
+        caller,
+      )
+      const secondOut = secondShare.structuredContent as { url: string; shareId: string }
+      expect(secondOut.url).toBe(`https://share.example.com/base/s/${secondOut.shareId}`)
+      expect((await sharedArtifact(first.meta.id))?.url).toBe(firstOut.url)
+
+      process.env.MAGPIE_SHARE_SITE = 'https://env.example.com/'
+      const info = await callArtifactsMcpTool('share_artifact', { action: 'share_site' }, caller)
+      expect(info.structuredContent).toMatchObject({
+        site: 'https://env.example.com',
+        configured: 'https://share.example.com/base',
+        envOverride: true,
+      })
+
+      const bad = await callArtifactsMcpTool(
+        'share_artifact',
+        { action: 'set_share_site', site: 'javascript:alert(1)' },
+        caller,
+      )
+      expect(bad.isError).toBe(true)
+
+      const cleared = await callArtifactsMcpTool(
+        'share_artifact',
+        { action: 'set_share_site', site: '' },
+        caller,
+      )
+      expect(cleared.structuredContent).toMatchObject({
+        site: 'https://env.example.com',
+        configured: '',
+      })
+      expect(existsSync(join(root, 'artifacts', 'share_site.json'))).toBe(false)
+      delete process.env.MAGPIE_SHARE_SITE
+      expect(EffectiveShareSite()).toBe('https://default.example')
+    } finally {
+      if (prevSite === undefined) delete process.env.MAGPIE_SHARE_SITE
+      else process.env.MAGPIE_SHARE_SITE = prevSite
+      if (prevPub === undefined) delete process.env.RELAY_MAGPIE_PUBLIC_URL
+      else process.env.RELAY_MAGPIE_PUBLIC_URL = prevPub
+    }
   })
 })

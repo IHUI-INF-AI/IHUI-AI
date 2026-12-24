@@ -3496,3 +3496,15 @@
 - **验证读数**：`relay-magpie-artifacts-share-comments.test.ts` **7/7** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：沿用第 476 批保存的 `anchor.path` 字段与线程视图，不新增接口或锚点格式；高亮只临时加样式类并在 1.6 秒后移除。
 - **边界说明**：面板仍不在页面内持续绘制定位图钉或区域框，线程跳转依赖锚点元素仍存在且 CSS 选择器可解析；高亮可能被页面自身 `outline` 样式或更高优先级样式覆盖；未做真实浏览器/真机截图验收。
+
+### 第 480 批（2026-12-24）：自定义分享站点配置 `share_site.json` 与 MCP 读写动作
+
+- **缺口与目标**：上游支持 `share_site.json` 与 `MAGPIE_SHARE_SITE` 自定义分享基础地址，本地此前只能由 `RELAY_MAGPIE_PUBLIC_URL/MAGPIE_PUBLIC_URL` 或请求推导地址，无法在不重启的情况下切换新分享链接的站点，也没有 MCP 查询/设置入口。
+- **实现**：
+  - `services/relay-magpie-artifacts-share.ts`：新增 `share_site.json` 配置名、`normalizeShareSite`、`ConfiguredShareSite`、`SetShareSite`、`EffectiveShareSite`；只接受 `http/https`、有主机名、无凭据/查询串/片段，`http` 仅允许本机、私网、链路本地、单标签主机或 `.localhost/.local/.lan/.internal/.home.arpa`；写入采用临时文件加原子改名，清空配置即删除文件；`shareBase` 统一改为返回 `EffectiveShareSite`，优先级为 `MAGPIE_SHARE_SITE` 环境变量、持久配置、`artifactUrlBase`；新分享链接按最新地址生成，已有分享记录 URL 不改写。
+  - `services/relay-magpie-artifacts-mcp.ts`：`share_artifact` 增加 `share_site`（查询当前地址、配置值与环境变量覆盖）与 `set_share_site`（校验并保存自定义地址，空串清除配置）两个动作及 `site` 字段。
+  - `services/relay-magpie-artifacts-runtime.ts`：把内联运行时里序列化快照的 doctype 字面量改为 `\x3c!doctype html>`，避免注入脚本被 HTML 扫描误计为第二个文档 doctype，真实序列化结果不变。
+  - `tests/relay-magpie-artifacts-share.test.ts`：新增“配置自定义分享站点”用例，覆盖默认地址、拒绝公网 `http` 与 `ftp`、允许本机 `http`、落盘、旧链接不变、新链接切换、MCP 动作、环境变量覆盖、非法协议拒绝、空串清除并删除配置文件。
+- **验证读数**：`relay-magpie-artifacts-share.test.ts` **10/10** 通过；`relay-magpie-artifacts-share-comments.test.ts` 与 `relay-magpie-artifacts-mcp.test.ts` **17/17** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有分享记录、`artifactUrlBase`、`shareOriginAllowed` 来源校验与 MCP `share_artifact` 工具入口，只扩展配置读写与动作分支，没有新增分享存储或第二套地址解析。
+- **边界说明**：自定义站点只影响此后新建的分享链接，不迁移旧链接、不托管远端静态文件、不自动探测站点可达性；HTTPS 证书与反向代理配置仍需部署侧完成；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
