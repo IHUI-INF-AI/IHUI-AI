@@ -10619,6 +10619,26 @@
       "hitSummary": "{hits} 件ヒット / プレースホルダー {distinct} 個",
       "warned": "警告",
       "blocked": "ブロック済み"
+    },
+    "agentLibrarySubagentForm": {
+      "saved": "サブエージェントを Library に保存しました",
+      "saveFailed": "サブエージェントの保存に失敗しました",
+      "editTitle": "サブエージェントを編集：{name}",
+      "newTitle": "新規サブエージェント",
+      "nameLabel": "名前（小文字・数字・ハイフン）",
+      "namePlaceholder": "例：reviewer",
+      "modelLabel": "モデル（任意）",
+      "descLabel": "説明",
+      "descPlaceholder": "このサブエージェントの役割を一文で",
+      "promptLabel": "プロンプト",
+      "promptPlaceholder": "役割、作業手順、出力要件を書いてください",
+      "effortLabel": "推論強度",
+      "default": "既定",
+      "skillsLabel": "関連スキル（カンマ区切り）",
+      "mcpLabel": "関連 MCP（カンマ区切り）",
+      "agentsLabel": "対象 Agent（未選択 = すべて）",
+      "save": "サブエージェントを保存",
+      "cancel": "編集をキャンセル"
     }
   },
   "connectors": {
@@ -26448,7 +26468,7 @@
     "studentCenter": "受講生センター",
     "myLessons": "マイコース",
     "studyNotes": "学習ノート",
-    "examPapers": "試験問題",
+    "examPapers": "マイ論文",
     "certificates": "証明書",
     "myArticlesNav": "マイ記事",
     "myQa": "マイQ&A",
@@ -32115,7 +32135,7 @@
     "editProfile": "プロフィール編集"
   },
   "qrCode": {
-    "title": "QR コードをスキャン",
+    "title": "マイQRコード",
     "scanTip": "生慧 AI アプリで QR コードをスキャンしてください",
     "share": "招待リンクをコピー",
     "loading": "読み込み中...",

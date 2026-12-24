@@ -10589,6 +10589,26 @@
       "hitSummary": "{hits} hits / {distinct} placeholders",
       "warned": "Warned",
       "blocked": "Blocked"
+    },
+    "agentLibrarySubagentForm": {
+      "saved": "Subagent saved to Library",
+      "saveFailed": "Failed to save subagent",
+      "editTitle": "Edit subagent: {name}",
+      "newTitle": "New subagent",
+      "nameLabel": "Name (lowercase letters/digits/hyphens)",
+      "namePlaceholder": "e.g. reviewer",
+      "modelLabel": "Model (optional)",
+      "descLabel": "Description",
+      "descPlaceholder": "One sentence describing what this subagent does",
+      "promptLabel": "Prompt",
+      "promptPlaceholder": "Describe the role, workflow and output requirements",
+      "effortLabel": "Reasoning effort",
+      "default": "Default",
+      "skillsLabel": "Skills (comma separated)",
+      "mcpLabel": "MCP (comma separated)",
+      "agentsLabel": "Applies to Agents (none selected = all)",
+      "save": "Save subagent",
+      "cancel": "Cancel editing"
     }
   },
   "connectors": {
@@ -26624,7 +26644,7 @@
     "studentCenter": "Student center",
     "myLessons": "My lessons",
     "studyNotes": "Study notes",
-    "examPapers": "Exam papers",
+    "examPapers": "My papers",
     "certificates": "Certificates",
     "myArticlesNav": "My articles",
     "myQa": "My Q&A",
@@ -32291,7 +32311,7 @@
     "editProfile": "Edit profile"
   },
   "qrCode": {
-    "title": "Scan QR code",
+    "title": "My QR code",
     "scanTip": "Scan the QR code with the ZHIHUI AI app",
     "share": "Copy invite link",
     "loading": "Loading...",
