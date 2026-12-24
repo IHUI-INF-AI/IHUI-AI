@@ -1209,67 +1209,67 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           <>
             <aside className="w-52 shrink-0 overflow-y-auto border-r border-border bg-background p-2">
               <div className="mb-1 px-1 text-size-badge text-muted-foreground">
-                幻灯片 {slides.length} 张
+                {t('slidesCount', { count: slides.length })}
               </div>
               <div className="mb-2 flex items-center justify-between gap-0.5 px-1">
-                <Tooltip content="新增空白幻灯片">
+                <Tooltip content={t('addBlankSlide')}>
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={addBlankSlide}
-                    aria-label="新增空白幻灯片"
+                    aria-label={t('addBlankSlide')}
                     data-testid="pptx-edit-add-slide"
                     className="h-7 w-7 p-0"
                   >
                     <Plus className="h-3.5 w-3.5" />
                   </Button>
                 </Tooltip>
-                <Tooltip content="复制当前幻灯片">
+                <Tooltip content={t('duplicateSlide')}>
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={duplicateSlide}
                     disabled={!active}
-                    aria-label="复制当前幻灯片"
+                    aria-label={t('duplicateSlide')}
                     data-testid="pptx-edit-duplicate-slide"
                     className="h-7 w-7 p-0"
                   >
                     <Copy className="h-3.5 w-3.5" />
                   </Button>
                 </Tooltip>
-                <Tooltip content="删除当前幻灯片">
+                <Tooltip content={t('deleteSlide')}>
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={deleteSlide}
                     disabled={!active || slides.length <= 1}
-                    aria-label="删除当前幻灯片"
+                    aria-label={t('deleteSlide')}
                     data-testid="pptx-edit-delete-slide"
                     className="h-7 w-7 p-0"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
                 </Tooltip>
-                <Tooltip content="当前幻灯片上移">
+                <Tooltip content={t('moveSlideUp')}>
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={() => moveSlide(-1)}
                     disabled={!active || activeNumber <= 1}
-                    aria-label="当前幻灯片上移"
+                    aria-label={t('moveSlideUp')}
                     data-testid="pptx-edit-move-up"
                     className="h-7 w-7 p-0"
                   >
                     <ArrowUp className="h-3.5 w-3.5" />
                   </Button>
                 </Tooltip>
-                <Tooltip content="当前幻灯片下移">
+                <Tooltip content={t('moveSlideDown')}>
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={() => moveSlide(1)}
                     disabled={!active || activeNumber >= slides.length}
-                    aria-label="当前幻灯片下移"
+                    aria-label={t('moveSlideDown')}
                     data-testid="pptx-edit-move-down"
                     className="h-7 w-7 p-0"
                   >
@@ -1300,7 +1300,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                       <span className="min-w-0 flex-1 truncate">{slideTitleOf(slide)}</span>
                       {slide.blank || slide.copyOfIndex !== undefined ? (
                         <span className="mt-0.5 shrink-0 rounded bg-primary/10 px-1 text-size-badge text-foreground">
-                          {slide.blank ? '新' : '副本'}
+                          {slide.blank ? t('badgeNew') : t('badgeCopy')}
                         </span>
                       ) : modified ? (
                         <span
@@ -1316,29 +1316,35 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
 
             <div className="min-h-0 flex-1 overflow-y-auto p-4">
               {!active ? (
-                <div className="empty-state-center">没有可编辑的幻灯片。</div>
+                <div className="empty-state-center">{t('noEditableSlides')}</div>
               ) : (
                 <div className="mx-auto flex w-full max-w-4xl flex-col gap-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <div className="text-body font-medium text-foreground">
-                      第 {activeNumber} 张幻灯片
+                      {t('slideNumber', { number: activeNumber })}
                     </div>
                     <span className="text-size-badge text-muted-foreground">
                       {active.blocks.length === 0 &&
                       active.tables.length === 0 &&
                       active.images.length === 0
-                        ? '这张幻灯片没有可编辑内容'
+                        ? t('noEditableContent')
                         : [
-                            active.blocks.length > 0 ? `${active.blocks.length} 个文本框` : null,
-                            active.tables.length > 0 ? `${active.tables.length} 个表格` : null,
-                            active.images.length > 0 ? `${active.images.length} 张图片` : null,
+                            active.blocks.length > 0
+                              ? t('textBoxCount', { count: active.blocks.length })
+                              : null,
+                            active.tables.length > 0
+                              ? t('tableCount', { count: active.tables.length })
+                              : null,
+                            active.images.length > 0
+                              ? t('imageCount', { count: active.images.length })
+                              : null,
                           ]
                             .filter(Boolean)
                             .join(' · ')}
                     </span>
                     {active.otherShapeCount > 0 ? (
                       <span className="text-size-badge text-muted-foreground">
-                        · {active.otherShapeCount} 个其他元素保持不变
+                        · {t('otherShapesKept', { count: active.otherShapeCount })}
                       </span>
                     ) : null}
                     <div className="ml-auto flex items-center gap-1">
@@ -1346,23 +1352,23 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                         variant="outline"
                         size="sm"
                         onClick={chooseAddImage}
-                        aria-label="插入图片"
+                        aria-label={t('insertImage')}
                         data-testid="pptx-edit-add-image"
                         className="h-7 gap-1"
                       >
                         <ImagePlus className="h-3.5 w-3.5" />
-                        插入图片
+                        {t('insertImage')}
                       </Button>
                       <Button
                         variant="outline"
                         size="sm"
                         onClick={addTextBox}
-                        aria-label="新增文本框"
+                        aria-label={t('addTextBox')}
                         data-testid="pptx-edit-add-textbox"
                         className="h-7 gap-1"
                       >
                         <Plus className="h-3.5 w-3.5" />
-                        新增文本框
+                        {t('addTextBox')}
                       </Button>
                     </div>
                   </div>
@@ -1373,10 +1379,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                   >
                     <div className="mb-1.5 flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5 text-label">
-                        <span className="font-medium text-foreground">演讲备注</span>
+                        <span className="font-medium text-foreground">{t('speakerNotes')}</span>
                         {activeNotesModified ? (
                           <span className="rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
-                            已修改
+                            {t('modifiedLabel')}
                           </span>
                         ) : null}
                       </div>
@@ -1385,12 +1391,12 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                           variant="ghost"
                           size="sm"
                           onClick={() => setNotesDraft(active.key, active.notes ?? '')}
-                          aria-label="恢复演讲备注原文"
+                          aria-label={t('restoreNotesAria')}
                           data-testid="pptx-edit-notes-reset"
                           className="h-7 gap-1"
                         >
                           <RotateCcw className="h-3.5 w-3.5" />
-                          恢复原文
+                          {t('restoreOriginal')}
                         </Button>
                       ) : null}
                     </div>
@@ -1398,8 +1404,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                       value={activeNotes}
                       onChange={(event) => setNotesDraft(active.key, event.target.value)}
                       rows={2}
-                      aria-label={`${activeNumber} 页演讲备注`}
-                      placeholder="为这张幻灯片补充演讲备注，换行可分段"
+                      aria-label={t('notesAria', { number: activeNumber })}
+                      placeholder={t('notesPlaceholder')}
                       data-testid={`pptx-edit-notes-${activeNumber}`}
                       className="min-h-14 resize-y font-sans text-label leading-5"
                     />
@@ -1410,7 +1416,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                   active.images.length === 0 ? (
                     <div className="empty-state-center">
                       <FileText className="mr-2 h-5 w-5" />
-                      这张幻灯片没有可编辑的文本框、表格或图片，可点击上方“新增文本框”或“插入图片”继续编辑。
+                      {t('emptySlideHint')}
                     </div>
                   ) : (
                     <>
