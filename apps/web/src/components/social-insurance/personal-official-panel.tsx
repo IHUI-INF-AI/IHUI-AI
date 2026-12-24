@@ -176,6 +176,7 @@ export function PersonalOfficialPanel({
   onOfficialSessionLoggedIn?: () => void | Promise<void>
 }) {
   const t = useTranslations('socialInsurancePersonal')
+  const ta = useTranslations('socialInsuranceAssist')
   const [jobs, setJobs] = React.useState<JobRow[]>([])
   const [session, setSession] = React.useState<SessionState | null>(null)
   const [meta, setMeta] = React.useState<StopMetaItem[]>([])
@@ -711,7 +712,7 @@ export function PersonalOfficialPanel({
       title: t('colStatus'),
       render: (row) => {
         const state = STATUS_COPY[row.status] ?? FALLBACK_STATUS
-        return <span className={state.tone}>{state.label}</span>
+        return <span className={state.tone}>{ta(state.label)}</span>
       },
     },
     {
