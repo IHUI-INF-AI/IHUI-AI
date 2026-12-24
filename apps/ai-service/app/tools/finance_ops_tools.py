@@ -136,6 +136,7 @@ FINANCE_TAX_ROUTES: dict[str, tuple[str, str]] = {
     "filing.return.officialScan": ("POST", "/api/fin-accounting/filing/returns/:id/official/scan"),
     "filing.return.officialCalibrationAudit": ("POST", "/api/fin-accounting/filing/returns/:id/official/calibration-audit"),
     "filing.return.officialPreflight": ("POST", "/api/fin-accounting/filing/returns/:id/official/preflight"),
+    "filing.return.officialCalibrationApply": ("POST", "/api/fin-accounting/filing/returns/:id/official/calibration-apply"),
     "filing.return.officialRun": ("POST", "/api/fin-accounting/filing/returns/:id/official/run"),
     "filing.return.officialBatchRun": ("POST", "/api/fin-accounting/filing/returns/official/batch-run"),
     "filing.task.paymentScript": ("GET", "/api/fin-accounting/filing-tasks/:id/payment-official/script"),
@@ -143,6 +144,7 @@ FINANCE_TAX_ROUTES: dict[str, tuple[str, str]] = {
     "filing.task.paymentScan": ("POST", "/api/fin-accounting/filing-tasks/:id/payment-official/scan"),
     "filing.task.paymentCalibrationAudit": ("POST", "/api/fin-accounting/filing-tasks/:id/payment-official/calibration-audit"),
     "filing.task.paymentPreflight": ("POST", "/api/fin-accounting/filing-tasks/:id/payment-official/preflight"),
+    "filing.task.paymentCalibrationApply": ("POST", "/api/fin-accounting/filing-tasks/:id/payment-official/calibration-apply"),
     "filing.task.paymentRun": ("POST", "/api/fin-accounting/filing-tasks/:id/payment-official/run"),
     "filing.task.paymentBatchRun": ("POST", "/api/fin-accounting/filing-tasks/payment-official/batch-run"),
     "filing.task.certificateScript": ("GET", "/api/fin-accounting/filing-tasks/:id/certificate-official/script"),
@@ -150,6 +152,7 @@ FINANCE_TAX_ROUTES: dict[str, tuple[str, str]] = {
     "filing.task.certificateScan": ("POST", "/api/fin-accounting/filing-tasks/:id/certificate-official/scan"),
     "filing.task.certificateCalibrationAudit": ("POST", "/api/fin-accounting/filing-tasks/:id/certificate-official/calibration-audit"),
     "filing.task.certificatePreflight": ("POST", "/api/fin-accounting/filing-tasks/:id/certificate-official/preflight"),
+    "filing.task.certificateCalibrationApply": ("POST", "/api/fin-accounting/filing-tasks/:id/certificate-official/calibration-apply"),
     "filing.task.certificateRun": ("POST", "/api/fin-accounting/filing-tasks/:id/certificate-official/run"),
     "filing.task.certificateBatchRun": ("POST", "/api/fin-accounting/filing-tasks/certificate-official/batch-run"),
 }
@@ -251,6 +254,8 @@ FINANCE_TAX_DESCRIPTION = (
     "最终提交按钮步骤必须带 commit=true,页面回执编号用 extract 命名为 officialRef;脚本禁止包含缴款/扣款/作废申报类按钮);"
     "filing.return.officialPreflight 会真实打开电子税务局页面按脚本执行到提交前一步就停住,不提交,用于核对定位器与页面文字;"
     "保存前可传候选 steps 直接试跑(不保存、不改已存档脚本,回执 source=candidate),不传则使用已存档脚本(source=stored);"
+    "filing.return.officialCalibrationApply(必须传候选 steps)会先做同一套真实页面预检(停在最终提交前,不报送)再保存为已校准申报脚本,"
+    "预检失败不保存且已存档脚本保持原样,预检与保存两份回执一起返回;"
     "filing.return.officialRun(必须传 confirm=true,且只能在本表已复核通过 approved、autoCheck 通过、已完成税局预填比对一致、脚本已校准时执行)"
     "会真实执行页面填报并点击最终提交,成功后回写申报表 filed、申报任务 accepted 与回执号;"
     "若失败在提交之前可直接修正后重试,若已进入提交阶段则返回“可能已提交”并禁止自动重试,必须先到电子税务局核对状态;"
@@ -270,6 +275,8 @@ FINANCE_TAX_DESCRIPTION = (
     "回执/税票号用 extract 命名 officialRef(或 receiptNo),实际缴款金额用 extract 命名 paidAmount;"
     "filing.task.paymentPreflight 会真实打开缴款页面执行到最终缴款按钮前就停住,不付款,用于核验定位器;"
     "保存前可传候选 steps 直接试跑(不保存、不改已存档脚本,回执 source=candidate),不传则使用已存档脚本(source=stored);"
+    "filing.task.paymentCalibrationApply(必须传候选 steps)会先做同一套真实页面预检(停在最终缴款按钮前,不付款)再保存为已校准缴款脚本,"
+    "预检失败不保存且已存档脚本保持原样,预检与保存两份回执一起返回;"
     "filing.task.paymentRun(必须传 confirm=true 与 expectedTaxAmount=申报任务应纳税额,逐分一致)才会真实点击缴款;"
     "成功后回写任务 paidAmount 与 officialPayment 回执,并复用现有 tax.paymentVoucher 自动生成缴税草稿凭证;"
     "若该税种已校准完税凭证下载脚本(cert_<税种>),缴款成功后还会自动尝试取回并归档官方完税凭证,结果返回 taxCertificate/certificateWarning,凭证取回失败不影响已成功的缴款状态;"
@@ -294,6 +301,8 @@ FINANCE_TAX_DESCRIPTION = (
     "(通常先 extract 命名 certificateUrl 再 fetchFile url:\"${certificateUrl}\",官方编号可 extract 命名 officialRef);"
     "filing.task.certificatePreflight 会真实执行下载到内存并用官方证据闸门校验电子税务局 https 域名、非空与 PDF 文件头,不落盘不改数据;"
     "保存前可传候选 steps 直接试跑(不落盘、不写任务数据、不改已存档脚本,回执 source=candidate),不传则使用已存档脚本(source=stored);"
+    "filing.task.certificateCalibrationApply(必须传候选 steps)会先真实下载到内存并通过官方证据闸门预检(不落盘、不写任务数据)再保存为已校准下载脚本,"
+    "预检失败不保存且已存档脚本保持原样,预检与保存两份回执一起返回;"
     "filing.task.certificateRun 执行下载并在校验通过后原样归档官方 PDF 到私有存证目录,在申报任务 receiptPayload.taxCertificate 写入 sha256/来源地址/官方编号/时间,"
     "返回 certificate.downloadPath 供下载原件;重复执行可刷新归档,失败不触碰缴款与申报状态;"
     "AI 不得伪造、重排或用系统自排凭证代替官方完税凭证;若页面下载地址不是电子税务局 https 官方域名或不是 PDF,会直接拒收;"
@@ -322,16 +331,19 @@ async def finance_tax_ops(arguments: Any) -> dict[str, Any]:  # noqa: ARG001
             "filing.return.officialScan": 60.0,
             "filing.return.officialCalibrationAudit": 60.0,
             "filing.return.officialPreflight": 120.0,
+            "filing.return.officialCalibrationApply": 120.0,
             "filing.return.officialRun": 180.0,
             "filing.return.officialBatchRun": 600.0,
             "filing.task.paymentScan": 60.0,
             "filing.task.paymentCalibrationAudit": 60.0,
             "filing.task.paymentPreflight": 120.0,
+            "filing.task.paymentCalibrationApply": 120.0,
             "filing.task.paymentRun": 180.0,
             "filing.task.paymentBatchRun": 600.0,
             "filing.task.certificateScan": 60.0,
             "filing.task.certificateCalibrationAudit": 60.0,
             "filing.task.certificatePreflight": 180.0,
+            "filing.task.certificateCalibrationApply": 180.0,
             "filing.task.certificateRun": 180.0,
             "filing.task.certificateBatchRun": 600.0,
         },
