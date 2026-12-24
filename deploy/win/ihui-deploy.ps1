@@ -930,10 +930,65 @@ function Invoke-EntryLayerRefresh {
         $bgFile = Join-Path $Root 'deploy\run\web-bluegreen.json'
         if (Test-Path -LiteralPath $bgFile) { $bgStateTxt = ((Get-Content -LiteralPath $bgFile -Raw -Encoding utf8) -replace "`r?`n", ' ').Trim() }
     } catch {}
-    Log "ROLLOUT 重启前备援说明:web 双色状态=$bgStateTxt;router 重启的 45s 窗口内若未回来,双色进程仍在各自端口服务(人工出路=Start-Service <服务名>);本步失败将按硬失败收场(不刷绿、不打印部署完成)"
+    Log "ROLLOUT 重启前备援说明:web 双色状态=$bgStateTxt;优先走 supervisor 无停机滚动重载;若回落旧重启通道,45s 窗口内双色进程仍在各自端口服务(人工出路=Start-Service <服务名>);本步失败将按硬失败收场(不刷绿、不打印部署完成)"
+    $runDir = Join-Path $Root 'deploy\run'
     $allOk = $true
     foreach ($t in $targets) {
         $ok = $false
+        # 2026-12-24 零停机滚动重载：router 服务由常驻 supervisor(cluster 主进程)持有监听端口，
+        # 部署写重载请求，新 worker 先 listening 再断开旧 worker 的新连接，8801/8802 全程不断。
+        # 仅当 supervisor 心跳不在位(首次安装前/旧形态)才回落 Restart-IhuiService 旧通道。
+        $role = if ($t.Name -eq 'IHUI-WEB-ROUTER') { 'web' } elseif ($t.Name -eq 'IHUI-API-ROUTER') { 'api' } else { '' }
+        if ($role) {
+            $hbFile = Join-Path $runDir "router-reload-$role.heartbeat.json"
+            $hbFresh = $false
+            if (Test-Path -LiteralPath $hbFile) {
+                try {
+                    $hb = Get-Content -LiteralPath $hbFile -Raw -Encoding utf8 | ConvertFrom-Json
+                    $hbAge = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() - [long]$hb.updatedAtMs
+                    if ($hbAge -ge 0 -and $hbAge -le 12000 -and [int]$hb.workerPid -gt 0) { $hbFresh = $true }
+                } catch {}
+            }
+            if ($hbFresh) {
+                $reqId = "$role-$Sha-$(Get-Date -Format 'yyyyMMddHHmmssfff')"
+                $reqFile = Join-Path $runDir "router-reload-$role.request.json"
+                $resFile = Join-Path $runDir "router-reload-$role.result.json"
+                $reqWritten = $false
+                try {
+                    $tmpReq = "$reqFile.tmp"
+                    (@{ id = $reqId; role = $role; sha = $Sha; overall = $cur.Overall; atMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() } | ConvertTo-Json -Compress) | Set-Content -LiteralPath $tmpReq -Encoding utf8 -NoNewline
+                    Move-Item -LiteralPath $tmpReq -Destination $reqFile -Force
+                    $reqWritten = $true
+                } catch {
+                    Log "WARN  入口层滚动重载请求写入失败:$($_.Exception.Message)"
+                }
+                $reloadDeadline = (Get-Date).AddSeconds(75)
+                $res = $null
+                while ($reqWritten -and (Get-Date) -lt $reloadDeadline) {
+                    Start-Sleep -Milliseconds 500
+                    Update-DeployLockHeartbeat
+                    if (-not (Test-Path -LiteralPath $resFile)) { continue }
+                    try { $res = Get-Content -LiteralPath $resFile -Raw -Encoding utf8 | ConvertFrom-Json } catch { continue }
+                    if ([string]$res.id -ne $reqId) { continue }
+                    if ($res.ok -eq $true) {
+                        if (Wait-ServiceProbe -Url $t.Url -TimeoutSec 15) {
+                            $ok = $true
+                            Ok "入口层 $($t.Name) 已通过 supervisor 无停机滚动重载(端口不断,新 worker pid=$($res.pid),耗时 $($res.costMs)ms)"
+                        } else {
+                            Log "WARN  $($t.Name) supervisor 已换新 worker(pid=$($res.pid))但 15s 内 :$($t.Port)/__bg/status 未返回 200 ⇒ 回落旧通道"
+                        }
+                    } else {
+                        Write-HardFailSummary -Class 'entry-layer-router' -Attempts 1 -Detail "supervisor reload failed: $($res.error); 变化文件:$($changed -join ', ')"
+                        Fail "入口层代码变化后 supervisor 滚动重载失败(旧 router 仍在服务,线上未停机):$($res.error)" -Detail "变化文件:$($changed -join ', ');旧 worker pid=$($res.keptPid)" -Reason 'entry-layer-router-reload-failed'
+                    }
+                    break
+                }
+                if (-not $ok) { Log "WARN  $($t.Name) supervisor 滚动重载 75s 内未成功 ⇒ 回落旧重启通道" }
+            } else {
+                Log "ROLLOUT 未发现 $($t.Name) 的 supervisor 心跳(未安装或 worker 不在位)⇒ 走旧重启通道"
+            }
+        }
+        if ($ok) { continue }
         for ($attempt = 1; $attempt -le 2; $attempt++) {
             Log "ROLLOUT 重启 $($t.Name)(第 $attempt/2 次)"
             $restarted = Restart-IhuiService -Name $t.Name
