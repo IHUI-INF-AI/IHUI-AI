@@ -40504,6 +40504,13 @@
     "generatedCopy": "已生成编辑稿：{name}"
   },
   "pptxEdit": {
+    "lineSpacing": "行距",
+    "lineSpacingAria": "{name} 行距",
+    "bullet": "项目符号",
+    "bulletAria": "{name} 项目符号",
+    "bulletNone": "无",
+    "bulletDot": "圆点",
+    "bulletDash": "短横线",
     "editedSuffix": "编辑稿",
     "loadZip": "读取演示文稿失败，文件可能已损坏。",
     "loadNoSlides": "这份演示文稿没有可编辑的幻灯片。",

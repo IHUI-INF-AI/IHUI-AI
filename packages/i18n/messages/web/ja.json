@@ -40493,6 +40493,13 @@
     "generatedCopy": "編集稿を生成しました：{name}"
   },
   "pptxEdit": {
+    "lineSpacing": "行間",
+    "lineSpacingAria": "{name} 行間",
+    "bullet": "箇条書き",
+    "bulletAria": "{name} 箇条書き",
+    "bulletNone": "なし",
+    "bulletDot": "記号",
+    "bulletDash": "ダッシュ",
     "editedSuffix": "編集稿",
     "loadZip": "プレゼンテーションの読み込みに失敗しました。ファイルが破損している可能性があります。",
     "loadNoSlides": "このプレゼンテーションには編集できるスライドがありません。",

@@ -40504,6 +40504,13 @@
     "generatedCopy": "已產生編輯稿：{name}"
   },
   "pptxEdit": {
+    "lineSpacing": "行距",
+    "lineSpacingAria": "{name} 行距",
+    "bullet": "項目符號",
+    "bulletAria": "{name} 項目符號",
+    "bulletNone": "無",
+    "bulletDot": "圓點",
+    "bulletDash": "短橫線",
     "editedSuffix": "編輯稿",
     "loadZip": "讀取簡報失敗，檔案可能已損毀。",
     "loadNoSlides": "這份簡報沒有可編輯的投影片。",

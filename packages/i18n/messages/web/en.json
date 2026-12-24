@@ -40489,6 +40489,13 @@
     "generatedCopy": "Edited copy created: {name}"
   },
   "pptxEdit": {
+    "lineSpacing": "Line spacing",
+    "lineSpacingAria": "{name} line spacing",
+    "bullet": "Bullets",
+    "bulletAria": "{name} bullets",
+    "bulletNone": "None",
+    "bulletDot": "Dot",
+    "bulletDash": "Dash",
     "editedSuffix": "edited",
     "loadZip": "Failed to read the presentation. The file may be corrupted.",
     "loadNoSlides": "This presentation has no editable slides.",

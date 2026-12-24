@@ -40493,6 +40493,13 @@
     "generatedCopy": "편집본 생성됨: {name}"
   },
   "pptxEdit": {
+    "lineSpacing": "줄 간격",
+    "lineSpacingAria": "{name} 줄 간격",
+    "bullet": "글머리 기호",
+    "bulletAria": "{name} 글머리 기호",
+    "bulletNone": "없음",
+    "bulletDot": "점",
+    "bulletDash": "대시",
     "editedSuffix": "편집본",
     "loadZip": "프레젠테이션을 읽지 못했습니다. 파일이 손상되었을 수 있습니다.",
     "loadNoSlides": "이 프레젠테이션에는 편집할 수 있는 슬라이드가 없습니다.",
