@@ -88,6 +88,13 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
     expect(ARTIFACT_SHELL_JS).toContain('renderStoragePerm')
     expect(ARTIFACT_SHELL_JS).toContain('invite-on')
     expect(ARTIFACT_SHELL_JS).toContain('invite-off')
+    expect(ARTIFACT_SHELL_JS).toContain('Create share link')
+    expect(ARTIFACT_SHELL_JS).toContain('Copy link')
+    expect(ARTIFACT_SHELL_JS).toContain('Update to latest')
+    expect(ARTIFACT_SHELL_JS).toContain('Stop sharing')
+    expect(ARTIFACT_SHELL_JS).toContain('api("share"')
+    expect(ARTIFACT_SHELL_JS).toContain('api("link-update"')
+    expect(ARTIFACT_SHELL_JS).toContain('api("unshare"')
     expect(ARTIFACT_SHELL_JS).toContain('openDiffDrawer')
     expect(ARTIFACT_SHELL_JS).toContain('openDBBrowser')
     expect(ARTIFACT_SHELL_JS).toContain('Compare versions')
@@ -453,6 +460,17 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
       const afterUnshare = await postJson(base, { t: shellToken, op: 'invite' })
       expect(afterUnshare.status).toBe(200)
       expect(afterUnshare.json).toEqual({ shared: false })
+      const pageShare = await postJson(base, { t: pageToken, op: 'share' })
+      expect(pageShare.status).toBe(403)
+      const sharedByShell = await postJson(base, { t: shellToken, op: 'share' })
+      expect(sharedByShell.status).toBe(200)
+      expect(sharedByShell.json).toMatchObject({
+        shared: true,
+        version: 2,
+        comments: false,
+        access: 'anyone',
+      })
+      expect(String(sharedByShell.json.url)).toContain('/s/')
     } finally {
       await app.close()
     }
