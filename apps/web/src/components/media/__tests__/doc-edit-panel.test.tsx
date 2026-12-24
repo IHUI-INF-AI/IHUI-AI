@@ -149,6 +149,36 @@ describe('DocEditPanel 文档图片编辑', () => {
     expect((contentTypes.match(/Extension="png"/g) ?? []).length).toBe(1)
   })
 
+  it('支持查找替换正文内容并写回编辑稿', async () => {
+    const bytes = await makeImageDocx({ paragraphs: ['第一段', '第二段'] })
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <DocEditPanel
+        file={docxBlob(bytes)}
+        name="查找文档.docx"
+        onClose={() => {}}
+        onSaved={(blob, name) => saved.push({ blob, name })}
+      />,
+    )
+    await screen.findByTestId('doc-edit-image-0')
+    fireEvent.click(screen.getByTestId('doc-edit-find-toggle'))
+    fireEvent.change(screen.getByTestId('doc-edit-find-input'), { target: { value: '段' } })
+    fireEvent.change(screen.getByTestId('doc-edit-replace-input'), { target: { value: '节' } })
+    fireEvent.click(screen.getByTestId('doc-edit-replace-all'))
+    await waitFor(() =>
+      expect((screen.getByLabelText('文档正文') as HTMLTextAreaElement).value).toBe(
+        '<p>第一节</p><p>第二节</p>',
+      ),
+    )
+    fireEvent.click(screen.getByText('保存为 Word'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const zip = await JSZip.loadAsync(await saved[0]!.blob.arrayBuffer())
+    const xml = await zip.file('word/document.xml')!.async('string')
+    expect(xml).toContain('第一节')
+    expect(xml).toContain('第二节')
+    expect(xml).not.toContain('第一段')
+  })
+
   it('删除原有图片后保存，图片从文档中移除', async () => {
     const bytes = await makeImageDocx({ paragraphs: ['第一段', '第二段'] })
     const saved: { blob: Blob; name: string }[] = []

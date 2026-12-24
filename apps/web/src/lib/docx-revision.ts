@@ -2668,6 +2668,88 @@ const BLOCK_TAGS = new Set(['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'pre'])
  * 把 Tiptap 产出的 HTML 解析成可写回 docx 的段落列表；只保留正文与基础格式，
  * 图片/链接等超出当前段落写回能力的节点按纯文字处理（不丢失文字）。
  */
+export interface DocxTextReplaceResult {
+  readonly html: string
+  readonly count: number
+}
+
+/**
+ * 在文档编辑器 HTML 中跨内联样式节点查找并全部替换文本。
+ * 按块级段落逐段处理，不跨段落匹配；替换文本继承匹配起始处的字符样式。
+ */
+export function replaceDocxEditorText(
+  html: string,
+  search: string,
+  replacement: string,
+  options: { readonly matchCase?: boolean } = {},
+): DocxTextReplaceResult {
+  if (!search || typeof DOMParser === 'undefined') return { html, count: 0 }
+  const doc = new DOMParser().parseFromString(html, 'text/html')
+  const selector = 'p,li,h1,h2,h3,h4,h5,h6,blockquote,td,th'
+  const blockElements = Array.from(doc.body.querySelectorAll(selector)).filter(
+    (element) => !element.querySelector(selector),
+  )
+  const blocks: Element[] = blockElements.length > 0 ? blockElements : [doc.body]
+  const matchCase = options.matchCase === true
+  const needle = matchCase ? search : search.toLocaleLowerCase()
+  let total = 0
+
+  for (const block of blocks) {
+    const walker = doc.createTreeWalker(block, NodeFilter.SHOW_TEXT)
+    const nodes: Array<{ node: Text; start: number; originalLength: number }> = []
+    let text = ''
+    let current = walker.nextNode()
+    while (current) {
+      const node = current as Text
+      if (node.data.length > 0) {
+        nodes.push({ node, start: text.length, originalLength: node.data.length })
+        text += node.data
+      }
+      current = walker.nextNode()
+    }
+    if (nodes.length === 0) continue
+    const haystack = matchCase ? text : text.toLocaleLowerCase()
+    const matches: number[] = []
+    let from = 0
+    while (from <= haystack.length - needle.length) {
+      const index = haystack.indexOf(needle, from)
+      if (index < 0) break
+      matches.push(index)
+      from = index + needle.length
+    }
+    if (matches.length === 0) continue
+    total += matches.length
+
+    for (let matchIndex = matches.length - 1; matchIndex >= 0; matchIndex -= 1) {
+      const start = matches[matchIndex]!
+      const end = start + search.length - 1
+      const startIndex = nodes.findIndex(
+        (item) => item.start <= start && start < item.start + item.originalLength,
+      )
+      const endIndex = nodes.findIndex(
+        (item) => item.start <= end && end < item.start + item.originalLength,
+      )
+      if (startIndex < 0 || endIndex < 0) continue
+      const startItem = nodes[startIndex]!
+      const endItem = nodes[endIndex]!
+      const startOffset = start - startItem.start
+      const endOffset = end - endItem.start
+      if (startIndex === endIndex) {
+        const data = startItem.node.data
+        startItem.node.data = data.slice(0, startOffset) + replacement + data.slice(endOffset + 1)
+        continue
+      }
+      startItem.node.data = startItem.node.data.slice(0, startOffset) + replacement
+      endItem.node.data = endItem.node.data.slice(endOffset + 1)
+      for (let index = startIndex + 1; index < endIndex; index += 1) {
+        nodes[index]!.node.data = ''
+      }
+    }
+  }
+
+  return total > 0 ? { html: doc.body.innerHTML, count: total } : { html, count: 0 }
+}
+
 export function parseEditorHtmlToParagraphs(html: string): DocxEditorParagraph[] {
   if (typeof DOMParser === 'undefined') return []
   const doc = new DOMParser().parseFromString(html, 'text/html')
