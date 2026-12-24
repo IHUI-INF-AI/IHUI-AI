@@ -51,6 +51,47 @@ export interface MessageConversationItem {
   pinned?: boolean
 }
 
+/** 消息中心私信对话消息(可选;仅小程序私信详情使用) */
+export interface MessagePrivateChatMessage {
+  id: string
+  content: string
+  createdAt?: string
+  /** 是否本人发出(右侧气泡) */
+  self?: boolean
+}
+
+/** 消息中心私信对话视图(可选;缺省不渲染,RN 端零变化) */
+export interface MessagePrivateChatProps {
+  userName: string
+  messages: MessagePrivateChatMessage[]
+  inputValue: string
+  onInputChange: (value: string) => void
+  onSend: () => void
+  onBack: () => void
+  placeholder?: string
+  sendLabel?: string
+  emptyText?: string
+}
+
+/** 消息中心通知设置项 */
+export interface MessageSettingsItem {
+  key: string
+  label: string
+  desc?: string
+  enabled: boolean
+}
+
+/** 消息中心通知设置弹层(可选;缺省不渲染,RN 端零变化) */
+export interface MessageSettingsModalProps {
+  visible: boolean
+  title: string
+  subtitle?: string
+  closeLabel: string
+  items: MessageSettingsItem[]
+  onToggle: (key: string, enabled: boolean) => void
+  onClose: () => void
+}
+
 /** 消息中心共享屏 props */
 export interface MessageCenterScreenProps {
   t: TFunction
@@ -72,6 +113,9 @@ export interface MessageCenterScreenProps {
   /** 置顶/取消置顶会话回调(可选;不传则会话行不渲染置顶按钮)。
    *  调用方一律经 @ihui/api-client setConversationPinned 发起,失败必须有可见反馈。 */
   onTogglePin?: (item: MessageConversationItem) => void
+  /** 会话行「标记已读」入口(可选;不传则不渲染) */
+  onMarkReadConversation?: (item: MessageConversationItem) => void
+  conversationMarkReadLabel?: string
   onBack: () => void
   /** 已解析配色方案,驱动 tokens 明暗;默认 'light' */
   colorScheme?: 'light' | 'dark'
@@ -79,6 +123,8 @@ export interface MessageCenterScreenProps {
   tabs?: { key: string; label: string; unread?: number }[]
   /** 会话区块只在激活 tab 命中该 key 时渲染;不传则在所有 tab 渲染(现状) */
   conversationsTab?: string
+  /** 会话区块在多个 tab 下渲染(可选;优先于 conversationsTab) */
+  conversationsTabs?: string[]
   /** 搜索条;传了才渲染。过滤由平台负责(共享屏不发请求) */
   search?: { value: string; placeholder?: string; onChangeText: (v: string) => void }
   /** 页头右侧设置入口;不传则不渲染该按钮 */
@@ -91,6 +137,10 @@ export interface MessageCenterScreenProps {
   onDeleteConversation?: (item: MessageConversationItem) => void
   /** 自定义 tab 内容(如私信 tab);返回 null 回落默认会话/消息区 */
   renderTabBody?: (tab: string) => ReactNode | null
+  /** 通知设置弹层(可选;缺省不渲染) */
+  settingsModal?: MessageSettingsModalProps
+  /** 私信对话视图(可选;传入时整屏切换到对话,缺省不渲染) */
+  privateChat?: MessagePrivateChatProps
   /** 是否还有下一页;显式 false 时隐藏「加载更多」(不传且给了 onLoadMore 则显示) */
   hasMore?: boolean
   /** 正在加载下一页 */

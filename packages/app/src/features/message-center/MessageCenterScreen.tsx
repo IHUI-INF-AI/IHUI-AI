@@ -29,7 +29,7 @@ import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { SectionHeader } from '../../components/SectionHeader'
-import { Avatar, badgeTextStyle, cardSurface, Button, Tappable } from '@ihui/ui-native'
+import { Avatar, badgeTextStyle, cardSurface, Button, Input, Sheet, Switch, Tappable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { PageShell } from '../../components/PageShell'
@@ -57,16 +57,21 @@ export function MessageCenterScreen({
   conversations,
   onPressConversation,
   onTogglePin,
+  onMarkReadConversation,
+  conversationMarkReadLabel,
   onBack,
   colorScheme = 'light',
   tabs,
   conversationsTab,
+  conversationsTabs,
   search,
   onPressSettings,
   notification,
   onMarkRead,
   onDeleteConversation,
   renderTabBody,
+  settingsModal,
+  privateChat,
   hasMore,
   loadingMore,
   onLoadMore,
@@ -82,8 +87,10 @@ export function MessageCenterScreen({
   /** tab 配置:平台注入优先;不传时回落四档默认 tab(文案仍取 i18n,与旧版一致) */
   const tabList: { key: string; label: string; unread?: number }[] =
     tabs ?? TABS.map((key) => ({ key, label: t(`messageCenter.type.${key}`) }))
-  /** 会话区块:未指定 conversationsTab 时保持旧行为(所有 tab 都渲染) */
-  const showConversations = conversationsTab === undefined || conversationsTab === activeTab
+  /** 会话区块:未指定 conversationsTab/conversationsTabs 时保持旧行为(所有 tab 都渲染) */
+  const showConversations = conversationsTabs
+    ? conversationsTabs.includes(activeTab)
+    : conversationsTab === undefined || conversationsTab === activeTab
   /** 自定义 tab 体(如私信);返回 null/undefined 时走默认会话 + 消息列表 */
   const customBody = renderTabBody ? renderTabBody(activeTab) : null
   const hasCustomBody = customBody !== null && customBody !== undefined
@@ -112,7 +119,78 @@ export function MessageCenterScreen({
     return t(pinned ? 'messageCenter.unpin' : 'messageCenter.pin')
   }
 
+  /** 私信会话整屏(仅平台传入 privateChat 时渲染;其它端零影响) */
+  if (privateChat) {
+    return (
+      <PageShell
+        style={styles.container}
+        onBack={privateChat.onBack}
+        backLabel={t('common.back')}
+        title={privateChat.userName}
+        colorScheme={colorScheme}
+      >
+        <View style={styles.chatPage}>
+          <ScrollView style={styles.scroll} contentContainerStyle={styles.chatBody}>
+            {privateChat.messages.length === 0 ? (
+              <EmptyState
+                title={privateChat.emptyText ?? t('messageCenter.empty')}
+                colorScheme={colorScheme}
+              />
+            ) : (
+              privateChat.messages.map((msg) => (
+                <View
+                  key={msg.id}
+                  style={[styles.chatRow, msg.self ? styles.chatRowSelf : null]}
+                >
+                  <View
+                    style={[
+                      styles.chatBubble,
+                      msg.self ? styles.chatBubbleSelf : styles.chatBubbleOther,
+                    ]}
+                  >
+                    <Text style={[styles.chatText, msg.self ? styles.chatTextSelf : null]}>
+                      {msg.content}
+                    </Text>
+                    {msg.createdAt ? (
+                      <Text
+                        style={[
+                          styles.chatTime,
+                          msg.self ? styles.chatTimeSelf : null,
+                          scaleText(styles.chatTime),
+                        ]}
+                        allowFontScaling={false}
+                      >
+                        {msg.createdAt}
+                      </Text>
+                    ) : null}
+                  </View>
+                </View>
+              ))
+            )}
+          </ScrollView>
+          <View style={styles.chatInputBar}>
+            <Input
+              value={privateChat.inputValue}
+              onChangeText={privateChat.onInputChange}
+              placeholder={privateChat.placeholder}
+              style={styles.chatInput}
+            />
+            <Button
+              variant="primary"
+              size="regular"
+              disabled={!privateChat.inputValue.trim()}
+              onPress={privateChat.onSend}
+            >
+              {privateChat.sendLabel ?? t('messageCenter.send')}
+            </Button>
+          </View>
+        </View>
+      </PageShell>
+    )
+  }
+
   return (
+    <>
     <PageShell
       style={styles.container}
       onBack={onBack}
@@ -249,6 +327,18 @@ export function MessageCenterScreen({
                               </Text>
                             ) : null}
                           </View>
+                          {/* 会话行「标记已读」:回调不传则不渲染 */}
+                          {onMarkReadConversation && conv.unread && conv.unread > 0 ? (
+                            <Button
+                              variant="secondary"
+                              size="regular"
+                              onPress={() => onMarkReadConversation(conv)}
+                            >
+                              <Text style={styles.convActionText}>
+                                {conversationMarkReadLabel ?? t('messageCenter.markRead')}
+                              </Text>
+                            </Button>
+                          ) : null}
                           {/* 删除会话(小程序 MessageActions 的 onDelete 同形):回调不传则整颗按钮不渲染 */}
                           {onDeleteConversation ? (
                             <Button
@@ -290,10 +380,12 @@ export function MessageCenterScreen({
                 </View>
               ) : null}
               {items.length === 0 ? (
-                <EmptyState
-                  title={emptyText ?? t('messageCenter.empty')}
-                  colorScheme={colorScheme}
-                />
+                showConversations && conversations && conversations.length > 0 ? null : (
+                  <EmptyState
+                    title={emptyText ?? t('messageCenter.empty')}
+                    colorScheme={colorScheme}
+                  />
+                )
               ) : (
                 items.map((item: MessageCenterItem) => (
                   <NotificationCard
@@ -327,6 +419,46 @@ export function MessageCenterScreen({
         </ScrollView>
       )}
     </PageShell>
+    {settingsModal ? (
+      <Sheet
+        open={settingsModal.visible}
+        onOpenChange={(open) => {
+          if (!open) settingsModal.onClose()
+        }}
+        title={settingsModal.title}
+        headerAction={
+          <Button variant="ghost" size="regular" onPress={settingsModal.onClose}>
+            <Text style={styles.settingsCloseText}>{settingsModal.closeLabel}</Text>
+          </Button>
+        }
+        colorScheme={colorScheme}
+      >
+        <View style={styles.settingsBody}>
+          {settingsModal.subtitle ? (
+            <Text style={styles.settingsSubtitle}>{settingsModal.subtitle}</Text>
+          ) : null}
+          {settingsModal.items.map((item, idx) => (
+            <View
+              key={item.key}
+              style={[
+                styles.settingsRow,
+                idx < settingsModal.items.length - 1 ? styles.settingsRowGap : null,
+              ]}
+            >
+              <View style={styles.settingsTextWrap}>
+                <Text style={styles.settingsLabel}>{item.label}</Text>
+                {item.desc ? <Text style={styles.settingsDesc}>{item.desc}</Text> : null}
+              </View>
+              <Switch
+                checked={item.enabled}
+                onCheckedChange={(checked) => settingsModal.onToggle(item.key, checked)}
+              />
+            </View>
+          ))}
+        </View>
+      </Sheet>
+    ) : null}
+    </>
   )
 }
 
@@ -425,6 +557,87 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing['2xs'],
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,
+      color: tk.text.secondary,
+    },
+    convActionText: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
+    // ── 私信整屏(可选 privateChat;其它端不传零影响) ──
+    chatPage: { flex: 1 },
+    chatBody: {
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacing.md,
+      paddingHorizontal: rnSpacing.md,
+      gap: rnSpacing.sm,
+    },
+    chatRow: { flexDirection: 'row' },
+    chatRowSelf: { justifyContent: 'flex-end' },
+    chatBubble: {
+      maxWidth: '78%',
+      borderRadius: rnRadiusFor.card,
+      paddingHorizontal: rnSpacing.md,
+      paddingVertical: rnSpacing.sm,
+    },
+    chatBubbleOther: { ...cardSurface(tk) },
+    chatBubbleSelf: { backgroundColor: tk.brand.cta },
+    chatText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+    },
+    chatTextSelf: { color: tk.brand.ctaForeground },
+    chatTime: {
+      marginTop: rnSpacing['2xs'],
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.medium,
+    },
+    chatTimeSelf: { color: tk.brand.ctaForeground, opacity: 0.8 },
+    chatInputBar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.sm,
+      paddingHorizontal: rnSpacing.md,
+      paddingVertical: rnSpacing.sm,
+      borderTopWidth: 1,
+      borderTopColor: tk.line.divider,
+      backgroundColor: tk.surface.bg,
+    },
+    chatInput: { flex: 1 },
+    // ── 通知设置弹层(可选 settingsModal;其它端不传零影响) ──
+    settingsBody: { gap: rnSpacing.sm, paddingBottom: rnSpacing.md },
+    settingsSubtitle: {
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
+      color: tk.text.secondary,
+    },
+    settingsCloseText: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
+    settingsRow: {
+      ...cardSurface(tk),
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: rnSpacing.md,
+      paddingHorizontal: rnSpacing.md,
+      paddingVertical: rnSpacing.sm,
+    },
+    settingsRowGap: { marginBottom: rnSpacing.xs },
+    settingsTextWrap: { flex: 1, minWidth: 0 },
+    settingsLabel: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.primary,
+    },
+    settingsDesc: {
+      marginTop: rnSpacing['2xs'],
+      fontSize: rnType.label.size,
+      lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
     },
     loadMoreBtn: {

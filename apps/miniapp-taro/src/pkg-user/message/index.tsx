@@ -4,7 +4,6 @@
 
 // 镜像 packages/app/src/features/message-center/MessageCenterScreen.tsx
 import { useI18n } from '@/i18n'
-import { View, Text } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
 import { useState, useCallback, useMemo } from 'react'
 import { MessageCenterScreen } from '@ihui/rn-app/features/message-center/MessageCenterScreen'
@@ -14,7 +13,13 @@ import {
   noticeDetailCopyText,
   readNoticeSessionId,
 } from '@ihui/shared/notifications'
-import type { MessageCenterItem, NoticeDetailData } from '@ihui/types'
+import type {
+  MessageCenterItem,
+  MessageConversationItem,
+  MessagePrivateChatMessage,
+  MessageSettingsItem,
+  NoticeDetailData,
+} from '@ihui/types'
 import {
   get,
   post,
@@ -26,23 +31,9 @@ import {
 } from '@/api'
 import { useAuthReadyGate } from '@/hooks/use-auth-ready-gate'
 import { logger } from '@/utils/logger'
-import { getTopBarMetrics } from '@/utils/system-info'
 import ThemeRoot from '@/components/ThemeRoot'
-import NavBar from '@/components/NavBar'
-import {
-  SystemNotice,
-  PrivateMessageList,
-  MessageDetail,
-  MessageActions,
-  NotificationSettings,
-  type MessageTabItem,
-  type SystemNoticeItem,
-  type PrivateMessageItem,
-  type MessageDetailItem,
-  type NotificationSettingItem,
-} from '@/components'
 // 同目录 ./ 子模块:共享屏 order/course 两类的站内消息卡片(还原度门并入本页载体面)
-import { InSiteMessagePane } from './in-site-messages'
+import { createInSiteTabBody } from './in-site-messages'
 import { onToast } from '@/host/on-toast'
 
 /** 与 Web 消息页同页长:通知行走 /notifications,私信会话行走 /messages/list */
@@ -104,6 +95,31 @@ interface HistoryRow {
   isMine?: boolean
 }
 
+interface SystemNoticeRow {
+  id: string
+  title: string
+  content: string
+  type?: 'system'
+  createdAt: string
+  read: boolean
+}
+
+interface PrivateMessageRow {
+  id: string
+  userId: string
+  userName: string
+  userAvatar?: string
+  lastMessage: string
+  lastTime: string
+  unread: number
+}
+
+interface MessageTabConfig {
+  key: string
+  label: string
+  unread?: number
+}
+
 /** Web 消息页 PageClient 的 PAGE_SIZE */
 const PAGE_SIZE = 10
 
@@ -135,8 +151,6 @@ const MESSAGE_TEXT: Record<string, string> = {
 
 const EMPTY_ITEMS: MessageCenterItem[] = []
 
-const { menuButton } = getTopBarMetrics()
-
 /** 有 id 且知道走哪条已读端点才给入口 */
 const canActRoom = (room: Room): boolean => Boolean(room.id) && Boolean(room.kind)
 /**
@@ -147,9 +161,6 @@ const roomHasUnread = (room: Room): boolean => {
   if (typeof room.isRead === 'boolean') return room.isRead === false
   return false
 }
-
-const DEFAULT_SYSTEM: SystemNoticeItem[] = []
-const DEFAULT_PRIVATE: PrivateMessageItem[] = []
 
 export default function MessageIndex() {
   const { t, locale } = useI18n()
@@ -162,18 +173,18 @@ export default function MessageIndex() {
   const [bannerClosed, setBannerClosed] = useState(false)
   const [activeTab, setActiveTab] = useState('all')
   const [showSettings, setShowSettings] = useState(false)
-  const [selectedPrivate, setSelectedPrivate] = useState<PrivateMessageItem | null>(null)
+  const [selectedPrivate, setSelectedPrivate] = useState<PrivateMessageRow | null>(null)
   const [detailInput, setDetailInput] = useState('')
-  const [detailMessages, setDetailMessages] = useState<MessageDetailItem[]>([])
-  const [systemList, setSystemList] = useState<SystemNoticeItem[]>(DEFAULT_SYSTEM)
+  const [detailMessages, setDetailMessages] = useState<MessagePrivateChatMessage[]>([])
+  const [systemList, setSystemList] = useState<SystemNoticeRow[]>([])
   /** 系统通知的原始 ISO 时间(id → createdAt);SystemNoticeItem 只有展示串,详情不能再格式化 */
   const [systemIso, setSystemIso] = useState<Record<string, string>>({})
   /** 系统通知的 G2 深链 sessionId(id → sessionId);与 systemIso 同一条投影口径 */
   const [systemSession, setSystemSession] = useState<Record<string, string>>({})
   /** 2026-11-27 三端统一:消息行点击 → 全文抽屉(与 RN/Web 同一份 NoticeDetailSheet) */
   const [noticeDetail, setNoticeDetail] = useState<NoticeDetailData | null>(null)
-  const [privateList, setPrivateList] = useState<PrivateMessageItem[]>(DEFAULT_PRIVATE)
-  const [tabs, setTabs] = useState<MessageTabItem[]>(() => [
+  const [privateList, setPrivateList] = useState<PrivateMessageRow[]>([])
+  const [tabs, setTabs] = useState<MessageTabConfig[]>(() => [
     { key: 'all', label: t('message.tabs.all') },
     { key: 'system', label: t('message.tabs.system') },
     { key: 'order', label: t('messageCenter.type.order') },
@@ -181,7 +192,7 @@ export default function MessageIndex() {
     { key: 'interaction', label: t('message.tabs.interaction') },
     { key: 'private', label: t('message.tabs.private') },
   ])
-  const [settings, setSettings] = useState<NotificationSettingItem[]>(() => [
+  const [settings, setSettings] = useState<MessageSettingsItem[]>(() => [
     {
       key: 'system',
       label: t('message.notifLabels.system'),
@@ -309,7 +320,7 @@ export default function MessageIndex() {
         page: 1,
         pageSize: PAGE_SIZE,
       })
-      const items: SystemNoticeItem[] = (res.list ?? []).map((row) => ({
+      const items: SystemNoticeRow[] = (res.list ?? []).map((row) => ({
         id: row.id,
         title: row.title ?? '',
         content: row.content ?? '',
@@ -347,7 +358,7 @@ export default function MessageIndex() {
         page: 1,
         pageSize: PAGE_SIZE,
       })
-      const items: PrivateMessageItem[] = (res.list ?? []).map((row) => {
+      const items: PrivateMessageRow[] = (res.list ?? []).map((row) => {
         const unread = numericUnread(row.unread)
         return {
           id: row.id,
@@ -371,7 +382,7 @@ export default function MessageIndex() {
   const loadPreferences = useCallback(async () => {
     try {
       const res: NotificationPreferences = await getNotificationPreferences()
-      const items: NotificationSettingItem[] = [
+      const items: MessageSettingsItem[] = [
         {
           key: 'system',
           label: t('message.notifLabels.system'),
@@ -432,8 +443,10 @@ export default function MessageIndex() {
    * 标记已读,与 Web 同出口:通知 PATCH /notifications/:id/read,
    * 会话 POST /messages/:id/read。成功只改本行已读,不把缺字段写成 0。
    */
-  const onRoomMarkRead = (room: Required<Pick<Room, 'id'>> & Room) => {
-    const encoded = encodeURIComponent(room.id)
+  const onRoomMarkRead = (room: Room) => {
+    if (!room.id) return
+    const id = room.id
+    const encoded = encodeURIComponent(id)
     const call =
       room.kind === 'conversation'
         ? post(`/messages/${encoded}/read`)
@@ -441,7 +454,7 @@ export default function MessageIndex() {
     void call
       .then(() => {
         setList((prev) =>
-          prev.map((r) => (r.id === room.id ? { ...r, isRead: true, unread: undefined } : r)),
+          prev.map((r) => (r.id === id ? { ...r, isRead: true, unread: undefined } : r)),
         )
       })
       .catch(() => {
@@ -449,7 +462,7 @@ export default function MessageIndex() {
       })
   }
 
-  const onOpenPrivate = async (item: PrivateMessageItem) => {
+  const onOpenPrivate = async (item: PrivateMessageRow) => {
     setSelectedPrivate(item)
     setDetailMessages([])
     try {
@@ -521,168 +534,136 @@ export default function MessageIndex() {
     }
   }
 
-  /**
-   * 共享屏缺段(进缺段表,不造字段):聚合会话行、系统通知、私信列表、order/course 站内消息
-   * 由本端注入;'all' 空态返回 null ⇒ 交回共享屏 EmptyState,'interaction' 同。
-   */
-  const renderTabBody = (tab: string) => {
-    if (tab === 'order' || tab === 'course') {
-      return (
-        <InSiteMessagePane
-          msgType={tab}
-          onOpen={(row) =>
-            openNotice({
-              id: row.id,
-              title: row.title,
-              content: row.content,
-              type: row.msgType,
-              iso: row.createdAt,
-              isRead: row.isRead,
-            })
-          }
-        />
-      )
-    }
-    if (tab === 'system') {
-      return (
-        <SystemNotice
-          list={systemList}
-          onClick={(item) => {
-            openNotice({
-              id: item.id,
-              title: item.title,
-              content: item.content,
-              type: 'system',
-              iso: systemIso[item.id],
-              read: item.read ?? true,
-              sessionId: systemSession[item.id],
-            })
-            if (item.read !== false) return
-            void patch(`/notifications/${encodeURIComponent(item.id)}/read`)
-              .then(() => {
-                setSystemList((prev) =>
-                  prev.map((row) => (row.id === item.id ? { ...row, read: true } : row)),
-                )
-              })
-              .catch(() => {
-                onToast(t('common.failed'), { kind: 'error' })
-              })
-          }}
-        />
-      )
-    }
-    if (tab === 'private') {
-      return <PrivateMessageList list={privateList} onClick={onOpenPrivate} />
-    }
-    if (tab !== 'all') return null
-    if (loading) {
-      return (
-        <Text className="block text-center text-body text-muted-foreground py-[96rpx]">
-          {t('common.loading')}
-        </Text>
-      )
-    }
-    if (!filtered.length) return null
-    return (
-      <View className="space-y-sm p-[20rpx]">
-        <Text className="block text-body-sm font-semibold text-muted-foreground">
-          {t('messageCenter.conversations')}
-        </Text>
-        {filtered.map((room) => {
-          const unread = roomHasUnread(room)
-          return (
-            <View
-              key={(room.id || room.name) as string}
-              className={`flex flex-row items-start gap-[24rpx] rounded-lg border border-line-container px-[32rpx] py-[24rpx] ${
-                unread ? 'bg-primary/5' : 'bg-card'
-              }`}
-              onClick={() => {
-                if (room.id) {
-                  openNotice({
-                    id: room.id,
-                    title: room.name,
-                    content: room.lastMessage,
-                    type: 'system',
-                    iso: room.iso,
-                    isRead: room.isRead,
-                    sessionId: room.sessionId,
-                  })
-                }
-                if (room.id && canActRoom(room) && room.isRead === false) {
-                  onRoomMarkRead(room as { id: string } & Room)
-                }
-              }}
-            >
-              <View className="flex h-[64rpx] w-[64rpx] shrink-0 items-center justify-center rounded-lg bg-muted">
-                <Text className="text-body font-semibold text-foreground">
-                  {(room.name || '?').charAt(0).toUpperCase()}
-                </Text>
-              </View>
-              <View className="min-w-none flex-1">
-                <View className="flex flex-row items-center gap-[16rpx]">
-                  <Text
-                    className={`truncate text-body font-medium ${
-                      unread ? 'text-primary' : 'text-foreground'
-                    }`}
-                  >
-                    {room.name || t('message.unnamedRoom')}
-                  </Text>
-                  {unread ? (
-                    <View className="h-[12rpx] w-[12rpx] shrink-0 rounded-full bg-primary" />
-                  ) : null}
-                </View>
-                <Text className="mt-[4rpx] line-clamp-2 text-label text-muted-foreground">
-                  {room.lastMessage || t('message.empty')}
-                </Text>
-                {room.createdAt ? (
-                  <Text className="mt-[8rpx] text-label tabular-nums text-muted-foreground">
-                    {room.createdAt}
-                  </Text>
-                ) : null}
-              </View>
-              {canActRoom(room) && unread ? (
-                <MessageActions
-                  onMarkRead={() => onRoomMarkRead(room as { id: string } & Room)}
-                  markReadLabel={t('messageCenter.markRead')}
-                />
-              ) : null}
-            </View>
+const systemItems = useMemo<MessageCenterItem[]>(
+    () =>
+      systemList.map((item) => ({
+        id: item.id,
+        type: 'system',
+        title: item.title,
+        content: item.content,
+        read: item.read,
+        createdAt: item.createdAt,
+        ...(systemSession[item.id] ? { sessionId: systemSession[item.id] } : {}),
+      })),
+    [systemList, systemSession],
+  )
+
+  const allConversations = useMemo<MessageConversationItem[]>(
+    () =>
+      filtered.map((room) => ({
+        id: room.id || room.name || '',
+        name: room.name || t('message.unnamedRoom'),
+        lastMessage: room.lastMessage || t('message.empty'),
+        time: room.createdAt,
+        unread: roomHasUnread(room)
+          ? typeof room.unread === 'number'
+            ? room.unread
+            : 1
+          : 0,
+      })),
+    [filtered, t],
+  )
+
+  const privateConversations = useMemo<MessageConversationItem[]>(
+    () =>
+      privateList.map((item) => ({
+        id: item.id,
+        name: item.userName || t('message.unnamedRoom'),
+        ...(item.userAvatar ? { avatar: item.userAvatar } : {}),
+        lastMessage: item.lastMessage,
+        time: item.lastTime,
+        unread: item.unread,
+      })),
+    [privateList, t],
+  )
+
+  const markSystemRead = useCallback(
+    (item: MessageCenterItem) => {
+      if (item.read) return
+      void patch(`/notifications/${encodeURIComponent(item.id)}/read`)
+        .then(() => {
+          setSystemList((prev) =>
+            prev.map((row) => (row.id === item.id ? { ...row, read: true } : row)),
           )
-        })}
-      </View>
-    )
+        })
+        .catch(() => {
+          onToast(t('common.failed'), { kind: 'error' })
+        })
+    },
+    [t],
+  )
+
+  const renderTabBody = useMemo(
+    () =>
+      createInSiteTabBody((row) => {
+        openNotice({
+          id: row.id,
+          title: row.title,
+          content: row.content,
+          type: row.msgType,
+          iso: row.createdAt,
+          ...(typeof row.isRead === 'boolean' ? { isRead: row.isRead } : {}),
+        })
+      }),
+    [openNotice],
+  )
+
+  const onPressItem = useCallback(
+    (item: MessageCenterItem) => {
+      openNotice({
+        id: item.id,
+        title: item.title,
+        content: item.content,
+        type: 'system',
+        iso: systemIso[item.id],
+        read: item.read,
+        sessionId: systemSession[item.id],
+      })
+      markSystemRead(item)
+    },
+    [markSystemRead, openNotice, systemIso, systemSession],
+  )
+
+  const onPressRoomConversation = (conv: MessageConversationItem) => {
+    const room = list.find((row) => row.id === conv.id)
+    if (!room) return
+    if (room.id) {
+      openNotice({
+        id: room.id,
+        title: room.name,
+        content: room.lastMessage,
+        type: 'system',
+        iso: room.iso,
+        isRead: room.isRead,
+        sessionId: room.sessionId,
+      })
+    }
+    if (canActRoom(room) && room.isRead === false) onRoomMarkRead(room)
   }
 
-  if (selectedPrivate) {
-    return (
-      <ThemeRoot>
-        <View className="min-h-screen bg-background">
-          <NavBar
-            title={selectedPrivate.userName}
-            showBack
-            onBack={() => setSelectedPrivate(null)}
-          />
-          <View style={{ height: `${menuButton.top + menuButton.height + 8}px` }} />
-          <View style={{ height: 'calc(100vh - 60px)' }}>
-            <MessageDetail
-              userName={selectedPrivate.userName}
-              userAvatar={undefined}
-              messages={detailMessages}
-              inputValue={detailInput}
-              onInput={setDetailInput}
-              onSend={onSendDetail}
-            />
-          </View>
-        </View>
-      </ThemeRoot>
-    )
+  const onPressPrivateConversation = (conv: MessageConversationItem) => {
+    const item = privateList.find((row) => row.id === conv.id)
+    if (item) void onOpenPrivate(item)
   }
+
+  const onMarkReadConversation = (conv: MessageConversationItem) => {
+    if (activeTab !== 'all') return
+    const room = list.find((row) => row.id === conv.id)
+    if (room && canActRoom(room)) onRoomMarkRead(room)
+  }
+
+  const activeConversations =
+    activeTab === 'all'
+      ? allConversations
+      : activeTab === 'private'
+        ? privateConversations
+        : undefined
 
   return (
     <ThemeRoot>
       <MessageCenterScreen
         t={sharedT}
-        items={EMPTY_ITEMS}
+        items={activeTab === 'system' ? systemItems : EMPTY_ITEMS}
         activeTab={activeTab}
         onSelectTab={onTabChange}
         tabs={tabs}
@@ -690,6 +671,19 @@ export default function MessageIndex() {
         refreshing={false}
         error={loadError}
         onRefresh={() => void load()}
+        onPressItem={activeTab === 'system' ? onPressItem : undefined}
+        onMarkRead={activeTab === 'system' ? markSystemRead : undefined}
+        conversations={activeConversations}
+        conversationsTabs={['all', 'private']}
+        onPressConversation={
+          activeTab === 'private'
+            ? onPressPrivateConversation
+            : activeTab === 'all'
+              ? onPressRoomConversation
+              : undefined
+        }
+        onMarkReadConversation={activeTab === 'all' ? onMarkReadConversation : undefined}
+        conversationMarkReadLabel={sharedT('messageCenter.markRead')}
         search={
           activeTab === 'all'
             ? {
@@ -704,6 +698,30 @@ export default function MessageIndex() {
         onBack={() => void Taro.navigateBack()}
         emptyText={keyword ? t('message.notFound') : t('message.empty')}
         renderTabBody={renderTabBody}
+        settingsModal={{
+          visible: showSettings,
+          title: t('message.notificationSettings'),
+          subtitle: sharedT('notification.settings'),
+          closeLabel: t('message.close'),
+          items: settings,
+          onToggle: (key, enabled) => void onToggleSetting(key, enabled),
+          onClose: () => setShowSettings(false),
+        }}
+        privateChat={
+          selectedPrivate
+            ? {
+                userName: selectedPrivate.userName,
+                messages: detailMessages,
+                inputValue: detailInput,
+                onInputChange: setDetailInput,
+                onSend: onSendDetail,
+                onBack: () => setSelectedPrivate(null),
+                placeholder: t('message.inputPlaceholder'),
+                sendLabel: t('message.sendBtn'),
+                emptyText: t('message.startConversation'),
+              }
+            : undefined
+        }
         onToast={onToast}
       />
       {/* 全文抽屉:与 RN 共用 packages/app 的同一份 NoticeDetailSheet(经 rn-compat 直渲) */}
@@ -726,32 +744,6 @@ export default function MessageIndex() {
           }}
           colorScheme="light"
         />
-      )}
-      {showSettings && (
-        <View
-          className="fixed inset-none z-[2000]"
-          style={{ background: 'var(--color-black-50)' }}
-          onClick={() => setShowSettings(false)}
-        >
-          <View
-            className="absolute bottom-none left-none right-none bg-card ui-panel rounded-t-xl max-h-[80vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-            hoverClass="opacity-60"
-          >
-            <View className="flex items-center justify-between px-lg py-md mb-sm">
-              <Text className="text-body font-medium text-foreground">
-                {t('message.notificationSettings')}
-              </Text>
-              <Text
-                className="text-body text-muted-foreground"
-                onClick={() => setShowSettings(false)}
-              >
-                {t('message.close')}
-              </Text>
-            </View>
-            <NotificationSettings items={settings} onToggle={onToggleSetting} />
-          </View>
-        </View>
       )}
     </ThemeRoot>
   )
