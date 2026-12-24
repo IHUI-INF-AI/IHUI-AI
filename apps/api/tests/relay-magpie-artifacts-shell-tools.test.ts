@@ -82,6 +82,8 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
     expect(ARTIFACT_SHELL_JS).toContain('openStorageDialog')
     expect(ARTIFACT_SHELL_JS).toContain('deleteArtifactUi')
     expect(ARTIFACT_SHELL_JS).toContain('Permissions & storage')
+    expect(ARTIFACT_SHELL_JS).toContain('printArtifact')
+    expect(ARTIFACT_SHELL_JS).toContain('frame.contentWindow.print()')
     expect(ARTIFACT_SHELL_JS).toContain('openDiffDrawer')
     expect(ARTIFACT_SHELL_JS).toContain('openDBBrowser')
     expect(ARTIFACT_SHELL_JS).toContain('Compare versions')
