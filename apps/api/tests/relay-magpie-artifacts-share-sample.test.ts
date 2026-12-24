@@ -199,4 +199,40 @@ describe('shared page AI sampling', () => {
     expect(limited.statusCode).toBe(429)
     expect(limited.json().error.code).toBe('rate_limited')
   })
+
+  it('forwards sample to view visitors only with sample.shared opt-in while keeping interact gate', async () => {
+    vi.mocked(forwardToChannel).mockImplementation((async () => completion('ok')) as never)
+    const app = Fastify()
+    await app.register(magpieArtifactsPageRoutes as never)
+
+    const plain = await publishShared({ sample: { images: true } })
+    const plainCfg = await pageConfig(app, plain.shareId)
+    expect(plainCfg.cfg.caps.sample).toBeUndefined()
+
+    const opted = await publishShared({ sample: { shared: true, images: true } })
+    const optedCfg = await pageConfig(app, opted.shareId)
+    expect(optedCfg.cfg.caps.sample).toEqual({ shared: true, images: true })
+    const denied = await app.inject({
+      method: 'POST',
+      url: `/api/shares/${opted.shareId}/rt/sample`,
+      headers: { 'content-type': 'text/plain', cookie: optedCfg.cookie },
+      payload: JSON.stringify({
+        t: optedCfg.cfg.token,
+        messages: [{ role: 'user', content: 'Say hi' }],
+      }),
+    })
+    expect(denied.statusCode).toBe(403)
+    expect(denied.json().error.code).toBe('not_granted')
+    await setShareAccess(opted.id, { defaultRole: 'interact' })
+    const allowed = await app.inject({
+      method: 'POST',
+      url: `/api/shares/${opted.shareId}/rt/sample`,
+      headers: { 'content-type': 'text/plain', cookie: optedCfg.cookie },
+      payload: JSON.stringify({
+        t: optedCfg.cfg.token,
+        messages: [{ role: 'user', content: 'Say hi' }],
+      }),
+    })
+    expect(allowed.statusCode).toBe(200)
+  })
 })
