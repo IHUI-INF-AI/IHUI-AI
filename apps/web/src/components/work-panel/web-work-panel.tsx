@@ -992,7 +992,8 @@ export function WebWorkPanel() {
             (t) => t.active && /^https?:/i.test(t.url || ''),
           )?.id
           // 启动参数已打开真实页面时，同样先让它完成首绘再开始补回后台标签。
-          if (anchorId) await new Promise<void>((resolve) => setTimeout(resolve, 120))
+          // 新标签创建会抢占显示，先稳定留出首屏渲染时间，避免目标页一直等到全部标签建完才绘制。
+          if (anchorId) await new Promise<void>((resolve) => setTimeout(resolve, 1000))
           for (const entry of restoreOrder) {
             const err = await dockedBrowserNewTab(entry.url)
             if (err) break
@@ -1007,7 +1008,7 @@ export function WebWorkPanel() {
             if (!anchorId && entry.url === savedActiveUrl) {
               anchorId = tab.id
               // 先让目标页真正显示并完成首绘，再创建其余后台标签。
-              await new Promise<void>((resolve) => setTimeout(resolve, 120))
+              await new Promise<void>((resolve) => setTimeout(resolve, 1000))
             } else if (anchorId && tab.id !== anchorId) {
               await dockedBrowserSwitchTab(anchorId)
             }
