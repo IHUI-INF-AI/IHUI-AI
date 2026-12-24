@@ -66,6 +66,8 @@ const DEFAULT_PAGE_LAYOUT: DocxPageLayout = {
   header: '',
   footer: '',
   pageNumber: false,
+  pageNumberFormat: 'decimal',
+  pageNumberStart: null,
   watermark: '',
   columns: 1,
 }
@@ -1373,6 +1375,8 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
       header?: string
       footer?: string
       pageNumber?: boolean
+      pageNumberFormat?: DocxPageLayout['pageNumberFormat']
+      pageNumberStart?: number | null
       watermark?: string
       columns?: DocxPageLayout['columns']
       margins?: DocxPageMargins
@@ -1404,6 +1408,12 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     }
     if (pageLayout.pageNumber !== originalPageLayout.pageNumber) {
       patch.pageNumber = pageLayout.pageNumber
+    }
+    if (pageLayout.pageNumberFormat !== originalPageLayout.pageNumberFormat) {
+      patch.pageNumberFormat = pageLayout.pageNumberFormat
+    }
+    if (pageLayout.pageNumberStart !== originalPageLayout.pageNumberStart) {
+      patch.pageNumberStart = pageLayout.pageNumberStart
     }
     if (pageLayout.watermark.trim() !== originalPageLayout.watermark.trim()) {
       patch.watermark = pageLayout.watermark
@@ -1993,6 +2003,53 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                   />
                   {t('footerPageNumber')}
                 </label>
+                {pageLayout.pageNumber ? (
+                  <>
+                    <label className="flex items-center gap-1 text-label text-foreground">
+                      {t('pageNumberFormat')}
+                      <select
+                        value={pageLayout.pageNumberFormat}
+                        onChange={(event) =>
+                          setPageLayout((prev) => ({
+                            ...prev,
+                            pageNumberFormat: event.target
+                              .value as DocxPageLayout['pageNumberFormat'],
+                          }))
+                        }
+                        data-testid="doc-edit-page-number-format"
+                        className="h-8 rounded border border-border bg-background px-1 text-label text-foreground"
+                      >
+                        <option value="decimal">{t('pageNumDecimal')}</option>
+                        <option value="upperRoman">{t('pageNumUpperRoman')}</option>
+                        <option value="lowerRoman">{t('pageNumLowerRoman')}</option>
+                        <option value="upperLetter">{t('pageNumUpperLetter')}</option>
+                        <option value="lowerLetter">{t('pageNumLowerLetter')}</option>
+                      </select>
+                    </label>
+                    <label className="flex items-center gap-1 text-label text-foreground">
+                      {t('pageNumberStart')}
+                      <input
+                        type="number"
+                        min={1}
+                        max={9999}
+                        value={pageLayout.pageNumberStart ?? ''}
+                        placeholder={t('pageNumberStartDefault')}
+                        onChange={(event) => {
+                          const raw = event.target.value.trim()
+                          if (raw === '') {
+                            setPageLayout((prev) => ({ ...prev, pageNumberStart: null }))
+                            return
+                          }
+                          const value = Number(raw)
+                          if (!Number.isInteger(value) || value < 1 || value > 9999) return
+                          setPageLayout((prev) => ({ ...prev, pageNumberStart: value }))
+                        }}
+                        data-testid="doc-edit-page-number-start"
+                        className="h-8 w-20 rounded border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
+                      />
+                    </label>
+                  </>
+                ) : null}
               </div>
               <p className="mt-2 text-size-badge text-muted-foreground">{t('pageHint')}</p>
             </div>

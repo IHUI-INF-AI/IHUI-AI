@@ -328,7 +328,10 @@ async function enforceFinRouteOwnership(request: FastifyRequest): Promise<void> 
     await assertFilingTaskIdsOwned(ownerId, stringList(body.taskIds))
     return
   }
-  if (path === '/filing-tasks/payment-official/batch-run') {
+  if (
+    path === '/filing-tasks/payment-official/batch-run' ||
+    path === '/filing-tasks/certificate-official/batch-run'
+  ) {
     // 指定客户必须归属本人;不指定时服务层按 ownerUserId 只筛本人名下客户的申报任务
     if (typeof body.clientId === 'string' && body.clientId) {
       await assertClientOwned(ownerId, body.clientId)

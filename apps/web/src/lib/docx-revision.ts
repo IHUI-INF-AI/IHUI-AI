@@ -239,6 +239,18 @@ export interface DocxPageMargins {
   readonly left: number
 }
 
+/** 页码编号格式，对应 Word 的 w:fmt。 */
+export type DocxPageNumberFormat =
+  'decimal' | 'upperRoman' | 'lowerRoman' | 'upperLetter' | 'lowerLetter'
+
+const DOCX_PAGE_NUMBER_FORMATS: readonly DocxPageNumberFormat[] = [
+  'decimal',
+  'upperRoman',
+  'lowerRoman',
+  'upperLetter',
+  'lowerLetter',
+]
+
 /** 文档页面设置与页眉页脚；custom 表示保留原文档自定义值。 */
 export interface DocxPageLayout {
   readonly paper: DocxPaperSize | 'custom'
@@ -254,6 +266,10 @@ export interface DocxPageLayout {
   readonly footer: string
   /** 页脚是否追加自动页码域。 */
   readonly pageNumber: boolean
+  /** 页码编号格式；默认阿拉伯数字。 */
+  readonly pageNumberFormat: DocxPageNumberFormat
+  /** 起始页码；null 表示沿用文档默认。 */
+  readonly pageNumberStart: number | null
   /** 页眉居中斜向文字水印；空字符串表示无水印。 */
   readonly watermark: string
   /** 正文分栏数；默认单栏。 */
@@ -274,6 +290,10 @@ export interface DocxPageLayoutPatch {
   readonly header?: string
   readonly footer?: string
   readonly pageNumber?: boolean
+  /** 页码编号格式；默认阿拉伯数字。 */
+  readonly pageNumberFormat?: DocxPageNumberFormat
+  /** 起始页码；传 null 恢复默认。 */
+  readonly pageNumberStart?: number | null
   readonly watermark?: string
   readonly columns?: DocxPageColumns
 }
@@ -3071,6 +3091,8 @@ const EMPTY_DOCX_PAGE_LAYOUT: DocxPageLayout = {
   header: '',
   footer: '',
   pageNumber: false,
+  pageNumberFormat: 'decimal',
+  pageNumberStart: null,
   watermark: '',
   columns: 1,
 }
@@ -3279,6 +3301,18 @@ async function readDocxPageLayout(zip: JSZip, xml: string): Promise<DocxPageLayo
       // 关系文件损坏时仍展示页面设置，页眉页脚为空。
     }
   }
+  const pgNumTypeTag = /<w:pgNumType\b[^>]*\/?>/.exec(sect)?.[0] ?? ''
+  const rawPageNumberFormat = xmlAttr(pgNumTypeTag, 'w:fmt') ?? ''
+  const pageNumberFormat: DocxPageNumberFormat = DOCX_PAGE_NUMBER_FORMATS.includes(
+    rawPageNumberFormat as DocxPageNumberFormat,
+  )
+    ? (rawPageNumberFormat as DocxPageNumberFormat)
+    : 'decimal'
+  const rawPageNumberStart = Number(xmlAttr(pgNumTypeTag, 'w:start') ?? '')
+  const pageNumberStart =
+    Number.isInteger(rawPageNumberStart) && rawPageNumberStart >= 1 && rawPageNumberStart <= 9999
+      ? rawPageNumberStart
+      : null
   const headerRef = docxReferenceTag(sect, 'header')
   const footerRef = docxReferenceTag(sect, 'footer')
   const headerRid = headerRef ? xmlAttr(headerRef, 'r:id') : undefined
@@ -3297,6 +3331,8 @@ async function readDocxPageLayout(zip: JSZip, xml: string): Promise<DocxPageLayo
     header: headerPart.text,
     footer: footerPart.text,
     pageNumber: footerPart.pageNumber,
+    pageNumberFormat,
+    pageNumberStart,
     watermark: headerPart.watermark,
     columns: docxColumnsOf(sect),
   }
@@ -3493,13 +3529,16 @@ async function patchDocxPageLayout(
   const hasColumnsChange = patch.columns !== undefined
   const hasBackgroundChange = patch.backgroundColor !== undefined
   const hasPageBordersChange = patch.pageBorders !== undefined
+  const hasPageNumberStyleChange =
+    patch.pageNumberFormat !== undefined || patch.pageNumberStart !== undefined
   const hasLayoutChange =
     hasPaperChange ||
     hasOrientationChange ||
     hasMarginChange ||
     hasColumnsChange ||
     hasBackgroundChange ||
-    hasPageBordersChange
+    hasPageBordersChange ||
+    hasPageNumberStyleChange
   if (!hasHeaderChange && !hasFooterChange && !hasLayoutChange) {
     return { bytes: null }
   }
@@ -3548,6 +3587,22 @@ async function patchDocxPageLayout(
     ) {
       return { bytes: null, reason: 'xml-failed' }
     }
+  }
+
+  if (
+    patch.pageNumberFormat !== undefined &&
+    !DOCX_PAGE_NUMBER_FORMATS.includes(patch.pageNumberFormat)
+  ) {
+    return { bytes: null, reason: 'xml-failed' }
+  }
+  if (
+    patch.pageNumberStart !== undefined &&
+    patch.pageNumberStart !== null &&
+    (!Number.isInteger(patch.pageNumberStart) ||
+      patch.pageNumberStart < 1 ||
+      patch.pageNumberStart > 9999)
+  ) {
+    return { bytes: null, reason: 'xml-failed' }
   }
 
   const originalRelsXml = await loadDocumentRelationships(zip)
@@ -3747,6 +3802,47 @@ async function patchDocxPageLayout(
           inner = insertSectPrElement(inner, 'pgBorders', pgBordersXml, [
             'lnNumType',
             'pgNumType',
+            'cols',
+            'formProt',
+            'vAlign',
+            'noEndnote',
+            'titlePg',
+            'textDirection',
+            'bidi',
+            'rtlGutter',
+            'docGrid',
+            'printerSettings',
+          ])
+        }
+      }
+
+      if (hasPageNumberStyleChange) {
+        const existingTag = /<w:pgNumType\b[^>]*\/?>/.exec(inner)?.[0] ?? ''
+        const existingAttrs = /^<w:pgNumType\b([^>]*?)\/?>$/.exec(existingTag)?.[1]?.trim() ?? ''
+        const currentFormatRaw = xmlAttr(existingTag, 'w:fmt') ?? ''
+        const currentFormat = DOCX_PAGE_NUMBER_FORMATS.includes(
+          currentFormatRaw as DocxPageNumberFormat,
+        )
+          ? (currentFormatRaw as DocxPageNumberFormat)
+          : 'decimal'
+        const currentStartRaw = Number(xmlAttr(existingTag, 'w:start') ?? '')
+        const currentStart =
+          Number.isInteger(currentStartRaw) && currentStartRaw >= 1 && currentStartRaw <= 9999
+            ? currentStartRaw
+            : null
+        const nextFormat = patch.pageNumberFormat ?? currentFormat
+        const nextStart = patch.pageNumberStart !== undefined ? patch.pageNumberStart : currentStart
+        let attrs = existingAttrs
+          .replace(/\bw:fmt="[^"]*"/g, '')
+          .replace(/\bw:start="[^"]*"/g, '')
+          .replace(/\s+/g, ' ')
+          .trim()
+        if (nextFormat !== 'decimal') attrs = `${attrs} w:fmt="${nextFormat}"`.trim()
+        if (nextStart !== null) attrs = `${attrs} w:start="${nextStart}"`.trim()
+        if (!attrs) {
+          inner = inner.replace(/<w:pgNumType\b[^>]*\/?>/g, '')
+        } else {
+          inner = insertSectPrElement(inner, 'pgNumType', `<w:pgNumType ${attrs}/>`, [
             'cols',
             'formProt',
             'vAlign',

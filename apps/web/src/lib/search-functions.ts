@@ -33,10 +33,12 @@ export function collectSearchableNavItems(): NavItem[] {
 /**
  * 在已过滤的导航项里按关键词匹配功能入口。
  *
- * - 匹配面与旧 /search 页逐字一致:`<i18n 标签> <动态标签> <href>` 小写包含;
- * - 同一 href 只出一次;若同一 href 在清单里有多个名称(后台分组父项与首子项共用地址等),
- *   组内任一名称命中即返回命中的条目与名称,避免后登记的页面名搜不到;
- * - 命中数达到 limit 即停。
+ * - 匹配面:`<i18n 标签> <动态标签> <href>` 小写包含；
+ * - 同一 href 只出一次；若同一 href 在清单里有多个名称（后台分组父项与首子项共用地址等），
+ *   组内按「完全相等 > 开头匹配 > 包含 > 仅路径命中」取最贴切的一条，同分时优先叶子页面
+ *   （避免只搜路径时展示分组父项名、把具体页面名吞掉）；
+ * - 跨入口按匹配度降序、同分保持导航原始顺序，再截断到 limit（2026-12-25 起不再
+ *   「先到先得」被前面顺序不相关的包含项挤掉精确匹配）。
  *
  * @param items   已按权限 / 档位过滤后的导航项
  * @param query   用户输入
@@ -51,29 +53,40 @@ export function matchFunctionEntries(
   const q = query.trim().toLowerCase()
   if (!q) return []
   // 同一 href 可能登记多次（后台分组父项与首子项共用地址、域入口与域清单重叠等）。
-  // 先按 href 分组并保留首次出现顺序，再在组内逐条尝试：任一名称命中即返回命中的
-  // 变体与名称，不能像旧实现那样见到 href 就跳过，否则后面那条的中文名永远搜不到。
+  // 先按 href 分组并保留首次出现顺序，再在组内逐条评分：任一名称命中都参与比较，
+  // 不能像旧实现那样见到第一条命中就返回，否则后登记的页面名永远排不上来。
   const groups = new Map<string, NavItem[]>()
   for (const item of items) {
     const list = groups.get(item.href)
     if (list) list.push(item)
     else groups.set(item.href, [item])
   }
-  const matched: { item: NavItem; label: string }[] = []
+  const ranked: { item: NavItem; label: string; score: number; order: number }[] = []
+  let order = 0
   for (const variants of groups.values()) {
-    let hit: { item: NavItem; label: string } | null = null
+    let best: { item: NavItem; label: string; score: number; leaf: number } | null = null
     for (const item of variants) {
       const label = labelOf(item)
-      const haystack = `${label} ${item.dynamicLabel ?? ''} ${item.href}`.toLowerCase()
-      if (haystack.includes(q)) {
-        hit = { item, label }
-        break
+      const text = label.trim().toLowerCase()
+      const score =
+        text === q
+          ? 4
+          : text.startsWith(q)
+            ? 3
+            : text.includes(q)
+              ? 2
+              : item.href.toLowerCase().includes(q)
+                ? 1
+                : 0
+      if (score === 0) continue
+      const leaf = item.children && item.children.length > 0 ? 0 : 1
+      if (!best || score > best.score || (score === best.score && leaf > best.leaf)) {
+        best = { item, label, score, leaf }
       }
     }
-    if (!hit) continue
-    matched.push(hit)
-    if (matched.length >= limit) break
+    if (best) ranked.push({ item: best.item, label: best.label, score: best.score, order: order++ })
   }
-  return matched
+  ranked.sort((a, b) => b.score - a.score || a.order - b.order)
+  return ranked.slice(0, limit).map(({ item, label }) => ({ item, label }))
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

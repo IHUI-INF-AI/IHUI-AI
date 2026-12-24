@@ -20,9 +20,9 @@ import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, resolve, sep } from 'node:path'
 
-import { eq } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm'
 
-import { finFilingTask } from '@ihui/database'
+import { finClient, finFilingTask } from '@ihui/database'
 
 import { db } from '../../db/index.js'
 import { AppError } from '../../errors/AppError.js'
@@ -83,6 +83,56 @@ export interface PublicTaxCertificateMeta {
   scriptKey: string
   scriptVersion: number
   downloadPath: string
+}
+
+export interface CertificateBatchRow {
+  id: string
+  taxType: string
+  period: string
+  status: string
+  taxAmount: string | null
+  paidAmount: string | null
+  receiptPayload: Record<string, unknown> | null
+}
+
+export interface CertificateBatchScript {
+  calibrated: boolean
+  steps: readonly OfficialStep[]
+}
+
+export interface CertificateBatchPlan {
+  total: number
+  runnable: string[]
+  skipped: Array<{
+    taskId: string
+    taxType: string
+    period: string
+    code: string
+    message: string
+  }>
+}
+
+export interface CertificateBatchItemResult {
+  taskId: string
+  ok: boolean
+  taxType?: string
+  period?: string
+  officialRef?: string | null
+  summary?: string | null
+  certificate?: PublicTaxCertificateMeta | null
+  code?: string
+  message?: string
+}
+
+export interface CertificateBatchRunResult {
+  ok: boolean
+  total: number
+  runnable: number
+  attempted: number
+  succeeded: number
+  failed: number
+  results: CertificateBatchItemResult[]
+  skipped: CertificateBatchPlan['skipped']
 }
 
 const CERTIFICATE_FORBIDDEN_ACTION_RE = /缴款|扣款|作废|提交申报|申报提交/
@@ -203,6 +253,52 @@ export function evaluateCertificateReadiness(input: {
   const checked = validateCertificateScriptSteps(input.steps)
   if (!checked.ok) return fail(checked.code, checked.reason)
   return { ok: true }
+}
+
+/**
+ * 批量完税凭证补取选单(纯函数):
+ * - 已归档凭证的任务跳过,避免重复取回;
+ * - 其余逐条复用 evaluateCertificateReadiness 同一套门槛;
+ * - 不可取项带任务号/税种/期间/原因跳过,只把可执行任务按原顺序返回。
+ */
+export function planCertificateBatch(
+  rows: readonly CertificateBatchRow[],
+  scriptOf: (taxType: string) => CertificateBatchScript,
+): CertificateBatchPlan {
+  const runnable: string[] = []
+  const skipped: CertificateBatchPlan['skipped'] = []
+  const skip = (row: CertificateBatchRow, code: string, message: string) => {
+    skipped.push({ taskId: row.id, taxType: row.taxType, period: row.period, code, message })
+  }
+  for (const row of rows) {
+    if (readTaxCertificateMeta(row.receiptPayload)) {
+      skip(row, 'FILING_CERTIFICATE_ALREADY_ARCHIVED', '该任务已归档完税凭证，无需重复取回')
+      continue
+    }
+    let taxAmountCents: number
+    let paidAmountCents: number
+    try {
+      taxAmountCents = toCents(row.taxAmount, '应纳税额')
+      paidAmountCents = toCents(row.paidAmount, '已缴税额')
+    } catch {
+      skip(row, 'FILING_CERTIFICATE_AMOUNT_INVALID', '任务金额格式异常，无法自动下载完税凭证')
+      continue
+    }
+    const script = scriptOf(row.taxType)
+    const ready = evaluateCertificateReadiness({
+      status: row.status,
+      calibrated: script.calibrated,
+      steps: script.steps,
+      taxAmountCents,
+      paidAmountCents,
+    })
+    if (!ready.ok) {
+      skip(row, ready.code, ready.message)
+      continue
+    }
+    runnable.push(row.id)
+  }
+  return { total: rows.length, runnable, skipped }
 }
 
 /** 归档相对路径(相对 privateUploadsDir),期间与任务号做字符白名单清洗 */
@@ -638,6 +734,118 @@ export async function readFilingTaskCertificateFile(taskId: string) {
     sha256,
     sourceUrl: meta.sourceUrl,
     officialRef: meta.officialRef,
+  }
+}
+
+/**
+ * 多任务/多客户批量补取完税凭证:
+ * - 只挑已受理、已缴税、尚未归档且脚本已校准的任务(单批最多 50 条);
+ * - 逐任务复用单任务同一套门槛与官方证据校验;
+ * - 取回是只读操作,单条失败不终止后续,失败项可重试;已成功项照常归档。
+ */
+export async function runFilingCertificateBatch(input: {
+  clientId?: string | undefined
+  period?: string | undefined
+  userId?: string | null | undefined
+  ownerUserId?: string | null | undefined
+}): Promise<CertificateBatchRunResult> {
+  const filters: SQL[] = [
+    eq(finFilingTask.status, 'accepted'),
+    sql`coalesce(${finFilingTask.taxAmount}, 0) > 0`,
+    sql`coalesce(${finFilingTask.paidAmount}, 0) > 0`,
+    sql`coalesce(${finFilingTask.receiptPayload}->'taxCertificate'->>'ok', '') <> 'true'`,
+  ]
+  if (input.clientId) filters.push(eq(finFilingTask.clientId, input.clientId))
+  if (input.period) filters.push(eq(finFilingTask.period, input.period))
+  if (input.ownerUserId) {
+    filters.push(
+      inArray(
+        finFilingTask.clientId,
+        db
+          .select({ id: finClient.id })
+          .from(finClient)
+          .where(and(eq(finClient.createdBy, input.ownerUserId), isNull(finClient.deletedAt))),
+      ),
+    )
+  }
+  const rows = await db
+    .select()
+    .from(finFilingTask)
+    .where(and(...filters))
+    .orderBy(asc(finFilingTask.dueDate), asc(finFilingTask.createdAt))
+    .limit(50)
+
+  const scripts = new Map<string, CertificateBatchScript>()
+  for (const row of rows) {
+    if (scripts.has(row.taxType)) continue
+    const loaded = await loadCertificateOfficialScript(row.taxType)
+    scripts.set(row.taxType, { calibrated: loaded.calibrated, steps: loaded.steps })
+  }
+  const plan = planCertificateBatch(
+    rows.map((row) => ({
+      id: row.id,
+      taxType: row.taxType,
+      period: row.period,
+      status: row.status,
+      taxAmount: row.taxAmount,
+      paidAmount: row.paidAmount,
+      receiptPayload: row.receiptPayload,
+    })),
+    (taxType) => scripts.get(taxType) ?? { calibrated: false, steps: [] },
+  )
+  if (plan.runnable.length === 0) {
+    const reasons = plan.skipped
+      .slice(0, 3)
+      .map((item) => `${item.taxType} ${item.period}：${item.message}`)
+      .join('；')
+    throw new AppError(
+      `本批没有可自动取回完税凭证的任务${reasons ? `（${reasons}）` : ''}`,
+      409,
+      'FILING_CERTIFICATE_BATCH_NOTHING_TO_FETCH',
+    )
+  }
+
+  const rowById = new Map(rows.map((row) => [row.id, row]))
+  const results: CertificateBatchItemResult[] = []
+  for (const taskId of plan.runnable) {
+    const row = rowById.get(taskId)
+    if (!row) continue
+    try {
+      const out = await runFilingTaskCertificateOfficial(taskId, {
+        userId: input.userId ?? null,
+      })
+      results.push({
+        taskId,
+        ok: true,
+        taxType: row.taxType,
+        period: row.period,
+        officialRef: out.officialRef,
+        summary: out.summary,
+        certificate: out.certificate,
+      })
+    } catch (err) {
+      const code = err instanceof AppError ? err.errorCode : 'FILING_CERTIFICATE_BATCH_ITEM_FAILED'
+      const message = err instanceof Error ? err.message : '完税凭证自动取回失败'
+      results.push({
+        taskId,
+        ok: false,
+        taxType: row.taxType,
+        period: row.period,
+        code,
+        message,
+      })
+    }
+  }
+  const succeeded = results.filter((item) => item.ok).length
+  return {
+    ok: results.every((item) => item.ok),
+    total: rows.length,
+    runnable: plan.runnable.length,
+    attempted: results.length,
+    succeeded,
+    failed: results.length - succeeded,
+    results,
+    skipped: plan.skipped,
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
