@@ -317,6 +317,32 @@ describe('电子税务局页面扫描与 AI 校准提示', () => {
     const guidance = buildOfficialScanGuidance(normalizeTaxPageScan({ title: '加载中' }))
     expect(guidance.warnings.join('\n')).toContain('未识别到可操作元素')
   })
+
+  it('扫描页面时采集稳定定位器并给 click/type 精确定位提示', () => {
+    expect(TAX_PAGE_SCAN_EXPRESSION).toContain('selectorOf')
+    const scan = normalizeTaxPageScan({
+      buttons: [{ text: '我要申报', tag: 'button', selector: '  #submitDeclare  ' }],
+      inputs: [
+        {
+          label: '销售额',
+          type: 'text',
+          selector: 'input[name="salesAmount"]',
+          hasValue: false,
+        },
+        { label: '无定位器输入项', type: 'text', selector: '   ' },
+      ],
+      selects: [{ label: '申报类型', selector: '#declareType', options: [] }],
+    })
+    expect(scan.buttons[0]?.selector).toBe('#submitDeclare')
+    expect(scan.inputs[0]?.selector).toBe('input[name="salesAmount"]')
+    expect(scan.inputs[1]?.selector).toBeUndefined()
+    expect(scan.selects[0]?.selector).toBe('#declareType')
+    const guidance = buildOfficialScanGuidance(scan)
+    expect(guidance.stepHints.join('\n')).toContain('click（页面元素定位）')
+    expect(guidance.stepHints.join('\n')).toContain('#submitDeclare')
+    expect(guidance.stepHints.join('\n')).toContain('type（页面元素定位 + 填写内容）')
+    expect(guidance.stepHints.join('\n')).toContain('input[name="salesAmount"]')
+  })
 })
 
 describe('多张申报表批量自动报送选单', () => {
