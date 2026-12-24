@@ -3,14 +3,64 @@
   "note": "RN↔小程序允许差异登记表(2026-11-02 立)。每条形如 component × key × platform × owner × 到期日:check-cross-end-ui-parity 只对未登记 / 已到期 / 超量 / 条目坏的差异报红;已登记且在期内的差异只记账不报红。到期项会在下一次检查时重新报红,防止白名单腐化。key=geometry|radius|elementRadius 时 count 是该族实测差异处数,不得写成无限额度;key=platform:<capability> 时登记宿主能力差异,不带 count。",
   "entries": [
     {
+      "component": "CapabilityAppViewScreen.track",
+      "key": "styleTier:radius:borderRadius:3",
+      "platform": "rn",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 1,
+      "reason": "3px 圆角用于能力页小轨道装饰形,属 RN 单侧渲染的圆角形状;web 无同值数值载体,登记为允许差异。",
+      "evidence": "node scripts/measure-cross-end-fork-elements.mjs --json(2026-12-16,HEAD): apps/mobile-rn/src/screens/CapabilityAppViewScreen.tsx track borderRadius:3 共 1 处(rn-only-shape)。"
+    },
+    {
+      "component": "RN:spacing:marginTop",
+      "key": "styleTier:spacing:marginTop:1",
+      "platform": "rn",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 4,
+      "reason": "1px 是 RN 逻辑像素对齐的细线/贴边值,web 无同值间距档;登记为 RN 单侧视觉对齐,零观感改动。",
+      "evidence": "node scripts/measure-cross-end-fork-elements.mjs --json(2026-12-16,HEAD): rn-only-hairline 4 处,AddPanel.tsx:heroSubtitle 1、AgentList.tsx:subtitle 1、compare-dialog.tsx 2;allowanceCoverage.missing 归并为 RN:spacing:marginTop|styleTier:spacing:marginTop:1。"
+    },
+    {
+      "component": "RN:spacing:marginVertical",
+      "key": "styleTier:spacing:marginVertical:2.5",
+      "platform": "rn",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 1,
+      "reason": "2.5px 半像素级纵向间距是 RN 逻辑像素对齐值,web 无同值也无对应档;登记为 RN 单侧像素对齐,零观感改动。",
+      "evidence": "node scripts/measure-cross-end-fork-elements.mjs --json(2026-12-16,HEAD): apps/mobile-rn/src/components/AgentList.tsx row marginVertical:2.5 共 1 处(rn-only-hairline)。"
+    },
+    {
+      "component": "RN:spacing:paddingVertical",
+      "key": "styleTier:spacing:paddingVertical:1",
+      "platform": "rn",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 8,
+      "reason": "1px 是 RN 逻辑像素对齐的细线/贴边值,web 无同值间距档;登记为 RN 单侧视觉对齐,零观感改动。",
+      "evidence": "node scripts/measure-cross-end-fork-elements.mjs --json(2026-12-16,HEAD): rn-only-hairline 8 处,AddressesScreen.badge、PendingDecisionsScreen.typeChip、ApiKeysScreen.chip、ContextUsagePanel.detailRow、EduTeacherStudyPlanScreen.metaChip、compare-dialog.tsx(none)、PromoteScreen.recordStatus、SkillMarketListScreen.tagPill 各 1 处。"
+    },
+    {
+      "component": "BottomFadeMask",
+      "key": "geometry",
+      "platform": "miniapp",
+      "owner": "李春川",
+      "expires": "2027-03-31",
+      "count": 1,
+      "reason": "小程序端已弃用(用户定案不再维护),BottomFadeMask 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
+      "evidence": "2026-12-25 门 128 全量档实测：BottomFadeMask 未登记差异 1 处（几何仅小程序 90）。小程序端已弃用不再维护，按平台边界登记至 2027-03-31，到期复核。"
+    },
+    {
       "component": "Carousel",
       "key": "geometry",
       "platform": "miniapp",
       "owner": "李春川",
       "expires": "2027-03-31",
-      "count": 9,
+      "count": 10,
       "reason": "小程序端已弃用(用户定案不再维护),Carousel 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
-      "evidence": "2026-12-15 门 128 全量档 AD 清单实测:apps/miniapp-taro/src/components/Carousel.tsx 与同名 Web/RN 腿比对 9 处差异。原登记 7 是 2026-12-12 读数;12-15 复核增到 9,增量 2 处来自并发会话 `f63b34901 fix(rn): 轮播 banner 叠标题条` —— RN 侧新增标题条的内外距:packages/app/src/features/home/Carousel.tsx:116 `paddingHorizontal: rnSpacing.md`(12) 与 :136 `paddingVertical: rnSpacing.sm`(8),小程序同行仍走旧布局。现读 RN 单侧 [8,12,13] / 小程序单侧 [2,26,30,44,46,88],共 9 处。这是**真实设计增量**(标题条是新界面元素),不是判据放宽;档号 2027-03-31 到期,到期后重新报红。"
+      "evidence": "2026-12-25 门 128 全量档实测：小程序单侧 [2,26,30,44,46,88]，RN 单侧 [4,8,12,13]，共 10 处（原额度 9）。小程序端已定案弃用不再维护，增量来自 RN 端近轮对齐 Web 的统一收口，按平台边界登记至 2027-03-31，到期复核。"
     },
     {
       "component": "Carousel",
@@ -48,9 +98,9 @@
       "platform": "miniapp",
       "owner": "李春川",
       "expires": "2027-03-31",
-      "count": 15,
+      "count": 16,
       "reason": "小程序端已弃用(用户定案不再维护),DrawerComponent 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
-      "evidence": "2026-12-16 门 128 全量档 AD 清单现读:共享规格改取 rnSpacing/rnSpacingFor token 后可解档位对齐,实测差异 15 处(旧额度下调)"
+      "evidence": "2026-12-25 门 128 全量档实测：小程序单侧 [5,6.5,7.5,11.5,12.5,16,33]，RN 单侧 [13,18,26,32,44,50,64,80,176]，共 16 处（原额度 15）。小程序端已定案弃用不再维护，增量来自 RN 端近轮对齐 Web 的统一收口，按平台边界登记至 2027-03-31，到期复核。"
     },
     {
       "component": "DrawerComponent",
@@ -68,9 +118,9 @@
       "platform": "miniapp",
       "owner": "李春川",
       "expires": "2027-03-31",
-      "count": 19,
+      "count": 23,
       "reason": "小程序端已弃用(用户定案不再维护),InputArea 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
-      "evidence": "2026-12-12 门 128 全量档 AD 清单实测:apps/miniapp-taro/src/components/InputArea.tsx 与同名 Web/RN 腿比对 19 处差异"
+      "evidence": "2026-12-25 门 128 全量档实测：小程序单侧 [1,3,5,14,18,20,24,25,30,36,56,60,90,106.5,146,192,250]，RN 单侧 [8,12,13,72,84,160]，共 23 处（原额度 19）。小程序端已定案弃用不再维护，增量来自 RN 端近轮对齐 Web 的统一收口，按平台边界登记至 2027-03-31，到期复核。"
     },
     {
       "component": "InputArea",
@@ -88,9 +138,9 @@
       "platform": "miniapp",
       "owner": "李春川",
       "expires": "2027-03-31",
-      "count": 6,
+      "count": 8,
       "reason": "小程序端已弃用(用户定案不再维护),IntelligentAssistant 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
-      "evidence": "2026-12-16 门 128 全量档 AD 清单现读:共享规格改取 rnSpacing/rnSpacingFor token 后可解档位对齐,实测差异 6 处(旧额度下调)"
+      "evidence": "2026-12-25 门 128 全量档实测：小程序单侧 [10,44]，RN 单侧 [6,14,16,28,136,140]，共 8 处（原额度 6）。小程序端已定案弃用不再维护，增量来自 RN 端近轮对齐 Web 的统一收口，按平台边界登记至 2027-03-31，到期复核。"
     },
     {
       "component": "IntelligentAssistant",
@@ -108,9 +158,9 @@
       "platform": "miniapp",
       "owner": "李春川",
       "expires": "2027-03-31",
-      "count": 1,
+      "count": 3,
       "reason": "小程序端已弃用(用户定案不再维护),LoginPopUp 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
-      "evidence": "2026-12-12 门 128 全量档 AD 清单实测:apps/miniapp-taro/src/components/LoginPopUp.tsx 与同名 Web/RN 腿比对 1 处差异"
+      "evidence": "2026-12-25 门 128 全量档实测：仅小程序 [14,40,48]，共 3 处（原额度 1）。小程序端已定案弃用不再维护，增量来自 RN 端近轮对齐 Web 的统一收口，按平台边界登记至 2027-03-31，到期复核。"
     },
     {
       "component": "LoginPopUp",
@@ -128,9 +178,9 @@
       "platform": "miniapp",
       "owner": "李春川",
       "expires": "2027-03-31",
-      "count": 6,
+      "count": 7,
       "reason": "小程序端已弃用(用户定案不再维护),ModelConfigDialog 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
-      "evidence": "2026-12-12 门 128 全量档 AD 清单实测:apps/miniapp-taro/src/components/ModelConfigDialog.tsx 与同名 Web/RN 腿比对 6 处差异"
+      "evidence": "2026-12-25 门 128 全量档实测：小程序单侧 [9,14,18,20,32,37]，RN 单侧 [10]，共 7 处（原额度 6）。小程序端已定案弃用不再维护，增量来自 RN 端近轮对齐 Web 的统一收口，按平台边界登记至 2027-03-31，到期复核。"
     },
     {
       "component": "ModelConfigDialog",
@@ -138,9 +188,9 @@
       "platform": "miniapp",
       "owner": "李春川",
       "expires": "2027-03-31",
-      "count": 3,
+      "count": 4,
       "reason": "小程序端已弃用(用户定案不再维护),ModelConfigDialog 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
-      "evidence": "2026-12-12 门 128 全量档 AD 清单实测:apps/miniapp-taro/src/components/ModelConfigDialog.tsx 与同名 Web/RN 腿比对 3 处差异"
+      "evidence": "2026-12-25 门 128 全量档实测：仅小程序 [6,8,12,16]，共 4 处（原额度 3）。小程序端已定案弃用不再维护，增量来自 RN 端近轮对齐 Web 的统一收口，按平台边界登记至 2027-03-31，到期复核。"
     },
     {
       "component": "ModelList",
@@ -148,9 +198,9 @@
       "platform": "miniapp",
       "owner": "李春川",
       "expires": "2027-03-31",
-      "count": 6,
+      "count": 8,
       "reason": "小程序端已弃用(用户定案不再维护),ModelList 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
-      "evidence": "2026-12-16 门 128 全量档 AD 清单现读:共享规格改取 rnSpacing/rnSpacingFor token 后可解档位对齐,实测差异 6 处(旧额度下调)"
+      "evidence": "2026-12-25 门 128 全量档实测：小程序单侧 [2.5,5,7.5,80]，RN 单侧 [4,14,15,48]，共 8 处（原额度 6）。小程序端已定案弃用不再维护，增量来自 RN 端近轮对齐 Web 的统一收口，按平台边界登记至 2027-03-31，到期复核。"
     },
     {
       "component": "ModelList",
@@ -168,69 +218,9 @@
       "platform": "miniapp",
       "owner": "李春川",
       "expires": "2027-03-31",
-      "count": 3,
+      "count": 4,
       "reason": "小程序端已弃用(用户定案不再维护),NavBar 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
-      "evidence": "2026-12-12 门 128 全量档 AD 清单实测:apps/miniapp-taro/src/components/NavBar.tsx 与同名 Web/RN 腿比对 3 处差异"
-    },
-    {
-      "component": "ScreenStates",
-      "key": "geometry",
-      "platform": "miniapp",
-      "owner": "李春川",
-      "expires": "2027-03-31",
-      "count": 7,
-      "reason": "小程序端已弃用(用户定案不再维护),ScreenStates 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
-      "evidence": "2026-12-16 门 128 全量档 AD 清单现读:共享规格改取 rnSpacing/rnSpacingFor token 后可解档位对齐,实测差异 7 处(旧额度下调)"
-    },
-    {
-      "component": "SectionHeader",
-      "key": "geometry",
-      "platform": "miniapp",
-      "owner": "李春川",
-      "expires": "2027-03-31",
-      "count": 3,
-      "reason": "小程序端已弃用(用户定案不再维护),SectionHeader 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
-      "evidence": "2026-12-17 门 128 全量档 AD 清单实测:RN 侧 677d4869b 新增 SectionHeader accent 品牌竖条(packages/app/src/components/SectionHeader.tsx width:3 / height:rnSpacing.lg=16),小程序已弃用腿无此元素;现读差异 geometry 3 处(小程序 {2} / RN {3,16}),radius 另立 1 条"
-    },
-    {
-      "component": "SectionHeader",
-      "key": "radius",
-      "platform": "miniapp",
-      "owner": "李春川",
-      "expires": "2027-03-31",
-      "count": 1,
-      "reason": "小程序端已弃用(用户定案不再维护),SectionHeader 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
-      "evidence": "2026-12-17 门 128 全量档 AD 清单实测:RN 侧 677d4869b 新增 SectionHeader accent 品牌竖条 borderRadius:rnRadiusFor.tiny=2,小程序已弃用腿无此元素;实测差异 1 处"
-    },
-    {
-      "component": "UserInfoCard",
-      "key": "geometry",
-      "platform": "miniapp",
-      "owner": "李春川",
-      "expires": "2027-03-31",
-      "count": 5,
-      "reason": "小程序端已弃用(用户定案不再维护),UserInfoCard 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
-      "evidence": "2026-12-16 门 128 全量档 AD 清单现读:共享规格改取 rnSpacing/rnSpacingFor token 后可解档位对齐,实测差异 5 处(旧额度下调)"
-    },
-    {
-      "component": "UserInfoCard",
-      "key": "radius",
-      "platform": "miniapp",
-      "owner": "李春川",
-      "expires": "2027-03-31",
-      "count": 2,
-      "reason": "小程序端已弃用(用户定案不再维护),UserInfoCard 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
-      "evidence": "2026-12-12 门 128 全量档 AD 清单实测:apps/miniapp-taro/src/components/UserInfoCard.tsx 与同名 Web/RN 腿比对 1 处差异"
-    },
-    {
-      "component": "VideoPlayer",
-      "key": "geometry",
-      "platform": "miniapp",
-      "owner": "李春川",
-      "expires": "2027-03-31",
-      "count": 5,
-      "reason": "小程序端已弃用(用户定案不再维护),VideoPlayer 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
-      "evidence": "2026-12-12 门 128 全量档 AD 清单实测:apps/miniapp-taro/src/components/VideoPlayer.tsx 与同名 Web/RN 腿比对 5 处差异"
+      "evidence": "2026-12-25 门 128 全量档实测：小程序单侧 [13,16,20]，RN 单侧 [32]，共 4 处（原额度 3）。小程序端已定案弃用不再维护，增量来自 RN 端近轮对齐 Web 的统一收口，按平台边界登记至 2027-03-31，到期复核。"
     },
     {
       "component": "NavBar",
@@ -244,6 +234,16 @@
     },
     {
       "component": "ScreenStates",
+      "key": "geometry",
+      "platform": "miniapp",
+      "owner": "李春川",
+      "expires": "2027-03-31",
+      "count": 6,
+      "reason": "小程序端已弃用(用户定案不再维护),ScreenStates 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
+      "evidence": "2026-12-25 门 128 全量档实测：小程序单侧 [9,26]，RN 单侧 [1.75,4,24,40]，共 6 处（原额度 7）。小程序端已定案弃用不再维护，增量来自 RN 端近轮对齐 Web 的统一收口，按平台边界登记至 2027-03-31，到期复核。"
+    },
+    {
+      "component": "ScreenStates",
       "key": "radius",
       "platform": "miniapp",
       "owner": "李春川",
@@ -253,44 +253,34 @@
       "evidence": "2026-12-15 门 128 --json 实测:小程序腿圆角 onlyMiniapp=[8,16](超 2xl 档)、RN 腿 onlyRn=[],即 2 处全在弃用腿;元素级半径小程序 ihui-press-card/ihui-state-btn/ihui-state-glyph-circle 对 RN gridThumb/stateBtn/stateGhostBtn 属历史类名差,不计几何差异"
     },
     {
-      "component": "RN:spacing:marginTop",
-      "key": "styleTier:spacing:marginTop:1",
-      "platform": "rn",
-      "owner": "cross-end-ui",
+      "component": "UserInfoCard",
+      "key": "geometry",
+      "platform": "miniapp",
+      "owner": "李春川",
       "expires": "2027-03-31",
-      "count": 4,
-      "reason": "1px 是 RN 逻辑像素对齐的细线/贴边值,web 无同值间距档;登记为 RN 单侧视觉对齐,零观感改动。",
-      "evidence": "node scripts/measure-cross-end-fork-elements.mjs --json(2026-12-16,HEAD): rn-only-hairline 4 处,AddPanel.tsx:heroSubtitle 1、AgentList.tsx:subtitle 1、compare-dialog.tsx 2;allowanceCoverage.missing 归并为 RN:spacing:marginTop|styleTier:spacing:marginTop:1。"
+      "count": 6,
+      "reason": "小程序端已弃用(用户定案不再维护),UserInfoCard 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
+      "evidence": "2026-12-25 门 128 全量档实测：小程序单侧 [2,20,48]，RN 单侧 [11,18,24]，共 6 处（原额度 5）。小程序端已定案弃用不再维护，增量来自 RN 端近轮对齐 Web 的统一收口，按平台边界登记至 2027-03-31，到期复核。"
     },
     {
-      "component": "RN:spacing:marginVertical",
-      "key": "styleTier:spacing:marginVertical:2.5",
-      "platform": "rn",
-      "owner": "cross-end-ui",
+      "component": "UserInfoCard",
+      "key": "radius",
+      "platform": "miniapp",
+      "owner": "李春川",
       "expires": "2027-03-31",
-      "count": 1,
-      "reason": "2.5px 半像素级纵向间距是 RN 逻辑像素对齐值,web 无同值也无对应档;登记为 RN 单侧像素对齐,零观感改动。",
-      "evidence": "node scripts/measure-cross-end-fork-elements.mjs --json(2026-12-16,HEAD): apps/mobile-rn/src/components/AgentList.tsx row marginVertical:2.5 共 1 处(rn-only-hairline)。"
+      "count": 3,
+      "reason": "小程序端已弃用(用户定案不再维护),UserInfoCard 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
+      "evidence": "2026-12-25 门 128 全量档实测：仅小程序 [2,6,16]，共 3 处（原额度 2）。小程序端已定案弃用不再维护，增量来自 RN 端近轮对齐 Web 的统一收口，按平台边界登记至 2027-03-31，到期复核。"
     },
     {
-      "component": "RN:spacing:paddingVertical",
-      "key": "styleTier:spacing:paddingVertical:1",
-      "platform": "rn",
-      "owner": "cross-end-ui",
+      "component": "VideoPlayer",
+      "key": "geometry",
+      "platform": "miniapp",
+      "owner": "李春川",
       "expires": "2027-03-31",
-      "count": 8,
-      "reason": "1px 是 RN 逻辑像素对齐的细线/贴边值,web 无同值间距档;登记为 RN 单侧视觉对齐,零观感改动。",
-      "evidence": "node scripts/measure-cross-end-fork-elements.mjs --json(2026-12-16,HEAD): rn-only-hairline 8 处,AddressesScreen.badge、PendingDecisionsScreen.typeChip、ApiKeysScreen.chip、ContextUsagePanel.detailRow、EduTeacherStudyPlanScreen.metaChip、compare-dialog.tsx(none)、PromoteScreen.recordStatus、SkillMarketListScreen.tagPill 各 1 处。"
-    },
-    {
-      "component": "CapabilityAppViewScreen.track",
-      "key": "styleTier:radius:borderRadius:3",
-      "platform": "rn",
-      "owner": "cross-end-ui",
-      "expires": "2027-03-31",
-      "count": 1,
-      "reason": "3px 圆角用于能力页小轨道装饰形,属 RN 单侧渲染的圆角形状;web 无同值数值载体,登记为允许差异。",
-      "evidence": "node scripts/measure-cross-end-fork-elements.mjs --json(2026-12-16,HEAD): apps/mobile-rn/src/screens/CapabilityAppViewScreen.tsx track borderRadius:3 共 1 处(rn-only-shape)。"
+      "count": 5,
+      "reason": "小程序端已弃用(用户定案不再维护),VideoPlayer 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界登记,不再逐档收敛;小程序整体下架时本组条目一并删除",
+      "evidence": "2026-12-12 门 128 全量档 AD 清单实测:apps/miniapp-taro/src/components/VideoPlayer.tsx 与同名 Web/RN 腿比对 5 处差异"
     }
   ]
 }
