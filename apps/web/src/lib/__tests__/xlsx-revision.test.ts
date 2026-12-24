@@ -693,6 +693,33 @@ describe('xlsx 表格特性写回', () => {
     expect(noFormula.bytes).toBeNull()
     expect(noFormula.reason).toBe('invalid-cell')
   })
+
+  it('超链接写入外部关系与站内跳转，可往返读取并在清空后移除关系', async () => {
+    const patched = await patchXlsxSheetFeatures(makeWorkbook(), [
+      {
+        sheet: '成绩',
+        hyperlinks: { A1: 'https://example.com/?a=1&b=2', B2: '#说明!A1' },
+      },
+    ])
+    expect(patched.reason).toBeUndefined()
+    expect(patched.bytes).toBeTruthy()
+    const zip = await JSZip.loadAsync(patched.bytes!)
+    const sheetXml = await zip.file('xl/worksheets/sheet1.xml')!.async('string')
+    const relsXml = await zip.file('xl/worksheets/_rels/sheet1.xml.rels')!.async('string')
+    expect(sheetXml).toContain('<hyperlink ref="A1" r:id="rId1"/>')
+    expect(sheetXml).toContain('<hyperlink ref="B2" location="说明!A1"/>')
+    expect(relsXml).toContain('Target="https://example.com/?a=1&amp;b=2"')
+    const model = await readSpreadsheetModel(patched.bytes!, 'xlsx')
+    expect(model.sheets[0]?.hyperlinks).toEqual({
+      A1: 'https://example.com/?a=1&b=2',
+      B2: '#说明!A1',
+    })
+    const cleared = await patchXlsxSheetFeatures(patched.bytes!, [
+      { sheet: '成绩', hyperlinks: {} },
+    ])
+    const clearedModel = await readSpreadsheetModel(cleared.bytes!, 'xlsx')
+    expect(clearedModel.sheets[0]?.hyperlinks).toBeUndefined()
+  })
 })
 
 describe('classifyCellInput', () => {

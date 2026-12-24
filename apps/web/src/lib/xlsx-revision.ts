@@ -440,6 +440,7 @@ export interface XlsxSheetFeatureEdit {
   readonly protected?: boolean
   readonly conditionalFormats?: readonly XlsxConditionalRule[]
   readonly dataValidations?: readonly XlsxDataValidationRule[]
+  readonly hyperlinks?: Readonly<Record<string, string>>
 }
 
 export interface XlsxSheetStructureEdit {
@@ -1680,6 +1681,61 @@ function replaceConditionalFormattingXml(sheetXml: string, block: string): strin
   return cleaned.slice(0, position) + block + cleaned.slice(position)
 }
 
+function replaceHyperlinksXml(
+  sheetXml: string,
+  relsXml: string | null,
+  hyperlinks: Readonly<Record<string, string>>,
+): { sheetXml: string; relsXml: string | null } {
+  const entries = Object.entries(hyperlinks)
+    .map(([ref, target]) => [ref.trim().toUpperCase(), target.trim()] as const)
+    .filter(([ref, target]) => /^[A-Z]{1,3}\d+$/.test(ref) && target.length > 0)
+  let nextRels = (relsXml ?? '').replace(/<Relationship\b[^>]*Type="[^"]*\/hyperlink"[^>]*\/>/g, '')
+  let maxRelId = 0
+  for (const match of nextRels.matchAll(/\bId="rId(\d+)"/g)) {
+    maxRelId = Math.max(maxRelId, Number(match[1]) || 0)
+  }
+  const relIdByRef = new Map<string, string>()
+  const relNodes: string[] = []
+  for (const [ref, target] of entries) {
+    if (target.startsWith('#')) continue
+    maxRelId += 1
+    const relId = `rId${maxRelId}`
+    relIdByRef.set(ref, relId)
+    relNodes.push(
+      `<Relationship Id="${relId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${escapeXmlAttr(target)}" TargetMode="External"/>`,
+    )
+  }
+  if (relNodes.length > 0) {
+    if (nextRels.trim().length === 0) {
+      nextRels = `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${relNodes.join('')}</Relationships>`
+    } else {
+      nextRels = nextRels.replace('</Relationships>', `${relNodes.join('')}</Relationships>`)
+    }
+  }
+  const linkNodes: string[] = []
+  for (const [ref, target] of entries) {
+    if (target.startsWith('#')) {
+      const location = target.slice(1).trim()
+      if (!location) continue
+      linkNodes.push(`<hyperlink ref="${ref}" location="${escapeXmlAttr(location)}"/>`)
+    } else {
+      const relId = relIdByRef.get(ref)
+      if (relId) linkNodes.push(`<hyperlink ref="${ref}" r:id="${relId}"/>`)
+    }
+  }
+  let xml = sheetXml.replace(/<hyperlinks\b[^>]*?(?:\/>|>[\s\S]*?<\/hyperlinks>)/, '')
+  if (linkNodes.length > 0 && !/xmlns:r=/.test(xml)) {
+    xml = xml.replace(
+      /<worksheet\b/,
+      '<worksheet xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"',
+    )
+  }
+  if (linkNodes.length > 0) {
+    xml = xml.replace('</worksheet>', `<hyperlinks>${linkNodes.join('')}</hyperlinks></worksheet>`)
+  }
+  return { sheetXml: xml, relsXml: nextRels.trim().length > 0 ? nextRels : null }
+}
+
 function replaceDataValidationsXml(sheetXml: string, block: string): string {
   const cleaned = sheetXml.replace(
     /<dataValidations\b[^>]*?(?:\/>|>[\s\S]*?<\/dataValidations>)/g,
@@ -1754,6 +1810,16 @@ export async function patchXlsxSheetFeatures(
         const built = buildDataValidationsXml(edit.dataValidations)
         if (!built.valid) return { bytes: null, reason: 'invalid-cell' }
         xml = replaceDataValidationsXml(xml, built.xml)
+        changed += 1
+      }
+      if (edit.hyperlinks !== undefined) {
+        const relsPath = path.replace(/([^/]+)$/, '_rels/$1.rels')
+        const relsEntry = zip.file(relsPath)
+        const currentRels = relsEntry ? await relsEntry.async('string') : null
+        const built = replaceHyperlinksXml(xml, currentRels, edit.hyperlinks)
+        xml = built.sheetXml
+        if (built.relsXml !== null) zip.file(relsPath, built.relsXml)
+        else if (relsEntry) zip.remove(relsPath)
         changed += 1
       }
       zip.file(path, xml)

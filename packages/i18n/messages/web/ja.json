@@ -41468,7 +41468,14 @@
     "indent": "インデント",
     "indentNone": "インデントなし",
     "indentLevel": "インデント {level}",
-    "alignJustify": "両端揃え"
+    "alignJustify": "両端揃え",
+    "hyperlinkTitle": "ハイパーリンク",
+    "hyperlink": "ハイパーリンク",
+    "openLink": "リンクを開く",
+    "linkPlaceholder": "URL（例: https://example.com）または #シート!A1 を入力",
+    "linkSave": "リンクを保存",
+    "linkRemove": "リンクを削除",
+    "linkInvalid": "リンク形式を認識できません。http/https URL、メールアドレス、または #シート!セル を入力してください。"
   },
   "socialInsuranceAssist": {
     "registerRef": "受理番号を登録",

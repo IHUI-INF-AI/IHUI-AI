@@ -41478,7 +41478,14 @@
     "indent": "縮排",
     "indentNone": "無縮排",
     "indentLevel": "縮排 {level} 級",
-    "alignJustify": "左右對齊"
+    "alignJustify": "左右對齊",
+    "hyperlinkTitle": "超連結",
+    "hyperlink": "超連結",
+    "openLink": "開啟連結",
+    "linkPlaceholder": "輸入網址（如 https://example.com）或 #工作表!A1",
+    "linkSave": "儲存連結",
+    "linkRemove": "移除連結",
+    "linkInvalid": "連結格式無法識別，請輸入 http/https 網址、電子郵件地址或 #工作表!儲存格"
   },
   "socialInsuranceAssist": {
     "registerRef": "登記受理號",

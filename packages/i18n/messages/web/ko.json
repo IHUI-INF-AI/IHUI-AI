@@ -41466,7 +41466,14 @@
     "indent": "들여쓰기",
     "indentNone": "들여쓰기 없음",
     "indentLevel": "들여쓰기 {level}단계",
-    "alignJustify": "양쪽 맞춤"
+    "alignJustify": "양쪽 맞춤",
+    "hyperlinkTitle": "하이퍼링크",
+    "hyperlink": "하이퍼링크",
+    "openLink": "링크 열기",
+    "linkPlaceholder": "URL(예: https://example.com) 또는 #시트!A1 입력",
+    "linkSave": "링크 저장",
+    "linkRemove": "링크 제거",
+    "linkInvalid": "링크 형식을 인식할 수 없습니다. http/https URL, 이메일 주소 또는 #시트!셀을 입력하세요."
   },
   "socialInsuranceAssist": {
     "registerRef": "접수번호 등록",
