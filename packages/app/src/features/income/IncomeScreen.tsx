@@ -9,6 +9,7 @@ import type { IncomeCommissionItem, IncomeScreenProps } from '@ihui/types'
 
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { formatPrice } from '@ihui/shared/utils'
+import { MoneyNumberText } from '../../components/MoneyNumberText'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
@@ -22,6 +23,14 @@ import { cardSurface, Button, buttonForeground } from '@ihui/ui-native'
  * 后端 /distribution/list 仅返回 status 0=invalid 1=active,无「待结算/取消结算」区分
  * (见 commission_flows.status 注释),故按 settled + cancelled 组合过滤,数据缺状态时对应 Tab 为空。
  */
+/** 真钱金额动效统一走 MoneyNumberText 的最终值/滚动值格式化（分为原始单位） */
+function formatRmbValue(cents: number | undefined): string {
+  return cents === undefined ? '—' : `¥${formatPrice(Math.round(cents))}`
+}
+function formatRmbCount(cents: number): string {
+  return `¥${formatPrice(Math.round(cents))}`
+}
+
 type IncomeTab = 'all' | 'pending' | 'settled' | 'cancelled'
 const TABS: IncomeTab[] = ['all', 'pending', 'settled', 'cancelled']
 
@@ -124,26 +133,76 @@ export function IncomeScreen({
           <View style={styles.summaryRow}>
             <View style={styles.summaryItem}>
               <Text style={styles.summaryLabel}>{t('income.today')}</Text>
-              <Text style={styles.summaryValue}>¥{formatPrice(data.todayCommission)}</Text>
+              <View style={styles.moneyValueWrap}>
+                <MoneyNumberText
+                  value={data.todayCommission}
+                  format={formatRmbValue}
+                  formatCount={formatRmbCount}
+                  textStyle={[styles.summaryValue, { marginTop: 0 }]}
+                  lineHeight={rnType.heading.lineHeight}
+                  baseColor={tk.text.primary}
+                  tone="money"
+                />
+              </View>
             </View>
             <View style={styles.summaryItem}>
               <Text style={styles.summaryLabel}>{t('income.total')}</Text>
-              <Text style={styles.summaryValue}>¥{formatPrice(data.totalEarnings)}</Text>
+              <View style={styles.moneyValueWrap}>
+                <MoneyNumberText
+                  value={data.totalEarnings}
+                  format={formatRmbValue}
+                  formatCount={formatRmbCount}
+                  textStyle={[styles.summaryValue, { marginTop: 0 }]}
+                  lineHeight={rnType.heading.lineHeight}
+                  baseColor={tk.text.primary}
+                  tone="money"
+                />
+              </View>
             </View>
             <View style={styles.summaryItem}>
               <Text style={styles.summaryLabel}>{t('income.withdrawable')}</Text>
-              <Text style={styles.summaryValue}>¥{formatPrice(data.balance)}</Text>
+              <View style={styles.moneyValueWrap}>
+                <MoneyNumberText
+                  value={data.balance}
+                  format={formatRmbValue}
+                  formatCount={formatRmbCount}
+                  textStyle={[styles.summaryValue, { marginTop: 0 }]}
+                  lineHeight={rnType.heading.lineHeight}
+                  baseColor={tk.text.primary}
+                  tone="money"
+                />
+              </View>
             </View>
           </View>
           {/* 汇总第二行:待结算/已提现(数据源 GET /distribution/overview 的 pending/withdrawnCommission) */}
           <View style={styles.summaryRow}>
             <View style={styles.summaryItem}>
               <Text style={styles.summaryLabel}>{t('income.pending')}</Text>
-              <Text style={styles.summaryValue}>¥{formatPrice(data.pendingCommission)}</Text>
+              <View style={styles.moneyValueWrap}>
+                <MoneyNumberText
+                  value={data.pendingCommission}
+                  format={formatRmbValue}
+                  formatCount={formatRmbCount}
+                  textStyle={[styles.summaryValue, { marginTop: 0 }]}
+                  lineHeight={rnType.heading.lineHeight}
+                  baseColor={tk.text.primary}
+                  tone="money"
+                />
+              </View>
             </View>
             <View style={styles.summaryItem}>
               <Text style={styles.summaryLabel}>{t('income.withdrawn')}</Text>
-              <Text style={styles.summaryValue}>¥{formatPrice(data.withdrawnCommission)}</Text>
+              <View style={styles.moneyValueWrap}>
+                <MoneyNumberText
+                  value={data.withdrawnCommission}
+                  format={formatRmbValue}
+                  formatCount={formatRmbCount}
+                  textStyle={[styles.summaryValue, { marginTop: 0 }]}
+                  lineHeight={rnType.heading.lineHeight}
+                  baseColor={tk.text.primary}
+                  tone="money"
+                />
+              </View>
             </View>
           </View>
           <Button
@@ -242,6 +301,9 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
+    },
+    moneyValueWrap: {
+      marginTop: rnSpacing.sm,
     },
     withdrawBtnText: {
       fontSize: rnType.title.size,
