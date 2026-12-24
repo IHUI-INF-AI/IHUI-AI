@@ -973,6 +973,26 @@ fn service_worker_prelude_hashes() -> &'static Mutex<HashMap<String, u64>> {
     MAP.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
+#[cfg(target_os = "windows")]
+fn service_worker_eval_waiters(
+) -> &'static Mutex<HashMap<String, std::sync::mpsc::Sender<String>>> {
+    static MAP: OnceLock<Mutex<HashMap<String, std::sync::mpsc::Sender<String>>>> = OnceLock::new();
+    MAP.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// 校验暂停期 `Runtime.evaluate` 的回执：只有拿到对应 id 且没有协议错误/JS 异常才算
+/// 容器 prelude 已真正写入 ServiceWorker 全局，避免把异步投递成功的空壳当注入成功。
+fn service_worker_eval_ok(reply: &str) -> bool {
+    let Ok(v) = serde_json::from_str::<Value>(reply) else {
+        return false;
+    };
+    v.get("id").and_then(Value::as_u64) == Some(7401)
+        && v.get("error").is_none()
+        && v.get("result")
+            .and_then(|r| r.get("exceptionDetails"))
+            .is_none()
+}
+
 fn worker_prelude_hash(prelude: &str) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
@@ -15037,6 +15057,58 @@ async fn ensure_service_worker_autoattach(app: AppHandle, tab_id: u64) {
             // 事件订阅随 WebView 存续；把接收器留在进程内直到 WebView 销毁，避免刚注册就被释放。
             std::mem::forget(receiver);
             std::mem::forget(handler);
+            // 同时订阅暂停期会话回执：Target.sendMessageToTarget 只是异步投递，
+            // 必须从 Target.receivedMessageFromTarget 拿到 id=7401 的 Runtime.evaluate 回执，
+            // 才能确认 prelude 已真正进入 ServiceWorker，而不是在上下文未就绪时静默丢失。
+            let eval_handler = DevToolsProtocolEventReceivedEventHandler::create(Box::new(
+                move |_sender, args| {
+                    let Some(args) = args else {
+                        return Ok(());
+                    };
+                    let mut raw = windows_core::PWSTR::null();
+                    if unsafe { args.ParameterObjectAsJson(&mut raw) }.is_ok() {
+                        if let Ok(json) = unsafe { raw.to_string() } {
+                            if let Ok(v) = serde_json::from_str::<Value>(&json) {
+                                let Some(session_id) =
+                                    v.get("sessionId").and_then(Value::as_str)
+                                else {
+                                    return Ok(());
+                                };
+                                let Some(message) =
+                                    v.get("message").and_then(Value::as_str)
+                                else {
+                                    return Ok(());
+                                };
+                                let is_eval_reply = serde_json::from_str::<Value>(message)
+                                    .ok()
+                                    .and_then(|m| m.get("id").and_then(Value::as_u64))
+                                    == Some(7401);
+                                if is_eval_reply {
+                                    let waiter = service_worker_eval_waiters()
+                                        .lock()
+                                        .ok()
+                                        .and_then(|mut m| m.remove(session_id));
+                                    if let Some(tx_reply) = waiter {
+                                        let _ = tx_reply.send(message.to_string());
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Ok(())
+                },
+            ));
+            let eval_receiver = unsafe {
+                core.GetDevToolsProtocolEventReceiver(&HSTRING::from(
+                    "Target.receivedMessageFromTarget",
+                ))
+            }?;
+            let mut eval_token = 0i64;
+            unsafe {
+                eval_receiver.add_DevToolsProtocolEventReceived(&eval_handler, &mut eval_token)?;
+            }
+            std::mem::forget(eval_receiver);
+            std::mem::forget(eval_handler);
             let tx_ok = tx.clone();
             let done = CallDevToolsProtocolMethodCompletedHandler::create(Box::new(
                 move |hr, _raw: String| {
@@ -15084,14 +15156,35 @@ async fn ensure_service_worker_autoattach(app: AppHandle, tab_id: u64) {
 }
 
 #[cfg(target_os = "windows")]
+fn dock_frame_origin_from_url(raw: &str) -> Option<String> {
+    let parsed = Url::parse(raw).ok()?;
+    let effective = match parsed.scheme() {
+        "http" | "https" => parsed,
+        "blob" | "filesystem" => Url::parse(parsed.path()).ok()?,
+        _ => return None,
+    };
+    if !matches!(effective.scheme(), "http" | "https") {
+        return None;
+    }
+    Some(effective.origin().ascii_serialization())
+}
+
+#[cfg(target_os = "windows")]
 fn collect_dock_frame_origins(node: &Value, out: &mut std::collections::HashSet<String>) {
     if let Some(frame) = node.get("frame") {
-        if let Some(url) = frame.get("url").and_then(Value::as_str) {
-            if let Ok(parsed) = Url::parse(url) {
-                if matches!(parsed.scheme(), "http" | "https") {
-                    out.insert(parsed.origin().ascii_serialization());
-                }
-            }
+        if let Some(origin) = frame
+            .get("securityOrigin")
+            .and_then(Value::as_str)
+            .and_then(dock_frame_origin_from_url)
+        {
+            out.insert(origin);
+        }
+        if let Some(origin) = frame
+            .get("url")
+            .and_then(Value::as_str)
+            .and_then(dock_frame_origin_from_url)
+        {
+            out.insert(origin);
         }
     }
     if let Some(children) = node.get("childFrames").and_then(Value::as_array) {
@@ -15116,11 +15209,7 @@ async fn dock_frame_origins(
         }
     }
     if origins.is_empty() {
-        if let Some(origin) = fallback_url
-            .and_then(|u| Url::parse(u).ok())
-            .filter(|u| matches!(u.scheme(), "http" | "https"))
-            .map(|u| u.origin().ascii_serialization())
-        {
+        if let Some(origin) = fallback_url.and_then(dock_frame_origin_from_url) {
             origins.insert(origin);
         }
     }
@@ -15162,26 +15251,73 @@ async fn handle_service_worker_attached(app: &AppHandle, tab_id: u64, raw: Strin
                 .as_ref()
                 .is_some_and(|origin| allowed_origins.contains(origin));
             if same_origin && !prelude.is_empty() {
-                let message = json!({
-                    "id": 7401,
-                    "method": "Runtime.evaluate",
-                    "params": { "expression": prelude, "returnByValue": false, "awaitPromise": false }
-                })
-                .to_string();
-                let send_params = json!({ "sessionId": session_id, "message": message }).to_string();
-                match call_dock_cdp_method(&wv, "Target.sendMessageToTarget", send_params).await {
-                    Ok(_) => {
-                        if let Some(target_id) = info.get("targetId").and_then(Value::as_str) {
-                            service_worker_prelude_hashes()
-                                .lock()
-                                .unwrap_or_else(|e| e.into_inner())
-                                .insert(target_id.to_string(), worker_prelude_hash(&prelude));
+                let deadline = std::time::Instant::now() + Duration::from_secs(3);
+                let mut injected = false;
+                let mut last_err = String::new();
+                loop {
+                    let (tx_reply, rx_reply) = std::sync::mpsc::channel::<String>();
+                    service_worker_eval_waiters()
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .insert(session_id.to_string(), tx_reply);
+                    let message = json!({
+                        "id": 7401,
+                        "method": "Runtime.evaluate",
+                        "params": { "expression": prelude.as_str(), "returnByValue": false, "awaitPromise": false }
+                    })
+                    .to_string();
+                    let send_params =
+                        json!({ "sessionId": session_id, "message": message }).to_string();
+                    match call_dock_cdp_method(&wv, "Target.sendMessageToTarget", send_params)
+                        .await
+                    {
+                        Ok(_) => {
+                            let received = tauri::async_runtime::spawn_blocking(move || {
+                                rx_reply.recv_timeout(Duration::from_millis(1500))
+                            })
+                            .await
+                            .ok()
+                            .and_then(|r| r.ok());
+                            if let Some(reply) = received {
+                                if service_worker_eval_ok(&reply) {
+                                    injected = true;
+                                } else {
+                                    last_err = reply.chars().take(300).collect();
+                                }
+                            } else {
+                                last_err = "等待 Runtime.evaluate 回执超时".to_string();
+                            }
                         }
-                        log::info!("[embedded-browser-dock] 标签 {tab_id} 已在 ServiceWorker 启动前注入容器指纹");
+                        Err(e) => {
+                            last_err = e;
+                        }
                     }
-                    Err(e) => log::debug!(
-                        "[embedded-browser-dock] 标签 {tab_id} ServiceWorker 启动前注入失败: {e}"
-                    ),
+                    service_worker_eval_waiters()
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .remove(session_id);
+                    if injected || std::time::Instant::now() >= deadline {
+                        break;
+                    }
+                    let _ = tauri::async_runtime::spawn_blocking(|| {
+                        std::thread::sleep(Duration::from_millis(80))
+                    })
+                    .await;
+                }
+                if injected {
+                    if let Some(target_id) = info.get("targetId").and_then(Value::as_str) {
+                        service_worker_prelude_hashes()
+                            .lock()
+                            .unwrap_or_else(|e| e.into_inner())
+                            .insert(target_id.to_string(), worker_prelude_hash(&prelude));
+                    }
+                    log::info!(
+                        "[embedded-browser-dock] 标签 {tab_id} 已在 ServiceWorker 启动前注入容器指纹(已确认回执)"
+                    );
+                } else {
+                    log::warn!(
+                        "[embedded-browser-dock] 标签 {tab_id} ServiceWorker 启动前注入未确认: {last_err}"
+                    );
                 }
             }
         }
@@ -19822,20 +19958,37 @@ mod tests {
         assert!(dock_src.contains("Runtime.runIfWaitingForDebugger"));
         assert!(dock_src.contains("Page.getFrameTree"));
         assert!(dock_src.contains("collect_dock_frame_origins"));
+        assert!(dock_src.contains("Target.receivedMessageFromTarget"));
+        assert!(dock_src.contains("service_worker_eval_waiters"));
+        assert!(service_worker_eval_ok(
+            r#"{"id":7401,"result":{"result":{"type":"undefined"}}}"#
+        ));
+        assert!(!service_worker_eval_ok(
+            r#"{"id":7401,"error":{"code":-32000,"message":"Cannot find default execution context"}}"#
+        ));
+        assert!(!service_worker_eval_ok(
+            r#"{"id":7401,"result":{"result":{},"exceptionDetails":{"text":"err"}}}"#
+        ));
         let mut frame_origins = std::collections::HashSet::new();
         collect_dock_frame_origins(
             &json!({
                 "frame": { "url": "https://top.test/app" },
                 "childFrames": [
                     { "frame": { "url": "https://widget.test/embed" } },
-                    { "frame": { "url": "about:blank" } }
+                    { "frame": { "url": "about:blank" } },
+                    { "frame": { "url": "blob:https://blob.test/0f1e2d3c" } },
+                    { "frame": { "url": "filesystem:https://fs.test/temporary/doc.html" } },
+                    { "frame": { "url": "about:srcdoc", "securityOrigin": "https://srcdoc.test" } }
                 ]
             }),
             &mut frame_origins,
         );
         assert!(frame_origins.contains("https://top.test"));
         assert!(frame_origins.contains("https://widget.test"));
-        assert_eq!(frame_origins.len(), 2);
+        assert!(frame_origins.contains("https://blob.test"));
+        assert!(frame_origins.contains("https://fs.test"));
+        assert!(frame_origins.contains("https://srcdoc.test"));
+        assert_eq!(frame_origins.len(), 5);
         let gen = arm_service_worker_watch(987654);
         assert!(service_worker_watch_alive(987654, gen));
         assert!(!service_worker_watch_alive(987654, gen.saturating_sub(1)));
