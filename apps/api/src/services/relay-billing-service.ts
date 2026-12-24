@@ -64,6 +64,11 @@ import { getUserModelMultiplier } from './user-billing-group-service.js'
 import { normalizeModelId } from '@ihui/shared'
 // 动态成本计费(2026-11-14 立):复用「成本 ×3」与 USD→CNY 的既有唯一口径,不另拍汇率/系数
 import { PROFIT_FACTOR, usdToCny } from './model-price-resolver.js'
+// 个人号池平台成本口径：WorkBuddy/Trae 0.25 分/积分，Qoder 订阅覆盖 0 成本
+import {
+  computePersonalPoolCostCents,
+  normalizePersonalPoolProvider,
+} from './personal-pool-cost.js'
 // Relay Webhook 通知(2026-08-01 立,扣费后异步触发 relay.call.completed/failed/balance.low 事件)
 import { notifyRelayEvent } from './webhook-relay-notifier.js'
 // API Key 分组(2026-08-01 立,组池余额检查/扣减)
@@ -375,6 +380,11 @@ interface CalculateCostCacheOptions {
    * 未传/非正数 ⇒ 按平台最低 1 分/次兜底(fail-closed,绝不白送)。
    */
   upstreamCostUsd?: number | null
+  /**
+   * 实际命中的上游平台（可选）。用于同模型跨平台时选对配置行，
+   * 以及个人号池（WorkBuddy/Trae/Qoder）采购成本口径判定。
+   */
+  providerCode?: string | null
 }
 
 /** per_call 上下文分档阈值(与上游报价页对齐):256K=262144,512K=524288 */
@@ -802,7 +812,11 @@ export class ModelPricingMissingError extends Error {
   }
 }
 
-async function queryPricingRows(dbModelId: string, callType: PricingCallType = 'chat') {
+async function queryPricingRows(
+  dbModelId: string,
+  callType: PricingCallType = 'chat',
+  providerHint?: string | null,
+) {
   const modelRows = await dbRead
     .select({
       id: aiModelConfigModels.id,
@@ -814,13 +828,22 @@ async function queryPricingRows(dbModelId: string, callType: PricingCallType = '
       relayPriceMultiplier: aiModelConfigModels.relayPriceMultiplier,
       isRelayPublic: aiModelConfigModels.isRelayPublic,
       enabled: aiModelConfigModels.enabled,
+      // 个人号池成本口径需要：所属 provider + 上游积分倍率（官方积分/千 token）
+      providerCode: sql<string | null>`(select provider_code from ai_model_config where id = ${aiModelConfigModels.configId})`,
+      pointsMultiplier: aiModelConfigModels.pointsMultiplier,
     })
     .from(aiModelConfigModels)
     // 大小写不敏感查表:配置表保留官方大小写(如 Kuka-T),计费归一后为小写,旧 eq 会漏行导致丢倍率
     .where(sql`lower(${aiModelConfigModels.modelId}) = lower(${dbModelId})`)
     .orderBy(asc(aiModelConfigModels.id))
     .limit(50)
-  const modelRow = selectModelConfigRow(modelRows)
+  const hint = normalizePersonalPoolProvider(providerHint)
+  const providerRows = hint
+    ? modelRows.filter(
+        (row) => normalizePersonalPoolProvider((row as { providerCode?: string | null }).providerCode) === hint,
+      )
+    : []
+  const modelRow = selectModelConfigRow(providerRows.length > 0 ? providerRows : modelRows)
 
   // 同一模型可能同时存在 per_image/per_video/per_call/token 多个 active 行:
   // 旧实现只按 effective_at 取最新一条,图片/视频可能落到 token 行(0 token ⇒ 0 元)。
@@ -890,7 +913,24 @@ export function resolveProviderCost(args: {
   cacheReadTokens?: number
   cacheCreationTokens?: number
   isFreeModel?: boolean
+  providerCode?: string | null
+  pointsMultiplier?: number | string | null
+  credits?: number
 }): { providerCostCents: number; providerCostBasis: 'actual' } | Record<string, never> {
+  // 个人号池优先按李总确认口径：Qoder 订阅覆盖 0 成本；WorkBuddy/Trae 0.25 分/积分。
+  const personalPoolCost = computePersonalPoolCostCents({
+    provider: args.providerCode,
+    promptTokens: args.promptTokens,
+    completionTokens: args.completionTokens,
+    upstreamCredits: args.credits,
+    upstreamMultiplier:
+      args.pointsMultiplier === null || args.pointsMultiplier === undefined
+        ? null
+        : Number(args.pointsMultiplier),
+  })
+  if (personalPoolCost !== null) {
+    return { providerCostCents: roundCents(personalPoolCost), providerCostBasis: 'actual' }
+  }
   const dynamicUsd =
     typeof args.dynamicCostUsd === 'number' &&
     Number.isFinite(args.dynamicCostUsd) &&
@@ -956,15 +996,22 @@ export async function calculateCost(
   // 2026-09-13:追加官方名归一,客户端任意大小写都能命中(计费漏损兜底)。
   let dbModelId = normalizeModelId(stripLiteLLMPrefix(model))
   const callType = options?.callType ?? 'chat'
+  // 实际命中的平台（显式 providerCode 优先，其次模型 provider/ 前缀）；
+  // 同模型跨平台时用于选对配置行，并判定个人号池采购成本口径。
+  const providerHint =
+    (options?.providerCode?.trim() ||
+      (model.includes('/') ? (model.split('/')[0] ?? '') : '') ||
+      '')
+      .toLowerCase() || undefined
   // 缓存必须按 callType 分键:同一个模型 image/chat 命中的定价行不同,共用一个键会互相污染。
-  let pricingKey = `${dbModelId}::${callType}`
+  let pricingKey = `${dbModelId}::${callType}::${providerHint ?? ''}`
 
   // 1+2. 定价查询(带 5min 内存缓存,计费熔断见上方 F 注释)
   let modelRow: PricingCacheEntry['modelRow']
   let pricingRow: PricingCacheEntry['pricingRow']
   let pricingDegraded = false
   try {
-    let fresh = await queryPricingRows(dbModelId, callType)
+    let fresh = await queryPricingRows(dbModelId, callType, providerHint)
     // /v1 路由（relay-channel-router）会按最后一个 `/` 取裸模型名选渠道，但计费此前按原始
     // 请求名精确查表：客户端只要把模型写成 `workbuddy/step-5`、`zhipu/glm-5.4` 等带供应
     // 商前缀的形态，路由能用、定价却查不到 → source=default 全 0 元免费放行。
@@ -980,10 +1027,10 @@ export async function calculateCost(
       for (let i = 1; i < parts.length; i += 1) {
         const aliasModelId = normalizeModelId(parts.slice(i).join('/'))
         if (!aliasModelId || aliasModelId === dbModelId) continue
-        const aliasFresh = await queryPricingRows(aliasModelId, callType)
+        const aliasFresh = await queryPricingRows(aliasModelId, callType, providerHint)
         if (aliasFresh.pricingRow || aliasFresh.modelRow) {
           dbModelId = aliasModelId
-          pricingKey = `${dbModelId}::${callType}`
+          pricingKey = `${dbModelId}::${callType}::${providerHint ?? ''}`
           fresh = aliasFresh
           break
         }
@@ -1147,6 +1194,9 @@ export async function calculateCost(
         totalCostCents: total,
         dynamicCostUsd: usd,
         isFreeModel: /:free$/i.test(dbModelId),
+        providerCode: modelRow?.providerCode ?? providerHint ?? null,
+        pointsMultiplier: modelRow?.pointsMultiplier ?? null,
+        credits,
       }),
     }
   }
@@ -1178,6 +1228,9 @@ export async function calculateCost(
           promptTokens,
           completionTokens,
           totalCostCents: total,
+          providerCode: modelRow?.providerCode ?? providerHint ?? null,
+          pointsMultiplier: modelRow?.pointsMultiplier ?? null,
+          credits,
         }),
       }
     }
@@ -1207,6 +1260,9 @@ export async function calculateCost(
           promptTokens,
           completionTokens,
           totalCostCents: total,
+          providerCode: modelRow?.providerCode ?? providerHint ?? null,
+          pointsMultiplier: modelRow?.pointsMultiplier ?? null,
+          credits,
         }),
       }
     }
@@ -1313,6 +1369,9 @@ export async function calculateCost(
       totalCostCents,
       cacheReadTokens,
       cacheCreationTokens,
+      providerCode: modelRow?.providerCode ?? providerHint ?? null,
+      pointsMultiplier: modelRow?.pointsMultiplier ?? null,
+      credits,
     }),
   }
 }
@@ -1819,6 +1878,7 @@ async function recordCallInternal(input: RecordCallInput): Promise<RecordCallRes
         credits: failureZeroed ? 0 : (input.upstreamCredits ?? 0),
         // 动态成本:上游回传的本单真实成本(USD),失败调用不参与计费
         upstreamCostUsd: failureZeroed ? 0 : (input.upstreamCostUsd ?? 0),
+        providerCode: input.providerCode ?? null,
       },
       input.userId,
     )

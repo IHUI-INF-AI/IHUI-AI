@@ -333,6 +333,8 @@ export interface ApiKeysScreenProps {
 export interface AuthenticatedApiKey {
   id: string
   userId: string
+  /** 是否管理员账号（users.role_id = 1）；管理员保留内部别名调用能力 */
+  isAdmin?: boolean
   /** 密钥名称（用量/OTLP 的 gateway_key_name 属性） */
   name?: string
   /**

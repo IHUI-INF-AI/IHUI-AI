@@ -70,6 +70,7 @@ import {
   type KeyWindowType,
 } from '../services/key-rate-window-service.js'
 import { isMagpieMcpOnlyKey, magpieMcpOnlyModelError } from '../services/relay-magpie-key-mcp.js'
+import { isBlockedExternalModelAlias } from '../services/external-model-access.js'
 
 function unauthorized(message: string): Error {
   const err = new Error(message) as Error & { statusCode: number }
@@ -979,7 +980,7 @@ export async function authenticateApiKey(request: FastifyRequest): Promise<Authe
   // developer_api_keys.status,注销(status=3)/禁用(status=0)用户的 Key
   // 仍能长期调用并产生计费,注销清理也从未吊销这些 Key。
   const [joined] = await db
-    .select({ key: developerApiKeys, userStatus: users.status })
+    .select({ key: developerApiKeys, userStatus: users.status, userRoleId: users.roleId })
     .from(developerApiKeys)
     .innerJoin(users, eq(developerApiKeys.userId, users.id))
     .where(eq(developerApiKeys.key, key))
@@ -1077,6 +1078,7 @@ export async function authenticateApiKey(request: FastifyRequest): Promise<Authe
     id: row.id,
     userId: row.userId,
     ...(row.name ? { name: row.name } : {}),
+    isAdmin: joined.userRoleId === 1,
     key: row.key,
     permissions: row.permissions as ApiKeyPermission[],
     rateLimit: row.rateLimit,
@@ -1185,6 +1187,21 @@ export const requireApiKeyAuth: preHandlerAsyncHookHandler = async (request, rep
   }
 
   if (!apiKey) return
+  // 非公开零价别名（如 workbuddy/auto、qoder/auto、default 等）禁止外部 API Key 调用；
+  // 放在统一鉴权入口，一次覆盖 chat/completions、messages、responses、gemini、multimodal 等全部 /v1 路由。
+  const bodyModel = (request.body as { model?: unknown } | undefined)?.model
+  if (
+    apiKey.isAdmin !== true &&
+    typeof bodyModel === 'string' &&
+    bodyModel.trim().length > 0 &&
+    (await isBlockedExternalModelAlias(bodyModel))
+  ) {
+    return reply.status(403).send({
+      code: 403,
+      errorCode: 'MODEL_NOT_PUBLIC',
+      message: `模型「${bodyModel}」为内部路由别名，未对外开放 API 调用`,
+    })
+  }
   const apiKeyId = apiKey.id
 
   // 请求结束后记录实际 token 消耗(若 request 上有 usage 统计)

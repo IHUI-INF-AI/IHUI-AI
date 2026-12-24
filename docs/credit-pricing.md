@@ -33,7 +33,11 @@
 - `points_multiplier` 来自后台模型配置 `ai_model_config_models.points_multiplier`，是活跃计费字段，也是模型选择器展示的唯一来源（展示与扣费同源）。`1x` = 1 智汇值 / 千 token = 10 元 / 百万 token。
 - 有 token 且倍率 > 0 时最低扣 1 智汇值；`0` 为后台显式设置的免费档。
 - **同模型跨通道统一倍率**：`points-multiplier.ts` 按模型 id、去前缀裸名与展示名把同一逻辑模型并组，其余通道统一取公开行里的最高倍率；**WorkBuddy 行不参与就高统一**（`PROVIDER_SCOPED_MULTIPLIER_PROVIDERS`），只按自己的官方 credits 行计价，避免平台成本倍率把个人号池抬成 9.51x/28.08x。加号在归一前先转成 `plus`，`Command R+`/`Command A+` 不会与无加号型号并组。
-- **号池成本口径**：WorkBuddy / Trae 个人号池按自有账号签到额度供给，平台边际现金成本为 0（`llm_call_logs` 中 WorkBuddy 调用 `cost_cents=0`）；其 `cost_input/output_price_per_1k` 只是官方参照价，用于对照展示，不代表平台现金支出。运营池/共享号按平台成本价统一结算，不适用该例外。
+- **号池成本口径（2026-12-24 李总确认）**：
+  - **WorkBuddy / Trae 个人号池**：按真实采购价记账。采购口径为「5 元购买一个账号含 2000 积分」，即 **0.25 分/积分**（500 分 ÷ 2000 积分）。账号签到赠送积分实际采购成本为 0，但账号池无法逐笔区分消耗来源，平台成本统一按 0.25 分/积分保守上限记账（宁高估成本、不虚增利润）。成本公式为 `(prompt_tokens + completion_tokens) / 1000 × points_multiplier × 0.25` 分；上游回传 credits 时按 `credits × 0.25` 分。`cost_input/output_price_per_1k` 只是官方参照价，不用于个人号池采购成本。
+  - **Qoder**：由自有订阅覆盖，平台采购成本按 **0** 记账；用户侧按上游 credits 的计费仍按 1 积分 = 1 分（智汇值记账单位）执行，不因成本为 0 而免收。
+  - **运营池/共享号**：与个人号池同为平台采购账号，同样按上述 0.25 分/积分口径记账，不适用成本 0 例外。
+- **非公开零价别名禁外部调用**：`is_relay_public=false` 且输入/输出价均为 0 的全局模型别名（如 `workbuddy/auto`、`qoder/auto`、`default`、`balanced-model`、`fast-model`、`deep-model` 等）仅限管理员账号与内部账号池链路使用；外部 API Key 在统一鉴权入口直接返回 `403 MODEL_NOT_PUBLIC`（覆盖 `/v1/chat/completions`、`/v1/completions`、`/v1/messages`、`/v1/responses`、Gemini、多模态等全部 API Key 入口）。公开目录中的零价免费模型（`is_relay_public=true`，如 `glm-4-flash`、`openrouter/free` 等）不受影响。
 
 **输出远贵于输入的专用模型（输入/输出分项计费）**：
 

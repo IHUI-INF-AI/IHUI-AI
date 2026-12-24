@@ -18,6 +18,7 @@
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { LLM_COST_MARKUP, getLlmPointsRates, type LlmPointsRates } from './llm-points-pricing.js'
+import { resolvePersonalPoolCost } from './personal-pool-cost.js'
 import { getPointsMultiplier } from './points-multiplier-resolver.js'
 import { getActivePointsPromotionForModel } from './points-promotion-resolver.js'
 import { applyPromotionToUnitPrice } from './points-promotion.js'
@@ -424,21 +425,39 @@ export async function settleLlmPointsUsage(input: {
     !input.costRecordedByCaller
   ) {
     try {
-      let costBasis: 'config' | 'retail' | 'points_3x' = 'points_3x'
+      let costBasis: 'config' | 'retail' | 'points_3x' | 'personal_pool' | 'subscription' =
+        'points_3x'
       let costCents = 0
-      const rates = await getLlmPointsRates(input.modelId)
-      if (rates) {
-        costBasis = rates.costBasis
-        if (rates.costBasis === 'config') {
-          costCents =
-            (quote.promptTokens / 1000) * rates.inputCostPer1k +
-            (quote.completionTokens / 1000) * rates.outputCostPer1k
+      let costStatus: 'priced' | 'unknown' | 'zero_cost' = 'unknown'
+      const personalPool = await resolvePersonalPoolCost({
+        provider: input.providerCode,
+        modelId: input.modelId,
+        promptTokens: quote.promptTokens,
+        completionTokens: quote.completionTokens,
+      })
+      if (personalPool && personalPool.costCents !== null) {
+        costCents = personalPool.costCents
+        costBasis = personalPool.provider === 'qoder' ? 'subscription' : 'personal_pool'
+        costStatus = personalPool.provider === 'qoder' ? 'zero_cost' : 'priced'
+      } else {
+        const rates = await getLlmPointsRates(input.modelId)
+        if (rates) {
+          costBasis = rates.costBasis
+          if (rates.costBasis === 'config') {
+            costCents =
+              (quote.promptTokens / 1000) * rates.inputCostPer1k +
+              (quote.completionTokens / 1000) * rates.outputCostPer1k
+          }
         }
-      }
-      if (costBasis !== 'config') {
-        // 真实成本未知时按已收积分的 1/3 估算上游成本,并标 unknown;
-        // 不把 ai_pricing 零售价直接当成本,避免把毛利算没。
-        costCents = quote.points / LLM_COST_MARKUP
+        if (costBasis === 'config') {
+          costStatus = 'priced'
+        } else {
+          // 真实成本未知时按已收积分的 1/3 估算上游成本,并标 unknown;
+          // 不把 ai_pricing 零售价直接当成本,避免把毛利算没。
+          costBasis = 'points_3x'
+          costCents = quote.points / LLM_COST_MARKUP
+          costStatus = 'unknown'
+        }
       }
       await recordAiCost({
         userId: input.userId,
@@ -451,14 +470,16 @@ export async function settleLlmPointsUsage(input: {
         callType: 'chat',
         // 与流式/回调路径同一计费引用共用幂等键,同一次调用只许留一条成本。
         idempotencyKey: input.referenceId ? `llm_cost:${input.referenceId}` : undefined,
-        cost: Math.max(0, Math.round(costCents * 100) / 100),
+        // 与采购成本列的 6 位小数精度对齐，避免小额调用的 0.25 分/积分成本被 2 位取整抹成 0。
+        cost: Math.max(0, Math.round(costCents * 1e6) / 1e6),
         currency: 'CNY',
-        costStatus: costBasis === 'config' ? 'priced' : 'unknown',
+        costStatus,
         metadata: JSON.stringify({
           billingReferenceId: input.referenceId ?? null,
           holdReferenceId: holdReferenceId ?? null,
           pricingModelId: quote.pricingModelId,
           pricingSource: quote.pricingSource,
+          providerCode: input.providerCode ?? null,
           costBasis,
           points: quote.points,
           deducted: settlement.deducted,
