@@ -3069,3 +3069,13 @@
 - **验证读数**：`relay-magpie-artifacts-data-rules.test.ts` **4/4 通过**、`relay-magpie-artifacts-share-live.test.ts` **13/13 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用第 437 批规则编译器生成的 `dbRules.can` 与既有 `viewerCanRead` 判定，未新增第二套权限检查或元数据接口。
 - **边界说明**：该过滤只影响带查看者的 `artifactData` 调用（分享运行时、端点 scope 与模拟查看者）；本地 agent/owner 与 MCP `out_dir` 读取的元数据保持全量；MCP `artifact_data` 本身不暴露 `meta` 动作。
+
+### 第 442 批（2026-12-24）：发布新版本自动刷新已分享记录（对齐上游 ShareLatest）
+
+- **缺口与目标**：上游文档写明“共享制品在页面发布后会在后台再次分享”，我方公开页读取制品最新文件，但分享记录的 `version` 与能力声明停留在上一次手动分享的版本；作者发布 v2 后未再次调用 `share_artifact` 时，公开页会展示 v2 文件却按旧版本声明注入运行时能力，形成版本错位。本批复刻发布后的自动刷新，并保证已取消分享的制品不会被重新分享。
+- **实现**：
+  - `services/relay-magpie-artifacts.ts`：`publishArtifact` 在写入新版本 meta 并发出更新事件后，若这是已有制品且分享文件仍存在，动态导入既有 `shareArtifactLatest` 与 `shareFileExistsCheck` 并刷新分享记录（复用同一分享入口，不复制落盘逻辑）；刷新失败只保留新版本、不回滚发布也不扩大发布失败面。
+  - `tests/relay-magpie-artifacts-share.test.ts`：首个用例在发布 v2 后立即断言分享记录版本自动变为 2；在 `stop` 取消分享后继续发布 v3，断言不会被自动刷新重新创建分享记录。
+- **验证读数**：`relay-magpie-artifacts-share.test.ts` **6/6 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `shareArtifactLatest`（含同链接保留、ACL/评论/设备状态继承与数据种子逻辑）与 `shareFileExistsCheck`；通过动态导入避开制品服务与分享服务的模块环，没有新建第二套分享刷新实现。
+- **边界说明**：仅对已存在且仍分享的制品生效；新发布与取消分享后发布不会自动分享；分享刷新沿用分享锁；分享副本数据种子仍只在首次声明 db 时复制，不因自动刷新覆盖访客已写入的副本数据。

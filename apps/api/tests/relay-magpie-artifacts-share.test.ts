@@ -98,6 +98,8 @@ describe('artifact share store, ACL and invite links', () => {
       caller,
     )
     expect(pub2.version.n).toBe(2)
+    // 发布新版本后自动把已分享记录刷新到最新版本，无需再调一次 share_artifact。
+    expect((await sharedArtifact(id))?.version).toBe(2)
     const refreshed = await callArtifactsMcpTool('share_artifact', { id }, caller)
     expect((refreshed.structuredContent as { url: string; version: number }).url).toBe(out.url)
     expect((refreshed.structuredContent as { version: number }).version).toBe(2)
@@ -123,6 +125,9 @@ describe('artifact share store, ACL and invite links', () => {
       caller,
     )
     expect(textOf(stopAgain)).toContain("isn't shared")
+    // 已取消分享的制品继续发布新版本，不会被自动刷新重新分享。
+    await publishArtifact({ id, html: '<title>Share Me</title><h1>v3</h1>' }, caller)
+    expect(await sharedArtifact(id)).toBeNull()
   })
 
   it('reads/updates access ACL and mints/revokes invite links with validation', async () => {
