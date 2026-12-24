@@ -6,6 +6,7 @@
 
 import Link from 'next/link'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
+import { useTranslations } from 'next-intl'
 import { useMemo, useState } from 'react'
 import { Button } from '@ihui/ui-react'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -81,22 +82,23 @@ interface PatrolStatus {
   last: PatrolState | null
 }
 
-const STATUS_META: Record<LedgerStatus, { label: string; className: string }> = {
-  ok: { label: '一致', className: 'bg-emerald-50 text-emerald-700' },
-  missing: { label: '缺账本', className: 'bg-amber-50 text-amber-700' },
-  corrupt: { label: '账本损坏', className: 'border-line-danger bg-red-50 text-red-700' },
-  ahead: { label: '账本领先', className: 'bg-orange-50 text-orange-700' },
-  behind: { label: '账本落后', className: 'bg-amber-50 text-amber-700' },
-  mismatch: { label: '内容不一致', className: 'border-line-danger bg-red-50 text-red-700' },
+const STATUS_META: Record<LedgerStatus, { labelKey: string; className: string }> = {
+  ok: { labelKey: 'statusOk', className: 'bg-emerald-50 text-emerald-700' },
+  missing: { labelKey: 'statusMissing', className: 'bg-amber-50 text-amber-700' },
+  corrupt: { labelKey: 'statusCorrupt', className: 'border-line-danger bg-red-50 text-red-700' },
+  ahead: { labelKey: 'statusAhead', className: 'bg-orange-50 text-orange-700' },
+  behind: { labelKey: 'statusBehind', className: 'bg-amber-50 text-amber-700' },
+  mismatch: { labelKey: 'statusMismatch', className: 'border-line-danger bg-red-50 text-red-700' },
 }
 
 export default function GenUiAuditLedgerPage() {
+  const t = useTranslations('admin.genUiAuditLedger')
   const [issuesOnly, setIssuesOnly] = useState(false)
   const query = useQuery({
     queryKey: ['gen-ui-ledger-overview'],
     queryFn: () =>
       apiOrThrow<LedgerOverview>('/api/gen-ui/spec-events/ledger/overview', {
-        fallbackError: '读取账本总览失败',
+        fallbackError: t('fetchOverviewError'),
       }),
     refetchOnWindowFocus: true,
   })
@@ -104,7 +106,7 @@ export default function GenUiAuditLedgerPage() {
     queryKey: ['gen-ui-ledger-patrol'],
     queryFn: () =>
       apiOrThrow<PatrolStatus>('/api/gen-ui/spec-events/ledger/patrol', {
-        fallbackError: '读取巡检状态失败',
+        fallbackError: t('fetchPatrolError'),
       }),
     refetchInterval: 30_000,
     refetchOnWindowFocus: true,
@@ -113,7 +115,7 @@ export default function GenUiAuditLedgerPage() {
     mutationFn: () =>
       apiOrThrow<PatrolState>('/api/gen-ui/spec-events/ledger/patrol/run', {
         method: 'POST',
-        fallbackError: '手动巡检失败',
+        fallbackError: t('runError'),
       }),
     onSuccess: () => {
       void Promise.all([query.refetch(), patrolQuery.refetch()])
@@ -134,27 +136,27 @@ export default function GenUiAuditLedgerPage() {
       key: 'specId',
       title: 'specId',
       render: (item) => (
-        <span className="font-mono text-caption">{item.specId ?? '(无法识别 specId)'}</span>
+        <span className="font-mono text-caption">{item.specId ?? t('unknownSpec')}</span>
       ),
     },
     {
       key: 'eventCount',
-      title: '数据库事件',
+      title: t('colEventCount'),
       render: (item) => <span className="tabular-nums">{item.eventCount}</span>,
     },
     {
       key: 'ledgerEntries',
-      title: '账本条数',
+      title: t('colLedgerEntries'),
       render: (item) => <span className="tabular-nums">{item.ledgerEntries}</span>,
     },
     {
       key: 'latestLedgerVersion',
-      title: '最新账本版本',
+      title: t('colLatestVersion'),
       render: (item) => <span className="tabular-nums">{item.latestLedgerVersion ?? '—'}</span>,
     },
     {
       key: 'latestLedgerAt',
-      title: '最新账本时间',
+      title: t('colLatestAt'),
       render: (item) => (
         <span className="text-caption text-muted-foreground">
           {formatTime(item.latestLedgerAt)}
@@ -163,7 +165,7 @@ export default function GenUiAuditLedgerPage() {
     },
     {
       key: 'status',
-      title: '状态',
+      title: t('colStatus'),
       render: (item) => {
         const meta = STATUS_META[item.status] ?? STATUS_META.corrupt
         return (
@@ -174,14 +176,14 @@ export default function GenUiAuditLedgerPage() {
             )}
             data-testid="gen-ui-ledger-overview-status"
           >
-            {meta.label}
+            {t(meta.labelKey)}
           </span>
         )
       },
     },
     {
       key: 'message',
-      title: '说明',
+      title: t('colMessage'),
       render: (item) => (
         <span className="text-caption leading-5 text-muted-foreground">{item.message}</span>
       ),
@@ -197,11 +199,11 @@ export default function GenUiAuditLedgerPage() {
             className="font-[weight:inherit] mb-2 inline-flex items-center gap-1 text-label text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            返回生成式 UI 管理台
+            {t('backAdmin')}
           </Link>
-          <AdminPageTitle>审计账本总览</AdminPageTitle>
+          <AdminPageTitle>{t('title')}</AdminPageTitle>
           <p className="text-body text-muted-foreground">
-            跨页面汇总数据库事件与 API 主机本地 JSONL 账本；只读，不会清账本或修改事件。
+            {t('subtitle')}
           </p>
         </div>
         <Button
@@ -216,7 +218,7 @@ export default function GenUiAuditLedgerPage() {
           ) : (
             <RefreshCw className="h-4 w-4" />
           )}
-          刷新
+          {t('refresh')}
         </Button>
       </div>
 
@@ -234,18 +236,18 @@ export default function GenUiAuditLedgerPage() {
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="flex items-center gap-2 section-title-sm">
                 <Clock className="h-4 w-4 text-muted-foreground" />
-                自动巡检
+                {t('autoPatrol')}
               </h2>
               <span className="inline-flex rounded-md border border-line-container bg-muted px-2 py-0.5 text-caption text-muted-foreground">
                 {patrolQuery.isLoading
-                  ? '读取中'
+                  ? t('reading')
                   : patrol?.enabled
-                    ? `每 ${intervalLabel(patrol?.intervalMs ?? 0)}`
-                    : '未启用'}
+                    ? t('everyInterval', { interval: intervalLabel(patrol?.intervalMs ?? 0) })
+                    : t('disabled')}
               </span>
             </div>
             <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
-              服务端定时重跑跨页账本校验，结果写入 configs；本页只读展示，不清理账本。
+              {t('autoPatrolHint')}
             </p>
           </div>
           <Button
@@ -261,7 +263,7 @@ export default function GenUiAuditLedgerPage() {
             ) : (
               <Play className="h-4 w-4" />
             )}
-            {runPatrol.isPending ? '巡检中…' : '立即巡检'}
+            {runPatrol.isPending ? t('patrolling') : t('runNow')}
           </Button>
         </div>
 
@@ -270,23 +272,22 @@ export default function GenUiAuditLedgerPage() {
             data-testid="gen-ui-ledger-patrol-last"
             className="font-[weight:inherit] mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 pt-3 text-label text-muted-foreground"
           >
-            <span>上次巡检 {formatTime(lastPatrol.checkedAt)}</span>
-            <span>{lastPatrol.trigger === 'manual' ? '手动' : '定时'}触发</span>
-            <span>用时 {durationLabel(lastPatrol.durationMs)}</span>
+            <span>{t('lastChecked', { time: formatTime(lastPatrol.checkedAt) })}</span>
+            <span>{t(lastPatrol.trigger === 'manual' ? 'triggerManual' : 'triggerScheduled')}</span>
+            <span>{t('duration', { duration: durationLabel(lastPatrol.durationMs) })}</span>
             <span className="text-foreground">
-              数据库 {lastPatrol.databasePages} / 账本 {lastPatrol.ledgerFiles} / 一致{' '}
-              {lastPatrol.okCount} / 异常 {lastPatrol.issueCount}
+              {t('statsLine', { database: lastPatrol.databasePages, ledger: lastPatrol.ledgerFiles, ok: lastPatrol.okCount, issues: lastPatrol.issueCount })}
             </span>
           </div>
         ) : (
           <p className="font-[weight:inherit] mt-3 pt-3 text-label text-muted-foreground">
-            还没有巡检记录。可以点「立即巡检」先跑一次；未启用自动巡检不影响手动检查。
+            {t('noRecord')}
           </p>
         )}
 
         {lastPatrol?.error && (
           <p className="font-[weight:inherit] mt-3 rounded-md border border-line-danger bg-red-50 px-3 py-2 text-label text-red-700">
-            巡检执行失败：{lastPatrol.error}
+            {t('patrolFailed', { error: lastPatrol.error })}
           </p>
         )}
 
@@ -297,13 +298,13 @@ export default function GenUiAuditLedgerPage() {
           >
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <div>
-              <p className="font-medium">发现 {lastPatrol.issueCount} 条账本异常</p>
+              <p className="font-medium">{t('alertTitle', { count: lastPatrol.issueCount })}</p>
               {firstIssue && (
                 <p className="mt-0.5 leading-5">
-                  {firstIssue.specId ?? '(无法识别 specId)'} ·{' '}
-                  {STATUS_META[firstIssue.status]?.label ?? firstIssue.status}：{firstIssue.message}
+                  {firstIssue.specId ?? t('unknownSpec')} ·{' '}
+                  {STATUS_META[firstIssue.status] ? t(STATUS_META[firstIssue.status].labelKey) : firstIssue.status}：{firstIssue.message}
                   {lastPatrol.issueCount > lastPatrol.issues.length
-                    ? `（仅展示前 ${lastPatrol.issues.length} 条）`
+                    ? t('shownLimited', { count: lastPatrol.issues.length })
                     : ''}
                 </p>
               )}
@@ -313,7 +314,7 @@ export default function GenUiAuditLedgerPage() {
 
         {runPatrol.isError && (
           <p className="font-[weight:inherit] mt-3 rounded-md border border-line-danger bg-red-50 px-3 py-2 text-label text-red-700">
-            手动巡检失败：{toFriendlyOr(runPatrol.error, '未知错误')}
+            {t('manualRunFailed', { error: toFriendlyOr(runPatrol.error, t('unknownError')) })}
           </p>
         )}
       </section>
@@ -321,13 +322,13 @@ export default function GenUiAuditLedgerPage() {
       {query.isLoading && (
         <div className="font-[weight:inherit] flex items-center gap-2 rounded-lg bg-shell-panel px-4 py-8 text-body text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
-          正在读取本地账本…
+          {t('loadingLedger')}
         </div>
       )}
 
       {query.isError && (
         <div className="font-[weight:inherit] rounded-lg border border-line-danger bg-red-50 px-4 py-6 text-body text-red-700">
-          读取失败：{toFriendlyOr(query.error, '未知错误')}
+          {t('loadFailed', { error: toFriendlyOr(query.error, t('unknownError')) })}
         </div>
       )}
 
@@ -337,21 +338,21 @@ export default function GenUiAuditLedgerPage() {
             <div className="rounded-lg bg-shell-panel p-4">
               <div className="font-[weight:inherit] flex items-center gap-2 text-label text-muted-foreground">
                 <Database className="h-3.5 w-3.5" />
-                数据库页面
+                {t('cardDb')}
               </div>
               <p className="mt-2 text-display font-semibold">{query.data.databasePages}</p>
             </div>
             <div className="rounded-lg bg-shell-panel p-4">
               <div className="font-[weight:inherit] flex items-center gap-2 text-label text-muted-foreground">
                 <BookOpen className="h-3.5 w-3.5" />
-                账本文件
+                {t('cardLedger')}
               </div>
               <p className="mt-2 text-display font-semibold">{query.data.ledgerFiles}</p>
             </div>
             <div className="rounded-lg bg-emerald-50 p-4">
               <div className="font-[weight:inherit] flex items-center gap-2 text-label text-emerald-700">
                 <ShieldCheck className="h-3.5 w-3.5" />
-                一致
+                {t('cardOk')}
               </div>
               <p className="mt-2 text-display font-semibold text-emerald-700">
                 {query.data.okCount}
@@ -372,7 +373,7 @@ export default function GenUiAuditLedgerPage() {
                 )}
               >
                 <AlertTriangle className="h-3.5 w-3.5" />
-                异常
+                {t('cardIssues')}
               </div>
               <p
                 className={cn(
@@ -388,9 +389,9 @@ export default function GenUiAuditLedgerPage() {
           <section className="rounded-lg border border-line-container bg-shell-panel">
             <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
               <div>
-                <h2 className="section-title-sm">页面账本明细</h2>
+                <h2 className="section-title-sm">{t('detailTitle')}</h2>
                 <p className="font-[weight:inherit] mt-0.5 text-label text-muted-foreground">
-                  生成于 {formatTime(query.data.generatedAt)} · 共 {query.data.total} 个页面
+                  {t('detailMeta', { time: formatTime(query.data.generatedAt), count: query.data.total })}
                 </p>
               </div>
               <label className="font-[weight:inherit] inline-flex cursor-pointer items-center gap-2 text-label text-muted-foreground">
@@ -400,7 +401,7 @@ export default function GenUiAuditLedgerPage() {
                   onChange={(event) => setIssuesOnly(event.target.checked)}
                   className="h-3.5 w-3.5"
                 />
-                只看异常
+                {t('issuesOnly')}
               </label>
             </div>
 
@@ -409,15 +410,14 @@ export default function GenUiAuditLedgerPage() {
               data={items}
               rowKey={(item, index) => `${item.specId ?? 'unknown'}-${index}`}
               emptyState={
-                query.data.total === 0 ? '还没有任何审计事件或账本文件。' : '没有异常账本。'
+                query.data.total === 0 ? t('emptyNoData') : t('emptyNoIssues')
               }
               rowClassName="even:bg-muted/30"
             />
           </section>
 
           <p className="text-caption leading-5 text-muted-foreground">
-            本地账本与 PostgreSQL 不在同一存储；单独删除数据库事件会被标成「账本领先」。但能同时访问
-            API 主机文件系统的人仍可把账本一起删除，这不是外部 WORM。
+            {t('footnote')}
           </p>
         </>
       )}
