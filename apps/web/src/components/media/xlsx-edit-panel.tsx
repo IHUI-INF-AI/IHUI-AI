@@ -96,6 +96,7 @@ import {
   type SpreadsheetSheetModel,
 } from '@/lib/spreadsheet-workbook'
 import { recalculateSpreadsheetSheet } from '@/lib/spreadsheet-formula'
+import { computeAutoSumFormula } from '@/lib/spreadsheet-autosum'
 import { cn } from '@/lib/utils'
 import { xlsxColumnRef } from './office-preview-helpers'
 import { SpreadsheetPrintDialog } from './spreadsheet-print-dialog'
@@ -1038,6 +1039,34 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     },
     [mutate, pushHistorySnapshot],
   )
+
+  const applyAutoSum = React.useCallback(() => {
+    const sheet = activeSheetOf(stateRef.current)
+    const rectNow = rectOfSelection(selectionRef.current, sheet)
+    if (!sheet || !rectNow) {
+      toast.error(t('autoSumNoNumbers'))
+      return
+    }
+    const colCount = sheet.rows[0]?.length ?? 0
+    const multi = rectNow.r1 !== rectNow.r2 || rectNow.c1 !== rectNow.c2
+    if (multi && rectNow.r2 + 1 >= sheet.rows.length && rectNow.c2 + 1 >= colCount) {
+      toast.error(t('autoSumNoSpace'))
+      return
+    }
+    const result = computeAutoSumFormula(sheet, rectNow)
+    if (!result) {
+      toast.error(t('autoSumNoNumbers'))
+      return
+    }
+    resetEditSession()
+    updateCellRaw(result.row, result.col, result.formula)
+    resetEditSession()
+    setSelection({
+      anchor: { row: result.row, col: result.col },
+      focus: { row: result.row, col: result.col },
+    })
+    scrollToCell(sheet.id, cellRefAt(sheet, result.row, result.col))
+  }, [resetEditSession, scrollToCell, t, updateCellRaw])
 
   const moveFocus = React.useCallback(
     (deltaRow: number, deltaCol: number, extend = false) => {
@@ -3094,6 +3123,14 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               testId="xlsx-edit-delete-col"
             >
               {t('deleteCol')}
+            </ToolButton>
+            <ToolButton
+              title={t('autoSumTitle')}
+              onClick={applyAutoSum}
+              disabled={!activeSheet || activeSheet.truncated}
+              testId="xlsx-edit-auto-sum"
+            >
+              {t('autoSum')}
             </ToolButton>
             {!stylesSupported ? (
               <span className="ml-1 text-size-badge text-muted-foreground">{t('styleHint')}</span>

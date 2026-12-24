@@ -41473,7 +41473,11 @@
     "fillDownTitle": "依首列規律向下填滿選取範圍",
     "fillRightTitle": "依首欄規律向右填滿選取範圍",
     "fillDownNeedsRange": "請選擇至少兩列範圍再向下填滿",
-    "fillRightNeedsRange": "請選擇至少兩欄範圍再向右填滿"
+    "fillRightNeedsRange": "請選擇至少兩欄範圍再向右填滿",
+    "autoSum": "自動求和",
+    "autoSumTitle": "自動求和（在選區下方或目前儲存格插入求和公式）",
+    "autoSumNoNumbers": "目前選區上方或左側沒有可求和的數字",
+    "autoSumNoSpace": "所選區域下方或右側沒有空位放置求和結果"
   },
   "socialInsuranceAssist": {
     "registerRef": "登記受理號",
