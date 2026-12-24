@@ -11027,6 +11027,23 @@
       "open": "Open",
       "emptyTitle": "No matching pages",
       "emptyHint": "Try another page name or path keyword, or switch back to All pages."
+    },
+    "articleTable": {
+      "colTitle": "Title",
+      "colAuthor": "Author",
+      "colCategory": "Category",
+      "colViews": "Views",
+      "colStatus": "Status",
+      "published": "Published",
+      "draft": "Draft",
+      "colCreatedAt": "Created at",
+      "actions": "Actions",
+      "edit": "Edit",
+      "delete": "Delete",
+      "searchPlaceholder": "Search article titles",
+      "all": "All",
+      "create": "New article",
+      "empty": "No articles"
     }
   },
   "connectors": {

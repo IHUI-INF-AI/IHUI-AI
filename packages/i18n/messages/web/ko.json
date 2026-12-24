@@ -11057,6 +11057,23 @@
       "open": "열기",
       "emptyTitle": "일치하는 페이지가 없습니다",
       "emptyHint": "다른 페이지 이름이나 경로 키워드를 입력하거나 \"모든 페이지\"로 전환하세요."
+    },
+    "articleTable": {
+      "colTitle": "제목",
+      "colAuthor": "작성자",
+      "colCategory": "카테고리",
+      "colViews": "조회",
+      "colStatus": "상태",
+      "published": "게시됨",
+      "draft": "초안",
+      "colCreatedAt": "생성 시간",
+      "actions": "작업",
+      "edit": "편집",
+      "delete": "삭제",
+      "searchPlaceholder": "기사 제목 검색",
+      "all": "전체",
+      "create": "새 기사",
+      "empty": "기사가 없습니다"
     }
   },
   "connectors": {
