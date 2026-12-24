@@ -795,4 +795,137 @@ describe('Magpie Artifacts endpoints capability', () => {
     expect(laterLogs).toHaveLength(2)
     expect(laterLogs[1]).toMatchObject({ schedule: 'tick', status: 200 })
   })
+
+  it('validates JSON request bodies against OpenAPI requestBody schemas and components refs', async () => {
+    const userSchema = {
+      type: 'object',
+      required: ['name', 'age'],
+      additionalProperties: false,
+      properties: {
+        name: { type: 'string', minLength: 2 },
+        age: { type: 'integer', minimum: 18 },
+        role: { enum: ['admin', 'user'] },
+        tags: { type: 'array', items: { type: 'string' }, maxItems: 2, uniqueItems: true },
+        contact: {
+          oneOf: [
+            { type: 'string', minLength: 3 },
+            {
+              type: 'object',
+              required: ['email'],
+              properties: { email: { type: 'string' } },
+              additionalProperties: false,
+            },
+          ],
+        },
+      },
+    }
+    const paths = {
+      '/users': {
+        post: {
+          requestBody: {
+            required: true,
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/NewUser' } } },
+          },
+        },
+      },
+      '/note': {
+        post: {
+          requestBody: {
+            content: {
+              'application/problem+json': {
+                schema: { allOf: [{ type: 'string' }, { type: 'string', minLength: 2 }] },
+              },
+            },
+          },
+        },
+      },
+    }
+    const art = await publishArtifact({
+      html: '<!doctype html><title>Schema</title><p>s</p>',
+      capabilities: { endpoints: { paths, components: { schemas: { NewUser: userSchema } } } },
+      files: {
+        '_endpoints.js': {
+          text: 'export default (req) => ({ status: 200, body: { path: req.path, body: req.body === undefined ? null : req.body } })',
+        },
+      },
+    })
+    const app = Fastify()
+    await app.register(magpieArtifactsPageRoutes)
+    const nav = await app.inject({ method: 'GET', url: `/a/${art.meta.id}/` })
+    const token = (
+      JSON.parse(/window\.__MAGPIE_ARTIFACT__=(\{.*?\});<\/script>/.exec(nav.body)![1]!) as {
+        token: string
+      }
+    ).token
+    const post = (body: Record<string, unknown>) =>
+      app.inject({
+        method: 'POST',
+        url: `/a/${art.meta.id}/_api/endpoints`,
+        headers: { 'content-type': 'text/plain' },
+        payload: JSON.stringify({ t: token, ...body }),
+      })
+    const json = (res: { body: string }): Record<string, unknown> =>
+      JSON.parse(res.body) as Record<string, unknown>
+    const errMessage = (res: { body: string }): string =>
+      String(((json(res).error as { message?: unknown } | undefined)?.message ?? '') as string)
+
+    const ok = await post({
+      method: 'POST',
+      path: '/users',
+      body: { name: 'Ann', age: 18, role: 'user', tags: ['a'], contact: 'abc' },
+    })
+    expect(ok.statusCode).toBe(200)
+    expect(json(ok)).toMatchObject({
+      status: 200,
+      body: { path: '/users', body: { name: 'Ann', age: 18 } },
+    })
+
+    const missing = await post({ method: 'POST', path: '/users' })
+    expect(missing.statusCode).toBe(400)
+    expect(json(missing)).toMatchObject({ error: { code: 'invalid_request' } })
+    expect(json(missing)).toMatchObject({ error: { message: 'body: request body is required' } })
+
+    const extra = await post({
+      method: 'POST',
+      path: '/users',
+      body: { name: 'Ann', age: 20, extra: 1 },
+    })
+    expect(extra.statusCode).toBe(400)
+    expect(json(extra)).toMatchObject({ error: { code: 'invalid_request' } })
+    expect(errMessage(extra)).toContain('body.extra')
+
+    const tooYoung = await post({
+      method: 'POST',
+      path: '/users',
+      body: { name: 'Ann', age: 17 },
+    })
+    expect(tooYoung.statusCode).toBe(400)
+    expect(errMessage(tooYoung)).toContain('body.age')
+
+    const badOneOf = await post({
+      method: 'POST',
+      path: '/users',
+      body: { name: 'Ann', age: 20, contact: { email: 3 } },
+    })
+    expect(badOneOf.statusCode).toBe(400)
+    expect(errMessage(badOneOf)).toContain('body.contact')
+
+    const dupTags = await post({
+      method: 'POST',
+      path: '/users',
+      body: { name: 'Ann', age: 20, tags: ['a', 'a'] },
+    })
+    expect(dupTags.statusCode).toBe(400)
+    expect(errMessage(dupTags)).toContain('body.tags')
+
+    const optionalAbsent = await post({ method: 'POST', path: '/note' })
+    expect(optionalAbsent.statusCode).toBe(200)
+    expect(json(optionalAbsent)).toMatchObject({ status: 200, body: { path: '/note', body: null } })
+
+    const tooShort = await post({ method: 'POST', path: '/note', body: 'x' })
+    expect(tooShort.statusCode).toBe(400)
+    expect(errMessage(tooShort)).toContain('body')
+
+    await app.close()
+  })
 })
