@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { Loader2, Printer, RefreshCw } from 'lucide-react'
 import {
   Button,
@@ -72,25 +73,25 @@ interface OfficePrintDialogProps {
 const SELECT_CLASS =
   'h-8 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected'
 
-function kindTitle(kind: OfficePrintSource['kind']): string {
+function kindTitle(kind: OfficePrintSource['kind'], t: (key: string) => string): string {
   switch (kind) {
     case 'spreadsheet':
-      return '打印表格'
+      return t('titleSheet')
     case 'pptx':
-      return '打印演示文稿'
+      return t('titlePptx')
     case 'docx':
-      return '打印 Word 文档'
+      return t('titleDocx')
     case 'converted':
-      return '打印办公文档'
+      return t('titleConverted')
     default:
-      return '打印 PDF'
+      return t('titlePdf')
   }
 }
 
-function printerStateText(printer: LocalPrinter): string {
-  if (!printer.isValid) return '驱动不可用'
-  if (printer.workOffline) return '已离线'
-  return '已连接'
+function printerStateText(printer: LocalPrinter, t: (key: string) => string): string {
+  if (!printer.isValid) return t('driverUnavailable')
+  if (printer.workOffline) return t('offline')
+  return t('connected')
 }
 
 /**
@@ -98,6 +99,7 @@ function printerStateText(printer: LocalPrinter): string {
  * 本机 API 可达时列出系统打印机并通过驱动直连；否则保留系统打印窗口兜底。
  */
 export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogProps) {
+  const t = useTranslations('officePrint')
   const [paper, setPaper] = React.useState<PrintPaper>('A4')
   const [orientation, setOrientation] = React.useState<PrintOrientation>('portrait')
   const [copies, setCopies] = React.useState(1)
@@ -129,11 +131,11 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
     } catch (error) {
       setPrintersSupported(false)
       setPrinters([])
-      setPrinterError(error instanceof Error ? error.message : '读取本机打印机失败')
+      setPrinterError(error instanceof Error ? error.message : t('readPrintersFailed'))
     } finally {
       setPrintersLoading(false)
     }
-  }, [])
+  }, [t])
 
   React.useEffect(() => {
     if (!open || !source) return
@@ -178,7 +180,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
   React.useEffect(() => {
     if (!duplexSupported) setDuplex('simplex')
   }, [duplexSupported])
-  const title = source ? kindTitle(source.kind) : '打印'
+  const title = source ? kindTitle(source.kind, t) : t('titlePrint')
   const fileName = source?.fileName ?? ''
 
   const updateSheet = <K extends keyof SpreadsheetPrintOptions>(
@@ -189,7 +191,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
   }
 
   const preparePages = React.useCallback(async (): Promise<PrintPagesResult> => {
-    if (!source) throw new Error('没有可打印的文件')
+    if (!source) throw new Error(t('noFile'))
     if (source.kind === 'spreadsheet') {
       const html = buildSpreadsheetPrintHtml(source.input, {
         ...sheetOptions,
@@ -206,22 +208,22 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
     }
     if (source.kind === 'docx') {
       const body = document.querySelector<HTMLElement>('[data-testid="docx-body"]')
-      if (!body) throw new Error('文档内容还没有加载完成，请稍后再打印')
+      if (!body) throw new Error(t('docNotReady'))
       return renderDocxElementToPageImages(body, { paper, orientation })
     }
     const slides = Array.from(
       document.querySelectorAll<HTMLElement>('[data-testid="pptx-visual-slide"]'),
     )
-    if (slides.length === 0) throw new Error('幻灯片还没有加载完成，请稍后再打印')
+    if (slides.length === 0) throw new Error(t('slidesNotReady'))
     return renderSlideElementsToPageImages(slides, { paper, orientation })
-  }, [orientation, paper, sheetOptions, source])
+  }, [orientation, paper, sheetOptions, source, t])
 
   const prepareFinalPages = React.useCallback(async (): Promise<{
     pages: PrintPageImage[]
     result: PrintPagesResult
   }> => {
     const result = await preparePages()
-    if (result.pages.length === 0) throw new Error('没有可打印的页面')
+    if (result.pages.length === 0) throw new Error(t('noPages'))
     let pages = result.pages
     if (source?.kind !== 'spreadsheet' && pageNumberMode !== 'none') {
       pages = await stampPageNumbers(pages, pageNumberMode)
@@ -229,7 +231,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
     if (pageRangeMode === 'custom') {
       pages = selectPrintPages(pages, parsePrintPageRange(pageRangeText, result.pages.length))
     }
-    if (pages.length === 0) throw new Error('没有可打印的页面')
+    if (pages.length === 0) throw new Error(t('noPages'))
     return { pages, result }
   }, [pageNumberMode, pageRangeMode, pageRangeText, preparePages, source?.kind])
 
@@ -249,7 +251,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
   const printLocal = async (): Promise<void> => {
     if (!source) return
     if (!currentPrinter || !localReady) {
-      toast.error('请选择一台已连接的本机打印机')
+      toast.error(t('selectPrinterFirst'))
       return
     }
     setBusy('local')
@@ -267,10 +269,10 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
         pages: pages.map((page) => page.dataUrl),
       })
       rememberPrinter(currentPrinter.name)
-      toast.success(`已发送到 ${currentPrinter.name}，共 ${pages.length} 页`)
+      toast.success(t('sentTo', { name: currentPrinter.name, pages: pages.length }))
       onClose()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : '提交打印任务失败')
+      toast.error(error instanceof Error ? error.message : t('submitFailed'))
     } finally {
       setBusy(null)
     }
@@ -284,10 +286,10 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
       const effectiveOrientation = finalizeOrientation(result)
       const html = buildImagePrintHtml(pages, paper, effectiveOrientation, fileName)
       const started = await printHtmlDocument(html, `${title} · ${fileName}`)
-      if (!started) throw new Error('当前环境无法打开系统打印窗口，请下载文件后打印')
+      if (!started) throw new Error(t('noSystemPrint'))
       onClose()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : '生成打印页面失败')
+      toast.error(error instanceof Error ? error.message : t('buildPagesFailed'))
     } finally {
       setBusy(null)
     }
@@ -312,7 +314,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
         <div className="mt-3 space-y-3 text-label">
           <section className="space-y-2 rounded-md border border-border bg-muted/30 p-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-medium">打印机</span>
+              <span className="font-medium">{t('printer')}</span>
               <Button
                 variant="ghost"
                 size="xs"
@@ -322,18 +324,18 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                 className="gap-1"
               >
                 <RefreshCw className={cn('h-3.5 w-3.5', printersLoading && 'animate-spin')} />
-                刷新
+                {t('refresh')}
               </Button>
             </div>
             {printersLoading && printers.length === 0 ? (
               <p className="flex items-center gap-1.5 text-muted-foreground">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                正在读取本机打印机…
+                {t('loadingPrinters')}
               </p>
             ) : printersSupported && printers.length > 0 ? (
               <>
                 <label className="flex flex-col gap-1">
-                  <span className="sr-only">选择打印机</span>
+                  <span className="sr-only">{t('selectPrinter')}</span>
                   <NativeSelect
                     className={SELECT_CLASS}
                     value={selectedPrinter}
@@ -344,9 +346,9 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                     {printers.map((printer) => (
                       <option key={printer.name} value={printer.name}>
                         {printer.name}
-                        {printer.isDefault ? '（默认）' : ''}
-                        {printer.isVirtual ? '（虚拟打印机）' : ''}
-                        {!printer.isValid || printer.workOffline ? '（不可用）' : ''}
+                        {printer.isDefault ? t('isDefault') : ''}
+                        {printer.isVirtual ? t('isVirtual') : ''}
+                        {!printer.isValid || printer.workOffline ? t('unavailable') : ''}
                       </option>
                     ))}
                   </NativeSelect>
@@ -361,7 +363,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                         )}
                       />
                       <span className={localReady ? 'text-foreground' : 'text-destructive'}>
-                        {printerStateText(currentPrinter)}
+                        {printerStateText(currentPrinter, t)}
                       </span>
                       {localReady && currentPrinter.statusLabel ? (
                         <span>· {currentPrinter.statusLabel}</span>
@@ -369,11 +371,11 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                     </span>
                     {currentPrinter.isDefault ? (
                       <span className="rounded bg-primary/10 px-1.5 py-0.5 text-primary">
-                        默认打印机
+                        {t('defaultPrinter')}
                       </span>
                     ) : null}
                     {currentPrinter.isVirtual ? (
-                      <span className="rounded bg-muted px-1.5 py-0.5">虚拟打印机</span>
+                      <span className="rounded bg-muted px-1.5 py-0.5">{t('virtualPrinter')}</span>
                     ) : null}
                   </div>
                 ) : null}
@@ -382,10 +384,10 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
               <div className="space-y-1 text-muted-foreground">
                 <p>
                   {printerError
-                    ? '未连接到本机打印服务，仍可使用系统打印窗口选择打印机。'
+                    ? t('notConnectedHint')
                     : printersSupported
-                      ? '没有发现本机打印机，可使用系统打印窗口选择打印机。'
-                      : '当前系统不支持本机直连打印，可使用系统打印窗口选择打印机。'}
+                      ? t('noPrintersHint')
+                      : t('unsupportedHint')}
                 </p>
                 {printerError ? <p className="text-size-badge">{printerError}</p> : null}
               </div>
@@ -394,7 +396,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <label className="flex flex-col gap-1">
-              <span className="text-muted-foreground">纸张</span>
+              <span className="text-muted-foreground">{t('paper')}</span>
               <NativeSelect
                 className={SELECT_CLASS}
                 value={paper}
@@ -407,7 +409,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
               </NativeSelect>
             </label>
             <label className="flex flex-col gap-1">
-              <span className="text-muted-foreground">方向</span>
+              <span className="text-muted-foreground">{t('orientation')}</span>
               <NativeSelect
                 className={SELECT_CLASS}
                 value={orientation}
@@ -417,12 +419,12 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                   setOrientation(event.target.value as PrintOrientation)
                 }}
               >
-                <option value="portrait">纵向</option>
-                <option value="landscape">横向</option>
+                <option value="portrait">{t('portrait')}</option>
+                <option value="landscape">{t('landscape')}</option>
               </NativeSelect>
             </label>
             <label className="flex flex-col gap-1">
-              <span className="text-muted-foreground">份数（本机直连）</span>
+              <span className="text-muted-foreground">{t('copiesLocal')}</span>
               <input
                 type="number"
                 min={1}
@@ -438,25 +440,25 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
               />
             </label>
             <label className="flex flex-col gap-1">
-              <span className="text-muted-foreground">双面打印</span>
+              <span className="text-muted-foreground">{t('duplex')}</span>
               <NativeSelect
                 className={SELECT_CLASS}
                 value={duplexSupported ? duplex : 'simplex'}
                 disabled={busyAny || !duplexSupported}
-                title={duplexSupported ? '选择单面或双面打印' : '当前打印机不支持自动双面打印'}
+                title={duplexSupported ? t('duplexHint') : t('duplexUnsupported')}
                 onChange={(event) => setDuplex(event.target.value as PrintDuplex)}
                 data-testid="office-print-duplex"
               >
-                <option value="simplex">单面</option>
-                <option value="vertical">双面·长边翻转</option>
-                <option value="horizontal">双面·短边翻转</option>
+                <option value="simplex">{t('simplex')}</option>
+                <option value="vertical">{t('duplexLong')}</option>
+                <option value="horizontal">{t('duplexShort')}</option>
               </NativeSelect>
             </label>
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <label className="flex flex-col gap-1">
-              <span className="text-muted-foreground">页码范围</span>
+              <span className="text-muted-foreground">{t('pageRange')}</span>
               <NativeSelect
                 className={SELECT_CLASS}
                 value={pageRangeMode}
@@ -464,13 +466,13 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                 onChange={(event) => setPageRangeMode(event.target.value as 'all' | 'custom')}
                 data-testid="office-print-page-range-mode"
               >
-                <option value="all">全部页面</option>
-                <option value="custom">指定页码</option>
+                <option value="all">{t('allPages')}</option>
+                <option value="custom">{t('customPages')}</option>
               </NativeSelect>
             </label>
             {source?.kind !== 'spreadsheet' ? (
               <label className="flex flex-col gap-1">
-                <span className="text-muted-foreground">页码</span>
+                <span className="text-muted-foreground">{t('pageNumber')}</span>
                 <NativeSelect
                   className={SELECT_CLASS}
                   value={pageNumberMode}
@@ -478,22 +480,22 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                   onChange={(event) => setPageNumberMode(event.target.value as PrintPageNumberMode)}
                   data-testid="office-print-page-number"
                 >
-                  <option value="none">不显示</option>
-                  <option value="page">第 X 页</option>
-                  <option value="page-total">第 X 页 / 共 N 页</option>
+                  <option value="none">{t('pageNumberNone')}</option>
+                  <option value="page">{t('pageNumberPage')}</option>
+                  <option value="page-total">{t('pageNumberTotal')}</option>
                   <option value="slash-total">X / N</option>
                 </NativeSelect>
               </label>
             ) : null}
             {pageRangeMode === 'custom' ? (
               <label className="flex flex-col gap-1">
-                <span className="text-muted-foreground">要打印的页码</span>
+                <span className="text-muted-foreground">{t('pagesToPrint')}</span>
                 <input
                   className={SELECT_CLASS}
                   value={pageRangeText}
                   disabled={busyAny}
                   onChange={(event) => setPageRangeText(event.target.value)}
-                  placeholder="例如 1-3,5"
+                  placeholder={t('rangePlaceholder')}
                   data-testid="office-print-page-range"
                 />
               </label>
@@ -501,17 +503,17 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
           </div>
           <p className="text-size-badge text-muted-foreground">
             {pageRangeMode === 'custom'
-              ? '页码范围支持 1-3,5 这样的写法；页码会按原始页面顺序计算。'
+              ? t('rangeHint')
               : source?.kind === 'spreadsheet'
-                ? '表格可在下方页脚里用占位符显示工作表与页码。'
-                : '可选择在每页底部居中显示页码，本机打印与系统打印窗口都会生效。'}
+                ? t('sheetFooterHint')
+                : t('pageNumberHint')}
           </p>
 
           {source?.kind === 'spreadsheet' ? (
             <>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <label className="flex flex-col gap-1">
-                  <span className="text-muted-foreground">页边距</span>
+                  <span className="text-muted-foreground">{t('margins')}</span>
                   <NativeSelect
                     className={SELECT_CLASS}
                     value={sheetOptions.margins}
@@ -523,13 +525,13 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                       )
                     }
                   >
-                    <option value="narrow">窄</option>
-                    <option value="normal">常规</option>
-                    <option value="wide">宽</option>
+                    <option value="narrow">{t('narrow')}</option>
+                    <option value="normal">{t('normal')}</option>
+                    <option value="wide">{t('wide')}</option>
                   </NativeSelect>
                 </label>
                 <label className="flex flex-col gap-1">
-                  <span className="text-muted-foreground">打印范围</span>
+                  <span className="text-muted-foreground">{t('printScope')}</span>
                   <NativeSelect
                     className={SELECT_CLASS}
                     value={sheetOptions.scope}
@@ -538,12 +540,12 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                       updateSheet('scope', event.target.value as SpreadsheetPrintOptions['scope'])
                     }
                   >
-                    <option value="active">当前工作表</option>
-                    <option value="all">全部工作表（{source.input.sheets.length} 张）</option>
+                    <option value="active">{t('activeSheet')}</option>
+                    <option value="all">{t('allSheets', { count: source.input.sheets.length })}</option>
                   </NativeSelect>
                 </label>
                 <label className="flex flex-col gap-1">
-                  <span className="text-muted-foreground">重复标题行</span>
+                  <span className="text-muted-foreground">{t('repeatHeader')}</span>
                   <NativeSelect
                     className={SELECT_CLASS}
                     value={String(sheetOptions.repeatHeaderRows ?? 0)}
@@ -553,10 +555,10 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                     }
                     data-testid="office-print-repeat-header"
                   >
-                    <option value="0">不重复</option>
-                    <option value="1">每页重复第 1 行</option>
-                    <option value="2">每页重复前 2 行</option>
-                    <option value="3">每页重复前 3 行</option>
+                    <option value="0">{t('repeatNone')}</option>
+                    <option value="1">{t('repeat1')}</option>
+                    <option value="2">{t('repeat2')}</option>
+                    <option value="3">{t('repeat3')}</option>
                   </NativeSelect>
                 </label>
               </div>
@@ -568,7 +570,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                     disabled={busyAny}
                     onChange={(event) => updateSheet('fitToWidth', event.target.checked)}
                   />
-                  适应页宽
+                  {t('fitWidth')}
                 </label>
                 <label className="inline-flex items-center gap-1.5">
                   <input
@@ -577,50 +579,48 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                     disabled={busyAny}
                     onChange={(event) => updateSheet('gridlines', event.target.checked)}
                   />
-                  打印网格线
+                  {t('gridlines')}
                 </label>
               </div>
               <div className="grid gap-2">
                 <label className="flex flex-col gap-1">
-                  <span className="text-muted-foreground">页眉</span>
+                  <span className="text-muted-foreground">{t('header')}</span>
                   <input
                     className={SELECT_CLASS}
                     value={sheetOptions.header}
                     disabled={busyAny}
                     onChange={(event) => updateSheet('header', event.target.value)}
-                    placeholder="例如：{title}"
+                    placeholder={t('headerPlaceholder')}
                   />
                 </label>
                 <label className="flex flex-col gap-1">
-                  <span className="text-muted-foreground">页脚</span>
+                  <span className="text-muted-foreground">{t('footer')}</span>
                   <input
                     className={SELECT_CLASS}
                     value={sheetOptions.footer}
                     disabled={busyAny}
                     onChange={(event) => updateSheet('footer', event.target.value)}
-                    placeholder="例如：{sheet} · 第 {page} 页"
+                    placeholder={t('footerPlaceholder')}
                   />
                 </label>
                 <p className="text-size-badge text-muted-foreground">
-                  可用占位符：{'{title}'} 文件标题、{'{sheet}'} 工作表名、{'{page}'} 第几张表、
-                  {'{date}'}
-                  日期；留空则不显示。
+                  {t('placeholdersHint')}
                 </p>
               </div>
             </>
           ) : (
             <p className="text-size-badge text-muted-foreground">
               {source?.kind === 'pdf' || source?.kind === 'converted'
-                ? '已按 PDF 原页面生成打印页，方向会自动跟随首页；也可手动调整。'
+                ? t('sourcePdfHint')
                 : source?.kind === 'pptx'
-                  ? '每张幻灯片打印为一页，建议使用横向纸张。'
-                  : '按当前预览排版生成打印页，可选择本机打印机或系统打印窗口。'}
+                  ? t('sourcePptxHint')
+                  : t('sourceDefaultHint')}
             </p>
           )}
 
           <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-3">
             <Button variant="ghost" size="sm" disabled={busyAny} onClick={onClose}>
-              取消
+              {t('cancel')}
             </Button>
             <Button
               variant="outline"
@@ -635,7 +635,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
               ) : (
                 <Printer className="h-4 w-4" />
               )}
-              系统打印窗口
+              {t('systemPrint')}
             </Button>
             {printersSupported && printers.length > 0 ? (
               <Button
@@ -651,7 +651,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                 ) : (
                   <Printer className="h-4 w-4" />
                 )}
-                {busy === 'local' ? '正在准备打印…' : '本机打印'}
+                {busy === 'local' ? t('preparing') : t('localPrint')}
               </Button>
             ) : null}
           </div>

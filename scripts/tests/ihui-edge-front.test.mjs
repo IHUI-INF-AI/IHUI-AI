@@ -150,6 +150,47 @@ test('主源挂掉时自动切到备源；主源恢复后自动切回（纯字�
   }
 })
 
+function startSilent() {
+  return new Promise((resolve) => {
+    const server = net.createServer((sock) => {
+      sock.on('data', () => {})
+      sock.on('error', () => {})
+    })
+    server.listen(0, '127.0.0.1', () => resolve({ server, port: server.address().port }))
+  })
+}
+
+test('主源TCP可连但首字节假死时在超时内切到备源，并完整重放客户端首包（含大包）', async () => {
+  const hung = await startSilent()
+  const secondary = await startEcho('S')
+  const front = createEdgeFront({
+    listen: [{ host: '127.0.0.1', port: 0 }],
+    backends: [
+      { host: '127.0.0.1', port: hung.port },
+      { host: '127.0.0.1', port: secondary.port },
+    ],
+    connectTimeoutMs: 500,
+    firstByteTimeoutMs: 250,
+    failCooldownMs: 300,
+    log: () => {},
+  })
+  await front.start()
+  const port = front.addresses().find((a) => a.host === '127.0.0.1').port
+  try {
+    const big = Buffer.alloc(64 * 1024, 0x6b)
+    const started = Date.now()
+    const r = await roundTrip(port, big, 4000)
+    assert.equal(r.subarray(0, 2).toString(), 'S:')
+    assert.equal(r.subarray(2).length, big.length, '首包必须完整重放，不能丢字节或重复写入')
+    assert.ok(Date.now() - started < 2000, '首字节假死应在超时内切到备源并返回，而不是挂到看门重启')
+    assert.equal(front.stats().lastGood, 1, '首字节假死的主源不能记为可用，应直接切到备源')
+  } finally {
+    front.close()
+    await new Promise((r) => hung.server.close(r))
+    await new Promise((r) => secondary.server.close(r))
+  }
+})
+
 test('主源不可达时首条连接直接走备源；所有源都不可达时连接被快速关闭（不悬挂）', async () => {
   const d1 = await deadPort()
   const d2 = await deadPort()
