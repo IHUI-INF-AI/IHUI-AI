@@ -11434,6 +11434,24 @@
         "edit": "편집",
         "delete": "삭제",
         "noData": "데이터 없음"
+      },
+      "page": {
+        "updateSuccess": "업데이트됨",
+        "createSuccess": "생성됨",
+        "connectSuccess": "연결 테스트 성공 ({ms}ms)",
+        "testFailed": "테스트 실패: {message}",
+        "deleteSuccess": "삭제됨",
+        "requiredFields": "이름, Provider Code, Base URL은 필수입니다",
+        "confirmDelete": "「{name}」을(를) 삭제하시겠습니까? 모델 행이나 호출 기록이 있으면 거부되며, 먼저 비활성화 후 보관하는 것이 좋습니다.",
+        "loadFailedTitle": "모델 설정을 불러오지 못했습니다",
+        "reloadModels": "모델 목록 다시 불러오기",
+        "reloadGovernance": "거버넌스 점검 다시 불러오기",
+        "retestTitle": "연결 테스트 실패:{name}",
+        "retest": "「{name}」 다시 테스트",
+        "refreshTestResult": "테스트 결과 새로고침",
+        "totalCount": "총 {total}건",
+        "perPageLabel": "페이지당 행 수",
+        "perPage": "{count} / 페이지"
       }
     },
     "crewSessionPage": {
@@ -11579,6 +11597,23 @@
       "techInfo": "기술 정보(개발자용)",
       "pageConfigId": "페이지 설정 번호:",
       "pageUrl": "페이지 주소:"
+    },
+    "lessonStudyReportPage": {
+      "course": "과정",
+      "category": "분류",
+      "signups": "신청 인원",
+      "views": "조회수",
+      "completed": "완료",
+      "avgProgress": "평균 진도",
+      "title": "과정 학습 보고서",
+      "subtitle": "과정별 신청·조회·완료 현황 및 평균 진도",
+      "pageSignups": "이 페이지 신청 인원",
+      "pageCompleted": "이 페이지 완료",
+      "pageAvgProgress": "이 페이지 평균 진도",
+      "back": "뒤로",
+      "endpointMissing": "보고서 API가 설정되지 않았습니다",
+      "loadFailed": "과정 학습 보고서를 불러오지 못했습니다",
+      "noData": "데이터 없음"
     }
   },
   "connectors": {

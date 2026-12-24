@@ -11404,6 +11404,24 @@
         "edit": "Edit",
         "delete": "Delete",
         "noData": "No data"
+      },
+      "page": {
+        "updateSuccess": "Updated",
+        "createSuccess": "Created",
+        "connectSuccess": "Connectivity test succeeded ({ms}ms)",
+        "testFailed": "Test failed: {message}",
+        "deleteSuccess": "Deleted",
+        "requiredFields": "Name, Provider Code, and Base URL are required",
+        "confirmDelete": "Delete \"{name}\"? This will be rejected if model rows or call logs exist; consider disabling and archiving instead.",
+        "loadFailedTitle": "Failed to load model configuration",
+        "reloadModels": "Reload model list",
+        "reloadGovernance": "Reload governance health check",
+        "retestTitle": "Connectivity test failed: {name}",
+        "retest": "Retest \"{name}\"",
+        "refreshTestResult": "Refresh test results",
+        "totalCount": "{total} total",
+        "perPageLabel": "Rows per page",
+        "perPage": "{count} / page"
       }
     },
     "crewSessionPage": {
@@ -11549,6 +11567,23 @@
       "techInfo": "Technical info (for developers)",
       "pageConfigId": "Page configuration ID:",
       "pageUrl": "Page URL:"
+    },
+    "lessonStudyReportPage": {
+      "course": "Course",
+      "category": "Category",
+      "signups": "Signups",
+      "views": "Views",
+      "completed": "Completed",
+      "avgProgress": "Average progress",
+      "title": "Course Learning Report",
+      "subtitle": "Signups, views, completions, and average progress by course",
+      "pageSignups": "Signups on this page",
+      "pageCompleted": "Completed on this page",
+      "pageAvgProgress": "Average progress on this page",
+      "back": "Back",
+      "endpointMissing": "Report endpoint not configured",
+      "loadFailed": "Failed to load course learning report",
+      "noData": "No data"
     }
   },
   "connectors": {

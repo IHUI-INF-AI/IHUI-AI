@@ -11404,6 +11404,24 @@
         "edit": "编辑",
         "delete": "删除",
         "noData": "暂无数据"
+      },
+      "page": {
+        "updateSuccess": "更新成功",
+        "createSuccess": "创建成功",
+        "connectSuccess": "连通测试成功 ({ms}ms)",
+        "testFailed": "测试失败: {message}",
+        "deleteSuccess": "删除成功",
+        "requiredFields": "名称、Provider Code、Base URL 必填",
+        "confirmDelete": "确认删除「{name}」? 有模型行或调用流水时会被拒绝，建议先停用归档。",
+        "loadFailedTitle": "模型配置加载失败",
+        "reloadModels": "重新加载模型清单",
+        "reloadGovernance": "重新加载治理体检",
+        "retestTitle": "连通测试失败:{name}",
+        "retest": "重新测试「{name}」",
+        "refreshTestResult": "刷新测试结果",
+        "totalCount": "共 {total} 条",
+        "perPageLabel": "每页条数",
+        "perPage": "{count} / 页"
       }
     },
     "crewSessionPage": {
@@ -11549,6 +11567,23 @@
       "techInfo": "技术信息（给开发看）",
       "pageConfigId": "页面配置编号：",
       "pageUrl": "页面地址："
+    },
+    "lessonStudyReportPage": {
+      "course": "课程",
+      "category": "分类",
+      "signups": "报名人数",
+      "views": "浏览次数",
+      "completed": "已完成",
+      "avgProgress": "平均进度",
+      "title": "课程学习报表",
+      "subtitle": "按课程统计报名、浏览、完成情况与平均进度",
+      "pageSignups": "本页报名人数",
+      "pageCompleted": "本页已完成",
+      "pageAvgProgress": "本页平均进度",
+      "back": "返回",
+      "endpointMissing": "报表接口未配置",
+      "loadFailed": "课程学习报表加载失败",
+      "noData": "暂无数据"
     }
   },
   "connectors": {
