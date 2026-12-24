@@ -80,35 +80,35 @@ export default function AdminTicketPage() {
     {
       key: 'ticketNo',
       title: t('ticketNo'),
-      render: (t) => (
-        <span className="font-mono text-label text-muted-foreground">{t.ticketNo}</span>
+      render: (row) => (
+        <span className="font-mono text-label text-muted-foreground">{row.ticketNo}</span>
       ),
     },
     {
       key: 'title',
       title: t('colTitle'),
-      render: (t) => <span className="line-clamp-1 font-medium">{t.title}</span>,
+      render: (row) => <span className="line-clamp-1 font-medium">{row.title}</span>,
     },
     {
       key: 'user',
       title: t('submitter'),
-      render: (t) => <span className="text-muted-foreground">{t.userName ?? t.userId}</span>,
+      render: (row) => <span className="text-muted-foreground">{row.userName ?? row.userId}</span>,
     },
     {
       key: 'status',
       title: t('colStatus'),
-      render: (t) => (
-        <span className={`rounded px-2 py-0.5 text-label ${STATUS_BADGE[t.status]}`}>
-          {statusLabels[t.status]}
+      render: (row) => (
+        <span className={`rounded px-2 py-0.5 text-label ${STATUS_BADGE[row.status]}`}>
+          {statusLabels[row.status]}
         </span>
       ),
     },
     {
       key: 'updatedAt',
       title: t('updatedAt'),
-      render: (t) => (
+      render: (row) => (
         <span className="text-muted-foreground">
-          {t.updatedAt ? dtf.format(new Date(t.updatedAt)) : '-'}
+          {row.updatedAt ? dtf.format(new Date(row.updatedAt)) : '-'}
         </span>
       ),
     },
@@ -116,36 +116,36 @@ export default function AdminTicketPage() {
       key: 'action',
       title: t('actions'),
       align: 'right',
-      render: (t) => (
+      render: (row) => (
         <div className="flex justify-end gap-1">
-          {t.status !== 'closed' && t.status !== 'resolved' && (
+          {row.status !== 'closed' && row.status !== 'resolved' && (
             <Button
               size="sm"
               variant="ghost"
               disabled={
                 statusMut.isPending ||
-                !(t.status === 'open' ? can({ type: 'ASSIGN' }) : can({ type: 'RESOLVE' }))
+                !(row.status === 'open' ? can({ type: 'ASSIGN' }) : can({ type: 'RESOLVE' }))
               }
               onClick={() => {
-                if (t.status === 'open') {
+                if (row.status === 'open') {
                   dispatchTicket({ type: 'ASSIGN', assigneeId: 'admin' })
                 } else {
                   dispatchTicket({ type: 'RESOLVE', resolution: t('defaultResolution') })
                 }
                 statusMut.mutate({
-                  id: t.id,
-                  s: t.status === 'open' ? 'processing' : 'resolved',
+                  id: row.id,
+                  s: row.status === 'open' ? 'processing' : 'resolved',
                 })
               }}
             >
-              {t.status === 'open' ? t('accept') : t('resolve')}
+              {row.status === 'open' ? t('accept') : t('resolve')}
             </Button>
           )}
           <Button
             aria-label={t('replyTicket')}
             size="sm"
             variant="ghost"
-            onClick={() => setReply({ id: t.id, content: '' })}
+            onClick={() => setReply({ id: row.id, content: '' })}
           >
             <Reply className="h-4 w-4" />
           </Button>
