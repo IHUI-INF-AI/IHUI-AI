@@ -349,6 +349,12 @@
       ]
     },
     {
+      "file": "packages/app/src/features/distribution-order-list/DistributionOrderListScreen.tsx",
+      "placements": [
+        "header"
+      ]
+    },
+    {
       "file": "packages/app/src/features/edu-ai/EduAiHubScreen.tsx",
       "placements": [
         "header"
