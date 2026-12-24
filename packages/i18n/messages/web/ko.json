@@ -15680,7 +15680,9 @@
     "viewAnnotation": "댓글 보기: {label}",
     "sessionFallbackTitle": "대화",
     "realtimeVoiceType": "텍스트 입력으로 전환",
-    "realtimeVoiceLoadDraft": "입력창 초안 불러오기",
+    "realtimeVoiceSendDraft": "입력창 초안을 음성으로 전송",
+    "realtimeVoiceDraftSendFailed": "전송하지 못했습니다. 초안은 입력창에 남아 있습니다",
+    "realtimeVoiceDraftSent": "입력창 초안을 음성 도우미에게 보냈습니다",
     "realtimeVoiceTypePlaceholder": "메시지를 입력하고 Enter로 전송",
     "realtimeVoiceSendText": "텍스트 전송",
     "realtimeVoiceNoDraft": "입력창에 아직 초안이 없어요"

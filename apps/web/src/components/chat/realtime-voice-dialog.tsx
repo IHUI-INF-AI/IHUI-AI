@@ -40,7 +40,7 @@ import {
 } from 'lucide-react'
 import { useRealtimeVoice, type RealtimeVoiceState } from '@/hooks/use-realtime-voice'
 import { requestHudAskDraft } from '@/lib/desktop-hud-ask'
-import { requestVoiceDraft } from '@/lib/realtime-voice-draft'
+import { consumeVoiceDraft, requestVoiceDraft } from '@/lib/realtime-voice-draft'
 import { cn } from '@/lib/utils'
 
 const STATE_TEXT_KEY: Record<RealtimeVoiceState, string> = {
@@ -99,7 +99,11 @@ export function RealtimeVoiceDialog({
   const [typing, setTyping] = React.useState(false)
   const [typedText, setTypedText] = React.useState('')
   const [draftNotice, setDraftNotice] = React.useState('')
-  const [pos, setPos] = React.useState<{ left: number; bottom: number; width: number } | null>(null)
+  const [pos, setPos] = React.useState<{
+    left: number
+    bottom: number
+    width: number
+  } | null>(null)
 
   React.useEffect(() => {
     if (!open) voice.stop()
@@ -176,18 +180,21 @@ export function RealtimeVoiceDialog({
       setDraftNotice('')
     }
   }
-  const loadComposerDraft = () => {
+  const sendComposerDraft = () => {
+    if (voice.state === 'connecting') return
     const draft = requestVoiceDraft(paneId)
     if (!draft) {
       setDraftNotice(t('realtimeVoiceNoDraft'))
       return
     }
-    setTypedText(draft)
-    setDraftNotice('')
-    window.requestAnimationFrame(() => {
-      textInputRef.current?.focus()
-      textInputRef.current?.setSelectionRange(draft.length, draft.length)
-    })
+    if (!voice.sendText(draft)) {
+      setDraftNotice(t('realtimeVoiceDraftSendFailed'))
+      return
+    }
+    // 发送成功才迁走主输入框草稿;失败时原稿留在主输入框,用户不用重打。
+    consumeVoiceDraft(paneId, draft)
+    setTypedText('')
+    setDraftNotice(t('realtimeVoiceDraftSent'))
   }
   const saidText = voice.speakingText || voice.reply
   const secondary =
@@ -401,10 +408,10 @@ export function RealtimeVoiceDialog({
               size="icon-sm"
               variant="icon-muted"
               type="button"
-              aria-label={t('realtimeVoiceLoadDraft')}
-              data-testid="realtime-voice-draft-load"
+              aria-label={t('realtimeVoiceSendDraft')}
+              data-testid="realtime-voice-draft-send"
               className="shrink-0 text-background/70 hover:bg-background/10 hover:text-background"
-              onClick={loadComposerDraft}
+              onClick={sendComposerDraft}
             >
               <ClipboardPaste className="h-4 w-4" aria-hidden />
             </Button>

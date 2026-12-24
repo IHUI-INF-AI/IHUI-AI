@@ -116,7 +116,9 @@ describe('实时语音胶囊 / Portal 宿主', () => {
 
   it('open=false 时不渲染任何节点', () => {
     const host = makeContainerHost()
-    render(<RealtimeVoiceDialog open={false} onClose={vi.fn()} />, { container: host })
+    render(<RealtimeVoiceDialog open={false} onClose={vi.fn()} />, {
+      container: host,
+    })
     expect(document.querySelector('[data-testid="realtime-voice-root"]')).toBeNull()
   })
 
@@ -174,15 +176,31 @@ describe('实时语音胶囊 / Portal 宿主', () => {
     unmount()
   })
 
-  it('可把同窗格主输入框草稿带进语音输入框,再发送成文字回合', () => {
+  it('可把同窗格主输入框草稿一键发给语音,并在成功后清空主输入框草稿', () => {
     voiceMock.state = 'listening'
+    let consumed: { paneId?: string | null; expectedText?: string } | null = null
     const onQuery = (event: Event) => {
       const detail = (
-        event as CustomEvent<{ paneId?: string | null; onDraft?: (text: string) => void }>
+        event as CustomEvent<{
+          paneId?: string | null
+          onDraft?: (text: string) => void
+        }>
       ).detail
       if (detail.paneId === 'pane-9') detail.onDraft?.('  来自主输入框的草稿  ')
     }
+    const onConsume = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{
+          paneId?: string | null
+          expectedText?: string
+          onConsumed?: () => void
+        }>
+      ).detail
+      consumed = { paneId: detail.paneId, expectedText: detail.expectedText }
+      detail.onConsumed?.()
+    }
     window.addEventListener('ihui:voice-draft-query', onQuery)
+    window.addEventListener('ihui:voice-draft-consume', onConsume)
     const host = makeContainerHost()
     const { unmount } = render(<RealtimeVoiceDialog open onClose={vi.fn()} paneId="pane-9" />, {
       container: host,
@@ -192,16 +210,67 @@ describe('实时语音胶囊 / Portal 宿主', () => {
         document.querySelector('[data-testid="realtime-voice-type-toggle"]') as Element,
       )
       fireEvent.click(
-        document.querySelector('[data-testid="realtime-voice-draft-load"]') as Element,
+        document.querySelector('[data-testid="realtime-voice-draft-send"]') as Element,
       )
+      expect(voiceMock.sendText).toHaveBeenCalledTimes(1)
+      expect(voiceMock.sendText).toHaveBeenCalledWith('来自主输入框的草稿')
+      expect(consumed).toEqual({
+        paneId: 'pane-9',
+        expectedText: '来自主输入框的草稿',
+      })
       const input = document.querySelector(
         '[data-testid="realtime-voice-text-input"]',
       ) as HTMLInputElement
-      expect(input.value).toBe('来自主输入框的草稿')
-      fireEvent.click(document.querySelector('[data-testid="realtime-voice-send-text"]') as Element)
-      expect(voiceMock.sendText).toHaveBeenCalledWith('来自主输入框的草稿')
+      expect(input.value).toBe('')
+      expect(input.placeholder).toBe('已把主输入框草稿发给语音助手')
     } finally {
       window.removeEventListener('ihui:voice-draft-query', onQuery)
+      window.removeEventListener('ihui:voice-draft-consume', onConsume)
+    }
+    unmount()
+  })
+
+  it('草稿发送失败时不迁走主输入框草稿并给出提示', () => {
+    voiceMock.state = 'listening'
+    voiceMock.sendText.mockReturnValueOnce(false)
+    let consumed = false
+    const onQuery = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{
+          paneId?: string | null
+          onDraft?: (text: string) => void
+        }>
+      ).detail
+      if (detail.paneId === 'pane-9') detail.onDraft?.('还要改的草稿')
+    }
+    const onConsume = (event: Event) => {
+      const detail = (event as CustomEvent<{ onConsumed?: () => void }>).detail
+      consumed = true
+      detail.onConsumed?.()
+    }
+    window.addEventListener('ihui:voice-draft-query', onQuery)
+    window.addEventListener('ihui:voice-draft-consume', onConsume)
+    const host = makeContainerHost()
+    const { unmount } = render(<RealtimeVoiceDialog open onClose={vi.fn()} paneId="pane-9" />, {
+      container: host,
+    })
+    try {
+      fireEvent.click(
+        document.querySelector('[data-testid="realtime-voice-type-toggle"]') as Element,
+      )
+      fireEvent.click(
+        document.querySelector('[data-testid="realtime-voice-draft-send"]') as Element,
+      )
+      expect(voiceMock.sendText).toHaveBeenCalledWith('还要改的草稿')
+      expect(consumed).toBe(false)
+      const input = document.querySelector(
+        '[data-testid="realtime-voice-text-input"]',
+      ) as HTMLInputElement
+      expect(input.value).toBe('')
+      expect(input.placeholder).toBe('没发出去，草稿还留在输入框里')
+    } finally {
+      window.removeEventListener('ihui:voice-draft-query', onQuery)
+      window.removeEventListener('ihui:voice-draft-consume', onConsume)
     }
     unmount()
   })
@@ -213,7 +282,7 @@ describe('实时语音胶囊 / Portal 宿主', () => {
       container: host,
     })
     fireEvent.click(document.querySelector('[data-testid="realtime-voice-type-toggle"]') as Element)
-    fireEvent.click(document.querySelector('[data-testid="realtime-voice-draft-load"]') as Element)
+    fireEvent.click(document.querySelector('[data-testid="realtime-voice-draft-send"]') as Element)
     const input = document.querySelector(
       '[data-testid="realtime-voice-text-input"]',
     ) as HTMLInputElement

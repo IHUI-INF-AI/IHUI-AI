@@ -15657,7 +15657,9 @@
     "viewAnnotation": "View comment: {label}",
     "sessionFallbackTitle": "Conversation",
     "realtimeVoiceType": "Type a message",
-    "realtimeVoiceLoadDraft": "Load draft from composer",
+    "realtimeVoiceSendDraft": "Send composer draft to voice",
+    "realtimeVoiceDraftSendFailed": "Couldn't send — your draft is still in the composer",
+    "realtimeVoiceDraftSent": "Composer draft sent to the voice assistant",
     "realtimeVoiceTypePlaceholder": "Type a message and press Enter",
     "realtimeVoiceSendText": "Send text",
     "realtimeVoiceNoDraft": "No draft in the composer yet"

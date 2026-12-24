@@ -15657,7 +15657,9 @@
     "viewAnnotation": "查看批注：{label}",
     "sessionFallbackTitle": "会话",
     "realtimeVoiceType": "改用文字输入",
-    "realtimeVoiceLoadDraft": "载入输入框草稿",
+    "realtimeVoiceSendDraft": "把输入框草稿发给语音",
+    "realtimeVoiceDraftSendFailed": "没发出去，草稿还留在输入框里",
+    "realtimeVoiceDraftSent": "已把主输入框草稿发给语音助手",
     "realtimeVoiceTypePlaceholder": "输入文字，按回车发送",
     "realtimeVoiceSendText": "发送文字",
     "realtimeVoiceNoDraft": "输入框里还没有草稿"
