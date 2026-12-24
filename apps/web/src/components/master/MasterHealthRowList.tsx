@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { ChevronRight, Timer } from 'lucide-react'
 
 import { TapTarget } from '@ihui/ui-react'
@@ -10,7 +11,12 @@ import { cn } from '@/lib/utils'
 import { formatMonthDayTime } from '@/lib/format'
 import type { MasterHealthRow } from '@/hooks/use-master-health'
 import { MasterRunErrorNotice } from './master-run-error'
-import { VERDICT_META, diagnosePrompt, durationText } from './master-health-board-model'
+import {
+  VERDICT_META,
+  diagnosePrompt,
+  durationText,
+  type MasterHealthTranslator,
+} from './master-health-board-model'
 
 const timeText = formatMonthDayTime
 
@@ -24,11 +30,13 @@ export function MasterHealthRowList({
   windowDays: number
   askMaster: (text: string) => void
 }) {
+  const t = useTranslations('masterHealth')
+  const tr = t as unknown as MasterHealthTranslator
   return (
     <>
       {rows.some((row) => row.verdict === 'idle') ? (
         <p className="mb-1 px-2 text-size-badge leading-4 text-master-ink-faint">
-          灰灯＝这个窗口里一次都没派过活，不代表它坏了，也不代表它好。
+          {t('idleHint')}
         </p>
       ) : null}
       <ul className="space-y-0.5">
@@ -36,13 +44,14 @@ export function MasterHealthRowList({
           const meta = VERDICT_META[row.verdict]
           const Icon = meta.icon
           const lastError = row.lastErrorMessage?.trim()
-          const avg = durationText(row.avgDurationMs)
+          const avg = durationText(row.avgDurationMs, tr)
+          const label = t(meta.labelKey)
           return (
             <li key={row.definitionId}>
               <TapTarget
                 type="button"
-                onClick={() => askMaster(diagnosePrompt(row, windowDays))}
-                aria-label={`让总管诊断「${row.displayName}」：${meta.label}，${row.reason}`}
+                onClick={() => askMaster(diagnosePrompt(row, windowDays, tr))}
+                aria-label={t('diagnoseAria', { name: row.displayName, verdict: label, reason: row.reason })}
                 className="group w-full rounded-lg px-2 py-1 text-left transition hover:bg-master-soft"
               >
                 <div className="flex items-center gap-1.5">
@@ -59,11 +68,11 @@ export function MasterHealthRowList({
                       meta.text,
                     )}
                   >
-                    {meta.label}
+                    {label}
                   </span>
                   {row.inFlight > 0 ? (
                     <span className="shrink-0 rounded-md bg-master-green-soft px-1 text-[10px] font-semibold leading-4 tabular-nums text-master-green">
-                      {row.inFlight} 在跑
+                      {t('inFlight', { count: row.inFlight })}
                     </span>
                   ) : null}
                   <span className="ml-auto flex shrink-0 items-center gap-2 text-size-badge text-master-ink-faint">
