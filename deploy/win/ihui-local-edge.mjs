@@ -6295,7 +6295,6 @@ const APP_SHELL_CORE_ROUTES = [
   '/knowledge-base',
   '/workflows',
   '/agent-workbench',
-  '/agent-canvas',
   // 登录前后都常被直接打开的高频应用页，也补齐多语言/币种桶。
   '/models/pricing',
   '/search',
@@ -6322,7 +6321,7 @@ const APP_SHELL_PREWARM_ROUTES = Array.from(new Set([
   // 资讯子视图重写别名（Next 内部重写到 /news/ai-news?desk=…）：不在页面清单里但都是真实导航链接，同样前置预热。
   '/news/free-tokens', '/news/weekly', '/news/monthly',
   '/news/subscriptions', '/news/sources', '/news/reset', '/news/agent',
-  '/a2a', '/about', '/account-pool', '/activities', '/agent-kanban', '/agent-plan', '/agent-runtime',
+  '/a2a', '/about', '/account-pool', '/activities', '/agent-plan', '/agent-runtime',
   '/agent-timeline', '/agents', '/ai-career', '/ai-generation', '/ai-skills', '/all', '/app-permissions',
   '/app-square', '/artifacts', '/automations', '/available-channels', '/business-card', '/business-license',
   '/capability-market', '/carte', '/channel-status', '/chat', '/checkin', '/cloud-run', '/comments',
@@ -6331,7 +6330,7 @@ const APP_SHELL_PREWARM_ROUTES = Array.from(new Set([
   '/exam', '/faq', '/favorites', '/feature-center', '/feedback', '/figma-import', '/finance-accounting',
   '/finance-ai', '/following', '/forge', '/free-ai', '/fund-data', '/groups', '/help', '/hooks', '/image-gen',
   '/invitations', '/knowledge-cards', '/knowledge-graph', '/knowledge-rag', '/learn', '/lecturers', '/letters',
-  '/live', '/master', '/mcp-projects', '/mcp-store', '/media-tasks', '/members', '/memory', '/mobile-dashboard',
+  '/live', '/master', '/mcp-projects', '/mcp-store', '/media-tasks', '/memory', '/mobile-dashboard',
   '/models', '/news', '/newsletter', '/notifications', '/onboarding', '/openclaw', '/orchestration', '/orders',
   '/personas', '/plan', '/playground', '/plugins', '/pricing', '/products', '/purchase', '/ranking',
   '/rea-capabilities', '/recruitment', '/refund', '/registry', '/remote', '/remote-terminal', '/repo-wiki',
@@ -6350,8 +6349,7 @@ const APP_SHELL_PREWARM_ROUTES = Array.from(new Set([
   '/developer/error-codes', '/developer/ide', '/developer/limits', '/developer/logs', '/developer/notifications',
   '/developer/relay', '/developer/sandbox', '/developer/settings', '/developer/team', '/developer/versions',
   '/developer/webhooks', '/distribution/commission', '/distribution/company', '/distribution/orders',
-  '/distribution/referrer', '/distribution/team', '/domains/admin', '/domains/ai', '/domains/content',
-  '/domains/developer', '/domains/edu', '/domains/hr', '/domains/personal', '/domains/trade',
+  '/distribution/referrer', '/distribution/team',
   '/edu/attendance', '/edu/parent', '/edu/progress', '/edu/qa', '/edu/schedule', '/edu/shop',
   '/edu-ai/aigc-tools', '/edu-ai/certification', '/edu-ai/courses', '/edu-ai/map', '/edu-ai/marking',
   '/edu-ai/outbound', '/edu-ai/policy', '/edu-ai/tbox', '/edu-ai/video-compose', '/edu-ai/voice',
@@ -7870,7 +7868,7 @@ const INACTIVE_TARGET_CORE_PUBLIC_ROUTES = [
 // 切流后边缘直接水合进 dynamicHtmlCache，避免 /dashboard、/sso/login 等首位访客再等 0.3~1.8 秒 SSR。
 const INACTIVE_TARGET_APP_SHELL_CORE_ROUTES = [
   '/dashboard', '/assets', '/workspace', '/settings', '/apps', '/knowledge-base', '/workflows',
-  '/agent-workbench', '/agent-canvas', '/search', '/image-gen', '/stock', '/schedule', '/app-square', '/agent-timeline',
+  '/agent-workbench', '/search', '/image-gen', '/stock', '/schedule', '/app-square', '/agent-timeline',
   '/models/pricing', '/sso/login', '/sso/register',
   '/chat/history', '/chat/settings', '/assets/bank-cards', '/assets/recharge/fail', '/assets/recharge/success',
   '/user/profile', '/settings/billing', '/settings/account-deletion', '/settings/api-keys',
@@ -7895,7 +7893,7 @@ const INACTIVE_TARGET_PRIORITY_ROUTES = [
   '/', '/login', '/pricing', '/news', '/all', '/vip', '/download/desktop', '/download/android-apk',
   '/dl/desktop?file=update',
   '/dashboard', '/assets', '/workspace', '/settings', '/apps', '/knowledge-base', '/workflows',
-  '/agent-workbench', '/agent-canvas', '/search', '/image-gen', '/stock', '/schedule', '/app-square', '/agent-timeline',
+  '/agent-workbench', '/search', '/image-gen', '/stock', '/schedule', '/app-square', '/agent-timeline',
   '/status', '/en/agents', '/en/models', '/en/pricing', '/en/docs', '/sso/login', '/sso/register', '/models/pricing',
   '/m/master', '/master-float', '/company-float',
   '/assets/recharge/fail', '/assets/recharge/success',
