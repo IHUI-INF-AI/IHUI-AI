@@ -254,7 +254,9 @@ FINANCE_TAX_DESCRIPTION = (
     "AI 不得伪造、重排或用系统自排凭证代替官方完税凭证;若页面下载地址不是电子税务局 https 官方域名或不是 PDF,会直接拒收;"
     "历史已缴或脚本后补校准的任务可批量补取: filing.task.certificateBatchRun(payload 可传 clientId、period,单批最多 50 条)"
     "先筛选已受理、已缴税且尚未归档的任务,逐条复用单任务同一套门槛与官方证据校验,已归档/未缴/部分缴/金额不一致/脚本未校准逐条带原因跳过;"
-    "取回为只读操作,单条失败不终止后续,返回 results/skipped 与每条 taxCertificate,失败项可再次执行重试。"
+    "取回为只读操作,单条失败不终止后续,返回 results/skipped 与每条 taxCertificate,失败项可再次执行重试;"
+    "归档成功时若该任务已生成缴税草稿凭证(tax-payment 来源),自动把官方完税凭证挂为该凭证附件并同步附件数量,"
+    "返回 voucherAttachment(含凭证号/附件号/alreadyAttached);挂载失败只返回 attachmentWarning,不影响凭证归档。"
 )
 
 
