@@ -15,7 +15,7 @@ import { z } from 'zod'
 
 import { finGuard, finOwnerId } from './fin-ownership.js'
 import { AppError } from '../errors/AppError.js'
-import { success } from '../utils/response.js'
+import { error, success } from '../utils/response.js'
 import {
   bindLedger,
   deactivateTaxProfile,
@@ -58,6 +58,14 @@ import {
   saveFilingTaskPaymentOfficialScript,
   scanFilingTaskPaymentPage,
 } from '../services/fin-accounting/filing-payment-service.js'
+import {
+  getFilingTaskCertificateScript,
+  preflightFilingTaskCertificate,
+  readFilingTaskCertificateFile,
+  runFilingTaskCertificateOfficial,
+  saveFilingTaskCertificateOfficialScript,
+  scanFilingTaskCertificatePage,
+} from '../services/fin-accounting/filing-certificate-service.js'
 import { listEtaxFilingHistoryRecords } from '../services/fin-accounting/etax-sync-service.js'
 import {
   autoCloseFilingTasksFromHistory,
@@ -768,5 +776,67 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
       )
     },
   )
+
+  // ============================ 电子税务局完税凭证自动取回归档 ============================
+  server.get('/filing-tasks/:id/certificate-official/script', async (request, reply) => {
+    const { id } = request.params as { id: string }
+    await guard(reply, () => getFilingTaskCertificateScript(id))
+  })
+
+  server.put('/filing-tasks/:id/certificate-official/script', async (request, reply) => {
+    const parsed = z
+      .object({
+        steps: z.array(z.unknown()).min(1).max(80),
+        note: z.string().max(1000).optional(),
+      })
+      .safeParse(request.body ?? {})
+    if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
+    const { id } = request.params as { id: string }
+    const userId = userIdOf(request) ?? undefined
+    await guard(reply, () =>
+      saveFilingTaskCertificateOfficialScript(id, {
+        steps: parsed.data.steps,
+        note: parsed.data.note,
+        operatorId: userId,
+      }),
+    )
+  })
+
+  server.post('/filing-tasks/:id/certificate-official/scan', async (request, reply) => {
+    const { id } = request.params as { id: string }
+    await guard(reply, () => scanFilingTaskCertificatePage(id))
+  })
+
+  server.post('/filing-tasks/:id/certificate-official/preflight', async (request, reply) => {
+    const { id } = request.params as { id: string }
+    await guard(reply, () => preflightFilingTaskCertificate(id))
+  })
+
+  server.post('/filing-tasks/:id/certificate-official/run', async (request, reply) => {
+    const { id } = request.params as { id: string }
+    const userId = userIdOf(request) ?? undefined
+    await guard(reply, () => runFilingTaskCertificateOfficial(id, { userId }))
+  })
+
+  server.get('/filing-tasks/:id/certificate-official/file', async (request, reply) => {
+    const { id } = request.params as { id: string }
+    try {
+      const file = await readFilingTaskCertificateFile(id)
+      return reply
+        .header('Content-Type', file.mime)
+        .header('Content-Length', String(file.bytes.byteLength))
+        .header(
+          'Content-Disposition',
+          `attachment; filename*=UTF-8''${encodeURIComponent(file.filename)}`,
+        )
+        .header('X-Evidence-Sha256', file.sha256)
+        .send(file.bytes)
+    } catch (err) {
+      if (err instanceof AppError) {
+        return reply.status(err.statusCode).send(error(err.statusCode, err.message, err.errorCode))
+      }
+      throw err
+    }
+  })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
