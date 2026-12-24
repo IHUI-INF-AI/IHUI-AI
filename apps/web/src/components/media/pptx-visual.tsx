@@ -9,6 +9,7 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
+import { createPortal } from 'react-dom'
 import { ChevronLeft, ChevronRight, Loader2, MessageSquare, Play, Sparkles, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { AiReviewFinding, PreviewAnnotationPin } from '@/lib/document-annotations'
@@ -887,75 +888,78 @@ export function PptxPreview({
           <PptxOutline data={data} />
         </div>
       </details>
-      {slideshowSlide ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={t('pptxSlideshow')}
-          data-testid="pptx-slideshow-overlay"
-          className="fixed inset-0 z-[10000] flex flex-col bg-black text-white"
-        >
-          <div className="flex items-center justify-between gap-3 px-4 py-3">
-            <span
-              data-testid="pptx-slideshow-counter"
-              className="text-label font-medium tabular-nums"
-            >
-              {`${slideshowPosition + 1} / ${deck.slides.length}`}
-            </span>
-            <span className="hidden text-size-caption text-white/60 sm:inline">
-              {t('pptxSlideshowHint')}
-            </span>
-            <Button
-              variant="bare"
-              type="button"
-              onClick={() => setSlideshowIndex(null)}
-              aria-label={t('pptxSlideshowExit')}
-              data-testid="pptx-slideshow-exit"
-              className="flex h-8 items-center gap-1 rounded-md border border-white/20 px-2.5 text-label text-white transition-colors hover:bg-white/10"
-            >
-              <X className="h-4 w-4" />
-              {t('pptxSlideshowExit')}
-            </Button>
-          </div>
-          <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto px-4 pb-2">
+      {slideshowSlide
+        ? createPortal(
             <div
-              className="w-full [&_figure]:max-w-none"
-              style={{ maxWidth: 'min(1180px, 92vw)' }}
-              data-testid="pptx-slideshow-slide"
+              role="dialog"
+              aria-modal="true"
+              aria-label={t('pptxSlideshow')}
+              data-testid="pptx-slideshow-overlay"
+              className="fixed inset-0 z-[10000] flex flex-col bg-black text-white"
             >
-              <VisualSlideView slide={slideshowSlide} cx={deck.cx} cy={deck.cy} />
-            </div>
-          </div>
-          <div className="flex items-center justify-center gap-3 px-4 py-3">
-            <Button
-              variant="bare"
-              type="button"
-              onClick={() => setSlideshowIndex(Math.max(0, slideshowPosition - 1))}
-              disabled={slideshowPosition <= 0}
-              aria-label={t('pptxSlideshowPrev')}
-              data-testid="pptx-slideshow-prev"
-              className="flex h-9 items-center gap-1 rounded-md border border-white/20 px-3 text-label text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <ChevronLeft className="h-4 w-4" />
-              {t('pptxSlideshowPrev')}
-            </Button>
-            <Button
-              variant="bare"
-              type="button"
-              onClick={() =>
-                setSlideshowIndex(Math.min(deck.slides.length - 1, slideshowPosition + 1))
-              }
-              disabled={slideshowPosition >= deck.slides.length - 1}
-              aria-label={t('pptxSlideshowNext')}
-              data-testid="pptx-slideshow-next"
-              className="flex h-9 items-center gap-1 rounded-md border border-white/20 px-3 text-label text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {t('pptxSlideshowNext')}
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-      ) : null}
+              <div className="flex items-center justify-between gap-3 px-4 py-3">
+                <span
+                  data-testid="pptx-slideshow-counter"
+                  className="text-label font-medium tabular-nums"
+                >
+                  {`${slideshowPosition + 1} / ${deck.slides.length}`}
+                </span>
+                <span className="hidden text-size-caption text-white/60 sm:inline">
+                  {t('pptxSlideshowHint')}
+                </span>
+                <Button
+                  variant="bare"
+                  type="button"
+                  onClick={() => setSlideshowIndex(null)}
+                  aria-label={t('pptxSlideshowExit')}
+                  data-testid="pptx-slideshow-exit"
+                  className="flex h-8 items-center gap-1 rounded-md border border-white/20 px-2.5 text-label text-white transition-colors hover:bg-white/10"
+                >
+                  <X className="h-4 w-4" />
+                  {t('pptxSlideshowExit')}
+                </Button>
+              </div>
+              <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto px-4 pb-2">
+                <div
+                  className="w-full [&_figure]:max-w-none"
+                  style={{ maxWidth: 'min(1180px, 92vw)' }}
+                  data-testid="pptx-slideshow-slide"
+                >
+                  <VisualSlideView slide={slideshowSlide} cx={deck.cx} cy={deck.cy} />
+                </div>
+              </div>
+              <div className="flex items-center justify-center gap-3 px-4 py-3">
+                <Button
+                  variant="bare"
+                  type="button"
+                  onClick={() => setSlideshowIndex(Math.max(0, slideshowPosition - 1))}
+                  disabled={slideshowPosition <= 0}
+                  aria-label={t('pptxSlideshowPrev')}
+                  data-testid="pptx-slideshow-prev"
+                  className="flex h-9 items-center gap-1 rounded-md border border-white/20 px-3 text-label text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  {t('pptxSlideshowPrev')}
+                </Button>
+                <Button
+                  variant="bare"
+                  type="button"
+                  onClick={() =>
+                    setSlideshowIndex(Math.min(deck.slides.length - 1, slideshowPosition + 1))
+                  }
+                  disabled={slideshowPosition >= deck.slides.length - 1}
+                  aria-label={t('pptxSlideshowNext')}
+                  data-testid="pptx-slideshow-next"
+                  className="flex h-9 items-center gap-1 rounded-md border border-white/20 px-3 text-label text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {t('pptxSlideshowNext')}
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   )
 }
