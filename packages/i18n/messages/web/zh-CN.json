@@ -11208,6 +11208,29 @@
       "searchPlaceholder": "搜索用户/标识",
       "allTypes": "全部类型",
       "empty": "暂无黑名单记录"
+    },
+    "aiPaidPolicyCard": {
+      "savedAllow": "付费通道授权已保存",
+      "savedBlocked": "付费通道已全部拦截",
+      "title": "付费通道授权",
+      "authorized": "已授权 {count} 个模型",
+      "notAuthorized": "未授权 · 全部付费模型已拦截",
+      "collapse": "收起",
+      "configure": "设置授权",
+      "desc": "平台付费通道默认关闭，必须由你同意并勾选指定模型后才能使用；评测、自动化任务永远不能走付费通道。免费模型与账号池不受影响。",
+      "updatedAt": "最近更新：{time}",
+      "loadingChannels": "正在加载渠道清单…",
+      "loadFailed": "加载失败，请稍后重试",
+      "enable2fa": "去开启两步验证",
+      "reload": "重新加载",
+      "allowLabel": "允许使用平台付费通道",
+      "allowHint": "开启后也只会放行下面勾选的模型；不勾选任何模型仍然全部拦截。",
+      "searchPlaceholder": "搜索渠道或模型名…",
+      "selectedCount": "已选 {count} 个",
+      "noMatch": "没有匹配的付费渠道或模型",
+      "cancel": "取消",
+      "saving": "保存中…",
+      "save": "保存授权"
     }
   },
   "connectors": {
