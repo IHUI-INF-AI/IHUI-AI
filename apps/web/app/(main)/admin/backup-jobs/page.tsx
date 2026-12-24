@@ -13,6 +13,7 @@
  * 数据源 /api/admin/backup-jobs*(列表 / 立即备份 / 删除 / 读配置 / 改配置)。
  * 注意:立即备份为**同步执行** pg_dump + gzip,大库可能耗时数十秒到数分钟(请求超时放宽到 10 分钟)。
  */
+import { useTranslations } from 'next-intl'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatDate } from '@/lib/date-utils'
 import { unwrapApiResult } from '@/lib/api-result'
@@ -64,11 +65,11 @@ interface BackupSettings {
   updatedAt: string
 }
 
-const STATUS_LABEL: Record<string, string> = {
-  pending: '排队中',
-  running: '执行中',
-  succeeded: '成功',
-  failed: '失败',
+const STATUS_LABEL_KEY: Record<string, string> = {
+  pending: 'statusPending',
+  running: 'statusRunning',
+  succeeded: 'statusSucceeded',
+  failed: 'statusFailed',
 }
 
 const NAME_RE = /^[A-Za-z0-9_-]{1,64}$/
@@ -76,6 +77,7 @@ const NAME_RE = /^[A-Za-z0-9_-]{1,64}$/
 const FILE_SIZE_OPTIONS = { group: false, digits: 1, empty: '—' } as const
 
 export default function BackupJobsPage() {
+  const translate = useTranslations('admin.backupJobs')
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   const qc = useQueryClient()
   const [dialogOpen, setDialogOpen] = React.useState(false)
@@ -125,7 +127,7 @@ export default function BackupJobsPage() {
   const runMut = useMutation({
     mutationFn: async (name: string) => {
       if (!NAME_RE.test(name)) {
-        throw new Error('备份名仅允许字母/数字/下划线/连字符,1-64 位')
+        throw new Error(translate('invalidName'))
       }
       // 同步执行 pg_dump + gzip,大库耗时长 → 超时放宽到 10 分钟
       const r = await fetchApi<BackupJob>('/api/admin/backup-jobs', {
@@ -140,9 +142,9 @@ export default function BackupJobsPage() {
       setDialogOpen(false)
       setNewName('')
       if (job.status === 'succeeded') {
-        toast.success(`备份完成(${formatBytes(job.fileSizeBytes, FILE_SIZE_OPTIONS)})`)
+        toast.success(translate('backupDone', { size: formatBytes(job.fileSizeBytes, FILE_SIZE_OPTIONS) }))
       } else {
-        toast.error(job.error ? `备份失败:${job.error}` : '备份失败(见服务日志)')
+        toast.error(job.error ? translate('backupFailedWith', { error: job.error }) : translate('backupFailedLog'))
       }
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
@@ -155,7 +157,7 @@ export default function BackupJobsPage() {
     },
     onSuccess: () => {
       invalidate()
-      toast.success('备份记录与产物已删除')
+      toast.success(translate('deleted'))
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
@@ -164,12 +166,12 @@ export default function BackupJobsPage() {
     mutationFn: async () => {
       const keepCount = Number(settingsForm.keepCount)
       if (!Number.isInteger(keepCount) || keepCount < 1 || keepCount > 365) {
-        throw new Error('保留份数需为 1-365 的整数')
+        throw new Error(translate('invalidKeep'))
       }
       if (!/^[\d*,\-/\s]+$/.test(settingsForm.cronExpr)) {
-        throw new Error('cron 表达式含非法字符')
+        throw new Error(translate('invalidCron'))
       }
-      if (settingsForm.backupDir.includes('..')) throw new Error('备份目录不允许包含 ..')
+      if (settingsForm.backupDir.includes('..')) throw new Error(translate('invalidDir'))
       const r = await fetchApi<BackupSettings>('/api/admin/backup-jobs/settings', {
         method: 'PATCH',
         body: JSON.stringify({
@@ -191,7 +193,7 @@ export default function BackupJobsPage() {
         backupDir: s.backupDir,
       })
       setSettingsLoaded(true)
-      toast.success('备份配置已保存,定时调度已重载')
+      toast.success(translate('settingsSaved'))
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
@@ -202,7 +204,7 @@ export default function BackupJobsPage() {
   const columns: Column<BackupJob>[] = [
     {
       key: 'name',
-      title: '名称',
+      title: translate('colName'),
       render: (job) => (
         <span className="font-medium">
           <TruncatedText value={job.name} />
@@ -211,18 +213,18 @@ export default function BackupJobsPage() {
     },
     {
       key: 'type',
-      title: '触发',
+      title: translate('colTrigger'),
       render: (job) => (
-        <span className="text-muted-foreground">{job.type === 'scheduled' ? '定时' : '手动'}</span>
+        <span className="text-muted-foreground">{job.type === 'scheduled' ? translate('triggerScheduled') : translate('triggerManual')}</span>
       ),
     },
     {
       key: 'status',
-      title: '状态',
+      title: translate('colStatus'),
       render: (job) => (
         <div>
           <Badge variant={job.status === 'failed' ? 'destructive' : 'outline'}>
-            {STATUS_LABEL[job.status] ?? job.status}
+            {STATUS_LABEL_KEY[job.status] ? translate(STATUS_LABEL_KEY[job.status]) : job.status}
           </Badge>
           {job.status === 'failed' && job.error && (
             <div className="mt-1 text-muted-foreground">
@@ -234,14 +236,14 @@ export default function BackupJobsPage() {
     },
     {
       key: 'size',
-      title: '大小',
+      title: translate('colSize'),
       render: (job) => (
         <span className="tabular-nums">{formatBytes(job.fileSizeBytes, FILE_SIZE_OPTIONS)}</span>
       ),
     },
     {
       key: 'duration',
-      title: '耗时',
+      title: translate('colDuration'),
       render: (job) => (
         <span className="tabular-nums">
           {job.durationMs === null ? '—' : `${(job.durationMs / 1000).toFixed(1)}s`}
@@ -250,7 +252,7 @@ export default function BackupJobsPage() {
     },
     {
       key: 'filePath',
-      title: '产物路径',
+      title: translate('colPath'),
       render: (job) => (
         <span className="text-muted-foreground">
           {job.filePath ? <TruncatedText value={job.filePath} /> : '—'}
@@ -259,24 +261,24 @@ export default function BackupJobsPage() {
     },
     {
       key: 'createdAt',
-      title: '时间',
+      title: translate('colTime'),
       render: (job) => (
         <span className="text-muted-foreground">{formatDate(new Date(job.createdAt))}</span>
       ),
     },
     {
       key: 'action',
-      title: '操作',
+      title: translate('colAction'),
       render: (job) => (
         <RowDeleteButton
-          aria-label="删除备份"
+          aria-label={translate('deleteAria')}
           size="xs"
           variant="outline"
           disabled={busy}
           onClick={() => {
             void confirm({
-              title: '确认删除备份',
-              description: `确认删除「${job.name}」的记录与产物文件?删除后无法恢复该份备份。`,
+              title: translate('confirmDeleteTitle'),
+              description: translate('confirmDeleteDesc', { name: job.name }),
               variant: 'destructive',
             }).then((ok) => {
               if (ok) deleteMut.mutate(job.id)
@@ -298,8 +300,8 @@ export default function BackupJobsPage() {
           iconClassName="h-5 w-5"
           iconAriaHidden
           titleClassName="flex items-center gap-2"
-          title="数据库备份作业"
-          subtitle="pg_dump + gzip 定时备份到本地目录,成功后按保留份数清理超额产物;支持随时手动触发一次。"
+          title={translate('title')}
+          subtitle={translate('subtitle')}
         />
         <div className="flex gap-2">
           <Button
@@ -313,11 +315,11 @@ export default function BackupJobsPage() {
             ) : (
               <RefreshCw className="h-4 w-4" aria-hidden />
             )}
-            <span>刷新</span>
+            <span>{translate('refresh')}</span>
           </Button>
           <Button size="sm" onClick={() => setDialogOpen(true)} disabled={busy}>
             <Play className="h-4 w-4" aria-hidden />
-            <span>立即备份</span>
+            <span>{translate('backupNow')}</span>
           </Button>
         </div>
       </div>
@@ -325,11 +327,11 @@ export default function BackupJobsPage() {
       <div className="rounded-lg p-3">
         <h2 className="flex items-center gap-2 text-body font-medium">
           <Settings2 className="h-4 w-4" aria-hidden />
-          备份配置
+          {translate('configTitle')}
         </h2>
         <div className="mt-3 grid grid-cols-1 gap-3 min-[720px]:grid-cols-4">
           <div className="space-y-1.5">
-            <Label htmlFor="bj-cron">cron 表达式</Label>
+            <Label htmlFor="bj-cron">{translate('cronLabel')}</Label>
             <Input
               id="bj-cron"
               value={settingsForm.cronExpr}
@@ -338,7 +340,7 @@ export default function BackupJobsPage() {
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="bj-keep">保留份数</Label>
+            <Label htmlFor="bj-keep">{translate('keepLabel')}</Label>
             <Input
               id="bj-keep"
               inputMode="numeric"
@@ -347,7 +349,7 @@ export default function BackupJobsPage() {
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="bj-dir">备份目录</Label>
+            <Label htmlFor="bj-dir">{translate('dirLabel')}</Label>
             <Input
               id="bj-dir"
               value={settingsForm.backupDir}
@@ -356,7 +358,7 @@ export default function BackupJobsPage() {
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="bj-enabled">定时备份</Label>
+            <Label htmlFor="bj-enabled">{translate('enabledLabel')}</Label>
             <div className="flex h-9 items-center gap-2">
               <Switch
                 id="bj-enabled"
@@ -364,7 +366,7 @@ export default function BackupJobsPage() {
                 onCheckedChange={(v) => setSettingsForm((f) => ({ ...f, enabled: v }))}
               />
               <span className="text-label text-muted-foreground">
-                {settingsForm.enabled ? '已开启' : '已关闭'}
+                {settingsForm.enabled ? translate('enabledOn') : translate('enabledOff')}
               </span>
             </div>
           </div>
@@ -374,11 +376,11 @@ export default function BackupJobsPage() {
             {settingsMut.isPending ? (
               <LoaderIcon className="h-4 w-4 animate-spin" aria-hidden />
             ) : null}
-            <span>保存配置</span>
+            <span>{translate('saveConfig')}</span>
           </Button>
           {settingsQ.data?.updatedAt && (
             <span className="text-label text-muted-foreground">
-              最后更新 {formatDate(new Date(settingsQ.data.updatedAt))}
+              {translate('lastUpdated', { time: formatDate(new Date(settingsQ.data.updatedAt)) })}
             </span>
           )}
         </div>
@@ -391,33 +393,33 @@ export default function BackupJobsPage() {
         loading={jobsQ.isLoading}
         loadingRows={6}
         emptyState={
-          <span className="text-muted-foreground">暂无备份记录，点击「立即备份」创建第一份</span>
+          <span className="text-muted-foreground">{translate('empty')}</span>
         }
       />
       <p className="text-label text-muted-foreground">
-        说明:定时备份依赖服务进程常驻(备份配置改动即时重载调度);异地备份需另配备份目录到云盘/对象存储同步。
+        {translate('note')}
       </p>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>立即执行备份</DialogTitle>
+            <DialogTitle>{translate('dialogTitle')}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <Label htmlFor="bj-name">备份名称</Label>
+              <Label htmlFor="bj-name">{translate('nameLabel')}</Label>
               <Input
                 id="bj-name"
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
-                placeholder="如 manual-20260917"
+                placeholder={translate('namePlaceholder')}
               />
               <p className="text-label text-muted-foreground">
-                仅允许字母/数字/下划线/连字符(防路径穿越),1-64 位。
+                {translate('nameHint')}
               </p>
             </div>
             <p className="text-label text-muted-foreground">
-              备份为同步执行 pg_dump + gzip,大库可能耗时数十秒到数分钟,期间请勿关闭页面。
+              {translate('syncHint')}
             </p>
           </div>
           <DialogFooter>
@@ -426,11 +428,11 @@ export default function BackupJobsPage() {
               onClick={() => setDialogOpen(false)}
               disabled={runMut.isPending}
             >
-              <span>取消</span>
+              <span>{translate('cancel')}</span>
             </Button>
             <Button onClick={() => runMut.mutate(newName.trim())} disabled={runMut.isPending}>
               {runMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
-              <span>{runMut.isPending ? '备份中...' : '开始备份'}</span>
+              <span>{runMut.isPending ? translate('backingUp') : translate('startBackup')}</span>
             </Button>
           </DialogFooter>
         </DialogContent>
