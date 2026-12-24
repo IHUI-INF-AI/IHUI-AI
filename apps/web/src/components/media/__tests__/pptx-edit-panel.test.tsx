@@ -564,6 +564,37 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     expect(tableShape.cellTexts[0]?.[0]).toBe('新表格内容')
   })
 
+  it('支持为新增表格设置外部超链接并写回编辑稿', async () => {
+    const bytes = await makePptx()
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <PptxEditPanel
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
+        name="新增表格链接.pptx"
+        onClose={() => {}}
+        onSaved={(blob, name) => {
+          saved.push({ blob, name })
+        }}
+      />,
+    )
+
+    await screen.findByTestId('pptx-edit-add-table')
+    fireEvent.click(screen.getByTestId('pptx-edit-add-table'))
+    const linkInput = await screen.findByTestId('pptx-edit-table-link-1-1000')
+    fireEvent.change(linkInput, { target: { value: 'https://example.com/new-table' } })
+    fireEvent.click(screen.getByTestId('pptx-edit-save'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const deck = await parsePptxVisual(await saved[0]!.blob.arrayBuffer())
+    const tableShape = deck.slides[0]?.shapes.find(
+      (shape) => shape.kind === 'table' && shape.name === '表格 1',
+    )
+    expect(tableShape?.hyperlink).toBe('https://example.com/new-table')
+  })
+
   it('支持将当前幻灯片设为放映时隐藏并写回演示文稿', async () => {
     const bytes = await makePptx()
     const saved: { blob: Blob; name: string }[] = []

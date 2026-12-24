@@ -2424,20 +2424,24 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         ...(link ? { hyperlink: link } : {}),
       }
     }
-    const newTablePayloadOf = (table: UiTable): PptxNewTable => ({
-      name: table.name,
-      rowCount: table.rowCount,
-      colCount: table.colCount,
-      columnWidths: [...table.columnWidths],
-      rowHeights: [...table.rowHeights],
-      merges: table.merges.map((merge) => ({ ...merge })),
-      cells: table.cells.map((cell) => ({
-        row: cell.row,
-        col: cell.col,
-        text: drafts[cell.id] ?? cell.text,
-        style: cellStyleDrafts[cell.id] ?? cell.style,
-      })),
-    })
+    const newTablePayloadOf = (table: UiTable): PptxNewTable => {
+      const link = (tableLinkDrafts[table.id] ?? table.hyperlink ?? '').trim()
+      return {
+        name: table.name,
+        rowCount: table.rowCount,
+        colCount: table.colCount,
+        columnWidths: [...table.columnWidths],
+        rowHeights: [...table.rowHeights],
+        merges: table.merges.map((merge) => ({ ...merge })),
+        cells: table.cells.map((cell) => ({
+          row: cell.row,
+          col: cell.col,
+          text: drafts[cell.id] ?? cell.text,
+          style: cellStyleDrafts[cell.id] ?? cell.style,
+        })),
+        ...(link ? { hyperlink: link } : {}),
+      }
+    }
     if (usesDeckPlan) {
       const deck: PptxDeckSlide[] = []
       for (const slide of slides) {
@@ -4704,23 +4708,21 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                 </Button>
                               ) : null}
                             </div>
-                            {!table.isNew ? (
-                              <div className="mb-2 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
-                                <label className="inline-flex min-w-0 flex-1 items-center gap-1">
-                                  <span className="shrink-0">{t('shapeLink')}</span>
-                                  <input
-                                    type="text"
-                                    inputMode="url"
-                                    value={tableLinkDrafts[table.id] ?? table.hyperlink ?? ''}
-                                    onChange={(event) => setTableLink(table, event.target.value)}
-                                    placeholder={t('shapeLinkPlaceholder')}
-                                    aria-label={t('shapeLinkAria', { name: table.name })}
-                                    data-testid={`pptx-edit-table-link-${activeNumber}-${table.sourceIndex}`}
-                                    className="h-7 min-w-[180px] flex-1 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:border-primary"
-                                  />
-                                </label>
-                              </div>
-                            ) : null}
+                            <div className="mb-2 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
+                              <label className="inline-flex min-w-0 flex-1 items-center gap-1">
+                                <span className="shrink-0">{t('shapeLink')}</span>
+                                <input
+                                  type="text"
+                                  inputMode="url"
+                                  value={tableLinkDrafts[table.id] ?? table.hyperlink ?? ''}
+                                  onChange={(event) => setTableLink(table, event.target.value)}
+                                  placeholder={t('shapeLinkPlaceholder')}
+                                  aria-label={t('shapeLinkAria', { name: table.name })}
+                                  data-testid={`pptx-edit-table-link-${activeNumber}-${table.sourceIndex}`}
+                                  className="h-7 min-w-[180px] flex-1 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:border-primary"
+                                />
+                              </label>
+                            </div>
                             <div className="mb-2 flex flex-wrap items-center gap-1.5">
                               <Button
                                 variant="outline"

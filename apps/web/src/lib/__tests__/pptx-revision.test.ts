@@ -1056,6 +1056,72 @@ describe('pptx-revision', () => {
     expect(xml).toContain('&amp; &lt;900&gt;')
   })
 
+  it('新增表格支持外部超链接并在普通页与空白页写回关系', async () => {
+    const original = await makePptx()
+    const result = await patchPptxEdits(original, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          addedTables: [
+            {
+              name: '链接表',
+              rowCount: 1,
+              colCount: 1,
+              cells: [{ row: 0, col: 0, text: '单元格' }],
+              hyperlink: 'https://example.com/new-table',
+            },
+          ],
+        },
+        { kind: 'keep', sourceIndex: 2 },
+        {
+          kind: 'blank',
+          title: '链接表格页',
+          addedTables: [
+            {
+              name: '空白页表',
+              rowCount: 1,
+              colCount: 1,
+              cells: [{ row: 0, col: 0, text: '空白页' }],
+              hyperlink: 'mailto:blank-table@example.com',
+            },
+          ],
+        },
+      ],
+    })
+    expect(result.reason).toBeUndefined()
+    const seed = await extractPptxEditorSeed(result.bytes!.buffer as ArrayBuffer)
+    expect(seed.slides[0]?.tables.find((table) => table.name === '链接表')?.hyperlink).toBe(
+      'https://example.com/new-table',
+    )
+    expect(seed.slides[2]?.tables.find((table) => table.name === '空白页表')?.hyperlink).toBe(
+      'mailto:blank-table@example.com',
+    )
+    const zip = await JSZip.loadAsync(result.bytes!)
+    expect(await zip.file('ppt/slides/_rels/slide1.xml.rels')!.async('string')).toContain(
+      'relationships/hyperlink',
+    )
+
+    const invalid = await patchPptxEdits(original, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          addedTables: [
+            {
+              rowCount: 1,
+              colCount: 1,
+              cells: [{ row: 0, col: 0, text: '坏链接' }],
+              hyperlink: 'javascript:alert(1)',
+            },
+          ],
+        },
+      ],
+    })
+    expect(invalid.changed).toBe(0)
+    expect(invalid.reason).toBe('hyperlink-invalid')
+  })
+
   it('在新增空白幻灯片中插入表格并写回合并单元格', async () => {
     const original = await makePptx()
     const result = await patchPptxEdits(original, {
