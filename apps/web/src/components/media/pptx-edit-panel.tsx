@@ -57,6 +57,7 @@ import {
   type PptxSlideLayerMove,
   type PptxSlideShapeEdit,
   type PptxSlideTableCellStyleEdit,
+  type PptxTableCellStyleEdit,
   type PptxSlideTableGeometryEdit,
   type PptxSlideTableStructureEdit,
   type PptxSlideTextEdit,
@@ -224,6 +225,11 @@ const SHAPE_FILL_OPTIONS: readonly { readonly value: string; readonly label: str
   { value: '#111827', label: '深灰' },
 ]
 
+const SLIDE_BACKGROUND_OPTIONS: readonly { readonly value: string; readonly label: string }[] = [
+  { value: '', label: '跟随母版' },
+  ...SHAPE_FILL_OPTIONS.filter((option) => option.value !== ''),
+]
+
 const SHAPE_LINE_OPTIONS: readonly { readonly value: string; readonly label: string }[] = [
   { value: '', label: '无边框' },
   { value: '#4B5563', label: '深灰' },
@@ -279,6 +285,8 @@ interface UiSlide {
   readonly images: readonly UiImage[]
   readonly shapes: readonly UiShape[]
   readonly notes: string | null
+  readonly background: string | null
+  readonly effectiveBackground: string
   readonly otherShapeCount: number
 }
 
@@ -326,6 +334,8 @@ function uiSlidesFromSeed(seed: PptxEditorSeed): UiSlide[] {
       images,
       shapes,
       notes: slide.notes,
+      background: slide.background,
+      effectiveBackground: slide.effectiveBackground,
       otherShapeCount: slide.otherShapeCount,
     }
   })
@@ -520,6 +530,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
   )
   const [shapeDrafts, setShapeDrafts] = React.useState<Record<string, ShapeDraftState>>({})
   const [notesDrafts, setNotesDrafts] = React.useState<Record<string, string>>({})
+  const [backgroundDrafts, setBackgroundDrafts] = React.useState<Record<string, string | null>>({})
   const [activeSlideKey, setActiveSlideKey] = React.useState<string>('')
   const [loading, setLoading] = React.useState(true)
   const [loadError, setLoadError] = React.useState('')
@@ -550,6 +561,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     setImageDraftStates({})
     setShapeDrafts({})
     setNotesDrafts({})
+    setBackgroundDrafts({})
     nextSlideKey.current = 1
     nextBlockSource.current = 1000
     nextImageSource.current = 1000
@@ -589,6 +601,26 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
   const activeNumber = activeIndex >= 0 ? activeIndex + 1 : 0
   const activeNotes = active ? (notesDrafts[active.key] ?? active.notes ?? '') : ''
   const activeNotesModified = active ? activeNotes !== (active.notes ?? '') : false
+  const activeBackground = active
+    ? backgroundDrafts[active.key] !== undefined
+      ? backgroundDrafts[active.key]
+      : active.background
+    : null
+  const activeEffectiveBackground = active
+    ? (activeBackground ?? active.effectiveBackground)
+    : '#FFFFFF'
+  const activeBackgroundModified = active ? activeBackground !== active.background : false
+  const setBackgroundDraft = (slideKey: string, background: string | null) => {
+    setBackgroundDrafts((prev) => ({ ...prev, [slideKey]: background }))
+  }
+  const backgroundChanges = React.useMemo(() => {
+    let count = 0
+    for (const slide of slides) {
+      const draft = backgroundDrafts[slide.key]
+      if (draft !== undefined && draft !== slide.background) count += 1
+    }
+    return count
+  }, [backgroundDrafts, slides])
 
   const contentChangedCount = React.useMemo(() => {
     let count = 0
@@ -727,14 +759,16 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     basicShapeChanges +
     layoutChanges +
     imageChanges +
-    notesChanges
+    notesChanges +
+    backgroundChanges
   const usesDeckPlan =
     structuralChanges > 0 ||
     shapeChanges > 0 ||
     basicShapeChanges > 0 ||
     layoutChanges > 0 ||
     imageChanges > 0 ||
-    notesChanges > 0
+    notesChanges > 0 ||
+    backgroundChanges > 0
 
   const slideTitleOf = (slide: UiSlide): string => {
     const first = slide.blocks[0]
@@ -788,6 +822,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     })
     if (shapeChanged) return true
     if ((notesDrafts[slide.key] ?? slide.notes ?? '') !== (slide.notes ?? '')) return true
+    if (
+      backgroundDrafts[slide.key] !== undefined &&
+      backgroundDrafts[slide.key] !== slide.background
+    )
+      return true
     return slide.tables.some(
       (table) =>
         (tableOpsDrafts[table.id]?.length ?? 0) > 0 ||
@@ -1452,6 +1491,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       blank: true,
       title: t('newSlideTitle'),
       notes: null,
+      background: null,
+      effectiveBackground: '#FFFFFF',
       otherShapeCount: 0,
       blocks: [
         {
@@ -1570,6 +1611,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       images: copyImages,
       shapes: copyShapes,
       notes: null,
+      background: blankCopy ? null : active.background,
+      effectiveBackground: active.effectiveBackground,
       otherShapeCount: active.otherShapeCount,
     }
     const copiedTableOps: Record<string, PptxTableStructureOp[]> = {}
@@ -1586,6 +1629,9 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     setShapeDrafts((prev) => ({ ...prev, ...copiedShapeDrafts }))
     if (currentNotes.length > 0) {
       setNotesDrafts((prev) => ({ ...prev, [key]: currentNotes }))
+    }
+    if (backgroundDrafts[active.key] !== undefined) {
+      setBackgroundDrafts((prev) => ({ ...prev, [key]: backgroundDrafts[active.key] ?? null }))
     }
     insertAfterActive(nextSlide)
   }
@@ -1633,6 +1679,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       return next
     })
     setNotesDrafts((prev) => {
+      const next = { ...prev }
+      delete next[active.key]
+      return next
+    })
+    setBackgroundDrafts((prev) => {
       const next = { ...prev }
       delete next[active.key]
       return next
@@ -1697,17 +1748,24 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
             }
           })
           const notes = notesDrafts[slide.key] ?? slide.notes ?? ''
+          const blankBackground =
+            backgroundDrafts[slide.key] !== undefined &&
+            backgroundDrafts[slide.key] !== slide.background
+              ? backgroundDrafts[slide.key]
+              : undefined
           totalEdits +=
             extraTextBoxes.length +
             addedImages.length +
             extraShapes.length +
-            (notes.length > 0 ? 1 : 0)
+            (notes.length > 0 ? 1 : 0) +
+            (blankBackground !== undefined ? 1 : 0)
           deck.push({
             kind: 'blank',
             title,
             body,
             ...(titleStyle ? { titleStyle } : {}),
             ...(bodyStyle ? { bodyStyle } : {}),
+            ...(blankBackground !== undefined ? { background: blankBackground } : {}),
             ...(extraTextBoxes.length > 0 ? { extraTextBoxes } : {}),
             ...(addedImages.length > 0 ? { extraImages: addedImages } : {}),
             ...(extraShapes.length > 0 ? { extraShapes } : {}),
@@ -1869,6 +1927,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
             : currentNotes !== baselineNotes
               ? currentNotes
               : undefined
+        const backgroundValue =
+          backgroundDrafts[slide.key] !== undefined &&
+          backgroundDrafts[slide.key] !== slide.background
+            ? backgroundDrafts[slide.key]
+            : undefined
         totalEdits +=
           textEdits.length +
           boxEdits.length +
@@ -1887,10 +1950,12 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           addedShapes.length +
           deletedShapeSources.length +
           shapeLayerMoves.length +
+          (backgroundValue !== undefined ? 1 : 0) +
           (notesValue !== undefined ? 1 : 0)
         deck.push({
           kind: slide.copyOfIndex !== undefined ? 'copy' : 'keep',
           sourceIndex,
+          ...(backgroundValue !== undefined ? { background: backgroundValue } : {}),
           ...(textEdits.length > 0 ? { textEdits } : {}),
           ...(boxEdits.length > 0 ? { boxEdits } : {}),
           ...(cellEdits.length > 0 ? { cellEdits } : {}),
@@ -1915,7 +1980,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     } else {
       const textEdits: PptxTextEdit[] = []
       const cellEdits: PptxTableCellEdit[] = []
-      const cellStyleEdits: PptxSlideTableCellStyleEdit[] = []
+      const cellStyleEdits: PptxTableCellStyleEdit[] = []
       const tableStructures: PptxSlideTableStructureEdit[] = []
       const tableGeometry: PptxSlideTableGeometryEdit[] = []
       for (const slide of slides) {
@@ -2259,6 +2324,79 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                         <Plus className="h-3.5 w-3.5" />
                         {t('addTextBox')}
                       </Button>
+                    </div>
+                  </div>
+
+                  <div
+                    className="rounded-md border border-border bg-background px-3 py-2 text-label text-muted-foreground"
+                    data-testid={`pptx-edit-background-card-${activeNumber}`}
+                  >
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 text-label">
+                        <span className="font-medium text-foreground">幻灯片背景</span>
+                        {activeBackgroundModified ? (
+                          <span className="rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                            {t('modifiedLabel')}
+                          </span>
+                        ) : null}
+                      </div>
+                      {activeBackgroundModified ? (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setBackgroundDraft(active.key, active.background)}
+                          aria-label="恢复原来的幻灯片背景"
+                          data-testid={`pptx-edit-background-reset-${activeNumber}`}
+                          className="h-7 gap-1"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" />
+                          恢复原背景
+                        </Button>
+                      ) : null}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <select
+                        value={activeBackground ?? ''}
+                        onChange={(event) =>
+                          setBackgroundDraft(
+                            active.key,
+                            event.target.value === '' ? null : event.target.value,
+                          )
+                        }
+                        aria-label={`第 ${activeNumber} 张幻灯片背景色`}
+                        data-testid={`pptx-edit-background-select-${activeNumber}`}
+                        className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                      >
+                        {SLIDE_BACKGROUND_OPTIONS.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                        {activeBackground &&
+                        !SLIDE_BACKGROUND_OPTIONS.some(
+                          (option) => option.value.toLowerCase() === activeBackground.toLowerCase(),
+                        ) ? (
+                          <option value={activeBackground}>当前颜色</option>
+                        ) : null}
+                      </select>
+                      <label className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-border bg-background px-1.5 text-size-badge text-muted-foreground hover:bg-muted">
+                        <input
+                          type="color"
+                          value={safeHexColor(activeEffectiveBackground)}
+                          onChange={(event) =>
+                            setBackgroundDraft(active.key, event.target.value.toUpperCase())
+                          }
+                          aria-label={`第 ${activeNumber} 张幻灯片自定义背景色`}
+                          data-testid={`pptx-edit-background-color-${activeNumber}`}
+                          className="h-4 w-4 cursor-pointer border-0 bg-transparent p-0"
+                        />
+                        自定义颜色
+                      </label>
+                      <span
+                        className="h-5 w-5 rounded border border-border"
+                        style={{ backgroundColor: safeHexColor(activeEffectiveBackground) }}
+                        aria-hidden
+                      />
                     </div>
                   </div>
 

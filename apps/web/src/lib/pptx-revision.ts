@@ -186,6 +186,10 @@ export interface PptxEditableSlide {
   readonly images: readonly PptxEditableImage[]
   readonly shapes: readonly PptxEditableShape[]
   readonly notes: string | null
+  /** 幻灯片自身设置的背景色；null 表示沿用版式或母版背景。 */
+  readonly background: string | null
+  /** 解析后的有效背景色（已叠加版式与母版回退），用于编辑面板展示。 */
+  readonly effectiveBackground: string
   readonly otherShapeCount: number
 }
 
@@ -340,6 +344,8 @@ export type PptxDeckSlide =
       readonly shapeLayerMoves?: readonly PptxSlideLayerMove[]
       /** 演讲备注；未传表示不改动，传空字符串表示清空。 */
       readonly notes?: string
+      /** 幻灯片背景色；未传表示不改动，传 null 表示恢复沿用母版背景。 */
+      readonly background?: string | null
     }
   | {
       readonly kind: 'blank'
@@ -350,6 +356,7 @@ export type PptxDeckSlide =
       readonly extraTextBoxes?: readonly PptxNewTextBox[]
       readonly extraImages?: readonly PptxNewImage[]
       readonly extraShapes?: readonly PptxNewShape[]
+      readonly background?: string | null
       readonly notes?: string
     }
 
@@ -1195,6 +1202,8 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
       images,
       shapes,
       notes: slide.notes,
+      background: slide.backgroundOverride ?? null,
+      effectiveBackground: slide.background,
       otherShapeCount: slide.shapes.filter(
         (shape) =>
           shape.kind !== 'text' &&
@@ -1255,14 +1264,26 @@ function blankShapeXml(
   return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${escapeXmlText(name)}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${w}" cy="${h}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln></p:spPr><p:txBody><a:bodyPr wrap="square"/><a:lstStyle/>${blankParagraphsXml(text, sizePt, bold)}</p:txBody></p:sp>`
 }
 
-function blankSlideXml(cx: number, cy: number, title: string, body: string): string {
+function slideBackgroundXml(background: string | null | undefined): string {
+  const hex = tableCellHex(background)
+  if (!hex) return ''
+  return `<p:bg><p:bgPr><a:solidFill><a:srgbClr val="${hex}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>`
+}
+
+function blankSlideXml(
+  cx: number,
+  cy: number,
+  title: string,
+  body: string,
+  background?: string | null,
+): string {
   const marginX = Math.round(cx * 0.07)
   const width = Math.round(cx * 0.86)
   const titleY = Math.round(cy * 0.08)
   const titleH = Math.round(cy * 0.18)
   const bodyY = Math.round(cy * 0.32)
   const bodyH = Math.round(cy * 0.55)
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sld xmlns:a="${A_NS}" xmlns:r="${R_NS}" xmlns:p="${P_NS}"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>${blankShapeXml(2, '标题 1', title, marginX, titleY, width, titleH, 32, true)}${blankShapeXml(3, '正文 1', body, marginX, bodyY, width, bodyH, 18, false)}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sld xmlns:a="${A_NS}" xmlns:r="${R_NS}" xmlns:p="${P_NS}"><p:cSld>${slideBackgroundXml(background)}<p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>${blankShapeXml(2, '标题 1', title, marginX, titleY, width, titleH, 32, true)}${blankShapeXml(3, '正文 1', body, marginX, bodyY, width, bodyH, 18, false)}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`
 }
 
 function nextTextBoxName(existing: ReadonlySet<string>): string {
@@ -1611,8 +1632,9 @@ function buildBlankSlideXml(
   bodyStyle?: PptxTextStyle,
   extraTextBoxes?: readonly PptxNewTextBox[],
   extraShapes?: readonly PptxNewShape[],
+  background?: string | null,
 ): string | null {
-  const xml = blankSlideXml(cx, cy, title, body)
+  const xml = blankSlideXml(cx, cy, title, body, background)
   if (
     !titleStyle &&
     !bodyStyle &&
@@ -1856,6 +1878,7 @@ function applyTableStructures(
         if (rows.length === 0 || op.index > rows.length) return 'cell-missing'
         const templateIndex = Math.max(0, Math.min(op.index - 1, rows.length - 1))
         const template = rows[templateIndex]
+        if (!template) return 'cell-missing'
         const clone = template.cloneNode(true) as Element
         for (const tc of directChildren(clone, 'tc')) blankTableCellClone(tc, doc)
         const anchor = rows[op.index] ?? null
@@ -1865,6 +1888,7 @@ function applyTableStructures(
         if (op.index >= rows.length) return 'cell-missing'
         if (rows.length <= 1) return 'table-last-cell'
         const target = rows[op.index]
+        if (!target) return 'cell-missing'
         const height = Number(target.getAttribute('h')) || 0
         table.removeChild(target)
         adjustTableFrameExt(frame, 'cy', -height)
@@ -1959,6 +1983,29 @@ function applyTableGeometryEdits(
   return null
 }
 
+function applySlideBackground(doc: Document, background: string | null | undefined): boolean {
+  if (background === undefined) return true
+  const cSld = descendants(doc.documentElement, 'cSld')[0]
+  if (!cSld) return false
+  for (const child of Array.from(cSld.children)) {
+    if (child.localName === 'bg') cSld.removeChild(child)
+  }
+  if (background === null) return true
+  const hex = tableCellHex(background)
+  if (!hex) return false
+  const bg = doc.createElementNS(P_NS, 'p:bg')
+  const bgPr = doc.createElementNS(P_NS, 'p:bgPr')
+  const solid = doc.createElementNS(A_NS, 'a:solidFill')
+  const clr = doc.createElementNS(A_NS, 'a:srgbClr')
+  clr.setAttribute('val', hex)
+  solid.appendChild(clr)
+  bgPr.appendChild(solid)
+  bgPr.appendChild(doc.createElementNS(A_NS, 'a:effectLst'))
+  bg.appendChild(bgPr)
+  cSld.insertBefore(bg, cSld.firstChild)
+  return true
+}
+
 function applySlideEdits(
   doc: Document,
   plan: PptxExistingSlidePlan,
@@ -1966,6 +2013,7 @@ function applySlideEdits(
   cy: number,
   imageOps?: PptxSlideImageOps,
 ): PptxPatchReason | null {
+  if (!applySlideBackground(doc, plan.background)) return 'xml-failed'
   const textEdits = plan.textEdits
   const cellEdits = plan.cellEdits
   const spElements = descendants(doc.documentElement, 'sp')
@@ -2295,9 +2343,11 @@ async function patchPptxDeck(
         spec.bodyStyle,
         spec.extraTextBoxes,
         spec.extraShapes,
+        spec.background,
       )
       if (!xml) return { changed: 0, reason: 'xml-failed' }
       let relsXml = blankLayoutRels
+      if (spec.background && tableCellHex(spec.background)) contentEdits += 1
       if (spec.notes && spec.notes.length > 0) {
         const notesPath = createNotesSlide(path, spec.notes)
         if (!notesPath) return { changed: 0, reason: 'xml-failed' }
@@ -2355,6 +2405,7 @@ async function patchPptxDeck(
       (spec.cellStyleEdits?.length ?? 0) +
       (spec.tableStructures?.reduce((sum, item) => sum + item.ops.length, 0) ?? 0) +
       (spec.tableGeometry?.length ?? 0) +
+      (spec.background !== undefined ? 1 : 0) +
       (spec.boxEdits?.length ?? 0) +
       (spec.deletedTextSources?.length ?? 0) +
       (spec.addedTextBoxes?.length ?? 0) +

@@ -133,6 +133,8 @@ export interface PptxVisualSlide {
   /** 幻灯片在 pptx 包内的 XML 路径(编辑写回定位用)。 */
   readonly slidePath?: string
   readonly background: string
+  /** 幻灯片自身设置的背景色；未设置时为 null，表示沿用版式或母版背景。 */
+  readonly backgroundOverride?: string | null
   readonly backgroundImage?: string
   readonly shapes: readonly PptxVisualShape[]
   readonly notes: string | null
@@ -1000,8 +1002,9 @@ export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDe
     }
 
     const colorContext: ColorContext = { theme, clrMap: parseClrMap(masterDoc) }
+    const backgroundOverride = readBackground(slideDoc, colorContext) ?? null
     const background =
-      readBackground(slideDoc, colorContext) ??
+      backgroundOverride ??
       readBackground(layoutDoc, colorContext) ??
       readBackground(masterDoc, colorContext) ??
       '#ffffff'
@@ -1054,7 +1057,15 @@ export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDe
       }
     }
 
-    slides.push({ index: i + 1, slidePath, background, backgroundImage, shapes, notes })
+    slides.push({
+      index: i + 1,
+      slidePath,
+      background,
+      backgroundOverride,
+      backgroundImage,
+      shapes,
+      notes,
+    })
   }
 
   return { cx, cy, slides }

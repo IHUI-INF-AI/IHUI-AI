@@ -380,6 +380,36 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     expect(table.rowHeights).toEqual([1080000, 1000000])
   })
 
+  it('支持修改当前幻灯片背景色并写回演示文稿', async () => {
+    const bytes = await makePptx()
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <PptxEditPanel
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
+        name="背景验证.pptx"
+        onClose={() => {}}
+        onSaved={(blob, name) => {
+          saved.push({ blob, name })
+        }}
+      />,
+    )
+
+    await screen.findByTestId('pptx-edit-background-card-1')
+    fireEvent.change(screen.getByTestId('pptx-edit-background-select-1'), {
+      target: { value: '#DBEAFE' },
+    })
+    expect(screen.getByTestId('pptx-edit-background-reset-1')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('pptx-edit-save'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const deck = await parsePptxVisual(await saved[0]!.blob.arrayBuffer())
+    expect(deck.slides[0]?.backgroundOverride).toBe('#DBEAFE')
+    expect(deck.slides[0]?.background).toBe('#DBEAFE')
+  })
+
   it('支持新增文本框、修改样式、删除原有文本框并写回编辑稿', async () => {
     const bytes = await makePptx()
     const saved: { blob: Blob; name: string }[] = []

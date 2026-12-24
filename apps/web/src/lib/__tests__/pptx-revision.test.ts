@@ -619,6 +619,35 @@ describe('pptx-revision', () => {
     expect(slideXml).toContain('val="2563EB"')
   })
 
+  it('写回幻灯片背景色并支持恢复跟随母版背景', async () => {
+    const original = await makePptx()
+    const colored = await patchPptxEdits(original, {
+      deck: [
+        { kind: 'keep', sourceIndex: 1, background: '#DBEAFE' },
+        { kind: 'keep', sourceIndex: 2 },
+      ],
+    })
+    expect(colored.reason).toBeUndefined()
+    expect(colored.changed).toBe(1)
+    const coloredDeck = await parsePptxVisual(colored.bytes!.buffer as ArrayBuffer)
+    expect(coloredDeck.slides[0]?.backgroundOverride).toBe('#DBEAFE')
+    expect(coloredDeck.slides[0]?.background).toBe('#DBEAFE')
+    const coloredZip = await JSZip.loadAsync(colored.bytes!)
+    const coloredXml = await coloredZip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(coloredXml).toContain('<p:bg><p:bgPr>')
+    expect(coloredXml).toContain('val="DBEAFE"')
+
+    const cleared = await patchPptxEdits(colored.bytes!.buffer as ArrayBuffer, {
+      deck: [{ kind: 'keep', sourceIndex: 1, background: null }],
+    })
+    expect(cleared.reason).toBeUndefined()
+    const clearedDeck = await parsePptxVisual(cleared.bytes!.buffer as ArrayBuffer)
+    expect(clearedDeck.slides[0]?.backgroundOverride).toBeNull()
+    const clearedZip = await JSZip.loadAsync(cleared.bytes!)
+    const clearedXml = await clearedZip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(clearedXml).not.toContain('<p:bg>')
+  })
+
   it('写回表格列宽与行高，并同步调整表格外框尺寸', async () => {
     const original = await makeTablePptx()
     const result = await patchPptxEdits(original, {
