@@ -41297,7 +41297,16 @@
     "shapeShadow": "陰影",
     "shapeShadowAria": "{name} 的陰影",
     "shadowNone": "無陰影",
-    "shadowOuter": "外陰影"
+    "shadowOuter": "外陰影",
+    "shapeGradient": "漸層填滿",
+    "shapeGradientAria": "{name} 的漸層填滿",
+    "gradientNone": "無漸層",
+    "gradientOcean": "天空藍漸層",
+    "gradientSunset": "日落橙漸層",
+    "gradientForest": "森林綠漸層",
+    "gradientViolet": "紫羅蘭漸層",
+    "gradientSlate": "石墨灰漸層",
+    "gradientCustom": "自訂漸層"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "讀取試算表檔案失敗，請確認檔案沒有損毀。",

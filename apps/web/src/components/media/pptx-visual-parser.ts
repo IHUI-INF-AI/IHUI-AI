@@ -153,12 +153,22 @@ export type PptxShapePreset =
 
 export type PptxShapeLineDash = 'solid' | 'dash' | 'dot' | 'dashDot'
 
+export interface PptxShapeGradient {
+  /** 起始颜色（十六进制）。 */
+  readonly from: string
+  /** 结束颜色（十六进制）。 */
+  readonly to: string
+  /** DrawingML 线性渐变角度（0 为左→右，90 为上→下）。 */
+  readonly angle: number
+}
+
 export interface PptxBasicShape extends PptxBox {
   readonly kind: 'shape'
   /** 该形状在幻灯片 XML 中第几个 `<p:sp>`(0 基),用于编辑写回时精确定位。 */
   readonly sourceIndex?: number
   readonly preset: PptxShapePreset
   readonly fill?: string
+  readonly fillGradient?: PptxShapeGradient
   readonly line?: string
   readonly lineWidth?: number
   readonly lineDash?: PptxShapeLineDash
@@ -719,6 +729,31 @@ function lineDashOf(spPr: Element | undefined): PptxShapeLineDash | undefined {
   }
 }
 
+function shapeGradientOf(
+  spPr: Element | undefined,
+  context: ColorContext = DEFAULT_COLOR_CONTEXT,
+): PptxShapeGradient | undefined {
+  const grad = firstKid(spPr, 'gradFill')
+  if (!grad) return undefined
+  const stops = kids(grad, 'gsLst')
+    .flatMap((list) =>
+      kids(list, 'gs').map((stop) => {
+        const color = colorOfFill(stop, context)
+        const pos = Math.max(0, Math.min(100000, numAttr(stop, 'pos') ?? 0))
+        return color ? { color, pos } : null
+      }),
+    )
+    .filter((stop): stop is { color: string; pos: number } => stop !== null)
+    .sort((a, b) => a.pos - b.pos)
+  const first = stops[0]
+  if (!first) return undefined
+  const last = stops[stops.length - 1] ?? first
+  const lin = firstKid(grad, 'lin')
+  const rawAngle = lin ? (numAttr(lin, 'ang') ?? 0) / 60000 : 90
+  const angle = ((Math.round(rawAngle) % 360) + 360) % 360
+  return { from: first.color, to: last.color, angle }
+}
+
 function shapeOpacity(spPr: Element | undefined): number | undefined {
   if (!spPr) return undefined
   const solid = firstKid(spPr, 'solidFill') ?? firstKid(firstKid(spPr, 'ln'), 'solidFill')
@@ -825,6 +860,7 @@ async function parseBasicShape(
   if (!box) return null
   const preset = normalizeShapePreset(firstDesc(spPr, 'prstGeom')?.getAttribute('prst'))
   const fill = await fillOf(spPr, context, zip, rels)
+  const fillGradient = shapeGradientOf(spPr, context)
   return {
     kind: 'shape',
     ...box,
@@ -832,6 +868,7 @@ async function parseBasicShape(
     rotation: rotationOf(spPr),
     preset,
     fill,
+    ...(fillGradient ? { fillGradient } : {}),
     ...lineStyle(spPr, context),
     ...(lineDashOf(spPr) ? { lineDash: lineDashOf(spPr) } : {}),
     ...(shapeOpacity(spPr) !== undefined ? { opacity: shapeOpacity(spPr) } : {}),
