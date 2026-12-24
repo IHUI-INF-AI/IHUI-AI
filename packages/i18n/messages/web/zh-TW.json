@@ -10715,6 +10715,24 @@
       "availableTitle": "可用（{count}）",
       "emptyAvailable": "模型目錄與路由群組裡暫無可用模型。",
       "hideTitle": "隱藏 auto/{slug}"
+    },
+    "agentLibrarySkillSync": {
+      "enabled": "已開啟技能自動更新（啟動 2 分鐘後首次檢查，之後每 12 小時檢查）",
+      "disabled": "已關閉技能自動更新",
+      "toggleFailed": "切換失敗",
+      "checkDone": "檢查完成：共 {count} 個可檢查來源的技能",
+      "checkFailed": "檢查更新失敗",
+      "updateDone": "更新完成：已更新 {updated} 個，略過 {skipped} 個，失敗 {failed} 個",
+      "updateFailed": "更新失敗",
+      "title": "技能自動更新",
+      "desc": "開啟後閘道定時檢查 GitHub 來源的新提交；本機已修改的技能會自動略過。",
+      "switchAria": "開關技能自動更新",
+      "check": "檢查更新",
+      "updateAll": "全部更新",
+      "hasUpdate": "有新版本 {commit}",
+      "upToDate": "已是最新",
+      "editedLocally": "本機已修改（略過自動覆蓋）",
+      "checkError": "檢查失敗：{error}"
     }
   },
   "connectors": {
