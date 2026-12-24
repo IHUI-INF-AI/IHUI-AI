@@ -81,6 +81,7 @@ import {
   revokeShareInviteLink,
   setShareAccess,
   shareArtifactLatest,
+  shareCommentsOn,
   sharedArtifact,
   unshareArtifact,
 } from './relay-magpie-artifacts-share.js'
@@ -522,6 +523,11 @@ export const ARTIFACTS_MCP_TOOLS = [
           ],
         },
         stop: { type: 'boolean', description: 'Stop sharing it: the link no longer opens' },
+        comments: {
+          oneOf: [{ type: 'boolean' }, { type: 'integer', minimum: 0 }],
+          description:
+            'On share/set_access: true or false turns link comments on or off. On unshare: the comment seq last read, refusing with conflict when a comment was written since',
+        },
         access: { type: 'string', enum: ['anyone', 'invited'] },
         default_role: {
           type: 'string',
@@ -1960,7 +1966,15 @@ async function runShare(args: Record<string, unknown>, caller: ArtifactsCaller =
     )
   }
   if (act === 'unshare') {
-    const result = await unshareArtifact(ref.id)
+    const expectSeq =
+      typeof args.comments === 'number' && Number.isInteger(args.comments) && args.comments >= 0
+        ? args.comments
+        : undefined
+    const result = await unshareArtifact(
+      ref.id,
+      undefined,
+      expectSeq === undefined ? {} : { expectedCommentsSeq: expectSeq },
+    )
     if (!result.removed) {
       const out = { shared: false, id: ref.id }
       return textResult(`"${ref.id}" isn't shared.`, out)
@@ -2040,14 +2054,23 @@ async function runShare(args: Record<string, unknown>, caller: ArtifactsCaller =
     const out = { id: ref.id, ...link }
     return textResult(JSON.stringify(link, null, 2), out)
   }
+  if (args.comments !== undefined && typeof args.comments !== 'boolean') {
+    throw new ArtifactError('bad_request', 'comments must be true or false when sharing')
+  }
   const old = await sharedArtifact(ref.id)
-  const sh = await shareArtifactLatest(ref.id)
+  const sh = await shareArtifactLatest(
+    ref.id,
+    undefined,
+    undefined,
+    typeof args.comments === 'boolean' ? { comments: args.comments } : {},
+  )
   const out = {
     shared: true,
     id: ref.id,
     shareId: sh.id,
     url: sh.url,
     version: sh.version,
+    comments: shareCommentsOn(sh),
   }
   const text =
     old !== null

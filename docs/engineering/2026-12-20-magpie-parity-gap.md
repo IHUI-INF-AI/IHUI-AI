@@ -2942,3 +2942,16 @@
 - **验证读数**：`relay-magpie-artifacts-share-comments.test.ts`、`relay-magpie-artifacts-share.test.ts`、`relay-magpie-artifacts-share-live.test.ts`、`relay-magpie-artifacts-share-owner.test.ts` 合计 **4 文件 21/21 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 46 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用第 304 批既有 `subscribeArtifactEvents` 进程内事件总线、`serveShareEvents` 的 SSE 头/心跳/收尾形态、`shareAccessChanged`/`shareStopped` 生命周期事件与评论令牌校验，没有新建第二套推送通道或轮询任务。
 - **边界说明**：事件为单进程内广播；多进程部署时其它实例上的页面需刷新或重新打开才能看到最新评论（跨进程轮询尚未接入）；传输采用 SSE 而非 WebSocket，事件字段与上游 `{t:"comments", ...}` 一致；离线页面壳仍无评论区 UI。
+
+### 第 431 批（2026-12-24）：分享站点能力声明、发布/刷新评论开关与下线 `?comments=<seq>` 防漏拷贝
+
+- **缺口与目标**：上游分享服务提供 `GET /api/shares` 供 magpie 询问站点是否支持评论与锚点（`{comments, pins}`），`POST/PUT /api/shares` 支持在发布/刷新版本时用布尔 `comments` 设置或保留评论开关，`DELETE /api/shares/<id>?comments=<seq>` 在链接被取下前校验评论序号，若期间有新评论则 409 拒绝，避免漏掉刚写下的评论。本仓评论开关此前只能走 `set_access`，没有站点能力声明，取消分享也没有序号校验，且重新分享同一制品会残留旧评论。本批补齐这套分享生命周期边界。
+- **实现**：
+  - `routes/magpie-artifacts-share.ts`：新增公开 `GET /api/shares` 返回 `{ comments: true, pins: true }`；新增 `DELETE /api/shares/:shareId`（只认 OwnerLink 兑换后的店主 Cookie），解析非负整数查询参数 `comments`，非法返回 400 `bad_request`，透传 `unshareArtifact` 的 `conflict` 为 409，成功返回 `{deleted:true}`；`shareRouteError` 将 `conflict` 映射为 409。
+  - `relay-magpie-artifacts-share.ts`：`shareArtifactLatest` 新增第 4 个可选参数 `{comments?: boolean}`，显式布尔覆盖、未传时按旧记录 `shareCommentsOn` 固化；`unshareArtifact` 新增 `{expectedCommentsSeq?: number}`，与评论当前序号不一致抛 `ArtifactError('conflict', 'a comment was written since; read them again')`，成功取下链接后清空评论存储，避免重新分享时旧评论串入新链接。
+  - `relay-magpie-artifacts-share-comments.ts`：新增 `readShareCommentsSeq`（在评论文件锁内读取当前 `seq`）与 `clearShareComments`（锁内原子写回空状态）。
+  - `relay-magpie-artifacts-mcp.ts`：`share_artifact` 的 `share` 分支接受布尔 `comments` 并回显 `comments`，非布尔报 `bad_request`；`unshare` 分支接受非负整数 `comments` 作为期望序号，不匹配返回冲突错误；工具 schema 增加 `comments`（布尔或非负整数）说明。
+  - `tests/relay-magpie-artifacts-share-comments.test.ts`：新增第 3 例，覆盖 `GET /api/shares` 能力声明、MCP 分享时开关评论、未传保留、显式覆盖、非法布尔拒绝、匿名下线 401、非法序号 400、过期序号 409 且链接仍可打开、正确序号下线成功、旧链接 404，以及重新分享后评论状态清零。
+- **验证读数**：`relay-magpie-artifacts-share-comments.test.ts`、`relay-magpie-artifacts-share-owner.test.ts`、`relay-magpie-artifacts-share.test.ts` 合计 **3 文件 11/11 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过；全量 53 文件并行跑时既有 `sample-slots`/`send` 两例因临时目录清理竞争与等待超时抖动，单独重跑 2 文件 **7/7 通过**（与本批改动无关，未改这两文件）。
+- **复用说明**：复用既有 `requireOwnerShare` 店主 Cookie 鉴权、`unshareArtifact` 锁内取链与事件广播、`shareArtifactLatest` 的旧记录固化逻辑、`shareRouteError` JSON 错误映射、MCP `share_artifact` 统一动作入口与评论文件锁/状态持久化；没有另起第二套取消分享、权限校验或评论存储。
+- **边界说明**：本仓分享由 `publishArtifact` 自动维护版本，故未新增上游 multipart 的 `POST/PUT /api/shares`（发布/刷新评论开关已通过 `share_artifact` 的 `comments` 接入同一 `shareArtifactLatest` 入口）；`pins` 能力声明为真指服务端已支持锚点型评论的数据与接口，链接页可视化锚点 UI 仍未建设；跨进程评论事件推送、页面 agent 令牌通道与评论 UI 仍保留在后续批次。

@@ -48,6 +48,7 @@ import {
   shareInviteUsableForView,
   shareVisitorIsOwner,
   setShareAccess,
+  unshareArtifact,
   verifyShareAccountToken,
   verifyShareVisitorEmailCode,
   type ArtifactShareRecord,
@@ -258,7 +259,7 @@ function shareRouteError(reply: FastifyReply, error: unknown): FastifyReply {
     const status =
       error.code === 'not_found'
         ? 404
-        : error.code === 'not_shared'
+        : error.code === 'not_shared' || error.code === 'conflict'
           ? 409
           : error.code === 'busy'
             ? 503
@@ -513,6 +514,39 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
   }
   server.delete('/api/shares/:shareId/visitors/me', handleVisitorSignOut)
   server.post('/api/shares/:shareId/owner', { bodyLimit: 4 << 10 }, handleOwnerExchange)
+
+  server.get('/api/shares', async (_request, reply) =>
+    shareJson(reply, 200, { comments: true, pins: true }),
+  )
+
+  const handleOwnerShareDelete = async (request: FastifyRequest, reply: FastifyReply) => {
+    const shareId = String((request.params as { shareId?: string }).shareId ?? '')
+    const share = await requireOwnerShare(request, reply, shareId)
+    if ('statusCode' in share) return share
+    const raw = (request.query as { comments?: unknown } | undefined)?.comments
+    let expected: number | undefined
+    if (raw !== undefined) {
+      const text = typeof raw === 'string' ? raw.trim() : ''
+      if (!/^\d+$/.test(text) || !Number.isSafeInteger(Number(text))) {
+        return shareJson(reply, 400, {
+          ok: false,
+          error: { code: 'bad_request', message: 'comments must be a non-negative integer' },
+        })
+      }
+      expected = Number(text)
+    }
+    try {
+      await unshareArtifact(
+        share.artifactId,
+        undefined,
+        expected === undefined ? {} : { expectedCommentsSeq: expected },
+      )
+      return shareJson(reply, 200, { deleted: true })
+    } catch (e) {
+      return shareRouteError(reply, e)
+    }
+  }
+  server.delete('/api/shares/:shareId', handleOwnerShareDelete)
 
   const handleOwnerAccessGet = async (request: FastifyRequest, reply: FastifyReply) => {
     const shareId = String((request.params as { shareId?: string }).shareId ?? '')

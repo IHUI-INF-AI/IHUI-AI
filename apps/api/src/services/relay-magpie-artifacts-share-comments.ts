@@ -261,6 +261,18 @@ async function withCommentsLock<T>(
   }
 }
 
+/** 读取评论序号（不存在时为 0），供分享下线前按 `?comments=<seq>` 防漏拷贝。 */
+export async function readShareCommentsSeq(artifactId: string): Promise<number> {
+  return withCommentsLock(artifactId, async (state) => state.seq)
+}
+
+/** 链接被取下后清空评论，避免同一制品重新分享时旧评论串到新链接。 */
+export async function clearShareComments(artifactId: string): Promise<void> {
+  await withCommentsLock(artifactId, async (_state, path, folder) => {
+    await writeState(path, folder, emptyState())
+  })
+}
+
 function fail(status: number, code: string, message: string): never {
   throw new ArtifactRuntimeError(code, message, status)
 }
