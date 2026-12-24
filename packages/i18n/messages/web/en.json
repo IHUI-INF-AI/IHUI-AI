@@ -6799,7 +6799,15 @@
       "enable": "Enable",
       "disable": "Disable",
       "deleteApp": "Delete app",
-      "empty": "No apps yet"
+      "empty": "No apps yet",
+      "createTitle": "Create OAuth app",
+      "createDesc": "Create an open-platform OAuth app",
+      "fieldRedirect": "Redirect URIs (comma separated)",
+      "fieldScopes": "Scopes (comma separated)",
+      "cancel": "Cancel",
+      "createSubmit": "Create",
+      "deleteDesc": "This action cannot be undone",
+      "deleteConfirm": "Delete"
     },
     "pointsMall": "Points Mall",
     "post": "Post Management",
@@ -7308,6 +7316,24 @@
       "allSources": "All",
       "enabled": "Enabled",
       "disabled": "Disabled"
+    },
+    "oauthAudit": {
+      "statusSuccess": "Success",
+      "statusDenied": "Denied",
+      "statusRevoked": "Revoked",
+      "colUser": "User",
+      "colApp": "App",
+      "colScopes": "Scopes",
+      "colStatus": "Status",
+      "colAuthorizedAt": "Authorized at",
+      "colExpiresAt": "Expires at",
+      "permanent": "Never",
+      "title": "OAuth grant audit",
+      "subtitle": "Audit user OAuth app authorizations",
+      "searchPlaceholder": "Search users or apps",
+      "statusAria": "Status",
+      "allStatuses": "All statuses",
+      "empty": "No authorization records"
     }
   },
   "connectors": {

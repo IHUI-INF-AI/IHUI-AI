@@ -8,6 +8,7 @@ import { selectClassCompactAuto } from '@/lib/form-styles'
 
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { ShieldAlert } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ihui/ui-react'
@@ -28,10 +29,10 @@ interface AuthRecord {
   expiresAt: string | null
 }
 
-const STATUS_LABEL: Record<AuthRecord['status'], string> = {
-  success: '成功',
-  denied: '拒绝',
-  revoked: '已撤销',
+const STATUS_LABEL_KEY: Record<AuthRecord['status'], 'statusSuccess' | 'statusDenied' | 'statusRevoked'> = {
+  success: 'statusSuccess',
+  denied: 'statusDenied',
+  revoked: 'statusRevoked',
 }
 const STATUS_STYLE: Record<AuthRecord['status'], string> = {
   success: 'bg-emerald-500/10 text-emerald-600',
@@ -40,6 +41,7 @@ const STATUS_STYLE: Record<AuthRecord['status'], string> = {
 }
 
 export default function AdminOAuthAuditPage() {
+  const t = useTranslations('admin.oauthAudit')
   const [search, setSearch] = React.useState('')
   const [status, setStatus] = React.useState('all')
 
@@ -56,10 +58,10 @@ export default function AdminOAuthAuditPage() {
   })
 
   const columns: Column<AuthRecord>[] = [
-    { key: 'user', title: '用户', render: (r) => <span className="font-medium">{r.user}</span> },
+    { key: 'user', title: t('colUser'), render: (r) => <span className="font-medium">{r.user}</span> },
     {
       key: 'appName',
-      title: '应用',
+      title: t('colApp'),
       render: (r) => (
         <div>
           <div className="font-medium">{r.appName}</div>
@@ -69,7 +71,7 @@ export default function AdminOAuthAuditPage() {
     },
     {
       key: 'scopes',
-      title: '权限',
+      title: t('colScopes'),
       render: (r) => (
         <div className="flex flex-wrap gap-1">
           {(r.scopes ?? []).map((s) => (
@@ -87,7 +89,7 @@ export default function AdminOAuthAuditPage() {
     },
     {
       key: 'status',
-      title: '状态',
+      title: t('colStatus'),
       render: (r) => (
         <span
           className={cn(
@@ -96,23 +98,23 @@ export default function AdminOAuthAuditPage() {
           )}
         >
           <span className="h-1.5 w-1.5 rounded-full bg-current" />
-          {STATUS_LABEL[r.status]}
+          {t(STATUS_LABEL_KEY[r.status])}
         </span>
       ),
     },
     {
       key: 'createdAt',
-      title: '授权时间',
+      title: t('colAuthorizedAt'),
       render: (r) => (
         <span className="text-label text-muted-foreground">{formatDate(r.createdAt)}</span>
       ),
     },
     {
       key: 'expiresAt',
-      title: '过期时间',
+      title: t('colExpiresAt'),
       render: (r) => (
         <span className="text-label text-muted-foreground">
-          {r.expiresAt ? formatDate(r.expiresAt) : '永久'}
+          {r.expiresAt ? formatDate(r.expiresAt) : t('permanent')}
         </span>
       ),
     },
@@ -121,26 +123,26 @@ export default function AdminOAuthAuditPage() {
   return (
     <AdminTablePage
       icon={ShieldAlert}
-      title="授权记录审计"
-      subtitle="审计用户授权 OAuth 应用的历史记录"
+      title={t('title')}
+      subtitle={t('subtitle')}
       toolbar={
         <div className="flex flex-wrap items-center gap-2">
           <SearchInput
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="搜索用户/应用"
+            placeholder={t('searchPlaceholder')}
             size="lg"
             wrapperClassName="w-full max-w-xs"
           />
           <Select value={status} onValueChange={setStatus}>
-            <SelectTrigger className={selectClassCompactAuto} aria-label="状态">
+            <SelectTrigger className={selectClassCompactAuto} aria-label={t('statusAria')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">全部状态</SelectItem>
-              {Object.entries(STATUS_LABEL).map(([k, v]) => (
+              <SelectItem value="all">{t('allStatuses')}</SelectItem>
+              {Object.entries(STATUS_LABEL_KEY).map(([k, v]) => (
                 <SelectItem key={k} value={k}>
-                  {v}
+                  {t(v)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -153,7 +155,7 @@ export default function AdminOAuthAuditPage() {
         data={list}
         rowKey={(r) => r.id}
         loading={isLoading}
-        emptyState="暂无授权记录"
+        emptyState={t('empty')}
       />
     </AdminTablePage>
   )

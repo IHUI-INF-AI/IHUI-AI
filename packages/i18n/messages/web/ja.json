@@ -6828,7 +6828,15 @@
       "enable": "有効化",
       "disable": "無効化",
       "deleteApp": "アプリを削除",
-      "empty": "アプリはありません"
+      "empty": "アプリはありません",
+      "createTitle": "OAuth アプリを作成",
+      "createDesc": "オープンプラットフォームの OAuth アプリを作成",
+      "fieldRedirect": "コールバック URL（カンマ区切り）",
+      "fieldScopes": "権限（カンマ区切り）",
+      "cancel": "キャンセル",
+      "createSubmit": "作成",
+      "deleteDesc": "この操作は元に戻せません",
+      "deleteConfirm": "削除"
     },
     "pointsMall": "ポイントショップ",
     "post": "帖子管理",
@@ -7337,6 +7345,24 @@
       "allSources": "すべて",
       "enabled": "有効",
       "disabled": "無効"
+    },
+    "oauthAudit": {
+      "statusSuccess": "成功",
+      "statusDenied": "拒否",
+      "statusRevoked": "取り消し済み",
+      "colUser": "ユーザー",
+      "colApp": "アプリ",
+      "colScopes": "権限",
+      "colStatus": "ステータス",
+      "colAuthorizedAt": "認可日時",
+      "colExpiresAt": "有効期限",
+      "permanent": "無期限",
+      "title": "認可記録の監査",
+      "subtitle": "ユーザーの OAuth アプリ認可履歴を監査",
+      "searchPlaceholder": "ユーザー/アプリを検索",
+      "statusAria": "ステータス",
+      "allStatuses": "すべてのステータス",
+      "empty": "認可記録はありません"
     }
   },
   "connectors": {
