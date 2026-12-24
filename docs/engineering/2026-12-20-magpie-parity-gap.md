@@ -3313,3 +3313,13 @@
 - **验证读数**：`relay-magpie-artifacts-page-mcp-resources.test.ts` **2/2**、`relay-magpie-artifacts-page-mcp.test.ts` **6/6**、`relay-magpie-artifacts-call.test.ts` **3/3** 共 **11/11** 通过；隔离 TypeScript（含 `relay-mcp-hub.ts` 与新测试）`[api] TOTAL_DIAGS 50 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：页面运行时复用既有 `viaMcp`、`mDeep`、`mcp` 对象与授权判定；外壳复用既有 `handleMcpMsg`/`ensureMcpConsent`/`mcpAborts`/`mcpPost`；后端复用既有 Library 读取、noTrack 处理、stdio/HTTP 连接初始化与速率限制，未新建第二套 MCP 客户端或通道。
 - **边界说明**：资源/提示词按服务器级清单授权，server 必须在页面 `mcp` 清单中；每次操作都计一次速率并仅接受外壳令牌与回环请求；`get_prompt` 的 arguments 必须是 JSON 对象（数组/字符串拒绝），未传时发送 `{}`；四个运行时方法不可枚举但仍可调用；拒绝授权后仅清对应服务器缓存，其他服务器缓存保留。
+
+### 第 464 批（2026-12-24）：页面 MCP `$file` 文件参数校验对齐上游
+
+- **缺口与目标**：上游页面运行时在 `plainErr` 中对单键 `{"$file": ...}` 调用 `checkFileArg`：声明 `assets` 时接受字符串资源 id（1–256 字符）及 `{asset|assetId, encoding?}`，声明 `files` 时接受 `{path, encoding?}`，编码只允许 `utf8`/`base64`/`dataUrl`，同时校验 asset/path 互斥与能力是否声明；未声明对应能力时提示页面改传内联 base64。本仓运行时此前遇到任何 `$file` 都直接返回 `capability_disabled`，即使后端 `/_api/mcp` 已经支持解析 `$file`，页面也无法通过 SDK 传文件参数。
+- **实现**：
+  - `services/relay-magpie-artifacts-runtime.ts`：新增 `mcpFileArgsOK()`（延迟读取 `served.assets || served.files`，避免在 `served` 赋值前求值）与 `checkFileArg(fv)`，按上游规则校验字符串资源 id、对象的 `asset`/`assetId`/`path` 互斥、长度、编码枚举与所声明能力；`plainErr` 遇到唯一键 `$file` 改为返回 `checkFileArg(v.$file)`，保留原有嵌套递归与深度/JSON 纯对象校验。
+  - `tests/relay-magpie-artifacts-page-mcp-fileargs.test.ts`：新增 3 个 VM 运行时用例，覆盖仅声明 assets 时合法资源 id/对象/嵌套数组/`encoding:"dataUrl"` 可发送且原样进入消息体，空串、超 256 字符、数字/null/数组、asset+path 并存、空对象、非法 encoding 均 `bad_request`，path 标记因未声明 files 为 `capability_disabled`；仅声明 files 时 path/base64 合法、资源标记为 `capability_disabled`、空/非字符串 path 为 `bad_request`；两者都未声明时所有 `$file` 均为 `capability_disabled` 且错误提示保留“send the bytes inline, as base64”。
+- **验证读数**：`relay-magpie-artifacts-page-mcp-fileargs.test.ts` **3/3**、`relay-magpie-artifacts-page-mcp.test.ts` **6/6** 共 **9/9** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：只改动既有 `plainErr`/`inputOf` 校验链，复用现有 `served` 能力表、`mErr` 错误模型与消息桥，没有新增第二套参数校验或文件传输通道；后端 `resolveArtifactPageMcpFileArgs` 与 `list` 的 `fileArgs:true` 保持不变。
+- **边界说明**：`mcpFileArgsOK()` 在实际调用时读取 `served`，因此能力声明在运行时初始化后才生效；字符串 `$file` 只在声明 `assets` 时代理，提供 files 但未提供 assets 时仍拒绝字符串形式；`$file` 标记只在对象唯一键为 `$file` 时识别，带其他键按普通对象递归校验；非法标记在发出任何 MCP 消息前即拒绝。
