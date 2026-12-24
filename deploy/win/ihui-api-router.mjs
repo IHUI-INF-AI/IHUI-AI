@@ -1531,6 +1531,7 @@ function proxyHttp(
       return
     }
     log('error', 'proxy timeout', { port, url: req.url, timeoutMs: upstreamTimeoutMs })
+    if (!fixed && attempt === 0 && !idempotent) noteUpstreamFailure(port, 'timeout')
     settled = true
     sendJson(res, 504, { code: 504, message: 'api upstream timeout' })
   }, upstreamTimeoutMs)
@@ -1675,6 +1676,9 @@ function proxyHttp(
       return
     }
     log('error', 'proxy error', { port, url: req.url, code: err.code, message: err.message })
+    if (!fixed && attempt === 0 && transientConnErr && !idempotentReset) {
+      noteUpstreamFailure(port, `conn=${err.code}`)
+    }
     settled = true
     sendJson(res, 502, { code: 502, message: 'api upstream unavailable' })
   })

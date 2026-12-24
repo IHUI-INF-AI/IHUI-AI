@@ -242,6 +242,19 @@ test('切色后流量优先走新活跃色,且幂等 GET 遇上游 5xx 自动补
     await waitFor(async () => (await request(routerPort, '/__bg/status')).body.includes('"active":"green"'), 1500)
     await sleep(250)
 
+    // 非幂等请求遇活跃色连接 reset 同样不重放(避免重复副作用),但立即降级活跃色,
+    // 下一次 POST 直接优先走健康备色。
+    const firstResetPost = await postRequest(routerPort, '/cutover-reset', 'payload')
+    assert.equal(firstResetPost.status, 502, childLog)
+    const secondResetPost = await postRequest(routerPort, '/cutover-reset', 'payload')
+    assert.equal(secondResetPost.status, 200, childLog)
+    assert.equal(secondResetPost.body, 'blue', `活跃色 reset 后下一次 POST 应直接走备色,实际=${secondResetPost.body}`)
+    writeState('blue')
+    await waitFor(async () => (await request(routerPort, '/__bg/status')).body.includes('"active":"blue"'), 1500)
+    writeState('green')
+    await waitFor(async () => (await request(routerPort, '/__bg/status')).body.includes('"active":"green"'), 1500)
+    await sleep(250)
+
     // 再切回 blue:旧构建缓存过的 green 首页 HTML 必须立即作废,不得继续吐出带旧 chunk 引用页面。
     modes.blue = 200
     writeState('blue')
