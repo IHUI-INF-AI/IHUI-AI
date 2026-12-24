@@ -172,6 +172,12 @@ async function serveArtifact(request: FastifyRequest, reply: FastifyReply) {
           .header('Content-Type', 'text/plain; charset=utf-8')
           .send('no artifact was named')
       }
+      // 目录地址缺尾斜杠时先重定向，浏览器才会以 /a/<ref>/ 为基准解析页面相对链接。
+      if (wildcard === refSeg) {
+        const queryAt = request.url.indexOf('?')
+        const query = queryAt >= 0 ? request.url.slice(queryAt) : ''
+        return reply.redirect(`/a/${refSeg}/${query}`, 302)
+      }
       const rest = raw.slice(1)
       // 目录地址以 / 结尾；没有辅助路径时 rest 为 [''] 或 []，均取 index.html。
       if (rest.length > 0 && rest[rest.length - 1] === '') rest.pop()
@@ -294,7 +300,8 @@ async function serveArtifact(request: FastifyRequest, reply: FastifyReply) {
       if (isHtml) {
         const chunks: Buffer[] = []
         for await (const c of file.stream) chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c))
-        const html = Buffer.concat(chunks).toString('utf8')
+        const rawHtml = Buffer.concat(chunks).toString('utf8')
+        const html = htmlFragment(rawHtml, pageTitle(rawHtml) || ref.id)
         const buf = Buffer.from(html, 'utf8')
         reply
           .header('Content-Type', 'text/html; charset=utf-8')

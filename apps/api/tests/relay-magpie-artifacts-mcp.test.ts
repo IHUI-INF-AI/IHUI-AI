@@ -464,6 +464,9 @@ describe('artifact page route', () => {
         'app.js': { text: 'console.log(42)\n' },
         'style.css': { text: 'body{color:red}' },
         'page2.html': { text: '<p>second</p>' },
+        'full.html': {
+          text: '<!doctype html><html><head><title>Full</title></head><body><p>full doc</p></body></html>',
+        },
       },
     })
     const app = Fastify()
@@ -488,6 +491,19 @@ describe('artifact page route', () => {
 
     const pinned = await app.inject({ method: 'GET', url: `/a/${p.meta.id}@1/` })
     expect(pinned.headers['cache-control']).toContain('immutable')
+    // 目录地址缺尾斜杠时先 302 到带斜杠地址，相对资源才不会解析到 /a/ 根下。
+    const folder = await app.inject({ method: 'GET', url: `/a/${p.meta.id}` })
+    expect(folder.statusCode).toBe(302)
+    expect(folder.headers.location).toBe(`/a/${p.meta.id}/`)
+    const folderPinned = await app.inject({
+      method: 'GET',
+      url: `/a/${p.meta.id}@1?theme=dark`,
+    })
+    expect(folderPinned.statusCode).toBe(302)
+    expect(folderPinned.headers.location).toBe(`/a/${p.meta.id}@1/?theme=dark`)
+    const folderHead = await app.inject({ method: 'HEAD', url: `/a/${p.meta.id}` })
+    expect(folderHead.statusCode).toBe(302)
+    expect(folderHead.headers.location).toBe(`/a/${p.meta.id}/`)
     const js = await app.inject({ method: 'GET', url: `/a/${p.meta.id}/app.js` })
     expect(js.statusCode).toBe(200)
     expect(js.headers['content-type']).toContain('text/javascript')
@@ -516,7 +532,15 @@ describe('artifact page route', () => {
 
     const nested = await app.inject({ method: 'GET', url: `/a/${p.meta.id}@1/page2.html` })
     expect(nested.statusCode).toBe(200)
+    expect(nested.body).toContain('<!doctype html>')
+    expect(nested.body).toContain('<meta name="viewport"')
     expect(nested.body).toContain('<p>second</p>')
+    // 已带 doctype 的完整文档原样返回，不重复包装。
+    const fullDoc = await app.inject({ method: 'GET', url: `/a/${p.meta.id}@1/full.html` })
+    expect(fullDoc.statusCode).toBe(200)
+    expect(fullDoc.body).toBe(
+      '<!doctype html><html><head><title>Full</title></head><body><p>full doc</p></body></html>',
+    )
 
     expect((await app.inject({ method: 'GET', url: '/a/not-an-id/' })).statusCode).toBe(404)
     expect(
