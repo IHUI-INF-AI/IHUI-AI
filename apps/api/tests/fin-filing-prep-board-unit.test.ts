@@ -158,6 +158,45 @@ describe('办税总控:下一步动作优先级', () => {
     ).toBe('completed')
   })
 
+  it('已受理任务:已归档凭证但缺账套或缺缴税凭证时给出补制动作', () => {
+    expect(
+      derivePrepNextAction('accepted', [], {
+        taxAmount: '100.00',
+        paidAmount: '100.00',
+        certificateArchived: true,
+        hasLedger: false,
+        hasPaymentVoucher: false,
+      }),
+    ).toBe('bind_ledger')
+    expect(
+      derivePrepNextAction('accepted', [], {
+        taxAmount: '100.00',
+        paidAmount: '100.00',
+        certificateArchived: true,
+        hasLedger: true,
+        hasPaymentVoucher: false,
+      }),
+    ).toBe('book_payment_voucher')
+    expect(
+      derivePrepNextAction('accepted', [], {
+        taxAmount: '100.00',
+        paidAmount: '100.00',
+        certificateArchived: true,
+        hasLedger: true,
+        hasPaymentVoucher: true,
+      }),
+    ).toBe('completed')
+    expect(
+      derivePrepNextAction('accepted', [], {
+        taxAmount: '100.00',
+        paidAmount: '100.00',
+        certificateArchived: false,
+        hasLedger: true,
+        hasPaymentVoucher: false,
+      }),
+    ).toBe('fetch_certificate')
+  })
+
   it('已受理任务不传缴款上下文时保持旧口径等待后续流转', () => {
     expect(derivePrepNextAction('accepted', [lite(ret({ status: 'approved' }))])).toBe('wait')
   })
