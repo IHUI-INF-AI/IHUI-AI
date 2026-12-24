@@ -391,6 +391,32 @@ describe('ChatFlowCanvas · 无限画布渲染与交互', () => {
     fireEvent.click(screen.getByRole('button', { name: '收起' }))
     expect(node?.getAttribute('data-flow-collapsed')).toBe('1')
   })
+
+  it('节点目录每项可直接复制与引用,不用先跳转到节点', async () => {
+    vi.mocked(copyTextToClipboard).mockClear()
+    const onQuote = vi.fn()
+    render(
+      <ChatFlowCanvas
+        messages={[
+          { id: 'u1', role: 'user', content: '第一个问题', createdAt: 1 } as ChatMessage,
+          assistantMessage({ id: 'a1', content: '第一段回答\n\n第二段回答' }),
+        ]}
+        isStreaming={false}
+        onQuote={onQuote}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: '节点目录' }))
+    fireEvent.click(screen.getByTestId('flow-directory-copy-a1-c-1'))
+    await waitFor(() => expect(copyTextToClipboard).toHaveBeenCalledWith('第二段回答'))
+    expect(screen.getByPlaceholderText('搜索节点内容…')).toBeTruthy()
+    await waitFor(() =>
+      expect(screen.getByTestId('flow-directory-copy-a1-c-1').textContent).toBe('已复制'),
+    )
+
+    fireEvent.click(screen.getByTestId('flow-directory-quote-u1-u-0'))
+    expect(onQuote).toHaveBeenCalledWith('第一个问题')
+    expect(screen.queryByPlaceholderText('搜索节点内容…')).toBeNull()
+  })
 })
 
 describe('流式画布性能 · 节点复用(2026-12-17 对标 Chrome)', () => {

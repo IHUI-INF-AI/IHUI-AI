@@ -8,7 +8,7 @@
  * 交互:
  * - 空白处单指拖动平移、双指捏合缩放(共享 touchMetrics / viewportForPinch),画布无边界;
  * - 新一轮消息 / 流式增量自动跟随最新输出,用户手动拖走即暂停跟随,点「回到最新输出」恢复;
- * - 顶部「节点目录」可一键跳到任意框并高亮,「适配」查看全图,百分比一键回到 100%;
+ * - 顶部「节点目录」可一键跳到任意框并高亮,每项可直接引用或复制(不必先跳转),「适配」查看全图,百分比一键回到 100%;
  * - 每个框提供「引用」把内容写回输入框、「复制」走宿主剪贴板;
  * - 只渲染视口附近的节点,长会话不会把全部消息一次性挂到 RN 视图树。
  */
@@ -26,7 +26,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import Svg, { Line } from 'react-native-svg'
-import { ArrowDown, Check, ChevronDown, ChevronUp, Copy, LocateFixed, Minus, Plus, X } from 'lucide-react-native'
+import { ArrowDown, Check, ChevronDown, ChevronUp, Copy, LocateFixed, Minus, Plus, Quote, X } from 'lucide-react-native'
 import {
   FONT_WEIGHTS,
   ICON_SIZES,
@@ -1225,45 +1225,92 @@ export function ChatFlowCanvas({
                 directoryHits.map(({ node, index }) => {
                   const tone = kindTone(node.kind, tk)
                   const nodeKindLabel = kindLabel(node.kind, t)
+                  const hasText = node.text.trim().length > 0
+                  const canQuote =
+                    Boolean(onQuote) &&
+                    hasText &&
+                    (node.kind === 'user' || node.kind === 'output' || node.kind === 'reasoning')
+                  const copied = copiedId === node.id
                   return (
-                    <Tappable
+                    <View
                       key={node.id}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${index + 1}. ${nodeKindLabel} ${flowNodeExcerpt(node)}`}
-                      testID={`flow-directory-item-${node.id}`}
-                      onPress={() => jumpToNode(node.id)}
                       style={[stylesStatic.dirItem, { borderColor: tk.line.divider }]}
                     >
-                      <View
-                        style={[
-                          badgeBox,
-                          { backgroundColor: tone.bg, borderColor: tone.border, borderWidth: 1 },
-                        ]}
+                      <Tappable
+                        accessibilityRole="button"
+                        accessibilityLabel={`${index + 1}. ${nodeKindLabel} ${flowNodeExcerpt(node)}`}
+                        testID={`flow-directory-item-${node.id}`}
+                        onPress={() => jumpToNode(node.id)}
+                        style={stylesStatic.dirItemMain}
                       >
-                        <Text style={[badgeTextStyle, { color: tone.fg }]}>
-                          {nodeKindLabel}
-                        </Text>
-                      </View>
-                      <View style={stylesStatic.dirItemBody}>
-                        <Text
-                          style={[stylesStatic.dirItemTitle, { color: tk.text.primary }]}
-                          numberOfLines={1}
+                        <View
+                          style={[
+                            badgeBox,
+                            { backgroundColor: tone.bg, borderColor: tone.border, borderWidth: 1 },
+                          ]}
                         >
-                          {`${index + 1}. ${node.title}`}
-                        </Text>
-                        <Text
-                          style={[stylesStatic.dirItemHint, { color: tk.text.secondary }]}
-                          numberOfLines={2}
-                        >
-                          {flowNodeExcerpt(node)}
-                        </Text>
-                      </View>
-                      {node.time ? (
-                        <Text style={[stylesStatic.dirItemTime, { color: tk.text.tertiary }]}>
-                          {node.time}
-                        </Text>
+                          <Text style={[badgeTextStyle, { color: tone.fg }]}>
+                            {nodeKindLabel}
+                          </Text>
+                        </View>
+                        <View style={stylesStatic.dirItemBody}>
+                          <Text
+                            style={[stylesStatic.dirItemTitle, { color: tk.text.primary }]}
+                            numberOfLines={1}
+                          >
+                            {`${index + 1}. ${node.title}`}
+                          </Text>
+                          <Text
+                            style={[stylesStatic.dirItemHint, { color: tk.text.secondary }]}
+                            numberOfLines={2}
+                          >
+                            {flowNodeExcerpt(node)}
+                          </Text>
+                        </View>
+                        {node.time ? (
+                          <Text style={[stylesStatic.dirItemTime, { color: tk.text.tertiary }]}>
+                            {node.time}
+                          </Text>
+                        ) : null}
+                      </Tappable>
+                      {canQuote || (onCopy && hasText) ? (
+                        <View style={stylesStatic.dirItemActions}>
+                          {canQuote ? (
+                            <Button
+                              variant="ghost"
+                              size="mini"
+                              onPress={() => {
+                                handleQuote(node.text)
+                                closeDirectory()
+                              }}
+                              accessibilityLabel={t('chat.flowCanvas.quote')}
+                              testID={`flow-directory-quote-${node.id}`}
+                            >
+                              <Quote size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={1.8} />
+                            </Button>
+                          ) : null}
+                          {onCopy && hasText ? (
+                            <Button
+                              variant="ghost"
+                              size="mini"
+                              onPress={() => handleCopy(node.id, node.text)}
+                              accessibilityLabel={
+                                copied
+                                  ? t('chat.flowCanvas.copied')
+                                  : t('chat.flowCanvas.copy')
+                              }
+                              testID={`flow-directory-copy-${node.id}`}
+                            >
+                              {copied ? (
+                                <Check size={ICON_SIZES.xs} color={tk.success.DEFAULT} strokeWidth={2} />
+                              ) : (
+                                <Copy size={ICON_SIZES.xs} color={tk.text.secondary} strokeWidth={1.8} />
+                              )}
+                            </Button>
+                          ) : null}
+                        </View>
                       ) : null}
-                    </Tappable>
+                    </View>
                   )
                 })
               )}
@@ -1426,9 +1473,20 @@ const stylesStatic = StyleSheet.create({
   dirItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rnSpacing.md,
+    gap: rnSpacing.xs,
     paddingVertical: rnSpacing.md,
     borderBottomWidth: 1,
+  },
+  dirItemMain: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacing.md,
+  },
+  dirItemActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacing['2xs'],
   },
   dirItemBody: {
     flex: 1,

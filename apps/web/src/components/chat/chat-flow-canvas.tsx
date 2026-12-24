@@ -521,6 +521,16 @@ export function ChatFlowCanvas({
     setOutlineKind('all')
   }, [])
 
+  /** 目录项内直接引用:内容写回输入框后收起目录,不用先跳过去再找引用按钮 */
+  const quoteFromOutline = React.useCallback(
+    (node: FlowNode) => {
+      if (!onQuote || !node.text.trim()) return
+      onQuote(node.text)
+      closeOutline()
+    },
+    [closeOutline, onQuote],
+  )
+
   const toggleNodeCollapsed = React.useCallback((nodeId: string) => {
     setExpandedIds((prev) => {
       const next = new Set(prev)
@@ -788,7 +798,7 @@ export function ChatFlowCanvas({
               onChange={(event) => setOutlineQuery(event.target.value)}
               placeholder={t('flow.searchPlaceholder')}
               aria-label={t('flow.searchPlaceholder')}
-              className="h-7 px-2 text-xs"
+              className="font-[weight:inherit] h-7 px-2 text-label"
             />
           </div>
           <div className="flex flex-wrap gap-1 border-b border-line-divider p-1.5" data-flow-no-pan>
@@ -814,25 +824,56 @@ export function ChatFlowCanvas({
                 {t('flow.searchEmpty')}
               </p>
             ) : (
-              outlineHits.map(({ node, index }) => (
-                <div key={node.id} className="flex min-w-0">
-                  <Button
-                    type="button"
-                    size="2xs"
-                    variant="ghost"
-                    className="min-w-0 flex-1 justify-start overflow-hidden text-left"
-                    aria-label={t('flow.jumpToAria', { index: index + 1, kind: t(KIND_KEY[node.kind]), excerpt: flowNodeExcerpt(node) })}
-                    onClick={() => {
-                      closeOutline()
-                      jumpToNode(node.id)
-                    }}
-                  >
-                    <span className="min-w-0 truncate">
-                      {t('flow.outlineItem', { index: index + 1, kind: t(KIND_KEY[node.kind]), excerpt: flowNodeExcerpt(node) })}
-                    </span>
-                  </Button>
-                </div>
-              ))
+              outlineHits.map(({ node, index }) => {
+                const copied = copiedId === node.id
+                const canQuote =
+                  Boolean(onQuote) &&
+                  node.text.trim().length > 0 &&
+                  (node.kind === 'user' || node.kind === 'output' || node.kind === 'reasoning')
+                return (
+                  <div key={node.id} className="flex min-w-0 items-center">
+                    <Button
+                      type="button"
+                      size="2xs"
+                      variant="ghost"
+                      className="min-w-0 flex-1 justify-start overflow-hidden text-left"
+                      aria-label={t('flow.jumpToAria', { index: index + 1, kind: t(KIND_KEY[node.kind]), excerpt: flowNodeExcerpt(node) })}
+                      onClick={() => {
+                        closeOutline()
+                        jumpToNode(node.id)
+                      }}
+                    >
+                      <span className="min-w-0 truncate">
+                        {t('flow.outlineItem', { index: index + 1, kind: t(KIND_KEY[node.kind]), excerpt: flowNodeExcerpt(node) })}
+                      </span>
+                    </Button>
+                    {canQuote && (
+                      <Button
+                        type="button"
+                        size="2xs"
+                        variant="ghost"
+                        aria-label={t('flow.quoteAria')}
+                        data-testid={`flow-directory-quote-${node.id}`}
+                        onClick={() => quoteFromOutline(node)}
+                      >
+                        {t('flow.quote')}
+                      </Button>
+                    )}
+                    {node.text.trim() && (
+                      <Button
+                        type="button"
+                        size="2xs"
+                        variant="ghost"
+                        aria-label={copied ? t('flow.copied') : t('flow.copy')}
+                        data-testid={`flow-directory-copy-${node.id}`}
+                        onClick={() => handleCopy(node)}
+                      >
+                        {copied ? t('flow.copied') : t('flow.copy')}
+                      </Button>
+                    )}
+                  </div>
+                )
+              })
             )}
           </div>
         </div>
@@ -857,3 +898,4 @@ export function ChatFlowCanvas({
     </div>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

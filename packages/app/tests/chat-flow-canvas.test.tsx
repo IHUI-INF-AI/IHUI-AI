@@ -214,4 +214,34 @@ describe('RN 原生流式无限画布 ChatFlowCanvas', () => {
     fireEvent.click(view.getByTestId('flow-node-toggle-u1-u-0'))
     expect(view.getByTestId('flow-node-toggle-u1-u-0').textContent).toContain('chat.msg.expand')
   })
+
+  it('节点目录每项可直接复制与引用，复制后目录保持打开，引用后回到输入区', () => {
+    const onCopy = vi.fn()
+    const onQuote = vi.fn()
+    const r = render(
+      createElement(ChatFlowCanvas, {
+        t,
+        messages: [
+          { id: 'u1', role: 'user', content: '帮我写个脚本' },
+          { id: 'a1', role: 'assistant', content: '第一段\n\n第二段' },
+        ],
+        isStreaming: false,
+        onCopy,
+        onQuote,
+      }),
+    )
+
+    const view = within(r.container)
+    fireEvent.click(view.getByTestId('flow-directory-button'))
+    fireEvent.click(view.getByTestId('flow-directory-copy-a1-c-1'))
+    expect(onCopy).toHaveBeenCalledWith('第二段')
+    expect(view.getByTestId('flow-directory-search')).toBeTruthy()
+    fireEvent.click(view.getByTestId('flow-directory-copy-a1-c-0'))
+    expect(onCopy).toHaveBeenLastCalledWith('第一段')
+    expect(view.getByTestId('flow-directory-search')).toBeTruthy()
+
+    fireEvent.click(view.getByTestId('flow-directory-quote-u1-u-0'))
+    expect(onQuote).toHaveBeenCalledWith('帮我写个脚本')
+    expect(view.queryByTestId('flow-directory-search')).toBeNull()
+  })
 })
