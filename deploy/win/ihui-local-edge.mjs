@@ -669,6 +669,10 @@ function staleAppBundleRoutePath(req) {
   return null
 }
 
+// 2026-12-24：这些静态应用外壳页匿名 200、匿名/登录态 HTML 完全一致，但不在 JS 合并包清单里，
+// 带登录 Cookie 访问会绕过 Next 静态缓存落回逐请求 SSR（/edu 实测 0.37s，并发时放大到秒级）。
+// 纳入同一套动态外壳缓存与预热，复用既有无个人数据缓存键（登录 Cookie 不进桶）。
+const APP_SHELL_UNBUNDLED_ROUTES = new Set(['/edu', '/hr', '/member', '/publish'])
 function dynamicBundleRoutePath(req) {
   if (!jsBundleManifest || !jsBundleManifest.routes) return null
   if (req.method !== 'GET') return null
@@ -676,7 +680,10 @@ function dynamicBundleRoutePath(req) {
       req.headers['next-router-prefetch'] || req.headers.purpose) return null
   const pathname = String(req.url || '').split('?')[0]
   const key = resolveBundleRouteKey(pathname)
-  if (!key) return null
+  if (!key) {
+    if (APP_SHELL_UNBUNDLED_ROUTES.has(pathname)) return { pathname, key: pathname }
+    return null
+  }
   const route = jsBundleManifest.routes[key]
   if (!route || !route.head || !route.tail) return null
   return { pathname, key }
@@ -6443,6 +6450,8 @@ const APP_SHELL_PREWARM_ROUTES = Array.from(new Set([
   '/student/my-circles', '/student/my-lessons', '/student/my-resources', '/student/notes',
   '/student/offline-records', '/student/papers', '/subagents/detail', '/subagents/dispatch',
   '/subagents/topology', '/workspace/permissions',
+  // 2026-12-24：匿名 200、匿名/登录态 HTML 一致但未进 JS 合并包清单的静态外壳页（/edu 曾 0.37s 冷回源）。
+  '/edu', '/hr', '/member', '/publish',
 ]))
 const APP_SHELL_PREWARM_INTERVAL_MS = Number(process.env.IHUI_LOCAL_EDGE_APP_SHELL_PREWARM_MS || 240000)
 // 应用壳预热的语言/币种桶：备色暂存与重启预热共用同一张表，避免两处桶口径漂移导致首访 MISS。
@@ -6545,7 +6554,7 @@ function prewarmAppShells() {
   const routes = APP_SHELL_PREWARM_ROUTES.filter((route) => {
     if (route === '/' || route === '/login' || route === '/chat') return false
     if (publicPageRouteForUrl(route) || publicDynamicCachePath(route)) return false
-    if (jsBundleManifest && !resolveBundleRouteKey(route)) return false
+    if (jsBundleManifest && !resolveBundleRouteKey(route) && !APP_SHELL_UNBUNDLED_ROUTES.has(route)) return false
     return true
   })
   const queue = []
