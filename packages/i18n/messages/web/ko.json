@@ -12037,6 +12037,29 @@
       "rescan": "다시 스캔",
       "pluginWarn": "플러그인 {plugin} 로드 경고: {error}",
       "emptyPi": "플러그인 디렉터리에 아직 pi 패키지가 없습니다(package.json에 pi 매니페스트, pi-package 키워드 또는 @earendil-works/pi-coding-agent 의존성)."
+    },
+    "relayLibraryCheck": {
+      "title": "플러그인 디렉터리 검사 Plugins",
+      "webOnly": "플랫폼 전용: Web 관리자",
+      "desc": "Library의 plugins 디렉터리 아래 플러그인 패키지(.claude-plugin/plugin.json, SKILL.md, hooks 및 스크립트)를 로컬 정적 규칙으로만 검사합니다. 위 보안 검사를 끄면 파일을 읽지 않습니다.",
+      "recheck": "다시 검사",
+      "checking": "플러그인 디렉터리 검사 중…",
+      "checkFailed": "플러그인 디렉터리 검사 실패",
+      "emptyPlugins": "plugins 디렉터리에 아직 플러그인이 없습니다.",
+      "summary": "파일 {files}개 · 경고 {warnings}개 · 안내 {notes}개",
+      "missingSkillSuffix": " · SKILL.md 없음"
+    },
+    "magpieUsagePanel": {
+      "title": "사용량 원장 › 요청 상세",
+      "desc": "게이트웨이 호출 및 보고/세션 직접 원장(읽기 전용 마스킹, 대화 원문 없음): 시간순으로 각 요청을 표시하고 재시도 시 후보 시도(출처, 익명 계정, 모델, 상태, 소요 시간, 오류 요약)를 나열합니다.",
+      "refreshLedger": "원장 새로고침",
+      "requestsTitle": "요청 목록",
+      "loadedSummary": "로드됨 {loaded} / 전체 {total}",
+      "loadingRequests": "요청 원장 불러오는 중...",
+      "loadFailed": "요청 원장을 불러오지 못했습니다: {reason}",
+      "emptyFiltered": "현재 필터 조건에 맞는 요청이 없습니다. 기간을 바꾸거나 키워드를 지워 보세요.",
+      "loadMore": "더 불러오기",
+      "loadNextFailed": "다음 페이지를 불러오지 못했습니다. 다시 시도하세요."
     }
   },
   "connectors": {

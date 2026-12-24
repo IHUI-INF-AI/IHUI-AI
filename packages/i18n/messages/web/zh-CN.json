@@ -12007,6 +12007,29 @@
       "rescan": "重新扫描",
       "pluginWarn": "插件 {plugin} 加载警告：{error}",
       "emptyPi": "插件目录里还没有 pi 包（package.json 带 pi 清单、pi-package 关键词或依赖 @earendil-works/pi-coding-agent）。"
+    },
+    "relayLibraryCheck": {
+      "title": "插件目录检查 Plugins",
+      "webOnly": "平台独占：Web 管理端",
+      "desc": "扫描 Library 的 plugins 目录下的插件包（.claude-plugin/plugin.json、SKILL.md、hooks 与脚本），只做本地静态规则检查；关闭上方安全检测时不读取文件。",
+      "recheck": "重新检查",
+      "checking": "检查插件目录中…",
+      "checkFailed": "插件目录检查失败",
+      "emptyPlugins": "plugins 目录下还没有插件。",
+      "summary": "文件 {files} 个 · 警告 {warnings} 条 · 提示 {notes} 条",
+      "missingSkillSuffix": " · 缺少 SKILL.md"
+    },
+    "magpieUsagePanel": {
+      "title": "用量账本 › 请求明细",
+      "desc": "网关调用与上报/会话直读账本（只读脱敏，不含对话原文）：按时间展示每次请求，并列出重试时的逐次候选尝试（来源、匿名账号、模型、状态、耗时、错误摘要）。",
+      "refreshLedger": "刷新账本",
+      "requestsTitle": "请求列表",
+      "loadedSummary": "已加载 {loaded} / 共 {total} 条",
+      "loadingRequests": "加载请求账本...",
+      "loadFailed": "读取请求账本失败：{reason}",
+      "emptyFiltered": "当前筛选条件下没有请求记录，换个周期或清空关键词再试。",
+      "loadMore": "加载更多",
+      "loadNextFailed": "加载下一页失败，请重试。"
     }
   },
   "connectors": {

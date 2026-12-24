@@ -12037,6 +12037,29 @@
       "rescan": "再スキャン",
       "pluginWarn": "プラグイン {plugin} の読み込み警告：{error}",
       "emptyPi": "プラグインディレクトリに pi パッケージがまだありません(package.json に pi マニフェスト、pi-package キーワード、または @earendil-works/pi-coding-agent 依存)。"
+    },
+    "relayLibraryCheck": {
+      "title": "プラグインディレクトリ検査 Plugins",
+      "webOnly": "プラットフォーム専用: Web 管理端",
+      "desc": "Library の plugins ディレクトリ配下のプラグインパッケージ(.claude-plugin/plugin.json、SKILL.md、hooks とスクリプト)をローカル静的ルールのみで検査します。上部のセキュリティ検査をオフにするとファイルを読みません。",
+      "recheck": "再検査",
+      "checking": "プラグインディレクトリを検査中…",
+      "checkFailed": "プラグインディレクトリの検査に失敗しました",
+      "emptyPlugins": "plugins ディレクトリにプラグインはまだありません。",
+      "summary": "ファイル {files} 件 · 警告 {warnings} 件 · 注意 {notes} 件",
+      "missingSkillSuffix": " · SKILL.md がありません"
+    },
+    "magpieUsagePanel": {
+      "title": "利用台帳 › リクエスト明細",
+      "desc": "ゲートウェイ呼び出しと報告/セッション直接読み取り台帳(読み取り専用・匿名化、会話原文なし)：各リクエストを時系列で表示し、再試行時の候補試行(ソース、匿名アカウント、モデル、状態、所要時間、エラー概要)を列挙します。",
+      "refreshLedger": "台帳を更新",
+      "requestsTitle": "リクエスト一覧",
+      "loadedSummary": "読み込み済み {loaded} / 全 {total} 件",
+      "loadingRequests": "リクエスト台帳を読み込み中...",
+      "loadFailed": "リクエスト台帳の読み込みに失敗しました：{reason}",
+      "emptyFiltered": "現在の条件に一致するリクエストはありません。期間を変更するかキーワードをクリアしてください。",
+      "loadMore": "さらに読み込む",
+      "loadNextFailed": "次のページの読み込みに失敗しました。再試行してください。"
     }
   },
   "connectors": {

@@ -8,6 +8,7 @@
  * 展示汇总、筛选、分页加载与每行逐次候选尝试。
  */
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { ListChecks, Loader2, RefreshCw } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
@@ -18,9 +19,11 @@ import { MagpieUsageRequestRow } from './magpie-usage-request-row'
 import { MagpieUsageSummaryCards } from './magpie-usage-summary'
 import { MagpieUsageFilters } from './magpie-usage-filters'
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
 const PAGE_SIZE = 50
 
 export function MagpieUsagePanel() {
+  const t = useTranslations('admin.magpieUsagePanel') as unknown as TFn
   const [period, setPeriod] = React.useState('7d')
   const [qInput, setQInput] = React.useState('')
   const [q, setQ] = React.useState('')
@@ -74,15 +77,15 @@ export function MagpieUsagePanel() {
         <div>
           <h2 className="flex items-center gap-2 text-body font-medium">
             <ListChecks className="h-4 w-4" aria-hidden />
-            用量账本 › 请求明细
+            {t('title')}
           </h2>
           <p className="text-label text-muted-foreground">
-            网关调用与上报/会话直读账本（只读脱敏，不含对话原文）：按时间展示每次请求，并列出重试时的逐次候选尝试（来源、匿名账号、模型、状态、耗时、错误摘要）。
+            {t('desc')}
           </p>
         </div>
         <Button size="sm" variant="outline" onClick={refresh} disabled={refreshing}>
           <RefreshCw className={refreshing ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} aria-hidden />
-          刷新账本
+          {t('refreshLedger')}
         </Button>
       </div>
 
@@ -110,24 +113,24 @@ export function MagpieUsagePanel() {
       <Card>
         <CardContent className="min-[640px]:p-3 space-y-2 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2 text-label">
-            <span className="text-body font-medium">请求列表</span>
+            <span className="text-body font-medium">{t('requestsTitle')}</span>
             <span className="text-muted-foreground">
-              已加载 {rows.length} / 共 {total} 条
+              {t('loadedSummary', { loaded: rows.length, total })}
             </span>
           </div>
 
           {requestsQuery.isLoading ? (
             <div className="flex items-center gap-2 text-label text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-              加载请求账本...
+              {t('loadingRequests')}
             </div>
           ) : requestsQuery.error ? (
             <p className="text-label text-destructive">
-              读取请求账本失败：{toUserFriendlyMessage(requestsQuery.error)}
+              {t('loadFailed', { reason: toUserFriendlyMessage(requestsQuery.error) })}
             </p>
           ) : rows.length === 0 ? (
             <p className="text-label text-muted-foreground">
-              当前筛选条件下没有请求记录，换个周期或清空关键词再试。
+              {t('emptyFiltered')}
             </p>
           ) : (
             <div className="space-y-2">
@@ -148,12 +151,12 @@ export function MagpieUsagePanel() {
                 {requestsQuery.isFetchingNextPage ? (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
                 ) : null}
-                加载更多
+                {t('loadMore')}
               </Button>
             </div>
           ) : null}
           {requestsQuery.isFetchNextPageError ? (
-            <p className="text-label text-destructive">加载下一页失败，请重试。</p>
+            <p className="text-label text-destructive">{t('loadNextFailed')}</p>
           ) : null}
         </CardContent>
       </Card>

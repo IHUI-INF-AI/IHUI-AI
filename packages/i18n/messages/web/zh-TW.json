@@ -12007,6 +12007,29 @@
       "rescan": "重新掃描",
       "pluginWarn": "外掛 {plugin} 載入警告：{error}",
       "emptyPi": "外掛目錄裡還沒有 pi 套件（package.json 帶 pi 清單、pi-package 關鍵字或相依 @earendil-works/pi-coding-agent）。"
+    },
+    "relayLibraryCheck": {
+      "title": "外掛目錄檢查 Plugins",
+      "webOnly": "平台獨占：Web 管理端",
+      "desc": "掃描 Library 的 plugins 目錄下的外掛套件（.claude-plugin/plugin.json、SKILL.md、hooks 與指令碼），只做本機靜態規則檢查；關閉上方安全檢測時不讀取檔案。",
+      "recheck": "重新檢查",
+      "checking": "檢查外掛目錄中…",
+      "checkFailed": "外掛目錄檢查失敗",
+      "emptyPlugins": "plugins 目錄下還沒有外掛。",
+      "summary": "檔案 {files} 個 · 警告 {warnings} 條 · 提示 {notes} 條",
+      "missingSkillSuffix": " · 缺少 SKILL.md"
+    },
+    "magpieUsagePanel": {
+      "title": "用量帳本 › 請求明細",
+      "desc": "閘道呼叫與上報/工作階段直讀帳本（唯讀脫敏，不含對話原文）：依時間顯示每次請求，並列出重試時的逐次候選嘗試（來源、匿名帳號、模型、狀態、耗時、錯誤摘要）。",
+      "refreshLedger": "重新整理帳本",
+      "requestsTitle": "請求列表",
+      "loadedSummary": "已載入 {loaded} / 共 {total} 筆",
+      "loadingRequests": "載入請求帳本...",
+      "loadFailed": "讀取請求帳本失敗：{reason}",
+      "emptyFiltered": "目前篩選條件下沒有請求紀錄，換個週期或清空關鍵字再試。",
+      "loadMore": "載入更多",
+      "loadNextFailed": "載入下一頁失敗，請重試。"
     }
   },
   "connectors": {
