@@ -12,24 +12,27 @@
  */
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
+import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { Card, CardContent } from '@ihui/ui-react'
 import { formatWechatMonthDayTime } from './format-time'
 import { wechatHubApi } from './wechat-hub-api'
 
-const ACTION_LABELS: Record<string, string> = {
-  kick: '踢出成员',
-  invite: '邀请成员',
-  create: '建群',
-  rename: '改群名',
-  announce: '发公告',
+type TFn = (key: string, values?: Record<string, string | number>) => string
+const ACTION_KEYS: Record<string, string> = {
+  kick: 'actionKick',
+  invite: 'actionInvite',
+  create: 'actionCreate',
+  rename: 'actionRename',
+  announce: 'actionAnnounce',
 }
 
-function actionLabel(action: string): string {
-  return ACTION_LABELS[action] ?? action
+function actionLabel(action: string, t: TFn): string {
+  return ACTION_KEYS[action] ? t(ACTION_KEYS[action]!) : action
 }
 
 export default function GroupWriteAuditCard({ accountId }: { accountId: string }) {
+  const t = useTranslations('admin.wechatHubUi') as unknown as TFn
   const query = useQuery({
     queryKey: ['wechat-hub', 'group-write-audit', accountId],
     queryFn: () => wechatHubApi.groupAudit(accountId),
@@ -41,16 +44,16 @@ export default function GroupWriteAuditCard({ accountId }: { accountId: string }
     <Card>
       <CardContent className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-body font-medium">群写审计</span>
+          <span className="text-body font-medium">{t('groupAuditTitle')}</span>
           <span className="font-[weight:inherit] text-label text-muted-foreground">
             {view
-              ? `本小时还剩 ${view.remaining} 次（上限 ${view.windowLimit}，已执行 ${view.windowCount}）`
-              : '读取中…'}
+              ? t('remainingSummary', { remaining: view.remaining, limit: view.windowLimit, count: view.windowCount })
+              : t('loadingShort')}
           </span>
         </div>
         {entries.length === 0 ? (
           <p className="font-[weight:inherit] text-label text-muted-foreground">
-            还没有执行过群写动作。
+            {t('groupAuditEmpty')}
           </p>
         ) : (
           <ul className="font-[weight:inherit] space-y-0.5 text-label">
@@ -59,15 +62,15 @@ export default function GroupWriteAuditCard({ accountId }: { accountId: string }
                 <span className="text-muted-foreground">
                   {formatWechatMonthDayTime(entry.at, entry.at)}
                 </span>
-                <span>{actionLabel(entry.action)}</span>
-                <span className="truncate">{entry.chatTitle || '（未命名群）'}</span>
+                <span>{actionLabel(entry.action, t)}</span>
+                <span className="truncate">{entry.chatTitle || t('unnamedGroup')}</span>
                 {entry.memberIds.length > 0 ? (
-                  <span className="text-muted-foreground">{entry.memberIds.length} 人</span>
+                  <span className="text-muted-foreground">{t('memberCount', { count: entry.memberIds.length })}</span>
                 ) : null}
                 {entry.ok ? (
-                  <span className="text-emerald-600 dark:text-emerald-400">成功</span>
+                  <span className="text-emerald-600 dark:text-emerald-400">{t('success')}</span>
                 ) : (
-                  <span className="text-red-600 dark:text-red-400">{entry.status ?? '失败'}</span>
+                  <span className="text-red-600 dark:text-red-400">{entry.status ?? t('failed')}</span>
                 )}
               </li>
             ))}
@@ -75,7 +78,7 @@ export default function GroupWriteAuditCard({ accountId }: { accountId: string }
         )}
         {query.isError ? (
           <p className="font-[weight:inherit] text-label text-red-600 dark:text-red-400">
-            {toFriendlyOr(query.error, '读取审计失败')}
+            {toFriendlyOr(query.error, t('loadAuditFailed'))}
           </p>
         ) : null}
       </CardContent>
