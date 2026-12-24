@@ -32,7 +32,7 @@ const QUERY_KEY = ['wechat-hub', 'master-reporting'] as const
 function allCategories(enabled: boolean): Record<WechatMasterReportCategory, boolean> {
   return CATEGORY_KEYS.reduce(
     (acc, item) => {
-      acc[item.key] = enabled
+      acc[item] = enabled
       return acc
     },
     {} as Record<WechatMasterReportCategory, boolean>,
