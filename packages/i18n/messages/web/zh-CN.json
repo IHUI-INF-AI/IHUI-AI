@@ -11831,6 +11831,46 @@
       "delete": "删除",
       "copyAsNew": "复制为新主题",
       "save": "保存"
+    },
+    "ticketReplyPage": {
+      "replier": "回复人",
+      "identity": "身份",
+      "content": "内容",
+      "time": "时间",
+      "customerService": "客服",
+      "user": "用户",
+      "title": "工单回复",
+      "summary": "工单 ID:{id} · 共 {total} 条回复",
+      "noReplies": "暂无回复",
+      "enterFromTicket": "请通过工单页面进入查看回复"
+    },
+    "memberStudyReportPage": {
+      "member": "会员",
+      "signupCourses": "报名课程",
+      "completed": "已完成",
+      "avgProgress": "平均进度",
+      "title": "学员学习报表",
+      "subtitle": "按学员统计报名课程、完成数与平均进度",
+      "pageSignups": "本页报名课程",
+      "pageAvgProgress": "本页平均进度",
+      "back": "返回",
+      "searchPlaceholder": "搜索会员名称",
+      "noEndpoint": "报表接口未配置",
+      "loadFailed": "学员学习报表加载失败",
+      "noData": "暂无数据"
+    },
+    "companyStudyReportPage": {
+      "totalLessons": "课程总数",
+      "totalSignups": "报名总数",
+      "completed": "已完成",
+      "activeMembers": "在学人数",
+      "avgProgress": "平均进度",
+      "refundedCount": "退款人数",
+      "title": "公司学习报表",
+      "subtitle": "汇总全公司课程报名、完成、在学与平均进度",
+      "back": "返回",
+      "loading": "加载中...",
+      "noEndpoint": "报表接口未配置"
     }
   },
   "connectors": {

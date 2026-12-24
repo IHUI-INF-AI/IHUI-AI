@@ -11861,6 +11861,46 @@
       "delete": "삭제",
       "copyAsNew": "새 테마로 복사",
       "save": "저장"
+    },
+    "ticketReplyPage": {
+      "replier": "답변자",
+      "identity": "신분",
+      "content": "내용",
+      "time": "시간",
+      "customerService": "고객지원",
+      "user": "사용자",
+      "title": "티켓 답변",
+      "summary": "티켓 ID: {id} · 총 {total}개 답변",
+      "noReplies": "답변 없음",
+      "enterFromTicket": "티켓 페이지에서 답변을 확인하세요"
+    },
+    "memberStudyReportPage": {
+      "member": "회원",
+      "signupCourses": "신청 강좌",
+      "completed": "완료",
+      "avgProgress": "평균 진도",
+      "title": "수강생 학습 리포트",
+      "subtitle": "수강생별 신청 강좌, 완료 수 및 평균 진도",
+      "pageSignups": "이 페이지 신청 강좌",
+      "pageAvgProgress": "이 페이지 평균 진도",
+      "back": "뒤로",
+      "searchPlaceholder": "회원 이름 검색",
+      "noEndpoint": "리포트 API 미설정",
+      "loadFailed": "수강생 학습 리포트를 불러오지 못했습니다",
+      "noData": "데이터 없음"
+    },
+    "companyStudyReportPage": {
+      "totalLessons": "전체 강좌",
+      "totalSignups": "전체 신청",
+      "completed": "완료",
+      "activeMembers": "학습 중 인원",
+      "avgProgress": "평균 진도",
+      "refundedCount": "환불 인원",
+      "title": "회사 학습 리포트",
+      "subtitle": "전사 강좌 신청, 완료, 학습 중 및 평균 진도 집계",
+      "back": "뒤로",
+      "loading": "불러오는 중...",
+      "noEndpoint": "리포트 API 미설정"
     }
   },
   "connectors": {
