@@ -99,6 +99,7 @@ import {
   isAutomationFreeModel,
   paidChannelDeniedResponse,
 } from '../services/ai-paid-channel-policy.js'
+import { isBlockedExternalModelAlias } from '../services/external-model-access.js'
 
 function paidConsentHeaderOf(request: FastifyRequest): string | undefined {
   const raw = request.headers['x-ihui-paid-consent']
@@ -193,6 +194,7 @@ import { recordRelayConversationTurnSafe } from '../services/relay-conversation-
 interface ApiKeyContext {
   id: string
   userId: string
+  isAdmin?: boolean
   name?: string
   key: string
   permissions: string[]
@@ -2794,6 +2796,14 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
     // 预扣/结算/流水/响应缓存键全部用 billingModel;原始 model 只留作响应回显与审计 metadata。
     // 此前预扣与缓存键用 resolvedModel、成功结算却传原始 model ⇒ 同一次调用三种价。
     const billingModel = resolveBillingModel(model, resolvedModel)
+
+    // 非公开零价别名（如 workbuddy/auto、qoder/auto、default 等）仅限管理员/内部链路，
+    // 外部 API Key 一律拒绝，避免把内部路由别名当作免费模型调用。
+    if (apiKey?.isAdmin !== true && (await isBlockedExternalModelAlias(billingModel))) {
+      return reply
+        .status(403)
+        .send(error(403, `模型「${billingModel}」为内部路由别名，未对外开放 API 调用`))
+    }
 
     // 评测/自动化请求硬闸（2026-12-22）：带 X-Ihui-Eval: 1 的请求只许走免费模型
     // 或本地账号池句柄，禁止使用平台付费通道，避免再次出现自动评测烧掉付费余额。

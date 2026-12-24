@@ -1462,7 +1462,14 @@ interface CallCostBackfillResult {
   /** 本次实际写入行数 */
   updated: number
   /** 按成本口径拆分 */
-  byBasis: { actual: number; derived: number; byok: number; cacheHit: number }
+  byBasis: {
+    actual: number
+    derived: number
+    byok: number
+    cacheHit: number
+    personalPool: number
+    subscription: number
+  }
   /** 模型无采购成本、无法反推的行数 */
   skipped: number
   dryRun: boolean
@@ -1526,6 +1533,27 @@ function callModelLookupKey(modelExpr: ReturnType<typeof sql>) {
   end`
 }
 
+/** 有效平台：个人号池优先看模型前缀（公开模型也带 workbuddy/ 等前缀），其余回退日志 provider_code。 */
+function callProviderKey(
+  modelExpr: ReturnType<typeof sql>,
+  providerExpr: ReturnType<typeof sql>,
+) {
+  return sql`case
+    when lower(${modelExpr}) like 'workbuddy/%' then 'workbuddy'
+    when lower(${modelExpr}) like 'trae/%' then 'trae'
+    when lower(${modelExpr}) like 'qoder/%' then 'qoder'
+    else lower(coalesce(${providerExpr}, ''))
+  end`
+}
+
+/** 个人号池历史日志模型名可能带任意前缀（workbuddy/、trae/、zhipu/ 等），统一取首段后的裸模型名。 */
+function personalModelLookupKey(modelExpr: ReturnType<typeof sql>) {
+  return sql`case
+    when position('/' in lower(${modelExpr})) > 0 then split_part(lower(${modelExpr}), '/', 2)
+    else lower(${modelExpr})
+  end`
+}
+
 export async function backfillCallCosts(args?: {
   from?: string
   to?: string
@@ -1538,7 +1566,16 @@ export async function backfillCallCosts(args?: {
   const range = rangeConds.length > 0 ? sql`and ${sql.join(rangeConds, sql` and `)}` : sql``
 
   const scanRes = await db.execute(sql`
-    with ${modelCostCte()}
+    with ${modelCostCte()},
+    personal_rates as (
+      select distinct on (c.provider_code, lower(m.model_id))
+        c.provider_code as provider,
+        lower(m.model_id) as mid
+      from ai_model_config_models m
+      join ai_model_config c on c.id = m.config_id
+      where c.provider_code in ('workbuddy', 'trae', 'qoder')
+      order by c.provider_code, lower(m.model_id), m.enabled desc, m.config_id desc
+    )
     select
       count(*)::int as scanned,
       count(*) filter (
@@ -1550,15 +1587,18 @@ export async function backfillCallCosts(args?: {
       count(*) filter (
         where (l.metadata->>'byokMode') is distinct from 'true'
           and (l.metadata->>'cacheHit') is distinct from 'true'
-          and mc.mid is not null
+          and (mc.mid is not null or pr.provider is not null)
       )::int as costed,
       count(*) filter (
         where (l.metadata->>'byokMode') is distinct from 'true'
           and (l.metadata->>'cacheHit') is distinct from 'true'
-          and mc.mid is null
+          and mc.mid is null and pr.provider is null
       )::int as uncosted
     from llm_call_logs l
     left join model_cost mc on ${callModelLookupKey(sql`l.model`)} = mc.mid
+    left join personal_rates pr
+      on pr.mid = ${personalModelLookupKey(sql`l.model`)}
+     and pr.provider = ${callProviderKey(sql`l.model`, sql`l.provider_code`)}
     where l.status in ('success', 'partial')
       and l.cost_cents is not null
       and not (coalesce(l.metadata, '{}'::jsonb) ? 'providerCostCents')
@@ -1573,11 +1613,68 @@ export async function backfillCallCosts(args?: {
     return {
       scanned,
       updated: 0,
-      byBasis: { actual: 0, derived: 0, byok: 0, cacheHit: 0 },
+      byBasis: { actual: 0, derived: 0, byok: 0, cacheHit: 0, personalPool: 0, subscription: 0 },
       skipped,
       dryRun: true,
     }
   }
+
+  // ⓪ 个人号池：Qoder 订阅覆盖 0 成本；WorkBuddy/Trae 按 0.25 分/积分（5 元/2000 积分）。
+  // 必须早于通用成本列补数，避免把参照成本列当成真实采购成本。
+  const personalPoolRes = await db.execute(sql`
+    with personal_rates as (
+      select distinct on (c.provider_code, lower(m.model_id))
+        c.provider_code as provider,
+        lower(m.model_id) as mid,
+        m.points_multiplier as multiplier
+      from ai_model_config_models m
+      join ai_model_config c on c.id = m.config_id
+      where c.provider_code in ('workbuddy', 'trae', 'qoder')
+      order by c.provider_code, lower(m.model_id), m.enabled desc, m.config_id desc
+    ),
+    pending as (
+      select
+        l.id,
+        l.cost_cents,
+        case
+          when pr.provider = 'qoder' then 0::numeric
+          when coalesce(nullif(l.metadata->>'creditsApplied', '')::numeric, 0) > 0
+            then round((l.metadata->>'creditsApplied')::numeric * 0.25, 6)
+          when pr.multiplier is not null
+            then round(
+              (coalesce(l.prompt_tokens, 0) + coalesce(l.completion_tokens, 0)) / 1000.0
+                * pr.multiplier * 0.25,
+              6
+            )
+          else null
+        end as provider_cost,
+        case when pr.provider = 'qoder' then 'subscription' else 'personal_pool' end as basis
+      from llm_call_logs l
+      join personal_rates pr
+        on pr.mid = ${personalModelLookupKey(sql`l.model`)}
+       and pr.provider = ${callProviderKey(sql`l.model`, sql`l.provider_code`)}
+      where l.status in ('success', 'partial')
+        and l.cost_cents is not null
+        and not (coalesce(l.metadata, '{}'::jsonb) ? 'providerCostCents')
+        and coalesce(l.metadata->>'writer', '') <> 'ai-service.llm_gateway'
+        and (l.metadata->>'byokMode') is distinct from 'true'
+        and (l.metadata->>'cacheHit') is distinct from 'true'
+        ${range}
+    )
+    update llm_call_logs l
+    set metadata = coalesce(l.metadata, '{}'::jsonb) || jsonb_build_object(
+      'providerCostCents', p.provider_cost,
+      'profitCents', round(coalesce(l.cost_cents, 0) - p.provider_cost, 6),
+      'costBasis', p.basis,
+      'costedRevenueCents', coalesce(l.cost_cents, 0),
+      'costBackfilledAt', to_char(now() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
+    )
+    from pending p
+    where l.id = p.id
+      and p.provider_cost is not null
+    returning p.basis
+  `)
+  const personalPoolUpdated = rowsOf<{ basis: string }>(personalPoolRes)
 
   // ① token/dynamic_cost 降级/按次/按图/按视频/按积分:按模型采购成本计算/反推
   const costedRes = await db.execute(sql`
@@ -1605,6 +1702,7 @@ export async function backfillCallCosts(args?: {
         and coalesce(l.metadata->>'writer', '') <> 'ai-service.llm_gateway'
         and (l.metadata->>'byokMode') is distinct from 'true'
         and (l.metadata->>'cacheHit') is distinct from 'true'
+        and ${callProviderKey(sql`l.model`, sql`l.provider_code`)} not in ('workbuddy', 'trae', 'qoder')
         ${range}
     )
     update llm_call_logs l
@@ -1664,14 +1762,23 @@ export async function backfillCallCosts(args?: {
   `)
   const cacheUpdated = rowsOf<Record<string, unknown>>(cacheRes).length
 
-  const updated = updatedRows.length + byokUpdated + cacheUpdated
+  const personalPoolCount = personalPoolUpdated.filter((r) => r.basis === 'personal_pool').length
+  const subscriptionCount = personalPoolUpdated.filter((r) => r.basis === 'subscription').length
+  const updated = updatedRows.length + byokUpdated + cacheUpdated + personalPoolUpdated.length
   logger.info(
-    `[model-pricing-admin] 历史调用成本补数 scanned=${scanned} updated=${updated} actual=${actual} derived=${derived} byok=${byokUpdated} cache=${cacheUpdated} skipped=${skipped}`,
+    `[model-pricing-admin] 历史调用成本补数 scanned=${scanned} updated=${updated} actual=${actual} derived=${derived} byok=${byokUpdated} cache=${cacheUpdated} personalPool=${personalPoolCount} subscription=${subscriptionCount} skipped=${skipped}`,
   )
   return {
     scanned,
     updated,
-    byBasis: { actual, derived, byok: byokUpdated, cacheHit: cacheUpdated },
+    byBasis: {
+      actual,
+      derived,
+      byok: byokUpdated,
+      cacheHit: cacheUpdated,
+      personalPool: personalPoolCount,
+      subscription: subscriptionCount,
+    },
     skipped: Math.max(0, skipped),
     dryRun: false,
   }
