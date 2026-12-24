@@ -233,7 +233,7 @@ export default function PromptAuditPage() {
       title: translate('colAction'),
       render: (rule) => (
         <Badge variant={rule.action === 'block' ? 'destructive' : 'outline'}>
-          {ACTION_LABEL_KEY[rule.action] ? translate(ACTION_LABEL_KEY[rule.action]) : rule.action}
+          {ACTION_LABEL_KEY[rule.action] ? translate(ACTION_LABEL_KEY[rule.action]!) : rule.action}
         </Badge>
       ),
     },
@@ -300,7 +300,7 @@ export default function PromptAuditPage() {
       title: translate('colAction'),
       render: (hit) => (
         <Badge variant={hit.actionTaken === 'block' ? 'destructive' : 'outline'}>
-          {ACTION_LABEL_KEY[hit.actionTaken] ? translate(ACTION_LABEL_KEY[hit.actionTaken]) : hit.actionTaken}
+          {ACTION_LABEL_KEY[hit.actionTaken] ? translate(ACTION_LABEL_KEY[hit.actionTaken]!) : hit.actionTaken}
         </Badge>
       ),
     },
