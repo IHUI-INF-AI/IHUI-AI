@@ -10868,6 +10868,32 @@
       "latestSuffix": " · 最新 {version}",
       "updateCommand": "更新命令：{command}",
       "runningSeconds": "{seconds} 秒"
+    },
+    "aiFeedHealthPage": {
+      "statusSuccess": "成功",
+      "statusError": "失敗",
+      "statusSkipped": "略過",
+      "statusNever": "未採集",
+      "collectDone": "採集完成：{items} 條 / {sources} 源",
+      "collectFail": "採集失敗：{message}",
+      "toggleFail": "更新來源失敗：{message}",
+      "title": "AI 資訊採集健康看板",
+      "subtitle": "各資料來源最近採集狀態、條目量與一鍵重採",
+      "refresh": "重新整理",
+      "collectAll": "立即全量採集",
+      "loadFail": "載入統計資料失敗，請確認 API 可用後重試。",
+      "sourcesTotal": "資料來源總數",
+      "enabledTotal": "啟用來源",
+      "errorTotal": "採集失敗來源",
+      "itemsTotal": "資訊條目(累計)",
+      "sourcesDetail": "資料來源明細",
+      "loading": "載入中…",
+      "noSources": "暫無資料來源",
+      "disabled": "已停用",
+      "uncategorized": "未分類",
+      "meta": "{category} · {type} · 最近採集 {time} · 本次 {count} 條 · 歷史條目 {items} · 快照 {snapshots}",
+      "disable": "停用",
+      "enable": "啟用"
     }
   },
   "connectors": {

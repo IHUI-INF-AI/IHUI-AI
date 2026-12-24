@@ -10898,6 +10898,32 @@
       "latestSuffix": " · 最新 {version}",
       "updateCommand": "更新コマンド：{command}",
       "runningSeconds": "{seconds} 秒"
+    },
+    "aiFeedHealthPage": {
+      "statusSuccess": "成功",
+      "statusError": "失敗",
+      "statusSkipped": "スキップ",
+      "statusNever": "未取得",
+      "collectDone": "収集完了：{items} 件 / {sources} ソース",
+      "collectFail": "収集失敗：{message}",
+      "toggleFail": "ソースの更新に失敗：{message}",
+      "title": "AI フィード収集ヘルスダッシュボード",
+      "subtitle": "各データソースの最新収集状態、件数、ワンクリック再収集",
+      "refresh": "更新",
+      "collectAll": "今すぐ全件収集",
+      "loadFail": "統計データの読み込みに失敗しました。API が利用可能か確認して再試行してください。",
+      "sourcesTotal": "データソース総数",
+      "enabledTotal": "有効なソース",
+      "errorTotal": "収集失敗ソース",
+      "itemsTotal": "フィード項目（累計）",
+      "sourcesDetail": "データソース詳細",
+      "loading": "読み込み中…",
+      "noSources": "データソースがありません",
+      "disabled": "無効",
+      "uncategorized": "未分類",
+      "meta": "{category} · {type} · 最終収集 {time} · 今回 {count} 件 · 履歴項目 {items} · スナップショット {snapshots}",
+      "disable": "無効化",
+      "enable": "有効化"
     }
   },
   "connectors": {

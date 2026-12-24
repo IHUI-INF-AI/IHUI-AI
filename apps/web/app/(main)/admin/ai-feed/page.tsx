@@ -5,6 +5,7 @@
 'use client'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { useTranslations } from 'next-intl'
 import { formatDate } from '@/lib/date-utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -41,8 +42,6 @@ interface SourceStatsItem {
   snapshotCount: number
 }
 
-const STATUS_LABEL: Record<string, string> = { success: '成功', error: '失败', skipped: '跳过' }
-
 function statusVariant(status: string | null): 'default' | 'destructive' | 'secondary' | 'outline' {
   if (status === 'success') return 'default'
   if (status === 'error') return 'destructive'
@@ -56,6 +55,9 @@ function fmtTime(iso: string | null): string {
 }
 
 export default function AiFeedHealthPage() {
+  const t = useTranslations('admin.aiFeedHealthPage')
+  const statusLabel = (st: string | null) =>
+    st === 'success' ? t('statusSuccess') : st === 'error' ? t('statusError') : st === 'skipped' ? t('statusSkipped') : (st ?? t('statusNever'))
   const qc = useQueryClient()
 
   const { data, isLoading, isError, refetch, isFetching } = useQuery({
@@ -79,9 +81,9 @@ export default function AiFeedHealthPage() {
     },
     onSuccess: (d) => {
       qc.invalidateQueries({ queryKey: ['admin', 'ai-feed', 'stats'] })
-      toastSummary(`采集完成：${d?.totalItems ?? 0} 条 / ${d?.fetchedSources ?? 0} 源`)
+      toastSummary(t('collectDone', { items: d?.totalItems ?? 0, sources: d?.fetchedSources ?? 0 }))
     },
-    onError: (e: Error) => toastSummary(`采集失败：${toUserFriendlyMessage(e)}`),
+    onError: (e: Error) => toastSummary(t('collectFail', { message: toUserFriendlyMessage(e) })),
   })
 
   const toggleMut = useMutation({
@@ -94,7 +96,7 @@ export default function AiFeedHealthPage() {
       if (!res.success) throw new Error(res.error)
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'ai-feed', 'stats'] }),
-    onError: (e: Error) => toastSummary(`更新源失败：${toUserFriendlyMessage(e)}`),
+    onError: (e: Error) => toastSummary(t('toggleFail', { message: toUserFriendlyMessage(e) })),
   })
 
   const list = data ?? []
@@ -106,8 +108,8 @@ export default function AiFeedHealthPage() {
   return (
     <AdminPageContainer>
       <PageHeader
-        title="AI 资讯采集健康看板"
-        subtitle="各数据源最近采集状态、条目量与一键重采"
+        title={t('title')}
+        subtitle={t('subtitle')}
         actions={
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
@@ -116,7 +118,7 @@ export default function AiFeedHealthPage() {
               ) : (
                 <RefreshCw className="mr-1 h-4 w-4" />
               )}
-              刷新
+              {t('refresh')}
             </Button>
             <Button
               size="sm"
@@ -129,7 +131,7 @@ export default function AiFeedHealthPage() {
               ) : (
                 <Activity className="mr-1 h-4 w-4" />
               )}
-              立即全量采集
+              {t('collectAll')}
             </Button>
           </div>
         }
@@ -138,31 +140,31 @@ export default function AiFeedHealthPage() {
       {isError && (
         <Card className="">
           <CardContent className="flex items-center gap-2 py-4 text-body text-destructive">
-            <AlertTriangle className="h-4 w-4" /> 加载统计数据失败，请确认 API 可用后重试。
+            <AlertTriangle className="h-4 w-4" /> {t('loadFail')}
           </CardContent>
         </Card>
       )}
 
       {/* 汇总卡片 */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <SummaryCard label="数据源总数" value={list.length} />
-        <SummaryCard label="启用源" value={enabledCount} />
-        <SummaryCard label="采集失败源" value={errorCount} danger={errorCount > 0} />
-        <SummaryCard label="资讯条目(累计)" value={totalItems} />
+        <SummaryCard label={t('sourcesTotal')} value={list.length} />
+        <SummaryCard label={t('enabledTotal')} value={enabledCount} />
+        <SummaryCard label={t('errorTotal')} value={errorCount} danger={errorCount > 0} />
+        <SummaryCard label={t('itemsTotal')} value={totalItems} />
       </div>
 
       {/* 源明细 */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">数据源明细</CardTitle>
+          <CardTitle className="text-base">{t('sourcesDetail')}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-0">
           {isLoading ? (
             <div className="flex items-center justify-center py-10 text-body text-muted-foreground">
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" /> 加载中…
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" /> {t('loading')}
             </div>
           ) : list.length === 0 ? (
-            <div className="py-10 text-center text-body text-muted-foreground">暂无数据源</div>
+            <div className="py-10 text-center text-body text-muted-foreground">{t('noSources')}</div>
           ) : (
             <div>
               {list.map(({ source: s, itemCount, snapshotCount }) => (
@@ -172,14 +174,19 @@ export default function AiFeedHealthPage() {
                       <span className="truncate text-body font-medium">{s.sourceName}</span>
                       <Badge variant="outline">{s.sourceCode}</Badge>
                       <Badge variant={statusVariant(s.lastFetchStatus)}>
-                        {STATUS_LABEL[s.lastFetchStatus ?? ''] ?? s.lastFetchStatus ?? '未采集'}
+                        {statusLabel(s.lastFetchStatus)}
                       </Badge>
-                      {!s.enabled && <Badge variant="secondary">已停用</Badge>}
+                      {!s.enabled && <Badge variant="secondary">{t('disabled')}</Badge>}
                     </div>
                     <p className="mt-1 line-clamp-1 text-label text-muted-foreground">
-                      {s.category ?? '未分类'} · {s.sourceType} · 最近采集 {fmtTime(s.lastFetchAt)}{' '}
-                      · 本次 {s.lastFetchCount ?? 0} 条 · 历史条目 {itemCount} · 快照{' '}
-                      {snapshotCount}
+                      {t('meta', {
+                        category: s.category ?? t('uncategorized'),
+                        type: s.sourceType,
+                        time: fmtTime(s.lastFetchAt),
+                        count: s.lastFetchCount ?? 0,
+                        items: itemCount,
+                        snapshots: snapshotCount,
+                      })}
                       {s.description ? ` · ${s.description}` : ''}
                     </p>
                   </div>
@@ -189,7 +196,7 @@ export default function AiFeedHealthPage() {
                     disabled={toggleMut.isPending}
                     onClick={() => toggleMut.mutate({ id: s.id, enabled: !s.enabled })}
                   >
-                    {s.enabled ? '停用' : '启用'}
+                    {s.enabled ? t('disable') : t('enable')}
                   </Button>
                 </div>
               ))}

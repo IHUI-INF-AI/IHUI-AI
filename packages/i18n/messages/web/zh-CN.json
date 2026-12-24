@@ -10868,6 +10868,32 @@
       "latestSuffix": " · 最新 {version}",
       "updateCommand": "更新命令：{command}",
       "runningSeconds": "{seconds} 秒"
+    },
+    "aiFeedHealthPage": {
+      "statusSuccess": "成功",
+      "statusError": "失败",
+      "statusSkipped": "跳过",
+      "statusNever": "未采集",
+      "collectDone": "采集完成：{items} 条 / {sources} 源",
+      "collectFail": "采集失败：{message}",
+      "toggleFail": "更新源失败：{message}",
+      "title": "AI 资讯采集健康看板",
+      "subtitle": "各数据源最近采集状态、条目量与一键重采",
+      "refresh": "刷新",
+      "collectAll": "立即全量采集",
+      "loadFail": "加载统计数据失败，请确认 API 可用后重试。",
+      "sourcesTotal": "数据源总数",
+      "enabledTotal": "启用源",
+      "errorTotal": "采集失败源",
+      "itemsTotal": "资讯条目(累计)",
+      "sourcesDetail": "数据源明细",
+      "loading": "加载中…",
+      "noSources": "暂无数据源",
+      "disabled": "已停用",
+      "uncategorized": "未分类",
+      "meta": "{category} · {type} · 最近采集 {time} · 本次 {count} 条 · 历史条目 {items} · 快照 {snapshots}",
+      "disable": "停用",
+      "enable": "启用"
     }
   },
   "connectors": {
