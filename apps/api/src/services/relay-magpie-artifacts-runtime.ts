@@ -3770,6 +3770,16 @@ if(C.caps&&C.caps.embed&&typeof customElements!=="undefined"&&typeof HTMLElement
         return r.methods[method]&&r.segs.length===segs.length&&r.segs.every(function(s,i){return s===null?segs[i]!=="":s===segs[i]});
       });
     }
+    function b64ToU8(b64){
+      var s=atob(b64),out=new Uint8Array(s.length);
+      for(var i=0;i<s.length;i++)out[i]=s.charCodeAt(i);
+      return out;
+    }
+    function u8ToB64(u8){
+      var s="";
+      for(var i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);
+      return btoa(s);
+    }
     function toResponse(raw){
       if(!raw||typeof raw!=="object"||Array.isArray(raw))return null;
       var status=raw.status;
@@ -3782,8 +3792,54 @@ if(C.caps&&C.caps.embed&&typeof customElements!=="undefined"&&typeof HTMLElement
           if(typeof v==="string"&&HDR_RE.test(k)&&!/^set-cookie2?$/i.test(k)&&!/[\r\n\0]/.test(v))hdrs.append(k,v);
         });
       }
-      if(!empty&&!hdrs.has("content-type"))hdrs.set("content-type","application/json");
-      return new Response(empty?null:JSON.stringify(raw.body===undefined?null:raw.body),{status:status,headers:hdrs});
+      if(empty)return new Response(null,{status:status,headers:hdrs});
+      if(raw.isBase64&&typeof raw.bodyBase64==="string"){
+        if(!hdrs.has("content-type"))hdrs.set("content-type","application/octet-stream");
+        return new Response(b64ToU8(raw.bodyBase64),{status:status,headers:hdrs});
+      }
+      if(Array.isArray(raw.chunks)){
+        if(!hdrs.has("content-type"))hdrs.set("content-type","text/event-stream; charset=utf-8");
+        var enc=new TextEncoder();
+        var stream=new ReadableStream({
+          start:function(controller){
+            raw.chunks.forEach(function(ch){controller.enqueue(enc.encode(String(ch)))});
+            controller.close();
+          }
+        });
+        return new Response(stream,{status:status,headers:hdrs});
+      }
+      var ct=(hdrs.get("content-type")||"").toLowerCase();
+      if(typeof raw.body==="string"&&ct&&ct.indexOf("application/json")<0){
+        return new Response(raw.body,{status:status,headers:hdrs});
+      }
+      if(!hdrs.has("content-type"))hdrs.set("content-type","application/json");
+      return new Response(JSON.stringify(raw.body===undefined?null:raw.body),{status:status,headers:hdrs});
+    }
+    function encodeEndpointBody(b){
+      if(typeof FormData==="function"&&b instanceof FormData){
+        var fields={},fileJobs=[];
+        b.forEach(function(val,key){
+          if(typeof Blob==="function"&&val instanceof Blob){
+            fileJobs.push(val.arrayBuffer().then(function(ab){
+              var u8=new Uint8Array(ab);
+              if(u8.length>524288)throw epErr("invalid_request","FormData file exceeds 512 KiB");
+              return {name:String(key),filename:typeof val.name==="string"?val.name:String(key),contentType:val.type||"application/octet-stream",dataBase64:u8ToB64(u8)};
+            }));
+          }else{
+            fields[String(key)]=String(val);
+          }
+        });
+        return Promise.all(fileJobs).then(function(files){return {formFields:fields,formFiles:files}});
+      }
+      if(b instanceof Uint8Array||b instanceof ArrayBuffer){
+        var u8=b instanceof Uint8Array?b:new Uint8Array(b);
+        if(u8.length>524288)return Promise.reject(epErr("invalid_request","binary body exceeds 512 KiB"));
+        return Promise.resolve({bodyBase64:u8ToB64(u8)});
+      }
+      var bs;
+      try{bs=JSON.stringify(b)}catch(e){return Promise.reject(epErr("invalid_request","body must be JSON-serializable"))}
+      if(typeof bs!=="string"||bs.length>65536)return Promise.reject(epErr("invalid_request","body must be JSON-serializable and <=64 KiB"));
+      return Promise.resolve({body:JSON.parse(bs)});
     }
     return freeze({
       openapi:function(){return Promise.resolve(getSpec().spec)},
@@ -3804,18 +3860,23 @@ if(C.caps&&C.caps.embed&&typeof customElements!=="undefined"&&typeof HTMLElement
           }
           reqBody.query=qobj;
         }
-        if(o.body!==undefined){
-          if(method==="GET")return Promise.reject(epErr("invalid_request","a GET carries no body"));
-          var bs;
-          try{bs=JSON.stringify(o.body)}catch(e){return Promise.reject(epErr("invalid_request","body must be JSON-serializable"))}
-          if(typeof bs!=="string"||bs.length>65536)return Promise.reject(epErr("invalid_request","body must be JSON-serializable and <=64 KiB"));
-          reqBody.body=JSON.parse(bs);
+        if(o.headers&&typeof o.headers==="object"&&!Array.isArray(o.headers)){
+          var hdrMap={};
+          Object.keys(o.headers).slice(0,32).forEach(function(hk){
+            if(HDR_RE.test(hk)&&typeof o.headers[hk]==="string")hdrMap[hk.toLowerCase()]=o.headers[hk];
+          });
+          if(Object.keys(hdrMap).length)reqBody.headers=hdrMap;
         }
+        if(o.body!==undefined&&method==="GET")return Promise.reject(epErr("invalid_request","a GET carries no body"));
         if(!matchesSpec(method,p))return Promise.reject(epErr("invalid_request","no endpoint for "+method+" "+p+" is declared by this artifact"));
         var sig=o.signal;
         if(sig!=null&&!(sig instanceof AbortSignal))return Promise.reject(epErr("invalid_request","signal must be an AbortSignal"));
         if(sig&&sig.aborted)return Promise.reject(epErr("cancelled","the call was cancelled"));
-        return fetch(C.api+"/_api/endpoints",{method:"POST",body:JSON.stringify(reqBody),headers:{"Content-Type":"text/plain"},cache:"no-store",signal:sig}).then(function(r){
+        var prep=o.body!==undefined?encodeEndpointBody(o.body):Promise.resolve({});
+        return prep.then(function(extra){
+          Object.assign(reqBody,extra);
+          return fetch(C.api+"/_api/endpoints",{method:"POST",body:JSON.stringify(reqBody),headers:{"Content-Type":"text/plain"},cache:"no-store",signal:sig});
+        }).then(function(r){
           return r.json().catch(function(){return {error:{code:"upstream_error",message:"status "+r.status}}}).then(function(j){
             if(j&&j.error)throw epErr(j.error.code||"tool_error",j.error.message||"endpoint error");
             var resp=toResponse(j);
@@ -3824,6 +3885,7 @@ if(C.caps&&C.caps.embed&&typeof customElements!=="undefined"&&typeof HTMLElement
           });
         },function(e){
           if(e&&e.name==="AbortError")throw epErr("cancelled","the call was cancelled");
+          if(e&&e.name==="EndpointsError")throw e;
           throw epErr("upstream_error",(e&&e.message)||"endpoint unreachable");
         });
       }

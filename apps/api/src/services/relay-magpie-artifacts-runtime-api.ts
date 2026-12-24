@@ -388,7 +388,11 @@ async function handleEndpoints(request: FastifyRequest, reply: FastifyReply, ref
     method: body.method,
     path: body.path,
     query: body.query,
+    headers: body.headers,
     body: body.body,
+    bodyBase64: body.bodyBase64,
+    formFields: body.formFields,
+    formFiles: body.formFiles,
   })
   return reply
     .header('Content-Type', 'application/json; charset=utf-8')
