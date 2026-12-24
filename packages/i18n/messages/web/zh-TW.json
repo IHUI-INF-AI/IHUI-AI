@@ -12272,6 +12272,32 @@
       "forceHint": "預設僅能釋放本人認領的帳號;勾選後可強制釋放他人認領(操作會記 warn 審計日誌)。",
       "confirmClaim": "確認認領",
       "confirmRelease": "確認釋放"
+    },
+    "userDeptPage": {
+      "updated": "更新成功",
+      "created": "建立成功",
+      "required": "{label}為必填項",
+      "exportName": "使用者部門",
+      "exportFailed": "匯出失敗",
+      "title": "使用者部門",
+      "exportBtn": "匯出",
+      "addBtn": "新增",
+      "summary": "共 {total} 筆 · {page}/{totalPages}",
+      "prev": "上一頁",
+      "next": "下一頁"
+    },
+    "themeFontsPage": {
+      "loadFailed": "載入失敗",
+      "uploadFailed": "上傳失敗",
+      "deleteConfirm": "確定刪除此字型?",
+      "title": "字型設定",
+      "subtitle": "管理自訂與系統字型",
+      "uploadTitle": "上傳字型檔案",
+      "pickHint": "點擊選擇 .woff / .woff2 / .ttf 檔案",
+      "systemFonts": "系統字型",
+      "previewText": "永和九年,歲在癸丑,暮春之初。The quick brown fox.",
+      "system": "系統",
+      "deleteAria": "刪除"
     }
   },
   "connectors": {
