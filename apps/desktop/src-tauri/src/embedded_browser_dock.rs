@@ -4674,28 +4674,52 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   try { Object.defineProperty(window, '__ihuiSpeechVoicesPatched', { value: true, configurable: true }); } catch (e) {}
   const DEFS = __VOICES__;
   const proto = window.SpeechSynthesisVoice && SpeechSynthesisVoice.prototype;
+  const voiceStore = new WeakMap();
+  let protoPatched = false;
+  const ensureVoiceProto = function () {
+    if (protoPatched || !proto) return;
+    ['voiceURI', 'name', 'lang', 'localService', 'default'].forEach(function (key) {
+      try {
+        Object.defineProperty(proto, key, {
+          configurable: true,
+          enumerable: true,
+          get: function () {
+            const rec = voiceStore.get(this);
+            return rec ? rec[key] : undefined;
+          },
+        });
+      } catch (e) {}
+    });
+    protoPatched = true;
+  };
+  if (proto) ensureVoiceProto();
   const list = DEFS.map(function (v) {
     const voice = proto ? Object.create(proto) : {};
-    const def = function (key, value) {
-      try { Object.defineProperty(voice, key, { value: value, configurable: true, enumerable: true }); } catch (e) { voice[key] = value; }
-    };
-    def('voiceURI', v.name);
-    def('name', v.name);
-    def('lang', v.lang);
-    def('localService', true);
-    def('default', !!v.default);
+    const values = { voiceURI: v.name, name: v.name, lang: v.lang, localService: true, default: !!v.default };
+    if (proto) {
+      voiceStore.set(voice, values);
+    } else {
+      Object.keys(values).forEach(function (key) {
+        try { Object.defineProperty(voice, key, { value: values[key], configurable: true, enumerable: true }); } catch (e) { voice[key] = values[key]; }
+      });
+    }
     return voice;
   });
-  const getVoices = function () { return list.slice(); };
-  try {
-    const synth = window.speechSynthesis;
-    if (synth) Object.defineProperty(synth, 'getVoices', { configurable: true, writable: true, value: getVoices });
-  } catch (e) {}
+  const getVoices = __ihuiMarkNative(function () { return list.slice(); }, 'getVoices');
+  let synthProtoOk = false;
   try {
     const P = window.SpeechSynthesis && SpeechSynthesis.prototype;
-    if (P && !P.__ihuiSpeechVoicesPatched) {
-      Object.defineProperty(P, '__ihuiSpeechVoicesPatched', { value: true, configurable: true });
-      P.getVoices = getVoices;
+    if (P) {
+      Object.defineProperty(P, 'getVoices', { configurable: true, writable: true, value: getVoices });
+      synthProtoOk = true;
+    }
+  } catch (e) {}
+  try {
+    const synth = window.speechSynthesis;
+    if (synth) {
+      let mismatch = false;
+      try { mismatch = synth.getVoices !== getVoices; } catch (e) { mismatch = true; }
+      if (!synthProtoOk || mismatch) Object.defineProperty(synth, 'getVoices', { configurable: true, writable: true, value: getVoices });
     }
   } catch (e) {}
 })();
@@ -17329,6 +17353,10 @@ mod tests {
         assert!(voices_js.contains("__ihuiSpeechVoicesPatched"));
         assert!(voices_js.contains("speechSynthesis"));
         assert!(voices_js.contains("getVoices"));
+        assert!(voices_js.contains("voiceStore = new WeakMap()"));
+        assert!(voices_js.contains("ensureVoiceProto"));
+        assert!(voices_js.contains("synthProtoOk"));
+        assert!(voices_js.contains("__ihuiMarkNative(function () { return list.slice(); }, 'getVoices')"));
         assert!(voices_js.contains("Samantha"));
         assert!(voices_js.contains("Ting-Ting"));
         let mut silent_voices = default_container();
