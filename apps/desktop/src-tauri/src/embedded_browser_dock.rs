@@ -979,6 +979,31 @@ fn worker_prelude_hash(prelude: &str) -> u64 {
     prelude.hash(&mut hasher);
     hasher.finish()
 }
+
+fn service_worker_watch_generation() -> &'static Mutex<HashMap<u64, u64>> {
+    static MAP: OnceLock<Mutex<HashMap<u64, u64>>> = OnceLock::new();
+    MAP.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// 每次文档加载完成给该标签分配新的代号；旧页面加载派出的轮询任务看到代号变化即自行退出，
+/// 避免多次导航叠加后台任务。
+fn arm_service_worker_watch(tab_id: u64) -> u64 {
+    let mut map = service_worker_watch_generation()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    let next = map.get(&tab_id).copied().unwrap_or(0).saturating_add(1);
+    map.insert(tab_id, next);
+    next
+}
+
+fn service_worker_watch_alive(tab_id: u64, generation: u64) -> bool {
+    service_worker_watch_generation()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get(&tab_id)
+        .copied()
+        == Some(generation)
+}
 fn dock_format_brand_list(list: &[Value], version_key: &str) -> Option<String> {
     let parts: Vec<String> = list
         .iter()
@@ -14221,32 +14246,49 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Res
                     });
                 }
                 // 容器 ServiceWorker 指纹：WebView2 的 SW 脚本下载绕过请求拦截层，页面文档就绪后
-                // 在短窗口内轮询该 WebView 的调试目标，把容器 Worker prelude 通过 CDP 会话注入
-                // 已启动的 service_worker 目标（覆盖首屏及加载后十余秒内注册的 SW）。
+                // 持续监听该 WebView 的调试目标，把容器 Worker prelude 通过 CDP 会话注入
+                // 新出现的 service_worker 目标。前 18 次加密轮询覆盖首屏，之后降频常驻到
+                // 标签关闭或下一次导航（代号变更自动退出），覆盖用户交互后才懒注册的 SW。
                 #[cfg(target_os = "windows")]
                 {
                     let app_sw = app.clone();
+                    let url_sw = url.clone();
+                    let watch_gen = arm_service_worker_watch(id);
                     tauri::async_runtime::spawn(async move {
-                        for attempt in 0..18 {
-                            std::thread::sleep(Duration::from_millis(if attempt == 0 { 350 } else { 700 }));
+                        let mut attempt = 0usize;
+                        loop {
+                            let delay_ms = if attempt == 0 {
+                                350
+                            } else if attempt < 18 {
+                                700
+                            } else {
+                                4000
+                            };
+                            std::thread::sleep(Duration::from_millis(delay_ms));
+                            attempt += 1;
+                            if !service_worker_watch_alive(id, watch_gen) {
+                                break;
+                            }
                             let Some(spec_sw) = tab_container_spec(&app_sw, id) else {
                                 break;
                             };
                             let Some(wv_sw) = app_sw.get_webview(&tab_label(id)) else {
                                 break;
                             };
-                            match patch_container_service_workers(&wv_sw, &spec_sw.id).await {
+                            match patch_container_service_workers(&wv_sw, &spec_sw.id, &url_sw).await {
                                 Ok(n) if n > 0 => log::info!(
-                                    "[embedded-browser-dock] 标签 {id} 已注入容器 ServiceWorker 指纹 {n} 个"
+                                    "[embedded-browser-dock] 标签 {id} 已注入容器 ServiceWorker 指纹 {n} 个(第{attempt}次探测)"
                                 ),
                                 Ok(_) => {}
                                 Err(e) => log::debug!(
                                     "[embedded-browser-dock] 标签 {id} ServiceWorker 指纹轮询未命中: {e}"
                                 ),
                             }
+                            // 首个 SW 注入后继续低频守望：站点可能稍后再注册第二个 SW 或版本更新。
                         }
                     });
-                }                // 店铺后台标签：CoreWebView2 此时才真正就绪，种子注入必须在这一刻
+                }
+                // 店铺后台标签：CoreWebView2 此时才真正就绪，种子注入必须在这一刻
                 // （与旧独立窗 on_browser_page_loaded 同一语义）。Cookie 调用不能
                 // 留在 on_page_load 回调线程上，投递到异步任务并延后一拍。
                 {
@@ -14922,7 +14964,9 @@ async fn call_dock_cdp_method(
 async fn patch_container_service_workers(
     wv: &Webview,
     container_id: &str,
+    page_url: &str,
 ) -> Result<usize, String> {
+    let page_origin = Url::parse(page_url).ok().map(|u| u.origin());
     let prelude = container_worker_preludes()
         .lock()
         .ok()
@@ -14956,6 +15000,18 @@ async fn patch_container_service_workers(
         let Some(target_id) = info.get("targetId").and_then(Value::as_str) else {
             continue;
         };
+        // 只注入与当前标签页面同源的 ServiceWorker，避免同进程里其他站点/标签的工作线程
+        // 被套上本容器的指纹（ServiceWorker 按同源注册，脚本地址必然与页面同源）。
+        if let Some(expected) = &page_origin {
+            let target_origin = info
+                .get("url")
+                .and_then(Value::as_str)
+                .and_then(|u| Url::parse(u).ok())
+                .map(|u| u.origin());
+            if target_origin.as_ref() != Some(expected) {
+                continue;
+            }
+        }
         {
             let map = service_worker_prelude_hashes()
                 .lock()
@@ -15431,6 +15487,10 @@ pub fn close_tab(app: &AppHandle, id: u64) -> Result<(), String> {
     set_dock_request_accept_language(id, None);
     set_dock_request_ua_identity(id, None);
     set_dock_request_container_id(id, None);
+    service_worker_watch_generation()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .remove(&id);
     close_host(app, id);
     let next = {
         let mut s = state(app);
@@ -19504,6 +19564,10 @@ mod tests {
         let dock_src = include_str!("embedded_browser_dock.rs");
         assert!(dock_src.contains("Target.sendMessageToTarget"));
         assert!(dock_src.contains("patch_container_service_workers"));
+        assert!(dock_src.contains("service_worker_watch_alive"));
+        let gen = arm_service_worker_watch(987654);
+        assert!(service_worker_watch_alive(987654, gen));
+        assert!(!service_worker_watch_alive(987654, gen.saturating_sub(1)));
     }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
