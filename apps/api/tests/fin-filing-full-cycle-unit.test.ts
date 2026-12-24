@@ -12,6 +12,10 @@ import type { CertificateBatchRunResult } from '../src/services/fin-accounting/f
 import { runFinTaxFullCycle } from '../src/services/fin-accounting/filing-full-cycle-service.js'
 
 const prepSummary = { clients: 1, tasks: 1 } as unknown as FinTaxAutomationSummary
+const bookkeepingSummary = {
+  accrualBackfill: { created: 1, skipped: 0 },
+  postFiling: { voucherCreated: 1, certificateAttached: 1 },
+} as unknown as FinTaxAutomationSummary
 
 function officialResult(over: Partial<OfficialBatchRunResult> = {}): OfficialBatchRunResult {
   return {
@@ -80,12 +84,18 @@ describe('财税全流程自动闭环编排', () => {
     expect(deps.runCertificateBatch).not.toHaveBeenCalled()
   })
 
-  it('确认齐全时按备表→报送→缴款→取证顺序执行并透传范围与确认金额', async () => {
+  it('确认齐全时按备表→报送→缴款→取证→申报后记账补齐顺序执行并透传范围与确认金额', async () => {
     const calls: string[] = []
-    const runAutomation = vi.fn(async () => {
-      calls.push('prep')
-      return prepSummary
-    })
+    const runAutomation = vi
+      .fn<() => Promise<FinTaxAutomationSummary>>()
+      .mockImplementationOnce(async () => {
+        calls.push('prep')
+        return prepSummary
+      })
+      .mockImplementationOnce(async () => {
+        calls.push('bookkeeping')
+        return bookkeepingSummary
+      })
     const runOfficialBatch = vi.fn(async () => {
       calls.push('filing')
       return officialResult()
@@ -111,8 +121,14 @@ describe('财税全流程自动闭环编排', () => {
       undefined,
       { runAutomation, runOfficialBatch, runPaymentBatch, runCertificateBatch },
     )
-    expect(calls).toEqual(['prep', 'filing', 'payment', 'certificate'])
-    expect(runAutomation).toHaveBeenCalledWith(undefined, {
+    expect(calls).toEqual(['prep', 'filing', 'payment', 'certificate', 'bookkeeping'])
+    expect(runAutomation).toHaveBeenCalledTimes(2)
+    expect(runAutomation).toHaveBeenNthCalledWith(1, undefined, {
+      clientId: 'c1',
+      withinDays: 10,
+      ownerUserId: 'u1',
+    })
+    expect(runAutomation).toHaveBeenNthCalledWith(2, undefined, {
       clientId: 'c1',
       withinDays: 10,
       ownerUserId: 'u1',
@@ -140,11 +156,13 @@ describe('财税全流程自动闭环编排', () => {
     })
     expect(result.ok).toBe(true)
     expect(result.stoppedAt).toBeNull()
+    expect(result.bookkeeping).toBe(bookkeepingSummary)
     expect(result.stages).toMatchObject({
       prep: { status: 'done' },
       filing: { status: 'done' },
       payment: { status: 'done' },
       certificate: { status: 'done' },
+      bookkeeping: { status: 'done' },
     })
   })
 
@@ -247,6 +265,7 @@ describe('财税全流程自动闭环编排', () => {
     expect(result.ok).toBe(true)
     expect(result.stages.payment.status).toBe('skipped')
     expect(result.stages.certificate.status).toBe('skipped')
+    expect(result.stages.bookkeeping.status).toBe('done')
   })
 
   it('完税凭证阶段有失败项时返回失败阶段并提示可单独重试', async () => {
@@ -282,6 +301,38 @@ describe('财税全流程自动闭环编排', () => {
       code: 'FILING_CERTIFICATE_BATCH_PARTIAL_FAILED',
     })
     expect(result.stages.certificate.status).toBe('stopped')
+  })
+
+  it('申报后自动记账补齐失败时单独标记记账阶段失败,不掩盖已完成申报缴款取证结果', async () => {
+    const runAutomation = vi
+      .fn<() => Promise<FinTaxAutomationSummary>>()
+      .mockResolvedValueOnce(prepSummary)
+      .mockRejectedValueOnce(new AppError('账套期间已结账', 409, 'TAX_ACCRUAL_PERIOD_CLOSED'))
+    const result = await runFinTaxFullCycle(
+      { confirm: true, expectedTotalTaxAmount: '100.00' },
+      undefined,
+      {
+        runAutomation,
+        runOfficialBatch: vi.fn(async () => officialResult()),
+        runPaymentBatch: vi.fn(async () => paymentResult()),
+        runCertificateBatch: vi.fn(async () => certificateResult()),
+      },
+    )
+    expect(runAutomation).toHaveBeenCalledTimes(2)
+    expect(result.ok).toBe(false)
+    expect(result.stoppedAt).toMatchObject({
+      stage: 'bookkeeping',
+      code: 'TAX_ACCRUAL_PERIOD_CLOSED',
+    })
+    expect(result.stoppedAt?.message).toContain('申报与缴款结果不受影响')
+    expect(result.stages.filing.status).toBe('done')
+    expect(result.stages.payment.status).toBe('done')
+    expect(result.stages.certificate.status).toBe('done')
+    expect(result.stages.bookkeeping.status).toBe('stopped')
+    expect(result.bookkeeping).toBeNull()
+    expect(result.filing).not.toBeNull()
+    expect(result.payment).not.toBeNull()
+    expect(result.certificate).not.toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

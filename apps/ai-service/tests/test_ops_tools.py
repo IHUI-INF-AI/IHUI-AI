@@ -322,6 +322,9 @@ def test_tool_descriptions_mention_all_actions():
     assert "filing.fullCycleRun" in FINANCE_TAX_DESCRIPTION
     assert "stages" in FINANCE_TAX_DESCRIPTION
     assert "stoppedAt" in FINANCE_TAX_DESCRIPTION
+    assert "bookkeeping" in FINANCE_TAX_DESCRIPTION
+    assert "申报后自动记账补齐" in FINANCE_TAX_DESCRIPTION
+    assert "申报、缴款与取证结果不受影响" in FINANCE_TAX_DESCRIPTION
     assert "voucherPending" in FINANCE_TAX_DESCRIPTION
     assert "postFiling" in FINANCE_TAX_DESCRIPTION
     assert "accrualBackfill" in FINANCE_TAX_DESCRIPTION
