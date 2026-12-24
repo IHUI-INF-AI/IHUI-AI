@@ -94,7 +94,10 @@ function hotPageLabel(url: string): string {
  */
 export function AdminDataMonitor() {
   const locale = useLocale()
-  const t = useTranslations('admin.adminDataMonitor') as unknown as (key: string) => string
+  const t = useTranslations('admin.adminDataMonitor') as unknown as (
+    key: string,
+    values?: Record<string, string | number>,
+  ) => string
   const adminT = useTranslations('adminWorkspace') as unknown as (key: string) => string
   const numFmt = createNumberFormatter(locale)
   const today = daysAgo(0)

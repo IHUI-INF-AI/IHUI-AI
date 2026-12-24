@@ -44,7 +44,8 @@ function checkinSummary(c: AuthCheckinView, t: TFn): string {
   const when = Number.isNaN(new Date(c.checkedAt).getTime())
     ? c.date
     : TIME_FMT.format(new Date(c.checkedAt))
-  const label = OUTCOME_KEYS[c.outcome] ? t(OUTCOME_KEYS[c.outcome]) : c.outcome
+  const outcomeKey = OUTCOME_KEYS[c.outcome]
+  const label = outcomeKey ? t(outcomeKey) : c.outcome
   const parts = [t('summary', { when, label })]
   if (typeof c.credit === 'number') parts.push(t('credit', { credit: c.credit }))
   if (typeof c.streak === 'number') parts.push(t('streak', { days: c.streak }))

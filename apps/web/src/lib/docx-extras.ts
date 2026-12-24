@@ -378,7 +378,7 @@ interface TocRegion {
   readonly headingText: string
 }
 
-function findTocRegion(xml: string, spans: readonly ParagraphSpan[]): TocRegion | null {
+function findTocRegion(spans: readonly ParagraphSpan[]): TocRegion | null {
   const fieldIndex = spans.findIndex((paragraph) => hasTocField(paragraph.xml))
   if (fieldIndex < 0) return null
   let regionStartIndex = fieldIndex
@@ -434,7 +434,7 @@ function buildTocMarkup(
   stylesXml: string,
 ): { readonly markup: string; readonly entries: readonly TocEntry[] } {
   const spans = scanParagraphs(xml)
-  const region = findTocRegion(xml, spans)
+  const region = findTocRegion(spans)
   const styles = parseHeadingStyles(stylesXml)
   let metrics = finalSectionMetrics(xml)
   let page = 1
@@ -830,7 +830,7 @@ export async function patchDocxExtras(
       if (!insertBuiltToc()) return { bytes: null, reason: 'xml-failed' }
     } else {
       const spans = scanParagraphs(xml)
-      const region = findTocRegion(xml, spans)
+      const region = findTocRegion(spans)
       if (!region) return { bytes: null, reason: 'xml-failed' }
       const { markup } = buildTocMarkup(xml, stylesXml)
       xml = `${xml.slice(0, region.start)}${markup}${xml.slice(region.end)}`
@@ -840,7 +840,7 @@ export async function patchDocxExtras(
   }
   if (patch.removeToc && hasTocField(xml)) {
     const spans = scanParagraphs(xml)
-    const region = findTocRegion(xml, spans)
+    const region = findTocRegion(spans)
     if (region) {
       xml = `${xml.slice(0, region.start)}${xml.slice(region.end)}`
     } else {
