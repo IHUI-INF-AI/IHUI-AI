@@ -4,6 +4,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Wand2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
@@ -19,6 +20,7 @@ interface Props {
 
 /** Langfuse 一键预设（平台独占：Web 管理端） */
 export function ObservabilityLangfusePreset({ onApplied, disabled }: Props) {
+  const t = useTranslations('admin.relayObservabilityLangfuse')
   const qc = useQueryClient()
   const [host, setHost] = React.useState('https://cloud.langfuse.com')
   const [publicKey, setPublicKey] = React.useState('')
@@ -37,9 +39,9 @@ export function ObservabilityLangfusePreset({ onApplied, disabled }: Props) {
       qc.setQueryData(['admin', 'relay', 'observability'], data)
       onApplied(data)
       setSecretKey('')
-      toast.success('Langfuse 预设已写入并开启 OTLP 导出')
+      toast.success(t('applied'))
     },
-    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : 'Langfuse 预设保存失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('saveFailed')),
   })
 
   const busy = mut.isPending || disabled
@@ -47,15 +49,15 @@ export function ObservabilityLangfusePreset({ onApplied, disabled }: Props) {
   return (
     <div className="space-y-2 rounded-xs bg-muted/40 p-2">
       <div className="flex flex-wrap items-center justify-between gap-1">
-        <span className="text-body font-medium">Langfuse 一键预设</span>
-        <span className="text-label text-muted-foreground">平台独占：Web 管理端</span>
+        <span className="text-body font-medium">{t('title')}</span>
+        <span className="text-label text-muted-foreground">{t('exclusive')}</span>
       </div>
       <p className="text-label text-muted-foreground">
-        填入 Langfuse 项目公钥与私钥，自动规范 OTLP 地址、写入 Basic 鉴权头并开启 traces 与 metrics。私钥只用于本次提交，不会回显。
+        {t('desc')}
       </p>
       <div className="grid gap-2 md:grid-cols-3">
         <div className="space-y-1">
-          <Label htmlFor="langfuse-host">Langfuse 主机</Label>
+          <Label htmlFor="langfuse-host">{t('host')}</Label>
           <Input
             id="langfuse-host"
             value={host}
@@ -64,7 +66,7 @@ export function ObservabilityLangfusePreset({ onApplied, disabled }: Props) {
           />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="langfuse-public-key">公钥（Public Key）</Label>
+          <Label htmlFor="langfuse-public-key">{t('publicKey')}</Label>
           <Input
             id="langfuse-public-key"
             value={publicKey}
@@ -73,7 +75,7 @@ export function ObservabilityLangfusePreset({ onApplied, disabled }: Props) {
           />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="langfuse-secret-key">私钥（Secret Key）</Label>
+          <Label htmlFor="langfuse-secret-key">{t('secretKey')}</Label>
           <Input
             id="langfuse-secret-key"
             type="password"
@@ -91,7 +93,7 @@ export function ObservabilityLangfusePreset({ onApplied, disabled }: Props) {
         disabled={busy || !publicKey.trim() || !secretKey.trim()}
       >
         {mut.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />}
-        应用 Langfuse 预设
+        {t('apply')}
       </Button>
     </div>
   )

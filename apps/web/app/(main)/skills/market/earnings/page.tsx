@@ -23,11 +23,19 @@ import type { SkillEarningsResponse } from '@ihui/shared/skills/market'
 import { Badge } from '@/components/data'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+import { MoneyNumberText } from '@/components/common/MoneyNumberText'
 import { fetchMySkillSettlement, fetchSkillEarnings } from '@/lib/skills-market-api'
 import { apiOrThrow } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { formatPrice, toFriendlyOr } from '@ihui/shared/utils'
+import { moneyNumberFormatMoney, moneyNumberFormatMoneyCount } from '@ihui/shared/ui'
 import { createDateFormatter } from '@/lib/date-format'
+
+/** 技能收益页沿用原无货币符号口径（金额卡只展示数值，单位由页面语义承接）。 */
+const formatEarningsValue = (cents: number | undefined) =>
+  moneyNumberFormatMoney(cents, { currency: false })
+const formatEarningsCount = (cents: number) =>
+  moneyNumberFormatMoneyCount(cents, { currency: false })
 
 function shanghaiMonth(): string {
   return createDateFormatter('en-CA', 'yearMonth', { timeZone: 'Asia/Shanghai' }).format(new Date())
@@ -158,13 +166,23 @@ export default function SkillEarningsPage() {
             <div className="rounded-md bg-muted/30 p-3">
               <div className="text-label text-muted-foreground">{t('earningsNet')}</div>
               <div className="mt-1 text-title font-semibold tabular-nums">
-                {formatPrice(settlementRow.monthAuthorNetCents)}
+                <MoneyNumberText
+                  value={settlementRow.monthAuthorNetCents}
+                  format={formatEarningsValue}
+                  formatCount={formatEarningsCount}
+                  tone="money"
+                />
               </div>
             </div>
             <div className="rounded-md bg-muted/30 p-3">
               <div className="text-label text-muted-foreground">{t('settlementWithdrawn')}</div>
               <div className="mt-1 text-title font-semibold tabular-nums">
-                {formatPrice(settlementRow.monthWithdrawnCents)}
+                <MoneyNumberText
+                  value={settlementRow.monthWithdrawnCents}
+                  format={formatEarningsValue}
+                  formatCount={formatEarningsCount}
+                  tone="money"
+                />
               </div>
               <div className="mt-0.5 text-label text-muted-foreground">
                 {t('settlementRemaining')} {formatPrice(settlementRow.remainingMonthNetCents)}
@@ -173,13 +191,23 @@ export default function SkillEarningsPage() {
             <div className="rounded-md bg-muted/30 p-3">
               <div className="text-label text-muted-foreground">{tWallet('availableAmount')}</div>
               <div className="mt-1 text-title font-semibold tabular-nums">
-                {formatPrice(settlementRow.withdrawableCents)}
+                <MoneyNumberText
+                  value={settlementRow.withdrawableCents}
+                  format={formatEarningsValue}
+                  formatCount={formatEarningsCount}
+                  tone="money"
+                />
               </div>
             </div>
             <div className="rounded-md bg-primary/5 p-3">
               <div className="text-label text-muted-foreground">{t('settlementSuggested')}</div>
               <div className="mt-1 text-title font-semibold tabular-nums text-primary">
-                {formatPrice(settlementRow.suggestedPayoutCents)}
+                <MoneyNumberText
+                  value={settlementRow.suggestedPayoutCents}
+                  format={formatEarningsValue}
+                  formatCount={formatEarningsCount}
+                  tone="money"
+                />
               </div>
             </div>
             <div className="rounded-md bg-muted/30 p-3">
@@ -260,13 +288,13 @@ export default function SkillEarningsPage() {
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <SummaryCard
               label={t('earningsNet')}
-              value={formatPrice(net)}
+              valueCents={net}
               detail={`${t('earningsGross')} ${formatPrice(gross)}`}
               tone="primary"
             />
             <SummaryCard
               label={t('earningsClawback')}
-              value={formatPrice(clawback)}
+              valueCents={clawback}
               detail={`${t('earningsRefundedCount')} ${refundedCount}`}
             />
             <SummaryCard
@@ -302,7 +330,12 @@ export default function SkillEarningsPage() {
                       重试
                     </button>
                   ) : (
-                    formatPrice(availableCents)
+                    <MoneyNumberText
+                      value={availableCents}
+                      format={formatEarningsValue}
+                      formatCount={formatEarningsCount}
+                      tone="money"
+                    />
                   )}
                 </div>
               </div>
@@ -383,11 +416,13 @@ export default function SkillEarningsPage() {
 function SummaryCard({
   label,
   value,
+  valueCents,
   detail,
   tone,
 }: {
   label: string
-  value: string
+  value?: string
+  valueCents?: number
   detail: string
   tone?: 'primary'
 }) {
@@ -401,7 +436,16 @@ function SummaryCard({
             : 'mt-1 text-title font-semibold tabular-nums'
         }
       >
-        {value}
+        {valueCents !== undefined ? (
+          <MoneyNumberText
+            value={valueCents}
+            format={formatEarningsValue}
+            formatCount={formatEarningsCount}
+            tone="money"
+          />
+        ) : (
+          value
+        )}
       </div>
       <div className="mt-1 truncate text-label text-muted-foreground">{detail}</div>
     </div>

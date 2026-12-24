@@ -9550,6 +9550,17 @@
       "bodiesAria": "リクエスト/レスポンス本文を含める",
       "whole": "本文を切り詰めない（既定は 256KB 超で切り詰め、有効時は上限 2MB）",
       "wholeAria": "本文を切り詰めない"
+    },
+    "relayObservabilityLangfuse": {
+      "applied": "Langfuse プリセットを書き込み、OTLP エクスポートを有効にしました",
+      "saveFailed": "Langfuse プリセットの保存に失敗しました",
+      "title": "Langfuse ワンクリックプリセット",
+      "exclusive": "プラットフォーム専用：Web 管理画面",
+      "desc": "Langfuse プロジェクトの公開キーと秘密キーを入力すると、OTLP URL を正規化し Basic 認証ヘッダーを書き込み、traces と metrics を有効にします。秘密キーは今回の送信にのみ使用され、表示されません。",
+      "host": "Langfuse ホスト",
+      "publicKey": "公開キー（Public Key）",
+      "secretKey": "秘密キー（Secret Key）",
+      "apply": "Langfuse プリセットを適用"
     }
   },
   "connectors": {
@@ -16978,7 +16989,7 @@
     "realtimeVoiceHintIdle": "マイクを押して話しかけてください",
     "realtimeVoiceHintConnecting": "音声を接続しています…",
     "realtimeVoiceHintListening": "どうぞ、聞いています",
-    "realtimeVoiceHintThinking": "聞き取りました、整理しています",
+    "realtimeVoiceHintThinking": "考え中です。話しかければすぐ変更できます",
     "realtimeVoiceHintSpeaking": "話しています。いつでも中断できます",
     "realtimeVoiceHintError": "マイクまたはネットワークを確認してください",
     "realtimeVoiceFirstAudio": "初回応答 {ms} ミリ秒",
