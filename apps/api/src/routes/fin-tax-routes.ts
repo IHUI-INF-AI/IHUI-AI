@@ -88,7 +88,7 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
   // 平台共用、数据各自独立：插件级准入闸（鉴权 + 路由级归属校验），
   // 不再要求 finance:ledger:* 权限点；管理员看全量，普通用户只看本人名下客户。
   server.addHook('preHandler', finGuard)
-  const officialCalibrationAuditBody = z.object({
+  const officialStepsBody = z.object({
     steps: z.array(z.unknown()).min(1).max(80).optional(),
   })
   // ============================ 税种核定 ============================
@@ -680,7 +680,7 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
   server.post(
     '/filing/returns/:id/official/calibration-audit',
     async (request, reply) => {
-      const parsed = officialCalibrationAuditBody.safeParse(request.body ?? {})
+      const parsed = officialStepsBody.safeParse(request.body ?? {})
       if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
       const { id } = request.params as { id: string }
       const userId = userIdOf(request) ?? undefined
@@ -693,9 +693,11 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
   server.post(
     '/filing/returns/:id/official/preflight',
     async (request, reply) => {
+      const parsed = officialStepsBody.safeParse(request.body ?? {})
+      if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
       const { id } = request.params as { id: string }
       const userId = userIdOf(request) ?? undefined
-      await guard(reply, () => preflightFilingReturnOfficial(id, userId))
+      await guard(reply, () => preflightFilingReturnOfficial(id, userId, parsed.data.steps))
     },
   )
 
@@ -782,7 +784,7 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
   server.post(
     '/filing-tasks/:id/payment-official/calibration-audit',
     async (request, reply) => {
-      const parsed = officialCalibrationAuditBody.safeParse(request.body ?? {})
+      const parsed = officialStepsBody.safeParse(request.body ?? {})
       if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
       const { id } = request.params as { id: string }
       const userId = userIdOf(request) ?? undefined
@@ -795,9 +797,13 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
   server.post(
     '/filing-tasks/:id/payment-official/preflight',
     async (request, reply) => {
+      const parsed = officialStepsBody.safeParse(request.body ?? {})
+      if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
       const { id } = request.params as { id: string }
       const userId = userIdOf(request) ?? undefined
-      await guard(reply, () => preflightFilingTaskPaymentOfficial(id, userId))
+      await guard(reply, () =>
+        preflightFilingTaskPaymentOfficial(id, userId, parsed.data.steps),
+      )
     },
   )
 
@@ -900,7 +906,7 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
   })
 
   server.post('/filing-tasks/:id/certificate-official/calibration-audit', async (request, reply) => {
-    const parsed = officialCalibrationAuditBody.safeParse(request.body ?? {})
+    const parsed = officialStepsBody.safeParse(request.body ?? {})
     if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
     const { id } = request.params as { id: string }
     const userId = userIdOf(request) ?? undefined
@@ -910,9 +916,13 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
   })
 
   server.post('/filing-tasks/:id/certificate-official/preflight', async (request, reply) => {
+    const parsed = officialStepsBody.safeParse(request.body ?? {})
+    if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
     const { id } = request.params as { id: string }
     const userId = userIdOf(request) ?? undefined
-    await guard(reply, () => preflightFilingTaskCertificate(id, userId))
+    await guard(reply, () =>
+      preflightFilingTaskCertificate(id, userId, parsed.data.steps),
+    )
   })
 
   server.post('/filing-tasks/:id/certificate-official/run', async (request, reply) => {
