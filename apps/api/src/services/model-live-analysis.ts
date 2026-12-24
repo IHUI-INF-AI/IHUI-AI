@@ -24,6 +24,10 @@ import {
 import { listPeakPricingRules, resolvePeakMultiplier } from './peak-pricing-service.js'
 import { getEffectivePointsMultiplierDetail } from './points-multiplier-resolver.js'
 import { getActivePointsPromotions } from './points-promotion-resolver.js'
+import {
+  normalizePersonalPoolProvider,
+  personalPoolCostPer1kTokensCents,
+} from './personal-pool-cost.js'
 import { toPublicPointsPromotion } from './points-promotion.js'
 import type { PublicPointsPromotion } from './points-promotion.js'
 import type { getLiveProfitReport, LiveProfitRange } from './model-pricing-admin.js'
@@ -181,6 +185,8 @@ export interface MultiplierVerdictInput {
     costInputPricePer1k?: number | string | null
     costOutputPricePer1k?: number | string | null
     relayPriceMultiplier?: number | string | null
+    providerCode?: string | null
+    pointsMultiplier?: number | string | null
   } | null
   peakMultiplier?: number
   peakRuleName?: string | null
@@ -219,8 +225,17 @@ export function evaluateMultiplierVerdict(input: MultiplierVerdictInput): Multip
   const priceIn = Math.max(0, nonNegativeNumber(input.config?.inputPricePer1k) ?? 0)
   const priceOut = Math.max(0, nonNegativeNumber(input.config?.outputPricePer1k) ?? 0)
   const priceSum = priceIn + priceOut
-  const costIn = nonNegativeNumber(input.config?.costInputPricePer1k)
-  const costOut = nonNegativeNumber(input.config?.costOutputPricePer1k)
+  const poolProvider = normalizePersonalPoolProvider(input.config?.providerCode)
+  const isTokenPool = poolProvider === 'trae' || poolProvider === 'workbuddy'
+  const poolCostPer1k = isTokenPool
+    ? personalPoolCostPer1kTokensCents(input.config?.providerCode, input.config?.pointsMultiplier)
+    : null
+  const costIn = isTokenPool
+    ? poolCostPer1k
+    : nonNegativeNumber(input.config?.costInputPricePer1k)
+  const costOut = isTokenPool
+    ? poolCostPer1k
+    : nonNegativeNumber(input.config?.costOutputPricePer1k)
   const costKnown = costIn !== null && costOut !== null && (costIn > 0 || costOut > 0)
   const costSum = (costIn ?? 0) + (costOut ?? 0)
   const observed = input.observedMultiplier ?? null
@@ -296,8 +311,34 @@ export function evaluateMultiplierVerdict(input: MultiplierVerdictInput): Multip
     }
   }
 
-  const estimatedMargin = 1 - costSum / (priceSum * effective)
-  const requiredEffective = costSum / (priceSum * (1 - TARGET_MARGIN))
+  const weightedMargin = 1 - costSum / (priceSum * effective)
+  const sideMargins: number[] = []
+  let requiredEffective = costSum / (priceSum * (1 - TARGET_MARGIN))
+  if (costIn !== null && costIn > 0) {
+    if (priceIn > 0) {
+      sideMargins.push(1 - costIn / (priceIn * effective))
+      requiredEffective = Math.max(
+        requiredEffective,
+        costIn / (priceIn * (1 - TARGET_MARGIN)),
+      )
+    } else {
+      sideMargins.push(-1)
+    }
+  }
+  if (costOut !== null && costOut > 0) {
+    if (priceOut > 0) {
+      sideMargins.push(1 - costOut / (priceOut * effective))
+      requiredEffective = Math.max(
+        requiredEffective,
+        costOut / (priceOut * (1 - TARGET_MARGIN)),
+      )
+    } else {
+      sideMargins.push(-1)
+    }
+  }
+  // 输入/输出分别核对成本保底，避免输出高价掩盖输入侧亏本（或反之）。
+  const estimatedMargin =
+    sideMargins.length > 0 ? Math.min(weightedMargin, ...sideMargins) : weightedMargin
   const requiredConfigured = peak > 0 ? requiredEffective / peak : requiredEffective
   const peakNote =
     peak !== 1 ? `（分时${peakName ? `「${peakName}」` : ''} ×${peak.toFixed(2)}）` : ''
@@ -516,6 +557,8 @@ export async function collectModelMultiplierAnalysis(args: {
             costInputPricePer1k: selectedCost?.costInputPricePer1k ?? null,
             costOutputPricePer1k: selectedCost?.costOutputPricePer1k ?? null,
             relayPriceMultiplier: selected.relayPriceMultiplier,
+            providerCode,
+            pointsMultiplier: selectedCost?.pointsMultiplier ?? selected.pointsMultiplier ?? null,
           }
         : null,
       peakMultiplier: peak.multiplier,
@@ -536,6 +579,20 @@ export async function collectModelMultiplierAnalysis(args: {
           : '该模型未公开上架且当前无实收，倍率仅作内部渠道核算参考'
         : verdict.suggestionText
 
+    const resultPoolProvider = normalizePersonalPoolProvider(providerCode)
+    const resultPoolCost =
+      resultPoolProvider === 'trae' || resultPoolProvider === 'workbuddy'
+        ? personalPoolCostPer1kTokensCents(providerCode, selectedCost?.pointsMultiplier ?? selected?.pointsMultiplier)
+        : null
+    const displayCostInputPer1k =
+      resultPoolProvider === 'trae' || resultPoolProvider === 'workbuddy'
+        ? resultPoolCost
+        : nonNegativeNumber(selectedCost?.costInputPricePer1k)
+    const displayCostOutputPer1k =
+      resultPoolProvider === 'trae' || resultPoolProvider === 'workbuddy'
+        ? resultPoolCost
+        : nonNegativeNumber(selectedCost?.costOutputPricePer1k)
+
     resultRows.push({
       model: row.model,
       displayName,
@@ -553,8 +610,8 @@ export async function collectModelMultiplierAnalysis(args: {
       multiplierMismatch: status === 'internal' ? false : verdict.multiplierMismatch,
       inputPricePer1k: nonNegativeNumber(selected?.inputPricePer1k),
       outputPricePer1k: nonNegativeNumber(selected?.outputPricePer1k),
-      costInputPricePer1k: nonNegativeNumber(selectedCost?.costInputPricePer1k),
-      costOutputPricePer1k: nonNegativeNumber(selectedCost?.costOutputPricePer1k),
+      costInputPricePer1k: displayCostInputPer1k,
+      costOutputPricePer1k: displayCostOutputPer1k,
       estimatedMargin: verdict.estimatedMargin,
       pointsBaseMultiplier: pointsBase,
       pointsMultiplier: pointsEffective,

@@ -29,6 +29,38 @@ describe('evaluateMultiplierVerdict 模型倍率与毛利判定', () => {
     expect(verdict.suggestedMultiplier).toBeCloseTo(1.4, 2)
   })
 
+  it('个人号池用 0.25 分/积分的保守成本判定,旧输入价低于成本会判亏损', () => {
+    const loss = evaluateMultiplierVerdict({
+      model: 'Doubao-Seed-2.1-Pro',
+      config: {
+        inputPricePer1k: 3.702888,
+        outputPricePer1k: 18.514224,
+        costInputPricePer1k: 1.234296,
+        costOutputPricePer1k: 6.171408,
+        relayPriceMultiplier: 1,
+        providerCode: 'trae',
+        pointsMultiplier: 18.52,
+      },
+    })
+    expect(loss.status).toBe('loss')
+    expect(loss.estimatedMargin).toBeLessThan(0)
+
+    const fixed = evaluateMultiplierVerdict({
+      model: 'Doubao-Seed-2.1-Pro',
+      config: {
+        inputPricePer1k: 13.89,
+        outputPricePer1k: 18.514224,
+        costInputPricePer1k: 1.234296,
+        costOutputPricePer1k: 6.171408,
+        relayPriceMultiplier: 1,
+        providerCode: 'trae',
+        pointsMultiplier: 18.52,
+      },
+    })
+    expect(fixed.status).not.toBe('loss')
+    expect(fixed.estimatedMargin).toBeCloseTo(1 - 4.63 / 13.89, 5)
+  })
+
   it('30% 毛利落在健康区间,维持当前倍率', () => {
     const verdict = evaluateMultiplierVerdict({
       model: 'demo-healthy',
