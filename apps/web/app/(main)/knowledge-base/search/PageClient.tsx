@@ -17,7 +17,8 @@ import { AuthGatePrompt } from '@/components/common'
 import { withPageLoadingSuspense } from '@/components/common/PageSuspense'
 import { searchKnowledgeBase } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
-import { Card, CardHeader, CardTitle, CardDescription, CardFooter, Input } from '@ihui/ui-react'
+import { Card, CardHeader, CardTitle, CardDescription, CardFooter } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
 
 interface KBArticle {
@@ -115,13 +116,13 @@ function SearchContent() {
         )}
       </header>
 
-      <form onSubmit={handleSearch} className="relative w-full max-w-md">
-        <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
+      <form onSubmit={handleSearch} className="w-full max-w-md">
+        <SearchInput
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder={tKb('searchPlaceholder')}
-          className="h-9 pl-8"
+          aria-label={tKb('searchPlaceholder')}
+          wrapperClassName="w-full"
         />
       </form>
 
@@ -143,9 +144,7 @@ function SearchContent() {
           {t('searching')}
         </div>
       ) : error ? (
-        <div className="form-error-box">
-          {toUserFriendlyMessage(error)}
-        </div>
+        <div className="form-error-box">{toUserFriendlyMessage(error)}</div>
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
           <FileText className="h-8 w-8 text-muted-foreground" />

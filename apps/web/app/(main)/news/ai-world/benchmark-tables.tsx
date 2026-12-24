@@ -21,8 +21,8 @@ import {
   TableHeader,
   TableRow,
   NativeSelect,
-  Input,
 } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { rankBadgeText } from '@ihui/shared'
 import { formatNumber } from '@/lib/format'
 import { Tooltip } from '@/components/feedback'
@@ -72,14 +72,15 @@ export function OverallAllTable({ data }: { data: Data }) {
     <div className="space-y-2">
       <p className="text-label leading-relaxed text-muted-foreground">{t('overallIntro')}</p>
       <div className="flex flex-wrap items-center gap-2">
-        <Input
+        <SearchInput
           value={query}
           onChange={(event) => {
             setQuery(event.target.value)
             setVisible(50)
           }}
           placeholder={t('searchPlaceholder')}
-          className="font-[weight:inherit] h-7 w-44 rounded-md border border-line-container bg-card px-2 text-label text-foreground outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-line-focus"
+          aria-label={t('searchPlaceholder')}
+          wrapperClassName="w-44"
         />
         <span className="text-caption text-muted-foreground">
           {rows.length === all.length
@@ -863,14 +864,15 @@ export function BoardsTable({ data }: { data: Data }) {
         {boardDescLabels[active.id] ?? active.description}
       </p>
       <div className="flex flex-wrap items-center gap-2">
-        <Input
+        <SearchInput
           value={query}
           onChange={(event) => {
             setQuery(event.target.value)
             setVisible(50)
           }}
           placeholder={t('searchPlaceholder')}
-          className="font-[weight:inherit] h-7 w-44 rounded-md border border-line-container bg-card px-2 text-label text-foreground outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-line-focus"
+          aria-label={t('searchPlaceholder')}
+          wrapperClassName="w-44"
         />
         <span className="text-caption text-muted-foreground">
           {rows.length === active.rows.length

@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { Store } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError, toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import { PluginInstalledRow, type InstalledPluginItem } from './plugin-installed-row'
@@ -166,20 +167,23 @@ export function PluginMarketPanel() {
         ) : null}
         {sources && (!sources.github.ok || !sources.npm.ok) ? (
           <p className="text-label text-muted-foreground">
-            {t('sourceUnavailable', { github: sources.github.ok ? t('ok') : (sources.github.error ?? t('failed')), npm: sources.npm.ok ? t('ok') : (sources.npm.error ?? t('failed')) })}
+            {t('sourceUnavailable', {
+              github: sources.github.ok ? t('ok') : (sources.github.error ?? t('failed')),
+              npm: sources.npm.ok ? t('ok') : (sources.npm.error ?? t('failed')),
+            })}
           </p>
         ) : null}
 
         <div className="flex flex-wrap items-center gap-2">
-          <input
-            type="search"
+          <SearchInput
             placeholder={t('searchPlaceholder')}
+            aria-label={t('searchPlaceholder')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter') setSubmitted(query.trim())
             }}
-            className={`min-w-[220px] flex-1 ${FIELD_CLASS}`}
+            wrapperClassName="min-w-[220px] flex-1"
           />
           <Button size="sm" variant="outline" onClick={() => setSubmitted(query.trim())}>
             {t('search')}
@@ -245,16 +249,16 @@ export function PluginMarketPanel() {
           ))}
           {!market.isLoading && items.length === 0 ? (
             <p className="text-label text-muted-foreground">
-              {submitted
-                ? t('noMatch')
-                : t('noPlugins')}
+              {submitted ? t('noMatch') : t('noPlugins')}
             </p>
           ) : null}
         </div>
 
         <div className="space-y-2 border-t border-line-divider pt-3">
           <div className="text-label font-medium text-muted-foreground">
-            {t('installedTitle', { count: installed.isLoading ? t('loading') : installedList.length })}
+            {t('installedTitle', {
+              count: installed.isLoading ? t('loading') : installedList.length,
+            })}
           </div>
           {installed.error ? (
             <p className="text-label text-destructive">{toUserFriendlyMessage(installed.error)}</p>

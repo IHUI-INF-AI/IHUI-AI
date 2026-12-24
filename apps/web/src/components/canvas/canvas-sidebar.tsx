@@ -7,8 +7,9 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
-import { Layers, Plus, Search, Sparkles, Workflow, X } from 'lucide-react'
-import { Button, Input, TapTarget } from '@ihui/ui-react'
+import { Layers, Plus, Sparkles, Workflow, X } from 'lucide-react'
+import { Button, TapTarget } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { groupCanvasNodeSpecs, type CanvasProjectSummary } from '@ihui/shared/canvas'
 
 interface CanvasSidebarProps {
@@ -96,16 +97,13 @@ export function CanvasSidebar({
             <span>{t('aiBoardCanvas')}</span>
           </Button>
         </div>
-        <label className="relative block">
-          <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={query}
-            aria-label={t('searchMaterialsAria')}
-            placeholder={t('searchMaterialsPlaceholder')}
-            onChange={(e) => setQuery(e.target.value)}
-            className="h-8 pl-7 text-size-caption"
-          />
-        </label>
+        <SearchInput
+          value={query}
+          aria-label={t('searchMaterialsAria')}
+          placeholder={t('searchMaterialsPlaceholder')}
+          onChange={(e) => setQuery(e.target.value)}
+          wrapperClassName="w-full"
+        />
       </div>
 
       {projects.length > 0 && (

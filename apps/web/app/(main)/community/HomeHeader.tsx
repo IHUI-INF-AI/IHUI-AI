@@ -8,7 +8,7 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { ImageIcon, Mic, Plus, Search } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Input } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 
 export function HomeHeader({
   keyword,
@@ -39,35 +39,35 @@ export function HomeHeader({
       {/* 对齐小程序 pages/community 的 InputArea:右侧两个入口只提示「完整版使用」,
           不假装可点(小程序端同一句提示,web 端不另造交互) */}
       <div className="flex items-center gap-2">
-        <div className="relative block min-w-0 flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={keyword}
-            onChange={(e) => onKeywordChange(e.target.value)}
-            placeholder={t('searchPlaceholder')}
-            className="ui-control h-10 w-full rounded-md bg-card pl-9 pr-[76px] text-body text-foreground placeholder:text-muted-foreground"
-          />
-          <span className="absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-0.5">
-            <button
-              type="button"
-              onClick={() => toast.info(t('voiceHint'))}
-              title={t('voiceHint')}
-              aria-label={t('voiceHint')}
-              className="flex h-10 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-            >
-              <Mic className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => toast.info(t('imageHint'))}
-              title={t('imageHint')}
-              aria-label={t('imageHint')}
-              className="flex h-10 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-            >
-              <ImageIcon className="h-4 w-4" />
-            </button>
-          </span>
-        </div>
+        <SearchInput
+          value={keyword}
+          onChange={(e) => onKeywordChange(e.target.value)}
+          placeholder={t('searchPlaceholder')}
+          aria-label={t('searchPlaceholder')}
+          wrapperClassName="min-w-0 flex-1"
+          trailingSlot={
+            <span className="flex items-center gap-0.5">
+              <button
+                type="button"
+                onClick={() => toast.info(t('voiceHint'))}
+                title={t('voiceHint')}
+                aria-label={t('voiceHint')}
+                className="flex h-9 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+              >
+                <Mic className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => toast.info(t('imageHint'))}
+                title={t('imageHint')}
+                aria-label={t('imageHint')}
+                className="flex h-9 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+              >
+                <ImageIcon className="h-4 w-4" />
+              </button>
+            </span>
+          }
+        />
         <button
           type="button"
           onClick={onSearchSubmit}

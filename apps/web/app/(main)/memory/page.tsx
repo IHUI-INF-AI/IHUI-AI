@@ -9,8 +9,9 @@ import { useEffect, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Plus, Search, Loader2, Brain, AlertCircle, Sparkles } from 'lucide-react'
+import { Plus, Loader2, Brain, AlertCircle, Sparkles } from 'lucide-react'
 import { Button, Card, CardHeader, CardTitle, CardContent, Switch } from '@ihui/ui-react'
+import { SearchInput } from '@ihui/ui-react/search-input'
 import { fetchMemory, deleteMemory } from '@/lib/memory-api'
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -259,16 +260,13 @@ export default function MemoryListPage() {
 
       <div className="flex flex-col gap-3 min-[640px]:flex-row min-[640px]:items-center min-[640px]:justify-between">
         <MemoryTypeFilter active={type} onChange={setType} />
-        <div className="relative w-full min-[640px]:max-w-xs">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-          <input
-            type="text"
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            placeholder="搜索分类或内容..."
-            className="w-full rounded-md border border-border bg-background py-1.5 pl-8 pr-3 text-body outline-none placeholder:text-muted-foreground/60 focus:border-foreground/30"
-          />
-        </div>
+        <SearchInput
+          value={keyword}
+          onChange={(e) => setKeyword(e.target.value)}
+          placeholder="搜索分类或内容..."
+          aria-label="搜索分类或内容"
+          wrapperClassName="w-full min-[640px]:max-w-xs"
+        />
       </div>
 
       {error && (
