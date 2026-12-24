@@ -14,6 +14,7 @@ import {
   Button,
 } from '@ihui/ui-react'
 import type { SpecTemplate } from '@ihui/shared/spec/index'
+import { useTranslations } from 'next-intl'
 
 interface TemplateCardProps {
   template: SpecTemplate
@@ -23,6 +24,7 @@ interface TemplateCardProps {
 
 /** 模板卡片:展示 name + description + sections badges + 使用按钮 */
 export function TemplateCard({ template, onUse, used }: TemplateCardProps) {
+  const t = useTranslations('specUi')
   return (
     <Card className="flex flex-col">
       <CardHeader className="space-y-1">
@@ -50,7 +52,7 @@ export function TemplateCard({ template, onUse, used }: TemplateCardProps) {
           className="w-full"
           onClick={() => onUse?.(template)}
         >
-          {used ? '已选择' : '使用此模板'}
+          {used ? t('selected') : t('useTemplate')}
         </Button>
       </CardFooter>
     </Card>

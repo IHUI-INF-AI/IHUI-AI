@@ -5,6 +5,7 @@
 'use client'
 
 import { SPEC_LIFECYCLE_STAGES, type SpecLifecycleStage } from '@ihui/shared/spec/index'
+import { useTranslations } from 'next-intl'
 import { formatDateTimeFields } from '@/lib/format'
 
 interface LifecycleTimelineProps {
@@ -13,6 +14,20 @@ interface LifecycleTimelineProps {
   implementingAt?: string
   verifiedAt?: string
 }
+
+const STAGE_LABEL_KEYS = {
+  proposed: 'stageProposed',
+  approved: 'stageApproved',
+  implementing: 'stageImplementing',
+  verified: 'stageVerified',
+} as const
+
+const STAGE_DESC_KEYS = {
+  proposed: 'stageProposedDesc',
+  approved: 'stageApprovedDesc',
+  implementing: 'stageImplementingDesc',
+  verified: 'stageVerifiedDesc',
+} as const
 
 const stageOrder: SpecLifecycleStage[] = ['proposed', 'approved', 'implementing', 'verified']
 
@@ -23,6 +38,7 @@ export function LifecycleTimeline({
   implementingAt,
   verifiedAt,
 }: LifecycleTimelineProps) {
+  const t = useTranslations('specUi')
   const ts: Record<SpecLifecycleStage, string | undefined> = {
     proposed: proposedAt,
     approved: approvedAt,
@@ -62,17 +78,17 @@ export function LifecycleTimeline({
             </div>
             <div className="flex-1 min-w-0 pb-3">
               <div className="flex items-center gap-2">
-                <span className="text-body font-medium text-foreground">{meta.label}</span>
+                <span className="text-body font-medium text-foreground">{t(STAGE_LABEL_KEYS[meta.value])}</span>
                 {isCurrent && (
                   <span
                     className={`font-[weight:inherit] rounded-md px-1.5 py-0.5 text-label ${meta.color}`}
                   >
-                    当前
+                    {t('current')}
                   </span>
                 )}
               </div>
               <p className="font-[weight:inherit] mt-0.5 text-label text-muted-foreground">
-                {meta.description}
+                {t(STAGE_DESC_KEYS[meta.value])}
               </p>
               {stamp && (
                 <p className="font-[weight:inherit] mt-0.5 text-label text-muted-foreground/70">
