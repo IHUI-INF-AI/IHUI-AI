@@ -12,20 +12,20 @@ export const LEARN_SECTION_TITLE_RULES: readonly SectionTitleRule[] = [
   { pattern: '^/learn/payment/confirm$', labelKey: 'learn.paymentConfirm' },
   { pattern: '^/learn/topic(?:/.*)?$', labelKey: 'nav.learnTopic' },
   { pattern: '^/learn/review$', labelKey: 'nav.learnDailyReview' },
-  { pattern: '^/learn(?:/[^/]+)?$', labelKey: 'learn.title' },
+  { pattern: '^/learn(?!/me(?:/|$))(?:/[^/]+)?$', labelKey: 'learn.title' },
 ]
 
 export const STUDENT_SECTION_TITLE_RULES: readonly SectionTitleRule[] = [
-  { pattern: '^/student/certificates$', labelKey: 'nav.certificates' },
-  { pattern: '^/student/my-articles$', labelKey: 'nav.myArticlesNav' },
-  { pattern: '^/student/my-asks$', labelKey: 'nav.myQa' },
-  { pattern: '^/student/my-circles$', labelKey: 'nav.myCircles' },
-  { pattern: '^/student/my-lessons$', labelKey: 'nav.myLessons' },
-  { pattern: '^/student/my-resources$', labelKey: 'nav.myResources' },
-  { pattern: '^/student/notes$', labelKey: 'nav.studyNotes' },
-  { pattern: '^/student/offline-records$', labelKey: 'nav.offlineRecords' },
-  { pattern: '^/student/papers$', labelKey: 'nav.examPapers' },
-  { pattern: '^/student$', labelKey: 'nav.studentCenter' },
+  { pattern: '^/learn/me/certificates$', labelKey: 'nav.certificates' },
+  { pattern: '^/learn/me/my-articles$', labelKey: 'nav.myArticlesNav' },
+  { pattern: '^/learn/me/my-asks$', labelKey: 'nav.myQa' },
+  { pattern: '^/learn/me/my-circles$', labelKey: 'nav.myCircles' },
+  { pattern: '^/learn/me/my-lessons$', labelKey: 'nav.myLessons' },
+  { pattern: '^/learn/me/my-resources$', labelKey: 'nav.myResources' },
+  { pattern: '^/learn/me/notes$', labelKey: 'nav.studyNotes' },
+  { pattern: '^/learn/me/offline-records$', labelKey: 'nav.offlineRecords' },
+  { pattern: '^/learn/me/papers$', labelKey: 'nav.examPapers' },
+  { pattern: '^/learn/me$', labelKey: 'nav.studentCenter' },
 ]
 
 export function matchSectionTitleKey(

@@ -193,13 +193,13 @@ const USER_CHILDREN: NavItem[] = [
   { href: '/notifications', labelKey: 'userNotifications', icon: Bell },
   { href: '/user/realname', labelKey: 'userRealname', icon: ShieldCheck },
   // 2026-08-30 注:学习进度聚合统计仪表盘(API /api/edu/progress,总学时/周时长/分类进度),与
-  // /student/my-lessons(逐条报名课程,带封面/分页/状态)不同,两者均保留
-  { href: '/student/my-lessons', labelKey: 'userLearnRecord', icon: BookOpen },
+  // /learn/me/my-lessons(逐条报名课程,带封面/分页/状态)不同,两者均保留
+  { href: '/learn/me/my-lessons', labelKey: 'userLearnRecord', icon: BookOpen },
   { href: '/comments', labelKey: 'userComment', icon: MessageSquare },
   { href: '/following?tab=followers', labelKey: 'userFans', icon: Users },
-  { href: '/student/my-asks', labelKey: 'userAsk', icon: HelpCircle },
-  { href: '/student/my-circles', labelKey: 'userCircle', icon: CircleIcon },
-  { href: '/student/my-resources', labelKey: 'userResource', icon: FolderOpen },
+  { href: '/learn/me/my-asks', labelKey: 'userAsk', icon: HelpCircle },
+  { href: '/learn/me/my-circles', labelKey: 'userCircle', icon: CircleIcon },
+  { href: '/learn/me/my-resources', labelKey: 'userResource', icon: FolderOpen },
   { href: '/member/exam/record', labelKey: 'userExam', icon: FileCheck },
   { href: '/user/sign-up', labelKey: 'userSignUp', icon: ClipboardList },
 ]
@@ -289,9 +289,9 @@ const EDU_ITEMS: NavItem[] = [
     permission: 'edu:manage',
   },
   // 学习工具
-  { href: '/student/notes', labelKey: 'eduNotes', icon: NotebookPen },
+  { href: '/learn/me/notes', labelKey: 'eduNotes', icon: NotebookPen },
   { href: '/edu/qa', labelKey: 'eduQa', icon: HelpCircle },
-  // 2026-08-30 注:学习进度聚合统计仪表盘(API /api/edu/progress,总学时/周时长/分类进度),与 /student/my-lessons(逐条报名课程)不同,两者均保留
+  // 2026-08-30 注:学习进度聚合统计仪表盘(API /api/edu/progress,总学时/周时长/分类进度),与 /learn/me/my-lessons(逐条报名课程)不同,两者均保留
   { href: '/edu/progress', labelKey: 'eduProgress', icon: BarChart3 },
   // 2026-08-11 家长端入口(家长-学生绑定管理 + 孩子数据查看)
   { href: '/edu/parent', labelKey: 'eduParentPortal', icon: UsersRound, quick: true },
@@ -730,7 +730,7 @@ export const PERSONAL_HUB_ITEMS: NavItem[] = [
     children: USER_CHILDREN,
     quick: true,
   },
-  { href: '/student', labelKey: 'student', icon: GraduationCap, quick: true },
+  { href: '/learn/me', labelKey: 'student', icon: GraduationCap, quick: true },
   // 2026-12-14 归位:/settings 属账户能力,从交易域 MEMBER_ITEMS 移入个人域;
   // 交易域只保留消费/资产/会员相关项,避免「改密码要进财务入口」的语义错位。
   { href: '/settings', labelKey: 'settings', icon: Settings, quick: true },
@@ -1114,7 +1114,7 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         dynamicLabel: '考试报名',
       },
       {
-        href: '/student/certificates',
+        href: '/learn/me/certificates',
         labelKey: 'allFeatures',
         icon: Award,
         dynamicLabel: '我的证书',
@@ -1127,19 +1127,19 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         dynamicLabel: '证书下载',
       },
       {
-        href: '/student/papers',
+        href: '/learn/me/papers',
         labelKey: 'allFeatures',
         icon: FileText,
         dynamicLabel: '我的论文',
       },
       {
-        href: '/student/my-articles',
+        href: '/learn/me/my-articles',
         labelKey: 'allFeatures',
         icon: FileText,
         dynamicLabel: '我的文章',
       },
       {
-        href: '/student/offline-records',
+        href: '/learn/me/offline-records',
         labelKey: 'allFeatures',
         icon: NotebookPen,
         dynamicLabel: '线下记录',

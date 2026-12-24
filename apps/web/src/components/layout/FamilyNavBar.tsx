@@ -166,17 +166,17 @@ const FAMILIES: Family[] = [
   {
     ariaLabelKey: 'studentNavAria',
     items: [
-      { href: '/student', labelKey: 'studentCenter' },
-      { href: '/student/my-lessons', labelKey: 'myLessons' },
-      { href: '/student/notes', labelKey: 'studyNotes' },
-      { href: '/student/papers', labelKey: 'examPapers' },
-      { href: '/student/certificates', labelKey: 'certificates' },
-      { href: '/student/my-articles', labelKey: 'myArticlesNav' },
-      { href: '/student/my-asks', labelKey: 'myQa' },
-      { href: '/student/my-circles', labelKey: 'myCircles' },
+      { href: '/learn/me', labelKey: 'studentCenter' },
+      { href: '/learn/me/my-lessons', labelKey: 'myLessons' },
+      { href: '/learn/me/notes', labelKey: 'studyNotes' },
+      { href: '/learn/me/papers', labelKey: 'examPapers' },
+      { href: '/learn/me/certificates', labelKey: 'certificates' },
+      { href: '/learn/me/my-articles', labelKey: 'myArticlesNav' },
+      { href: '/learn/me/my-asks', labelKey: 'myQa' },
+      { href: '/learn/me/my-circles', labelKey: 'myCircles' },
       { href: '/comments', labelKey: 'myComments' },
-      { href: '/student/my-resources', labelKey: 'myResources' },
-      { href: '/student/offline-records', labelKey: 'offlineRecords' },
+      { href: '/learn/me/my-resources', labelKey: 'myResources' },
+      { href: '/learn/me/offline-records', labelKey: 'offlineRecords' },
     ],
   },
   {
@@ -247,23 +247,35 @@ function isActive(pathname: string, item: FamilyItem): boolean {
   return matches(pathname, item.href)
 }
 
-function familyOwns(pathname: string, family: Family): boolean {
+function familyMatchScore(pathname: string, family: Family): number {
   const prefixes = [...family.items.map((item) => item.href), ...(family.extraPrefixes ?? [])]
-  return prefixes.some((prefix) => matches(pathname, prefix))
+  let best = -1
+  for (const prefix of prefixes) {
+    const baseHref = prefix.split('?')[0] ?? prefix
+    if (pathname === baseHref) best = Math.max(best, baseHref.length + 1)
+    else if (pathname.startsWith(`${baseHref}/`)) best = Math.max(best, baseHref.length)
+  }
+  return best
 }
 
 function findFamily(pathname: string): Family | null {
+  let best: Family | null = null
+  let bestScore = -1
   for (const family of FAMILIES) {
-    if (familyOwns(pathname, family)) return family
+    const score = familyMatchScore(pathname, family)
+    if (score > bestScore) {
+      best = family
+      bestScore = score
+    }
   }
-  return null
+  return best
 }
 
-// 2026-12-24 页面体检 9.19：学习导航（/learn 等）与学员导航（/student/*）是两条独立的族，
+// 2026-12-24 页面体检 9.19：学习导航（/learn 等）与我的学习导航（/learn/me/*）是两条独立的族，
 // 原先互相没有任何入口，用户从学习中心找不到个人学习记录，从学员中心也回不到选课页。
 // 两个入口不进 FAMILIES（防同 href 跨族双主与高亮冲突），作为族条末端的跨族入口渲染。
 const FAMILY_CROSS_LINKS: Record<string, { href: string; labelKey: string }> = {
-  learnNavAria: { href: '/student', labelKey: 'studentCenter' },
+  learnNavAria: { href: '/learn/me', labelKey: 'studentCenter' },
   studentNavAria: { href: '/learn', labelKey: 'learn' },
   // 2026-12-24 体检整改(G1):市场条尾部补 AI 应用跨族入口(词条沿用三端统一主导航
   // nav.aiApps),与技能市场/工具扩展/插件市场一起形成四个找能力主入口;不把 /agents

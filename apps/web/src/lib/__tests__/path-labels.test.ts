@@ -172,7 +172,7 @@ describe('页面标签名语义回归(不再指向提示语/报错文案)', () =
       ns: 'settings',
       key: 'privacyTitle',
     })
-    expect(resolvePathLabelSpec('/student/my-asks')).toEqual({ ns: 'nav', key: 'userAsk' })
+    expect(resolvePathLabelSpec('/learn/me/my-asks')).toEqual({ ns: 'nav', key: 'userAsk' })
     expect(resolvePathLabelSpec('/certificate/verify')).toEqual({
       ns: 'nav',
       key: 'eduCertificates',
@@ -190,8 +190,8 @@ describe('页面标签名语义回归(不再指向提示语/报错文案)', () =
       key: 'apiKeysNavTitle',
     })
     expect(resolvePathDynamicLabel('/status')).toBe('系统状态')
-    expect(resolvePathLabelSpec('/student/notes')).toEqual({ ns: 'nav', key: 'eduNotes' })
-    expect(resolvePathLabelSpec('/student/offline-records')).toEqual({
+    expect(resolvePathLabelSpec('/learn/me/notes')).toEqual({ ns: 'nav', key: 'eduNotes' })
+    expect(resolvePathLabelSpec('/learn/me/offline-records')).toEqual({
       ns: 'offlineRecords',
       key: 'title',
     })
@@ -344,7 +344,7 @@ describe('后台页签专属页与前台无标签页(2026-12-24 体检整改第 
       ns: 'settings',
       key: 'llmConfigsTitle',
     })
-    expect(resolvePathLabelSpec('/student/papers')).toEqual({ ns: 'nav', key: 'examPapers' })
+    expect(resolvePathLabelSpec('/learn/me/papers')).toEqual({ ns: 'nav', key: 'examPapers' })
     expect(resolvePathLabelSpec('/mcp-store')).toEqual({ ns: 'mcpStore', key: 'title' })
     expect(resolvePathDynamicLabel('/openclaw')).toBe('OpenClaw 工作台')
     expect(resolvePathDynamicLabel('/tools/pdf/merge')).toBe('PDF 合并')
