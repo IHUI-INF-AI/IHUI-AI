@@ -284,6 +284,31 @@ def _tool_payload(functions: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return tools
 
 
+#: 2026-12-24 实测:DSV4.1 Flash 经豆包账号池带 tools 请求时,个别正常数学/天气题
+#: 会返回固定的豆包内容规范拒答模板(无 tool_calls);去掉工具描述重试一次可恢复
+#: 其中大部分。只认这条精确模板,不改写其它模型输出。
+PROVIDER_POLICY_REFUSAL_MARKER = "豆包使用规范"
+
+
+def _is_provider_policy_refusal(result: Any) -> bool:
+    if not isinstance(result, dict):
+        return False
+    return PROVIDER_POLICY_REFUSAL_MARKER in str(result.get("content") or "")
+
+
+def _strip_tool_descriptions(node: Any) -> Any:
+    """递归去掉工具 schema 的 description 字段,原对象保持不动。"""
+    if isinstance(node, dict):
+        return {
+            key: _strip_tool_descriptions(value)
+            for key, value in node.items()
+            if key != "description"
+        }
+    if isinstance(node, list):
+        return [_strip_tool_descriptions(item) for item in node]
+    return node
+
+
 def _prompt_messages(item: dict[str, Any]) -> list[dict[str, Any]]:
     messages: list[dict[str, Any]] = []
     for turn in item.get("question") or []:
@@ -628,10 +653,25 @@ async def _score_one(
     started = time.perf_counter()
     error = ""
     result: dict[str, Any] = {}
+    refusal_retry = False
     async with semaphore:
         for attempt in range(3):
             try:
                 result = await llm(messages, tools, tool_choice="auto")
+                if (
+                    tools
+                    and category not in IRRELEVANCE_CATEGORIES
+                    and _is_provider_policy_refusal(result)
+                ):
+                    try:
+                        result = await llm(
+                            messages,
+                            _strip_tool_descriptions(tools),
+                            tool_choice="auto",
+                        )
+                        refusal_retry = True
+                    except Exception:  # noqa: BLE001 - 降级保留原响应,不额外拖垮
+                        pass
                 error = ""
                 break
             except Exception as exc:  # noqa: BLE001 - 单题异常不拖垮全批
@@ -659,6 +699,7 @@ async def _score_one(
         "elapsedMs": round(elapsed_ms, 1),
         "calls": model_output,
         "finalText": str(result.get("content") or "")[:500],
+        "providerRefusalRetry": refusal_retry,
         "errorType": verdict.get("error_type", ""),
         "error": verdict.get("error"),
         "errorText": error,

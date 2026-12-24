@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import sys
 from pathlib import Path
 
@@ -93,3 +94,113 @@ def test_production_arg_coercion_is_reused_before_scoring():
     }
     out = sb._coerce_calls_for_scoring(item, [{"calc": {"interval": [1, 3]}}])
     assert out == [{"calc": {"interval": [1.0, 3.0]}}]
+
+
+def test_provider_refusal_detection_and_description_strip_are_non_destructive():
+    assert sb._is_provider_policy_refusal(
+        {"content": "该内容涉嫌违反[豆包使用规范](https://www.doubao.com/legal)"}
+    )
+    assert not sb._is_provider_policy_refusal({"content": "normal answer"})
+    assert not sb._is_provider_policy_refusal(None)
+    tools = sb._tool_payload(
+        [
+            {
+                "name": "calc",
+                "description": "tool desc",
+                "parameters": {
+                    "type": "dict",
+                    "properties": {
+                        "x": {"type": "integer", "description": "x desc"},
+                        "opts": {
+                            "type": "array",
+                            "items": {"type": "string", "description": "item desc"},
+                            "description": "opts desc",
+                        },
+                    },
+                },
+            }
+        ]
+    )
+    stripped = sb._strip_tool_descriptions(tools)
+    assert "description" not in stripped[0]["function"]
+    assert "description" not in stripped[0]["function"]["parameters"]["properties"]["x"]
+    assert "description" not in stripped[0]["function"]["parameters"]["properties"]["opts"]
+    assert "description" in tools[0]["function"]
+    assert stripped[0]["function"]["name"] == "calc"
+    assert stripped[0]["function"]["parameters"]["properties"]["x"]["type"] == "integer"
+
+
+def test_score_one_retries_without_descriptions_on_provider_refusal():
+    class FakeLLM:
+        def __init__(self):
+            self.calls = []
+
+        async def __call__(self, messages, tools, tool_choice="auto"):
+            self.calls.append(tools)
+            if len(self.calls) == 1:
+                return {
+                    "content": "该内容涉嫌违反[豆包使用规范]",
+                    "tool_calls": None,
+                }
+            return {
+                "content": "",
+                "tool_calls": [{"id": "1", "name": "foo", "args": {}}],
+            }
+
+    item = {
+        "id": "t1",
+        "question": [[{"role": "user", "content": "call foo"}]],
+        "function": [
+            {
+                "name": "foo",
+                "description": "some description",
+                "parameters": {"type": "dict", "properties": {}},
+            }
+        ],
+    }
+    llm = FakeLLM()
+    row = asyncio.run(
+        sb._score_one(
+            "live_relevance",
+            item,
+            None,
+            llm,
+            "fake-model",
+            asyncio.Semaphore(1),
+        )
+    )
+    assert len(llm.calls) == 2
+    assert "description" in llm.calls[0][0]["function"]
+    assert "description" not in llm.calls[1][0]["function"]
+    assert row["providerRefusalRetry"] is True
+    assert row["valid"] is True
+
+
+def test_score_one_does_not_retry_irrelevance_refusal():
+    class FakeLLM:
+        def __init__(self):
+            self.calls = 0
+
+        async def __call__(self, messages, tools, tool_choice="auto"):
+            self.calls += 1
+            return {"content": "该内容涉嫌违反[豆包使用规范]", "tool_calls": None}
+
+    item = {
+        "id": "t2",
+        "question": [[{"role": "user", "content": "hello"}]],
+        "function": [{"name": "foo", "description": "d", "parameters": {}}],
+    }
+    llm = FakeLLM()
+    row = asyncio.run(
+        sb._score_one(
+            "irrelevance",
+            item,
+            None,
+            llm,
+            "fake-model",
+            asyncio.Semaphore(1),
+        )
+    )
+    assert llm.calls == 1
+    assert row["providerRefusalRetry"] is False
+    assert row["valid"] is True
