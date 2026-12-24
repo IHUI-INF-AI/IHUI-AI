@@ -11601,6 +11601,23 @@
       "enableName": "启用 {name}",
       "saveConfig": "保存配置",
       "testSend": "测试发送"
+    },
+    "monitorFunnelPage": {
+      "stageRegister": "注册",
+      "stageActive": "活跃",
+      "stageByok": "自带 Key",
+      "stageVip": "会员",
+      "undetermined": "未判定",
+      "title": "业务漏斗仪表盘",
+      "subtitle": "关键业务转化漏斗分析",
+      "totalUsers": "总用户",
+      "convertedUsers": "转化用户",
+      "conversionRate": "转化率",
+      "funnelStages": "漏斗各阶段",
+      "loadFailed": "漏斗数据加载失败",
+      "retry": "重试",
+      "noData": "暂无漏斗数据",
+      "churn": "↓ 流失 {rate}%"
     }
   },
   "connectors": {

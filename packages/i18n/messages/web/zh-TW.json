@@ -11601,6 +11601,23 @@
       "enableName": "啟用 {name}",
       "saveConfig": "儲存設定",
       "testSend": "測試傳送"
+    },
+    "monitorFunnelPage": {
+      "stageRegister": "註冊",
+      "stageActive": "活躍",
+      "stageByok": "自帶 Key",
+      "stageVip": "會員",
+      "undetermined": "未判定",
+      "title": "業務漏斗儀表板",
+      "subtitle": "關鍵業務轉換漏斗分析",
+      "totalUsers": "總使用者",
+      "convertedUsers": "轉換使用者",
+      "conversionRate": "轉換率",
+      "funnelStages": "漏斗各階段",
+      "loadFailed": "漏斗資料載入失敗",
+      "retry": "重試",
+      "noData": "暫無漏斗資料",
+      "churn": "↓ 流失 {rate}%"
     }
   },
   "connectors": {

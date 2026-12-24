@@ -11631,6 +11631,23 @@
       "enableName": "{name} を有効化",
       "saveConfig": "設定を保存",
       "testSend": "テスト送信"
+    },
+    "monitorFunnelPage": {
+      "stageRegister": "登録",
+      "stageActive": "アクティブ",
+      "stageByok": "独自 Key",
+      "stageVip": "会員",
+      "undetermined": "未判定",
+      "title": "ビジネスファネルダッシュボード",
+      "subtitle": "主要ビジネスのコンバージョンファネル分析",
+      "totalUsers": "総ユーザー",
+      "convertedUsers": "コンバージョンユーザー",
+      "conversionRate": "コンバージョン率",
+      "funnelStages": "ファネル各段階",
+      "loadFailed": "ファネルデータの読み込みに失敗しました",
+      "retry": "再試行",
+      "noData": "ファネルデータなし",
+      "churn": "↓ 離脱 {rate}%"
     }
   },
   "connectors": {

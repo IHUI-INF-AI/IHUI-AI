@@ -11631,6 +11631,23 @@
       "enableName": "{name} 활성화",
       "saveConfig": "설정 저장",
       "testSend": "테스트 전송"
+    },
+    "monitorFunnelPage": {
+      "stageRegister": "가입",
+      "stageActive": "활성",
+      "stageByok": "자체 Key",
+      "stageVip": "회원",
+      "undetermined": "미판정",
+      "title": "비즈니스 퍼널 대시보드",
+      "subtitle": "핵심 비즈니스 전환 퍼널 분석",
+      "totalUsers": "전체 사용자",
+      "convertedUsers": "전환 사용자",
+      "conversionRate": "전환율",
+      "funnelStages": "퍼널 단계",
+      "loadFailed": "퍼널 데이터를 불러오지 못했습니다",
+      "retry": "다시 시도",
+      "noData": "퍼널 데이터 없음",
+      "churn": "↓ 이탈 {rate}%"
     }
   },
   "connectors": {
