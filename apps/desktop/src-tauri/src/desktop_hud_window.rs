@@ -1153,9 +1153,14 @@ pub async fn desktop_hud_action(app: AppHandle, action: String) -> Result<Value,
     let lower = raw.to_ascii_lowercase();
     if lower == "watch-frame" || lower.starts_with("watch-frame:") {
         let params = watch_frame_params(raw).ok_or_else(|| "看屏显示器编号无效".to_string())?;
-        return crate::desktop_computer::execute_action("screenshot_screen", &params)
-            .await
-            .map_err(|err| format!("看屏截帧失败[{}]: {}", err.code, err.message));
+        return match crate::desktop_computer::execute_action("screenshot_screen", &params).await {
+            Ok(frame) => Ok(frame),
+            // 静态副屏不会有新帧送达 WGC：对连续看屏等价于“这一拍没变化”，不要按错误刷屏
+            Err(err) if err.code == "EXECUTION_FAILED" && err.message.contains("WGC 在") => {
+                Ok(json!({ "changed": false }))
+            }
+            Err(err) => Err(format!("看屏截帧失败[{}]: {}", err.code, err.message)),
+        };
     }
     match lower.as_str() {
         "stop" => {
