@@ -14,7 +14,7 @@ import { makeRootJoiner } from './lib/script-utils.mjs'
  * 判据零复算(§0.6):SVG 构形 import scripts/gen-taro-lucide-icons.mjs 的 __test__.generate
  * (与端内静态 svg 同一个 lucide 取源与同一段解析代码)。
  *
- * 取材:名字全集来自 **HEAD blob**(§0.4),扫 packages/app/src 与 apps/mobile-rn/src 两处
+ * 取材:名字全集来自 **HEAD blob**(§0.4),扫 packages/app/src、packages/ui-native/src 与 apps/mobile-rn/src 三处
  * `import { ... } from 'lucide-react-native'`;取不到 HEAD ⇒ exit 2「未判定」,不回落工作树。
  *
  * Usage:
@@ -782,7 +782,7 @@ async function main() {
   }
   let face
   try {
-    face = readHeadFace(['packages/app/src', 'apps/mobile-rn/src'])
+    face = readHeadFace(['packages/app/src', 'packages/ui-native/src', 'apps/mobile-rn/src'])
   } catch (error) {
     console.error(`❌ 未判定:HEAD 面取不到(${String(error).slice(0, 160)})`)
     process.exit(2)

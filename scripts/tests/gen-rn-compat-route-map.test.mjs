@@ -531,6 +531,24 @@ test('I6 形状锁:图标腿不得再退回"只比名 + 计数"的幂等判据(�
   )
 })
 
+test('I7 形状锁:图标扫描覆盖 packages/ui-native/src(2026-12-25 首页 Share2 缺失致整树崩溃)', () => {
+  const src = readFileSync(fileURLToPath(new URL('../gen-rn-compat.mjs', import.meta.url)), 'utf8')
+  assert.ok(
+    /readHeadFace\(\[[^\]]*'packages\/ui-native\/src'/.test(src),
+    '扫描范围漏了 packages/ui-native/src ⇒ ShareButton 的 Share2 等图标不会被生成,小程序 H5 运行时整树崩溃',
+  )
+  const out = readFileSync(
+    fileURLToPath(new URL('../../apps/miniapp-taro/src/rn-compat/icons-generated.tsx', import.meta.url)),
+    'utf8',
+  )
+  for (const name of ['Share2', 'Quote']) {
+    assert.ok(
+      new RegExp(`^export const ${name} = makeIcon\\(`, 'm').test(out),
+      `生成物缺 ${name} 导出 ⇒ 消费面拿到 undefined 组件`,
+    )
+  }
+})
+
 // ── RN 独有屏补充声明(scripts/data/rn-route-supplement.json)三臂 ──────────────
 // 为什么要这一族锁:登记表按定义只收「shared 在 packages/app/src/index.ts 有同名导出」的
 // 三元组,RN 独有屏永远进不去;而这类路由在小程序端确实有镜像页(DevEnterScreen ↔

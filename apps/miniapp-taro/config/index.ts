@@ -1009,7 +1009,13 @@ export default defineConfig(async (merge) => {
         for (const root of workspaceTsRoots) workspaceRule.include.add(root)
         workspaceRule
           .use('babelLoader')
-          .loader(require.resolve('babel-loader'))
+          // babel-loader 是 @tarojs/webpack5-runner 自带的依赖:小程序包不重复声明,
+          // 从运行器包目录解析,避免依赖缺口让 H5 构建必须靠外部 NODE_PATH 才能跑。
+          .loader(
+            require.resolve('babel-loader', {
+              paths: [path.dirname(require.resolve('@tarojs/webpack5-runner/package.json'))],
+            }),
+          )
           .options({
             presets: [['taro', { framework: 'react', ts: true, compiler: 'webpack5' }]],
           })
