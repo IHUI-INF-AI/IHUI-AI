@@ -3,11 +3,11 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
+import type { ReactNode } from 'react'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 const mocks = vi.hoisted(() => ({
-  captured: null as Record<string, unknown> | null,
   apiOrThrow: vi.fn(),
   checkFavorite: vi.fn(),
   addFavorite: vi.fn(),
@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('next/navigation', () => ({
   useParams: () => ({ id: 'w1' }),
+  useRouter: () => ({ back: vi.fn(), push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
 }))
 
 vi.mock('next-intl', () => ({
@@ -24,13 +25,17 @@ vi.mock('next-intl', () => ({
 }))
 
 vi.mock('next/link', () => ({
-  default: ({ href, children }: { href: string; children: React.ReactNode }) => (
-    <a href={href}>{children}</a>
+  default: ({ href, children, ...rest }: { href: string; children: ReactNode }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
   ),
 }))
 
 vi.mock('next/image', () => ({
-  default: (p: Record<string, unknown>) => <img alt={String(p.alt ?? '')} />,
+  default: (p: Record<string, unknown>) => (
+    <img alt={String(p.alt ?? '')} src={String(p.src ?? '')} />
+  ),
 }))
 
 vi.mock('@/lib/api', () => ({
@@ -56,21 +61,6 @@ vi.mock('@/components/ai/ai-assist', () => ({
   AiAssistButton: () => <span data-testid="ai-assist" />,
 }))
 
-vi.mock('@ihui/rn-app/pilot', () => ({
-  AiWorldDetailScreen: (p: Record<string, unknown>) => {
-    mocks.captured = p
-    const d = p.data as { title?: string; categoryName?: string | null } | null
-    return (
-      <div>
-        <span data-testid="title">{d?.title ?? 'none'}</span>
-        <span data-testid="category">{d?.categoryName ?? 'none'}</span>
-        <span data-testid="showfav">{String(p.showFavorite)}</span>
-        <div data-testid="footer">{p.footer as React.ReactNode}</div>
-      </div>
-    )
-  },
-}))
-
 import PageClient from '../PageClient'
 
 function renderPage() {
@@ -83,7 +73,6 @@ function renderPage() {
 }
 
 beforeEach(() => {
-  mocks.captured = null
   mocks.authed = false
   mocks.apiOrThrow.mockImplementation((url: string) => {
     if (url === '/api/ai-world/items/w1') {
@@ -118,21 +107,26 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-describe('AI 世界详情承载器', () => {
-  it('主取数归一:分类名按 categoryId 从 categories 解析,footer 带同类推荐', async () => {
+describe('AI 世界详情页（Web 原生）', () => {
+  it('主取数归一:分类名按 categoryId 解析，页面展示浏览数与同类推荐', async () => {
     renderPage()
-    await waitFor(() => expect(screen.getByTestId('title').textContent).toBe('智能体甲'))
-    await waitFor(() => expect(screen.getByTestId('category').textContent).toBe('生产力'))
-    await waitFor(() => expect(screen.getByTestId('footer').textContent).toContain('同类推荐'))
-    const d = mocks.captured?.data as { viewCount: number; stars: number | null }
-    expect(d.viewCount).toBe(7)
-    expect(d.stars).toBeNull()
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { level: 2, name: '智能体甲' })).toBeTruthy(),
+    )
+    await waitFor(() => expect(screen.getByText('生产力')).toBeTruthy())
+    expect(screen.getByText(/7 aiWorld\.viewCount/)).toBeTruthy()
+    await waitFor(() => expect(screen.getByText('同类推荐')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('同类乙')).toBeTruthy())
+    expect(screen.queryByText('GitHub Stars')).toBeNull()
   })
 
-  it('未登录时不查收藏,showFavorite=false', async () => {
+  it('未登录时不查收藏，也不显示收藏按钮', async () => {
     renderPage()
-    await waitFor(() => expect(screen.getByTestId('showfav').textContent).toBe('false'))
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { level: 2, name: '智能体甲' })).toBeTruthy(),
+    )
     expect(mocks.checkFavorite).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: /aiWorld\.favorites/ })).toBeNull()
   })
 
   it('news 类型走 /api/ai-world/news 端点并显示「相关情报」', async () => {
@@ -152,7 +146,8 @@ describe('AI 世界详情承载器', () => {
       return Promise.resolve({ items: [{ id: 'n2', title: '情报乙' }] })
     })
     renderPage()
-    await waitFor(() => expect(screen.getByTestId('footer').textContent).toContain('相关情报'))
+    await waitFor(() => expect(screen.getByText('相关情报')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('情报乙')).toBeTruthy())
     const urls = mocks.apiOrThrow.mock.calls.map((c) => String(c[0]))
     expect(
       urls.some((u) =>
@@ -161,4 +156,5 @@ describe('AI 世界详情承载器', () => {
     ).toBe(true)
   })
 })
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -1,0 +1,145 @@
+import { describe, expect, it } from 'vitest'
+import {
+  computePersonalPoolCostCents,
+  normalizePersonalPoolProvider,
+  resolvePersonalPoolProvider,
+} from '../src/services/personal-pool-cost.js'
+import {
+  isNonPublicZeroPriceModelRequest,
+  type ExternalModelAccessRow,
+} from '../src/services/external-model-access.js'
+
+describe('个人号池成本口径（2026-12-24 李总确认）', () => {
+  it('WorkBuddy 按 0.25 分/积分：1000 token × 0.17 倍率 = 0.0425 分', () => {
+    expect(
+      computePersonalPoolCostCents({
+        provider: 'workbuddy',
+        promptTokens: 1000,
+        completionTokens: 0,
+        upstreamMultiplier: 0.17,
+      }),
+    ).toBe(0.0425)
+  })
+
+  it('Trae 同样按 token × 上游倍率 × 0.25 分/积分', () => {
+    expect(
+      computePersonalPoolCostCents({
+        provider: 'trae',
+        promptTokens: 1200,
+        completionTokens: 800,
+        upstreamMultiplier: 9.51,
+      }),
+    ).toBe(4.755)
+  })
+
+  it('上游回传 credits 时优先按 credits × 0.25 记账', () => {
+    expect(
+      computePersonalPoolCostCents({
+        provider: 'workbuddy',
+        promptTokens: 5000,
+        completionTokens: 5000,
+        upstreamCredits: 100,
+        upstreamMultiplier: 1,
+      }),
+    ).toBe(25)
+  })
+
+  it('Qoder 由自有订阅覆盖，成本恒为 0（用户侧仍照常计费）', () => {
+    expect(
+      computePersonalPoolCostCents({
+        provider: 'qoder',
+        promptTokens: 999999,
+        completionTokens: 999999,
+        upstreamCredits: 12345,
+      }),
+    ).toBe(0)
+  })
+
+  it('上游倍率缺失时返回 null（成本未知不伪造 0），倍率为 0 时成本为 0', () => {
+    expect(
+      computePersonalPoolCostCents({
+        provider: 'workbuddy',
+        promptTokens: 1000,
+        upstreamMultiplier: null,
+      }),
+    ).toBeNull()
+    expect(
+      computePersonalPoolCostCents({
+        provider: 'workbuddy',
+        promptTokens: 1000,
+        upstreamMultiplier: 0,
+      }),
+    ).toBe(0)
+  })
+
+  it('平台识别兼容 _relay 后缀与模型前缀', () => {
+    expect(normalizePersonalPoolProvider('workbuddy_relay')).toBe('workbuddy')
+    expect(normalizePersonalPoolProvider('trae')).toBe('trae')
+    expect(normalizePersonalPoolProvider('qoder')).toBe('qoder')
+    expect(resolvePersonalPoolProvider(undefined, 'workbuddy/glm-5.4')).toBe('workbuddy')
+    expect(resolvePersonalPoolProvider('openai', 'gpt-4o')).toBeNull()
+  })
+})
+
+describe('非公开零价模型别名外部调用拦截', () => {
+  const rows: ExternalModelAccessRow[] = [
+    {
+      modelId: 'auto',
+      providerCode: 'workbuddy',
+      isRelayPublic: false,
+      inputPricePer1k: 0,
+      outputPricePer1k: 0,
+    },
+    {
+      modelId: 'auto',
+      providerCode: 'qoder',
+      isRelayPublic: false,
+      inputPricePer1k: 0,
+      outputPricePer1k: 0,
+    },
+    {
+      modelId: 'qoder/auto',
+      providerCode: 'qoder',
+      isRelayPublic: true,
+      inputPricePer1k: 1.836,
+      outputPricePer1k: 3.348,
+    },
+    {
+      modelId: 'deepseek-v4-flash',
+      providerCode: 'workbuddy',
+      isRelayPublic: true,
+      inputPricePer1k: 0.4104,
+      outputPricePer1k: 1.1016,
+    },
+    {
+      modelId: 'glm-4-flash',
+      providerCode: 'zhipu',
+      isRelayPublic: true,
+      inputPricePer1k: 0,
+      outputPricePer1k: 0,
+    },
+    {
+      modelId: 'default',
+      providerCode: 'cursor',
+      isRelayPublic: false,
+      inputPricePer1k: 0,
+      outputPricePer1k: 0,
+    },
+  ]
+
+  it('拦截 workbuddy/auto、裸 auto、cursor/default 等非公开零价别名', () => {
+    expect(isNonPublicZeroPriceModelRequest('workbuddy/auto', rows)).toBe(true)
+    expect(isNonPublicZeroPriceModelRequest('auto', rows)).toBe(true)
+    expect(isNonPublicZeroPriceModelRequest('cursor/default', rows)).toBe(true)
+  })
+
+  it('放行公开有价模型（含 qoder/auto、workbuddy/deepseek-v4-flash）与公开零价免费模型', () => {
+    expect(isNonPublicZeroPriceModelRequest('qoder/auto', rows)).toBe(false)
+    expect(isNonPublicZeroPriceModelRequest('workbuddy/deepseek-v4-flash', rows)).toBe(false)
+    expect(isNonPublicZeroPriceModelRequest('glm-4-flash', rows)).toBe(false)
+  })
+
+  it('未知模型不在此规则内拦截（交给既有定价 fail-closed 链路）', () => {
+    expect(isNonPublicZeroPriceModelRequest('not-exist-model', rows)).toBe(false)
+  })
+})

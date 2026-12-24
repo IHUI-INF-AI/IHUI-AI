@@ -24,6 +24,7 @@ import { parsePositiveInt } from '../utils/positive-int.js'
 import { calculateCost, findActivePricingForMode } from '../services/pricing-service.js'
 import { resolvePrice, type ResolvedPrice } from '../services/pricing-engine.js'
 import { getLlmPointsRates } from '../services/llm-points-pricing.js'
+import { resolvePersonalPoolCost } from '../services/personal-pool-cost.js'
 import { checkOrgSpendBudget } from '../services/org-policy-service.js'
 import { getUserDailyCostLimit } from '../services/budget-alert-service.js'
 import { config } from '../config/index.js'
@@ -485,6 +486,7 @@ async function resolveTenantIdForUser(userId: string): Promise<string | undefine
  */
 export async function resolveAiCost(input: {
   model: string
+  provider?: string
   promptTokens: number
   completionTokens: number
   tier?: string | null
@@ -501,6 +503,27 @@ export async function resolveAiCost(input: {
   let pricingKnown = input.cost !== undefined
   // 采购成本不可用、退回 ai_pricing 零售价时，金额只是参考值，不能标记为已知成本。
   let retailFallback = false
+  // 个人号池平台成本优先于通用成本列：Qoder 订阅覆盖 0；WorkBuddy/Trae 按 0.25 分/积分。
+  // 必须在 pricing_rules / getLlmPointsRates 之前处理，避免被通用参照成本列覆盖。
+  if (cost === undefined) {
+    try {
+      const personalPool = await resolvePersonalPoolCost({
+        provider: input.provider,
+        modelId: input.model,
+        promptTokens: input.promptTokens,
+        completionTokens: input.completionTokens,
+      })
+      if (personalPool && personalPool.costCents !== null) {
+        cost = round6(personalPool.costCents)
+        pricingKnown = true
+        if (costCurrency === undefined) costCurrency = 'CNY'
+      }
+    } catch (err) {
+      logger.warn(
+        `[ai-cost] 个人号池成本解析失败,回退通用成本口径: model=${input.model} err=${String(err)}`,
+      )
+    }
+  }
   // G4 计费弹性(2026-10-30 立):开关开且未手动传 cost 时,优先按 pricing_rules
   // 组合价(基础价 × 档位 × 错峰)解析;开关关 / 未命中规则 / 解析异常 ⇒
   // pricing 为 null,走下方 calculateCost 既有路径,存量结算行为逐字节不变。
@@ -591,6 +614,7 @@ export async function recordAiCost(
     pricingKnown,
   } = await resolveAiCost({
     model: input.model,
+    provider: input.provider,
     promptTokens: input.promptTokens,
     completionTokens: input.completionTokens,
     tier: input.tier,

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Download, Plus, Edit, Info } from 'lucide-react'
 
@@ -22,6 +23,8 @@ import { RowDeleteButton } from '@/components/common/row-delete-button'
 type Props = ReturnType<typeof useNewsInformation>
 
 export function NewsInfoTable(props: Props) {
+  const t = useTranslations('admin.news')
+  const tc = useTranslations('common')
   const {
     infoSearch,
     setInfoSearch,
@@ -42,20 +45,20 @@ export function NewsInfoTable(props: Props) {
   function handleExport() {
     const list = infoList as unknown as Record<string, unknown>[]
     exportToExcel(
-      'AI信息库',
+      t('exportInfoTitle'),
       [
         { key: 'id', title: 'ID' },
-        { key: 'title', title: '标题' },
-        { key: 'type', title: '类型' },
+        { key: 'title', title: t('colTitle') },
+        { key: 'type', title: t('type') },
         { key: 'url', title: 'URL' },
-        { key: 'sourceName', title: '来源名称' },
-        { key: 'sourceUrl', title: '来源URL' },
-        { key: 'sourceCreator', title: '来源作者' },
-        { key: 'sourceTime', title: '来源时间' },
-        { key: 'insertTime', title: '录入时间' },
-        { key: 'browse', title: '浏览量' },
-        { key: 'creator', title: '创建人' },
-        { key: 'crearedTime', title: '创建时间' },
+        { key: 'sourceName', title: t('sourceName') },
+        { key: 'sourceUrl', title: t('sourceUrl') },
+        { key: 'sourceCreator', title: t('sourceCreator') },
+        { key: 'sourceTime', title: t('sourceTime') },
+        { key: 'insertTime', title: t('insertTime') },
+        { key: 'browse', title: t('browse') },
+        { key: 'creator', title: t('creator') },
+        { key: 'crearedTime', title: t('colCreatedAt') },
       ],
       list,
     )
@@ -69,7 +72,7 @@ export function NewsInfoTable(props: Props) {
     },
     {
       key: 'c2',
-      title: '标题',
+      title: t('colTitle'),
       render: (info) => (
         <>
           <TruncatedText value={info.title} className="max-w-[200px] font-medium" />
@@ -78,7 +81,7 @@ export function NewsInfoTable(props: Props) {
     },
     {
       key: 'c3',
-      title: '类型',
+      title: t('type'),
       render: (info) => <>{info.type ?? <span className="text-muted-foreground">—</span>}</>,
     },
     {
@@ -103,42 +106,42 @@ export function NewsInfoTable(props: Props) {
     },
     {
       key: 'c5',
-      title: '来源名称',
+      title: t('sourceName'),
       render: (info) => <>{info.sourceName ?? <span className="text-muted-foreground">—</span>}</>,
     },
     {
       key: 'c6',
-      title: '来源作者',
+      title: t('sourceCreator'),
       render: (info) => (
         <>{info.sourceCreator ?? <span className="text-muted-foreground">—</span>}</>
       ),
     },
     {
       key: 'c7',
-      title: '来源时间',
+      title: t('sourceTime'),
       render: (info) => <>{info.sourceTime ?? '—'}</>,
     },
     {
       key: 'c8',
-      title: '浏览量',
+      title: t('browse'),
       render: (info) => <>{info.browse ?? 0}</>,
     },
     {
       key: 'c9',
-      title: '操作',
+      title: t('colActions'),
       align: 'right',
       render: (info) => (
         <>
           <div className="flex items-center justify-end gap-1">
             <HasPermi code="ai:information:edit">
-              <Tooltip content="编辑">
+              <Tooltip content={tc('edit')}>
                 <Button variant="ghost" size="sm" onClick={() => openEditInfo(info)}>
                   <Edit className="h-4 w-4" />
                 </Button>
               </Tooltip>
             </HasPermi>
             <HasPermi code="ai:information:remove">
-              <Tooltip content="删除">
+              <Tooltip content={tc('delete')}>
                 <span className="inline-flex">
                   <RowDeleteButton
                     onClick={() => handleDeleteInfo(info)}
@@ -159,13 +162,13 @@ export function NewsInfoTable(props: Props) {
         <HasPermi code="ai:information:export">
           <Button variant="outline" size="sm" onClick={handleExport}>
             <Download className="h-4 w-4" />
-            导出
+            {t('export')}
           </Button>
         </HasPermi>
         <HasPermi code="ai:information:add">
           <Button size="sm" onClick={openCreateInfo} className="ml-auto">
             <Plus className="h-4 w-4" />
-            新增信息
+            {t('addInfo')}
           </Button>
         </HasPermi>
       </div>
@@ -174,7 +177,7 @@ export function NewsInfoTable(props: Props) {
         <Input
           value={infoSearch.title}
           onChange={(e) => setInfoSearch({ ...infoSearch, title: e.target.value })}
-          placeholder="标题"
+          placeholder={t('colTitle')}
           className={cn('w-32', inputSm)}
         />
         <Input
@@ -186,25 +189,25 @@ export function NewsInfoTable(props: Props) {
         <Input
           value={infoSearch.sourceName}
           onChange={(e) => setInfoSearch({ ...infoSearch, sourceName: e.target.value })}
-          placeholder="来源名称"
+          placeholder={t('sourceName')}
           className={cn('w-32', inputSm)}
         />
         <Input
           value={infoSearch.sourceUrl}
           onChange={(e) => setInfoSearch({ ...infoSearch, sourceUrl: e.target.value })}
-          placeholder="来源URL"
+          placeholder={t('sourceUrl')}
           className={cn('w-32', inputSm)}
         />
         <Input
           value={infoSearch.sourceCreator}
           onChange={(e) => setInfoSearch({ ...infoSearch, sourceCreator: e.target.value })}
-          placeholder="来源作者"
+          placeholder={t('sourceCreator')}
           className={cn('w-28', inputSm)}
         />
         <Input
           value={infoSearch.browse}
           onChange={(e) => setInfoSearch({ ...infoSearch, browse: e.target.value })}
-          placeholder="浏览量"
+          placeholder={t('browse')}
           className={cn('w-24', inputSm)}
         />
         <Input
@@ -212,14 +215,14 @@ export function NewsInfoTable(props: Props) {
           value={infoSearch.sourceTime}
           onChange={(e) => setInfoSearch({ ...infoSearch, sourceTime: e.target.value })}
           className={cn('w-36', inputSm)}
-          aria-label="来源时间"
+          aria-label={t('sourceTime')}
         />
         <Input
           type="date"
           value={infoSearch.insertTime}
           onChange={(e) => setInfoSearch({ ...infoSearch, insertTime: e.target.value })}
           className={cn('w-36', inputSm)}
-          aria-label="录入时间"
+          aria-label={t('insertTime')}
         />
         {hasInfoSearch && (
           <Button
@@ -239,7 +242,7 @@ export function NewsInfoTable(props: Props) {
             }
             className="text-label"
           >
-            重置
+            {tc('reset')}
           </Button>
         )}
       </div>
@@ -254,7 +257,7 @@ export function NewsInfoTable(props: Props) {
           emptyState={
             <>
               <Info className="empty-state-icon" />
-              暂无信息
+              {t('noInfo')}
             </>
           }
           rowClassName="hover:bg-muted/30"

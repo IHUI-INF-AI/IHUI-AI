@@ -44,6 +44,8 @@ interface ModelConfigPricingRow {
   relayPriceMultiplier?: number | string | null
   isRelayPublic?: boolean | null
   enabled?: boolean | null
+  providerCode?: string | null
+  pointsMultiplier?: number | string | null
 }
 
 export function nonNegativeNumber(value: number | string | null | undefined): number | null {
@@ -130,6 +132,8 @@ export function selectModelConfigRow(
     relayPriceMultiplier: selected.relayPriceMultiplier ?? null,
     isRelayPublic: selected.isRelayPublic ?? null,
     enabled: selected.enabled ?? null,
+    providerCode: selected.providerCode ?? null,
+    pointsMultiplier: selected.pointsMultiplier ?? null,
   }
 }
 
