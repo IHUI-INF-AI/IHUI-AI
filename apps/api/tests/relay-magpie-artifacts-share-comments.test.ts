@@ -965,6 +965,10 @@ describe('comment seal during take-down (batch 434)', () => {
       expect(page.body).toContain('id="magpie-share-comments"')
       expect(page.body).toContain('aria-label","Comments')
       expect(page.body).toContain('op:"list"')
+      expect(page.body).toContain('selectionInfo')
+      expect(page.body).toContain('msc-compose-quote')
+      expect(page.body).toContain('body.anchor=pending.anchor')
+      expect(page.body).toContain('body.quote=pending.quote')
       const m = /<div id="magpie-share-comments"[^>]*><\/div><script>([\s\S]*?)<\/script>/.exec(
         page.body,
       )
