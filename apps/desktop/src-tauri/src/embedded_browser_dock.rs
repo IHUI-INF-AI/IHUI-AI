@@ -6492,6 +6492,22 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       return new NativeWorker(url, options);
     }
   };
+  const blobSharedCache = Object.create(null);
+  const buildBlobSharedUrl = function (raw, isModule) {
+    try {
+      const target = resolveTarget(raw);
+      if (!target) return '';
+      const key = (isModule ? 'm:' : 'c:') + target;
+      if (blobSharedCache[key]) return blobSharedCache[key];
+      const source = 'const __IHUI_ORIG_BASE_URL__ = ' + JSON.stringify(target) + ';\n' + PRELUDE + '\n;' + (isModule
+        ? 'await import(' + JSON.stringify(target) + ');'
+        : 'importScripts(' + JSON.stringify(target) + ');');
+      const blob = new Blob([source], { type: 'text/javascript' });
+      const url = URL.createObjectURL(blob);
+      blobSharedCache[key] = url;
+      return url;
+    } catch (e) { return ''; }
+  };
   const WrappedWorker = function Worker(url, options) {
     try {
       const opts = options || {};
@@ -6511,7 +6527,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     const WrappedSharedWorker = function SharedWorker(scriptURL, options) {
       try {
         const isModule = !!(options && options.type === 'module');
-        const wrapped = buildWrappedUrl(scriptURL, 'shared', isModule);
+        let wrapped = buildWrappedUrl(scriptURL, 'shared', isModule);
+        if (!wrapped) wrapped = buildBlobSharedUrl(scriptURL, isModule);
         if (wrapped) return new NativeSharedWorker(wrapped, options);
       } catch (e) {}
       return new NativeSharedWorker(scriptURL, options);
@@ -18292,6 +18309,8 @@ mod tests {
         assert!(js.contains("__ihuiWorkerNoisePatched"));
         assert!(js.contains("buildWrappedUrl"));
         assert!(js.contains("__ihui_worker_wrap=1"));
+        assert!(js.contains("buildBlobSharedUrl"));
+        assert!(js.contains("blobSharedCache"));
         assert!(js.contains("NativeSharedWorker"));
         assert!(!js.contains("ServiceWorkerContainer.prototype"));
         assert!(!js.contains("__ihuiServiceWorkerWrapPatched"));
