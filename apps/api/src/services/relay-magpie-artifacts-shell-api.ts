@@ -51,6 +51,8 @@ import {
   verifyArtifactShellToken,
 } from './relay-magpie-artifacts-runtime.js'
 import {
+  createShareInviteLink,
+  revokeShareInviteLink,
   setShareAccess,
   shareArtifactLatest,
   shareCommentsOn,
@@ -383,6 +385,19 @@ async function shellShareState(id: string): Promise<Record<string, unknown>> {
     access: share.access,
     defaultRole: share.defaultRole,
   }
+}
+
+async function shellShareLinks(id: string): Promise<Array<Record<string, unknown>>> {
+  const share = await sharedArtifact(id)
+  if (!share) return []
+  return (share.links ?? []).map((link) => ({
+    id: link.id,
+    url: link.url,
+    role: link.role,
+    maxUses: link.maxUses,
+    uses: link.uses,
+    exp: link.exp,
+  }))
 }
 
 export async function handleArtifactComments(
@@ -748,6 +763,34 @@ export async function handleArtifactComments(
       }
       await setShareAccess(resolved.id, patch)
       return jsonReply(reply, 200, await shellShareState(resolved.id))
+    }
+    if (op === 'links') {
+      return jsonReply(reply, 200, { links: await shellShareLinks(resolved.id) })
+    }
+    if (op === 'link-create') {
+      const opts: { role?: string; maxUses?: number; ttlHours?: number } = {}
+      if (typeof body.role === 'string') opts.role = body.role
+      if (body.maxUses !== undefined) opts.maxUses = Number(body.maxUses)
+      if (body.ttlHours !== undefined) opts.ttlHours = Number(body.ttlHours)
+      const link = await createShareInviteLink(resolved.id, opts)
+      return jsonReply(reply, 200, {
+        link: {
+          id: link.id,
+          url: link.url,
+          role: link.role,
+          maxUses: link.maxUses,
+          uses: link.uses,
+          exp: link.exp,
+        },
+        links: await shellShareLinks(resolved.id),
+      })
+    }
+    if (op === 'link-revoke') {
+      const out = await revokeShareInviteLink(resolved.id, str(body.linkId))
+      return jsonReply(reply, 200, {
+        revoked: out.revoked,
+        links: await shellShareLinks(resolved.id),
+      })
     }
     if (op === 'invite') {
       return jsonReply(reply, 200, await shellShareState(resolved.id))
