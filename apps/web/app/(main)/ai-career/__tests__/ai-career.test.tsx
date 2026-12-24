@@ -3,106 +3,87 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * AI 生涯指导页 × 共享屏装配钉桩(2026-12-06)。
+ * AI 生涯指导页 · Web 原生页行为测试。
  *
- * 钉三件事:
- *  ① 8 题问卷(含 web 独有的 target)传给共享屏,页头/按钮文案走槽注入;
- *  ② 必填未齐时提交按钮置灰;填齐后提交按 8 字段调用 getCareerAdvice;
- *  ③ 有结果才给 onExport(共享屏据此渲染导出区)。
+ * 覆盖：8 题问卷（含必填项）渲染、必填未齐提交按钮置灰、填齐后按 8 字段请求
+ * 并展示结果与导出入口。
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import React from 'react'
-import { render, cleanup, waitFor, act } from '@testing-library/react'
+import { render, cleanup, waitFor, fireEvent, screen } from '@testing-library/react'
 
 import AICareerPage from '../page'
 
-interface CapturedProps {
-  t: unknown
-  titleText?: string
-  subtitleText?: string
-  submitLabel?: string
-  resultTitle?: string
-  exportLabel?: string
-  questions: { key: string; title: string; required: boolean; type: string; options?: unknown[] }[]
-  formData: Record<string, string>
-  error: string | null
-  submitting: boolean
-  result?: string
-  submitDisabled?: boolean
-  onSelectOption: (key: string, value: string) => void
-  onInputChange: (key: string, value: string) => void
-  onSubmit: () => void
-  onExport?: () => void
-}
-
 const mocks = vi.hoisted(() => ({
-  captured: null as CapturedProps | null,
   adviceCalls: [] as Record<string, unknown>[],
 }))
 
+const OPTIONS: Record<string, string[]> = {
+  'options.school': ['甲校', '乙校'],
+  'options.classLevel': ['高一', '高二'],
+  'options.difficulty': ['容易', '困难'],
+  'options.obstacle': ['基础薄弱', '习惯待改'],
+}
 const tFn = Object.assign((key: string) => key, {
-  raw: () => ['选项一', '选项二'],
+  raw: (key: string) => OPTIONS[key] ?? ['选项一', '选项二'],
 })
 
 vi.mock('next-intl', () => ({ useTranslations: () => tFn }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ back: vi.fn(), push: vi.fn() }) }))
-vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
 
-vi.mock('@ihui/api-client', () => ({
-  getCareerAdvice: (form: Record<string, unknown>) => {
-    mocks.adviceCalls.push(form)
-    return Promise.resolve({ success: true, data: { content: '这是一份学业建议' } })
-  },
-  exportCareerReport: () => Promise.resolve({ ok: false }),
-}))
-
-vi.mock('@ihui/rn-app/pilot', () => ({
-  AiCareerScreen: (props: CapturedProps) => {
-    mocks.captured = props
-    return React.createElement('div', { 'data-testid': 'career-screen' })
-  },
-}))
-
-function lastProps(): CapturedProps {
-  if (!mocks.captured) throw new Error('页面没有渲染 AiCareerScreen —— 共享屏被绕开了')
-  return mocks.captured
-}
+vi.mock('@ihui/api-client', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>()
+  return {
+    ...actual,
+    getCareerAdvice: (form: Record<string, unknown>) => {
+      mocks.adviceCalls.push(form)
+      return Promise.resolve({ success: true, data: { content: '这是一份学业建议' } })
+    },
+    exportCareerReport: () => Promise.resolve({ ok: false }),
+  }
+})
 
 afterEach(cleanup)
+
 beforeEach(() => {
-  mocks.captured = null
   mocks.adviceCalls = []
 })
 
-describe('AI 生涯指导页 × AiCareerScreen 装配', () => {
-  it('8 题问卷传给共享屏,target 在列,文案走槽', () => {
+describe('AI 生涯指导页（Web 原生）', () => {
+  it('渲染页头、4 组选择题与必填项，未填齐时提交按钮置灰', () => {
     render(React.createElement(AICareerPage))
-    const props = lastProps()
-    expect(props.questions.length).toBe(8)
-    expect(props.questions.map((q) => q.key)).toContain('target')
-    expect(props.questions.filter((q) => q.type === 'choice').length).toBe(4)
-    expect(props.titleText).toBe('title')
-    expect(props.subtitleText).toBe('subtitle')
-    expect(props.submitLabel).toBe('submit')
-    expect(props.exportLabel).toBe('export.button')
+
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('title')
+    expect(screen.getByText('subtitle')).toBeTruthy()
+    expect(screen.getByRole('button', { name: '甲校' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '高一' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '容易' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: '基础薄弱' })).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'submit' }) as HTMLButtonElement).disabled).toBe(
+      true,
+    )
   })
 
-  it('必填未齐置灰,填齐后按 8 字段提交并注入结果', async () => {
+  it('填齐必填项后提交，按 8 字段请求并展示结果与导出入口', async () => {
     render(React.createElement(AICareerPage))
-    expect(lastProps().submitDisabled).toBe(true)
 
-    const keys = ['school', 'classLevel', 'scoreRange', 'languageDifficulty', 'learningObstacle', 'target']
-    for (const key of keys) {
-      act(() => lastProps().onInputChange(key, `值-${key}`))
-    }
-    await waitFor(() => expect(lastProps().submitDisabled).toBe(false))
-
-    await act(async () => {
-      lastProps().onSubmit()
+    fireEvent.click(screen.getByRole('button', { name: '甲校' }))
+    fireEvent.click(screen.getByRole('button', { name: '高一' }))
+    fireEvent.click(screen.getByRole('button', { name: '容易' }))
+    fireEvent.click(screen.getByRole('button', { name: '基础薄弱' }))
+    fireEvent.change(screen.getByPlaceholderText('fields.scoreRangePlaceholder'), {
+      target: { value: '600' },
     })
+    fireEvent.change(screen.getByPlaceholderText('fields.targetPlaceholder'), {
+      target: { value: '冲刺重点大学' },
+    })
+
+    const submit = screen.getByRole('button', { name: 'submit' }) as HTMLButtonElement
+    await waitFor(() => expect(submit.disabled).toBe(false))
+    fireEvent.click(submit)
+
     await waitFor(() => expect(mocks.adviceCalls.length).toBe(1))
-    const payload = mocks.adviceCalls[0] ?? {}
-    expect(Object.keys(payload).sort()).toEqual(
+    expect(Object.keys(mocks.adviceCalls[0] ?? {}).sort()).toEqual(
       [
         'classLevel',
         'hobbies',
@@ -114,14 +95,21 @@ describe('AI 生涯指导页 × AiCareerScreen 装配', () => {
         'target',
       ].sort(),
     )
-    await waitFor(() => expect(lastProps().result).toBe('这是一份学业建议'))
-    expect(typeof lastProps().onExport).toBe('function')
+    expect(mocks.adviceCalls[0]).toMatchObject({
+      school: '甲校',
+      classLevel: '高一',
+      scoreRange: '600',
+      languageDifficulty: '容易',
+      learningObstacle: '基础薄弱',
+      target: '冲刺重点大学',
+    })
+
+    await waitFor(() => expect(screen.getByText('这是一份学业建议')).toBeTruthy())
+    expect(screen.getByRole('button', { name: /export\.button/ })).toBeTruthy()
   })
 
-  it('没有结果时不给导出回调', () => {
+  it('没有结果时不显示导出入口', () => {
     render(React.createElement(AICareerPage))
-    expect(lastProps().result).toBeUndefined()
-    expect(lastProps().onExport).toBeUndefined()
+    expect(screen.queryByRole('button', { name: /export\.button/ })).toBeNull()
   })
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

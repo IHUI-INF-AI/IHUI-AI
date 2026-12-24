@@ -3,46 +3,22 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 排行榜页 × 共享屏装配钉桩(2026-12-07)。
+ * 排行榜页 · Web 原生页行为测试。
  *
- * 钉两件事:
- *  ① 渲染体交给 `@ihui/rn-app/pilot` 的 RankingScreen,top3 / rest 按 rank 切分正确;
- *  ② Web 的 range 名词 week/month/total 与屏的 weekly/monthly/allTime 双向映射一致。
+ * 覆盖：默认按 week 取数并渲染榜单（前三名奖牌、其余显示名次），
+ * 切换周期 Tab 后按新 range 重新取数。
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import React from 'react'
-import { render, cleanup, waitFor } from '@testing-library/react'
+import { render, cleanup, waitFor, fireEvent, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import RankingPageClient from '../PageClient'
 
-interface CapturedProps {
-  top3: Array<{ id: string; rank: number; points: number }>
-  rest: Array<{ id: string; rank: number }>
-  range: string
-  onSelectRange: (r: 'weekly' | 'monthly' | 'allTime') => void
-  loading: boolean
-}
-
-const captured = vi.hoisted(() => ({
-  props: null as unknown as CapturedProps,
-}))
-
 const fetchApiMock = vi.hoisted(() => vi.fn())
-
-vi.mock('@ihui/rn-app/pilot', () => ({
-  RankingScreen: (props: CapturedProps) => {
-    captured.props = props
-    return null
-  },
-}))
 
 vi.mock('@/lib/api', () => ({
   fetchApi: fetchApiMock,
-}))
-
-vi.mock('@/hooks/use-theme', () => ({
-  useTheme: () => ({ resolvedTheme: 'light' }),
 }))
 
 vi.mock('next/navigation', () => ({
@@ -60,45 +36,39 @@ const FIVE = [1, 2, 3, 4, 5].map((rank) => ({
   score: 1000 - rank * 10,
 }))
 
-describe('排行榜页 × RankingScreen 装配', () => {
-  function makeWrapper() {
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    function Wrapper({ children }: { children: React.ReactNode }) {
-      return React.createElement(QueryClientProvider, { client: qc }, children)
-    }
-    return Wrapper
+function makeWrapper() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })
+  return function Wrapper({ children }: { children: React.ReactNode }) {
+    return React.createElement(QueryClientProvider, { client: qc }, children)
   }
+}
 
-  beforeEach(() => {
-    captured.props = null as unknown as CapturedProps
-    fetchApiMock.mockReset()
-    fetchApiMock.mockResolvedValue({ success: true, data: FIVE })
-  })
+beforeEach(() => {
+  fetchApiMock.mockReset()
+  fetchApiMock.mockResolvedValue({ success: true, data: FIVE })
+})
 
-  afterEach(() => {
-    cleanup()
-  })
+afterEach(cleanup)
 
-  it('top3 / rest 按 rank 切分，range 默认 weekly', async () => {
+describe('排行榜页（Web 原生）', () => {
+  it('默认按 week 取数并渲染榜单行', async () => {
     render(React.createElement(RankingPageClient), { wrapper: makeWrapper() })
-    await waitFor(() => expect(captured.props?.top3.length).toBe(3))
 
-    expect(fetchApiMock).toHaveBeenCalledWith('/api/ranking/users?period=week&limit=50')
-    expect(captured.props.top3.map((i) => i.rank)).toEqual([1, 2, 3])
-    expect(captured.props.rest.map((i) => i.rank)).toEqual([4, 5])
-    expect(captured.props.range).toBe('weekly')
-    expect(captured.props.top3[0]!.points).toBe(990)
+    await waitFor(() => expect(screen.getByText('用户1')).toBeTruthy())
+    expect(fetchApiMock).toHaveBeenCalledWith('/api/ranking?range=week')
+    expect(screen.getByText('用户5')).toBeTruthy()
+    expect(screen.getByText('990')).toBeTruthy()
+    expect(screen.getByText('4')).toBeTruthy()
+    expect(screen.getByText('5')).toBeTruthy()
   })
 
-  it('onSelectRange 回调把屏名词翻回 Web 名词并重新取数', async () => {
+  it('切换周期 Tab 后按新 range 重新取数', async () => {
     render(React.createElement(RankingPageClient), { wrapper: makeWrapper() })
-    await waitFor(() => expect(captured.props?.top3.length).toBe(3))
+    await waitFor(() => expect(screen.getByText('用户1')).toBeTruthy())
 
-    captured.props!.onSelectRange('monthly')
-    await waitFor(() =>
-      expect(fetchApiMock).toHaveBeenCalledWith('/api/ranking/users?period=month&limit=50'),
-    )
-    await waitFor(() => expect(captured.props!.range).toBe('monthly'))
+    const monthTab = screen.getByRole('tab', { name: 'range.month' })
+    fireEvent.mouseDown(monthTab, { button: 0 })
+    fireEvent.click(monthTab)
+    await waitFor(() => expect(fetchApiMock).toHaveBeenCalledWith('/api/ranking?range=month'))
   })
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

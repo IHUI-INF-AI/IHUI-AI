@@ -3,39 +3,18 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 算法备案查询 × 共享屏装配钉桩(2026-12-06)。
+ * 算法备案查询 · Web 原生页行为测试。
  *
- * 钉三件事:
- *  ① 挂载即发一次查询(page=1、pageSize=20),结果原样注入共享屏;
- *  ② 切类型下拉时本次请求就带新值 —— 修掉原页「setState 后用旧闭包查、筛选看着不生效」的 bug;
- *  ③ 翻页走 onPageChange,复制走 navigator.clipboard。
+ * 覆盖：挂载即按 page=1 / pageSize=20 查询并渲染结果；切类型下拉时本次请求
+ * 就带新 kind；翻页带 page；复制备案号写入剪贴板。
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import React from 'react'
-import { render, cleanup, waitFor } from '@testing-library/react'
+import { render, cleanup, waitFor, fireEvent, screen } from '@testing-library/react'
 
 import ModelRecordPage from '../page'
 
-interface CapturedProps {
-  t: (key: string) => string
-  title?: string
-  subtitle?: string
-  query: { keyword: string; kind: string; batch: string }
-  result: { items: unknown[]; total: number; stats: unknown; kindCounts: unknown[]; batches: string[] }
-  page: number
-  pageSize: number
-  loading: boolean
-  error: string
-  onKeywordChange: (v: string) => void
-  onKindChange: (v: string) => void
-  onBatchChange: (v: string) => void
-  onSearch: () => void
-  onPageChange: (p: number) => void
-  onCopy: (t: string) => void
-}
-
 const mocks = vi.hoisted(() => ({
-  captured: null as CapturedProps | null,
   calls: [] as string[],
   writeText: [] as string[],
 }))
@@ -68,31 +47,18 @@ vi.mock('@/lib/api', () => ({
             sourceUrl: null,
           },
         ],
-        total: 1,
-        stats: { totalAll: 1, updatedAt: null },
-        kindCounts: [{ kind: 'deep_synthesis', count: 1 }],
+        total: 25,
+        stats: { totalAll: 25, updatedAt: null },
+        kindCounts: [{ kind: 'deep_synthesis', count: 25 }],
         batches: ['2026-01'],
       },
     })
   },
 }))
 
-vi.mock('@ihui/rn-app/pilot', () => ({
-  ModelRecordScreen: (props: CapturedProps) => {
-    mocks.captured = props
-    return React.createElement('div', { 'data-testid': 'model-record-screen' })
-  },
-}))
-
-function lastProps(): CapturedProps {
-  if (!mocks.captured) throw new Error('页面没有渲染 ModelRecordScreen —— 共享屏被绕开了')
-  return mocks.captured
-}
-
 afterEach(cleanup)
 
 beforeEach(() => {
-  mocks.captured = null
   mocks.calls = []
   mocks.writeText = []
   Object.defineProperty(globalThis.navigator, 'clipboard', {
@@ -106,40 +72,40 @@ beforeEach(() => {
   })
 })
 
-describe('算法备案查询 × ModelRecordScreen 装配', () => {
-  it('挂载即查一次,结果与标题槽注入共享屏', async () => {
-    const { getByTestId } = render(React.createElement(ModelRecordPage))
-    expect(getByTestId('model-record-screen')).toBeTruthy()
+describe('算法备案查询（Web 原生）', () => {
+  it('挂载即查一次，并展示标题、统计与结果行', async () => {
+    render(React.createElement(ModelRecordPage))
     await waitFor(() => expect(mocks.calls.length).toBe(1))
     const url = mocks.calls[0] ?? ''
     expect(url).toContain('/algorithm-record/search')
     expect(url).toContain('page=1')
     expect(url).toContain('pageSize=20')
-    const props = lastProps()
-    expect(props.title).toBe('modelRecordCardTitle')
-    expect(props.subtitle).toBe('modelRecordDesc')
-    expect(props.pageSize).toBe(20)
-    await waitFor(() => expect(lastProps().result.items.length).toBe(1))
-    expect(lastProps().page).toBe(1)
+
+    await waitFor(() => expect(screen.getByText('示例算法')).toBeTruthy())
+    expect(screen.getByText('2026000001')).toBeTruthy()
+    expect(screen.getByText('modelRecordCardTitle')).toBeTruthy()
   })
 
-  it('切类型:本次请求就带新 kind,不等下一次', async () => {
+  it('切类型：本次请求就带新 kind', async () => {
     render(React.createElement(ModelRecordPage))
     await waitFor(() => expect(mocks.calls.length).toBe(1))
-    lastProps().onKindChange('deep_synthesis')
+
+    fireEvent.change(screen.getByLabelText('modelRecordAlgorithmType'), {
+      target: { value: 'deep_synthesis' },
+    })
     await waitFor(() => expect(mocks.calls.length).toBe(2))
     expect(mocks.calls[1] ?? '').toContain('kind=deep_synthesis')
-    await waitFor(() => expect(lastProps().query.kind).toBe('deep_synthesis'))
   })
 
-  it('翻页带 page,复制写进剪贴板', async () => {
+  it('翻页带 page，复制备案号写入剪贴板', async () => {
     render(React.createElement(ModelRecordPage))
-    await waitFor(() => expect(mocks.calls.length).toBe(1))
-    lastProps().onPageChange(2)
+    await waitFor(() => expect(screen.getByText('示例算法')).toBeTruthy())
+
+    fireEvent.click(screen.getByRole('button', { name: /modelRecordNext/ }))
     await waitFor(() => expect(mocks.calls.length).toBe(2))
     expect(mocks.calls[1] ?? '').toContain('page=2')
-    lastProps().onCopy('2026000001')
+
+    fireEvent.click(screen.getByRole('button', { name: 'modelRecordCopy' }))
     await waitFor(() => expect(mocks.writeText).toEqual(['2026000001']))
   })
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

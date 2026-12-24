@@ -14,6 +14,7 @@
 
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { AlertTriangle, ShieldAlert } from 'lucide-react'
 import { usePageSpec } from '@/gen-ui/spec/use-page-spec'
 import { useSpecDrift } from '@/gen-ui/spec/use-spec-drift'
@@ -26,13 +27,13 @@ import { AdminPageContainer } from '@/components/common'
 // output:'export' 的 generateStaticParams 放在同段 layout.tsx(服务端):
 // 本文件是客户端组件,同一文件里再导出它会被 Next 直接判错。
 
-const SOURCE_LABEL: Record<string, string> = {
-  config: '已发布版本',
-  draft: '草稿版本',
-  fallback: '内置默认页',
-}
-
 export default function GeneratedSpecPage() {
+  const t = useTranslations('admin.generatedSpecPage')
+  const SOURCE_LABEL: Record<string, string> = {
+    config: t('sourceConfig'),
+    draft: t('sourceDraft'),
+    fallback: t('sourceFallback'),
+  }
   const params = useParams<{ specId: string | string[] }>()
   const raw = params?.specId
   const specId = Array.isArray(raw) ? (raw[0] ?? '') : (raw ?? '')
@@ -50,25 +51,25 @@ export default function GeneratedSpecPage() {
       <div className="w-full space-y-sm">
         <div className="font-[weight:inherit] flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-muted-foreground">
           <Link className="underline" href="/admin/gen-ui">
-            生成式 UI 管理台
+            {t('genUiAdmin')}
           </Link>
-          {state.spec !== null && <span>来源：{SOURCE_LABEL[state.source] ?? state.source}</span>}
+          {state.spec !== null && <span>{t('sourceLabel', { source: SOURCE_LABEL[state.source] ?? state.source })}</span>}
           {state.errors.length > 0 && (
-            <span className="text-destructive">读取/校验错误 {state.errors.length} 条</span>
+            <span className="text-destructive">{t('readErrors', { count: state.errors.length })}</span>
           )}
         </div>
 
         {state.loading ? (
           <div className="font-[weight:inherit] rounded-lg px-4 py-12 text-center text-body text-muted-foreground">
-            正在读取页面配置…
+            {t('loadingConfig')}
           </div>
         ) : state.spec === null ? (
           <div className="space-y-2 rounded-lg px-4 py-10 text-center">
             <p className="font-[weight:inherit] text-body text-muted-foreground">
-              这个页面还没有发布版本。
+              {t('noPublished')}
             </p>
             <p className="font-[weight:inherit] text-label text-muted-foreground">
-              在管理台里生成并存草稿 → 预览确认 → 发布后，这个地址即可访问。
+              {t('noPublishedDesc')}
             </p>
             {state.errors.length > 0 && (
               <p className="font-[weight:inherit] text-label text-destructive">
@@ -79,7 +80,7 @@ export default function GeneratedSpecPage() {
               className="font-[weight:inherit] inline-block text-label underline"
               href="/admin/gen-ui"
             >
-              去管理台
+              {t('goAdmin')}
             </Link>
           </div>
         ) : (
@@ -102,8 +103,8 @@ export default function GeneratedSpecPage() {
                 )}
                 <div className="min-w-0 space-y-1">
                   <p className="font-medium">
-                    {driftBlocking ? '表结构阻断：已暂时禁用写操作' : '表结构有非阻断警告'}
-                    <span className="ml-2 font-normal opacity-80">共 {driftIssueCount} 项</span>
+                    {driftBlocking ? t('driftBlocked') : t('driftWarning')}
+                    <span className="ml-2 font-normal opacity-80">{t('issueCount', { count: driftIssueCount })}</span>
                   </p>
                   {driftMessage && (
                     <p className="font-[weight:inherit] text-label leading-5 opacity-90">
@@ -112,10 +113,10 @@ export default function GeneratedSpecPage() {
                   )}
                   <p className="font-[weight:inherit] text-label leading-5 opacity-80">
                     {driftBlocking
-                      ? '列表仍可查看；修复前不会显示新建/编辑/删除入口，避免写入必然失败的字段。'
-                      : '页面仍可正常使用；建议同步页面配置后再发布。'}{' '}
+                      ? t('blockedDesc')
+                      : t('warningDesc')}{' '}
                     <Link className="underline" href="/admin/gen-ui/drift">
-                      查看表结构巡检 →
+                      {t('viewDrift')}
                     </Link>
                   </p>
                 </div>
@@ -128,13 +129,13 @@ export default function GeneratedSpecPage() {
 
         {specId && (
           <details className="text-size-caption text-muted-foreground">
-            <summary className="cursor-pointer select-none">技术信息（给开发看）</summary>
+            <summary className="cursor-pointer select-none">{t('techInfo')}</summary>
             <div className="mt-1 space-y-1">
               <p>
-                页面配置编号：<code className="font-mono">{specId}</code>
+                {t('pageConfigId')}<code className="font-mono">{specId}</code>
               </p>
               <p>
-                页面地址：<code className="font-mono">{specPagePath(specId)}</code>
+                {t('pageUrl')}<code className="font-mono">{specPagePath(specId)}</code>
               </p>
             </div>
           </details>

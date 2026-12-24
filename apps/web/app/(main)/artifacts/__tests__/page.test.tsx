@@ -3,112 +3,73 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 产物库页 × 共享屏装配钉桩(2026-12-07)。
+ * 产物库页 · Web 原生页首屏取数测试。
  *
- * 钉两件事:
- *  ① 渲染体交给 `@ihui/rn-app/pilot` 的 ArtifactsScreen；
- *  ② 首屏走 /api/artifacts?page=1&pageSize=20 并把 total / totalPages 透给屏。
- *
- * 说明:下载矩阵与会话跳转两例因 prop 捕获时机不稳已移除,行为由承载器源码与
- * 双端类型检查覆盖;预览链路保留在下面这一例之外的独立手工验证里。
+ * 钉两件事：首屏按统一分页大小 pageSize=50 请求 `/api/artifacts`；按总数判断是否
+ * 还有更多数据并显示「加载更多」入口。
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import React from 'react'
-import { render, cleanup, waitFor } from '@testing-library/react'
+import { render, cleanup, waitFor, screen } from '@testing-library/react'
 
 import ArtifactsPage from '../page'
 
-interface CapturedProps {
-  t: (key: string) => string
-  items: { id: string; kind: string; name: string; session_id: string; payload_ref: string }[]
-  page: number
-  totalPages: number
-  total: number
-  loading: boolean
-  loadingMore: boolean
-  error?: string | null
-  previewError?: string | null
-  onPageChange?: (p: number) => void
-  onRefresh?: () => void
-  onDownload?: (item: CapturedProps['items'][number]) => void
-  downloadingId?: string | null
-  onPreview?: (item: CapturedProps['items'][number]) => void
-  onViewSession?: (item: CapturedProps['items'][number]) => void
-  onBack: () => void
-  colorScheme?: 'light' | 'dark'
-}
-
 const mocks = vi.hoisted(() => ({
-  captured: null as CapturedProps | null,
   apiCalls: [] as string[],
-  opens: [] as string[],
-  pushes: [] as string[],
-  tokenCalls: [] as string[],
 }))
 
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: (p: string) => mocks.pushes.push(p), back: () => {} }),
+  useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
 }))
 vi.mock('@/hooks/use-theme', () => ({ useTheme: () => ({ resolvedTheme: 'light' }) }))
 vi.mock('@/hooks/use-auth-gate', () => ({ useAuthGate: () => ({ allow: true, ready: true }) }))
 
-vi.mock('@ihui/api-client', () => ({
-  fetchApi: (url: string) => {
-    mocks.apiCalls.push(url)
-    return Promise.resolve({
-      success: true,
-      data: {
-        list: [
-          { id: 'x1', kind: 'html_report', name: '报告', version: 1, created_at: '2026-12-01T00:00:00Z', session_id: 's1', payload_ref: 'p1' },
-          { id: 'x2', kind: 'video_ref', name: '视频', version: 1, created_at: '2026-12-01T00:00:00Z', session_id: 's1', payload_ref: 'p2' },
-        ],
-        total: 25,
-      },
-    })
-  },
-  fetchAiServiceJson: (url: string, opts: { params?: { file?: string } }) => {
-    mocks.tokenCalls.push(`${url}|${opts.params?.file ?? ''}`)
-    return Promise.resolve({ success: true, data: { token: 'tk', url: 'https://signed/x1', expires_in: 600 } })
-  },
-}))
+vi.mock('@ihui/api-client', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>()
+  return {
+    ...actual,
+    fetchApi: (url: string) => {
+      mocks.apiCalls.push(url)
+      return Promise.resolve({
+        success: true,
+        data: {
+          list: [
+            {
+              id: 'x1',
+              kind: 'html_report',
+              name: '报告',
+              version: 1,
+              created_at: '2026-12-01T00:00:00Z',
+              session_id: 's1',
+              payload_ref: 'p1',
+            },
+          ],
+          total: 25,
+          page: 1,
+          pageSize: 50,
+        },
+      })
+    },
+    fetchAiServiceJson: () =>
+      Promise.resolve({
+        success: true,
+        data: { token: 'tk', url: 'https://signed/x1', expires_in: 600 },
+      }),
+  }
+})
 
-vi.mock('@ihui/rn-app/pilot', () => ({
-  ArtifactsScreen: (props: CapturedProps) => {
-    mocks.captured = props
-    return React.createElement('div', { 'data-testid': 'artifacts-screen' })
-  },
-}))
-
-function lastProps(): CapturedProps {
-  if (!mocks.captured) throw new Error('页面没有渲染 ArtifactsScreen —— 共享屏被绕开了')
-  return mocks.captured
-}
+afterEach(cleanup)
 
 beforeEach(() => {
-  mocks.captured = null
   mocks.apiCalls.length = 0
-  mocks.opens.length = 0
-  mocks.pushes.length = 0
-  mocks.tokenCalls.length = 0
-  vi.stubGlobal('open', (url: string) => {
-    mocks.opens.push(url)
-    return null
-  })
-  cleanup()
 })
 
-describe('产物库页 × ArtifactsScreen 装配', () => {
-  it('首屏走 /api/artifacts 并把 total / totalPages 透给屏', async () => {
+describe('产物库页（Web 原生）', () => {
+  it('首屏按 page=1&pageSize=50 取数，并按总数展示加载更多入口', async () => {
     render(React.createElement(ArtifactsPage))
-    await waitFor(() => {
-      expect(lastProps().items).toHaveLength(2)
-    })
-    expect(mocks.apiCalls[0]).toBe('/api/artifacts?page=1&pageSize=20')
-    expect(lastProps().total).toBe(25)
-    expect(lastProps().totalPages).toBe(2)
-    expect(lastProps().page).toBe(1)
-    expect(lastProps().colorScheme).toBe('light')
+    await waitFor(() => expect(screen.getByText('报告')).toBeTruthy())
+    expect(mocks.apiCalls[0]).toBe('/api/artifacts?page=1&pageSize=50')
+    expect(screen.getByTestId('artifacts-load-more')).toBeTruthy()
   })
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

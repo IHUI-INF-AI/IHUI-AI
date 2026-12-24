@@ -117,15 +117,18 @@ export default function ModelRecordPage() {
   }, [])
 
   const runSearch = React.useCallback(
-    async (targetPage: number) => {
+    async (targetPage: number, overrides?: { keyword?: string; kind?: string; batch?: string }) => {
+      const queryKeyword = overrides?.keyword ?? keyword
+      const queryKind = overrides?.kind ?? kind
+      const queryBatch = overrides?.batch ?? batch
       setLoading(true)
       setError('')
       fetchApi<SearchResult>(
         '/algorithm-record/search' +
           buildQs({
-            q: trimEmptyToUndefined(keyword),
-            kind: trimEmptyToUndefined(kind),
-            batch: trimEmptyToUndefined(batch),
+            q: trimEmptyToUndefined(queryKeyword),
+            kind: trimEmptyToUndefined(queryKind),
+            batch: trimEmptyToUndefined(queryBatch),
             page: targetPage,
             pageSize: PAGE_SIZE,
           }),
@@ -166,13 +169,15 @@ export default function ModelRecordPage() {
   }
 
   const onKindChange: SelectHTMLAttributes<HTMLSelectElement>['onChange'] = (e) => {
-    setKind(e.target.value)
-    void runSearch(1)
+    const value = e.target.value
+    setKind(value)
+    void runSearch(1, { kind: value })
   }
 
   const onBatchChange: SelectHTMLAttributes<HTMLSelectElement>['onChange'] = (e) => {
-    setBatch(e.target.value)
-    void runSearch(1)
+    const value = e.target.value
+    setBatch(value)
+    void runSearch(1, { batch: value })
   }
 
   const copyRecordNo = async (no: string) => {
