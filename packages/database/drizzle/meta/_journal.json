@@ -3952,6 +3952,13 @@
       "when": 1798074000000,
       "tag": "20261224090000_fix_glm4_flash_display_name",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 567,
+      "when": 1798077600000,
+      "tag": "20261224100000_fix_swiftapi_gpt62_astra_price",
+      "breakpoints": true
     }
   ]
 }
