@@ -190,6 +190,7 @@ function styleFromSheetCell(cell: XlsxTypes.CellObject | undefined): Spreadsheet
           vertical?: string
           wrapText?: boolean
           indent?: number
+          textRotation?: number | string
         }
         patternType?: string
         fgColor?: { rgb?: string }

@@ -224,6 +224,17 @@ describe('后台页签专属页与前台无标签页(2026-12-24 体检整改第 
       ns: 'adminWorkspace',
       key: 'smsOperations',
     })
+    // 2026-12-24 体检整改(G11 收尾):四个复用 nav 词条的配置页签在顶栏标签也须同名，不能回显裸键。
+    expect(resolvePathLabelSpec('/admin/menu')).toEqual({ ns: 'nav', key: 'adminNavMenu' })
+    expect(resolvePathLabelSpec('/admin/menu-permission')).toEqual({
+      ns: 'nav',
+      key: 'adminNavMenuPermission',
+    })
+    expect(resolvePathLabelSpec('/admin/oss')).toEqual({ ns: 'nav', key: 'adminNavOss' })
+    expect(resolvePathLabelSpec('/admin/oss-config')).toEqual({
+      ns: 'nav',
+      key: 'adminNavOssConfig',
+    })
   })
 
   it('后台工作区页签的子页与页签条同名,不再被父级前缀吞成「学习地图」「教育中心」「管理后台」', () => {

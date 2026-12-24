@@ -507,7 +507,7 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
  */
 const ADMIN_WORKSPACE_TAB_LABELS: PathLabelEntry[] = ADMIN_WORKSPACE_TABS.map((tab) => ({
   href: tab.href,
-  spec: { ns: 'adminWorkspace', key: tab.labelKey },
+  spec: { ns: tab.labelNamespace ?? 'adminWorkspace', key: tab.labelKey },
 }))
 
 /**
