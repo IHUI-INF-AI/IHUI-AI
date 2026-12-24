@@ -2261,6 +2261,22 @@ function viaMcp(m,signal){
     });
   });
 }
+function mcpFileArgsOK(){return !!(served&&(served.assets||served.files))}
+function checkFileArg(fv){
+  if(!mcpFileArgsOK())return "capability_disabled";
+  if(typeof fv==="string"){
+    if(!served.assets)return "capability_disabled";
+    return fv.length>0&&fv.length<=256?"":"bad_request";
+  }
+  if(!fv||typeof fv!=="object"||Array.isArray(fv))return "bad_request";
+  var hasAsset=typeof fv.asset==="string"&&fv.asset||typeof fv.assetId==="string"&&fv.assetId;
+  var hasPath=typeof fv.path==="string"&&fv.path;
+  if(!!hasAsset===!!hasPath)return "bad_request";
+  if(hasAsset&&!served.assets)return "capability_disabled";
+  if(hasPath&&!served.files)return "capability_disabled";
+  if(fv.encoding!==undefined&&fv.encoding!=="utf8"&&fv.encoding!=="base64"&&fv.encoding!=="dataUrl")return "bad_request";
+  return "";
+}
 function plainErr(v,depth){
   if(depth>100)return "bad_request";
   if(v===null||typeof v==="string"||typeof v==="boolean")return "";
@@ -2270,7 +2286,7 @@ function plainErr(v,depth){
   if(Array.isArray(v)){if(proto!==Array.prototype)return "bad_request";for(var i=0;i<v.length;i++){var a=plainErr(v[i],depth+1);if(a)return a}return ""}
   if(proto!==Object.prototype&&proto!==null)return "bad_request";
   var ks=Object.keys(v);
-  if(ks.length===1&&ks[0]==="$file")return "capability_disabled";
+  if(ks.length===1&&ks[0]==="$file")return checkFileArg(v.$file);
   for(var j=0;j<ks.length;j++){if(v[ks[j]]===undefined)continue;var b=plainErr(v[ks[j]],depth+1);if(b)return b}
   return "";
 }
