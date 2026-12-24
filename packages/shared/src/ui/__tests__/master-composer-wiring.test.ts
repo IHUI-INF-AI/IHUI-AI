@@ -76,7 +76,6 @@ describe('master composer shared spec', () => {
       gap: 4,
       control: 32,
       icon: 16,
-      clusterGap: 4,
     })
     expect(MASTER_COMPOSER_SPEC.tierPicker.trigger).toMatchObject({
       height: 32,
@@ -171,10 +170,13 @@ describe('RN composer follows the shared Web-baseline spec', () => {
     expect(src).toContain('MASTER_COMPOSER_SPEC.input.clearButton')
     expect(src).toContain('MASTER_COMPOSER_SPEC.input.counterRight')
     expect(src).toContain('streamingControllable')
-    expect(src).toContain('hasDraft ? sendButtonNode : null')
-    expect(src).toContain('stopSecondaryInShell')
+    expect(src).toContain('streamingControllable ? stopButtonNode : sendButtonNode')
+    expect(src).toContain("submitBehavior={streamingControllable ? 'submit' : 'newline'}")
+    expect(src).toContain('onSubmitEditing={streamingControllable ? handleSubmit : undefined}')
     expect(src).toContain('onStop')
-    expect(src).toContain('styles.sendCluster')
+    expect(src).not.toContain('hasDraft && onQueueFollowUp')
+    expect(src).not.toContain('styles.sendCluster')
+    expect(src).not.toContain('stopSecondaryInShell')
     expect(src).not.toContain('interruptInShell')
     expect(src).not.toContain('steerInShell')
     expect(src).not.toContain('onInterruptAndSend')

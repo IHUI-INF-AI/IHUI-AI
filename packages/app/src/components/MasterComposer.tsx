@@ -258,18 +258,27 @@ export function MasterComposer({
   )
 
   const queueFollowUpNow = useCallback(() => {
-    if (!hasDraft || !loading || sendBlocked || !onQueueFollowUp) return
+    if (disabled || !hasDraft || !loading || sendBlocked || !onQueueFollowUp) return
     const result = onQueueFollowUp()
     if (result && typeof (result as Promise<unknown>).then === 'function') {
       void Promise.resolve(result).catch(() => {})
     }
-  }, [hasDraft, loading, onQueueFollowUp, sendBlocked])
+  }, [disabled, hasDraft, loading, onQueueFollowUp, sendBlocked])
+
+  // 流式态 Enter/键盘发送键 = 排队跟进(不占主操作位);空闲/禁用态 Enter 才走发送。
+  const submitOrQueue = useCallback(() => {
+    if (loading && hasDraft && onQueueFollowUp) {
+      queueFollowUpNow()
+      return
+    }
+    submitNow()
+  }, [hasDraft, loading, onQueueFollowUp, queueFollowUpNow, submitNow])
 
   // Web 键盘：Enter 发送 / Shift+Enter 换行；IME 组合态复用共享 enter-submit 判据（四腿 + 收尾闩锁）。
   const valueRef = useRef(value)
   valueRef.current = value
-  const submitRef = useRef(submitNow)
-  submitRef.current = submitNow
+  const submitRef = useRef(submitOrQueue)
+  submitRef.current = submitOrQueue
   const latchRef = useRef<CompositionLatch>(INITIAL_COMPOSITION_LATCH)
 
   useEffect(() => {
@@ -405,6 +414,11 @@ export function MasterComposer({
       placeholder={placeholder}
       placeholderTextColor={withAlpha(tk.text.secondary, SPEC.input.placeholderOpacity)}
       multiline
+      // 流式态键盘发送键 = 排队跟进(对齐 Web Enter 入队),不靠第二枚发送按钮;
+      // 空闲态保持换行,发送由主操作位按钮承担。
+      returnKeyType={loading && hasDraft && onQueueFollowUp ? 'send' : 'default'}
+      submitBehavior={loading && hasDraft && onQueueFollowUp ? 'submit' : 'newline'}
+      onSubmitEditing={loading && hasDraft && onQueueFollowUp ? queueFollowUpNow : undefined}
       textAlignVertical="top"
       editable={!disabled}
       accessibilityLabel={placeholder}
@@ -531,25 +545,23 @@ export function MasterComposer({
   ) : null
 
   // 流式主操作位与主对话 InputArea 同一契约(见 MASTER_COMPOSER_STREAM_SLOTS):
-  // 草稿非空才出现发送(走队列跟进,不打断当前回复) → 停止恒常驻。
+  // 回复中主操作位只保留一枚停止钮(品牌 CTA),不再因草稿非空并排长出第二枚发送钮;
+  // 跟进排队走键盘发送键(上方 inputNode 的 Enter/onSubmitEditing)与队列条。
   const streamingControllable = loading && onStop ? true : false
   const stopButtonNode = streamingControllable ? (
     <Button
       variant="default"
       size="sm"
       testID="master-composer-stop"
-      style={[
-        styles.sendInShell,
-        { backgroundColor: hasDraft ? tk.surface.muted : tk.brand.cta },
-      ]}
+      style={[styles.sendInShell, { backgroundColor: tk.brand.cta }]}
       onPress={onStop}
       accessibilityRole="button"
       accessibilityLabel={stopLabel}
     >
       <Square
         size={ICON_SIZES.md}
-        color={hasDraft ? tk.text.primary : tk.brand.ctaForeground}
-        fill={hasDraft ? tk.text.primary : tk.brand.ctaForeground}
+        color={tk.brand.ctaForeground}
+        fill={tk.brand.ctaForeground}
       />
     </Button>
   ) : null
@@ -561,14 +573,12 @@ export function MasterComposer({
       size="sm"
       testID="master-composer-send"
       style={[styles.sendInShell, { backgroundColor: tk.brand.cta }]}
-      onPress={streamingControllable ? queueFollowUpNow : () => submitNow()}
-      disabled={streamingControllable ? !hasDraft || sendBlocked || disabled : !canSend}
+      onPress={() => submitNow()}
+      disabled={!canSend}
       accessibilityRole="button"
       accessibilityLabel={sendLabel}
     >
-      {streamingControllable ? (
-        <ArrowUp size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
-      ) : loading ? (
+      {loading ? (
         <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
       ) : (
         <ArrowUp size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
@@ -576,14 +586,7 @@ export function MasterComposer({
     </Button>
   )
 
-  const sendInShellNode = streamingControllable ? (
-    <View style={styles.sendCluster}>
-      {hasDraft && onQueueFollowUp && !sendBlocked ? sendButtonNode : null}
-      {stopButtonNode}
-    </View>
-  ) : (
-    sendButtonNode
-  )
+  const sendInShellNode = streamingControllable ? stopButtonNode : sendButtonNode
 
   return (
     <View style={styles.root} testID={testID}>

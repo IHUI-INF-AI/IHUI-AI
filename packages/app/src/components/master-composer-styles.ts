@@ -122,11 +122,6 @@ export const masterComposerStyles = StyleSheet.create({
     height: SPEC.toolbar.control,
     paddingHorizontal: 0,
   },
-  sendCluster: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPEC.toolbar.clusterGap,
-  },
   micLabelContent: {
     flexDirection: 'row',
     alignItems: 'center',
