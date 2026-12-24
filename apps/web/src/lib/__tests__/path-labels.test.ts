@@ -313,6 +313,10 @@ describe('后台页签专属页与前台无标签页(2026-12-24 体检整改第 
     expect(resolvePathDynamicLabel('/dashboard')).toBeNull()
     expect(resolvePathLabelSpec('/dashboard')).toEqual({ ns: 'nav', key: 'workbench' })
     expect(resolvePathLabelSpec('/team-memory')).toEqual({ ns: 'nav', key: 'teamMemory' })
+    expect(resolvePathLabelSpec('/edu')).toEqual({ ns: 'eduHub', key: 'title' })
+    expect(resolvePathLabelSpec('/hr')).toEqual({ ns: 'hrHub', key: 'title' })
+    expect(resolvePathLabelSpec('/member')).toEqual({ ns: 'nav', key: 'member' })
+    expect(resolvePathLabelSpec('/en/member')).toEqual({ ns: 'nav', key: 'member' })
   })
 
   it('全站静态前台页与后台页都必须能解析到标签规格(防新增页面再次回退英文 slug)', () => {
