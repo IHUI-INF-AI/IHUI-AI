@@ -43,6 +43,8 @@ function makeFacts(over = {}) {
       vivo: found({ accessKey: 'ak' }),
       yyb: found({ userId: 'u' }),
       honor: found({ clientId: 'cid' }),
+      meizu: found({ clientId: 'cid' }),
+      samsung: found({ serviceAccount: 'svc' }),
     },
     yybFirstPublished: true,
     apkpureMail: found({ apiKey: 'k', from: 'f' }, 'RESEND_API_KEY sha8=stub;from=f'),
@@ -82,20 +84,21 @@ function stubFetch({ commit = 200, token = 200 } = {}) {
   return { fetchImpl, calls }
 }
 
-test('P1 八家商店齐备:八家都有执行体;能力档位不并桶', () => {
-  assert.deepEqual(P.STORE_IDS, ['google-play', 'apkpure', 'huawei', 'xiaomi', 'oppo', 'vivo', 'yyb', 'honor'])
+test('P1 十家商店齐备:十家都有执行体;能力档位不并桶', () => {
+  assert.deepEqual(P.STORE_IDS, ['google-play', 'apkpure', 'huawei', 'xiaomi', 'oppo', 'vivo', 'yyb', 'honor', 'meizu', 'samsung'])
   const modes = Object.fromEntries(P.STORES.map((s) => [s.id, s.mode]))
   assert.equal(modes['google-play'], 'auto')
   assert.equal(modes.huawei, 'auto')
   assert.equal(modes.apkpure, 'auto')
-  for (const id of ['xiaomi', 'oppo', 'vivo', 'yyb']) assert.equal(modes[id], 'auto')
+  for (const id of ['xiaomi', 'oppo', 'vivo', 'yyb', 'honor', 'meizu', 'samsung']) assert.equal(modes[id], 'auto')
   const cap = Object.fromEntries(P.STORES.map((s) => [s.id, s.capability]))
   assert.equal(cap['google-play'], 'direct')
   for (const id of ['huawei', 'xiaomi', 'oppo', 'vivo', 'yyb', 'honor']) assert.equal(cap[id], 'upload-verified')
-  assert.equal(cap.apkpure, 'mail-verified', 'APKPure 官方邮件通道已机器直发')
+  for (const id of ['meizu', 'samsung']) assert.equal(cap[id], 'upload-documented', `${id} 按官方文档接入 API 客户端,待真实凭据首次联调`)
+  assert.equal(cap.apkpure, 'mail-verified', 'APKPure 官方开发邮箱通道已机器直发')
 })
 
-test('P2 全绿事实:八家到 ready/scaffold;APKPure 走邮件腿;无人自称已发布', () => {
+test('P2 全绿事实:十家到 ready/scaffold;APKPure 走邮件腿;无人自称已发布', () => {
   const results = P.planStores(makeFacts())
   const by = Object.fromEntries(results.map((r) => [r.id, r]))
   assert.equal(by['google-play'].status, 'ready')
@@ -104,7 +107,7 @@ test('P2 全绿事实:八家到 ready/scaffold;APKPure 走邮件腿;无人自称
   assert.ok(!/EAS/.test(by['google-play'].detail), 'EAS 已退出 Play 腿')
   assert.equal(by.huawei.status, 'ready')
   assert.match(by.huawei.detail, /app-submit/, '华为提审段已进链路')
-  for (const id of ['xiaomi', 'oppo', 'vivo', 'yyb', 'honor']) assert.equal(by[id].status, 'ready', `${id} 上传/提审端点已证 ⇒ 应进 ready`)
+  for (const id of ['xiaomi', 'oppo', 'vivo', 'yyb', 'honor', 'meizu', 'samsung']) assert.equal(by[id].status, 'ready', `${id} 上传/提审端点或文档客户端已接入 ⇒ 应进 ready`)
   assert.equal(by.apkpure.status, 'ready', 'APKPure 邮件腿材料齐 ⇒ 应进 ready')
   assert.match(by.apkpure.detail, /--send --execute/, 'APKPure 必须走发送腿,不是人工控制台')
   assert.ok(!results.some((r) => r.ok), 'dry-run 阶段任何一家都不许自称已发布')
@@ -286,7 +289,7 @@ test('P13 CI 凭据桥:SA 认 env 原文/坏 JSON 落未判定;签名四键认 O
   assert.deepEqual(half.missing, ['IHUI_RELEASE_STORE_PASSWORD', 'IHUI_RELEASE_KEY_ALIAS', 'IHUI_RELEASE_KEY_PASSWORD'])
 })
 
-test('P14 执行腿:六家国内 ready 腿逐家 spawn,-phase all 同形;APKPure 走邮件腿;exit 0 记 submitted', async () => {
+test('P14 执行腿:八家国内 ready 腿逐家 spawn,-phase all 同形;APKPure 走邮件腿;exit 0 记 submitted', async () => {
   const facts = makeFacts()
   const calls = []
   const run = (file, args, opts = {}) => {
@@ -294,13 +297,13 @@ test('P14 执行腿:六家国内 ready 腿逐家 spawn,-phase all 同形;APKPure
     return { code: 0, out: '绿', err: '' }
   }
   const out = await P.executeStores(P.planStores(facts), facts, { run, root: '/repo' })
-  for (const id of ['huawei', 'xiaomi', 'oppo', 'vivo', 'yyb', 'honor']) {
+  for (const id of ['huawei', 'xiaomi', 'oppo', 'vivo', 'yyb', 'honor', 'meizu', 'samsung']) {
     const r = out.find((x) => x.id === id)
     assert.equal(r.status, 'submitted', `${id} 执行 exit=0 ⇒ submitted(仍不等于已上架)`)
   }
   assert.equal(out.find((x) => x.id === 'apkpure').status, 'submitted', 'APKPure 邮件腿 exit=0 ⇒ submitted(以 Resend 回执为准)')
   const domestic = calls.filter((c) => c.args.includes('--phase'))
-  assert.equal(domestic.length, 6, '六家国内 ready 腿各 spawn 一次')
+  assert.equal(domestic.length, 8, '八家国内 ready/文档腿各 spawn 一次')
   for (const c of domestic) {
     assert.equal(c.file, process.execPath)
     assert.equal(c.args[1], '--phase')

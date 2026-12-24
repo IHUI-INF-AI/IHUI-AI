@@ -355,6 +355,30 @@ describe('docx 图片编辑写回', () => {
     expect(seed.images[1]?.wrap).toBe('tight')
   })
 
+  it('支持跨样式节点查找替换并保留原有格式', async () => {
+    const { replaceDocxEditorText } = await import('../docx-revision')
+    const html = '<p><strong>重</strong>点内容，重点复制</p><p>其他重点 Word</p>'
+    const result = replaceDocxEditorText(html, '重点', '要点')
+    expect(result.count).toBe(3)
+    expect(result.html).toContain('<strong>要点</strong>内容')
+    expect(result.html).toContain('要点复制')
+    expect(result.html).toContain('其他要点 Word')
+
+    const caseSensitive = replaceDocxEditorText('<p>Word word WORD</p>', 'word', 'W', {
+      matchCase: true,
+    })
+    expect(caseSensitive.count).toBe(1)
+    expect(caseSensitive.html).toBe('<p>Word W WORD</p>')
+
+    const caseInsensitive = replaceDocxEditorText('<p>Word word WORD</p>', 'word', 'W')
+    expect(caseInsensitive.count).toBe(3)
+    expect(caseInsensitive.html).toBe('<p>W W W</p>')
+
+    const noMatch = replaceDocxEditorText('<p>第一段</p>', '不存在', 'x')
+    expect(noMatch.count).toBe(0)
+    expect(noMatch.html).toBe('<p>第一段</p>')
+  })
+
   it('删除图片会移除 drawing 与空的图片 run', async () => {
     const { patchDocxImages } = await import('../docx-revision')
     const bytes = await makeImageDocx({ paragraphs: ['第一段', '第二段'] })

@@ -8,14 +8,15 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { toast } from '@/components/common/Toaster'
 
+import { useTranslations } from 'next-intl'
 import { Button, Input } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
 
 const LOGIN_URL = '/api/social-insurance/unit/official/login/medical/account'
 
-async function sha256Hex(value: string): Promise<string> {
+async function sha256Hex(value: string, unsupportedMessage: string): Promise<string> {
   if (!globalThis.crypto?.subtle) {
-    throw new Error('当前环境不支持本地加密，请使用 HTTPS 或智汇AI桌面客户端')
+    throw new Error(unsupportedMessage)
   }
   const digest = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
   return Array.from(new Uint8Array(digest))
@@ -28,6 +29,7 @@ async function sha256Hex(value: string): Promise<string> {
  * 密码只在浏览器本地做 SHA-256，服务端只收到摘要；成功后由后端自动写入官方会话池并同步内置浏览器。
  */
 export function MedicalAccountLogin({ onSuccess }: { onSuccess: () => void | Promise<void> }) {
+  const t = useTranslations('socialInsuranceAssist')
   const [open, setOpen] = React.useState(false)
   const [account, setAccount] = React.useState('')
   const [password, setPassword] = React.useState('')
@@ -37,26 +39,26 @@ export function MedicalAccountLogin({ onSuccess }: { onSuccess: () => void | Pro
     event.preventDefault()
     const acct = account.trim()
     if (!acct) {
-      toast.error('请输入国家医保账号（手机号、证件号码或邮箱）')
+      toast.error(t('enterAccount'))
       return
     }
     if (!password) {
-      toast.error('请输入国家医保账号密码')
+      toast.error(t('enterPassword'))
       return
     }
     setBusy(true)
     try {
-      const pwdHash = await sha256Hex(password)
+      const pwdHash = await sha256Hex(password, t('cryptoUnsupported'))
       await api<{ status: string; accountLabel?: string; saved?: boolean }>(LOGIN_URL, {
         method: 'POST',
         body: JSON.stringify({ acct, pwdHash }),
       })
       setPassword('')
       setOpen(false)
-      toast.success('医保账号登录成功，登录会话已自动入池并同步内置浏览器')
+      toast.success(t('loginSuccess'))
       await onSuccess()
     } catch (err) {
-      toast.error(toFriendlyOr(err, '医保账号登录失败，请核对账号和密码'))
+      toast.error(toFriendlyOr(err, t('loginFail')))
     } finally {
       setBusy(false)
     }
@@ -66,7 +68,7 @@ export function MedicalAccountLogin({ onSuccess }: { onSuccess: () => void | Pro
     return (
       <div className="mt-2">
         <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
-          账号密码登录（扫码不可用）
+          {t('loginMode')}
         </Button>
       </div>
     )
@@ -78,21 +80,21 @@ export function MedicalAccountLogin({ onSuccess }: { onSuccess: () => void | Pro
       className="mt-2 space-y-2 rounded-md bg-card p-2"
     >
       <p className="text-label text-muted-foreground">
-        使用国家医保服务平台账号密码登录；密码仅在本机加密，不会保存或发送明文。
+        {t('loginHint')}
       </p>
       <div className="grid gap-2 sm:grid-cols-2">
         <Input
-          aria-label="国家医保账号"
-          placeholder="国家医保账号（手机号/证件号/邮箱）"
+          aria-label={t('accountAria')}
+          placeholder={t('accountPlaceholder')}
           value={account}
           onChange={(event) => setAccount(event.target.value)}
           autoComplete="username"
           disabled={busy}
         />
         <Input
-          aria-label="国家医保账号密码"
+          aria-label={t('passwordAria')}
           type="password"
-          placeholder="国家医保账号密码"
+          placeholder={t('passwordPlaceholder')}
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           autoComplete="current-password"
@@ -101,7 +103,7 @@ export function MedicalAccountLogin({ onSuccess }: { onSuccess: () => void | Pro
       </div>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" size="sm" disabled={busy}>
-          {busy ? '登录中…' : '登录并保存会话'}
+          {busy ? t('loggingIn') : t('loginSubmit')}
         </Button>
         <Button
           type="button"
@@ -113,7 +115,7 @@ export function MedicalAccountLogin({ onSuccess }: { onSuccess: () => void | Pro
             setOpen(false)
           }}
         >
-          取消
+          {t('cancel')}
         </Button>
       </div>
     </form>

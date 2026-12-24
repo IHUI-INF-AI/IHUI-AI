@@ -100,6 +100,7 @@ pub const DESKTOP_QUICK_ACTIONS: &[&str] = &[
     "close_window",
     "minimize_window",
     "maximize_window",
+    "restore_window",
     "show_desktop",
     "mouse_drag",
 ];
@@ -313,6 +314,7 @@ fn action_label(action: &str) -> &'static str {
         "close_window" => "关闭窗口",
         "minimize_window" => "最小化窗口",
         "maximize_window" => "最大化窗口",
+        "restore_window" => "还原窗口",
         "show_desktop" => "显示桌面",
         "mouse_drag" => "拖拽鼠标",
         _ => "其他桌面动作",
@@ -1488,6 +1490,7 @@ fn timeline_target(action: &str, params: &Value) -> Option<String> {
         "close_window" => Some("当前窗口".to_string()),
         "minimize_window" => Some("当前窗口".to_string()),
         "maximize_window" => Some("当前窗口".to_string()),
+        "restore_window" => Some("当前窗口".to_string()),
         "show_desktop" => Some("桌面".to_string()),
         _ => None,
     }
@@ -2216,7 +2219,7 @@ async fn execute_mutating(action: &str, params: &Value) -> Result<Value, Compute
                 "y": y,
             }));
         }
-        "close_window" | "minimize_window" | "maximize_window" => {
+        "close_window" | "minimize_window" | "maximize_window" | "restore_window" => {
             window_control(action)?;
             return Ok(json!({ "windowAction": action }));
         }
@@ -2565,6 +2568,11 @@ fn window_control(action: &str) -> Result<(), ComputerError> {
         "maximize_window" => {
             unsafe {
                 let _ = ShowWindow(hwnd, SW_MAXIMIZE);
+            }
+        }
+        "restore_window" => {
+            unsafe {
+                let _ = ShowWindow(hwnd, SW_RESTORE);
             }
         }
         _ => return Err(ComputerError::new("UNSUPPORTED_ACTION", action)),
@@ -3328,6 +3336,7 @@ fn describe_action(action: &str, params: &Value) -> String {
         "close_window" => "关闭当前窗口".to_string(),
         "minimize_window" => "最小化当前窗口".to_string(),
         "maximize_window" => "最大化当前窗口".to_string(),
+        "restore_window" => "还原当前窗口".to_string(),
         "show_desktop" => "显示桌面".to_string(),
         other => other.to_string(),
     }
@@ -4214,6 +4223,9 @@ mod tests {
         assert!(is_quick_action("mouse_move"));
         assert!(needs_input_privacy_guard("mouse_drag"));
         assert_eq!(action_label("mouse_drag"), "拖拽鼠标");
+        assert_eq!(action_label("restore_window"), "还原窗口");
+        assert!(is_quick_action("restore_window"));
+        assert_eq!(describe_action("restore_window", &json!({})), "还原当前窗口");
         let summary = describe_action("mouse_drag", &json!({"x": 10, "y": 20, "toX": 30, "toY": 40}));
         assert!(summary.contains("拖拽鼠标") && summary.contains("30,40"));
         assert_eq!(describe_action("keyboard_press", &json!({"key": "MediaPlayPause"})), "播放/暂停");

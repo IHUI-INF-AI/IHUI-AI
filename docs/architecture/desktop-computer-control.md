@@ -162,10 +162,10 @@ desktop_computer 安全内核
 
 `desktop_quick_commands.rs` 是 Skydive 类「先本地动手、解析不了再问模型」的确定层;`desktop_uia.rs` 用 Windows UI Automation 读取前台窗口控件树。
 
-- **支持**:截图(可指定屏幕)、上下左右滚动(可带行数/一屏)、翻页与首尾导航(上一页/下一页/回到顶部/到底部)、刷新/全屏/缩放/前进后退/标签切换、窗口左右贴靠(左半屏/右半屏)、移动鼠标到坐标、鼠标相对移动(向右/左/上/下移动 N 像素)、窗口切换与任务视图(切换窗口/任务视图)、媒体播放与音量控制(播放/暂停播放、下一首/上一首、静音、音量加/减)、点第 N 个/双击第 N 个、按标签点击、输入文本、写剪贴板(「把“…”复制到剪贴板」)、常用编辑快捷键别名(复制/粘贴/剪切/全选/撤销/重做/保存/新建/查找/打印/回车/取消/空格/退格/制表符)、组合键/单键、打开应用、关闭/最小化/最大化窗口、显示桌面、停止。
+- **支持**:截图(可指定屏幕)、上下左右滚动(可带行数/一屏)、翻页与首尾导航(上一页/下一页/回到顶部/到底部)、刷新/全屏/缩放/前进后退/标签切换、窗口左右贴靠(左半屏/右半屏)、移动鼠标到坐标、鼠标相对移动(向右/左/上/下移动 N 像素)、窗口切换与任务视图(切换窗口/任务视图)、媒体播放与音量控制(播放/暂停播放、下一首/上一首、静音、音量加/减)、点第 N 个/双击第 N 个、按标签点击、输入文本、写剪贴板(「把“…”复制到剪贴板」)、常用编辑快捷键别名(复制/粘贴/剪切/全选/撤销/重做/保存/新建/查找/打印/回车/取消/空格/退格/制表符)、组合键/单键、打开应用、关闭/最小化/最大化/还原窗口、显示桌面、停止。
 - **唤醒词与前缀**:剥离「小汇/智汇/ihui/嘿/请/帮我」等口头前缀与句末标点;多步口令还剥离句首「首先/先/再」这类连接词,「先打开记事本，再输入 你好」「首先截图然后最小化窗口」与无连接词写法等价,命令正文中的「先/再」保持原样。
 - **本地执行**:`desktop_quick_command_execute(text)` 解析后零模型调用交给 `desktop_computer::execute_quick_action` → `execute_action` 全量安全门(总开关/四档模式/急停/接管/危险确认/物理接管/重复守卫/时间线);「停」直接触发急停。未匹配返回 `matched:false` 交回模型,不执行任何副作用。
-- **桌面动作**:在网页十动作与四个会话动作之外新增 7 个本地快捷动作 `launch_app` / `click_index` / `click_label` / `close_window` / `minimize_window` / `maximize_window` / `show_desktop`(只进 `DESKTOP_QUICK_ACTIONS`,不改变 `COMPUTER_ACTIONS` 十动作契约)。应用名在解析与执行两端共用 `safe_app_name`(白名单短名称 + `ShellExecuteW open`,拒绝路径/URL/命令分隔符/危险关键词);控件点击经独立 MTA 线程 `IUIAutomation` 读取当前外部前台窗口最多 60 个可点控件,按 `index` 或标签(完全匹配 > 前缀 > 包含,取最短)取包围盒中心再走真实鼠标注入;窗口关闭/最小化/最大化只作用于 `LAST_EXTERNAL_FOREGROUND` 记录的非自身进程前台窗口,避免把 HUD 自己当目标;`close_window` 命中危险确认。
+- **桌面动作**:在网页十动作与四个会话动作之外提供 10 个本地快捷动作 `launch_app` / `activate_window` / `click_index` / `click_label` / `close_window` / `minimize_window` / `maximize_window` / `restore_window` / `show_desktop` / `mouse_drag`(只进 `DESKTOP_QUICK_ACTIONS`,不改变 `COMPUTER_ACTIONS` 十动作契约)。应用名在解析与执行两端共用 `safe_app_name`(白名单短名称 + `ShellExecuteW open`,拒绝路径/URL/命令分隔符/危险关键词);控件点击经独立 MTA 线程 `IUIAutomation` 读取当前外部前台窗口最多 60 个可点控件,按 `index` 或标签(完全匹配 > 前缀 > 包含,取最短)取包围盒中心再走真实鼠标注入;窗口关闭/最小化/最大化/还原只作用于 `LAST_EXTERNAL_FOREGROUND` 记录的非自身进程前台窗口,避免把 HUD 自己当目标;`close_window` 命中危险确认。
 - **等待新窗口就绪**:`launch_app` 调 `ShellExecuteW` 后最多等 2500ms(每 80ms 复查)直到前台切到新的外部窗口;等待期间 HUD 显示「正在操作电脑 / 等“记事本”窗口打开」,急停或人工接管立即中止;回执附带 `windowReady`,尽量让「打开记事本，然后输入 你好」在应用窗口就绪后再走下一步;超时照常返回成功但 `windowReady=false`,不改变原口令链的成败语义。
 - **安全**:删除/清空/格式化/关机/重启/付款/转账/密码/验证码/私钥/提交/发送/终端/命令行/控制面板等危险关键词直接返回未匹配,交回模型与确认流;解析结果不拼 shell 命令。
 - **IPC 与界面**:`desktop_quick_command_parse(text)` 只解析;`desktop_quick_command_execute(text)` 仅本地 `desktop-hud.json` 能力放行,remote `default.json` 不授权。HUD 胶囊新增「口令」按钮,点开切换为单行输入框(Enter 执行、Esc 收起、未匹配在占位文案提示),执行结果复用 HUD 状态轮询显示;`?preview=command` 供真实浏览器外观验收。
@@ -473,6 +473,15 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **效果**:「先打开记事本，再输入 你好」拆成 `LaunchApp("记事本")` + `TypeText("你好")`;「首先截图然后最小化窗口」拆成 `Screenshot(None)` + `MinimizeWindow`;「打开记事本，再输入 你好」同样可解析;整句只剩「先」或「再」时返回未匹配,不执行任何副作用。
 - **不误伤正文**:「输入 先再看看」虽然含分隔字「再」,仍经既有单句正文兜底原样返回 `TypeText("先再看看")`,不拆分、不改字;每步继续单独过安全门与失败即停。
 - **验证**:Rust `desktop_quick_commands` 24 项(新增 `parses_natural_chain_with_leading_connectors`)、`desktop_computer` 40 项、`desktop_hud_window` 10 项、`desktop_privacy` 4 项、`desktop_uia` 4 项合计 82 项通过;动作契约守门 20 项、桌面通道注册表 34/34 通过。本批无界面样式变化。
+
+### 8.35 本地快捷口令支持还原窗口(平台独占:Windows 桌面端)
+
+补齐「最大化之后恢复原大小」的高频操作,新增本地快捷动作 `restore_window`,仍只作用于非自身进程的外部前台窗口,并走完整安全内核与危险确认规则。
+
+- **口令识别**:「还原 / 还原窗口 / 还原当前窗口 / 恢复窗口 / 复原窗口 / 取消最大化 / 退出最大化 / restore / restore window / unmaximize」→ `QuickCommand::RestoreWindow`,映射 `restore_window`;整句「恢复」仍是编辑快捷键重做,不会被本动作抢走。
+- **原生执行**:`window_control` 新增 `SW_RESTORE`,对 `LAST_EXTERNAL_FOREGROUND` 记录的外部前台窗口执行还原,不把 HUD 自己当目标;动作清单、HUD/时间线中文描述均为「还原窗口 / 还原当前窗口」。
+- **契约边界**:仅加入 `DESKTOP_QUICK_ACTIONS`(10 个),不改变 `COMPUTER_ACTIONS` 十动作清单与 Web/MCP 工具契约;是否允许执行继续受总开关、四档模式、急停、接管、危险确认、重复守卫约束。
+- **验证**:Rust `desktop_quick_commands` 24 项、`desktop_computer` 40 项、`desktop_hud_window` 10 项、`desktop_privacy` 4 项、`desktop_uia` 4 项合计 82 项通过(含还原窗口口令解析、动作映射白名单与中文描述断言);动作契约守门 20 项、桌面通道注册表 34/34 通过。本批无界面样式变化。
 
 ## 9. 验证
 

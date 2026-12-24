@@ -12,17 +12,19 @@
 
 import * as React from 'react'
 
+import { useTranslations } from 'next-intl'
 import { Button, Input } from '@ihui/ui-react'
 import { btnGhost, field } from '../../../app/(main)/admin/hr-lifecycle/ui'
 
 export function InlineRefInput({ onSubmit }: { onSubmit: (value: string) => void }) {
+  const t = useTranslations('socialInsuranceAssist')
   const [open, setOpen] = React.useState(false)
   const [value, setValue] = React.useState('')
 
   if (!open) {
     return (
       <button className={btnGhost} onClick={() => setOpen(true)}>
-        登记受理号
+        {t('registerRef')}
       </button>
     )
   }
@@ -31,15 +33,15 @@ export function InlineRefInput({ onSubmit }: { onSubmit: (value: string) => void
     <span className="flex items-center gap-1">
       <Input
         className={`${field} h-7 w-32`}
-        placeholder="官方受理编号"
+        placeholder={t('refPlaceholder')}
         value={value}
         onChange={(e) => setValue(e.target.value)}
       />
       <Button size="sm" onClick={() => onSubmit(value)}>
-        保存
+        {t('save')}
       </Button>
       <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>
-        取消
+        {t('cancel')}
       </Button>
     </span>
   )

@@ -180,6 +180,8 @@ export const STORE_VENDORS = Object.freeze([
   { id: 'vivo', label: 'vivo 应用商店', match: /vivo/i, fieldsNeeded: ['developer account + apk 签名一致性'], note: '' },
   { id: 'yyb', label: '腾讯应用宝', match: /应用宝|yyb|tencent.*open/i, fieldsNeeded: ['qqs 开发者凭据'], note: '' },
   { id: 'honor', label: '荣耀应用市场', match: /荣耀|honor/i, fieldsNeeded: ['client_id/client_secret(荣耀独立 AGC)'], note: '' },
+  { id: 'meizu', label: '魅族应用商店', match: /魅族|meizu|flyme/i, fieldsNeeded: ['clientId/clientSecret(魅族开发者中心开放 API 客户端凭证)'], note: '官方文档 open.flyme.cn/docs?id=333:token + 签名 API,支持 APK 上传与新版本发布' },
+  { id: 'samsung', label: '三星 Galaxy Store', match: /三星|samsung|galaxy.?store/i, fieldsNeeded: ['serviceAccount + RSA 私钥 + contentId'], note: '官方 Galaxy Store Developer API(Content Publish):JWT 换 accessToken 上传 APK/AAB 并提审' },
   { id: 'harmony', label: '鸿蒙 HarmonyOS NEXT', match: /鸿蒙|harmony|ohos/i, fieldsNeeded: ['AGC 鸿蒙应用 appId + 发布证书(.cer)+ Profile(.p7b)+ 私钥(.keystore)'], note: '本仓当前无 RN 鸿蒙产物能力(零 .ets/oh-package.json5/react-native-harmony)⇒ 先解决产物,再谈发布' },
 ])
 
@@ -247,22 +249,24 @@ function readArtifactMetadata(p) {
 /** 本机是否已产出可提交的 Android 包(AAB 优先;各商店基本都收 APK,华为/Google 收 AAB)。 */
 export function androidArtifacts({ dir = join(process.cwd(), 'apps', 'mobile-rn', 'android', 'app', 'build', 'outputs') } = {}) {
   const found = []
-  for (const [kind, rel, metaRel] of [
-    ['aab', 'bundle/release/app-release.aab', 'bundle/release/output-metadata.json'],
-    ['apk', 'apk/release/app-release.apk', 'apk/release/output-metadata.json'],
+  for (const [kind, rels, metaRel] of [
+    ['aab', ['bundle/release/app-release.aab'], 'bundle/release/output-metadata.json'],
+    // ABI 拆包后不再有 universal app-release.apk:publish-stores.resolveArtifacts 已按此序认产物,这里必须同源,
+    // 否则 APKPure 等只收 APK 的腿会误报"无 apk"(2026-12-24 实测 arm64 产物在位却判缺)。
+    ['apk', ['apk/release/app-arm64-v8a-release.apk', 'apk/release/app-x86_64-release.apk', 'apk/release/app-release.apk'], 'apk/release/output-metadata.json'],
   ]) {
+    const rel = rels.find((r) => existsSync(join(dir, r).replace(/\\/g, '/')))
+    if (!rel) continue
     const p = join(dir, rel).replace(/\\/g, '/')
-    if (existsSync(p)) {
-      const meta = readArtifactMetadata(join(dir, metaRel).replace(/\\/g, '/'))
-      found.push({
-        kind,
-        path: p,
-        bytes: statSyncSize(p),
-        versionName: meta?.versionName ?? null,
-        versionCode: meta?.versionCode ?? null,
-        metadataPath: meta ? join(dir, metaRel).replace(/\\/g, '/') : null,
-      })
-    }
+    const meta = readArtifactMetadata(join(dir, metaRel).replace(/\\/g, '/'))
+    found.push({
+      kind,
+      path: p,
+      bytes: statSyncSize(p),
+      versionName: meta?.versionName ?? null,
+      versionCode: meta?.versionCode ?? null,
+      metadataPath: meta ? join(dir, metaRel).replace(/\\/g, '/') : null,
+    })
   }
   if (!found.length) return outcome(STATUS.MISSING, `${dir.replace(/\\/g, '/')} 下无 release aab/apk ⇒ 各商店腿都还拿不出提交物`, found)
   return outcome(

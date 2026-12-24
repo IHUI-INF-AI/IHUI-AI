@@ -787,15 +787,13 @@ export function PersonalOfficialPanel({
       actions={
         <Button size="sm" variant="outline" onClick={() => void load()} disabled={loading}>
           <RefreshCw className={`mr-1 h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          刷新
+          {t('refresh')}
         </Button>
       }
     >
       <div className="space-y-3">
         <p className="text-label text-muted-foreground">
-          按上方参保档案的参保身份办理：灵活就业分别停养老保险、医疗保险；城乡居民停居民医保。页面会自动打开对应官方个人网厅并每
-          8
-          秒检测登录状态，登录会话自动加密保存、下次自动恢复，官方数据接口自动识别归档；扫码登录后自动读取官方参保信息、缴费与欠费记录并更新档案和月度台账；已提交的停保办件会自动回查官方审核结果，审核通过补抓结果页留痕、被退回写明原因并恢复台账在缴状态。未登录或登录失效时点办理会自动打开网厅，扫码登录成功后自动继续办理。登录后在右侧工作区已登录的官方个人网厅里自动执行，支持官方原因选项、备注、材料上传、一键办理全部与预检校准（预检只走到提交前一步，不发送申请）。
+          {t('intro')}
         </p>
 
         {error ? (
@@ -829,7 +827,7 @@ export function PersonalOfficialPanel({
                   </span>
                   <Button size="sm" variant="ghost" onClick={() => void openPortal(portal)}>
                     <ExternalLink className="mr-1 h-3.5 w-3.5" />
-                    打开网厅
+                    {t('openPortal')}
                   </Button>
                 </div>
                 <p className="mt-1 text-muted-foreground">{t(portal.hint)}</p>
@@ -857,11 +855,7 @@ export function PersonalOfficialPanel({
 
         {session ? (
           <p className="text-label text-muted-foreground">
-            已自动保存登录会话：税务 {session.savedSessions?.tax ?? 0} 个、人社{' '}
-            {session.savedSessions?.hrss ?? 0} 个、医保 {session.savedSessions?.medical ?? 0}{' '}
-            个；已自动识别网厅数据接口：税务 {session.discoveredApis?.tax ?? 0} 个、人社{' '}
-            {session.discoveredApis?.hrss ?? 0} 个、医保 {session.discoveredApis?.medical ?? 0}{' '}
-            个；已接入可直调数据接口：医保 {session.registeredApis?.medical ?? 0} 个。
+            {t('sessionsSaved', { tax: session.savedSessions?.tax ?? 0, hrss: session.savedSessions?.hrss ?? 0, medical: session.savedSessions?.medical ?? 0, taxApi: session.discoveredApis?.tax ?? 0, hrssApi: session.discoveredApis?.hrss ?? 0, medicalApi: session.discoveredApis?.medical ?? 0, registered: session.registeredApis?.medical ?? 0 })}
           </p>
         ) : null}
 
