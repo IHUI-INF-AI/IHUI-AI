@@ -37,7 +37,7 @@ const WEEKDAY_KEYS = ['day0', 'day1', 'day2', 'day3', 'day4', 'day5', 'day6', 'd
 export default function JobsPanel({ accountId }: { accountId: string }) {
   const t = useTranslations('admin.wechatJobs')
   const describe = (job: WechatJobView): string => {
-    const day = job.weekly === null ? t('day0') : (job.weekly >= 0 && job.weekly <= 6 ? t(WEEKDAY_KEYS[job.weekly]) : t('weekFallback', { day: job.weekly }))
+    const day = job.weekly === null ? t('day0') : (job.weekly >= 0 && job.weekly <= 6 ? t(WEEKDAY_KEYS[job.weekly]!) : t('weekFallback', { day: job.weekly }))
     const time = `${String(job.hour).padStart(2, '0')}:${String(job.minute).padStart(2, '0')}`
     if (job.kind === 'report') {
       const kindLabel = job.payload.reportKind === 'pair' ? t('reportPair') : job.payload.reportKind === 'group' ? t('reportGroup') : t('reportAnnual')

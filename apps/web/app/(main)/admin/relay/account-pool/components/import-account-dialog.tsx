@@ -104,12 +104,12 @@ export function ImportAccountDialog({
     }
     file
       .text()
-      .then((t) => {
-        if (!t.trim()) {
+      .then((content) => {
+        if (!content.trim()) {
           toast.error(t('fileEmpty'))
           return
         }
-        setText(t)
+        setText(content)
         setFileName(name)
         toast.success(t('fileLoaded', { name }))
       })
