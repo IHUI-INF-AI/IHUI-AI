@@ -27,7 +27,10 @@ const KIND_KEY: Record<FlowNode['kind'], string> = {
   error: 'flow.kindError',
 }
 
-const ERROR_GUIDE_KEY: Record<ReturnType<typeof classifyFlowError>, { title: string; hint: string }> = {
+const ERROR_GUIDE_KEY: Record<
+  ReturnType<typeof classifyFlowError>,
+  { title: string; hint: string }
+> = {
   modelNotConfigured: {
     title: 'flow.errorGuide.modelNotConfigured.title',
     hint: 'flow.errorGuide.modelNotConfigured.hint',
@@ -37,7 +40,10 @@ const ERROR_GUIDE_KEY: Record<ReturnType<typeof classifyFlowError>, { title: str
     hint: 'flow.errorGuide.modelUnavailable.hint',
   },
   quota: { title: 'flow.errorGuide.quota.title', hint: 'flow.errorGuide.quota.hint' },
-  rateLimited: { title: 'flow.errorGuide.rateLimited.title', hint: 'flow.errorGuide.rateLimited.hint' },
+  rateLimited: {
+    title: 'flow.errorGuide.rateLimited.title',
+    hint: 'flow.errorGuide.rateLimited.hint',
+  },
   auth: { title: 'flow.errorGuide.auth.title', hint: 'flow.errorGuide.auth.hint' },
   network: { title: 'flow.errorGuide.network.title', hint: 'flow.errorGuide.network.hint' },
   contextTooLong: {
@@ -319,7 +325,9 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
               {applyStatus === 'applied' ? (
                 <span className="text-size-caption text-primary">{t('flow.applied')}</span>
               ) : applyStatus === 'rejected' ? (
-                <span className="text-size-caption text-muted-foreground">{t('flow.rejected')}</span>
+                <span className="text-size-caption text-muted-foreground">
+                  {t('flow.rejected')}
+                </span>
               ) : (
                 <>
                   <Button
@@ -371,7 +379,7 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
                 data-testid={`flow-node-error-retry-${node.id}`}
                 onClick={() => onRetry(node.messageId as string)}
               >
-                {t('chat.retry')}
+                {t('retry')}
               </Button>
             </div>
           )}
