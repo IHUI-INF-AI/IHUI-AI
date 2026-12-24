@@ -650,6 +650,17 @@ function numericValues(values: readonly EvalValue[]): number[] | FormulaError {
   return numbers
 }
 
+function financialNumberArg(
+  node: FormulaNode | undefined,
+  context: EvalContext,
+  fallback?: number,
+): number | FormulaError {
+  if (!node) return fallback ?? errorOf('#VALUE!')
+  const value = firstValue(node, context)
+  if (isError(value)) return value
+  return toNumber(value)
+}
+
 function firstValue(node: FormulaNode | undefined, context: EvalContext): EvalValue | FormulaError {
   if (!node) return errorOf('#VALUE!')
   const evaluated = evalResult(node, context)
@@ -1178,6 +1189,105 @@ function evalLookupFunction(
     const sorted = [...numbers].sort((a, b) => (name === 'LARGE' ? b - a : a - b))
     return normalizeNumber(sorted[k - 1]!)
   }
+  if (name === 'PMT' || name === 'PV' || name === 'FV') {
+    if (args.length < 3) return errorOf('#VALUE!')
+    const rate = financialNumberArg(args[0], context)
+    if (isError(rate)) return rate
+    const nper = financialNumberArg(args[1], context)
+    if (isError(nper)) return nper
+    const third = financialNumberArg(args[2], context)
+    if (isError(third)) return third
+    const fourth = financialNumberArg(args[3], context, 0)
+    if (isError(fourth)) return fourth
+    const typeValue = financialNumberArg(args[4], context, 0)
+    if (isError(typeValue)) return typeValue
+    if (nper === 0 || rate <= -1) return errorOf('#NUM!')
+    const type = typeValue !== 0 ? 1 : 0
+    const growth = Math.pow(1 + rate, nper)
+    let result: number
+    if (Math.abs(rate) < 1e-12) {
+      if (name === 'PMT') result = -(third + fourth) / nper
+      else result = -(fourth + third * nper)
+    } else if (name === 'PMT') {
+      const denominator = (1 + rate * type) * (growth - 1)
+      if (denominator === 0) return errorOf('#DIV/0!')
+      result = -((third * growth + fourth) * rate) / denominator
+    } else if (name === 'PV') {
+      result = -(fourth + (third * (1 + rate * type) * (growth - 1)) / rate) / growth
+    } else {
+      result = -(fourth * growth + (third * (1 + rate * type) * (growth - 1)) / rate)
+    }
+    if (!Number.isFinite(result)) return errorOf('#NUM!')
+    return normalizeNumber(result)
+  }
+  if (name === 'NPV') {
+    if (args.length < 2) return errorOf('#VALUE!')
+    const rate = financialNumberArg(args[0], context)
+    if (isError(rate)) return rate
+    if (rate <= -1) return errorOf('#NUM!')
+    const values = flattenValues(args.slice(1), context)
+    if (isError(values)) return values
+    let total = 0
+    let period = 1
+    for (const value of values) {
+      if (isError(value)) return value
+      if (typeof value === 'number') {
+        total += value / Math.pow(1 + rate, period)
+        period += 1
+      }
+    }
+    return normalizeNumber(total)
+  }
+  if (name === 'IRR') {
+    if (!args[0]) return errorOf('#VALUE!')
+    const range = evalRangeArg(args[0], context)
+    if (isError(range)) return range
+    const cashFlows = numericValues(range)
+    if (isError(cashFlows)) return cashFlows
+    if (
+      cashFlows.length < 2 ||
+      !cashFlows.some((value) => value > 0) ||
+      !cashFlows.some((value) => value < 0)
+    ) {
+      return errorOf('#NUM!')
+    }
+    const guess = financialNumberArg(args[1], context, 0.1)
+    if (isError(guess)) return guess
+    if (guess <= -1) return errorOf('#NUM!')
+    const presentValue = (r: number): number => {
+      let total = 0
+      for (let index = 0; index < cashFlows.length; index += 1) {
+        total += cashFlows[index]! / Math.pow(1 + r, index)
+      }
+      return total
+    }
+    const derivative = (r: number): number => {
+      let total = 0
+      for (let index = 1; index < cashFlows.length; index += 1) {
+        total -= (index * cashFlows[index]!) / Math.pow(1 + r, index + 1)
+      }
+      return total
+    }
+    const starts = [guess, 0.1, 0, -0.1, 0.5, 1]
+    for (const start of starts) {
+      let rate = start
+      for (let iteration = 0; iteration < 80; iteration += 1) {
+        const value = presentValue(rate)
+        if (Math.abs(value) < 1e-10) return normalizeNumber(rate)
+        const slope = derivative(rate)
+        if (!Number.isFinite(slope) || Math.abs(slope) < 1e-12) break
+        const next = rate - value / slope
+        if (!Number.isFinite(next) || next <= -0.999999999) break
+        if (Math.abs(next - rate) < 1e-12) {
+          rate = next
+          if (Math.abs(presentValue(rate)) < 1e-6) return normalizeNumber(rate)
+          break
+        }
+        rate = next
+      }
+    }
+    return errorOf('#NUM!')
+  }
   return undefined
 }
 
@@ -1244,6 +1354,11 @@ const SUPPORTED_FUNCTIONS = new Set([
   'COUNTBLANK',
   'LARGE',
   'SMALL',
+  'PMT',
+  'PV',
+  'FV',
+  'NPV',
+  'IRR',
   'STDEV',
   'STDEV.S',
   'STDEV.P',

@@ -294,4 +294,23 @@ describe('表格公式重算', () => {
       '#N/A',
     ])
   })
+
+  it('支持贷款月供、现值、终值、净现值与内部收益率财务函数', () => {
+    const result = recalculateSpreadsheetSheet(
+      makeSheet([
+        [
+          '=ROUND(PMT(0.05/12,12,-10000),2)',
+          '=ROUND(PMT(0.05/12,12,-10000,0,1),2)',
+          '=ROUND(PMT(0,10,-1000),2)',
+        ],
+        ['=ROUND(PV(0.05,10,-1000),2)', '=ROUND(FV(0.05,10,-1000),2)', '=ROUND(FV(0,10,-1000),2)'],
+        ['-1000', '300', '400', '500', '=ROUND(NPV(0.1,A3:D3),2)', '=ROUND(IRR(A3:D3),4)'],
+        ['=IRR(B3:D3)', '=IRR(A3:A3)', '=NPV(0.1)', '=PMT(0.05,0,-1000)'],
+      ]),
+    )
+    expect(result.rows[0]).toEqual(['856.07', '852.52', '100'])
+    expect(result.rows[1]).toEqual(['7721.73', '12577.89', '10000'])
+    expect(result.rows[2]).toEqual(['-1000', '300', '400', '500', '-19.12', '0.089'])
+    expect(result.rows[3]).toEqual(['#NUM!', '#NUM!', '#VALUE!', '#NUM!'])
+  })
 })
