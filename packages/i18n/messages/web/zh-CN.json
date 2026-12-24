@@ -10894,6 +10894,33 @@
       "meta": "{category} · {type} · 最近采集 {time} · 本次 {count} 条 · 历史条目 {items} · 快照 {snapshots}",
       "disable": "停用",
       "enable": "启用"
+    },
+    "ticketPage": {
+      "stOpen": "待处理",
+      "stProcessing": "处理中",
+      "stClosed": "已关闭",
+      "stResolved": "已解决",
+      "ticketNo": "工单号",
+      "colTitle": "标题",
+      "submitter": "提交人",
+      "colStatus": "状态",
+      "updatedAt": "更新时间",
+      "actions": "操作",
+      "accept": "受理",
+      "resolve": "解决",
+      "replyTicket": "回复工单",
+      "statusUpdated": "状态已更新",
+      "replied": "已回复",
+      "defaultResolution": "已处理",
+      "pageTitle": "客服工单",
+      "allStatuses": "全部状态",
+      "noTickets": "暂无工单",
+      "noHistory": "还没有往来记录",
+      "staff": "客服",
+      "user": "用户",
+      "placeholder": "输入回复内容",
+      "send": "发送",
+      "cancel": "取消"
     }
   },
   "connectors": {

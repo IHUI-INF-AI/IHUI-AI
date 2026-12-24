@@ -10924,6 +10924,33 @@
       "meta": "{category} · {type} · 최근 수집 {time} · 이번 {count}개 · 누적 항목 {items} · 스냅샷 {snapshots}",
       "disable": "비활성화",
       "enable": "활성화"
+    },
+    "ticketPage": {
+      "stOpen": "대기 중",
+      "stProcessing": "처리 중",
+      "stClosed": "종료됨",
+      "stResolved": "해결됨",
+      "ticketNo": "티켓 번호",
+      "colTitle": "제목",
+      "submitter": "제출자",
+      "colStatus": "상태",
+      "updatedAt": "업데이트 시간",
+      "actions": "작업",
+      "accept": "접수",
+      "resolve": "해결",
+      "replyTicket": "티켓에 답장",
+      "statusUpdated": "상태가 업데이트되었습니다",
+      "replied": "답장을 보냈습니다",
+      "defaultResolution": "처리됨",
+      "pageTitle": "고객 지원 티켓",
+      "allStatuses": "모든 상태",
+      "noTickets": "티켓이 없습니다",
+      "noHistory": "아직 대화 기록이 없습니다",
+      "staff": "고객 지원",
+      "user": "사용자",
+      "placeholder": "답장 내용을 입력하세요",
+      "send": "보내기",
+      "cancel": "취소"
     }
   },
   "connectors": {

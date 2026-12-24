@@ -7,7 +7,7 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { LifeBuoy, Send, Reply } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 import { z } from 'zod'
@@ -42,13 +42,6 @@ const STATUS_BADGE: Record<TicketStatus, string> = {
   closed: 'bg-muted text-muted-foreground',
   resolved: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
 }
-const STATUS_LABEL: Record<TicketStatus, string> = {
-  open: '待处理',
-  processing: '处理中',
-  closed: '已关闭',
-  resolved: '已解决',
-}
-
 const replySchema = z.object({
   content: z.string().min(1, 'required').max(2000, 'maxLength'),
 })
@@ -56,6 +49,13 @@ const replySchema = z.object({
 type ReplyFormValues = z.infer<typeof replySchema>
 
 export default function AdminTicketPage() {
+  const t = useTranslations('admin.ticketPage')
+  const statusLabels: Record<TicketStatus, string> = {
+    open: t('stOpen'),
+    processing: t('stProcessing'),
+    closed: t('stClosed'),
+    resolved: t('stResolved'),
+  }
   const locale = useLocale()
   const qc = useQueryClient()
   const [page, setPage] = React.useState(1)
@@ -79,33 +79,33 @@ export default function AdminTicketPage() {
   const columns: Column<Ticket>[] = [
     {
       key: 'ticketNo',
-      title: '工单号',
+      title: t('ticketNo'),
       render: (t) => (
         <span className="font-mono text-label text-muted-foreground">{t.ticketNo}</span>
       ),
     },
     {
       key: 'title',
-      title: '标题',
+      title: t('colTitle'),
       render: (t) => <span className="line-clamp-1 font-medium">{t.title}</span>,
     },
     {
       key: 'user',
-      title: '提交人',
+      title: t('submitter'),
       render: (t) => <span className="text-muted-foreground">{t.userName ?? t.userId}</span>,
     },
     {
       key: 'status',
-      title: '状态',
+      title: t('colStatus'),
       render: (t) => (
         <span className={`rounded px-2 py-0.5 text-label ${STATUS_BADGE[t.status]}`}>
-          {STATUS_LABEL[t.status]}
+          {statusLabels[t.status]}
         </span>
       ),
     },
     {
       key: 'updatedAt',
-      title: '更新时间',
+      title: t('updatedAt'),
       render: (t) => (
         <span className="text-muted-foreground">
           {t.updatedAt ? dtf.format(new Date(t.updatedAt)) : '-'}
@@ -114,7 +114,7 @@ export default function AdminTicketPage() {
     },
     {
       key: 'action',
-      title: '操作',
+      title: t('actions'),
       align: 'right',
       render: (t) => (
         <div className="flex justify-end gap-1">
@@ -130,7 +130,7 @@ export default function AdminTicketPage() {
                 if (t.status === 'open') {
                   dispatchTicket({ type: 'ASSIGN', assigneeId: 'admin' })
                 } else {
-                  dispatchTicket({ type: 'RESOLVE', resolution: '已处理' })
+                  dispatchTicket({ type: 'RESOLVE', resolution: t('defaultResolution') })
                 }
                 statusMut.mutate({
                   id: t.id,
@@ -138,11 +138,11 @@ export default function AdminTicketPage() {
                 })
               }}
             >
-              {t.status === 'open' ? '受理' : '解决'}
+              {t.status === 'open' ? t('accept') : t('resolve')}
             </Button>
           )}
           <Button
-            aria-label="回复工单"
+            aria-label={t('replyTicket')}
             size="sm"
             variant="ghost"
             onClick={() => setReply({ id: t.id, content: '' })}
@@ -175,7 +175,7 @@ export default function AdminTicketPage() {
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin', 'ticket'] })
-      toast.success('状态已更新')
+      toast.success(t('statusUpdated'))
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
@@ -188,7 +188,7 @@ export default function AdminTicketPage() {
     onSuccess: () => {
       setReply(null)
       qc.invalidateQueries({ queryKey: ['admin', 'ticket'] })
-      toast.success('已回复')
+      toast.success(t('replied'))
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
@@ -198,7 +198,7 @@ export default function AdminTicketPage() {
       <div className="flex items-start justify-between">
         <AdminPageTitle className="flex items-center gap-2">
           <LifeBuoy className="h-6 w-6 text-primary" />
-          客服工单
+          {t('pageTitle')}
         </AdminPageTitle>
         <NativeSelect
           value={status}
@@ -208,8 +208,8 @@ export default function AdminTicketPage() {
           }}
           className="h-9 rounded-md border border-line-container bg-transparent px-3 text-body"
         >
-          <option value="">全部状态</option>
-          {Object.entries(STATUS_LABEL).map(([k, v]) => (
+          <option value="">{t('allStatuses')}</option>
+          {Object.entries(statusLabels).map(([k, v]) => (
             <option key={k} value={k}>
               {v}
             </option>
@@ -222,7 +222,7 @@ export default function AdminTicketPage() {
         rowKey={(t) => t.id}
         loading={isLoading}
         loadingRows={6}
-        emptyState={<span className="text-muted-foreground">暂无工单</span>}
+        emptyState={<span className="text-muted-foreground">{t('noTickets')}</span>}
         pagination={{ page, pageSize: PAGE_SIZE, total }}
         onPageChange={setPage}
       />
@@ -231,12 +231,12 @@ export default function AdminTicketPage() {
       <Dialog open={reply !== null} onOpenChange={(v) => !v && setReply(null)}>
         <DialogContent className="max-w-xl">
           <DialogHeader>
-            <DialogTitle>回复工单</DialogTitle>
+            <DialogTitle>{t('replyTicket')}</DialogTitle>
           </DialogHeader>
           <div className="max-h-72 space-y-2 overflow-y-auto">
             {repliesQuery.isLoading && <Skeleton className="h-16 w-full" />}
             {repliesQuery.data?.list.length === 0 && (
-              <p className="text-label text-muted-foreground">还没有往来记录</p>
+              <p className="text-label text-muted-foreground">{t('noHistory')}</p>
             )}
             {repliesQuery.data?.list.map((r) => (
               <div
@@ -245,7 +245,7 @@ export default function AdminTicketPage() {
               >
                 <div className="flex items-center justify-between">
                   <span className="text-label font-medium">
-                    {r.isAdmin ? '客服' : (r.userName ?? '用户')}
+                    {r.isAdmin ? t('staff') : (r.userName ?? t('user'))}
                   </span>
                   <span className="text-label text-muted-foreground">
                     {dtf.format(new Date(r.createdAt))}
@@ -279,6 +279,7 @@ function ReplyComposer({
   onSubmit: (content: string) => void
   onCancel: () => void
 }) {
+  const t = useTranslations('admin.ticketPage')
   const { form } = useZodForm<ReplyFormValues>({
     schema: replySchema,
     defaultValues: { content: '' },
@@ -293,16 +294,16 @@ function ReplyComposer({
       <div className="flex items-center gap-2">
         <Input
           {...form.register('content')}
-          placeholder="输入回复内容"
+          placeholder={t('placeholder')}
           className="flex-1"
           aria-invalid={!!err}
         />
         <Button type="submit" size="sm" disabled={!content?.trim() || pending}>
           <Send className="h-4 w-4" />
-          发送
+          {t('send')}
         </Button>
         <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
-          取消
+          {t('cancel')}
         </Button>
       </div>
       {err && (
