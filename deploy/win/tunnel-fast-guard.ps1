@@ -16,7 +16,7 @@
 # 主源端口在监听但 HTTPS 无响应(假死)且备源健康 => 重启 IHUI-LOCAL-EDGE；主源未监听且备源健康但 443 不通
 # 说明转发器没切到备源 => 重启 IHUI-EDGE-FRONT；主备源同时异常则不盲目重启（交给 edge-bundle-watch 恢复边缘）。
 # 与分钟级深度看门（watch-cloudflared-tunnel.ps1，负责真实公网探针、源站辨别、自动补装任务）互补：
-# 本脚本只做本机 metrics 快速存活、443 入口链路健康与重启，不探测公网、不自动补装任务。
+# 本脚本只做本机 metrics 快速存活、443 入口链路健康、WEB/API 路由存活与重启，不探测公网、不自动补装任务。
 param(
   [int]$IntervalSec = 10,
   [int]$ProbeTimeoutSec = 2,
@@ -43,6 +43,14 @@ param(
   [int]$EdgeFailThreshold = 3,
   [int]$EdgeCooldownSec = 180,
   [int]$EdgeRestartWaitSec = 20,
+  # 核心路由存活探针（路由自身 /__bg/status 不依赖后端，只判断路由进程是否僵死）
+  [string]$WebRouterStatusUrl = 'http://127.0.0.1:8801/__bg/status',
+  [string]$ApiRouterStatusUrl = 'http://127.0.0.1:8802/__bg/status',
+  [string]$WebRouterServiceName = 'IHUI-WEB-ROUTER',
+  [string]$ApiRouterServiceName = 'IHUI-API-ROUTER',
+  [int]$RouterFailThreshold = 3,
+  [int]$RouterCooldownSec = 180,
+  [int]$RouterRestartWaitSec = 20,
   [switch]$SkipEdgeReachCheck,
   [switch]$SkipEdgeProbe,
   [switch]$Once
@@ -184,6 +192,44 @@ function Invoke-EdgeFrontWatch([int64]$nowTs) {
   return $true
 }
 
+function Invoke-RouterWatch([string]$key, [string]$label, [string]$probeUrl, [string]$serviceName, [int64]$nowTs) {
+  $st = $states[$key]
+  $fail = if ($st) { [int]$st.fs } else { 0 }
+  $lastRestart = if ($st) { [int64]$st.rt } else { [int64]0 }
+  $code = Get-CurlHttpCode @('-H', 'Host: 127.0.0.1', $probeUrl) 3
+  if ($code -eq '200') {
+    if ($fail -gt 0) {
+      Write-GuardLog ($label + " 状态探针已恢复 health=200（此前连续异常 " + $fail + " 次）")
+      $states[$key] = @{ fs = 0; rt = $lastRestart; el = $false }
+      return $true
+    }
+    return $false
+  }
+  $streak = $fail + 1
+  if ($streak -lt $RouterFailThreshold) {
+    if ($fail -eq 0) { Write-GuardLog ($label + " 状态探针 health=" + $code + " 连续异常 1/" + $RouterFailThreshold + "，观察中") }
+    $states[$key] = @{ fs = $streak; rt = $lastRestart; el = $false }
+    return $true
+  }
+  if (($nowTs - $lastRestart) -lt $RouterCooldownSec) {
+    $states[$key] = @{ fs = $RouterFailThreshold; rt = $lastRestart; el = $false }
+    return $true
+  }
+  Write-GuardLog ($label + " 状态探针 health=" + $code + " 连续 " + $streak + " 次异常 -> 重启服务 " + $serviceName)
+  try { Restart-Service -Name $serviceName -Force -ErrorAction Stop | Out-Null } catch { Write-GuardLog ("重启服务 " + $serviceName + " 失败: " + $_.Exception.Message) }
+  $ok = $false
+  $final = $code
+  $deadline = (Get-Date).AddSeconds($RouterRestartWaitSec)
+  while ((Get-Date) -lt $deadline) {
+    Start-Sleep -Seconds 2
+    $final = Get-CurlHttpCode @('-H', 'Host: 127.0.0.1', $probeUrl) 3
+    if ($final -eq '200') { $ok = $true; break }
+  }
+  if ($ok) { Write-GuardLog ("服务 " + $serviceName + " 重启后状态探针已恢复 200") } else { Write-GuardLog ("服务 " + $serviceName + " 重启后状态探针仍未恢复 health=" + $final) }
+  $states[$key] = @{ fs = 0; rt = $nowTs; el = $false }
+  return $true
+}
+
 $CoreServicePorts = @(443, 1443, 8443, 8801, 8802, 8803, 8842, 8843, 8851, 8852)
 
 function Optimize-ProcessPriority {
@@ -301,6 +347,8 @@ while ($true) {
       if ($Once) { break }
     }
     if (Invoke-EdgeFrontWatch $now) { $dirty = $true }
+    if (Invoke-RouterWatch '__webrouter__' 'Web 路由(8801)' $WebRouterStatusUrl $WebRouterServiceName $now) { $dirty = $true }
+    if (Invoke-RouterWatch '__apirouter__' 'API 路由(8802)' $ApiRouterStatusUrl $ApiRouterServiceName $now) { $dirty = $true }
     if ($dirty) { Save-GuardState }
   } catch {
     Write-GuardLog ("fast-guard loop error: " + [string]$_.Exception.Message)
