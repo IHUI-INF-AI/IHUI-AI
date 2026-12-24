@@ -9258,6 +9258,30 @@
       "validateFail": "驗證未通過 · 錯誤 {errors}，警告 {warnings}",
       "genDraft": "產生並存草稿",
       "genFailed": "產生失敗：{msg}"
+    },
+    "relayObservability": {
+      "saveOn": "OTLP 匯出已儲存並立即生效",
+      "saveOff": "OTLP 匯出設定已儲存（目前關閉）",
+      "saveFailed": "儲存失敗",
+      "testSent": "測試事件已傳送：traces HTTP {status}",
+      "testFailed": "測試傳送失敗",
+      "title": "OTLP 匯出（閘道呼叫追蹤）",
+      "loading": "載入中",
+      "enabled": "已開啟",
+      "disabled": "未開啟",
+      "refresh": "重新整理狀態",
+      "desc": "每次模型呼叫完成後，將模型、廠商、token、耗時、狀態與費用以 OTLP/HTTP JSON 傳送到你的 collector（相容 Langfuse）；預設只傳中繼資料，正文、指標、工作階段編號需單獨開啟。儲存後無需重啟，也支援 MAGPIE_OTEL_* 環境變數。",
+      "save": "儲存設定",
+      "sendTest": "傳送測試事件",
+      "testOkTraces": "已傳送 {count} 條 trace（HTTP {status}）",
+      "testOkMetrics": " / {count} 條指標（HTTP {status}）",
+      "metricsOff": "（未開啟指標）",
+      "queueTitle": "佇列與累計",
+      "queueSummary": "待傳送 {queue} 條 · 已傳送 {sent} · 失敗 {failed} · 捨棄 {dropped}",
+      "lastFlush": "最近傳送：{time}",
+      "neverSent": "尚未傳送",
+      "errorsTitle": "最近錯誤",
+      "none": "無"
     }
   },
   "connectors": {

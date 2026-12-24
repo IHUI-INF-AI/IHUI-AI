@@ -9288,6 +9288,30 @@
       "validateFail": "검증 실패 · 오류 {errors}, 경고 {warnings}",
       "genDraft": "생성 및 초안 저장",
       "genFailed": "생성 실패: {msg}"
+    },
+    "relayObservability": {
+      "saveOn": "OTLP 내보내기가 저장되어 즉시 적용되었습니다",
+      "saveOff": "OTLP 내보내기 설정이 저장되었습니다(현재 꺼짐)",
+      "saveFailed": "저장 실패",
+      "testSent": "테스트 이벤트 전송 완료: traces HTTP {status}",
+      "testFailed": "테스트 전송 실패",
+      "title": "OTLP 내보내기(게이트웨이 호출 추적)",
+      "loading": "불러오는 중",
+      "enabled": "켜짐",
+      "disabled": "꺼짐",
+      "refresh": "상태 새로고침",
+      "desc": "모델 호출이 완료될 때마다 모델, 제공업체, token, 지연, 상태 및 비용을 OTLP/HTTP JSON으로 collector(Langfuse 호환)에 전송합니다. 기본적으로는 메타데이터만 전송하며 본문, 지표, 세션 ID는 별도로 켜야 합니다. 저장 후 재시작이 필요 없으며 MAGPIE_OTEL_* 환경 변수도 지원합니다.",
+      "save": "설정 저장",
+      "sendTest": "테스트 이벤트 전송",
+      "testOkTraces": "{count}개 trace 전송됨(HTTP {status})",
+      "testOkMetrics": " / {count}개 지표(HTTP {status})",
+      "metricsOff": " (지표 꺼짐)",
+      "queueTitle": "대기열 및 누계",
+      "queueSummary": "대기 {queue} · 전송 {sent} · 실패 {failed} · 폐기 {dropped}",
+      "lastFlush": "마지막 전송: {time}",
+      "neverSent": "아직 전송되지 않음",
+      "errorsTitle": "최근 오류",
+      "none": "없음"
     }
   },
   "connectors": {
