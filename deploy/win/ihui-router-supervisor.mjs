@@ -268,6 +268,9 @@ for (const sig of ['SIGINT', 'SIGTERM']) {
     if (stopping) return
     stopping = true
     log(`shutdown signal ${sig}`)
+    // 停机前把心跳 workerPid 清零：否则 12s 新鲜期内若有部署轮次会误以为 supervisor 可热重载，
+    // 写请求后干等 75s 才回落，拖慢部署。
+    current = null
     writeHeartbeat()
     for (const w of Object.values(cluster.workers || {})) {
       try { w.process.kill() } catch {}

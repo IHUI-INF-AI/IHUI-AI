@@ -6,7 +6,17 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { ImagePlus, Loader2, RotateCcw, Save, Settings2, Table2, Trash2, X } from 'lucide-react'
+import {
+  ImagePlus,
+  Loader2,
+  RotateCcw,
+  Save,
+  Search,
+  Settings2,
+  Table2,
+  Trash2,
+  X,
+} from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { toast } from '@/components/common'
 import { RichTextEditor, type RichTextEditorHandle } from '@/components/editor/RichTextEditor'
@@ -17,6 +27,7 @@ import {
   extractDocxEditorSeed,
   parseEditorHtmlToParagraphs,
   patchDocxRichParagraphs,
+  replaceDocxEditorText,
   type DocxEditableTable,
   type DocxImageCrop,
   type DocxImagePatch,
@@ -279,6 +290,10 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
   const [loading, setLoading] = React.useState(true)
   const [loadError, setLoadError] = React.useState('')
   const [saving, setSaving] = React.useState(false)
+  const [findOpen, setFindOpen] = React.useState(false)
+  const [findText, setFindText] = React.useState('')
+  const [replaceText, setReplaceText] = React.useState('')
+  const [matchCase, setMatchCase] = React.useState(false)
   const nextImageKey = React.useRef(0)
   const imageInputRef = React.useRef<HTMLInputElement>(null)
   const imageInputTarget = React.useRef<string | null>(null)
@@ -958,6 +973,20 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     }
   }
 
+  const replaceAllInDocument = () => {
+    if (!findText) {
+      toast.error(t('findNeedleEmpty'))
+      return
+    }
+    const result = replaceDocxEditorText(html, findText, replaceText, { matchCase })
+    if (result.count === 0) {
+      toast.error(t('findNoMatch'))
+      return
+    }
+    setHtml(result.html)
+    toast.success(t('replacedCount', { count: result.count }))
+  }
+
   const stats = React.useMemo(() => countWords(html), [html])
 
   return (
@@ -972,6 +1001,17 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
           </span>
         </div>
         <div className="flex shrink-0 items-center gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setFindOpen((value) => !value)}
+            aria-expanded={findOpen}
+            data-testid="doc-edit-find-toggle"
+            className="gap-1.5"
+          >
+            <Search className="h-4 w-4" />
+            {t('findReplace')}
+          </Button>
           <Button variant="ghost" size="sm" onClick={onClose} className="gap-1.5">
             <X className="h-4 w-4" />
             {t('exitEditing')}
@@ -1737,6 +1777,59 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
               )}
             </div>
 
+            {findOpen ? (
+              <div
+                className="mb-2 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-background p-2.5"
+                data-testid="doc-edit-find-panel"
+              >
+                <input
+                  type="text"
+                  value={findText}
+                  onChange={(event) => setFindText(event.target.value)}
+                  placeholder={t('findPlaceholder')}
+                  aria-label={t('findPlaceholder')}
+                  data-testid="doc-edit-find-input"
+                  className="h-8 w-40 rounded border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
+                />
+                <input
+                  type="text"
+                  value={replaceText}
+                  onChange={(event) => setReplaceText(event.target.value)}
+                  placeholder={t('replacePlaceholder')}
+                  aria-label={t('replacePlaceholder')}
+                  data-testid="doc-edit-replace-input"
+                  className="h-8 w-40 rounded border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
+                />
+                <label className="flex items-center gap-1.5 text-size-badge text-muted-foreground">
+                  <input
+                    type="checkbox"
+                    checked={matchCase}
+                    onChange={(event) => setMatchCase(event.target.checked)}
+                    data-testid="doc-edit-match-case"
+                    className="h-3.5 w-3.5 accent-primary"
+                  />
+                  {t('matchCase')}
+                </label>
+                <Button
+                  size="sm"
+                  onClick={replaceAllInDocument}
+                  data-testid="doc-edit-replace-all"
+                  className="h-8"
+                >
+                  {t('replaceAll')}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setFindOpen(false)}
+                  aria-label={t('closeFind')}
+                  data-testid="doc-edit-find-close"
+                  className="ml-auto h-8 w-8 p-0"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            ) : null}
             <RichTextEditor
               ref={editorRef}
               value={html}
