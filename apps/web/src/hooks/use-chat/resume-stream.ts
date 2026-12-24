@@ -16,6 +16,7 @@ import { useAiPanelStore } from '@/stores/ai-panel'
 import { getSamplingParams } from '@/stores/sampling-params'
 import { getAppearanceConfig } from '@/stores/appearance-settings'
 import { buildAiStyleDirective } from '@/lib/ai-style-directive'
+import { loadDesktopCustomInstructionsDirective } from '@/lib/desktop-custom-instructions'
 import { toast } from '@/components/common'
 import { fetchApi, getToken, getStreamBaseUrl, isAbortError } from '@/lib/api'
 import { getModelContextCapacity } from '@/lib/model-context-capacity'
@@ -285,6 +286,7 @@ async function runResumePendingMessage(
     const mergedSystemPrompt = [
       samplingParams.systemPrompt,
       buildAiStyleDirective(getAppearanceConfig()),
+      await loadDesktopCustomInstructionsDirective(),
     ]
       .map((s) => s?.trim())
       .filter((s): s is string => !!s)

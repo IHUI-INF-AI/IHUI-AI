@@ -3,8 +3,9 @@
 
 //! Skydive 类桌面操控的用户设置(2026-12-24 立,官方 Skydive 对齐第一批)。
 //!
-//! 只存跨会话设置:操作速度三档(Deliberate/Balanced/Fast)、HUD 贴角位置(Center/Left/Right)
-//! 与自定义长期指令(每次语音操控都会作为偏好补充带给模型)。
+//! 只存跨会话设置:操作速度三档(Deliberate/Balanced/Fast)、鼠标速度三档(PointerSpeed)、
+//! HUD 贴角位置(Center/Left/Right)、全局快捷键与自定义长期指令(每次语音操控/文字对话
+//! 都会作为偏好补充带给模型)。
 //! 设置落 `<app_config_dir>/skydive-settings.json`,在 `setup` 里由 `init` 读一次;
 //! 动作热路径只读内存里的 `ACTION_SPEED`,不碰磁盘,避免每点一次鼠标都读文件。
 //! 未经初始化的单测/无界面进程走默认值 Balanced / Center / 空指令。
@@ -20,6 +21,7 @@ use tauri::Manager;
 
 pub const SETTINGS_FILE_NAME: &str = "skydive-settings.json";
 pub const MAX_CUSTOM_INSTRUCTIONS_CHARS: usize = 1200;
+pub const MAX_HUD_SHORTCUT_CHARS: usize = 32;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -95,6 +97,135 @@ impl ActionSpeed {
     }
 }
 
+/// 独立的鼠标速度档(与操作速度分离):只缩放拖拽/滑动路径的默认时长,
+/// 不改变连点间隔与逐字输入节奏;显式传 durationMs 的调用仍以模型指定时长为准。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PointerSpeed {
+    Slow,
+    Standard,
+    Fast,
+}
+
+impl Default for PointerSpeed {
+    fn default() -> Self {
+        Self::Standard
+    }
+}
+
+impl PointerSpeed {
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "slow" | "slower" | "慢" | "慢速" => Some(Self::Slow),
+            "standard" | "normal" | "balanced" | "标准" | "均衡" => Some(Self::Standard),
+            "fast" | "quick" | "快速" => Some(Self::Fast),
+            _ => None,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Slow => "slow",
+            Self::Standard => "standard",
+            Self::Fast => "fast",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Slow => "慢速",
+            Self::Standard => "标准",
+            Self::Fast => "快速",
+        }
+    }
+
+    pub fn scale_drag_ms(self, base_ms: u64) -> u64 {
+        let scaled = match self {
+            Self::Slow => base_ms.saturating_mul(3) / 2,
+            Self::Standard => base_ms,
+            Self::Fast => base_ms.saturating_mul(3) / 5,
+        };
+        scaled.clamp(80, 3000)
+    }
+}
+
+/// 规范化并校验全局快捷键:必须含 Ctrl 或 Alt、且仅有 1 个主键(A-Z / 0-9 / F1-F24),
+/// 输出固定顺序 `Ctrl+Alt+Shift+Key`。空串或非法组合返回人话原因。
+pub fn normalize_hud_shortcut(raw: &str) -> Result<String, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err("快捷键不能为空，形如 Ctrl+Alt+H".to_string());
+    }
+    if trimmed.chars().count() > MAX_HUD_SHORTCUT_CHARS {
+        return Err(format!("快捷键过长（最多 {MAX_HUD_SHORTCUT_CHARS} 个字符）"));
+    }
+    let mut ctrl = false;
+    let mut alt = false;
+    let mut shift = false;
+    let mut key: Option<String> = None;
+    for part in trimmed.split('+') {
+        let token = part.trim();
+        if token.is_empty() {
+            return Err("快捷键格式不正确，形如 Ctrl+Alt+H".to_string());
+        }
+        match token.to_ascii_lowercase().as_str() {
+            "ctrl" | "control" | "ctl" => {
+                if ctrl {
+                    return Err("快捷键里 Ctrl 重复了".to_string());
+                }
+                ctrl = true;
+            }
+            "alt" | "option" => {
+                if alt {
+                    return Err("快捷键里 Alt 重复了".to_string());
+                }
+                alt = true;
+            }
+            "shift" => {
+                if shift {
+                    return Err("快捷键里 Shift 重复了".to_string());
+                }
+                shift = true;
+            }
+            _ => {
+                if key.is_some() {
+                    return Err("快捷键只能包含一个主键（A-Z / 0-9 / F1-F24）".to_string());
+                }
+                let upper = token.to_ascii_uppercase();
+                let single = upper.len() == 1
+                    && upper.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit());
+                let function_key = upper
+                    .strip_prefix('F')
+                    .and_then(|n| n.parse::<u8>().ok())
+                    .map(|n| (1..=24).contains(&n))
+                    .unwrap_or(false);
+                if !single && !function_key {
+                    return Err(format!("不支持的快捷键主键: {token}（可用 A-Z / 0-9 / F1-F24）"));
+                }
+                key = Some(upper);
+            }
+        }
+    }
+    let Some(key) = key else {
+        return Err("快捷键缺少主键，形如 Ctrl+Alt+H".to_string());
+    };
+    if !ctrl && !alt {
+        return Err("快捷键至少需要 Ctrl 或 Alt 修饰键，形如 Ctrl+Alt+H".to_string());
+    }
+    let mut parts: Vec<String> = Vec::with_capacity(4);
+    if ctrl {
+        parts.push("Ctrl".to_string());
+    }
+    if alt {
+        parts.push("Alt".to_string());
+    }
+    if shift {
+        parts.push("Shift".to_string());
+    }
+    parts.push(key);
+    Ok(parts.join("+"))
+}
+
 /// HUD 贴角记忆:默认顶部居中;用户把协作条拖到左侧或右侧后,下次唤起仍贴该角。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -133,7 +264,9 @@ impl HudCorner {
 #[serde(default)]
 pub struct SkydiveSettings {
     pub action_speed: ActionSpeed,
+    pub pointer_speed: PointerSpeed,
     pub hud_corner: HudCorner,
+    pub hud_shortcut: String,
     pub custom_instructions: String,
 }
 
@@ -141,7 +274,9 @@ impl Default for SkydiveSettings {
     fn default() -> Self {
         Self {
             action_speed: ActionSpeed::Balanced,
+            pointer_speed: PointerSpeed::Standard,
             hud_corner: HudCorner::Center,
+            hud_shortcut: String::new(),
             custom_instructions: String::new(),
         }
     }
@@ -160,6 +295,7 @@ impl SkydiveSettings {
             .collect::<String>()
             .trim_end()
             .to_string();
+        self.hud_shortcut = normalize_hud_shortcut(&self.hud_shortcut).unwrap_or_default();
         self
     }
 }
@@ -222,6 +358,29 @@ pub fn hud_corner() -> HudCorner {
     current().hud_corner
 }
 
+pub fn pointer_speed() -> PointerSpeed {
+    current().pointer_speed
+}
+
+/// 没在设置页存过快捷键时的默认值:仍允许 IHUI_DESKTOP_HUD_SHORTCUT 覆盖,
+/// 非法值回落到 Ctrl+Alt+H,避免把无效键交给系统注册。
+pub fn default_hud_shortcut() -> String {
+    std::env::var("IHUI_DESKTOP_HUD_SHORTCUT")
+        .ok()
+        .and_then(|raw| normalize_hud_shortcut(&raw).ok())
+        .unwrap_or_else(|| "Ctrl+Alt+H".to_string())
+}
+
+/// 当前生效快捷键:用户在设置页保存过的优先,否则回落环境变量/默认值。
+pub fn effective_hud_shortcut() -> String {
+    let stored = current().hud_shortcut;
+    if stored.is_empty() {
+        default_hud_shortcut()
+    } else {
+        stored
+    }
+}
+
 pub fn update(patch: SkydiveSettings) -> Result<SkydiveSettings, String> {
     let next = patch.normalized();
     if let Some(path) = SETTINGS_PATH.get() {
@@ -249,20 +408,39 @@ pub fn set_hud_corner(raw: &str) -> Result<SkydiveSettings, String> {
     update(next)
 }
 
+pub fn set_pointer_speed(raw: &str) -> Result<SkydiveSettings, String> {
+    let speed = PointerSpeed::parse(raw)
+        .ok_or_else(|| format!("不支持的鼠标速度: {raw}（可选 slow / standard / fast）"))?;
+    let mut next = current();
+    next.pointer_speed = speed;
+    update(next)
+}
+
+pub fn set_hud_shortcut(raw: &str) -> Result<SkydiveSettings, String> {
+    let shortcut = normalize_hud_shortcut(raw)?;
+    let mut next = current();
+    next.hud_shortcut = shortcut;
+    update(next)
+}
+
 pub fn set_custom_instructions(text: &str) -> Result<SkydiveSettings, String> {
     let mut next = current();
     next.custom_instructions = text.to_string();
     update(next)
 }
 
-/// 查询本机 Skydive 设置(速度/HUD 贴角/自定义长期指令),供主窗语音启动时读取。
+/// 查询本机 Skydive 设置(速度/鼠标速度/HUD 贴角/快捷键/自定义长期指令),
+/// 供主窗语音启动、文字对话与设置页读取。
 #[tauri::command]
 pub fn desktop_skydive_settings_get() -> Value {
     let settings = current();
     json!({
         "actionSpeed": settings.action_speed.as_str(),
         "actionSpeedLabel": settings.action_speed.label(),
+        "pointerSpeed": settings.pointer_speed.as_str(),
+        "pointerSpeedLabel": settings.pointer_speed.label(),
         "hudCorner": settings.hud_corner.as_str(),
+        "hudShortcut": effective_hud_shortcut(),
         "customInstructions": settings.custom_instructions,
     })
 }
@@ -289,14 +467,18 @@ mod tests {
         let path = dir.join(SETTINGS_FILE_NAME);
         let settings = SkydiveSettings {
             action_speed: ActionSpeed::Fast,
+            pointer_speed: PointerSpeed::Fast,
             hud_corner: HudCorner::Left,
+            hud_shortcut: "shift+alt+h".to_string(),
             custom_instructions: "  先说结论\r\n再给步骤  ".to_string(),
         }
         .normalized();
         save_to(&path, &settings).unwrap();
         let loaded = load_from(&path);
         assert_eq!(loaded.action_speed, ActionSpeed::Fast);
+        assert_eq!(loaded.pointer_speed, PointerSpeed::Fast);
         assert_eq!(loaded.hud_corner, HudCorner::Left);
+        assert_eq!(loaded.hud_shortcut, "Alt+Shift+H");
         assert_eq!(loaded.custom_instructions, "先说结论\n再给步骤");
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -310,6 +492,8 @@ mod tests {
         let loaded = load_from(&path);
         assert_eq!(loaded.action_speed, ActionSpeed::Fast);
         assert_eq!(loaded.hud_corner, HudCorner::Center);
+        assert_eq!(loaded.pointer_speed, PointerSpeed::Standard);
+        assert_eq!(loaded.hud_shortcut, "");
         assert_eq!(loaded.custom_instructions, "");
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -341,5 +525,41 @@ mod tests {
         assert_eq!(HudCorner::parse(" RIGHT "), Some(HudCorner::Right));
         assert_eq!(HudCorner::parse("center"), Some(HudCorner::Center));
         assert_eq!(HudCorner::parse("bottom"), None);
+    }
+
+    #[test]
+    fn 解析三个鼠标速度并独立缩放拖拽时长() {
+        assert_eq!(PointerSpeed::parse("slow"), Some(PointerSpeed::Slow));
+        assert_eq!(PointerSpeed::parse("慢速"), Some(PointerSpeed::Slow));
+        assert_eq!(PointerSpeed::parse(" Normal "), Some(PointerSpeed::Standard));
+        assert_eq!(PointerSpeed::parse("fast"), Some(PointerSpeed::Fast));
+        assert_eq!(PointerSpeed::parse("turbo"), None);
+        assert!(PointerSpeed::Slow.scale_drag_ms(350) > PointerSpeed::Standard.scale_drag_ms(350));
+        assert_eq!(PointerSpeed::Standard.scale_drag_ms(350), 350);
+        assert!(PointerSpeed::Fast.scale_drag_ms(350) < PointerSpeed::Standard.scale_drag_ms(350));
+        assert_eq!(PointerSpeed::Slow.scale_drag_ms(10), 80);
+    }
+
+    #[test]
+    fn 快捷键规范化与校验() {
+        assert_eq!(
+            normalize_hud_shortcut("shift + alt + h").unwrap(),
+            "Alt+Shift+H"
+        );
+        assert_eq!(normalize_hud_shortcut("ctrl+F12").unwrap(), "Ctrl+F12");
+        assert_eq!(normalize_hud_shortcut("Control+1").unwrap(), "Ctrl+1");
+        assert!(normalize_hud_shortcut("").is_err());
+        assert!(normalize_hud_shortcut("H").is_err());
+        assert!(normalize_hud_shortcut("Ctrl+Alt").is_err());
+        assert!(normalize_hud_shortcut("Ctrl+A+B").is_err());
+        assert!(normalize_hud_shortcut("Ctrl+Ctrl+H").is_err());
+        assert!(normalize_hud_shortcut("Ctrl+F25").is_err());
+        assert!(normalize_hud_shortcut("Ctrl+Enter").is_err());
+        let invalid_falls_back = SkydiveSettings {
+            hud_shortcut: "Ctrl+Enter".to_string(),
+            ..SkydiveSettings::default()
+        }
+        .normalized();
+        assert_eq!(invalid_falls_back.hud_shortcut, "");
     }
 }

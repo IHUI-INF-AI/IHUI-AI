@@ -86,6 +86,7 @@ import { TapTarget, UnreadCountBadge } from '@ihui/ui-react'
 // 这里只做同一套检查的第二个入口 —— 与托盘「检查更新」派发同一个事件,
 // 不另写一份下载/重启逻辑。
 import { isTauri, updateV2Check, updateV2Ready } from '@/lib/tauri-bridge'
+import { createDesktopSkydiveMenuItems } from './sidebar-desktop-skydive'
 
 /**
  * 2026-11-27:深链 id 判据已收口到 @ihui/shared/notifications(readNoticeSessionId),
@@ -735,6 +736,21 @@ export function SidebarUserRow({
     },
   }
 
+  // 2026-12-24(官方 Skydive 对齐第四批):侧栏独立桌面操控菜单(仅桌面壳),
+  // 四枚全部复用既有 desktop_hud_action 窄桥,与 HUD/设置窗同一套状态机。
+  const desktopSkydiveItems = createDesktopSkydiveMenuItems(
+    {
+      show: t('desktopSkydiveShow'),
+      settings: t('desktopSkydiveSettings'),
+      stop: t('desktopSkydiveStop'),
+      resume: t('desktopSkydiveResume'),
+    },
+    {
+      onDone: () => setMenuOpen(false),
+      onError: () => toast.error(t('desktopSkydiveUnavailable')),
+    },
+  )
+
   /**
    * 「检查更新」(2026-12-15 李总实报菜单里没有) —— 只在桌面壳里出现:
    * 浏览器端没有壳版本可更,渲染出来就是死按钮。文案复用托盘菜单同一枚
@@ -861,7 +877,7 @@ export function SidebarUserRow({
     { ...messagesItem, itemClassName: 'mt-1' },
     currencyItem,
     downloadItem,
-    ...(mounted && isTauri() ? [checkUpdateItem] : []),
+    ...(mounted && isTauri() ? [...desktopSkydiveItems, checkUpdateItem] : []),
     aboutItem,
     {
       key: 'logout',
@@ -879,7 +895,7 @@ export function SidebarUserRow({
     { ...messagesItem, itemClassName: 'mt-1' },
     currencyItem,
     downloadItem,
-    ...(mounted && isTauri() ? [checkUpdateItem] : []),
+    ...(mounted && isTauri() ? [...desktopSkydiveItems, checkUpdateItem] : []),
     aboutItem,
     {
       key: 'login',

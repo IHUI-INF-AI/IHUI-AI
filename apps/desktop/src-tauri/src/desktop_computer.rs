@@ -1852,9 +1852,9 @@ fn wait_control_ms(action: &str, params: &Value) -> Result<u64, ComputerError> {
 
 fn drag_duration_ms(params: &Value) -> Result<u64, ComputerError> {
     match params.get("durationMs") {
-        None | Some(Value::Null) => Ok(
-            crate::desktop_skydive_settings::action_speed().default_drag_ms(),
-        ),
+        // 独立鼠标速度档只缩放默认拖拽/滑动时长;模型显式传 durationMs 时尊重其指定值。
+        None | Some(Value::Null) => Ok(crate::desktop_skydive_settings::pointer_speed()
+            .scale_drag_ms(crate::desktop_skydive_settings::action_speed().default_drag_ms())),
         Some(value) => value
             .as_u64()
             .filter(|ms| (100..=3000).contains(ms))

@@ -26,6 +26,8 @@ pub const BRIDGE_COMMANDS: &[&str] = &[
     "desktop_hud_voice_close",
     // 2026-12-24:读取本机 Skydive 设置(主窗实时语音启动前取自定义长期指令,只读)。
     "desktop_skydive_settings_get",
+    // 2026-12-24:侧栏桌面操控菜单/设置页经 desktop_hud_action 打开协作条/设置/急停/恢复/改键。
+    "desktop_hud_action",
     "open_browser_pip_window",
     "close_browser_pip_window",
     "handover_browser_pip_window",
@@ -110,8 +112,8 @@ mod tests {
         // 2026-12-13:清单并集到 28 项(补 embedded_browser_dock_repair 与 set_home_wallpaper_mode)。
         // 2026-12-15:并到 31 项(补 default_browser_status/register/open_settings ——
         // 「设为默认浏览器」从托盘菜单迁到设置页,需要 web 侧能直接调这三条)。
-        // 2026-12-24:并到 36 项(含 read_opened_local_file 与本批 Skydive 设置读取)。
-        assert_eq!(bridge_method_digest(BRIDGE_COMMANDS), "f3ad0336");
+        // 2026-12-24:并到 37 项(补 dock_repair / wallpaper_mode / 模型用量上报 / Skydive 设置读取 / 桌面操控动作)。
+        assert_eq!(bridge_method_digest(BRIDGE_COMMANDS), "c41bdf85");
     }
 
     #[test]

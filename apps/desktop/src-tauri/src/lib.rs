@@ -8701,19 +8701,12 @@ pub fn run() {
                 }
             });
             // Ctrl+Alt+H:唤起/收起 Skydive 类桌面协作条 HUD(系统级,任何应用前台都可按)。
-            // 可用 IHUI_DESKTOP_HUD_SHORTCUT 覆盖,非法或注册失败只记日志,不影响其它快捷键。
-            let hud_shortcut = std::env::var("IHUI_DESKTOP_HUD_SHORTCUT")
-                .ok()
-                .filter(|value| !value.trim().is_empty())
-                .unwrap_or_else(|| "Ctrl+Alt+H".to_string());
-            if let Err(error) = app.global_shortcut().on_shortcut(
-                hud_shortcut.as_str(),
-                |app, _shortcut, event| {
-                    if event.state == ShortcutState::Pressed {
-                        desktop_hud_window::toggle_hud_from_shortcut(app);
-                    }
-                },
-            ) {
+            // 用户在设置页保存过则优先用自定义键,否则回落 IHUI_DESKTOP_HUD_SHORTCUT / 默认值;
+            // 非法或注册失败只记日志,不影响其它快捷键。
+            let hud_shortcut = desktop_skydive_settings::effective_hud_shortcut();
+            if let Err(error) =
+                desktop_hud_window::install_initial_hud_shortcut(app.handle(), &hud_shortcut)
+            {
                 log::warn!("[desktop-hud] 注册全局快捷键 {hud_shortcut} 失败: {error}");
             }
             #[cfg(feature = "r8-selftest")]

@@ -37,7 +37,9 @@ const NATIVE_MANIFEST = 'apps/desktop/src-tauri/src/native_bridge.rs'
 // 2026-12-24:增 desktop_hud_model_usage_update(对话流 usage 帧→桌面统计看板,仅数值),预算 33→34。
 // 2026-12-24:增 read_opened_local_file(「打开方式」读取用户选定文件),预算 34→35。
 // 2026-12-24:增 desktop_skydive_settings_get(实时语音启动前读取本机自定义长期指令,只读),预算 35→36。
-const BRIDGE_BUDGET = 36
+// 2026-12-24:增 desktop_hud_action(侧栏桌面操控菜单/设置页:开协作条/设置/急停/恢复/保存速度与快捷键),
+// 预算 36→37;复用 HUD 既有动作入口,不新增高危面。
+const BRIDGE_BUDGET = 37
 
 function gitGrepLines(pattern, paths) {
   try {

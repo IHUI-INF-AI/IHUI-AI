@@ -15,6 +15,7 @@ import { useGoalStore } from '@/stores/goal'
 import { getSamplingParams } from '@/stores/sampling-params'
 import { getAppearanceConfig } from '@/stores/appearance-settings'
 import { buildAiStyleDirective } from '@/lib/ai-style-directive'
+import { loadDesktopCustomInstructionsDirective } from '@/lib/desktop-custom-instructions'
 import { resolveDebugPersonaId } from '@/lib/persona-debug-access'
 import { getTimelineStoreForChatStore } from '@/stores/timeline-store'
 import { toast } from '@/components/common'
@@ -1109,9 +1110,13 @@ export function createSendMessage(
             'web_ui_invoke(name="document.revise", args={"name": 附件文件名, "instruction": 用户的具体修订要求}),' +
             '端侧会打开该附件的 AI 修订面板并自动出稿。文件名取消息里的 📎 名称;只有一个附件时可省略 name。'
           : ''
+      // 2026-12-24(官方 Skydive 对齐第四批):桌面端自定义长期指令同时覆盖网页文字对话,
+      // 与实时语音同读一份设置;非桌面端/旧壳返回空串,请求体与接线前一致。
+      const desktopCustomInstructionsDirective = await loadDesktopCustomInstructionsDirective()
       const mergedSystemPrompt = [
         samplingParams.systemPrompt,
         appearanceStyleDirective,
+        desktopCustomInstructionsDirective,
         docReviseDirective,
       ]
         .map((s) => s?.trim())
