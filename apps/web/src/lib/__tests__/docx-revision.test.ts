@@ -80,11 +80,29 @@ describe('patchDocxParagraphTexts', () => {
     expect(patched.reason).toBe('layout-mismatch')
   })
 
-  it('文本框文档不写回:嵌套段落会让正则切分失真', async () => {
+  it('包含文本框的文档可编辑正文并保留文本框内容原样', async () => {
     const bytes = await makeDocx(['第一段'], { textbox: true })
+    const seed = await extractDocxEditorSeed(bytes)
+    expect(seed.reason).toBeUndefined()
+    expect(seed.paragraphs).toEqual(['第一段'])
+    expect(seed.html).toContain('第一段')
+    expect(seed.html).not.toContain('文本框内容')
+
     const patched = await patchDocxParagraphTexts(bytes, '第一段', '第一段（改）')
-    expect(patched.bytes).toBeNull()
-    expect(patched.reason).toBe('textbox-unsupported')
+    expect(patched.bytes).toBeTruthy()
+    const xml = await readDocumentXml(patched.bytes!)
+    expect(xml).toContain('第一段（改）')
+    expect(xml).not.toContain('>第一段<')
+    expect(xml).toContain('文本框内容')
+    expect((xml.match(/<w:txbxContent>/g) ?? []).length).toBe(1)
+
+    const richParagraphs = parseEditorHtmlToParagraphs('<p>第一段（富文本改）</p>')
+    const rich = await patchDocxRichParagraphs(bytes, seed.paragraphs.join('\n'), richParagraphs)
+    expect(rich.bytes).toBeTruthy()
+    const richXml = await readDocumentXml(rich.bytes!)
+    expect(richXml).toContain('第一段（富文本改）')
+    expect(richXml).toContain('文本框内容')
+    expect((richXml.match(/<w:txbxContent>/g) ?? []).length).toBe(1)
   })
 
   it('非 zip 字节直接判定 not-docx', async () => {

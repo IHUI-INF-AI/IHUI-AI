@@ -12,7 +12,7 @@
  * 与正文提取(mammoth raw text)的非空行做 1:1 校验;任何一处对不上就**放弃写回**,
  * 由调用方降级 Markdown —— 宁可少一个格式,不能把文章错位写进别人的合同。
  *
- * 明确不支持:文本框(`w:txbxContent`,段落嵌套会让正则切分失真)。同样走降级。
+ * 文本框(`w:txbxContent`)内容按原样保留；正文与表格仍可编辑写回。
  */
 
 import { escapeHtml } from '@ihui/shared/utils/escape-html'
@@ -209,6 +209,79 @@ interface ParagraphNode {
 /** 匹配 `<w:p ...>...</w:p>` 与自闭合 `<w:p/>`;文本框已提前排除,不存在嵌套段落。 */
 const PARAGRAPH_RE = /<w:p(?:\s+[^>]*)?(?:\/>|>[\s\S]*?<\/w:p>)/g
 
+/** 定位文档中的文本框内容区域；偏移与原文一致，便于屏蔽后仍按原位置切分段落。 */
+function docxTextboxRegions(xml: string): XmlRegion[] {
+  const tokenRe = /<(\/?)(w:txbxContent)\b[^>]*?(\/?)>/g
+  const regions: XmlRegion[] = []
+  let depth = 0
+  let start = -1
+  let match: RegExpExecArray | null
+  while ((match = tokenRe.exec(xml)) !== null) {
+    const closing = match[1] === '/'
+    const selfClosing = match[3] === '/'
+    if (closing) {
+      depth = Math.max(0, depth - 1)
+      if (depth === 0 && start >= 0) {
+        regions.push({ start, end: match.index + match[0].length })
+        start = -1
+      }
+    } else if (!selfClosing) {
+      if (depth === 0) start = match.index
+      depth += 1
+    }
+  }
+  return regions
+}
+
+/** 用等长空白替换文本框内容，保留所有标签偏移；用于让段落/表格切分跳过文本框内部节点。 */
+function maskDocxTextboxes(xml: string): string {
+  const regions = docxTextboxRegions(xml)
+  if (regions.length === 0) return xml
+  let out = ''
+  let cursor = 0
+  for (const region of regions) {
+    out += `${xml.slice(cursor, region.start)}${' '.repeat(region.end - region.start)}`
+    cursor = region.end
+  }
+  return out + xml.slice(cursor)
+}
+
+function mapDocxOutsideTextboxes(xml: string, fn: (chunk: string) => string): string {
+  const regions = docxTextboxRegions(xml)
+  if (regions.length === 0) return fn(xml)
+  let out = ''
+  let cursor = 0
+  for (const region of regions) {
+    out += fn(xml.slice(cursor, region.start)) + xml.slice(region.start, region.end)
+    cursor = region.end
+  }
+  return out + fn(xml.slice(cursor))
+}
+
+function findDocxOutsideTextboxMatch(
+  xml: string,
+  pattern: RegExp,
+): { readonly start: number; readonly end: number; readonly xml: string } | null {
+  const regions = docxTextboxRegions(xml)
+  const search = (segment: string, offset: number) => {
+    const match = pattern.exec(segment)
+    if (!match) return null
+    return {
+      start: offset + match.index,
+      end: offset + match.index + match[0].length,
+      xml: match[0],
+    }
+  }
+  if (regions.length === 0) return search(xml, 0)
+  let cursor = 0
+  for (const region of regions) {
+    const found = search(xml.slice(cursor, region.start), cursor)
+    if (found) return found
+    cursor = region.end
+  }
+  return search(xml.slice(cursor), cursor)
+}
+
 const TEXT_TOKEN_RE =
   /<w:t(?:\s+[^>]*)?>([\s\S]*?)<\/w:t>|<w:tab(?:\s+[^>]*)?\/>|<w:br(?:\s+[^>]*)?\/>/g
 
@@ -226,15 +299,18 @@ function paragraphText(xml: string): string {
 
 function parseParagraphs(xml: string): ParagraphNode[] {
   const nodes: ParagraphNode[] = []
+  const masked = maskDocxTextboxes(xml)
   PARAGRAPH_RE.lastIndex = 0
   let match: RegExpExecArray | null
-  while ((match = PARAGRAPH_RE.exec(xml)) !== null) {
-    const value = match[0]
+  while ((match = PARAGRAPH_RE.exec(masked)) !== null) {
+    const start = match.index
+    const end = start + match[0].length
+    const value = xml.slice(start, end)
     nodes.push({
-      start: match.index,
-      end: match.index + value.length,
+      start,
+      end,
       xml: value,
-      text: paragraphText(value),
+      text: paragraphText(match[0]),
     })
   }
   return nodes
@@ -253,30 +329,38 @@ function nonEmptyLines(text: string): string[] {
  * 其余 `<w:t>` 清空(不删 run,避免把批注/书签等附属节点一起丢掉)。
  */
 function setParagraphText(xml: string, text: string): string | null {
-  const textRe = /<w:t(?:\s+[^>]*)?>[\s\S]*?<\/w:t>/g
-  if (textRe.test(xml)) {
-    let first = true
-    return xml.replace(textRe, () => {
+  const textRe = /<w:t(?:\s[^>]*)?>[\s\S]*?<\/w:t>/g
+  let first = true
+  let replaced = false
+  const next = mapDocxOutsideTextboxes(xml, (chunk) => {
+    if (!/<w:t(?:\s[^>]*)?>[\s\S]*?<\/w:t>/.test(chunk)) return chunk
+    replaced = true
+    return chunk.replace(textRe, () => {
       const content = first ? escapeHtml(text) : ''
       first = false
       return `<w:t xml:space="preserve">${content}</w:t>`
     })
-  }
+  })
+  if (replaced) return next
 
-  const runMatch = /<w:r(?:\s+[^>]*)?>[\s\S]*?<\/w:r>/.exec(xml)
+  const runMatch = findDocxOutsideTextboxMatch(xml, /<w:r(?:\s[^>]*)?>[\s\S]*?<\/w:r>/)
   if (runMatch) {
-    const insertAt = runMatch.index + runMatch[0].lastIndexOf('</w:r>')
+    const insertAt = runMatch.start + runMatch.xml.lastIndexOf('</w:r>')
     return `${xml.slice(0, insertAt)}<w:t xml:space="preserve">${escapeHtml(
       text,
     )}</w:t>${xml.slice(insertAt)}`
   }
 
-  const open = /^<w:p(?:\s+[^>]*)?>/.exec(xml)
+  const open = /^<w:p(?:\s[^>]*)?>/.exec(xml)
   if (!open) return null
-  const pPr = /<w:pPr>[\s\S]*?<\/w:pPr>/.exec(xml)?.[0] ?? ''
-  return `${open[0]}${pPr}<w:r><w:t xml:space="preserve">${escapeHtml(text)}</w:t></w:r></w:p>`
+  const pPr = /<w:pPr>[\s\S]*?<\/w:pPr>/.exec(maskDocxTextboxes(xml))?.[0] ?? ''
+  const runXml = `<w:r><w:t xml:space="preserve">${escapeHtml(text)}</w:t></w:r>`
+  if (docxTextboxRegions(xml).length > 0) {
+    const insertAt = open[0].length + (xml.startsWith(pPr, open[0].length) ? pPr.length : 0)
+    return `${xml.slice(0, insertAt)}${runXml}${xml.slice(insertAt)}`
+  }
+  return `${open[0]}${pPr}${runXml}</w:p>`
 }
-
 interface LoadedDocxXml {
   readonly zip: JSZip
   readonly xml: string
@@ -1095,10 +1179,11 @@ interface XmlRegion {
 function documentTableRegions(xml: string): XmlRegion[] {
   const tokenRe = /<(\/?)(w:tbl)\b[^>]*?(\/?)>/g
   const regions: XmlRegion[] = []
+  const masked = maskDocxTextboxes(xml)
   let depth = 0
   let start = -1
   let match: RegExpExecArray | null
-  while ((match = tokenRe.exec(xml)) !== null) {
+  while ((match = tokenRe.exec(masked)) !== null) {
     const closing = match[1] === '/'
     const selfClosing = match[3] === '/'
     if (closing) {
@@ -1114,7 +1199,6 @@ function documentTableRegions(xml: string): XmlRegion[] {
   }
   return regions
 }
-
 function findChildRegions(
   xml: string,
   rootTag: 'w:tbl' | 'w:tr',
@@ -1210,7 +1294,7 @@ function stripNestedDocxTables(cellXml: string): string {
 }
 
 function docxCellText(cellXml: string): string {
-  const scrubbed = stripNestedDocxTables(cellXml)
+  const scrubbed = maskDocxTextboxes(stripNestedDocxTables(cellXml))
   const paragraphs = scrubbed.match(/<w:p(?:\s+[^>]*)?(?:\/>|>[\s\S]*?<\/w:p>)/g) ?? []
   return paragraphs
     .map((paragraph) => paragraphText(paragraph))
@@ -1913,10 +1997,7 @@ async function patchDocxParagraphItems<T extends ParagraphBuilderItem>(
   if ('reason' in loaded) return { bytes: null, reason: loaded.reason }
   const { zip, xml } = loaded
 
-  // 文本框里会出现嵌套 <w:p>,正则切分会把外层段落提前截断,直接放弃写回。
-  if (xml.includes('<w:txbxContent')) {
-    return { bytes: null, reason: 'textbox-unsupported' }
-  }
+  // 文本框内部段落由 maskDocxTextboxes 屏蔽，正文写回时保持文本框内容原样。
 
   const docParagraphs = parseParagraphs(xml).filter((node) => node.text.trim().length > 0)
   const originalLines = nonEmptyLines(originalText)
@@ -2285,18 +2366,19 @@ async function readDocxHyperlinkRelationships(zip: JSZip): Promise<Map<string, s
 }
 
 function paragraphInnerHtml(xml: string, links: ReadonlyMap<string, string>): string {
-  if (!xml.includes('<w:hyperlink')) {
+  const content = maskDocxTextboxes(xml)
+  if (!content.includes('<w:hyperlink')) {
     let plain = ''
     DOCX_RUN_RE.lastIndex = 0
     let match: RegExpExecArray | null
-    while ((match = DOCX_RUN_RE.exec(xml)) !== null) plain += runHtml(match[0])
+    while ((match = DOCX_RUN_RE.exec(content)) !== null) plain += runHtml(match[0])
     return plain
   }
   let html = ''
   const tokenRe =
     /<w:hyperlink\b([^>]*)>([\s\S]*?)<\/w:hyperlink>|<w:r(?:\s+[^>]*)?>[\s\S]*?<\/w:r>/g
   let match: RegExpExecArray | null
-  while ((match = tokenRe.exec(xml)) !== null) {
+  while ((match = tokenRe.exec(content)) !== null) {
     if (match[2] === undefined) {
       html += runHtml(match[0])
       continue
@@ -2314,7 +2396,6 @@ function paragraphInnerHtml(xml: string, links: ReadonlyMap<string, string>): st
   }
   return html
 }
-
 /** 读出 docx 段落正文，生成可直接喂给现有富文本编辑器的初始 HTML。 */
 const DOCX_HEADER_REL_TYPE =
   'http://schemas.openxmlformats.org/officeDocument/2006/relationships/header'
@@ -3062,16 +3143,6 @@ export async function extractDocxEditorSeed(data: Uint8Array): Promise<{
   const { zip, xml } = loaded
   const pageLayout = await readDocxPageLayout(zip, xml)
   const hyperlinkRelations = await readDocxHyperlinkRelationships(zip)
-  if (xml.includes('<w:txbxContent')) {
-    return {
-      html: '',
-      paragraphs: [],
-      images: [],
-      tables: [],
-      pageLayout,
-      reason: 'textbox-unsupported',
-    }
-  }
   const nodes = parseParagraphs(xml).filter((node) => node.text.trim().length > 0)
   const images = await extractDocxImages(zip, xml)
   const tables = extractDocxTables(xml)
@@ -3094,7 +3165,8 @@ export async function extractDocxEditorSeed(data: Uint8Array): Promise<{
     }
   }
   for (const node of nodes) {
-    const pPr = /<w:pPr>[\s\S]*?<\/w:pPr>/.exec(node.xml)?.[0] ?? ''
+    const maskedNode = maskDocxTextboxes(node.xml)
+    const pPr = /<w:pPr>[\s\S]*?<\/w:pPr>/.exec(maskedNode)?.[0] ?? ''
     const heading = headingLevelOf(pPr)
     const align = alignmentOf(pPr)
     const styleParts: string[] = []
@@ -3777,7 +3849,8 @@ function buildRichParagraphXml(
     return setParagraphText(`<w:p>${templateXml.replace(/^<w:p\s*\/>/, '')}</w:p>`, paragraph.text)
   }
 
-  let pPr = /<w:pPr>[\s\S]*?<\/w:pPr>/.exec(templateXml)?.[0] ?? ''
+  const maskedTemplate = maskDocxTextboxes(templateXml)
+  let pPr = /<w:pPr>[\s\S]*?<\/w:pPr>/.exec(maskedTemplate)?.[0] ?? ''
   if (paragraph.align) {
     const jcValue =
       paragraph.align === 'justify' ? 'both' : paragraph.align === 'left' ? 'left' : paragraph.align
@@ -3790,7 +3863,7 @@ function buildRichParagraphXml(
   pPr = applyParagraphLayout(pPr, paragraph)
   pPr = applyListNumbering(pPr, paragraph, numberingPlan)
 
-  const firstRun = /<w:r(?:\s+[^>]*)?>[\s\S]*?<\/w:r>/.exec(templateXml)?.[0] ?? ''
+  const firstRun = /<w:r(?:\s+[^>]*)?>[\s\S]*?<\/w:r>/.exec(maskedTemplate)?.[0] ?? ''
   let baseRPr = /<w:rPr>([\s\S]*?)<\/w:rPr>/.exec(firstRun)?.[1] ?? ''
   // 原首 run 的字体/字号/颜色/高亮不能泄漏到本次编辑后的每个 run：
   // 提取种子时这些格式已逐 run 写进 HTML，这里按 run 显式重放。
@@ -3869,10 +3942,24 @@ function buildRichParagraphXml(
   const runXml = runParts.join('')
 
   const open = /^<w:p(?:\s+[^>]*)?>/.exec(templateXml)?.[0] ?? '<w:p>'
-  const preservedDrawings = (templateXml.match(new RegExp(DOCX_DRAWING_RE_SOURCE, 'g')) ?? [])
-    .map((drawing) => `<w:r>${drawing}</w:r>`)
-    .join('')
-  return `${open}${pPr}${runXml}${preservedDrawings}</w:p>`
+  return `${open}${pPr}${runXml}${preservedRichNonTextXml(templateXml)}</w:p>`
+}
+
+/** 保留原段落里不属于正文文字的图形、VML 与文本框 run，避免富文本写回丢失。 */
+function preservedRichNonTextXml(templateXml: string): string {
+  const pieces: string[] = []
+  for (const drawing of templateXml.match(new RegExp(DOCX_DRAWING_RE_SOURCE, 'g')) ?? []) {
+    pieces.push(`<w:r>${drawing}</w:r>`)
+  }
+  for (const pict of templateXml.match(/<w:pict(?:\s[^>]*)?>[\s\S]*?<\/w:pict>/g) ?? []) {
+    pieces.push(`<w:r>${pict}</w:r>`)
+  }
+  for (const run of templateXml.match(
+    /<w:r(?:\s[^>]*)?>\s*<w:txbxContent(?:\s[^>]*)?>[\s\S]*?<\/w:txbxContent>\s*<\/w:r>/g,
+  ) ?? []) {
+    pieces.push(run)
+  }
+  return pieces.join('')
 }
 
 /** 用编辑器里的富文本段落写回原 docx（保留原段落样式与结构，只改被编辑的段落）。 */
