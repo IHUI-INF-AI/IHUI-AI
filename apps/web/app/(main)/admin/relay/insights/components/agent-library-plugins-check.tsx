@@ -6,16 +6,19 @@
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { Loader2, Puzzle, RefreshCw } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { libraryRequest, type LibraryStatus } from './agent-library-types'
 import type { LibraryScanList, LibraryScanReport } from './agent-library-scan-types'
 import { AgentLibraryScanSheet } from './agent-library-scan-sheet'
+type TFn = (key: string, values?: Record<string, string | number>) => string
 import { ScanLegend, ScanTags } from './agent-library-scan-ui'
 
 /** Library 的 plugins 目录安检卡片（2026-12-21，补齐 skillscan 插件目录 Web 入口）。 */
 export function AgentLibraryPluginsCheck({ status }: { status: LibraryStatus }) {
+  const t = useTranslations('admin.relayLibraryCheck') as unknown as TFn
   const [view, setView] = React.useState<LibraryScanReport | null>(null)
   const q = useQuery({
     queryKey: ['admin', 'relay', 'library', 'scan', 'plugins'],
@@ -31,14 +34,13 @@ export function AgentLibraryPluginsCheck({ status }: { status: LibraryStatus }) 
         <div>
           <h3 className="flex items-center gap-1.5 text-body font-medium">
             <Puzzle className="h-4 w-4" aria-hidden />
-            插件目录检查 Plugins
+            {t('title')}
             <span className="text-label font-normal text-muted-foreground">
-              平台独占：Web 管理端
+              {t('webOnly')}
             </span>
           </h3>
           <p className="text-label text-muted-foreground">
-            扫描 Library 的 plugins 目录下的插件包（.claude-plugin/plugin.json、SKILL.md、hooks
-            与脚本），只做本地静态规则检查；关闭上方安全检测时不读取文件。
+            {t('desc')}
           </p>
           <ScanLegend off={status.skillCheckOff === true} hasWarnings={hasWarnings} />
         </div>
@@ -49,20 +51,20 @@ export function AgentLibraryPluginsCheck({ status }: { status: LibraryStatus }) 
           disabled={status.skillCheckOff === true || q.isFetching}
         >
           <RefreshCw className={q.isFetching ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} aria-hidden />
-          重新检查
+          {t('recheck')}
         </Button>
       </div>
       {status.skillCheckOff === true ? null : q.isLoading ? (
         <p className="flex items-center gap-1.5 text-label text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-          检查插件目录中…
+          {t('checking')}
         </p>
       ) : q.error ? (
         <p className="rounded-md bg-destructive/5 p-3 text-body text-destructive">
-          {q.error instanceof Error ? toUserFriendlyMessage(q.error) : '插件目录检查失败'}
+          {q.error instanceof Error ? toUserFriendlyMessage(q.error) : t('checkFailed')}
         </p>
       ) : items.length === 0 ? (
-        <p className="text-label text-muted-foreground">plugins 目录下还没有插件。</p>
+        <p className="text-label text-muted-foreground">{t('emptyPlugins')}</p>
       ) : (
         <div className="space-y-2">
           {items.map((r) => (
@@ -76,8 +78,7 @@ export function AgentLibraryPluginsCheck({ status }: { status: LibraryStatus }) 
                   <ScanTags report={r} onOpen={setView} />
                 </div>
                 <p className="text-label text-muted-foreground">
-                  文件 {r.summary.files} 个 · 警告 {r.summary.warnings} 条 · 提示 {r.summary.notes}{' '}
-                  条{r.missing ? ' · 缺少 SKILL.md' : ''}
+                  {t('summary', { files: r.summary.files, warnings: r.summary.warnings, notes: r.summary.notes })}{r.missing ? t('missingSkillSuffix') : ''}
                 </p>
               </div>
             </div>
