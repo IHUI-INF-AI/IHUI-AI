@@ -17543,7 +17543,9 @@
       "redo": "やり直し",
       "strikethrough": "取り消し線",
       "underline": "下線",
-      "undo": "元に戻す"
+      "undo": "元に戻す",
+      "superscript": "上付き文字",
+      "subscript": "下付き文字"
     },
     "image": "画像を挿入",
     "wordCount": "{count} 文字",

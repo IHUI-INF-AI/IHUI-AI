@@ -1862,6 +1862,8 @@ export interface DocxEditorRun {
   readonly italic?: boolean
   readonly underline?: boolean
   readonly strike?: boolean
+  readonly superscript?: boolean
+  readonly subscript?: boolean
   /** 字号（磅）。 */
   readonly fontSize?: number
   /** 字体名称（如 宋体 / 微软雅黑 / Arial）。 */
@@ -1876,7 +1878,7 @@ export interface DocxEditorRun {
 export interface DocxEditorParagraph extends ParagraphBuilderItem {
   readonly runs: readonly DocxEditorRun[]
   readonly heading?: 1 | 2 | 3
-  readonly align?: 'left' | 'center' | 'right'
+  readonly align?: 'left' | 'center' | 'right' | 'justify'
   readonly list?: 'bullet' | 'ordered'
   readonly ordinal?: number
   readonly quote?: boolean
@@ -1955,6 +1957,7 @@ function alignmentOf(pPr: string): DocxEditorParagraph['align'] {
   const jc = /<w:jc[^>]*w:val="([^"]*)"/.exec(pPr)?.[1] ?? ''
   if (jc === 'center') return 'center'
   if (jc === 'right' || jc === 'end') return 'right'
+  if (jc === 'both' || jc === 'distribute') return 'justify'
   return undefined
 }
 
@@ -2031,6 +2034,9 @@ function runHtml(runXml: string): string {
   const highlight = normalizeColor(fill)
   if (highlight) styles.push(`background-color:#${highlight}`)
   if (styles.length > 0) inner = `<span style="${styles.join(';')}">${inner}</span>`
+  const vertAlign = /<w:vertAlign\b[^>]*w:val="([^"]*)"/.exec(rPr)?.[1]
+  if (vertAlign === 'superscript') inner = `<sup>${inner}</sup>`
+  else if (vertAlign === 'subscript') inner = `<sub>${inner}</sub>`
   return inner
 }
 
@@ -2935,6 +2941,8 @@ export function parseEditorHtmlToParagraphs(html: string): DocxEditorParagraph[]
       !!a.italic === !!b.italic &&
       !!a.underline === !!b.underline &&
       !!a.strike === !!b.strike &&
+      !!a.superscript === !!b.superscript &&
+      !!a.subscript === !!b.subscript &&
       a.fontSize === b.fontSize &&
       a.fontFamily === b.fontFamily &&
       a.color === b.color &&
@@ -2967,11 +2975,17 @@ export function parseEditorHtmlToParagraphs(html: string): DocxEditorParagraph[]
       const fontFamily = firstFontFamily(style.fontFamily) ?? inherited.fontFamily
       const color = normalizeColor(style.color) ?? inherited.color
       const highlight = normalizeColor(style.backgroundColor) ?? inherited.highlight
+      const isSup = tag === 'sup' || style.verticalAlign === 'super'
+      const isSub = tag === 'sub' || style.verticalAlign === 'sub'
+      const superscript = isSup ? true : isSub ? false : inherited.superscript
+      const subscript = isSub ? true : isSup ? false : inherited.subscript
       const next = {
         bold: inherited.bold || styleMarkValue(element, style) || undefined,
         italic: inherited.italic || styleItalicValue(element, style) || undefined,
         underline: inherited.underline || styleDecoration(element, style) || undefined,
         strike: inherited.strike || styleStrike(element, style) || undefined,
+        superscript: superscript || undefined,
+        subscript: subscript || undefined,
         fontSize,
         fontFamily,
         color,
@@ -2997,7 +3011,13 @@ export function parseEditorHtmlToParagraphs(html: string): DocxEditorParagraph[]
     if (!text.trim()) return
     let align = options.align
     const rawAlign = (el as HTMLElement).style.textAlign
-    if (!align && (rawAlign === 'center' || rawAlign === 'right' || rawAlign === 'left')) {
+    if (
+      !align &&
+      (rawAlign === 'center' ||
+        rawAlign === 'right' ||
+        rawAlign === 'left' ||
+        rawAlign === 'justify')
+    ) {
       align = rawAlign
     }
     const blockStyle = (el as HTMLElement).style
@@ -3168,7 +3188,8 @@ function buildRichParagraphXml(templateXml: string, paragraph: DocxEditorParagra
 
   let pPr = /<w:pPr>[\s\S]*?<\/w:pPr>/.exec(templateXml)?.[0] ?? ''
   if (paragraph.align) {
-    const jcValue = paragraph.align === 'left' ? 'left' : paragraph.align
+    const jcValue =
+      paragraph.align === 'justify' ? 'both' : paragraph.align === 'left' ? 'left' : paragraph.align
     if (pPr) {
       pPr = `${removeWordTag(pPr, 'jc')}<w:jc w:val="${jcValue}"/></w:pPr>`
     } else {
@@ -3206,6 +3227,9 @@ function buildRichParagraphXml(templateXml: string, paragraph: DocxEditorParagra
       rPr = applyMark(rPr, 'i', !!run.italic)
       rPr = applyMark(rPr, 'u', !!run.underline, ' w:val="single"')
       rPr = applyMark(rPr, 'strike', !!run.strike)
+      rPr = removeWordTag(rPr, 'vertAlign')
+      if (run.superscript) rPr += '<w:vertAlign w:val="superscript"/>'
+      else if (run.subscript) rPr += '<w:vertAlign w:val="subscript"/>'
       if (run.fontFamily) {
         rPr = removeWordTag(rPr, 'rFonts')
         const family = escapeXmlAttr(run.fontFamily)
