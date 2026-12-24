@@ -863,7 +863,8 @@ async def on_reauth_success(account_id: int) -> None:
     try:
         await ensure_tables(conn)
         row = await conn.fetchrow(
-            "SELECT user_id, platform, probe_interval_minutes, display_name FROM publish_accounts a "
+            "SELECT a.user_id, a.platform, s.probe_interval_minutes, a.display_name "
+            "FROM publish_accounts a "
             "LEFT JOIN publish_session_state s ON s.account_id=a.id WHERE a.id=$1",
             account_id,
         )
