@@ -159,6 +159,19 @@ describe('全部功能 · 补录清单（ALL_EXTRA_FEATURE_GROUPS）', () => {
     }
   })
 
+  it('OpenClaw 工作台、智能体与规格子页补齐进全部功能目录', () => {
+    const byHref = new Map(items.map((item) => [item.href, item]))
+    for (const [href, label] of [
+      ['/openclaw', 'OpenClaw 工作台'],
+      ['/agents/create', '创建智能体'],
+      ['/agents/my', '我的智能体'],
+      ['/spec/generate', '生成规格'],
+      ['/spec/templates', '规格模板'],
+    ] as const) {
+      expect(byHref.get(href)?.dynamicLabel, href).toBe(label)
+    }
+  })
+
   it('模型定价与联系我们补齐进全部功能目录', () => {
     const byHref = new Map(items.map((item) => [item.href, item]))
     expect(byHref.get('/models/pricing')?.dynamicLabel).toBe('模型定价')
