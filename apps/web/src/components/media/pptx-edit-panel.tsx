@@ -764,6 +764,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
   const [styleDrafts, setStyleDrafts] = React.useState<Record<string, PptxTextStyleState>>({})
   const [boxDrafts, setBoxDrafts] = React.useState<Record<string, PptxTextBoxGeometry>>({})
   const [blockLinkDrafts, setBlockLinkDrafts] = React.useState<Record<string, string>>({})
+  const [tableLinkDrafts, setTableLinkDrafts] = React.useState<Record<string, string>>({})
   const [imageDrafts, setImageDrafts] = React.useState<Record<string, string>>({})
   const [imageBoxDrafts, setImageBoxDrafts] = React.useState<Record<string, PptxTextBoxGeometry>>(
     {},
@@ -809,6 +810,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     setStyleDrafts({})
     setBoxDrafts({})
     setBlockLinkDrafts({})
+    setTableLinkDrafts({})
     setImageDrafts({})
     setImageBoxDrafts({})
     setImageDraftStates({})
@@ -1159,9 +1161,24 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     return count
   }, [blockLinkDrafts, slides])
 
+  const tableLinkChanges = React.useMemo(() => {
+    let count = 0
+    for (const slide of slides) {
+      if (slide.blank) continue
+      for (const table of slide.tables) {
+        if (table.isNew) continue
+        const draft = tableLinkDrafts[table.id]
+        if (draft === undefined) continue
+        if (draft.trim() !== (table.hyperlink ?? '')) count += 1
+      }
+    }
+    return count
+  }, [slides, tableLinkDrafts])
+
   const changedCount =
     contentChangedCount +
     textLinkChanges +
+    tableLinkChanges +
     newTablesCount +
     tableStructureChanges +
     tableMergeChanges +
@@ -1178,6 +1195,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
   const usesDeckPlan =
     slideSizeChanges > 0 ||
     textLinkChanges > 0 ||
+    tableLinkChanges > 0 ||
     newTablesCount > 0 ||
     tableMergeChanges > 0 ||
     structuralChanges > 0 ||
@@ -1277,6 +1295,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         !sameNumberList(table.columnWidths, table.sourceColumnWidths) ||
         !sameNumberList(table.rowHeights, table.sourceRowHeights) ||
         !sameMerges(table.merges, table.sourceMerges) ||
+        (tableLinkDrafts[table.id] !== undefined &&
+          tableLinkDrafts[table.id].trim() !== (table.hyperlink ?? '')) ||
         table.cells.some((cell) => {
           const styleDraft = cellStyleDrafts[cell.id]
           return (
@@ -1321,6 +1341,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     setBlockLinkDrafts((prev) => ({ ...prev, [block.id]: value }))
   }
 
+  const setTableLink = (table: UiTable, value: string) => {
+    setTableLinkDrafts((prev) => ({ ...prev, [table.id]: value }))
+  }
+
   const resetBlock = (block: UiTextBlock) => {
     setDrafts((prev) => {
       const next = { ...prev }
@@ -1354,6 +1378,12 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       return next
     })
     setTableOpsDrafts((prev) => {
+      if (!(table.id in prev)) return prev
+      const next = { ...prev }
+      delete next[table.id]
+      return next
+    })
+    setTableLinkDrafts((prev) => {
       if (!(table.id in prev)) return prev
       const next = { ...prev }
       delete next[table.id]
@@ -2262,15 +2292,21 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       otherShapeCount: active.otherShapeCount,
     }
     const copiedTableOps: Record<string, PptxTableStructureOp[]> = {}
+    const copiedTableLinkDrafts: Record<string, string> = {}
     for (const table of active.tables) {
       const ops = tableOpsDrafts[table.id]
       if (ops?.length) {
         copiedTableOps[`${key}:${table.sourceIndex}`] = ops.map((op) => ({ ...op }))
       }
+      const linkDraft = tableLinkDrafts[table.id]
+      if (linkDraft !== undefined && linkDraft.trim() !== (table.hyperlink ?? '')) {
+        copiedTableLinkDrafts[`${key}:${table.sourceIndex}`] = linkDraft
+      }
     }
     setBoxDrafts((prev) => ({ ...prev, ...copiedBoxDrafts }))
     setBlockLinkDrafts((prev) => ({ ...prev, ...copiedBlockLinkDrafts }))
     setTableOpsDrafts((prev) => ({ ...prev, ...copiedTableOps }))
+    setTableLinkDrafts((prev) => ({ ...prev, ...copiedTableLinkDrafts }))
     setImageBoxDrafts((prev) => ({ ...prev, ...copiedImageBoxDrafts }))
     setImageDraftStates((prev) => ({ ...prev, ...copiedImageDraftStates }))
     setShapeDrafts((prev) => ({ ...prev, ...copiedShapeDrafts }))
@@ -2532,11 +2568,15 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           }
           const columnsChanged = !sameNumberList(table.columnWidths, table.sourceColumnWidths)
           const rowsChanged = !sameNumberList(table.rowHeights, table.sourceRowHeights)
-          if (columnsChanged || rowsChanged) {
+          const linkDraft = tableLinkDrafts[table.id]
+          const currentLink = linkDraft !== undefined ? linkDraft.trim() : (table.hyperlink ?? '')
+          const linkChanged = currentLink !== (table.hyperlink ?? '')
+          if (columnsChanged || rowsChanged || linkChanged) {
             tableGeometry.push({
               sourceIndex: table.sourceIndex,
               ...(columnsChanged ? { columnWidths: [...table.columnWidths] } : {}),
               ...(rowsChanged ? { rowHeights: [...table.rowHeights] } : {}),
+              ...(linkChanged ? { hyperlink: currentLink || null } : {}),
             })
           }
           for (const cell of table.cells) {
@@ -2791,12 +2831,16 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           }
           const columnsChanged = !sameNumberList(table.columnWidths, table.sourceColumnWidths)
           const rowsChanged = !sameNumberList(table.rowHeights, table.sourceRowHeights)
-          if (columnsChanged || rowsChanged) {
+          const linkDraft = tableLinkDrafts[table.id]
+          const currentLink = linkDraft !== undefined ? linkDraft.trim() : (table.hyperlink ?? '')
+          const linkChanged = currentLink !== (table.hyperlink ?? '')
+          if (columnsChanged || rowsChanged || linkChanged) {
             tableGeometry.push({
               slideIndex: slide.originIndex,
               sourceIndex: table.sourceIndex,
               ...(columnsChanged ? { columnWidths: [...table.columnWidths] } : {}),
               ...(rowsChanged ? { rowHeights: [...table.rowHeights] } : {}),
+              ...(linkChanged ? { hyperlink: currentLink || null } : {}),
             })
           }
           for (const cell of table.cells) {
@@ -4609,6 +4653,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                           !table.isNew &&
                           ((tableOpsDrafts[table.id]?.length ?? 0) > 0 ||
                             !sameMerges(table.merges, table.sourceMerges) ||
+                            (tableLinkDrafts[table.id] !== undefined &&
+                              tableLinkDrafts[table.id].trim() !== (table.hyperlink ?? '')) ||
                             table.cells.some((cell) => {
                               const styleDraft = cellStyleDrafts[cell.id]
                               return (
@@ -4653,6 +4699,23 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                 </Button>
                               ) : null}
                             </div>
+                            {!table.isNew ? (
+                              <div className="mb-2 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
+                                <label className="inline-flex min-w-0 flex-1 items-center gap-1">
+                                  <span className="shrink-0">{t('shapeLink')}</span>
+                                  <input
+                                    type="text"
+                                    inputMode="url"
+                                    value={tableLinkDrafts[table.id] ?? table.hyperlink ?? ''}
+                                    onChange={(event) => setTableLink(table, event.target.value)}
+                                    placeholder={t('shapeLinkPlaceholder')}
+                                    aria-label={t('shapeLinkAria', { name: table.name })}
+                                    data-testid={`pptx-edit-table-link-${activeNumber}-${table.sourceIndex}`}
+                                    className="h-7 min-w-[180px] flex-1 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:border-primary"
+                                  />
+                                </label>
+                              </div>
+                            ) : null}
                             <div className="mb-2 flex flex-wrap items-center gap-1.5">
                               <Button
                                 variant="outline"

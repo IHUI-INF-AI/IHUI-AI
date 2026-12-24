@@ -160,6 +160,8 @@ export interface PptxEditableTable {
   /** 合并单元格区域；无合并时为空数组。 */
   readonly merges: readonly PptxTableMerge[]
   readonly cells: readonly PptxEditableTableCell[]
+  /** 表格外部超链接地址（http/https/mailto）。 */
+  readonly hyperlink?: string
 }
 
 export interface PptxEditableImage {
@@ -341,6 +343,8 @@ export interface PptxSlideTableGeometryEdit {
   readonly columnWidths?: readonly number[]
   /** 调整后的行高（EMU）；未传表示保持原行高。 */
   readonly rowHeights?: readonly number[]
+  /** 表格外部超链接；null 表示移除链接。 */
+  readonly hyperlink?: string | null
 }
 
 export interface PptxSlideTableMergesEdit {
@@ -1488,6 +1492,7 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
         rowHeights,
         merges: shape.merges ? shape.merges.map((merge) => ({ ...merge })) : [],
         cells,
+        ...(shape.hyperlink ? { hyperlink: shape.hyperlink } : {}),
       })
     }
     const firstLine = blocks[0]?.text
@@ -2816,8 +2821,10 @@ function applyTableMerges(
 }
 
 function applyTableGeometryEdits(
+  doc: Document,
   frames: readonly Element[],
   edits: readonly PptxSlideTableGeometryEdit[] | undefined,
+  hyperlinkRids?: ReadonlyMap<number, string | null>,
 ): PptxPatchReason | null {
   if (!edits || edits.length === 0) return null
   for (const edit of edits) {
@@ -2865,6 +2872,11 @@ function applyTableGeometryEdits(
         delta += next - old
       })
       adjustTableFrameExt(frame, 'cy', delta)
+    }
+    if (edit.hyperlink !== undefined) {
+      if (!setShapeHyperlink(doc, frame, hyperlinkRids?.get(edit.sourceIndex) ?? null)) {
+        return 'xml-failed'
+      }
     }
   }
   return null
@@ -2936,6 +2948,7 @@ function applySlideEdits(
   shapeHyperlinkRids?: ReadonlyMap<number, string | null>,
   addedShapeHyperlinkRids?: readonly (string | null)[],
   textHyperlinkRids?: ReadonlyMap<number, string | null>,
+  tableHyperlinkRids?: ReadonlyMap<number, string | null>,
 ): PptxPatchReason | null {
   if (!applySlideBackground(doc, plan.background)) return 'xml-failed'
   if (!applySlideTransition(doc, plan.transition)) return 'xml-failed'
@@ -2979,7 +2992,7 @@ function applySlideEdits(
   const frames = descendants(doc.documentElement, 'graphicFrame')
   const structureError = applyTableStructures(doc, frames, plan.tableStructures)
   if (structureError) return structureError
-  const geometryError = applyTableGeometryEdits(frames, plan.tableGeometry)
+  const geometryError = applyTableGeometryEdits(doc, frames, plan.tableGeometry, tableHyperlinkRids)
   if (geometryError) return geometryError
   const mergeError = applyTableMerges(doc, frames, plan.tableMerges)
   if (mergeError) return mergeError
@@ -3548,6 +3561,23 @@ async function patchPptxDeck(
         textHyperlinkRids.set(edit.sourceIndex, added.rid)
       }
     }
+    const tableHyperlinkRids = new Map<number, string | null>()
+    if (spec.tableGeometry?.some((edit) => edit.hyperlink !== undefined)) {
+      for (const edit of spec.tableGeometry) {
+        if (edit.hyperlink === undefined) continue
+        const normalized = normalizePptxHyperlink(edit.hyperlink)
+        if (normalized === undefined) return { changed: 0, reason: 'hyperlink-invalid' }
+        if (normalized === null) {
+          tableHyperlinkRids.set(edit.sourceIndex, null)
+          continue
+        }
+        const added = addHyperlinkRelationship(workingRels, normalized)
+        if (!added) return { changed: 0, reason: 'xml-failed' }
+        workingRels = added.rels
+        relsXml = added.rels
+        tableHyperlinkRids.set(edit.sourceIndex, added.rid)
+      }
+    }
     let xml = rawXml
     if (editCount > 0) {
       const doc = parseXml(rawXml)
@@ -3561,6 +3591,7 @@ async function patchPptxDeck(
         shapeHyperlinkRids,
         addedShapeHyperlinkRids,
         textHyperlinkRids,
+        tableHyperlinkRids,
       )
       if (error) return { changed: 0, reason: error }
       xml = serializeXml(doc, rawXml)
@@ -3982,7 +4013,10 @@ export async function patchPptxEdits(
     ...tableGeometryBySlide.keys(),
   ])
 
-  if (textEdits.some((edit) => edit.hyperlink !== undefined)) {
+  if (
+    textEdits.some((edit) => edit.hyperlink !== undefined) ||
+    tableGeometry.some((edit) => edit.hyperlink !== undefined)
+  ) {
     const deckSlides: PptxDeckSlide[] = deck.slides.map((slide) => ({
       kind: 'keep',
       sourceIndex: slide.index,
@@ -4026,7 +4060,7 @@ export async function patchPptxEdits(
     }
     const slideGeometry = tableGeometryBySlide.get(slideIndex) ?? []
     if (slideGeometry.length > 0) {
-      const geometryError = applyTableGeometryEdits(frames, slideGeometry)
+      const geometryError = applyTableGeometryEdits(doc, frames, slideGeometry)
       if (geometryError) return { changed: 0, reason: geometryError }
     }
     const slideCellEdits = cellBySlide.get(slideIndex) ?? []

@@ -431,6 +431,40 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     expect(table.rowHeights).toEqual([1080000, 1000000])
   })
 
+  it('支持设置表格对象超链接并随复制幻灯片一并写回', async () => {
+    const bytes = await makeTablePptx()
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <PptxEditPanel
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
+        name="表格链接验证.pptx"
+        onClose={() => {}}
+        onSaved={(blob, name) => {
+          saved.push({ blob, name })
+        }}
+      />,
+    )
+
+    const linkInput = await screen.findByTestId('pptx-edit-table-link-1-0')
+    fireEvent.change(linkInput, { target: { value: 'https://example.com/table' } })
+    expect(screen.getByText('已修改')).toBeTruthy()
+    fireEvent.click(screen.getByTestId('pptx-edit-duplicate-slide'))
+    expect(screen.getByTestId('pptx-edit-table-link-2-0')).toBeTruthy()
+
+    fireEvent.click(screen.getByTestId('pptx-edit-save'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const deck = await parsePptxVisual(await saved[0]!.blob.arrayBuffer())
+    expect(deck.slides).toHaveLength(2)
+    for (const slide of deck.slides) {
+      const table = slide.shapes.find((shape) => shape.kind === 'table')
+      expect(table?.hyperlink).toBe('https://example.com/table')
+    }
+  })
+
   it('支持修改当前幻灯片切换效果与速度并写回演示文稿', async () => {
     const bytes = await makePptx()
     const saved: { blob: Blob; name: string }[] = []
