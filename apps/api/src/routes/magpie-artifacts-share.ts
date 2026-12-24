@@ -33,6 +33,7 @@ import {
   ensureShareVisitor,
   handleShareCommentsPost,
   handleShareRuntimePost,
+  handleShareSamplePost,
   serveShareCommentEvents,
   serveShareEvents,
   serveShareServerEvents,
@@ -270,7 +271,7 @@ function shareAccessPatchFromBody(raw: Record<string, unknown>): ShareAccessPatc
   const patch: ShareAccessPatch = {}
   const pick = (camel: string, snake: string): unknown =>
     raw[camel] !== undefined ? raw[camel] : raw[snake]
-  const put = (key: keyof ShareAccessPatch, value: unknown): void => {
+  const put = (key: Exclude<keyof ShareAccessPatch, 'comments'>, value: unknown): void => {
     if (typeof value === 'string') patch[key] = value
   }
   put('access', raw.access)
@@ -433,7 +434,7 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
     let share = await loadShareOr404(shareId, reply)
     if ('statusCode' in share) return share
     const visitorId = ensureShareVisitor(request, reply, share.id)
-    const deviceId = ensureShareDevice(request, reply, share.id)
+    ensureShareDevice(request, reply, share.id)
     const accountToken = cookieValue(request, 'magpie_account')
     if (accountToken) {
       const accountEmail = await verifyShareAccountToken(accountToken)
@@ -757,6 +758,7 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
   )
   server.get('/api/shares/:shareId/rt/comments/events', serveShareCommentEvents)
   server.post('/api/shares/:shareId/rt/comments', { bodyLimit: 2 << 20 }, handleShareCommentsPost)
+  server.post('/api/shares/:shareId/rt/sample', { bodyLimit: 48 << 20 }, handleShareSamplePost)
   server.post('/api/shares/:shareId/rt/_api/:call', { bodyLimit: 2 << 20 }, handleShareRuntimePost)
   server.get('/api/shares/:shareId/rt/_api/events', serveShareEvents)
   server.get('/api/shares/:shareId/rt/_api/server/events', serveShareServerEvents)

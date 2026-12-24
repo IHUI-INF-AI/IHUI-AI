@@ -3210,3 +3210,16 @@
 - **验证读数**：`relay-magpie-artifacts-share.test.ts` **9/9** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：直接复用上一批的 `injectArtifactOg` 与既有 `accessRequestReply` 403 页面，不新增路由或模板。
 - **边界说明**：只有浏览器接受 HTML 时才返回带元数据的落地页；无 `Accept: text/html` 的请求仍返回精简文本 403；落地页的 CSP 仍为 `default-src 'none'`、脚本仅 nonce、`frame-ancestors 'none'`，元数据注入不引入脚本或外链。
+
+### 第 455 批（2026-12-24）：共享页支持 AI 采样（复用本仓号池转发器 + interact 角色门 + 20 次/小时限流）
+
+- **缺口与目标**：上游分享页可在 `interact` 及以上角色下通过 `POST /api/shares/<id>/rt/sample` 调用页面 AI（NDJSON 返回、每人每小时 20 次）；本仓分享页运行时的 `sharedPageRuntimeConfig` 之前只暴露 `db`/`room`/`endpoints`/`server`，运行时虽已带 `sample` 客户端实现，但共享页没有 `/rt/sample` 路由，也没有角色与限额校验，页面里的 `claude.use("sample")` 无法工作。
+- **实现**：
+  - `services/relay-magpie-artifacts-rate.ts`：抽出通用 `allowArtifactWindowRate(artifactId, fileName, most, windowMs, now, env)`，复用原有锁内读取计数文件、过滤窗口、未满追加并原子落盘的实现；`allowArtifactMinuteRate` 改为调用它（60 秒窗口），不新增第二套限流。
+  - `services/relay-magpie-artifacts-sample-api.ts`：把原 `handleArtifactSample` 中页面令牌打开之后的采样核心抽成 `respondArtifactSample(reply, artifactId, capabilities, c)`，并导出 `readSampleCall`（大小/JSON 校验）与 `sampleErrorReply`（统一错误 JSON）；本地页入口改为调用同一核心，模型选择、号池转发器、缓存、分钟限流与并发槽位逻辑保持原样。
+  - `services/relay-magpie-artifacts-share-live.ts`：`sharedPageRuntimeConfig` 仅在版本声明 `sample` 且访客为 owner 或 `interact` 及以上角色时暴露 `caps.sample`；新增 `handleShareSamplePost`，依次校验请求体、分享运行时令牌、分享仍有效、`share` 能力声明与 `interact`+ 角色，再用新增 `allowArtifactWindowRate(artifactId, share-sample-<shareId>.json, 20, 3600000)` 做每分享每小时 20 次限额，最后调用 `respondArtifactSample` 走本仓账号池/渠道转发器，不直连厂商、不依赖 `SHARE_SAMPLE_URL` 外部服务。
+  - `routes/magpie-artifacts-share.ts`：注册 `POST /api/shares/:shareId/rt/sample`（48 MiB 请求体上限，与本地页一致）。
+  - 新增 `tests/relay-magpie-artifacts-share-sample.test.ts`：覆盖 interact 访客从分享页配置拿到 `caps.sample` 并成功采样、第二次同问命中缓存、降为 `view` 后配置隐藏 capability 且旧令牌调用 403；未声明 `sample` 与非法令牌拒绝；连续 20 次成功后第 21 次返回 429 `rate_limited`。
+- **验证读数**：`relay-magpie-artifacts-share-sample.test.ts` **2/2**、`relay-magpie-artifacts-share.test.ts` **9/9**、`relay-magpie-artifacts-sample.test.ts` **3/3** 通过（共 14/14）；隔离 TypeScript `[api] TOTAL_DIAGS 48 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：采样核心、模型目录选择、`forwardToChannel` 号池转发器、缓存、分钟限流、并发槽位、分享令牌与角色判断全部复用既有实现；仅新增一个共享页入口和通用窗口限流函数，没有另起模型调用链路或第二套权限体系。
+- **边界说明**：角色不足时页面配置不暴露 `caps.sample`，服务端仍独立校验，不能靠旧令牌绕过；小时限额按分享维度落盘，重启与多进程仍生效，页面内的每分钟 60 次制品限流继续叠加；仅版本显式声明 `sample` 才可用，图片需同时声明 `{sample:{images:true}}`；未配置可用模型时仍按既有采样链路返回 `sampling_disabled`。

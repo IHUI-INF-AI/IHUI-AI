@@ -30,7 +30,6 @@ import {
 import {
   ArtifactRuntimeError,
   artifactPageToken,
-  verifyArtifactPageToken,
   type ArtifactRuntimeConfig,
 } from './relay-magpie-artifacts-runtime.js'
 import { apiError, parseBody, runtimeDoc, strField } from './relay-magpie-artifacts-runtime-api.js'
@@ -52,6 +51,13 @@ import {
   shareCommentEventsOffset,
 } from './relay-magpie-artifacts-share-comments.js'
 import { shareDataStoreScope, shareServerStoreScope } from './relay-magpie-artifacts-share-store.js'
+import { allowArtifactWindowRate } from './relay-magpie-artifacts-rate.js'
+import {
+  ArtifactSampleError,
+  readSampleCall,
+  respondArtifactSample,
+  sampleErrorReply,
+} from './relay-magpie-artifacts-sample-api.js'
 import {
   compileArtifactDbRuleSet,
   type ArtifactDbLevelName,
@@ -276,14 +282,15 @@ export async function sharedPageRuntimeConfig(
 ): Promise<ArtifactRuntimeConfig> {
   const version = shareVersionOf(share, meta) ?? meta.versions[meta.versions.length - 1]
   const declared = version?.capabilities ?? {}
+  const asked = share.requests.find((r) => r.visitor === visitorId)
+  const owner = shareVisitorIsOwner(share, visitorId)
+  const role = shareWriterRole(share, inviteToken, visitorId)
   const caps: Record<string, unknown> = {}
   if (declared.db) caps.db = declared.db
   if (declared.room) caps.room = declared.room
   if (declared.endpoints) caps.endpoints = declared.endpoints
   if (declared.server) caps.server = declared.server
-  const asked = share.requests.find((r) => r.visitor === visitorId)
-  const owner = shareVisitorIsOwner(share, visitorId)
-  const role = shareWriterRole(share, inviteToken, visitorId)
+  if (declared.sample && (owner || shareRoleCanWrite(role))) caps.sample = declared.sample
   const comments = shareCommentsOn(share)
   const canComment = comments && (owner || shareRoleCanComment(role))
   return {
@@ -312,7 +319,7 @@ export async function sharedPageRuntimeConfig(
 
 async function loadLiveShare(
   shareId: string,
-  capability: 'db' | 'room' | 'endpoints' | 'server',
+  capability: 'db' | 'room' | 'endpoints' | 'server' | 'sample',
 ): Promise<{ share: ArtifactShareRecord; meta: ArtifactMeta }> {
   const share = await resolveSharedArtifact(shareId)
   if (!share) throw new ArtifactRuntimeError('revoked', 'this shared artifact is gone', 404)
@@ -645,6 +652,46 @@ export async function handleShareRuntimePost(
   }
 }
 
+/** 共享页 AI 采样：interact 及以上角色可用，每分享每小时 20 轮，复用本地页采样核心与号池转发器。 */
+export async function handleShareSamplePost(
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<unknown> {
+  try {
+    const shareId = String((request.params as { shareId?: string }).shareId ?? '')
+    const c = readSampleCall(request.body)
+    const visitorId = await verifyShareRuntimeToken(shareId, typeof c.t === 'string' ? c.t : '')
+    if (!visitorId) throw new ArtifactSampleError(403, 'not_granted', 'invalid visitor token')
+    const { share, meta } = await loadLiveShare(shareId, 'sample')
+    assertLiveShareAccess(share, request, visitorId)
+    const role = shareWriterRole(share, readCookie(request, `magpie_share_${shareId}`), visitorId)
+    if (!shareRoleCanWrite(role)) {
+      throw new ArtifactSampleError(
+        403,
+        'not_granted',
+        'sampling on a shared page needs interact access or higher',
+      )
+    }
+    const allowed = await allowArtifactWindowRate(
+      share.artifactId,
+      `share-sample-${share.id}.json`,
+      20,
+      3_600_000,
+    )
+    if (!allowed) {
+      throw new ArtifactSampleError(
+        429,
+        'rate_limited',
+        'a shared page asks at most 20 times an hour',
+      )
+    }
+    const version = shareVersionOf(share, meta) ?? meta.versions[meta.versions.length - 1]
+    return await respondArtifactSample(reply, share.artifactId, version?.capabilities ?? {}, c)
+  } catch (e) {
+    return sampleErrorReply(reply, e)
+  }
+}
+
 /** 分享页 server 同步事件流（SSE），复用制品 server 的 seq 监听。 */
 export async function serveShareServerEvents(
   request: FastifyRequest,
@@ -886,7 +933,6 @@ export async function serveShareCommentEvents(
         // 已断开
       }
     }
-    const end = () => cleanup()
     let offset = await shareCommentEventsOffset(share.artifactId)
     let polling = false
     const poll = setInterval(() => {
