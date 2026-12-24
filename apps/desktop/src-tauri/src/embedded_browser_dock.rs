@@ -7767,7 +7767,7 @@ pub fn reflow_for_main_resize(app: &AppHandle) {
 /// 直接从主 WebView2 的 DOM 里量「当前真正可见」的 `[data-ihui-dock-host]`，
 /// 走独立命令 `embedded_browser_dock_measured` 回填。旧生产 chunk 的
 /// 2s 轮询可能选中隐藏宿位、报出错误 x；这份实测值用于压住它。
-/// 停靠区实测脚本：定义 `window.__ihuiDockMeasure`，挂 ResizeObserver（事件驱动）+ 1000ms 兜底环。
+/// 停靠区实测脚本：定义 `__ihuiDockMeasure`，挂 ResizeObserver（事件驱动）+ 1000ms 兜底环。
 ///
 /// 2026-12-17 对标 Chrome（运行时流畅度）：此前的 `measure_dock_from_frontend` 每次调用都
 /// 把整段（≈9KB）重新 eval 一遍，还顺带 clearInterval 重建 400ms 定时环 —— 主窗 Resize
@@ -7777,7 +7777,7 @@ pub fn reflow_for_main_resize(app: &AppHandle) {
 #[cfg(target_os = "windows")]
 const DOCK_MEASURE_JS: &str = r#"
 (function () {
-  window.__ihuiDockMeasure = function () {
+  __ihuiDockMeasure = function () {
   try {
     var styleId = 'ihui-dock-zero-padding';
     var style = document.getElementById(styleId);
@@ -7801,9 +7801,9 @@ const DOCK_MEASURE_JS: &str = r#"
     var report = function (payload, sig) {
       if (!window.__TAURI_INTERNALS__ || !window.__TAURI_INTERNALS__.invoke) return;
       var now = Date.now();
-      if (window.__ihuiDockSig === sig && now - (window.__ihuiDockSentAt || 0) < 1200) return;
-      window.__ihuiDockSig = sig;
-      window.__ihuiDockSentAt = now;
+      if (__ihuiDockSig === sig && now - (__ihuiDockSentAt || 0) < 1200) return;
+      __ihuiDockSig = sig;
+      __ihuiDockSentAt = now;
       try {
         window.__TAURI_INTERNALS__.invoke('embedded_browser_dock_measured', payload).catch(function () {});
       } catch (e) {}
@@ -7822,20 +7822,20 @@ const DOCK_MEASURE_JS: &str = r#"
     // 拖分隔条 / 拉窗口 / 面板展开收起时按帧合并（rAF）立刻实测回传，不再干等 400ms 定时环
     // （此前拖分隔条时原生页最多滞后 400ms 才跟上，手感就是"卡"）。定时环降频为兜底。
     if (typeof ResizeObserver === 'function') {
-      if (!window.__ihuiDockRo) {
-        window.__ihuiDockRo = new ResizeObserver(function () {
-          if (window.__ihuiDockRaf) return;
-          window.__ihuiDockRaf = window.requestAnimationFrame(function () {
-            window.__ihuiDockRaf = 0;
-            try { window.__ihuiDockMeasure(); } catch (e) {}
+      if (!__ihuiDockRo) {
+        __ihuiDockRo = new ResizeObserver(function () {
+          if (__ihuiDockRaf) return;
+          __ihuiDockRaf = window.requestAnimationFrame(function () {
+            __ihuiDockRaf = 0;
+            try { __ihuiDockMeasure(); } catch (e) {}
           });
         });
-        window.__ihuiDockSeen = new WeakSet();
+        __ihuiDockSeen = new WeakSet();
       }
       for (var oi = 0; oi < hosts.length; oi++) {
-        if (!window.__ihuiDockSeen.has(hosts[oi])) {
-          window.__ihuiDockSeen.add(hosts[oi]);
-          try { window.__ihuiDockRo.observe(hosts[oi]); } catch (e) {}
+        if (!__ihuiDockSeen.has(hosts[oi])) {
+          __ihuiDockSeen.add(hosts[oi]);
+          try { __ihuiDockRo.observe(hosts[oi]); } catch (e) {}
         }
       }
     }
@@ -7965,18 +7965,18 @@ const DOCK_MEASURE_JS: &str = r#"
     );
   } catch (e) {}
   };
-  try { window.__ihuiDockMeasure(); } catch (e) {}
-  if (window.__ihuiDockTimer) { try { clearInterval(window.__ihuiDockTimer); } catch (e) {} }
+  try { __ihuiDockMeasure(); } catch (e) {}
+  if (__ihuiDockTimer) { try { clearInterval(__ihuiDockTimer); } catch (e) {} }
   // 回到前台（取消最小化/从托盘恢复）立刻补测一次，不等兜底环。
   try {
     document.addEventListener('visibilitychange', function () {
-      if (!document.hidden) { try { window.__ihuiDockMeasure(); } catch (e) {} }
+      if (!document.hidden) { try { __ihuiDockMeasure(); } catch (e) {} }
     });
   } catch (e) {}
   // 2026-12-17 对标 Chrome：真正触发测量的已改成 ResizeObserver（上面按帧派发），
   // 这个定时环只做兜底（RO 覆盖不到的删除/重建等）；降频到 1000ms 少做 60% 的强制布局。
   // 上报去重阈值 1200ms、原生侧新鲜窗口 2500ms：1000ms 环命中去重后每 2s 仍会实报一次，新鲜窗口保得住。
-  window.__ihuiDockTimer = setInterval(function () { try { window.__ihuiDockMeasure(); } catch (e) {} }, 1000);
+  __ihuiDockTimer = setInterval(function () { try { __ihuiDockMeasure(); } catch (e) {} }, 1000);
 })();
 "#;
 
@@ -7993,7 +7993,7 @@ pub fn measure_dock_from_frontend(app: &AppHandle) {
         return;
     };
     let _ = main.eval(format!(
-        "(function(){{if(typeof window.__ihuiDockMeasure==='function'){{try{{window.__ihuiDockMeasure();}}catch(e){{}}return;}}{DOCK_MEASURE_JS}}})();"
+        "(function(){{if(typeof __ihuiDockMeasure==='function'){{try{{__ihuiDockMeasure();}}catch(e){{}}return;}}{DOCK_MEASURE_JS}}})();"
     ));
 }
 
@@ -8582,8 +8582,8 @@ fn sync_tab_mute(app: &AppHandle, id: u64) {
 fn pick_script(token: &str) -> String {
     let token_lit = serde_json::to_string(token).unwrap_or_else(|_| "\"\"".to_string());
     r#"(() => {
-  if (window.__IHUI_DOCK_PICK_READY) return;
-  window.__IHUI_DOCK_PICK_READY = true;
+  if (__IHUI_DOCK_PICK_READY) return;
+  __IHUI_DOCK_PICK_READY = true;
   var token = __IHUI_DOCK_PICK_TOKEN__;
   var started = false;
   var hl = null;
@@ -8697,8 +8697,8 @@ fn pick_script(token: &str) -> String {
     window.addEventListener('scroll', onScroll, true);
     window.addEventListener('resize', onScroll);
   }
-  window.__ihuiDockPickStart = start;
-  window.__ihuiDockPickStop = stop;
+  __ihuiDockPickStart = start;
+  __ihuiDockPickStop = stop;
 })();"#
     .replace("__IHUI_DOCK_PICK_TOKEN__", &token_lit)
 }
@@ -10612,13 +10612,13 @@ async fn active_page_source(app: &AppHandle) -> Result<String, String> {
     let wv = active_webview(app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
     let start_script = r##"(function(){
   try {
-    window.__ihuiSourceProbe = { done: false, ok: false, text: '', error: '' };
+    __ihuiSourceProbe = { done: false, ok: false, text: '', error: '' };
     fetch(location.href, { credentials: 'include', cache: 'force-cache' }).then(function(r){
       return r.text().then(function(t){ return { ok: r.ok, status: r.status, text: t }; });
     }).then(function(x){
-      window.__ihuiSourceProbe = { done: true, ok: x.ok, status: x.status, text: x.text, error: '' };
+      __ihuiSourceProbe = { done: true, ok: x.ok, status: x.status, text: x.text, error: '' };
     }).catch(function(e){
-      window.__ihuiSourceProbe = { done: true, ok: false, text: '', error: String((e && e.message) || e) };
+      __ihuiSourceProbe = { done: true, ok: false, text: '', error: String((e && e.message) || e) };
     });
     return JSON.stringify({ started: true });
   } catch (e) {
@@ -10627,7 +10627,7 @@ async fn active_page_source(app: &AppHandle) -> Result<String, String> {
 })()"##;
     let started = crate::embedded_browser_agent::eval_json_on(&wv, start_script, Duration::from_secs(5)).await;
     if started.is_ok() {
-        let poll_script = "JSON.stringify((function(){var p=window.__ihuiSourceProbe||{};return {done:!!p.done,ok:!!p.ok,text:p.text||'',error:p.error||''};})())";
+        let poll_script = "JSON.stringify((function(){var p=__ihuiSourceProbe||{};return {done:!!p.done,ok:!!p.ok,text:p.text||'',error:p.error||''};})())";
         for _ in 0..24 {
             let _ = tauri::async_runtime::spawn_blocking(|| std::thread::sleep(Duration::from_millis(120))).await;
             if let Ok(value) = crate::embedded_browser_agent::eval_json_on(&wv, poll_script, Duration::from_secs(4)).await {
@@ -10743,8 +10743,8 @@ const READER_SCRIPT: &str = r##"(function(){
   function exitReader() {
     var old = document.getElementById('__ihui_reader_root');
     if (old) old.remove();
-    try { document.documentElement.style.overflow = window.__IHUI_READER_PREV_OVERFLOW || ''; } catch (e) {}
-    window.__IHUI_READER_ON = false;
+    try { document.documentElement.style.overflow = __IHUI_READER_PREV_OVERFLOW || ''; } catch (e) {}
+    __IHUI_READER_ON = false;
   }
   try {
     if (document.getElementById('__ihui_reader_root')) {
@@ -10964,10 +10964,10 @@ const READER_SCRIPT: &str = r##"(function(){
     }
     root.appendChild(bar);
     root.appendChild(wrap);
-    window.__IHUI_READER_PREV_OVERFLOW = document.documentElement.style.overflow || '';
+    __IHUI_READER_PREV_OVERFLOW = document.documentElement.style.overflow || '';
     document.documentElement.style.overflow = 'hidden';
     document.body.appendChild(root);
-    window.__IHUI_READER_ON = true;
+    __IHUI_READER_ON = true;
     return JSON.stringify({ on: true });
   } catch (e) {
     return JSON.stringify({ on: false, error: String((e && e.message) || e) });
@@ -11109,7 +11109,7 @@ pub async fn embedded_browser_dock_reader_set(
 ) -> Result<bool, String> {
     if let Some(want) = enabled {
         if let Some(wv) = active_webview(&app) {
-            let probe = r##"(function(){try{return JSON.stringify({on: !!window.__IHUI_READER_ON})}catch(e){return JSON.stringify({on:false})}})()"##;
+            let probe = r##"(function(){try{return JSON.stringify({on: !!__IHUI_READER_ON})}catch(e){return JSON.stringify({on:false})}})()"##;
             if let Ok(value) = crate::embedded_browser_agent::eval_json_on(
                 &wv,
                 probe,
@@ -11129,9 +11129,9 @@ pub async fn embedded_browser_dock_reader_set(
 
 const TRANSLATE_RESTORE_SCRIPT: &str = r##"(function(){
   try {
-    var st = window.__ihuiTranslateState;
+    var st = __ihuiTranslateState;
     if (!st || !st.active) {
-      if (st) window.__ihuiTranslateState = null;
+      if (st) __ihuiTranslateState = null;
       return JSON.stringify({ ok: true, restored: false, count: 0 });
     }
     var count = 0;
@@ -11144,7 +11144,7 @@ const TRANSLATE_RESTORE_SCRIPT: &str = r##"(function(){
     if (typeof st.prevLang === 'string') {
       try { document.documentElement.lang = st.prevLang; } catch (e) {}
     }
-    window.__ihuiTranslateState = null;
+    __ihuiTranslateState = null;
     return JSON.stringify({ ok: true, restored: true, count: count });
   } catch (e) {
     return JSON.stringify({ ok: false, restored: false, error: String((e && e.message) || e) });
@@ -11154,7 +11154,7 @@ const TRANSLATE_RESTORE_SCRIPT: &str = r##"(function(){
 const TRANSLATE_EXTRACT_TEMPLATE: &str = r##"(function(){
   try {
     var TARGET = __IHUI_TRANSLATE_TARGET__;
-    var existing = window.__ihuiTranslateState;
+    var existing = __ihuiTranslateState;
     if (existing && existing.active) {
       return JSON.stringify({ ok: true, active: true, texts: [], count: 0, truncated: false });
     }
@@ -11204,7 +11204,7 @@ const TRANSLATE_EXTRACT_TEMPLATE: &str = r##"(function(){
       nodes.push({ node: n, original: original });
       if (!seen[key]) { seen[key] = 1; unique.push(key); }
     }
-    window.__ihuiTranslateState = { active: false, target: TARGET, nodes: nodes };
+    __ihuiTranslateState = { active: false, target: TARGET, nodes: nodes };
     return JSON.stringify({
       ok: true,
       active: false,
@@ -11221,7 +11221,7 @@ const TRANSLATE_EXTRACT_TEMPLATE: &str = r##"(function(){
 
 const TRANSLATE_APPLY_TEMPLATE: &str = r##"(function(){
   try {
-    var st = window.__ihuiTranslateState;
+    var st = __ihuiTranslateState;
     if (!st || !Array.isArray(st.nodes)) return JSON.stringify({ ok: false, error: '翻译状态丢失' });
     var map = __IHUI_TRANSLATE_MAP__;
     var target = __IHUI_TRANSLATE_TARGET__;
@@ -13188,15 +13188,15 @@ pub async fn embedded_browser_dock_print_pdf(
 /// 由宿主把这些动作真实派发到我们新建的标签上，语义与真实弹窗一致。
 const PAGE_WINDOW_SHIM_JS: &str = r#"(function(){
   try {
-    if (window.__ihuiWindowShim) { return; }
-    window.__ihuiWindowShim = 1;
+    if (__ihuiWindowShim) { return; }
+    __ihuiWindowShim = 1;
   } catch (e) { return; }
   function post(o) {
     try {
       window.dispatchEvent(new CustomEvent('__ihui_host_post_v1', { detail: JSON.stringify(o) }));
     } catch (e) {}
   }
-  window.__ihuiSeq = window.__ihuiSeq || 0;
+  __ihuiSeq = __ihuiSeq || 0;
   var children = {};
   // 相对地址按当前页解析：window.open('/a/b','_self') 必须落在本站绝对地址上。
   function absUrl(x) {
@@ -13211,8 +13211,8 @@ const PAGE_WINDOW_SHIM_JS: &str = r#"(function(){
       try { location.href = abs; } catch (e) {}
       return window;
     }
-    window.__ihuiSeq += 1;
-    var key = 'k' + window.__ihuiSeq + '-' + Date.now().toString(36);
+    __ihuiSeq += 1;
+    var key = 'k' + __ihuiSeq + '-' + Date.now().toString(36);
     var loc = {
       href: abs,
       toString: function(){ return abs; },
@@ -13241,12 +13241,12 @@ const PAGE_WINDOW_SHIM_JS: &str = r#"(function(){
       });
     } catch (e) { child.location = loc; }
     children[key] = child;
-    window.__ihuiChildren = children;
+    __ihuiChildren = children;
     post({ __ihuiOpen: 1, key: key, url: abs, name: name || '' });
     return child;
   };
   // 子标签把授权码/导航意图回传时，宿主会调到这里，按真实弹窗派发 message 事件。
-  window.__ihuiChildPostMessage = function(key, msg, origin) {
+  __ihuiChildPostMessage = function(key, msg, origin) {
     var c = children[key];
     if (!c) { return false; }
     try {
@@ -13296,8 +13296,8 @@ const PAGE_HOST_BRIDGE_SHIM_JS: &str = r#"(function(){
 
 const PAGE_CONTEXT_MENU_JS: &str = r#"(function(){
   try {
-    if (window.__ihuiContextMenu) { return; }
-    window.__ihuiContextMenu = 1;
+    if (__ihuiContextMenu) { return; }
+    __ihuiContextMenu = 1;
   } catch (e) { return; }
   function sendHost(payload) {
     try {
@@ -13575,7 +13575,7 @@ fn install_dock_opener_channel(
                 // 没有补丁（老页面）时退回普通 postMessage。
                 let _ = opener.eval(format!(
                     "(function(){{var k={};var m={};var o={};var ok=false;\
-                     try{{ok=typeof window.__ihuiChildPostMessage==='function'&&window.__ihuiChildPostMessage(k,m,o);}}catch(e){{}}\
+                     try{{ok=typeof __ihuiChildPostMessage==='function'&&__ihuiChildPostMessage(k,m,o);}}catch(e){{}}\
                      if(!ok){{try{{window.postMessage(m,o);}}catch(e){{}}}}}})()",
                     js_string(&child_key),
                     js_string(&payload),
@@ -13628,8 +13628,8 @@ fn install_dock_opener_channel(
 /// 把 postMessage / 导航 / 自关全部转回发起标签，语义与真实弹窗一致。
 const OPENER_PROXY_JS: &str = r#"(function(){
   try {
-    if (window.__ihuiOpenerBridge) { return; }
-    window.__ihuiOpenerBridge = 1;
+    if (__ihuiOpenerBridge) { return; }
+    __ihuiOpenerBridge = 1;
   } catch (e) { return; }
   var OPEN_URL = __OPEN_URL__;
   function send(kind, payload, origin) {
@@ -15848,9 +15848,9 @@ pub fn embedded_browser_dock_home(app: AppHandle) -> Result<(), String> {
 #[tauri::command]
 pub fn embedded_browser_dock_pick(app: AppHandle, enabled: bool) -> Result<(), String> {
     let script = if enabled {
-        "window.__ihuiDockPickStart && window.__ihuiDockPickStart();"
+        "__ihuiDockPickStart && __ihuiDockPickStart();"
     } else {
-        "window.__ihuiDockPickStop && window.__ihuiDockPickStop();"
+        "__ihuiDockPickStop && __ihuiDockPickStop();"
     };
     eval_active(&app, script)?;
     let mut s = state(&app);
@@ -17192,7 +17192,7 @@ const FIND_SCRIPT: &str = r#"
     }
     if(!needle){
       if(window.CSS&&CSS.highlights){CSS.highlights.delete(KEY);CSS.highlights.delete(ACTIVE);}
-      window.__ihuiFind=null;
+      __ihuiFind=null;
       return JSON.stringify({count:0,index:-1});
     }
     if(!(window.CSS&&CSS.highlights&&window.Highlight)){
@@ -17247,11 +17247,11 @@ const FIND_SCRIPT: &str = r#"
     var count=groups.length;
     if(!count){
       if(window.CSS&&CSS.highlights){CSS.highlights.delete(KEY);CSS.highlights.delete(ACTIVE);}
-      window.__ihuiFind={key:needle+'\u0000'+(matchCase?'1':'0'),index:-1};
+      __ihuiFind={key:needle+'\u0000'+(matchCase?'1':'0'),index:-1};
       return JSON.stringify({count:0,index:0});
     }
     var key=needle+'\u0000'+(matchCase?'1':'0');
-    var prev=window.__ihuiFind;
+    var prev=__ihuiFind;
     var oldIndex=(prev&&prev.key===key)?prev.index:-1;
     var next=oldIndex<0?(forward?0:count-1):(oldIndex+(forward?1:-1)+count)%count;
     CSS.highlights.set(KEY,allHl);
@@ -17261,7 +17261,7 @@ const FIND_SCRIPT: &str = r#"
     var activeRange=groups[next][0];
     var el=activeRange&&(activeRange.startContainer.parentElement||activeRange.startContainer.parentNode);
     if(el&&el.scrollIntoView){el.scrollIntoView({block:'center'});}
-    window.__ihuiFind={key:key,index:next};
+    __ihuiFind={key:key,index:next};
     return JSON.stringify({count:count,index:next+1});
   }catch(e){return JSON.stringify({count:0,index:-1,error:String(e)});}
 })()
@@ -19108,57 +19108,56 @@ mod tests {
     #[test]
     fn helper_globals_hide_prelude_covers_runtime_helpers() {
         let js = crate::embedded_browser_agent_tools::HELPER_HIDE_JS;
-        assert!(js.contains("Object.getOwnPropertyDescriptor(window, name)"));
-        assert!(js.contains("Object.defineProperty(window, name, {"));
-        assert!(js.contains("enumerable: false"));
-        assert!(js.contains("configurable: true"));
-        assert!(js.contains("set: function (v) { store[name] = v; }"));
-        assert!(js.contains("'__ihuiNav'"));
-        assert!(js.contains("'__ihuiBarInstalled'"));
-        assert!(js.contains("'__ihuiBarRender'"));
-        assert!(js.contains("'__ihuiPick'"));
-        assert!(js.contains("'__ihuiPickActive'"));
-        assert!(js.contains("'__ihuiPickOff'"));
-        assert!(js.contains("'__ihuiAgentBadge'"));
-        assert!(js.contains("'__ihuiAgentConfirm'"));
-        assert!(js.contains("'__ihuiAgentBusy'"));
-        assert!(js.contains("'__ihuiAgentObs'"));
-        assert!(js.contains("'__ihuiAgentTools'"));
-        assert!(js.contains("'__ihuiPageApiV1'"));
-        assert!(js.contains("'__ihuiAgentPageApiInstall'"));
-        assert!(js.contains("'__ihuiAgentPageApiError'"));
-        assert!(js.contains("'__ihuiAgentToolsError'"));
-        assert!(js.contains("'__ihuiFrameAssist'"));
-        assert!(js.contains("'__ihuiFrameChildEls'"));
-        assert!(js.contains("'__ihuiFrameAnnounce'"));
-        assert!(js.contains("'__ihuiFrameRectOf'"));
-        assert!(js.contains("'__ihuiFrameFid'"));
-        assert!(js.contains("'__ihuiRespFloor'"));
-        assert!(js.contains("'__ihuiNetIdleSince'"));
-        assert!(js.contains("'__ihuiDialogShim'"));
-        assert!(js.contains("'__ihuiDialogSync'"));
-        assert!(js.contains("'__ihuiDialogDrain'"));
-        assert!(js.contains("'__ihuiWindowShim'"));
-        assert!(js.contains("'__ihuiSeq'"));
-        assert!(js.contains("'__ihuiChildren'"));
-        assert!(js.contains("'__ihuiChildPostMessage'"));
-        assert!(js.contains("'__ihuiContextMenu'"));
-        assert!(js.contains("'__ihuiOpenerBridge'"));
-        assert!(js.contains("'__IHUI_DOCK_PICK_READY'"));
-        assert!(js.contains("'__ihuiDockPickStart'"));
-        assert!(js.contains("'__ihuiDockPickStop'"));
-        assert!(js.contains("'__ihuiDockMeasure'"));
-        assert!(js.contains("'__ihuiDockSig'"));
-        assert!(js.contains("'__ihuiDockSentAt'"));
-        assert!(js.contains("'__ihuiDockRo'"));
-        assert!(js.contains("'__ihuiDockRaf'"));
-        assert!(js.contains("'__ihuiDockSeen'"));
-        assert!(js.contains("'__ihuiDockTimer'"));
-        assert!(js.contains("'__ihuiSourceProbe'"));
-        assert!(js.contains("'__ihuiTranslateState'"));
-        assert!(js.contains("'__ihuiFind'"));
-        assert!(js.contains("'__IHUI_READER_ON'"));
-        assert!(js.contains("'__IHUI_READER_PREV_OVERFLOW'"));
+        assert!(js.starts_with("let __ihuiLexical = true, "));
+        assert!(js.ends_with(";"));
+        assert!(!js.contains("Object.defineProperty(window"));
+        assert!(!js.contains("Object.getOwnPropertyDescriptor"));
+        assert!(js.contains("__ihuiNav"));
+        assert!(js.contains("__ihuiBarInstalled"));
+        assert!(js.contains("__ihuiBarRender"));
+        assert!(js.contains("__ihuiPick"));
+        assert!(js.contains("__ihuiPickActive"));
+        assert!(js.contains("__ihuiPickOff"));
+        assert!(js.contains("__ihuiAgentBadge"));
+        assert!(js.contains("__ihuiAgentConfirm"));
+        assert!(js.contains("__ihuiAgentBusy"));
+        assert!(js.contains("__ihuiAgentObs"));
+        assert!(js.contains("__ihuiAgentTools"));
+        assert!(js.contains("__ihuiPageApiV1"));
+        assert!(js.contains("__ihuiAgentPageApiInstall"));
+        assert!(js.contains("__ihuiAgentPageApiError"));
+        assert!(js.contains("__ihuiAgentToolsError"));
+        assert!(js.contains("__ihuiFrameAssist"));
+        assert!(js.contains("__ihuiFrameChildEls"));
+        assert!(js.contains("__ihuiFrameAnnounce"));
+        assert!(js.contains("__ihuiFrameRectOf"));
+        assert!(js.contains("__ihuiFrameFid"));
+        assert!(js.contains("__ihuiRespFloor"));
+        assert!(js.contains("__ihuiNetIdleSince"));
+        assert!(js.contains("__ihuiDialogShim"));
+        assert!(js.contains("__ihuiDialogSync"));
+        assert!(js.contains("__ihuiDialogDrain"));
+        assert!(js.contains("__ihuiWindowShim"));
+        assert!(js.contains("__ihuiSeq"));
+        assert!(js.contains("__ihuiChildren"));
+        assert!(js.contains("__ihuiChildPostMessage"));
+        assert!(js.contains("__ihuiContextMenu"));
+        assert!(js.contains("__ihuiOpenerBridge"));
+        assert!(js.contains("__IHUI_DOCK_PICK_READY"));
+        assert!(js.contains("__ihuiDockPickStart"));
+        assert!(js.contains("__ihuiDockPickStop"));
+        assert!(js.contains("__ihuiDockMeasure"));
+        assert!(js.contains("__ihuiDockSig"));
+        assert!(js.contains("__ihuiDockSentAt"));
+        assert!(js.contains("__ihuiDockRo"));
+        assert!(js.contains("__ihuiDockRaf"));
+        assert!(js.contains("__ihuiDockSeen"));
+        assert!(js.contains("__ihuiDockTimer"));
+        assert!(js.contains("__ihuiSourceProbe"));
+        assert!(js.contains("__ihuiTranslateState"));
+        assert!(js.contains("__ihuiFind"));
+        assert!(js.contains("__IHUI_READER_ON"));
+        assert!(js.contains("__IHUI_READER_PREV_OVERFLOW"));
         let dock_src = include_str!("embedded_browser_dock.rs");
         let browser_src = include_str!("embedded_browser.rs");
         let dock_hide = dock_src.find(".initialization_script(crate::embedded_browser_agent_tools::HELPER_HIDE_JS)").unwrap();
@@ -19167,8 +19166,8 @@ mod tests {
         let browser_hide = browser_src.find(".initialization_script(crate::embedded_browser_agent_tools::HELPER_HIDE_JS)").unwrap();
         let browser_bar = browser_src.find(".initialization_script(bar_js_with_token(&sentinel_token))").unwrap();
         assert!(browser_hide < browser_bar);
-        assert!(!TRANSLATE_RESTORE_SCRIPT.contains("delete window.__ihuiTranslateState"));
-        assert!(TRANSLATE_RESTORE_SCRIPT.contains("window.__ihuiTranslateState = null"));
+        assert!(!TRANSLATE_RESTORE_SCRIPT.contains("delete __ihuiTranslateState"));
+        assert!(TRANSLATE_RESTORE_SCRIPT.contains("__ihuiTranslateState = null"));
     }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

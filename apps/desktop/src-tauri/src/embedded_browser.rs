@@ -349,14 +349,14 @@ fn webview_debug_port() -> Option<String> {
 
 // ==================== 工具条注入脚本(纯 CSSOM,零 IPC) ====================
 
-/// 工具条注入脚本。定义 `window.__ihuiNav(action, params)`(哨兵导航出口)与
-/// `window.__ihuiBarRender(state)`(Rust 通过 `eval` 推状态)。
+/// 工具条注入脚本。定义 `__ihuiNav(action, params)`(哨兵导航出口)与
+/// `__ihuiBarRender(state)`(Rust 通过 `eval` 推状态)。
 ///
 /// **只允许 CSSOM**(`style.setProperty`),不得出现 `<style>`/`style="..."`,
 /// 否则被第三方站点 CSP `style-src` 拦掉(见模块头 §2)。
 const BAR_JS: &str = r#"(function () {
-  if (window.__ihuiBarInstalled) return;
-  window.__ihuiBarInstalled = true;
+  if (__ihuiBarInstalled) return;
+  __ihuiBarInstalled = true;
   var TAB_H = 34, TOOL_H = 38, TOTAL = TAB_H + TOOL_H;
   // 停靠形态(2026-12-05):主窗右侧工作区由 React 画标签栏/地址栏,页面里不能再画
   // 一条工具条 —— 但交收权胶囊/提示条/确认条必须还在,否则 dock 模式交权时用户
@@ -374,7 +374,7 @@ const BAR_JS: &str = r#"(function () {
     if (text != null) e.textContent = text;
     return e;
   }
-  window.__ihuiNav = function (action, params) {
+  __ihuiNav = function (action, params) {
     var query = params || '';
     // F-100:登录动作必须带本 webview 的随机令牌,宿主据此拒绝伪造哨兵导航。
     // 2026-12-03:agent-control 同带 —— 否则任意页面一条 location.href 就能
@@ -396,7 +396,7 @@ const BAR_JS: &str = r#"(function () {
     b.title = title;
     b.addEventListener('mouseenter', function () { b.style.setProperty('background', '#2f2f2f'); });
     b.addEventListener('mouseleave', function () { b.style.setProperty('background', 'transparent'); });
-    b.addEventListener('click', function (e) { e.preventDefault(); window.__ihuiNav(action, params); });
+    b.addEventListener('click', function (e) { e.preventDefault(); __ihuiNav(action, params); });
     return b;
   }
 
@@ -429,7 +429,7 @@ const BAR_JS: &str = r#"(function () {
   urlInput.type = 'text';
   urlInput.spellcheck = false;
   urlInput.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { e.preventDefault(); window.__ihuiNav('navigate', 'u=' + encodeURIComponent(urlInput.value)); urlInput.blur(); }
+    if (e.key === 'Enter') { e.preventDefault(); __ihuiNav('navigate', 'u=' + encodeURIComponent(urlInput.value)); urlInput.blur(); }
   });
 
   toolbar.appendChild(btn('\u2190', '后退', 'back'));
@@ -500,7 +500,7 @@ const BAR_JS: &str = r#"(function () {
   hintDone.type = 'button';
   hintDone.addEventListener('click', function (e) {
     e.preventDefault();
-    window.__ihuiNav('agent-control', 'to=agent&done=1');
+    __ihuiNav('agent-control', 'to=agent&done=1');
   });
   agentHint.appendChild(hintText);
   agentHint.appendChild(hintDone);
@@ -541,15 +541,15 @@ const BAR_JS: &str = r#"(function () {
   confirmRemember.type = 'button';
   confirmOk.addEventListener('click', function (e) {
     e.preventDefault();
-    window.__ihuiNav('agent-confirm', 'ok=1');
+    __ihuiNav('agent-confirm', 'ok=1');
   });
   confirmNo.addEventListener('click', function (e) {
     e.preventDefault();
-    window.__ihuiNav('agent-confirm', 'ok=0');
+    __ihuiNav('agent-confirm', 'ok=0');
   });
   confirmRemember.addEventListener('click', function (e) {
     e.preventDefault();
-    window.__ihuiNav('agent-confirm', 'ok=1&remember=1');
+    __ihuiNav('agent-confirm', 'ok=1&remember=1');
   });
   agentConfirm.appendChild(confirmText);
   agentConfirm.appendChild(confirmOk);
@@ -744,7 +744,7 @@ const BAR_JS: &str = r#"(function () {
       }, 120000);
     }
   }
-  window.__ihuiAgentBadge = function (p) {
+  __ihuiAgentBadge = function (p) {
     badgeSeq++;
     try { applyAgentBadge(p); } catch (e) {}
   };
@@ -773,14 +773,14 @@ const BAR_JS: &str = r#"(function () {
     agentConfirm.style.setProperty('display', pending ? 'flex' : 'none');
     layoutConfirm();
   }
-  window.__ihuiAgentConfirm = function (p) {
+  __ihuiAgentConfirm = function (p) {
     try { applyAgentConfirm(p); } catch (e) {}
   };
   agentBadge.addEventListener('click', function (e) {
     e.preventDefault();
-    if (agentPhase === 'operating') window.__ihuiNav('agent-control', 'to=user');
-    else if (agentPhase === 'user_taken') window.__ihuiNav('agent-control', 'to=agent');
-    else if (agentPhase === 'waiting_user') window.__ihuiNav('agent-control', 'to=agent&done=1');
+    if (agentPhase === 'operating') __ihuiNav('agent-control', 'to=user');
+    else if (agentPhase === 'user_taken') __ihuiNav('agent-control', 'to=agent');
+    else if (agentPhase === 'waiting_user') __ihuiNav('agent-control', 'to=agent&done=1');
   });
   // 用户真实碰页面 = 立即接管(2026-12-03):AI 在页面上点点点时,人去点一下想拦住它,
   // 旧模型只有点胶囊才生效 —— 等于"人抢不过 AI"。这里把"碰页面"本身当作接管意图。
@@ -790,18 +790,18 @@ const BAR_JS: &str = r#"(function () {
   document.addEventListener('pointerdown', function (e) {
     try {
       if (!e.isTrusted) return;
-      if (window.__ihuiAgentBusy === true) return;
+      if (__ihuiAgentBusy === true) return;
       if (agentPhase !== 'operating') return;
       if (bar.contains(e.target)) return;
       // 停靠形态的胶囊/提示条/确认条不在 bar 里,点它们不能算"碰页面接管"。
       if (agentBadge.contains(e.target) || agentHint.contains(e.target)
           || agentConfirm.contains(e.target)) return;
-      window.__ihuiNav('agent-control', 'to=user');
+      __ihuiNav('agent-control', 'to=user');
     } catch (_) {}
   }, true);
 
   var lastState = { tabs: [], picking: false };
-  window.__ihuiBarRender = function (s) {
+  __ihuiBarRender = function (s) {
     lastState = s || lastState;
     // 标签栏(降级单 webview 模式整条隐藏 —— 没有多标签可言)
     var multi = (s.multiTab !== false);
@@ -818,10 +818,10 @@ const BAR_JS: &str = r#"(function () {
         var titleText = (t.active && document.title) ? document.title : (t.title || t.url || '新标签页');
         var title = el('span', { overflow: 'hidden', 'white-space': 'nowrap', 'text-overflow': 'ellipsis', 'max-width': '160px' }, titleText);
         var x = el('span', { 'flex': '0 0 auto', color: '#888888', cursor: 'pointer', 'font-size': '13px' }, '\u2715');
-        x.addEventListener('click', function (e) { e.stopPropagation(); window.__ihuiNav('close-tab', 'i=' + t.id); });
+        x.addEventListener('click', function (e) { e.stopPropagation(); __ihuiNav('close-tab', 'i=' + t.id); });
         tab.appendChild(title);
         tab.appendChild(x);
-        tab.addEventListener('click', function () { window.__ihuiNav('switch', 'i=' + t.id); });
+        tab.addEventListener('click', function () { __ihuiNav('switch', 'i=' + t.id); });
         tabStrip.appendChild(tab);
       });
       tabStrip.appendChild(newTabBtn);
@@ -840,12 +840,12 @@ const BAR_JS: &str = r#"(function () {
     roBadge.style.setProperty('display', s.pip ? 'inline-flex' : 'none');
     syncShield(!!s.pip, multi);
   };
-  window.__ihuiBarRender(lastState);
+  __ihuiBarRender(lastState);
 })();"#;
 
 // ==================== 元素点选脚本 ====================
 
-/// 元素点选安装/卸载脚本。`window.__ihuiPick(on)` 开关;点选命中后走哨兵
+/// 元素点选安装/卸载脚本。`__ihuiPick(on)` 开关;点选命中后走哨兵
 /// `/picked?d=<encodeURIComponent(json)>&t=<token>` 回传(见模块头 §4)。同样只用 CSSOM。
 ///
 /// F-107:令牌声明在外层 IIFE 闭包内(非 `window` 属性),页面脚本读不到;
@@ -853,10 +853,10 @@ const BAR_JS: &str = r#"(function () {
 const PICK_JS: &str = r#"(function () {
   var SENTINEL = 'https://browser.ihui.invalid/';
   var TOKEN = '__IHUI_SENTINEL_TOKEN__';
-  window.__ihuiPick = function (on) {
-    if (!on) { if (window.__ihuiPickOff) { window.__ihuiPickOff(); } return; }
-    if (window.__ihuiPickActive) return;
-    window.__ihuiPickActive = true;
+  __ihuiPick = function (on) {
+    if (!on) { if (__ihuiPickOff) { __ihuiPickOff(); } return; }
+    if (__ihuiPickActive) return;
+    __ihuiPickActive = true;
     var hl = document.createElement('div');
     var hlProps = {
       position: 'fixed', 'pointer-events': 'none', 'z-index': '2147483646',
@@ -912,9 +912,9 @@ const PICK_JS: &str = r#"(function () {
       document.removeEventListener('click', onClick, true);
       if (hl.parentNode) hl.parentNode.removeChild(hl);
       document.documentElement.style.setProperty('cursor', prevCursor || '');
-      window.__ihuiPickActive = false;
+      __ihuiPickActive = false;
     }
-    window.__ihuiPickOff = off;
+    __ihuiPickOff = off;
     document.addEventListener('mouseover', onMove, true);
     document.addEventListener('click', onClick, true);
   };
@@ -1532,7 +1532,7 @@ fn push_bar_state(app: &AppHandle, webview_label: &str, s: &Session) {
         // on_page_load → refresh_active_bar 走的正是这里,于是"AI 操作中翻到下一页,
         // 胶囊仍在"。
         let js = format!(
-            "if(window.__ihuiBarRender){{window.__ihuiBarRender({});}} if(window.__ihuiAgentBadge){{window.__ihuiAgentBadge({});}} if(window.__ihuiAgentConfirm){{window.__ihuiAgentConfirm({});}}",
+            "if(__ihuiBarRender){{__ihuiBarRender({});}} if(__ihuiAgentBadge){{__ihuiAgentBadge({});}} if(__ihuiAgentConfirm){{__ihuiAgentConfirm({});}}",
             bar_state_json(s),
             crate::embedded_browser_agent::control_snapshot(),
             crate::embedded_browser_agent::confirm_public()
@@ -2024,7 +2024,7 @@ pub(crate) async fn handle_sentinel(app: AppHandle, action: SentinelAction) {
         }
         SentinelAction::Pick(on) => {
             if let Some(wv) = active_wv() {
-                let js = format!("if(window.__ihuiPick){{window.__ihuiPick({});}}", on);
+                let js = format!("if(__ihuiPick){{__ihuiPick({});}}", on);
                 let _ = wv.eval(js);
             }
         }

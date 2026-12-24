@@ -21,36 +21,19 @@ use crate::embedded_browser_dock as dock;
 pub(crate) const PAGE_API_JS: &str = include_str!("../resources/ihui-page-api.js");
 pub(crate) const OBSERVE_JS: &str = include_str!("../resources/ihui-agent-observe.js");
 pub(crate) const TOOLS_JS: &str = include_str!("../resources/ihui-agent-tools.js");
-/// 运行时助手全局隐藏垫片：在页面脚本执行前把宿主注入用到的 `window.__ihui*` 助手预置为
-/// 不可枚举访问器，后续赋值照常生效但不出现在 `Object.keys(window)`/`for..in` 枚举里。
-pub(crate) const HELPER_HIDE_JS: &str = r#"(function(){
-  try {
-    var names = ['__ihuiNav', '__ihuiBarInstalled', '__ihuiBarRender', '__ihuiPick', '__ihuiPickActive', '__ihuiPickOff', '__ihuiAgentBadge', '__ihuiAgentConfirm', '__ihuiAgentBusy', '__ihuiAgentObs', '__ihuiAgentTools', '__ihuiPageApiV1', '__ihuiAgentPageApiInstall', '__ihuiAgentPageApiError', '__ihuiAgentToolsError', '__ihuiFrameAssist', '__ihuiFrameChildEls', '__ihuiFrameAnnounce', '__ihuiFrameRectOf', '__ihuiFrameFid', '__ihuiRespFloor', '__ihuiNetIdleSince', '__ihuiDialogShim', '__ihuiDialogSync', '__ihuiDialogDrain', '__ihuiWindowShim', '__ihuiSeq', '__ihuiChildren', '__ihuiChildPostMessage', '__ihuiContextMenu', '__ihuiOpenerBridge', '__IHUI_DOCK_PICK_READY', '__ihuiDockPickStart', '__ihuiDockPickStop', '__ihuiDockMeasure', '__ihuiDockSig', '__ihuiDockSentAt', '__ihuiDockRo', '__ihuiDockRaf', '__ihuiDockSeen', '__ihuiDockTimer', '__ihuiSourceProbe', '__ihuiTranslateState', '__ihuiFind', '__IHUI_READER_ON', '__IHUI_READER_PREV_OVERFLOW'];
-    var store = Object.create(null);
-    function hide(name) {
-      try {
-        var desc = Object.getOwnPropertyDescriptor(window, name);
-        if (desc && !desc.configurable) return;
-        Object.defineProperty(window, name, {
-          get: function () { return store[name]; },
-          set: function (v) { store[name] = v; },
-          enumerable: false,
-          configurable: true
-        });
-      } catch (e) {}
-    }
-    for (var i = 0; i < names.length; i++) hide(names[i]);
-  } catch (e) {}
-})();"#;
+/// 运行时助手全局隐藏垫片：把宿主用到的 46 个 `__ihui*` 助手改为全局词法绑定（`let`），
+/// 不挂在 `window` 上，`Object.keys` / `for..in` / `Object.getOwnPropertyNames` / `Reflect.ownKeys`
+/// 均看不到助手；后续初始化脚本、资源脚本与 Rust 侧 eval 通过裸标识符直接访问。
+pub(crate) const HELPER_HIDE_JS: &str = "let __ihuiLexical = true, __ihuiNav, __ihuiBarInstalled, __ihuiBarRender, __ihuiPick, __ihuiPickActive, __ihuiPickOff, __ihuiAgentBadge, __ihuiAgentConfirm, __ihuiAgentBusy, __ihuiAgentObs, __ihuiAgentTools, __ihuiPageApiV1, __ihuiAgentPageApiInstall, __ihuiAgentPageApiError, __ihuiAgentToolsError, __ihuiFrameAssist, __ihuiFrameChildEls, __ihuiFrameAnnounce, __ihuiFrameRectOf, __ihuiFrameFid, __ihuiRespFloor, __ihuiNetIdleSince, __ihuiDialogShim, __ihuiDialogSync, __ihuiDialogDrain, __ihuiWindowShim, __ihuiSeq, __ihuiChildren, __ihuiChildPostMessage, __ihuiContextMenu, __ihuiOpenerBridge, __IHUI_DOCK_PICK_READY, __ihuiDockPickStart, __ihuiDockPickStop, __ihuiDockMeasure, __ihuiDockSig, __ihuiDockSentAt, __ihuiDockRo, __ihuiDockRaf, __ihuiDockSeen, __ihuiDockTimer, __ihuiSourceProbe, __ihuiTranslateState, __ihuiFind, __IHUI_READER_ON, __IHUI_READER_PREV_OVERFLOW;";
 /// 同步弹窗垫片：Tauri 的 dialog 插件会把 `window.confirm/alert` 全局改成返回 Promise 的
 /// 异步函数（页面拿到 `[object Promise]`，而且原生模态会卡住脚本线程）。这里改由页内
 /// 同步策略表直接裁决并记账：宿主在每个动作前把策略下发进页面、动作后收回事件日志，
 /// 页面既拿到同步返回值，又永远不会被系统弹窗阻塞。
 pub(crate) const DIALOG_SHIM_JS: &str = r#"(function(){
   try {
-    if (window.__ihuiDialogShim) { return; }
+    if (__ihuiDialogShim) { return; }
     var state = { defaultChoice: 'dismiss', nextChoice: null, promptText: null, events: [], seq: 0 };
-    window.__ihuiDialogShim = 1;
+    __ihuiDialogShim = 1;
     function clip(v, max) {
       try { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max); } catch (e) { return ''; }
     }
@@ -80,14 +63,14 @@ pub(crate) const DIALOG_SHIM_JS: &str = r#"(function(){
       while (state.events.length > 20) { state.events.shift(); }
       return entry;
     }
-    window.__ihuiDialogSync = function (cfg) {
+    __ihuiDialogSync = function (cfg) {
       cfg = cfg || {};
       state.defaultChoice = cfg.defaultChoice === 'accept' ? 'accept' : 'dismiss';
       state.nextChoice = (cfg.nextChoice === 'accept' || cfg.nextChoice === 'dismiss') ? cfg.nextChoice : null;
       state.promptText = (typeof cfg.promptText === 'string') ? cfg.promptText : null;
       return true;
     };
-    window.__ihuiDialogDrain = function () {
+    __ihuiDialogDrain = function () {
       var out = state.events.slice();
       state.events.length = 0;
       return out;
@@ -157,7 +140,7 @@ fn clip(text: &str, max: usize) -> String {
 
 /// 页内脚本是否齐全；缺哪份补哪份（老标签页没有 initialization_script，首次动作兜底注入）。
 pub(crate) async fn ensure_assets_on(wv: &tauri::webview::Webview) -> Result<(), String> {
-    let probe = "(function(){try{return {ok:true,tools:!!window.__ihuiAgentTools,page:!!(window.__ihuiPageApiV1&&window.__ihuiPageApiV1.schema===1),obs:!!window.__ihuiAgentObs,dialog:!!window.__ihuiDialogShim};}catch(e){return {ok:false,error:(e&&e.message)||String(e)};}})();";
+    let probe = "(function(){try{return {ok:true,tools:!!__ihuiAgentTools,page:!!(__ihuiPageApiV1&&__ihuiPageApiV1.schema===1),obs:!!__ihuiAgentObs,dialog:!!__ihuiDialogShim};}catch(e){return {ok:false,error:(e&&e.message)||String(e)};}})();";
     let state = eval_json_on(wv, probe, Duration::from_millis(3000)).await?;
     if state.get("page").and_then(Value::as_bool) != Some(true) {
         let _ = eval_json_on(wv, PAGE_API_JS, Duration::from_millis(4000)).await?;
@@ -181,7 +164,7 @@ pub(crate) async fn ensure_assets(app: &AppHandle, dock_tabs: bool) -> Result<ta
     Ok(wv)
 }
 
-/// 调页内 `window.__ihuiAgentTools.<fn>(...args)`：参数由 Rust 侧 JSON 序列化，结果必为 JSON。
+/// 调页内 `__ihuiAgentTools.<fn>(...args)`：参数由 Rust 侧 JSON 序列化，结果必为 JSON。
 pub(crate) async fn call_tool_on(
     wv: &tauri::webview::Webview,
     fn_name: &str,
@@ -191,7 +174,7 @@ pub(crate) async fn call_tool_on(
     let args_json = serde_json::to_string(&args).map_err(|e| format!("序列化参数失败: {e}"))?;
     let fn_json = serde_json::to_string(fn_name).unwrap_or_else(|_| "\"\"".to_string());
     let script = format!(
-        "(function(){{try{{var t=window.__ihuiAgentTools;if(!t)return {{ok:false,code:'PAGE_API_UNAVAILABLE',error:'页面动作脚本未安装，请刷新页面或稍后重试'}};var fn=t[{fn_json}];if(typeof fn!=='function')return {{ok:false,code:'PAGE_API_UNAVAILABLE',error:'页面动作脚本缺少方法'}};var args={args_json};return fn.apply(t,args);}}catch(e){{return {{ok:false,code:'SCRIPT_ERROR',error:(e&&e.message)||String(e)}};}}}})();"
+        "(function(){{try{{var t=__ihuiAgentTools;if(!t)return {{ok:false,code:'PAGE_API_UNAVAILABLE',error:'页面动作脚本未安装，请刷新页面或稍后重试'}};var fn=t[{fn_json}];if(typeof fn!=='function')return {{ok:false,code:'PAGE_API_UNAVAILABLE',error:'页面动作脚本缺少方法'}};var args={args_json};return fn.apply(t,args);}}catch(e){{return {{ok:false,code:'SCRIPT_ERROR',error:(e&&e.message)||String(e)}};}}}})();"
     );
     eval_json_on(wv, &script, timeout).await
 }
@@ -557,7 +540,7 @@ async fn frame_records_on(wv: &tauri::webview::Webview) -> Vec<FrameBrief> {
 }
 
 async fn frame_meta_on(wv: &tauri::webview::Webview, frame_id: &str) -> Result<Value, String> {
-    const META_JS: &str = "(function(){try{return {ok:true,url:String(location.href||''),title:String(document.title||''),readyState:String(document.readyState||''),origin:String(location.origin||''),name:String(window.name||''),viewport:{w:Number(window.innerWidth)||0,h:Number(window.innerHeight)||0},scrollX:Number(window.scrollX)||0,scrollY:Number(window.scrollY)||0,tools:!!window.__ihuiAgentTools,page:!!(window.__ihuiPageApiV1&&window.__ihuiPageApiV1.schema===1),obs:!!window.__ihuiAgentObs};}catch(e){return {ok:false,code:'SCRIPT_ERROR',error:String((e&&e.message)||e)};}})()";
+    const META_JS: &str = "(function(){try{return {ok:true,url:String(location.href||''),title:String(document.title||''),readyState:String(document.readyState||''),origin:String(location.origin||''),name:String(window.name||''),viewport:{w:Number(window.innerWidth)||0,h:Number(window.innerHeight)||0},scrollX:Number(window.scrollX)||0,scrollY:Number(window.scrollY)||0,tools:!!__ihuiAgentTools,page:!!(__ihuiPageApiV1&&__ihuiPageApiV1.schema===1),obs:!!__ihuiAgentObs};}catch(e){return {ok:false,code:'SCRIPT_ERROR',error:String((e&&e.message)||e)};}})()";
     let v = call_frame_exec_on(wv, frame_id, META_JS.to_string(), Duration::from_millis(4000)).await?;
     if v.get("ok").and_then(Value::as_bool) == Some(true) {
         return Ok(v);
@@ -578,15 +561,15 @@ async fn ensure_frame_asset_on(wv: &tauri::webview::Webview, frame_id: &str) -> 
         return Ok(());
     }
     if !page {
-        let script = format!("window.__ihuiFrameAssist = true;\n{PAGE_API_JS}");
+        let script = format!("__ihuiFrameAssist = true;\n{PAGE_API_JS}");
         call_frame_exec_on(wv, frame_id, script, Duration::from_millis(8000)).await?;
     }
     if !obs {
-        let script = format!("window.__ihuiFrameAssist = true;\n{OBSERVE_JS}");
+        let script = format!("__ihuiFrameAssist = true;\n{OBSERVE_JS}");
         let _ = call_frame_exec_on(wv, frame_id, script, Duration::from_millis(8000)).await;
     }
     if !tools || !page {
-        let script = format!("window.__ihuiFrameAssist = true;\n{TOOLS_JS}");
+        let script = format!("__ihuiFrameAssist = true;\n{TOOLS_JS}");
         call_frame_exec_on(wv, frame_id, script, Duration::from_millis(8000)).await?;
     }
     let meta2 = frame_meta_on(wv, frame_id).await?;
@@ -605,10 +588,10 @@ async fn frame_announce_and_rect_on(
 ) -> Result<(f64, f64, f64, f64), String> {
     let fid_json = serde_json::to_string(child_fid).unwrap_or_else(|_| "\"\"".to_string());
     let announce = format!(
-        "(function(){{try{{return window.__ihuiFrameAnnounce ? window.__ihuiFrameAnnounce({fid_json}) : {{ok:false,code:'FRAME_HELPER_MISSING'}};}}catch(e){{return {{ok:false,code:'SCRIPT_ERROR',error:String((e&&e.message)||e)}};}}}})()"
+        "(function(){{try{{return __ihuiFrameAnnounce ? __ihuiFrameAnnounce({fid_json}) : {{ok:false,code:'FRAME_HELPER_MISSING'}};}}catch(e){{return {{ok:false,code:'SCRIPT_ERROR',error:String((e&&e.message)||e)}};}}}})()"
     );
     let query = format!(
-        "(function(){{try{{return window.__ihuiFrameRectOf ? window.__ihuiFrameRectOf({fid_json}) : {{ok:false,code:'FRAME_HELPER_MISSING'}};}}catch(e){{return {{ok:false,code:'SCRIPT_ERROR',error:String((e&&e.message)||e)}};}}}})()"
+        "(function(){{try{{return __ihuiFrameRectOf ? __ihuiFrameRectOf({fid_json}) : {{ok:false,code:'FRAME_HELPER_MISSING'}};}}catch(e){{return {{ok:false,code:'SCRIPT_ERROR',error:String((e&&e.message)||e)}};}}}})()"
     );
     let mut last_err = String::new();
     for attempt in 0..30 {
@@ -769,7 +752,7 @@ fn tool_call_script(fn_name: &str, args: &[Value]) -> Result<String, String> {
     let args_json = serde_json::to_string(args).map_err(|e| format!("序列化参数失败: {e}"))?;
     let fn_json = serde_json::to_string(fn_name).unwrap_or_else(|_| "\"\"".to_string());
     Ok(format!(
-        "(function(){{try{{var t=window.__ihuiAgentTools;if(!t)return {{ok:false,code:'PAGE_API_UNAVAILABLE',error:'页面动作脚本未安装到当前框架，请稍后重试'}};var fn=t[{fn_json}];if(typeof fn!=='function')return {{ok:false,code:'PAGE_API_UNAVAILABLE',error:'页面动作脚本缺少方法'}};var args={args_json};return fn.apply(t,args);}}catch(e){{return {{ok:false,code:'SCRIPT_ERROR',error:(e&&e.message)||String(e)}};}}}})();"
+        "(function(){{try{{var t=__ihuiAgentTools;if(!t)return {{ok:false,code:'PAGE_API_UNAVAILABLE',error:'页面动作脚本未安装到当前框架，请稍后重试'}};var fn=t[{fn_json}];if(typeof fn!=='function')return {{ok:false,code:'PAGE_API_UNAVAILABLE',error:'页面动作脚本缺少方法'}};var args={args_json};return fn.apply(t,args);}}catch(e){{return {{ok:false,code:'SCRIPT_ERROR',error:(e&&e.message)||String(e)}};}}}})();"
     ))
 }
 
@@ -1223,7 +1206,7 @@ async fn set_file_input_files_frame(
     let spec_json = locator.to_string();
     let files_json = serde_json::to_string(&payloads).map_err(|e| format!("序列化文件失败: {e}"))?;
     let script = format!(
-        "(function(){{try{{var t=window.__ihuiAgentTools;if(!t)return {{ok:false,code:'PAGE_API_UNAVAILABLE',error:'页面动作脚本未安装到当前框架'}};var el=t.elementFor({spec_json});if(!el)return {{ok:false,code:'ELEMENT_NOT_FOUND',error:'未找到文件输入框'}};var tag=String(el.tagName||'').toLowerCase();var type=String(el.type||'').toLowerCase();if(tag!=='input'||type!=='file')return {{ok:false,code:'NOT_AN_INPUT',error:'目标不是文件输入框'}};function b64ToBytes(b64){{var bin=atob(b64);var out=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);return out;}}var items={files_json};var dt=new DataTransfer();for(var i=0;i<items.length;i++){{var item=items[i];var file=new File([b64ToBytes(item.b64)],item.name,{{type:item.mime}});dt.items.add(file);}}el.files=dt.files;el.dispatchEvent(new Event('input',{{bubbles:true}}));el.dispatchEvent(new Event('change',{{bubbles:true}}));return {{ok:true,action:'upload_file',count:el.files.length,names:Array.prototype.map.call(el.files,function(f){{return f.name;}})}};}}catch(e){{return {{ok:false,code:'SCRIPT_ERROR',error:String((e&&e.message)||e)}};}}}})()"
+        "(function(){{try{{var t=__ihuiAgentTools;if(!t)return {{ok:false,code:'PAGE_API_UNAVAILABLE',error:'页面动作脚本未安装到当前框架'}};var el=t.elementFor({spec_json});if(!el)return {{ok:false,code:'ELEMENT_NOT_FOUND',error:'未找到文件输入框'}};var tag=String(el.tagName||'').toLowerCase();var type=String(el.type||'').toLowerCase();if(tag!=='input'||type!=='file')return {{ok:false,code:'NOT_AN_INPUT',error:'目标不是文件输入框'}};function b64ToBytes(b64){{var bin=atob(b64);var out=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);return out;}}var items={files_json};var dt=new DataTransfer();for(var i=0;i<items.length;i++){{var item=items[i];var file=new File([b64ToBytes(item.b64)],item.name,{{type:item.mime}});dt.items.add(file);}}el.files=dt.files;el.dispatchEvent(new Event('input',{{bubbles:true}}));el.dispatchEvent(new Event('change',{{bubbles:true}}));return {{ok:true,action:'upload_file',count:el.files.length,names:Array.prototype.map.call(el.files,function(f){{return f.name;}})}};}}catch(e){{return {{ok:false,code:'SCRIPT_ERROR',error:String((e&&e.message)||e)}};}}}})()"
     );
     let out = call_frame_exec_on(wv, &target.frame_id, script, Duration::from_millis(20000)).await?;
     if out.get("ok").and_then(Value::as_bool) == Some(true) {
@@ -1803,7 +1786,7 @@ pub(crate) async fn dialog_sync_to_page(app: &AppHandle, dock_tabs: bool) {
     let Some(wv) = active_agent_webview(app, dock_tabs) else {
         return;
     };
-    let drain_js = "(function(){try{return (typeof window.__ihuiDialogDrain==='function')?window.__ihuiDialogDrain():[];}catch(e){return [];}})();";
+    let drain_js = "(function(){try{return (typeof __ihuiDialogDrain==='function')?__ihuiDialogDrain():[];}catch(e){return [];}})();";
     if let Ok(Value::Array(events)) = eval_json_on(&wv, drain_js, Duration::from_millis(1200)).await {
         if !events.is_empty() {
             merge_dialog_events(events);
@@ -1818,7 +1801,7 @@ pub(crate) async fn dialog_sync_to_page(app: &AppHandle, dock_tabs: bool) {
         })
     };
     let sync_js = format!(
-        "(function(){{try{{if(typeof window.__ihuiDialogSync!=='function')return false;window.__ihuiDialogSync({cfg});return true;}}catch(e){{return false;}}}})();"
+        "(function(){{try{{if(typeof __ihuiDialogSync!=='function')return false;__ihuiDialogSync({cfg});return true;}}catch(e){{return false;}}}})();"
     );
     let first = eval_json_on(&wv, &sync_js, Duration::from_millis(1200))
         .await
@@ -1834,7 +1817,7 @@ pub(crate) async fn dialog_drain_from_page(app: &AppHandle, dock_tabs: bool) {
     let Some(wv) = active_agent_webview(app, dock_tabs) else {
         return;
     };
-    let drain_js = "(function(){try{return (typeof window.__ihuiDialogDrain==='function')?window.__ihuiDialogDrain():[];}catch(e){return [];}})();";
+    let drain_js = "(function(){try{return (typeof __ihuiDialogDrain==='function')?__ihuiDialogDrain():[];}catch(e){return [];}})();";
     if let Ok(Value::Array(events)) = eval_json_on(&wv, drain_js, Duration::from_millis(1200)).await {
         if !events.is_empty() {
             merge_dialog_events(events);
@@ -2079,7 +2062,7 @@ pub(crate) async fn call_cdp_on(
 /// 忽略由 CDP(isTrusted=true) 产生的真实鼠标事件，避免 AI 点一下就把自己交权。
 pub(crate) async fn set_busy(wv: &tauri::webview::Webview, busy: bool) {
     let script = format!(
-        "(function(){{try{{window.__ihuiAgentBusy={};}}catch(e){{}}return true;}})();",
+        "(function(){{try{{__ihuiAgentBusy={};}}catch(e){{}}return true;}})();",
         if busy { "true" } else { "false" }
     );
     let _ = eval_json_on(wv, &script, Duration::from_millis(1500)).await;
@@ -2576,7 +2559,7 @@ pub(crate) async fn set_file_input_files_ctx(
 ) -> Result<(), String> {
     let spec_json = locator.to_string();
     let expr = format!(
-        "(function(){{try{{var t=window.__ihuiAgentTools;if(!t)return null;return t.elementFor({spec_json});}}catch(e){{return null;}}}})()"
+        "(function(){{try{{var t=__ihuiAgentTools;if(!t)return null;return t.elementFor({spec_json});}}catch(e){{return null;}}}})()"
     );
     let mut params = json!({"expression":expr,"returnByValue":false,"awaitPromise":false,"userGesture":true});
     if let Some(ctx) = context_id {

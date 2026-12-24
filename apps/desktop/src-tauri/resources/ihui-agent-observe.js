@@ -3,7 +3,7 @@
 
 /**
  * 内置浏览器 AI 观测初始化脚本（WebView2 initialization_script）。
- * 在页面任何业务脚本之前挂载 window.__ihuiAgentObs（顶层与跨域 iframe 同一份），有界采集：
+ * 在页面任何业务脚本之前挂载 __ihuiAgentObs（顶层与跨域 iframe 同一份），有界采集：
  * - console 输出 / 未捕获异常（含堆栈与源码位置）/ 未处理 Promise 拒绝 / 资源加载失败
  * - fetch / XMLHttpRequest 元数据（方法、URL、状态码、耗时、失败原因；失败响应或显式开启时附带截断的文本/JSON 响应体）
  * - WebSocket / EventSource / sendBeacon / Worker 创建与消息计数（仅元数据，不记录消息内容）
@@ -13,8 +13,8 @@
  */
 (function () {
   try {
-    if (window.top !== window) window.__ihuiFrameAssist = true;
-    if (window.__ihuiAgentObs) return;
+    if (window.top !== window) __ihuiFrameAssist = true;
+    if (__ihuiAgentObs) return;
     var LIMIT = 200;
     var MAX_STR = 600;
     var MAX_BODY = 2000;
@@ -720,7 +720,7 @@
       }
     } catch (e) {}
 
-    window.__ihuiAgentObs = {
+    __ihuiAgentObs = {
       read: function () {
         return {
           ok: true,

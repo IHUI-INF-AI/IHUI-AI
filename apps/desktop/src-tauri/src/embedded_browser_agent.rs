@@ -174,7 +174,7 @@ fn require_enabled() -> Result<(), String> {
 //   user_taken    用户已接管,AI 动作一律被拦(USER_TAKEOVER)
 //
 // 同步方向:Rust 是唯一真相源 → [`push_badge`] 把快照推给工具条 JS
-// (`window.__ihuiAgentBadge`);用户点胶囊/提示条走哨兵 `agent-control`
+// (`__ihuiAgentBadge`);用户点胶囊/提示条走哨兵 `agent-control`
 // 回到 [`apply_user_control`]。两个方向都只改这一份状态。
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -875,7 +875,7 @@ pub(crate) fn push_badge(app: &AppHandle) {
     let snapshot = control_snapshot();
     let confirm = confirm_public();
     let script = format!(
-        "(function(){{try{{if(window.__ihuiAgentBadge)window.__ihuiAgentBadge({});if(window.__ihuiAgentConfirm)window.__ihuiAgentConfirm({});}}catch(e){{}}}})();",
+        "(function(){{try{{if(__ihuiAgentBadge)__ihuiAgentBadge({});if(__ihuiAgentConfirm)__ihuiAgentConfirm({});}}catch(e){{}}}})();",
         snapshot, confirm
     );
     let app = app.clone();

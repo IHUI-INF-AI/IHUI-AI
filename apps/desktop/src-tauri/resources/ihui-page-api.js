@@ -2,7 +2,9 @@
 // 桌面端 WebView2 窗口初始化脚本：把共享页内核（语义快照 + 活句柄 API）装到每个文档（含跨域 iframe）。
 (function () {
   try {
-    if (window.top !== window) window.__ihuiFrameAssist = true;
+    var useLex = false;
+    try { useLex = (typeof __ihuiLexical !== "undefined" && __ihuiLexical === true); } catch (e) {}
+    if (window.top !== window) __ihuiFrameAssist = true;
     var scope = "";
     try {
       var pool = "abcdefghijklmnopqrstuvwxyz0123456789";
@@ -11,6 +13,7 @@
       for (var i = 0; i < bytes.length; i++) scope += pool.charAt(bytes[i] % pool.length);
     } catch (e) { scope = String(Date.now()) + String(Math.random()).slice(2, 6); }
     var __IHUI_OPTS__ = {"globalKey":"__ihuiPageApiV1","prefix":"el","scope":scope,"schema":1,"interactiveSelector":"a[href],area[href],button,input,select,textarea,summary,details,iframe,[role=\"button\"],[role=\"link\"],[role=\"checkbox\"],[role=\"radio\"],[role=\"combobox\"],[role=\"listbox\"],[role=\"menuitem\"],[role=\"menuitemcheckbox\"],[role=\"tab\"],[role=\"switch\"],[role=\"slider\"],[role=\"searchbox\"],[role=\"textbox\"],[role=\"option\"],[onclick],[contenteditable=\"true\"],[tabindex]","bodySelector":"h1, h2, h3, h4, h5, h6, p, li, figcaption, blockquote, article","attrWhitelist":["href","src","type","name","id","placeholder","alt","aria-expanded","aria-checked","aria-current","aria-disabled","data-testid","target","download","accept","maxlength","min","max","step","rows"]};
+    if (useLex) { try { if (__ihuiPageApiV1 && !globalThis.__ihuiPageApiV1) globalThis.__ihuiPageApiV1 = __ihuiPageApiV1; } catch (e) {} }
     var result = (function () {
 
 return (function installIhuiPageApi(opts) {
@@ -766,8 +769,9 @@ return (function installIhuiPageApi(opts) {
     return { installed: true, scope: scope, schema: schema, reused: false };
 })(__IHUI_OPTS__);
 })();
-    window.__ihuiAgentPageApiInstall = result;
+    if (useLex) { try { __ihuiPageApiV1 = globalThis.__ihuiPageApiV1 || __ihuiPageApiV1 || null; delete globalThis.__ihuiPageApiV1; } catch (e) {} }
+    __ihuiAgentPageApiInstall = result;
   } catch (e) {
-    window.__ihuiAgentPageApiError = String((e && e.message) || e);
+    __ihuiAgentPageApiError = String((e && e.message) || e);
   }
 })();

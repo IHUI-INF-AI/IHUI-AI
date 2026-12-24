@@ -4,19 +4,19 @@
 /**
  * 内置浏览器 AI 定位与页面动作辅助层（WebView2 initialization_script）。
  * 与 @ihui/dom-actions 的页内核共存：
- * - 句柄(ref) 一律交给 window.__ihuiPageApiV1.api（唯一真相源），这里不重造句柄表；
+ * - 句柄(ref) 一律交给 __ihuiPageApiV1.api（唯一真相源），这里不重造句柄表；
  * - CSS / XPath / 文本 / 角色 / label / placeholder / 坐标 作为兼容定位与兜底定位；
  * - 只返回纯数据，所有 DOM 操作都在调用当刻重新解析并滚动到可见后量坐标。
  */
 (function () {
   try {
-    if (window.top !== window) window.__ihuiFrameAssist = true;
-    if (window.__ihuiAgentTools) return;
+    if (window.top !== window) __ihuiFrameAssist = true;
+    if (__ihuiAgentTools) return;
 
     // 跨域框架几何桥：子框架 announce 后，父框架通过 postMessage 的 event.source
     // 认领对应的 iframe 元素（跨域也能比较 contentWindow 引用），再按需量取矩形。
     var FRAME_CHILDREN = {};
-    try { window.__ihuiFrameChildEls = FRAME_CHILDREN; } catch (e) {}
+    try { __ihuiFrameChildEls = FRAME_CHILDREN; } catch (e) {}
     try {
       window.addEventListener('message', function (ev) {
         var d = ev.data;
@@ -31,14 +31,14 @@
       });
     } catch (e) {}
     try {
-      window.__ihuiFrameAnnounce = function (fid) {
-        window.__ihuiFrameFid = String(fid);
+      __ihuiFrameAnnounce = function (fid) {
+        __ihuiFrameFid = String(fid);
         try { if (window.parent !== window) window.parent.postMessage({ __ihuiFrameRegister: String(fid) }, '*'); } catch (e) {}
         return { ok: true };
       };
-      window.__ihuiFrameRectOf = function (fid) {
+      __ihuiFrameRectOf = function (fid) {
         fid = String(fid);
-        if (String(window.__ihuiFrameFid || '') === fid) {
+        if (String(__ihuiFrameFid || '') === fid) {
           return { ok: true, self: true, x: 0, y: 0, w: window.innerWidth, h: window.innerHeight, scrollX: window.scrollX || 0, scrollY: window.scrollY || 0, vw: window.innerWidth, vh: window.innerHeight };
         }
         var el = FRAME_CHILDREN[fid];
@@ -67,7 +67,7 @@
 
     function pageApi() {
       try {
-        var holder = window.__ihuiPageApiV1;
+        var holder = __ihuiPageApiV1;
         return holder && holder.schema === 1 ? holder.api : null;
       } catch (e) {
         return null;
@@ -792,7 +792,7 @@
         else if (risk) message = '页面提示访问异常或风控拦截，需要用户手动处理';
         else if (loginWall) message = '页面需要登录，建议 handoff 让用户登录后 resume';
       } catch (e) {}
-      var obs = window.__ihuiAgentObs ? window.__ihuiAgentObs.read() : null;
+      var obs = __ihuiAgentObs ? __ihuiAgentObs.read() : null;
       return {
         ok: true,
         url: location.href,
@@ -808,7 +808,7 @@
     }
 
     function observeRead(kind, clear, opts) {
-      var obs = window.__ihuiAgentObs;
+      var obs = __ihuiAgentObs;
       if (!obs) return fail('PAGE_API_UNAVAILABLE', '观测脚本尚未安装，请刷新页面后重试');
       if (opts && typeof opts === 'object' && opts.includeBodies === true && typeof obs.setBodyCapture === 'function') {
         obs.setBodyCapture(true);
@@ -841,7 +841,7 @@
     // includeExisting 默认 true:AI 工具调用是顺序的,点击后响应可能已经完成,允许回溯
     // 匹配最近缓冲;需要严格只等新响应时传 includeExisting=false(首轮记录水线,只认之后完成)。
     function responseWaitProbe(params) {
-      var obs = window.__ihuiAgentObs;
+      var obs = __ihuiAgentObs;
       if (!obs) return fail('PAGE_API_UNAVAILABLE', '观测脚本尚未安装，请刷新页面后重试');
       var data;
       try {
@@ -850,8 +850,8 @@
       } catch (e) {
         return fail('SCRIPT_ERROR', (e && e.message) || String(e));
       }
-      if (params._reset === true || typeof window.__ihuiRespFloor !== 'number') {
-        window.__ihuiRespFloor = params.responseIncludeExisting === false ? Number(data.seq || 0) : -1;
+      if (params._reset === true || typeof __ihuiRespFloor !== 'number') {
+        __ihuiRespFloor = params.responseIncludeExisting === false ? Number(data.seq || 0) : -1;
       }
       var urlContains = params.responseUrlContains ? String(params.responseUrlContains) : '';
       var urlRe = null;
@@ -875,7 +875,7 @@
       for (var i = list.length - 1; i >= 0; i--) {
         var e = list[i];
         if (!e || typeof e !== 'object') continue;
-        if (Number(e.id || 0) <= window.__ihuiRespFloor) continue;
+        if (Number(e.id || 0) <= __ihuiRespFloor) continue;
         var kind = String(e.kind || '').toLowerCase();
         if (kinds && kinds.indexOf(kind) < 0) continue;
         if (wantMethod && String(e.method || '').toUpperCase() !== wantMethod) continue;
@@ -936,20 +936,20 @@
           }
         }
         if (params.networkIdle === true) {
-          if (window.__ihuiFrameAssist) return fail('PARAM_INVALID', '跨域 iframe 内暂不支持 networkIdle 等待，请在顶层页面使用或改用 selector/text/readyState 条件');
-          out.pendingRequests = window.__ihuiAgentObs ? window.__ihuiAgentObs.read().pending : 0;
+          if (__ihuiFrameAssist) return fail('PARAM_INVALID', '跨域 iframe 内暂不支持 networkIdle 等待，请在顶层页面使用或改用 selector/text/readyState 条件');
+          out.pendingRequests = __ihuiAgentObs ? __ihuiAgentObs.read().pending : 0;
           var quietMs = Number(params.networkIdleQuietMs) > 0 ? Number(params.networkIdleQuietMs) : 400;
           out.networkIdleQuietMs = quietMs;
-          if (params._reset === true) window.__ihuiNetIdleSince = 0;
+          if (params._reset === true) __ihuiNetIdleSince = 0;
           var completeNow = document.readyState === 'complete';
           // 网络空闲必须是“连续安静一段时间”，不能看到瞬时 pending=0 就放行：
           // 点击后 setTimeout 200ms 才发起的请求，立刻判空闲会直接漏掉并返回 0ms。
           if (!completeNow || out.pendingRequests !== 0) {
-            window.__ihuiNetIdleSince = 0;
-          } else if (!window.__ihuiNetIdleSince) {
-            window.__ihuiNetIdleSince = Date.now();
+            __ihuiNetIdleSince = 0;
+          } else if (!__ihuiNetIdleSince) {
+            __ihuiNetIdleSince = Date.now();
           }
-          out.networkIdle = completeNow && out.pendingRequests === 0 && !!window.__ihuiNetIdleSince && (Date.now() - window.__ihuiNetIdleSince) >= quietMs;
+          out.networkIdle = completeNow && out.pendingRequests === 0 && !!__ihuiNetIdleSince && (Date.now() - __ihuiNetIdleSince) >= quietMs;
         }
         var conditions = [];
         if (readyWanted) conditions.push(!!out.readyMatched);
@@ -3490,7 +3490,7 @@
       };
     }
 
-    window.__ihuiAgentTools = {
+    __ihuiAgentTools = {
       prepare: prepare,
       click: clickSynthetic,
       type: typeInto,
@@ -3520,6 +3520,6 @@
       resolveLocator: resolve,
     };
   } catch (e) {
-    try { window.__ihuiAgentToolsError = String((e && e.message) || e); } catch (_) {}
+    try { __ihuiAgentToolsError = String((e && e.message) || e); } catch (_) {}
   }
 })();
