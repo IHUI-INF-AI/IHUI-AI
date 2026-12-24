@@ -7,6 +7,7 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { makeCloseFormHandler, makeOpenFormHandler, openEditFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
 import { Loader2, Plus, Users, Pencil } from 'lucide-react'
@@ -29,6 +30,7 @@ import { cn } from '@/lib/utils'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 export default function AdminMemberGroupsPage() {
+  const t = useTranslations('admin.memberGroupsPage')
   const qc = useQueryClient()
   const [page, setPage] = React.useState(1)
   const [open, setOpen] = React.useState(false)
@@ -56,7 +58,7 @@ export default function AdminMemberGroupsPage() {
         : api('/api/admin/members/groups', { method: 'POST', body: JSON.stringify(body) })
     },
     onSuccess: () => {
-      toast.success(editing ? '更新成功' : '创建成功')
+      toast.success(editing ? t('updateSuccess') : t('createSuccess'))
       qc.invalidateQueries({ queryKey: ['admin', 'member-groups'] })
       close()
     },
@@ -66,7 +68,7 @@ export default function AdminMemberGroupsPage() {
   const delMut = useMutation({
     mutationFn: (id: string) => api(`/api/admin/members/groups/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
-      toast.success('删除成功')
+      toast.success(t('deleteSuccess'))
       qc.invalidateQueries({ queryKey: ['admin', 'member-groups'] })
       setDelId(null)
     },
@@ -88,7 +90,7 @@ export default function AdminMemberGroupsPage() {
   function submit(e: React.FormEvent) {
     e.preventDefault()
     setErr(null)
-    if (!form.name.trim()) return setErr('名称为必填项')
+    if (!form.name.trim()) return setErr(t('nameRequired'))
     saveMut.mutate()
   }
 
@@ -102,13 +104,13 @@ export default function AdminMemberGroupsPage() {
   const columns: Column<MemberGroup>[] = [
     {
       key: 'name',
-      title: '名称',
+      title: t('colName'),
       sortable: true,
       render: (item) => <span className="font-medium">{item.name}</span>,
     },
     {
       key: 'description',
-      title: '描述',
+      title: t('colDesc'),
       render: (item) => (
         <span className="block max-w-xs truncate text-muted-foreground">
           {item.description ?? '-'}
@@ -117,13 +119,13 @@ export default function AdminMemberGroupsPage() {
     },
     {
       key: 'sort',
-      title: '排序',
+      title: t('colSort'),
       sortable: true,
       render: (item) => <span className="tabular-nums">{item.sort}</span>,
     },
     {
       key: 'status',
-      title: '状态',
+      title: t('colStatus'),
       render: (item) => (
         <span
           className={cn(
@@ -133,13 +135,13 @@ export default function AdminMemberGroupsPage() {
               : 'bg-muted text-muted-foreground',
           )}
         >
-          {item.status === 'active' ? '启用' : '禁用'}
+          {item.status === 'active' ? t('active') : t('disabled')}
         </span>
       ),
     },
     {
       key: 'createdAt',
-      title: '创建时间',
+      title: t('colCreatedAt'),
       sortable: true,
       render: (item) => (
         <span className="text-label text-muted-foreground">{formatTime(item.createdAt)}</span>
@@ -147,16 +149,16 @@ export default function AdminMemberGroupsPage() {
     },
     {
       key: 'actions',
-      title: '操作',
+      title: t('actions'),
       align: 'right',
       render: (item) => (
         <div className="flex items-center justify-end gap-1">
-          <Tooltip content="编辑">
+          <Tooltip content={t('edit')}>
             <Button variant="ghost" size="sm" onClick={() => openEdit(item)}>
               <Pencil className="h-4 w-4" />
             </Button>
           </Tooltip>
-          <Tooltip content="删除">
+          <Tooltip content={t('delete')}>
             <RowDeleteButton onClick={() => setDelId(item.id)} />
           </Tooltip>
         </div>
@@ -169,11 +171,11 @@ export default function AdminMemberGroupsPage() {
       <div className="flex items-center justify-between">
         <AdminPageTitle className="flex items-center gap-2">
           <Users className="h-6 w-6 text-primary" />
-          会员分组
+          {t('title')}
         </AdminPageTitle>
         <Button size="sm" onClick={openCreate}>
           <Plus className="h-4 w-4" />
-          新建分组
+          {t('create')}
         </Button>
       </div>
 
@@ -185,7 +187,7 @@ export default function AdminMemberGroupsPage() {
         emptyState={
           <div className="empty-state">
             <Users className="empty-state-icon" />
-            暂无数据
+            {t('empty')}
           </div>
         }
         pagination={{ page, pageSize: PAGE_SIZE, total }}
@@ -206,8 +208,8 @@ export default function AdminMemberGroupsPage() {
       <Dialog open={delId !== null} onOpenChange={(o) => (o ? null : setDelId(null))}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>确认删除</DialogTitle>
-            <DialogDescription>确定要删除该分组吗？此操作不可撤销。</DialogDescription>
+            <DialogTitle>{t('confirmTitle')}</DialogTitle>
+            <DialogDescription>{t('confirmDesc')}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button
@@ -216,7 +218,7 @@ export default function AdminMemberGroupsPage() {
               onClick={() => setDelId(null)}
               disabled={delMut.isPending}
             >
-              取消
+              {t('cancel')}
             </Button>
             <Button
               type="button"
@@ -224,7 +226,7 @@ export default function AdminMemberGroupsPage() {
               disabled={delMut.isPending}
               onClick={() => delId && delMut.mutate(delId)}
             >
-              {delMut.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}删除
+              {delMut.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}{t('delete')}
             </Button>
           </DialogFooter>
         </DialogContent>
