@@ -9536,6 +9536,20 @@
       "ok": "성공",
       "fail": "실패",
       "noRecords": "아직 동기화 기록이 없습니다."
+    },
+    "relayObservabilityFields": {
+      "endpointLabel": "OTLP HTTP endpoint(/v1/traces 및 /v1/metrics 자동 추가)",
+      "headersLabel": "요청 헤더(쉼표로 구분한 name=value, 공백 등은 퍼센트 인코딩)",
+      "enable": "OTLP 내보내기 활성화",
+      "enableAria": "OTLP 내보내기 활성화",
+      "metrics": "OTLP 지표도 내보내기(호출 수/token/지연/비용)",
+      "metricsAria": "OTLP 지표 내보내기",
+      "sessions": "세션 ID 포함(conversationId → gen_ai.conversation.id)",
+      "sessionsAria": "세션 ID 포함",
+      "bodies": "요청 및 응답 본문 포함(input/output)",
+      "bodiesAria": "요청/응답 본문 포함",
+      "whole": "본문 자르지 않음(기본 256KB 초과 시 자름, 활성화 시 최대 2MB)",
+      "wholeAria": "본문 자르지 않음"
     }
   },
   "connectors": {
