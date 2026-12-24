@@ -32,7 +32,7 @@
  * 失败语义:目标色起不来 ⇒ 状态文件不动、旧色继续服务、exit 1(部署失败但线上无损)。
  *
  * 用法:node ihui-api-bluegreen.mjs [--target auto|blue|green] [--health-timeout 120]
- *        [--drain 20] [--state-file <p>] [--log-file <p>] [--dry-run]
+ *        [--drain 200] [--state-file <p>] [--log-file <p>] [--dry-run]
  *        [--gate-cmd <命令>] [--gate-timeout <秒>]
  *
  * ── 切流前置闸(2026-11-01 CANARYWIN2 加)──────────────────────────────────────
@@ -78,8 +78,9 @@ function parseArgs(argv) {
   const out = {
     target: 'auto',
     healthTimeoutSec: 120,
-    // 自适应排空上限:旧色在途连接清零后 1.5s 即进入待命恢复;仍有长流式请求时最多等 60s,避免切流即断线。
-    drainSec: 60,
+    // 自适应排空上限:旧色在途连接清零后 1.5s 即进入待命恢复;仍有长流式请求时最多等 200s
+    // (覆盖路由器长请求 180s 上限),避免切流即断线。
+    drainSec: 200,
     stateFile: path.join(repoRoot, 'deploy', 'run', 'api-bluegreen.json'),
     logFile: path.join(repoRoot, '..', 'logs', 'api-bluegreen.log'),
     dryRun: false,
