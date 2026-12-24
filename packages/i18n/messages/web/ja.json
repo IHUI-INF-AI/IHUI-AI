@@ -41115,7 +41115,15 @@
     "tableColumnWidthAria": "{name} の {col} 列目の幅",
     "cm": "cm",
     "rowHeight": "行の高さ",
-    "tableRowHeightAria": "{name} の {row} 行目の高さ"
+    "tableRowHeightAria": "{name} の {row} 行目の高さ",
+    "findReplaceTitle": "検索と置換",
+    "findPlaceholder": "検索内容",
+    "replacePlaceholder": "置換後の文字列",
+    "findMatchCase": "大文字と小文字を区別",
+    "findMatchCount": "{count} 件一致",
+    "replaceAll": "すべて置換",
+    "replaceDone": "{count} 件を置換しました",
+    "findNoMatch": "一致する内容が見つかりません"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "スプレッドシートの読み込みに失敗しました。ファイルが破損していないか確認してください。",

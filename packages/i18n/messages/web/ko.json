@@ -41115,7 +41115,15 @@
     "tableColumnWidthAria": "{name} {col}열 너비",
     "cm": "cm",
     "rowHeight": "행 높이",
-    "tableRowHeightAria": "{name} {row}행 높이"
+    "tableRowHeightAria": "{name} {row}행 높이",
+    "findReplaceTitle": "찾기 및 바꾸기",
+    "findPlaceholder": "찾을 내용",
+    "replacePlaceholder": "바꿀 내용",
+    "findMatchCase": "대소문자 구분",
+    "findMatchCount": "{count}개 일치",
+    "replaceAll": "모두 바꾸기",
+    "replaceDone": "{count}개를 바꿨습니다",
+    "findNoMatch": "일치하는 내용이 없습니다"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "스프레드시트를 읽지 못했습니다. 파일이 손상되지 않았는지 확인하세요.",

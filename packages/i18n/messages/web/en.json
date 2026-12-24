@@ -41111,7 +41111,15 @@
     "tableColumnWidthAria": "{name} column {col} width",
     "cm": "cm",
     "rowHeight": "Row height",
-    "tableRowHeightAria": "{name} row {row} height"
+    "tableRowHeightAria": "{name} row {row} height",
+    "findReplaceTitle": "Find and replace",
+    "findPlaceholder": "Find",
+    "replacePlaceholder": "Replace with",
+    "findMatchCase": "Match case",
+    "findMatchCount": "{count} matches",
+    "replaceAll": "Replace all",
+    "replaceDone": "Replaced {count} matches",
+    "findNoMatch": "No matches found"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "Failed to read the spreadsheet. Make sure the file is not corrupted.",
