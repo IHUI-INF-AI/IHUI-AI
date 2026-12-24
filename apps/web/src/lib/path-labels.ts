@@ -218,7 +218,6 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/knowledge-rag/manage', spec: { ns: 'knowledgeRag', key: 'manage.title' } },
   { href: '/learn/topic/[id]', spec: { ns: 'learn', key: 'topic.title' } },
   { href: '/member', spec: { ns: 'nav', key: 'member' } },
-  { href: '/models/contact', spec: { ns: 'models', key: 'contact.title' } },
   { href: '/oauth/authorize', spec: { ns: 'oauth', key: 'authorizeTitle' } },
   { href: '/plugins', spec: { ns: 'plugins', key: 'title' } },
   { href: '/publish', spec: { ns: 'publish', key: 'title' } },
