@@ -8802,6 +8802,30 @@
       "loading": "Loading…",
       "emptyPending": "No pending reports.",
       "emptyAll": "No reports."
+    },
+    "taxPage": {
+      "statusActive": "Active",
+      "statusDisabled": "Disabled",
+      "fieldName": "Name",
+      "namePlaceholder": "e.g. VAT - general taxpayer",
+      "fieldCategory": "Category",
+      "categoryPlaceholder": "e.g. default",
+      "fieldRate": "Tax rate (%)",
+      "fieldThreshold": "Threshold (0 = none)",
+      "fieldDescription": "Description",
+      "fieldStatus": "Status",
+      "fieldEffectiveAt": "Effective at",
+      "colRate": "Tax rate",
+      "colThreshold": "Threshold",
+      "colActions": "Actions",
+      "editAria": "Edit",
+      "deleteAria": "Delete",
+      "title": "Tax rate rules",
+      "searchPlaceholder": "Search name / category",
+      "add": "Add",
+      "empty": "No tax rate rules",
+      "editTitle": "Edit tax rate rule",
+      "createTitle": "Add tax rate rule"
     }
   },
   "connectors": {

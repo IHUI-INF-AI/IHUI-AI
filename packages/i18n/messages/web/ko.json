@@ -8832,6 +8832,30 @@
       "loading": "로딩 중…",
       "emptyPending": "처리 대기 중인 신고가 없습니다.",
       "emptyAll": "신고가 없습니다."
+    },
+    "taxPage": {
+      "statusActive": "활성",
+      "statusDisabled": "비활성",
+      "fieldName": "이름",
+      "namePlaceholder": "예: 부가세-일반납세자",
+      "fieldCategory": "분류",
+      "categoryPlaceholder": "예: default",
+      "fieldRate": "세율(%)",
+      "fieldThreshold": "과세 최저한(0은 무제한)",
+      "fieldDescription": "설명",
+      "fieldStatus": "상태",
+      "fieldEffectiveAt": "발효 시각",
+      "colRate": "세율",
+      "colThreshold": "과세 최저한",
+      "colActions": "작업",
+      "editAria": "편집",
+      "deleteAria": "삭제",
+      "title": "세율 규칙",
+      "searchPlaceholder": "이름 / 분류 검색",
+      "add": "추가",
+      "empty": "세율 규칙이 없습니다",
+      "editTitle": "세율 규칙 편집",
+      "createTitle": "세율 규칙 추가"
     }
   },
   "connectors": {
