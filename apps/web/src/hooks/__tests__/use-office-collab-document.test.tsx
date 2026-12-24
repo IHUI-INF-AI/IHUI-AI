@@ -97,4 +97,76 @@ describe('useOfficeCollabDocument', () => {
       mocks.fetchApi.mock.calls.filter(([url]) => String(url).endsWith('/collab/state')),
     ).toHaveLength(1)
   })
+
+  it('首次同步完成前的本地输入不被远端旧状态覆盖,同步后立即补发', async () => {
+    let resolveHeartbeat: ((value: unknown) => void) | null = null
+    mocks.fetchApi.mockImplementation((url: string) => {
+      if (url.endsWith('/heartbeat')) {
+        return new Promise((resolve) => {
+          resolveHeartbeat = resolve
+        })
+      }
+      return Promise.resolve({ success: true, data: {} })
+    })
+    const onRemoteFields = vi.fn()
+    const { result, rerender } = renderHook(
+      ({ fields }: { fields: Record<string, unknown> }) =>
+        useOfficeCollabDocument({
+          fileId: 'file-1',
+          scope: 'docx',
+          fields,
+          onRemoteFields,
+        }),
+      { initialProps: { fields: { html: '<p>原始正文</p>' } } },
+    )
+    expect(result.current.synced).toBe(false)
+
+    rerender({ fields: { html: '<p>抢先输入</p>' } })
+    act(() => {
+      mocks.handlers?.['office:collab']?.({
+        event: 'office:collab',
+        data: {
+          fileId: 'file-1',
+          kind: 'state',
+          scope: 'docx',
+          peerId: 'peer-remote',
+          fields: { html: '<p>远端旧正文</p>' },
+          seq: 1,
+          at: new Date().toISOString(),
+        },
+      })
+    })
+    expect(onRemoteFields).not.toHaveBeenCalledWith(
+      expect.objectContaining({ html: '<p>远端旧正文</p>' }),
+    )
+
+    act(() => {
+      resolveHeartbeat?.({
+        success: true,
+        data: {
+          seq: 1,
+          peers: [],
+          cells: [],
+          states: { docx: { html: '<p>远端旧正文</p>' } },
+        },
+      })
+    })
+    await waitFor(() => expect(result.current.synced).toBe(true))
+    await waitFor(() => {
+      const calls = mocks.fetchApi.mock.calls.filter(([url]) =>
+        String(url).endsWith('/collab/state'),
+      )
+      expect(calls).toHaveLength(1)
+    })
+    const stateCall = mocks.fetchApi.mock.calls.find(([url]) =>
+      String(url).endsWith('/collab/state'),
+    )!
+    expect(JSON.parse(stateCall[1].body as string)).toMatchObject({
+      scope: 'docx',
+      fields: { html: '<p>抢先输入</p>' },
+    })
+    expect(onRemoteFields).not.toHaveBeenCalledWith(
+      expect.objectContaining({ html: '<p>远端旧正文</p>' }),
+    )
+  })
 })
