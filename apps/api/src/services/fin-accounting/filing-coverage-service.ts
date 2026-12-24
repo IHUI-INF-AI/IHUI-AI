@@ -26,7 +26,15 @@ import { finClient, finFilingTask, finTaxFilingHistory, finTaxProfile } from '@i
 import { AppError } from '../../errors/AppError.js'
 import { ymd } from '../../utils/ymd.js'
 import { taxTypeLabel } from './filing-prep-guide.js'
-import { addMonths, dueDateOfPostponed, periodsBetween, type FilingCycle } from './tax-period.js'
+import {
+  addMonths,
+  dueDateOfPostponed,
+  periodLastMonth,
+  periodsBetween,
+  type FilingCycle,
+} from './tax-period.js'
+
+export { periodLastMonth }
 
 const CYCLES: ReadonlySet<string> = new Set(['monthly', 'quarterly', 'annual'])
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
@@ -84,14 +92,6 @@ export interface FilingCoverageResult {
 
 function keyOf(clientId: string, taxType: string, period: string): string {
   return `${clientId}\u0000${taxType}\u0000${period}`
-}
-
-/** 期间覆盖到的最后一个月(月报=自身;季报=季末月;年报=12 月) */
-export function periodLastMonth(period: string): string {
-  if (/^\d{4}$/.test(period)) return `${period}-12`
-  const qm = /^(\d{4})-Q([1-4])$/.exec(period)
-  if (qm) return `${qm[1]}-${String(Number(qm[2]) * 3).padStart(2, '0')}`
-  return period
 }
 
 function diffDays(fromIso: string, toIso: string): number {

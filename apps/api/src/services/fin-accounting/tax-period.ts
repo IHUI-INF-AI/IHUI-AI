@@ -55,6 +55,17 @@ export function periodsBetween(cycle: FilingCycle, fromMonth: string, toMonth: s
 }
 
 /**
+ * 期间覆盖到的最后一个月(月报=自身;季报=季末月;年报=12 月)。
+ * 单一真相源:申报覆盖体检与税金计提凭证期间都以它为准。
+ */
+export function periodLastMonth(period: string): string {
+  if (/^\d{4}$/.test(period)) return `${period}-12`
+  const qm = /^(\d{4})-Q([1-4])$/.exec(period)
+  if (qm) return `${qm[1]}-${String(Number(qm[2]) * 3).padStart(2, '0')}`
+  return period
+}
+
+/**
  * 申报截止日 = 期间结束后的第 dueMonthOffset 个月的第 dueDay 号。
  *
  * 例:增值税月度 (offset=1, day=15) 2026-03 → 2026-04-15;

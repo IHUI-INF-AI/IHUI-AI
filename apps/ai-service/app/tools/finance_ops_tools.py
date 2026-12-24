@@ -57,6 +57,7 @@ FINANCE_LEDGER_ROUTES: dict[str, tuple[str, str]] = {
     "period.reopen": ("POST", "/api/fin-accounting/ledgers/:id/reopen"),
     "period.yearEnd": ("POST", "/api/fin-accounting/ledgers/:id/year-end"),
     "period.yearEnds": ("GET", "/api/fin-accounting/ledgers/:id/year-ends"),
+    "tax.accrualVoucher": ("POST", "/api/fin-accounting/ledgers/:id/tax-accrual-voucher"),
     "period.list": ("GET", "/api/fin-accounting/ledgers/:id/periods"),
     "period.closeBulk": ("POST", "/api/fin-accounting/bulk/close-period"),
     "asset.list": ("GET", "/api/fin-accounting/ledgers/:id/assets"),
@@ -126,6 +127,8 @@ FINANCE_LEDGER_DESCRIPTION = (
     "其余键自动成为 query(GET) 或 JSON body。"
     "典型串法:客户上线 = client.create → ledger.create → account.list(自动带 63 科目模板)"
     "→ opening.set(期初)→ voucher.create/import → voucher.post → period.close;"
+    "印花税/企业所得税申报任务算出税额后会自动落税金计提草稿凭证(借 5403/5701,贷 222110/222111,"
+    "幂等且不过账);已有税额的任务要补生成计提凭证用 tax.accrualVoucher(taskId)。"
     "需要复核的账套先 review.submit 再 review.approve(复核人须≠制单人)。"
     "金额一律用「元」字符串(如 \"1234.56\"),不要传浮点数。"
 )
