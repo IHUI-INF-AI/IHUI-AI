@@ -172,6 +172,17 @@ export default function MasterPage() {
   messagesRef.current = chat.messages
 
   /**
+   * 流式中发送草稿：不打断当前回复，等本轮收尾后按队列发出（与 Web/RN 总管输入卡同契约）。
+   */
+  const pendingFollowUpRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (chat.sending || !pendingFollowUpRef.current) return
+    const text = pendingFollowUpRef.current
+    pendingFollowUpRef.current = null
+    void sendRef.current(text)
+  }, [chat.sending])
+
+  /**
    * 连续对话续听：播完/播不了都接回麦克风；延迟一点避开播放器收尾与转写 finally。
    * 只用 ref 判状态，函数本身每次渲染重建也不会捕获旧值。
    */
@@ -344,6 +355,9 @@ export default function MasterPage() {
         currentSessionId={chat.sessionId}
         onSend={(text) => void chat.send(text)}
         onStop={() => chat.stop()}
+        onQueueFollowUp={(text) => {
+          pendingFollowUpRef.current = text
+        }}
         onNewSession={chat.newSession}
         prefillDraft={prefill?.draft ?? null}
         prefillToken={prefill?.token ?? null}
