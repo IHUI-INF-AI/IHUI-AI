@@ -61,9 +61,9 @@ describe('IntelligentAssistant (mobile-rn)', () => {
     expect(getByText('0')).toBeTruthy()
   })
 
-  it('formats token quantity as account integer without 万 suffix', () => {
+  it('formats token quantity >= 10000 as "万"', () => {
     const { getByText } = render(<IntelligentAssistant tokenQuantity={15000} />, { wrapper })
-    expect(getByText('15000')).toBeTruthy()
+    expect(getByText('1.5万')).toBeTruthy()
   })
 
   it('shows recharge button when onRecharge is provided', () => {
@@ -78,23 +78,27 @@ describe('IntelligentAssistant (mobile-rn)', () => {
 
   it('renders welcome text', () => {
     const { getByText } = render(<IntelligentAssistant />, { wrapper })
-    expect(getByText('Hi, 我是您的AI助手小方')).toBeTruthy()
-    expect(getByText('用AI.找AI.学AI到AI智汇社区就够了')).toBeTruthy()
+    expect(getByText('小方 · AI 助手')).toBeTruthy()
+    expect(getByText('Hi，我是小方')).toBeTruthy()
+    expect(getByText('找 AI · 学 AI · 用 AI')).toBeTruthy()
+    expect(getByText('都在智汇社区')).toBeTruthy()
   })
 
-  it('renders floating decoration image when robotImage provided', () => {
+  it('renders official xiaofang mascot by default', () => {
+    const { container } = render(<IntelligentAssistant />, { wrapper })
+    const images = container.querySelectorAll('img')
+    expect(images.length).toBe(1)
+    expect(container.innerHTML).toContain('xiaofang-assets/xiaofang.webp')
+  })
+
+  it('uses robotImage override when provided', () => {
     const { container } = render(
       <IntelligentAssistant robotImage="https://example.com/xiaofang.png" />,
       { wrapper },
     )
     const images = container.querySelectorAll('img')
     expect(images.length).toBe(1)
-  })
-
-  it('does not render decoration when robotImage is omitted', () => {
-    const { container } = render(<IntelligentAssistant />, { wrapper })
-    const images = container.querySelectorAll('img')
-    expect(images.length).toBe(0)
+    expect(container.innerHTML).toContain('example.com/xiaofang.png')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
