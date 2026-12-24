@@ -5,13 +5,14 @@
 'use client'
 
 import { Tabs, TabsList, TabsTrigger } from '@ihui/ui-react'
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import type { RegistrySortKey } from '@ihui/types'
 
-const TABS: Array<{ key: RegistrySortKey; label: string }> = [
-  { key: 'latest', label: '最新' },
-  { key: 'hot', label: '最热' },
-  { key: 'best', label: '最优' },
+const TABS: Array<{ key: RegistrySortKey; labelKey: string }> = [
+  { key: 'latest', labelKey: 'sortLatest' },
+  { key: 'hot', labelKey: 'sortHot' },
+  { key: 'best', labelKey: 'sortBest' },
 ]
 
 interface RegistryTabsProps {
@@ -21,16 +22,17 @@ interface RegistryTabsProps {
 }
 
 export function RegistryTabs({ value, onChange, className }: RegistryTabsProps) {
+  const t = useTranslations('registryPage')
   return (
     <Tabs value={value} onValueChange={(v) => onChange(v as RegistrySortKey)}>
       <TabsList className={cn('bg-muted', className)}>
-        {TABS.map((t) => (
+        {TABS.map((tab) => (
           <TabsTrigger
-            key={t.key}
-            value={t.key}
+            key={tab.key}
+            value={tab.key}
             className="transition-all duration-200 data-[state=inactive]:text-muted-foreground"
           >
-            {t.label}
+            {t(tab.labelKey)}
           </TabsTrigger>
         ))}
       </TabsList>

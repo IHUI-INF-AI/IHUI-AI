@@ -277,7 +277,7 @@ export function TwoFactorAuth() {
             <div className="font-[weight:inherit] flex items-center gap-2 rounded-md bg-muted px-3 py-2 text-label">
               <span className="font-mono break-all">{setup.secret}</span>
               <Button
-                aria-label="复制两步验证密钥"
+                aria-label={t('twofa.copySecretAria')}
                 variant="ghost"
                 size="sm"
                 onClick={copySecret}

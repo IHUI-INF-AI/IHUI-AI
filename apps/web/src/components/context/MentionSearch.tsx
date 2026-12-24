@@ -111,7 +111,7 @@ export function MentionSearch({
 
       <div className="max-h-[420px] space-y-1 overflow-y-auto rounded-lg bg-card p-1.5">
         {error ? (
-          <ErrorState dense message="搜索失败" hint={error} onRetry={onRetry} />
+          <ErrorState dense message={t('searchFailed')} hint={error} onRetry={onRetry} />
         ) : results.length === 0 ? (
           <div className="py-6 text-center text-body text-muted-foreground">
             {isLoading ? tc('searching') : tc('noResultHint')}

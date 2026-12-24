@@ -17313,7 +17313,8 @@
     "image": "插入圖片",
     "wordCount": "{count} 字",
     "readingTime": "約 {minutes} 分鐘",
-    "autoSaved": "已自動儲存"
+    "autoSaved": "已自動儲存",
+    "skeletonLoading": "編輯器載入中…"
   },
   "edu": {
     "qa": {
@@ -21580,7 +21581,8 @@
   },
   "mentionSearch": {
     "keywordAriaLabel": "關鍵詞",
-    "mentionTypeAriaLabel": "提及類型"
+    "mentionTypeAriaLabel": "提及類型",
+    "searchFailed": "搜尋失敗"
   },
   "mobileDashboardPage": {
     "dauTrend": {
@@ -25909,7 +25911,8 @@
       "scanQR": "使用 authenticator 掃描二維碼",
       "statusLoadFailed": "雙因素認證狀態載入失敗",
       "title": "雙因素認證",
-      "verify": "驗證並啟用"
+      "verify": "驗證並啟用",
+      "copySecretAria": "複製兩步驟驗證金鑰"
     },
     "appPermission": "應用程式權限",
     "changePassword": "修改密碼",
@@ -26056,7 +26059,8 @@
     "billing": {
       "loginRequired": "登入後查看計費規則、用量與發票記錄"
     },
-    "operationFailedRetry": "操作失敗，請稍後重試"
+    "operationFailedRetry": "操作失敗，請稍後重試",
+    "overviewLoadFailed": "資料載入失敗"
   },
   "shareContentPage": {
     "aiGenerated": "智匯 AI 生成",
@@ -27951,7 +27955,9 @@
     "workspacePermissionTitle": "工作區目錄授權需要重新確認",
     "workspacePermissionDescription": "「{name}」的目錄授權在重新整理後需要重新選擇一次該目錄，AI 才能繼續讀寫檔案。請點「新增工作區」重新選擇同一目錄。",
     "workspaceRemoteTitle": "本機檔案工具目前無法使用",
-    "workspaceRemoteDescription": "目前桌面端載入的是線上站點且引擎為「雲端」，伺服器讀不到本機磁碟。請在 設定→偏好→執行引擎 切到「本機」並啟動本機服務，或改用瀏覽器選擇目錄。"
+    "workspaceRemoteDescription": "目前桌面端載入的是線上站點且引擎為「雲端」，伺服器讀不到本機磁碟。請在 設定→偏好→執行引擎 切到「本機」並啟動本機服務，或改用瀏覽器選擇目錄。",
+    "fileTooLarge": "檔案超過大小上限({size}MB):{names}",
+    "maxSelectCount": "單次最多選擇 {count} 個檔案"
   },
   "kanban": {
     "newTask": "新增任務",
@@ -38028,7 +38034,10 @@
     "syncLogStatusSuccess": "成功",
     "syncLogStatusFail": "失敗",
     "syncLogStatusSkipped": "略過",
-    "syncLogStatusRunning": "執行中"
+    "syncLogStatusRunning": "執行中",
+    "sortLatest": "最新",
+    "sortHot": "最熱",
+    "sortBest": "最優"
   },
   "publishAcceptance": {
     "verified": "已驗證",
