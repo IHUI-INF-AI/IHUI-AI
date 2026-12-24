@@ -23,6 +23,12 @@ import { RichTextEditor, type RichTextEditorHandle } from '@/components/editor/R
 import { downloadBlob } from '@/lib/download'
 import { readImageFileAsDataUrl } from '@/lib/office-image'
 import {
+  extractDocxExtras,
+  patchDocxExtras,
+  type DocxExtras,
+  type DocxExtrasPatch,
+} from '@/lib/docx-extras'
+import {
   defaultDocxImageSize,
   extractDocxEditorSeed,
   parseEditorHtmlToParagraphs,
@@ -43,6 +49,7 @@ import {
   type DocxTableCellStyle,
   type DocxTableCellVertical,
   type DocxTableAlign,
+  type DocxTableMerge,
   type DocxTableBorders,
   type DocxTablePatch,
 } from '@/lib/docx-revision'
@@ -427,6 +434,38 @@ interface UiTableDraft {
   repeatHeader: boolean
   cellPadding: number | null
   tableBorders: DocxTableBorders | null
+  merges: DocxTableMerge[]
+}
+
+function sameTableMerges(
+  left: readonly DocxTableMerge[],
+  right: readonly DocxTableMerge[],
+): boolean {
+  if (left.length !== right.length) return false
+  const normalize = (merges: readonly DocxTableMerge[]) =>
+    [...merges].map((merge) => `${merge.row}:${merge.col}:${merge.rowSpan}:${merge.colSpan}`).sort()
+  const leftKeys = normalize(left)
+  const rightKeys = normalize(right)
+  return leftKeys.every((key, index) => key === rightKeys[index])
+}
+
+function mergeAnchorOf(
+  merges: readonly DocxTableMerge[],
+  row: number,
+  col: number,
+): DocxTableMerge | undefined {
+  return merges.find((merge) => merge.row === row && merge.col === col)
+}
+
+function isMergeCovered(merges: readonly DocxTableMerge[], row: number, col: number): boolean {
+  return merges.some(
+    (merge) =>
+      !(merge.row === row && merge.col === col) &&
+      row >= merge.row &&
+      row < merge.row + merge.rowSpan &&
+      col >= merge.col &&
+      col < merge.col + merge.colSpan,
+  )
 }
 
 function initialTableDraft(table: DocxEditableTable): UiTableDraft {
@@ -445,6 +484,7 @@ function initialTableDraft(table: DocxEditableTable): UiTableDraft {
     repeatHeader: table.repeatHeader,
     cellPadding: table.cellPadding,
     tableBorders: table.tableBorders ? { ...table.tableBorders } : null,
+    merges: table.merges.map((merge) => ({ ...merge })),
   }
 }
 
@@ -471,6 +511,17 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
   const [originalPageLayout, setOriginalPageLayout] =
     React.useState<DocxPageLayout>(DEFAULT_PAGE_LAYOUT)
   const [pageLayout, setPageLayout] = React.useState<DocxPageLayout>(DEFAULT_PAGE_LAYOUT)
+  const [extras, setExtras] = React.useState<DocxExtras>({
+    comments: [],
+    footnotes: [],
+    hasToc: false,
+  })
+  const [deletedCommentIds, setDeletedCommentIds] = React.useState<number[]>([])
+  const [commentParagraph, setCommentParagraph] = React.useState(1)
+  const [commentText, setCommentText] = React.useState('')
+  const [footnoteParagraph, setFootnoteParagraph] = React.useState(1)
+  const [footnoteText, setFootnoteText] = React.useState('')
+  const [tocEnabled, setTocEnabled] = React.useState(false)
   const [tableDrafts, setTableDrafts] = React.useState<Record<number, UiTableDraft>>({})
   const [activeTableCell, setActiveTableCell] = React.useState<{
     tableIndex: number
@@ -502,6 +553,13 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     setTables([])
     setOriginalPageLayout(DEFAULT_PAGE_LAYOUT)
     setPageLayout(DEFAULT_PAGE_LAYOUT)
+    setExtras({ comments: [], footnotes: [], hasToc: false })
+    setDeletedCommentIds([])
+    setCommentParagraph(1)
+    setCommentText('')
+    setFootnoteParagraph(1)
+    setFootnoteText('')
+    setTocEnabled(false)
     setTableDrafts({})
     setActiveTableCell(null)
     setOriginalImageSources([])
@@ -540,6 +598,10 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
         setTables(seed.tables)
         setOriginalPageLayout(seed.pageLayout)
         setPageLayout(seed.pageLayout)
+        const loadedExtras = await extractDocxExtras(bytes)
+        if (cancelled) return
+        setExtras(loadedExtras)
+        setTocEnabled(loadedExtras.hasToc)
       })
       .catch(() => {
         if (!cancelled) setLoadError(t('reasonReadFailed'))
@@ -725,6 +787,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
           repeatHeader: draft.repeatHeader,
           cellPadding: draft.cellPadding,
           tableBorders: draft.tableBorders ? { ...draft.tableBorders } : null,
+          merges: draft.merges.map((merge) => ({ ...merge })),
         }
       : initialTableDraft(table)
   }
@@ -747,9 +810,82 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
             repeatHeader: existing.repeatHeader,
             cellPadding: existing.cellPadding,
             tableBorders: existing.tableBorders ? { ...existing.tableBorders } : null,
+            merges: existing.merges.map((merge) => ({ ...merge })),
           }
         : initialTableDraft(table)
       return { ...prev, [table.sourceIndex]: updater(base) }
+    })
+  }
+
+  const tableMergesOf = (table: DocxEditableTable): DocxTableMerge[] => tableDraftOf(table).merges
+
+  const mergeTableCell = (
+    table: DocxEditableTable,
+    rowIndex: number,
+    colIndex: number,
+    direction: 'right' | 'down',
+  ) => {
+    updateTableDraft(table, (draft) => {
+      const rowCount = draft.rows.length
+      const colCount = draft.rows[0]?.length ?? 0
+      const anchor = mergeAnchorOf(draft.merges, rowIndex, colIndex) ?? {
+        row: rowIndex,
+        col: colIndex,
+        rowSpan: 1,
+        colSpan: 1,
+      }
+      const targetRow = direction === 'right' ? anchor.row : anchor.row + anchor.rowSpan
+      const targetCol = direction === 'right' ? anchor.col + anchor.colSpan : anchor.col
+      if (targetRow >= rowCount || targetCol >= colCount) return draft
+      if (isMergeCovered(draft.merges, targetRow, targetCol)) return draft
+      const target = mergeAnchorOf(draft.merges, targetRow, targetCol) ?? {
+        row: targetRow,
+        col: targetCol,
+        rowSpan: 1,
+        colSpan: 1,
+      }
+      if (target.rowSpan !== anchor.rowSpan || target.colSpan !== anchor.colSpan) return draft
+      const top = Math.min(anchor.row, target.row)
+      const left = Math.min(anchor.col, target.col)
+      const bottom = Math.max(anchor.row + anchor.rowSpan, target.row + target.rowSpan)
+      const right = Math.max(anchor.col + anchor.colSpan, target.col + target.colSpan)
+      const texts: string[] = []
+      for (let row = top; row < bottom; row += 1) {
+        for (let col = left; col < right; col += 1) {
+          const value = draft.rows[row]?.[col] ?? ''
+          if (value.trim().length > 0) texts.push(value)
+        }
+      }
+      const rows = draft.rows.map((rowValues, row) =>
+        rowValues.map((cell, col) =>
+          row >= top && row < bottom && col >= left && col < right ? '' : cell,
+        ),
+      )
+      if (!rows[anchor.row] || anchor.col >= (rows[anchor.row]?.length ?? 0)) return draft
+      rows[anchor.row]![anchor.col] = texts.join('\n')
+      const remaining = draft.merges.filter(
+        (merge) =>
+          !(merge.row >= top && merge.row < bottom && merge.col >= left && merge.col < right),
+      )
+      return {
+        ...draft,
+        rows,
+        merges: [
+          ...remaining,
+          { row: top, col: left, rowSpan: bottom - top, colSpan: right - left },
+        ],
+      }
+    })
+  }
+
+  const splitTableCell = (table: DocxEditableTable, rowIndex: number, colIndex: number) => {
+    updateTableDraft(table, (draft) => {
+      const anchor = mergeAnchorOf(draft.merges, rowIndex, colIndex)
+      if (!anchor || (anchor.rowSpan === 1 && anchor.colSpan === 1)) return draft
+      return {
+        ...draft,
+        merges: draft.merges.filter((merge) => !(merge.row === rowIndex && merge.col === colIndex)),
+      }
     })
   }
 
@@ -1198,6 +1334,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
           draft.repeatHeader !== initial.repeatHeader ||
           draft.cellPadding !== initial.cellPadding ||
           !sameTableBorders(draft.tableBorders, initial.tableBorders) ||
+          !sameTableMerges(draft.merges, initial.merges) ||
           !sameTableCellStyles(draft.cellStyles, initial.cellStyles)
         )
       }),
@@ -1249,6 +1386,44 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     return Object.keys(patch).length > 0 ? patch : undefined
   }, [originalPageLayout, pageLayout])
 
+  const extrasPatch = React.useMemo<DocxExtrasPatch | undefined>(() => {
+    const patch: {
+      commentsToAdd?: Array<{ paragraphIndex: number; text: string }>
+      deletedCommentIds?: number[]
+      footnotesToAdd?: Array<{ paragraphIndex: number; text: string }>
+      insertToc?: boolean
+      removeToc?: boolean
+    } = {}
+    if (deletedCommentIds.length > 0) patch.deletedCommentIds = [...deletedCommentIds]
+    if (commentText.trim()) {
+      patch.commentsToAdd = [
+        {
+          paragraphIndex: Math.max(0, Math.floor(commentParagraph) - 1),
+          text: commentText.trim(),
+        },
+      ]
+    }
+    if (footnoteText.trim()) {
+      patch.footnotesToAdd = [
+        {
+          paragraphIndex: Math.max(0, Math.floor(footnoteParagraph) - 1),
+          text: footnoteText.trim(),
+        },
+      ]
+    }
+    if (tocEnabled && !extras.hasToc) patch.insertToc = true
+    if (!tocEnabled && extras.hasToc) patch.removeToc = true
+    return Object.keys(patch).length > 0 ? patch : undefined
+  }, [
+    commentParagraph,
+    commentText,
+    deletedCommentIds,
+    extras.hasToc,
+    footnoteParagraph,
+    footnoteText,
+    tocEnabled,
+  ])
+
   const save = async () => {
     if (!originalBytes || saving) return
     setSaving(true)
@@ -1259,7 +1434,8 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
         paragraphs.length === 0 &&
         imageChanges === 0 &&
         modifiedTables.length === 0 &&
-        !pageLayoutPatch
+        !pageLayoutPatch &&
+        !extrasPatch
       ) {
         toast.error(t('emptySaveError'))
         return
@@ -1335,6 +1511,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                   repeatHeader: draft.repeatHeader,
                   cellPadding: draft.cellPadding,
                   tableBorders: draft.tableBorders,
+                  merges: draft.merges,
                 }
               }),
             }
@@ -1351,8 +1528,17 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
         toast.error(reasonText(result.reason, t))
         return
       }
-      const copy = new Uint8Array(result.bytes.byteLength)
-      copy.set(result.bytes)
+      let finalBytes = result.bytes
+      if (extrasPatch) {
+        const extrasResult = await patchDocxExtras(finalBytes, extrasPatch)
+        if (!extrasResult.bytes) {
+          toast.error(t('reasonSaveFailed'))
+          return
+        }
+        finalBytes = extrasResult.bytes
+      }
+      const copy = new Uint8Array(finalBytes.byteLength)
+      copy.set(finalBytes)
       const output = new Blob([copy], { type: DOCX_MIME })
       const outputName = editedFileName(name, t('editedSuffix'))
       downloadBlob(output, outputName, { revokeDelayMs: 30_000 })
@@ -1691,6 +1877,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                     const repeatHeader = tableRepeatHeaderOf(table)
                     const cellPadding = tableCellPaddingOf(table)
                     const tableBorders = tableTableBordersOf(table)
+                    const merges = tableMergesOf(table)
                     const rowCount = rows.length
                     const colCount = rows[0]?.length ?? 0
                     const modified = modifiedTables.includes(table)
@@ -1766,7 +1953,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                               variant="ghost"
                               size="sm"
                               onClick={() => removeTableRow(table)}
-                              disabled={rowCount <= 1}
+                              disabled={rowCount <= 1 || merges.length > 0}
                               data-testid={`doc-edit-table-delete-row-${table.sourceIndex}`}
                               className="h-7"
                             >
@@ -1776,7 +1963,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                               variant="ghost"
                               size="sm"
                               onClick={() => removeTableColumn(table)}
-                              disabled={colCount <= 1}
+                              disabled={colCount <= 1 || merges.length > 0}
                               data-testid={`doc-edit-table-delete-col-${table.sourceIndex}`}
                               className="h-7"
                             >
@@ -1845,6 +2032,73 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                               <option value="none">{t('borderNone')}</option>
                             </select>
                           </label>
+                        </div>
+                        <div className="mb-2 flex flex-wrap items-center gap-2 text-size-badge">
+                          <span className="text-muted-foreground">{t('mergeCells')}</span>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() =>
+                              activeHere &&
+                              activeTableCell &&
+                              mergeTableCell(
+                                table,
+                                activeTableCell.rowIndex,
+                                activeTableCell.colIndex,
+                                'right',
+                              )
+                            }
+                            disabled={!activeHere || !activeTableCell}
+                            data-testid={`doc-edit-table-merge-right-${table.sourceIndex}`}
+                            className="h-6"
+                          >
+                            {t('mergeRight')}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() =>
+                              activeHere &&
+                              activeTableCell &&
+                              mergeTableCell(
+                                table,
+                                activeTableCell.rowIndex,
+                                activeTableCell.colIndex,
+                                'down',
+                              )
+                            }
+                            disabled={!activeHere || !activeTableCell}
+                            data-testid={`doc-edit-table-merge-down-${table.sourceIndex}`}
+                            className="h-6"
+                          >
+                            {t('mergeDown')}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() =>
+                              activeHere &&
+                              activeTableCell &&
+                              splitTableCell(
+                                table,
+                                activeTableCell.rowIndex,
+                                activeTableCell.colIndex,
+                              )
+                            }
+                            disabled={
+                              !activeHere ||
+                              !activeTableCell ||
+                              !mergeAnchorOf(
+                                merges,
+                                activeTableCell.rowIndex,
+                                activeTableCell.colIndex,
+                              )
+                            }
+                            data-testid={`doc-edit-table-split-${table.sourceIndex}`}
+                            className="h-6"
+                          >
+                            {t('splitCell')}
+                          </Button>
                         </div>
                         <div
                           className="mb-2 flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted/20 px-2 py-1.5 text-size-badge"
@@ -2143,7 +2397,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                                       <button
                                         type="button"
                                         onClick={() => insertTableColumn(table, colIndex, 'left')}
-                                        disabled={colCount >= 100}
+                                        disabled={colCount >= 100 || merges.length > 0}
                                         aria-label={t('insertColLeftAria', { index: colIndex + 1 })}
                                         title={t('insertColLeftAria', { index: colIndex + 1 })}
                                         data-testid={`doc-edit-table-col-left-${table.sourceIndex}-${colIndex}`}
@@ -2154,7 +2408,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                                       <button
                                         type="button"
                                         onClick={() => insertTableColumn(table, colIndex, 'right')}
-                                        disabled={colCount >= 100}
+                                        disabled={colCount >= 100 || merges.length > 0}
                                         aria-label={t('insertColRightAria', {
                                           index: colIndex + 1,
                                         })}
@@ -2167,7 +2421,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                                       <button
                                         type="button"
                                         onClick={() => removeTableColumnAt(table, colIndex)}
-                                        disabled={colCount <= 1}
+                                        disabled={colCount <= 1 || merges.length > 0}
                                         aria-label={t('deleteColAria', { index: colIndex + 1 })}
                                         title={t('deleteColAria', { index: colIndex + 1 })}
                                         data-testid={`doc-edit-table-col-delete-${table.sourceIndex}-${colIndex}`}
@@ -2194,10 +2448,14 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                                   }
                                 >
                                   {row.map((cell, colIndex) => {
+                                    if (isMergeCovered(merges, rowIndex, colIndex)) return null
+                                    const merge = mergeAnchorOf(merges, rowIndex, colIndex)
                                     const cellStyle = cellStyles[rowIndex]?.[colIndex] ?? null
                                     return (
                                       <td
                                         key={colIndex}
+                                        rowSpan={merge?.rowSpan}
+                                        colSpan={merge?.colSpan}
                                         className="border border-border p-0 align-top"
                                         style={
                                           cellStyle?.shade ||
@@ -2301,7 +2559,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                                       <button
                                         type="button"
                                         onClick={() => insertTableRow(table, rowIndex, 'above')}
-                                        disabled={rowCount >= 200}
+                                        disabled={rowCount >= 200 || merges.length > 0}
                                         aria-label={t('insertRowAboveAria', {
                                           index: rowIndex + 1,
                                         })}
@@ -2314,7 +2572,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                                       <button
                                         type="button"
                                         onClick={() => insertTableRow(table, rowIndex, 'below')}
-                                        disabled={rowCount >= 200}
+                                        disabled={rowCount >= 200 || merges.length > 0}
                                         aria-label={t('insertRowBelowAria', {
                                           index: rowIndex + 1,
                                         })}
@@ -2327,7 +2585,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                                       <button
                                         type="button"
                                         onClick={() => removeTableRowAt(table, rowIndex)}
-                                        disabled={rowCount <= 1}
+                                        disabled={rowCount <= 1 || merges.length > 0}
                                         aria-label={t('deleteRowAria', { index: rowIndex + 1 })}
                                         title={t('deleteRowAria', { index: rowIndex + 1 })}
                                         data-testid={`doc-edit-table-row-delete-${table.sourceIndex}-${rowIndex}`}
@@ -2348,6 +2606,133 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                 </div>
               </div>
             ) : null}
+
+            <div
+              className="mb-4 rounded-lg border border-border bg-background p-3"
+              data-testid="doc-edit-extras"
+            >
+              <div className="mb-2 text-label font-medium text-foreground">
+                {t('extrasSection')}
+              </div>
+              <div className="space-y-3 text-size-badge">
+                <div>
+                  <div className="mb-1 text-muted-foreground">
+                    {t('commentsSection')}（{extras.comments.length}）
+                  </div>
+                  {extras.comments.filter((comment) => !deletedCommentIds.includes(comment.id))
+                    .length === 0 ? (
+                    <div className="text-muted-foreground">{t('noComments')}</div>
+                  ) : (
+                    <ul className="space-y-1">
+                      {extras.comments
+                        .filter((comment) => !deletedCommentIds.includes(comment.id))
+                        .map((comment) => (
+                          <li
+                            key={comment.id}
+                            className="flex items-center justify-between gap-2 rounded border border-border px-2 py-1"
+                          >
+                            <span className="min-w-0 break-words">
+                              <span className="font-medium text-foreground">{comment.author}</span>
+                              <span className="mx-1 text-muted-foreground">·</span>
+                              {comment.text}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setDeletedCommentIds((prev) =>
+                                  prev.includes(comment.id) ? prev : [...prev, comment.id],
+                                )
+                              }
+                              data-testid={`doc-edit-comment-delete-${comment.id}`}
+                              className="shrink-0 rounded border border-border px-2 py-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
+                            >
+                              {t('deleteComment')}
+                            </button>
+                          </li>
+                        ))}
+                    </ul>
+                  )}
+                  <div className="mt-2 flex flex-wrap items-end gap-2">
+                    <label className="flex flex-col gap-1 text-muted-foreground">
+                      {t('paragraphNumber')}
+                      <input
+                        type="number"
+                        min={1}
+                        max={Math.max(
+                          1,
+                          originalText.split('\n').filter((line) => line.trim()).length,
+                        )}
+                        value={commentParagraph}
+                        onChange={(event) => setCommentParagraph(Number(event.target.value) || 1)}
+                        data-testid="doc-edit-comment-paragraph"
+                        className="h-7 w-20 rounded border border-border bg-background px-2 text-size-badge text-foreground"
+                      />
+                    </label>
+                    <label className="flex min-w-[200px] flex-1 flex-col gap-1 text-muted-foreground">
+                      {t('commentContent')}
+                      <input
+                        value={commentText}
+                        onChange={(event) => setCommentText(event.target.value)}
+                        data-testid="doc-edit-comment-text"
+                        className="h-7 w-full rounded border border-border bg-background px-2 text-size-badge text-foreground"
+                      />
+                    </label>
+                  </div>
+                </div>
+                <div>
+                  <div className="mb-1 text-muted-foreground">
+                    {t('footnotesSection')}（{extras.footnotes.length}）
+                  </div>
+                  {extras.footnotes.length === 0 ? (
+                    <div className="text-muted-foreground">{t('noFootnotes')}</div>
+                  ) : (
+                    <ul className="space-y-1">
+                      {extras.footnotes.map((footnote) => (
+                        <li key={footnote.id} className="rounded border border-border px-2 py-1">
+                          {footnote.text}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <div className="mt-2 flex flex-wrap items-end gap-2">
+                    <label className="flex flex-col gap-1 text-muted-foreground">
+                      {t('paragraphNumber')}
+                      <input
+                        type="number"
+                        min={1}
+                        max={Math.max(
+                          1,
+                          originalText.split('\n').filter((line) => line.trim()).length,
+                        )}
+                        value={footnoteParagraph}
+                        onChange={(event) => setFootnoteParagraph(Number(event.target.value) || 1)}
+                        data-testid="doc-edit-footnote-paragraph"
+                        className="h-7 w-20 rounded border border-border bg-background px-2 text-size-badge text-foreground"
+                      />
+                    </label>
+                    <label className="flex min-w-[200px] flex-1 flex-col gap-1 text-muted-foreground">
+                      {t('footnoteContent')}
+                      <input
+                        value={footnoteText}
+                        onChange={(event) => setFootnoteText(event.target.value)}
+                        data-testid="doc-edit-footnote-text"
+                        className="h-7 w-full rounded border border-border bg-background px-2 text-size-badge text-foreground"
+                      />
+                    </label>
+                  </div>
+                </div>
+                <label className="flex items-center gap-2 text-muted-foreground">
+                  <input
+                    type="checkbox"
+                    checked={tocEnabled}
+                    onChange={(event) => setTocEnabled(event.target.checked)}
+                    data-testid="doc-edit-toc-toggle"
+                    className="h-3.5 w-3.5 rounded border-border"
+                  />
+                  {t('tocToggle')}
+                </label>
+              </div>
+            </div>
 
             <div
               className="mb-4 rounded-lg border border-border bg-background p-3"
