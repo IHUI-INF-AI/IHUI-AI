@@ -155,12 +155,12 @@
       case 'stopped':
         return {
           label: '已急停',
-          sub: voiceActive ? '已停 · 说“继续”或按回车' : '按回车或点「恢复」继续 · 开语音也可以说“继续”'
+          sub: voiceActive ? '已停 · 说“继续”或新指令' : '按回车或点「恢复」继续 · 开语音也可以说“继续”'
         };
       case 'takeover':
         return {
           label: '你已接管',
-          sub: voiceActive ? '已暂停 · 说“继续”或按回车' : 'AI 已暂停，按回车或点「恢复」继续'
+          sub: voiceActive ? '已暂停 · 说“继续”或新指令' : 'AI 已暂停，按回车或点「恢复」继续'
         };
       case 'awaiting': {
         var pending = typeof computer.pendingAction === 'string' ? computer.pendingAction.trim() : '';

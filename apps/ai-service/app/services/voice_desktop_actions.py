@@ -724,6 +724,76 @@ def desktop_failure_reply(result: dict[str, Any]) -> str:
     return "这一步没做成，我先停手了。"
 
 
+def _has_executed_desktop_steps(result: dict[str, Any]) -> bool:
+    """确认失败前是否已有动作落地;有步骤就不自动重试,避免重复点击/输入。"""
+    holders: list[Any] = [result]
+    inner = result.get("result")
+    if isinstance(inner, dict):
+        holders.append(inner)
+        if isinstance(inner.get("data"), dict):
+            holders.append(inner["data"])
+    data = result.get("data")
+    if isinstance(data, dict):
+        holders.append(data)
+    for holder in holders:
+        steps = holder.get("steps") if isinstance(holder, dict) else None
+        if isinstance(steps, list) and steps:
+            return True
+    return False
+
+
+async def _retry_desktop_goal_after_resume(
+    payload: dict[str, Any], user_id: str
+) -> str | None:
+    """急停/接管后收到明确新桌面口令:走既有 session_resume 本机确认,确认后只重试一次。"""
+    from . import mcp_server
+    from .agent_security_prefs import security_principal_scope
+
+    try:
+        status_result = await asyncio.wait_for(
+            _call_desktop_session("session_status", user_id),
+            timeout=_CONTROL_STATUS_TIMEOUT_S,
+        )
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - 状态读不到就不自动弹恢复确认
+        logger.info("[voice-desktop] 新口令前读取会话状态失败: %s", exc)
+        return None
+    if not isinstance(status_result, dict) or not status_result.get("ok"):
+        return None
+    status = _session_payload(status_result)
+    if not (bool(status.get("stopped")) or bool(status.get("userTaken"))):
+        return None
+    try:
+        resume_result = await asyncio.wait_for(
+            _call_desktop_session("session_resume", user_id),
+            timeout=_CONTROL_RESUME_TIMEOUT_S,
+        )
+    except asyncio.CancelledError:
+        raise
+    except TimeoutError:
+        return _FAILURE_REPLIES["CONFIRM_TIMEOUT"]
+    except Exception:  # noqa: BLE001
+        return _FAILURE_REPLIES["TIMEOUT"]
+    if not (isinstance(resume_result, dict) and resume_result.get("ok")):
+        return desktop_failure_reply(resume_result if isinstance(resume_result, dict) else {})
+    try:
+        with security_principal_scope(user_id):
+            retry = await mcp_server._tool_desktop_act(payload)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - 恢复确认后重试异常要如实播报
+        logger.warning("[voice-desktop] 恢复后重试桌面目标异常: %s", exc)
+        return _FAILURE_REPLIES["PLAN_FAILED"]
+    if not isinstance(retry, dict):
+        return _FAILURE_REPLIES["PLAN_FAILED"]
+    if retry.get("ok"):
+        return speak_desktop_result(retry)
+    if str(retry.get("errorCode") or "").strip() == "NOT_DESKTOP_GOAL":
+        return None
+    return desktop_failure_reply(retry)
+
+
 async def run_desktop_goal(goal: str, *, user_id: str, observation: str = "") -> str | None:
     """把语音指令交给既有 desktop_act(goal) 快判并执行。
 
@@ -749,6 +819,10 @@ async def run_desktop_goal(goal: str, *, user_id: str, observation: str = "") ->
     if result.get("ok"):
         return speak_desktop_result(result)
     code = str(result.get("errorCode") or "").strip()
+    if code == "USER_TAKEOVER" and not _has_executed_desktop_steps(result):
+        resumed = await _retry_desktop_goal_after_resume(payload, user_id)
+        if resumed is not None:
+            return resumed
     if code == "NOT_DESKTOP_GOAL":
         return None
     return desktop_failure_reply(result)

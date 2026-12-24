@@ -1102,3 +1102,174 @@ def test_ws_start_watch_when_screen_unreadable_stops_immediately(monkeypatch) ->
         "现在读不到你的屏幕，先不看了；确认桌面端连着、电脑控制开着再跟我说“开始看屏”。"
     ]
     assert created and not created[0].enabled and created[0]._cache.get() == ""
+
+
+def test_run_desktop_goal_stopped_prompts_existing_resume_then_retries_once(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    session_calls: list[str] = []
+    desktop_calls: list[dict] = []
+
+    async def fake_session(action: str, _user_id: str) -> dict:
+        session_calls.append(action)
+        if action == "session_status":
+            return {
+                "ok": True,
+                "result": {"success": True, "data": {"stopped": True, "userTaken": False}},
+            }
+        if action == "session_resume":
+            return {"ok": True, "result": {"success": True, "data": {"ok": True}}}
+        return {"ok": False}
+
+    async def fake_goal(payload: dict) -> dict:
+        desktop_calls.append(dict(payload))
+        if len(desktop_calls) == 1:
+            return {"ok": False, "errorCode": "USER_TAKEOVER"}
+        return {
+            "ok": True,
+            "steps": [
+                {
+                    "index": 1,
+                    "action": "click_label",
+                    "ok": True,
+                    "result": {"data": {"clicked": "确定"}},
+                }
+            ],
+        }
+
+    monkeypatch.setattr(voice_desktop_actions, "_call_desktop_session", fake_session)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_goal)
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("点确定", user_id=_USER, observation="前台窗口：记事本")
+    )
+    assert reply == "好了，点了「确定」。"
+    assert desktop_calls == [
+        {"goal": "点确定", "observation": "前台窗口：记事本"},
+        {"goal": "点确定", "observation": "前台窗口：记事本"},
+    ]
+    assert session_calls == ["session_status", "session_resume"]
+
+
+def test_run_desktop_goal_declined_resume_does_not_retry(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    session_calls: list[str] = []
+    desktop_calls: list[dict] = []
+
+    async def fake_session(action: str, _user_id: str) -> dict:
+        session_calls.append(action)
+        if action == "session_status":
+            return {
+                "ok": True,
+                "result": {"success": True, "data": {"stopped": True, "userTaken": False}},
+            }
+        return {"ok": False, "errorCode": "USER_DECLINED"}
+
+    async def fake_goal(payload: dict) -> dict:
+        desktop_calls.append(dict(payload))
+        return {"ok": False, "errorCode": "USER_TAKEOVER"}
+
+    monkeypatch.setattr(voice_desktop_actions, "_call_desktop_session", fake_session)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_goal)
+
+    reply = asyncio.run(voice_desktop_actions.run_desktop_goal("点确定", user_id=_USER))
+    assert reply == voice_desktop_actions._FAILURE_REPLIES["USER_DECLINED"]
+    assert len(desktop_calls) == 1
+    assert session_calls == ["session_status", "session_resume"]
+
+
+def test_run_desktop_goal_takeover_without_stopped_or_with_steps_does_not_auto_resume(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    session_calls: list[str] = []
+    desktop_calls: list[dict] = []
+    mode = {"value": "not_stopped"}
+
+    async def fake_session(action: str, _user_id: str) -> dict:
+        session_calls.append(action)
+        return {
+            "ok": True,
+            "result": {
+                "success": True,
+                "data": {"stopped": False, "userTaken": False, "active": False},
+            },
+        }
+
+    async def fake_goal(payload: dict) -> dict:
+        desktop_calls.append(dict(payload))
+        if mode["value"] == "steps":
+            return {
+                "ok": False,
+                "errorCode": "USER_TAKEOVER",
+                "steps": [{"index": 1, "action": "click_label", "ok": True}],
+            }
+        return {"ok": False, "errorCode": "USER_TAKEOVER"}
+
+    monkeypatch.setattr(voice_desktop_actions, "_call_desktop_session", fake_session)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_goal)
+
+    first = asyncio.run(voice_desktop_actions.run_desktop_goal("点确定", user_id=_USER))
+    assert first == voice_desktop_actions._FAILURE_REPLIES["USER_TAKEOVER"]
+    assert session_calls == ["session_status"]
+    assert len(desktop_calls) == 1
+
+    mode["value"] = "steps"
+    second = asyncio.run(voice_desktop_actions.run_desktop_goal("点确定", user_id=_USER))
+    assert second == voice_desktop_actions._FAILURE_REPLIES["USER_TAKEOVER"]
+    assert session_calls == ["session_status"]
+    assert len(desktop_calls) == 2
+
+
+def test_ws_stopped_desktop_goal_prompts_resume_then_executes_new_direction(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    client = _make_ws_client(monkeypatch)
+    session_calls: list[str] = []
+    desktop_calls: list[dict] = []
+    direct_calls: list[str] = []
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「无标题 - 记事本」（应用：记事本）\n可见控件（序号对应 click_index）：1:按钮「确定」"
+
+    async def fake_goal(payload: dict) -> dict:
+        desktop_calls.append(dict(payload))
+        if len(desktop_calls) == 1:
+            return {"ok": False, "errorCode": "USER_TAKEOVER"}
+        return {
+            "ok": True,
+            "steps": [
+                {
+                    "index": 1,
+                    "action": "click_label",
+                    "ok": True,
+                    "result": {"data": {"clicked": "确定"}},
+                }
+            ],
+        }
+
+    async def fake_session(action: str, _user_id: str) -> dict:
+        session_calls.append(action)
+        if action == "session_status":
+            return {
+                "ok": True,
+                "result": {"success": True, "data": {"stopped": True, "userTaken": False}},
+            }
+        if action == "session_resume":
+            return {"ok": True, "result": {"success": True, "data": {"ok": True}}}
+        return {"ok": False}
+
+    async def fake_direct(_thread_id: str, text: str, _user_id: str, _role_id: int, screen_context: str = ""):
+        direct_calls.append(text)
+        yield "不该走这里"
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(voice_desktop_actions, "_call_desktop_session", fake_session)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_goal)
+    monkeypatch.setattr(voice_stream, "_direct_stream", fake_direct)
+
+    events = _drive_text_turn(client, "点确定")
+    assert [e["text"] for e in events if e["type"] == "final"] == ["好了，点了「确定」。"]
+    assert len(desktop_calls) == 2
+    assert session_calls == ["session_status", "session_resume"]
+    assert direct_calls == []

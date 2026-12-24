@@ -886,6 +886,15 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **验证(2026-12-25 现读)**:隔离目录 `pytest --noconftest -o addopts="" -q tests/test_voice_desktop_actions.py` → **41 passed**(本批新增 6 条:短口令正反例、看屏器首读/唤醒重读/停表清缓存、开启/已开启/停止/首读为空、WS 持续看屏把最新摘要带进普通聊天且“别看了”停表、说“停”联动停看屏、首读为空立即停表);既有语音/桌面回归六文件合计 **53 passed**;`py_compile` 与 `node --check desktop-hud.js` 通过;桌面动作契约守门 20 项/10 动作通过;内置浏览器真实打开本地静态服务托管的 `desktop-hud.html?preview=watch` 核对并截图 `hud-voice-watching.png`(580×72,文案未截断,静态模拟态)。
 - **复用说明**:复用既有 `read_screen_context`、`ScreenContextCache`、`security_principal_scope`、`desktop_control_command`/`run_desktop_control`、`_voice_turn_stream`/`_direct_stream` 回合流水线、HUD `derivePhase`/`copyFor`;未新增桌面动作、工具名、Tauri 命令/权限、协议帧、第二套看屏读取或后台常驻服务。**边界**:仍是语音连接内、用户显式开启后的前台窗口文字摘要轮询,不是官方的持续视频流/截图流;无语音连接时不看屏,不同时理解多块屏幕,也不会在后台自行找时机操作;真实 Tauri 桌面+麦克风端到端验收仍未跑。
 
+### 8.74 官方 Skydive 对齐第二十三批:急停后直接说新桌面指令,本机确认恢复并自动重试一次(平台独占:Windows 桌面端 + ai-service)
+
+官方 Skydive 在执行中能随时改方向;前二十二批打断后会先急停,语音里说新指令必须先说“继续”并本机确认恢复,再重新说一遍目标。本批补上“急停后直接说新桌面目标”:确认恢复后自动接上这句新指令,不必重复说两遍;仍是本机确认恢复,不是不经确认的无缝改道。
+
+- **新口令自动接恢复**:`apps/ai-service/app/services/voice_desktop_actions.py` 新增 `_has_executed_desktop_steps` 与 `_retry_desktop_goal_after_resume`;`run_desktop_goal` 收到既有 `desktop_act(goal)` 返回 `USER_TAKEOVER` 且回执没有任何已完成步骤时,在 `security_principal_scope` 内先读既有 `session_status`,仅当 `stopped` 或 `userTaken` 为真才调用既有 `session_resume`(原生本机确认保留,不会由模型自行清急停/接管态);确认成功后把同一句新目标只重试一次,成功照既有 `speak_desktop_result` 口语播报。拒绝/超时分别走既有 `USER_DECLINED`/`CONFIRM_TIMEOUT` 人话;状态并非暂停/接管、状态读取失败、或回执里已有动作步骤时不自动弹恢复确认,保留原失败话术,避免重复点击或输入。
+- **HUD 文案**:`apps/desktop/src-tauri/shell/desktop-hud.js` 只改既有急停/接管语音提示为“已停 · 说“继续”或新指令”/“已暂停 · 说“继续”或新指令”,复用 580 宽协作条;不新增预览参数、状态字段或协议帧。
+- **验证(2026-12-25 现读)**:隔离目录 `pytest --noconftest -o addopts="" -q tests/test_voice_desktop_actions.py` → **45 passed**(本批新增 4 条:急停态确认恢复后自动重试一次、本机拒绝不重试、非暂停态与已有步骤不自动弹确认、WS 端到端急停后直接说新目标确认恢复并播报结果);既有语音/桌面回归六文件合计 **53 passed**;`py_compile`、`node --check desktop-hud.js` 与桌面动作契约守门 20 项/10 动作通过;内置浏览器真实打开本地静态服务托管的 `desktop-hud.html?preview=paused` 核对并截图 `hud-voice-new-goal.png`(静态模拟态,未做真实 Tauri+麦克风端到端验收)。
+- **复用说明**:复用既有 `_call_desktop_session` 的 `session_status`/`session_resume`、原生本机确认、`_tool_desktop_act(goal)` 快判/安全门、`security_principal_scope`、`desktop_failure_reply`/`speak_desktop_result` 与 HUD `copyFor`;未新增桌面动作、工具名、Tauri 命令/权限、帧类型、第二套安全内核或后台任务。平台独占:Windows 桌面端 + ai-service 实时语音链路。
+
 ## 9. 验证
 
 ```powershell
