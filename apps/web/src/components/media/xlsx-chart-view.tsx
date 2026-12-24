@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import type { XlsxChartPreviewData, XlsxChartType } from '@/lib/xlsx-chart'
 
 const COLORS = ['#2563EB', '#DC2626', '#16A34A', '#D97706', '#7C3AED', '#0891B2']
