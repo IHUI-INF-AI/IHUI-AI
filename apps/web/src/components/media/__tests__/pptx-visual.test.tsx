@@ -219,7 +219,7 @@ async function makeMasterThemePptx(): Promise<ArrayBuffer> {
   const tree = (inner: string) =>
     `<p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>${inner}</p:spTree>`
   const theme = (accent: string) =>
-    `<?xml version="1.0"?><a:theme ${NS}><a:themeElements><a:clrScheme name="主题"><a:dk1><a:srgbClr val="111827"/></a:dk1><a:lt1><a:srgbClr val="FFFFFF"/></a:lt1><a:dk2><a:srgbClr val="374151"/></a:dk2><a:lt2><a:srgbClr val="F3F4F6"/></a:lt2><a:accent1><a:srgbClr val="${accent}"/></a:accent1><a:accent2><a:srgbClr val="DC2626"/></a:accent2><a:accent3><a:srgbClr val="16A34A"/></a:accent3><a:accent4><a:srgbClr val="F59E0B"/></a:accent4><a:accent5><a:srgbClr val="7C3AED"/></a:accent5><a:accent6><a:srgbClr val="0891B2"/></a:accent6><a:hlink><a:srgbClr val="2563EB"/></a:hlink><a:folHlink><a:srgbClr val="7C3AED"/></a:folHlink></a:clrScheme></a:themeElements></a:theme>`
+    `<?xml version="1.0"?><a:theme ${NS}><a:themeElements><a:clrScheme name="主题"><a:dk1><a:srgbClr val="111827"/></a:dk1><a:lt1><a:srgbClr val="FFFFFF"/></a:lt1><a:dk2><a:srgbClr val="374151"/></a:dk2><a:lt2><a:srgbClr val="F3F4F6"/></a:lt2><a:accent1><a:srgbClr val="${accent}"/></a:accent1><a:accent2><a:srgbClr val="DC2626"/></a:accent2><a:accent3><a:srgbClr val="16A34A"/></a:accent3><a:accent4><a:srgbClr val="F59E0B"/></a:accent4><a:accent5><a:srgbClr val="7C3AED"/></a:accent5><a:accent6><a:srgbClr val="0891B2"/></a:accent6><a:hlink><a:srgbClr val="2563EB"/></a:hlink><a:folHlink><a:srgbClr val="7C3AED"/></a:folHlink></a:clrScheme><a:fontScheme name="主题字体"><a:majorFont><a:latin typeface="MajorLatin"/><a:ea typeface=""/><a:font script="Hans" typeface="MajorCJK"/></a:majorFont><a:minorFont><a:latin typeface="MinorLatin"/><a:ea typeface=""/><a:font script="Hans" typeface="MinorCJK"/></a:minorFont></a:fontScheme></a:themeElements></a:theme>`
   zip.file(
     'ppt/presentation.xml',
     `<?xml version="1.0"?><p:presentation ${NS}>
@@ -239,12 +239,22 @@ async function makeMasterThemePptx(): Promise<ArrayBuffer> {
       shapeXml({
         name: '页面文本框',
         x: 914400,
-        y: 914400,
+        y: 1828800,
         cx: 6096000,
         cy: 914400,
         text: '页面正文',
         scheme: 'accent1',
-      }),
+      }) +
+        shapeXml({
+          name: '页面标题',
+          type: 'title',
+          x: 914400,
+          y: 457200,
+          cx: 6096000,
+          cy: 914400,
+          text: '页面标题',
+          scheme: 'accent1',
+        }),
     )}</p:cSld></p:sld>`,
   )
   zip.file(
@@ -478,6 +488,15 @@ describe('parsePptxVisual', () => {
     expect(pageText).toBeTruthy()
     if (pageText?.kind !== 'text') throw new Error('missing text shape')
     expect(pageText.paragraphs[0]?.runs[0]?.color).toBe('#FF0000')
+    expect(pageText.paragraphs[0]?.runs[0]?.fontFamily).toBe('MinorCJK')
+    const titleText = shapes.find(
+      (shape) =>
+        shape.kind === 'text' &&
+        shape.paragraphs.some((paragraph) => paragraph.runs.some((run) => run.text === '页面标题')),
+    )
+    expect(titleText?.kind === 'text' ? titleText.paragraphs[0]?.runs[0]?.fontFamily : null).toBe(
+      'MajorCJK',
+    )
     const masterIndex = shapes.indexOf(master!)
     const layoutIndex = shapes.indexOf(layout!)
     const pageIndex = shapes.indexOf(pageText)

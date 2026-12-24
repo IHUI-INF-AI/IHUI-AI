@@ -260,9 +260,20 @@ interface RelTarget {
   readonly external?: boolean
 }
 
+interface ThemeFontFaces {
+  readonly latin?: string
+  readonly ea?: string
+}
+
+interface ThemeFonts {
+  readonly major?: ThemeFontFaces
+  readonly minor?: ThemeFontFaces
+}
+
 interface ColorContext {
   readonly theme: ReadonlyMap<string, string> | null
   readonly clrMap: ReadonlyMap<string, string>
+  readonly fonts?: ThemeFonts
 }
 
 const DEFAULT_CLR_MAP: ReadonlyMap<string, string> = new Map([
@@ -416,6 +427,53 @@ function parseThemeColors(doc: Document | null): Map<string, string> {
     if (value) colors.set(slot.localName, value)
   }
   return colors
+}
+
+function parseThemeFonts(doc: Document | null): ThemeFonts {
+  if (!doc) return {}
+  const scheme = firstDesc(doc.documentElement, 'fontScheme')
+  if (!scheme) return {}
+  const readFaces = (tag: 'majorFont' | 'minorFont'): ThemeFontFaces | undefined => {
+    const node = firstKid(scheme, tag)
+    if (!node) return undefined
+    const latin = firstKid(node, 'latin')?.getAttribute('typeface')?.trim() || undefined
+    const eaAttr = firstKid(node, 'ea')?.getAttribute('typeface')?.trim() || undefined
+    const cjkScript = Array.from(node.children)
+      .filter((child) => child.localName === 'font')
+      .find((child) => ['Hans', 'Hant'].includes(child.getAttribute('script') ?? ''))
+      ?.getAttribute('typeface')
+      ?.trim()
+    const ea = eaAttr ?? (cjkScript || undefined)
+    if (!latin && !ea) return undefined
+    return { ...(latin ? { latin } : {}), ...(ea ? { ea } : {}) }
+  }
+  const major = readFaces('majorFont')
+  const minor = readFaces('minorFont')
+  return { ...(major ? { major } : {}), ...(minor ? { minor } : {}) }
+}
+
+/** 解析 `+mj-lt` / `+mn-ea` 一类主题字体引用；未显式指定字体时采用对应主题字体。 */
+function resolveThemeTypeface(
+  raw: string | null | undefined,
+  fonts: ThemeFonts | undefined,
+  fallbackKind: 'major' | 'minor',
+): string | undefined {
+  const value = (raw ?? '').trim()
+  if (value.startsWith('+mj-') || value.startsWith('+mn-')) {
+    const set = value.startsWith('+mj-') ? fonts?.major : fonts?.minor
+    if (!set) return undefined
+    return value.endsWith('-ea') ? (set.ea ?? set.latin) : (set.latin ?? set.ea)
+  }
+  if (value) return value
+  const fallback = fallbackKind === 'major' ? fonts?.major : fonts?.minor
+  return fallback?.ea ?? fallback?.latin
+}
+
+function runTypefaceOf(rPr: Element | undefined): string | undefined {
+  if (!rPr) return undefined
+  const ea = firstKid(rPr, 'ea')?.getAttribute('typeface')?.trim()
+  const latin = firstKid(rPr, 'latin')?.getAttribute('typeface')?.trim()
+  return ea || latin || undefined
 }
 
 function parseClrMap(doc: Document | null): ReadonlyMap<string, string> {
@@ -691,6 +749,7 @@ function parseParagraphs(
   root: Element,
   defaultPt: number,
   context: ColorContext = DEFAULT_COLOR_CONTEXT,
+  fallbackFontKind: 'major' | 'minor' = 'minor',
 ): PptxParagraph[] {
   const txBody = firstDesc(root, 'txBody')
   if (!txBody) return []
@@ -742,11 +801,8 @@ function parseParagraphs(
       const size = numAttr(rPr, 'sz')
       const highlightEl = firstDesc(rPr, 'highlight')
       const highlight = highlightEl ? colorOfFill(highlightEl, context) : undefined
-      const fontFamily = (
-        firstKid(rPr, 'ea')?.getAttribute('typeface') ??
-        firstKid(rPr, 'latin')?.getAttribute('typeface') ??
-        ''
-      ).trim()
+      const fontFamily =
+        resolveThemeTypeface(runTypefaceOf(rPr), context.fonts, fallbackFontKind) ?? ''
       const spacingRaw = numAttr(rPr, 'spc')
       const letterSpacingPt =
         spacingRaw !== null && Number.isFinite(spacingRaw) ? spacingRaw / 100 : 0
@@ -883,7 +939,8 @@ async function parseTextShape(
   const box = raw ? toBox(raw, cx, cy) : heuristicBox(phType, ph?.getAttribute('idx') ?? '0')
   if (!box) return null
   const defaultPt = firstRunSize(sp) ?? inherited?.fontSize ?? defaultPtFor(phType)
-  const paragraphs = parseParagraphs(sp, defaultPt, context)
+  const fallbackFontKind = phType === 'title' || phType === 'ctrTitle' ? 'major' : 'minor'
+  const paragraphs = parseParagraphs(sp, defaultPt, context, fallbackFontKind)
   if (paragraphs.length === 0) return null
   const fill = await fillOf(spPr, context, zip, rels)
   const bodyPr = firstDesc(sp, 'bodyPr')
@@ -1079,11 +1136,7 @@ function parseTableCellStyle(
   const strikeRaw = rPr?.getAttribute('strike')
   const highlightEl = firstDesc(rPr, 'highlight')
   const highlight = highlightEl ? colorOfFill(highlightEl, context) : undefined
-  const fontFamily = (
-    firstKid(rPr, 'ea')?.getAttribute('typeface') ??
-    firstKid(rPr, 'latin')?.getAttribute('typeface') ??
-    ''
-  ).trim()
+  const fontFamily = resolveThemeTypeface(runTypefaceOf(rPr), context.fonts, 'minor') ?? ''
   const spacingRaw = numAttr(rPr, 'spc')
   const letterSpacingPt = spacingRaw !== null && Number.isFinite(spacingRaw) ? spacingRaw / 100 : 0
   return {
@@ -1417,6 +1470,7 @@ export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDe
     const colorContext: ColorContext = {
       theme: masterThemeDoc ? parseThemeColors(masterThemeDoc) : theme,
       clrMap: parseClrMap(masterDoc),
+      fonts: parseThemeFonts(masterThemeDoc ?? themeDoc),
     }
     const backgroundOverride = readBackground(slideDoc, colorContext) ?? null
     const background =
