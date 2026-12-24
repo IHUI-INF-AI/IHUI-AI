@@ -14,6 +14,7 @@
  * 数据源 /api/admin/relay/peak-pricing/rules(CRUD)+ /preview(只读解析)。
  * 时段一律按 UTC+8 判定(后端口径);前端仅做 HH:MM ↔ 分钟互转,不重复判定时区。
  */
+import { useTranslations } from 'next-intl'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatDate } from '@/lib/date-utils'
 import { makeOpenFormHandler, openEditFormDialog } from '@/lib/form-dialog'
@@ -66,14 +67,14 @@ interface PreviewResult {
 }
 
 /** 星期选项:后端/JS 口径 0=周日,1=周一 … 6=周六 */
-const DAY_OPTIONS: Array<{ value: number; label: string }> = [
-  { value: 1, label: '周一' },
-  { value: 2, label: '周二' },
-  { value: 3, label: '周三' },
-  { value: 4, label: '周四' },
-  { value: 5, label: '周五' },
-  { value: 6, label: '周六' },
-  { value: 0, label: '周日' },
+const DAY_OPTIONS: Array<{ value: number; labelKey: string }> = [
+  { value: 1, labelKey: 'dayMon' },
+  { value: 2, labelKey: 'dayTue' },
+  { value: 3, labelKey: 'dayWed' },
+  { value: 4, labelKey: 'dayThu' },
+  { value: 5, labelKey: 'dayFri' },
+  { value: 6, labelKey: 'daySat' },
+  { value: 0, labelKey: 'daySun' },
 ]
 
 /** 分钟 → HH:MM(跨日 endMinute=1440 显示为 24:00) */
@@ -97,13 +98,6 @@ function parseHHMM(value: string): number | null {
   return total
 }
 
-/** 星期集合展示:空数组 = 每天 */
-function formatDays(days: number[]): string {
-  if (!Array.isArray(days) || days.length === 0 || days.length === 7) return '每天'
-  const labels = DAY_OPTIONS.filter((d) => days.includes(d.value)).map((d) => d.label)
-  return labels.length > 0 ? labels.join('/') : '每天'
-}
-
 const emptyForm = {
   name: '',
   modelId: '',
@@ -118,6 +112,7 @@ const emptyForm = {
 }
 
 export default function PeakPricingPage() {
+  const t = useTranslations('admin.relayPeakPricing')
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   const qc = useQueryClient()
   const [dialogOpen, setDialogOpen] = React.useState(false)
@@ -142,15 +137,22 @@ export default function PeakPricingPage() {
     void qc.invalidateQueries({ queryKey: ['admin', 'relay', 'peak-pricing'] })
   }
 
+  /** 星期集合展示:空数组 = 每天 */
+  const formatDays = (days: number[]) => {
+    if (!Array.isArray(days) || days.length === 0 || days.length === 7) return t('everyDay')
+    const labels = DAY_OPTIONS.filter((d) => days.includes(d.value)).map((d) => t(d.labelKey))
+    return labels.length > 0 ? labels.join('/') : t('everyDay')
+  }
+
   const buildBody = () => {
     const start = parseHHMM(form.startText)
     const end = parseHHMM(form.endText)
-    if (start === null) throw new Error('开始时间格式应为 HH:MM(例 09:00)')
-    if (end === null) throw new Error('结束时间格式应为 HH:MM(例 18:00,跨日可填 24:00)')
-    if (end <= start) throw new Error('结束时间必须晚于开始时间')
+    if (start === null) throw new Error(t('invalidStart'))
+    if (end === null) throw new Error(t('invalidEnd'))
+    if (end <= start) throw new Error(t('endAfterStart'))
     const multiplier = Number(form.multiplier)
     if (!Number.isFinite(multiplier) || multiplier < 0 || multiplier > 100) {
-      throw new Error('倍率需为 0-100 之间的数字')
+      throw new Error(t('multiplierInvalid'))
     }
     return {
       name: form.name.trim(),
@@ -186,8 +188,8 @@ export default function PeakPricingPage() {
         close: () => setDialogOpen(false),
         edited: Boolean(editing),
         toast,
-        updatedText: '规则已更新',
-        createdText: '规则已创建',
+        updatedText: t('updated'),
+        createdText: t('created'),
       }),
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
@@ -199,7 +201,7 @@ export default function PeakPricingPage() {
     },
     onSuccess: () => {
       invalidate()
-      toast.success('规则已删除')
+      toast.success(t('deleted'))
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
@@ -219,11 +221,11 @@ export default function PeakPricingPage() {
   const previewMut = useMutation({
     mutationFn: async () => {
       const modelId = previewModel.trim()
-      if (!modelId) throw new Error('请先填写要预览的模型')
+      if (!modelId) throw new Error(t('previewModelRequired'))
       const qs = new URLSearchParams({ modelId })
       if (previewAt) {
         const at = new Date(previewAt)
-        if (Number.isNaN(at.getTime())) throw new Error('时间格式不合法')
+        if (Number.isNaN(at.getTime())) throw new Error(t('timeInvalid'))
         qs.set('at', at.toISOString())
       }
       const r = await fetchApi<PreviewResult>(
@@ -260,26 +262,26 @@ export default function PeakPricingPage() {
   const busy = saveMut.isPending || deleteMut.isPending || toggleMut.isPending
 
   const columns: Column<PeakRule>[] = [
-    { key: 'name', title: '规则名', render: (rule) => <TruncatedText value={rule.name} /> },
+    { key: 'name', title: t('colName'), render: (rule) => <TruncatedText value={rule.name} /> },
     {
       key: 'scope',
-      title: '适用范围',
+      title: t('colScope'),
       render: (rule) => (
         <span className="text-muted-foreground">
           {rule.modelId ? (
             <TruncatedText value={rule.modelId} />
           ) : rule.providerCode ? (
-            `渠道 ${rule.providerCode}`
+            t('scopeProvider', { provider: rule.providerCode })
           ) : (
-            '全局'
+            t('scopeGlobal')
           )}
         </span>
       ),
     },
-    { key: 'days', title: '生效日', render: (rule) => formatDays(rule.daysOfWeek) },
+    { key: 'days', title: t('colDays'), render: (rule) => formatDays(rule.daysOfWeek) },
     {
       key: 'window',
-      title: '时段',
+      title: t('colWindow'),
       render: (rule) => (
         <span className="tabular-nums">
           {formatHHMM(rule.startMinute)} - {formatHHMM(rule.endMinute)}
@@ -288,33 +290,33 @@ export default function PeakPricingPage() {
     },
     {
       key: 'multiplier',
-      title: '倍率',
+      title: t('colMultiplier'),
       render: (rule) => <span className="tabular-nums font-medium">×{rule.multiplier}</span>,
     },
     {
       key: 'priority',
-      title: '优先级',
+      title: t('colPriority'),
       render: (rule) => <span className="tabular-nums">{rule.priority}</span>,
     },
     {
       key: 'enabled',
-      title: '启用',
+      title: t('colEnabled'),
       render: (rule) => (
         <Switch
           checked={rule.enabled}
           onCheckedChange={(v) => toggleMut.mutate({ id: rule.id, enabled: v })}
           disabled={busy}
-          aria-label={`启用 ${rule.name}`}
+          aria-label={t('enableAria', { name: rule.name })}
         />
       ),
     },
     {
       key: 'action',
-      title: '操作',
+      title: t('colActions'),
       render: (rule) => (
         <div className="flex gap-1">
           <Button size="xs" variant="outline" onClick={() => openEdit(rule)}>
-            <span>编辑</span>
+            <span>{t('edit')}</span>
           </Button>
           <RowDeleteButton
             size="xs"
@@ -322,8 +324,8 @@ export default function PeakPricingPage() {
             disabled={busy}
             onClick={() => {
               void confirm({
-                title: '确认删除规则',
-                description: `确认删除「${rule.name}」?删除后该时段立即恢复基准价。`,
+                title: t('deleteTitle'),
+                description: t('deleteDesc', { name: rule.name }),
                 variant: 'destructive',
               }).then((ok) => {
                 if (ok) deleteMut.mutate(rule.id)
@@ -346,13 +348,12 @@ export default function PeakPricingPage() {
           iconClassName="h-5 w-5"
           iconAriaHidden
           titleClassName="flex items-center gap-2"
-          title="分时高峰倍率"
-          subtitle="按 UTC+8 时段对模型倍率上浮(高峰加价 /
-            低谷折扣)。倍率链末环,命中即用不叠加;优先级高者先命中。"
+          title={t('pageTitle')}
+          subtitle={t('pageSubtitle')}
         />
         <Button size="sm" onClick={openCreate}>
           <Plus className="h-4 w-4" aria-hidden />
-          <span>新建规则</span>
+          <span>{t('create')}</span>
         </Button>
       </div>
 
@@ -364,27 +365,27 @@ export default function PeakPricingPage() {
         loadingRows={6}
         emptyState={
           <span className="text-muted-foreground">
-            暂无分时规则，未配置时全部时段按基准价 1.0 计费（存量账单不变）
+            {t('empty')}
           </span>
         }
       />
       <div className="rounded-lg p-3">
-        <h2 className="text-body font-medium">命中预览</h2>
+        <h2 className="text-body font-medium">{t('previewTitle')}</h2>
         <p className="mt-1 text-label text-muted-foreground">
-          排障用:确认某模型在指定时刻实际生效的倍率与命中规则(留空时间 = 当前时刻)。
+          {t('previewHint')}
         </p>
         <div className="mt-3 flex flex-wrap items-end gap-2">
           <div className="min-w-[200px] flex-1 space-y-1.5">
-            <Label htmlFor="peak-preview-model">模型 id</Label>
+            <Label htmlFor="peak-preview-model">{t('previewModelLabel')}</Label>
             <Input
               id="peak-preview-model"
               value={previewModel}
               onChange={(e) => setPreviewModel(e.target.value)}
-              placeholder="如 step-3.7-flash"
+              placeholder={t('previewModelPlaceholder')}
             />
           </div>
           <div className="min-w-[200px] flex-1 space-y-1.5">
-            <Label htmlFor="peak-preview-at">指定时刻(可选)</Label>
+            <Label htmlFor="peak-preview-at">{t('previewAtLabel')}</Label>
             <Input
               id="peak-preview-at"
               type="datetime-local"
@@ -403,17 +404,15 @@ export default function PeakPricingPage() {
             ) : (
               <Search className="h-4 w-4" aria-hidden />
             )}
-            <span>预览</span>
+            <span>{t('preview')}</span>
           </Button>
         </div>
         {previewResult && (
           <p className="mt-3 text-label">
-            模型 <span className="font-medium">{previewResult.modelId}</span> 在{' '}
-            {formatDate(new Date(previewResult.at))} 生效倍率{' '}
-            <span className="font-medium tabular-nums">×{previewResult.multiplier}</span>
+            {t('previewResult', { model: previewResult.modelId, time: formatDate(new Date(previewResult.at)), multiplier: `×${previewResult.multiplier}` })}{' '}
             {previewResult.ruleName
-              ? `(命中规则「${previewResult.ruleName}」)`
-              : '(未命中任何规则,按基准价 1.0)'}
+              ? t('previewMatched', { rule: previewResult.ruleName })
+              : t('previewUnmatched')}
           </p>
         )}
       </div>
@@ -421,40 +420,40 @@ export default function PeakPricingPage() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{editing ? '编辑分时规则' : '新建分时规则'}</DialogTitle>
+            <DialogTitle>{editing ? t('editTitle') : t('createTitle')}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <Label htmlFor="peak-name">规则名</Label>
+              <Label htmlFor="peak-name">{t('nameLabel')}</Label>
               <Input
                 id="peak-name"
                 value={form.name}
                 onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                placeholder="如:工作日白天高峰"
+                placeholder={t('namePlaceholder')}
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="peak-model">模型 id(留空 = 全部模型)</Label>
+                <Label htmlFor="peak-model">{t('modelLabel')}</Label>
                 <Input
                   id="peak-model"
                   value={form.modelId}
                   onChange={(e) => setForm((f) => ({ ...f, modelId: e.target.value }))}
-                  placeholder="留空不限"
+                  placeholder={t('modelPlaceholder')}
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="peak-provider">渠道(留空 = 不限)</Label>
+                <Label htmlFor="peak-provider">{t('providerLabel')}</Label>
                 <Input
                   id="peak-provider"
                   value={form.providerCode}
                   onChange={(e) => setForm((f) => ({ ...f, providerCode: e.target.value }))}
-                  placeholder="如 newapi"
+                  placeholder={t('providerPlaceholder')}
                 />
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label>生效日(全不选 = 每天)</Label>
+              <Label>{t('daysLabel')}</Label>
               <div className="flex flex-wrap gap-1.5">
                 {DAY_OPTIONS.map((d) => {
                   const active = form.days.includes(d.value)
@@ -471,7 +470,7 @@ export default function PeakPricingPage() {
                         }))
                       }
                     >
-                      <span>{d.label}</span>
+                      <span>{t(d.labelKey)}</span>
                     </Button>
                   )
                 })}
@@ -479,7 +478,7 @@ export default function PeakPricingPage() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="peak-start">开始(HH:MM)</Label>
+                <Label htmlFor="peak-start">{t('startLabel')}</Label>
                 <Input
                   id="peak-start"
                   value={form.startText}
@@ -488,7 +487,7 @@ export default function PeakPricingPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="peak-end">结束(HH:MM)</Label>
+                <Label htmlFor="peak-end">{t('endLabel')}</Label>
                 <Input
                   id="peak-end"
                   value={form.endText}
@@ -499,7 +498,7 @@ export default function PeakPricingPage() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="peak-multiplier">倍率(1 = 不加价)</Label>
+                <Label htmlFor="peak-multiplier">{t('multiplierLabel')}</Label>
                 <Input
                   id="peak-multiplier"
                   inputMode="decimal"
@@ -509,7 +508,7 @@ export default function PeakPricingPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="peak-priority">优先级(大者先命中)</Label>
+                <Label htmlFor="peak-priority">{t('priorityLabel')}</Label>
                 <Input
                   id="peak-priority"
                   inputMode="numeric"
@@ -521,7 +520,7 @@ export default function PeakPricingPage() {
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="peak-remark">备注(可选)</Label>
+              <Label htmlFor="peak-remark">{t('remarkLabel')}</Label>
               <Input
                 id="peak-remark"
                 value={form.remark}
@@ -529,7 +528,7 @@ export default function PeakPricingPage() {
               />
             </div>
             <div className="flex items-center justify-between">
-              <Label htmlFor="peak-enabled">启用</Label>
+              <Label htmlFor="peak-enabled">{t('enabledLabel')}</Label>
               <Switch
                 id="peak-enabled"
                 checked={form.enabled}
@@ -543,11 +542,11 @@ export default function PeakPricingPage() {
               onClick={() => setDialogOpen(false)}
               disabled={saveMut.isPending}
             >
-              <span>取消</span>
+              <span>{t('cancel')}</span>
             </Button>
             <Button onClick={() => saveMut.mutate()} disabled={saveMut.isPending}>
               {saveMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
-              <span>保存</span>
+              <span>{t('save')}</span>
             </Button>
           </DialogFooter>
         </DialogContent>
