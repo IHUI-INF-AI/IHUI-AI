@@ -97,7 +97,7 @@ $env:COMBO_CHAINS = '{"maximize-free":{"strategy":"priority","chain":["doubao/pe
 $python = Join-Path $Root 'apps\ai-service\.venv\Scripts\python.exe'
 $uvicornArgs = @(
     '-m', 'uvicorn', 'app.main:app',
-    '--host', '127.0.0.1', '--port', '8803',
+    '--host', '127.0.0.1', '--port', '8813',
     '--limit-concurrency', '3000'
 )
 # 进程优先级持久化：NSSM 的 AppPriority 只作用到本 PowerShell 包装器，子进程 Python
@@ -105,7 +105,7 @@ $uvicornArgs = @(
 # 判定服务状态与退出码。
 # 2026-12-21(R62):包装器兼做 HTTP 自愈看门狗。此前只等进程退出，ai-service 事件循环
 # 被同步网络调用卡死时端口仍在监听、NSSM 看不出异常，整站 API 挂起数小时；现在每 10s
-# 请求一次 127.0.0.1:8803/health(3s 超时)，启动宽限 25s，连续 3 次失败即拉起新的 Python
+# 请求一次 127.0.0.1:8813/health(3s 超时，AI 后端直连端口；8803 由常驻 IHUI-AI-FRONT 转发)，启动宽限 25s，连续 3 次失败即拉起新的 Python
 # 子进程；若子进程自行退出则按原语义把退出码交还 NSSM。
 $watchdogIntervalSec = 10
 # 2026-12-24:启动宽限从 25s 提到 180s —— 生产库繁忙时启动期 schema_check/checkin
@@ -115,7 +115,7 @@ $watchdogFailureLimit = 3
 
 function Test-IhuiAiHealth {
     try {
-        $req = [System.Net.HttpWebRequest]::Create('http://127.0.0.1:8803/health')
+        $req = [System.Net.HttpWebRequest]::Create('http://127.0.0.1:8813/health')
         $req.Method = 'GET'
         $req.Timeout = 3000
         $req.ReadWriteTimeout = 3000
