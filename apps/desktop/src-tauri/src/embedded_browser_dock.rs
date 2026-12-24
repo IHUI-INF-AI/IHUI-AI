@@ -2608,18 +2608,23 @@ fn container_font_profile_substitute(family: &str) -> &'static str {
 /// 1. 档位内缺失的字体用近似字体补齐（修复 DOM 字体宽与 API 口径不一致）；
 /// 2. 档位外且本机已安装的宿主字体统一映射到 Consolas 等宽基线，使 DOM 测宽
 ///    与 monospace 基线一致（常见字体指纹探测会判定“未安装”）。
-/// 返回 (CSS 文本, 注入的字体族小写列表)；后者用于从 FontFaceSet 枚举中隐藏合成 face。
+/// 返回 (CSS 文本, 注入的字体族小写列表, 页面 @font-face local() 需屏蔽的字体族小写列表)；
+/// 前者用于从 FontFaceSet 枚举中隐藏合成 face，后者用于清洗页面自建 @font-face 的 local() 源。
 fn container_font_isolation_plan(
     profile: &str,
     installed: &[String],
     extra_hidden: &[String],
-) -> (String, Vec<String>) {
+) -> (String, Vec<String>, Vec<String>) {
     let allowed = container_font_profile_families(profile);
     let mut aliases: Vec<(String, &'static str)> = Vec::new();
     let mut isolated: Vec<String> = Vec::new();
-    let mut push_alias = |family: &str, source: &'static str| {
+    let mut blocked_local: Vec<String> = Vec::new();
+    let mut push_alias = |family: &str, source: &'static str, hidden: bool| {
         let key = family.to_lowercase();
         if !isolated.contains(&key) {
+            if hidden {
+                blocked_local.push(key.clone());
+            }
             isolated.push(key);
             aliases.push((family.to_string(), source));
         }
@@ -2628,7 +2633,7 @@ fn container_font_isolation_plan(
         if installed.iter().any(|x| x.eq_ignore_ascii_case(family)) {
             continue;
         }
-        push_alias(family, container_font_profile_substitute(family));
+        push_alias(family, container_font_profile_substitute(family), false);
     }
     for family in installed.iter().chain(extra_hidden.iter()) {
         if allowed.iter().any(|a| a.eq_ignore_ascii_case(family)) {
@@ -2637,6 +2642,7 @@ fn container_font_isolation_plan(
         push_alias(
             family,
             "local(\"Consolas\"),local(\"Courier New\")",
+            true,
         );
     }
     let mut css = String::new();
@@ -2647,7 +2653,7 @@ fn container_font_isolation_plan(
         css.push_str(source);
         css.push_str("}");
     }
-    (css, isolated)
+    (css, isolated, blocked_local)
 }
 
 fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
@@ -5388,14 +5394,17 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     }
     if let Some(profile) = font_profile {
         let families = container_font_profile_families(profile);
-        let (font_isolation_css, font_isolation_families) = container_font_isolation_plan(
-            profile,
-            container_installed_font_families(),
-            container_font_substitute_names(),
-        );
+        let (font_isolation_css, font_isolation_families, font_blocked_local) =
+            container_font_isolation_plan(
+                profile,
+                container_installed_font_families(),
+                container_font_substitute_names(),
+            );
         let isolation_css_json = serde_json::to_string(&font_isolation_css)
             .unwrap_or_else(|_| "\"\"".to_string());
         let isolation_families_json = serde_json::to_string(&font_isolation_families)
+            .unwrap_or_else(|_| "[]".to_string());
+        let blocked_local_json = serde_json::to_string(&font_blocked_local)
             .unwrap_or_else(|_| "[]".to_string());
         let families_json =
             serde_json::to_string(&families).unwrap_or_else(|_| "[]".to_string());
@@ -5409,6 +5418,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   const ISOLATION_FAMILIES = __ISOLATION_FAMILIES__;
   const ISOLATION_CSS = __ISOLATION_CSS__;
   const ISOLATED = new Set(ISOLATION_FAMILIES.map(function (f) { return String(f).toLowerCase(); }));
+  const BLOCKED_LOCAL = new Set(__BLOCKED_LOCAL__.map(function (f) { return String(f).toLowerCase(); }));
   // 用构造样式表承载 @font-face 别名：不插入 DOM（document.styleSheets / querySelector 不可见），
   // 同步生效（首屏脚本即命中），并把构造样式表从 document.adoptedStyleSheets 读取结果中隐藏。
   try {
@@ -5434,7 +5444,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
           const list = [];
           if (value) {
             for (let i = 0; i < value.length; i++) {
-              if (value[i] !== sheet) list.push(value[i]);
+              if (value[i] !== sheet) { sanitizeSheet(value[i]); list.push(value[i]); }
             }
           }
           list.push(sheet);
@@ -5450,6 +5460,178 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       }
     }
   } catch (e) {}
+  // 页面自定义 @font-face 的 local() 会绕过族名别名直接解析系统字体
+  // （如 @font-face{font-family:Leak;src:local("Microsoft YaHei")} 再测自定义族宽度），
+  // 这里统一清洗 CSSOM / 构造样式表 / <style>/<link>/Shadow DOM，并在布局测量前兜底扫描。
+  function rewriteCssLocalFonts(text) {
+    if (typeof text !== 'string' || !/local\s*\(/i.test(text)) return text;
+    return text.replace(/local\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)/gi, function (m, a, b, c) {
+      const name = String(a || b || c || '').trim().toLowerCase();
+      return BLOCKED_LOCAL.has(name) ? 'local("__ihui_missing_font__")' : m;
+    });
+  }
+  const sanitizedSheets = new WeakSet();
+  const trackedShadowRoots = [];
+  function sanitizeRuleList(rules) {
+    if (!rules) return;
+    let count = 0;
+    try { count = rules.length; } catch (e) { return; }
+    for (let i = 0; i < count; i++) {
+      let rule = null;
+      try { rule = rules[i]; } catch (e) { continue; }
+      if (!rule) continue;
+      try { if (rule.styleSheet) sanitizeSheet(rule.styleSheet); } catch (e) {}
+      try {
+        if (rule.style && typeof rule.style.getPropertyValue === 'function' && typeof rule.style.setProperty === 'function') {
+          const src = rule.style.getPropertyValue('src');
+          const next = rewriteCssLocalFonts(src);
+          if (next !== src) rule.style.setProperty('src', next);
+        }
+      } catch (e) {}
+    }
+  }
+  function sanitizeSheet(sheet) {
+    if (!sheet || sanitizedSheets.has(sheet)) return;
+    sanitizedSheets.add(sheet);
+    try { sanitizeRuleList(sheet.cssRules); } catch (e) {}
+  }
+  function sanitizeDocumentFonts() {
+    try {
+      const sheets = document.styleSheets || [];
+      for (let i = 0; i < sheets.length; i++) sanitizeSheet(sheets[i]);
+    } catch (e) {}
+    for (let i = 0; i < trackedShadowRoots.length; i++) {
+      const root = trackedShadowRoots[i];
+      try {
+        const sheets = root.styleSheets || [];
+        for (let j = 0; j < sheets.length; j++) sanitizeSheet(sheets[j]);
+        const adopted = root.adoptedStyleSheets || [];
+        for (let j = 0; j < adopted.length; j++) sanitizeSheet(adopted[j]);
+      } catch (e) {}
+    }
+  }
+  try {
+    const CSSP = window.CSSStyleSheet && CSSStyleSheet.prototype;
+    if (CSSP && !__ihuiSeen('__ihuiCssFontSanitizePatched').has(CSSP)) {
+      __ihuiSeen('__ihuiCssFontSanitizePatched').add(CSSP);
+      const origInsert = CSSP.insertRule;
+      if (typeof origInsert === 'function') {
+        CSSP.insertRule = __ihuiMarkNative(function insertRule(rule, index) {
+          const rewritten = rewriteCssLocalFonts(String(rule));
+          const out = arguments.length >= 2 ? origInsert.call(this, rewritten, index) : origInsert.call(this, rewritten);
+          sanitizeSheet(this);
+          return out;
+        }, 'insertRule');
+      }
+      const origReplaceSync = CSSP.replaceSync;
+      if (typeof origReplaceSync === 'function') {
+        CSSP.replaceSync = __ihuiMarkNative(function replaceSync(text) {
+          const out = origReplaceSync.call(this, rewriteCssLocalFonts(String(text)));
+          sanitizeSheet(this);
+          return out;
+        }, 'replaceSync');
+      }
+      const origReplace = CSSP.replace;
+      if (typeof origReplace === 'function') {
+        CSSP.replace = __ihuiMarkNative(function replace(text) {
+          return origReplace.call(this, rewriteCssLocalFonts(String(text)));
+        }, 'replace');
+      }
+    }
+  } catch (e) {}
+  try {
+    if (typeof MutationObserver === 'function') {
+      const mo = new MutationObserver(function () { sanitizeDocumentFonts(); });
+      mo.observe(document, { childList: true, subtree: true, characterData: true });
+    }
+  } catch (e) {}
+  try {
+    document.addEventListener('load', function (ev) {
+      const t = ev && ev.target;
+      if (t && (t.tagName === 'LINK' || t.tagName === 'STYLE')) {
+        sanitizeSheet(t.sheet);
+      }
+    }, true);
+  } catch (e) {}
+  try {
+    const attachProto = window.Element && Element.prototype;
+    const origAttachShadow = attachProto && attachProto.attachShadow;
+    if (typeof origAttachShadow === 'function' && !__ihuiSeen('__ihuiShadowFontSanitizePatched').has(attachProto)) {
+      __ihuiSeen('__ihuiShadowFontSanitizePatched').add(attachProto);
+      attachProto.attachShadow = __ihuiMarkNative(function attachShadow() {
+        const root = origAttachShadow.apply(this, arguments);
+        try {
+          if (root) {
+            trackedShadowRoots.push(root);
+            if (typeof MutationObserver === 'function') {
+              const mo = new MutationObserver(function () { sanitizeDocumentFonts(); });
+              mo.observe(root, { childList: true, subtree: true, characterData: true });
+            }
+          }
+        } catch (e) {}
+        return root;
+      }, 'attachShadow');
+    }
+  } catch (e) {}
+  try {
+    if (!__ihuiSeen('__ihuiFontMeasureSanitizePatched').has(window)) {
+      __ihuiSeen('__ihuiFontMeasureSanitizePatched').add(window);
+      const patchBeforeMeasure = function (proto, prop) {
+        if (!proto) return;
+        try {
+          const desc = Object.getOwnPropertyDescriptor(proto, prop);
+          if (!desc || desc.configurable === false) return;
+          if (typeof desc.value === 'function') {
+            const orig = desc.value;
+            const wrapper = __ihuiMarkNative(function () {
+              sanitizeDocumentFonts();
+              return orig.apply(this, arguments);
+            }, String(prop));
+            Object.defineProperty(proto, prop, {
+              configurable: true,
+              enumerable: desc.enumerable,
+              writable: desc.writable,
+              value: wrapper
+            });
+          } else if (typeof desc.get === 'function') {
+            const origGet = desc.get;
+            const outDesc = {
+              configurable: true,
+              enumerable: desc.enumerable,
+              get: __ihuiMarkNative(function () {
+                sanitizeDocumentFonts();
+                return origGet.call(this);
+              }, 'get ' + String(prop))
+            };
+            if (desc.set) outDesc.set = desc.set;
+            Object.defineProperty(proto, prop, outDesc);
+          }
+        } catch (e) {}
+      };
+      patchBeforeMeasure(window.Element && Element.prototype, 'getBoundingClientRect');
+      patchBeforeMeasure(window.Element && Element.prototype, 'getClientRects');
+      patchBeforeMeasure(window.Range && Range.prototype, 'getBoundingClientRect');
+      patchBeforeMeasure(window.Range && Range.prototype, 'getClientRects');
+      patchBeforeMeasure(window.SVGTextContentElement && SVGTextContentElement.prototype, 'getComputedTextLength');
+      patchBeforeMeasure(window.SVGTextContentElement && SVGTextContentElement.prototype, 'getSubStringLength');
+      patchBeforeMeasure(window.SVGGraphicsElement && SVGGraphicsElement.prototype, 'getBBox');
+      const metrics = ['offsetWidth','offsetHeight','offsetTop','offsetLeft','clientWidth','clientHeight','clientTop','clientLeft','scrollWidth','scrollHeight'];
+      for (let i = 0; i < metrics.length; i++) {
+        patchBeforeMeasure(window.HTMLElement && HTMLElement.prototype, metrics[i]);
+      }
+      if (typeof window.getComputedStyle === 'function' && !__ihuiSeen('__ihuiGetComputedStyleSanitizePatched').has(window)) {
+        __ihuiSeen('__ihuiGetComputedStyleSanitizePatched').add(window);
+        const origGCS = window.getComputedStyle;
+        const wrappedGCS = __ihuiMarkNative(function getComputedStyle() {
+          sanitizeDocumentFonts();
+          return origGCS.apply(this, arguments);
+        }, 'getComputedStyle');
+        try { Object.defineProperty(window, 'getComputedStyle', { configurable: true, enumerable: true, writable: true, value: wrappedGCS }); }
+        catch (e) { try { window.getComputedStyle = wrappedGCS; } catch (e2) {} }
+      }
+    }
+  } catch (e) {}
+  sanitizeDocumentFonts();
   // 从 FontFaceSet 枚举中隐藏隔离用合成 face（size / forEach / values / keys / entries / 迭代器），
   // 让 document.fonts 保持页面自己声明的字体集合，不暴露宿主字体清单。
   try {
@@ -5650,7 +5832,8 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
             .replace("__FAMILIES__", &families_json)
             .replace("__FALLBACK__", &fallback_json)
             .replace("__ISOLATION_FAMILIES__", &isolation_families_json)
-            .replace("__ISOLATION_CSS__", &isolation_css_json);
+            .replace("__ISOLATION_CSS__", &isolation_css_json)
+            .replace("__BLOCKED_LOCAL__", &blocked_local_json);
         js.push_str(&font_js);
     }
     if let Some(voices) = speech_voices {
@@ -20200,7 +20383,7 @@ mod tests {
             "Consolas".to_string(),
         ];
         let extra = vec!["Helvetica".to_string(), "Times".to_string()];
-        let (css, isolated) = container_font_isolation_plan("macos", &installed, &extra);
+        let (css, isolated, blocked) = container_font_isolation_plan("macos", &installed, &extra);
         assert!(css.contains("@font-face{font-family:\"Microsoft YaHei\";src:local(\"Consolas\"),local(\"Courier New\")}"));
         assert!(css.contains("@font-face{font-family:\"Segoe UI\";src:local(\"Consolas\"),local(\"Courier New\")}"));
         assert!(css.contains("@font-face{font-family:\"Helvetica\";src:local(\"Arial\"),local(\"Segoe UI\")}"));
@@ -20209,12 +20392,15 @@ mod tests {
         assert!(isolated.iter().any(|f| f == "microsoft yahei"));
         assert!(isolated.iter().any(|f| f == "helvetica"));
         assert!(!isolated.iter().any(|f| f == "arial"));
-        let (win_css, _) = container_font_isolation_plan("windows", &installed, &extra);
+        assert!(blocked.iter().any(|f| f == "microsoft yahei"));
+        assert!(!blocked.iter().any(|f| f == "helvetica"));
+        let (win_css, _, win_blocked) = container_font_isolation_plan("windows", &installed, &extra);
+        assert!(win_blocked.iter().any(|f| f == "helvetica"));
         assert!(!win_css.contains("font-family:\"Microsoft YaHei\""));
         assert!(!win_css.contains("font-family:\"Arial\""));
         assert!(win_css.contains("font-family:\"Helvetica\";src:local(\"Consolas\")"));
         assert!(win_css.contains("font-family:\"Times\";src:local(\"Consolas\")"));
-        let (min_css, _) = container_font_isolation_plan("minimal", &installed, &extra);
+        let (min_css, _, _) = container_font_isolation_plan("minimal", &installed, &extra);
         assert!(min_css.contains("font-family:\"Microsoft YaHei\";src:local(\"Consolas\")"));
         assert!(min_css.contains("font-family:\"Helvetica\";src:local(\"Consolas\")"));
         assert!(!min_css.contains("font-family:\"Segoe UI\""));
