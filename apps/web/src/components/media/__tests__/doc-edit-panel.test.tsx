@@ -1024,5 +1024,37 @@ describe('DocEditPanel 合并单元格与文档附加能力', () => {
     const xml = await zip.file('word/document.xml')!.async('string')
     expect(xml).toContain('<w:lnNumType w:restart="newSection" w:countBy="3" w:start="7"/>')
   })
+
+  it('支持在指定段落之后插入分节符并让新节使用独立方向', async () => {
+    const bytes = await makeImageDocx({ paragraphs: ['第一段', '第二段'] })
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <DocEditPanel
+        file={docxBlob(bytes)}
+        name="分节符设置.docx"
+        onClose={() => {}}
+        onSaved={(blob, name) => saved.push({ blob, name })}
+      />,
+    )
+
+    await screen.findByTestId('doc-edit-section-break')
+    expect(screen.queryByTestId('doc-edit-section-break-paragraph')).toBeNull()
+    fireEvent.click(screen.getByTestId('doc-edit-section-break'))
+    fireEvent.change(screen.getByTestId('doc-edit-section-break-paragraph'), {
+      target: { value: '1' },
+    })
+    fireEvent.change(screen.getByTestId('doc-edit-page-orientation'), {
+      target: { value: 'landscape' },
+    })
+    fireEvent.click(screen.getByText('保存为 Word'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const buffer = await saved[0]!.blob.arrayBuffer()
+    const zip = await JSZip.loadAsync(buffer)
+    const xml = await zip.file('word/document.xml')!.async('string')
+    expect((xml.match(/<w:sectPr\b/g) ?? []).length).toBe(2)
+    const sectionSects = xml.match(/<w:sectPr\b[^>]*>[\s\S]*?<\/w:sectPr>/g) ?? []
+    expect(sectionSects[0]).toContain('w:w="11906" w:h="16838"')
+    expect(sectionSects[1]).toContain('w:orient="landscape"')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

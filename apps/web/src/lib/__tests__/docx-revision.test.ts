@@ -2147,6 +2147,67 @@ describe('docx 页面设置与页眉页脚写回', () => {
     expect(invalidMode.bytes).toBeNull()
   })
 
+  it('支持插入下一页分节符，并按节独立设置纸张与方向', async () => {
+    const bytes = await makeDocx(['第一段', '第二段'])
+    const seed = await extractDocxEditorSeed(bytes)
+    expect(seed.sectionCount).toBe(1)
+    const paragraphs = parseEditorHtmlToParagraphs(seed.html)
+    const baseArgs = [bytes, seed.paragraphs.join('\n'), paragraphs] as const
+
+    const split = await patchDocxRichParagraphs(...baseArgs, undefined, undefined, {
+      sectionBreakAfterParagraph: 1,
+      orientation: 'landscape',
+    })
+    expect(split.bytes).toBeTruthy()
+    const xml = await readDocumentXml(split.bytes!)
+    expect((xml.match(/<w:sectPr\b/g) ?? []).length).toBe(2)
+    const sectionSects = xml.match(/<w:sectPr\b[^>]*>[\s\S]*?<\/w:sectPr>/g) ?? []
+    expect(sectionSects).toHaveLength(2)
+    expect(sectionSects[0]).toContain('w:w="11906" w:h="16838"')
+    expect(sectionSects[1]).toContain('w:orient="landscape"')
+    const afterSplit = await extractDocxEditorSeed(split.bytes!)
+    expect(afterSplit.sectionCount).toBe(2)
+    expect(afterSplit.pageLayout.orientation).toBe('landscape')
+    expect(afterSplit.paragraphs).toEqual(['第一段', '第二段'])
+
+    const firstSectionA3 = await patchDocxRichParagraphs(
+      split.bytes!,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      { sectionIndex: 0, paper: 'A3', orientation: 'portrait' },
+    )
+    expect(firstSectionA3.bytes).toBeTruthy()
+    const changedXml = await readDocumentXml(firstSectionA3.bytes!)
+    const changedSects = changedXml.match(/<w:sectPr\b[^>]*>[\s\S]*?<\/w:sectPr>/g) ?? []
+    expect(changedSects[0]).toContain('w:w="16838" w:h="23811"')
+    expect(changedSects[0]).toContain('w:orient="portrait"')
+    expect(changedSects[1]).toContain('w:orient="landscape"')
+    expect((await extractDocxEditorSeed(firstSectionA3.bytes!)).pageLayout.orientation).toBe(
+      'landscape',
+    )
+
+    const invalidParagraph = await patchDocxRichParagraphs(
+      bytes,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      { sectionBreakAfterParagraph: 99 },
+    )
+    expect(invalidParagraph.bytes).toBeNull()
+    const invalidSection = await patchDocxRichParagraphs(
+      split.bytes!,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      { sectionIndex: 5, paper: 'A4' },
+    )
+    expect(invalidSection.bytes).toBeNull()
+  })
+
   it('再次修改页眉复用已有部件，清空后移除引用与部件', async () => {
     const bytes = await makeDocx(['正文内容'])
     const seed = await extractDocxEditorSeed(bytes)
