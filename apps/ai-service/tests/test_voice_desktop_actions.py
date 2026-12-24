@@ -1476,6 +1476,76 @@ def test_run_desktop_screen_view_summarizes_each_screen_in_order(monkeypatch) ->
     assert all("Windows 电脑屏幕截图" in call[0]["task"] for call in vision_calls)
 
 
+def _tiny_png_data_url(rgb: tuple[int, int, int]) -> str:
+    import base64
+    import io
+
+    from PIL import Image
+
+    buf = io.BytesIO()
+    Image.new("RGB", (40, 24), rgb).save(buf, format="PNG")
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+def test_run_desktop_screen_view_builds_one_numbered_mosaic_for_multiple_screens(monkeypatch) -> None:
+    import base64
+    import io
+
+    from PIL import Image
+
+    from app.services import agent_security_prefs, mcp_server
+    from app.services.tool_image_delivery import reset_image_stash
+
+    reset_image_stash()
+    cid0 = _stash_fake_screen_image(_tiny_png_data_url((30, 80, 180)))
+    cid1 = _stash_fake_screen_image(_tiny_png_data_url((180, 70, 30)))
+    vision_calls: list[tuple[dict, str]] = []
+
+    async def fake_observe(_arguments: dict) -> dict:
+        return {
+            "ok": True,
+            "multiDisplay": True,
+            "screens": [
+                {"displayIndex": 0, "ok": True, "image": {"content_id": cid0}},
+                {"displayIndex": 1, "ok": True, "image": {"content_id": cid1}},
+            ],
+        }
+
+    async def fake_vision(arguments: dict) -> dict:
+        vision_calls.append(
+            (dict(arguments), agent_security_prefs.current_security_principal())
+        )
+        return {"ok": True, "analysis": "第1块屏是蓝色页面；第2块屏是橙色页面。"}
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", fake_observe)
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+    reply = asyncio.run(voice_desktop_actions.run_desktop_screen_view(_USER2))
+    assert reply == "现在看到 2 块屏，拼成一张图一起看的：第1块屏是蓝色页面；第2块屏是橙色页面。"
+    assert len(vision_calls) == 1
+    assert vision_calls[0][0]["task"] == voice_desktop_actions._SCREEN_MOSAIC_VISION_TASK
+    assert vision_calls[0][1] == _USER2
+    mosaic_url = vision_calls[0][0]["image_url"]
+    assert mosaic_url.startswith("data:image/png;base64,")
+    mosaic = Image.open(
+        io.BytesIO(base64.b64decode(mosaic_url.split(";base64,", 1)[1]))
+    )
+    assert mosaic.width > 2 * 40
+    assert mosaic.height >= 24
+
+
+def test_build_screen_mosaic_falls_back_when_any_screen_image_is_invalid() -> None:
+    assert (
+        voice_desktop_actions.build_screen_mosaic(
+            [("1", "data:image/png;base64,AAA0"), ("2", _tiny_png_data_url((1, 2, 3)))]
+        )
+        is None
+    )
+    assert (
+        voice_desktop_actions.build_screen_mosaic([("1", _tiny_png_data_url((1, 2, 3)))])
+        is None
+    )
+
+
 def test_run_desktop_screen_view_single_fallback_when_layout_unavailable(monkeypatch) -> None:
     from app.services import mcp_server
     from app.services.tool_image_delivery import reset_image_stash
