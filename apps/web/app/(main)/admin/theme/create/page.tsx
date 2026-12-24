@@ -12,6 +12,7 @@ import { Save, X } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
+import { navigateBackOr } from '@/lib/browser-back'
 import { AdminPageContainer } from '@/components/common/AdminPageContainer'
 import { AdminPageTitle } from '@/components/common'
 import { EMPTY_THEME_FORM, ThemeEditorForm, type ThemeFormData } from '../theme-form'
@@ -59,7 +60,7 @@ export default function CreateThemePage() {
               type="button"
               variant="tertiary"
               size="sm"
-              onClick={() => router.back()}
+              onClick={() => navigateBackOr(router, '/admin/theme')}
               disabled={saving}
             >
               <X className="h-4 w-4" />

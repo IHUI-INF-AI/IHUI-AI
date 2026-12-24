@@ -117,8 +117,11 @@ export async function handleArtifactDesktop(
   const raw = rawBody(request)
   const body = parseDesktopBody(raw)
   if ('ok' in body) {
-    const status = body.error.message.includes('exceeds') ? 413 : 400
-    return sendJson(reply, status, body)
+    if (!body.ok) {
+      const status = body.error.message.includes('exceeds') ? 413 : 400
+      return sendJson(reply, status, body)
+    }
+    return sendJson(reply, 400, body)
   }
   if (!(await verifyArtifactShellToken(ref.id, body.token))) {
     return sendJson(reply, 403, desktopErr('EPERM', 'only the viewer shell may call desktop RPCs'))
@@ -197,6 +200,8 @@ export async function handleArtifactDesktop(
     'shell',
     'window',
     'notification',
+    'dialog',
+    'clipboard',
     'screen',
     'childProcess',
     'pty',
