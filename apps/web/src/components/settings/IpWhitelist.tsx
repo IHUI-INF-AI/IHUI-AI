@@ -134,7 +134,7 @@ export function IpWhitelist() {
             onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
           />
           <Button
-            aria-label="添加 IP 白名单"
+            aria-label={t('ip.addAria')}
             type="button"
             disabled={adding}
             onClick={handleAdd}
@@ -169,7 +169,7 @@ export function IpWhitelist() {
               >
                 <code className="font-mono">{ip}</code>
                 <RowDeleteButton
-                  aria-label="移除 IP 白名单"
+                  aria-label={t('ip.removeAria')}
                   variant="ghost"
                   size="sm"
                   tone="default"

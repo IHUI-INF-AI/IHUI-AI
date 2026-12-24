@@ -12437,7 +12437,9 @@
         }
       }
     },
-    "title": "AI 世界"
+    "title": "AI 世界",
+    "loadMore": "加载更多",
+    "loadFailed": "加载失败"
   },
   "aiWorldCreatePage": {
     "back": "返回",
@@ -19957,7 +19959,11 @@
       "statusClosed": "已关闭",
       "statusExited": "已退出",
       "title": "终端会话"
-    }
+    },
+    "pathOutOfBounds": "路径越界",
+    "timelineNoCommitMessage": "暂无提交信息",
+    "timelineLoadFailed": "Git 历史加载失败",
+    "statusCheckPassed": "检查通过"
   },
   "imageGenPage": {
     "download": "下载",
@@ -21325,7 +21331,8 @@
       "title": "按身份选场景",
       "titleEn": "START BY ROLE",
       "subtitle": "不确定从哪开始？找到你的身份，常用功能一键直达。"
-    }
+    },
+    "previewBanner": "草稿预览模式 — 此为后台草稿预览，生产环境未变化"
   },
   "mcp": {
     "addServer": "添加外部工具",
@@ -21390,7 +21397,9 @@
     "appResourceNoHtml": "该资源没有可渲染的 HTML 正文",
     "appUnknownMethod": "未知方法: {method}",
     "appHostNoServer": "该宿主没有 server 归属,不能代理出站",
-    "appToolCallMissingName": "tools/call 缺少 name"
+    "appToolCallMissingName": "tools/call 缺少 name",
+    "collapseNode": "收起节点",
+    "expandNode": "展开节点"
   },
   "mcpStore": {
     "title": "工具扩展",
@@ -25747,7 +25756,9 @@
       "invalid": "请输入有效的 IP 地址",
       "placeholder": "请输入 IP 地址",
       "title": "IP 白名单",
-      "loadFailed": "IP 白名单加载失败"
+      "loadFailed": "IP 白名单加载失败",
+      "addAria": "添加 IP 白名单",
+      "removeAria": "移除 IP 白名单"
     },
     "labels": {
       "notificationSound": "通知声音",
@@ -33245,7 +33256,8 @@
     "maintRestore": "恢复",
     "maintDelete": "删除",
     "maintClose": "关闭",
-    "localSession": "本机会话"
+    "localSession": "本机会话",
+    "taskPanelLoading": "加载任务面板…"
   },
   "appUpdate": {
     "gateQuitFailed": "退出失败",

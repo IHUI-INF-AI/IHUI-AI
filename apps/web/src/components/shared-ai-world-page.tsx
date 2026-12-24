@@ -285,7 +285,7 @@ export function SharedAiWorldPage() {
         setTotal(res.total)
       } catch (e) {
         if (seq !== reqSeq.current) return
-        setError(e instanceof Error ? toUserFriendlyMessage(e) : '加载失败')
+        setError(e instanceof Error ? toUserFriendlyMessage(e) : t('aiWorld.loadFailed'))
         if (nextOffset === 0) setItems([])
       } finally {
         if (seq === reqSeq.current) {
@@ -520,7 +520,7 @@ export function SharedAiWorldPage() {
                       if (hasMore && !loadingMore) void loadPage(items.length)
                     }}
                   >
-                    {loadingMore ? '…' : '加载更多'}
+                    {loadingMore ? '…' : t('aiWorld.loadMore')}
                   </Button>
                 </div>
               ) : null}

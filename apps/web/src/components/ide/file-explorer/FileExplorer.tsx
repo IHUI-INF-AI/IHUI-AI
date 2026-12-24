@@ -139,7 +139,7 @@ export function FileExplorer() {
     }
     const fullPath = `${workspacePath}/${name}`
     if (!isPathInWorkspace(fullPath, workspacePath)) {
-      toast.error('路径越界')
+      toast.error(t('pathOutOfBounds'))
       return
     }
     const command = creating === 'file' ? `touch "${fullPath}"` : `mkdir "${fullPath}"`
@@ -175,7 +175,7 @@ export function FileExplorer() {
     }
     const newPath = getRenamedPath(renamingNode.path, newName)
     if (!isPathInWorkspace(newPath, workspacePath)) {
-      toast.error('路径越界')
+      toast.error(t('pathOutOfBounds'))
       return
     }
     try {
@@ -200,7 +200,7 @@ export function FileExplorer() {
     if (!deletingNode || !workspacePath) return
     // 2026-08-02 修复: Bug 2 — rm -rf 校验路径必须在 workspacePath 子树内(防穿越越界删除)
     if (!isPathInWorkspace(deletingNode.path, workspacePath)) {
-      toast.error('路径越界')
+      toast.error(t('pathOutOfBounds'))
       return
     }
     const command =

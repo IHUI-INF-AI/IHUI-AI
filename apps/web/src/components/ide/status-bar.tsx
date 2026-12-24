@@ -100,7 +100,7 @@ export function StatusBar() {
         <span>UTF-8</span>
         <span>LF</span>
         <span>TypeScript</span>
-        <button aria-label="检查通过" className="flex items-center gap-0.5 hover:opacity-80">
+        <button aria-label={t('statusCheckPassed')} className="flex items-center gap-0.5 hover:opacity-80">
           <Check className="h-3 w-3" />
         </button>
         <button className="relative flex items-center gap-0.5 hover:opacity-80">

@@ -118,7 +118,7 @@ export function FileTreeNode({ node, depth, searchTerm = '' }: FileTreeNodeProps
     }
     const newPath = getRenamedPath(node.path, newName)
     if (!isPathInWorkspace(newPath, workspacePath)) {
-      toast.error('路径越界')
+      toast.error(t('pathOutOfBounds'))
       return
     }
     try {
@@ -143,7 +143,7 @@ export function FileTreeNode({ node, depth, searchTerm = '' }: FileTreeNodeProps
     if (!workspacePath) return
     // 2026-08-02 修复: Bug 2 — rm -rf 校验路径必须在 workspacePath 子树内(防穿越越界删除)
     if (!isPathInWorkspace(node.path, workspacePath)) {
-      toast.error('路径越界')
+      toast.error(t('pathOutOfBounds'))
       return
     }
     const command = node.type === 'folder' ? `rm -rf "${node.path}"` : `rm "${node.path}"`

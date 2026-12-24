@@ -63,7 +63,7 @@ export function TimelineTab({ workspacePath }: TimelineTabProps) {
               const [id, author, ct, ...msgParts] = lineLine.split('\x00')
               return {
                 id: id ?? '',
-                label: msgParts.join(' ') || '暂无提交信息',
+                label: msgParts.join(' ') || t('timelineNoCommitMessage'),
                 type: 'commit' as const,
                 author: author || '',
                 timestamp: Number(ct) * 1000 || Date.now(),
@@ -73,7 +73,7 @@ export function TimelineTab({ workspacePath }: TimelineTabProps) {
       })
       .catch(() => {
         if (cancelled) return
-        setTimelineError('Git 历史加载失败')
+        setTimelineError(t('timelineLoadFailed'))
         setTimeline([])
       })
       .finally(() => {
