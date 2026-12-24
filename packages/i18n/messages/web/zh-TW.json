@@ -40948,7 +40948,14 @@
     "tableColumnWidthAria": "{name} 第 {col} 欄欄寬",
     "cm": "公分",
     "rowHeight": "列高",
-    "tableRowHeightAria": "{name} 第 {row} 列列高"
+    "tableRowHeightAria": "{name} 第 {row} 列列高",
+    "slideSizeLabel": "投影片尺寸",
+    "slideSizeWide": "寬螢幕 16:9",
+    "slideSizeStandard": "標準 4:3",
+    "slideSizeWide1610": "寬螢幕 16:10",
+    "slideSizeCustom": "目前自訂尺寸",
+    "slideSizeHint": "儲存後依新比例等比縮放全部頁面內容",
+    "slideSizeReset": "恢復原尺寸"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "讀取試算表檔案失敗，請確認檔案沒有損毀。",

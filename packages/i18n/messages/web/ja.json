@@ -40937,7 +40937,14 @@
     "tableColumnWidthAria": "{name} の {col} 列目の幅",
     "cm": "cm",
     "rowHeight": "行の高さ",
-    "tableRowHeightAria": "{name} の {row} 行目の高さ"
+    "tableRowHeightAria": "{name} の {row} 行目の高さ",
+    "slideSizeLabel": "スライドサイズ",
+    "slideSizeWide": "ワイドスクリーン 16:9",
+    "slideSizeStandard": "標準 4:3",
+    "slideSizeWide1610": "ワイドスクリーン 16:10",
+    "slideSizeCustom": "現在のカスタムサイズ",
+    "slideSizeHint": "保存時にすべてのページ内容を新しい比率で均等に拡大縮小します",
+    "slideSizeReset": "元のサイズに戻す"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "スプレッドシートの読み込みに失敗しました。ファイルが破損していないか確認してください。",

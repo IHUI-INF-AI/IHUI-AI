@@ -40948,7 +40948,14 @@
     "tableColumnWidthAria": "{name} 第 {col} 列列宽",
     "cm": "厘米",
     "rowHeight": "行高",
-    "tableRowHeightAria": "{name} 第 {row} 行行高"
+    "tableRowHeightAria": "{name} 第 {row} 行行高",
+    "slideSizeLabel": "幻灯片尺寸",
+    "slideSizeWide": "宽屏 16:9",
+    "slideSizeStandard": "标准 4:3",
+    "slideSizeWide1610": "宽屏 16:10",
+    "slideSizeCustom": "当前自定义尺寸",
+    "slideSizeHint": "保存后按新比例等比缩放全部页面内容",
+    "slideSizeReset": "恢复原尺寸"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "读取表格文件失败，请确认文件没有损坏。",

@@ -40933,7 +40933,14 @@
     "tableColumnWidthAria": "{name} column {col} width",
     "cm": "cm",
     "rowHeight": "Row height",
-    "tableRowHeightAria": "{name} row {row} height"
+    "tableRowHeightAria": "{name} row {row} height",
+    "slideSizeLabel": "Slide size",
+    "slideSizeWide": "Widescreen 16:9",
+    "slideSizeStandard": "Standard 4:3",
+    "slideSizeWide1610": "Widescreen 16:10",
+    "slideSizeCustom": "Current custom size",
+    "slideSizeHint": "All slide content scales proportionally on save",
+    "slideSizeReset": "Restore original size"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "Failed to read the spreadsheet. Make sure the file is not corrupted.",

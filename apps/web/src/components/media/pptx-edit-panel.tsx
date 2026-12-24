@@ -53,6 +53,7 @@ import {
   type PptxShapeLayerMove,
   type PptxShapePreset,
   type PptxSlideBoxEdit,
+  type PptxSlideSize,
   type PptxSlideCellEdit,
   type PptxSlideImageBoxEdit,
   type PptxSlideImageEdit,
@@ -79,6 +80,22 @@ import {
 } from '@/lib/pptx-revision'
 
 const PPTX_MIME = 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+const SLIDE_SIZE_PRESETS: readonly {
+  readonly id: string
+  readonly cx: number
+  readonly cy: number
+  readonly labelKey: string
+}[] = [
+  { id: '16:9', cx: 12192000, cy: 6858000, labelKey: 'slideSizeWide' },
+  { id: '4:3', cx: 9144000, cy: 6858000, labelKey: 'slideSizeStandard' },
+  { id: '16:10', cx: 12192000, cy: 7620000, labelKey: 'slideSizeWide1610' },
+]
+function slideSizePresetId(cx: number, cy: number): string {
+  for (const preset of SLIDE_SIZE_PRESETS) {
+    if (Math.abs(cx - preset.cx) <= 1000 && Math.abs(cy - preset.cy) <= 1000) return preset.id
+  }
+  return 'custom'
+}
 const FONT_SIZE_OPTIONS = [12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 48, 54, 60, 72]
 const FONT_FAMILY_OPTIONS: readonly { readonly value: string; readonly label: string }[] = [
   { value: '', label: '默认字体' },
@@ -624,6 +641,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     Record<string, PptxSlideTransition | null>
   >({})
   const [hiddenDrafts, setHiddenDrafts] = React.useState<Record<string, boolean>>({})
+  const [slideSizeDraft, setSlideSizeDraft] = React.useState<PptxSlideSize | null>(null)
   const [activeSlideKey, setActiveSlideKey] = React.useState<string>('')
   const [loading, setLoading] = React.useState(true)
   const [loadError, setLoadError] = React.useState('')
@@ -658,6 +676,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     setBackgroundDrafts({})
     setTransitionDrafts({})
     setHiddenDrafts({})
+    setSlideSizeDraft(null)
     nextSlideKey.current = 1
     nextBlockSource.current = 1000
     nextImageSource.current = 1000
@@ -696,6 +715,17 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
   )
   const activeIndex = active ? slides.findIndex((slide) => slide.key === active.key) : -1
   const activeNumber = activeIndex >= 0 ? activeIndex + 1 : 0
+  const originalSlideSize = React.useMemo<PptxSlideSize>(
+    () => ({ cx: seed?.cx ?? 12192000, cy: seed?.cy ?? 6858000 }),
+    [seed],
+  )
+  const activeSlideSize = slideSizeDraft ?? originalSlideSize
+  const slideSizeChanges =
+    Math.abs(activeSlideSize.cx - originalSlideSize.cx) > 1 ||
+    Math.abs(activeSlideSize.cy - originalSlideSize.cy) > 1
+      ? 1
+      : 0
+  const activeSlidePreset = slideSizePresetId(activeSlideSize.cx, activeSlideSize.cy)
   const activeNotes = active ? (notesDrafts[active.key] ?? active.notes ?? '') : ''
   const activeNotesModified = active ? activeNotes !== (active.notes ?? '') : false
   const activeBackground = active
@@ -908,8 +938,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     notesChanges +
     backgroundChanges +
     transitionChanges +
-    hiddenChanges
+    hiddenChanges +
+    slideSizeChanges
   const usesDeckPlan =
+    slideSizeChanges > 0 ||
     newTablesCount > 0 ||
     tableMergeChanges > 0 ||
     structuralChanges > 0 ||
@@ -2386,7 +2418,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           ...(notesValue !== undefined ? { notes: notesValue } : {}),
         })
       }
-      editsPayload = { deck }
+      editsPayload = {
+        ...(slideSizeChanges > 0 ? { slideSize: activeSlideSize } : {}),
+        deck,
+      }
     } else {
       const textEdits: PptxTextEdit[] = []
       const cellEdits: PptxTableCellEdit[] = []
@@ -2475,7 +2510,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       basicShapeChanges === 0 &&
       layoutChanges === 0 &&
       imageChanges === 0 &&
-      notesChanges === 0
+      notesChanges === 0 &&
+      slideSizeChanges === 0
     ) {
       toast.error(t('noChanges'))
       return
@@ -2492,7 +2528,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       const output = new Blob([copy], { type: PPTX_MIME })
       const outputName = editedFileName(name, t('editedSuffix'))
       downloadBlob(output, outputName, { revokeDelayMs: 30_000 })
-      const adjusted = structuralChanges + shapeChanges + basicShapeChanges
+      const adjusted = structuralChanges + shapeChanges + basicShapeChanges + slideSizeChanges
       const summary =
         adjusted > 0
           ? t('summaryBoth', { edits: totalEdits, adjusted })
@@ -2748,6 +2784,62 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                         {t('addTextBox')}
                       </Button>
                     </div>
+                  </div>
+
+                  <div
+                    className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-background px-3 py-2"
+                    data-testid="pptx-edit-slide-size-card"
+                  >
+                    <span className="text-label font-medium text-foreground">
+                      {t('slideSizeLabel')}
+                    </span>
+                    <select
+                      value={activeSlidePreset}
+                      onChange={(event) => {
+                        const preset = SLIDE_SIZE_PRESETS.find(
+                          (item) => item.id === event.target.value,
+                        )
+                        if (!preset) return
+                        setSlideSizeDraft(
+                          Math.abs(preset.cx - originalSlideSize.cx) <= 1 &&
+                            Math.abs(preset.cy - originalSlideSize.cy) <= 1
+                            ? null
+                            : { cx: preset.cx, cy: preset.cy },
+                        )
+                      }}
+                      aria-label={t('slideSizeLabel')}
+                      data-testid="pptx-edit-slide-size"
+                      className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                    >
+                      {activeSlidePreset === 'custom' ? (
+                        <option value="custom">{t('slideSizeCustom')}</option>
+                      ) : null}
+                      {SLIDE_SIZE_PRESETS.map((preset) => (
+                        <option key={preset.id} value={preset.id}>
+                          {t(preset.labelKey)}
+                        </option>
+                      ))}
+                    </select>
+                    {slideSizeChanges > 0 ? (
+                      <span className="rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                        {t('modifiedLabel')}
+                      </span>
+                    ) : null}
+                    <span className="text-size-badge text-muted-foreground">
+                      {t('slideSizeHint')}
+                    </span>
+                    {slideSizeChanges > 0 ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setSlideSizeDraft(null)}
+                        className="ml-auto h-7 gap-1"
+                        data-testid="pptx-edit-slide-size-reset"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        {t('slideSizeReset')}
+                      </Button>
+                    ) : null}
                   </div>
 
                   <div

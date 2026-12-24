@@ -40937,7 +40937,14 @@
     "tableColumnWidthAria": "{name} {col}열 너비",
     "cm": "cm",
     "rowHeight": "행 높이",
-    "tableRowHeightAria": "{name} {row}행 높이"
+    "tableRowHeightAria": "{name} {row}행 높이",
+    "slideSizeLabel": "슬라이드 크기",
+    "slideSizeWide": "와이드스크린 16:9",
+    "slideSizeStandard": "표준 4:3",
+    "slideSizeWide1610": "와이드스크린 16:10",
+    "slideSizeCustom": "현재 사용자 지정 크기",
+    "slideSizeHint": "저장 시 모든 페이지 내용이 새 비율에 맞춰 비례 조정됩니다",
+    "slideSizeReset": "원래 크기 복원"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "스프레드시트를 읽지 못했습니다. 파일이 손상되지 않았는지 확인하세요.",
