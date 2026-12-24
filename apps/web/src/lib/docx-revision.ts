@@ -58,6 +58,13 @@ interface DocxPatchResult {
 export type DocxTableCellAlign = 'left' | 'center' | 'right'
 export type DocxTableCellVertical = 'top' | 'center' | 'bottom'
 
+export interface DocxTableCellBorders {
+  readonly top: boolean
+  readonly right: boolean
+  readonly bottom: boolean
+  readonly left: boolean
+}
+
 export interface DocxTableCellStyle {
   readonly align?: DocxTableCellAlign
   readonly bold?: boolean
@@ -65,6 +72,8 @@ export interface DocxTableCellStyle {
   readonly shade?: string | null
   /** 单元格垂直对齐；null 表示清除，undefined 表示不改动。 */
   readonly vertical?: DocxTableCellVertical | null
+  /** 单元格四边边框；null 表示清除单元格级边框，undefined 表示不改动。 */
+  readonly borders?: DocxTableCellBorders | null
 }
 
 export interface DocxEditableTable {
@@ -1245,21 +1254,47 @@ function docxCellVerticalOf(cellXml: string): DocxTableCellVertical | undefined 
   return undefined
 }
 
+function docxCellBordersOf(cellXml: string): DocxTableCellBorders | undefined {
+  const tcPr = /<w:tcPr>[\s\S]*?<\/w:tcPr>/.exec(cellXml)?.[0] ?? cellXml
+  const block = /<w:tcBorders>([\s\S]*?)<\/w:tcBorders>/.exec(tcPr)?.[1]
+  if (!block) return undefined
+  const sideOf = (side: 'top' | 'right' | 'bottom' | 'left'): boolean | undefined => {
+    const tag = new RegExp(`<w:${side}\\b[^>]*/>`).exec(block)?.[0]
+    if (!tag) return undefined
+    if (/w:val="nil"/.test(tag)) return false
+    if (/w:val="single"/.test(tag) && /w:sz="4"/.test(tag) && /w:color="000000"/.test(tag)) {
+      return true
+    }
+    return undefined
+  }
+  const top = sideOf('top')
+  const right = sideOf('right')
+  const bottom = sideOf('bottom')
+  const left = sideOf('left')
+  if (top === undefined || right === undefined || bottom === undefined || left === undefined) {
+    return undefined
+  }
+  return { top, right, bottom, left }
+}
+
 function docxCellStyleOf(cellXml: string): DocxTableCellStyle | null {
   const style: {
     align?: DocxTableCellAlign
     bold?: boolean
     shade?: string
     vertical?: DocxTableCellVertical
+    borders?: DocxTableCellBorders
   } = {}
   const align = docxCellAlignOf(cellXml)
   const bold = docxCellBoldOf(cellXml)
   const shade = docxCellShadeOf(cellXml)
   const vertical = docxCellVerticalOf(cellXml)
+  const borders = docxCellBordersOf(cellXml)
   if (align) style.align = align
   if (bold) style.bold = bold
   if (shade) style.shade = shade
   if (vertical) style.vertical = vertical
+  if (borders) style.borders = borders
   return Object.keys(style).length > 0 ? style : null
 }
 
@@ -1366,6 +1401,37 @@ function applyDocxCellVertical(cellXml: string, vertical: DocxTableCellVertical 
   return `${openMatch[0]}${nextPr}${cellXml.slice(openMatch[0].length)}`
 }
 
+function docxBorderTag(side: 'top' | 'right' | 'bottom' | 'left', enabled: boolean): string {
+  return enabled
+    ? `<w:${side} w:val="single" w:sz="4" w:space="0" w:color="000000"/>`
+    : `<w:${side} w:val="nil"/>`
+}
+
+function applyDocxCellBorders(cellXml: string, borders: DocxTableCellBorders | null): string {
+  const openMatch = /^<w:tc(?:\s+[^>]*)?>/.exec(cellXml)
+  if (!openMatch) return cellXml
+  const tcPrMatch = /<w:tcPr>([\s\S]*?)<\/w:tcPr>/.exec(cellXml)
+  const base = tcPrMatch ? removeWordTag(tcPrMatch[1]!, 'tcBorders') : ''
+  let nextInner = base
+  if (borders !== null) {
+    const borderXml = `<w:tcBorders>${docxBorderTag('top', borders.top)}${docxBorderTag(
+      'left',
+      borders.left,
+    )}${docxBorderTag('bottom', borders.bottom)}${docxBorderTag('right', borders.right)}</w:tcBorders>`
+    const insertAt = base.search(
+      /<w:(?:shd|noWrap|tcMar|textDirection|tcFitText|vAlign|hideMark)\b/,
+    )
+    nextInner =
+      insertAt >= 0
+        ? `${base.slice(0, insertAt)}${borderXml}${base.slice(insertAt)}`
+        : `${base}${borderXml}`
+  }
+  const nextPr = nextInner ? `<w:tcPr>${nextInner}</w:tcPr>` : ''
+  if (tcPrMatch) return cellXml.replace(tcPrMatch[0], nextPr)
+  if (!nextPr) return cellXml
+  return `${openMatch[0]}${nextPr}${cellXml.slice(openMatch[0].length)}`
+}
+
 function applyDocxCellStyle(cellXml: string, style: DocxTableCellStyle): string {
   let next = cellXml
   if (style.align) {
@@ -1376,6 +1442,7 @@ function applyDocxCellStyle(cellXml: string, style: DocxTableCellStyle): string 
   if (style.bold !== undefined) next = applyDocxCellBold(next, style.bold)
   if (style.shade !== undefined) next = applyDocxCellShade(next, style.shade)
   if (style.vertical !== undefined) next = applyDocxCellVertical(next, style.vertical)
+  if (style.borders !== undefined) next = applyDocxCellBorders(next, style.borders)
   return next
 }
 
@@ -1608,6 +1675,17 @@ function validTableCellStyles(
         style.vertical !== 'bottom'
       ) {
         return false
+      }
+      if (style.borders !== undefined && style.borders !== null) {
+        if (typeof style.borders !== 'object' || Array.isArray(style.borders)) return false
+        if (
+          typeof style.borders.top !== 'boolean' ||
+          typeof style.borders.right !== 'boolean' ||
+          typeof style.borders.bottom !== 'boolean' ||
+          typeof style.borders.left !== 'boolean'
+        ) {
+          return false
+        }
       }
       return true
     })

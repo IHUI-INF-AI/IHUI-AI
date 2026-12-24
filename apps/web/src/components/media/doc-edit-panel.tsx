@@ -38,6 +38,7 @@ import {
   type DocxPageLayoutPatch,
   type DocxPatchReason,
   type DocxTableCellAlign,
+  type DocxTableCellBorders,
   type DocxTableCellStyle,
   type DocxTableCellVertical,
   type DocxTablePatch,
@@ -187,6 +188,13 @@ function sameTableRows(
   )
 }
 
+function cloneTableCellBorders(
+  borders: DocxTableCellBorders | null | undefined,
+): DocxTableCellBorders | null | undefined {
+  if (borders === null || borders === undefined) return borders
+  return { top: borders.top, right: borders.right, bottom: borders.bottom, left: borders.left }
+}
+
 function cloneTableCellStyle(
   style: DocxTableCellStyle | null | undefined,
 ): DocxTableCellStyle | null {
@@ -196,11 +204,13 @@ function cloneTableCellStyle(
     bold?: boolean
     shade?: string | null
     vertical?: DocxTableCellVertical | null
+    borders?: DocxTableCellBorders | null
   } = {}
   if (style.align !== undefined) next.align = style.align
   if (style.bold !== undefined) next.bold = style.bold
   if (style.shade !== undefined) next.shade = style.shade
   if (style.vertical !== undefined) next.vertical = style.vertical
+  if (style.borders !== undefined) next.borders = cloneTableCellBorders(style.borders)
   return Object.keys(next).length > 0 ? next : null
 }
 
@@ -209,18 +219,56 @@ function normalizeTableCellStyle(style: {
   bold?: boolean
   shade?: string | null
   vertical?: DocxTableCellVertical | null
+  borders?: DocxTableCellBorders | null
 }): DocxTableCellStyle | null {
   const next: {
     align?: DocxTableCellAlign
     bold?: boolean
     shade?: string | null
     vertical?: DocxTableCellVertical | null
+    borders?: DocxTableCellBorders | null
   } = {}
   if (style.align !== undefined) next.align = style.align
   if (style.bold !== undefined) next.bold = style.bold
   if (style.shade !== undefined) next.shade = style.shade
   if (style.vertical !== undefined) next.vertical = style.vertical
+  if (style.borders !== undefined) next.borders = cloneTableCellBorders(style.borders)
   return Object.keys(next).length > 0 ? next : null
+}
+
+function sameTableCellBorders(
+  left: DocxTableCellBorders | null | undefined,
+  right: DocxTableCellBorders | null | undefined,
+): boolean {
+  if (left === null || left === undefined || right === null || right === undefined) {
+    return (left ?? undefined) === (right ?? undefined)
+  }
+  return (
+    left.top === right.top &&
+    left.right === right.right &&
+    left.bottom === right.bottom &&
+    left.left === right.left
+  )
+}
+
+function tableCellBorderPresetOf(borders: DocxTableCellBorders | null | undefined): string {
+  if (!borders) return ''
+  if (borders.top && borders.right && borders.bottom && borders.left) return 'all'
+  if (!borders.top && !borders.right && !borders.bottom && !borders.left) return 'none'
+  if (borders.top && !borders.right && !borders.bottom && !borders.left) return 'top'
+  if (!borders.top && !borders.right && borders.bottom && !borders.left) return 'bottom'
+  if (!borders.top && !borders.right && !borders.bottom && borders.left) return 'left'
+  if (!borders.top && borders.right && !borders.bottom && !borders.left) return 'right'
+  return ''
+}
+
+function tableCellBordersOfPreset(preset: string): DocxTableCellBorders | null {
+  if (!preset) return null
+  const top = preset === 'all' || preset === 'top'
+  const right = preset === 'all' || preset === 'right'
+  const bottom = preset === 'all' || preset === 'bottom'
+  const left = preset === 'all' || preset === 'left'
+  return { top, right, bottom, left }
 }
 
 function cloneTableCellStyles(
@@ -237,7 +285,8 @@ function sameTableCellStyle(
     (left?.align ?? undefined) === (right?.align ?? undefined) &&
     (left?.bold ?? undefined) === (right?.bold ?? undefined) &&
     (left?.shade ?? undefined) === (right?.shade ?? undefined) &&
-    (left?.vertical ?? undefined) === (right?.vertical ?? undefined)
+    (left?.vertical ?? undefined) === (right?.vertical ?? undefined) &&
+    sameTableCellBorders(left?.borders, right?.borders)
   )
 }
 
@@ -661,6 +710,24 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
       return normalizeTableCellStyle({
         ...(style ?? {}),
         vertical: vertical as DocxTableCellVertical,
+      })
+    })
+  }
+
+  const setTableCellBorderPreset = (
+    table: DocxEditableTable,
+    rowIndex: number,
+    colIndex: number,
+    preset: string,
+  ) => {
+    updateTableCellStyle(table, rowIndex, colIndex, (style) => {
+      if (!preset) {
+        if (!style?.borders) return style
+        return normalizeTableCellStyle({ ...style, borders: null })
+      }
+      return normalizeTableCellStyle({
+        ...(style ?? {}),
+        borders: tableCellBordersOfPreset(preset),
       })
     })
   }
@@ -1465,6 +1532,30 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                                   <option value="bottom">{t('verticalBottom')}</option>
                                 </select>
                               </label>
+                              <label className="flex items-center gap-1 text-muted-foreground">
+                                {t('cellBorder')}
+                                <select
+                                  value={tableCellBorderPresetOf(activeStyle?.borders)}
+                                  onChange={(event) =>
+                                    setTableCellBorderPreset(
+                                      table,
+                                      activeTableCell.rowIndex,
+                                      activeTableCell.colIndex,
+                                      event.target.value,
+                                    )
+                                  }
+                                  data-testid={`doc-edit-table-cell-border-${table.sourceIndex}`}
+                                  className="h-6 rounded border border-border bg-background px-1 text-size-badge text-foreground"
+                                >
+                                  <option value="">{t('borderDefault')}</option>
+                                  <option value="all">{t('borderAll')}</option>
+                                  <option value="none">{t('borderNone')}</option>
+                                  <option value="top">{t('borderTop')}</option>
+                                  <option value="bottom">{t('borderBottom')}</option>
+                                  <option value="left">{t('borderLeft')}</option>
+                                  <option value="right">{t('borderRight')}</option>
+                                </select>
+                              </label>
                             </>
                           ) : (
                             <span className="text-muted-foreground">{t('cellHint')}</span>
@@ -1533,13 +1624,43 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                                         key={colIndex}
                                         className="border border-border p-0 align-top"
                                         style={
-                                          cellStyle?.shade || cellStyle?.vertical
+                                          cellStyle?.shade ||
+                                          cellStyle?.vertical ||
+                                          cellStyle?.borders
                                             ? {
                                                 ...(cellStyle?.shade
                                                   ? { backgroundColor: `#${cellStyle.shade}` }
                                                   : {}),
                                                 ...(cellStyle?.vertical
                                                   ? { verticalAlign: cellStyle.vertical }
+                                                  : {}),
+                                                ...(cellStyle?.borders
+                                                  ? {
+                                                      borderTopStyle: cellStyle.borders.top
+                                                        ? 'solid'
+                                                        : 'none',
+                                                      borderRightStyle: cellStyle.borders.right
+                                                        ? 'solid'
+                                                        : 'none',
+                                                      borderBottomStyle: cellStyle.borders.bottom
+                                                        ? 'solid'
+                                                        : 'none',
+                                                      borderLeftStyle: cellStyle.borders.left
+                                                        ? 'solid'
+                                                        : 'none',
+                                                      borderTopColor: cellStyle.borders.top
+                                                        ? '#000000'
+                                                        : undefined,
+                                                      borderRightColor: cellStyle.borders.right
+                                                        ? '#000000'
+                                                        : undefined,
+                                                      borderBottomColor: cellStyle.borders.bottom
+                                                        ? '#000000'
+                                                        : undefined,
+                                                      borderLeftColor: cellStyle.borders.left
+                                                        ? '#000000'
+                                                        : undefined,
+                                                    }
                                                   : {}),
                                               }
                                             : undefined
