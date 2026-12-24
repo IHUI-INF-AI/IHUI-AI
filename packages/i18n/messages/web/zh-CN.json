@@ -7568,7 +7568,25 @@
       "colCurrent": "当前值",
       "emptyData": "暂无数据",
       "boolYes": "是",
-      "boolNo": "否"
+      "boolNo": "否",
+      "viewPanels": "监控面板",
+      "viewWallboard": "数据大屏",
+      "viewPnl": "成本利润",
+      "networkError": "网络异常:{msg}",
+      "queryFailed": "查询失败",
+      "collapseNav": "收起面板列表",
+      "expandNav": "展开面板列表",
+      "configLoading": "配置加载中…",
+      "filterPlaceholder": "筛选面板…",
+      "paused": "已暂停",
+      "refresh": "刷新",
+      "updatedAt": "更新于 {time}",
+      "noMatch": "无匹配「{filter}」的面板",
+      "range1h": "1小时",
+      "range3h": "3小时",
+      "range6h": "6小时",
+      "range24h": "24小时",
+      "range7d": "7天"
     }
   },
   "connectors": {

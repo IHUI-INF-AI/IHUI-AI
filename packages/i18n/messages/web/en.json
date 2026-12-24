@@ -7568,7 +7568,25 @@
       "colCurrent": "Current value",
       "emptyData": "No data",
       "boolYes": "Yes",
-      "boolNo": "No"
+      "boolNo": "No",
+      "viewPanels": "Monitor panels",
+      "viewWallboard": "Data wallboard",
+      "viewPnl": "Cost & profit",
+      "networkError": "Network error: {msg}",
+      "queryFailed": "Query failed",
+      "collapseNav": "Collapse panel list",
+      "expandNav": "Expand panel list",
+      "configLoading": "Loading configuration…",
+      "filterPlaceholder": "Filter panels…",
+      "paused": "Paused",
+      "refresh": "Refresh",
+      "updatedAt": "Updated at {time}",
+      "noMatch": "No panels match \"{filter}\"",
+      "range1h": "1 hour",
+      "range3h": "3 hours",
+      "range6h": "6 hours",
+      "range24h": "24 hours",
+      "range7d": "7 days"
     }
   },
   "connectors": {

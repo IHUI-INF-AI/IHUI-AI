@@ -15,6 +15,7 @@
  * scripts/generate-monitor-panels.mjs 从上述 JSON 转译进 dashboard-config.generated.ts,
  * 运行时用户完全不接触外部看板程序。零假数据:所有曲线/数字都来自真实指标。
  */
+import { useTranslations } from 'next-intl'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { ChevronsLeft, ChevronsRight, RefreshCw } from 'lucide-react'
@@ -37,11 +38,11 @@ import { ModelPnlView } from './model-pnl-view'
 const stripBrandPrefix = (title: string) => title.replace(/^IHUI-AI(?:\s*·\s*|\s+)/, '')
 
 const RANGES = [
-  { label: '1小时', seconds: 3600 },
-  { label: '3小时', seconds: 3 * 3600 },
-  { label: '6小时', seconds: 6 * 3600 },
-  { label: '24小时', seconds: 24 * 3600 },
-  { label: '7天', seconds: 7 * 86400 },
+  { labelKey: 'range1h', seconds: 3600 },
+  { labelKey: 'range3h', seconds: 3 * 3600 },
+  { labelKey: 'range6h', seconds: 6 * 3600 },
+  { labelKey: 'range24h', seconds: 24 * 3600 },
+  { labelKey: 'range7d', seconds: 7 * 86400 },
 ] as const
 
 const AUTO_REFRESH_MS = 30_000
@@ -90,16 +91,17 @@ const TRIGGER_CLS =
  * `app/(main)/agent-runtime/page.tsx` 都是"根包 List + Content"的写法)。
  */
 function MonitorViewSwitch() {
+  const translate = useTranslations('admin.monitorPanels')
   return (
     <TabsList className="h-9 shrink-0">
       <TabsTrigger value="panels" className={TRIGGER_CLS}>
-        监控面板
+        {translate('viewPanels')}
       </TabsTrigger>
       <TabsTrigger value="wallboard" className={TRIGGER_CLS}>
-        数据大屏
+        {translate('viewWallboard')}
       </TabsTrigger>
       <TabsTrigger value="pnl" className={TRIGGER_CLS}>
-        成本利润
+        {translate('viewPnl')}
       </TabsTrigger>
     </TabsList>
   )
@@ -159,6 +161,7 @@ export default function MonitorPanelsPage() {
 }
 
 function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode }) {
+  const translate = useTranslations('admin.monitorPanels')
   const [config, setConfig] = React.useState<ConfigModule | null>(null)
   const [activeUid, setActiveUid] = React.useState<string>('')
   const [rangeSec, setRangeSec] = React.useState<number>(RANGES[1].seconds)
@@ -276,12 +279,12 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
           })
         } catch (e) {
           // 网络异常/请求中止:不静默,给出行内提示(数据保留旧值)
-          setPageError(`网络异常:${String(toUserFriendlyMessage(e)).slice(0, 120)}`)
+          setPageError(translate('networkError', { msg: String(toUserFriendlyMessage(e)).slice(0, 120) }))
           failed = true
           break
         }
         if (!res.success || !res.data) {
-          setPageError(res.error || '查询失败')
+          setPageError(res.error || translate('queryFailed'))
           failed = true
           break
         }
@@ -311,7 +314,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
       inFlight.current = false
       setLoading(false)
     }
-  }, [])
+  }, [translate])
 
   React.useEffect(() => {
     if (dashboard) void load(dashboard, rangeSec)
@@ -362,7 +365,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
           navOpen ? 'w-56' : 'w-12',
         )}
       >
-        <Tooltip content={navOpen ? '收起面板列表' : '展开面板列表'}>
+        <Tooltip content={navOpen ? translate('collapseNav') : translate('expandNav')}>
           <TapTarget
             type="button"
             onClick={toggleNav}
@@ -373,7 +376,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
           >
             {navOpen ? (
               <>
-                <span className="truncate">监控面板</span>
+                <span className="truncate">{translate('viewPanels')}</span>
                 <span className="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-md bg-muted px-1 text-size-badge font-semibold leading-none tabular-nums">
                   {boards.length}
                 </span>
@@ -386,7 +389,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
         </Tooltip>
         {navOpen &&
           (!config ? (
-            <div className="px-3 py-2 text-size-caption text-muted-foreground">配置加载中…</div>
+            <div className="px-3 py-2 text-size-caption text-muted-foreground">{translate('configLoading')}</div>
           ) : (
             groups.map((group) => {
               const groupBoards = boards.filter((d) => d.group === group)
@@ -436,7 +439,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
         <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 bg-card px-3 py-2">
           <div className="flex min-w-0 items-center gap-2">
             <h2 className="min-w-0 truncate section-title-sm text-foreground">
-              {dashboard ? stripBrandPrefix(dashboard.title) : '监控面板'}
+              {dashboard ? stripBrandPrefix(dashboard.title) : translate('viewPanels')}
             </h2>
             {dashboard && (
               <span className="inline-flex h-4 shrink-0 items-center justify-center rounded-md bg-muted px-1 text-size-badge font-semibold leading-none tabular-nums text-muted-foreground">
@@ -451,7 +454,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
             <SearchInput
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
-              placeholder="筛选面板…"
+              placeholder={translate('filterPlaceholder')}
               wrapperClassName="w-32"
             />
             <div className="flex h-7 items-center overflow-hidden rounded-md border border-line-container bg-muted/40">
@@ -467,7 +470,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
-                  {r.label}
+                  {translate(r.labelKey)}
                 </button>
               ))}
             </div>
@@ -488,7 +491,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
                 className={cn('h-3 w-3', autoRefresh && 'animate-spin')}
                 style={autoRefresh ? { animationDuration: '3s' } : undefined}
               />
-              {autoRefresh ? `${countdown}s` : '已暂停'}
+              {autoRefresh ? `${countdown}s` : translate('paused')}
             </Button>
             <Button
               size="xs"
@@ -498,11 +501,11 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
               disabled={loading || !dashboard}
               className="rounded-md border border-line-container px-2 text-size-caption text-foreground transition-colors hover:text-info-text disabled:opacity-50"
             >
-              刷新
+              {translate('refresh')}
             </Button>
             {updatedAt && (
               <span className="text-size-badge tabular-nums text-muted-foreground">
-                更新于 {updatedAt.toLocaleTimeString('zh-CN', { hour12: false })}
+                {translate('updatedAt', { time: updatedAt.toLocaleTimeString('zh-CN', { hour12: false }) })}
               </span>
             )}
           </div>
@@ -518,11 +521,11 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
         <div className="pn-panels flex-1 overflow-y-auto p-3">
           {!dashboard ? (
             <div className="flex h-full items-center justify-center text-label text-muted-foreground">
-              配置加载中…
+              {translate('configLoading')}
             </div>
           ) : panels.length === 0 ? (
             <div className="flex h-full items-center justify-center text-label text-muted-foreground">
-              无匹配「{filter}」的面板
+              {translate('noMatch', { filter })}
             </div>
           ) : (
             <DashboardGrid dash={dashboard} panels={panels} results={results} loading={loading} />
