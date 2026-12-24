@@ -146,6 +146,19 @@ export function DistributionOrderListScreen({
       onBack={onBack}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
+      actions={
+        /* 订单状态筛选与 Web 对齐 8 种状态：页面级单轴分类统一放顶部标题栏右侧动作槽 */
+        <CategoryMenu
+          testID="distribution-order-tab-switch"
+          colorScheme={colorScheme}
+          selectedId={activeTab}
+          onSelect={(id) => onTabChange(id)}
+          items={STATUS_FILTERS.map((item) => ({ id: item.key, label: t(item.labelKey) }))}
+          placeholder={t('distributionOrders.tabAll')}
+          panelTitle={t('distributionOrders.filterTitle')}
+          triggerA11yLabel={t('distributionOrders.filterTitle')}
+        />
+      }
     >
       <View style={styles.searchWrap}>
         <SearchInput
@@ -156,18 +169,6 @@ export function DistributionOrderListScreen({
           colorScheme={colorScheme}
         />
       </View>
-      {/* 订单状态筛选与 Web 对齐 8 种状态，统一走全仓唯一分类菜单 */}
-      <CategoryMenu
-        testID="distribution-order-tab-switch"
-        colorScheme={colorScheme}
-        selectedId={activeTab}
-        onSelect={(id) => onTabChange(id)}
-        style={styles.tabsSwitch}
-        items={STATUS_FILTERS.map((item) => ({ id: item.key, label: t(item.labelKey) }))}
-        placeholder={t('distributionOrders.tabAll')}
-        panelTitle={t('distributionOrders.filterTitle')}
-        triggerA11yLabel={t('distributionOrders.filterTitle')}
-      />
       <FlatList
         data={filtered}
         keyExtractor={(item) => item.id}
@@ -229,9 +230,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
-    },
-    tabsSwitch: {
-      marginBottom: rnSpacing.md,
     },
     listContent: {
       paddingBottom: rnSpacingFor.pageBottom,
