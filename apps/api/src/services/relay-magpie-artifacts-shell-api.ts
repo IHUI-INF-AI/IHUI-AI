@@ -34,8 +34,10 @@ import {
   artifactData,
   artifactDataStats,
   artifactFolder,
+  deleteArtifact,
   dumpArtifactDocs,
   openArtifactFile,
+  publishArtifact,
   readArtifactMeta,
   setArtifactMeta,
 } from './relay-magpie-artifacts.js'
@@ -513,6 +515,10 @@ export async function handleArtifactComments(
     }
     if (op === 'delete') {
       const tid = str(body.tid) || str(body.thread)
+      if (resolved.role === 'shell' && !tid && !str(body.cid)) {
+        await deleteArtifact(resolved.id)
+        return jsonReply(reply, 200, { deleted: true })
+      }
       await stopThreadAgent(resolved.id, tid)
       await deleteCommentThread(resolved.id, tid, str(body.cid) || undefined)
       return jsonReply(reply, 200, { ok: true })
@@ -641,6 +647,37 @@ export async function handleArtifactComments(
         description: updated.description ?? '',
         pinned: updated.pinned === true,
         icon: updated.icon ?? '',
+      })
+    }
+    if (op === 'duplicate') {
+      const latestV = meta.versions[meta.versions.length - 1]
+      if (!latestV) throw new ArtifactRuntimeError('not_found', 'no such version', 404)
+      const page = await openArtifactFile(resolved.id, latestV.n)
+      const html = await fs.readFile(page.absolutePath, 'utf8')
+      const files: Record<string, { base64: string }> = {}
+      for (const entry of latestV.files ?? []) {
+        const file = await openArtifactFile(resolved.id, latestV.n, entry.path)
+        files[entry.path] = {
+          base64: (await fs.readFile(file.absolutePath)).toString('base64'),
+        }
+      }
+      const title = `${Array.from(meta.title).slice(0, 110).join('')} (copy)`
+      const created = await publishArtifact({
+        title,
+        description: meta.description ?? '',
+        icon: meta.icon,
+        html,
+        ...(Object.keys(files).length ? { files } : {}),
+        ...(latestV.capabilities ? { capabilities: latestV.capabilities } : {}),
+        ...(latestV.contract ? { contract: latestV.contract } : {}),
+        label: 'duplicate',
+      })
+      // 新制品标题默认取页面 <title>，复制后用原元信息标题覆盖成可区分的“(copy)”。
+      const dupMeta = await setArtifactMeta(created.meta.id, { title })
+      return jsonReply(reply, 200, {
+        id: dupMeta.id,
+        title: dupMeta.title,
+        url: `/a/${dupMeta.id}/`,
       })
     }
     if (op === 'stats') {

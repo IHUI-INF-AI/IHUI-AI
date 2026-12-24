@@ -317,6 +317,36 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
       expect(clearAssets.json.cleared).toBe(1)
       expect(clearAssets.json.stats).toMatchObject({ assets: 0, asset_bytes: 0 })
       expect(asset.asset.id).toHaveLength(40)
+
+      const pageDup = await postJson(base, { t: pageToken, op: 'duplicate' })
+      expect(pageDup.status).toBe(403)
+      const dup = await postJson(base, { t: shellToken, op: 'duplicate' })
+      expect(dup.status).toBe(200)
+      const dupId = String(dup.json.id)
+      expect(dupId).toHaveLength(26)
+      expect(dupId).not.toBe(id)
+      expect(dup.json.title).toBe('Renamed (copy)')
+      expect(dup.json.url).toBe(`/a/${dupId}/`)
+      const dupToken = await artifactShellToken(dupId)
+      const dupBase = `${addr}/a/${dupId}/_api/comments`
+      const dupSource = await postJson(dupBase, { t: dupToken, op: 'source' })
+      expect(dupSource.status).toBe(200)
+      const dupFiles = dupSource.json.files as Array<Record<string, unknown>>
+      expect(dupFiles.map((f) => f.path)).toEqual(['index.html', 'blob.bin', 'style.css'])
+      expect(dupFiles[0]!.content).toBe(html)
+      expect(dupFiles[1]!.binary).toBe(true)
+      expect(dupFiles[2]!.content).toBe('body { color: #111; }')
+
+      const dupPageToken = await artifactPageToken(dupId)
+      const pageDelete = await postJson(dupBase, { t: dupPageToken, op: 'delete' })
+      expect(pageDelete.status).toBe(403)
+      const deleted = await postJson(dupBase, { t: dupToken, op: 'delete' })
+      expect(deleted.status).toBe(200)
+      expect(deleted.json).toEqual({ deleted: true })
+      const gone = await postJson(dupBase, { t: dupToken, op: 'source' })
+      expect(gone.status).toBe(404)
+      const originalStillThere = await postJson(base, { t: shellToken, op: 'stats' })
+      expect(originalStillThere.status).toBe(200)
     } finally {
       await app.close()
     }
