@@ -7,11 +7,13 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { confirmDialog } from '@/components/feedback'
 import { useRouter, useParams } from 'next/navigation'
 import { Save, Copy, Loader2 } from 'lucide-react'
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
 import { Button } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { PageShell, AdminPageTitle } from '@/components/common'
@@ -20,6 +22,7 @@ import { EMPTY_THEME_FORM, ThemeEditorForm, type ThemeFormData } from '../../the
 type Theme = ThemeFormData & { id: string; isActive: boolean }
 
 export default function EditThemePage() {
+  const t = useTranslations('admin.themeEditPage') as unknown as TFn
   const router = useRouter()
   const params = useParams<{ id: string }>()
   const id = params.id
@@ -34,7 +37,7 @@ export default function EditThemePage() {
   React.useEffect(() => {
     fetchApi<Theme>(`/api/admin/themes/${id}`).then((r) => {
       if (!r.success) {
-        setErr(r.error ?? '加载失败')
+        setErr(r.error ?? t('loadFailed'))
       } else {
         const d = r.data
         setForm({
@@ -51,13 +54,13 @@ export default function EditThemePage() {
       }
       setLoading(false)
     })
-  }, [id])
+  }, [id, t])
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     setErr(null)
     if (!form.name.trim()) {
-      setErr('请输入主题名称')
+      setErr(t('nameRequired'))
       return
     }
     setSaving(true)
@@ -67,14 +70,14 @@ export default function EditThemePage() {
     })
     setSaving(false)
     if (r.success) router.push('/admin/theme')
-    else setErr(r.error ?? '保存失败')
+    else setErr(r.error ?? t('saveFailed'))
   }
 
   async function handleDelete() {
-    if (!(await confirmDialog({ title: `确定删除主题"${form.name}"吗?` }))) return
+    if (!(await confirmDialog({ title: t('deleteConfirm', { name: form.name }) }))) return
     const r = await fetchApi(`/api/admin/themes/${id}`, { method: 'DELETE' })
     if (r.success) router.push('/admin/theme')
-    else setErr(r.error ?? '删除失败')
+    else setErr(r.error ?? t('deleteFailed'))
   }
 
   async function copyAsNew() {
@@ -83,27 +86,27 @@ export default function EditThemePage() {
       method: 'POST',
       body: JSON.stringify({
         ...form,
-        name: `${form.name} (副本)`,
+        name: t('copyName', { name: form.name }),
         radius: Number(form.radius) || 0,
       }),
     })
     setSaving(false)
     if (r.success) router.push('/admin/theme')
-    else setErr(r.error ?? '复制失败')
+    else setErr(r.error ?? t('copyFailed'))
   }
 
   if (loading) return <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
 
   return (
     <PageShell adminSurface className="space-y-sm">
-      <AdminPageTitle>编辑主题</AdminPageTitle>
+      <AdminPageTitle>{t('editTitle')}</AdminPageTitle>
       <ThemeEditorForm
         form={form}
         setField={set}
         error={err}
         onSubmit={submit}
         errorCode="page.edit.[id].error"
-        previewTitle="预览"
+        previewTitle={t('previewTitle')}
         variant="edit"
         actions={
           <>
@@ -116,15 +119,15 @@ export default function EditThemePage() {
               tone="default"
               iconClassName="h-4 w-4"
             >
-              删除
+              {t('delete')}
             </RowDeleteButton>
             <Button type="button" variant="outline" size="sm" onClick={copyAsNew} disabled={saving}>
               <Copy className="h-4 w-4" />
-              复制为新主题
+              {t('copyAsNew')}
             </Button>
             <Button type="submit" size="sm" disabled={saving}>
               <Save className="h-4 w-4" />
-              保存
+              {t('save')}
             </Button>
           </>
         }
