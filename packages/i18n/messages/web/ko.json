@@ -10843,6 +10843,24 @@
       "copyLink": "링크 복사",
       "useLink": "이 링크로 가져오기",
       "outputLabel": "생성된 가져오기 링크"
+    },
+    "contextBreakdownPanel": {
+      "title": "사용량 › 컨텍스트 분석",
+      "desc": "최근 게이트웨이 요청 {max}건만 유지합니다(메모리 내 추정만, 전체 텍스트는 저장하지 않음). 시스템 프롬프트, 도구 정의, 지시와 스킬, 파일, 기타 도구 출력, 대화가 각각 얼마인지 나누고 에이전트별로 0-100 절약 점수를 매깁니다.",
+      "refresh": "분석 새로고침",
+      "loading": "불러오는 중...",
+      "agentsTitle": "에이전트별 요약",
+      "emptyAgents": "아직 게이트웨이 요청이 없습니다. 대화를 보내거나 API를 호출한 후 다시 확인하세요.",
+      "score": "절약 점수 {score}",
+      "stats": "요청 {requests}회 · 평균 {avg} · 최대 {max} token",
+      "recent": "최근 요청",
+      "emptyEntries": "최근 요청 스냅샷이 없습니다.",
+      "points": "{score}점",
+      "ariaComposition": "컨텍스트 구성: {items}",
+      "separator": ", ",
+      "bucketTitle": "{label} {tokens} token({share}%)",
+      "bucketItem": "{label} {tokens}({share}%)",
+      "topPrefix": "상위:"
     }
   },
   "connectors": {

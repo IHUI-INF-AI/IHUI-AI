@@ -10813,6 +10813,24 @@
       "copyLink": "複製連結",
       "useLink": "用這個連結去匯入",
       "outputLabel": "產生的匯入連結"
+    },
+    "contextBreakdownPanel": {
+      "title": "用量 › 上下文拆解",
+      "desc": "只保留最近 {max} 筆閘道請求（僅記憶體估算，不落庫全文）：拆出系統提示詞、工具定義、指令與技能、檔案、其他工具輸出、對話各佔多少，並依 Agent 打 0-100 省油分。",
+      "refresh": "重新整理拆解",
+      "loading": "載入中...",
+      "agentsTitle": "依 Agent 彙總",
+      "emptyAgents": "還沒有閘道請求經過，發一則對話或呼叫一次介面後再看。",
+      "score": "省油分 {score}",
+      "stats": "請求 {requests} 次 · 平均 {avg} · 峰值 {max} token",
+      "recent": "最近請求",
+      "emptyEntries": "暫無最近請求快照。",
+      "points": "{score} 分",
+      "ariaComposition": "上下文組成：{items}",
+      "separator": "，",
+      "bucketTitle": "{label} {tokens} token（{share}%）",
+      "bucketItem": "{label} {tokens}（{share}%）",
+      "topPrefix": "大宗："
     }
   },
   "connectors": {
