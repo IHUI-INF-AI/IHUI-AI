@@ -149,6 +149,7 @@ export interface DocxImagePatch {
 export type DocxPaperSize = 'A4' | 'A3' | 'Letter'
 export type DocxPageOrientation = 'portrait' | 'landscape'
 export type DocxPageMargin = 'narrow' | 'normal' | 'wide'
+export type DocxPageColumns = 1 | 2 | 3
 
 /** 文档页面设置与页眉页脚；custom 表示保留原文档自定义值。 */
 export interface DocxPageLayout {
@@ -161,6 +162,8 @@ export interface DocxPageLayout {
   readonly pageNumber: boolean
   /** 页眉居中斜向文字水印；空字符串表示无水印。 */
   readonly watermark: string
+  /** 正文分栏数；默认单栏。 */
+  readonly columns: DocxPageColumns
 }
 
 /** 页面设置补丁；未传的字段保持原文档不变。页眉/页脚传空字符串表示移除。 */
@@ -172,6 +175,7 @@ export interface DocxPageLayoutPatch {
   readonly footer?: string
   readonly pageNumber?: boolean
   readonly watermark?: string
+  readonly columns?: DocxPageColumns
 }
 
 interface ParagraphNode {
@@ -2062,6 +2066,7 @@ const EMPTY_DOCX_PAGE_LAYOUT: DocxPageLayout = {
   footer: '',
   pageNumber: false,
   watermark: '',
+  columns: 1,
 }
 
 interface DocxSectPrNode {
@@ -2202,6 +2207,12 @@ async function readDocxHeaderFooterPart(
   }
 }
 
+function docxColumnsOf(sectXml: string): DocxPageColumns {
+  const tag = /<w:cols\b[^>]*>/.exec(sectXml)?.[0]
+  const num = Number(xmlAttr(tag ?? '', 'w:num') ?? '1')
+  return num === 2 ? 2 : num === 3 ? 3 : 1
+}
+
 async function readDocxPageLayout(zip: JSZip, xml: string): Promise<DocxPageLayout> {
   const sect = docxSectPrNodes(xml).at(-1)?.xml ?? ''
   const pgSzTag = /<w:pgSz\b[^>]*>/.exec(sect)?.[0]
@@ -2241,6 +2252,7 @@ async function readDocxPageLayout(zip: JSZip, xml: string): Promise<DocxPageLayo
     footer: footerPart.text,
     pageNumber: footerPart.pageNumber,
     watermark: headerPart.watermark,
+    columns: docxColumnsOf(sect),
   }
 }
 
@@ -2432,7 +2444,9 @@ async function patchDocxPageLayout(
   const hasPaperChange = patch.paper !== undefined
   const hasOrientationChange = patch.orientation !== undefined
   const hasMarginChange = patch.margin !== undefined
-  const hasLayoutChange = hasPaperChange || hasOrientationChange || hasMarginChange
+  const hasColumnsChange = patch.columns !== undefined
+  const hasLayoutChange =
+    hasPaperChange || hasOrientationChange || hasMarginChange || hasColumnsChange
   if (!hasHeaderChange && !hasFooterChange && !hasLayoutChange) {
     return { bytes: null }
   }
@@ -2602,6 +2616,26 @@ async function patchDocxPageLayout(
           'lnNumType',
           'pgNumType',
           'cols',
+          'formProt',
+          'vAlign',
+          'noEndnote',
+          'titlePg',
+          'textDirection',
+          'bidi',
+          'rtlGutter',
+          'docGrid',
+          'printerSettings',
+        ])
+      }
+
+      if (patch.columns !== undefined) {
+        const existingCols = /<w:cols\b[^>]*>/.exec(inner)?.[0] ?? ''
+        const space = xmlAttr(existingCols, 'w:space') ?? '425'
+        const colsXml =
+          patch.columns === 1
+            ? `<w:cols w:space="${space}"/>`
+            : `<w:cols w:num="${patch.columns}" w:space="${space}"/>`
+        inner = insertSectPrElement(inner, 'cols', colsXml, [
           'formProt',
           'vAlign',
           'noEndnote',
