@@ -3518,3 +3518,13 @@
 - **验证读数**：`relay-magpie-artifacts-share.test.ts` **11/11** 通过；`relay-magpie-artifacts-share-comments.test.ts` 与 `relay-magpie-artifacts-mcp.test.ts` **17/17** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用第 480 批 `share_site.json` 配置路径、`normalizeShareSite` 规则与 `shareOriginAllowed` 来源校验，以及既有 `fetchShareBundle` 导入链路；仅补充严格错误路径、明文协议校验和同源重定向循环，没有新增分享接口或第二套 URL 解析。
 - **边界说明**：未实现上游把分享令牌与远端站点持久绑定的 `Share.Site` 字段（当前为自托管本地分享，不向远端站点发令牌）；导入重定向上限固定 5 次；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
+
+### 第 482 批（2026-12-24）：查看器外壳源码浏览、导出、元信息、统计与清理动作
+
+- **缺口与目标**：对标上游 `new-artifacts_shell_api.go` 的外壳管理动作，本地 `/a/<ref>/_api/comments` 外壳分支此前只有 `diff` 与数据库浏览，缺少查看全部版本源码、导出 HTML/ZIP、查看/更新元信息、存储统计和清空数据的入口。
+- **实现**：
+  - `services/relay-magpie-artifacts-shell-api.ts`：外壳分支新增 `source`（按版本返回 `index.html` 与全部辅助文件，单文件超过 512 KiB 标记 `truncated`，含 NUL 或非法 UTF-8 标记 `binary`）、`export`（`html` 原样下载、`zip` 打包页面与辅助文件，合计上限 64 MiB，带 `Content-Disposition` 与 `X-Magpie-Filename`）、`meta`（更新标题、描述与置顶，`folder`/`archived` 明确拒绝）、`stats`（版本/文件/数据库/资产统计）与 `clear`（按 `db`/`assets` 清空并返回清空数量与剩余统计）；新增零依赖无压缩 ZIP 打包助手与安全文件名生成。
+  - `tests/relay-magpie-artifacts-shell-tools.test.ts`：新增 1 个用例，覆盖页面令牌对 `source`/`stats`/`export` 的拒绝、源码文本与二进制/缺失版本处理、统计读数、HTML 与 ZIP 导出头及 ZIP 结构、元信息更新与不支持字段拒绝、数据库与资产清空。
+- **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts`、`relay-magpie-artifacts-runtime.test.ts`、`relay-magpie-artifacts-comments.test.ts` **21/21** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `handleArtifactComments` 外壳令牌鉴权与回环来源校验、`openArtifactFile` 版本文件读取、`readArtifactMeta`/`setArtifactMeta` 元信息存储、`artifactData` 数据库删除、`artifactDataStats`、`listArtifactAssets`/`deleteArtifactAsset` 与 `/a/<ref>/_api/comments` 通道；仅扩展动作分支，没有新建第二套文件存储、元信息存储或外壳接口。
+- **边界说明**：外壳工具条尚未新增源码/导出/元信息按钮，本批只提供后端动作；`duplicate`、制品删除、邀请/取消分享切换与 `folder`/`archived` 字段尚未实现；ZIP 为无压缩 store 格式且单包上限 64 MiB；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。

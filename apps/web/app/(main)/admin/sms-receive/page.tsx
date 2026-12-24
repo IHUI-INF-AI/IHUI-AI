@@ -11,6 +11,7 @@
  */
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatDate } from '@/lib/date-utils'
 import * as React from 'react'
@@ -74,6 +75,7 @@ import { UsageTag } from './usage-tag'
 import { Tooltip } from '@/components/feedback'
 
 export default function SmsReceivePage() {
+  const t = useTranslations('admin.smsReceivePage')
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   // ── 余额 ──
   const [balance, setBalance] = React.useState<string | null>(null)
@@ -222,7 +224,7 @@ export default function SmsReceivePage() {
         try {
           await blockPhone(p)
           setAutoBlocked((n) => n + 1)
-          toast.info(`${p} 本地台账已确认注册过,零成本拉黑换号`)
+          toast.info(t('autoLocalBlocked', { phone: p }))
         } catch {
           // 拉黑失败也不阻断换号
         }
@@ -231,7 +233,7 @@ export default function SmsReceivePage() {
           await blockPhone(p)
           setAutoBlocked((n) => n + 1)
           const kinds = [...new Set(usedHits.map((u) => u.usageKind))]
-          toast.info(`${p} 平台 24h 流水显示近期已被本机使用(${kinds.join('/')}),零成本拉黑换号`)
+          toast.info(t('autoUsedBlocked', { phone: p, kinds: kinds.join('/') }))
         } catch {
           // 拉黑失败也不阻断换号
         }
@@ -242,7 +244,7 @@ export default function SmsReceivePage() {
           await blockPhone(p)
           setAutoBlocked((n) => n + 1)
           toast.info(
-            `${p} 全局被接码 ${totalUsed} 次(≥${HOT_MIN_RECORDS}),已被使用多次,零成本拉黑换号`,
+            t('autoHotBlocked', { phone: p, count: totalUsed, min: HOT_MIN_RECORDS }),
           )
         } catch {
           // 拉黑失败也不阻断换号
@@ -252,7 +254,7 @@ export default function SmsReceivePage() {
       setAutoRound(autoRoundRef.current)
       if (autoRoundRef.current >= MAX_AUTO_ROUNDS) {
         throw new Error(
-          `已连续筛选 ${MAX_AUTO_ROUNDS} 轮(本地台账/流水/使用次数过滤全部命中),已停止(防余额耗尽)`,
+          t('autoFilterExhausted', { max: MAX_AUTO_ROUNDS }),
         )
       }
     }
@@ -271,21 +273,21 @@ export default function SmsReceivePage() {
       try {
         if (autoRoundRef.current >= MAX_AUTO_ROUNDS) {
           setPhase(opts.stopPhase)
-          toast.error(`${opts.stopReason},已自动停止(防余额耗尽,共 ${MAX_AUTO_ROUNDS} 轮)`)
+          toast.error(t('autoStopped', { reason: opts.stopReason, max: MAX_AUTO_ROUNDS }))
           return
         }
         if (opts.dispose === 'block') {
           try {
             await blockPhone(prevPhone)
             setAutoBlocked((n) => n + 1)
-            toast.info(`${prevPhone} 已注册过(登录验证码),已拉黑`)
+            toast.info(t('autoBlockedPrev', { phone: prevPhone }))
           } catch (e) {
-            toast.error(`拉黑失败(${toUserFriendlyMessage(e)}),仍继续换号`)
+            toast.error(t('autoBlockFailed', { msg: toUserFriendlyMessage(e) }))
           }
         } else {
           try {
             await releasePhone(prevPhone)
-            toast.info(`${prevPhone} 等待超时未收到短信,已释放换号`)
+            toast.info(t('autoReleasedPrev', { phone: prevPhone }))
           } catch {
             // 释放失败不阻断换号(平台备注:失败跳过即可)
           }
@@ -304,10 +306,10 @@ export default function SmsReceivePage() {
           deadline.current = Date.now() + POLL_TIMEOUT_MS
           setPhase('polling')
           setPollSeed((s) => s + 1)
-          toast.success(`已换号 ${p}(第 ${autoRoundRef.current} 轮),请重新去平台发送验证码`)
+          toast.success(t('autoSwitched', { phone: p, round: autoRoundRef.current }))
         } catch (e) {
           setPhase(opts.stopPhase)
-          toast.error(`自动换号失败: ${toUserFriendlyMessage(e)}。可手动重新取号继续`)
+          toast.error(t('autoSwitchFailed', { msg: toUserFriendlyMessage(e) }))
         }
       } finally {
         autoAdvancingRef.current = false
@@ -330,11 +332,11 @@ export default function SmsReceivePage() {
           void advanceAutoRound(target.phone, {
             dispose: 'release',
             stopPhase: 'timeout',
-            stopReason: `已连续筛选 ${MAX_AUTO_ROUNDS} 轮始终未收到短信`,
+            stopReason: t('autoNoSmsStop', { max: MAX_AUTO_ROUNDS }),
           })
         } else {
           setPhase('timeout')
-          toast.error(`等待超时(${POLL_TIMEOUT_MS / 60000} 分钟),可释放号码后重新取号`)
+          toast.error(t('timeoutToast', { minutes: POLL_TIMEOUT_MS / 60000 }))
         }
         return
       }
@@ -349,20 +351,20 @@ export default function SmsReceivePage() {
           // 用途分流:注册=新号(收口) / 登录=已注册过(自动模式下拉黑换号继续筛) / 其他=人工判断
           if (d.usageKind === 'register') {
             setPhase('received')
-            toast.success(d.code ? `新号!验证码 ${d.code},请去平台完成注册` : '新号!收到注册验证码')
+            toast.success(d.code ? t('newCodeToast', { code: d.code }) : t('newReceivedToast'))
             return
           }
           if (d.usageKind === 'login' && autoModeRef.current) {
             void advanceAutoRound(target.phone, {
               dispose: 'block',
               stopPhase: 'received',
-              stopReason: `已连续筛选 ${MAX_AUTO_ROUNDS} 轮未遇到新号`,
+              stopReason: t('autoNoNewStop', { max: MAX_AUTO_ROUNDS }),
             })
             return
           }
           setPhase('received')
-          if (d.usageKind === 'login') toast.info('该号已注册过(登录验证码)')
-          else toast.info('收到短信(非注册/登录用途,请人工判断)')
+          if (d.usageKind === 'login') toast.info(t('loginReceivedToast'))
+          else toast.info(t('otherReceivedToast'))
           return
         }
       } catch {
@@ -381,7 +383,7 @@ export default function SmsReceivePage() {
   async function handleGetPhone(e: React.FormEvent) {
     e.preventDefault()
     if (!form.keyWord.trim()) {
-      toast.error('短信关键词为必填项')
+      toast.error(t('keyWordRequired'))
       return
     }
     setGetting(true)
@@ -412,8 +414,8 @@ export default function SmsReceivePage() {
       }
       toast.success(
         autoMode
-          ? `已取号 ${p}(第 ${autoRoundRef.current} 轮),请去平台用它发送验证码`
-          : `已取号 ${p},去平台发送验证码后点「查询验证码」`,
+          ? t('acquiredAuto', { phone: p, round: autoRoundRef.current })
+          : t('acquiredManual', { phone: p }),
       )
       void refreshPhoneHistory(p)
       void refreshRelatedStats(p)
@@ -445,13 +447,13 @@ export default function SmsReceivePage() {
 
   async function handleRelease() {
     if (!phone) return
-    if (!(await confirm({ title: `确认释放号码 ${phone}?释放后该号码不再归属本账号` }))) return
+    if (!(await confirm({ title: t('releaseConfirm', { phone }) }))) return
     stopPolling()
     autoModeRef.current = false
     try {
       await releasePhone(phone)
       setPhase('idle')
-      toast.success('已释放')
+      toast.success(t('released'))
     } catch (e) {
       toast.error(toUserFriendlyMessage(e))
     }
@@ -459,13 +461,13 @@ export default function SmsReceivePage() {
 
   async function handleBlock() {
     if (!phone) return
-    if (!(await confirm({ title: `确认拉黑号码 ${phone}?拉黑后平台不再分配该号码` }))) return
+    if (!(await confirm({ title: t('blockConfirm', { phone }) }))) return
     stopPolling()
     autoModeRef.current = false
     try {
       await blockPhone(phone)
       setPhase('idle')
-      toast.success('已拉黑')
+      toast.success(t('blocked'))
     } catch (e) {
       toast.error(toUserFriendlyMessage(e))
     }
@@ -474,17 +476,17 @@ export default function SmsReceivePage() {
   async function handleSend(e: React.FormEvent) {
     e.preventDefault()
     if (!phone) {
-      toast.error('请先取号,发送短信使用取到的号码作为发送方')
+      toast.error(t('sendNeedPhone'))
       return
     }
     if (!sendForm.toPhone.trim() || !sendForm.content.trim()) {
-      toast.error('接收号码与内容均为必填')
+      toast.error(t('sendRequired'))
       return
     }
     setSending(true)
     try {
       await sendSms(phone, sendForm.toPhone.trim(), sendForm.content.trim())
-      toast.success('发送成功')
+      toast.success(t('sent'))
       setSendForm({ toPhone: '', content: '' })
     } catch (e) {
       toast.error(toUserFriendlyMessage(e))
@@ -525,10 +527,10 @@ export default function SmsReceivePage() {
       <div className="flex items-center justify-between">
         <AdminPageTitle className="flex items-center gap-2">
           <MessageSquareMore className="h-6 w-6 text-primary" />
-          短信接码
+          {t('title')}
         </AdminPageTitle>
         <div className="flex items-center gap-2 text-body text-muted-foreground">
-          余额:
+          {t('balance')}
           {balanceLoading ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : balance !== null ? (
@@ -538,7 +540,7 @@ export default function SmsReceivePage() {
           )}
           <Button variant="outline" size="sm" onClick={() => void refreshBalance()}>
             <RefreshCw className="h-4 w-4" />
-            刷新
+            {t('refresh')}
           </Button>
         </div>
       </div>
@@ -549,27 +551,26 @@ export default function SmsReceivePage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Smartphone className="h-4 w-4" />
-              取号与收码
+              {t('getPhoneTitle')}
             </CardTitle>
             <CardDescription>
-              关键词填短信黑括号里的名字,如【毛竹】验证码9876 →
-              填「毛竹」;不填可能收不到被屏蔽的短信
+              {t('getPhoneDesc')}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <form onSubmit={handleGetPhone} className="space-y-3">
               <div className="space-y-1">
-                <Label htmlFor="keyWord">短信关键词 *</Label>
+                <Label htmlFor="keyWord">{t('keyWordLabel')}</Label>
                 <Input
                   id="keyWord"
                   value={form.keyWord}
                   onChange={(e) => setForm({ ...form, keyWord: e.target.value })}
-                  placeholder="如:毛竹"
+                  placeholder={t('keyWordPlaceholder')}
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <Label>卡类型</Label>
+                  <Label>{t('cardType')}</Label>
                   <Select
                     value={form.cardType}
                     onValueChange={(v) =>
@@ -580,31 +581,31 @@ export default function SmsReceivePage() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {CARD_TYPES.map((t) => (
-                        <SelectItem key={t} value={t}>
-                          {t}
+                      {CARD_TYPES.map((v) => (
+                        <SelectItem key={v} value={v}>
+                          {v === '全部' ? t('cardAll') : v === '实卡' ? t('cardReal') : t('cardVirtual')}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="province">省份(可选)</Label>
+                  <Label htmlFor="province">{t('provinceLabel')}</Label>
                   <Input
                     id="province"
                     value={form.province}
                     onChange={(e) => setForm({ ...form, province: e.target.value })}
-                    placeholder="留空随机"
+                    placeholder={t('provincePlaceholder')}
                   />
                 </div>
               </div>
               <div className="space-y-1">
-                <Label htmlFor="specPhone">指定号码(可选)</Label>
+                <Label htmlFor="specPhone">{t('specPhoneLabel')}</Label>
                 <Input
                   id="specPhone"
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                  placeholder={autoMode ? '自动筛新号模式下随机取号' : '留空随机取号'}
+                  placeholder={autoMode ? t('specPhoneAuto') : t('specPhoneManual')}
                   disabled={autoMode}
                 />
               </div>
@@ -620,18 +621,18 @@ export default function SmsReceivePage() {
                   className="h-4 w-4"
                   disabled={phase === 'polling' || phase === 'waiting'}
                 />
-                自动筛新号(遇到已注册/被使用多次的号自动拉黑换号,最多 {MAX_AUTO_ROUNDS} 轮)
+                {t('autoModeLabel', { max: MAX_AUTO_ROUNDS })}
               </label>
               <Button type="submit" className="w-full" disabled={getting || phase === 'polling'}>
                 {getting && <Loader2 className="h-4 w-4 animate-spin" />}
-                取号
+                {t('getPhone')}
               </Button>
             </form>
 
             {phone && (
               <div className="space-y-3 rounded-lg p-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-body text-muted-foreground">当前号码</span>
+                  <span className="text-body text-muted-foreground">{t('currentPhone')}</span>
                   <span className="font-mono text-lg font-bold">{phone}</span>
                 </div>
                 <div className="flex gap-2">
@@ -639,11 +640,11 @@ export default function SmsReceivePage() {
                     variant="outline"
                     size="sm"
                     onClick={async () => {
-                      if (await copyText(phone)) toast.success('已复制号码')
+                      if (await copyText(phone)) toast.success(t('copiedPhone'))
                     }}
                   >
                     <Copy className="h-4 w-4" />
-                    复制号码
+                    {t('copyPhone')}
                   </Button>
                   <RowDeleteButton
                     variant="outline"
@@ -652,11 +653,11 @@ export default function SmsReceivePage() {
                     tone="default"
                     iconClassName="h-4 w-4"
                   >
-                    释放
+                    {t('release')}
                   </RowDeleteButton>
                   <Button variant="outline" size="sm" onClick={() => void handleBlock()}>
                     <Ban className="h-4 w-4" />
-                    拉黑
+                    {t('block')}
                   </Button>
                 </div>
 
@@ -664,13 +665,11 @@ export default function SmsReceivePage() {
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 text-body text-muted-foreground">
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      正在等待短信(关键词「{keyWord}」),每 {POLL_INTERVAL_MS / 1000} 秒查询一次…
+                      {t('pollingWait', { keyword: keyWord, seconds: POLL_INTERVAL_MS / 1000 })}
                     </div>
                     {autoRound > 0 && (
                       <div className="rounded-md bg-sky-500/10 p-2 text-body text-sky-600">
-                        自动筛新号:第 {autoRound} 轮 · 已拉黑 {autoBlocked} 个 · 请用{' '}
-                        <span className="font-mono font-bold">{phone}</span> 去「{keyWord}
-                        」平台发送验证码
+                        {t('autoRoundStatus', { round: autoRound, blocked: autoBlocked, phone, keyword: keyWord })}
                       </div>
                     )}
                   </div>
@@ -678,12 +677,13 @@ export default function SmsReceivePage() {
                 {phase === 'waiting' && (
                   <div className="space-y-2">
                     <div className="text-body text-muted-foreground">
-                      已取号 <span className="font-mono font-bold">{phone}</span>,去「{keyWord}
-                      」平台发送验证码后点下方按钮查询(手动查询,不自动轮询)
+                      {t('manualTakenPre')}
+                      <span className="font-mono font-bold">{phone}</span>
+                      {t('manualTakenPost', { keyword: keyWord })}
                     </div>
                     {sms?.status === 'pending' && (
                       <div className="rounded-md bg-amber-500/15 p-2 text-body text-amber-600">
-                        尚未收到短信,稍后再试
+                        {t('stillPending')}
                       </div>
                     )}
                     <Button size="sm" disabled={querying} onClick={() => void handleQueryOnce()}>
@@ -692,28 +692,27 @@ export default function SmsReceivePage() {
                       ) : (
                         <Search className="h-4 w-4" />
                       )}
-                      查询验证码
+                      {t('queryCode')}
                     </Button>
                   </div>
                 )}
                 {phase === 'timeout' && (
                   <div className="text-body text-destructive">
                     {autoRound > 0
-                      ? `自动筛选已停止:连续 ${autoRound} 轮未收到短信。可调整关键词/卡类型后重新取号继续。`
-                      : '等待超时,未收到短信。可释放号码后重新取号,或检查关键词是否正确。'}
+                      ? t('autoTimeout', { round: autoRound })
+                      : t('timeoutMsg')}
                   </div>
                 )}
                 {phase === 'received' && sms?.status === 'received' && (
                   <div className="space-y-2">
                     {sms.usageKind === 'login' && (
                       <div className="rounded-md bg-amber-500/15 p-2 text-body text-amber-600">
-                        该号已注册过{sms.platform ? `【${sms.platform}】` : '该平台'}
-                        ,本次收到的为登录验证码(非首次注册)
+                        {t('loginNotice', { platform: sms.platform ? `【${sms.platform}】` : t('thisPlatform') })}
                       </div>
                     )}
                     {sms.usageKind === 'register' && (
                       <div className="rounded-md bg-emerald-500/15 p-2 text-body text-emerald-600">
-                        新号注册{sms.platform ? `:${sms.platform}` : ''},该号码此前未在该平台注册过
+                        {t('registerNotice', { platform: sms.platform ? `:${sms.platform}` : '' })}
                       </div>
                     )}
                     {sms.code && (
@@ -725,11 +724,11 @@ export default function SmsReceivePage() {
                           variant="outline"
                           size="sm"
                           onClick={async () => {
-                            if (await copyText(sms.code ?? '')) toast.success('已复制验证码')
+                            if (await copyText(sms.code ?? '')) toast.success(t('copiedCode'))
                           }}
                         >
                           <Copy className="h-4 w-4" />
-                          复制验证码
+                          {t('copyCode')}
                         </Button>
                       </div>
                     )}
@@ -746,10 +745,10 @@ export default function SmsReceivePage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <ScrollText className="h-4 w-4" />
-              号码接码台账
+              {t('ledgerTitle')}
             </CardTitle>
             <CardDescription>
-              本地留痕,不受平台 24h/100 条限制;「登录」=该号已注册过对应平台
+              {t('ledgerDesc')}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -761,28 +760,28 @@ export default function SmsReceivePage() {
                       className={`text-lg font-bold leading-tight ${(relatedStats.totalUnion ?? relatedStats.total) === 0 ? 'text-emerald-600' : 'text-amber-600'}`}
                     >
                       {(relatedStats.totalUnion ?? relatedStats.total) === 0
-                        ? '未被接码'
-                        : `${relatedStats.totalUnion ?? relatedStats.total} 次`}
+                        ? t('notReceived')
+                        : t('times', { count: relatedStats.totalUnion ?? relatedStats.total })}
                     </div>
-                    <div className="text-label text-muted-foreground">全局被接码(累积)</div>
+                    <div className="text-label text-muted-foreground">{t('globalReceived')}</div>
                   </div>
                   <div className="rounded-md bg-muted/60 px-1 py-2">
                     <div className="text-lg font-bold leading-tight text-amber-600">
-                      {relatedStats.recent} 次
+                      {t('times', { count: relatedStats.recent })}
                     </div>
-                    <div className="text-label text-muted-foreground">近 30 分钟热度</div>
+                    <div className="text-label text-muted-foreground">{t('recent30')}</div>
                   </div>
                   <div className="rounded-md bg-muted/60 px-1 py-2">
                     <div className="text-lg font-bold leading-tight text-primary">
-                      {phoneHistoryTotal} 次
+                      {t('times', { count: phoneHistoryTotal })}
                     </div>
-                    <div className="text-label text-muted-foreground">本机累计使用</div>
+                    <div className="text-label text-muted-foreground">{t('localUse')}</div>
                   </div>
                 </div>
                 <p className="text-label text-muted-foreground">
                   {(relatedStats.totalUnion ?? relatedStats.total) === 0
-                    ? '全局零记录=纯新号强信号;本机=本地台账全量,从功能上线起累积'
-                    : '累积=每次查询把平台 12 条滚动窗口抄进本地快照并去重累计,随时间增长、可超越平台 12 条上限(2026-10-09 起);近 30 分钟热度与预筛判据仍用平台单次窗口口径'}
+                    ? t('zeroHint')
+                    : t('accumHint')}
                 </p>
               </div>
             )}
@@ -790,7 +789,7 @@ export default function SmsReceivePage() {
             {phone && (
               <div className="space-y-1.5 rounded-md p-3">
                 <div className="text-label font-semibold text-muted-foreground">
-                  平台用途分布(本机台账全量;「登录」=该号已注册过对应平台)
+                  {t('platformBreakdown')}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {platformBreakdown.map((row) => {
@@ -801,12 +800,12 @@ export default function SmsReceivePage() {
                         className={`rounded-md px-2 py-1.5 text-body ${allZero ? 'bg-muted/60 text-muted-foreground' : 'bg-primary/10'}`}
                       >
                         <span className="font-semibold">【{row.platform}】</span>
-                        登录 <span className="font-mono font-bold">{row.login}</span> · 注册{' '}
+                        {t('login')} <span className="font-mono font-bold">{row.login}</span> · {t('register')}{' '}
                         <span className="font-mono font-bold">{row.register}</span>
                         {row.other > 0 && (
                           <>
                             {' '}
-                            · 其他 <span className="font-mono">{row.other}</span>
+                            · {t('other')} <span className="font-mono">{row.other}</span>
                           </>
                         )}
                       </div>
@@ -816,12 +815,12 @@ export default function SmsReceivePage() {
               </div>
             )}
             {!phone ? (
-              <p className="text-body text-muted-foreground">取号后自动展示该号码的历史接码记录</p>
+              <p className="text-body text-muted-foreground">{t('pickPhoneHint')}</p>
             ) : phoneHistory.length === 0 ? (
               <p className="text-body text-muted-foreground">
                 {historyLoading
-                  ? '查询中…'
-                  : '该号码暂无本地台账记录(首次使用,通常是没接过码的新号)'}
+                  ? t('querying')
+                  : t('noLocalRecords')}
               </p>
             ) : (
               <div className="max-h-64 space-y-2 overflow-auto">
@@ -839,7 +838,7 @@ export default function SmsReceivePage() {
                         <span className="font-mono font-bold text-primary">{h.smsCode}</span>
                       )}
                       {h.keyword && (
-                        <span className="text-label text-muted-foreground">关键词:{h.keyword}</span>
+                        <span className="text-label text-muted-foreground">{t('keywordLabel', { keyword: h.keyword })}</span>
                       )}
                     </div>
                     <Tooltip content={h.smsRaw}>
@@ -864,9 +863,9 @@ export default function SmsReceivePage() {
               <div className="space-y-1.5">
                 <CardTitle className="flex items-center gap-2">
                   <MessageSquareMore className="h-4 w-4" />
-                  更多工具:发送短信 · 平台历史
+                  {t('toolsTitle')}
                 </CardTitle>
-                <CardDescription>低频辅助功能,默认收起;发送垃圾信息平台会封号</CardDescription>
+                <CardDescription>{t('toolsDesc')}</CardDescription>
               </div>
               {toolsOpen ? (
                 <ChevronUp className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -880,14 +879,14 @@ export default function SmsReceivePage() {
               <section className="space-y-3">
                 <h3 className="flex items-center gap-2 section-title-sm">
                   <Send className="h-4 w-4" />
-                  发送短信
+                  {t('sendSms')}
                 </h3>
                 <p className="text-label text-muted-foreground">
-                  以当前持有号码发送;不能向个人手机号发送,发送垃圾信息平台会封号
+                  {t('sendDesc')}
                 </p>
                 <form onSubmit={handleSend} className="space-y-3">
                   <div className="space-y-1">
-                    <Label htmlFor="toPhone">接收号码(1069 等非个人号码)</Label>
+                    <Label htmlFor="toPhone">{t('toPhoneLabel')}</Label>
                     <Input
                       id="toPhone"
                       value={sendForm.toPhone}
@@ -896,12 +895,12 @@ export default function SmsReceivePage() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label htmlFor="content">发送内容</Label>
+                    <Label htmlFor="content">{t('contentLabel')}</Label>
                     <Input
                       id="content"
                       value={sendForm.content}
                       onChange={(e) => setSendForm({ ...sendForm, content: e.target.value })}
-                      placeholder="最长 500 字符"
+                      placeholder={t('contentPlaceholder')}
                     />
                   </div>
                   <Button
@@ -911,17 +910,17 @@ export default function SmsReceivePage() {
                     disabled={sending || !phone}
                   >
                     {sending && <Loader2 className="h-4 w-4 animate-spin" />}
-                    发送
+                    {t('send')}
                   </Button>
                 </form>
               </section>
               <section className="space-y-3">
                 <h3 className="flex items-center gap-2 section-title-sm">
                   <History className="h-4 w-4" />
-                  平台历史(24h 最多 100 条,限频 1 次/分钟)
+                  {t('platformHistory')}
                   {usedUnion && (
                     <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-label font-semibold text-primary">
-                      本地累积 {usedUnion.total} 条
+                      {t('localTotal', { total: usedUnion.total })}
                     </span>
                   )}
                 </h3>
@@ -937,7 +936,7 @@ export default function SmsReceivePage() {
                     ) : (
                       <RefreshCw className="h-4 w-4" />
                     )}
-                    {cooldown > 0 ? `冷却中 ${cooldown}s` : '查询历史'}
+                    {cooldown > 0 ? t('cooling', { seconds: cooldown }) : t('queryHistory')}
                   </Button>
                   {usedItems.length > 0 && (
                     <div className="max-h-48 space-y-1 overflow-auto">
@@ -945,7 +944,7 @@ export default function SmsReceivePage() {
                         <div key={`${u.phone}-${i}`} className="rounded-md bg-muted p-2 text-label">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-mono font-semibold">{u.phone}</span>
-                            <span className="text-muted-foreground">扣费 {u.fee}</span>
+                            <span className="text-muted-foreground">{t('fee', { fee: u.fee })}</span>
                             {u.platform && <span className="font-semibold">【{u.platform}】</span>}
                             <UsageTag kind={u.usageKind} />
                           </div>
@@ -959,8 +958,7 @@ export default function SmsReceivePage() {
                   {usedUnion && usedUnion.items.length > 0 && (
                     <div className="space-y-1">
                       <p className="text-label text-muted-foreground">
-                        累积记录(最近 {usedUnion.items.length} 条/共 {usedUnion.total}
-                        条,按入库时间;每次查询历史自动把平台 24h 窗口抄进本地,超越 24h+100 条上限)
+                        {t('accumListDesc', { items: usedUnion.items.length, total: usedUnion.total })}
                       </p>
                       <div className="max-h-48 space-y-1 overflow-auto">
                         {usedUnion.items.map((u) => (
@@ -970,7 +968,7 @@ export default function SmsReceivePage() {
                           >
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="font-mono font-semibold">{u.phone}</span>
-                              <span className="text-muted-foreground">扣费 {u.fee}</span>
+                              <span className="text-muted-foreground">{t('fee', { fee: u.fee })}</span>
                               {u.platform && (
                                 <span className="font-semibold">【{u.platform}】</span>
                               )}
@@ -995,8 +993,7 @@ export default function SmsReceivePage() {
       </div>
 
       <p className="text-label text-muted-foreground">
-        API 文档:https://www.d1jiema.com/api.html · 频率计费:同一账号或 IP 每请求 1000 次扣 0.01~0.2
-        元 · Token 配置于服务端 D1JIEMA_TOKEN
+        {t('footer')}
       </p>
 
       <ConfirmDialogRenderer />
