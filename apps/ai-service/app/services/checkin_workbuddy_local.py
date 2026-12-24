@@ -205,46 +205,8 @@ async def extract_workbuddy_memory_tokens() -> dict[str, dict[str, Any]]:
     return found
 
 
-def _chrome_exe() -> str | None:
-    if sys.platform != "win32":
-        return None
-    local = os.environ.get("LOCALAPPDATA") or ""
-    candidates = [
-        os.path.join(local, "Google", "Chrome", "Application", "chrome.exe"),
-        os.path.join(os.environ.get("PROGRAMFILES", ""), "Google", "Chrome", "Application", "chrome.exe"),
-        os.path.join(
-            os.environ.get("PROGRAMFILES(X86)", ""), "Google", "Chrome", "Application", "chrome.exe"
-        ),
-    ]
-    for path in candidates:
-        if path and os.path.isfile(path):
-            return path
-    return None
-
-
-def _default_user_data() -> str:
-    return os.path.join(os.environ.get("LOCALAPPDATA") or "", "Google", "Chrome", "User Data")
-
-
-def _vss_copy(src: str, dst: str) -> bool:
-    """esentutl VSS 只读快照(Chrome 运行中会锁库,普通复制拿不到一致副本)。"""
-    try:
-        subprocess.run(
-            ["esentutl.exe", "/y", "/vss", src, "/d", dst],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            timeout=30,
-            creationflags=_CREATE_NO_WINDOW,
-            check=False,
-        )
-    except (OSError, subprocess.SubprocessError) as e:
-        logger.warning("[wb-local] esentutl 失败(%s): %s", os.path.basename(src), e)
-        return False
-    return os.path.isfile(dst) and os.path.getsize(dst) > 0
-
-
 def _build_cookie_header(cookies: list[dict[str, Any]]) -> str:
-    """只拼当前业务路径会发送的 cookie(按 Chrome 的 path 规则),不夹带无关域。"""
+    """只拼当前业务路径会发送的 cookie(按 path 规则),不夹带无关域。"""
     picked: dict[str, str] = {}
     for c in sorted(cookies, key=lambda x: len(str(x.get("path") or "/"))):
         name = c.get("name")
@@ -258,122 +220,49 @@ def _build_cookie_header(cookies: list[dict[str, Any]]) -> str:
     return "; ".join(f"{k}={v}" for k, v in picked.items())
 
 
-async def _cdp_get_cookies(port: int, ws_path: str) -> tuple[list[dict[str, Any]], str | None]:
-    """连 DevTools,返回 (cookies, userAgent)。ws_path 来自 DevToolsActivePort 第二行。"""
-    async with websockets.connect(f"ws://127.0.0.1:{port}{ws_path}", open_timeout=10) as ws:
-        await ws.send(json.dumps({"id": 1, "method": "Storage.getCookies"}))
-        while True:
-            msg = json.loads(await asyncio.wait_for(ws.recv(), timeout=15))
-            if msg.get("id") == 1:
-                cookies = (msg.get("result") or {}).get("cookies") or []
-                break
-        await ws.send(json.dumps({"id": 2, "method": "Browser.getVersion"}))
-        user_agent = None
-        while True:
-            msg = json.loads(await asyncio.wait_for(ws.recv(), timeout=15))
-            if msg.get("id") == 2:
-                user_agent = (msg.get("result") or {}).get("userAgent")
-                break
-    return cookies, user_agent
+def _own_browser_user_agent() -> str | None:
+    try:
+        import urllib.request
+        from app.services.own_browser import cdp_url
+        with urllib.request.urlopen(cdp_url() + "/json/version", timeout=3) as resp:
+            data = json.loads(resp.read().decode("utf-8", "ignore"))
+        ua = data.get("User-Agent")
+        return ua if isinstance(ua, str) and ua else None
+    except Exception:
+        return None
 
 
 async def extract_workbuddy_cookie(
     *, user_data_dir: str | None = None, timeout: float = 45.0
 ) -> dict[str, Any] | None:
-    """从本机 Chrome 抽取 WorkBuddy 网页会话。
+    """从项目自有浏览器(智汇AI内置浏览器)读取 WorkBuddy 网页会话。
 
-    成功返回 {cookie, session, expires_at, user_agent};任何一步取不到 ⇒ None(点名原因)。
+    2026-12-24:不再查找或拉起系统 Chrome,不经 esentutl/无头 Chrome 复制 cookie 库;
+    直接读取内置浏览器现役 cookie(用户已在其中登录 WorkBuddy 即可用)。
+    成功返回 {cookie, session, expires_at, user_agent};取不到 ⇒ None(点名原因)。
     """
-    chrome = _chrome_exe()
-    if not chrome:
-        logger.info("[wb-local] 未找到 chrome.exe,跳过网页会话抽取")
-        return None
-    root = user_data_dir or _default_user_data()
-    cookies_src = os.path.join(root, "Default", "Network", "Cookies")
-    state_src = os.path.join(root, "Local State")
-    if not os.path.isfile(cookies_src):
-        logger.warning("[wb-local] 未找到 Chrome cookies 库: %s", cookies_src)
-        return None
-
-    tmp = tempfile.mkdtemp(prefix="ihui-wb-")
-    proc: asyncio.subprocess.Process | None = None
     try:
-        dst_cookies = os.path.join(tmp, "Default", "Network", "Cookies")
-        os.makedirs(os.path.dirname(dst_cookies), exist_ok=True)
-        if not await asyncio.to_thread(_vss_copy, cookies_src, dst_cookies):
-            logger.warning("[wb-local] cookies 快照失败(Chrome 未运行或权限不足)")
-            return None
-        dst_state = os.path.join(tmp, "Local State")
-        if os.path.isfile(state_src):
-            await asyncio.to_thread(_vss_copy, state_src, dst_state)
+        from playwright.async_api import async_playwright
+        from app.services.own_browser import connect_async
 
-        proc = await asyncio.create_subprocess_exec(
-            chrome,
-            "--headless=new",
-            f"--user-data-dir={tmp}",
-            "--remote-debugging-port=0",
-            "--no-first-run",
-            "--no-default-browser-check",
-            "--disable-gpu",
-            "--disable-extensions",
-            "about:blank",
-            stdout=asyncio.subprocess.DEVNULL,
-            stderr=asyncio.subprocess.DEVNULL,
-            creationflags=_CREATE_NO_WINDOW,
-        )
-        port_file = os.path.join(tmp, "DevToolsActivePort")
-        port = 0
-        ws_path = ""
-        deadline = asyncio.get_running_loop().time() + timeout
-        while asyncio.get_running_loop().time() < deadline:
-            if os.path.isfile(port_file):
-                try:
-                    lines = (
-                        await asyncio.to_thread(
-                            Path(port_file).read_text, encoding="utf-8"
-                        )
-                    ).splitlines()
-                    port = int(lines[0].strip()) if lines else 0
-                    ws_path = lines[1].strip() if len(lines) > 1 else ""
-                except (OSError, ValueError):
-                    port, ws_path = 0, ""
-                if port and ws_path:
-                    break
-            if proc.returncode is not None:
-                logger.warning("[wb-local] 无头 Chrome 提前退出 rc=%s", proc.returncode)
-                return None
-            await asyncio.sleep(0.2)
-        if not port or not ws_path:
-            logger.warning("[wb-local] 无头 Chrome 未在 %.0fs 内就绪", timeout)
-            return None
-
-        cookies, user_agent = await _cdp_get_cookies(port, ws_path)
-        # 无头 Chrome 自报 HeadlessChrome/155,本域网关按此判机器人 ⇒ 302 回登录页
-        # (2026-10-24 实测:同 cookie 换 Chrome/155 立即 200)。版本号原样保留。
-        if isinstance(user_agent, str) and "HeadlessChrome/" in user_agent:
-            user_agent = user_agent.replace("HeadlessChrome/", "Chrome/")
-        relevant = [c for c in cookies if str(c.get("domain") or "").endswith(_COOKIE_HOST_SUFFIX)]
-        header = _build_cookie_header(relevant)
-        session = next((c for c in relevant if c.get("name") == "session"), None)
-        if not header or not session:
-            logger.warning("[wb-local] Chrome 中没有 WorkBuddy 网页会话(需先在浏览器登录)")
-            return None
-        expires = session.get("expires")
-        return {
-            "cookie": header,
-            "session": session.get("value"),
-            "expires_at": int(expires) if isinstance(expires, (int, float)) and expires > 0 else None,
-            "user_agent": user_agent,
-        }
-    except (TimeoutError, OSError, websockets.WebSocketException) as e:
-        logger.warning("[wb-local] 抽取异常: %s: %s", type(e).__name__, e)
+        async with async_playwright() as p:
+            _, ctx = await connect_async(p, label="workbuddy-cookie")
+            cookies = await asyncio.wait_for(ctx.cookies(), timeout=timeout)
+        user_agent = _own_browser_user_agent()
+    except Exception as e:
+        logger.info("[wb-local] 读取自有浏览器 WorkBuddy 会话失败: %s: %s", type(e).__name__, e)
         return None
-    finally:
-        if proc is not None and proc.returncode is None:
-            try:
-                proc.kill()
-                await asyncio.wait_for(proc.wait(), timeout=5)
-            except (TimeoutError, ProcessLookupError):
-                pass
-        await asyncio.to_thread(shutil.rmtree, tmp, True)
-# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+    relevant = [c for c in cookies if str(c.get("domain") or "").endswith(_COOKIE_HOST_SUFFIX)]
+    header = _build_cookie_header(relevant)
+    session = next((c for c in relevant if c.get("name") == "session"), None)
+    if not header or not session:
+        logger.info("[wb-local] 自有浏览器中没有 WorkBuddy 网页会话(需先在内置浏览器登录)")
+        return None
+    expires = session.get("expires")
+    return {
+        "cookie": header,
+        "session": session.get("value"),
+        "expires_at": int(expires) if isinstance(expires, (int, float)) and expires > 0 else None,
+        "user_agent": user_agent,
+    }
+
