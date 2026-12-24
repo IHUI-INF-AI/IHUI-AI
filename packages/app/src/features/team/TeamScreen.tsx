@@ -53,6 +53,10 @@ import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 export type { TeamStats, TeamMember }
 
+/** 成员佣金展示:保留原「+¥」正向标记,数值与格式仍走共享金额规范。 */
+const formatSignedMoney = (value: number | undefined) => `+${moneyNumberFormatMoney(value)}`
+const formatSignedMoneyCount = (value: number) => `+${moneyNumberFormatMoneyCount(value)}`
+
 const TAB_KEYS: TeamTab[] = [...TEAM_TABS]
 
 const TAB_LABELS: Record<TeamTab, string> = {
@@ -344,6 +348,7 @@ export function TeamScreen({
                   : tk.surface.muted
           const rankBadgeText =
             rank <= 3 ? (rank === 3 ? tk.surface.light : tk.text.primary) : tk.text.secondary
+          const commissionValue = item.commission ?? item.contribution
           return (
             <PressableCard
               style={styles.card}
@@ -385,13 +390,27 @@ export function TeamScreen({
                     <View style={styles.metricRow}>
                       <View style={styles.metricPair}>
                         <Text style={styles.metricLabel}>{memberMetrics.transactionVolume}</Text>
-                        <Text style={styles.metricValue}>
-                          ¥{String(item.transactionVolume ?? 0)}
-                        </Text>
+                        <MoneyNumberText
+                          value={item.transactionVolume ?? 0}
+                          format={moneyNumberFormatMoney}
+                          formatCount={moneyNumberFormatMoneyCount}
+                          textStyle={styles.metricValue}
+                          lineHeight={rnType.body.lineHeight}
+                          baseColor={tk.text.primary}
+                          tone="money"
+                        />
                       </View>
                       <View style={styles.metricPair}>
                         <Text style={styles.metricLabel}>{memberMetrics.commission}</Text>
-                        <Text style={styles.metricValue}>¥{item.contribution}</Text>
+                        <MoneyNumberText
+                          value={commissionValue}
+                          format={moneyNumberFormatMoney}
+                          formatCount={moneyNumberFormatMoneyCount}
+                          textStyle={styles.metricValue}
+                          lineHeight={rnType.body.lineHeight}
+                          baseColor={tk.text.primary}
+                          tone="money"
+                        />
                       </View>
                     </View>
                     <View style={styles.metricRow}>
@@ -426,7 +445,15 @@ export function TeamScreen({
                 )}
               </View>
               <View style={styles.memberRight}>
-                <Text style={styles.contributionText}>+¥{item.contribution}</Text>
+                <MoneyNumberText
+                  value={commissionValue}
+                  format={formatSignedMoney}
+                  formatCount={formatSignedMoneyCount}
+                  textStyle={styles.contributionText}
+                  lineHeight={rnType.body.lineHeight}
+                  baseColor={tk.success.deepText}
+                  tone="money"
+                />
                 {item.status ? (
                   <View
                     style={[

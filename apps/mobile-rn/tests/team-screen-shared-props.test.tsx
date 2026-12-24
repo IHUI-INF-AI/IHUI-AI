@@ -80,7 +80,7 @@ const rawMembers = [
     avatar: null,
     level: 1,
     joinDate: '2026-03-02',
-    contribution: 10,
+    contribution: 1200,
     status: 'active' as const,
     relation: 'direct' as const,
     transactionVolume: 1200,
@@ -94,7 +94,7 @@ const rawMembers = [
     avatar: null,
     level: 2,
     joinDate: '2026-05-09',
-    contribution: 20,
+    contribution: 800,
     status: 'active' as const,
     relation: 'direct' as const,
     transactionVolume: 800,
@@ -131,13 +131,18 @@ describe('RN TeamScreen 真消费共享屏 team/TeamScreen props(A 方案)', () 
     })
   })
 
-  it('成员映射带 transactionVolume / orderNum / createdAtLabel', async () => {
+  it('成员映射带 transactionVolume / commission / orderNum / createdAtLabel', async () => {
     renderScreen()
     await waitFor(() => expect(captured.team).not.toBeNull())
     const members = props().members as Array<Record<string, unknown>>
     expect(members.length).toBe(2)
     const mapped = members.find((m) => m.id === 'm1')
-    expect(mapped).toMatchObject({ transactionVolume: 1200, orderNum: 3 })
+    expect(mapped).toMatchObject({
+      transactionVolume: 1200,
+      commission: 10,
+      contribution: 1200,
+      orderNum: 3,
+    })
     expect(typeof mapped?.createdAtLabel).toBe('string')
     expect((mapped?.createdAtLabel as string).length).toBeGreaterThan(0)
     // 排序生效:orderNum 降序 ⇒ 乙(7)在甲(3)之前

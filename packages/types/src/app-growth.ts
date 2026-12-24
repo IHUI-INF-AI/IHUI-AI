@@ -887,6 +887,8 @@ export interface TeamMember {
   relation?: TeamRelation
   /** 成交额(可选;仅 memberMetrics 模式下渲染,缺省按 0) */
   transactionVolume?: number
+  /** 获取佣金(可选;分,缺省回退 contribution 以兼容旧注入方) */
+  commission?: number
   /** 成交订单数(可选;仅 memberMetrics 模式下渲染,缺省按 0) */
   orderNum?: number
   /** 邀请时间展示文本(可选;仅 memberMetrics 模式下渲染,缺省不补) */
