@@ -31,12 +31,22 @@ export interface EndpointInfo {
   version: string
 }
 
+export interface EndpointSchedule {
+  name: string
+  method: string
+  path: string
+  everySeconds: number
+}
+
 export interface EndpointsConfig {
   openapi: string
   info: EndpointInfo
   paths: Record<string, Record<string, unknown>>
   entry?: string
+  schedules?: EndpointSchedule[]
 }
+
+const ENDPOINT_MAX_SCHEDULES = 50
 
 export function validateEndpointsCapability(raw: Record<string, unknown>): void {
   if (raw.openapi !== undefined && (typeof raw.openapi !== 'string' || raw.openapi.length > 40)) {
@@ -72,6 +82,53 @@ export function validateEndpointsCapability(raw: Record<string, unknown>): void 
         'endpoints.entry must be a relative supporting file path without .. or _api/',
       )
     }
+  }
+  if (raw.schedules !== undefined) {
+    if (!Array.isArray(raw.schedules)) {
+      throw new EndpointsConfigError('endpoints.schedules must be an array')
+    }
+    if (raw.schedules.length > ENDPOINT_MAX_SCHEDULES) {
+      throw new EndpointsConfigError(
+        `endpoints.schedules declares at most ${ENDPOINT_MAX_SCHEDULES} schedules`,
+      )
+    }
+    const seen = new Set<string>()
+    raw.schedules.forEach((item, idx) => {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) {
+        throw new EndpointsConfigError(`endpoints.schedules[${idx}] must be an object`)
+      }
+      const s = item as Record<string, unknown>
+      const name = typeof s.name === 'string' ? s.name.trim() : ''
+      if (!name || name.length > 64) {
+        throw new EndpointsConfigError(
+          `endpoints.schedules[${idx}].name must be a non-empty string up to 64 chars`,
+        )
+      }
+      if (seen.has(name)) {
+        throw new EndpointsConfigError(`endpoints.schedules name ${JSON.stringify(name)} repeats`)
+      }
+      seen.add(name)
+      if (s.method !== undefined) {
+        const method = typeof s.method === 'string' ? s.method.toUpperCase() : ''
+        if (!(ENDPOINT_METHODS as readonly string[]).includes(method)) {
+          throw new EndpointsConfigError(
+            `endpoints.schedules[${idx}].method must be one of ${ENDPOINT_METHODS.join(', ')}`,
+          )
+        }
+      }
+      const p = typeof s.path === 'string' ? s.path : ''
+      if (!p.startsWith('/') || p.length > 200 || !ENDPOINT_TEMPLATE_RE.test(p)) {
+        throw new EndpointsConfigError(
+          `endpoints.schedules[${idx}].path must be a valid "/..." endpoint path`,
+        )
+      }
+      const every = Number(s.everySeconds)
+      if (!Number.isInteger(every) || every < 1 || every > 31_536_000) {
+        throw new EndpointsConfigError(
+          `endpoints.schedules[${idx}].everySeconds must be an integer between 1 and 31536000`,
+        )
+      }
+    })
   }
   if (raw.paths !== undefined) {
     if (!raw.paths || typeof raw.paths !== 'object' || Array.isArray(raw.paths)) {
@@ -121,6 +178,20 @@ export function parseEndpointsConfig(raw: unknown): EndpointsConfig {
       ? (cfg.info as Record<string, unknown>)
       : {}
   const entry = typeof cfg.entry === 'string' && cfg.entry.trim() ? cfg.entry.trim() : ''
+  const schedules: EndpointSchedule[] = []
+  if (Array.isArray(cfg.schedules)) {
+    for (const item of cfg.schedules) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) continue
+      const s = item as Record<string, unknown>
+      const name = typeof s.name === 'string' ? s.name.trim() : ''
+      const p = typeof s.path === 'string' ? s.path : ''
+      const every = Number(s.everySeconds)
+      if (!name || !p.startsWith('/') || !Number.isInteger(every) || every < 1) continue
+      const method =
+        typeof s.method === 'string' && s.method.trim() ? s.method.trim().toUpperCase() : 'GET'
+      schedules.push({ name, method, path: p, everySeconds: every })
+    }
+  }
   return {
     openapi: typeof cfg.openapi === 'string' ? cfg.openapi : '3.1.0',
     info: {
@@ -129,6 +200,7 @@ export function parseEndpointsConfig(raw: unknown): EndpointsConfig {
     },
     paths,
     ...(entry ? { entry } : {}),
+    ...(schedules.length ? { schedules } : {}),
   }
 }
 
