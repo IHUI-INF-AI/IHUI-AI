@@ -600,14 +600,14 @@ export function MasterReportsSheet({
                   <Text style={styles.reportBatchNoticeTitle}>
                     {t('master.reports.batchReceiptTitle', { summary: batchReceipt.summary })}
                   </Text>
-                  <Tappable
-                    style={styles.reportBatchNoticeClose}
+                  <Button
+                    variant="ghost"
+                    size="mini"
                     onPress={() => setBatchReceipt(null)}
-                    accessibilityRole="button"
                     accessibilityLabel={t('master.reports.collapseBatchA11y')}
                   >
                     <Text style={styles.reportBatchNoticeCloseText}>{t('master.reports.collapse')}</Text>
-                  </Tappable>
+                  </Button>
                 </View>
                 <ScrollView style={styles.reportBatchReceiptScroll}>
                   {batchReceipt.items.map((line, index) => (
@@ -634,14 +634,14 @@ export function MasterReportsSheet({
                   <Text style={styles.reportBatchNoticeTitle}>
                     {t('master.reports.followupReceiptTitle', { summary: followupReceipt.summary })}
                   </Text>
-                  <Tappable
-                    style={styles.reportBatchNoticeClose}
+                  <Button
+                    variant="ghost"
+                    size="mini"
                     onPress={() => setFollowupReceipt(null)}
-                    accessibilityRole="button"
                     accessibilityLabel={t('master.reports.collapseFollowupA11y')}
                   >
                     <Text style={styles.reportBatchNoticeCloseText}>{t('master.reports.collapse')}</Text>
-                  </Tappable>
+                  </Button>
                 </View>
                 <ScrollView style={styles.reportBatchReceiptScroll}>
                   {followupReceipt.items.map((line, index) => (

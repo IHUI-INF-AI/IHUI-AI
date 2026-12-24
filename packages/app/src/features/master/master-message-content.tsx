@@ -14,7 +14,7 @@ import { Check, Copy } from 'lucide-react-native'
 import { ICON_SIZES, STROKE_WIDTH, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { parseMessageContent, type ContentSegment } from '@ihui/shared/chat/message-parse'
 import type { AppThemeTokens } from '../../theme/tokens'
-import { AppImage, Tappable } from '@ihui/ui-native'
+import { AppImage, Button } from '@ihui/ui-native'
 
 function CodeBlock({
   language,
@@ -38,22 +38,24 @@ function CodeBlock({
       <View style={styles.codeHead}>
         <Text style={[styles.codeLang, { color: tk.text.tertiary }]}>{language || 'code'}</Text>
         {onCopy ? (
-          <Tappable
+          <Button
+            variant="icon-muted"
+            size="icon-3xs"
             onPress={() => {
               onCopy(code)
               setCopied(true)
               setTimeout(() => setCopied(false), 1500)
             }}
             hitSlop={8}
+            accessibilityRole="button"
             accessibilityLabel="复制代码"
-            style={styles.codeCopy}
           >
             {copied ? (
               <Check size={ICON_SIZES.sm} color={tk.text.secondary} />
             ) : (
               <Copy size={ICON_SIZES.sm} color={tk.text.secondary} />
             )}
-          </Tappable>
+          </Button>
         ) : null}
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -154,9 +156,6 @@ const styles = StyleSheet.create({
   codeLang: {
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,
-  },
-  codeCopy: {
-    padding: rnSpacing['2xs'],
   },
   codeText: {
     fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace' }),

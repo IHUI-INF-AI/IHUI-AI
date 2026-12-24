@@ -183,11 +183,16 @@ export function LecturerDetailScreen({
             <Text style={styles.sectionTitle}>{t('teacher.detail.intro')}</Text>
             <Text style={styles.introText}>{introText}</Text>
             {introOverflow ? (
-              <Tappable onPress={() => setIntroExpanded((v) => !v)} hitSlop={8}>
+              <Button
+                variant="ghost"
+                size="mini"
+                style={{ alignSelf: 'flex-start' }}
+                onPress={() => setIntroExpanded((v) => !v)}
+              >
                 <Text style={styles.expandText}>
                   {introExpanded ? t('teacher.detail.collapse') : t('teacher.detail.expand')}
                 </Text>
-              </Tappable>
+              </Button>
             ) : null}
           </View>
         ) : null}

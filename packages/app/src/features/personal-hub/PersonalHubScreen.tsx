@@ -38,7 +38,7 @@ import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { PageShell } from '../../components/PageShell'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { Input, Loading, Button, Tappable, Refreshable, cardSurface } from '@ihui/ui-native'
+import { Input, Loading, Button, Refreshable, cardSurface } from '@ihui/ui-native'
 type Translator = (key: string, values?: Record<string, string | number>) => string
 
 interface PersonalHubScreenProps {
@@ -227,16 +227,16 @@ export function PersonalHubScreen({
                         </Text>
                       </View>
                       {item.unread ? (
-                        <Tappable
-                          accessibilityRole="button"
+                        <Button
+                          variant="ghost"
+                          size="mini"
                           onPress={() => onMarkRead(item.id)}
                           disabled={markingId === item.id}
-                          hitSlop={styles.hitSlop}
                         >
                           <Text style={styles.markRead}>
                             {markingId === item.id ? t('common.loading') : t('hub.markRead')}
                           </Text>
-                        </Tappable>
+                        </Button>
                       ) : null}
                     </View>
                   ))}

@@ -96,9 +96,9 @@ export function WithdrawScreen({
           <View style={styles.labelRow}>
             <Text style={styles.label}>{tx.amountLabel ?? t('wallet.withdrawAmount')}</Text>
             {seg.showFillAll ? (
-              <Tappable accessibilityRole="button" onPress={onFillAll}>
+              <Button variant="ghost" size="mini" onPress={onFillAll}>
                 <Text style={styles.fillAll}>{tx.fillAll ?? t('withdraw.fillAll')}</Text>
-              </Tappable>
+              </Button>
             ) : null}
           </View>
           <TextField

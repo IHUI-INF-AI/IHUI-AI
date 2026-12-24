@@ -1,7 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-import { Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 
 /**
  * 「我的任务」的总管派发层级（2026-12-10 O76 第三十一刀），从屏内原样抽出。
@@ -10,7 +10,7 @@ import { Tappable } from '@ihui/ui-native'
  * 只画，不取数；清除按钮的忙碌态由宿主给。
  */
 import { GitBranchPlus } from 'lucide-react-native'
-import { Text, View, type ViewStyle } from 'react-native'
+import { Text, View } from 'react-native'
 import {
   isMasterRunActive,
   masterStatusLabel,
@@ -63,16 +63,17 @@ export function MasterTaskHierarchy({
           {t('masterTasks.taskCount', { count: children.length })}
         </Text>
         {onClearHierarchy ? (
-          <Tappable
+          <Button
+            variant="secondary"
+            size="mini"
+            style={{ marginLeft: 'auto' }}
             onPress={onClearHierarchy}
             disabled={clearBusy}
-            style={styles.hierarchyClear as ViewStyle}
-            accessibilityRole="button"
           >
             <Text style={styles.hierarchyClearText}>
               {clearBusy ? t('masterTasks.clearBusy') : t('masterTasks.hierarchyClear')}
             </Text>
-          </Tappable>
+          </Button>
         ) : null}
       </View>
 

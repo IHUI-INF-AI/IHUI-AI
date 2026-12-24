@@ -107,11 +107,6 @@ export function createMasterReportStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
-    reportBatchNoticeClose: {
-      paddingHorizontal: rnSpacing.xs,
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.chip,
-    },
     reportBatchNoticeCloseText: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,

@@ -46,7 +46,7 @@ import {
 type FormRequestFramePayload = Parameters<typeof projectFormRequestFrame>[0]
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { useI18n } from '../../i18n'
-import { Button, Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 
 const REJECT_REASON_MAX = 200
 const NS = 'ai.pane.businessForms'
@@ -322,13 +322,13 @@ function FormPanel({
                         </Text>
                       ))}
                       {fold.foldNeeded ? (
-                        <Tappable onPress={onFold} hitSlop={4}>
+                        <Button variant="ghost" size="mini" onPress={onFold}>
                           <Text style={s.fold}>
                             {entry.foldOpen
                               ? t(`${NS}.${fold.collapseKey}`)
                               : t(`${NS}.${fold.expandKey}`, { count: fold.overflowCount })}
                           </Text>
-                        </Tappable>
+                        </Button>
                       ) : null}
                     </View>
                   ) : null}

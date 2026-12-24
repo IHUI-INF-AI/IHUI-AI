@@ -118,14 +118,6 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
       lineHeight: rnType.badge.lineHeight,
       color: tk.text.secondary,
     },
-    hierarchyClear: {
-      marginLeft: 'auto',
-      paddingHorizontal: rnSpacing.xs,
-      paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.control,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-    },
     hierarchyClearText: {
       fontSize: rnType.badge.size,
       lineHeight: rnType.badge.lineHeight,

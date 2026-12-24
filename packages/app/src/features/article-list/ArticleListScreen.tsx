@@ -47,7 +47,6 @@ import {
   Loading,
   Refreshable,
   ShareButton,
-  Tappable,
 } from '@ihui/ui-native'
 import { createDateFormatter } from '@ihui/shared/utils/date-format'
 /** 文章列表/Props 类型 re-export(单一来源 @ihui/types) */
@@ -444,9 +443,10 @@ export function ArticleListScreen({
                           <Text style={styles.storyChipText}>{coverageChip}</Text>
                         </View>
                       ) : null}
-                      <Tappable
+                      <Button
+                        variant="ghost"
+                        size="mini"
                         onPress={() => setExpandedStoryId(isStoryExpanded ? null : storyId)}
-                        accessibilityRole="button"
                         accessibilityState={{ expanded: isStoryExpanded }}
                         style={styles.storyToggle}
                         testID={`article-story-toggle-${item.id}`}
@@ -461,7 +461,7 @@ export function ArticleListScreen({
                         ) : (
                           <ChevronDown size={ICON_SIZES.sm} color={tk.brandAccent.deep} />
                         )}
-                      </Tappable>
+                      </Button>
                     </View>
                   ) : null}
                   <View style={styles.metaRow}>
@@ -649,11 +649,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     storyToggle: {
-      flexDirection: 'row',
-      alignItems: 'center',
       gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing.xs,
-      paddingVertical: rnSpacing.xs,
     },
     storyToggleText: {
       fontSize: rnType.caption.size,

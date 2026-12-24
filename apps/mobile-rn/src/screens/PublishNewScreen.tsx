@@ -371,12 +371,12 @@ export default function PublishNewScreen() {
               {scheduleAt ? (
                 <View style={styles.quickRow}>
                   <Text style={styles.scheduleValue}>{fmtDateTime(scheduleAt, locale)}</Text>
-                  <Tappable onPress={() => quickSchedule(24)}>
+                  <Button variant="ghost" size="mini" onPress={() => quickSchedule(24)}>
                     <Text style={styles.quickText}>{t('publishNew.quickTomorrow')}</Text>
-                  </Tappable>
-                  <Tappable onPress={() => quickSchedule(168)}>
+                  </Button>
+                  <Button variant="ghost" size="mini" onPress={() => quickSchedule(168)}>
                     <Text style={styles.quickText}>{t('publishNew.quickNextWeek')}</Text>
-                  </Tappable>
+                  </Button>
                 </View>
               ) : null}
             </View>

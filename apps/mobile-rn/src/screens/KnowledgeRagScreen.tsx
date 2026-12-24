@@ -348,15 +348,17 @@ export function KnowledgeRagScreen() {
                       {item.createdAt ? ` · ${String(item.createdAt).slice(0, 10)}` : ''}
                     </Text>
                   </Tappable>
-                  <Tappable
+                  <Button
+                    variant="ghost"
+                    size="mini"
                     onPress={() => onDelete(item)}
                     disabled={deleting}
-                    className="mt-2 self-start rounded-md px-2 py-1"
+                    className="mt-2 self-start"
                   >
                     <Text className="text-xs text-danger-text">
                       {t('knowledgeRag.manage.singleDelete')}
                     </Text>
-                  </Tappable>
+                  </Button>
                 </View>
               )}
             />

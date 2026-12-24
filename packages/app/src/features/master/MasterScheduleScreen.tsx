@@ -16,7 +16,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Plus, RefreshCw } from 'lucide-react-native'
 import { FONT_WEIGHTS, ICON_SIZES } from '@ihui/design-tokens'
-import { Button, Input, OptionChip, Refreshable, Tappable } from '@ihui/ui-native'
+import { Button, Input, OptionChip, Refreshable } from '@ihui/ui-native'
 import { ALWAYS_ON_INTERVAL_MINUTES } from '@ihui/shared/master'
 import { PageShell } from '../../components/PageShell'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
@@ -640,22 +640,23 @@ export function MasterScheduleScreen({
                           <Text style={styles.errorText}>{item.lastError}</Text>
                         ) : null}
                         {item.lastResult || item.lastError ? (
-                          <Tappable
+                          <Button
+                            variant="ghost"
+                            size="mini"
+                            style={{ alignSelf: 'flex-start' }}
                             onPress={() => setExpandedId(expanded ? '' : item.taskId)}
-                            accessibilityRole="button"
                             accessibilityLabel={
                               expanded
                                 ? t('master.schedule.collapseResultA11y')
                                 : t('master.schedule.expandResultA11y')
                             }
-                            hitSlop={6}
                           >
                             <Text style={styles.meta}>
                               {expanded
                                 ? t('master.schedule.collapseResult')
                                 : t('master.schedule.expandResult')}
                             </Text>
-                          </Tappable>
+                          </Button>
                         ) : null}
                         {expanded ? (
                           <View style={styles.resultBox}>

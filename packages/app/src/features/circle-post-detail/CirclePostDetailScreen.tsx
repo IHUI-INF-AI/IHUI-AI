@@ -162,15 +162,16 @@ export function CirclePostDetailScreen({
                 </View>
                 <Text style={styles.commentContent}>{comment.content}</Text>
                 {onDeleteComment && (!canDeleteComment || canDeleteComment(comment.id)) ? (
-                  <Tappable
+                  <Button
+                    variant="ghost"
+                    size="mini"
                     onPress={() => onDeleteComment(comment.id)}
-                    accessibilityRole="button"
                     accessibilityLabel={t('circlePostDetail.deleteComment')}
                     style={styles.commentDelete}
                   >
                     <Trash2 size={ICON_SIZES.xs} color={tk.text.secondary} />
                     <Text style={styles.metaText}>{t('circlePostDetail.deleteComment')}</Text>
-                  </Tappable>
+                  </Button>
                 ) : null}
               </View>
             ))
@@ -315,8 +316,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     commentDelete: {
-      flexDirection: 'row',
-      alignItems: 'center',
       alignSelf: 'flex-start',
       gap: rnSpacing['2xs'],
       marginTop: rnSpacing.xs,

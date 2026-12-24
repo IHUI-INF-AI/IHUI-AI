@@ -212,10 +212,11 @@ export function ShareLandingScreen({
           <View style={styles.card}>
             {answer.thinking ? (
               <View style={styles.thinkingBlock}>
-                <Tappable
+                <Button
+                  variant="ghost"
+                  size="mini"
                   style={styles.thinkingHeader}
                   onPress={() => setThinkingOpen((open) => !open)}
-                  accessibilityRole="button"
                 >
                   <Text style={styles.thinkingLabel}>{t('share.creation.thinkingProcess')}</Text>
                   {thinkingOpen ? (
@@ -223,7 +224,7 @@ export function ShareLandingScreen({
                   ) : (
                     <ChevronRight size={ICON_SIZES.sm} color={tk.text.secondary} />
                   )}
-                </Tappable>
+                </Button>
                 {thinkingOpen ? <Text style={styles.thinkingText}>{answer.thinking}</Text> : null}
               </View>
             ) : null}
@@ -406,7 +407,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
     },
-    thinkingHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    thinkingHeader: { alignSelf: 'stretch', justifyContent: 'space-between' },
     thinkingLabel: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,

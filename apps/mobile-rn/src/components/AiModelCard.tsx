@@ -261,7 +261,12 @@ export default function AiModelCard({
                 {t('purchase.title')}
               </Button>
             ) : hasDetail ? (
-              <Tappable onPress={stopBubble(toggleDetail)} style={styles.payDetailRow}>
+              <Button
+                variant="ghost"
+                size="mini"
+                style={styles.payDetailRow}
+                onPress={stopBubble(toggleDetail)}
+              >
                 <Text style={styles.payDetailText}>{tStatic('uiText.purchaseDetails')}</Text>
                 {details ? (
                   <ChevronUp
@@ -276,7 +281,7 @@ export default function AiModelCard({
                     style={{ marginLeft: rnSpacing['2xs'] }}
                   />
                 )}
-              </Tappable>
+              </Button>
             ) : null}
           </View>
         </View>

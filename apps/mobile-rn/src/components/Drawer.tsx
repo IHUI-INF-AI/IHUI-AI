@@ -1613,23 +1613,15 @@ export function Drawer(props: DrawerProps) {
                     </ScrollView>
 
                     {isLoggedIn && visibleConversations.length > 0 ? (
-                      <Tappable
+                      <Button
+                        variant="ghost"
+                        size="mini"
                         onPress={() => {
                           onClose()
                           navigation.navigate('ConversationHistory')
                         }}
-                        accessibilityRole="button"
                         accessibilityLabel={t('drawer.viewAll')}
-                        style={{
-                          marginTop: rnSpacing.xs,
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          columnGap: rnSpacing.xs,
-                          paddingHorizontal: rnSpacing.sm,
-                          paddingVertical: rnSpacing.xs,
-                          borderRadius: rnRadiusFor.control,
-                        }}
+                        style={{ marginTop: rnSpacing.xs, columnGap: rnSpacing.xs }}
                       >
                         <Text
                           style={{
@@ -1652,7 +1644,7 @@ export function Drawer(props: DrawerProps) {
                             {historyCount}
                           </Text>
                         ) : null}
-                      </Tappable>
+                      </Button>
                     ) : null}
                   </View>
 

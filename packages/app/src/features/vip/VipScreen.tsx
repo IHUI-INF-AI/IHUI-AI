@@ -195,13 +195,14 @@ export function VipScreen({
               )
             })}
             {viewBenefits ? (
-              <Tappable
-                accessibilityRole="button"
+              <Button
+                variant="ghost"
+                size="mini"
                 style={styles.viewBenefits}
                 onPress={viewBenefits.onPress}
               >
                 <Text style={styles.viewBenefitsText}>{viewBenefits.label}</Text>
-              </Tappable>
+              </Button>
             ) : null}
           </View>
         ) : null}
@@ -461,7 +462,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    viewBenefits: { alignItems: 'center', paddingTop: rnSpacing.md },
+    viewBenefits: { alignSelf: 'center', marginTop: rnSpacing.md },
     viewBenefitsText: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.semibold,

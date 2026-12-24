@@ -264,11 +264,11 @@ export function CliImportPanel() {
             <Text className="text-sm font-semibold text-foreground">
               {t('cliImport.previewTitle', { count: preview.providers.length })}
             </Text>
-            <Tappable onPress={toggleAll}>
+            <Button variant="ghost" size="mini" onPress={toggleAll}>
               <Text className="text-xs text-muted-foreground">
                 {allSelected ? t('cliImport.unselectAll') : t('cliImport.selectAll')}
               </Text>
-            </Tappable>
+            </Button>
           </View>
 
           {preview.globalWarnings.length > 0 ? (
