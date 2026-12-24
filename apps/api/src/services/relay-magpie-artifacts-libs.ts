@@ -69,6 +69,30 @@ const BUNDLED_META: Record<string, { version: string; global?: string; descripti
     version: '2.0',
     description: 'Space Grotesk variable webfont (SIL OFL 1.1)',
   },
+  'react.js': {
+    version: '19.2.8',
+    global: 'React',
+    description: 'React 19.2.8 production browser build (offline React runtime)',
+  },
+  'react-dom.js': {
+    version: '19.2.8',
+    global: 'ReactDOM',
+    description: 'ReactDOM 19.2.8 client runtime (createRoot, createPortal, flushSync)',
+  },
+  'lucide.js': {
+    version: '1.37.0',
+    global: 'LucideReact',
+    description: 'Lucide React 1.37.0 icon set as a browser global',
+  },
+  'tailwind.js': {
+    version: '4.3.5',
+    description: 'Tailwind CSS browser runtime (offline utility class compiler)',
+  },
+  'sucrase.js': {
+    version: '3.35.0',
+    global: 'Sucrase',
+    description: 'Sucrase 3.35.0 browser build for in-page JSX/TSX compilation',
+  },
 }
 
 const decompressed = new Map<string, Buffer>()

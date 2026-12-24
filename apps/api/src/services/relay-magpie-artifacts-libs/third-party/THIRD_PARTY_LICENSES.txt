@@ -394,3 +394,16 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+--------------------------------------------------------------------------------
+Additional offline browser libraries (2026-12-24, 第 513 批)
+--------------------------------------------------------------------------------
+- react.js / react-dom.js: React and ReactDOM 19.2.8, MIT License,
+  Copyright (c) Meta Platforms, Inc. and affiliates. Bundled from the
+  workspace's existing installation into browser IIFEs (global React / ReactDOM).
+- lucide.js: lucide-react 1.37.0 icons, ISC License, Copyright (c) Lucide
+  Contributors. Bundled into a browser IIFE exposing global LucideReact.
+- tailwind.js: @tailwindcss/browser 4.3.5, MIT License, Copyright (c) Tailwind
+  Labs, Inc. Distributed unmodified as the offline browser runtime.
+- sucrase.js: Sucrase 3.35.0, MIT License, Copyright (c) 2012-2018 various
+  contributors. Bundled into a browser IIFE exposing global Sucrase.transform.

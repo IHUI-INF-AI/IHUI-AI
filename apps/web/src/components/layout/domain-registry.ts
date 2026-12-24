@@ -106,7 +106,7 @@ export const DOMAINS: Record<DomainSlug, DomainMeta> = {
   },
   hr: {
     slug: 'hr',
-    href: '/hr/my-attendance',
+    href: '/hr',
     ns: DOMAIN_NS.hr,
     icon: UsersRound,
     items: HR_HUB_ITEMS,

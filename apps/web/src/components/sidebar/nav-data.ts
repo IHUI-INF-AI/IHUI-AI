@@ -862,12 +862,12 @@ export const NAV_GROUPS: { label: string; labelText?: string; items: NavItem[] }
   // 「热门」由 SidebarQuickActions(AI总管/新建任务/插件市场/自动化任务/产物中心)组成;
   // 全部功能仍在主导航第一位,其余域入口默认收进「更多」。
   // 人事部分组(2026-11-15 立,2026-11-16 用户规范统一为域入口形态):
-  // 侧边栏只留一枚「人事部」(/hr/my-attendance),点击后右侧工作区页展示员工自助三页
+  // 侧边栏只留一枚「人事部」(/hr),点击后进入人事部总览页,再选员工自助或人事管理子页
   // (我的考勤/我的请假/我的工资条,所有登录用户)与 HR 管理两页(adminOnly)。
   // 清单 = HR_HUB_ITEMS(单一真相源);页面一个不删、URL 一个不改(A 方案)。
   {
     label: 'hrGroup',
-    items: [{ href: '/hr/my-attendance', labelKey: 'hrGroup', icon: UsersRound }],
+    items: [{ href: '/hr', labelKey: 'hrGroup', icon: UsersRound }],
   },
   // 财务部分组(2026-11-16 立):与人事部同形态,侧边栏留一枚「财务部」入口。
   // 2026-11-23 增页:原「仅 /finance-ai 单页」不再成立 —— 财务账套(客户/凭证复核/
@@ -911,7 +911,7 @@ export const NAV_GROUPS: { label: string; labelText?: string; items: NavItem[] }
     // /learn,以卡片网格承载;侧边栏不再平铺。
     // 页面一个不删、URL 一个不改(A 方案)—— 全部旧链接仍可直接访问。
     label: 'eduGroup',
-    items: [{ href: '/learn', labelKey: 'eduHubTitle', icon: GraduationCap }],
+    items: [{ href: '/learn', labelKey: 'learn', icon: GraduationCap }],
   },
   {
     // 2026-10-19 P2:本组由 21 项收敛为 1 个域入口(/community/plaza)。
@@ -1105,7 +1105,7 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
     items: [
       // 2026-12-24 体检整改(G5+G7):教育模块总览与 4 个学员个人页此前不在全部功能清单里,
       // 只能从学员中心或教育页内间接进入;补齐后 /all 可搜可点,页面与 URL 均保持原样。
-      { href: '/edu', labelKey: 'allFeatures', icon: GraduationCap, dynamicLabel: '教育' },
+      { href: '/edu', labelKey: 'allFeatures', icon: GraduationCap, dynamicLabel: '教育总览' },
       // 2026-12-24 体检整改(9.63):考试报名页只在会员页与导航栏出现，补录到学习与成长。
       {
         href: '/member/exam/sign-up',
@@ -1274,8 +1274,8 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
     label: 'allExtraMore',
     labelText: '更多入口',
     items: [
-      // 2026-12-24 体检整改(9.48):9.43 补的人事/会员模块总览页未登记进全部功能目录，补齐入口。
-      { href: '/hr', labelKey: 'allFeatures', icon: Building2, dynamicLabel: '人事部' },
+      // 2026-12-24 体检整改(9.48):9.43 补的会员模块总览页未登记进全部功能目录，补齐入口。
+      // 人事部(/hr)已由侧栏总览入口直接承载，不在补录组重复登记。
       { href: '/member', labelKey: 'allFeatures', icon: Landmark, dynamicLabel: '会员中心' },
       { href: '/chat', labelKey: 'allFeatures', icon: MessageSquare, dynamicLabel: 'AI 对话' },
       {
@@ -1375,7 +1375,7 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         href: '/developer/enterprise',
         labelKey: 'allFeatures',
         icon: Building2,
-        dynamicLabel: '企业服务',
+        dynamicLabel: '企业认证与服务',
       },
       // 2026-12-24 体检整改(9.62):渠道状态、使用说明手册与社区发布子页只能从页内进入，补齐入口。
       { href: '/channel-status', labelKey: 'allFeatures', icon: Globe, dynamicLabel: '渠道状态' },
@@ -1690,7 +1690,7 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         href: '/publish/account-pool',
         labelKey: 'allFeatures',
         icon: KeyRound,
-        dynamicLabel: '账号池',
+        dynamicLabel: '发布账号池',
       },
       {
         href: '/publish/new',

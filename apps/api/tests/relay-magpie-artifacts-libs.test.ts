@@ -45,9 +45,14 @@ describe('Magpie Artifacts offline bundled libraries', () => {
       'grid.css',
       'grid.js',
       'inter.woff2',
+      'lucide.js',
       'marked.js',
       'mermaid.js',
+      'react-dom.js',
+      'react.js',
       'space-grotesk.woff2',
+      'sucrase.js',
+      'tailwind.js',
     ])
     const manifest = artifactLibManifest(ARTIFACT_LIBS_PATH, true)
     const byName = new Map(manifest.map((m) => [m.name, m]))
@@ -62,6 +67,11 @@ describe('Magpie Artifacts offline bundled libraries', () => {
       ['inter.woff2', 100_000, 'font/woff2', 'wOF2', '4.0'],
       ['dm-sans.woff2', 30_000, 'font/woff2', 'wOF2', '4.0'],
       ['space-grotesk.woff2', 30_000, 'font/woff2', 'wOF2', '2.0'],
+      ['react.js', 7_000, 'text/javascript', 'React', '19.2.8'],
+      ['react-dom.js', 150_000, 'text/javascript', 'createRoot', '19.2.8'],
+      ['lucide.js', 500_000, 'text/javascript', 'LucideReact', '1.37.0'],
+      ['tailwind.js', 250_000, 'text/javascript', '--tw-', '4.3.5'],
+      ['sucrase.js', 150_000, 'text/javascript', 'Sucrase', '3.35.0'],
     ] as const
     for (const [name, minBytes, ctPrefix, marker, version] of checks) {
       const entry = byName.get(name)
@@ -95,6 +105,8 @@ describe('Magpie Artifacts offline bundled libraries', () => {
     )
     expect(license).toContain('Chart.js v4.5.0')
     expect(license).toContain('SIL OFL')
+    expect(license).toContain('React and ReactDOM 19.2.8')
+    expect(license).toContain('Sucrase 3.35.0')
 
     const copyAssets = readFileSync(new URL('../scripts/copy-assets.mjs', import.meta.url), 'utf8')
     expect(copyAssets).toContain('src/services/relay-magpie-artifacts-libs')
