@@ -11027,6 +11027,23 @@
       "open": "打开",
       "emptyTitle": "没有匹配的页面",
       "emptyHint": "换个中文页名或路径关键词，或切回「全部页面」。"
+    },
+    "articleTable": {
+      "colTitle": "标题",
+      "colAuthor": "作者",
+      "colCategory": "分类",
+      "colViews": "浏览",
+      "colStatus": "状态",
+      "published": "已发布",
+      "draft": "草稿",
+      "colCreatedAt": "创建时间",
+      "actions": "操作",
+      "edit": "编辑",
+      "delete": "删除",
+      "searchPlaceholder": "搜索文章标题",
+      "all": "全部",
+      "create": "新建文章",
+      "empty": "暂无文章"
     }
   },
   "connectors": {

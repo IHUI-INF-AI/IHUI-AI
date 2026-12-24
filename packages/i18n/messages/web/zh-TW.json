@@ -11027,6 +11027,23 @@
       "open": "開啟",
       "emptyTitle": "沒有符合的頁面",
       "emptyHint": "換個中文頁名或路徑關鍵字，或切回「全部頁面」。"
+    },
+    "articleTable": {
+      "colTitle": "標題",
+      "colAuthor": "作者",
+      "colCategory": "分類",
+      "colViews": "瀏覽",
+      "colStatus": "狀態",
+      "published": "已發布",
+      "draft": "草稿",
+      "colCreatedAt": "建立時間",
+      "actions": "操作",
+      "edit": "編輯",
+      "delete": "刪除",
+      "searchPlaceholder": "搜尋文章標題",
+      "all": "全部",
+      "create": "新建文章",
+      "empty": "暫無文章"
     }
   },
   "connectors": {

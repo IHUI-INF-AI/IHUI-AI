@@ -11057,6 +11057,23 @@
       "open": "開く",
       "emptyTitle": "一致するページがありません",
       "emptyHint": "別のページ名やパスキーワードを試すか、「すべてのページ」に切り替えてください。"
+    },
+    "articleTable": {
+      "colTitle": "タイトル",
+      "colAuthor": "著者",
+      "colCategory": "カテゴリ",
+      "colViews": "閲覧",
+      "colStatus": "状態",
+      "published": "公開済み",
+      "draft": "下書き",
+      "colCreatedAt": "作成日時",
+      "actions": "操作",
+      "edit": "編集",
+      "delete": "削除",
+      "searchPlaceholder": "記事タイトルを検索",
+      "all": "すべて",
+      "create": "記事を作成",
+      "empty": "記事がありません"
     }
   },
   "connectors": {
