@@ -34,6 +34,59 @@ function isLongRunningUpstreamPath(pathname) {
   )
 }
 
+// AI 服务(8803)代理路径：与 apps/web/next.config.ts 里转发到 IHUI_AI_PROXY_TARGET(8803)
+// 的 rewrites 保持同表。这些路径在 AI 后端部署重启时由常驻入口转发器排队(最长约 45s)，
+// 首字节不可能在默认 8s 内返回；若仍按短超时处理，路由会先超时重试另一色再回 504，
+// 把排队中的正常请求提前截断(端到端实测 16.0s 504)。
+// 注意：只按路径前缀/精确路径登记，不放宽普通非 AI 接口。
+const AI_SERVICE_PATH_PREFIXES = Object.freeze([
+  '/api/ai-skills',
+  '/api/llm',
+  '/api/lsp',
+  '/api/self-healing',
+  '/api/mcp',
+  '/api/patch',
+  '/api/sandbox-exec',
+  '/api/connectors',
+  '/api/agent',
+  '/api/agents',
+  '/api/a2a',
+  '/api/ai/knowledge-graph',
+  '/api/browser',
+  '/api/admin/meta-learner',
+  '/api/v1/ai',
+  '/api/prompts',
+  '/api/artifacts/token',
+  '/api/artifacts/f',
+  '/api/research',
+  '/api/checkin',
+  '/api/checkpoints',
+  '/api/cloud-runs',
+  '/api/context-compaction',
+  '/api/computer-use',
+  '/api/agent-recorder',
+  '/api/agent-plan',
+  '/api/best-of-n',
+  '/api/cost-ledger',
+  '/api/longterm-memory',
+  '/api/media',
+  '/api/web-tools',
+  '/api/figma',
+  '/api/forge',
+])
+const AI_SERVICE_EXACT_PATHS = Object.freeze([
+  '/.well-known/agent.json',
+  '/.well-known/agent-card.json',
+  '/api/timeline',
+  '/api/model-pricing',
+  '/api/chat/cost-estimate',
+])
+
+function isAiServiceProxyPath(pathname) {
+  if (AI_SERVICE_EXACT_PATHS.includes(pathname)) return true
+  return AI_SERVICE_PATH_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(prefix + '/'))
+}
+
 /**
  * @param {string} url 请求路径(可带查询串;兼容绝对 URL 形态,只看 pathname)
  * @param {{ defaultTimeoutMs?: number, longTimeoutMs?: number }} [options]
@@ -50,5 +103,5 @@ export function upstreamTimeoutMsFor(url, options = {}) {
   let pathname = raw.split('?')[0].split('#')[0]
   const absolute = pathname.match(/^[a-z][a-z0-9+.-]*:\/\/[^/]*(\/.*)?$/i)
   if (absolute) pathname = absolute[1] || '/'
-  return isLongRunningUpstreamPath(pathname) ? longTimeoutMs : defaultTimeoutMs
+  return isLongRunningUpstreamPath(pathname) || isAiServiceProxyPath(pathname) ? longTimeoutMs : defaultTimeoutMs
 }

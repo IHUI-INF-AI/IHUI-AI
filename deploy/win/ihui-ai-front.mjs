@@ -9,7 +9,7 @@
 // 环境变量：
 //   IHUI_AI_FRONT_LISTEN           默认 127.0.0.1:8803
 //   IHUI_AI_FRONT_BACKEND          默认 127.0.0.1:8813
-//   IHUI_AI_FRONT_RETRY_WINDOW_MS  默认 45000（后端不可用时单连接最长排队时长）
+//   IHUI_AI_FRONT_RETRY_WINDOW_MS  默认 90000（后端不可用时单连接最长排队时长；后端冷启动实测偶发超过 45s）
 //   IHUI_AI_FRONT_RETRY_DELAY_MS   默认 150（重连间隔）
 //   IHUI_AI_FRONT_CONNECT_TIMEOUT_MS 默认 1500（单次建连超时）
 
@@ -37,7 +37,7 @@ export function createAiFront(options = {}) {
   const log = options.log || ((line) => console.log(`${new Date().toISOString()} [ai-front] ${line}`))
   const listenList = normalizeListen(options.listen ?? env.IHUI_AI_FRONT_LISTEN ?? DEFAULT_LISTEN)
   const backend = normalizeBackend(options.backend ?? env.IHUI_AI_FRONT_BACKEND ?? DEFAULT_BACKEND)
-  const retryWindowMs = Math.max(0, Number(options.retryWindowMs ?? env.IHUI_AI_FRONT_RETRY_WINDOW_MS ?? 45000) || 0)
+  const retryWindowMs = Math.max(0, Number(options.retryWindowMs ?? env.IHUI_AI_FRONT_RETRY_WINDOW_MS ?? 90000) || 0)
   const retryDelayMs = Math.max(20, Number(options.retryDelayMs ?? env.IHUI_AI_FRONT_RETRY_DELAY_MS ?? 150) || 150)
   const connectTimeoutMs = Math.max(100, Number(options.connectTimeoutMs ?? env.IHUI_AI_FRONT_CONNECT_TIMEOUT_MS ?? 1500) || 1500)
   if (!listenList.length) throw new Error('ihui-ai-front: no listen address')
