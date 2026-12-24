@@ -295,7 +295,7 @@ export function buildXlsxWorkbookReviewBlocks(sheets: readonly XlsxReviewSheet[]
 
 type OfficeReviewTranslate = (
   key: 'officeReviewDocRange' | 'officeReviewDocParagraph' | 'officeReviewSheetRange',
-  values?: { start?: number; end?: number; sheet?: string; range?: string },
+  values: Record<string, string | number>,
 ) => string
 
 export function officeReviewLabel(

@@ -315,6 +315,11 @@ const SHAPE_PRESET_OPTIONS: readonly {
   { value: 'roundRect', labelKey: 'shapeRoundRect' },
   { value: 'ellipse', labelKey: 'shapeEllipse' },
   { value: 'rightArrow', labelKey: 'shapeRightArrow' },
+  { value: 'leftArrow', labelKey: 'shapeLeftArrow' },
+  { value: 'downArrow', labelKey: 'shapeDownArrow' },
+  { value: 'triangle', labelKey: 'shapeTriangle' },
+  { value: 'diamond', labelKey: 'shapeDiamond' },
+  { value: 'star5', labelKey: 'shapeStar5' },
   { value: 'line', labelKey: 'shapeLine' },
 ]
 
