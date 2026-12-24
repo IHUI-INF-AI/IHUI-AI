@@ -393,7 +393,6 @@ const minimax: PricingDef[] = [
   { id: 'abab6.5s-chat', in: 2, out: 2 },
   { id: 'minimax-text-01', in: 10, out: 10 },
   { id: 'minimax-m3', in: 10, out: 10 },
-  { id: 'minimax-voice', in: 0, out: 0 }, // 语音按时长
 ]
 
 // =============================================================================
