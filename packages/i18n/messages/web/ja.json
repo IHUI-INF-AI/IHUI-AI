@@ -10823,6 +10823,26 @@
       "iconSaved": "アイコンをローカルディレクトリに安全にダウンロードしました",
       "iconNotSaved": "アイコンを保存できませんでした：{error}",
       "iconDownloadFailed": "ダウンロード失敗（provider の追加には影響しません）"
+    },
+    "relayImportGenerator": {
+      "needSomething": "プリセット、名前、または API エンドポイントを 1 つ以上入力してください",
+      "linkGenerated": "インポートリンクを生成しました",
+      "buildFailed": "インポートリンクの生成に失敗しました",
+      "linkCopied": "インポートリンクをコピーしました",
+      "copyFailed": "コピーに失敗しました。手動で選択してコピーしてください",
+      "presetLabel": "組み込みプリセット（任意。選ぶとモデルを補うだけ）",
+      "presetCustom": "カスタム / プリセットを使わない",
+      "presetOption": "{name}（{id}）",
+      "nameLabel": "表示名（任意。プリセットが既定名を上書きできます）",
+      "namePlaceholder": "例：Acme Relay",
+      "regionLabel": "リージョン",
+      "defaultRegion": "既定",
+      "idLabel": "Provider ID（任意。空欄なら名前から自動生成）",
+      "keyLabel": "API Key（任意。リンクに平文で書き込まれるため共有に注意）",
+      "generate": "インポートリンクを生成",
+      "copyLink": "リンクをコピー",
+      "useLink": "このリンクでインポート",
+      "outputLabel": "生成されたインポートリンク"
     }
   },
   "connectors": {

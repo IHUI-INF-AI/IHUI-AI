@@ -10823,6 +10823,26 @@
       "iconSaved": "아이콘이 로컬 디렉터리에 안전하게 다운로드되었습니다",
       "iconNotSaved": "아이콘 미저장: {error}",
       "iconDownloadFailed": "다운로드 실패(provider 추가에는 영향 없음)"
+    },
+    "relayImportGenerator": {
+      "needSomething": "프리셋, 이름 또는 API 엔드포인트를 하나 이상 입력하세요",
+      "linkGenerated": "가져오기 링크가 생성되었습니다",
+      "buildFailed": "가져오기 링크 생성 실패",
+      "linkCopied": "가져오기 링크가 복사되었습니다",
+      "copyFailed": "복사 실패. 직접 선택해 복사하세요",
+      "presetLabel": "내장 프리셋(선택, 선택 후 모델만 추가)",
+      "presetCustom": "사용자 지정 / 프리셋 사용 안 함",
+      "presetOption": "{name}({id})",
+      "nameLabel": "표시 이름(선택, 프리셋이 기본 이름을 덮어쓸 수 있음)",
+      "namePlaceholder": "예: Acme Relay",
+      "regionLabel": "지역",
+      "defaultRegion": "기본값",
+      "idLabel": "Provider ID(선택, 비우면 이름에서 자동 생성)",
+      "keyLabel": "API Key(선택, 링크에 평문으로 기록되니 공유에 주의)",
+      "generate": "가져오기 링크 생성",
+      "copyLink": "링크 복사",
+      "useLink": "이 링크로 가져오기",
+      "outputLabel": "생성된 가져오기 링크"
     }
   },
   "connectors": {
