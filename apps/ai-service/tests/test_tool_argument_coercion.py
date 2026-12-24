@@ -10,6 +10,40 @@
 from __future__ import annotations
 
 
+def test_nested_numeric_matrix_cast_when_schema_simplifies_inner_type() -> None:
+    from app.services.tool_schema import coerce_tool_arguments
+
+    schema = {
+        "type": "object",
+        "properties": {
+            "vertices": {"type": "array", "items": {"type": "float"}},
+            "pivot": {"type": "array", "items": {"type": "float"}},
+        },
+    }
+    out = coerce_tool_arguments(
+        schema,
+        {"vertices": [[10, 15], [20, 25]], "pivot": [12, 17]},
+    )
+
+    assert out == {
+        "vertices": [[10.0, 15.0], [20.0, 25.0]],
+        "pivot": [12.0, 17.0],
+    }
+
+
+def test_nested_numeric_matrix_with_non_numeric_leaf_unchanged() -> None:
+    from app.services.tool_schema import coerce_tool_arguments
+
+    schema = {
+        "type": "object",
+        "properties": {"vertices": {"type": "array", "items": {"type": "float"}}},
+    }
+    args = {"vertices": [[10, "bad"], [20, 25]]}
+    out = coerce_tool_arguments(schema, args)
+
+    assert out == args
+
+
 def test_string_number_to_integer_and_number() -> None:
     from app.services.tool_schema import coerce_tool_arguments
 
