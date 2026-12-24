@@ -10004,6 +10004,31 @@
       "batchUnshare": "批量取消共享",
       "noPersonal": "选中项里没有个人池账号（运营池账号本来就全局可用）",
       "clearSelection": "取消选择"
+    },
+    "wechatAccountsPanel": {
+      "connectFailed": "连接失败",
+      "disconnectFailed": "断开失败",
+      "title": "微信账号",
+      "onlineCount": "在线 {online}/{total}",
+      "desc": "选中后在下方管理会话、群与自动化，凭据加密存储。",
+      "opFailed": "操作失败",
+      "empty": "还没有微信账号。先新增一个 iLink 账号扫码，或用 Mock 后端把整条链路跑通。",
+      "masterBound": "AI 总管已绑定收件会话",
+      "masterPending": "AI 总管待发 /master 绑定",
+      "masterBadge": "AI 总管",
+      "allowlist": "白名单",
+      "lastPoll": "最近轮询 {time}",
+      "never": "从未",
+      "pushPending": "主动推送待续期：请在微信里给总管发任意一句话刷新上下文。",
+      "notBound": "还没绑定收件会话：在微信里打开 ClawBot 给总管发一句「/master」。",
+      "disconnect": "断开",
+      "qrLogin": "扫码登录",
+      "connect": "连接",
+      "qrAria": "{label} 二维码",
+      "policyAria": "{label} 策略",
+      "policyTip": "策略",
+      "deleteAria": "{label} 删除",
+      "deleteTip": "删除"
     }
   },
   "connectors": {
