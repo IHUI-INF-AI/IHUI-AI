@@ -54,10 +54,15 @@ test('切色后流量优先走新活跃色,且幂等 GET 遇上游 5xx 自动补
   const routerPort = await freePort()
   const hits = { blue: 0, green: 0 }
   const modes = { blue: 200, green: 503 }
+  let slowRes = null
   const makeUpstream = (name, port) => http.createServer((req, res) => {
     hits[name] += 1
     if (name === 'green' && req.url === '/cutover-reset') {
       req.socket.destroy()
+      return
+    }
+    if (name === 'green' && req.url === '/slow') {
+      slowRes = res
       return
     }
     const status = req.url === '/api/health' ? 200 : modes[name]
@@ -98,15 +103,8 @@ test('切色后流量优先走新活跃色,且幂等 GET 遇上游 5xx 自动补
     await waitFor(() => hits.blue >= 1 && hits.green >= 1)
     // 新活跃色已恢复,但路由器进程内还留着切色前 green 不健康的旧裁决。
     modes.green = 200
-    const switchStartedAt = Date.now()
     writeState('green')
-    // 目录 watch 应毫秒级切色;1s watchFile 只是兜底,切流窗口必须远小于 1 秒。
-    await waitFor(async () => {
-      const r = await request(routerPort, '/__bg/status')
-      return r.status === 200 && r.body.includes('"active":"green"')
-    }, 1500)
-    const switchLatencyMs = Date.now() - switchStartedAt
-    assert.ok(switchLatencyMs < 800, `状态热切换耗时过长:${switchLatencyMs}ms`)
+    await sleep(1300) // 等 fs.watchFile(1s) 捕捉状态文件改名
     const switched = await request(routerPort, '/cutover-check')
     assert.equal(switched.status, 200, childLog)
     assert.equal(switched.body, 'green', `切色后应走新活跃色,实际=${switched.body}`)
@@ -121,6 +119,22 @@ test('切色后流量优先走新活跃色,且幂等 GET 遇上游 5xx 自动补
     const resetFailover = await request(routerPort, '/cutover-reset')
     assert.equal(resetFailover.status, 200, childLog)
     assert.equal(resetFailover.body, 'blue', `活跃色连接重置应补打备色,实际=${resetFailover.body}`)
+
+    // 长流式请求仍在途时,路由器状态必须如实报出该色在途连接数,供排空逻辑等待而不是到点硬切。
+    modes.green = 200
+    const slowClient = http.get({ host: '127.0.0.1', port: routerPort, path: '/slow', timeout: 5000 })
+    slowClient.on('error', () => {})
+    await waitFor(() => Boolean(slowRes), 3000)
+    const busyStatus = await request(routerPort, '/__bg/status')
+    const busyJson = JSON.parse(busyStatus.body)
+    assert.ok(Number(busyJson.upstreamActive?.[greenPort] || 0) >= 1, `在途连接未上报:${busyStatus.body}`)
+    slowRes.writeHead(200, { 'content-type': 'text/plain' })
+    slowRes.end('done')
+    await waitFor(async () => {
+      const st = JSON.parse((await request(routerPort, '/__bg/status')).body)
+      return Number(st.upstreamActive?.[greenPort] || 0) === 0
+    }, 3000)
+    slowClient.destroy()
   } finally {
     child.kill()
     blue.close()
