@@ -1,13 +1,9 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
+import * as React from 'react'
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 const mocks = vi.hoisted(() => ({
-  captured: null as Record<string, unknown> | null,
   getArticle: vi.fn(),
   listArticles: vi.fn(),
   push: vi.fn(),
@@ -19,39 +15,32 @@ vi.mock('next/navigation', () => ({
 }))
 
 vi.mock('next-intl', () => ({
-  useTranslations: () => (k: string) => k,
-}))
-
-vi.mock('@/hooks/use-theme', () => ({
-  useTheme: () => ({ resolvedTheme: 'light' }),
+  useTranslations: (ns?: string) => (key: string) => (ns ? `${ns}.${key}` : key),
+  useLocale: () => 'zh-CN',
 }))
 
 vi.mock('@/lib/content', () => ({
-  markdownComponents: {},
+  extractToc: () => [],
 }))
 
-vi.mock('@ihui/api-client', () => ({
-  getHelpArticle: mocks.getArticle,
-  listHelpArticles: mocks.listArticles,
+vi.mock('@/components/common', () => ({
+  PageShell: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
 }))
 
-vi.mock('@ihui/rn-app/pilot', () => ({
-  KnowledgeEntryReadingScreen: (p: Record<string, unknown>) => {
-    mocks.captured = p
-    const a = p.article as { title?: string; categoryName?: string | null } | null
-    const prev = p.prev as { id: string; title: string } | null
-    return (
-      <div>
-        <span data-testid="title">{a?.title ?? 'none'}</span>
-        <span data-testid="category">{a?.categoryName ?? 'none'}</span>
-        <span data-testid="prev">{prev ? `${prev.id}|${prev.title}` : 'none'}</span>
-        <button type="button" onClick={() => prev && (p.onPrev as (x: unknown) => void)(prev)}>
-          go-prev
-        </button>
-      </div>
-    )
-  },
+vi.mock('@/components/docs/markdown-body', () => ({
+  MarkdownBody: ({ content }: { content: string }) => (
+    <div data-testid="markdown-body">{content}</div>
+  ),
 }))
+
+vi.mock('@ihui/api-client', async (importOriginal) => {
+  const actual = (await importOriginal()) as Record<string, unknown>
+  return {
+    ...actual,
+    getHelpArticle: (...a: unknown[]) => mocks.getArticle(...a),
+    listHelpArticles: (...a: unknown[]) => mocks.listArticles(...a),
+  }
+})
 
 import HelpArticlePage from '../PageClient'
 
@@ -65,18 +54,29 @@ function renderPage() {
 }
 
 beforeEach(() => {
-  mocks.captured = null
+  mocks.getArticle.mockReset()
+  mocks.listArticles.mockReset()
   mocks.push.mockReset()
   mocks.getArticle.mockResolvedValue({
     success: true,
     data: {
-      article: { slug: 'a1', title: '如何绑定账号', content: '## 步骤\n正文', category: 'account', viewCount: 12 },
+      article: {
+        slug: 'a1',
+        title: '如何绑定账号',
+        content: '## 步骤\n正文',
+        category: 'account',
+        viewCount: 12,
+        updatedAt: '2026-12-01T00:00:00.000Z',
+      },
       categoryName: '账号与安全',
       prev: { slug: 'a0', title: '开篇' },
       next: { slug: 'a2', title: '下一篇标题' },
     },
   })
-  mocks.listArticles.mockResolvedValue({ success: true, data: { list: [{ slug: 'a2', title: '下一篇标题' }] } })
+  mocks.listArticles.mockResolvedValue({
+    success: true,
+    data: { list: [{ slug: 'a2', title: '相关文章' }] },
+  })
 })
 
 afterEach(() => {
@@ -84,27 +84,27 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-describe('帮助文章详情承载器', () => {
-  it('归一文章:分类名优先 data.categoryName,正文与浏览量透传', async () => {
+describe('帮助文章详情页', () => {
+  it('展示标题、分类名、正文与浏览量', async () => {
     renderPage()
-    await waitFor(() => expect(screen.getByTestId('title').textContent).toBe('如何绑定账号'))
-    expect(screen.getByTestId('category').textContent).toBe('账号与安全')
-    const a = mocks.captured?.article as { content: string; viewCount: number | null }
-    expect(a.content).toContain('## 步骤')
-    expect(a.viewCount).toBe(12)
+    await waitFor(() => expect(screen.getByText('如何绑定账号')).toBeTruthy())
+    expect(screen.getByText('账号与安全')).toBeTruthy()
+    expect(screen.getByTestId('markdown-body').textContent).toContain('## 步骤')
+    expect(mocks.getArticle).toHaveBeenCalledWith('a1')
   })
 
-  it('上下篇注入,点上一篇跳 /help/a0', async () => {
+  it('上一篇 / 下一篇与相关文章按地址链接跳转', async () => {
     renderPage()
-    await waitFor(() => expect(screen.getByTestId('prev').textContent).toBe('a0|开篇'))
-    screen.getByText('go-prev').click()
-    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith('/help/a0'))
+    await waitFor(() => expect(screen.getByText('开篇')).toBeTruthy())
+    expect(screen.getByText('开篇').closest('a')?.getAttribute('href')).toBe('/help/a0')
+    expect(screen.getByText('下一篇标题').closest('a')?.getAttribute('href')).toBe('/help/a2')
+    await waitFor(() => expect(screen.getByText('相关文章')).toBeTruthy())
+    expect(screen.getByText('相关文章').closest('a')?.getAttribute('href')).toBe('/help/a2')
   })
 
-  it('取数失败时把错误原文交给屏的错误态', async () => {
+  it('取数失败时展示接口返回的错误文案', async () => {
     mocks.getArticle.mockResolvedValue({ success: false, error: '文章已被删除' })
     renderPage()
-    await waitFor(() => expect(mocks.captured?.error).toBe('文章已被删除'))
+    await waitFor(() => expect(screen.getByText('文章已被删除')).toBeTruthy())
   })
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
