@@ -25,7 +25,14 @@ const WEB_IMPL = 'apps/web/src/components/common/MoneyNumberText.tsx'
 const WEB_LEGACY_WRAPPER = 'apps/web/src/components/common/AnimatedNumber.tsx'
 const IMPLS = new Set([RN_IMPL, WEB_IMPL])
 
-const SCAN_ROOTS = ['apps/mobile-rn/src', 'apps/web/src', 'packages/app/src', 'packages/shared/src']
+const SCAN_ROOTS = [
+  'apps/mobile-rn/src',
+  'apps/web/app',
+  'apps/web/src',
+  'packages/app/src',
+  'packages/shared/src',
+  'packages/ui-react/src',
+]
 const EXCLUDE_DIR = new Set([
   'node_modules',
   '__tests__',
