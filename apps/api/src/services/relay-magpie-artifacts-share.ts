@@ -36,6 +36,11 @@ import {
   readArtifactMeta,
   type ArtifactMeta,
 } from './relay-magpie-artifacts.js'
+import {
+  ARTIFACT_LIBS_PATH,
+  cleanArtifactLibName,
+  readArtifactLib,
+} from './relay-magpie-artifacts-libs.js'
 
 export const SHARE_FILE_NAME = 'share.json'
 export const SHARE_SITE_CONFIG_NAME = 'share_site.json'
@@ -1630,6 +1635,38 @@ export function filterSharedCapabilities(
   return out
 }
 
+function shareLibRefs(text: string): string[] {
+  const out: string[] = []
+  const re = /\/a\/_libs\/([A-Za-z0-9._-]+)/g
+  let m: RegExpExecArray | null
+  while ((m = re.exec(text))) {
+    const name = cleanArtifactLibName(m[1] ?? '')
+    if (name && name !== 'manifest.json' && name !== 'importmap.json' && !out.includes(name)) {
+      out.push(name)
+    }
+  }
+  return out
+}
+
+/** 文本类文件按 UTF-8 解码；二进制（含 NUL 或非文本扩展名）返回 null。 */
+function shareTextContent(path: string, bytes: Buffer): string | null {
+  if (!/\.(?:html?|css|m?js|cjs|json|svg|txt|xml|map|md)$/i.test(path) || bytes.includes(0)) {
+    return null
+  }
+  return bytes.toString('utf8')
+}
+
+/** 按文件在包内深度把 `/a/_libs/x` 改为相对路径，导入后从制品自己的 `_libs/x` 加载。 */
+function rewriteShareLibRefs(text: string, path: string): string {
+  const depth = Math.max(0, path.split('/').length - 1)
+  const prefix = `${'../'.repeat(depth)}_libs/`
+  return text.replace(/\/a\/_libs\/([A-Za-z0-9._-]+)/g, (m, name: string) => {
+    const clean = cleanArtifactLibName(name)
+    if (!clean) return m
+    return prefix + clean
+  })
+}
+
 export async function readShareBundle(
   shareId: string,
   opts: { inviteToken?: string; consumeInvite?: boolean } = {},
@@ -1657,6 +1694,7 @@ export async function readShareBundle(
   const files: ShareBundleFile[] = []
   let total = 0
   const dir = join(artifactsDir(env), share.artifactId, `v${version.n}`)
+  const rawFiles: { path: string; bytes: Buffer }[] = []
   for (const rel of paths) {
     const abs = join(dir, ...rel.split('/'))
     const bytes = await fs.readFile(abs)
@@ -1667,7 +1705,58 @@ export async function readShareBundle(
         `this artifact is over the ${SHARE_MAX_BYTES >> 20} MB share limit`,
       )
     }
-    files.push({ path: rel, contentBase64: bytes.toString('base64') })
+    rawFiles.push({ path: rel, bytes })
+  }
+  const libNames: string[] = []
+  const queue = rawFiles.flatMap(({ path, bytes }) => {
+    const text = shareTextContent(path, bytes)
+    return text ? shareLibRefs(text) : []
+  })
+  const seenLibs = new Set<string>()
+  const libData = new Map<string, Buffer>()
+  while (queue.length > 0 && seenLibs.size < 64) {
+    const name = queue.shift()!
+    if (seenLibs.has(name)) continue
+    seenLibs.add(name)
+    const lib = readArtifactLib(name, ARTIFACT_LIBS_PATH, false, env)
+    if (!lib) continue
+    libData.set(name, lib.data)
+    if (/^text\/(?:css|javascript)/.test(lib.contentType)) {
+      const text = lib.data.includes(0) ? null : lib.data.toString('utf8')
+      if (text) {
+        for (const next of shareLibRefs(text)) {
+          if (!seenLibs.has(next)) queue.push(next)
+        }
+      }
+    }
+  }
+  const originalPaths = new Set(paths)
+  for (const { path, bytes } of rawFiles) {
+    const text = shareTextContent(path, bytes)
+    const out = text === null ? bytes : Buffer.from(rewriteShareLibRefs(text, path), 'utf8')
+    total += Math.max(0, out.length - bytes.length)
+    if (total > SHARE_MAX_BYTES) {
+      throw new ArtifactError(
+        'too_large',
+        `this artifact is over the ${SHARE_MAX_BYTES >> 20} MB share limit`,
+      )
+    }
+    files.push({ path, contentBase64: out.toString('base64') })
+  }
+  for (const name of [...libData.keys()].sort()) {
+    const path = `_libs/${name}`
+    if (originalPaths.has(path)) continue
+    const bytes = libData.get(name)!
+    const text = shareTextContent(path, bytes)
+    const out = text === null ? bytes : Buffer.from(rewriteShareLibRefs(text, path), 'utf8')
+    total += out.length
+    if (total > SHARE_MAX_BYTES) {
+      throw new ArtifactError(
+        'too_large',
+        `this artifact is over the ${SHARE_MAX_BYTES >> 20} MB share limit`,
+      )
+    }
+    files.push({ path, contentBase64: out.toString('base64') })
   }
   const assets: ShareBundleAsset[] = []
   for (const listed of (await listArtifactAssets(share.artifactId, env)).assets) {
