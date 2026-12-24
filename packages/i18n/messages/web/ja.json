@@ -10429,6 +10429,33 @@
       "headersLabel": "リクエストヘッダー（1 行 KEY=VALUE）",
       "saveChanges": "変更を保存",
       "addMcp": "MCP を追加"
+    },
+    "agentLibraryRemoteMarket": {
+      "kindInstructions": "指令",
+      "kindMcp": "MCP",
+      "kindSkills": "スキル",
+      "kindSubagents": "サブエージェント",
+      "installed": "リモートマーケットからダウンロードしてインストールしました：{name}（{kind}）",
+      "installFailed": "リモートインストールに失敗しました",
+      "urlRequired": "リモートマーケットカタログの URL を入力してください",
+      "title": "リモートマーケット（ダウンロードとインストール）",
+      "exclusive": "プラットフォーム独占：Web 管理画面",
+      "desc": "リモートマーケットカタログ JSON の HTTPS URL を入力すると、項目をダウンロードしてローカルで安全チェックし、確認後に Library へ書き込みます。MCP の資格情報フィールドは必ず除去し、リダイレクトはホップごとに検証します。",
+      "urlAria": "リモートマーケットカタログ URL",
+      "loadButton": "リモートマーケットを読み込む",
+      "clear": "クリア",
+      "filterAria": "リモート項目の種類を絞り込み",
+      "allTypes": "すべての種類",
+      "searchPlaceholder": "リモート項目を検索",
+      "searchAria": "リモート項目を検索",
+      "count": "全 {total} 件中 {shown} 件",
+      "loadFailed": "読み込みに失敗しました：{error}",
+      "unknownError": "不明なエラー",
+      "loading": "リモートマーケットカタログをダウンロードして安全チェック中…",
+      "empty": "リモートマーケットに一致する項目はありません。",
+      "sourceLine": "カタログ出典：{url} · 取得日時 {time}",
+      "confirmTitle": "{name}（インストール前にセキュリティ警告を確認）",
+      "installAnyway": "このままインストール"
     }
   },
   "connectors": {

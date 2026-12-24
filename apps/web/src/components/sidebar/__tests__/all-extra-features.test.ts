@@ -300,8 +300,10 @@ describe('全部功能 · 补录清单（ALL_EXTRA_FEATURE_GROUPS）', () => {
     expect(byHref.get('/enterprise/inquiry')?.dynamicLabel).toBe('企业咨询')
   })
 
-  it('全部功能条目在顶栏标签都有明确中文名，不退化成英文路由段', () => {
-    const unnamed = items
+  it('全部功能、主导航与领域枢纽入口在顶栏标签都有明确中文名，不退化成英文路由段', () => {
+    const searchable = collectSearchableNavItems()
+    expect(searchable.length).toBeGreaterThan(400)
+    const unnamed = searchable
       .filter((item) => !resolvePathDynamicLabel(item.href) && !resolvePathLabelSpec(item.href))
       .map((item) => item.href)
     expect(unnamed).toEqual([])

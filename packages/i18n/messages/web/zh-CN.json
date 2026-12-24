@@ -10399,6 +10399,33 @@
       "headersLabel": "请求头（每行 KEY=VALUE）",
       "saveChanges": "保存修改",
       "addMcp": "添加 MCP"
+    },
+    "agentLibraryRemoteMarket": {
+      "kindInstructions": "指令",
+      "kindMcp": "MCP",
+      "kindSkills": "技能",
+      "kindSubagents": "子代理",
+      "installed": "已从远程市场下载并安装：{name}（{kind}）",
+      "installFailed": "远程安装失败",
+      "urlRequired": "请填写远程市场目录地址",
+      "title": "远程市场（下载安装）",
+      "exclusive": "平台独占：Web 管理端",
+      "desc": "填写远程市场目录 JSON 的 HTTPS 地址，下载条目并先做本地安全预检，确认后才写入 Library；MCP 凭据字段一律剥离，重定向逐跳校验。",
+      "urlAria": "远程市场目录地址",
+      "loadButton": "加载远程市场",
+      "clear": "清空",
+      "filterAria": "筛选远程条目类型",
+      "allTypes": "全部类型",
+      "searchPlaceholder": "在远程条目中搜索",
+      "searchAria": "搜索远程条目",
+      "count": "共 {shown} / {total} 条",
+      "loadFailed": "加载失败：{error}",
+      "unknownError": "未知错误",
+      "loading": "正在下载远程市场目录并做安全预检…",
+      "empty": "远程市场没有匹配的条目。",
+      "sourceLine": "目录来源：{url} · 获取于 {time}",
+      "confirmTitle": "{name}（确认安装前先看安全提醒）",
+      "installAnyway": "仍然安装"
     }
   },
   "connectors": {

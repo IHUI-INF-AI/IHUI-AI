@@ -5,6 +5,7 @@
 'use client'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Globe2, Loader2 } from 'lucide-react'
@@ -25,15 +26,16 @@ interface RemoteMarketResponse {
   scanErrors?: Record<string, string>
 }
 
-const KIND_LABEL: Record<string, string> = {
-  instructions: '指令',
-  mcp: 'MCP',
-  skills: '技能',
-  subagents: '子代理',
+const KIND_KEYS: Record<string, 'kindInstructions' | 'kindMcp' | 'kindSkills' | 'kindSubagents'> = {
+  instructions: 'kindInstructions',
+  mcp: 'kindMcp',
+  skills: 'kindSkills',
+  subagents: 'kindSubagents',
 }
 
 /** 远程市场：HTTPS 目录下载、逐条安全预检、确认后安装（2026-12-21 第 173 批）。 */
 export function AgentLibraryRemoteMarket() {
+  const t = useTranslations('admin.agentLibraryRemoteMarket')
   const qc = useQueryClient()
   const [urlInput, setUrlInput] = React.useState('')
   const [activeUrl, setActiveUrl] = React.useState('')
@@ -68,17 +70,17 @@ export function AgentLibraryRemoteMarket() {
     },
     onSuccess: (item) => {
       setPendingInstall(null)
-      toast.success(`已从远程市场下载并安装：${item.name}（${item.kind}）`)
+      toast.success(t('installed', { name: item.name, kind: item.kind }))
       void qc.invalidateQueries({ queryKey: LIBRARY_QUERY_KEY })
     },
-    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '远程安装失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('installFailed')),
   })
 
   const submitUrl = (e: React.FormEvent) => {
     e.preventDefault()
     const target = urlInput.trim()
     if (!target) {
-      toast.error('请填写远程市场目录地址')
+      toast.error(t('urlRequired'))
       return
     }
     setActiveUrl(target)
@@ -108,14 +110,13 @@ export function AgentLibraryRemoteMarket() {
       <div>
         <h3 className="flex items-center gap-1.5 text-body font-medium">
           <Globe2 className="h-4 w-4" aria-hidden />
-          远程市场（下载安装）
+          {t('title')}
           <span className="rounded-md bg-muted px-1.5 py-0.5 text-label font-normal text-muted-foreground">
-            平台独占：Web 管理端
+            {t('exclusive')}
           </span>
         </h3>
         <p className="text-label text-muted-foreground">
-          填写远程市场目录 JSON 的 HTTPS 地址，下载条目并先做本地安全预检，确认后才写入 Library；MCP
-          凭据字段一律剥离，重定向逐跳校验。
+          {t('desc')}
         </p>
         <ScanLegend off={listQ.data?.off} hasWarnings={hasWarnings} />
       </div>
@@ -124,12 +125,12 @@ export function AgentLibraryRemoteMarket() {
           value={urlInput}
           onChange={(e) => setUrlInput(e.target.value)}
           placeholder="https://example.com/library-market.json"
-          aria-label="远程市场目录地址"
+          aria-label={t('urlAria')}
           className="h-8 min-w-60 flex-1 text-label"
         />
         <Button type="submit" size="sm" disabled={listQ.isFetching}>
           {listQ.isFetching ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
-          加载远程市场
+          {t('loadButton')}
         </Button>
         {activeUrl ? (
           <Button
@@ -142,7 +143,7 @@ export function AgentLibraryRemoteMarket() {
               setPendingInstall(null)
             }}
           >
-            清空
+            {t('clear')}
           </Button>
         ) : null}
       </form>
@@ -153,9 +154,9 @@ export function AgentLibraryRemoteMarket() {
             value={kind}
             onChange={(e) => setKind(e.target.value)}
             className="h-8 rounded-lg border border-line-container bg-background px-2 text-label"
-            aria-label="筛选远程条目类型"
+            aria-label={t('filterAria')}
           >
-            <option value="">全部类型</option>
+            <option value="">{t('allTypes')}</option>
             {Object.entries(KIND_LABEL).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
@@ -165,27 +166,27 @@ export function AgentLibraryRemoteMarket() {
           <Input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="在远程条目中搜索"
-            aria-label="搜索远程条目"
+            placeholder={t('searchPlaceholder')}
+            aria-label={t('searchAria')}
             className="h-8 w-48 text-label"
           />
           <span className="text-label text-muted-foreground">
-            {listQ.data ? `共 ${items.length} / ${listQ.data.items.length} 条` : ''}
+            {listQ.data ? t('count', { shown: items.length, total: listQ.data.items.length }) : ''}
           </span>
         </div>
       ) : null}
 
       {listQ.isError ? (
         <p className="rounded-md bg-muted/40 p-2 text-label text-destructive">
-          加载失败：{listQ.error instanceof Error ? toUserFriendlyMessage(listQ.error) : '未知错误'}
+          {t('loadFailed', { error: listQ.error instanceof Error ? toUserFriendlyMessage(listQ.error) : t('unknownError') })}
         </p>
       ) : listQ.isLoading ? (
         <p className="flex items-center gap-2 text-label text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-          正在下载远程市场目录并做安全预检…
+          {t('loading')}
         </p>
       ) : activeUrl && items.length === 0 ? (
-        <p className="text-label text-muted-foreground">远程市场没有匹配的条目。</p>
+        <p className="text-label text-muted-foreground">{t('empty')}</p>
       ) : items.length > 0 ? (
         <div className="grid gap-2 min-[900px]:grid-cols-2">
           {items.map((item) => {
@@ -207,15 +208,15 @@ export function AgentLibraryRemoteMarket() {
 
       {listQ.data?.url ? (
         <p className="text-label text-muted-foreground">
-          目录来源：{listQ.data.url} · 获取于 {new Date(listQ.data.fetchedAt).toLocaleString()}
+          {t('sourceLine', { url: listQ.data.url, time: new Date(listQ.data.fetchedAt).toLocaleString() })}
         </p>
       ) : null}
       <AgentLibraryScanSheet report={viewReport} onClose={() => setViewReport(null)} />
       <AgentLibraryScanSheet
         report={pendingInstall?.report ?? null}
-        title={pendingInstall ? `${pendingInstall.item.name}（确认安装前先看安全提醒）` : undefined}
+        title={pendingInstall ? t('confirmTitle', { name: pendingInstall.item.name }) : undefined}
         onClose={() => setPendingInstall(null)}
-        actionLabel="仍然安装"
+        actionLabel={t('installAnyway')}
         actionPending={installMut.isPending}
         onAction={() =>
           pendingInstall && installMut.mutate({ item: pendingInstall.item, force: true })

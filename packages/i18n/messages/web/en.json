@@ -10399,6 +10399,33 @@
       "headersLabel": "Headers (KEY=VALUE per line)",
       "saveChanges": "Save changes",
       "addMcp": "Add MCP"
+    },
+    "agentLibraryRemoteMarket": {
+      "kindInstructions": "Instructions",
+      "kindMcp": "MCP",
+      "kindSkills": "Skills",
+      "kindSubagents": "Subagents",
+      "installed": "Downloaded and installed from remote market: {name} ({kind})",
+      "installFailed": "Remote install failed",
+      "urlRequired": "Please enter the remote market catalog URL",
+      "title": "Remote market (download & install)",
+      "exclusive": "Platform exclusive: Web admin",
+      "desc": "Enter the HTTPS URL of the remote market catalog JSON. Items are downloaded and locally security-scanned first, and written to Library only after confirmation. MCP credential fields are always stripped and redirects are validated hop by hop.",
+      "urlAria": "Remote market catalog URL",
+      "loadButton": "Load remote market",
+      "clear": "Clear",
+      "filterAria": "Filter remote item type",
+      "allTypes": "All types",
+      "searchPlaceholder": "Search remote items",
+      "searchAria": "Search remote items",
+      "count": "{shown} of {total} items",
+      "loadFailed": "Load failed: {error}",
+      "unknownError": "Unknown error",
+      "loading": "Downloading remote market catalog and running security scan…",
+      "empty": "No matching items in the remote market.",
+      "sourceLine": "Catalog source: {url} · fetched at {time}",
+      "confirmTitle": "{name} (review the security warning before installing)",
+      "installAnyway": "Install anyway"
     }
   },
   "connectors": {
