@@ -735,6 +735,10 @@ export async function handleArtifactComments(
         },
       })
     }
+    if (op === 'share') {
+      await shareArtifactLatest(resolved.id, process.env)
+      return jsonReply(reply, 200, await shellShareState(resolved.id))
+    }
     if (op === 'invite') {
       return jsonReply(reply, 200, await shellShareState(resolved.id))
     }

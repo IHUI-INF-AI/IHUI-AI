@@ -615,7 +615,16 @@ function renderStorageStats(st){
 }
 function renderStoragePerm(st){
   if(!storagePerm)return;storagePerm.textContent="";
-  if(!st||!st.shared){storagePerm.textContent="Not shared — create a share link to manage permissions.";return}
+  if(!st||!st.shared){
+    storagePerm.appendChild(el("div","tmeta","Not shared."));
+    var shareBtn=el("button","","Create share link");shareBtn.type="button";
+    shareBtn.addEventListener("click",function(){
+      shareBtn.disabled=true;
+      api("share",{}).then(function(j){renderStoragePerm(j);setStatus("Share link created")}).catch(function(e){shareBtn.disabled=false;setStatus(e.message||String(e))});
+    });
+    var createRow=el("div","trow");createRow.appendChild(shareBtn);storagePerm.appendChild(createRow);
+    return;
+  }
   var cb=document.createElement("input");cb.type="checkbox";cb.id="storageComments";cb.checked=!!st.comments;
   cb.addEventListener("change",function(){
     var op=cb.checked?"invite-on":"invite-off";
@@ -629,6 +638,24 @@ function renderStoragePerm(st){
   if(st.defaultRole)extra.push("default role: "+st.defaultRole);
   if(st.version)extra.push("v"+st.version);
   if(extra.length)storagePerm.appendChild(el("div","tmeta",extra.join(" · ")));
+  var acts=el("div","trow");
+  var copyBtn=el("button","","Copy link");copyBtn.type="button";
+  copyBtn.addEventListener("click",function(){
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(st.url||"").then(function(){setStatus("Share link copied")}).catch(function(e){setStatus(e.message||String(e))});
+    }else{setStatus(st.url||"")}
+  });
+  var updBtn=el("button","","Update to latest");updBtn.type="button";
+  updBtn.addEventListener("click",function(){
+    updBtn.disabled=true;
+    api("link-update",{}).then(function(j){renderStoragePerm(j);setStatus("Share updated to latest")}).catch(function(e){updBtn.disabled=false;setStatus(e.message||String(e))});
+  });
+  var stopBtn=el("button","","Stop sharing");stopBtn.type="button";
+  stopBtn.addEventListener("click",function(){
+    if(!window.confirm("Stop sharing this artifact?"))return;
+    api("unshare",{}).then(function(j){renderStoragePerm(j);setStatus("Sharing stopped")}).catch(function(e){setStatus(e.message||String(e))});
+  });
+  acts.appendChild(copyBtn);acts.appendChild(updBtn);acts.appendChild(stopBtn);storagePerm.appendChild(acts);
 }
 function openStorageDialog(){
   if(!storageDlg)return;storageDlg.hidden=false;storageStats.textContent="Loading…";if(storagePerm)storagePerm.textContent="Loading…";
