@@ -27,6 +27,7 @@ MAX_SCREEN_CONTEXT_CHARS = 700
 MAX_VISIBLE_CONTROLS = 12
 MAX_GOAL_CHARS = 500
 SCREEN_CONTEXT_TTL_S = 4.0
+SCREEN_WATCH_INTERVAL_S = 2.0
 _READ_WINDOW_TIMEOUT_S = 2.6
 _CONTROL_STATUS_TIMEOUT_S = 1.2
 _CONTROL_STOP_TIMEOUT_S = 3.0
@@ -70,6 +71,46 @@ _RESUME_CONTROL_PHRASES = frozenset(
         "接着来",
         "resume",
         "continue",
+    }
+)
+
+_WATCH_START_PHRASES = frozenset(
+    {
+        "看着屏幕",
+        "看着我的屏幕",
+        "开始看屏",
+        "开始看屏幕",
+        "持续看屏",
+        "持续看屏幕",
+        "盯着屏幕",
+        "盯着我的屏幕",
+        "一直看着屏幕",
+        "实时看屏",
+        "实时看屏幕",
+        "看住屏幕",
+        "watch screen",
+        "keep watching",
+    }
+)
+_WATCH_STOP_PHRASES = frozenset(
+    {
+        "别看了",
+        "不用看了",
+        "不要看了",
+        "停止看屏",
+        "停止看屏幕",
+        "不要看屏",
+        "不要看屏幕",
+        "别看屏幕",
+        "别看我的屏幕",
+        "不用看屏了",
+        "别再看屏幕",
+        "别盯着了",
+        "不用盯着了",
+        "不要盯着了",
+        "关掉看屏",
+        "关掉看屏幕",
+        "stop watching",
     }
 )
 
@@ -430,6 +471,108 @@ class ScreenContextCache:
         self._observed_at = 0.0
 
 
+class ScreenWatcher:
+    """语音会话内按用户口令开启的持续看屏:固定节拍轮询前台窗口只读摘要。
+
+    只复用 `read_screen_context`(既有隐私屏蔽/UIA 读取/超时兜底)与 `ScreenContextCache`,
+    不截屏、不录像、不读取键鼠;连接关闭、显式“别看了”或“停”时立刻停表并清缓存。
+    """
+
+    def __init__(
+        self,
+        cache: ScreenContextCache,
+        *,
+        user_id: str,
+        interval_s: float = SCREEN_WATCH_INTERVAL_S,
+        reader: Callable[[str], Any] | None = None,
+    ) -> None:
+        self._cache = cache
+        self._user_id = user_id
+        self._interval_s = max(0.05, float(interval_s))
+        self._reader = reader or read_screen_context
+        self._enabled = False
+        self._task: asyncio.Task[None] | None = None
+        self._wake = asyncio.Event()
+
+    @property
+    def enabled(self) -> bool:
+        return self._enabled
+
+    async def poll_once(self) -> str:
+        """读取一次并写入/清空缓存;读取异常按空摘要处理,不打断语音会话。"""
+        if not self._enabled:
+            return ""
+        try:
+            context = await self._reader(self._user_id)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - 持续看屏失败不能炸语音回合
+            logger.info("[voice-desktop] 持续看屏读取失败,清空旧摘要: %s", exc)
+            context = ""
+        if not self._enabled:
+            return ""
+        clean = str(context or "").strip()
+        if clean:
+            self._cache.set(clean)
+        else:
+            self._cache.clear()
+        return clean
+
+    async def start(self) -> str:
+        """开启并同步完成首次读取,返回首次摘要(空串=当前读不到)。"""
+        if self._enabled:
+            return self._cache.get()
+        self._enabled = True
+        try:
+            first = await self.poll_once()
+        except asyncio.CancelledError:
+            self._enabled = False
+            self._cache.clear()
+            raise
+        self._task = asyncio.create_task(self._loop())
+        return first
+
+    def wake(self) -> None:
+        """桌面动作后缓存被清空时通知轮询任务立刻重读,不等下一拍。"""
+        if self._enabled and self._task is not None and not self._task.done():
+            self._wake.set()
+
+    async def _loop(self) -> None:
+        try:
+            while self._enabled:
+                try:
+                    await asyncio.wait_for(self._wake.wait(), timeout=self._interval_s)
+                    self._wake.clear()
+                except TimeoutError:
+                    pass
+                if not self._enabled:
+                    break
+                try:
+                    await self.poll_once()
+                except asyncio.CancelledError:
+                    raise
+                except Exception as exc:  # noqa: BLE001 - 单拍异常后继续下一拍
+                    logger.info("[voice-desktop] 持续看屏单拍异常: %s", exc)
+                    self._cache.clear()
+        except asyncio.CancelledError:
+            raise
+
+    async def stop(self) -> None:
+        """停表、取消后台任务并清空摘要缓存,可重复调用。"""
+        self._enabled = False
+        self._wake.clear()
+        self._cache.clear()
+        task = self._task
+        self._task = None
+        if task is not None and not task.done():
+            task.cancel()
+        if task is not None:
+            try:
+                await task
+            except (asyncio.CancelledError, Exception):
+                pass
+
+
 async def resolve_screen_context(
     text: str,
     user_id: str,
@@ -462,6 +605,38 @@ def desktop_control_command(text: str) -> str | None:
     if folded in _RESUME_CONTROL_PHRASES:
         return "resume"
     return None
+
+
+def desktop_watch_command(text: str) -> str | None:
+    """只认明确的持续看屏/停止看屏短句,不抢“帮我看看屏幕”等一次性问屏。"""
+    clean = _normalize_text(text).strip("。！!，,；;~～ ")
+    if not clean or len(clean) > 24:
+        return None
+    stripped = _strip_polite_prefixes(clean).strip("。！!，,；;~～ ")
+    folded = stripped.casefold()
+    if folded in _WATCH_START_PHRASES:
+        return "start"
+    if folded in _WATCH_STOP_PHRASES:
+        return "stop"
+    return None
+
+
+async def run_desktop_watch(command: str, *, watcher: ScreenWatcher | None) -> str | None:
+    """语音短口令开启/停止会话级持续看屏;未开启时说“别看了”原样回落普通聊天。"""
+    if command not in ("start", "stop") or watcher is None:
+        return None
+    if command == "start":
+        if watcher.enabled:
+            return "我正盯着屏幕呢；不想让我看就说“别看了”。"
+        first = await watcher.start()
+        if not first:
+            await watcher.stop()
+            return "现在读不到你的屏幕，先不看了；确认桌面端连着、电脑控制开着再跟我说“开始看屏”。"
+        return "好，我盯着屏幕了；不想让我看就说“别看了”。"
+    if not watcher.enabled:
+        return None
+    await watcher.stop()
+    return "好，不看了。"
 
 
 def _extract_detail(step: dict[str, Any]) -> str:
@@ -613,10 +788,16 @@ async def _call_desktop_session(action: str, user_id: str) -> dict[str, Any]:
     return {"tool": action, "ok": False, "errorCode": "TIMEOUT"}
 
 
-async def run_desktop_control(command: str, *, user_id: str) -> str | None:
+async def run_desktop_control(
+    command: str, *, user_id: str, watcher: ScreenWatcher | None = None
+) -> str | None:
     """语音短口令“停/继续”走既有 session_stop/session_resume,不抢普通闲聊。"""
     if command not in ("stop", "resume"):
         return None
+    watching_stopped = False
+    if command == "stop" and watcher is not None and watcher.enabled:
+        await watcher.stop()
+        watching_stopped = True
     try:
         status_result = await asyncio.wait_for(
             _call_desktop_session("session_status", user_id),
@@ -626,22 +807,27 @@ async def run_desktop_control(command: str, *, user_id: str) -> str | None:
         raise
     except Exception as exc:  # noqa: BLE001 - 状态都读不到就别打断普通聊天
         logger.info("[voice-desktop] 读取桌面会话状态失败: %s", exc)
-        return None
+        return "看屏已经停了。" if watching_stopped else None
     if not isinstance(status_result, dict):
-        return None
+        return "看屏已经停了。" if watching_stopped else None
     if not status_result.get("ok"):
         if status_result.get("errorCode"):
-            return desktop_failure_reply(status_result)
-        return None
+            reply = desktop_failure_reply(status_result)
+            return f"{reply}看屏也停了。" if watching_stopped else reply
+        return "看屏已经停了。" if watching_stopped else None
     status = _session_payload(status_result)
     stopped = bool(status.get("stopped"))
     user_taken = bool(status.get("userTaken"))
     active = bool(status.get("active") or status.get("inFlight") or status.get("awaiting"))
     if command == "stop":
         if stopped or user_taken:
-            return "已经停手了。"
+            return "已经停手了，看屏也停了。" if watching_stopped else "已经停手了。"
         if not active:
-            return "现在没有在操作电脑，不用停。"
+            return (
+                "现在没有在操作电脑，不用停；看屏也停了。"
+                if watching_stopped
+                else "现在没有在操作电脑，不用停。"
+            )
         try:
             result = await asyncio.wait_for(
                 _call_desktop_session("session_stop", user_id),
@@ -650,12 +836,19 @@ async def run_desktop_control(command: str, *, user_id: str) -> str | None:
         except asyncio.CancelledError:
             raise
         except TimeoutError:
-            return _FAILURE_REPLIES["TIMEOUT"]
+            reply = _FAILURE_REPLIES["TIMEOUT"]
+            return f"{reply}看屏也停了。" if watching_stopped else reply
         except Exception:  # noqa: BLE001
-            return _FAILURE_REPLIES["TIMEOUT"]
+            reply = _FAILURE_REPLIES["TIMEOUT"]
+            return f"{reply}看屏也停了。" if watching_stopped else reply
         if isinstance(result, dict) and result.get("ok"):
-            return "好了，已经停手了；弄完说“继续”。"
-        return desktop_failure_reply(result if isinstance(result, dict) else {})
+            return (
+                "好了，已经停手了，也不看屏了；弄完说“继续”。"
+                if watching_stopped
+                else "好了，已经停手了；弄完说“继续”。"
+            )
+        reply = desktop_failure_reply(result if isinstance(result, dict) else {})
+        return f"{reply}看屏也停了。" if watching_stopped else reply
     if not (stopped or user_taken):
         return None
     try:

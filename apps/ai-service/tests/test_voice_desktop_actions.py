@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import time
 
 import pytest
 from fastapi import FastAPI
@@ -833,3 +834,271 @@ def test_ws_resume_without_stopped_desktop_falls_back_to_chat(monkeypatch) -> No
     assert [e["text"] for e in events if e["type"] == "final"] == ["好，继续聊刚才的话题。"]
     assert calls == ["session_status"]
     assert direct_calls == ["继续"]
+
+
+def _capture_watchers(monkeypatch) -> list:
+    created: list = []
+    original = voice_desktop_actions.ScreenWatcher
+
+    def factory(*args, **kwargs):
+        watcher = original(*args, **kwargs)
+        created.append(watcher)
+        return watcher
+
+    monkeypatch.setattr(voice_desktop_actions, "ScreenWatcher", factory)
+    return created
+
+
+def _wait_until(predicate, timeout: float = 1.0) -> bool:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if predicate():
+            return True
+        time.sleep(0.01)
+    return bool(predicate())
+
+
+def _send_text_collect(ws, text: str) -> list[dict]:
+    events: list[dict] = []
+    ws.send_json({"type": "text", "text": text})
+    while True:
+        msg = ws.receive()
+        assert msg.get("type") == "websocket.send", f"连接提前关闭: {msg}"
+        if not msg.get("text"):
+            continue
+        ev = json.loads(msg["text"])
+        events.append(ev)
+        if ev["type"] == "turn_end":
+            return events
+
+
+def test_desktop_watch_command_only_matches_explicit_watch_phrases() -> None:
+    for text in (
+        "看着屏幕",
+        "帮我看着我的屏幕",
+        "开始看屏",
+        "持续看屏幕",
+        "盯着屏幕",
+        "一直看着屏幕",
+        "watch screen",
+        "KEEP WATCHING",
+    ):
+        assert voice_desktop_actions.desktop_watch_command(text) == "start", text
+    for text in ("别看了", "不用看了", "停止看屏", "别看屏幕", "帮我关掉看屏", "stop watching"):
+        assert voice_desktop_actions.desktop_watch_command(text) == "stop", text
+    for text in (
+        "帮我看看屏幕上是什么",
+        "看着屏幕点确定",
+        "看屏幕",
+        "把这篇文章看完",
+        "你好",
+        "",
+    ):
+        assert voice_desktop_actions.desktop_watch_command(text) is None, text
+
+
+def test_screen_watcher_polls_on_cadence_wakes_and_stops_cleanly() -> None:
+    async def scenario() -> None:
+        calls: list[str] = []
+        value = ["前台窗口：「记事本」"]
+
+        async def reader(user_id: str) -> str:
+            calls.append(user_id)
+            return value[0]
+
+        cache = voice_desktop_actions.ScreenContextCache(ttl_s=30.0)
+        watcher = voice_desktop_actions.ScreenWatcher(
+            cache, user_id=_USER, interval_s=60.0, reader=reader
+        )
+        assert await watcher.start() == "前台窗口：「记事本」"
+        assert watcher.enabled and cache.get() == "前台窗口：「记事本」"
+        value[0] = "前台窗口：「另存为」"
+        watcher.wake()
+        for _ in range(100):
+            if cache.get() == "前台窗口：「另存为」":
+                break
+            await asyncio.sleep(0.01)
+        assert cache.get() == "前台窗口：「另存为」"
+        assert calls == [_USER, _USER]
+        before = len(calls)
+        await watcher.stop()
+        assert not watcher.enabled and cache.get() == ""
+        await asyncio.sleep(0.05)
+        assert len(calls) == before
+        await watcher.stop()
+        assert not watcher.enabled
+
+        value2 = ["A", "B"]
+        polled: list[str] = []
+
+        async def cadence_reader(_user_id: str) -> str:
+            item = value2[min(len(polled), len(value2) - 1)]
+            polled.append(item)
+            return item
+
+        cache2 = voice_desktop_actions.ScreenContextCache(ttl_s=30.0)
+        watcher2 = voice_desktop_actions.ScreenWatcher(
+            cache2, user_id=_USER, interval_s=0.02, reader=cadence_reader
+        )
+        assert await watcher2.start() == "A"
+        for _ in range(100):
+            if cache2.get() == "B":
+                break
+            await asyncio.sleep(0.01)
+        assert cache2.get() == "B" and polled == ["A", "B"]
+        await watcher2.stop()
+        assert cache2.get() == ""
+
+    asyncio.run(scenario())
+
+
+def test_run_desktop_watch_start_and_stop_replies_and_clears_cache() -> None:
+    async def scenario() -> None:
+        value = [""]
+        reads: list[str] = []
+
+        async def reader(user_id: str) -> str:
+            reads.append(user_id)
+            return value[0]
+
+        cache = voice_desktop_actions.ScreenContextCache(ttl_s=30.0)
+        watcher = voice_desktop_actions.ScreenWatcher(
+            cache, user_id=_USER, interval_s=60.0, reader=reader
+        )
+        first = await voice_desktop_actions.run_desktop_watch("start", watcher=watcher)
+        assert first == (
+            "现在读不到你的屏幕，先不看了；确认桌面端连着、电脑控制开着再跟我说“开始看屏”。"
+        )
+        assert not watcher.enabled and cache.get() == "" and len(reads) == 1
+        value[0] = "前台窗口：「记事本」"
+        started = await voice_desktop_actions.run_desktop_watch("start", watcher=watcher)
+        assert started == "好，我盯着屏幕了；不想让我看就说“别看了”。"
+        assert watcher.enabled and "记事本" in cache.get() and len(reads) == 2
+        again = await voice_desktop_actions.run_desktop_watch("start", watcher=watcher)
+        assert again == "我正盯着屏幕呢；不想让我看就说“别看了”。"
+        assert len(reads) == 2
+        stopped = await voice_desktop_actions.run_desktop_watch("stop", watcher=watcher)
+        assert stopped == "好，不看了。"
+        assert not watcher.enabled and cache.get() == ""
+        assert await voice_desktop_actions.run_desktop_watch("stop", watcher=watcher) is None
+
+    asyncio.run(scenario())
+
+
+def test_ws_continuous_watch_injects_latest_screen_context_into_chat_and_stops(monkeypatch) -> None:
+    app = FastAPI()
+    app.include_router(voice_stream.router, prefix="/api")
+    monkeypatch.setattr(voice_stream, "verify_access_token", lambda _t: {"userId": _USER, "roleId": 1})
+    monkeypatch.setattr(voice_desktop_actions, "SCREEN_WATCH_INTERVAL_S", 0.03)
+    created = _capture_watchers(monkeypatch)
+    screen_calls: list[str] = []
+    direct_calls: list[dict] = []
+
+    async def fake_screen(user_id: str) -> str:
+        screen_calls.append(user_id)
+        if len(screen_calls) == 1:
+            return "前台窗口：「记事本」（应用：记事本）\n可见控件（序号对应 click_index）：1:按钮「确定」"
+        return "前台窗口：「另存为」（应用：记事本）\n可见控件（序号对应 click_index）：1:按钮「保存」"
+
+    async def fake_direct(_thread_id: str, text: str, _user_id: str, _role_id: int, screen_context: str = ""):
+        direct_calls.append({"text": text, "screen_context": screen_context})
+        yield "好的。"
+
+    async def _fake_stt(_wav: bytes, _language):
+        return "你好"
+
+    async def _fake_tts(_text: str, _voice: str) -> bytes:
+        return b"ID3-fake-mp3"
+
+    async def _fake_thread(_u: str, _r: int) -> str:
+        return "th_voice_watch"
+
+    monkeypatch.setattr(voice_stream, "_stt", _fake_stt)
+    monkeypatch.setattr(voice_stream, "_tts", _fake_tts)
+    monkeypatch.setattr(voice_stream, "_new_thread", _fake_thread)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(voice_stream, "_direct_stream", fake_direct)
+
+    client = TestClient(app)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        assert ws.receive_json()["type"] == "ready"
+        ws.send_json({"type": "start"})
+        assert ws.receive_json() == {"type": "started", "threadId": "th_voice_watch"}
+        started = _send_text_collect(ws, "开始看屏")
+        assert [e["text"] for e in started if e["type"] == "final"] == [
+            "好，我盯着屏幕了；不想让我看就说“别看了”。"
+        ]
+        watcher = created[0]
+        assert watcher.enabled and "记事本" in watcher._cache.get()
+        assert _wait_until(lambda: "另存为" in watcher._cache.get())
+        first = _send_text_collect(ws, "这个是什么意思")
+        assert [e["text"] for e in first if e["type"] == "final"] == ["好的。"]
+        assert "另存为" in direct_calls[-1]["screen_context"]
+        stopped = _send_text_collect(ws, "别看了")
+        assert [e["text"] for e in stopped if e["type"] == "final"] == ["好，不看了。"]
+        assert not watcher.enabled and watcher._cache.get() == ""
+        calls_at_stop = len(screen_calls)
+        time.sleep(0.08)
+        assert len(screen_calls) == calls_at_stop
+        after = _send_text_collect(ws, "这个是什么意思")
+        assert [e["text"] for e in after if e["type"] == "final"] == ["好的。"]
+        assert direct_calls[-1]["screen_context"] == ""
+        ws.send_json({"type": "close"})
+        assert ws.receive_json()["type"] == "closed"
+    assert not created[0].enabled
+
+
+def test_ws_stop_control_also_stops_screen_watch(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    created = _capture_watchers(monkeypatch)
+    calls: list[str] = []
+    state = {"active": True, "stopped": False, "userTaken": False}
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「记事本」（应用：记事本）"
+
+    async def fake_session(action: str, _user_id: str) -> dict:
+        calls.append(action)
+        if action == "session_status":
+            return {"ok": True, "result": {"success": True, "data": dict(state)}}
+        if action == "session_stop":
+            state.update(active=False, stopped=True)
+            return {"ok": True, "result": {"success": True, "data": {"ok": True}}}
+        return {"ok": False}
+
+    async def fake_direct(*_args, **_kwargs):
+        yield "不该走这里"
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(voice_desktop_actions, "_call_desktop_session", fake_session)
+    monkeypatch.setattr(voice_stream, "_direct_stream", fake_direct)
+
+    turns = _drive_text_turns(client, ["开始看屏", "停"])
+    assert [e["text"] for e in turns[0] if e["type"] == "final"] == [
+        "好，我盯着屏幕了；不想让我看就说“别看了”。"
+    ]
+    assert [e["text"] for e in turns[1] if e["type"] == "final"] == [
+        "好了，已经停手了，也不看屏了；弄完说“继续”。"
+    ]
+    assert calls == ["session_status", "session_stop"]
+    assert created and not created[0].enabled and created[0]._cache.get() == ""
+
+
+def test_ws_start_watch_when_screen_unreadable_stops_immediately(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    created = _capture_watchers(monkeypatch)
+
+    async def empty_screen(_user_id: str) -> str:
+        return ""
+
+    async def fake_direct(*_args, **_kwargs):
+        yield "不该走这里"
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", empty_screen)
+    monkeypatch.setattr(voice_stream, "_direct_stream", fake_direct)
+
+    events = _drive_text_turn(client, "开始看屏")
+    assert [e["text"] for e in events if e["type"] == "final"] == [
+        "现在读不到你的屏幕，先不看了；确认桌面端连着、电脑控制开着再跟我说“开始看屏”。"
+    ]
+    assert created and not created[0].enabled and created[0]._cache.get() == ""

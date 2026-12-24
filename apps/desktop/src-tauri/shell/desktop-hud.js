@@ -79,7 +79,8 @@
   var previewModeChip = /(?:\?|&)preview=mode(?:&|$)/.test(window.location.search);
   var previewBargeIn = /(?:\?|&)preview=barge-in(?:&|$)/.test(window.location.search);
   var previewPaused = /(?:\?|&)preview=paused(?:&|$)/.test(window.location.search);
-  var previewMode = previewCommand || previewDraft || previewVoiceText || previewTyping || previewTypingIdle || previewAsk || previewVoiceAction || previewVoiceFollowup || previewPrivacy || previewPrivacyAction || previewRollback || previewLoop || previewMismatch || previewWait || previewWaitControl || previewLaunch || previewActivate || previewModeChip || previewBargeIn || previewPaused || /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
+  var previewWatch = /(?:\?|&)preview=watch(?:&|$)/.test(window.location.search);
+  var previewMode = previewCommand || previewDraft || previewVoiceText || previewTyping || previewTypingIdle || previewAsk || previewVoiceAction || previewVoiceFollowup || previewPrivacy || previewPrivacyAction || previewRollback || previewLoop || previewMismatch || previewWait || previewWaitControl || previewLaunch || previewActivate || previewModeChip || previewBargeIn || previewPaused || previewWatch || /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
   var commandBusy = false;
   var lastVoiceCommandSeq = 0;
   var voiceQuickBusy = false;
@@ -129,6 +130,7 @@
     if (computer.stopped) return 'stopped';
     if (computer.userTaken) return 'takeover';
     if (computer.awaiting) return 'awaiting';
+    if (computer.watching) return 'watching';
     if (computer.active) return 'working';
     if (voice === 'connecting') return 'connecting';
     if (voice === 'listening') return 'listening';
@@ -170,6 +172,8 @@
           sub: pending ? withFocus(computer, '待确认：' + pending) : '本机安全确认框已弹出，请点“是”或“否”'
         };
       }
+      case 'watching':
+        return { label: '正在看屏', sub: withFocus(computer, '说“别看了”停止') };
       case 'working': {
         var lastAction = typeof computer.lastAction === 'string' ? computer.lastAction.trim() : '';
         var outcome = computer.lastOutcome || '';
@@ -661,6 +665,23 @@
   });
 
   if (previewMode) {
+    if (previewWatch) {
+      applySnapshot({
+        voiceState: 'listening',
+        volume: 0.12,
+        caption: '看着屏幕',
+        computer: {
+          enabled: true,
+          mode: 'standard',
+          active: false,
+          watching: true,
+          stopped: false,
+          userTaken: false,
+          focusWindow: '记事本'
+        }
+      });
+      return;
+    }
     if (previewVoiceFollowup) {
       applySnapshot({
         voiceState: 'thinking',
