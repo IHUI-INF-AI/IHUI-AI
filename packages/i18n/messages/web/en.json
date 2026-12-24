@@ -11361,6 +11361,22 @@
       "tooltip": "{date} revenue {amount}",
       "channelShare": "Revenue by channel",
       "ordersCount": "{count} orders"
+    },
+    "visitTrendPage": {
+      "granularityDay": "Daily",
+      "granularityWeek": "Weekly",
+      "granularityMonth": "Monthly",
+      "title": "Visit Trends",
+      "subtitle": "PV/UV trends, sources, and top pages",
+      "totalPv": "Total PV",
+      "totalUv": "Total UV",
+      "newVisitors": "New visitors",
+      "cityCount": "Cities covered",
+      "pvTrend": "PV trend",
+      "noData": "No data",
+      "tooltip": "{date} PV {pv} UV {uv}",
+      "sourceShare": "Traffic sources",
+      "topPages": "Top pages"
     }
   },
   "connectors": {

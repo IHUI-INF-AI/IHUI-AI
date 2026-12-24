@@ -11361,6 +11361,22 @@
       "tooltip": "{date} 營收 {amount}",
       "channelShare": "通路營收占比",
       "ordersCount": "{count} 單"
+    },
+    "visitTrendPage": {
+      "granularityDay": "按日",
+      "granularityWeek": "按週",
+      "granularityMonth": "按月",
+      "title": "訪問趨勢",
+      "subtitle": "PV / UV 趨勢、來源與熱門頁面",
+      "totalPv": "總 PV",
+      "totalUv": "總 UV",
+      "newVisitors": "新增訪客",
+      "cityCount": "覆蓋城市",
+      "pvTrend": "PV 趨勢",
+      "noData": "暫無資料",
+      "tooltip": "{date} PV {pv} UV {uv}",
+      "sourceShare": "來源占比",
+      "topPages": "熱門頁面"
     }
   },
   "connectors": {

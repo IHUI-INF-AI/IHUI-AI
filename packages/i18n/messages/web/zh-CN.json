@@ -11361,6 +11361,22 @@
       "tooltip": "{date} 营收 {amount}",
       "channelShare": "渠道营收占比",
       "ordersCount": "{count} 单"
+    },
+    "visitTrendPage": {
+      "granularityDay": "按日",
+      "granularityWeek": "按周",
+      "granularityMonth": "按月",
+      "title": "访问趋势",
+      "subtitle": "PV / UV 趋势、来源与热门页面",
+      "totalPv": "总 PV",
+      "totalUv": "总 UV",
+      "newVisitors": "新增访客",
+      "cityCount": "覆盖城市",
+      "pvTrend": "PV 趋势",
+      "noData": "暂无数据",
+      "tooltip": "{date} PV {pv} UV {uv}",
+      "sourceShare": "来源占比",
+      "topPages": "热门页面"
     }
   },
   "connectors": {
