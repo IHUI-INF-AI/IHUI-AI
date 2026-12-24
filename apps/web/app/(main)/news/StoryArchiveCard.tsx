@@ -54,7 +54,7 @@ export function StoryArchiveCard({ entry }: { entry: NewsStoryArchiveEntry }) {
                     ? t('newsStories.statusSettled')
                     : t('newsStories.statusUnknown')}
             </span>
-            <h3 className="min-w-0 flex-1 text-body font-semibold leading-snug tracking-tight">
+            <h3 className="min-w-0 flex-1 section-title-sm leading-snug tracking-tight">
               <Link href={storyHref} className="hover:text-primary">
                 {entry.title}
               </Link>

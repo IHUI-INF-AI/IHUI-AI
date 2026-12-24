@@ -197,7 +197,7 @@ export function StructureChat({
           {brief ? (
             <div className="font-[weight:inherit] space-y-2 rounded-lg bg-muted/40 p-3 text-label leading-5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-body font-semibold text-foreground">{brief.zhName}</span>
+                <span className="section-title-sm text-foreground">{brief.zhName}</span>
                 {brief.enName ? (
                   <span className="text-muted-foreground">{brief.enName}</span>
                 ) : null}

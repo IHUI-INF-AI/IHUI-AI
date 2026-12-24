@@ -1743,7 +1743,7 @@ export function ConnectivityAnalysisPanel({
             </span>
           </div>
           <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
-            <span className={cn('text-lg font-semibold leading-none tabular-nums', successTone)}>
+            <span className={cn('section-title leading-none tabular-nums', successTone)}>
               {fmtPct(successRate)}
             </span>
             <span className="text-size-badge text-muted-foreground">成功率</span>
@@ -1800,7 +1800,7 @@ export function ConnectivityAnalysisPanel({
           <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
             <span
               className={cn(
-                'text-lg font-semibold leading-none tabular-nums',
+                'section-title leading-none tabular-nums',
                 rt1m.tps > 0 ? 'text-foreground' : 'text-muted-foreground',
               )}
             >
@@ -1852,7 +1852,7 @@ export function ConnectivityAnalysisPanel({
             </span>
           </div>
           <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
-            <span className="text-lg font-semibold leading-none tabular-nums">
+            <span className="section-title leading-none tabular-nums">
               {fmtTokenCount(s.tokens)}
             </span>
             <span className="text-size-badge text-muted-foreground">窗口 Token</span>
@@ -1909,7 +1909,7 @@ export function ConnectivityAnalysisPanel({
             <span>近况与探测</span>
           </div>
           <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
-            <span className={cn('text-lg font-semibold leading-none tabular-nums', last1hTone)}>
+            <span className={cn('section-title leading-none tabular-nums', last1hTone)}>
               {fmtPct(s.last1h.errorRate)}
             </span>
             <span className="text-size-badge text-muted-foreground">近 1 小时错误率</span>

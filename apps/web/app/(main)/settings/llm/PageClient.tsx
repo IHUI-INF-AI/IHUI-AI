@@ -344,7 +344,7 @@ export default function UserLlmConfigsPage() {
     return (
       <Container maxWidth="xl" padding={false} className="px-4 py-4 space-y-5">
         <header className="space-y-1">
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 page-title">
             <KeyRound className="h-6 w-6 shrink-0 text-primary" />
             <span className="truncate">{t('title')}</span>
           </h1>
@@ -367,7 +367,7 @@ export default function UserLlmConfigsPage() {
       {/* Header */}
       <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <div className="min-w-[200px] flex-1 space-y-1">
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+          <h1 className="flex items-center gap-2 page-title">
             <KeyRound className="h-6 w-6 shrink-0 text-primary" />
             <span className="truncate">{t('title')}</span>
           </h1>
@@ -475,7 +475,7 @@ export default function UserLlmConfigsPage() {
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-body font-semibold text-foreground">
+                    <p className="section-title-sm text-foreground">
                       {tV2('byok.welcomeTitle')}
                     </p>
                     <span className="inline-flex shrink-0 items-center rounded-full bg-muted px-2 py-0.5 text-size-caption font-medium text-foreground">
@@ -682,7 +682,7 @@ export default function UserLlmConfigsPage() {
             </p>
 
             {isLoading ? (
-              <div className="flex items-center justify-center py-8 text-muted-foreground">
+              <div className="empty-state-center">
                 <Loader2 className="mr-2 h-4 w-4 shrink-0 animate-spin" />
                 <span className="whitespace-nowrap">{t('loading')}</span>
               </div>

@@ -43,7 +43,7 @@ export function NewsAnswerCard({ query, onOpen, onAsk }: Props) {
         <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-muted text-foreground">
           <Sparkles className="h-4 w-4" aria-hidden />
         </span>
-        <h2 className="text-body font-semibold text-foreground">情报直答</h2>
+        <h2 className="section-title-sm text-foreground">情报直答</h2>
         <span className="rounded-md bg-muted px-2 py-0.5 text-caption text-muted-foreground">
           基于站内资讯自动汇总 · 附原文来源
         </span>

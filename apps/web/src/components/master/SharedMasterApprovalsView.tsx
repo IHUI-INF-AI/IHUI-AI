@@ -192,7 +192,7 @@ export function SharedMasterApprovalsView() {
                   <CardContent className="space-y-3 p-4 min-[640px]:p-5">
                     <div className="flex items-start gap-2">
                       <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
-                      <h2 className="text-body font-semibold">
+                      <h2 className="section-title-sm">
                         {t('masterApprovals.deleteTitle', { name: item.definitionName })}
                       </h2>
                     </div>

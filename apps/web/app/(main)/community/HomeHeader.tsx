@@ -26,7 +26,7 @@ export function HomeHeader({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-display font-bold text-foreground">{t('title')}</h1>
-          <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
+          <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         <Link
           href="/community/plaza/new"

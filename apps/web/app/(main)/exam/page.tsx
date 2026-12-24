@@ -61,14 +61,14 @@ export default function ExamPage() {
     // 自动带上「教育」返回 chip(取 eduHub.title,与域入口页大标题恒等)。
     <FeaturePageShell title={t('title')} description={t('subtitle')} icon={FileCheck} domain="edu">
       {!ready ? (
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
+        <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('checkingAuth')}
         </div>
       ) : !allow ? (
         <AuthGatePrompt message={t('loginRequired')} />
       ) : isLoading ? (
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
+        <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
         </div>

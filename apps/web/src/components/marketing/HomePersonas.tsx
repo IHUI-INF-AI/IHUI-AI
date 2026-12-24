@@ -60,7 +60,7 @@ export function HomePersonas() {
                   <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
                 </span>
                 <div className="min-w-0 flex-1 pr-8">
-                  <h3 className="text-body font-semibold leading-snug text-foreground">
+                  <h3 className="section-title-sm leading-snug text-foreground">
                     {persona.name}
                   </h3>
                   <p className="mt-1 text-size-caption leading-relaxed text-muted-foreground">

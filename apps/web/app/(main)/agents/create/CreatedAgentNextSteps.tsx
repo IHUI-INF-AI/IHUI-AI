@@ -28,7 +28,7 @@ export function CreatedAgentNextSteps({ agentId, agentName }: Props) {
           <h2 id="created-agent-next-steps-title" className="font-semibold">
             智能体「{agentName}」已创建
           </h2>
-          <p className="font-[weight:inherit] mt-1 text-body text-muted-foreground">
+          <p className="font-[weight:inherit] page-subtitle">
             现在就把第一个任务交给它，创建后无需再返回列表寻找入口。
           </p>
         </div>

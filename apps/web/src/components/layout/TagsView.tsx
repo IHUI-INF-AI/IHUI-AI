@@ -861,7 +861,7 @@ export function TagsView() {
             className="w-full max-w-sm rounded-xl border border-line-container bg-popover p-4 text-popover-foreground shadow-elevation-md"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 id="tagsview-close-confirm-title" className="text-body font-semibold">
+            <h2 id="tagsview-close-confirm-title" className="section-title-sm">
               {confirmClose.kind === 'single'
                 ? tCommon('unsavedCloseTitle')
                 : tCommon('unsavedCloseAllTitle')}

@@ -92,7 +92,7 @@ export function NewsRichDigest({ content, className }: { content: string; classN
             )
           }
           return (
-            <h3 key={index} className="pt-1 text-body font-semibold tracking-tight text-foreground">
+            <h3 key={index} className="pt-1 section-title-sm tracking-tight text-foreground">
               {inlineText(block.text)}
             </h3>
           )

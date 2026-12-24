@@ -119,7 +119,7 @@ export function MemberOverviewPanel() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Crown className="h-4 w-4 text-amber-500" aria-hidden />
-            <span className="text-body font-semibold">{t('memberOverview')}</span>
+            <span className="section-title-sm">{t('memberOverview')}</span>
             <span className="rounded-md bg-amber-500/10 px-2 py-0.5 text-label font-medium text-amber-600 dark:text-amber-400">
               {summary.levelName ?? t('memberLevel')}
             </span>

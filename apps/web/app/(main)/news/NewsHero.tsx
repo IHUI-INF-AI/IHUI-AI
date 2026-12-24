@@ -217,7 +217,7 @@ export function NewsHero({ intelligence, isLoading, onOpenHot }: Props) {
 
       <article className="rounded-2xl bg-card p-3.5 shadow-elevation-sm sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <h2 className="inline-flex items-center gap-1.5 text-body font-semibold text-foreground">
+          <h2 className="inline-flex items-center gap-1.5 section-title-sm text-foreground">
             <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-orange-500/12 text-orange-500">
               <Flame className="h-3.5 w-3.5" aria-hidden />
             </span>

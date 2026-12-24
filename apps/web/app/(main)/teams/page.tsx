@@ -79,10 +79,10 @@ export default function TeamsPage() {
     <PageShell className="mx-auto w-full max-w-6xl">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+          <h1 className="page-heading">
             {t('title')}
           </h1>
-          <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
+          <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         <TeamDialog
           open={dialogOpen}
