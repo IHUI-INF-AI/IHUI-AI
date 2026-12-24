@@ -134,3 +134,16 @@ test('清单同构建热重载必须保留预水合快照里的动态应用外�
   )
   assert.match(edge, /if \(syncEdgeManifestFiles\(\)\) return true/)
 })
+
+test('边缘切流与热重载必须释放旧快照缓存并暴露内存诊断', () => {
+  const edge = readText('deploy/win/ihui-local-edge.mjs')
+  assert.match(
+    edge,
+    /flightI18nAssetCache\.clear\(\); flightI18nCoreByLocale\.clear\(\)/,
+    '旧快照的 flight/i18n 资产缓存必须随切流清理，否则多代快照常驻会把边缘推到内存溢出',
+  )
+  assert.match(edge, /scheduleEdgeAsyncMajorGc\('manifest-reload'\)/, '清单重载恢复快照后必须主动整堆回收')
+  assert.match(edge, /IMG_OPT_CACHE_MAX_ENTRIES = \d+/, '图片优化缓存必须有上限')
+  assert.match(edge, /memory: \(\(\) => \{/, '预热状态接口必须输出内存与缓存条目诊断')
+  assert.match(edge, /staged\.body = null/, '切流前预水合必须及时释放暂存压缩体，避免与预水合正文叠加导致内存溢出')
+})

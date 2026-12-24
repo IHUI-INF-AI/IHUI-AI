@@ -3253,6 +3253,10 @@ function flushHtmlCachesForManifestReload(reason) {
   try { clearNotFoundCache() } catch {}
   try { flightCache.clear() } catch {}
   try { flightLiveCache.clear() } catch {}
+  // flight/i18n 脚本与图片优化缓存也随构建切换清理：旧快照的 flight/i18n 字节若一直留在这些 Map 里，
+  // 热重载恢复新快照后会与新字节同时常驻，实测把边缘私有内存从 ~2.4GB 抬到 4.3GB，逼近 V8 堆上限。
+  try { flightI18nAssetCache.clear(); flightI18nCoreByLocale.clear() } catch {}
+  try { imgOptCache.clear() } catch {}
   try { i18nCache.clear() } catch {}
   try { i18nInflight.clear() } catch {}
   try { publicPrewarmPromise = null; lastPublicPrewarmAt = 0 } catch {}
@@ -3267,6 +3271,8 @@ function flushHtmlCachesForManifestReload(reason) {
     if (!restoredPrepared && restoreStagedSnapshotForActiveBuild()) {
       setTimeout(() => { hydrateRestoredPublicEntries().catch(() => {}) }, 1000).unref?.()
     }
+    // 同签名清单热重载同样会换掉整套快照字节，恢复后立刻异步整堆回收，别把旧快照留给真实首访时才触发停顿/OOM。
+    if (restoredPrepared) scheduleEdgeAsyncMajorGc('manifest-reload')
   } catch {}
   console.log(`${new Date().toISOString()} edge hot reload: manifest changed (${reason}), HTML caches flushed -> rewarm`)
   try {
@@ -3380,6 +3386,10 @@ function syncActiveWebBuild(force = false) {
   staticCache.clear()
   staticInflight.clear()
   staticCacheBytes = 0
+  // 新构建切流时把旧构建快照派生的 flight/i18n/图片缓存一并释放，避免多代快照字节叠加常驻。
+  try { flightCache.clear(); flightLiveCache.clear(); flightI18nAssetCache.clear(); flightI18nCoreByLocale.clear() } catch {}
+  try { imgOptCache.clear() } catch {}
+  try { i18nCache.clear() } catch {}
   edgeManifestFileStamp = edgeManifestStampNow()
   edgeManifestContentKey = edgeManifestsContentKeyNow()
   edgeManifestReloadPendingSince = 0
@@ -7021,6 +7031,15 @@ try {
   if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) imgOptIndex = parsed
 } catch {}
 const imgOptCache = new Map()
+// 优化图片缓存按条数设上限，避免不同宽度/格式的图片变体无限常驻；切流时也会清空重建。
+const IMG_OPT_CACHE_MAX_ENTRIES = 1024
+function pruneImgOptCache() {
+  while (imgOptCache.size > IMG_OPT_CACHE_MAX_ENTRIES) {
+    const oldest = imgOptCache.keys().next().value
+    if (oldest === undefined) break
+    imgOptCache.delete(oldest)
+  }
+}
 const imgOptFileCache = new Map()
 
 function imgOptFile(item, format) {
@@ -7076,6 +7095,7 @@ function pickImgOpt(req, url) {
     })
     const entry = { status: 200, headers, raw }
     imgOptCache.set(cacheKey, entry)
+    pruneImgOptCache()
     return entry
   } catch {
     return null
@@ -9296,6 +9316,9 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
       const key = staged.key
       try {
         const raw = await brotliDecompressAsync(staged.body)
+        // 解压后立刻丢掉暂存压缩体引用：全部 5000+ 条暂存在切流前预水合期间若一直留在内存，
+        // 会与新生成的预水合快照正文叠加约 1GB，把边缘推到 V8 堆上限。
+        staged.body = null
         if (isCancelled()) return
         let entry = await buildLoginEntryFromRaw(
           requestPathForKey(key),
@@ -9309,6 +9332,7 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
         entry = await finalizeLoginEntry(key, entry)
         if (isCancelled()) return
         preparedPublic.set(key, entry)
+        bucket.entries.delete(key)
         report()
         // 显式币种桶直接由刚预水合好的 auto 基页在本地派生并压好，不再额外打一遍上游 SSR；
         // 全部语言/币种提前进快照，切流与重启后首访无需现场整页改写。
@@ -9398,6 +9422,8 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
               type: 'task', id, route: task.route, lang: task.lang, cookie: task.cookie,
               status: task.staged.status || 200, headers: task.staged.headers || {}, body: bodyCopy,
             }, [bodyCopy.buffer])
+            // 转交后原暂存 Buffer 已 detach，及时清引用，结果回传后只保留预水合正文一份。
+            task.staged.body = null
           } catch (err) {
             pending.delete(id)
             fail(err)
@@ -9431,6 +9457,7 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
                   const entry = finalizeDynamicHtmlCacheEntry(msg.status, msg.headers, body, msg.compressible, msg.rewrote)
                   if (entry) {
                     preparedDynamic.set(task.descriptor, entry)
+                    bucket.dynamicEntries.delete(task.descriptor)
                     report()
                   }
                 } catch (err) {
@@ -9479,6 +9506,7 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
             },
           }
           const raw = await brotliDecompressAsync(staged.body)
+          staged.body = null
           if (isCancelled()) return
           const routePath = route.split('?')[0]
           const bundleKey = resolveBundleRouteKey(routePath, manifestOverride.jsBundleManifest) || routePath
@@ -9496,6 +9524,7 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
           const entry = finalizeDynamicHtmlCacheEntry(built.status, built.outHeaders, built.body, built.compressible, built.rewrote)
           if (!entry) continue
           preparedDynamic.set(descriptor, entry)
+          bucket.dynamicEntries.delete(descriptor)
           report()
         } catch (err) {
           if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
@@ -10013,6 +10042,22 @@ function handle(req, res) {
           preparedSnapshotTimerArmed: Boolean(preparedSnapshotPersistTimer),
           preparedSnapshotWriting: Boolean(preparedSnapshotWritePromise),
           lastPreparedSnapshotSavedAt,
+          memory: (() => {
+            const m = process.memoryUsage()
+            const mb = (n) => Math.round((Number(n) || 0) / 104857.6) / 10
+            return {
+              rssMb: mb(m.rss), heapUsedMb: mb(m.heapUsed), heapTotalMb: mb(m.heapTotal),
+              externalMb: mb(m.external), arrayBuffersMb: mb(m.arrayBuffers),
+              cacheEntries: {
+                public: loginCache.size, dynamic: dynamicHtmlCache.size,
+                flight: flightCache.size, flightLive: flightLiveCache.size,
+                i18nAssets: flightI18nAssetCache.size, i18n: i18nCache.size,
+                static: staticCache.size, imgOpt: imgOptCache.size, api: apiCache.size,
+                notFound: notFoundCache.size, fonts: publicFontCache.size,
+                jsBundles: jsBundleCache.size, cssBundles: cssBundleCache.size,
+              },
+            }
+          })(),
         },
       }))
       return
