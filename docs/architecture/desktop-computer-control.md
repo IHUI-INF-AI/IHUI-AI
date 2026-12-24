@@ -162,7 +162,7 @@ desktop_computer 安全内核
 
 `desktop_quick_commands.rs` 是 Skydive 类「先本地动手、解析不了再问模型」的确定层;`desktop_uia.rs` 用 Windows UI Automation 读取前台窗口控件树。
 
-- **支持**:截图(可指定屏幕)、上下左右滚动(可带行数/一屏)、翻页与首尾导航(上一页/下一页/回到顶部/到底部)、刷新/全屏/缩放/前进后退/标签切换、点第 N 个/双击第 N 个、按标签点击、输入文本、写剪贴板(「把“…”复制到剪贴板」)、常用编辑快捷键别名(复制/粘贴/剪切/全选/撤销/重做/保存/新建/查找/打印/回车/取消/空格/退格/制表符)、组合键/单键、打开应用、关闭/最小化/最大化窗口、显示桌面、停止。
+- **支持**:截图(可指定屏幕)、上下左右滚动(可带行数/一屏)、翻页与首尾导航(上一页/下一页/回到顶部/到底部)、刷新/全屏/缩放/前进后退/标签切换、窗口左右贴靠(左半屏/右半屏)、移动鼠标到坐标、点第 N 个/双击第 N 个、按标签点击、输入文本、写剪贴板(「把“…”复制到剪贴板」)、常用编辑快捷键别名(复制/粘贴/剪切/全选/撤销/重做/保存/新建/查找/打印/回车/取消/空格/退格/制表符)、组合键/单键、打开应用、关闭/最小化/最大化窗口、显示桌面、停止。
 - **唤醒词与前缀**:剥离「小汇/智汇/ihui/嘿/请/帮我」等口头前缀与句末标点。
 - **本地执行**:`desktop_quick_command_execute(text)` 解析后零模型调用交给 `desktop_computer::execute_quick_action` → `execute_action` 全量安全门(总开关/四档模式/急停/接管/危险确认/物理接管/重复守卫/时间线);「停」直接触发急停。未匹配返回 `matched:false` 交回模型,不执行任何副作用。
 - **桌面动作**:在网页十动作与四个会话动作之外新增 7 个本地快捷动作 `launch_app` / `click_index` / `click_label` / `close_window` / `minimize_window` / `maximize_window` / `show_desktop`(只进 `DESKTOP_QUICK_ACTIONS`,不改变 `COMPUTER_ACTIONS` 十动作契约)。应用名在解析与执行两端共用 `safe_app_name`(白名单短名称 + `ShellExecuteW open`,拒绝路径/URL/命令分隔符/危险关键词);控件点击经独立 MTA 线程 `IUIAutomation` 读取当前外部前台窗口最多 60 个可点控件,按 `index` 或标签(完全匹配 > 前缀 > 包含,取最短)取包围盒中心再走真实鼠标注入;窗口关闭/最小化/最大化只作用于 `LAST_EXTERNAL_FOREGROUND` 记录的非自身进程前台窗口,避免把 HUD 自己当目标;`close_window` 命中危险确认。
@@ -428,6 +428,15 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **缩放**:「放大 / 放大页面 / zoom in」→ `Ctrl+=`;「缩小 / 缩小页面 / zoom out」→ `Ctrl+-`;「默认大小 / 恢复默认大小 / 原始大小 / 实际大小 / zoom reset」→ `Ctrl+0`。避开危险关键词「重置」,不使用「重置缩放」说法。
 - **前进后退与标签切换**:「后退 / 返回上一页 / go back」→ `Alt+Left`;「前进 / 前进一页 / go forward」→ `Alt+Right`;「下一个标签页 / 下一个标签 / 下一标签页 / next tab」→ `Ctrl+Tab`;「上一个标签页 / 上一个标签 / 上一标签页 / previous tab」→ `Ctrl+Shift+Tab`。以上均为整句精确匹配,未命中不吞普通话语,交回模型。
 - **验证**:Rust `desktop_quick_commands` 20 项(新增 `parses_navigation_zoom_and_tab_aliases`,并校验多步链可用)、`desktop_computer` 39 项(补 `PageUp/PageDown/Home/End/F5/F11/=/ -/0` 虚拟键解析断言)、`desktop_hud_window` 10 项、`desktop_privacy` 4 项、`desktop_uia` 4 项合计 77 项通过;动作契约守门 20 项、桌面通道注册表 34/34 通过。本批为本地口令解析扩展,无界面样式变化,未改 HUD/Web 视图。
+
+### 8.30 本地快捷口令支持移动鼠标到坐标与窗口左右贴靠(平台独占:Windows 桌面端)
+
+本批把「先把指针移到目标位置」和「把当前窗口贴到屏幕左边/右边」两类常用桌面动作收进本地确定层;复用既有 `mouse_move`(十个标准电脑动作之一)与 `keyboard_hotkey` 动作、完整安全内核,不新增桌面动作类型,不改变 Web/MCP 十动作契约与界面样式。
+
+- **移动鼠标**:新增 `QuickCommand::MouseMove { x, y }`,识别「移动鼠标到 100 200」「把鼠标移到 (100, -200)」「把指针移动到 (0, 0)」「move mouse to 300 400」等说法,要求恰好两个绝对坐标(支持负数与多显示器虚拟桌面),映射为 `mouse_move`(`x`/`y`/`absolute:true`)。`desktop_computer.rs` 的 `is_quick_action` 白名单纳入既有 `mouse_move`;执行仍走屏幕边界校验 `resolve_point`、总开关、四档模式、急停/接管、重复与循环守卫、时间线,并触发既有指针高亮反馈。
+- **语义不抢活**:口令含「拖/点/击/滚/click/drag/scroll」时不由鼠标移动接管,仍交给既有拖拽、坐标点击、滚动解析器;坐标数量不是恰好两个时返回未匹配,交回模型,不猜测。
+- **窗口左右贴靠**:在整句快捷键别名中新增「左半屏 / 放到左半屏 / 贴到左边 / 贴靠左边 / 窗口放左边 / 向左分屏」→ `Win+Left`,「右半屏 / 放到右半屏 / 贴到右边 / 贴靠右边 / 窗口放右边 / 向右分屏」→ `Win+Right`;复用 `keyboard_hotkey` 与危险组合键检查,不新增窗口管理动作。
+- **验证**:Rust `desktop_quick_commands` 21 项(新增 `parses_mouse_move_and_window_snap_aliases`,覆盖多步链「移动鼠标到 100 200，然后点击 100 200」、语义不抢活与非法坐标)、`desktop_computer` 39 项(补 `is_quick_action("mouse_move")` 断言)、`desktop_hud_window` 10 项、`desktop_privacy` 4 项、`desktop_uia` 4 项合计 78 项通过;动作契约守门 20 项、桌面通道注册表 34/34 通过。本批为本地口令解析与动作白名单扩展,无界面样式变化,未改 HUD/Web 视图。
 
 ## 9. 验证
 

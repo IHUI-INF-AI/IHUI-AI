@@ -41,6 +41,7 @@ pub enum QuickCommand {
     MaximizeWindow,
     ShowDesktop,
     ActivateWindow { window: String },
+    MouseMove { x: i64, y: i64 },
     ClickAt { x: i64, y: i64, button: String, count: u32 },
     Drag { from_x: i64, from_y: i64, to_x: i64, to_y: i64 },
     Stop,
@@ -63,6 +64,7 @@ impl QuickCommand {
             Self::MaximizeWindow => "maximize_window",
             Self::ShowDesktop => "show_desktop",
             Self::ActivateWindow { .. } => "activate_window",
+            Self::MouseMove { .. } => "mouse_move",
             Self::ClickAt { .. } => "click_at",
             Self::Drag { .. } => "drag",
             Self::Stop => "stop",
@@ -121,6 +123,9 @@ impl QuickCommand {
             Self::ActivateWindow { window } => {
                 json!({ "kind": "activate_window", "window": window })
             }
+            Self::MouseMove { x, y } => {
+                json!({ "kind": "mouse_move", "x": x, "y": y, "absolute": true })
+            }
             Self::ClickAt {
                 x,
                 y,
@@ -178,6 +183,10 @@ impl QuickCommand {
             Self::ActivateWindow { window } => {
                 Some(("activate_window", json!({ "window": window })))
             }
+            Self::MouseMove { x, y } => Some((
+                "mouse_move",
+                json!({ "x": x, "y": y, "absolute": true }),
+            )),
             Self::ClickAt {
                 x,
                 y,
@@ -448,6 +457,38 @@ fn extract_coordinate_numbers(s: &str) -> Option<Vec<i64>> {
     }
 }
 
+/// 「移动鼠标到 100 200」/「把鼠标移到 (100, 200)」/「move mouse to 100 200」:
+/// 只解析恰好两个绝对坐标并交给既有 mouse_move 安全内核(仍受屏幕边界/隐私/模式/确认约束)。
+fn parse_mouse_move(s: &str) -> Option<QuickCommand> {
+    let lower = s.to_ascii_lowercase();
+    let mentions_pointer = s.contains("鼠标")
+        || s.contains("指针")
+        || lower.contains("mouse")
+        || lower.contains("cursor");
+    if !mentions_pointer || !(s.contains("移") || lower.contains("move")) {
+        return None;
+    }
+    // 拖拽/点击/滚动有自己的语义与解析器,不在这里吞掉。
+    if s.contains("拖")
+        || lower.contains("drag")
+        || s.contains("点")
+        || s.contains("击")
+        || lower.contains("click")
+        || s.contains("滚")
+        || lower.contains("scroll")
+    {
+        return None;
+    }
+    let nums = extract_signed_numbers(s)?;
+    if nums.len() != 2 {
+        return None;
+    }
+    Some(QuickCommand::MouseMove {
+        x: nums[0],
+        y: nums[1],
+    })
+}
+
 /// 「点击 100 200」/「双击 (100, 200)」/「右键点击 300 400」/「right click 100 200」:
 /// 只接受恰好两个坐标数字,按键/连点次数从原句读取,交给已有 mouse_click 安全内核。
 fn parse_click_at(s: &str) -> Option<QuickCommand> {
@@ -710,6 +751,12 @@ fn parse_shortcut_alias(s: &str) -> Option<QuickCommand> {
         }
         "上一个标签页" | "上一个标签" | "上一标签页" | "previous tab" => {
             return Some(hotkey_command(&["Ctrl", "Shift", "Tab"]))
+        }
+        "左半屏" | "放到左半屏" | "贴到左边" | "贴靠左边" | "窗口放左边" | "向左分屏" => {
+            return Some(hotkey_command(&["Win", "Left"]))
+        }
+        "右半屏" | "放到右半屏" | "贴到右边" | "贴靠右边" | "窗口放右边" | "向右分屏" => {
+            return Some(hotkey_command(&["Win", "Right"]))
         }
         _ => {}
     }
@@ -996,6 +1043,9 @@ fn parse_single_normalized(input: &str) -> Option<QuickCommand> {
     if let Some(cmd) = parse_scroll(&input) {
         return Some(cmd);
     }
+    if let Some(cmd) = parse_mouse_move(&input) {
+        return Some(cmd);
+    }
     if let Some(cmd) = parse_drag(&input) {
         return Some(cmd);
     }
@@ -1120,6 +1170,7 @@ pub fn parse_chain(raw: &str) -> Option<Vec<QuickCommand>> {
                 | QuickCommand::ClipboardSet { .. }
                 | QuickCommand::ClickLabel { .. }
                 | QuickCommand::ClickAt { .. }
+                | QuickCommand::MouseMove { .. }
                 | QuickCommand::Drag { .. }),
             ) => Some(vec![cmd]),
             _ => None,
@@ -1571,6 +1622,70 @@ mod tests {
     }
 
     #[test]
+    fn parses_mouse_move_and_window_snap_aliases() {
+        assert_eq!(
+            parse("移动鼠标到 100 200").unwrap(),
+            QuickCommand::MouseMove { x: 100, y: 200 }
+        );
+        assert_eq!(
+            parse("把鼠标移到 (100, -200)").unwrap(),
+            QuickCommand::MouseMove {
+                x: 100,
+                y: -200
+            }
+        );
+        assert_eq!(
+            parse("move mouse to 300 400").unwrap(),
+            QuickCommand::MouseMove { x: 300, y: 400 }
+        );
+        assert_eq!(
+            parse("把指针移动到 (0, 0)").unwrap(),
+            QuickCommand::MouseMove { x: 0, y: 0 }
+        );
+        assert_eq!(
+            parse("左半屏").unwrap(),
+            QuickCommand::Hotkey {
+                keys: vec!["Win".to_string(), "Left".to_string()]
+            }
+        );
+        assert_eq!(
+            parse("贴靠右边").unwrap(),
+            QuickCommand::Hotkey {
+                keys: vec!["Win".to_string(), "Right".to_string()]
+            }
+        );
+        assert_eq!(
+            parse("向左分屏").unwrap(),
+            QuickCommand::Hotkey {
+                keys: vec!["Win".to_string(), "Left".to_string()]
+            }
+        );
+        // 点击/拖拽/滚动仍由各自解析器处理,不被鼠标移动吞掉。
+        assert!(matches!(
+            parse("右键点击 100 200"),
+            Some(QuickCommand::ClickAt { .. })
+        ));
+        assert!(matches!(
+            parse("拖拽鼠标从 100 200 到 300 400"),
+            Some(QuickCommand::Drag { .. })
+        ));
+        assert_eq!(
+            parse_chain("移动鼠标到 100 200，然后点击 100 200").unwrap(),
+            vec![
+                QuickCommand::MouseMove { x: 100, y: 200 },
+                QuickCommand::ClickAt {
+                    x: 100,
+                    y: 200,
+                    button: "left".to_string(),
+                    count: 1,
+                },
+            ]
+        );
+        assert_eq!(parse("鼠标移动"), None);
+        assert_eq!(parse("移动鼠标到 100"), None);
+    }
+
+    #[test]
     fn parses_window_controls_and_stop() {
         assert_eq!(parse("关掉当前窗口").unwrap(), QuickCommand::CloseWindow);
         assert_eq!(parse("最小化").unwrap(), QuickCommand::MinimizeWindow);
@@ -1640,6 +1755,9 @@ mod tests {
             ("前进", "keyboard_hotkey"),
             ("下一个标签页", "keyboard_hotkey"),
             ("上一个标签页", "keyboard_hotkey"),
+            ("移动鼠标到 100 200", "mouse_move"),
+            ("左半屏", "keyboard_hotkey"),
+            ("贴靠右边", "keyboard_hotkey"),
             ("关闭窗口", "close_window"),
             ("最小化", "minimize_window"),
             ("最大化", "maximize_window"),

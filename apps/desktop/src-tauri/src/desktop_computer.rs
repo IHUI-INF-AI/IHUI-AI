@@ -966,7 +966,7 @@ pub(crate) fn is_quick_action(action: &str) -> bool {
     DESKTOP_QUICK_ACTIONS.contains(&action)
         || matches!(
             action,
-            "screenshot_screen" | "mouse_click" | "mouse_scroll" | "keyboard_type" | "keyboard_hotkey" | "keyboard_press" | "clipboard_set"
+            "screenshot_screen" | "mouse_click" | "mouse_move" | "mouse_scroll" | "keyboard_type" | "keyboard_hotkey" | "keyboard_press" | "clipboard_set"
         )
 }
 
@@ -4143,6 +4143,7 @@ mod tests {
         assert!(mouse_button_flags("middle").is_ok());
         assert!(mouse_button_flags("side").is_err());
         assert!(is_quick_action("mouse_drag"));
+        assert!(is_quick_action("mouse_move"));
         assert!(needs_input_privacy_guard("mouse_drag"));
         assert_eq!(action_label("mouse_drag"), "拖拽鼠标");
         let summary = describe_action("mouse_drag", &json!({"x": 10, "y": 20, "toX": 30, "toY": 40}));
