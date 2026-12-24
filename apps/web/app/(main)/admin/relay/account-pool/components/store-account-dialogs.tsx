@@ -5,6 +5,7 @@
 'use client'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { useTranslations } from 'next-intl'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -45,6 +46,7 @@ export function StoreAddDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  const t = useTranslations('admin.storeAccounts')
   const qc = useQueryClient()
   const [provider, setProvider] = React.useState(STORE_PLATFORMS[0]?.providerCode ?? '')
   const [name, setName] = React.useState('')
@@ -69,12 +71,12 @@ export function StoreAddDialog({
       return unwrapApiResult(r)
     },
     onSuccess: () => {
-      toast.success('已新增程序发布账号')
+      toast.success(t('created'))
       reset()
       onOpenChange(false)
       void qc.invalidateQueries({ queryKey: ['admin', 'relay', 'account-pool'] })
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '新增程序发布账号失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('createFailed')),
   })
 
   const close = () => {
@@ -87,14 +89,14 @@ export function StoreAddDialog({
     <Dialog open={open} onOpenChange={(o) => (o ? onOpenChange(true) : close())}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>新增程序发布账号</DialogTitle>
+          <DialogTitle>{t('addTitle')}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label>平台</Label>
+            <Label>{t('platform')}</Label>
             <Select value={provider} onValueChange={setProvider}>
               <SelectTrigger>
-                <SelectValue placeholder="选择平台" />
+                <SelectValue placeholder={t('selectPlatform')} />
               </SelectTrigger>
               <SelectContent>
                 {STORE_PLATFORMS.map((p) => (
@@ -106,33 +108,32 @@ export function StoreAddDialog({
             </Select>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="store-add-name">账号名称</Label>
+            <Label htmlFor="store-add-name">{t('accountName')}</Label>
             <Input
               id="store-add-name"
               value={name}
               maxLength={128}
-              placeholder="例如:智汇AI社区"
+              placeholder={t('namePlaceholder')}
               onChange={(e) => setName(e.target.value)}
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="store-add-uid">uid / 开发者 ID</Label>
+            <Label htmlFor="store-add-uid">{t('uidLabel')}</Label>
             <Input
               id="store-add-uid"
               value={uid}
               maxLength={128}
-              placeholder="同平台下唯一,用作账号切换与去重键"
+              placeholder={t('uidPlaceholder')}
               onChange={(e) => setUid(e.target.value)}
             />
           </div>
           <p className="text-label text-muted-foreground">
-            新增后会在工作区内置浏览器中打开该平台后台;首次点「打开 /
-            切换」登录一次,之后启动桌面端会自动打开并持续保活。
+            {t('addHint')}
           </p>
         </div>
         <DialogFooter>
           <Button variant="tertiary" onClick={close}>
-            取消
+            {t('cancel')}
           </Button>
           <Button
             disabled={createMut.isPending || !name.trim() || !uid.trim()}
@@ -145,7 +146,7 @@ export function StoreAddDialog({
             }
           >
             {createMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-            新增
+            {t('add')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -161,22 +162,23 @@ export function StoreProbeDialog({
   probe: { title: string; report: StoreProbeReport } | null
   onOpenChange: (open: boolean) => void
 }) {
+  const t = useTranslations('admin.storeAccounts')
   const probeColumns: Column<StoreProbeRow>[] = [
-    { key: 'method', title: '方法', render: (r) => <span className="font-mono">{r.method}</span> },
+    { key: 'method', title: t('colMethod'), render: (r) => <span className="font-mono">{r.method}</span> },
     {
       key: 'path',
-      title: '路径 / 查询',
+      title: t('colPath'),
       render: (r) => <span className="break-all font-mono">{r.path}</span>,
     },
     {
       key: 'count',
-      title: '次数',
+      title: t('colCount'),
       align: 'right',
       render: (r) => <span className="font-mono">{r.count}</span>,
     },
     {
       key: 'headers',
-      title: '请求头(脱敏)',
+      title: t('colHeaders'),
       render: (r) =>
         r.headers.length === 0 ? (
           <span className="text-muted-foreground">-</span>
@@ -192,7 +194,7 @@ export function StoreProbeDialog({
     },
     {
       key: 'bodyKeys',
-      title: '请求体参数名',
+      title: t('colBodyKeys'),
       render: (r) =>
         r.bodyKeys.length === 0 ? (
           <span className="text-muted-foreground">-</span>
@@ -202,12 +204,12 @@ export function StoreProbeDialog({
     },
     {
       key: 'replaySafe',
-      title: '可重放',
+      title: t('replaySafe'),
       render: (r) =>
         r.replaySafe ? (
-          <span className="text-emerald-600 dark:text-emerald-400">是</span>
+          <span className="text-emerald-600 dark:text-emerald-400">{t('yes')}</span>
         ) : (
-          <span className="text-muted-foreground">否</span>
+          <span className="text-muted-foreground">{t('no')}</span>
         ),
     },
   ]
@@ -216,19 +218,19 @@ export function StoreProbeDialog({
     <Dialog open={probe !== null} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl">
         <DialogHeader>
-          <DialogTitle>接口分析 · {probe?.title ?? ''}</DialogTitle>
+          <DialogTitle>{t('probeTitle', { title: probe?.title ?? '' })}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
           <div className="rounded-md bg-muted px-3 py-2 text-label">
-            当前保活接口:
+            {t('currentKeepalive')}
             {probe?.report.target ? (
               <code className="ml-1 font-mono">GET {probe.report.target}</code>
             ) : (
-              <span className="ml-1 text-muted-foreground">未识别(回退站点根)</span>
+              <span className="ml-1 text-muted-foreground">{t('notRecognized')}</span>
             )}
             {probe?.report.targetSource ? (
               <Badge variant="outline" className="ml-2">
-                {probe.report.targetSource === 'hint' ? '预置入口' : '运行时识别'}
+                {probe.report.targetSource === 'hint' ? t('presetEntry') : t('runtimeDetected')}
               </Badge>
             ) : null}
           </div>
@@ -236,13 +238,12 @@ export function StoreProbeDialog({
             columns={probeColumns}
             data={probe?.report.rows ?? []}
             rowKey={(r, i) => `${r.method}-${r.path}-${i}`}
-            emptyState="暂无接口记录"
+            emptyState={t('emptyRecords')}
             rowClassName="align-top"
             maxHeight={400}
           />
           <p className="text-label text-muted-foreground">
-            请求头值只存在账号窗口的页面内存,展示时敏感值已脱敏;请求体只记录参数名、不记录值。POST
-            等非 GET 请求只展示,不自动重放。至少出现 2 次的同源请求才会列出。
+            {t('probeHint')}
           </p>
         </div>
         <DialogFooter>
@@ -251,13 +252,13 @@ export function StoreProbeDialog({
             onClick={async () => {
               if (!probe) return
               const ok = await copyTextToClipboard(JSON.stringify(probe.report, null, 2))
-              if (ok) toast.success('分析结果已复制')
-              else toast.error('复制失败')
+              if (ok) toast.success(t('copied'))
+              else toast.error(t('copyFailed'))
             }}
           >
-            复制 JSON
+            {t('copyJson')}
           </Button>
-          <Button onClick={() => onOpenChange(false)}>关闭</Button>
+          <Button onClick={() => onOpenChange(false)}>{t('close')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

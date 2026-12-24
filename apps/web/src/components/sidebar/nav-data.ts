@@ -1259,6 +1259,13 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         icon: Newspaper,
         dynamicLabel: '热门文章',
       },
+      // 2026-12-24 体检整改(9.66):文章发布页只在资讯侧栏与我的文章页可达，补录到内容与创作。
+      {
+        href: '/news/articles/edit',
+        labelKey: 'allFeatures',
+        icon: FileEdit,
+        dynamicLabel: '发布文章',
+      },
       // 2026-12-24 体检整改(9.61):主播中心只能从直播页内进入，补录到内容与创作。
       { href: '/live/host', labelKey: 'allFeatures', icon: PlayCircle, dynamicLabel: '主播中心' },
     ],

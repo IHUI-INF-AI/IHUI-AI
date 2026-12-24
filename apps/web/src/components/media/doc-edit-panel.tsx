@@ -218,12 +218,22 @@ function cloneTableCellStyle(
   const next: {
     align?: DocxTableCellAlign
     bold?: boolean
+    italic?: boolean
+    underline?: boolean
+    strike?: boolean
+    fontSize?: number | null
+    color?: string | null
     shade?: string | null
     vertical?: DocxTableCellVertical | null
     borders?: DocxTableCellBorders | null
   } = {}
   if (style.align !== undefined) next.align = style.align
   if (style.bold !== undefined) next.bold = style.bold
+  if (style.italic !== undefined) next.italic = style.italic
+  if (style.underline !== undefined) next.underline = style.underline
+  if (style.strike !== undefined) next.strike = style.strike
+  if (style.fontSize !== undefined) next.fontSize = style.fontSize
+  if (style.color !== undefined) next.color = style.color
   if (style.shade !== undefined) next.shade = style.shade
   if (style.vertical !== undefined) next.vertical = style.vertical
   if (style.borders !== undefined) next.borders = cloneTableCellBorders(style.borders)
@@ -233,6 +243,11 @@ function cloneTableCellStyle(
 function normalizeTableCellStyle(style: {
   align?: DocxTableCellAlign
   bold?: boolean
+  italic?: boolean
+  underline?: boolean
+  strike?: boolean
+  fontSize?: number | null
+  color?: string | null
   shade?: string | null
   vertical?: DocxTableCellVertical | null
   borders?: DocxTableCellBorders | null
@@ -240,12 +255,22 @@ function normalizeTableCellStyle(style: {
   const next: {
     align?: DocxTableCellAlign
     bold?: boolean
+    italic?: boolean
+    underline?: boolean
+    strike?: boolean
+    fontSize?: number | null
+    color?: string | null
     shade?: string | null
     vertical?: DocxTableCellVertical | null
     borders?: DocxTableCellBorders | null
   } = {}
   if (style.align !== undefined) next.align = style.align
   if (style.bold !== undefined) next.bold = style.bold
+  if (style.italic !== undefined) next.italic = style.italic
+  if (style.underline !== undefined) next.underline = style.underline
+  if (style.strike !== undefined) next.strike = style.strike
+  if (style.fontSize !== undefined) next.fontSize = style.fontSize
+  if (style.color !== undefined) next.color = style.color
   if (style.shade !== undefined) next.shade = style.shade
   if (style.vertical !== undefined) next.vertical = style.vertical
   if (style.borders !== undefined) next.borders = cloneTableCellBorders(style.borders)
@@ -300,6 +325,11 @@ function sameTableCellStyle(
   return (
     (left?.align ?? undefined) === (right?.align ?? undefined) &&
     (left?.bold ?? undefined) === (right?.bold ?? undefined) &&
+    (left?.italic ?? undefined) === (right?.italic ?? undefined) &&
+    (left?.underline ?? undefined) === (right?.underline ?? undefined) &&
+    (left?.strike ?? undefined) === (right?.strike ?? undefined) &&
+    (left?.fontSize ?? undefined) === (right?.fontSize ?? undefined) &&
+    (left?.color ?? undefined) === (right?.color ?? undefined) &&
     (left?.shade ?? undefined) === (right?.shade ?? undefined) &&
     (left?.vertical ?? undefined) === (right?.vertical ?? undefined) &&
     sameTableCellBorders(left?.borders, right?.borders)
@@ -723,6 +753,49 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     updateTableCellStyle(table, rowIndex, colIndex, (style) =>
       normalizeTableCellStyle({ ...(style ?? {}), bold: style?.bold !== true }),
     )
+  }
+
+  const toggleTableCellMark = (
+    table: DocxEditableTable,
+    rowIndex: number,
+    colIndex: number,
+    key: 'italic' | 'underline' | 'strike',
+  ) => {
+    updateTableCellStyle(table, rowIndex, colIndex, (style) =>
+      normalizeTableCellStyle({ ...(style ?? {}), [key]: style?.[key] !== true }),
+    )
+  }
+
+  const setTableCellFontSize = (
+    table: DocxEditableTable,
+    rowIndex: number,
+    colIndex: number,
+    value: string,
+  ) => {
+    updateTableCellStyle(table, rowIndex, colIndex, (style) => {
+      if (!value) {
+        if (style?.fontSize === null || style?.fontSize === undefined) return style
+        return normalizeTableCellStyle({ ...style, fontSize: null })
+      }
+      const size = Number(value)
+      if (!Number.isFinite(size) || size < 6 || size > 96) return style
+      return normalizeTableCellStyle({ ...(style ?? {}), fontSize: size })
+    })
+  }
+
+  const setTableCellColor = (
+    table: DocxEditableTable,
+    rowIndex: number,
+    colIndex: number,
+    color: string,
+  ) => {
+    updateTableCellStyle(table, rowIndex, colIndex, (style) => {
+      if (!color) {
+        if (style?.color === null || style?.color === undefined) return style
+        return normalizeTableCellStyle({ ...style, color: null })
+      }
+      return normalizeTableCellStyle({ ...(style ?? {}), color: color.toUpperCase() })
+    })
   }
 
   const setTableCellShade = (
@@ -1657,6 +1730,96 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                               >
                                 {t('bold')}
                               </button>
+                              {(
+                                [
+                                  ['italic', 'italic', 'doc-edit-table-cell-italic'],
+                                  ['underline', 'underline', 'doc-edit-table-cell-underline'],
+                                  ['strike', 'strike', 'doc-edit-table-cell-strike'],
+                                ] as const
+                              ).map(([key, labelKey, testId]) => (
+                                <button
+                                  key={key}
+                                  type="button"
+                                  onClick={() =>
+                                    toggleTableCellMark(
+                                      table,
+                                      activeTableCell.rowIndex,
+                                      activeTableCell.colIndex,
+                                      key,
+                                    )
+                                  }
+                                  aria-pressed={activeStyle?.[key] === true}
+                                  data-testid={`${testId}-${table.sourceIndex}`}
+                                  className={
+                                    activeStyle?.[key] === true
+                                      ? 'rounded bg-primary/10 px-1.5 py-0.5 font-medium text-foreground'
+                                      : 'rounded px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground'
+                                  }
+                                >
+                                  {t(labelKey)}
+                                </button>
+                              ))}
+                              <label className="flex items-center gap-1 text-muted-foreground">
+                                {t('fontSize')}
+                                <select
+                                  value={activeStyle?.fontSize ? String(activeStyle.fontSize) : ''}
+                                  onChange={(event) =>
+                                    setTableCellFontSize(
+                                      table,
+                                      activeTableCell.rowIndex,
+                                      activeTableCell.colIndex,
+                                      event.target.value,
+                                    )
+                                  }
+                                  data-testid={`doc-edit-table-cell-font-size-${table.sourceIndex}`}
+                                  className="h-6 rounded border border-border bg-background px-1 text-size-badge text-foreground"
+                                >
+                                  <option value="">{t('colorDefault')}</option>
+                                  {[8, 9, 10, 10.5, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36].map(
+                                    (size) => (
+                                      <option key={size} value={String(size)}>
+                                        {size}
+                                      </option>
+                                    ),
+                                  )}
+                                </select>
+                              </label>
+                              <label className="flex items-center gap-1 text-muted-foreground">
+                                {t('textColor')}
+                                <input
+                                  type="color"
+                                  value={`#${activeStyle?.color ?? '000000'}`}
+                                  onChange={(event) =>
+                                    setTableCellColor(
+                                      table,
+                                      activeTableCell.rowIndex,
+                                      activeTableCell.colIndex,
+                                      event.target.value.slice(1),
+                                    )
+                                  }
+                                  data-testid={`doc-edit-table-cell-color-${table.sourceIndex}`}
+                                  className="h-5 w-6 cursor-pointer rounded border border-border bg-background p-0"
+                                />
+                                {activeStyle?.color ? (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setTableCellColor(
+                                        table,
+                                        activeTableCell.rowIndex,
+                                        activeTableCell.colIndex,
+                                        '',
+                                      )
+                                    }
+                                    title={t('colorDefault')}
+                                    aria-label={t('colorDefault')}
+                                    data-testid={`doc-edit-table-cell-color-clear-${table.sourceIndex}`}
+                                    className="rounded px-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                                  >
+                                    ×
+                                  </button>
+                                ) : null}
+                              </label>
                               <label className="flex items-center gap-1 text-muted-foreground">
                                 {t('shade')}
                                 <select
@@ -1894,6 +2057,20 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                                           style={{
                                             textAlign: cellStyle?.align ?? undefined,
                                             fontWeight: cellStyle?.bold ? 700 : undefined,
+                                            fontStyle: cellStyle?.italic ? 'italic' : undefined,
+                                            textDecorationLine:
+                                              [
+                                                cellStyle?.underline ? 'underline' : '',
+                                                cellStyle?.strike ? 'line-through' : '',
+                                              ]
+                                                .filter(Boolean)
+                                                .join(' ') || undefined,
+                                            fontSize: cellStyle?.fontSize
+                                              ? `${cellStyle.fontSize}pt`
+                                              : undefined,
+                                            color: cellStyle?.color
+                                              ? `#${cellStyle.color}`
+                                              : undefined,
                                           }}
                                           className="block min-h-8 w-full min-w-[96px] resize-y bg-transparent px-2 py-1 text-label text-foreground outline-none focus:bg-muted/40"
                                         />
