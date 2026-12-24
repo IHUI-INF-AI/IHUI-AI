@@ -14724,6 +14724,8 @@
       "searchMatches": "{count} matches",
       "copyAll": "Copy all",
       "copyAllDone": "Copied all",
+      "orderNewest": "Newest first",
+      "orderOldest": "Oldest first",
       "clearSearch": "Clear search",
       "gestureHint": "Drag to pan · Pinch to zoom · Use node buttons to quote or copy",
       "copy": "Copy"

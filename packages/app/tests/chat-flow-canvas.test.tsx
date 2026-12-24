@@ -264,4 +264,38 @@ describe('RN 原生流式无限画布 ChatFlowCanvas', () => {
     expect(item.textContent).toContain('目标关键词')
     expect(within(item).getByText('目标关键词')).toBeTruthy()
   })
+
+  it('节点目录默认最新优先,可切换最早优先并保留原始序号', () => {
+    const r = render(
+      createElement(ChatFlowCanvas, {
+        t,
+        messages: [
+          { id: 'u1', role: 'user', content: '帮我写脚本' },
+          { id: 'a1', role: 'assistant', content: '第一段\n\n第二段' },
+        ],
+        isStreaming: false,
+      }),
+    )
+    const view = within(r.container)
+    fireEvent.click(view.getByTestId('flow-directory-button'))
+    const itemIds = () =>
+      Array.from(r.container.querySelectorAll('[data-testid^="flow-directory-item-"]')).map(
+        (el) => el.getAttribute('data-testid'),
+      )
+    expect(itemIds()).toEqual([
+      'flow-directory-item-a1-c-1',
+      'flow-directory-item-a1-c-0',
+      'flow-directory-item-u1-u-0',
+    ])
+    const orderButton = view.getByTestId('flow-directory-order')
+    expect(orderButton.textContent).toContain('chat.flowCanvas.orderNewest')
+    fireEvent.click(orderButton)
+    expect(orderButton.textContent).toContain('chat.flowCanvas.orderOldest')
+    expect(itemIds()).toEqual([
+      'flow-directory-item-u1-u-0',
+      'flow-directory-item-a1-c-0',
+      'flow-directory-item-a1-c-1',
+    ])
+    expect(view.getByTestId('flow-directory-item-u1-u-0').textContent).toContain('1. 你输入')
+  })
 })

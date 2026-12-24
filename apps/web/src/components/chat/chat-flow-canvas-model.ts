@@ -25,12 +25,14 @@ export {
   FLOW_COLLAPSE_CHARS,
   FLOW_COLLAPSE_LINES,
   FLOW_DIRECTORY_FILTERS,
+  FLOW_DIRECTORY_ORDERS,
   FLOW_VISIBLE_STEP,
   KIND_LABEL,
   MAX_SCALE,
   MIN_SCALE,
   WORLD_MAX_WIDTH,
   WORLD_MIN_WIDTH,
+  appendFlowQuote,
   clamp,
   flowConversationMarkdown,
   flowHighlightSegments,
@@ -45,7 +47,7 @@ export {
   toolStatusLabel,
 } from '@ihui/shared/chat'
 
-export type { FlowNodeKind, FlowNodeKindFilter, FlowTransform }
+export type { FlowDirectoryOrder, FlowNodeKind, FlowNodeKindFilter, FlowTransform }
 
 export type FlowNode = SharedFlowNode<ToolCall>
 export type FlowBuildCache = SharedFlowBuildCache<ToolCall>

@@ -14754,6 +14754,8 @@
       "searchMatches": "{count} 件一致",
       "copyAll": "全文をコピー",
       "copyAllDone": "全文をコピーしました",
+      "orderNewest": "新しい順",
+      "orderOldest": "古い順",
       "clearSearch": "検索をクリア",
       "gestureHint": "1 本指で移動 · 2 本指でズーム · ノード内のボタンで引用またはコピー",
       "copy": "コピー"

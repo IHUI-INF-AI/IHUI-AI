@@ -121,6 +121,7 @@ import {
   type MyCreationType,
 } from '@ihui/api-client'
 import { formatModelDisplayLabel } from '@ihui/shared/chat/model-picker'
+import { appendFlowQuote } from '@ihui/shared/chat/flow-canvas-model'
 import { AI_MARKING_QUICK_PROMPT } from '@ihui/shared/constants/edu-marking-quick-prompt'
 // D136(2026-10-01 立, 承 V4 #94/D84):高危工具审批 —— 面板 + 常驻待审批胶囊, // 三档 once/session/always 逐档对齐 web(tool-approval-dialog.tsx), 默认 once 最小特权。
 import { useToolApprovalQueue } from '../components/ai/ToolApprovalSheet'
@@ -4044,7 +4045,7 @@ export function ChatScreen() {
 
   const handleFlowQuote = useCallback(
     (text: string): void => {
-      setPrompt(text)
+      setPrompt((prev) => appendFlowQuote(prev, text))
       showToast('success', t('chat.flowCanvas.quoted'))
     },
     [setPrompt, showToast, t],

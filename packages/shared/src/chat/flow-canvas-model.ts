@@ -523,17 +523,22 @@ export interface FlowNodeSearchHit<TCall extends FlowToolCallLike = FlowToolCall
   index: number
 }
 
+/** 节点目录展示顺序:newest = 最新节点在前(长会话直达尾部,默认);oldest = 保持原对话顺序 */
+export type FlowDirectoryOrder = 'newest' | 'oldest'
+export const FLOW_DIRECTORY_ORDERS = ['newest', 'oldest'] as const
+
 /**
- * 节点目录搜索 + 类型筛选(Web / RN 单一判据):
+ * 节点目录搜索 + 类型筛选 + 排序(Web / RN 单一判据):
  *  - 空白关键词返回全部节点并保留原始下标;
  *  - 多个关键词用空白分隔,按 AND 匹配标题、正文、时间、类型标签;
  *  - options.kind 传具体节点类型时只返回该类型,传 'all' 或省略不过滤;
- *  - 不区分大小写,结果保持原对话顺序(由端侧决定正序或倒序展示)。
+ *  - options.order 默认 'oldest'(保持原顺序);'newest' 返回倒序但 index 仍是原始序号;
+ *  - 不区分大小写,排序不改变任何节点的 index。
  */
 export function searchFlowNodes<TCall extends FlowToolCallLike>(
   nodes: readonly FlowNode<TCall>[],
   query: string,
-  options?: { kind?: FlowNodeKindFilter },
+  options?: { kind?: FlowNodeKindFilter; order?: FlowDirectoryOrder },
 ): FlowNodeSearchHit<TCall>[] {
   const kind = options?.kind ?? 'all'
   const tokens = flowSearchTokens(query)
@@ -547,7 +552,23 @@ export function searchFlowNodes<TCall extends FlowToolCallLike>(
     const haystack = `${node.title}\n${node.text}\n${node.time}\n${KIND_LABEL[node.kind]}\n${node.kind}`.toLowerCase()
     if (tokens.every((token) => haystack.includes(token))) hits.push({ node, index })
   })
-  return hits
+  return options?.order === 'newest' ? hits.reverse() : hits
+}
+
+/**
+ * 引用内容写入输入框草稿(Web / RN 单一真相源):
+ *  - 草稿为空:直接填入引用正文(保持「引用到输入框」原行为);
+ *  - 草稿已有内容:换行追加,不覆盖用户正在写的问题,可连续引用多个节点;
+ *  - 草稿末尾已经是同一段引用:不重复追加。
+ */
+export function appendFlowQuote(draft: string, quote: string): string {
+  const incoming = String(quote ?? '').trim()
+  const current = String(draft ?? '')
+  if (!incoming) return current
+  if (!current.trim()) return incoming
+  const trimmedEnd = current.trimEnd()
+  if (trimmedEnd.endsWith(incoming)) return current
+  return `${trimmedEnd}\n\n${incoming}`
 }
 
 /**

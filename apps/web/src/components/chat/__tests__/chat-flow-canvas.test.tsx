@@ -435,6 +435,43 @@ describe('ChatFlowCanvas · 无限画布渲染与交互', () => {
     expect(item.textContent).toContain('目标关键词')
     expect(item.querySelector('mark')?.textContent).toBe('目标关键词')
   })
+
+  it('节点目录默认最新优先,可切换最早优先并保留原始序号,搜索支持一键清空', () => {
+    render(
+      <ChatFlowCanvas
+        messages={[
+          { id: 'u1', role: 'user', content: '第一个问题', createdAt: 1 } as ChatMessage,
+          assistantMessage({ id: 'a1', content: '第一段回答\n\n第二段回答' }),
+        ]}
+        isStreaming={false}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: '节点目录' }))
+    const orderIds = () =>
+      screen.getAllByTestId(/^flow-directory-item-/).map((el) => el.getAttribute('data-testid'))
+    expect(orderIds()).toEqual([
+      'flow-directory-item-a1-c-1',
+      'flow-directory-item-a1-c-0',
+      'flow-directory-item-u1-u-0',
+    ])
+    const toggle = screen.getByTestId('flow-directory-order')
+    expect(toggle.textContent).toBe('最新优先')
+    fireEvent.click(toggle)
+    expect(toggle.textContent).toBe('最早优先')
+    expect(orderIds()).toEqual([
+      'flow-directory-item-u1-u-0',
+      'flow-directory-item-a1-c-0',
+      'flow-directory-item-a1-c-1',
+    ])
+    expect(screen.getByTestId('flow-directory-item-u1-u-0').textContent).toContain('1. [输入]')
+
+    const search = screen.getByPlaceholderText('搜索节点内容…') as HTMLInputElement
+    fireEvent.change(search, { target: { value: '第二段' } })
+    expect(orderIds()).toEqual(['flow-directory-item-a1-c-1'])
+    fireEvent.click(screen.getByTestId('flow-directory-search-clear'))
+    expect(search.value).toBe('')
+    expect(orderIds()).toHaveLength(3)
+  })
 })
 
 describe('流式画布性能 · 节点复用(2026-12-17 对标 Chrome)', () => {

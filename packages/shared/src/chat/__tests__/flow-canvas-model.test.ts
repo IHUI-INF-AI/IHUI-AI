@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   FLOW_DIRECTORY_FILTERS,
+  FLOW_DIRECTORY_ORDERS,
+  appendFlowQuote,
   buildFlowNodes,
   flowConversationMarkdown,
   flowHighlightSegments,
@@ -125,6 +127,39 @@ describe('shared flow canvas model', () => {
     expect(searchFlowNodes(nodes, '', { kind: 'all' }).map((hit) => hit.index)).toEqual(
       nodes.map((_, index) => index),
     )
+  })
+
+  it('searchFlowNodes 支持最新优先/最早优先排序,倒序时保留原始序号', () => {
+    const nodes = buildFlowNodes(
+      [
+        { id: 'u1', role: 'user', content: '问题' },
+        { id: 'a1', role: 'assistant', content: '回答\n\n补充' },
+        { id: 'a2', role: 'assistant', content: '', error: '报错' },
+      ],
+      false,
+    )
+    expect(FLOW_DIRECTORY_ORDERS).toEqual(['newest', 'oldest'])
+    const newest = searchFlowNodes(nodes, '', { order: 'newest' })
+    expect(newest.map((hit) => hit.index)).toEqual([3, 2, 1, 0])
+    expect(newest[0]?.node.kind).toBe('error')
+    const oldest = searchFlowNodes(nodes, '', { order: 'oldest' })
+    expect(oldest.map((hit) => hit.index)).toEqual([0, 1, 2, 3])
+    expect(oldest[0]?.node.kind).toBe('user')
+    expect(
+      searchFlowNodes(nodes, '回答', { order: 'newest' }).map((hit) => hit.index),
+    ).toEqual([1])
+  })
+
+  it('appendFlowQuote 空草稿直接填入,已有草稿换行追加且不重复追加同一引用', () => {
+    expect(appendFlowQuote('', '第一段引用')).toBe('第一段引用')
+    expect(appendFlowQuote('   ', '第一段引用')).toBe('第一段引用')
+    expect(appendFlowQuote('我先写的问题', '第一段引用')).toBe(
+      '我先写的问题\n\n第一段引用',
+    )
+    expect(appendFlowQuote('我先写的问题\n\n第一段引用', '第一段引用')).toBe(
+      '我先写的问题\n\n第一段引用',
+    )
+    expect(appendFlowQuote('保留草稿', '')).toBe('保留草稿')
   })
 
   it('flowHighlightSegments 按关键词切出命中片段且拼回原文不变', () => {

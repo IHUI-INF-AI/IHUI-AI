@@ -14754,6 +14754,8 @@
       "searchMatches": "{count}개 일치",
       "copyAll": "전체 복사",
       "copyAllDone": "전체 복사됨",
+      "orderNewest": "최신순",
+      "orderOldest": "오래된 순",
       "clearSearch": "검색 지우기",
       "gestureHint": "한 손가락으로 이동 · 두 손가락으로 확대/축소 · 노드 버튼으로 인용 또는 복사",
       "copy": "복사"

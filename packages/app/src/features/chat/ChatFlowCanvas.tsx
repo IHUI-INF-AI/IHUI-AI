@@ -53,6 +53,7 @@ import {
   searchFlowNodes,
   toolStatusLabel,
   type FlowBuildCache,
+  type FlowDirectoryOrder,
   type FlowMessageLike,
   type FlowNode,
   type FlowNodeKind,
@@ -508,6 +509,8 @@ export function ChatFlowCanvas({
   const [dirOpen, setDirOpen] = useState(false)
   const [dirQuery, setDirQuery] = useState('')
   const [dirKind, setDirKind] = useState<FlowNodeKindFilter>('all')
+  const [dirOrder, setDirOrder] = useState<FlowDirectoryOrder>('newest')
+  const dirListRef = useRef<ScrollView | null>(null)
   const [copiedAll, setCopiedAll] = useState(false)
   const [highlightId, setHighlightId] = useState<string | null>(null)
   const [copiedId, setCopiedId] = useState<string | null>(null)
@@ -531,17 +534,21 @@ export function ChatFlowCanvas({
     setDirOpen(false)
     setDirQuery('')
     setDirKind('all')
+    setDirOrder('newest')
     setCopiedAll(false)
     applyViewport({ x: 0, y: 0, zoom: 1 })
   }, [conversationKey, applyViewport])
 
-  const directoryMatches = useMemo(
-    () => searchFlowNodes(nodes, dirQuery, { kind: dirKind }),
-    [nodes, dirQuery, dirKind],
+  const directoryHits = useMemo(
+    () => searchFlowNodes(nodes, dirQuery, { kind: dirKind, order: dirOrder }),
+    [nodes, dirQuery, dirKind, dirOrder],
   )
-  const directoryHits = useMemo(() => [...directoryMatches].reverse(), [directoryMatches])
   const dirFiltered = dirQuery.trim().length > 0 || dirKind !== 'all'
   const copyAllText = useMemo(() => flowConversationMarkdown(nodes), [nodes])
+  useEffect(() => {
+    if (!dirOpen) return
+    dirListRef.current?.scrollTo?.({ y: 0, animated: false })
+  }, [dirOpen, dirQuery, dirKind, dirOrder])
 
   const worldWidth = Math.max(canvasSize.width || VIEWPORT_FALLBACK_WIDTH, WORLD_MIN_WIDTH)
   const cardWidth = Math.min(
@@ -688,11 +695,13 @@ export function ChatFlowCanvas({
     setDirOpen(false)
     setDirQuery('')
     setDirKind('all')
+    setDirOrder('newest')
   }, [])
 
   const openDirectory = useCallback(() => {
     setDirQuery('')
     setDirKind('all')
+    setDirOrder('newest')
     setDirOpen(true)
   }, [])
 
@@ -1116,6 +1125,25 @@ export function ChatFlowCanvas({
                 </Text>
               </View>
               <View style={stylesStatic.dirHeadActions}>
+                <Button
+                  variant="ghost"
+                  size="mini"
+                  onPress={() =>
+                    setDirOrder((prev) => (prev === 'newest' ? 'oldest' : 'newest'))
+                  }
+                  accessibilityLabel={
+                    dirOrder === 'newest'
+                      ? t('chat.flowCanvas.orderNewest')
+                      : t('chat.flowCanvas.orderOldest')
+                  }
+                  testID="flow-directory-order"
+                >
+                  <Text style={[stylesStatic.dirCopyText, { color: tk.text.primary }]}>
+                    {dirOrder === 'newest'
+                      ? t('chat.flowCanvas.orderNewest')
+                      : t('chat.flowCanvas.orderOldest')}
+                  </Text>
+                </Button>
                 {onCopy && copyAllText ? (
                   <Button
                     variant="ghost"
@@ -1208,6 +1236,7 @@ export function ChatFlowCanvas({
               })}
             </ScrollView>
             <ScrollView
+              ref={dirListRef}
               style={stylesStatic.dirList}
               contentContainerStyle={stylesStatic.dirListContent}
               keyboardShouldPersistTaps="handled"

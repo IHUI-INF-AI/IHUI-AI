@@ -740,6 +740,8 @@
       "searchMatches": "符合 {{count}} 個",
       "copyAll": "複製全文",
       "copyAllDone": "已複製全文",
+      "orderNewest": "最新優先",
+      "orderOldest": "最早優先",
       "clearSearch": "清除搜尋",
       "gestureHint": "單指拖動畫面 · 雙指縮放 · 點節點內按鈕可引用或複製",
       "kindUser": "輸入",

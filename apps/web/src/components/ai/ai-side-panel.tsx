@@ -211,6 +211,7 @@ import {
   type ForkFailureReason,
   collectPaneLeaves,
 } from '@ihui/shared/chat/multi-pane'
+import { appendFlowQuote } from '@ihui/shared/chat/flow-canvas-model'
 
 /* ──────────────────────────────────────────────────────────────────────────────
  * 懒加载边界(2026-09-30 立 · AI 面板首屏延迟根治)
@@ -1253,7 +1254,9 @@ export function AISidePanel() {
   const conversationModel = useChatStore(selectRootConversationModel)
   // 性能(2026-12-17 对标 Chrome):引用回调必须稳定,否则 FlowNodeCard 的 memo 每次根渲染都被击穿。
   const handleFlowQuote = React.useCallback((text: string) => {
-    useChatStore.setState({ draftInput: text })
+    useChatStore.setState((state) => ({
+      draftInput: appendFlowQuote(state.draftInput ?? '', text),
+    }))
   }, [])
 
   // 登录弹窗打开状态(2026-07-31 立,双重保险):

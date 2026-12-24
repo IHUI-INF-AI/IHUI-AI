@@ -26,6 +26,7 @@ import {
   searchFlowNodes,
 } from './chat-flow-canvas-model'
 import type {
+  FlowDirectoryOrder,
   FlowNode,
   FlowNodeKindFilter,
   FlowTransform,
@@ -109,15 +110,20 @@ export function ChatFlowCanvas({
   const [outlineOpen, setOutlineOpen] = React.useState(false)
   const [outlineQuery, setOutlineQuery] = React.useState('')
   const [outlineKind, setOutlineKind] = React.useState<FlowNodeKindFilter>('all')
+  const [outlineOrder, setOutlineOrder] = React.useState<FlowDirectoryOrder>('newest')
+  const outlineListRef = React.useRef<HTMLDivElement | null>(null)
   const [expandedIds, setExpandedIds] = React.useState<Set<string>>(() => new Set())
   const [highlightedId, setHighlightedId] = React.useState<string | null>(null)
   const highlightTimerRef = React.useRef<number | null>(null)
 
   const outlineHits = React.useMemo(
-    () => searchFlowNodes(nodes, outlineQuery, { kind: outlineKind }),
-    [nodes, outlineQuery, outlineKind],
+    () => searchFlowNodes(nodes, outlineQuery, { kind: outlineKind, order: outlineOrder }),
+    [nodes, outlineQuery, outlineKind, outlineOrder],
   )
   const outlineFiltered = outlineQuery.trim().length > 0 || outlineKind !== 'all'
+  React.useEffect(() => {
+    if (outlineListRef.current) outlineListRef.current.scrollTop = 0
+  }, [outlineOpen, outlineQuery, outlineKind, outlineOrder])
   const copyAllText = React.useMemo(() => flowConversationMarkdown(nodes), [nodes])
   const copiedAll = copiedId === '__flow_all__'
 
@@ -212,6 +218,7 @@ export function ChatFlowCanvas({
     setOutlineOpen(false)
     setOutlineQuery('')
     setOutlineKind('all')
+    setOutlineOrder('newest')
     setExpandedIds(new Set())
     scheduleFollow()
   }, [resetKey, scheduleFollow])
@@ -523,6 +530,7 @@ export function ChatFlowCanvas({
     setOutlineOpen(false)
     setOutlineQuery('')
     setOutlineKind('all')
+    setOutlineOrder('newest')
   }, [])
 
   /** 目录项内直接引用:内容写回输入框后收起目录,不用先跳过去再找引用按钮 */
@@ -780,6 +788,17 @@ export function ChatFlowCanvas({
               {outlineFiltered ? t('flow.searchMatches', { count: outlineHits.length }) : t('flow.outlineTitle')}
             </span>
             <div className="flex shrink-0 items-center gap-1">
+              <Button
+                type="button"
+                size="2xs"
+                variant="ghost"
+                data-testid="flow-directory-order"
+                onClick={() =>
+                  setOutlineOrder((prev) => (prev === 'newest' ? 'oldest' : 'newest'))
+                }
+              >
+                {outlineOrder === 'newest' ? t('flow.orderNewest') : t('flow.orderOldest')}
+              </Button>
               {copyAllText && (
                 <Button
                   type="button"
@@ -796,14 +815,27 @@ export function ChatFlowCanvas({
               </span>
             </div>
           </div>
-          <div className="border-b border-line-divider p-1.5">
+          <div className="flex items-center gap-1 border-b border-line-divider p-1.5">
             <Input
               value={outlineQuery}
               onChange={(event) => setOutlineQuery(event.target.value)}
               placeholder={t('flow.searchPlaceholder')}
               aria-label={t('flow.searchPlaceholder')}
-              className="font-[weight:inherit] h-7 px-2 text-label"
+              className="font-[weight:inherit] h-7 min-w-0 flex-1 px-2 text-label"
             />
+            {outlineQuery && (
+              <Button
+                type="button"
+                size="2xs"
+                variant="ghost"
+                className="h-7 shrink-0 px-1.5"
+                aria-label={t('flow.clearSearch')}
+                data-testid="flow-directory-search-clear"
+                onClick={() => setOutlineQuery('')}
+              >
+                ×
+              </Button>
+            )}
           </div>
           <div className="flex flex-wrap gap-1 border-b border-line-divider p-1.5" data-flow-no-pan>
             {FLOW_DIRECTORY_FILTERS.map((kind) => {
@@ -822,7 +854,7 @@ export function ChatFlowCanvas({
               )
             })}
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto p-1">
+          <div className="min-h-0 flex-1 overflow-y-auto p-1" ref={outlineListRef}>
             {outlineHits.length === 0 ? (
               <p className="px-2 py-6 text-center text-size-caption text-muted-foreground">
                 {t('flow.searchEmpty')}
