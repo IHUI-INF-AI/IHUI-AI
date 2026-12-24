@@ -38,22 +38,31 @@ const MARKED_SAFE = readFileSync(
 
 describe('Magpie Artifacts offline bundled libraries', () => {
   it('bundles the expected libraries, fonts and license notice with real sizes', () => {
-    expect(bundledArtifactLibNames()).toEqual([
-      'chart.js',
-      'dm-sans.woff2',
-      'fonts.css',
-      'grid.css',
-      'grid.js',
-      'inter.woff2',
-      'lucide.js',
-      'marked.js',
-      'mermaid.js',
-      'react-dom.js',
-      'react.js',
-      'space-grotesk.woff2',
-      'sucrase.js',
-      'tailwind.js',
-    ])
+    const names = bundledArtifactLibNames()
+    expect(names).toEqual([...names].sort())
+    expect(names).toEqual(
+      expect.arrayContaining([
+        'chart.js',
+        'dm-sans.woff2',
+        'fonts.css',
+        'grid.css',
+        'grid.js',
+        'inter.woff2',
+        'lucide.js',
+        'marked.js',
+        'mermaid.js',
+        'react-dom.js',
+        'react.js',
+        'space-grotesk.woff2',
+        'sucrase.js',
+        'tailwind.js',
+        'd3.js',
+        'three.js',
+        'katex.js',
+        'katex.css',
+      ]),
+    )
+    expect(names.filter((n) => n.startsWith('katex-') && n.endsWith('.woff2'))).toHaveLength(20)
     const manifest = artifactLibManifest(ARTIFACT_LIBS_PATH, true)
     const byName = new Map(manifest.map((m) => [m.name, m]))
     expect(manifest.map((m) => m.name)).toEqual([...manifest.map((m) => m.name)].sort())
@@ -72,6 +81,11 @@ describe('Magpie Artifacts offline bundled libraries', () => {
       ['lucide.js', 500_000, 'text/javascript', 'LucideReact', '1.37.0'],
       ['tailwind.js', 250_000, 'text/javascript', '--tw-', '4.3.5'],
       ['sucrase.js', 150_000, 'text/javascript', 'Sucrase', '3.35.0'],
+      ['d3.js', 250_000, 'text/javascript', 'd3', '7.9.0'],
+      ['three.js', 500_000, 'text/javascript', 'THREE', '0.170.0'],
+      ['katex.js', 200_000, 'text/javascript', 'katex', '0.16.21'],
+      ['katex.css', 15_000, 'text/css', 'KaTeX_AMS', '0.16.21'],
+      ['katex-KaTeX_AMS-Regular.woff2', 5_000, 'font/woff2', 'wOF2', '0.16.21'],
     ] as const
     for (const [name, minBytes, ctPrefix, marker, version] of checks) {
       const entry = byName.get(name)
