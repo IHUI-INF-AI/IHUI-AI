@@ -125,7 +125,8 @@ desktop_computer 安全内核
 `desktop_annotation_overlay.rs` + `shell/desktop-annotation.html` / `desktop-annotation.js` 让 AI 不只动手,还能在真实屏幕上直接指出目标(Skydive 类「边想边指」):
 
 - **窗口形态**:全虚拟屏幕覆盖的透明置顶窗口 `desktop-annotation-overlay`(用 `GetSystemMetrics` 的 `SM_XVIRTUALSCREEN/SM_YVIRTUALSCREEN/SM_CXVIRTUALSCREEN/SM_CYVIRTUALSCREEN` 覆盖多显示器),鼠标穿透、不抢焦点、不进任务栏;复用 `exclude_from_capture` 从截屏排除,不会污染模型下一帧截图;独立 WebView2 profile `desktop-annotation-overlay-profile`。
-- **标注类型**:`box` 画框、`spotlight` 高亮圈、`arrow` 箭头(含箭头头部)、`label` 文字标注;文案最多 60 字,显示时长默认 2600ms(800–8000ms),新标注按序号覆盖旧标注,到期由 Rust 隐藏窗口。
+- **标注类型**:`box` 画框、`spotlight` 高亮圈、`arrow` 箭头(含箭头头部)、`label` 文字标注;文案最多 60 字。默认 `persist=false` 显示 2600ms(800–8000ms)后自动消失,新临时标注覆盖旧临时标注;传 `persist=true` 时常驻保留(最多 12 条,可叠加),直到用户说「清除标注」或调用 `overlay_clear`;保持旧点击穿透、独立 profile 与截屏排除不变。
+- **清除入口**:模型可经 `desktop_act` / `overlay_clear` 清除全部屏幕标注;用户可对桌面协作条说「清除标注 / 清除屏幕标注 / 清空标注 / clear annotations」,走本地快捷口令零模型延迟并写入 HUD 与操作时间线;清除不受急停/接管阻断(只清覆盖层,不动键鼠与 AI 会话)。
 - **坐标换算**:工具参数与模型截图使用同一套真实屏幕物理像素;标注页按窗口原点 `originX/originY` 与缩放 `scale` 换算到自身 CSS 坐标,单显示器与同缩放多显示器一致。
 - **入口**:由 `desktop_computer::execute_session_action("overlay_annotate", params)` 调用;急停或用户接管状态下拒绝(`USER_TAKEOVER`);不改键鼠状态,guide(只指不点)模式也允许;动作摘要写入 HUD(`在屏幕上画框标出目标：…`),成功/失败写入现有 AI 操作时间线。
 - **零 IPC 面**:不新增 Tauri 命令/权限,网页与模型只能经 agent-control → MCP `overlay_annotate` 触发。
@@ -139,12 +140,13 @@ desktop_computer 安全内核
 | --- | --- | --- |
 | `desktop_observe` | 组合 `screenshot_screen` + 前台 `active_window`,一次看清屏幕和目标窗口 | 只读观察豁免审批 |
 | `desktop_act` | 按白名单转发一条桌面动作(`COMPUTER_ACTIONS` 10 项 + `overlay_annotate`、`session_*`);另可传 `steps` 一次提交最多 8 步小计划(见 8.7) | 高危审批;未知动作直接 `UNSUPPORTED_ACTION` |
-| `overlay_annotate` | 在真实屏幕上画框/高亮/箭头/文字 | 不改键鼠状态,管理员可用 |
+| `overlay_annotate` | 在真实屏幕上画框/高亮/箭头/文字,默认自动消失;传 `persist:true` 可常驻 | 不改键鼠状态,管理员可用 |
+| `overlay_clear` | 立即清除屏幕上全部常驻与临时标注 | 不改键鼠状态,管理员可用 |
 | `session_status` | 读取模式/急停/接管/当前动作等会话状态 | 只读观察豁免审批 |
 | `session_resume` | 恢复被急停或接管的会话;原生侧弹本机确认框,必须用户在电脑前点“是”,模型不能自批 | 高危审批 + 本机确认 |
 | `session_stop` | 立即急停并停止 HUD 流动 | 高危审批 |
 
-- **原生动作隔离**:`COMPUTER_ACTIONS` 仍保持 10 项(Web 页面桥只实现这 10 项,不改 `ComputerControlActionType`);`DESKTOP_SESSION_ACTIONS` 单独列 4 项原生会话动作,`reported_actions()` 在总开关开启时上报两表合并 14 项,`status_json()` 额外返回 `sessionActions`。原生桥按动作命中分派 `execute_session_action` 或 `execute_action`。
+- **原生动作隔离**:`COMPUTER_ACTIONS` 仍保持 10 项(Web 页面桥只实现这 10 项,不改 `ComputerControlActionType`);`DESKTOP_SESSION_ACTIONS` 单独列 5 项原生会话动作(`overlay_annotate`、`overlay_clear`、`session_status`、`session_resume`、`session_stop`),`reported_actions()` 在总开关开启时上报两表合并 15 项,`status_json()` 额外返回 `sessionActions`。原生桥按动作命中分派 `execute_session_action` 或 `execute_action`。
 - **MCP 注册**:六枚工具定义与 `_TOOL_HANDLERS` 写入 `mcp_server.py`,并进入 `_ADMIN_ONLY_TOOLS`;`agent_loop_v2` 把 `desktop_`、`session_` 前缀并入高危族,但 `desktop_observe` / `session_status` 在只读观察豁免表内(同批更新 `test_readonly_observe_tools.py` 与 `plan_mode.READONLY_TOOLS`)。
 - **危险动作边界**:`desktop_act` 转发到原生侧后仍走四档模式、本机确认框、物理接管、双击 Esc 急停;输入动作不做自动重试。
 
@@ -644,6 +646,20 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **安全边界**:不涉及文字输入,不进隐私输入拦截,`waitControlMs` 不适用;仍受总开关、四档模式、急停、人工接管、窗口守卫与重复/循环守卫约束;参数非法返回 `PARAM_INVALID`,没有外部前台窗口返回 `NO_FOREGROUND_WINDOW`。
 - **验证**:Rust 5 个桌面模块单测合计 103 项通过(另 2 项真实桌面端到端验收默认忽略)——`desktop_quick_commands` 37(新增 `parses_window_edge_anchor_aliases` 并扩充 `parses_window_center_or_monitor_with_size_aliases`)、`desktop_computer` 48(新增 `窗口贴边对齐参数校验与几何计算`)、`desktop_hud_window` 10、`desktop_privacy` 4、`desktop_uia` 4;AI 服务观察/小计划/快判测试 28 项通过(新增 `test_desktop_act_routes_window_anchor_schema`);动作契约守门 20 项(动作清单 10 个)、桌面通道注册表 34/34、HUD 统计脚本 `node --check` 通过。
 - **真实桌面端到端验收**:在 `窗口居中与相对移动真实窗口端到端验收` 末尾追加本地口令「把窗口对齐到屏幕右边」与「把窗口对齐到屏幕右下角」;贴右回执为 `{"anchor":"right","height":520,"width":760,"windowAction":"move_window","x":960,"y":76}`,贴右下角回执为 `{"anchor":"bottom-right","height":520,"width":760,"windowAction":"move_window","x":960,"y":152}`;结束回读真实窗口矩形 `(960, 152, 760, 520)` 与回执一致;手动运行 1 passed(约 0.57 秒)。
+
+## 9. 验证
+
+### 8.52 官方 Skydive 对齐第一批:操作速度、静音、清除标注、HUD 全局快捷键(平台独占:Windows 桌面端)
+
+按官方 OpenAI Skydive 帮助文档逐项对照(完整对照与剩余差距见 `docs/architecture/skydive-official-parity.md`),本批原地补齐四项已有界面的缺口,不引入 Electron、不整包 fork、不新增桌面动作契约(网页十动作不变),统一复用现有 HUD、语音流与标注层:
+
+- **操作速度三档**:新增 `desktop_skydive_settings.rs`,持久化 `action_speed`(默认 `balanced`)到 `<app_config_dir>/skydive-settings.json`,启动 `init` 读盘、热路径只读内存;`deliberate`/`balanced`/`fast` 分别控制连点间隔 40/18/8ms、打字逐字延迟 18/4/0ms、分段粘贴间隔 12/4/0ms、拖拽默认时长 600/350/200ms。HUD 标题旁速度徽章点击循环三档(或 `fireAction('speed:<值>')` 直设),回执即时刷新;`overlay_clear` 与只读观察不受速度影响。
+- **麦克风静音**:HUD 语音活跃时显示麦克风按钮,点击翻转静音并经 `desktop-hud-toggle-mute` 事件同步主窗;Web `useRealtimeVoice` 新增 `muted`/`toggleMute`,静音时采集回调直接丢弃上行帧并清零音量,不关闭语音连接、不打断 AI 当前任务;对话胶囊同批补静音按钮;语音会话结束或切换活跃态自动解除静音;`desktop-hud-voice.ts` 新增 `onDesktopHudToggleMute` 统一订阅,供 HUD 与胶囊共用一份状态出口。
+- **常驻标注与清除**:`overlay_annotate` 新增可选 `persist`(默认 false),常驻标注最多 12 条叠加保留;新增会话动作/本地口令「清除标注」清除全部标注,`DESKTOP_SESSION_ACTIONS` 4→5、MCP `desktop_act` 白名单与 schema 同批加入 `overlay_clear`,不新增工具名。
+- **HUD 全局快捷键**:启动时注册系统级 `Ctrl+Alt+H` 切换 HUD 显隐(`IHUI_DESKTOP_HUD_SHORTCUT` 可覆盖,注册失败只记日志不阻断启动);隐藏复用现有 `mark_dismissed`,再次显示清 dismissed 并 `ensure_hud_window`,与 X 最小化、双击 Esc 急停共存。
+- **HUD 宽度**:随静音按钮与速度徽章,窗口宽 492→540、页面内宽 476→524,保持顶部居中与拖拽/贴角不变。
+- **验证**:Rust 7 个模块单测 109 项通过(另 2 项真实窗口端到端验收默认忽略)——`desktop_skydive_settings` 2、`desktop_quick_commands` 37、`desktop_computer` 48、`desktop_hud_window` 10、`desktop_annotation_overlay` 4、`desktop_privacy` 4、`desktop_uia` 4;真实窗口 E2E 1 项通过(含贴右/贴右下回读);Web 实时语音 hook 测试 12 项通过(新增静音切换不关闭连接断言);AI 服务四文件测试 35 项通过(含新增 `test_desktop_act_routes_overlay_clear_and_persist_schema`);HUD/标注/统计脚本 `node --check`、动作契约守门 20 项(动作 10 个)、桌面通道注册表 34/34 通过。
+- **已知边界(未自称与官方逐项一致)**:连续视频流式看屏、边说边执行、自由绘图与悬停单独删/自定义标注配色、模型速度档、用量阈值提示、独立鼠标速度、自定义指令接入 prompt 仍未实现;详见官方对照文档。
 
 ## 9. 验证
 

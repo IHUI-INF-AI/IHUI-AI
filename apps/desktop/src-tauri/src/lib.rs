@@ -61,6 +61,8 @@ mod desktop_quick_commands;
 mod desktop_uia;
 // 2026-12-23 立:截屏隐私屏蔽(密码管理器/指定应用/密码输入框)。
 mod desktop_privacy;
+// 2026-12-24 立:Skydive 类桌面设置(操作速度三档,落 skydive-settings.json)。
+mod desktop_skydive_settings;
 // 2026-11-25 立:AI 画中画监看窗(独立 Tauri 窗加载 Web /browser-pip,接 Browser Hub
 // 的帧/任务条/检查点/phase;与 embedded_browser 的本地浏览器小窗分属两条产品线)。
 mod browser_pip_window;
@@ -8367,6 +8369,7 @@ pub fn run() {
             // 放在窗口判定之后而不是之前:没有界面的进程不应注册 desktop 端点,
             // 否则 api 会把指令推给一个永远不会执行 WebView2 动作的幽灵实例。
             desktop_agent_bridge::spawn(app.handle().clone());
+            desktop_skydive_settings::init(app.handle());
             desktop_computer::spawn_guard(app.handle().clone());
             desktop_cursor_overlay::init(app.handle().clone());
             desktop_annotation_overlay::init(app.handle().clone());
@@ -8697,6 +8700,22 @@ pub fn run() {
                     }
                 }
             });
+            // Ctrl+Alt+H:唤起/收起 Skydive 类桌面协作条 HUD(系统级,任何应用前台都可按)。
+            // 可用 IHUI_DESKTOP_HUD_SHORTCUT 覆盖,非法或注册失败只记日志,不影响其它快捷键。
+            let hud_shortcut = std::env::var("IHUI_DESKTOP_HUD_SHORTCUT")
+                .ok()
+                .filter(|value| !value.trim().is_empty())
+                .unwrap_or_else(|| "Ctrl+Alt+H".to_string());
+            if let Err(error) = app.global_shortcut().on_shortcut(
+                hud_shortcut.as_str(),
+                |app, _shortcut, event| {
+                    if event.state == ShortcutState::Pressed {
+                        desktop_hud_window::toggle_hud_from_shortcut(app);
+                    }
+                },
+            ) {
+                log::warn!("[desktop-hud] 注册全局快捷键 {hud_shortcut} 失败: {error}");
+            }
             #[cfg(feature = "r8-selftest")]
             if std::env::var("IHUI_R8_SELFTEST").as_deref() == Ok("1") {
                 let handle = app.handle().clone();
