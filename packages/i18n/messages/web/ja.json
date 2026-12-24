@@ -10059,6 +10059,28 @@
       "policyTip": "ポリシー",
       "deleteAria": "{label} を削除",
       "deleteTip": "削除"
+    },
+    "wechatCreateAccount": {
+      "labelRequired": "アカウント名を入力してください",
+      "bridgeUrlRequired": "ローカルブリッジには baseUrl が必要です",
+      "createFailed": "作成に失敗しました",
+      "addButton": "WeChat アカウントを追加",
+      "title": "WeChat アカウントを追加",
+      "desc": "iLink は Tencent 公式の QR ログインを使用し、ローカルブリッジは WeChatFerry / RPA / chatlog に接続します。Mock はデモ用です。",
+      "labelName": "アカウント名",
+      "labelPlaceholder": "例：メイン / 運用サブ",
+      "backend": "バックエンド",
+      "ilinkOption": "iLink 公式（個人チャットのみ）",
+      "bridgeOption": "ローカル HTTP ブリッジ（グループチャット対応）",
+      "mockOption": "Mock（デモ/テスト）",
+      "bridgeUrl": "ブリッジ URL",
+      "bridgeProtocol": "規約：GET /status、GET /messages?since=、POST /message、POST /typing。",
+      "bridgeToken": "ブリッジ Token（任意）",
+      "bridgeTokenPlaceholder": "Authorization: Bearer としてブリッジに送信",
+      "webhookSecret": "Webhook Secret（推奨）",
+      "webhookSecretPlaceholder": "ブリッジが受信メッセージをプッシュする際の署名検証キー",
+      "cancel": "キャンセル",
+      "create": "作成"
     }
   },
   "connectors": {

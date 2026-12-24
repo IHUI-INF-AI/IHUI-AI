@@ -10029,6 +10029,28 @@
       "policyTip": "策略",
       "deleteAria": "{label} 刪除",
       "deleteTip": "刪除"
+    },
+    "wechatCreateAccount": {
+      "labelRequired": "請填寫帳號名稱",
+      "bridgeUrlRequired": "本機橋必須填寫 baseUrl",
+      "createFailed": "建立失敗",
+      "addButton": "新增微信帳號",
+      "title": "新增微信帳號",
+      "desc": "iLink 使用騰訊官方掃碼通道；本機橋對接 WeChatFerry / RPA / chatlog；Mock 用於示範。",
+      "labelName": "帳號名稱",
+      "labelPlaceholder": "例如：主號 / 營運小號",
+      "backend": "接入後端",
+      "ilinkOption": "iLink 官方（僅私聊）",
+      "bridgeOption": "本機 HTTP 橋（支援群聊）",
+      "mockOption": "Mock（示範/測試）",
+      "bridgeUrl": "橋位址",
+      "bridgeProtocol": "約定 GET /status、GET /messages?since=、POST /message、POST /typing。",
+      "bridgeToken": "橋 Token（選填）",
+      "bridgeTokenPlaceholder": "作為 Authorization: Bearer 傳給橋",
+      "webhookSecret": "Webhook Secret（建議）",
+      "webhookSecretPlaceholder": "橋主動推送入站訊息時的驗簽金鑰",
+      "cancel": "取消",
+      "create": "建立"
     }
   },
   "connectors": {
