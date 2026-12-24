@@ -4,6 +4,7 @@
 'use client'
 
 import { formatDate } from '@/lib/date-utils'
+import { useTranslations } from 'next-intl'
 
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -96,9 +97,9 @@ const QUOTA_KEY = ['admin', 'relay', 'quota-overview'] as const
 const POOL_KEY = ['admin', 'relay', 'pool-policy-view'] as const
 const GROUPS_KEY = ['admin', 'relay', 'routing-groups-view'] as const
 
-const fmtValue = (v: unknown) => (typeof v === 'boolean' ? (v ? '开' : '关') : String(v ?? '—'))
-
 export function RelayInsightsPanel() {
+  const t = useTranslations('admin.relayInsights')
+  const fmtValue = (v: unknown) => (typeof v === 'boolean' ? (v ? t('on') : t('off')) : String(v ?? '—'))
   const [sample, setSample] = React.useState('')
   const [plan, setPlan] = React.useState<PlanPreview | null>(null)
   const [planBusy, setPlanBusy] = React.useState('')
@@ -147,7 +148,7 @@ export function RelayInsightsPanel() {
       if (!r.success) throw apiFailureToError(r)
       setPlan(r.data)
     } catch (e) {
-      setPlanErr(toFriendlyOr(e, '操作失败，请稍后重试'))
+      setPlanErr(toFriendlyOr(e, t('actionFailed')))
     } finally {
       setPlanBusy('')
     }
@@ -162,31 +163,31 @@ export function RelayInsightsPanel() {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-body font-medium">网关洞察</h2>
+          <h2 className="text-body font-medium">{t('title')}</h2>
           <p className="text-label text-muted-foreground">
-            配额总览、路由组实时预览、号池选号策略与隐私脱敏状态（配置改 .env 后重启 api 生效）。
+            {t('desc')}
           </p>
         </div>
         <Button size="sm" variant="outline" onClick={refreshAll} disabled={refreshing}>
           <RefreshCw className={refreshing ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} aria-hidden />
-          刷新网关洞察
+          {t('refresh')}
         </Button>
       </div>
 
       <Card>
         <CardContent className="min-[640px]:p-3 space-y-2 p-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-body font-medium">配额总览</span>
+            <span className="text-body font-medium">{t('quotaTitle')}</span>
             {quota?.generatedAt ? (
               <span className="text-label text-muted-foreground">
-                生成于 {formatDate(new Date(quota.generatedAt))}
+                {t('generatedAt', { time: formatDate(new Date(quota.generatedAt)) })}
               </span>
             ) : null}
           </div>
           {quotaQ.isLoading ? (
             <div className="flex items-center gap-2 text-label text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-              加载中...
+              {t('loading')}
             </div>
           ) : quotaQ.error ? (
             <p className="text-label text-destructive">{toUserFriendlyMessage(quotaQ.error)}</p>
@@ -194,18 +195,16 @@ export function RelayInsightsPanel() {
             <div className="space-y-2 text-label">
               <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
                 {quota?.accounts.length === 0 ? (
-                  <span className="text-muted-foreground">账号池暂无数据</span>
+                  <span className="text-muted-foreground">{t('accountsEmpty')}</span>
                 ) : (
                   quota?.accounts.map((a) => (
                     <div key={a.providerCode} className="rounded-md bg-muted/40 p-2">
                       <div className="font-medium">{a.providerCode}</div>
                       <div className="text-muted-foreground">
-                        账号 {a.accounts.total} · 启用 {a.accounts.enabled} · 可调度{' '}
-                        {a.accounts.schedulable}
+                        {t('accountSummary', { total: a.accounts.total, enabled: a.accounts.enabled, schedulable: a.accounts.schedulable })}
                       </div>
                       <div className="text-muted-foreground">
-                        积分：已知 {a.credit.known} / 未知 {a.credit.unknown} · 合计{' '}
-                        {a.credit.remainingTotal ?? '—'} · 最低 {a.credit.minRemaining ?? '—'}
+                        {t('creditSummary', { known: a.credit.known, unknown: a.credit.unknown, total: a.credit.remainingTotal ?? '—', min: a.credit.minRemaining ?? '—' })}
                       </div>
                       <div
                         className={
@@ -214,18 +213,15 @@ export function RelayInsightsPanel() {
                             : 'text-muted-foreground'
                         }
                       >
-                        24 小时内到期 {a.expiringIn24h} 个
+                        {t('expiring24h', { count: a.expiringIn24h })}
                       </div>
                     </div>
                   ))
                 )}
               </div>
               <div className="rounded-md bg-muted/40 p-2">
-                <span className="font-medium">API Key 池：</span>
-                已知余额 {quota?.keyPool.balance.known ?? 0} · 不限额度{' '}
-                {quota?.keyPool.balance.unlimited ?? 0} · 合计余额（分）
-                {quota?.keyPool.balance.totalCents ?? '—'} · Provider 数{' '}
-                {quota?.keyPool.providers.length ?? 0}
+                <span className="font-medium">{t('keyPoolLabel')}</span>
+                {t('keyPoolSummary', { known: quota?.keyPool.balance.known ?? 0, unlimited: quota?.keyPool.balance.unlimited ?? 0, total: quota?.keyPool.balance.totalCents ?? '—', providers: quota?.keyPool.providers.length ?? 0 })}
               </div>
             </div>
           )}
@@ -234,25 +230,25 @@ export function RelayInsightsPanel() {
 
       <Card>
         <CardContent className="min-[640px]:p-3 space-y-2 p-3">
-          <div className="text-body font-medium">路由组实时预览（不发上游请求）</div>
+          <div className="text-body font-medium">{t('routeTitle')}</div>
           <textarea
             value={sample}
             onChange={(e) => setSample(e.target.value)}
             rows={2}
             maxLength={8000}
-            placeholder="可选：模拟本轮用户输入，intent 策略据此判断复杂度"
-            aria-label="模拟本轮输入"
+            placeholder={t('samplePlaceholder')}
+            aria-label={t('sampleAria')}
             className="w-full rounded-md bg-background p-2 text-label outline-none ring-1 ring-line-container focus:ring-2 focus:ring-line-focus"
           />
           {groupsQ.isLoading ? (
             <div className="flex items-center gap-2 text-label text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-              加载中...
+              {t('loading')}
             </div>
           ) : groupsQ.error ? (
             <p className="text-label text-destructive">{toUserFriendlyMessage(groupsQ.error)}</p>
           ) : groups.length === 0 ? (
-            <p className="text-label text-muted-foreground">暂无路由组，可在路由组管理里新建。</p>
+            <p className="text-label text-muted-foreground">{t('noGroups')}</p>
           ) : (
             <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
               {groups.map((g) => (
@@ -270,11 +266,11 @@ export function RelayInsightsPanel() {
                       ) : (
                         <Route className="h-3.5 w-3.5" aria-hidden />
                       )}
-                      实时预览
+                      {t('livePreview')}
                     </Button>
                   </div>
                   <div className="text-muted-foreground">
-                    slug：{g.slug} · 策略：{g.strategy} · 成员 {g.members?.length ?? 0}
+                    {t('groupMeta', { slug: g.slug, strategy: g.strategy, count: g.members?.length ?? 0 })}
                   </div>
                   {g.remark ? <div className="text-muted-foreground">{g.remark}</div> : null}
                 </div>
@@ -287,23 +283,21 @@ export function RelayInsightsPanel() {
               <div className="font-medium">
                 {plan.slug} · {plan.strategy}
                 {plan.intent
-                  ? ` · 意图 ${plan.intent.tier}（${plan.intent.score} 分，${plan.intent.source ?? '规则'}${plan.intent.model ? ` / ${plan.intent.model}` : ''}）`
+                  ? t('intent', { tier: plan.intent.tier, score: plan.intent.score, source: plan.intent.source ?? t('rules') }) + (plan.intent.model ? ` / ${plan.intent.model}` : '')
                   : ''}
               </div>
               {plan.intent?.signals?.length ? (
                 <div className="text-muted-foreground">
-                  判定依据：{plan.intent.signals.join('、')}
+                  {t('signals', { signals: plan.intent.signals.join(t('listSep')) })}
                 </div>
               ) : null}
               <div>
-                尝试顺序：
-                {plan.ordered.length
+                {t('attemptOrder', { list: plan.ordered.length
                   ? plan.ordered.map((m, i) => `${i + 1}. ${m.model}`).join(' → ')
-                  : '无可调度成员'}
+                  : t('noSchedulable') })}
               </div>
               <div className="text-muted-foreground">
-                成员打分：
-                {plan.members.map((m) => `${m.model}=${m.score ?? '—'}`).join('；') || '—'}
+                {t('memberScores', { list: plan.members.map((m) => `${m.model}=${m.score ?? '—'}`).join(t('scoreSep')) || '—' })}
               </div>
             </div>
           ) : null}
@@ -313,7 +307,7 @@ export function RelayInsightsPanel() {
       <Card>
         <CardContent className="min-[640px]:p-3 space-y-2 p-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-body font-medium">号池选号策略</span>
+            <span className="text-body font-medium">{t('poolTitle')}</span>
             {poolQ.isLoading ? (
               <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-hidden />
             ) : pool ? (
@@ -322,8 +316,8 @@ export function RelayInsightsPanel() {
                   {pool.policy?.strategy ?? '—'}
                 </span>
                 <span className="text-label text-muted-foreground">
-                  偏离默认 {pool.deviatedKnobs} 项
-                  {pool.invalidEnvKnobs > 0 ? ` · 脏值回落 ${pool.invalidEnvKnobs} 项` : ''}
+                  {t('deviated', { count: pool.deviatedKnobs })}
+                  {pool.invalidEnvKnobs > 0 ? t('invalidFallback', { count: pool.invalidEnvKnobs }) : ''}
                 </span>
               </>
             ) : null}
@@ -334,8 +328,7 @@ export function RelayInsightsPanel() {
             <>
               {!pool.registryComplete ? (
                 <p className="text-label text-amber-600 dark:text-amber-400">
-                  策略登记不完整：缺 {pool.missingKnobs.join('、') || '无'}；多余{' '}
-                  {pool.orphanKnobs.join('、') || '无'}
+                  {t('registryIncomplete', { missing: pool.missingKnobs.join(t('listSep')) || t('none'), orphans: pool.orphanKnobs.join(t('listSep')) || t('none') })}
                 </p>
               ) : null}
               <div className="grid gap-2 text-label md:grid-cols-2 xl:grid-cols-3">
@@ -345,16 +338,16 @@ export function RelayInsightsPanel() {
                       <span className="font-medium">{k.envKey}</span>
                       {k.invalidEnv ? (
                         <span className="rounded bg-red-500/10 px-1.5 py-0.5 text-red-600 dark:text-red-400">
-                          脏值回落
+                          {t('dirtyFallback')}
                         </span>
                       ) : k.differsFromDefault ? (
                         <span className="rounded bg-sky-500/10 px-1.5 py-0.5 text-sky-600 dark:text-sky-400">
-                          已改
+                          {t('changed')}
                         </span>
                       ) : null}
                     </div>
                     <div>
-                      生效：{fmtValue(k.effective)} · 默认：{fmtValue(k.defaultValue)}
+                      {t('effectiveDefault', { effective: fmtValue(k.effective), def: fmtValue(k.defaultValue) })}
                     </div>
                     <div className="text-muted-foreground">{k.description}</div>
                   </div>
