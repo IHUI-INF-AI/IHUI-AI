@@ -1937,32 +1937,20 @@ _CTX_KWARGS: dict[str, Any] = {
 
 
 def _open_browser_and_lease(p: Any, platform: str, chromium_path: str | None) -> _BrowserLease:
-    """开浏览器+上下文。优先常驻登录档(每平台一份 user_data_dir:登录态跨任务存活
-    的载体,顺带复用 HTTP 缓存);目录被同平台并发任务占用等场景启动失败时,静默退回
-    临时档 —— 提速/复用档绝不能变成故障档。**这里不清 cookie**:登录态去留由调用方
-    按 reuse_session 决定。
+    """开一个受控标签用于扫码/表单登录。
+
+    2026-12-24 李总定规:扫码登录一律在项目桌面端「智汇AI」内置浏览器里进行，
+    不再拉起系统 Chrome/Edge 或 Playwright 自带 Chromium，也不再用每平台独立的
+    Playwright user_data_dir。登录态直接留在内置浏览器的真实 profile 里；
+    云端/本地 Cookie 快照由 _restore_session_cookies / _save_session_cookies 读写。
+    chromium_path/proxy 参数保留仅为兼容旧调用点。
     """
-    if os.environ.get("SCAN_LOGIN_PERSISTENT_PROFILE", "1") not in ("0", "false", "False"):
-        profile_dir = _platform_profile_dir(platform)
-        try:
-            profile_dir.mkdir(parents=True, exist_ok=True)
-            context = p.chromium.launch_persistent_context(
-                str(profile_dir),
-                executable_path=chromium_path,
-                headless=True,
-                args=_LAUNCH_ARGS,
-                **_CTX_KWARGS,
-            )
-            logger.info(f"[scan_login] 常驻登录档启用: {profile_dir}")
-            return _BrowserLease(context)
-        except Exception as e:  # noqa: BLE001 — 占用/损坏等一律退回临时档
-            logger.info(f"[scan_login] 常驻登录档不可用,退回临时档: {e}")
-    browser = p.chromium.launch(
-        executable_path=chromium_path,
-        headless=True,
-        args=_LAUNCH_ARGS,
-    )
-    return _BrowserLease(browser.new_context(**_CTX_KWARGS), browser)
+    from app.services.own_browser import OwnBrowserSyncBrowser
+
+    browser = OwnBrowserSyncBrowser(p)
+    context = browser.new_context(**_CTX_KWARGS)
+    logger.info(f"[scan_login] 使用项目自有浏览器(智汇AI内置浏览器): platform={platform}")
+    return _BrowserLease(context, browser)
 
 
 def _wait_for_form_login_frame(page: Any, timeout_s: float = 10.0) -> bool:
