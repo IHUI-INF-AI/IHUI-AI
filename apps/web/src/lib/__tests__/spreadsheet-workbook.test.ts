@@ -173,6 +173,18 @@ describe('多格式表格读取模型', () => {
     expect(styleToCss(sheets[0]?.styles['B1']).textDecoration).toBeUndefined()
   })
 
+  it('单元格缩进随 xlsx 写回还原并进入屏幕与打印样式', async () => {
+    const book = XLSX.utils.book_new()
+    XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet([['明细', '备注']]), '说明')
+    const styled = await patchXlsxCellStyles(writeXlsx(book), [
+      { sheet: '说明', ref: 'A1', patch: { indent: 2 } },
+    ])
+    const { sheets } = await readSpreadsheetModel(styled.bytes!, 'xlsx')
+    expect(sheets[0]?.styles['A1']?.indent).toBe(2)
+    expect(styleToCss(sheets[0]?.styles['A1']).paddingLeft).toBe('24px')
+    expect(styleToCss(sheets[0]?.styles['A1'], true).paddingLeft).toBe('16pt')
+  })
+
   it('忽略只覆盖单个单元格的退化合并区域，避免合并写回失败', async () => {
     const book = XLSX.utils.book_new()
     const sheet = XLSX.utils.aoa_to_sheet([

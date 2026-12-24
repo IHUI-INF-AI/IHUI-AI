@@ -41566,7 +41566,10 @@
     "autoSumTitle": "自動求和（在選區下方或目前儲存格插入求和公式）",
     "autoSumNoNumbers": "目前選區上方或左側沒有可求和的數字",
     "autoSumNoSpace": "所選區域下方或右側沒有空位放置求和結果",
-    "strike": "刪除線"
+    "strike": "刪除線",
+    "indent": "縮排",
+    "indentNone": "無縮排",
+    "indentLevel": "縮排 {level} 級"
   },
   "socialInsuranceAssist": {
     "registerRef": "登記受理號",

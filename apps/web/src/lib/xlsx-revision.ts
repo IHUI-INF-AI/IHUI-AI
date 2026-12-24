@@ -368,6 +368,8 @@ export interface XlsxStylePatch {
   readonly align?: 'left' | 'center' | 'right' | null
   readonly vertical?: 'top' | 'center' | 'bottom' | null
   readonly wrap?: boolean
+  /** 单元格文字缩进级别（0–3，0 或 null 表示取消缩进）。 */
+  readonly indent?: number | null
   readonly numFmt?: string | null
   /** 传入四边完整边框集合即整体替换四边；传 null 清空全部边线。 */
   readonly borders?: XlsxBorderSides | null
@@ -594,7 +596,12 @@ function applyFillPatch(baseFill: string, fill: string | null | undefined): stri
 }
 
 function applyAlignmentPatch(inner: string, patch: XlsxStylePatch): string {
-  if (patch.align === undefined && patch.vertical === undefined && patch.wrap === undefined) {
+  if (
+    patch.align === undefined &&
+    patch.vertical === undefined &&
+    patch.wrap === undefined &&
+    patch.indent === undefined
+  ) {
     return inner
   }
   const existingMatch = /<alignment\b([^>]*?)(?:\/>|>[\s\S]*?<\/alignment>)/.exec(inner)
@@ -605,6 +612,11 @@ function applyAlignmentPatch(inner: string, patch: XlsxStylePatch): string {
   else if (patch.vertical !== undefined) attrs = setAttrValue(attrs, 'vertical', patch.vertical)
   if (patch.wrap === true) attrs = setAttrValue(attrs, 'wrapText', '1')
   else if (patch.wrap === false) attrs = removeAttrValue(attrs, 'wrapText')
+  if (patch.indent === null || patch.indent === 0) attrs = removeAttrValue(attrs, 'indent')
+  else if (typeof patch.indent === 'number' && Number.isFinite(patch.indent)) {
+    const level = Math.max(1, Math.min(3, Math.round(patch.indent)))
+    attrs = setAttrValue(attrs, 'indent', String(level))
+  }
   const cleaned = inner.replace(/<alignment\b[^>]*?(?:\/>|>[\s\S]*?<\/alignment>)/, '')
   return attrs.trim().length > 0 ? `${cleaned}<alignment${attrs}/>` : cleaned
 }
@@ -739,7 +751,12 @@ function applyStylePatchToXf(
       attrs = setAttrValue(attrs, 'applyBorder', '1')
     }
   }
-  if (patch.align !== undefined || patch.vertical !== undefined || patch.wrap !== undefined) {
+  if (
+    patch.align !== undefined ||
+    patch.vertical !== undefined ||
+    patch.wrap !== undefined ||
+    patch.indent !== undefined
+  ) {
     inner = applyAlignmentPatch(inner, patch)
     attrs = setAttrValue(attrs, 'applyAlignment', '1')
   }

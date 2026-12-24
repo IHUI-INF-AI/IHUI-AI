@@ -41555,7 +41555,10 @@
     "autoSumTitle": "자동 합계(선택 영역 아래 또는 현재 셀에 합계 수식 삽입)",
     "autoSumNoNumbers": "현재 선택 영역 위 또는 왼쪽에 합계할 숫자가 없습니다",
     "autoSumNoSpace": "선택 영역 아래 또는 오른쪽에 결과를 넣을 빈 셀이 없습니다",
-    "strike": "취소선"
+    "strike": "취소선",
+    "indent": "들여쓰기",
+    "indentNone": "들여쓰기 없음",
+    "indentLevel": "들여쓰기 {level}단계"
   },
   "socialInsuranceAssist": {
     "registerRef": "접수번호 등록",

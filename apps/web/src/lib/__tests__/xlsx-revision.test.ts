@@ -130,6 +130,7 @@ describe('xlsx 样式 / 合并 / 工作表结构写回', () => {
           align: 'center',
           vertical: 'center',
           wrap: true,
+          indent: 2,
           numFmt: '0.00%',
         },
       },
@@ -178,6 +179,7 @@ describe('xlsx 样式 / 合并 / 工作表结构写回', () => {
     expect(a1Xf).toContain('horizontal="center"')
     expect(a1Xf).toContain('vertical="center"')
     expect(a1Xf).toContain('wrapText="1"')
+    expect(a1Xf).toContain('indent="2"')
     expect(stylesXml).toContain(`numFmtId="${numFmtId}" formatCode="0.00%"`)
 
     const b2Xf = xfs[styleIndexOf('B2')]!
