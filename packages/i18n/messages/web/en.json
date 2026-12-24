@@ -11063,6 +11063,23 @@
       "loadFailed": "Failed to load settlement records",
       "retry": "Retry",
       "empty": "No settlement records"
+    },
+    "messageHistory": {
+      "colTime": "Time",
+      "colPlatform": "Platform",
+      "colDirection": "Direction",
+      "colStatus": "Status",
+      "colContent": "Content",
+      "inbound": "Inbound",
+      "outbound": "Outbound",
+      "sent": "Sent",
+      "failed": "Failed",
+      "platform": "Platform",
+      "allPlatforms": "All platforms",
+      "direction": "Direction",
+      "all": "All",
+      "total": "{count} messages",
+      "empty": "No message history"
     }
   },
   "connectors": {

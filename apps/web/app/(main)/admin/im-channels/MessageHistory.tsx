@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import {
   Card,
@@ -34,13 +35,13 @@ interface MessageHistoryProps {
 const PAGE_SIZE = 20
 const TIME_FMT = createDateFormatter('zh-CN', 'yearMonthDayTimeSeconds24')
 
-const DIRECTION_BADGE: Record<ImMessageDirection, { label: string; className: string }> = {
+const DIRECTION_BADGE: Record<ImMessageDirection, { labelKey: 'inbound' | 'outbound'; className: string }> = {
   inbound: {
-    label: '入站',
+    labelKey: 'inbound',
     className: 'bg-sky-500/10 text-sky-700 dark:text-sky-400',
   },
   outbound: {
-    label: '出站',
+    labelKey: 'outbound',
     className: 'bg-violet-500/10 text-violet-700 dark:text-violet-400',
   },
 }
@@ -63,6 +64,7 @@ const DEFAULT_FILTER: MessageHistoryFilter = {
 }
 
 export default function MessageHistory({ platforms }: MessageHistoryProps) {
+  const t = useTranslations('admin.messageHistory')
   const [filter, setFilter] = React.useState<MessageHistoryFilter>(DEFAULT_FILTER)
 
   const offset = (filter.page - 1) * PAGE_SIZE
@@ -94,7 +96,7 @@ export default function MessageHistory({ platforms }: MessageHistoryProps) {
   const columns: Column<ImMessageHistoryItem>[] = [
     {
       key: 'createdAt',
-      title: '时间',
+      title: t('colTime'),
       width: '170px',
       render: (m) => (
         <span className="tabular-nums text-label text-muted-foreground">
@@ -104,28 +106,28 @@ export default function MessageHistory({ platforms }: MessageHistoryProps) {
     },
     {
       key: 'platform',
-      title: '平台',
+      title: t('colPlatform'),
       render: (m) => (
         <span className="whitespace-nowrap">{platformLabelMap.get(m.platform) ?? m.platform}</span>
       ),
     },
     {
       key: 'direction',
-      title: '方向',
+      title: t('colDirection'),
       render: (m) => {
         const dir = DIRECTION_BADGE[m.direction]
         return (
           <span
             className={`inline-flex items-center rounded-md px-2 py-0.5 text-label ${dir.className}`}
           >
-            {dir.label}
+            {t(dir.labelKey)}
           </span>
         )
       },
     },
     {
       key: 'status',
-      title: '状态',
+      title: t('colStatus'),
       render: (m) => {
         const outStatus =
           m.direction === 'outbound' ? extractOutboundStatus(m.rawPayload) : undefined
@@ -138,14 +140,14 @@ export default function MessageHistory({ platforms }: MessageHistoryProps) {
                 : 'bg-red-500/10 text-red-700 dark:text-red-400'
             }`}
           >
-            {outStatus === 'sent' ? '已发送' : '失败'}
+            {outStatus === 'sent' ? t('sent') : t('failed')}
           </span>
         )
       },
     },
     {
       key: 'content',
-      title: '内容',
+      title: t('colContent'),
       render: (m) => <span className="line-clamp-2 max-w-md text-label">{m.content}</span>,
     },
   ]
@@ -156,13 +158,13 @@ export default function MessageHistory({ platforms }: MessageHistoryProps) {
         {/* 筛选行 */}
         <div className="flex flex-wrap items-end gap-3">
           <div className="space-y-1">
-            <Label className="text-label text-muted-foreground">平台</Label>
+            <Label className="text-label text-muted-foreground">{t('platform')}</Label>
             <Select value={filter.platform} onValueChange={(v) => updateFilter({ platform: v })}>
               <SelectTrigger className="h-8 w-40">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">全部平台</SelectItem>
+                <SelectItem value="all">{t('allPlatforms')}</SelectItem>
                 {platforms.map((p) => (
                   <SelectItem key={p.platform} value={p.platform}>
                     {p.displayName}
@@ -172,7 +174,7 @@ export default function MessageHistory({ platforms }: MessageHistoryProps) {
             </Select>
           </div>
           <div className="space-y-1">
-            <Label className="text-label text-muted-foreground">方向</Label>
+            <Label className="text-label text-muted-foreground">{t('direction')}</Label>
             <Select
               value={filter.direction}
               onValueChange={(v) =>
@@ -183,15 +185,13 @@ export default function MessageHistory({ platforms }: MessageHistoryProps) {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">全部</SelectItem>
-                <SelectItem value="inbound">入站</SelectItem>
-                <SelectItem value="outbound">出站</SelectItem>
+                <SelectItem value="all">{t('all')}</SelectItem>
+                <SelectItem value="inbound">{t('inbound')}</SelectItem>
+                <SelectItem value="outbound">{t('outbound')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
-          <div className="ml-auto text-label text-muted-foreground">
-            共 <span className="tabular-nums">{total}</span> 条
-          </div>
+          <div className="ml-auto text-label text-muted-foreground">{t('total', { count: total })}</div>
         </div>
 
         {/* 表格(统一 DataTable 引擎：描边、骨架、空态、分页均内置) */}
@@ -200,7 +200,7 @@ export default function MessageHistory({ platforms }: MessageHistoryProps) {
           data={items}
           rowKey={(m) => m.id}
           loading={isLoading}
-          emptyState="暂无消息历史"
+          emptyState={t('empty')}
           pagination={{ page: currentPage, pageSize: PAGE_SIZE, total }}
           onPageChange={(p) => updateFilter({ page: p })}
         />
