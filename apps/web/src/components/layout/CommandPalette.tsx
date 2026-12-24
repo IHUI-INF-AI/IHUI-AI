@@ -6,10 +6,13 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { History, Bot, Search, Sparkles } from 'lucide-react'
+import { History, Bot, Search, Sparkles, LayoutGrid } from 'lucide-react'
 import { Dialog, DialogContent, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { fetchApi } from '@ihui/api-client'
+import { useNavVisibilityFilter } from '@/components/sidebar/use-nav-visibility'
+import { collectSearchableNavItems, matchFunctionEntries } from '@/lib/search-functions'
+import type { NavItem } from '@/components/sidebar/types'
 import { useNavigateWithProgress } from '@/stores/navigation'
 import { useIDEWorkspace } from '@/stores/ide-workspace'
 import { useWorkPanelStore } from '@/stores/work-panel'
@@ -61,6 +64,11 @@ interface PaletteAgent {
  *
  * 2026-12-17 增智能体直达:查询非空时同时搜总管「全部（三套）」里的智能体，
  * 回车落 /master?talk=<定义 id>，进页直接弹这只智能体的单聊抽屉。
+ *
+ * 2026-12-25 增全站功能直达：与 /search 页共用 search-functions 同一份匹配实现，
+ * 输入任意侧栏 / 域入口 /「全部功能」页面名称即可直接回车跳转，不必先落到搜索页；
+ * 可见性仍走 useNavVisibilityFilter（与侧栏同一把权限与档位滤网），结果与内置命令
+ * 指向同一地址时只保留命令行，避免重复入口。
  */
 export function CommandPalette({
   open,
@@ -73,8 +81,12 @@ export function CommandPalette({
   const setActiveTopTab = useIDEWorkspace((s) => s.setActiveTopTab)
   const toggleWorkPanel = useWorkPanelStore((s) => s.toggle)
   const t = useTranslations('commandPalette')
+  const tNav = useTranslations('nav')
   const statusT = useTranslations('agentStatus')
+  const filterNav = useNavVisibilityFilter()
+  const allNavItems = React.useMemo(() => collectSearchableNavItems(), [])
   const [query, setQuery] = React.useState('')
+  const trimmedQuery = query.trim()
   const [activeIndex, setActiveIndex] = React.useState(0)
   const [mruIds, setMruIds] = React.useState<string[]>([])
   const inputRef = React.useRef<HTMLInputElement>(null)
@@ -164,19 +176,49 @@ export function CommandPalette({
     return [...recent, ...groups.map((g) => ({ group: g.group as string | null, items: g.items }))]
   }, [query, text, mruIds])
 
-  // 一维化(键盘导航索引与渲染对齐)：查询非空时智能体直达排最前，命令组接在后面。
+  // 查询非空时同时搜全站功能页（与 /search 页共用同一份 collect + match 实现）。
+  // 先取 24 条再剔除与已命中命令同地址的项，最后只展示前 8 条，避免面板被长列表淹没；
+  // 其余结果由下方「去搜索页搜」承接。
+  const commandHrefs = React.useMemo(() => {
+    const set = new Set<string>()
+    for (const section of sections) {
+      for (const cmd of section.items) {
+        if (cmd.action.type !== 'workPanel') set.add(cmd.action.href)
+      }
+    }
+    return set
+  }, [sections])
+  const matchedFeatures = React.useMemo<{ item: NavItem; label: string }[]>(() => {
+    if (!trimmedQuery) return []
+    return matchFunctionEntries(
+      filterNav(allNavItems),
+      trimmedQuery,
+      (item) => item.dynamicLabel ?? tNav(item.labelKey),
+      24,
+      { resolveGroupKey: tNav },
+    )
+      .filter(({ item }) => !commandHrefs.has(item.href))
+      .slice(0, 8)
+  }, [trimmedQuery, filterNav, allNavItems, tNav, commandHrefs])
+
+  // 一维化(键盘导航索引与渲染对齐)：查询非空时智能体直达排最前，功能直达、问总管接在后面。
   type PaletteRow =
     | { kind: 'agent'; key: string; agent: PaletteAgent }
+    | { kind: 'feature'; key: string; feature: { item: NavItem; label: string } }
     | { kind: 'ask'; key: string }
     | { kind: 'cmd'; key: string; cmd: CommandDef }
     | { kind: 'search'; key: string }
-  const trimmedQuery = query.trim()
   const flatRows = React.useMemo<PaletteRow[]>(
     () => [
       ...matchedAgents.map((agent) => ({
         kind: 'agent' as const,
         key: `agent:${agent.id}`,
         agent,
+      })),
+      ...matchedFeatures.map((feature) => ({
+        kind: 'feature' as const,
+        key: `feature:${feature.item.href}`,
+        feature,
       })),
       // 2026-12-19 问总管直达：搜不到现成命令时也不用退出去找入口，
       // 这一行把当前输入原样放进总管发送队列并打开总管对话面板。
@@ -188,7 +230,7 @@ export function CommandPalette({
       // 落 /search?q=<词>(与顶栏搜索同一个落地页),不用再区分「这里搜」还是「那里搜」。
       ...(trimmedQuery ? [{ kind: 'search' as const, key: 'search:all' }] : []),
     ],
-    [matchedAgents, sections, trimmedQuery],
+    [matchedAgents, matchedFeatures, sections, trimmedQuery],
   )
 
   React.useEffect(() => {
@@ -230,6 +272,15 @@ export function CommandPalette({
     [navigate, onOpenChange],
   )
 
+  /** 功能直达：直接落到对应页面。 */
+  const executeFeature = React.useCallback(
+    (href: string) => {
+      onOpenChange(false)
+      navigate(href)
+    },
+    [navigate, onOpenChange],
+  )
+
   /** 问总管直达：当前输入直接发给总管（打开总管对话面板，带上当前页上下文）。 */
   const executeAskMaster = React.useCallback(() => {
     const q = query.trim()
@@ -258,6 +309,7 @@ export function CommandPalette({
       const row = flatRows[activeIndex]
       if (!row) return
       if (row.kind === 'agent') executeAgent(row.agent)
+      else if (row.kind === 'feature') executeFeature(row.feature.item.href)
       else if (row.kind === 'ask') executeAskMaster()
       else if (row.kind === 'search') executeSearch()
       else execute(row.cmd)
@@ -270,10 +322,11 @@ export function CommandPalette({
     activeEl?.scrollIntoView({ block: 'nearest' })
   }, [activeIndex])
 
-  // 末尾「去搜索页搜」行在 flatRows 里的下标(前面是智能体直达 + 问总管行 + 全部命令行)。
-  const askRowIdx = matchedAgents.length
+  // 末尾「去搜索页搜」行在 flatRows 里的下标(前面是智能体直达 + 功能直达 + 问总管行 + 全部命令行)。
+  const askRowIdx = matchedAgents.length + matchedFeatures.length
   const searchRowIdx =
     matchedAgents.length +
+    matchedFeatures.length +
     (trimmedQuery ? 1 : 0) +
     sections.reduce((acc, s) => acc + s.items.length, 0)
 
@@ -332,6 +385,38 @@ export function CommandPalette({
                   ))}
                 </div>
               )}
+              {matchedFeatures.length > 0 && (
+                <div>
+                  <div className="flex items-center gap-1.5 px-3 pt-2 pb-1 text-size-caption font-medium uppercase tracking-wide text-muted-foreground/70">
+                    <LayoutGrid className="h-3 w-3" />
+                    {t('functionsGroup')}
+                  </div>
+                  {matchedFeatures.map(({ item, label }, idx) => {
+                    const Icon = item.icon
+                    const flatIdx = matchedAgents.length + idx
+                    return (
+                      <TapTarget
+                        key={item.href}
+                        type="button"
+                        data-idx={flatIdx}
+                        className={`flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left transition-colors ${
+                          flatIdx === activeIndex ? 'bg-accent' : 'hover:bg-accent/50'
+                        }`}
+                        onMouseEnter={() => setActiveIndex(flatIdx)}
+                        onClick={() => executeFeature(item.href)}
+                      >
+                        <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-body font-medium">{label}</div>
+                          <div className="truncate text-label text-muted-foreground">
+                            {item.href}
+                          </div>
+                        </div>
+                      </TapTarget>
+                    )
+                  })}
+                </div>
+              )}
               {trimmedQuery && (
                 <TapTarget
                   type="button"
@@ -354,9 +439,10 @@ export function CommandPalette({
                 </TapTarget>
               )}
               {sections.map((section, sIdx) => {
-                // 计算该 section 在 flatRows 中的起始偏移（前面是智能体直达 + 问总管行）
+                // 计算该 section 在 flatRows 中的起始偏移（前面是智能体直达 + 功能直达 + 问总管行）
                 const offset =
                   matchedAgents.length +
+                  matchedFeatures.length +
                   (trimmedQuery ? 1 : 0) +
                   sections.slice(0, sIdx).reduce((acc, s) => acc + s.items.length, 0)
                 return (

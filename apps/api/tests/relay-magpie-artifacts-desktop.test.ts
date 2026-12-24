@@ -250,7 +250,7 @@ describe('Magpie Artifacts desktop capability', () => {
       const r = await call(body)
       expect(r.statusCode).toBe(200)
       const j = json(r) as { ok: boolean; value?: unknown }
-      expect(j.ok).toBe(true)
+      expect(j.ok, JSON.stringify(j)).toBe(true)
       return j.value
     }
     const desktopError = async (r: { statusCode: number; body: string }): Promise<string> => {
@@ -554,11 +554,56 @@ describe('Magpie Artifacts desktop capability', () => {
     })
     expect(spawned.ok).toBe(true)
     if (!spawned.ok) return
-    expect((spawned.value as { nativePty: boolean }).nativePty).toBe(false)
+    expect((spawned.value as { nativePty: boolean }).nativePty).toBe(true)
     const data = await waitEvent(events, (e) => e.id === 'p1' && e.event === 'data')
     expect(String(data.payload)).toContain('pty-ok')
     const exit = await waitEvent(events, (e) => e.id === 'p1' && e.event === 'exit')
-    expect(exit.payload).toEqual({ exitCode: 0 })
+    expect(exit.payload).toEqual({ exitCode: 0, nativePty: true })
+    unsub()
+  })
+
+  it('writes to and resizes a native PTY session', async () => {
+    const art = await publishArtifact({
+      html: '<!doctype html><title>Desktop PTY IO</title>',
+      capabilities: { desktop: {} },
+    })
+    expect(writeDesktopTier(art.meta.id, 'full')).toBe(true)
+    const events: DesktopEvent[] = []
+    const unsub = subscribeDesktopEvents(art.meta.id, parseDesktopForTest({}), (ev) =>
+      events.push(ev),
+    )
+    const call = (module: string, method: string, args: unknown[]) =>
+      handleDesktopCall({
+        id: art.meta.id,
+        filesDir: '',
+        tier: 'full',
+        config: parseDesktopForTest({}),
+        module,
+        method,
+        args,
+      })
+    const spawned = await call('pty', 'spawn', [
+      'p2',
+      process.execPath,
+      [
+        '-e',
+        'process.stdin.on("data", function (d) { process.stdout.write("GOT:" + d.toString().trim()); process.exit(0) })',
+      ],
+      { cols: 80, rows: 24 },
+    ])
+    expect(spawned.ok).toBe(true)
+    const resized = await call('pty', 'resize', ['p2', 120, 40])
+    expect(resized.ok).toBe(true)
+    if (resized.ok) expect(resized.value).toEqual({ cols: 120, rows: 40, nativePty: true })
+    const wrote = await call('pty', 'write', ['p2', 'hello\r'])
+    expect(wrote.ok).toBe(true)
+    const data = await waitEvent(
+      events,
+      (e) => e.id === 'p2' && e.event === 'data' && String(e.payload).includes('GOT:'),
+    )
+    expect(String(data.payload)).toContain('GOT:hello')
+    const exit = await waitEvent(events, (e) => e.id === 'p2' && e.event === 'exit')
+    expect(exit.payload).toMatchObject({ nativePty: true })
     unsub()
   })
 })

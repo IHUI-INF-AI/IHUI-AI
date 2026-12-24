@@ -21,43 +21,6 @@ interface CursorState {
 const IDLE_HIDE_MS = 2200
 const CURSOR_SIZE = 44
 
-interface CursorPalette {
-  border: string
-  from: string
-  mid: string
-  to: string
-  ink: string
-  text: string
-}
-
-const CURSOR_PALETTES: Record<string, CursorPalette> = {
-  scroll: {
-    border: 'rgba(196, 181, 253, 0.42)',
-    from: '#f5f3ff',
-    mid: '#c4b5fd',
-    to: '#8b7cf6',
-    ink: '#1e1b4b',
-    text: '#f3efff',
-  },
-  move: {
-    border: 'rgba(110, 231, 183, 0.42)',
-    from: '#ecfdf5',
-    mid: '#6ee7b7',
-    to: '#2dd4a0',
-    ink: '#053d2a',
-    text: '#eafff6',
-  },
-}
-
-const DEFAULT_CURSOR_PALETTE: CursorPalette = {
-  border: 'rgba(125, 211, 252, 0.42)',
-  from: '#f0f9ff',
-  mid: '#7dd3fc',
-  to: '#38bdf8',
-  ink: '#082f49',
-  text: '#eaf7ff',
-}
-
 export function AiCursorOverlay() {
   const [cursor, setCursor] = React.useState<CursorState>({
     x: 0,
@@ -148,9 +111,6 @@ export function AiCursorOverlay() {
 
   if (!cursor.visible) return null
 
-  const palette =
-    CURSOR_PALETTES[cursor.action === 'hover' ? 'move' : cursor.action] ?? DEFAULT_CURSOR_PALETTE
-
   return (
     <div aria-hidden="true" data-testid="ai-cursor-overlay" data-ai-action={cursor.action}>
       <div
@@ -229,22 +189,35 @@ export function AiCursorOverlay() {
               strokeLinejoin="round"
             />
             <path d="M 3 3 L 16 41 L 21 31 Z" fill="#ffffff" opacity="0.36" />
+            <text
+              x="41"
+              y="55"
+              textAnchor="middle"
+              fontSize="21"
+              fontWeight="900"
+              fontFamily="ui-sans-serif, system-ui, -apple-system, Segoe UI, Arial, sans-serif"
+              fill="#ffffff"
+              stroke="#0c4a6e"
+              strokeWidth="1.6"
+              paintOrder="stroke"
+            >
+              AI
+            </text>
           </svg>
           <div
             data-testid="ai-cursor-label"
             style={{
               position: 'absolute',
-              left: 42,
-              top: 24,
+              left: 48,
+              top: 20,
               display: 'inline-flex',
               alignItems: 'center',
-              gap: 6,
               height: 26,
-              padding: '0 10px 0 5px',
+              padding: '0 10px',
               borderRadius: 'var(--radius-md)',
               background: 'rgba(8, 15, 30, 0.92)',
-              color: palette.text,
-              border: `1px solid ${palette.border}`,
+              color: '#eaf7ff',
+              border: '1px solid rgba(125, 211, 252, 0.42)',
               fontSize: 12,
               fontWeight: 600,
               lineHeight: '24px',
@@ -254,25 +227,7 @@ export function AiCursorOverlay() {
               boxSizing: 'border-box',
             }}
           >
-            <span
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                height: 18,
-                padding: '0 5px',
-                borderRadius: 'var(--radius-md)',
-                background: `linear-gradient(135deg, ${palette.from} 0%, ${palette.mid} 48%, ${palette.to} 100%)`,
-                color: palette.ink,
-                fontSize: 10,
-                fontWeight: 800,
-                lineHeight: '18px',
-                letterSpacing: '0.3px',
-              }}
-            >
-              AI
-            </span>
-            <span style={{ paddingRight: 1 }}>{cursor.label}</span>
+            {cursor.label}
           </div>
         </div>
       </div>

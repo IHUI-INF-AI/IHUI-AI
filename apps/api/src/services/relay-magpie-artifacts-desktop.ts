@@ -14,6 +14,7 @@
  * uninstall 删除该记录并回到 available（不写操作系统快捷方式）。
  */
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
+import { createRequire } from 'node:module'
 import {
   copyFileSync,
   existsSync,
@@ -75,11 +76,65 @@ export interface DesktopEvent {
   payload: unknown
 }
 
+interface DesktopPtyDisposable {
+  dispose(): void
+}
+
+interface DesktopPtyProc {
+  pid: number
+  onData(cb: (data: string) => void): DesktopPtyDisposable
+  onExit(cb: (ev: { exitCode: number; signal?: number }) => void): DesktopPtyDisposable
+  write(data: string): void
+  resize(cols: number, rows: number): void
+  kill(signal?: string): void
+}
+
+interface DesktopPtyModule {
+  spawn(
+    file: string,
+    args: string[] | string,
+    options: {
+      name?: string
+      cols?: number
+      rows?: number
+      cwd?: string
+      env?: Record<string, string>
+      useConpty?: boolean
+    },
+  ): DesktopPtyProc
+}
+
+let desktopPtyLoader: (() => Promise<DesktopPtyModule | null>) | null = null
+
+async function loadDesktopPty(): Promise<DesktopPtyModule | null> {
+  if (desktopPtyLoader) return desktopPtyLoader().catch(() => null)
+  const candidates: Array<() => Promise<unknown>> = [
+    () => import('node-pty'),
+    async () => createRequire(new URL('../../package.json', import.meta.url))('node-pty'),
+    async () => createRequire(join(process.cwd(), 'package.json'))('node-pty'),
+  ]
+  for (const load of candidates) {
+    try {
+      const mod = (await load()) as Partial<DesktopPtyModule> & {
+        default?: Partial<DesktopPtyModule>
+      }
+      if (typeof mod.spawn === 'function') return mod as DesktopPtyModule
+      if (mod.default && typeof mod.default.spawn === 'function')
+        return mod.default as DesktopPtyModule
+    } catch {
+      // 尝试下一个解析位置；全部失败则回落到管道模拟 PTY
+    }
+  }
+  return null
+}
+
 interface DesktopProc {
   child: ChildProcess | null
   stdin: NodeJS.WritableStream | null
   ended: boolean
   pty: boolean
+  ptyProc: DesktopPtyProc | null
+  ptyDisposables: DesktopPtyDisposable[]
 }
 
 interface DesktopState {
@@ -1893,6 +1948,15 @@ function killDesktopProcs(st: DesktopState, key: string): void {
   for (const [k, dp] of st.procs) {
     if (key && k !== key) continue
     dp.ended = true
+    if (dp.ptyProc) {
+      const p = dp.ptyProc
+      dp.ptyProc = null
+      try {
+        p.kill()
+      } catch {
+        // 已结束
+      }
+    }
     if (dp.child) killTree(dp.child)
   }
 }
@@ -1932,7 +1996,14 @@ function holdProc(
   if (st.procs.size >= DESKTOP_PROCS_MOST) {
     return { ok: false, res: desktopErr('EAGAIN', 'this page has too many processes running') }
   }
-  const dp: DesktopProc = { child: null, stdin: null, ended: false, pty }
+  const dp: DesktopProc = {
+    child: null,
+    stdin: null,
+    ended: false,
+    pty,
+    ptyProc: null,
+    ptyDisposables: [],
+  }
   st.procs.set(key, dp)
   ensureDesktopWatcher(st)
   return { ok: true, dp }
@@ -1973,6 +2044,15 @@ function desktopArgs(v: unknown): string[] {
   return out
 }
 
+function desktopShellPath(): string {
+  if (process.platform !== 'win32') return '/bin/sh'
+  const comspec = process.env.ComSpec
+  if (comspec && existsSync(comspec)) return comspec
+  const sys = join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'cmd.exe')
+  if (existsSync(sys)) return sys
+  return 'cmd.exe'
+}
+
 async function desktopSpawn(
   st: DesktopState,
   args: unknown[],
@@ -1980,7 +2060,7 @@ async function desktopSpawn(
 ): Promise<DesktopResponse> {
   const id = argStr(args, 0)
   let bin = argStr(args, 1)
-  if (!bin && pty) bin = process.platform === 'win32' ? 'cmd.exe' : '/bin/sh'
+  if (!bin && pty) bin = desktopShellPath()
   if (!id || id.includes('\0') || !bin) return desktopErr('EINVAL', 'spawn requires id and command')
   const held = holdProc(st, id, pty)
   if (!held.ok) return held.res
@@ -1996,6 +2076,60 @@ async function desktopSpawn(
   }
   const cwd = opts && typeof opts.cwd === 'string' ? opts.cwd : undefined
   const env = desktopProcEnv(opts, pty, cols, rows)
+  if (pty) {
+    const mod = await loadDesktopPty()
+    if (mod) {
+      const cleanEnv: Record<string, string> = {}
+      for (const [k, v] of Object.entries(env)) if (typeof v === 'string') cleanEnv[k] = v
+      const attempts: Array<{ useConpty?: boolean }> =
+        process.platform === 'win32' ? [{}, { useConpty: false }] : [{}]
+      for (const extra of attempts) {
+        try {
+          const ptyProc = mod.spawn(bin, desktopArgs(argAt(args, 2)), {
+            name: 'xterm-256color',
+            cols,
+            rows,
+            cwd: cwd || process.cwd(),
+            env: cleanEnv,
+            ...extra,
+          })
+          dp.ptyProc = ptyProc
+          dp.ptyDisposables.push(
+            ptyProc.onData((data: string) => {
+              if (!dp.ended) emitProcess(st, id, 'data', data)
+            }),
+          )
+          dp.ptyDisposables.push(
+            ptyProc.onExit((ev) => {
+              st.procs.delete(id)
+              dp.ptyProc = null
+              const listeners = dp.ptyDisposables
+              dp.ptyDisposables = []
+              for (const d of listeners) {
+                try {
+                  d.dispose()
+                } catch {
+                  // 已释放
+                }
+              }
+              emitProcess(st, id, 'exit', { exitCode: ev.exitCode ?? 1, nativePty: true })
+            }),
+          )
+          if (dp.ended) {
+            try {
+              ptyProc.kill()
+            } catch {
+              // 已结束
+            }
+          }
+          return desktopOK({ pid: ptyProc.pid, nativePty: true })
+        } catch {
+          // Windows ConPTY 不可用时改试 winpty；全部失败再回落管道模拟，页面仍可读写
+          dp.ptyProc = null
+        }
+      }
+    }
+  }
   let child: ChildProcess
   try {
     child = spawn(bin, desktopArgs(argAt(args, 2)), {
@@ -2065,7 +2199,7 @@ async function desktopExec(st: DesktopState, args: unknown[]): Promise<DesktopRe
   const held = holdProc(st, key, false)
   if (!held.ok) return held.res
   const dp = held.dp
-  const bin = process.platform === 'win32' ? 'cmd.exe' : '/bin/sh'
+  const bin = desktopShellPath()
   const flag = process.platform === 'win32' ? '/C' : '-c'
   const cwd = opts && typeof opts.cwd === 'string' ? opts.cwd : undefined
   let child: ChildProcess
@@ -2129,12 +2263,23 @@ function writeProcStdin(
 ): DesktopResponse {
   const id = argStr(args, 0)
   const dp = st.procs.get(id)
+  const ptyProc = dp?.ptyProc ?? null
   const stdin = dp?.stdin ?? null
   if (method === 'end') {
+    if (ptyProc) return desktopOK(true)
     try {
       stdin?.end()
     } catch {
       // 已关闭
+    }
+    return desktopOK(true)
+  }
+  if (ptyProc) {
+    if (!dp || dp.ended) return desktopErr('ESRCH', 'process not running')
+    try {
+      ptyProc.write(argStr(args, 1))
+    } catch (e) {
+      return desktopErr('EIO', errText(e))
     }
     return desktopOK(true)
   }
@@ -2180,8 +2325,31 @@ async function handleDesktopPTY(
       return writeProcStdin(st, 'write', args)
     case 'kill':
       return handleDesktopChildProcess(st, 'kill', args)
-    case 'resize':
+    case 'resize': {
+      const id = argStr(args, 0)
+      const cols = Math.floor(Number(argAt(args, 1)))
+      const rows = Math.floor(Number(argAt(args, 2)))
+      if (
+        !Number.isFinite(cols) ||
+        !Number.isFinite(rows) ||
+        cols < 1 ||
+        rows < 1 ||
+        cols > 500 ||
+        rows > 500
+      )
+        return desktopErr('EINVAL', 'resize requires cols and rows between 1 and 500')
+      const dp = st.procs.get(id)
+      if (!dp) return desktopErr('ESRCH', 'process not running')
+      if (dp.ptyProc) {
+        try {
+          dp.ptyProc.resize(cols, rows)
+        } catch (e) {
+          return desktopErr('EIO', errText(e))
+        }
+        return desktopOK({ cols, rows, nativePty: true })
+      }
       return desktopOK(true)
+    }
     default:
       return desktopErr('EINVAL', 'unknown pty method ' + method)
   }
