@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Loader2, RefreshCw } from 'lucide-react'
@@ -24,18 +25,22 @@ import { FiatWithdrawalsTab } from '../orders/FiatWithdrawalsTab'
 
 type TabKey = 'overview' | 'accounts' | 'recharges' | 'transactions' | 'withdrawals' | 'adjust'
 
-const TABS: Array<{ key: TabKey; label: string }> = [
-  { key: 'overview', label: '资金概览' },
-  { key: 'withdrawals', label: '提现审核' },
-  { key: 'accounts', label: '用户账户' },
-  { key: 'recharges', label: '充值订单' },
-  { key: 'transactions', label: '账户流水' },
-  { key: 'adjust', label: '人工调账' },
+const TABS: Array<{ key: TabKey; labelKey: string }> = [
+  { key: 'overview', labelKey: 'tabOverview' },
+  { key: 'withdrawals', labelKey: 'tabWithdrawals' },
+  { key: 'accounts', labelKey: 'tabAccounts' },
+  { key: 'recharges', labelKey: 'tabRecharges' },
+  { key: 'transactions', labelKey: 'tabTransactions' },
+  { key: 'adjust', labelKey: 'tabAdjust' },
 ]
 
 const fmt = (cents: number | undefined) => `¥${((cents ?? 0) / 100).toFixed(2)}`
 const timeText = (v?: string | null) => formatIsoMinuteText(v)
-const bucketLabel = (b: string) => (b === 'principal' ? '本金' : b === 'profit' ? '收益' : '赠金')
+const BUCKET_LABEL_KEY: Record<string, string> = {
+  principal: 'bucketPrincipal',
+  profit: 'bucketProfit',
+  gift: 'bucketGift',
+}
 
 interface Overview {
   accounts: {
@@ -95,6 +100,8 @@ interface TxRow {
 }
 
 export default function AdminFiatAccountPage() {
+  const translate = useTranslations('admin.fiatAccount')
+  const bucketLabel = (b: string) => translate(BUCKET_LABEL_KEY[b] ?? 'bucketGift')
   const toast = useToast()
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   const [tab, setTab] = React.useState<TabKey>('overview')
@@ -119,9 +126,9 @@ export default function AdminFiatAccountPage() {
 
   const loadOverview = React.useCallback(async () => {
     const r = await fetchApi<Overview>('/api/admin/fiat-account/overview')
-    if (!r.success) throw new Error(r.error || '加载资金概览失败')
+    if (!r.success) throw new Error(r.error || translate('loadOverviewFailed'))
     setOverview(r.data)
-  }, [])
+  }, [translate])
 
   React.useEffect(() => {
     setLoading(true)
@@ -131,35 +138,35 @@ export default function AdminFiatAccountPage() {
       if (appliedKeyword.trim()) qs.set('keyword', appliedKeyword.trim())
       if (tab === 'accounts') {
         const r = await fetchApi<{ items: AccountRow[] }>(`/api/admin/fiat-account/accounts?${qs}`)
-        if (!r.success) throw new Error(r.error || '加载用户账户失败')
+        if (!r.success) throw new Error(r.error || translate('loadAccountsFailed'))
         setAccounts(r.data.items)
       } else if (tab === 'recharges') {
         const r = await fetchApi<{ items: RechargeRow[] }>(
           `/api/admin/fiat-account/recharge-orders?${qs}`,
         )
-        if (!r.success) throw new Error(r.error || '加载充值订单失败')
+        if (!r.success) throw new Error(r.error || translate('loadRechargesFailed'))
         setRecharges(r.data.items)
       } else if (tab === 'transactions') {
         const r = await fetchApi<{ items: TxRow[] }>(`/api/admin/fiat-account/transactions?${qs}`)
-        if (!r.success) throw new Error(r.error || '加载账户流水失败')
+        if (!r.success) throw new Error(r.error || translate('loadTransactionsFailed'))
         setTransactions(r.data.items)
       }
     }
     run()
-      .catch((e) => toast.error(toFriendlyOr(e, '加载失败')))
+      .catch((e) => toast.error(toFriendlyOr(e, translate('loadFailed'))))
       .finally(() => setLoading(false))
-  }, [tab, appliedKeyword, refreshToken, loadOverview, toast])
+  }, [tab, appliedKeyword, refreshToken, loadOverview, toast, translate])
 
   const onAdjust = async () => {
     const yuan = Number(adjustYuan)
     const amountCents = Number.isFinite(yuan) ? Math.round(yuan * 100) : 0
-    if (!adjustUserId.trim()) return toast.error('请填写用户编号')
+    if (!adjustUserId.trim()) return toast.error(translate('fillUser'))
     if (!Number.isInteger(amountCents) || amountCents === 0)
-      return toast.error('请输入非零调整金额')
-    if (adjustReason.trim().length < 2) return toast.error('请填写至少 2 个字的调整原因')
-    const verb = amountCents > 0 ? '增加' : '扣减'
+      return toast.error(translate('nonzeroAmount'))
+    if (adjustReason.trim().length < 2) return toast.error(translate('minReason'))
+    const verb = amountCents > 0 ? translate('verbAdd') : translate('verbRemove')
     const ok = await confirm({
-      title: `确认给用户 ${adjustUserId.trim()} 的${bucketLabel(adjustBucket)}${verb} ${fmt(Math.abs(amountCents))}？`,
+      title: translate('confirmAdjust', { user: adjustUserId.trim(), bucket: bucketLabel(adjustBucket), verb, amount: fmt(Math.abs(amountCents)) }),
     })
     if (!ok) return
     setAdjustBusy(true)
@@ -174,15 +181,15 @@ export default function AdminFiatAccountPage() {
         }),
       })
       if (!r.success) {
-        toast.error(r.error || '调账失败')
+        toast.error(r.error || translate('adjustFailed'))
         return
       }
-      toast.success('调账成功，已写入账户流水')
+      toast.success(translate('adjustSuccess'))
       setAdjustYuan('')
       setAdjustReason('')
       await loadOverview().catch(() => undefined)
     } catch (e) {
-      toast.error(toFriendlyOr(e, '调账失败'))
+      toast.error(toFriendlyOr(e, translate('adjustFailed')))
     } finally {
       setAdjustBusy(false)
     }
@@ -190,23 +197,23 @@ export default function AdminFiatAccountPage() {
 
   const cards: Array<[string, string]> = overview
     ? [
-        ['真钱账户数', String(overview.accounts.count)],
-        ['可用真钱合计', fmt(overview.accounts.availableCents)],
-        ['冻结金额', fmt(overview.accounts.frozenCents)],
-        ['本金余额', fmt(overview.accounts.principalCents)],
-        ['收益余额', fmt(overview.accounts.profitCents)],
-        ['赠金余额', fmt(overview.accounts.giftCents)],
-        ['累计充值本金', fmt(overview.accounts.totalRechargedCents)],
-        ['累计已提现', fmt(overview.accounts.totalWithdrawnCents)],
-        ['累计已兑换智汇值', fmt(overview.accounts.totalExchangedCents)],
+        [translate('cardAccounts'), String(overview.accounts.count)],
+        [translate('cardAvailable'), fmt(overview.accounts.availableCents)],
+        [translate('cardFrozen'), fmt(overview.accounts.frozenCents)],
+        [translate('cardPrincipal'), fmt(overview.accounts.principalCents)],
+        [translate('cardProfit'), fmt(overview.accounts.profitCents)],
+        [translate('cardGift'), fmt(overview.accounts.giftCents)],
+        [translate('cardTotalRecharged'), fmt(overview.accounts.totalRechargedCents)],
+        [translate('cardTotalWithdrawn'), fmt(overview.accounts.totalWithdrawnCents)],
+        [translate('cardTotalExchanged'), fmt(overview.accounts.totalExchangedCents)],
         [
-          '待审核提现',
-          `${overview.pendingWithdrawals.count} 笔 / ${fmt(overview.pendingWithdrawals.amountCents)}`,
+          translate('cardPendingWithdrawals'),
+          translate('summaryValue', { count: overview.pendingWithdrawals.count, amount: fmt(overview.pendingWithdrawals.amountCents) }),
         ],
-        ['今日充值', `${overview.today.rechargeCount} 笔 / ${fmt(overview.today.rechargeCents)}`],
+        [translate('cardTodayRecharge'), translate('summaryValue', { count: overview.today.rechargeCount, amount: fmt(overview.today.rechargeCents) })],
         [
-          '待处理 USDT 订单',
-          `${overview.usdtPending.count} 笔 / ${fmt(overview.usdtPending.amountCents)}`,
+          translate('cardUsdtPending'),
+          translate('summaryValue', { count: overview.usdtPending.count, amount: fmt(overview.usdtPending.amountCents) }),
         ],
       ]
     : []
@@ -214,9 +221,9 @@ export default function AdminFiatAccountPage() {
   return (
     <>
       <AdminPageContainer>
-        <AdminPageTitle>真钱账户运营台</AdminPageTitle>
+        <AdminPageTitle>{translate('title')}</AdminPageTitle>
         <p className="text-label text-muted-foreground">
-          查看真钱账户总览、充值订单、账户流水，审核提现并支持人工调整收益/赠金/本金。
+          {translate('subtitle')}
         </p>
         <div className="flex flex-wrap items-center gap-2">
           {TABS.map((t) => (
@@ -226,7 +233,7 @@ export default function AdminFiatAccountPage() {
               variant={tab === t.key ? 'default' : 'outline'}
               onClick={() => setTab(t.key)}
             >
-              {t.label}
+              {translate(t.labelKey)}
             </Button>
           ))}
           <Button
@@ -236,7 +243,7 @@ export default function AdminFiatAccountPage() {
             onClick={() => setRefreshToken((v) => v + 1)}
           >
             <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
-            刷新当前页
+            {translate('refreshCurrent')}
           </Button>
         </div>
 
@@ -249,8 +256,8 @@ export default function AdminFiatAccountPage() {
                 <SearchInput
                   value={keyword}
                   onChange={(e) => setKeyword(e.target.value)}
-                  placeholder="搜索用户 / 邮箱 / 手机号 / 单号"
-                  aria-label="搜索"
+                  placeholder={translate('searchPlaceholder')}
+                  aria-label={translate('search')}
                   wrapperClassName="w-full max-w-sm"
                 />
               ) : null}
@@ -258,7 +265,7 @@ export default function AdminFiatAccountPage() {
               {loading ? (
                 <div className="flex items-center gap-2 py-6 text-label text-muted-foreground">
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  正在加载…
+                  {translate('loading')}
                 </div>
               ) : null}
 
@@ -275,7 +282,7 @@ export default function AdminFiatAccountPage() {
 
               {tab === 'accounts' ? (
                 accounts.length === 0 ? (
-                  <p className="py-4 text-label text-muted-foreground">暂无匹配的真钱账户。</p>
+                  <p className="py-4 text-label text-muted-foreground">{translate('noAccounts')}</p>
                 ) : (
                   <div className="space-y-2">
                     {accounts.map((a) => (
@@ -291,11 +298,10 @@ export default function AdminFiatAccountPage() {
                         </div>
                         <div className="text-right tabular-nums">
                           <div>
-                            可用 {fmt(a.availableCents)} · 冻结 {fmt(a.frozenCents)}
+                            {translate('availFrozen', { available: fmt(a.availableCents), frozen: fmt(a.frozenCents) })}
                           </div>
                           <div className="text-muted-foreground">
-                            本金 {fmt(a.principalCents)} · 收益 {fmt(a.profitCents)} · 赠金{' '}
-                            {fmt(a.giftCents)}
+                            {translate('inputBuckets', { principal: fmt(a.principalCents), profit: fmt(a.profitCents), gift: fmt(a.giftCents) })}
                           </div>
                         </div>
                         <Button
@@ -306,7 +312,7 @@ export default function AdminFiatAccountPage() {
                             setTab('adjust')
                           }}
                         >
-                          调账
+                          {translate('adjust')}
                         </Button>
                       </div>
                     ))}
@@ -316,7 +322,7 @@ export default function AdminFiatAccountPage() {
 
               {tab === 'recharges' ? (
                 recharges.length === 0 ? (
-                  <p className="py-4 text-label text-muted-foreground">暂无匹配的充值订单。</p>
+                  <p className="py-4 text-label text-muted-foreground">{translate('noRecharges')}</p>
                 ) : (
                   <div className="space-y-2">
                     {recharges.map((o) => (
@@ -333,7 +339,7 @@ export default function AdminFiatAccountPage() {
                           </div>
                         </div>
                         <div className="text-muted-foreground">
-                          {fiatPaymentMethodLabel(o.paymentMethod)} · 支付 {timeText(o.paidAt)}
+                          {fiatPaymentMethodLabel(o.paymentMethod)} · {translate('paidAt', { time: timeText(o.paidAt) })}
                         </div>
                       </div>
                     ))}
@@ -343,7 +349,7 @@ export default function AdminFiatAccountPage() {
 
               {tab === 'transactions' ? (
                 transactions.length === 0 ? (
-                  <p className="py-4 text-label text-muted-foreground">暂无匹配的账户流水。</p>
+                  <p className="py-4 text-label text-muted-foreground">{translate('noTransactions')}</p>
                 ) : (
                   <div className="space-y-2">
                     {transactions.map((t) => (
@@ -368,7 +374,7 @@ export default function AdminFiatAccountPage() {
                           {t.amountCents >= 0 ? '+' : ''}
                           {fmt(t.amountCents)}
                           <span className="ml-2 text-muted-foreground">
-                            余额 {fmt(t.balanceAfterCents)}
+                            {translate('balance', { amount: fmt(t.balanceAfterCents) })}
                           </span>
                         </div>
                       </div>
@@ -380,12 +386,12 @@ export default function AdminFiatAccountPage() {
               {tab === 'adjust' ? (
                 <div className="grid max-w-2xl gap-3">
                   <div className="space-y-1.5">
-                    <Label htmlFor="fiat-adjust-user">用户编号</Label>
+                    <Label htmlFor="fiat-adjust-user">{translate('userId')}</Label>
                     <Input
                       id="fiat-adjust-user"
                       value={adjustUserId}
                       onChange={(e) => setAdjustUserId(e.target.value)}
-                      placeholder="从用户账户点「调账」自动带入"
+                      placeholder={translate('userIdPlaceholder')}
                     />
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -401,26 +407,26 @@ export default function AdminFiatAccountPage() {
                     ))}
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="fiat-adjust-amount">调整金额（元，正数增加、负数扣减）</Label>
+                    <Label htmlFor="fiat-adjust-amount">{translate('amountLabel')}</Label>
                     <Input
                       id="fiat-adjust-amount"
                       inputMode="decimal"
                       value={adjustYuan}
                       onChange={(e) => setAdjustYuan(e.target.value)}
-                      placeholder="例如 100 或 -20"
+                      placeholder={translate('amountPlaceholder')}
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="fiat-adjust-reason">调整原因</Label>
+                    <Label htmlFor="fiat-adjust-reason">{translate('reasonLabel')}</Label>
                     <Input
                       id="fiat-adjust-reason"
                       value={adjustReason}
                       onChange={(e) => setAdjustReason(e.target.value)}
-                      placeholder="活动赠金 / 佣金补发 / 差错更正"
+                      placeholder={translate('reasonPlaceholder')}
                     />
                   </div>
                   <Button disabled={adjustBusy} onClick={() => void onAdjust()} className="w-fit">
-                    {adjustBusy ? '正在调账…' : '确认调账'}
+                    {adjustBusy ? translate('adjusting') : translate('confirmAdjustBtn')}
                   </Button>
                 </div>
               ) : null}
