@@ -57,7 +57,7 @@ export const PREP_NEXT_ACTION_LABELS: Record<PrepNextAction, string> = {
   prefill_compare: '做税局预填数比对',
   submit_review: '提交复核',
   review_return: '复核通过/驳回',
-  report_and_register: '到电子税务局报送并登记受理',
+  report_and_register: '在电子税务局自动填报报送并登记回执',
   wait: '等待后续流转',
 }
 

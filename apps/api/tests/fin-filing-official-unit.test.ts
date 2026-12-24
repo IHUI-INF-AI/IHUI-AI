@@ -1,0 +1,185 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { describe, expect, it } from 'vitest'
+
+import {
+  buildFilingOfficialVars,
+  evaluateFilingOfficialPreflight,
+  evaluateFilingOfficialReadiness,
+  filingScriptKey,
+  isUncertainOfficialRun,
+  resolveOfficialReceipt,
+  type FilingOfficialVarsRow,
+} from '../src/services/fin-accounting/filing-official-service.js'
+import type { OfficialStep } from '../src/services/official-channel/step-runner.js'
+
+const COMMIT_STEPS: OfficialStep[] = [
+  { type: 'clickText', text: '我要申报' },
+  { type: 'waitForAnyText', texts: ['申报表'] },
+  { type: 'clickText', text: '提交申报', commit: true },
+]
+
+const ROW: FilingOfficialVarsRow = {
+  id: '00000000-0000-4000-8000-000000000001',
+  taskId: '00000000-0000-4000-8000-000000000002',
+  clientId: '00000000-0000-4000-8000-000000000003',
+  period: '2026-11',
+  taxType: 'VAT',
+  formCode: 'vat_main',
+  formName: '增值税及附加税费申报表(一般纳税人适用)',
+  taxableBase: '100000.00',
+  taxAmount: '13000.00',
+  payload: {
+    lines: [
+      { code: 'sales_output', name: '销项税额', amount: '13000.00' },
+      { code: '', name: '无编码行', amount: '1.00' },
+      { code: 'sales-input', name: '进项税额', amount: null },
+    ],
+    totals: { tax_due: '13000.00', remark: null },
+  },
+}
+
+describe('申报表官方自动填报脚本键与变量', () => {
+  it('按税种生成现有官方脚本表的 tx_ 键且不超过 20 字符', () => {
+    expect(filingScriptKey('VAT')).toBe('tx_VAT')
+    expect(filingScriptKey('VEHICLE_VESSEL')).toBe('tx_VEHICLE_VESSEL')
+    expect(filingScriptKey('culture/fee')).toBe('tx_CULTURE_FEE')
+    expect(filingScriptKey('a-very-long-tax-type-name').length).toBeLessThanOrEqual(20)
+    expect(filingScriptKey('')).toBe('tx_OTHER')
+  })
+
+  it('把申报表表头、明细行与合计映射为步骤占位变量', () => {
+    const vars = buildFilingOfficialVars(ROW)
+    expect(vars['returnId']).toBe(ROW.id)
+    expect(vars['period']).toBe('2026-11')
+    expect(vars['year']).toBe('2026')
+    expect(vars['month']).toBe('11')
+    expect(vars['taxableBase']).toBe('100000.00')
+    expect(vars['taxAmount']).toBe('13000.00')
+    expect(vars['line_sales_output']).toBe('13000.00')
+    expect(vars['line_sales_output_name']).toBe('销项税额')
+    expect(vars['line_sales_input']).toBe('')
+    expect(vars['total_tax_due']).toBe('13000.00')
+    expect(vars['total_remark']).toBe('')
+  })
+})
+
+describe('申报表自动报送硬闸门', () => {
+  const ready = {
+    status: 'approved',
+    autoCheckOk: true,
+    reconcileOk: true,
+    calibrated: true,
+    steps: COMMIT_STEPS,
+  }
+
+  it('复核通过、预填一致、脚本已校准且含提交动作时放行', () => {
+    expect(evaluateFilingOfficialReadiness(ready)).toEqual({ ok: true })
+  })
+
+  it('已报送、未复核通过、复核失败分别拒绝', () => {
+    expect(evaluateFilingOfficialReadiness({ ...ready, status: 'filed' })).toMatchObject({
+      ok: false,
+      code: 'FILING_RETURN_ALREADY_FILED',
+    })
+    expect(evaluateFilingOfficialReadiness({ ...ready, status: 'submitted' })).toMatchObject({
+      ok: false,
+      code: 'FILING_OFFICIAL_NOT_APPROVED',
+    })
+    expect(evaluateFilingOfficialReadiness({ ...ready, autoCheckOk: false })).toMatchObject({
+      ok: false,
+      code: 'FILING_OFFICIAL_AUTOCHECK_FAILED',
+    })
+  })
+
+  it('未做预填比对或比对不一致时拒绝', () => {
+    for (const reconcileOk of [undefined, null, false]) {
+      expect(evaluateFilingOfficialReadiness({ ...ready, reconcileOk })).toMatchObject({
+        ok: false,
+        code: 'FILING_OFFICIAL_RECONCILE_REQUIRED',
+      })
+    }
+  })
+
+  it('上次已进入提交阶段但结果不确定时拒绝再次提交', () => {
+    expect(evaluateFilingOfficialReadiness({ ...ready, uncertainPriorRun: true })).toMatchObject({
+      ok: false,
+      code: 'FILING_OFFICIAL_PRIOR_RUN_UNCERTAIN',
+    })
+  })
+
+  it('脚本未校准、脚本为空、缺少提交动作分别拒绝', () => {
+    expect(evaluateFilingOfficialReadiness({ ...ready, calibrated: false })).toMatchObject({
+      ok: false,
+      code: 'FILING_OFFICIAL_SCRIPT_NOT_CALIBRATED',
+    })
+    expect(evaluateFilingOfficialReadiness({ ...ready, steps: [] })).toMatchObject({
+      ok: false,
+      code: 'FILING_OFFICIAL_SCRIPT_INVALID',
+    })
+    expect(
+      evaluateFilingOfficialReadiness({
+        ...ready,
+        steps: [{ type: 'clickText', text: '我要查询' }],
+      }),
+    ).toMatchObject({ ok: false, code: 'FILING_OFFICIAL_COMMIT_STEP_MISSING' })
+  })
+
+  it('预检允许未校准脚本但拒绝已报送表和空脚本', () => {
+    expect(evaluateFilingOfficialPreflight({ status: 'draft', steps: COMMIT_STEPS })).toEqual({
+      ok: true,
+    })
+    expect(evaluateFilingOfficialPreflight({ status: 'filed', steps: COMMIT_STEPS })).toMatchObject(
+      {
+        ok: false,
+        code: 'FILING_RETURN_ALREADY_FILED',
+      },
+    )
+    expect(evaluateFilingOfficialPreflight({ status: 'approved', steps: [] })).toMatchObject({
+      ok: false,
+      code: 'FILING_OFFICIAL_SCRIPT_INVALID',
+    })
+    expect(
+      evaluateFilingOfficialPreflight({
+        status: 'approved',
+        steps: [{ type: 'clickText', text: '我要查询' }],
+      }),
+    ).toMatchObject({ ok: false, code: 'FILING_OFFICIAL_COMMIT_STEP_MISSING' })
+  })
+})
+
+describe('官方回执与不确定状态识别', () => {
+  it('优先读取 officialRef 或 receiptNo 提取字段', () => {
+    expect(resolveOfficialReceipt({ officialRef: '1101202611240001' })).toEqual({
+      officialRef: '1101202611240001',
+      summary: null,
+    })
+    expect(resolveOfficialReceipt({ receiptNo: 'R-2026-001', summary: '申报成功' })).toEqual({
+      officialRef: 'R-2026-001',
+      summary: '申报成功',
+    })
+  })
+
+  it('无编号但页面明确出现成功提示时按已受理返回', () => {
+    expect(resolveOfficialReceipt({ summary: '增值税及附加税费申报成功' })).toEqual({
+      officialRef: null,
+      summary: '增值税及附加税费申报成功',
+    })
+  })
+
+  it('既无编号也无成功提示时按不确定处理', () => {
+    expect(resolveOfficialReceipt({})).toBeNull()
+    expect(resolveOfficialReceipt({ summary: '正在处理中' })).toBeNull()
+  })
+
+  it('只把失败且已进入提交阶段的记录判为禁止重试的不确定状态', () => {
+    expect(isUncertainOfficialRun({ officialRun: { ok: false, committed: true } })).toBe(true)
+    expect(isUncertainOfficialRun({ officialRun: { ok: false, committed: false } })).toBe(false)
+    expect(isUncertainOfficialRun({ officialRun: { ok: true, committed: true } })).toBe(false)
+    expect(isUncertainOfficialRun({})).toBe(false)
+    expect(isUncertainOfficialRun(null)).toBe(false)
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
