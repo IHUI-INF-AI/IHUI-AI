@@ -299,6 +299,8 @@ export default function DistributionIndex() {
       {
         label: tt('distribution.index.earnings', '收益'),
         value: `¥${stats.earnings.toFixed(2)}`,
+        // 接口单位是元，统一金额动效以分为单位；保留 value 作无动画兜底
+        valueCents: Math.round(stats.earnings * 100),
         tone: 'primary',
       },
       {

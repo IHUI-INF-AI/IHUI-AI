@@ -574,6 +574,8 @@ export interface DistributionEarningsTab {
 export interface DistributionEarningsItem {
   label: string
   value: string
+  /** 涉钱金额(单位:分)。传入时共享屏改用统一 MoneyNumberText 动效,value 仅作静态兜底 */
+  valueCents?: number
   tone?: 'default' | 'primary' | 'warning'
 }
 
