@@ -3961,3 +3961,14 @@
 - **验证读数**：新增测试 1/1 通过；`relay-magpie-artifacts-share-live.test.ts`（13/13）与 `relay-magpie-artifacts-reads.test.ts`（2/2）通过；隔离 TypeScript `[api] TOTAL_DIAGS 53 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用 `artifactReadsTargets` 解析声明、`artifactData` + `shareDataStoreScope` + `shareDbViewer` 做规则过滤与副本隔离、`subscribeArtifactEvents`/`readArtifactDataRev` 做事件流、`loadLiveShare`/`assertLiveShareAccess` 做访问控制；未新增存储或第二套数据通道，`SHARE_CAPABILITIES`（`ImportShared`）保持不变。
 - **边界说明**：只支持公开（`anyone`）分享做目标，不支持受邀分享或私有制品；读取身份固定匿名 `v-`，不读取任何具体访客自己的 `data/users/*` 私有数据；尚未在真实浏览器里跑分享页的跨分享 `reads` 端到端与事件流截图验收，生产独立服务器尚未部署本批。
+
+### 第 522 批（2026-12-25）：分享页 `sample: {shared: true}` 显式开放采样声明
+
+- **缺口与目标**：上游分享页采样需要制品在能力里显式写 `sample: {shared: true}` 才向分享页转发；本仓此前只要声明了 `sample`，店主与可写角色就能看到，但只读访客无论是否显式 opt-in 都看不到，且未校验 `shared` 字段类型。
+- **实现**：
+  - `validateCapabilities` 增加 `sample.shared` 必须为布尔值的校验。
+  - `sharedPageRuntimeConfig`：`sample.shared === true` 时把 `sample` 能力下发给所有访客（页面可据此展示 AI 入口）；未写 `shared: true` 时沿用旧口径只给店主与可写角色。接口侧 `handleShareSamplePost` 仍保持 interact 及以上角色门禁与 20 次/小时限流，不因配置下发而放宽。
+  - `relay-magpie-artifacts-share-sample.test.ts` 新增用例：普通 `sample` 对只读访客不下发；`sample: {shared:true}` 下发给只读访客但直接调用仍 403，切成 interact 后可正常调用。
+- **验证读数**：`relay-magpie-artifacts-share-sample.test.ts`（3/3）与 `relay-magpie-artifacts-share-reads.test.ts`（1/1）通过；隔离 TypeScript `[api] TOTAL_DIAGS 53 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `sharedPageRuntimeConfig` 能力下发逻辑、`handleShareSamplePost` 角色门禁与限流、`sample` 能力校验入口；未新增接口或第二套采样实现。
+- **边界说明**：`shared:true` 只影响页面配置是否看到 `sample` 能力，不会给只读访客调用权限；未做真实浏览器分享页采样交互截图验收，生产独立服务器尚未部署本批。
