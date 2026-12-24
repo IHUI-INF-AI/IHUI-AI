@@ -274,7 +274,7 @@ export const WebInputCore = React.forwardRef<WebInputCoreHandle, WebInputCorePro
     // 清除按钮(2026-07-30 用户规则:挪回 textarea 右上角,用 Brush 清洁刷图标,
     // 仅 hover textarea 容器时悬浮显示,避免占用 toolbar 槽位)
     return (
-      <div className="group relative px-3 pt-2">
+      <div className="group relative px-1 pt-2">
         {/* 顶部拖拽手柄(2026-11-15):上下拖动调整输入区高度,键盘 ↑/↓ 每次 ±8px。
             2026-11-28:原生 title → 项目 Tooltip(§4 禁原生提示窗),并补键盘聚焦反馈。
             2026-12-11:中线必须压在输入卡 1px 描边的**中心**上。手柄 6px 高 ⇒ 半高 3px;
