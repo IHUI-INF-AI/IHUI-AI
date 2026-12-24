@@ -2989,3 +2989,14 @@
 - **验证读数**：`relay-magpie-artifacts-share-comments.test.ts`、`relay-magpie-artifacts-share.test.ts` 合计 **2 文件 12/12 通过**（评论单文件 6/6）；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有评论状态文件/文件锁、`fail` 错误工厂、`handleShareComments` 入口守卫、`unshareArtifact` 分享锁与 `ArtifactError('conflict')` 路由映射；未另建封印文件或第二套锁。
 - **边界说明**：封印粒度是整个制品的评论状态，重新分享前的评论清空会同时清掉封印；下线失败后的 60 秒窗口只阻止写操作，读与列表不受影响；内部评论 watch 等其它评论体系不在本封印范围；离线页面壳评论区 UI 仍未建设。
+
+### 第 435 批（2026-12-24）：Agent 房间广播 reached 多进程确认计数
+
+- **缺口与目标**：`artifactRoomBroadcast` 过去把“已知道的远端对端数量”直接计入 `reached`，跨进程时既可能把刚断开还没来得及处理 gone 的连接算进去，也无法发现发送失败，导致 `agent_room send` 返回的送达页数与真实收到消息的连接数不一致。本批通过共享总线增加送达确认，按本地成功发送数加其它进程回调的成功数精确计数。
+- **实现**：
+  - `relay-magpie-artifacts-room.ts`：总线事件新增 `ack`（带关联号 `id` 与该进程成功送达连接数 `n`）；Hub 记录每个房间来自哪些进程及各自远端对端数（`remoteOrigins`，peer/presence 首次出现登记、gone 移除）；其它进程收到带 `id` 的广播后逐个连接发送并统计成功数，再回写 `ack`；发起进程按已登记的远端进程集合等待确认，收齐后立即返回，超时（默认 500ms，可配 `ackTimeoutMs`）按已确认部分计数；无远端对端的纯本地广播维持零等待并直接返回本地成功数；`close()` 会结束等待中的确认。
+  - `relay-magpie-artifacts-comments-mcp.ts`：`agent_room send` 改为等待广播确认结果，返回真实 `reached`。
+  - `tests/relay-magpie-artifacts-room.test.ts`：跨进程用例补充断言——A 进程向含本进程 1 个连接与 B 进程 1 个连接的同房间广播，`reached` 为 2 且 B 端收到 agent 消息；B 连接退出后再次广播，`reached` 回到 1 且纯本地直达。
+- **验证读数**：`relay-magpie-artifacts-room.test.ts`、`relay-magpie-artifacts-share-live.test.ts` 合计 **2 文件 22/22 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `room-bus.jsonl` 文件总线、`applyBus` 事件分发、`artifactRoomBroadcast` 本地发送路径与测试夹具；只在同一总线协议上扩展 `ack` 事件，没有另建消息队列或第二套房间实现。
+- **边界说明**：跨进程确认依赖总线轮询（默认约 100ms 一跳），一次广播因此最多多等一个往返；若远端进程崩溃未回 `ack`，等待到上限后按实际已确认的连接数返回，不阻塞工具调用；确认只表示消息已交给该进程的房间连接发送函数，不代表浏览器页面已处理。
