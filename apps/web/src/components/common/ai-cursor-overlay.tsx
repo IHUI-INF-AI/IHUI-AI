@@ -174,7 +174,7 @@ export function AiCursorOverlay() {
               pointerEvents: 'none',
             }}
           />
-          {/* 非模态悬浮控件统一投影：44px 指针上单档 xl 几乎看不见，用 design-tokens 的 md/lg/xl 叠加出贴近指针的紧致悬浮阴影（线上仅有 md/lg/xl 变量，不引用 sm） */}
+          {/* 与提示框同一套深蓝黑投影，近距接触阴影 + 远景柔和阴影，让 44px 指针在浅色页面上也有明显悬浮感 */}
           <svg
             width="44"
             height="44"
@@ -182,7 +182,7 @@ export function AiCursorOverlay() {
             aria-hidden="true"
             style={{
               filter:
-                'drop-shadow(var(--shadow-elevation-md)) drop-shadow(var(--shadow-elevation-md)) drop-shadow(var(--shadow-elevation-md)) drop-shadow(var(--shadow-elevation-lg)) drop-shadow(var(--shadow-elevation-xl))',
+                'drop-shadow(0 6px 6px rgba(2, 6, 23, 0.55)) drop-shadow(0 14px 24px rgba(2, 6, 23, 0.45))',
             }}
           >
             <defs>
