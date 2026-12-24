@@ -4,6 +4,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { Loader2, PlusCircle, Search } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 import { Button, Input, Label } from '@ihui/ui-react'
@@ -12,12 +13,14 @@ import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { RelayImportCommitView, RelayImportPreview } from './relay-import-preview'
 import type { RelayImportCommitResult, RelayImportPreviewData } from './relay-import-types'
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
 interface Props {
   initialLink?: string
   onConsumeInitialLink?: () => void
 }
 
 export function RelayImportForm({ initialLink = '', onConsumeInitialLink }: Props) {
+  const t = useTranslations('admin.relayImportForm') as unknown as TFn
   const [link, setLink] = React.useState(initialLink)
   const [keyOverride, setKeyOverride] = React.useState('')
   const [preview, setPreview] = React.useState<RelayImportPreviewData | null>(null)
@@ -35,7 +38,7 @@ export function RelayImportForm({ initialLink = '', onConsumeInitialLink }: Prop
 
   const parse = async () => {
     if (!link.trim()) {
-      toast.error('请先粘贴导入链接')
+      toast.error(t('pasteFirst'))
       return
     }
     setParsing(true)
@@ -52,7 +55,7 @@ export function RelayImportForm({ initialLink = '', onConsumeInitialLink }: Prop
       setPreview(r.data)
     } catch (e) {
       setPreview(null)
-      toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '解析导入链接失败')
+      toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('parseFailed'))
     } finally {
       setParsing(false)
     }
@@ -72,9 +75,9 @@ export function RelayImportForm({ initialLink = '', onConsumeInitialLink }: Prop
       })
       if (!r.success) throw apiFailureToError(r)
       setResult(r.data)
-      toast.success(`已添加 provider：${r.data.provider.name}`)
+      toast.success(t('providerAdded', { name: r.data.provider.name }))
     } catch (e) {
-      toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '添加 provider 失败')
+      toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('addFailed'))
     } finally {
       setCommitting(false)
     }
@@ -86,7 +89,7 @@ export function RelayImportForm({ initialLink = '', onConsumeInitialLink }: Prop
     <div className="space-y-2.5" data-testid="relay-import-form">
       <div className="space-y-1">
         <Label htmlFor="relay-import-link">
-          粘贴导入链接（magpie://import 或 https://…/import#…）
+          {t('linkLabel')}
         </Label>
         <textarea
           id="relay-import-link"
@@ -103,14 +106,14 @@ export function RelayImportForm({ initialLink = '', onConsumeInitialLink }: Prop
       </div>
 
       <div className="space-y-1">
-        <Label htmlFor="relay-import-key">补充 API Key（链接没带 key 时填写，可选）</Label>
+        <Label htmlFor="relay-import-key">{t('keyLabel')}</Label>
         <Input
           id="relay-import-key"
           type="password"
           autoComplete="off"
           value={keyOverride}
           onChange={(e) => setKeyOverride(e.target.value)}
-          placeholder="sk-…（不会在预览与回执中回显）"
+          placeholder={t('keyPlaceholder')}
         />
       </div>
 
@@ -121,7 +124,7 @@ export function RelayImportForm({ initialLink = '', onConsumeInitialLink }: Prop
           ) : (
             <Search className="h-3.5 w-3.5" />
           )}
-          解析预览
+          {t('parsePreview')}
         </Button>
         <Button
           size="sm"
@@ -133,10 +136,10 @@ export function RelayImportForm({ initialLink = '', onConsumeInitialLink }: Prop
           ) : (
             <PlusCircle className="h-3.5 w-3.5" />
           )}
-          确认添加 provider
+          {t('confirmAdd')}
         </Button>
         <span className="text-label text-muted-foreground">
-          先预览再确认；添加后模型默认不公开上架，需补齐价格后再上架。
+          {t('hint')}
         </span>
       </div>
 
@@ -145,7 +148,7 @@ export function RelayImportForm({ initialLink = '', onConsumeInitialLink }: Prop
           <RelayImportPreview preview={preview} />
           {preview.needsKey ? (
             <p className="text-label text-amber-600 dark:text-amber-400">
-              链接与补充栏都没有 API Key：请在上方补充后再确认添加。
+              {t('needsKeyWarning')}
             </p>
           ) : null}
         </div>

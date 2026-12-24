@@ -12000,6 +12000,45 @@
       "removeAria": "移除成员 {n}",
       "priorityTitle": "优先级",
       "weightTitle": "权重"
+    },
+    "pluginAuthUsage": {
+      "planUsage": "套餐用量",
+      "balance": "余额 {amount}",
+      "until": "到期 {time}",
+      "refreshUsage": "刷新用量",
+      "pluginReturned": "插件返回：{error}",
+      "notAffectRouting": " · 不影响路由",
+      "freeQuota": " · 免费额度",
+      "noWindows": "插件未返回额度窗口。",
+      "remaining": "剩余 {amount}",
+      "resetsAt": "重置 {time}",
+      "resetsIn": "重置 {minutes} 分钟后"
+    },
+    "pluginAuthCheckin": {
+      "dailyCheckin": "每日签到",
+      "claimed": "已领取",
+      "done": "今日已完成",
+      "ineligible": "暂不符合条件",
+      "inactive": "账号未激活",
+      "captcha": "需要验证码",
+      "actionRequired": "需要手动操作",
+      "failed": "签到失败",
+      "summary": "签到 {when} · {label}",
+      "credit": "+{credit} 额度",
+      "streak": "连续 {days} 天"
+    },
+    "relayImportForm": {
+      "pasteFirst": "请先粘贴导入链接",
+      "parseFailed": "解析导入链接失败",
+      "providerAdded": "已添加 provider：{name}",
+      "addFailed": "添加 provider 失败",
+      "linkLabel": "粘贴导入链接（magpie://import 或 https://…/import#…）",
+      "keyLabel": "补充 API Key（链接没带 key 时填写，可选）",
+      "keyPlaceholder": "sk-…（不会在预览与回执中回显）",
+      "parsePreview": "解析预览",
+      "confirmAdd": "确认添加 provider",
+      "hint": "先预览再确认；添加后模型默认不公开上架，需补齐价格后再上架。",
+      "needsKeyWarning": "链接与补充栏都没有 API Key：请在上方补充后再确认添加。"
     }
   },
   "connectors": {

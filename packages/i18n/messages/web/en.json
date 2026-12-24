@@ -12000,6 +12000,45 @@
       "removeAria": "Remove member {n}",
       "priorityTitle": "Priority",
       "weightTitle": "Weight"
+    },
+    "pluginAuthUsage": {
+      "planUsage": "Plan Usage",
+      "balance": "Balance {amount}",
+      "until": "Expires {time}",
+      "refreshUsage": "Refresh Usage",
+      "pluginReturned": "Plugin returned: {error}",
+      "notAffectRouting": " · Not routed",
+      "freeQuota": " · Free quota",
+      "noWindows": "The plugin returned no quota windows.",
+      "remaining": "{amount} left",
+      "resetsAt": "Resets {time}",
+      "resetsIn": "Resets in {minutes} min"
+    },
+    "pluginAuthCheckin": {
+      "dailyCheckin": "Daily Check-in",
+      "claimed": "Claimed",
+      "done": "Done today",
+      "ineligible": "Not eligible yet",
+      "inactive": "Account inactive",
+      "captcha": "Verification required",
+      "actionRequired": "Manual action required",
+      "failed": "Check-in failed",
+      "summary": "Check-in {when} · {label}",
+      "credit": "+{credit} credits",
+      "streak": "{days}-day streak"
+    },
+    "relayImportForm": {
+      "pasteFirst": "Paste the import link first",
+      "parseFailed": "Failed to parse import link",
+      "providerAdded": "Provider added: {name}",
+      "addFailed": "Failed to add provider",
+      "linkLabel": "Paste import link (magpie://import or https://…/import#…)",
+      "keyLabel": "Additional API Key (optional, fill when link has no key)",
+      "keyPlaceholder": "sk-… (never echoed in preview or receipt)",
+      "parsePreview": "Parse Preview",
+      "confirmAdd": "Confirm Add Provider",
+      "hint": "Preview first, then confirm. Added models are not public by default; fill in pricing before publishing.",
+      "needsKeyWarning": "Neither the link nor the field above has an API Key: add it above before confirming."
     }
   },
   "connectors": {

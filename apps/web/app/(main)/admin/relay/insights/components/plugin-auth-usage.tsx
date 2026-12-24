@@ -4,10 +4,12 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Loader2, RefreshCw } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { useConfirm } from '@/hooks/use-confirm'
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
 interface AuthUsageWindowView {
   name: string
   used?: number
@@ -67,33 +69,34 @@ function formatTime(value: string | number): string {
   return Number.isNaN(t.getTime()) ? String(value) : TIME_FMT.format(t)
 }
 
-function windowText(w: AuthUsageWindowView): string {
+function windowText(w: AuthUsageWindowView, t: TFn): string {
   if (w.balance !== undefined)
-    return w.balanceText ?? `剩余 ${w.balance}${w.unit ? ` ${w.unit}` : ''}`
+    return w.balanceText ?? t('remaining', { amount: `${w.balance}${w.unit ? ` ${w.unit}` : ''}` })
   if (w.used !== undefined) return `${w.used}%`
   if (w.amount !== undefined && w.limit !== undefined)
     return `${w.amount} / ${w.limit}${w.unit ? ` ${w.unit}` : ''}`
   return w.display ?? '—'
 }
 
-function resetText(w: AuthUsageWindowView): string {
-  if (w.resetsAt !== undefined) return `重置 ${formatTime(w.resetsAt)}`
-  if (w.resetSecs !== undefined) return `重置 ${Math.max(1, Math.round(w.resetSecs / 60))} 分钟后`
+function resetText(w: AuthUsageWindowView, t: TFn): string {
+  if (w.resetsAt !== undefined) return t('resetsAt', { time: formatTime(w.resetsAt) })
+  if (w.resetSecs !== undefined) return t('resetsIn', { minutes: Math.max(1, Math.round(w.resetSecs / 60)) })
   return ''
 }
 
 export function PluginAuthUsageCard({ usage, loading, busy, error, onRefresh, onAction }: Props) {
+  const t = useTranslations('admin.pluginAuthUsage') as unknown as TFn
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   return (
     <div className="space-y-2 rounded-xs bg-background p-2 text-label">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-medium">套餐用量</span>
+          <span className="font-medium">{t('planUsage')}</span>
           {usage.plan ? <span className="rounded bg-muted px-1.5 py-0.5">{usage.plan}</span> : null}
           {usage.user ? <span className="text-muted-foreground">{usage.user}</span> : null}
-          {usage.balance ? <span>余额 {usage.balance}</span> : null}
+          {usage.balance ? <span>{t('balance', { amount: usage.balance })}</span> : null}
           {usage.until ? (
-            <span className="text-muted-foreground">到期 {formatTime(usage.until)}</span>
+            <span className="text-muted-foreground">{t('until', { time: formatTime(usage.until) })}</span>
           ) : null}
         </div>
         <Button size="sm" variant="outline" onClick={onRefresh} disabled={loading || busy}>
@@ -102,12 +105,12 @@ export function PluginAuthUsageCard({ usage, loading, busy, error, onRefresh, on
           ) : (
             <RefreshCw className="h-3.5 w-3.5" aria-hidden />
           )}
-          刷新用量
+          {t('refreshUsage')}
         </Button>
       </div>
 
       {error ? <p className="text-destructive">{error}</p> : null}
-      {usage.error ? <p className="text-destructive">插件返回：{usage.error}</p> : null}
+      {usage.error ? <p className="text-destructive">{t('pluginReturned', { error: usage.error })}</p> : null}
 
       {usage.windows.length > 0 ? (
         <div className="space-y-1.5">
@@ -118,14 +121,14 @@ export function PluginAuthUsageCard({ usage, loading, busy, error, onRefresh, on
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span>
                     {w.name}
-                    {w.aside ? <span className="text-muted-foreground"> · 不影响路由</span> : null}
+                    {w.aside ? <span className="text-muted-foreground">{t('notAffectRouting')}</span> : null}
                     {w.free ? (
-                      <span className="text-emerald-600 dark:text-emerald-400"> · 免费额度</span>
+                      <span className="text-emerald-600 dark:text-emerald-400">{t('freeQuota')}</span>
                     ) : null}
                   </span>
                   <span className="text-muted-foreground">
-                    {windowText(w)}
-                    {resetText(w) ? ` · ${resetText(w)}` : ''}
+                    {windowText(w, t)}
+                    {resetText(w, t) ? ` · ${resetText(w, t)}` : ''}
                   </span>
                 </div>
                 {pct !== null ? (
@@ -138,7 +141,7 @@ export function PluginAuthUsageCard({ usage, loading, busy, error, onRefresh, on
           })}
         </div>
       ) : !usage.error ? (
-        <p className="text-muted-foreground">插件未返回额度窗口。</p>
+        <p className="text-muted-foreground">{t('noWindows')}</p>
       ) : null}
 
       {usage.actions.length > 0 ? (
