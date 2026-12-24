@@ -170,11 +170,20 @@ test('T7 台账行形状锁:必含 route/file/loc/mapStatus/reasonClass', () => 
     assert.match(r.file, /^apps\/miniapp-taro\/src\/.+\.[jt]sx$/)
     assert.ok(r.loc > 0)
     assert.ok(
-      ['registry+declaration', 'registry', 'declaration', 'ambiguous', 'none'].includes(
-        r.mapStatus,
-      ),
+      [
+        'registry+declaration',
+        'registry',
+        'declaration',
+        'ambiguous',
+        'none',
+        'not-applicable',
+      ].includes(r.mapStatus),
     )
-    assert.ok(['pure-copy', 'local-delta', 'undetermined'].includes(r.reasonClass))
+    if (r.mapStatus === 'not-applicable') {
+      assert.equal(r.reasonClass, null, 'not-applicable 行 reasonClass 必须为 null(与 T21 一致)')
+    } else {
+      assert.ok(['pure-copy', 'local-delta', 'undetermined'].includes(r.reasonClass))
+    }
   }
   // 台账是判据输入,永远从工作树读;门源码里不得出现对工作树业务代码的直读
   const src = readFileSync(join(SCRIPTS, 'check-miniapp-shell-form.mjs'), 'utf8')
