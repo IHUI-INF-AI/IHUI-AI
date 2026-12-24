@@ -174,7 +174,7 @@ export function AiCursorOverlay() {
               pointerEvents: 'none',
             }}
           />
-          {/* 与提示框同一套深蓝黑投影，近距接触阴影 + 远景柔和阴影，让 44px 指针在浅色页面上也有明显悬浮感 */}
+          {/* 与提示框同一套深蓝黑投影，近距离实体阴影 + 远景柔和阴影，让 44px 指针明显悬浮在浅色页面之上 */}
           <svg
             width="44"
             height="44"
@@ -182,7 +182,7 @@ export function AiCursorOverlay() {
             aria-hidden="true"
             style={{
               filter:
-                'drop-shadow(0 6px 6px rgba(2, 6, 23, 0.55)) drop-shadow(0 14px 24px rgba(2, 6, 23, 0.45))',
+                'drop-shadow(0 12px 6px rgba(2, 6, 23, 0.68)) drop-shadow(0 24px 26px rgba(2, 6, 23, 0.52))',
             }}
           >
             <defs>

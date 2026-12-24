@@ -133,7 +133,7 @@ export function MasterInputSlot({
             disabled={state.sending}
             loading={state.sending}
             onStop={state.onStop}
-            onInterruptAndSend={state.interruptAndSend}
+            onQueueFollowUp={state.queueFollowUp}
             sendLabel={state.sendLabel}
             clearLabel="清空输入"
             onPlusPress={showPanel ? () => setPlusOpen((open) => !open) : onPlusToggle}

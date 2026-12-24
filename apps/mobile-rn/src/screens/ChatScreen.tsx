@@ -1725,7 +1725,7 @@ export function ChatScreen() {
     [questionDrafts, questionSubmitting, showToast, t],
   )
 
-  /** 运行中入队（W27 侧问队列唯一写点）：供流式发送与「打断并发送」共用。 */
+  /** 运行中入队（W27 侧问队列唯一写点）：供流式发送(排队优先)与插话准入拒绝回落共用。 */
   const enqueueRunningFollowUp = (text: string): void => {
     queueIdCounter.current += 1
     setSideQueue((prev) => [
@@ -1771,11 +1771,7 @@ export function ChatScreen() {
     }
   }
 
-  const send = async (
-    overrideText?: string,
-    baseHistory?: ChatMessage[],
-    forceQueue = false,
-  ): Promise<void> => {
+  const send = async (overrideText?: string, baseHistory?: ChatMessage[]): Promise<void> => {
     // 发送即收起滑出面板(对齐 Uniapp handleSendMessageabc:isShowIcon = false)
     setInputPanelVisible(false)
     // 登录校验:未登录提示并跳转 Login。
@@ -1814,12 +1810,12 @@ export function ChatScreen() {
     const text = (typeof overrideText === 'string' ? overrideText : prompt).trim()
     if (!text) return
     if (isStreaming) {
-      // 对齐 Web：followUpMode='steer' 时回车走插话；显式「打断并发送」强制入队，不能被模式劫持。
-      if (!forceQueue && followUpMode === 'steer') {
+      // 对齐 Web:流式中发送走既有 followUpMode —— 排队优先(默认)入侧问队列,本轮结束出队补答;
+      // 插话优先时走统一准入表 dispatchRunningSteer(安全边界注入,不直接停流)。
+      if (followUpMode === 'steer') {
         await dispatchRunningSteer(text)
         return
       }
-      // D38:流式中发送不再静默丢弃 —— 入侧问队列,本轮结束由下方流结束 effect 出队补答
       enqueueRunningFollowUp(text)
       return
     }
@@ -4362,22 +4358,11 @@ export function ChatScreen() {
         <ChatInputBar
           prompt={prompt}
           onPromptChange={updatePrompt}
-          // D38:流式中输入非空 = 入队(发送按钮让出排队入口);空输入仍是打断(Stop)
-          onSend={isStreaming && !prompt.trim() ? stop : () => send()}
-          // 2026-12-05:输入卡内的发送钮在流式中变停止钮(与智能体对话页同一张卡同一套语义)
+          // D38 + 2026-12-25 与 Web 同批:发送钮在流式中只负责发送(草稿非空)→ 按 followUpMode 入队/插话;
+          // 停止是独立按钮(onStop)。不再传 onInterruptAndSend / onSteer(旧三色三按钮已收口,
+          // 跟进行为在输入框上方 QueueInteractionBar 的模式切换与「打断并执行」处理)。
+          onSend={() => send()}
           onStop={stop}
-          // 对齐 Web 流式三按钮:输入框有草稿时显示琥珀「打断并执行」= 先入队再终止本轮,
-          // 流结束 effect 自动出队补答(复用既有 sideQueue,不新造发送路径)
-          onInterruptAndSend={
-            isStreaming
-              ? () => {
-                  void send(undefined, undefined, true)
-                  stop()
-                }
-              : undefined
-          }
-          // 对齐 Web 流式三按钮第一枚:Steer(琥珀闪电,不打断本轮直接注入)
-          onSteer={isStreaming ? () => void dispatchRunningSteer(prompt.trim()) : undefined}
           modelName={models.find((m) => m.id === model)?.name}
           onShowModelList={showModelList}
           onShowModelConfig={showModelConfig}

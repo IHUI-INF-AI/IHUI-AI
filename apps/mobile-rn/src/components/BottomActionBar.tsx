@@ -90,12 +90,8 @@ export interface BottomActionBarProps {
   modelName?: string
   /** 加载中(发送按钮 loading)*/
   isLoading?: boolean
-  /** 停止回调(2026-12-05):流式中发送钮切换为停止钮;不传时按 isLoading 只显示 spinner 语义 */
+  /** 停止回调:流式中提供独立停止钮(与发送分离);不传时按 isLoading 只显示 spinner 语义 */
   onStop?: () => void
-  /** 打断并发送(对齐 Web 流式三按钮):有草稿时把停止钮换成琥珀「打断并执行」 */
-  onInterruptAndSend?: () => void
-  /** Steer(中途引导):对齐 Web 流式三按钮第一枚(琥珀闪电)，不打断本轮直接注入 */
-  onSteer?: () => void
   /** 显示图标按钮组(相机/相册/文件)*/
   isShowIcon?: boolean
   /** 输入框占位文案(小程序端同名 prop 的 RN 落点;未传时沿用 chat.inputPlaceholder) */

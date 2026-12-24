@@ -8815,16 +8815,175 @@ async def _tool_desktop_active_window_snapshot(
     return None, str(win.get("error") or "读取前台窗口失败")
 
 
+_DESKTOP_OBSERVE_MAX_DISPLAYS = 4
+
+
+def _desktop_observe_shot_meta(shot: dict[str, Any]) -> dict[str, Any]:
+    """取单次截图回执里的显示器/坐标元数据,兼容外层 data 包装。"""
+    holder = shot.get("result")
+    if isinstance(holder, dict):
+        data = holder.get("data")
+        if isinstance(data, dict):
+            return data
+        return holder
+    return {}
+
+
+def _desktop_observe_parse_display_list(
+    shot_args: dict[str, Any],
+    raw_indices: Any,
+    all_displays: Any,
+) -> tuple[list[int] | None, bool, str]:
+    """校验多屏观察参数;返回 (显式序号列表或 None, 是否全部屏幕, 错误文案)。"""
+    if all_displays is not None and not isinstance(all_displays, bool):
+        return None, False, "allDisplays 必须是布尔值"
+    wants_all = bool(all_displays)
+    if raw_indices is not None and wants_all:
+        return None, False, "displayIndices 与 allDisplays 只能给一个"
+    if raw_indices is None:
+        if wants_all and "displayIndex" in shot_args:
+            return None, False, "allDisplays 与 displayIndex 只能给一个"
+        return None, wants_all, ""
+    if "displayIndex" in shot_args:
+        return None, False, "displayIndices 与 displayIndex 只能给一个"
+    if not isinstance(raw_indices, list) or not raw_indices:
+        return None, False, "displayIndices 必须是非空数组"
+    if len(raw_indices) > _DESKTOP_OBSERVE_MAX_DISPLAYS:
+        return None, False, f"displayIndices 最多 {_DESKTOP_OBSERVE_MAX_DISPLAYS} 块屏幕"
+    indices: list[int] = []
+    for value in raw_indices:
+        if isinstance(value, bool) or not isinstance(value, int):
+            return None, False, "displayIndices 只能包含整数显示器序号"
+        if value < 0 or value > 15:
+            return None, False, "displayIndices 序号必须在 0-15 之间"
+        if value in indices:
+            return None, False, "displayIndices 不能重复"
+        indices.append(value)
+    return indices, False, ""
+
+
+def _desktop_observe_screen_entry(display_index: int, shot: dict[str, Any]) -> dict[str, Any]:
+    """整理单块屏幕的观察结果;失败也保留序号与原因,不把缺屏伪装成成功。"""
+    entry: dict[str, Any] = {"displayIndex": display_index, "ok": bool(shot.get("ok"))}
+    if not entry["ok"]:
+        entry["error"] = str(shot.get("error") or "读取这块屏幕失败")
+        code = str(shot.get("errorCode") or "").strip()
+        if code:
+            entry["errorCode"] = code
+        return entry
+    meta = _desktop_observe_shot_meta(shot)
+    for key in ("width", "height", "display", "displaySelection", "origin", "coordinateSpace"):
+        if key in meta:
+            entry[key] = meta[key]
+    image = shot.get("image")
+    if isinstance(image, dict) and image.get("content_id"):
+        entry["image"] = image
+    elif shot.get("image_error"):
+        entry["imageError"] = shot["image_error"]
+    return entry
+
+
+async def _desktop_observe_multi(
+    shot_args: dict[str, Any],
+    *,
+    display_indices: list[int] | None,
+    all_displays: bool,
+) -> dict[str, Any]:
+    """一次轮询最多 4 块屏幕,复用既有单屏 screenshot_screen 与图片暂存。"""
+    shots: list[tuple[int, dict[str, Any]]] = []
+    truncated = False
+    if all_displays:
+        first = await _tool_agent_control(
+            "computer", "screenshot_screen", {**shot_args, "displayIndex": 0}
+        )
+        first["tool"] = "desktop_observe"
+        if not first.get("ok"):
+            return first
+        meta = _desktop_observe_shot_meta(first)
+        displays = meta.get("displays")
+        if not isinstance(displays, list) or not displays:
+            first["multiDisplay"] = False
+            first["multiDisplayUnavailable"] = (
+                "当前端没有返回显示器列表，无法自动穷举全部屏幕；请用 displayIndex 逐块查看"
+            )
+            return first
+        total = len(displays)
+        requested = list(range(min(total, _DESKTOP_OBSERVE_MAX_DISPLAYS)))
+        truncated = total > _DESKTOP_OBSERVE_MAX_DISPLAYS
+        shots.append((0, first))
+        for idx in requested[1:]:
+            shot = await _tool_agent_control(
+                "computer", "screenshot_screen", {**shot_args, "displayIndex": idx}
+            )
+            shot["tool"] = "desktop_observe"
+            shots.append((idx, shot))
+    else:
+        requested = list(display_indices or [])
+        for idx in requested:
+            shot = await _tool_agent_control(
+                "computer", "screenshot_screen", {**shot_args, "displayIndex": idx}
+            )
+            shot["tool"] = "desktop_observe"
+            shots.append((idx, shot))
+    screens = [_desktop_observe_screen_entry(idx, shot) for idx, shot in shots]
+    success_shots = [(idx, shot) for idx, shot in shots if shot.get("ok")]
+    if not success_shots:
+        failure = shots[0][1]
+        failure["displayIndices"] = requested
+        failure["screens"] = screens
+        return failure
+    base = success_shots[0][1]
+    images = [
+        entry["image"]
+        for entry in screens
+        if entry.get("ok") and isinstance(entry.get("image"), dict)
+    ]
+    base["displayIndices"] = requested
+    base["screens"] = screens
+    base["multiDisplay"] = True
+    base["partial"] = any(not entry.get("ok") for entry in screens)
+    if truncated:
+        base["displaysTruncated"] = True
+    if all_displays:
+        base["allDisplays"] = True
+    if images:
+        base["images"] = images
+        base["image"] = images[0]
+    base["multiDisplayNote"] = (
+        "screens 与 images 按顺序一一对应；每块屏的 display/origin 已给出虚拟桌面物理像素坐标，"
+        "动作请按对应屏幕的 displayIndex 和坐标执行"
+    )
+    return base
+
+
 async def _tool_desktop_observe(arguments: dict[str, Any]) -> dict[str, Any]:
-    """看屏幕 + 读前台窗口:只读观察,一次调用给齐定位所需的两类信息。"""
+    """看屏幕 + 读前台窗口:支持单屏(默认)或一次同时看最多 4 块屏。"""
     args = dict(arguments or {})
     include_window = args.pop("includeWindow", True)
     include_controls = bool(args.pop("includeControls", False))
     include_windows = bool(args.pop("includeWindows", False))
+    raw_indices = args.pop("displayIndices", None)
+    all_displays = args.pop("allDisplays", False)
     timeout = args.get("timeout")
     shot_args = {k: v for k, v in args.items() if k != "includeWindow"}
-    shot = await _tool_agent_control("computer", "screenshot_screen", shot_args)
-    shot["tool"] = "desktop_observe"
+    indices, wants_all, error = _desktop_observe_parse_display_list(
+        shot_args, raw_indices, all_displays
+    )
+    if error:
+        return {
+            "tool": "desktop_observe",
+            "ok": False,
+            "error": error,
+            "errorCode": "PARAM_INVALID",
+        }
+    if indices is None and not wants_all:
+        shot = await _tool_agent_control("computer", "screenshot_screen", shot_args)
+        shot["tool"] = "desktop_observe"
+    else:
+        shot = await _desktop_observe_multi(
+            shot_args, display_indices=indices, all_displays=wants_all
+        )
+        shot["tool"] = "desktop_observe"
     if include_window:
         active, error = await _tool_desktop_active_window_snapshot(
             include_controls=include_controls,
@@ -18483,11 +18642,13 @@ _TOOLS: list[MCPTool] = [
     # ===== 桌面协作条六个工具(2026-12-23 立:Skydive 类桌面 AI 操控的统一入口) =====
     MCPTool(
         name="desktop_observe",
-        description="看电脑当前屏幕并读前台窗口,同时返回显示器布局/DPI/坐标原点;可选附带当前窗口可点控件列表(标签/类型/中心坐标)或桌面上已打开的可见窗口列表(标题/应用名/窗口 ID,配合 desktop_act 的 activate_window 切换)。何时用:桌面操作前先看清屏幕和目标窗口;不要用:看网页 DOM(用 browser_extract_dom)",
+        description="看电脑当前屏幕并读前台窗口,同时返回显示器布局/DPI/坐标原点;可一次同时观察最多 4 块屏幕(displayIndices 或 allDisplays),每块屏截图按顺序作为独立图片随本轮送达,返回 screens 与 images 一一对应。可选附带当前窗口可点控件列表(标签/类型/中心坐标)或桌面上已打开的可见窗口列表(标题/应用名/窗口 ID,配合 desktop_act 的 activate_window 切换)。何时用:桌面操作前先看清屏幕和目标窗口;不要用:看网页 DOM(用 browser_extract_dom)",
         input_schema={
             "type": "object",
             "properties": {
                 "displayIndex": {"type": "integer", "description": "显示器序号,从 0 开始;不填自动跟随前台窗口所在屏幕,找不到或窗口离屏时看主屏"},
+                "displayIndices": {"type": "array", "items": {"type": "integer", "minimum": 0, "maximum": 15}, "minItems": 1, "maxItems": 4, "description": "同时观察多块屏幕:显示器序号从 0 开始,最多 4 块,按给出顺序返回 screens 与 images;与 displayIndex/allDisplays 互斥"},
+                "allDisplays": {"type": "boolean", "description": "同时观察全部显示器(最多前 4 块),自动从显示器布局发现;与 displayIndex/displayIndices 互斥,默认 false", "default": False},
                 "region": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4, "description": "只看屏幕局部 [x, y, 宽, 高]"},
                 "includeWindow": {"type": "boolean", "description": "同时返回前台窗口信息,默认 true", "default": True},
                 "includeControls": {"type": "boolean", "description": "同时列出当前前台窗口可点控件(UIA,最多 60 个,含标签/类型/中心坐标),隐私应用或密码框前会自动屏蔽;默认 false", "default": False},

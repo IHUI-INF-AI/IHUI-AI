@@ -53,7 +53,7 @@ interface WebMasterComposerProps {
     attachments?: ChatAttachmentInput[],
   ) => boolean | void | Promise<boolean | void>
   onStop?: () => void
-  onInterruptAndSend?: (
+  onQueueFollowUp?: (
     content: string,
     attachments?: ChatAttachmentInput[],
   ) => boolean | void | Promise<boolean | void>
@@ -67,7 +67,7 @@ export function WebMasterComposer({
   isStreaming,
   onSend,
   onStop,
-  onInterruptAndSend,
+  onQueueFollowUp,
   focusOnMount = false,
   modelSlot,
   onNewSession,
@@ -214,13 +214,13 @@ export function WebMasterComposer({
     submitRef.current()
   }, [])
 
-  const handleInterrupt = React.useCallback(() => {
-    if (!onInterruptAndSend) return
+  const handleQueueFollowUp = React.useCallback(() => {
+    if (!onQueueFollowUp) return
     const text = value.trim()
     if (!text || !guardAttachments()) return
     const attachments = buildAttachments()
-    acceptSent(onInterruptAndSend(text, attachments.length > 0 ? attachments : undefined))
-  }, [acceptSent, buildAttachments, guardAttachments, onInterruptAndSend, value])
+    acceptSent(onQueueFollowUp(text, attachments.length > 0 ? attachments : undefined))
+  }, [acceptSent, buildAttachments, guardAttachments, onQueueFollowUp, value])
 
   const hasMenu = Boolean(onNewSession) || refs.references.length > 0 || value.length > 0
   const showHeader = refs.references.length > 0 || menuOpen
@@ -351,16 +351,16 @@ export function WebMasterComposer({
             ) : null}
             {isStreaming ? (
               <>
-                {onInterruptAndSend && value.trim().length > 0 ? (
+                {onQueueFollowUp && value.trim().length > 0 ? (
                   <button
                     type="button"
-                    data-testid="master-composer-interrupt"
+                    data-testid="master-composer-send"
+                    aria-label={t('send')}
                     disabled={!attachmentsReady}
-                    onClick={handleInterrupt}
-                    className="inline-flex h-8 items-center gap-1 rounded-md bg-primary px-2.5 text-label text-primary-foreground transition hover:opacity-90 disabled:opacity-50"
+                    onClick={handleQueueFollowUp}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground transition hover:opacity-90 disabled:opacity-40"
                   >
-                    <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
-                    {tm('interruptAndSend')}
+                    <ArrowUp className="h-4 w-4" aria-hidden="true" />
                   </button>
                 ) : null}
                 <button
@@ -368,7 +368,11 @@ export function WebMasterComposer({
                   data-testid="master-composer-stop"
                   aria-label={t('stop')}
                   onClick={() => onStop?.()}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                  className={
+                    value.trim().length > 0
+                      ? 'inline-flex h-8 w-8 items-center justify-center rounded-md border border-line-container bg-card text-foreground transition hover:bg-secondary'
+                      : 'inline-flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground transition hover:opacity-90'
+                  }
                 >
                   <Square className="h-4 w-4" aria-hidden="true" />
                 </button>
