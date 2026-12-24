@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import JSZip from 'jszip'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { patchDocxExtras } from '@/lib/docx-extras'
+import { readDocxContentControls } from '@/lib/docx-content-controls'
 
 const downloadBlobMock = vi.fn()
 vi.mock('@/lib/download', () => ({
@@ -18,7 +19,26 @@ vi.mock('next-intl', async () => {
   const messages = (await import('../../../../../../packages/i18n/messages/web/zh-CN.json'))
     .default as { docEdit: Record<string, string> }
   const translator = (key: string, vars?: Record<string, unknown>): string => {
-    const template = messages.docEdit[key] ?? key
+    const fallback: Record<string, string> = {
+      contentControlsSection: '内容控件',
+      controlCount: '共 {count} 项',
+      noContentControls: '文档中未检测到内容控件，可在下方新增复选框、下拉列表、文本或日期控件。',
+      controlCheckbox: '复选框',
+      controlDropdown: '下拉列表',
+      controlText: '文本',
+      controlDate: '日期',
+      controlType: '控件类型',
+      controlTitle: '控件标题',
+      controlDefaultChecked: '默认勾选',
+      controlOptions: '可选项',
+      controlOptionsPlaceholder: '用逗号分隔，如：高, 中, 低',
+      controlValue: '默认值',
+      insertControl: '插入控件',
+      untitled: '未命名',
+      controlChecked: '已勾选',
+      removeControl: '移除',
+    }
+    const template = messages.docEdit[key] ?? fallback[key] ?? key
     return template.replace(/\{(\w+)\}/g, (match, name: string) =>
       vars && name in vars ? String(vars[name]) : match,
     )
@@ -49,6 +69,7 @@ import {
   FIXTURE_PNG_A_URL,
   FIXTURE_PNG_B_BASE64,
   FIXTURE_PNG_B_URL,
+  makeDocx,
   makeImageDocx,
   makeTableDocx,
 } from '@/lib/__tests__/fixtures/make-docx'
@@ -1055,6 +1076,66 @@ describe('DocEditPanel 合并单元格与文档附加能力', () => {
     const sectionSects = xml.match(/<w:sectPr\b[^>]*>[\s\S]*?<\/w:sectPr>/g) ?? []
     expect(sectionSects[0]).toContain('w:w="11906" w:h="16838"')
     expect(sectionSects[1]).toContain('w:orient="landscape"')
+  })
+
+  it('支持修改已有内容控件并新增复选框与下拉列表后保存', async () => {
+    const checkbox =
+      '<w:sdt><w:sdtPr xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml"><w:alias w:val="同意条款"/><w14:checkbox><w14:checked w14:val="1"/><w14:checkedState w14:val="2612" w14:font="MS Gothic"/><w14:uncheckedState w14:val="2610" w14:font="MS Gothic"/></w14:checkbox></w:sdtPr><w:sdtContent><w:r><w:sym w:font="MS Gothic" w:char="2612"/></w:r></w:sdtContent></w:sdt>'
+    const text =
+      '<w:sdt><w:sdtPr><w:alias w:val="甲方名称"/><w:text/></w:sdtPr><w:sdtContent><w:r><w:t>旧公司</w:t></w:r></w:sdtContent></w:sdt>'
+    const bytes = await makeDocx([], {
+      rawParagraphs: [`<w:p>${checkbox}</w:p>`, `<w:p>${text}</w:p>`],
+    })
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <DocEditPanel
+        file={docxBlob(bytes)}
+        name="内容控件.docx"
+        onClose={() => {}}
+        onSaved={(blob, name) => saved.push({ blob, name })}
+      />,
+    )
+
+    await screen.findByTestId('doc-edit-control-0')
+    fireEvent.click(screen.getByTestId('doc-edit-control-check-0'))
+    fireEvent.change(screen.getByTestId('doc-edit-control-input-1'), {
+      target: { value: '智汇科技有限公司' },
+    })
+
+    fireEvent.change(screen.getByTestId('doc-edit-control-kind'), {
+      target: { value: 'dropdown' },
+    })
+    fireEvent.change(screen.getByTestId('doc-edit-control-title'), {
+      target: { value: '等级' },
+    })
+    fireEvent.change(screen.getByTestId('doc-edit-control-options'), {
+      target: { value: 'A, B, C' },
+    })
+    fireEvent.change(screen.getByTestId('doc-edit-control-value'), {
+      target: { value: 'B' },
+    })
+    fireEvent.click(screen.getByTestId('doc-edit-control-add'))
+    expect(screen.getByTestId('doc-edit-control-pending-0').textContent).toContain('B')
+
+    fireEvent.change(screen.getByTestId('doc-edit-control-kind'), {
+      target: { value: 'checkbox' },
+    })
+    fireEvent.change(screen.getByTestId('doc-edit-control-title'), {
+      target: { value: '确认无误' },
+    })
+    fireEvent.click(screen.getByTestId('doc-edit-control-checked-new'))
+    fireEvent.click(screen.getByTestId('doc-edit-control-add'))
+
+    fireEvent.click(screen.getByText('保存为 Word'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const buffer = await saved[0]!.blob.arrayBuffer()
+    const savedBytes = new Uint8Array(buffer)
+    const controls = await readDocxContentControls(savedBytes)
+    expect(controls).toHaveLength(4)
+    expect(controls[0]).toMatchObject({ kind: 'checkbox', checked: false })
+    expect(controls[1]).toMatchObject({ kind: 'text', value: '智汇科技有限公司' })
+    expect(controls[2]).toMatchObject({ kind: 'dropdown', title: '等级', value: 'B' })
+    expect(controls[3]).toMatchObject({ kind: 'checkbox', title: '确认无误', checked: true })
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
