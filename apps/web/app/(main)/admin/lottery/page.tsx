@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
+import { useTranslations } from 'next-intl'
 import { Gift, Pencil, Plus } from 'lucide-react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { Button } from '@ihui/ui-react'
@@ -19,33 +20,37 @@ const BADGE: Record<LotteryStatus, string> = {
   finished: 'bg-slate-500/10 text-slate-600 dark:text-slate-400',
   cancelled: 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
 }
-const STATUS_LABEL: Record<LotteryStatus, string> = {
-  draft: '草稿',
-  active: '进行中',
-  finished: '已结束',
-  cancelled: '已取消',
+const STATUS_KEY: Record<LotteryStatus, string> = {
+  draft: 'statusDraft',
+  active: 'statusActive',
+  finished: 'statusFinished',
+  cancelled: 'statusCancelled',
 }
 
-const FORM_FIELDS: CrudField[] = [
-  { key: 'name', label: '活动名称', type: 'text', placeholder: '如:开门大吉抽奖' },
-  {
-    key: 'status',
-    label: '状态',
-    type: 'select',
-    options: [
-      { value: 'draft', label: '草稿' },
-      { value: 'active', label: '进行中' },
-      { value: 'finished', label: '已结束' },
-      { value: 'cancelled', label: '已取消' },
-    ],
-  },
-  { key: 'costPoints', label: '消耗智汇值/次', type: 'number' },
-  { key: 'freeQuota', label: '免费次数', type: 'number' },
-  { key: 'startTime', label: '开始时间', type: 'datetime' },
-  { key: 'endTime', label: '结束时间', type: 'datetime' },
-]
+function buildFormFields(translate: ReturnType<typeof useTranslations<'admin.lotteryPage'>>): CrudField[] {
+  return [
+    { key: 'name', label: translate('fieldName'), type: 'text', placeholder: translate('fieldNamePlaceholder') },
+    {
+      key: 'status',
+      label: translate('fieldStatus'),
+      type: 'select',
+      options: [
+        { value: 'draft', label: translate('statusDraft') },
+        { value: 'active', label: translate('statusActive') },
+        { value: 'finished', label: translate('statusFinished') },
+        { value: 'cancelled', label: translate('statusCancelled') },
+      ],
+    },
+    { key: 'costPoints', label: translate('fieldCost'), type: 'number' },
+    { key: 'freeQuota', label: translate('fieldFreeQuota'), type: 'number' },
+    { key: 'startTime', label: translate('fieldStartTime'), type: 'datetime' },
+    { key: 'endTime', label: translate('fieldEndTime'), type: 'datetime' },
+  ]
+}
 
 export default function AdminLotteryPage() {
+  const translate = useTranslations('admin.lotteryPage')
+  const formFields = buildFormFields(translate)
   const crud = useCrudResource<Lottery>({
     basePath: '/api/admin/promotions/lottery',
     queryKey: ['admin', 'lottery'],
@@ -54,22 +59,22 @@ export default function AdminLotteryPage() {
   const columns: Column<Lottery>[] = [
     {
       key: 'name',
-      title: '活动名称',
+      title: translate('colName'),
       render: (l) => <span className="font-medium">{l.name}</span>,
     },
     {
       key: 'costPoints',
-      title: '消耗智汇值',
+      title: translate('colCost'),
       render: (l) => (
         <span className="tabular-nums">
           {l.costPoints}
-          <span className="text-muted-foreground">/次</span>
+          <span className="text-muted-foreground">{translate('perUse')}</span>
         </span>
       ),
     },
     {
       key: 'participants',
-      title: '参与/中奖',
+      title: translate('colParticipation'),
       render: (l) => (
         <span className="tabular-nums">
           {l.participants}
@@ -77,19 +82,19 @@ export default function AdminLotteryPage() {
         </span>
       ),
     },
-    { key: 'prizes', title: '奖品数', render: (l) => l.prizes.length },
+    { key: 'prizes', title: translate('colPrizes'), render: (l) => l.prizes.length },
     {
       key: 'status',
-      title: '状态',
+      title: translate('colStatus'),
       render: (l) => (
         <span className={`rounded px-2 py-0.5 text-label ${BADGE[l.status]}`}>
-          {STATUS_LABEL[l.status]}
+          {translate(STATUS_KEY[l.status])}
         </span>
       ),
     },
     {
       key: 'time',
-      title: '时间',
+      title: translate('colTime'),
       render: (l) => (
         <span className="text-label text-muted-foreground">
           {formatIsoMinuteText(l.startTime, '—')} ~ {formatIsoMinuteText(l.endTime, '—')}
@@ -98,14 +103,14 @@ export default function AdminLotteryPage() {
     },
     {
       key: 'actions',
-      title: '操作',
+      title: translate('colActions'),
       render: (l) => (
         <div className="flex items-center gap-1">
-          <Button aria-label="编辑" variant="ghost" size="icon-sm" onClick={() => crud.openEdit(l)}>
+          <Button aria-label={translate('edit')} variant="ghost" size="icon-sm" onClick={() => crud.openEdit(l)}>
             <Pencil className="h-4 w-4" />
           </Button>
           <RowDeleteButton
-            aria-label="删除"
+            aria-label={translate('delete')}
             variant="ghost"
             size="icon-sm"
             onClick={() => void crud.remove(l.id)}
@@ -121,19 +126,19 @@ export default function AdminLotteryPage() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <AdminPageTitle className="flex min-w-0 items-center gap-2">
           <Gift className="h-6 w-6 shrink-0 text-primary" />
-          <span className="truncate">抽奖活动</span>
+          <span className="truncate">{translate('title')}</span>
         </AdminPageTitle>
         <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
           <SearchInput
             value={crud.search}
             onChange={(e) => crud.setSearch(e.target.value)}
-            placeholder="搜索活动名"
+            placeholder={translate('searchPlaceholder')}
             size="lg"
             wrapperClassName="w-full sm:w-64"
           />
           <Button size="sm" onClick={crud.openCreate}>
             <Plus className="h-4 w-4" />
-            <span>新增</span>
+            <span>{translate('add')}</span>
           </Button>
         </div>
       </div>
@@ -142,22 +147,22 @@ export default function AdminLotteryPage() {
         data={list}
         rowKey={(l) => l.id}
         loading={crud.isLoading}
-        emptyState={<div className="py-3">暂无活动</div>}
+        emptyState={<div className="py-3">{translate('empty')}</div>}
       />
       <LogPager
-        summary={`共 ${total} 条`}
+        summary={translate('summary', { total })}
         page={crud.page}
         totalPages={totalPages}
         onPrev={() => crud.setPage(crud.page - 1)}
         onNext={() => crud.setPage(crud.page + 1)}
-        prevLabel="上一页"
-        nextLabel="下一页"
+        prevLabel={translate('prevPage')}
+        nextLabel={translate('nextPage')}
       />
       <CrudFormDialog
         open={!!crud.dialog}
         mode={crud.dialog?.mode ?? 'create'}
-        title={crud.dialog?.mode === 'edit' ? '编辑抽奖活动' : '新增抽奖活动'}
-        fields={FORM_FIELDS}
+        title={crud.dialog?.mode === 'edit' ? translate('editTitle') : translate('createTitle')}
+        fields={formFields}
         initial={crud.dialog?.row ?? null}
         pending={crud.saving}
         err={crud.err}
