@@ -13,6 +13,7 @@
 import type { LlmModel } from '@ihui/api-client'
 import {
   buildModelPickerOptions,
+  sameModelId,
   type ModelPickerCatalogModel,
   type ModelPoolScope,
 } from '@ihui/shared/chat/model-picker'
@@ -65,3 +66,32 @@ export function buildRnModelPickerItems(
   }))
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+/**
+ * 选默认聊天模型（2026-12-24 修「问 AI 自动发送落到 OpenAI Fast 报 key 未配置」）。
+ *
+ * - 候选只取 buildRnModelPickerItems 已过滤后的可选项（隐藏档/判死档/legacy/中间件都不进）；
+ * - preferredIds 按顺序命中，允许服务端默认值与目录 id 存在厂商前缀别名（如
+ *   doubao/person-xxx 对 person-xxx），用共享层 sameModelId 同一套等价判据；
+ * - 没有可用默认值时优先最新对话档，绝不再回落到原始 modelsRaw[0]。
+ */
+export function pickDefaultRnChatModel(
+  catalog: ReadonlyArray<LlmModel>,
+  scope: ModelPoolScope,
+  preferredIds?: ReadonlyArray<string | null | undefined>,
+): ModelListItem | null {
+  const items = buildRnModelPickerItems(catalog, scope).filter(
+    (item) => item.category === 'chat' || item.category === 'vision',
+  )
+  if (items.length === 0) return null
+  for (const raw of preferredIds ?? []) {
+    const preferred = (raw ?? '').trim()
+    if (!preferred) continue
+    const hit = items.find(
+      (item) =>
+        item.id === preferred ||
+        (item.matchIds ?? []).some((id) => id === preferred || sameModelId(id, preferred)),
+    )
+    if (hit) return hit
+  }
+  return items.find((item) => item.modelTier === 'latest') ?? items[0] ?? null
+}

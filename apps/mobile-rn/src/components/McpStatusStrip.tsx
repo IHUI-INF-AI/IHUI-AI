@@ -28,16 +28,17 @@ import { rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { mcpStatusEvent, type McpStatusEvent } from '@ihui/types'
 import {
   MCP_MOBILE_SETTINGS_HINT_KEY,
-  getMcpStatusSnapshot,
+  mcpStatusLedger,
   mcpStatusMessage,
-  subscribeMcpStatusLedger as subscribeMcpStatus,
   type McpStatusRow,
 } from '@ihui/shared/chat'
 import { useI18n } from '../i18n'
 import { tokens } from '../theme/active-tokens'
 import { log } from '@ihui/ui-native'
 
-// useSyncExternalStore 的两个口必须是**稳定引用**,提在模块级;订阅/快照走共享层唯一实现(内部 mcpStatusLedger.subscribe( 与 mcpStatusLedger.snapshot( 唯一接线),组件不自建状态
+// useSyncExternalStore 的两个口必须是**稳定引用**,提在模块级;直接走共享层唯一账本 mcpStatusLedger，不再依赖可被清理的包装导出。
+const subscribeMcpStatus = (listener: () => void): (() => void) => mcpStatusLedger.subscribe(listener)
+const getMcpStatusSnapshot = (): readonly McpStatusRow[] => mcpStatusLedger.snapshot()
 
 /**
  * 账本行 → `mcp:status` 事件形(纯字段投影,缺失的键不补默认值)。
