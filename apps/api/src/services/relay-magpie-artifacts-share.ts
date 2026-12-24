@@ -830,6 +830,14 @@ export function shareVisitorIsOwner(record: ArtifactShareRecord, visitor: string
   return Boolean(record.ownerVisitors?.[visitor])
 }
 
+/** 店主 magpie 持有的分享 bearer 令牌：常量时间比较，不向外暴露存储值。 */
+export function shareTokenMatches(record: ArtifactShareRecord, candidate: string): boolean {
+  if (!candidate || !record.token) return false
+  const a = Buffer.from(record.token)
+  const b = Buffer.from(candidate)
+  return a.length === b.length && timingSafeEqual(a, b)
+}
+
 export async function createShareOwnerLink(
   idInput: string,
   env: NodeJS.ProcessEnv = process.env,

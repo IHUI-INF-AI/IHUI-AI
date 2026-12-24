@@ -50,6 +50,7 @@ test('回归锁：常驻快速看门每 10 秒直读四连接器 /ready 与 443 
   assert.ok(g.includes('UseProxy = $false'), '本机 metrics 探测不得受系统代理影响')
   assert.ok(g.includes("PriorityClass -ne 'High'") && g.includes("$self.PriorityClass = 'High'"), '必须把 cloudflared 与守护自身提到 High 降低满负载/构建饿死概率')
   assert.ok(g.includes('$CoreServicePorts') && g.includes('8801, 8802, 8803, 8842, 8843, 8851, 8852') && g.includes('netstat.exe') && g.includes('-ano -p tcp'), '必须把核心在线服务监听进程(入口/路由/API/Web/AI)一并保持 High 优先级')
+  assert.ok(g.includes('Invoke-RouterWatch') && g.includes('http://127.0.0.1:8801/__bg/status') && g.includes('http://127.0.0.1:8802/__bg/status') && g.includes('IHUI-WEB-ROUTER') && g.includes('IHUI-API-ROUTER'), '必须守护 Web/API 路由自身存活并在僵死时重启对应路由服务')
   assert.ok(g.includes('Test-CloudflareEdgeTcp') && g.includes('跳过重启'), '本机外网不可达时不得盲目重启连接器')
   assert.ok(g.includes('/End /TN $task') && g.includes('/Run /TN $task'), '连续异常达到阈值时要重启对应计划任务')
   assert.ok(g.includes('Invoke-EdgeFrontWatch') && g.includes("https://127.0.0.1/api/health") && g.includes('EdgeLocalProbeUrl') && g.includes('$targetSvc = $EdgeServiceName') && g.includes('Restart-Service -Name $targetSvc'), '必须每轮守护 443 入口链路并在转发器假死时重启服务')

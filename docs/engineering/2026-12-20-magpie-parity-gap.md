@@ -2955,3 +2955,15 @@
 - **验证读数**：`relay-magpie-artifacts-share-comments.test.ts`、`relay-magpie-artifacts-share-owner.test.ts`、`relay-magpie-artifacts-share.test.ts` 合计 **3 文件 11/11 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过；全量 53 文件并行跑时既有 `sample-slots`/`send` 两例因临时目录清理竞争与等待超时抖动，单独重跑 2 文件 **7/7 通过**（与本批改动无关，未改这两文件）。
 - **复用说明**：复用既有 `requireOwnerShare` 店主 Cookie 鉴权、`unshareArtifact` 锁内取链与事件广播、`shareArtifactLatest` 的旧记录固化逻辑、`shareRouteError` JSON 错误映射、MCP `share_artifact` 统一动作入口与评论文件锁/状态持久化；没有另起第二套取消分享、权限校验或评论存储。
 - **边界说明**：本仓分享由 `publishArtifact` 自动维护版本，故未新增上游 multipart 的 `POST/PUT /api/shares`（发布/刷新评论开关已通过 `share_artifact` 的 `comments` 接入同一 `shareArtifactLatest` 入口）；`pins` 能力声明为真指服务端已支持锚点型评论的数据与接口，链接页可视化锚点 UI 仍未建设；跨进程评论事件推送、页面 agent 令牌通道与评论 UI 仍保留在后续批次。
+
+### 第 432 批（2026-12-24）：店主 magpie 的分享 bearer 令牌评论通道（关闭评论后仍可读/清理）
+
+- **缺口与目标**：上游 `POST /api/shares/<id>/rt/comments` 除链接页评论令牌外，还认店主 magpie 持有的分享 bearer 令牌（页面 agent 通道）：它代表店主，评论关闭后仍允许 `list`/`resolve`/`delete`/`purge`，但不能继续写入；此前本仓评论 HTTP 入口只认 `commentToken`，关闭评论后店主侧也无法读取或清理存量评论，且列表响应的 `on` 被写死为 `true`。
+- **实现**：
+  - `relay-magpie-artifacts-share.ts`：新增 `shareTokenMatches(record, candidate)`，用 `timingSafeEqual` 对 `record.token` 做常量时间比较，不向外部暴露存储值。
+  - `relay-magpie-artifacts-share-live.ts`：`handleShareCommentsPost` 先解析制品分享，再识别 `Authorization: Bearer <分享令牌>`；命中时构造 `agent:true, role:'owner', owner:true, id:'owner', name:'Owner'` 的店主 viewer，跳过访客 ACL 与 `commentToken` 校验，并拒绝跨站 `Origin`；错误 bearer 会回落到 `body.t` 校验，仍无效则返回 401 `expired`；评论关闭时由核心层拒绝 create/reply、放行 list/resolve/delete/purge。
+  - `relay-magpie-artifacts-share-comments.ts`：列表响应 `on` 改为 `viewer.on`，使店主在评论关闭时读到 `{seq, on:false, threads}`，不再谎报开启。
+  - `tests/relay-magpie-artifacts-share-comments.test.ts`：新增第 4 例，覆盖错误 bearer 401、跨站 Origin 403、店主列表/创建评论（`authorId:"owner"`、`owner:true`）、普通访客写入、关闭评论后访客列表 403 `comments_off`、店主写入 403 `comments_off`、店主 `list` 返回 `on:false` 与全部线程、店主 resolve、按访客 ID 清理 1 条、拒绝清除 `owner` 自身、清理后序号递增且只剩店主线程。
+- **验证读数**：`relay-magpie-artifacts-share-comments.test.ts`、`relay-magpie-artifacts-share.test.ts`、`relay-magpie-artifacts-share-live.test.ts`、`relay-magpie-artifacts-share-owner.test.ts` 合计 **4 文件 23/23 通过**（修复夹具默认角色为 `view` 的问题后单文件 4/4 复跑通过）；隔离 TypeScript `[api] TOTAL_DIAGS 50 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有分享记录 `token`、`handleShareComments` 中已预留的 `viewer.agent` 关闭态白名单、`apiError` 错误映射与 `commentCall` 真实 HTTP 夹具；仅在 HTTP 入口补 bearer 识别与 `on` 字段真实回显，没有另建第二套评论存储或鉴权体系。
+- **边界说明**：店主 agent 的评论身份固定为 `owner`，未与某个 OwnerLink 访客 ID 合并，故店主通过链接页写的评论与 agent 通道写的评论在 `owner` 标记上分开；bearer 通道沿用分享明文令牌存储，未改为哈希存储（与既有分享记录格式兼容）；评论关闭时普通访客评论令牌读写仍统一 403 `comments_off`，符合上游服务端逻辑；跨进程评论广播与链接页评论区 UI 仍待后续批次。

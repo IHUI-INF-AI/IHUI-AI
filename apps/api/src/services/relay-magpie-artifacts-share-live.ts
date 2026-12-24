@@ -41,6 +41,7 @@ import {
   shareInviteRole,
   shareInviteTokenValid,
   shareInviteUsableForView,
+  shareTokenMatches,
   shareVisitorIsOwner,
   type ArtifactShareRecord,
 } from './relay-magpie-artifacts-share.js'
@@ -294,7 +295,7 @@ async function loadLiveShare(
   return { share, meta }
 }
 
-/** 链接评论 HTTP 入口：只认评论专用令牌，拒绝跨站 Origin，开关关闭时一律 403 comments_off。 */
+/** 链接评论 HTTP 入口：评论专用令牌或店主 magpie 的分享 bearer 令牌；拒绝跨站 Origin；关闭后店主仍可 list/resolve/delete/purge。 */
 export async function handleShareCommentsPost(
   request: FastifyRequest,
   reply: FastifyReply,
@@ -318,22 +319,35 @@ export async function handleShareCommentsPost(
       }
     }
     const body = parseBody(request)
-    const visitorId = await verifyShareCommentToken(shareId, strField(body.t))
-    if (!visitorId) {
-      throw new ArtifactRuntimeError('expired', 'the session ended; open the page again', 401)
-    }
     const share = await resolveSharedArtifact(shareId)
     if (!share) throw new ArtifactRuntimeError('revoked', 'this shared artifact is gone', 404)
-    assertLiveShareAccess(share, request, visitorId)
-    const owner = shareVisitorIsOwner(share, visitorId)
-    const role = owner
-      ? 'owner'
-      : shareWriterRole(share, readCookie(request, `magpie_share_${shareId}`), visitorId)
+    const bearer = /^Bearer\s+(\S+)$/i.exec(String(request.headers.authorization ?? ''))?.[1] ?? ''
+    const agent = Boolean(bearer && shareTokenMatches(share, bearer))
     const on = shareCommentsOn(share)
-    const asked = share.requests.find((r) => r.visitor === visitorId)
-    const out = await handleShareComments(
-      share,
-      {
+    let viewer: Parameters<typeof handleShareComments>[1]
+    if (agent) {
+      viewer = {
+        id: 'owner',
+        name: 'Owner',
+        owner: true,
+        role: 'owner',
+        version: share.version,
+        artifactVersion: 0,
+        on,
+        agent: true,
+      }
+    } else {
+      const visitorId = await verifyShareCommentToken(shareId, strField(body.t))
+      if (!visitorId) {
+        throw new ArtifactRuntimeError('expired', 'the session ended; open the page again', 401)
+      }
+      assertLiveShareAccess(share, request, visitorId)
+      const owner = shareVisitorIsOwner(share, visitorId)
+      const role = owner
+        ? 'owner'
+        : shareWriterRole(share, readCookie(request, `magpie_share_${shareId}`), visitorId)
+      const asked = share.requests.find((r) => r.visitor === visitorId)
+      viewer = {
         id: `v-${visitorId}`,
         name: owner ? 'Owner' : (asked?.name ?? ''),
         owner,
@@ -342,10 +356,9 @@ export async function handleShareCommentsPost(
         artifactVersion: 0,
         on,
         agent: false,
-      },
-      body,
-      { ip: request.ip },
-    )
+      }
+    }
+    const out = await handleShareComments(share, viewer, body, { ip: request.ip })
     return reply
       .header('Content-Type', 'application/json; charset=utf-8')
       .header('Cache-Control', 'no-store')

@@ -301,7 +301,7 @@ export async function handleShareComments(
     const count = (pred: (row: ShareCommentRow) => boolean): number =>
       state.rows.reduce((n, row) => (pred(row) ? n + 1 : n), 0)
     if (op === 'list') {
-      const said = { seq: state.seq, on: true }
+      const said = { seq: state.seq, on: viewer.on }
       if (body.seq === said.seq) return { ...said, same: true }
       const threads: ThreadView[] = []
       const byId = new Map<string, ThreadView>()
