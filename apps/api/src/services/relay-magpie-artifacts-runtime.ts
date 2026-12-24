@@ -814,7 +814,18 @@ export function injectArtifactRuntime(html: string, config: ArtifactRuntimeConfi
     .replace(/</g, '\\u003c')
     .replace(/\u2028/g, '\\u2028')
     .replace(/\u2029/g, '\\u2029')
-  const tags = `<script>window.__MAGPIE_ARTIFACT__=${json};</script><script>${ARTIFACT_RUNTIME_JS}</script>`
+  const needsTsx =
+    /<script\b[^>]*\btype\s*=\s*(?:"text\/tsx"|'text\/tsx'|text\/tsx)(?=[\s>])/i.test(html)
+  let tsxTags = ''
+  if (needsTsx) {
+    const libs = ['tailwind.js', 'react.js', 'react-dom.js', 'lucide.js', 'sucrase.js']
+    tsxTags = libs
+      .filter((name) => !html.includes(`_libs/${name}`))
+      .map((name) => `<script src="/a/_libs/${name}"></script>`)
+      .join('')
+    tsxTags += `<script>${ARTIFACT_TSX_RUNNER_JS}</script>`
+  }
+  const tags = `<script>window.__MAGPIE_ARTIFACT__=${json};</script><script>${ARTIFACT_RUNTIME_JS}</script>${tsxTags}`
   if (/<head\b[^>]*>/i.test(html)) return html.replace(/<head\b[^>]*>/i, (m) => `${m}${tags}`)
   if (/<html\b[^>]*>/i.test(html))
     return html.replace(/<html\b[^>]*>/i, (m) => `${m}<head>${tags}</head>`)
@@ -823,6 +834,90 @@ export function injectArtifactRuntime(html: string, config: ArtifactRuntimeConfi
     return `${html.slice(0, dt.index + dt[0].length)}<head>${tags}</head>${html.slice(dt.index + dt[0].length)}`
   return `<head>${tags}</head>${html}`
 }
+
+/**
+ * 页面内 `<script type="text/tsx">` 运行器（对齐上游 runtime.js 的 TSX 运行能力）：
+ * 用离线 Sucrase 把 TSX/TS 转成 CommonJS，再在自定义 require 下执行；
+ * `react`/`react-dom`/`lucide-react` 指向离线全局，默认导出或 App 自动挂载到 #root；
+ * 支持 `src` 外链脚本（相对路径由浏览器按页面地址解析）；出错时在控制台与旁边显示诊断。
+ */
+export const ARTIFACT_TSX_RUNNER_JS = String.raw`(function(){
+"use strict";
+function resolve(name){
+  var n=String(name||"");
+  if(n==="react")return window.React;
+  if(n==="react-dom"||n==="react-dom/client")return window.ReactDOM||{};
+  if(n==="lucide-react"||n==="lucide")return window.LucideReact||{};
+  if(n==="react/jsx-runtime"||n==="react/jsx-dev-runtime"){
+    var R=window.React;
+    function jsx(type,props,key){
+      var p={};
+      if(props)for(var k in props)if(Object.prototype.hasOwnProperty.call(props,k))p[k]=props[k];
+      if(key!==undefined)p.key=key;
+      return R.createElement(type,p);
+    }
+    return {Fragment:R.Fragment,jsx:jsx,jsxs:jsx,jsxDEV:jsx};
+  }
+  throw new Error("inline TSX cannot require "+JSON.stringify(n));
+}
+function runOne(el){
+  var src=(el.getAttribute&&el.getAttribute("data-src"))||el.src||"";
+  var source=el.textContent||"";
+  function execute(text,name){
+    if(!window.Sucrase||typeof window.Sucrase.transform!=="function")throw new Error("Sucrase is not loaded");
+    var out=window.Sucrase.transform(text,{
+      transforms:["typescript","jsx","imports"],
+      production:true,
+      jsxRuntime:"classic",
+      filePath:name||"inline.tsx"
+    }).code;
+    var module={exports:{}};
+    var fn=new Function("require","module","exports",out);
+    fn(resolve,module,module.exports);
+    return module.exports;
+  }
+  function mount(exported){
+    if(el.getAttribute&&el.getAttribute("data-no-mount")!=null)return;
+    var app=exported&&(exported.default||exported.App);
+    if(!app)return;
+    var rootId=(el.getAttribute&&el.getAttribute("data-root"))||"root";
+    var target=document.getElementById(rootId);
+    if(!target||!window.React||!window.ReactDOM||typeof window.ReactDOM.createRoot!=="function")return;
+    var element=window.React.isValidElement&&window.React.isValidElement(app)
+      ?app
+      :window.React.createElement(app);
+    window.ReactDOM.createRoot(target).render(element);
+  }
+  function report(err){
+    var message=err&&err.message?err.message:String(err==null?"TSX error":err);
+    try{window.__MAGPIE_TSX_ERRORS=(window.__MAGPIE_TSX_ERRORS||[]).concat([message]);}catch(e){}
+    try{console.error("magpie inline TSX:",message,err);}catch(e){}
+    try{
+      var pre=document.createElement("pre");
+      pre.setAttribute("data-magpie-tsx-error","");
+      pre.style.cssText="color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;padding:10px;border-radius:8px;font:12px/1.5 monospace;white-space:pre-wrap";
+      pre.textContent="inline TSX failed: "+message;
+      if(el.parentNode)el.parentNode.insertBefore(pre,el.nextSibling);
+    }catch(e){}
+  }
+  if(src&&String(src).trim()){
+    fetch(src,{credentials:"omit"}).then(function(r){
+      if(!r.ok)throw new Error("failed to load "+src+" (HTTP "+r.status+")");
+      return r.text();
+    }).then(function(text){
+      try{mount(execute(text,src));}catch(e){report(e);}
+    },report);
+  }else{
+    try{mount(execute(source,"inline.tsx"));}catch(e){report(e);}
+  }
+}
+function boot(){
+  var list=document.querySelectorAll?document.querySelectorAll('script[type="text/tsx"]'):[];
+  for(var i=0;i<list.length;i++)runOne(list[i]);
+}
+window.__magpieRunInlineTsx=boot;
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
+})();`
 
 export const ARTIFACT_RUNTIME_JS = String.raw`(function(){
 "use strict";
