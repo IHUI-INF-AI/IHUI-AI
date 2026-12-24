@@ -134,6 +134,8 @@ function DocxBody({
   onParagraphsChange,
 }: DocxBodyProps) {
   const t = useTranslations('chat')
+  const tRef = React.useRef(t)
+  tRef.current = t
   const ref = React.useRef<HTMLDivElement | null>(null)
   const [failed, setFailed] = React.useState(false)
   const [rendered, setRendered] = React.useState(0)
@@ -256,7 +258,7 @@ function DocxBody({
       marker.type = 'button'
       marker.dataset.testid = 'docx-annotation-pin'
       marker.dataset.annotationId = pin.id
-      marker.setAttribute('aria-label', t('viewAnnotation', { label: pin.label }))
+      marker.setAttribute('aria-label', tRef.current('viewAnnotation', { label: pin.label }))
       // 该动态批注钉已有自己的 HoverPreviewCard(同 TOOLTIP_SURFACE/MOTION 源),告知全局自动提示层不要重复弹文字气泡
       marker.setAttribute('data-unified-tooltip', 'true')
       marker.textContent = '●'
@@ -321,7 +323,7 @@ function DocxBody({
       }
       setPinTip(null)
     }
-  }, [annotationPins, focusedAnnotationId, onAnnotationSelect, rendered, t])
+  }, [annotationPins, focusedAnnotationId, onAnnotationSelect, rendered])
 
   if (failed) {
     return <p className="p-3 text-label text-muted-foreground">{t('officeFailed')}</p>
