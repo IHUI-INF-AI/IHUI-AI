@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import {
   makeCloseFormHandler,
@@ -35,9 +36,12 @@ import {
 import { apiOrThrow } from '@/lib/api'
 import type { Department, FormState, ListData } from './types'
 import { ListPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
+
+type TFn = (key: string, values?: Record<string, string | number>) => string
 import { finishMutationSave, finishMutationDelete } from '@/lib/mutation-feedback'
 
 export default function UserDeptPage() {
+  const t = useTranslations('admin.userDeptPage') as unknown as TFn
   const qc = useQueryClient()
   const [search, setSearch] = React.useState<FormState>(
     Object.fromEntries(SEARCH_FIELDS.map((f) => [f.key, ''])),
@@ -76,8 +80,8 @@ export default function UserDeptPage() {
         close,
         edited: Boolean(editing),
         toast,
-        updatedText: '更新成功',
-        createdText: '创建成功',
+        updatedText: t('updated'),
+        createdText: t('created'),
       }),
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
@@ -109,7 +113,7 @@ export default function UserDeptPage() {
     },
     validate: () => {
       const missing = FIELDS.find((f) => f.required && !form[f.key]?.trim())
-      return missing ? `${missing.label}为必填项` : null
+      return missing ? t('required', { label: missing.label }) : null
     },
     onSubmit: () => saveMut.mutate(),
   })
@@ -120,10 +124,10 @@ export default function UserDeptPage() {
   async function handleExport() {
     const ok = await exportFromApi(
       `${RESOURCE}?${new URLSearchParams(params)}`,
-      '用户部门',
+      t('exportName'),
       EXPORT_COLS,
     )
-    if (!ok) toast.error('导出失败')
+    if (!ok) toast.error(t('exportFailed'))
   }
 
   return (
@@ -131,19 +135,19 @@ export default function UserDeptPage() {
       <div className="flex items-center justify-between">
         <AdminPageTitle className="flex items-center gap-2">
           <Network className="h-6 w-6 text-primary" />
-          用户部门
+          {t('title')}
         </AdminPageTitle>
         <div className="flex gap-2">
           <HasPermi code={`${PERM}:export`}>
             <Button variant="outline" size="sm" onClick={handleExport}>
               <Download className="h-4 w-4" />
-              导出
+              {t('exportBtn')}
             </Button>
           </HasPermi>
           <HasPermi code={`${PERM}:add`}>
             <Button size="sm" onClick={openCreate}>
               <Plus className="h-4 w-4" />
-              新增
+              {t('addBtn')}
             </Button>
           </HasPermi>
         </div>
@@ -165,11 +169,11 @@ export default function UserDeptPage() {
 
       {total > 0 && (
         <ListPager
-          summary={`共 ${total} 条 · ${page}/${totalPages}`}
+          summary={t('summary', { total, page, totalPages })}
           page={page}
           totalPages={totalPages}
-          prevLabel={'上一页'}
-          nextLabel={'下一页'}
+          prevLabel={t('prev')}
+          nextLabel={t('next')}
           onPrev={() => setPage((p) => Math.max(1, p - 1))}
           onNext={() => setPage((p) => p + 1)}
         />
