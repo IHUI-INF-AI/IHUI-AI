@@ -18,6 +18,7 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { Check, Copy, FolderGit2, LogIn, RefreshCw, Sparkles, X } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
@@ -102,6 +103,7 @@ export function MasterProjectDialog({ open, onClose, guest = false }: MasterProj
 }
 
 function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; guest: boolean }) {
+  const t = useTranslations('masterCockpit')
   const panelRef = React.useRef<HTMLDivElement>(null)
   useMasterOverlayTrap(PROJECT_OVERLAY_ID, panelRef, onClose)
   const [catalog, setCatalog] = React.useState<MasterProjectCatalog | null>(null)
@@ -132,7 +134,7 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
       })
       .catch((error: unknown) => {
         if (cancelled) return
-        setCatalogError(toFriendlyOr(error, '项目列表读取失败'))
+        setCatalogError(toFriendlyOr(error, t('projectCatalogLoadFailed')))
       })
       .finally(() => {
         if (!cancelled) setCatalogLoading(false)
@@ -140,7 +142,7 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
     return () => {
       cancelled = true
     }
-  }, [guest, reloadTick])
+  }, [guest, reloadTick, t])
 
   React.useEffect(() => {
     setBrief(null)
@@ -156,7 +158,7 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
       })
       .catch((error: unknown) => {
         if (cancelled) return
-        setBriefError(toFriendlyOr(error, '项目档案读取失败'))
+        setBriefError(toFriendlyOr(error, t('projectBriefLoadFailed')))
       })
       .finally(() => {
         if (!cancelled) setBriefLoading(false)
@@ -164,7 +166,7 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
     return () => {
       cancelled = true
     }
-  }, [guest, selectedPath, reloadTick])
+  }, [guest, selectedPath, reloadTick, t])
 
   const items = catalog?.items ?? []
   const refresh = () => setReloadTick((tick) => tick + 1)
@@ -174,10 +176,7 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
     writeSavedPath(path)
   }
   const askAboutProject = (target: MasterProjectBrief) => {
-    askMaster(
-      `读一下项目「${target.name}」（${target.project}）的档案，结合项目计划和当前状态，告诉我下一步最该先做什么。`,
-      { guest },
-    )
+    askMaster(t('projectAskPrompt', { name: target.name, project: target.project }), { guest })
     onClose()
   }
 
@@ -186,14 +185,14 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
       className={SHELL}
       role="dialog"
       aria-modal="true"
-      aria-label="项目档案"
+      aria-label={t('projectTitle')}
       data-testid="master-project-dialog"
       onClick={onClose}
     >
       <div ref={panelRef} className={PANEL} onClick={(event) => event.stopPropagation()}>
         <div className="mb-2 flex items-center justify-between">
-          <span className="text-sm font-medium text-master-ink">项目档案</span>
-          <button type="button" onClick={onClose} aria-label="关闭项目档案" className={CLOSE}>
+          <span className="text-sm font-medium text-master-ink">{t('projectTitle')}</span>
+          <button type="button" onClick={onClose} aria-label={t('projectCloseAria')} className={CLOSE}>
             <X className="h-4 w-4" aria-hidden />
           </button>
         </div>
@@ -201,7 +200,7 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
         {guest ? (
           <div className={SOFT_BLOCK}>
             <p className="text-master-ink-muted">
-              登录后可以查看总管能读取的项目档案，并让总管按项目帮你干活。
+              {t('projectGuestHint')}
             </p>
             <Button
               size="xs"
@@ -210,29 +209,29 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
               className="mt-2 gap-1"
             >
               <LogIn className="h-3 w-3" aria-hidden />
-              登录后查看
+              {t('projectLogin')}
             </Button>
           </div>
         ) : catalogLoading && !catalog ? (
           <p role="status" className="py-4 text-center text-size-label text-master-ink-muted">
-            正在读取项目列表…
+            {t('projectCatalogLoading')}
           </p>
         ) : catalogError && !catalog ? (
           <div className={SOFT_BLOCK}>
             <p className="text-master-ink-muted">{catalogError}</p>
             <Button size="xs" variant="tertiary" type="button" onClick={refresh} className="mt-2">
-              重试
+              {t('projectCatalogRetry')}
             </Button>
           </div>
         ) : items.length === 0 ? (
           <div className={SOFT_BLOCK}>
             <p className="text-master-ink-muted">
-              还没有可读取的项目。把项目根目录加进服务端环境变量 MASTER_PROJECT_ROOTS 后点「刷新」。
+              {t('projectEmpty')}
             </p>
           </div>
         ) : (
           <>
-            <div role="group" aria-label="切换项目" className="flex flex-wrap gap-1.5">
+            <div role="group" aria-label={t('projectSwitchGroupAria')} className="flex flex-wrap gap-1.5">
               {items.map((item) => {
                 const active = item.path === selectedPath
                 return (
@@ -271,14 +270,14 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
                   size="2xs"
                   type="button"
                   onClick={refresh}
-                  aria-label="刷新项目档案"
+                  aria-label={t('projectRefreshAria')}
                   className="gap-1"
                 >
                   <RefreshCw
                     className={cn('h-3 w-3', (catalogLoading || briefLoading) && 'animate-spin')}
                     aria-hidden
                   />
-                  刷新
+                  {t('projectRefresh')}
                 </Button>
                 <Button
                   variant="tertiary"
@@ -288,7 +287,7 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
                     if (brief?.brief) void copy(brief.brief)
                   }}
                   disabled={!brief?.brief}
-                  aria-label="复制项目档案"
+                  aria-label={t('projectCopyAria')}
                   className="gap-1"
                 >
                   {copied ? (
@@ -296,7 +295,7 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
                   ) : (
                     <Copy className="h-3 w-3" aria-hidden />
                   )}
-                  {copied ? '已复制' : '复制档案'}
+                  {copied ? t('projectCopied') : t('projectCopy')}
                 </Button>
               </div>
             </div>
@@ -304,7 +303,7 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
             <div className="mt-2 min-h-0 flex-1 overflow-y-auto">
               {briefLoading ? (
                 <p role="status" className="py-4 text-center text-size-label text-master-ink-muted">
-                  正在读取项目档案…
+                  {t('projectBriefLoading')}
                 </p>
               ) : briefError ? (
                 <div className={SOFT_BLOCK}>
@@ -316,7 +315,7 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
                     onClick={refresh}
                     className="mt-2"
                   >
-                    重试
+                    {t('projectCatalogRetry')}
                   </Button>
                 </div>
               ) : brief ? (
@@ -336,7 +335,7 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
                     ) : null}
                     {brief.plan ? (
                       <span className="rounded-md bg-master-soft px-1.5 py-0.5">
-                        计划 待办 {brief.plan.openCount ?? 0} · 已完成 {brief.plan.closedCount ?? 0}
+                        {t('projectPlanSummary', { open: brief.plan.openCount ?? 0, closed: brief.plan.closedCount ?? 0 })}
                       </span>
                     ) : null}
                   </div>
@@ -344,7 +343,7 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
                   {brief.plan?.openTasks && brief.plan.openTasks.length > 0 ? (
                     <div className="mt-2.5">
                       <p className="text-size-caption font-medium text-master-ink-muted">
-                        未完成摘录
+                        {t('projectOpenTasks')}
                       </p>
                       <ul className="mt-1 space-y-1 text-size-label text-master-ink">
                         {brief.plan.openTasks.slice(0, 6).map((task, index) => (
@@ -370,7 +369,7 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
 
                   {brief.sources && brief.sources.length > 0 ? (
                     <p className="mt-2 break-words text-size-caption text-master-ink-faint">
-                      读取来源：{brief.sources.map(sourceName).join('、')}
+                      {t('projectSources', { sources: brief.sources.map(sourceName).join(t('projectSourceSep')) })}
                     </p>
                   ) : null}
                 </div>
@@ -379,7 +378,7 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
 
             <div className="mt-3 flex items-center justify-end gap-2">
               <Button variant="tertiary" size="xs" type="button" onClick={onClose}>
-                关闭
+                {t('projectClose')}
               </Button>
               <Button
                 size="xs"
@@ -389,7 +388,7 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
                 className="gap-1"
               >
                 <Sparkles className="h-3.5 w-3.5" aria-hidden />
-                让总管读这个项目
+                {t('projectAskButton')}
               </Button>
             </div>
           </>
