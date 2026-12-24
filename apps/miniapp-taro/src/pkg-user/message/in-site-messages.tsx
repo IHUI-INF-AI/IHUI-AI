@@ -178,6 +178,7 @@ export function InSiteMessagePane({ msgType, onOpen }: InSiteMessagePaneProps) {
             className={`rounded-lg border border-line-container px-[32rpx] py-[24rpx] ${
               unread ? 'bg-primary/5' : 'bg-card'
             }`}
+            hoverClass="opacity-60"
             onClick={() => {
               // 先开全文(任何已读状态都有反馈),未读再走已读出口
               onOpen?.(row)

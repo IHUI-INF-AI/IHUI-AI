@@ -87,6 +87,20 @@ test('T7 台账:到期即红;缺 owner/evidence/expires/rationale 逐条点名',
   assert.equal(malformed.malformed.length, 4)
 })
 
+test('T8b 全屏遮罩判据:inset-none 与四边归零内联样式均按遮罩放行', () => {
+  assert.equal(
+    G.scanSource('<View className="fixed inset-none z-[10]" onClick={onClose}>x</View>').advisory
+      .length,
+    0,
+  )
+  assert.equal(
+    G.scanSource(
+      "<View style={{ position: 'fixed', top: 0, right: 0, bottom: 0, left: 0 }} onClick={onClose}>x</View>",
+    ).advisory.length,
+    0,
+  )
+})
+
 test('T8 台账计数配平:新增未挂账红 / 存量减少只 advisory(清单腐烂)', () => {
   const v = [
     { file: 'a.tsx', rule: 'A1-empty-handler' },

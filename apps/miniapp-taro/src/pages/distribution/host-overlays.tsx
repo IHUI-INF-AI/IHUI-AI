@@ -34,14 +34,15 @@ export function renderVerifySheet(props: VerifySheetProps) {
         <View className="dist-verify-header">
           <Text className="dist-verify-title">{props.title}</Text>
           {props.onClose ? (
-            <Text
+            <View
               className="dist-verify-close"
               aria-role="button"
               aria-label={props.closeLabel ?? '关闭'}
               onClick={props.onClose}
+              hoverClass="opacity-60"
             >
-              ×
-            </Text>
+              <Text>×</Text>
+            </View>
           ) : null}
         </View>
         <View className="dist-verify-avatar">

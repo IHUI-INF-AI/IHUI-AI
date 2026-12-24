@@ -71,6 +71,7 @@ export default function LineIcon({
     <View
       className={className}
       onClick={onClick}
+      hoverClass={onClick ? 'opacity-60' : undefined}
       ariaRole={ariaRole}
       ariaLabel={ariaLabel}
       style={{

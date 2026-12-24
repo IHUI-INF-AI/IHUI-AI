@@ -69,6 +69,8 @@ export default function BusinessCardManagePage() {
         const confirm = await Taro.showModal({
           title: t('businessCardManage.delete'),
           content: t('businessCardManage.deleteConfirm'),
+          showCancel: true,
+          cancelText: t('common.cancel'),
           confirmText: t('businessCardManage.delete'),
         })
         if (!confirm.confirm) return

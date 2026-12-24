@@ -39,6 +39,7 @@ export default function EmptyState({
         <View
           className="mt-3 rounded-md border border-line-container px-4 py-1.5"
           onClick={handleAskAi}
+          hoverClass="opacity-60"
         >
           <Text className="text-label text-brand">问 AI</Text>
         </View>

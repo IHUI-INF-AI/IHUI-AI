@@ -113,6 +113,8 @@ export default function EduLeavePage() {
         const confirm = await Taro.showModal({
           title: t('eduAttendance.leaveTitle'),
           content: t('eduAttendance.leaveDeleteConfirm'),
+          showCancel: true,
+          cancelText: t('common.cancel'),
           confirmText: t('eduAttendance.leaveDelete'),
         })
         if (!confirm.confirm) return
