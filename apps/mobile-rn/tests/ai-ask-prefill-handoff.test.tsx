@@ -16,7 +16,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderHook, act, waitFor } from '@testing-library/react'
 import { useState } from 'react'
-import { setPendingAskPrompt, takePendingAskPrompt } from '../src/lib/ai-ask-pending'
+import {
+  getPendingAskVersion,
+  setPendingAskPrompt,
+  subscribePendingAsk,
+  takePendingAskPrompt,
+} from '../src/lib/ai-ask-pending'
 
 const h = vi.hoisted(() => {
   const store = new Map<string, string>()
@@ -71,6 +76,21 @@ describe('ai-ask-pending 待发槽', () => {
     setPendingAskPrompt('第一屏的提示词')
     setPendingAskPrompt('第二屏的提示词')
     expect(takePendingAskPrompt()).toBe('第二屏的提示词')
+  })
+
+  it('A3 · 槽位写入递增版本并通知订阅方(同屏点「问 AI」也能触发消费)', () => {
+    let notified = 0
+    const unsubscribe = subscribePendingAsk(() => {
+      notified += 1
+    })
+    const before = getPendingAskVersion()
+    setPendingAskPrompt('当前页面空态:暂无学习记录')
+    expect(notified).toBe(1)
+    expect(getPendingAskVersion()).toBe(before + 1)
+    unsubscribe()
+    setPendingAskPrompt('退订后不再通知')
+    expect(notified).toBe(1)
+    expect(takePendingAskPrompt()).toBe('退订后不再通知')
   })
 })
 

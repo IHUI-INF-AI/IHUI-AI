@@ -8,16 +8,35 @@
  * 共享屏空态点「问 AI」时走 ai-ask-bridge 的 opener：先把提示词放进本槽，
  * 再导航到 Chat 屏；ChatScreen 挂载/聚焦时消费一次并预填输入框（不自动发送）。
  * 只存一条（后到覆盖先到），消费即清 —— 不做队列：用户连点两屏时只该落到最后那屏。
+ *
+ * 2026-12-24 补：增加版本订阅。Chat 屏已经是当前焦点时再点屏内空态「问 AI」，
+ * navigate('Chat') 是空操作、不会重新触发 useFocusEffect；订阅保证这类同屏写入
+ * 也能立刻被 ChatScreen 消费并自动发送。
  */
 let pending: string | null = null
+let version = 0
+const listeners = new Set<() => void>()
 
 export function setPendingAskPrompt(prompt: string): void {
   pending = prompt
+  version += 1
+  for (const listener of listeners) listener()
 }
 
 export function takePendingAskPrompt(): string | null {
   const value = pending
   pending = null
   return value
+}
+
+export function subscribePendingAsk(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+export function getPendingAskVersion(): number {
+  return version
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

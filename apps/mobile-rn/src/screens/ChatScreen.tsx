@@ -56,7 +56,7 @@ import type { FlatList } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as MediaLibrary from '@/platform/media-library'
 import { captureRef } from 'react-native-view-shot'
-import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
+import { useIsFocused, useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { RootNav } from '../navigation/root-nav'
 import { tokens } from '../theme/active-tokens'
@@ -273,7 +273,11 @@ import { useChatInput } from '../hooks/useChatInput'
 import { useUserBroadcastSync } from '../hooks/use-user-broadcast-sync'
 import { useChatDraftSync } from '../hooks/use-chat-draft-sync'
 // 共享屏空态「问 AI」待发提示槽(2026-12-08):App.tsx 注册的 opener 写入, ChatScreen 消费
-import { takePendingAskPrompt } from '../lib/ai-ask-pending'
+import {
+  getPendingAskVersion,
+  subscribePendingAsk,
+  takePendingAskPrompt,
+} from '../lib/ai-ask-pending'
 // 票 #71(2026-10-31):chat 消息面广播 → 共享 store → 本页消息列表。
 // 幂等/四态裁定在 @ihui/shared/chat 的 chat-sync-store(本屏只订阅 + 投影, 不复制判据)。
 import { useRemoteChatSyncMessages } from '../stores/chat-sync'
@@ -934,6 +938,9 @@ export function ChatScreen() {
   const [modelsRaw, setModelsRaw] = useState<LlmModel[]>(FALLBACK_MODELS)
   // 问 AI 待发槽等默认模型落定后再发，避免抢跑用兜底 auto/首个未校验档
   const [modelsReady, setModelsReady] = useState(false)
+  // 已在 Chat 屏内点「问 AI」时导航不会重新聚焦，靠版本订阅立刻消费待发槽
+  const isFocused = useIsFocused()
+  const pendingAskVersion = useSyncExternalStore(subscribePendingAsk, getPendingAskVersion)
   // 2026-12-03:来源切换键。默认「平台+运营池」;个人档只显示本人号池。
   const [poolScope, setPoolScope] = useState<'personal' | 'ops'>('ops')
   // 2026-12-04 与 Web/小程序/扩展同一可见性契约:普通用户没有号池来源概念，
@@ -3751,18 +3758,18 @@ export function ChatScreen() {
    * 共享屏空态「问 AI」→ **自动发送**(2026-12-09 三端语义统一:Web/小程序早已自动发,RN 跟进)。
    * 槽位 take 即清,重复聚焦无副作用;先预填保底(未登录/流式/网络失败时输入框仍有原文,
    * 用户可手点补发),再走与 autoSendVoice 同一个 send 出口(内部负责登录校验、建会话、流式互斥)。
+   * 2026-12-24 起改由聚焦态 + 版本订阅驱动:Chat 已在最前时点屏内空态「问 AI」,
+   * navigate('Chat') 不再产生聚焦事件,原 useFocusEffect 消费不到待发槽。
    * 放在 sendRef 就绪之后:send 未包 useCallback、每轮重建,只能经 sendRef 调。
    */
-  useFocusEffect(
-    useCallback(() => {
-      // 模型目录未落定前不消费待发槽：否则首发送会抢跑用未校验的兜底档。
-      if (!modelsReady) return
-      const pendingAsk = takePendingAskPrompt()
-      if (!pendingAsk) return
-      setPrompt((prev) => (prev.trim().length > 0 ? prev : pendingAsk))
-      void sendRef.current(pendingAsk)
-    }, [modelsReady]),
-  )
+  useEffect(() => {
+    // 模型目录未落定前不消费待发槽：否则首发送会抢跑用未校验的兜底档。
+    if (!isFocused || !modelsReady) return
+    const pendingAsk = takePendingAskPrompt()
+    if (!pendingAsk) return
+    setPrompt((prev) => (prev.trim().length > 0 ? prev : pendingAsk))
+    void sendRef.current(pendingAsk)
+  }, [isFocused, modelsReady, pendingAskVersion])
 
   /**
    * /goal 上行出口(与 Web `pushGoalToServer` 同语义):先落本地缓存,再 fire-and-forget

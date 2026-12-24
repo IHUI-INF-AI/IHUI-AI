@@ -208,7 +208,7 @@ function useAskAiSlot(
     const prompt =
       typeof aiPrompt === 'string'
         ? aiPrompt
-        : `我在「智汇AI」App 里点了「问 AI」，这里提示「${contextText ?? ''}」。请直接帮我解决：先说明原因，再告诉我在智汇AI里马上能照着做的具体入口或步骤；不要让我换 App、联系客服、重装或重新登录，也不要反问我用的是哪个 App。确实缺关键信息时只问我一个最关键的问题，并给出默认方案。`
+        : `我在「智汇AI」App 里点了「问 AI」，这里提示「${contextText ?? ''}」。请直接用简短中文帮我：先说明最可能的原因（常见是当前账号暂无这类数据，或还没完成前置操作），再给出智汇AI 里确定存在的下一步入口（例如「全部功能」里搜索对应功能）。不要编造这个页面不存在的按钮、刷新图标或操作；不要让我换 App、联系客服、重装或重新登录，也不要反问我用的是哪个 App。若确实无法确定原因，直接说明并给出最可能的一步，不要反问我。`
     return { label, handler: () => void openAiAsk(prompt) }
   }
   return null
