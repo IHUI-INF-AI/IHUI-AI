@@ -36,6 +36,7 @@ import { shiftDate, todayString } from '../utils/checkin-helpers.js'
 import { success, error } from '../utils/response.js'
 import { requireAdmin } from '../plugins/require-permission.js'
 import { sumRelayCostCentsSql } from '../services/relay-cost.js'
+import { externalLlmCallCondition } from '../services/external-business-scope.js'
 import type { EdgeLegKey, EdgeLegSample, EdgeStats } from '../services/edge-access.js'
 import { edgeSeries, latestEdgeSnapshot } from '../services/edge-access.js'
 import { getTrafficLiveSnapshot } from '../services/traffic-stats-service.js'
@@ -66,6 +67,8 @@ import {
   getPageDwellLiveSnapshot,
   type PageDwellLiveRow,
 } from '../services/page-dwell-stats-service.js'
+
+const EXTERNAL_LLM_CALL = externalLlmCallCondition(llmCallLogs.metadata, llmCallLogs.userId)
 
 // ===== 可观测数据源端点(环境变量可覆盖;默认值 = Windows 原生部署实况)=====
 const PROMETHEUS_URL = (process.env.PROMETHEUS_URL ?? 'http://127.0.0.1:8815').replace(/\/$/, '')
@@ -856,14 +859,14 @@ async function buildBusiness(): Promise<BusinessSnapshot | null> {
           >`percentile_cont(0.95) WITHIN GROUP (ORDER BY ${llmCallLogs.latencyMs})::bigint`,
         })
         .from(llmCallLogs)
-        .where(gte(llmCallLogs.createdAt, todayStart)),
+        .where(and(gte(llmCallLogs.createdAt, todayStart), EXTERNAL_LLM_CALL)),
       dbRead
         .select({
           model: llmCallLogs.model,
           calls: sql<number>`count(*)::bigint`,
         })
         .from(llmCallLogs)
-        .where(gte(llmCallLogs.createdAt, todayStart))
+        .where(and(gte(llmCallLogs.createdAt, todayStart), EXTERNAL_LLM_CALL))
         .groupBy(llmCallLogs.model)
         .orderBy(desc(sql`count(*)`))
         .limit(5),

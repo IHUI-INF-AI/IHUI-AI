@@ -14,8 +14,16 @@ export function notInternalUserSql(userIdColumn: SQLWrapper): SQL {
   return sql`not exists (select 1 from users u where u.id = ${userIdColumn} and (u.is_system_admin = true or lower(coalesce(u.username, '')) ~ ${INTERNAL_TEST_USERNAME_PATTERN}))`
 }
 
+/** llm_call_logs 对外业务调用条件（不带前置 and，供 Drizzle where(and(...)) 与别名查询复用）。 */
+export function externalLlmCallCondition(
+  metadataColumn: SQLWrapper,
+  userIdColumn: SQLWrapper,
+): SQL {
+  return sql`coalesce(${metadataColumn}->>'internalTest', '') <> 'true' and (${metadataColumn}->>'isTestCall') is distinct from 'true' and ${notInternalUserSql(userIdColumn)}`
+}
+
 /** llm_call_logs 对外业务调用过滤（带前置 and，用于已有 WHERE 子句之后）。 */
-export const LIVE_INTERNAL_TEST_FILTER = sql`and coalesce(metadata->>'internalTest', '') <> 'true' and (metadata->>'isTestCall') is distinct from 'true' and ${notInternalUserSql(sql`llm_call_logs.user_id`)}`
+export const LIVE_INTERNAL_TEST_FILTER = sql`and ${externalLlmCallCondition(sql`metadata`, sql`llm_call_logs.user_id`)}`
 
 /** ai_cost_records 对外业务成本记录过滤（带前置 and）。 */
 export const LIVE_COST_RECORD_INTERNAL_TEST_FILTER = sql`and coalesce(metadata::jsonb->>'internalTest', '') <> 'true' and ${notInternalUserSql(sql`ai_cost_records.user_id`)}`

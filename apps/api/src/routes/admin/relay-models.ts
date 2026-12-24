@@ -21,6 +21,7 @@ import { eq, and, or, ilike, desc, sql, gte, isNull, inArray, type SQL } from 'd
 import { db } from '../../db/index.js'
 import { dbRead } from '../../db/index.js'
 import { aiModelConfigModels, aiModelConfig, llmCallLogs } from '@ihui/database'
+import { externalLlmCallCondition } from '../../services/external-business-scope.js'
 import { success, error, emptyToUndefined } from '../../utils/response.js'
 import { requireAdminWithoutTotp } from '../../plugins/require-permission.js'
 import { paginationSchema, idParamSchema } from './_shared.js'
@@ -235,7 +236,12 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
           totalTokens: sql<number>`coalesce(sum(${llmCallLogs.totalTokens}), 0)::bigint::int`,
         })
         .from(llmCallLogs)
-        .where(gte(llmCallLogs.createdAt, thirtyDaysAgo))
+        .where(
+          and(
+            gte(llmCallLogs.createdAt, thirtyDaysAgo),
+            externalLlmCallCondition(llmCallLogs.metadata, llmCallLogs.userId),
+          ),
+        )
 
       return reply.send(
         success({

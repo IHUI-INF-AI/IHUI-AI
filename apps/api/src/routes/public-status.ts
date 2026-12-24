@@ -31,6 +31,9 @@ import { z } from 'zod'
 import { and, desc, eq, gte, isNotNull, isNull, sql, type SQL } from 'drizzle-orm'
 import { dbRead } from '../db/index.js'
 import { aiModelConfig, aiModelConfigModels, llmCallLogs } from '@ihui/database'
+import { externalLlmCallCondition } from '../services/external-business-scope.js'
+
+const EXTERNAL_LLM_CALL = externalLlmCallCondition(llmCallLogs.metadata, llmCallLogs.userId)
 import { error, success } from '../utils/response.js'
 import { withPublicEdgeCache } from '../utils/public-edge-cache.js'
 import {
@@ -339,7 +342,7 @@ const publicStatusRoutes: FastifyPluginAsync = async (server) => {
                 ),
               })
               .from(llmCallLogs)
-              .where(gte(llmCallLogs.createdAt, fiveMinAgo))
+              .where(and(gte(llmCallLogs.createdAt, fiveMinAgo), EXTERNAL_LLM_CALL))
               .groupBy(llmCallLogs.model)
             const statsMap = new Map<string, (typeof stats)[number]>()
             for (const s of stats) statsMap.set(s.model, s)
@@ -406,6 +409,7 @@ const publicStatusRoutes: FastifyPluginAsync = async (server) => {
                   eq(llmCallLogs.status, 'error'),
                   gte(llmCallLogs.createdAt, thirtyDaysAgo),
                   isNotNull(llmCallLogs.providerCode),
+                  EXTERNAL_LLM_CALL,
                 ),
               )
               .groupBy(llmCallLogs.providerCode, dayCol)

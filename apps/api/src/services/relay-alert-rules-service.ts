@@ -38,7 +38,7 @@
  * `renderSystemAlertEmail` 唯一版式源),本次**没有新开任何发送出口**。
  *
  * 经营口径(2026-12-23 补,复用模型经营实时监控同一套聚合,不另写 SQL):
- * - unknown_cost_calls_24h   近 24 小时成功调用里缺成本留痕的条数(含平台自用)
+ * - unknown_cost_calls_24h   近 24 小时成功调用里缺成本留痕的条数(对外业务与平台网关分列)
  * - negative_models_24h      近 24 小时对外毛利为负的模型数
  * - refunded_calls_24h       近 24 小时已退款异步调用笔数
  * - unpriced_models_24h      近 24 小时活跃但未定价的模型数
@@ -61,6 +61,10 @@ import { logger } from '../utils/logger.js'
 import { roundCents } from './relay-billing-service.js'
 import { getLiveProfitReport, resolveLiveProfitRange } from './model-pricing-admin.js'
 import { collectModelMultiplierAnalysis } from './model-live-analysis.js'
+import {
+  externalLlmCallCondition,
+  notInternalUserSql,
+} from './external-business-scope.js'
 // 号池维度指标(2026-10-26):一律复用 stats 层那把尺子,不在本文件写第二份可调度判据(§0.6)
 import {
   foldRelayAccountCapacity,
@@ -113,6 +117,8 @@ function isBusinessMetric(metric: AlertMetric): boolean {
     metric === 'unpriced_models_24h'
   )
 }
+
+const EXTERNAL_LLM_CALL = externalLlmCallCondition(llmCallLogs.metadata, llmCallLogs.userId)
 
 let businessMetricsCache: {
   at: number
@@ -306,7 +312,9 @@ async function observeMetric(metric: AlertMetric): Promise<MetricObservation> {
         avgLatency: sql<number>`COALESCE(AVG(${llmCallLogs.latencyMs}), 0)`,
       })
       .from(llmCallLogs)
-      .where(gte(llmCallLogs.createdAt, new Date(Date.now() - 3600_000)))
+      .where(
+        and(gte(llmCallLogs.createdAt, new Date(Date.now() - 3600_000)), EXTERNAL_LLM_CALL),
+      )
     const total = Number(agg?.total ?? 0)
     const failed = Number(agg?.failed ?? 0)
     if (metric === 'error_rate_1h') {
@@ -331,6 +339,7 @@ async function observeMetric(metric: AlertMetric): Promise<MetricObservation> {
         and(
           gte(llmCallLogs.createdAt, new Date(Date.now() - 86_400_000)),
           eq(llmCallLogs.status, 'error'),
+          EXTERNAL_LLM_CALL,
         ),
       )
     const failed = Number(agg?.failed ?? 0)
@@ -411,6 +420,7 @@ async function observeMetric(metric: AlertMetric): Promise<MetricObservation> {
       and(
         eq(developerApiKeys.status, 'active'),
         sql`(${developerApiKeys.tokenBalance} = 0 OR (${developerApiKeys.costBalanceCents} >= 0 AND ${developerApiKeys.costBalanceCents} < 1000))`,
+        notInternalUserSql(developerApiKeys.userId),
       ),
     )
   const n = Number(agg?.n ?? 0)

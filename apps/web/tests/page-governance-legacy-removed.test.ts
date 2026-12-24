@@ -836,6 +836,19 @@ describe('i18n 路由词库映射与真实路由大小写一致', () => {
     expect('/zh-TW/use-cases/ai-edu' in routeNsMap).toBe(true)
     expect('/zh-tw/use-cases/ai-edu' in routeNsMap).toBe(false)
   })
+
+  it('已下线的英文资讯特供页 /en/news 不得回潮（页面、路由表与首屏词库键均须摘除）', () => {
+    const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+    expect(
+      existsSync(join(repoRoot, 'apps/web/app/en/news/page.tsx')),
+      '旧英文资讯页不得回潮',
+    ).toBe(false)
+    const routeNsMap = JSON.parse(
+      readFileSync(join(repoRoot, 'apps/web/src/i18n/route-ns-map.json'), 'utf8'),
+    ) as Record<string, readonly string[]>
+    expect('/en/news' in routeNsMap).toBe(false)
+    expect(UI_ROUTES.some((route) => route.path === '/en/news')).toBe(false)
+  })
 })
 
 describe('分享落地页合并与邀请/会话分享链路', () => {
