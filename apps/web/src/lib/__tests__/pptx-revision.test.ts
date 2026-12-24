@@ -1742,6 +1742,7 @@ describe('pptx-revision', () => {
               line: '#111827',
               lineWidth: 3,
               rotation: -15,
+              opacity: 60,
               box: { x: 0.1, y: 0.2, w: 0.3, h: 0.4 },
             },
           ],
@@ -1759,6 +1760,7 @@ describe('pptx-revision', () => {
               preset: 'star5',
               name: '新星标',
               fill: '#3B82F6',
+              opacity: 40,
               line: null,
               lineWidth: 1,
               rotation: 0,
@@ -1784,6 +1786,7 @@ describe('pptx-revision', () => {
     expect(edited.line?.toLowerCase()).toBe('#111827')
     expect(edited.lineWidth).toBe(3)
     expect(edited.rotation).toBe(-15)
+    expect(edited.opacity).toBe(60)
     expect(edited.x).toBeCloseTo(0.1, 3)
     expect(edited.y).toBeCloseTo(0.2, 3)
     expect(edited.w).toBeCloseTo(0.3, 3)
@@ -1803,9 +1806,12 @@ describe('pptx-revision', () => {
     if (star?.kind !== 'shape') return
     expect(star.preset).toBe('star5')
     expect(star.fill?.toLowerCase()).toBe('#3b82f6')
+    expect(star.opacity).toBe(40)
 
     const zip = await JSZip.loadAsync(result.bytes!)
     const slide = await zip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(slide).toContain('<a:alpha val="60000"/>')
+    expect(slide).toMatch(/<alpha val="40000"\s*\/>/)
     expect(slide.indexOf('椭圆色块')).toBeLessThan(slide.indexOf('标题 1'))
     expect(slide.indexOf('标题 1')).toBeLessThan(slide.indexOf('新箭头'))
   })

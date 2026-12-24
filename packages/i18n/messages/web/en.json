@@ -41355,7 +41355,10 @@
     "shapeDownArrow": "Down arrow",
     "shapeTriangle": "Triangle",
     "shapeDiamond": "Diamond",
-    "shapeStar5": "Star"
+    "shapeStar5": "Star",
+    "shapeOpacity": "Opacity",
+    "shapeOpacityAria": "Opacity of {name}",
+    "opacityValue": "{value}%"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "Failed to read the spreadsheet. Make sure the file is not corrupted.",
