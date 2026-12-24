@@ -1208,7 +1208,11 @@
     "mermaidImageCopied": "차트 이미지 복사 완료",
     "mermaidExpandPreview": "독립 미리보기로 확장",
     "mermaidPreviewTitle": "차트 미리보기",
-    "mermaidPreviewCanvas": "차트 미리보기 캔버스"
+    "mermaidPreviewCanvas": "차트 미리보기 캔버스",
+    "expandCode": "코드 펼치기",
+    "collapseCode": "코드 접기",
+    "imageWithAlt": "이미지: {alt}",
+    "clickEnlargeImage": "클릭하여 이미지 확대"
   },
   "about": {
     "ctaDesc": "매일 100 크레딧 제공, 모든 모델 무료 체험, 신용 카드 불필요.",
@@ -8175,7 +8179,8 @@
       "execution_failed": "실행 실패",
       "preempted": "강제 중단됨",
       "quota_exceeded": "쿼터 초과",
-      "terminatedFailed": "실행 실패"
+      "terminatedFailed": "실행 실패",
+      "refreshBoard": "보드 새로고침"
     }
   },
   "agentsCategoriesPage": {
@@ -10787,7 +10792,8 @@
       "unsupported": "현재 언어는 아직 실행할 수 없습니다",
       "noWorkspace": "작업 공간을 연결해야 코드 블록을 실행할 수 있습니다",
       "requestFailed": "실행 요청 실패"
-    }
+    },
+    "deleteTemplate": "템플릿 삭제"
   },
   "aiCost": {
     "budgetAlerts": "예산 경고",
@@ -15744,7 +15750,8 @@
     "reset": "초기화",
     "searchFieldPlaceholder": "{field} 검색",
     "richTextPlaceholder": "내용을 입력하세요...",
-    "richTextAria": "본문 편집기"
+    "richTextAria": "본문 편집기",
+    "createdAt": "생성 시간"
   },
   "contactPage": {
     "addressTitle": "회사 주소",
@@ -19968,7 +19975,8 @@
       "fulltextClear": "전체 텍스트 검색 지우기",
       "fulltextNoHits": "일치 항목 없음, {total}개 색인됨",
       "fulltextHitCount": "{count}건 일치, 전체 {total}개"
-    }
+    },
+    "openFileFirst": "편집기에서 먼저 파일을 열어 주세요"
   },
   "imageGenPage": {
     "download": "다운로드",
@@ -23225,7 +23233,8 @@
     "adminNavAgents": "에이전트 관리",
     "learnNavAria": "학습 내비게이션",
     "eduAiNavAria": "AI 교육 도구 내비게이션",
-    "eduServicesNavAria": "교육 서비스 내비게이션"
+    "eduServicesNavAria": "교육 서비스 내비게이션",
+    "pendingCountAria": "확인 대기 {count}건"
   },
   "news": {
     "allCategories": "All categories",

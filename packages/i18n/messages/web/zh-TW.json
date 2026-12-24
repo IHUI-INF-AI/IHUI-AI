@@ -1208,7 +1208,11 @@
     "openCustomerService": "開啟客服",
     "minimize": "最小化",
     "send": "送出",
-    "uploadAvatar": "上傳頭像"
+    "uploadAvatar": "上傳頭像",
+    "expandCode": "展開程式碼",
+    "collapseCode": "收合程式碼",
+    "imageWithAlt": "圖片: {alt}",
+    "clickEnlargeImage": "點擊放大圖片"
   },
   "about": {
     "ctaDesc": "注冊即得每天 100 智匯值,全模型免費試用,無需信用卡。",
@@ -8145,7 +8149,8 @@
       "low": "低",
       "medium": "中",
       "high": "高",
-      "error": "錯誤"
+      "error": "錯誤",
+      "refreshBoard": "重新整理看板"
     }
   },
   "agentsCategoriesPage": {
@@ -10757,7 +10762,8 @@
       "unsupported": "目前語言暫不支援一鍵執行",
       "noWorkspace": "未綁定工作區，無法執行程式碼區塊",
       "requestFailed": "執行請求失敗"
-    }
+    },
+    "deleteTemplate": "刪除範本"
   },
   "aiCost": {
     "budgetAlerts": "預算告警",
@@ -15725,7 +15731,8 @@
     "reset": "重設",
     "searchFieldPlaceholder": "搜尋{field}",
     "richTextPlaceholder": "請輸入內容...",
-    "richTextAria": "正文編輯"
+    "richTextAria": "正文編輯",
+    "createdAt": "建立時間"
   },
   "contactPage": {
     "addressTitle": "公司地址",
@@ -19949,7 +19956,8 @@
       "statusClosed": "已關閉",
       "statusExited": "已結束",
       "title": "終端機工作階段"
-    }
+    },
+    "openFileFirst": "請先在編輯器中開啟一個檔案"
   },
   "imageGenPage": {
     "download": "下載",
@@ -23416,7 +23424,8 @@
     "adminNavAgents": "智慧體管理",
     "learnNavAria": "學習導航",
     "eduAiNavAria": "AI 教學工具導航",
-    "eduServicesNavAria": "教育服務導航"
+    "eduServicesNavAria": "教育服務導航",
+    "pendingCountAria": "{count} 則待確認"
   },
   "news": {
     "allCategories": "全部分類",

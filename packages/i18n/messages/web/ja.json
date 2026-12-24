@@ -1208,7 +1208,11 @@
     "mermaidImageCopied": "チャートの画像をコピーしました",
     "mermaidExpandPreview": "単独プレビューに展開",
     "mermaidPreviewTitle": "チャートプレビュー",
-    "mermaidPreviewCanvas": "チャートプレビューキャンバス"
+    "mermaidPreviewCanvas": "チャートプレビューキャンバス",
+    "expandCode": "コードを展開",
+    "collapseCode": "コードを折りたたむ",
+    "imageWithAlt": "画像: {alt}",
+    "clickEnlargeImage": "クリックして画像を拡大"
   },
   "about": {
     "ctaDesc": "登録で毎日 100 クレジットを獲得、全モデル無料体験、クレジットカード不要。",
@@ -8175,7 +8179,8 @@
       "execution_failed": "実行失敗",
       "preempted": "プレエンプト",
       "quota_exceeded": "クォータ超過",
-      "terminatedFailed": "実行失敗"
+      "terminatedFailed": "実行失敗",
+      "refreshBoard": "ボードを更新"
     }
   },
   "agentsCategoriesPage": {
@@ -10787,7 +10792,8 @@
       "unsupported": "この言語はまだ実行できません",
       "noWorkspace": "ワークスペースを選択するとコードブロックを実行できます",
       "requestFailed": "実行リクエストに失敗しました"
-    }
+    },
+    "deleteTemplate": "テンプレートを削除"
   },
   "aiCost": {
     "budgetAlerts": "予算アラート",
@@ -15744,7 +15750,8 @@
     "reset": "リセット",
     "searchFieldPlaceholder": "{field}を検索",
     "richTextPlaceholder": "内容を入力...",
-    "richTextAria": "本文エディター"
+    "richTextAria": "本文エディター",
+    "createdAt": "作成日時"
   },
   "contactPage": {
     "addressTitle": "会社住所",
@@ -19968,7 +19975,8 @@
       "fulltextClear": "全文検索をクリア",
       "fulltextNoHits": "ヒットなし、{total} 件をインデックス済み",
       "fulltextHitCount": "{count} 件ヒット、全 {total} 件"
-    }
+    },
+    "openFileFirst": "先にエディターでファイルを開いてください"
   },
   "imageGenPage": {
     "download": "ダウンロード",
@@ -23225,7 +23233,8 @@
     "adminNavAgents": "エージェント管理",
     "learnNavAria": "学習ナビゲーション",
     "eduAiNavAria": "AI 教授ツールナビゲーション",
-    "eduServicesNavAria": "教育サービスナビゲーション"
+    "eduServicesNavAria": "教育サービスナビゲーション",
+    "pendingCountAria": "確認待ち {count} 件"
   },
   "news": {
     "allCategories": "All categories",

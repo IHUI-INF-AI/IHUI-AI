@@ -112,6 +112,7 @@ export function AdminCategoryTable<T extends AdminCategory>({
   showCreatedAt = false,
   createdAtLabel,
 }: AdminCategoryTableProps<T>) {
+  const tc = useTranslations('common')
   const [pendingDelete, setPendingDelete] = React.useState<T | null>(null)
   const columns: Column<(typeof list)[number]>[] = [
     {
@@ -155,7 +156,7 @@ export function AdminCategoryTable<T extends AdminCategory>({
       ? ([
           {
             key: 'c4',
-            title: createdAtLabel ?? '创建时间',
+            title: createdAtLabel ?? tc('createdAt'),
             render: (cat: (typeof list)[number]) => (
               <>{cat.createdAt ? formatDate(cat.createdAt) : '-'}</>
             ),

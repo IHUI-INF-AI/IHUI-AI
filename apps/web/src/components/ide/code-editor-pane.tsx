@@ -268,7 +268,7 @@ export function CodeEditorPane() {
       if (typeof codeText !== 'string' || codeText.length === 0) return
       const editorInstance = editorRef.current
       if (!editorInstance || !tabIdRef.current) {
-        useIDEWorkspace.setState({ error: '请先在编辑器中打开一个文件' })
+        useIDEWorkspace.setState({ error: t('openFileFirst') })
         return
       }
       const sel = editorInstance.getSelection()
@@ -288,7 +288,7 @@ export function CodeEditorPane() {
     }
     window.addEventListener('ihui:insert-at-cursor', handler)
     return () => window.removeEventListener('ihui:insert-at-cursor', handler)
-  }, [])
+  }, [t])
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">

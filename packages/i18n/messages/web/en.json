@@ -1208,7 +1208,11 @@
     "openCustomerService": "Open support",
     "minimize": "Minimize",
     "send": "Send",
-    "uploadAvatar": "Upload avatar"
+    "uploadAvatar": "Upload avatar",
+    "expandCode": "Expand code",
+    "collapseCode": "Collapse code",
+    "imageWithAlt": "Image: {alt}",
+    "clickEnlargeImage": "Click to enlarge image"
   },
   "about": {
     "ctaDesc": "Sign up and get 100 credits every day, free trial of all models, no credit card required.",
@@ -8145,7 +8149,8 @@
       "low": "Low",
       "medium": "Medium",
       "high": "High",
-      "error": "Error"
+      "error": "Error",
+      "refreshBoard": "Refresh board"
     }
   },
   "agentsCategoriesPage": {
@@ -10757,7 +10762,8 @@
       "unsupported": "This language cannot be run yet",
       "noWorkspace": "Bind a workspace to run code blocks",
       "requestFailed": "Run request failed"
-    }
+    },
+    "deleteTemplate": "Delete template"
   },
   "aiCost": {
     "budgetAlerts": "Budget Alerts",
@@ -15710,7 +15716,8 @@
     "reset": "Reset",
     "searchFieldPlaceholder": "Search {field}",
     "richTextPlaceholder": "Enter content...",
-    "richTextAria": "Rich text editor"
+    "richTextAria": "Rich text editor",
+    "createdAt": "Created at"
   },
   "contactPage": {
     "addressTitle": "Company address",
@@ -19934,7 +19941,8 @@
       "statusClosed": "Closed",
       "statusExited": "Exited",
       "title": "Terminal Sessions"
-    }
+    },
+    "openFileFirst": "Please open a file in the editor first"
   },
   "imageGenPage": {
     "download": "Download",
@@ -23401,7 +23409,8 @@
     "adminNavAgents": "Agent management",
     "learnNavAria": "Learning navigation",
     "eduAiNavAria": "AI teaching tools navigation",
-    "eduServicesNavAria": "Education services navigation"
+    "eduServicesNavAria": "Education services navigation",
+    "pendingCountAria": "{count} pending confirmations"
   },
   "news": {
     "allCategories": "All Categories",
