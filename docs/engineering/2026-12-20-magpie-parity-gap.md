@@ -3823,3 +3823,14 @@
 - **验证读数**：`relay-magpie-artifacts-oembed.test.ts` **1/1**、`relay-magpie-artifacts-share.test.ts` **11/11** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `resolveSharedArtifact`、`readArtifactMeta`、`injectArtifactOg` 与分享页 CSP 生成位置，未新增第二套分享解析或元信息读取；公开路径沿用 `plugins/public-paths.ts` 单一真相源。
 - **边界说明**：分享页访客侧菜单（主题/视口/源码/Remix/二维码/店主访问管理）仍未注入；未做真实浏览器截图验收，生产独立服务器尚未部署本批。
+
+### 第 510 批（2026-12-24）：分享页访客外壳（`⋯` 菜单、纯 SVG 二维码、Remix、源码查看、主题与视口）
+
+- **缺口与目标**：上游分享页有紧凑 `⋯` 菜单（主题/视口/源码/Remix/二维码/下载/打印），本仓分享页只注入运行时与评论区，访客拿不到这些操作。
+- **实现**：
+  - 新增 `apps/api/src/services/relay-magpie-artifacts-share-shell.ts`：服务端用既有 `qrcode` 依赖生成纯 SVG 二维码；注入单文件内联外壳，包含右上角 `⋯` 菜单、Remix 弹层（`magpie://artifacts/import?url=` 深链、`magpie artifacts import <链接>` 命令、复制按钮与 bundle 下载）、二维码弹层、源码弹层（按最新版本文件清单逐个通过 `?raw=1` 读取并复制）、打印、复制链接、主题 Auto/Light/Dark（写 `data-theme`/`color-scheme` 并触发 `magpie-theme` 事件）、视口宽度 Full/1280/700/400；受邀分享把邀请令牌带入 bundle 下载地址与源码配置，二维码编码带邀请令牌的地址。
+  - `apps/api/src/routes/magpie-artifacts-share.ts`：分享页注入外壳（`?embed=1` 时不注入，保持外站嵌入干净）；支持 `?raw=1` 返回原始文本（HTML 以 `text/plain` 输出、不注入脚本），并修正显式 `/s/<id>/index.html` 被当成非法路径的问题（与 `/s/<id>/` 同样打开页面本身）。
+  - 新增 `apps/api/tests/relay-magpie-artifacts-share-shell.test.ts`：覆盖菜单/弹层/二维码 SVG/深链/CLI/文件清单/主题与视口按钮、`embed=1` 不注入、`raw=1` 返回原文与辅助文件、受邀邀请令牌进入配置。
+- **验证读数**：分享相关回归 `relay-magpie-artifacts-share.test.ts` 11 + `oembed.test.ts` 1 + `share-shell.test.ts` 1 = **13/13** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：二维码复用 API 已声明的 `qrcode` 库（未新增依赖、未另写编码器）；Remix 复用分享 bundle 与既有 `magpie artifacts import`；源码查看复用分享文件路由，新增 `raw=1` 作为单一原始文件出口。本能力面向分享页访客，Web 分享页与移动端浏览器同页生效。
+- **边界说明**：分享页访客外壳暂无店主访问管理面板与 `X-Owner-Key` 入口；主题通过 `data-theme` 与事件通知页面，不强制覆盖未适配页面的媒体查询；未做真实浏览器截图验收，生产独立服务器尚未部署本批。

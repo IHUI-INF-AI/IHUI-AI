@@ -40,6 +40,7 @@ import {
   serveShareServerEvents,
   sharedPageRuntimeConfig,
 } from '../services/relay-magpie-artifacts-share-live.js'
+import { injectShareShell } from '../services/relay-magpie-artifacts-share-shell.js'
 import {
   allowShareAddressRate,
   bindShareVisitorAccount,
@@ -479,14 +480,20 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
     }
     const rel = parts.join('/')
     try {
-      const file = await openArtifactFile(share.artifactId, 0, rel || undefined)
+      // index.html 是制品页面本身，openArtifactFile 以空路径打开它；显式带 index.html 时
+      // （例如源码查看 ?raw=1）同样回退到空路径，不能把合法文件名判成非法路径。
+      const openRel = rel === 'index.html' ? undefined : rel || undefined
+      const file = await openArtifactFile(share.artifactId, 0, openRel)
       const bytes = await fs.readFile(file.absolutePath)
       const isHtml =
         file.filePath.endsWith('.html') ||
         file.filePath.endsWith('.htm') ||
         file.filePath === 'index.html'
       let body = bytes
-      if (isHtml) {
+      const query = request.query as { raw?: unknown; embed?: unknown } | undefined
+      const raw = query?.raw === '1' || query?.raw === 'true'
+      const embed = query?.embed === '1' || query?.embed === 'true'
+      if (isHtml && !raw) {
         const rawHtml = rewriteSharedHtml(bytes.toString('utf8'), share.id)
         const meta = await readArtifactMeta(share.artifactId)
         let html = htmlFragment(rawHtml, meta.title || pageTitle(rawHtml) || share.artifactId)
@@ -500,12 +507,25 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
         )
         html = injectArtifactRuntime(html, runtimeCfg)
         html = injectShareCommentsWidget(html, runtimeCfg)
+        if (!embed) {
+          const latest = meta.versions[meta.versions.length - 1]
+          html = await injectShareShell(html, {
+            shareId: share.id,
+            shareUrl: share.url,
+            title: meta.title || pageTitle(rawHtml) || share.artifactId,
+            access: share.access,
+            files: (latest?.files ?? []).map((f) => ({ path: f.path, size: f.size })),
+            invite: requestInviteToken(request, share.id),
+          })
+        }
         body = Buffer.from(html, 'utf8')
       }
+      const contentType =
+        raw && isHtml ? 'text/plain; charset=utf-8' : artifactContentType(file.filePath)
       return (
         reply
           .status(200)
-          .header('Content-Type', artifactContentType(file.filePath))
+          .header('Content-Type', contentType)
           .header('Content-Length', String(body.length))
           .header('Content-Security-Policy', sharePageCsp(share))
           .header('X-Content-Type-Options', 'nosniff')

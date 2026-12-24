@@ -9,6 +9,7 @@
 'use client'
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
+import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
@@ -38,12 +39,6 @@ import MomentArchivePanel from './MomentArchivePanel'
 import MomentLocalMedia from './MomentLocalMedia'
 import { AiAlert } from '@/components/ai/ai-assist'
 
-function momentTime(value: number | null): string {
-  if (!value) return '时间未识别'
-  const ms = value < 1_000_000_000_000 ? value * 1000 : value
-  return formatWechatMonthDayTime(ms, '时间未识别')
-}
-
 export default function MomentCard({
   accountId,
   readOnly = false,
@@ -51,6 +46,12 @@ export default function MomentCard({
   accountId: string
   readOnly?: boolean
 }) {
+  const t = useTranslations('admin.wechatMomentCard')
+  const momentTime = (value: number | null): string => {
+    if (!value) return t('timeUnknown')
+    const ms = value < 1_000_000_000_000 ? value * 1000 : value
+    return formatWechatMonthDayTime(ms, t('timeUnknown'))
+  }
   const queryClient = useQueryClient()
   const [text, setText] = React.useState('')
   const [media, setMedia] = React.useState('')
@@ -79,7 +80,7 @@ export default function MomentCard({
     },
     onError: (e) => {
       setResult(null)
-      setError(toFriendlyOr(e, '发布朋友圈失败'))
+      setError(toFriendlyOr(e, t('publishFailed')))
     },
   })
 
@@ -98,7 +99,7 @@ export default function MomentCard({
     },
     onError: (e) => {
       setFetchResult(null)
-      setFetchError(toFriendlyOr(e, '遍历朋友圈失败'))
+      setFetchError(toFriendlyOr(e, t('fetchFailed')))
     },
   })
 
@@ -115,32 +116,32 @@ export default function MomentCard({
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-body">朋友圈</CardTitle>
+        <CardTitle className="text-body">{t('title')}</CardTitle>
         <CardDescription>
           {readOnly
-            ? '截图 OCR 只读接入：可遍历、归档和查看本地媒体，不支持发布朋友圈。'
-            : '发布仅 bridge 后端；遍历由 OCR 后台多页滚屏或 wcfhttp /pyq 回调，只读不伪造。'}
+            ? t('descReadOnly')
+            : t('descBridge')}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         {readOnly ? null : (
           <>
             <div className="space-y-1">
-              <Label htmlFor="wechat-moment-text">正文</Label>
+              <Label htmlFor="wechat-moment-text">{t('body')}</Label>
               <Textarea
                 id="wechat-moment-text"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 rows={4}
                 className="font-[weight:inherit] w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-body outline-none focus:border-line-focus"
-                placeholder="这条会发到账号朋友圈。"
+                placeholder={t('bodyPlaceholder')}
               />
               <p className="font-[weight:inherit] text-label text-muted-foreground">
                 {text.length} / 5000
               </p>
             </div>
             <div className="space-y-1">
-              <Label htmlFor="wechat-moment-media">图片 URL（逗号或换行分隔，可选）</Label>
+              <Label htmlFor="wechat-moment-media">{t('mediaLabel')}</Label>
               <Input
                 id="wechat-moment-media"
                 value={media}
@@ -153,16 +154,16 @@ export default function MomentCard({
         <div className="space-y-2 rounded-md p-3">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <p className="text-body font-medium">遍历朋友圈</p>
+              <p className="text-body font-medium">{t('fetchTitle')}</p>
               <p className="font-[weight:inherit] text-label text-muted-foreground">
-                OCR 后台滚屏，默认 10 页，最多 30 页；wcfhttp 刷新最新页并等回调。
+                {t('fetchDesc')}
               </p>
               <div className="mt-2 flex items-center gap-2">
                 <Label
                   htmlFor="wechat-moment-pages"
                   className="font-[weight:inherit] text-label text-muted-foreground"
                 >
-                  页数
+                  {t('pages')}
                 </Label>
                 <Input
                   id="wechat-moment-pages"
@@ -185,14 +186,14 @@ export default function MomentCard({
               disabled={fetchMutation.isPending}
             >
               {fetchMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-              <span>遍历朋友圈</span>
+              <span>{t('fetchBtn')}</span>
             </Button>
           </div>
           {fetchError ? (
             <AiAlert
               ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
               variant="danger"
-              title="遍历失败"
+              title={t('fetchErrorTitle')}
               description={fetchError}
             />
           ) : null}
@@ -203,7 +204,7 @@ export default function MomentCard({
               description={
                 <>
                   {fetchStatus.description}
-                  {fetchResult.archive ? ` · 归档 ${fetchResult.archive.total} 条` : ''}
+                  {fetchResult.archive ? t('archiveCount', { count: fetchResult.archive.total }) : ''}
                 </>
               }
             />
@@ -242,19 +243,19 @@ export default function MomentCard({
                         onClick={() => toggleMomentBody(moment.id)}
                         className="font-[weight:inherit] mt-0.5 text-label text-muted-foreground underline-offset-2 hover:underline"
                       >
-                        {expanded ? '收起' : '展开全文'}
+                        {expanded ? t('collapse') : t('expand')}
                       </button>
                     ) : null}
                     {moment.mediaUrls.length > 0 ? (
                       <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
-                        {moment.mediaUrls.length} 个媒体
-                        {moment.imageCount ? ` · ${moment.imageCount} 张图片` : ''}
-                        {moment.videoCount ? ` · ${moment.videoCount} 段视频` : ''}
+                        {t('mediaCount', { count: moment.mediaUrls.length })}
+                        {moment.imageCount ? t('imageCount', { count: moment.imageCount }) : ''}
+                        {moment.videoCount ? t('videoCount', { count: moment.videoCount }) : ''}
                       </p>
                     ) : null}
                     {moment.mediaLocalDir ? (
                       <p className="font-[weight:inherit] mt-1 break-all text-label text-muted-foreground">
-                        本地媒体：{moment.mediaLocalDir}
+                        {t('localMedia', { dir: moment.mediaLocalDir })}
                       </p>
                     ) : null}
                     {moment.mediaLocalDir ? (
@@ -262,25 +263,25 @@ export default function MomentCard({
                     ) : null}
                     {moment.mediaDownloadError ? (
                       <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
-                        图片未落盘：{moment.mediaDownloadError}
+                        {t('downloadError', { error: moment.mediaDownloadError })}
                       </p>
                     ) : null}
                     {moment.likeUsers && moment.likeUsers.length > 0 ? (
                       <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
-                        点赞：{moment.likeUsers.slice(0, 6).join('、')}
-                        {moment.likeUsers.length > 6 ? ` 等 ${moment.likeUsers.length} 人` : ''}
+                        {t('likes', { names: moment.likeUsers.slice(0, 6).join('、') })}
+                        {moment.likeUsers.length > 6 ? t('likesMore', { count: moment.likeUsers.length }) : ''}
                       </p>
                     ) : null}
                     {commentView.total > 0 ? (
                       <div className="font-[weight:inherit] mt-1 space-y-0.5 text-label text-muted-foreground">
                         {commentView.lines.map((line, index) => (
                           <p key={index} className="whitespace-pre-wrap break-words">
-                            {index === 0 ? '评论：' : ''}
+                            {index === 0 ? t('comments') : ''}
                             {line}
                           </p>
                         ))}
                         {commentView.total > commentView.lines.length ? (
-                          <p className="whitespace-pre-wrap">等 {commentView.total} 条</p>
+                          <p className="whitespace-pre-wrap">{t('commentsMore', { count: commentView.total })}</p>
                         ) : null}
                       </div>
                     ) : null}
@@ -305,19 +306,19 @@ export default function MomentCard({
                 }
                 title={
                   result.ok
-                    ? '桥已接受'
+                    ? t('accepted')
                     : result.status === 'unsupported'
-                      ? '当前后端不支持'
-                      : '发布失败'
+                      ? t('unsupported')
+                      : t('publishFailedTitle')
                 }
-                description={result.reason ?? (result.ok ? '动作已交给桥执行。' : '桥未返回原因')}
+                description={result.reason ?? (result.ok ? t('acceptedDesc') : t('noReason'))}
               />
             ) : null}
             {error ? (
               <AiAlert
                 ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
                 variant="danger"
-                title="请求失败"
+                title={t('requestFailed')}
                 description={error}
               />
             ) : null}
@@ -330,7 +331,7 @@ export default function MomentCard({
               disabled={mutation.isPending || text.trim().length === 0}
             >
               {mutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-              <span>发布朋友圈</span>
+              <span>{t('publish')}</span>
             </Button>
           </>
         )}

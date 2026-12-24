@@ -159,6 +159,22 @@ describe('全部功能 · 补录清单（ALL_EXTRA_FEATURE_GROUPS）', () => {
     }
   })
 
+  it('客服、名片、上下文工具与技能收益子页补齐进全部功能目录', () => {
+    const byHref = new Map(items.map((item) => [item.href, item]))
+    for (const [href, label] of [
+      ['/support', '客服中心'],
+      ['/business-card', '电子名片'],
+      ['/business-card/favorites', '收藏的名片'],
+      ['/context/compression', '压缩统计'],
+      ['/context/mentions', '@ 提及检索'],
+      ['/context/visualization', 'Token 可视化'],
+      ['/memory/new', '新建记忆'],
+      ['/skills/market/earnings', '技能收益'],
+    ] as const) {
+      expect(byHref.get(href)?.dynamicLabel, href).toBe(label)
+    }
+  })
+
   it('OpenClaw 工作台、智能体与规格子页补齐进全部功能目录', () => {
     const byHref = new Map(items.map((item) => [item.href, item]))
     for (const [href, label] of [
