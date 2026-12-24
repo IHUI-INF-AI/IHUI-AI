@@ -79,6 +79,9 @@ export const USER_BROADCAST_EVENT_NAMES = [
   // 与 message:* 的分工:那族是"会话里长出了什么内容",本事件只回答
   // "那台电脑上的任务走到哪一步"——手机端据此渲染进度/取消,不把任务状态塞进消息流。
   'device:task',
+  // 办公文档实时协同编辑(2026-12-25):工作区同一文件的单元格操作。
+  // 与文档版本链分工:版本链在保存时落盘,本事件让同项目在线成员即时看到正在编辑的单元格。
+  'office:collab',
 ] as const
 
 export type UserBroadcastEventName = (typeof USER_BROADCAST_EVENT_NAMES)[number]
@@ -733,6 +736,7 @@ export type UserBroadcastEvent =
   | MessageTerminalEvent
   | NotificationStateEvent
   | DeviceTaskEvent
+  | OfficeCollabEvent
 
 /** 传输线上的裸帧形态:`/ws/broadcast` 推送的就是这个对象 */
 interface UserBroadcastFrame {
@@ -863,6 +867,8 @@ const DATA_GUARDS: Record<UserBroadcastEventName, (v: unknown) => boolean> = {
   'notification:state': isNotificationStateData,
   // G2 设备执行器闭环:任务六态与进度(形状与 deviceTaskEvent 同源)
   'device:task': isDeviceTaskData,
+  // 办公文档实时协同:工作区文件单元格操作
+  'office:collab': isOfficeCollabData,
 }
 
 /**
@@ -1510,6 +1516,96 @@ export function deviceTaskEvent(input: {
   if (input.progress !== undefined) data.progress = input.progress
   if (input.error !== undefined) data.error = input.error
   return { event: 'device:task', data }
+}
+
+// ===================== office:collab(办公文档实时协同,2026-12-25) =====================
+
+/**
+ * 工作区表格文件的单元格实时协作操作。
+ *
+ * 语义:
+ *  - `fileId` 是工作区文件主键;`sheetName` + A1 引用 `ref` 精确定位单元格;
+ *  - `raw` 是单元格原始输入(公式保留 `=` 前缀),不是显示值;
+ *  - `seq` 由服务端在同一房间内单调分配,消费端据此忽略迟到/重复帧;
+ *  - 载荷不携带 `userId`,身份由广播收件人令牌钉死,避免客户端伪造他人身份。
+ */
+export interface OfficeCollabOpData {
+  fileId: string
+  kind: 'op'
+  peerId: string
+  sheetName: string
+  ref: string
+  raw: string
+  seq: number
+  at: string
+}
+
+export interface OfficeCollabEvent {
+  event: 'office:collab'
+  data: OfficeCollabOpData
+}
+
+const OFFICE_COLLAB_REF_RE = /^[A-Z]{1,3}[1-9][0-9]{0,6}$/
+
+function isOfficeCollabData(v: unknown): v is OfficeCollabOpData {
+  if (typeof v !== 'object' || v === null) return false
+  const d = v as Record<string, unknown>
+  if (d.kind !== 'op') return false
+  if (typeof d.fileId !== 'string' || d.fileId.length === 0) return false
+  if (typeof d.peerId !== 'string' || d.peerId.length === 0) return false
+  if (typeof d.sheetName !== 'string' || d.sheetName.length === 0 || d.sheetName.length > 120) {
+    return false
+  }
+  if (typeof d.ref !== 'string' || !OFFICE_COLLAB_REF_RE.test(d.ref)) return false
+  if (typeof d.raw !== 'string' || d.raw.length > 4000) return false
+  if (typeof d.seq !== 'number' || !Number.isInteger(d.seq) || d.seq < 0) return false
+  if (typeof d.at !== 'string' || Number.isNaN(Date.parse(d.at))) return false
+  if ('userId' in d || 'user_id' in d) return false
+  return true
+}
+
+/** 生产侧构造 `office:collab` 的唯一出口。 */
+export function officeCollabEvent(input: {
+  fileId: string
+  peerId: string
+  sheetName: string
+  ref: string
+  raw: string
+  seq: number
+  at?: Date | string
+}): OfficeCollabEvent {
+  if (!input.fileId) throw new Error('officeCollabEvent: fileId 不得为空')
+  if (!input.peerId) throw new Error('officeCollabEvent: peerId 不得为空')
+  if (!input.sheetName || input.sheetName.length > 120) {
+    throw new Error('officeCollabEvent: sheetName 不合法')
+  }
+  if (!OFFICE_COLLAB_REF_RE.test(input.ref)) {
+    throw new Error(`officeCollabEvent: ref 不合法:${input.ref}`)
+  }
+  if (input.raw.length > 4000) throw new Error('officeCollabEvent: raw 超过 4000 字符')
+  if (!Number.isInteger(input.seq) || input.seq < 0) {
+    throw new Error('officeCollabEvent: seq 必须是非负整数')
+  }
+  const at =
+    input.at === undefined
+      ? new Date().toISOString()
+      : typeof input.at === 'string'
+        ? input.at
+        : input.at.toISOString()
+  if (Number.isNaN(Date.parse(at))) throw new Error(`officeCollabEvent: at 不是时间:${at}`)
+  return {
+    event: 'office:collab',
+    data: {
+      fileId: input.fileId,
+      kind: 'op',
+      peerId: input.peerId,
+      sheetName: input.sheetName,
+      ref: input.ref,
+      raw: input.raw,
+      seq: input.seq,
+      at,
+    },
+  }
 }
 
 // ===================== 同字段"以库为准"的新旧判定 =====================

@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 财税全流程自动闭环编排:一次确认后按「备表 → 自动报送 → 自动缴款 → 自动取回完税凭证」
+ * 财税全流程自动闭环编排:一次确认后按「备表 → 自动报送 → 自动缴款 → 自动取回完税凭证 → 申报后自动记账补齐」
  * 顺序复用既有单环节能力,任一正式环节失败立即停住,不重试、不绕过金额确认与脚本校准闸门。
  * 所有真实操作仍由各环节自己的硬闸门判定,这里只负责串流程与汇总阶段结果。
  */
@@ -27,7 +27,7 @@ import {
   type CertificateBatchRunResult,
 } from './filing-certificate-service.js'
 
-export type FinTaxCycleStageName = 'prep' | 'filing' | 'payment' | 'certificate'
+export type FinTaxCycleStageName = 'prep' | 'filing' | 'payment' | 'certificate' | 'bookkeeping'
 
 export type FinTaxCycleStageStatus = 'done' | 'skipped' | 'stopped'
 
@@ -71,6 +71,8 @@ export interface FinTaxFullCycleResult {
   filing: OfficialBatchRunResult | null
   payment: PaymentBatchRunResult | null
   certificate: CertificateBatchRunResult | null
+  /** 申报/缴款/取证完成后再次执行既有报税自动化,幂等补制计提、增值税结转与缴税草稿凭证并挂接完税凭证 */
+  bookkeeping: FinTaxAutomationSummary | null
 }
 
 function hasExpectedAmount(value: string | number | null | undefined): boolean {
@@ -109,6 +111,7 @@ export async function runFinTaxFullCycle(
     filing: { status: 'skipped' },
     payment: { status: 'skipped' },
     certificate: { status: 'skipped' },
+    bookkeeping: { status: 'skipped' },
   }
 
   const prep = await runAutomation(log, {
@@ -165,6 +168,7 @@ export async function runFinTaxFullCycle(
       filing,
       payment: null,
       certificate: null,
+      bookkeeping: null,
     }
   }
   if (filing.stoppedAt) {
@@ -181,6 +185,7 @@ export async function runFinTaxFullCycle(
       filing,
       payment: null,
       certificate: null,
+      bookkeeping: null,
     }
   }
   stages.filing = reviewBatch(filing)
@@ -222,6 +227,7 @@ export async function runFinTaxFullCycle(
           filing,
           payment,
           certificate: null,
+          bookkeeping: null,
         }
       }
     }
@@ -240,6 +246,7 @@ export async function runFinTaxFullCycle(
           filing,
           payment,
           certificate: null,
+          bookkeeping: null,
         }
       }
       stages.payment = reviewBatch(payment)
@@ -247,6 +254,7 @@ export async function runFinTaxFullCycle(
   }
 
   let certificate: CertificateBatchRunResult | null = null
+  let certificateSkippedEmpty = false
   try {
     certificate = await runCertificateBatch({
       clientId: input.clientId,
@@ -256,37 +264,31 @@ export async function runFinTaxFullCycle(
     })
   } catch (err) {
     if (err instanceof AppError && err.errorCode === 'FILING_CERTIFICATE_BATCH_NOTHING_TO_FETCH') {
+      certificateSkippedEmpty = true
       stages.certificate = {
         status: 'skipped',
         code: err.errorCode,
         message: err.message,
       }
+    } else {
+      const code =
+        err instanceof AppError ? err.errorCode : 'FILING_FULL_CYCLE_CERTIFICATE_FAILED'
+      const message = err instanceof Error ? err.message : '完税凭证取回阶段失败'
+      stages.certificate = stoppedState(code, message)
       return {
-        ok: true,
-        stoppedAt: null,
+        ok: false,
+        stoppedAt: { stage: 'certificate', code, message },
         stages,
         prep,
         filing,
         payment,
         certificate: null,
+        bookkeeping: null,
       }
-    }
-    const code =
-      err instanceof AppError ? err.errorCode : 'FILING_FULL_CYCLE_CERTIFICATE_FAILED'
-    const message = err instanceof Error ? err.message : '完税凭证取回阶段失败'
-    stages.certificate = stoppedState(code, message)
-    return {
-      ok: false,
-      stoppedAt: { stage: 'certificate', code, message },
-      stages,
-      prep,
-      filing,
-      payment,
-      certificate: null,
     }
   }
 
-  if (!certificate.ok) {
+  if (!certificateSkippedEmpty && certificate && !certificate.ok) {
     const failed = certificate.results.filter((item) => !item.ok).length
     const message = `完税凭证阶段有 ${failed} 条未取回成功，可稍后单独重试`
     stages.certificate = stoppedState('FILING_CERTIFICATE_BATCH_PARTIAL_FAILED', message)
@@ -302,9 +304,48 @@ export async function runFinTaxFullCycle(
       filing,
       payment,
       certificate,
+      bookkeeping: null,
     }
   }
-  stages.certificate = reviewBatch(certificate)
-  return { ok: true, stoppedAt: null, stages, prep, filing, payment, certificate }
+  if (!certificateSkippedEmpty && certificate) stages.certificate = reviewBatch(certificate)
+
+  // 申报/缴款/取证结束后再跑一轮既有报税自动化:幂等补制计提、增值税结转与缴税草稿凭证,
+  // 并把已归档的完税凭证同步挂到缴税凭证附件;这一步只写系统内草稿,不改变已完成的申报/缴款结果。
+  try {
+    const bookkeeping = await runAutomation(log, {
+      clientId: input.clientId,
+      withinDays: input.withinDays,
+      ownerUserId: input.ownerUserId,
+    })
+    stages.bookkeeping = { status: 'done' }
+    return {
+      ok: true,
+      stoppedAt: null,
+      stages,
+      prep,
+      filing,
+      payment,
+      certificate,
+      bookkeeping,
+    }
+  } catch (err) {
+    const code =
+      err instanceof AppError ? err.errorCode : 'FILING_FULL_CYCLE_BOOKKEEPING_FAILED'
+    const message =
+      err instanceof Error
+        ? `申报与缴款结果不受影响，但申报后自动记账补齐失败：${err.message}`
+        : '申报与缴款结果不受影响，但申报后自动记账补齐失败'
+    stages.bookkeeping = stoppedState(code, message)
+    return {
+      ok: false,
+      stoppedAt: { stage: 'bookkeeping', code, message },
+      stages,
+      prep,
+      filing,
+      payment,
+      certificate,
+      bookkeeping: null,
+    }
+  }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
