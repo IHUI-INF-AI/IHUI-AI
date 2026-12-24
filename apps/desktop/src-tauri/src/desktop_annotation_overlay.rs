@@ -41,6 +41,9 @@ struct AnnotationSpec {
     label: String,
     duration_ms: u64,
     persist: bool,
+    accent_color: Option<String>,
+    text_color: Option<String>,
+    background_color: Option<String>,
 }
 
 impl AnnotationSpec {
@@ -55,6 +58,9 @@ impl AnnotationSpec {
             "toY": self.to_y,
             "label": self.label,
             "persist": self.persist,
+            "accentColor": self.accent_color,
+            "textColor": self.text_color,
+            "backgroundColor": self.background_color,
             "originX": origin_x,
             "originY": origin_y,
             "scale": if scale.is_finite() && scale > 0.0 { scale } else { 1.0 },
@@ -65,6 +71,39 @@ impl AnnotationSpec {
 
 fn number(params: &Value, key: &str) -> Option<f64> {
     params.get(key).and_then(Value::as_f64).filter(|v| v.is_finite())
+}
+
+/// 只接受 #RGB / #RRGGBB,避免把任意 CSS 字符串拼进透明标注页样式。
+fn is_hex_color(value: &str) -> bool {
+    let bytes = value.as_bytes();
+    matches!(bytes.len(), 4 | 7)
+        && bytes[0] == b'#'
+        && bytes[1..].iter().all(u8::is_ascii_hexdigit)
+}
+
+fn color_param(params: &Value, keys: &[&str]) -> Result<Option<String>, String> {
+    for key in keys {
+        let Some(raw) = params.get(*key) else {
+            continue;
+        };
+        if raw.is_null() {
+            continue;
+        }
+        let value = raw
+            .as_str()
+            .ok_or_else(|| format!("{key} 必须是十六进制颜色(如 #38bdf8)"))?
+            .trim();
+        if value.is_empty() {
+            continue;
+        }
+        if !is_hex_color(value) {
+            return Err(format!(
+                "不支持的颜色值 {key}={value}(仅支持 #RGB 或 #RRGGBB)"
+            ));
+        }
+        return Ok(Some(value.to_ascii_lowercase()));
+    }
+    Ok(None)
 }
 
 fn normalize_annotation(params: &Value) -> Result<AnnotationSpec, String> {
@@ -91,6 +130,10 @@ fn normalize_annotation(params: &Value) -> Result<AnnotationSpec, String> {
         .get("persist")
         .and_then(Value::as_bool)
         .unwrap_or(false);
+    let accent_color = color_param(params, &["accentColor", "accent_color", "accent"])?;
+    let text_color = color_param(params, &["textColor", "text_color"])?;
+    let background_color =
+        color_param(params, &["backgroundColor", "background_color", "background"])?;
     let (x, y) = (
         number(params, "x").ok_or("缺少横坐标 x")?,
         number(params, "y").ok_or("缺少纵坐标 y")?,
@@ -106,6 +149,9 @@ fn normalize_annotation(params: &Value) -> Result<AnnotationSpec, String> {
         label,
         duration_ms: dur,
         persist,
+        accent_color,
+        text_color,
+        background_color,
     };
     match kind.as_str() {
         "box" | "spotlight" => {
@@ -262,6 +308,9 @@ pub fn annotate(params: &Value) -> Result<Value, String> {
         "label": spec.label,
         "durationMs": if spec.persist { Value::Null } else { json!(spec.duration_ms) },
         "persist": spec.persist,
+        "accentColor": spec.accent_color,
+        "textColor": spec.text_color,
+        "backgroundColor": spec.background_color,
     }))
 }
 
@@ -331,5 +380,35 @@ mod tests {
         .unwrap();
         assert!(spec.persist);
         assert_eq!(spec.payload(0, 0, 1.0, 3)["persist"], true);
+    }
+
+    #[test]
+    fn 标注支持自定义强调色与文字背景色并拒绝非法颜色() {
+        let spec = normalize_annotation(&json!({
+            "kind": "box",
+            "x": 10, "y": 20, "width": 100, "height": 40,
+            "label": "下一步",
+            "accentColor": "#F97316",
+            "textColor": "#0f0",
+            "backgroundColor": "#111827"
+        }))
+        .unwrap();
+        assert_eq!(spec.accent_color.as_deref(), Some("#f97316"));
+        assert_eq!(spec.text_color.as_deref(), Some("#0f0"));
+        assert_eq!(spec.background_color.as_deref(), Some("#111827"));
+        let payload = spec.payload(0, 0, 1.0, 2);
+        assert_eq!(payload["accentColor"], "#f97316");
+        assert_eq!(payload["textColor"], "#0f0");
+        assert_eq!(payload["backgroundColor"], "#111827");
+        for bad in ["red", "#12", "#1234567", "url(x)", "#gggggg"] {
+            assert!(
+                normalize_annotation(&json!({
+                    "kind": "box", "x": 1, "y": 2, "width": 10, "height": 10,
+                    "accentColor": bad
+                }))
+                .is_err(),
+                "应拒绝非法颜色 {bad}"
+            );
+        }
     }
 }

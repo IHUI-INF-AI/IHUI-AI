@@ -130,8 +130,55 @@ fn record_voice_transcript(st: &mut HudState, prev_state: &str, next_state: &str
     }
 }
 
-/// 计算 HUD 的物理坐标/逻辑坐标:目标显示器顶部水平居中。
+/// 计算 HUD 的物理坐标/逻辑坐标:按记忆的角落贴顶部居中/左上/右上。
 /// 抽成纯函数便于单测负坐标副屏、缩放与过窄显示器边界。
+fn hud_position_for_corner(
+    mon_x: i32,
+    mon_y: i32,
+    mon_w: u32,
+    mon_h: u32,
+    scale: f64,
+    win_w: f64,
+    win_h: f64,
+    top_margin: f64,
+    corner: crate::desktop_skydive_settings::HudCorner,
+) -> (i32, i32, f64, f64) {
+    use crate::desktop_skydive_settings::HudCorner;
+    let scale = if scale.is_finite() && scale > 0.0 {
+        scale
+    } else {
+        1.0
+    };
+    let win_w_phys = (win_w * scale).round() as i32;
+    let win_h_phys = (win_h * scale).round() as i32;
+    let margin_phys = (top_margin * scale).round() as i32;
+    let max_gap_x = (mon_w as i32).saturating_sub(win_w_phys).max(0);
+    let gap_x = match corner {
+        HudCorner::Center => max_gap_x / 2,
+        HudCorner::Left => margin_phys.min(max_gap_x),
+        HudCorner::Right => (max_gap_x - margin_phys).max(0),
+    };
+    let gap_y = ((mon_h as i32).saturating_sub(win_h_phys) / 2)
+        .max(0)
+        .min(margin_phys);
+    let px = mon_x.saturating_add(gap_x);
+    let py = mon_y.saturating_add(gap_y);
+    (px, py, px as f64 / scale, py as f64 / scale)
+}
+
+/// 把窗口中心相对显示器中心的位置归类为居中/左角/右角;10% 容差避免居中附近小抖动粘角。
+fn classify_hud_corner(win_center_x: i32, mon_center_x: i32, mon_w: i32) -> crate::desktop_skydive_settings::HudCorner {
+    use crate::desktop_skydive_settings::HudCorner;
+    let dead_zone = (mon_w / 10).max(24);
+    if win_center_x < mon_center_x - dead_zone {
+        HudCorner::Left
+    } else if win_center_x > mon_center_x + dead_zone {
+        HudCorner::Right
+    } else {
+        HudCorner::Center
+    }
+}
+
 fn hud_position_for(
     mon_x: i32,
     mon_y: i32,
@@ -142,19 +189,17 @@ fn hud_position_for(
     win_h: f64,
     top_margin: f64,
 ) -> (i32, i32, f64, f64) {
-    let scale = if scale.is_finite() && scale > 0.0 {
-        scale
-    } else {
-        1.0
-    };
-    let win_w_phys = (win_w * scale).round() as i32;
-    let win_h_phys = (win_h * scale).round() as i32;
-    let margin_phys = (top_margin * scale).round() as i32;
-    let gap_x = ((mon_w as i32).saturating_sub(win_w_phys) / 2).max(0);
-    let gap_y = ((mon_h as i32).saturating_sub(win_h_phys) / 2).max(0).min(margin_phys);
-    let px = mon_x.saturating_add(gap_x);
-    let py = mon_y.saturating_add(gap_y);
-    (px, py, px as f64 / scale, py as f64 / scale)
+    hud_position_for_corner(
+        mon_x,
+        mon_y,
+        mon_w,
+        mon_h,
+        scale,
+        win_w,
+        win_h,
+        top_margin,
+        crate::desktop_skydive_settings::HudCorner::Center,
+    )
 }
 
 fn current_snapshot() -> Value {
@@ -269,7 +314,8 @@ fn place_window_on_monitor(app: &AppHandle, win: &tauri::WebviewWindow) {
             let scale = monitor.scale_factor();
             let pos = *monitor.position();
             let size = *monitor.size();
-            let (px, py, _, _) = hud_position_for(
+            let corner = crate::desktop_skydive_settings::hud_corner();
+            let (px, py, _, _) = hud_position_for_corner(
                 pos.x,
                 pos.y,
                 size.width,
@@ -278,6 +324,7 @@ fn place_window_on_monitor(app: &AppHandle, win: &tauri::WebviewWindow) {
                 HUD_WIDTH,
                 HUD_HEIGHT,
                 HUD_TOP_MARGIN,
+                corner,
             );
             (px, py)
         }
@@ -405,8 +452,50 @@ fn ensure_hud_window(app: &AppHandle) {
     });
 }
 
+/// 收起前记住 HUD 所在角落:拖到左半边记左、右半边记右、居中附近记居中;
+/// 下次唤起按记忆贴到该角,避免每次语音活跃都被重置回顶部正中。
+#[cfg(target_os = "windows")]
+fn remember_hud_corner(app: &AppHandle, win: &tauri::WebviewWindow) {
+    if !win.is_visible().unwrap_or(false) {
+        return;
+    }
+    let Ok(pos) = win.outer_position() else {
+        return;
+    };
+    let Ok(win_size) = win.outer_size() else {
+        return;
+    };
+    let monitor = win
+        .current_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| app.primary_monitor().ok().flatten());
+    let Some(monitor) = monitor else {
+        return;
+    };
+    let mon_pos = *monitor.position();
+    let mon_size = *monitor.size();
+    let mon_w = mon_size.width as i32;
+    if mon_w <= 0 {
+        return;
+    }
+    let win_center_x = pos.x.saturating_add((win_size.width as i32) / 2);
+    let mon_center_x = mon_pos.x.saturating_add(mon_w / 2);
+    let corner = classify_hud_corner(win_center_x, mon_center_x, mon_w);
+    if crate::desktop_skydive_settings::hud_corner() == corner {
+        return;
+    }
+    if let Err(error) = crate::desktop_skydive_settings::set_hud_corner(corner.as_str()) {
+        log::warn!("[desktop-hud] 保存贴角位置失败: {error}");
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn remember_hud_corner(_app: &AppHandle, _win: &tauri::WebviewWindow) {}
+
 fn hide_hud_window(app: &AppHandle) {
     if let Some(win) = app.get_webview_window(HUD_WINDOW_LABEL) {
+        remember_hud_corner(app, &win);
         let _ = win.hide();
     }
 }
@@ -850,5 +939,44 @@ mod tests {
         let (px, py, _, _) = hud_position_for(100, 50, 320, 200, 1.0, 540.0, 72.0, 14.0);
         assert_eq!(px, 100);
         assert_eq!(py, 64);
+    }
+
+    #[test]
+    fn hud_corner_position_left_and_right_keep_top_margin() {
+        use crate::desktop_skydive_settings::HudCorner;
+        let (lx, ly, _, _) =
+            hud_position_for_corner(0, 0, 1920, 1080, 1.0, 540.0, 72.0, 14.0, HudCorner::Left);
+        assert_eq!((lx, ly), (14, 14));
+        let (rx, ry, _, _) =
+            hud_position_for_corner(0, 0, 1920, 1080, 1.0, 540.0, 72.0, 14.0, HudCorner::Right);
+        assert_eq!((rx, ry), (1920 - 540 - 14, 14));
+        // 负坐标副屏 + 125% 缩放:左/右上角仍落在屏内并留边距。
+        let (slx, sly, _, _) =
+            hud_position_for_corner(-1920, 0, 1920, 1080, 1.25, 540.0, 72.0, 14.0, HudCorner::Left);
+        assert_eq!((slx, sly), (-1920 + 18, 18));
+    }
+
+    #[test]
+    fn hud_corner_position_clamps_on_narrow_monitor() {
+        use crate::desktop_skydive_settings::HudCorner;
+        let (lx, _, _, _) =
+            hud_position_for_corner(100, 50, 320, 200, 1.0, 540.0, 72.0, 14.0, HudCorner::Left);
+        let (rx, _, _, _) =
+            hud_position_for_corner(100, 50, 320, 200, 1.0, 540.0, 72.0, 14.0, HudCorner::Right);
+        assert_eq!(lx, 100);
+        assert_eq!(rx, 100);
+    }
+
+    #[test]
+    fn hud_corner_classifies_window_position_with_center_dead_zone() {
+        use crate::desktop_skydive_settings::HudCorner;
+        // 1920 屏:中心 960,死区 192;拖到左半区记 Left,右半区记 Right,居中附近记 Center。
+        assert_eq!(classify_hud_corner(200, 960, 1920), HudCorner::Left);
+        assert_eq!(classify_hud_corner(1700, 960, 1920), HudCorner::Right);
+        assert_eq!(classify_hud_corner(960, 960, 1920), HudCorner::Center);
+        assert_eq!(classify_hud_corner(800, 960, 1920), HudCorner::Center);
+        // 负坐标副屏同样按各自显示器中心比较。
+        assert_eq!(classify_hud_corner(-1500, -960, 1920), HudCorner::Left);
+        assert_eq!(classify_hud_corner(-400, -960, 1920), HudCorner::Right);
     }
 }
