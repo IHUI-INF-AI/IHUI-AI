@@ -41529,7 +41529,8 @@
     "autoSum": "自动求和",
     "autoSumTitle": "自动求和（在选区下方或当前单元格插入求和公式）",
     "autoSumNoNumbers": "当前选区上方或左侧没有可求和的数字",
-    "autoSumNoSpace": "所选区域下方或右侧没有空位放置求和结果"
+    "autoSumNoSpace": "所选区域下方或右侧没有空位放置求和结果",
+    "strike": "删除线"
   },
   "socialInsuranceAssist": {
     "registerRef": "登记受理号",

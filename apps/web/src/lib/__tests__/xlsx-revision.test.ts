@@ -122,6 +122,7 @@ describe('xlsx 样式 / 合并 / 工作表结构写回', () => {
           bold: true,
           italic: true,
           underline: true,
+          strike: true,
           fontSize: 16,
           fontFamily: '微软雅黑',
           color: '#FF0000',
@@ -168,6 +169,7 @@ describe('xlsx 样式 / 合并 / 工作表结构写回', () => {
     expect(fonts[fontId]).toContain('<b/>')
     expect(fonts[fontId]).toContain('<i/>')
     expect(fonts[fontId]).toContain('<u/>')
+    expect(fonts[fontId]).toContain('<strike/>')
     expect(fonts[fontId]).toContain('<sz val="16"/>')
     expect(fonts[fontId]).toContain('val="微软雅黑"')
     expect(fonts[fontId]).toContain('rgb="FFFF0000"')

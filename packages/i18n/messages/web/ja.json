@@ -41518,7 +41518,8 @@
     "autoSum": "オート SUM",
     "autoSumTitle": "オート SUM（選択範囲の下または現在のセルに合計式を挿入）",
     "autoSumNoNumbers": "現在の選択範囲の上または左に合計できる数値がありません",
-    "autoSumNoSpace": "選択範囲の下または右に結果を入れる空きセルがありません"
+    "autoSumNoSpace": "選択範囲の下または右に結果を入れる空きセルがありません",
+    "strike": "取り消し線"
   },
   "socialInsuranceAssist": {
     "registerRef": "受理番号を登録",

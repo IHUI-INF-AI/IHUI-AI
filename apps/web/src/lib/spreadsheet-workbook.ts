@@ -21,6 +21,7 @@ export interface SpreadsheetCellStyle {
   readonly bold?: boolean
   readonly italic?: boolean
   readonly underline?: boolean
+  readonly strike?: boolean
   readonly fontSize?: number
   readonly fontFamily?: string
   readonly color?: string
@@ -168,6 +169,7 @@ function styleFromSheetCell(cell: XlsxTypes.CellObject | undefined): Spreadsheet
           bold?: boolean
           italic?: boolean
           underline?: boolean
+          strike?: boolean
           sz?: number
           name?: string
           color?: { rgb?: string }
@@ -187,6 +189,7 @@ function styleFromSheetCell(cell: XlsxTypes.CellObject | undefined): Spreadsheet
   if (font?.bold) style.bold = true
   if (font?.italic) style.italic = true
   if (font?.underline) style.underline = true
+  if (font?.strike) style.strike = true
   if (typeof font?.sz === 'number' && font.sz > 0) style.fontSize = font.sz
   if (font?.name) style.fontFamily = font.name
   const fontColor = normalizeHexColor(font?.color?.rgb)
@@ -259,6 +262,7 @@ function parseFontToken(token: string): SpreadsheetCellStyle {
   if (xmlOnOff(token, 'b')) style.bold = true
   if (xmlOnOff(token, 'i')) style.italic = true
   if (xmlOnOff(token, 'u')) style.underline = true
+  if (xmlOnOff(token, 'strike')) style.strike = true
   const szTag = /<sz\b[^>]*?\/?>/.exec(token)?.[0]
   const sz = Number(szTag ? xmlAttr(szTag, 'val') : NaN)
   if (Number.isFinite(sz) && sz > 0) style.fontSize = sz
@@ -1023,7 +1027,10 @@ export function styleToCss(
   const css: Record<string, string | number> = {}
   if (style.bold) css.fontWeight = 700
   if (style.italic) css.fontStyle = 'italic'
-  if (style.underline) css.textDecoration = 'underline'
+  const textDecorations: string[] = []
+  if (style.underline) textDecorations.push('underline')
+  if (style.strike) textDecorations.push('line-through')
+  if (textDecorations.length > 0) css.textDecoration = textDecorations.join(' ')
   if (style.fontSize)
     css.fontSize = forPrint ? `${style.fontSize}pt` : `${Math.round(style.fontSize * 1.333)}px`
   if (style.fontFamily) css.fontFamily = style.fontFamily
