@@ -2400,14 +2400,17 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   try { Object.defineProperty(window, '__ihuiLanguagePatched', { value: true, configurable: true }); } catch (e) {}
   const LANG = __LOCALE__;
   const LANGS = Object.freeze(__LANGS__);
-  const def = function (obj, key, value) {
-    try { Object.defineProperty(obj, key, { get: function () { return value; }, configurable: true }); } catch (e) {}
+  const defNav = function (key, value) {
+    const getter = function () { return value; };
+    let onProto = false;
+    try { Object.defineProperty(Navigator.prototype, key, { get: getter, configurable: true }); onProto = true; } catch (e) {}
+    let mismatch = false;
+    try { mismatch = navigator[key] !== value; } catch (e) { mismatch = true; }
+    if (!onProto || mismatch) { try { Object.defineProperty(navigator, key, { get: getter, configurable: true }); } catch (e) {} }
   };
   try {
-    def(Navigator.prototype, 'language', LANG);
-    def(Navigator.prototype, 'languages', LANGS);
-    def(navigator, 'language', LANG);
-    def(navigator, 'languages', LANGS);
+    defNav('language', LANG);
+    defNav('languages', LANGS);
   } catch (e) {}
 })();
 "#
@@ -4215,8 +4218,9 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     });
     ['usb', 'bluetooth', 'hid', 'serial', 'getGamepads', 'requestMIDIAccess'].forEach(function (name) {
       var hide = function () { return undefined; };
-      try { Object.defineProperty(Navigator.prototype, name, { configurable: true, get: hide }); } catch (e) {}
-      try { Object.defineProperty(navigator, name, { configurable: true, get: hide }); } catch (e) {}
+      var onProto = false;
+      try { Object.defineProperty(Navigator.prototype, name, { configurable: true, get: hide }); onProto = true; } catch (e) {}
+      if (!onProto || navigator[name] !== undefined) { try { Object.defineProperty(navigator, name, { configurable: true, get: hide }); } catch (e) {} }
     });
     ['USB', 'Bluetooth', 'HID', 'Serial', 'Gamepad', 'MIDI'].forEach(function (name) {
       try { Object.defineProperty(window, name, { configurable: true, get: function () { return undefined; } }); } catch (e) {}
@@ -4381,22 +4385,36 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   if (window.__ihuiConnectionPatched) return;
   try { Object.defineProperty(window, '__ihuiConnectionPatched', { value: true, configurable: true }); } catch (e) {}
   const conn = {};
+  let connProto = null;
   try {
-    if (window.NetworkInformation && NetworkInformation.prototype) Object.setPrototypeOf(conn, NetworkInformation.prototype);
+    if (window.NetworkInformation && NetworkInformation.prototype) {
+      Object.setPrototypeOf(conn, NetworkInformation.prototype);
+      connProto = NetworkInformation.prototype;
+    }
   } catch (e) {}
+  if (!connProto) { try { const p = Object.getPrototypeOf(conn); if (p && p !== Object.prototype) connProto = p; } catch (e) {} }
   const def = function (name, value) {
-    try { Object.defineProperty(conn, name, { configurable: true, enumerable: true, get: function () { return value; } }); } catch (e) {}
+    const getter = function () { return value; };
+    let onProto = false;
+    if (connProto) { try { Object.defineProperty(connProto, name, { configurable: true, enumerable: true, get: getter }); onProto = true; } catch (e) {} }
+    let mismatch = false;
+    try { mismatch = conn[name] !== value; } catch (e) { mismatch = true; }
+    if (!onProto || mismatch) { try { Object.defineProperty(conn, name, { configurable: true, enumerable: true, get: getter }); } catch (e) {} }
   };
   def('effectiveType', __TYPE__);
   def('rtt', __RTT__);
   def('downlink', __DOWNLINK__);
   def('saveData', __SAVE_DATA__);
+  let onNavProto = false;
   try {
     Object.defineProperty(Navigator.prototype, 'connection', { configurable: true, enumerable: true, get: function () { return conn; } });
+    onNavProto = true;
   } catch (e) {}
-  try {
-    Object.defineProperty(navigator, 'connection', { configurable: true, enumerable: true, get: function () { return conn; } });
-  } catch (e) {}
+  let navMismatch = false;
+  try { navMismatch = navigator.connection !== conn; } catch (e) { navMismatch = true; }
+  if (!onNavProto || navMismatch) {
+    try { Object.defineProperty(navigator, 'connection', { configurable: true, enumerable: true, get: function () { return conn; } }); } catch (e) {}
+  }
 })();
 "#
         .replace(
@@ -5214,8 +5232,11 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       const wp = (typeof WorkerNavigator !== 'undefined' && WorkerNavigator.prototype) || Object.getPrototypeOf(wn) || wn;
       const def = function (key, value) {
         const getter = function () { return value; };
-        try { Object.defineProperty(wp, key, { get: getter, configurable: true }); } catch (e) {}
-        try { Object.defineProperty(wn, key, { get: getter, configurable: true }); } catch (e) {}
+        let onProto = false;
+        try { Object.defineProperty(wp, key, { get: getter, configurable: true }); onProto = true; } catch (e) {}
+        let mismatch = false;
+        try { mismatch = wn[key] !== value; } catch (e) { mismatch = true; }
+        if (!onProto || mismatch) { try { Object.defineProperty(wn, key, { get: getter, configurable: true }); } catch (e) {} }
       };
       if (typeof WORKER_CPU === 'number') def('hardwareConcurrency', WORKER_CPU);
       if (typeof WORKER_MEM === 'number') def('deviceMemory', WORKER_MEM);
@@ -5331,10 +5352,24 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       }
       if (WORKER_CONN) {
         const conn = {};
-        conn.effectiveType = WORKER_CONN.effectiveType;
-        conn.rtt = WORKER_CONN.rtt;
-        conn.downlink = WORKER_CONN.downlink;
-        conn.saveData = WORKER_CONN.saveData;
+        let connProto = null;
+        try {
+          const ctor = (typeof NetworkInformation !== 'undefined') ? NetworkInformation : null;
+          const candidate = (ctor && ctor.prototype) || null;
+          if (candidate && candidate !== Object.prototype) { Object.setPrototypeOf(conn, candidate); connProto = candidate; }
+        } catch (e) {}
+        const defConn = function (key, value) {
+          const getter = function () { return value; };
+          let onProto = false;
+          if (connProto) { try { Object.defineProperty(connProto, key, { configurable: true, enumerable: true, get: getter }); onProto = true; } catch (e) {} }
+          let mismatch = false;
+          try { mismatch = conn[key] !== value; } catch (e) { mismatch = true; }
+          if (!onProto || mismatch) { try { Object.defineProperty(conn, key, { configurable: true, enumerable: true, get: getter }); } catch (e) {} }
+        };
+        defConn('effectiveType', WORKER_CONN.effectiveType);
+        defConn('rtt', WORKER_CONN.rtt);
+        defConn('downlink', WORKER_CONN.downlink);
+        defConn('saveData', WORKER_CONN.saveData);
         def('connection', conn);
       }
     }
@@ -17512,6 +17547,14 @@ mod tests {
         net_only.connection_type = Some("3g".to_string());
         let net_js = container_fingerprint_script(&net_only).unwrap();
         assert!(net_js.contains("__ihuiConnectionPatched"));
+        assert!(net_js.contains("connProto = NetworkInformation.prototype"));
+        assert!(net_js.contains("if (!onProto || mismatch)"));
+        assert!(net_js.contains("if (!onNavProto || navMismatch)"));
+        assert!(net_js.contains("wn[key] !== value"));
+        let mut sens = default_container();
+        sens.disable_sensors = Some(true);
+        let sens_js = container_fingerprint_script(&sens).unwrap();
+        assert!(sens_js.contains("if (!onProto || navigator[name] !== undefined)"));
         assert!(net_js.contains("def('effectiveType', \"3g\")"));
         assert!(net_js.contains("def('rtt', 300)"));
         assert!(net_js.contains("def('downlink', 1.5)"));
@@ -17827,6 +17870,9 @@ mod tests {
         assert!(js.contains("__ihuiLanguagePatched"));
         assert!(js.contains("const LANG = \"en-US\""));
         assert!(js.contains("const LANGS = Object.freeze([\"en-US\",\"en\"])"));
+        assert!(js.contains("defNav('language', LANG)"));
+        assert!(js.contains("defNav('languages', LANGS)"));
+        assert!(js.contains("navigator[key] !== value"));
         assert_eq!(locale_language_list("zh_CN"), vec!["zh-CN", "zh"]);
         assert_eq!(accept_language_for_locale("ja-JP"), "ja-JP,ja");
         assert_eq!(accept_language_header_for_locale("ja-JP"), "ja-JP,ja;q=0.9");
