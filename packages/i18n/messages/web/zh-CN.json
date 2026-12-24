@@ -11063,6 +11063,23 @@
       "loadFailed": "结算记录加载失败",
       "retry": "重试",
       "empty": "暂无结算记录"
+    },
+    "messageHistory": {
+      "colTime": "时间",
+      "colPlatform": "平台",
+      "colDirection": "方向",
+      "colStatus": "状态",
+      "colContent": "内容",
+      "inbound": "入站",
+      "outbound": "出站",
+      "sent": "已发送",
+      "failed": "失败",
+      "platform": "平台",
+      "allPlatforms": "全部平台",
+      "direction": "方向",
+      "all": "全部",
+      "total": "共 {count} 条",
+      "empty": "暂无消息历史"
     }
   },
   "connectors": {

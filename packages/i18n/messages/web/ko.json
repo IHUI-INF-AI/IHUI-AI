@@ -11093,6 +11093,23 @@
       "loadFailed": "정산 기록을 불러오지 못했습니다",
       "retry": "다시 시도",
       "empty": "정산 기록이 없습니다"
+    },
+    "messageHistory": {
+      "colTime": "시간",
+      "colPlatform": "플랫폼",
+      "colDirection": "방향",
+      "colStatus": "상태",
+      "colContent": "내용",
+      "inbound": "수신",
+      "outbound": "발신",
+      "sent": "전송됨",
+      "failed": "실패",
+      "platform": "플랫폼",
+      "allPlatforms": "모든 플랫폼",
+      "direction": "방향",
+      "all": "전체",
+      "total": "총 {count}개",
+      "empty": "메시지 기록이 없습니다"
     }
   },
   "connectors": {

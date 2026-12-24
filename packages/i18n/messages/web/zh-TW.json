@@ -11063,6 +11063,23 @@
       "loadFailed": "結算記錄載入失敗",
       "retry": "重試",
       "empty": "暫無結算記錄"
+    },
+    "messageHistory": {
+      "colTime": "時間",
+      "colPlatform": "平台",
+      "colDirection": "方向",
+      "colStatus": "狀態",
+      "colContent": "內容",
+      "inbound": "入站",
+      "outbound": "出站",
+      "sent": "已傳送",
+      "failed": "失敗",
+      "platform": "平台",
+      "allPlatforms": "全部平台",
+      "direction": "方向",
+      "all": "全部",
+      "total": "共 {count} 條",
+      "empty": "暫無訊息歷史"
     }
   },
   "connectors": {

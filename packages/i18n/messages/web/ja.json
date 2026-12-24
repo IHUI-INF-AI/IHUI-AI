@@ -11093,6 +11093,23 @@
       "loadFailed": "精算記録の読み込みに失敗しました",
       "retry": "再試行",
       "empty": "精算記録がありません"
+    },
+    "messageHistory": {
+      "colTime": "日時",
+      "colPlatform": "プラットフォーム",
+      "colDirection": "方向",
+      "colStatus": "状態",
+      "colContent": "内容",
+      "inbound": "受信",
+      "outbound": "送信",
+      "sent": "送信済み",
+      "failed": "失敗",
+      "platform": "プラットフォーム",
+      "allPlatforms": "すべてのプラットフォーム",
+      "direction": "方向",
+      "all": "すべて",
+      "total": "合計 {count} 件",
+      "empty": "メッセージ履歴がありません"
     }
   },
   "connectors": {
