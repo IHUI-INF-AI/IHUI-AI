@@ -14,13 +14,15 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { BookOpen, FileText, Loader2, Eye, Download } from 'lucide-react'
+import { BookOpen, FileText, Loader2, Eye, Download, Plus, Wrench } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { FeaturePageShell } from '@/components/layout'
 import { ListPager } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+import { useAuthStore } from '@/stores/auth'
 import {
+  Button,
   Card,
   CardContent,
   CardHeader,
@@ -67,7 +69,9 @@ function fetchResources(params: {
 
 export default function ResourcesPage() {
   const t = useTranslations('resources')
+  const tEdit = useTranslations('resourcesEditPage')
   const tc = useTranslations('common')
+  const isAdmin = useAuthStore((s) => (s.user?.roleId ?? 0) >= 1)
 
   const [search, setSearch] = React.useState('')
   const [categoryId, setCategoryId] = React.useState('all')
@@ -93,33 +97,51 @@ export default function ResourcesPage() {
     // 2026-11-16 接入统一子功能页外壳:BackButton + 手写 header 收编为页头卡,
     // 自动带上「教育」返回 chip(取 eduHub.title,与域入口页大标题恒等)。
     <FeaturePageShell title={t('title')} description={t('subtitle')} icon={BookOpen} domain="edu">
-      <div className="flex flex-wrap items-center gap-2">
-        <SearchInput
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={t('search')}
-          aria-label={t('search')}
-          wrapperClassName="w-full max-w-xs"
-        />
-        <Select
-          value={categoryId}
-          onValueChange={(v) => {
-            setCategoryId(v)
-            setPage(1)
-          }}
-        >
-          <SelectTrigger className={selectClassNarrow} aria-label={t('category')}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t('allCategories')}</SelectItem>
-            {(categories ?? []).map((c) => (
-              <SelectItem key={c.id} value={c.id}>
-                {c.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <SearchInput
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t('search')}
+            aria-label={t('search')}
+            wrapperClassName="w-full max-w-xs"
+          />
+          <Select
+            value={categoryId}
+            onValueChange={(v) => {
+              setCategoryId(v)
+              setPage(1)
+            }}
+          >
+            <SelectTrigger className={selectClassNarrow} aria-label={t('category')}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t('allCategories')}</SelectItem>
+              {(categories ?? []).map((c) => (
+                <SelectItem key={c.id} value={c.id}>
+                  {c.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="outline" size="sm">
+            <Link href="/resources/affiliates">
+              <Wrench className="h-4 w-4" />
+              {t('affiliates')}
+            </Link>
+          </Button>
+          {isAdmin && (
+            <Button asChild size="sm">
+              <Link href="/resources/edit">
+                <Plus className="h-4 w-4" />
+                {tEdit('createTitle')}
+              </Link>
+            </Button>
+          )}
+        </div>
       </div>
 
       {isLoading ? (

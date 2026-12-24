@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { useTranslations } from 'next-intl'
 import { ONBOARDING_DEMO_PROMPT, ONBOARDING_DEMO_TITLE } from '@ihui/shared/master'
 import { MasterButton } from './master-button'
 
@@ -17,22 +18,19 @@ import { MasterButton } from './master-button'
  * 看上去像一堵文字墙，扫读成本比读说明还高。改成分开两件事：
  * 按钮只写短标签（一行两三个，两行放下五句），点下去仍把完整那句话填进输入框。
  */
-const PROMPTS: readonly { label: string; prompt: string }[] = [
+const PROMPTS = [
   { label: ONBOARDING_DEMO_TITLE, prompt: ONBOARDING_DEMO_PROMPT },
-  { label: '先派件小事试试', prompt: '派一件小事试试水：数一下项目里有多少个包，把数字报给我' },
-  { label: '看看我的智能体', prompt: '看看我现在有哪些智能体' },
-  { label: '建一个写手', prompt: '建一个专写小红书文案的智能体' },
-  { label: '今天跑了哪些', prompt: '查一下今天跑了哪些任务' },
-  { label: '复盘最近七天', prompt: '复盘一下最近七天的运行' },
+  { labelKey: 'welcomeTryLabel', promptKey: 'welcomeTryPrompt' },
+  { labelKey: 'welcomeAgentsLabel', promptKey: 'welcomeAgentsPrompt' },
+  { labelKey: 'welcomeWriterLabel', promptKey: 'welcomeWriterPrompt' },
+  { labelKey: 'welcomeTodayLabel', promptKey: 'welcomeTodayPrompt' },
+  { labelKey: 'welcomeReviewLabel', promptKey: 'welcomeReviewPrompt' },
   // 2026-12-18：体检 / 扩编 / 变现是 12-16/17 上线的主打能力，冷启动引导补齐，
   // 新用户第一眼就能看到「一人公司」这条主线，不必先摸进驾驶舱右栏。
-  { label: '全员体检', prompt: '给全部智能体做次体检，把需要处置的先挑出来，并说清各自该怎么处理' },
-  { label: '扩编一套班子', prompt: '帮我看看还缺哪些岗位，用扩编补齐一套能干活的一人公司班组' },
-  {
-    label: '看看变现路径',
-    prompt: '盘点一下我现在的产物和智能体，帮我规划怎么变现，给出可落地的第一步',
-  },
-]
+  { labelKey: 'welcomeHealthLabel', promptKey: 'welcomeHealthPrompt' },
+  { labelKey: 'welcomeExpandLabel', promptKey: 'welcomeExpandPrompt' },
+  { labelKey: 'welcomeMonetizeLabel', promptKey: 'welcomeMonetizePrompt' },
+] as const
 
 interface MasterChatWelcomeProps {
   masterName: string
@@ -40,24 +38,29 @@ interface MasterChatWelcomeProps {
 }
 
 export function MasterChatWelcome({ masterName, onPrompt }: MasterChatWelcomeProps) {
+  const t = useTranslations('masterChat')
   return (
     <div className="rounded-xl bg-master-surface px-4 py-3 text-left text-body leading-6 text-master-ink-muted">
-      <p>你专心做你的，有进展或需要你拿主意的事，我会回来找你。</p>
-      <p className="mt-1.5">我现在叫{masterName}，你也可以给我换个名字，以后随时能改。</p>
+      <p>{t('welcomeLead')}</p>
+      <p className="mt-1.5">{t('welcomeName', { name: masterName })}</p>
       <div className="mt-3">
-        <p className="text-size-label font-medium text-master-ink">可以这样开口</p>
+        <p className="text-size-label font-medium text-master-ink">{t('welcomeTry')}</p>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
-          {PROMPTS.map((item) => (
-            <MasterButton
-              size="caption"
-              key={item.prompt}
-              type="button"
-              onClick={() => onPrompt(item.prompt)}
-              className="border-line-container py-1 hover:text-master-ink"
-            >
-              {item.label}
-            </MasterButton>
-          ))}
+          {PROMPTS.map((item) => {
+            const label = 'label' in item ? item.label : t(item.labelKey)
+            const prompt = 'prompt' in item ? item.prompt : t(item.promptKey)
+            return (
+              <MasterButton
+                size="caption"
+                key={prompt}
+                type="button"
+                onClick={() => onPrompt(prompt)}
+                className="border-line-container py-1 hover:text-master-ink"
+              >
+                {label}
+              </MasterButton>
+            )
+          })}
         </div>
       </div>
     </div>

@@ -8,6 +8,7 @@
  * 值班汇报 · 按常驻班组分组列表与空态（2026-12-18 从 MasterReportInbox.tsx 拆出）。
  */
 
+import { useTranslations } from 'next-intl'
 import { ChevronRight } from 'lucide-react'
 
 import { ChevronDown } from '@/components/icons/lucide-safe'
@@ -32,13 +33,14 @@ export function MasterReportGroups({
   v: ReturnType<typeof useMasterReportInbox>
   onCopyReport: (item: MasterReportItem) => void
 }) {
+  const t = useTranslations('masterReport')
   if (v.digest.total === 0) {
     return (
       <div className="px-3 py-5 text-center">
         <p className="text-label leading-5 text-master-ink-muted">
           {v.trimmedSearch
-            ? `没有找到匹配「${v.trimmedSearch}」的值班汇报，换个关键词，或加载更早的历史再找找。`
-            : '这个筛选下没有值班汇报，切回「全部」看看。'}
+            ? t('emptySearch', { query: v.trimmedSearch })
+            : t('emptyFilter')}
         </p>
         {v.trimmedSearch ? (
           <Button
@@ -51,7 +53,7 @@ export function MasterReportGroups({
             }}
             className="mt-1.5 border border-line-container px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
           >
-            清空搜索
+            {t('clearSearch')}
           </Button>
         ) : v.filter !== 'all' ? (
           <Button
@@ -64,7 +66,7 @@ export function MasterReportGroups({
             }}
             className="mt-1.5 border border-line-container px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
           >
-            切回「全部」
+            {t('backToAll')}
           </Button>
         ) : null}
       </div>
@@ -105,9 +107,11 @@ export function MasterReportGroups({
                 </span>
               </div>
               <p className="mt-1 pl-5 text-size-caption tabular-nums text-master-ink-subtle">
-                今日 {group.todayTotal} 轮
-                {group.todayFailed > 0 ? ` · 没跑成 ${group.todayFailed}` : ''} · 累计{' '}
-                {group.total} 轮
+                {t('groupStats', {
+                  today: group.todayTotal,
+                  failed: group.todayFailed > 0 ? t('groupFailed', { count: group.todayFailed }) : '',
+                  total: group.total,
+                })}
               </p>
               <div className="mt-1 flex items-start gap-1.5 pl-5 text-size-caption">
                 <span
@@ -153,7 +157,7 @@ export function MasterReportGroups({
                   }
                   className="px-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
                 >
-                  {`再显示更多（还有 ${group.items.length - recent.length} 条）`}
+                  {t('showMore', { count: group.items.length - recent.length })}
                 </Button>
               </div>
             ) : null}

@@ -320,7 +320,11 @@ export const paymentExtendedRoutes: FastifyPluginAsync = async (server) => {
       const outTradeNo = query.out_trade_no ?? ''
       const tradeStatus = query.trade_status ?? ''
 
-      const failUrl = `${config.CORS_ORIGIN}/payment/fail`
+      // 2026-12-24 页面体检：重定向目标必须落在 Web 端真实存在的页面（此前指向
+      // /payment/fail|success|result，三个地址均无 page.tsx，用户付完款会落到 404）。
+      const failUrl = outTradeNo
+        ? `${config.CORS_ORIGIN}/assets/recharge/fail?orderNo=${encodeURIComponent(outTradeNo)}`
+        : `${config.CORS_ORIGIN}/assets/recharge/fail`
 
       if (!outTradeNo) {
         return reply.redirect(failUrl)
@@ -345,16 +349,16 @@ export const paymentExtendedRoutes: FastifyPluginAsync = async (server) => {
 
         // 如果订单已支付，直接跳转成功页
         if (order.status === 'paid') {
-          const successUrl = `${config.CORS_ORIGIN}/payment/success?orderNo=${outTradeNo}`
+          const successUrl = `${config.CORS_ORIGIN}/assets/recharge/success?orderNo=${encodeURIComponent(outTradeNo)}`
           return reply.redirect(successUrl)
         }
 
         // P0 安全修复(2026-08-02):同步返回端点不验签,禁止在此调用 completeOrder 标记订单已支付。
         // 攻击者构造 /payments/sync-return?out_trade_no=<pending订单号>&trade_no=fake&trade_status=TRADE_SUCCESS
         // 即可免费完成任意待支付订单。订单状态变更只由验签后的异步回调(/payments/notify)触发。
-        // 待支付订单重定向到 pending 页面,前端轮询订单状态等待异步回调完成。
+        // 待支付订单重定向到充值结果页，由该页轮询订单状态等待异步回调完成（不再另设无页面的 pending 地址）。
         if (order.status === 'pending') {
-          const pendingUrl = `${config.CORS_ORIGIN}/payment/result?orderNo=${outTradeNo}&status=pending`
+          const pendingUrl = `${config.CORS_ORIGIN}/assets/recharge/success?orderNo=${encodeURIComponent(outTradeNo)}`
           return reply.redirect(pendingUrl)
         }
 
