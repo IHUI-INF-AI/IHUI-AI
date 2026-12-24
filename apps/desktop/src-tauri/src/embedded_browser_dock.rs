@@ -619,6 +619,29 @@ fn clean_container_webgl_string(raw: &str, label: &str) -> Result<Option<String>
 }
 
 /// 把容器环境配置翻译成 CDP 覆盖调用参数（按需生成，空配置不调用）。
+fn container_screen_cdp_call(spec: &DockContainer) -> Option<(&'static str, String)> {
+    if spec.screen_width.is_none() && spec.screen_height.is_none() && spec.device_pixel_ratio.is_none() {
+        return None;
+    }
+    let mut payload = json!({
+        "width": 0,
+        "height": 0,
+        "mobile": false,
+        "dontSetVisibleSize": true,
+    });
+    if let Some(dpr) = spec.device_pixel_ratio {
+        payload["deviceScaleFactor"] = json!(dpr);
+    }
+    if let Some(w) = spec.screen_width {
+        payload["screenWidth"] = json!(w);
+    }
+    if let Some(h) = spec.screen_height {
+        payload["screenHeight"] = json!(h);
+    }
+    Some(("Emulation.setDeviceMetricsOverride", payload.to_string()))
+}
+
+/// 把容器环境配置翻译成 CDP 覆盖调用参数（按需生成，空配置不调用）。
 fn container_emulation_cdp_calls(spec: &DockContainer) -> Vec<(&'static str, String)> {
     let mut calls = Vec::new();
     if let Some(tz) = spec.timezone.as_deref().filter(|s| !s.is_empty()) {
@@ -632,6 +655,9 @@ fn container_emulation_cdp_calls(spec: &DockContainer) -> Vec<(&'static str, Str
             "Emulation.setLocaleOverride",
             json!({ "locale": locale }).to_string(),
         ));
+    }
+    if let Some(call) = container_screen_cdp_call(spec) {
+        calls.push(call);
     }
     calls
 }
@@ -12177,6 +12203,25 @@ fn emulation_store() -> &'static Mutex<HashMap<u64, DockEmulationState>> {
     DOCK_EMULATION.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
+/// 当前标签是否正处于页面模拟视口（emulate viewport）状态；此时容器屏幕指标不能覆盖它。
+fn tab_emulation_viewport_active(tab_id: u64) -> bool {
+    emulation_store()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get(&tab_id)
+        .and_then(|s| s.viewport.as_ref())
+        .is_some()
+}
+
+/// 页面模拟视口被清除后，把当前容器的屏幕/DPr 覆盖重新落回 CDP。
+async fn reapply_container_screen_cdp(app: &AppHandle, tab_id: u64, wv: &Webview) {
+    if let Some(spec) = tab_container_spec(app, tab_id) {
+        if let Some(call) = container_screen_cdp_call(&spec) {
+            let _ = run_container_cdp_calls(wv, vec![call]).await;
+        }
+    }
+}
+
 /// 标签宿主关闭后清掉其页面环境模拟记录（仅内存态，无持久化）。
 fn forget_tab_emulation(tab_id: u64) {
     if let Some(store) = DOCK_EMULATION.get() {
@@ -12547,6 +12592,7 @@ pub async fn embedded_browser_dock_emulate(app: AppHandle, params: Value) -> Res
                 .lock()
                 .unwrap_or_else(|e| e.into_inner())
                 .remove(&tab_id);
+            reapply_container_screen_cdp(&app, tab_id, &wv).await;
             log::info!("[embedded-browser-dock] 已重置页面环境模拟 tab={tab_id}");
             return Ok(json!({
                 "ok": true,
@@ -12622,6 +12668,9 @@ pub async fn embedded_browser_dock_emulate(app: AppHandle, params: Value) -> Res
         .await
         {
             let _ = apply_emulation_fields(&wv, &prev, true, true, true, true, true).await;
+            if prev.viewport.is_none() {
+                reapply_container_screen_cdp(&app, tab_id, &wv).await;
+            }
             return Err(format!("页面环境模拟失败: {err}"));
         }
         {
@@ -12631,6 +12680,9 @@ pub async fn embedded_browser_dock_emulate(app: AppHandle, params: Value) -> Res
             } else {
                 store.insert(tab_id, next.clone());
             }
+        }
+        if viewport_given && next.viewport.is_none() {
+            reapply_container_screen_cdp(&app, tab_id, &wv).await;
         }
         log::info!(
             "[embedded-browser-dock] 页面环境模拟 tab={} applied={:?}",
@@ -14237,12 +14289,15 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Res
                     .unwrap_or(false);
                 let desired = desired_site_user_agent(mobile, spec_opt.as_ref());
                 let default_ua = cached_default_user_agent(id);
-                let env_calls = spec_opt
+                let mut env_calls = spec_opt
                     .as_ref()
                     .map(|spec| {
                         container_cdp_env_calls(spec, desired.as_deref(), default_ua.as_deref())
                     })
                     .unwrap_or_default();
+                if tab_emulation_viewport_active(id) {
+                    env_calls.retain(|(method, _)| *method != "Emulation.setDeviceMetricsOverride");
+                }
                 if !env_calls.is_empty() {
                     let app_env = app.clone();
                     tauri::async_runtime::spawn(async move {
@@ -17610,6 +17665,12 @@ pub fn embedded_browser_dock_container_update(
                     spec_bg.locale.as_deref(),
                 );
                 calls.push(ua_call);
+                if !tab_emulation_viewport_active(tab_id) {
+                    match container_screen_cdp_call(&spec_bg) {
+                        Some(call) => calls.push(call),
+                        None => calls.push(("Emulation.clearDeviceMetricsOverride", "{}".to_string())),
+                    }
+                }
                 let _ = run_container_cdp_calls(&wv, calls).await;
                 let fp_script = container_fingerprint_script(&spec_bg);
                 if let Err(e) =
@@ -19205,6 +19266,47 @@ mod tests {
         assert_eq!(calls[1].0, "Emulation.setLocaleOverride");
         let loc: Value = serde_json::from_str(&calls[1].1).unwrap();
         assert_eq!(loc.get("locale").and_then(Value::as_str), Some("zh-CN"));
+    }
+
+    #[test]
+    fn container_screen_cdp_override_aligns_css_media_without_changing_viewport() {
+        let mut spec = default_container();
+        assert!(container_screen_cdp_call(&spec).is_none());
+
+        spec.device_pixel_ratio = Some(1.75);
+        spec.screen_width = Some(1440);
+        spec.screen_height = Some(900);
+        let call = container_screen_cdp_call(&spec).expect("screen call");
+        assert_eq!(call.0, "Emulation.setDeviceMetricsOverride");
+        let payload: Value = serde_json::from_str(&call.1).unwrap();
+        assert_eq!(payload.get("width").and_then(Value::as_u64), Some(0));
+        assert_eq!(payload.get("height").and_then(Value::as_u64), Some(0));
+        assert_eq!(payload.get("dontSetVisibleSize").and_then(Value::as_bool), Some(true));
+        assert_eq!(payload.get("deviceScaleFactor").and_then(Value::as_f64), Some(1.75));
+        assert_eq!(payload.get("screenWidth").and_then(Value::as_u64), Some(1440));
+        assert_eq!(payload.get("screenHeight").and_then(Value::as_u64), Some(900));
+        let calls = container_emulation_cdp_calls(&spec);
+        assert!(calls
+            .iter()
+            .any(|(method, _)| *method == "Emulation.setDeviceMetricsOverride"));
+
+        let mut width_only = default_container();
+        width_only.screen_width = Some(1280);
+        let width_payload: Value =
+            serde_json::from_str(&container_screen_cdp_call(&width_only).unwrap().1).unwrap();
+        assert!(width_payload.get("deviceScaleFactor").is_none());
+        assert_eq!(width_payload.get("screenWidth").and_then(Value::as_u64), Some(1280));
+
+        let mut depth_only = default_container();
+        depth_only.screen_color_depth = Some(24);
+        assert!(container_screen_cdp_call(&depth_only).is_none());
+
+        let mut dpr_only = default_container();
+        dpr_only.device_pixel_ratio = Some(1.25);
+        let dpr_payload: Value =
+            serde_json::from_str(&container_screen_cdp_call(&dpr_only).unwrap().1).unwrap();
+        assert_eq!(dpr_payload.get("deviceScaleFactor").and_then(Value::as_f64), Some(1.25));
+        assert!(dpr_payload.get("screenWidth").is_none());
     }
 
     #[test]
