@@ -90,7 +90,8 @@ function isExcludedDirName(name) {
    * 一份微信产物副本单独贡献了胶囊守门 48 处"违规"里的 15 处(31%),真信号被淹在噪声里。
    * 判落地的门把副本当源码,症状不是"多报几条",而是**没人再去读那份报告**。
    */
-  return name.startsWith('.next-') || name.startsWith('.tmp-')
+  // `__nextstale-*` 是部署构建让位时改名的旧 dist(后台清理会并发删除),扫到一半文件消失会 ENOENT。
+  return name.startsWith('.next-') || name.startsWith('.tmp-') || name.startsWith('__nextstale-')
 }
 
 function makeSegmentSkipper(skipDirs) {
