@@ -10,6 +10,7 @@ import { ArrowLeft, Circle, Loader2 } from 'lucide-react'
 
 import { generateArticleSchema } from '@/lib/seo/schema-article'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
+import { navigateBackOr } from '@/lib/browser-back'
 import { Button } from '@ihui/ui-react'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Empty } from '@/components/common'
@@ -55,7 +56,7 @@ export default function CircleDetailPage() {
   if (circleError || !circle) {
     return (
       <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-4">
-        <Button variant="ghost" size="sm" onClick={() => router.back()}>
+        <Button variant="ghost" size="sm" onClick={() => navigateBackOr(router, '/community/circles')}>
           <ArrowLeft className="mr-1.5 h-4 w-4" />
           {tc('back')}
         </Button>
@@ -96,7 +97,7 @@ export default function CircleDetailPage() {
         dangerouslySetInnerHTML={{ __html: jsonLdHtml(circleJsonLd) }}
       />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Button variant="ghost" size="sm" onClick={() => router.back()}>
+        <Button variant="ghost" size="sm" onClick={() => navigateBackOr(router, '/community/circles')}>
           <ArrowLeft className="mr-1.5 h-4 w-4" />
           {tc('back')}
         </Button>
