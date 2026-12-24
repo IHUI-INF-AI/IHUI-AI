@@ -5,6 +5,7 @@
 'use client'
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
+import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2, LogIn, LogOut, MessageSquare, QrCode, Settings } from 'lucide-react'
@@ -59,6 +60,7 @@ export default function AccountsPanel({
   onSelect: (id: string) => void
   onChanged: () => void
 }) {
+  const t = useTranslations('admin.wechatAccountsPanel')
   const qc = useQueryClient()
   const [qrAccountId, setQrAccountId] = React.useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = React.useState<WechatAccountView | null>(null)
@@ -77,12 +79,12 @@ export default function AccountsPanel({
       if (account?.backend === 'ilink') setQrAccountId(id)
       invalidate()
     },
-    onError: (e) => setError(toFriendlyOr(e, '连接失败')),
+    onError: (e) => setError(toFriendlyOr(e, t('connectFailed'))),
   })
   const disconnectMutation = useMutation({
     mutationFn: (id: string) => wechatHubApi.disconnect(id),
     onSuccess: invalidate,
-    onError: (e) => setError(toFriendlyOr(e, '断开失败')),
+    onError: (e) => setError(toFriendlyOr(e, t('disconnectFailed'))),
   })
 
   const busy = connectMutation.isPending || disconnectMutation.isPending
@@ -94,13 +96,13 @@ export default function AccountsPanel({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="section-title-sm">微信账号</h2>
+              <h2 className="section-title-sm">{t('title')}</h2>
               <Badge variant="default" className="shrink-0 tabular-nums">
-                在线 {onlineCount}/{accounts.length}
+                {t('onlineCount', { online: onlineCount, total: accounts.length })}
               </Badge>
             </div>
             <p className="mt-1 text-label text-muted-foreground">
-              选中后在下方管理会话、群与自动化，凭据加密存储。
+              {t('desc')}
             </p>
           </div>
           <CreateAccountDialog onCreated={invalidate} />
@@ -110,7 +112,7 @@ export default function AccountsPanel({
           <AiAlert
             ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
             variant="danger"
-            title="操作失败"
+            title={t('opFailed')}
             description={error}
           />
         ) : null}
@@ -119,7 +121,7 @@ export default function AccountsPanel({
           <div className="flex flex-col items-center justify-center gap-2 rounded-lg bg-muted/40 px-3 py-8 text-center">
             <MessageSquare className="h-5 w-5 text-muted-foreground" aria-hidden />
             <p className="text-body text-muted-foreground">
-              还没有微信账号。先新增一个 iLink 账号扫码，或用 Mock 后端把整条链路跑通。
+              {t('empty')}
             </p>
           </div>
         ) : (
@@ -162,18 +164,17 @@ export default function AccountsPanel({
                             variant="success"
                             className="shrink-0"
                             title={
-                              masterBound ? 'AI 总管已绑定收件会话' : 'AI 总管待发 /master 绑定'
+                              masterBound ? t('masterBound') : t('masterPending')
                             }
                           >
-                            AI 总管
+                            {t('masterBadge')}
                           </Badge>
                         ) : null}
                       </span>
                       <span className="mt-0.5 block truncate text-label text-muted-foreground">
                         {BACKEND_LABELS[account.backend] ?? account.backend}
-                        {account.allowlistEnabled ? ' · 白名单' : ''}
-                        {account.externalId ? ` · ${account.externalId}` : ''} · 最近轮询{' '}
-                        {formatWechatMonthDayTime(account.lastPollAt, '从未')}
+                        {account.allowlistEnabled ? ` · ${t('allowlist')}` : ''}
+                        {account.externalId ? ` · ${account.externalId}` : ''} · {t('lastPoll', { time: formatWechatMonthDayTime(account.lastPollAt, t('never')) })}
                       </span>
                       {account.lastError ? (
                         <span className="mt-0.5 block line-clamp-2 break-words text-label text-destructive">
@@ -183,12 +184,12 @@ export default function AccountsPanel({
                       {masterEnabled && pushHealth && !pushHealth.ready ? (
                         <span className="mt-0.5 block text-label text-amber-700 dark:text-amber-300">
                           {pushHealth.reason ??
-                            '主动推送待续期：请在微信里给总管发任意一句话刷新上下文。'}
+                            t('pushPending')}
                         </span>
                       ) : null}
                       {masterEnabled && !masterBound ? (
                         <span className="mt-0.5 block text-label text-amber-700 dark:text-amber-300">
-                          还没绑定收件会话：在微信里打开 ClawBot 给总管发一句「/master」。
+                          {t('notBound')}
                         </span>
                       ) : null}
                     </span>
@@ -207,7 +208,7 @@ export default function AccountsPanel({
                         ) : (
                           <LogOut className="mr-1 h-3.5 w-3.5" />
                         )}
-                        断开
+                        {t('disconnect')}
                       </Button>
                     ) : (
                       <Button
@@ -222,7 +223,7 @@ export default function AccountsPanel({
                         ) : (
                           <LogIn className="mr-1 h-3.5 w-3.5" />
                         )}
-                        {account.backend === 'ilink' ? '扫码登录' : '连接'}
+                        {account.backend === 'ilink' ? t('qrLogin') : t('connect')}
                       </Button>
                     )}
                     {account.status === 'awaiting_scan' ? (
@@ -230,29 +231,29 @@ export default function AccountsPanel({
                         size="sm"
                         variant="outline"
                         onClick={() => setQrAccountId(account.id)}
-                        aria-label={`${account.label} 二维码`}
+                        aria-label={t('qrAria', { label: account.label })}
                       >
                         <QrCode className="h-3.5 w-3.5" />
                       </Button>
                     ) : null}
-                    <Tooltip content="策略">
+                    <Tooltip content={t('policyTip')}>
                       <Button
                         size="icon-sm"
                         variant="icon-muted"
-                        aria-label={`${account.label} 策略`}
+                        aria-label={t('policyAria', { label: account.label })}
                         onClick={() => setSettingsTarget(account)}
                       >
                         <Settings className="h-4 w-4" />
                       </Button>
                     </Tooltip>
-                    <Tooltip content="删除">
+                    <Tooltip content={t('deleteTip')}>
                       <span className="inline-flex">
                         <RowDeleteButton
                           size="icon-sm"
                           variant="ghost"
                           tone="default"
                           className="text-muted-foreground hover:text-destructive"
-                          aria-label={`${account.label} 删除`}
+                          aria-label={t('deleteAria', { label: account.label })}
                           iconProps={{ 'aria-hidden': true }}
                           onClick={() => setDeleteTarget(account)}
                         />
