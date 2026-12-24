@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   FlatList,
   StyleSheet,
@@ -55,6 +55,8 @@ export interface ChatRoomMessageItem {
   read: boolean
   /** 临时消息(已 push 未收到服务端确认,对齐历史 isTemp) */
   isTemp: boolean
+  /** 视频封面(可选,平台视频渲染器使用) */
+  poster?: string
 }
 
 /** 聊天室列表项(对齐历史 message/index.vue chatItem) */
@@ -93,6 +95,21 @@ interface ChatRoomScreenProps {
   onCloseChat: () => void
   /** 音频/文件/视频打开(wrapper 注入 Linking.openURL,对齐历史 openAudio/openFile) */
   onOpenUrl: (url: string) => void
+  /** 隐藏聊天态页头(宿主已有原生导航栏时使用) */
+  hideHeader?: boolean
+  /** 初始加载中(不渲染空态) */
+  loading?: boolean
+  emptyText?: string
+  /** 触顶加载更早历史(聊天态 inverted 列表滚动到顶部) */
+  onLoadMore?: () => void
+  /** 末条消息标识变化时滚到底部(新消息/首次历史) */
+  scrollToBottomKey?: string
+  /** 是否展示 AI 生成标识(默认 true) */
+  showAiLabel?: boolean
+  /** 输入栏为 fixed 浮层时给消息列表预留底部空间 */
+  bottomBarOverlay?: boolean
+  /** 平台自定义视频渲染器(可选;不传沿用链接样式) */
+  renderVideo?: (url: string, poster?: string) => ReactNode
   colorScheme?: 'light' | 'dark'
 }
 
@@ -143,6 +160,14 @@ export function ChatRoomScreen({
   onOpenRoom,
   onCloseChat,
   onOpenUrl,
+  hideHeader = false,
+  loading = false,
+  emptyText,
+  onLoadMore,
+  scrollToBottomKey,
+  showAiLabel = true,
+  bottomBarOverlay = false,
+  renderVideo,
   colorScheme = 'light',
 }: ChatRoomScreenProps) {
   const tk = getTokens(colorScheme)
@@ -150,6 +175,12 @@ export function ChatRoomScreen({
 
   const [searchKeyword, setSearchKeyword] = useState('')
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const listRef = useRef<FlatList<ChatRoomMessageItem> | null>(null)
+
+  useEffect(() => {
+    if (scrollToBottomKey === undefined) return
+    listRef.current?.scrollToOffset({ offset: 0, animated: false })
+  }, [scrollToBottomKey])
 
   /** 按关键词过滤房间列表(对齐历史 message/index.vue 搜索栏) */
   const filteredRooms = useMemo(() => {
@@ -198,14 +229,18 @@ export function ChatRoomScreen({
                 <AppImage source={{ uri: mediaUrl }} style={styles.messageImage} />
               </Tappable>
             ) : media === 'video' && mediaUrl ? (
-              <Tappable
-                accessibilityRole="button"
-                style={styles.mediaRow}
-                onPress={() => onOpenUrl(mediaUrl)}
-              >
-                <Video size={ICON_SIZES.md} color={tk.text.secondary} />
-                <Text style={styles.mediaLink}>{t('chatRoom.videoMessage')}</Text>
-              </Tappable>
+              renderVideo ? (
+                renderVideo(mediaUrl, item.poster)
+              ) : (
+                <Tappable
+                  accessibilityRole="button"
+                  style={styles.mediaRow}
+                  onPress={() => onOpenUrl(mediaUrl)}
+                >
+                  <Video size={ICON_SIZES.md} color={tk.text.secondary} />
+                  <Text style={styles.mediaLink}>{t('chatRoom.videoMessage')}</Text>
+                </Tappable>
+              )
             ) : media === 'audio' && mediaUrl ? (
               <Tappable
                 accessibilityRole="button"
@@ -228,7 +263,7 @@ export function ChatRoomScreen({
               <Text style={styles.bubbleText}>{item.content}</Text>
             )}
             {/* AI 生成内容显式标识(《人工智能生成合成内容标识办法》要求;对齐 OPPO 深度合成资质审核) */}
-            {!isUser && <Text style={styles.aiLabel}>{t('chatRoom.aiGenerated')}</Text>}
+            {showAiLabel && !isUser && <Text style={styles.aiLabel}>{t('chatRoom.aiGenerated')}</Text>}
             {isUser && item.read && !media ? <Text style={styles.readStatus}>{t('chatRoom.read')}</Text> : null}
           </View>
           {isUser && (
@@ -241,26 +276,41 @@ export function ChatRoomScreen({
         </View>
       )
     },
-    [activeRoom, onOpenUrl, t, userAvatar, userNickname, tk, styles],
+    [activeRoom, onOpenUrl, renderVideo, showAiLabel, t, userAvatar, userNickname, tk, styles],
   )
 
   if (mode === 'chat' && activeRoom) {
     return (
       <View style={styles.shell}>
-        <Header
-          title={activeRoom.name}
-          onBack={onCloseChat}
-          backLabel={t('chatRoom.back')}
-          colorScheme={colorScheme}
-          styles={styles}
-        />
+        {!hideHeader && (
+          <Header
+            title={activeRoom.name}
+            onBack={onCloseChat}
+            backLabel={t('chatRoom.back')}
+            colorScheme={colorScheme}
+            styles={styles}
+          />
+        )}
         <FlatList
+          ref={(r) => {
+            listRef.current = r
+          }}
           style={styles.chatList}
-          contentContainerStyle={styles.chatListContent}
+          contentContainerStyle={[
+            styles.chatListContent,
+            bottomBarOverlay ? styles.chatListContentOverlay : null,
+          ]}
           data={messages}
           inverted
           keyExtractor={(item) => item.id}
           renderItem={renderMessage}
+          onEndReached={onLoadMore}
+          onEndReachedThreshold={0.2}
+          ListEmptyComponent={
+            loading ? null : (
+              <EmptyState title={emptyText ?? t('chatRoom.noResults')} colorScheme={colorScheme} />
+            )
+          }
         />
         {bottomBar}
         {/* 图片全屏预览(对应 uni.previewImage;历史支持整组滑动预览,先单张) */}
@@ -422,6 +472,9 @@ function createStyles(tk: AppThemeTokens) {
     chatListContent: {
       paddingTop: rnSpacingFor.pagePadTop,
       paddingBottom: rnSpacingFor.pageBottom, // rpx(60)
+    },
+    chatListContentOverlay: {
+      paddingBottom: 96,
     },
     messageRow: {
       flexDirection: 'row',

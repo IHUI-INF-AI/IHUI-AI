@@ -14,11 +14,10 @@ import {
   rewriteWsUrlToDirect,
   shouldUseDirect,
 } from '@/utils/direct-route'
-import { View, Text, Image, Video, ScrollView } from '@tarojs/components'
-import { FocusInput } from '@/components/FocusField'
-import LineIcon from '@/components/LineIcon'
+import { ChatRoomScreen, type ChatRoomItem, type ChatRoomMessageItem } from '@ihui/rn-app/features/chat-room/ChatRoomScreen'
+import { createTaroChatComposer, createTaroVideoRenderer } from './taro-chat-extras'
 import Taro, { useReady } from '@tarojs/taro'
-import { useState, useCallback, useRef, useEffect } from 'react'
+import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
 import * as api from '@/api'
 import { AGENT_DIALOGUE_DATA_KEY } from '@/constants/storage'
 import { safeDecodeURIComponent } from '@ihui/shared'
@@ -84,19 +83,6 @@ function detectMedia(
   return { mediaType: null, messageType: type || 1, mediaUrl: null }
 }
 
-function isMedia(msg: DisplayMessage): boolean {
-  return (
-    msg.mediaType === 'image' ||
-    msg.mediaType === 'audio' ||
-    msg.mediaType === 'video' ||
-    msg.mediaType === 'file' ||
-    msg.messageType === 2 ||
-    msg.messageType === 3 ||
-    msg.messageType === 4 ||
-    msg.messageType === 5
-  )
-}
-
 function genId(prefix: string): string {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
 }
@@ -108,7 +94,7 @@ export default function AgentDialogue() {
   const [chatTitle, setChatTitle] = useState(tt('agentDialogue.defaultTitle', 'AI助手'))
   const [chatList, setChatList] = useState<DisplayMessage[]>([])
   const [inputContent, setInputContent] = useState('')
-  const [scrollTop, setScrollTop] = useState(0)
+  const [, setScrollTop] = useState(0)
   const [loading, setLoading] = useState(false)
   const [sending, setSending] = useState(false)
 
@@ -456,25 +442,7 @@ export default function AgentDialogue() {
     loadChatHistory(pageRef.current, 'prepend')
   }, [loading, loadChatHistory])
 
-  const previewImage = useCallback(
-    (url: string) => {
-      const urls = chatList
-        .filter((m) => m.mediaType === 'image' || m.messageType === 2)
-        .map((m) => (m.mediaUrl || m.content) as string)
-        .filter(Boolean)
-      Taro.previewImage({ urls: urls.length > 0 ? urls : [url], current: url })
-    },
-    [chatList],
-  )
-
-  const openAudio = useCallback(
-    (_url: string) => {
-      onToast(tt('agentDialogue.openInBrowser', '请在浏览器中打开'), { kind: 'info' })
-    },
-    [tt],
-  )
-
-  const openFile = useCallback(
+  const openUrl = useCallback(
     (_url: string) => {
       onToast(tt('agentDialogue.openInBrowser', '请在浏览器中打开'), { kind: 'info' })
     },
@@ -540,182 +508,74 @@ export default function AgentDialogue() {
     setInputContent(e.detail.value)
   }, [])
 
-  const renderBubble = (msg: DisplayMessage) => {
-    const mediaTextColor = msg.type === 'user' ? 'text-primary-foreground' : 'text-muted-foreground'
-    if (msg.mediaType === 'image' || msg.messageType === 2) {
-      const url = msg.mediaUrl || msg.content
-      return (
-        <Image
-          ariaLabel={t('chat.imagePreviewA11y')}
-          className="max-w-[480rpx] w-full min-w-[200rpx] min-h-[200rpx] ui-bubble rounded-2xl block bg-muted"
-          src={url}
-          mode="aspectFit"
-          onClick={() => previewImage(url)}
-        />
-      )
-    }
-    if (msg.mediaType === 'video' || msg.messageType === 5) {
-      const url = msg.mediaUrl || msg.content
-      return (
-        <Video
-          className="max-w-[480rpx] max-h-[600rpx] ui-bubble rounded-2xl block"
-          src={url}
-          controls
-          poster={msg.poster || ''}
-        />
-      )
-    }
-    if (msg.mediaType === 'audio' || msg.messageType === 3) {
-      const url = msg.mediaUrl || msg.content
-      return (
-        <View className="flex flex-col gap-[8rpx] p-[20rpx] px-[24rpx]">
-          <View
-            className={`flex items-center gap-[8rpx] text-body-sm leading-[normal] ${mediaTextColor}`}
-          >
-            <LineIcon
-              name="headphones"
-              size={26}
-              color={
-                msg.type === 'user'
-                  ? 'var(--color-primary-foreground)'
-                  : 'var(--color-muted-foreground)'
-              }
-            />
-            <Text>{tt('agentDialogue.audioMessage', '音频消息')}</Text>
-          </View>
-          <View
-            className="text-label text-accent"
-            hoverClass="opacity-60"
-            onClick={() => openAudio(url)}
-          >
-            <Text>{tt('agentDialogue.clickPlay', '点击播放')}</Text>
-          </View>
-        </View>
-      )
-    }
-    if (msg.mediaType === 'file' || msg.messageType === 4) {
-      const url = msg.mediaUrl || msg.content
-      return (
-        <View className="flex flex-col gap-[8rpx] p-[20rpx] px-[24rpx]">
-          <View
-            className={`flex items-center gap-[8rpx] text-body-sm leading-[normal] ${mediaTextColor}`}
-          >
-            <LineIcon
-              name="paperclip"
-              size={26}
-              color={
-                msg.type === 'user'
-                  ? 'var(--color-primary-foreground)'
-                  : 'var(--color-muted-foreground)'
-              }
-            />
-            <Text>{tt('agentDialogue.fileMessage', '文件消息')}</Text>
-          </View>
-          <View
-            className="text-label text-accent"
-            hoverClass="opacity-60"
-            onClick={() => openFile(url)}
-          >
-            <Text>{tt('agentDialogue.clickView', '点击查看')}</Text>
-          </View>
-        </View>
-      )
-    }
-    return (
-      <Text className="text-title leading-[1.5] break-words whitespace-pre-wrap">
-        {msg.content}
-      </Text>
-    )
-  }
+const activeRoom = useMemo<ChatRoomItem>(
+    () => ({
+      id: roomIdRef.current || 'agent-dialogue',
+      name: chatTitle,
+      avatar: sellerAvatarRef.current,
+      lastMessage: '',
+      time: '',
+      unreadCount: 0,
+    }),
+    [chatTitle],
+  )
+
+  const sharedMessages = useMemo<ChatRoomMessageItem[]>(
+    () =>
+      chatList.map((msg) => ({
+        id: String(msg.id),
+        type: msg.type,
+        content: msg.content,
+        sendTime: msg.sendTime ?? '',
+        messageType: msg.messageType,
+        mediaType: msg.mediaType,
+        mediaUrl: msg.mediaUrl,
+        avatar: msg.avatar ?? '',
+        read: msg.read,
+        isTemp: msg.isTemp === true,
+        ...(msg.poster ? { poster: msg.poster } : {}),
+      })),
+    [chatList],
+  )
+
+  const scrollBottomKey =
+    chatList.length > 0 ? String(chatList[chatList.length - 1]?.id ?? '') : ''
+
+  const chatComposer = createTaroChatComposer({
+    value: inputContent,
+    placeholder: tt('agentDialogue.inputPlaceholder', '输入消息…'),
+    sendLabel: t('chat.send'),
+    sending,
+    onInput: onInputChange,
+    onSend: sendMessage,
+  })
+  const renderVideo = createTaroVideoRenderer()
 
   return (
     <ThemeRoot className="flex flex-col h-screen bg-background">
-      <ScrollView
-        className="flex-1 min-h-none pb-[180rpx]"
-        scrollY
-        scrollTop={scrollTop}
-        scrollWithAnimation
-        onScrollToUpper={loadMoreHistory}
-        upperThreshold={50}
-      >
-        <View className="flex flex-col gap-[16rpx] p-[20rpx]">
-          {chatList.length === 0 && !loading ? (
-            <View className="flex justify-center items-center py-[80rpx]">
-              <Text className="text-body text-muted-foreground text-center">
-                {tt('agentDialogue.messageEmpty', '发送消息开始对话')}
-              </Text>
-            </View>
-          ) : null}
-          {chatList.map((msg) => (
-            <View
-              key={String(msg.id)}
-              className={`flex items-start gap-[16rpx] ${msg.type === 'user' ? 'flex-row-reverse items-end' : msg.type === 'system' ? 'justify-center' : ''}`}
-            >
-              {msg.type === 'user' ? (
-                <>
-                  <View
-                    className={`max-w-[85%] p-[20rpx] rounded-xl relative bg-cta text-cta-foreground ${isMedia(msg) ? 'p-none bg-transparent' : ''}`}
-                  >
-                    {renderBubble(msg)}
-                    {msg.read ? (
-                      <Text className="block text-badge text-muted-foreground mt-[8rpx] text-right">
-                        {tt('agentDialogue.read', '已读')}
-                      </Text>
-                    ) : null}
-                  </View>
-                  <View className="w-[72rpx] h-[72rpx] rounded-md overflow-hidden flex-shrink-0 bg-muted flex items-center justify-center">
-                    {msg.avatar ? (
-                      <Image src={msg.avatar} mode="aspectFill" className="w-full h-full" />
-                    ) : (
-                      <LineIcon name="user" size={32} color="var(--color-muted-foreground)" />
-                    )}
-                  </View>
-                </>
-              ) : msg.type === 'seller' ? (
-                <>
-                  <View className="w-[72rpx] h-[72rpx] rounded-md overflow-hidden flex-shrink-0 bg-muted flex items-center justify-center">
-                    {msg.avatar ? (
-                      <Image src={msg.avatar} mode="aspectFill" className="w-full h-full" />
-                    ) : (
-                      <LineIcon name="bot" size={32} color="var(--color-muted-foreground)" />
-                    )}
-                  </View>
-                  <View
-                    className={`max-w-[85%] p-[20rpx] rounded-xl relative bg-card text-foreground ${isMedia(msg) ? 'p-none bg-transparent' : ''}`}
-                  >
-                    {renderBubble(msg)}
-                  </View>
-                </>
-              ) : (
-                <View className="py-[12rpx]">
-                  <Text className="text-label text-muted-foreground">{msg.content}</Text>
-                </View>
-              )}
-            </View>
-          ))}
-        </View>
-      </ScrollView>
-      <View className="fixed bottom-none left-none right-none flex items-center gap-[16rpx] pt-[16rpx] px-[20rpx] pb-[calc(env(safe-area-inset-bottom)+16rpx)] bg-card z-[100]">
-        <FocusInput
-          className="flex-1 h-[100rpx] px-[24rpx] text-title text-foreground bg-[var(--color-muted)] border border-line-container rounded-md"
-          placeholderStyle="color: var(--color-text-tertiary)"
-          value={inputContent}
-          placeholder={tt('agentDialogue.inputPlaceholder', '输入消息…')}
-          onInput={onInputChange}
-          confirmType="send"
-          onConfirm={sendMessage}
-          cursorSpacing={44}
-          adjustPosition={false}
-          disabled={sending}
-        />
-        <View
-          className={`h-[100rpx] px-[28rpx] bg-primary rounded-xl flex items-center justify-center flex-shrink-0 ${!inputContent.trim() || sending ? 'opacity-50' : ''}`}
-          onClick={sendMessage}
-          hoverClass="opacity-60"
-        >
-          <Text className="text-title font-semibold text-primary-foreground">{t('chat.send')}</Text>
-        </View>
-      </View>
+      <ChatRoomScreen
+        t={t}
+        mode="chat"
+        rooms={[]}
+        activeRoom={activeRoom}
+        messages={sharedMessages}
+        userAvatar={userAvatarRef.current}
+        userNickname={tt('agentDialogue.defaultTitle', 'AI助手')}
+        bottomBar={chatComposer}
+        onExit={() => void Taro.navigateBack()}
+        onOpenRoom={() => undefined}
+        onCloseChat={() => void Taro.navigateBack()}
+        onOpenUrl={openUrl}
+        hideHeader
+        loading={loading}
+        emptyText={tt('agentDialogue.messageEmpty', '发送消息开始对话')}
+        onLoadMore={loadMoreHistory}
+        scrollToBottomKey={scrollBottomKey}
+        showAiLabel={false}
+        bottomBarOverlay
+        renderVideo={renderVideo}
+        colorScheme="light"
+      />
     </ThemeRoot>
   )
 }
