@@ -337,6 +337,13 @@ async function enforceFinRouteOwnership(request: FastifyRequest): Promise<void> 
     if (typeof q.taskId === 'string' && q.taskId) await assertFilingTaskOwned(ownerId, q.taskId)
     return
   }
+  if (path === '/filing/returns/official/batch-run') {
+    // 指定客户必须归属本人;不指定时服务层按 ownerUserId 只筛本人名下客户的申报表
+    if (typeof body.clientId === 'string' && body.clientId) {
+      await assertClientOwned(ownerId, body.clientId)
+    }
+    return
+  }
   if (path === '/filing/returns/generate') {
     const taskId = typeof body.taskId === 'string' ? body.taskId : ''
     await assertFilingTaskOwned(ownerId, taskId)

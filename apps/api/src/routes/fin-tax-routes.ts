@@ -45,6 +45,7 @@ import { recordPrefillComparison } from '../services/fin-accounting/filing-recon
 import {
   getFilingOfficialScriptForReturn,
   preflightFilingReturnOfficial,
+  runFilingOfficialBatch,
   runFilingReturnOfficial,
   saveFilingOfficialScriptForReturn,
   scanFilingOfficialPage,
@@ -636,6 +637,30 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
         runFilingReturnOfficial(id, {
           confirm: parsed.data.confirm === true,
           userId,
+        }),
+      )
+    },
+  )
+
+  server.post(
+    '/filing/returns/official/batch-run',
+    async (request, reply) => {
+      const parsed = z
+        .object({
+          clientId: z.string().uuid().optional(),
+          period: PERIOD.optional(),
+          confirm: z.boolean().optional(),
+        })
+        .safeParse(request.body ?? {})
+      if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
+      const userId = userIdOf(request) ?? undefined
+      await guard(reply, () =>
+        runFilingOfficialBatch({
+          clientId: parsed.data.clientId,
+          period: parsed.data.period,
+          confirm: parsed.data.confirm === true,
+          userId,
+          ownerUserId: finOwnerId(request),
         }),
       )
     },
