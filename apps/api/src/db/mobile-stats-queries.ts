@@ -20,6 +20,7 @@ import { toRows } from '../utils/sql-rows.js'
 import { sql } from 'drizzle-orm'
 import { dbRead } from './index.js'
 import { bizDayStartUtc, bizDayKey } from '../utils/biz-day.js'
+import { notInternalUserSql } from '../services/external-business-scope.js'
 
 /** 安全提取 db.execute 结果为数组(兼容 postgres.js 数组 / {rows} 两种形态)。 */
 
@@ -59,11 +60,14 @@ interface TopPage {
 export async function getActiveUsers(since: Date): Promise<number> {
   const rows = await dbRead.execute(sql`
     SELECT COUNT(*)::int AS count FROM (
-      SELECT user_id FROM visit_logs WHERE user_id IS NOT NULL AND created_at >= ${since}
+      SELECT user_id FROM visit_logs
+      WHERE user_id IS NOT NULL AND created_at >= ${since} AND ${notInternalUserSql(sql`visit_logs.user_id`)}
       UNION
-      SELECT user_id FROM analytics_events WHERE user_id IS NOT NULL AND created_at >= ${since}
+      SELECT user_id FROM analytics_events
+      WHERE user_id IS NOT NULL AND created_at >= ${since} AND ${notInternalUserSql(sql`analytics_events.user_id`)}
       UNION
-      SELECT user_id FROM llm_call_logs WHERE created_at >= ${since}
+      SELECT user_id FROM llm_call_logs
+      WHERE created_at >= ${since} AND ${notInternalUserSql(sql`llm_call_logs.user_id`)}
     ) t
   `)
   return num(toRows(rows)[0]?.count)
@@ -74,6 +78,7 @@ export async function getNewUsers(dayStart: Date, nextDayStart: Date): Promise<n
   const rows = await dbRead.execute(sql`
     SELECT COUNT(*)::int AS count FROM users
     WHERE created_at >= ${dayStart} AND created_at < ${nextDayStart}
+      AND ${notInternalUserSql(sql`users.id`)}
   `)
   return num(toRows(rows)[0]?.count)
 }
@@ -84,6 +89,7 @@ export async function getSessions(dayStart: Date, nextDayStart: Date): Promise<n
     SELECT COUNT(DISTINCT session_id)::int AS count FROM visit_logs
     WHERE session_id IS NOT NULL AND session_id <> ''
       AND created_at >= ${dayStart} AND created_at < ${nextDayStart}
+      AND ${notInternalUserSql(sql`visit_logs.user_id`)}
   `)
   return num(toRows(rows)[0]?.count)
 }
@@ -94,13 +100,19 @@ export async function getDauTrend(days: number): Promise<DauPoint[]> {
   const rows = await dbRead.execute(sql`
     SELECT day, COUNT(DISTINCT user_id)::int AS dau FROM (
       SELECT to_char(created_at AT TIME ZONE 'Asia/Shanghai', 'YYYY-MM-DD') AS day, user_id
-      FROM visit_logs WHERE user_id IS NOT NULL AND created_at >= ${since}
+      FROM visit_logs
+      WHERE user_id IS NOT NULL AND created_at >= ${since}
+        AND ${notInternalUserSql(sql`visit_logs.user_id`)}
       UNION ALL
       SELECT to_char(created_at AT TIME ZONE 'Asia/Shanghai', 'YYYY-MM-DD') AS day, user_id
-      FROM analytics_events WHERE user_id IS NOT NULL AND created_at >= ${since}
+      FROM analytics_events
+      WHERE user_id IS NOT NULL AND created_at >= ${since}
+        AND ${notInternalUserSql(sql`analytics_events.user_id`)}
       UNION ALL
       SELECT to_char(created_at AT TIME ZONE 'Asia/Shanghai', 'YYYY-MM-DD') AS day, user_id
-      FROM llm_call_logs WHERE created_at >= ${since}
+      FROM llm_call_logs
+      WHERE created_at >= ${since}
+        AND ${notInternalUserSql(sql`llm_call_logs.user_id`)}
     ) t
     GROUP BY day ORDER BY day
   `)
@@ -132,6 +144,7 @@ export async function getDeviceDistribution(since: Date): Promise<DeviceSlice[]>
       COUNT(*)::int AS visits
     FROM visit_logs
     WHERE user_agent IS NOT NULL AND user_agent <> '' AND created_at >= ${since}
+      AND ${notInternalUserSql(sql`visit_logs.user_id`)}
     GROUP BY 1
   `)
   const raw = toRows(rows)
@@ -168,11 +181,13 @@ export async function getTopPages(since: Date, limit: number): Promise<TopPagesR
   const rows = await dbRead.execute(sql`
     SELECT url, COUNT(*)::int AS visits FROM visit_logs
     WHERE url IS NOT NULL AND url <> '' AND created_at >= ${since}
+      AND ${notInternalUserSql(sql`visit_logs.user_id`)}
     GROUP BY url ORDER BY visits DESC LIMIT ${limit}
   `)
   const totalRows = await dbRead.execute(sql`
     SELECT COUNT(*)::int AS count FROM visit_logs
     WHERE url IS NOT NULL AND url <> '' AND created_at >= ${since}
+      AND ${notInternalUserSql(sql`visit_logs.user_id`)}
   `)
   return {
     pages: toRows(rows).map((r) => ({
@@ -198,6 +213,7 @@ export async function getCrashRate(since: Date): Promise<number | null> {
     dbRead.execute(sql`
       SELECT COUNT(DISTINCT session_id)::int AS count FROM visit_logs
       WHERE session_id IS NOT NULL AND session_id <> '' AND created_at >= ${since}
+        AND ${notInternalUserSql(sql`visit_logs.user_id`)}
     `),
   ])
   const crashes = num(toRows(crashRows)[0]?.count)

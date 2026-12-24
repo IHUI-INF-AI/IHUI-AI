@@ -25,6 +25,9 @@ import { success, error } from '../../utils/response.js'
 import { requireAdmin } from '../../plugins/require-permission.js'
 import { bizDayStartUtc } from '../../utils/biz-day.js'
 import { sumRelayCostCentsSql } from '../../services/relay-cost.js'
+import { externalLlmCallCondition } from '../../services/external-business-scope.js'
+
+const EXTERNAL_LLM_CALL = externalLlmCallCondition(llmCallLogs.metadata, llmCallLogs.userId)
 
 // ===== 共享类型 =====
 interface PeriodAggregate {
@@ -59,7 +62,9 @@ async function aggregatePeriod(start: Date, end: Date): Promise<PeriodAggregate>
       p95LatencyMs: sql<number>`coalesce(percentile_cont(0.95) WITHIN GROUP (ORDER BY ${llmCallLogs.latencyMs})::int, 0)`,
     })
     .from(llmCallLogs)
-    .where(and(gte(llmCallLogs.createdAt, start), lte(llmCallLogs.createdAt, end)))
+    .where(
+      and(gte(llmCallLogs.createdAt, start), lte(llmCallLogs.createdAt, end), EXTERNAL_LLM_CALL),
+    )
   const r = rows[0]!
   const callCount = r.callCount
   return {
@@ -81,7 +86,9 @@ async function aggregateRange(start: Date, end: Date): Promise<RangeAggregate> {
       errorCount: sql<number>`count(*) filter (where ${llmCallLogs.status} = 'error')::int`,
     })
     .from(llmCallLogs)
-    .where(and(gte(llmCallLogs.createdAt, start), lte(llmCallLogs.createdAt, end)))
+    .where(
+      and(gte(llmCallLogs.createdAt, start), lte(llmCallLogs.createdAt, end), EXTERNAL_LLM_CALL),
+    )
   const r = rows[0]!
   const callCount = r.callCount
   return {
@@ -157,7 +164,13 @@ const relayStatsRoutes: FastifyPluginAsync = async (server) => {
           totalCostCents: sumRelayCostCentsSql(),
         })
         .from(llmCallLogs)
-        .where(and(gte(llmCallLogs.createdAt, todayStart), lte(llmCallLogs.createdAt, now)))
+        .where(
+          and(
+            gte(llmCallLogs.createdAt, todayStart),
+            lte(llmCallLogs.createdAt, now),
+            EXTERNAL_LLM_CALL,
+          ),
+        )
         .groupBy(llmCallLogs.model)
         .orderBy(desc(sql`count(*)::int`))
 
@@ -211,7 +224,9 @@ const relayStatsRoutes: FastifyPluginAsync = async (server) => {
           avgLatencyMs: sql<number>`coalesce(avg(${llmCallLogs.latencyMs}), 0)::int`,
         })
         .from(llmCallLogs)
-        .where(and(gte(llmCallLogs.createdAt, start), lte(llmCallLogs.createdAt, now)))
+        .where(
+          and(gte(llmCallLogs.createdAt, start), lte(llmCallLogs.createdAt, now), EXTERNAL_LLM_CALL),
+        )
         .groupBy(dayCol)
         .orderBy(dayCol)
 
@@ -266,7 +281,13 @@ const relayStatsRoutes: FastifyPluginAsync = async (server) => {
         })
         .from(llmCallLogs)
         .leftJoin(users, eq(llmCallLogs.userId, users.id))
-        .where(and(gte(llmCallLogs.createdAt, todayStart), lte(llmCallLogs.createdAt, now)))
+        .where(
+          and(
+            gte(llmCallLogs.createdAt, todayStart),
+            lte(llmCallLogs.createdAt, now),
+            EXTERNAL_LLM_CALL,
+          ),
+        )
         .groupBy(llmCallLogs.userId, users.username)
         .orderBy(desc(sumRelayCostCentsSql()))
         .limit(limit)

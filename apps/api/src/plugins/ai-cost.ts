@@ -18,6 +18,7 @@ import {
   type AiCostRecord,
 } from '@ihui/database'
 import { requireAdmin } from './require-permission.js'
+import { LIVE_COST_RECORD_INTERNAL_TEST_FILTER } from '../services/external-business-scope.js'
 import { success, error } from '../utils/response.js'
 import { roundCents as round6 } from '../utils/math.js'
 import { parsePositiveInt } from '../utils/positive-int.js'
@@ -757,6 +758,7 @@ const aiCostPlugin: FastifyPluginAsync = async (server: FastifyInstance) => {
       const conditions: SQL[] = [
         gte(aiCostRecords.createdAt, startDate),
         lte(aiCostRecords.createdAt, endDate),
+        LIVE_COST_RECORD_INTERNAL_TEST_FILTER,
       ]
       if (query.tenantId) {
         conditions.push(eq(aiCostRecords.tenantId, query.tenantId))
@@ -991,6 +993,7 @@ const aiCostPlugin: FastifyPluginAsync = async (server: FastifyInstance) => {
             gte(aiCostRecords.createdAt, startDate),
             lte(aiCostRecords.createdAt, endDate),
             isNotNull(aiCostRecords.userId),
+            LIVE_COST_RECORD_INTERNAL_TEST_FILTER,
           ),
         )
         .groupBy(aiCostRecords.userId, users.nickname, users.email, users.username)
@@ -1050,11 +1053,23 @@ const aiCostPlugin: FastifyPluginAsync = async (server: FastifyInstance) => {
         const [todayRow] = await db
           .select({ used: sum(aiCostRecords.totalTokens) })
           .from(aiCostRecords)
-          .where(and(eq(aiCostRecords.userId, userId), gte(aiCostRecords.createdAt, todayStart)))
+          .where(
+            and(
+              eq(aiCostRecords.userId, userId),
+              gte(aiCostRecords.createdAt, todayStart),
+              LIVE_COST_RECORD_INTERNAL_TEST_FILTER,
+            ),
+          )
         const [monthRow] = await db
           .select({ used: sum(aiCostRecords.cost) })
           .from(aiCostRecords)
-          .where(and(eq(aiCostRecords.userId, userId), gte(aiCostRecords.createdAt, monthStart)))
+          .where(
+            and(
+              eq(aiCostRecords.userId, userId),
+              gte(aiCostRecords.createdAt, monthStart),
+              LIVE_COST_RECORD_INTERNAL_TEST_FILTER,
+            ),
+          )
 
         const dailyTokenUsed = Number(todayRow?.used ?? 0)
         const monthlyCostUsed = Number(monthRow?.used ?? 0)
