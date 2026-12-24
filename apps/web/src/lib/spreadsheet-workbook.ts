@@ -60,6 +60,8 @@ export interface SpreadsheetSheetModel {
   readonly hiddenCols?: readonly number[]
   /** 工作表是否开启保护。 */
   readonly protected?: boolean
+  /** 工作表标签颜色（#RRGGBB）。 */
+  readonly tabColor?: string
   /** 条件格式高亮规则。 */
   readonly conditionalFormats?: readonly XlsxConditionalRule[]
   /** 数据验证规则。 */
@@ -491,6 +493,7 @@ interface XlsxSheetFeatures {
   readonly hiddenRows?: readonly number[]
   readonly hiddenCols?: readonly number[]
   readonly protected?: boolean
+  readonly tabColor?: string
   readonly conditionalFormats?: readonly XlsxConditionalRule[]
   readonly dataValidations?: readonly XlsxDataValidationRule[]
   readonly hyperlinks?: Readonly<Record<string, string>>
@@ -715,6 +718,11 @@ async function readXlsxSheetFeaturesBySheet(
       const protectionFlag = protectionMatch
         ? !['0', 'false'].includes((xmlAttr(protectionMatch[0], 'sheet') ?? '1').toLowerCase())
         : false
+      const sheetPrBlock = /<sheetPr\b[^>]*>([\s\S]*?)<\/sheetPr>/.exec(sheetXml)?.[1] ?? ''
+      const tabColorMatch = /<tabColor\b[^>]*\brgb="(?:[0-9A-Fa-f]{2})?([0-9A-Fa-f]{6})"/.exec(
+        sheetPrBlock,
+      )
+      const tabColor = tabColorMatch ? `#${tabColorMatch[1]!.toUpperCase()}` : undefined
       const conditionalFormats = parseConditionalFormats(sheetXml, palette)
       const dataValidations = parseDataValidations(sheetXml)
       const hyperlinks: Record<string, string> = {}
@@ -743,6 +751,7 @@ async function readXlsxSheetFeaturesBySheet(
         hiddenRows.length > 0 ||
         hiddenCols.length > 0 ||
         protectionFlag ||
+        tabColor ||
         conditionalFormats.length > 0 ||
         dataValidations.length > 0 ||
         Object.keys(hyperlinks).length > 0
@@ -758,6 +767,7 @@ async function readXlsxSheetFeaturesBySheet(
             ? { hiddenCols: [...new Set(hiddenCols)].sort((a, b) => a - b) }
             : {}),
           ...(protectionFlag ? { protected: true } : {}),
+          ...(tabColor ? { tabColor } : {}),
           ...(conditionalFormats.length > 0 ? { conditionalFormats } : {}),
           ...(dataValidations.length > 0 ? { dataValidations } : {}),
           ...(Object.keys(hyperlinks).length > 0 ? { hyperlinks } : {}),
@@ -921,6 +931,7 @@ export async function readSpreadsheetModel(
           ...(features?.hiddenRows ? { hiddenRows: features.hiddenRows } : {}),
           ...(features?.hiddenCols ? { hiddenCols: features.hiddenCols } : {}),
           ...(features?.protected ? { protected: true } : {}),
+          ...(features?.tabColor ? { tabColor: features.tabColor } : {}),
           ...(features?.conditionalFormats
             ? { conditionalFormats: features.conditionalFormats }
             : {}),

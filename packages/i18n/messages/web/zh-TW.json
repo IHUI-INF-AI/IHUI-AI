@@ -7870,105 +7870,56 @@
       "enabledLabel": "啟用",
       "cancel": "取消",
       "save": "儲存"
-    }
-,
+    },
     "visitTracking": {
-      "scopePublic": "前台"
-,
-      "scopeAdmin": "後台"
-,
-      "scopeAuth": "登入頁"
-,
-      "scopeAll": "全部"
-,
-      "badgeLogin": "登入"
-,
-      "platformAll": "全部端"
-,
-      "platformWeb": "網站"
-,
-      "platformRn": "行動端"
-,
-      "platformMp": "小程式"
-,
-      "platformEx": "外掛端"
-,
-      "totalPv": "總瀏覽量 PV"
-,
-      "totalUv": "總訪客數 UV"
-,
-      "ipCount": "IP 數"
-,
-      "memberCount": "會員數"
-,
-      "colPage": "頁面"
-,
-      "colScope": "訪問面"
-,
-      "colPlatform": "端"
-,
-      "colSharePv": "佔區間 PV"
-,
-      "colIp": "IP 位址"
-,
-      "colCity": "所在城市"
-,
-      "colPath": "訪問路徑"
-,
-      "colReferer": "來源"
-,
-      "colVisitDate": "訪問日期"
-,
-      "title": "訪問追蹤統計"
-,
-      "desc": "日期範圍篩選 · 前台/後台/登入頁口徑切換 · 排行可按端(網站/行動端/小程式)篩選 · PV/UV 趨勢 · 頁面使用排行 · 訪問明細"
-,
-      "partialError": "部分訪問資料暫不可用，已用「—」佔位或單獨標註，請稍後重新整理"
-,
-      "dateRange": "日期範圍："
-,
-      "to": "至"
-,
-      "query": "查詢"
-,
-      "last7": "近 7 天"
-,
-      "last30": "近 30 天"
-,
-      "scopeFilter": "訪問面："
-,
-      "loading": "載入中..."
-,
-      "pvTrend": "瀏覽量趨勢 (PV)"
-,
-      "uvTrend": "訪客數趨勢 (UV)"
-,
-      "trendUnavailable": "趨勢資料暫不可用，請稍後重新整理"
-,
-      "noData": "暫無資料"
-,
-      "topPages": "頁面使用排行 TOP 10"
-,
-      "sort": "排序"
-,
-      "sortPv": "按次數"
-,
-      "sortUv": "按人數"
-,
-      "usageSummary": "共 {pages} 個頁面 · 區間總 PV {pv}"
-,
-      "pageUsageUnavailable": "頁面排行暫不可用，請稍後重新整理"
-,
-      "details": "訪問明細"
-,
-      "searchPlaceholder": "輸入 IP / 路徑搜尋"
-,
-      "search": "搜尋"
-,
-      "detailsUnavailable": "訪問明細暫不可用，請稍後重新整理"
-,
-      "prev": "上一頁"
-,
+      "scopePublic": "前台",
+      "scopeAdmin": "後台",
+      "scopeAuth": "登入頁",
+      "scopeAll": "全部",
+      "badgeLogin": "登入",
+      "platformAll": "全部端",
+      "platformWeb": "網站",
+      "platformRn": "行動端",
+      "platformMp": "小程式",
+      "platformEx": "外掛端",
+      "totalPv": "總瀏覽量 PV",
+      "totalUv": "總訪客數 UV",
+      "ipCount": "IP 數",
+      "memberCount": "會員數",
+      "colPage": "頁面",
+      "colScope": "訪問面",
+      "colPlatform": "端",
+      "colSharePv": "佔區間 PV",
+      "colIp": "IP 位址",
+      "colCity": "所在城市",
+      "colPath": "訪問路徑",
+      "colReferer": "來源",
+      "colVisitDate": "訪問日期",
+      "title": "訪問追蹤統計",
+      "desc": "日期範圍篩選 · 前台/後台/登入頁口徑切換 · 排行可按端(網站/行動端/小程式)篩選 · PV/UV 趨勢 · 頁面使用排行 · 訪問明細",
+      "partialError": "部分訪問資料暫不可用，已用「—」佔位或單獨標註，請稍後重新整理",
+      "dateRange": "日期範圍：",
+      "to": "至",
+      "query": "查詢",
+      "last7": "近 7 天",
+      "last30": "近 30 天",
+      "scopeFilter": "訪問面：",
+      "loading": "載入中...",
+      "pvTrend": "瀏覽量趨勢 (PV)",
+      "uvTrend": "訪客數趨勢 (UV)",
+      "trendUnavailable": "趨勢資料暫不可用，請稍後重新整理",
+      "noData": "暫無資料",
+      "topPages": "頁面使用排行 TOP 10",
+      "sort": "排序",
+      "sortPv": "按次數",
+      "sortUv": "按人數",
+      "usageSummary": "共 {pages} 個頁面 · 區間總 PV {pv}",
+      "pageUsageUnavailable": "頁面排行暫不可用，請稍後重新整理",
+      "details": "訪問明細",
+      "searchPlaceholder": "輸入 IP / 路徑搜尋",
+      "search": "搜尋",
+      "detailsUnavailable": "訪問明細暫不可用，請稍後重新整理",
+      "prev": "上一頁",
       "next": "下一頁"
     }
   },
@@ -15479,8 +15430,7 @@
       "orderOldest": "最早優先",
       "clearSearch": "清除搜尋",
       "gestureHint": "單指拖動畫面 · 雙指縮放 · 點節點內按鈕可引用或複製",
-      "copy": "複製"
-,
+      "copy": "複製",
       "searchRecenter": "回到目前搜尋結果"
     },
     "promotionsActiveCount": "{count} 項限時活動進行中",
@@ -15501,8 +15451,7 @@
     "realtimeVoiceType": "改用文字輸入",
     "realtimeVoiceLoadDraft": "載入輸入框草稿",
     "realtimeVoiceTypePlaceholder": "輸入文字，按 Enter 傳送",
-    "realtimeVoiceSendText": "傳送文字"
-,
+    "realtimeVoiceSendText": "傳送文字",
     "realtimeVoiceNoDraft": "輸入框裡還沒有草稿"
   },
   "chatHistory": {
@@ -42210,7 +42159,14 @@
     "rotationCcw45": "逆時針 45°",
     "rotationCcw90": "逆時針 90°",
     "rotationCw45": "順時針 45°",
-    "rotationCw90": "順時針 90°"
+    "rotationCw90": "順時針 90°",
+    "tabColor": "工作表標籤顏色",
+    "tabColorNone": "無顏色",
+    "tabColorRed": "紅色",
+    "tabColorAmber": "琥珀橙",
+    "tabColorGreen": "綠色",
+    "tabColorBlue": "藍色",
+    "tabColorViolet": "紫色"
   },
   "socialInsuranceAssist": {
     "registerRef": "登記受理號",
