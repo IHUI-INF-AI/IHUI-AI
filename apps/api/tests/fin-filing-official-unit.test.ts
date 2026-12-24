@@ -14,8 +14,11 @@ import {
   findForbiddenFilingStep,
   isUncertainOfficialRun,
   normalizeTaxPageScan,
+  planOfficialBatch,
   resolveOfficialReceipt,
+  runFilingOfficialBatch,
   type FilingOfficialVarsRow,
+  type OfficialBatchRow,
   type TaxPageScan,
 } from '../src/services/fin-accounting/filing-official-service.js'
 import type { OfficialStep } from '../src/services/official-channel/step-runner.js'
@@ -313,6 +316,58 @@ describe('电子税务局页面扫描与 AI 校准提示', () => {
   it('页面没有任何可操作元素时明确提醒等待加载或进入具体申报表', () => {
     const guidance = buildOfficialScanGuidance(normalizeTaxPageScan({ title: '加载中' }))
     expect(guidance.warnings.join('\n')).toContain('未识别到可操作元素')
+  })
+})
+
+describe('多张申报表批量自动报送选单', () => {
+  const base: Omit<OfficialBatchRow, 'id' | 'formName' | 'taxType' | 'status'> = {
+    autoCheckOk: true,
+    reconcileOk: true,
+    uncertainPriorRun: false,
+  }
+  const rows: OfficialBatchRow[] = [
+    { ...base, id: 'r1', formName: '增值税主表', taxType: 'VAT', status: 'approved' },
+    { ...base, id: 'r2', formName: '增值税附表', taxType: 'VAT', status: 'filed' },
+    {
+      ...base,
+      id: 'r3',
+      formName: '企业所得税主表',
+      taxType: 'CIT',
+      status: 'approved',
+      reconcileOk: null,
+    },
+    {
+      ...base,
+      id: 'r4',
+      formName: '个人所得税表',
+      taxType: 'IIT',
+      status: 'approved',
+      uncertainPriorRun: true,
+    },
+    { ...base, id: 'r5', formName: '印花税表', taxType: 'STAMP', status: 'approved' },
+  ]
+  const scriptOf = (taxType: string) =>
+    taxType === 'STAMP'
+      ? { calibrated: false, steps: [] }
+      : { calibrated: true, steps: COMMIT_STEPS }
+
+  it('只挑硬闸门全部通过且脚本已校准的表,其余带阻断原因跳过', () => {
+    const plan = planOfficialBatch(rows, scriptOf)
+    expect(plan.runnable).toEqual(['r1'])
+    const codes = Object.fromEntries(plan.skipped.map((s) => [s.returnId, s.code]))
+    expect(codes).toMatchObject({
+      r2: 'FILING_RETURN_ALREADY_FILED',
+      r3: 'FILING_OFFICIAL_RECONCILE_REQUIRED',
+      r4: 'FILING_OFFICIAL_PRIOR_RUN_UNCERTAIN',
+      r5: 'FILING_OFFICIAL_SCRIPT_NOT_CALIBRATED',
+    })
+    expect(plan.skipped).toHaveLength(4)
+  })
+
+  it('批量自动报送缺少确认时直接拒绝,不进入查库或浏览器操作', async () => {
+    await expect(runFilingOfficialBatch({ confirm: false })).rejects.toMatchObject({
+      errorCode: 'FILING_OFFICIAL_CONFIRM_REQUIRED',
+    })
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

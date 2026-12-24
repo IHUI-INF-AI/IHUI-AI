@@ -12,7 +12,7 @@
  * 与正文提取(mammoth raw text)的非空行做 1:1 校验;任何一处对不上就**放弃写回**,
  * 由调用方降级 Markdown —— 宁可少一个格式,不能把文章错位写进别人的合同。
  *
- * 明确不支持:文本框(`w:txbxContent`,段落嵌套会让正则切分失真)。同样走降级。
+ * 文本框(`w:txbxContent`)内容按原样保留；正文与表格仍可编辑写回。
  */
 
 import { escapeHtml } from '@ihui/shared/utils/escape-html'
@@ -68,6 +68,16 @@ export interface DocxTableCellBorders {
 export interface DocxTableCellStyle {
   readonly align?: DocxTableCellAlign
   readonly bold?: boolean
+  /** 单元格内文字是否斜体。 */
+  readonly italic?: boolean
+  /** 单元格内文字是否加下划线。 */
+  readonly underline?: boolean
+  /** 单元格内文字是否加删除线。 */
+  readonly strike?: boolean
+  /** 单元格内文字字号（磅，步进 0.5）；null 表示清除显式字号。 */
+  readonly fontSize?: number | null
+  /** 单元格内文字颜色（六位十六进制）；null 表示清除显式颜色。 */
+  readonly color?: string | null
   /** 六位十六进制底纹色；null 表示清除底纹，undefined 表示不改动。 */
   readonly shade?: string | null
   /** 单元格垂直对齐；null 表示清除，undefined 表示不改动。 */
@@ -75,6 +85,8 @@ export interface DocxTableCellStyle {
   /** 单元格四边边框；null 表示清除单元格级边框，undefined 表示不改动。 */
   readonly borders?: DocxTableCellBorders | null
 }
+
+export type DocxTableAlign = 'left' | 'center' | 'right'
 
 export interface DocxEditableTable {
   /** 在 document.xml 全部顶层 `<w:tbl>` 中的顺序号。 */
@@ -89,6 +101,10 @@ export interface DocxEditableTable {
   readonly colWidths: readonly (number | null)[]
   /** 各行固定最小高度（单位：缇）；null 表示跟随内容自动高度。 */
   readonly rowHeights: readonly (number | null)[]
+  /** 整表对齐方式；null 表示使用表格默认对齐。 */
+  readonly tableAlign: DocxTableAlign | null
+  /** 首行是否在跨页时重复作为标题行。 */
+  readonly repeatHeader: boolean
 }
 
 export interface DocxTableEdit {
@@ -105,6 +121,10 @@ export interface DocxTableEdit {
   readonly colWidths?: readonly (number | null)[]
   /** 按保存后的行位置给出行高（单位：缇）；不传时保留原行高，null 清除行高。 */
   readonly rowHeights?: readonly (number | null)[]
+  /** 整表对齐方式；null 表示清除，undefined 表示不改动。 */
+  readonly tableAlign?: DocxTableAlign | null
+  /** 首行是否跨页重复作为标题行；不传时保留原设置。 */
+  readonly repeatHeader?: boolean
 }
 
 export interface DocxTablePatch {
@@ -209,6 +229,79 @@ interface ParagraphNode {
 /** 匹配 `<w:p ...>...</w:p>` 与自闭合 `<w:p/>`;文本框已提前排除,不存在嵌套段落。 */
 const PARAGRAPH_RE = /<w:p(?:\s+[^>]*)?(?:\/>|>[\s\S]*?<\/w:p>)/g
 
+/** 定位文档中的文本框内容区域；偏移与原文一致，便于屏蔽后仍按原位置切分段落。 */
+function docxTextboxRegions(xml: string): XmlRegion[] {
+  const tokenRe = /<(\/?)(w:txbxContent)\b[^>]*?(\/?)>/g
+  const regions: XmlRegion[] = []
+  let depth = 0
+  let start = -1
+  let match: RegExpExecArray | null
+  while ((match = tokenRe.exec(xml)) !== null) {
+    const closing = match[1] === '/'
+    const selfClosing = match[3] === '/'
+    if (closing) {
+      depth = Math.max(0, depth - 1)
+      if (depth === 0 && start >= 0) {
+        regions.push({ start, end: match.index + match[0].length })
+        start = -1
+      }
+    } else if (!selfClosing) {
+      if (depth === 0) start = match.index
+      depth += 1
+    }
+  }
+  return regions
+}
+
+/** 用等长空白替换文本框内容，保留所有标签偏移；用于让段落/表格切分跳过文本框内部节点。 */
+function maskDocxTextboxes(xml: string): string {
+  const regions = docxTextboxRegions(xml)
+  if (regions.length === 0) return xml
+  let out = ''
+  let cursor = 0
+  for (const region of regions) {
+    out += `${xml.slice(cursor, region.start)}${' '.repeat(region.end - region.start)}`
+    cursor = region.end
+  }
+  return out + xml.slice(cursor)
+}
+
+function mapDocxOutsideTextboxes(xml: string, fn: (chunk: string) => string): string {
+  const regions = docxTextboxRegions(xml)
+  if (regions.length === 0) return fn(xml)
+  let out = ''
+  let cursor = 0
+  for (const region of regions) {
+    out += fn(xml.slice(cursor, region.start)) + xml.slice(region.start, region.end)
+    cursor = region.end
+  }
+  return out + fn(xml.slice(cursor))
+}
+
+function findDocxOutsideTextboxMatch(
+  xml: string,
+  pattern: RegExp,
+): { readonly start: number; readonly end: number; readonly xml: string } | null {
+  const regions = docxTextboxRegions(xml)
+  const search = (segment: string, offset: number) => {
+    const match = pattern.exec(segment)
+    if (!match) return null
+    return {
+      start: offset + match.index,
+      end: offset + match.index + match[0].length,
+      xml: match[0],
+    }
+  }
+  if (regions.length === 0) return search(xml, 0)
+  let cursor = 0
+  for (const region of regions) {
+    const found = search(xml.slice(cursor, region.start), cursor)
+    if (found) return found
+    cursor = region.end
+  }
+  return search(xml.slice(cursor), cursor)
+}
+
 const TEXT_TOKEN_RE =
   /<w:t(?:\s+[^>]*)?>([\s\S]*?)<\/w:t>|<w:tab(?:\s+[^>]*)?\/>|<w:br(?:\s+[^>]*)?\/>/g
 
@@ -226,15 +319,18 @@ function paragraphText(xml: string): string {
 
 function parseParagraphs(xml: string): ParagraphNode[] {
   const nodes: ParagraphNode[] = []
+  const masked = maskDocxTextboxes(xml)
   PARAGRAPH_RE.lastIndex = 0
   let match: RegExpExecArray | null
-  while ((match = PARAGRAPH_RE.exec(xml)) !== null) {
-    const value = match[0]
+  while ((match = PARAGRAPH_RE.exec(masked)) !== null) {
+    const start = match.index
+    const end = start + match[0].length
+    const value = xml.slice(start, end)
     nodes.push({
-      start: match.index,
-      end: match.index + value.length,
+      start,
+      end,
       xml: value,
-      text: paragraphText(value),
+      text: paragraphText(match[0]),
     })
   }
   return nodes
@@ -253,30 +349,38 @@ function nonEmptyLines(text: string): string[] {
  * 其余 `<w:t>` 清空(不删 run,避免把批注/书签等附属节点一起丢掉)。
  */
 function setParagraphText(xml: string, text: string): string | null {
-  const textRe = /<w:t(?:\s+[^>]*)?>[\s\S]*?<\/w:t>/g
-  if (textRe.test(xml)) {
-    let first = true
-    return xml.replace(textRe, () => {
+  const textRe = /<w:t(?:\s[^>]*)?>[\s\S]*?<\/w:t>/g
+  let first = true
+  let replaced = false
+  const next = mapDocxOutsideTextboxes(xml, (chunk) => {
+    if (!/<w:t(?:\s[^>]*)?>[\s\S]*?<\/w:t>/.test(chunk)) return chunk
+    replaced = true
+    return chunk.replace(textRe, () => {
       const content = first ? escapeHtml(text) : ''
       first = false
       return `<w:t xml:space="preserve">${content}</w:t>`
     })
-  }
+  })
+  if (replaced) return next
 
-  const runMatch = /<w:r(?:\s+[^>]*)?>[\s\S]*?<\/w:r>/.exec(xml)
+  const runMatch = findDocxOutsideTextboxMatch(xml, /<w:r(?:\s[^>]*)?>[\s\S]*?<\/w:r>/)
   if (runMatch) {
-    const insertAt = runMatch.index + runMatch[0].lastIndexOf('</w:r>')
+    const insertAt = runMatch.start + runMatch.xml.lastIndexOf('</w:r>')
     return `${xml.slice(0, insertAt)}<w:t xml:space="preserve">${escapeHtml(
       text,
     )}</w:t>${xml.slice(insertAt)}`
   }
 
-  const open = /^<w:p(?:\s+[^>]*)?>/.exec(xml)
+  const open = /^<w:p(?:\s[^>]*)?>/.exec(xml)
   if (!open) return null
-  const pPr = /<w:pPr>[\s\S]*?<\/w:pPr>/.exec(xml)?.[0] ?? ''
-  return `${open[0]}${pPr}<w:r><w:t xml:space="preserve">${escapeHtml(text)}</w:t></w:r></w:p>`
+  const pPr = /<w:pPr>[\s\S]*?<\/w:pPr>/.exec(maskDocxTextboxes(xml))?.[0] ?? ''
+  const runXml = `<w:r><w:t xml:space="preserve">${escapeHtml(text)}</w:t></w:r>`
+  if (docxTextboxRegions(xml).length > 0) {
+    const insertAt = open[0].length + (xml.startsWith(pPr, open[0].length) ? pPr.length : 0)
+    return `${xml.slice(0, insertAt)}${runXml}${xml.slice(insertAt)}`
+  }
+  return `${open[0]}${pPr}${runXml}</w:p>`
 }
-
 interface LoadedDocxXml {
   readonly zip: JSZip
   readonly xml: string
@@ -1095,10 +1199,11 @@ interface XmlRegion {
 function documentTableRegions(xml: string): XmlRegion[] {
   const tokenRe = /<(\/?)(w:tbl)\b[^>]*?(\/?)>/g
   const regions: XmlRegion[] = []
+  const masked = maskDocxTextboxes(xml)
   let depth = 0
   let start = -1
   let match: RegExpExecArray | null
-  while ((match = tokenRe.exec(xml)) !== null) {
+  while ((match = tokenRe.exec(masked)) !== null) {
     const closing = match[1] === '/'
     const selfClosing = match[3] === '/'
     if (closing) {
@@ -1114,7 +1219,6 @@ function documentTableRegions(xml: string): XmlRegion[] {
   }
   return regions
 }
-
 function findChildRegions(
   xml: string,
   rootTag: 'w:tbl' | 'w:tr',
@@ -1210,7 +1314,7 @@ function stripNestedDocxTables(cellXml: string): string {
 }
 
 function docxCellText(cellXml: string): string {
-  const scrubbed = stripNestedDocxTables(cellXml)
+  const scrubbed = maskDocxTextboxes(stripNestedDocxTables(cellXml))
   const paragraphs = scrubbed.match(/<w:p(?:\s+[^>]*)?(?:\/>|>[\s\S]*?<\/w:p>)/g) ?? []
   return paragraphs
     .map((paragraph) => paragraphText(paragraph))
@@ -1228,23 +1332,63 @@ function docxCellAlignOf(cellXml: string): DocxTableCellAlign | undefined {
   return undefined
 }
 
-function docxCellBoldOf(cellXml: string): boolean | undefined {
+function docxCellMarkOf(cellXml: string, tag: string): boolean | undefined {
   const scrubbed = stripNestedDocxTables(cellXml)
   const runs = scrubbed.match(/<w:r(?:\s+[^>]*)?>[\s\S]*?<\/w:r>/g) ?? []
   let sawTextRun = false
-  let allBold = true
+  let allMarked = true
+  const pattern = new RegExp(`<w:${tag}(?:\\s+[^>]*)?/>`)
   for (const run of runs) {
-    if (!/<w:t(?:\s[^>]*)?>/.test(run)) continue
+    if (!/<w:t(?:\s+[^>]*)?>/.test(run)) continue
     sawTextRun = true
     const rPr = /<w:rPr>[\s\S]*?<\/w:rPr>/.exec(run)?.[0] ?? ''
-    const b = /<w:b(?:\s+[^>]*)?\/>/.exec(rPr)
-    const bold = !!b && !/w:val="(?:0|false|off)"/i.test(b[0])
-    if (!bold) {
-      allBold = false
+    const mark = pattern.exec(rPr)
+    const marked = !!mark && !/w:val="(?:0|false|off|none)"/i.test(mark[0])
+    if (!marked) {
+      allMarked = false
       break
     }
   }
-  return sawTextRun && allBold ? true : undefined
+  return sawTextRun && allMarked ? true : undefined
+}
+
+function docxCellBoldOf(cellXml: string): boolean | undefined {
+  return docxCellMarkOf(cellXml, 'b')
+}
+
+function docxCellFontSizeOf(cellXml: string): number | undefined {
+  const scrubbed = stripNestedDocxTables(cellXml)
+  const runs = scrubbed.match(/<w:r(?:\s+[^>]*)?>[\s\S]*?<\/w:r>/g) ?? []
+  let sawTextRun = false
+  let value: number | undefined
+  for (const run of runs) {
+    if (!/<w:t(?:\s+[^>]*)?>/.test(run)) continue
+    const rPr = /<w:rPr>[\s\S]*?<\/w:rPr>/.exec(run)?.[0] ?? ''
+    const halfPoints = Number(/<w:sz\b[^>]*w:val="(\d+)"/.exec(rPr)?.[1])
+    if (!Number.isFinite(halfPoints) || halfPoints <= 0) return undefined
+    const size = halfPoints / 2
+    if (!sawTextRun) value = size
+    else if (value !== size) return undefined
+    sawTextRun = true
+  }
+  return sawTextRun ? value : undefined
+}
+
+function docxCellColorOf(cellXml: string): string | undefined {
+  const scrubbed = stripNestedDocxTables(cellXml)
+  const runs = scrubbed.match(/<w:r(?:\s+[^>]*)?>[\s\S]*?<\/w:r>/g) ?? []
+  let sawTextRun = false
+  let value: string | undefined
+  for (const run of runs) {
+    if (!/<w:t(?:\s+[^>]*)?>/.test(run)) continue
+    const rPr = /<w:rPr>[\s\S]*?<\/w:rPr>/.exec(run)?.[0] ?? ''
+    const color = /<w:color\b[^>]*w:val="([0-9A-Fa-f]{6})"/.exec(rPr)?.[1]?.toUpperCase()
+    if (!color) return undefined
+    if (!sawTextRun) value = color
+    else if (value !== color) return undefined
+    sawTextRun = true
+  }
+  return sawTextRun ? value : undefined
 }
 
 function docxCellShadeOf(cellXml: string): string | undefined {
@@ -1289,17 +1433,32 @@ function docxCellStyleOf(cellXml: string): DocxTableCellStyle | null {
   const style: {
     align?: DocxTableCellAlign
     bold?: boolean
+    italic?: boolean
+    underline?: boolean
+    strike?: boolean
+    fontSize?: number
+    color?: string
     shade?: string
     vertical?: DocxTableCellVertical
     borders?: DocxTableCellBorders
   } = {}
   const align = docxCellAlignOf(cellXml)
   const bold = docxCellBoldOf(cellXml)
+  const italic = docxCellMarkOf(cellXml, 'i')
+  const underline = docxCellMarkOf(cellXml, 'u')
+  const strike = docxCellMarkOf(cellXml, 'strike')
+  const fontSize = docxCellFontSizeOf(cellXml)
+  const color = docxCellColorOf(cellXml)
   const shade = docxCellShadeOf(cellXml)
   const vertical = docxCellVerticalOf(cellXml)
   const borders = docxCellBordersOf(cellXml)
   if (align) style.align = align
   if (bold) style.bold = bold
+  if (italic) style.italic = italic
+  if (underline) style.underline = underline
+  if (strike) style.strike = strike
+  if (fontSize !== undefined) style.fontSize = fontSize
+  if (color) style.color = color
   if (shade) style.shade = shade
   if (vertical) style.vertical = vertical
   if (borders) style.borders = borders
@@ -1322,6 +1481,23 @@ function docxRowHeightOf(rowXml: string): number | null {
   return Number.isFinite(value) && value > 0 ? value : null
 }
 
+function docxTableAlignOf(tableXml: string): DocxTableAlign | null {
+  const tblPr = /<w:tblPr>[\s\S]*?<\/w:tblPr>/.exec(tableXml)?.[0] ?? ''
+  const value = /<w:jc\b[^>]*w:val="([^"]+)"/.exec(tblPr)?.[1]?.toLowerCase()
+  if (value === 'center') return 'center'
+  if (value === 'right' || value === 'end') return 'right'
+  if (value === 'left' || value === 'start') return 'left'
+  return null
+}
+
+function docxRowRepeatHeaderOf(rowXml: string): boolean {
+  const trPr = /<w:trPr>[\s\S]*?<\/w:trPr>/.exec(rowXml)?.[0] ?? ''
+  const tag = /<w:tblHeader\b[^>]*?\/?>/.exec(trPr)?.[0]
+  if (!tag) return false
+  const value = /w:val="([^"]*)"/.exec(tag)?.[1]?.toLowerCase()
+  return !value || !['false', '0', 'off'].includes(value)
+}
+
 function extractDocxTables(xml: string): DocxEditableTable[] {
   const tables: DocxEditableTable[] = []
   for (const table of parseDocxTableNodes(xml)) {
@@ -1341,6 +1517,8 @@ function extractDocxTables(xml: string): DocxEditableTable[] {
       cellStyles,
       colWidths: docxTableColWidthsOf(table.xml, colCount),
       rowHeights: table.rows.map((row) => docxRowHeightOf(row.xml)),
+      tableAlign: docxTableAlignOf(table.xml),
+      repeatHeader: docxRowRepeatHeaderOf(table.rows[0]!.xml),
     })
   }
   return tables
@@ -1385,18 +1563,59 @@ function setDocxParagraphAlign(paragraphXml: string, align: DocxTableCellAlign):
   return `${openMatch[0]}${nextPPr}${paragraphXml.slice(openMatch[0].length)}`
 }
 
-function applyDocxCellBold(cellXml: string, bold: boolean): string {
+function applyDocxCellMark(cellXml: string, tag: string, enabled: boolean, extra = ''): string {
   return cellXml.replace(/<w:r(?:\s+[^>]*)?>[\s\S]*?<\/w:r>/g, (run) => {
     const rPrMatch = /<w:rPr>([\s\S]*?)<\/w:rPr>/.exec(run)
     if (rPrMatch) {
-      const nextRPr = applyMark(rPrMatch[1]!, 'b', bold)
+      const nextRPr = applyMark(rPrMatch[1]!, tag, enabled, extra)
       const nextXml = nextRPr ? `<w:rPr>${nextRPr}</w:rPr>` : ''
       return run.replace(rPrMatch[0], nextXml)
     }
-    if (!bold) return run
+    if (!enabled) return run
     const openMatch = /^<w:r(?:\s+[^>]*)?>/.exec(run)
     if (!openMatch) return run
-    return `${openMatch[0]}<w:rPr><w:b/></w:rPr>${run.slice(openMatch[0].length)}`
+    return `${openMatch[0]}<w:rPr><w:${tag}${extra}/></w:rPr>${run.slice(openMatch[0].length)}`
+  })
+}
+
+function applyDocxCellBold(cellXml: string, bold: boolean): string {
+  return applyDocxCellMark(cellXml, 'b', bold)
+}
+
+function applyDocxCellFontSize(cellXml: string, fontSize: number | null): string {
+  const halfPoints = fontSize === null ? null : Math.round(fontSize * 2)
+  return cellXml.replace(/<w:r(?:\s+[^>]*)?>[\s\S]*?<\/w:r>/g, (run) => {
+    const rPrMatch = /<w:rPr>([\s\S]*?)<\/w:rPr>/.exec(run)
+    if (rPrMatch) {
+      const cleaned = removeWordTag(removeWordTag(rPrMatch[1]!, 'sz'), 'szCs')
+      const nextRPr =
+        halfPoints === null
+          ? cleaned
+          : `${cleaned}<w:sz w:val="${halfPoints}"/><w:szCs w:val="${halfPoints}"/>`
+      const nextXml = nextRPr ? `<w:rPr>${nextRPr}</w:rPr>` : ''
+      return run.replace(rPrMatch[0], nextXml)
+    }
+    if (halfPoints === null) return run
+    const openMatch = /^<w:r(?:\s+[^>]*)?>/.exec(run)
+    if (!openMatch) return run
+    return `${openMatch[0]}<w:rPr><w:sz w:val="${halfPoints}"/><w:szCs w:val="${halfPoints}"/></w:rPr>${run.slice(openMatch[0].length)}`
+  })
+}
+
+function applyDocxCellColor(cellXml: string, color: string | null): string {
+  const normalized = color === null ? null : color.toUpperCase()
+  return cellXml.replace(/<w:r(?:\s+[^>]*)?>[\s\S]*?<\/w:r>/g, (run) => {
+    const rPrMatch = /<w:rPr>([\s\S]*?)<\/w:rPr>/.exec(run)
+    if (rPrMatch) {
+      const cleaned = removeWordTag(rPrMatch[1]!, 'color')
+      const nextRPr = normalized === null ? cleaned : `${cleaned}<w:color w:val="${normalized}"/>`
+      const nextXml = nextRPr ? `<w:rPr>${nextRPr}</w:rPr>` : ''
+      return run.replace(rPrMatch[0], nextXml)
+    }
+    if (normalized === null) return run
+    const openMatch = /^<w:r(?:\s+[^>]*)?>/.exec(run)
+    if (!openMatch) return run
+    return `${openMatch[0]}<w:rPr><w:color w:val="${normalized}"/></w:rPr>${run.slice(openMatch[0].length)}`
   })
 }
 
@@ -1466,6 +1685,12 @@ function applyDocxCellStyle(cellXml: string, style: DocxTableCellStyle): string 
     )
   }
   if (style.bold !== undefined) next = applyDocxCellBold(next, style.bold)
+  if (style.italic !== undefined) next = applyDocxCellMark(next, 'i', style.italic)
+  if (style.underline !== undefined)
+    next = applyDocxCellMark(next, 'u', style.underline, ' w:val="single"')
+  if (style.strike !== undefined) next = applyDocxCellMark(next, 'strike', style.strike)
+  if (style.fontSize !== undefined) next = applyDocxCellFontSize(next, style.fontSize)
+  if (style.color !== undefined) next = applyDocxCellColor(next, style.color)
   if (style.shade !== undefined) next = applyDocxCellShade(next, style.shade)
   if (style.vertical !== undefined) next = applyDocxCellVertical(next, style.vertical)
   if (style.borders !== undefined) next = applyDocxCellBorders(next, style.borders)
@@ -1496,6 +1721,46 @@ function applyDocxRowHeight(rowXml: string, height: number | null): string {
       insertAt >= 0
         ? `${base.slice(0, insertAt)}${trHeight}${base.slice(insertAt)}`
         : `${base}${trHeight}`
+  }
+  const nextPr = inner ? `<w:trPr>${inner}</w:trPr>` : ''
+  if (trPrMatch) return rowXml.replace(trPrMatch[0], nextPr)
+  if (!nextPr) return rowXml
+  return `${openMatch[0]}${nextPr}${rowXml.slice(openMatch[0].length)}`
+}
+
+function applyDocxTableAlign(prefix: string, align: DocxTableAlign | null | undefined): string {
+  if (align === undefined) return prefix
+  const match = /<w:tblPr>([\s\S]*?)<\/w:tblPr>/.exec(prefix)
+  const base = match ? removeWordTag(match[1]!, 'jc') : ''
+  const jc = align ? `<w:jc w:val="${align}"/>` : ''
+  let inner = base
+  if (jc) {
+    const insertAt = base.search(
+      /<w:(?:tblCellSpacing|tblInd|tblBorders|shd|tblLayout|tblCellMar|tblLook|tblCaption|tblDescription)\b/,
+    )
+    inner =
+      insertAt >= 0 ? `${base.slice(0, insertAt)}${jc}${base.slice(insertAt)}` : `${base}${jc}`
+  }
+  const nextPr = inner ? `<w:tblPr>${inner}</w:tblPr>` : ''
+  if (match) return prefix.replace(match[0], nextPr)
+  if (!nextPr) return prefix
+  return `${nextPr}${prefix}`
+}
+
+function applyDocxRowRepeatHeader(rowXml: string, repeat: boolean | undefined): string {
+  if (repeat === undefined) return rowXml
+  const openMatch = /^<w:tr(?:\s[^>]*)?>/.exec(rowXml)
+  if (!openMatch) return rowXml
+  const trPrMatch = /<w:trPr>([\s\S]*?)<\/w:trPr>/.exec(rowXml)
+  const base = trPrMatch ? removeWordTag(trPrMatch[1]!, 'tblHeader') : ''
+  let inner = base
+  if (repeat) {
+    const header = '<w:tblHeader/>'
+    const insertAt = base.search(/<w:(?:tblCellSpacing|jc|hidden|ins|del|trPrChange)\b/)
+    inner =
+      insertAt >= 0
+        ? `${base.slice(0, insertAt)}${header}${base.slice(insertAt)}`
+        : `${base}${header}`
   }
   const nextPr = inner ? `<w:trPr>${inner}</w:trPr>` : ''
   if (trPrMatch) return rowXml.replace(trPrMatch[0], nextPr)
@@ -1595,6 +1860,8 @@ function transformDocxTableXml(
   cellStyles?: readonly (readonly (DocxTableCellStyle | null | undefined)[] | undefined)[],
   colWidths?: readonly (number | null)[],
   rowHeights?: readonly (number | null)[],
+  tableAlign?: DocxTableAlign | null,
+  repeatHeader?: boolean,
 ): string | null {
   const openMatch = /^<w:tbl(?:\s[^>]*)?>/.exec(tableXml)
   const closeIndex = tableXml.lastIndexOf('</w:tbl>')
@@ -1634,11 +1901,12 @@ function transformDocxTableXml(
 
   const firstRow = nodes[0]!
   const lastRow = nodes[nodes.length - 1]!
-  const prefix = updateDocxTableGrid(
+  let prefix = updateDocxTableGrid(
     tableXml.slice(openMatch[0].length, firstRow.start),
     colOrigins,
     colWidths,
   )
+  prefix = applyDocxTableAlign(prefix, tableAlign)
   const suffix = tableXml.slice(lastRow.end, closeIndex)
   const rebuiltRows: string[] = []
 
@@ -1705,6 +1973,9 @@ function transformDocxTableXml(
     )
   }
 
+  if (rebuiltRows.length > 0 && repeatHeader !== undefined) {
+    rebuiltRows[0] = applyDocxRowRepeatHeader(rebuiltRows[0]!, repeatHeader)
+  }
   const next =
     tableXml.slice(0, openMatch[0].length) + prefix + rebuiltRows.join('') + suffix + '</w:tbl>'
   return next
@@ -1754,6 +2025,26 @@ function validTableCellStyles(
         return false
       }
       if (style.bold !== undefined && typeof style.bold !== 'boolean') return false
+      if (style.italic !== undefined && typeof style.italic !== 'boolean') return false
+      if (style.underline !== undefined && typeof style.underline !== 'boolean') return false
+      if (style.strike !== undefined && typeof style.strike !== 'boolean') return false
+      if (
+        style.fontSize !== undefined &&
+        style.fontSize !== null &&
+        (typeof style.fontSize !== 'number' ||
+          !Number.isFinite(style.fontSize) ||
+          style.fontSize < 6 ||
+          style.fontSize > 96)
+      ) {
+        return false
+      }
+      if (
+        style.color !== undefined &&
+        style.color !== null &&
+        (typeof style.color !== 'string' || !/^[0-9A-Fa-f]{6}$/.test(style.color))
+      ) {
+        return false
+      }
       if (
         style.shade !== undefined &&
         style.shade !== null &&
@@ -1845,6 +2136,18 @@ export async function patchDocxTables(
     if (!validTableSizes(edit.colWidths, cols) || !validTableSizes(edit.rowHeights, rows.length)) {
       return { bytes: null, reason: 'table-invalid' }
     }
+    if (
+      edit.tableAlign !== undefined &&
+      edit.tableAlign !== null &&
+      edit.tableAlign !== 'left' &&
+      edit.tableAlign !== 'center' &&
+      edit.tableAlign !== 'right'
+    ) {
+      return { bytes: null, reason: 'table-invalid' }
+    }
+    if (edit.repeatHeader !== undefined && typeof edit.repeatHeader !== 'boolean') {
+      return { bytes: null, reason: 'table-invalid' }
+    }
   }
 
   let nextXml = xml
@@ -1861,6 +2164,8 @@ export async function patchDocxTables(
       edit.cellStyles,
       edit.colWidths,
       edit.rowHeights,
+      edit.tableAlign,
+      edit.repeatHeader,
     )
     if (nextTable === null) return { bytes: null, reason: 'table-invalid' }
     if (nextTable === tableXml) continue
@@ -1913,10 +2218,7 @@ async function patchDocxParagraphItems<T extends ParagraphBuilderItem>(
   if ('reason' in loaded) return { bytes: null, reason: loaded.reason }
   const { zip, xml } = loaded
 
-  // 文本框里会出现嵌套 <w:p>,正则切分会把外层段落提前截断,直接放弃写回。
-  if (xml.includes('<w:txbxContent')) {
-    return { bytes: null, reason: 'textbox-unsupported' }
-  }
+  // 文本框内部段落由 maskDocxTextboxes 屏蔽，正文写回时保持文本框内容原样。
 
   const docParagraphs = parseParagraphs(xml).filter((node) => node.text.trim().length > 0)
   const originalLines = nonEmptyLines(originalText)
@@ -2285,18 +2587,19 @@ async function readDocxHyperlinkRelationships(zip: JSZip): Promise<Map<string, s
 }
 
 function paragraphInnerHtml(xml: string, links: ReadonlyMap<string, string>): string {
-  if (!xml.includes('<w:hyperlink')) {
+  const content = maskDocxTextboxes(xml)
+  if (!content.includes('<w:hyperlink')) {
     let plain = ''
     DOCX_RUN_RE.lastIndex = 0
     let match: RegExpExecArray | null
-    while ((match = DOCX_RUN_RE.exec(xml)) !== null) plain += runHtml(match[0])
+    while ((match = DOCX_RUN_RE.exec(content)) !== null) plain += runHtml(match[0])
     return plain
   }
   let html = ''
   const tokenRe =
     /<w:hyperlink\b([^>]*)>([\s\S]*?)<\/w:hyperlink>|<w:r(?:\s+[^>]*)?>[\s\S]*?<\/w:r>/g
   let match: RegExpExecArray | null
-  while ((match = tokenRe.exec(xml)) !== null) {
+  while ((match = tokenRe.exec(content)) !== null) {
     if (match[2] === undefined) {
       html += runHtml(match[0])
       continue
@@ -2314,7 +2617,6 @@ function paragraphInnerHtml(xml: string, links: ReadonlyMap<string, string>): st
   }
   return html
 }
-
 /** 读出 docx 段落正文，生成可直接喂给现有富文本编辑器的初始 HTML。 */
 const DOCX_HEADER_REL_TYPE =
   'http://schemas.openxmlformats.org/officeDocument/2006/relationships/header'
@@ -3062,16 +3364,6 @@ export async function extractDocxEditorSeed(data: Uint8Array): Promise<{
   const { zip, xml } = loaded
   const pageLayout = await readDocxPageLayout(zip, xml)
   const hyperlinkRelations = await readDocxHyperlinkRelationships(zip)
-  if (xml.includes('<w:txbxContent')) {
-    return {
-      html: '',
-      paragraphs: [],
-      images: [],
-      tables: [],
-      pageLayout,
-      reason: 'textbox-unsupported',
-    }
-  }
   const nodes = parseParagraphs(xml).filter((node) => node.text.trim().length > 0)
   const images = await extractDocxImages(zip, xml)
   const tables = extractDocxTables(xml)
@@ -3094,7 +3386,8 @@ export async function extractDocxEditorSeed(data: Uint8Array): Promise<{
     }
   }
   for (const node of nodes) {
-    const pPr = /<w:pPr>[\s\S]*?<\/w:pPr>/.exec(node.xml)?.[0] ?? ''
+    const maskedNode = maskDocxTextboxes(node.xml)
+    const pPr = /<w:pPr>[\s\S]*?<\/w:pPr>/.exec(maskedNode)?.[0] ?? ''
     const heading = headingLevelOf(pPr)
     const align = alignmentOf(pPr)
     const styleParts: string[] = []
@@ -3777,7 +4070,8 @@ function buildRichParagraphXml(
     return setParagraphText(`<w:p>${templateXml.replace(/^<w:p\s*\/>/, '')}</w:p>`, paragraph.text)
   }
 
-  let pPr = /<w:pPr>[\s\S]*?<\/w:pPr>/.exec(templateXml)?.[0] ?? ''
+  const maskedTemplate = maskDocxTextboxes(templateXml)
+  let pPr = /<w:pPr>[\s\S]*?<\/w:pPr>/.exec(maskedTemplate)?.[0] ?? ''
   if (paragraph.align) {
     const jcValue =
       paragraph.align === 'justify' ? 'both' : paragraph.align === 'left' ? 'left' : paragraph.align
@@ -3790,7 +4084,7 @@ function buildRichParagraphXml(
   pPr = applyParagraphLayout(pPr, paragraph)
   pPr = applyListNumbering(pPr, paragraph, numberingPlan)
 
-  const firstRun = /<w:r(?:\s+[^>]*)?>[\s\S]*?<\/w:r>/.exec(templateXml)?.[0] ?? ''
+  const firstRun = /<w:r(?:\s+[^>]*)?>[\s\S]*?<\/w:r>/.exec(maskedTemplate)?.[0] ?? ''
   let baseRPr = /<w:rPr>([\s\S]*?)<\/w:rPr>/.exec(firstRun)?.[1] ?? ''
   // 原首 run 的字体/字号/颜色/高亮不能泄漏到本次编辑后的每个 run：
   // 提取种子时这些格式已逐 run 写进 HTML，这里按 run 显式重放。
@@ -3869,10 +4163,24 @@ function buildRichParagraphXml(
   const runXml = runParts.join('')
 
   const open = /^<w:p(?:\s+[^>]*)?>/.exec(templateXml)?.[0] ?? '<w:p>'
-  const preservedDrawings = (templateXml.match(new RegExp(DOCX_DRAWING_RE_SOURCE, 'g')) ?? [])
-    .map((drawing) => `<w:r>${drawing}</w:r>`)
-    .join('')
-  return `${open}${pPr}${runXml}${preservedDrawings}</w:p>`
+  return `${open}${pPr}${runXml}${preservedRichNonTextXml(templateXml)}</w:p>`
+}
+
+/** 保留原段落里不属于正文文字的图形、VML 与文本框 run，避免富文本写回丢失。 */
+function preservedRichNonTextXml(templateXml: string): string {
+  const pieces: string[] = []
+  for (const drawing of templateXml.match(new RegExp(DOCX_DRAWING_RE_SOURCE, 'g')) ?? []) {
+    pieces.push(`<w:r>${drawing}</w:r>`)
+  }
+  for (const pict of templateXml.match(/<w:pict(?:\s[^>]*)?>[\s\S]*?<\/w:pict>/g) ?? []) {
+    pieces.push(`<w:r>${pict}</w:r>`)
+  }
+  for (const run of templateXml.match(
+    /<w:r(?:\s[^>]*)?>\s*<w:txbxContent(?:\s[^>]*)?>[\s\S]*?<\/w:txbxContent>\s*<\/w:r>/g,
+  ) ?? []) {
+    pieces.push(run)
+  }
+  return pieces.join('')
 }
 
 /** 用编辑器里的富文本段落写回原 docx（保留原段落样式与结构，只改被编辑的段落）。 */

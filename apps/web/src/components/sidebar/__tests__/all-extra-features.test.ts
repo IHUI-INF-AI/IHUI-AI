@@ -200,6 +200,38 @@ describe('全部功能 · 补录清单（ALL_EXTRA_FEATURE_GROUPS）', () => {
     }
   })
 
+  it('AI 总管、热门文章、圈子发帖、发布问题、证书下载与开发者门户等八页补齐进全部功能目录', () => {
+    const byHref = new Map(items.map((item) => [item.href, item]))
+    for (const [href, label] of [
+      ['/master', 'AI 总管'],
+      ['/master/approvals', '待你确认'],
+      ['/developers', '开发者门户'],
+      ['/news/articles/hot', '热门文章'],
+      ['/community/circles/post', '发帖'],
+      ['/community/asks/edit', '发布问题'],
+      ['/recruitment', '招募计划'],
+      ['/certificate/download', '证书下载'],
+    ] as const) {
+      expect(byHref.get(href)?.dynamicLabel, href).toBe(label)
+    }
+  })
+
+  it('公开信息页关于、常见问题、服务状态与营业执照公示补齐进全部功能目录', () => {
+    const byHref = new Map(items.map((item) => [item.href, item]))
+    for (const [href, label] of [
+      ['/about', '关于智汇 AI'],
+      ['/faq', '常见问题'],
+      ['/status', '服务状态'],
+      ['/business-license', '营业执照公示'],
+    ] as const) {
+      expect(byHref.get(href)?.dynamicLabel, href).toBe(label)
+    }
+  })
+
+  it('文章发布页补齐进全部功能目录', () => {
+    expect(items.find((item) => item.href === '/news/articles/edit')?.dynamicLabel).toBe('发布文章')
+  })
+
   it('会员考试报名页补齐进全部功能目录', () => {
     expect(items.find((item) => item.href === '/member/exam/sign-up')?.dynamicLabel).toBe(
       '考试报名',

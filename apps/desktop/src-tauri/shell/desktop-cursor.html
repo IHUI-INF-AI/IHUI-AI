@@ -74,6 +74,7 @@
     .stage.play[data-kind="click"] .pointer { animation: press 260ms ease-out both; }
     .stage.play[data-kind="move"] .pointer { animation: arrive 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
     .stage.play[data-kind="scroll"] .pointer { animation: scroll-nudge 560ms ease-out both; }
+    .stage.play[data-kind="type"] .pointer, .stage.play[data-kind="drag"] .pointer { animation: press 260ms ease-out both; }
     .chevrons { position: absolute; left: 28px; top: 3px; display: none; flex-direction: column; gap: 2px; }
     .chevrons i { display: block; width: 8px; height: 8px; border-right: 2px solid var(--accent); border-bottom: 2px solid var(--accent); transform: rotate(45deg); }
     .stage[data-kind="scroll"] .chevrons { display: flex; }

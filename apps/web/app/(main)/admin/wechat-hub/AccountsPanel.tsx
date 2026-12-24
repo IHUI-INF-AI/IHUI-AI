@@ -20,7 +20,6 @@ import DeleteAccountDialog from './DeleteAccountDialog'
 import QrLoginDialog from './QrLoginDialog'
 import SettingsDialog from './SettingsDialog'
 import {
-  BACKEND_LABELS,
   readWechatPushHealth,
   WECHAT_STATUS_DOT_CLASS,
   WechatStatusBadge,
@@ -61,6 +60,7 @@ export default function AccountsPanel({
   onChanged: () => void
 }) {
   const t = useTranslations('admin.wechatAccountsPanel')
+  const tCommon = useTranslations('admin.wechatCommon')
   const qc = useQueryClient()
   const [qrAccountId, setQrAccountId] = React.useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = React.useState<WechatAccountView | null>(null)
@@ -172,7 +172,13 @@ export default function AccountsPanel({
                         ) : null}
                       </span>
                       <span className="mt-0.5 block truncate text-label text-muted-foreground">
-                        {BACKEND_LABELS[account.backend] ?? account.backend}
+                        {account.backend === 'ilink'
+                          ? tCommon('backendIlink')
+                          : account.backend === 'bridge'
+                            ? tCommon('backendBridge')
+                            : account.backend === 'mock'
+                              ? tCommon('backendMock')
+                              : account.backend}
                         {account.allowlistEnabled ? ` · ${t('allowlist')}` : ''}
                         {account.externalId ? ` · ${account.externalId}` : ''} · {t('lastPoll', { time: formatWechatMonthDayTime(account.lastPollAt, t('never')) })}
                       </span>
