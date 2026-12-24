@@ -221,54 +221,45 @@ def _spawn_browser(chrome_path: str, port: int, login_url: str, profile_dir: str
 
 
 async def launch_chrome_for_import(platform: str, *, user_id: str) -> dict[str, Any]:
-    """为本平台拉起一个带 CDP 调试端口的浏览器窗口,打开平台登录页。
+    """在项目自有浏览器(智汇AI内置浏览器)新标签打开平台登录页。
 
-    ``user_id`` 用于登记端口属主(AIS-094):后续 import-chrome 只接受本账号
-    拉起的端口,防止他人猜中端口导走登录态。
-
-    Returns:
-        {"launched": bool, "port": int|None, "login_url": str|None,
-         "browser": str|None, "error": str|None}
+    2026-12-24:不再探测 Chrome/Edge、不再创建临时 profile、不再拉起外部浏览器进程。
+    前端流程保持不变:launch-chrome 返回内置浏览器 CDP 端口 → 用户在内置浏览器登录
+    → 前端轮询 import-chrome 从同一内置浏览器读取 Cookie。
     """
     if platform not in PLATFORM_SCAN_CONFIG:
         return {"launched": False, "port": None, "login_url": None,
                 "browser": None, "error": f"不支持的平台: {platform}"}
-
     config = PLATFORM_SCAN_CONFIG[platform]
     login_url = config.get("login_url")
     if not login_url:
         return {"launched": False, "port": None, "login_url": None,
                 "browser": None, "error": f"平台 {platform} 未配置登录页地址"}
 
-    browser_path, browser_name = _find_browser_executable()
-    if not browser_path or not browser_name:
-        return {"launched": False, "port": None, "login_url": login_url,
-                "browser": None, "error": "本机未找到 Chrome/Edge 浏览器"}
-
-    port = _pick_free_port()
-    # 独立临时 profile:既规避 Chrome 136+ 对默认 profile 的 CDP 封禁,也避开
-    # "用户 Chrome 已在运行"的单例锁(同 profile 二次启动只会新开标签页、不开调试端口)。
-    profile_dir = tempfile.mkdtemp(prefix="ihui-chrome-import-")
+    from urllib.parse import urlparse
+    from app.services.own_browser import OwnBrowserUnavailable, cdp_url, connect_async, ensure_reachable
 
     try:
-        _spawn_browser(browser_path, port, str(login_url), profile_dir)
+        ensure_reachable()
+    except OwnBrowserUnavailable as e:
+        return {"launched": False, "port": None, "login_url": str(login_url),
+                "browser": "智汇AI内置浏览器", "error": str(e)}
+    port = int(urlparse(cdp_url()).port or 9335)
+    try:
+        from playwright.async_api import async_playwright
+        async with async_playwright() as p:
+            _, ctx = await connect_async(p, label=f"chrome-import:{platform}")
+            page = await ctx.new_page()
+            await page.goto(str(login_url), wait_until="domcontentloaded", timeout=20000)
     except Exception as e:
-        logger.exception(f"[chrome_import] 拉起浏览器失败: platform={platform}, error={e}")
+        logger.exception(f"[chrome_import] 在内置浏览器打开登录页失败: platform={platform}, error={e}")
         return {"launched": False, "port": port, "login_url": str(login_url),
-                "browser": browser_name, "error": f"拉起浏览器失败: {e}"}
+                "browser": "智汇AI内置浏览器", "error": f"打开内置浏览器登录页失败: {e}"}
 
-    # AIS-094:拉起成功后立即登记属主 —— 后续 import 只认这个账号的这个端口。
     _register_launched_port(port, user_id)
-
-    # 等调试端口真正就绪(浏览器冷启动可能要几秒),超时不算硬失败——
-    # 窗口可能仍在起,前端轮询 import-chrome 时每次调用内部还会再探。
-    ready = await _wait_for_cdp_ready(port)
-    logger.info(
-        f"[chrome_import] 已拉起浏览器: platform={platform}, browser={browser_name}, "
-        f"port={port}, ready={ready}, profile={profile_dir}"
-    )
+    logger.info(f"[chrome_import] 已在内置浏览器打开登录页: platform={platform}, port={port}")
     return {"launched": True, "port": port, "login_url": str(login_url),
-            "browser": browser_name, "error": None if ready else "浏览器已启动,调试端口就绪较慢,请稍候"}
+            "browser": "智汇AI内置浏览器", "error": None}
 
 
 async def import_chrome_cookies(port: int, platform: str, user_id: str) -> dict[str, Any]:
