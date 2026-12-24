@@ -1336,6 +1336,9 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         icon: BookOpen,
         dynamicLabel: '服务特定条款',
       },
+      // 2026-12-24 体检整改(9.68):全公司能力库与企业咨询表单页此前只能从公司页/专业服务页进入，补录到更多入口。
+      { href: '/company/capabilities', labelKey: 'allFeatures', icon: Building2, dynamicLabel: '全公司能力库' },
+      { href: '/enterprise/inquiry', labelKey: 'allFeatures', icon: PhoneCall, dynamicLabel: '企业咨询' },
       // 2026-12-24 体检整改(9.59):客服中心与电子名片族页只能从页内入口进入，
       // 全部功能与站内搜索搜不到，补齐三个公开子页。
       { href: '/support', labelKey: 'allFeatures', icon: PhoneCall, dynamicLabel: '客服中心' },
