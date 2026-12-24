@@ -81,3 +81,8 @@ test('HTTP/3 Caddy 必须主备双上游且主源故障时同请求内重试', (
   assert.match(caddy, /tls_insecure_skip_verify\b/)
   assert.doesNotMatch(caddy, /reverse_proxy\s+http:\/\/127\.0\.0\.1:8445\b/)
 })
+
+test('HTTP/3 Caddy 优雅停机必须有上限，避免滚动更新拖成三十秒以上空窗', () => {
+  const caddy = readText('deploy/win/Caddyfile-quic')
+  assert.match(caddy, /^\s*grace_period\s+[1-9]\d*s\b/m)
+})
