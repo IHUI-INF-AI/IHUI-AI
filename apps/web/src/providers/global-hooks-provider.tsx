@@ -31,7 +31,6 @@ import { useImeCompositionGuard } from '@/hooks/use-ime-composition-guard'
 import { useUiControlBridge } from '@/hooks/use-ui-control-bridge'
 import { useNativePushRegister } from '@/hooks/use-native-push'
 import { DesktopOpenedFileHost } from '@/components/desktop/desktop-opened-file-host'
-import { AiCursorOverlay } from '@/components/common/ai-cursor-overlay'
 const CommandPalette = dynamic(
   () => import('@/components/layout/CommandPalette').then((m) => m.CommandPalette),
   { ssr: false },
@@ -207,10 +206,11 @@ export function GlobalHooksProvider({ children }: { children: React.ReactNode })
   // 桌面协作条 HUD 本地口令未命中时,把原话带到对话输入框;不在对话页则先存下再跳过去。
   React.useEffect(() => {
     const onHudAsk = (event: Event) => {
-      const text = (event as CustomEvent<{ text?: string }>).detail?.text?.trim()
+      const detail = (event as CustomEvent<{ text?: string; autoSend?: boolean }>).detail
+      const text = detail?.text?.trim()
       if (!text) return
       if (!pathname?.startsWith('/chat')) {
-        storePendingHudAsk(text)
+        storePendingHudAsk(text, detail?.autoSend === true)
         router.push('/chat')
       }
     }
@@ -399,7 +399,6 @@ export function GlobalHooksProvider({ children }: { children: React.ReactNode })
       <BroadcastSyncBridge />
       <TrayStatusBridge />
       <DesktopOpenedFileHost />
-      <AiCursorOverlay />
       <CloseChoiceDialog />
       {/* 非可见全局挂件(AI 接力/总管轻通知/每日签到)待首屏稳定后空闲挂载 */}
       <DeferredGlobalWidgets />

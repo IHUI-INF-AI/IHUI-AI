@@ -63,6 +63,7 @@
   var previewDraft = /(?:\?|&)preview=draft(?:&|$)/.test(window.location.search);
   var previewVoiceText = /(?:\?|&)preview=voice-text(?:&|$)/.test(window.location.search);
   var previewTyping = /(?:\?|&)preview=typing(?:&|$)/.test(window.location.search);
+  var previewTypingIdle = /(?:\?|&)preview=typing-idle(?:&|$)/.test(window.location.search);
   var previewAsk = /(?:\?|&)preview=ask(?:&|$)/.test(window.location.search);
   var previewPrivacy = /(?:\?|&)preview=privacy(?:&|$)/.test(window.location.search);
   var previewRollback = /(?:\?|&)preview=rollback(?:&|$)/.test(window.location.search);
@@ -74,7 +75,7 @@
   var previewLaunch = /(?:\?|&)preview=launch(?:&|$)/.test(window.location.search);
   var previewActivate = /(?:\?|&)preview=activate(?:&|$)/.test(window.location.search);
   var previewModeChip = /(?:\?|&)preview=mode(?:&|$)/.test(window.location.search);
-  var previewMode = previewCommand || previewDraft || previewVoiceText || previewTyping || previewAsk || previewPrivacy || previewPrivacyAction || previewRollback || previewLoop || previewMismatch || previewWait || previewWaitControl || previewLaunch || previewActivate || previewModeChip || /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
+  var previewMode = previewCommand || previewDraft || previewVoiceText || previewTyping || previewTypingIdle || previewAsk || previewPrivacy || previewPrivacyAction || previewRollback || previewLoop || previewMismatch || previewWait || previewWaitControl || previewLaunch || previewActivate || previewModeChip || /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
   var commandBusy = false;
   var lastVoiceCommandSeq = 0;
   var voiceQuickBusy = false;
@@ -225,7 +226,8 @@
     var text = copyFor(snap, phase);
     var voiceActive = !!VOICE_ACTIVE[snap.voiceState || 'idle'];
     var canVoiceText = !!VOICE_TEXT_READY[snap.voiceState || 'idle'];
-    var typingMode = !!snap.typingMode && voiceActive;
+    var typingMode = !!snap.typingMode;
+    var idleTyping = typingMode && !voiceActive;
     var modeShortcut = typeof snap.hudModeShortcut === 'string' && snap.hudModeShortcut
       ? snap.hudModeShortcut
       : 'Ctrl+Alt+D';
@@ -233,22 +235,26 @@
       lastTypingMode = typingMode;
       setCommandOpen(typingMode);
       if (typingMode) {
-        commandInput.placeholder = '打字说一句，回车发送';
+        commandInput.placeholder = idleTyping ? '打字说一句，回车发给主助手' : '打字说一句，回车发送';
       } else {
         commandInput.placeholder = DEFAULT_COMMAND_PLACEHOLDER;
       }
     }
     if (typingMode) {
-      text = { label: '打字模式', sub: '直接打字回车发送，' + modeShortcut + ' 切回语音' };
+      text = idleTyping
+        ? { label: '打字开场', sub: '输入任务回车发给主助手，' + modeShortcut + ' 收起' }
+        : { label: '打字模式', sub: '直接打字回车发送，' + modeShortcut + ' 切回语音' };
     } else if (snap.muted && voiceActive) {
       if (phase === 'speaking') text = { label: text.label, sub: '已静音 · ' + text.sub };
       else text = { label: '已静音', sub: '麦克风已关闭，点麦克风按钮恢复' };
     }
     if (commandPrompt) commandPrompt.textContent = typingMode ? '打字' : '口令';
     btnCommand.title = typingMode
-      ? '收起打字框，切回语音（' + modeShortcut + '）'
+      ? (idleTyping ? '收起打字框（' + modeShortcut + '）' : '收起打字框，切回语音（' + modeShortcut + '）')
       : '本地快捷口令 / 打字（' + modeShortcut + ' 切换语音与打字）';
-    btnCommand.setAttribute('aria-label', typingMode ? '退出打字模式，切回语音' : '输入本地快捷口令或打字');
+    btnCommand.setAttribute('aria-label', typingMode
+      ? (idleTyping ? '退出打字开场' : '退出打字模式，切回语音')
+      : '输入本地快捷口令或打字');
     stateLabel.textContent = text.label;
     stateSub.textContent = text.sub;
 
@@ -467,6 +473,43 @@
     );
   }
 
+  /**
+   * 待命打字开场:直接经既有 desktop_hud_ask 窄桥带 autoSend=true,
+   * 主窗沿用既有 draftInput+draftAutoSend 通道直接发起任务,不新造发送协议。
+   */
+  function sendIdleTyping() {
+    if (commandBusy) return;
+    var text = (commandInput.value || '').trim();
+    if (!text) {
+      commandInput.placeholder = '先输入要对主助手说的话';
+      commandInput.focus();
+      return;
+    }
+    if (previewMode) {
+      commandInput.value = '';
+      commandInput.placeholder = '已发给主助手（预览）';
+      setCommandOpen(true);
+      return;
+    }
+    commandBusy = true;
+    bridgeInvoke('desktop_hud_ask', { text: text, autoSend: true }).then(
+      function () {
+        commandBusy = false;
+        commandInput.value = '';
+        commandInput.placeholder = '已发给主助手';
+        lastTypingMode = false;
+        setCommandOpen(false);
+        refresh();
+      },
+      function (error) {
+        commandBusy = false;
+        commandInput.placeholder = '没发出去，请再试一次';
+        commandInput.focus();
+        console.warn('[desktop-hud] idle typing send failed', error);
+      }
+    );
+  }
+
   function submitCommand() {
     var text = (commandInput.value || '').trim();
     if (!text || commandBusy) return;
@@ -560,7 +603,8 @@
     if (event.key === 'Enter') {
       event.preventDefault();
       if (lastTypingMode) {
-        if (!btnCommandVoice.disabled) sendVoiceText();
+        if (!btnCommandVoice.hidden && !btnCommandVoice.disabled) sendVoiceText();
+        else sendIdleTyping();
       } else if (event.shiftKey && !btnCommandVoice.hidden && !btnCommandVoice.disabled) sendVoiceText();
       else if (event.ctrlKey || event.metaKey) transferDraftToDialog();
       else submitCommand();
@@ -764,6 +808,24 @@
           focusWindow: '1Password'
         }
       });
+      return;
+    }
+    if (previewTypingIdle) {
+      applySnapshot({
+        voiceState: 'idle',
+        volume: 0,
+        typingMode: true,
+        hudModeShortcut: 'Ctrl+Alt+D',
+        computer: {
+          enabled: true,
+          mode: 'standard',
+          active: false,
+          stopped: false,
+          userTaken: false
+        }
+      });
+      commandInput.value = '帮我整理桌面上的文件';
+      commandInput.placeholder = '打字说一句，回车发给主助手';
       return;
     }
     if (previewTyping) {
