@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
@@ -61,6 +62,7 @@ interface PreviewResult {
 const uid = (): string => createSecureClientId()
 
 export default function AdminTopupConfigPage() {
+  const translate = useTranslations('admin.topupConfig')
   const qc = useQueryClient()
   const [tiers, setTiers] = React.useState<TierRule[]>([])
   const [options, setOptions] = React.useState<number[]>([])
@@ -107,7 +109,7 @@ export default function AdminTopupConfigPage() {
       return unwrapApiResult(r)
     },
     onSuccess: () => {
-      toast.success('配置已保存')
+      toast.success(translate('saved'))
       invalidate()
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
@@ -180,19 +182,19 @@ export default function AdminTopupConfigPage() {
       <AdminPageContainer>
         <div className="flex items-center justify-between">
           <AdminPageHeading
-            title={<>充值阶梯折扣配置</>}
-            subtitle={'管理阶梯折扣规则与自定义充值选项'}
+            title={<>{translate('title')}</>}
+            subtitle={translate('subtitle')}
             subtitleClassName="text-body text-muted-foreground"
           />
           <Button size="sm" variant="outline" onClick={() => refetch()}>
-            <RefreshCw className="h-3 w-3" /> 重试
+            <RefreshCw className="h-3 w-3" /> {translate('retry')}
           </Button>
         </div>
         <Card>
           <CardContent className="flex flex-col items-center justify-center gap-2 py-12 text-center">
             <AlertCircle className="h-8 w-8 text-destructive" />
             <div className="text-body text-muted-foreground">
-              {toFriendlyOr(error, '加载充值配置失败')}
+              {toFriendlyOr(error, translate('loadFailed'))}
             </div>
           </CardContent>
         </Card>
@@ -203,7 +205,7 @@ export default function AdminTopupConfigPage() {
   const columns: Column<TierRule>[] = [
     {
       key: 'c1',
-      title: '满额(元)',
+      title: translate('colMinAmount'),
       render: (t) => (
         <>
           <Input
@@ -218,7 +220,7 @@ export default function AdminTopupConfigPage() {
     },
     {
       key: 'c2',
-      title: '倍率',
+      title: translate('colMultiplier'),
       render: (t) => (
         <>
           <Input
@@ -234,7 +236,7 @@ export default function AdminTopupConfigPage() {
     },
     {
       key: 'c3',
-      title: '额外赠送',
+      title: translate('colBonus'),
       render: (t) => (
         <>
           <Input
@@ -249,14 +251,14 @@ export default function AdminTopupConfigPage() {
     },
     {
       key: 'c4',
-      title: '操作',
+      title: translate('colAction'),
       align: 'right',
       render: (t) => (
         <>
           <RowDeleteButton
             size="icon-xs"
             onClick={() => removeTier(t.id)}
-            aria-label="删除规则"
+            aria-label={translate('deleteRule')}
             iconClassName="h-3 w-3"
           />
         </>
@@ -268,8 +270,8 @@ export default function AdminTopupConfigPage() {
     <AdminPageContainer>
       <div className="flex items-center justify-between">
         <AdminPageHeading
-          title={<>充值阶梯折扣配置</>}
-          subtitle={'管理阶梯折扣规则与自定义充值选项'}
+          title={<>{translate('title')}</>}
+          subtitle={translate('subtitle')}
           subtitleClassName="text-body text-muted-foreground"
         />
         <Button onClick={() => saveMut.mutate()} disabled={saveMut.isPending}>
@@ -278,7 +280,7 @@ export default function AdminTopupConfigPage() {
           ) : (
             <Save className="h-4 w-4" />
           )}
-          保存配置
+          {translate('saveConfig')}
         </Button>
       </div>
 
@@ -286,9 +288,9 @@ export default function AdminTopupConfigPage() {
         <CardHeader className="pb-3">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
-              <CardTitle className="text-base">阶梯折扣规则</CardTitle>
+              <CardTitle className="text-base">{translate('tiersTitle')}</CardTitle>
               <CardDescription className="line-clamp-2">
-                充值满额自动赠送,按 minAmount 降序匹配命中第一档
+                {translate('tiersDesc')}
               </CardDescription>
             </div>
             <Button
@@ -297,7 +299,7 @@ export default function AdminTopupConfigPage() {
               onClick={addTier}
               className="shrink-0 whitespace-nowrap"
             >
-              <Plus className="h-3 w-3" /> 添加规则
+              <Plus className="h-3 w-3" /> {translate('addRule')}
             </Button>
           </div>
         </CardHeader>
@@ -307,7 +309,7 @@ export default function AdminTopupConfigPage() {
               columns={columns}
               data={tiers.slice().sort((a, b) => a.minAmount - b.minAmount)}
               rowKey={(t, index) => String(t.id ?? index)}
-              emptyState={<>暂无规则,点击「添加规则」创建</>}
+              emptyState={<>{translate('noRules')}</>}
               rowClassName="hover:bg-muted/30"
             />
           </div>
@@ -316,15 +318,15 @@ export default function AdminTopupConfigPage() {
 
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">自定义充值选项</CardTitle>
+          <CardTitle className="text-base">{translate('optionsTitle')}</CardTitle>
           <CardDescription className="line-clamp-2 break-words">
-            用户充值页面展示的快捷金额选项
+            {translate('optionsDesc')}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="flex flex-wrap gap-2">
             {options.length === 0 ? (
-              <span className="text-body text-muted-foreground">暂无选项</span>
+              <span className="text-body text-muted-foreground">{translate('noOptions')}</span>
             ) : (
               options.map((n) => (
                 <Badge key={n} variant="secondary" className="gap-1">
@@ -332,7 +334,7 @@ export default function AdminTopupConfigPage() {
                   <button
                     onClick={() => removeOption(n)}
                     className="text-muted-foreground hover:text-destructive"
-                    aria-label={'移除 ' + n + ' 元选项'}
+                    aria-label={translate('removeOption', { amount: n })}
                   >
                     <X className="h-3 w-3" aria-hidden="true" />
                   </button>
@@ -347,11 +349,11 @@ export default function AdminTopupConfigPage() {
               value={newOption}
               onChange={(e) => setNewOption(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && addOption()}
-              placeholder="输入金额,如 200"
+              placeholder={translate('optionPlaceholder')}
               className="h-8 w-40"
             />
             <Button size="sm" variant="outline" onClick={addOption}>
-              <Plus className="h-3 w-3" /> 添加
+              <Plus className="h-3 w-3" /> {translate('add')}
             </Button>
           </div>
         </CardContent>
@@ -359,15 +361,15 @@ export default function AdminTopupConfigPage() {
 
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">各支付方式最低充值额</CardTitle>
+          <CardTitle className="text-base">{translate('methodsTitle')}</CardTitle>
           <CardDescription className="line-clamp-2 break-words">
-            未配置的支付方式会被拒绝(防止绕过最低额限制)
+            {translate('methodsDesc')}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="space-y-2">
             {Object.keys(minTopupByMethod).length === 0 ? (
-              <span className="text-body text-muted-foreground">暂无支付方式配置</span>
+              <span className="text-body text-muted-foreground">{translate('noMethods')}</span>
             ) : (
               Object.entries(minTopupByMethod).map(([key, val]) => (
                 <div key={key} className="flex items-center gap-2">
@@ -381,11 +383,11 @@ export default function AdminTopupConfigPage() {
                     onChange={(e) => updateMethodValue(key, e.target.value)}
                     className="h-8 w-32"
                   />
-                  <span className="text-label text-muted-foreground">元</span>
+                  <span className="text-label text-muted-foreground">{translate('yuan')}</span>
                   <RowDeleteButton
                     size="icon-xs"
                     onClick={() => removeMethod(key)}
-                    aria-label={'移除 ' + key}
+                    aria-label={translate('removeMethod', { key })}
                     iconClassName="h-3 w-3"
                   />
                 </div>
@@ -397,7 +399,7 @@ export default function AdminTopupConfigPage() {
               type="text"
               value={newMethodKey}
               onChange={(e) => setNewMethodKey(e.target.value)}
-              placeholder="支付方式 key,如 alipay"
+              placeholder={translate('methodPlaceholder')}
               className="h-8 w-40"
             />
             <Input
@@ -406,11 +408,11 @@ export default function AdminTopupConfigPage() {
               value={newMethodValue}
               onChange={(e) => setNewMethodValue(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && addMethod()}
-              placeholder="最低金额"
+              placeholder={translate('minAmountPlaceholder')}
               className="h-8 w-32"
             />
             <Button size="sm" variant="outline" onClick={addMethod}>
-              <Plus className="h-3 w-3" /> 添加
+              <Plus className="h-3 w-3" /> {translate('add')}
             </Button>
           </div>
         </CardContent>
@@ -418,9 +420,9 @@ export default function AdminTopupConfigPage() {
 
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">到账预览</CardTitle>
+          <CardTitle className="text-base">{translate('previewTitle')}</CardTitle>
           <CardDescription className="line-clamp-2 break-words">
-            输入金额与支付方式,实时预览折扣后实际到账
+            {translate('previewDesc')}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -431,7 +433,7 @@ export default function AdminTopupConfigPage() {
               value={previewAmount}
               onChange={(e) => setPreviewAmount(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && runPreview()}
-              placeholder="输入充值金额"
+              placeholder={translate('previewPlaceholder')}
               className="h-8 w-40"
             />
             <NativeSelect
@@ -455,23 +457,23 @@ export default function AdminTopupConfigPage() {
               ) : (
                 <Calculator className="h-3 w-3" />
               )}
-              预览
+              {translate('preview')}
             </Button>
           </div>
           {previewResult && (
             <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-3">
               <div className="rounded-md bg-muted/30 p-3">
-                <div className="text-label text-muted-foreground">命中倍率</div>
+                <div className="text-label text-muted-foreground">{translate('hitMultiplier')}</div>
                 <div className="section-title tabular-nums">×{previewResult.multiplier}</div>
               </div>
               <div className="rounded-md bg-muted/30 p-3">
-                <div className="text-label text-muted-foreground">额外赠送</div>
+                <div className="text-label text-muted-foreground">{translate('bonusLabel')}</div>
                 <div className="section-title tabular-nums text-emerald-600 dark:text-emerald-400">
                   +{previewResult.bonus}
                 </div>
               </div>
               <div className="rounded-md bg-primary/5 p-3">
-                <div className="text-label text-muted-foreground">实际到账</div>
+                <div className="text-label text-muted-foreground">{translate('actualCredit')}</div>
                 <div className="section-title tabular-nums text-primary">
                   {previewResult.actualCredit}
                 </div>
