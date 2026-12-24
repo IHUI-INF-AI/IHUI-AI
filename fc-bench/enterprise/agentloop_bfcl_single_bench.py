@@ -755,7 +755,7 @@ async def run_once(
             tasks_spec.append((category, row, answers.get(str(row.get("id")))))
 
     inner = SingleTurnLLM(
-        model, base_url, api_key, api_secret=api_secret, timeout=timeout
+        model, base_url, api_key, api_secret=api_secret, timeout=timeout, attempts=1
     )
     llm: Any = inner
     if cache_dir is not None and cache_mode != "off":
