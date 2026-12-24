@@ -11504,6 +11504,30 @@
       "rangeTrend": "{range} call trend",
       "trendTip": "{date} · Calls {calls} · Error rate {errorRate}%",
       "topSpenders": "Top 10 spenders today"
+    },
+    "relayTasks": {
+      "pageCarrierGuardian": "guardian daemon",
+      "pageCarrierSchtasks": "Scheduled task",
+      "pageTriggered": "Triggered: {detail}",
+      "pageTriggerFailed": "Trigger failed: {message}",
+      "pageColTask": "Task",
+      "pageIndeterminate": "Indeterminate: {reason}",
+      "pageDisabled": "Disabled: {reason}",
+      "pageNote": "Remediation: {note}",
+      "pageColCarrier": "Carrier",
+      "pageColSchedule": "Frequency",
+      "pageColLastRun": "Last run",
+      "pageFailed": "Failed: {detail}",
+      "pageNormal": "Healthy",
+      "pageUnjudgedRun": "Run result indeterminate (heartbeat present ≠ successful run)",
+      "pageStaleHeartbeat": "Heartbeat appears stalled (no new heartbeat for over 3 intervals)",
+      "pageColNextRun": "Next run",
+      "pageColAction": "Actions",
+      "pageTrigger": "Trigger",
+      "pageTitle": "Account Pool Task Center",
+      "pageSubtitle": "Periodic tasks from four carriers in one table: last run, next run, and success status. Scheduling is still handled by each carrier; this page only observes and triggers manually.",
+      "pageRefresh": "Refresh",
+      "pageLoading": "Loading…"
     }
   },
   "connectors": {

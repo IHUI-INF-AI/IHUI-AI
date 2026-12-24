@@ -11534,6 +11534,30 @@
       "rangeTrend": "{range} 호출 추세",
       "trendTip": "{date} · 호출 {calls} · 오류율 {errorRate}%",
       "topSpenders": "오늘 고소비 사용자 Top 10"
+    },
+    "relayTasks": {
+      "pageCarrierGuardian": "guardian 데몬",
+      "pageCarrierSchtasks": "예약 작업",
+      "pageTriggered": "트리거됨:{detail}",
+      "pageTriggerFailed": "트리거 실패:{message}",
+      "pageColTask": "작업",
+      "pageIndeterminate": "미판정:{reason}",
+      "pageDisabled": "중지됨:{reason}",
+      "pageNote": "해결 방법:{note}",
+      "pageColCarrier": "캐리어",
+      "pageColSchedule": "빈도",
+      "pageColLastRun": "최근 실행",
+      "pageFailed": "실패:{detail}",
+      "pageNormal": "정상",
+      "pageUnjudgedRun": "실행 결과 미판정(하트비트 있음 ≠ 실행 성공)",
+      "pageStaleHeartbeat": "하트비트 중단 의심(3주기 이상 새 하트비트 없음)",
+      "pageColNextRun": "다음 실행",
+      "pageColAction": "작업",
+      "pageTrigger": "트리거",
+      "pageTitle": "계정 풀 작업 센터",
+      "pageSubtitle": "네 가지 캐리어의 주기 작업을 한 표로 확인: 최근 실행/다음 실행/성패. 스케줄링은 각 캐리어가 담당하며 이곳은 관측과 수동 트리거만 수행합니다.",
+      "pageRefresh": "새로고침",
+      "pageLoading": "불러오는 중…"
     }
   },
   "connectors": {
