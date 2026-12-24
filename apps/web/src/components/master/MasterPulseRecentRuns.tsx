@@ -9,7 +9,7 @@
  */
 
 import { useTranslations } from 'next-intl'
-import { ChevronRight, Clock, RefreshCw } from 'lucide-react'
+import { ChevronRight, Clock, RefreshCw, Sparkles } from 'lucide-react'
 
 import { refreshMasterRunPulse, type useMasterRunPulse } from '@/hooks/use-master-run-pulse'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
@@ -18,6 +18,7 @@ import { cn } from '@/lib/utils'
 import { Button, TapTarget } from '@ihui/ui-react'
 import { runAgentLabel, statusText, timeText } from './master-pulse-helpers'
 import { MasterRunErrorNotice } from './master-run-error'
+import { askMaster } from './MasterQuickAsk'
 import type { MasterPulseRailProps } from './use-master-pulse-rail'
 
 export function MasterPulseRecentRuns({
@@ -99,57 +100,82 @@ export function MasterPulseRecentRuns({
         )
       ) : (
         <ul className="mt-2 min-h-0 space-y-1 overflow-y-auto">
-          {recent.map((run) => (
-            <li key={run.id}>
-              <TapTarget
-                type="button"
-                onClick={() => onOpen?.('tasks', { runId: run.id })}
-                aria-label={[
-                  t('viewTaskPrefix'),
-                  runAgentLabel(run, t),
-                  statusText(run.status, t),
-                  timeText(run.createdAt),
-                ]
-                  .filter(Boolean)
-                  .join('：')}
-                className="w-full rounded-md px-2 py-1.5 text-left transition hover:bg-master-soft"
+          {recent.map((run) => {
+            const agentName = runAgentLabel(run, t)
+            const failed = run.status === 'failed'
+            return (
+              <li
+                key={run.id}
+                className="flex items-start gap-0.5 rounded-md transition hover:bg-master-soft"
               >
-                <div className="flex items-center gap-1.5">
-                  <span
-                    className={cn(
-                      'h-1.5 w-1.5 shrink-0 rounded-full',
-                      run.status === 'failed' ? 'bg-master-red' : 'bg-master-ink-faint',
-                    )}
-                    aria-hidden
-                  />
-                  <span className="min-w-0 flex-1 truncate text-size-label text-master-ink">
-                    {runAgentLabel(run, t)}
-                  </span>
-                  <span className="shrink-0 text-size-badge text-master-ink-subtle">
-                    {statusText(run.status, t)}
-                  </span>
-                </div>
-                <div className="mt-0.5 flex items-center gap-1 pl-3 text-size-badge text-master-ink-subtle">
-                  <Clock className="h-2.5 w-2.5" aria-hidden />
-                  {timeText(run.createdAt)}
-                </div>
-                {/* 失败原因前置到列表（2026-12-15）：以前只有点进详情才看得到为什么失败，
-                    动态栏里六条记录中最该被看见的那一条反而只写「失败」两个字。
-                    这里用统一外观（MasterRunErrorNotice 会清洗英文布尔/内部 id），
-                    单行截断，不撑高列表；完整原因与「查原因」仍在详情里。 */}
-                {run.status === 'failed' && run.errorMessage ? (
-                  <div className="mt-0.5 pl-3">
-                    <MasterRunErrorNotice
-                      message={run.errorMessage}
-                      variant="line"
-                      lines={1}
-                      className="text-size-badge"
+                <TapTarget
+                  type="button"
+                  onClick={() => onOpen?.('tasks', { runId: run.id })}
+                  aria-label={[
+                    t('viewTaskPrefix'),
+                    agentName,
+                    statusText(run.status, t),
+                    timeText(run.createdAt),
+                  ]
+                    .filter(Boolean)
+                    .join('：')}
+                  className="min-w-0 flex-1 rounded-md px-2 py-1.5 text-left"
+                >
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className={cn(
+                        'h-1.5 w-1.5 shrink-0 rounded-full',
+                        failed ? 'bg-master-red' : 'bg-master-ink-faint',
+                      )}
+                      aria-hidden
                     />
+                    <span className="min-w-0 flex-1 truncate text-size-label text-master-ink">
+                      {agentName}
+                    </span>
+                    <span className="shrink-0 text-size-badge text-master-ink-subtle">
+                      {statusText(run.status, t)}
+                    </span>
                   </div>
+                  <div className="mt-0.5 flex items-center gap-1 pl-3 text-size-badge text-master-ink-subtle">
+                    <Clock className="h-2.5 w-2.5" aria-hidden />
+                    {timeText(run.createdAt)}
+                  </div>
+                  {/* 失败原因前置到列表（2026-12-15）：以前只有点进详情才看得到为什么失败，
+                      动态栏里六条记录中最该被看见的那一条反而只写「失败」两个字。
+                      这里用统一外观（MasterRunErrorNotice 会清洗英文布尔/内部 id），
+                      单行截断，不撑高列表。 */}
+                  {failed && run.errorMessage ? (
+                    <div className="mt-0.5 pl-3">
+                      <MasterRunErrorNotice
+                        message={run.errorMessage}
+                        variant="line"
+                        lines={1}
+                        className="text-size-badge"
+                      />
+                    </div>
+                  ) : null}
+                </TapTarget>
+                {/* 失败行直接给「问总管」：复用驾驶舱常驻输入条的 askMaster 单一出口，
+                    把运行编号与智能体名交给对话去查日志，不再逼用户先点进详情再切面板。 */}
+                {failed ? (
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    data-testid="master-recent-run-ask"
+                    aria-label={t('whyAria', { name: agentName })}
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      askMaster(t('askWhyPrompt', { runId: run.id, agentName }))
+                    }}
+                    className="mr-1 mt-1 h-auto shrink-0 gap-1 px-1.5 py-1 text-size-caption text-master-ink-subtle hover:bg-master-soft-3 hover:text-master-ink [&_svg]:size-3"
+                  >
+                    <Sparkles className="h-3 w-3" aria-hidden />
+                    {t('askWhyAction')}
+                  </Button>
                 ) : null}
-              </TapTarget>
-            </li>
-          ))}
+              </li>
+            )
+          })}
         </ul>
       )}
     </div>

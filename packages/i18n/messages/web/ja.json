@@ -35281,7 +35281,11 @@
     "searchPlaceholder": "名前・説明・能力で検索",
     "searchAria": "エージェントを検索",
     "noMatch": "「{keyword}」に一致するエージェントはありません。別の語句を試すか、検索をクリアしてください。",
-    "autoRefresh": "5 秒ごとに自動更新 · 最近 {time}"
+    "autoRefresh": "5 秒ごとに自動更新 · 最近 {time}",
+    "duplicateTitle": "同名エージェントが {count} グループあります",
+    "duplicateHint": "各グループで最も活発な 1 件を残し、残り {count} 件を整理できます",
+    "duplicateSelect": "重複 {count} 件を選択",
+    "duplicateSelected": "{count} 件選択済み"
   },
   "createdAgentsAll": {
     "loading": "3体系のエージェントを統合しています…",
@@ -36610,7 +36614,8 @@
     "guestAction": "ログインして表示",
     "guestNotifyTitle": "ログイン後にデスクトップ通知をオンにできます",
     "guestNotifyDesc": "先にアカウントへログインし、戻ってからデスクトップ通知をオンにしてください",
-    "tileGuestAria": "ログインして{label}を表示"
+    "tileGuestAria": "ログインして{label}を表示",
+    "askWhyAction": "原因を聞く"
   },
   "masterRunControl": {
     "compactTitle": "特定のタスクを正確に操作",

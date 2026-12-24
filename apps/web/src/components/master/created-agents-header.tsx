@@ -22,6 +22,7 @@ import type { CreatedAgentsCtx } from './created-agents-data'
 import { MasterDispatchButton } from './master-dispatch-composer'
 import { CreatedAgentsTransfer } from './CreatedAgentsTransfer'
 import { CreatedAgentsBulkBar, CreatedAgentsBulkReceipt } from './CreatedAgentsBulkFeedback'
+import { CreatedAgentsDuplicateNotice } from './created-agents-duplicate-notice'
 
 export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
   const t = useTranslations('createdAgents')
@@ -88,6 +89,7 @@ export function CreatedAgentsHeader({ ctx }: { ctx: CreatedAgentsCtx }) {
               <span>{t('subagentRole', { count: ctx.unified.counts.subagentRole })}</span>
             </p>
           ) : null}
+          <CreatedAgentsDuplicateNotice ctx={ctx} />
           {/* 说明文字在 390px 宽的中间栏里会被两行截断，把「我的任务」放在段尾
               等于永远点不到；单独一行常驻，窄栏宽栏都能看见。 */}
           {ctx.view === 'active' && (

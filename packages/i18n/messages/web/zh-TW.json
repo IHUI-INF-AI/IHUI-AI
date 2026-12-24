@@ -35292,7 +35292,11 @@
     "searchPlaceholder": "搜名字、描述或能力",
     "searchAria": "搜尋智能體",
     "noMatch": "沒有符合「{keyword}」的智能體。換個詞，或清空搜尋看全部。",
-    "autoRefresh": "每 5 秒自動重新整理 · 最近 {time}"
+    "autoRefresh": "每 5 秒自動重新整理 · 最近 {time}",
+    "duplicateTitle": "發現 {count} 組同名智慧體",
+    "duplicateHint": "每組留最活躍的 1 個，其餘 {count} 個可清理",
+    "duplicateSelect": "選取多餘的 {count} 個",
+    "duplicateSelected": "已選取 {count} 個"
   },
   "createdAgentsAll": {
     "loading": "正在把三套體系的智能體匯到一起…",
@@ -36621,7 +36625,8 @@
     "guestAction": "登入查看",
     "guestNotifyTitle": "登入後才能開啟桌面通知",
     "guestNotifyDesc": "先登入帳號，再回來開啟桌面通知",
-    "tileGuestAria": "登入後查看{label}"
+    "tileGuestAria": "登入後查看{label}",
+    "askWhyAction": "問總管"
   },
   "masterRunControl": {
     "compactTitle": "精確控制某條任務",

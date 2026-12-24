@@ -35281,7 +35281,11 @@
     "searchPlaceholder": "이름·설명·능력 검색",
     "searchAria": "에이전트 검색",
     "noMatch": "「{keyword}」와 일치하는 에이전트가 없습니다. 다른 검색어를 입력하거나 검색을 지워 전체를 보세요.",
-    "autoRefresh": "5초마다 자동 새로고침 · 최근 {time}"
+    "autoRefresh": "5초마다 자동 새로고침 · 최근 {time}",
+    "duplicateTitle": "동명 에이전트 {count}개 그룹 발견",
+    "duplicateHint": "각 그룹에서 가장 활발한 1개만 남기고 나머지 {count}개를 정리할 수 있습니다",
+    "duplicateSelect": "중복 {count}개 선택",
+    "duplicateSelected": "{count}개 선택됨"
   },
   "createdAgentsAll": {
     "loading": "세 체계의 에이전트를 하나로 모으는 중…",
@@ -36610,7 +36614,8 @@
     "guestAction": "로그인해서 보기",
     "guestNotifyTitle": "로그인 후 데스크톱 알림을 켤 수 있습니다",
     "guestNotifyDesc": "먼저 계정에 로그인한 뒤 돌아와서 데스크톱 알림을 켜세요",
-    "tileGuestAria": "로그인 후 {label} 보기"
+    "tileGuestAria": "로그인 후 {label} 보기",
+    "askWhyAction": "원인 묻기"
   },
   "masterRunControl": {
     "compactTitle": "특정 작업 정밀 제어",
