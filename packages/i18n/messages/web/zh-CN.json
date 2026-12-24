@@ -10572,6 +10572,23 @@
       "noReport": "暂无上报",
       "unknown": "未知",
       "modelTags": "模型标签"
+    },
+    "privacyAuditPanel": {
+      "title": "隐私脱敏审计",
+      "loading": "加载中",
+      "windowDays": "近 {days} 天",
+      "refresh": "刷新审计",
+      "maskedCalls": "脱敏调用",
+      "totalHits": "命中次数",
+      "placeholders": "占位符",
+      "warnedCalls": "告警调用",
+      "blockedCalls": "拦截调用",
+      "empty": "最近 {days} 天还没有命中脱敏规则的调用记录；开启隐私脱敏后，每次命中会在这里留下摘要，不保存原文。",
+      "recentTitle": "最近命中记录",
+      "unknownModel": "未知模型",
+      "hitSummary": "命中 {hits} 处 / {distinct} 个占位符",
+      "warned": "告警",
+      "blocked": "已拦截"
     }
   },
   "connectors": {

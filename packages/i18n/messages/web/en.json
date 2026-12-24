@@ -10572,6 +10572,23 @@
       "noReport": "No reports yet",
       "unknown": "Unknown",
       "modelTags": "Model tags"
+    },
+    "privacyAuditPanel": {
+      "title": "Privacy masking audit",
+      "loading": "Loading",
+      "windowDays": "Last {days} days",
+      "refresh": "Refresh audit",
+      "maskedCalls": "Masked calls",
+      "totalHits": "Total hits",
+      "placeholders": "Placeholders",
+      "warnedCalls": "Warned calls",
+      "blockedCalls": "Blocked calls",
+      "empty": "No calls matched masking rules in the last {days} days. Once privacy masking is enabled, each match leaves a summary here without storing the original text.",
+      "recentTitle": "Recent matches",
+      "unknownModel": "Unknown model",
+      "hitSummary": "{hits} hits / {distinct} placeholders",
+      "warned": "Warned",
+      "blocked": "Blocked"
     }
   },
   "connectors": {

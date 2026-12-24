@@ -10572,6 +10572,23 @@
       "noReport": "暫無回報",
       "unknown": "未知",
       "modelTags": "模型標籤"
+    },
+    "privacyAuditPanel": {
+      "title": "隱私脫敏稽核",
+      "loading": "載入中",
+      "windowDays": "近 {days} 天",
+      "refresh": "重新整理稽核",
+      "maskedCalls": "脫敏呼叫",
+      "totalHits": "命中次數",
+      "placeholders": "佔位符",
+      "warnedCalls": "告警呼叫",
+      "blockedCalls": "攔截呼叫",
+      "empty": "最近 {days} 天還沒有命中脫敏規則的呼叫紀錄；開啟隱私脫敏後，每次命中會在這裡留下摘要，不儲存原文。",
+      "recentTitle": "最近命中紀錄",
+      "unknownModel": "未知模型",
+      "hitSummary": "命中 {hits} 處 / {distinct} 個佔位符",
+      "warned": "告警",
+      "blocked": "已攔截"
     }
   },
   "connectors": {

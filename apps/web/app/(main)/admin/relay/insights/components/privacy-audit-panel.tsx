@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { ScrollText } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
+import { useTranslations } from 'next-intl'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 
@@ -50,6 +51,7 @@ function formatTime(value: string): string {
 }
 
 export function PrivacyAuditPanel() {
+  const t = useTranslations('admin.privacyAuditPanel')
   const q = useQuery({
     queryKey: AUDIT_KEY,
     queryFn: async () => {
@@ -66,9 +68,9 @@ export function PrivacyAuditPanel() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-body font-medium">
             <ScrollText className="h-4 w-4 text-muted-foreground" aria-hidden />
-            隐私脱敏审计
+            {t('title')}
             <span className="rounded bg-muted px-2 py-0.5 text-label text-muted-foreground">
-              {q.isLoading ? '加载中' : `近 ${d?.windowDays ?? 30} 天`}
+              {q.isLoading ? t('loading') : t('windowDays', { days: d?.windowDays ?? 30 })}
             </span>
           </div>
           <Button
@@ -77,7 +79,7 @@ export function PrivacyAuditPanel() {
             onClick={() => void q.refetch()}
             disabled={q.isFetching}
           >
-            刷新审计
+            {t('refresh')}
           </Button>
         </div>
 
@@ -88,23 +90,23 @@ export function PrivacyAuditPanel() {
           <>
             <div className="grid gap-2 text-label sm:grid-cols-2 lg:grid-cols-5">
               <div className="rounded-xs bg-muted/40 p-2">
-                <div className="text-muted-foreground">脱敏调用</div>
+                <div className="text-muted-foreground">{t('maskedCalls')}</div>
                 <div className="text-body font-medium">{d.summary.maskedCalls}</div>
               </div>
               <div className="rounded-xs bg-muted/40 p-2">
-                <div className="text-muted-foreground">命中次数</div>
+                <div className="text-muted-foreground">{t('totalHits')}</div>
                 <div className="text-body font-medium">{d.summary.totalHits}</div>
               </div>
               <div className="rounded-xs bg-muted/40 p-2">
-                <div className="text-muted-foreground">占位符</div>
+                <div className="text-muted-foreground">{t('placeholders')}</div>
                 <div className="text-body font-medium">{d.summary.totalDistinct}</div>
               </div>
               <div className="rounded-xs bg-muted/40 p-2">
-                <div className="text-muted-foreground">告警调用</div>
+                <div className="text-muted-foreground">{t('warnedCalls')}</div>
                 <div className="text-body font-medium">{d.summary.warnedCalls}</div>
               </div>
               <div className="rounded-xs bg-muted/40 p-2">
-                <div className="text-muted-foreground">拦截调用</div>
+                <div className="text-muted-foreground">{t('blockedCalls')}</div>
                 <div className="text-body font-medium">{d.summary.blockedCalls}</div>
               </div>
             </div>
@@ -121,12 +123,11 @@ export function PrivacyAuditPanel() {
 
             {d.recent.length === 0 ? (
               <p className="text-label text-muted-foreground">
-                最近 {d.windowDays}{' '}
-                天还没有命中脱敏规则的调用记录；开启隐私脱敏后，每次命中会在这里留下摘要，不保存原文。
+                {t('empty', { days: d.windowDays })}
               </p>
             ) : (
               <div className="space-y-1.5">
-                <div className="text-label font-medium">最近命中记录</div>
+                <div className="text-label font-medium">{t('recentTitle')}</div>
                 <div className="space-y-1.5">
                   {d.recent.map((row) => (
                     <div
@@ -134,19 +135,19 @@ export function PrivacyAuditPanel() {
                       className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xs bg-muted/40 px-2 py-1.5 text-label"
                     >
                       <span className="text-muted-foreground">{formatTime(row.createdAt)}</span>
-                      <span className="font-medium">{row.model || '未知模型'}</span>
+                      <span className="font-medium">{row.model || t('unknownModel')}</span>
                       {row.providerCode ? <span>{row.providerCode}</span> : null}
                       {row.protocol ? (
                         <span className="text-muted-foreground">{row.protocol}</span>
                       ) : null}
                       <span>
-                        命中 {row.hits} 处 / {row.distinct} 个占位符
+                        {t('hitSummary', { hits: row.hits, distinct: row.distinct })}
                       </span>
                       <span className="text-muted-foreground">{row.kinds.join(' / ') || '—'}</span>
                       {row.warned ? (
-                        <span className="text-amber-600 dark:text-amber-400">告警</span>
+                        <span className="text-amber-600 dark:text-amber-400">{t('warned')}</span>
                       ) : null}
-                      {row.blocked ? <span className="text-destructive">已拦截</span> : null}
+                      {row.blocked ? <span className="text-destructive">{t('blocked')}</span> : null}
                       <span className="text-muted-foreground">
                         {row.status}
                         {row.httpStatus ? ` · HTTP ${row.httpStatus}` : ''}
