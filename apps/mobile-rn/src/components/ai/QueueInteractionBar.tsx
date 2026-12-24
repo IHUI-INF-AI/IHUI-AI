@@ -7,9 +7,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { ChevronDown, ChevronUp } from 'lucide-react-native'
 import {
   queueOpsKey as qk,
-  effectiveMode,
   interactionAllowed,
-  interruptPlan,
   type FollowUpMode,
 } from '@ihui/shared/chat/queue-interactions'
 import {
@@ -74,17 +72,17 @@ interface QueueInteractionBarProps {
    * 注入,本端真实来源)。可选缺省 false:未接线前行为与扩展前逐字一致。
    */
   awaitingApproval?: boolean
-  /** 当前队列模式偏好(steer / queue) */
-  mode: FollowUpMode
+  /** 兼容保留：模式偏好已不在队列条展示，组件不消费 */
+  mode?: FollowUpMode
   /** 重排回调(fromIndex → toIndex,先摘后插);被拒时调用方不回调 */
   onReorder?: (fromIndex: number, toIndex: number) => void
   /** 撤回回调;被拒时调用方不回调 */
   onUndo?: (itemId: string) => void
   /** 编辑回调(已 trim);空文本不回调 */
   onEdit?: (itemId: string, text: string) => void
-  /** 「打断并执行」回调:上抛 interruptPlan,停流与执行由调用方负责 */
+  /** 兼容保留：队列条不再渲染打断并执行入口，组件不消费 */
   onInterruptAndRun?: () => void
-  /** 模式切换回调(setMode 恒可切) */
+  /** 兼容保留：队列条不再渲染模式切换，组件不消费 */
   onModeChange?: (mode: FollowUpMode) => void
 }
 
@@ -92,8 +90,7 @@ interface QueueInteractionBarProps {
 
 export function QueueInteractionBar({
   items,
-  streaming,
-  mode,
+  streaming = false,
   // 能力声明未落地 ⇒ 宿主不传 ⇒ 回落 false(与改造前硬编码 false 同行为,零回归)
   runtimeSupportsInterjection = false,
   // G-171a:审批位同理 —— 宿主不传 ⇒ false,行为与扩展前一致
@@ -101,8 +98,6 @@ export function QueueInteractionBar({
   onReorder,
   onUndo,
   onEdit,
-  onInterruptAndRun,
-  onModeChange,
 }: QueueInteractionBarProps) {
   const { t } = useI18n()
   // D38 收口:被拒动作的场景提示(inputNotices.queue.denied.*,shared 五语言词包)。
@@ -126,7 +121,6 @@ export function QueueInteractionBar({
   })
   const reorderVerdict = interactionAllowed('reorder', perms)
   const undoVerdict = interactionAllowed('undo', perms)
-  const interruptVerdict = interactionAllowed('interruptAndRun', perms)
   const { editingId, editDraft, setEditDraft, startEdit, confirmEdit, cancelEdit } =
     useQueueEdit(onEdit)
 
@@ -135,28 +129,7 @@ export function QueueInteractionBar({
     setDeniedHint(null)
   }, [streaming, items.length, awaiting])
 
-  // 模式解析:steer 偏好遇不支持插话的 Runtime ⇒ 显式降级句,不得静默降级(web 同)。
-  // 支撑位同样取自能力声明(缺失 ⇒ false ⇒ steer 显式降级为 queue,与改造前同)。
-  const modeResolution = effectiveMode(mode, supportsInterjection)
-
   if (items.length === 0) return null
-
-  const handleInterrupt = (): void => {
-    if (!interruptVerdict.allowed) {
-      // D38 收口:插话被拒显式说因(不静默吞)。G-171a:拒因按喂入 perms 的同一事实推导,
-      // 不臆造 —— 能力位 false ⇒ runtimeNoInterject(既有唯一因);能力 true 且拦下 ⇒
-      // 本端唯一可能的新因 awaitingApproval(controlCommand 在本端无生产者,不喂不判)。
-      setDeniedHint({
-        action: 'interject',
-        reason: supportsInterjection ? 'awaitingApproval' : 'runtimeNoInterject',
-      })
-      return
-    }
-    // 队首只读不改:items[0] 由调用方按既有队列顺序传入(W27:选择逻辑不在此)
-    const plan = interruptPlan({ streaming, streamingMessageId: null }, items[0] ?? null)
-    if (!plan.thenRun) return
-    onInterruptAndRun?.()
-  }
 
   /** 拒因提示取词(inputNotices.queue.denied.* 与 denied.cause.*,组合矩阵判不过返回 null 不渲染) */
   const deniedNoticeText = deniedHint ? deniedNotice(deniedHint.action, deniedHint.reason) : null
@@ -286,32 +259,6 @@ export function QueueInteractionBar({
         )
       })}
 
-      <View style={styles.footerRow}>
-        <Button
-          variant="tertiary"
-          size="mini"
-          accessibilityState={{ disabled: !interruptVerdict.allowed }}
-          testID="queue-op-interrupt-and-run"
-          onPress={handleInterrupt}
-        >
-          {t(qk('interruptAndRun'))}
-        </Button>
-        <Text style={styles.modeLabel}>{t(qk('mode.label'))}</Text>
-        {(['steer', 'queue'] as const).map((m) => (
-          <Button
-            key={m}
-            variant={mode === m ? 'tertiary' : 'ghost'}
-            size="mini"
-            accessibilityRole="radio"
-            accessibilityState={{ selected: mode === m }}
-            testID={`queue-op-mode-${m}`}
-            onPress={() => onModeChange?.(m)}
-          >
-            {t(qk(`mode.${m}`))}
-          </Button>
-        ))}
-      </View>
-
       {/* D38 收口:被拒动作的场景提示(拒绝结论 + 具体原因,两段词包成对,不静默吞) */}
       {deniedHint && deniedNoticeText ? (
         <Text style={styles.degradedNote} testID="queue-denied-notice">
@@ -321,13 +268,7 @@ export function QueueInteractionBar({
         </Text>
       ) : null}
 
-      {/* 降级句:steer 偏好遇到不支持插话的 Runtime —— 必须显式渲染,不得静默降级 */}
-      {modeResolution.degraded && modeResolution.degradedKey ? (
-        <Text style={styles.degradedNote} testID="queue-mode-degraded">
-          {t(qk(modeResolution.degradedKey))}
-        </Text>
-      ) : null}
-    </View>
+      </View>
   )
 }
 
@@ -361,17 +302,6 @@ const styles = StyleSheet.create({
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
     color: tokens.text.primary,
-  },
-  footerRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: rnSpacing['xs-loose'],
-  },
-  modeLabel: {
-    fontSize: rnType.caption.size,
-    lineHeight: rnType.caption.lineHeight,
-    color: tokens.text.medium,
   },
   degradedNote: {
     fontSize: rnType.caption.size,

@@ -11,7 +11,7 @@
 // - 取消后重新进入编辑:基线刷新为新正文,可正常提交(不是死锁);
 // - 缺省(未注入 blockCtx)行为不变 —— 六格面本就不启用,不臆造条件。
 
-import { cleanup, fireEvent, render } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -92,7 +92,12 @@ describe('G-171 queueChanged 真实输入 / 编辑窗口漂移', () => {
       '[data-queue-op="editConfirm"]',
     ) as HTMLButtonElement
     expect(confirm.getAttribute('aria-disabled')).toBe('true')
-    expect(confirm.getAttribute('title')).toBe('queue.blocked.queueChanged')
+    // 原生 title 已全量迁移到统一 Tooltip:键盘聚焦后应展开拒因文案
+    expect(confirm.getAttribute('title')).toBeNull()
+    fireEvent.keyDown(window, { key: 'Tab' })
+    fireEvent.focus(confirm)
+    expect(screen.getByRole('tooltip').textContent).toContain('queue.blocked.queueChanged')
+    fireEvent.blur(confirm)
     fireEvent.click(confirm)
     expect(onEdit).not.toHaveBeenCalled()
     // 草稿不清空、不写回过期队列;队列项正文仍是外部的新值

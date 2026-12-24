@@ -113,7 +113,7 @@ describe('D162 QueueInteractionBar / 按钮不可用态展示具体拒因(非笼
     expect(onReorder).not.toHaveBeenCalled()
   })
 
-  it('Runtime 不支持插话 + blockCtx 注入:interruptAndRun 展示 blocked.runtimeNoInterject(具体拒因)', () => {
+  it('Runtime 不支持插话 + blockCtx 注入:队列条不再渲染 interruptAndRun 入口与拒因提示', () => {
     const onInterruptAndRun = vi.fn()
     const { container } = render(
       <QueueInteractionBar
@@ -129,15 +129,9 @@ describe('D162 QueueInteractionBar / 按钮不可用态展示具体拒因(非笼
         })}
       />,
     )
-    const hint = container.querySelector('[data-queue-denied="interruptAndRun"]')
-    expect(hint).not.toBeNull()
-    expect(
-      hint?.querySelector('[data-queue-blocked-reason]')?.getAttribute('data-blocked-key'),
-    ).toBe('blocked.runtimeNoInterject')
-    const btn = container.querySelector('[data-queue-op="interruptAndRun"]') as HTMLButtonElement
-    expect(btn.getAttribute('aria-disabled')).toBe('true')
-    expectBlockedTooltipOnFocus(btn, 'queue.blocked.runtimeNoInterject')
-    fireEvent.click(btn)
+    expect(container.querySelector('[data-queue-denied="interruptAndRun"]')).toBeNull()
+    expect(container.querySelector('[data-queue-op="interruptAndRun"]')).toBeNull()
+    expect(container.querySelector('[data-queue-op="mode"]')).toBeNull()
     expect(onInterruptAndRun).not.toHaveBeenCalled()
   })
 
