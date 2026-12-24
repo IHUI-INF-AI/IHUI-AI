@@ -738,7 +738,43 @@
       "searchPlaceholder": "노드 내용 검색…",
       "searchEmpty": "일치하는 노드가 없습니다",
       "searchMatches": "{{count}}개 일치",
-      "searchPosition": "{{current}} / {total}번째",
+      "searchPosition": "{current} / {total}번째",
+      "errorShowDetail": "상세 보기",
+      "errorHideDetail": "상세 숨기기",
+      "errorGuide": {
+        "modelNotConfigured": {
+          "title": "현재 모델이 아직 설정되지 않았습니다",
+          "hint": "다른 사용 가능한 모델로 바꿔 다시 시도해 주세요. 계속 안 되면 관리자에게 모델 설정 확인을 요청하세요."
+        },
+        "modelUnavailable": {
+          "title": "이 모델은 일시적으로 사용할 수 없습니다",
+          "hint": "다른 모델로 바꿔 다시 시도해 주세요. 그래도 안 되면 관리자에게 문의하세요."
+        },
+        "quota": {
+          "title": "현재 사용 한도를 모두 사용했습니다",
+          "hint": "한도가 회복된 뒤 다시 시도하거나 다른 모델로 바꿔 이어가세요."
+        },
+        "rateLimited": {
+          "title": "요청이 조금 많습니다",
+          "hint": "잠시 후 다시 보내 주세요. 다른 모델로 바꿔도 좋습니다."
+        },
+        "auth": {
+          "title": "로그인이 만료되었을 수 있습니다",
+          "hint": "다시 로그인한 뒤 시도해 주세요."
+        },
+        "network": {
+          "title": "네트워크 연결이 불안정합니다",
+          "hint": "네트워크를 확인한 뒤 다시 보내 주세요."
+        },
+        "contextTooLong": {
+          "title": "이번 내용이 조금 깁니다",
+          "hint": "현재 모델의 용량을 초과했습니다. 입력을 줄이거나 더 큰 모델로 바꿔 주세요."
+        },
+        "unknown": {
+          "title": "이번에는 생성하지 못했습니다",
+          "hint": "다시 보내거나 다른 모델로 바꿔 다시 시도해 주세요."
+        }
+      },
       "searchRecenter": "현재 일치 항목으로 이동",
       "searchPrev": "이전",
       "searchNext": "다음",

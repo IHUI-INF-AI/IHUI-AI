@@ -703,6 +703,33 @@ describe('ChatFlowCanvas · 无限画布渲染与交互', () => {
     expect(screen.queryByTestId('flow-node-match-a2-c-0')).toBeNull()
     expect(node('a2-c-0')?.getAttribute('data-flow-highlighted')).toBeNull()
   })
+
+  it('错误节点默认显示人话指引并收起原始报错，点查看详情才展开', () => {
+    const raw =
+      '模型 llm7/gpt-oss:20b 对应的 provider API key 未配置，请在 .env 或 ai_model_config 表中设置'
+    render(
+      <ChatFlowCanvas
+        messages={[assistantMessage({ id: 'a1', content: '', error: raw })]}
+        isStreaming={false}
+      />,
+    )
+    const node = document.querySelector('[data-flow-node="a1-e"]')
+    expect(node?.textContent).toContain('当前模型还没有配置好')
+    expect(node?.textContent).toContain('请换一个可用模型再试')
+    expect(node?.textContent).not.toContain('ai_model_config')
+    expect(screen.queryByTestId('flow-node-error-raw-a1-e')).toBeNull()
+
+    const toggle = screen.getByTestId('flow-node-error-detail-a1-e')
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(toggle)
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByTestId('flow-node-error-raw-a1-e').textContent).toContain('ai_model_config')
+    expect(toggle.textContent).toBe('收起详情')
+
+    fireEvent.click(toggle)
+    expect(screen.queryByTestId('flow-node-error-raw-a1-e')).toBeNull()
+    expect(toggle.textContent).toBe('查看详情')
+  })
 })
 
 describe('流式画布性能 · 节点复用(2026-12-17 对标 Chrome)', () => {

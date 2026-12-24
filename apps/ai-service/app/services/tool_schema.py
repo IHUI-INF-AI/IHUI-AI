@@ -449,8 +449,20 @@ def _try_cast(type_name: str, value: Any, spec: dict[str, Any]) -> Any:
     # 2026-12-09 补:模型把标量写成单元素数组(["姓名"] / [120000])时,按声明类型拆到
     # 首元素再试一次。schema 已声明标量,长度 1 的包裹属无歧义写法;声明为 array 的
     # 参数不受影响(它在前面的 _matches_type 分支已命中,走不到这里)。
-    if isinstance(value, list) and len(value) == 1 and type_name != "array":
-        return _try_cast(type_name, value[0], spec)
+    if isinstance(value, list) and type_name != "array":
+        if len(value) == 1:
+            return _try_cast(type_name, value[0], spec)
+        # 2026-12-24 补: schema 声明标量但模型返回「多维数值矩阵」时(典型如
+        # `array<array<float>>` 被官方 schema 简化成 `items: float`),逐层
+        # 把数值叶子换成声明类型;纯数值类型才做,任一叶子转不了就保留原值。
+        if type_name in ("integer", "number", "float"):
+            casted: list[Any] = []
+            for item in value:
+                sub = _try_cast(type_name, item, spec)
+                if sub is _SENTINEL:
+                    return _SENTINEL
+                casted.append(sub)
+            return casted
     if type_name == "integer":
         if isinstance(value, bool):
             return _SENTINEL

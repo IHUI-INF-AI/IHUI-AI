@@ -43,6 +43,7 @@
   var btnCommand = document.getElementById('btn-command');
   var btnMute = document.getElementById('btn-mute');
   var commandInput = document.getElementById('command-input');
+  var commandPrompt = document.getElementById('command-prompt');
   var btnCommandVoice = document.getElementById('command-voice');
   var btnCommandDraft = document.getElementById('command-draft');
 
@@ -61,6 +62,7 @@
   var previewCommand = /(?:\?|&)preview=command(?:&|$)/.test(window.location.search);
   var previewDraft = /(?:\?|&)preview=draft(?:&|$)/.test(window.location.search);
   var previewVoiceText = /(?:\?|&)preview=voice-text(?:&|$)/.test(window.location.search);
+  var previewTyping = /(?:\?|&)preview=typing(?:&|$)/.test(window.location.search);
   var previewAsk = /(?:\?|&)preview=ask(?:&|$)/.test(window.location.search);
   var previewPrivacy = /(?:\?|&)preview=privacy(?:&|$)/.test(window.location.search);
   var previewRollback = /(?:\?|&)preview=rollback(?:&|$)/.test(window.location.search);
@@ -72,10 +74,12 @@
   var previewLaunch = /(?:\?|&)preview=launch(?:&|$)/.test(window.location.search);
   var previewActivate = /(?:\?|&)preview=activate(?:&|$)/.test(window.location.search);
   var previewModeChip = /(?:\?|&)preview=mode(?:&|$)/.test(window.location.search);
-  var previewMode = previewCommand || previewDraft || previewVoiceText || previewAsk || previewPrivacy || previewPrivacyAction || previewRollback || previewLoop || previewMismatch || previewWait || previewWaitControl || previewLaunch || previewActivate || previewModeChip || /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
+  var previewMode = previewCommand || previewDraft || previewVoiceText || previewTyping || previewAsk || previewPrivacy || previewPrivacyAction || previewRollback || previewLoop || previewMismatch || previewWait || previewWaitControl || previewLaunch || previewActivate || previewModeChip || /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
   var commandBusy = false;
   var lastVoiceCommandSeq = 0;
   var voiceQuickBusy = false;
+  var lastTypingMode = false;
+  var DEFAULT_COMMAND_PLACEHOLDER = '打开记事本，然后输入 你好';
 
   function bridgeInvoke(cmd, args) {
     var internals = window.__TAURI_INTERNALS__;
@@ -221,10 +225,30 @@
     var text = copyFor(snap, phase);
     var voiceActive = !!VOICE_ACTIVE[snap.voiceState || 'idle'];
     var canVoiceText = !!VOICE_TEXT_READY[snap.voiceState || 'idle'];
-    if (snap.muted && voiceActive) {
+    var typingMode = !!snap.typingMode && voiceActive;
+    var modeShortcut = typeof snap.hudModeShortcut === 'string' && snap.hudModeShortcut
+      ? snap.hudModeShortcut
+      : 'Ctrl+Alt+D';
+    if (typingMode !== lastTypingMode) {
+      lastTypingMode = typingMode;
+      setCommandOpen(typingMode);
+      if (typingMode) {
+        commandInput.placeholder = '打字说一句，回车发送';
+      } else {
+        commandInput.placeholder = DEFAULT_COMMAND_PLACEHOLDER;
+      }
+    }
+    if (typingMode) {
+      text = { label: '打字模式', sub: '直接打字回车发送，' + modeShortcut + ' 切回语音' };
+    } else if (snap.muted && voiceActive) {
       if (phase === 'speaking') text = { label: text.label, sub: '已静音 · ' + text.sub };
       else text = { label: '已静音', sub: '麦克风已关闭，点麦克风按钮恢复' };
     }
+    if (commandPrompt) commandPrompt.textContent = typingMode ? '打字' : '口令';
+    btnCommand.title = typingMode
+      ? '收起打字框，切回语音（' + modeShortcut + '）'
+      : '本地快捷口令 / 打字（' + modeShortcut + ' 切换语音与打字）';
+    btnCommand.setAttribute('aria-label', typingMode ? '退出打字模式，切回语音' : '输入本地快捷口令或打字');
     stateLabel.textContent = text.label;
     stateSub.textContent = text.sub;
 
@@ -334,6 +358,21 @@
   }
 
   /**
+   * 退出打字模式(Windows 等价 Cmd+D 切回语音):收起输入框但保留未发送草稿,
+   * 经既有 desktop_hud_action 的 typing:off 解除麦克风静音并还原前台窗口。
+   */
+  function exitTypingMode() {
+    if (!lastTypingMode) {
+      setCommandOpen(false);
+      return;
+    }
+    lastTypingMode = false;
+    setCommandOpen(false);
+    commandInput.placeholder = DEFAULT_COMMAND_PLACEHOLDER;
+    fireAction('typing:off');
+  }
+
+  /**
    * 草稿箱来源:命令框里正在打的字优先,没打字就取刚才的语音转写(只认用户正在听/刚落音的那句,
    * 不读 AI 回答字幕)。复用 desktop_hud_ask 既有窄桥,不新增 Tauri 命令。
    */
@@ -410,8 +449,13 @@
         commandBusy = false;
         if (snap) applySnapshot(snap);
         commandInput.value = '';
-        commandInput.placeholder = '已发给语音助手，等它回应';
-        setCommandOpen(false);
+        if (lastTypingMode) {
+          commandInput.placeholder = '已发给语音助手，可继续打字';
+          setCommandOpen(true);
+        } else {
+          commandInput.placeholder = '已发给语音助手，等它回应';
+          setCommandOpen(false);
+        }
         refresh();
       },
       function (error) {
@@ -502,6 +546,10 @@
   btnMute.addEventListener('click', function () { fireAction('mute'); });
   btnCommand.addEventListener('click', function () {
     var open = hud.dataset.command !== 'open';
+    if (!open && lastTypingMode) {
+      exitTypingMode();
+      return;
+    }
     setCommandOpen(open);
     if (open && previewCommand) commandInput.value = '打开记事本，然后输入 你好';
     if (open && previewDraft) commandInput.placeholder = '也可以直接输入文字再点转草稿';
@@ -511,13 +559,19 @@
   commandInput.addEventListener('keydown', function (event) {
     if (event.key === 'Enter') {
       event.preventDefault();
-      if (event.shiftKey && !btnCommandVoice.hidden && !btnCommandVoice.disabled) sendVoiceText();
+      if (lastTypingMode) {
+        if (!btnCommandVoice.disabled) sendVoiceText();
+      } else if (event.shiftKey && !btnCommandVoice.hidden && !btnCommandVoice.disabled) sendVoiceText();
       else if (event.ctrlKey || event.metaKey) transferDraftToDialog();
       else submitCommand();
     } else if (event.key === 'Escape') {
       event.preventDefault();
-      setCommandOpen(false);
-      if (previewCommand) commandInput.value = '打开记事本，然后输入 你好';
+      if (lastTypingMode) {
+        exitTypingMode();
+      } else {
+        setCommandOpen(false);
+        if (previewCommand) commandInput.value = '打开记事本，然后输入 你好';
+      }
     }
   });
 
@@ -708,6 +762,24 @@
           lastReason: '隐私应用已拦截截屏',
           inFlight: false,
           focusWindow: '1Password'
+        }
+      });
+      return;
+    }
+    if (previewTyping) {
+      applySnapshot({
+        voiceState: 'listening',
+        volume: 0.36,
+        caption: '正在听你说',
+        muted: true,
+        typingMode: true,
+        hudModeShortcut: 'Ctrl+Alt+D',
+        computer: {
+          enabled: true,
+          mode: 'standard',
+          active: false,
+          stopped: false,
+          userTaken: false
         }
       });
       return;

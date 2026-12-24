@@ -56,6 +56,7 @@ import {
   MIN_SCALE,
   WORLD_MIN_WIDTH,
   buildFlowNodes,
+  classifyFlowError,
   clamp,
   flowConversationMarkdown,
   flowHighlightSegments,
@@ -180,6 +181,15 @@ function estimateNodeHeight(node: FlowNode, cardWidth: number, collapsed: boolea
     10,
     Math.floor((cardWidth - CARD_PAD * 2) / Math.max(11, BODY_FONT_SIZE)),
   )
+  // 错误框默认展示「人话标题 + 下一步建议 + 查看详情」,原始技术报错收起,
+  // 所以估算高度不能按原始报错长度算,否则首次布局会拖出一条长空白。
+  if (node.kind === 'error') {
+    const guideLines = Math.max(3, Math.min(5, Math.ceil(72 / charsPerLine)))
+    const header = rnType.heading.lineHeight + rnSpacing.sm
+    const body = guideLines * BODY_LINE_HEIGHT + rnSpacing.sm
+    const footer = node.text ? rnSpacing.xl : 0
+    return header + body + footer + CARD_PAD * 2
+  }
   const rawLines = text
     ? text
         .split('\n')
@@ -247,15 +257,67 @@ function StreamingDot({ color }: { color: string }) {
 
 function FlowNodeBody({
   node,
+  t,
   tk,
   cardStyles,
   collapsed,
+  errorDetailOpen,
+  onToggleErrorDetail,
 }: {
   node: FlowNode
+  t: TFunction
   tk: AppThemeTokens
   cardStyles: ReturnType<typeof createCardStyles>
   collapsed: boolean
+  errorDetailOpen: boolean
+  onToggleErrorDetail: () => void
 }): ReactNode {
+  if (node.kind === 'error') {
+    const errorKind = classifyFlowError(node.text)
+    return (
+      <View style={stylesStatic.errorGuide} testID={`flow-node-body-${node.id}`}>
+        <Text style={[cardStyles.bodyText, stylesStatic.errorGuideTitle, { color: tk.error.onBg }]}>
+          {t(`chat.flowCanvas.errorGuide.${errorKind}.title`)}
+        </Text>
+        <Text style={[cardStyles.bodyText, { color: tk.text.secondary }]}>
+          {t(`chat.flowCanvas.errorGuide.${errorKind}.hint`)}
+        </Text>
+        {node.text ? (
+          <View style={stylesStatic.errorDetailWrap}>
+            <Button
+              variant="ghost"
+              size="mini"
+              onPress={onToggleErrorDetail}
+              accessibilityState={{ expanded: errorDetailOpen }}
+              testID={`flow-node-error-detail-${node.id}`}
+            >
+              <Text style={[cardStyles.actionText, { color: tk.error.onBg }]}>
+                {errorDetailOpen
+                  ? t('chat.flowCanvas.errorHideDetail')
+                  : t('chat.flowCanvas.errorShowDetail')}
+              </Text>
+            </Button>
+            {errorDetailOpen ? (
+              <View
+                style={[
+                  stylesStatic.errorRawBox,
+                  { backgroundColor: tk.surface.card, borderColor: tk.line.divider },
+                ]}
+              >
+                <Text
+                  style={[stylesStatic.errorRawText, { color: tk.text.secondary }]}
+                  selectable
+                  testID={`flow-node-error-raw-${node.id}`}
+                >
+                  {node.text}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+      </View>
+    )
+  }
   if (!node.text) return null
   const isUser = node.kind === 'user'
   const isOutput = node.kind === 'output'
@@ -347,6 +409,7 @@ const FlowNodeCard = memo(function FlowNodeCard({
   onHeight,
 }: FlowNodeCardProps) {
   const { node } = item
+  const [errorDetailOpen, setErrorDetailOpen] = useState(false)
   const tone = kindTone(node.kind, tk)
   const isUser = node.kind === 'user'
   const screenX = viewport.x + item.x * zoom
@@ -442,7 +505,15 @@ const FlowNodeCard = memo(function FlowNodeCard({
               </Text>
             </View>
           ) : (
-            <FlowNodeBody node={node} tk={tk} cardStyles={cardStyles} collapsed={collapsed} />
+            <FlowNodeBody
+              node={node}
+              t={t}
+              tk={tk}
+              cardStyles={cardStyles}
+              collapsed={collapsed}
+              errorDetailOpen={errorDetailOpen}
+              onToggleErrorDetail={() => setErrorDetailOpen((open) => !open)}
+            />
           )}
 
           {node.kind === 'tool' && toolStatus ? (
@@ -1952,6 +2023,27 @@ const stylesStatic = StyleSheet.create({
     flex: 1,
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
+  },
+  errorGuide: {
+    gap: rnSpacing.xs,
+  },
+  errorGuideTitle: {
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
+  errorDetailWrap: {
+    alignItems: 'flex-start',
+    gap: rnSpacing.xs,
+  },
+  errorRawBox: {
+    alignSelf: 'stretch',
+    borderWidth: 1,
+    borderRadius: rnRadiusFor.popover,
+    padding: rnSpacing.sm,
+  },
+  errorRawText: {
+    fontFamily: RN_FONT_FAMILIES.mono,
+    fontSize: rnType.label.size,
+    lineHeight: rnType.bodySm.lineHeight,
   },
   dirCurrentBadge: {
     borderRadius: rnRadius.sm,

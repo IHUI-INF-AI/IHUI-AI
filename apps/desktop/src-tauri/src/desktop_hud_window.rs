@@ -60,6 +60,10 @@ struct HudState {
     auto_hide_when_idle: bool,
     /// 麦克风静音态(官方 Skydive 同款随时静音/恢复,不断开语音会话)。
     muted: bool,
+    /// Windows 等价官方 Mac 的 Cmd+D:true 表示打字模式(HUD 文字框打开、麦克风静音、回车走 VoiceStream 文字回合)。
+    typing_mode: bool,
+    /// 进入打字模式前用户正在用的前台窗口句柄(仅 Windows),切回语音时把焦点还回去。
+    typing_prev_foreground: isize,
 }
 
 impl Default for HudState {
@@ -73,6 +77,8 @@ impl Default for HudState {
             dismissed: false,
             auto_hide_when_idle: false,
             muted: false,
+            typing_mode: false,
+            typing_prev_foreground: 0,
         }
     }
 }
@@ -81,6 +87,8 @@ static HUD_STATE: LazyLock<Mutex<HudState>> = LazyLock::new(|| Mutex::new(HudSta
 static HUD_IDLE_REAPER_STARTED: AtomicBool = AtomicBool::new(false);
 /// 当前真正注册在系统里的协作条全局快捷键(用于改键时安全注销旧键)。
 static HUD_SHORTCUT: LazyLock<Mutex<Option<String>>> = LazyLock::new(|| Mutex::new(None));
+/// Windows 等价官方 Mac 的 Cmd+D:语音会话进行中随时在语音/打字之间切换(固定键,不走改键存储)。
+pub const DEFAULT_HUD_MODE_SHORTCUT: &str = "Ctrl+Alt+D";
 
 /// 语音已结束且之前因电脑仍在操作而保留 HUD,等操作活跃窗口结束且没有急停/接管/等待确认时再自动收起。
 fn should_auto_hide_hud(voice_state: &str, auto_hide_when_idle: bool, busy_or_paused: bool) -> bool {
@@ -100,6 +108,22 @@ fn normalize_voice_state(raw: &str) -> Option<&'static str> {
         .iter()
         .copied()
         .find(|candidate| *candidate == trimmed)
+}
+
+fn can_switch_input_mode(voice_state: &str) -> bool {
+    matches!(voice_state, "listening" | "thinking" | "speaking")
+}
+
+/// 在已有状态上翻转语音/打字模式:只有语音会话能收发文字回合时允许;
+/// 进入打字模式一并静音麦克风,切回语音解除静音(与官方 Cmd+D 切回复听一致)。
+fn toggle_typing_mode_in_state(st: &mut HudState) -> Option<bool> {
+    if !can_switch_input_mode(&st.voice_state) {
+        return None;
+    }
+    let next = !st.typing_mode;
+    st.typing_mode = next;
+    st.muted = next;
+    Some(next)
 }
 
 fn clamp_volume(raw: f32) -> f32 {
@@ -219,6 +243,7 @@ fn current_snapshot() -> Value {
         "volume": st.volume,
         "caption": st.caption,
         "muted": st.muted,
+        "typingMode": st.typing_mode,
         "voiceTranscript": st.voice_transcript,
         "voiceCommandSeq": st.voice_command_seq,
         "dismissed": st.dismissed,
@@ -227,6 +252,7 @@ fn current_snapshot() -> Value {
         "pointerSpeed": settings.pointer_speed.as_str(),
         "pointerSpeedLabel": settings.pointer_speed.label(),
         "hudShortcut": shortcut.clone(),
+        "hudModeShortcut": DEFAULT_HUD_MODE_SHORTCUT,
         "settings": {
             "actionSpeed": settings.action_speed.as_str(),
             "actionSpeedLabel": settings.action_speed.label(),
@@ -234,6 +260,7 @@ fn current_snapshot() -> Value {
             "pointerSpeedLabel": settings.pointer_speed.label(),
             "hudCorner": settings.hud_corner.as_str(),
             "hudShortcut": shortcut,
+            "hudModeShortcut": DEFAULT_HUD_MODE_SHORTCUT,
             "customInstructions": settings.custom_instructions,
         },
         "computer": crate::desktop_computer::status_json(),
@@ -568,11 +595,141 @@ fn mark_dismissed() {
     }
 }
 
+fn emit_hud_mute_state(app: &AppHandle, muted: bool) {
+    let _ = app.emit_to(
+        "main",
+        "desktop-hud-toggle-mute",
+        json!({ "muted": muted }),
+    );
+}
+
+#[cfg(target_os = "windows")]
+fn capture_foreign_foreground(app: &AppHandle) -> isize {
+    use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+    let foreground = unsafe { GetForegroundWindow() };
+    if foreground.0.is_null() {
+        return 0;
+    }
+    if let Some(win) = app.get_webview_window(HUD_WINDOW_LABEL) {
+        if let Ok(hwnd) = win.hwnd() {
+            if hwnd.0 == foreground.0 {
+                return 0;
+            }
+        }
+    }
+    foreground.0 as isize
+}
+
+#[cfg(not(target_os = "windows"))]
+fn capture_foreign_foreground(_app: &AppHandle) -> isize {
+    0
+}
+
+#[cfg(target_os = "windows")]
+fn restore_foreground(raw: isize) {
+    if raw == 0 {
+        return;
+    }
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::SetForegroundWindow;
+    unsafe {
+        let _ = SetForegroundWindow(HWND(raw as *mut core::ffi::c_void));
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn restore_foreground(_raw: isize) {}
+
+fn focus_hud_window(app: &AppHandle) {
+    if let Some(win) = app.get_webview_window(HUD_WINDOW_LABEL) {
+        let _ = win.show();
+        let _ = win.set_focus();
+    }
+}
+
+/// 切换语音/打字模式(仅语音会话能收发文字回合时允许)。
+/// 进入打字模式:记住当前前台窗口、静音麦克风、把焦点交给 HUD 文字框;
+/// 切回语音:取消静音、把焦点还给进入前的前台窗口,草稿保留在 HUD 输入框里不丢。
+fn set_hud_typing_mode(app: &AppHandle, on: bool) {
+    if on {
+        let foreground = capture_foreign_foreground(app);
+        let changed = match HUD_STATE.lock() {
+            Ok(mut st) => {
+                if !can_switch_input_mode(&st.voice_state) || st.typing_mode {
+                    false
+                } else {
+                    st.typing_mode = true;
+                    st.muted = true;
+                    st.typing_prev_foreground = foreground;
+                    true
+                }
+            }
+            Err(_) => false,
+        };
+        if !changed {
+            return;
+        }
+        emit_hud_mute_state(app, true);
+        focus_hud_window(app);
+        return;
+    }
+    let (previous_foreground, changed) = match HUD_STATE.lock() {
+        Ok(mut st) => {
+            let was_active = st.typing_mode || st.muted;
+            let previous = st.typing_prev_foreground;
+            st.typing_mode = false;
+            st.muted = false;
+            st.typing_prev_foreground = 0;
+            (previous, was_active)
+        }
+        Err(_) => return,
+    };
+    if previous_foreground != 0 {
+        restore_foreground(previous_foreground);
+    }
+    if changed {
+        emit_hud_mute_state(app, false);
+    }
+}
+
+fn exit_hud_typing_mode_if_active(app: &AppHandle) {
+    let active = HUD_STATE
+        .lock()
+        .map(|st| st.typing_mode)
+        .unwrap_or(false);
+    if active {
+        set_hud_typing_mode(app, false);
+    }
+}
+
+/// 全局快捷键切换语音/打字模式(Windows 等价 Mac 的 Cmd+D):
+/// 只在 HUD 可见且语音会话处于可收发文字回合的状态时生效,不抢隐藏窗口的焦点。
+pub fn toggle_hud_input_mode_from_shortcut(app: &AppHandle) {
+    let visible = app
+        .get_webview_window(HUD_WINDOW_LABEL)
+        .map(|win| win.is_visible().unwrap_or(false))
+        .unwrap_or(false);
+    if !visible {
+        return;
+    }
+    let next = match HUD_STATE.lock() {
+        Ok(st) => {
+            if !can_switch_input_mode(&st.voice_state) {
+                return;
+            }
+            !st.typing_mode
+        }
+        Err(_) => return,
+    };
+    set_hud_typing_mode(app, next);
+}
+
 /// 全局快捷键切换协作条:可见就收起,不可见就弹出(不抢焦点)。
 /// 收起走 dismissed 语义,避免后台巡检在语音仍活跃时把窗口立刻弹回来。
 pub fn toggle_hud_from_shortcut(app: &AppHandle) {
     if let Some(win) = app.get_webview_window(HUD_WINDOW_LABEL) {
         if win.is_visible().unwrap_or(false) {
+            exit_hud_typing_mode_if_active(app);
             mark_dismissed();
             hide_hud_window(app);
             return;
@@ -585,6 +742,15 @@ pub fn toggle_hud_from_shortcut(app: &AppHandle) {
     ensure_hud_window(app);
 }
 
+fn ensure_not_reserved_mode_shortcut(normalized: &str) -> Result<(), String> {
+    if normalized.eq_ignore_ascii_case(DEFAULT_HUD_MODE_SHORTCUT) {
+        return Err(format!(
+            "快捷键 {normalized} 已用于切换语音/打字，请换一个"
+        ));
+    }
+    Ok(())
+}
+
 fn register_hud_shortcut_binding(app: &AppHandle, shortcut: &str) -> Result<(), String> {
     app.global_shortcut()
         .on_shortcut(shortcut, |app, _shortcut, event| {
@@ -595,9 +761,25 @@ fn register_hud_shortcut_binding(app: &AppHandle, shortcut: &str) -> Result<(), 
         .map_err(|error| format!("快捷键 {shortcut} 注册失败（可能已被系统或其它应用占用）: {error}"))
 }
 
+/// 启动时注册语音/打字切换快捷键(Windows 等价 Mac 的 Cmd+D);固定组合键,不占改键存储。
+pub fn install_hud_mode_shortcut(app: &AppHandle, shortcut: &str) -> Result<String, String> {
+    let normalized = crate::desktop_skydive_settings::normalize_hud_shortcut(shortcut)?;
+    app.global_shortcut()
+        .on_shortcut(normalized.as_str(), |app, _shortcut, event| {
+            if event.state == ShortcutState::Pressed {
+                toggle_hud_input_mode_from_shortcut(app);
+            }
+        })
+        .map_err(|error| {
+            format!("切换语音/打字快捷键 {normalized} 注册失败（可能已被系统或其它应用占用）: {error}")
+        })?;
+    Ok(normalized)
+}
+
 /// 启动时注册已配置/默认的协作条快捷键,并记住当前注册值供后续改键注销。
 pub fn install_initial_hud_shortcut(app: &AppHandle, shortcut: &str) -> Result<String, String> {
     let normalized = crate::desktop_skydive_settings::normalize_hud_shortcut(shortcut)?;
+    ensure_not_reserved_mode_shortcut(&normalized)?;
     register_hud_shortcut_binding(app, &normalized)?;
     if let Ok(mut guard) = HUD_SHORTCUT.lock() {
         *guard = Some(normalized.clone());
@@ -608,6 +790,7 @@ pub fn install_initial_hud_shortcut(app: &AppHandle, shortcut: &str) -> Result<S
 /// 设置页改键:先注册新键成功再注销旧键,失败保留旧键;持久化失败则撤回新键并尝试恢复旧键。
 pub fn apply_hud_shortcut(app: &AppHandle, raw: &str) -> Result<String, String> {
     let normalized = crate::desktop_skydive_settings::normalize_hud_shortcut(raw)?;
+    ensure_not_reserved_mode_shortcut(&normalized)?;
     let previous = HUD_SHORTCUT.lock().ok().and_then(|guard| guard.clone());
     if previous.as_deref() == Some(normalized.as_str()) {
         crate::desktop_skydive_settings::set_hud_shortcut(&normalized)?;
@@ -663,7 +846,7 @@ pub fn desktop_hud_voice_update(
         .ok_or_else(|| format!("不支持的语音状态: {state}"))?;
     let volume = clamp_volume(volume);
     let caption = caption.map(|c| normalize_caption(&c)).unwrap_or_default();
-    let (should_show, should_hide) = {
+    let (should_show, should_hide, should_unmute) = {
         let mut st = HUD_STATE
             .lock()
             .map_err(|_| "HUD 状态锁异常".to_string())?;
@@ -672,6 +855,16 @@ pub fn desktop_hud_voice_update(
         if becoming_active && was_inactive {
             st.dismissed = false;
             st.muted = false;
+            st.typing_mode = false;
+            st.typing_prev_foreground = 0;
+        }
+        // 语音离开可收发文字回合的状态(连接中/出错)时退出打字模式,避免麦克风被锁在静音。
+        let mut auto_unmute = false;
+        if st.typing_mode && !can_switch_input_mode(normalized) {
+            st.typing_mode = false;
+            st.muted = false;
+            st.typing_prev_foreground = 0;
+            auto_unmute = true;
         }
         let prev_state = st.voice_state.clone();
         st.voice_state = normalized.to_string();
@@ -681,14 +874,19 @@ pub fn desktop_hud_voice_update(
         if normalized == "idle" {
             st.dismissed = false;
             st.muted = false;
+            st.typing_mode = false;
+            st.typing_prev_foreground = 0;
             let busy = computer_busy_or_paused();
             st.auto_hide_when_idle = busy;
-            (false, !busy)
+            (false, !busy, auto_unmute)
         } else {
             st.auto_hide_when_idle = false;
-            (!st.dismissed, false)
+            (!st.dismissed, false, auto_unmute)
         }
     };
+    if should_unmute {
+        emit_hud_mute_state(&app, false);
+    }
     if should_show {
         ensure_hud_window(&app);
     }
@@ -800,6 +998,8 @@ pub fn desktop_hud_voice_close(app: AppHandle) -> Result<Value, String> {
         st.volume = 0.0;
         st.caption.clear();
         st.muted = false;
+        st.typing_mode = false;
+        st.typing_prev_foreground = 0;
         st.dismissed = false;
         let busy = computer_busy_or_paused();
         st.auto_hide_when_idle = busy;
@@ -820,6 +1020,7 @@ pub fn desktop_hud_status() -> Value {
 /// HUD/设置/标注窗口动作:stop(急停)/ resume(恢复)/ hide(收起不退出语音)/ show(重新显示)/
 /// timeline(打开已有 AI 操作记录)/ stats(打开桌面操作统计)/ settings(打开桌面操控设置)/
 /// speed(:值) / pointer(:值) / corner(:值) / shortcut(:值) / instructions(:文本) / mode(:值) /
+/// typing:on|off(语音会话内切换打字/语音模式,Windows 等价 Cmd+D)/
 /// voice-text(:文本,仅语音会话活跃时投给主窗口文字回合)/
 /// annotation-remove(:id)(点标注右上角小 × 单独删除一条常驻标注)。
 #[tauri::command]
@@ -846,6 +1047,7 @@ pub fn desktop_hud_action(app: AppHandle, action: String) -> Result<Value, Strin
             }
         }
         "hide" => {
+            exit_hud_typing_mode_if_active(&app);
             mark_dismissed();
             hide_hud_window(&app);
         }
@@ -878,16 +1080,30 @@ pub fn desktop_hud_action(app: AppHandle, action: String) -> Result<Value, Strin
                         false
                     } else {
                         st.muted = !st.muted;
+                        // 打字模式下点麦克风取消静音 = 切回语音,一起退出打字模式。
+                        if !st.muted {
+                            st.typing_mode = false;
+                            st.typing_prev_foreground = 0;
+                        }
                         st.muted
                     }
                 }
                 Err(_) => false,
             };
-            let _ = app.emit_to(
-                "main",
-                "desktop-hud-toggle-mute",
-                json!({ "muted": muted }),
-            );
+            emit_hud_mute_state(&app, muted);
+        }
+        "typing:on" => {
+            let voice_state = HUD_STATE
+                .lock()
+                .map(|st| st.voice_state.clone())
+                .unwrap_or_default();
+            if !can_switch_input_mode(&voice_state) {
+                return Err("语音会话进行时才能切到打字模式".to_string());
+            }
+            set_hud_typing_mode(&app, true);
+        }
+        "typing:off" => {
+            set_hud_typing_mode(&app, false);
         }
         "speed" => {
             let current = crate::desktop_skydive_settings::action_speed();
@@ -1157,6 +1373,40 @@ mod tests {
             hud_position_for_corner(100, 50, 320, 200, 1.0, 540.0, 72.0, 14.0, HudCorner::Right);
         assert_eq!(lx, 100);
         assert_eq!(rx, 100);
+    }
+
+    #[test]
+    fn typing_mode_only_switches_while_voice_can_send_text_turns() {
+        for state in ["idle", "connecting", "error"] {
+            let mut st = HudState {
+                voice_state: state.to_string(),
+                ..HudState::default()
+            };
+            assert_eq!(toggle_typing_mode_in_state(&mut st), None);
+            assert!(!st.typing_mode);
+            assert!(!st.muted);
+        }
+        for state in ["listening", "thinking", "speaking"] {
+            let mut st = HudState {
+                voice_state: state.to_string(),
+                ..HudState::default()
+            };
+            assert_eq!(toggle_typing_mode_in_state(&mut st), Some(true));
+            assert!(st.typing_mode);
+            assert!(st.muted);
+            // 再按一次切回语音:解除静音,不把麦克风锁死在打字模式。
+            assert_eq!(toggle_typing_mode_in_state(&mut st), Some(false));
+            assert!(!st.typing_mode);
+            assert!(!st.muted);
+        }
+    }
+
+    #[test]
+    fn mode_shortcut_cannot_be_reused_as_hud_toggle_shortcut() {
+        assert!(ensure_not_reserved_mode_shortcut("Ctrl+Alt+D").is_err());
+        assert!(ensure_not_reserved_mode_shortcut("ctrl+alt+d").is_err());
+        assert!(ensure_not_reserved_mode_shortcut("Ctrl+Alt+H").is_ok());
+        assert_eq!(DEFAULT_HUD_MODE_SHORTCUT, "Ctrl+Alt+D");
     }
 
     #[test]

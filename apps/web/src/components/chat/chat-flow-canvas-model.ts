@@ -31,6 +31,7 @@ export {
   WORLD_MIN_WIDTH,
   appendFlowQuote,
   clamp,
+  classifyFlowError,
   flowConversationMarkdown,
   flowHighlightSegments,
   flowNodeCollapsePreview,

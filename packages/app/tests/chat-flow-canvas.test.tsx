@@ -598,4 +598,36 @@ describe('RN 原生流式无限画布 ChatFlowCanvas', () => {
     expect(view.queryByTestId('flow-node-match-a2-c-0')).toBeNull()
     expect(view.queryByTestId('flow-follow-latest')).toBeNull()
   })
+
+  it('错误节点先显示人话指引并收起原始报错，点查看详情才展开且复制仍是原文', () => {
+    const raw =
+      '模型 llm7/gpt-oss:20b 对应的 provider API key 未配置，请在 .env 或 ai_model_config 表中设置'
+    const onCopy = vi.fn()
+    const r = render(
+      createElement(ChatFlowCanvas, {
+        t,
+        messages: [{ id: 'a1', role: 'assistant', content: '', error: raw }],
+        isStreaming: false,
+        onCopy,
+      }),
+    )
+    const view = within(r.container)
+    const body = view.getByTestId('flow-node-body-a1-e')
+    expect(body.textContent).toContain('chat.flowCanvas.errorGuide.modelNotConfigured.title')
+    expect(body.textContent).toContain('chat.flowCanvas.errorGuide.modelNotConfigured.hint')
+    expect(body.textContent).not.toContain('ai_model_config')
+    expect(view.queryByTestId('flow-node-error-raw-a1-e')).toBeNull()
+
+    const toggle = view.getByTestId('flow-node-error-detail-a1-e')
+    expect(toggle.textContent).toContain('chat.flowCanvas.errorShowDetail')
+    fireEvent.click(toggle)
+    expect(view.getByTestId('flow-node-error-raw-a1-e').textContent).toContain('ai_model_config')
+    expect(toggle.textContent).toContain('chat.flowCanvas.errorHideDetail')
+    fireEvent.click(toggle)
+    expect(view.queryByTestId('flow-node-error-raw-a1-e')).toBeNull()
+    expect(toggle.textContent).toContain('chat.flowCanvas.errorShowDetail')
+
+    fireEvent.click(view.getByTestId('flow-node-copy-a1-e'))
+    expect(onCopy).toHaveBeenCalledWith(raw)
+  })
 })

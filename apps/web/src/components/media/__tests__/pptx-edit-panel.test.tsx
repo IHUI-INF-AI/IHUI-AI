@@ -987,6 +987,9 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     fireEvent.change(screen.getByTestId('pptx-edit-shape-geometry-h-1-1000'), {
       target: { value: '18' },
     })
+    fireEvent.change(screen.getByTestId('pptx-edit-shape-link-1-1000'), {
+      target: { value: 'https://example.com/demo' },
+    })
     fireEvent.click(screen.getByTestId('pptx-edit-duplicate-slide'))
     expect(screen.getByTestId('pptx-edit-shape-2-1000')).toBeTruthy()
 
@@ -1016,6 +1019,7 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
       expect(shape.rotation).toBe(25)
       expect(shape.flipH).toBe(true)
       expect(shape.flipV).toBe(true)
+      expect(shape.hyperlink).toBe('https://example.com/demo')
       expect(shape.x).toBeCloseTo(0.15, 3)
       expect(shape.y).toBeCloseTo(0.2, 3)
       expect(shape.w).toBeCloseTo(0.3, 3)
