@@ -26,7 +26,7 @@ import {
 } from '@ihui/shared/chat/tool-approval-policy'
 import { useI18n } from '../../i18n'
 import { rpx } from '../../utils/rpx'
-import { cardSurface, Button, KeyboardAware, OptionChip, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button, KeyboardAware, OptionChip } from '@ihui/ui-native'
 import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
 import { useDialogMaxHeightStyle } from '../../lib/use-dialog-height'
 
@@ -467,13 +467,15 @@ export function useToolApprovalQueue(): UseToolApprovalQueueResult {
               {e.decided === 'reject' ? ` — ${t('toolApproval.rejectedNextNote')}` : ''}
             </Text>
           ))}
-          <Tappable
+          <Button
+            variant="ghost"
+            size="mini"
             accessibilityRole="button"
             testID="tool-approval-clear-history"
             onPress={dismissAnswered}
           >
             <Text style={styles.meta}>{t('toolApproval.clearHistory')}</Text>
-          </Tappable>
+          </Button>
         </View>
       ) : null}
     </>

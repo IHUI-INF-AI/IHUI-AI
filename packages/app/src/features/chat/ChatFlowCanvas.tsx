@@ -65,7 +65,16 @@ import {
   type CanvasPoint,
 } from '@ihui/shared/canvas'
 import { stripInlineMarkdown } from '@ihui/shared/utils/strip-inline-markdown'
-import { AppModal, Button, CloseButton, Input, Tappable, badgeBox, badgeTextStyle } from '@ihui/ui-native'
+import {
+  AppModal,
+  Button,
+  CloseButton,
+  Input,
+  OptionChip,
+  Tappable,
+  badgeBox,
+  badgeTextStyle,
+} from '@ihui/ui-native'
 import { EmptyState } from '../../components/ScreenStates'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -986,67 +995,55 @@ export function ChatFlowCanvas({
 
       <View style={stylesStatic.topBar} pointerEvents="box-none">
         <View style={stylesStatic.topGroup}>
-          <Tappable
-            accessibilityRole="button"
+          <Button
+            variant="secondary"
+            size="sm"
             accessibilityLabel={t('chat.flowCanvas.directory')}
             testID="flow-directory-button"
             onPress={openDirectory}
-            style={[
-              stylesStatic.chip,
-              { backgroundColor: tk.surface.card, borderColor: tk.line.container },
-            ]}
           >
             <LocateFixed size={ICON_SIZES.xs} color={tk.text.primary} strokeWidth={1.9} />
             <Text style={[stylesStatic.chipText, { color: tk.text.primary }]}>
               {t('chat.flowCanvas.directory')}
             </Text>
-          </Tappable>
+          </Button>
           {onShowClassic ? (
-            <Tappable
-              accessibilityRole="button"
+            <Button
+              variant="secondary"
+              size="sm"
               accessibilityLabel={t('chat.flowCanvas.classic')}
               testID="flow-classic-button"
               onPress={onShowClassic}
-              style={[
-                stylesStatic.chip,
-                { backgroundColor: tk.surface.card, borderColor: tk.line.container },
-              ]}
             >
               <Text style={[stylesStatic.chipText, { color: tk.text.primary }]}>
                 {t('chat.flowCanvas.classic')}
               </Text>
-            </Tappable>
+            </Button>
           ) : null}
         </View>
         <View style={stylesStatic.topGroup}>
-          <Tappable
-            accessibilityRole="button"
+          <Button
+            variant="secondary"
+            size="sm"
             accessibilityLabel={t('chat.flowCanvas.fit')}
             testID="flow-fit-button"
             onPress={fitAll}
-            style={[
-              stylesStatic.chip,
-              { backgroundColor: tk.surface.card, borderColor: tk.line.container },
-            ]}
           >
             <Text style={[stylesStatic.chipText, { color: tk.text.primary }]}>
               {t('chat.flowCanvas.fit')}
             </Text>
-          </Tappable>
-          <Tappable
-            accessibilityRole="button"
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
             accessibilityLabel={t('chat.flowCanvas.resetZoom')}
             testID="flow-reset-zoom"
             onPress={resetZoom}
-            style={[
-              stylesStatic.chip,
-              { backgroundColor: tk.surface.card, borderColor: tk.line.container },
-            ]}
           >
             <Text style={[stylesStatic.chipText, { color: tk.text.primary }]}>
               {t('chat.flowCanvas.zoomPercent', { percent: zoomPercent })}
             </Text>
-          </Tappable>
+          </Button>
         </View>
       </View>
 
@@ -1074,12 +1071,13 @@ export function ChatFlowCanvas({
       ) : null}
 
       {canShowLatest ? (
-        <Tappable
-          accessibilityRole="button"
+        <Button
+          variant="default"
+          size="sm"
           accessibilityLabel={t('chat.flowCanvas.follow')}
           testID="flow-follow-latest"
           onPress={jumpToLatest}
-          style={[stylesStatic.followBtn, { backgroundColor: tk.brand.cta }]}
+          style={stylesStatic.followBtn}
         >
           <View style={stylesStatic.followInner}>
             <ArrowDown size={ICON_SIZES.xs} color={tk.brand.ctaForeground} strokeWidth={2} />
@@ -1087,7 +1085,7 @@ export function ChatFlowCanvas({
               {t('chat.flowCanvas.follow')}
             </Text>
           </View>
-        </Tappable>
+        </Button>
       ) : null}
 
       <AppModal visible={dirOpen} variant="fade" onRequestClose={closeDirectory}>
@@ -1196,30 +1194,15 @@ export function ChatFlowCanvas({
                 const label =
                   kind === 'all' ? t('chat.voiceNote.groupAll') : kindLabel(kind, t)
                 return (
-                  <Tappable
+                  <OptionChip
                     key={kind}
-                    accessibilityRole="button"
-                    accessibilityLabel={label}
-                    accessibilityState={{ selected }}
-                    testID={`flow-directory-kind-${kind}`}
+                    selected={selected}
                     onPress={() => setDirKind(kind)}
-                    style={[
-                      stylesStatic.dirKindChip,
-                      {
-                        backgroundColor: selected ? tk.brand.cta : tk.surface.muted,
-                        borderColor: selected ? tk.brand.cta : tk.line.container,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        stylesStatic.dirKindText,
-                        { color: selected ? tk.brand.ctaForeground : tk.text.secondary },
-                      ]}
-                    >
-                      {label}
-                    </Text>
-                  </Tappable>
+                    label={label}
+                    inactiveSurface="muted"
+                    accessibilityLabel={label}
+                    testID={`flow-directory-kind-${kind}`}
+                  />
                 )
               })}
             </ScrollView>
@@ -1336,15 +1319,6 @@ const stylesStatic = StyleSheet.create({
     alignItems: 'center',
     gap: rnSpacingFor.gap,
   },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: rnSpacingFor.gapTight,
-    borderWidth: 1,
-    borderRadius: rnRadius['2xl'],
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing.sm,
-  },
   chipText: {
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
@@ -1360,9 +1334,6 @@ const stylesStatic = StyleSheet.create({
     position: 'absolute',
     right: rnSpacingFor.pagePadX,
     bottom: rnSpacing.xl,
-    borderRadius: rnRadius['2xl'],
-    paddingHorizontal: rnSpacing.lg,
-    paddingVertical: rnSpacing.sm,
   },
   followInner: {
     flexDirection: 'row',
@@ -1437,17 +1408,6 @@ const stylesStatic = StyleSheet.create({
     gap: rnSpacingFor.gap,
     paddingHorizontal: rnSpacingFor.pagePadX,
     paddingVertical: rnSpacing.sm,
-  },
-  dirKindChip: {
-    borderWidth: 1,
-    borderRadius: rnRadius['2xl'],
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing.xs,
-  },
-  dirKindText: {
-    fontSize: rnType.label.size,
-    lineHeight: rnType.label.lineHeight,
-    fontWeight: FONT_WEIGHTS.medium,
   },
   dirSearchGrow: {
     flex: 1,

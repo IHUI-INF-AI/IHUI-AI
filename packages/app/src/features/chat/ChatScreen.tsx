@@ -20,13 +20,12 @@ import { JUMP_FAR_THRESHOLD, type JumpVisibility, type ScrollJumpReading } from 
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
-  rnRadius,
   rnSpacing,
   rnSpacingFor,
   rnType,
   rnCssLight,
 } from '@ihui/design-tokens'
-import { AppModal, Tappable } from '@ihui/ui-native'
+import { AppModal, Button, Tappable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
 
 
@@ -153,17 +152,18 @@ export function ChatScreen({
       {topSlot ?? null}
 
       {showModelBar ? (
-        <Tappable
-          accessibilityRole="button"
+        <Button
+          variant="ghost"
+          size="regular"
+          accessibilityLabel={`${t('chatSettingsPage.model')}: ${currentModelName}`}
           onPress={() => onPickerOpenChange(true)}
           style={styles.modelBar}
-          hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
         >
           <Text style={styles.modelText}>
-            {t('chatSettingsPage.model')}: {currentModelName}{' '}
-            <ChevronDown size={ICON_SIZES.sm} color={tk.text.secondary} />
+            {t('chatSettingsPage.model')}: {currentModelName}
           </Text>
-        </Tappable>
+          <ChevronDown size={ICON_SIZES.sm} color={tk.text.secondary} />
+        </Button>
       ) : null}
 
       {/* 上下文占用归因(消费共享引擎,tailPreview 语义与 web 端一致) */}
@@ -262,17 +262,16 @@ export function ChatScreen({
         style={flatListStyle}
       />
           {onFlowCanvasToggle ? (
-            <Tappable
-              accessibilityRole="button"
+            <Button
+              variant="secondary"
+              size="sm"
               accessibilityLabel={t('chat.flowCanvas.canvas')}
               testID="flow-canvas-switch"
               onPress={onFlowCanvasToggle}
-              style={[styles.flowSwitch, { backgroundColor: tk.surface.card, borderColor: tk.line.container }]}
+              style={styles.flowSwitch}
             >
-              <Text style={[styles.flowSwitchText, { color: tk.text.primary }]}>
-                {t('chat.flowCanvas.canvas')}
-              </Text>
-            </Tappable>
+              <Text style={styles.flowSwitchText}>{t('chat.flowCanvas.canvas')}</Text>
+            </Button>
           ) : null}
         </>
       )}
@@ -366,10 +365,6 @@ function createStyles(tk: AppThemeTokens) {
       top: rnSpacing.sm,
       right: rnSpacingFor.pagePadX,
       zIndex: 4,
-      borderWidth: 1,
-      borderRadius: rnRadius['2xl'],
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
     },
     flowSwitchText: {
       fontSize: rnType.label.size,
@@ -383,8 +378,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     modelBar: {
-      paddingHorizontal: rnSpacingFor.pagePadX,
-      paddingVertical: rnSpacing.sm,
+      alignSelf: 'stretch',
+      justifyContent: 'flex-start',
     },
     modelText: {
       fontSize: rnType.body.size,

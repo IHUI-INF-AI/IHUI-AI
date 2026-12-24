@@ -23,7 +23,6 @@ import {
   FONT_WEIGHTS,
   rnSpacing,
   rnType,
-  rnControlHeight,
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
@@ -111,8 +110,9 @@ export function ConversationHistoryScreen({
             ) : null}
           </View>
           {canPin ? (
-            <Tappable
-              style={styles.pinButton}
+            <Button
+              variant="icon-muted"
+              size="icon-lg"
               onPress={() => onTogglePin(row)}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               accessibilityRole="button"
@@ -122,7 +122,7 @@ export function ConversationHistoryScreen({
               <View
                 style={[styles.pinDot, styles.pinDotButton, row.pinned ? styles.pinDotOn : null]}
               />
-            </Tappable>
+            </Button>
           ) : null}
         </Tappable>
       )
@@ -341,12 +341,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
-    },
-    pinButton: {
-      width: 36,
-      height: rnControlHeight.regular,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     footer: { paddingVertical: rnSpacing.lg, alignItems: 'center', gap: rnSpacing.xs },
     footerText: {

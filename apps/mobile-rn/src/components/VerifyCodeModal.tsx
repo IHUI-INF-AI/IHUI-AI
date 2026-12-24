@@ -42,7 +42,7 @@ import { tokens } from '../theme/active-tokens'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { StyleSheet, Text, TextInput, View, type ViewStyle } from 'react-native'
 import { ListDialog } from './common/ListDialog'
-import { Button, Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 
 interface VerifyCodeModalProps {
   visible: boolean
@@ -168,7 +168,7 @@ export function VerifyCodeModal({
           />
         </View>
 
-        <Tappable onPress={handleResend} disabled={remaining > 0}>
+        <Button variant="ghost" size="mini" onPress={handleResend} disabled={remaining > 0}>
           <Text
             style={[
               styles.countdown,
@@ -177,7 +177,7 @@ export function VerifyCodeModal({
           >
             {remaining > 0 ? t('auth.resendCode', { seconds: remaining }) : t('verify.resend')}
           </Text>
-        </Tappable>
+        </Button>
       </View>
     </ListDialog>
   )

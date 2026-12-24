@@ -13,7 +13,7 @@ import { FieldError } from '../../components/FieldError'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
 
-import { Button, Tappable } from '@ihui/ui-native'
+import { Button } from '@ihui/ui-native'
 /** 修改密码/Props 类型 re-export(单一来源 @ihui/types) */
 
 /**
@@ -109,9 +109,16 @@ export function ChangePwdScreen({
           error={showErrors ? confirmPwdError : undefined}
         />
         {onForgotOld ? (
-          <Tappable style={styles.forgotRow} onPress={onForgotOld} accessibilityRole="button">
-            <Text style={styles.forgotText}>{forgotLabel}</Text>
-          </Tappable>
+          <View style={styles.forgotRow}>
+            <Button
+              variant="ghost"
+              size="mini"
+              onPress={() => onForgotOld()}
+              accessibilityLabel={forgotLabel}
+            >
+              <Text style={styles.forgotText}>{forgotLabel}</Text>
+            </Button>
+          </View>
         ) : null}
         <Button
           variant="default"

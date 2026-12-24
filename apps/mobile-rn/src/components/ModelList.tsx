@@ -54,10 +54,9 @@ import {
   rnSpacingFor,
   rnType,
   rnRadiusFor,
-  rnControlHeight,
   TYPE_TRACKING,
 } from '@ihui/design-tokens'
-import { badgeTextStyle, badgeBox, Checkbox, Loading, Tappable } from '@ihui/ui-native'
+import { Button, badgeTextStyle, badgeBox, Checkbox, Loading, Tappable } from '@ihui/ui-native'
 import { EmptyState, FieldError } from '@ihui/rn-app'
 import {
   MODEL_LIST_AGENT_GLYPH_PX,
@@ -509,8 +508,10 @@ function PickerRow({
             </View>
           ) : null}
         </Tappable>
-        <Tappable
-          style={[styles.detailBtn, detailsOpen ? styles.detailBtnOpen : null]}
+        <Button
+          variant={detailsOpen ? 'secondary' : 'icon-muted'}
+          size="icon-sm"
+          style={styles.detailBtn}
           onPress={() => setDetailsOpen((v) => !v)}
           accessibilityRole="button"
           accessibilityLabel={detailsOpen ? t('chat.modelDetailHide') : t('chat.modelDetailShow')}
@@ -521,7 +522,7 @@ function PickerRow({
           ) : (
             <ChevronDown size={ICON_SIZES.md} color={tokens.text.secondary} />
           )}
-        </Tappable>
+        </Button>
       </View>
       {detailsOpen ? (
         <View style={styles.detailPanel}>
@@ -1021,15 +1022,7 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.medium,
   },
   detailBtn: {
-    width: rnControlHeight.compact,
-    height: rnControlHeight.compact,
     marginRight: rnSpacing['sm-loose'],
-    borderRadius: rnRadiusFor.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  detailBtnOpen: {
-    backgroundColor: tokens.surface.card,
   },
   detailPanel: {
     marginHorizontal: rnSpacing.sm,

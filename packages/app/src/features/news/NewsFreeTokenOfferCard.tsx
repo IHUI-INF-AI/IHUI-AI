@@ -6,7 +6,7 @@ import { Text, View } from 'react-native'
 import { Bot, ChevronDown, ChevronRight, ExternalLink, Gift, RotateCcw } from 'lucide-react-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
 import type { FreeTokenOffer } from '@ihui/api-client'
-import { Button, Loading, Tappable, buttonForeground } from '@ihui/ui-native'
+import { Button, Loading, buttonForeground } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import type { NewsFreeTokensStyles } from './news-free-tokens-styles'
 import type { TFunction } from '../../types'
@@ -113,7 +113,9 @@ export function NewsFreeTokenOfferCard({
 
       {offer.quote ? (
         <>
-          <Tappable
+          <Button
+            variant="ghost"
+            size="mini"
             accessibilityRole="button"
             accessibilityState={{ expanded }}
             onPress={onToggleQuote}
@@ -127,7 +129,7 @@ export function NewsFreeTokenOfferCard({
               )}
               <Text style={styles.meta}>{t('aiNews.freeTokens.offer.officialQuote')}</Text>
             </View>
-          </Tappable>
+          </Button>
           {expanded ? <Text style={styles.quoteText}>{offer.quote}</Text> : null}
         </>
       ) : null}
