@@ -39,6 +39,7 @@ import {
 export const SHARE_FILE_NAME = 'share.json'
 export const SHARE_INDEX_NAME = 'shares-index.json'
 export const SHARE_ACCOUNTS_NAME = 'visitor-accounts.json'
+export const SHARE_VISITOR_NET_NAME = 'share-visitor-net.json'
 export const SHARE_ROLES = ['view', 'comment', 'interact', 'edit', 'admin'] as const
 export type ShareRole = (typeof SHARE_ROLES)[number]
 export const SHARE_ACCESS_MODES = ['anyone', 'invited'] as const
@@ -647,6 +648,81 @@ const VISITOR_EMAIL_CODE_TTL_MS = 10 * 60_000
 const VISITOR_EMAIL_MAX_TRIES = 5
 const VISITOR_EMAIL_SENDS_PER_HOUR = 5
 const VISITOR_EMAIL_NET_SENDS_PER_HOUR = 20
+const VISITOR_EMAIL_NET_CHECKS_PER_HOUR = 60
+
+interface ShareVisitorNetBucket {
+  codes: number[]
+  checks: number[]
+}
+
+interface ShareVisitorNetState {
+  version: number
+  networks: Record<string, ShareVisitorNetBucket>
+}
+
+function visitorNetPath(env: NodeJS.ProcessEnv): string {
+  return join(artifactsDir(env), SHARE_VISITOR_NET_NAME)
+}
+
+/**
+ * 全网验证码发送次数与核对次数共享计数（必须在 withShareLock 内调用）。
+ * 只存网络地址的 SHA-256 摘要，不落原始地址；保留 24 小时窗口。
+ */
+async function consumeShareVisitorNet(
+  env: NodeJS.ProcessEnv,
+  ipInput: string,
+  kind: 'codes' | 'checks',
+  limit: number,
+  now: number,
+): Promise<void> {
+  const ip = ipInput.trim()
+  if (!ip) return
+  const key = createHash('sha256').update(ip).digest('hex')
+  let state: ShareVisitorNetState = { version: 1, networks: {} }
+  try {
+    const parsed = JSON.parse(await fs.readFile(visitorNetPath(env), 'utf8')) as {
+      networks?: Record<string, { codes?: unknown; checks?: unknown }>
+    }
+    if (
+      parsed &&
+      typeof parsed === 'object' &&
+      parsed.networks &&
+      typeof parsed.networks === 'object'
+    ) {
+      for (const [netKey, bucket] of Object.entries(parsed.networks)) {
+        const codes = Array.isArray(bucket?.codes)
+          ? bucket.codes.filter((n): n is number => typeof n === 'number' && Number.isFinite(n))
+          : []
+        const checks = Array.isArray(bucket?.checks)
+          ? bucket.checks.filter((n): n is number => typeof n === 'number' && Number.isFinite(n))
+          : []
+        state.networks[netKey] = { codes, checks }
+      }
+    }
+  } catch {
+    // 首次发送或文件损坏时从空计数开始
+  }
+  const cutoffDay = now - 24 * 3600_000
+  const cutoffHour = now - 3600_000
+  for (const [netKey, bucket] of Object.entries(state.networks)) {
+    bucket.codes = bucket.codes.filter((at) => at > cutoffDay)
+    bucket.checks = bucket.checks.filter((at) => at > cutoffDay)
+    if (bucket.codes.length === 0 && bucket.checks.length === 0) delete state.networks[netKey]
+  }
+  const bucket = state.networks[key] ?? { codes: [], checks: [] }
+  const recent = bucket[kind].filter((at) => at > cutoffHour).length
+  if (recent >= limit) {
+    throw new ArtifactError(
+      'too_many_requests',
+      kind === 'codes'
+        ? 'too many verification codes from this network'
+        : 'too many verification code checks from this network',
+    )
+  }
+  bucket[kind].push(now)
+  state.networks[key] = bucket
+  await atomicWrite(visitorNetPath(env), JSON.stringify(state))
+}
 
 function visitorEmailSenderDefault(): VisitorEmailSender {
   return async (opts) => {
@@ -717,6 +793,7 @@ export async function requestShareVisitorEmailCode(
           'too many verification codes from this network',
         )
       }
+      await consumeShareVisitorNet(env, netIp, 'codes', VISITOR_EMAIL_NET_SENDS_PER_HOUR, now)
       record.emailNetSends = [...netSends, now].slice(-2000)
     } else {
       record.emailNetSends = netSends
@@ -778,6 +855,7 @@ export async function verifyShareVisitorEmailCode(
   code: string,
   challengeId: string,
   env: NodeJS.ProcessEnv = process.env,
+  options: { ip?: string } = {},
 ): Promise<VerifyVisitorEmailResult> {
   if (!/^[A-Za-z0-9_-]{16,64}$/.test(visitor)) {
     throw new ArtifactError('bad_request', 'visitor id is not valid')
@@ -799,6 +877,13 @@ export async function verifyShareVisitorEmailCode(
     const record = await resolveSharedArtifact(shareId, env)
     if (!record) throw new ArtifactError('not_found', 'there is no such shared artifact')
     const now = Date.now()
+    await consumeShareVisitorNet(
+      env,
+      String(options.ip ?? ''),
+      'checks',
+      VISITOR_EMAIL_NET_CHECKS_PER_HOUR,
+      now,
+    )
     const challenges = record.emailChallenges ?? []
     const challenge = challenges.find((c) => c.id === wantedChallenge && c.emailHash === emailHash)
     if (!challenge) {

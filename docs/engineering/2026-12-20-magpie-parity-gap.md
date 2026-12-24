@@ -3000,3 +3000,13 @@
 - **验证读数**：`relay-magpie-artifacts-room.test.ts`、`relay-magpie-artifacts-share-live.test.ts` 合计 **2 文件 22/22 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `room-bus.jsonl` 文件总线、`applyBus` 事件分发、`artifactRoomBroadcast` 本地发送路径与测试夹具；只在同一总线协议上扩展 `ack` 事件，没有另建消息队列或第二套房间实现。
 - **边界说明**：跨进程确认依赖总线轮询（默认约 100ms 一跳），一次广播因此最多多等一个往返；若远端进程崩溃未回 `ack`，等待到上限后按实际已确认的连接数返回，不阻塞工具调用；确认只表示消息已交给该进程的房间连接发送函数，不代表浏览器页面已处理。
+
+### 第 436 批（2026-12-24）：访客邮箱验证码网络限流跨分享共享与核对次数上限
+
+- **缺口与目标**：第 408 批的“每网络每小时 20 次验证码”和旧的“核对”限流都记在各分享记录内部，换一个分享链接就能重置额度；上游契约要求 20 次/小时/网络地址为全站共享、核对次数上限 60 次/小时/网络地址。本批补齐跨分享网络计数与核对限流。
+- **实现**：
+  - `relay-magpie-artifacts-share.ts`：新增 `share-visitor-net.json` 共享计数文件（只存网络地址 SHA-256 摘要，不落原始地址，保留 24 小时窗口），在既有全站 `.share-lock` 内原子读改写；发送验证码时除保留旧记录字段外，先消耗共享 `codes` 桶（20 次/小时/网络），超限抛 429 `too_many_requests`（文案 `too many verification codes from this network`）；`verifyShareVisitorEmailCode` 新增第 7 参数 `{ip}`，在分享存在性检查后、验证码校验前消耗 `checks` 桶（60 次/小时/网络），超限抛同样 429（文案 `too many verification code checks from this network`）；`route` 的 verify 入口传入 `request.ip`。
+  - `tests/relay-magpie-artifacts-share-email.test.ts`：新增两例——两个制品各分享后各发 10 次（单分享内未触顶），第 21 次在任一分享均被全站网络桶 429 拦下；两个制品的核对请求交替 60 次后第 61 次 429，证明核对额度也跨分享共享。
+- **验证读数**：`relay-magpie-artifacts-share-email.test.ts` **1 文件 5/5 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 52 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `withShareLock` 全站分享锁、`atomicWrite` 原子写盘、`ArtifactError('too_many_requests')` 与路由 429 映射、以及邮箱验证码测试夹具；没有新建第二套锁或独立限流服务。
+- **边界说明**：网络地址仍取 Fastify 的 `request.ip`，部署在反向代理后时需按既有代理信任配置得到真实访客地址；旧分享记录里已累计的 `emailNetSends` 仍会参与单分享检查，升级瞬间不会放宽旧额度；共享计数文件只保留 24 小时窗口且不自动清理无流量的键（下次写入时会修剪并删除空桶）。
