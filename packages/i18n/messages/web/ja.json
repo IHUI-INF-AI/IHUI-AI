@@ -38253,7 +38253,14 @@
     "workerStatus": "ワーカーの実行ステータス",
     "workerProcessed": "処理済み: {processed} 回 |失敗: {failed} 回",
     "workerLast": "最近処理されました: {time}",
-    "never": "一度もない"
+    "never": "一度もない",
+    "syncLogCollapse": "ログを折りたたむ",
+    "syncLogExpand": "同期ログを表示",
+    "syncLogEmpty": "同期記録はまだありません",
+    "syncLogStatusSuccess": "成功",
+    "syncLogStatusFail": "失敗",
+    "syncLogStatusSkipped": "スキップ",
+    "syncLogStatusRunning": "実行中"
   },
   "publishAcceptance": {
     "verified": "確認済み",

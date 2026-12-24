@@ -38253,7 +38253,14 @@
     "workerStatus": "작업자 실행 상태",
     "workerProcessed": "처리됨: {processed}회 | 실패: {failed}회",
     "workerLast": "최근 처리됨: {time}",
-    "never": "절대"
+    "never": "절대",
+    "syncLogCollapse": "로그 접기",
+    "syncLogExpand": "동기화 로그 보기",
+    "syncLogEmpty": "동기화 기록 없음",
+    "syncLogStatusSuccess": "성공",
+    "syncLogStatusFail": "실패",
+    "syncLogStatusSkipped": "건너뜀",
+    "syncLogStatusRunning": "실행 중"
   },
   "publishAcceptance": {
     "verified": "확인됨",

@@ -38249,7 +38249,14 @@
     "workerStatus": "Worker running status",
     "workerProcessed": "Processed: {processed} times | Failed: {failed} times",
     "workerLast": "Recently processed: {time}",
-    "never": "never"
+    "never": "never",
+    "syncLogCollapse": "Collapse log",
+    "syncLogExpand": "View sync log",
+    "syncLogEmpty": "No sync records yet",
+    "syncLogStatusSuccess": "Success",
+    "syncLogStatusFail": "Failed",
+    "syncLogStatusSkipped": "Skipped",
+    "syncLogStatusRunning": "Running"
   },
   "publishAcceptance": {
     "verified": "Verified",
