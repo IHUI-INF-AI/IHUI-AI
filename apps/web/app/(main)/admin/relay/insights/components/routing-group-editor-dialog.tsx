@@ -6,6 +6,7 @@
 
 /** 路由组编辑弹窗（2026-12-21）：基础字段 + 成员 + 规则 JSON + 会话保持 + 意图分类器。 */
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
@@ -40,6 +41,7 @@ export function RoutingGroupEditorDialog({
   state: EditorState
   onClose: () => void
 }) {
+  const t = useTranslations('admin.routingGroupEditorDialog')
   const qc = useQueryClient()
   const { open, mode, group } = state
   const [slug, setSlug] = React.useState('')
@@ -60,7 +62,7 @@ export function RoutingGroupEditorDialog({
     setSlug(mode === 'copy' ? `${group?.slug ?? ''}-copy` : (group?.slug ?? ''))
     setDisplayName(
       mode === 'copy'
-        ? `${group?.displayName ?? group?.slug ?? ''} 副本`
+        ? t('copyName', { name: group?.displayName ?? group?.slug ?? '' })
         : (group?.displayName ?? ''),
     )
     setStrategy((group?.strategy as RoutingStrategy) || 'order')
@@ -84,14 +86,14 @@ export function RoutingGroupEditorDialog({
 
   const saveMut = useMutation({
     mutationFn: async () => {
-      if (!slug.trim()) throw new Error('请填写 slug')
+      if (!slug.trim()) throw new Error(t('slugRequired'))
       let rules: unknown
       try {
         rules = JSON.parse(rulesText.trim() || '[]') as unknown
       } catch {
-        throw new Error('规则不是合法 JSON，请检查格式')
+        throw new Error(t('invalidJson'))
       }
-      if (!Array.isArray(rules)) throw new Error('规则必须是 JSON 数组')
+      if (!Array.isArray(rules)) throw new Error(t('mustArray'))
       const payload = {
         displayName: displayName.trim() || null,
         strategy,
@@ -144,13 +146,13 @@ export function RoutingGroupEditorDialog({
     },
     onSuccess: () => {
       toast.success(
-        mode === 'edit' ? '路由组已更新' : mode === 'copy' ? '路由组已复制' : '路由组已创建',
+        mode === 'edit' ? t('updated') : mode === 'copy' ? t('copied') : t('created'),
       )
       void qc.invalidateQueries({ queryKey: ROUTING_GROUPS_ADMIN_KEY })
       void qc.invalidateQueries({ queryKey: ROUTING_GROUPS_VIEW_KEY })
       onClose()
     },
-    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '保存失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('saveFailed')),
   })
 
   return (
@@ -159,10 +161,10 @@ export function RoutingGroupEditorDialog({
         <DialogHeader>
           <DialogTitle>
             {mode === 'edit'
-              ? `编辑路由组 ${group?.slug ?? ''}`
+              ? t('editTitle', { slug: group?.slug ?? '' })
               : mode === 'copy'
-                ? `复制路由组 ${group?.slug ?? ''}`
-                : '新建路由组'}
+                ? t('copyTitle', { slug: group?.slug ?? '' })
+                : t('newTitle')}
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
@@ -198,23 +200,23 @@ export function RoutingGroupEditorDialog({
                 checked={classifyImage}
                 onCheckedChange={setClassifyImage}
               />
-              判断时附带首张小图
+              {t('classifyImage')}
             </label>
             {mode !== 'create' ? (
               <label className="flex items-center gap-2 text-label" htmlFor="rg-enabled">
                 <Switch id="rg-enabled" checked={enabled} onCheckedChange={setEnabled} />
-                启用该路由组
+                {t('enableGroup')}
               </label>
             ) : null}
             <div className="space-y-1">
               <Label htmlFor="rg-remark" className="sr-only">
-                备注
+                {t('remark')}
               </Label>
               <Input
                 id="rg-remark"
                 value={remark}
                 onChange={(e) => setRemark(e.target.value)}
-                placeholder="备注（可空）"
+                placeholder={t('remarkPlaceholder')}
                 className="w-56"
               />
             </div>
@@ -222,11 +224,11 @@ export function RoutingGroupEditorDialog({
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            取消
+            {t('cancel')}
           </Button>
           <Button disabled={saveMut.isPending} onClick={() => saveMut.mutate()}>
             {saveMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
-            保存
+            {t('save')}
           </Button>
         </DialogFooter>
       </DialogContent>

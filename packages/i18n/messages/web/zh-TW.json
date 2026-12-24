@@ -10733,6 +10733,25 @@
       "upToDate": "已是最新",
       "editedLocally": "本機已修改（略過自動覆蓋）",
       "checkError": "檢查失敗：{error}"
+    },
+    "routingGroupEditorDialog": {
+      "slugRequired": "請填寫 slug",
+      "invalidJson": "規則不是合法 JSON，請檢查格式",
+      "mustArray": "規則必須是 JSON 陣列",
+      "updated": "路由群組已更新",
+      "copied": "路由群組已複製",
+      "created": "路由群組已建立",
+      "saveFailed": "儲存失敗",
+      "editTitle": "編輯路由群組 {slug}",
+      "copyTitle": "複製路由群組 {slug}",
+      "newTitle": "新增路由群組",
+      "copyName": "{name} 副本",
+      "classifyImage": "判斷時附帶首張小圖",
+      "enableGroup": "啟用該路由群組",
+      "remark": "備註",
+      "remarkPlaceholder": "備註（可空）",
+      "cancel": "取消",
+      "save": "儲存"
     }
   },
   "connectors": {

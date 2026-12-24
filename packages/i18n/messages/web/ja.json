@@ -10763,6 +10763,25 @@
       "upToDate": "最新です",
       "editedLocally": "ローカルで変更済み（自動上書きをスキップ）",
       "checkError": "確認に失敗：{error}"
+    },
+    "routingGroupEditorDialog": {
+      "slugRequired": "slug を入力してください",
+      "invalidJson": "ルールが有効な JSON ではありません。形式を確認してください",
+      "mustArray": "ルールは JSON 配列である必要があります",
+      "updated": "ルーティンググループを更新しました",
+      "copied": "ルーティンググループをコピーしました",
+      "created": "ルーティンググループを作成しました",
+      "saveFailed": "保存に失敗しました",
+      "editTitle": "ルーティンググループを編集 {slug}",
+      "copyTitle": "ルーティンググループをコピー {slug}",
+      "newTitle": "新規ルーティンググループ",
+      "copyName": "{name} のコピー",
+      "classifyImage": "判定時に最初の小さな画像を添付",
+      "enableGroup": "このルーティンググループを有効化",
+      "remark": "備考",
+      "remarkPlaceholder": "備考（任意）",
+      "cancel": "キャンセル",
+      "save": "保存"
     }
   },
   "connectors": {
