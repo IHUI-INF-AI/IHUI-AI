@@ -35493,7 +35493,19 @@
     "auditCount": "전체 {total}건, {shown}건 표시",
     "auditLoadingMore": "불러오는 중…",
     "auditLoadMore": "더 불러오기 ({count}건 남음)",
-    "workspaceTabsAria": "총관 워크스페이스 탭"
+    "workspaceTabsAria": "총관 워크스페이스 탭",
+    "guideAria": "슈퍼바이저 초보자 안내",
+    "guideTitle": "슈퍼바이저가 처음인가요? 세 단계면 시작할 수 있습니다",
+    "guideStep1Title": "목표를 말하세요",
+    "guideStep1Desc": "채팅창에 이루고 싶은 일을 편하게 말하세요. 먼저 형식을 정리할 필요 없습니다.",
+    "guideStep2Title": "슈퍼바이저가 나누고 배정",
+    "guideStep2Desc": "슈퍼바이저가 단계를 나누고 에이전트를 선택하며 순서를 정합니다.",
+    "guideStep3Title": "동적과 작업에서 결과 확인",
+    "guideStep3Desc": "각 단계의 진행 상황과 결과물 위치가 모두 여기에 남습니다.",
+    "guideStart": "슈퍼바이저가 함께 진행하게 하기",
+    "guideDismiss": "다시 보지 않기",
+    "guideCloseAria": "초보자 안내 닫기",
+    "guidePrompt": "슈퍼바이저 흐름을 함께 진행해 주세요. 최근 가장 추진할 가치가 있는 일 하나를 3단계로 나누고, 각 단계에 배정할 에이전트와 검수 방법을 알려 준 뒤 계획대로 실행을 시작해 주세요."
   },
   "agentBrief": {
     "statusSucceeded": "완료",
@@ -40513,7 +40525,10 @@
     "showSheetTitle": "시트 이름 인쇄",
     "colorMode": "인쇄 색상",
     "colorPrint": "컬러",
-    "monoPrint": "흑백"
+    "monoPrint": "흑백",
+    "printRange": "인쇄 영역",
+    "printRangePlaceholder": "예: A1:F20, 비워 두면 전체",
+    "printRangeHint": "시작 및 끝 셀을 입력하세요(예: A1:F20). 비워 두면 사용 범위를 인쇄합니다."
   },
   "docEdit": {
     "findReplace": "찾기 및 바꾸기",

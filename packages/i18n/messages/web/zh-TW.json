@@ -35504,7 +35504,19 @@
     "auditCount": "共 {total} 條，已顯示 {shown} 條",
     "auditLoadingMore": "正在載入…",
     "auditLoadMore": "載入更多（還有 {count} 條）",
-    "workspaceTabsAria": "總管工作區頁籤"
+    "workspaceTabsAria": "總管工作區頁籤",
+    "guideAria": "總管新手引導",
+    "guideTitle": "第一次用總管？三步就能跑起來",
+    "guideStep1Title": "說出目標",
+    "guideStep1Desc": "在對話框裡說清你想辦成的事，不用先整理格式。",
+    "guideStep2Title": "總管拆解派活",
+    "guideStep2Desc": "總管拆步驟、挑智能體、安排先後順序。",
+    "guideStep3Title": "在動態和任務裡看結果",
+    "guideStep3Desc": "每一步跑到哪、交付物在哪，都留在這裡。",
+    "guideStart": "讓總管帶我跑一遍",
+    "guideDismiss": "不再提示",
+    "guideCloseAria": "關閉新手引導",
+    "guidePrompt": "請帶我跑一遍總管流程：把我最近最值得推進的一件事拆成 3 步，告訴我你準備派給哪些智能體、每一步怎麼驗收，然後按計畫開始執行。"
   },
   "agentBrief": {
     "statusSucceeded": "完成",
@@ -40524,7 +40536,10 @@
     "showSheetTitle": "列印工作表名稱",
     "colorMode": "列印顏色",
     "colorPrint": "彩色",
-    "monoPrint": "黑白"
+    "monoPrint": "黑白",
+    "printRange": "列印範圍",
+    "printRangePlaceholder": "例如 A1:F20，留空列印全部",
+    "printRangeHint": "填寫起始儲存格和結束儲存格（如 A1:F20）；留空依實際內容範圍列印。"
   },
   "docEdit": {
     "findReplace": "尋找取代",

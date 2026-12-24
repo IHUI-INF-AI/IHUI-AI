@@ -35504,7 +35504,19 @@
     "auditCount": "共 {total} 条，已显示 {shown} 条",
     "auditLoadingMore": "正在加载…",
     "auditLoadMore": "加载更多（还有 {count} 条）",
-    "workspaceTabsAria": "总管工作区页签"
+    "workspaceTabsAria": "总管工作区页签",
+    "guideAria": "总管新手引导",
+    "guideTitle": "第一次用总管？三步就能跑起来",
+    "guideStep1Title": "说出目标",
+    "guideStep1Desc": "在对话框里说清你想办成的事，不用先整理格式。",
+    "guideStep2Title": "总管拆解派活",
+    "guideStep2Desc": "总管拆步骤、挑智能体、安排先后顺序。",
+    "guideStep3Title": "在动态和任务里看结果",
+    "guideStep3Desc": "每一步跑到哪、交付物在哪，都留在这里。",
+    "guideStart": "让总管带我跑一遍",
+    "guideDismiss": "不再提示",
+    "guideCloseAria": "关闭新手引导",
+    "guidePrompt": "请带我跑一遍总管流程：把我最近最值得推进的一件事拆成 3 步，告诉我你准备派给哪些智能体、每一步怎么验收，然后按计划开始执行。"
   },
   "agentBrief": {
     "statusSucceeded": "完成",
@@ -40524,7 +40536,10 @@
     "showSheetTitle": "打印工作表名称",
     "colorMode": "打印颜色",
     "colorPrint": "彩色",
-    "monoPrint": "黑白"
+    "monoPrint": "黑白",
+    "printRange": "打印区域",
+    "printRangePlaceholder": "例如 A1:F20，留空打印全部",
+    "printRangeHint": "填写起始单元格和结束单元格（如 A1:F20）；留空按实际内容范围打印。"
   },
   "docEdit": {
     "findReplace": "查找替换",

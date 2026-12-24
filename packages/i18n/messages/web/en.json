@@ -35489,7 +35489,19 @@
     "auditCount": "{total} total, {shown} shown",
     "auditLoadingMore": "Loading…",
     "auditLoadMore": "Load more ({count} left)",
-    "workspaceTabsAria": "Master workspace tabs"
+    "workspaceTabsAria": "Master workspace tabs",
+    "guideAria": "Supervisor onboarding guide",
+    "guideTitle": "First time using Supervisor? Get started in three steps",
+    "guideStep1Title": "State your goal",
+    "guideStep1Desc": "Tell Supervisor what you want to get done in the chat box—no need to format it first.",
+    "guideStep2Title": "Supervisor breaks it down and assigns work",
+    "guideStep2Desc": "Supervisor splits the goal into steps, picks agents, and sets the order.",
+    "guideStep3Title": "Track results in Activity and Tasks",
+    "guideStep3Desc": "See where each step stands and where deliverables land—all in one place.",
+    "guideStart": "Let Supervisor walk me through it",
+    "guideDismiss": "Don't show again",
+    "guideCloseAria": "Close onboarding guide",
+    "guidePrompt": "Walk me through the Supervisor workflow: break down the most worthwhile thing I have to move forward into 3 steps, tell me which agents you plan to assign to each step and how each step will be verified, then start executing the plan."
   },
   "agentBrief": {
     "statusSucceeded": "Done",
@@ -40509,7 +40521,10 @@
     "showSheetTitle": "Print sheet name",
     "colorMode": "Print color",
     "colorPrint": "Color",
-    "monoPrint": "Black & white"
+    "monoPrint": "Black & white",
+    "printRange": "Print area",
+    "printRangePlaceholder": "e.g. A1:F20, leave blank to print all",
+    "printRangeHint": "Enter start and end cells (e.g. A1:F20); leave blank to print the used range."
   },
   "docEdit": {
     "findReplace": "Find & replace",

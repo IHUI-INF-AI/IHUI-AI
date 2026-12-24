@@ -4180,7 +4180,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                   value={selectedCellStyle.highlight ?? ''}
                                   onChange={(event) =>
                                     setCellStyle(selectedCell, {
-                                      highlight: event.target.value || null,
+                                      highlight: event.target.value || undefined,
                                     })
                                   }
                                   aria-label={`${selectedCell.name} 文字高亮`}
