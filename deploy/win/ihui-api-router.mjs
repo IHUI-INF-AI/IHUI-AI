@@ -132,7 +132,8 @@ function probeOnePort(port) {
       if (settled) return
       settled = true
       const prev = upstreamHealth.get(port)
-      upstreamHealth.set(port, { ok, checkedAt: Date.now(), detail })
+      const failStreak = ok ? 0 : prev && !prev.ok ? (prev.failStreak || 1) + 1 : 1
+      upstreamHealth.set(port, { ok, checkedAt: Date.now(), detail, failStreak })
       if (prev && prev.ok !== ok) {
         log(ok ? 'info' : 'warn', 'upstream health changed', { port, ok, detail })
       }
@@ -588,6 +589,8 @@ function upstreams() {
     const h = upstreamHealth.get(port)
     if (!h) return 1
     if (h.ok) return 0
+    // 单次探活超时可能只是瞬时抖动:连续 2 次失败才把活跃色降级,避免刚切流就被误判回退旧色。
+    if ((h.failStreak || 1) < 2) return 1
     return Date.now() - h.checkedAt <= staleAfter ? 2 : 1
   }
   const activePort = state[state.active]
@@ -1477,8 +1480,13 @@ function proxyHttp(
     // 不再把瞬时 503 原样甩给用户(20:42:29 实测 /api/health 503 两轮)。仅一次、仅无副作用方法。
     const upStatus = upRes.statusCode || 0
     const idempotent = req.method === 'GET' || req.method === 'HEAD'
-    if (!fixed && attempt === 0 && idempotent && (upStatus === 502 || upStatus === 503 || upStatus === 504)) {
-      log('warn', 'primary upstream 5xx, retrying secondary', {
+    // 2026-12-24:切流后老页面仍可能按旧 HTML 里的哈希名懒加载 chunk,新活跃色构建目录里
+    // 没有旧哈希必然 404;待命旧色的构建目录未动,静态资源 404 时回补打另一色一次,避免
+    // 部署瞬间已打开的页面一翻页就 chunk load 失败。仅限带哈希的 _next/static,只重试一次。
+    const missingOldChunk =
+      upStatus === 404 && idempotent && String(req.url || '').startsWith('/_next/static/')
+    if (!fixed && attempt === 0 && idempotent && (upStatus === 502 || upStatus === 503 || upStatus === 504 || missingOldChunk)) {
+      log('warn', missingOldChunk ? 'active static chunk 404, retrying standby' : 'primary upstream 5xx, retrying secondary', {
         primary: ports[0],
         secondary: ports[1],
         status: upStatus,
