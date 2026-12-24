@@ -115,6 +115,7 @@ FINANCE_TAX_ROUTES: dict[str, tuple[str, str]] = {
     "filing.remindNow": ("POST", "/api/fin-accounting/filing/deadlines/remind"),
     "filing.historyReconcile": ("GET", "/api/fin-accounting/filing/history-reconcile"),
     "filing.closeLoopFromHistory": ("POST", "/api/fin-accounting/filing/history-reconcile/close-loop"),
+    "filing.coverageCheck": ("GET", "/api/fin-accounting/filing/coverage-check"),
 }
 
 FINANCE_LEDGER_DESCRIPTION = (
@@ -141,7 +142,9 @@ FINANCE_TAX_DESCRIPTION = (
     "(按月/季/年生成申报任务)→ filing.task.list(到期日)→ filing.task.update(状态推进:"
     "pending→computed→drafted→submitted→accepted);税局取到已申报历史后跑 "
     "filing.historyReconcile(看哪些任务可自动闭环/金额不一致/税局查无记录)→ "
-    "filing.closeLoopFromHistory(仅金额一致的自动回填 accepted,歧义/差额不动交人工)。"
+    "filing.closeLoopFromHistory(仅金额一致的自动回填 accepted,歧义/差额不动交人工);"
+    "要查「有没有该报没报」跑 filing.coverageCheck(只读体检:按生效税种核定展开已过截止日的期间,"
+    "对照税局申报历史与平台已受理任务,列出疑似漏报及证据,不改任何数据)。"
 )
 
 

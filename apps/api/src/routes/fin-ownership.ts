@@ -312,7 +312,8 @@ async function enforceFinRouteOwnership(request: FastifyRequest): Promise<void> 
     path === '/filing/returns' ||
     path === '/tax/filing-history' ||
     path === '/filing/prep-board' ||
-    path === '/filing/history-reconcile'
+    path === '/filing/history-reconcile' ||
+    path === '/filing/coverage-check'
   ) {
     return // 列表/看板：handler 把 finOwnerId 传进服务层过滤
   }
