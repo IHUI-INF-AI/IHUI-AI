@@ -79,6 +79,7 @@ const DEFAULT_PAGE_LAYOUT: DocxPageLayout = {
   gutter: 0,
   headerDistance: 851,
   footerDistance: 992,
+  lineNumbering: null,
   watermark: '',
   columns: 1,
 }
@@ -1399,6 +1400,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
       gutter?: number
       headerDistance?: number
       footerDistance?: number
+      lineNumbering?: DocxPageLayout['lineNumbering']
       watermark?: string
       columns?: DocxPageLayout['columns']
       margins?: DocxPageMargins
@@ -1469,6 +1471,11 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     }
     if (pageLayout.footerDistance !== originalPageLayout.footerDistance) {
       patch.footerDistance = pageLayout.footerDistance
+    }
+    if (
+      JSON.stringify(pageLayout.lineNumbering) !== JSON.stringify(originalPageLayout.lineNumbering)
+    ) {
+      patch.lineNumbering = pageLayout.lineNumbering
     }
     if (pageLayout.watermark.trim() !== originalPageLayout.watermark.trim()) {
       patch.watermark = pageLayout.watermark
@@ -2256,6 +2263,89 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                   />
                   {t('mirrorMargins')}
                 </label>
+                <label className="inline-flex h-8 items-center gap-1.5">
+                  <input
+                    type="checkbox"
+                    checked={pageLayout.lineNumbering !== null}
+                    onChange={(event) =>
+                      setPageLayout((prev) => ({
+                        ...prev,
+                        lineNumbering: event.target.checked
+                          ? { restart: 'newPage', countBy: 1, start: 1 }
+                          : null,
+                      }))
+                    }
+                    data-testid="doc-edit-line-numbering"
+                  />
+                  {t('lineNumbering')}
+                </label>
+                {pageLayout.lineNumbering ? (
+                  <>
+                    <label className="flex items-center gap-1">
+                      {t('lineNumberingRestart')}
+                      <select
+                        value={pageLayout.lineNumbering.restart}
+                        onChange={(event) => {
+                          const restart = event.target.value as DocxLineNumbering['restart']
+                          setPageLayout((prev) =>
+                            prev.lineNumbering
+                              ? { ...prev, lineNumbering: { ...prev.lineNumbering, restart } }
+                              : prev,
+                          )
+                        }}
+                        data-testid="doc-edit-line-numbering-restart"
+                        className="h-8 rounded border border-border bg-background px-1 text-label text-foreground"
+                      >
+                        <option value="continuous">{t('lineNumContinuous')}</option>
+                        <option value="newPage">{t('lineNumNewPage')}</option>
+                        <option value="newSection">{t('lineNumNewSection')}</option>
+                      </select>
+                    </label>
+                    <label className="flex items-center gap-1">
+                      {t('lineNumberingCountBy')}
+                      <input
+                        type="number"
+                        min={1}
+                        max={9999}
+                        value={pageLayout.lineNumbering.countBy}
+                        onChange={(event) => {
+                          const value = Number(event.target.value)
+                          if (!Number.isInteger(value) || value < 1 || value > 9999) return
+                          setPageLayout((prev) =>
+                            prev.lineNumbering
+                              ? {
+                                  ...prev,
+                                  lineNumbering: { ...prev.lineNumbering, countBy: value },
+                                }
+                              : prev,
+                          )
+                        }}
+                        data-testid="doc-edit-line-numbering-count-by"
+                        className="h-8 w-16 rounded border border-border bg-background px-1 text-label text-foreground"
+                      />
+                    </label>
+                    <label className="flex items-center gap-1">
+                      {t('lineNumberingStart')}
+                      <input
+                        type="number"
+                        min={1}
+                        max={9999}
+                        value={pageLayout.lineNumbering.start}
+                        onChange={(event) => {
+                          const value = Number(event.target.value)
+                          if (!Number.isInteger(value) || value < 1 || value > 9999) return
+                          setPageLayout((prev) =>
+                            prev.lineNumbering
+                              ? { ...prev, lineNumbering: { ...prev.lineNumbering, start: value } }
+                              : prev,
+                          )
+                        }}
+                        data-testid="doc-edit-line-numbering-start"
+                        className="h-8 w-16 rounded border border-border bg-background px-1 text-label text-foreground"
+                      />
+                    </label>
+                  </>
+                ) : null}
               </div>
               <p className="mt-2 text-size-badge text-muted-foreground">{t('pageHint')}</p>
             </div>
