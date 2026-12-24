@@ -139,14 +139,14 @@ const DEFAULT_TABLE_CELL_STYLE: PptxTableCellStyle = {
   borderColor: null,
 }
 
-const CELL_BORDER_WIDTH_OPTIONS: readonly { readonly value: string; readonly label: string }[] = [
-  { value: '', label: '默认边框' },
-  { value: '0', label: '无边框' },
-  { value: '0.5', label: '0.5 磅' },
-  { value: '1', label: '1 磅' },
-  { value: '1.5', label: '1.5 磅' },
-  { value: '2', label: '2 磅' },
-  { value: '3', label: '3 磅' },
+const CELL_BORDER_WIDTH_OPTIONS: readonly { readonly value: string; readonly labelKey: string }[] = [
+  { value: '', labelKey: 'borderDefault' },
+  { value: '0', labelKey: 'borderNone' },
+  { value: '0.5', labelKey: 'borderWidthValue' },
+  { value: '1', labelKey: 'borderWidthValue' },
+  { value: '1.5', labelKey: 'borderWidthValue' },
+  { value: '2', labelKey: 'borderWidthValue' },
+  { value: '3', labelKey: 'borderWidthValue' },
 ]
 
 function sameCellStyle(a: PptxTableCellStyle, b: PptxTableCellStyle): boolean {
@@ -218,66 +218,66 @@ interface UiShape extends PptxEditableShape {
 
 const SHAPE_PRESET_OPTIONS: readonly {
   readonly value: PptxShapePreset
-  readonly label: string
+  readonly labelKey: string
 }[] = [
-  { value: 'rect', label: '矩形' },
-  { value: 'roundRect', label: '圆角矩形' },
-  { value: 'ellipse', label: '椭圆' },
-  { value: 'rightArrow', label: '右箭头' },
-  { value: 'line', label: '直线' },
+  { value: 'rect', labelKey: 'shapeRect' },
+  { value: 'roundRect', labelKey: 'shapeRoundRect' },
+  { value: 'ellipse', labelKey: 'shapeEllipse' },
+  { value: 'rightArrow', labelKey: 'shapeRightArrow' },
+  { value: 'line', labelKey: 'shapeLine' },
 ]
 
-const SHAPE_FILL_OPTIONS: readonly { readonly value: string; readonly label: string }[] = [
-  { value: '', label: '无填充' },
-  { value: '#E5E7EB', label: '浅灰' },
-  { value: '#DBEAFE', label: '浅蓝' },
-  { value: '#DCFCE7', label: '浅绿' },
-  { value: '#FEF3C7', label: '浅黄' },
-  { value: '#FEE2E2', label: '浅红' },
-  { value: '#3B82F6', label: '蓝色' },
-  { value: '#22C55E', label: '绿色' },
-  { value: '#F59E0B', label: '橙色' },
-  { value: '#EF4444', label: '红色' },
-  { value: '#111827', label: '深灰' },
+const SHAPE_FILL_OPTIONS: readonly { readonly value: string; readonly labelKey: string }[] = [
+  { value: '', labelKey: 'fillNone' },
+  { value: '#E5E7EB', labelKey: 'colorLightGray' },
+  { value: '#DBEAFE', labelKey: 'colorLightBlue' },
+  { value: '#DCFCE7', labelKey: 'colorLightGreen' },
+  { value: '#FEF3C7', labelKey: 'colorLightYellow' },
+  { value: '#FEE2E2', labelKey: 'colorLightRed' },
+  { value: '#3B82F6', labelKey: 'colorBlue' },
+  { value: '#22C55E', labelKey: 'colorGreen' },
+  { value: '#F59E0B', labelKey: 'colorOrange' },
+  { value: '#EF4444', labelKey: 'colorRed' },
+  { value: '#111827', labelKey: 'colorDarkGray' },
 ]
 
-const SLIDE_BACKGROUND_OPTIONS: readonly { readonly value: string; readonly label: string }[] = [
-  { value: '', label: '跟随母版' },
+const SLIDE_BACKGROUND_OPTIONS: readonly { readonly value: string; readonly labelKey: string }[] = [
+  { value: '', labelKey: 'slideBgFollowMaster' },
   ...SHAPE_FILL_OPTIONS.filter((option) => option.value !== ''),
 ]
 
 const SLIDE_TRANSITION_OPTIONS: readonly {
   readonly value: '' | PptxSlideTransitionEffect
-  readonly label: string
+  readonly labelKey: string
 }[] = [
-  { value: '', label: '无切换' },
-  { value: 'fade', label: '淡出' },
-  { value: 'push', label: '推进' },
-  { value: 'wipe', label: '擦除' },
-  { value: 'cut', label: '切入' },
+  { value: '', labelKey: 'transitionNone' },
+  { value: 'fade', labelKey: 'transitionFade' },
+  { value: 'push', labelKey: 'transitionPush' },
+  { value: 'wipe', labelKey: 'transitionWipe' },
+  { value: 'cut', labelKey: 'transitionCut' },
 ]
 
 const SLIDE_TRANSITION_SPEED_OPTIONS: readonly {
   readonly value: PptxSlideTransition['speed']
-  readonly label: string
+  readonly labelKey: string
 }[] = [
-  { value: 'fast', label: '快速' },
-  { value: 'med', label: '中速' },
-  { value: 'slow', label: '慢速' },
+  { value: 'fast', labelKey: 'speedFast' },
+  { value: 'med', labelKey: 'speedMedium' },
+  { value: 'slow', labelKey: 'speedSlow' },
 ]
 
 function sameTransition(a: PptxSlideTransition | null, b: PptxSlideTransition | null): boolean {
   return a?.effect === b?.effect && a?.speed === b?.speed
 }
 
-const SHAPE_LINE_OPTIONS: readonly { readonly value: string; readonly label: string }[] = [
-  { value: '', label: '无边框' },
-  { value: '#4B5563', label: '深灰' },
-  { value: '#2563EB', label: '蓝色' },
-  { value: '#16A34A', label: '绿色' },
-  { value: '#D97706', label: '橙色' },
-  { value: '#DC2626', label: '红色' },
-  { value: '#111827', label: '近黑' },
+const SHAPE_LINE_OPTIONS: readonly { readonly value: string; readonly labelKey: string }[] = [
+  { value: '', labelKey: 'borderNone' },
+  { value: '#4B5563', labelKey: 'colorDarkGray' },
+  { value: '#2563EB', labelKey: 'colorBlue' },
+  { value: '#16A34A', labelKey: 'colorGreen' },
+  { value: '#D97706', labelKey: 'colorOrange' },
+  { value: '#DC2626', labelKey: 'colorRed' },
+  { value: '#111827', labelKey: 'colorNearBlack' },
 ]
 
 const SHAPE_LINE_WIDTH_OPTIONS = [0.5, 1, 2, 3, 4, 6] as const
@@ -295,13 +295,13 @@ function shapeDraftBase(shape: UiShape): ShapeDraftState {
 }
 
 function colorOptionsWith(
-  options: readonly { readonly value: string; readonly label: string }[],
+  options: readonly { readonly value: string; readonly labelKey: string }[],
   current: string,
-): readonly { readonly value: string; readonly label: string }[] {
+): readonly { readonly value: string; readonly labelKey: string }[] {
   if (!current || options.some((option) => option.value.toLowerCase() === current.toLowerCase())) {
     return options
   }
-  return [...options, { value: current, label: '当前颜色' }]
+  return [...options, { value: current, labelKey: 'currentColor' }]
 }
 
 interface ShapeDraftState {
@@ -1100,7 +1100,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
   const applyTableOp = (table: UiTable, op: PptxTableStructureOp) => {
     if (!active) return
     if (table.merges.length > 0) {
-      toast.error('含合并单元格的表格请先拆分全部合并单元格，再增删行列')
+      toast.error(t('tableMergedLocked'))
       return
     }
     if (op.kind === 'deleteRow' && table.rowCount <= 1) {
@@ -1158,7 +1158,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
             col: c,
             rowCount,
             colCount,
-            name: `第 ${r + 1} 行第 ${c + 1} 列`,
+            name: t('cellName', { row: r + 1, col: c + 1 }),
           }
           const display = displayByCell.get(cell) ?? cell.patchText
           if (display !== nextCell.patchText) displayByNewId.set(nextCell.id, display)
@@ -1177,7 +1177,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           col: c,
           rowCount,
           colCount,
-          name: `第 ${r + 1} 行第 ${c + 1} 列`,
+          name: t('cellName', { row: r + 1, col: c + 1 }),
           text: '',
           patchText: '',
           style: DEFAULT_TABLE_CELL_STYLE,
@@ -1295,12 +1295,12 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     const rowSpan = origin?.rowSpan ?? 1
     const colSpan = origin?.colSpan ?? 1
     if (rowSpan !== 1) {
-      toast.error('仅支持单行单元格向右合并，请先拆分纵向合并')
+      toast.error(t('mergeRightRowSpanOnly'))
       return
     }
     const targetCol = col + colSpan
     if (targetCol >= table.colCount) {
-      toast.error('右侧没有可合并的单元格')
+      toast.error(t('mergeRightNoCell'))
       return
     }
     const blocked =
@@ -1313,7 +1313,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
             row < merge.row + merge.rowSpan),
       ) || table.merges.some((merge) => merge.col === targetCol && merge.row === row)
     if (blocked) {
-      toast.error('右侧单元格已被合并，请先拆分后再合并')
+      toast.error(t('mergeRightBlocked'))
       return
     }
     const nextMerges = table.merges.filter((merge) => !(merge.row === row && merge.col === col))
@@ -1330,12 +1330,12 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     const rowSpan = origin?.rowSpan ?? 1
     const colSpan = origin?.colSpan ?? 1
     if (colSpan !== 1) {
-      toast.error('仅支持单列单元格向下合并，请先拆分横向合并')
+      toast.error(t('mergeDownColSpanOnly'))
       return
     }
     const targetRow = row + rowSpan
     if (targetRow >= table.rowCount) {
-      toast.error('下方没有可合并的单元格')
+      toast.error(t('mergeDownNoCell'))
       return
     }
     const blocked = table.merges.some(
@@ -1346,7 +1346,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         col < merge.col + merge.colSpan,
     )
     if (blocked) {
-      toast.error('下方单元格已被合并，请先拆分后再合并')
+      toast.error(t('mergeDownBlocked'))
       return
     }
     const nextMerges = table.merges.filter((merge) => !(merge.row === row && merge.col === col))
@@ -1504,7 +1504,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     if (!active) return
     const usedNames = new Set(active.shapes.map((shape) => shape.name))
     let ordinal = 1
-    while (usedNames.has(`形状 ${ordinal}`)) ordinal += 1
+    while (usedNames.has(t('shapeName', { ordinal }))) ordinal += 1
     const sourceIndex = nextShapeSource.current++
     const addedCount = active.shapes.filter((shape) => shape.added).length
     const offset = (addedCount % 4) * 0.03
@@ -1512,7 +1512,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       id: `${active.key}:shape:${sourceIndex}`,
       slideIndex: activeNumber,
       sourceIndex,
-      name: `形状 ${ordinal}`,
+      name: t('shapeName', { ordinal }),
       preset: 'rect',
       fill: '#E5E7EB',
       line: '#4B5563',
@@ -2557,7 +2557,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                             active.images.length > 0
                               ? t('imageCount', { count: active.images.length })
                               : null,
-                            active.shapes.length > 0 ? `${active.shapes.length} 个形状` : null,
+                            active.shapes.length > 0 ? t('shapeCount', { count: active.shapes.length }) : null,
                           ]
                             .filter(Boolean)
                             .join(' · ')}
@@ -2572,12 +2572,12 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                         variant="outline"
                         size="sm"
                         onClick={addShape}
-                        aria-label="插入形状"
+                        aria-label={t('insertShape')}
                         data-testid="pptx-edit-add-shape"
                         className="h-7 gap-1"
                       >
                         <Plus className="h-3.5 w-3.5" />
-                        插入形状
+                        {t('insertShape')}
                       </Button>
                       <Button
                         variant="outline"
@@ -2610,7 +2610,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                   >
                     <div className="mb-1.5 flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5 text-label">
-                        <span className="font-medium text-foreground">幻灯片背景</span>
+                        <span className="font-medium text-foreground">{t('slideBackground')}</span>
                         {activeBackgroundModified ? (
                           <span className="rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
                             {t('modifiedLabel')}
@@ -2622,12 +2622,12 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                           variant="ghost"
                           size="sm"
                           onClick={() => setBackgroundDraft(active.key, active.background)}
-                          aria-label="恢复原来的幻灯片背景"
+                          aria-label={t('restoreBackgroundAria')}
                           data-testid={`pptx-edit-background-reset-${activeNumber}`}
                           className="h-7 gap-1"
                         >
                           <RotateCcw className="h-3.5 w-3.5" />
-                          恢复原背景
+                          {t('restoreOriginalBackground')}
                         </Button>
                       ) : null}
                     </div>
@@ -2640,20 +2640,20 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                             event.target.value === '' ? null : event.target.value,
                           )
                         }
-                        aria-label={`第 ${activeNumber} 张幻灯片背景色`}
+                        aria-label={t('slideBackgroundColorAria', { number: activeNumber })}
                         data-testid={`pptx-edit-background-select-${activeNumber}`}
                         className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
                       >
                         {SLIDE_BACKGROUND_OPTIONS.map((option) => (
                           <option key={option.value} value={option.value}>
-                            {option.label}
+                            {t(option.labelKey, { value: option.value })}
                           </option>
                         ))}
                         {activeBackground &&
                         !SLIDE_BACKGROUND_OPTIONS.some(
                           (option) => option.value.toLowerCase() === activeBackground.toLowerCase(),
                         ) ? (
-                          <option value={activeBackground}>当前颜色</option>
+                          <option value={activeBackground}>{t('currentColor')}</option>
                         ) : null}
                       </select>
                       <label className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-border bg-background px-1.5 text-size-badge text-muted-foreground hover:bg-muted">
@@ -2663,11 +2663,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                           onChange={(event) =>
                             setBackgroundDraft(active.key, event.target.value.toUpperCase())
                           }
-                          aria-label={`第 ${activeNumber} 张幻灯片自定义背景色`}
+                          aria-label={t('slideBackgroundCustomAria', { number: activeNumber })}
                           data-testid={`pptx-edit-background-color-${activeNumber}`}
                           className="h-4 w-4 cursor-pointer border-0 bg-transparent p-0"
                         />
-                        自定义颜色
+                        {t('customColor')}
                       </label>
                       <span
                         className="h-5 w-5 rounded border border-border"
@@ -2683,7 +2683,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                   >
                     <div className="mb-1.5 flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5 text-label">
-                        <span className="font-medium text-foreground">切换效果</span>
+                        <span className="font-medium text-foreground">{t('transitionEffect')}</span>
                         {activeTransitionModified ? (
                           <span className="rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
                             {t('modifiedLabel')}
@@ -2701,12 +2701,12 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                               return next
                             })
                           }}
-                          aria-label="恢复原来的切换效果"
+                          aria-label={t('restoreTransitionAria')}
                           data-testid={`pptx-edit-transition-reset-${activeNumber}`}
                           className="h-7 gap-1"
                         >
                           <RotateCcw className="h-3.5 w-3.5" />
-                          恢复原效果
+                          {t('restoreOriginalTransition')}
                         </Button>
                       ) : null}
                     </div>
@@ -2724,13 +2724,13 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                             speed: activeTransition?.speed ?? 'med',
                           })
                         }}
-                        aria-label={`第 ${activeNumber} 张幻灯片切换效果`}
+                        aria-label={t('transitionAria', { number: activeNumber })}
                         data-testid={`pptx-edit-transition-select-${activeNumber}`}
                         className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
                       >
                         {SLIDE_TRANSITION_OPTIONS.map((option) => (
                           <option key={option.value} value={option.value}>
-                            {option.label}
+                            {t(option.labelKey, { value: option.value })}
                           </option>
                         ))}
                       </select>
@@ -2744,13 +2744,13 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                             speed: event.target.value as PptxSlideTransition['speed'],
                           })
                         }}
-                        aria-label={`第 ${activeNumber} 张幻灯片切换速度`}
+                        aria-label={t('transitionSpeedAria', { number: activeNumber })}
                         data-testid={`pptx-edit-transition-speed-${activeNumber}`}
                         className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {SLIDE_TRANSITION_SPEED_OPTIONS.map((option) => (
                           <option key={option.value} value={option.value}>
-                            {option.label}
+                            {t(option.labelKey, { value: option.value })}
                           </option>
                         ))}
                       </select>
@@ -2770,7 +2770,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                           data-testid={`pptx-edit-hidden-${activeNumber}`}
                           className="h-4 w-4 cursor-pointer accent-primary"
                         />
-                        <span>放映时隐藏此幻灯片</span>
+                        <span>{t('hideSlide')}</span>
                       </label>
                       {activeHiddenModified ? (
                         <span className="rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
@@ -2779,7 +2779,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                       ) : null}
                     </div>
                     <p className="mt-1 text-size-badge text-muted-foreground">
-                      隐藏后仍可在此编辑，但放映时会自动跳过这张幻灯片。
+                      {t('hideSlideHint')}
                     </p>
                   </div>
 
@@ -2838,9 +2838,9 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="text-label font-medium text-foreground">
-                              形状与布局
+                              {t('shapesAndLayout')}
                               <span className="ml-1.5 font-normal text-muted-foreground">
-                                {active.shapes.length} 个形状
+                                {t('shapeCount', { count: active.shapes.length })}
                               </span>
                             </div>
                             <div className="flex items-center gap-1">
@@ -2852,7 +2852,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                 data-testid="pptx-edit-distribute-h"
                                 className="h-7"
                               >
-                                水平等距
+                                {t('distributeHorizontal')}
                               </Button>
                               <Button
                                 variant="outline"
@@ -2862,7 +2862,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                 data-testid="pptx-edit-distribute-v"
                                 className="h-7"
                               >
-                                垂直等距
+                                {t('distributeVertical')}
                               </Button>
                             </div>
                           </div>
@@ -2904,19 +2904,15 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                       {shape.name}
                                     </span>
                                     <span className="shrink-0 text-size-badge text-muted-foreground">
-                                      {
-                                        SHAPE_PRESET_OPTIONS.find(
-                                          (option) => option.value === state.preset,
-                                        )?.label
-                                      }
+                                      {t(SHAPE_PRESET_OPTIONS.find((option) => option.value === state.preset)?.labelKey ?? 'shapeRect')}
                                     </span>
                                     {shape.added ? (
                                       <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
-                                        新增
+                                        {t('addedLabel')}
                                       </span>
                                     ) : modified ? (
                                       <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
-                                        已修改
+                                        {t('modifiedLabel')}
                                       </span>
                                     ) : null}
                                   </div>
@@ -2926,19 +2922,19 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => resetShape(shape)}
-                                        aria-label={`恢复 ${shape.name} 样式`}
+                                        aria-label={t('restoreShapeStyleAria', { name: shape.name })}
                                         data-testid={`pptx-edit-shape-reset-${activeNumber}-${shape.sourceIndex}`}
                                         className="h-7 gap-1"
                                       >
                                         <RotateCcw className="h-3.5 w-3.5" />
-                                        {shape.added ? '恢复默认' : '恢复原样式'}
+                                        {shape.added ? t('restoreDefault') : t('restoreOriginalStyle')}
                                       </Button>
                                     ) : null}
                                     <Button
                                       variant="ghost"
                                       size="sm"
                                       onClick={() => deleteShape(shape)}
-                                      aria-label={`删除 ${shape.name}`}
+                                      aria-label={t('deleteShapeAria', { name: shape.name })}
                                       data-testid={`pptx-edit-shape-delete-${activeNumber}-${shape.sourceIndex}`}
                                       className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
                                     >
@@ -2948,7 +2944,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                 </div>
                                 <div className="mb-2 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
                                   <label className="inline-flex items-center gap-1">
-                                    <span>类型</span>
+                                    <span>{t('shapeType')}</span>
                                     <select
                                       value={state.preset}
                                       onChange={(event) =>
@@ -2956,55 +2952,55 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                           preset: event.target.value as PptxShapePreset,
                                         })
                                       }
-                                      aria-label={`${shape.name} 形状类型`}
+                                      aria-label={t('shapeTypeAria', { name: shape.name })}
                                       data-testid={`pptx-edit-shape-preset-${activeNumber}-${shape.sourceIndex}`}
                                       className={selectClass}
                                     >
                                       {SHAPE_PRESET_OPTIONS.map((option) => (
                                         <option key={option.value} value={option.value}>
-                                          {option.label}
+                                          {t(option.labelKey, { value: option.value })}
                                         </option>
                                       ))}
                                     </select>
                                   </label>
                                   <label className="inline-flex items-center gap-1">
-                                    <span>填充</span>
+                                    <span>{t('shapeFill')}</span>
                                     <select
                                       value={state.fill}
                                       onChange={(event) =>
                                         patchShapeDraft(shape, { fill: event.target.value })
                                       }
-                                      aria-label={`${shape.name} 填充颜色`}
+                                      aria-label={t('shapeFillAria', { name: shape.name })}
                                       data-testid={`pptx-edit-shape-fill-${activeNumber}-${shape.sourceIndex}`}
                                       className={selectClass}
                                     >
                                       {fillOptions.map((option) => (
                                         <option key={option.value} value={option.value}>
-                                          {option.label}
+                                          {t(option.labelKey, { value: option.value })}
                                         </option>
                                       ))}
                                     </select>
                                   </label>
                                   <label className="inline-flex items-center gap-1">
-                                    <span>边框</span>
+                                    <span>{t('shapeBorder')}</span>
                                     <select
                                       value={state.line}
                                       onChange={(event) =>
                                         patchShapeDraft(shape, { line: event.target.value })
                                       }
-                                      aria-label={`${shape.name} 边框颜色`}
+                                      aria-label={t('shapeBorderColorAria', { name: shape.name })}
                                       data-testid={`pptx-edit-shape-line-${activeNumber}-${shape.sourceIndex}`}
                                       className={selectClass}
                                     >
                                       {lineOptions.map((option) => (
                                         <option key={option.value} value={option.value}>
-                                          {option.label}
+                                          {t(option.labelKey, { value: option.value })}
                                         </option>
                                       ))}
                                     </select>
                                   </label>
                                   <label className="inline-flex items-center gap-1">
-                                    <span>粗细</span>
+                                    <span>{t('shapeWeight')}</span>
                                     <select
                                       value={state.lineWidth}
                                       onChange={(event) =>
@@ -3012,19 +3008,19 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                           lineWidth: Number(event.target.value),
                                         })
                                       }
-                                      aria-label={`${shape.name} 边框粗细`}
+                                      aria-label={t('shapeBorderWeightAria', { name: shape.name })}
                                       data-testid={`pptx-edit-shape-width-${activeNumber}-${shape.sourceIndex}`}
                                       className={selectClass}
                                     >
                                       {lineWidthOptions.map((option) => (
                                         <option key={option} value={option}>
-                                          {option} 磅
+                                          {t('borderWidthValue', { value: option })}
                                         </option>
                                       ))}
                                     </select>
                                   </label>
                                   <label className="inline-flex items-center gap-1">
-                                    <span>旋转</span>
+                                    <span>{t('shapeRotation')}</span>
                                     <input
                                       type="number"
                                       min={-360}
@@ -3039,7 +3035,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                           rotation: Math.round(rotation * 10) / 10,
                                         })
                                       }}
-                                      aria-label={`${shape.name} 旋转角度`}
+                                      aria-label={t('shapeRotationAria', { name: shape.name })}
                                       data-testid={`pptx-edit-shape-rotation-${activeNumber}-${shape.sourceIndex}`}
                                       className="h-7 w-14 rounded-md border border-border bg-background px-1.5 text-right tabular-nums text-label text-foreground outline-none focus-visible:border-primary"
                                     />
@@ -3048,12 +3044,12 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                 </div>
                                 <div className="mb-2 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
                                   <span className="shrink-0 font-medium text-foreground">
-                                    位置与尺寸
+                                    {t('positionAndSize')}
                                   </span>
                                   {GEOMETRY_FIELDS.map((field) => (
                                     <label
                                       key={field.key}
-                                      title={`${t(field.ariaKey)}（占幻灯片百分比）`}
+                                      title={t('geometryPercentTitle', { label: t(field.ariaKey) })}
                                       className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-border bg-background px-1.5 hover:bg-muted"
                                     >
                                       <span>{t(field.labelKey)}</span>
@@ -3079,7 +3075,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                 </div>
                                 <div className="flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
                                   <label className="inline-flex items-center gap-1">
-                                    <span>对齐</span>
+                                    <span>{t('shapeAlign')}</span>
                                     <select
                                       value=""
                                       onChange={(event) => {
@@ -3095,22 +3091,22 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                           alignShape(shape, target)
                                         }
                                       }}
-                                      aria-label={`${shape.name} 对齐到幻灯片`}
+                                      aria-label={t('shapeAlignAria', { name: shape.name })}
                                       data-testid={`pptx-edit-shape-align-${activeNumber}-${shape.sourceIndex}`}
                                       className={selectClass}
                                     >
-                                      <option value="">对齐到幻灯片</option>
-                                      <option value="left">靠左</option>
-                                      <option value="center">水平居中</option>
-                                      <option value="right">靠右</option>
-                                      <option value="top">靠上</option>
-                                      <option value="middle">垂直居中</option>
-                                      <option value="bottom">靠下</option>
+                                      <option value="">{t('alignToSlide')}</option>
+                                      <option value="left">{t('alignLeftEdge')}</option>
+                                      <option value="center">{t('alignCenterH')}</option>
+                                      <option value="right">{t('alignRightEdge')}</option>
+                                      <option value="top">{t('alignTopEdge')}</option>
+                                      <option value="middle">{t('alignMiddleV')}</option>
+                                      <option value="bottom">{t('alignBottomEdge')}</option>
                                     </select>
                                   </label>
                                   {!shape.added ? (
                                     <div className="flex items-center gap-1">
-                                      <span>层级</span>
+                                      <span>{t('shapeLayer')}</span>
                                       <Button
                                         variant={state.layer === 'front' ? 'default' : 'outline'}
                                         size="sm"
@@ -3118,7 +3114,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                         data-testid={`pptx-edit-shape-front-${activeNumber}-${shape.sourceIndex}`}
                                         className="h-7"
                                       >
-                                        置顶
+                                        {t('bringToFront')}
                                       </Button>
                                       <Button
                                         variant={state.layer === 'back' ? 'default' : 'outline'}
@@ -3127,7 +3123,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                         data-testid={`pptx-edit-shape-back-${activeNumber}-${shape.sourceIndex}`}
                                         className="h-7"
                                       >
-                                        置底
+                                        {t('sendToBack')}
                                       </Button>
                                     </div>
                                   ) : null}
@@ -3251,10 +3247,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                             </div>
                             <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
                               <label
-                                title="旋转角度（度，顺时针）"
+                                title={t('imageRotationTitle')}
                                 className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-border bg-background px-1.5 hover:bg-muted"
                               >
-                                <span>旋转</span>
+                                <span>{t('shapeRotation')}</span>
                                 <input
                                   type="number"
                                   min={-360}
@@ -3265,7 +3261,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                     const next = Number(event.target.value)
                                     if (Number.isFinite(next)) setImageRotation(image, next)
                                   }}
-                                  aria-label={`${image.name} 旋转角度`}
+                                  aria-label={t('shapeRotationAria', { name: image.name })}
                                   data-testid={`pptx-edit-image-rotation-${activeNumber}-${image.sourceIndex}`}
                                   className="h-5 w-12 bg-transparent text-right tabular-nums text-label text-foreground outline-none"
                                 />
@@ -3273,18 +3269,18 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                               </label>
                               {(
                                 [
-                                  ['left', '左裁'],
-                                  ['top', '上裁'],
-                                  ['right', '右裁'],
-                                  ['bottom', '下裁'],
+                                  ['left', 'cropLeft'],
+                                  ['top', 'cropTop'],
+                                  ['right', 'cropRight'],
+                                  ['bottom', 'cropBottom'],
                                 ] as const
-                              ).map(([side, label]) => (
+                              ).map(([side, labelKey]) => (
                                 <label
                                   key={side}
-                                  title={`${label}（占原图百分比）`}
+                                  title={t('cropPercentTitle', { label: t(labelKey) })}
                                   className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-border bg-background px-1.5 hover:bg-muted"
                                 >
-                                  <span>{label}</span>
+                                  <span>{t(labelKey)}</span>
                                   <input
                                     type="number"
                                     min={0}
@@ -3295,7 +3291,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                       const next = Number(event.target.value)
                                       if (Number.isFinite(next)) setImageCropSide(image, side, next)
                                     }}
-                                    aria-label={`${image.name} ${label}`}
+                                    aria-label={`${image.name} ${t(labelKey)}`}
                                     data-testid={`pptx-edit-image-crop-${side}-${activeNumber}-${image.sourceIndex}`}
                                     className="h-5 w-10 bg-transparent text-right tabular-nums text-label text-foreground outline-none"
                                   />
@@ -3311,7 +3307,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                     data-testid={`pptx-edit-image-front-${activeNumber}-${image.sourceIndex}`}
                                     className="h-7"
                                   >
-                                    置顶
+                                    {t('bringToFront')}
                                   </Button>
                                   <Button
                                     variant={imageState.layer === 'back' ? 'default' : 'outline'}
@@ -3320,7 +3316,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                     data-testid={`pptx-edit-image-back-${activeNumber}-${image.sourceIndex}`}
                                     className="h-7"
                                   >
-                                    置底
+                                    {t('sendToBack')}
                                   </Button>
                                 </div>
                               ) : null}
@@ -3731,7 +3727,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                 onClick={() => mergeCellRight(table)}
                                 data-testid={`pptx-edit-merge-right-${activeNumber}-${table.sourceIndex}`}
                               >
-                                向右合并
+                                {t('mergeRight')}
                               </Button>
                               <Button
                                 variant="outline"
@@ -3740,7 +3736,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                 onClick={() => mergeCellDown(table)}
                                 data-testid={`pptx-edit-merge-down-${activeNumber}-${table.sourceIndex}`}
                               >
-                                向下合并
+                                {t('mergeDown')}
                               </Button>
                               <Button
                                 variant="outline"
@@ -3749,13 +3745,13 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                 onClick={() => splitTableCell(table)}
                                 data-testid={`pptx-edit-split-cell-${activeNumber}-${table.sourceIndex}`}
                               >
-                                拆分单元格
+                                {t('splitCell')}
                               </Button>
                             </div>
                             {selectedCell && selectedCellStyle ? (
                               <div className="mb-2 flex flex-wrap items-center gap-1">
                                 <span className="mr-1 text-size-badge text-muted-foreground">
-                                  单元格样式
+                                  {t('cellStyle')}
                                 </span>
                                 <Button
                                   variant="ghost"
@@ -3853,7 +3849,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                       fill: event.target.value || null,
                                     })
                                   }
-                                  aria-label={`${selectedCell.name} 底纹`}
+                                  aria-label={t('cellFillAria', { name: selectedCell.name })}
                                   data-testid={`pptx-edit-cell-fill-${activeNumber}-${table.sourceIndex}`}
                                   className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
                                 >
@@ -3862,7 +3858,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                     selectedCellStyle.fill ?? '',
                                   ).map((option) => (
                                     <option key={option.value} value={option.value}>
-                                      {option.label}
+                                      {t(option.labelKey, { value: option.value })}
                                     </option>
                                   ))}
                                 </select>
@@ -3884,7 +3880,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                 </label>
                                 <span className="mx-0.5 h-4 w-px bg-border" aria-hidden />
                                 <label className="inline-flex items-center gap-1">
-                                  <span>边框</span>
+                                  <span>{t('shapeBorder')}</span>
                                   <select
                                     value={
                                       selectedCellStyle.borderWidthPt === null
@@ -3909,13 +3905,13 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                             : selectedCellStyle.borderColor,
                                       })
                                     }}
-                                    aria-label={`${selectedCell.name} 边框`}
+                                    aria-label={t('cellBorderAria', { name: selectedCell.name })}
                                     data-testid={`pptx-edit-cell-borderwidth-${activeNumber}-${table.sourceIndex}`}
                                     className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
                                   >
                                     {CELL_BORDER_WIDTH_OPTIONS.map((option) => (
                                       <option key={option.value} value={option.value}>
-                                        {option.label}
+                                        {t(option.labelKey, { value: option.value })}
                                       </option>
                                     ))}
                                   </select>
@@ -3934,15 +3930,15 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                             : 1,
                                       })
                                     }
-                                    aria-label={`${selectedCell.name} 边框颜色`}
+                                    aria-label={t('shapeBorderColorAria', { name: selectedCell.name })}
                                     data-testid={`pptx-edit-cell-bordercolor-${activeNumber}-${table.sourceIndex}`}
                                     className="h-4 w-4 cursor-pointer border-0 bg-transparent p-0"
                                   />
-                                  边框色
+                                  {t('borderColorLabel')}
                                 </label>
                                 <span className="mx-0.5 h-4 w-px bg-border" aria-hidden />
                                 <label className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-border bg-background px-1.5 hover:bg-muted">
-                                  <span>列宽</span>
+                                  <span>{t('colWidth')}</span>
                                   <input
                                     type="number"
                                     min={0.3}
@@ -3959,14 +3955,14 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                         setTableDimension(table, 'columnWidth', selectedCol, next)
                                       }
                                     }}
-                                    aria-label={`${table.name} 第 ${selectedCol + 1} 列列宽`}
+                                    aria-label={t('tableColumnWidthAria', { name: table.name, col: selectedCol + 1 })}
                                     data-testid={`pptx-edit-table-colwidth-${activeNumber}-${table.sourceIndex}`}
                                     className="h-5 w-12 bg-transparent text-right tabular-nums text-label text-foreground outline-none"
                                   />
-                                  <span>厘米</span>
+                                  <span>{t('cm')}</span>
                                 </label>
                                 <label className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-border bg-background px-1.5 hover:bg-muted">
-                                  <span>行高</span>
+                                  <span>{t('rowHeight')}</span>
                                   <input
                                     type="number"
                                     min={0.3}
@@ -3983,11 +3979,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                         setTableDimension(table, 'rowHeight', selectedRow, next)
                                       }
                                     }}
-                                    aria-label={`${table.name} 第 ${selectedRow + 1} 行行高`}
+                                    aria-label={t('tableRowHeightAria', { name: table.name, row: selectedRow + 1 })}
                                     data-testid={`pptx-edit-table-rowheight-${activeNumber}-${table.sourceIndex}`}
                                     className="h-5 w-12 bg-transparent text-right tabular-nums text-label text-foreground outline-none"
                                   />
-                                  <span>厘米</span>
+                                  <span>{t('cm')}</span>
                                 </label>
                               </div>
                             ) : null}
