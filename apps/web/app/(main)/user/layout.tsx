@@ -27,6 +27,7 @@ import { CategoryShell, type CategoryNavGroup } from '@/components/layout'
 /** 个人中心各子页的标签名(与侧栏菜单同一套叫法);未列出的动态段按「用户主页」处理。 */
 const USER_PAGE_LABELS: Record<string, string> = {
   profile: '个人资料',
+  'qr-code': '我的二维码',
   articles: '我的文章',
   ask: '我的提问',
   circle: '我的圈子',
@@ -35,7 +36,6 @@ const USER_PAGE_LABELS: Record<string, string> = {
   fans: '粉丝',
   follow: '关注',
   'learn-record': '学习记录',
-  'qr-code': '我的二维码',
   realname: '实名认证',
   resource: '我的资源',
   security: '账号安全',
@@ -48,21 +48,28 @@ export default function UserLayout({ children }: { children: React.ReactNode }) 
   const tNav = useTranslations('nav')
   const pathname = usePathname()
 
+  const segment = pathname.replace(/^\/user\/?/, '').split('/')[0] ?? ''
+  const pageLabel = USER_PAGE_LABELS[segment]
+  // 2026-12-24 体检 9.28：/user/<id> 是公开用户主页，不属于个人中心。
+  // 之前它被本布局套上「个人中心」头卡与私人侧栏（我的文章、我的二维码、账号安全等），
+  // 看别人主页却看到自己的私人菜单；公开主页应独立渲染，仅保留正文。
+  const isPublicProfile = !pageLabel && /^\/user\/[^/]+\/?$/.test(pathname)
+
   // 2026-12-07 标签标题收敛:本布局是客户端组件(不能导出 metadata),/user 下 16 页原先
   // 全部继承 (main) 的默认标题「工作区 — AI 对话 / Agent / RAG / 内容创作」,与个人中心无关。
   // 这里按二级路由落准确标题;页面不进 sitemap、不被索引,故无须为拆 server/client 动结构。
   useEffect(() => {
     // 页面自带 metadata 时 Next 已写好标题,这里不能覆盖(个人中心当前 0 页,留作护栏)。
     if (!document.title.startsWith('工作区')) return
-    const seg = pathname.replace(/^\/user\/?/, '').split('/')[0] ?? ''
-    const label = USER_PAGE_LABELS[seg]
-    const isMemberPage = !label && /^\/user\/[^/]+\/?$/.test(pathname)
-    document.title = isMemberPage
+    document.title = isPublicProfile
       ? '用户主页 · IHUI AI'
-      : label
-        ? `${label} · 个人中心 | IHUI AI`
+      : pageLabel
+        ? `${pageLabel} · 个人中心 | IHUI AI`
         : '个人中心 | IHUI AI'
-  }, [pathname])
+  }, [isPublicProfile, pageLabel, pathname])
+  // 公开用户主页不挂个人中心壳：避免把「个人中心」头卡与私人侧栏套到别人的主页上。
+  if (isPublicProfile) return <>{children}</>
+
   // 2026-12-06:子页统一单 H1。正文自带主题 <h1> 的页面,容器标题降级为 <p>;
   // 只有正文没有主题标题的页面,才继续由容器标题充当该页唯一 H1。
   // 新增子页时:正文有 <h1> 就不要加进本清单;正文没有,才加进来。
