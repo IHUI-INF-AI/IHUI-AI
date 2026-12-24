@@ -16,7 +16,8 @@
 # 主源端口在监听但 HTTPS 无响应(假死)且备源健康 => 重启 IHUI-LOCAL-EDGE；主源未监听且备源健康但 443 不通
 # 说明转发器没切到备源 => 重启 IHUI-EDGE-FRONT；主备源同时异常则不盲目重启（交给 edge-bundle-watch 恢复边缘）。
 # 与分钟级深度看门（watch-cloudflared-tunnel.ps1，负责真实公网探针、源站辨别、自动补装任务）互补：
-# 本脚本只做本机 metrics 快速存活、443 入口链路健康、WEB/API 路由、AI 服务(8803)与蓝绿活跃色存活与重启，不探测公网、不自动补装任务。
+# 本脚本只做本机 metrics 快速存活、443 入口链路健康、WEB/API 路由、AI 服务(8803)与蓝绿活跃色存活自愈
+# （活跃色异常且备色健康时原子切流到备色并恢复旧色待命，避免重启活跃色造成中断），不探测公网、不自动补装任务。
 param(
   [int]$IntervalSec = 10,
   [int]$ProbeTimeoutSec = 2,
@@ -58,7 +59,7 @@ param(
   [int]$AiStartupGraceSec = 180,
   # 8803 常驻入口转发器；它若意外退出(端口无监听)应重启转发器而不是重启后端
   [string]$AiFrontServiceName = 'IHUI-AI-FRONT',
-  # Web/API 蓝绿活跃色自愈：直接探活跃色端口，异常时优先重启活跃色，双色皆挂时再拉起备色
+  # Web/API 蓝绿活跃色自愈：活跃色异常且备色健康时原子切流到备色(不再重启活跃色造成中断)，双色皆挂时立即同时拉起双色并择活者切流
   [string]$WebBluegreenStatePath = 'C:\DevEnv\ihui-prod\deploy\run\web-bluegreen.json',
   [string]$ApiBluegreenStatePath = 'C:\DevEnv\ihui-prod\deploy\run\api-bluegreen.json',
   # 用零依赖静态存活出口 /health（apps/web/app/health/route.ts），不用首页 SSR；首页在构建占满 CPU 时可能慢到数秒，会误报假死
@@ -69,6 +70,7 @@ param(
   [int]$BackendRestartWaitSec = 20,
   [switch]$SkipEdgeReachCheck,
   [switch]$SkipEdgeProbe,
+  [switch]$SelfTest,
   [switch]$Once
 )
 $ErrorActionPreference = 'SilentlyContinue'
@@ -347,6 +349,39 @@ function Invoke-RouterWatch([string]$key, [string]$label, [string]$probeUrl, [st
   return $true
 }
 
+function Write-BluegreenActiveAtomic([string]$statePath, [string]$expectedActive, [string]$nextActive) {
+  $tmp = ''
+  try {
+    $fresh = Get-Content -LiteralPath $statePath -Raw -ErrorAction Stop | ConvertFrom-Json
+    if (-not $fresh) { return $false }
+    if ([string]$fresh.active -ne $expectedActive) { return $false }
+    if ($nextActive -notin @('blue', 'green')) { return $false }
+    $next = [ordered]@{
+      active = $nextActive
+      blue = [int]$fresh.blue
+      green = [int]$fresh.green
+      updatedAt = (Get-Date).ToString('yyyy-MM-ddTHH:mm:ss.fffzzz')
+    }
+    $tmp = $statePath + '.tmp-' + $PID + '-' + (Get-Random)
+    $enc = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::WriteAllText($tmp, ($next | ConvertTo-Json -Compress), $enc)
+    [System.IO.File]::Move($tmp, $statePath, $true)
+    $tmp = ''
+    return $true
+  } catch {
+    Write-GuardLog ("原子写蓝绿状态失败(" + $statePath + "): " + $_.Exception.Message)
+    return $false
+  } finally {
+    if ($tmp) { try { Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue } catch {} }
+  }
+}
+
+function Get-ActiveColorRecoveryAction([int]$Streak, [int]$Threshold, [string]$OtherCode) {
+  if ($Streak -lt $Threshold) { return 'observe' }
+  if ($OtherCode -eq '200') { return 'failover' }
+  return 'restart-both'
+}
+
 function Invoke-ActiveColorWatch([string]$key, [string]$label, [string]$statePath, [string]$healthPath, [string]$servicePrefix, [int64]$nowTs) {
   $st = $states[$key]
   $fail = if ($st) { [int]$st.fs } else { 0 }
@@ -371,9 +406,7 @@ function Invoke-ActiveColorWatch([string]$key, [string]$label, [string]$statePat
   }
   $streak = $fail + 1
   $activePortMissing = $false
-  if (-not (Test-ServiceTransitioning $activeSvc)) {
-    try { $activePortMissing = (-not (Test-LocalPortOpen $activePort)) } catch { $activePortMissing = $false }
-  }
+  try { $activePortMissing = (-not (Test-LocalPortOpen $activePort)) } catch { $activePortMissing = $false }
   if ($activePortMissing) {
     Write-GuardLog ($label + " " + $active + "(" + $activePort + ") 端口无监听，跳过观察阈值直接处理")
     $streak = $BackendFailThreshold
@@ -383,38 +416,69 @@ function Invoke-ActiveColorWatch([string]$key, [string]$label, [string]$statePat
     $states[$key] = @{ fs = $streak; rt = $lastRestart; el = $false }
     return $true
   }
-  if (($nowTs - $lastRestart) -lt $BackendCooldownSec) {
-    $states[$key] = @{ fs = $BackendFailThreshold; rt = $lastRestart; el = $false }
-    return $true
-  }
   $otherCode = '000'
   if ($otherPort -gt 0 -and $otherPort -lt 65536) {
     $otherCode = Get-CurlHttpCodeConfirmed @('-H', 'Host: 127.0.0.1', ('http://127.0.0.1:' + $otherPort + $healthPath)) 3
   }
   $otherSvc = $servicePrefix + $other.ToUpperInvariant()
-  Write-GuardLog ($label + " " + $active + "(" + $activePort + ") 连续 " + $streak + " 次异常(备色 " + $other + "(" + $otherPort + ")=" + $otherCode + ") -> 重启服务 " + $activeSvc)
+  $action = Get-ActiveColorRecoveryAction $streak $BackendFailThreshold $otherCode
+  if ($action -eq 'failover') {
+    Write-GuardLog ($label + " " + $active + "(" + $activePort + ") 连续 " + $streak + " 次异常(备色 " + $other + "(" + $otherPort + ")=" + $otherCode + ") -> 原子切流到健康备色（不重启活跃色）")
+    if (-not (Write-BluegreenActiveAtomic $statePath $active $other)) {
+      Write-GuardLog ($label + " 原子切流跳过：状态文件已被其他流程更新或写入失败，下轮复查")
+      $states[$key] = @{ fs = $streak; rt = $lastRestart; el = $false }
+      return $true
+    }
+    Write-GuardLog ($label + " 已切流 active " + $active + " -> " + $other + "（router 1s 内生效）")
+    if (-not (Test-ServiceTransitioning $activeSvc)) {
+      try {
+        $oldStatus = [string](Get-Service -Name $activeSvc -ErrorAction Stop).Status
+        if ($oldStatus -eq 'Stopped') {
+          Start-Service -Name $activeSvc -ErrorAction Stop
+          Write-GuardLog ($label + " 旧活跃色 " + $activeSvc + " 已拉起为待命")
+        } elseif ($oldStatus -eq 'Running') {
+          Restart-Service -Name $activeSvc -Force -ErrorAction Stop
+          Write-GuardLog ($label + " 旧活跃色 " + $activeSvc + " 已重启为待命")
+        }
+      } catch { Write-GuardLog ($label + " 旧活跃色 " + $activeSvc + " 待命恢复失败: " + $_.Exception.Message) }
+    }
+    $states[$key] = @{ fs = 0; rt = $nowTs; el = $false }
+    return $true
+  }
+  if (($nowTs - $lastRestart) -lt $BackendCooldownSec) {
+    if ($fail -lt $BackendFailThreshold) {
+      Write-GuardLog ($label + " 双色均异常，重启冷却中(" + ($nowTs - $lastRestart) + "s < " + $BackendCooldownSec + "s)，跳过")
+    }
+    $states[$key] = @{ fs = $BackendFailThreshold; rt = $lastRestart; el = $false }
+    return $true
+  }
+  Write-GuardLog ($label + " 双色均异常(" + $active + "(" + $activePort + ")=" + $code + "、备色 " + $other + "(" + $otherPort + ")=" + $otherCode + ") -> 立即重启双色服务 " + $activeSvc + " / " + $otherSvc)
   try { Restart-Service -Name $activeSvc -Force -ErrorAction Stop | Out-Null } catch { Write-GuardLog ("重启服务 " + $activeSvc + " 失败: " + $_.Exception.Message) }
+  try { Restart-Service -Name $otherSvc -Force -ErrorAction Stop | Out-Null } catch { Write-GuardLog ("重启服务 " + $otherSvc + " 失败: " + $_.Exception.Message) }
   $recovered = ''
   $final = $code
-  $deadline = (Get-Date).AddSeconds($BackendRestartWaitSec)
+  $otherFinal = $otherCode
+  $deadline = (Get-Date).AddSeconds($BackendRestartWaitSec * 2)
   while ((Get-Date) -lt $deadline) {
     Start-Sleep -Seconds 2
     $final = Get-CurlHttpCode @('-H', 'Host: 127.0.0.1', ('http://127.0.0.1:' + $activePort + $healthPath)) 3
     if ($final -eq '200') { $recovered = 'active'; break }
+    $otherFinal = Get-CurlHttpCode @('-H', 'Host: 127.0.0.1', ('http://127.0.0.1:' + $otherPort + $healthPath)) 3
+    if ($otherFinal -eq '200') { $recovered = 'standby'; break }
   }
-  if ((-not $recovered) -and ($otherCode -ne '200') -and ($otherPort -gt 0) -and ($otherPort -lt 65536)) {
-    Write-GuardLog ($label + " 备色 " + $other + "(" + $otherPort + ")=" + $otherCode + " 也不健康 -> 继续重启服务 " + $otherSvc)
-    try { Restart-Service -Name $otherSvc -Force -ErrorAction Stop | Out-Null } catch { Write-GuardLog ("重启服务 " + $otherSvc + " 失败: " + $_.Exception.Message) }
-    $deadline2 = (Get-Date).AddSeconds($BackendRestartWaitSec)
-    while ((Get-Date) -lt $deadline2) {
-      Start-Sleep -Seconds 2
-      $final = Get-CurlHttpCode @('-H', 'Host: 127.0.0.1', ('http://127.0.0.1:' + $activePort + $healthPath)) 3
-      if ($final -eq '200') { $recovered = 'active'; break }
-      $otherFinal = Get-CurlHttpCode @('-H', 'Host: 127.0.0.1', ('http://127.0.0.1:' + $otherPort + $healthPath)) 3
-      if ($otherFinal -eq '200') { $recovered = 'standby'; $final = $otherFinal; break }
+  if ($recovered -eq 'standby') {
+    if (Write-BluegreenActiveAtomic $statePath $active $other) {
+      Write-GuardLog ($label + " 双色恢复中仅备色健康 -> 已切流 active " + $active + " -> " + $other)
+    } else {
+      Write-GuardLog ($label + " 双色恢复仅备色健康，但原子切流失败，等待下轮复查")
     }
   }
-  if ($recovered) { Write-GuardLog ($label + " 重启后已恢复健康(" + $recovered + " health=" + $final + ")") } else { Write-GuardLog ($label + " 重启服务后仍未恢复 active=" + $active + " health=" + $final) }
+  if ($recovered) {
+    $recoveredHealth = if ($recovered -eq 'standby') { $otherFinal } else { $final }
+    Write-GuardLog ($label + " 双色重启后已恢复健康(" + $recovered + " health=" + $recoveredHealth + ")")
+  } else {
+    Write-GuardLog ($label + " 双色重启后仍未恢复 active=" + $active + " health=" + $final + " 备色=" + $otherFinal)
+  }
   $states[$key] = @{ fs = 0; rt = $nowTs; el = $false }
   return $true
 }
@@ -461,6 +525,33 @@ function Save-GuardState {
     foreach ($k in $states.Keys) { $obj[$k] = @{ fs = [int]$states[$k].fs; rt = [int64]$states[$k].rt; el = [bool]$states[$k].el } }
     ($obj | ConvertTo-Json -Compress -Depth 4) | Set-Content -LiteralPath $StatePath -Encoding UTF8
   } catch {}
+}
+
+if ($SelfTest) {
+  $ok = $true
+  $tmpDir = Join-Path $env:TEMP ('ihui-fast-guard-selftest-' + [guid]::NewGuid().ToString('N'))
+  try {
+    New-Item -ItemType Directory -Path $tmpDir -Force | Out-Null
+    $st = Join-Path $tmpDir 'web-bluegreen.json'
+    $enc = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::WriteAllText($st, '{"active":"green","blue":8851,"green":8852,"updatedAt":"2026-12-24T00:00:00.000+08:00"}', $enc)
+    if (-not (Write-BluegreenActiveAtomic $st 'green' 'blue')) { $ok = $false; Write-Output 'SELFTEST_FAIL=atomic-return' }
+    $j = Get-Content -LiteralPath $st -Raw | ConvertFrom-Json
+    $rawSt = Get-Content -LiteralPath $st -Raw
+    if ($j.active -ne 'blue' -or [int]$j.blue -ne 8851 -or [int]$j.green -ne 8852 -or ($rawSt -notmatch '"updatedAt":"\d{4}-\d{2}-\d{2}T')) { $ok = $false; Write-Output 'SELFTEST_FAIL=atomic-content' }
+    if (Write-BluegreenActiveAtomic $st 'green' 'blue') { $ok = $false; Write-Output 'SELFTEST_FAIL=stale-expectation' }
+    if ((Get-ActiveColorRecoveryAction 3 3 '200') -ne 'failover') { $ok = $false; Write-Output 'SELFTEST_FAIL=decision-failover' }
+    if ((Get-ActiveColorRecoveryAction 2 3 '200') -ne 'observe') { $ok = $false; Write-Output 'SELFTEST_FAIL=decision-observe' }
+    if ((Get-ActiveColorRecoveryAction 3 3 '503') -ne 'restart-both') { $ok = $false; Write-Output 'SELFTEST_FAIL=decision-restart-both' }
+    if (-not $ok) { exit 1 }
+    Write-Output 'SELFTEST=OK'
+    exit 0
+  } catch {
+    Write-Output ('SELFTEST_ERR=' + $_.Exception.Message)
+    exit 1
+  } finally {
+    Remove-Item -LiteralPath $tmpDir -Recurse -Force -ErrorAction SilentlyContinue
+  }
 }
 
 Optimize-ProcessPriority
