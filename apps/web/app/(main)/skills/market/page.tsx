@@ -7,10 +7,11 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 import { useConfirm } from '@/hooks/use-confirm'
-import { Star, Loader2, Download, Check, Upload, Bell, BellRing } from 'lucide-react'
+import { Star, Loader2, Download, Check, Upload, Bell, BellRing, Sparkles } from 'lucide-react'
 import {
   Card,
   CardContent,
@@ -50,6 +51,7 @@ const TAGS = ['code', 'content', 'devops', 'design', 'media', 'video', 'ai', 'do
 
 export default function SkillsMarketPage() {
   const t = useTranslations('skills.market')
+  const tn = useTranslations('nav')
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   const qc = useQueryClient()
   // 登录态门(与签到助手同型):未就绪/未登录不发注定 401 的挂载请求
@@ -100,7 +102,8 @@ export default function SkillsMarketPage() {
       toast.success(t('installSuccess'))
       qc.invalidateQueries({ queryKey: ['skills', 'market'] })
     },
-    onError: (e: Error) => toast.error(t('installFailed'), { description: toUserFriendlyMessage(e) }),
+    onError: (e: Error) =>
+      toast.error(t('installFailed'), { description: toUserFriendlyMessage(e) }),
   })
 
   const items = data?.items ?? []
@@ -117,6 +120,14 @@ export default function SkillsMarketPage() {
             <p className="text-body text-muted-foreground">{t('subtitle')}</p>
           </div>
           <div className="flex items-center gap-2">
+            {/* 2026-12-24 体检整改(G1):预置 AI 技能库从市场导航条撤下后,由本页次级入口进入 */}
+            <Link
+              href="/ai-skills"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-divider bg-background px-3 text-label font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]"
+            >
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
+              <span>{tn('aiSkillLibrary')}</span>
+            </Link>
             <Button
               variant="outline"
               size="sm"
@@ -530,7 +541,8 @@ function PublishDialog({ open, onClose }: { open: boolean; onClose: () => void }
       qc.invalidateQueries({ queryKey: ['skills', 'market'] })
       onClose()
     },
-    onError: (e: Error) => toast.error(t('publishFailed'), { description: toUserFriendlyMessage(e) }),
+    onError: (e: Error) =>
+      toast.error(t('publishFailed'), { description: toUserFriendlyMessage(e) }),
   })
 
   const canSubmit = name.trim() && description.trim() && content.trim() && !publishMut.isPending
