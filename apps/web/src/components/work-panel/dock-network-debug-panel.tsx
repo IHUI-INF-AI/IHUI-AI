@@ -394,7 +394,7 @@ export function DockNetworkDebugPanel({
         return
       }
       const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19)
-      const saver = saveExport ?? saveDockJsonFile
+      const saver = saveExport ?? ((name: string, data: string) => saveDockJsonFile(name, data, t('netExportFailed')))
       const err = await saver(`ihui-network-${stamp}.har`, JSON.stringify(har, null, 2))
       if (err === 'canceled') return
       if (err) {
