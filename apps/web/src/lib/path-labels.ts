@@ -150,6 +150,7 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/drama', spec: { ns: 'nav', key: 'drama' } },
   { href: '/image-gen', spec: { ns: 'nav', key: 'imageGen' } },
   { href: '/contact', spec: { ns: 'nav', key: 'contact' } },
+  { href: '/company/capabilities', spec: { ns: 'companyPage', key: 'allCompanyCapabilities' } },
   { href: '/mcp-projects', spec: { ns: 'nav', key: 'mcpProjects' } },
   { href: '/recruitment', spec: { ns: 'nav', key: 'recruitment' } },
   // 2026-08-01 立:AI 生涯指导页(家长填表 → AI 生成孩子学情分析报告)
@@ -427,6 +428,7 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/plan/[id]', spec: { ns: 'plan', key: 'detail' } },
   { href: '/plan/new', spec: { ns: 'plan', key: 'new' } },
   { href: '/community/plaza/new', spec: { ns: 'plazaNew', key: 'title' } },
+  { href: '/community/circles/create', spec: { ns: 'circleCreate', key: 'title' } },
   // 2026-12-13 删除:旧 /share 根页与 /publish 根页均已被真实页面替代,不再留标签项。
   { href: '/ranking', spec: { ns: 'ranking', key: 'title' } },
   { href: '/refund/[id]', spec: { ns: 'refundDetailPage', key: 'title' } },
@@ -544,6 +546,7 @@ const FRONT_SUBPAGE_LABELS: PathLabelEntry[] = [
   { href: '/assets/bank-cards', spec: { ns: 'bankCard', key: 'title' } },
   { href: '/chat/workbench', spec: { ns: 'chat', key: 'workbenchHeroTitle' } },
   { href: '/developer/enterprise', spec: { ns: 'developerEnterprisePage', key: 'title' } },
+  { href: '/developer/ide', spec: { ns: 'developer', key: 'navIde' }, dynamicLabel: '云端 IDE' },
   { href: '/image-gen/gallery', spec: { ns: 'imageGenGallery', key: 'title' } },
   { href: '/image-gen/history', spec: { ns: 'imageGenPage', key: 'historyTitle' } },
   { href: '/image-gen/templates', spec: { ns: 'imageGenPage', key: 'templatesTitle' } },
