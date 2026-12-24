@@ -11432,6 +11432,32 @@
       "running": "运行中...",
       "idle": "空闲",
       "clickToStream": "点击「流式执行」开始..."
+    },
+    "adminDataMonitor": {
+      "quickVisitStats": "访问统计",
+      "quickVisitStatsDesc": "PV / UV / IP / 明细",
+      "quickVisitTrend": "访问趋势",
+      "quickVisitTrendDesc": "趋势 / 来源 / 热门页",
+      "quickBehavior": "行为分析",
+      "quickBehaviorDesc": "点击 / 搜索 / 下载 / 事件",
+      "quickSnapshot": "统计快照",
+      "quickSnapshotDesc": "运营数据大盘",
+      "quickOnline": "在线用户",
+      "quickOnlineDesc": "实时在线会话",
+      "quickMonitor": "系统监控",
+      "quickMonitorDesc": "服务 / 隧道 / 资源",
+      "partialUnavailable": "部分监测数据暂不可用，已用「—」占位，请稍后刷新",
+      "pv7d": "近 7 天 PV",
+      "uv7d": "近 7 天 UV",
+      "behaviorTotal": "行为事件总数",
+      "behaviorToday": "今日行为事件",
+      "hotPagesTop5": "热门页面 Top 5",
+      "viewTrend": "查看趋势",
+      "visitUnavailable": "访问数据暂不可用，请稍后刷新",
+      "noVisitData": "暂无访问数据(埋点自 08-10 起采集)",
+      "visitsCount": "{count} 次",
+      "quickEntries": "数据监测快捷入口",
+      "moreModules": "更多管理模块"
     }
   },
   "connectors": {

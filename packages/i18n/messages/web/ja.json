@@ -11462,6 +11462,32 @@
       "running": "実行中...",
       "idle": "待機中",
       "clickToStream": "「ストリーム実行」をクリックして開始..."
+    },
+    "adminDataMonitor": {
+      "quickVisitStats": "アクセス統計",
+      "quickVisitStatsDesc": "PV / UV / IP / 明細",
+      "quickVisitTrend": "アクセス推移",
+      "quickVisitTrendDesc": "推移 / 流入元 / 人気ページ",
+      "quickBehavior": "行動分析",
+      "quickBehaviorDesc": "クリック / 検索 / ダウンロード / イベント",
+      "quickSnapshot": "統計スナップショット",
+      "quickSnapshotDesc": "運営データダッシュボード",
+      "quickOnline": "オンラインユーザー",
+      "quickOnlineDesc": "リアルタイムオンラインセッション",
+      "quickMonitor": "システム監視",
+      "quickMonitorDesc": "サービス / トンネル / リソース",
+      "partialUnavailable": "一部の監視データは一時的に利用できません。「—」で表示しています。後で更新してください。",
+      "pv7d": "過去 7 日間の PV",
+      "uv7d": "過去 7 日間の UV",
+      "behaviorTotal": "行動イベント総数",
+      "behaviorToday": "今日の行動イベント",
+      "hotPagesTop5": "人気ページ Top 5",
+      "viewTrend": "推移を見る",
+      "visitUnavailable": "アクセスデータは一時的に利用できません。後で更新してください。",
+      "noVisitData": "アクセスデータなし（計測は 08-10 から開始）",
+      "visitsCount": "{count} 回",
+      "quickEntries": "データ監視ショートカット",
+      "moreModules": "その他の管理モジュール"
     }
   },
   "connectors": {
