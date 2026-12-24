@@ -75,6 +75,7 @@ import {
 import { filingPrepBoard } from '../services/fin-accounting/filing-prep-board.js'
 import { checkFilingCoverage } from '../services/fin-accounting/filing-coverage-service.js'
 import { runFinTaxAutomationOnce } from '../services/fin-accounting/filing-automation-service.js'
+import { runFinTaxFullCycle } from '../services/fin-accounting/filing-full-cycle-service.js'
 import { deriveFilingTask, markZeroFiling, markZeroFilingBulk } from '../services/fin-accounting/filing-derive-service.js'
 import { remindFilingDeadlinesNow } from '../services/fin-filing-watch.js'
 
@@ -428,6 +429,36 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
         withinDays: parsed.data.withinDays,
         ownerUserId: finOwnerId(request),
       }),
+    )
+  })
+
+  // ==================== 财税全流程自动闭环(一次确认串起备表→报送→缴款→取证) ====================
+  // 只复用各环节既有硬闸门:未校准脚本自动跳过/阻断,缴款必须给确认合计金额,任一环节失败立即停止。
+  server.post('/filing/full-cycle/run', async (request, reply) => {
+    const parsed = z
+      .object({
+        clientId: z.string().uuid().optional(),
+        period: PERIOD.optional(),
+        confirm: z.boolean().optional(),
+        expectedTotalTaxAmount: money.optional(),
+        withinDays: z.number().int().min(1).max(30).optional(),
+      })
+      .safeParse(request.body ?? {})
+    if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
+    const userId = userIdOf(request) ?? undefined
+    await guard(reply, () =>
+      runFinTaxFullCycle(
+        {
+          clientId: parsed.data.clientId,
+          period: parsed.data.period,
+          confirm: parsed.data.confirm === true,
+          expectedTotalTaxAmount: parsed.data.expectedTotalTaxAmount,
+          withinDays: parsed.data.withinDays,
+          userId,
+          ownerUserId: finOwnerId(request),
+        },
+        request.log,
+      ),
     )
   })
 
