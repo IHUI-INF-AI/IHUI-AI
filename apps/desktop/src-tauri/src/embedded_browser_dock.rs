@@ -5540,6 +5540,51 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     }
   } catch (e) {}
   try {
+    const CSSDP = window.CSSStyleDeclaration && CSSStyleDeclaration.prototype;
+    if (CSSDP && !__ihuiSeen('__ihuiCssDeclarationFontSanitizePatched').has(CSSDP)) {
+      __ihuiSeen('__ihuiCssDeclarationFontSanitizePatched').add(CSSDP);
+      const origSetProperty = CSSDP.setProperty;
+      if (typeof origSetProperty === 'function') {
+        CSSDP.setProperty = __ihuiMarkNative(function setProperty(prop, value, priority) {
+          const name = String(prop);
+          const next = name.toLowerCase() === 'src' ? rewriteCssLocalFonts(String(value)) : value;
+          return arguments.length >= 3 ? origSetProperty.call(this, name, next, priority) : origSetProperty.call(this, name, next);
+        }, 'setProperty');
+      }
+      const cssTextDesc = Object.getOwnPropertyDescriptor(CSSDP, 'cssText');
+      if (cssTextDesc && typeof cssTextDesc.set === 'function' && cssTextDesc.configurable !== false) {
+        Object.defineProperty(CSSDP, 'cssText', {
+          configurable: true,
+          enumerable: cssTextDesc.enumerable,
+          get: cssTextDesc.get,
+          set: __ihuiMarkNative(function (value) {
+            return cssTextDesc.set.call(this, rewriteCssLocalFonts(String(value)));
+          }, 'set cssText')
+        });
+      }
+      const srcDesc = Object.getOwnPropertyDescriptor(CSSDP, 'src');
+      if (srcDesc && typeof srcDesc.set === 'function' && srcDesc.configurable !== false) {
+        Object.defineProperty(CSSDP, 'src', {
+          configurable: true,
+          enumerable: srcDesc.enumerable,
+          get: srcDesc.get,
+          set: __ihuiMarkNative(function (value) {
+            return srcDesc.set.call(this, rewriteCssLocalFonts(String(value)));
+          }, 'set src')
+        });
+      } else {
+        Object.defineProperty(CSSDP, 'src', {
+          configurable: true,
+          enumerable: true,
+          get: __ihuiMarkNative(function () { return this.getPropertyValue('src'); }, 'get src'),
+          set: __ihuiMarkNative(function (value) {
+            this.setProperty('src', rewriteCssLocalFonts(String(value)));
+          }, 'set src')
+        });
+      }
+    }
+  } catch (e) {}
+  try {
     if (typeof MutationObserver === 'function') {
       const mo = new MutationObserver(function () { sanitizeDocumentFonts(); });
       mo.observe(document, { childList: true, subtree: true, characterData: true });
@@ -19441,6 +19486,9 @@ mod tests {
         assert!(lf_js.contains("__ihuiCanvasFontPatched"));
         assert!(lf_js.contains("normalizeFont"));
         assert!(lf_js.contains("CanvasRenderingContext2D"));
+        assert!(lf_js.contains("__ihuiCssFontSanitizePatched"));
+        assert!(lf_js.contains("__ihuiCssDeclarationFontSanitizePatched"));
+        assert!(lf_js.contains("rewriteCssLocalFonts"));
 
         let mut public_ip_only = default_container();
         public_ip_only.webrtc_public_ip = Some("45.77.12.34".to_string());
