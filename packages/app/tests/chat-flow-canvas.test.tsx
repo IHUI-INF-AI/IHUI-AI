@@ -561,4 +561,41 @@ describe('RN 原生流式无限画布 ChatFlowCanvas', () => {
     expect(view.getByTestId('flow-directory-current-u1-u-0')).toBeTruthy()
     expect(view.queryByTestId('flow-directory-current-u2-u-0')).toBeNull()
   })
+
+  it('新一轮流式输出自动回到最新输出，并收起上一轮搜索结果导航与高亮', () => {
+    const messages = [
+      { id: 'u1', role: 'user', content: '请帮我查苹果的价格' },
+      { id: 'a1', role: 'assistant', content: '第一段苹果很甜\n\n第二段没有' },
+      { id: 'a2', role: 'assistant', content: '第三段苹果很脆' },
+    ]
+    const r = render(
+      createElement(ChatFlowCanvas, {
+        t,
+        messages,
+        isStreaming: false,
+      }),
+    )
+    const view = within(r.container)
+    fireEvent.click(view.getByTestId('flow-directory-button'))
+    fireEvent.change(view.getByTestId('flow-directory-search'), {
+      target: { value: '苹果' },
+    })
+    fireEvent.click(view.getByTestId('flow-directory-item-a2-c-0'))
+    // 搜索跳转后处于手动浏览状态：旧搜索导航条存在，「回到最新输出」露出。
+    expect(view.getByTestId('flow-search-position')).toBeTruthy()
+    expect(view.getByTestId('flow-node-match-a2-c-0')).toBeTruthy()
+    expect(view.getByTestId('flow-follow-latest')).toBeTruthy()
+
+    r.rerender(
+      createElement(ChatFlowCanvas, {
+        t,
+        messages,
+        isStreaming: true,
+      }),
+    )
+    // 发新问题进入流式后：自动恢复跟随最新（按钮隐藏）、旧搜索条与命中高亮一起收起。
+    expect(view.queryByTestId('flow-search-position')).toBeNull()
+    expect(view.queryByTestId('flow-node-match-a2-c-0')).toBeNull()
+    expect(view.queryByTestId('flow-follow-latest')).toBeNull()
+  })
 })
