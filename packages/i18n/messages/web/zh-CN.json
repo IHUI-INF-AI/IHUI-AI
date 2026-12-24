@@ -19215,7 +19215,11 @@
     "userAgreement": "用户协议",
     "workingHours": "工作时间: 周一至周五 9:00-17:00",
     "telecomLicense": "增值电信业务经营许可证",
-    "softwareCopyright": "软件著作权登记证书"
+    "softwareCopyright": "软件著作权登记证书",
+    "copiedWechat": "已复制微信号 {value}",
+    "copiedWechatDesc": "打开微信 → 顶部搜索框粘贴 → 添加到通讯录",
+    "copyWechatFailed": "复制失败，请手动输入微信号",
+    "copyWechatAria": "点击复制微信号: {value}"
   },
   "forbidden": {
     "backToHome": "返回首页",
@@ -21153,7 +21157,13 @@
       "recommended": "推荐",
       "subtitle": "灵活的定价方案，满足不同需求",
       "title": "选择适合您的方案",
-      "titleEn": "PLANS & PRICING"
+      "titleEn": "PLANS & PRICING",
+      "periodMonth": "/月",
+      "priceNotePrefix": "价格与权益以",
+      "priceNotePricingLink": "定价页",
+      "priceNoteMiddle": "为准；要结果可直接看",
+      "priceNoteContentLink": "内容代做包",
+      "priceNoteSuffix": "（先看结果，再付款，每月限 5 席）。"
     },
     "qrAlt": "小程序二维码",
     "roi": {

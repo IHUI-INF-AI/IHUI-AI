@@ -19205,7 +19205,11 @@
     "userAgreement": "用戶協議",
     "workingHours": "工作時間: 週一至週五 9:00-17:00",
     "telecomLicense": "增值電信業務經營許可證",
-    "softwareCopyright": "軟體著作權登記證書"
+    "softwareCopyright": "軟體著作權登記證書",
+    "copiedWechat": "已複製微信號 {value}",
+    "copiedWechatDesc": "開啟微信 → 頂部搜尋框貼上 → 加到通訊錄",
+    "copyWechatFailed": "複製失敗，請手動輸入微信號",
+    "copyWechatAria": "點擊複製微信號: {value}"
   },
   "forbidden": {
     "backToHome": "返回首頁",
@@ -21143,7 +21147,13 @@
       "recommended": "推薦",
       "subtitle": "靈活的定價方案,滿足不同需求",
       "title": "選擇適合您的方案",
-      "titleEn": "PLANS & PRICING"
+      "titleEn": "PLANS & PRICING",
+      "periodMonth": "/月",
+      "priceNotePrefix": "價格與權益以",
+      "priceNotePricingLink": "定價頁",
+      "priceNoteMiddle": "為準；要結果可直接看",
+      "priceNoteContentLink": "內容代做包",
+      "priceNoteSuffix": "（先看結果，再付款，每月限 5 席）。"
     },
     "qrAlt": "小程式二維碼",
     "roi": {

@@ -157,14 +157,14 @@ function QrItem({ qr, t }: { qr: Qr; t: ReturnType<typeof useTranslations<'foote
     const val = qr.copyValue
     const ok = await copyTextToClipboard(val)
     if (ok) {
-      toast.success(`已复制微信号 ${val}`, {
-        description: '打开微信 → 顶部搜索框粘贴 → 添加到通讯录',
+      toast.success(t('copiedWechat', { value: val }), {
+        description: t('copiedWechatDesc'),
         duration: 4000,
       })
     } else {
-      toast.error('复制失败,请手动输入微信号')
+      toast.error(t('copyWechatFailed'))
     }
-  }, [qr.action, qr.copyValue])
+  }, [qr.action, qr.copyValue, t])
 
   // action='copy' 用 <button>(无障碍 + 键盘 Enter 触发);普通二维码用 <div>
   // 2026-08-12 改:去掉 trigger 上的 <Tooltip> 包装(用户反馈"hover 时 Tooltip 提示窗
@@ -180,7 +180,7 @@ function QrItem({ qr, t }: { qr: Qr; t: ReturnType<typeof useTranslations<'foote
         data-unified-tooltip="true"
         onClick={handleCopy}
         className="cursor-pointer transition-opacity hover:opacity-80"
-        aria-label={`点击复制微信号: ${qr.copyValue ?? ''}`}
+        aria-label={t('copyWechatAria', { value: qr.copyValue ?? '' })}
       >
         <QrImage src={toMediaImageUrl(qr.src)} alt={t(qr.altKey)} size="xs" loading="lazy" />
       </button>

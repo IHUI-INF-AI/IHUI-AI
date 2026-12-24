@@ -19224,7 +19224,11 @@
     "userAgreement": "利用規約",
     "workingHours": "営業時間: 月〜金 9:00-17:00",
     "telecomLicense": "付加価値電気通信業務経営許可証",
-    "softwareCopyright": "ソフトウェア著作権登録証書"
+    "softwareCopyright": "ソフトウェア著作権登録証書",
+    "copiedWechat": "WeChat ID {value} をコピーしました",
+    "copiedWechatDesc": "WeChatを開く → 上部の検索欄に貼り付け → 連絡先に追加",
+    "copyWechatFailed": "コピーに失敗しました。WeChat IDを手動で入力してください。",
+    "copyWechatAria": "クリックしてWeChat IDをコピー: {value}"
   },
   "forbidden": {
     "backToHome": "ホームへ戻る",
@@ -21162,7 +21166,13 @@
       "recommended": "おすすめ",
       "subtitle": "異なるニーズに応える柔軟な料金プラン",
       "title": "プランを選択",
-      "titleEn": "PLANS & PRICING"
+      "titleEn": "PLANS & PRICING",
+      "periodMonth": "/月",
+      "priceNotePrefix": "価格と特典は",
+      "priceNotePricingLink": "料金ページ",
+      "priceNoteMiddle": "をご確認ください。成果を直接ご希望の場合は",
+      "priceNoteContentLink": "コンテンツ制作パッケージ",
+      "priceNoteSuffix": "（成果確認後に支払い、毎月5席限定）。"
     },
     "qrAlt": "ミニプログラムQRコード",
     "roi": {
