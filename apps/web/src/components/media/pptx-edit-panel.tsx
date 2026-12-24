@@ -760,6 +760,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
   )
   const [styleDrafts, setStyleDrafts] = React.useState<Record<string, PptxTextStyleState>>({})
   const [boxDrafts, setBoxDrafts] = React.useState<Record<string, PptxTextBoxGeometry>>({})
+  const [blockLinkDrafts, setBlockLinkDrafts] = React.useState<Record<string, string>>({})
   const [imageDrafts, setImageDrafts] = React.useState<Record<string, string>>({})
   const [imageBoxDrafts, setImageBoxDrafts] = React.useState<Record<string, PptxTextBoxGeometry>>(
     {},
@@ -804,6 +805,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     setCellStyleDrafts({})
     setStyleDrafts({})
     setBoxDrafts({})
+    setBlockLinkDrafts({})
     setImageDrafts({})
     setImageBoxDrafts({})
     setImageDraftStates({})
@@ -1139,8 +1141,23 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       slides.reduce((sum, slide) => sum + slide.tables.filter((table) => table.isNew).length, 0),
     [slides],
   )
+  const textLinkChanges = React.useMemo(() => {
+    let count = 0
+    for (const slide of slides) {
+      if (slide.blank) continue
+      for (const block of slide.blocks) {
+        if (block.added) continue
+        const draft = blockLinkDrafts[block.id]
+        if (draft === undefined) continue
+        if (draft.trim() !== (block.hyperlink ?? '')) count += 1
+      }
+    }
+    return count
+  }, [blockLinkDrafts, slides])
+
   const changedCount =
     contentChangedCount +
+    textLinkChanges +
     newTablesCount +
     tableStructureChanges +
     tableMergeChanges +
@@ -1156,6 +1173,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     slideSizeChanges
   const usesDeckPlan =
     slideSizeChanges > 0 ||
+    textLinkChanges > 0 ||
     newTablesCount > 0 ||
     tableMergeChanges > 0 ||
     structuralChanges > 0 ||
@@ -1186,10 +1204,12 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     const blockChanged = slide.blocks.some((block) => {
       const styleDraft = styleDrafts[block.id]
       const boxDraft = boxDrafts[block.id]
+      const linkDraft = blockLinkDrafts[block.id]
       return (
         (drafts[block.id] ?? block.text) !== block.text ||
         (styleDraft ? stylePatchOf(block.style, styleDraft) !== null : false) ||
-        (boxDraft && !block.added ? !sameBox(boxDraft, block.box) : false)
+        (boxDraft && !block.added ? !sameBox(boxDraft, block.box) : false) ||
+        (linkDraft !== undefined && linkDraft.trim() !== (block.hyperlink ?? ''))
       )
     })
     if (blockChanged) return true
@@ -1288,6 +1308,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     }))
   }
 
+  const setBlockLink = (block: UiTextBlock, value: string) => {
+    setBlockLinkDrafts((prev) => ({ ...prev, [block.id]: value }))
+  }
+
   const resetBlock = (block: UiTextBlock) => {
     setDrafts((prev) => {
       const next = { ...prev }
@@ -1300,6 +1324,12 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       return next
     })
     setBoxDrafts((prev) => {
+      const next = { ...prev }
+      delete next[block.id]
+      return next
+    })
+    setBlockLinkDrafts((prev) => {
+      if (!(block.id in prev)) return prev
       const next = { ...prev }
       delete next[block.id]
       return next
@@ -2062,6 +2092,12 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       delete next[block.id]
       return next
     })
+    setBlockLinkDrafts((prev) => {
+      if (!(block.id in prev)) return prev
+      const next = { ...prev }
+      delete next[block.id]
+      return next
+    })
   }
 
   const insertAfterActive = (nextSlide: UiSlide) => {
@@ -2125,6 +2161,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     const blankCopy = active.blank
     const currentNotes = notesDrafts[active.key] ?? active.notes ?? ''
     const copiedBoxDrafts: Record<string, PptxTextBoxGeometry> = {}
+    const copiedBlockLinkDrafts: Record<string, string> = {}
     const copiedImageBoxDrafts: Record<string, PptxTextBoxGeometry> = {}
     const copiedImageDraftStates: Record<string, ImageDraftState> = {}
     const copyBlocks: UiTextBlock[] = active.blocks.map((block) => {
@@ -2133,6 +2170,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       const newId = `${key}:${block.sourceIndex}`
       const currentBox = boxDrafts[block.id]
       if (currentBox) copiedBoxDrafts[newId] = currentBox
+      const currentLink = blockLinkDrafts[block.id]
+      if (currentLink !== undefined && currentLink.trim() !== (block.hyperlink ?? '')) {
+        copiedBlockLinkDrafts[newId] = currentLink
+      }
       return {
         ...block,
         id: newId,
@@ -2219,6 +2260,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       }
     }
     setBoxDrafts((prev) => ({ ...prev, ...copiedBoxDrafts }))
+    setBlockLinkDrafts((prev) => ({ ...prev, ...copiedBlockLinkDrafts }))
     setTableOpsDrafts((prev) => ({ ...prev, ...copiedTableOps }))
     setImageBoxDrafts((prev) => ({ ...prev, ...copiedImageBoxDrafts }))
     setImageDraftStates((prev) => ({ ...prev, ...copiedImageDraftStates }))
@@ -2262,6 +2304,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       return next
     })
     setBoxDrafts((prev) => {
+      const next = { ...prev }
+      for (const block of active.blocks) delete next[block.id]
+      return next
+    })
+    setBlockLinkDrafts((prev) => {
       const next = { ...prev }
       for (const block of active.blocks) delete next[block.id]
       return next
@@ -2435,11 +2482,15 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           const currentStyle = styleDrafts[block.id] ?? block.style
           const textChanged = currentText !== block.patchText
           const stylePatch = stylePatchOf(block.patchStyle, currentStyle)
-          if (textChanged || stylePatch) {
+          const linkDraft = blockLinkDrafts[block.id]
+          const currentLink = (linkDraft ?? block.hyperlink ?? '').trim()
+          const linkChanged = linkDraft !== undefined && currentLink !== (block.hyperlink ?? '')
+          if (textChanged || stylePatch || linkChanged) {
             textEdits.push({
               sourceIndex: block.sourceIndex,
               text: currentText,
               ...(stylePatch ? { style: stylePatch } : {}),
+              ...(linkChanged ? { hyperlink: currentLink || null } : {}),
             })
           }
           const boxDraft = boxDrafts[block.id]
@@ -3838,22 +3889,22 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                   ))}
                                 </div>
                                 <div className="mb-2 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
-                                    <label className="inline-flex min-w-0 flex-1 items-center gap-1">
-                                      <span className="shrink-0">{t('shapeLink')}</span>
-                                      <input
-                                        type="text"
-                                        inputMode="url"
-                                        value={state.hyperlink}
-                                        onChange={(event) =>
-                                          patchShapeDraft(shape, { hyperlink: event.target.value })
-                                        }
-                                        placeholder={t('shapeLinkPlaceholder')}
-                                        aria-label={t('shapeLinkAria', { name: shape.name })}
-                                        data-testid={`pptx-edit-shape-link-${activeNumber}-${shape.sourceIndex}`}
-                                        className="h-7 min-w-[180px] flex-1 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:border-primary"
-                                      />
-                                    </label>
-                                  </div>
+                                  <label className="inline-flex min-w-0 flex-1 items-center gap-1">
+                                    <span className="shrink-0">{t('shapeLink')}</span>
+                                    <input
+                                      type="text"
+                                      inputMode="url"
+                                      value={state.hyperlink}
+                                      onChange={(event) =>
+                                        patchShapeDraft(shape, { hyperlink: event.target.value })
+                                      }
+                                      placeholder={t('shapeLinkPlaceholder')}
+                                      aria-label={t('shapeLinkAria', { name: shape.name })}
+                                      data-testid={`pptx-edit-shape-link-${activeNumber}-${shape.sourceIndex}`}
+                                      className="h-7 min-w-[180px] flex-1 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:border-primary"
+                                    />
+                                  </label>
+                                </div>
                                 <div className="flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
                                   <label className="inline-flex items-center gap-1">
                                     <span>{t('shapeAlign')}</span>
@@ -4113,8 +4164,14 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                         const box = boxDraft ?? displayBoxOf(block, active)
                         const boxModified =
                           !block.added && boxDraft ? !sameBox(boxDraft, block.box) : false
-                        const modified = current !== block.text || styleModified || boxModified
+                        const linkDraft = blockLinkDrafts[block.id]
+                        const link = linkDraft ?? block.hyperlink ?? ''
+                        const linkModified =
+                          linkDraft !== undefined && link.trim() !== (block.hyperlink ?? '')
+                        const modified =
+                          current !== block.text || styleModified || boxModified || linkModified
                         const canAdjustBox = !active.blank || Boolean(block.added)
+                        const canEditLink = !active.blank && !block.added
                         const lines = Math.min(12, Math.max(2, current.split('\n').length + 1))
                         const sizeValue = Number.isInteger(style.fontSizePt)
                           ? style.fontSizePt
@@ -4445,6 +4502,23 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                     <span>%</span>
                                   </label>
                                 ))}
+                              </div>
+                            ) : null}
+                            {canEditLink ? (
+                              <div className="mb-2 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
+                                <label className="inline-flex min-w-0 flex-1 items-center gap-1">
+                                  <span className="shrink-0">{t('shapeLink')}</span>
+                                  <input
+                                    type="text"
+                                    inputMode="url"
+                                    value={link}
+                                    onChange={(event) => setBlockLink(block, event.target.value)}
+                                    placeholder={t('shapeLinkPlaceholder')}
+                                    aria-label={t('shapeLinkAria', { name: block.name })}
+                                    data-testid={`pptx-edit-text-link-${activeNumber}-${block.sourceIndex}`}
+                                    className="h-7 min-w-[180px] flex-1 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:border-primary"
+                                  />
+                                </label>
                               </div>
                             ) : null}
                             <Textarea

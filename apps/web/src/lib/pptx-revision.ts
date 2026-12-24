@@ -129,6 +129,7 @@ export interface PptxEditableTextBlock {
   readonly paragraphCount: number
   readonly style: PptxTextStyleState
   readonly box: PptxTextBoxGeometry
+  readonly hyperlink?: string
 }
 
 export interface PptxEditableTableCell {
@@ -274,6 +275,8 @@ export interface PptxTextEdit {
   readonly text: string
   /** 仅写回用户改动过的样式字段；不传时保留原有字体与对齐。 */
   readonly style?: PptxTextStyle
+  /** 文本框外部超链接；传 null 表示清除。 */
+  readonly hyperlink?: string | null
 }
 
 export interface PptxTableCellEdit {
@@ -307,6 +310,7 @@ export interface PptxSlideTextEdit {
   readonly sourceIndex: number
   readonly text: string
   readonly style?: PptxTextStyle
+  readonly hyperlink?: string | null
 }
 
 export interface PptxSlideCellEdit {
@@ -1332,6 +1336,7 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
             w: Math.round(shape.w * 10000) / 10000,
             h: Math.round(shape.h * 10000) / 10000,
           },
+          ...(shape.hyperlink ? { hyperlink: shape.hyperlink } : {}),
         })
         continue
       }
@@ -2881,6 +2886,7 @@ function applySlideEdits(
   imageOps?: PptxSlideImageOps,
   shapeHyperlinkRids?: ReadonlyMap<number, string | null>,
   addedShapeHyperlinkRids?: readonly (string | null)[],
+  textHyperlinkRids?: ReadonlyMap<number, string | null>,
 ): PptxPatchReason | null {
   if (!applySlideBackground(doc, plan.background)) return 'xml-failed'
   if (!applySlideTransition(doc, plan.transition)) return 'xml-failed'
@@ -2896,6 +2902,10 @@ function applySlideEdits(
       if (!txBody) return 'xml-failed'
       rewriteParagraphTexts(doc, txBody, edit.text)
       if (edit.style) applyTextStyle(doc, txBody, edit.style)
+      if (edit.hyperlink !== undefined) {
+        if (!setShapeHyperlink(doc, sp, textHyperlinkRids?.get(edit.sourceIndex) ?? null))
+          return 'xml-failed'
+      }
     }
   }
   if (plan.boxEdits && plan.boxEdits.length > 0) {
@@ -3469,6 +3479,23 @@ async function patchPptxDeck(
         addedShapeHyperlinkRids.push(added.rid)
       }
     }
+    const textHyperlinkRids = new Map<number, string | null>()
+    if (spec.textEdits?.some((edit) => edit.hyperlink !== undefined)) {
+      for (const edit of spec.textEdits) {
+        if (edit.hyperlink === undefined) continue
+        const normalized = normalizePptxHyperlink(edit.hyperlink)
+        if (normalized === undefined) return { changed: 0, reason: 'hyperlink-invalid' }
+        if (normalized === null) {
+          textHyperlinkRids.set(edit.sourceIndex, null)
+          continue
+        }
+        const added = addHyperlinkRelationship(workingRels, normalized)
+        if (!added) return { changed: 0, reason: 'xml-failed' }
+        workingRels = added.rels
+        relsXml = added.rels
+        textHyperlinkRids.set(edit.sourceIndex, added.rid)
+      }
+    }
     let xml = rawXml
     if (editCount > 0) {
       const doc = parseXml(rawXml)
@@ -3481,6 +3508,7 @@ async function patchPptxDeck(
         imageOps,
         shapeHyperlinkRids,
         addedShapeHyperlinkRids,
+        textHyperlinkRids,
       )
       if (error) return { changed: 0, reason: error }
       xml = serializeXml(doc, rawXml)
@@ -3901,6 +3929,19 @@ export async function patchPptxEdits(
     ...tableStructureBySlide.keys(),
     ...tableGeometryBySlide.keys(),
   ])
+
+  if (textEdits.some((edit) => edit.hyperlink !== undefined)) {
+    const deckSlides: PptxDeckSlide[] = deck.slides.map((slide) => ({
+      kind: 'keep',
+      sourceIndex: slide.index,
+      textEdits: textBySlide.get(slide.index),
+      cellEdits: cellBySlide.get(slide.index),
+      cellStyleEdits: cellStyleBySlide.get(slide.index),
+      tableStructures: tableStructureBySlide.get(slide.index),
+      tableGeometry: tableGeometryBySlide.get(slide.index),
+    }))
+    return patchPptxDeck(zip, deckSlides, deck, edits.slideSize)
+  }
 
   const dirtyPaths = new Set<string>()
   for (const slideIndex of slideIndexes) {
