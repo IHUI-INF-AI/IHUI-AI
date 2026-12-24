@@ -40,27 +40,30 @@ export const MASTER_COMPOSER_SPEC = {
     /** 拖拽/键盘每次调整的步长（Web ↑/↓ 每次 8px）。 */
     dragStep: 8,
   },
-  /** 文本区：web 外层 `px-3 pt-2`，textarea `text-body leading-snug`、`height: 3lh`、`pr-3`。 */
+  /** 文本区：web 外层 `px-1 pt-2`，textarea `py-0 px-3`、`text-body leading-snug`、`height: 3lh`、`pr-3`；内外横距合计 16px，与工具条首个图标/发送箭头同线。 */
   input: {
     defaultLines: 3,
     fontSize: rnType.body.size,
     /** web `leading-snug` = 1.375 × 14 = 19.25；三行高 = 57.75。 */
     lineHeight: rnType.body.size * 1.375,
-    wrapperPadX: rnSpacing.md,
+    /** web 外层 `px-1`(4)；内层共享 Textarea 自带 `px-3`(12)，合起来与 16px 工具条图标对齐。 */
+    wrapperPadX: rnSpacing.xs,
     wrapperPadTop: rnSpacing.sm,
-    padLeft: 0,
+    /** 左右各 12 与 web Textarea 的 `px-3` 同值；RN 原生输入无自带横距，需补齐到同一 16px。 */
+    padLeft: rnSpacing.md,
     padRight: rnSpacing.md,
+    /** 纵向由外层 `pt-2` 独占（web `py-0` 清零共享 Textarea 自身 py-2），首行与清除钮同线。 */
     padTop: 0,
     padBottom: 0,
     placeholderOpacity: 0.7,
     /** Web `MAX_HEIGHT_PX = 320`：拖拽上限，超出后内部滚动。 */
     maxHeight: 320,
-    /** 清除钮：Web `right-6 top-1`（24px 图标钮）。 */
+    /** 清除钮：Web `right-3 top-1`（24px 钮中心与 32px 发送钮中心同竖线）。 */
     clearButton: 24,
-    clearRight: 24,
+    clearRight: rnSpacing.md,
     clearTop: 4,
-    /** 计数：Web right-6、badge 10px、60% 墨色。 */
-    counterRight: 24,
+    /** 计数：Web `right-3`、badge `px-1`、10px、60% 墨色，文字右缘落在正文右界。 */
+    counterRight: rnSpacing.md,
     counterOpacity: 0.6,
   },
   /** 工具条：web `px-2 pt-1 pb-2 gap-1` + 32 高控件。 */

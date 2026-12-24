@@ -54,18 +54,18 @@ describe('master composer shared spec', () => {
       defaultLines: 3,
       fontSize: 14,
       lineHeight: 19.25,
-      wrapperPadX: 12,
+      wrapperPadX: 4,
       wrapperPadTop: 8,
-      padLeft: 0,
+      padLeft: 12,
       padRight: 12,
       padTop: 0,
       padBottom: 0,
       placeholderOpacity: 0.7,
       maxHeight: 320,
       clearButton: 24,
-      clearRight: 24,
+      clearRight: 12,
       clearTop: 4,
-      counterRight: 24,
+      counterRight: 12,
       counterOpacity: 0.6,
     })
     expect(MASTER_COMPOSER_SPEC.handle.dragStep).toBe(8)
@@ -268,12 +268,15 @@ describe('master composer single implementation (Web + RN)', () => {
 describe('Web baseline stays pinned to the same spec', () => {
   it('web 输入核心的手柄/文本区类名与 spec 同值', () => {
     const core = norm(stripComments(read(WEB_INPUT_CORE)))
-    expect(core).toContain('px-3 pt-2')
+    expect(core).toContain('px-1 pt-2')
     expect(core).toContain('h-1.5 w-14')
     expect(core).toContain('rounded-md border border-line-container bg-card')
     expect(core).toContain("height: customHeight ?? '3lh'")
     expect(core).toContain('text-body leading-snug')
+    expect(core).toContain("'py-0'")
     expect(core).toContain("'pr-3'")
+    expect(core).toContain('absolute right-3 top-1 inline-flex')
+    expect(core).toContain('bottom-0 left-3 right-3 flex justify-end')
   })
 
   it('web 输入壳与工具条类名与 spec 同值', () => {

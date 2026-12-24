@@ -275,7 +275,7 @@ export interface InputAreaProps {
 const MIN_INPUT_HEIGHT = INPUT_AREA_INPUT_MIN_HEIGHT_PX
 const MAX_INPUT_HEIGHT = INPUT_AREA_INPUT_MAX_HEIGHT_PX
 // AI 大输入卡默认高对齐 web textarea `height: 3lh`(2026-12-18 实测生产页面):
-// 外层 px-3 pt-2(12/8)→ 内层无底透明、无内边距、3 行 14px/leading-snug 正文;
+// 外层 px-1 pt-2(4/8)→ 内层左右 12(合计 16 与工具条图标同线)、上下 0,3 行 14px/leading-snug 正文;
 // 底部工具条 px-2 pt-1 pb-2(8/4/8)+ 32 高控件,整壳静态高与 web 同一套数。
 const AI_INPUT_DEFAULT_LINES = MASTER_COMPOSER_SPEC.input.defaultLines
 const AI_INPUT_DEFAULT_HEIGHT = MASTER_COMPOSER_SPEC.input.lineHeight * AI_INPUT_DEFAULT_LINES
@@ -1163,13 +1163,13 @@ const styles = StyleSheet.create({
     // 聚焦只加双层紫辉光,不再换墨档/黑描边。1px 宽度恒占位,零布局跳动。
     borderColor: tokens.line.container,
     backgroundColor: tokens.surface.card,
-    // web 外壳 padding 为 0:内边距由文本区(px-3 pt-2)和工具条(px-2 pt-1 pb-2)各自承担
+    // web 外壳 padding 为 0:内边距由文本区(外层 px-1 pt-2 + 内层左右 12)和工具条(px-2 pt-1 pb-2)各自承担
   },
   textRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     position: 'relative',
-    // 对齐 web 文本区包裹层 `px-3 pt-2`(12 / 8)
+    // 对齐 web 文本区包裹层 `px-1 pt-2`(4 / 8),由 inputBare 再补左右 12 到 16px
     paddingHorizontal: MASTER_COMPOSER_SPEC.input.wrapperPadX,
     paddingTop: MASTER_COMPOSER_SPEC.input.wrapperPadTop,
   },
@@ -1212,8 +1212,8 @@ const styles = StyleSheet.create({
   /** 实时语音对话模式激活态:只换浅底,不改宽高(状态不改几何,门 212 同源口径) */
   // input-exempt: 组合输入壳内部布局，外层 fieldShell 独占边框/底色，内边距由共享 MASTER_COMPOSER_SPEC 定档
   inputBare: {
-    // 对齐 web textarea:外层 `px-3 pt-2` 已给左/上留白，内层本身不能再加内边距；
-    // 仅右侧留 12 给滚动条（web `pr-3`），行高取 web `leading-snug`（19.25）。
+    // 对齐 web textarea:外层 `px-1 pt-2`(4/8)+ 内层左右 12(对应 web Textarea 自带 px-3),
+    // 合计 16 与底部工具条首个图标同线;纵向由外层 pt-2 独占(web py-0),行高取 web `leading-snug`(19.25)。
     paddingLeft: MASTER_COMPOSER_SPEC.input.padLeft,
     paddingRight: MASTER_COMPOSER_SPEC.input.padRight,
     paddingTop: MASTER_COMPOSER_SPEC.input.padTop,
