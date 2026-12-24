@@ -217,26 +217,58 @@ export function DistributionScreen({
                 items={earningsCard.tabs.map((tab) => ({ id: tab.key, label: tab.label }))}
               />
               <View style={styles.earningsItems}>
-                {earningsCard.items.map((item) => (
-                  <View key={item.label} style={styles.earningsItem}>
-                    <Text
-                      style={[
-                        styles.earningsItemValue,
-                        item.tone === 'primary' ? styles.earningsItemPrimary : null,
-                        item.tone === 'warning' ? styles.earningsItemWarning : null,
-                      ]}
-                    >
-                      {item.value}
-                    </Text>
-                    <Text style={styles.earningsItemLabel}>{item.label}</Text>
-                  </View>
-                ))}
+                {earningsCard.items.map((item) => {
+                  const toneColor =
+                    item.tone === 'primary'
+                      ? tk.brand.cta
+                      : item.tone === 'warning'
+                        ? tk.success.deepText
+                        : tk.text.primary
+                  return (
+                    <View key={item.label} style={styles.earningsItem}>
+                      {item.valueCents !== undefined ? (
+                        <MoneyNumberText
+                          value={item.valueCents}
+                          format={formatEarningsValue}
+                          formatCount={formatEarningsCount}
+                          textStyle={styles.earningsItemValue}
+                          lineHeight={rnType.heading.lineHeight}
+                          baseColor={toneColor}
+                          tone="money"
+                        />
+                      ) : (
+                        <Text
+                          style={[
+                            styles.earningsItemValue,
+                            item.tone === 'primary' ? styles.earningsItemPrimary : null,
+                            item.tone === 'warning' ? styles.earningsItemWarning : null,
+                          ]}
+                        >
+                          {item.value}
+                        </Text>
+                      )}
+                      <Text style={styles.earningsItemLabel}>{item.label}</Text>
+                    </View>
+                  )
+                })}
               </View>
               {earningsCard.footerItems?.length ? (
                 <View style={styles.earningsFooter}>
                   {earningsCard.footerItems.map((item) => (
                     <View key={item.label} style={styles.earningsItem}>
-                      <Text style={styles.earningsFooterValue}>{item.value}</Text>
+                      {item.valueCents !== undefined ? (
+                        <MoneyNumberText
+                          value={item.valueCents}
+                          format={formatEarningsValue}
+                          formatCount={formatEarningsCount}
+                          textStyle={styles.earningsFooterValue}
+                          lineHeight={rnType.body.lineHeight}
+                          baseColor={tk.text.primary}
+                          tone="money"
+                        />
+                      ) : (
+                        <Text style={styles.earningsFooterValue}>{item.value}</Text>
+                      )}
                       <Text style={styles.earningsItemLabel}>{item.label}</Text>
                     </View>
                   ))}

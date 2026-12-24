@@ -820,6 +820,17 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **验证(2026-12-24 现读)**:隔离覆盖目录跑 `apps/ai-service/.venv/Scripts/python.exe -m pytest tests/test_voice_stream_ws.py --noconftest -o addopts="" -q` → **13 passed**(原 11 条 + 新增 2 条);连同既有 `tests/test_voice_barge_in.py` 合并跑为 **28 passed**。`test_auto_commit_runs_second_voice_turn_without_manual_commit` 两轮全程不发手动 `commit`,断言两轮 `stt` 与第二轮 `final` 都到达;`test_thinking_barge_in_cancels_reply_and_uses_new_speech` 首轮模型故意等 10 秒且不发音频,3 帧人声后收到 `interrupted(reason=barge_in)` 且新话拿到新回复,旧回合的迟到回复不出现。改前探针实测首轮结束后第二轮无任何事件返回。`node --check desktop-hud.js` 通过;五语言 JSON 解析通过;`py_compile` 通过。内置浏览器真实打开本地静态服务托管的 `desktop-hud.html?preview=barge-in`,核对思考态可见副标题为「可直接改口 · 你说：等等，先别发，改成只整理三行」(窄条按既有省略规则截断尾字,关键提示“可直接改口”在可见首位),截图 `hud-barge-in.png`。该预览为静态页面模拟,未做真实麦克风到语音服务端的端到端验收。
 - **复用说明**:复用既有 VoiceStream 文本帧与 `interrupted` 帧、`voice_barge_in` 单一常量、`use-realtime-voice` 现有局部打断、HUD 状态快照与 `realtimeVoiceHintThinking` 文案键;新增仅为 `turn` 完成态回收、`turn_audio_started`/`barge_voiced_ms` 两个状态量、思考阶段服务端打断分支、两条协议测试和 `?preview=barge-in` 预览态,未新增 Tauri 命令/权限、协议帧类型或第二套语音/输入通道。平台边界:服务端语音流与 Web 语音胶囊为 Web/桌面端共用;HUD 预览为 Windows 桌面端。
 
+### 8.68 官方 Skydive 对齐第十七批:HUD 暂停/接管态按回车恢复(平台独占:Windows 桌面端 HUD)
+
+沿官方帮助“移动鼠标或打字可让 Skydive 暂停……按 Return 可恢复”的口径,在现有 HUD 协作条上补上暂停/接管后的键盘恢复入口。此前 HUD 提示只让用户点「恢复」或说“继续”,使用真键盘时按回车没有反应;本批不新增恢复通道,让键盘回车复用既有 `desktop_hud_action("resume")` 动作,与「恢复」按钮、侧栏菜单恢复、`session_resume` 走同一份状态机:
+
+- **键盘恢复入口**:`apps/desktop/src-tauri/shell/desktop-hud.js` 新增文档级 `keydown` 监听,只在当前阶段为 `stopped`(已急停)或 `takeover`(你已接管)时生效;回车后调用既有 `fireAction('resume')`,不新增 Tauri 命令、权限或恢复接口。
+- **防误触边界**:输入框 / 文本域 / 下拉框 / 按钮 / 链接聚焦时跳过,交给控件默认行为;命令栏打开(`hud.dataset.command === 'open'`)或打字模式(`lastTypingMode`)时不抢回车,中文输入法组字(`isComposing`)、长按重复(`repeat`)与带 Ctrl/Alt/Meta/Shift 修饰键时不触发,避免把输入、打字发送或组合键误当成恢复。
+- **文案对齐**:HUD 已急停且语音仍在听时副标题改为「电脑控制已停 · 按回车恢复」;语音未开时改为「按回车或点「恢复」继续 · 也可以说“继续”」;接管态改为「AI 已暂停，按回车或点「恢复」继续」。
+- **静态预览**:新增 `?preview=paused` 纳入 `previewMode`,展示“已急停 / 电脑控制已停 · 按回车恢复 / 恢复按钮”;预览态下 `fireAction('resume')` 只切换静态快照(显示“我在听 / 你说：继续刚才的任务”),用于真实浏览器核对布局与按键接线,不代表真实 Tauri 任务状态。
+- **验证(2026-12-24 现读)**:`node --check apps/desktop/src-tauri/shell/desktop-hud.js` 退出码 0;内置浏览器真实打开本地静态服务托管的 `desktop-hud.html?preview=paused`——先向临时输入框派发回车,页面仍保持「已急停」(不会误恢复);清除焦点后在文档主体按回车,AX 状态从「已急停 / 电脑控制已停 · 按回车恢复」变为「我在听 / 你说：继续刚才的任务」,恢复按钮消失并出现「立即急停」;截图为 `hud-paused-before.png` / `hud-paused-after.png`。该预览为静态页面模拟态,未做真实 Tauri HUD 窗口聚焦与真实急停/接管状态的端到端验收。
+- **复用说明**:复用既有 `desktop_hud_action("resume")`、`fireAction`、`currentPhase` 状态机与 HUD 暂停/接管提示布局,新增的只是文档级回车监听、两条提示文案与 `?preview=paused` 预览态;未新增 Tauri 命令/权限、配置字段、快捷键注册或第二套恢复逻辑。平台独占:Windows 桌面端 HUD。
+
 ## 9. 验证
 
 ```powershell
