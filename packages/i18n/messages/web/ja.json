@@ -12302,6 +12302,32 @@
       "forceHint": "既定では自分の取得のみ解放できます。チェックすると他人の取得を強制解放できます(warn 監査ログに記録)。",
       "confirmClaim": "取得を確定",
       "confirmRelease": "解放を確定"
+    },
+    "userDeptPage": {
+      "updated": "更新しました",
+      "created": "作成しました",
+      "required": "{label}は必須です",
+      "exportName": "ユーザー部門",
+      "exportFailed": "エクスポート失敗",
+      "title": "ユーザー部門",
+      "exportBtn": "エクスポート",
+      "addBtn": "追加",
+      "summary": "全 {total} 件 · {page}/{totalPages}",
+      "prev": "前へ",
+      "next": "次へ"
+    },
+    "themeFontsPage": {
+      "loadFailed": "読み込み失敗",
+      "uploadFailed": "アップロード失敗",
+      "deleteConfirm": "このフォントを削除しますか?",
+      "title": "フォント設定",
+      "subtitle": "カスタムフォントとシステムフォントを管理",
+      "uploadTitle": "フォントファイルをアップロード",
+      "pickHint": ".woff / .woff2 / .ttf ファイルをクリックして選択",
+      "systemFonts": "システムフォント",
+      "previewText": "いろはにほへと ちりぬるを The quick brown fox.",
+      "system": "システム",
+      "deleteAria": "削除"
     }
   },
   "connectors": {
