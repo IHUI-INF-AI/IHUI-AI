@@ -11504,6 +11504,30 @@
       "rangeTrend": "{range}呼叫趨勢",
       "trendTip": "{date} · 呼叫 {calls} · 錯誤率 {errorRate}%",
       "topSpenders": "今日高消費使用者 Top 10"
+    },
+    "relayTasks": {
+      "pageCarrierGuardian": "guardian 守護",
+      "pageCarrierSchtasks": "排程工作",
+      "pageTriggered": "已觸發:{detail}",
+      "pageTriggerFailed": "觸發失敗:{message}",
+      "pageColTask": "任務",
+      "pageIndeterminate": "未判定:{reason}",
+      "pageDisabled": "已停用:{reason}",
+      "pageNote": "出路:{note}",
+      "pageColCarrier": "載體",
+      "pageColSchedule": "頻率",
+      "pageColLastRun": "上次執行",
+      "pageFailed": "失敗:{detail}",
+      "pageNormal": "正常",
+      "pageUnjudgedRun": "執行結果未判定(心跳在位≠執行成功)",
+      "pageStaleHeartbeat": "心跳疑似停擺(超過 3 個週期無新心跳)",
+      "pageColNextRun": "下次執行",
+      "pageColAction": "操作",
+      "pageTrigger": "觸發",
+      "pageTitle": "號池任務中心",
+      "pageSubtitle": "四類載體的週期任務一張表:上次執行/下次執行/成敗。排程仍由各載體自行承載,此處僅觀測與手動觸發。",
+      "pageRefresh": "重新整理",
+      "pageLoading": "載入中…"
     }
   },
   "connectors": {

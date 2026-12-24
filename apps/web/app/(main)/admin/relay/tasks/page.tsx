@@ -69,14 +69,15 @@ interface RelayTask {
   disabledReason: string | null
 }
 
-const CARRIER_LABEL: Record<RelayTask['carrier'], string> = {
+const CARRIER_LABEL_KEY: Record<RelayTask['carrier'], string> = {
   bullmq: 'BullMQ',
-  guardian: 'guardian 守护',
-  schtasks: '计划任务',
+  guardian: 'pageCarrierGuardian',
+  schtasks: 'pageCarrierSchtasks',
   apscheduler: 'ai-service',
 }
 
 export default function RelayTasksPage() {
+  const tr = useTranslations('admin.relayTasks') as unknown as (key: string, values?: Record<string, string | number | null>) => string
   const qc = useQueryClient()
   const query = useQuery({
     queryKey: ['relay-task-center'],
@@ -95,8 +96,8 @@ export default function RelayTasksPage() {
         { method: 'POST' },
       )
     },
-    onSuccess: (r) => toast.success(`已触发:${r.detail}`),
-    onError: (e: Error) => toast.error(`触发失败:${toUserFriendlyMessage(e)}`),
+    onSuccess: (r) => toast.success(tr('pageTriggered', { detail: r.detail })),
+    onError: (e: Error) => toast.error(tr('pageTriggerFailed', { message: toUserFriendlyMessage(e) })),
     onSettled: () => void qc.invalidateQueries({ queryKey: ['relay-task-center'] }),
   })
 
@@ -105,73 +106,73 @@ export default function RelayTasksPage() {
   const columns: Column<RelayTask>[] = [
     {
       key: 'name',
-      title: '任务',
+      title: tr('pageColTask'),
       render: (t) => (
         <div>
           <div className="font-medium">{t.name}</div>
           {t.indeterminateReason && (
             <div className="mt-1 text-label text-amber-600">
               <TriangleAlert className="mr-1 inline h-3 w-3" aria-hidden="true" />
-              未判定:{t.indeterminateReason}
+              {tr('pageIndeterminate', { reason: t.indeterminateReason })}
             </div>
           )}
           {t.disabledReason && !t.indeterminateReason && (
-            <div className="mt-1 text-label text-red-600">已停用:{t.disabledReason}</div>
+            <div className="mt-1 text-label text-red-600">{tr('pageDisabled', { reason: t.disabledReason })}</div>
           )}
           {!t.indeterminateReason && !t.disabledReason && t.lastRunDetail && (
             <div className="mt-1 text-label text-muted-foreground">{t.lastRunDetail}</div>
           )}
-          {t.note && <div className="mt-1 text-label text-muted-foreground">出路:{t.note}</div>}
+          {t.note && <div className="mt-1 text-label text-muted-foreground">{tr('pageNote', { note: t.note })}</div>}
         </div>
       ),
     },
     {
       key: 'carrier',
-      title: '载体',
+      title: tr('pageColCarrier'),
       render: (t) => (
         <span className="rounded bg-muted px-1.5 py-0.5 text-label">
-          {CARRIER_LABEL[t.carrier]}
+          {tr(CARRIER_LABEL_KEY[t.carrier])}
         </span>
       ),
     },
     {
       key: 'schedule',
-      title: '频率',
+      title: tr('pageColSchedule'),
       render: (t) => <span className="text-label text-muted-foreground">{t.schedule}</span>,
     },
     {
       key: 'lastRunAt',
-      title: '上次执行',
+      title: tr('pageColLastRun'),
       render: (t) => (
         <div>
           <div>{fmtTime(t.lastRunAt)}</div>
           {t.lastRunOk === false && (
-            <div className="text-label text-red-600">失败:{t.lastRunDetail}</div>
+            <div className="text-label text-red-600">{tr('pageFailed', { detail: t.lastRunDetail })}</div>
           )}
           {t.lastRunOk === true && !t.indeterminateReason && (
-            <div className="text-label text-emerald-600">正常</div>
+            <div className="text-label text-emerald-600">{tr('pageNormal')}</div>
           )}
           {t.lastRunOk === null &&
             t.sourceOk &&
             (t.carrier === 'guardian' || t.carrier === 'schtasks') && (
-              <div className="text-label text-amber-600">执行结果未判定(心跳在位≠跑成功)</div>
+              <div className="text-label text-amber-600">{tr('pageUnjudgedRun')}</div>
             )}
           {t.lastRunStale && (
-            <div className="text-label text-amber-600">心跳疑似停摆(超 3 个节律周期无新心跳)</div>
+            <div className="text-label text-amber-600">{tr('pageStaleHeartbeat')}</div>
           )}
         </div>
       ),
     },
     {
       key: 'nextRunAt',
-      title: '下次执行',
+      title: tr('pageColNextRun'),
       render: (t) => (
         <span className="text-label text-muted-foreground">{fmtTime(t.nextRunAt)}</span>
       ),
     },
     {
       key: 'action',
-      title: '操作',
+      title: tr('pageColAction'),
       render: (t) =>
         t.triggerable ? (
           <Button
@@ -185,7 +186,7 @@ export default function RelayTasksPage() {
             ) : (
               <Play className="size-4" />
             )}
-            触发
+            {tr('pageTrigger')}
           </Button>
         ) : (
           <span className="text-label text-muted-foreground">—</span>
@@ -197,9 +198,9 @@ export default function RelayTasksPage() {
     <PageShell adminSurface className="space-y-sm">
       <div className="flex items-center justify-between">
         <AdminPageHeading
-          title={<>号池任务中心</>}
+          title={<>{tr('pageTitle')}</>}
           subtitle={
-            '四类载体的周期任务一张表:上次执行/下次执行/成败。调度仍由各载体自己承载,此处只观测与手动触发。'
+            tr('pageSubtitle')
           }
           subtitleClassName="text-muted-foreground mt-1 text-body"
         />
@@ -215,14 +216,14 @@ export default function RelayTasksPage() {
             ) : (
               <RefreshCw className="size-4" />
             )}
-            刷新
+            {tr('pageRefresh')}
           </Button>
         </div>
       </div>
 
       {query.isLoading ? (
         <div className="text-muted-foreground flex items-center gap-2 p-8 text-body">
-          <Loader2 className="size-4 animate-spin" /> 加载中…
+          <Loader2 className="size-4 animate-spin" /> {tr('pageLoading')}
         </div>
       ) : (
         <DataTable columns={columns} data={tasks} rowKey={(t) => t.id} />
