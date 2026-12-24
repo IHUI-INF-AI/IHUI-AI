@@ -24304,7 +24304,8 @@
       "richText": "リッチテキスト",
       "split": "分割表示",
       "table": "テーブル",
-      "wordCount": "{count}文字"
+      "wordCount": "{count}文字",
+      "bodyAria": "本文エディター"
     },
     "groups": {
       "accountRemoved": "グループから削除しました",
@@ -24692,8 +24693,7 @@
     "schedulerDueNow": "（時刻到達）",
     "calPrev": "前の月",
     "calNext": "次の月",
-    "calWeekdays": "日,月,火,水,木,金,土",
-    "editor.bodyAria": "本文エディター"
+    "calWeekdays": "日,月,火,水,木,金,土"
   },
   "publishMonitor": {
     "title": "公開モニター",

@@ -24304,7 +24304,8 @@
       "richText": "리치 텍스트",
       "split": "분할 보기",
       "table": "표",
-      "wordCount": "{count}자"
+      "wordCount": "{count}자",
+      "bodyAria": "본문 편집기"
     },
     "groups": {
       "accountRemoved": "그룹에서 제거되었습니다",
@@ -24692,8 +24693,7 @@
     "schedulerDueNow": " (시간 도래)",
     "calPrev": "이전 달",
     "calNext": "다음 달",
-    "calWeekdays": "일,월,화,수,목,금,토",
-    "editor.bodyAria": "본문 편집기"
+    "calWeekdays": "일,월,화,수,목,금,토"
   },
   "publishMonitor": {
     "title": "게시 모니터",

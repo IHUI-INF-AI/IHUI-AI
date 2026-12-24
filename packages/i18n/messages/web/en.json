@@ -24480,7 +24480,8 @@
       "richText": "Rich Text",
       "split": "Split view",
       "table": "Table",
-      "wordCount": "{count} words"
+      "wordCount": "{count} words",
+      "bodyAria": "Body text editor"
     },
     "groups": {
       "accountRemoved": "Removed from group",
@@ -24868,8 +24869,7 @@
     "schedulerDueNow": " (due now)",
     "calPrev": "Previous month",
     "calNext": "Next month",
-    "calWeekdays": "Sun,Mon,Tue,Wed,Thu,Fri,Sat",
-    "editor.bodyAria": "Body text editor"
+    "calWeekdays": "Sun,Mon,Tue,Wed,Thu,Fri,Sat"
   },
   "publishMonitor": {
     "title": "Publish Monitor",

@@ -24495,7 +24495,8 @@
       "richText": "富文本",
       "split": "分屏",
       "table": "表格",
-      "wordCount": "{count} 字"
+      "wordCount": "{count} 字",
+      "bodyAria": "正文編輯"
     },
     "groups": {
       "accountRemoved": "已從分組移除",
@@ -24883,8 +24884,7 @@
     "schedulerDueNow": "（已到點）",
     "calPrev": "上一月",
     "calNext": "下一月",
-    "calWeekdays": "日,一,二,三,四,五,六",
-    "editor.bodyAria": "正文編輯"
+    "calWeekdays": "日,一,二,三,四,五,六"
   },
   "publishMonitor": {
     "title": "發布監測",
