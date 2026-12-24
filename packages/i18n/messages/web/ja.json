@@ -12120,6 +12120,60 @@
       "severityWarning": "警告",
       "severityNote": "注意",
       "close": "閉じる"
+    },
+    "pluginAuthRow": {
+      "servingPlugin": "現在のサービスプラグイン",
+      "usePlugin": "このプラグインに切替",
+      "signedInWithCred": "ログイン済み（{cred}）",
+      "signedIn": "ログイン済み",
+      "notSignedIn": "未ログイン",
+      "logout": "ログアウト",
+      "loginMethod": "ログイン方法",
+      "methodOption": "{label}（{type}）",
+      "selectPlaceholder": "選択してください",
+      "login": "ログイン",
+      "pendingLogin": "ログイン待ち（{plugin}）：",
+      "openAuthPage": "認可ページを開く",
+      "oauthCodeAria": "OAuth コールバック code",
+      "pasteCode": "認可 code を貼り付け",
+      "pasteCallback": "必要ならコールバックパラメータを貼り付け",
+      "completeLogin": "ログインを完了"
+    },
+    "agentLibraryRemoteItem": {
+      "kindInstructions": "指示",
+      "kindMcp": "MCP",
+      "kindSkills": "スキル",
+      "kindSubagents": "サブエージェント",
+      "warnBadge": "セキュリティ警告 {count}",
+      "noDesc": "（説明なし）",
+      "anonymous": "匿名作者",
+      "scanFailed": "事前チェック失敗：{error}",
+      "viewScan": "セキュリティ検査を表示",
+      "install": "ダウンロードしてインストール"
+    },
+    "agentLibrarySubagents": {
+      "deleted": "サブエージェントを Library から削除しました",
+      "deleteFailed": "サブエージェントの削除に失敗しました",
+      "title": "サブエージェント Subagents",
+      "desc": "一度書けば Claude Code / Codex / OpenCode / Gemini CLI / Qwen Code の各ネイティブ形式に書き込まれます。手動で編集したファイルは上書き・削除されません。",
+      "empty": "サブエージェントはまだいません。",
+      "appliesTo": "対象：{list}",
+      "appliesAll": "対象：すべての Agent",
+      "listSep": "、",
+      "edit": "編集",
+      "deleteAria": "サブエージェント {name} を削除"
+    },
+    "relayInsightsPage": {
+      "sevCritical": "重大",
+      "sevWarning": "警告",
+      "sevInfo": "注意",
+      "title": "運用インサイト",
+      "live": "リアルタイム",
+      "subtitle": "外部向け実測データに基づく自動診断:エラー急増、コスト異常、容量警告、遅い呼び出し、無料枠の露出。管理者・開発テスト・社内利用の呼び出しは除外済み。クォータ、ルーティングのリアルタイムプレビュー、アカウントプール方針、プライバシーマスク状態も集約します。",
+      "reanalyze": "再分析",
+      "analyzing": "分析中...",
+      "allNormal": "すべて正常:エラー急増、コスト異常、容量リスクは検出されませんでした。",
+      "suggestion": "提案:"
     }
   },
   "connectors": {

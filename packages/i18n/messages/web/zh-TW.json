@@ -12090,6 +12090,60 @@
       "severityWarning": "警告",
       "severityNote": "提示",
       "close": "關閉"
+    },
+    "pluginAuthRow": {
+      "servingPlugin": "目前服務外掛",
+      "usePlugin": "改用此外掛",
+      "signedInWithCred": "已登入（{cred}）",
+      "signedIn": "已登入",
+      "notSignedIn": "未登入",
+      "logout": "登出",
+      "loginMethod": "登入方式",
+      "methodOption": "{label}（{type}）",
+      "selectPlaceholder": "請選擇",
+      "login": "登入",
+      "pendingLogin": "待完成登入（{plugin}）：",
+      "openAuthPage": "開啟授權頁",
+      "oauthCodeAria": "OAuth 回呼 code",
+      "pasteCode": "貼上授權 code",
+      "pasteCallback": "若需要，貼上回呼參數",
+      "completeLogin": "完成登入"
+    },
+    "agentLibraryRemoteItem": {
+      "kindInstructions": "指令",
+      "kindMcp": "MCP",
+      "kindSkills": "技能",
+      "kindSubagents": "子代理",
+      "warnBadge": "安全提醒 {count}",
+      "noDesc": "（無描述）",
+      "anonymous": "匿名作者",
+      "scanFailed": "預檢失敗：{error}",
+      "viewScan": "查看安全檢測",
+      "install": "下載並安裝"
+    },
+    "agentLibrarySubagents": {
+      "deleted": "子代理已從 Library 刪除",
+      "deleteFailed": "刪除子代理失敗",
+      "title": "子代理 Subagents",
+      "desc": "一次編寫，依 Claude Code / Codex / OpenCode / Gemini CLI / Qwen Code 各自原生格式寫入；你手改過的檔案不會被覆蓋或刪除。",
+      "empty": "還沒有子代理。",
+      "appliesTo": "適用：{list}",
+      "appliesAll": "適用：全部 Agent",
+      "listSep": "、",
+      "edit": "編輯",
+      "deleteAria": "刪除子代理 {name}"
+    },
+    "relayInsightsPage": {
+      "sevCritical": "嚴重",
+      "sevWarning": "警告",
+      "sevInfo": "提示",
+      "title": "營運洞察",
+      "live": "即時",
+      "subtitle": "依對外業務實測資料自動診斷:錯誤突增、成本異常、容量預警、慢呼叫與免費敞口;已排除管理員、開發測試及內部自用呼叫。並彙總額度、路由即時預覽、號池策略與隱私脫敏狀態。",
+      "reanalyze": "重新分析",
+      "analyzing": "分析中...",
+      "allNormal": "一切正常:未偵測到錯誤突增、成本異常或容量風險。",
+      "suggestion": "建議:"
     }
   },
   "connectors": {
