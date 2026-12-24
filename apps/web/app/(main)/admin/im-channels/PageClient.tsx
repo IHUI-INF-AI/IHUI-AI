@@ -6,6 +6,7 @@
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, MessageSquare, Settings } from 'lucide-react'
 import {
@@ -27,9 +28,11 @@ import type { ImPlatformMeta } from '@ihui/types'
 import type { TabKey } from './types'
 import { PageShell } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
+type TFn = (key: string, values?: Record<string, string | number>) => string
 import { ErrorState } from '@/components/common/ErrorState'
 
 export default function PageClient() {
+  const t = useTranslations('admin.imChannelsPage') as unknown as TFn
   const qc = useQueryClient()
   const [activeTab, setActiveTab] = React.useState<TabKey>('config')
   const [selectedPlatform, setSelectedPlatform] = React.useState<string | undefined>(undefined)
@@ -82,19 +85,19 @@ export default function PageClient() {
       <AdminPageHeading
         icon={MessageSquare}
         titleClassName="flex items-center gap-2"
-        title={<span>IM 渠道管理</span>}
-        subtitle="统一管理 16 平台 IM 适配器配置、连接状态与消息历史"
+        title={<span>{t('imTitle')}</span>}
+        subtitle={t('imSubtitle')}
       />
 
       <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as TabKey)}>
         <TabsList>
           <TabsTrigger value="config" className="gap-1">
             <Settings className="h-3 w-3" />
-            <span>平台配置</span>
+            <span>{t('tabConfig')}</span>
           </TabsTrigger>
           <TabsTrigger value="history" className="gap-1">
             <MessageSquare className="h-3 w-3" />
-            <span>消息历史</span>
+            <span>{t('tabHistory')}</span>
           </TabsTrigger>
         </TabsList>
 
@@ -103,14 +106,14 @@ export default function PageClient() {
             <Card>
               <CardContent className="flex items-center gap-2 py-10 text-body text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" />
-                加载平台元数据…
+                {t('loadingMeta')}
               </CardContent>
             </Card>
           ) : metaError ? (
             <Card>
               <CardContent>
                 <ErrorState
-                  message="IM 渠道元数据加载失败"
+                  message={t('metaLoadFailed')}
                   hint={toUserFriendlyMessage(metaError)}
                   onRetry={retryMeta}
                 />
@@ -119,16 +122,16 @@ export default function PageClient() {
           ) : platforms.length === 0 ? (
             <Card>
               <CardContent className="py-10 text-center text-body text-muted-foreground">
-                暂无平台元数据,请检查后端 /api/im-gateway/platforms 接口
+                {t('emptyMeta')}
               </CardContent>
             </Card>
           ) : (
             <div className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-[320px_1fr]">
               <Card>
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-body">平台列表</CardTitle>
+                  <CardTitle className="text-body">{t('platformList')}</CardTitle>
                   <CardDescription className="line-clamp-2 break-words">
-                    共 {platforms.length} 个平台,点击查看配置
+                    {t('platformCount', { count: platforms.length })}
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -152,7 +155,7 @@ export default function PageClient() {
                 ) : (
                   <Card>
                     <CardContent className="py-10 text-center text-body text-muted-foreground">
-                      请在左侧选择一个平台
+                      {t('selectPlatform')}
                     </CardContent>
                   </Card>
                 )}
@@ -166,7 +169,7 @@ export default function PageClient() {
             <Card>
               <CardContent>
                 <ErrorState
-                  message="平台列表加载失败"
+                  message={t('platformsLoadFailed')}
                   hint={toUserFriendlyMessage(platformsQuery.error)}
                   onRetry={() => void platformsQuery.refetch()}
                 />

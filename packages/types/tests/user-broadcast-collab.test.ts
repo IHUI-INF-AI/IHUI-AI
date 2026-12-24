@@ -249,6 +249,8 @@ describe('collab D 扩档不挤掉旧档', () => {
         'notification:state',
         // 2026-11-25 G2:跨设备任务六态与进度
         'device:task',
+        // 2026-12-25:办公文档实时协同单元格操作
+        'office:collab',
       ].sort(),
     )
   })
