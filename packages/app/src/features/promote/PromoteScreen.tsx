@@ -11,6 +11,8 @@ import { STROKE_WIDTH, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihu
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
+import { MoneyNumberText } from '../../components/MoneyNumberText'
+import { moneyNumberFormatMoney, moneyNumberFormatMoneyCount } from '@ihui/shared/ui'
 
 import { Button, Refreshable, ShareButton } from '@ihui/ui-native'
 
@@ -25,6 +27,14 @@ const STATUS_KEYS: Record<PromoteStatus, string> = {
  * 平台无关:渲染 header + 统计卡片 + 推广链接 + 规则 + 邀请记录。
  * 平台特定(导航 / API 调用 / 复制剪贴板)由 wrapper 通过 props 注入。
  */
+/** 推广累计收益由分换算成元注入共享屏，动效统一走 MoneyNumberText 的金额口径 */
+function formatPromoteEarnings(yuan: number | undefined): string {
+  return moneyNumberFormatMoney(yuan === undefined ? undefined : yuan * 100)
+}
+function formatPromoteEarningsCount(yuan: number): string {
+  return moneyNumberFormatMoneyCount(yuan * 100)
+}
+
 export function PromoteScreen({
   t,
   info,
@@ -89,7 +99,15 @@ export function PromoteScreen({
                   <Text style={styles.statLabel}>{t('promote.activeCount')}</Text>
                 </View>
                 <View style={styles.statItem}>
-                  <Text style={styles.statValue}>¥{info.totalEarnings}</Text>
+                  <MoneyNumberText
+                    value={info.totalEarnings}
+                    format={formatPromoteEarnings}
+                    formatCount={formatPromoteEarningsCount}
+                    textStyle={styles.statValue}
+                    lineHeight={rnType.heading.lineHeight}
+                    baseColor={tk.success.deepText}
+                    tone="money"
+                  />
                   <Text style={styles.statLabel}>{t('promote.totalEarnings')}</Text>
                 </View>
               </View>

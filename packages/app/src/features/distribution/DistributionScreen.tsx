@@ -377,7 +377,15 @@ export function DistributionScreen({
           <Wallet size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
           <View style={styles.serviceFloatInfo}>
             <Text style={styles.serviceFloatLabel}>{serviceFloat.label}</Text>
-            <Text style={styles.serviceFloatAmount}>{formatPrice(serviceFloat.amount)}</Text>
+            <MoneyNumberText
+              value={serviceFloat.amount}
+              format={formatEarningsValue}
+              formatCount={formatEarningsCount}
+              textStyle={styles.serviceFloatAmount}
+              lineHeight={rnType.body.lineHeight}
+              baseColor={tk.brand.ctaForeground}
+              tone="money"
+            />
           </View>
         </Button>
       ) : null}
