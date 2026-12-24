@@ -5,6 +5,7 @@
 'use client'
 
 import { Search } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { Button, Input, Label } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 
@@ -31,6 +32,7 @@ export function SearchFilterBar<Search extends object>({
   onSearch,
   onReset,
 }: SearchFilterBarProps<Search>) {
+  const t = useTranslations('common')
   const values = search as Record<string, unknown>
   const valueOf = (key: string): string => {
     const value = values[key]
@@ -44,7 +46,7 @@ export function SearchFilterBar<Search extends object>({
           <SearchInput
             value={valueOf(f.key)}
             onChange={(e) => onFieldChange(f.key, e.target.value)}
-            placeholder={`搜索${f.label}`}
+            placeholder={t('searchFieldPlaceholder', { field: f.label })}
             size="lg"
             wrapperClassName="w-48"
           />
@@ -63,10 +65,10 @@ export function SearchFilterBar<Search extends object>({
       ))}
       <Button size="sm" onClick={onSearch}>
         <Search className="h-4 w-4" />
-        搜索
+        {t('search')}
       </Button>
       <Button variant="outline" size="sm" onClick={onReset}>
-        重置
+        {t('reset')}
       </Button>
     </div>
   )

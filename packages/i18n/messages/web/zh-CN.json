@@ -15730,7 +15730,9 @@
     "crudDeleteConfirm": "确认删除该条记录?删除后不可恢复",
     "selectPlaceholder": "请选择",
     "saving": "保存中…",
-    "edit": "编辑"
+    "edit": "编辑",
+    "reset": "重置",
+    "searchFieldPlaceholder": "搜索{field}"
   },
   "contactPage": {
     "addressTitle": "公司地址",
@@ -28283,7 +28285,9 @@
     "offline": "离线",
     "workingHours": "工作时间",
     "phone": "电话",
-    "email": "邮箱"
+    "email": "邮箱",
+    "guestShort": "客",
+    "imageAlt": "图片"
   },
   "examHistory": {
     "title": "考试记录",
