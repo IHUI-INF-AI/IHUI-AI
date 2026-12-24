@@ -43743,6 +43743,8 @@
     "borderBottom": "下框線",
     "borderLeft": "左框線",
     "borderRight": "右框線",
+    "colWidth": "欄寬",
+    "rowHeight": "列高",
     "imagesSection": "文件圖片",
     "modifiedImages": "已修改 {count} 處",
     "insertImage": "插入圖片",

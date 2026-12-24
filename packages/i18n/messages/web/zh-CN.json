@@ -43743,6 +43743,8 @@
     "borderBottom": "下边框",
     "borderLeft": "左边框",
     "borderRight": "右边框",
+    "colWidth": "列宽",
+    "rowHeight": "行高",
     "imagesSection": "文档图片",
     "modifiedImages": "已修改 {count} 处",
     "insertImage": "插入图片",
