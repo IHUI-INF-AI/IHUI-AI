@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
+import { Mark, mergeAttributes } from '@tiptap/core'
 import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Image from '@tiptap/extension-image'
@@ -24,6 +25,28 @@ import {
   type RichTextEditorVariant,
 } from '@/components/editor/rich-text-theme'
 import { cn } from '@/lib/utils'
+
+const SuperscriptMark = Mark.create({
+  name: 'superscript',
+  excludes: 'subscript',
+  parseHTML() {
+    return [{ tag: 'sup' }]
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ['sup', mergeAttributes(HTMLAttributes), 0]
+  },
+})
+
+const SubscriptMark = Mark.create({
+  name: 'subscript',
+  excludes: 'superscript',
+  parseHTML() {
+    return [{ tag: 'sub' }]
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ['sub', mergeAttributes(HTMLAttributes), 0]
+  },
+})
 
 export interface TiptapEditorHandle {
   getHTML: () => string
@@ -72,6 +95,8 @@ export const TiptapRichText = React.memo(
         // §4 禁止 <hr>:StarterKit 默认带 HorizontalRule,粘贴 ---/<hr> 会在编辑器里生成横线;
         // 关闭该扩展,分隔改段落间距。
         StarterKit.configure({ horizontalRule: false, link: { openOnClick: false } }),
+        SuperscriptMark,
+        SubscriptMark,
         Image,
         Placeholder.configure({ placeholder: placeholder || t('richTextPlaceholder') }),
         TextAlign.configure({ types: ['heading', 'paragraph'] }),
