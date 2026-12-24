@@ -46348,7 +46348,10 @@
     "tabColorViolet": "紫",
     "cannotHideLastSheet": "表示するシートを少なくとも 1 枚残してください。",
     "hideSheetAria": "シート {name} を非表示",
-    "showSheetAria": "シート {name} を再表示"
+    "showSheetAria": "シート {name} を再表示",
+    "collabOnline": "{count} 人がオンライン",
+    "collabConnected": "リアルタイム共同編集中 — セルの変更は即時同期されます",
+    "collabSelf": "自分"
   },
   "socialInsuranceAssist": {
     "registerRef": "受理番号を登録",

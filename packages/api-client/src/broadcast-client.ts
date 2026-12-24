@@ -35,6 +35,7 @@ import {
   type MessagePatchedEvent,
   type MessageTerminalEvent,
   type NotificationStateEvent,
+  type OfficeCollabEvent,
   type UserBroadcastEvent,
   type UserBroadcastEventName,
 } from '@ihui/types'
@@ -131,6 +132,8 @@ export interface UserBroadcastHandlers {
    * 消费出口 = 设备任务 store(按 taskId 覆盖,不追加 —— 状态是"当前值"不是日志)。
    */
   'device:task'?: (evt: DeviceTaskEvent) => void
+  /** 办公文档实时协同:工作区表格单元格操作。 */
+  'office:collab'?: (evt: OfficeCollabEvent) => void
   /** 收到对象形态但解不出已知事件的帧 ⇒ 「未判定」,必须计数/点名,不得静默丢弃 */
   onUndetermined?: (raw: unknown) => void
   /** 连接状态变化(`'injected'` 档恒为 `idle`,因为它不拥有连接) */
@@ -464,6 +467,8 @@ export const USER_BROADCAST_SUBSCRIBABLE_EVENTS: readonly UserBroadcastEventName
   'notification:state',
   // G2 设备执行器闭环(2026-11-25):任务六态与进度(与 types 侧等值,d153 测试硬断言)
   'device:task',
+  // 办公文档实时协同(2026-12-25):工作区表格单元格操作
+  'office:collab',
 ]
 
 // ===================== 宿主绑定工厂(端内适配器的唯一入口) =====================
