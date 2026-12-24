@@ -1410,6 +1410,63 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
       },
     ],
   },
+  {
+    label: 'allExtraPublish',
+    labelText: '发布中台',
+    items: [
+      // 2026-12-24 体检整改(9.54):发布中台 8 个子页只在 /publish 页签条内可见，
+      // 全部功能与站内搜索搜不到；补录既有公开子页，展示名取 publish.tabs 中文现值，
+      // 已在既有导航中的 /publish/history、/publish/wechat、/publish/koubo 不重复登记。
+      {
+        href: '/publish/accounts',
+        labelKey: 'allFeatures',
+        icon: Users,
+        dynamicLabel: '账号管理',
+      },
+      {
+        href: '/publish/account-pool',
+        labelKey: 'allFeatures',
+        icon: KeyRound,
+        dynamicLabel: '账号池',
+      },
+      {
+        href: '/publish/new',
+        labelKey: 'allFeatures',
+        icon: Plus,
+        dynamicLabel: '新建任务',
+      },
+      {
+        href: '/publish/ai-draft',
+        labelKey: 'allFeatures',
+        icon: Sparkles,
+        dynamicLabel: 'AI 一句话出稿',
+      },
+      {
+        href: '/publish/calendar',
+        labelKey: 'allFeatures',
+        icon: Calendar,
+        dynamicLabel: '发布日历',
+      },
+      {
+        href: '/publish/analytics',
+        labelKey: 'allFeatures',
+        icon: BarChart3,
+        dynamicLabel: '数据分析',
+      },
+      {
+        href: '/publish/workspace',
+        labelKey: 'allFeatures',
+        icon: LayoutTemplate,
+        dynamicLabel: '作品库',
+      },
+      {
+        href: '/publish/monitor',
+        labelKey: 'allFeatures',
+        icon: Activity,
+        dynamicLabel: '发布监测',
+      },
+    ],
+  },
 ]
 
 export function flattenNavItems(items: NavItem[]): NavItem[] {
