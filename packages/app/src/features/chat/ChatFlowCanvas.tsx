@@ -106,6 +106,8 @@ export interface ChatFlowCanvasProps {
   onQuote?: (text: string) => void
   /** 复制节点文字;不传则隐藏「复制」 */
   onCopy?: (text: string) => void
+  /** 错误节点一键重试(传了才显示重试按钮) */
+  onRetry?: (messageId: string) => void
   /** 切换到经典消息列表(保留气泡模式全部既有功能入口) */
   onShowClassic?: () => void
   style?: StyleProp<ViewStyle>
@@ -262,6 +264,7 @@ function FlowNodeBody({
   collapsed,
   errorDetailOpen,
   onToggleErrorDetail,
+  onRetryPress,
 }: {
   node: FlowNode
   t: TFunction
@@ -270,6 +273,7 @@ function FlowNodeBody({
   collapsed: boolean
   errorDetailOpen: boolean
   onToggleErrorDetail: () => void
+  onRetryPress?: () => void
 }): ReactNode {
   if (node.kind === 'error') {
     const errorKind = classifyFlowError(node.text)
@@ -281,6 +285,20 @@ function FlowNodeBody({
         <Text style={[cardStyles.bodyText, { color: tk.text.secondary }]}>
           {t(`chat.flowCanvas.errorGuide.${errorKind}.hint`)}
         </Text>
+        {onRetryPress ? (
+          <View style={stylesStatic.errorDetailWrap}>
+            <Button
+              variant="default"
+              size="mini"
+              onPress={onRetryPress}
+              testID={`flow-node-error-retry-${node.id}`}
+            >
+              <Text style={[cardStyles.actionText, { color: tk.brand.ctaForeground }]}>
+                {t('chatAlert.errorRetry')}
+              </Text>
+            </Button>
+          </View>
+        ) : null}
         {node.text ? (
           <View style={stylesStatic.errorDetailWrap}>
             <Button
@@ -384,6 +402,7 @@ interface FlowNodeCardProps {
   matchQuery?: string
   onQuote: (text: string) => void
   onCopy: (nodeId: string, text: string) => void
+  onRetryPress?: () => void
   onToggleCollapse: (nodeId: string) => void
   onHeight: (id: string, height: number) => void
 }
@@ -404,6 +423,7 @@ const FlowNodeCard = memo(function FlowNodeCard({
   matchQuery,
   onQuote,
   onCopy,
+  onRetryPress,
   onToggleCollapse,
   onHeight,
 }: FlowNodeCardProps) {
@@ -512,6 +532,7 @@ const FlowNodeCard = memo(function FlowNodeCard({
               collapsed={collapsed}
               errorDetailOpen={errorDetailOpen}
               onToggleErrorDetail={() => setErrorDetailOpen((open) => !open)}
+              onRetryPress={onRetryPress}
             />
           )}
 
@@ -589,6 +610,7 @@ export function ChatFlowCanvas({
   conversationKey,
   onQuote,
   onCopy,
+  onRetry,
   onShowClassic,
   style,
   testID = 'chat-flow-canvas',
@@ -1392,6 +1414,11 @@ export function ChatFlowCanvas({
               matchQuery={focus.matchQuery}
               onQuote={handleQuote}
               onCopy={handleCopy}
+              onRetryPress={
+                onRetry && !isStreaming && item.node.messageId
+                  ? () => onRetry(item.node.messageId as string)
+                  : undefined
+              }
               onToggleCollapse={toggleNodeCollapsed}
               onHeight={handleNodeHeight}
             />

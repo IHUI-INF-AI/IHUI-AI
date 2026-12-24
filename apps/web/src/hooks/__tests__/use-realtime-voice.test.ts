@@ -22,7 +22,7 @@ import {
   useRealtimeVoice,
   REALTIME_VOICE_FRAME_BYTES,
 } from '@/hooks/use-realtime-voice'
-import { getDesktopSkydiveSettings } from '@/lib/desktop-hud-voice'
+import { getDesktopSkydiveSettings, syncDesktopHudVoice } from '@/lib/desktop-hud-voice'
 
 const { quickHandlerRef, voiceTextHandlerRef } = vi.hoisted(() => ({
   quickHandlerRef: { current: null as null | (() => void) },
@@ -297,6 +297,51 @@ describe('useRealtimeVoice', () => {
     ).toBe(true)
     expect(result.current.transcript).toBe('把三条要点整理成待办')
     expect(result.current.state).toBe('thinking')
+  })
+
+
+  it('screen_watch 帧把持续看屏状态与当前前台窗口同步到 HUD', async () => {
+    const { result } = renderHook(() => useRealtimeVoice())
+    await act(async () => {
+      await result.current.start()
+    })
+    const sock = FakeSocket.instances[0]!
+    act(() => {
+      sock.emit({
+        type: 'ready',
+        sessionId: 'vsl_watch',
+        sampleRate: 16000,
+        frameMs: 100,
+        frameBytes: 3200,
+      })
+      sock.emit({ type: 'screen_watch', enabled: true, focusWindow: '记事本' })
+    })
+    await waitFor(() =>
+      expect(syncDesktopHudVoice).toHaveBeenLastCalledWith(
+        'listening',
+        expect.any(Number),
+        expect.any(String),
+        { enabled: true, focusWindow: '记事本' },
+      ),
+    )
+    act(() => sock.emit({ type: 'screen_watch', enabled: true, focusWindow: '另存为' }))
+    await waitFor(() =>
+      expect(syncDesktopHudVoice).toHaveBeenLastCalledWith(
+        'listening',
+        expect.any(Number),
+        expect.any(String),
+        { enabled: true, focusWindow: '另存为' },
+      ),
+    )
+    act(() => sock.emit({ type: 'screen_watch', enabled: false, focusWindow: '' }))
+    await waitFor(() =>
+      expect(syncDesktopHudVoice).toHaveBeenLastCalledWith(
+        'listening',
+        expect.any(Number),
+        expect.any(String),
+        { enabled: false, focusWindow: '' },
+      ),
+    )
   })
 
   it('stop 会发 close 并回到待命', async () => {

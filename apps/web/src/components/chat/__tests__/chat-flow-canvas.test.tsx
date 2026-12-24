@@ -730,6 +730,19 @@ describe('ChatFlowCanvas · 无限画布渲染与交互', () => {
     expect(screen.queryByTestId('flow-node-error-raw-a1-e')).toBeNull()
     expect(toggle.textContent).toBe('查看详情')
   })
+
+  it('错误节点支持一键重试,流式期间不显示重试按钮', () => {
+    const onRetry = vi.fn()
+    const message = assistantMessage({ id: 'a1', content: '', error: '网络连接失败' })
+    const { rerender } = render(
+      <ChatFlowCanvas messages={[message]} isStreaming={false} onRetry={onRetry} />,
+    )
+    fireEvent.click(screen.getByTestId('flow-node-error-retry-a1-e'))
+    expect(onRetry).toHaveBeenCalledWith('a1')
+
+    rerender(<ChatFlowCanvas messages={[message]} isStreaming onRetry={onRetry} />)
+    expect(screen.queryByTestId('flow-node-error-retry-a1-e')).toBeNull()
+  })
 })
 
 describe('流式画布性能 · 节点复用(2026-12-17 对标 Chrome)', () => {

@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 import logging
 import re
 import time
@@ -601,6 +602,8 @@ class ScreenWatcher:
 
     只复用 `read_screen_context`(既有隐私屏蔽/UIA 读取/超时兜底)与 `ScreenContextCache`,
     不截屏、不录像、不读取键鼠;连接关闭、显式“别看了”或“停”时立刻停表并清缓存。
+    可选 `on_state(enabled, focus_window)` 在开始/前台窗口变化/停止时通知 HUD 等外显层,
+    回调失败只记日志,不打断看屏或语音会话。
     """
 
     def __init__(
@@ -610,18 +613,38 @@ class ScreenWatcher:
         user_id: str,
         interval_s: float = SCREEN_WATCH_INTERVAL_S,
         reader: Callable[[str], Any] | None = None,
+        on_state: Callable[[bool, str], Any] | None = None,
     ) -> None:
         self._cache = cache
         self._user_id = user_id
         self._interval_s = max(0.05, float(interval_s))
         self._reader = reader or read_screen_context
+        self._on_state = on_state
         self._enabled = False
         self._task: asyncio.Task[None] | None = None
         self._wake = asyncio.Event()
+        self._focus_window = ""
+        self._announced = False
 
     @property
     def enabled(self) -> bool:
         return self._enabled
+
+    @property
+    def focus_window(self) -> str:
+        return self._focus_window if self._enabled else ""
+
+    async def _notify_state(self, enabled: bool, focus_window: str) -> None:
+        if self._on_state is None:
+            return
+        try:
+            result = self._on_state(enabled, focus_window)
+            if inspect.isawaitable(result):
+                await result
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - HUD 通知失败不能影响看屏/语音主链路
+            logger.info("[voice-desktop] 持续看屏状态通知失败: %s", exc)
 
     async def poll_once(self) -> str:
         """读取一次并写入/清空缓存;读取异常按空摘要处理,不打断语音会话。"""
@@ -638,9 +661,18 @@ class ScreenWatcher:
             return ""
         clean = str(context or "").strip()
         if clean:
+            focus_window = _screen_window_ref(clean)[0]
+            changed = (not self._announced) or focus_window != self._focus_window
+            self._focus_window = focus_window
+            self._announced = True
+            if changed:
+                await self._notify_state(True, focus_window)
             self._cache.set(clean)
         else:
             self._cache.clear()
+            if self._focus_window:
+                self._focus_window = ""
+                await self._notify_state(True, "")
         return clean
 
     async def start(self) -> str:
@@ -684,9 +716,12 @@ class ScreenWatcher:
 
     async def stop(self) -> None:
         """停表、取消后台任务并清空摘要缓存,可重复调用。"""
+        was_announced = self._announced
         self._enabled = False
         self._wake.clear()
         self._cache.clear()
+        self._focus_window = ""
+        self._announced = False
         task = self._task
         self._task = None
         if task is not None and not task.done():
@@ -696,6 +731,8 @@ class ScreenWatcher:
                 await task
             except (asyncio.CancelledError, Exception):
                 pass
+        if was_announced:
+            await self._notify_state(False, "")
 
 
 async def resolve_screen_context(

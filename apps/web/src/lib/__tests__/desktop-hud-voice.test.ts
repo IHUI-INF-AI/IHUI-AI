@@ -3,19 +3,26 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { listenMock, isTauriMock } = vi.hoisted(() => ({
+const { listenMock, invokeMock, isTauriMock } = vi.hoisted(() => ({
   listenMock: vi.fn(),
+  invokeMock: vi.fn(),
   isTauriMock: vi.fn(),
 }))
 
 vi.mock('@tauri-apps/api/event', () => ({ listen: listenMock }))
+vi.mock('@tauri-apps/api/core', () => ({ invoke: invokeMock }))
 vi.mock('@/lib/api-base-url', () => ({ isTauriRuntime: isTauriMock }))
 
-import { onDesktopHudVoiceQuickMatch, onDesktopHudVoiceText } from '@/lib/desktop-hud-voice'
+import {
+  onDesktopHudVoiceQuickMatch,
+  onDesktopHudVoiceText,
+  syncDesktopHudVoice,
+} from '@/lib/desktop-hud-voice'
 
 describe('HUD 本地口令命中事件桥', () => {
   beforeEach(() => {
     listenMock.mockReset()
+    invokeMock.mockReset().mockResolvedValue({ ok: true })
     isTauriMock.mockReset().mockReturnValue(true)
   })
 
@@ -66,5 +73,24 @@ describe('HUD 本地口令命中事件桥', () => {
     listenMock.mockRejectedValueOnce(new Error('no event bridge'))
     const off2 = await onDesktopHudVoiceQuickMatch(() => undefined)
     expect(typeof off2).toBe('function')
+  })
+
+  it('syncDesktopHudVoice 把持续看屏状态与当前前台窗口一并传给桌面壳', async () => {
+    await syncDesktopHudVoice('listening', 0.4, '看屏', { enabled: true, focusWindow: '记事本' })
+    expect(invokeMock).toHaveBeenCalledWith('desktop_hud_voice_update', {
+      state: 'listening',
+      volume: 0.4,
+      caption: '看屏',
+      screenWatching: true,
+      screenFocusWindow: '记事本',
+    })
+    await syncDesktopHudVoice('listening', 0.4, '看屏', { enabled: false, focusWindow: '残留窗口' })
+    expect(invokeMock).toHaveBeenLastCalledWith('desktop_hud_voice_update', {
+      state: 'listening',
+      volume: 0.4,
+      caption: '看屏',
+      screenWatching: false,
+      screenFocusWindow: '',
+    })
   })
 })
