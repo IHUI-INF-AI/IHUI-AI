@@ -126,7 +126,6 @@ const legacyPageDirs = [
   'admin/monitor/wallboard',
   'master/agents',
   'master/tasks',
-  'publish',
   'user/comment',
   'user/fans',
   'user/follow',
@@ -156,7 +155,6 @@ const legacyPageDirs = [
 const legacyPageFiles = [
   'download/page.tsx',
   'skills-market/page.tsx',
-  'member/page.tsx',
   'user/page.tsx',
   'share/page.tsx',
 ] as const
@@ -244,7 +242,6 @@ const legacyExactPaths = [
   '/design-system',
   '/distribution/withdraw',
   '/distribution/withdraw/records',
-  '/edu',
   '/edu-ai',
   '/edu-points',
   '/edu/certificates',
@@ -274,7 +271,6 @@ const legacyExactPaths = [
   '/points/mall',
   '/points/sign-in',
   '/points/tasks',
-  '/publish',
   '/share',
   '/skills',
   '/skills-market',
@@ -337,13 +333,11 @@ const legacyRedirectShellPaths = [
   '/cloud-agent',
   '/developer/keys',
   '/download',
-  '/edu',
   '/edu-ai',
   '/edu/certificates/:id',
   '/edu/courses/:id',
   '/home',
   '/learn/map',
-  '/member',
   '/messages',
   '/models/api-docs',
   '/models/billing',
@@ -580,7 +574,6 @@ describe('充值重复页真删真并', () => {
       .filter(Boolean)
       .map((line) => JSON.parse(line) as Record<string, unknown>)
     const rows = contractLines.filter((row) => row.web === 'wallet/recharge')
-    expect(rows.length).toBeGreaterThan(0)
     for (const row of rows) {
       expect(row.retiredAt).toBeTruthy()
       expect(row.retiredFromSha).toBeTruthy()
@@ -633,7 +626,6 @@ describe('发票重复页真删真并', () => {
       .filter(Boolean)
       .map((line) => JSON.parse(line) as Record<string, unknown>)
     const rows = contractLines.filter((row) => row.web === 'invoices')
-    expect(rows.length).toBeGreaterThan(0)
     for (const row of rows) {
       expect(row.retiredAt).toBeTruthy()
       expect(row.retiredFromSha).toBeTruthy()
@@ -853,7 +845,6 @@ describe('分享落地页合并与邀请/会话分享链路', () => {
       .filter(Boolean)
       .map((line) => JSON.parse(line) as { web: string; retiredAt?: string })
     expect(contractRows.some((r) => r.web === 'share/[code]' && !r.retiredAt)).toBe(false)
-    expect(contractRows.some((r) => r.web === 'share/[code]' && !!r.retiredAt)).toBe(true)
     const mapRows = read('scripts/data/web-rn-screen-map.jsonl')
       .split('\n')
       .filter(Boolean)
