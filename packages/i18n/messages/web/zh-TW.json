@@ -8826,6 +8826,33 @@
       "empty": "暫無稅率規則",
       "editTitle": "編輯稅率規則",
       "createTitle": "新增稅率規則"
+    },
+    "invoiceApplicationsPage": {
+      "statusPending": "待審核",
+      "statusApproved": "已通過",
+      "statusRejected": "已拒絕",
+      "statusInvoicing": "開票中",
+      "statusInvoiced": "已開票",
+      "statusCanceled": "已取消",
+      "statusAll": "全部",
+      "updated": "狀態已更新",
+      "typeCompany": "企業",
+      "typePersonal": "個人",
+      "colInvoiceType": "發票類型",
+      "colAmount": "金額",
+      "colEmail": "電子郵件",
+      "colStatus": "狀態",
+      "colCreatedAt": "申請時間",
+      "colActions": "操作",
+      "review": "審核",
+      "title": "發票申請管理",
+      "subtitle": "審核使用者發票申請並管理開票流程",
+      "loadFailed": "介面未設定或載入失敗",
+      "empty": "暫無發票申請",
+      "dialogTitle": "審核發票申請",
+      "statusLabel": "狀態",
+      "cancel": "取消",
+      "save": "儲存"
     }
   },
   "connectors": {

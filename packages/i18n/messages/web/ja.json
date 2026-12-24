@@ -8856,6 +8856,33 @@
       "empty": "税率ルールがありません",
       "editTitle": "税率ルールを編集",
       "createTitle": "税率ルールを追加"
+    },
+    "invoiceApplicationsPage": {
+      "statusPending": "審査待ち",
+      "statusApproved": "承認済み",
+      "statusRejected": "却下済み",
+      "statusInvoicing": "発行中",
+      "statusInvoiced": "発行済み",
+      "statusCanceled": "キャンセル済み",
+      "statusAll": "すべて",
+      "updated": "ステータスを更新しました",
+      "typeCompany": "法人",
+      "typePersonal": "個人",
+      "colInvoiceType": "請求書の種類",
+      "colAmount": "金額",
+      "colEmail": "メール",
+      "colStatus": "状態",
+      "colCreatedAt": "申請日時",
+      "colActions": "操作",
+      "review": "審査",
+      "title": "請求書申請管理",
+      "subtitle": "ユーザーの請求書申請を審査し、発行フローを管理",
+      "loadFailed": "API 未設定または読み込み失敗",
+      "empty": "請求書申請はありません",
+      "dialogTitle": "請求書申請を審査",
+      "statusLabel": "状態",
+      "cancel": "キャンセル",
+      "save": "保存"
     }
   },
   "connectors": {
