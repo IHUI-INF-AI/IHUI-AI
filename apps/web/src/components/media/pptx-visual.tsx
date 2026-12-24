@@ -117,7 +117,7 @@ function TextShapeView({ shape }: { shape: PptxTextShape }) {
             key={pi}
             style={{
               textAlign: paragraph.align,
-              lineHeight: 1.2,
+              lineHeight: (Math.max(50, paragraph.lineSpacing) / 100) * 1.2,
               whiteSpace: 'pre-wrap',
               wordBreak: 'break-word',
             }}

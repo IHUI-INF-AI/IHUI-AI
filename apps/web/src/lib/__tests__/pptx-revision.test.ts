@@ -252,6 +252,8 @@ describe('pptx-revision', () => {
       underline: false,
       color: '#111827',
       align: 'left',
+      lineSpacing: 100,
+      bullet: 'none',
     })
     expect(seed.slides[0]?.title).toBe('旧标题')
     expect(seed.slides[1]?.blocks[0]?.text).toBe('第二页内容')
@@ -337,6 +339,60 @@ describe('pptx-revision', () => {
     expect(slideXml).toContain('u="sng"')
     expect(slideXml).toContain('val="C00000"')
     expect(slideXml).toContain('algn="ctr"')
+  })
+
+  it('调整段落行距与项目符号并写回段落属性', async () => {
+    const original = await makePptx()
+    const result = await patchPptxEdits(original, {
+      textEdits: [
+        {
+          slideIndex: 1,
+          sourceIndex: 0,
+          text: '旧标题',
+          style: { lineSpacing: 150, bullet: 'dot' },
+        },
+        {
+          slideIndex: 1,
+          sourceIndex: 1,
+          text: '旧正文',
+          style: { bullet: 'dash' },
+        },
+      ],
+    })
+    expect(result.reason).toBeUndefined()
+    expect(result.changed).toBe(2)
+    const deck = await parsePptxVisual(result.bytes!.buffer as ArrayBuffer)
+    const title = deck.slides[0]?.shapes[0]
+    const body = deck.slides[0]?.shapes[1]
+    expect(title?.kind === 'text' && title.paragraphs[0]).toMatchObject({
+      lineSpacing: 150,
+      bulletStyle: 'dot',
+      bullet: '• ',
+    })
+    expect(body?.kind === 'text' && body.paragraphs[0]).toMatchObject({
+      lineSpacing: 100,
+      bulletStyle: 'dash',
+      bullet: '– ',
+    })
+    const zip = await JSZip.loadAsync(result.bytes!)
+    const slideXml = await zip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(slideXml).toContain('<a:lnSpc><a:spcPct val="150000"/></a:lnSpc>')
+    expect(slideXml).toContain('<a:buChar char="•"/>')
+    expect(slideXml).toContain('<a:buChar char="–"/>')
+    expect(slideXml).toContain('marL="342900"')
+    expect(slideXml).toContain('indent="-342900"')
+
+    const cleared = await patchPptxEdits(result.bytes!, {
+      textEdits: [{ slideIndex: 1, sourceIndex: 0, text: '旧标题', style: { bullet: 'none' } }],
+    })
+    expect(cleared.reason).toBeUndefined()
+    const clearedDeck = await parsePptxVisual(cleared.bytes!.buffer as ArrayBuffer)
+    const clearedTitle = clearedDeck.slides[0]?.shapes[0]
+    expect(clearedTitle?.kind === 'text' && clearedTitle.paragraphs[0]?.bulletStyle).toBe('none')
+    const zipCleared = await JSZip.loadAsync(cleared.bytes!)
+    const clearedXml = await zipCleared.file('ppt/slides/slide1.xml')!.async('string')
+    expect(clearedXml).toContain('<a:buNone/>')
+    expect(clearedXml).toContain('val="150000"')
   })
 
   it('只改段落对齐时保留原字号与加粗，不影响其他文本框', async () => {

@@ -33,6 +33,25 @@ export interface StudyPlanItem {
   status: PlanStatus
   /** 截止日期(ISO 或格式化字符串) */
   deadline: string
+  /** 每日计划卡片左下角说明(如「今日已学 30 分钟」);仅 cardVariant='daily' 时渲染 */
+  dailyCompletedLabel?: string
+}
+
+/** 每日计划新增表单弹层(可选;仅小程序学习计划页会传) */
+export interface StudyPlanAddPlanModal {
+  visible: boolean
+  title: string
+  titlePlaceholder: string
+  titleValue: string
+  onTitleChange: (value: string) => void
+  targetPlaceholder: string
+  targetValue: string
+  onTargetChange: (value: string) => void
+  cancelLabel: string
+  confirmLabel: string
+  saving?: boolean
+  onCancel: () => void
+  onConfirm: () => void
 }
 
 /** StudyPlan 屏 props */
@@ -50,6 +69,12 @@ export interface StudyPlanScreenProps {
   colorScheme?: 'light' | 'dark'
   /** 宿主轻提示端口(展示字段 toast 与本回调无关,不得复用) */
   onToast: OnToast
+  /** 卡片形态:默认课程进度卡;daily=每日计划卡(标题+目标分钟/今日已学/状态徽章/进度与截止) */
+  cardVariant?: 'default' | 'daily'
+  /** 固定底栏主操作(可选);renderFooter 未传时渲染共享主按钮 */
+  footerAction?: { label: string; onPress: () => void; loading?: boolean }
+  /** 新增计划表单弹层(可选);缺省不渲染 */
+  addPlanModal?: StudyPlanAddPlanModal
   /**
    * 自定义卡片渲染(可选,2026-11-14 增补)。
    * 为什么要有:小程序 study/plan 的卡片比共享卡片多「目标分钟 / 自定义页脚」两段,

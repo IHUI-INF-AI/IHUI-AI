@@ -76,8 +76,26 @@ async function githubApi(path, init, attempt = 0) {
 // assets<阈值被误判未就绪而等待 12 次超时失败(2026-09-01 实证:0.1.15 单版本仅 17 assets 却卡死)
 // 2026-09-17:矩阵 4→3 job(macOS Universal 合并 arm64+Intel)后单版本产出 = exe+sig(2) +
 // AppImage+deb+sig(3~4) + universal dmg+app.tar.gz+sig(3) ≈ 9~10 资产/3 签名。
-const EXPECTED_MIN_ASSETS = 8
-const EXPECTED_MIN_SIGS = 3
+function positiveIntEnv(name, fallback) {
+  const raw = process.env[name]
+  if (!raw) return fallback
+  const value = Number(raw)
+  return Number.isInteger(value) && value > 0 ? value : fallback
+}
+const EXPECTED_MIN_ASSETS = positiveIntEnv('EXPECTED_MIN_ASSETS', 8)
+const EXPECTED_MIN_SIGS = positiveIntEnv('EXPECTED_MIN_SIGS', 3)
+/** 按 tag 找 Release:by-tag 端点不返回 draft;带 token 的列表端点可见 draft(中断重跑会留下草稿) */
+async function getReleaseByTag(tagName) {
+  try {
+    return await githubApi(`/repos/${repo}/releases/tags/${tagName}`)
+  } catch (err) {
+    const releases = await githubApi(`/repos/${repo}/releases?per_page=100`)
+    const release = Array.isArray(releases) ? releases.find((item) => item.tag_name === tagName) : null
+    if (release) return release
+    throw err
+  }
+}
+
 /** 等待 release assets 达到预期数量,防止竞态条件导致 sig 文件未上传完成 */
 async function waitForRelease(
   tag,
@@ -86,7 +104,7 @@ async function waitForRelease(
   retryInterval = 15000,
 ) {
   for (let i = 0; i < maxRetries; i++) {
-    const release = await githubApi(`/repos/${repo}/releases/tags/${tag}`)
+    const release = await getReleaseByTag(tag)
     const sigCount = release.assets.filter((a) => a.name.endsWith('.sig')).length
     console.log(
       `[poll] Attempt ${i + 1}/${maxRetries}: release has ${release.assets.length} assets, ${sigCount} sig files`,
@@ -101,7 +119,7 @@ async function waitForRelease(
     }
   }
   // 超时:输出实际资产清单辅助诊断(2026-09-16:run#41 失败时无任何资产可见性,无法定位是上传慢还是上传缺)
-  const release = await githubApi(`/repos/${repo}/releases/tags/${tag}`).catch(() => null)
+  const release = await getReleaseByTag(tag).catch(() => null)
   const names = release ? release.assets.map((a) => a.name) : []
   console.error(`[poll] Assets at timeout (${names.length}):`)
   for (const n of names) console.error(`  - ${n}`)

@@ -5,6 +5,7 @@
 import type JSZip from 'jszip'
 import {
   parsePptxVisual,
+  type PptxBulletStyle,
   type PptxImageCrop,
   type PptxShapePreset,
   type PptxTextShape,
@@ -17,7 +18,11 @@ import {
   type ParsedOfficeImage,
 } from './office-image'
 
-export type { PptxImageCrop, PptxShapePreset } from '@/components/media/pptx-visual-parser'
+export type {
+  PptxBulletStyle,
+  PptxImageCrop,
+  PptxShapePreset,
+} from '@/components/media/pptx-visual-parser'
 
 const A_NS = 'http://schemas.openxmlformats.org/drawingml/2006/main'
 const P_NS = 'http://schemas.openxmlformats.org/presentationml/2006/main'
@@ -55,6 +60,9 @@ export interface PptxTextStyle {
   readonly underline?: boolean
   readonly color?: string
   readonly align?: PptxTextAlign
+  /** 行距百分比（100 = 单倍行距）。 */
+  readonly lineSpacing?: number
+  readonly bullet?: PptxBulletStyle
 }
 
 export interface PptxTextStyleState {
@@ -64,6 +72,8 @@ export interface PptxTextStyleState {
   readonly underline: boolean
   readonly color: string
   readonly align: PptxTextAlign
+  readonly lineSpacing: number
+  readonly bullet: PptxBulletStyle
 }
 
 export interface PptxTextBoxGeometry {
@@ -307,6 +317,8 @@ function blockStyle(shape: PptxTextShape): PptxTextStyleState {
     underline: firstRun?.underline ?? false,
     color: firstRun?.color ?? '#111827',
     align: firstParagraph?.align ?? 'left',
+    lineSpacing: firstParagraph?.lineSpacing ?? 100,
+    bullet: firstParagraph?.bulletStyle ?? 'none',
   }
 }
 
@@ -331,15 +343,67 @@ function applyTextStyle(doc: Document, txBody: Element, style: PptxTextStyle): v
           : style.align === 'left'
             ? 'l'
             : null
+  const lineSpacing =
+    typeof style.lineSpacing === 'number' && Number.isFinite(style.lineSpacing)
+      ? Math.max(50, Math.min(400, style.lineSpacing))
+      : null
+  const bullet =
+    style.bullet === 'none' || style.bullet === 'dot' || style.bullet === 'dash'
+      ? style.bullet
+      : null
 
   for (const paragraph of paragraphs) {
-    if (align) {
-      let pPr = Array.from(paragraph.children).find((el) => el.localName === 'pPr')
-      if (!pPr) {
-        pPr = doc.createElementNS(A_NS, 'a:pPr')
-        paragraph.insertBefore(pPr, paragraph.firstChild)
+    let pPr = Array.from(paragraph.children).find((el) => el.localName === 'pPr')
+    if ((align || lineSpacing !== null || bullet !== null) && !pPr) {
+      pPr = doc.createElementNS(A_NS, 'a:pPr')
+      paragraph.insertBefore(pPr, paragraph.firstChild)
+    }
+    if (pPr) {
+      if (align) pPr.setAttribute('algn', align)
+      if (lineSpacing !== null) {
+        for (const child of Array.from(pPr.children)) {
+          if (child.localName === 'lnSpc') pPr.removeChild(child)
+        }
+        const lnSpc = doc.createElementNS(A_NS, 'a:lnSpc')
+        const spcPct = doc.createElementNS(A_NS, 'a:spcPct')
+        spcPct.setAttribute('val', String(Math.round(lineSpacing * 1000)))
+        lnSpc.appendChild(spcPct)
+        pPr.insertBefore(lnSpc, pPr.firstChild)
       }
-      pPr.setAttribute('algn', align)
+      if (bullet !== null) {
+        for (const child of Array.from(pPr.children)) {
+          if (
+            child.localName === 'buNone' ||
+            child.localName === 'buAutoNum' ||
+            child.localName === 'buChar' ||
+            child.localName === 'buBlip' ||
+            child.localName === 'buFont'
+          ) {
+            pPr.removeChild(child)
+          }
+        }
+        const anchor =
+          Array.from(pPr.children).find(
+            (child) =>
+              child.localName === 'tabLst' ||
+              child.localName === 'defRPr' ||
+              child.localName === 'extLst',
+          ) ?? null
+        if (bullet === 'none') {
+          pPr.removeAttribute('marL')
+          pPr.removeAttribute('indent')
+          pPr.insertBefore(doc.createElementNS(A_NS, 'a:buNone'), anchor)
+        } else {
+          pPr.setAttribute('marL', '342900')
+          pPr.setAttribute('indent', '-342900')
+          const buFont = doc.createElementNS(A_NS, 'a:buFont')
+          buFont.setAttribute('typeface', 'Arial')
+          const buChar = doc.createElementNS(A_NS, 'a:buChar')
+          buChar.setAttribute('char', bullet === 'dot' ? '•' : '–')
+          pPr.insertBefore(buFont, anchor)
+          pPr.insertBefore(buChar, anchor)
+        }
+      }
     }
     for (const run of Array.from(paragraph.children)) {
       if (run.localName !== 'r') continue
