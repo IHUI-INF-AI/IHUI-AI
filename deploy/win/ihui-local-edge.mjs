@@ -18,6 +18,8 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { AsyncLocalStorage } from 'node:async_hooks'
 import zlib from 'node:zlib'
 import crypto from 'node:crypto'
+import v8 from 'node:v8'
+import vm from 'node:vm'
 import { readFileSync, statSync, writeFileSync, openSync, fstatSync, readSync, closeSync, promises as fsp } from 'node:fs'
 import { dirname, extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -3176,6 +3178,24 @@ function syncEdgeManifestFiles() {
   return true
 }
 
+let edgeAsyncMajorGc = null
+// 切流/重启后旧缓存刚清空、新缓存刚接管时，V8 往往把预热高峰留下的大堆页保留到下一次分配才做整堆回收：
+// 实测首个内容模板克隆因此偶发 630~676ms 停顿。这里在切流接管完成的同一刻主动发起异步整堆回收，
+// 让回收与后续空闲并发执行，避免拖到真实访客首访时才触发 Stop-The-World。
+function scheduleEdgeAsyncMajorGc(reason) {
+  try {
+    if (!edgeAsyncMajorGc) {
+      v8.setFlagsFromString('--expose_gc')
+      edgeAsyncMajorGc = vm.runInNewContext('gc')
+    }
+    const startedAt = Date.now()
+    const pending = edgeAsyncMajorGc({ type: 'major', execution: 'async' })
+    Promise.resolve(pending).then(() => {
+      console.log(`${new Date().toISOString()} edge async major gc done ${reason} ${Date.now() - startedAt}ms`)
+    }).catch(() => {})
+  } catch {}
+}
+
 function syncActiveWebBuild(force = false) {
   const now = Date.now()
   if (!force && now - activeWebBuildCheckedAt < BUILD_SIGNATURE_CHECK_MS) return false
@@ -3287,6 +3307,8 @@ function syncActiveWebBuild(force = false) {
       setTimeout(() => { hydrateStagedDynamicHtmlEntries().catch(() => {}) }, 5).unref?.()
     }
   }
+  // 切流刚清掉旧构建全部缓存：立刻发起异步整堆回收，回收旧构建占用的堆页，避免首个模板克隆才触发长时间停顿。
+  scheduleEdgeAsyncMajorGc(`cutover:${next}`)
   // 切流后的新构建缓存已由预水合就绪；给真实首访让出 2.5 秒纯命中窗口，避免后台补齐任务一启动就与首访抢主线程。
   prewarmQuietUntil = Math.max(prewarmQuietUntil, Date.now() + 2500)
   // 切流后立即用新构建清单重新预热核心页与公开页缓存，避免清空后等下一次清单变化才回温。
