@@ -3934,7 +3934,7 @@ if(C.caps&&C.caps.embed&&typeof customElements!=="undefined"&&typeof HTMLElement
   function callUtf8Len(s){try{if(typeof TextEncoder==="function")return new TextEncoder().encode(s).length}catch(_){}try{return unescape(encodeURIComponent(s)).length}catch(_){return s.length}}
   function callToolCtl(){if(typeof AbortController==="function")return new AbortController();var c={aborted:false};c.signal=c;c.abort=function(){c.aborted=true};return c}
   var voiceCall=(function(){
-    var curState="idle",starting=false,activeTools=null,sharedSrc=null;
+    var curState="idle",starting=false,activeTools=null,sharedSrc=null,sharedFrameTimer=null,lastFrameSig="",lastFrameAt=0;
     var stateSubs=new Set();
     var evNames={user:"onUser",reply:"onReply",replyText:"onReplyText",word:"onWord",record:"onRecord",error:"onError",switch:"onSwitch",closing:"onClosing",share:"onShare",end:"onEnd"};
     var evSubs={};
@@ -3943,9 +3943,39 @@ if(C.caps&&C.caps.embed&&typeof customElements!=="undefined"&&typeof HTMLElement
     function emit(set,payload){
       Array.from(set).forEach(function(fn){try{fn(payload)}catch(e){try{emit(evSubs.error,{message:(e&&e.message)||String(e)})}catch(_){}}});
     }
+    function stopFrameLoop(){
+      if(sharedFrameTimer!==null){clearInterval(sharedFrameTimer);sharedFrameTimer=null}
+      lastFrameSig="";lastFrameAt=0;
+    }
+    function pumpSharedFrame(force){
+      if(!sharedSrc||curState==="idle"||(typeof document!=="undefined"&&document.hidden))return Promise.resolve(false);
+      var src=sharedSrc;
+      return grabSharedFrame().then(function(f){
+        if(!f||sharedSrc!==src||curState==="idle")return false;
+        var sig=f.data.length+":"+f.data.slice(0,64)+":"+f.data.slice(-64),now=Date.now();
+        if(!force&&sig===lastFrameSig&&now-lastFrameAt<5000)return false;
+        lastFrameSig=sig;lastFrameAt=now;
+        return shellCall("frame",[f]).then(function(){return true},function(){return false});
+      });
+    }
     function setShared(next){
+      stopFrameLoop();
       if(sharedSrc&&sharedSrc.stream&&sharedSrc.stream.getTracks)sharedSrc.stream.getTracks().forEach(function(tr){try{tr.stop()}catch(_){}});
       sharedSrc=next;
+      if(next){
+        if(next.stream&&typeof next.stream.getVideoTracks==="function"){
+          try{next.stream.getVideoTracks().forEach(function(tr){
+            if(!tr||typeof tr.addEventListener!=="function")return;
+            tr.addEventListener("ended",function(){
+              if(sharedSrc!==next)return;
+              setShared(null);
+              shellCall("share",[null]).catch(function(){});
+            },{once:true});
+          })}catch(_){}
+        }
+        setTimeout(function(){if(sharedSrc===next&&curState!=="idle")pumpSharedFrame(true)},150);
+        sharedFrameTimer=setInterval(function(){if(sharedSrc===next)pumpSharedFrame(false)},1000);
+      }
       emit(evSubs.share,{source:next?next.source:null,stream:next?next.stream:null});
     }
     function setState(st,reason){
