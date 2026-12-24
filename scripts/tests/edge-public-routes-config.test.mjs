@@ -74,6 +74,9 @@ test('合并包构建器将登录后路由排除在公开核心包交集之外',
   assert.match(edge, /verifyAuthShellAccessToken/)
   assert.match(edge, /AUTH:\$\{authRoute\.principalKey\}/)
   assert.match(edge, /prewarmAuthShells/)
+  assert.match(edge, /受保护页面外壳的 RSC 预取必须验签并按角色分桶/)
+  assert.match(edge, /const principal = token \? verifyAuthShellAccessToken\(token\) : null[\s\S]*?authBucket = `\\nAUTH:\$\{principal\.principalKey\}`/)
+  assert.match(edge, /\$\{rewriteFlag\}\$\{authBucket\}`/)
 })
 
 test('静态路由不得与公开动态模板重叠（防预热缓存键错配）', () => {

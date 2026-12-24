@@ -1066,6 +1066,14 @@ function rscPrefetchCacheKey(req) {
   // 不依赖单包清单新鲜度：蓝绿切流后的单包重建空窗期也要继续给预取加速。
   if (pathname === '/api' || pathname.startsWith('/api/') || pathname === '/ws' || pathname.startsWith('/ws/')) return ''
   if (pathname.startsWith('/_next/') || pathname.startsWith('/__edge/')) return ''
+  // 受保护页面外壳的 RSC 预取必须验签并按角色分桶；匿名/伪造令牌直接绕过缓存回到原鉴权链路。
+  let authBucket = ''
+  if (isAuthShellPathname(pathname)) {
+    const token = parseCookieMap(req.headers.cookie).auth_token
+    const principal = token ? verifyAuthShellAccessToken(token) : null
+    if (!principal) return ''
+    authBucket = `\nAUTH:${principal.principalKey}`
+  }
   const stateTree = String(req.headers['next-router-state-tree'] || '')
   const segment = String(req.headers['next-router-segment-prefetch'] || '')
   const nextUrl = String(req.headers['next-url'] || '')
@@ -1074,7 +1082,7 @@ function rscPrefetchCacheKey(req) {
     ? (webBuildRevision(activeWebBuildSignature) || activeWebBuildSignature)
     : String(jsBundleManifest?.builtAt || jsBundleManifest?.head || '')
   const rewriteFlag = rscChunkRewriteEnabled(req) ? 'rsc-rewrite' : 'rsc-raw'
-  return `${buildKey}\n${requestHost(req)}\n${url}\n${dynamicHtmlCacheCookieKey(req.headers.cookie)}\n${dynamicHtmlLanguageBucket(req.headers['accept-language'])}\n${segment}\n${nextUrl}\n${stateTree}\n${rewriteFlag}`
+  return `${buildKey}\n${requestHost(req)}\n${url}\n${dynamicHtmlCacheCookieKey(req.headers.cookie)}\n${dynamicHtmlLanguageBucket(req.headers['accept-language'])}\n${segment}\n${nextUrl}\n${stateTree}\n${rewriteFlag}${authBucket}`
 }
 
 function readRscPrefetchCache(key) {
