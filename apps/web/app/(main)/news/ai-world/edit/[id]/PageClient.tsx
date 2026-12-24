@@ -14,6 +14,7 @@ import { Loader2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 
 import { apiOrThrow } from '@/lib/api'
+import { navigateBackOr } from '@/lib/browser-back'
 import { Button, Card, CardContent, Input, NativeSelect, Textarea } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -110,7 +111,7 @@ export default function AiWorldEditPage() {
   if (worldQ.isLoading) {
     return (
       <PageShell backFallbackHref="/news/ai-world" className="mx-auto w-full max-w-2xl space-y-5">
-        <Button variant="ghost" size="sm" onClick={() => router.back()}>
+        <Button variant="ghost" size="sm" onClick={() => navigateBackOr(router, '/news/ai-world')}>
           {t('back')}
         </Button>
         <div className="flex items-center justify-center py-12 text-muted-foreground">
@@ -124,7 +125,7 @@ export default function AiWorldEditPage() {
   if (worldQ.error && !worldQ.data) {
     return (
       <PageShell backFallbackHref="/news/ai-world" className="mx-auto w-full max-w-2xl space-y-5">
-        <Button variant="ghost" size="sm" onClick={() => router.back()}>
+        <Button variant="ghost" size="sm" onClick={() => navigateBackOr(router, '/news/ai-world')}>
           {t('back')}
         </Button>
         <ErrorState
@@ -139,7 +140,7 @@ export default function AiWorldEditPage() {
   return (
     <PageShell backFallbackHref="/news/ai-world" className="mx-auto w-full max-w-2xl space-y-5">
       <div className="flex items-center gap-2">
-        <Button variant="ghost" size="sm" onClick={() => router.back()}>
+        <Button variant="ghost" size="sm" onClick={() => navigateBackOr(router, '/news/ai-world')}>
           {t('back')}
         </Button>
       </div>
@@ -228,7 +229,7 @@ export default function AiWorldEditPage() {
               ) : null}
               {updateMut.isPending ? t('submitting') : t('save')}
             </Button>
-            <Button variant="outline" onClick={() => router.back()}>
+            <Button variant="outline" onClick={() => navigateBackOr(router, '/news/ai-world')}>
               {t('cancel')}
             </Button>
           </div>

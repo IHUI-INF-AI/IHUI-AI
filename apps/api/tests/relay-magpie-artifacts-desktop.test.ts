@@ -16,6 +16,7 @@ import {
   parseDesktopTier,
   readDesktopTier,
   resetArtifactDesktopState,
+  setDesktopNativeHooksForTest,
   subscribeDesktopEvents,
   validateDesktopConfig,
   writeDesktopTier,
@@ -392,6 +393,31 @@ describe('Magpie Artifacts desktop capability', () => {
       height: 720,
     })
     expect(await okValue({ module: 'screen', method: 'getAllDisplays' })).toHaveLength(1)
+    setDesktopNativeHooksForTest({
+      platform: 'linux',
+      find: (bin) => '/usr/bin/' + bin,
+      run: async (bin, args) => ({
+        ok: true,
+        stdout: Buffer.from(
+          bin.endsWith('zenity') && args.includes('--file-selection')
+            ? '/tmp/pick-one\n/tmp/pick-two\n'
+            : '',
+        ),
+        stderr: '',
+        code: 0,
+        enoent: false,
+        timedOut: false,
+        overflow: false,
+      }),
+    })
+    expect(
+      await okValue({
+        module: 'dialog',
+        method: 'showOpenDialog',
+        args: [{ title: 'Pick', properties: ['multiSelections'] }],
+      }),
+    ).toEqual({ canceled: false, filePaths: ['/tmp/pick-one', '/tmp/pick-two'] })
+    expect(await okValue({ module: 'clipboard', method: 'writeText', args: ['hi'] })).toBe(true)
     expect(await okValue({ module: 'install', method: 'state' })).toBe('available')
     expect(await okValue({ module: 'install', method: 'request' })).toBe('installed')
     expect(await okValue({ module: 'install', method: 'state' })).toBe('installed')
@@ -435,6 +461,13 @@ describe('Magpie Artifacts desktop capability', () => {
       os: { platform: () => Promise<string> }
       fs: { readFile: (p: string) => Promise<string> }
       childProcess: { exec: (cmd: string) => Promise<unknown> }
+      dialog: { showOpenDialog: (opts: unknown) => Promise<unknown> }
+      clipboard: {
+        readText: () => Promise<string>
+        writeText: (text: string) => Promise<boolean>
+        clear: () => Promise<boolean>
+        readImage: () => Promise<string>
+      }
       permissions: { request: (tier: string) => Promise<unknown> }
     }
     expect(desktop).toBeTruthy()
@@ -452,6 +485,25 @@ describe('Magpie Artifacts desktop capability', () => {
     expect(calls[2]).toMatchObject({ module: 'permissions', method: 'request', args: ['full'] })
     shellResponders.shift()!(null, { code: 'EPERM', message: 'viewer declined' })
     await expect(denied).rejects.toMatchObject({ code: 'EPERM' })
+
+    const pickP = desktop.dialog.showOpenDialog({ title: 'Pick', properties: ['openDirectory'] })
+    expect(calls[3]).toMatchObject({
+      module: 'dialog',
+      method: 'showOpenDialog',
+      args: [{ title: 'Pick', properties: ['openDirectory'] }],
+    })
+    shellResponders.shift()!({ canceled: false, filePaths: ['/tmp'] })
+    await expect(pickP).resolves.toEqual({ canceled: false, filePaths: ['/tmp'] })
+
+    const writeP = desktop.clipboard.writeText('hello')
+    expect(calls[4]).toMatchObject({ module: 'clipboard', method: 'writeText', args: ['hello'] })
+    shellResponders.shift()!(true)
+    await expect(writeP).resolves.toBe(true)
+
+    const imageP = desktop.clipboard.readImage()
+    expect(calls[5]).toMatchObject({ module: 'clipboard', method: 'readImage', args: [] })
+    shellResponders.shift()!('data:image/png;base64,AA==')
+    await expect(imageP).resolves.toBe('data:image/png;base64,AA==')
   })
 
   it('streams PTY output and exits with a process tree kill on reset', async () => {

@@ -14,6 +14,7 @@ import { useTranslations } from 'next-intl'
 import { Calendar, Eye, ExternalLink, Loader2, Sparkles, Star, Tag } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
+import { navigateBackOr } from '@/lib/browser-back'
 import { finiteNumberOrNull as asNum } from '@ihui/shared/utils/number-guard'
 import { asStringOrEmpty as asText } from '@ihui/shared/utils/string-guards'
 import { addFavorite, checkFavorite, deleteFavorite } from '@ihui/api-client'
@@ -158,7 +159,7 @@ export default function AiWorldDetailPage() {
   const storyPublicId = isNews ? asText(metadata.storyPublicId) : ''
 
   const backLink = (
-    <Button variant="ghost" size="sm" onClick={() => router.back()}>
+    <Button variant="ghost" size="sm" onClick={() => navigateBackOr(router, '/news/ai-world')}>
       {t('common.back')}
     </Button>
   )

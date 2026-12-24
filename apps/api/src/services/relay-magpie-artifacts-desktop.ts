@@ -3,7 +3,7 @@
  * 与 internal/gateway/artifacts_desktop*.go）。
  *
  * 三层权限：
- * - default：window / os / screen / notification / menu / tray / install，fs 仅限制品自己的 appdata；
+ * - default：window / os / screen / notification / dialog / clipboard / menu / tray / install，fs 仅限制品自己的 appdata；
  * - app：增加项目目录 fs（.git 与写隐藏文件受限）、shell.openPath/showItemInFolder/trashItem、
  *   globalShortcut；
  * - full：任意路径、childProcess、pty。
@@ -38,7 +38,17 @@ import {
   uptime,
   userInfo,
 } from 'node:os'
-import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import {
+  basename,
+  delimiter,
+  dirname,
+  extname,
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+  sep,
+} from 'node:path'
 import { artifactFolder } from './relay-magpie-artifacts.js'
 
 export type DesktopTier = 'default' | 'app' | 'full'
@@ -102,10 +112,153 @@ const DESKTOP_EXEC_TIMEOUT_MAX = 120_000
 const DESKTOP_WATCH_EVERY = 5_000
 const DESKTOP_ALONE_MS = 60_000
 const DESKTOP_EVENT_MAX = 256
+const DESKTOP_CLIPBOARD_MOST = 4 << 20
+const DESKTOP_DIALOG_TIMEOUT = 5 * 60_000
+const DESKTOP_NATIVE_OUT_MOST = 16 << 20
+const DESKTOP_DLG_TITLE_ENV = 'MAGPIE_DLG_TITLE'
+const DESKTOP_DLG_DEFAULT_ENV = 'MAGPIE_DLG_DEFAULT'
 
 const states = new Map<string, DesktopState>()
 const rooms = new Map<string, { bytes: number; files: number; at: number }>()
 let callSeq = 0
+let desktopDialogBusy = false
+
+interface DesktopNativeRunOpts {
+  input?: string | Buffer
+  env?: NodeJS.ProcessEnv
+  timeoutMs?: number
+  maxStdout?: number
+}
+
+interface DesktopNativeRunResult {
+  ok: boolean
+  stdout: Buffer
+  stderr: string
+  code: number | null
+  enoent: boolean
+  timedOut: boolean
+  overflow: boolean
+}
+
+type DesktopNativeRunner = (
+  bin: string,
+  args: string[],
+  opts?: DesktopNativeRunOpts,
+) => Promise<DesktopNativeRunResult>
+type DesktopNativeFinder = (bin: string) => string | null
+
+let desktopNativePlatform: NodeJS.Platform = process.platform
+let desktopNativeRun: DesktopNativeRunner = runDesktopNative
+let desktopNativeFind: DesktopNativeFinder = findDesktopExecutable
+
+function runDesktopNative(
+  bin: string,
+  args: string[],
+  opts: DesktopNativeRunOpts = {},
+): Promise<DesktopNativeRunResult> {
+  return new Promise((resolveRun) => {
+    let done = false
+    let timedOut = false
+    let overflow = false
+    let code: number | null = null
+    let enoent = false
+    let stderr = ''
+    let timer: NodeJS.Timeout | null = null
+    const out: Buffer[] = []
+    let outLen = 0
+    const maxOut = opts.maxStdout ?? DESKTOP_NATIVE_OUT_MOST
+    const finish = (ok: boolean) => {
+      if (done) return
+      done = true
+      if (timer) clearTimeout(timer)
+      resolveRun({
+        ok,
+        stdout: Buffer.concat(out),
+        stderr: stderr.slice(0, 4096),
+        code,
+        enoent,
+        timedOut,
+        overflow,
+      })
+    }
+    let child: ChildProcess
+    try {
+      child = spawn(bin, args, {
+        windowsHide: true,
+        stdio: ['pipe', 'pipe', 'pipe'],
+        env: opts.env ?? process.env,
+      })
+    } catch (e) {
+      enoent = (e as NodeJS.ErrnoException)?.code === 'ENOENT'
+      finish(false)
+      return
+    }
+    timer = opts.timeoutMs
+      ? setTimeout(() => {
+          timedOut = true
+          try {
+            child.kill()
+          } catch {
+            // 进程可能已经退出
+          }
+        }, opts.timeoutMs)
+      : null
+    child.stdout?.on('data', (chunk: Buffer | string) => {
+      const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
+      const room = maxOut - outLen
+      if (room <= 0) {
+        overflow = true
+        return
+      }
+      const part = buf.length > room ? buf.subarray(0, room) : buf
+      if (part.length < buf.length) overflow = true
+      out.push(part)
+      outLen += part.length
+    })
+    child.stderr?.on('data', (chunk: Buffer | string) => {
+      if (stderr.length < 4096) stderr += chunk.toString()
+    })
+    child.on('error', (e: NodeJS.ErrnoException) => {
+      if (e && e.code === 'ENOENT') enoent = true
+      finish(false)
+    })
+    child.on('close', (c) => {
+      code = c
+      finish(c === 0 && !timedOut && !overflow)
+    })
+    child.stdin?.on('error', () => {
+      // 命令不存在或提前退出时写入 stdin 可能 EPIPE
+    })
+    if (opts.input !== undefined) child.stdin?.end(opts.input)
+    else child.stdin?.end()
+  })
+}
+
+function findDesktopExecutable(bin: string): string | null {
+  for (const dir of (process.env.PATH || '').split(delimiter)) {
+    if (!dir) continue
+    const file = join(dir, bin)
+    try {
+      if (statSync(file).isFile()) return file
+    } catch {
+      // 继续查找下一个目录
+    }
+  }
+  return null
+}
+
+/** 测试钩子：替换平台、进程执行与可执行文件查找，避免单测打开真实系统弹窗。 */
+export function setDesktopNativeHooksForTest(
+  hooks: {
+    platform?: NodeJS.Platform
+    run?: DesktopNativeRunner
+    find?: DesktopNativeFinder
+  } = {},
+): void {
+  desktopNativePlatform = hooks.platform ?? process.platform
+  desktopNativeRun = hooks.run ?? runDesktopNative
+  desktopNativeFind = hooks.find ?? findDesktopExecutable
+}
 
 export function parseDesktopTier(raw: string): DesktopTier | null {
   const s = raw.trim().toLowerCase()
@@ -240,10 +393,6 @@ function argStr(args: unknown[], i: number): string {
 function argMap(args: unknown[], i: number): Record<string, unknown> | null {
   const v = argAt(args, i)
   return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null
-}
-
-function argBool(args: unknown[], i: number): boolean {
-  return argAt(args, i) === true
 }
 
 function argItems(args: unknown[], i: number): Record<string, unknown>[] {
@@ -778,7 +927,7 @@ function handleDesktopFS(
     case 'rename':
     case 'copyFile': {
       const toAt = desktopAt(id, filesDir, tier, argStr(args, 1))
-      if (!toAt.ok) return 'error' in toAt ? toAt : toAt
+      if (!toAt.ok) return toAt.res
       const to = toAt.place
       const toNo = refused(to, true) ?? ensurePlaceReal(to)
       if (toNo) return toNo
@@ -1227,6 +1376,390 @@ function handleDesktopTray(st: DesktopState, method: string, args: unknown[]): D
   return desktopErr('EINVAL', 'unknown tray method ' + method)
 }
 
+function cleanDialogArg(value: string, max: number): string {
+  return value.replace(/\0/g, '').trim().slice(0, max)
+}
+
+function kdialogPath(defPath: string): string {
+  if (!defPath) return '.'
+  if (defPath.startsWith('-')) return './' + defPath
+  return defPath
+}
+
+interface DesktopNativeCommand {
+  bin: string
+  args: string[]
+  env?: NodeJS.ProcessEnv
+}
+
+function desktopOpenDialogCommand(
+  title: string,
+  defPath: string,
+  multiple: boolean,
+  directory: boolean,
+): DesktopNativeCommand | string {
+  const plat = desktopNativePlatform
+  if (plat === 'darwin') {
+    let script: string
+    if (directory) {
+      script = `on run argv
+set p to item 1 of argv
+if p is not "" then
+  set picked to choose folder with prompt p
+else
+  set picked to choose folder
+end if
+return POSIX path of picked
+end run`
+    } else if (multiple) {
+      script = `on run argv
+set p to item 1 of argv
+if p is not "" then
+  set picked to choose file with prompt p with multiple selections allowed
+else
+  set picked to choose file with multiple selections allowed
+end if
+set out to ""
+repeat with f in picked
+  set out to out & (POSIX path of f) & linefeed
+end repeat
+return out
+end run`
+    } else {
+      script = `on run argv
+set p to item 1 of argv
+if p is not "" then
+  set picked to choose file with prompt p
+else
+  set picked to choose file
+end if
+return POSIX path of picked
+end run`
+    }
+    return { bin: '/usr/bin/osascript', args: ['-e', script, '--', title] }
+  }
+  if (plat === 'linux') {
+    const zenity = desktopNativeFind('zenity')
+    if (zenity) {
+      const args = ['--file-selection', '--separator=\n']
+      if (title) args.push('--title=' + title)
+      if (directory) args.push('--directory')
+      if (multiple && !directory) args.push('--multiple')
+      if (defPath) args.push('--filename=' + defPath)
+      return { bin: zenity, args }
+    }
+    const kdialog = desktopNativeFind('kdialog')
+    if (kdialog) {
+      const args = ['--getopenfilename']
+      if (directory) args[0] = '--getexistingdirectory'
+      if (multiple && !directory) args.push('--multiple', '--separate-output')
+      args.push(kdialogPath(defPath))
+      if (title) args.push('--title', title)
+      return { bin: kdialog, args }
+    }
+    return 'neither zenity nor kdialog is installed'
+  }
+  if (plat === 'win32') {
+    let script: string
+    if (directory) {
+      script = `Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.FolderBrowserDialog; if ($env:${DESKTOP_DLG_TITLE_ENV}) { $d.Description = $env:${DESKTOP_DLG_TITLE_ENV} }; if ($env:${DESKTOP_DLG_DEFAULT_ENV}) { $d.SelectedPath = $env:${DESKTOP_DLG_DEFAULT_ENV} }; if ($d.ShowDialog() -eq 'OK') { [Console]::Out.Write($d.SelectedPath) } else { exit 1 }`
+    } else {
+      const multiFlag = multiple ? '$true' : '$false'
+      script = `Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.OpenFileDialog; $d.Multiselect = ${multiFlag}; if ($env:${DESKTOP_DLG_TITLE_ENV}) { $d.Title = $env:${DESKTOP_DLG_TITLE_ENV} }; if ($env:${DESKTOP_DLG_DEFAULT_ENV}) { $d.InitialDirectory = $env:${DESKTOP_DLG_DEFAULT_ENV} }; if ($d.ShowDialog() -eq 'OK') { [Console]::Out.Write(($d.FileNames -join [Environment]::NewLine)) } else { exit 1 }`
+    }
+    return {
+      bin: 'powershell.exe',
+      args: ['-NoProfile', '-NonInteractive', '-STA', '-WindowStyle', 'Hidden', '-Command', script],
+      env: {
+        ...process.env,
+        [DESKTOP_DLG_TITLE_ENV]: title,
+        [DESKTOP_DLG_DEFAULT_ENV]: defPath,
+      },
+    }
+  }
+  return 'native dialogs unavailable on ' + plat
+}
+
+function desktopSaveDialogCommand(title: string, defPath: string): DesktopNativeCommand | string {
+  const plat = desktopNativePlatform
+  if (plat === 'darwin') {
+    const script = `on run argv
+set p to item 1 of argv
+set n to item 2 of argv
+if p is not "" and n is not "" then
+  set picked to choose file name with prompt p default name n
+else if p is not "" then
+  set picked to choose file name with prompt p
+else if n is not "" then
+  set picked to choose file name default name n
+else
+  set picked to choose file name
+end if
+return POSIX path of picked
+end run`
+    return { bin: '/usr/bin/osascript', args: ['-e', script, '--', title, defPath] }
+  }
+  if (plat === 'linux') {
+    const zenity = desktopNativeFind('zenity')
+    if (zenity) {
+      const args = ['--file-selection', '--save', '--confirm-overwrite']
+      if (title) args.push('--title=' + title)
+      if (defPath) args.push('--filename=' + defPath)
+      return { bin: zenity, args }
+    }
+    const kdialog = desktopNativeFind('kdialog')
+    if (kdialog) {
+      const args = ['--getsavefilename', kdialogPath(defPath)]
+      if (title) args.push('--title', title)
+      return { bin: kdialog, args }
+    }
+    return 'neither zenity nor kdialog is installed'
+  }
+  if (plat === 'win32') {
+    const script = `Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.SaveFileDialog; if ($env:${DESKTOP_DLG_TITLE_ENV}) { $d.Title = $env:${DESKTOP_DLG_TITLE_ENV} }; if ($env:${DESKTOP_DLG_DEFAULT_ENV}) { $d.FileName = $env:${DESKTOP_DLG_DEFAULT_ENV} }; if ($d.ShowDialog() -eq 'OK') { [Console]::Out.Write($d.FileName) } else { exit 1 }`
+    return {
+      bin: 'powershell.exe',
+      args: ['-NoProfile', '-NonInteractive', '-STA', '-WindowStyle', 'Hidden', '-Command', script],
+      env: {
+        ...process.env,
+        [DESKTOP_DLG_TITLE_ENV]: title,
+        [DESKTOP_DLG_DEFAULT_ENV]: defPath,
+      },
+    }
+  }
+  return 'native dialogs unavailable on ' + plat
+}
+
+async function handleDesktopDialog(method: string, args: unknown[]): Promise<DesktopResponse> {
+  const opts = argMap(args, 0) || {}
+  const rawTitle = typeof opts.title === 'string' ? opts.title : ''
+  const rawDefault = typeof opts.defaultPath === 'string' ? opts.defaultPath : ''
+  const title = cleanDialogArg(rawTitle, 200)
+  const defPath = cleanDialogArg(rawDefault, 1024)
+  if (method !== 'showOpenDialog' && method !== 'showSaveDialog') {
+    return desktopErr('EINVAL', 'unknown dialog method ' + method)
+  }
+  if (desktopDialogBusy) return desktopErr('EBUSY', 'a dialog or a menu is open already')
+  desktopDialogBusy = true
+  try {
+    if (method === 'showOpenDialog') {
+      let multiple = opts.multiple === true
+      let directory = opts.directory === true
+      if (Array.isArray(opts.properties)) {
+        for (const p of opts.properties) {
+          if (p === 'multiSelections') multiple = true
+          else if (p === 'openDirectory') directory = true
+        }
+      }
+      const cmd = desktopOpenDialogCommand(title, defPath, multiple, directory)
+      if (typeof cmd === 'string') return desktopErr('ENOSYS', cmd)
+      const res = await desktopNativeRun(cmd.bin, cmd.args, {
+        env: cmd.env,
+        timeoutMs: DESKTOP_DIALOG_TIMEOUT,
+      })
+      if (res.enoent)
+        return desktopErr('ENOSYS', `native open dialog unavailable: ${cmd.bin} not found`)
+      if (!res.ok) return desktopOK({ canceled: true, filePaths: [] })
+      const paths = res.stdout
+        .toString('utf8')
+        .replace(/\r\n/g, '\n')
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean)
+      if (paths.length === 0) return desktopOK({ canceled: true, filePaths: [] })
+      return desktopOK({ canceled: false, filePaths: paths })
+    }
+    const cmd = desktopSaveDialogCommand(title, defPath)
+    if (typeof cmd === 'string') return desktopErr('ENOSYS', cmd)
+    const res = await desktopNativeRun(cmd.bin, cmd.args, {
+      env: cmd.env,
+      timeoutMs: DESKTOP_DIALOG_TIMEOUT,
+    })
+    if (res.enoent)
+      return desktopErr('ENOSYS', `native save dialog unavailable: ${cmd.bin} not found`)
+    if (!res.ok) return desktopOK({ canceled: true, filePath: '' })
+    const out = res.stdout.toString('utf8').trim()
+    if (!out) return desktopOK({ canceled: true, filePath: '' })
+    return desktopOK({ canceled: false, filePath: out })
+  } finally {
+    desktopDialogBusy = false
+  }
+}
+
+function clipboardErrMessage(res: DesktopNativeRunResult): string {
+  if (res.enoent) return 'clipboard command not found'
+  const msg = res.stderr.trim()
+  if (msg) return msg
+  if (res.timedOut) return 'clipboard command timed out'
+  return 'clipboard command failed'
+}
+
+async function clipboardReadText(): Promise<DesktopResponse> {
+  let bin: string
+  let args: string[] = []
+  if (desktopNativePlatform === 'darwin') {
+    bin = 'pbpaste'
+  } else if (desktopNativePlatform === 'win32') {
+    bin = 'powershell.exe'
+    args = [
+      '-NoProfile',
+      '-NonInteractive',
+      '-STA',
+      '-WindowStyle',
+      'Hidden',
+      '-Command',
+      'Add-Type -AssemblyName System.Windows.Forms; [Console]::Out.Write([System.Windows.Forms.Clipboard]::GetText())',
+    ]
+  } else if (desktopNativePlatform === 'linux') {
+    const wl = desktopNativeFind('wl-paste')
+    if (wl) {
+      bin = wl
+      args = ['--no-newline']
+    } else {
+      const xclip = desktopNativeFind('xclip')
+      if (!xclip) {
+        return desktopErr('EIO', 'clipboard is not available: install wl-clipboard or xclip')
+      }
+      bin = xclip
+      args = ['-selection', 'clipboard', '-o']
+    }
+  } else {
+    return desktopErr('EIO', 'clipboard unavailable on ' + desktopNativePlatform)
+  }
+  const res = await desktopNativeRun(bin, args, { timeoutMs: 10_000 })
+  if (!res.ok) return desktopErr('EIO', clipboardErrMessage(res))
+  const buf =
+    res.stdout.length > DESKTOP_CLIPBOARD_MOST
+      ? res.stdout.subarray(0, DESKTOP_CLIPBOARD_MOST)
+      : res.stdout
+  return desktopOK(buf.toString('utf8'))
+}
+
+async function clipboardWriteText(text: string): Promise<DesktopResponse> {
+  if (Buffer.byteLength(text, 'utf8') > DESKTOP_CLIPBOARD_MOST) {
+    return desktopErr('EINVAL', 'clipboard text exceeds 4 MiB limit')
+  }
+  let bin: string
+  let args: string[] = []
+  if (desktopNativePlatform === 'darwin') {
+    bin = 'pbcopy'
+  } else if (desktopNativePlatform === 'win32') {
+    bin = 'powershell.exe'
+    args = [
+      '-NoProfile',
+      '-NonInteractive',
+      '-STA',
+      '-WindowStyle',
+      'Hidden',
+      '-Command',
+      'Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Clipboard]::SetText([Console]::In.ReadToEnd())',
+    ]
+  } else if (desktopNativePlatform === 'linux') {
+    const wl = desktopNativeFind('wl-copy')
+    if (wl) {
+      bin = wl
+    } else {
+      const xclip = desktopNativeFind('xclip')
+      if (!xclip) {
+        return desktopErr('EIO', 'clipboard is not available: install wl-clipboard or xclip')
+      }
+      bin = xclip
+      args = ['-selection', 'clipboard', '-i']
+    }
+  } else {
+    return desktopErr('EIO', 'clipboard unavailable on ' + desktopNativePlatform)
+  }
+  const res = await desktopNativeRun(bin, args, { input: text, timeoutMs: 10_000 })
+  if (!res.ok) return desktopErr('EIO', clipboardErrMessage(res))
+  return desktopOK(true)
+}
+
+async function clipboardReadImage(): Promise<DesktopResponse> {
+  const max = DESKTOP_CLIPBOARD_MOST
+  if (desktopNativePlatform === 'win32') {
+    const res = await desktopNativeRun(
+      'powershell.exe',
+      [
+        '-NoProfile',
+        '-NonInteractive',
+        '-STA',
+        '-WindowStyle',
+        'Hidden',
+        '-Command',
+        'Add-Type -AssemblyName System.Windows.Forms; $img = [System.Windows.Forms.Clipboard]::GetImage(); if ($img -ne $null) { $ms = New-Object System.IO.MemoryStream; $img.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png); [Convert]::ToBase64String($ms.ToArray()) }',
+      ],
+      { timeoutMs: 4000, maxStdout: max * 2 },
+    )
+    if (!res.ok || res.overflow) return desktopOK('')
+    const b64 = res.stdout.toString('utf8').trim()
+    if (!b64 || b64.length > max * 2) return desktopOK('')
+    return desktopOK('data:image/png;base64,' + b64)
+  }
+  if (desktopNativePlatform === 'linux') {
+    let bin: string
+    let args: string[]
+    const wl = desktopNativeFind('wl-paste')
+    if (wl) {
+      bin = wl
+      args = ['--type', 'image/png']
+    } else {
+      const xclip = desktopNativeFind('xclip')
+      if (!xclip) return desktopOK('')
+      bin = xclip
+      args = ['-selection', 'clipboard', '-t', 'image/png', '-o']
+    }
+    const res = await desktopNativeRun(bin, args, { timeoutMs: 4000, maxStdout: max })
+    if (!res.ok || res.overflow) return desktopOK('')
+    if (res.stdout.length === 0) return desktopOK('')
+    return desktopOK('data:image/png;base64,' + res.stdout.toString('base64'))
+  }
+  if (desktopNativePlatform === 'darwin') {
+    const script = `try
+set pngData to the clipboard as «class PNGf»
+set tmp to (POSIX path of (path to temporary items)) & "magpie-cb-" & (random number from 100000 to 999999) & ".png"
+set f to open for access POSIX file tmp with write permission
+write pngData to f
+close access f
+return tmp
+on error
+return ""
+end try`
+    const res = await desktopNativeRun('/usr/bin/osascript', ['-e', script], { timeoutMs: 4000 })
+    if (!res.ok) return desktopOK('')
+    const file = res.stdout.toString('utf8').trim()
+    if (!file) return desktopOK('')
+    try {
+      const data = readFileSync(file)
+      if (data.length === 0 || data.length > max) return desktopOK('')
+      return desktopOK('data:image/png;base64,' + data.toString('base64'))
+    } catch {
+      return desktopOK('')
+    } finally {
+      try {
+        unlinkSync(file)
+      } catch {
+        // 临时文件可能已不存在
+      }
+    }
+  }
+  return desktopOK('')
+}
+
+async function handleDesktopClipboard(method: string, args: unknown[]): Promise<DesktopResponse> {
+  switch (method) {
+    case 'readText':
+      return clipboardReadText()
+    case 'writeText':
+      return clipboardWriteText(argStr(args, 0))
+    case 'clear':
+      return clipboardWriteText('')
+    case 'readImage':
+      return clipboardReadImage()
+    default:
+      return desktopErr('EINVAL', 'unknown clipboard method ' + method)
+  }
+}
+
 function desktopStateOf(id: string, cfg: DesktopConfig): DesktopState {
   let st = states.get(id)
   if (st) return st
@@ -1655,6 +2188,10 @@ export async function handleDesktopCall(input: DesktopCallInput): Promise<Deskto
       const body = opts && typeof opts.body === 'string' ? opts.body : ''
       return desktopOK({ shown: true, title, body })
     }
+    case 'dialog':
+      return handleDesktopDialog(method, args)
+    case 'clipboard':
+      return handleDesktopClipboard(method, args)
     case 'screen':
       return handleDesktopScreen(method)
     case 'childProcess':
@@ -1696,6 +2233,8 @@ export function subscribeDesktopEvents(
 }
 
 export function resetArtifactDesktopState(): void {
+  desktopDialogBusy = false
+  setDesktopNativeHooksForTest()
   for (const st of states.values()) {
     if (st.watcher) clearInterval(st.watcher)
     for (const dp of st.procs.values()) {

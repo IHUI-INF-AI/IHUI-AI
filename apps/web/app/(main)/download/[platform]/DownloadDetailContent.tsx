@@ -17,6 +17,7 @@ import {
   type DownloadPlatform,
   type PlatformMeta,
 } from '@/config/downloads.config'
+import { navigateBackOr } from '@/lib/browser-back'
 import { DOWNLOAD_ENTRY_BY_PLATFORM } from './platformEntries'
 import { PlatformNotLaunched } from './PlatformNotLaunched'
 import { DownloadDetailHeader } from '@/components/download/DownloadDetailHeader'
@@ -79,7 +80,7 @@ export function DownloadDetailContent({
       <Button
         variant="bare"
         type="button"
-        onClick={() => router.back()}
+        onClick={() => navigateBackOr(router, '/')}
         className="h-auto mb-4 inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-body text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:outline-none"
       >
         <ArrowLeft className="h-4 w-4" />

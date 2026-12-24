@@ -3345,3 +3345,17 @@
 - **验证读数**：`relay-magpie-artifacts-dictation-runtime.test.ts` **3/3**、`relay-magpie-artifacts-dictation.test.ts` **1/1** 共 **4/4**；朗读回归 `relay-magpie-artifacts-tts-sound.test.ts` **3/3**、`relay-magpie-artifacts-tts.test.ts` **2/2** 共 **5/5**；隔离 TypeScript `[api] TOTAL_DIAGS 53 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `dictErr`/`dictEmit`/`dictSub` 事件模型、`{source:"magpie-page",t:"dictation",op}` 消息桥、外壳 `askDictConsent`/`dictStop`/`handleDictation` 流程与现有测试 harness，没有新增第二条音频或转录通道。
 - **边界说明**：本仓 wire 协议仍为 `{t:"dictation",op:"start"|"stop"}` 与 `{event:"state"|"idle"|"partial"|"final"}`，未改成上游的 `dict-start`/`dict-stop`/`dict-state` 命名；finishing 排队逻辑按上游实现，但本仓外壳目前只在 active 阶段触发 `finishing` 过渡较少，主要由 runtime 单测覆盖；未做真实浏览器麦克风授权与真机截图验收。
+
+### 第 467 批（2026-12-24）：桌面对话框与剪贴板能力对齐上游
+
+- **缺口与目标**：上游桌面桥接命名空间包含 `dialog`（`showOpenDialog` / `showSaveDialog`：原生文件/目录选择器、多选/目录属性、默认路径、单对话框互斥、取消返回 `canceled: true`）与 `clipboard`（`readText` / `writeText` / `clear` / `readImage`：文本 4 MiB 上限、清空等同写空串、图片返回 `data:image/png;base64,...`、读取失败返回空串）。本仓运行时 desktop 命名空间、HTTP 网关白名单与桌面处理器此前只到 `notification` / `screen`，没有这两个命名空间。
+- **实现**：
+  - `services/relay-magpie-artifacts-runtime.ts`：desktop `ns` 增加 `dialog:wrapMethods("dialog","showOpenDialog showSaveDialog")` 与 `clipboard:wrapMethods("clipboard","readText writeText clear readImage")`，复用既有 `wrapMethods` 与 `rpc` 通道。
+  - `services/relay-magpie-artifacts-desktop-api.ts`：HTTP 模块白名单加入 `dialog` 与 `clipboard`；顺带修正 `parseDesktopBody` 返回错误分支的类型收窄，使桌面调用类型诊断归零。
+  - `services/relay-magpie-artifacts-desktop.ts`：新增跨平台原生命令构造器与执行器（隐藏窗口、argv/env 传参、无 shell 拼接、5 分钟超时、单对话框互斥）：Linux 走 `zenity`/`kdialog`，macOS 走 `osascript`，Windows 走 `powershell.exe -STA -WindowStyle Hidden` 与 `System.Windows.Forms` 对话框；剪贴板文本支持 macOS `pbpaste/pbcopy`、Linux `wl-paste/wl-copy` 回退 `xclip`、Windows `System.Windows.Forms.Clipboard`；图片支持三平台读取并按 4 MiB 上限返回 PNG data URL；新增测试钩子 `setDesktopNativeHooksForTest` 并在 `resetArtifactDesktopState` 中复位（同时修正 `rename/copyFile` 路径错误返回的旧类型问题、移除未使用 `argBool`）。
+  - `services/relay-magpie-artifacts-mcp.ts`：desktop 能力说明补充 `dialog` / `clipboard` 方法及 default 层归属。
+  - `tests/relay-magpie-artifacts-desktop.test.ts`：补充 HTTP 白名单调用与运行时 `desktop.dialog` / `desktop.clipboard` 的 shell RPC 断言。
+  - `tests/relay-magpie-artifacts-desktop-dialog.test.ts`：新增 4 个用例，覆盖 Linux 选择器参数/取消/ENOSYS/EINVAL/单对话框 EBUSY、Windows 与 macOS 命令构造及无插值传参、三平台剪贴板文本读写/清空/4 MiB 上限/工具缺失 EIO、PNG 图片 data URL 与失败/空读取回落。
+- **验证读数**：`relay-magpie-artifacts-desktop-dialog.test.ts` **4/4**、`relay-magpie-artifacts-desktop.test.ts` **4/4**、`relay-magpie-artifacts-mcp.test.ts` **10/10** 共 **18/18** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有桌面三层权限模型（`dialog`/`clipboard` 属 default）、`handleDesktopCall` 分发、`wrapMethods`/`rpc` 运行时通道与 `desktop-rpc` 外壳桥接；不新增第二套桌面协议或独立桥接层，只补齐上游已有模块。
+- **边界说明**：原生选择器与剪贴板依赖本机桌面会话和系统组件（Linux 需 `zenity`/`kdialog`、`wl-clipboard` 或 `xclip`，Windows 需 `powershell.exe` 与桌面会话），无桌面/无工具时返回 `ENOSYS`/`EIO` 或空图片；与上游一致，取消对话框返回 `canceled: true`，`readImage` 失败返回空串；桌面桥仍只接受本机回环 Host 与查看器外壳令牌；未在真实桌面环境人工弹窗验收。
