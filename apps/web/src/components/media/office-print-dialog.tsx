@@ -224,7 +224,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
   }> => {
     const result = await preparePages()
     if (result.pages.length === 0) throw new Error(t('noPages'))
-    let pages = result.pages
+    let pages: PrintPageImage[] = [...result.pages]
     if (source?.kind !== 'spreadsheet' && pageNumberMode !== 'none') {
       pages = await stampPageNumbers(pages, pageNumberMode)
     }
