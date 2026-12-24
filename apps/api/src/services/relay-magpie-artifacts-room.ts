@@ -59,7 +59,7 @@ interface RoomEntry {
 
 interface RoomBusEvent {
   o: string
-  k: 'peer' | 'msg' | 'presence' | 'gone'
+  k: 'peer' | 'msg' | 'presence' | 'gone' | 'ack'
   a: string
   r: string
   peer?: ArtifactRoomPeer
@@ -67,6 +67,9 @@ interface RoomBusEvent {
   topic?: string
   data?: unknown
   from?: Record<string, unknown>
+  /** 跨进程 msg 的送达确认关联号与远端成功送达的连接数。 */
+  id?: string
+  n?: number
 }
 
 export interface ArtifactRoomHubOptions {
@@ -74,6 +77,8 @@ export interface ArtifactRoomHubOptions {
   busFile?: string | null
   pollMs?: number
   origin?: string
+  /** 等待其它进程送达确认的上限；超时按已确认的远端送达数计。 */
+  ackTimeoutMs?: number
 }
 
 const BUS_MAX_BYTES = 2 * 1024 * 1024
@@ -117,7 +122,18 @@ function presenceClone(v: Record<string, unknown>): Record<string, unknown> {
 export class ArtifactRoomHub {
   private rooms = new Map<string, RoomEntry>()
   private remote = new Map<string, Map<string, ArtifactRoomPeer>>()
+  private remoteOrigins = new Map<string, Map<string, number>>()
+  private pendingAcks = new Map<
+    string,
+    {
+      remaining: Set<string>
+      count: number
+      resolve: (n: number) => void
+      timer: ReturnType<typeof setTimeout>
+    }
+  >()
   private busFile: string | null
+  private ackTimeoutMs: number
   private busOrigin: string
   private busOffset = 0
   private busTimer: ReturnType<typeof setInterval> | null = null
@@ -125,6 +141,7 @@ export class ArtifactRoomHub {
 
   constructor(opts: ArtifactRoomHubOptions = {}) {
     this.busFile = opts.busFile ?? null
+    this.ackTimeoutMs = Math.max(10, opts.ackTimeoutMs ?? 500)
     this.busOrigin = opts.origin ?? `p-${process.pid}-${Math.random().toString(36).slice(2, 10)}`
     if (this.busFile) {
       try {
@@ -141,6 +158,11 @@ export class ArtifactRoomHub {
   close(): void {
     if (this.busTimer) clearInterval(this.busTimer)
     this.busTimer = null
+    for (const pending of this.pendingAcks.values()) {
+      clearTimeout(pending.timer)
+      pending.resolve(pending.count)
+    }
+    this.pendingAcks.clear()
   }
 
   private emitBus(ev: Omit<RoomBusEvent, 'o'>): void {
@@ -204,33 +226,85 @@ export class ArtifactRoomHub {
     return m
   }
 
+  private addRemoteOrigin(key: string, origin: string): void {
+    let counts = this.remoteOrigins.get(key)
+    if (!counts) {
+      counts = new Map()
+      this.remoteOrigins.set(key, counts)
+    }
+    counts.set(origin, (counts.get(origin) ?? 0) + 1)
+  }
+
+  private removeRemoteOrigin(key: string, origin: string): void {
+    const counts = this.remoteOrigins.get(key)
+    if (!counts) return
+    const next = (counts.get(origin) ?? 0) - 1
+    if (next > 0) counts.set(origin, next)
+    else counts.delete(origin)
+    if (counts.size === 0) this.remoteOrigins.delete(key)
+  }
+
+  private remoteOriginsOf(key: string): string[] {
+    return [...(this.remoteOrigins.get(key)?.keys() ?? [])]
+  }
+
   private applyBus(ev: RoomBusEvent): void {
     const key = roomKey(ev.a, ev.r)
     const room = this.rooms.get(key)
     if (ev.k === 'peer' && ev.peer && typeof ev.peer.peer === 'string') {
+      const existed = this.remoteMap(key).has(ev.peer.peer)
       this.remoteMap(key).set(ev.peer.peer, ev.peer)
+      if (!existed) this.addRemoteOrigin(key, ev.o)
       if (room) this.broadcast(key, { t: 'peer', room: ev.r, peer: ev.peer })
       return
     }
     if (ev.k === 'presence' && typeof ev.peerId === 'string' && ev.peer) {
+      const existed = this.remoteMap(key).has(ev.peerId)
       this.remoteMap(key).set(ev.peerId, ev.peer)
+      if (!existed) this.addRemoteOrigin(key, ev.o)
       if (room) this.broadcast(key, { t: 'peer', room: ev.r, peer: ev.peer })
       return
     }
-    if (ev.k === 'msg' && room && typeof ev.topic === 'string') {
+    if (ev.k === 'msg' && typeof ev.topic === 'string') {
       const from =
         ev.from && typeof ev.from === 'object' ? { ...ev.from, sameTab: false } : undefined
-      this.broadcast(key, {
-        t: 'msg',
-        room: ev.r,
-        topic: ev.topic,
-        ...(ev.data !== undefined ? { data: ev.data } : {}),
-        ...(from ? { from } : {}),
-      })
+      let delivered = 0
+      if (room) {
+        const payload = {
+          t: 'msg',
+          room: ev.r,
+          topic: ev.topic,
+          ...(ev.data !== undefined ? { data: ev.data } : {}),
+          ...(from ? { from } : {}),
+        }
+        for (const peer of room.peers.values()) {
+          try {
+            peer.send(payload)
+            delivered++
+          } catch {
+            // 单个连接发送异常不影响计数与其它连接
+          }
+        }
+      }
+      if (typeof ev.id === 'string' && ev.id) {
+        this.emitBus({ k: 'ack', a: ev.a, r: ev.r, id: ev.id, n: delivered })
+      }
+      return
+    }
+    if (ev.k === 'ack' && typeof ev.id === 'string' && typeof ev.n === 'number') {
+      const pending = this.pendingAcks.get(ev.id)
+      if (!pending || !pending.remaining.has(ev.o)) return
+      pending.remaining.delete(ev.o)
+      pending.count += Math.max(0, Math.floor(ev.n))
+      if (pending.remaining.size === 0) {
+        clearTimeout(pending.timer)
+        this.pendingAcks.delete(ev.id)
+        pending.resolve(pending.count)
+      }
       return
     }
     if (ev.k === 'gone' && typeof ev.peerId === 'string') {
-      this.remoteMap(key).delete(ev.peerId)
+      if (this.remoteMap(key).delete(ev.peerId)) this.removeRemoteOrigin(key, ev.o)
       if (room) this.broadcast(key, { t: 'gone', room: ev.r, peer: ev.peerId })
     }
   }
@@ -596,6 +670,7 @@ export class ArtifactRoomHub {
       if (room.peers.size === 0) {
         this.rooms.delete(key)
         this.remote.delete(key)
+        this.remoteOrigins.delete(key)
       } else {
         this.broadcast(key, { t: 'gone', room: room.name, peer: conn.id })
       }
@@ -650,15 +725,15 @@ export class ArtifactRoomHub {
     return out
   }
 
-  /** 服务端 agent 向房间广播一条消息；返回本地送达的连接数（另通过总线通知其他进程）。 */
-  artifactRoomBroadcast(
+  /** 服务端 agent 向房间广播一条消息；返回本地与其它进程确认成功送达的连接总数。 */
+  async artifactRoomBroadcast(
     artifactId: string,
     roomName: string,
     topic: string,
     data: unknown,
     hasData: boolean,
     agent: string,
-  ): number {
+  ): Promise<number> {
     validateArtifactRoomBroadcast(roomName, topic, data, hasData)
     const key = roomKey(artifactId, roomName)
     const from = {
@@ -688,16 +763,36 @@ export class ArtifactRoomHub {
         }
       }
     }
-    reached += this.remoteMap(key).size
-    this.emitBus({
+    const expected = this.remoteOriginsOf(key)
+    const event: Omit<RoomBusEvent, 'o'> = {
       k: 'msg',
       a: artifactId,
       r: roomName,
       topic,
       ...(hasData ? { data } : {}),
       from,
+    }
+    if (expected.length === 0) {
+      this.emitBus(event)
+      return reached
+    }
+    const id = `m-${process.pid}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+    const remote = await new Promise<number>((resolve) => {
+      const pending = {
+        remaining: new Set(expected),
+        count: 0,
+        resolve,
+        timer: undefined as unknown as ReturnType<typeof setTimeout>,
+      }
+      pending.timer = setTimeout(() => {
+        this.pendingAcks.delete(id)
+        resolve(pending.count)
+      }, this.ackTimeoutMs)
+      pending.timer.unref?.()
+      this.pendingAcks.set(id, pending)
+      this.emitBus({ ...event, id })
     })
-    return reached
+    return reached + remote
   }
 }
 

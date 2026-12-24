@@ -49,8 +49,6 @@ const STATUS_BADGE: Record<TaskStatus, string> = {
   draft: 'text-muted-foreground',
 }
 
-const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
-
 function toDateString(d: Date): string {
   return localDayKey(d) ?? ''
 }
@@ -100,7 +98,11 @@ export function PublishCalendar({ tasks, onReschedule, onCreateTask }: PublishCa
   const grouped = React.useMemo(() => groupByDate(tasks), [tasks])
   const grid = React.useMemo(() => buildMonthGrid(cursor.year, cursor.month), [cursor])
 
-  const monthLabel = `${cursor.year} 年 ${cursor.month + 1} 月`
+  const monthLabel = new Intl.DateTimeFormat(locale, {
+    year: 'numeric',
+    month: 'long',
+  }).format(new Date(cursor.year, cursor.month, 1))
+  const weekdays = t('calWeekdays').split(',')
   const todayStr = toDateString(today)
 
   function prevMonth() {
@@ -138,7 +140,7 @@ export function PublishCalendar({ tasks, onReschedule, onCreateTask }: PublishCa
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Button
-              aria-label="上一页"
+              aria-label={t('calPrev')}
               type="button"
               variant="ghost"
               size="icon"
@@ -148,7 +150,7 @@ export function PublishCalendar({ tasks, onReschedule, onCreateTask }: PublishCa
             </Button>
             <span className="section-title-sm">{monthLabel}</span>
             <Button
-              aria-label="下一页"
+              aria-label={t('calNext')}
               type="button"
               variant="ghost"
               size="icon"
@@ -168,7 +170,7 @@ export function PublishCalendar({ tasks, onReschedule, onCreateTask }: PublishCa
         </div>
 
         <div className="grid grid-cols-7 gap-1 text-center text-size-badge text-muted-foreground">
-          {WEEKDAYS.map((w) => (
+          {weekdays.map((w) => (
             <div key={w} className="py-1">
               {w}
             </div>

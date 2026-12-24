@@ -638,6 +638,8 @@ const magpieArtifactsShareRoutes: FastifyPluginAsync = async (server) => {
         typeof body.email === 'string' ? body.email : '',
         typeof body.code === 'string' ? body.code : '',
         typeof body.challenge === 'string' ? body.challenge : '',
+        undefined,
+        { ip: request.ip },
       )
       if (result.visitor !== visitor) {
         appendSetCookie(

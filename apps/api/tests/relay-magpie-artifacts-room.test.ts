@@ -127,6 +127,17 @@ describe('Magpie Artifacts room hub', () => {
       hubA.handleRaw(a1, JSON.stringify({ t: 'emit', room: 'lobby', topic: 'ping', data: 7 }))
       const msg = await waitFrame(outB, (f) => f.t === 'msg' && f.topic === 'ping')
       expect(msg).toMatchObject({ room: 'lobby', data: 7, from: { peer: 'a1', sameTab: false } })
+      const reached = await hubA.artifactRoomBroadcast(
+        'art1',
+        'lobby',
+        'agent_ping',
+        { n: 1 },
+        true,
+        'agent',
+      )
+      expect(reached).toBe(2)
+      const agentMsg = await waitFrame(outB, (f) => f.t === 'msg' && f.topic === 'agent_ping')
+      expect(agentMsg).toMatchObject({ data: { n: 1 }, from: { kind: 'agent', peer: 'agent' } })
       hubB.handleRaw(b1, JSON.stringify({ t: 'presence', room: 'lobby', patch: { typing: true } }))
       const seen = await waitFrame(
         outA,
@@ -144,6 +155,17 @@ describe('Magpie Artifacts room hub', () => {
       expect(outOther.some((f) => f.t === 'peer' && (f.peer as Frame)?.peer === 'a1')).toBe(false)
       hubB.handleRaw(b1, JSON.stringify({ t: 'leave', room: 'lobby' }))
       await waitFrame(outA, (f) => f.t === 'gone' && f.peer === 'b1')
+      const localOnly = await hubA.artifactRoomBroadcast(
+        'art1',
+        'lobby',
+        'local_only',
+        undefined,
+        false,
+        'agent',
+      )
+      expect(localOnly).toBe(1)
+      const localMsg = await waitFrame(outA, (f) => f.t === 'msg' && f.topic === 'local_only')
+      expect(localMsg).toMatchObject({ room: 'lobby', from: { kind: 'agent' } })
     } finally {
       hubA.close()
       hubB.close()

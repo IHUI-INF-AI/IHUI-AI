@@ -327,4 +327,74 @@ describe('shared artifact visitor email verification (batch 404)', () => {
       await server.close()
     }
   })
+
+  it('shares the 20/hour network code limit across different artifacts (batch 436)', async () => {
+    const server = await newServer()
+    try {
+      const caller = { dir: work, agent: 'claude' }
+      const ids: string[] = []
+      for (const title of ['NetA', 'NetB']) {
+        const pub = await publishArtifact(
+          { html: `<!doctype html><title>${title}</title><p>${title}</p>` },
+          caller,
+        )
+        const shared = await callArtifactsMcpTool('share_artifact', { id: pub.meta.id }, caller)
+        ids.push((shared.structuredContent as { shareId: string }).shareId)
+      }
+      for (let i = 0; i < 20; i++) {
+        const res = await server.inject({
+          method: 'POST',
+          url: `/api/shares/${ids[i % 2]}/visitors/email`,
+          payload: { email: `cross-net-${i}@example.com` },
+        })
+        expect(res.statusCode).toBe(200)
+      }
+      const blocked = await server.inject({
+        method: 'POST',
+        url: `/api/shares/${ids[0]}/visitors/email`,
+        payload: { email: 'cross-net-20@example.com' },
+      })
+      expect(blocked.statusCode).toBe(429)
+      expect(blocked.body).toContain('too many verification codes from this network')
+      expect(sentEmails.length).toBe(20)
+    } finally {
+      await server.close()
+    }
+  })
+
+  it('caps verification code checks at 60/hour per network across artifacts (batch 436)', async () => {
+    const server = await newServer()
+    try {
+      const caller = { dir: work, agent: 'claude' }
+      const ids: string[] = []
+      for (const title of ['CheckA', 'CheckB']) {
+        const pub = await publishArtifact(
+          { html: `<!doctype html><title>${title}</title><p>${title}</p>` },
+          caller,
+        )
+        const shared = await callArtifactsMcpTool('share_artifact', { id: pub.meta.id }, caller)
+        ids.push((shared.structuredContent as { shareId: string }).shareId)
+      }
+      const verify = (shareId: string) =>
+        server.inject({
+          method: 'POST',
+          url: `/api/shares/${shareId}/visitors/email/verify`,
+          headers: { cookie: `magpie_visitor_${shareId}=checkvisitor00000001` },
+          payload: {
+            email: 'check-user@example.com',
+            code: '000000',
+            challenge: 'abcdef0123456789',
+          },
+        })
+      for (let i = 0; i < 60; i++) {
+        const res = await verify(ids[i % 2]!)
+        expect(res.statusCode).toBe(400)
+      }
+      const blocked = await verify(ids[1]!)
+      expect(blocked.statusCode).toBe(429)
+      expect(blocked.body).toContain('too many verification code checks from this network')
+    } finally {
+      await server.close()
+    }
+  })
 })

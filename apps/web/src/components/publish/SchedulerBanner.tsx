@@ -7,6 +7,7 @@
 import Link from 'next/link'
 import { AlertTriangle, Activity } from 'lucide-react'
 import { formatDateTimeFields } from '@/lib/format'
+import { useTranslations } from 'next-intl'
 
 export interface SchedulerSnapshot {
   readonly state: 'ok' | 'warming' | 'stale' | 'stopped'
@@ -26,11 +27,11 @@ interface Props {
   readonly nextScheduledAt?: string | null
 }
 
-function fmtTime(value: string | null): string {
+function fmtTime(value: string | null, empty: string): string {
   return formatDateTimeFields(
     value,
     { hour: '2-digit', minute: '2-digit', second: '2-digit' },
-    { hour12: false, timeZone: 'Asia/Shanghai', empty: '尚无' },
+    { hour12: false, timeZone: 'Asia/Shanghai', empty },
   )
 }
 
@@ -41,7 +42,9 @@ function fmtTime(value: string | null): string {
  * 超时优先报警;正常时保持一行低调的绿点,不抢任务列表的注意力。
  */
 export function SchedulerBanner({ scheduler, overdue = 0, nextScheduledAt }: Props) {
+  const t = useTranslations('publish')
   if (!scheduler) return null
+  const emptyTime = t('schedulerEmptyTime')
 
   if (overdue > 0) {
     return (
@@ -50,12 +53,12 @@ export function SchedulerBanner({ scheduler, overdue = 0, nextScheduledAt }: Pro
         className="flex flex-wrap items-center gap-2 rounded-md border bg-rose-500/10 px-3 py-2 text-label text-rose-700 dark:border-line-danger dark:text-rose-300"
       >
         <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
-        <span className="font-medium">有 {overdue} 条排期已超过 5 分钟未执行</span>
+        <span className="font-medium">{t('schedulerOverdueTitle', { count: overdue })}</span>
         <span className="text-rose-600/80 dark:text-rose-300/80">
-          调度器可能没取到任务，建议先打开列表确认状态。
+          {t('schedulerOverdueHint')}
         </span>
         <Link href="/publish/history?status=scheduled" className="underline underline-offset-2">
-          查看排期任务
+          {t('schedulerViewTasks')}
         </Link>
       </div>
     )
@@ -68,8 +71,8 @@ export function SchedulerBanner({ scheduler, overdue = 0, nextScheduledAt }: Pro
         className="flex flex-wrap items-center gap-2 rounded-md border bg-rose-500/10 px-3 py-2 text-label text-rose-700 dark:border-line-danger dark:text-rose-300"
       >
         <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
-        <span className="font-medium">自动发布调度未启动</span>
-        <span>当前排期不会自动执行，请检查 AI 服务。</span>
+        <span className="font-medium">{t('schedulerStoppedTitle')}</span>
+        <span>{t('schedulerStoppedHint')}</span>
       </div>
     )
   }
@@ -81,11 +84,12 @@ export function SchedulerBanner({ scheduler, overdue = 0, nextScheduledAt }: Pro
         className="flex flex-wrap items-center gap-2 rounded-md bg-amber-500/10 px-3 py-2 text-label text-amber-800 dark:text-amber-300"
       >
         <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
-        <span className="font-medium">自动发布调度心跳异常</span>
+        <span className="font-medium">{t('schedulerStaleTitle')}</span>
         <span>
-          最后巡检 {fmtTime(scheduler.lastPollAt)}
-          {scheduler.lastPollOk === false ? '，最近一轮数据库不可用' : ''}
-          。排期任务可能不会自动执行。
+          {t('schedulerStaleDetail', {
+            time: fmtTime(scheduler.lastPollAt, emptyTime),
+            db: scheduler.lastPollOk === false ? t('schedulerDbUnavailable') : '',
+          })}
         </span>
       </div>
     )
@@ -95,7 +99,7 @@ export function SchedulerBanner({ scheduler, overdue = 0, nextScheduledAt }: Pro
     return (
       <div className="flex flex-wrap items-center gap-2 rounded-md bg-muted/30 px-3 py-2 text-label text-muted-foreground">
         <Activity className="h-3.5 w-3.5 shrink-0" aria-hidden />
-        <span>自动发布调度启动中，首轮巡检最多 {scheduler.pollIntervalSec} 秒。</span>
+        <span>{t('schedulerWarming', { seconds: scheduler.pollIntervalSec })}</span>
       </div>
     )
   }
@@ -104,14 +108,16 @@ export function SchedulerBanner({ scheduler, overdue = 0, nextScheduledAt }: Pro
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-muted/30 px-3 py-2 text-label text-muted-foreground">
       <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
         <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden />
-        自动发布调度正常
+        {t('schedulerHealthy')}
       </span>
-      <span>上次巡检 {fmtTime(scheduler.lastPollAt)}</span>
-      {scheduler.runningCount > 0 && <span>发布中 {scheduler.runningCount} 条</span>}
+      <span>{t('schedulerLastPollShort', { time: fmtTime(scheduler.lastPollAt, emptyTime) })}</span>
+      {scheduler.runningCount > 0 && (
+        <span>{t('schedulerRunning', { count: scheduler.runningCount })}</span>
+      )}
       {nextScheduledAt && (
         <span>
-          下一条 {fmtTime(nextScheduledAt)}
-          {Date.parse(nextScheduledAt) < Date.now() ? '（已到点）' : ''}
+          {t('schedulerNext', { time: fmtTime(nextScheduledAt, emptyTime) })}
+          {Date.parse(nextScheduledAt) < Date.now() ? t('schedulerDueNow') : ''}
         </span>
       )}
     </div>
