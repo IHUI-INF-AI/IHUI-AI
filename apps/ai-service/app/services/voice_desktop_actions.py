@@ -33,6 +33,8 @@ SCREEN_WATCH_INTERVAL_S = 2.0
 SCREEN_VIEW_OBSERVE_TIMEOUT_S = 6.0
 SCREEN_VIEW_VISION_TIMEOUT_S = 8.0
 SCREEN_VIEW_SUMMARY_MAX_CHARS = 80
+SCREEN_CHANGE_TTL_S = 12.0
+MAX_SCREEN_CHANGE_CHARS = 120
 _MULTI_SCREEN_SCOPE_RE = re.compile(
     r"(?:所有|全部|每个|每块|多块|几块|两块|三块|四块|双屏|多屏|分屏|两屏|三屏|四屏|[234二三四]块)"
 )
@@ -464,18 +466,89 @@ async def read_screen_context(user_id: str) -> str:
     return summarize_active_window(window)
 
 
+_WINDOW_TITLE_RE = re.compile(r"前台窗口：「([^」]+)」")
+_WINDOW_APP_RE = re.compile(r"（应用：([^）]+)）")
+_CONTROL_LABEL_RE = re.compile(r"「([^」]+)」")
+
+
+def _screen_window_ref(summary: str) -> tuple[str, str]:
+    title_match = _WINDOW_TITLE_RE.search(summary or "")
+    app_match = _WINDOW_APP_RE.search(summary or "")
+    return (
+        _clip(title_match.group(1), 80) if title_match else "",
+        _clip(app_match.group(1), 40) if app_match else "",
+    )
+
+
+def _screen_control_labels(summary: str) -> list[str]:
+    if "可见控件" not in (summary or ""):
+        return []
+    controls_part = summary.split("可见控件", 1)[1]
+    labels: list[str] = []
+    seen: set[str] = set()
+    for name in _CONTROL_LABEL_RE.findall(controls_part):
+        clean = _clip(name, 24)
+        if clean and clean not in seen:
+            seen.add(clean)
+            labels.append(clean)
+    return labels
+
+
+def _quote_screen_labels(items: list[str]) -> str:
+    shown = "」「".join(items[:3])
+    suffix = f"等{len(items)}项" if len(items) > 3 else ""
+    return f"「{shown}」{suffix}"
+
+
+def describe_screen_change(previous: str, current: str) -> str:
+    """把相邻两次只读看屏摘要折成一句有界变化说明,不扩散摘要外内容。"""
+    previous = str(previous or "").strip()
+    current = str(current or "").strip()
+    if not previous or not current or previous == current:
+        return ""
+    old_title, old_app = _screen_window_ref(previous)
+    new_title, new_app = _screen_window_ref(current)
+    if (old_title, old_app) != (new_title, new_app):
+        if old_title and new_title:
+            old_ref = f"「{old_title}」" + (f"（{old_app}）" if old_app else "")
+            new_ref = f"「{new_title}」" + (f"（{new_app}）" if new_app else "")
+            return _clip(f"前台窗口从{old_ref}切到{new_ref}", MAX_SCREEN_CHANGE_CHARS)
+        return "前台窗口发生了变化"
+    old_labels = _screen_control_labels(previous)
+    new_labels = _screen_control_labels(current)
+    if old_labels != new_labels:
+        added = [name for name in new_labels if name not in old_labels]
+        removed = [name for name in old_labels if name not in new_labels]
+        parts: list[str] = []
+        if added:
+            parts.append(f"新增控件{_quote_screen_labels(added)}")
+        if removed:
+            parts.append(f"少了控件{_quote_screen_labels(removed)}")
+        if parts:
+            return _clip("同一窗口里" + "，".join(parts), MAX_SCREEN_CHANGE_CHARS)
+    return "屏幕里的内容有更新"
+
+
 class ScreenContextCache:
-    """同一场实时语音会话内复用最近一次前台窗口摘要(短 TTL,动作后清空)。"""
+    """同一场实时语音会话内复用最近一次前台窗口摘要(短 TTL,动作后清空)。
+
+    持续看屏时顺带记录上一次摘要到这一次摘要的变化(窗口切换/控件增删),
+    12 秒内可通过 `get_with_change()` 带给下一轮语音对话;`get()` 仍是纯摘要。
+    """
 
     def __init__(
         self,
         ttl_s: float = SCREEN_CONTEXT_TTL_S,
         clock: Callable[[], float] | None = None,
+        change_ttl_s: float = SCREEN_CHANGE_TTL_S,
     ) -> None:
         self._ttl_s = max(0.0, float(ttl_s))
+        self._change_ttl_s = max(0.0, float(change_ttl_s))
         self._clock = clock or time.monotonic
         self._context = ""
         self._observed_at = 0.0
+        self._change_note = ""
+        self._change_at = 0.0
 
     def get(self) -> str:
         if not self._context:
@@ -484,17 +557,43 @@ class ScreenContextCache:
             return ""
         return self._context
 
+    def get_change(self) -> str:
+        if not self._change_note:
+            return ""
+        if self._clock() - self._change_at > self._change_ttl_s:
+            return ""
+        return self._change_note
+
+    def get_with_change(self) -> str:
+        context = self.get()
+        if not context:
+            return ""
+        note = self.get_change()
+        if not note:
+            return context
+        return f"{context}\n最近变化：{note}"
+
     def set(self, context: str) -> None:
         clean = str(context or "").strip()
         if not clean:
             self.clear()
             return
-        self._context = clean[:MAX_SCREEN_CONTEXT_CHARS]
-        self._observed_at = self._clock()
+        now = self._clock()
+        previous = self._context
+        bounded = clean[:MAX_SCREEN_CONTEXT_CHARS]
+        self._context = bounded
+        self._observed_at = now
+        if previous and previous != bounded:
+            note = describe_screen_change(previous, bounded)
+            if note:
+                self._change_note = note[:MAX_SCREEN_CHANGE_CHARS]
+                self._change_at = now
 
     def clear(self) -> None:
         self._context = ""
         self._observed_at = 0.0
+        self._change_note = ""
+        self._change_at = 0.0
 
 
 class ScreenWatcher:

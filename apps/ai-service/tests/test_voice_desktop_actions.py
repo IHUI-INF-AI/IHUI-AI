@@ -542,6 +542,51 @@ def test_screen_context_cache_ttl_expiry_and_clear() -> None:
     assert cache.get() == ""
 
 
+
+def test_describe_screen_change_window_switch_and_control_diff() -> None:
+    old_window = (
+        "前台窗口：「无标题 - 记事本」（应用：记事本）\n"
+        "可见控件（序号对应 click_index）：1:按钮「确定」；2:按钮「取消」"
+    )
+    new_window = "前台窗口：「另存为」（应用：记事本）\n可见控件（序号对应 click_index）：1:按钮「保存」"
+    assert voice_desktop_actions.describe_screen_change(old_window, new_window) == (
+        "前台窗口从「无标题 - 记事本」（记事本）切到「另存为」（记事本）"
+    )
+    changed_controls = (
+        "前台窗口：「无标题 - 记事本」（应用：记事本）\n"
+        "可见控件（序号对应 click_index）：1:按钮「确定」；2:按钮「保存」；3:按钮「更多」"
+    )
+    note = voice_desktop_actions.describe_screen_change(old_window, changed_controls)
+    assert note == "同一窗口里新增控件「保存」「更多」，少了控件「取消」"
+    assert voice_desktop_actions.describe_screen_change(old_window, old_window) == ""
+    assert voice_desktop_actions.describe_screen_change("", old_window) == ""
+
+
+def test_screen_context_cache_keeps_recent_change_then_expires() -> None:
+    now = [0.0]
+    cache = voice_desktop_actions.ScreenContextCache(
+        ttl_s=4.0, clock=lambda: now[0], change_ttl_s=12.0
+    )
+    first = "前台窗口：「记事本」（应用：记事本）\n可见控件：1:按钮「确定」"
+    second = "前台窗口：「另存为」（应用：记事本）\n可见控件：1:按钮「保存」"
+    cache.set(first)
+    assert cache.get_with_change() == first
+    assert cache.get_change() == ""
+    now[0] = 1.0
+    cache.set(second)
+    combined = cache.get_with_change()
+    assert combined.startswith(second)
+    assert "最近变化：前台窗口从「记事本」（记事本）切到「另存为」（记事本）" in combined
+    now[0] = 5.0
+    cache.set(second)
+    assert "最近变化：" in cache.get_with_change()
+    now[0] = 14.0
+    cache.set(second)
+    assert cache.get_with_change() == second
+    assert cache.get_change() == ""
+    cache.clear()
+    assert cache.get_with_change() == "" and cache.get_change() == ""
+
 def test_resolve_screen_context_reuses_cache_and_refreshes_after_clear(monkeypatch) -> None:
     calls: list[str] = []
 
@@ -919,10 +964,12 @@ def test_screen_watcher_polls_on_cadence_wakes_and_stops_cleanly() -> None:
                 break
             await asyncio.sleep(0.01)
         assert cache.get() == "前台窗口：「另存为」"
+        assert "最近变化：前台窗口从「记事本」切到「另存为」" in cache.get_with_change()
         assert calls == [_USER, _USER]
         before = len(calls)
         await watcher.stop()
         assert not watcher.enabled and cache.get() == ""
+        assert cache.get_with_change() == ""
         await asyncio.sleep(0.05)
         assert len(calls) == before
         await watcher.stop()
@@ -1034,6 +1081,7 @@ def test_ws_continuous_watch_injects_latest_screen_context_into_chat_and_stops(m
         first = _send_text_collect(ws, "这个是什么意思")
         assert [e["text"] for e in first if e["type"] == "final"] == ["好的。"]
         assert "另存为" in direct_calls[-1]["screen_context"]
+        assert "最近变化：前台窗口从「记事本」（记事本）切到「另存为」（记事本）" in direct_calls[-1]["screen_context"]
         stopped = _send_text_collect(ws, "别看了")
         assert [e["text"] for e in stopped if e["type"] == "final"] == ["好，不看了。"]
         assert not watcher.enabled and watcher._cache.get() == ""

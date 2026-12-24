@@ -929,6 +929,17 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **验证(2026-12-25 现读)**:隔离目录 `pytest --noconftest -o addopts="" -q tests/test_voice_stream_ws.py` → **17 passed**(本批新增 4 条:start 绑定/清理、值归一别名、最快档直连传快档模型且默认档旧签名不变、最快档回落引擎 fast 上下文并恢复 auto);语音流/桌面动作/自定义指令/首段切句回归 → **76 passed**;Web `use-realtime-voice.test.ts` → **14 passed**(新增最快档 start 帧带 `modelSpeed:'fastest'`、默认档不带);`py_compile`、`node --check desktop-settings.js`、动作契约守门通过。Rust 完整 crate `cargo test --lib` 编译通过;本机测试可执行因 VC 运行库入口点错误 `0xc0000139` 未能启动,改用剥离 Tauri 壳的同源设置模块独立 Rust 工程跑通 **8 passed**(含本批模型速度解析/别名/旧设置文件回落默认/持久化)。内置浏览器真实打开 `desktop-settings.html?preview=1` 核对并截图 `desktop-settings-model-speed.png`(真实静态页面预览;未做真实语音连接下的首响/时延对比验收)。
 - **复用说明**:复用既有 `SkydiveSettings`/`skydive-settings.json`、`desktop_hud_action`、`getDesktopSkydiveSettings`、`VoiceStreamClient.start`、`_VOICE_CUSTOM_INSTRUCTIONS` 的 `thread_id + session` 绑定与清理模式、`resolve_master_model("fast")`/`set_current_tier` 与设置页卡片样式;未新增 Tauri 命令/权限、桌面动作、工具名、帧类型或第二套模型路由。平台独占:Windows 桌面端 + ai-service。
 
+### 8.78 官方 Skydive 对齐第二十七批:持续看屏变化感知与“刚才变了什么”上下文(平台独占:Windows 桌面端 + ai-service)
+
+官方 Skydive 能持续看屏理解变化;第二十二批的 `ScreenWatcher` 已按约 2 秒轮询前台窗口文字摘要,但只保存最新摘要,不告诉模型前后发生了什么变化。本批在既有 `ScreenContextCache` 和语音回合注入链路上原地扩展变化感知,不新增后台任务、协议帧、Tauri 命令或第二套看屏通道:
+
+- **变化对比**:`apps/ai-service/app/services/voice_desktop_actions.py` 新增 `describe_screen_change`:比较相邻两次只读摘要,前台窗口标题/应用切换时生成“前台窗口从「旧」切到「新」”,同一窗口里可见控件增删时生成“同一窗口里新增控件…，少了控件…”,其它摘要差异回落“屏幕里的内容有更新”,单句上限 120 字;只使用已经允许回传的摘要字段,不读额外屏幕内容。
+- **短时记忆**:`ScreenContextCache` 新增 `get_change()`/`get_with_change()` 与 12 秒 `SCREEN_CHANGE_TTL_S`;`set()` 发现摘要变化时记录最近变化,同一摘要重复轮询不复位也不清掉变化提示,`clear()` 同时清空摘要与变化说明;`get()` 仍只返回纯摘要,不破坏连续短口令与既有调用。
+- **语音回合注入**:`apps/ai-service/app/routers/voice_stream.py` 的 `_voice_turn_stream` 在按需读屏和持续看屏两条路径都优先用 `get_with_change()`,把“最近变化”附在当前屏幕观察末尾,并补一句“只按最近变化回答、别编造没看到的变化”的边界;观屏定时器、急停/继续、桌面动作清缓存后唤醒重读等流程不变。
+- **设置页文案**:`apps/desktop/src-tauri/shell/desktop-settings.html` 的“看屏范围”卡片说明补充:语音里说“开始看屏”后会留意前台窗口变化,窗口切换或控件有变化时下一轮带上最近变化,可以直接问“刚才屏幕变了什么”,说“别看了”或“停”就停止。
+- **验证(2026-12-25 现读)**:隔离目录 `pytest --noconftest -o addopts="" -q tests/test_voice_desktop_actions.py tests/test_voice_stream_ws.py tests/test_voice_custom_instructions.py tests/test_voice_first_segment.py` → **78 passed**(新增变化描述窗口切换/控件增删、缓存 12 秒变化提示与过期 2 条;现有持续看屏 WS 用例补断言“最近变化”进入语音上下文);`py_compile`、`node --check desktop-settings.js`、动作契约守门通过;内置浏览器真实打开 `desktop-settings.html?preview=1` 核对并截图 `desktop-settings-watch-change.png`(真实静态页面预览;未做真实语音连接端到端,不是视频流/逐帧理解)。
+- **复用说明**:复用既有 `ScreenWatcher`/`ScreenContextCache`/`resolve_screen_context`、`_voice_turn_stream` 语音上下文注入、`_compose_voice_user_prompt` 与设置页卡片;未新增工具名、桌面动作、Tauri 命令/权限、帧类型、后台定时器或第二套截屏。平台独占:Windows 桌面端 + ai-service。
+
 ## 9. 验证
 
 ```powershell
