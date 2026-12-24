@@ -11,10 +11,13 @@ export const EMPTY_FORM: OAuthAppForm = {
   ownerId: '',
 }
 
-export const STATUS_LABEL: Record<OAuthApp['status'], string> = {
-  active: '正常',
-  disabled: '已禁用',
-  pending: '待审核',
+export const STATUS_LABEL_KEY: Record<
+  OAuthApp['status'],
+  'statusActive' | 'statusDisabled' | 'statusPending'
+> = {
+  active: 'statusActive',
+  disabled: 'statusDisabled',
+  pending: 'statusPending',
 }
 
 export const STATUS_STYLE: Record<OAuthApp['status'], string> = {

@@ -24,7 +24,7 @@ import {
   PERM,
   PAGE_SIZE,
   EMPTY_FORM,
-  EXPORT_COLS,
+  exportCols,
   SEARCH_FIELDS,
   FIELDS,
   DATE_FIELDS,
@@ -97,12 +97,12 @@ export default function AuthTokensPage() {
     e.preventDefault()
     for (const f of FIELDS)
       if (f.required && !form[f.key]?.trim()) {
-        toast.error(t('requiredField', { field: f.label }))
+        toast.error(t('requiredField', { field: t(f.label) }))
         return
       }
     for (const d of DATE_FIELDS)
       if (d.required && !form[d.key]?.trim()) {
-        toast.error(t('requiredField', { field: d.label }))
+        toast.error(t('requiredField', { field: t(d.label) }))
         return
       }
     saveMut.mutate()
@@ -115,7 +115,7 @@ export default function AuthTokensPage() {
     const ok = await exportFromApi(
       `${RESOURCE}?${new URLSearchParams(params)}`,
       t('exportFilename'),
-      EXPORT_COLS,
+      exportCols((k) => t(k)),
     )
     if (!ok) toast.error(t('exportFailed'))
   }

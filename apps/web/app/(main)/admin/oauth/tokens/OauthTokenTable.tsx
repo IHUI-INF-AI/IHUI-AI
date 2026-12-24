@@ -4,9 +4,10 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Key } from 'lucide-react'
 import { PermissionItemTable } from '@/components/admin/permission-item-table'
-import { ALL_KEYS, LABELS, PERM } from './helpers'
+import { ALL_KEYS, LABEL_KEYS, PERM } from './helpers'
 import type { Item } from './types'
 
 interface Props {
@@ -17,6 +18,8 @@ interface Props {
 }
 
 export function OauthTokenTable({ list, isLoading, onEdit, onDelete }: Props) {
+  const t = useTranslations('admin.oauthTokens')
+  const labels = Object.fromEntries(ALL_KEYS.map((k) => [k, t(LABEL_KEYS[k] ?? 'fieldToken')]))
   return (
     <PermissionItemTable
       list={list}
@@ -24,7 +27,7 @@ export function OauthTokenTable({ list, isLoading, onEdit, onDelete }: Props) {
       onEdit={onEdit}
       onDelete={onDelete}
       allKeys={ALL_KEYS}
-      labels={LABELS}
+      labels={labels}
       perm={PERM}
       emptyIcon={Key}
     />
