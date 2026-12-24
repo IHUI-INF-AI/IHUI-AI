@@ -466,6 +466,7 @@ function shapeDraftBase(shape: UiShape): ShapeDraftState {
     opacity: shape.opacity ?? 100,
     flipH: shape.flipH ?? false,
     flipV: shape.flipV ?? false,
+    hyperlink: shape.hyperlink ?? '',
     box: shape.box,
     layer: null,
   }
@@ -495,6 +496,7 @@ interface ShapeDraftState {
   readonly opacity: number
   readonly flipH: boolean
   readonly flipV: boolean
+  readonly hyperlink: string
   readonly box: PptxTextBoxGeometry
   readonly layer: PptxShapeLayerMove | null
 }
@@ -726,6 +728,8 @@ function patchReasonText(reason: PptxPatchReason | undefined, t: (key: string) =
       return t('patchImageInvalid')
     case 'image-missing':
       return t('patchImageMissing')
+    case 'hyperlink-invalid':
+      return t('shapeLinkInvalid')
     case 'deck-failed':
       return t('patchDeckFailed')
     case 'xml-failed':
@@ -1108,6 +1112,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           draft.opacity !== (shape.opacity ?? 100) ||
           draft.flipH !== (shape.flipH ?? false) ||
           draft.flipV !== (shape.flipV ?? false) ||
+          (draft.hyperlink.trim() || '') !== (shape.hyperlink ?? '') ||
           !sameBox(draft.box, shape.box)
         if (styleChanged) count += 1
       }
@@ -1218,6 +1223,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         draft.opacity !== (shape.opacity ?? 100) ||
         draft.flipH !== (shape.flipH ?? false) ||
         draft.flipV !== (shape.flipV ?? false) ||
+        (draft.hyperlink.trim() || '') !== (shape.hyperlink ?? '') ||
         !sameBox(draft.box, shape.box)
       )
     })
@@ -2369,6 +2375,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
               lineDash: current.lineDash,
               ...(current.lineHead ? { lineHead: current.lineHead } : {}),
               ...(current.lineTail ? { lineTail: current.lineTail } : {}),
+              ...(current.hyperlink.trim() ? { hyperlink: current.hyperlink.trim() } : {}),
               shadow: current.shadow,
               rotation: current.rotation,
               opacity: current.opacity,
@@ -2545,6 +2552,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
               lineDash: current.lineDash,
               ...(current.lineHead ? { lineHead: current.lineHead } : {}),
               ...(current.lineTail ? { lineTail: current.lineTail } : {}),
+              ...(current.hyperlink.trim() ? { hyperlink: current.hyperlink.trim() } : {}),
               shadow: current.shadow,
               rotation: current.rotation,
               opacity: current.opacity,
@@ -2567,8 +2575,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
             current.opacity !== (shape.opacity ?? 100) ||
             current.flipH !== (shape.flipH ?? false) ||
             current.flipV !== (shape.flipV ?? false) ||
+            (current.hyperlink.trim() || '') !== (shape.hyperlink ?? '') ||
             !sameBox(current.box, shape.box)
           if (changed) {
+            const normalizedLink = current.hyperlink.trim()
             shapeEdits.push({
               sourceIndex: shape.sourceIndex,
               preset: current.preset,
@@ -2584,6 +2594,9 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
               opacity: current.opacity,
               flipH: current.flipH,
               flipV: current.flipV,
+              ...((normalizedLink || null) !== (shape.hyperlink ?? null)
+                ? { hyperlink: normalizedLink || null }
+                : {}),
               box: current.box,
             })
           }
@@ -3450,6 +3463,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                 state.opacity !== (shape.opacity ?? 100) ||
                                 state.flipH !== (shape.flipH ?? false) ||
                                 state.flipV !== (shape.flipV ?? false) ||
+                                (state.hyperlink.trim() || '') !== (shape.hyperlink ?? '') ||
                                 !sameBox(box, shape.box))
                             const modified = shape.added || styleChanged || state.layer !== null
                             const fillOptions = colorOptionsWith(SHAPE_FILL_OPTIONS, state.fill)
@@ -3823,6 +3837,23 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                     </label>
                                   ))}
                                 </div>
+                                <div className="mb-2 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
+                                    <label className="inline-flex min-w-0 flex-1 items-center gap-1">
+                                      <span className="shrink-0">{t('shapeLink')}</span>
+                                      <input
+                                        type="text"
+                                        inputMode="url"
+                                        value={state.hyperlink}
+                                        onChange={(event) =>
+                                          patchShapeDraft(shape, { hyperlink: event.target.value })
+                                        }
+                                        placeholder={t('shapeLinkPlaceholder')}
+                                        aria-label={t('shapeLinkAria', { name: shape.name })}
+                                        data-testid={`pptx-edit-shape-link-${activeNumber}-${shape.sourceIndex}`}
+                                        className="h-7 min-w-[180px] flex-1 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:border-primary"
+                                      />
+                                    </label>
+                                  </div>
                                 <div className="flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
                                   <label className="inline-flex items-center gap-1">
                                     <span>{t('shapeAlign')}</span>

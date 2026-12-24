@@ -1908,6 +1908,78 @@ describe('pptx-revision', () => {
     expect(clearedShape.lineTail).toBeUndefined()
   })
 
+  it('支持给形状设置外部超链接、读取还原与清除，并拒绝非法地址', async () => {
+    const original = await makeShapePptx()
+    const linked = await patchPptxEdits(original, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          shapeEdits: [{ sourceIndex: 1, hyperlink: 'https://example.com/a?x=1&y=2' }],
+        },
+      ],
+    })
+    expect(linked.reason).toBeUndefined()
+    const linkedZip = await JSZip.loadAsync(linked.bytes!)
+    const relsXml = await linkedZip.file('ppt/slides/_rels/slide1.xml.rels')!.async('string')
+    expect(relsXml).toMatch(/relationships\/hyperlink"/)
+    expect(relsXml).toMatch(/Target="https:\/\/example\.com\/a\?x=1&amp;y=2"/)
+    expect(relsXml).toMatch(/TargetMode="External"/)
+    const linkedDeck = await parsePptxVisual(linked.bytes!.buffer as ArrayBuffer)
+    const linkedShape = linkedDeck.slides[0]?.shapes.find((shape) => shape.name === '椭圆色块')
+    expect(linkedShape?.hyperlink).toBe('https://example.com/a?x=1&y=2')
+
+    const cleared = await patchPptxEdits(linked.bytes!, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          shapeEdits: [{ sourceIndex: 1, hyperlink: null }],
+        },
+      ],
+    })
+    expect(cleared.reason).toBeUndefined()
+    const clearedDeck = await parsePptxVisual(cleared.bytes!.buffer as ArrayBuffer)
+    expect(
+      clearedDeck.slides[0]?.shapes.find((shape) => shape.name === '椭圆色块')?.hyperlink,
+    ).toBeUndefined()
+
+    const invalid = await patchPptxEdits(original, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          shapeEdits: [{ sourceIndex: 1, hyperlink: 'javascript:alert(1)' }],
+        },
+      ],
+    })
+    expect(invalid.bytes).toBeUndefined()
+    expect(invalid.reason).toBe('hyperlink-invalid')
+
+    const blank = await patchPptxEdits(original, {
+      deck: [
+        {
+          kind: 'blank',
+          title: '链接页',
+          body: '',
+          extraShapes: [
+            {
+              preset: 'roundRect',
+              name: '链接按钮',
+              box: { x: 0.1, y: 0.2, w: 0.3, h: 0.15 },
+              hyperlink: 'https://example.com/blank',
+            },
+          ],
+        },
+      ],
+    })
+    expect(blank.reason).toBeUndefined()
+    const blankDeck = await parsePptxVisual(blank.bytes!.buffer as ArrayBuffer)
+    expect(blankDeck.slides[0]?.shapes.find((shape) => shape.name === '链接按钮')?.hyperlink).toBe(
+      'https://example.com/blank',
+    )
+  })
+
   it('支持给已有形状设置渐变填充并切回纯色', async () => {
     const original = await makeShapePptx()
     const gradientResult = await patchPptxEdits(original, {

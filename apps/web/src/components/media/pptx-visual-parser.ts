@@ -23,6 +23,8 @@ interface PptxBox {
   readonly rotation?: number
   /** OOXML `cNvPr/@name`;批注锚点优先用它,缺失时渲染层用稳定序号兜底。 */
   readonly name?: string
+  /** 形状外部超链接地址（仅 http/https/mailto）。 */
+  readonly hyperlink?: string
 }
 
 interface PptxRun {
@@ -223,6 +225,7 @@ export interface PptxVisualDeck {
 interface RelTarget {
   readonly target: string
   readonly type: string
+  readonly external?: boolean
 }
 
 interface ColorContext {
@@ -300,6 +303,21 @@ function relAttr(el: Element | undefined, localName: 'id' | 'embed'): string | n
   return byNs?.value ?? byPrefixed?.value ?? null
 }
 
+function shapeHyperlinkOf(
+  element: Element,
+  rels: ReadonlyMap<string, RelTarget>,
+): string | undefined {
+  const cNvPr = descendants(element, 'cNvPr')[0]
+  if (!cNvPr) return undefined
+  const hlink = descendants(cNvPr, 'hlinkClick')[0]
+  const rid = relAttr(hlink, 'id')
+  if (!rid) return undefined
+  const rel = rels.get(rid)
+  if (!rel?.external) return undefined
+  const target = rel.target.trim()
+  return /^(https?:\/\/|mailto:)/i.test(target) ? target : undefined
+}
+
 function resolvePart(baseDir: string, target: string): string {
   const out = baseDir.split('/').filter(Boolean)
   for (const part of target.replace(/\\/g, '/').split('/')) {
@@ -328,7 +346,11 @@ async function readRels(
     const target = rel.getAttribute('Target')
     const type = rel.getAttribute('Type') ?? ''
     const external = rel.getAttribute('TargetMode') === 'External'
-    if (!id || !target || external) continue
+    if (!id || !target) continue
+    if (external) {
+      map.set(id, { target, type, external: true })
+      continue
+    }
     map.set(id, { target: resolvePart(baseDir, target), type })
   }
   return map
@@ -1241,21 +1263,42 @@ export async function parsePptxVisual(buffer: ArrayBuffer): Promise<PptxVisualDe
       if (!sp) continue
       const textShape = await parseTextShape(sp, placeholderMap, cx, cy, colorContext, zip, rels)
       const shape = textShape ?? (await parseBasicShape(sp, cx, cy, colorContext, zip, rels))
-      if (shape) shapes.push({ ...shape, sourceIndex: spIndex })
+      const hyperlink = shapeHyperlinkOf(sp, rels)
+      if (shape) {
+        shapes.push({
+          ...shape,
+          sourceIndex: spIndex,
+          ...(hyperlink ? { hyperlink } : {}),
+        })
+      }
     }
     const picElements = descendants(slideDoc.documentElement, 'pic')
     for (let picIndex = 0; picIndex < picElements.length; picIndex += 1) {
       const pic = picElements[picIndex]
       if (!pic) continue
       const shape = await parsePictureShape(zip, pic, rels, cx, cy)
-      if (shape) shapes.push({ ...shape, sourceIndex: picIndex })
+      const hyperlink = shapeHyperlinkOf(pic, rels)
+      if (shape) {
+        shapes.push({
+          ...shape,
+          sourceIndex: picIndex,
+          ...(hyperlink ? { hyperlink } : {}),
+        })
+      }
     }
     const frameElements = descendants(slideDoc.documentElement, 'graphicFrame')
     for (let frameIndex = 0; frameIndex < frameElements.length; frameIndex += 1) {
       const frame = frameElements[frameIndex]
       if (!frame) continue
       const shape = parseTableShape(frame, cx, cy, colorContext)
-      if (shape) shapes.push({ ...shape, sourceIndex: frameIndex })
+      const hyperlink = shapeHyperlinkOf(frame, rels)
+      if (shape) {
+        shapes.push({
+          ...shape,
+          sourceIndex: frameIndex,
+          ...(hyperlink ? { hyperlink } : {}),
+        })
+      }
     }
 
     let notes: string | null = null

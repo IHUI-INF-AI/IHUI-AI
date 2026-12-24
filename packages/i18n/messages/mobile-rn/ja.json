@@ -738,7 +738,43 @@
       "searchPlaceholder": "ノードの内容を検索…",
       "searchEmpty": "一致するノードはありません",
       "searchMatches": "{{count}} 件一致",
-      "searchPosition": "{{current}} / {total} 件目",
+      "searchPosition": "{current} / {total} 件目",
+      "errorShowDetail": "詳細を表示",
+      "errorHideDetail": "詳細を隠す",
+      "errorGuide": {
+        "modelNotConfigured": {
+          "title": "現在のモデルはまだ設定されていません",
+          "hint": "別の利用可能なモデルに切り替えてお試しください。改善しない場合は管理者にモデル設定の確認をご依頼ください。"
+        },
+        "modelUnavailable": {
+          "title": "このモデルは一時的に利用できません",
+          "hint": "別のモデルに切り替えてお試しください。それでも使えない場合は管理者にお問い合わせください。"
+        },
+        "quota": {
+          "title": "現在の利用枠を使い切りました",
+          "hint": "利用枠が回復してから再試行するか、別のモデルに切り替えてください。"
+        },
+        "rateLimited": {
+          "title": "リクエストが少し集中しています",
+          "hint": "少し待ってからもう一度送信してください。別のモデルに切り替えても構いません。"
+        },
+        "auth": {
+          "title": "ログインの有効期限が切れた可能性があります",
+          "hint": "もう一度ログインしてからお試しください。"
+        },
+        "network": {
+          "title": "ネットワーク接続が不安定です",
+          "hint": "接続を確認してからもう一度送信してください。"
+        },
+        "contextTooLong": {
+          "title": "今回の内容は少し長すぎます",
+          "hint": "現在のモデルの容量を超えています。入力を短くするか、より容量の大きいモデルに切り替えてください。"
+        },
+        "unknown": {
+          "title": "今回は生成できませんでした",
+          "hint": "もう一度送信するか、別のモデルに切り替えてお試しください。"
+        }
+      },
       "searchRecenter": "現在の一致を表示",
       "searchPrev": "前へ",
       "searchNext": "次へ",
