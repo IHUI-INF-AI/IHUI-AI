@@ -273,7 +273,7 @@ async function observeMetric(metric: AlertMetric): Promise<MetricObservation> {
       const value = ps.unknownCostCalls + ps.gatewayUnknownCostCalls
       return {
         value,
-        label: `近 24 小时缺成本留痕 ${value} 次(对外 ${ps.unknownCostCalls} 次 / 平台自用 ${ps.gatewayUnknownCostCalls} 次;全量成本留痕率 ${(ps.costCoverage * 100).toFixed(2)}%)`,
+        label: `近 24 小时缺成本留痕 ${value} 次(对外 ${ps.unknownCostCalls} 次 / 平台网关 ${ps.gatewayUnknownCostCalls} 次;全量成本留痕率 ${(ps.costCoverage * 100).toFixed(2)}%)`,
       }
     }
     if (metric === 'negative_models_24h') {

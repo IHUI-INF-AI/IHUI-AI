@@ -35,7 +35,7 @@ export interface ProfitRowDetail {
 
 const SOURCE_LABEL: Record<ProfitRowDetail['source'], string> = {
   relay: '中转计费',
-  gateway: '平台自用',
+  gateway: '平台网关',
   media: '媒体生成',
 }
 
@@ -224,7 +224,7 @@ export function ModelDetailDrawer({
           <section className="space-y-2">
             <div className="flex items-center justify-between gap-2">
               <SectionTitle icon={<Coins />}>
-                {isGateway ? '平台自用成本' : '成本与利润'}
+                {isGateway ? '平台网关成本' : '成本与利润'}
               </SectionTitle>
               {profitRow ? (
                 <span className="text-size-badge tabular-nums text-muted-foreground">
@@ -240,7 +240,7 @@ export function ModelDetailDrawer({
                     value={isGateway ? '成本中心' : fmtYuan(profitRow.revenueCents)}
                     hint={
                       isGateway
-                        ? '平台自用不产生对外实收'
+                        ? '平台网关不产生对外实收'
                         : `${profitRow.calls} 次调用 · 有收入成本覆盖 ${fmtPct(profitRow.revenueCostCoverage)}`
                     }
                     tone={isGateway ? 'muted' : 'default'}
@@ -378,7 +378,7 @@ export function ModelDetailDrawer({
             <section className="space-y-1 border-t border-line-container/70 pt-2.5">
               <SectionTitle icon={<Gauge />}>定价与倍率</SectionTitle>
               <div className="text-size-badge text-muted-foreground">
-                未在倍率分析中匹配到该模型（可能是平台自用、媒体生成或未纳入公开模型倍率表）。可前往模型定价页核对配置。
+                未在倍率分析中匹配到该模型（可能是平台网关、媒体生成或未纳入公开模型倍率表）。可前往模型定价页核对配置。
               </div>
             </section>
           )}

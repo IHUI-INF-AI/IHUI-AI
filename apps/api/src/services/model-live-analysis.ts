@@ -744,7 +744,7 @@ export function buildMonitorInsights(input: {
       title: `全量成本留痕率 ${fmtPctValue(s.costCoverage)}，${unknownCalls} 次成功调用没有成本留痕`,
       detail: `窗口内成功调用 ${s.calls} 次，仅有 ${s.costedCalls} 次带成本留痕；当前对外毛利率 ${fmtPctValue(s.margin)} 只反映有成本留痕的调用，不代表全部成功调用的真实利润。有收入调用成本覆盖率为 ${fmtPctValue(s.revenueCostCoverage)}（${s.revenueCostedCalls}/${s.revenueCalls}）。`,
       suggestion:
-        '逐项核对零实收/免费/平台自用模型是否确实零成本，给有采购成本的模型补录成本价，再判断真实毛利。',
+        '逐项核对零实收/免费/平台网关模型是否确实零成本，给有采购成本的模型补录成本价，再判断真实毛利。',
       link: '/admin/relay/models',
       target: 'profit',
       actionLabel: '去核对成本价',
@@ -936,7 +936,7 @@ export function buildMonitorInsights(input: {
       category: 'connectivity',
       title: `${conn.degradedModels} 个模型连通性异常（错误率超过 20%）`,
       detail: degraded
-        ? `最需关注 ${degraded.model}（${degraded.source === 'gateway' ? '平台自用' : '中转计费'}）：${degraded.calls} 次调用中失败 ${degraded.errors} 次，错误率 ${fmtPctValue(degraded.errorRate)}${degraded.lastError ? `；最近错误：${degraded.lastError.slice(0, 80)}` : ''}。`
+        ? `最需关注 ${degraded.model}（${degraded.source === 'gateway' ? '平台网关' : '中转计费'}）：${degraded.calls} 次调用中失败 ${degraded.errors} 次，错误率 ${fmtPctValue(degraded.errorRate)}${degraded.lastError ? `；最近错误：${degraded.lastError.slice(0, 80)}` : ''}。`
         : '有模型在窗口内错误率偏高。',
       suggestion: '按连通性明细核对错误分类与最近错误，优先处理限流、鉴权、服务端 5xx 或超时问题。',
       link: '/admin/relay/channels',
