@@ -17523,7 +17523,7 @@
       "lineHeight": "行間",
       "spaceBefore": "段落前の間隔",
       "spaceAfter": "段落後の間隔",
-      "firstLineIndent": "先頭行のインデント",
+      "firstLineIndent": "先頭インデント",
       "charUnit": "文字",
       "deleteColumn": "列を削除",
       "deleteRow": "行を削除",
@@ -17545,7 +17545,13 @@
       "underline": "下線",
       "undo": "元に戻す",
       "superscript": "上付き文字",
-      "subscript": "下付き文字"
+      "subscript": "下付き文字",
+      "lineSpacing": "行間",
+      "spacingBefore": "段落前",
+      "spacingAfter": "段落後",
+      "optionDefault": "既定",
+      "timesUnit": "倍",
+      "ptUnit": "pt"
     },
     "image": "画像を挿入",
     "wordCount": "{count} 文字",
