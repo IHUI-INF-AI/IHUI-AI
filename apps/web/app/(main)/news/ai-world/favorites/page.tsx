@@ -4,11 +4,12 @@
 
 'use client'
 
-import { errorMessageWithFallback } from '@/lib/error-message'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { resolveAiWorldCover } from '@ihui/shared/constants'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { Eye, Loader2, Sparkles } from 'lucide-react'
 
@@ -32,11 +33,14 @@ interface ListData {
   list: AiWorldItem[]
 }
 
-
 /** AI 世界「我的收藏」（Web 原生版，2026-12-20 收口）。 */
 export default function AiWorldFavoritesPage() {
   const router = useRouter()
   const { ready, allow } = useAuthGate()
+  const t = useTranslations('aiWorldFavoritesPage')
+  const tCommon = useTranslations('common')
+  const tNav = useTranslations('nav')
+  const locale = useLocale()
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['ai-world', 'favorites'],
@@ -50,7 +54,7 @@ export default function AiWorldFavoritesPage() {
     <PageShell backFallbackHref="/news/ai-world" className="mx-auto w-full max-w-4xl space-y-5">
       <div className="flex items-center gap-2">
         <Button variant="ghost" size="sm" onClick={() => router.push('/news/ai-world')}>
-          返回
+          {tCommon('back')}
         </Button>
       </div>
 
@@ -58,28 +62,31 @@ export default function AiWorldFavoritesPage() {
         <p className="text-label font-medium uppercase tracking-wide text-muted-foreground">
           IHUI AI
         </p>
-        <h1 className="text-display font-semibold tracking-tight">收藏的项目</h1>
-        <p className="text-body text-muted-foreground">你收藏的 AI 世界项目</p>
+        <h1 className="text-display font-semibold tracking-tight">{tNav('aiWorldFavorites')}</h1>
+        <p className="text-body text-muted-foreground">{t('subtitle')}</p>
       </header>
 
       {!ready ? (
         <div className="flex items-center justify-center py-12 text-muted-foreground">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          加载中...
+          {tCommon('loading')}
         </div>
       ) : !allow ? (
-        <AuthGatePrompt actionLabel="去登录" />
+        <AuthGatePrompt message={t('loginRequired')} />
       ) : isLoading ? (
         <div className="flex items-center justify-center py-12 text-muted-foreground">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          加载中...
+          {tCommon('loading')}
         </div>
       ) : error ? (
-        <ErrorState message={errorMessageWithFallback(error)} onRetry={() => void refetch()} />
+        <ErrorState
+          message={toFriendlyOr(error, t('fetchFailed'))}
+          onRetry={() => void refetch()}
+        />
       ) : items.length === 0 ? (
         <Empty
           icon={Sparkles}
-          title="暂无收藏"
+          title={t('empty')}
           action={
             <AiAssistButton ctx={{ channel: 'list', errorCode: 'ai_world.favorites_empty' }} />
           }
@@ -113,7 +120,7 @@ export default function AiWorldFavoritesPage() {
                           {item.viewCount}
                         </span>
                         <span>
-                          {createDateFormatter('zh-CN', 'yearMonthDay').format(
+                          {createDateFormatter(locale, 'yearMonthDay').format(
                             new Date(item.createdAt),
                           )}
                         </span>

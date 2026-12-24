@@ -601,7 +601,15 @@ export async function handleArtifactComments(
       const want = Number(body.version) > 0 ? Number(body.version) : resolved.version || latest
       const v = meta.versions.find((x) => x.n === want)
       if (!v) throw new ArtifactRuntimeError('not_found', 'no such version', 404)
-      const format = str(body.format).trim().toLowerCase() === 'zip' ? 'zip' : 'html'
+      const formatRaw = str(body.format).trim().toLowerCase()
+      const format = formatRaw || 'html'
+      if (format !== 'html' && format !== 'zip') {
+        throw new ArtifactRuntimeError(
+          'invalid_argument',
+          `unknown export format ${JSON.stringify(formatRaw)}`,
+          400,
+        )
+      }
       if (format === 'html') {
         const file = await openArtifactFile(resolved.id, v.n)
         const data = await fs.readFile(file.absolutePath)
@@ -771,6 +779,9 @@ export async function handleArtifactComments(
       return jsonReply(reply, 200, await shellShareState(resolved.id))
     }
     if (op === 'link-update') {
+      if (!(await sharedArtifact(resolved.id))) {
+        throw new ArtifactError('not_shared', "it isn't shared")
+      }
       const want = Number(body.version)
       await shareArtifactLatest(
         resolved.id,
