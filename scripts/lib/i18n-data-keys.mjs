@@ -33,6 +33,9 @@
  * 漏收一个合法字段只会少判一处(门不误红),误收则每次提交都红 —— 方向必须偏向后者。
  */
 const KEY_FIELD_RE = /([A-Za-z_$][A-Za-z0-9_$]*Key)\s*:\s*(?:'([^']*)'|"([^"]*)"|`([^`]*)`)/g
+/** 数据表行内显式 namespace 字段(如设置入口项的 `namespace: 'tenantApps'`),覆盖模块级默认命名空间。 */
+const ROW_NAMESPACE_RE = /\{[^{}]*\bnamespace\s*:\s*['"]([^'"]+)['"][^{}]*\}/g
+const ROW_KEY_FIELD_RE = /([A-Za-z_$][A-Za-z0-9_$]*Key)\s*:\s*(?:'([^']*)'|"([^"]*)"|`([^`]*)`)/g
 
 /** KEY_FIELD_RE 的字段名白名单(小写前缀比较;`*Key` 后缀由正则保证) */
 const HUMAN_TEXT_KEY_PREFIX =
@@ -122,6 +125,17 @@ export function extractKeyRefs(src, opts = {}) {
     fieldValues.get(field).add(value)
   }
 
+  // 行级命名空间:同一数据文件里少数行显式声明 namespace 时,仅这些行的文案键改归该命名空间。
+  const rowNamespaces = new Map()
+  for (const row of src.matchAll(ROW_NAMESPACE_RE)) {
+    const ns = row[1]
+    for (const m of row[0].matchAll(ROW_KEY_FIELD_RE)) {
+      const field = m[1]
+      const value = m[2] ?? m[3] ?? m[4]
+      if (value && isHumanTextKeyField(field, value)) rowNamespaces.set(`${field}\u0000${value}`, ns)
+    }
+  }
+
   const refs = []
   for (const [field, values] of fieldValues) {
     const re = callArgRe(field)
@@ -136,7 +150,15 @@ export function extractKeyRefs(src, opts = {}) {
         for (const value of values) {
           // 值可能自带完整路径('chat.x.y'),也可能只是相对子键 —— 两种都放进候选:
           // classifyRef 会先试 `登记ns.value`,再试 `value` 本身,谁命中算谁。
-          refs.push({ field, value, vars: [], namespaces: registered, decidable: true, globalPath: value.includes('.') })
+          const rowNs = rowNamespaces.get(`${field}\u0000${value}`)
+          refs.push({
+            field,
+            value,
+            vars: [],
+            namespaces: rowNs ? [rowNs] : registered,
+            decidable: true,
+            globalPath: value.includes('.'),
+          })
         }
       } else if (orphanDataKeys) {
         // 第三类漏网(2026-11-22 实测):数据表住 A 文件、t() 消费在 B 文件,且 A 未登记。
@@ -154,7 +176,16 @@ export function extractKeyRefs(src, opts = {}) {
     const namespaces = consuming.length ? consuming.map((v) => translators.get(v)) : [null]
     const decidable =
       consuming.length > 0 && namespaces.every((ns) => typeof ns === 'string' && ns.length > 0)
-    for (const value of values) refs.push({ field, value, vars: [...vars], namespaces, decidable })
+    for (const value of values) {
+      const rowNs = rowNamespaces.get(`${field}\u0000${value}`)
+      refs.push({
+        field,
+        value,
+        vars: [...vars],
+        namespaces: rowNs ? [rowNs] : namespaces,
+        decidable: rowNs ? true : decidable,
+      })
+    }
   }
   return { translators, refs }
 }

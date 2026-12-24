@@ -9520,6 +9520,17 @@
       "bodiesAria": "Include request/response bodies",
       "whole": "Do not truncate bodies (default truncates above 256KB; up to 2MB when enabled)",
       "wholeAria": "Do not truncate bodies"
+    },
+    "relayObservabilityLangfuse": {
+      "applied": "Langfuse preset saved and OTLP export enabled",
+      "saveFailed": "Failed to save Langfuse preset",
+      "title": "Langfuse one-click preset",
+      "exclusive": "Platform-only: Web admin",
+      "desc": "Enter the Langfuse project public and secret keys to normalize the OTLP URL, write the Basic auth header and enable traces and metrics. The secret key is used for this submission only and never echoed.",
+      "host": "Langfuse host",
+      "publicKey": "Public Key",
+      "secretKey": "Secret Key",
+      "apply": "Apply Langfuse preset"
     }
   },
   "connectors": {
@@ -16948,7 +16959,7 @@
     "realtimeVoiceHintIdle": "Tap the mic to start talking",
     "realtimeVoiceHintConnecting": "Connecting your audio…",
     "realtimeVoiceHintListening": "Go ahead, I'm listening",
-    "realtimeVoiceHintThinking": "Got it, let me think",
+    "realtimeVoiceHintThinking": "Still thinking — speak up to change it",
     "realtimeVoiceHintSpeaking": "I'm speaking — interrupt anytime",
     "realtimeVoiceHintError": "Check your microphone or network",
     "realtimeVoiceFirstAudio": "First audio in {ms} ms",

@@ -9550,6 +9550,17 @@
       "bodiesAria": "요청/응답 본문 포함",
       "whole": "본문 자르지 않음(기본 256KB 초과 시 자름, 활성화 시 최대 2MB)",
       "wholeAria": "본문 자르지 않음"
+    },
+    "relayObservabilityLangfuse": {
+      "applied": "Langfuse 프리셋이 저장되고 OTLP 내보내기가 켜졌습니다",
+      "saveFailed": "Langfuse 프리셋 저장 실패",
+      "title": "Langfuse 원클릭 프리셋",
+      "exclusive": "플랫폼 전용: Web 관리자",
+      "desc": "Langfuse 프로젝트 공개 키와 비밀 키를 입력하면 OTLP 주소를 정규화하고 Basic 인증 헤더를 기록하며 traces와 metrics를 켭니다. 비밀 키는 이번 제출에만 사용되며 다시 표시되지 않습니다.",
+      "host": "Langfuse 호스트",
+      "publicKey": "공개 키(Public Key)",
+      "secretKey": "비밀 키(Secret Key)",
+      "apply": "Langfuse 프리셋 적용"
     }
   },
   "connectors": {
@@ -16978,7 +16989,7 @@
     "realtimeVoiceHintIdle": "마이크를 눌러 바로 말하세요",
     "realtimeVoiceHintConnecting": "소리를 연결하고 있어요…",
     "realtimeVoiceHintListening": "말씀하세요, 듣고 있어요",
-    "realtimeVoiceHintThinking": "들었어요, 정리해 볼게요",
+    "realtimeVoiceHintThinking": "아직 생각 중이에요. 말하면 바로 바꿀 수 있어요",
     "realtimeVoiceHintSpeaking": "말하고 있어요. 언제든 끼어들 수 있어요",
     "realtimeVoiceHintError": "마이크나 네트워크를 확인하세요",
     "realtimeVoiceFirstAudio": "첫 응답 {ms}ms",

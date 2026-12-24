@@ -1278,11 +1278,73 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
         dynamicLabel: '数据导出',
       },
       {
+        href: '/user/qr-code',
+        labelKey: 'allFeatures',
+        icon: UserCircle,
+        dynamicLabel: '我的二维码',
+      },
+      {
         href: '/settings/tenant-apps',
         labelKey: 'allFeatures',
         icon: Building2,
         dynamicLabel: '企业应用凭据',
         adminOnly: true,
+      },
+    ],
+  },
+  {
+    label: 'allExtraToolsCreation',
+    labelText: '工具与创作',
+    items: [
+      // 2026-12-24 体检整改(9.52):PDF 工具与图像生成子页此前只能先进入工具/图像生成首页再点页签，
+      // 在全部功能与站内搜索里搜不到；补录既有公开子页，名称取页面既有中文标题，不新增词条与路由。
+      {
+        href: '/tools/pdf/merge',
+        labelKey: 'allFeatures',
+        icon: FileText,
+        dynamicLabel: 'PDF 合并',
+      },
+      {
+        href: '/tools/pdf/split',
+        labelKey: 'allFeatures',
+        icon: FileText,
+        dynamicLabel: 'PDF 拆分',
+      },
+      {
+        href: '/tools/pdf/watermark',
+        labelKey: 'allFeatures',
+        icon: FileText,
+        dynamicLabel: 'PDF 水印',
+      },
+      {
+        href: '/tools/exchange-rates',
+        labelKey: 'allFeatures',
+        icon: Wallet,
+        dynamicLabel: '汇率参考与换算',
+      },
+      {
+        href: '/image-gen/templates',
+        labelKey: 'allFeatures',
+        icon: LayoutTemplate,
+        dynamicLabel: '提示词模板',
+      },
+      {
+        href: '/image-gen/gallery',
+        labelKey: 'allFeatures',
+        icon: ImageIcon,
+        dynamicLabel: '公开画廊',
+      },
+      {
+        href: '/image-gen/history',
+        labelKey: 'allFeatures',
+        icon: History,
+        dynamicLabel: '生成历史',
+      },
+      {
+        href: '/image-gen/favorites',
+        labelKey: 'allFeatures',
+        icon: Star,
+        dynamicLabel: '收藏的图片',
       },
     ],
   },

@@ -63,6 +63,7 @@ from ..core.jwt_auth import verify_access_token
 from ..core.realtime_voice_session import ACCEPTED, BARGED_IN, append_frame
 from ..core.voice_barge_in import (
     FRAME_HOP_MS,
+    MIN_VOICED_MS,
     SEGMENT_TAIL_SILENCE_MS,
     VOICED_RMS_THRESHOLD,
     policy_payload,
@@ -611,6 +612,10 @@ async def voice_stream_ws(ws: WebSocket) -> None:
     silent_ms = 0  # 连续静音累计
     opened = time.time()
     turn: asyncio.Task[Any] | None = None
+    # 本轮是否已经发出过任何音频(含等待填充音)。思考阶段还没出声时,用户再开口
+    # 可以安全打断;一旦开始出声,回声无法区分,交给客户端按段尾静默窗判打断。
+    turn_audio_started = False
+    barge_voiced_ms = 0  # 思考阶段连续人声累计(只有连续有声才计入)
     # (快照字节, 转写任务):边说边转写,commit 时能命中就省掉整段等待。
     pre_stt: tuple[bytes, asyncio.Task[str]] | None = None
 
@@ -749,6 +754,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
         emitted: list[int] = [0]
 
         async def _speak_worker() -> None:
+            nonlocal turn_audio_started
             while True:
                 item = await queue.get()
                 if item is None:
@@ -778,6 +784,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 if not is_filler:
                     await conn.text({"type": "segment_start", "index": index, "text": segment})
                 if audio:
+                    turn_audio_started = True
                     if first_audio[0] is None:
                         first_audio[0] = round((time.perf_counter() - t0) * 1000, 1)
                     await conn.binary(audio)
@@ -908,6 +915,12 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 pcm = message["bytes"]
                 if not pcm:
                     continue
+                # 上一轮自然收尾后任务对象仍挂在 turn 上;不清掉会让后续自动断句
+                # 永远过不了 turn is None,表现为首轮之后再说就没反应。
+                if turn is not None and turn.done():
+                    turn = None
+                    turn_audio_started = False
+                    barge_voiced_ms = 0
                 # ── 帧审计:不通过就丢弃该帧(不静默放行,回一条 frame 事件说明为什么)
                 verdict = _audit_frame(pcm)
                 if verdict["verdict"] not in (ACCEPTED, BARGED_IN):
@@ -924,7 +937,21 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 level = _rms(pcm)
                 if level >= VOICED_RMS_THRESHOLD:
                     silent_ms = 0
+                    # 思考阶段(本轮还没发出任何音频)用户改口:连续 300ms 人声就取消
+                    # 旧回复并保留已缓冲的新发言,后面按正常静音断句开新回合。
+                    if turn is not None and not turn.done() and not turn_audio_started:
+                        barge_voiced_ms += FRAME_HOP_MS
+                        if barge_voiced_ms >= MIN_VOICED_MS:
+                            await _cancel_turn()
+                            await conn.text({"type": "interrupted", "reason": "barge_in"})
+                            _cancel_pre_stt()
+                            turn_audio_started = False
+                            barge_voiced_ms = 0
+                            silent_ms = 0
+                    else:
+                        barge_voiced_ms = 0
                 else:
+                    barge_voiced_ms = 0
                     silent_ms += FRAME_HOP_MS
                     # 静音间隙里先把转写跑起来(2026-12-03):自动断句的判定要等到
                     # 570ms,这里 300ms 就开工,省的正是用户盯着屏幕干等的那一段。
@@ -943,11 +970,13 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                     grabbed = pre_stt
                     pre_stt = None
                     if len(pcm_all) <= _MAX_UTTERANCE_BYTES:
+                        turn_audio_started = False
+                        barge_voiced_ms = 0
                         turn = asyncio.ensure_future(_run_turn(pcm_all, grabbed))
                     continue
 
                 if turn is not None and not turn.done():
-                    # 正在回复时用户又说话:音频照收,等 commit 时打断
+                    # 正在回复时用户又说话:音频照收,客户端打断/思考阶段服务端打断
                     pass
                 buffer.extend(pcm)
                 if len(buffer) > _MAX_UTTERANCE_BYTES:
@@ -993,6 +1022,8 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 pcm_all = bytes(buffer)
                 buffer.clear()
                 silent_ms = 0
+                turn_audio_started = False
+                barge_voiced_ms = 0
                 grabbed = pre_stt
                 pre_stt = None
                 if pcm_all:
@@ -1023,6 +1054,8 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 _cancel_pre_stt()
                 buffer.clear()
                 silent_ms = 0
+                turn_audio_started = False
+                barge_voiced_ms = 0
                 turn = asyncio.ensure_future(_run_turn(b"", None, typed_text=typed))
                 continue
 
@@ -1031,6 +1064,8 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                 _cancel_pre_stt()
                 buffer.clear()
                 silent_ms = 0
+                turn_audio_started = False
+                barge_voiced_ms = 0
                 await conn.text({"type": "interrupted", "reason": "interrupt"})
                 continue
 

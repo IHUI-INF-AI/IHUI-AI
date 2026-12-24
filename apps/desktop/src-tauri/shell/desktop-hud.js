@@ -75,7 +75,8 @@
   var previewLaunch = /(?:\?|&)preview=launch(?:&|$)/.test(window.location.search);
   var previewActivate = /(?:\?|&)preview=activate(?:&|$)/.test(window.location.search);
   var previewModeChip = /(?:\?|&)preview=mode(?:&|$)/.test(window.location.search);
-  var previewMode = previewCommand || previewDraft || previewVoiceText || previewTyping || previewTypingIdle || previewAsk || previewPrivacy || previewPrivacyAction || previewRollback || previewLoop || previewMismatch || previewWait || previewWaitControl || previewLaunch || previewActivate || previewModeChip || /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
+  var previewBargeIn = /(?:\?|&)preview=barge-in(?:&|$)/.test(window.location.search);
+  var previewMode = previewCommand || previewDraft || previewVoiceText || previewTyping || previewTypingIdle || previewAsk || previewPrivacy || previewPrivacyAction || previewRollback || previewLoop || previewMismatch || previewWait || previewWaitControl || previewLaunch || previewActivate || previewModeChip || previewBargeIn || /(?:\?|&)preview=1(?:&|$)/.test(window.location.search);
   var commandBusy = false;
   var lastVoiceCommandSeq = 0;
   var voiceQuickBusy = false;
@@ -202,7 +203,12 @@
       case 'listening':
         return { label: '我在听', sub: caption ? '你说：' + caption : '直接说，说完我接着办' };
       case 'thinking':
-        return { label: '我在想', sub: caption ? '你说：' + caption : '听到了，正在组织下一步' };
+        return {
+          label: '我在想',
+          sub: caption
+            ? '可直接改口 · 你说：' + caption
+            : '正在想 · 直接开口可以改口'
+        };
       case 'speaking':
         return { label: '我在回答', sub: caption ? '我说：' + caption : '随时插话打断我' };
       case 'error':
@@ -862,6 +868,22 @@
       setCommandOpen(true);
       commandInput.value = '把三条要点整理成待办';
       commandInput.placeholder = '直接打字，点「发给语音」说给助手听';
+      return;
+    }
+    if (previewBargeIn) {
+      applySnapshot({
+        voiceState: 'thinking',
+        volume: 0,
+        caption: '等等，先别发，改成只整理三行',
+        voiceTranscript: '等等，先别发，改成只整理三行',
+        computer: {
+          enabled: true,
+          mode: 'standard',
+          active: false,
+          stopped: false,
+          userTaken: false
+        }
+      });
       return;
     }
     if (previewDraft) {

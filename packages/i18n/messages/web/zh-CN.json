@@ -9520,6 +9520,17 @@
       "bodiesAria": "附带请求响应正文",
       "whole": "正文不截断（默认超过 256KB 截断；开启后上限 2MB）",
       "wholeAria": "正文不截断"
+    },
+    "relayObservabilityLangfuse": {
+      "applied": "Langfuse 预设已写入并开启 OTLP 导出",
+      "saveFailed": "Langfuse 预设保存失败",
+      "title": "Langfuse 一键预设",
+      "exclusive": "平台独占：Web 管理端",
+      "desc": "填入 Langfuse 项目公钥与私钥，自动规范 OTLP 地址、写入 Basic 鉴权头并开启 traces 与 metrics。私钥只用于本次提交，不会回显。",
+      "host": "Langfuse 主机",
+      "publicKey": "公钥（Public Key）",
+      "secretKey": "私钥（Secret Key）",
+      "apply": "应用 Langfuse 预设"
     }
   },
   "connectors": {
@@ -16958,7 +16969,7 @@
     "realtimeVoiceHintIdle": "点麦克风直接说话",
     "realtimeVoiceHintConnecting": "正在把声音接上…",
     "realtimeVoiceHintListening": "你说，我听着",
-    "realtimeVoiceHintThinking": "听到了，让我组织一下",
+    "realtimeVoiceHintThinking": "还在想，直接开口就能改口",
     "realtimeVoiceHintSpeaking": "我在说，你随时能打断",
     "realtimeVoiceHintError": "检查一下麦克风或网络",
     "realtimeVoiceFirstAudio": "首响 {ms} 毫秒",
