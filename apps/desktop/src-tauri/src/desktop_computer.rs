@@ -2795,6 +2795,35 @@ struct WindowMoveSpec {
     y: Option<i32>,
     width: Option<i32>,
     height: Option<i32>,
+    dx: Option<i32>,
+    dy: Option<i32>,
+    center: bool,
+}
+
+fn parse_window_center_flag(params: &Value) -> Result<bool, ComputerError> {
+    match params.get("center") {
+        None | Some(Value::Null) => Ok(false),
+        Some(Value::Bool(value)) => Ok(*value),
+        Some(_) => Err(ComputerError::invalid("center 必须是布尔值")),
+    }
+}
+
+fn optional_relative_window_offset(
+    params: &Value,
+    key: &str,
+) -> Result<Option<i32>, ComputerError> {
+    let Some(value) = optional_window_number(params, key)? else {
+        return Ok(None);
+    };
+    if value == 0 {
+        return Err(ComputerError::invalid(format!("{key} 不能为 0")));
+    }
+    if value.abs() > 10_000 {
+        return Err(ComputerError::invalid(format!(
+            "{key} 必须在 -10000-10000 之间"
+        )));
+    }
+    Ok(Some(value))
 }
 
 fn parse_topmost_enabled(params: &Value) -> Result<Option<bool>, ComputerError> {
@@ -2844,36 +2873,98 @@ fn parse_window_move_spec(params: &Value) -> Result<WindowMoveSpec, ComputerErro
         y: optional_window_number(params, "y")?,
         width: optional_window_number(params, "width")?,
         height: optional_window_number(params, "height")?,
+        dx: optional_relative_window_offset(params, "dx")?,
+        dy: optional_relative_window_offset(params, "dy")?,
+        center: parse_window_center_flag(params)?,
     };
-    if spec.x.is_none() && spec.y.is_none() && spec.width.is_none() && spec.height.is_none() {
+    let has_size = spec.width.is_some() || spec.height.is_some();
+    let has_absolute = spec.x.is_some() || spec.y.is_some();
+    let has_relative = spec.dx.is_some() || spec.dy.is_some();
+    if spec.center {
+        if has_absolute || has_relative {
+            return Err(ComputerError::invalid(
+                "center 居中不能与 x、y、dx、dy 同时使用",
+            ));
+        }
+        return Ok(spec);
+    }
+    if has_absolute && has_relative {
         return Err(ComputerError::invalid(
-            "x、y、width、height 至少提供一个",
+            "绝对位置 x/y 与相对位移 dx/dy 只能给一种",
+        ));
+    }
+    if !has_size && !has_absolute && !has_relative {
+        return Err(ComputerError::invalid(
+            "x、y、width、height、dx、dy、center 至少提供一个",
         ));
     }
     Ok(spec)
 }
 
-/// 计算窗口新矩形:未提供的字段沿用当前值;位置收敛到虚拟桌面内,保证至少 120×60
+/// 找到窗口中心点所在的那台显示器;窗口跨屏或不在任何屏内时回落到主屏(再退回第一台)。
+fn monitor_work_area_for_window(
+    monitors: &[MonitorDescriptor],
+    current: (i32, i32, i32, i32),
+) -> Option<(i32, i32, i32, i32)> {
+    let cx = current.0 + current.2 / 2;
+    let cy = current.1 + current.3 / 2;
+    let inside = |m: &&MonitorDescriptor| {
+        cx >= m.x && cx < m.x + m.width && cy >= m.y && cy < m.y + m.height
+    };
+    let chosen = monitors
+        .iter()
+        .find(inside)
+        .or_else(|| monitors.iter().find(|m| m.primary))
+        .or_else(|| monitors.first())?;
+    let work = if chosen.work_width > 0 && chosen.work_height > 0 {
+        (
+            chosen.work_x,
+            chosen.work_y,
+            chosen.work_width,
+            chosen.work_height,
+        )
+    } else {
+        (chosen.x, chosen.y, chosen.width, chosen.height)
+    };
+    Some((work.0, work.1, work.2.max(1), work.3.max(1)))
+}
+
+/// 计算窗口新矩形:未提供的字段沿用当前值;`center` 在当前显示器工作区(避开任务栏)
+/// 内居中,`dx/dy` 相对当前位置平移;最终位置收敛到虚拟桌面内,保证至少 120×60
 /// 留在屏幕可见区域,避免口令把窗口移到完全够不着的地方。
 fn window_move_bounds(
     current: (i32, i32, i32, i32),
     spec: WindowMoveSpec,
     screen: (i32, i32, i32, i32),
+    work: (i32, i32, i32, i32),
 ) -> (i32, i32, i32, i32) {
     let (cx, cy, cw, ch) = current;
     let (sx, sy, sw, sh) = screen;
+    let (wx, wy, ww, wh) = work;
     let width = spec.width.unwrap_or(cw).max(100);
     let height = spec.height.unwrap_or(ch).max(100);
+    let desired_x = if spec.center {
+        wx + (ww - width).max(0) / 2
+    } else {
+        spec.x
+            .unwrap_or_else(|| cx.saturating_add(spec.dx.unwrap_or(0)))
+    };
+    let desired_y = if spec.center {
+        wy + (wh - height).max(0) / 2
+    } else {
+        spec.y
+            .unwrap_or_else(|| cy.saturating_add(spec.dy.unwrap_or(0)))
+    };
     let min_x = sx - width + 120;
     let max_x = sx + sw - 120;
     let x = if min_x > max_x {
         sx
     } else {
-        spec.x.unwrap_or(cx).clamp(min_x, max_x)
+        desired_x.clamp(min_x, max_x)
     };
     let min_y = sy;
     let max_y = (sy + sh - 60).max(min_y);
-    let y = spec.y.unwrap_or(cy).clamp(min_y, max_y);
+    let y = desired_y.clamp(min_y, max_y);
     (x, y, width, height)
 }
 
@@ -2936,8 +3027,15 @@ fn move_window(params: &Value) -> Result<Value, ComputerError> {
         (rect.right - rect.left).max(100),
         (rect.bottom - rect.top).max(100),
     );
-    let vs = virtual_screen();
-    let (x, y, width, height) = window_move_bounds(current, spec, (vs.x, vs.y, vs.w, vs.h));
+    let monitors = crate::remote::capture::list_monitors();
+    let screen = virtual_screen_from_monitors(&monitors)
+        .map(|vs| (vs.x, vs.y, vs.w, vs.h))
+        .unwrap_or_else(|| {
+            let vs = virtual_screen();
+            (vs.x, vs.y, vs.w, vs.h)
+        });
+    let work = monitor_work_area_for_window(&monitors, current).unwrap_or(screen);
+    let (x, y, width, height) = window_move_bounds(current, spec, screen, work);
     unsafe {
         SetWindowPos(
             hwnd,
@@ -2950,13 +3048,23 @@ fn move_window(params: &Value) -> Result<Value, ComputerError> {
         )
     }
     .map_err(|e| ComputerError::execution(format!("调整窗口位置/大小失败: {e}")))?;
-    Ok(json!({
+    let mut receipt = json!({
         "windowAction": "move_window",
         "x": x,
         "y": y,
         "width": width,
         "height": height,
-    }))
+    });
+    if spec.center {
+        receipt["center"] = json!(true);
+    }
+    if let Some(dx) = spec.dx {
+        receipt["dx"] = json!(dx);
+    }
+    if let Some(dy) = spec.dy {
+        receipt["dy"] = json!(dy);
+    }
+    Ok(receipt)
 }
 
 fn number(params: &Value, key: &str) -> Result<f64, ComputerError> {
@@ -3836,11 +3944,29 @@ fn describe_action(action: &str, params: &Value) -> String {
             let y = params.get("y").and_then(Value::as_f64);
             let width = params.get("width").and_then(Value::as_f64);
             let height = params.get("height").and_then(Value::as_f64);
+            let dx = params.get("dx").and_then(Value::as_f64);
+            let dy = params.get("dy").and_then(Value::as_f64);
+            let center = params.get("center").and_then(Value::as_bool).unwrap_or(false);
             let mut parts = Vec::new();
+            if center {
+                parts.push("居中".to_string());
+            }
             if x.is_some() || y.is_some() {
                 match (x, y) {
                     (Some(x), Some(y)) => parts.push(format!("移到 ({x:.0}, {y:.0})")),
                     _ => parts.push("移动位置".to_string()),
+                }
+            }
+            if let Some(dx) = dx {
+                if dx != 0.0 {
+                    let side = if dx > 0.0 { "右" } else { "左" };
+                    parts.push(format!("向{side}移 {:.0} 像素", dx.abs()));
+                }
+            }
+            if let Some(dy) = dy {
+                if dy != 0.0 {
+                    let side = if dy > 0.0 { "下" } else { "上" };
+                    parts.push(format!("向{side}移 {:.0} 像素", dy.abs()));
                 }
             }
             if width.is_some() || height.is_some() {
@@ -4912,7 +5038,10 @@ mod tests {
                 x: Some(100),
                 y: Some(200),
                 width: Some(800),
-                height: Some(600)
+                height: Some(600),
+                dx: None,
+                dy: None,
+                center: false,
             }
         );
         assert!(parse_window_move_spec(&json!({})).is_err());
@@ -4921,17 +5050,17 @@ mod tests {
         assert!(parse_window_move_spec(&json!({"x": 1.5})).is_err());
         assert!(parse_window_move_spec(&json!({"x": "100"})).is_err());
         assert_eq!(
-            window_move_bounds((10, 20, 640, 480), spec, (0, 0, 1920, 1080)),
+            window_move_bounds((10, 20, 640, 480), spec, (0, 0, 1920, 1080), (0, 0, 1920, 1040)),
             (100, 200, 800, 600)
         );
         let huge = parse_window_move_spec(&json!({"x": 5000, "y": 5000})).unwrap();
         assert_eq!(
-            window_move_bounds((0, 0, 640, 480), huge, (0, 0, 1920, 1080)),
+            window_move_bounds((0, 0, 640, 480), huge, (0, 0, 1920, 1080), (0, 0, 1920, 1040)),
             (1800, 1020, 640, 480)
         );
         let partial = parse_window_move_spec(&json!({"width": 800})).unwrap();
         assert_eq!(
-            window_move_bounds((10, 20, 640, 480), partial, (0, 0, 1920, 1080)),
+            window_move_bounds((10, 20, 640, 480), partial, (0, 0, 1920, 1080), (0, 0, 1920, 1040)),
             (10, 20, 800, 480)
         );
         assert_eq!(
@@ -4952,6 +5081,114 @@ mod tests {
                 &json!({"x": 100, "y": 200, "width": 800, "height": 600})
             ),
             "把当前窗口移到 (100, 200)，大小 800×600"
+        );
+        assert_eq!(
+            describe_action("move_window", &json!({"center": true, "width": 800, "height": 600})),
+            "把当前窗口居中，大小 800×600"
+        );
+        assert_eq!(
+            describe_action("move_window", &json!({"dx": 100})),
+            "把当前窗口向右移 100 像素"
+        );
+        assert_eq!(
+            describe_action("move_window", &json!({"dx": -30, "dy": 50})),
+            "把当前窗口向左移 30 像素，向下移 50 像素"
+        );
+    }
+
+    #[test]
+    fn 窗口居中与相对移动参数校验和几何计算() {
+        let center = parse_window_move_spec(&json!({"center": true})).unwrap();
+        assert!(center.center && center.x.is_none() && center.width.is_none());
+        let center_sized = parse_window_move_spec(
+            &json!({"center": true, "width": 800, "height": 600}),
+        )
+        .unwrap();
+        assert!(center_sized.width == Some(800) && center_sized.height == Some(600));
+        assert!(parse_window_move_spec(&json!({"center": true, "x": 10})).is_err());
+        assert!(parse_window_move_spec(&json!({"center": true, "dx": 10})).is_err());
+        assert!(parse_window_move_spec(&json!({"center": false})).is_err());
+        assert!(parse_window_move_spec(&json!({"center": "yes"})).is_err());
+        assert!(parse_window_move_spec(&json!({"dx": 0})).is_err());
+        assert!(parse_window_move_spec(&json!({"dy": 10001})).is_err());
+        assert!(parse_window_move_spec(&json!({"dy": 10000})).is_ok());
+        assert!(parse_window_move_spec(&json!({"x": 10, "dx": 10})).is_err());
+        assert!(parse_window_move_spec(&json!({"dx": "10"})).is_err());
+        let relative = parse_window_move_spec(&json!({"dx": 100, "dy": -50})).unwrap();
+        let screen = (0, 0, 1920, 1080);
+        let work = (0, 0, 1920, 1040);
+        assert_eq!(
+            window_move_bounds((100, 200, 640, 480), relative, screen, work),
+            (200, 150, 640, 480)
+        );
+        let clamp_relative = parse_window_move_spec(&json!({"dx": 500, "dy": 500})).unwrap();
+        assert_eq!(
+            window_move_bounds((1800, 600, 640, 480), clamp_relative, screen, work),
+            (1800, 1020, 640, 480)
+        );
+        assert_eq!(
+            window_move_bounds((10, 20, 640, 480), center, screen, work),
+            (640, 280, 640, 480)
+        );
+        assert_eq!(
+            window_move_bounds((10, 20, 640, 480), center_sized, screen, work),
+            (560, 220, 800, 600)
+        );
+        let oversized = parse_window_move_spec(
+            &json!({"center": true, "width": 2600, "height": 600}),
+        )
+        .unwrap();
+        assert_eq!(
+            window_move_bounds((10, 20, 640, 480), oversized, screen, work),
+            (0, 220, 2600, 600)
+        );
+
+        let monitor = |index: usize, x: i32, y: i32, w: i32, h: i32, primary: bool| {
+            MonitorDescriptor {
+                index,
+                name: format!("DISPLAY{index}"),
+                x,
+                y,
+                width: w,
+                height: h,
+                work_x: x,
+                work_y: y,
+                work_width: w,
+                work_height: h - 40,
+                dpi_x: 96,
+                dpi_y: 96,
+                scale_percent: 100,
+                primary,
+            }
+        };
+        let monitors = vec![
+            monitor(0, 0, 0, 1920, 1080, true),
+            monitor(1, 1920, 0, 2560, 1440, false),
+        ];
+        assert_eq!(
+            monitor_work_area_for_window(&monitors, (2200, 100, 640, 480)),
+            Some((1920, 0, 2560, 1400))
+        );
+        assert_eq!(
+            monitor_work_area_for_window(&monitors, (500, 100, 640, 480)),
+            Some((0, 0, 1920, 1040))
+        );
+        assert_eq!(
+            monitor_work_area_for_window(&monitors, (-5000, -5000, 640, 480)),
+            Some((0, 0, 1920, 1040))
+        );
+        let center_second = parse_window_move_spec(
+            &json!({"center": true, "width": 800, "height": 600}),
+        )
+        .unwrap();
+        assert_eq!(
+            window_move_bounds(
+                (2200, 100, 640, 480),
+                center_second,
+                (0, 0, 4480, 1440),
+                monitor_work_area_for_window(&monitors, (2200, 100, 640, 480)).unwrap(),
+            ),
+            (2800, 400, 800, 600)
         );
     }
 
@@ -5595,5 +5832,223 @@ $script:watch.Start()
         assert_eq!(receipt["button"], "left");
         assert!(final_log.contains("DOWN:Left"), "源按钮未收到真实按下: {final_log}");
         assert!(final_log.contains("DROP:文件"), "目标按钮未收到拖放数据: {final_log}");
+    }
+
+    /// 真实桌面端到端验收(默认忽略,需交互桌面):起一个独立进程的 WinForms 窗口,
+    /// 先走本地口令「把窗口居中」验证居中到当前显示器工作区,再走「把窗口向右移 120」
+    /// 与「窗口向上移 40」验证相对移动,并回读真实窗口矩形确认系统位置确实变了。
+    #[test]
+    #[ignore = "真实桌面端到端验收:需要交互桌面,按需手动运行"]
+    fn 窗口居中与相对移动真实窗口端到端验收() {
+        use std::os::windows::process::CommandExt;
+        use std::process::{Command, Stdio};
+        use std::time::{Duration, Instant};
+
+        let stamp = now_ms();
+        let log_path = std::env::temp_dir().join(format!("ihui-window-center-e2e-{stamp}.log"));
+        let err_path = std::env::temp_dir().join(format!("ihui-window-center-e2e-{stamp}.err"));
+        let script_path = std::env::temp_dir().join(format!("ihui-window-center-e2e-{stamp}.ps1"));
+        let script = r#"
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+Add-Type @"
+using System;
+using System.Runtime.InteropServices;
+public static class IhuiWindowFixture {
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern void SwitchToThisWindow(IntPtr hWnd, bool altTab);
+    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int cmdShow);
+    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
+    [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
+    [DllImport("user32.dll")] public static extern bool AttachThreadInput(uint attach, uint attachTo, bool on);
+    [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
+    [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+    [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+    public static void Activate(IntPtr hwnd) {
+        IntPtr fg = GetForegroundWindow();
+        if (fg == hwnd) return;
+        uint pid;
+        uint fgThread = GetWindowThreadProcessId(fg, out pid);
+        uint cur = GetCurrentThreadId();
+        AttachThreadInput(cur, fgThread, true);
+        ShowWindow(hwnd, 5);
+        BringWindowToTop(hwnd);
+        SetForegroundWindow(hwnd);
+        AttachThreadInput(cur, fgThread, false);
+        if (GetForegroundWindow() != hwnd) {
+            keybd_event(0x12, 0, 0, UIntPtr.Zero);
+            SetForegroundWindow(hwnd);
+            keybd_event(0x12, 0, 2, UIntPtr.Zero);
+        }
+        if (GetForegroundWindow() != hwnd) SwitchToThisWindow(hwnd, true);
+    }
+    public static string RectOf(IntPtr hwnd) {
+        RECT r;
+        if (!GetWindowRect(hwnd, out r)) return "ERR";
+        return r.Left + "," + r.Top + "," + (r.Right - r.Left) + "," + (r.Bottom - r.Top);
+    }
+}
+"@
+$script:logFile = '__LOG__'
+$script:focus = { [IhuiWindowFixture]::Activate($script:form.Handle) }
+$script:form = New-Object System.Windows.Forms.Form
+$script:form.Text = 'IHUI窗口布局验收'
+$script:form.StartPosition = 'Manual'
+$script:form.Location = New-Object System.Drawing.Point(120, 120)
+$script:form.ClientSize = New-Object System.Drawing.Size(520, 360)
+$script:form.TopMost = $true
+$script:form.Add_Shown({
+    $script:form.Activate()
+    & $script:focus
+    Add-Content -Encoding UTF8 -LiteralPath $script:logFile 'READY'
+})
+$script:focusTimer = New-Object System.Windows.Forms.Timer
+$script:focusTimer.Interval = 250
+$script:focusTimer.Add_Tick({
+    & $script:focus
+    Add-Content -Encoding UTF8 -LiteralPath $script:logFile ("RECT:" + [IhuiWindowFixture]::RectOf($script:form.Handle))
+})
+$script:focusTimer.Start()
+$script:watch = New-Object System.Windows.Forms.Timer
+$script:watch.Interval = 18000
+$script:watch.Add_Tick({ $script:watch.Stop(); $script:form.Close() })
+$script:watch.Start()
+[System.Windows.Forms.Application]::Run($script:form)
+"#.replace("__LOG__", &log_path.to_string_lossy().replace('\\', "/"));
+        let mut script_bytes = vec![0xEF, 0xBB, 0xBF];
+        script_bytes.extend_from_slice(script.as_bytes());
+        std::fs::write(&script_path, script_bytes).expect("写入窗口布局验收夹具脚本");
+        let stderr_file = std::fs::File::create(&err_path).expect("创建夹具错误日志");
+        let mut child = Command::new("C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe")
+            .args([
+                "-NoProfile",
+                "-STA",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+            ])
+            .arg(&script_path)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::from(stderr_file))
+            .creation_flags(0x0800_0000)
+            .spawn()
+            .expect("启动窗口布局验收夹具");
+        let read_log = || std::fs::read_to_string(&log_path).unwrap_or_default();
+        let deadline = Instant::now() + Duration::from_secs(8);
+        while !read_log().contains("READY") && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        let ready_log = read_log();
+        let mut fg_ready = false;
+        let fg_deadline = Instant::now() + Duration::from_secs(6);
+        let mut last_title = String::new();
+        while Instant::now() < fg_deadline {
+            let fg = unsafe { GetForegroundWindow() };
+            last_title = window_title_text(fg);
+            if last_title == "IHUI窗口布局验收" {
+                fg_ready = true;
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        if !ready_log.contains("READY") || !fg_ready {
+            let _ = child.kill();
+            let _ = child.wait();
+            let _ = std::fs::remove_file(&script_path);
+            panic!(
+                "夹具窗口未就绪:ready={ready_log} fg_title={last_title} err={}",
+                std::fs::read_to_string(&err_path).unwrap_or_default()
+            );
+        }
+        let active = || {
+            crate::desktop_quick_commands::parse_chain("把窗口居中")
+                .and_then(|commands| commands.first().and_then(|cmd| cmd.to_desktop_action()))
+                .expect("本地口令应解析为桌面动作")
+        };
+        let (center_action, center_params) = active();
+        let center_result = move_window(&center_params);
+        let relative_result = crate::desktop_quick_commands::parse_chain("把窗口向右移 120")
+            .and_then(|commands| commands.first().and_then(|cmd| cmd.to_desktop_action()))
+            .ok_or_else(|| (String::new(), Value::Null));
+        let (relative_action, relative_params) = match relative_result {
+            Ok(pair) => pair,
+            Err(_) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                panic!("「把窗口向右移 120」未解析成桌面动作");
+            }
+        };
+        let relative_move_result = move_window(&relative_params);
+        let up_result = crate::desktop_quick_commands::parse_chain("窗口向上移 40")
+            .and_then(|commands| commands.first().and_then(|cmd| cmd.to_desktop_action()));
+        let up_exec = match up_result {
+            Some((_, params)) => {
+                Some(move_window(&params))
+            }
+            None => None,
+        };
+        let monitors = crate::remote::capture::list_monitors();
+        let centered = match &center_result {
+            Ok(value) => value.clone(),
+            Err(_) => Value::Null,
+        };
+        let width = centered["width"].as_i64().unwrap_or(0) as i32;
+        let height = centered["height"].as_i64().unwrap_or(0) as i32;
+        let initial_x = centered["x"].as_i64().unwrap_or(0) as i32;
+        let initial_y = centered["y"].as_i64().unwrap_or(0) as i32;
+        let work = monitor_work_area_for_window(&monitors, (initial_x, initial_y, width.max(100), height.max(100)));
+        let after_rect = unsafe {
+            let fg = GetForegroundWindow();
+            let mut rect = RECT::default();
+            let _ = GetWindowRect(fg, &mut rect);
+            (rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top)
+        };
+        let _ = child.kill();
+        let _ = child.wait();
+        let _ = std::fs::remove_file(&log_path);
+        let _ = std::fs::remove_file(&err_path);
+        let _ = std::fs::remove_file(&script_path);
+        assert_eq!(center_action, "move_window");
+        let centered_receipt = match center_result {
+            Ok(value) => value,
+            Err(err) => panic!("居中执行失败:{} {}", err.code, err.message),
+        };
+        let relative_receipt = match relative_move_result {
+            Ok(value) => value,
+            Err(err) => panic!("相对移动执行失败:{} {}", err.code, err.message),
+        };
+        let up_receipt = match up_exec {
+            Some(Ok(value)) => value,
+            Some(Err(err)) => panic!("向上移动执行失败:{} {}", err.code, err.message),
+            None => panic!("「窗口向上移 40」未解析成桌面动作"),
+        };
+        let work = work.expect("应能取到窗口所在显示器工作区");
+        let expected_x = work.0 + (work.2 - width).max(0) / 2;
+        let expected_y = work.1 + (work.3 - height).max(0) / 2;
+        eprintln!(
+            "window layout e2e center={centered_receipt} relative={relative_receipt} up={up_receipt} rect={after_rect:?}"
+        );
+        assert_eq!(centered_receipt["center"], true);
+        assert_eq!(centered_receipt["x"].as_i64(), Some(expected_x as i64));
+        assert_eq!(centered_receipt["y"].as_i64(), Some(expected_y as i64));
+        assert_eq!(relative_action, "move_window");
+        assert_eq!(relative_receipt["dx"], 120);
+        assert_eq!(
+            relative_receipt["x"].as_i64(),
+            Some(expected_x as i64 + 120)
+        );
+        assert_eq!(relative_receipt["y"].as_i64(), Some(expected_y as i64));
+        assert_eq!(up_receipt["dy"], -40);
+        assert_eq!(up_receipt["y"].as_i64(), Some(expected_y as i64 - 40));
+        assert_eq!(up_receipt["width"], centered_receipt["width"]);
+        assert_eq!(up_receipt["height"], centered_receipt["height"]);
+        // 回读真实窗口矩形,确认 SetWindowPos 确实把窗口放到了目标位置(允许 2px 边框误差)。
+        assert!((after_rect.0 - up_receipt["x"].as_i64().unwrap() as i32).abs() <= 2);
+        assert!((after_rect.1 - up_receipt["y"].as_i64().unwrap() as i32).abs() <= 2);
+        assert!((after_rect.2 - centered_receipt["width"].as_i64().unwrap() as i32).abs() <= 2);
+        assert!((after_rect.3 - centered_receipt["height"].as_i64().unwrap() as i32).abs() <= 2);
     }
 }

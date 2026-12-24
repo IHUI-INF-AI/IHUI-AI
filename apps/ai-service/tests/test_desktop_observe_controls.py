@@ -437,6 +437,58 @@ def test_desktop_act_routes_window_topmost_and_move_schema(monkeypatch) -> None:
     assert "move_window" in props["action"]["description"]
 
 
+def test_desktop_act_routes_window_center_and_relative_schema(monkeypatch) -> None:
+    import app.services.mcp_server as mcp_server
+
+    calls: list[tuple[str, str, dict]] = []
+
+    async def fake_agent_control(category: str, action: str, arguments: dict) -> dict:
+        calls.append((category, action, dict(arguments)))
+        return {"ok": True, "result": {"windowAction": "move_window"}}
+
+    monkeypatch.setattr(mcp_server, "_tool_agent_control", fake_agent_control)
+    centered = asyncio.run(
+        mcp_server._tool_desktop_act(
+            {"action": "move_window", "center": True, "width": 800, "height": 600}
+        )
+    )
+    relative = asyncio.run(
+        mcp_server._tool_desktop_act({"action": "move_window", "dx": 100, "dy": -50})
+    )
+    plan = asyncio.run(
+        mcp_server._tool_desktop_act(
+            {
+                "steps": [
+                    {"action": "move_window", "center": True},
+                    {"action": "move_window", "dy": 80},
+                ]
+            }
+        )
+    )
+    assert calls[0] == (
+        "computer",
+        "move_window",
+        {"center": True, "width": 800, "height": 600},
+    )
+    assert calls[1] == ("computer", "move_window", {"dx": 100, "dy": -50})
+    assert calls[2] == ("computer", "move_window", {"center": True})
+    assert calls[3] == ("computer", "move_window", {"dy": 80})
+    assert centered["ok"] and relative["ok"]
+    assert plan["ok"] and plan["completedSteps"] == 2
+    tool = next(t for t in mcp_server._TOOLS if t.name == "desktop_act")
+    props = tool.input_schema["properties"]
+    step_props = props["steps"]["items"]["properties"]
+    for holder in (props, step_props):
+        assert {"center", "dx", "dy"} <= set(holder)
+        assert holder["center"]["type"] == "boolean"
+        assert "move_window" in holder["center"]["description"]
+        assert holder["dx"]["type"] == "number"
+        assert holder["dy"]["type"] == "number"
+        assert "move_window" in holder["dx"]["description"]
+        assert "move_window" in holder["dy"]["description"]
+    assert "center=true" in props["action"]["description"]
+
+
 def test_desktop_act_routes_drag_label_and_schema(monkeypatch) -> None:
     import app.services.mcp_server as mcp_server
 

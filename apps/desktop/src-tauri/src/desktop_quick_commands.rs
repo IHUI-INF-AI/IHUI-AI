@@ -43,7 +43,15 @@ pub enum QuickCommand {
     MaximizeWindow,
     RestoreWindow,
     TopmostWindow { enabled: Option<bool> },
-    MoveWindow { x: Option<i64>, y: Option<i64>, width: Option<i64>, height: Option<i64> },
+    MoveWindow {
+        x: Option<i64>,
+        y: Option<i64>,
+        width: Option<i64>,
+        height: Option<i64>,
+        dx: Option<i64>,
+        dy: Option<i64>,
+        center: bool,
+    },
     ShowDesktop,
     ActivateWindow { window: String },
     MouseMove { x: i64, y: i64 },
@@ -169,13 +177,26 @@ impl QuickCommand {
                 y,
                 width,
                 height,
+                dx,
+                dy,
+                center,
             } => {
                 let mut map = serde_json::Map::new();
                 map.insert("kind".to_string(), json!("move_window"));
-                for (key, value) in [("x", x), ("y", y), ("width", width), ("height", height)] {
+                for (key, value) in [
+                    ("x", x),
+                    ("y", y),
+                    ("width", width),
+                    ("height", height),
+                    ("dx", dx),
+                    ("dy", dy),
+                ] {
                     if let Some(value) = value {
                         map.insert(key.to_string(), json!(value));
                     }
+                }
+                if *center {
+                    map.insert("center".to_string(), json!(true));
                 }
                 Value::Object(map)
             }
@@ -300,12 +321,25 @@ impl QuickCommand {
                 y,
                 width,
                 height,
+                dx,
+                dy,
+                center,
             } => {
                 let mut params = serde_json::Map::new();
-                for (key, value) in [("x", x), ("y", y), ("width", width), ("height", height)] {
+                for (key, value) in [
+                    ("x", x),
+                    ("y", y),
+                    ("width", width),
+                    ("height", height),
+                    ("dx", dx),
+                    ("dy", dy),
+                ] {
                     if let Some(value) = value {
                         params.insert(key.to_string(), json!(value));
                     }
+                }
+                if *center {
+                    params.insert("center".to_string(), json!(true));
                 }
                 Some(("move_window", Value::Object(params)))
             }
@@ -1860,6 +1894,109 @@ fn parse_topmost_window(s: &str) -> Option<QuickCommand> {
     None
 }
 
+/// 「把窗口居中」/「窗口居中」/「center window」:只认明确提到窗口的固定说法,
+/// 避免和正文输入、标注文字等指令抢语义;居中基准与任务栏避让由桌面动作 native 侧计算。
+fn parse_window_center(s: &str) -> Option<QuickCommand> {
+    let lower = s.to_ascii_lowercase();
+    if !(s.contains("窗口") || lower.contains("window")) {
+        return None;
+    }
+    if s.contains("拖")
+        || lower.contains("drag")
+        || s.contains("点")
+        || s.contains("击")
+        || lower.contains("click")
+        || s.contains("滚")
+        || lower.contains("scroll")
+    {
+        return None;
+    }
+    let normalized = lower.trim();
+    let matched = matches!(
+        normalized,
+        "把窗口居中"
+            | "窗口居中"
+            | "居中窗口"
+            | "居中当前窗口"
+            | "把当前窗口居中"
+            | "窗口放中间"
+            | "把窗口放中间"
+            | "把窗口放到屏幕中间"
+            | "把窗口移到屏幕中间"
+            | "把窗口放到屏幕中央"
+            | "把窗口移到屏幕中央"
+            | "把窗口放到屏幕正中间"
+            | "把窗口移到屏幕正中间"
+            | "窗口放到屏幕中央"
+            | "窗口移到屏幕中央"
+            | "窗口放到正中间"
+            | "center window"
+            | "center the window"
+            | "center current window"
+            | "center the current window"
+    );
+    if !matched {
+        return None;
+    }
+    Some(QuickCommand::MoveWindow {
+        x: None,
+        y: None,
+        width: None,
+        height: None,
+        dx: None,
+        dy: None,
+        center: true,
+    })
+}
+
+/// 「把窗口向右移 100」/「窗口往下挪 50 像素」/「move window right 100」:
+/// 复用鼠标相对移动的 `relative_offset` 方向与幅度口径,输出 dx/dy 交给原生窗口动作;
+/// 带「到/to」的绝对定位、含鼠标指针的指令与多方向摇摆说法都不接管。
+fn parse_window_relative_move(s: &str) -> Option<QuickCommand> {
+    let lower = s.to_ascii_lowercase();
+    if !(s.contains("窗口") || lower.contains("window")) {
+        return None;
+    }
+    if s.contains("鼠标")
+        || s.contains("指针")
+        || lower.contains("mouse")
+        || lower.contains("cursor")
+    {
+        return None;
+    }
+    if !(s.contains("移") || s.contains("挪") || lower.contains("move")) {
+        return None;
+    }
+    if s.contains("拖")
+        || lower.contains("drag")
+        || s.contains("点")
+        || s.contains("击")
+        || lower.contains("click")
+        || s.contains("滚")
+        || lower.contains("scroll")
+        || s.contains('到')
+        || lower.contains(" to ")
+        // 同时要求居中/多步的说法语义不单一,不能把后半句吞成单独的相对移动。
+        || s.contains("居中")
+        || lower.contains("center")
+        || s.contains("同时")
+        || s.contains('并')
+        || s.contains("然后")
+    {
+        return None;
+    }
+    let (dx, dy) = relative_offset(s, &lower)?;
+    Some(QuickCommand::MoveWindow {
+        x: None,
+        y: None,
+        width: None,
+        height: None,
+        dx: (dx != 0).then_some(dx),
+        dy: (dy != 0).then_some(dy),
+        center: false,
+    })
+}
+
 /// 「把窗口移到 100 200」/「窗口大小设为 800 600」/「把窗口移到 100 200 大小 800 600」/
 /// 「move window to 100 200」/「resize window to 800 600」:只解析 2 个或 4 个整数,
 /// 仍交给桌面动作的窗口坐标校验与屏幕可见范围约束。
@@ -1875,6 +2012,23 @@ fn parse_window_bounds(s: &str) -> Option<QuickCommand> {
         || lower.contains("click")
         || s.contains("滚")
         || lower.contains("scroll")
+        // 带方向词的整句不按绝对坐标解析:方向只有一个时已由相对移动接管,多个方向必须交回模型。
+        || s.contains("向右")
+        || s.contains("向左")
+        || s.contains("向上")
+        || s.contains("向下")
+        || s.contains("往右")
+        || s.contains("往左")
+        || s.contains("往上")
+        || s.contains("往下")
+        || s.contains("右移")
+        || s.contains("左移")
+        || s.contains("上移")
+        || s.contains("下移")
+        || lower.contains("right")
+        || lower.contains("left")
+        || lower.contains("up ")
+        || lower.contains("down")
     {
         return None;
     }
@@ -1899,18 +2053,27 @@ fn parse_window_bounds(s: &str) -> Option<QuickCommand> {
             y: None,
             width: Some(nums[0]),
             height: Some(nums[1]),
+            dx: None,
+            dy: None,
+            center: false,
         }),
         2 if is_move && !is_size => Some(QuickCommand::MoveWindow {
             x: Some(nums[0]),
             y: Some(nums[1]),
             width: None,
             height: None,
+            dx: None,
+            dy: None,
+            center: false,
         }),
         4 if is_move && is_size => Some(QuickCommand::MoveWindow {
             x: Some(nums[0]),
             y: Some(nums[1]),
             width: Some(nums[2]),
             height: Some(nums[3]),
+            dx: None,
+            dy: None,
+            center: false,
         }),
         _ => None,
     }
@@ -1971,6 +2134,12 @@ fn parse_single_normalized(input: &str) -> Option<QuickCommand> {
         return Some(QuickCommand::ShowDesktop);
     }
     if let Some(cmd) = parse_topmost_window(&input) {
+        return Some(cmd);
+    }
+    if let Some(cmd) = parse_window_center(&input) {
+        return Some(cmd);
+    }
+    if let Some(cmd) = parse_window_relative_move(&input) {
         return Some(cmd);
     }
     if let Some(cmd) = parse_window_bounds(&input) {
@@ -3291,7 +3460,10 @@ mod tests {
                 x: Some(100),
                 y: Some(200),
                 width: None,
-                height: None
+                height: None,
+                dx: None,
+                dy: None,
+                center: false
             }
         );
         assert_eq!(
@@ -3300,7 +3472,10 @@ mod tests {
                 x: None,
                 y: None,
                 width: Some(800),
-                height: Some(600)
+                height: Some(600),
+                dx: None,
+                dy: None,
+                center: false
             }
         );
         assert_eq!(
@@ -3309,7 +3484,10 @@ mod tests {
                 x: Some(100),
                 y: Some(200),
                 width: Some(800),
-                height: Some(600)
+                height: Some(600),
+                dx: None,
+                dy: None,
+                center: false
             }
         );
         assert_eq!(
@@ -3318,7 +3496,10 @@ mod tests {
                 x: Some(100),
                 y: Some(200),
                 width: None,
-                height: None
+                height: None,
+                dx: None,
+                dy: None,
+                center: false
             }
         );
         assert_eq!(
@@ -3327,12 +3508,132 @@ mod tests {
                 x: None,
                 y: None,
                 width: Some(800),
-                height: Some(600)
+                height: Some(600),
+                dx: None,
+                dy: None,
+                center: false
             }
         );
         assert_eq!(parse("把鼠标移到 100 200"), Some(QuickCommand::MouseMove { x: 100, y: 200 }));
         assert_eq!(parse("回到桌面").unwrap(), QuickCommand::ShowDesktop);
         assert_eq!(parse("停下").unwrap(), QuickCommand::Stop);
+    }
+
+    #[test]
+    fn parses_window_center_and_relative_move() {
+        for text in [
+            "把窗口居中",
+            "窗口居中",
+            "居中当前窗口",
+            "把窗口移到屏幕中央",
+            "把窗口放到屏幕正中间",
+            "center window",
+            "center the current window",
+        ] {
+            assert_eq!(
+                parse(text),
+                Some(QuickCommand::MoveWindow {
+                    x: None,
+                    y: None,
+                    width: None,
+                    height: None,
+                    dx: None,
+                    dy: None,
+                    center: true,
+                }),
+                "{text}"
+            );
+        }
+        assert_eq!(
+            parse("把窗口向右移 100"),
+            Some(QuickCommand::MoveWindow {
+                x: None,
+                y: None,
+                width: None,
+                height: None,
+                dx: Some(100),
+                dy: None,
+                center: false,
+            })
+        );
+        assert_eq!(
+            parse("窗口往下挪 50 像素"),
+            Some(QuickCommand::MoveWindow {
+                x: None,
+                y: None,
+                width: None,
+                height: None,
+                dx: None,
+                dy: Some(50),
+                center: false,
+            })
+        );
+        assert_eq!(
+            parse("把窗口向左移动 80"),
+            Some(QuickCommand::MoveWindow {
+                x: None,
+                y: None,
+                width: None,
+                height: None,
+                dx: Some(-80),
+                dy: None,
+                center: false,
+            })
+        );
+        assert_eq!(
+            parse("move window right 120"),
+            Some(QuickCommand::MoveWindow {
+                x: None,
+                y: None,
+                width: None,
+                height: None,
+                dx: Some(120),
+                dy: None,
+                center: false,
+            })
+        );
+        // 带「到」的是绝对定位,仍由原坐标解析接管;鼠标相对移动不受影响。
+        assert!(matches!(
+            parse("把窗口移到 100 200"),
+            Some(QuickCommand::MoveWindow { x: Some(100), y: Some(200), center: false, .. })
+        ));
+        assert_eq!(
+            parse("鼠标向右移 100"),
+            Some(QuickCommand::MouseMoveRelative { dx: 100, dy: 0 })
+        );
+        assert_eq!(parse("把窗口向右移到 100"), None);
+        assert_eq!(parse("把窗口向右移 100 往左移 50"), None);
+        assert_eq!(parse("把窗口居中并向右移 100"), None);
+        assert_eq!(parse("窗口左右移动 100"), None);
+        let center = QuickCommand::MoveWindow {
+            x: None,
+            y: None,
+            width: None,
+            height: None,
+            dx: None,
+            dy: None,
+            center: true,
+        };
+        let center_json = center.to_json();
+        assert_eq!(center_json["center"], true);
+        assert!(center_json.get("dx").is_none() && center_json.get("x").is_none());
+        let (action, params) = center.to_desktop_action().unwrap();
+        assert_eq!(action, "move_window");
+        assert_eq!(params["center"], true);
+        let relative = QuickCommand::MoveWindow {
+            x: None,
+            y: None,
+            width: None,
+            height: None,
+            dx: Some(100),
+            dy: None,
+            center: false,
+        };
+        assert_eq!(relative.to_json()["dx"], 100);
+        assert!(relative.to_json().get("center").is_none());
+        let (_, rel_params) = relative.to_desktop_action().unwrap();
+        assert_eq!(rel_params["dx"], 100);
+        assert!(rel_params.get("center").is_none());
     }
 
     #[test]
