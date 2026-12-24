@@ -50,6 +50,7 @@ import {
   type PptxNewShape,
   type PptxNewTable,
   type PptxPatchReason,
+  type PptxShapeGradient,
   type PptxShapeLayerMove,
   type PptxShapeLineDash,
   type PptxShapePreset,
@@ -394,10 +395,57 @@ const SHAPE_SHADOW_OPTIONS: readonly { readonly value: string; readonly labelKey
   { value: 'outer', labelKey: 'shadowOuter' },
 ]
 
+const SHAPE_GRADIENT_OPTIONS: readonly {
+  readonly value: string
+  readonly labelKey: string
+  readonly gradient: PptxShapeGradient | null
+}[] = [
+  { value: '', labelKey: 'gradientNone', gradient: null },
+  {
+    value: 'ocean',
+    labelKey: 'gradientOcean',
+    gradient: { from: '#38BDF8', to: '#1D4ED8', angle: 0 },
+  },
+  {
+    value: 'sunset',
+    labelKey: 'gradientSunset',
+    gradient: { from: '#FDE68A', to: '#EA580C', angle: 0 },
+  },
+  {
+    value: 'forest',
+    labelKey: 'gradientForest',
+    gradient: { from: '#86EFAC', to: '#047857', angle: 0 },
+  },
+  {
+    value: 'violet',
+    labelKey: 'gradientViolet',
+    gradient: { from: '#C4B5FD', to: '#5B21B6', angle: 90 },
+  },
+  {
+    value: 'slate',
+    labelKey: 'gradientSlate',
+    gradient: { from: '#E5E7EB', to: '#374151', angle: 90 },
+  },
+]
+
+function sameGradient(
+  a: PptxShapeGradient | null | undefined,
+  b: PptxShapeGradient | null | undefined,
+): boolean {
+  if (!a && !b) return true
+  if (!a || !b) return false
+  return (
+    a.from.toUpperCase() === b.from.toUpperCase() &&
+    a.to.toUpperCase() === b.to.toUpperCase() &&
+    Math.abs(a.angle - b.angle) < 0.001
+  )
+}
+
 function shapeDraftBase(shape: UiShape): ShapeDraftState {
   return {
     preset: shape.preset,
     fill: shape.fill ?? '',
+    fillGradient: shape.fillGradient ?? null,
     line: shape.line ?? '',
     lineWidth: shape.lineWidth > 0 ? shape.lineWidth : 1,
     lineDash: shape.lineDash ?? 'solid',
@@ -422,6 +470,7 @@ function colorOptionsWith(
 interface ShapeDraftState {
   readonly preset: PptxShapePreset
   readonly fill: string
+  readonly fillGradient: PptxShapeGradient | null
   readonly line: string
   readonly lineWidth: number
   readonly lineDash: PptxShapeLineDash
@@ -1030,6 +1079,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         const styleChanged =
           draft.preset !== shape.preset ||
           (draft.fill || null) !== shape.fill ||
+          !sameGradient(draft.fillGradient, shape.fillGradient ?? null) ||
           (draft.line || null) !== shape.line ||
           Math.abs(draft.lineWidth - shape.lineWidth) > 0.001 ||
           draft.lineDash !== (shape.lineDash ?? 'solid') ||
@@ -1135,6 +1185,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       return (
         draft.preset !== shape.preset ||
         (draft.fill || null) !== shape.fill ||
+        !sameGradient(draft.fillGradient, shape.fillGradient ?? null) ||
         (draft.line || null) !== shape.line ||
         Math.abs(draft.lineWidth - shape.lineWidth) > 0.001 ||
         draft.lineDash !== (shape.lineDash ?? 'solid') ||
@@ -1741,6 +1792,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       name: t('shapeName', { ordinal }),
       preset: 'rect',
       fill: '#E5E7EB',
+      fillGradient: null,
       line: '#4B5563',
       lineWidth: 2,
       lineDash: 'solid',
@@ -2285,6 +2337,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
               name: shape.name,
               box: current.box,
               fill: current.fill || null,
+              fillGradient: current.fillGradient,
               line: current.line || null,
               lineWidth: current.lineWidth,
               lineDash: current.lineDash,
@@ -2456,6 +2509,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
               name: shape.name,
               box: current.box,
               fill: current.fill || null,
+              fillGradient: current.fillGradient,
               line: current.line || null,
               lineWidth: current.lineWidth,
               lineDash: current.lineDash,
@@ -2468,6 +2522,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           const changed =
             current.preset !== shape.preset ||
             (current.fill || null) !== shape.fill ||
+            !sameGradient(current.fillGradient, shape.fillGradient ?? null) ||
             (current.line || null) !== shape.line ||
             Math.abs(current.lineWidth - shape.lineWidth) > 0.001 ||
             current.lineDash !== (shape.lineDash ?? 'solid') ||
@@ -2480,6 +2535,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
               sourceIndex: shape.sourceIndex,
               preset: current.preset,
               fill: current.fill || null,
+              fillGradient: current.fillGradient,
               line: current.line || null,
               lineWidth: current.lineWidth,
               lineDash: current.lineDash,
@@ -3341,6 +3397,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                               !shape.added &&
                               (state.preset !== shape.preset ||
                                 (state.fill || null) !== shape.fill ||
+                                !sameGradient(state.fillGradient, shape.fillGradient ?? null) ||
                                 (state.line || null) !== shape.line ||
                                 Math.abs(state.lineWidth - shape.lineWidth) > 0.001 ||
                                 state.lineDash !== (shape.lineDash ?? 'solid') ||
@@ -3350,6 +3407,13 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                 !sameBox(box, shape.box))
                             const modified = shape.added || styleChanged || state.layer !== null
                             const fillOptions = colorOptionsWith(SHAPE_FILL_OPTIONS, state.fill)
+                            const gradientValue = state.fillGradient
+                              ? (SHAPE_GRADIENT_OPTIONS.find(
+                                  (option) =>
+                                    option.gradient &&
+                                    sameGradient(option.gradient, state.fillGradient),
+                                )?.value ?? 'custom')
+                              : ''
                             const lineOptions = colorOptionsWith(SHAPE_LINE_OPTIONS, state.line)
                             const lineWidthValue = SHAPE_LINE_WIDTH_OPTIONS.includes(
                               state.lineWidth as (typeof SHAPE_LINE_WIDTH_OPTIONS)[number],
@@ -3450,13 +3514,43 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                     <select
                                       value={state.fill}
                                       onChange={(event) =>
-                                        patchShapeDraft(shape, { fill: event.target.value })
+                                        patchShapeDraft(shape, {
+                                          fill: event.target.value,
+                                          fillGradient: null,
+                                        })
                                       }
                                       aria-label={t('shapeFillAria', { name: shape.name })}
                                       data-testid={`pptx-edit-shape-fill-${activeNumber}-${shape.sourceIndex}`}
                                       className={selectClass}
                                     >
                                       {fillOptions.map((option) => (
+                                        <option key={option.value} value={option.value}>
+                                          {t(option.labelKey)}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </label>
+                                  <label className="inline-flex items-center gap-1">
+                                    <span>{t('shapeGradient')}</span>
+                                    <select
+                                      value={gradientValue}
+                                      onChange={(event) => {
+                                        if (event.target.value === 'custom') return
+                                        const option = SHAPE_GRADIENT_OPTIONS.find(
+                                          (item) => item.value === event.target.value,
+                                        )
+                                        patchShapeDraft(shape, {
+                                          fillGradient: option?.gradient ?? null,
+                                        })
+                                      }}
+                                      aria-label={t('shapeGradientAria', { name: shape.name })}
+                                      data-testid={`pptx-edit-shape-gradient-${activeNumber}-${shape.sourceIndex}`}
+                                      className={selectClass}
+                                    >
+                                      {gradientValue === 'custom' ? (
+                                        <option value="custom">{t('gradientCustom')}</option>
+                                      ) : null}
+                                      {SHAPE_GRADIENT_OPTIONS.map((option) => (
                                         <option key={option.value} value={option.value}>
                                           {t(option.labelKey)}
                                         </option>
