@@ -792,6 +792,16 @@ export class BillingUnavailableError extends Error {
   }
 }
 
+/** 模型既没有配置行也没有可匹配定价行:非无限额度 Key 一律拒绝,避免未知别名按 0 元放走。 */
+export class ModelPricingMissingError extends Error {
+  readonly model: string
+  constructor(model: string) {
+    super(`model_pricing_missing:${model}`)
+    this.name = 'ModelPricingMissingError'
+    this.model = model
+  }
+}
+
 async function queryPricingRows(dbModelId: string, callType: PricingCallType = 'chat') {
   const modelRows = await dbRead
     .select({
@@ -955,18 +965,27 @@ export async function calculateCost(
   let pricingDegraded = false
   try {
     let fresh = await queryPricingRows(dbModelId, callType)
-    // /v1/models 对外返回的 OpenRouter 模型 id 带 openrouter/ 前缀，而配置表存的是
-    // 不带前缀的厂商模型名(如 mistralai/mistral-large-2512)。精确查不到模型配置时
-    // 必须回退去前缀再查，否则会落到 ai_pricing 的渠道目录价(未乘零售倍率)且
-    // 拿不到采购成本列，导致对客少收、毛利缺成本。
-    if (!fresh.modelRow && /^openrouter\//i.test(dbModelId)) {
-      const aliasModelId = normalizeModelId(dbModelId.replace(/^openrouter\//i, ''))
-      if (aliasModelId && aliasModelId !== dbModelId) {
+    // /v1 路由（relay-channel-router）会按最后一个 `/` 取裸模型名选渠道，但计费此前按原始
+    // 请求名精确查表：客户端只要把模型写成 `workbuddy/step-5`、`zhipu/glm-5.4` 等带供应
+    // 商前缀的形态，路由能用、定价却查不到 → source=default 全 0 元免费放行。
+    // 精确查不到时必须按与路由一致的剥前缀口径回退，避免同一模型两个名字两套价格。
+    // 另外精确行若只有 0 价的配置占位且没有定价行，也继续回退找真正带价的那一行。
+    const exactPrice =
+      Math.max(0, Number(fresh.modelRow?.inputPricePer1k ?? 0)) +
+      Math.max(0, Number(fresh.modelRow?.outputPricePer1k ?? 0))
+    const needsAliasFallback =
+      !fresh.modelRow || (!fresh.pricingRow && fresh.modelRow !== undefined && exactPrice <= 0)
+    if (needsAliasFallback && dbModelId.includes('/')) {
+      const parts = dbModelId.split('/').filter(Boolean)
+      for (let i = 1; i < parts.length; i += 1) {
+        const aliasModelId = normalizeModelId(parts.slice(i).join('/'))
+        if (!aliasModelId || aliasModelId === dbModelId) continue
         const aliasFresh = await queryPricingRows(aliasModelId, callType)
-        if (aliasFresh.modelRow) {
+        if (aliasFresh.pricingRow || aliasFresh.modelRow) {
           dbModelId = aliasModelId
           pricingKey = `${dbModelId}::${callType}`
           fresh = aliasFresh
+          break
         }
       }
     }
@@ -1078,8 +1097,15 @@ export async function calculateCost(
     const usd = typeof rawUsd === 'number' && Number.isFinite(rawUsd) && rawUsd > 0 ? rawUsd : null
     const dynamicCostCents =
       usd !== null ? roundCents(usd * usdToCny() * 100 * PROFIT_FACTOR * multiplier) : 0
-    const listInputPricePer1k = Math.max(0, Number(baseInputPricePer1k) || 0)
-    const listOutputPricePer1k = Math.max(0, Number(baseOutputPricePer1k) || 0)
+    // ai_pricing 的动态成本行只登记了计费模式,标价列常为 0;上游没有回传 USD 时，
+    // 若配置表里有平台零售标价必须兜底使用（否则所有付费动态模型都按 1 分/次卖，
+    // 长上下文一次就倒挂）。配置也为 0 的免费模型才继续落到最低 1 分/次。
+    const configInputPrice = Math.max(0, Number(modelRow?.inputPricePer1k ?? 0) || 0)
+    const configOutputPrice = Math.max(0, Number(modelRow?.outputPricePer1k ?? 0) || 0)
+    const listInputPricePer1k =
+      Math.max(0, Number(baseInputPricePer1k) || 0) || configInputPrice
+    const listOutputPricePer1k =
+      Math.max(0, Number(baseOutputPricePer1k) || 0) || configOutputPrice
     const listInputCostCents =
       usd === null ? roundCents(((listInputPricePer1k * promptTokens) / 1000) * multiplier) : 0
     const listOutputCostCents =
@@ -2791,6 +2817,11 @@ export async function preDeductQuota(input: PreDeductInput): Promise<PreDeductio
     // 抛出后由 v1 网关转 503 fail-closed;否则 cost=0 会静默免费放行。
     if (cost.source === 'unavailable') {
       throw new BillingUnavailableError()
+    }
+    // source=default 表示既没匹配到配置行也没匹配到定价行（常见于自造别名/下架模型）。
+    // 除无限额度内部 Key 外一律 fail-closed，禁止路由到上游后按 0 元结算。
+    if (cost.source === 'default' && !(row.tokenBalance === -1 && row.costBalanceCents === -1)) {
+      throw new ModelPricingMissingError(input.model)
     }
     const estCents = Math.max(0, cost.totalCostCents)
 

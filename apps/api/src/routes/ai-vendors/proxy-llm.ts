@@ -40,6 +40,13 @@ import {
   releaseMediaPointsHold,
 } from '../../services/media-billing.js'
 import { requireAdmin } from '../../plugins/require-permission.js'
+import {
+  seedancePromptDuration,
+  seedancePromptResolution,
+  stripSeedanceBillingDirectives,
+  videoDurationSeconds,
+  videoResolutionFactor,
+} from '../../services/media-video-params.js'
 
 /**
  * 仅 v1 网关（API Key 现金计费）内部转发携带该请求头；该请求的现金侧计费由 v1
@@ -128,29 +135,6 @@ function ratioFromSize(size: string): string {
   return `${w / g}:${h / g}`
 }
 
-/** 视频分辨率档位折算成计费秒当量（480P=1、720P=2、1080P=4，覆盖官方分档价差）。 */
-function videoResolutionFactor(raw: unknown, fallback: number): number {
-  if (typeof raw !== 'string' || !raw.trim()) return fallback
-  const v = raw.toLowerCase()
-  if (v.includes('4k')) return 6
-  if (v.includes('1080')) return 4
-  if (v.includes('720')) return 2
-  if (v.includes('480')) return 1
-  return fallback
-}
-
-/** 视频时长：非正/非法时回落到上游默认秒数，保证按秒计费不按 1 秒漏收。 */
-function videoDurationSeconds(raw: unknown, fallback: number): number {
-  const n = typeof raw === 'number' ? raw : Number(raw)
-  if (!Number.isFinite(n) || n <= 0) return fallback
-  return Math.max(1, Math.ceil(n))
-}
-
-/** 从 parameters 自由对象里读取同名参数（不信任客户端传参形状）。 */
-function nestedParameter(body: { parameters?: Record<string, unknown> }, key: string): unknown {
-  return body.parameters?.[key]
-}
-
 // Dashscope 图片编辑:qwen-image-edit/wanx 官方完整参数
 const dashscopeImageEditBody = z.object({
   prompt: z.string().optional(),
@@ -183,6 +167,10 @@ const agnesImageBody = z.object({
   size: z.string().optional(),
   ratio: z.string().optional(),
   n: z.number().int().min(1).max(10).optional(),
+})
+// SwiftAPI 上游实现硬限制 n<=4；若放行 5~10 会导致按 10 张扣费、实际只出 4 张。
+const swiftApiImageBody = agnesImageBody.extend({
+  n: z.number().int().min(1).max(4).optional(),
 })
 
 // Doubao seededit 图片编辑:官方完整参数
@@ -490,13 +478,13 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
         summary: '智汇AI 生图(GPT Image)',
         description:
           '代理调用 SwiftAPI /v1/images/generations(GPT Image 家族),' +
-          '支持 gpt-image-2 / 2.5 / 2.5-flare / 2.5-sunburst / 2.6-sunburst / 2.6-flare。',
+          '支持 gpt-image-2 / 2.5 / 2.5-flare / 2.5-sunburst / 2.6-sunburst / 2.6-flare（单次最多 4 张）。',
         tags: ['AI', 'SwiftAPI'],
-        body: agnesImageBody,
+        body: swiftApiImageBody,
       }),
     },
     async (request, reply) => {
-      const body = agnesImageBody.parse(request.body)
+      const body = swiftApiImageBody.parse(request.body)
       const prompt = body.prompt?.trim()
       if (!prompt) return reply.status(400).send(error(400, 'prompt 不能为空'))
       const bareModel = bareMediaModelId(body.model) || 'gpt-image-2.5'
@@ -574,10 +562,14 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
         { method: 'POST', body: JSON.stringify(upstreamBody) },
         90_000,
       )
-      if (data === null) return
+      if (data === null) {
+        await releaseMediaPointsHold(request)
+        return
+      }
       // 部分上游失败时仍返回 200 + body.error,需检查
       const errObj = (data as { error?: { message?: string } | string }).error
       if (errObj) {
+        await releaseMediaPointsHold(request)
         const msg = typeof errObj === 'string' ? errObj : errObj.message || JSON.stringify(errObj)
         return reply.status(502).send(error(502, `Agnes 生图失败: ${msg.slice(0, 300)}`))
       }
@@ -776,13 +768,19 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
     async (request, reply) => {
       const body = promptModelBody.parse(request.body)
       const billingModel = bareMediaModelId(body.model ?? '') || 'wan2.5-t2v-plus'
-      const duration = videoDurationSeconds(body.duration ?? nestedParameter(body, 'duration'), 5)
-      const resolution = body.resolution ?? nestedParameter(body, 'resolution') ?? body.size
+      const extraParams = body.parameters ?? {}
+      // 把「最终真正发给上游的参数」作为计费唯一输入：此前先按外层 duration/resolution
+      // 计费，再用 ...body.parameters 覆盖上游参数，客户端传外层 1 秒 + 嵌套 10 秒
+      // 就能按 1 秒付款生成 10 秒视频。现在外层覆盖嵌套、双方共用同一份结果。
+      const durationRaw = body.duration ?? extraParams.duration
+      const effectiveResolution = body.resolution ?? extraParams.resolution
+      const effectiveSize = body.aspect_ratio ?? body.size ?? extraParams.size
+      const duration = videoDurationSeconds(durationRaw, 5)
       const defaultFactor = billingModel.startsWith('wanx2.1') ? 1 : 2
       // wanx2.1 官方 480P/720P 同价，不随分辨率翻倍；其余模型按 480P=1/720P=2/1080P=4 折算。
       const factor = billingModel.startsWith('wanx2.1')
         ? 1
-        : videoResolutionFactor(resolution, defaultFactor)
+        : videoResolutionFactor(effectiveResolution ?? effectiveSize, defaultFactor)
       const billingUnits = Math.max(1, Math.ceil(duration * factor))
       if (!(await ensureMediaPointsBalance(request, reply, billingModel, 'video', billingUnits)))
         return
@@ -796,15 +794,15 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
           ...(body.negativePrompt ? { negative_prompt: body.negativePrompt } : {}),
         },
         parameters: {
-          ...(body.size ? { size: body.size } : {}),
-          ...(body.aspect_ratio ? { size: body.aspect_ratio } : {}),
-          ...(body.duration !== undefined ? { duration: body.duration } : {}),
+          ...extraParams,
+          ...(effectiveSize !== undefined ? { size: effectiveSize } : {}),
+          // 始终显式下发归一后的秒数，避免省略时依赖上游默认时长而与计费不一致。
+          duration,
           ...(body.fps !== undefined ? { fps: body.fps } : {}),
-          ...(body.resolution ? { resolution: body.resolution } : {}),
+          ...(effectiveResolution !== undefined ? { resolution: effectiveResolution } : {}),
           ...(body.prompt_extend !== undefined ? { prompt_extend: body.prompt_extend } : {}),
           ...(body.watermark !== undefined ? { watermark: body.watermark } : {}),
           ...(body.seed !== undefined ? { seed: body.seed } : {}),
-          ...(body.parameters ?? {}),
         },
       }
       const data = await callVendor(
@@ -1024,9 +1022,17 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
       if (!body.prompt || !body.image) {
         return reply.status(400).send(error(400, 'prompt 和 image 为必填'))
       }
-      if (!(await ensureMediaPointsBalance(request, reply, 'image-edit', 'image', 1))) return
+      const upstreamModel = body.model ?? 'doubao-seededit-3-0-i2i'
+      const bareRequestedModel = bareMediaModelId(upstreamModel)
+      // 缺省 seededit 没有独立定价行，沿用 image-edit 标准价；显式换用其它模型时
+      // 必须按该模型真实定价预检与结算，不能再一律按 image-edit 占位价放行。
+      const billingModel =
+        !bareRequestedModel || bareRequestedModel === 'doubao-seededit-3-0-i2i'
+          ? 'image-edit'
+          : bareRequestedModel
+      if (!(await ensureMediaPointsBalance(request, reply, billingModel, 'image', 1))) return
       const payload = {
-        model: body.model ?? 'doubao-seededit-3-0-i2i',
+        model: upstreamModel,
         prompt: body.prompt,
         image: body.image,
         ...(body.size ? { size: body.size } : {}),
@@ -1047,7 +1053,7 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
         return
       }
       recordUsage(request.userId!, 'doubao')
-      await chargeMediaPoints(request, 'image-edit', 'image', 1, request.id)
+      await chargeMediaPoints(request, billingModel, 'image', 1, request.id)
       return reply.send(success(data))
     },
   )
@@ -1183,26 +1189,31 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
     async (request, reply) => {
       const body = promptModelBody.parse(request.body)
       const billingModel = bareMediaModelId(body.model ?? '') || 'doubao-seedance-2-0'
-      const duration = videoDurationSeconds(body.duration ?? nestedParameter(body, 'duration'), 5)
+      const rawPrompt = body.prompt ?? ''
+      const durationRaw = body.duration ?? seedancePromptDuration(rawPrompt)
+      const effectiveResolution = body.resolution ?? seedancePromptResolution(rawPrompt)
+      const duration = videoDurationSeconds(durationRaw, 5)
       const billingUnits = Math.max(
         1,
-        Math.ceil(duration * videoResolutionFactor(body.resolution, 1)),
+        Math.ceil(duration * videoResolutionFactor(effectiveResolution, 1)),
       )
       if (!(await ensureMediaPointsBalance(request, reply, billingModel, 'video', billingUnits)))
         return
       // 官方方舟 contents/generations/tasks 格式:model + content[](seedance 指令式参数嵌入 prompt)
       const imageSource = body.imageUrl ?? body.image
+      const cleanedPrompt = stripSeedanceBillingDirectives(rawPrompt)
       const directives = [
-        body.resolution ? `--resolution ${body.resolution}` : '',
-        body.duration !== undefined ? `--duration ${body.duration}` : '',
+        effectiveResolution ? `--resolution ${effectiveResolution}` : '',
+        // 始终显式带归一后的秒数，保证上游实际时长与计费同源。
+        `--duration ${duration}`,
         body.aspect_ratio ? `--ratio ${body.aspect_ratio}` : '',
         body.fps !== undefined ? `--fps ${body.fps}` : '',
         body.seed !== undefined ? `--seed ${body.seed}` : '',
         body.watermark !== undefined ? `--watermark ${body.watermark}` : '',
       ].filter(Boolean)
       const textPart = directives.length
-        ? `${body.prompt ?? ''} ${directives.join(' ')}`
-        : (body.prompt ?? '')
+        ? [cleanedPrompt, directives.join(' ')].filter(Boolean).join(' ')
+        : cleanedPrompt
       const payload = {
         model: billingModel,
         content: [
@@ -1512,14 +1523,15 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
     async (request, reply) => {
       const body = promptModelBody.parse(request.body)
       const model = bareMediaModelId(body.model ?? '') || 'veo-3.1-generate-preview'
-      const duration = videoDurationSeconds(
-        body.duration ?? nestedParameter(body, 'durationSeconds'),
-        8,
-      )
-      const sampleCount = Math.max(1, Math.ceil(Number(body.n ?? 1) || 1))
-      const resRaw = String(
-        body.resolution ?? nestedParameter(body, 'resolution') ?? '',
-      ).toLowerCase()
+      const extraParams = body.parameters ?? {}
+      const rawSampleCount = Number(body.n ?? extraParams.sampleCount ?? 1)
+      const sampleCount = Number.isFinite(rawSampleCount)
+        ? Math.min(10, Math.max(1, Math.ceil(rawSampleCount)))
+        : 1
+      const durationRaw = body.duration ?? extraParams.durationSeconds ?? extraParams.duration
+      const duration = videoDurationSeconds(durationRaw, 8)
+      const effectiveResolution = body.resolution ?? extraParams.resolution
+      const resRaw = String(effectiveResolution ?? '').toLowerCase()
       const resFactor = resRaw.includes('4k') ? 1.5 : 1
       const billingUnits = Math.max(1, Math.ceil(duration * sampleCount * resFactor))
       if (!(await ensureMediaPointsBalance(request, reply, model, 'video', billingUnits))) return
@@ -1532,15 +1544,18 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
           mimeType: 'image/png',
         }
       }
+      const effectiveAspectRatio = body.size
+        ? ratioFromSize(body.size)
+        : (body.aspect_ratio ?? extraParams.aspectRatio)
       const parameters: Record<string, unknown> = {
-        ...(body.n ? { sampleCount: body.n } : {}),
-        ...(body.aspect_ratio ? { aspectRatio: body.aspect_ratio } : {}),
-        ...(body.size ? { aspectRatio: ratioFromSize(body.size) } : {}),
-        ...(body.negativePrompt ? { negativePrompt: body.negativePrompt } : {}),
-        ...(body.duration !== undefined ? { durationSeconds: body.duration } : {}),
-        ...(body.resolution ? { resolution: body.resolution } : {}),
+        ...extraParams,
+        // 外层参数优先，且 sampleCount / durationSeconds 始终显式归一，计费与上游同值。
+        sampleCount,
+        ...(effectiveAspectRatio !== undefined ? { aspectRatio: effectiveAspectRatio } : {}),
+        ...(body.negativePrompt !== undefined ? { negativePrompt: body.negativePrompt } : {}),
+        durationSeconds: duration,
+        ...(effectiveResolution !== undefined ? { resolution: effectiveResolution } : {}),
         ...(body.seed !== undefined ? { seed: body.seed } : {}),
-        ...(body.parameters ?? {}),
       }
       const data = await callVendor(
         'gemini',

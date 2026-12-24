@@ -1230,35 +1230,7 @@
     "storyP1": "2024년, 우리는 기업이 AI를 도입할 때 보편적으로 직면하는 '4대 난제'를 발견했습니다: 모델 선택의 어려움, 지식 베이스 연동의 어려움, 크로스 플랫폼 배포의 어려움, 팀 협업 및 과금의 어려움. 시중의 제품들은 하나만 해결하거나, 클로즈드 소스로 종속되거나, 너무 비싸서 사용하기 어렵습니다.",
     "storyP2": "그래서 우리는 IHUI AI를 만들었습니다: 오픈 소스, 통합, 크로스 플랫폼, 자체 호스팅 가능. 12~18개월의 자체 개발 시간을 30분 가입으로 압축했습니다.",
     "storyTitle": "왜 IHUI AI를 만들었나요?",
-    "version": "버전",
-    "platformAgentsDesc": "시각적 드래그 앤 드롭으로 AI Agent 구축, 200+ 템플릿, 플러그인/MCP 도구, 원클릭 배포.",
-    "platformAgentsTitle": "Agent 마켓플레이스 & 오케스트레이션",
-    "platformCollabDesc": "다중 테넌트 워크스페이스, 역할 권한, 크레딧 공유, 감사 로그, SSO/OAuth.",
-    "platformCollabTitle": "팀 협업",
-    "platformMcpDesc": "네이티브 Model Context Protocol 지원, 모든 MCP Server 연결, 도구 마켓 100+ 기본 제공.",
-    "platformMcpTitle": "MCP 도구 프로토콜",
-    "platformModelsDesc": "OpenAI/Claude/Qwen/DeepSeek/Zhipu/ERNIE/Doubao/Kimi/Ollama 원클릭 전환, 자동 폴백, 비용 라우팅.",
-    "platformModelsTitle": "다중 모델 통합 스케줄링",
-    "platformRagDesc": "PDF/Word/Markdown/웹 파싱, 벡터+BM25 하이브리드 검색, 중국어 친화, 지식 그래프.",
-    "platformRagTitle": "지식 베이스 RAG",
-    "platformWorkflowDesc": "비주얼 노드 캔버스, 트리거+LLM+도구+조건 분기+휴먼 인 더 루프.",
-    "platformWorkflowTitle": "워크플로 오케스트레이션",
-    "statAgents": "200+",
-    "statAgentsDesc": "Agent 템플릿",
-    "statLanguages": "5",
-    "statLanguagesDesc": "UI 언어",
-    "statOpensource": "100%",
-    "statOpensourceDesc": "핵심 오픈 소스",
-    "statUsers": "25+",
-    "statUsersDesc": "엔터프라이즈 사용자",
-    "valueCrossDesc": "Web / Desktop / 미니프로그램 / 브라우저 확장 / React Native / CLI, 하나의 코드베이스, 한 번의 배포, 모든 플랫폼 도달.",
-    "valueCrossTitle": "6개 클라이언트, 하나의 코드",
-    "valueEnterpriseDesc": "SSO/OAuth, 감사 로그, 역할 기반 권한, 자체 호스팅, 다수의 상장 기업 서비스.",
-    "valueEnterpriseTitle": "엔터프라이즈급 보안",
-    "valueFreeDesc": "월 1,000 크레딧, 모든 모델, 6개 클라이언트 모두 사용 가능. Pro ¥49/월부터, Enterprise는 자체 호스팅 지원.",
-    "valueFreeTitle": "개인용 영구 무료",
-    "valueOpenDesc": "Apache 2.0 라이선스, 핵심 코드 공개, 상업적 사용 허용, 자체 호스팅 비용 0원.",
-    "valueOpenTitle": "완전 오픈 소스"
+    "version": "버전"
   },
   "accounts": {
     "add": "계정 추가",
@@ -8107,9 +8079,6 @@
     "unknownTool": "알 수 없음",
     "executeFailed": "실행 실패"
   },
-  "agentCanvas": {
-    "title": "에이전트 캔버스"
-  },
   "agentSwarm": {
     "listViewAriaLabel": "목록 보기",
     "topologyViewAriaLabel": "토폴로지 보기"
@@ -12542,16 +12511,7 @@
     "createdLabel": "게시일",
     "updatedLabel": "업데이트",
     "favorited": "즐겨찾기됨",
-    "favoriteFailed": "즐겨찾기 작업에 실패했습니다. 나중에 다시 시도해 주세요",
-    "officialUrl": "공식 사이트",
-    "source": "출처",
-    "language": "언어 / 기술 스택",
-    "license": "라이선스",
-    "intro": "상세 소개",
-    "aiReview": "AI 한줄 평가",
-    "viewStory": "사건 흐름 보기",
-    "relatedNews": "관련 뉴스",
-    "relatedSimilar": "유사 추천"
+    "favoriteFailed": "즐겨찾기 작업에 실패했습니다. 나중에 다시 시도해 주세요"
   },
   "aiWorldEditPage": {
     "back": "뒤로",
@@ -15814,36 +15774,6 @@
     "fallbackPhoneLabel": "전화번호",
     "fallbackQqLabel": "QQ 상담"
   },
-  "contractManager": {
-    "actions": {
-      "cancel": "해지"
-    },
-    "cancelDialog": {
-      "cancelText": "취소",
-      "confirmText": "해지 확인",
-      "content": "해지 후 자동 결제되지 않으며, 현재 VIP 혜택은 만료까지 유지됩니다. 해지하시겠습니까?",
-      "title": "자동 갱신 해지"
-    },
-    "chargeStatus": {
-      "failed": "실패",
-      "processing": "처리 중",
-      "success": "성공"
-    },
-    "empty": "자동 갱신 계약 없음",
-    "fields": {
-      "chargeStatus": "결제 상태",
-      "lastCharge": "이전 결제",
-      "nextCharge": "다음 결제",
-      "signedAt": "계약 시간"
-    },
-    "planName": "월간 구독",
-    "title": "계약 관리",
-    "status": {
-      "active": "활성",
-      "pending": "계약 중",
-      "unknown": "알 수 없음"
-    }
-  },
   "course": {
     "studentCount": "수강생 {count}명",
     "empty": "강좌가 없습니다",
@@ -17266,26 +17196,6 @@
       "title": "숏드라마 에디터"
     }
   },
-  "aiApprovedRules": {
-    "title": "명령 허용 규칙",
-    "description": "승인 시 생성되는 명령 접두사 및 네트워크 대상 승인 규칙입니다. 만료 시 자동 해제되며 언제든 취소할 수 있습니다",
-    "empty": "허용 규칙이 없습니다",
-    "prefixHeader": "명령 접두사",
-    "createdAtHeader": "생성 시각",
-    "expiresAtHeader": "만료 시각",
-    "neverExpires": "만료 없음",
-    "revoke": "철회",
-    "revokeConfirmTitle": "이 규칙을 철회하시겠습니까?",
-    "revokeConfirmContent": "철회하면 접두사 \"{prefix}\" 명령은 다시 수동 승인이 필요합니다.",
-    "revokeFailed": "철회에 실패했습니다. 다시 시도해 주세요",
-    "loadFailed": "허용 규칙을 불러오지 못했습니다",
-    "refresh": "새로 고침",
-    "scopeAlways": "장기 유효",
-    "scopeSession": "이 세션",
-    "sectionCommands": "명령 접두사",
-    "sectionNetwork": "네트워크 대상",
-    "revokeConfirmContentNetwork": "취소하면 대상 \"{target}\" 접근이 다시 수동 승인을 요구합니다."
-  },
   "editor": {
     "toolApproval": {
       "grantRuleToggle": "승인하고 이런 명령 허용에 추가",
@@ -17415,8 +17325,7 @@
       "checkingAuth": "로그인 상태 확인 중...",
       "loginRequired": "로그인 후 질의응답을 확인할 수 있습니다",
       "loadFailed": "질의응답을 불러오지 못했습니다"
-    },
-    "ai": "AI 교육"
+    }
   },
   "eduAi": {
     "a2a": {
@@ -18908,7 +18817,6 @@
   },
   "fields": {
     "applyTime": "신청 시간",
-    "chargeStatus": "청구 상태",
     "cidList": {
       "available": "사용 가능한 카테고리",
       "label": "카테고리",
@@ -18939,9 +18847,7 @@
       "placeholder": "소개 입력"
     },
     "languageDifficulty": "언어 난이도",
-    "lastCharge": "마지막 청구",
     "learningObstacle": "학습 장애",
-    "nextCharge": "다음 청구",
     "orderNo": "주문 번호",
     "orderType": "주문 타입",
     "paidAt": "결제 시간",
@@ -18963,7 +18869,6 @@
     "scienceCharacteristicsPlaceholder": "학과 특기 입력",
     "scoreRange": "점수 범위",
     "scoreRangePlaceholder": "점수 범위 입력(예: 80-100)",
-    "signedAt": "계약 시간",
     "tagIdList": {
       "label": "태그",
       "placeholder": "태그 선택"
@@ -22553,30 +22458,6 @@
     "generating": "보고서 생성 중…",
     "startFailed": "시작 실패"
   },
-  "memoryManager": {
-    "title": "장기 기억 관리",
-    "extract": "이 세션에서 추출",
-    "add": "기억 추가",
-    "subtitle": "세션에 걸쳐 축적된 사용자 선호 / 프로젝트 규칙 / 교훈을 지원하며, 유형·중요도 필터링, 수동 추가, 삭제, 중요도 상향을 제공합니다.",
-    "type": "유형",
-    "importance": "중요도",
-    "all": "전체",
-    "totalCount": "총 {count}건",
-    "contentPlaceholder": "기억 내용을 입력하세요. 예: 사용자는 깔끔하고 심플한 다크 테마를 선호함",
-    "cancel": "취소",
-    "save": "저장",
-    "needLogin": "장기 기억을 관리하려면 먼저 로그인하세요(로그인 사용자만 이용 가능)",
-    "extractDone": "추출 완료: {imported}건 가져옴(신규 {added} / 병합 {merged})",
-    "empty": "장기 기억이 없습니다. 우측 상단의 '이 세션에서 추출' 또는 수동 추가를 이용하세요.",
-    "importanceValue": "중요도 {value}",
-    "boostImportance": "중요도 상향",
-    "delete": "삭제",
-    "loading": "로드 중…",
-    "extractFailed": "추출 실패",
-    "addFailed": "추가 실패",
-    "opFailed": "작업 실패",
-    "loadFailed": "장기 기억을 불러오지 못했습니다"
-  },
   "computerUse": {
     "title": "컴퓨터 사용 콕핏",
     "statusClosed": "브라우저가 열리지 않음",
@@ -25245,7 +25126,6 @@
       "example6Schedule": "매일 07:00에 실행",
       "example6Output": "AI 산업 일간 뉴스레터 작성 및 발송"
     },
-    "koubo": "나레이션",
     "kouboPage": {
       "articleNumber": "제 {n} 편",
       "articleUnit": "편",
@@ -25276,9 +25156,7 @@
       "validate": "이중 문턱 검증",
       "validateFailedPrefix": "validate 실패: "
     },
-    "subtitle": "위챗 공식계정 글 + 나레이션 대본 생성 skill, AI 대화상자에서 직접 호출 가능",
     "title": "셀프미디어 워크벤치",
-    "wechat": "WeChat",
     "wechatPage": {
       "coverLabel": "표지 이미지 경로",
       "coverPlaceholder": "output/images/cover.jpg(선택)",
@@ -27955,25 +27833,8 @@
     "emptyStepsHint": "단계가 없습니다. 아래 \"단계 추가\"를 눌러 계획을 시작하세요."
   },
   "subagent": {
-    "toolCallsTitle": "도구 호출 {n}회",
     "toolCallsCount": "도구 호출 {n}회",
-    "state": "상태",
-    "role": "역할",
-    "pendingApproval": "승인 대기",
-    "startedAt": "시작 시간",
-    "endedAt": "종료 시간",
-    "duration": "소요 시간",
-    "copyThreadId": "스레드 ID 복사",
-    "toolsCount": "도구 {n}개",
-    "active": "실행 중 {n}",
-    "done": "완료 {n}",
-    "failed": "실패 {n}",
-    "title": "하위 에이전트"
-  },
-  "chargeStatus": {
-    "success": "성공",
-    "failed": "실패",
-    "processing": "처리 중"
+    "pendingApproval": "승인 대기"
   },
   "commandArg": {
     "goalFixTs": {
@@ -28424,9 +28285,6 @@
     "failed": "실패",
     "skipped": "건너뜀"
   },
-  "actions": {
-    "cancel": "취소"
-  },
   "applications": {
     "typeTerminal": "터미널",
     "justNow": "방금 전",
@@ -28666,8 +28524,6 @@
     "instructor": "강사",
     "rating": "평점",
     "free": "무료",
-    "enrolled": "신청 완료",
-    "enroll": "신청",
     "pay": "¥{amount} 구매",
     "lessons": "레슨",
     "completed": "완료"
@@ -28898,12 +28754,6 @@
     "cancelled": "취소됨",
     "preempted": "선점됨",
     "quota_exceeded": "할당량 초과"
-  },
-  "cancelDialog": {
-    "title": "자동 갱신 해지",
-    "content": "해지 후에는 더 이상 자동 결제가 이루어지지 않으며, 현재 VIP 혜택은 만료일까지 지속됩니다. 해지하시겠습니까?",
-    "confirmText": "해지 확인",
-    "cancelText": "취소"
   },
   "skillLibrary": {
     "title": "스킬 라이브러리"
@@ -29459,7 +29309,6 @@
     "creator": "만든이",
     "uses": "사용 횟수",
     "rating": "평점",
-    "price": "가격",
     "free": "무료",
     "startChat": "대화 시작"
   },
@@ -29760,15 +29609,6 @@
     "duration": "기간",
     "days": "일",
     "benefits": "멤버십 혜택"
-  },
-  "knowledgePlanet": {
-    "title": "지식 플래닛",
-    "memberCount": "{count}명의 멤버",
-    "latestNews": "최신 뉴스",
-    "loading": "로딩 중...",
-    "loadFailed": "뉴스 로드 실패",
-    "retry": "재시도",
-    "empty": "뉴스가 없습니다"
   },
   "businessLicense": {
     "title": "회사 정보",
@@ -32206,12 +32046,6 @@
     "openExternal": "외부 브라우저에서 열기",
     "idlePlaceholder": "URL을 입력하거나 AI 메시지의 링크를 클릭하여 여세요"
   },
-  "conversationDetailMode": {
-    "label": "표시 수준",
-    "steps": "단계",
-    "commands": "명령",
-    "narrative": "서술"
-  },
   "ambientSuggestions": {
     "title": "다음 단계 제안",
     "suggestionResumeTask": "완료되지 않은 작업 계속 실행",
@@ -32409,14 +32243,6 @@
   "adminHub": {
     "title": "관리",
     "subtitle": "사이트 설정·운영·감사"
-  },
-  "domainHub": {
-    "functionCount": "총 {count}개 기능",
-    "searchPlaceholder": "기능 검색",
-    "empty": "일치하는 기능이 없습니다",
-    "subItems": "하위 항목 {count}개",
-    "quickAccess": "자주 쓰는 기능",
-    "recentlyUsed": "최근 사용"
   },
   "pwaInstall": {
     "title": "홈 화면에 추가",
@@ -34914,9 +34740,6 @@
     "loginTitle": "로그인 후 게시",
     "loginHint": "게시하려면 먼저 계정에 로그인하세요"
   },
-  "settingsHub": {
-    "title": "설정"
-  },
   "memberSettings": {
     "title": "환경 설정",
     "saving": "저장 중…",
@@ -34996,8 +34819,7 @@
     "serviceRating": "서비스 평가",
     "ratingCommentPlaceholder": "평가 메모(선택)",
     "submitRating": "평가 제출",
-    "ratingFailed": "평가 제출에 실패했습니다",
-    "subtitle": "티켓 제출, 진행 상황 확인 및 서비스 평가"
+    "ratingFailed": "평가 제출에 실패했습니다"
   },
   "teamsPage": {
     "title": "팀",
@@ -35085,9 +34907,6 @@
     "ratingCount": "{count}개 평가",
     "noRatings": "평점이 없습니다",
     "installs": "{count}회 설치",
-    "prevPage": "이전",
-    "nextPage": "다음",
-    "pageIndicator": "{page}/{total} 페이지",
     "myPurchases": "내 구매"
   },
   "masterGlobal": {
@@ -39397,13 +39216,6 @@
     "noMatchingAudit": "일치하는 감사 이벤트가 없습니다.",
     "noServerEvents": "아직 서버측 이벤트가 없습니다. 다음 게시/롤백이 기록됩니다."
   },
-  "knowledgeList": {
-    "searchPlaceholder": "지식창고 콘텐츠 검색…",
-    "searchAriaLabel": "지식 베이스 검색",
-    "searchHint": "키워드를 입력하고 Enter를 눌러 검색하세요.",
-    "empty": "아직 일치하는 콘텐츠가 없습니다.",
-    "resultCount": "총 {count} 결과"
-  },
   "telecomLicense": {
     "licenseTitle": "부가가치통신사업 경영허가증",
     "licenseSubtitle": "지린성 통신관리국 발급 · 공업정보화부 시스템에서 공개 조회 가능",
@@ -40108,14 +39920,6 @@
     "replies": "댓글 {count}",
     "anonymous": "익명"
   },
-  "taskMonitor": {
-    "sections": {
-      "progress": "진행 및 컨텍스트",
-      "activity": "실행 활동",
-      "results": "결과 및 출처",
-      "auxiliary": "보조 항목"
-    }
-  },
   "browseHistory": {
     "title": "열람 기록",
     "subtitle": "최근에 본 콘텐츠",
@@ -40245,21 +40049,6 @@
     "empty": "즐겨찾기가 없습니다",
     "fetchFailed": "즐겨찾기를 불러오지 못했습니다",
     "loginRequired": "로그인 후 즐겨찾기 항목을 볼 수 있습니다"
-  },
-  "capabilityAppDetail": {
-    "missingId": "앱 ID가 없습니다",
-    "loadFailed": "앱을 찾을 수 없거나 불러오지 못했습니다",
-    "back": "내 앱으로 돌아가기",
-    "loading": "앱 불러오는 중…",
-    "aiGenerated": "AI 생성",
-    "manualCreated": "직접 생성"
-  },
-  "newsStoryTrace": {
-    "title": "사건 흐름",
-    "hotRank": "화제 순위 {rank}위",
-    "sources": "출처 {count}곳",
-    "participants": "참여자 {count}명",
-    "viewOriginal": "원문 보기"
   },
   "workspaceError": {
     "title": "이 페이지를 지금 표시할 수 없습니다",

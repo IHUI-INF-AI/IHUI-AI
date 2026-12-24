@@ -1230,35 +1230,7 @@
     "storyP1": "2024 年，我们发现企业在落地 AI 时普遍面临\"四件套难题\":选模型难、接知识库难、跨端分发难、协作计费难。市面上的产品要么只解决一件，要么闭源锁死，要么贵到用不起。",
     "storyP2": "于是我们做了智汇 AI:开源、统一、跨端、可私有化。把 12-18 个月的自研时间，压缩到 30 分钟开通账号。",
     "storyTitle": "为什么做智汇 AI?",
-    "version": "版本",
-    "platformAgentsDesc": "可视化拖拽搭建 AI 智能体,200+ 模板，插件/MCP 工具，一键发布到任意端。",
-    "platformAgentsTitle": "智能体市场与编排",
-    "platformCollabDesc": "多租户工作区，角色权限，智汇值共享，审计日志，SSO/OAuth。",
-    "platformCollabTitle": "团队协作",
-    "platformMcpDesc": "原生 Model Context Protocol 支持，接入任意 MCP Server,工具市场 100+ 预置。",
-    "platformMcpTitle": "MCP 工具协议",
-    "platformModelsDesc": "OpenAI/Claude/通义/DeepSeek/智谱/文心/豆包/Kimi/Ollama 一键切换，自动 fallback,成本路由。",
-    "platformModelsTitle": "多模型统一调度",
-    "platformRagDesc": "PDF/Word/Markdown/网页解析，向量+BM25 混合检索，中文友好，知识图谱。",
-    "platformRagTitle": "知识库 RAG",
-    "platformWorkflowDesc": "可视化节点画布，触发器+LLM+工具+条件分支+人机协同。",
-    "platformWorkflowTitle": "工作流编排",
-    "statAgents": "200+",
-    "statAgentsDesc": "智能体模板",
-    "statLanguages": "5",
-    "statLanguagesDesc": "UI 语言",
-    "statOpensource": "100%",
-    "statOpensourceDesc": "核心开源",
-    "statUsers": "25+",
-    "statUsersDesc": "企业用户",
-    "valueCrossDesc": "Web / 桌面 / 小程序 / 浏览器插件 / React Native / CLI,一套代码，一次发布，全端触达。",
-    "valueCrossTitle": "六端同源",
-    "valueEnterpriseDesc": "SSO/OAuth、审计日志、角色权限、私有化部署，服务多家上市公司。",
-    "valueEnterpriseTitle": "企业级安全",
-    "valueFreeDesc": "每月 1000 智汇值，全模型可用，六端同发。Pro 版 ¥49/月起，企业版支持私有化。",
-    "valueFreeTitle": "个人版永久免费",
-    "valueOpenDesc": "Apache 2.0 协议，核心代码公开，商业可用，Self-host 零成本。",
-    "valueOpenTitle": "完全开源"
+    "version": "版本"
   },
   "activities": {
     "backToList": "返回活动列表",
@@ -8077,9 +8049,6 @@
     "unknownTool": "未知",
     "executeFailed": "执行失败"
   },
-  "agentCanvas": {
-    "title": "智能体画布"
-  },
   "agentSwarm": {
     "listViewAriaLabel": "列表视图",
     "topologyViewAriaLabel": "拓扑视图"
@@ -12512,16 +12481,7 @@
     "createdLabel": "发布于",
     "updatedLabel": "更新时间",
     "favorited": "已收藏",
-    "favoriteFailed": "收藏操作失败，请稍后重试",
-    "officialUrl": "官网",
-    "source": "来源",
-    "language": "语言 / 技术栈",
-    "license": "许可证",
-    "intro": "详细介绍",
-    "aiReview": "AI 速评",
-    "viewStory": "查看事件脉络",
-    "relatedNews": "相关情报",
-    "relatedSimilar": "同类推荐"
+    "favoriteFailed": "收藏操作失败，请稍后重试"
   },
   "aiWorldEditPage": {
     "back": "返回",
@@ -15805,36 +15765,6 @@
     "fallbackPhoneLabel": "联系电话",
     "fallbackQqLabel": "咨询 QQ"
   },
-  "contractManager": {
-    "actions": {
-      "cancel": "解约"
-    },
-    "cancelDialog": {
-      "cancelText": "取消",
-      "confirmText": "确认解约",
-      "content": "解约后将不再自动扣款，当前 VIP 权益持续到期满。确认解约？",
-      "title": "解约自动续费"
-    },
-    "chargeStatus": {
-      "failed": "失败",
-      "processing": "处理中",
-      "success": "成功"
-    },
-    "empty": "暂无自动续费签约",
-    "fields": {
-      "chargeStatus": "扣款状态",
-      "lastCharge": "上次扣款",
-      "nextCharge": "下次扣款",
-      "signedAt": "签约时间"
-    },
-    "planName": "连续包月订阅",
-    "title": "签约管理",
-    "status": {
-      "active": "生效中",
-      "pending": "签约中",
-      "unknown": "未知"
-    }
-  },
   "course": {
     "studentCount": "{count} 名学生",
     "empty": "暂无课程",
@@ -17257,26 +17187,6 @@
       "title": "短剧编辑器"
     }
   },
-  "aiApprovedRules": {
-    "title": "命令放行规则",
-    "description": "审批时生成的命令前缀与网络目标放行规则；到期自动过期，可随时撤销",
-    "empty": "暂无放行规则",
-    "prefixHeader": "命令前缀",
-    "createdAtHeader": "创建时间",
-    "expiresAtHeader": "过期时间",
-    "neverExpires": "永不过期",
-    "revoke": "撤销",
-    "revokeConfirmTitle": "撤销放行规则？",
-    "revokeConfirmContent": "撤销后，前缀「{prefix}」的命令将重新需要人工审批。",
-    "revokeFailed": "撤销失败，请重试",
-    "loadFailed": "加载放行规则失败",
-    "refresh": "刷新",
-    "scopeAlways": "长期生效",
-    "scopeSession": "本次会话",
-    "sectionCommands": "命令前缀",
-    "sectionNetwork": "网络目标",
-    "revokeConfirmContentNetwork": "撤销后，目标「{target}」的访问将重新需要人工审批。"
-  },
   "editor": {
     "toolApproval": {
       "grantRuleToggle": "批准并把这类命令加入放行",
@@ -17406,8 +17316,7 @@
       "checkingAuth": "正在校验登录状态...",
       "loginRequired": "请先登录后查看我的问答",
       "loadFailed": "问答加载失败"
-    },
-    "ai": "AI 教育"
+    }
   },
   "eduAi": {
     "a2a": {
@@ -18899,7 +18808,6 @@
   },
   "fields": {
     "applyTime": "申请时间",
-    "chargeStatus": "扣费状态",
     "cidList": {
       "available": "可用分类",
       "label": "分类",
@@ -18930,9 +18838,7 @@
       "placeholder": "请输入介绍内容"
     },
     "languageDifficulty": "语言难度",
-    "lastCharge": "上次扣费",
     "learningObstacle": "学习障碍",
-    "nextCharge": "下次扣费",
     "orderNo": "订单号",
     "orderType": "订单类型",
     "paidAt": "支付时间",
@@ -18954,7 +18860,6 @@
     "scienceCharacteristicsPlaceholder": "请输入学科特长",
     "scoreRange": "分数范围",
     "scoreRangePlaceholder": "请输入分数范围，如 80-100",
-    "signedAt": "签约时间",
     "tagIdList": {
       "label": "标签",
       "placeholder": "请选择标签"
@@ -22544,30 +22449,6 @@
     "generating": "正在生成报告…",
     "startFailed": "启动失败"
   },
-  "memoryManager": {
-    "title": "长期记忆管理",
-    "extract": "归纳本会话",
-    "add": "新增记忆",
-    "subtitle": "跨会话沉淀的用户偏好 / 项目约定 / 踩坑教训，支持 type 与重要度过滤、手动新增、删除与提升重要度。",
-    "type": "类型",
-    "importance": "重要度",
-    "all": "全部",
-    "totalCount": "共 {count} 条",
-    "contentPlaceholder": "输入记忆内容，例如:用户偏好清新简洁的暗色主题",
-    "cancel": "取消",
-    "save": "保存",
-    "needLogin": "请先登录后管理长期记忆(该功能仅对已登录用户开放)",
-    "extractDone": "归纳完成:导入 {imported} 条(新增 {added} / 合并 {merged})",
-    "empty": "暂无长期记忆，可点右上角'归纳本会话'或手动新增",
-    "importanceValue": "重要度 {value}",
-    "boostImportance": "提升重要度",
-    "delete": "删除",
-    "loading": "加载中…",
-    "extractFailed": "归纳失败",
-    "addFailed": "新增失败",
-    "opFailed": "操作失败",
-    "loadFailed": "加载长期记忆失败"
-  },
   "computerUse": {
     "title": "浏览器控制驾驶舱",
     "statusClosed": "浏览器未打开",
@@ -25446,7 +25327,6 @@
       "example6Schedule": "每天 07:00 执行",
       "example6Output": "整理并发送 AI 领域日报"
     },
-    "koubo": "口播",
     "kouboPage": {
       "articleNumber": "第 {n} 篇",
       "articleUnit": "篇",
@@ -25477,9 +25357,7 @@
       "validate": "双门禁验证",
       "validateFailedPrefix": "validate 失败:"
     },
-    "subtitle": "公众号文章 + 口播稿生成 skill,支持 AI 对话框直接调用",
     "title": "自媒体工作台",
-    "wechat": "微信",
     "wechatPage": {
       "coverLabel": "封面图路径",
       "coverPlaceholder": "output/images/cover.jpg(可选)",
@@ -28156,25 +28034,8 @@
     "emptyStepsHint": "暂无步骤,点击下方\"添加步骤\"开始规划"
   },
   "subagent": {
-    "toolCallsTitle": "{n} 次工具调用",
     "toolCallsCount": "工具调用 {n} 次",
-    "state": "状态",
-    "role": "角色",
-    "pendingApproval": "等待审批",
-    "startedAt": "开始时间",
-    "endedAt": "结束时间",
-    "duration": "耗时",
-    "copyThreadId": "复制线程 ID",
-    "toolsCount": "工具 {n} 个",
-    "active": "运行中 {n}",
-    "done": "完成 {n}",
-    "failed": "失败 {n}",
-    "title": "子代理"
-  },
-  "chargeStatus": {
-    "success": "成功",
-    "failed": "失败",
-    "processing": "处理中"
+    "pendingApproval": "等待审批"
   },
   "commandArg": {
     "goalFixTs": {
@@ -28625,9 +28486,6 @@
     "failed": "失败",
     "skipped": "已跳过"
   },
-  "actions": {
-    "cancel": "取消"
-  },
   "applications": {
     "typeTerminal": "终端",
     "justNow": "刚刚",
@@ -28867,8 +28725,6 @@
     "instructor": "讲师",
     "rating": "评分",
     "free": "免费",
-    "enrolled": "已报名",
-    "enroll": "报名",
     "pay": "¥{amount} 购买",
     "lessons": "课时",
     "completed": "已完成"
@@ -29099,12 +28955,6 @@
     "cancelled": "已取消",
     "preempted": "已抢占",
     "quota_exceeded": "配额超限"
-  },
-  "cancelDialog": {
-    "title": "解约自动续费",
-    "content": "解约后将不再自动扣款，当前 VIP 权益持续到期满。确认解约？",
-    "confirmText": "确认解约",
-    "cancelText": "取消"
   },
   "skillLibrary": {
     "title": "技能库"
@@ -29660,7 +29510,6 @@
     "creator": "创建者",
     "uses": "使用次数",
     "rating": "评分",
-    "price": "价格",
     "free": "免费",
     "startChat": "开始对话"
   },
@@ -29961,15 +29810,6 @@
     "duration": "时长",
     "days": "天",
     "benefits": "会员权益"
-  },
-  "knowledgePlanet": {
-    "title": "知识星球",
-    "memberCount": "{count} 位成员",
-    "latestNews": "最新资讯",
-    "loading": "加载中...",
-    "loadFailed": "资讯加载失败",
-    "retry": "重试",
-    "empty": "暂无资讯"
   },
   "businessLicense": {
     "title": "企业信息",
@@ -32407,12 +32247,6 @@
     "openExternal": "在外部浏览器打开",
     "idlePlaceholder": "输入网址或点击 AI 消息中的链接以打开"
   },
-  "conversationDetailMode": {
-    "label": "显示档位",
-    "steps": "步骤",
-    "commands": "命令",
-    "narrative": "叙述"
-  },
   "ambientSuggestions": {
     "title": "下一步建议",
     "suggestionResumeTask": "继续运行未完成的任务",
@@ -32610,14 +32444,6 @@
   "adminHub": {
     "title": "管理",
     "subtitle": "站点配置、运营与审计"
-  },
-  "domainHub": {
-    "functionCount": "共 {count} 个功能",
-    "searchPlaceholder": "搜索功能",
-    "empty": "没有匹配的功能",
-    "subItems": "共 {count} 个子项",
-    "quickAccess": "常用入口",
-    "recentlyUsed": "最近使用"
   },
   "pwaInstall": {
     "title": "安装到桌面",
@@ -34925,9 +34751,6 @@
     "loginTitle": "登录后发帖",
     "loginHint": "发帖前需要先登录账号"
   },
-  "settingsHub": {
-    "title": "设置中心"
-  },
   "memberSettings": {
     "title": "偏好设置",
     "saving": "保存中…",
@@ -35007,8 +34830,7 @@
     "serviceRating": "服务评价",
     "ratingCommentPlaceholder": "评价备注（可选）",
     "submitRating": "提交评价",
-    "ratingFailed": "评价提交失败",
-    "subtitle": "提交工单、查看进度与服务评价"
+    "ratingFailed": "评价提交失败"
   },
   "teamsPage": {
     "title": "团队",
@@ -35096,9 +34918,6 @@
     "ratingCount": "{count} 条评价",
     "noRatings": "暂无评分",
     "installs": "{count} 次安装",
-    "prevPage": "上一页",
-    "nextPage": "下一页",
-    "pageIndicator": "第 {page}/{total} 页",
     "myPurchases": "我的购买"
   },
   "masterGlobal": {
@@ -39408,13 +39227,6 @@
     "fasciaNoMatch": "没有匹配的筋膜或筋骨结构",
     "rowsUnit": "条"
   },
-  "knowledgeList": {
-    "searchPlaceholder": "搜索知识库内容…",
-    "searchAriaLabel": "搜索知识库",
-    "searchHint": "输入关键词后按回车搜索",
-    "empty": "暂无匹配内容",
-    "resultCount": "共 {count} 条结果"
-  },
   "telecomLicense": {
     "licenseTitle": "增值电信业务经营许可证",
     "licenseSubtitle": "吉林省通信管理局核发 · 可在工信部系统公开核验",
@@ -40119,14 +39931,6 @@
     "replies": "{count} 评论",
     "anonymous": "匿名"
   },
-  "taskMonitor": {
-    "sections": {
-      "progress": "进度与上下文",
-      "activity": "执行活动",
-      "results": "结果与来源",
-      "auxiliary": "辅助入口"
-    }
-  },
   "browseHistory": {
     "title": "浏览历史",
     "subtitle": "最近浏览过的内容",
@@ -40256,21 +40060,6 @@
     "empty": "暂无收藏",
     "fetchFailed": "收藏加载失败",
     "loginRequired": "请先登录后查看收藏的项目"
-  },
-  "capabilityAppDetail": {
-    "missingId": "缺少应用 ID",
-    "loadFailed": "应用不存在或加载失败",
-    "back": "返回我的应用",
-    "loading": "正在加载应用…",
-    "aiGenerated": "AI 生成",
-    "manualCreated": "手动创建"
-  },
-  "newsStoryTrace": {
-    "title": "事件脉络",
-    "hotRank": "热度榜第 {rank} 名",
-    "sources": "{count} 家来源",
-    "participants": "{count} 人参与",
-    "viewOriginal": "查看原文"
   },
   "workspaceError": {
     "title": "这个页面暂时没有正常显示",
