@@ -70,6 +70,7 @@ test('回归锁：本机加速器已迁到 1443，守望/部署脚本不再把 4
   assert.ok(watch.includes('async function waitEdgeHealthy') && watch.includes("path: '/api/health'") && watch.includes('if (await waitEdgeHealthy(serviceName, probe.timeoutMs)) return last'), '重启后不仅等端口，还必须等 /api/health=200 才算就绪')
   assert.ok(watch.includes('port ${probe.port} listening but /api/health not 200 after restart'), '端口已起但 HTTP 未恢复必须按未就绪处理，阻止继续重启主源')
   assert.ok(watch.includes('EDGE CODE CHANGING') && watch.includes('EDGE_STABLE_MS') && watch.includes('hashBeforeRestart !== current'), '边缘脚本哈希变化时必须先等稳定并在每次重启前复核，避免并发提交导致反复重启两源')
+  assert.ok(watch.includes("isDeployInProgress() && target.service !== 'IHUI-PUBLIC-EDGE'"), '部署进行中也必须允许备源公网边缘停摆自愈，避免主源滚动更新时失去兜底')
   assert.ok(watch.includes('const PUBLIC_EDGE_PROBE_HOST =') && watch.includes("'192.168.1.37'"), '备源探测应指向公网边缘监听地址')
   assert.ok(!watch.includes('waitPortListening(443'), '守望不应再探测 443（那是常驻转发器的端口）')
   const deploy = readFileSync(join(ROOT, 'deploy/win/ihui-deploy.ps1'), 'utf8')

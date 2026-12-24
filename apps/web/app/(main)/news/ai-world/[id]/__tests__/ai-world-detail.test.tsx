@@ -115,7 +115,7 @@ describe('AI 世界详情页（Web 原生）', () => {
     )
     await waitFor(() => expect(screen.getByText('生产力')).toBeTruthy())
     expect(screen.getByText(/7 aiWorld\.viewCount/)).toBeTruthy()
-    await waitFor(() => expect(screen.getByText('同类推荐')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('aiWorldDetailPage.relatedSimilar')).toBeTruthy())
     await waitFor(() => expect(screen.getByText('同类乙')).toBeTruthy())
     expect(screen.queryByText('GitHub Stars')).toBeNull()
   })
@@ -146,7 +146,7 @@ describe('AI 世界详情页（Web 原生）', () => {
       return Promise.resolve({ items: [{ id: 'n2', title: '情报乙' }] })
     })
     renderPage()
-    await waitFor(() => expect(screen.getByText('相关情报')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('aiWorldDetailPage.relatedNews')).toBeTruthy())
     await waitFor(() => expect(screen.getByText('情报乙')).toBeTruthy())
     const urls = mocks.apiOrThrow.mock.calls.map((c) => String(c[0]))
     expect(
