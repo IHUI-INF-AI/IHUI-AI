@@ -11171,6 +11171,25 @@
       "searchPlaceholder": "ニックネーム/電話番号を検索",
       "loadFailed": "審査待ち会員の読み込みに失敗しました",
       "empty": "審査待ちの会員がいません"
+    },
+    "monetizationMarginPage": {
+      "colProduct": "商品",
+      "colPrice": "販売価格",
+      "colPoints": "付与ポイント",
+      "colCost": "推定コスト",
+      "colMargin": "粗利益率",
+      "colFloor": "粗利益ライン",
+      "title": "収益モデル粗利益ダッシュボード",
+      "desc": "価格表からポイントコストと人件費コストを推定し、カテゴリの粗利益ラインを下回る商品を赤く表示します。",
+      "loading": "読み込み中",
+      "loadFailed": "読み込みに失敗しました",
+      "retry": "再試行",
+      "onSale": "販売中の商品",
+      "count": "{count} 件",
+      "revenue": "価格表の年間収益",
+      "overallMargin": "総合粗利益率",
+      "belowFloor": "粗利益ラインを下回る商品：{ids}",
+      "perProduct": "商品別粗利益"
     }
   },
   "connectors": {

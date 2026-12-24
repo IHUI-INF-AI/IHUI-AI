@@ -11171,6 +11171,25 @@
       "searchPlaceholder": "닉네임/전화번호 검색",
       "loadFailed": "검토 대기 회원을 불러오지 못했습니다",
       "empty": "검토 대기 회원이 없습니다"
+    },
+    "monetizationMarginPage": {
+      "colProduct": "상품",
+      "colPrice": "판매가",
+      "colPoints": "증정 포인트",
+      "colCost": "예상 비용",
+      "colMargin": "매출총이익률",
+      "colFloor": "이익 기준선",
+      "title": "수익 모델 매출총이익 대시보드",
+      "desc": "가격표를 기준으로 포인트 비용과 수동 제공 비용을 추정하며, 카테고리 이익 기준선을 밑도는 상품은 빨간색으로 표시됩니다.",
+      "loading": "불러오는 중",
+      "loadFailed": "불러오기 실패",
+      "retry": "다시 시도",
+      "onSale": "판매 중 상품",
+      "count": "{count}개",
+      "revenue": "가격표 연간 환산 수익",
+      "overallMargin": "종합 매출총이익률",
+      "belowFloor": "이익 기준선 미달 상품: {ids}",
+      "perProduct": "상품별 이익"
     }
   },
   "connectors": {
