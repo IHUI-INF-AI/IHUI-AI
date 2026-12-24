@@ -333,15 +333,31 @@ async def _voice_turn_stream(
     screen_cache: voice_desktop_actions.ScreenContextCache | None = None,
 ):
     """一轮语音/文字输入的回复源:按需看屏,桌面指令走既有快判安全门,否则普通聊天。"""
+    control = voice_desktop_actions.desktop_control_command(text)
+    if control:
+        control_reply = await voice_desktop_actions.run_desktop_control(
+            control, user_id=user_id
+        )
+        if control_reply is not None:
+            if screen_cache is not None:
+                screen_cache.clear()
+            yield control_reply
+            return
     screen_context = ""
     if voice_desktop_actions.needs_screen_context(text):
         screen_context = await voice_desktop_actions.resolve_screen_context(
             text, user_id, screen_cache
         )
     if voice_desktop_actions.looks_like_desktop_command(text, screen_context):
-        desktop_reply = await voice_desktop_actions.run_desktop_goal(
-            text, user_id=user_id, observation=screen_context
-        )
+        try:
+            desktop_reply = await voice_desktop_actions.run_desktop_goal(
+                text, user_id=user_id, observation=screen_context
+            )
+        except asyncio.CancelledError:
+            if screen_cache is not None:
+                screen_cache.clear()
+            await voice_desktop_actions.stop_desktop_session_after_interrupt(user_id)
+            raise
         if desktop_reply is not None:
             if screen_cache is not None:
                 screen_cache.clear()
