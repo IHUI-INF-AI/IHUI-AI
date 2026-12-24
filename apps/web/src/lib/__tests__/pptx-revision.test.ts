@@ -1576,6 +1576,80 @@ describe('pptx-revision', () => {
     expect(addedImage.crop?.bottom).toBeCloseTo(0.1, 3)
   })
 
+  it('支持给图片设置外部超链接、读取还原、清除并拒绝非法地址', async () => {
+    const original = await makeImagePptx()
+    const linked = await patchPptxEdits(original, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          imageBoxEdits: [{ sourceIndex: 0, hyperlink: 'https://example.com/pic?a=1&b=2' }],
+        },
+      ],
+    })
+    expect(linked.reason).toBeUndefined()
+    const linkedZip = await JSZip.loadAsync(linked.bytes!)
+    const relsXml = await linkedZip.file('ppt/slides/_rels/slide1.xml.rels')!.async('string')
+    expect(relsXml).toMatch(/relationships\/hyperlink"/)
+    expect(relsXml).toMatch(/Target="https:\/\/example\.com\/pic\?a=1&amp;b=2"/)
+    expect(relsXml).toMatch(/TargetMode="External"/)
+    const linkedSeed = await extractPptxEditorSeed(linked.bytes!.buffer as ArrayBuffer)
+    expect(linkedSeed.slides[0]?.images[0]?.hyperlink).toBe('https://example.com/pic?a=1&b=2')
+    const linkedDeck = await parsePptxVisual(linked.bytes!.buffer as ArrayBuffer)
+    expect(linkedDeck.slides[0]?.shapes.find((shape) => shape.kind === 'image')?.hyperlink).toBe(
+      'https://example.com/pic?a=1&b=2',
+    )
+
+    const cleared = await patchPptxEdits(linked.bytes!, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          imageBoxEdits: [{ sourceIndex: 0, hyperlink: null }],
+        },
+      ],
+    })
+    expect(cleared.reason).toBeUndefined()
+    const clearedSeed = await extractPptxEditorSeed(cleared.bytes!.buffer as ArrayBuffer)
+    expect(clearedSeed.slides[0]?.images[0]?.hyperlink).toBeUndefined()
+
+    const added = await patchPptxEdits(original, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          addedImages: [
+            {
+              name: '链接新图',
+              dataUrl: PNG_B_URL,
+              box: { x: 0.2, y: 0.2, w: 0.3, h: 0.3 },
+              hyperlink: 'mailto:pic@example.com',
+            },
+          ],
+        },
+      ],
+    })
+    expect(added.reason).toBeUndefined()
+    const addedDeck = await parsePptxVisual(added.bytes!.buffer as ArrayBuffer)
+    expect(
+      addedDeck.slides[0]?.shapes.find(
+        (shape) => shape.kind === 'image' && shape.name === '链接新图',
+      )?.hyperlink,
+    ).toBe('mailto:pic@example.com')
+
+    const invalid = await patchPptxEdits(original, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          imageBoxEdits: [{ sourceIndex: 0, hyperlink: 'javascript:alert(1)' }],
+        },
+      ],
+    })
+    expect(invalid.bytes).toBeUndefined()
+    expect(invalid.reason).toBe('hyperlink-invalid')
+  })
+
   it('提取幻灯片图片、位置尺寸与原始序号，不再计入其他元素', async () => {
     const seed = await extractPptxEditorSeed(await makeImagePptx())
     expect(seed.reason).toBeUndefined()
