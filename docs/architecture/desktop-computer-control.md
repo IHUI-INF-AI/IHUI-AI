@@ -746,6 +746,18 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **验证(2026-12-24 现读)**:`desktop-hud-ask.test.ts` **3 passed**、`realtime-voice-portal.test.tsx` **4 passed**;四文件 ESLint 通过;`node --check apps/desktop/src-tauri/shell/desktop-hud.js` 与五语 JSON 解析通过;内置浏览器真实打开 `desktop-hud.html?preview=draft` 核对「转草稿」按钮和点击后“已放进对话框草稿”占位提示,截图 `hud-draft-before.png` / `hud-draft-after.png`。
 - **复用说明**:复用既有 `ihui:hud-ask` → `appendHudAsk` 输入框草稿链与 Rust `desktop_hud_ask`;未新增 Tauri 命令/权限、未新增第二套输入框写入或自动发送逻辑。平台独占:Windows 桌面端 HUD(Web 胶囊按钮为 Web 端通用,普通浏览器无语音流时不显示转写入口)。
 
+### 8.61 官方 Skydive 对齐第十批:实时语音会话内打字回合 + 主输入框草稿带入(平台独占:Web/Windows 桌面端实时语音)
+
+沿官方对照表第 2 项继续缩小“同一会话文字与语音自由切换”差距,复用既有 VoiceStream 通道、`useRealtimeVoice` 状态机、服务端 `_run_turn` 与分句 TTS、输入区 paneId 匹配:
+
+- **服务端文字帧**:`apps/ai-service/app/routers/voice_stream.py` 新增 `_MAX_TEXT_TURN_CHARS = 4000`;`_run_turn(pcm, pre=None, *, typed_text=None)` 在 `typed_text` 非空时跳过预转写与 STT,直接送引擎生成并走既有分句 TTS。WebSocket 主循环新增 `kind == "text"` 分支:未 `start` 报 `error(stage=text)`,去首尾空白后校验非空与 4000 字上限;旧语音回合进行中先 `await _cancel_turn()` → 发 `{"type":"interrupted","reason":"text"}` → 清 `pre_stt`/音频缓冲/静音计数 → 调度 `_run_turn(b"", None, typed_text=typed)`。
+- **客户端协议**:`packages/api-client/src/endpoints/voice-stream.ts` 新增公开 `sendTextTurn(text: string): boolean`(空串/未连接返回 false,发送 `{type:'text', text:trimmed}`);原私有 `sendText` 改名 `sendJson`,协议注释补 text 帧。
+- **Web hook**:`apps/web/src/hooks/use-realtime-voice.ts` 的 `RealtimeVoiceApi` 新增 `sendText: (text:string)=>boolean`;实现先查 `client.getStatus()==='open'`,再 `stopAllAudio()`、清 `speaking`/`speakingText`/`errorText`/`reply`,设 `transcript`,调 `client.sendTextTurn`,成功后置 `thinking`。
+- **Web 胶囊打字行**:`apps/web/src/components/chat/realtime-voice-dialog.tsx` 在会话进行时显示键盘切换按钮(`data-testid="realtime-voice-type-toggle"`,五语 `chat.realtimeVoiceType`);展开第二行 `data-testid="realtime-voice-type-row"`:草稿带入按钮 `ClipboardPaste`(`data-testid="realtime-voice-draft-load"`)、输入框(Enter 发送,输入法组合中按 Enter 不误发)、发送按钮(`CornerDownLeft`,空文本或 connecting 禁用)。发送成功清空输入;无草稿时占位提示“输入框里还没有草稿”,不调用发送。
+- **主输入框草稿窄桥**:新增 `apps/web/src/lib/realtime-voice-draft.ts` 导出 `VOICE_DRAFT_QUERY_EVENT='ihui:voice-draft-query'`、`VoiceDraftQueryDetail`、`requestVoiceDraft(paneId?)`(同步派发并取第一份非空 trim 后草稿,只读、不清空、不自动发送);`use-message-input-controller.tsx` 监听该事件,按既有 `matchesPaneEvent(detail?.paneId, paneId)` 门控,把当前输入框 `value.trim()` 回填给 `detail.onDraft`;`message-input.tsx` 经 `useOptionalPaneId()` 把 `paneId` 传给 `RealtimeVoiceButton` 再透传 `RealtimeVoiceDialog`。五语 `web/{zh-CN,zh-TW,en,ja,ko}.json` 各补 5 键。
+- **验证(2026-12-24 现读)**:AI 服务 `tests/test_voice_stream_ws.py` **11 passed**(新增文字回合跳过 STT、文字打断旧语音回合、开始前/空文字/超长校验;因并发会话改坏 `tests/conftest.py`,用 `--noconftest -o addopts=""` 单文件运行,不声称整套 AI 测试通过);Web `realtime-voice-draft.test.ts` **3 passed** + `realtime-voice-portal.test.tsx` **7 passed**(合计 **10 passed**);api-client `tests/voice-stream-text.test.ts` **2 passed**;8 个改动/新 Web 文件 ESLint 退出码 0、Prettier 通过。内置浏览器真实打开本地隔离 Vite 组件预览台(真实组件/真实样式,仅用聆听态模拟与草稿响应模拟)核对展开打字行、带入草稿后发送清空,截图 `voice-capsule-type-empty.png` / `voice-capsule-type-draft.png`;未做真实麦克风端到端语音会话验收。
+- **复用说明**:复用既有 `VoiceStreamClient` WebSocket、`useRealtimeVoice` 状态机、服务端 `_run_turn` 与分句 TTS、输入区 paneId 匹配与草稿状态;新增的只是 `sendTextTurn`/`sendText` 与 `realtime-voice-draft.ts` 窄桥,未新增 Tauri 命令/权限或 GUI 工具名。平台边界:实时语音流属 Web/Windows 桌面端,RN `VoicePanel.tsx` 只有三态 UI、无 `VoiceStreamClient`,不添加假按钮。
+
 ## 9. 验证
 
 ```powershell

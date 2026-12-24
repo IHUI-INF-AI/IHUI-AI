@@ -11,7 +11,8 @@
  * (语音会话不适合无脑重连:重连即新会话,上下文要重建)。
  *
  * 协议(与 ai-service `routers/voice_stream.py`、主 API `plugins/ws-voice-stream.ts` 一致):
- *   上行文本: {type:'start',threadId?,sttLanguage?,ttsVoice?,autoCommit?,customInstructions?} / commit / interrupt / close
+ *   上行文本: {type:'start',threadId?,sttLanguage?,ttsVoice?,autoCommit?,customInstructions?} /
+ *             {type:'text',text}(文字回合:跳过转写,直接生成并语音回复) / commit / interrupt / close
  *   上行二进制: PCM 16kHz 单声道 16bit 小端,建议 100ms 一帧(3200 字节)
  *   下行文本: ready / started / frame / stt / final / segment_start / segment_end /
  *             turn_end / interrupted / closed / error
@@ -95,7 +96,11 @@ function buildVoiceWsUrl(baseUrl: string, token: string): string {
 }
 
 function isVoiceEvent(value: unknown): value is VoiceStreamEvent {
-  return typeof value === 'object' && value !== null && typeof (value as { type?: unknown }).type === 'string'
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as { type?: unknown }).type === 'string'
+  )
 }
 
 export class VoiceStreamClient {
@@ -138,7 +143,9 @@ export class VoiceStreamClient {
       this.status = 'error'
       return Promise.reject(new Error('缺少登录凭据'))
     }
-    const factory = this.options.webSocketFactory ?? ((url: string) => new WebSocket(url) as unknown as VoiceSocketLike)
+    const factory =
+      this.options.webSocketFactory ??
+      ((url: string) => new WebSocket(url) as unknown as VoiceSocketLike)
     const socket = factory(buildVoiceWsUrl(this.options.baseUrl, token))
     try {
       socket.binaryType = 'arraybuffer'
@@ -193,25 +200,30 @@ export class VoiceStreamClient {
     if (data instanceof ArrayBuffer) bytes = new Uint8Array(data)
     else if (typeof Blob !== 'undefined' && data instanceof Blob) {
       void data.arrayBuffer().then((buf) => {
-        for (const listener of this.audioListeners) listener({ index: this.currentIndex, data: new Uint8Array(buf) })
+        for (const listener of this.audioListeners)
+          listener({ index: this.currentIndex, data: new Uint8Array(buf) })
       })
       return
-    } else if (ArrayBuffer.isView(data)) bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
+    } else if (ArrayBuffer.isView(data))
+      bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
     if (bytes) {
-      for (const listener of this.audioListeners) listener({ index: this.currentIndex, data: bytes })
+      for (const listener of this.audioListeners)
+        listener({ index: this.currentIndex, data: bytes })
     }
   }
 
   /** 开始一场会话(必须在 connect 成功后调用) */
-  start(input: {
-    threadId?: string
-    sttLanguage?: string
-    ttsVoice?: string
-    autoCommit?: boolean
-    /** 本机长期自定义指令(仅作为偏好补充,服务端截断到 1200 字并禁止覆盖安全规则) */
-    customInstructions?: string
-  } = {}): void {
-    this.sendText({ type: 'start', ...input })
+  start(
+    input: {
+      threadId?: string
+      sttLanguage?: string
+      ttsVoice?: string
+      autoCommit?: boolean
+      /** 本机长期自定义指令(仅作为偏好补充,服务端截断到 1200 字并禁止覆盖安全规则) */
+      customInstructions?: string
+    } = {},
+  ): void {
+    this.sendJson({ type: 'start', ...input })
   }
 
   /** 发一帧 PCM(16kHz mono s16le);建议每 100ms 一帧 */
@@ -220,19 +232,28 @@ export class VoiceStreamClient {
     this.socket.send(pcm)
   }
 
+  /** 发一轮文字输入:会话内语音/文字切换,服务端跳过转写直接生成并语音回复 */
+  sendTextTurn(text: string): boolean {
+    const trimmed = text.trim()
+    if (!trimmed) return false
+    if (!this.socket || this.socket.readyState !== 1) return false
+    this.sendJson({ type: 'text', text: trimmed })
+    return true
+  }
+
   /** 说完了,提交当前缓冲 */
   commit(): void {
-    this.sendText({ type: 'commit' })
+    this.sendJson({ type: 'commit' })
   }
 
   /** 打断当前回复 */
   interrupt(): void {
-    this.sendText({ type: 'interrupt' })
+    this.sendJson({ type: 'interrupt' })
   }
 
   /** 正常收尾 */
   close(): void {
-    this.sendText({ type: 'close' })
+    this.sendJson({ type: 'close' })
     try {
       this.socket?.close(1000, 'client close')
     } catch {
@@ -242,7 +263,7 @@ export class VoiceStreamClient {
     this.status = 'closed'
   }
 
-  private sendText(payload: Record<string, unknown>): void {
+  private sendJson(payload: Record<string, unknown>): void {
     if (!this.socket || this.socket.readyState !== 1) return
     this.socket.send(JSON.stringify(payload))
   }

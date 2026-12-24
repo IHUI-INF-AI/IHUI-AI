@@ -15037,6 +15037,11 @@
     "realtimeVoiceFileTest": "音声ファイルでテスト",
     "realtimeVoiceClose": "リアルタイム音声を閉じる",
     "realtimeVoiceToDraft": "テキスト草稿に変換",
+    "realtimeVoiceType": "文字で話す",
+    "realtimeVoiceTypePlaceholder": "音声アシスタントに文字を入力、Enter で送信",
+    "realtimeVoiceSendText": "テキストを送信",
+    "realtimeVoiceLoadDraft": "入力欄の下書きを取り込む",
+    "realtimeVoiceNoDraft": "入力欄に下書きがありません",
     "resizeComposerAria": "入力欄の高さを調整",
     "flow": {
       "canvasAria": "会話の無限キャンバス",

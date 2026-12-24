@@ -41,6 +41,7 @@ const voiceMock = vi.hoisted(() => ({
   start: vi.fn(),
   stop: vi.fn(),
   interrupt: vi.fn(),
+  sendText: vi.fn((_text: string) => true),
   toggleMute: vi.fn(),
   feedAudioBlob: vi.fn(),
 }))
@@ -56,6 +57,7 @@ vi.mock('@/hooks/use-realtime-voice', () => ({
     start: voiceMock.start,
     stop: voiceMock.stop,
     interrupt: voiceMock.interrupt,
+    sendText: voiceMock.sendText,
     toggleMute: voiceMock.toggleMute,
     feedAudioBlob: voiceMock.feedAudioBlob,
   }),
@@ -70,6 +72,7 @@ beforeEach(() => {
   voiceMock.start.mockClear()
   voiceMock.stop.mockClear()
   voiceMock.interrupt.mockClear()
+  voiceMock.sendText.mockClear()
   voiceMock.toggleMute.mockClear()
   voiceMock.feedAudioBlob.mockClear()
 })
@@ -149,6 +152,72 @@ describe('实时语音胶囊 / Portal 宿主', () => {
       container: host,
     })
     expect(document.querySelector('[data-testid="realtime-voice-to-draft"]')).toBeNull()
+    unmount()
+  })
+
+  it('聆听中可展开打字输入,回车发一轮文字并清空输入框', () => {
+    voiceMock.state = 'listening'
+    const host = makeContainerHost()
+    const { unmount } = render(<RealtimeVoiceDialog open onClose={vi.fn()} />, {
+      container: host,
+    })
+    expect(document.querySelector('[data-testid="realtime-voice-text-input"]')).toBeNull()
+    fireEvent.click(document.querySelector('[data-testid="realtime-voice-type-toggle"]') as Element)
+    const input = document.querySelector(
+      '[data-testid="realtime-voice-text-input"]',
+    ) as HTMLInputElement
+    expect(input).not.toBeNull()
+    fireEvent.change(input, { target: { value: '  帮我整理成三条要点  ' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(voiceMock.sendText).toHaveBeenCalledWith('帮我整理成三条要点')
+    expect(input.value).toBe('')
+    unmount()
+  })
+
+  it('可把同窗格主输入框草稿带进语音输入框,再发送成文字回合', () => {
+    voiceMock.state = 'listening'
+    const onQuery = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{ paneId?: string | null; onDraft?: (text: string) => void }>
+      ).detail
+      if (detail.paneId === 'pane-9') detail.onDraft?.('  来自主输入框的草稿  ')
+    }
+    window.addEventListener('ihui:voice-draft-query', onQuery)
+    const host = makeContainerHost()
+    const { unmount } = render(<RealtimeVoiceDialog open onClose={vi.fn()} paneId="pane-9" />, {
+      container: host,
+    })
+    try {
+      fireEvent.click(
+        document.querySelector('[data-testid="realtime-voice-type-toggle"]') as Element,
+      )
+      fireEvent.click(
+        document.querySelector('[data-testid="realtime-voice-draft-load"]') as Element,
+      )
+      const input = document.querySelector(
+        '[data-testid="realtime-voice-text-input"]',
+      ) as HTMLInputElement
+      expect(input.value).toBe('来自主输入框的草稿')
+      fireEvent.click(document.querySelector('[data-testid="realtime-voice-send-text"]') as Element)
+      expect(voiceMock.sendText).toHaveBeenCalledWith('来自主输入框的草稿')
+    } finally {
+      window.removeEventListener('ihui:voice-draft-query', onQuery)
+    }
+    unmount()
+  })
+
+  it('主输入框没有草稿时提示而不是静默无反应', () => {
+    voiceMock.state = 'listening'
+    const host = makeContainerHost()
+    const { unmount } = render(<RealtimeVoiceDialog open onClose={vi.fn()} />, {
+      container: host,
+    })
+    fireEvent.click(document.querySelector('[data-testid="realtime-voice-type-toggle"]') as Element)
+    fireEvent.click(document.querySelector('[data-testid="realtime-voice-draft-load"]') as Element)
+    const input = document.querySelector(
+      '[data-testid="realtime-voice-text-input"]',
+    ) as HTMLInputElement
+    expect(input.placeholder).toBe('输入框里还没有草稿')
     unmount()
   })
 })

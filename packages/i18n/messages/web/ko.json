@@ -15037,6 +15037,11 @@
     "realtimeVoiceFileTest": "오디오 파일로 테스트",
     "realtimeVoiceClose": "실시간 음성 닫기",
     "realtimeVoiceToDraft": "텍스트 초안으로 전환",
+    "realtimeVoiceType": "텍스트로 말하기",
+    "realtimeVoiceTypePlaceholder": "음성 도우미에게 입력, Enter로 전송",
+    "realtimeVoiceSendText": "텍스트 보내기",
+    "realtimeVoiceLoadDraft": "입력창 초안 가져오기",
+    "realtimeVoiceNoDraft": "입력창에 초안이 없습니다",
     "resizeComposerAria": "입력창 높이 조절",
     "flow": {
       "canvasAria": "대화 무한 캔버스",

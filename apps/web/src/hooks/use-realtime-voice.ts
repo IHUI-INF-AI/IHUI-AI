@@ -68,6 +68,8 @@ interface RealtimeVoiceApi {
   interrupt: () => void
   /** 提交当前缓冲(麦克风模式下由静音自动提交,手动模式用这个) */
   commit: () => void
+  /** 语音会话内发一轮文字:跳过转写直接生成并语音回复(与说话共用同一上下文) */
+  sendText: (text: string) => boolean
   /** 无麦克风自测:把一段音频按 100ms 实时喂进去,走完整条链路 */
   feedAudioBlob: (blob: Blob) => Promise<void>
 }
@@ -544,6 +546,26 @@ export function useRealtimeVoice(
     clientRef.current?.commit()
   }, [])
 
+  const sendText = React.useCallback(
+    (text: string): boolean => {
+      const trimmed = text.trim()
+      const client = clientRef.current
+      if (!trimmed || !client || client.getStatus() !== 'open') return false
+      // 说/播到一半改打字:先本地闭嘴并清队,再交给服务端取消上一轮、开新文字回合
+      stopAllAudio()
+      speakingRef.current = false
+      setSpeakingText('')
+      setErrorText('')
+      setReply('')
+      setTranscript(trimmed)
+      const sent = client.sendTextTurn(trimmed)
+      if (!sent) return false
+      setState('thinking')
+      return true
+    },
+    [stopAllAudio],
+  )
+
   const feedAudioBlob = React.useCallback(
     async (blob: Blob) => {
       // 必须用 16k 的采集上下文解码:播放上下文的 sampleRate 通常是 44.1k,
@@ -608,6 +630,7 @@ export function useRealtimeVoice(
     stop,
     interrupt,
     commit,
+    sendText,
     feedAudioBlob,
   }
 }
