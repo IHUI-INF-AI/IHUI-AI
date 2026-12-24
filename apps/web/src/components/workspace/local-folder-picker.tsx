@@ -177,7 +177,7 @@ export function LocalFolderPicker({
     queryFn: async () => {
       if (isTauri() && localRoot) {
         const res = await workspaceFsList(toRel(currentPath))
-        if (res.state !== 'ok') throw new Error(res.reason || `本机通道拒绝(${res.kind})`)
+        if (res.state !== 'ok') throw new Error(res.reason || t('localChannelRejected', { kind: res.kind }))
         const base = currentPath
         const entries: BrowseEntry[] = (res.entries ?? []).map((e) => ({
           name: e.name,
@@ -297,8 +297,8 @@ export function LocalFolderPicker({
         if (auth.state !== 'ok') {
           setLocalError(
             auth.kind === 'root_not_authorized'
-              ? '本机尚未授权该目录：请先点硬盘图标或下方「选择本机文件夹」，在系统对话框里选中它。'
-              : auth.reason || `本机授权失败(${auth.kind})`,
+              ? t('rootNotAuthorizedHint')
+              : auth.reason || t('authFailed', { kind: auth.kind }),
           )
           return
         }
@@ -306,7 +306,7 @@ export function LocalFolderPicker({
         setLocalError(null)
         setLocalRoot(root)
         navigateTo(root)
-        setNativeHint(`已在**本机**授权工作区:${root}`)
+        setNativeHint(t('localAuthorizedHint', { root }))
         return
       }
       navigateTo(path)
@@ -329,13 +329,13 @@ export function LocalFolderPicker({
       if (res.state !== 'ok' || !res.root) {
         // 用户主动取消时 kind=suspicious_input，不当作错误红字
         if (res.kind && res.kind !== 'suspicious_input') {
-          setLocalError(res.reason || `本机授权失败(${res.kind})`)
+          setLocalError(res.reason || t('authFailed', { kind: res.kind }))
         }
         return
       }
       setLocalRoot(res.root)
       navigateTo(res.root)
-      setNativeHint(`已在**本机**授权工作区:${res.root}`)
+      setNativeHint(t('localAuthorizedHint', { root: res.root }))
     } catch (err) {
       setLocalError(toUserFriendlyMessage(err))
     }
@@ -433,7 +433,7 @@ export function LocalFolderPicker({
         // 之后列目录/打开都走 IPC,不再请求服务端 IHUI_WORKSPACE_ROOTS。
         const auth = await workspaceAuthorizeRoot(path)
         if (auth.state !== 'ok') {
-          setLocalError(auth.reason || `本机授权失败(${auth.kind})`)
+          setLocalError(auth.reason || t('authFailed', { kind: auth.kind }))
           return
         }
         const root = auth.root || path
@@ -621,7 +621,7 @@ export function LocalFolderPicker({
                           className="mt-1 gap-1.5"
                         >
                           <HardDrive className="h-3.5 w-3.5" />
-                          <span>选择本机文件夹（本机执行）</span>
+                          <span>{t('pickLocalFolder')}</span>
                         </Button>
                       )}
                     </div>
@@ -668,8 +668,7 @@ export function LocalFolderPicker({
               <div className="font-[weight:inherit] flex items-start gap-2 rounded-md bg-amber-500/10 px-3 py-2 text-label text-amber-700 dark:text-amber-400">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                 <span className="flex-1 min-w-0">
-                  桌面端本机执行：点右侧硬盘图标选择你电脑上的文件夹，选中即在**本机**授权，
-                  列目录与读写都不经过服务器白名单。
+                  {t('localExecHint')}
                 </span>
               </div>
             )}

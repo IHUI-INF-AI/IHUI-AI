@@ -27789,7 +27789,13 @@
       "retry": "Retry",
       "rootHint": "Pick a drive at this level, or type a full path above",
       "rowOpenHint": "Open",
-      "title": "Select Local Project Folder"
+      "title": "Select Local Project Folder",
+      "localChannelRejected": "Local channel rejected ({kind})",
+      "rootNotAuthorizedHint": "This folder is not yet authorized on this device. Click the drive icon or “Choose local folder” below and select it in the system dialog.",
+      "authFailed": "Local authorization failed ({kind})",
+      "localAuthorizedHint": "Workspace authorized on **this device**: {root}",
+      "pickLocalFolder": "Choose local folder (runs locally)",
+      "localExecHint": "Desktop local execution: click the drive icon to choose a folder on this computer. Selecting it authorizes it **locally**; listing, reading and writing do not go through the server allowlist."
     },
     "loadErrorDesc": "Cannot reach the server. Please check your network or try again later.",
     "loadErrorTitle": "Failed to load projects",

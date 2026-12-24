@@ -27804,7 +27804,13 @@
       "retry": "重試",
       "rootHint": "在此電腦層級選擇一個盤符,或在上方輸入完整路徑",
       "rowOpenHint": "打開",
-      "title": "選擇本地項目文件夾"
+      "title": "選擇本地項目文件夾",
+      "localChannelRejected": "本機通道拒絕({kind})",
+      "rootNotAuthorizedHint": "本機尚未授權此目錄：請先點硬碟圖示或下方「選擇本機資料夾」，在系統對話框中選取它。",
+      "authFailed": "本機授權失敗({kind})",
+      "localAuthorizedHint": "已在**本機**授權工作區:{root}",
+      "pickLocalFolder": "選擇本機資料夾（本機執行）",
+      "localExecHint": "桌面端本機執行：點右側硬碟圖示選擇你電腦上的資料夾，選取即在**本機**授權，列目錄與讀寫都不經過伺服器白名單。"
     },
     "loadErrorDesc": "無法連接到服務器,請檢查網絡或稍後重試",
     "loadErrorTitle": "加載項目失敗",
