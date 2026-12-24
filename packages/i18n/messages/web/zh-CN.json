@@ -10831,6 +10831,31 @@
       "bucketTitle": "{label} {tokens} token（{share}%）",
       "bucketItem": "{label} {tokens}（{share}%）",
       "topPrefix": "大头："
+    },
+    "agentCliUpdatePanel": {
+      "viaSelf": "厂商自更新",
+      "unknownSource": "未知安装来源",
+      "updated": "{name} 已更新：{before} → {version}",
+      "updateFailed": "{name} 更新失败",
+      "unknown": "未知",
+      "title": "Coding Agent CLI 版本与更新",
+      "platformOnly": "平台独占：Web 管理端",
+      "desc": "检测本机各 Coding Agent 命令行程序的当前版本与最新版本，按原安装方式（厂商自更新 / npm / bun / pnpm / Homebrew）执行更新。找不到程序或判断不出安装方式时只显示版本，不提供更新。",
+      "updateAll": "全部更新（{count}）",
+      "refresh": "刷新列表",
+      "loading": "正在检测本机 Coding Agent CLI 版本…",
+      "loadFailed": "读取 Agent CLI 列表失败",
+      "empty": "本机没有检测到受支持的 Coding Agent 命令行程序（检查 PATH 或是否已安装 claude / codex / gemini 等）。",
+      "unknownVersion": "版本未知",
+      "offPath": "不在 PATH",
+      "updatable": "可更新",
+      "updating": "更新中…",
+      "update": "更新",
+      "adminRequired": "需管理员终端更新",
+      "upToDate": "已是最新",
+      "latestSuffix": " · 最新 {version}",
+      "updateCommand": "更新命令：{command}",
+      "runningSeconds": "{seconds} 秒"
     }
   },
   "connectors": {
