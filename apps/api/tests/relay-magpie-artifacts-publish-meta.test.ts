@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
@@ -10,6 +10,8 @@ import {
   ArtifactError,
   ARTIFACT_MAX_ICON,
   ARTIFACT_MAX_SESSION_CONTEXT,
+  artifactsDir,
+  listArtifactMetas,
   publishArtifact,
   readArtifact,
   setArtifactMeta,
@@ -241,5 +243,27 @@ describe('publish_artifact metadata, version locks and targeted edits', () => {
     expect(badBool.isError).toBe(true)
     const badEdits = await callArtifactsMcpTool('publish_artifact', { id, edits: 'nope' }, {})
     expect(badEdits.isError).toBe(true)
+  })
+
+  it('cleans abandoned version folders and keeps updated stamps strictly increasing', async () => {
+    const spy = vi.spyOn(Date, 'now').mockReturnValue(1_800_000_000_000)
+    try {
+      const a = await publishArtifact({ html: '<title>A</title><p>1</p>' })
+      const b = await publishArtifact({ html: '<title>B</title><p>1</p>' })
+      const a2 = await publishArtifact({ id: a.meta.id, html: '<title>A</title><p>2</p>' })
+      expect(a2.meta.updated > a.meta.updated).toBe(true)
+      const listed = await listArtifactMetas()
+      expect(listed.artifacts.map((m) => m.id)).toEqual([a.meta.id, b.meta.id])
+
+      const folder = join(artifactsDir(), a.meta.id)
+      mkdirSync(join(folder, '.v3.123.tmp'), { recursive: true })
+      mkdirSync(join(folder, 'v9'), { recursive: true })
+      await publishArtifact({ id: a.meta.id, html: '<title>A</title><p>3</p>' })
+      expect(existsSync(join(folder, '.v3.123.tmp'))).toBe(false)
+      expect(existsSync(join(folder, 'v9'))).toBe(false)
+      expect(existsSync(join(folder, 'v3', 'index.html'))).toBe(true)
+    } finally {
+      spy.mockRestore()
+    }
   })
 })
