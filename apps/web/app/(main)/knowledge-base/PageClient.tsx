@@ -12,8 +12,8 @@ import Image from 'next/image'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AuthGatePrompt } from '@/components/common'
-import { BookOpen, Search, FileText, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
+import { AuthGatePrompt, ListPager } from '@/components/common'
+import { BookOpen, Search, FileText, Loader2 } from 'lucide-react'
 
 import { getKnowledgeBaseCategories, listKnowledgeBases } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
@@ -224,27 +224,13 @@ export default function KnowledgeBasePageClient() {
           )}
 
           {totalPages > 1 && (
-            <div className="flex items-center justify-center gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page <= 1}
-                className="inline-flex items-center rounded-md border border-input px-2.5 py-1 text-body transition-colors hover:bg-accent disabled:opacity-40"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <span className="text-body text-muted-foreground">
-                {page} / {totalPages}
-              </span>
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={page >= totalPages}
-                className="inline-flex items-center rounded-md border border-input px-2.5 py-1 text-body transition-colors hover:bg-accent disabled:opacity-40"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
+            <ListPager
+              summary={`${page} / ${totalPages}`}
+              page={page}
+              totalPages={totalPages}
+              onPrev={() => setPage((p) => Math.max(1, p - 1))}
+              onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
+            />
           )}
         </div>
       </div>

@@ -12,7 +12,7 @@ import { ChevronRight, FileText, Folder, History, Loader2 } from 'lucide-react'
 
 import { clearBrowseHistory, listBrowseHistory } from '@ihui/api-client'
 
-import { AuthGatePrompt, BackButton, PageShell } from '@/components/common'
+import { AuthGatePrompt, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { toast } from '@/components/common/Toaster'
@@ -91,7 +91,6 @@ export default function MemberHistoryPage() {
 
   return (
     <PageShell className="mx-auto max-w-3xl space-y-4">
-      <BackButton />
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="flex min-w-0 items-center gap-2 page-title">

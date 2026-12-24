@@ -26,7 +26,7 @@ import { Card, CardContent, CardHeader, CardTitle, NativeSelect } from '@ihui/ui
 import { cn } from '@/lib/utils'
 import { formatNumber as fmtNum } from '@/lib/date-utils'
 import { TopUsersSection, BudgetAlertsSection, VipQuotasSection } from './AiCostSections'
-import { AdminPageContainer } from '@/components/common/AdminPageContainer'
+import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable } from '@/components/data/DataTable'
 import { createCurrencyFormatter, formatHitRate as hitRate } from '@/lib/format'

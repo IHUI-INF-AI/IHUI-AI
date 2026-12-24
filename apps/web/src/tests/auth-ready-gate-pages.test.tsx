@@ -31,8 +31,13 @@ vi.mock('next/link', () => ({
   ),
 }))
 vi.mock('next-intl', () => ({
-  // loginRequired 映射成真实文案,断言直接盯「请先登录」;其余键透传,断言用键名
-  useTranslations: () => (key: string) => (key === 'loginRequired' ? '请先登录' : key),
+  // browseHistory.loginRequired 保留真实文案用于断言页面透传;common.loginRequired 映射成「请先登录」
+  useTranslations: (ns?: string) => (key: string) => {
+    if (ns === 'browseHistory' && key === 'checkingAuth') return '正在校验登录状态...'
+    if (key === 'loginRequired')
+      return ns === 'browseHistory' ? '请先登录后查看浏览历史' : '请先登录'
+    return key
+  },
   useLocale: () => 'zh-CN',
 }))
 vi.mock('@/hooks/use-auth-bootstrap', () => ({
@@ -40,6 +45,7 @@ vi.mock('@/hooks/use-auth-bootstrap', () => ({
 }))
 vi.mock('@/lib/api', () => ({ fetchApi: h.fetchApi, apiOrThrow: h.apiOrThrow }))
 vi.mock('@/components/common', () => ({
+  AuthGatePrompt: ({ message }: { message?: React.ReactNode }) => <p>{message}</p>,
   BackButton: () => null,
   PageShell: ({ children }: { children?: React.ReactNode }) => <main>{children}</main>,
 }))
