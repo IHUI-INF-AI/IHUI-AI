@@ -1230,35 +1230,7 @@
     "storyP1": "In 2024, we discovered that companies adopting AI universally face a 'four-piece problem': choosing models is hard, integrating a knowledge base is hard, cross-platform distribution is hard, and team collaboration & billing is hard. Existing products either solve just one, are closed-source and locked-in, or cost too much to use.",
     "storyP2": "So we built IHUI AI: open-source, unified, cross-platform, self-hostable. We compressed what would take 12-18 months of in-house development into a 30-minute sign-up.",
     "storyTitle": "Why we built IHUI AI?",
-    "version": "Version",
-    "platformAgentsDesc": "Visual drag-and-drop to build AI Agents, 200+ templates, plugin/MCP tools, one-click publish to any client.",
-    "platformAgentsTitle": "Agent Marketplace & Orchestration",
-    "platformCollabDesc": "Multi-tenant workspace, role permissions, credit sharing, audit logs, SSO/OAuth.",
-    "platformCollabTitle": "Team Collaboration",
-    "platformMcpDesc": "Native Model Context Protocol support, connect any MCP Server, 100+ pre-built in tool marketplace.",
-    "platformMcpTitle": "MCP Tool Protocol",
-    "platformModelsDesc": "OpenAI/Claude/Qwen/DeepSeek/Zhipu/ERNIE/Doubao/Kimi/Ollama one-click switch, auto fallback, cost routing.",
-    "platformModelsTitle": "Multi-Model Unified Dispatch",
-    "platformRagDesc": "PDF/Word/Markdown/web parsing, vector + BM25 hybrid retrieval, Chinese-friendly, knowledge graph.",
-    "platformRagTitle": "Knowledge-base RAG",
-    "platformWorkflowDesc": "node canvas, triggers + LLM + tools + branches + human-in-the-loop.",
-    "platformWorkflowTitle": "Workflow Orchestration",
-    "statAgents": "200+",
-    "statAgentsDesc": "Agent templates",
-    "statLanguages": "5",
-    "statLanguagesDesc": "UI languages",
-    "statOpensource": "100%",
-    "statOpensourceDesc": "Core open source",
-    "statUsers": "25+",
-    "statUsersDesc": "Enterprise users",
-    "valueCrossDesc": "Web / Desktop / Mini Program / Browser Extension / React Native / CLI, one codebase, one publish, reach every platform.",
-    "valueCrossTitle": "Six Clients, One Codebase",
-    "valueEnterpriseDesc": "SSO/OAuth, audit logs, role-based access, self-hosting, serving multiple listed companies.",
-    "valueEnterpriseTitle": "Enterprise-grade Security",
-    "valueFreeDesc": "1,000 credits monthly, all models, all six clients. Pro from ¥49/month, Enterprise supports self-hosting.",
-    "valueFreeTitle": "Free for Personal Use",
-    "valueOpenDesc": "Apache 2.0 license, core code public, commercial use allowed, zero self-host cost.",
-    "valueOpenTitle": "Fully Open Source"
+    "version": "Version"
   },
   "activities": {
     "backToList": "Back to activities",
@@ -8077,9 +8049,6 @@
     "unknownTool": "unknown",
     "executeFailed": "Execution failed"
   },
-  "agentCanvas": {
-    "title": "Agent Canvas"
-  },
   "agentSwarm": {
     "listViewAriaLabel": "List view",
     "topologyViewAriaLabel": "Topology view"
@@ -12512,16 +12481,7 @@
     "createdLabel": "Published",
     "updatedLabel": "Updated",
     "favorited": "Favorited",
-    "favoriteFailed": "Favorite action failed, please try again later",
-    "officialUrl": "Official site",
-    "source": "Source",
-    "language": "Language / Tech stack",
-    "license": "License",
-    "intro": "Details",
-    "aiReview": "AI quick take",
-    "viewStory": "View story timeline",
-    "relatedNews": "Related news",
-    "relatedSimilar": "Similar picks"
+    "favoriteFailed": "Favorite action failed, please try again later"
   },
   "aiWorldEditPage": {
     "back": "Back",
@@ -15780,36 +15740,6 @@
     "fallbackPhoneLabel": "Phone",
     "fallbackQqLabel": "QQ support"
   },
-  "contractManager": {
-    "actions": {
-      "cancel": "Cancel"
-    },
-    "cancelDialog": {
-      "cancelText": "Cancel",
-      "confirmText": "Confirm Cancel",
-      "content": "After cancellation, no automatic deduction will occur. Current VIP benefits remain until expiration. Confirm cancellation?",
-      "title": "Cancel Auto-Renewal"
-    },
-    "chargeStatus": {
-      "failed": "Failed",
-      "processing": "Processing",
-      "success": "Success"
-    },
-    "empty": "No auto-renewal contracts",
-    "fields": {
-      "chargeStatus": "Charge Status",
-      "lastCharge": "Last Charge",
-      "nextCharge": "Next Charge",
-      "signedAt": "Signed At"
-    },
-    "planName": "Monthly Subscription",
-    "title": "Contract Management",
-    "status": {
-      "active": "Active",
-      "pending": "Pending",
-      "unknown": "Unknown"
-    }
-  },
   "course": {
     "studentCount": "{count} students",
     "empty": "No courses",
@@ -17232,26 +17162,6 @@
       "title": "Drama Editor"
     }
   },
-  "aiApprovedRules": {
-    "title": "Approved command rules",
-    "description": "Prefix and network-target allow rules created during approval; they expire automatically and can be revoked anytime.",
-    "empty": "No approved rules yet",
-    "prefixHeader": "Command prefix",
-    "createdAtHeader": "Created",
-    "expiresAtHeader": "Expires",
-    "neverExpires": "Never expires",
-    "revoke": "Revoke",
-    "revokeConfirmTitle": "Revoke this rule?",
-    "revokeConfirmContent": "After revocation, commands with the prefix \"{prefix}\" will require manual approval again.",
-    "revokeFailed": "Revoke failed, please retry",
-    "loadFailed": "Failed to load approved rules",
-    "refresh": "Refresh",
-    "scopeAlways": "Long-term",
-    "scopeSession": "This session",
-    "sectionCommands": "Command prefix",
-    "sectionNetwork": "Network targets",
-    "revokeConfirmContentNetwork": "After revoking, access to target \"{target}\" will require approval again."
-  },
   "editor": {
     "toolApproval": {
       "grantRuleToggle": "Approve and allow this kind of command",
@@ -17381,8 +17291,7 @@
       "checkingAuth": "Checking sign-in status...",
       "loginRequired": "Sign in to view your questions and answers",
       "loadFailed": "Failed to load questions and answers"
-    },
-    "ai": "AI Education"
+    }
   },
   "eduAi": {
     "a2a": {
@@ -18874,7 +18783,6 @@
   },
   "fields": {
     "applyTime": "Apply Time",
-    "chargeStatus": "Charge Status",
     "cidList": {
       "available": "Available Categories",
       "label": "Category",
@@ -18905,9 +18813,7 @@
       "placeholder": "Enter introduction"
     },
     "languageDifficulty": "Language Difficulty",
-    "lastCharge": "Last Charge",
     "learningObstacle": "Learning Obstacle",
-    "nextCharge": "Next Charge",
     "orderNo": "Order No.",
     "orderType": "Order Type",
     "paidAt": "Paid At",
@@ -18929,7 +18835,6 @@
     "scienceCharacteristicsPlaceholder": "Enter academic specialty",
     "scoreRange": "Score Range",
     "scoreRangePlaceholder": "Enter score range, e.g. 80-100",
-    "signedAt": "Signed At",
     "tagIdList": {
       "label": "Tags",
       "placeholder": "Please select tags"
@@ -22519,30 +22424,6 @@
     "generating": "Generating report…",
     "startFailed": "Failed to start"
   },
-  "memoryManager": {
-    "title": "Memory Manager",
-    "extract": "Extract from this session",
-    "add": "Add Memory",
-    "subtitle": "User preferences, project conventions, and lessons learned persisted across sessions, with type and importance filtering, manual add, delete, and boost importance.",
-    "type": "Type",
-    "importance": "Importance",
-    "all": "All",
-    "totalCount": "{count} records",
-    "contentPlaceholder": "Enter memory content, e.g. the user prefers a clean, minimal dark theme",
-    "cancel": "Cancel",
-    "save": "Save",
-    "needLogin": "Please log in to manage long-term memory (logged-in users only)",
-    "extractDone": "Extraction complete: imported {imported} (added {added} / merged {merged})",
-    "empty": "No long-term memory yet. Use 'Extract from this session' or add manually.",
-    "importanceValue": "Importance {value}",
-    "boostImportance": "Boost importance",
-    "delete": "Delete",
-    "loading": "Loading…",
-    "extractFailed": "Extraction failed",
-    "addFailed": "Add failed",
-    "opFailed": "Operation failed",
-    "loadFailed": "Failed to load long-term memory"
-  },
   "computerUse": {
     "title": "Computer Use Cockpit",
     "statusClosed": "Browser not open",
@@ -25421,7 +25302,6 @@
       "example6Schedule": "Runs daily at 07:00",
       "example6Output": "Compile and send daily AI industry newsletter"
     },
-    "koubo": "Voiceover",
     "kouboPage": {
       "articleNumber": "Article {n}",
       "articleUnit": "articles",
@@ -25452,9 +25332,7 @@
       "validate": "Dual-gate validation",
       "validateFailedPrefix": "validate failed: "
     },
-    "subtitle": "WeChat article + voice-over script generation skill, directly invocable from AI dialog",
     "title": "Self-Media Workbench",
-    "wechat": "WeChat",
     "wechatPage": {
       "coverLabel": "Cover image path",
       "coverPlaceholder": "output/images/cover.jpg (optional)",
@@ -28131,25 +28009,8 @@
     "emptyStepsHint": "No steps yet. Click \"Add step\" below to start planning."
   },
   "subagent": {
-    "toolCallsTitle": "{n} tool calls",
     "toolCallsCount": "Tool calls {n}",
-    "state": "State",
-    "role": "Role",
-    "pendingApproval": "Pending approval",
-    "startedAt": "Started at",
-    "endedAt": "Ended at",
-    "duration": "Duration",
-    "copyThreadId": "Copy thread ID",
-    "toolsCount": "{n} tools",
-    "active": "{n} active",
-    "done": "{n} done",
-    "failed": "{n} failed",
-    "title": "Subagent"
-  },
-  "chargeStatus": {
-    "success": "Success",
-    "failed": "Failed",
-    "processing": "Processing"
+    "pendingApproval": "Pending approval"
   },
   "commandArg": {
     "goalFixTs": {
@@ -28600,9 +28461,6 @@
     "failed": "Failed",
     "skipped": "Skipped"
   },
-  "actions": {
-    "cancel": "Cancel"
-  },
   "applications": {
     "typeTerminal": "Terminal",
     "justNow": "Just now",
@@ -28842,8 +28700,6 @@
     "instructor": "Instructor",
     "rating": "Rating",
     "free": "Free",
-    "enrolled": "Enrolled",
-    "enroll": "Enroll",
     "pay": "Buy ¥{amount}",
     "lessons": "Lessons",
     "completed": "Completed"
@@ -29074,12 +28930,6 @@
     "cancelled": "Cancelled",
     "preempted": "Preempted",
     "quota_exceeded": "Quota exceeded"
-  },
-  "cancelDialog": {
-    "title": "Cancel auto-renewal",
-    "content": "Renewal billing will stop after cancellation; your current VIP benefits last until expiry. Confirm cancellation?",
-    "confirmText": "Confirm",
-    "cancelText": "Cancel"
   },
   "skillLibrary": {
     "title": "Skill Library"
@@ -29635,7 +29485,6 @@
     "creator": "Creator",
     "uses": "Uses",
     "rating": "Rating",
-    "price": "Price",
     "free": "Free",
     "startChat": "Start chat"
   },
@@ -29936,15 +29785,6 @@
     "duration": "Duration",
     "days": "days",
     "benefits": "Membership Benefits"
-  },
-  "knowledgePlanet": {
-    "title": "Knowledge Planet",
-    "memberCount": "{count} members",
-    "latestNews": "Latest news",
-    "loading": "Loading...",
-    "loadFailed": "Failed to load news",
-    "retry": "Retry",
-    "empty": "No news yet"
   },
   "businessLicense": {
     "title": "Company Info",
@@ -32382,12 +32222,6 @@
     "openExternal": "Open in external browser",
     "idlePlaceholder": "Enter a URL or click a link in an AI message to open it"
   },
-  "conversationDetailMode": {
-    "label": "Detail level",
-    "steps": "Steps",
-    "commands": "Commands",
-    "narrative": "Narrative"
-  },
   "ambientSuggestions": {
     "title": "Suggested next steps",
     "suggestionResumeTask": "Resume the unfinished tasks",
@@ -32585,14 +32419,6 @@
   "adminHub": {
     "title": "Admin",
     "subtitle": "Site configuration, operations and audit"
-  },
-  "domainHub": {
-    "functionCount": "{count} features",
-    "searchPlaceholder": "Search features",
-    "empty": "No matching features",
-    "subItems": "{count} sub-items",
-    "quickAccess": "Quick access",
-    "recentlyUsed": "Recently used"
   },
   "pwaInstall": {
     "title": "Install to Home Screen",
@@ -34910,9 +34736,6 @@
     "loginTitle": "Sign in to post",
     "loginHint": "Sign in to your account before posting"
   },
-  "settingsHub": {
-    "title": "Settings"
-  },
   "memberSettings": {
     "title": "Preferences",
     "saving": "Saving…",
@@ -34992,8 +34815,7 @@
     "serviceRating": "Service Rating",
     "ratingCommentPlaceholder": "Rating comment (optional)",
     "submitRating": "Submit Rating",
-    "ratingFailed": "Failed to submit rating",
-    "subtitle": "Submit tickets, track progress, and rate our service"
+    "ratingFailed": "Failed to submit rating"
   },
   "teamsPage": {
     "title": "Teams",
@@ -35081,9 +34903,6 @@
     "ratingCount": "{count} ratings",
     "noRatings": "No ratings",
     "installs": "{count} installs",
-    "prevPage": "Previous",
-    "nextPage": "Next",
-    "pageIndicator": "Page {page} of {total}",
     "myPurchases": "My purchases"
   },
   "masterGlobal": {
@@ -39393,13 +39212,6 @@
     "noMatchingAudit": "There are no matching audit events.",
     "noServerEvents": "There are no server-side events yet; the next publish/rollback will be written."
   },
-  "knowledgeList": {
-    "searchPlaceholder": "Search knowledge base content…",
-    "searchAriaLabel": "Search the knowledge base",
-    "searchHint": "Enter the keyword and press Enter to search",
-    "empty": "No matching content yet",
-    "resultCount": "Total {count} results"
-  },
   "telecomLicense": {
     "licenseTitle": "Value-Added Telecom Business License",
     "licenseSubtitle": "Issued by the Jilin Provincial Communications Administration · Verifiable via the MIIT system",
@@ -40104,14 +39916,6 @@
     "replies": "{count} comments",
     "anonymous": "Anonymous"
   },
-  "taskMonitor": {
-    "sections": {
-      "progress": "Progress & context",
-      "activity": "Activity",
-      "results": "Results & sources",
-      "auxiliary": "Auxiliary"
-    }
-  },
   "browseHistory": {
     "title": "Browsing history",
     "subtitle": "Content you viewed recently",
@@ -40241,21 +40045,6 @@
     "empty": "No favorites yet",
     "fetchFailed": "Failed to load favorites",
     "loginRequired": "Sign in to view your favorited items"
-  },
-  "capabilityAppDetail": {
-    "missingId": "Missing app ID",
-    "loadFailed": "App not found or failed to load",
-    "back": "Back to My Apps",
-    "loading": "Loading app…",
-    "aiGenerated": "AI generated",
-    "manualCreated": "Created manually"
-  },
-  "newsStoryTrace": {
-    "title": "Story timeline",
-    "hotRank": "Rank #{rank} on the hot list",
-    "sources": "{count} sources",
-    "participants": "{count} participants",
-    "viewOriginal": "View original"
   },
   "workspaceError": {
     "title": "This page didn’t load properly",
