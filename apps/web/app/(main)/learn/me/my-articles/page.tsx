@@ -86,7 +86,6 @@ export default function MyArticlesPage() {
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
-  
   return (
     <PageShell className="mx-auto w-full max-w-6xl space-y-4">
       <header className="flex items-start justify-between">

@@ -45,7 +45,7 @@ export const linking: LinkingOptions<RootStackParamList> = {
       Purchase: 'purchase',
       DataRights: 'settings/data-rights',
       DeepResearch: 'deep-research',
-      MyPapers: 'student/papers',
+      MyPapers: 'learn/me/papers',
       Subagents: 'subagents',
       ModelsPrompts: 'models/prompts',
       // 2026-11-27 第二批:高频账户/资产/设置/协作路由。路径逐字取 Web `app/(main)` 目录,
@@ -74,7 +74,7 @@ export const linking: LinkingOptions<RootStackParamList> = {
       Plan: 'plan',
       PlanDetail: 'plan/:id',
       Spec: 'spec',
-      Student: 'student',
+      Student: 'learn/me',
       UserPublic: 'user/:userId',
       // 2026-11-27 第三批:交易/凭证/榜单/分销四条高频深链。
       Coupon: 'member/coupons',

@@ -38,26 +38,28 @@ describe('学习与学员页标题规则', () => {
   })
 
   it('学员中心总览', () => {
-    expect(matchSectionTitleKey('/student', STUDENT_SECTION_TITLE_RULES)).toBe('nav.studentCenter')
+    expect(matchSectionTitleKey('/learn/me', STUDENT_SECTION_TITLE_RULES)).toBe('nav.studentCenter')
   })
 
   it('学员各子页', () => {
-    expect(matchSectionTitleKey('/student/notes/', STUDENT_SECTION_TITLE_RULES)).toBe(
+    expect(matchSectionTitleKey('/learn/me/notes/', STUDENT_SECTION_TITLE_RULES)).toBe(
       'nav.studyNotes',
     )
-    expect(matchSectionTitleKey('/student/my-lessons', STUDENT_SECTION_TITLE_RULES)).toBe(
+    expect(matchSectionTitleKey('/learn/me/my-lessons', STUDENT_SECTION_TITLE_RULES)).toBe(
       'nav.myLessons',
     )
-    expect(matchSectionTitleKey('/student/certificates', STUDENT_SECTION_TITLE_RULES)).toBe(
+    expect(matchSectionTitleKey('/learn/me/certificates', STUDENT_SECTION_TITLE_RULES)).toBe(
       'nav.certificates',
     )
-    expect(matchSectionTitleKey('/student/offline-records', STUDENT_SECTION_TITLE_RULES)).toBe(
+    expect(matchSectionTitleKey('/learn/me/offline-records', STUDENT_SECTION_TITLE_RULES)).toBe(
       'nav.offlineRecords',
     )
   })
 
-  it('非本模块路径不接管', () => {
+  it('非本模块路径不接管，父级学习规则不抢占我的学习', () => {
     expect(matchSectionTitleKey('/other', STUDENT_SECTION_TITLE_RULES)).toBeNull()
-    expect(matchSectionTitleKey('/studentx', STUDENT_SECTION_TITLE_RULES)).toBeNull()
+    expect(matchSectionTitleKey('/learn/mex', STUDENT_SECTION_TITLE_RULES)).toBeNull()
+    expect(matchSectionTitleKey('/learn/me', LEARN_SECTION_TITLE_RULES)).toBeNull()
+    expect(matchSectionTitleKey('/learn/me/notes', LEARN_SECTION_TITLE_RULES)).toBeNull()
   })
 })

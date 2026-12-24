@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=18107eae0111906d1a703d1af73b3e4c5c143971a44760b32feaafcd0a58b0db navigator=14d434814be87e33760ee0bff29fe4c627d7b54034ad6a38d7077ef6a21313c4 overrides=e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4
+// inputSha256: contract=2a09d032de384f13179e4799b7b4ca0f8f3d68b6f9cf28de42dff3f65d4cdafe navigator=14d434814be87e33760ee0bff29fe4c627d7b54034ad6a38d7077ef6a21313c4 overrides=58912e59fc69c494448dfe8a5541ca11f58accc1e38585c7a9e83f1669daba86
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -284,7 +284,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   AskCreate: 'community/asks/edit',
   AskDetail: 'community/asks/:id',
   AskEdit: 'community/asks/edit/:id',
-  AskList: { path: 'community/asks', alias: ['student/my-asks'] },
+  AskList: { path: 'community/asks', alias: ['learn/me/my-asks'] },
   Assets: 'assets',
   Automations: 'automations',
   AvailableChannels: 'available-channels',
@@ -297,7 +297,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   Carte: 'carte',
   CertDetail: 'certificate/:id',
   Certificate: 'certificate/download',
-  CertList: 'student/certificates',
+  CertList: 'learn/me/certificates',
   CertVerify: 'certificate/verify',
   ChannelStatus: 'channel-status',
   Chat: { path: 'chat', alias: ['chat/history'] },
@@ -309,7 +309,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   CircleCreate: 'community/circles/create',
   CircleDetail: 'community/circles/:id',
   CircleIndex: 'community/circles',
-  CircleMember: 'student/my-circles',
+  CircleMember: 'learn/me/my-circles',
   CirclePost: 'community/circles/post',
   CirclePostDetail: 'community/circles/posts/:id',
   CloudRun: 'cloud-run',
@@ -537,17 +537,17 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   MyAgents: { path: 'agents/my', alias: ['agent-workbench'] },
   MyApps: 'apps',
   MyComments: 'comments',
-  MyLessons: 'student/my-lessons',
-  MyPapers: 'student/papers',
-  MyResources: 'student/my-resources',
+  MyLessons: 'learn/me/my-lessons',
+  MyPapers: 'learn/me/papers',
+  MyResources: 'learn/me/my-resources',
   NewsArticle: 'news/:id',
   NewsCategory: 'news/category/:id',
   Newsletter: 'newsletter',
-  NoteList: 'student/notes',
+  NoteList: 'learn/me/notes',
   NotificationList: 'notifications',
   NotificationSettings: 'settings/notifications',
   OauthPlatform: 'oauth/platform',
-  OfflineRecords: 'student/offline-records',
+  OfflineRecords: 'learn/me/offline-records',
   Onboarding: 'onboarding',
   OpenClaw: 'models/openclaw',
   Order: 'orders',
@@ -605,7 +605,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   Sponsor: 'sponsor',
   Status: 'status',
   StockAnalysis: 'stock',
-  Student: 'student',
+  Student: 'learn/me',
   StudyProgress: 'edu/progress',
   SubagentDispatchCreate: 'subagents/dispatch',
   SubagentDispatchDetail: 'subagents/detail',
@@ -648,7 +648,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
       'use-cases/sales',
     ],
   },
-  UserArticles: 'student/my-articles',
+  UserArticles: 'learn/me/my-articles',
   UserPublic: { path: 'user/:userId', alias: ['app-square/authors/:userId'] },
   VideoTasks: 'ai-generation/video-tasks',
   Vip: { path: 'vip', alias: ['pricing', 'vip/details'] },

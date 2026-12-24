@@ -548,7 +548,7 @@ describe('充值重复页真删真并', () => {
       join(repoRoot, 'apps/web/src/features/assets/views/zhihui-value/index.tsx'),
       'utf8',
     )
-    expect(wallet).not.toContain("href=\"/wallet")
+    expect(wallet).not.toContain('href="/wallet')
     expect(wallet).toContain('zhihui-value')
     const community = readFileSync(
       join(repoRoot, 'apps/web/app/(main)/community/HomeBannerCard.tsx'),
@@ -1191,11 +1191,12 @@ describe('用户可见文案禁用词守卫', () => {
   })
 })
 
-
 describe('2026-12-19 旧开发者订阅页零保留守卫', () => {
   it('旧页已删除且不在生成路由清单中', () => {
     const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
-    expect(existsSync(join(root, 'apps/web/app/(main)/developer/subscription/page.tsx'))).toBe(false)
+    expect(existsSync(join(root, 'apps/web/app/(main)/developer/subscription/page.tsx'))).toBe(
+      false,
+    )
     expect(UI_ROUTES.some((r) => r.path === '/developer/subscription')).toBe(false)
   })
 
@@ -1205,7 +1206,12 @@ describe('2026-12-19 旧开发者订阅页零保留守卫', () => {
     const walk = (dir: string) => {
       if (!existsSync(dir)) return
       for (const entry of readdirSync(dir, { withFileTypes: true })) {
-        if (entry.name === 'node_modules' || entry.name === '__tests__' || entry.name.includes('.test.')) continue
+        if (
+          entry.name === 'node_modules' ||
+          entry.name === '__tests__' ||
+          entry.name.includes('.test.')
+        )
+          continue
         const full = join(dir, entry.name)
         if (entry.isDirectory()) walk(full)
         else if (/\.(ts|tsx)$/.test(entry.name)) files.push(full)
@@ -1244,7 +1250,12 @@ describe('2026-12-19 旧会员订阅页零保留守卫', () => {
     const walk = (dir: string) => {
       if (!existsSync(dir)) return
       for (const entry of readdirSync(dir, { withFileTypes: true })) {
-        if (entry.name === 'node_modules' || entry.name === '__tests__' || entry.name.includes('.test.')) continue
+        if (
+          entry.name === 'node_modules' ||
+          entry.name === '__tests__' ||
+          entry.name.includes('.test.')
+        )
+          continue
         const full = join(dir, entry.name)
         if (entry.isDirectory()) walk(full)
         else if (/\.(ts|tsx)$/.test(entry.name)) files.push(full)
@@ -1266,14 +1277,10 @@ describe('2026-12-19 旧会员订阅页零保留守卫', () => {
 describe('2026-12-19 旧自媒体自动化页零保留守卫', () => {
   it('旧页已删除且不在生成路由清单与路由标签表中，能力已并入统一的 /automations', () => {
     const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
-    expect(
-      existsSync(join(root, 'apps/web/app/(main)/self-media/automation/page.tsx')),
-    ).toBe(false)
+    expect(existsSync(join(root, 'apps/web/app/(main)/self-media/automation/page.tsx'))).toBe(false)
     expect(UI_ROUTES.some((r) => r.path === '/self-media/automation')).toBe(false)
     expect(
-      existsSync(
-        join(root, 'apps/web/src/components/automations/self-media-automation-panel.tsx'),
-      ),
+      existsSync(join(root, 'apps/web/src/components/automations/self-media-automation-panel.tsx')),
     ).toBe(true)
     const automationsPage = readFileSync(
       join(root, 'apps/web/app/(main)/automations/page.tsx'),
@@ -1293,9 +1300,7 @@ describe('2026-12-19 旧自媒体自动化页零保留守卫', () => {
       'apps/mobile-rn/src/navigation/linking.screens.generated.ts',
       'apps/web/src/lib/path-labels.ts',
     ]) {
-      expect(readFileSync(join(root, rel), 'utf8'), rel).not.toContain(
-        'self-media/automation',
-      )
+      expect(readFileSync(join(root, rel), 'utf8'), rel).not.toContain('self-media/automation')
     }
   })
 
@@ -1305,7 +1310,12 @@ describe('2026-12-19 旧自媒体自动化页零保留守卫', () => {
     const walk = (dir: string) => {
       if (!existsSync(dir)) return
       for (const entry of readdirSync(dir, { withFileTypes: true })) {
-        if (entry.name === 'node_modules' || entry.name === '__tests__' || entry.name.includes('.test.')) continue
+        if (
+          entry.name === 'node_modules' ||
+          entry.name === '__tests__' ||
+          entry.name.includes('.test.')
+        )
+          continue
         const full = join(dir, entry.name)
         if (entry.isDirectory()) walk(full)
         else if (/\.(ts|tsx)$/.test(entry.name)) files.push(full)
@@ -1328,8 +1338,24 @@ describe('2026-12-18 后台旧页零保留守卫', () => {
   it('已退役后台页不再存在 page.tsx，也不在生成路由清单中', () => {
     for (const route of retiredAdminPageRoutes) {
       const rel = route.replace(/^\/admin\/?/, '')
-      expect(existsSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'apps/web/app/(main)/admin', rel, 'page.tsx')), route).toBe(false)
-      expect(UI_ROUTES.some((r) => r.path === route), route).toBe(false)
+      expect(
+        existsSync(
+          join(
+            dirname(fileURLToPath(import.meta.url)),
+            '..',
+            '..',
+            '..',
+            'apps/web/app/(main)/admin',
+            rel,
+            'page.tsx',
+          ),
+        ),
+        route,
+      ).toBe(false)
+      expect(
+        UI_ROUTES.some((r) => r.path === route),
+        route,
+      ).toBe(false)
     }
   })
 
@@ -1340,7 +1366,12 @@ describe('2026-12-18 后台旧页零保留守卫', () => {
     const walk = (dir: string) => {
       if (!existsSync(dir)) return
       for (const entry of readdirSync(dir, { withFileTypes: true })) {
-        if (entry.name === 'node_modules' || entry.name === '__tests__' || entry.name.includes('.test.')) continue
+        if (
+          entry.name === 'node_modules' ||
+          entry.name === '__tests__' ||
+          entry.name.includes('.test.')
+        )
+          continue
         const full = join(dir, entry.name)
         if (entry.isDirectory()) walk(full)
         else if (/\.(ts|tsx)$/.test(entry.name)) files.push(full)
@@ -1372,7 +1403,9 @@ describe('2026-12-19 旧提现页零保留守卫（统一收敛到真钱账户�
     const ns = JSON.parse(read('apps/web/src/i18n/route-ns-map.json')) as Record<string, string[]>
     for (const path of retiredPaths) {
       expect(routes.has(path), `旧路由不得回潮: ${path}`).toBe(false)
-      expect(Object.prototype.hasOwnProperty.call(ns, path), `路由词库不得残留: ${path}`).toBe(false)
+      expect(Object.prototype.hasOwnProperty.call(ns, path), `路由词库不得残留: ${path}`).toBe(
+        false,
+      )
     }
     expect(Array.isArray(ns['/admin/fiat-account'])).toBe(true)
   })
@@ -1384,7 +1417,10 @@ describe('2026-12-19 旧提现页零保留守卫（统一收敛到真钱账户�
       .map((line) => JSON.parse(line) as { web: string })
     for (const path of retiredPaths) {
       const key = path.replace(/^\//, '')
-      expect(mapRows.some((r) => r.web === key), `映射台账不得残留: ${key}`).toBe(false)
+      expect(
+        mapRows.some((r) => r.web === key),
+        `映射台账不得残留: ${key}`,
+      ).toBe(false)
     }
     const contractRows = read('scripts/data/cross-end-route-contract.jsonl')
       .split('\n')
@@ -1426,7 +1462,6 @@ describe('2026-12-19 旧提现页零保留守卫（统一收敛到真钱账户�
   })
 })
 
-
 describe('2026-12-23 域入口中间页零保留守卫', () => {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 
@@ -1466,7 +1501,6 @@ describe('2026-12-23 域入口中间页零保留守卫', () => {
   })
 })
 
-
 describe('2026-12-23 模型定价旧路由与功能中心模型页零保留守卫', () => {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 
@@ -1484,7 +1518,8 @@ describe('2026-12-23 模型定价旧路由与功能中心模型页零保留守�
     const walk = (dir: string) => {
       if (!existsSync(dir)) return
       for (const entry of readdirSync(dir, { withFileTypes: true })) {
-        if (entry.name === 'node_modules' || entry.name === '__tests__' || entry.name === 'tests') continue
+        if (entry.name === 'node_modules' || entry.name === '__tests__' || entry.name === 'tests')
+          continue
         const full = join(dir, entry.name)
         if (entry.isDirectory()) walk(full)
         else if (/\.(ts|tsx)$/.test(entry.name)) files.push(full)
@@ -1494,7 +1529,12 @@ describe('2026-12-23 模型定价旧路由与功能中心模型页零保留守�
     walk(join(root, 'apps/web/src'))
     const stale = files.filter((file) => {
       const src = readFileSync(file, 'utf8')
-      return src.includes("'/models-pricing'") || src.includes('"/models-pricing"') || src.includes("'/feature-center/models'") || src.includes('"/feature-center/models"')
+      return (
+        src.includes("'/models-pricing'") ||
+        src.includes('"/models-pricing"') ||
+        src.includes("'/feature-center/models'") ||
+        src.includes('"/feature-center/models"')
+      )
     })
     expect(stale.map((file) => file.slice(root.length + 1))).toEqual([])
   })
@@ -1536,12 +1576,18 @@ describe('2026-12-24 旧自媒体口播/公众号两页零保留守卫', () => {
     const walk = (dir: string) => {
       if (!existsSync(dir)) return
       for (const entry of readdirSync(dir, { withFileTypes: true })) {
-        if (entry.name === 'node_modules' || entry.name === '__tests__' || entry.name.includes('.test.')) continue
+        if (
+          entry.name === 'node_modules' ||
+          entry.name === '__tests__' ||
+          entry.name.includes('.test.')
+        )
+          continue
         const full = join(dir, entry.name)
         if (entry.isDirectory()) walk(full)
         else if (/\.(ts|tsx)$/.test(entry.name)) {
           const src = readFileSync(full, 'utf8')
-          if (/(?<!api)\/self-media\/(?:koubo|wechat)/.test(src)) stale.push(full.slice(root.length + 1))
+          if (/(?<!api)\/self-media\/(?:koubo|wechat)/.test(src))
+            stale.push(full.slice(root.length + 1))
         }
       }
     }
@@ -1550,5 +1596,69 @@ describe('2026-12-24 旧自媒体口播/公众号两页零保留守卫', () => {
     walk(join(root, 'packages/shared/src'))
     walk(join(root, 'packages/app/src'))
     expect(stale).toEqual([])
+  })
+})
+
+describe('2026-12-25 学员中心旧 /student 目录零保留守卫', () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+  const read = (rel: string) => readFileSync(join(root, rel), 'utf8')
+
+  it('旧 /student 目录已物理删除，路由、词库与跨端生成物同步迁至 /learn/me', () => {
+    expect(existsSync(join(root, 'apps/web/app/(main)/student')), '旧 /student 目录不得回潮').toBe(
+      false,
+    )
+    expect(
+      UI_ROUTES.some((route) => route.path === '/student' || route.path.startsWith('/student/')),
+      '旧 /student 路由不得回到路由清单',
+    ).toBe(false)
+    expect(UI_ROUTES.some((route) => route.path === '/learn/me')).toBe(true)
+    const ns = JSON.parse(read('apps/web/src/i18n/route-ns-map.json')) as Record<string, unknown>
+    expect(Object.keys(ns).some((key) => key === '/student' || key.startsWith('/student/'))).toBe(
+      false,
+    )
+    expect('/learn/me' in ns).toBe(true)
+    for (const rel of [
+      'scripts/data/cross-end-route-contract.jsonl',
+      'scripts/data/web-rn-screen-map.jsonl',
+      'scripts/data/rn-linking-coverage.json',
+      'apps/mobile-rn/src/navigation/linking.screens.generated.ts',
+      'apps/mobile-rn/src/constants/ui-routes.generated.ts',
+    ]) {
+      const src = read(rel)
+      expect(src, rel + ' 不得残留旧 /student 路由').not.toMatch(/['"](?:\/)?student(?:\/|['"])/)
+    }
+  })
+
+  it('Web 与共享源码不再保留指向旧 /student 的链接、跳转或标签规则', () => {
+    const files: string[] = []
+    const walk = (dir: string) => {
+      if (!existsSync(dir)) return
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        if (
+          entry.name === 'node_modules' ||
+          entry.name === '__tests__' ||
+          entry.name === 'tests' ||
+          entry.name.startsWith('.')
+        )
+          continue
+        const full = join(dir, entry.name)
+        if (entry.isDirectory()) walk(full)
+        else if (/\.(ts|tsx)$/.test(entry.name) && !entry.name.includes('.test.')) files.push(full)
+      }
+    }
+    walk(join(root, 'apps/web/app/(main)'))
+    walk(join(root, 'apps/web/src'))
+    walk(join(root, 'packages/shared/src'))
+    walk(join(root, 'packages/app/src'))
+    const re =
+      /(?:href\s*=\s*["']|href:\s*['"]|router\.(?:push|replace)\(\s*['"]|navigate\(\s*['"])(\/student)(?=[/"'`?#\s])/g
+    const labelRe = /['"]\/student(?:\/[a-z-]+)?['"]/g
+    const hits: string[] = []
+    for (const file of files) {
+      const src = readFileSync(file, 'utf8')
+      for (const m of src.matchAll(re)) hits.push(file.slice(root.length + 1) + ' -> ' + m[1])
+      for (const m of src.matchAll(labelRe)) hits.push(file.slice(root.length + 1) + ' -> ' + m[0])
+    }
+    expect([...new Set(hits)], '旧 /student 入口、跳转与标签规则不得回潮').toEqual([])
   })
 })
