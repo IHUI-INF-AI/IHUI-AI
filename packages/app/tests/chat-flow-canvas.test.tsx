@@ -298,4 +298,34 @@ describe('RN 原生流式无限画布 ChatFlowCanvas', () => {
     ])
     expect(view.getByTestId('flow-directory-item-u1-u-0').textContent).toContain('1. 你输入')
   })
+
+  it('目录搜索点结果后自动展开长节点，并在卡片顶部标出命中片段', () => {
+    const longText =
+      '```ts\n' +
+      'const pad = "xxxxxxxx"\n'.repeat(30) +
+      'const target = "TARGETKEY"\n' +
+      'const tail = 1\n'.repeat(30) +
+      '```'
+    const r = render(
+      createElement(ChatFlowCanvas, {
+        t,
+        messages: [{ id: 'a1', role: 'assistant', content: longText }],
+        isStreaming: false,
+      }),
+    )
+    const view = within(r.container)
+    expect(view.getByTestId('flow-node-toggle-a1-c-0').textContent).toContain('chat.msg.expand')
+
+    fireEvent.click(view.getByTestId('flow-directory-button'))
+    fireEvent.change(view.getByTestId('flow-directory-search'), {
+      target: { value: 'TARGETKEY' },
+    })
+    fireEvent.click(view.getByTestId('flow-directory-item-a1-c-0'))
+
+    expect(view.queryByTestId('flow-directory-search')).toBeNull()
+    expect(view.getByTestId('flow-node-toggle-a1-c-0').textContent).toContain('chat.msg.collapse')
+    const match = view.getByTestId('flow-node-match-a1-c-0')
+    expect(match.textContent).toContain('chat.flowCanvas.searchHit')
+    expect(match.textContent).toContain('TARGETKEY')
+  })
 })

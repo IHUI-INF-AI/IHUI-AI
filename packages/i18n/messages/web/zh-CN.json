@@ -14732,6 +14732,7 @@
       "searchPlaceholder": "搜索节点内容…",
       "searchEmpty": "没有匹配的节点",
       "searchMatches": "匹配 {count} 个",
+      "searchHit": "命中片段",
       "copyAll": "复制全文",
       "copyAllDone": "已复制全文",
       "orderNewest": "最新优先",

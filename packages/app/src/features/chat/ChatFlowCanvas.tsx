@@ -305,6 +305,8 @@ interface FlowNodeCardProps {
   canCopy: boolean
   collapsed: boolean
   collapsible: boolean
+  /** 从目录搜索跳转过来时带上关键词,在卡片顶部标出命中片段 */
+  matchQuery?: string
   onQuote: (text: string) => void
   onCopy: (nodeId: string, text: string) => void
   onToggleCollapse: (nodeId: string) => void
@@ -324,6 +326,7 @@ const FlowNodeCard = memo(function FlowNodeCard({
   canCopy,
   collapsed,
   collapsible,
+  matchQuery,
   onQuote,
   onCopy,
   onToggleCollapse,
@@ -386,6 +389,41 @@ const FlowNodeCard = memo(function FlowNodeCard({
               <Text style={[cardStyles.time, { color: metaColor }]}>{node.time}</Text>
             ) : null}
           </View>
+
+          {matchQuery?.trim() && node.text ? (
+            <View
+              testID={`flow-node-match-${node.id}`}
+              style={[
+                stylesStatic.matchBox,
+                { backgroundColor: tk.surface.card, borderColor: tk.line.divider },
+              ]}
+            >
+              <Text style={[stylesStatic.matchLabel, { color: tk.text.secondary }]}>
+                {t('chat.flowCanvas.searchHit')}
+              </Text>
+              <Text
+                style={[stylesStatic.matchText, { color: tk.text.primary }]}
+                numberOfLines={2}
+              >
+                {flowHighlightSegments(flowNodeSnippet(node, matchQuery, 80), matchQuery).map(
+                  (segment, segmentIndex) =>
+                    segment.match ? (
+                      <Text
+                        key={`node-match-${segmentIndex}`}
+                        style={[
+                          stylesStatic.searchHit,
+                          { color: tk.text.primary, backgroundColor: tk.surface.muted },
+                        ]}
+                      >
+                        {segment.text}
+                      </Text>
+                    ) : (
+                      segment.text
+                    ),
+                )}
+              </Text>
+            </View>
+          ) : null}
 
           {showPending ? (
             <View style={cardStyles.pendingRow}>
@@ -513,6 +551,7 @@ export function ChatFlowCanvas({
   const dirListRef = useRef<ScrollView | null>(null)
   const [copiedAll, setCopiedAll] = useState(false)
   const [highlightId, setHighlightId] = useState<string | null>(null)
+  const [highlightQuery, setHighlightQuery] = useState('')
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -531,6 +570,7 @@ export function ChatFlowCanvas({
     setMeasuredHeights({})
     setExpandedIds({})
     setHighlightId(null)
+    setHighlightQuery('')
     setDirOpen(false)
     setDirQuery('')
     setDirKind('all')
@@ -729,25 +769,41 @@ export function ChatFlowCanvas({
   }, [copyAllText, onCopy])
 
   const jumpToNode = useCallback(
-    (nodeId: string) => {
+    (nodeId: string, matchQuery = '') => {
       const item = layoutRef.current.find((entry) => entry.node.id === nodeId)
       if (!item) return
       closeDirectory()
+      const node = nodes.find((entry) => entry.id === nodeId)
+      const shouldExpand = Boolean(node && flowNodeCollapsible(node) && !expandedIds[nodeId])
+      if (shouldExpand) {
+        setExpandedIds((prev) => ({ ...prev, [nodeId]: true }))
+        setMeasuredHeights((prev) => {
+          if (!(nodeId in prev)) return prev
+          const next = { ...prev }
+          delete next[nodeId]
+          return next
+        })
+      }
       followRef.current = false
       setFollowLatest(false)
       const { width, height } = canvasSizeRef.current
       const current = viewportRef.current
       const zoom = current.zoom < 0.8 ? 1 : current.zoom
+      const targetY = shouldExpand ? Math.max(FLOW_TOP_INSET, height * 0.12) : height / 2
       applyViewport({
         x: width / 2 - (item.x + item.width / 2) * zoom,
-        y: height / 2 - (item.y + item.height / 2) * zoom,
+        y: targetY - (shouldExpand ? item.y : item.y + item.height / 2) * zoom,
         zoom,
       })
       setHighlightId(nodeId)
+      setHighlightQuery(matchQuery.trim())
       if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current)
-      highlightTimerRef.current = setTimeout(() => setHighlightId(null), 1800)
+      highlightTimerRef.current = setTimeout(() => {
+        setHighlightId(null)
+        setHighlightQuery('')
+      }, 1800)
     },
-    [applyViewport, closeDirectory],
+    [applyViewport, closeDirectory, nodes, expandedIds],
   )
 
   const handleQuote = useCallback(
@@ -995,6 +1051,7 @@ export function ChatFlowCanvas({
             canCopy={Boolean(onCopy)}
             collapsed={collapsible && !expandedIds[item.node.id]}
             collapsible={collapsible}
+            matchQuery={highlightId === item.node.id ? highlightQuery : undefined}
             onQuote={handleQuote}
             onCopy={handleCopy}
             onToggleCollapse={toggleNodeCollapsed}
@@ -1195,6 +1252,10 @@ export function ChatFlowCanvas({
                   testID="flow-directory-search"
                   style={[stylesStatic.dirSearchInput, { color: tk.text.primary }]}
                   returnKeyType="search"
+                  onSubmitEditing={() => {
+                    const first = directoryHits[0]
+                    if (first) jumpToNode(first.node.id, dirQuery)
+                  }}
                   autoCorrect={false}
                   autoCapitalize="none"
                 />
@@ -1276,7 +1337,7 @@ export function ChatFlowCanvas({
                         accessibilityRole="button"
                         accessibilityLabel={`${index + 1}. ${nodeKindLabel} ${excerpt}`}
                         testID={`flow-directory-item-${node.id}`}
-                        onPress={() => jumpToNode(node.id)}
+                        onPress={() => jumpToNode(node.id, dirQuery)}
                         style={stylesStatic.dirItemMain}
                       >
                         <View
@@ -1567,6 +1628,25 @@ const stylesStatic = StyleSheet.create({
   },
   searchHit: {
     fontWeight: FONT_WEIGHTS.semibold,
+  },
+  matchBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: rnSpacing.xs,
+    borderWidth: 1,
+    borderRadius: rnRadiusFor.popover,
+    paddingHorizontal: rnSpacing.sm,
+    paddingVertical: rnSpacing['2xs'],
+  },
+  matchLabel: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    fontWeight: FONT_WEIGHTS.medium,
+  },
+  matchText: {
+    flex: 1,
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
   },
   dirItemTime: {
     fontSize: rnType.label.size,

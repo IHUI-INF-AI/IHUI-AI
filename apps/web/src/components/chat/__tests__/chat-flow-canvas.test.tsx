@@ -472,6 +472,36 @@ describe('ChatFlowCanvas · 无限画布渲染与交互', () => {
     expect(search.value).toBe('')
     expect(orderIds()).toHaveLength(3)
   })
+
+  it('目录搜索回车直达命中节点,自动展开长节点并在卡片标出命中片段', () => {
+    const longText =
+      '```ts\n' +
+      'const pad = "xxxxxxxx"\n'.repeat(30) +
+      'const target = "TARGETKEY"\n' +
+      'const tail = 1\n'.repeat(30) +
+      '```'
+    render(
+      <ChatFlowCanvas
+        messages={[assistantMessage({ id: 'a1', content: longText })]}
+        isStreaming={false}
+      />,
+    )
+    const node = () => document.querySelector('[data-flow-node="a1-c-0"]')
+    expect(node()?.getAttribute('data-flow-collapsed')).toBe('1')
+
+    fireEvent.click(screen.getByRole('button', { name: '节点目录' }))
+    const search = screen.getByPlaceholderText('搜索节点内容…')
+    fireEvent.change(search, { target: { value: 'TARGETKEY' } })
+    fireEvent.keyDown(search, { key: 'Enter' })
+
+    expect(screen.queryByPlaceholderText('搜索节点内容…')).toBeNull()
+    expect(node()?.getAttribute('data-flow-highlighted')).toBe('1')
+    expect(node()?.getAttribute('data-flow-collapsed')).toBeNull()
+    const match = screen.getByTestId('flow-node-match-a1-c-0')
+    expect(match.textContent).toContain('命中片段')
+    expect(match.textContent).toContain('TARGETKEY')
+    expect(match.querySelector('mark')?.textContent).toBe('TARGETKEY')
+  })
 })
 
 describe('流式画布性能 · 节点复用(2026-12-17 对标 Chrome)', () => {

@@ -738,6 +738,7 @@
       "searchPlaceholder": "Search node text…",
       "searchEmpty": "No matching nodes",
       "searchMatches": "{{count}} matches",
+      "searchHit": "Matched excerpt",
       "copyAll": "Copy all",
       "copyAllDone": "Copied all",
       "orderNewest": "Newest first",

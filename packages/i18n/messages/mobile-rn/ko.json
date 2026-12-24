@@ -738,6 +738,7 @@
       "searchPlaceholder": "노드 내용 검색…",
       "searchEmpty": "일치하는 노드가 없습니다",
       "searchMatches": "{{count}}개 일치",
+      "searchHit": "일치 부분",
       "copyAll": "전체 복사",
       "copyAllDone": "전체 복사됨",
       "orderNewest": "최신순",

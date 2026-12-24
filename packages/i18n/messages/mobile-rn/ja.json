@@ -738,6 +738,7 @@
       "searchPlaceholder": "ノードの内容を検索…",
       "searchEmpty": "一致するノードはありません",
       "searchMatches": "{{count}} 件一致",
+      "searchHit": "一致箇所",
       "copyAll": "全文をコピー",
       "copyAllDone": "全文をコピーしました",
       "orderNewest": "新しい順",

@@ -10,7 +10,11 @@ import { useTranslations } from 'next-intl'
 import type { InlineDiffInfo } from '@/components/ai/types'
 import { MarkdownStream } from '@/components/ai/markdown-stream'
 import { cn } from '@/lib/utils'
-import { flowNodeCollapsePreview } from './chat-flow-canvas-model'
+import {
+  flowHighlightSegments,
+  flowNodeCollapsePreview,
+  flowNodeSnippet,
+} from './chat-flow-canvas-model'
 import type { FlowNode } from './chat-flow-canvas-model'
 
 const KIND_KEY: Record<FlowNode['kind'], string> = {
@@ -28,6 +32,8 @@ interface FlowNodeCardProps {
   highlighted?: boolean
   collapsed?: boolean
   collapsible?: boolean
+  /** 从目录搜索跳转过来时带上关键词,在卡片顶部标出命中片段 */
+  matchQuery?: string
   onToggleCollapse?: (nodeId: string) => void
   onCopy: (node: FlowNode) => void
   onQuote?: (text: string) => void
@@ -41,6 +47,7 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
   highlighted = false,
   collapsed = false,
   collapsible = false,
+  matchQuery,
   onToggleCollapse,
   onCopy,
   onQuote,
@@ -176,6 +183,32 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
           </div>
         )}
       </div>
+
+      {matchQuery?.trim() && node.text && (
+        <div
+          data-testid={`flow-node-match-${node.id}`}
+          className="mt-2 flex items-start gap-1.5 rounded-md border border-line-divider bg-background px-2 py-1 text-size-caption leading-relaxed"
+        >
+          <span className="shrink-0 font-medium text-muted-foreground">{t('flow.searchHit')}</span>
+          <span className="min-w-0 break-words text-foreground">
+            {flowHighlightSegments(flowNodeSnippet(node, matchQuery, 80), matchQuery).map(
+              (segment, segmentIndex) =>
+                segment.match ? (
+                  <mark
+                    key={`node-match-${segmentIndex}`}
+                    className="rounded-sm bg-secondary px-0.5 font-semibold text-foreground"
+                  >
+                    {segment.text}
+                  </mark>
+                ) : (
+                  <React.Fragment key={`node-match-text-${segmentIndex}`}>
+                    {segment.text}
+                  </React.Fragment>
+                ),
+            )}
+          </span>
+        </div>
+      )}
 
       {node.kind === 'pending' && (
         <div className="mt-2 flex items-center gap-2 text-size-caption text-muted-foreground">

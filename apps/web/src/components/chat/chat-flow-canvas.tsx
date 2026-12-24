@@ -114,6 +114,7 @@ export function ChatFlowCanvas({
   const outlineListRef = React.useRef<HTMLDivElement | null>(null)
   const [expandedIds, setExpandedIds] = React.useState<Set<string>>(() => new Set())
   const [highlightedId, setHighlightedId] = React.useState<string | null>(null)
+  const [highlightQuery, setHighlightQuery] = React.useState('')
   const highlightTimerRef = React.useRef<number | null>(null)
 
   const outlineHits = React.useMemo(
@@ -220,6 +221,7 @@ export function ChatFlowCanvas({
     setOutlineKind('all')
     setOutlineOrder('newest')
     setExpandedIds(new Set())
+    setHighlightQuery('')
     scheduleFollow()
   }, [resetKey, scheduleFollow])
 
@@ -309,9 +311,9 @@ export function ChatFlowCanvas({
     }))
   }, [])
 
-  /** 节点目录跳转:把目标框移到视口中央并短暂高亮 */
+  /** 节点目录跳转:把目标框移到视口中央并短暂高亮;搜索跳转时自动展开长节点并标出命中片段 */
   const jumpToNode = React.useCallback(
-    (nodeId: string) => {
+    (nodeId: string, matchQuery = '') => {
       const world = worldRef.current
       const viewport = viewportRef.current
       if (!world || !viewport) return
@@ -325,9 +327,20 @@ export function ChatFlowCanvas({
         const index = nodes.findIndex((node) => node.id === nodeId)
         if (index >= 0) {
           setVisibleFloor(index)
-          window.setTimeout(() => jumpToNode(nodeId), 80)
+          window.setTimeout(() => jumpToNode(nodeId, matchQuery), 80)
         }
         return
+      }
+      const node = nodes.find((item) => item.id === nodeId)
+      const shouldExpand = Boolean(
+        node && flowNodeCollapsible(node) && !expandedIds.has(nodeId),
+      )
+      if (shouldExpand) {
+        setExpandedIds((prev) => {
+          const next = new Set(prev)
+          next.add(nodeId)
+          return next
+        })
       }
       const scale = transformRef.current.scale
       const worldRect = world.getBoundingClientRect()
@@ -335,15 +348,21 @@ export function ChatFlowCanvas({
       const relTop = (rect.top - worldRect.top) / scale
       const relHeight = rect.height / scale
       const nextX = (viewport.clientWidth - worldWidthRef.current * scale) / 2
-      const nextY = viewport.clientHeight / 2 - (relTop + relHeight / 2) * scale
+      const nextY = shouldExpand
+        ? Math.max(24, viewport.clientHeight * 0.12) - relTop * scale
+        : viewport.clientHeight / 2 - (relTop + relHeight / 2) * scale
       followRef.current = false
       setFollow(false)
       setTransform((prev) => ({ ...prev, x: nextX, y: nextY }))
       if (highlightTimerRef.current !== null) window.clearTimeout(highlightTimerRef.current)
       setHighlightedId(nodeId)
-      highlightTimerRef.current = window.setTimeout(() => setHighlightedId(null), 1800)
+      setHighlightQuery(matchQuery.trim())
+      highlightTimerRef.current = window.setTimeout(() => {
+        setHighlightedId(null)
+        setHighlightQuery('')
+      }, 1800)
     },
-    [nodes],
+    [nodes, expandedIds],
   )
 
   /** 画布聚焦时的键盘快捷键:+ / - 缩放、0 重置 100%、F 或 End 回到最新输出 */
@@ -688,6 +707,7 @@ export function ChatFlowCanvas({
                   highlighted={highlightedId === node.id}
                   collapsed={collapsed}
                   collapsible={collapsible}
+                  matchQuery={highlightedId === node.id ? highlightQuery : undefined}
                   onToggleCollapse={toggleNodeCollapsed}
                   onCopy={handleCopy}
                   onQuote={onQuote}
@@ -822,6 +842,20 @@ export function ChatFlowCanvas({
               placeholder={t('flow.searchPlaceholder')}
               aria-label={t('flow.searchPlaceholder')}
               className="font-[weight:inherit] h-7 min-w-0 flex-1 px-2 text-label"
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  const first = outlineHits[0]
+                  if (!first) return
+                  event.preventDefault()
+                  const query = outlineQuery
+                  closeOutline()
+                  jumpToNode(first.node.id, query)
+                } else if (event.key === 'Escape' && outlineQuery) {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  setOutlineQuery('')
+                }
+              }}
             />
             {outlineQuery && (
               <Button
@@ -887,8 +921,9 @@ export function ChatFlowCanvas({
                       aria-label={t('flow.jumpToAria', { index: index + 1, kind: kindLabel, excerpt })}
                       data-testid={`flow-directory-item-${node.id}`}
                       onClick={() => {
+                        const query = outlineQuery
                         closeOutline()
-                        jumpToNode(node.id)
+                        jumpToNode(node.id, query)
                       }}
                     >
                       <span className="min-w-0 truncate">
