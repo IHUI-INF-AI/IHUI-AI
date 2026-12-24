@@ -3059,3 +3059,13 @@
 - **验证读数**：`relay-magpie-artifacts-share.test.ts` **6/6 通过**、`relay-magpie-artifacts-mcp.test.ts` **9/9 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `pageTitle`/`readArtifactMeta`/`rewriteSharedHtml`/`injectArtifactRuntime` 与本地页同一份 `htmlFragment` 实现；没有新增页面服务路由、第二套片段包装或独立分享渲染器。
 - **边界说明**：分享页仍走原有最新版本副本与门禁（邀请、设备、账号绑定）不变；辅助 HTML 仍会按既有分享行为注入运行时；本地页辅助 HTML 不注入运行时；`/s/<shareId>` 尾斜杠 302 与缓存头保持原状。
+
+### 第 441 批（2026-12-24）：db 规则下的 meta 文档元数据按读权限过滤
+
+- **缺口与目标**：第 438 批分享 db 读取与 SSE 已按查看者规则过滤，但内部 `artifactData` 的 `meta` 动作仍返回完整 docMeta，包括查看者无权读取的受限前缀文档版本与更新时间；分享 get/query 会先全量读取 docMeta 再按请求路径取值，这条元数据通道未受规则约束。
+- **实现**：
+  - `services/relay-magpie-artifacts.ts`：`artifactData` 的 `meta` 分支在存在查看者时用同一 `viewerCanRead` 判定过滤 docMeta 键，只返回当前查看者可读路径的版本/更新时间；无查看者（agent/owner 路径）保持返回全量。
+  - `tests/relay-magpie-artifacts-data-rules.test.ts`：新增用例覆盖 view 只看到公开 votes 文档、admin 可看到 staff 文档、无查看者返回全量。
+- **验证读数**：`relay-magpie-artifacts-data-rules.test.ts` **4/4 通过**、`relay-magpie-artifacts-share-live.test.ts` **13/13 通过**；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用第 437 批规则编译器生成的 `dbRules.can` 与既有 `viewerCanRead` 判定，未新增第二套权限检查或元数据接口。
+- **边界说明**：该过滤只影响带查看者的 `artifactData` 调用（分享运行时、端点 scope 与模拟查看者）；本地 agent/owner 与 MCP `out_dir` 读取的元数据保持全量；MCP `artifact_data` 本身不暴露 `meta` 动作。

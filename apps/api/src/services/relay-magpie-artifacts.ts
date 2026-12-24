@@ -1867,7 +1867,11 @@ export async function artifactData(
       let result: unknown
       const p = cleanDataPath(String(args.path ?? ''))
       if (action === 'meta') {
-        result = { docs: data.docMeta }
+        // 查看者只能看到自己有权读取的文档元数据，受限前缀的版本与更新时间同样不暴露。
+        const docs = scopedViewer
+          ? Object.fromEntries(Object.entries(data.docMeta).filter(([key]) => viewerCanRead(key)))
+          : data.docMeta
+        result = { docs }
       } else if (action === 'get') {
         if (!isDocPath(p))
           throw new ArtifactError(
