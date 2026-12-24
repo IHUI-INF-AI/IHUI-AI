@@ -10,6 +10,7 @@
  * Qwen Code 各自的原生格式写入；撤销只删除 Library 自己写入的受管块与登记条目。
  */
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Eye, Library, Loader2, Play, RefreshCw, Undo2 } from 'lucide-react'
@@ -33,6 +34,7 @@ import {
 } from './agent-library-types'
 
 export function AgentLibraryPanel() {
+  const t = useTranslations('admin.agentLibraryPanel')
   const qc = useQueryClient()
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   const [picked, setPicked] = React.useState<string[] | null>(null)
@@ -57,16 +59,15 @@ export function AgentLibraryPanel() {
     mutationFn: async (action: 'preview' | 'apply' | 'unapply') => {
       if (action === 'unapply') {
         const ok = await confirm({
-          title: '撤销 Library 写入',
-          description:
-            '只会移除 Library 写入的指令受管块、MCP 条目与技能目录，不会改动你原有配置。确定继续吗？',
+          title: t('unapplyTitle'),
+          description: t('unapplyDesc'),
         })
         if (!ok) return null
       }
       const path =
         action === 'unapply' ? '/api/admin/relay/library/unapply' : '/api/admin/relay/library/apply'
       const label =
-        action === 'preview' ? '写入预演' : action === 'apply' ? '应用到 Agent' : '撤销写入'
+        action === 'preview' ? t('labelPreview') : action === 'apply' ? t('labelApply') : t('labelUnapply')
       const data = await libraryRequest<LibraryApplyResult>(path, {
         method: 'POST',
         body: JSON.stringify({ agents: selected, dryRun: action === 'preview' }),
@@ -78,13 +79,13 @@ export function AgentLibraryPanel() {
       setResult(res)
       const msg =
         res.data.changed > 0
-          ? `${res.label}完成：预计/实际变更 ${res.data.changed} 处`
-          : `${res.label}完成：没有需要变更的内容`
+          ? t('doneChanged', { label: res.label, count: res.data.changed })
+          : t('doneNoChange', { label: res.label })
       if (res.data.dryRun) toast.message(msg)
       else toast.success(msg)
       void qc.invalidateQueries({ queryKey: LIBRARY_QUERY_KEY })
     },
-    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '操作失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('opFailed')),
   })
 
   const busy = runMut.isPending
@@ -96,32 +97,31 @@ export function AgentLibraryPanel() {
           <div>
             <h2 className="flex items-center gap-2 text-title font-medium">
               <Library className="h-5 w-5" aria-hidden />
-              Agent Library（指令 / MCP / 技能 / 子代理）
+              {t('title')}
             </h2>
             <p className="page-subtitle">
-              一次维护指令、MCP 服务器、技能与子代理，按各 Agent 原生格式写入；撤销只删除 Library
-              自己写入的内容。下方还提供技能自动更新、MCP router、Library 专用 Key 与本地市场。
+              {t('desc')}
             </p>
           </div>
           <Button size="sm" variant="outline" onClick={() => q.refetch()} disabled={q.isFetching}>
             <RefreshCw className={q.isFetching ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} aria-hidden />
-            刷新
+            {t('refresh')}
           </Button>
         </div>
 
         {q.isLoading ? (
           <div className="flex items-center justify-center py-8 text-label text-muted-foreground">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-            读取 Library 中…
+            {t('loading')}
           </div>
         ) : q.error ? (
           <p className="rounded-md bg-destructive/5 p-3 text-body text-destructive">
-            {q.error instanceof Error ? toUserFriendlyMessage(q.error) : '读取 Library 失败'}
+            {q.error instanceof Error ? toUserFriendlyMessage(q.error) : t('loadFailed')}
           </p>
         ) : status ? (
           <>
             <p className="truncate text-label text-muted-foreground">
-              Library 目录：{status.libraryDir}
+              {t('libraryDir', { dir: status.libraryDir })}
             </p>
             <AgentLibraryInstructions status={status} onSaved={() => undefined} />
             <AgentLibraryMcp status={status} onSaved={() => undefined} />
@@ -135,24 +135,23 @@ export function AgentLibraryPanel() {
 
             <section className="space-y-3" data-testid="agent-library-apply">
               <div>
-                <h3 className="text-body font-medium">应用到 Agent</h3>
+                <h3 className="text-body font-medium">{t('applySection')}</h3>
                 <p className="text-label text-muted-foreground">
-                  选择目标 Agent 后预演或写入；冲突条目会跳过并给出说明。
+                  {t('applySectionDesc')}
                 </p>
               </div>
               <div className="flex flex-wrap gap-3">
-                {status.targets.map((t) => (
-                  <label key={t.id} className="inline-flex items-center gap-1.5 text-label">
+                {status.targets.map((target) => (
+                  <label key={target.id} className="inline-flex items-center gap-1.5 text-label">
                     <input
                       type="checkbox"
-                      checked={selected.includes(t.id)}
-                      onChange={() => toggleAgent(t.id)}
+                      checked={selected.includes(target.id)}
+                      onChange={() => toggleAgent(target.id)}
                       className="h-3.5 w-3.5"
                     />
-                    <span>{t.label}</span>
+                    <span>{target.label}</span>
                     <span className="text-muted-foreground">
-                      （受管 MCP {t.applied.mcpServers.length} / 技能 {t.applied.skills.length} /
-                      子代理 {Object.keys(t.applied.subagents ?? {}).length}）
+                      {t('targetSummary', { mcp: target.applied.mcpServers.length, skills: target.applied.skills.length, subagents: Object.keys(target.applied.subagents ?? {}).length })}
                     </span>
                   </label>
                 ))}
@@ -165,7 +164,7 @@ export function AgentLibraryPanel() {
                   disabled={busy}
                 >
                   <Eye className="h-4 w-4" aria-hidden />
-                  写入预演
+                  {t('labelPreview')}
                 </Button>
                 <Button size="sm" onClick={() => runMut.mutate('apply')} disabled={busy}>
                   {busy ? (
@@ -173,7 +172,7 @@ export function AgentLibraryPanel() {
                   ) : (
                     <Play className="h-4 w-4" aria-hidden />
                   )}
-                  应用到所选 Agent
+                  {t('applySelected')}
                 </Button>
                 <Button
                   size="sm"
@@ -182,7 +181,7 @@ export function AgentLibraryPanel() {
                   disabled={busy}
                 >
                   <Undo2 className="h-4 w-4" aria-hidden />
-                  撤销所选 Agent
+                  {t('unapplySelected')}
                 </Button>
               </div>
 
@@ -192,25 +191,25 @@ export function AgentLibraryPanel() {
                   data-testid="agent-library-result"
                 >
                   <p className="text-label font-medium">
-                    {result.label}：变更 {result.data.changed} 处
+                    {t('resultLine', { label: result.label, count: result.data.changed })}
                   </p>
                   {result.data.agents.map((a) => (
                     <div key={a.agent} className="text-label">
                       <span className="font-medium">{a.label}</span>
                       <span className="text-muted-foreground">
                         {' '}
-                        指令 {a.instructions.action}
+                        {t('instructionsLine', { action: a.instructions.action })}
                         {a.mcp.entries.length > 0 &&
-                          `；MCP ${a.mcp.entries.map((e) => `${e.name}(${e.action})`).join('、')}`}
+                          t('mcpFrag', { entries: a.mcp.entries.map((e) => `${e.name}(${e.action})`).join(t('enumSep')) }) }
                         {a.skills.entries.length > 0 &&
-                          `；技能 ${a.skills.entries.map((e) => `${e.name}(${e.action})`).join('、')}`}
+                          t('skillsFrag', { entries: a.skills.entries.map((e) => `${e.name}(${e.action})`).join(t('enumSep')) }) }
                         {a.subagents?.entries &&
                           a.subagents.entries.length > 0 &&
-                          `；子代理 ${a.subagents.entries.map((e) => `${e.name}(${e.action})`).join('、')}`}
+                          t('subagentsFrag', { entries: a.subagents.entries.map((e) => `${e.name}(${e.action})`).join(t('enumSep')) }) }
                       </span>
                       {a.notes.map((n) => (
                         <p key={n} className="text-muted-foreground">
-                          注：{n}
+                          {t('note', { note: n })}
                         </p>
                       ))}
                     </div>
