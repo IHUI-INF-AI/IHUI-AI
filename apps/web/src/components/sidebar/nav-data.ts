@@ -1133,12 +1133,17 @@ export const ALL_EXTRA_FEATURE_GROUPS: {
       { href: '/tools', labelKey: 'allFeatures', icon: Wrench, dynamicLabel: '工具' },
       { href: '/design', labelKey: 'allFeatures', icon: PenTool, dynamicLabel: '设计' },
       { href: '/artifacts', labelKey: 'allFeatures', icon: FolderOpen, dynamicLabel: '交付物' },
+      // 2026-12-24 体检整改(9.48):发布中台根总览页此前只能从子页返回，全部功能搜不到。
+      { href: '/publish', labelKey: 'allFeatures', icon: Rocket, dynamicLabel: '多平台一键发布' },
     ],
   },
   {
     label: 'allExtraMore',
     labelText: '更多入口',
     items: [
+      // 2026-12-24 体检整改(9.48):9.43 补的人事/会员模块总览页未登记进全部功能目录，补齐入口。
+      { href: '/hr', labelKey: 'allFeatures', icon: Building2, dynamicLabel: '人事部' },
+      { href: '/member', labelKey: 'allFeatures', icon: Landmark, dynamicLabel: '会员中心' },
       { href: '/chat', labelKey: 'allFeatures', icon: MessageSquare, dynamicLabel: 'AI 对话' },
       {
         href: '/chat/workbench',

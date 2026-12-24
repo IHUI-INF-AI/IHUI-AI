@@ -7,6 +7,8 @@
  * UI 路由清单生成脚本：扫描 app 下所有 page.tsx，生成路由清单 TS 模块。
  *
  * 运行： node apps/web/scripts/generate-ui-routes.mjs
+ * 指定输入面：node apps/web/scripts/generate-ui-routes.mjs --face=origin/main
+ * （默认 worktree；--face=head 或任意 git 修订均可，便于并发脏工作树下按远端树上生成）
  *
  * 规则：
  * - 路由分组目录（(main)/(marketing) 等括号段）不参与 URL，跳过；
@@ -23,7 +25,10 @@ import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 
 import { renderStablePin } from '../../../scripts/lib/generated-input-pin.mjs' // arch-exempt: ui-routes 派生码生成脚本属构建工具面(非运行时依赖边),须与守门 105 自述钉共用同一 renderPin 源;正解=「工具支持层」在策略表建档并降到 apps 之下 until 2026-12-28
-import { assertConsumerContractOf, sourceCommitOf } from '../../../scripts/lib/route-consumer-contract.mjs' // arch-exempt: ui-routes 派生码生成脚本属构建工具面(非运行时依赖边),三端消费方契约必须同源,否则一端改判据另两端照旧生成;正解=「工具支持层」在策略表建档并降到 apps 之下 until 2027-01-16
+import {
+  assertConsumerContractOf,
+  sourceCommitOf,
+} from '../../../scripts/lib/route-consumer-contract.mjs' // arch-exempt: ui-routes 派生码生成脚本属构建工具面(非运行时依赖边),三端消费方契约必须同源,否则一端改判据另两端照旧生成;正解=「工具支持层」在策略表建档并降到 apps 之下 until 2027-01-16
 
 const webRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const repoRoot = path.resolve(webRoot, '..', '..')
@@ -91,9 +96,14 @@ assertConsumerContractOf(consumerFile)
 /**
  * 判定面:`--face=head` 时按 **HEAD blob** 生成 —— 脏工作树下(并发会话改了页面还没提交)
  * 也能产出与「将提交的那一面」一致的产物,门 105 的自述钉才不会凭空 stale。
+ * `--face=<任意 git 修订>`(如 origin/main)同理,直接按该修订的 page.tsx 树生成,
+ * 不依赖本地 HEAD 是否落后、也不会把工作树里其他会话未提交的页面卷进路由清单。
  * 不带该参数时按工作树(默认口径,与历史行为逐字同形)。
  */
-const FACE = (process.argv.find((a) => a.startsWith('--face=')) ?? '').split('=')[1] || 'worktree'
+const FACE_ARG =
+  (process.argv.find((a) => a.startsWith('--face=')) ?? '').split('=')[1] || 'worktree'
+const FACE = FACE_ARG === 'head' ? 'HEAD' : FACE_ARG
+const IS_GIT_FACE = FACE !== 'worktree'
 
 function gitOut(args) {
   return execFileSync('git', ['-C', repoRoot, ...args], {
@@ -105,19 +115,21 @@ function gitOut(args) {
 
 /** 本面全部 page.tsx 的 repo 相对路径 */
 function listPageRels() {
-  if (FACE === 'head') {
-    return gitOut(['ls-tree', '-r', '--name-only', 'HEAD', '--', 'apps/web/app'])
+  if (IS_GIT_FACE) {
+    return gitOut(['ls-tree', '-r', '--name-only', FACE, '--', 'apps/web/app'])
       .split('\n')
       .map((s) => s.trim())
       .filter((s) => s.endsWith('/page.tsx'))
       .sort()
   }
-  return collectPageFiles(appDir).map((abs) => path.relative(repoRoot, abs).split(path.sep).join('/'))
+  return collectPageFiles(appDir).map((abs) =>
+    path.relative(repoRoot, abs).split(path.sep).join('/'),
+  )
 }
 
-/** 读一条输入的正文(head=git blob,否则磁盘) */
+/** 读一条输入的正文(任一 git 面取 blob,否则磁盘) */
 function readInput(rel) {
-  if (FACE === 'head') return gitOut(['show', `HEAD:${rel}`])
+  if (IS_GIT_FACE) return gitOut(['show', `${FACE}:${rel}`])
   return readFileSync(path.join(repoRoot, rel), 'utf8')
 }
 
@@ -141,15 +153,19 @@ for (const rel of pageRels) {
   routeMap.set(route.path, route)
 }
 
-const routes = [...routeMap.values()].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+const routes = [...routeMap.values()].sort((a, b) =>
+  a.path < b.path ? -1 : a.path > b.path ? 1 : 0,
+)
 
-const routeLines = routes.map((r) => `  { path: '${r.path}', param: ${r.param}, group: '${r.group}' },`)
+const routeLines = routes.map(
+  (r) => `  { path: '${r.path}', param: ${r.param}, group: '${r.group}' },`,
+)
 
 // 自述钉:由输入字节算出的 inputsSha256 烘进产物头(单一实现 lib/generated-input-pin.mjs)。
 // 门侧同面重算同集输入即可判「产物是否按当前输入生成」;skipped 计数与输入清单同块自述。
 const pinLines = renderStablePin({
   generator: 'apps/web/scripts/generate-ui-routes.mjs',
-  sourceCommit: sourceCommitOf(repoRoot),
+  sourceCommit: IS_GIT_FACE ? gitOut(['rev-parse', FACE]).trim() : sourceCommitOf(repoRoot),
   inputs,
   generatedAt: new Date().toISOString(),
   existingText: existsSync(outFile) ? readFileSync(outFile, 'utf8') : null,
