@@ -403,18 +403,21 @@ export const WebInputCore = React.forwardRef<WebInputCoreHandle, WebInputCorePro
             // 共享 Textarea 会自动切到无描边/无阴影/无聚焦轮廓形态,这里不再手写 border-0 覆写。
             'thin-scroll block w-full resize-none overflow-y-auto bg-transparent text-body leading-snug',
             'placeholder:text-muted-foreground/70',
+            // 纵向内边距归零:首行文字从外层 pt-2(8px)起排,与右上角 top-1 的 24px 清除钮中心同线,
+            // 三行文本也能完整落在 3lh 高度内;否则共享 Textarea 的 py-2 会把首行压低 8px。
+            'py-0',
             // pr-3 给滚动条留位(原生滑块约 10px),正文不钻到滑块下面。
             'pr-3',
           )}
         />
         {/* 清除按钮:仅 hover textarea 容器时显示,有内容时渲染,
           流式时禁用(不与 Stop 按钮冲突,流式时清空草稿语义模糊)。
-          位置:textarea 右上角 absolute(2026-07-30 二次调整:再往上 4px 至 top-1,
-          让按钮更贴近 textarea 顶边,视觉上像"挂在输入框角落")。
-          不挡字符计数(字符计数在 bottom-2)。 */}
+          位置:textarea 右上角 absolute。right-3(12px):24px 清除钮中心与下方 32px 发送钮中心
+          同落在距外壳右缘 24px 的竖线上;top-1(4px):钮中心与 py-0 后首行文字行盒中心同线。
+          不挡字符计数(字符计数在 bottom-0)。 */}
         {text.length > 0 && (
           <Tooltip content={t('clearInputTitle')}>
-            <span className="absolute right-6 top-1 inline-flex">
+            <span className="absolute right-3 top-1 inline-flex">
               <Button
                 size="icon-3xs"
                 aria-label={t('clearInputAriaLabel')}
@@ -438,9 +441,9 @@ export const WebInputCore = React.forwardRef<WebInputCoreHandle, WebInputCorePro
             不应有任何常驻杂讯;有内容后才出现。
             2026-11-16 用户定档:不再显示上限(输入不设限),且鼠标移入输入区域时才显隐式出现
             (group-hover),无 hover 时完全隐藏。bg-card 不透明底负责遮挡,
-            right-6 与 textarea 的 pr-3 对齐,避开滚动条。 */}
+            right-3 让 badge 内文字右缘与正文/发送箭头右缘同线。 */}
         {text.length > 0 && (
-          <div className="pointer-events-none absolute bottom-0 left-3 right-6 flex justify-end pr-0.5">
+          <div className="pointer-events-none absolute bottom-0 left-3 right-3 flex justify-end">
             <span
               aria-live="polite"
               className="whitespace-nowrap rounded-md bg-card px-1 text-size-badge tabular-nums text-muted-foreground/60 opacity-0 transition-opacity group-hover:opacity-100"
