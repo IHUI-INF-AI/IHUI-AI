@@ -30,6 +30,7 @@ import {
 import { AppError } from '../../errors/AppError.js'
 import { fromCents, toCents } from './money.js'
 import { buildIncomeStatement, computeTrialBalance } from './balance-service.js'
+import { tryAccrualAfterDerive } from './tax-accrual-voucher.js'
 
 type PeriodKind = 'monthly' | 'quarterly' | 'annual'
 
@@ -444,7 +445,7 @@ export async function markZeroFilingBulk(taskIds: readonly string[], userId?: st
   return { total: results.length, succeeded, blocked, note: 'blocked 为空才可宣称整批完成' }
 }
 
-export async function deriveFilingTask(taskId: string, _userId?: string | null) {
+export async function deriveFilingTask(taskId: string, userId?: string | null) {
   const [task] = await db.select().from(finFilingTask).where(eq(finFilingTask.id, taskId))
   if (!task) throw new AppError('申报任务不存在', 404, 'FIN_FILING_TASK_NOT_FOUND')
   if (task.status === 'submitted' || task.status === 'accepted') {
@@ -540,6 +541,11 @@ export async function deriveFilingTask(taskId: string, _userId?: string | null) 
     .where(eq(finFilingTask.id, taskId))
     .returning()
 
+  // 印花税/企业所得税算出税额后自动落一张计提草稿凭证(幂等、不过账);
+  // 其他税种/零税额不生成;失败只进 warnings,不回滚取数结果。
+  const accrual = await tryAccrualAfterDerive(updated!, userId ?? null)
+  if (accrual.warning) result.warnings.push(accrual.warning)
+
   return {
     task: updated!,
     derivation: {
@@ -549,6 +555,15 @@ export async function deriveFilingTask(taskId: string, _userId?: string | null) 
       ledgerId: task.ledgerId ?? null,
       computedAt: new Date().toISOString(),
     },
+    accrualVoucher: accrual.voucher
+      ? {
+          created: accrual.voucher.created,
+          voucherId: accrual.voucher.voucherId,
+          voucherNo: accrual.voucher.voucherNo,
+          period: accrual.voucher.period,
+          totalDebit: accrual.voucher.totalDebit,
+        }
+      : null,
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

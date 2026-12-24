@@ -100,6 +100,7 @@ import {
 } from '../services/fin-accounting/voucher-attachment-service.js'
 import { verifyInvoice } from '../services/fin-accounting/invoice-verify-service.js'
 import { autoVoucherForPayroll } from '../services/fin-accounting/payroll-auto-voucher.js'
+import { autoVoucherForFilingTaskAccrual } from '../services/fin-accounting/tax-accrual-voucher.js'
 import {
   assetSummary,
   createAsset,
@@ -303,6 +304,19 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
       const { id } = request.params as { id: string }
       await guard(reply, () =>
         autoVoucherForPayroll(id, parsed.data.periodMonth, userIdOf(request)),
+      )
+    },
+  )
+
+  // 申报任务→财务:为印花税/企业所得税已算出税额的任务落一张**草稿**计提凭证(幂等,不自动过账)
+  server.post(
+    '/ledgers/:id/tax-accrual-voucher',
+    async (request, reply) => {
+      const parsed = z.object({ taskId: z.string().uuid('申报任务 ID 非法') }).safeParse(request.body)
+      if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
+      const { id } = request.params as { id: string }
+      await guard(reply, () =>
+        autoVoucherForFilingTaskAccrual(id, parsed.data.taskId, userIdOf(request)),
       )
     },
   )
