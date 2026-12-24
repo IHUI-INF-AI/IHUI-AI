@@ -19,6 +19,7 @@
 //   IHUI_EDGE_FRONT_LISTEN             默认 127.0.0.1:443,::1:443（逗号分隔 host:port）
 //   IHUI_EDGE_FRONT_BACKENDS           默认 127.0.0.1:1443,192.168.1.37:8443（按优先级从高到低）
 //   IHUI_EDGE_FRONT_CONNECT_TIMEOUT_MS 默认 1500（单源建连超时）
+//   IHUI_EDGE_FRONT_FIRST_BYTE_TIMEOUT_MS 默认 1800（主源 TCP 已连上但迟迟不回 TLS 首包时的换源超时）
 //   IHUI_EDGE_FRONT_FAIL_COOLDOWN_MS   默认 1500（某源失败后暂避时长，避免后续连接反复撞死源）
 
 import net from 'node:net'
@@ -60,6 +61,8 @@ export function createEdgeFront(options = {}) {
   const listenList = options.listen || parseHostPortList(env.IHUI_EDGE_FRONT_LISTEN || DEFAULT_LISTEN)
   const backends = options.backends || parseHostPortList(env.IHUI_EDGE_FRONT_BACKENDS || DEFAULT_BACKENDS)
   const connectTimeoutMs = Math.max(100, Number(options.connectTimeoutMs || env.IHUI_EDGE_FRONT_CONNECT_TIMEOUT_MS || 1500) || 1500)
+  const rawFirstByteTimeout = Number(options.firstByteTimeoutMs || env.IHUI_EDGE_FRONT_FIRST_BYTE_TIMEOUT_MS || 1800)
+  const firstByteTimeoutMs = Math.max(100, Number.isFinite(rawFirstByteTimeout) ? rawFirstByteTimeout : 1800)
   const rawCooldown = Number(options.failCooldownMs ?? env.IHUI_EDGE_FRONT_FAIL_COOLDOWN_MS ?? 1500)
   const failCooldownMs = Math.max(0, Number.isFinite(rawCooldown) ? rawCooldown : 1500)
   if (!listenList.length) throw new Error('ihui-edge-front: no listen address')
@@ -111,6 +114,11 @@ export function createEdgeFront(options = {}) {
     let upstream = null
     let finished = false
     let lastErr = ''
+    // 首字节前捕获客户端已发出的字节：主源 TCP 连上但 TLS 假死时，切备源可原样重放 ClientHello。
+    let capturing = true
+    let pending = []
+    const capture = (chunk) => { if (capturing) pending.push(chunk) }
+    client.on('data', capture)
 
     const cleanup = () => {
       if (finished) return
@@ -132,13 +140,37 @@ export function createEdgeFront(options = {}) {
       try { client.destroy() } catch {}
     }
 
+    const replayPending = (up) => {
+      for (const chunk of pending) {
+        try { up.write(chunk) } catch {}
+      }
+    }
+
     const tryBackend = (pos) => {
       if (finished) return
       if (pos >= order.length) { giveUp(); return }
       const idx = order[pos]
       const target = backends[idx]
-      let settled = false
+      const attempt = { streaming: false, done: false }
       let up
+      let connectTimer = null
+      let firstByteTimer = null
+      const clearTimers = () => {
+        if (connectTimer) { clearTimeout(connectTimer); connectTimer = null }
+        if (firstByteTimer) { clearTimeout(firstByteTimer); firstByteTimer = null }
+      }
+      const failAttempt = (reason) => {
+        if (attempt.done || attempt.streaming) return
+        attempt.done = true
+        clearTimers()
+        lastErr = reason
+        markFail(idx, reason)
+        try { client.unpipe(up) } catch {}
+        try { client.pause() } catch {}
+        if (upstream === up) upstream = null
+        try { up.destroy() } catch {}
+        tryBackend(pos + 1)
+      }
       try {
         up = net.connect({ host: target.host, port: target.port })
       } catch (err) {
@@ -148,41 +180,45 @@ export function createEdgeFront(options = {}) {
         return
       }
       upstream = up
-      const timer = setTimeout(() => {
-        if (settled || finished) return
-        settled = true
-        lastErr = 'connect timeout'
-        markFail(idx, lastErr)
-        try { up.destroy() } catch {}
-        tryBackend(pos + 1)
-      }, connectTimeoutMs)
-      up.on('connect', () => {
-        if (settled || finished) { try { up.destroy() } catch {} ; return }
-        settled = true
-        clearTimeout(timer)
-        try { up.setNoDelay(true) } catch {}
-        try { up.setKeepAlive(true, 30000) } catch {}
-        markOk(idx)
-        client.pipe(up)
-        up.pipe(client)
-      })
+      connectTimer = setTimeout(() => { failAttempt('connect timeout') }, connectTimeoutMs)
       up.on('error', (err) => {
-        if (!settled) {
-          settled = true
-          clearTimeout(timer)
-          lastErr = err && err.code ? err.code : 'connect error'
-          markFail(idx, lastErr)
-          try { up.destroy() } catch {}
-          if (upstream === up) upstream = null
-          tryBackend(pos + 1)
+        if (attempt.streaming) {
+          if (upstream === up) { try { client.destroy() } catch {} ; try { up.destroy() } catch {} }
           return
         }
-        // 建连后的传输错误：五层状态已在 TLS 流里，不能换源重放，直接断开这一条。
-        if (upstream === up) { try { client.destroy() } catch {} ; try { up.destroy() } catch {} }
+        failAttempt(err && err.code ? err.code : 'connect error')
       })
       up.on('close', () => {
-        if (!settled) return // 未连上就关闭由 error/timeout 分支收口
-        if (upstream === up) { try { client.destroy() } catch {} }
+        if (attempt.streaming) {
+          if (upstream === up) { try { client.destroy() } catch {} }
+          return
+        }
+        if (!attempt.done) failAttempt('closed before response')
+      })
+      up.on('connect', () => {
+        if (attempt.done || finished) { try { up.destroy() } catch {} ; return }
+        if (connectTimer) { clearTimeout(connectTimer); connectTimer = null }
+        try { up.setNoDelay(true) } catch {}
+        try { up.setKeepAlive(true, 30000) } catch {}
+        // 先挂首字节监听再回放/开始透传，避免响应先到被错过；同时挂等待超时识别“TCP 连上但假死”。
+        up.once('data', (firstChunk) => {
+          if (attempt.done || finished) return
+          if (firstByteTimer) { clearTimeout(firstByteTimer); firstByteTimer = null }
+          attempt.streaming = true
+          markOk(idx)
+          if (capturing) {
+            capturing = false
+            client.removeListener('data', capture)
+            pending = []
+          }
+          try { client.write(firstChunk) } catch {}
+          up.pipe(client)
+        })
+        firstByteTimer = setTimeout(() => { failAttempt('first byte timeout') }, firstByteTimeoutMs)
+        replayPending(up)
+        try { client.unpipe() } catch {}
+        client.pipe(up)
+        client.resume()
       })
     }
 
