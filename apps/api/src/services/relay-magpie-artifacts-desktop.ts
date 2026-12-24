@@ -9,7 +9,9 @@
  * - full：任意路径、childProcess、pty。
  *
  * 只有本机回环 Host 上的查看器外壳可调用（由 API 层校验），命令在收回 Full 或关页 1 分钟后结束。
- * 不另起桌面壳：window/menu/tray/globalShortcut/install 使用与上游 headless 相同的内存状态控制器。
+ * 不另起桌面壳：window/menu/tray/globalShortcut 使用与上游 headless 相同的内存状态控制器；
+ * install 的安装态持久化在制品目录的 desktop_install.json，进程重启后由 state 自动恢复，
+ * uninstall 删除该记录并回到 available（不写操作系统快捷方式）。
  */
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import {
@@ -98,6 +100,7 @@ interface DesktopState {
 }
 
 const DESKTOP_PERMS_FILE = 'desktop_perms.json'
+const DESKTOP_INSTALL_FILE = 'desktop_install.json'
 const DESKTOP_APP_DIR = 'appdata'
 const DESKTOP_READ_MOST = 64 << 20
 const DESKTOP_COPY_MOST = 512 << 20
@@ -371,6 +374,59 @@ export function desktopAppDataDir(id: string): string {
   const dir = join(artifactFolder(id), DESKTOP_APP_DIR)
   mkdirSync(dir, { recursive: true, mode: 0o700 })
   return dir
+}
+
+export interface DesktopInstallRecord {
+  id: string
+  title: string
+  url: string
+  installedAt: string
+}
+
+function desktopInstallPath(id: string): string {
+  return join(artifactFolder(id), DESKTOP_INSTALL_FILE)
+}
+
+export function readDesktopInstallRecord(id: string): DesktopInstallRecord | null {
+  try {
+    const rec = JSON.parse(
+      readFileSync(desktopInstallPath(id), 'utf8'),
+    ) as Partial<DesktopInstallRecord>
+    if (!rec || rec.id !== id || typeof rec.installedAt !== 'string') return null
+    return {
+      id,
+      title: typeof rec.title === 'string' ? rec.title : 'Artifact',
+      url: typeof rec.url === 'string' ? rec.url : `/a/${id}/`,
+      installedAt: rec.installedAt,
+    }
+  } catch {
+    return null
+  }
+}
+
+function writeDesktopInstallRecord(id: string, title: string): DesktopInstallRecord {
+  const folder = artifactFolder(id)
+  if (!existsSync(join(folder, 'meta.json'))) throw new Error('artifact not found')
+  const rec: DesktopInstallRecord = {
+    id,
+    title: title || 'Artifact',
+    url: `/a/${id}/`,
+    installedAt: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
+  }
+  const target = desktopInstallPath(id)
+  const tmp = join(folder, `.desktop_install.${process.pid}.${++callSeq}.tmp`)
+  writeFileSync(tmp, JSON.stringify(rec, null, 2), { mode: 0o600 })
+  renameSync(tmp, target)
+  return rec
+}
+
+function deleteDesktopInstallRecord(id: string): boolean {
+  try {
+    unlinkSync(desktopInstallPath(id))
+    return true
+  } catch {
+    return false
+  }
 }
 
 function desktopErr(code: string, message: string): DesktopResponse {
@@ -2132,12 +2188,22 @@ async function handleDesktopPTY(
 }
 
 function handleDesktopInstall(st: DesktopState, method: string): DesktopResponse {
-  if (method === 'state') return desktopOK(st.installed ? 'installed' : 'available')
+  if (method === 'state') {
+    if (!st.installed && readDesktopInstallRecord(st.id)) st.installed = true
+    return desktopOK(st.installed ? 'installed' : 'available')
+  }
   if (method === 'request') {
+    try {
+      const title = typeof st.options.title === 'string' ? st.options.title : 'Artifact'
+      writeDesktopInstallRecord(st.id, title)
+    } catch (e) {
+      return desktopErr('EIO', e instanceof Error ? e.message : String(e))
+    }
     st.installed = true
     return desktopOK('installed')
   }
   if (method === 'uninstall') {
+    deleteDesktopInstallRecord(st.id)
     st.installed = false
     return desktopOK('available')
   }
