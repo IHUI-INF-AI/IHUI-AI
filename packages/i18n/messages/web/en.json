@@ -10813,6 +10813,24 @@
       "copyLink": "Copy link",
       "useLink": "Import with this link",
       "outputLabel": "Generated import link"
+    },
+    "contextBreakdownPanel": {
+      "title": "Usage › Context breakdown",
+      "desc": "Keeps only the latest {max} gateway requests (in-memory estimate only, full text is not stored): breaks down system prompt, tool definitions, instructions and skills, files, other tool outputs and conversation, and scores each agent 0-100 for efficiency.",
+      "refresh": "Refresh breakdown",
+      "loading": "Loading...",
+      "agentsTitle": "Summary by agent",
+      "emptyAgents": "No gateway requests yet. Send a message or call an API and check again.",
+      "score": "Efficiency {score}",
+      "stats": "{requests} requests · avg {avg} · peak {max} token",
+      "recent": "Recent requests",
+      "emptyEntries": "No recent request snapshots yet.",
+      "points": "{score} pts",
+      "ariaComposition": "Context composition: {items}",
+      "separator": ", ",
+      "bucketTitle": "{label} {tokens} token ({share}%)",
+      "bucketItem": "{label} {tokens} ({share}%)",
+      "topPrefix": "Largest:"
     }
   },
   "connectors": {
