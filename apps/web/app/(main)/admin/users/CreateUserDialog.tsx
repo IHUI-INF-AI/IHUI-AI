@@ -13,7 +13,10 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@ihui/ui-react'
+import { useTranslations } from 'next-intl'
 import { PasswordInput } from '@/components/ui/password-input'
+type TFn = (key: string, values?: Record<string, string | number>) => string
+
 
 export interface CreateUserForm {
   nickname: string
@@ -39,60 +42,61 @@ export function CreateUserDialog({
   submitting,
   onSubmit,
 }: Props) {
+  const t = useTranslations('admin.usersDialogs') as unknown as TFn
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>创建用户</DialogTitle>
+          <DialogTitle>{t('createTitle')}</DialogTitle>
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-3">
           <div className="space-y-1">
             <label htmlFor="create-nickname" className="text-body font-medium">
-              昵称
+              {t('nickname')}
             </label>
             <Input
               id="create-nickname"
               value={form.nickname}
               onChange={(e) => onChange({ ...form, nickname: e.target.value })}
-              placeholder="请输入昵称"
+              placeholder={t('nicknamePlaceholder')}
             />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1">
               <label htmlFor="create-phone" className="text-body font-medium">
-                手机号
+                {t('phone')}
               </label>
               <Input
                 id="create-phone"
-                aria-label="手机号"
+                aria-label={t('phone')}
                 value={form.phone}
                 onChange={(e) => onChange({ ...form, phone: e.target.value })}
-                placeholder="可选"
+                placeholder={t('optional')}
               />
             </div>
             <div className="space-y-1">
               <label htmlFor="create-email" className="text-body font-medium">
-                邮箱
+                {t('email')}
               </label>
               <Input
                 id="create-email"
                 type="email"
                 value={form.email}
                 onChange={(e) => onChange({ ...form, email: e.target.value })}
-                placeholder="可选"
+                placeholder={t('optional')}
               />
             </div>
           </div>
           <div className="space-y-1">
             <label htmlFor="create-password" className="text-body font-medium">
-              密码(至少 6 位)
+              {t('passwordWithMin')}
             </label>
             <PasswordInput
               id="create-password"
-              aria-label="密码"
+              aria-label={t('password')}
               value={form.password}
               onChange={(e) => onChange({ ...form, password: e.target.value })}
-              placeholder="请输入密码"
+              placeholder={t('passwordPlaceholder')}
             />
           </div>
           <DialogFooter>
@@ -102,10 +106,10 @@ export function CreateUserDialog({
               onClick={() => onOpenChange(false)}
               disabled={submitting}
             >
-              取消
+              {t('cancel')}
             </Button>
             <Button type="submit" disabled={submitting}>
-              {submitting ? '创建中…' : '创建'}
+              {submitting ? t('creating') : t('create')}
             </Button>
           </DialogFooter>
         </form>
