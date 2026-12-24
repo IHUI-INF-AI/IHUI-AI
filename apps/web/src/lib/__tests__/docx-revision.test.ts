@@ -1393,6 +1393,8 @@ describe('docx 页面设置与页眉页脚写回', () => {
       header: '',
       footer: '',
       pageNumber: false,
+      pageNumberFormat: 'decimal',
+      pageNumberStart: null,
       watermark: '',
       columns: 1,
     })
@@ -1443,6 +1445,8 @@ describe('docx 页面设置与页眉页脚写回', () => {
       header: '合同 & 附件 <2026>',
       footer: '第 1 页',
       pageNumber: false,
+      pageNumberFormat: 'decimal',
+      pageNumberStart: null,
       watermark: '',
       columns: 1,
     })
@@ -1458,6 +1462,8 @@ describe('docx 页面设置与页眉页脚写回', () => {
     const styled = await patchDocxRichParagraphs(...baseArgs, undefined, undefined, {
       footer: '内部资料',
       pageNumber: true,
+      pageNumberFormat: 'decimal',
+      pageNumberStart: null,
       watermark: '机密 & 请勿外传',
     })
     expect(styled.bytes).toBeTruthy()
@@ -1480,6 +1486,8 @@ describe('docx 页面设置与页眉页脚写回', () => {
       header: '',
       footer: '内部资料',
       pageNumber: true,
+      pageNumberFormat: 'decimal',
+      pageNumberStart: null,
       watermark: '机密 & 请勿外传',
       columns: 1,
     })
@@ -1572,6 +1580,79 @@ describe('docx 页面设置与页眉页脚写回', () => {
     expect(removedXml).not.toContain('<w:pgBorders')
     const afterRemoved = await extractDocxEditorSeed(removed.bytes!)
     expect(afterRemoved.pageLayout.pageBorders).toBeNull()
+  })
+
+  it('支持页码格式与起始页码写回，局部修改保留另一项并拒绝非法值', async () => {
+    const bytes = await makeDocx(['正文内容'])
+    const seed = await extractDocxEditorSeed(bytes)
+    expect(seed.pageLayout.pageNumberFormat).toBe('decimal')
+    expect(seed.pageLayout.pageNumberStart).toBeNull()
+    const paragraphs = parseEditorHtmlToParagraphs(seed.html)
+    const baseArgs = [bytes, seed.paragraphs.join('\n'), paragraphs] as const
+
+    const styled = await patchDocxRichParagraphs(...baseArgs, undefined, undefined, {
+      pageNumber: true,
+      pageNumberFormat: 'upperRoman',
+      pageNumberStart: 3,
+    })
+    expect(styled.bytes).toBeTruthy()
+    const xml = await readDocumentXml(styled.bytes!)
+    expect(xml).toContain('<w:pgNumType w:fmt="upperRoman" w:start="3"/>')
+    const footerZip = await JSZip.loadAsync(styled.bytes!)
+    expect(await footerZip.file('word/footerIhui1.xml')!.async('string')).toContain('PAGE')
+    const afterStyled = await extractDocxEditorSeed(styled.bytes!)
+    expect(afterStyled.pageLayout.pageNumberFormat).toBe('upperRoman')
+    expect(afterStyled.pageLayout.pageNumberStart).toBe(3)
+
+    const changedStart = await patchDocxRichParagraphs(
+      styled.bytes!,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      { pageNumberStart: 5 },
+    )
+    expect(changedStart.bytes).toBeTruthy()
+    const changedXml = await readDocumentXml(changedStart.bytes!)
+    expect(changedXml).toContain('<w:pgNumType w:fmt="upperRoman" w:start="5"/>')
+    expect((await extractDocxEditorSeed(changedStart.bytes!)).pageLayout.pageNumberFormat).toBe(
+      'upperRoman',
+    )
+
+    const restored = await patchDocxRichParagraphs(
+      changedStart.bytes!,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      { pageNumberFormat: 'decimal', pageNumberStart: null },
+    )
+    expect(restored.bytes).toBeTruthy()
+    const restoredXml = await readDocumentXml(restored.bytes!)
+    expect(restoredXml).not.toContain('<w:pgNumType')
+    const afterRestored = await extractDocxEditorSeed(restored.bytes!)
+    expect(afterRestored.pageLayout.pageNumberFormat).toBe('decimal')
+    expect(afterRestored.pageLayout.pageNumberStart).toBeNull()
+    expect(afterRestored.pageLayout.pageNumber).toBe(true)
+
+    const badFormat = await patchDocxRichParagraphs(
+      bytes,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      { pageNumberFormat: 'hindi' as unknown as 'decimal' },
+    )
+    expect(badFormat.bytes).toBeNull()
+    const badStart = await patchDocxRichParagraphs(
+      bytes,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      { pageNumberStart: 0 },
+    )
+    expect(badStart.bytes).toBeNull()
   })
 
   it('再次修改页眉复用已有部件，清空后移除引用与部件', async () => {
