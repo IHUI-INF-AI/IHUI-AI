@@ -37,6 +37,7 @@ import { PluginRuntimePanel } from './components/plugin-runtime-panel'
 import { PluginMarketPanel } from './components/plugin-market-panel'
 import { PluginPiPanel } from './components/plugin-pi-panel'
 import { AgentLibraryPanel } from './components/agent-library-panel'
+import { ArtifactsAdminPanel } from './components/artifacts-admin-panel'
 import { ObservabilityPanel } from './components/observability-panel'
 import { RelayImportPanel } from './components/relay-import-panel'
 import { AgentCliUpdatePanel } from './components/agent-cli-update-panel'
@@ -189,6 +190,7 @@ export default function InsightsPage() {
       <RelayImportPanel />
       <ObservabilityPanel />
       <AgentLibraryPanel />
+      <ArtifactsAdminPanel />
       <PrivacyMaskPanel />
       <PrivacyAuditPanel />
       <PluginSearchPanel />

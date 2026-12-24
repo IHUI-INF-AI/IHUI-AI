@@ -3751,3 +3751,30 @@
 - **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` **3/3**、`relay-magpie-artifacts-theme.test.ts` **3/3** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `.row` 按钮行、`closeComposer`/`openComposer` 生命周期、`setStatus` 状态栏和评论输入框 DOM，不新增服务端听写接口或第二套状态存储。
 - **边界说明**：Work › Artifacts 管理页与 `magpie artifacts` 子命令仍未实现；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
+
+### 第 504 批（2026-12-24）：`artifacts` CLI 子命令与管理员接口
+
+- **缺口与目标**：上游 Artifacts 文档要求提供 `magpie artifacts pin|unpin|rename|folder|archive|unarchive|duplicate|clear` 命令行管理能力与对应元信息、复制、清空接口；我方第 488 批已有制品管理服务和本地网关 Key 路由，但缺少管理员鉴权入口与 CLI 子命令，命令行无法完成置顶、归档、重命名、移动文件夹、复制和清空存储。
+- **实现**：
+  - `services/relay-magpie-artifacts-manage.ts`：列表筛选新增 `shared` 布尔条件；新增 `artifactManageErrorStatus` 统一错误状态映射（未找到 404、冲突/未分享 409、其余 400）。
+  - `routes/magpie-artifacts-manage.ts`：本地路由增加 `shared` 可选查询过滤，并复用统一错误状态映射。
+  - `routes/admin/relay-artifacts.ts`：新增管理员 JWT 路由，注册 `GET /api/admin/relay/artifacts`、`POST /api/admin/relay/artifacts/meta`、`POST /api/admin/relay/artifacts/duplicate`、`POST /api/admin/relay/artifacts/clear`，统一 `Cache-Control: no-store`、`nosniff` 并复用既有管理服务函数。
+  - `routes/index.ts`：挂载管理员 Artifacts 路由到 `/api/admin`。
+  - `scripts/relay-gateway-cli.mjs`：新增 `artifacts` 命令族：`artifacts [list]`（支持 `--json`，人类输出显示置顶/归档/分享版本/文件夹/最新版本/占用大小）、`pin`/`unpin`/`archive`/`unarchive`、`rename`、`folder`（缺省回到根目录）、`duplicate`、`clear <id> db|assets`，并补充用法说明。
+  - 测试：新增 `tests/relay-magpie-artifacts-admin-route.test.ts` 覆盖列表、过滤、重命名、置顶归档、复制、清空数据文档、缺 id 400、非法清空类型 400、不存在 404 与不缓存响应头；`scripts/tests/relay-gateway-cli.test.mjs` 新增 `artifacts` 全子命令调用断言。
+- **验证读数**：`relay-magpie-artifacts-manage.test.ts` **3/3**、`relay-magpie-artifacts-admin-route.test.ts` **1/1**、`scripts/tests/relay-gateway-cli.test.mjs` **6/6** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `relay-magpie-artifacts-manage.ts` 的列表、元信息更新、复制、清空实现与 `requireAdmin`、`success/error` 响应辅助，未新增第二套制品存储或管理逻辑；CLI 复用既有 `callApi` 管理员令牌调用链。
+- **边界说明**：Work › Artifacts 管理页仍未实现；上游未命名的本地命令行在本仓对应 `scripts/relay-gateway-cli.mjs artifacts`，管理员接口走 `/api/admin/relay/artifacts`（不复刻上游 `/api/artifacts` 裸路径）；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
+
+### 第 505 批（2026-12-24）：Work › Artifacts 管理面板（筛选、文件夹、行操作与可重开引导）
+
+- **缺口与目标**：上游 Work › Artifacts GUI 要求提供筛选 chips（All / Pinned / Shared / Archived 加动态文件夹 pills）、置顶优先排序、行管理对话框（Rename / Move to folder / Storage & data）以及可重新打开的 onboarding Guide；我方第 504 批已有管理员接口与 CLI，但运营洞察页的 Magpie 管理面板群中还没有制品管理入口。
+- **实现**：
+  - `apps/web/app/(main)/admin/relay/insights/components/artifacts-admin-model.ts`（新增）：纯函数模型与类型，提供置顶优先、更新时间倒序的稳定排序，`all/pinned/shared/archived` 与文件夹组合筛选、动态文件夹名提取、字节占用与时间格式化。
+  - `apps/web/app/(main)/admin/relay/insights/components/artifacts-admin-helpers.ts`（新增）：复用 `fetchApi` 与 `apiFailureToError` 的统一请求封装，并转出纯函数模型，禁止另起请求层。
+  - `apps/web/app/(main)/admin/relay/insights/components/artifacts-admin-panel.tsx`（新增）：管理面板包含筛选 chips、动态文件夹 pills（再次点击取消）、置顶/归档/重命名/移动到文件夹/存储与数据/复制行操作；存储对话框实时展示数据库文档、上传资产、版本页面与总占用，并可分别清空；新手引导默认展开、可收起并记录在当前浏览器，之后可从右上角「使用指南」重新打开；所有写操作复用管理员接口并刷新列表。
+  - `apps/web/app/(main)/admin/relay/insights/page.tsx`：既有运营洞察页挂载 `<ArtifactsAdminPanel />`，复用已有管理面板入口，不新增路由或第二套页面壳。
+  - `apps/api/tests/relay-magpie-artifacts-admin-gui.test.ts`（新增 4 条）：运行时验证排序/筛选/文件夹提取/占用与时间格式化，并静态断言筛选 chips、动态文件夹、引导开关、三类对话框、四个管理员端点与页面挂载。
+- **验证读数**：`relay-magpie-artifacts-admin-gui.test.ts` **4/4**、`relay-magpie-artifacts-admin-route.test.ts` **1/1**、`relay-magpie-artifacts-manage.test.ts` **3/3**，合计 **8/8** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有运营洞察页的面板槽位与 Agent Library 面板同款 `Card`/`Button`/`useConfirm`/`toast` 交互；后端复用 `/api/admin/relay/artifacts` 系列接口与 `relay-magpie-artifacts-manage.ts`，无新增存储、无第二套制品接口。本面板为管理员运维后台，平台独占：Web 管理端。
+- **边界说明**：未做真实浏览器/真机截图验收（当前批次沿用本机禁止另起 Chromium/Playwright 内核的约束），生产独立服务器尚未部署本批。
