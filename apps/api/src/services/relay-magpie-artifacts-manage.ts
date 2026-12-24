@@ -25,6 +25,7 @@ import {
   type ArtifactVersion,
 } from './relay-magpie-artifacts.js'
 import { deleteArtifactAsset, listArtifactAssets } from './relay-magpie-artifacts-runtime.js'
+import { sharedArtifact, type ArtifactShareRecord } from './relay-magpie-artifacts-share.js'
 
 export interface ArtifactStorageFootprint {
   versionsBytes: number
@@ -53,6 +54,8 @@ export interface ManagedArtifactEntry extends ArtifactStorageFootprint {
   archived: boolean
   created: string
   updated: string
+  shared?: string
+  sharedVersion?: number
   versionCount: number
   latestVersion: number
   url: string
@@ -157,6 +160,7 @@ function managedEntry(
   meta: ArtifactMeta,
   footprint: ArtifactStorageFootprint,
   env: NodeJS.ProcessEnv,
+  share: ArtifactShareRecord | null = null,
 ): ManagedArtifactEntry {
   const latest = meta.versions[meta.versions.length - 1]
   return {
@@ -167,6 +171,7 @@ function managedEntry(
     pinned: meta.pinned === true,
     folder: meta.folder ?? '',
     archived: meta.archived === true,
+    ...(share ? { shared: share.url, sharedVersion: share.version } : {}),
     created: meta.created,
     updated: meta.updated,
     versionCount: meta.versions.length,
@@ -193,7 +198,13 @@ export async function listManagedArtifacts(
     return true
   })
   const entries = await Promise.all(
-    filtered.map(async (m) => managedEntry(m, await artifactStorageFootprint(m.id, env), env)),
+    filtered.map(async (m) => {
+      const [footprint, share] = await Promise.all([
+        artifactStorageFootprint(m.id, env),
+        sharedArtifact(m.id, env).catch(() => null),
+      ])
+      return managedEntry(m, footprint, env, share)
+    }),
   )
   entries.sort((a, b) => {
     if (a.pinned !== b.pinned) return a.pinned ? -1 : 1

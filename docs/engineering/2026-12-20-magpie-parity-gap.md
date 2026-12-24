@@ -3592,3 +3592,14 @@
 - **验证读数**：`relay-magpie-artifacts-manage.test.ts` + `relay-magpie-artifacts-shell-tools.test.ts` 合计 **6/6** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用 `listArtifactMetas`、`artifactStorageFootprint` 内的 `artifactDataStats`/`listArtifactAssets`、`publishArtifact`、`setArtifactMeta`、`openArtifactFile`、`artifactData`、`deleteArtifactAsset`、`authenticateMagpieAdmin`；未新增存储、未新增第二套鉴权。新路由路径避开既有 `/api/artifacts`，未改动项目制品流水线。
 - **边界说明**：管理路由无浏览器页面入口（Work › Artifacts GUI 尚未实现），仅提供本机网关 Key 管理 API；CLI `magpie artifacts` 子命令仍未实现；单测只覆盖管理服务的完整行为与路由的拒绝分支，带真实管理 Key 的 HTTP 成功路径未在单测中走库验证；未做真实浏览器/真机截图验收，生产独立服务器尚未部署本批。
+
+### 第 489 批（2026-12-24）：管理列表回显分享链接与 MCP 指南补充
+
+- **缺口与目标**：上游 `magpie artifacts --json` 每行携带 `shared` 与 `sharedVersion`，Work › Artifacts 列表也据此显示已分享状态；第 488 批管理列表只返回存储与元信息。另第 487 批新增的 MCP `folder`/`archived` 字段尚未写进 MCP 内置指南文本。
+- **实现**：
+  - `services/relay-magpie-artifacts-manage.ts`：管理列表每项并行读取 `sharedArtifact`（读取失败降级为未分享），存在分享记录时返回 `shared` 分享地址与 `sharedVersion` 版本号；元信息更新与复制返回仍不带分享字段。
+  - `services/relay-magpie-artifacts-mcp.ts`：`ARTIFACT_GUIDE_TEXT` 的 `publish_artifact` 说明补充 `folder`、`archived` 元信息字段及空串/`false` 的清除语义。
+  - `tests/relay-magpie-artifacts-manage.test.ts`：列表用例在分享后断言 `shared` 等于分享记录地址、`sharedVersion` 为 1。
+- **验证读数**：`relay-magpie-artifacts-manage.test.ts` + `relay-magpie-artifacts-mcp.test.ts` 合计 **13/13** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：直接复用第 484/488 批的 `sharedArtifact` 分享记录读取与 `listManagedArtifacts` 管理列表，不新增分享读取实现；MCP 指南只在既有文本追加字段说明。
+- **边界说明**：分享记录损坏时列表静默视为未分享；管理列表不含分享访问控制明细（评论开关/邀请/访问模式）；CLI 子命令、管理页入口与真实页面截图验收仍未落地，生产独立服务器尚未部署本批。
