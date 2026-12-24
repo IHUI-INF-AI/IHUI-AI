@@ -34,6 +34,7 @@ import {
 } from './tax-period.js'
 import { getClient } from './ledger-service.js'
 import { fromCents, toCents } from './money.js'
+import { tryPaymentAfterFilingUpdate } from './tax-accrual-voucher.js'
 
 /** 申报期间的首尾自然日;用于尊重税种核定的 effective_from/effective_to。 */
 function periodBounds(period: string): { start: string; end: string } {
@@ -439,7 +440,27 @@ export async function updateFilingTask(
     .set(values)
     .where(eq(finFilingTask.id, id))
     .returning()
-  return row!
+  const updated = row!
+  // 登记已缴税额或受理时,若已缴 = 应纳税额且任务已提交/受理,自动补一张缴税草稿凭证
+  // (幂等、不过账);失败只带 warning,不回滚任务更新。
+  if (patch.paidAmount !== undefined || patch.status === 'accepted') {
+    const payment = await tryPaymentAfterFilingUpdate(updated, null)
+    return {
+      ...updated,
+      paymentVoucher: payment.voucher
+        ? {
+            created: payment.voucher.created,
+            voucherId: payment.voucher.voucherId,
+            voucherNo: payment.voucher.voucherNo,
+            period: payment.voucher.period,
+            totalDebit: payment.voucher.totalDebit,
+            paidAmount: payment.voucher.paidAmount,
+          }
+        : null,
+      paymentVoucherWarning: payment.warning,
+    }
+  }
+  return { ...updated, paymentVoucher: null, paymentVoucherWarning: null }
 }
 
 /** 到期看板:逾期 / 今日到期 / 未来 N 天。以服务器本地日期为准(中国无夏令时,Asia/Shanghai 与系统时区一致)。 */
