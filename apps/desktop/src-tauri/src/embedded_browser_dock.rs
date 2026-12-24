@@ -5463,10 +5463,40 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   // 页面自定义 @font-face 的 local() 会绕过族名别名直接解析系统字体
   // （如 @font-face{font-family:Leak;src:local("Microsoft YaHei")} 再测自定义族宽度），
   // 这里统一清洗 CSSOM / 构造样式表 / <style>/<link>/Shadow DOM，并在布局测量前兜底扫描。
+  function decodeCssFontName(raw) {
+    const text = String(raw || '');
+    let out = '';
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (ch !== '\\') { out += ch; continue; }
+      i++;
+      if (i >= text.length) break;
+      let hex = '';
+      while (i < text.length && hex.length < 6 && /[0-9a-fA-F]/.test(text[i])) {
+        hex += text[i]; i++;
+      }
+      if (hex) {
+        let cp = parseInt(hex, 16);
+        if (!cp || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) cp = 0xfffd;
+        out += String.fromCodePoint(cp);
+        if (i < text.length && /\s/.test(text[i])) {
+          if (text[i] === '\r' && text[i + 1] === '\n') i++;
+          i++;
+        }
+        i--;
+      } else if (text[i] === '\n' || text[i] === '\r' || text[i] === '\f') {
+        if (text[i] === '\r' && text[i + 1] === '\n') i++;
+      } else {
+        out += text[i];
+      }
+    }
+    return out;
+  }
   function rewriteCssLocalFonts(text) {
-    if (typeof text !== 'string' || !/local\s*\(/i.test(text)) return text;
-    return text.replace(/local\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)/gi, function (m, a, b, c) {
-      const name = String(a || b || c || '').trim().toLowerCase();
+    if (typeof text !== 'string' || !/local/i.test(text)) return text;
+    return text.replace(/local(?:\s|\/\*[\s\S]*?\*\/)*\((?:\s|\/\*[\s\S]*?\*\/)*(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|((?:\\.|[^)'"\s/]|\/(?!\*))+))(?:\s|\/\*[\s\S]*?\*\/)*\)/gi, function (m, a, b, c) {
+      const rawName = a !== undefined ? a : (b !== undefined ? b : c);
+      const name = decodeCssFontName(rawName).trim().toLowerCase();
       return BLOCKED_LOCAL.has(name) ? 'local("__ihui_missing_font__")' : m;
     });
   }
@@ -5828,8 +5858,9 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   if (typeof OrigFontFace === 'function') {
     const rewriteLocalSources = function (source) {
       if (typeof source !== 'string') return source;
-      return source.replace(/local\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)/gi, function (_, a, b, c) {
-        const name = String(a || b || c || '').trim();
+      return source.replace(/local(?:\s|\/\*[\s\S]*?\*\/)*\((?:\s|\/\*[\s\S]*?\*\/)*(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|((?:\\.|[^)'"\s/]|\/(?!\*))+))(?:\s|\/\*[\s\S]*?\*\/)*\)/gi, function (m, a, b, c) {
+        const rawName = a !== undefined ? a : (b !== undefined ? b : c);
+        const name = decodeCssFontName(rawName).trim();
         return ALLOWED.has(name.toLowerCase()) ? 'local("Arial")' : 'local("__ihui_missing_font__")';
       });
     };
@@ -19489,6 +19520,8 @@ mod tests {
         assert!(lf_js.contains("__ihuiCssFontSanitizePatched"));
         assert!(lf_js.contains("__ihuiCssDeclarationFontSanitizePatched"));
         assert!(lf_js.contains("rewriteCssLocalFonts"));
+        assert!(lf_js.contains("decodeCssFontName"));
+        assert!(lf_js.contains("__ihuiCssDeclarationFontSanitizePatched"));
 
         let mut public_ip_only = default_container();
         public_ip_only.webrtc_public_ip = Some("45.77.12.34".to_string());
