@@ -35974,7 +35974,7 @@
     "uploadFailed": "上传失败",
     "uploadFailedWithStatus": "上传失败:HTTP {status}",
     "invalidJsonResponse": "响应不是合法 JSON",
-    "noUrlField": "响应中未找到可用的 URL 字段",
+    "noUrlField": "响应中未找到可用的地址字段",
     "networkError": "网络错误",
     "uploadCancelled": "上传已取消",
     "imageAltText": "反馈截图 {index}",
@@ -37101,7 +37101,7 @@
   "webviewFrame": {
     "loadingText": "加载中...",
     "screenshotNotice": "该网站禁止嵌入，已切换到截图模式",
-    "blockedTitle": "URL 不安全，已拦截",
+    "blockedTitle": "地址不安全，已拦截",
     "failedTitle": "加载失败",
     "externalTitle": "无法在面板内嵌入",
     "retry": "重试",
