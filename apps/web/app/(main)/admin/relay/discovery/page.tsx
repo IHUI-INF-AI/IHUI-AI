@@ -10,7 +10,7 @@ import { selectClassCompactAuto } from '@/lib/form-styles'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 import { fetchApi } from '@/lib/api'
 import {
@@ -74,17 +74,18 @@ const STATUS_CLASS: Record<DiscStatus, string> = {
   approved: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
   rejected: 'bg-red-500/10 text-red-600 dark:text-red-400',
 }
-const STATUS_LABEL: Record<DiscStatus, string> = {
-  discovered: '已发现',
-  pending: '待审批',
-  approved: '已通过',
-  rejected: '已驳回',
+const STATUS_KEY: Record<DiscStatus, string> = {
+  discovered: 'statusDiscovered',
+  pending: 'statusPending',
+  approved: 'statusApproved',
+  rejected: 'statusRejected',
 }
 
 const EMPTY_SCAN = { providerCode: '', configId: '' }
 
 export default function AdminRelayDiscoveryPage() {
   const locale = useLocale()
+  const t = useTranslations('admin.relayDiscovery')
   const qc = useQueryClient()
   const [page, setPage] = React.useState(1)
   const [search, setSearch] = React.useState('')
@@ -117,7 +118,7 @@ export default function AdminRelayDiscoveryPage() {
   const columns: Column<DiscoveryRow>[] = [
     {
       key: 'model',
-      title: '模型',
+      title: t('colModel'),
       render: (d) => (
         <div>
           <div className="font-medium">{d.modelName ?? d.modelId}</div>
@@ -127,12 +128,12 @@ export default function AdminRelayDiscoveryPage() {
     },
     {
       key: 'provider',
-      title: '厂商',
+      title: t('colProvider'),
       render: (d) => <span className="text-label">{d.providerCode}</span>,
     },
     {
       key: 'context',
-      title: '上下文',
+      title: t('colContext'),
       align: 'right',
       render: (d) => (
         <span className="tabular-nums">
@@ -142,7 +143,7 @@ export default function AdminRelayDiscoveryPage() {
     },
     {
       key: 'capabilities',
-      title: '能力',
+      title: t('colCapabilities'),
       render: (d) => (
         <div className="flex flex-wrap gap-1">
           {(d.capabilities ?? []).slice(0, 3).map((c) => (
@@ -163,16 +164,16 @@ export default function AdminRelayDiscoveryPage() {
     },
     {
       key: 'status',
-      title: '状态',
+      title: t('colStatus'),
       render: (d) => (
         <span className={`rounded-md px-2 py-0.5 text-label ${STATUS_CLASS[d.status]}`}>
-          {STATUS_LABEL[d.status]}
+          {t(STATUS_KEY[d.status])}
         </span>
       ),
     },
     {
       key: 'discoveredAt',
-      title: '发现时间',
+      title: t('colDiscoveredAt'),
       render: (d) => (
         <span className="text-label text-muted-foreground">
           {fmt.format(new Date(d.discoveredAt))}
@@ -181,11 +182,11 @@ export default function AdminRelayDiscoveryPage() {
     },
     {
       key: 'action',
-      title: '操作',
+      title: t('colActions'),
       align: 'right',
       render: (d) => (
         <div className="flex items-center justify-end gap-1">
-          <Tooltip content="审批通过">
+          <Tooltip content={t('approveTooltip')}>
             <span className="inline-flex">
               <Button
                 size="sm"
@@ -199,7 +200,7 @@ export default function AdminRelayDiscoveryPage() {
               </Button>
             </span>
           </Tooltip>
-          <Tooltip content="驳回">
+          <Tooltip content={t('rejectTooltip')}>
             <span className="inline-flex">
               <Button
                 size="sm"
@@ -233,12 +234,12 @@ export default function AdminRelayDiscoveryPage() {
       return r.data as { scanned: number; newDiscovered: number }
     },
     onSuccess: (d) => {
-      toast.success(`扫描完成:共 ${d.scanned} 个,新增 ${d.newDiscovered} 个`)
+      toast.success(t('scanDone', { scanned: d.scanned, newCount: d.newDiscovered }))
       setScanOpen(false)
       setScanForm(EMPTY_SCAN)
       qc.invalidateQueries({ queryKey: ['admin', 'relay', 'discovery'] })
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '扫描失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('scanFailed')),
   })
 
   const approveMutation = useMutation({
@@ -251,12 +252,12 @@ export default function AdminRelayDiscoveryPage() {
       return unwrapApiResult(r)
     },
     onSuccess: () => {
-      toast.success('已通过审批')
+      toast.success(t('approvedToast'))
       qc.invalidateQueries({ queryKey: ['admin', 'relay', 'discovery'] })
       qc.invalidateQueries({ queryKey: ['admin', 'relay', 'models'] })
       qc.invalidateQueries({ queryKey: ['admin', 'relay', 'stats'] })
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '审批失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('approveFailed')),
   })
 
   const rejectMutation = useMutation({
@@ -269,18 +270,18 @@ export default function AdminRelayDiscoveryPage() {
       return unwrapApiResult(r)
     },
     onSuccess: () => {
-      toast.success('已驳回')
+      toast.success(t('rejectedToast'))
       setRejectTarget(null)
       setRejectNote('')
       qc.invalidateQueries({ queryKey: ['admin', 'relay', 'discovery'] })
     },
-    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '驳回失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('rejectFailed')),
   })
 
   const submitScan = (e: React.FormEvent) => {
     e.preventDefault()
     if (!scanForm.providerCode || !scanForm.configId) {
-      toast.error('providerCode / configId 必填')
+      toast.error(t('scanRequired'))
       return
     }
     scanMutation.mutate({
@@ -292,7 +293,7 @@ export default function AdminRelayDiscoveryPage() {
   const submitReject = (e: React.FormEvent) => {
     e.preventDefault()
     if (!rejectTarget || !rejectNote.trim()) {
-      toast.error('驳回原因不能为空')
+      toast.error(t('rejectReasonRequired'))
       return
     }
     rejectMutation.mutate({ id: rejectTarget.id, reviewNote: rejectNote })
@@ -304,12 +305,12 @@ export default function AdminRelayDiscoveryPage() {
         <AdminPageHeading
           icon={Activity}
           titleClassName="flex items-center gap-2"
-          title="动态发现审批"
-          subtitle="扫描上游模型清单并审批上架"
+          title={t('pageTitle')}
+          subtitle={t('pageSubtitle')}
         />
         <Button onClick={() => setScanOpen(true)}>
           <ScanLine className="h-4 w-4" />
-          触发扫描
+          {t('triggerScan')}
         </Button>
       </div>
 
@@ -320,7 +321,7 @@ export default function AdminRelayDiscoveryPage() {
             setPage(1)
             setSearch(e.target.value)
           }}
-          placeholder="搜索 modelId / 名称"
+          placeholder={t('searchPlaceholder')}
           wrapperClassName="max-w-xs flex-1"
         />
         <Input
@@ -329,7 +330,7 @@ export default function AdminRelayDiscoveryPage() {
             setPage(1)
             setProvider(e.target.value)
           }}
-          placeholder="provider 编码"
+          placeholder={t('providerPlaceholder')}
           className="h-8 w-36 text-label"
         />
         <Select
@@ -339,15 +340,15 @@ export default function AdminRelayDiscoveryPage() {
             setStatus(v as 'all' | DiscStatus)
           }}
         >
-          <SelectTrigger className={selectClassCompactAuto} aria-label="状态">
+          <SelectTrigger className={selectClassCompactAuto} aria-label={t('statusAria')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">全部状态</SelectItem>
-            <SelectItem value="discovered">已发现</SelectItem>
-            <SelectItem value="pending">待审批</SelectItem>
-            <SelectItem value="approved">已通过</SelectItem>
-            <SelectItem value="rejected">已驳回</SelectItem>
+            <SelectItem value="all">{t('statusAll')}</SelectItem>
+            <SelectItem value="discovered">{t('statusDiscovered')}</SelectItem>
+            <SelectItem value="pending">{t('statusPending')}</SelectItem>
+            <SelectItem value="approved">{t('statusApproved')}</SelectItem>
+            <SelectItem value="rejected">{t('statusRejected')}</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -358,7 +359,7 @@ export default function AdminRelayDiscoveryPage() {
         rowKey={(d) => d.id}
         loading={isLoading}
         loadingRows={8}
-        emptyState={<span className="text-muted-foreground">暂无数据</span>}
+        emptyState={<span className="text-muted-foreground">{t('empty')}</span>}
         pagination={{ page, pageSize: PAGE_SIZE, total }}
         onPageChange={setPage}
       />
@@ -369,12 +370,12 @@ export default function AdminRelayDiscoveryPage() {
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <Zap className="h-4 w-4 text-amber-500" />
-                触发上游扫描
+                {t('scanTitle')}
               </DialogTitle>
             </DialogHeader>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
-                <Label htmlFor="d-provider">Provider 编码</Label>
+                <Label htmlFor="d-provider">{t('providerLabel')}</Label>
                 <Input
                   id="d-provider"
                   value={scanForm.providerCode}
@@ -384,7 +385,7 @@ export default function AdminRelayDiscoveryPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="d-config">Config ID</Label>
+                <Label htmlFor="d-config">{t('configLabel')}</Label>
                 <Input
                   id="d-config"
                   type="number"
@@ -396,15 +397,15 @@ export default function AdminRelayDiscoveryPage() {
               </div>
             </div>
             <p className="text-label text-muted-foreground">
-              将从 ai-service 拉取上游模型清单,写入 ai_relay_discovery 表(已存在的不会重复)。
+              {t('scanHint')}
             </p>
             <DialogFooter>
               <Button type="button" variant="tertiary" onClick={() => setScanOpen(false)}>
-                取消
+                {t('cancel')}
               </Button>
               <Button type="submit" disabled={scanMutation.isPending}>
                 {scanMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                开始扫描
+                {t('startScan')}
               </Button>
             </DialogFooter>
           </form>
@@ -415,7 +416,7 @@ export default function AdminRelayDiscoveryPage() {
         <DialogContent>
           <form onSubmit={submitReject} className="space-y-4">
             <DialogHeader>
-              <DialogTitle>驳回发现模型</DialogTitle>
+              <DialogTitle>{t('rejectTitle')}</DialogTitle>
             </DialogHeader>
             {rejectTarget && (
               <div className="rounded-md bg-muted/50 px-3 py-2 text-label text-muted-foreground">
@@ -423,12 +424,12 @@ export default function AdminRelayDiscoveryPage() {
               </div>
             )}
             <div className="space-y-2">
-              <Label htmlFor="reject-note">驳回原因</Label>
+              <Label htmlFor="reject-note">{t('rejectReasonLabel')}</Label>
               <Textarea
                 id="reject-note"
                 value={rejectNote}
                 onChange={(e) => setRejectNote(e.target.value)}
-                placeholder="请填写驳回原因"
+                placeholder={t('rejectPlaceholder')}
                 rows={3}
                 required
                 className="w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-body shadow-elevation-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
@@ -436,11 +437,11 @@ export default function AdminRelayDiscoveryPage() {
             </div>
             <DialogFooter>
               <Button type="button" variant="tertiary" onClick={() => setRejectTarget(null)}>
-                取消
+                {t('cancel')}
               </Button>
               <Button type="submit" disabled={rejectMutation.isPending}>
                 {rejectMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                确认驳回
+                {t('confirmReject')}
               </Button>
             </DialogFooter>
           </form>
