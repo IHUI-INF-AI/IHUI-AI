@@ -85,6 +85,8 @@ export const DESKTOP_COMMANDS = {
   defaultBrowserRegister: 'default_browser_register',
   /** 打开系统「默认应用」设置页让用户手动确认(owner: tauri-bridge) */
   defaultBrowserOpenSettings: 'default_browser_open_settings',
+  /** 读取用户通过「打开方式」交来的本地文件(owner: tauri-bridge) */
+  readOpenedLocalFile: 'read_opened_local_file',
 } as const
 
 export type DesktopCommand = (typeof DESKTOP_COMMANDS)[keyof typeof DESKTOP_COMMANDS]

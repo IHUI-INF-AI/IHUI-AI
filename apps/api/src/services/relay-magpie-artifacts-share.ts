@@ -15,6 +15,10 @@ import {
   takeBackShareStore,
 } from './relay-magpie-artifacts-share-store.js'
 import {
+  clearShareComments,
+  readShareCommentsSeq,
+} from './relay-magpie-artifacts-share-comments.js'
+import {
   artifactPageToken,
   listArtifactAssets,
   readArtifactAsset,
@@ -380,6 +384,7 @@ export async function shareArtifactLatest(
   idInput: string,
   env: NodeJS.ProcessEnv = process.env,
   existing?: ArtifactShareRecord | null,
+  options: { comments?: boolean } = {},
 ): Promise<ArtifactShareRecord> {
   const id = parseIdInput(idInput)
   return withShareLock(env, async () => {
@@ -401,7 +406,12 @@ export async function shareArtifactLatest(
       ...(latest.capabilities?.db ? { data: true } : {}),
       access: old?.access ?? 'anyone',
       defaultRole: old?.defaultRole ?? 'view',
-      comments: old ? shareCommentsOn(old) : false,
+      comments:
+        typeof options.comments === 'boolean'
+          ? options.comments
+          : old
+            ? shareCommentsOn(old)
+            : false,
       acl: old?.acl ?? [],
       requests: old?.requests ?? [],
       links: old?.links ?? [],
@@ -427,12 +437,19 @@ export async function shareArtifactLatest(
 export async function unshareArtifact(
   idInput: string,
   env: NodeJS.ProcessEnv = process.env,
+  options: { expectedCommentsSeq?: number } = {},
 ): Promise<{ removed: boolean; id: string; previous?: ArtifactShareRecord }> {
   const id = parseIdInput(idInput)
   return withShareLock(env, async () => {
     await readArtifactMeta(id, env)
     const old = await readShareRecord(id, env)
     if (!old) return { removed: false, id }
+    if (options.expectedCommentsSeq !== undefined) {
+      const seq = await readShareCommentsSeq(id)
+      if (seq !== options.expectedCommentsSeq) {
+        throw new ArtifactError('conflict', 'a comment was written since; read them again')
+      }
+    }
     await writeShareRecord(id, null, env)
     const index = await readIndex(env)
     if (index.shares[old.id] === id) {
@@ -441,6 +458,7 @@ export async function unshareArtifact(
     }
     if (old.data) await takeBackShareStore(id, old.id, env)
     await removeShareStore(id, old.id, env)
+    await clearShareComments(id)
     emitArtifactShareStopped(id)
     return { removed: true, id, previous: old }
   })

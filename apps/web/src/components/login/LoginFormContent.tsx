@@ -247,7 +247,7 @@ function useWebLoginApiClient(
           body: JSON.stringify({ challengeId, response }),
         }),
     }
-  }, [request2faCode, acquireTurnstileToken, t])
+  }, [request2faCode, acquireTurnstileToken, tAuth])
 }
 
 /**

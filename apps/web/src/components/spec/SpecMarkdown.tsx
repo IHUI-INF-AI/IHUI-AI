@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import type { SpecSection } from '@ihui/shared/spec/index'
+import { useTranslations } from 'next-intl'
 
 interface SpecMarkdownProps {
   sections: SpecSection[]
@@ -20,10 +21,11 @@ function headingClass(level: number): string {
 
 /** Spec Markdown 渲染组件:原生 pre/code 渲染,支持 sections 锚点跳转 */
 export function SpecMarkdown({ sections, markdown }: SpecMarkdownProps) {
+  const t = useTranslations('specUi')
   const [active, setActive] = React.useState<number | null>(null)
 
   if (sections.length === 0 && !markdown) {
-    return <p className="font-[weight:inherit] text-body text-muted-foreground">暂无 spec 内容</p>
+    return <p className="font-[weight:inherit] text-body text-muted-foreground">{t('noSpecContent')}</p>
   }
 
   return (

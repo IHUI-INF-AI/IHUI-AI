@@ -458,3 +458,134 @@ describe('shared link comments (batch 429)', () => {
     }
   })
 })
+
+describe('share capabilities and comment-aware lifecycle (batch 431)', () => {
+  it('reports capabilities, toggles comments on share, and guards unshare with ?comments=<seq>', async () => {
+    const server = await newServer()
+    try {
+      const caps = await server.inject({ method: 'GET', url: '/api/shares' })
+      expect(caps.statusCode).toBe(200)
+      expect(JSON.parse(caps.body)).toEqual({ comments: true, pins: true })
+
+      const caller = { dir: work, agent: 'claude' }
+      const pub = await publishArtifact(
+        { html: '<!doctype html><title>Lifecycle</title><p>Comments lifecycle</p>' },
+        caller,
+      )
+      const shared = await callArtifactsMcpTool(
+        'share_artifact',
+        { id: pub.meta.id, comments: true },
+        caller,
+      )
+      expect(shared.isError).not.toBe(true)
+      const shareId = (shared.structuredContent as { shareId: string }).shareId
+      expect((shared.structuredContent as { comments: boolean }).comments).toBe(true)
+
+      const badFlag = await callArtifactsMcpTool(
+        'share_artifact',
+        { id: pub.meta.id, comments: 'yes' },
+        caller,
+      )
+      expect(badFlag.isError).toBe(true)
+
+      const preserved = await callArtifactsMcpTool('share_artifact', { id: pub.meta.id }, caller)
+      expect((preserved.structuredContent as { comments: boolean }).comments).toBe(true)
+
+      const off = await callArtifactsMcpTool(
+        'share_artifact',
+        { id: pub.meta.id, comments: false },
+        caller,
+      )
+      expect((off.structuredContent as { comments: boolean }).comments).toBe(false)
+      const stillOff = await callArtifactsMcpTool('share_artifact', { id: pub.meta.id }, caller)
+      expect((stillOff.structuredContent as { comments: boolean }).comments).toBe(false)
+      const onAgain = await callArtifactsMcpTool(
+        'share_artifact',
+        { id: pub.meta.id, comments: true },
+        caller,
+      )
+      expect((onAgain.structuredContent as { comments: boolean }).comments).toBe(true)
+
+      const ownerLink = await callArtifactsMcpTool(
+        'share_artifact',
+        { id: pub.meta.id, action: 'owner_link' },
+        caller,
+      )
+      const ownerUrl = (ownerLink.structuredContent as { url: string }).url
+      const ownerCode = decodeURIComponent(ownerUrl.split('#owner=')[1]!)
+      const exchanged = await server.inject({
+        method: 'POST',
+        url: `/api/shares/${shareId}/owner`,
+        headers: { 'content-type': 'application/json' },
+        payload: JSON.stringify({ code: ownerCode }),
+      })
+      expect(exchanged.statusCode).toBe(200)
+      const ownerCookie = cookieJar(exchanged.headers['set-cookie'])
+      const page = await pageConfig(server, shareId, ownerCookie)
+      const token = page.cfg.commentToken!
+
+      const created = await commentCall(server, shareId, {
+        t: token,
+        op: 'create',
+        text: 'guard this unshare',
+      })
+      expect(created.statusCode).toBe(200)
+      const listed = await commentCall(server, shareId, { t: token, op: 'list' })
+      const seq = (JSON.parse(listed.body) as { seq: number }).seq
+      expect(seq).toBeGreaterThan(0)
+
+      const anonymous = await server.inject({
+        method: 'DELETE',
+        url: `/api/shares/${shareId}`,
+      })
+      expect(anonymous.statusCode).toBe(401)
+
+      const badSeq = await server.inject({
+        method: 'DELETE',
+        url: `/api/shares/${shareId}?comments=abc`,
+        headers: { cookie: ownerCookie },
+      })
+      expect(badSeq.statusCode).toBe(400)
+      expect(JSON.parse(badSeq.body)).toMatchObject({ error: { code: 'bad_request' } })
+
+      const stale = await server.inject({
+        method: 'DELETE',
+        url: `/api/shares/${shareId}?comments=0`,
+        headers: { cookie: ownerCookie },
+      })
+      expect(stale.statusCode).toBe(409)
+      expect(JSON.parse(stale.body)).toMatchObject({
+        error: { code: 'conflict', message: 'a comment was written since; read them again' },
+      })
+      const stillOpen = await server.inject({ method: 'GET', url: `/s/${shareId}/` })
+      expect(stillOpen.statusCode).toBe(200)
+
+      const removed = await server.inject({
+        method: 'DELETE',
+        url: `/api/shares/${shareId}?comments=${seq}`,
+        headers: { cookie: ownerCookie },
+      })
+      expect(removed.statusCode).toBe(200)
+      expect(JSON.parse(removed.body)).toEqual({ deleted: true })
+      const gone = await server.inject({ method: 'GET', url: `/s/${shareId}/` })
+      expect(gone.statusCode).toBe(404)
+
+      const reshared = await callArtifactsMcpTool(
+        'share_artifact',
+        { id: pub.meta.id, comments: true },
+        caller,
+      )
+      const newShareId = (reshared.structuredContent as { shareId: string }).shareId
+      expect(newShareId).not.toBe(shareId)
+      const freshPage = await pageConfig(server, newShareId)
+      const freshList = await commentCall(server, newShareId, {
+        t: freshPage.cfg.commentToken!,
+        op: 'list',
+      })
+      expect(freshList.statusCode).toBe(200)
+      expect(JSON.parse(freshList.body)).toMatchObject({ seq: 0, threads: [] })
+    } finally {
+      await server.close()
+    }
+  })
+})

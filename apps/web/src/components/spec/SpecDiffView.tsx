@@ -5,45 +5,50 @@
 'use client'
 
 import type { SpecDiff, SpecDiffSection } from '@ihui/shared/spec/index'
+import { useTranslations } from 'next-intl'
 
 interface SpecDiffViewProps {
   diff: SpecDiff | null
   loading?: boolean
 }
 
-function changeStyle(ct: SpecDiffSection['changeType']): { label: string; cls: string } {
+function changeStyle(
+  ct: SpecDiffSection['changeType'],
+  translate: (key: string) => string,
+): { label: string; cls: string } {
   switch (ct) {
     case 'added':
       return {
-        label: '新增',
+        label: translate('diffAdded'),
         cls: 'bg-emerald-50 text-emerald-700 border-l-2',
       }
     case 'removed':
       return {
-        label: '删除',
+        label: translate('diffRemoved'),
         cls: 'bg-rose-50 text-rose-700 border-l-2 border-line-danger',
       }
     case 'modified':
       return {
-        label: '修改',
+        label: translate('diffModified'),
         cls: 'bg-amber-50 text-amber-700 border-l-2',
       }
     case 'unchanged':
-      return { label: '不变', cls: 'bg-slate-50 text-slate-500' }
+      return { label: translate('diffUnchanged'), cls: 'bg-slate-50 text-slate-500' }
   }
 }
 
 /** Spec Diff 可视化组件:按 sections 显示变更类型 */
 export function SpecDiffView({ diff, loading }: SpecDiffViewProps) {
+  const t = useTranslations('specUi')
   if (loading) {
     return (
-      <div className="font-[weight:inherit] text-body text-muted-foreground">正在生成 diff…</div>
+      <div className="font-[weight:inherit] text-body text-muted-foreground">{t('generatingDiff')}</div>
     )
   }
   if (!diff) {
     return (
       <div className="font-[weight:inherit] text-body text-muted-foreground">
-        点击「对比变更」查看与上一版本的差异
+        {t('compareHint')}
       </div>
     )
   }
@@ -54,21 +59,21 @@ export function SpecDiffView({ diff, loading }: SpecDiffViewProps) {
     <div className="space-y-3">
       <div className="font-[weight:inherit] flex flex-wrap gap-2 text-label">
         <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-emerald-700">
-          新增 {summary.added}
+          {t('summaryAdded', { count: summary.added })}
         </span>
         <span className="rounded-md bg-rose-100 px-2 py-0.5 text-rose-700">
-          删除 {summary.removed}
+          {t('summaryRemoved', { count: summary.removed })}
         </span>
         <span className="rounded-md bg-amber-100 px-2 py-0.5 text-amber-700">
-          修改 {summary.modified}
+          {t('summaryModified', { count: summary.modified })}
         </span>
         <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-500">
-          不变 {summary.unchanged}
+          {t('summaryUnchanged', { count: summary.unchanged })}
         </span>
       </div>
 
       {diff.sections.map((section, i) => {
-        const style = changeStyle(section.changeType)
+        const style = changeStyle(section.changeType, t)
         return (
           <div key={i} className={`rounded-md p-3 ${style.cls}`}>
             <div className="mb-1.5 flex items-center justify-between">
