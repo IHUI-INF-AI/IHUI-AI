@@ -11359,6 +11359,22 @@
       "uploadImage": "이미지 업로드",
       "noImages": "이미지 없음",
       "delImage": "이미지 삭제"
+    },
+    "onlineUsersPage": {
+      "username": "사용자 이름",
+      "ip": "IP 주소",
+      "loginAt": "로그인 시간",
+      "lastActive": "마지막 활동",
+      "device": "기기 정보",
+      "location": "로그인 위치",
+      "actions": "작업",
+      "confirmKick": "사용자 {username}을(를) 강제 로그아웃하시겠습니까?",
+      "forceLogout": "강제 로그아웃",
+      "kicked": "강제 로그아웃됨",
+      "title": "온라인 사용자",
+      "subtitle": "현재 온라인 사용자 목록을 확인하고 강제 로그아웃을 지원합니다",
+      "onlineCount": "현재 {count}명 온라인",
+      "searchPlaceholder": "사용자 이름 또는 IP 주소 검색..."
     }
   },
   "connectors": {

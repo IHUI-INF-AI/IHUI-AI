@@ -7,6 +7,7 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { LogOut, Monitor, Smartphone, Users } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 
@@ -44,6 +45,7 @@ function DeviceIcon({ device }: { device: string }) {
 }
 
 export default function OnlineUsersPage() {
+  const t = useTranslations('admin.onlineUsersPage')
   const qc = useQueryClient()
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   const [search, setSearch] = React.useState('')
@@ -69,7 +71,7 @@ export default function OnlineUsersPage() {
       apiOrThrow(`/api/admin/online-users/${id}/force-logout`, { method: 'POST' }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin', 'online-users'] })
-      toast.success('已强制下线')
+      toast.success(t('kicked'))
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
@@ -81,31 +83,31 @@ export default function OnlineUsersPage() {
   const columns: Column<OnlineUser>[] = [
     {
       key: 'username',
-      title: '用户名',
+      title: t('username'),
       render: (u) => <span className="font-medium">{u.username}</span>,
     },
     {
       key: 'ip',
-      title: 'IP地址',
+      title: t('ip'),
       render: (u) => <code className="font-mono text-label text-muted-foreground">{u.ip}</code>,
     },
     {
       key: 'loginAt',
-      title: '登录时间',
+      title: t('loginAt'),
       render: (u) => (
         <span className="text-muted-foreground">{dateFmt.format(new Date(u.loginAt))}</span>
       ),
     },
     {
       key: 'lastActiveAt',
-      title: '最后活跃',
+      title: t('lastActive'),
       render: (u) => (
         <span className="text-muted-foreground">{dateFmt.format(new Date(u.lastActiveAt))}</span>
       ),
     },
     {
       key: 'device',
-      title: '设备信息',
+      title: t('device'),
       render: (u) => (
         <div className="flex items-center gap-1.5">
           <DeviceIcon device={u.device} />
@@ -115,12 +117,12 @@ export default function OnlineUsersPage() {
     },
     {
       key: 'location',
-      title: '登录位置',
+      title: t('location'),
       render: (u) => <span className="text-label text-muted-foreground">{u.location ?? '-'}</span>,
     },
     {
       key: 'actions',
-      title: '操作',
+      title: t('actions'),
       align: 'right',
       render: (u) => (
         <Button
@@ -129,13 +131,13 @@ export default function OnlineUsersPage() {
           className="text-destructive hover:text-destructive"
           disabled={forceLogoutMut.isPending}
           onClick={() => {
-            void confirm({ title: `确认强制下线用户 ${u.username}?` }).then((ok) => {
+            void confirm({ title: t('confirmKick', { username: u.username }) }).then((ok) => {
               if (ok) forceLogoutMut.mutate(u.id)
             })
           }}
         >
           <LogOut className="h-4 w-4" />
-          强制下线
+          {t('forceLogout')}
         </Button>
       ),
     },
@@ -147,17 +149,17 @@ export default function OnlineUsersPage() {
         <AdminPageHeading
           icon={Users}
           titleClassName="flex items-center gap-2"
-          title="在线用户"
-          subtitle="查看当前在线用户列表,支持强制下线"
+          title={t('title')}
+          subtitle={t('subtitle')}
         />
         <Badge variant="success">
           <Users className="h-3 w-3" />
-          当前在线 {total} 人
+          {t('onlineCount', { count: total })}
         </Badge>
       </div>
 
       <SearchInput
-        placeholder="搜索用户名或IP地址..."
+        placeholder={t('searchPlaceholder')}
         value={search}
         onChange={(e) => {
           setSearch(e.target.value)
