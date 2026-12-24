@@ -21,17 +21,33 @@
  *
  * 退出码: 0 成功 / 1 参数或产物问题 / 2 缺密钥或依赖(未执行上传)
  */
+import './legacy-uuid-v4.cjs'
 import { randomUUID } from 'node:crypto'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { failWithCross as fail } from './lib/script-utils.mjs'
 import { createRequire } from 'node:module'
-import { join, dirname, resolve } from 'node:path'
+import { join, dirname, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const APP_DIR = join(ROOT, 'apps', 'miniapp-taro')
 const PROJECT_CONFIG = join(APP_DIR, 'project.config.json')
 const DIST_DIR = join(APP_DIR, 'dist')
+// 微信上传接口同一台机器优先走 IPv6，但后台白名单按 IPv4 配置；
+// 对微信域名固定解析 IPv4，避免出口协议族切换导致 invalid ip。
+const ipv4FirstRequire = createRequire(import.meta.url)
+const dnsModule = ipv4FirstRequire('node:dns')
+const netModule = ipv4FirstRequire('node:net')
+dnsModule.setDefaultResultOrder('ipv4first')
+netModule.setDefaultAutoSelectFamily(false)
+const originalDnsLookup = dnsModule.lookup
+dnsModule.lookup = function lookupWeChatIPv4(hostname, options, callback) {
+  if (typeof options === "function") { callback = options; options = {} }
+  if (typeof hostname === "string" && /(^|\.)(servicewechat\.com|weixin\.qq\.com|qq\.com)$/i.test(hostname)) {
+    options = { ...(options || {}), family: 4 }
+  }
+  return originalDnsLookup.call(this, hostname, options, callback)
+}
 
 // summer-compiler 默认 10 分钟自毁；本项目 10MB/2500+ 文件在高负载构建机上
 // 会超过该阈值，显式放宽到 30 分钟，避免编译完成前子进程被自杀。
@@ -44,10 +60,10 @@ Object.defineProperty(globalThis, 'localStorage', {
   configurable: true,
   value: {
     getItem(key) {
-      return key === 'compilerInMainProcess' ? '1' : null
+      return null
     },
     async getItemAsync(key) {
-      return key === 'compilerInMainProcess' ? '1' : null
+      return null
     },
   },
 })
@@ -58,6 +74,35 @@ const LEGACY_UUID_SHIM = join(ROOT, 'scripts', 'legacy-uuid-v4.cjs')
 if (existsSync(LEGACY_UUID_SHIM)) {
   const flag = `--require=${LEGACY_UUID_SHIM}`
   process.env.NODE_OPTIONS = [process.env.NODE_OPTIONS, flag].filter(Boolean).join(' ')
+  if (!process.execArgv.includes(flag)) process.execArgv.push(flag)
+  // miniprogram-ci 的 summer 插件钩子通过 worker_threads 或 child_process.fork 执行，
+  // 两条路径都会用自定义 env 覆盖环境变量（不带 NODE_OPTIONS），因此给两者显式注入 --require 垫片。
+  const cp = createRequire(import.meta.url)('node:child_process')
+  const origFork = cp.fork
+  if (!origFork.__ihuiShimPatched) {
+    const patchedFork = function (modulePath, args, options) {
+      const next = { ...(options || {}) }
+      const execArgv = next.execArgv ? [...next.execArgv] : [...process.execArgv]
+      if (!execArgv.includes(flag)) execArgv.push(flag)
+      next.execArgv = execArgv
+      return origFork.call(this, modulePath, args || [], next)
+    }
+    patchedFork.__ihuiShimPatched = true
+    cp.fork = patchedFork
+  }
+  const wt = createRequire(import.meta.url)('node:worker_threads')
+  const OrigWorker = wt.Worker
+  if (OrigWorker && !OrigWorker.__ihuiShimPatched) {
+    const PatchedWorker = class extends OrigWorker {
+      constructor(filename, options = {}) {
+        const execArgv = options.execArgv ? [...options.execArgv] : [...process.execArgv]
+        if (!execArgv.includes(flag)) execArgv.push(flag)
+        super(filename, { ...options, execArgv })
+      }
+    }
+    PatchedWorker.__ihuiShimPatched = true
+    wt.Worker = PatchedWorker
+  }
 }
 
 function parseArgs(argv) {
@@ -134,6 +179,17 @@ try {
       // request@2.88 仍用 uuid@3 的 uuid/v4；原生 UUIDv4 与旧 API 返回形态一致。
       return () => randomUUID()
     }
+    if (
+      request === 'lru-cache' &&
+      parent &&
+      String(parent.filename || '').includes('@babel' + sep + 'helper-compilation-targets')
+    ) {
+      // pnpm 提升目录下 Babel 7.29 的 helper 会解析到 lru-cache@11 的命名导出对象；
+      // 该 helper 仍按 v5 语义 new 构造函数，这里回退到同名 LRUCache 类。
+      const loaded = originalLoad.call(this, request, parent, isMain)
+      if (typeof loaded !== 'function' && loaded && typeof loaded.LRUCache === 'function') return loaded.LRUCache
+      return loaded
+    }
     return originalLoad.call(this, request, parent, isMain)
   }
   ci = appRequire('miniprogram-ci')
@@ -146,6 +202,38 @@ try {
     ].join('\n'),
     2,
   )
+}
+
+// miniprogram-ci 的编译归档在个别 chunk(AST 缓存命中路径)会返回非字符串值，
+// pack() 只接受 string/Buffer，导致 pack invalid data 中断上传；
+// 这里只把异常项用真实构建产物 dist 兜底，其余编译结果原样保留。
+try {
+  const packRequire = createRequire(join(APP_DIR, 'package.json'))
+  const packEntry = join(dirname(packRequire.resolve('miniprogram-ci')), 'ci', 'utils', 'pack.js')
+  const packMod = packRequire(packEntry)
+  if (packMod && typeof packMod.pack === 'function' && !packMod.pack.__ihuiWrapped) {
+    const origPack = packMod.pack
+    const wrappedPack = (archive) => {
+      const fixed = { ...archive }
+      const distRoot = process.env.IHUI_MINI_DIST
+      const archiveKeys = Object.keys(fixed)
+      const indexKey = archiveKeys.find((k) => k.replace(/^\//, '') === 'pages/index/index.js')
+      console.error('[archive-summary]', JSON.stringify({ total: archiveKeys.length, js: archiveKeys.filter((k) => k.endsWith('.js')).length, indexKey: indexKey || null, indexType: indexKey ? typeof fixed[indexKey] : null, sampleJs: archiveKeys.filter((k) => k.endsWith('.js')).slice(0, 8) }))
+      for (const [key, value] of Object.entries(fixed)) {
+        if (typeof value === 'string' || Buffer.isBuffer(value)) continue
+        const cleanKey = key.replace(/^[/\\]+/, '')
+        const candidate = distRoot ? join(distRoot, ...cleanKey.split('/')) : ''
+        const exists = Boolean(candidate && existsSync(candidate) && statSync(candidate).isFile())
+        console.error('[pack-fallback]', JSON.stringify({ key, type: typeof value, ctor: value && value.constructor ? value.constructor.name : '', dist: exists, size: exists ? statSync(candidate).size : 0 }))
+        if (exists) fixed[key] = readFileSync(candidate)
+      }
+      return origPack(fixed)
+    }
+    wrappedPack.__ihuiWrapped = true
+    packMod.pack = wrappedPack
+  }
+} catch (packWrapError) {
+  console.error('[pack-fallback] wrap failed:', packWrapError instanceof Error ? packWrapError.message : String(packWrapError))
 }
 
 const now = new Date()
@@ -193,7 +281,7 @@ try {
     version,
     desc,
     robot,
-    setting: { es6: true, minify: true, autoPrefixWXSS: true },
+    setting: { es6: true, minify: true, minifyJS: false, autoPrefixWXSS: true },
     onProgressUpdate: (t) => {
       if (t && typeof t === 'object' && '_msg' in t) console.log(`  ${t._msg}`)
     },
@@ -204,3 +292,4 @@ try {
   process.exit(1)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+

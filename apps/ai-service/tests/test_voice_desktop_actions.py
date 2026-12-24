@@ -657,3 +657,179 @@ def test_ws_reuses_screen_cache_for_followup_and_refreshes_after_action(monkeypa
     assert goal_calls[1]["goal"] == "再点取消"
     assert "另存为" in goal_calls[1]["observation"]
     assert "取消" in goal_calls[1]["observation"]
+
+
+def test_desktop_control_command_only_matches_short_stop_or_resume() -> None:
+    for text in ("停", "停下", "帮我停一下", "停止！", "急停", "别动了", "暂停", "stop", "PAUSE"):
+        assert voice_desktop_actions.desktop_control_command(text) == "stop", text
+    for text in ("继续", "恢复", "帮我继续", "继续操作", "恢复桌面操控", "resume", "CONTINUE"):
+        assert voice_desktop_actions.desktop_control_command(text) == "resume", text
+    for text in ("点停止", "停止播放", "继续写文章", "把窗口关掉", "你好", "停下来听我说", ""):
+        assert voice_desktop_actions.desktop_control_command(text) is None, text
+
+
+def test_run_desktop_control_stop_active_then_resume_uses_existing_session_tools(monkeypatch) -> None:
+    calls: list[str] = []
+    state = {"active": True, "stopped": False, "userTaken": False}
+
+    async def fake_session(action: str, _user_id: str) -> dict:
+        calls.append(action)
+        if action == "session_status":
+            return {"ok": True, "result": {"success": True, "data": dict(state)}}
+        if action == "session_stop":
+            state.update(active=False, stopped=True)
+            return {"ok": True, "result": {"success": True, "data": {"ok": True}}}
+        if action == "session_resume":
+            state.update(stopped=False)
+            return {"ok": True, "result": {"success": True, "data": {"ok": True}}}
+        return {"ok": False}
+
+    monkeypatch.setattr(voice_desktop_actions, "_call_desktop_session", fake_session)
+    stopped = asyncio.run(voice_desktop_actions.run_desktop_control("stop", user_id=_USER))
+    assert stopped == "好了，已经停手了；弄完说“继续”。"
+    assert calls == ["session_status", "session_stop"]
+    resumed = asyncio.run(voice_desktop_actions.run_desktop_control("resume", user_id=_USER))
+    assert resumed == "好了，继续操作电脑。"
+    assert calls == ["session_status", "session_stop", "session_status", "session_resume"]
+
+
+def test_run_desktop_control_inactive_stop_and_non_stopped_resume(monkeypatch) -> None:
+    calls: list[str] = []
+    state = {"active": False, "stopped": False, "userTaken": False}
+    resume_result = {"ok": False, "errorCode": "USER_DECLINED"}
+
+    async def fake_session(action: str, _user_id: str) -> dict:
+        calls.append(action)
+        if action == "session_status":
+            return {"ok": True, "result": {"success": True, "data": dict(state)}}
+        if action == "session_resume":
+            return resume_result
+        return {"ok": True, "result": {"success": True, "data": {"ok": True}}}
+
+    monkeypatch.setattr(voice_desktop_actions, "_call_desktop_session", fake_session)
+    assert (
+        asyncio.run(voice_desktop_actions.run_desktop_control("stop", user_id=_USER))
+        == "现在没有在操作电脑，不用停。"
+    )
+    assert calls == ["session_status"]
+    assert asyncio.run(voice_desktop_actions.run_desktop_control("resume", user_id=_USER)) is None
+    assert calls == ["session_status", "session_status"]
+    state["stopped"] = True
+    declined = asyncio.run(voice_desktop_actions.run_desktop_control("resume", user_id=_USER))
+    assert declined == voice_desktop_actions._FAILURE_REPLIES["USER_DECLINED"]
+    assert calls == ["session_status", "session_status", "session_status", "session_resume"]
+
+
+def test_run_desktop_control_status_failure_speaks_plain_reason(monkeypatch) -> None:
+    async def fake_session(action: str, _user_id: str) -> dict:
+        assert action == "session_status"
+        return {"ok": False, "errorCode": "TARGET_NOT_CONNECTED"}
+
+    monkeypatch.setattr(voice_desktop_actions, "_call_desktop_session", fake_session)
+    reply = asyncio.run(voice_desktop_actions.run_desktop_control("stop", user_id=_USER))
+    assert reply == voice_desktop_actions._FAILURE_REPLIES["TARGET_NOT_CONNECTED"]
+
+
+def test_voice_turn_cancel_during_desktop_goal_stops_desktop_and_clears_cache(monkeypatch) -> None:
+    events: dict[str, object] = {}
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「无标题 - 记事本」（应用：记事本）\n可见控件（序号对应 click_index）：1:按钮「确定」"
+
+    async def fake_goal(_goal: str, *, user_id: str, observation: str = "") -> str:
+        events["goal_user"] = user_id
+        events["goal_observation"] = observation
+        started = events.get("started")
+        if isinstance(started, asyncio.Event):
+            started.set()
+        await asyncio.Event().wait()
+        return "不会走到这里"
+
+    async def fake_stop(user_id: str) -> bool:
+        stopped = events.setdefault("stopped", [])
+        if isinstance(stopped, list):
+            stopped.append(user_id)
+        return True
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(voice_desktop_actions, "run_desktop_goal", fake_goal)
+    monkeypatch.setattr(voice_desktop_actions, "stop_desktop_session_after_interrupt", fake_stop)
+    cache = voice_desktop_actions.ScreenContextCache(ttl_s=30.0)
+
+    async def scenario() -> None:
+        started = asyncio.Event()
+        events["started"] = started
+
+        async def consume() -> None:
+            async for _piece in voice_stream._voice_turn_stream(
+                "th_cancel", "点确定", _USER, 0, cache
+            ):
+                pass
+
+        task = asyncio.create_task(consume())
+        await asyncio.wait_for(started.wait(), timeout=1.0)
+        assert "无标题 - 记事本" in cache.get()
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(scenario())
+    assert events["goal_user"] == _USER
+    assert "无标题 - 记事本" in str(events["goal_observation"])
+    assert events["stopped"] == [_USER]
+    assert cache.get() == ""
+
+
+def test_ws_voice_stop_and_resume_use_existing_session_tools(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    calls: list[str] = []
+    state = {"active": True, "stopped": False, "userTaken": False}
+
+    async def fake_session(action: str, _user_id: str) -> dict:
+        calls.append(action)
+        if action == "session_status":
+            return {"ok": True, "result": {"success": True, "data": dict(state)}}
+        if action == "session_stop":
+            state.update(active=False, stopped=True)
+            return {"ok": True, "result": {"success": True, "data": {"ok": True}}}
+        if action == "session_resume":
+            state.update(stopped=False)
+            return {"ok": True, "result": {"success": True, "data": {"ok": True}}}
+        return {"ok": False}
+
+    async def fake_direct(*_args, **_kwargs):
+        yield "不该走这里"
+
+    monkeypatch.setattr(voice_desktop_actions, "_call_desktop_session", fake_session)
+    monkeypatch.setattr(voice_stream, "_direct_stream", fake_direct)
+
+    turns = _drive_text_turns(client, ["停", "继续"])
+    assert [e["text"] for e in turns[0] if e["type"] == "final"] == ["好了，已经停手了；弄完说“继续”。"]
+    assert [e["text"] for e in turns[1] if e["type"] == "final"] == ["好了，继续操作电脑。"]
+    assert calls == ["session_status", "session_stop", "session_status", "session_resume"]
+    assert all(turn[-1]["type"] == "turn_end" for turn in turns)
+
+
+def test_ws_resume_without_stopped_desktop_falls_back_to_chat(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    calls: list[str] = []
+    direct_calls: list[str] = []
+
+    async def fake_session(action: str, _user_id: str) -> dict:
+        calls.append(action)
+        return {
+            "ok": True,
+            "result": {"success": True, "data": {"active": False, "stopped": False, "userTaken": False}},
+        }
+
+    async def fake_direct(_thread_id: str, text: str, _user_id: str, _role_id: int, screen_context: str = ""):
+        direct_calls.append(text)
+        yield "好，继续聊刚才的话题。"
+
+    monkeypatch.setattr(voice_desktop_actions, "_call_desktop_session", fake_session)
+    monkeypatch.setattr(voice_stream, "_direct_stream", fake_direct)
+
+    events = _drive_text_turn(client, "继续")
+    assert [e["text"] for e in events if e["type"] == "final"] == ["好，继续聊刚才的话题。"]
+    assert calls == ["session_status"]
+    assert direct_calls == ["继续"]
