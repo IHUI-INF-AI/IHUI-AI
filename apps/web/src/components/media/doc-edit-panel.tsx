@@ -66,6 +66,21 @@ const TABLE_SHADE_OPTIONS = [
   { value: 'F3F4F6', labelKey: 'shadeGray' },
 ] as const
 
+const TWIPS_PER_CM = 1440 / 2.54
+
+function twipsToCmValue(twips: number | null | undefined): string {
+  if (!twips) return ''
+  return String(Number((twips / TWIPS_PER_CM).toFixed(2)))
+}
+
+function cmValueToTwips(value: string): number | null {
+  if (!value.trim()) return null
+  const cm = Number(value)
+  if (!Number.isFinite(cm) || cm <= 0) return null
+  const twips = Math.round(cm * TWIPS_PER_CM)
+  return twips >= 20 && twips <= 100000 ? twips : null
+}
+
 /** WPS 式字数统计：中文按字、英文与数字按词计。 */
 function countWords(html: string): { words: number; chars: number } {
   if (typeof DOMParser === 'undefined') return { words: 0, chars: 0 }
@@ -307,6 +322,8 @@ interface UiTableDraft {
   rowOrigins: (number | null)[]
   colOrigins: (number | null)[]
   cellStyles: (DocxTableCellStyle | null)[][]
+  colWidths: (number | null)[]
+  rowHeights: (number | null)[]
 }
 
 function initialTableDraft(table: DocxEditableTable): UiTableDraft {
@@ -319,6 +336,8 @@ function initialTableDraft(table: DocxEditableTable): UiTableDraft {
         cloneTableCellStyle(table.cellStyles[row]?.[col]),
       ),
     ),
+    colWidths: Array.from({ length: table.colCount }, (_, col) => table.colWidths[col] ?? null),
+    rowHeights: Array.from({ length: table.rowCount }, (_, row) => table.rowHeights[row] ?? null),
   }
 }
 
@@ -593,6 +612,8 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
           rowOrigins: [...draft.rowOrigins],
           colOrigins: [...draft.colOrigins],
           cellStyles: cloneTableCellStyles(draft.cellStyles),
+          colWidths: [...draft.colWidths],
+          rowHeights: [...draft.rowHeights],
         }
       : initialTableDraft(table)
   }
@@ -609,6 +630,8 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
             rowOrigins: [...existing.rowOrigins],
             colOrigins: [...existing.colOrigins],
             cellStyles: cloneTableCellStyles(existing.cellStyles),
+            colWidths: [...existing.colWidths],
+            rowHeights: [...existing.rowHeights],
           }
         : initialTableDraft(table)
       return { ...prev, [table.sourceIndex]: updater(base) }
@@ -619,6 +642,12 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
 
   const tableCellStylesOf = (table: DocxEditableTable): (DocxTableCellStyle | null)[][] =>
     tableDraftOf(table).cellStyles
+
+  const tableColWidthsOf = (table: DocxEditableTable): (number | null)[] =>
+    tableDraftOf(table).colWidths
+
+  const tableRowHeightsOf = (table: DocxEditableTable): (number | null)[] =>
+    tableDraftOf(table).rowHeights
 
   const clearActiveCellOfTable = (table: DocxEditableTable) => {
     setActiveTableCell((prev) => (prev && prev.tableIndex === table.sourceIndex ? null : prev))
@@ -732,6 +761,24 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     })
   }
 
+  const setTableColumnWidth = (table: DocxEditableTable, colIndex: number, value: string) => {
+    updateTableDraft(table, (draft) => ({
+      ...draft,
+      colWidths: draft.colWidths.map((width, index) =>
+        index === colIndex ? cmValueToTwips(value) : width,
+      ),
+    }))
+  }
+
+  const setTableRowHeight = (table: DocxEditableTable, rowIndex: number, value: string) => {
+    updateTableDraft(table, (draft) => ({
+      ...draft,
+      rowHeights: draft.rowHeights.map((height, index) =>
+        index === rowIndex ? cmValueToTwips(value) : height,
+      ),
+    }))
+  }
+
   const insertTableRowAt = (table: DocxEditableTable, insertIndex: number) => {
     clearActiveCellOfTable(table)
     updateTableDraft(table, (draft) => {
@@ -770,7 +817,13 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
         : Array.from({ length: colCount }, () => null)
       const cellStyles = [...draft.cellStyles]
       cellStyles.splice(index, 0, newStyles)
-      return { ...draft, rows, rowOrigins, cellStyles }
+      const rowHeights = [...draft.rowHeights]
+      rowHeights.splice(
+        index,
+        0,
+        oldTemplateIndex >= 0 ? (draft.rowHeights[oldTemplateIndex] ?? null) : null,
+      )
+      return { ...draft, rows, rowOrigins, cellStyles, rowHeights }
     })
   }
 
@@ -780,6 +833,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
       if (draft.rows.length >= 200) return draft
       const colCount = draft.rows[0]?.length ?? 0
       const lastStyles = draft.cellStyles[draft.cellStyles.length - 1]
+      const lastHeight = draft.rowHeights[draft.rowHeights.length - 1] ?? null
       return {
         ...draft,
         rows: [...draft.rows, Array.from({ length: colCount }, () => '')],
@@ -790,6 +844,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
             ? lastStyles.map((style) => cloneTableCellStyle(style))
             : Array.from({ length: colCount }, () => null),
         ],
+        rowHeights: [...draft.rowHeights, lastHeight],
       }
     })
   }
@@ -811,6 +866,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
         rows: draft.rows.slice(0, -1),
         rowOrigins: draft.rowOrigins.slice(0, -1),
         cellStyles: draft.cellStyles.slice(0, -1),
+        rowHeights: draft.rowHeights.slice(0, -1),
       }
     })
   }
@@ -824,6 +880,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
         rows: draft.rows.filter((_, index) => index !== rowIndex),
         rowOrigins: draft.rowOrigins.filter((_, index) => index !== rowIndex),
         cellStyles: draft.cellStyles.filter((_, index) => index !== rowIndex),
+        rowHeights: draft.rowHeights.filter((_, index) => index !== rowIndex),
       }
     })
   }
@@ -865,7 +922,10 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
         nextStyles.splice(index, 0, cloneTableCellStyle(templateStyle))
         return nextStyles
       })
-      return { ...draft, rows, colOrigins, cellStyles }
+      const colWidths = [...draft.colWidths]
+      const templateWidth = oldTemplateCol >= 0 ? (draft.colWidths[oldTemplateCol] ?? 2400) : 2400
+      colWidths.splice(index, 0, templateWidth)
+      return { ...draft, rows, colOrigins, cellStyles, colWidths }
     })
   }
 
@@ -882,6 +942,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
           ...rowStyles,
           cloneTableCellStyle(rowStyles[rowStyles.length - 1]),
         ]),
+        colWidths: [...draft.colWidths, draft.colWidths[draft.colWidths.length - 1] ?? 2400],
       }
     })
   }
@@ -904,6 +965,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
         rows: draft.rows.map((row) => row.slice(0, -1)),
         colOrigins: draft.colOrigins.slice(0, -1),
         cellStyles: draft.cellStyles.map((rowStyles) => rowStyles.slice(0, -1)),
+        colWidths: draft.colWidths.slice(0, -1),
       }
     })
   }
@@ -920,6 +982,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
         cellStyles: draft.cellStyles.map((rowStyles) =>
           rowStyles.filter((_, index) => index !== colIndex),
         ),
+        colWidths: draft.colWidths.filter((_, index) => index !== colIndex),
       }
     })
   }
@@ -934,6 +997,8 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
           !sameTableRows(draft.rows, table.rows) ||
           !sameTableOrigins(draft.rowOrigins, initial.rowOrigins) ||
           !sameTableOrigins(draft.colOrigins, initial.colOrigins) ||
+          !sameTableOrigins(draft.colWidths, initial.colWidths) ||
+          !sameTableOrigins(draft.rowHeights, initial.rowHeights) ||
           !sameTableCellStyles(draft.cellStyles, initial.cellStyles)
         )
       }),
@@ -1058,6 +1123,8 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                   rowOrigins: draft.rowOrigins,
                   colOrigins: draft.colOrigins,
                   cellStyles: draft.cellStyles,
+                  colWidths: draft.colWidths,
+                  rowHeights: draft.rowHeights,
                 }
               }),
             }
@@ -1333,6 +1400,8 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                   {tables.map((table, tableIndex) => {
                     const rows = tableRowsOf(table)
                     const cellStyles = tableCellStylesOf(table)
+                    const colWidths = tableColWidthsOf(table)
+                    const rowHeights = tableRowHeightsOf(table)
                     const rowCount = rows.length
                     const colCount = rows[0]?.length ?? 0
                     const modified = modifiedTables.includes(table)
@@ -1438,6 +1507,46 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                                   col: activeTableCell.colIndex + 1,
                                 })}
                               </span>
+                              <label className="flex items-center gap-1 text-muted-foreground">
+                                {t('colWidth')}
+                                <input
+                                  type="number"
+                                  min={0.1}
+                                  max={50}
+                                  step={0.1}
+                                  value={twipsToCmValue(colWidths[activeTableCell.colIndex])}
+                                  onChange={(event) =>
+                                    setTableColumnWidth(
+                                      table,
+                                      activeTableCell.colIndex,
+                                      event.target.value,
+                                    )
+                                  }
+                                  data-testid={`doc-edit-table-col-width-${table.sourceIndex}`}
+                                  className="h-6 w-16 rounded border border-border bg-background px-1 text-size-badge text-foreground"
+                                />
+                                <span>{t('cm')}</span>
+                              </label>
+                              <label className="flex items-center gap-1 text-muted-foreground">
+                                {t('rowHeight')}
+                                <input
+                                  type="number"
+                                  min={0.1}
+                                  max={50}
+                                  step={0.1}
+                                  value={twipsToCmValue(rowHeights[activeTableCell.rowIndex])}
+                                  onChange={(event) =>
+                                    setTableRowHeight(
+                                      table,
+                                      activeTableCell.rowIndex,
+                                      event.target.value,
+                                    )
+                                  }
+                                  data-testid={`doc-edit-table-row-height-${table.sourceIndex}`}
+                                  className="h-6 w-16 rounded border border-border bg-background px-1 text-size-badge text-foreground"
+                                />
+                                <span>{t('cm')}</span>
+                              </label>
                               <span className="flex items-center gap-0.5">
                                 {(['left', 'center', 'right'] as const).map((align) => {
                                   const active = activeStyle?.align === align
@@ -1563,6 +1672,16 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                         </div>
                         <div className="overflow-x-auto">
                           <table className="w-full border-collapse text-label">
+                            <colgroup>
+                              {colWidths.map((width, colIndex) => (
+                                <col
+                                  key={colIndex}
+                                  style={
+                                    width ? { width: `${twipsToCmValue(width)}cm` } : undefined
+                                  }
+                                />
+                              ))}
+                            </colgroup>
                             <thead>
                               <tr>
                                 {Array.from({ length: colCount }, (_, colIndex) => (
@@ -1616,7 +1735,14 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                             </thead>
                             <tbody>
                               {rows.map((row, rowIndex) => (
-                                <tr key={rowIndex}>
+                                <tr
+                                  key={rowIndex}
+                                  style={
+                                    rowHeights[rowIndex]
+                                      ? { height: `${twipsToCmValue(rowHeights[rowIndex])}cm` }
+                                      : undefined
+                                  }
+                                >
                                   {row.map((cell, colIndex) => {
                                     const cellStyle = cellStyles[rowIndex]?.[colIndex] ?? null
                                     return (

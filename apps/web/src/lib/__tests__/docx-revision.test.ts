@@ -935,6 +935,57 @@ describe('Word 表格编辑写回', () => {
     })
   })
 
+  it('提取并写回表格列宽与行高，重新提取保持一致并拒绝非法尺寸', async () => {
+    const bytes = await makeTableDocx()
+    const before = await extractDocxEditorSeed(bytes)
+    expect(before.tables[0]!.colWidths).toEqual([2400, 2400, 2400])
+    expect(before.tables[0]!.rowHeights).toEqual([null, null, null])
+
+    const rows = [
+      ['项目', '数量', '金额'],
+      ['办公桌', '2', '800'],
+      ['办公椅', '4', '600'],
+    ]
+    const patched = await patchDocxTables(bytes, {
+      tables: [
+        {
+          tableIndex: 0,
+          rows,
+          colWidths: [2835, 3402, 2268],
+          rowHeights: [567, 850, null],
+        },
+      ],
+    })
+    expect(patched.bytes).toBeTruthy()
+    expect(patched.changedTables).toBe(1)
+    const xml = await readDocumentXml(patched.bytes!)
+    expect(xml).toContain('<w:gridCol w:w="2835"/>')
+    expect(xml).toContain('<w:gridCol w:w="3402"/>')
+    expect(xml).toContain('<w:gridCol w:w="2268"/>')
+    expect((xml.match(/<w:tcW w:w="2835"/g) ?? []).length).toBe(3)
+    expect((xml.match(/<w:tcW w:w="3402"/g) ?? []).length).toBe(3)
+    expect((xml.match(/<w:tcW w:w="2268"/g) ?? []).length).toBe(3)
+    expect((xml.match(/<w:trHeight w:val="567"[^>]*\/>/g) ?? []).length).toBe(1)
+    expect((xml.match(/<w:trHeight w:val="850"[^>]*\/>/g) ?? []).length).toBe(1)
+
+    const seed = await extractDocxEditorSeed(patched.bytes!)
+    expect(seed.tables[0]!.colWidths).toEqual([2835, 3402, 2268])
+    expect(seed.tables[0]!.rowHeights).toEqual([567, 850, null])
+
+    const badWidthLength = await patchDocxTables(bytes, {
+      tables: [{ tableIndex: 0, rows, colWidths: [2835], rowHeights: [] }],
+    })
+    expect(badWidthLength).toEqual({ bytes: null, reason: 'table-invalid' })
+    const badWidthValue = await patchDocxTables(bytes, {
+      tables: [{ tableIndex: 0, rows, colWidths: [2835, 0, 2268] }],
+    })
+    expect(badWidthValue).toEqual({ bytes: null, reason: 'table-invalid' })
+    const badHeightValue = await patchDocxTables(bytes, {
+      tables: [{ tableIndex: 0, rows, rowHeights: [567, 100001, null] }],
+    })
+    expect(badHeightValue).toEqual({ bytes: null, reason: 'table-invalid' })
+  })
+
   it('清除单元格底纹与加粗并改回左对齐时只影响目标单元格', async () => {
     const bytes = await makeTableDocx()
     const rows = [

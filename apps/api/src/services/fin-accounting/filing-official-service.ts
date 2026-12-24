@@ -320,6 +320,325 @@ export async function saveFilingOfficialScriptForReturn(
   }
 }
 
+export interface TaxScanButton {
+  text: string
+  tag: string
+  disabled: boolean
+}
+
+export interface TaxScanInput {
+  label: string
+  type: string
+  placeholder: string
+  hasValue: boolean
+  disabled: boolean
+  readonly: boolean
+}
+
+export interface TaxScanSelectOption {
+  text: string
+  selected: boolean
+  disabled: boolean
+}
+
+export interface TaxScanSelect {
+  label: string
+  disabled: boolean
+  options: TaxScanSelectOption[]
+}
+
+export interface TaxScanFrame {
+  src: string
+  title: string
+  blocked?: boolean
+  snapshot?: TaxPageScan
+}
+
+export interface TaxPageScan {
+  url: string
+  title: string
+  text: string
+  buttons: TaxScanButton[]
+  inputs: TaxScanInput[]
+  selects: TaxScanSelect[]
+  frames: TaxScanFrame[]
+}
+
+export interface OfficialScanGuidance {
+  summary: string
+  stepHints: string[]
+  warnings: string[]
+}
+
+/** 在内置浏览器当前电子税务局页面采集可操作元素;不取值不提交,供 AI 依据真实页面编写/校准脚本 */
+export const TAX_PAGE_SCAN_EXPRESSION = String.raw`(() => {
+  const cleanText = function (value) {
+    return String(value == null ? '' : value).replace(/\s+/g, ' ').trim();
+  };
+  const isVisible = function (el) {
+    try {
+      if (!el || !el.getBoundingClientRect) return false;
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return false;
+      const view = (el.ownerDocument && el.ownerDocument.defaultView) || window;
+      const style = view.getComputedStyle(el);
+      if (style && (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0')) return false;
+      return true;
+    } catch (err) {
+      return false;
+    }
+  };
+  const labelOf = function (el) {
+    try {
+      const doc = el.ownerDocument || document;
+      const id = el.id || '';
+      if (id) {
+        const labels = doc.getElementsByTagName('label');
+        for (let i = 0; i < labels.length; i++) {
+          if (labels[i].htmlFor === id) {
+            const text = cleanText(labels[i].innerText || labels[i].textContent);
+            if (text) return text.slice(0, 80);
+          }
+        }
+      }
+      const aria = el.getAttribute('aria-label');
+      if (aria) return cleanText(aria).slice(0, 80);
+      if (el.placeholder) return cleanText(el.placeholder).slice(0, 80);
+      const parentLabel = el.closest ? el.closest('label') : null;
+      if (parentLabel) {
+        const text = cleanText(parentLabel.innerText || parentLabel.textContent);
+        if (text) return text.slice(0, 80);
+      }
+      return cleanText(el.name || id).slice(0, 80);
+    } catch (err) {
+      return '';
+    }
+  };
+  const collectDoc = function (doc, depth) {
+    const text = cleanText(doc.body ? doc.body.innerText : '').slice(0, 6000);
+    const buttons = [];
+    const addButton = function (label, tag, disabled) {
+      const textValue = cleanText(label);
+      if (!textValue || textValue.length > 80) return;
+      if (buttons.length >= 80) return;
+      for (let i = 0; i < buttons.length; i++) if (buttons[i].text === textValue) return;
+      buttons.push({ text: textValue, tag: tag, disabled: disabled === true });
+    };
+    const clickables = doc.querySelectorAll('button, a, [role="button"], input[type="button"], input[type="submit"], input[type="reset"], .btn, [class*="button"]');
+    for (let i = 0; i < clickables.length && buttons.length < 80; i++) {
+      const el = clickables[i];
+      if (!isVisible(el)) continue;
+      const label = el.tagName === 'INPUT' ? (el.value || el.getAttribute('title') || '') : (el.innerText || el.textContent || el.getAttribute('title') || '');
+      addButton(label, el.tagName.toLowerCase(), el.disabled === true || el.getAttribute('aria-disabled') === 'true');
+    }
+    const inputs = [];
+    const inputEls = doc.querySelectorAll('input, textarea');
+    for (let i = 0; i < inputEls.length && inputs.length < 80; i++) {
+      const el = inputEls[i];
+      if (!isVisible(el)) continue;
+      const type = cleanText(el.getAttribute('type') || el.tagName.toLowerCase()).toLowerCase().slice(0, 20);
+      if (type === 'hidden' || type === 'file' || type === 'password') continue;
+      const label = labelOf(el);
+      if (!label) continue;
+      let dup = false;
+      for (let j = 0; j < inputs.length; j++) if (inputs[j].label === label && inputs[j].type === type) dup = true;
+      if (dup) continue;
+      inputs.push({ label: label, type: type, placeholder: cleanText(el.placeholder).slice(0, 80), hasValue: Boolean((type === 'checkbox' || type === 'radio') ? el.checked : el.value), disabled: el.disabled === true, readonly: el.readOnly === true });
+    }
+    const selects = [];
+    const selectEls = doc.querySelectorAll('select');
+    for (let i = 0; i < selectEls.length && selects.length < 40; i++) {
+      const el = selectEls[i];
+      if (!isVisible(el)) continue;
+      const label = labelOf(el);
+      if (!label) continue;
+      let dup = false;
+      for (let j = 0; j < selects.length; j++) if (selects[j].label === label) dup = true;
+      if (dup) continue;
+      const options = [];
+      const optionEls = el.options || [];
+      for (let k = 0; k < optionEls.length && options.length < 30; k++) {
+        const opt = optionEls[k];
+        options.push({ text: cleanText(opt.textContent || opt.value).slice(0, 80), selected: opt.selected === true, disabled: opt.disabled === true });
+      }
+      selects.push({ label: label, disabled: el.disabled === true, options: options });
+    }
+    const frames = [];
+    if (depth === 0) {
+      const frameEls = doc.querySelectorAll('iframe');
+      for (let i = 0; i < frameEls.length && frames.length < 8; i++) {
+        const frame = frameEls[i];
+        const src = String(frame.src || '').slice(0, 300);
+        const frameTitle = cleanText(frame.title || '').slice(0, 100);
+        try {
+          const subDoc = frame.contentDocument;
+          if (!subDoc) {
+            frames.push({ src: src, title: frameTitle, blocked: true });
+            continue;
+          }
+          frames.push({ src: src, title: cleanText(frameTitle || subDoc.title).slice(0, 100), snapshot: collectDoc(subDoc, depth + 1) });
+        } catch (err) {
+          frames.push({ src: src, title: frameTitle, blocked: true });
+        }
+      }
+    }
+    return { url: String(doc.location ? doc.location.href : ''), title: cleanText(doc.title).slice(0, 120), text: text, buttons: buttons, inputs: inputs, selects: selects, frames: frames };
+  };
+  return collectDoc(document, 0);
+})()`
+
+function scanText(value: unknown, max: number): string {
+  return String(value ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, max)
+}
+
+function normalizeScan(raw: unknown, depth: number): TaxPageScan {
+  const obj =
+    raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {}
+  const buttons: TaxScanButton[] = []
+  for (const item of Array.isArray(obj['buttons']) ? obj['buttons'] : []) {
+    if (buttons.length >= 80) break
+    if (!item || typeof item !== 'object') continue
+    const row = item as Record<string, unknown>
+    const text = scanText(row['text'], 80)
+    if (!text || buttons.some((b) => b.text === text)) continue
+    buttons.push({
+      text,
+      tag: scanText(row['tag'], 20) || 'button',
+      disabled: row['disabled'] === true,
+    })
+  }
+  const inputs: TaxScanInput[] = []
+  for (const item of Array.isArray(obj['inputs']) ? obj['inputs'] : []) {
+    if (inputs.length >= 80) break
+    if (!item || typeof item !== 'object') continue
+    const row = item as Record<string, unknown>
+    const label = scanText(row['label'], 80)
+    const type = scanText(row['type'], 20).toLowerCase() || 'text'
+    if (type === 'hidden' || type === 'file' || type === 'password' || !label) continue
+    if (inputs.some((i) => i.label === label && i.type === type)) continue
+    inputs.push({
+      label,
+      type,
+      placeholder: scanText(row['placeholder'], 80),
+      hasValue: row['hasValue'] === true,
+      disabled: row['disabled'] === true,
+      readonly: row['readonly'] === true,
+    })
+  }
+  const selects: TaxScanSelect[] = []
+  for (const item of Array.isArray(obj['selects']) ? obj['selects'] : []) {
+    if (selects.length >= 40) break
+    if (!item || typeof item !== 'object') continue
+    const row = item as Record<string, unknown>
+    const label = scanText(row['label'], 80)
+    if (!label || selects.some((s) => s.label === label)) continue
+    const options: TaxScanSelectOption[] = []
+    for (const opt of Array.isArray(row['options']) ? row['options'] : []) {
+      if (options.length >= 30) break
+      if (!opt || typeof opt !== 'object') continue
+      const o = opt as Record<string, unknown>
+      const text = scanText(o['text'], 80)
+      if (!text) continue
+      options.push({ text, selected: o['selected'] === true, disabled: o['disabled'] === true })
+    }
+    selects.push({ label, disabled: row['disabled'] === true, options })
+  }
+  const frames: TaxScanFrame[] = []
+  for (const item of Array.isArray(obj['frames']) ? obj['frames'] : []) {
+    if (frames.length >= 8) break
+    if (!item || typeof item !== 'object') continue
+    const row = item as Record<string, unknown>
+    const blocked = row['blocked'] === true
+    const snapshot =
+      depth < 1 && row['snapshot'] && typeof row['snapshot'] === 'object'
+        ? normalizeScan(row['snapshot'], depth + 1)
+        : undefined
+    frames.push({
+      src: scanText(row['src'], 300),
+      title: scanText(row['title'], 100),
+      ...(blocked ? { blocked: true } : {}),
+      ...(snapshot ? { snapshot } : {}),
+    })
+  }
+  return {
+    url: scanText(obj['url'], 500),
+    title: scanText(obj['title'], 120),
+    text: String(obj['text'] ?? '').slice(0, 6000),
+    buttons,
+    inputs,
+    selects,
+    frames,
+  }
+}
+
+/** 规整页面扫描结果:裁剪长度、去重、排除密码框等敏感输入(纯函数便于单测) */
+export function normalizeTaxPageScan(raw: unknown): TaxPageScan {
+  return normalizeScan(raw, 0)
+}
+
+const FORBIDDEN_SCAN_BUTTON_RE = /缴款|扣款|作废申报/
+
+/** 把页面扫描结果转成 AI 可执行的定位器提示与风险提醒 */
+export function buildOfficialScanGuidance(scan: TaxPageScan): OfficialScanGuidance {
+  const stepHints: string[] = []
+  const warnings: string[] = []
+  const buttonTexts = scan.buttons
+    .filter((b) => !b.disabled)
+    .map((b) => b.text)
+    .slice(0, 8)
+  if (buttonTexts.length) {
+    stepHints.push(
+      `可用 clickText（文字完全匹配）或 clickAnyText（候选文字）定位按钮：${buttonTexts.map((t) => `「${t}」`).join('、')}`,
+    )
+  }
+  const inputLabels = scan.inputs
+    .filter((i) => !i.disabled && !i.readonly)
+    .map((i) => i.label)
+    .slice(0, 8)
+  if (inputLabels.length) {
+    stepHints.push(
+      `可用 typeByLabel / typeOptionalByLabel 填写输入项，标签：${inputLabels.map((t) => `「${t}」`).join('、')}；值可引用 {{taxAmount}}、{{taxableBase}}、{{line_xxx}} 等变量`,
+    )
+  }
+  const selectLabels = scan.selects
+    .filter((s) => !s.disabled)
+    .map((s) => s.label)
+    .slice(0, 8)
+  if (selectLabels.length) {
+    stepHints.push(
+      `可用 selectByLabel / selectOptionalByLabel 选择下拉项，标签：${selectLabels.map((t) => `「${t}」`).join('、')}`,
+    )
+  }
+  const readableFrames = scan.frames.filter((f) => f.snapshot).length
+  if (scan.frames.length > 0) {
+    stepHints.push(
+      `页面含 ${scan.frames.length} 个 iframe（同源可读取 ${readableFrames} 个）；同源 iframe 内元素可直接用上述步骤操作`,
+    )
+  }
+  const blockedFrames = scan.frames.filter((f) => f.blocked).length
+  if (blockedFrames > 0) {
+    warnings.push(
+      `存在 ${blockedFrames} 个跨域 iframe 无法读取内容；若申报表位于其中，请先在可靠页面打开或按真实页面调整步骤`,
+    )
+  }
+  const forbiddenButtons = scan.buttons
+    .map((b) => b.text)
+    .filter((text) => FORBIDDEN_SCAN_BUTTON_RE.test(text))
+  if (forbiddenButtons.length) {
+    warnings.push(
+      `页面出现缴款/扣款/作废类按钮：${forbiddenButtons.map((t) => `「${t}」`).join('、')}；自动脚本禁止点击这些按钮，只允许填报并提交申报`,
+    )
+  }
+  if (scan.buttons.length === 0 && scan.inputs.length === 0 && scan.selects.length === 0) {
+    warnings.push('未识别到可操作元素；请确认已进入具体申报表页面并等待页面加载完成')
+  }
+  const summary = `电子税务局页面「${scan.title || scan.url || '未命名'}」：按钮 ${scan.buttons.length} 个、输入框 ${scan.inputs.length} 个、下拉 ${scan.selects.length} 个、iframe ${scan.frames.length} 个`
+  return { summary, stepHints, warnings }
+}
+
 async function openTaxSession(): Promise<CdpSession> {
   const target = await findOfficialTarget((url) => isOfficialTaxUrl(url))
   if (!target) {
@@ -351,6 +670,39 @@ async function openTaxSession(): Promise<CdpSession> {
     throw err
   }
   return session
+}
+
+/** 扫描当前电子税务局页面:只读取按钮/输入项/下拉/iframe 与提示,不点击不提交,供 AI 校准脚本 */
+export async function scanFilingOfficialPage(returnId: string) {
+  const row = await getReturn(returnId)
+  const script = await loadFilingOfficialScript(row.taxType)
+  const session = await openTaxSession()
+  try {
+    const raw = await session.evaluate<unknown>(TAX_PAGE_SCAN_EXPRESSION)
+    const scan = normalizeTaxPageScan(raw)
+    return {
+      ok: true,
+      returnId: row.id,
+      taxType: row.taxType,
+      formCode: row.formCode,
+      formName: row.formName,
+      period: row.period,
+      scriptKey: script.key,
+      calibrated: script.calibrated,
+      scan,
+      guidance: buildOfficialScanGuidance(scan),
+      availableVars: buildFilingOfficialVars(row),
+    }
+  } catch (err) {
+    if (err instanceof AppError) throw err
+    throw new AppError(
+      `电子税务局页面扫描失败：${err instanceof Error ? err.message : '未知原因'}`,
+      409,
+      'FILING_OFFICIAL_SCAN_FAILED',
+    )
+  } finally {
+    session.close()
+  }
 }
 
 async function recordOfficialFailure(

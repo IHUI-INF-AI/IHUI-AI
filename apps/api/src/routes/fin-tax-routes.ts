@@ -47,6 +47,7 @@ import {
   preflightFilingReturnOfficial,
   runFilingReturnOfficial,
   saveFilingOfficialScriptForReturn,
+  scanFilingOfficialPage,
 } from '../services/fin-accounting/filing-official-service.js'
 import { listEtaxFilingHistoryRecords } from '../services/fin-accounting/etax-sync-service.js'
 import {
@@ -605,6 +606,14 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
           operatorId: userId,
         }),
       )
+    },
+  )
+
+  server.post(
+    '/filing/returns/:id/official/scan',
+    async (request, reply) => {
+      const { id } = request.params as { id: string }
+      await guard(reply, () => scanFilingOfficialPage(id))
     },
   )
 

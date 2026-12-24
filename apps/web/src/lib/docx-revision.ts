@@ -85,6 +85,10 @@ export interface DocxEditableTable {
   readonly rows: readonly (readonly string[])[]
   /** 按行、列排列的单元格格式；无显式格式的单元格为 null。 */
   readonly cellStyles: readonly (readonly (DocxTableCellStyle | null)[])[]
+  /** 各列宽度（单位：缇，1 厘米约 567 缇）。 */
+  readonly colWidths: readonly (number | null)[]
+  /** 各行固定最小高度（单位：缇）；null 表示跟随内容自动高度。 */
+  readonly rowHeights: readonly (number | null)[]
 }
 
 export interface DocxTableEdit {
@@ -97,6 +101,10 @@ export interface DocxTableEdit {
   readonly colOrigins?: readonly (number | null)[]
   /** 按保存后的行、列位置给出的单元格格式；不传时保留原单元格已有格式。 */
   readonly cellStyles?: readonly (readonly (DocxTableCellStyle | null | undefined)[] | undefined)[]
+  /** 按保存后的列位置给出列宽（单位：缇）；不传时沿用原列宽，null 表示使用回退列宽。 */
+  readonly colWidths?: readonly (number | null)[]
+  /** 按保存后的行位置给出行高（单位：缇）；不传时保留原行高，null 清除行高。 */
+  readonly rowHeights?: readonly (number | null)[]
 }
 
 export interface DocxTablePatch {
@@ -1298,6 +1306,22 @@ function docxCellStyleOf(cellXml: string): DocxTableCellStyle | null {
   return Object.keys(style).length > 0 ? style : null
 }
 
+function docxTableColWidthsOf(tableXml: string, colCount: number): (number | null)[] {
+  const grid = /<w:tblGrid>([\s\S]*?)<\/w:tblGrid>/.exec(tableXml)?.[1] ?? ''
+  const widths = [...grid.matchAll(/<w:gridCol\b[^>]*\bw:w="(\d+)"/g)]
+    .map((match) => Number(match[1]))
+    .filter((value) => Number.isFinite(value) && value > 0)
+  return Array.from({ length: colCount }, (_, index) => widths[index] ?? null)
+}
+
+function docxRowHeightOf(rowXml: string): number | null {
+  const trPr = /<w:trPr>[\s\S]*?<\/w:trPr>/.exec(rowXml)?.[0] ?? ''
+  const match = /<w:trHeight\b[^>]*\bw:val="(\d+)"/.exec(trPr)
+  if (!match) return null
+  const value = Number(match[1])
+  return Number.isFinite(value) && value > 0 ? value : null
+}
+
 function extractDocxTables(xml: string): DocxEditableTable[] {
   const tables: DocxEditableTable[] = []
   for (const table of parseDocxTableNodes(xml)) {
@@ -1315,6 +1339,8 @@ function extractDocxTables(xml: string): DocxEditableTable[] {
       colCount,
       rows,
       cellStyles,
+      colWidths: docxTableColWidthsOf(table.xml, colCount),
+      rowHeights: table.rows.map((row) => docxRowHeightOf(row.xml)),
     })
   }
   return tables
@@ -1446,13 +1472,53 @@ function applyDocxCellStyle(cellXml: string, style: DocxTableCellStyle): string 
   return next
 }
 
-function updateDocxTableGrid(prefix: string, colOrigins: readonly (number | null)[]): string {
+function applyDocxCellWidth(cellXml: string, width: number): string {
+  const openMatch = /^<w:tc(?:\s+[^>]*)?>/.exec(cellXml)
+  if (!openMatch) return cellXml
+  const tcPrMatch = /<w:tcPr>([\s\S]*?)<\/w:tcPr>/.exec(cellXml)
+  const base = tcPrMatch ? removeWordTag(tcPrMatch[1]!, 'tcW') : ''
+  const nextInner = `<w:tcW w:w="${width}" w:type="dxa"/>${base}`
+  const nextPr = `<w:tcPr>${nextInner}</w:tcPr>`
+  if (tcPrMatch) return cellXml.replace(tcPrMatch[0], nextPr)
+  return `${openMatch[0]}${nextPr}${cellXml.slice(openMatch[0].length)}`
+}
+
+function applyDocxRowHeight(rowXml: string, height: number | null): string {
+  const openMatch = /^<w:tr(?:\s+[^>]*)?>/.exec(rowXml)
+  if (!openMatch) return rowXml
+  const trPrMatch = /<w:trPr>([\s\S]*?)<\/w:trPr>/.exec(rowXml)
+  const base = trPrMatch ? removeWordTag(trPrMatch[1]!, 'trHeight') : ''
+  let inner = base
+  if (height !== null) {
+    const trHeight = `<w:trHeight w:val="${height}" w:hRule="atLeast"/>`
+    const insertAt = base.search(/<w:(?:tblHeader|tblCellSpacing|jc|hidden|ins|del|trPrChange)\b/)
+    inner =
+      insertAt >= 0
+        ? `${base.slice(0, insertAt)}${trHeight}${base.slice(insertAt)}`
+        : `${base}${trHeight}`
+  }
+  const nextPr = inner ? `<w:trPr>${inner}</w:trPr>` : ''
+  if (trPrMatch) return rowXml.replace(trPrMatch[0], nextPr)
+  if (!nextPr) return rowXml
+  return `${openMatch[0]}${nextPr}${rowXml.slice(openMatch[0].length)}`
+}
+
+function updateDocxTableGrid(
+  prefix: string,
+  colOrigins: readonly (number | null)[],
+  colWidths?: readonly (number | null)[],
+): string {
   const gridMatch = /<w:tblGrid>([\s\S]*?)<\/w:tblGrid>/.exec(prefix)
   if (!gridMatch) return prefix
   const current: string[] = gridMatch[1]!.match(/<w:gridCol\b[^>]*\/>/g) ?? []
   if (current.length === 0) return prefix
   let previous: string | undefined
   const next = colOrigins.map((origin, index) => {
+    const width = colWidths?.[index]
+    if (typeof width === 'number' && width > 0) {
+      previous = `<w:gridCol w:w="${width}"/>`
+      return previous
+    }
     if (origin !== null && origin < current.length) {
       previous = current[origin]!
       return previous
@@ -1527,6 +1593,8 @@ function transformDocxTableXml(
   rowOriginsInput?: readonly (number | null)[],
   colOriginsInput?: readonly (number | null)[],
   cellStyles?: readonly (readonly (DocxTableCellStyle | null | undefined)[] | undefined)[],
+  colWidths?: readonly (number | null)[],
+  rowHeights?: readonly (number | null)[],
 ): string | null {
   const openMatch = /^<w:tbl(?:\s[^>]*)?>/.exec(tableXml)
   const closeIndex = tableXml.lastIndexOf('</w:tbl>')
@@ -1569,6 +1637,7 @@ function transformDocxTableXml(
   const prefix = updateDocxTableGrid(
     tableXml.slice(openMatch[0].length, firstRow.start),
     colOrigins,
+    colWidths,
   )
   const suffix = tableXml.slice(lastRow.end, closeIndex)
   const rebuiltRows: string[] = []
@@ -1598,9 +1667,16 @@ function transformDocxTableXml(
           if (!templateXml) return null
           nextCell = setDocxCellText(templateXml, targetText)
         }
+        const colWidth = colWidths?.[col]
+        if (typeof colWidth === 'number' && colWidth > 0) {
+          nextCell = applyDocxCellWidth(nextCell, colWidth)
+        }
         cells.push(style ? applyDocxCellStyle(nextCell, style) : nextCell)
       }
-      rebuiltRows.push(`${rowPrefix}${cells.join('')}${rowSuffix}`)
+      const rebuiltRow = `${rowPrefix}${cells.join('')}${rowSuffix}`
+      rebuiltRows.push(
+        rowHeights ? applyDocxRowHeight(rebuiltRow, rowHeights[rowIndex] ?? null) : rebuiltRow,
+      )
       continue
     }
 
@@ -1615,10 +1691,18 @@ function transformDocxTableXml(
       const templateXml = templateCellXmlForColumn(templateRow.cells, colOrigins, col)
       if (!templateXml) return null
       const style = cellStyles?.[rowIndex]?.[col] ?? null
-      const nextCell = setDocxCellText(templateXml, targetRow[col] ?? '')
-      cells.push(style ? applyDocxCellStyle(nextCell, style) : nextCell)
+      let nextCell = setDocxCellText(templateXml, targetRow[col] ?? '')
+      const colWidth = colWidths?.[col]
+      if (typeof colWidth === 'number' && colWidth > 0) {
+        nextCell = applyDocxCellWidth(nextCell, colWidth)
+      }
+      if (style) nextCell = applyDocxCellStyle(nextCell, style)
+      cells.push(nextCell)
     }
-    rebuiltRows.push(`${rowPrefix}${cells.join('')}${rowSuffix}`)
+    const rebuiltRow = `${rowPrefix}${cells.join('')}${rowSuffix}`
+    rebuiltRows.push(
+      rowHeights ? applyDocxRowHeight(rebuiltRow, rowHeights[rowIndex] ?? null) : rebuiltRow,
+    )
   }
 
   const next =
@@ -1635,6 +1719,16 @@ function validTableOrigins(
   return origins.every(
     (origin) =>
       origin === null || (typeof origin === 'number' && Number.isInteger(origin) && origin >= 0),
+  )
+}
+
+function validTableSizes(sizes: readonly (number | null)[] | undefined, length: number): boolean {
+  if (sizes === undefined) return true
+  if (!Array.isArray(sizes) || sizes.length !== length) return false
+  return sizes.every(
+    (size) =>
+      size === null ||
+      (typeof size === 'number' && Number.isInteger(size) && size >= 1 && size <= 100000),
   )
 }
 
@@ -1748,6 +1842,9 @@ export async function patchDocxTables(
     if (!validTableCellStyles(edit.cellStyles, rows.length, cols)) {
       return { bytes: null, reason: 'table-invalid' }
     }
+    if (!validTableSizes(edit.colWidths, cols) || !validTableSizes(edit.rowHeights, rows.length)) {
+      return { bytes: null, reason: 'table-invalid' }
+    }
   }
 
   let nextXml = xml
@@ -1762,6 +1859,8 @@ export async function patchDocxTables(
       edit.rowOrigins,
       edit.colOrigins,
       edit.cellStyles,
+      edit.colWidths,
+      edit.rowHeights,
     )
     if (nextTable === null) return { bytes: null, reason: 'table-invalid' }
     if (nextTable === tableXml) continue

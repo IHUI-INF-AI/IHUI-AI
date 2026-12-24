@@ -43732,6 +43732,8 @@
     "borderBottom": "아래쪽 테두리",
     "borderLeft": "왼쪽 테두리",
     "borderRight": "오른쪽 테두리",
+    "colWidth": "열 너비",
+    "rowHeight": "행 높이",
     "imagesSection": "문서 이미지",
     "modifiedImages": "{count}곳 수정됨",
     "insertImage": "이미지 삽입",
