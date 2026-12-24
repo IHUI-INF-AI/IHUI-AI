@@ -60,21 +60,21 @@ import {
 
 const PPTX_MIME = 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
 const FONT_SIZE_OPTIONS = [12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 48, 54, 60, 72]
-const ALIGN_OPTIONS: readonly { readonly value: PptxTextAlign; readonly label: string }[] = [
-  { value: 'left', label: '左对齐' },
-  { value: 'center', label: '居中对齐' },
-  { value: 'right', label: '右对齐' },
-  { value: 'justify', label: '两端对齐' },
+const ALIGN_OPTIONS: readonly { readonly value: PptxTextAlign; readonly labelKey: string }[] = [
+  { value: 'left', labelKey: 'alignLeft' },
+  { value: 'center', labelKey: 'alignCenter' },
+  { value: 'right', labelKey: 'alignRight' },
+  { value: 'justify', labelKey: 'alignJustify' },
 ]
 const GEOMETRY_FIELDS: readonly {
   readonly key: keyof PptxTextBoxGeometry
-  readonly label: string
-  readonly aria: string
+  readonly labelKey: string
+  readonly ariaKey: string
 }[] = [
-  { key: 'x', label: '左', aria: '左边距' },
-  { key: 'y', label: '上', aria: '上边距' },
-  { key: 'w', label: '宽', aria: '宽度' },
-  { key: 'h', label: '高', aria: '高度' },
+  { key: 'x', labelKey: 'geoLeft', ariaKey: 'geoLeftAria' },
+  { key: 'y', labelKey: 'geoTop', ariaKey: 'geoTopAria' },
+  { key: 'w', labelKey: 'geoWidth', ariaKey: 'geoWidthAria' },
+  { key: 'h', labelKey: 'geoHeight', ariaKey: 'geoHeightAria' },
 ]
 const BLANK_TITLE_STYLE: PptxTextStyleState = {
   fontSizePt: 32,
@@ -1449,7 +1449,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                 </span>
                                 {image.added ? (
                                   <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
-                                    新增
+                                    {t('addedLabel')}
                                   </span>
                                 ) : modified ? (
                                   <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
@@ -1463,29 +1463,29 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                     variant="ghost"
                                     size="sm"
                                     onClick={() => resetImage(image)}
-                                    aria-label={`恢复 ${image.name} 原图`}
+                                    aria-label={t('restoreImageAria', { name: image.name })}
                                     data-testid={`pptx-edit-image-reset-${activeNumber}-${image.sourceIndex}`}
                                     className="h-7 gap-1"
                                   >
                                     <RotateCcw className="h-3.5 w-3.5" />
-                                    恢复原图
+                                    {t('restoreOriginalImage')}
                                   </Button>
                                 ) : null}
                                 <Button
                                   variant="ghost"
                                   size="sm"
                                   onClick={() => chooseReplaceImage(image)}
-                                  aria-label={`替换 ${image.name}`}
+                                  aria-label={t('replaceImageAria', { name: image.name })}
                                   data-testid={`pptx-edit-image-replace-${activeNumber}-${image.sourceIndex}`}
                                   className="h-7 gap-1"
                                 >
-                                  替换图片
+                                  {t('replaceImage')}
                                 </Button>
                                 <Button
                                   variant="ghost"
                                   size="sm"
                                   onClick={() => deleteImage(image)}
-                                  aria-label={`删除 ${image.name}`}
+                                  aria-label={t('deleteImageAria', { name: image.name })}
                                   data-testid={`pptx-edit-image-delete-${activeNumber}-${image.sourceIndex}`}
                                   className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
                                 >
@@ -1495,15 +1495,15 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                             </div>
                             <div className="flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
                               <span className="shrink-0 font-medium text-foreground">
-                                位置与尺寸
+                                {t('positionAndSize')}
                               </span>
                               {GEOMETRY_FIELDS.map((field) => (
                                 <label
                                   key={field.key}
-                                  title={`${field.aria}（占幻灯片百分比）`}
+                                  title={t('geometryPercentTitle', { label: t(field.ariaKey) })}
                                   className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-border bg-background px-1.5 hover:bg-muted"
                                 >
-                                  <span>{field.label}</span>
+                                  <span>{t(field.labelKey)}</span>
                                   <input
                                     type="number"
                                     min={field.key === 'w' || field.key === 'h' ? 1 : 0}
@@ -1516,7 +1516,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                         setImageBox(image, field.key, next)
                                       }
                                     }}
-                                    aria-label={`${image.name} ${field.aria}`}
+                                    aria-label={`${image.name} ${t(field.ariaKey)}`}
                                     data-testid={`pptx-edit-image-geometry-${field.key}-${activeNumber}-${image.sourceIndex}`}
                                     className="h-5 w-10 bg-transparent text-right tabular-nums text-label text-foreground outline-none"
                                   />
@@ -1557,11 +1557,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                   {block.name}
                                 </span>
                                 <span className="shrink-0 text-size-badge text-muted-foreground">
-                                  {block.paragraphCount} 段
+                                  {t('paragraphCount', { count: block.paragraphCount })}
                                 </span>
                                 {block.added ? (
                                   <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
-                                    新增
+                                    {t('addedLabel')}
                                   </span>
                                 ) : modified ? (
                                   <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
@@ -1576,19 +1576,19 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                     size="sm"
                                     onClick={() => resetBlock(block)}
                                     className="gap-1"
-                                    aria-label={`恢复 ${block.name} 原文`}
+                                    aria-label={t('restoreBlockAria', { name: block.name })}
                                   >
                                     <RotateCcw className="h-3.5 w-3.5" />
-                                    {block.added ? '恢复默认' : '恢复原文'}
+                                    {block.added ? t('restoreDefault') : t('restoreText')}
                                   </Button>
                                 ) : null}
                                 {canDeleteBlock ? (
-                                  <Tooltip content="删除文本框">
+                                  <Tooltip content={t('deleteTextBox')}>
                                     <Button
                                       variant="ghost"
                                       size="sm"
                                       onClick={() => deleteBlock(block)}
-                                      aria-label={`删除 ${block.name}`}
+                                      aria-label={t('deleteBlockAria', { name: block.name })}
                                       data-testid={`pptx-edit-delete-block-${activeNumber}-${block.sourceIndex}`}
                                       className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
                                     >
@@ -1604,14 +1604,14 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                 onChange={(event) =>
                                   setBlockStyle(block, { fontSizePt: Number(event.target.value) })
                                 }
-                                aria-label={`${block.name} 字号`}
-                                title="字号"
+                                aria-label={t('fontSizeAria', { name: block.name })}
+                                title={t('fontSizeTitle')}
                                 data-testid={`pptx-edit-fontsize-${activeNumber}-${block.sourceIndex}`}
                                 className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
                               >
                                 {sizeOptions.map((size) => (
                                   <option key={size} value={size}>
-                                    {size} 号
+                                    {t('fontSizeValue', { size })}
                                   </option>
                                 ))}
                               </select>
@@ -1620,9 +1620,9 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => setBlockStyle(block, { bold: !style.bold })}
-                                aria-label={`${block.name} 加粗`}
+                                aria-label={t('boldAria', { name: block.name })}
                                 aria-pressed={style.bold}
-                                title="加粗"
+                                title={t('boldTitle')}
                                 data-testid={`pptx-edit-bold-${activeNumber}-${block.sourceIndex}`}
                                 className={toggleButtonClass(style.bold)}
                               >
@@ -1632,9 +1632,9 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => setBlockStyle(block, { italic: !style.italic })}
-                                aria-label={`${block.name} 斜体`}
+                                aria-label={t('italicAria', { name: block.name })}
                                 aria-pressed={style.italic}
-                                title="斜体"
+                                title={t('italicTitle')}
                                 data-testid={`pptx-edit-italic-${activeNumber}-${block.sourceIndex}`}
                                 className={toggleButtonClass(style.italic)}
                               >
@@ -1646,9 +1646,9 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                 onClick={() =>
                                   setBlockStyle(block, { underline: !style.underline })
                                 }
-                                aria-label={`${block.name} 下划线`}
+                                aria-label={t('underlineAria', { name: block.name })}
                                 aria-pressed={style.underline}
-                                title="下划线"
+                                title={t('underlineTitle')}
                                 data-testid={`pptx-edit-underline-${activeNumber}-${block.sourceIndex}`}
                                 className={toggleButtonClass(style.underline)}
                               >
@@ -1661,9 +1661,9 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                   variant="ghost"
                                   size="sm"
                                   onClick={() => setBlockStyle(block, { align: item.value })}
-                                  aria-label={`${block.name} ${item.label}`}
+                                  aria-label={`${block.name} ${t(item.labelKey)}`}
                                   aria-pressed={style.align === item.value}
-                                  title={item.label}
+                                  title={t(item.labelKey)}
                                   data-testid={`pptx-edit-align-${item.value}-${activeNumber}-${block.sourceIndex}`}
                                   className={toggleButtonClass(style.align === item.value)}
                                 >
@@ -1680,26 +1680,26 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                       color: event.target.value.toUpperCase(),
                                     })
                                   }
-                                  aria-label={`${block.name} 文字颜色`}
-                                  title="文字颜色"
+                                  aria-label={t('textColorAria', { name: block.name })}
+                                  title={t('textColorTitle')}
                                   data-testid={`pptx-edit-color-${activeNumber}-${block.sourceIndex}`}
                                   className="h-4 w-4 cursor-pointer border-0 bg-transparent p-0"
                                 />
-                                字色
+                                {t('textColorShort')}
                               </label>
                             </div>
                             {canAdjustBox ? (
                               <div className="mb-2 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
                                 <span className="shrink-0 font-medium text-foreground">
-                                  位置与尺寸
+                                  {t('positionAndSize')}
                                 </span>
                                 {GEOMETRY_FIELDS.map((field) => (
                                   <label
                                     key={field.key}
-                                    title={`${field.aria}（占幻灯片百分比）`}
+                                    title={t('geometryPercentTitle', { label: t(field.ariaKey) })}
                                     className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-border bg-background px-1.5 hover:bg-muted"
                                   >
-                                    <span>{field.label}</span>
+                                    <span>{t(field.labelKey)}</span>
                                     <input
                                       type="number"
                                       min={field.key === 'w' || field.key === 'h' ? 1 : 0}
@@ -1712,7 +1712,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                           setBlockBox(block, field.key, next)
                                         }
                                       }}
-                                      aria-label={`${block.name} ${field.aria}`}
+                                      aria-label={`${block.name} ${t(field.ariaKey)}`}
                                       data-testid={`pptx-edit-geometry-${field.key}-${activeNumber}-${block.sourceIndex}`}
                                       className="h-5 w-10 bg-transparent text-right tabular-nums text-label text-foreground outline-none"
                                     />
@@ -1725,8 +1725,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                               value={current}
                               onChange={(event) => setDraft(block.id, event.target.value)}
                               rows={lines}
-                              aria-label={`${activeNumber} 页 ${block.name} 文本`}
-                              placeholder="输入文本框内容，换行可分段"
+                              aria-label={t('textAria', { number: activeNumber, name: block.name })}
+                              placeholder={t('textPlaceholder')}
                               data-testid={`pptx-edit-textarea-${activeNumber}-${block.sourceIndex}`}
                               className="min-h-20 resize-y font-sans text-body leading-6"
                             />
