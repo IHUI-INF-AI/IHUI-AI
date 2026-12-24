@@ -40563,6 +40563,20 @@
     "textColorAria": "{name} 文字色彩",
     "textColorShort": "字色",
     "textAria": "{number} 頁 {name} 文字",
-    "textPlaceholder": "輸入文字方塊內容，換行可分段"
+    "textPlaceholder": "輸入文字方塊內容，換行可分段",
+    "newSlideTitle": "新投影片",
+    "imagePickError": "請選擇 PNG、JPEG 或 GIF 圖片。",
+    "imageName": "圖片 {index}",
+    "textBoxName": "文字方塊 {index}",
+    "newTextBox": "新文字方塊",
+    "blankSlideLocked": "空白投影片內建的標題與內文請保留，可直接清空內容。",
+    "keepOneSlide": "至少需要保留一張投影片。",
+    "titlePlaceholderName": "標題 1",
+    "bodyPlaceholderName": "內文 1",
+    "tableRowsCols": "{rows} 列 × {cols} 欄",
+    "restoreTableAria": "還原 {name} 原文",
+    "restoreTableText": "還原表格原文",
+    "cellAria": "{number} 頁 {name} {cell}",
+    "cellPlaceholder": "輸入內容"
   }
 }
