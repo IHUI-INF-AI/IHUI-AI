@@ -184,7 +184,8 @@ export function SearchResultGroups({
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="min-[640px]:p-3 p-3 pt-0 text-label text-muted-foreground">
-                    {p.fileCount} files · {dateFmt.format(new Date(p.updatedAt))}
+                    {t('fileCount', { count: p.fileCount })} ·{' '}
+                    {dateFmt.format(new Date(p.updatedAt))}
                   </CardContent>
                 </Card>
               </Link>
