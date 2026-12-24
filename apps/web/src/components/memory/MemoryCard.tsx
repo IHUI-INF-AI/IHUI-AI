@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { formatMemoryTime, getMemoryTypeOption, getMemoryScopeOption } from '@/lib/memory-api'
+import { formatMemoryTime, getMemoryTypeOption } from '@/lib/memory-api'
 import type { MemoryEntry } from '@ihui/types'
 
 interface MemoryCardProps {
@@ -36,7 +36,6 @@ export function MemoryCard({ entry, onDelete, onEdit, deleting }: MemoryCardProp
     project: t('scope.project'),
   }[entry.scope]
   const typeOpt = getMemoryTypeOption(entry.type)
-  const scopeOpt = getMemoryScopeOption(entry.scope)
 
   return (
     <div className="group flex flex-col gap-2 rounded-lg border bg-card p-3 transition-colors hover:border-line-container-strong hover:bg-accent/30">
