@@ -41502,7 +41502,9 @@
     "gradientForest": "フォレストグリーン",
     "gradientViolet": "バイオレット",
     "gradientSlate": "グラファイトグレー",
-    "gradientCustom": "カスタムグラデーション"
+    "gradientCustom": "カスタムグラデーション",
+    "flipHorizontal": "左右反転",
+    "flipVertical": "上下反転"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "スプレッドシートの読み込みに失敗しました。ファイルが破損していないか確認してください。",

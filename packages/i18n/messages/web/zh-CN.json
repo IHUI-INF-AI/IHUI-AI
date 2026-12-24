@@ -41513,7 +41513,9 @@
     "gradientForest": "森林绿渐变",
     "gradientViolet": "紫罗兰渐变",
     "gradientSlate": "石墨灰渐变",
-    "gradientCustom": "自定义渐变"
+    "gradientCustom": "自定义渐变",
+    "flipHorizontal": "水平翻转",
+    "flipVertical": "垂直翻转"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "读取表格文件失败，请确认文件没有损坏。",

@@ -176,6 +176,10 @@ export interface PptxBasicShape extends PptxBox {
   readonly opacity?: number
   /** 是否启用外阴影。 */
   readonly shadow?: boolean
+  /** 是否水平翻转。 */
+  readonly flipH?: boolean
+  /** 是否垂直翻转。 */
+  readonly flipV?: boolean
 }
 
 export type PptxVisualShape = PptxTextShape | PptxImageShape | PptxTableShape | PptxBasicShape
@@ -555,6 +559,18 @@ function rotationOf(el: Element | undefined): number | undefined {
   return rot === null ? undefined : rot / 60000
 }
 
+function flipOf(el: Element | undefined): { flipH?: boolean; flipV?: boolean } {
+  const xfrm = firstDesc(el, 'xfrm')
+  const enabled = (name: string) => {
+    const value = xfrm?.getAttribute(name)
+    return value === '1' || value === 'true'
+  }
+  return {
+    ...(enabled('flipH') ? { flipH: true } : {}),
+    ...(enabled('flipV') ? { flipV: true } : {}),
+  }
+}
+
 function toBox(raw: RawBox, cx: number, cy: number): PptxBox | null {
   if (cx <= 0 || cy <= 0) return null
   const w = raw.w / cx
@@ -866,6 +882,7 @@ async function parseBasicShape(
     ...box,
     name: shapeName(sp),
     rotation: rotationOf(spPr),
+    ...flipOf(spPr),
     preset,
     fill,
     ...(fillGradient ? { fillGradient } : {}),

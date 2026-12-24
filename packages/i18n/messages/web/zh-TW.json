@@ -41513,7 +41513,9 @@
     "gradientForest": "森林綠漸層",
     "gradientViolet": "紫羅蘭漸層",
     "gradientSlate": "石墨灰漸層",
-    "gradientCustom": "自訂漸層"
+    "gradientCustom": "自訂漸層",
+    "flipHorizontal": "水平翻轉",
+    "flipVertical": "垂直翻轉"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "讀取試算表檔案失敗，請確認檔案沒有損毀。",
