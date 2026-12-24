@@ -976,6 +976,35 @@ fn dock_request_ua_identity_for(tab_id: u64) -> Option<DockRequestUaIdentity> {
         .and_then(|m| m.get(&tab_id).cloned())
 }
 
+/// 每个标签按容器字体档位计算出的隐藏宿主字体族（小写）：CDP Fetch 响应拦截层
+/// 重写跨域样式表时使用，与页面注入脚本共用 container_font_isolation_plan 同一份清单。
+fn dock_request_blocked_local_fonts() -> &'static Mutex<HashMap<u64, Vec<String>>> {
+    static MAP: OnceLock<Mutex<HashMap<u64, Vec<String>>>> = OnceLock::new();
+    MAP.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn set_dock_request_blocked_local_fonts(tab_id: u64, blocked: Option<Vec<String>>) {
+    let mut map = dock_request_blocked_local_fonts()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    match blocked {
+        Some(v) if !v.is_empty() => {
+            map.insert(tab_id, v);
+        }
+        _ => {
+            map.remove(&tab_id);
+        }
+    }
+}
+
+fn dock_request_blocked_local_fonts_for(tab_id: u64) -> Vec<String> {
+    dock_request_blocked_local_fonts()
+        .lock()
+        .ok()
+        .and_then(|m| m.get(&tab_id).cloned())
+        .unwrap_or_default()
+}
+
 fn dock_request_container_ids() -> &'static Mutex<HashMap<u64, String>> {
     static MAP: OnceLock<Mutex<HashMap<u64, String>>> = OnceLock::new();
     MAP.get_or_init(|| Mutex::new(HashMap::new()))
@@ -1214,6 +1243,17 @@ fn sync_dock_request_identity(
 ) {
     set_dock_request_accept_language(tab_id, spec.and_then(|c| c.locale.as_deref()));
     set_dock_request_container_id(tab_id, spec.map(|c| c.id.as_str()));
+    let blocked_local_fonts = spec
+        .and_then(|c| c.font_profile.as_deref())
+        .map(|profile| {
+            container_font_isolation_plan(
+                profile,
+                container_installed_font_families(),
+                container_font_substitute_names(),
+            )
+            .2
+        });
+    set_dock_request_blocked_local_fonts(tab_id, blocked_local_fonts);
     let platform = spec.and_then(|c| c.platform.as_deref());
     set_dock_request_ua_identity(
         tab_id,
@@ -2654,6 +2694,226 @@ fn container_font_isolation_plan(
         css.push_str("}");
     }
     (css, isolated, blocked_local)
+}
+
+/// 按 CSS Syntax 规则解码字体名里的反斜杠转义（如 `Microsoft\20 YaHei`、`Ari\61 l`、`\000061`）。
+/// 与页面注入脚本内的 decodeCssFontName 保持同一语义，供原生侧重写跨域样式表使用。
+fn decode_css_font_name(raw: &str) -> String {
+    let chars: Vec<char> = raw.chars().collect();
+    let mut out = String::with_capacity(raw.len());
+    let mut i = 0usize;
+    while i < chars.len() {
+        let ch = chars[i];
+        if ch != '\\' {
+            out.push(ch);
+            i += 1;
+            continue;
+        }
+        i += 1;
+        if i >= chars.len() {
+            break;
+        }
+        let mut hex = String::new();
+        while i < chars.len() && hex.len() < 6 && chars[i].is_ascii_hexdigit() {
+            hex.push(chars[i]);
+            i += 1;
+        }
+        if !hex.is_empty() {
+            let mut cp = u32::from_str_radix(&hex, 16).unwrap_or(0);
+            if cp == 0 || cp > 0x10FFFF || (0xD800..=0xDFFF).contains(&cp) {
+                cp = 0xFFFD;
+            }
+            out.push(char::from_u32(cp).unwrap_or('\u{FFFD}'));
+            if i < chars.len() && matches!(chars[i], ' ' | '\t' | '\n' | '\r' | '\x0c') {
+                if chars[i] == '\r' && i + 1 < chars.len() && chars[i + 1] == '\n' {
+                    i += 1;
+                }
+                i += 1;
+            }
+        } else if matches!(chars[i], '\n' | '\r' | '\x0c') {
+            if chars[i] == '\r' && i + 1 < chars.len() && chars[i + 1] == '\n' {
+                i += 1;
+            }
+            i += 1;
+        } else {
+            out.push(chars[i]);
+            i += 1;
+        }
+    }
+    out
+}
+
+fn css_skip_trivia(bytes: &[u8], mut i: usize) -> usize {
+    loop {
+        while i < bytes.len() && matches!(bytes[i], b' ' | b'\t' | b'\n' | b'\r' | 0x0c) {
+            i += 1;
+        }
+        if i + 1 < bytes.len() && bytes[i] == b'/' && bytes[i + 1] == b'*' {
+            let mut j = i + 2;
+            while j + 1 < bytes.len() && !(bytes[j] == b'*' && bytes[j + 1] == b'/') {
+                j += 1;
+            }
+            if j + 1 < bytes.len() {
+                i = j + 2;
+                continue;
+            }
+        }
+        return i;
+    }
+}
+
+/// 解析 local( ... ) 括号内的字体族名，返回 (原始文本, 右括号之后的位置)。
+fn parse_css_local_args(text: &str, open_paren: usize) -> Option<(String, usize)> {
+    let bytes = text.as_bytes();
+    let len = bytes.len();
+    let i = css_skip_trivia(bytes, open_paren + 1);
+    if i >= len {
+        return None;
+    }
+    if bytes[i] == b'"' || bytes[i] == b'\'' {
+        let quote = bytes[i];
+        let mut raw = String::new();
+        let mut j = i + 1;
+        let mut closed = false;
+        while j < len {
+            let ch = text[j..].chars().next()?;
+            if ch == '\\' {
+                raw.push(ch);
+                j += 1;
+                if j < len {
+                    let next = text[j..].chars().next()?;
+                    // CRLF 行延续按 CSS 规则整段忽略
+                    if next == '\r' {
+                        j += 1;
+                        if j < len && bytes[j] == b'\n' {
+                            j += 1;
+                        }
+                    } else {
+                        raw.push(next);
+                        j += next.len_utf8();
+                    }
+                }
+                continue;
+            }
+            if ch as u32 == quote as u32 {
+                j += 1;
+                closed = true;
+                break;
+            }
+            raw.push(ch);
+            j += ch.len_utf8();
+        }
+        if !closed {
+            return None;
+        }
+        let end = css_skip_trivia(bytes, j);
+        if end < len && bytes[end] == b')' {
+            return Some((raw, end + 1));
+        }
+        return None;
+    }
+    let mut raw = String::new();
+    let mut j = i;
+    while j < len {
+        let ch = text[j..].chars().next()?;
+        if ch == '\\' {
+            raw.push(ch);
+            j += 1;
+            if j < len {
+                let next = text[j..].chars().next()?;
+                raw.push(next);
+                j += next.len_utf8();
+            }
+            continue;
+        }
+        if ch == ')' {
+            let trimmed = raw.trim().to_string();
+            if trimmed.is_empty() {
+                return None;
+            }
+            return Some((trimmed, j + 1));
+        }
+        if ch == ';' || ch == '{' || ch == '}' || ch == '"' || ch == '\'' || ch == '(' {
+            return None;
+        }
+        raw.push(ch);
+        j += ch.len_utf8();
+    }
+    None
+}
+
+/// 原生侧 CSS 清洗：仅把命中隐藏宿主字体清单的 `local(...)` 替换为缺失占位字体，
+/// 其余内容逐字保留；注释、字符串字面量内的同名文本不误改。与注入脚本同用 blocked_local 清单。
+fn rewrite_css_local_fonts(text: &str, blocked_local: &[String]) -> String {
+    if blocked_local.is_empty() {
+        return text.to_string();
+    }
+    let bytes = text.as_bytes();
+    let len = bytes.len();
+    let mut out = String::with_capacity(len);
+    let mut i = 0usize;
+    while i < len {
+        // 跳过注释
+        if i + 1 < len && bytes[i] == b'/' && bytes[i + 1] == b'*' {
+            let start = i;
+            let mut j = i + 2;
+            while j + 1 < len && !(bytes[j] == b'*' && bytes[j + 1] == b'/') {
+                j += 1;
+            }
+            let end = if j + 1 < len { j + 2 } else { len };
+            out.push_str(&text[start..end]);
+            i = end;
+            continue;
+        }
+        // 原样复制字符串字面量，避免误改 content 等声明里的 local(...) 文本
+        if bytes[i] == b'"' || bytes[i] == b'\'' {
+            let start = i;
+            let quote = bytes[i];
+            i += 1;
+            while i < len {
+                if bytes[i] == b'\\' {
+                    i += 1;
+                    if i < len {
+                        let ch = text[i..].chars().next().unwrap_or(' ');
+                        i += ch.len_utf8();
+                    }
+                    continue;
+                }
+                if bytes[i] == quote {
+                    i += 1;
+                    break;
+                }
+                let ch = text[i..].chars().next().unwrap_or(' ');
+                i += ch.len_utf8();
+            }
+            out.push_str(&text[start..i]);
+            continue;
+        }
+        let ident_boundary = i == 0
+            || !(bytes[i - 1].is_ascii_alphanumeric() || bytes[i - 1] == b'-' || bytes[i - 1] == b'_');
+        if ident_boundary
+            && i + 5 <= len
+            && bytes[i..i + 5].eq_ignore_ascii_case(b"local")
+        {
+            let after_name = css_skip_trivia(bytes, i + 5);
+            if after_name < len && bytes[after_name] == b'(' {
+                if let Some((raw_name, end)) = parse_css_local_args(text, after_name) {
+                    let decoded = decode_css_font_name(&raw_name).trim().to_lowercase();
+                    if blocked_local.iter().any(|b| b.eq_ignore_ascii_case(&decoded)) {
+                        out.push_str("local(\"__ihui_missing_font__\")");
+                    } else {
+                        out.push_str(&text[i..end]);
+                    }
+                    i = end;
+                    continue;
+                }
+            }
+        }
+        let ch = text[i..].chars().next().unwrap_or('\0');
+        out.push(ch);
+        i += ch.len_utf8();
+    }
+    out
 }
 
 fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
@@ -11001,6 +11261,347 @@ pub fn apply_browser_profile_settings(app: &AppHandle) {
     }
 }
 
+/// 跨域样式表响应改写（第 97 批）：页面内脚本无法读取跨域 CSSOM，由 WebView2 原生侧
+/// 通过 CDP Fetch 域在响应阶段截获 stylesheet 响应，按当前标签容器的隐藏字体清单清洗
+/// `@font-face local()` 后原样回填；未命中或读取失败一律放行，避免影响正常页面。
+/// 同一个暂停请求只允许一个处理任务认领（WebView2 在导航切换或重复派发时可能对同一
+/// requestId 再次投递 `Fetch.requestPaused`；第二个处理者再调 continue/fulfill 会报
+/// 参数错误并把已放行请求误判成失败）。集合按最近 4096 条滚动，防止长会话无界增长。
+#[cfg(target_os = "windows")]
+fn dock_css_font_claim_request(tab_id: u64, request_id: &str) -> bool {
+    static SEEN: OnceLock<Mutex<std::collections::HashSet<String>>> = OnceLock::new();
+    let seen = SEEN.get_or_init(|| Mutex::new(std::collections::HashSet::new()));
+    let mut guard = seen.lock().unwrap_or_else(|e| e.into_inner());
+    if guard.len() >= 4096 {
+        guard.clear();
+    }
+    guard.insert(format!("{tab_id}:{request_id}"))
+}
+
+#[cfg(target_os = "windows")]
+async fn continue_paused_css_response(wv: &tauri::webview::Webview, request_id: &str) {
+    let params = json!({ "requestId": request_id }).to_string();
+    if let Err(e) = call_dock_cdp_method(wv, "Fetch.continueResponse", params.clone()).await {
+        log::debug!("[embedded-browser-dock] Fetch.continueResponse 失败，改试 continueRequest: {e}");
+        if let Err(e2) = call_dock_cdp_method(wv, "Fetch.continueRequest", params).await {
+            let fail = json!({ "requestId": request_id, "errorReason": "Failed" }).to_string();
+            match call_dock_cdp_method(wv, "Fetch.failRequest", fail).await {
+                Ok(_) => log::warn!(
+                    "[embedded-browser-dock] 样式表暂停请求放行失败，强制结束以免页面卡住: {e2}"
+                ),
+                Err(_) => log::debug!(
+                    "[embedded-browser-dock] 样式表暂停请求已失效（导航取消或已处理），不再兜底: {e2}"
+                ),
+            }
+        }
+    }
+}
+
+#[cfg(target_os = "windows")]
+async fn handle_css_font_request_paused(app: &AppHandle, tab_id: u64, raw_json: &str) {
+    let Ok(event) = serde_json::from_str::<Value>(raw_json) else {
+        return;
+    };
+    let Some(request_id) = event.get("requestId").and_then(Value::as_str) else {
+        return;
+    };
+    if !dock_css_font_claim_request(tab_id, request_id) {
+        log::debug!(
+            "[embedded-browser-dock] 忽略重复的样式表暂停事件 tab={tab_id} requestId={request_id}"
+        );
+        return;
+    }
+    let Some(wv) = app.get_webview(&tab_label(tab_id)) else {
+        return;
+    };
+    let blocked = dock_request_blocked_local_fonts_for(tab_id);
+    if blocked.is_empty() {
+        continue_paused_css_response(&wv, request_id).await;
+        return;
+    }
+    let status = event
+        .get("responseStatusCode")
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    if !(200..=299).contains(&status) {
+        continue_paused_css_response(&wv, request_id).await;
+        return;
+    }
+    let body_params = json!({ "requestId": request_id }).to_string();
+    let body_res = match call_dock_cdp_method(&wv, "Fetch.getResponseBody", body_params).await {
+        Ok(v) => v,
+        Err(e) => {
+            log::debug!("[embedded-browser-dock] 跨域样式表读响应体失败，放行: {e}");
+            continue_paused_css_response(&wv, request_id).await;
+            return;
+        }
+    };
+    let Some(body_text) = body_res.get("body").and_then(Value::as_str) else {
+        continue_paused_css_response(&wv, request_id).await;
+        return;
+    };
+    let is_base64 = body_res
+        .get("base64Encoded")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let raw_bytes = if is_base64 {
+        use base64::Engine;
+        match base64::engine::general_purpose::STANDARD.decode(body_text) {
+            Ok(v) => v,
+            Err(_) => {
+                continue_paused_css_response(&wv, request_id).await;
+                return;
+            }
+        }
+    } else {
+        body_text.as_bytes().to_vec()
+    };
+    let Ok(css_text) = String::from_utf8(raw_bytes) else {
+        continue_paused_css_response(&wv, request_id).await;
+        return;
+    };
+    let rewritten = rewrite_css_local_fonts(&css_text, &blocked);
+    if rewritten == css_text {
+        continue_paused_css_response(&wv, request_id).await;
+        return;
+    }
+    let mut headers: Vec<Value> = Vec::new();
+    if let Some(list) = event.get("responseHeaders").and_then(Value::as_array) {
+        for header in list {
+            let name = header.get("name").and_then(Value::as_str).unwrap_or("");
+            let value = header.get("value").and_then(Value::as_str).unwrap_or("");
+            let lower = name.to_ascii_lowercase();
+            if matches!(
+                lower.as_str(),
+                "content-length" | "content-encoding" | "transfer-encoding"
+            ) {
+                continue;
+            }
+            headers.push(json!({ "name": name, "value": value }));
+        }
+    }
+    use base64::Engine;
+    let encoded = base64::engine::general_purpose::STANDARD.encode(rewritten.as_bytes());
+    let fulfill = json!({
+        "requestId": request_id,
+        "responseCode": status,
+        "responseHeaders": headers,
+        "body": encoded,
+    })
+    .to_string();
+    match call_dock_cdp_method(&wv, "Fetch.fulfillRequest", fulfill).await {
+        Ok(_) => {
+            log::info!(
+                "[embedded-browser-dock] 已重写跨域样式表 local() 字体源 tab={tab_id} url={}",
+                event
+                    .get("request")
+                    .and_then(|r| r.get("url"))
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+            );
+        }
+        Err(e) => {
+            log::warn!("[embedded-browser-dock] 回填跨域样式表失败，改放行: {e}");
+            continue_paused_css_response(&wv, request_id).await;
+        }
+    }
+}
+
+/// 已经成功开启样式表响应拦截的标签（每个 WebView 只注册一次 Fetch 域事件）。
+#[cfg(target_os = "windows")]
+fn dock_css_font_intercept_tabs() -> &'static Mutex<std::collections::HashSet<u64>> {
+    static SET: OnceLock<Mutex<std::collections::HashSet<u64>>> = OnceLock::new();
+    SET.get_or_init(|| Mutex::new(std::collections::HashSet::new()))
+}
+
+#[cfg(target_os = "windows")]
+fn enable_dock_css_font_intercept_core(
+    app: &AppHandle,
+    core: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2,
+    tab_id: u64,
+    notify: Option<std::sync::mpsc::Sender<Result<(), String>>>,
+) -> windows::core::Result<()> {
+    use webview2_com::CallDevToolsProtocolMethodCompletedHandler;
+    use webview2_com::DevToolsProtocolEventReceivedEventHandler;
+    use windows_core::HSTRING;
+    {
+        let inserted = dock_css_font_intercept_tabs()
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(tab_id);
+        if !inserted {
+            if let Some(tx) = notify {
+                let _ = tx.send(Ok(()));
+            }
+            return Ok(());
+        }
+    }
+    let app_evt = app.clone();
+    let handler = DevToolsProtocolEventReceivedEventHandler::create(Box::new(move |_sender, args| {
+        let Some(args) = args else {
+            return Ok(());
+        };
+        let mut raw = windows_core::PWSTR::null();
+        if unsafe { args.ParameterObjectAsJson(&mut raw) }.is_ok() {
+            if let Ok(json) = unsafe { raw.to_string() } {
+                let app_task = app_evt.clone();
+                tauri::async_runtime::spawn(async move {
+                    handle_css_font_request_paused(&app_task, tab_id, &json).await;
+                });
+            }
+        }
+        Ok(())
+    }));
+    let receiver = match unsafe {
+        core.GetDevToolsProtocolEventReceiver(&HSTRING::from("Fetch.requestPaused"))
+    } {
+        Ok(r) => r,
+        Err(e) => {
+            dock_css_font_intercept_tabs()
+                .lock()
+                .unwrap_or_else(|er| er.into_inner())
+                .remove(&tab_id);
+            if let Some(tx) = notify {
+                let _ = tx.send(Err(format!("订阅 Fetch.requestPaused 失败: {e}")));
+            }
+            return Err(e);
+        }
+    };
+    let mut token = 0i64;
+    if let Err(e) = unsafe { receiver.add_DevToolsProtocolEventReceived(&handler, &mut token) } {
+        dock_css_font_intercept_tabs()
+            .lock()
+            .unwrap_or_else(|er| er.into_inner())
+            .remove(&tab_id);
+        if let Some(tx) = notify {
+            let _ = tx.send(Err(format!("注册 Fetch.requestPaused 回调失败: {e}")));
+        }
+        return Err(e);
+    }
+    // 订阅随 WebView 存续，保留引用直到销毁
+    std::mem::forget(receiver);
+    std::mem::forget(handler);
+    let params = json!({
+        "patterns": [{
+            "urlPattern": "*",
+            "resourceType": "Stylesheet",
+            "requestStage": "Response"
+        }]
+    })
+    .to_string();
+    let notify_done = notify;
+    let enable_handler = CallDevToolsProtocolMethodCompletedHandler::create(Box::new(move |hr, _raw| {
+        let outcome = match hr {
+            Ok(()) => Ok(()),
+            Err(e) => Err(format!("Fetch.enable 失败: {e}")),
+        };
+        if outcome.is_err() {
+            dock_css_font_intercept_tabs()
+                .lock()
+                .unwrap_or_else(|er| er.into_inner())
+                .remove(&tab_id);
+        }
+        if let Some(tx) = notify_done {
+            let _ = tx.send(outcome);
+        }
+        Ok(())
+    }));
+    match unsafe {
+        core.CallDevToolsProtocolMethod(
+            &HSTRING::from("Fetch.enable"),
+            &HSTRING::from(params.as_str()),
+            &enable_handler,
+        )
+    } {
+        Ok(()) => {
+            std::mem::forget(enable_handler);
+            Ok(())
+        }
+        Err(e) => {
+            dock_css_font_intercept_tabs()
+                .lock()
+                .unwrap_or_else(|er| er.into_inner())
+                .remove(&tab_id);
+            log::warn!("[embedded-browser-dock] 开启样式表响应拦截失败: {e}");
+            Err(e)
+        }
+    }
+}
+
+/// 新标签创建早期调用：仅对配置了字体隔离档位且本机确有需隐藏字体的容器开启响应拦截，
+/// 普通标签不注册 Fetch 域，避免所有样式表多一次暂停/放行往返。
+#[cfg(target_os = "windows")]
+fn install_dock_css_font_intercept(
+    app: &AppHandle,
+    core: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2,
+    tab_id: u64,
+    has_blocked: bool,
+) {
+    if !has_blocked {
+        return;
+    }
+    if let Err(e) = enable_dock_css_font_intercept_core(app, core, tab_id, None) {
+        log::warn!("[embedded-browser-dock] 样式表响应拦截未开启 tab={tab_id}: {e}");
+    }
+}
+
+/// 已有标签更新容器字体档位后、reload 之前调用：等待 Fetch.enable 回执再放行刷新，
+/// 保证从“无字体档位”切换到“有字体档位”时跨域样式表也立即进入改写范围。
+#[cfg(target_os = "windows")]
+async fn ensure_dock_css_font_intercept_on_webview(
+    app: &AppHandle,
+    tab_id: u64,
+) -> Result<(), String> {
+    if dock_css_font_intercept_tabs()
+        .lock()
+        .ok()
+        .map(|s| s.contains(&tab_id))
+        .unwrap_or(false)
+    {
+        return Ok(());
+    }
+    if dock_request_blocked_local_fonts_for(tab_id).is_empty() {
+        return Ok(());
+    }
+    let Some(wv) = app.get_webview(&tab_label(tab_id)) else {
+        return Ok(());
+    };
+    let app_clone = app.clone();
+    let (tx, rx) = std::sync::mpsc::channel::<Result<(), String>>();
+    let tx_fail = tx.clone();
+    let delivered = wv.with_webview(move |pw| {
+        let outcome = (|| -> windows::core::Result<()> {
+            let core = unsafe { pw.controller().CoreWebView2()? };
+            enable_dock_css_font_intercept_core(&app_clone, &core, tab_id, Some(tx))
+        })();
+        if let Err(e) = outcome {
+            let _ = tx_fail.send(Err(format!("准备样式表响应拦截失败: {e}")));
+        }
+    });
+    if let Err(e) = delivered {
+        return Err(format!("准备样式表响应拦截失败: {e}"));
+    }
+    let waited = tauri::async_runtime::spawn_blocking(move || {
+        rx.recv_timeout(Duration::from_secs(3))
+    })
+    .await
+    .map_err(|e| format!("等待样式表响应拦截就绪失败: {e}"))?;
+    match waited {
+        Ok(Ok(())) => Ok(()),
+        Ok(Err(e)) => Err(e),
+        Err(_) => Err("等待 Fetch.enable 回执超时".to_string()),
+    }
+}
+
+/// 已有 WebView 的容器字体档位切换后确保开启响应拦截（非 Windows 为空实现）。
+#[cfg(not(target_os = "windows"))]
+async fn ensure_dock_css_font_intercept_on_webview(
+    _app: &AppHandle,
+    _tab_id: u64,
+) -> Result<(), String> {
+    Ok(())
+}
+
 /// 挂载广告/跟踪请求拦截与自定义请求规则：所有请求先经过 allow 规则放行（可附带请求头改写），
 /// 再依次匹配自定义 block/mock/redirect 规则与内置广告拦截。mock 返回本地伪造响应，
 /// redirect 返回 3xx + Location，block 返回 403 空响应；每次命中都记入统计。
@@ -14771,7 +15372,13 @@ fn inject_opener_proxy(app: &AppHandle, id: u64) {
 }
 
 #[cfg(target_os = "windows")]
-fn install_dock_accelerator(app: &AppHandle, wv: &Webview, tab_id: u64, container: &str) {
+fn install_dock_accelerator(
+    app: &AppHandle,
+    wv: &Webview,
+    tab_id: u64,
+    container: &str,
+    has_font_block: bool,
+) {
     use webview2_com::{AcceleratorKeyPressedEventHandler, NewWindowRequestedEventHandler};
     use webview2_com::Microsoft::Web::WebView2::Win32::{
         COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN, COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_DOWN,
@@ -14863,6 +15470,7 @@ fn install_dock_accelerator(app: &AppHandle, wv: &Webview, tab_id: u64, containe
             }
         }
         install_dock_adblock(&core, &environment, tab_id);
+        install_dock_css_font_intercept(&app, &core, tab_id, has_font_block);
         install_dock_downloads(&app, &core, tab_id);
         install_dock_permissions(&app, &core);
         install_dock_proxy_auth(&app, &core, &container_id);
@@ -14913,7 +15521,13 @@ fn install_dock_accelerator(app: &AppHandle, wv: &Webview, tab_id: u64, containe
 }
 
 #[cfg(not(target_os = "windows"))]
-fn install_dock_accelerator(_app: &AppHandle, _wv: &Webview, _tab_id: u64, _container: &str) {}
+fn install_dock_accelerator(
+    _app: &AppHandle,
+    _wv: &Webview,
+    _tab_id: u64,
+    _container: &str,
+    _has_font_block: bool,
+) {}
 
 fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Result<u64, String> {
     if !container_exists(app, container) {
@@ -15301,6 +15915,19 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Res
         rect.x, rect.y, rect.width, rect.height
     );
     let deferred_fp_script = container_spec.as_ref().and_then(container_fingerprint_script);
+    let has_font_block = container_spec
+        .as_ref()
+        .and_then(|c| c.font_profile.as_deref())
+        .map(|profile| {
+            !container_font_isolation_plan(
+                profile,
+                container_installed_font_families(),
+                container_font_substitute_names(),
+            )
+            .2
+            .is_empty()
+        })
+        .unwrap_or(false);
     let mut deferred_container_calls: Option<Vec<(&'static str, String)>> = None;
     match host.add_child(
         builder,
@@ -15311,7 +15938,7 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Res
         ),
     ) {
         Ok(wv) => {
-            install_dock_accelerator(app, &wv, id, &container);
+            install_dock_accelerator(app, &wv, id, &container, has_font_block);
             crate::embedded_browser_agent_tools::install_frame_hooks(&wv);
             if let (Ok(pos), Ok(size)) = (wv.position(), wv.size()) {
                 log::info!(
@@ -18545,6 +19172,9 @@ pub fn embedded_browser_dock_container_update(
                 if let Some(key) = site_key.as_deref() {
                     mark_site_mode_applied(tab_id, key, mobile, spec_bg.user_agent.as_deref());
                 }
+                if let Err(e) = ensure_dock_css_font_intercept_on_webview(&app_bg, tab_id).await {
+                    log::warn!("[embedded-browser-dock] 更新字体档位后开启样式表拦截失败 tab={tab_id}: {e}");
+                }
                 let _ = wv.reload();
             }
         });
@@ -20499,6 +21129,28 @@ mod tests {
         assert!(min_css.contains("font-family:\"Microsoft YaHei\";src:local(\"Consolas\")"));
         assert!(min_css.contains("font-family:\"Helvetica\";src:local(\"Consolas\")"));
         assert!(!min_css.contains("font-family:\"Segoe UI\""));
+    }
+
+    #[test]
+    fn rewrite_css_local_fonts_only_replaces_blocked_local_entries() {
+        let blocked = vec!["microsoft yahei".to_string(), "arial".to_string()];
+        let css = r#"@font-face{font-family:"X";src:local("Microsoft YaHei"),url(a.woff2) format("woff2")}
+@font-face{font-family:"Y";src:local(Ari\61 l)}
+@font-face{font-family:"Z";src:local("Segoe UI")}
+@font-face{font-family:"C";src:local(/*c*/ 'Microsoft\20 YaHei')}
+.x{content:"local('Microsoft YaHei')"}
+.y{background:url("local(Microsoft YaHei)")}
+/* local("Microsoft YaHei") */
+"#;
+        let out = rewrite_css_local_fonts(css, &blocked);
+        assert_eq!(out.matches("__ihui_missing_font__").count(), 3);
+        assert!(out.contains("src:local(\"__ihui_missing_font__\"),url(a.woff2) format(\"woff2\")"));
+        assert!(out.contains("@font-face{font-family:\"Z\";src:local(\"Segoe UI\")}"));
+        assert!(out.contains(".x{content:\"local('Microsoft YaHei')\"}"));
+        assert!(out.contains(".y{background:url(\"local(Microsoft YaHei)\")}"));
+        assert!(out.contains("/* local(\"Microsoft YaHei\") */"));
+        assert_eq!(rewrite_css_local_fonts(css, &[]), css);
+        assert_eq!(decode_css_font_name(r"Ari\61 l"), "Arial");
     }
 
     #[test]
