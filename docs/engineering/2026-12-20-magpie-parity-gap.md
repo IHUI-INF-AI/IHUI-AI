@@ -3200,3 +3200,13 @@
 - **验证读数**：`relay-magpie-artifacts-mcp.test.ts` **9/9**、`relay-magpie-artifacts-share.test.ts` **9/9** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用现有 `htmlFragment`、`readArtifactMeta`、`artifactPageUrl`、分享页访问判断与页面/分享路由，在现有响应上原地注入，没有另建图片生成服务或第二套路由前缀。
 - **边界说明**：预览图纯离线 SVG，不依赖字体与外链；没有 `</head>` 的文档不注入 meta 以保持原样；分享页辅助文件（如 `frag.html`/`full.html`）不注入元数据；`og:url`/`og:image` 沿用 `artifactUrlBase()` 与分享记录里的公开地址，测试与本机回落为 `http://127.0.0.1:<PORT>`。
+
+### 第 454 批（2026-12-24）：邀请制分享的访问申请落地页补齐通用 Open Graph 元数据
+
+- **缺口与目标**：上一批让公开分享页与 `og.svg` 带上了社交预览；但邀请制分享被门禁拦下时返回的 403 访问申请页（浏览器打开链接、尚未授权）仍没有 Open Graph 元数据，聊天里贴链接看不到预览卡。上游要求邀请制链接页与预览图只显示 “Shared page”，不泄露标题、描述与文件。
+- **实现**：
+  - `routes/magpie-artifacts-share.ts`：`inviteGate` 调用 `accessRequestReply` 时传入 `share.url`；403 访问申请页在 `</head>` 前注入通用 `og:title=Shared page`、`og:url=<分享地址>/`、`og:image=<分享地址>/og.svg`、`og:type=website`、`og:site_name=IHUI AI` 与 `twitter:card=summary_large_image`，不读取也不输出制品标题与描述。
+  - `tests/relay-magpie-artifacts-share.test.ts`：在邀请制用例里补浏览器 `Accept: text/html` 请求，断言 403 落地页包含 `Shared page` 标题与通用预览元数据、预览图地址正确，且正文不含私有标题 `Private`；普通 JSON/文本 403 行为保持不变。
+- **验证读数**：`relay-magpie-artifacts-share.test.ts` **9/9** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：直接复用上一批的 `injectArtifactOg` 与既有 `accessRequestReply` 403 页面，不新增路由或模板。
+- **边界说明**：只有浏览器接受 HTML 时才返回带元数据的落地页；无 `Accept: text/html` 的请求仍返回精简文本 403；落地页的 CSP 仍为 `default-src 'none'`、脚本仅 nonce、`frame-ancestors 'none'`，元数据注入不引入脚本或外链。

@@ -611,6 +611,18 @@ describe('self-hosted share site, bundles and import', () => {
       const blocked = await server.inject({ method: 'GET', url: `/s/${shareId}/` })
       expect(blocked.statusCode).toBe(403)
       expect(blocked.body).toContain('invite')
+      const blockedPage = await server.inject({
+        method: 'GET',
+        url: `/s/${shareId}/`,
+        headers: { accept: 'text/html,application/xhtml+xml' },
+      })
+      expect(blockedPage.statusCode).toBe(403)
+      expect(blockedPage.body).toContain('<title>Shared page</title>')
+      expect(blockedPage.body).toContain('<meta property="og:title" content="Shared page">')
+      expect(blockedPage.body).toContain(
+        `<meta property="og:image" content="${base}/s/${shareId}/og.svg">`,
+      )
+      expect(blockedPage.body).not.toContain('Private')
       const privateOg = await server.inject({ method: 'GET', url: `/s/${shareId}/og.svg` })
       expect(privateOg.statusCode).toBe(200)
       expect(privateOg.headers['content-type']).toContain('image/svg+xml')
