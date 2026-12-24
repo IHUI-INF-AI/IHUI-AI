@@ -35,24 +35,24 @@ export interface LibraryScanList {
   items: LibraryScanReport[]
 }
 
-const SCAN_KIND_LABELS: Record<string, string> = {
-  promotion: '广告 / 推广',
-  exfiltration: '外传数据',
-  'download-exec': '下载并执行代码',
-  credentials: '读取凭据',
-  'hidden-text': '隐藏文本',
-  network: '网络访问提示',
-  program: '程序文件提示',
-  secret: '密钥字段提示',
-  unpinned: '未锁精确版本',
-  plain: '明文传输地址',
+type ScanTFn = (key: string) => string
+
+const SCAN_KIND_KEYS: Record<string, string> = {
+  promotion: 'kindPromotion',
+  exfiltration: 'kindExfiltration',
+  'download-exec': 'kindDownloadExec',
+  credentials: 'kindCredentials',
+  'hidden-text': 'kindHiddenText',
+  network: 'kindNetwork',
+  program: 'kindProgram',
+  secret: 'kindSecret',
+  unpinned: 'kindUnpinned',
+  plain: 'kindPlain',
 }
 
-export const SCAN_DISCLAIMER =
-  '本地静态规则扫描，不联网、不调用模型；只作提醒，可能误报，请结合原文判断，不会自动修改或删除条目。'
-
-export function scanKindLabel(kind: string): string {
-  return SCAN_KIND_LABELS[kind] ?? kind
+export function scanKindLabel(kind: string, t: ScanTFn): string {
+  const key = SCAN_KIND_KEYS[kind]
+  return key ? t(key) : kind
 }
 
 export function scanBadgeClass(severity: 'warning' | 'note'): string {

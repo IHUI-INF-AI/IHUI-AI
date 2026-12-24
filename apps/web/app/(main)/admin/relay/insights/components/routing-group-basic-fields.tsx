@@ -5,6 +5,7 @@
 'use client'
 
 /** 路由组基础字段（2026-12-21）：slug / 展示名 / 选路策略 / 会话保持。 */
+import { useTranslations } from 'next-intl'
 import { Input, Label } from '@ihui/ui-react'
 import {
   ROUTING_STAYS_OPTIONS,
@@ -13,6 +14,7 @@ import {
   type RoutingStrategy,
 } from './routing-group-types'
 
+type TFn = (key: string, values?: Record<string, string | number>) => string
 const SELECT_CLS =
   'h-9 w-full rounded-md bg-background px-2 text-label outline-none ring-1 ring-line-container focus:ring-2 focus:ring-line-focus'
 
@@ -37,10 +39,11 @@ export function RoutingGroupBasicFields({
   stays: RoutingStays
   onStaysChange: (value: RoutingStays) => void
 }) {
+  const t = useTranslations('admin.routingGroupBasicFields') as unknown as TFn
   return (
     <div className="grid gap-2 md:grid-cols-2">
       <div className="space-y-1">
-        <Label htmlFor="rg-slug">slug（调用名 group/&lt;slug&gt;）</Label>
+        <Label htmlFor="rg-slug">{t('slugLabel')}</Label>
         <Input
           id="rg-slug"
           value={slug}
@@ -50,16 +53,16 @@ export function RoutingGroupBasicFields({
         />
       </div>
       <div className="space-y-1">
-        <Label htmlFor="rg-name">展示名</Label>
+        <Label htmlFor="rg-name">{t('displayName')}</Label>
         <Input
           id="rg-name"
           value={displayName}
           onChange={(e) => onDisplayNameChange(e.target.value)}
-          placeholder="编码主力"
+          placeholder={t('displayPlaceholder')}
         />
       </div>
       <div className="space-y-1">
-        <Label htmlFor="rg-strategy">选路策略</Label>
+        <Label htmlFor="rg-strategy">{t('strategyLabel')}</Label>
         <select
           id="rg-strategy"
           value={strategy}
@@ -68,13 +71,13 @@ export function RoutingGroupBasicFields({
         >
           {ROUTING_STRATEGY_OPTIONS.map((o) => (
             <option key={o.value} value={o.value}>
-              {o.label}
+              {t(o.labelKey)}
             </option>
           ))}
         </select>
       </div>
       <div className="space-y-1">
-        <Label htmlFor="rg-stays">会话保持（stays）</Label>
+        <Label htmlFor="rg-stays">{t('staysLabel')}</Label>
         <select
           id="rg-stays"
           value={stays}
@@ -83,7 +86,7 @@ export function RoutingGroupBasicFields({
         >
           {ROUTING_STAYS_OPTIONS.map((o) => (
             <option key={o.value} value={o.value}>
-              {o.label}
+              {t(o.labelKey)}
             </option>
           ))}
         </select>
