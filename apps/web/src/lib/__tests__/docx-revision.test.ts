@@ -1673,4 +1673,96 @@ describe('docx 页面设置与页眉页脚写回', () => {
     expect(invalidBackground.reason).toBe('xml-failed')
   })
 })
+
+describe('docx 表格合并单元格', () => {
+  it('支持横向与纵向合并单元格的写回和再次读取', async () => {
+    const bytes = await makeTableDocx()
+    const seed = await extractDocxEditorSeed(bytes)
+    expect(seed.tables[0]?.merges).toEqual([])
+
+    const horizontal = await patchDocxTables(bytes, {
+      tables: [
+        {
+          tableIndex: 0,
+          rows: [
+            ['合并标题', '', '备注'],
+            ['A', 'B', 'C'],
+            ['D', 'E', 'F'],
+          ],
+          colOrigins: [0, 1, 2],
+          merges: [{ row: 0, col: 0, rowSpan: 1, colSpan: 2 }],
+        },
+      ],
+    })
+    expect(horizontal.bytes).toBeTruthy()
+    const horizontalXml = await readDocumentXml(horizontal.bytes!)
+    expect(horizontalXml).toContain('<w:gridSpan w:val="2"/>')
+    const afterHorizontal = await extractDocxEditorSeed(horizontal.bytes!)
+    expect(afterHorizontal.tables[0]?.merges).toEqual([{ row: 0, col: 0, rowSpan: 1, colSpan: 2 }])
+    expect(afterHorizontal.tables[0]?.rows[0]).toEqual(['合并标题', '', '备注'])
+    expect(afterHorizontal.tables[0]?.rows[1]).toEqual(['A', 'B', 'C'])
+
+    const vertical = await patchDocxTables(horizontal.bytes!, {
+      tables: [
+        {
+          tableIndex: 0,
+          rows: [
+            ['合并标题', '', '备注'],
+            ['', 'B', 'C'],
+            ['D', 'E', 'F'],
+          ],
+          colOrigins: [0, 1, 2],
+          merges: [{ row: 0, col: 0, rowSpan: 2, colSpan: 2 }],
+        },
+      ],
+    })
+    expect(vertical.bytes).toBeTruthy()
+    const verticalXml = await readDocumentXml(vertical.bytes!)
+    expect(verticalXml).toContain('<w:vMerge w:val="restart"/>')
+    expect(verticalXml).toContain('<w:vMerge/>')
+    const afterVertical = await extractDocxEditorSeed(vertical.bytes!)
+    expect(afterVertical.tables[0]?.merges).toEqual([{ row: 0, col: 0, rowSpan: 2, colSpan: 2 }])
+    expect(afterVertical.tables[0]?.rows[1]?.[0]).toBe('')
+    expect(afterVertical.tables[0]?.rows[1]?.[1]).toBe('')
+    expect(afterVertical.tables[0]?.rows[1]?.[2]).toBe('C')
+  })
+
+  it('拒绝越界或重叠的合并区域', async () => {
+    const bytes = await makeTableDocx()
+    const rows = [
+      ['A', 'B', 'C'],
+      ['D', 'E', 'F'],
+      ['G', 'H', 'I'],
+    ]
+    const outOfBounds = await patchDocxTables(bytes, {
+      tables: [
+        {
+          tableIndex: 0,
+          rows,
+          colOrigins: [0, 1, 2],
+          merges: [{ row: 2, col: 2, rowSpan: 2, colSpan: 1 }],
+        },
+      ],
+    })
+    expect(outOfBounds.bytes).toBeNull()
+    expect(outOfBounds.reason).toBe('table-invalid')
+
+    const overlapping = await patchDocxTables(bytes, {
+      tables: [
+        {
+          tableIndex: 0,
+          rows,
+          colOrigins: [0, 1, 2],
+          merges: [
+            { row: 0, col: 0, rowSpan: 2, colSpan: 1 },
+            { row: 1, col: 0, rowSpan: 1, colSpan: 2 },
+          ],
+        },
+      ],
+    })
+    expect(overlapping.bytes).toBeNull()
+    expect(overlapping.reason).toBe('table-invalid')
+  })
+})
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

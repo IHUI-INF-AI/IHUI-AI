@@ -282,6 +282,7 @@ import {
   pickMissingSessionEntries,
   prioritizeActiveSessionEntry,
   readDockSessionEntries,
+  restoredTabReady,
 } from './dock-session'
 import type { DockSessionEntry } from './dock-session'
 const PERMISSION_KINDS = [
@@ -986,14 +987,25 @@ export function WebWorkPanel() {
           const created: Array<{ entry: DockSessionEntry; id: number }> = []
           // 原生“新建标签”会立刻激活并显示新页；先建上次激活页并留出一帧首绘，
           // 再恢复后台标签，每建一个都切回目标页，避免冷启动首屏等到全部标签建完才可见。
+          const waitForAnchorReady = async (tabId: number) => {
+            // 不能只等固定毫秒：资源慢/机器忙时激活页还没首绘，后台标签一建就会把它盖住。
+            // 等到标题从 URL 变成真实页面标题（页面已加载）后再留一帧渲染时间，既稳又不拖慢正常启动。
+            const deadline = Date.now() + 5000
+            while (Date.now() < deadline) {
+              const latest = await getDockedBrowserTabs()
+              const tab = latest.find((t) => t.id === tabId)
+              if (!tab || restoredTabReady(tab)) break
+              await new Promise<void>((resolve) => setTimeout(resolve, 100))
+            }
+            await new Promise<void>((resolve) => setTimeout(resolve, 180))
+          }
           const restoreOrder = prioritizeActiveSessionEntry(missing)
           const savedActiveUrl = saved.find((e) => e.active)?.url
           let anchorId = dockTabs.find(
             (t) => t.active && /^https?:/i.test(t.url || ''),
           )?.id
-          // 启动参数已打开真实页面时，同样先让它完成首绘再开始补回后台标签。
-          // 新标签创建会抢占显示，先稳定留出首屏渲染时间，避免目标页一直等到全部标签建完才绘制。
-          if (anchorId) await new Promise<void>((resolve) => setTimeout(resolve, 1000))
+          // 启动参数已打开真实页面时，同样先等它完成加载与首绘再开始补回后台标签。
+          if (anchorId) await waitForAnchorReady(anchorId)
           for (const entry of restoreOrder) {
             const err = await dockedBrowserNewTab(entry.url)
             if (err) break
@@ -1008,7 +1020,7 @@ export function WebWorkPanel() {
             if (!anchorId && entry.url === savedActiveUrl) {
               anchorId = tab.id
               // 先让目标页真正显示并完成首绘，再创建其余后台标签。
-              await new Promise<void>((resolve) => setTimeout(resolve, 1000))
+              await waitForAnchorReady(anchorId)
             } else if (anchorId && tab.id !== anchorId) {
               await dockedBrowserSwitchTab(anchorId)
             }

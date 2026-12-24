@@ -40,6 +40,7 @@ import {
   type OfficialReadinessResult,
   type OfficialReceipt,
 } from './filing-official-service.js'
+import type { PublicTaxCertificateMeta } from './filing-certificate-service.js'
 
 export type PaymentTask = typeof finFilingTask.$inferSelect
 
@@ -94,6 +95,8 @@ export interface PaymentBatchItemResult {
   summary?: string | null
   paymentVoucherId?: string | null
   paymentVoucherWarning?: string | null
+  taxCertificate?: PublicTaxCertificateMeta | null
+  certificateWarning?: string | null
   code?: string
   message?: string
 }
@@ -671,6 +674,20 @@ export async function runFilingTaskPaymentOfficial(
     paymentVoucherWarning = err instanceof Error ? err.message : '缴税凭证自动生成失败'
   }
 
+  // 缴款成功后自动尝试取回官方完税凭证并归档；凭证取回失败不影响已成功的缴款结果
+  let taxCertificate: PublicTaxCertificateMeta | null = null
+  let certificateWarning: string | null = null
+  try {
+    const { runFilingTaskCertificateOfficial } = await import('./filing-certificate-service.js')
+    const certResult = await runFilingTaskCertificateOfficial(task.id, {
+      userId: input.userId ?? null,
+    })
+    taxCertificate = certResult.certificate
+  } catch (err) {
+    certificateWarning =
+      err instanceof Error ? err.message : '完税凭证自动取回失败，可在缴款后单独执行取回'
+  }
+
   return {
     ok: true,
     taskId: task.id,
@@ -682,6 +699,8 @@ export async function runFilingTaskPaymentOfficial(
     paymentRecord,
     paymentVoucher,
     paymentVoucherWarning,
+    taxCertificate,
+    certificateWarning,
     logLines: result.log,
     task: updated,
   }
@@ -857,6 +876,8 @@ export async function runFilingPaymentBatch(input: {
         summary: out.summary,
         paymentVoucherId: out.paymentVoucher?.voucherId ?? null,
         paymentVoucherWarning: out.paymentVoucherWarning ?? null,
+        taxCertificate: out.taxCertificate,
+        certificateWarning: out.certificateWarning,
       })
     } catch (err) {
       const code = err instanceof AppError ? err.errorCode : 'FILING_PAYMENT_BATCH_ITEM_FAILED'

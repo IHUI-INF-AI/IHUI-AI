@@ -665,4 +665,79 @@ describe('DocEditPanel 页面设置', () => {
     expect(xml).toContain('<w:background w:color="FFD966"/>')
   })
 })
+
+describe('DocEditPanel 合并单元格与文档附加能力', () => {
+  it('支持向右合并、拆分单元格并写回 gridSpan', async () => {
+    const bytes = await makeTableDocx()
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <DocEditPanel
+        file={docxBlob(bytes)}
+        name="合并表格.docx"
+        onClose={() => {}}
+        onSaved={(blob, name) => saved.push({ blob, name })}
+      />,
+    )
+
+    await screen.findByTestId('doc-edit-table-0')
+    const cell = screen.getByTestId('doc-edit-table-cell-0-0-0')
+    fireEvent.focus(cell)
+    fireEvent.change(cell, { target: { value: '合并标题' } })
+    fireEvent.change(screen.getByTestId('doc-edit-table-cell-0-0-1'), {
+      target: { value: '右侧内容' },
+    })
+    fireEvent.focus(cell)
+    fireEvent.click(screen.getByTestId('doc-edit-table-merge-right-0'))
+    expect(cell.closest('td')?.getAttribute('colspan')).toBe('2')
+    expect(screen.queryByTestId('doc-edit-table-cell-0-0-1')).toBeNull()
+    expect((cell as HTMLTextAreaElement).value).toContain('合并标题')
+    expect((cell as HTMLTextAreaElement).value).toContain('右侧内容')
+
+    fireEvent.click(screen.getByText('保存为 Word'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const buffer = await saved[0]!.blob.arrayBuffer()
+    const zip = await JSZip.loadAsync(buffer)
+    const xml = await zip.file('word/document.xml')!.async('string')
+    expect(xml).toContain('<w:gridSpan w:val="2"/>')
+  })
+
+  it('支持新增批注、脚注与插入自动目录并写回', async () => {
+    const bytes = await makeImageDocx({ paragraphs: ['第一段正文', '第二段正文'] })
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <DocEditPanel
+        file={docxBlob(bytes)}
+        name="批注文档.docx"
+        onClose={() => {}}
+        onSaved={(blob, name) => saved.push({ blob, name })}
+      />,
+    )
+
+    await screen.findByTestId('doc-edit-comment-text')
+    expect(screen.getByText('暂无批注')).toBeTruthy()
+    fireEvent.change(screen.getByTestId('doc-edit-comment-paragraph'), {
+      target: { value: '2' },
+    })
+    fireEvent.change(screen.getByTestId('doc-edit-comment-text'), {
+      target: { value: '请核对第二段' },
+    })
+    fireEvent.change(screen.getByTestId('doc-edit-footnote-paragraph'), {
+      target: { value: '1' },
+    })
+    fireEvent.change(screen.getByTestId('doc-edit-footnote-text'), {
+      target: { value: '脚注说明' },
+    })
+    fireEvent.click(screen.getByTestId('doc-edit-toc-toggle'))
+    fireEvent.click(screen.getByText('保存为 Word'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const buffer = await saved[0]!.blob.arrayBuffer()
+    const zip = await JSZip.loadAsync(buffer)
+    const xml = await zip.file('word/document.xml')!.async('string')
+    expect(xml).toContain('w:commentRangeStart')
+    expect(xml).toContain('w:footnoteReference')
+    expect(xml).toContain('w:instrText')
+    expect(await zip.file('word/comments.xml')?.async('string')).toContain('请核对第二段')
+    expect(await zip.file('word/footnotes.xml')?.async('string')).toContain('脚注说明')
+  })
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

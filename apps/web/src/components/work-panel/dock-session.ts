@@ -76,6 +76,13 @@ export function prioritizeActiveSessionEntry(entries: DockSessionEntry[]): DockS
   return [entries[activeIndex]!, ...entries.slice(0, activeIndex), ...entries.slice(activeIndex + 1)]
 }
 
+/** 激活标签是否已经加载出真实页面标题：用于等首屏首绘完成后再补回后台标签，避免被新标签抢占显示。 */
+export function restoredTabReady(tab: Pick<DockedBrowserTab, 'url' | 'title'>): boolean {
+  const url = String(tab.url || '').trim()
+  const title = String(tab.title || '').trim()
+  return /^https?:/i.test(url) && !!title && title !== url && title !== 'about:blank'
+}
+
 /** 计算本次要补回的会话：跳过已存在 URL，并受“停靠标签上限”约束。 */
 export function pickMissingSessionEntries(
   saved: DockSessionEntry[],

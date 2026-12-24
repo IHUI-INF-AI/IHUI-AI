@@ -97,6 +97,13 @@ export interface DocxTableBorders {
   readonly insideV: boolean
 }
 
+export interface DocxTableMerge {
+  readonly row: number
+  readonly col: number
+  readonly rowSpan: number
+  readonly colSpan: number
+}
+
 export interface DocxEditableTable {
   /** 在 document.xml 全部顶层 `<w:tbl>` 中的顺序号。 */
   readonly sourceIndex: number
@@ -118,6 +125,8 @@ export interface DocxEditableTable {
   readonly cellPadding: number | null
   /** 整表边框设置；null 表示不显式覆盖表格边框。 */
   readonly tableBorders: DocxTableBorders | null
+  /** 合并单元格区域；锚点位于左上角，被覆盖的单元格在 rows 中为空字符串。 */
+  readonly merges: readonly DocxTableMerge[]
 }
 
 export interface DocxTableEdit {
@@ -142,6 +151,8 @@ export interface DocxTableEdit {
   readonly cellPadding?: number | null
   /** 整表边框；null 表示清除表格级边框覆盖，undefined 表示不改动。 */
   readonly tableBorders?: DocxTableBorders | null
+  /** 合并单元格区域；不传时按原表保留合并且不新增合并。 */
+  readonly merges?: readonly DocxTableMerge[]
 }
 
 export interface DocxTablePatch {
@@ -1581,17 +1592,94 @@ function docxTableBordersOf(tableXml: string): DocxTableBorders | null {
   return { top, right, bottom, left, insideH, insideV }
 }
 
+function docxCellGridSpanOf(cellXml: string): number {
+  const tcPr = /<w:tcPr>[\s\S]*?<\/w:tcPr>/.exec(cellXml)?.[0] ?? ''
+  const value = Number(/<w:gridSpan\b[^>]*w:val="(\d+)"/.exec(tcPr)?.[1])
+  return Number.isInteger(value) && value > 0 ? value : 1
+}
+
+function docxCellVMergeOf(cellXml: string): 'restart' | 'continue' | null {
+  const tcPr = /<w:tcPr>[\s\S]*?<\/w:tcPr>/.exec(cellXml)?.[0] ?? ''
+  const tag = /<w:vMerge\b[^>]*?\/?>/.exec(tcPr)?.[0]
+  if (!tag) return null
+  const value = /w:val="([^"]*)"/.exec(tag)?.[1]?.toLowerCase()
+  if (value === 'restart') return 'restart'
+  if (!value || value === 'continue') return 'continue'
+  return null
+}
+
+interface MutableDocxTableMerge {
+  row: number
+  col: number
+  rowSpan: number
+  colSpan: number
+}
+
+function extractDocxTableGrid(table: DocxTableNode): {
+  readonly rows: string[][]
+  readonly cellStyles: (DocxTableCellStyle | null)[][]
+  readonly merges: DocxTableMerge[]
+} {
+  const rowSpanTotals = table.rows.map((row) =>
+    Math.max(
+      1,
+      row.cells.reduce((sum, cell) => sum + docxCellGridSpanOf(cell.xml), 0),
+    ),
+  )
+  const colCount = Math.max(1, ...rowSpanTotals)
+  const rows = Array.from({ length: table.rows.length }, () =>
+    Array.from({ length: colCount }, () => ''),
+  )
+  const cellStyles = Array.from({ length: table.rows.length }, () =>
+    Array.from({ length: colCount }, () => null as DocxTableCellStyle | null),
+  )
+  const merges: MutableDocxTableMerge[] = []
+  let activeVertical = new Map<number, MutableDocxTableMerge>()
+  table.rows.forEach((rowNode, rowIndex) => {
+    let col = 0
+    const nextVertical = new Map<number, MutableDocxTableMerge>()
+    for (const cell of rowNode.cells) {
+      const colSpan = docxCellGridSpanOf(cell.xml)
+      const vMerge = docxCellVMergeOf(cell.xml)
+      if (vMerge === 'continue') {
+        const vertical = activeVertical.get(col)
+        if (vertical && vertical.col === col) {
+          vertical.rowSpan += 1
+          nextVertical.set(col, vertical)
+          col += colSpan
+          continue
+        }
+      }
+      const text = docxCellText(cell.xml)
+      const style = docxCellStyleOf(cell.xml)
+      if (col < colCount) {
+        rows[rowIndex]![col] = text
+        cellStyles[rowIndex]![col] = style
+      }
+      if (colSpan > 1 || vMerge === 'restart' || vMerge === 'continue') {
+        const merge: MutableDocxTableMerge = {
+          row: rowIndex,
+          col,
+          rowSpan: 1,
+          colSpan: Math.max(1, colSpan),
+        }
+        merges.push(merge)
+        if (vMerge === 'restart' || vMerge === 'continue') nextVertical.set(col, merge)
+      }
+      col += colSpan
+    }
+    activeVertical = nextVertical
+  })
+  return { rows, cellStyles, merges }
+}
+
 function extractDocxTables(xml: string): DocxEditableTable[] {
   const tables: DocxEditableTable[] = []
   for (const table of parseDocxTableNodes(xml)) {
     if (table.rows.length === 0) continue
-    const rawRows = table.rows.map((row) => row.cells.map((cell) => docxCellText(cell.xml)))
-    const rawStyles = table.rows.map((row) => row.cells.map((cell) => docxCellStyleOf(cell.xml)))
-    const colCount = Math.max(1, ...rawRows.map((row) => row.length))
-    const rows = rawRows.map((row) => Array.from({ length: colCount }, (_, col) => row[col] ?? ''))
-    const cellStyles = rawStyles.map((row) =>
-      Array.from({ length: colCount }, (_, col) => row[col] ?? null),
-    )
+    const grid = extractDocxTableGrid(table)
+    const { rows, cellStyles, merges } = grid
+    const colCount = rows[0]?.length ?? 1
     tables.push({
       sourceIndex: tables.length,
       rowCount: rows.length,
@@ -1604,6 +1692,7 @@ function extractDocxTables(xml: string): DocxEditableTable[] {
       repeatHeader: docxRowRepeatHeaderOf(table.rows[0]!.xml),
       cellPadding: docxTableCellPaddingOf(table.xml),
       tableBorders: docxTableBordersOf(table.xml),
+      merges: merges.map((merge) => ({ ...merge })),
     })
   }
   return tables
@@ -1989,6 +2078,37 @@ function templateCellXmlForColumn(
   return rowCells[rowCells.length - 1]?.xml ?? rowCells[0]?.xml ?? null
 }
 
+function applyDocxCellMerge(
+  cellXml: string,
+  colSpan: number,
+  vMerge: 'restart' | 'continue' | null,
+): string {
+  const open = /^<w:tc(?:\s[^>]*)?>/.exec(cellXml)
+  if (!open) return cellXml
+  const tcPrMatch = /<w:tcPr>([\s\S]*?)<\/w:tcPr>/.exec(cellXml)
+  let inner = tcPrMatch ? tcPrMatch[1]! : ''
+  inner = removeWordTag(removeWordTag(inner, 'gridSpan'), 'vMerge')
+  if (colSpan > 1) inner += `<w:gridSpan w:val="${colSpan}"/>`
+  if (vMerge === 'restart') inner += '<w:vMerge w:val="restart"/>'
+  else if (vMerge === 'continue') inner += '<w:vMerge/>'
+  const nextTcPr = inner ? `<w:tcPr>${inner}</w:tcPr>` : ''
+  if (tcPrMatch) return cellXml.replace(tcPrMatch[0], nextTcPr)
+  return `${open[0]}${nextTcPr}${cellXml.slice(open[0].length)}`
+}
+
+function docxPhysicalCellIndexAtGrid(
+  cells: readonly { readonly xml: string }[],
+  gridCol: number,
+): number | null {
+  let col = 0
+  for (let index = 0; index < cells.length; index += 1) {
+    if (col === gridCol) return index
+    if (col > gridCol) return null
+    col += docxCellGridSpanOf(cells[index]!.xml)
+  }
+  return null
+}
+
 function transformDocxTableXml(
   tableXml: string,
   targetRows: readonly (readonly string[])[],
@@ -2001,6 +2121,7 @@ function transformDocxTableXml(
   repeatHeader?: boolean,
   cellPadding?: number | null,
   tableBorders?: DocxTableBorders | null,
+  merges?: readonly DocxTableMerge[],
 ): string | null {
   const openMatch = /^<w:tbl(?:\s[^>]*)?>/.exec(tableXml)
   const closeIndex = tableXml.lastIndexOf('</w:tbl>')
@@ -2038,6 +2159,16 @@ function transformDocxTableXml(
     return null
   }
 
+  const mergeAnchors = merges ?? []
+  const mergeCoverAt = (row: number, col: number): DocxTableMerge | undefined =>
+    mergeAnchors.find(
+      (merge) =>
+        row >= merge.row &&
+        row < merge.row + merge.rowSpan &&
+        col >= merge.col &&
+        col < merge.col + merge.colSpan,
+    )
+
   const firstRow = nodes[0]!
   const lastRow = nodes[nodes.length - 1]!
   let prefix = updateDocxTableGrid(
@@ -2062,15 +2193,44 @@ function transformDocxTableXml(
       const rowPrefix = row.xml.slice(0, firstCell.start)
       const rowSuffix = row.xml.slice(lastCell.end)
       const cells: string[] = []
-      for (let col = 0; col < targetCols; col += 1) {
+      let col = 0
+      while (col < targetCols) {
+        const cover = mergeCoverAt(rowIndex, col)
+        if (cover && !(cover.row === rowIndex && cover.col === col)) {
+          if (cover.row < rowIndex && cover.col === col) {
+            const colOrigin = colOrigins[col]!
+            let templateXml: string | null = null
+            if (colOrigin !== null) {
+              const physical = docxPhysicalCellIndexAtGrid(row.cells, colOrigin)
+              if (physical !== null) templateXml = row.cells[physical]?.xml ?? null
+            }
+            if (!templateXml) templateXml = templateCellXmlForColumn(row.cells, colOrigins, col)
+            if (!templateXml) return null
+            let nextCell = setDocxCellText(templateXml, '')
+            const style = cellStyles?.[rowIndex]?.[col] ?? null
+            if (style) nextCell = applyDocxCellStyle(nextCell, style)
+            nextCell = applyDocxCellMerge(nextCell, cover.colSpan, 'continue')
+            cells.push(nextCell)
+            col = cover.col + cover.colSpan
+            continue
+          }
+          col += 1
+          continue
+        }
         const colOrigin = colOrigins[col]!
         const targetText = targetRow[col] ?? ''
         const style = cellStyles?.[rowIndex]?.[col] ?? null
         let nextCell: string
-        if (colOrigin !== null && colOrigin < row.cells.length) {
-          const cell = row.cells[colOrigin]!
+        let matchedCellXml: string | null = null
+        if (colOrigin !== null) {
+          const physical = docxPhysicalCellIndexAtGrid(row.cells, colOrigin)
+          if (physical !== null) matchedCellXml = row.cells[physical]!.xml
+        }
+        if (matchedCellXml !== null) {
           nextCell =
-            targetText === docxCellText(cell.xml) ? cell.xml : setDocxCellText(cell.xml, targetText)
+            targetText === docxCellText(matchedCellXml)
+              ? matchedCellXml
+              : setDocxCellText(matchedCellXml, targetText)
         } else {
           const templateXml = templateCellXmlForColumn(row.cells, colOrigins, col)
           if (!templateXml) return null
@@ -2080,7 +2240,16 @@ function transformDocxTableXml(
         if (typeof colWidth === 'number' && colWidth > 0) {
           nextCell = applyDocxCellWidth(nextCell, colWidth)
         }
-        cells.push(style ? applyDocxCellStyle(nextCell, style) : nextCell)
+        if (style) nextCell = applyDocxCellStyle(nextCell, style)
+        if (cover) {
+          nextCell = applyDocxCellMerge(
+            nextCell,
+            cover.colSpan,
+            cover.rowSpan > 1 ? 'restart' : null,
+          )
+        }
+        cells.push(nextCell)
+        col += cover ? cover.colSpan : 1
       }
       const rebuiltRow = `${rowPrefix}${cells.join('')}${rowSuffix}`
       rebuiltRows.push(
@@ -2096,7 +2265,22 @@ function transformDocxTableXml(
     const rowPrefix = templateRow.xml.slice(0, firstCell.start)
     const rowSuffix = templateRow.xml.slice(lastCell.end)
     const cells: string[] = []
-    for (let col = 0; col < targetCols; col += 1) {
+    let col = 0
+    while (col < targetCols) {
+      const cover = mergeCoverAt(rowIndex, col)
+      if (cover && !(cover.row === rowIndex && cover.col === col)) {
+        if (cover.row < rowIndex && cover.col === col) {
+          const templateXml = templateCellXmlForColumn(templateRow.cells, colOrigins, col)
+          if (!templateXml) return null
+          let nextCell = setDocxCellText(templateXml, '')
+          nextCell = applyDocxCellMerge(nextCell, cover.colSpan, 'continue')
+          cells.push(nextCell)
+          col = cover.col + cover.colSpan
+          continue
+        }
+        col += 1
+        continue
+      }
       const templateXml = templateCellXmlForColumn(templateRow.cells, colOrigins, col)
       if (!templateXml) return null
       const style = cellStyles?.[rowIndex]?.[col] ?? null
@@ -2106,7 +2290,11 @@ function transformDocxTableXml(
         nextCell = applyDocxCellWidth(nextCell, colWidth)
       }
       if (style) nextCell = applyDocxCellStyle(nextCell, style)
+      if (cover) {
+        nextCell = applyDocxCellMerge(nextCell, cover.colSpan, cover.rowSpan > 1 ? 'restart' : null)
+      }
       cells.push(nextCell)
+      col += cover ? cover.colSpan : 1
     }
     const rebuiltRow = `${rowPrefix}${cells.join('')}${rowSuffix}`
     rebuiltRows.push(
@@ -2132,6 +2320,46 @@ function validTableOrigins(
     (origin) =>
       origin === null || (typeof origin === 'number' && Number.isInteger(origin) && origin >= 0),
   )
+}
+
+function validTableMerges(
+  merges: readonly DocxTableMerge[] | undefined,
+  rowCount: number,
+  colCount: number,
+): boolean {
+  if (merges === undefined) return true
+  if (!Array.isArray(merges)) return false
+  const occupied = new Set<string>()
+  for (const merge of merges) {
+    if (!merge || typeof merge !== 'object' || Array.isArray(merge)) return false
+    if (
+      !Number.isInteger(merge.row) ||
+      !Number.isInteger(merge.col) ||
+      !Number.isInteger(merge.rowSpan) ||
+      !Number.isInteger(merge.colSpan)
+    ) {
+      return false
+    }
+    if (
+      merge.row < 0 ||
+      merge.col < 0 ||
+      merge.rowSpan < 1 ||
+      merge.colSpan < 1 ||
+      merge.row + merge.rowSpan > rowCount ||
+      merge.col + merge.colSpan > colCount ||
+      (merge.rowSpan === 1 && merge.colSpan === 1)
+    ) {
+      return false
+    }
+    for (let row = merge.row; row < merge.row + merge.rowSpan; row += 1) {
+      for (let col = merge.col; col < merge.col + merge.colSpan; col += 1) {
+        const key = `${row}:${col}`
+        if (occupied.has(key)) return false
+        occupied.add(key)
+      }
+    }
+  }
+  return true
 }
 
 function validTableSizes(sizes: readonly (number | null)[] | undefined, length: number): boolean {
@@ -2277,6 +2505,9 @@ export async function patchDocxTables(
     if (!validTableSizes(edit.colWidths, cols) || !validTableSizes(edit.rowHeights, rows.length)) {
       return { bytes: null, reason: 'table-invalid' }
     }
+    if (!validTableMerges(edit.merges, rows.length, cols)) {
+      return { bytes: null, reason: 'table-invalid' }
+    }
     if (
       edit.tableAlign !== undefined &&
       edit.tableAlign !== null &&
@@ -2335,6 +2566,7 @@ export async function patchDocxTables(
       edit.repeatHeader,
       edit.cellPadding,
       edit.tableBorders,
+      edit.merges,
     )
     if (nextTable === null) return { bytes: null, reason: 'table-invalid' }
     if (nextTable === tableXml) continue
