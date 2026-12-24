@@ -3386,3 +3386,16 @@
 - **验证读数**：`relay-magpie-artifacts-endpoints.test.ts` **3/3**、`relay-magpie-artifacts-runtime.test.ts` **9/9**、`relay-magpie-artifacts-data-ext.test.ts` **5/5**、`relay-magpie-artifacts-db-ext.test.ts` **3/3**，合计 **20/20** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `invokeArtifactEndpoint` 沙箱驱动、`normalizeEndpointResponse`、`validateRequest`、`handleEndpoints` HTTP 路由、`epErr`/资源上限体系、页面运行时 `endpoints` 客户端与 `artifact_endpoints` MCP 工具；仅在原端点上扩展示例字段与响应形态，未新建第二套端点协议或上传服务。
 - **边界说明**：请求二进制/单文件上限 512 KiB、响应二进制/chunks 总量上限 1 MiB、请求头最多 32 条，均与上游对齐；`FormData` 在运行时端需遍历文件 `arrayBuffer()` 提取文件名/类型后转 base64，不是真正 multipart 流式上传；处理器返回的 `Response` 通过驱动脚本读取并转成统一 JSON 响应，SSE `chunks` 在页面运行时用 `ReadableStream` 重放，不是端到端真正的长连接流式转发；未做真实浏览器/真机截图验收。
+
+### 第 470 批（2026-12-24）：数据 Trace 检视浮层与桌面安装卸载入口对齐上游
+
+- **缺口与目标**：上游最新 `runtime.js` 新增 `trace-inspect` 外壳消息、`setTraceInspect` 检视模式（给 `[data-path]/[data-trace-from]/[data-trace-writes]/[data-trace-label]` 描边、悬停显示 label/path/from/writes 浮层，并在实时文档序列化时剔除浮层节点），最新 `shell.js` 菜单提供 `Inspect data trace`/`Stop inspecting trace` 开关；桌面 `install` 命名空间也从批量包装方法改为显式对象并新增非枚举 `uninstall()`。本仓已有 `trace` 声明、TraceNode、元素属性注入与 `onInspect`，但外壳无开关、运行时无 `trace-inspect` 浮层，桌面 `install` 只有 `state/request`。
+- **实现**：
+  - `services/relay-magpie-artifacts-runtime.ts`：`serializeLiveDoc` 剔除 `[data-magpie-trace-ui]`；`onWindowMessage` 新增 `trace-inspect` 分支调用 `setTraceInspect(!!d.on)`；trace 段新增 `setTraceInspect`，开启时在根元素打 `data-inspecting="1"`、向 `head` 注入样式（`[data-magpie-trace-ui]`）并向 `body` 注入 `#__magpie_trace_tip` 浮层，捕获 `pointermove` 后沿 `parentElement` 查找带 `trace` 或 trace 数据属性的元素，优先取 `TraceNode.toJSON()` 并回退 DOM `data-*` 属性，按 label/path.field/from/writes 组装提示并按视口边界定位；关闭时移除属性、事件监听、样式与浮层。桌面 `desktop.install` 改为显式 `{state, request}` 对象并通过 `Object.defineProperty` 挂非枚举 `uninstall()`。
+  - `services/relay-magpie-artifacts-shell.ts`：`ArtifactShellConfig` 新增 `trace?: boolean`；工具条新增默认隐藏的 `#traceBtn`，声明 trace 能力时才显示；点击切换 `traceOn`、更新“Inspect data trace / Stop inspecting trace”文案与 `aria-pressed`，向页面发送 `{magpie:"artifact-shell",t:"trace-inspect",on}`；页面 `load` 后若处于检视态则重新下发，避免重载丢失。
+  - `routes/magpie-artifacts-page.ts`：从版本能力读取 `trace` 并传入外壳配置。
+  - `services/relay-magpie-artifacts-desktop.ts` / `relay-magpie-artifacts-mcp.ts`：`handleDesktopInstall` 新增 `uninstall` 方法（置为未安装并返回 `available`）；MCP 桌面能力说明更新为 `install (state/request/uninstall; uninstall is non-enumerable)`。
+  - `tests/relay-magpie-artifacts-trace.test.ts`：VM 夹具扩展假 DOM（head/body、可创建元素、setAttribute/removeAttribute、文档与窗口事件监听、消息派发），新增外壳开关与路由能力透传断言、`trace-inspect` 开启/悬停命中/未命中隐藏/关闭清理浮层用例；`tests/relay-magpie-artifacts-desktop.test.ts` 补充 `install.uninstall` 的状态流转与运行时非枚举方法 RPC 断言。
+- **验证读数**：`relay-magpie-artifacts-trace.test.ts` **5/5**、`relay-magpie-artifacts-desktop.test.ts` **4/4**、`relay-magpie-artifacts-runtime.test.ts` **9/9**，合计 **18/18** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `trace` 能力声明与 TraceNode、`isInspecting`/`onInspect`、外壳消息通道与 `toPage`/`postMessage` 模式、`wrapMethods` 所在桌面命名空间及 `rpc` 通道、桌面安装状态机与测试夹具；只在原运行时和外壳上追加检视交互与 `uninstall` 方法，没有新建第二套 trace 渲染或桌面安装协议。
+- **边界说明**：浮层只对页面上已有 trace 节点或 trace `data-*` 属性生效，不自动探测任意 DOM；`trace-inspect` 与工具条文案为英文，尚未做中文界面本地化；外壳顶栏入口为单按钮，不是上游版本 diff/DB 浏览器等一体化菜单；桌面 `uninstall` 目前仅翻转内存安装状态并返回 `available`，未创建或删除真实系统安装文件（持久化安装器待后续批次）；未做真实浏览器/真机截图验收。
