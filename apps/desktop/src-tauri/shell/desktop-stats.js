@@ -79,6 +79,8 @@
     minimize_window: '最小化窗口',
     maximize_window: '最大化窗口',
     restore_window: '还原窗口',
+    topmost_window: '窗口置顶',
+    move_window: '移动/调整窗口',
     show_desktop: '显示桌面',
     activate_window: '切到窗口',
     mouse_move: '移动鼠标',

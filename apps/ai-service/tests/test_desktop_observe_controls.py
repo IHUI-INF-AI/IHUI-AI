@@ -382,3 +382,56 @@ def test_desktop_act_exposes_click_count_and_relative_move(monkeypatch) -> None:
     for holder in (props, step_props):
         assert holder["count"]["minimum"] == 1 and holder["count"]["maximum"] == 10
         assert holder["absolute"]["type"] == "boolean"
+
+
+def test_desktop_act_routes_window_topmost_and_move_schema(monkeypatch) -> None:
+    import app.services.mcp_server as mcp_server
+
+    calls: list[tuple[str, str, dict]] = []
+
+    async def fake_agent_control(category: str, action: str, arguments: dict) -> dict:
+        calls.append((category, action, dict(arguments)))
+        return {"ok": True, "result": {"windowAction": action}}
+
+    monkeypatch.setattr(mcp_server, "_tool_agent_control", fake_agent_control)
+    single = asyncio.run(
+        mcp_server._tool_desktop_act({"action": "topmost_window", "enabled": True})
+    )
+    plan = asyncio.run(
+        mcp_server._tool_desktop_act(
+            {
+                "steps": [
+                    {"action": "restore_window", "delayMs": 120},
+                    {"action": "move_window", "x": 100, "y": 200, "width": 800, "height": 600},
+                    {"action": "topmost_window", "enabled": False},
+                ]
+            }
+        )
+    )
+    assert calls[0] == ("computer", "topmost_window", {"enabled": True})
+    assert calls[1] == ("computer", "restore_window", {})
+    assert calls[2] == (
+        "computer",
+        "move_window",
+        {"x": 100, "y": 200, "width": 800, "height": 600},
+    )
+    assert calls[3] == ("computer", "topmost_window", {"enabled": False})
+    assert single["ok"] and single["requestedAction"] == "topmost_window"
+    assert plan["ok"] and plan["completedSteps"] == 3
+    for action in ("restore_window", "topmost_window", "move_window"):
+        assert action in mcp_server._DESKTOP_ACT_ALLOWED_ACTIONS
+    tool = next(t for t in mcp_server._TOOLS if t.name == "desktop_act")
+    props = tool.input_schema["properties"]
+    step_props = props["steps"]["items"]["properties"]
+    for action in ("restore_window", "topmost_window", "move_window"):
+        assert action in props["action"]["enum"]
+        assert action in step_props["action"]["enum"]
+    for holder in (props, step_props):
+        assert {"enabled", "width", "height"} <= set(holder)
+        assert holder["enabled"]["type"] == "boolean"
+        assert "topmost_window" in holder["enabled"]["description"]
+        assert "move_window" in holder["width"]["description"]
+        assert "move_window" in holder["height"]["description"]
+        assert "move_window" in holder["x"]["description"]
+    assert "topmost_window" in props["action"]["description"]
+    assert "move_window" in props["action"]["description"]

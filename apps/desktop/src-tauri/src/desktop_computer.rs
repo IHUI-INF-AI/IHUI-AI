@@ -32,7 +32,7 @@ use base64::Engine as _;
 use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter};
 use windows::core::{PCWSTR, BOOL};
-use windows::Win32::Foundation::{HWND, LPARAM};
+use windows::Win32::Foundation::{HWND, LPARAM, RECT};
 use windows::Win32::Graphics::Direct3D11::{
     ID3D11Texture2D, D3D11_CPU_ACCESS_READ, D3D11_MAP_READ, D3D11_TEXTURE2D_DESC,
     D3D11_USAGE_STAGING,
@@ -49,8 +49,10 @@ use windows::Win32::System::Threading::{AttachThreadInput, GetCurrentProcessId, 
 use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::{
     BringWindowToTop, EnumThreadWindows, EnumWindows, GetForegroundWindow, GetSystemMetrics,
-    GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible,
-    MessageBoxW, PostMessageW, SetForegroundWindow, ShowWindow, IDNO, IDYES,
+    GetWindowLongPtrW, GetWindowRect, GetWindowTextLengthW, GetWindowTextW,
+    GetWindowThreadProcessId, HWND_NOTOPMOST, HWND_TOPMOST, GWL_EXSTYLE, IsIconic, IsWindowVisible,
+    IsZoomed, MessageBoxW, PostMessageW, SetForegroundWindow, SetWindowPos, ShowWindow,
+    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOZORDER, SWP_NOSIZE, WS_EX_TOPMOST, IDNO, IDYES,
     MB_DEFBUTTON2, MB_ICONWARNING, MB_SETFOREGROUND, MB_TOPMOST, MB_YESNO, SM_CXVIRTUALSCREEN,
     SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SW_MAXIMIZE, SW_MINIMIZE,
     SW_RESTORE, SW_SHOWNORMAL, WM_CLOSE,
@@ -103,6 +105,8 @@ pub const DESKTOP_QUICK_ACTIONS: &[&str] = &[
     "minimize_window",
     "maximize_window",
     "restore_window",
+    "topmost_window",
+    "move_window",
     "show_desktop",
     "mouse_drag",
 ];
@@ -319,6 +323,8 @@ fn action_label(action: &str) -> &'static str {
         "minimize_window" => "最小化窗口",
         "maximize_window" => "最大化窗口",
         "restore_window" => "还原窗口",
+        "topmost_window" => "窗口置顶",
+        "move_window" => "移动/调整窗口",
         "show_desktop" => "显示桌面",
         "mouse_drag" => "拖拽鼠标",
         _ => "其他桌面动作",
@@ -1495,6 +1501,7 @@ fn timeline_target(action: &str, params: &Value) -> Option<String> {
         "minimize_window" => Some("当前窗口".to_string()),
         "maximize_window" => Some("当前窗口".to_string()),
         "restore_window" => Some("当前窗口".to_string()),
+        "topmost_window" | "move_window" => Some("当前窗口".to_string()),
         "show_desktop" => Some("桌面".to_string()),
         _ => None,
     }
@@ -2290,6 +2297,8 @@ async fn execute_mutating(action: &str, params: &Value) -> Result<Value, Compute
             window_control(action)?;
             return Ok(json!({ "windowAction": action }));
         }
+        "topmost_window" => return topmost_window(params),
+        "move_window" => return move_window(params),
         "show_desktop" => {
             press_combo(&["Win".to_string(), "D".to_string()])?;
             return Ok(json!({ "windowAction": "show_desktop" }));
@@ -2658,6 +2667,176 @@ fn window_control(action: &str) -> Result<(), ComputerError> {
         _ => return Err(ComputerError::new("UNSUPPORTED_ACTION", action)),
     }
     Ok(())
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct WindowMoveSpec {
+    x: Option<i32>,
+    y: Option<i32>,
+    width: Option<i32>,
+    height: Option<i32>,
+}
+
+fn parse_topmost_enabled(params: &Value) -> Result<Option<bool>, ComputerError> {
+    match params.get("enabled") {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::Bool(value)) => Ok(Some(*value)),
+        Some(_) => Err(ComputerError::invalid("enabled 必须是布尔值")),
+    }
+}
+
+fn optional_window_number(params: &Value, key: &str) -> Result<Option<i32>, ComputerError> {
+    let raw = match params.get(key) {
+        None | Some(Value::Null) => return Ok(None),
+        Some(value) => value
+            .as_f64()
+            .ok_or_else(|| ComputerError::invalid(format!("{key} 必须是数字")))?,
+    };
+    if !raw.is_finite() {
+        return Err(ComputerError::invalid(format!("{key} 必须是有限数字")));
+    }
+    if raw.fract().abs() > 1e-6 {
+        return Err(ComputerError::invalid(format!("{key} 必须是整数")));
+    }
+    let rounded = raw.round();
+    let (min, max, message) = if matches!(key, "width" | "height") {
+        (
+            100.0,
+            10_000.0,
+            format!("{key} 必须在 100-10000 之间"),
+        )
+    } else {
+        (
+            -100_000.0,
+            100_000.0,
+            format!("{key} 必须在 -100000-100000 之间"),
+        )
+    };
+    if rounded < min || rounded > max {
+        return Err(ComputerError::invalid(message));
+    }
+    Ok(Some(rounded as i32))
+}
+
+fn parse_window_move_spec(params: &Value) -> Result<WindowMoveSpec, ComputerError> {
+    let spec = WindowMoveSpec {
+        x: optional_window_number(params, "x")?,
+        y: optional_window_number(params, "y")?,
+        width: optional_window_number(params, "width")?,
+        height: optional_window_number(params, "height")?,
+    };
+    if spec.x.is_none() && spec.y.is_none() && spec.width.is_none() && spec.height.is_none() {
+        return Err(ComputerError::invalid(
+            "x、y、width、height 至少提供一个",
+        ));
+    }
+    Ok(spec)
+}
+
+/// 计算窗口新矩形:未提供的字段沿用当前值;位置收敛到虚拟桌面内,保证至少 120×60
+/// 留在屏幕可见区域,避免口令把窗口移到完全够不着的地方。
+fn window_move_bounds(
+    current: (i32, i32, i32, i32),
+    spec: WindowMoveSpec,
+    screen: (i32, i32, i32, i32),
+) -> (i32, i32, i32, i32) {
+    let (cx, cy, cw, ch) = current;
+    let (sx, sy, sw, sh) = screen;
+    let width = spec.width.unwrap_or(cw).max(100);
+    let height = spec.height.unwrap_or(ch).max(100);
+    let min_x = sx - width + 120;
+    let max_x = sx + sw - 120;
+    let x = if min_x > max_x {
+        sx
+    } else {
+        spec.x.unwrap_or(cx).clamp(min_x, max_x)
+    };
+    let min_y = sy;
+    let max_y = (sy + sh - 60).max(min_y);
+    let y = spec.y.unwrap_or(cy).clamp(min_y, max_y);
+    (x, y, width, height)
+}
+
+fn topmost_window(params: &Value) -> Result<Value, ComputerError> {
+    let requested = parse_topmost_enabled(params)?;
+    let Some(raw) = external_foreground_hwnd() else {
+        return Err(ComputerError::new(
+            "NO_FOREGROUND_WINDOW",
+            "当前没有可操作的前台窗口",
+        ));
+    };
+    let hwnd = HWND(raw as *mut core::ffi::c_void);
+    let ex_style = unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) };
+    let was_enabled = (ex_style as u32 & WS_EX_TOPMOST.0) != 0;
+    let enabled = requested.unwrap_or(!was_enabled);
+    let insert_after = if enabled {
+        HWND_TOPMOST
+    } else {
+        HWND_NOTOPMOST
+    };
+    unsafe {
+        SetWindowPos(
+            hwnd,
+            Some(insert_after),
+            0,
+            0,
+            0,
+            0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+        )
+    }
+    .map_err(|e| ComputerError::execution(format!("设置窗口置顶失败: {e}")))?;
+    Ok(json!({
+        "windowAction": "topmost_window",
+        "enabled": enabled,
+        "wasEnabled": was_enabled,
+    }))
+}
+
+fn move_window(params: &Value) -> Result<Value, ComputerError> {
+    let spec = parse_window_move_spec(params)?;
+    let Some(raw) = external_foreground_hwnd() else {
+        return Err(ComputerError::new(
+            "NO_FOREGROUND_WINDOW",
+            "当前没有可操作的前台窗口",
+        ));
+    };
+    let hwnd = HWND(raw as *mut core::ffi::c_void);
+    if unsafe { IsZoomed(hwnd).as_bool() || IsIconic(hwnd).as_bool() } {
+        unsafe {
+            let _ = ShowWindow(hwnd, SW_RESTORE);
+        }
+    }
+    let mut rect = RECT::default();
+    unsafe { GetWindowRect(hwnd, &mut rect) }
+        .map_err(|e| ComputerError::execution(format!("读取窗口位置失败: {e}")))?;
+    let current = (
+        rect.left,
+        rect.top,
+        (rect.right - rect.left).max(100),
+        (rect.bottom - rect.top).max(100),
+    );
+    let vs = virtual_screen();
+    let (x, y, width, height) = window_move_bounds(current, spec, (vs.x, vs.y, vs.w, vs.h));
+    unsafe {
+        SetWindowPos(
+            hwnd,
+            None,
+            x,
+            y,
+            width,
+            height,
+            SWP_NOZORDER | SWP_NOACTIVATE,
+        )
+    }
+    .map_err(|e| ComputerError::execution(format!("调整窗口位置/大小失败: {e}")))?;
+    Ok(json!({
+        "windowAction": "move_window",
+        "x": x,
+        "y": y,
+        "width": width,
+        "height": height,
+    }))
 }
 
 fn number(params: &Value, key: &str) -> Result<f64, ComputerError> {
@@ -3508,6 +3687,37 @@ fn describe_action(action: &str, params: &Value) -> String {
         "minimize_window" => "最小化当前窗口".to_string(),
         "maximize_window" => "最大化当前窗口".to_string(),
         "restore_window" => "还原当前窗口".to_string(),
+        "topmost_window" => match params.get("enabled").and_then(Value::as_bool) {
+            Some(true) => "把当前窗口置顶".to_string(),
+            Some(false) => "取消当前窗口置顶".to_string(),
+            None => "切换当前窗口置顶".to_string(),
+        },
+        "move_window" => {
+            let x = params.get("x").and_then(Value::as_f64);
+            let y = params.get("y").and_then(Value::as_f64);
+            let width = params.get("width").and_then(Value::as_f64);
+            let height = params.get("height").and_then(Value::as_f64);
+            let mut parts = Vec::new();
+            if x.is_some() || y.is_some() {
+                match (x, y) {
+                    (Some(x), Some(y)) => parts.push(format!("移到 ({x:.0}, {y:.0})")),
+                    _ => parts.push("移动位置".to_string()),
+                }
+            }
+            if width.is_some() || height.is_some() {
+                match (width, height) {
+                    (Some(width), Some(height)) => {
+                        parts.push(format!("大小 {width:.0}×{height:.0}"))
+                    }
+                    _ => parts.push("调整大小".to_string()),
+                }
+            }
+            if parts.is_empty() {
+                "调整当前窗口".to_string()
+            } else {
+                format!("把当前窗口{}", parts.join("，"))
+            }
+        }
         "show_desktop" => "显示桌面".to_string(),
         other => other.to_string(),
     }
@@ -4518,6 +4728,92 @@ mod tests {
         assert_eq!(describe_action("keyboard_press", &json!({"key": "MediaPlayPause"})), "播放/暂停");
         assert_eq!(describe_action("keyboard_press", &json!({"key": "VolumeUp"})), "音量加");
         assert_eq!(describe_action("keyboard_press", &json!({"key": "Enter"})), "按键 Enter");
+    }
+
+    #[test]
+    fn 窗口置顶与位置尺寸动作参数校验和描述() {
+        assert!(is_quick_action("topmost_window"));
+        assert!(DESKTOP_QUICK_ACTIONS.contains(&"topmost_window"));
+        assert!(!needs_input_privacy_guard("topmost_window"));
+        assert!(loop_guard_applies("topmost_window"));
+        assert_eq!(action_label("topmost_window"), "窗口置顶");
+        assert_eq!(parse_topmost_enabled(&json!({})).unwrap(), None);
+        assert_eq!(parse_topmost_enabled(&json!({"enabled": true})).unwrap(), Some(true));
+        assert_eq!(
+            parse_topmost_enabled(&json!({"enabled": false})).unwrap(),
+            Some(false)
+        );
+        assert!(parse_topmost_enabled(&json!({"enabled": "yes"})).is_err());
+        assert_eq!(describe_action("topmost_window", &json!({})), "切换当前窗口置顶");
+        assert_eq!(
+            describe_action("topmost_window", &json!({"enabled": true})),
+            "把当前窗口置顶"
+        );
+        assert_eq!(
+            describe_action("topmost_window", &json!({"enabled": false})),
+            "取消当前窗口置顶"
+        );
+        assert_eq!(
+            timeline_target("topmost_window", &json!({"enabled": true})).as_deref(),
+            Some("当前窗口")
+        );
+
+        assert!(is_quick_action("move_window"));
+        assert!(DESKTOP_QUICK_ACTIONS.contains(&"move_window"));
+        assert!(!needs_input_privacy_guard("move_window"));
+        assert!(loop_guard_applies("move_window"));
+        assert_eq!(action_label("move_window"), "移动/调整窗口");
+        let spec = parse_window_move_spec(
+            &json!({"x": 100, "y": 200, "width": 800, "height": 600}),
+        )
+        .unwrap();
+        assert_eq!(
+            spec,
+            WindowMoveSpec {
+                x: Some(100),
+                y: Some(200),
+                width: Some(800),
+                height: Some(600)
+            }
+        );
+        assert!(parse_window_move_spec(&json!({})).is_err());
+        assert!(parse_window_move_spec(&json!({"width": 99})).is_err());
+        assert!(parse_window_move_spec(&json!({"height": 10001})).is_err());
+        assert!(parse_window_move_spec(&json!({"x": 1.5})).is_err());
+        assert!(parse_window_move_spec(&json!({"x": "100"})).is_err());
+        assert_eq!(
+            window_move_bounds((10, 20, 640, 480), spec, (0, 0, 1920, 1080)),
+            (100, 200, 800, 600)
+        );
+        let huge = parse_window_move_spec(&json!({"x": 5000, "y": 5000})).unwrap();
+        assert_eq!(
+            window_move_bounds((0, 0, 640, 480), huge, (0, 0, 1920, 1080)),
+            (1800, 1020, 640, 480)
+        );
+        let partial = parse_window_move_spec(&json!({"width": 800})).unwrap();
+        assert_eq!(
+            window_move_bounds((10, 20, 640, 480), partial, (0, 0, 1920, 1080)),
+            (10, 20, 800, 480)
+        );
+        assert_eq!(
+            timeline_target("move_window", &json!({"x": 100, "y": 200})).as_deref(),
+            Some("当前窗口")
+        );
+        assert_eq!(
+            describe_action("move_window", &json!({"x": 100, "y": 200})),
+            "把当前窗口移到 (100, 200)"
+        );
+        assert_eq!(
+            describe_action("move_window", &json!({"width": 800, "height": 600})),
+            "把当前窗口大小 800×600"
+        );
+        assert_eq!(
+            describe_action(
+                "move_window",
+                &json!({"x": 100, "y": 200, "width": 800, "height": 600})
+            ),
+            "把当前窗口移到 (100, 200)，大小 800×600"
+        );
     }
 
     #[test]

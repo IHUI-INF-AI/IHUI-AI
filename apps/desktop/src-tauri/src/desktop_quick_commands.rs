@@ -42,6 +42,8 @@ pub enum QuickCommand {
     MinimizeWindow,
     MaximizeWindow,
     RestoreWindow,
+    TopmostWindow { enabled: Option<bool> },
+    MoveWindow { x: Option<i64>, y: Option<i64>, width: Option<i64>, height: Option<i64> },
     ShowDesktop,
     ActivateWindow { window: String },
     MouseMove { x: i64, y: i64 },
@@ -70,6 +72,8 @@ impl QuickCommand {
             Self::MinimizeWindow => "minimize_window",
             Self::MaximizeWindow => "maximize_window",
             Self::RestoreWindow => "restore_window",
+            Self::TopmostWindow { .. } => "topmost_window",
+            Self::MoveWindow { .. } => "move_window",
             Self::ShowDesktop => "show_desktop",
             Self::ActivateWindow { .. } => "activate_window",
             Self::MouseMove { .. } => "mouse_move",
@@ -144,6 +148,29 @@ impl QuickCommand {
             Self::MinimizeWindow => json!({ "kind": "minimize_window" }),
             Self::MaximizeWindow => json!({ "kind": "maximize_window" }),
             Self::RestoreWindow => json!({ "kind": "restore_window" }),
+            Self::TopmostWindow { enabled } => {
+                let mut map = serde_json::Map::new();
+                map.insert("kind".to_string(), json!("topmost_window"));
+                if let Some(value) = enabled {
+                    map.insert("enabled".to_string(), json!(value));
+                }
+                Value::Object(map)
+            }
+            Self::MoveWindow {
+                x,
+                y,
+                width,
+                height,
+            } => {
+                let mut map = serde_json::Map::new();
+                map.insert("kind".to_string(), json!("move_window"));
+                for (key, value) in [("x", x), ("y", y), ("width", width), ("height", height)] {
+                    if let Some(value) = value {
+                        map.insert(key.to_string(), json!(value));
+                    }
+                }
+                Value::Object(map)
+            }
             Self::ShowDesktop => json!({ "kind": "show_desktop" }),
             Self::ActivateWindow { window } => {
                 json!({ "kind": "activate_window", "window": window })
@@ -233,6 +260,27 @@ impl QuickCommand {
             Self::MinimizeWindow => Some(("minimize_window", json!({}))),
             Self::MaximizeWindow => Some(("maximize_window", json!({}))),
             Self::RestoreWindow => Some(("restore_window", json!({}))),
+            Self::TopmostWindow { enabled } => {
+                let mut params = serde_json::Map::new();
+                if let Some(value) = enabled {
+                    params.insert("enabled".to_string(), json!(value));
+                }
+                Some(("topmost_window", Value::Object(params)))
+            }
+            Self::MoveWindow {
+                x,
+                y,
+                width,
+                height,
+            } => {
+                let mut params = serde_json::Map::new();
+                for (key, value) in [("x", x), ("y", y), ("width", width), ("height", height)] {
+                    if let Some(value) = value {
+                        params.insert(key.to_string(), json!(value));
+                    }
+                }
+                Some(("move_window", Value::Object(params)))
+            }
             Self::ShowDesktop => Some(("show_desktop", json!({}))),
             Self::ActivateWindow { window } => {
                 Some(("activate_window", json!({ "window": window })))
@@ -1483,6 +1531,111 @@ fn parse_activate_window(s: &str) -> Option<QuickCommand> {
     Some(QuickCommand::ActivateWindow { window })
 }
 
+/// 「把窗口置顶」/「取消窗口置顶」/「切换窗口置顶」/「always on top」/「pin window」:
+/// 不传 enabled 时切换当前置顶状态;要求出现“窗口/window”或整句就是置顶口令,避免误吞聊天置顶。
+fn parse_topmost_window(s: &str) -> Option<QuickCommand> {
+    let lower = s.to_ascii_lowercase();
+    let mentions_window = s.contains("窗口") || lower.contains("window");
+    if !mentions_window
+        && !matches!(
+            lower.as_str(),
+            "置顶" | "取消置顶" | "切换置顶" | "always on top" | "topmost"
+        )
+    {
+        return None;
+    }
+    let mentions_top = s.contains("置顶")
+        || lower.contains("topmost")
+        || lower.contains("always on top")
+        || lower.contains("pin");
+    let toggle = mentions_top
+        && (s.contains("切换") || lower.contains("toggle") || lower.contains("switch"));
+    if toggle {
+        return Some(QuickCommand::TopmostWindow { enabled: None });
+    }
+    let off = s.contains("取消置顶")
+        || s.contains("取消窗口置顶")
+        || s.contains("解除置顶")
+        || s.contains("不置顶")
+        || lower.contains("unpin")
+        || lower.contains("not always on top")
+        || lower.contains("disable topmost")
+        || lower.contains("remove topmost");
+    if off {
+        return Some(QuickCommand::TopmostWindow {
+            enabled: Some(false),
+        });
+    }
+    let on = s.contains("置顶")
+        || lower.contains("always on top")
+        || lower.contains("on top")
+        || lower.contains("topmost")
+        || lower.contains("pin window")
+        || lower.contains("pin this window");
+    if on {
+        return Some(QuickCommand::TopmostWindow {
+            enabled: Some(true),
+        });
+    }
+    None
+}
+
+/// 「把窗口移到 100 200」/「窗口大小设为 800 600」/「把窗口移到 100 200 大小 800 600」/
+/// 「move window to 100 200」/「resize window to 800 600」:只解析 2 个或 4 个整数,
+/// 仍交给桌面动作的窗口坐标校验与屏幕可见范围约束。
+fn parse_window_bounds(s: &str) -> Option<QuickCommand> {
+    let lower = s.to_ascii_lowercase();
+    if !(s.contains("窗口") || lower.contains("window")) {
+        return None;
+    }
+    if s.contains("拖")
+        || lower.contains("drag")
+        || s.contains("点")
+        || s.contains("击")
+        || lower.contains("click")
+        || s.contains("滚")
+        || lower.contains("scroll")
+    {
+        return None;
+    }
+    let is_size = s.contains("大小")
+        || s.contains("尺寸")
+        || s.contains("宽")
+        || s.contains("高")
+        || lower.contains("size")
+        || lower.contains("resize")
+        || lower.contains("width")
+        || lower.contains("height");
+    let is_move = s.contains("移")
+        || s.contains("挪")
+        || s.contains("位置")
+        || s.contains("放到")
+        || lower.contains("move")
+        || lower.contains("position");
+    let nums = extract_signed_numbers(s)?;
+    match nums.len() {
+        2 if is_size && !is_move => Some(QuickCommand::MoveWindow {
+            x: None,
+            y: None,
+            width: Some(nums[0]),
+            height: Some(nums[1]),
+        }),
+        2 if is_move && !is_size => Some(QuickCommand::MoveWindow {
+            x: Some(nums[0]),
+            y: Some(nums[1]),
+            width: None,
+            height: None,
+        }),
+        4 if is_move && is_size => Some(QuickCommand::MoveWindow {
+            x: Some(nums[0]),
+            y: Some(nums[1]),
+            width: Some(nums[2]),
+            height: Some(nums[3]),
+        }),
+        _ => None,
+    }
+}
+
 /// 主入口:解析一句用户口令。返回 `None` 表示不走本地捷径(交回模型/确认流)。
 pub fn parse(raw: &str) -> Option<QuickCommand> {
     let input = normalize_input(raw)?;
@@ -1536,6 +1689,12 @@ fn parse_single_normalized(input: &str) -> Option<QuickCommand> {
         "显示桌面" | "回到桌面" | "返回桌面" | "show desktop"
     ) {
         return Some(QuickCommand::ShowDesktop);
+    }
+    if let Some(cmd) = parse_topmost_window(&input) {
+        return Some(cmd);
+    }
+    if let Some(cmd) = parse_window_bounds(&input) {
+        return Some(cmd);
     }
     if let Some(cmd) = parse_scroll(&input) {
         return Some(cmd);
@@ -1712,7 +1871,8 @@ pub fn parse_chain(raw: &str) -> Option<Vec<QuickCommand>> {
                 | QuickCommand::MouseMove { .. }
                 | QuickCommand::MouseMoveRelative { .. }
                 | QuickCommand::Drag { .. }
-                | QuickCommand::DragRelative { .. }),
+                | QuickCommand::DragRelative { .. }
+                | QuickCommand::MoveWindow { .. }),
             ) => Some(vec![cmd]),
             _ => None,
         };
@@ -2706,6 +2866,81 @@ mod tests {
         assert_eq!(parse("还原窗口").unwrap(), QuickCommand::RestoreWindow);
         assert_eq!(parse("取消最大化").unwrap(), QuickCommand::RestoreWindow);
         assert_eq!(parse("restore window").unwrap(), QuickCommand::RestoreWindow);
+        assert_eq!(
+            parse("把窗口置顶").unwrap(),
+            QuickCommand::TopmostWindow {
+                enabled: Some(true)
+            }
+        );
+        assert_eq!(
+            parse("取消窗口置顶").unwrap(),
+            QuickCommand::TopmostWindow {
+                enabled: Some(false)
+            }
+        );
+        assert_eq!(
+            parse("切换窗口置顶").unwrap(),
+            QuickCommand::TopmostWindow { enabled: None }
+        );
+        assert_eq!(
+            parse("always on top").unwrap(),
+            QuickCommand::TopmostWindow {
+                enabled: Some(true)
+            }
+        );
+        assert_eq!(
+            parse("unpin window").unwrap(),
+            QuickCommand::TopmostWindow {
+                enabled: Some(false)
+            }
+        );
+        assert_eq!(parse("把消息置顶"), None);
+        assert_eq!(
+            parse("把窗口移到 100 200").unwrap(),
+            QuickCommand::MoveWindow {
+                x: Some(100),
+                y: Some(200),
+                width: None,
+                height: None
+            }
+        );
+        assert_eq!(
+            parse("窗口大小设为 800 600").unwrap(),
+            QuickCommand::MoveWindow {
+                x: None,
+                y: None,
+                width: Some(800),
+                height: Some(600)
+            }
+        );
+        assert_eq!(
+            parse("把窗口移到 100 200 大小 800 600").unwrap(),
+            QuickCommand::MoveWindow {
+                x: Some(100),
+                y: Some(200),
+                width: Some(800),
+                height: Some(600)
+            }
+        );
+        assert_eq!(
+            parse("move window to 100 200").unwrap(),
+            QuickCommand::MoveWindow {
+                x: Some(100),
+                y: Some(200),
+                width: None,
+                height: None
+            }
+        );
+        assert_eq!(
+            parse("resize window to 800 600").unwrap(),
+            QuickCommand::MoveWindow {
+                x: None,
+                y: None,
+                width: Some(800),
+                height: Some(600)
+            }
+        );
+        assert_eq!(parse("把鼠标移到 100 200"), Some(QuickCommand::MouseMove { x: 100, y: 200 }));
         assert_eq!(parse("回到桌面").unwrap(), QuickCommand::ShowDesktop);
         assert_eq!(parse("停下").unwrap(), QuickCommand::Stop);
     }
@@ -2778,6 +3013,11 @@ mod tests {
             ("上一个标签页", "keyboard_hotkey"),
             ("移动鼠标到 100 200", "mouse_move"),
             ("鼠标向右移动 50", "mouse_move"),
+            ("还原窗口", "restore_window"),
+            ("把窗口置顶", "topmost_window"),
+            ("取消窗口置顶", "topmost_window"),
+            ("把窗口移到 100 200", "move_window"),
+            ("窗口大小设为 800 600", "move_window"),
             ("左半屏", "keyboard_hotkey"),
             ("贴靠右边", "keyboard_hotkey"),
             ("切换窗口", "keyboard_hotkey"),

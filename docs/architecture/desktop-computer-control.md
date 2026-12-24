@@ -165,7 +165,7 @@ desktop_computer 安全内核
 - **支持**:截图(可指定屏幕)、上下左右滚动(可带行数/一屏)、翻页与首尾导航(上一页/下一页/回到顶部/到底部)、刷新/全屏/缩放/前进后退/标签切换、窗口左右贴靠(左半屏/右半屏)、四角分屏(窗口放左上角/右上角/左下角/右下角)、移动鼠标到坐标、鼠标相对移动(向右/左/上/下移动 N 像素)、鼠标相对拖拽(把鼠标向右/左/上/下拖 N 像素)、拖拽与相对拖拽支持左/中/右键、窗口切换(下一个窗口 Alt+Tab / 上一个窗口反向 Alt+Shift+Tab)与任务视图(切换窗口/任务视图)、媒体播放与音量控制(播放/暂停播放、下一首/上一首、静音、音量加/减)、点击控件(按第 N 个或标签，支持左/中/右键与单击/双击/三击)、按标签点击、悬停到控件(按标签或序号定位后只移指针不点击)、输入文本、写剪贴板(「把“…”复制到剪贴板」)、常用编辑与浏览器快捷键别名(复制/粘贴/剪切/全选/撤销/重做/保存/新建/查找/打印/另存为/纯文本粘贴/新标签页/重新打开标签页/强制刷新/历史记录/回车/取消/空格/退格/制表符/上下左右方向键)、组合键/单键、打开应用、关闭/最小化/最大化/还原窗口、显示桌面、停止。
 - **唤醒词与前缀**:剥离「小汇/智汇/ihui/嘿/请/帮我」等口头前缀与句末标点;多步口令还剥离句首「首先/先/再」这类连接词,「先打开记事本，再输入 你好」「首先截图然后最小化窗口」与无连接词写法等价,命令正文中的「先/再」保持原样。
 - **本地执行**:`desktop_quick_command_execute(text)` 解析后零模型调用交给 `desktop_computer::execute_quick_action` → `execute_action` 全量安全门(总开关/四档模式/急停/接管/危险确认/物理接管/重复守卫/时间线);「停」直接触发急停。未匹配返回 `matched:false` 交回模型,不执行任何副作用。
-- **桌面动作**:在网页十动作与四个会话动作之外提供 12 个本地快捷动作 `launch_app` / `activate_window` / `click_index` / `click_label` / `hover_label` / `hover_index` / `close_window` / `minimize_window` / `maximize_window` / `restore_window` / `show_desktop` / `mouse_drag`(只进 `DESKTOP_QUICK_ACTIONS`,不改变 `COMPUTER_ACTIONS` 十动作契约)。应用名在解析与执行两端共用 `safe_app_name`(白名单短名称 + `ShellExecuteW open`,拒绝路径/URL/命令分隔符/危险关键词);控件点击经独立 MTA 线程 `IUIAutomation` 读取当前外部前台窗口最多 60 个可点控件,按 `index` 或标签(完全匹配 > 前缀 > 包含,取最短)取包围盒中心再走真实鼠标注入;窗口关闭/最小化/最大化/还原只作用于 `LAST_EXTERNAL_FOREGROUND` 记录的非自身进程前台窗口,避免把 HUD 自己当目标;`close_window` 命中危险确认。
+- **桌面动作**:在网页十动作与四个会话动作之外提供 14 个本地快捷动作 `launch_app` / `activate_window` / `click_index` / `click_label` / `hover_label` / `hover_index` / `close_window` / `minimize_window` / `maximize_window` / `restore_window` / `topmost_window` / `move_window` / `show_desktop` / `mouse_drag`(只进 `DESKTOP_QUICK_ACTIONS`,不改变 `COMPUTER_ACTIONS` 十动作契约)。应用名在解析与执行两端共用 `safe_app_name`(白名单短名称 + `ShellExecuteW open`,拒绝路径/URL/命令分隔符/危险关键词);控件点击经独立 MTA 线程 `IUIAutomation` 读取当前外部前台窗口最多 60 个可点控件,按 `index` 或标签(完全匹配 > 前缀 > 包含,取最短)取包围盒中心再走真实鼠标注入;窗口关闭/最小化/最大化/还原只作用于 `LAST_EXTERNAL_FOREGROUND` 记录的非自身进程前台窗口,避免把 HUD 自己当目标;`topmost_window` 置顶/取消置顶/切换当前窗口,`move_window` 移动或调整当前窗口位置与尺寸并保证至少 120×60 留在屏幕可见区域;`close_window` 命中危险确认。
 - **等待新窗口就绪**:`launch_app` 调 `ShellExecuteW` 后最多等 2500ms(每 80ms 复查)直到前台切到新的外部窗口;等待期间 HUD 显示「正在操作电脑 / 等“记事本”窗口打开」,急停或人工接管立即中止;回执附带 `windowReady`,尽量让「打开记事本，然后输入 你好」在应用窗口就绪后再走下一步;超时照常返回成功但 `windowReady=false`,不改变原口令链的成败语义。
 - **安全**:删除/清空/格式化/关机/重启/付款/转账/密码/验证码/私钥/提交/发送/终端/命令行/控制面板等危险关键词直接返回未匹配,交回模型与确认流;解析结果不拼 shell 命令。
 - **IPC 与界面**:`desktop_quick_command_parse(text)` 只解析;`desktop_quick_command_execute(text)` 仅本地 `desktop-hud.json` 能力放行,remote `default.json` 不授权。HUD 胶囊新增「口令」按钮,点开切换为单行输入框(Enter 执行、Esc 收起、未匹配在占位文案提示),执行结果复用 HUD 状态轮询显示;`?preview=command` 供真实浏览器外观验收。
@@ -556,6 +556,16 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **文案与契约**:HUD 描述按实际按键说人话(拖拽鼠标/右键拖拽鼠标/中键拖拽鼠标),默认左键文案不变;不新增动作名、不改变 `DESKTOP_QUICK_ACTIONS` 数量与网页十动作契约;MCP schema 的 `button` 说明与快判提示词同步标注拖拽可用。
 - **安全边界**:仍走原有隐私应用/密码框拦截、急停/接管、四档模式、窗口守卫、重复与循环守卫、时间线;鼠标按下后任一步失败都会补发抬起,避免按键粘住。
 - **验证**:Rust 5 个桌面模块单测全部通过;AI 服务 `desktop_act` 拖拽测试与 schema 断言通过;动作契约守门 20 项、桌面通道注册表 34/34 通过。本批无界面样式变化。
+
+### 8.44 窗口置顶与位置/尺寸调整(平台独占:Windows 桌面端)
+
+窗口管理此前只有关闭/最小化/最大化/还原和四角贴靠,缺少「临时置顶」与「精确挪动/改大小」。本批新增 `topmost_window` 与 `move_window` 两个本地快捷动作,仍只作用于 `LAST_EXTERNAL_FOREGROUND` 记录的外部前台窗口,不操作 HUD 自身。
+
+- **支持口令**:置顶类「把窗口置顶」「取消窗口置顶」「切换窗口置顶」「always on top」「pin window」「unpin window」;位置/大小类「把窗口移到 100 200」「窗口大小设为 800 600」「把窗口移到 100 200 大小 800 600」「move window to 100 200」「resize window to 800 600」。须出现「窗口/window」或整句就是置顶口令,「把消息置顶」不会被误吞;含拖拽/点击/滚动词的句子不按窗口调整解析。
+- **原生执行**:`topmost_window` 用 `GetWindowLongPtrW(GWL_EXSTYLE)` 读取 `WS_EX_TOPMOST`,再以 `SetWindowPos(HWND_TOPMOST/HWND_NOTOPMOST, SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE)` 置顶/取消/切换,不抢前台、不动窗口位置;回执 `{windowAction,enabled,wasEnabled}`。`move_window` 可选 `x`/`y`/`width`/`height`(至少给一项,未给字段沿用当前值;宽高限 100-10000,所有值须为整数),最大化/最小化窗口会先还原再调整;以 `SetWindowPos(SWP_NOZORDER|SWP_NOACTIVATE)` 落位并保留置顶状态,位置收敛到虚拟桌面内、至少 120×60 留在可见区域;回执 `{windowAction,x,y,width,height}`。
+- **复用与契约**:两个动作加入 `DESKTOP_QUICK_ACTIONS`(共 14 个),复用 `external_foreground_hwnd`、`virtual_screen`、`last_action`/时间线/统计/HUD 同一安全内核与中文描述;HUD 文案分别为「把当前窗口置顶 / 取消当前窗口置顶 / 切换当前窗口置顶」和「把当前窗口移到 (x, y) / 大小 宽×高」;不改变网页 `COMPUTER_ACTIONS` 十动作清单。MCP `desktop_act` 白名单、单步与 `steps` 枚举、schema(`enabled`/`width`/`height` 与 `x`/`y` 说明)、快判提示词、统计看板标签同步补齐,并顺手补上此前 §8.35 漏登记的 `restore_window` 在 MCP 白名单/枚举/提示词中的接线。
+- **安全边界**:两项动作不进隐私输入拦截(不输入文字)、`waitControlMs` 不适用;仍受总开关、四档模式、急停、人工接管、窗口守卫与重复/循环守卫约束;参数非法返回 `PARAM_INVALID`,没有外部前台窗口返回 `NO_FOREGROUND_WINDOW`。
+- **验证**:Rust 5 个桌面模块单测合计 91 项通过(新增窗口置顶/位置尺寸参数校验与描述断言);AI 服务观察/小计划/快判测试 23 项通过(新增 `test_desktop_act_routes_window_topmost_and_move_schema`);动作契约守门 20 项、桌面通道注册表 34/34 通过。本批无界面样式变化。
 
 ## 9. 验证
 
