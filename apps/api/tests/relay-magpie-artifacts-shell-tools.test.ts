@@ -14,7 +14,11 @@ import {
   artifactShellToken,
   uploadArtifactAsset,
 } from '../src/services/relay-magpie-artifacts-runtime.js'
-import { shareArtifactLatest } from '../src/services/relay-magpie-artifacts-share.js'
+import {
+  createShareAccessRequest,
+  shareArtifactLatest,
+  sharedArtifact,
+} from '../src/services/relay-magpie-artifacts-share.js'
 
 let root = ''
 let prevDir: string | undefined
@@ -105,6 +109,11 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
     expect(ARTIFACT_SHELL_JS).toContain('link-create')
     expect(ARTIFACT_SHELL_JS).toContain('link-revoke')
     expect(ARTIFACT_SHELL_JS).toContain('never expires')
+    expect(ARTIFACT_SHELL_JS).toContain('Access requests')
+    expect(ARTIFACT_SHELL_JS).toContain('No pending requests.')
+    expect(ARTIFACT_SHELL_JS).toContain('request-decide')
+    expect(ARTIFACT_SHELL_JS).toContain('Approve')
+    expect(ARTIFACT_SHELL_JS).toContain('Deny')
     expect(ARTIFACT_SHELL_JS).toContain('openDiffDrawer')
     expect(ARTIFACT_SHELL_JS).toContain('openDBBrowser')
     expect(ARTIFACT_SHELL_JS).toContain('Compare versions')
@@ -538,6 +547,61 @@ describe('Magpie Artifacts shell tools: version diff and DB browser', () => {
       })
       expect(linkRevoked.status).toBe(200)
       expect(linkRevoked.json).toEqual({ revoked: true, links: [] })
+      const pageRequests = await postJson(base, { t: pageToken, op: 'requests' })
+      expect(pageRequests.status).toBe(403)
+      const shareRec = await sharedArtifact(id)
+      if (!shareRec) throw new Error('share record missing')
+      const guestRequest = await createShareAccessRequest(
+        shareRec.id,
+        'guest_0123456789abcdef',
+        'Guest',
+        'Please let me view',
+      )
+      const requestsBefore = await postJson(base, { t: shellToken, op: 'requests' })
+      expect(requestsBefore.status).toBe(200)
+      expect(requestsBefore.json.requests).toHaveLength(1)
+      expect((requestsBefore.json.requests as Array<Record<string, unknown>>)[0]).toMatchObject({
+        id: guestRequest.id,
+        name: 'Guest',
+        note: 'Please let me view',
+        status: 'pending',
+      })
+      const approvedRequest = await postJson(base, {
+        t: shellToken,
+        op: 'request-decide',
+        requestId: guestRequest.id,
+        decision: 'approve',
+        role: 'comment',
+      })
+      expect(approvedRequest.status).toBe(200)
+      const approvedRow = (approvedRequest.json.requests as Array<Record<string, unknown>>).find(
+        (r) => r.id === guestRequest.id,
+      )
+      expect(approvedRow?.status).toBe('approved')
+      const secondRequest = await createShareAccessRequest(
+        shareRec.id,
+        'guest_fedcba9876543210',
+        'Second',
+        'Nope',
+      )
+      const deniedRequest = await postJson(base, {
+        t: shellToken,
+        op: 'request-decide',
+        requestId: secondRequest.id,
+        decision: 'deny',
+      })
+      expect(deniedRequest.status).toBe(200)
+      const deniedRow = (deniedRequest.json.requests as Array<Record<string, unknown>>).find(
+        (r) => r.id === secondRequest.id,
+      )
+      expect(deniedRow?.status).toBe('denied')
+      const badDecision = await postJson(base, {
+        t: shellToken,
+        op: 'request-decide',
+        requestId: guestRequest.id,
+        decision: 'maybe',
+      })
+      expect(badDecision.status).toBe(400)
     } finally {
       await app.close()
     }

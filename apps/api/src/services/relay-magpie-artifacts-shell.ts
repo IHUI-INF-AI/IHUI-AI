@@ -592,7 +592,7 @@ function downloadExport(format){
     });
   }).catch(function(e){setStatus(e.message||String(e))});
 }
-var moreBtn=document.getElementById("moreBtn"),moreMenu=document.getElementById("moreMenu"),storageDlg=document.getElementById("storage"),storageStats=document.getElementById("storageStats"),storagePerm=document.getElementById("storagePerm"),shareInviteLinks=[];
+var moreBtn=document.getElementById("moreBtn"),moreMenu=document.getElementById("moreMenu"),storageDlg=document.getElementById("storage"),storageStats=document.getElementById("storageStats"),storagePerm=document.getElementById("storagePerm"),shareInviteLinks=[],shareAccessRequests=[];
 function renameArtifact(){
   var cur=S.title||"",next=window.prompt("Rename artifact",cur);
   if(next===null)return;next=next.trim();
@@ -613,16 +613,17 @@ function renderStorageStats(st){
   var s=(st&&st.stats)||{};
   storageStats.textContent="Versions: "+(st.versions||0)+" · Files: "+(s.files||0)+" ("+fmtBytes(s.file_bytes||0)+") · DB documents: "+(s.db_docs||0)+" ("+fmtBytes(s.db_bytes||0)+") · Assets: "+(s.assets||0)+" ("+fmtBytes(s.asset_bytes||0)+")";
 }
-function renderStoragePerm(st,links){
+function renderStoragePerm(st,links,requests){
   if(!storagePerm)return;storagePerm.textContent="";
   if(Array.isArray(links))shareInviteLinks=links;
+  if(Array.isArray(requests))shareAccessRequests=requests;
   if(!st||!st.shared){
-    shareInviteLinks=[];
+    shareInviteLinks=[];shareAccessRequests=[];
     storagePerm.appendChild(el("div","tmeta","Not shared."));
     var shareBtn=el("button","","Create share link");shareBtn.type="button";
     shareBtn.addEventListener("click",function(){
       shareBtn.disabled=true;
-      api("share",{}).then(function(j){renderStoragePerm(j,[]);setStatus("Share link created")}).catch(function(e){shareBtn.disabled=false;setStatus(e.message||String(e))});
+      api("share",{}).then(function(j){renderStoragePerm(j,[],[]);setStatus("Share link created")}).catch(function(e){shareBtn.disabled=false;setStatus(e.message||String(e))});
     });
     var createRow=el("div","trow");createRow.appendChild(shareBtn);storagePerm.appendChild(createRow);
     return;
@@ -668,7 +669,7 @@ function renderStoragePerm(st,links){
   var stopBtn=el("button","","Stop sharing");stopBtn.type="button";
   stopBtn.addEventListener("click",function(){
     if(!window.confirm("Stop sharing this artifact?"))return;
-    api("unshare",{}).then(function(j){renderStoragePerm(j,[]);setStatus("Sharing stopped")}).catch(function(e){setStatus(e.message||String(e))});
+    api("unshare",{}).then(function(j){renderStoragePerm(j,[],[]);setStatus("Sharing stopped")}).catch(function(e){setStatus(e.message||String(e))});
   });
   acts.appendChild(copyBtn);acts.appendChild(updBtn);acts.appendChild(stopBtn);storagePerm.appendChild(acts);
   storagePerm.appendChild(el("div","tmeta","Invite links"));
@@ -704,11 +705,28 @@ function renderStoragePerm(st,links){
     var meta=(l.role||"")+" · "+(l.uses||0)+"/"+(l.maxUses||0)+" uses · "+(l.exp?("expires "+new Date(l.exp).toLocaleString()):"never expires");
     storagePerm.appendChild(el("div","tmeta",meta));
   });
+  storagePerm.appendChild(el("div","tmeta","Access requests"));
+  var pendingRequests=shareAccessRequests.filter(function(r){return r&&r.status==="pending"});
+  if(!pendingRequests.length){storagePerm.appendChild(el("div","tmeta","No pending requests."));return}
+  pendingRequests.forEach(function(req){
+    var row=el("div","trow");
+    var who=el("span",""," ");who.textContent=req.name||"Guest";who.style.flex="1";who.style.minWidth="0";who.style.wordBreak="break-word";
+    var reqRole=document.createElement("select");reqRole.setAttribute("aria-label","Role for access request");
+    ["view","comment","interact","edit","admin"].forEach(function(v){var o=document.createElement("option");o.value=v;o.textContent=v;reqRole.appendChild(o)});
+    reqRole.value="view";
+    var decide=function(decision){
+      api("request-decide",{requestId:req.id,decision:decision,role:reqRole.value}).then(function(j){renderStoragePerm(st,shareInviteLinks,j.requests||[]);setStatus(decision==="approve"?"Access approved":"Access denied")}).catch(function(e){setStatus(e.message||String(e))});
+    };
+    var yes=el("button","","Approve");yes.type="button";yes.addEventListener("click",function(){decide("approve")});
+    var no=el("button","","Deny");no.type="button";no.addEventListener("click",function(){decide("deny")});
+    row.appendChild(who);row.appendChild(reqRole);row.appendChild(yes);row.appendChild(no);storagePerm.appendChild(row);
+    if(req.note)storagePerm.appendChild(el("div","tmeta",req.note));
+  });
 }
 function openStorageDialog(){
   if(!storageDlg)return;storageDlg.hidden=false;storageStats.textContent="Loading…";if(storagePerm)storagePerm.textContent="Loading…";
   api("stats",{}).then(function(st){if(!storageDlg.hidden)renderStorageStats(st)}).catch(function(e){if(!storageDlg.hidden)storageStats.textContent=e.message||String(e)});
-  Promise.all([api("invite",{}),api("links",{})]).then(function(r){if(storageDlg&&!storageDlg.hidden)renderStoragePerm(r[0],(r[1]&&r[1].links)||[])}).catch(function(e){if(storageDlg&&!storageDlg.hidden)storagePerm.textContent=e.message||String(e)});
+  Promise.all([api("invite",{}),api("links",{}),api("requests",{})]).then(function(r){if(storageDlg&&!storageDlg.hidden)renderStoragePerm(r[0],(r[1]&&r[1].links)||[],(r[2]&&r[2].requests)||[])}).catch(function(e){if(storageDlg&&!storageDlg.hidden)storagePerm.textContent=e.message||String(e)});
 }
 function clearStorage(what){
   if(!window.confirm("Clear "+what+"? This cannot be undone."))return;
