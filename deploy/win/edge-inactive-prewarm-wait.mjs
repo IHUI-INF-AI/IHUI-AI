@@ -13,10 +13,12 @@ const sha = arg('--sha', '').trim()
 const edgeBase = arg('--edge-url', process.env.IHUI_EDGE_INTERNAL_URL || 'http://127.0.0.1:8445').replace(/\/+$/, '')
 const timeoutSec = Math.max(10, Number(arg('--timeout', '1800')) || 1800)
 const missingGraceSec = Math.max(5, Number(arg('--missing-grace-sec', '60')) || 60)
-const startedAt = Date.now()
+const processStartedAt = Date.now()
+let startedAt = processStartedAt
 let lastLog = 0
 let sawMatchingState = false
 let doneStableSince = 0
+let lastWarmStartedAt = 0
 
 function log(line) {
   console.log(`[EDGE-PREWARM-WAIT] ${new Date().toISOString()} ${line}`)
@@ -38,10 +40,20 @@ function fetchStatus() {
 }
 
 while (true) {
-  const elapsed = (Date.now() - startedAt) / 1000
+  let elapsed = (Date.now() - startedAt) / 1000
+  const totalElapsed = (Date.now() - processStartedAt) / 1000
   const state = await fetchStatus()
   const matches = Boolean(state && state.color === color && state.sha === sha)
   if (matches) {
+    const warmStartedAt = Number(state.startedAt || 0)
+    if (warmStartedAt > 0 && lastWarmStartedAt > 0 && Math.abs(warmStartedAt - lastWarmStartedAt) > 5000) {
+      // 公网边缘进程重启会重新开始预热：同一等待门内重置计时继续等，避免一次 NSSM 重启就把本轮切流误判超时。
+      startedAt = Date.now()
+      elapsed = 0
+      doneStableSince = 0
+      log(`warm restarted target=${color}:${sha.slice(0, 10)} elapsed-total=${totalElapsed.toFixed(1)}s -> continue waiting`)
+    }
+    if (warmStartedAt > 0) lastWarmStartedAt = warmStartedAt
     if (!sawMatchingState) {
       sawMatchingState = true
       log(`waiting target=${color}:${sha.slice(0, 10)} progress=${state.ok || 0}/${state.total || '?'}`)
@@ -74,8 +86,8 @@ while (true) {
     log(`no live matching warm state from ${edgeBase} for target=${color}:${sha.slice(0, 10)} after ${elapsed.toFixed(1)}s -> block cutover`)
     process.exit(1)
   }
-  if (elapsed >= timeoutSec) {
-    log(`timeout after ${elapsed.toFixed(1)}s target=${color}:${sha.slice(0, 10)} -> block cutover`)
+  if (elapsed >= timeoutSec || totalElapsed >= timeoutSec * 2) {
+    log(`timeout after ${totalElapsed.toFixed(1)}s target=${color}:${sha.slice(0, 10)} -> block cutover`)
     process.exit(1)
   }
   await new Promise((r) => setTimeout(r, 1000))
