@@ -48,6 +48,7 @@ const FILES = {
   masterRn: 'packages/app/src/components/MasterComposer.tsx',
   masterWebPanel: 'apps/web/src/components/master/MasterChatPanel.tsx',
   masterRnScreen: 'apps/mobile-rn/src/screens/MasterScreen.tsx',
+  masterMiniapp: 'apps/miniapp-taro/src/pages/master/index.tsx',
 }
 
 /** Web 对话工具条锚点:改这些文件必须同批出现 RN 对话工具条实现改动 */
@@ -428,6 +429,13 @@ export function evaluateToolbarParity(sources) {
   ) {
     violations.push('RN 总管屏未接队列跟进或仍在传旧打断回调')
   }
+  if (
+    /onInterruptAndSend/.test(s.masterMiniapp) ||
+    !/onQueueFollowUp=/.test(s.masterMiniapp) ||
+    !/pendingFollowUpRef/.test(s.masterMiniapp)
+  ) {
+    violations.push('小程序总管页未接队列跟进或仍在传旧打断回调')
+  }
 
   // + 面板必须提供语音笔记入口,且不得用常驻触发钮
   if (!/key:\s*'voice-note'/.test(s.rnChatBar) || !/hideTrigger/.test(s.rnChatBar)) {
@@ -599,6 +607,7 @@ function selfTest() {
     masterRn: `const queueFollowUpNow = () => onQueueFollowUp(); const x = hasDraft && onQueueFollowUp && !sendBlocked ? sendButtonNode : null; const c = tk.surface.muted; const d = tk.brand.cta;`,
     masterWebPanel: `const p = <WebMasterComposer onStop={stop} onQueueFollowUp={queueFollowUp} />`,
     masterRnScreen: `const p = <SharedMasterScreen onStop={() => chat.stop()} onQueueFollowUp={(text) => { pendingFollowUpRef.current = text }} />`,
+    masterMiniapp: `const p = <SharedMasterScreen onStop={() => chat.stop()} onQueueFollowUp={(text) => { pendingFollowUpRef.current = text }} />`,
   }
   const cases = [
     ['合规基线', base, 0],
@@ -743,6 +752,11 @@ function selfTest() {
     [
       '总管输入卡(RN)回退紫罗兰强调色',
       { ...base, masterRn: `${base.masterRn} brandAccent.deep` },
+      1,
+    ],
+    [
+      '小程序总管页漏接队列跟进',
+      { ...base, masterMiniapp: base.masterMiniapp.replace(/onQueueFollowUp=\{[^}]*\}/, '') },
       1,
     ],
     ['两端同批改', { files: [...WEB_BATCH_ANCHORS, ...RN_BATCH_ANCHORS] }, 0],
