@@ -3,45 +3,36 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 知识库搜索结果页 × 共享屏装配钉桩(2026-12-06)。
+ * 知识库搜索结果页 Web 原生实现回归钉桩。
  *
- * 钉三件事:
- *  ① 关键词来自 URL,挂载按 q 查一次(50 条/批),结果摘要进副标题槽;
- *  ② 共享屏回吐搜索词只改 URL(router.replace),不直接改数据 —— 由 URL 回流触发重查;
- *  ③ 未输入关键词时不算空结果,提示「请输入关键词」。
+ * 当前页面已从旧共享移动屏迁移为 Web 原生搜索页，测试对齐现实现：
+ *  ① q 来自 URL，挂载按关键词与每页 50 条查询，结果标题与摘要高亮展示；
+ *  ② 修改关键词并提交表单只更新 URL（router.push），不直接改请求数据；
+ *  ③ 未输入关键词时不发请求，页面提示 inputKeyword。
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import React from 'react'
-import { render, cleanup, waitFor } from '@testing-library/react'
+import { render, cleanup, waitFor, fireEvent } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import KBSearchPage from '../PageClient'
 
-interface CapturedProps {
-  t: (key: string) => string
-  titleText?: string
-  subtitleText?: string
-  emptyText?: string
-  items: { id: string; title: string }[]
-  categories: unknown[]
-  activeCategoryId: string
-  search: string
-  total: number
-  loading: boolean
-  error: string
-  onSearchChange: (v: string) => void
-  onSelect: (item: { id: string }) => void
-  onBack: () => void
+interface SearchCall {
+  q: string
+  opts: Record<string, unknown>
 }
 
 const mocks = vi.hoisted(() => ({
-  captured: null as CapturedProps | null,
-  calls: [] as { q: string; opts: Record<string, unknown> }[],
+  calls: [] as SearchCall[],
   replaces: [] as string[],
   pushes: [] as string[],
   query: new URLSearchParams('q=备案&category=all'),
 }))
 
-vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }))
+vi.mock('next-intl', () => ({
+  useLocale: () => 'zh-CN',
+  useTranslations: () => (key: string) => key,
+}))
 vi.mock('next/navigation', () => ({
   useRouter: () => ({
     push: (u: string) => mocks.pushes.push(u),
@@ -51,7 +42,9 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => mocks.query,
 }))
 vi.mock('@/hooks/use-auth-gate', () => ({ useAuthGate: () => ({ ready: true, allow: true }) }))
-vi.mock('@/components/common', () => ({ AuthGatePrompt: () => React.createElement('div') }))
+vi.mock('@/components/common', () => ({
+  AuthGatePrompt: () => React.createElement('div', { 'data-testid': 'auth-gate' }),
+}))
 
 vi.mock('@ihui/api-client', () => ({
   searchKnowledgeBase: (q: string, opts: Record<string, unknown>) => {
@@ -75,54 +68,49 @@ vi.mock('@ihui/api-client', () => ({
   },
 }))
 
-vi.mock('@ihui/rn-app/pilot', () => ({
-  KnowledgeBaseListScreen: (props: CapturedProps) => {
-    mocks.captured = props
-    return React.createElement('div', { 'data-testid': 'kb-search-screen' })
-  },
-}))
-
-function lastProps(): CapturedProps {
-  if (!mocks.captured) throw new Error('页面没有渲染 KnowledgeBaseListScreen —— 共享屏被绕开了')
-  return mocks.captured
+function renderPage() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    React.createElement(QueryClientProvider, { client: qc }, React.createElement(KBSearchPage)),
+  )
 }
 
 afterEach(cleanup)
 beforeEach(() => {
-  mocks.captured = null
   mocks.calls = []
   mocks.replaces = []
   mocks.pushes = []
   mocks.query = new URLSearchParams('q=备案&category=all')
 })
 
-describe('知识库搜索结果页 × KnowledgeBaseListScreen 装配', () => {
-  it('按 URL 关键词查一次,结果摘要进副标题槽', async () => {
-    const { getByTestId } = render(React.createElement(KBSearchPage))
-    await waitFor(() => expect(getByTestId('kb-search-screen')).toBeTruthy())
+describe('知识库搜索结果页 Web 原生实现', () => {
+  it('按 URL 关键词与每页 50 条查一次，标题与摘要高亮展示', async () => {
+    const { container, findByText } = renderPage()
     await waitFor(() => expect(mocks.calls.length).toBe(1))
     expect(mocks.calls[0]?.q).toBe('备案')
     expect(mocks.calls[0]?.opts.pageSize).toBe(50)
-    await waitFor(() => expect(lastProps().items.length).toBe(1))
-    expect(lastProps().titleText).toBe('title')
+    expect(await findByText('resultSummary')).toBeTruthy()
+    await waitFor(() => expect(container.textContent).toContain('算法备案要点'))
+    expect(container.textContent).toContain('备案流程摘要')
     expect(mocks.replaces.length).toBe(0)
   })
 
-  it('回搜索词只改 URL,不直接改数据', async () => {
-    render(React.createElement(KBSearchPage))
+  it('修改关键词并提交只更新 URL，不直接改请求数据', async () => {
+    const { getByRole } = renderPage()
     await waitFor(() => expect(mocks.calls.length).toBe(1))
-    lastProps().onSearchChange(' 算法 ')
-    await waitFor(() => expect(mocks.replaces.length).toBe(1))
-    expect(mocks.replaces[0]).toBe('/knowledge-base/search?q=%E7%AE%97%E6%B3%95')
+    const input = getByRole('searchbox')
+    fireEvent.change(input, { target: { value: ' 算法 ' } })
+    fireEvent.submit(input.closest('form') as HTMLFormElement)
+    await waitFor(() => expect(mocks.pushes.length).toBe(1))
+    expect(mocks.pushes[0]).toBe('/knowledge-base/search?q=%E7%AE%97%E6%B3%95')
     expect(mocks.calls.length).toBe(1)
   })
 
-  it('未输入关键词时提示请输入关键词', async () => {
+  it('未输入关键词时不发请求并提示 inputKeyword', async () => {
     mocks.query = new URLSearchParams('')
-    render(React.createElement(KBSearchPage))
-    await waitFor(() => expect(mocks.captured).toBeTruthy())
+    const { findByText } = renderPage()
+    expect(await findByText('inputKeyword')).toBeTruthy()
     expect(mocks.calls.length).toBe(0)
-    expect(lastProps().emptyText).toBe('inputKeyword')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
