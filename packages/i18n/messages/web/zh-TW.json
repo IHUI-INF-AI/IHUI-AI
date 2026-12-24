@@ -11940,6 +11940,32 @@
       "retry": "重試",
       "loadingAudit": "載入審計…",
       "auditEmpty": "暫無動作。連線、傳送、分析都會在這裡留痕。"
+    },
+    "relayPluginsPage": {
+      "typeRequestBlock": "請求攔截",
+      "typeUpstreamHeader": "上游標頭注入",
+      "optionRequestBlock": "request_block(請求攔截)",
+      "optionUpstreamHeader": "upstream_header_inject(上游標頭注入)",
+      "exampleRequestBlock": "{\"modelPatterns\":[\"gpt-4\"],\"ipList\":[],\"blockMessage\":\"請求被攔截\"}",
+      "exampleUpstreamHeader": "{\"headers\":{\"X-Custom\":\"value\"}}",
+      "configPlaceholder": "JSON 設定,如 {example}",
+      "opSuccess": "操作成功",
+      "invalidJson": "設定必須是合法 JSON",
+      "title": "外掛系統",
+      "subtitle": "宣告式外掛,零任意程式碼執行;請求攔截在計費/審計前生效(403),上游標頭注入作用於全部渠道直連路徑。",
+      "refresh": "重新整理",
+      "installTitle": "安裝/覆蓋外掛",
+      "pluginKeyPlaceholder": "外掛鍵(小寫字母/數字/_/-)",
+      "namePlaceholder": "名稱",
+      "pluginTypeAria": "外掛類型",
+      "configAria": "外掛設定 JSON",
+      "installButton": "安裝(預設停用)",
+      "loading": "載入中...",
+      "empty": "暫無外掛",
+      "priority": "優先順序 {priority}",
+      "enable": "啟用",
+      "disable": "停用",
+      "delete": "刪除"
     }
   },
   "connectors": {
