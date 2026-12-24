@@ -5,7 +5,7 @@
     "screenViewport": 0
   },
   "app/(main)/admin/AdminDataMonitor.tsx": {
-    "breakpoints": 4,
+    "breakpoints": 6,
     "wideMinWidths": 0,
     "screenViewport": 0
   },
@@ -74,13 +74,18 @@
     "wideMinWidths": 0,
     "screenViewport": 0
   },
-  "app/(main)/admin/model-pricing/console/page.tsx": {
-    "breakpoints": 3,
-    "wideMinWidths": 0,
-    "screenViewport": 0
-  },
   "app/(main)/admin/monetization/page.tsx": {
     "breakpoints": 0,
+    "wideMinWidths": 1,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/monitor/panels/model-monitor-extra.tsx": {
+    "breakpoints": 5,
+    "wideMinWidths": 2,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/monitor/panels/model-pnl-view.tsx": {
+    "breakpoints": 5,
     "wideMinWidths": 1,
     "screenViewport": 0
   },
@@ -116,6 +121,86 @@
   },
   "app/(main)/admin/relay/account-pool/components/usage-detail-sheet.tsx": {
     "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/relay/insights/components/auto-groups-panel.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/relay/insights/components/backup-config-fields.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/relay/insights/components/context-breakdown-panel.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/relay/insights/components/magpie-usage-summary.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/relay/insights/components/observability-fields.tsx": {
+    "breakpoints": 5,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/relay/insights/components/observability-langfuse-preset.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/relay/insights/components/observability-panel.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/relay/insights/components/privacy-audit-panel.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/relay/insights/components/privacy-mask-panel.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/relay/insights/components/relay-import-endpoint-fields.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/relay/insights/components/relay-import-generator.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/relay/insights/components/relay-import-preview.tsx": {
+    "breakpoints": 6,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/relay/insights/components/relay-insights-panel.tsx": {
+    "breakpoints": 6,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/relay/insights/components/routing-group-basic-fields.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/relay/insights/components/routing-group-rules-fields.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/admin/relay/insights/components/routing-groups-admin-panel.tsx": {
+    "breakpoints": 2,
     "wideMinWidths": 0,
     "screenViewport": 0
   },
@@ -155,7 +240,7 @@
     "screenViewport": 0
   },
   "app/(main)/admin/tax-session/page.tsx": {
-    "breakpoints": 6,
+    "breakpoints": 5,
     "wideMinWidths": 0,
     "screenViewport": 0
   },
@@ -186,11 +271,6 @@
   },
   "app/(main)/agents/loading.tsx": {
     "breakpoints": 3,
-    "wideMinWidths": 0,
-    "screenViewport": 0
-  },
-  "app/(main)/ai-generation/loading.tsx": {
-    "breakpoints": 2,
     "wideMinWidths": 0,
     "screenViewport": 0
   },
@@ -260,6 +340,11 @@
     "screenViewport": 0
   },
   "app/(main)/dashboard/loading.tsx": {
+    "breakpoints": 3,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/dashboard/page.tsx": {
     "breakpoints": 3,
     "wideMinWidths": 0,
     "screenViewport": 0
@@ -554,6 +639,21 @@
     "wideMinWidths": 0,
     "screenViewport": 0
   },
+  "app/(main)/knowledge-base/PageClient.tsx": {
+    "breakpoints": 4,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/letters/ChatWindow.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/letters/page.tsx": {
+    "breakpoints": 5,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
   "app/(main)/media-tasks/page.tsx": {
     "breakpoints": 1,
     "wideMinWidths": 0,
@@ -566,6 +666,11 @@
   },
   "app/(main)/models/AiNewsStrip.tsx": {
     "breakpoints": 5,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/[id]/news-reader.ts": {
+    "breakpoints": 4,
     "wideMinWidths": 0,
     "screenViewport": 0
   },
@@ -582,11 +687,6 @@
   "app/(main)/news/ai-news/components/LeaderboardFrontier.tsx": {
     "breakpoints": 2,
     "wideMinWidths": 1,
-    "screenViewport": 0
-  },
-  "app/(main)/news/ai-news/page.tsx": {
-    "breakpoints": 1,
-    "wideMinWidths": 0,
     "screenViewport": 0
   },
   "app/(main)/news/ai-world/AiNewsCard.tsx": {
@@ -609,12 +709,97 @@
     "wideMinWidths": 0,
     "screenViewport": 0
   },
+  "app/(main)/news/desks/NewsAgentConnectPanels.tsx": {
+    "breakpoints": 6,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/desks/NewsAgentDesk.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/desks/NewsAgentSkillPanel.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
   "app/(main)/news/desks/NewsDailyDesk.tsx": {
-    "breakpoints": 4,
+    "breakpoints": 5,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/desks/NewsEngineClusterDialog.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/desks/NewsEngineDesk.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/desks/NewsEngineEventDialog.tsx": {
+    "breakpoints": 3,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/desks/NewsEngineIssueDialog.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/desks/NewsEnginePipelineDialog.tsx": {
+    "breakpoints": 3,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/desks/NewsEngineStats.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/desks/NewsFreeTokensDesk.tsx": {
+    "breakpoints": 1,
     "wideMinWidths": 0,
     "screenViewport": 0
   },
   "app/(main)/news/desks/NewsHotDesk.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/desks/NewsModelAuthority.tsx": {
+    "breakpoints": 3,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/desks/NewsModelCenter.tsx": {
+    "breakpoints": 4,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/desks/NewsModelDeskView.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/desks/NewsModelHero.tsx": {
+    "breakpoints": 7,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/desks/NewsModelSections.tsx": {
+    "breakpoints": 3,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/desks/NewsPipelineModelPanels.tsx": {
+    "breakpoints": 5,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/desks/NewsResetDesk.tsx": {
     "breakpoints": 1,
     "wideMinWidths": 0,
     "screenViewport": 0
@@ -629,18 +814,13 @@
     "wideMinWidths": 0,
     "screenViewport": 0
   },
-  "app/(main)/news/loading.tsx": {
-    "breakpoints": 2,
-    "wideMinWidths": 0,
-    "screenViewport": 0
-  },
-  "app/(main)/news/NewsHeader.tsx": {
-    "breakpoints": 2,
-    "wideMinWidths": 0,
-    "screenViewport": 0
-  },
   "app/(main)/news/NewsHero.tsx": {
     "breakpoints": 4,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/NewsHomeDesk.tsx": {
+    "breakpoints": 1,
     "wideMinWidths": 0,
     "screenViewport": 0
   },
@@ -650,7 +830,27 @@
     "screenViewport": 0
   },
   "app/(main)/news/NewsList.tsx": {
-    "breakpoints": 12,
+    "breakpoints": 17,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/NewsResetSummary.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/NewsSearchCommandModal.tsx": {
+    "breakpoints": 2,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/NewsSearchDiscovery.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/NewsSearchResults.tsx": {
+    "breakpoints": 1,
     "wideMinWidths": 0,
     "screenViewport": 0
   },
@@ -675,6 +875,21 @@
     "screenViewport": 0
   },
   "app/(main)/news/StoryHeatPanel.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/StoryInlineCoverage.tsx": {
+    "breakpoints": 3,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/news/TopicChronicleDialog.tsx": {
+    "breakpoints": 1,
+    "wideMinWidths": 0,
+    "screenViewport": 0
+  },
+  "app/(main)/notifications/page.tsx": {
     "breakpoints": 1,
     "wideMinWidths": 0,
     "screenViewport": 0
@@ -710,11 +925,6 @@
     "screenViewport": 0
   },
   "app/(main)/publish/monitor/MonitorCard.tsx": {
-    "breakpoints": 1,
-    "wideMinWidths": 0,
-    "screenViewport": 0
-  },
-  "app/(main)/remote/components/remote-floating-panel.tsx": {
     "breakpoints": 1,
     "wideMinWidths": 0,
     "screenViewport": 0
