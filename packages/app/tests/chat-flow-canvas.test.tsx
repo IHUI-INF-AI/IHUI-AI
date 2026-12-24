@@ -244,4 +244,24 @@ describe('RN 原生流式无限画布 ChatFlowCanvas', () => {
     expect(onQuote).toHaveBeenCalledWith('帮我写个脚本')
     expect(view.queryByTestId('flow-directory-search')).toBeNull()
   })
+
+  it('目录搜索把命中词移到摘要中部并高亮', () => {
+    const longText = `${'铺垫内容'.repeat(20)}目标关键词${'收束内容'.repeat(20)}`
+    const r = render(
+      createElement(ChatFlowCanvas, {
+        t,
+        messages: [{ id: 'a1', role: 'assistant', content: longText }],
+        isStreaming: false,
+      }),
+    )
+    const view = within(r.container)
+    fireEvent.click(view.getByTestId('flow-directory-button'))
+    fireEvent.change(view.getByTestId('flow-directory-search'), {
+      target: { value: '目标关键词' },
+    })
+    const item = view.getByTestId('flow-directory-item-a1-c-0')
+    expect(item.textContent).toContain('…')
+    expect(item.textContent).toContain('目标关键词')
+    expect(within(item).getByText('目标关键词')).toBeTruthy()
+  })
 })

@@ -3,8 +3,11 @@ import {
   FLOW_DIRECTORY_FILTERS,
   buildFlowNodes,
   flowConversationMarkdown,
+  flowHighlightSegments,
   flowNodeCollapsePreview,
   flowNodeCollapsible,
+  flowNodeExcerpt,
+  flowNodeSnippet,
   reuseFlowNodes,
   searchFlowNodes,
   splitFlowContentBlocks,
@@ -122,6 +125,47 @@ describe('shared flow canvas model', () => {
     expect(searchFlowNodes(nodes, '', { kind: 'all' }).map((hit) => hit.index)).toEqual(
       nodes.map((_, index) => index),
     )
+  })
+
+  it('flowHighlightSegments 按关键词切出命中片段且拼回原文不变', () => {
+    const text = '先写一个 TypeScript 脚本,再写个 SCRIPT 并补 README.md 说明'
+    const segments = flowHighlightSegments(text, 'typescript SCRIPT [a-z]')
+    expect(segments.map((segment) => segment.text).join('')).toBe(text)
+    expect(segments.filter((segment) => segment.match).map((segment) => segment.text)).toEqual([
+      'TypeScript',
+      'SCRIPT',
+    ])
+    expect(flowHighlightSegments('abc', '  ')).toEqual([{ text: 'abc', match: false }])
+    expect(flowHighlightSegments('', 'abc')).toEqual([])
+    expect(flowHighlightSegments('a+b', 'a+b').filter((segment) => segment.match)).toEqual([
+      { text: 'a+b', match: true },
+    ])
+  })
+
+  it('flowNodeSnippet 把命中词移到摘要中部,无关键词时回退标准摘要', () => {
+    const node = {
+      id: 'a-c-0',
+      kind: 'output' as const,
+      title: 'AI 输出',
+      text: `${'开场白'.repeat(20)}目标词 TARGET 位置${'尾声'.repeat(20)}`,
+      time: '',
+    }
+    expect(flowNodeSnippet(node, '')).toBe(flowNodeExcerpt(node))
+    const snippet = flowNodeSnippet(node, 'target')
+    expect(snippet).toContain('TARGET')
+    expect(snippet.startsWith('…')).toBe(true)
+    expect(snippet.endsWith('…')).toBe(true)
+    expect(snippet.length).toBeLessThanOrEqual(38)
+
+    const errorNode = {
+      id: 'a-c-1',
+      kind: 'error' as const,
+      title: '报错摘要',
+      text: '正文里没有那个词',
+      time: '',
+    }
+    expect(flowNodeSnippet(errorNode, '报错')).toContain('报错摘要')
+    expect(flowNodeSnippet(node, '完全不存在的词')).toBe(flowNodeExcerpt(node))
   })
 
   it('flowNodeCollapsible 只折叠完成态的长文本节点,不折叠流式/工具/等待框', () => {
