@@ -45187,7 +45187,9 @@
     "monoPrint": "黑白",
     "printRange": "打印区域",
     "printRangePlaceholder": "例如 A1:F20，留空打印全部",
-    "printRangeHint": "填写起始单元格和结束单元格（如 A1:F20）；留空按实际内容范围打印。"
+    "printRangeHint": "填写起始单元格和结束单元格（如 A1:F20）；留空按实际内容范围打印。",
+    "slideNotesPrint": "同时打印演讲备注",
+    "slideNotesLabel": "备注"
   },
   "docxReview": {
     "title": "审阅与文档比较",

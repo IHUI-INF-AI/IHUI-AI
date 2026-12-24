@@ -45176,7 +45176,9 @@
     "monoPrint": "白黒",
     "printRange": "印刷範囲",
     "printRangePlaceholder": "例：A1:F20（空欄ですべて印刷）",
-    "printRangeHint": "開始セルと終了セルを入力（例：A1:F20）。空欄の場合は使用範囲を印刷します。"
+    "printRangeHint": "開始セルと終了セルを入力（例：A1:F20）。空欄の場合は使用範囲を印刷します。",
+    "slideNotesPrint": "発表者ノートも印刷",
+    "slideNotesLabel": "ノート"
   },
   "docxReview": {
     "title": "文書の校閲と比較",
