@@ -166,15 +166,29 @@ export const SHELL_TOKENS = {
 } as const
 
 /**
- * 判断当前导航项是否激活:精确匹配,或 pathname 落在 href 的子路径下。
- * 例:href=/settings/llm,pathname=/settings/llm → 激活(精确)
- * 例:href=/settings,pathname=/settings/llm → 激活(子树归属 —— /settings 是父页,
- *     其子页在导航上仍属于它;旁支 /settings/mail 不命中,因为它不是 pathname 的前缀段)
+ * 判断当前导航项是否命中:精确匹配,或 pathname 落在 href 的子路径下。
+ * 例:href=/settings/llm,pathname=/settings/llm → 命中(精确)
+ * 例:href=/settings,pathname=/settings/llm → 命中(祖先),但仍需与更具体项竞争。
  */
 function isItemActive(href: string, pathname: string): boolean {
   if (pathname === href) return true
   // 子路径匹配:href 后跟 / 开头的子路径
   return pathname.startsWith(href + '/')
+}
+
+/**
+ * 只保留层级最深(路径最长)的命中项,避免父级「概览」与当前子页同时高亮,
+ * 也让移动端顶部当前项指示不会一直停留在父项上。
+ */
+function pickActiveHref(navGroups: CategoryNavGroup[], pathname: string): string | null {
+  let activeHref: string | null = null
+  for (const group of navGroups) {
+    for (const item of group.items) {
+      if (!isItemActive(item.href, pathname)) continue
+      if (!activeHref || item.href.length > activeHref.length) activeHref = item.href
+    }
+  }
+  return activeHref
 }
 
 export function CategoryShell({
@@ -202,15 +216,16 @@ export function CategoryShell({
     setMobileNavOpen(false)
   }, [pathname])
 
-  // 找当前激活项,用于移动端触发器显示
+  // 只命中层级最深的一项:桌面仅高亮当前子页,移动端触发器显示真实当前页
+  const activeHref = React.useMemo(() => pickActiveHref(navGroups, pathname), [navGroups, pathname])
   const activeItem = React.useMemo(() => {
     for (const group of navGroups) {
       for (const item of group.items) {
-        if (isItemActive(item.href, pathname)) return item
+        if (item.href === activeHref) return item
       }
     }
     return null
-  }, [navGroups, pathname])
+  }, [navGroups, activeHref])
 
   // 无分组导航时(如 /docs 首页已用卡片承载全部文档入口),不再渲染空的侧栏面板,
   // 也不显示没有内容的移动端抽屉触发器;否则左侧会留一块空壳,与卡片重复。
@@ -223,7 +238,7 @@ export function CategoryShell({
 
   const renderNavItems = (items: CategoryNavItem[]) =>
     items.map((item) => {
-      const active = isItemActive(item.href, pathname)
+      const active = item.href === activeHref
       const Icon = item.icon
       return (
         <Link

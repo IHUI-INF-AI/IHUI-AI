@@ -4029,6 +4029,13 @@
       "when": 1798113600000,
       "tag": "20261224210000_cleanup_stale_per_call_and_moss_token",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 578,
+      "when": 1798117200000,
+      "tag": "20261224220000_fix_api_subscription_plan_margin",
+      "breakpoints": true
     }
   ]
 }

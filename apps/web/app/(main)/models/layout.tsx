@@ -14,11 +14,13 @@ import {
   Bot,
   Cable,
   Cloud,
+  Coins,
   FileCode,
   FileText,
   FlaskConical,
   Key,
   Mail,
+  Rocket,
 } from 'lucide-react'
 
 export default function ModelsLayout({ children }: { children: React.ReactNode }) {
@@ -39,6 +41,8 @@ export default function ModelsLayout({ children }: { children: React.ReactNode }
       label: t('navModel'),
       items: [
         { href: '/models', label: t('navOverview'), icon: Bot },
+        { href: '/models/pricing', label: tNav('modelPricingNav'), icon: Coins },
+        { href: '/models/openclaw', label: t('openclaw.title'), icon: Rocket },
         { href: '/models/channels', label: t('navChannels'), icon: Cable },
         { href: '/available-channels', label: t('navAvailable'), icon: Cloud },
       ],

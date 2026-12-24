@@ -36,6 +36,7 @@ export interface ServerTextOp {
   index?: number
   delete?: number
   insert?: string
+  baseSeq?: number
 }
 
 export interface ServerOp {
@@ -221,7 +222,7 @@ async function writeServerUnlocked(
 }
 
 async function withServerLock<T>(
-  id: string,
+  _id: string,
   env: NodeJS.ProcessEnv,
   fn: () => Promise<T>,
 ): Promise<T> {
@@ -273,6 +274,57 @@ function snapshotSince(s: ServerSnapshot, sinceSeq: number): ServerSnapshot {
 
 function plainObject(v: unknown): v is Record<string, unknown> {
   return Boolean(v) && typeof v === 'object' && !Array.isArray(v)
+}
+
+function transformTextOp(
+  op: ServerTextOp | null | undefined,
+  journal: ServerOp[],
+  key: string,
+): ServerTextOp | null | undefined {
+  if (!op) return op
+  if (op.baseSeq !== undefined) {
+    if (typeof op.baseSeq !== 'number' || !Number.isFinite(op.baseSeq)) {
+      throw new ArtifactRuntimeError('invalid_argument', 'textOp.baseSeq must be a number', 400)
+    }
+  }
+  if (op.set !== undefined || !op.baseSeq || op.baseSeq <= 0) return op
+  const count = (v: unknown): number =>
+    typeof v === 'number' && Number.isFinite(v) ? Math.max(Math.trunc(v), 0) : 0
+  let idx = count(op.index)
+  let del = count(op.delete)
+  for (const prev of journal) {
+    if ((prev.seq ?? 0) <= op.baseSeq || prev.kind !== 'text' || prev.key !== key || !prev.textOp) {
+      continue
+    }
+    const pt = prev.textOp
+    if (pt.set !== undefined) continue
+    const pIdx = count(pt.index)
+    const pDel = count(pt.delete)
+    const pIns = Array.from(typeof pt.insert === 'string' ? pt.insert : '').length
+    const pEnd = pIdx + pDel
+    const myEnd = idx + del
+    if (pEnd <= idx) {
+      idx += pIns - pDel
+    } else if (pIdx >= myEnd) {
+      // 前序编辑起点不在本次删除范围内，无需移动
+    } else if (pIdx <= idx && pEnd >= myEnd) {
+      idx = pIdx + pIns
+      del = 0
+    } else if (pIdx < idx) {
+      const overlap = pEnd - idx
+      del = Math.max(0, del - overlap)
+      idx = pIdx + pIns
+    } else {
+      const overlap = Math.min(myEnd, pEnd) - pIdx
+      del = Math.max(0, del - overlap)
+    }
+  }
+  return {
+    index: Math.max(idx, 0),
+    delete: Math.max(del, 0),
+    insert: typeof op.insert === 'string' ? op.insert : '',
+    baseSeq: op.baseSeq,
+  }
 }
 
 function applyTextOp(cur: string, op: ServerTextOp | null | undefined): string {
@@ -343,7 +395,9 @@ function applyServerOps(s: ServerSnapshot, incoming: ServerOp[], who: { id?: str
       if (typeof op.key !== 'string' || !op.key) {
         throw new ArtifactRuntimeError('invalid_argument', 'text op requires key', 400)
       }
-      s.texts[op.key] = applyTextOp(s.texts[op.key] ?? '', op.textOp)
+      const effOp = transformTextOp(op.textOp, s.journal, op.key)
+      op.textOp = effOp
+      s.texts[op.key] = applyTextOp(s.texts[op.key] ?? '', effOp)
     } else if (kind === 'custom') {
       // Handled by the optional _server.js reducer.
     } else {

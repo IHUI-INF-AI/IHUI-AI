@@ -5,6 +5,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { fetchApi } from '@/lib/api'
 import {
   MCP_APP_PROTOCOL_VERSION,
@@ -52,6 +53,7 @@ interface ToolCallResult {
  * 一切副作用必须经宿主桥。
  */
 export function McpAppFrame({ server, uri, html, title, height = 420 }: McpAppFrameProps) {
+  const t = useTranslations('mcp')
   const frameRef = useRef<HTMLIFrameElement>(null)
   const [doc, setDoc] = useState<string | null>(html ?? null)
   const [error, setError] = useState<string | null>(null)
@@ -64,7 +66,7 @@ export function McpAppFrame({ server, uri, html, title, height = 420 }: McpAppFr
       return
     }
     if (!server) {
-      setError('该资源没有 server 归属,无法读取正文')
+      setError(t('appResourceNoServer'))
       return
     }
     let cancelled = false
@@ -83,7 +85,7 @@ export function McpAppFrame({ server, uri, html, title, height = 420 }: McpAppFr
       }
       const text = res.data?.contents?.find((item) => typeof item.text === 'string')?.text
       if (typeof text !== 'string' || text.length === 0) {
-        setError('该资源没有可渲染的 HTML 正文')
+        setError(t('appResourceNoHtml'))
         return
       }
       setDoc(text)
@@ -106,7 +108,7 @@ export function McpAppFrame({ server, uri, html, title, height = 420 }: McpAppFr
       }
 
       if (!isMcpAppMethod(method)) {
-        reply(rpcError(id, -32601, `未知方法: ${method}`))
+        reply(rpcError(id, -32601, t('appUnknownMethod', { method })))
         return
       }
 
@@ -130,7 +132,7 @@ export function McpAppFrame({ server, uri, html, title, height = 420 }: McpAppFr
       }
 
       if (!server) {
-        reply(rpcError(id, -32601, '该宿主没有 server 归属,不能代理出站'))
+        reply(rpcError(id, -32601, t('appHostNoServer')))
         return
       }
 
@@ -138,7 +140,7 @@ export function McpAppFrame({ server, uri, html, title, height = 420 }: McpAppFr
         if (method === 'tools/call') {
           const name = typeof params.name === 'string' ? params.name : ''
           if (!name) {
-            reply(rpcError(id, -32602, 'tools/call 缺少 name'))
+            reply(rpcError(id, -32602, t('appToolCallMissingName')))
             return
           }
           const args =

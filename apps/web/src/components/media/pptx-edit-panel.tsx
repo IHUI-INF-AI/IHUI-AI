@@ -96,6 +96,28 @@ function slideSizePresetId(cx: number, cy: number): string {
   }
   return 'custom'
 }
+function countTextMatches(text: string, query: string, matchCase: boolean): number {
+  if (!query) return 0
+  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const regex = new RegExp(escaped, matchCase ? 'g' : 'gi')
+  return text.match(regex)?.length ?? 0
+}
+function replaceTextMatches(
+  text: string,
+  query: string,
+  replacement: string,
+  matchCase: boolean,
+): { text: string; count: number } {
+  if (!query) return { text, count: 0 }
+  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const regex = new RegExp(escaped, matchCase ? 'g' : 'gi')
+  let count = 0
+  const next = text.replace(regex, () => {
+    count += 1
+    return replacement
+  })
+  return { text: count > 0 ? next : text, count }
+}
 const FONT_SIZE_OPTIONS = [12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 48, 54, 60, 72]
 const FONT_FAMILY_OPTIONS: readonly { readonly value: string; readonly labelKey: string }[] = [
   { value: '', labelKey: 'fontDefault' },
@@ -190,15 +212,16 @@ const DEFAULT_TABLE_CELL_STYLE: PptxTableCellStyle = {
   borderColor: null,
 }
 
-const CELL_BORDER_WIDTH_OPTIONS: readonly { readonly value: string; readonly labelKey: string }[] = [
-  { value: '', labelKey: 'borderDefault' },
-  { value: '0', labelKey: 'borderNone' },
-  { value: '0.5', labelKey: 'borderWidthValue' },
-  { value: '1', labelKey: 'borderWidthValue' },
-  { value: '1.5', labelKey: 'borderWidthValue' },
-  { value: '2', labelKey: 'borderWidthValue' },
-  { value: '3', labelKey: 'borderWidthValue' },
-]
+const CELL_BORDER_WIDTH_OPTIONS: readonly { readonly value: string; readonly labelKey: string }[] =
+  [
+    { value: '', labelKey: 'borderDefault' },
+    { value: '0', labelKey: 'borderNone' },
+    { value: '0.5', labelKey: 'borderWidthValue' },
+    { value: '1', labelKey: 'borderWidthValue' },
+    { value: '1.5', labelKey: 'borderWidthValue' },
+    { value: '2', labelKey: 'borderWidthValue' },
+    { value: '3', labelKey: 'borderWidthValue' },
+  ]
 
 function sameCellStyle(a: PptxTableCellStyle, b: PptxTableCellStyle): boolean {
   return (
@@ -642,6 +665,9 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
   >({})
   const [hiddenDrafts, setHiddenDrafts] = React.useState<Record<string, boolean>>({})
   const [slideSizeDraft, setSlideSizeDraft] = React.useState<PptxSlideSize | null>(null)
+  const [findQuery, setFindQuery] = React.useState('')
+  const [replaceQuery, setReplaceQuery] = React.useState('')
+  const [findMatchCase, setFindMatchCase] = React.useState(false)
   const [activeSlideKey, setActiveSlideKey] = React.useState<string>('')
   const [loading, setLoading] = React.useState(true)
   const [loadError, setLoadError] = React.useState('')
@@ -677,6 +703,9 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     setTransitionDrafts({})
     setHiddenDrafts({})
     setSlideSizeDraft(null)
+    setFindQuery('')
+    setReplaceQuery('')
+    setFindMatchCase(false)
     nextSlideKey.current = 1
     nextBlockSource.current = 1000
     nextImageSource.current = 1000
@@ -726,6 +755,52 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       ? 1
       : 0
   const activeSlidePreset = slideSizePresetId(activeSlideSize.cx, activeSlideSize.cy)
+  const findMatchCount = React.useMemo(() => {
+    if (!findQuery) return 0
+    let count = 0
+    for (const slide of slides) {
+      for (const block of slide.blocks) {
+        count += countTextMatches(drafts[block.id] ?? block.text, findQuery, findMatchCase)
+      }
+      for (const table of slide.tables) {
+        for (const cell of table.cells) {
+          count += countTextMatches(drafts[cell.id] ?? cell.text, findQuery, findMatchCase)
+        }
+      }
+    }
+    return count
+  }, [slides, drafts, findQuery, findMatchCase])
+  const handleReplaceAll = () => {
+    if (!findQuery) return
+    let total = 0
+    const nextDrafts = { ...drafts }
+    for (const slide of slides) {
+      for (const block of slide.blocks) {
+        const current = drafts[block.id] ?? block.text
+        const result = replaceTextMatches(current, findQuery, replaceQuery, findMatchCase)
+        if (result.count > 0) {
+          nextDrafts[block.id] = result.text
+          total += result.count
+        }
+      }
+      for (const table of slide.tables) {
+        for (const cell of table.cells) {
+          const current = drafts[cell.id] ?? cell.text
+          const result = replaceTextMatches(current, findQuery, replaceQuery, findMatchCase)
+          if (result.count > 0) {
+            nextDrafts[cell.id] = result.text
+            total += result.count
+          }
+        }
+      }
+    }
+    if (total === 0) {
+      toast.error(t('findNoMatch'))
+      return
+    }
+    setDrafts(nextDrafts)
+    toast.success(t('replaceDone', { count: total }))
+  }
   const activeNotes = active ? (notesDrafts[active.key] ?? active.notes ?? '') : ''
   const activeNotesModified = active ? activeNotes !== (active.notes ?? '') : false
   const activeBackground = active
@@ -764,6 +839,26 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
   }
   const setTransitionDraft = (slideKey: string, transition: PptxSlideTransition | null) => {
     setTransitionDrafts((prev) => ({ ...prev, [slideKey]: transition }))
+  }
+  const applyBackgroundToAllSlides = () => {
+    if (!active) return
+    const value = activeBackground
+    setBackgroundDrafts((prev) => {
+      const next = { ...prev }
+      for (const slide of slides) next[slide.key] = value
+      return next
+    })
+    toast.success(t('applyToAllSlidesDone'))
+  }
+  const applyTransitionToAllSlides = () => {
+    if (!active) return
+    const value = activeTransition
+    setTransitionDrafts((prev) => {
+      const next = { ...prev }
+      for (const slide of slides) next[slide.key] = value
+      return next
+    })
+    toast.success(t('applyToAllSlidesDone'))
   }
   const transitionChanges = React.useMemo(() => {
     let count = 0
@@ -2728,7 +2823,9 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                             active.images.length > 0
                               ? t('imageCount', { count: active.images.length })
                               : null,
-                            active.shapes.length > 0 ? t('shapeCount', { count: active.shapes.length }) : null,
+                            active.shapes.length > 0
+                              ? t('shapeCount', { count: active.shapes.length })
+                              : null,
                           ]
                             .filter(Boolean)
                             .join(' · ')}
@@ -2843,6 +2940,57 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                   </div>
 
                   <div
+                    className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-label text-foreground"
+                    data-testid="pptx-edit-find-card"
+                  >
+                    <span className="font-medium">{t('findReplaceTitle')}</span>
+                    <input
+                      value={findQuery}
+                      onChange={(event) => setFindQuery(event.target.value)}
+                      placeholder={t('findPlaceholder')}
+                      aria-label={t('findPlaceholder')}
+                      data-testid="pptx-edit-find-input"
+                      className="h-7 w-32 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-primary"
+                    />
+                    <input
+                      value={replaceQuery}
+                      onChange={(event) => setReplaceQuery(event.target.value)}
+                      placeholder={t('replacePlaceholder')}
+                      aria-label={t('replacePlaceholder')}
+                      data-testid="pptx-edit-replace-input"
+                      className="h-7 w-32 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-primary"
+                    />
+                    <label className="inline-flex cursor-pointer items-center gap-1 text-size-badge text-muted-foreground">
+                      <input
+                        type="checkbox"
+                        checked={findMatchCase}
+                        onChange={(event) => setFindMatchCase(event.target.checked)}
+                        data-testid="pptx-edit-find-match-case"
+                        className="h-3.5 w-3.5 cursor-pointer"
+                      />
+                      {t('findMatchCase')}
+                    </label>
+                    {findQuery ? (
+                      <span
+                        className="text-size-badge text-muted-foreground"
+                        data-testid="pptx-edit-find-count"
+                      >
+                        {t('findMatchCount', { count: findMatchCount })}
+                      </span>
+                    ) : null}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleReplaceAll}
+                      disabled={!findQuery || findMatchCount === 0}
+                      className="ml-auto h-7 gap-1"
+                      data-testid="pptx-edit-replace-all"
+                    >
+                      {t('replaceAll')}
+                    </Button>
+                  </div>
+
+                  <div
                     className="rounded-md border border-border bg-background px-3 py-2 text-label text-muted-foreground"
                     data-testid={`pptx-edit-background-card-${activeNumber}`}
                   >
@@ -2855,19 +3003,30 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                           </span>
                         ) : null}
                       </div>
-                      {activeBackgroundModified ? (
+                      <div className="flex items-center gap-1">
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => setBackgroundDraft(active.key, active.background)}
-                          aria-label={t('restoreBackgroundAria')}
-                          data-testid={`pptx-edit-background-reset-${activeNumber}`}
+                          onClick={applyBackgroundToAllSlides}
+                          data-testid={`pptx-edit-background-apply-all-${activeNumber}`}
                           className="h-7 gap-1"
                         >
-                          <RotateCcw className="h-3.5 w-3.5" />
-                          {t('restoreOriginalBackground')}
+                          {t('applyToAllSlides')}
                         </Button>
-                      ) : null}
+                        {activeBackgroundModified ? (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setBackgroundDraft(active.key, active.background)}
+                            aria-label={t('restoreBackgroundAria')}
+                            data-testid={`pptx-edit-background-reset-${activeNumber}`}
+                            className="h-7 gap-1"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" />
+                            {t('restoreOriginalBackground')}
+                          </Button>
+                        ) : null}
+                      </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <select
@@ -2928,25 +3087,36 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                           </span>
                         ) : null}
                       </div>
-                      {activeTransitionModified ? (
+                      <div className="flex items-center gap-1">
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => {
-                            setTransitionDrafts((prev) => {
-                              const next = { ...prev }
-                              delete next[active.key]
-                              return next
-                            })
-                          }}
-                          aria-label={t('restoreTransitionAria')}
-                          data-testid={`pptx-edit-transition-reset-${activeNumber}`}
+                          onClick={applyTransitionToAllSlides}
+                          data-testid={`pptx-edit-transition-apply-all-${activeNumber}`}
                           className="h-7 gap-1"
                         >
-                          <RotateCcw className="h-3.5 w-3.5" />
-                          {t('restoreOriginalTransition')}
+                          {t('applyToAllSlides')}
                         </Button>
-                      ) : null}
+                        {activeTransitionModified ? (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              setTransitionDrafts((prev) => {
+                                const next = { ...prev }
+                                delete next[active.key]
+                                return next
+                              })
+                            }}
+                            aria-label={t('restoreTransitionAria')}
+                            data-testid={`pptx-edit-transition-reset-${activeNumber}`}
+                            className="h-7 gap-1"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" />
+                            {t('restoreOriginalTransition')}
+                          </Button>
+                        ) : null}
+                      </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <select
@@ -3142,14 +3312,12 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                       {shape.name}
                                     </span>
                                     <span className="shrink-0 text-size-badge text-muted-foreground">
-                                      {
-                                        (() => {
-                                          const preset = SHAPE_PRESET_OPTIONS.find(
-                                            (option) => option.value === state.preset,
-                                          )
-                                          return preset ? t(preset.labelKey) : null
-                                        })()
-                                      }
+                                      {(() => {
+                                        const preset = SHAPE_PRESET_OPTIONS.find(
+                                          (option) => option.value === state.preset,
+                                        )
+                                        return preset ? t(preset.labelKey) : null
+                                      })()}
                                     </span>
                                     {shape.added ? (
                                       <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
@@ -3167,7 +3335,9 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => resetShape(shape)}
-                                        aria-label={t('restoreShapeStyleAria', { name: shape.name })}
+                                        aria-label={t('restoreShapeStyleAria', {
+                                          name: shape.name,
+                                        })}
                                         data-testid={`pptx-edit-shape-reset-${activeNumber}-${shape.sourceIndex}`}
                                         className="h-7 gap-1"
                                       >
@@ -3697,7 +3867,9 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                   <option value={style.letterSpacingPt}>
                                     {style.letterSpacingPt > 0
                                       ? t('spacingWide', { value: style.letterSpacingPt })
-                                      : t('spacingTight', { value: Math.abs(style.letterSpacingPt) })}
+                                      : t('spacingTight', {
+                                          value: Math.abs(style.letterSpacingPt),
+                                        })}
                                   </option>
                                 ) : null}
                                 {LETTER_SPACING_OPTIONS.map((item) => (
@@ -4229,7 +4401,9 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                       letterSpacingPt: Number(event.target.value),
                                     })
                                   }
-                                  aria-label={t('letterSpacingFieldAria', { name: selectedCell.name })}
+                                  aria-label={t('letterSpacingFieldAria', {
+                                    name: selectedCell.name,
+                                  })}
                                   title={t('letterSpacingTitle')}
                                   data-testid={`pptx-edit-cell-letterspacing-${activeNumber}-${table.sourceIndex}`}
                                   className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
@@ -4240,8 +4414,12 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                   ) ? (
                                     <option value={selectedCellStyle.letterSpacingPt ?? 0}>
                                       {(selectedCellStyle.letterSpacingPt ?? 0) > 0
-                                        ? t('spacingWide', { value: selectedCellStyle.letterSpacingPt })
-                                        : t('spacingTight', { value: Math.abs(selectedCellStyle.letterSpacingPt ?? 0) })}
+                                        ? t('spacingWide', {
+                                            value: selectedCellStyle.letterSpacingPt,
+                                          })
+                                        : t('spacingTight', {
+                                            value: Math.abs(selectedCellStyle.letterSpacingPt ?? 0),
+                                          })}
                                     </option>
                                   ) : null}
                                   {LETTER_SPACING_OPTIONS.map((option) => (
@@ -4358,7 +4536,9 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                             : 1,
                                       })
                                     }
-                                    aria-label={t('shapeBorderColorAria', { name: selectedCell.name })}
+                                    aria-label={t('shapeBorderColorAria', {
+                                      name: selectedCell.name,
+                                    })}
                                     data-testid={`pptx-edit-cell-bordercolor-${activeNumber}-${table.sourceIndex}`}
                                     className="h-4 w-4 cursor-pointer border-0 bg-transparent p-0"
                                   />
@@ -4383,7 +4563,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                         setTableDimension(table, 'columnWidth', selectedCol, next)
                                       }
                                     }}
-                                    aria-label={t('tableColumnWidthAria', { name: table.name, col: selectedCol + 1 })}
+                                    aria-label={t('tableColumnWidthAria', {
+                                      name: table.name,
+                                      col: selectedCol + 1,
+                                    })}
                                     data-testid={`pptx-edit-table-colwidth-${activeNumber}-${table.sourceIndex}`}
                                     className="h-5 w-12 bg-transparent text-right tabular-nums text-label text-foreground outline-none"
                                   />
@@ -4407,7 +4590,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                         setTableDimension(table, 'rowHeight', selectedRow, next)
                                       }
                                     }}
-                                    aria-label={t('tableRowHeightAria', { name: table.name, row: selectedRow + 1 })}
+                                    aria-label={t('tableRowHeightAria', {
+                                      name: table.name,
+                                      row: selectedRow + 1,
+                                    })}
                                     data-testid={`pptx-edit-table-rowheight-${activeNumber}-${table.sourceIndex}`}
                                     className="h-5 w-12 bg-transparent text-right tabular-nums text-label text-foreground outline-none"
                                   />

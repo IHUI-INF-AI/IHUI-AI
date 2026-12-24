@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { AlertTriangle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Modal } from './Modal'
@@ -39,18 +40,23 @@ interface ConfirmDialogProps {
 
 export function ConfirmDialog({
   open,
-  title = '确认操作',
+  title,
   description,
   content,
-  confirmText = '确认',
-  cancelText = '取消',
+  confirmText,
+  cancelText,
   variant = 'default',
   hideCancel = false,
   onConfirm,
   onCancel,
   loading = false,
-  loadingText = '处理中...',
+  loadingText,
 }: ConfirmDialogProps) {
+  const t = useTranslations('common')
+  const resolvedTitle = title ?? t('confirmTitle')
+  const resolvedConfirm = confirmText ?? t('confirm')
+  const resolvedCancel = cancelText ?? t('cancel')
+  const resolvedLoading = loadingText ?? t('processing')
   const danger = variant === 'danger' || variant === 'destructive'
   const body = content ?? description
   return (
@@ -60,7 +66,7 @@ export function ConfirmDialog({
       title={
         <div className="flex items-center gap-2">
           {danger && <AlertTriangle className="h-5 w-5 text-destructive" />}
-          {title}
+          {resolvedTitle}
         </div>
       }
       size="sm"
@@ -74,7 +80,7 @@ export function ConfirmDialog({
               data-testid="confirm-cancel-button"
               className="rounded-md border border-line-container bg-foreground/5 px-3 text-label font-medium text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground"
             >
-              {cancelText}
+              {resolvedCancel}
             </Button>
           )}
           <TapTarget
@@ -86,7 +92,7 @@ export function ConfirmDialog({
               danger ? 'bg-destructive' : 'bg-primary',
             )}
           >
-            {loading ? loadingText : confirmText}
+            {loading ? resolvedLoading : resolvedConfirm}
           </TapTarget>
         </>
       }

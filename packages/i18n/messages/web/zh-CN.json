@@ -15703,7 +15703,13 @@
     "searchNoMatch": "没有找到「{query}」· 按 Enter 直接搜索",
     "searchPanelHintNav": "↑↓ 选择 · Enter 搜索 · Esc 关闭",
     "searchPanelHintSubmit": "Enter 搜索 · Esc 关闭",
-    "searchPopular": "热门搜索"
+    "searchPopular": "热门搜索",
+    "processing": "处理中...",
+    "capabilityCopyPathAria": "复制落位路径 {target}",
+    "capabilityMountedView": "挂载视图:",
+    "capabilityEmpty": "无匹配能力,请调整筛选条件。",
+    "capabilityFooterPrefix": "{lead}的静态展示,不含运行时代码;每条能力的实际实现进度以",
+    "capabilityFooterSuffix": "对应登记行为准。"
   },
   "contactPage": {
     "addressTitle": "公司地址",
@@ -21345,7 +21351,12 @@
     "retry": "重新加载",
     "selectResource": "选择一项资源查看内容",
     "noServers": "暂未接入外部工具，请先在“已接入工具”中添加",
-    "noTools": "该外部工具暂未提供可调用的能力"
+    "noTools": "该外部工具暂未提供可调用的能力",
+    "appResourceNoServer": "该资源没有 server 归属,无法读取正文",
+    "appResourceNoHtml": "该资源没有可渲染的 HTML 正文",
+    "appUnknownMethod": "未知方法: {method}",
+    "appHostNoServer": "该宿主没有 server 归属,不能代理出站",
+    "appToolCallMissingName": "tools/call 缺少 name"
   },
   "mcpStore": {
     "title": "工具扩展",
@@ -41126,7 +41137,17 @@
     "tableColumnWidthAria": "{name} 第 {col} 列列宽",
     "cm": "厘米",
     "rowHeight": "行高",
-    "tableRowHeightAria": "{name} 第 {row} 行行高"
+    "tableRowHeightAria": "{name} 第 {row} 行行高",
+    "findReplaceTitle": "查找与替换",
+    "findPlaceholder": "查找内容",
+    "replacePlaceholder": "替换为",
+    "findMatchCase": "区分大小写",
+    "findMatchCount": "找到 {count} 处",
+    "replaceAll": "全部替换",
+    "replaceDone": "已替换 {count} 处",
+    "findNoMatch": "没有找到匹配内容",
+    "applyToAllSlides": "应用到全部幻灯片",
+    "applyToAllSlidesDone": "已应用到全部幻灯片"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "读取表格文件失败，请确认文件没有损坏。",
