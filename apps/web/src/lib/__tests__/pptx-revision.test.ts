@@ -2613,5 +2613,29 @@ describe('pptx-revision', () => {
     })
     expect(missing.reason).toBe('chart-missing')
   })
+
+  it('原本没有标题的图表补写标题后能重新解析出来', async () => {
+    const original = await makeChartPptx()
+    const zip = await JSZip.loadAsync(original)
+    const xml = await zip.file('ppt/charts/chart1.xml')!.async('string')
+    zip.file('ppt/charts/chart1.xml', xml.replace(/<c:title>[\s\S]*?<\/c:title>/, ''))
+    const noTitle = await zip.generateAsync({ type: 'arraybuffer' })
+    const before = await extractPptxEditorSeed(noTitle)
+    expect(before.slides[0]?.charts[0]?.data.title).toBe('')
+    const result = await patchPptxEdits(noTitle, {
+      chartEdits: [
+        {
+          chartPath: 'ppt/charts/chart1.xml',
+          data: {
+            ...before.slides[0]!.charts[0]!.data,
+            title: '新增标题',
+          },
+        },
+      ],
+    })
+    expect(result.reason).toBeUndefined()
+    const after = await extractPptxEditorSeed(result.bytes!.buffer as ArrayBuffer)
+    expect(after.slides[0]?.charts[0]?.data.title).toBe('新增标题')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
