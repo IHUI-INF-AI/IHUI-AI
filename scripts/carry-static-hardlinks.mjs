@@ -17,6 +17,11 @@ if (!targetDir || srcDirs.length === 0) {
   process.exit(2);
 }
 
+// 2026-12-25: 生产实测 3.5 万条硬链接并发 32 会在切流前把整机磁盘/Defender 队列打满,
+// 连活跃色 blue 的 SSR 都可能被拖过 8s 上游超时;改为默认 4 路平滑创建,耗时换稳定,
+// 仍远小于预热窗口。可用 IHUI_STATIC_CARRY_CONCURRENCY 覆盖(1-16)。
+const CARRY_CONCURRENCY = Math.min(16, Math.max(1, Number(process.env.IHUI_STATIC_CARRY_CONCURRENCY || 4) || 4));
+
 let linked = 0;
 let copied = 0;
 let skipped = 0;
@@ -102,7 +107,7 @@ if (fs.existsSync(targetDir)) {
     if (!st.isDirectory()) continue;
     const items = [];
     collect(srcRoot, '', items);
-    await processItems(items, 32);
+    await processItems(items, CARRY_CONCURRENCY);
   }
 }
 
