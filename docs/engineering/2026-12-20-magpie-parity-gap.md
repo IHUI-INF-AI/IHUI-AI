@@ -3268,3 +3268,13 @@
 - **验证读数**：`relay-magpie-artifacts-runtime.test.ts` **7/7** 通过（原 6 例 + 新增 1 例，HTTP 用例在同一文件内扩展）；隔离 TypeScript `[api] TOTAL_DIAGS 48 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：后端直接复用核心 `publishArtifact`、`applyPublishEdits` 及既有版本冲突/标签/审计字段，没有另写补丁引擎或第二个发布接口；运行时继续通过现有 `post("publish", ...)`、`reloadPageSoon`、`artifactNS` 挂载，不新增协议端点。
 - **边界说明**：`edits` 为空/超过 100 条/字段类型不对一律在 HTTP 入口拒绝且不产生新版本；`edits` 只能改已有文本文件，二进制、文件不存在、`old_str` 匹配多处且未设 `replace_all` 由核心返回 400 且版本号不变；`live_doc` 区域补丁失败（如区域内有重复片段）自动回落整页发布；非 `live_doc` 页面若含 `artifact-sync` 仍按上游语义拒绝保存；冲突时自动重载页面但调用方 Promise 仍收到 `conflict` 错误，避免误以为保存成功。
+
+### 第 460 批（2026-12-24）：db 监听补齐刷新风暴检测与 50ms 合并节流
+
+- **缺口与目标**：上游最新 `internal/artifact/runtime.js` 的 `db` 监听器 `reader(read,error)` 会按 1 秒窗口统计刷新次数：超过 50 次/秒时只告警一次（`db.onSnapshot: high-frequency refresh storm detected (>50/sec); throttling listener`），并把后续刷新合并到单个 50ms 定时器；读取报 `unavailable` 时监听保持存活等待下次事件，其它致命错误才摘除监听并回调错误。本仓 `docRef.onSnapshot`/`queryRef.onSnapshot` 此前每次通知都直接发请求、遇到任何错误只回调但监听不摘除，页面高频写入时会把数据库请求打爆。
+- **实现**：
+  - `services/relay-magpie-artifacts-runtime.ts`：新增 `snapshotFail` 与 `snapshotReader(read,error)`，实现单飞读取（读取中再次触发只记 `again`，完成后补读一次）、1 秒窗口计数与 `>50` 次告警一次、`stormTimer` 50ms 合并定时器，以及 `unavailable` 不致命、其它错误标记 `dead` 并执行清理（移除监听、清轮询、断开连接）后回调错误；`docRef.onSnapshot` 与 `queryRef.onSnapshot` 均改用 `snapshotReader`，保留原有数据去重、按路径匹配与查询 5 秒轮询，并在退订时清理监听、定时器和连接（同时移除原先引用未定义 `this.touch` 的死变量）。
+  - `tests/relay-magpie-artifacts-runtime.test.ts`：新增 `makeDbRuntime` 夹具（可控读取错误、假定时器/间隔与告警收集），覆盖 1 秒内连续 60 次写入时前 50 次立即读取、第 51 次起只排一个 50ms 定时器并告警一次、定时器触发补读最新值、同一风暴窗口继续写入不重复告警并再次合并、退订后清理轮询且不再读取；另覆盖首次 `unavailable` 不触发错误回调、后续写入仍能读到新值、`revoked` 致命错误只回调一次并摘除监听与轮询、查询监听致命错误同样停止 5 秒轮询。
+- **验证读数**：`relay-magpie-artifacts-runtime.test.ts` **9/9** 通过（原 7 例 + 新增 2 例）；隔离 TypeScript `[api] TOTAL_DIAGS 48 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：在既有 `docRef`/`queryRef` 的 `onSnapshot` 与 `listeners`/`connect`/`disconnect` 基础设施上原地接入统一 `snapshotReader`，没有另建订阅层或第二套事件通道；错误模型沿用现有 `DbError` 的 `e.code`。
+- **边界说明**：风暴窗口为滑动重置的固定 1 秒桶（与上游一致：距上次窗口起点满 1 秒即重置计数与告警标记）；`promise` 读取中合并为末次补读，不会并发重入；`unavailable` 时不自动重试，等待下一次事件/查询 5 秒轮询；其它错误按上游语义永久停止该监听并清理轮询，退订函数重复调用安全；正常速率（≤50 次/秒）行为与上一批完全一致。

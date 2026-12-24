@@ -42,6 +42,113 @@ function extractToken(html: string): string {
   return (JSON.parse(m[1]!) as { token: string }).token
 }
 
+interface DbRuntimeTimer {
+  fn: () => void
+  ms: number
+  cleared: boolean
+}
+
+function makeDbRuntime() {
+  const ops: Record<string, number> = {}
+  const warnings: string[] = []
+  const timers: DbRuntimeTimer[] = []
+  const intervals: DbRuntimeTimer[] = []
+  let docData: Record<string, unknown> | null = { n: 1 }
+  let readError: string | null = null
+  const win: Record<string, unknown> = {
+    __MAGPIE_ARTIFACT__: {
+      api: '/a/db',
+      token: 'tok',
+      caps: { db: {} },
+      version: 1,
+      pinned: true,
+      home: '/a/db/',
+      viewer: { id: 'owner', owner: true, guest: false },
+    },
+  }
+  const ctx = {
+    window: win,
+    fetch: async (_url: string, init: { body: string }) => {
+      const body = JSON.parse(init.body) as { op: string; data?: Record<string, unknown> }
+      ops[body.op] = (ops[body.op] || 0) + 1
+      if ((body.op === 'get' || body.op === 'query') && readError) {
+        return {
+          ok: false,
+          status: 503,
+          text: async () => JSON.stringify({ error: { code: readError, message: 'down' } }),
+        }
+      }
+      if (body.op === 'get') {
+        return {
+          ok: true,
+          status: 200,
+          text: async () =>
+            JSON.stringify({ doc: docData ? { id: 'd1', data: docData, version: 1 } : null }),
+        }
+      }
+      if (body.op === 'query') {
+        return {
+          ok: true,
+          status: 200,
+          text: async () =>
+            JSON.stringify({
+              docs: docData
+                ? [{ id: 'd1', path: 'tasks/d1', data: docData, version: 1, updated: 1 }]
+                : [],
+            }),
+        }
+      }
+      if (body.op === 'set') docData = body.data ?? null
+      return { ok: true, status: 200, text: async () => '{}' }
+    },
+    setTimeout: (fn: () => void, ms: number) => {
+      timers.push({ fn, ms, cleared: false })
+      return timers.length
+    },
+    clearTimeout: (id: number) => {
+      const t = timers[id - 1]
+      if (t) t.cleared = true
+    },
+    setInterval: (fn: () => void, ms: number) => {
+      intervals.push({ fn, ms, cleared: false })
+      return intervals.length
+    },
+    clearInterval: (id: number) => {
+      const t = intervals[id - 1]
+      if (t) t.cleared = true
+    },
+    console: {
+      warn: (...args: unknown[]) => warnings.push(args.map(String).join(' ')),
+      log: () => {},
+      error: () => {},
+    },
+    document: { querySelector: () => null },
+    location: { reload: () => {} },
+    Promise,
+    Object,
+    Array,
+    JSON,
+    String,
+    Error,
+    Uint8Array,
+  }
+  runInNewContext(ARTIFACT_RUNTIME_JS, ctx)
+  return {
+    win,
+    ops,
+    warnings,
+    timers,
+    intervals,
+    setReadError: (code: string | null) => {
+      readError = code
+    },
+  }
+}
+
+const settle = async () => {
+  for (let i = 0; i < 20; i++) await Promise.resolve()
+}
+
 describe('artifact runtime token, injection and shim', () => {
   it('issues deterministic HMAC tokens, verifies them and sanitizes SVG', async () => {
     const a = await artifactPageToken('a'.repeat(26))
@@ -373,6 +480,141 @@ describe('artifact runtime token, injection and shim', () => {
       code: 'conflict',
     })
     expect(reloads).toBe(4)
+  })
+
+  it('throttles db.onSnapshot refresh storms above 50/sec and warns once per burst', async () => {
+    const rt = makeDbRuntime()
+    const claude = rt.win.claude as { use: (name: string) => Promise<Record<string, unknown>> }
+    const db = (await claude.use('db')) as {
+      collection: (p: string) => {
+        doc: (id: string) => {
+          set: (d: Record<string, unknown>) => Promise<void>
+          onSnapshot: (
+            next: (s: { data: () => { n: number } }) => void,
+            error: (e: unknown) => void,
+          ) => () => void
+        }
+      }
+    }
+    const ref = db.collection('tasks').doc('d1')
+    const seen: number[] = []
+    let errors = 0
+    const off = ref.onSnapshot(
+      (s) => seen.push(s.data().n),
+      () => errors++,
+    )
+    await settle()
+    expect(rt.ops.get).toBe(1)
+    expect(seen).toEqual([1])
+    for (let i = 0; i < 60; i++) {
+      await ref.set({ n: i + 2 })
+      await settle()
+    }
+    // 1 秒窗口内第 51 次刷新起不再立即读取，只安排一次 50ms 合并定时器。
+    expect(rt.ops.get).toBe(50)
+    expect(rt.warnings).toEqual([
+      'db.onSnapshot: high-frequency refresh storm detected (>50/sec); throttling listener',
+    ])
+    expect(errors).toBe(0)
+    expect(rt.timers).toHaveLength(1)
+    expect(rt.timers[0]!.ms).toBe(50)
+    rt.timers[0]!.fn()
+    await settle()
+    expect(rt.ops.get).toBe(51)
+    expect(seen.at(-1)).toBe(61)
+    // 同一风暴窗口内继续写入：不重复告警，仍按 50ms 合并。
+    await ref.set({ n: 99 })
+    await settle()
+    expect(rt.warnings).toHaveLength(1)
+    expect(rt.ops.get).toBe(51)
+    expect(rt.timers).toHaveLength(2)
+    rt.timers[1]!.fn()
+    await settle()
+    expect(rt.ops.get).toBe(52)
+    expect(seen.at(-1)).toBe(99)
+    const beforeOff = rt.ops.get
+    off()
+    expect(rt.intervals.length).toBeGreaterThan(0)
+    expect(rt.intervals.every((i) => i.cleared)).toBe(true)
+    await ref.set({ n: 100 })
+    await settle()
+    expect(rt.ops.get).toBe(beforeOff)
+    expect(seen.at(-1)).toBe(99)
+    expect(errors).toBe(0)
+  })
+
+  it('keeps db.onSnapshot alive on unavailable reads and tears down on fatal errors', async () => {
+    const rt = makeDbRuntime()
+    const claude = rt.win.claude as { use: (name: string) => Promise<Record<string, unknown>> }
+    const db = (await claude.use('db')) as {
+      collection: (p: string) => {
+        doc: (id: string) => {
+          set: (d: Record<string, unknown>) => Promise<void>
+          onSnapshot: (
+            next: (s: { data: () => { n: number } }) => void,
+            error: (e: { code?: string }) => void,
+          ) => () => void
+        }
+        where: (
+          f: string,
+          op: string,
+          v: unknown,
+        ) => {
+          onSnapshot: (
+            next: (s: unknown) => void,
+            error: (e: { code?: string }) => void,
+          ) => () => void
+        }
+      }
+    }
+    const ref = db.collection('tasks').doc('d1')
+    const seen: number[] = []
+    const errors: Array<{ code?: string }> = []
+    rt.setReadError('unavailable')
+    const off = ref.onSnapshot(
+      (s) => seen.push(s.data().n),
+      (e) => errors.push(e),
+    )
+    await settle()
+    expect(seen).toEqual([])
+    expect(errors).toEqual([])
+    expect(rt.ops.get).toBe(1)
+    // unavailable 后监听保持存活：下一次写入通知仍能读到新数据。
+    rt.setReadError(null)
+    await ref.set({ n: 2 })
+    await settle()
+    expect(seen).toEqual([2])
+    expect(errors).toEqual([])
+    // 非 unavailable 的致命错误：通知调用方并摘除监听与轮询。
+    rt.setReadError('revoked')
+    await ref.set({ n: 3 })
+    await settle()
+    expect(errors).toHaveLength(1)
+    expect(errors[0]).toMatchObject({ code: 'revoked' })
+    expect(seen).toEqual([2])
+    expect(rt.intervals.length).toBeGreaterThan(0)
+    expect(rt.intervals.every((i) => i.cleared)).toBe(true)
+    const afterFatal = rt.ops.get
+    rt.setReadError(null)
+    await ref.set({ n: 4 })
+    await settle()
+    expect(seen).toEqual([2])
+    expect(rt.ops.get).toBe(afterFatal)
+    off()
+    // 查询监听同样在致命错误时停止 5 秒轮询并回报错误。
+    rt.setReadError('revoked')
+    const qOff = db
+      .collection('tasks')
+      .where('n', '==', 1)
+      .onSnapshot(
+        () => {},
+        (e) => errors.push(e),
+      )
+    await settle()
+    expect(errors).toHaveLength(2)
+    expect(errors[1]).toMatchObject({ code: 'revoked' })
+    expect(rt.intervals.at(-1)!.cleared).toBe(true)
+    qOff()
   })
 })
 
