@@ -294,17 +294,18 @@ export function TiptapToolbar({
               active={editor.isActive('codeBlock')}
             />
             <Sep />
+            <ToolbarBtn icon={ImageIcon} title={t('image')} onClick={() => void handleSetImage()} />
+          </>
+        ) : null}
+        {!markdownMode ? (
+          <>
+            <Sep />
             <ToolbarBtn
               icon={LinkIcon}
               title={t('link')}
               onClick={() => void handleSetLink()}
               active={editor.isActive('link')}
             />
-            <ToolbarBtn icon={ImageIcon} title={t('image')} onClick={() => void handleSetImage()} />
-          </>
-        ) : null}
-        {!markdownMode ? (
-          <>
             <Sep />
             <ToolbarBtn
               icon={AlignLeft}

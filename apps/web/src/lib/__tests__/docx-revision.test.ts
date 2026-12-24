@@ -133,6 +133,64 @@ describe('docx 富文本编辑写回', () => {
     expect(xml).toContain('w:val="Heading2"')
     expect(countParagraphs(xml)).toBe(2)
   })
+
+  it('编辑器 HTML 外部超链接解析为 run 标记并拒绝危险协议', () => {
+    const paragraphs = parseEditorHtmlToParagraphs(
+      '<p>访问<a href="https://example.com/docs?x=1&amp;y=2">示例</a>和<a href="javascript:alert(1)">坏链接</a></p>',
+    )
+    expect(paragraphs[0]?.runs.map((run) => run.text).join('')).toBe('访问示例和坏链接')
+    expect(paragraphs[0]?.runs.find((run) => run.text === '示例')?.hyperlink).toBe(
+      'https://example.com/docs?x=1&y=2',
+    )
+    expect(paragraphs[0]?.runs.find((run) => run.text === '坏链接')?.hyperlink).toBeUndefined()
+    const protocolLess = parseEditorHtmlToParagraphs('<p><a href="www.example.com">站点</a></p>')
+    expect(protocolLess[0]?.runs[0]?.hyperlink).toBe('https://www.example.com')
+  })
+
+  it('把外部超链接写回 docx 关系文件，种子可还原为可点击链接', async () => {
+    const bytes = await makeDocx(['访问示例链接'])
+    const seed = await extractDocxEditorSeed(bytes)
+    const paragraphs = parseEditorHtmlToParagraphs(
+      '<p>访问<a href="https://example.com/docs">示例链接</a>完成</p>',
+    )
+    const patched = await patchDocxRichParagraphs(bytes, seed.paragraphs.join('\n'), paragraphs)
+    expect(patched.bytes).toBeTruthy()
+    const xml = await readDocumentXml(patched.bytes!)
+    expect(xml).toContain('<w:hyperlink r:id="rId')
+    expect(xml).toContain('w:history="1"')
+    expect(xml).toContain('示例链接')
+    const zip = await JSZip.loadAsync(patched.bytes!)
+    const rels = (await zip.file('word/_rels/document.xml.rels')?.async('string')) ?? ''
+    expect(rels).toContain('/hyperlink')
+    expect(rels).toContain('Target="https://example.com/docs"')
+    expect(rels).toContain('TargetMode="External"')
+    const roundTrip = await extractDocxEditorSeed(patched.bytes!)
+    expect(roundTrip.html).toContain('<a href="https://example.com/docs"')
+    expect(roundTrip.html).toContain('示例链接')
+    const reparsed = parseEditorHtmlToParagraphs(roundTrip.html)
+    expect(reparsed[0]?.runs.some((run) => run.hyperlink === 'https://example.com/docs')).toBe(true)
+  })
+
+  it('同一段落多个链接各自分配关系，危险协议不写入超链接', async () => {
+    const bytes = await makeDocx(['查看官网和邮箱'])
+    const seed = await extractDocxEditorSeed(bytes)
+    const paragraphs = parseEditorHtmlToParagraphs(
+      '<p>查看<a href="https://example.com">官网</a>和<a href="mailto:hi@example.com">邮箱</a></p>',
+    )
+    const patched = await patchDocxRichParagraphs(bytes, seed.paragraphs.join('\n'), paragraphs)
+    const xml = await readDocumentXml(patched.bytes!)
+    expect((xml.match(/<w:hyperlink /g) ?? []).length).toBe(2)
+    const zip = await JSZip.loadAsync(patched.bytes!)
+    const rels = (await zip.file('word/_rels/document.xml.rels')?.async('string')) ?? ''
+    expect(rels).toContain('Target="https://example.com"')
+    expect(rels).toContain('Target="mailto:hi@example.com"')
+
+    const bad = parseEditorHtmlToParagraphs('<p><a href="javascript:alert(1)">危险链接</a></p>')
+    const badPatched = await patchDocxRichParagraphs(bytes, seed.paragraphs.join('\n'), bad)
+    expect(badPatched.bytes).toBeTruthy()
+    const badXml = await readDocumentXml(badPatched.bytes!)
+    expect(badXml).not.toContain('<w:hyperlink')
+  })
 })
 
 describe('docx 字符与段落格式写回', () => {
