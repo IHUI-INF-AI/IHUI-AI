@@ -5104,7 +5104,8 @@
       "titleRequired": "タイトルを入力してください",
       "total": "合計 {total} 件",
       "unpublished": "未公開",
-      "updateSuccess": "更新しました"
+      "updateSuccess": "更新しました",
+      "export": "エクスポート"
     },
     "notificationLogs": {
       "all": "すべて",
@@ -6803,7 +6804,32 @@
       "viewTitle": "ワークフロー"
     },
     "title": "管理后台",
-    "oauthApps": "OAuth アプリ",
+    "oauthApps": {
+      "0": "O",
+      "1": "A",
+      "2": "u",
+      "3": "t",
+      "4": "h",
+      "5": " ",
+      "6": "ア",
+      "7": "プ",
+      "8": "リ",
+      "title": "OAuth アプリ管理",
+      "subtitle": "オープンプラットフォームの OAuth アプリを管理",
+      "create": "アプリを作成",
+      "nameRequired": "アプリ名を入力してください",
+      "ownerIdRequired": "所属ユーザー ID を入力してください",
+      "colName": "アプリ名",
+      "colOwner": "所属ユーザー",
+      "colRedirect": "コールバック URL",
+      "colScopes": "権限",
+      "colStatus": "ステータス",
+      "colActions": "操作",
+      "enable": "有効化",
+      "disable": "無効化",
+      "deleteApp": "アプリを削除",
+      "empty": "アプリはありません"
+    },
     "pointsMall": "ポイントショップ",
     "post": "帖子管理",
     "promotionRule": "プロモーションルール",
