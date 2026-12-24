@@ -10260,7 +10260,8 @@
       "copyJson": "複製 JSON",
       "copied": "分析結果已複製",
       "copyFailed": "複製失敗",
-      "close": "關閉"
+      "close": "關閉",
+      "replaySafe": "可重放"
     }
   },
   "connectors": {

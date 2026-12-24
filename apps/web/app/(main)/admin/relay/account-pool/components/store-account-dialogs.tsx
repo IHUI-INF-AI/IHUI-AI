@@ -204,7 +204,7 @@ export function StoreProbeDialog({
     },
     {
       key: 'replaySafe',
-      title: '可重放',
+      title: t('replaySafe'),
       render: (r) =>
         r.replaySafe ? (
           <span className="text-emerald-600 dark:text-emerald-400">{t('yes')}</span>

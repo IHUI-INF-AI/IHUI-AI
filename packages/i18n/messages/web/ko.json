@@ -10290,7 +10290,8 @@
       "copyJson": "JSON 복사",
       "copied": "분석 결과를 복사했습니다",
       "copyFailed": "복사 실패",
-      "close": "닫기"
+      "close": "닫기",
+      "replaySafe": "재전송 가능"
     }
   },
   "connectors": {
