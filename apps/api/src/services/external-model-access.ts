@@ -67,6 +67,30 @@ export function isNonPublicZeroPriceModelRequest(
   return false
 }
 
+/**
+ * 纯函数：从请求体或路径参数解析本次调用的模型名。
+ * Gemini 原生协议把模型放在路径 `/v1beta/models/{model}:generateContent`，
+ * 请求体不含 model，必须同时看路径参数，避免绕过非公开别名拦截与 Key 模型白名单。
+ */
+export function resolveRequestedExternalModel(body: unknown, params: unknown): string | null {
+  if (body && typeof body === 'object') {
+    const model = (body as { model?: unknown }).model
+    if (typeof model === 'string' && model.trim()) return model.trim()
+  }
+  if (params && typeof params === 'object') {
+    const p = params as { modelAction?: unknown; model?: unknown }
+    const raw =
+      typeof p.modelAction === 'string' ? p.modelAction : typeof p.model === 'string' ? p.model : ''
+    const trimmed = raw.trim()
+    if (trimmed) {
+      const colonIdx = trimmed.lastIndexOf(':')
+      const modelPart = (colonIdx > 0 ? trimmed.slice(0, colonIdx) : trimmed).trim()
+      if (modelPart) return modelPart
+    }
+  }
+  return null
+}
+
 async function loadCatalog(): Promise<ExternalModelAccessRow[]> {
   if (cache && cache.expiresAt > Date.now()) return cache.rows
   const rows = (await dbRead
