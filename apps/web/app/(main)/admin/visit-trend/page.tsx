@@ -43,14 +43,15 @@ const FALLBACK: VisitTrendResponse = {
   topPages: [],
 }
 
-const GRANULARITY_OPTS: { value: TrendGranularity; label: string }[] = [
-  { value: 'day', label: '按日' },
-  { value: 'week', label: '按周' },
-  { value: 'month', label: '按月' },
+const GRANULARITY_OPTS: { value: TrendGranularity; labelKey: 'granularityDay' | 'granularityWeek' | 'granularityMonth' }[] = [
+  { value: 'day', labelKey: 'granularityDay' },
+  { value: 'week', labelKey: 'granularityWeek' },
+  { value: 'month', labelKey: 'granularityMonth' },
 ]
 
 export default function VisitTrendPage() {
   const locale = useLocale()
+  const t = useTranslations('admin.visitTrendPage')
   const tc = useTranslations('common')
   const [granularity, setGranularity] = React.useState<TrendGranularity>('day')
   const { data, isLoading, isError, refetch } = useQuery({
@@ -75,8 +76,8 @@ export default function VisitTrendPage() {
         <AdminPageHeading
           icon={TrendingUp}
           titleClassName="flex items-center gap-2"
-          title="访问趋势"
-          subtitle="PV / UV 趋势、来源与热门页面"
+          title={t('title')}
+          subtitle={t('subtitle')}
         />
         <div className="flex items-center gap-1 rounded-md bg-muted/30 p-0.5">
           <ArrowDownUp className="h-3.5 w-3.5 text-muted-foreground" />
@@ -92,7 +93,7 @@ export default function VisitTrendPage() {
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
-              {g.label}
+              {t(g.labelKey)}
             </TapTarget>
           ))}
         </div>
@@ -100,25 +101,25 @@ export default function VisitTrendPage() {
 
       <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
         <StatCard
-          title="总 PV"
+          title={t('totalPv')}
           value={unavailable ? '—' : numFmt.format(stats.totalPv)}
           icon={Eye}
           loading={isLoading}
         />
         <StatCard
-          title="总 UV"
+          title={t('totalUv')}
           value={unavailable ? '—' : numFmt.format(stats.totalUv)}
           icon={Users}
           loading={isLoading}
         />
         <StatCard
-          title="新增访客"
+          title={t('newVisitors')}
           value={unavailable ? '—' : numFmt.format(stats.newUv)}
           icon={UserPlus}
           loading={isLoading}
         />
         <StatCard
-          title="覆盖城市"
+          title={t('cityCount')}
           value={unavailable ? '—' : numFmt.format(stats.cityCount)}
           icon={MapPin}
           loading={isLoading}
@@ -127,7 +128,7 @@ export default function VisitTrendPage() {
 
       <section className="space-y-3 rounded-lg p-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold">PV 趋势</h2>
+          <h2 className="text-base font-semibold">{t('pvTrend')}</h2>
         </div>
         {isLoading ? (
           <div
@@ -149,7 +150,7 @@ export default function VisitTrendPage() {
             retryLabel={tc('retry')}
           />
         ) : stats.trend.length === 0 ? (
-          <Empty title="暂无数据" variant="dense" />
+          <Empty title={t('noData')} variant="dense" />
         ) : (
           <div
             className="grid grid-flow-col gap-2"
@@ -158,7 +159,7 @@ export default function VisitTrendPage() {
             {stats.trend.map((p) => (
               <div key={p.date} className="flex flex-col items-center gap-1.5">
                 <div className="flex h-32 w-full items-end rounded-md bg-muted/30 px-1">
-                  <Tooltip content={`${p.date} PV ${p.pv} UV ${p.uv}`}>
+                  <Tooltip content={t('tooltip', { date: p.date, pv: p.pv, uv: p.uv })}>
                     <div
                       className="w-full rounded-md bg-primary/70 transition-all"
                       style={{ height: `${(p.pv / peak) * 100}%` }}
@@ -179,7 +180,7 @@ export default function VisitTrendPage() {
         <section className="space-y-3 rounded-lg p-3">
           <h2 className="flex items-center gap-2 text-base font-semibold">
             <Globe className="h-4 w-4 text-primary" />
-            来源占比
+            {t('sourceShare')}
           </h2>
           {isError ? (
             <div className="flex flex-col items-center gap-2 rounded-md py-8 text-center text-body text-muted-foreground">
@@ -190,7 +191,7 @@ export default function VisitTrendPage() {
             </div>
           ) : stats.bySource.length === 0 ? (
             <div className="rounded-md py-8 text-center text-body text-muted-foreground">
-              暂无数据
+              {t('noData')}
             </div>
           ) : (
             <div className="space-y-2">
@@ -217,7 +218,7 @@ export default function VisitTrendPage() {
         <section className="space-y-3 rounded-lg p-3">
           <h2 className="flex items-center gap-2 text-base font-semibold">
             <FileText className="h-4 w-4 text-primary" />
-            热门页面
+            {t('topPages')}
           </h2>
           {isError ? (
             <div className="flex flex-col items-center gap-2 rounded-md py-8 text-center text-body text-muted-foreground">
@@ -228,7 +229,7 @@ export default function VisitTrendPage() {
             </div>
           ) : stats.topPages.length === 0 ? (
             <div className="rounded-md py-8 text-center text-body text-muted-foreground">
-              暂无数据
+              {t('noData')}
             </div>
           ) : (
             <div className="space-y-1.5">

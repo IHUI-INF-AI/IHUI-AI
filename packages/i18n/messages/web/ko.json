@@ -11391,6 +11391,22 @@
       "tooltip": "{date} 매출 {amount}",
       "channelShare": "채널별 매출 비중",
       "ordersCount": "{count}건"
+    },
+    "visitTrendPage": {
+      "granularityDay": "일별",
+      "granularityWeek": "주별",
+      "granularityMonth": "월별",
+      "title": "방문 추세",
+      "subtitle": "PV / UV 추세·유입 경로·인기 페이지",
+      "totalPv": "전체 PV",
+      "totalUv": "전체 UV",
+      "newVisitors": "신규 방문자",
+      "cityCount": "커버 도시",
+      "pvTrend": "PV 추세",
+      "noData": "데이터 없음",
+      "tooltip": "{date} PV {pv} UV {uv}",
+      "sourceShare": "유입 비중",
+      "topPages": "인기 페이지"
     }
   },
   "connectors": {

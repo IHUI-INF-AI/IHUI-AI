@@ -11391,6 +11391,22 @@
       "tooltip": "{date} 売上 {amount}",
       "channelShare": "チャネル別売上比率",
       "ordersCount": "{count} 件"
+    },
+    "visitTrendPage": {
+      "granularityDay": "日別",
+      "granularityWeek": "週別",
+      "granularityMonth": "月別",
+      "title": "アクセス推移",
+      "subtitle": "PV / UV 推移・流入元・人気ページ",
+      "totalPv": "総 PV",
+      "totalUv": "総 UV",
+      "newVisitors": "新規訪問者",
+      "cityCount": "カバー都市",
+      "pvTrend": "PV 推移",
+      "noData": "データなし",
+      "tooltip": "{date} PV {pv} UV {uv}",
+      "sourceShare": "流入元比率",
+      "topPages": "人気ページ"
     }
   },
   "connectors": {
