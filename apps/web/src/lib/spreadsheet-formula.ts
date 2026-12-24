@@ -689,6 +689,20 @@ function evalLookupFunction(
   args: readonly FormulaNode[],
   context: EvalContext,
 ): EvalValue | undefined {
+  if (name === 'ISERROR') {
+    if (!args[0]) return errorOf('#VALUE!')
+    const result = evalResult(args[0], context)
+    return !isRange(result) && isError(result)
+  }
+  if (name === 'ISBLANK' || name === 'ISNUMBER' || name === 'ISTEXT') {
+    if (!args[0]) return errorOf('#VALUE!')
+    const value = firstValue(args[0], context)
+    if (name === 'ISERROR') return isError(value)
+    if (isError(value)) return false
+    if (name === 'ISBLANK') return value === null || value === ''
+    if (name === 'ISNUMBER') return typeof value === 'number'
+    return typeof value === 'string'
+  }
   if (name === 'SUMIF' || name === 'COUNTIF' || name === 'AVERAGEIF') {
     if (!args[0] || !args[1]) return errorOf('#VALUE!')
     const range = evalRangeArg(args[0], context)
@@ -857,12 +871,81 @@ function evalLookupFunction(
     if (colIndex < 1 || colIndex > row.length) return errorOf('#REF!')
     return row[colIndex - 1] ?? null
   }
+  if (name === 'IFNA') {
+    const primary = firstValue(args[0], context)
+    return isError(primary) && primary.error === '#N/A' ? firstValue(args[1], context) : primary
+  }
+  if (name === 'NA') return errorOf('#N/A')
+  if (name === 'SUMPRODUCT') {
+    if (args.length === 0) return errorOf('#VALUE!')
+    const arrays: number[][] = []
+    for (const arg of args) {
+      const range = evalRangeArg(arg, context)
+      if (isError(range)) return range
+      if (arrays.length > 0 && range.length !== arrays[0]!.length) return errorOf('#VALUE!')
+      const numbers: number[] = []
+      for (const value of range) {
+        if (isError(value)) return value
+        numbers.push(typeof value === 'number' ? value : 0)
+      }
+      arrays.push(numbers)
+    }
+    let total = 0
+    for (let index = 0; index < (arrays[0]?.length ?? 0); index += 1) {
+      let product = 1
+      for (const array of arrays) product *= array[index] ?? 0
+      total += product
+    }
+    return normalizeNumber(total)
+  }
+  if (name === 'TEXTJOIN') {
+    if (!args[0] || !args[1]) return errorOf('#VALUE!')
+    const delimiter = firstValue(args[0], context)
+    if (isError(delimiter)) return delimiter
+    const delimiterText = toText(delimiter)
+    if (isError(delimiterText)) return delimiterText
+    const ignoreEmpty = toBoolean(firstValue(args[1], context))
+    if (isError(ignoreEmpty)) return ignoreEmpty
+    const values = flattenValues(args.slice(2), context)
+    if (isError(values)) return values
+    const pieces: string[] = []
+    for (const value of values) {
+      if (isError(value)) return value
+      if (value === null || value === '') {
+        if (ignoreEmpty) continue
+        pieces.push('')
+        continue
+      }
+      const text = toText(value)
+      if (isError(text)) return text
+      pieces.push(text)
+    }
+    return pieces.join(delimiterText)
+  }
+  if (name === 'LARGE' || name === 'SMALL') {
+    if (!args[0] || !args[1]) return errorOf('#VALUE!')
+    const range = evalRangeArg(args[0], context)
+    if (isError(range)) return range
+    const numbers = numericValues(range)
+    if (isError(numbers)) return numbers
+    const kValue = firstValue(args[1], context)
+    if (isError(kValue)) return kValue
+    const kRaw = toNumber(kValue)
+    if (isError(kRaw)) return kRaw
+    const k = Math.trunc(kRaw)
+    if (k < 1 || k > numbers.length) return errorOf('#NUM!')
+    const sorted = [...numbers].sort((a, b) => (name === 'LARGE' ? b - a : a - b))
+    return normalizeNumber(sorted[k - 1]!)
+  }
   return undefined
 }
 
 const SUPPORTED_FUNCTIONS = new Set([
   'IF',
   'IFERROR',
+  'IFNA',
+  'NA',
+  'SUMPRODUCT',
   'SUMIF',
   'COUNTIF',
   'AVERAGEIF',
@@ -900,6 +983,29 @@ const SUPPORTED_FUNCTIONS = new Set([
   'UPPER',
   'LOWER',
   'TRIM',
+  'TEXTJOIN',
+  'SUBSTITUTE',
+  'FIND',
+  'SEARCH',
+  'EXACT',
+  'REPT',
+  'VALUE',
+  'MEDIAN',
+  'COUNTBLANK',
+  'LARGE',
+  'SMALL',
+  'STDEV',
+  'STDEV.S',
+  'STDEV.P',
+  'STDEVP',
+  'VAR',
+  'VAR.S',
+  'VAR.P',
+  'VARP',
+  'ISBLANK',
+  'ISNUMBER',
+  'ISTEXT',
+  'ISERROR',
   'TODAY',
 ])
 
@@ -1082,6 +1188,146 @@ function evalFunction(name: string, args: readonly FormulaNode[], context: EvalC
       if (name === 'UPPER') return text.toUpperCase()
       if (name === 'LOWER') return text.toLowerCase()
       return text.trim().replace(/\s+/g, ' ')
+    }
+    case 'MEDIAN': {
+      const numbers = numericValues(values)
+      if (isError(numbers)) return numbers
+      if (numbers.length === 0) return errorOf('#NUM!')
+      const sorted = [...numbers].sort((a, b) => a - b)
+      const middle = Math.floor(sorted.length / 2)
+      return sorted.length % 2 === 0
+        ? normalizeNumber((sorted[middle - 1]! + sorted[middle]!) / 2)
+        : sorted[middle]!
+    }
+    case 'COUNTBLANK':
+      return values.filter((value) => value === null || value === '').length
+    case 'STDEV':
+    case 'STDEV.S':
+    case 'STDEV.P':
+    case 'STDEVP':
+    case 'VAR':
+    case 'VAR.S':
+    case 'VAR.P':
+    case 'VARP': {
+      const numbers = numericValues(values)
+      if (isError(numbers)) return numbers
+      const population =
+        name === 'STDEV.P' || name === 'STDEVP' || name === 'VAR.P' || name === 'VARP'
+      if (numbers.length < (population ? 1 : 2)) return errorOf('#DIV/0!')
+      const mean = numbers.reduce((sum, value) => sum + value, 0) / numbers.length
+      const squares = numbers.reduce((sum, value) => sum + (value - mean) ** 2, 0)
+      const variance = squares / (population ? numbers.length : numbers.length - 1)
+      if (name.startsWith('STDEV')) return normalizeNumber(Math.sqrt(variance))
+      return normalizeNumber(variance)
+    }
+    case 'SUBSTITUTE': {
+      if (args.length < 3) return errorOf('#VALUE!')
+      const source = firstValue(args[0]!, context)
+      const oldText = firstValue(args[1]!, context)
+      const newText = firstValue(args[2]!, context)
+      if (isError(source)) return source
+      if (isError(oldText)) return oldText
+      if (isError(newText)) return newText
+      const text = toText(source)
+      const oldValue = toText(oldText)
+      const newValue = toText(newText)
+      if (isError(text)) return text
+      if (isError(oldValue)) return oldValue
+      if (isError(newValue)) return newValue
+      if (oldValue === '') return text
+      if (args[3]) {
+        const instanceValue = firstValue(args[3], context)
+        if (isError(instanceValue)) return instanceValue
+        const instanceRaw = toNumber(instanceValue)
+        if (isError(instanceRaw)) return instanceRaw
+        const instance = Math.trunc(instanceRaw)
+        if (instance < 1) return errorOf('#VALUE!')
+        let seen = 0
+        let cursor = 0
+        while (cursor <= text.length) {
+          const next = text.indexOf(oldValue, cursor)
+          if (next < 0) break
+          seen += 1
+          if (seen === instance) {
+            return text.slice(0, next) + newValue + text.slice(next + oldValue.length)
+          }
+          cursor = next + oldValue.length
+        }
+        return text
+      }
+      return text.split(oldValue).join(newValue)
+    }
+    case 'FIND':
+    case 'SEARCH': {
+      if (args.length < 2) return errorOf('#VALUE!')
+      const needleValue = firstValue(args[0]!, context)
+      const haystackValue = firstValue(args[1]!, context)
+      if (isError(needleValue)) return needleValue
+      if (isError(haystackValue)) return haystackValue
+      const needle = toText(needleValue)
+      const haystack = toText(haystackValue)
+      if (isError(needle)) return needle
+      if (isError(haystack)) return haystack
+      let startNumber = 1
+      if (args[2]) {
+        const startValue = firstValue(args[2], context)
+        if (isError(startValue)) return startValue
+        const parsed = toNumber(startValue)
+        if (isError(parsed)) return parsed
+        startNumber = Math.trunc(parsed)
+      }
+      if (startNumber < 1 || startNumber > haystack.length + 1) return errorOf('#VALUE!')
+      const found =
+        name === 'FIND'
+          ? haystack.indexOf(needle, startNumber - 1)
+          : haystack.toLowerCase().indexOf(needle.toLowerCase(), startNumber - 1)
+      return found >= 0 ? found + 1 : errorOf('#VALUE!')
+    }
+    case 'EXACT': {
+      if (args.length < 2) return errorOf('#VALUE!')
+      const left = firstValue(args[0]!, context)
+      const right = firstValue(args[1]!, context)
+      if (isError(left)) return left
+      if (isError(right)) return right
+      const leftText = toText(left)
+      const rightText = toText(right)
+      if (isError(leftText)) return leftText
+      if (isError(rightText)) return rightText
+      return leftText === rightText
+    }
+    case 'REPT': {
+      if (args.length < 2) return errorOf('#VALUE!')
+      const source = firstValue(args[0]!, context)
+      const countValue = firstValue(args[1]!, context)
+      if (isError(source)) return source
+      if (isError(countValue)) return countValue
+      const text = toText(source)
+      if (isError(text)) return text
+      const countRaw = toNumber(countValue)
+      if (isError(countRaw)) return countRaw
+      const count = Math.trunc(countRaw)
+      if (count < 0 || text.length * count > 32767) return errorOf('#VALUE!')
+      return text.repeat(count)
+    }
+    case 'VALUE': {
+      if (!args[0]) return errorOf('#VALUE!')
+      const source = firstValue(args[0], context)
+      if (isError(source)) return source
+      if (typeof source === 'number') return source
+      if (typeof source === 'boolean') return source ? 1 : 0
+      if (source === null) return 0
+      let text = source.trim()
+      let percent = false
+      if (text.endsWith('%')) {
+        percent = true
+        text = text.slice(0, -1).trim()
+      }
+      text = text.replace(/[,，\s]/g, '').replace(/^[¥$€£]/, '')
+      const negativeParens = /^\(([\s\S]*)\)$/.exec(text)
+      if (negativeParens) text = `-${negativeParens[1]}`
+      const parsed = Number(text)
+      if (!Number.isFinite(parsed)) return errorOf('#VALUE!')
+      return normalizeNumber(percent ? parsed / 100 : parsed)
     }
     case 'TODAY':
       return new Intl.DateTimeFormat('zh-CN', {
