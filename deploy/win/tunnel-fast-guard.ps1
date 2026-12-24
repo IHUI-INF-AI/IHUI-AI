@@ -149,6 +149,13 @@ function Test-LocalPortOpen([int]$Port) {
   return $false
 }
 
+function Test-ServiceTransitioning([string]$Name) {
+  try {
+    $status = [string](Get-Service -Name $Name -ErrorAction Stop).Status
+    return ($status -in @('StartPending', 'StopPending', 'Paused'))
+  } catch { return $false }
+}
+
 function Invoke-EdgeFrontWatch([int64]$nowTs) {
   if ($SkipEdgeProbe) { return $false }
   $key = '__edge__'
@@ -166,6 +173,15 @@ function Invoke-EdgeFrontWatch([int64]$nowTs) {
     return $false
   }
   $streak = $fail + 1
+  $edgePort = ([uri]$EdgeProbeUrl).Port
+  $edgePortMissing = $false
+  if (($edgePort -gt 0) -and (-not (Test-ServiceTransitioning $EdgeServiceName))) {
+    try { $edgePortMissing = (-not (Test-LocalPortOpen $edgePort)) } catch { $edgePortMissing = $false }
+  }
+  if ($edgePortMissing) {
+    Write-GuardLog ("入口转发器 443 端口无监听，跳过观察阈值直接处理")
+    $streak = $EdgeFailThreshold
+  }
   if ($streak -lt $EdgeFailThreshold) {
     if ($fail -eq 0) { Write-GuardLog ("入口转发器 443 链路 health=" + $code + " 连续异常 1/" + $EdgeFailThreshold + "，观察中") }
     $states[$key] = @{ fs = $streak; rt = $lastRestart; el = $false }
@@ -238,11 +254,24 @@ function Invoke-RouterWatch([string]$key, [string]$label, [string]$probeUrl, [st
     try {
       $aiPort = ([uri]$AiHealthUrl).Port
       $aiListeners = @([System.Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners() | Where-Object { $_.Port -eq $aiPort })
-      $aiFrontMissing = ($aiListeners.Count -eq 0)
+      $aiFrontMissing = (($aiListeners.Count -eq 0) -and (-not (Test-ServiceTransitioning $AiFrontServiceName)))
     } catch { $aiFrontMissing = $false }
   }
   if ($aiFrontMissing) {
     Write-GuardLog ($label + " 端口无监听(AI 入口转发器可能已退出) 跳过观察阈值直接处理")
+    $streak = $RouterFailThreshold
+  }
+  $servicePortMissing = $false
+  if ($serviceName -ne $AiServiceName) {
+    try {
+      $servicePort = ([uri]$probeUrl).Port
+      if (($servicePort -gt 0) -and (-not (Test-LocalPortOpen $servicePort)) -and (-not (Test-ServiceTransitioning $serviceName))) {
+        $servicePortMissing = $true
+      }
+    } catch { $servicePortMissing = $false }
+  }
+  if ($servicePortMissing) {
+    Write-GuardLog ($label + " 端口无监听，跳过观察阈值直接处理")
     $streak = $RouterFailThreshold
   }
   if ($streak -lt $RouterFailThreshold) {
