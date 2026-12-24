@@ -7,6 +7,7 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
 import { RefreshCw, Save, Loader2, Settings2 } from 'lucide-react'
@@ -53,6 +54,7 @@ const usageRate = (used: number, limit: number | null): number =>
   limit !== null && limit > 0 ? Math.min(100, (used / limit) * 100) : 0
 
 export default function AdminChannelQuotaPage() {
+  const t = useTranslations('admin.channelQuota')
   const qc = useQueryClient()
   const [rows, setRows] = React.useState<ChannelQuota[]>([])
   const [selected, setSelected] = React.useState<Set<string>>(new Set())
@@ -93,7 +95,7 @@ export default function AdminChannelQuotaPage() {
       return unwrapApiResult(r)
     },
     onSuccess: () => {
-      toast.success('配额已更新')
+      toast.success(t('quotaUpdated'))
       invalidate()
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
@@ -143,7 +145,7 @@ export default function AdminChannelQuotaPage() {
       dailyTokenLimit: '',
       monthlyTokenLimit: '',
     })
-    toast.success('已应用到 ' + selected.size + ' 个渠道,请逐行保存')
+    toast.success(t('batchApplied', { count: selected.size }))
   }
 
   if (isLoading) {
@@ -160,12 +162,12 @@ export default function AdminChannelQuotaPage() {
       <AdminPageContainer>
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-heading font-semibold">渠道配额管理</h1>
-            <p className="text-body text-muted-foreground">管理各渠道的调用与 Token 配额上限</p>
+            <h1 className="text-heading font-semibold">{t('title')}</h1>
+            <p className="text-body text-muted-foreground">{t('subtitle')}</p>
           </div>
         </div>
         <ErrorState
-          message="渠道配额加载失败"
+          message={t('loadFailed')}
           hint={toUserFriendlyMessage(error)}
           onRetry={() => void refetch()}
         />
@@ -180,7 +182,7 @@ export default function AdminChannelQuotaPage() {
         <Checkbox
           checked={rows.length > 0 && selected.size === rows.length}
           onCheckedChange={toggleAll}
-          aria-label="全选"
+          aria-label={t('selectAll')}
         />
       ),
       render: (c) => (
@@ -188,14 +190,14 @@ export default function AdminChannelQuotaPage() {
           <Checkbox
             checked={selected.has(c.id)}
             onCheckedChange={() => toggleSelect(c.id)}
-            aria-label={'选择 ' + c.name}
+            aria-label={t('selectChannel', { name: c.name })}
           />
         </>
       ),
     },
     {
       key: 'c2',
-      title: '渠道',
+      title: t('colChannel'),
       render: (c) => (
         <>
           <div className="font-medium">{c.name}</div>
@@ -205,7 +207,7 @@ export default function AdminChannelQuotaPage() {
     },
     {
       key: 'c3',
-      title: '每日调用',
+      title: t('colDailyCalls'),
       render: (c) => (
         <>
           <Input
@@ -214,14 +216,14 @@ export default function AdminChannelQuotaPage() {
             value={c.dailyCallLimit ?? ''}
             onChange={(e) => updateField(c.id, 'dailyCallLimit', e.target.value)}
             className="h-8 w-24"
-            placeholder="不限"
+            placeholder={t('unlimited')}
           />
         </>
       ),
     },
     {
       key: 'c4',
-      title: '每月调用',
+      title: t('colMonthlyCalls'),
       render: (c) => (
         <>
           <Input
@@ -230,14 +232,14 @@ export default function AdminChannelQuotaPage() {
             value={c.monthlyCallLimit ?? ''}
             onChange={(e) => updateField(c.id, 'monthlyCallLimit', e.target.value)}
             className="h-8 w-24"
-            placeholder="不限"
+            placeholder={t('unlimited')}
           />
         </>
       ),
     },
     {
       key: 'c5',
-      title: '每日 Token',
+      title: t('colDailyToken'),
       render: (c) => (
         <>
           <Input
@@ -246,14 +248,14 @@ export default function AdminChannelQuotaPage() {
             value={c.dailyTokenLimit ?? ''}
             onChange={(e) => updateField(c.id, 'dailyTokenLimit', e.target.value)}
             className="h-8 w-28"
-            placeholder="不限"
+            placeholder={t('unlimited')}
           />
         </>
       ),
     },
     {
       key: 'c6',
-      title: '每月 Token',
+      title: t('colMonthlyToken'),
       render: (c) => (
         <>
           <Input
@@ -262,14 +264,14 @@ export default function AdminChannelQuotaPage() {
             value={c.monthlyTokenLimit ?? ''}
             onChange={(e) => updateField(c.id, 'monthlyTokenLimit', e.target.value)}
             className="h-8 w-28"
-            placeholder="不限"
+            placeholder={t('unlimited')}
           />
         </>
       ),
     },
     {
       key: 'c7',
-      title: '当日用量',
+      title: t('colDailyUsage'),
       render: (c) => {
         const dayCallRate = usageRate(c.dailyUsedCalls, c.dailyCallLimit)
         return (
@@ -293,7 +295,7 @@ export default function AdminChannelQuotaPage() {
     },
     {
       key: 'c8',
-      title: '当月用量',
+      title: t('colMonthlyUsage'),
       render: (c) => {
         const monCallRate = usageRate(c.monthlyUsedCalls, c.monthlyCallLimit)
         return (
@@ -317,7 +319,7 @@ export default function AdminChannelQuotaPage() {
     },
     {
       key: 'c9',
-      title: '操作',
+      title: t('colActions'),
       align: 'right',
       render: (c) => (
         <>
@@ -332,7 +334,7 @@ export default function AdminChannelQuotaPage() {
             ) : (
               <Save className="h-3 w-3" />
             )}
-            保存
+            {t('save')}
           </Button>
         </>
       ),
@@ -343,17 +345,17 @@ export default function AdminChannelQuotaPage() {
     <AdminPageContainer>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-heading font-semibold">渠道配额管理</h1>
-          <p className="text-body text-muted-foreground">管理各渠道的调用与 Token 配额上限</p>
+          <h1 className="text-heading font-semibold">{t('title')}</h1>
+          <p className="text-body text-muted-foreground">{t('subtitle')}</p>
         </div>
         <div className="flex items-center gap-2">
           {selected.size > 0 && (
             <Button size="sm" variant="outline" onClick={() => setBatchOpen(true)}>
-              <Settings2 className="h-3 w-3" /> 批量设置({selected.size})
+              <Settings2 className="h-3 w-3" /> {t('batchSet', { count: selected.size })}
             </Button>
           )}
           <Button size="sm" variant="outline" onClick={() => refetch()}>
-            <RefreshCw className="h-3 w-3" /> 刷新
+            <RefreshCw className="h-3 w-3" /> {t('refresh')}
           </Button>
         </div>
       </div>
@@ -365,7 +367,7 @@ export default function AdminChannelQuotaPage() {
               columns={columns}
               data={rows}
               rowKey={(c, index) => String(c.id ?? index)}
-              emptyState={<>暂无渠道</>}
+              emptyState={<>{t('noChannels')}</>}
               rowClassName="hover:bg-muted/30"
             />
           </div>
@@ -374,62 +376,60 @@ export default function AdminChannelQuotaPage() {
       <Dialog open={batchOpen} onOpenChange={setBatchOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>批量设置配额</DialogTitle>
-            <DialogDescription>
-              将应用到已选中的 {selected.size} 个渠道,留空表示不修改该字段
-            </DialogDescription>
+            <DialogTitle>{t('batchTitle')}</DialogTitle>
+            <DialogDescription>{t('batchDesc', { count: selected.size })}</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1">
-              <Label htmlFor="b-dc">每日调用上限</Label>
+              <Label htmlFor="b-dc">{t('batchDailyCall')}</Label>
               <Input
                 id="b-dc"
                 type="number"
                 min={0}
                 value={batchForm.dailyCallLimit}
                 onChange={(e) => setBatchForm({ ...batchForm, dailyCallLimit: e.target.value })}
-                placeholder="留空不修改"
+                placeholder={t('leaveBlank')}
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="b-mc">每月调用上限</Label>
+              <Label htmlFor="b-mc">{t('batchMonthlyCall')}</Label>
               <Input
                 id="b-mc"
                 type="number"
                 min={0}
                 value={batchForm.monthlyCallLimit}
                 onChange={(e) => setBatchForm({ ...batchForm, monthlyCallLimit: e.target.value })}
-                placeholder="留空不修改"
+                placeholder={t('leaveBlank')}
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="b-dt">每日 Token 上限</Label>
+              <Label htmlFor="b-dt">{t('batchDailyToken')}</Label>
               <Input
                 id="b-dt"
                 type="number"
                 min={0}
                 value={batchForm.dailyTokenLimit}
                 onChange={(e) => setBatchForm({ ...batchForm, dailyTokenLimit: e.target.value })}
-                placeholder="留空不修改"
+                placeholder={t('leaveBlank')}
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="b-mt">每月 Token 上限</Label>
+              <Label htmlFor="b-mt">{t('batchMonthlyToken')}</Label>
               <Input
                 id="b-mt"
                 type="number"
                 min={0}
                 value={batchForm.monthlyTokenLimit}
                 onChange={(e) => setBatchForm({ ...batchForm, monthlyTokenLimit: e.target.value })}
-                placeholder="留空不修改"
+                placeholder={t('leaveBlank')}
               />
             </div>
           </div>
           <DialogFooter>
             <Button variant="tertiary" onClick={() => setBatchOpen(false)}>
-              取消
+              {t('cancel')}
             </Button>
-            <Button onClick={applyBatch}>应用到选中渠道</Button>
+            <Button onClick={applyBatch}>{t('applySelected')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
