@@ -133,7 +133,7 @@ export default function AdminDistributionPage() {
                     <MoneyNumberText
                       value={s.valueCents}
                       format={moneyNumberFormatMoney}
-                      formatCount={moneyNumberFormatMoneyCount}
+                      formatCount={(value) => moneyNumberFormatMoneyCount(value)}
                       tone="money"
                     />
                   ) : (
