@@ -10460,6 +10460,28 @@
       "targetsInvalid": "单次人数需为 {min}–{max} 的整数",
       "actionsInvalid": "每小时次数需为 {min}–{max} 的整数",
       "disabledHint": "写动作默认关闭，打开后仍受单次 {maxTargets} 人 / 每小时 {maxActions} 次限制。"
+    },
+    "routingGroupsAdmin": {
+      "deleted": "路由组已删除",
+      "deleteFailed": "删除失败",
+      "deleteTitle": "删除路由组",
+      "deleteDesc": "确定删除路由组 group/{slug}？组内成员会一并删除。",
+      "title": "路由组管理（规则 / 会话保持 / 意图分类器）",
+      "descPrefix": "对外调用模型名写 ",
+      "descSuffix": "。规则按顺序匹配（第一条命中生效），会话保持控制同一轮/同一会话是否换成员，意图判断模型可按意图选模型与推理强度。",
+      "refresh": "刷新",
+      "create": "新建路由组",
+      "loading": "加载中...",
+      "empty": "还没有路由组，点「新建路由组」创建第一个。",
+      "disabled": "已停用",
+      "enabled": "启用中",
+      "summary": "策略：{strategy} · 会话保持：{stays} · 成员 {enabled}/{total} 启用",
+      "rules": "规则 {count} 条 · 分类器：{classifier} · 超时 {timeout}s",
+      "unset": "未配置",
+      "members": "成员：{members}",
+      "edit": "编辑",
+      "copy": "复制",
+      "del": "删除"
     }
   },
   "connectors": {
