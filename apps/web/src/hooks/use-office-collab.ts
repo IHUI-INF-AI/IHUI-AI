@@ -66,7 +66,7 @@ export function officeCollabPeerColor(peerId: string): string {
   for (let i = 0; i < peerId.length; i++) {
     hash = (hash * 31 + peerId.charCodeAt(i)) >>> 0
   }
-  return PEER_COLORS[hash % PEER_COLORS.length] ?? PEER_COLORS[0]
+  return PEER_COLORS[hash % PEER_COLORS.length] ?? '#2563eb'
 }
 
 function createPeerId(): string {
