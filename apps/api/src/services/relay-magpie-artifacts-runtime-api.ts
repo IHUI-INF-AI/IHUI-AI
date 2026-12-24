@@ -113,7 +113,7 @@ export function apiError(reply: FastifyReply, e: unknown) {
     code = e.code
     message = e.message
     if (e.code === 'not_found') status = 404
-    else if (e.code === 'conflict') status = 409
+    else if (e.code === 'conflict' || e.code === 'aborted') status = 409
     else if (e.code === 'too_large') status = 413
     else if (e.code === 'no_db' || e.code === 'forbidden') status = 403
     else status = 400
@@ -671,6 +671,7 @@ async function handleDb(request: FastifyRequest, reply: FastifyReply, refSeg: st
     const where = Array.isArray(body.where) ? body.where : []
     const orderBy = strField(body.orderBy)
     const desc = body.desc === true
+    const startAfter = strField(body.startAfter)
     const limitRaw = Number(body.limit ?? 0)
     const limit = Number.isInteger(limitRaw) && limitRaw > 0 ? Math.min(limitRaw, 1000) : 100
     const rows = (await artifactData(id, 'query', {
@@ -679,12 +680,24 @@ async function handleDb(request: FastifyRequest, reply: FastifyReply, refSeg: st
       order_by: orderBy,
       desc,
       limit,
+      ...(startAfter ? { start_after: startAfter } : {}),
     })) as Array<{ id: string } & Record<string, unknown>>
     out = {
       docs: rows.map((row) =>
         runtimeDoc(row, `${collection}/${row.id}`, docMeta[`${collection}/${row.id}`]),
       ),
     }
+  } else if (op === 'count') {
+    const outCount = (await artifactData(id, 'count', {
+      path: strField(body.collection),
+      where: Array.isArray(body.where) ? body.where : [],
+    })) as { count?: number }
+    out = { count: Number(outCount.count) || 0 }
+  } else if (op === 'batch' || op === 'commit_tx') {
+    const ops = Array.isArray(body.ops) ? body.ops : []
+    const reads = Array.isArray(body.reads) ? body.reads : []
+    await artifactData(id, op, op === 'commit_tx' ? { reads, ops } : { ops })
+    out = {}
   } else if (op === 'acquire') {
     out = await artifactData(id, 'acquire', {
       path: strField(body.path),
