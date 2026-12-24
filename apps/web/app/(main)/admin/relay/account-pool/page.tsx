@@ -42,7 +42,7 @@ import {
   ModelsDialog,
 } from './components/account-pool-dialogs'
 import { ProxyPoolPanel, ModelCatalogPanel } from './pool-panels'
-import { buildStoreColumns } from './store-accounts-view'
+import { useStoreColumns } from './store-accounts-view'
 import { accountRowState, buildAccountColumns } from './account-columns'
 import { AccountPoolHeader, AccountPoolToolbar } from './pool-toolbar'
 import { StoreAccountsTab } from './store-accounts-tab'
@@ -715,7 +715,7 @@ export default function AdminRelayAccountPoolPage() {
     })
   }
 
-  const storeColumns = buildStoreColumns({
+  const storeColumns = useStoreColumns({
     sessionStates: storeSessionQuery.data,
     locale,
     openStoreLogin,

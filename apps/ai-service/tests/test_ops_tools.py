@@ -138,6 +138,7 @@ def test_route_tables_cover_key_actions():
     assert "filing.return.officialScan" in FINANCE_TAX_ROUTES
     assert "filing.return.officialPreflight" in FINANCE_TAX_ROUTES
     assert "filing.return.officialRun" in FINANCE_TAX_ROUTES
+    assert "filing.return.officialBatchRun" in FINANCE_TAX_ROUTES
     assert "filing.runAutomation" in FINANCE_TAX_ROUTES
     assert "candidate.hire" in HR_LIFECYCLE_ROUTES
     assert "resign.settle" in HR_LIFECYCLE_ROUTES
@@ -163,4 +164,5 @@ def test_tool_descriptions_mention_all_actions():
     assert "禁止自动重试" in FINANCE_TAX_DESCRIPTION
     assert "先调 officialScan" in FINANCE_TAX_DESCRIPTION
     assert "禁止包含缴款/扣款/作废申报类按钮" in FINANCE_TAX_DESCRIPTION
+    assert "officialBatchRun" in FINANCE_TAX_DESCRIPTION
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

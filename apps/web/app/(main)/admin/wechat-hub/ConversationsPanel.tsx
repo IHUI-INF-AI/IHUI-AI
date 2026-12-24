@@ -73,7 +73,9 @@ function MessageBubble({
   })
 
   const outbound = message.direction === 'outbound'
-  const kindLabel = Object.prototype.hasOwnProperty.call(MESSAGE_KIND_KEYS, message.kind) ? t(MESSAGE_KIND_KEYS[message.kind]) : message.kind
+  const kind = message.kind ?? ''
+  const kindKey = MESSAGE_KIND_KEYS[kind]
+  const kindLabel = kindKey ? t(kindKey) : kind
   return (
     <div className={cn('flex w-full', outbound ? 'justify-end' : 'justify-start')}>
       <div

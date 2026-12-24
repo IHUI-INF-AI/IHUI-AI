@@ -12,6 +12,7 @@
  */
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
+import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { wechatHubApi } from './wechat-hub-api'
@@ -23,23 +24,23 @@ function dotClass(view: { reachable: boolean; online: boolean | null } | undefin
   return 'bg-emerald-500'
 }
 
-function verdict(
-  view:
-    | {
-        reachable: boolean
-        online: boolean | null
-        error: string | null
-      }
-    | undefined,
-): string {
-  if (!view) return '正在探活'
-  if (!view.reachable) return '桥不可达'
-  if (view.online === false) return '桥在线但没有连上微信'
-  if (view.error) return view.error
-  return '桥在线'
-}
-
 export default function BridgeStatusCard({ accountId }: { accountId: string }) {
+  const t = useTranslations('admin.wechatBridgeStatus')
+  const verdict = (
+    v:
+      | {
+          reachable: boolean
+          online: boolean | null
+          error: string | null
+        }
+      | undefined,
+  ): string => {
+    if (!v) return t('probing')
+    if (!v.reachable) return t('unreachable')
+    if (v.online === false) return t('onlineNoWechat')
+    if (v.error) return v.error
+    return t('online')
+  }
   const query = useQuery({
     queryKey: ['wechat-hub', 'bridge-status', accountId],
     queryFn: () => wechatHubApi.bridgeStatus(accountId),
@@ -55,7 +56,7 @@ export default function BridgeStatusCard({ accountId }: { accountId: string }) {
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className={`inline-block h-2 w-2 rounded-full ${dotClass(view)}`} />
-            <span className="text-body font-medium">桥体检</span>
+            <span className="text-body font-medium">{t('title')}</span>
             <span className="font-[weight:inherit] text-label text-muted-foreground">
               {verdict(view)}
             </span>
@@ -66,20 +67,20 @@ export default function BridgeStatusCard({ accountId }: { accountId: string }) {
             disabled={query.isFetching}
             onClick={() => void query.refetch()}
           >
-            {query.isFetching ? '探测中…' : '重新探测'}
+            {query.isFetching ? t('probingBtn') : t('reprobe')}
           </Button>
         </div>
         {view ? (
           <div className="font-[weight:inherit] grid grid-cols-2 gap-x-4 gap-y-1 text-label text-muted-foreground">
-            <span>地址</span>
+            <span>{t('address')}</span>
             <span className="truncate">{view.baseUrl || '—'}</span>
-            <span>驱动</span>
+            <span>{t('driver')}</span>
             <span>{view.driver ?? '—'}</span>
-            <span>驱动状态</span>
+            <span>{t('driverStatus')}</span>
             <span>{view.status ?? '—'}</span>
-            <span>待取队列</span>
-            <span>{view.queued === null ? '—' : `${view.queued} 条`}</span>
-            <span>响应耗时</span>
+            <span>{t('queue')}</span>
+            <span>{view.queued === null ? '—' : t('queueCount', { count: view.queued })}</span>
+            <span>{t('latency')}</span>
             <span>{view.latencyMs} ms</span>
             <span>HTTP</span>
             <span>{view.httpStatus === null ? '—' : view.httpStatus}</span>
@@ -87,7 +88,7 @@ export default function BridgeStatusCard({ accountId }: { accountId: string }) {
         ) : null}
         {query.isError ? (
           <p className="font-[weight:inherit] text-label text-red-600 dark:text-red-400">
-            {toFriendlyOr(query.error, '探测失败')}
+            {toFriendlyOr(query.error, t('probeFailed'))}
           </p>
         ) : null}
       </CardContent>
