@@ -838,11 +838,14 @@ function Get-EntryLayerHash {
     $map = @{}
     # 2026-12-21 收窄判据面:原先把 deploy\win 下全部 *.mjs(含蓝绿编排/边缘守护/构建器/测试)
     # 都算进"入口层",改一个部署辅助脚本就重启 WEB/API router(约 45s 抖动,还会在路由重启窗口
-    # 诱发本机加速器崩溃/443 无监听)。入口层真正需要随代码重载的只有 router 主程序与其 lib 依赖。
+    # 诱发本机加速器崩溃/443 无监听)。入口层真正需要随代码重载的只有 router 主程序、常驻 supervisor 与其 lib 依赖。
     $winDir = Join-Path $RepoRoot 'deploy\win'
     $files = @()
     $routerMain = Join-Path $winDir 'ihui-api-router.mjs'
     if (Test-Path -LiteralPath $routerMain) { $files += Get-Item -LiteralPath $routerMain }
+    # 2026-12-24:常驻 supervisor 也在入口热重载判据面内(改它同样触发无停机滚动重载)
+    $routerSupervisor = Join-Path $winDir 'ihui-router-supervisor.mjs'
+    if (Test-Path -LiteralPath $routerSupervisor) { $files += Get-Item -LiteralPath $routerSupervisor }
     $libDir = Join-Path $winDir 'lib'
     if (Test-Path -LiteralPath $libDir) {
         $files += @(Get-ChildItem -LiteralPath $libDir -Recurse -File -Filter '*.mjs' -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch '\\__tests__\\' })
