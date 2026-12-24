@@ -1753,6 +1753,7 @@ describe('pptx-revision', () => {
               preset: 'rightArrow',
               name: '新箭头',
               fill: '#F59E0B',
+              fillGradient: { from: '#38BDF8', to: '#1D4ED8', angle: 0 },
               line: '#DC2626',
               lineWidth: 2,
               lineDash: 'dot',
@@ -1802,7 +1803,8 @@ describe('pptx-revision', () => {
     expect(added?.kind).toBe('shape')
     if (added?.kind !== 'shape') return
     expect(added.preset).toBe('rightArrow')
-    expect(added.fill?.toLowerCase()).toBe('#f59e0b')
+    expect(added.fill).toContain('linear-gradient(')
+    expect(added.fillGradient).toEqual({ from: '#38BDF8', to: '#1D4ED8', angle: 0 })
     expect(added.line?.toLowerCase()).toBe('#dc2626')
     expect(added.lineDash).toBe('dot')
     expect(added.shadow).toBe(true)
@@ -1825,6 +1827,58 @@ describe('pptx-revision', () => {
     expect(slide.match(/outerShdw\s+blurRad/g)).toHaveLength(2)
     expect(slide.indexOf('椭圆色块')).toBeLessThan(slide.indexOf('标题 1'))
     expect(slide.indexOf('标题 1')).toBeLessThan(slide.indexOf('新箭头'))
+  })
+
+  it('支持给已有形状设置渐变填充并切回纯色', async () => {
+    const original = await makeShapePptx()
+    const gradientResult = await patchPptxEdits(original, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          shapeEdits: [
+            {
+              sourceIndex: 1,
+              fillGradient: { from: '#FDE68A', to: '#EA580C', angle: 45 },
+            },
+          ],
+        },
+      ],
+    })
+    expect(gradientResult.reason).toBeUndefined()
+    const gradientDeck = await parsePptxVisual(gradientResult.bytes!.buffer as ArrayBuffer)
+    const gradientShape = gradientDeck.slides[0]?.shapes.find(
+      (shape) => shape.kind === 'shape' && shape.name === '椭圆色块',
+    )
+    expect(gradientShape?.kind).toBe('shape')
+    if (gradientShape?.kind !== 'shape') return
+    expect(gradientShape.fill).toContain('linear-gradient(')
+    expect(gradientShape.fillGradient).toEqual({ from: '#FDE68A', to: '#EA580C', angle: 45 })
+    const gradientZip = await JSZip.loadAsync(gradientResult.bytes!)
+    const gradientSlide = await gradientZip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(gradientSlide).toContain('<a:gradFill rotWithShape="1">')
+    expect(gradientSlide).toContain('<a:lin ang="2700000" scaled="1"/>')
+
+    const solidResult = await patchPptxEdits(gradientResult.bytes!, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          shapeEdits: [{ sourceIndex: 1, fill: '#22C55E', fillGradient: null }],
+        },
+      ],
+    })
+    expect(solidResult.reason).toBeUndefined()
+    const solidDeck = await parsePptxVisual(solidResult.bytes!.buffer as ArrayBuffer)
+    const solidShape = solidDeck.slides[0]?.shapes.find(
+      (shape) => shape.kind === 'shape' && shape.name === '椭圆色块',
+    )
+    expect(solidShape?.kind).toBe('shape')
+    if (solidShape?.kind !== 'shape') return
+    expect(solidShape.fill?.toLowerCase()).toBe('#22c55e')
+    expect(solidShape.fillGradient).toBeUndefined()
+    const solidZip = await JSZip.loadAsync(solidResult.bytes!)
+    expect(await solidZip.file('ppt/slides/slide1.xml')!.async('string')).not.toContain('gradFill')
   })
 
   it('可移除已有形状的外阴影', async () => {

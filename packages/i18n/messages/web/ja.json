@@ -41286,7 +41286,16 @@
     "shapeShadow": "影",
     "shapeShadowAria": "{name} の影",
     "shadowNone": "影なし",
-    "shadowOuter": "外側の影"
+    "shadowOuter": "外側の影",
+    "shapeGradient": "グラデーション",
+    "shapeGradientAria": "{name} のグラデーション",
+    "gradientNone": "なし",
+    "gradientOcean": "オーシャンブルー",
+    "gradientSunset": "サンセットオレンジ",
+    "gradientForest": "フォレストグリーン",
+    "gradientViolet": "バイオレット",
+    "gradientSlate": "グラファイトグレー",
+    "gradientCustom": "カスタムグラデーション"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "スプレッドシートの読み込みに失敗しました。ファイルが破損していないか確認してください。",

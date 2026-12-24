@@ -8,6 +8,7 @@ import {
   parsePptxVisual,
   type PptxBulletStyle,
   type PptxImageCrop,
+  type PptxShapeGradient,
   type PptxShapeLineDash,
   type PptxShapePreset,
   type PptxSlideTransition,
@@ -28,6 +29,7 @@ import {
 export type {
   PptxBulletStyle,
   PptxImageCrop,
+  PptxShapeGradient,
   PptxShapeLineDash,
   PptxShapePreset,
   PptxSlideTransition,
@@ -173,6 +175,7 @@ export interface PptxEditableShape {
   readonly name: string
   readonly preset: PptxShapePreset
   readonly fill: string | null
+  readonly fillGradient?: PptxShapeGradient | null
   readonly line: string | null
   readonly lineWidth: number
   readonly lineDash?: PptxShapeLineDash
@@ -186,6 +189,7 @@ export interface PptxSlideShapeEdit {
   readonly sourceIndex: number
   readonly preset?: PptxShapePreset
   readonly fill?: string | null
+  readonly fillGradient?: PptxShapeGradient | null
   readonly line?: string | null
   readonly lineWidth?: number
   readonly lineDash?: PptxShapeLineDash | null
@@ -200,6 +204,7 @@ export interface PptxNewShape {
   readonly name?: string
   readonly box?: PptxTextBoxGeometry
   readonly fill?: string | null
+  readonly fillGradient?: PptxShapeGradient | null
   readonly line?: string | null
   readonly lineWidth?: number
   readonly lineDash?: PptxShapeLineDash
@@ -1300,7 +1305,8 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
           sourceIndex: shape.sourceIndex,
           name: shape.name?.trim() || `形状 ${shapeOrdinal}`,
           preset: shape.preset,
-          fill: shape.fill ?? null,
+          fill: shape.fillGradient ? null : (shape.fill ?? null),
+          ...(shape.fillGradient ? { fillGradient: shape.fillGradient } : {}),
           line: shape.line ?? null,
           lineWidth: Math.max(1, shape.lineWidth ?? 1),
           ...(shape.lineDash ? { lineDash: shape.lineDash } : {}),
@@ -1555,6 +1561,18 @@ function normalizeShapeColor(value: string | null | undefined): string | null {
   return /^[0-9a-fA-F]{6}$/.test(raw) ? `#${raw.toUpperCase()}` : null
 }
 
+function normalizeShapeGradient(
+  value: PptxShapeGradient | null | undefined,
+): PptxShapeGradient | null {
+  if (!value || typeof value !== 'object') return null
+  const from = normalizeShapeColor(value.from)
+  const to = normalizeShapeColor(value.to)
+  if (!from || !to) return null
+  const raw = Number(value.angle)
+  const angle = Number.isFinite(raw) ? ((Math.round(raw) % 360) + 360) % 360 : 0
+  return { from, to, angle }
+}
+
 function shapeColorXml(color: string): string {
   return color.replace(/^#/, '').toUpperCase()
 }
@@ -1576,15 +1594,44 @@ function normalizeShapePresetValue(value: string | undefined): PptxShapePreset {
   }
 }
 
-function setShapeFill(doc: Document, spPr: Element, fill: string | null): void {
+function setShapeFill(
+  doc: Document,
+  spPr: Element,
+  fill: string | null,
+  gradient?: PptxShapeGradient | null,
+): void {
   for (const child of Array.from(spPr.children)) {
     if (SHAPE_FILL_TAGS.has(child.localName)) spPr.removeChild(child)
   }
-  const node = doc.createElementNS(A_NS, fill ? 'a:solidFill' : 'a:noFill')
-  if (fill) {
-    const srgb = doc.createElementNS(A_NS, 'a:srgbClr')
-    srgb.setAttribute('val', shapeColorXml(fill))
-    node.appendChild(srgb)
+  const normalizedGradient = normalizeShapeGradient(gradient)
+  let node: Element
+  if (normalizedGradient) {
+    node = doc.createElementNS(A_NS, 'a:gradFill')
+    node.setAttribute('rotWithShape', '1')
+    const gsLst = doc.createElementNS(A_NS, 'a:gsLst')
+    for (const [position, color] of [
+      ['0', normalizedGradient.from],
+      ['100000', normalizedGradient.to],
+    ] as const) {
+      const gs = doc.createElementNS(A_NS, 'a:gs')
+      gs.setAttribute('pos', position)
+      const srgb = doc.createElementNS(A_NS, 'a:srgbClr')
+      srgb.setAttribute('val', shapeColorXml(color))
+      gs.appendChild(srgb)
+      gsLst.appendChild(gs)
+    }
+    node.appendChild(gsLst)
+    const lin = doc.createElementNS(A_NS, 'a:lin')
+    lin.setAttribute('ang', String(normalizedGradient.angle * 60000))
+    lin.setAttribute('scaled', '1')
+    node.appendChild(lin)
+  } else {
+    node = doc.createElementNS(A_NS, fill ? 'a:solidFill' : 'a:noFill')
+    if (fill) {
+      const srgb = doc.createElementNS(A_NS, 'a:srgbClr')
+      srgb.setAttribute('val', shapeColorXml(fill))
+      node.appendChild(srgb)
+    }
   }
   const anchor =
     directChildren(spPr, 'prstGeom')[0] ??
@@ -1789,7 +1836,10 @@ function applyBasicShapeEdits(
       else sp.appendChild(spPr)
     }
     if (edit.preset !== undefined) setShapePreset(doc, spPr, normalizeShapePresetValue(edit.preset))
-    if (edit.fill !== undefined) setShapeFill(doc, spPr, normalizeShapeColor(edit.fill))
+    if (edit.fill !== undefined || edit.fillGradient !== undefined) {
+      const gradient = normalizeShapeGradient(edit.fillGradient)
+      setShapeFill(doc, spPr, gradient ? null : normalizeShapeColor(edit.fill), gradient)
+    }
     if (edit.line !== undefined || edit.lineWidth !== undefined || edit.lineDash !== undefined) {
       const lineColor =
         edit.line !== undefined ? normalizeShapeColor(edit.line) : currentShapeLineColor(spPr)
@@ -1885,6 +1935,7 @@ function appendBasicShapes(
         : shape.fill === undefined
           ? '#E5E7EB'
           : normalizeShapeColor(shape.fill)
+    const fillGradient = preset === 'line' ? null : normalizeShapeGradient(shape.fillGradient)
     const line = shape.line === undefined ? '#4B5563' : normalizeShapeColor(shape.line)
     const lineWidth = Math.max(1, Math.min(20, shape.lineWidth ?? 1))
     const rotation = Number.isFinite(shape.rotation ?? 0)
@@ -1896,9 +1947,14 @@ function appendBasicShapes(
         ? null
         : Math.max(0, Math.min(100, Math.round(shape.opacity)))
     const alphaXml = opacity !== null && opacity < 100 ? `<a:alpha val="${opacity * 1000}"/>` : ''
-    const fillXml = fill
-      ? `<a:solidFill><a:srgbClr val="${shapeColorXml(fill)}">${alphaXml}</a:srgbClr></a:solidFill>`
-      : '<a:noFill/>'
+    const gradientXml = fillGradient
+      ? `<a:gradFill rotWithShape="1"><a:gsLst><a:gs pos="0"><a:srgbClr val="${shapeColorXml(fillGradient.from)}"/></a:gs><a:gs pos="100000"><a:srgbClr val="${shapeColorXml(fillGradient.to)}"/></a:gs></a:gsLst><a:lin ang="${fillGradient.angle * 60000}" scaled="1"/></a:gradFill>`
+      : ''
+    const fillXml = gradientXml
+      ? gradientXml
+      : fill
+        ? `<a:solidFill><a:srgbClr val="${shapeColorXml(fill)}">${alphaXml}</a:srgbClr></a:solidFill>`
+        : '<a:noFill/>'
     const dashStyle = normalizeShapeLineDash(shape.lineDash)
     const dashXml = dashStyle === 'solid' ? '' : `<a:prstDash val="${dashStyle}"/>`
     const lineXml = line
