@@ -5,6 +5,7 @@
 import type JSZip from 'jszip'
 import {
   parsePptxVisual,
+  type PptxImageCrop,
   type PptxShapePreset,
   type PptxTextShape,
   type PptxVisualDeck,
@@ -16,7 +17,7 @@ import {
   type ParsedOfficeImage,
 } from './office-image'
 
-export type { PptxShapePreset } from '@/components/media/pptx-visual-parser'
+export type { PptxImageCrop, PptxShapePreset } from '@/components/media/pptx-visual-parser'
 
 const A_NS = 'http://schemas.openxmlformats.org/drawingml/2006/main'
 const P_NS = 'http://schemas.openxmlformats.org/presentationml/2006/main'
@@ -114,6 +115,8 @@ export interface PptxEditableImage {
   readonly name: string
   readonly src: string
   readonly box: PptxTextBoxGeometry
+  readonly rotation: number
+  readonly crop: PptxImageCrop
 }
 
 export interface PptxEditableShape {
@@ -222,13 +225,17 @@ export interface PptxSlideImageEdit {
 
 export interface PptxSlideImageBoxEdit {
   readonly sourceIndex: number
-  readonly box: PptxTextBoxGeometry
+  readonly box?: PptxTextBoxGeometry
+  readonly rotation?: number
+  readonly crop?: PptxImageCrop
 }
 
 export interface PptxNewImage {
   readonly dataUrl: string
   readonly name?: string
   readonly box?: PptxTextBoxGeometry
+  readonly rotation?: number
+  readonly crop?: PptxImageCrop
 }
 
 export type PptxDeckSlide =
@@ -246,8 +253,10 @@ export type PptxDeckSlide =
       readonly addedTextBoxes?: readonly PptxNewTextBox[]
       /** 替换原有图片内容（按幻灯片 XML 中 `<p:pic>` 的 0 基序号）。 */
       readonly imageEdits?: readonly PptxSlideImageEdit[]
-      /** 调整原有图片位置与尺寸。 */
+      /** 调整原有图片位置、尺寸、旋转与裁剪。 */
       readonly imageBoxEdits?: readonly PptxSlideImageBoxEdit[]
+      /** 调整原有图片的前后层级；在删除与新增之前按原序号应用。 */
+      readonly imageLayerMoves?: readonly PptxSlideLayerMove[]
       /** 要删除的原有图片（按 `<p:pic>` 的 0 基序号）。 */
       readonly deletedImageSources?: readonly number[]
       /** 追加到该页末尾的新图片。 */
@@ -504,6 +513,65 @@ function addImageRelationship(
   return { rels: serializeXml(doc, source), rid }
 }
 
+function normalizeImageRotation(value: number | undefined): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return 0
+  return Math.round(Math.min(360, Math.max(-360, value)) * 100) / 100
+}
+
+function normalizeImageCrop(crop: PptxImageCrop | undefined): PptxImageCrop {
+  const side = (value: number | undefined): number => {
+    if (typeof value !== 'number' || !Number.isFinite(value)) return 0
+    return Math.round(Math.min(0.98, Math.max(0, value)) * 10000) / 10000
+  }
+  const left = side(crop?.left)
+  const top = side(crop?.top)
+  let right = side(crop?.right)
+  let bottom = side(crop?.bottom)
+  if (left + right > 0.98) right = Math.round((0.98 - left) * 10000) / 10000
+  if (top + bottom > 0.98) bottom = Math.round((0.98 - top) * 10000) / 10000
+  return { left, top, right, bottom }
+}
+
+function imageCropIsEmpty(crop: PptxImageCrop): boolean {
+  return crop.left === 0 && crop.top === 0 && crop.right === 0 && crop.bottom === 0
+}
+
+function setPictureRotation(doc: Document, pic: Element, rotation: number): PptxPatchReason | null {
+  const spPr = directChildren(pic, 'spPr')[0]
+  if (!spPr) return 'xml-failed'
+  let xfrm = directChildren(spPr, 'xfrm')[0]
+  if (!xfrm) {
+    xfrm = doc.createElementNS(A_NS, 'a:xfrm')
+    spPr.insertBefore(xfrm, spPr.firstChild)
+  }
+  const normalized = normalizeImageRotation(rotation)
+  if (normalized === 0) xfrm.removeAttribute('rot')
+  else xfrm.setAttribute('rot', String(Math.round(normalized * 60000)))
+  return null
+}
+
+function setPictureCrop(doc: Document, pic: Element, crop: PptxImageCrop): PptxPatchReason | null {
+  const blipFill = directChildren(pic, 'blipFill')[0]
+  if (!blipFill) return 'xml-failed'
+  let rect = directChildren(blipFill, 'srcRect')[0]
+  const normalized = normalizeImageCrop(crop)
+  if (imageCropIsEmpty(normalized)) {
+    if (rect) blipFill.removeChild(rect)
+    return null
+  }
+  if (!rect) {
+    rect = doc.createElementNS(A_NS, 'a:srcRect')
+    const blip = directChildren(blipFill, 'blip')[0]
+    if (blip?.nextSibling) blipFill.insertBefore(rect, blip.nextSibling)
+    else blipFill.appendChild(rect)
+  }
+  rect.setAttribute('l', String(Math.round(normalized.left * 100000)))
+  rect.setAttribute('t', String(Math.round(normalized.top * 100000)))
+  rect.setAttribute('r', String(Math.round(normalized.right * 100000)))
+  rect.setAttribute('b', String(Math.round(normalized.bottom * 100000)))
+  return null
+}
+
 interface PptxImageWriteState {
   nextMediaNumber: number
   readonly defaults: Map<string, string>
@@ -513,18 +581,22 @@ interface PptxResolvedAddedImage {
   readonly rid: string
   readonly name?: string
   readonly box: PptxTextBoxGeometry
+  readonly rotation: number
+  readonly crop: PptxImageCrop
 }
 
 interface PptxSlideImageOps {
   readonly replacements: ReadonlyMap<number, string>
   readonly deletedSources: ReadonlySet<number>
   readonly boxEdits: readonly PptxSlideImageBoxEdit[]
+  readonly layerMoves?: readonly PptxSlideLayerMove[]
   readonly added: readonly PptxResolvedAddedImage[]
 }
 
 interface PptxSlideImageSpec {
   readonly imageEdits?: readonly PptxSlideImageEdit[]
   readonly imageBoxEdits?: readonly PptxSlideImageBoxEdit[]
+  readonly imageLayerMoves?: readonly PptxSlideLayerMove[]
   readonly deletedImageSources?: readonly number[]
   readonly addedImages?: readonly PptxNewImage[]
 }
@@ -543,7 +615,9 @@ function prepareSlideImages(
   const addedImages = spec.addedImages ?? []
   const deleted = spec.deletedImageSources ?? []
   const boxEdits = spec.imageBoxEdits ?? []
-  const count = imageEdits.length + addedImages.length + deleted.length + boxEdits.length
+  const layerMoves = spec.imageLayerMoves ?? []
+  const count =
+    imageEdits.length + addedImages.length + deleted.length + boxEdits.length + layerMoves.length
   let rels = rawRels
   let relsChanged = false
   const replacements = new Map<number, string>()
@@ -568,13 +642,20 @@ function prepareSlideImages(
     relsChanged = true
     const box =
       normalizeTextBoxGeometry(item.box) ?? imageBoxFromAspect(parsed.width / parsed.height, cx, cy)
-    added.push({ rid: relation.rid, name: item.name, box })
+    added.push({
+      rid: relation.rid,
+      name: item.name,
+      box,
+      rotation: normalizeImageRotation(item.rotation),
+      crop: normalizeImageCrop(item.crop),
+    })
   }
   return {
     ops: {
       replacements,
       deletedSources: new Set(deleted),
       boxEdits,
+      ...(layerMoves.length > 0 ? { layerMoves } : {}),
       added,
     },
     ...(relsChanged ? { rels } : {}),
@@ -596,6 +677,8 @@ function buildPictureElement(
   box: PptxTextBoxGeometry,
   cx: number,
   cy: number,
+  rotation = 0,
+  crop?: PptxImageCrop,
 ): Element {
   const normalized = normalizeTextBoxGeometry(box) ?? { x: 0.25, y: 0.25, w: 0.5, h: 0.5 }
   const el = (ns: string, tag: string): Element => doc.createElementNS(ns, tag)
@@ -614,12 +697,27 @@ function buildPictureElement(
   const blipFill = el(P_NS, 'p:blipFill')
   const blip = el(A_NS, 'a:blip')
   blip.setAttributeNS(R_NS, 'r:embed', rid)
+  const normalizedCrop = normalizeImageCrop(crop)
+  if (!imageCropIsEmpty(normalizedCrop)) {
+    const srcRect = el(A_NS, 'a:srcRect')
+    srcRect.setAttribute('l', String(Math.round(normalizedCrop.left * 100000)))
+    srcRect.setAttribute('t', String(Math.round(normalizedCrop.top * 100000)))
+    srcRect.setAttribute('r', String(Math.round(normalizedCrop.right * 100000)))
+    srcRect.setAttribute('b', String(Math.round(normalizedCrop.bottom * 100000)))
+    blipFill.appendChild(blip)
+    blipFill.appendChild(srcRect)
+  } else {
+    blipFill.appendChild(blip)
+  }
   const stretch = el(A_NS, 'a:stretch')
   stretch.appendChild(el(A_NS, 'a:fillRect'))
-  blipFill.appendChild(blip)
   blipFill.appendChild(stretch)
   const spPr = el(P_NS, 'p:spPr')
   const xfrm = el(A_NS, 'a:xfrm')
+  const normalizedRotation = normalizeImageRotation(rotation)
+  if (normalizedRotation !== 0) {
+    xfrm.setAttribute('rot', String(Math.round(normalizedRotation * 60000)))
+  }
   const off = el(A_NS, 'a:off')
   off.setAttribute('x', String(Math.round(normalized.x * cx)))
   off.setAttribute('y', String(Math.round(normalized.y * cy)))
@@ -652,7 +750,13 @@ function applySlideImageOps(
     if (!pic) return 'image-missing'
     if (ops.replacements.has(sourceIndex)) return 'image-missing'
     if (ops.boxEdits.some((edit) => edit.sourceIndex === sourceIndex)) return 'image-missing'
+    if (ops.layerMoves?.some((move) => move.sourceIndex === sourceIndex)) return 'image-missing'
     toRemove.push(pic)
+  }
+  if (ops.layerMoves && ops.layerMoves.length > 0) {
+    for (const move of ops.layerMoves) {
+      if (!pics[move.sourceIndex]) return 'image-missing'
+    }
   }
   for (const [sourceIndex, rid] of ops.replacements) {
     const pic = pics[sourceIndex]
@@ -664,8 +768,22 @@ function applySlideImageOps(
   for (const edit of ops.boxEdits) {
     const pic = pics[edit.sourceIndex]
     if (!pic) return 'image-missing'
-    const error = applyTextBoxGeometry(doc, pic, edit.box, cx, cy)
-    if (error) return error
+    if (edit.box) {
+      const error = applyTextBoxGeometry(doc, pic, edit.box, cx, cy)
+      if (error) return error
+    }
+    if (edit.rotation !== undefined) {
+      const error = setPictureRotation(doc, pic, edit.rotation)
+      if (error) return error
+    }
+    if (edit.crop !== undefined) {
+      const error = setPictureCrop(doc, pic, edit.crop)
+      if (error) return error
+    }
+  }
+  if (ops.layerMoves && ops.layerMoves.length > 0) {
+    const layerError = moveElementLayer(doc, pics, ops.layerMoves)
+    if (layerError) return layerError
   }
   if (ops.added.length > 0) {
     const spTree = descendants(doc.documentElement, 'spTree')[0]
@@ -684,7 +802,17 @@ function applySlideImageOps(
       const requestedName = item.name?.trim()
       const name = requestedName && !names.has(requestedName) ? requestedName : nextImageName(names)
       names.add(name)
-      const element = buildPictureElement(doc, id, name, item.rid, item.box, cx, cy)
+      const element = buildPictureElement(
+        doc,
+        id,
+        name,
+        item.rid,
+        item.box,
+        cx,
+        cy,
+        item.rotation,
+        item.crop,
+      )
       if (extLst) spTree.insertBefore(element, extLst)
       else spTree.appendChild(element)
     }
@@ -853,6 +981,8 @@ export async function extractPptxEditorSeed(buffer: ArrayBuffer): Promise<PptxEd
             w: Math.round(shape.w * 10000) / 10000,
             h: Math.round(shape.h * 10000) / 10000,
           },
+          rotation: Math.round((shape.rotation ?? 0) * 100) / 100,
+          crop: normalizeImageCrop(shape.crop),
         })
         continue
       }
@@ -1230,30 +1360,42 @@ function applyBasicShapeEdits(
   return null
 }
 
+function moveElementLayer(
+  doc: Document,
+  elements: readonly Element[],
+  moves: readonly PptxSlideLayerMove[],
+): PptxPatchReason | null {
+  const spTree = descendants(doc.documentElement, 'spTree')[0]
+  if (!spTree) return 'slide-missing'
+  for (const move of moves) {
+    const element = elements[move.sourceIndex]
+    if (!element) return 'slide-missing'
+    if (move.to === 'front') {
+      const extLst = directChildren(spTree, 'extLst')[0]
+      if (extLst) spTree.insertBefore(element, extLst)
+      else spTree.appendChild(element)
+    } else {
+      const firstShape = Array.from(spTree.children).find(
+        (el) =>
+          el.localName !== 'nvGrpSpPr' && el.localName !== 'grpSpPr' && el.localName !== 'extLst',
+      )
+      if (firstShape && firstShape !== element) spTree.insertBefore(element, firstShape)
+    }
+  }
+  return null
+}
+
 function applyShapeLayerMoves(
   doc: Document,
   spElements: readonly Element[],
   moves: readonly PptxSlideLayerMove[] | undefined,
 ): PptxPatchReason | null {
   if (!moves || moves.length === 0) return null
-  const spTree = descendants(doc.documentElement, 'spTree')[0]
-  if (!spTree) return 'slide-missing'
   for (const move of moves) {
     const sp = spElements[move.sourceIndex]
     if (!sp || directChildren(sp, 'txBody')[0]) return 'slide-missing'
-    if (move.to === 'front') {
-      const extLst = directChildren(spTree, 'extLst')[0]
-      if (extLst) spTree.insertBefore(sp, extLst)
-      else spTree.appendChild(sp)
-    } else {
-      const firstShape = Array.from(spTree.children).find(
-        (el) =>
-          el.localName !== 'nvGrpSpPr' && el.localName !== 'grpSpPr' && el.localName !== 'extLst',
-      )
-      if (firstShape && firstShape !== sp) spTree.insertBefore(sp, firstShape)
-    }
   }
-  return null
+  return moveElementLayer(doc, spElements, moves)
 }
 
 function appendBasicShapes(
@@ -1733,6 +1875,7 @@ async function patchPptxDeck(
     const imageEditCount =
       (spec.imageEdits?.length ?? 0) +
       (spec.imageBoxEdits?.length ?? 0) +
+      (spec.imageLayerMoves?.length ?? 0) +
       (spec.deletedImageSources?.length ?? 0) +
       (spec.addedImages?.length ?? 0)
     const shapeEditCount =

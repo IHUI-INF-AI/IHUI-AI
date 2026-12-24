@@ -44,6 +44,7 @@ import {
   type PptxEditableTable,
   type PptxEditableTableCell,
   type PptxEditableTextBlock,
+  type PptxImageCrop,
   type PptxNewImage,
   type PptxNewShape,
   type PptxPatchReason,
@@ -118,6 +119,25 @@ interface UiImage extends PptxEditableImage {
   readonly patchSrc: string
   /** 用户在编辑面板中新增的图片，写回时追加到幻灯片末尾。 */
   readonly added?: boolean
+}
+
+interface ImageDraftState {
+  readonly rotation: number
+  readonly crop: PptxImageCrop
+  readonly layer?: PptxShapeLayerMove
+}
+
+function imageDraftBase(image: Pick<PptxEditableImage, 'rotation' | 'crop'>): ImageDraftState {
+  return { rotation: image.rotation, crop: { ...image.crop } }
+}
+
+function sameCrop(a: PptxImageCrop, b: PptxImageCrop): boolean {
+  return (
+    Math.abs(a.left - b.left) < 0.0005 &&
+    Math.abs(a.top - b.top) < 0.0005 &&
+    Math.abs(a.right - b.right) < 0.0005 &&
+    Math.abs(a.bottom - b.bottom) < 0.0005
+  )
 }
 
 interface UiShape extends PptxEditableShape {
@@ -426,6 +446,9 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
   const [imageBoxDrafts, setImageBoxDrafts] = React.useState<Record<string, PptxTextBoxGeometry>>(
     {},
   )
+  const [imageDraftStates, setImageDraftStates] = React.useState<Record<string, ImageDraftState>>(
+    {},
+  )
   const [shapeDrafts, setShapeDrafts] = React.useState<Record<string, ShapeDraftState>>({})
   const [notesDrafts, setNotesDrafts] = React.useState<Record<string, string>>({})
   const [activeSlideKey, setActiveSlideKey] = React.useState<string>('')
@@ -452,6 +475,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     setBoxDrafts({})
     setImageDrafts({})
     setImageBoxDrafts({})
+    setImageDraftStates({})
     setShapeDrafts({})
     setNotesDrafts({})
     nextSlideKey.current = 1
@@ -561,6 +585,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     for (const slide of slides) {
       count += deletedImageSourcesOf(seed, slide).length
       for (const image of slide.images) {
+        const currentDraft = imageDraftStates[image.id]
+        const current = currentDraft ?? imageDraftBase(image)
         if (image.added) {
           count += 1
           continue
@@ -569,10 +595,13 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         if (currentSrc !== image.patchSrc) count += 1
         const draft = imageBoxDrafts[image.id]
         if (draft && !sameBox(draft, image.box)) count += 1
+        if (Math.abs(current.rotation - image.rotation) > 0.01) count += 1
+        if (!sameCrop(current.crop, image.crop)) count += 1
+        if (current.layer) count += 1
       }
     }
     return count
-  }, [imageBoxDrafts, imageDrafts, seed, slides])
+  }, [imageBoxDrafts, imageDraftStates, imageDrafts, seed, slides])
 
   const notesChanges = React.useMemo(() => {
     let count = 0
@@ -749,6 +778,32 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     }))
   }
 
+  const imageStateOf = (image: UiImage): ImageDraftState =>
+    imageDraftStates[image.id] ?? imageDraftBase(image)
+
+  const patchImageDraft = (image: UiImage, patch: Partial<ImageDraftState>) => {
+    setImageDraftStates((prev) => ({
+      ...prev,
+      [image.id]: { ...(prev[image.id] ?? imageDraftBase(image)), ...patch },
+    }))
+  }
+
+  const setImageRotation = (image: UiImage, value: number) => {
+    if (!Number.isFinite(value)) return
+    const rotation = Math.round(Math.min(360, Math.max(-360, value)) * 100) / 100
+    patchImageDraft(image, { rotation })
+  }
+
+  const setImageCropSide = (image: UiImage, side: keyof PptxImageCrop, percentValue: number) => {
+    if (!Number.isFinite(percentValue)) return
+    const crop = imageStateOf(image).crop
+    const opposite =
+      side === 'left' ? 'right' : side === 'right' ? 'left' : side === 'top' ? 'bottom' : 'top'
+    const max = Math.max(0, 98 - Math.round(crop[opposite] * 100))
+    const percent = Math.min(max, Math.max(0, Math.round(percentValue)))
+    patchImageDraft(image, { crop: { ...crop, [side]: percent / 100 } })
+  }
+
   const resetImage = (image: UiImage) => {
     setImageDrafts((prev) => {
       const next = { ...prev }
@@ -756,6 +811,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       return next
     })
     setImageBoxDrafts((prev) => {
+      const next = { ...prev }
+      delete next[image.id]
+      return next
+    })
+    setImageDraftStates((prev) => {
       const next = { ...prev }
       delete next[image.id]
       return next
@@ -778,6 +838,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       return next
     })
     setImageBoxDrafts((prev) => {
+      const next = { ...prev }
+      delete next[image.id]
+      return next
+    })
+    setImageDraftStates((prev) => {
       const next = { ...prev }
       delete next[image.id]
       return next
@@ -868,7 +933,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     target: 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom',
   ) => {
     const box = shapeStateOf(shape).box
-    const next = { ...box }
+    const next: PptxTextBoxGeometry = { ...box }
     if (target === 'left') next.x = 0
     if (target === 'center') next.x = Math.max(0, Math.round(((1 - box.w) / 2) * 10000) / 10000)
     if (target === 'right') next.x = Math.max(0, Math.round((1 - box.w) * 10000) / 10000)
@@ -960,6 +1025,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       name: t('imageName', { index: ordinal }),
       src: dataUrl,
       box,
+      rotation: 0,
+      crop: { left: 0, top: 0, right: 0, bottom: 0 },
       patchSrc: dataUrl,
       added: true,
     }
@@ -1085,6 +1152,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     const currentNotes = notesDrafts[active.key] ?? active.notes ?? ''
     const copiedBoxDrafts: Record<string, PptxTextBoxGeometry> = {}
     const copiedImageBoxDrafts: Record<string, PptxTextBoxGeometry> = {}
+    const copiedImageDraftStates: Record<string, ImageDraftState> = {}
     const copyBlocks: UiTextBlock[] = active.blocks.map((block) => {
       const currentText = drafts[block.id] ?? block.text
       const currentStyle = styleDrafts[block.id] ?? block.style
@@ -1122,6 +1190,13 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       const imageId = `${key}:image:${image.sourceIndex}`
       const currentBox = imageBoxDrafts[image.id]
       if (currentBox) copiedImageBoxDrafts[imageId] = currentBox
+      const currentDraftState = imageDraftStates[image.id]
+      if (currentDraftState) {
+        copiedImageDraftStates[imageId] = {
+          ...currentDraftState,
+          crop: { ...currentDraftState.crop },
+        }
+      }
       return {
         ...image,
         id: imageId,
@@ -1151,6 +1226,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     }
     setBoxDrafts((prev) => ({ ...prev, ...copiedBoxDrafts }))
     setImageBoxDrafts((prev) => ({ ...prev, ...copiedImageBoxDrafts }))
+    setImageDraftStates((prev) => ({ ...prev, ...copiedImageDraftStates }))
     setShapeDrafts((prev) => ({ ...prev, ...copiedShapeDrafts }))
     if (currentNotes.length > 0) {
       setNotesDrafts((prev) => ({ ...prev, [key]: currentNotes }))
@@ -1323,20 +1399,39 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
         const deletedTextSources = deletedTextSourcesOf(seed, slide)
         const imageEdits: PptxSlideImageEdit[] = []
         const imageBoxEdits: PptxSlideImageBoxEdit[] = []
+        const imageLayerMoves: PptxSlideLayerMove[] = []
         const addedImages: PptxNewImage[] = []
         for (const image of slide.images) {
           const currentSrc = imageDrafts[image.id] ?? image.src
           const currentBox = imageBoxDrafts[image.id] ?? image.box
+          const currentState = imageDraftStates[image.id] ?? imageDraftBase(image)
           if (image.added) {
-            addedImages.push({ name: image.name, dataUrl: currentSrc, box: currentBox })
+            addedImages.push({
+              name: image.name,
+              dataUrl: currentSrc,
+              box: currentBox,
+              rotation: currentState.rotation,
+              crop: currentState.crop,
+            })
             continue
           }
           if (currentSrc !== image.patchSrc) {
             imageEdits.push({ sourceIndex: image.sourceIndex, dataUrl: currentSrc })
           }
           const boxDraft = imageBoxDrafts[image.id]
-          if (boxDraft && !sameBox(boxDraft, image.box)) {
-            imageBoxEdits.push({ sourceIndex: image.sourceIndex, box: boxDraft })
+          const boxChanged = Boolean(boxDraft && !sameBox(boxDraft, image.box))
+          const rotationChanged = Math.abs(currentState.rotation - image.rotation) > 0.01
+          const cropChanged = !sameCrop(currentState.crop, image.crop)
+          if (boxChanged || rotationChanged || cropChanged) {
+            imageBoxEdits.push({
+              sourceIndex: image.sourceIndex,
+              ...(boxChanged && boxDraft ? { box: boxDraft } : {}),
+              ...(rotationChanged ? { rotation: currentState.rotation } : {}),
+              ...(cropChanged ? { crop: currentState.crop } : {}),
+            })
+          }
+          if (currentState.layer) {
+            imageLayerMoves.push({ sourceIndex: image.sourceIndex, to: currentState.layer })
           }
         }
         const deletedImageSources = deletedImageSourcesOf(seed, slide)
@@ -1399,6 +1494,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           cellEdits.length +
           imageEdits.length +
           imageBoxEdits.length +
+          imageLayerMoves.length +
           addedTextBoxes.length +
           deletedTextSources.length +
           addedImages.length +
@@ -1416,6 +1512,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
           ...(cellEdits.length > 0 ? { cellEdits } : {}),
           ...(imageEdits.length > 0 ? { imageEdits } : {}),
           ...(imageBoxEdits.length > 0 ? { imageBoxEdits } : {}),
+          ...(imageLayerMoves.length > 0 ? { imageLayerMoves } : {}),
           ...(deletedTextSources.length > 0 ? { deletedTextSources } : {}),
           ...(deletedImageSources.length > 0 ? { deletedImageSources } : {}),
           ...(addedTextBoxes.length > 0 ? { addedTextBoxes } : {}),
@@ -2006,10 +2103,10 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                   {GEOMETRY_FIELDS.map((field) => (
                                     <label
                                       key={field.key}
-                                      title={t('geometryPercentTitle', { label: t(field.ariaKey) })}
+                                      title={`${field.aria}（占幻灯片百分比）`}
                                       className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-border bg-background px-1.5 hover:bg-muted"
                                     >
-                                      <span>{t(field.labelKey)}</span>
+                                      <span>{field.label}</span>
                                       <input
                                         type="number"
                                         min={field.key === 'w' || field.key === 'h' ? 1 : 0}
@@ -2022,7 +2119,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                             setShapeBox(shape, field.key, next)
                                           }
                                         }}
-                                        aria-label={`${shape.name} ${t(field.ariaKey)}`}
+                                        aria-label={`${shape.name} ${field.aria}`}
                                         data-testid={`pptx-edit-shape-geometry-${field.key}-${activeNumber}-${shape.sourceIndex}`}
                                         className="h-5 w-10 bg-transparent text-right tabular-nums text-label text-foreground outline-none"
                                       />
@@ -2094,10 +2191,20 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                         const currentSrc = imageDrafts[image.id] ?? image.src
                         const boxDraft = imageBoxDrafts[image.id]
                         const box = boxDraft ?? image.box
+                        const imageState = imageStateOf(image)
                         const srcModified = !image.added && currentSrc !== image.patchSrc
                         const boxModified =
                           !image.added && boxDraft !== undefined && !sameBox(boxDraft, image.box)
-                        const modified = srcModified || boxModified
+                        const rotationModified =
+                          !image.added && Math.abs(imageState.rotation - image.rotation) > 0.01
+                        const cropModified = !image.added && !sameCrop(imageState.crop, image.crop)
+                        const layerModified = !image.added && Boolean(imageState.layer)
+                        const modified =
+                          srcModified ||
+                          boxModified ||
+                          rotationModified ||
+                          cropModified ||
+                          layerModified
                         return (
                           <div
                             key={image.id}
@@ -2191,6 +2298,82 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                   <span>%</span>
                                 </label>
                               ))}
+                            </div>
+                            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
+                              <label
+                                title="旋转角度（度，顺时针）"
+                                className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-border bg-background px-1.5 hover:bg-muted"
+                              >
+                                <span>旋转</span>
+                                <input
+                                  type="number"
+                                  min={-360}
+                                  max={360}
+                                  step={1}
+                                  value={Math.round(imageState.rotation)}
+                                  onChange={(event) => {
+                                    const next = Number(event.target.value)
+                                    if (Number.isFinite(next)) setImageRotation(image, next)
+                                  }}
+                                  aria-label={`${image.name} 旋转角度`}
+                                  data-testid={`pptx-edit-image-rotation-${activeNumber}-${image.sourceIndex}`}
+                                  className="h-5 w-12 bg-transparent text-right tabular-nums text-label text-foreground outline-none"
+                                />
+                                <span>°</span>
+                              </label>
+                              {(
+                                [
+                                  ['left', '左裁'],
+                                  ['top', '上裁'],
+                                  ['right', '右裁'],
+                                  ['bottom', '下裁'],
+                                ] as const
+                              ).map(([side, label]) => (
+                                <label
+                                  key={side}
+                                  title={`${label}（占原图百分比）`}
+                                  className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-border bg-background px-1.5 hover:bg-muted"
+                                >
+                                  <span>{label}</span>
+                                  <input
+                                    type="number"
+                                    min={0}
+                                    max={98}
+                                    step={1}
+                                    value={Math.round(imageState.crop[side] * 100)}
+                                    onChange={(event) => {
+                                      const next = Number(event.target.value)
+                                      if (Number.isFinite(next)) setImageCropSide(image, side, next)
+                                    }}
+                                    aria-label={`${image.name} ${label}`}
+                                    data-testid={`pptx-edit-image-crop-${side}-${activeNumber}-${image.sourceIndex}`}
+                                    className="h-5 w-10 bg-transparent text-right tabular-nums text-label text-foreground outline-none"
+                                  />
+                                  <span>%</span>
+                                </label>
+                              ))}
+                              {!image.added ? (
+                                <div className="inline-flex items-center gap-1">
+                                  <Button
+                                    variant={imageState.layer === 'front' ? 'default' : 'outline'}
+                                    size="sm"
+                                    onClick={() => patchImageDraft(image, { layer: 'front' })}
+                                    data-testid={`pptx-edit-image-front-${activeNumber}-${image.sourceIndex}`}
+                                    className="h-7"
+                                  >
+                                    置顶
+                                  </Button>
+                                  <Button
+                                    variant={imageState.layer === 'back' ? 'default' : 'outline'}
+                                    size="sm"
+                                    onClick={() => patchImageDraft(image, { layer: 'back' })}
+                                    data-testid={`pptx-edit-image-back-${activeNumber}-${image.sourceIndex}`}
+                                    className="h-7"
+                                  >
+                                    置底
+                                  </Button>
+                                </div>
+                              ) : null}
                             </div>
                           </div>
                         )

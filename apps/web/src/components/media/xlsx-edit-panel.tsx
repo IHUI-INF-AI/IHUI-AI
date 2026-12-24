@@ -138,42 +138,42 @@ const EMPTY_HISTORY: HistoryState = { past: [], future: [] }
 const EMPTY_STATE: WorkbookState = { sheets: [], activeId: '' }
 
 const FONT_FAMILIES = [
-  { value: '', label: '字体' },
-  { value: '宋体', label: '宋体' },
-  { value: '黑体', label: '黑体' },
-  { value: '微软雅黑', label: '微软雅黑' },
-  { value: '楷体', label: '楷体' },
-  { value: '仿宋', label: '仿宋' },
-  { value: '等线', label: '等线' },
-  { value: 'Arial', label: 'Arial' },
-  { value: 'Times New Roman', label: 'Times New Roman' },
+  { value: '', label: 'fontOption' },
+  { value: '\u5b8b\u4f53', label: 'fontSimSun' },
+  { value: '\u9ed1\u4f53', label: 'fontSimHei' },
+  { value: '\u5fae\u8f6f\u96c5\u9ed1', label: 'fontYaHei' },
+  { value: '\u6977\u4f53', label: 'fontKaiTi' },
+  { value: '\u4eff\u5b8b', label: 'fontFangSong' },
+  { value: '\u7b49\u7ebf', label: 'fontDengXian' },
+  { value: 'Arial', label: 'fontArial' },
+  { value: 'Times New Roman', label: 'fontTimes' },
 ]
 const FONT_SIZES = [9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36]
 const NUM_FMT_OPTIONS = [
-  { value: '', label: '常规' },
-  { value: '0.00', label: '数字 0.00' },
-  { value: '#,##0.00', label: '千分位' },
-  { value: '¥#,##0.00', label: '人民币' },
-  { value: '0.00%', label: '百分比' },
-  { value: 'yyyy-mm-dd', label: '日期' },
-  { value: '@', label: '文本' },
+  { value: '', label: 'numGeneral' },
+  { value: '0.00', label: 'numDecimal' },
+  { value: '#,##0.00', label: 'numThousands' },
+  { value: '\u00a5#,##0.00', label: 'numCurrency' },
+  { value: '0.00%', label: 'numPercent' },
+  { value: 'yyyy-mm-dd', label: 'numDate' },
+  { value: '@', label: 'numText' },
 ]
 const BORDER_PRESETS = [
-  { value: 'all', label: '全部框线' },
-  { value: 'outer', label: '外侧框线' },
-  { value: 'thickOuter', label: '粗外框' },
-  { value: 'bottom', label: '下框线' },
-  { value: 'top', label: '上框线' },
-  { value: 'left', label: '左框线' },
-  { value: 'right', label: '右框线' },
-  { value: 'none', label: '无框线' },
+  { value: 'all', label: 'borderAll' },
+  { value: 'outer', label: 'borderOuter' },
+  { value: 'thickOuter', label: 'borderThickOuter' },
+  { value: 'bottom', label: 'borderBottom' },
+  { value: 'top', label: 'borderTop' },
+  { value: 'left', label: 'borderLeft' },
+  { value: 'right', label: 'borderRight' },
+  { value: 'none', label: 'borderNone' },
 ] as const
 type BorderPreset = (typeof BORDER_PRESETS)[number]['value']
 const FREEZE_PRESETS = [
-  { value: '0:0', label: '不冻结' },
-  { value: '1:0', label: '冻结首行' },
-  { value: '0:1', label: '冻结首列' },
-  { value: '1:1', label: '冻结首行首列' },
+  { value: '0:0', label: 'freezeNone' },
+  { value: '1:0', label: 'freezeFirstRow' },
+  { value: '0:1', label: 'freezeFirstCol' },
+  { value: '1:1', label: 'freezeBoth' },
 ] as const
 
 const STYLE_FIELDS: ReadonlyArray<keyof SpreadsheetCellStyle> = [
@@ -2000,17 +2000,17 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     <div className="flex min-h-0 flex-1 flex-col bg-shell-panel">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2">
         <div className="min-w-0 text-label text-muted-foreground">
-          <span className="font-medium text-foreground">编辑表格</span>
+          <span className="font-medium text-foreground">{t('titleEdit')}</span>
           <span className="mx-1.5">·</span>
           <span>{formatHintText(ext, t)}</span>
           {modifiedCount > 0 || sizeChangeCount > 0 ? (
             <span className="ml-2 text-foreground" data-testid="xlsx-edit-changed">
               {[
-                modifiedCount > 0 ? `已修改 ${modifiedCount} 个单元格` : '',
-                sizeChangeCount > 0 ? `${sizeChangeCount} 处行列尺寸` : '',
+                modifiedCount > 0 ? t('modifiedCells', { count: modifiedCount }) : '',
+                sizeChangeCount > 0 ? t('sizeChanges', { count: sizeChangeCount }) : '',
               ]
                 .filter(Boolean)
-                .join('、')}
+                .join(t('listSep'))}
             </span>
           ) : null}
         </div>
@@ -2025,11 +2025,11 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
             className="gap-1.5"
           >
             <Printer className="h-4 w-4" />
-            打印
+            {t('print')}
           </Button>
           <Button variant="ghost" size="sm" type="button" onClick={onClose} className="gap-1.5">
             <X className="h-4 w-4" />
-            退出编辑
+            {t('exitEdit')}
           </Button>
           <Button
             variant="default"
@@ -2048,7 +2048,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
       {loading ? (
         <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          正在准备表格编辑…
+          {t('preparing')}
         </div>
       ) : loadError ? (
         <div className="m-4 rounded-md bg-destructive/5 px-3 py-3 text-body text-destructive">
@@ -2082,7 +2082,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                   <button
                     type="button"
                     data-testid="xlsx-edit-sheet-tab"
-                    aria-label={sheetsSupported ? `${sheet.name}，双击重命名` : sheet.name}
+                    aria-label={sheetsSupported ? t('sheetRenameAria', { name: sheet.name }) : sheet.name}
                     onClick={() => switchSheet(sheet.id)}
                     onDoubleClick={() => startRename(sheet)}
                     className={cn(
@@ -2098,7 +2098,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                 {sheetsSupported && workbookState.sheets.length > 1 ? (
                   <button
                     type="button"
-                    aria-label={`删除工作表 ${sheet.name}`}
+                    aria-label={t('deleteSheetAria', { name: sheet.name })}
                     onClick={(event) => {
                       event.stopPropagation()
                       deleteSheet(sheet.id)
@@ -2113,25 +2113,25 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
             {sheetsSupported ? (
               <button
                 type="button"
-                aria-label="新增工作表"
+                aria-label={t('addSheetAria')}
                 onClick={addSheet}
                 className="inline-flex h-6 items-center gap-0.5 rounded-md px-1.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
               >
                 <Plus className="h-3 w-3" />
-                工作表
+                {t('sheetLabel')}
               </button>
             ) : null}
             {activeSheet?.truncated ? (
               <span className="ml-auto text-size-badge text-muted-foreground">
-                单元格较多，仅显示前 {SPREADSHEET_MAX_EDIT_ROWS} 行 / {SPREADSHEET_MAX_EDIT_COLS} 列
+                {t('truncatedHint', { rows: SPREADSHEET_MAX_EDIT_ROWS, cols: SPREADSHEET_MAX_EDIT_COLS })}
               </span>
             ) : null}
           </div>
 
           <div className="flex flex-wrap items-center gap-1 border-b border-border bg-background px-3 py-1.5">
             <ToolButton
-              title="撤销 (Ctrl+Z)"
-              aria-label="撤销"
+              title={t('undoTitle')}
+              aria-label={t('undo')}
               onClick={undo}
               disabled={history.past.length === 0}
               testId="xlsx-edit-undo"
@@ -2139,8 +2139,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               <Undo2 className="h-3.5 w-3.5" />
             </ToolButton>
             <ToolButton
-              title="重做 (Ctrl+Y)"
-              aria-label="重做"
+              title={t('redoTitle')}
+              aria-label={t('redo')}
               onClick={redo}
               disabled={history.future.length === 0}
               testId="xlsx-edit-redo"
@@ -2149,8 +2149,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
             </ToolButton>
             <span className="mx-0.5 h-5 w-px bg-border" />
             <ToolButton
-              title="查找与替换 (Ctrl+F)"
-              aria-label="查找与替换"
+              title={t('findTitle')}
+              aria-label={t('find')}
               onClick={() => setFindOpen((prev) => !prev)}
               active={findOpen}
               testId="xlsx-edit-find-toggle"
@@ -2158,23 +2158,23 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               <Search className="h-3.5 w-3.5" />
             </ToolButton>
             <ToolButton
-              title="按当前列升序排序"
+              title={t('sortAscTitle')}
               onClick={() => sortActiveSelection(false)}
               testId="xlsx-edit-sort-asc"
             >
-              升序
+              {t('sortAsc')}
             </ToolButton>
             <ToolButton
-              title="按当前列降序排序"
+              title={t('sortDescTitle')}
               onClick={() => sortActiveSelection(true)}
               testId="xlsx-edit-sort-desc"
             >
-              降序
+              {t('sortDesc')}
             </ToolButton>
             <span className="mx-0.5 h-5 w-px bg-border" />
             <ToolButton
-              title="加粗"
-              aria-label="加粗"
+              title={t('bold')}
+              aria-label={t('bold')}
               onClick={() => applyStylePatchFromSelection({ bold: !currentStyle?.bold })}
               disabled={!stylesSupported || !activeSheet}
               active={Boolean(currentStyle?.bold)}
@@ -2183,8 +2183,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               <Bold className="h-3.5 w-3.5" />
             </ToolButton>
             <ToolButton
-              title="斜体"
-              aria-label="斜体"
+              title={t('italic')}
+              aria-label={t('italic')}
               onClick={() => applyStylePatchFromSelection({ italic: !currentStyle?.italic })}
               disabled={!stylesSupported || !activeSheet}
               active={Boolean(currentStyle?.italic)}
@@ -2193,8 +2193,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               <Italic className="h-3.5 w-3.5" />
             </ToolButton>
             <ToolButton
-              title="下划线"
-              aria-label="下划线"
+              title={t('underline')}
+              aria-label={t('underline')}
               onClick={() => applyStylePatchFromSelection({ underline: !currentStyle?.underline })}
               disabled={!stylesSupported || !activeSheet}
               active={Boolean(currentStyle?.underline)}
@@ -2203,8 +2203,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               <Underline className="h-3.5 w-3.5" />
             </ToolButton>
             <NativeSelect
-              title="字体"
-              aria-label="字体"
+              title={t('fontLabel')}
+              aria-label={t('fontLabel')}
               value={fontFamilyValue}
               disabled={!stylesSupported || !activeSheet}
               onChange={(event) =>
@@ -2215,7 +2215,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
             >
               {FONT_FAMILIES.map((option) => (
                 <option key={option.value} value={option.value}>
-                  {option.label}
+                  {t(option.label)}
                 </option>
               ))}
               {hasCustomFontFamily ? (
@@ -2223,8 +2223,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               ) : null}
             </NativeSelect>
             <NativeSelect
-              title="字号"
-              aria-label="字号"
+              title={t('fontSize')}
+              aria-label={t('fontSize')}
               value={fontSizeValue}
               disabled={!stylesSupported || !activeSheet}
               onChange={(event) =>
@@ -2234,7 +2234,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
             >
               {fontSizeOptions.map((size) => (
                 <option key={size} value={String(size)}>
-                  {size} 号
+                  {t('fontSizeValue', { size })}
                 </option>
               ))}
             </NativeSelect>
@@ -2244,10 +2244,10 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                 (!stylesSupported || !activeSheet) && 'opacity-45',
               )}
             >
-              <span aria-hidden>字色</span>
+              <span aria-hidden>{t('textColorLabel')}</span>
               <input
                 type="color"
-                aria-label="文字颜色"
+                aria-label={t('textColorAria')}
                 disabled={!stylesSupported || !activeSheet}
                 value={currentStyle?.color ?? '#111827'}
                 onChange={(event) => applyStylePatchFromSelection({ color: event.target.value })}
@@ -2260,10 +2260,10 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                 (!stylesSupported || !activeSheet) && 'opacity-45',
               )}
             >
-              <span aria-hidden>底色</span>
+              <span aria-hidden>{t('fillColorLabel')}</span>
               <input
                 type="color"
-                aria-label="填充颜色"
+                aria-label={t('fillColorAria')}
                 disabled={!stylesSupported || !activeSheet}
                 value={currentStyle?.fill ?? '#FFF2CC'}
                 onChange={(event) => applyStylePatchFromSelection({ fill: event.target.value })}
@@ -2276,10 +2276,10 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                 (!stylesSupported || !activeSheet) && 'opacity-45',
               )}
             >
-              <span aria-hidden>边色</span>
+              <span aria-hidden>{t('borderColorLabel')}</span>
               <input
                 type="color"
-                aria-label="边框颜色"
+                aria-label={t('borderColorAria')}
                 disabled={!stylesSupported || !activeSheet}
                 value={borderColor}
                 onChange={(event) => setBorderColor(event.target.value)}
@@ -2287,8 +2287,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               />
             </label>
             <NativeSelect
-              title="单元格边框"
-              aria-label="单元格边框"
+              title={t('cellBorder')}
+              aria-label={t('cellBorder')}
               value=""
               disabled={!stylesSupported || !activeSheet}
               onChange={(event) => {
@@ -2298,16 +2298,16 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               className="h-7 max-w-[104px] rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
               data-testid="xlsx-edit-border-preset"
             >
-              <option value="">框线</option>
+              <option value="">{t('borderSelect')}</option>
               {BORDER_PRESETS.map((preset) => (
                 <option key={preset.value} value={preset.value}>
-                  {preset.label}
+                  {t(preset.label)}
                 </option>
               ))}
             </NativeSelect>
             <ToolButton
-              title="左对齐"
-              aria-label="左对齐"
+              title={t('alignLeft')}
+              aria-label={t('alignLeft')}
               onClick={() => applyStylePatchFromSelection({ align: 'left' })}
               disabled={!stylesSupported || !activeSheet}
               active={currentStyle?.align === 'left'}
@@ -2315,8 +2315,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               <AlignLeft className="h-3.5 w-3.5" />
             </ToolButton>
             <ToolButton
-              title="居中"
-              aria-label="居中"
+              title={t('alignCenter')}
+              aria-label={t('alignCenter')}
               onClick={() => applyStylePatchFromSelection({ align: 'center' })}
               disabled={!stylesSupported || !activeSheet}
               active={currentStyle?.align === 'center'}
@@ -2324,8 +2324,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               <AlignCenter className="h-3.5 w-3.5" />
             </ToolButton>
             <ToolButton
-              title="右对齐"
-              aria-label="右对齐"
+              title={t('alignRight')}
+              aria-label={t('alignRight')}
               onClick={() => applyStylePatchFromSelection({ align: 'right' })}
               disabled={!stylesSupported || !activeSheet}
               active={currentStyle?.align === 'right'}
@@ -2333,8 +2333,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               <AlignRight className="h-3.5 w-3.5" />
             </ToolButton>
             <ToolButton
-              title="自动换行"
-              aria-label="自动换行"
+              title={t('wrap')}
+              aria-label={t('wrap')}
               onClick={() => applyStylePatchFromSelection({ wrap: !currentStyle?.wrap })}
               disabled={!stylesSupported || !activeSheet}
               active={Boolean(currentStyle?.wrap)}
@@ -2342,8 +2342,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               <WrapText className="h-3.5 w-3.5" />
             </ToolButton>
             <NativeSelect
-              title="垂直对齐"
-              aria-label="垂直对齐"
+              title={t('verticalAlign')}
+              aria-label={t('verticalAlign')}
               value={currentStyle?.vertical ?? ''}
               disabled={!stylesSupported || !activeSheet}
               onChange={(event) => {
@@ -2355,14 +2355,14 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               className="h-7 max-w-[88px] rounded-md border border-border bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
               data-testid="xlsx-edit-vertical-align"
             >
-              <option value="">垂直</option>
-              <option value="top">顶端</option>
-              <option value="center">居中</option>
-              <option value="bottom">底端</option>
+              <option value="">{t('verticalSelect')}</option>
+              <option value="top">{t('verticalTop')}</option>
+              <option value="center">{t('verticalCenter')}</option>
+              <option value="bottom">{t('verticalBottom')}</option>
             </NativeSelect>
             <NativeSelect
-              title="数字格式"
-              aria-label="数字格式"
+              title={t('numFormat')}
+              aria-label={t('numFormat')}
               value={numFmtValue}
               disabled={!stylesSupported || !activeSheet}
               onChange={(event) =>
@@ -2372,80 +2372,80 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
             >
               {NUM_FMT_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
-                  {option.label}
+                  {t(option.label)}
                 </option>
               ))}
               {hasCustomNumFmt ? <option value={numFmtValue}>{numFmtValue}</option> : null}
             </NativeSelect>
             <ToolButton
-              title="清除格式"
+              title={t('clearFormat')}
               onClick={() => applyStylePatchFromSelection(CLEAR_FORMAT_PATCH)}
               disabled={!stylesSupported || !activeSheet}
             >
-              清格式
+              {t('clearFormatShort')}
             </ToolButton>
             <span className="mx-0.5 h-5 w-px bg-border" />
             <ToolButton
-              title="合并选中单元格"
+              title={t('mergeTitle')}
               onClick={mergeSelection}
               disabled={!mergesSupported || !activeSheet}
               testId="xlsx-edit-merge"
             >
               <MergeIcon className="h-3.5 w-3.5" />
-              合并
+              {t('merge')}
             </ToolButton>
             <ToolButton
-              title="取消合并单元格"
+              title={t('unmergeTitle')}
               onClick={unmergeSelection}
               disabled={!mergesSupported || !activeSheet}
               testId="xlsx-edit-unmerge"
             >
-              拆分
+              {t('unmerge')}
             </ToolButton>
             <span className="mx-0.5 h-5 w-px bg-border" />
-            <ToolButton title="新增一行" onClick={addRow} disabled={!activeSheet}>
+            <ToolButton title={t('addRowTitle')} onClick={addRow} disabled={!activeSheet}>
               <Plus className="h-3.5 w-3.5" />
-              一行
+              {t('addRow')}
             </ToolButton>
-            <ToolButton title="新增一列" onClick={addColumn} disabled={!activeSheet}>
+            <ToolButton title={t('addColTitle')} onClick={addColumn} disabled={!activeSheet}>
               <Plus className="h-3.5 w-3.5" />
-              一列
+              {t('addCol')}
             </ToolButton>
             <ToolButton
-              title="在选中行上方插入一行"
+              title={t('insertRowTitle')}
               onClick={insertRowAtSelection}
               disabled={!activeSheet || activeSheet.truncated}
               testId="xlsx-edit-insert-row"
             >
-              插行
+              {t('insertRow')}
             </ToolButton>
             <ToolButton
-              title="删除选中行"
+              title={t('deleteRowTitle')}
               onClick={deleteRowAtSelection}
               disabled={!activeSheet || activeSheet.truncated}
               testId="xlsx-edit-delete-row"
             >
-              删行
+              {t('deleteRow')}
             </ToolButton>
             <ToolButton
-              title="在选中列左侧插入一列"
+              title={t('insertColTitle')}
               onClick={insertColumnAtSelection}
               disabled={!activeSheet || activeSheet.truncated}
               testId="xlsx-edit-insert-col"
             >
-              插列
+              {t('insertCol')}
             </ToolButton>
             <ToolButton
-              title="删除选中列"
+              title={t('deleteColTitle')}
               onClick={deleteColumnAtSelection}
               disabled={!activeSheet || activeSheet.truncated}
               testId="xlsx-edit-delete-col"
             >
-              删列
+              {t('deleteCol')}
             </ToolButton>
             {!stylesSupported ? (
               <span className="ml-1 text-size-badge text-muted-foreground">
-                当前格式不保存样式，样式请用 xlsx 文件
+                {t('styleHint')}
               </span>
             ) : null}
           </div>
@@ -2459,7 +2459,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               data-testid="xlsx-edit-formula-input"
               value={editValue}
               disabled={!activePoint}
-              placeholder={activePoint ? '输入内容或公式，如 =SUM(A1:A3)' : '先点击下方单元格'}
+              placeholder={activePoint ? t('formulaPlaceholder') : t('cellPlaceholder')}
               onChange={(event) => {
                 if (activePoint) updateCellRaw(activePoint.row, activePoint.col, event.target.value)
               }}
@@ -2484,7 +2484,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                 (!sizesSupported || !activePoint) && 'opacity-45',
               )}
             >
-              <span aria-hidden>列宽</span>
+              <span aria-hidden>{t('colWidth')}</span>
               <input
                 key={`col-width-${sizeInputKey}`}
                 data-testid="xlsx-edit-col-width"
@@ -2520,7 +2520,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                 (!sizesSupported || !activePoint) && 'opacity-45',
               )}
             >
-              <span aria-hidden>行高</span>
+              <span aria-hidden>{t('rowHeight')}</span>
               <input
                 key={`row-height-${sizeInputKey}`}
                 data-testid="xlsx-edit-row-height"
@@ -2551,24 +2551,24 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
               />
             </label>
             <ToolButton
-              title="按内容自动调整所有列宽"
+              title={t('autoColTitle')}
               onClick={autoFitColumnWidths}
               disabled={!sizesSupported || !activeSheet}
               testId="xlsx-edit-auto-col-width"
             >
-              自适应列宽
+              {t('autoCol')}
             </ToolButton>
             <ToolButton
-              title="按内容与自动换行自动调整所有行高"
+              title={t('autoRowTitle')}
               onClick={autoFitRowHeights}
               disabled={!sizesSupported || !activeSheet}
               testId="xlsx-edit-auto-row-height"
             >
-              自适应行高
+              {t('autoRow')}
             </ToolButton>
             <NativeSelect
-              title="冻结窗格"
-              aria-label="冻结窗格"
+              title={t('freezeTitle')}
+              aria-label={t('freezeTitle')}
               value={freezeSelectValue}
               disabled={!sizesSupported || !activeSheet}
               onChange={(event) => {
@@ -2580,31 +2580,31 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
             >
               {FREEZE_PRESETS.map((option) => (
                 <option key={option.value} value={option.value}>
-                  {option.label}
+                  {t(option.label)}
                 </option>
               ))}
               {hasCustomFreeze ? (
                 <option value={freezeSelectValue}>
-                  已冻结 {freezeRows} 行 {freezeCols} 列
+                  {t('frozenSummary', { rows: freezeRows, cols: freezeCols })}
                 </option>
               ) : null}
             </NativeSelect>
             <ToolButton
-              title={autoFilterActive ? '关闭自动筛选' : '为当前数据区域开启自动筛选'}
+              title={autoFilterActive ? t('filterOff') : t('filterOn')}
               onClick={toggleAutoFilter}
               disabled={!sizesSupported || !activeSheet}
               active={autoFilterActive}
               testId="xlsx-edit-autofilter-toggle"
             >
               <Filter className="h-3.5 w-3.5" />
-              筛选
+              {t('filter')}
             </ToolButton>
             {autoFilterActive ? (
               <span
                 className="text-size-badge text-muted-foreground"
                 data-testid="xlsx-edit-filter-count"
               >
-                显示 {Math.max(0, visibleRowIndexes.length - 1)} / {Math.max(0, rows.length - 1)} 行
+                {t('filterCount', { visible: Math.max(0, visibleRowIndexes.length - 1), total: Math.max(0, rows.length - 1) })}
               </span>
             ) : null}
           </div>
@@ -2620,25 +2620,25 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                     findNext()
                   }
                 }}
-                placeholder="查找内容"
+                placeholder={t('findPlaceholder')}
                 wrapperClassName="w-44"
                 data-testid="xlsx-edit-find-input"
               />
               <input
                 value={replaceText}
                 onChange={(event) => setReplaceText(event.target.value)}
-                placeholder="替换为"
+                placeholder={t('replacePlaceholder')}
                 className="h-7 w-40 rounded-md border border-border bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
               />
-              <ToolButton title="查找下一个" onClick={findNext}>
-                查找下一个
+              <ToolButton title={t('findNextTitle')} onClick={findNext}>
+                {t('findNext')}
               </ToolButton>
-              <ToolButton title="替换当前工作表全部匹配" onClick={replaceAll}>
-                全部替换
+              <ToolButton title={t('replaceAllTitle')} onClick={replaceAll}>
+                {t('replaceAll')}
               </ToolButton>
               <button
                 type="button"
-                aria-label="关闭查找"
+                aria-label={t('closeFind')}
                 onClick={() => setFindOpen(false)}
                 className="ml-auto rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
               >
@@ -2650,7 +2650,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
           <div
             ref={scrollRef}
             role="grid"
-            aria-label="表格网格"
+            aria-label={t('gridAria')}
             tabIndex={0}
             onKeyDown={handleRootKeyDown}
             onCopy={handleCopy}
@@ -2674,8 +2674,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                           {autoFilterActive ? (
                             <button
                               type="button"
-                              aria-label={`筛选第 ${col + 1} 列`}
-                              title="筛选本列"
+                              aria-label={t('filterColAria', { index: col + 1 })}
+                              title={t('filterColTitle')}
                               data-testid={`xlsx-edit-filter-${col}`}
                               onMouseDown={(event) => event.stopPropagation()}
                               onClick={(event) => {
@@ -2715,7 +2715,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                                     className="h-3.5 w-3.5 shrink-0"
                                   />
                                   <span className="truncate">
-                                    {value === '' ? '（空白）' : value}
+                                    {value === '' ? t('blankValue') : value}
                                   </span>
                                 </label>
                               ))}
@@ -2726,14 +2726,14 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                                 onClick={() => clearColumnFilter(col)}
                                 className="rounded px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
                               >
-                                清除本列
+                                {t('clearCol')}
                               </button>
                               <button
                                 type="button"
                                 onClick={() => applyColumnFilter(col)}
                                 className="rounded bg-primary px-2 py-0.5 text-size-badge text-primary-foreground hover:opacity-90"
                               >
-                                确定
+                                {t('confirm')}
                               </button>
                             </div>
                           </div>
