@@ -92,11 +92,14 @@ export async function onDesktopHudToggleMute(
 export interface DesktopSkydiveSettings {
   actionSpeed?: string
   actionSpeedLabel?: string
+  pointerSpeed?: string
+  pointerSpeedLabel?: string
   hudCorner?: string
+  hudShortcut?: string
   customInstructions?: string
 }
 
-/** 读取本机 Skydive 设置;实时语音启动前取自定义长期指令用,失败不影响语音主链路。 */
+/** 读取本机 Skydive 设置;实时语音/文字对话启动前取自定义长期指令用,失败不影响主链路。 */
 export async function getDesktopSkydiveSettings(): Promise<DesktopSkydiveSettings | null> {
   const invoke = await loadInvoke()
   if (!invoke) return null
@@ -104,6 +107,22 @@ export async function getDesktopSkydiveSettings(): Promise<DesktopSkydiveSetting
     return await invoke<DesktopSkydiveSettings>(DESKTOP_COMMANDS.desktopSkydiveSettingsGet)
   } catch {
     return null
+  }
+}
+
+/**
+ * 主窗向桌面壳发协作条动作(侧栏菜单/设置页共用同一个 `desktop_hud_action` 入口):
+ * show/hide/stop/resume/settings/timeline/stats/speed:.../pointer:.../shortcut:... 等。
+ * 非桌面环境或旧壳失败返回 false,调用方按需提示,不抛异常。
+ */
+export async function runDesktopHudAction(action: string): Promise<boolean> {
+  const invoke = await loadInvoke()
+  if (!invoke) return false
+  try {
+    await invoke(DESKTOP_COMMANDS.desktopHudAction, { action })
+    return true
+  } catch {
+    return false
   }
 }
 

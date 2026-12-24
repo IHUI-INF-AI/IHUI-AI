@@ -25,6 +25,7 @@ use std::{
 
 use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuilder};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 /// HUD 窗口 label(能力文件 `capabilities/desktop-hud.json` 按此授权)。
 pub const HUD_WINDOW_LABEL: &str = "desktop-hud";
@@ -78,6 +79,8 @@ impl Default for HudState {
 
 static HUD_STATE: LazyLock<Mutex<HudState>> = LazyLock::new(|| Mutex::new(HudState::default()));
 static HUD_IDLE_REAPER_STARTED: AtomicBool = AtomicBool::new(false);
+/// 当前真正注册在系统里的协作条全局快捷键(用于改键时安全注销旧键)。
+static HUD_SHORTCUT: LazyLock<Mutex<Option<String>>> = LazyLock::new(|| Mutex::new(None));
 
 /// 语音已结束且之前因电脑仍在操作而保留 HUD,等操作活跃窗口结束且没有急停/接管/等待确认时再自动收起。
 fn should_auto_hide_hud(voice_state: &str, auto_hide_when_idle: bool, busy_or_paused: bool) -> bool {
@@ -209,6 +212,7 @@ fn current_snapshot() -> Value {
     };
     let speed = crate::desktop_skydive_settings::action_speed();
     let settings = crate::desktop_skydive_settings::current();
+    let shortcut = crate::desktop_skydive_settings::effective_hud_shortcut();
     json!({
         "ok": true,
         "voiceState": st.voice_state,
@@ -220,10 +224,16 @@ fn current_snapshot() -> Value {
         "dismissed": st.dismissed,
         "actionSpeed": speed.as_str(),
         "actionSpeedLabel": speed.label(),
+        "pointerSpeed": settings.pointer_speed.as_str(),
+        "pointerSpeedLabel": settings.pointer_speed.label(),
+        "hudShortcut": shortcut.clone(),
         "settings": {
             "actionSpeed": settings.action_speed.as_str(),
             "actionSpeedLabel": settings.action_speed.label(),
+            "pointerSpeed": settings.pointer_speed.as_str(),
+            "pointerSpeedLabel": settings.pointer_speed.label(),
             "hudCorner": settings.hud_corner.as_str(),
+            "hudShortcut": shortcut,
             "customInstructions": settings.custom_instructions,
         },
         "computer": crate::desktop_computer::status_json(),
@@ -320,8 +330,8 @@ fn open_settings_window(app: &AppHandle) -> Result<(), String> {
         WebviewUrl::App("desktop-settings.html".into()),
     )
     .title("IHUI 桌面操控设置")
-    .inner_size(560.0, 660.0)
-    .min_inner_size(500.0, 560.0)
+    .inner_size(560.0, 720.0)
+    .min_inner_size(500.0, 620.0)
     .resizable(true)
     .focused(true)
     .center();
@@ -575,6 +585,51 @@ pub fn toggle_hud_from_shortcut(app: &AppHandle) {
     ensure_hud_window(app);
 }
 
+fn register_hud_shortcut_binding(app: &AppHandle, shortcut: &str) -> Result<(), String> {
+    app.global_shortcut()
+        .on_shortcut(shortcut, |app, _shortcut, event| {
+            if event.state == ShortcutState::Pressed {
+                toggle_hud_from_shortcut(app);
+            }
+        })
+        .map_err(|error| format!("快捷键 {shortcut} 注册失败（可能已被系统或其它应用占用）: {error}"))
+}
+
+/// 启动时注册已配置/默认的协作条快捷键,并记住当前注册值供后续改键注销。
+pub fn install_initial_hud_shortcut(app: &AppHandle, shortcut: &str) -> Result<String, String> {
+    let normalized = crate::desktop_skydive_settings::normalize_hud_shortcut(shortcut)?;
+    register_hud_shortcut_binding(app, &normalized)?;
+    if let Ok(mut guard) = HUD_SHORTCUT.lock() {
+        *guard = Some(normalized.clone());
+    }
+    Ok(normalized)
+}
+
+/// 设置页改键:先注册新键成功再注销旧键,失败保留旧键;持久化失败则撤回新键并尝试恢复旧键。
+pub fn apply_hud_shortcut(app: &AppHandle, raw: &str) -> Result<String, String> {
+    let normalized = crate::desktop_skydive_settings::normalize_hud_shortcut(raw)?;
+    let previous = HUD_SHORTCUT.lock().ok().and_then(|guard| guard.clone());
+    if previous.as_deref() == Some(normalized.as_str()) {
+        crate::desktop_skydive_settings::set_hud_shortcut(&normalized)?;
+        return Ok(normalized);
+    }
+    register_hud_shortcut_binding(app, &normalized)?;
+    if let Err(error) = crate::desktop_skydive_settings::set_hud_shortcut(&normalized) {
+        let _ = app.global_shortcut().unregister(normalized.as_str());
+        if let Some(prev) = previous.as_deref() {
+            let _ = register_hud_shortcut_binding(app, prev);
+        }
+        return Err(error);
+    }
+    if let Some(prev) = previous.as_deref() {
+        let _ = app.global_shortcut().unregister(prev);
+    }
+    if let Ok(mut guard) = HUD_SHORTCUT.lock() {
+        *guard = Some(normalized.clone());
+    }
+    Ok(normalized)
+}
+
 /// 电脑操作从文本对话等非语音入口触发时,也把协作条弹出来(不抢焦点)。
 /// 语音空闲时挂上自动收起标记,操作活跃窗口结束后由统一巡检隐藏。
 fn mark_computer_activity(st: &mut HudState) -> bool {
@@ -750,7 +805,7 @@ pub fn desktop_hud_status() -> Value {
 
 /// HUD/设置按钮动作:stop(急停)/ resume(恢复)/ hide(收起不退出语音)/ show(重新显示)/
 /// timeline(打开已有 AI 操作记录)/ stats(打开桌面操作统计)/ settings(打开桌面操控设置)/
-/// speed(:值) / corner(:值) / instructions(:文本) / mode(:值)。
+/// speed(:值) / pointer(:值) / corner(:值) / shortcut(:值) / instructions(:文本) / mode(:值)。
 #[tauri::command]
 pub fn desktop_hud_action(app: AppHandle, action: String) -> Result<Value, String> {
     let raw = action.trim();
@@ -830,6 +885,15 @@ pub fn desktop_hud_action(app: AppHandle, action: String) -> Result<Value, Strin
         other if other.starts_with("speed:") => {
             let target = other.strip_prefix("speed:").unwrap_or("").trim();
             crate::desktop_skydive_settings::set_action_speed(target)?;
+        }
+        other if other.starts_with("pointer:") => {
+            let target = other.strip_prefix("pointer:").unwrap_or("").trim();
+            crate::desktop_skydive_settings::set_pointer_speed(target)?;
+        }
+        other if other.starts_with("shortcut:") => {
+            // 快捷键保留原始大小写(如 Ctrl+Alt+K),不能从 lower 里取正文。
+            let text = raw.get("shortcut:".len()..).unwrap_or("").trim();
+            apply_hud_shortcut(&app, text)?;
         }
         other if other.starts_with("corner:") => {
             let target = other.strip_prefix("corner:").unwrap_or("").trim();

@@ -11,6 +11,7 @@ import { useAiPanelStore } from '@/stores/ai-panel'
 import { getSamplingParams } from '@/stores/sampling-params'
 import { getAppearanceConfig } from '@/stores/appearance-settings'
 import { buildAiStyleDirective } from '@/lib/ai-style-directive'
+import { loadDesktopCustomInstructionsDirective } from '@/lib/desktop-custom-instructions'
 import { resolveDebugPersonaId } from '@/lib/persona-debug-access'
 import { getTimelineStoreForChatStore } from '@/stores/timeline-store'
 import { toast } from '@/components/common'
@@ -299,6 +300,7 @@ export function createSendAnswer(
       const mergedSystemPrompt = [
         samplingParams.systemPrompt,
         buildAiStyleDirective(getAppearanceConfig()),
+        await loadDesktopCustomInstructionsDirective(),
       ]
         .map((s) => s?.trim())
         .filter((s): s is string => !!s)
