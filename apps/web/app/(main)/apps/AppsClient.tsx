@@ -352,10 +352,20 @@ export function AppsClient() {
 
 export function AppsHeader() {
   const t = useTranslations('apps')
+  const tn = useTranslations('nav')
   return (
-    <div>
-      <h1 className="text-display font-bold leading-tight">{t('myApps')}</h1>
-      <p className="page-subtitle">{t('myAppsDesc')}</p>
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h1 className="text-display font-bold leading-tight">{t('myApps')}</h1>
+        <p className="page-subtitle">{t('myAppsDesc')}</p>
+      </div>
+      {/* 2026-12-24 全站页面体检:我的应用与应用广场两页原互不相通,相互补一个直达入口。 */}
+      <Link
+        href="/app-square"
+        className="inline-flex shrink-0 items-center rounded-lg border border-line-container px-3 py-1.5 text-body font-medium transition hover:bg-secondary"
+      >
+        {tn('appSquare')}
+      </Link>
     </div>
   )
 }

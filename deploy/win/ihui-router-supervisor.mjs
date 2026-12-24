@@ -19,6 +19,7 @@ const heartbeatFile = path.join(runDir, `router-reload-${role}.heartbeat.json`)
 const workerEntry = process.env.IHUI_ROUTER_WORKER_ENTRY || path.join(here, 'ihui-api-router.mjs')
 const drainMs = Math.max(1000, Number(process.env.IHUI_ROUTER_DRAIN_MS || 30000) || 30000)
 const startTimeoutMs = Math.max(1000, Number(process.env.IHUI_ROUTER_START_TIMEOUT_MS || 60000) || 60000)
+const drainReadyTimeoutMs = Math.max(200, Number(process.env.IHUI_ROUTER_DRAIN_READY_MS || 6000) || 6000)
 const pollMs = 400
 
 function log(msg) {
@@ -174,6 +175,37 @@ cluster.on('exit', (worker, code, signal) => {
   }
 })
 
+// 通知旧 router worker 进入排空态：所有新响应回 Connection: close，
+// 等 drain 前已存在的连接（多半是客户端连接池里的空闲 keep-alive）用完或超时关闭后再断开，
+// 避免旧 worker 直接 close 把客户端池里的连接重置成 ECONNRESET。
+function drainWorker(oldWorker) {
+  return new Promise((resolve) => {
+    let finished = false
+    let timer = null
+    const finish = (reason) => {
+      if (finished) return
+      finished = true
+      clearTimeout(timer)
+      oldWorker.removeListener('message', onMessage)
+      oldWorker.removeListener('exit', onExit)
+      log(`old worker drain ${reason} pid=${oldWorker.process ? oldWorker.process.pid : 0}`)
+      resolve(reason)
+    }
+    const onMessage = (msg) => {
+      if (msg && msg.type === 'ihui:router-drain-ready') finish('ready')
+    }
+    const onExit = () => finish('exited')
+    oldWorker.on('message', onMessage)
+    oldWorker.once('exit', onExit)
+    timer = setTimeout(() => finish('timeout'), drainReadyTimeoutMs)
+    try {
+      oldWorker.send({ type: 'ihui:router-drain' })
+    } catch (err) {
+      finish(`send-failed:${err && err.message}`)
+    }
+  })
+}
+
 async function doReload(req) {
   const id = String(req && req.id ? req.id : '')
   if (!id) return
@@ -203,6 +235,9 @@ async function doReload(req) {
     current = next
     const newPid = next.process ? next.process.pid : 0
     const oldPid = old.process ? old.process.pid : 0
+    writeHeartbeat()
+    await drainWorker(old)
+    retireWorker(old)
     writeJsonAtomic(resultFile, {
       id,
       ok: true,
@@ -211,9 +246,7 @@ async function doReload(req) {
       costMs: Date.now() - startedAt,
       atMs: Date.now(),
     })
-    writeHeartbeat()
     log(`reload ${id} switched to new worker pid=${newPid} costMs=${Date.now() - startedAt}`)
-    retireWorker(old)
   } finally {
     reloading = false
   }

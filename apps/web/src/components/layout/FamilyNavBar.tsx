@@ -47,9 +47,9 @@ interface Family {
 const FAMILIES: Family[] = [
   // 2026-12-18 市场类收敛:原分散在工具/能力/应用/技能四条族里的市场入口,
   // 统一挂到一条「市场导航」下;用户在任一市场页都能直达其余市场,不再各叫各的。
-  // 2026-12-19 页面治理:标签条只留四个「逛市场」入口;「能力管理」(原能力市场,
-  // 实为 MCP 能力启停管理)、生成应用广场、功能中心不在市场条上并列,仍由 AI 域清单与
-  // 全部功能目录可达。
+  // 2026-12-24 体检整改(G1):「能力管理」(/capability-market,实为 MCP 能力启停管理)
+  // 补进市场条 —— 它本身就是市场族的一页,此前只能在 AI 域清单与全部功能目录里找到,
+  // 从插件/技能/MCP 商店任一页都跳不过去。词条复用既有 nav.capabilityMarket(五语言齐备)。
   {
     ariaLabelKey: 'marketNavAria',
     items: [
@@ -57,6 +57,7 @@ const FAMILIES: Family[] = [
       { href: '/ai-skills', labelKey: 'aiSkillLibrary' },
       { href: '/skills/market', labelKey: 'skillMarket' },
       { href: '/mcp-store', labelKey: 'mcpStore' },
+      { href: '/capability-market', labelKey: 'capabilityMarket' },
     ],
   },
   // 2026-12-19 页面治理:知识条只留三枚主干(知识库管理 / RAG 知识库 / 知识图谱);
@@ -118,6 +119,51 @@ const FAMILIES: Family[] = [
   // 社区导航这条旧二级标签条不再重复渲染。
   // 2026-12-18 资讯频道收口：/news 布局已挂统一频道页签条(行业资讯/AI 情报台/技术文章/
   // 技术博客/AI 世界/公告)，资讯导航与内容导航两族不再重复渲染第二层标签条。
+  // 2026-12-24 全站页面体检(G5 第一步：学员线先互通、不搬地址):学习中心 / 学习专题 / 今日复习 /
+  // 考试 / 错题本五页此前各走各的，互相之间没有任何顶部导航；单挂一条「学习导航」把学员主线串起来。
+  // 词条全部复用既有 nav.*（五语言齐备），不新增 labelKey。
+  {
+    ariaLabelKey: 'learnNavAria',
+    items: [
+      { href: '/learn', labelKey: 'learn' },
+      { href: '/learn/topic', labelKey: 'learnTopic' },
+      { href: '/learn/review', labelKey: 'learnDailyReview' },
+      { href: '/exam', labelKey: 'exam' },
+      { href: '/exam/wrong-questions', labelKey: 'examWrongQuestions' },
+    ],
+  },
+  // 2026-12-24 全站页面体检(G5 第一步：机构线 AI 教学工具成组):/edu-ai/* 10 个教学工具页此前
+  // 只能在侧栏/全部功能里单独找、页间互不相通；挂一条「AI 教学工具导航」页页可达。
+  // /edu-ai/tbox 是 adminOnly（IoT 设备），不放进公开族条。
+  {
+    ariaLabelKey: 'eduAiNavAria',
+    items: [
+      { href: '/edu-ai/policy', labelKey: 'eduAiPolicy' },
+      { href: '/edu-ai/certification', labelKey: 'eduAiCert' },
+      { href: '/edu-ai/aigc-tools', labelKey: 'eduAiAigc' },
+      { href: '/edu-ai/courses', labelKey: 'eduAiCourses' },
+      { href: '/edu-ai/map', labelKey: 'eduAiMap' },
+      { href: '/edu-ai/marking', labelKey: 'eduAiMarking' },
+      { href: '/edu-ai/video-compose', labelKey: 'eduAiVideo' },
+      { href: '/edu-ai/voice', labelKey: 'eduAiVoice' },
+      { href: '/edu-ai/outbound', labelKey: 'eduAiOutbound' },
+    ],
+  },
+  // 2026-12-24 全站页面体检(G5 第一步：教育公共服务成组):课程表、我的考勤、学习进度、
+  // 教育问答、课程商城、家长端、讲师七页此前各走各的；其中 /edu/edu-management/* 需 edu:manage 权限，
+  // 不进公开族条（族条不判权限，放进去普通用户会看到无权页面）；此处只列人人可用的七页。
+  {
+    ariaLabelKey: 'eduServicesNavAria',
+    items: [
+      { href: '/edu/schedule', labelKey: 'eduSchedule' },
+      { href: '/edu/attendance', labelKey: 'eduMyAttendance' },
+      { href: '/edu/progress', labelKey: 'eduProgress' },
+      { href: '/edu/qa', labelKey: 'eduQa' },
+      { href: '/edu/shop', labelKey: 'eduAiShop' },
+      { href: '/edu/parent', labelKey: 'eduParentPortal' },
+      { href: '/lecturers', labelKey: 'lecturers' },
+    ],
+  },
   {
     ariaLabelKey: 'studentNavAria',
     items: [

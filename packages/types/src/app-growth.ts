@@ -303,7 +303,8 @@ export interface VipPlansBlock {
 
 /** 底部购买栏(未传则不渲染) */
 interface VipBuyBar {
-  price: number
+  /** 缺省时只渲染按钮、不显示价格(加载中或尚未选档) */
+  price?: number
   label: string
   onPress: () => void
 }
@@ -383,6 +384,15 @@ export interface VipScreenProps {
   viewBenefits?: { label: string; onPress: () => void }
   /** 套餐选择/自动续费/会员说明卡;缺省则不渲染 */
   plans?: VipPlansBlock
+  /** 顶部标题与说明横幅(可选);缺省则不渲染 */
+  banner?: { title: string; description: string }
+  /** 支付方式选择(可选);缺省则不渲染 */
+  payMethodSection?: {
+    title: string
+    options: Array<{ value: string; label: string }>
+    value: string
+    onChange: (value: string) => void
+  }
   /** 底部购买栏;缺省则不渲染 */
   buyBar?: VipBuyBar
   /** 统一弹层;缺省/null 则不渲染 */

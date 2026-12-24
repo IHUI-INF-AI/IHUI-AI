@@ -4,8 +4,22 @@
 
 import fs from 'fs'
 import path from 'path'
+import { atomicWriteFileSync } from './lib/atomic-write.mjs'
+import { acquireI18nWriteLock } from './lib/i18n-write-lock.mjs'
 
 const dir = 'packages/i18n/messages/mobile-rn'
+const lock = acquireI18nWriteLock({ root: process.cwd(), owner: 'fix-i18n-parity' })
+if (!lock.ok) {
+  console.error(`❌ 未取得语言包写锁(${lock.why}),本次不读写任何语言包`)
+  process.exit(2)
+}
+process.once('exit', () => {
+  try {
+    lock.release()
+  } catch {
+    /* 进程退出清理不影响已写结果 */
+  }
+})
 const baseFile = 'en.json'
 const targetFiles = ['ja.json', 'ko.json', 'zh-TW.json']
 
@@ -51,7 +65,7 @@ for (const file of targetFiles) {
     }
   }
   
-  fs.writeFileSync(filePath, JSON.stringify(content, null, 2) + '\n', 'utf-8')
+  atomicWriteFileSync(filePath, JSON.stringify(content, null, 2) + '\n', { encoding: 'utf-8' })
   console.log(`${file}: 新增 ${addedCount} 个 keys（空字符串占位）`)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

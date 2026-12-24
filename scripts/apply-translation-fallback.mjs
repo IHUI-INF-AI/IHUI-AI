@@ -26,7 +26,9 @@
  *   node scripts/apply-translation-fallback.mjs
  *   node scripts/apply-translation-fallback.mjs --dry-run   # 仅打印,不动文件
  */
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
+import { atomicWriteFileSync } from './lib/atomic-write.mjs'
+import { acquireI18nWriteLock } from './lib/i18n-write-lock.mjs'
 import { setNested } from './lib/i18n-tree.mjs'
 import { join } from 'node:path'
 
@@ -527,6 +529,21 @@ function collectLeaves(obj, prefix = '', result = new Map()) {
 const args = process.argv.slice(2)
 const dryRun = args.includes('--dry-run')
 
+if (!dryRun) {
+  const lock = acquireI18nWriteLock({ root: ROOT, owner: 'apply-translation-fallback' })
+  if (!lock.ok) {
+    console.error(`❌ 未取得语言包写锁(${lock.why}),本次不读写任何语言包`)
+    process.exit(2)
+  }
+  process.once('exit', () => {
+    try {
+      lock.release()
+    } catch {
+      /* 进程退出清理不影响已写结果 */
+    }
+  })
+}
+
 const enLeaves = collectLeaves(
   JSON.parse(readFileSync(join(MESSAGES, 'en.json'), 'utf8')),
 )
@@ -561,7 +578,7 @@ for (const lang of ['ja', 'ko']) {
   }
 
   if (!dryRun) {
-    writeFileSync(filePath, JSON.stringify(langMessages, null, 2) + '\n', 'utf8')
+    atomicWriteFileSync(filePath, JSON.stringify(langMessages, null, 2) + '\n', { encoding: 'utf8' })
   }
 
   console.log(

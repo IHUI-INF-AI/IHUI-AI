@@ -41,6 +41,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { atomicWriteFileSync } from './lib/atomic-write.mjs'
+import { acquireI18nWriteLock } from './lib/i18n-write-lock.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = path.resolve(__dirname, '..')
@@ -205,12 +207,24 @@ function nestedJson(pretty, indent, segs, value) {
     : `${JSON.stringify(head)}:{${inner}}`
 }
 
-/** 在对象的 close 花括号前插入一段内容(自动补逗号) */
+/** 在对象的 close 花括号前插入一段内容(自动补逗号,并把右花括号放回自己的缩进行) */
 function insertAtObjectEnd(text, range, pretty, body) {
+  const beforeClose = text.slice(0, range.close)
   const isEmpty = text.slice(range.open + 1, range.close).trim() === ''
   const sep = isEmpty ? '' : ','
-  const lead = pretty ? '\n' : ''
-  return text.slice(0, range.close) + sep + lead + body + text.slice(range.close)
+  const trailingIndent = pretty ? (beforeClose.match(/\n([ \t]*)$/)?.[1] ?? '') : ''
+  const trimmed =
+    pretty && trailingIndent && beforeClose.endsWith(trailingIndent)
+      ? beforeClose.slice(0, beforeClose.length - trailingIndent.length)
+      : beforeClose
+  return (
+    trimmed +
+    sep +
+    (pretty ? '\n' : '') +
+    body +
+    (pretty ? `\n${trailingIndent}` : '') +
+    text.slice(range.close)
+  )
 }
 
 const report = { written: 0, already: 0, created: 0, failed: [] }
@@ -226,6 +240,23 @@ function countLeaves(node) {
 }
 /** 先算出每份文件的新正文,全部能 JSON.parse 通过才落盘(自证:一次写坏会烤进五份语言包) */
 const pending = []
+
+// 2026-12-24:整段「读五份语言包 → 算净结果 → 写回」必须在同一把锁里,否则并发补键互相覆盖。
+// 锁只用于 --apply(纯预演只读且不写盘,不占锁);等锁失败就 exit 2,不写任何一个字节。
+if (argv.includes('--apply')) {
+  const lock = acquireI18nWriteLock({ root: REPO_ROOT, owner: `i18n-add-keys:${target}` })
+  if (!lock.ok) {
+    console.error(`❌ [i18n-add-keys] 未取得语言包写锁(${lock.why}),本次不读写任何语言包`)
+    process.exit(2)
+  }
+  process.once('exit', () => {
+    try {
+      lock.release()
+    } catch {
+      /* 进程退出清理不影响已写结果 */
+    }
+  })
+}
 
 for (const locale of LOCALES) {
   const file = path.join(dir, `${locale}.json`)
@@ -311,7 +342,14 @@ for (const locale of LOCALES) {
 }
 
 if (argv.includes('--apply') && !process.exitCode) {
-  for (const p of pending) fs.writeFileSync(p.file, p.text, 'utf8')
+  for (const p of pending) {
+    try {
+      atomicWriteFileSync(p.file, p.text, { encoding: 'utf8' })
+    } catch (e) {
+      report.failed.push(`${path.basename(p.file)}: 原子写入失败 — ${e?.message ?? e}`)
+      process.exitCode = 1
+    }
+  }
 }
 
 const mode = argv.includes('--apply') ? 'APPLIED' : 'DRY-RUN'

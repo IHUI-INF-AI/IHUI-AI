@@ -8,6 +8,8 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { atomicWriteFileSync } from './lib/atomic-write.mjs';
+import { acquireI18nWriteLock } from './lib/i18n-write-lock.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -38,6 +40,19 @@ console.log('[OK] agent-screen.test.tsx: added Animated mock');
 const LANG_FILES = ['zh-CN.json', 'zh-TW.json', 'en.json', 'ja.json', 'ko.json'];
 const MOBILE_RN_DIR = path.join(__dirname, '../packages/i18n/messages/mobile-rn');
 const MINIAPP_DIR = path.join(__dirname, '../packages/i18n/messages/miniapp-taro');
+const i18nRoot = path.join(__dirname, '..');
+const lock = acquireI18nWriteLock({ root: i18nRoot, owner: 'fix-test-and-i18n' });
+if (!lock.ok) {
+  console.error(`未取得语言包写锁(${lock.why}),本次不读写任何语言包`);
+  process.exit(2);
+}
+process.once('exit', () => {
+  try {
+    lock.release();
+  } catch {
+    /* 进程退出清理不影响已写结果 */
+  }
+});
 
 for (const lang of LANG_FILES) {
   const filePath = path.join(MOBILE_RN_DIR, lang);
@@ -64,7 +79,7 @@ for (const lang of LANG_FILES) {
   }
 
   if (changed) {
-    fs.writeFileSync(filePath, JSON.stringify(obj, null, 2) + '\n', 'utf8');
+    atomicWriteFileSync(filePath, JSON.stringify(obj, null, 2) + '\n', { encoding: 'utf8' });
     console.log(`[OK] ${lang}: removed devEnter + carte.loadFailed + recruitment.loadFailed`);
   } else {
     console.log(`[SKIP] ${lang}: no changes needed`);
@@ -77,7 +92,7 @@ const miniappContent = fs.readFileSync(miniappFile, 'utf8');
 const miniappObj = JSON.parse(miniappContent);
 if (miniappObj.news && 'views' in miniappObj.news) {
   delete miniappObj.news.views;
-  fs.writeFileSync(miniappFile, JSON.stringify(miniappObj, null, 2) + '\n', 'utf8');
+  atomicWriteFileSync(miniappFile, JSON.stringify(miniappObj, null, 2) + '\n', { encoding: 'utf8' });
   console.log('[OK] miniapp-taro/zh-CN.json: removed news.views');
 } else {
   console.log('[SKIP] miniapp-taro/zh-CN.json: no news.views to remove');

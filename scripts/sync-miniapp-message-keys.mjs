@@ -62,6 +62,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { atomicWriteFileSync } from './lib/atomic-write.mjs'
+import { acquireI18nWriteLock } from './lib/i18n-write-lock.mjs'
 import { appendLanding, readLanding, worktreeBlobOidFor } from './lib/cross-end-landing-ledger.mjs'
 import { ownershipGate } from './lib/git-paths.mjs'
 // ── code-fallback 面的取材件(全部是仓内既有唯一实现,本层不另造第二把尺,§0.6/§22c)──
@@ -1065,6 +1066,20 @@ async function main() {
   }
   const apply = argv.includes('--apply')
   const asJson = argv.includes('--json')
+  if (apply) {
+    const lock = acquireI18nWriteLock({ root: ROOT, owner: 'sync-miniapp-message-keys' })
+    if (!lock.ok) {
+      console.error(`❌ 未取得语言包写锁(${lock.why}),本次不读写任何语言包`)
+      process.exit(2)
+    }
+    process.once('exit', () => {
+      try {
+        lock.release()
+      } catch {
+        /* 进程退出清理不影响已写结果 */
+      }
+    })
+  }
   // 未知旗一律拒绝:静默忽略会让周期腿把打错的 --apply 当成"预演不写盘",每轮空转报绿(空转守卫)
   const KNOWN = new Set(['--apply', '--json', '--self-test'])
   const unknown = []

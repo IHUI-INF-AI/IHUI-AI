@@ -20,10 +20,24 @@ import fs from 'node:fs'
 import path from 'node:path'
 import * as OpenCC from 'opencc-js'
 import { loadLocaleJson } from './lib/i18n-tree.mjs'
+import { atomicWriteFileSync } from './lib/atomic-write.mjs'
+import { acquireI18nWriteLock } from './lib/i18n-write-lock.mjs'
 
 const ROOT = process.cwd()
 const MSG_DIR = path.join(ROOT, 'packages/i18n/messages/web')
 const REPORT_PATH = path.join(ROOT, '.ihui-agent/goal-runtime/deep-i18n-audit-report.json')
+const lock = acquireI18nWriteLock({ root: ROOT, owner: 'fix-i18n-deep' })
+if (!lock.ok) {
+  console.error(`❌ 未取得语言包写锁(${lock.why}),本次不读写任何语言包`)
+  process.exit(2)
+}
+process.once('exit', () => {
+  try {
+    lock.release()
+  } catch {
+    /* 进程退出清理不影响已写结果 */
+  }
+})
 
 const C = {
   red: '\x1b[31m',
@@ -38,7 +52,11 @@ const C = {
 // 加载
 // ============================================================
 function saveLang(lang, data) {
-  fs.writeFileSync(path.join(MSG_DIR, `${lang}.json`), JSON.stringify(data, null, 2) + '\n', 'utf8')
+  atomicWriteFileSync(
+    path.join(MSG_DIR, `${lang}.json`),
+    JSON.stringify(data, null, 2) + '\n',
+    { encoding: 'utf8' },
+  )
 }
 function flatten(obj, prefix = '', map = new Map()) {
   for (const [k, v] of Object.entries(obj)) {

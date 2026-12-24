@@ -11,14 +11,22 @@
  * 这里只做「去重 + 关键词匹配 + 截断」。
  */
 
-import { DOMAIN_HUB_GROUPS, NAV_GROUPS, flattenNavItems } from '@/components/sidebar/nav-data'
+import {
+  ALL_EXTRA_FEATURE_GROUPS,
+  DOMAIN_HUB_GROUPS,
+  NAV_GROUPS,
+  flattenNavItems,
+} from '@/components/sidebar/nav-data'
 import type { NavItem } from '@/components/sidebar/types'
 
-/** 全站可搜索的功能清单(侧栏分组 + 8 个域清单,已展平;尚未做可见性过滤) */
+/** 全站可搜索的功能清单(侧栏分组 + 8 个域清单 + 「全部功能」补录清单,已展平;尚未做可见性过滤) */
 export function collectSearchableNavItems(): NavItem[] {
   return [
     ...NAV_GROUPS.flatMap((group) => flattenNavItems(group.items)),
     ...DOMAIN_HUB_GROUPS.flatMap((group) => flattenNavItems(group.items)),
+    // 2026-12-24 体检整改·目录归一：`/all` 补录的公开功能页同步进站内搜索，避免「目录里搜得到、
+    // 顶栏搜索搜不到」两套口径。补录项展示名在 dynamicLabel 上，调用方的 labelOf 须优先取它。
+    ...ALL_EXTRA_FEATURE_GROUPS.flatMap((group) => flattenNavItems(group.items)),
   ]
 }
 

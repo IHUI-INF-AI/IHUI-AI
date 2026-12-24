@@ -1646,6 +1646,56 @@ server.on('error', (err) => {
   process.exit(1)
 })
 
+// 2026-12-24 零停机滚动重载排空协议：supervisor 通知 drain 后，旧 worker 停止新增空闲长连接
+// （所有新响应带 Connection: close），等 drain 前已存在的连接自然用完/超时关闭后回报 ready，
+// 避免直接断旧 worker 时把客户端连接池里的空闲 keep-alive 连接重置成 ECONNRESET。
+let routerDraining = false
+let drainReadySent = false
+let drainPendingSockets = null
+const routerAllSockets = new Set()
+const routerUpgradedSockets = new Set()
+
+function signalRouterDrainReadyIfDone() {
+  if (!routerDraining || drainReadySent) return
+  if (drainPendingSockets && drainPendingSockets.size > 0) return
+  drainReadySent = true
+  log('info', 'drain ready', { pending: 0 })
+  try {
+    if (typeof process.send === 'function') process.send({ type: 'ihui:router-drain-ready' })
+  } catch {}
+}
+
+process.on('message', (msg) => {
+  if (!msg || msg.type !== 'ihui:router-drain' || routerDraining) return
+  routerDraining = true
+  try { server.keepAliveTimeout = 1 } catch {}
+  drainPendingSockets = new Set()
+  for (const socket of routerAllSockets) {
+    if (!routerUpgradedSockets.has(socket)) drainPendingSockets.add(socket)
+  }
+  log('info', 'drain requested', { pending: drainPendingSockets.size })
+  signalRouterDrainReadyIfDone()
+})
+
+server.prependListener('request', (req, res) => {
+  if (!routerDraining) return
+  if (!res.headersSent) res.setHeader('Connection', 'close')
+})
+
+server.on('connection', (socket) => {
+  routerAllSockets.add(socket)
+  socket.on('close', () => {
+    routerAllSockets.delete(socket)
+    routerUpgradedSockets.delete(socket)
+    if (drainPendingSockets && drainPendingSockets.delete(socket)) signalRouterDrainReadyIfDone()
+  })
+})
+
+server.prependListener('upgrade', (req, socket) => {
+  routerUpgradedSockets.add(socket)
+  if (drainPendingSockets && drainPendingSockets.delete(socket)) signalRouterDrainReadyIfDone()
+})
+
 server.listen(LISTEN_PORT, LISTEN_HOST, () => {
   log('info', 'listening', { addr: `${LISTEN_HOST}:${LISTEN_PORT}` })
   void reconcileActiveAtBoot()
