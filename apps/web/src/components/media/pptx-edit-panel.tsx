@@ -1863,7 +1863,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
       setTransitionDrafts((prev) => ({ ...prev, [key]: transitionDrafts[active.key] ?? null }))
     }
     if (hiddenDrafts[active.key] !== undefined) {
-      setHiddenDrafts((prev) => ({ ...prev, [key]: hiddenDrafts[active.key] }))
+      setHiddenDrafts((prev) => ({ ...prev, [key]: hiddenDrafts[active.key] ?? false }))
     }
     insertAfterActive(nextSlide)
   }
