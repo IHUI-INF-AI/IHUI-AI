@@ -159,6 +159,12 @@ describe('全部功能 · 补录清单（ALL_EXTRA_FEATURE_GROUPS）', () => {
     }
   })
 
+  it('模型定价与联系我们补齐进全部功能目录', () => {
+    const byHref = new Map(items.map((item) => [item.href, item]))
+    expect(byHref.get('/models/pricing')?.dynamicLabel).toBe('模型定价')
+    expect(byHref.get('/contact')?.dynamicLabel).toBe('联系我们')
+  })
+
   it('子智能体派单、协作拓扑与会话收藏补齐进全部功能目录', () => {
     const byHref = new Map(items.map((item) => [item.href, item]))
     expect(byHref.get('/subagents/dispatch')?.dynamicLabel).toBe('新建子代理派单')
