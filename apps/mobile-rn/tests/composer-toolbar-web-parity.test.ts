@@ -103,35 +103,42 @@ describe('对话输入框底栏按钮跨端一致性锁(Web 基准)', () => {
     expect(rn).toContain('MASTER_COMPOSER_SPEC.toolbar.control')
   })
 
-  it('流式主操作位对齐豆包/Trae/Qoder:草稿发送 → 独立停止,不再常驻 Steer/打断并发送', () => {
+  it('流式主操作位对齐豆包/Trae/Qoder:只保留一枚停止钮,跟进走键盘发送,不再并排 Send+Stop', () => {
     const rnInput = stripComments(read(RN_INPUT_AREA))
     const webInput = stripComments(read(WEB_INPUT))
     const spec = stripComments(read('packages/shared/src/ui/master-composer-spec.ts'))
-    expect(spec).toContain("MASTER_COMPOSER_STREAM_SLOTS = ['send', 'stop']")
-    // Web:send → stop,草稿非空才出现发送;不出现旧三色按钮锚点
-    const webSend = webInput.indexOf('data-testid="send-button"')
+    expect(spec).toContain("MASTER_COMPOSER_STREAM_SLOTS = ['stop']")
+    // Web:流式分支只有 stop-button;空闲分支才有 send-button;不再出现旧三色按钮锚点
     const webStop = webInput.indexOf('data-testid="stop-button"')
-    expect(webSend).toBeGreaterThan(-1)
-    expect(webStop).toBeGreaterThan(webSend)
+    const webSend = webInput.indexOf('data-testid="send-button"')
+    expect(webStop).toBeGreaterThan(-1)
+    expect(webSend).toBeGreaterThan(webStop)
+    expect(webInput).not.toContain('MASTER_COMPOSER_STREAM_SLOTS[1]')
+    const webStreamStart = webInput.lastIndexOf('{isStreaming ? (', webStop)
+    const webStreamBlock = webInput.slice(webStreamStart, webInput.indexOf(') : (', webStop))
+    expect(webStreamStart).toBeGreaterThan(-1)
+    expect(webStreamBlock).toContain('data-testid="stop-button"')
+    expect(webStreamBlock).not.toContain('data-testid="send-button"')
+    expect(webStreamBlock).not.toContain('value.trim()')
     expect(webInput).not.toContain('data-testid="steer-button"')
     expect(webInput).not.toContain('data-testid="interrupt-and-send-button"')
-    expect(webInput.slice(Math.max(0, webSend - 900), webSend)).toContain('value.trim() ? (')
     expect(webInput).toContain('onClick={onStop}')
     expect(webInput.slice(webStop, webStop + 400)).toContain('<LaserHaloRing active />')
     expect(webInput).toContain('<QueueInteractionBar')
     expect(webInput).toContain('onModeChange=')
-    // RN:同一顺序与 草稿门控,旧三色按钮/旧 props 全清
+    // RN:同一单槽契约,流式只渲染 stopButtonNode;草稿发送改走键盘 submitBehavior
     expect(rnInput).not.toContain('testID="steer-button"')
     expect(rnInput).not.toContain('testID="interrupt-and-send-button"')
     expect(rnInput).not.toContain('onSteer')
     expect(rnInput).not.toContain('onInterruptAndSend')
     expect(rnInput).toContain('testID="send-button"')
     expect(rnInput).toContain('testID="stop-button"')
-    const clusterStart = rnInput.indexOf('<View style={styles.sendCluster}>')
-    const cluster = rnInput.slice(clusterStart, rnInput.indexOf('</View>', clusterStart))
-    expect(cluster).toContain('{hasDraft ? sendButtonNode : null}')
-    expect(cluster.indexOf('sendButtonNode')).toBeGreaterThan(-1)
-    expect(cluster.indexOf('stopButtonNode')).toBeGreaterThan(cluster.indexOf('sendButtonNode'))
+    expect(rnInput).toContain('const sendInShellNode = streamingControllable ? stopButtonNode : sendButtonNode')
+    expect(rnInput).not.toContain('styles.sendCluster')
+    expect(rnInput).not.toContain('hasDraft ? sendButtonNode')
+    expect(rnInput).toContain("returnKeyType={streamingControllable ? 'send' : 'default'}")
+    expect(rnInput).toContain("submitBehavior={streamingControllable ? 'submit' : 'newline'}")
+    expect(rnInput).toContain('onSubmitEditing={streamingControllable ? handleSubmit : undefined}')
     const chatBar = stripComments(read(RN_CHAT_INPUT_BAR))
     expect(chatBar).not.toContain('onInterruptAndSend')
     expect(chatBar).not.toContain('onSteer')
@@ -155,20 +162,20 @@ describe('对话输入框底栏按钮跨端一致性锁(Web 基准)', () => {
     expect(chatScreen).toMatch(/messageId:\s*aiMsg\.id/)
   })
 
-  it('流式主操作位配色收口:只用品牌 CTA + 中性次级停止,禁止旧三色回潮', () => {
+  it('流式主操作位配色收口:流式停止只用品牌 CTA,禁止中性次级与旧三色回潮', () => {
     const rnInput = stripComments(read(RN_INPUT_AREA))
     const webInput = stripComments(read(WEB_INPUT))
     const styleOf = (name: string) =>
       rnInput.match(new RegExp(`\\b${name}:\\s*\\{([\\s\\S]*?)\\}`))?.[1] ?? ''
-    // Web 基准:发送/独立停止走主 CTA,草稿存在时停止退为中性描边次级
-    expect(webInput).toContain("'bg-cta text-cta-foreground hover:bg-cta/90'")
-    expect(webInput).toContain(
+    // Web 基准:流式唯一停止钮走主 CTA,不再有草稿变化的中性描边次级形态
+    expect(webInput).toContain("'relative bg-cta text-cta-foreground hover:bg-cta/90'")
+    expect(webInput).not.toContain(
       "'border border-line-container bg-card text-foreground hover:bg-secondary'",
     )
     expect(webInput).not.toMatch(/bg-amber-500|bg-violet-500|bg-sky-500/)
-    // RN:同一品牌 CTA + 中性次级,不再借用状态色或会被皮肤覆盖的品牌色
+    // RN:同一品牌 CTA,不再借用状态色/中性次级/会被皮肤覆盖的品牌色
     expect(styleOf('stopInShell')).toContain('tokens.brand.cta')
-    expect(styleOf('stopSecondaryInShell')).toContain('tokens.surface.muted')
+    expect(rnInput).not.toContain('stopSecondaryInShell')
     expect(rnInput).not.toMatch(
       /rnHue\.sky\.dot|tokens\.aiInputGlow\.DEFAULT|tokens\.warning\.amber|tokens\.brandAccent|steerInShell|interruptInShell|streamActionDisabledInShell/,
     )

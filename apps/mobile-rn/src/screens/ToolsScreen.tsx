@@ -17,10 +17,10 @@ import { openExternal } from '@ihui/ui-native/open-external'
 import { planToolOpen } from '../lib/tools-open'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
-const KNOWN_CATEGORIES = new Set<ToolCategory>(['ai', 'dev', 'efficiency'])
+const KNOWN_CATEGORIES = new Set<ToolCategory>(['ai', 'efficiency'])
 
 /**
- * RN 端「工具中心」薄壳 —— 承载 web /tools(GET /api/tools 三分类工具目录)。
+ * RN 端「工具中心」薄壳 —— 承载 web /tools(GET /api/tools 两分类工具目录)。
  * 渲染全部委托共享屏 `packages/app/src/features/tools/ToolsScreen.tsx`,本文件只管平台侧:
  * 取词、主题、导航落点:站内工具优先进原生屏，表外或无专属原生屏的页面交给系统浏览器打开完整网址。
  */
@@ -42,7 +42,7 @@ export function ToolsScreen() {
         setTools(null)
         return
       }
-      // 与 web 端同口径的防御式校验:缺 id/name 或分类不在 ai/dev/efficiency 的行直接丢弃。
+      // 与 web 端同口径的防御式校验:缺 id/name 或分类不在 ai/efficiency 的行直接丢弃。
       const rows: ToolRow[] = []
       for (const item of res.data.list) {
         if (!item || typeof item.id !== 'string' || typeof item.name !== 'string') continue
