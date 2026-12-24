@@ -6,10 +6,10 @@
 
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { UI_LOCALES } from '@ihui/types'
 import { CategoryTabBar } from '@/components/layout/CategoryTabBar'
 import { getNavVisibilityTier } from '@/components/sidebar/nav-data'
 import { useNavVisibilityStore } from '@/stores/nav-visibility'
+import { stripLocalePrefix } from '@/lib/locale-path'
 
 /**
  * 同族页面横向切换条(2026-12-10 立)
@@ -238,18 +238,7 @@ const FAMILIES: Family[] = [
   },
 ]
 
-/** 语言前缀(app/(main)/en、/ja、/ko、/zh-TW、/zh-CN 是独立目录),匹配前先剥掉 */
-const LOCALE_PREFIXES: readonly string[] = UI_LOCALES
-
-function stripLocale(pathname: string): string {
-  const segments = pathname.split('/').filter(Boolean)
-  const first = segments[0]
-  if (first && LOCALE_PREFIXES.includes(first)) {
-    return `/${segments.slice(1).join('/')}`
-  }
-  return pathname || '/'
-}
-
+/** 语言前缀由共享工具 stripLocalePrefix 统一剥离 */
 function matches(pathname: string, href: string): boolean {
   const baseHref = href.split('?')[0] ?? href
   return pathname === baseHref || pathname.startsWith(`${baseHref}/`)
@@ -284,7 +273,7 @@ const FAMILY_CROSS_LINKS: Record<string, { href: string; labelKey: string }> = {
  * 浅灰圆角背景条 + 选中白底小圆角；禁止底部分割线与文字下划线。
  */
 export function FamilyNavBar() {
-  const pathname = stripLocale(usePathname() ?? '/')
+  const pathname = stripLocalePrefix(usePathname() ?? '/')
   const tn = useTranslations('nav')
   const hiddenTiers = useNavVisibilityStore((s) => s.hiddenTiers)
   // 资产页自身已有完整页签（资产 / 智汇值 / 真钱账户 / AI 模拟盘 / 充值 / 银行卡），
