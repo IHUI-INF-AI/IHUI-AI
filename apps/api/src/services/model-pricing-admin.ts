@@ -28,6 +28,14 @@ import {
   PROFIT_FACTOR,
   type ApplyPricingArgs,
 } from './model-price-resolver.js'
+import {
+  INTERNAL_TEST_USERNAME_PATTERN,
+  LIVE_CONSUMER_ADMIN_FILTER,
+  LIVE_COST_RECORD_INTERNAL_TEST_FILTER,
+  LIVE_INTERNAL_TEST_FILTER,
+} from './external-business-scope.js'
+
+export { INTERNAL_TEST_USERNAME_PATTERN as LIVE_INTERNAL_TEST_USERNAME_PATTERN } from './external-business-scope.js'
 
 function rowsOf<T>(r: unknown): T[] {
   if (Array.isArray(r)) return r as T[]
@@ -736,11 +744,7 @@ const LIVE_GATEWAY_WRITER = 'ai-service.llm_gateway'
 // 经营口径排除内部测试与系统管理员自用：管理员账号一律视为内部调用（含后续新产生的调用），
 // 不只依赖历史 metadata 标记，避免李总自用/回归测试被算成对外收入与毛利。
 // 测试/自动化账号（E2E、探针、截图与压测）也属于内部测试，不能计入对外经营口径；
-// 统一按用户名前缀识别，覆盖未来新产生的 E2E 调用，不只依赖历史 metadata 标记。
-export const LIVE_INTERNAL_TEST_USERNAME_PATTERN = '^(e2e|test_e2e|zz-e2e|vshot|rt-local-bench)'
-const LIVE_INTERNAL_TEST_FILTER = sql`and coalesce(metadata->>'internalTest', '') <> 'true' and not exists (select 1 from users u where u.id = llm_call_logs.user_id and (u.is_system_admin = true or lower(coalesce(u.username, '')) ~ ${LIVE_INTERNAL_TEST_USERNAME_PATTERN}))`
-const LIVE_COST_RECORD_INTERNAL_TEST_FILTER = sql`and coalesce(metadata::jsonb->>'internalTest', '') <> 'true' and not exists (select 1 from users u where u.id = ai_cost_records.user_id and (u.is_system_admin = true or lower(coalesce(u.username, '')) ~ ${LIVE_INTERNAL_TEST_USERNAME_PATTERN}))`
-const LIVE_CONSUMER_ADMIN_FILTER = sql`and not exists (select 1 from users u where u.id = zhihui_value_transactions.user_id and (u.is_system_admin = true or lower(coalesce(u.username, '')) ~ ${LIVE_INTERNAL_TEST_USERNAME_PATTERN}))`
+// 统一按用户名前缀识别，覆盖未来新产生的 E2E 调用；过滤判据单源见 external-business-scope.ts。
 const SHANGHAI_OFFSET_MS = 8 * 3600_000
 
 function shanghaiDayStart(d: Date): Date {
@@ -1012,7 +1016,7 @@ export function buildLiveInternalComputeSql(range: Pick<LiveProfitRange, 'sinceI
         and (
           coalesce(l.metadata->>'internalTest', '') = 'true'
           or coalesce(u.is_system_admin, false) = true
-          or lower(coalesce(u.username, '')) ~ ${LIVE_INTERNAL_TEST_USERNAME_PATTERN}
+          or lower(coalesce(u.username, '')) ~ ${INTERNAL_TEST_USERNAME_PATTERN}
         )
     ),
     internal_media as (
@@ -1028,7 +1032,7 @@ export function buildLiveInternalComputeSql(range: Pick<LiveProfitRange, 'sinceI
         and (
           coalesce(r.metadata::jsonb->>'internalTest', '') = 'true'
           or coalesce(u.is_system_admin, false) = true
-          or lower(coalesce(u.username, '')) ~ ${LIVE_INTERNAL_TEST_USERNAME_PATTERN}
+          or lower(coalesce(u.username, '')) ~ ${INTERNAL_TEST_USERNAME_PATTERN}
         )
     )
     select
