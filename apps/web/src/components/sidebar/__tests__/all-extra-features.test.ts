@@ -175,6 +175,19 @@ describe('全部功能 · 补录清单（ALL_EXTRA_FEATURE_GROUPS）', () => {
     }
   })
 
+  it('功能中心集市、银行卡与 AI 资讯补齐进全部功能目录', () => {
+    const byHref = new Map(items.map((item) => [item.href, item]))
+    for (const [href, label] of [
+      ['/feature-center/agents', 'Agent 集市'],
+      ['/feature-center/apis', 'API 集市'],
+      ['/feature-center/sdks', 'SDK 集市'],
+      ['/assets/bank-cards', '银行卡'],
+      ['/news/ai-news', 'AI 资讯'],
+    ] as const) {
+      expect(byHref.get(href)?.dynamicLabel, href).toBe(label)
+    }
+  })
+
   it('OpenClaw 工作台、智能体与规格子页补齐进全部功能目录', () => {
     const byHref = new Map(items.map((item) => [item.href, item]))
     for (const [href, label] of [
