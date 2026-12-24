@@ -11,10 +11,10 @@
 
 use std::{
     sync::{
-        atomic::{AtomicU64, Ordering},
-        OnceLock,
+        atomic::{AtomicBool, AtomicU64, Ordering},
+        Mutex, OnceLock,
     },
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use serde_json::{json, Value};
@@ -25,9 +25,32 @@ const ANNOTATION_PROFILE_DIR: &str = "desktop-annotation-overlay-profile";
 const DEFAULT_DURATION_MS: u64 = 2600;
 const MIN_DURATION_MS: u64 = 800;
 const MAX_DURATION_MS: u64 = 8000;
+/// 常驻标注上限;与 `desktop-annotation.js` 的 `MAX_PERSISTENT` 同值。
+pub const MAX_PERSISTENT: usize = 24;
+/// 自由画笔最多接收的轨迹点数量(超出拒绝,避免一条标注拖垮透明层)。
+const MAX_FREEHAND_POINTS: usize = 400;
+/// 悬停小 × 的命中半径(逻辑像素,换算乘当前缩放)。
+const DELETE_HIT_RADIUS_CSS: f64 = 20.0;
 
 static APP: OnceLock<AppHandle> = OnceLock::new();
 static SEQ: AtomicU64 = AtomicU64::new(0);
+/// 常驻标注的唯一真相源:Rust 侧保存几何与 id,游标轮询据此判断「悬停小 ×」;
+/// 页面只负责按 payload 渲染。上限 24 条,超限丢最旧一条。
+static PERSISTENT: Mutex<Vec<PersistentAnnotation>> = Mutex::new(Vec::new());
+/// 当前鼠标悬停的标注 id(0 表示没有悬停)。
+static HOVER_ID: AtomicU64 = AtomicU64::new(0);
+/// 透明标注层当前是否可见(避免隐藏时轮询误切鼠标穿透)。
+static OVERLAY_VISIBLE: AtomicBool = AtomicBool::new(false);
+/// 最近一次临时标注的过期时刻;用于判断删掉最后一条常驻后要不要立刻隐藏窗口。
+static TRANSIENT_DEADLINE: Mutex<Option<Instant>> = Mutex::new(None);
+
+#[derive(Debug, Clone)]
+struct PersistentAnnotation {
+    id: u64,
+    scale: f64,
+    handle_x: f64,
+    handle_y: f64,
+}
 
 #[derive(Debug, Clone, PartialEq)]
 struct AnnotationSpec {
@@ -38,6 +61,7 @@ struct AnnotationSpec {
     height: f64,
     to_x: f64,
     to_y: f64,
+    points: Vec<(f64, f64)>,
     label: String,
     duration_ms: u64,
     persist: bool,
@@ -46,8 +70,45 @@ struct AnnotationSpec {
     background_color: Option<String>,
 }
 
+fn positive_scale(scale: f64) -> f64 {
+    if scale.is_finite() && scale > 0.0 {
+        scale
+    } else {
+        1.0
+    }
+}
+
 impl AnnotationSpec {
+    /// 删除小 × 的屏幕物理坐标(屏幕物理像素),与 `desktop-annotation.js` 的定位共用同一份换算。
+    fn handle_point(&self, origin_x: i32, origin_y: i32, scale: f64) -> (f64, f64) {
+        let scale = positive_scale(scale);
+        let _ = (origin_x, origin_y);
+        match self.kind.as_str() {
+            "box" | "spotlight" => (
+                self.x.max(self.x + self.width),
+                self.y.min(self.y + self.height),
+            ),
+            "arrow" => (self.to_x + 14.0 * scale, self.to_y - 14.0 * scale),
+            "label" => (self.x + 14.0 * scale, self.y - 16.0 * scale),
+            "freehand" => {
+                let Some((first_x, first_y)) = self.points.first().copied() else {
+                    return (self.x, self.y);
+                };
+                let mut max_x = first_x;
+                let mut min_y = first_y;
+                for (px, py) in &self.points {
+                    max_x = max_x.max(*px);
+                    min_y = min_y.min(*py);
+                }
+                (max_x, min_y - 12.0 * scale)
+            }
+            _ => (self.x, self.y),
+        }
+    }
+
     fn payload(&self, origin_x: i32, origin_y: i32, scale: f64, seq: u64) -> Value {
+        let scale = positive_scale(scale);
+        let (handle_x, handle_y) = self.handle_point(origin_x, origin_y, scale);
         json!({
             "kind": self.kind,
             "x": self.x,
@@ -56,6 +117,7 @@ impl AnnotationSpec {
             "height": self.height,
             "toX": self.to_x,
             "toY": self.to_y,
+            "points": self.points,
             "label": self.label,
             "persist": self.persist,
             "accentColor": self.accent_color,
@@ -63,8 +125,11 @@ impl AnnotationSpec {
             "backgroundColor": self.background_color,
             "originX": origin_x,
             "originY": origin_y,
-            "scale": if scale.is_finite() && scale > 0.0 { scale } else { 1.0 },
+            "scale": scale,
             "seq": seq,
+            "id": seq,
+            "handleX": handle_x,
+            "handleY": handle_y,
         })
     }
 }
@@ -106,6 +171,40 @@ fn color_param(params: &Value, keys: &[&str]) -> Result<Option<String>, String> 
     Ok(None)
 }
 
+fn parse_freehand_points(params: &Value) -> Result<Vec<(f64, f64)>, String> {
+    let raw = params
+        .get("points")
+        .and_then(Value::as_array)
+        .ok_or("自由画笔缺少 points 坐标数组")?;
+    if raw.len() < 2 {
+        return Err("自由画笔至少需要 2 个坐标点".to_string());
+    }
+    if raw.len() > MAX_FREEHAND_POINTS {
+        return Err(format!(
+            "自由画笔最多支持 {MAX_FREEHAND_POINTS} 个坐标点"
+        ));
+    }
+    let mut points = Vec::with_capacity(raw.len());
+    for (index, item) in raw.iter().enumerate() {
+        let pair = if let Some(values) = item.as_array() {
+            (
+                values.first().and_then(Value::as_f64),
+                values.get(1).and_then(Value::as_f64),
+            )
+        } else {
+            (
+                item.get("x").and_then(Value::as_f64),
+                item.get("y").and_then(Value::as_f64),
+            )
+        };
+        match pair {
+            (Some(px), Some(py)) if px.is_finite() && py.is_finite() => points.push((px, py)),
+            _ => return Err(format!("自由画笔第 {} 个坐标点无效", index + 1)),
+        }
+    }
+    Ok(points)
+}
+
 fn normalize_annotation(params: &Value) -> Result<AnnotationSpec, String> {
     let kind = params
         .get("kind")
@@ -134,18 +233,17 @@ fn normalize_annotation(params: &Value) -> Result<AnnotationSpec, String> {
     let text_color = color_param(params, &["textColor", "text_color"])?;
     let background_color =
         color_param(params, &["backgroundColor", "background_color", "background"])?;
-    let (x, y) = (
-        number(params, "x").ok_or("缺少横坐标 x")?,
-        number(params, "y").ok_or("缺少纵坐标 y")?,
-    );
+    let x = number(params, "x");
+    let y = number(params, "y");
     let mut spec = AnnotationSpec {
         kind: kind.clone(),
-        x,
-        y,
+        x: x.unwrap_or(0.0),
+        y: y.unwrap_or(0.0),
         width: 0.0,
         height: 0.0,
-        to_x: x,
-        to_y: y,
+        to_x: x.unwrap_or(0.0),
+        to_y: y.unwrap_or(0.0),
+        points: Vec::new(),
         label,
         duration_ms: dur,
         persist,
@@ -155,6 +253,8 @@ fn normalize_annotation(params: &Value) -> Result<AnnotationSpec, String> {
     };
     match kind.as_str() {
         "box" | "spotlight" => {
+            spec.x = x.ok_or("缺少横坐标 x")?;
+            spec.y = y.ok_or("缺少纵坐标 y")?;
             let width = number(params, "width").ok_or("画框缺少宽度 width")?;
             let height = number(params, "height").ok_or("画框缺少高度 height")?;
             if width <= 0.0 || height <= 0.0 {
@@ -164,13 +264,26 @@ fn normalize_annotation(params: &Value) -> Result<AnnotationSpec, String> {
             spec.height = height;
         }
         "arrow" => {
+            spec.x = x.ok_or("缺少横坐标 x")?;
+            spec.y = y.ok_or("缺少纵坐标 y")?;
             spec.to_x = number(params, "toX").ok_or("箭头缺少终点横坐标 toX")?;
             spec.to_y = number(params, "toY").ok_or("箭头缺少终点纵坐标 toY")?;
         }
         "label" => {
+            spec.x = x.ok_or("缺少横坐标 x")?;
+            spec.y = y.ok_or("缺少纵坐标 y")?;
             if spec.label.is_empty() {
                 return Err("文字标注缺少 label".to_string());
             }
+        }
+        "freehand" | "pen" => {
+            let points = parse_freehand_points(params)?;
+            spec.kind = "freehand".to_string();
+            spec.x = x.unwrap_or(points[0].0);
+            spec.y = y.unwrap_or(points[0].1);
+            spec.to_x = spec.x;
+            spec.to_y = spec.y;
+            spec.points = points;
         }
         _ => return Err(format!("不支持的标注类型: {kind}")),
     }
@@ -238,7 +351,7 @@ fn ensure_window(app: &AppHandle) -> Result<tauri::WebviewWindow, String> {
     Ok(win)
 }
 
-/// 预热窗口(建窗耗时约数百毫秒,提前建好第一次标注不迟到)。
+/// 预热窗口(建窗耗时约数百毫秒,提前建好第一次标注不迟到),并启动悬停小 × 的游标守望。
 pub fn init(app: AppHandle) {
     if APP.set(app.clone()).is_err() {
         return;
@@ -247,6 +360,100 @@ pub fn init(app: AppHandle) {
     let _ = app.run_on_main_thread(move || {
         let _ = ensure_window(&app_for_main);
     });
+    spawn_hover_watch(app);
+}
+
+fn transient_alive() -> bool {
+    TRANSIENT_DEADLINE
+        .lock()
+        .ok()
+        .and_then(|deadline| *deadline)
+        .map(|deadline| Instant::now() < deadline)
+        .unwrap_or(false)
+}
+
+/// 悬停命中测试:取离游标最近、且落在小 × 半径内的一条常驻标注(后画的优先)。
+fn hit_test(cursor_x: f64, cursor_y: f64, hits: &[(u64, f64, f64, f64)]) -> Option<u64> {
+    for (id, handle_x, handle_y, scale) in hits.iter().rev() {
+        let radius = DELETE_HIT_RADIUS_CSS * positive_scale(*scale);
+        let dx = cursor_x - *handle_x;
+        let dy = cursor_y - *handle_y;
+        if dx * dx + dy * dy <= radius * radius {
+            return Some(*id);
+        }
+    }
+    None
+}
+
+fn hover_hits() -> Vec<(u64, f64, f64, f64)> {
+    PERSISTENT
+        .lock()
+        .map(|list| {
+            list.iter()
+                .map(|item| (item.id, item.handle_x, item.handle_y, item.scale))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn spawn_hover_watch(app: AppHandle) {
+    let _ = std::thread::Builder::new()
+        .name("ihui-annotation-hover".to_string())
+        .spawn(move || {
+            let mut hovered = 0u64;
+            loop {
+                std::thread::sleep(Duration::from_millis(35));
+                if !OVERLAY_VISIBLE.load(Ordering::SeqCst) {
+                    if hovered == 0 {
+                        continue;
+                    }
+                    hovered = 0;
+                    HOVER_ID.store(0, Ordering::SeqCst);
+                    let app_inner = app.clone();
+                    let _ = app.run_on_main_thread(move || {
+                        if let Some(win) = app_inner.get_webview_window(ANNOTATION_WINDOW_LABEL) {
+                            let _ = win.set_ignore_cursor_events(true);
+                            let _ = win.eval(
+                                "window.__ihuiHoverAnnotation && window.__ihuiHoverAnnotation(0,false)",
+                            );
+                        }
+                    });
+                    continue;
+                }
+                let Some((cursor_x, cursor_y)) = crate::desktop_cursor_overlay::cursor_position()
+                else {
+                    continue;
+                };
+                let hits = hover_hits();
+                let target = hit_test(cursor_x, cursor_y, &hits).unwrap_or(0);
+                if target == hovered {
+                    continue;
+                }
+                hovered = target;
+                HOVER_ID.store(target, Ordering::SeqCst);
+                let app_inner = app.clone();
+                let _ = app.run_on_main_thread(move || {
+                    let Some(win) = app_inner.get_webview_window(ANNOTATION_WINDOW_LABEL) else {
+                        return;
+                    };
+                    if HOVER_ID.load(Ordering::SeqCst) != target {
+                        return;
+                    }
+                    if target == 0 {
+                        let _ = win.set_ignore_cursor_events(true);
+                        let _ = win.eval(
+                            "window.__ihuiHoverAnnotation && window.__ihuiHoverAnnotation(0,false)",
+                        );
+                    } else {
+                        let _ = win.eval(format!(
+                            "window.__ihuiHoverAnnotation && window.__ihuiHoverAnnotation({target},true)"
+                        ));
+                        // 只有指针落在小 × 命中圈内才临时接收点击,移开立刻恢复鼠标穿透。
+                        let _ = win.set_ignore_cursor_events(false);
+                    }
+                });
+            }
+        });
 }
 
 /// 在真实屏幕坐标画一次标注;由 `desktop_computer::execute_session_action` 调用。
@@ -269,6 +476,23 @@ pub fn annotate(params: &Value) -> Result<Value, String> {
             .flatten()
             .map(|m| m.scale_factor())
             .unwrap_or_else(|| win.scale_factor().unwrap_or(1.0));
+        if spec_for_main.persist {
+            let (handle_x, handle_y) = spec_for_main.handle_point(vx, vy, scale);
+            if let Ok(mut list) = PERSISTENT.lock() {
+                list.push(PersistentAnnotation {
+                    id: seq,
+                    scale,
+                    handle_x,
+                    handle_y,
+                });
+                while list.len() > MAX_PERSISTENT {
+                    list.remove(0);
+                }
+            }
+        } else if let Ok(mut deadline) = TRANSIENT_DEADLINE.lock() {
+            *deadline = Some(Instant::now() + Duration::from_millis(spec_for_main.duration_ms));
+        }
+        OVERLAY_VISIBLE.store(true, Ordering::SeqCst);
         let _ = win.set_position(PhysicalPosition::new(vx, vy));
         let _ = win.set_size(PhysicalSize::new(vw as u32, vh as u32));
         let _ = crate::browser_pip_window::apply_pip_window_styles(&win);
@@ -286,39 +510,105 @@ pub fn annotate(params: &Value) -> Result<Value, String> {
             if SEQ.load(Ordering::SeqCst) != seq {
                 return;
             }
+            if let Ok(mut deadline) = TRANSIENT_DEADLINE.lock() {
+                *deadline = None;
+            }
+            let has_persistent = PERSISTENT
+                .lock()
+                .map(|list| !list.is_empty())
+                .unwrap_or(false);
             let app_for_hide_inner = app_for_hide.clone();
             let _ = app_for_hide.run_on_main_thread(move || {
                 if SEQ.load(Ordering::SeqCst) != seq {
                     return;
                 }
-                if let Some(win) =
-                    app_for_hide_inner.get_webview_window(ANNOTATION_WINDOW_LABEL)
-                {
-                    let _ = win.eval(
-                        "window.__ihuiClearAnnotations && window.__ihuiClearAnnotations()",
-                    );
-                    let _ = win.hide();
+                // 临时态过期:JS 侧自己清掉那一条;只有没有常驻标注时才清屏并隐藏窗口,
+                // 不能把同时存在的常驻标注一起清掉。
+                if !has_persistent {
+                    if let Some(win) =
+                        app_for_hide_inner.get_webview_window(ANNOTATION_WINDOW_LABEL)
+                    {
+                        let _ = win.eval(
+                            "window.__ihuiClearAnnotations && window.__ihuiClearAnnotations()",
+                        );
+                        let _ = win.set_ignore_cursor_events(true);
+                        let _ = win.hide();
+                    }
+                    OVERLAY_VISIBLE.store(false, Ordering::SeqCst);
                 }
             });
         });
     }
     Ok(json!({
         "ok": true,
+        "id": seq,
         "kind": spec.kind,
         "label": spec.label,
         "durationMs": if spec.persist { Value::Null } else { json!(spec.duration_ms) },
         "persist": spec.persist,
+        "persistentLimit": MAX_PERSISTENT,
         "accentColor": spec.accent_color,
         "textColor": spec.text_color,
         "backgroundColor": spec.background_color,
     }))
 }
 
+/// 删除一条常驻标注(标注层右上角小 × 点击调用;只删指定 id,其余标注与临时标注保留)。
+pub fn remove(id: u64) -> Result<Value, String> {
+    let (removed, remaining) = {
+        let Ok(mut list) = PERSISTENT.lock() else {
+            return Err("标注状态暂不可用".to_string());
+        };
+        let before = list.len();
+        list.retain(|item| item.id != id);
+        (before - list.len(), list.len())
+    };
+    if removed == 0 {
+        return Err("这条标注已经不在了".to_string());
+    }
+    if HOVER_ID.load(Ordering::SeqCst) == id {
+        HOVER_ID.store(0, Ordering::SeqCst);
+    }
+    let keep_visible = remaining > 0 || transient_alive();
+    if let Some(app) = APP.get().cloned() {
+        let app_inner = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            if let Some(win) = app_inner.get_webview_window(ANNOTATION_WINDOW_LABEL) {
+                let _ = win.eval(format!(
+                    "window.__ihuiRemoveAnnotation && window.__ihuiRemoveAnnotation({id})"
+                ));
+                if !keep_visible {
+                    let _ = win.eval(
+                        "window.__ihuiHoverAnnotation && window.__ihuiHoverAnnotation(0,false)",
+                    );
+                    let _ = win.set_ignore_cursor_events(true);
+                    let _ = win.hide();
+                    OVERLAY_VISIBLE.store(false, Ordering::SeqCst);
+                }
+            }
+        });
+    }
+    Ok(json!({ "ok": true, "removed": true, "id": id, "remaining": remaining }))
+}
+
 /// 清除屏幕上的全部标注并隐藏透明层(用户说「清除标注」或点清除时调用)。
 /// 序号自增让旧的自动隐藏定时器失效,避免清掉后又被旧定时器误隐藏新标注。
 pub fn clear() -> Result<Value, String> {
+    let cleared_persistent = PERSISTENT
+        .lock()
+        .map(|mut list| {
+            let count = list.len();
+            list.clear();
+            count
+        })
+        .unwrap_or(0);
+    HOVER_ID.store(0, Ordering::SeqCst);
+    OVERLAY_VISIBLE.store(false, Ordering::SeqCst);
+    if let Ok(mut deadline) = TRANSIENT_DEADLINE.lock() {
+        *deadline = None;
+    }
     let Some(app) = APP.get().cloned() else {
-        return Ok(json!({ "ok": true, "cleared": 0 }));
+        return Ok(json!({ "ok": true, "cleared": cleared_persistent }));
     };
     SEQ.fetch_add(1, Ordering::SeqCst);
     let app_for_main = app.clone();
@@ -327,10 +617,14 @@ pub fn clear() -> Result<Value, String> {
             let _ = win.eval(
                 "window.__ihuiClearAnnotations && window.__ihuiClearAnnotations()",
             );
+            let _ = win.eval(
+                "window.__ihuiHoverAnnotation && window.__ihuiHoverAnnotation(0,false)",
+            );
+            let _ = win.set_ignore_cursor_events(true);
             let _ = win.hide();
         }
     });
-    Ok(json!({ "ok": true, "cleared": true }))
+    Ok(json!({ "ok": true, "cleared": true, "persistent": cleared_persistent }))
 }
 
 #[cfg(test)]
@@ -410,5 +704,51 @@ mod tests {
                 "应拒绝非法颜色 {bad}"
             );
         }
+    }
+
+    #[test]
+    fn 自由画笔校验轨迹点并带出坐标与id() {
+        let spec = normalize_annotation(&json!({
+            "kind": "freehand",
+            "points": [[10, 20], [30, 40], [50, 10]],
+            "persist": true,
+            "label": "沿这里划"
+        }))
+        .unwrap();
+        assert_eq!(spec.kind, "freehand");
+        assert_eq!(spec.points.len(), 3);
+        assert_eq!((spec.x, spec.y), (10.0, 20.0));
+        let payload = spec.payload(0, 0, 1.0, 9);
+        assert_eq!(payload["points"][1][0], 30.0);
+        assert_eq!(payload["points"][1][1], 40.0);
+        assert_eq!(payload["id"], 9);
+        assert_eq!(payload["handleX"], 50.0);
+        assert_eq!(payload["handleY"], 10.0 - 12.0);
+        // pen 是 freehand 的别名
+        let pen = normalize_annotation(&json!({"kind": "pen", "points": [[1, 2], [3, 4]]})).unwrap();
+        assert_eq!(pen.kind, "freehand");
+        assert!(normalize_annotation(&json!({"kind": "freehand", "points": [[1, 2]]})).is_err());
+        assert!(normalize_annotation(&json!({"kind": "freehand", "points": [[1, "x"], [2, 3]]})).is_err());
+        assert!(normalize_annotation(&json!({"kind": "freehand", "points": []})).is_err());
+    }
+
+    #[test]
+    fn 悬停命中按缩放半径选中最近的删除按钮() {
+        assert_eq!(hit_test(112.0, 24.0, &[(7, 110.0, 20.0, 1.0)]), Some(7));
+        assert_eq!(hit_test(112.0, 24.0, &[(7, 110.0, 20.0, 1.5)]), Some(7));
+        assert_eq!(hit_test(160.0, 24.0, &[(7, 110.0, 20.0, 1.0)]), None);
+        // 后画的在上层,重叠时优先命中的是后面的 id
+        let hits = [(1, 100.0, 100.0, 1.0), (2, 104.0, 104.0, 1.0)];
+        assert_eq!(hit_test(102.0, 102.0, &hits), Some(2));
+        let box_spec = normalize_annotation(&json!({
+            "kind": "box", "x": 10, "y": 20, "width": 100, "height": 40
+        }))
+        .unwrap();
+        assert_eq!(box_spec.handle_point(-1920, 0, 1.5), (110.0, 20.0));
+        let label = normalize_annotation(&json!({
+            "kind": "label", "x": 100, "y": 200, "label": "点这里"
+        }))
+        .unwrap();
+        assert_eq!(label.handle_point(0, 0, 1.5), (121.0, 176.0));
     }
 }

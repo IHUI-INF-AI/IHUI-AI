@@ -1037,6 +1037,7 @@ fn annotation_summary(params: &Value) -> String {
         "arrow" => "画箭头",
         "spotlight" => "高亮目标",
         "label" => "加文字标注",
+        "freehand" | "pen" => "画自由曲线标记",
         _ => "画框标出目标",
     };
     let label = params.get("label").and_then(Value::as_str).map(str::trim).unwrap_or("");
@@ -5130,6 +5131,10 @@ mod tests {
         assert_eq!(
             annotation_summary(&json!({"kind":"box"})),
             "在屏幕上画框标出目标"
+        );
+        assert_eq!(
+            annotation_summary(&json!({"kind":"freehand","label":"沿这里"})),
+            "在屏幕上画自由曲线标记：沿这里"
         );
     }
 

@@ -127,13 +127,14 @@ desktop_computer 安全内核
 `desktop_annotation_overlay.rs` + `shell/desktop-annotation.html` / `desktop-annotation.js` 让 AI 不只动手,还能在真实屏幕上直接指出目标(Skydive 类「边想边指」):
 
 - **窗口形态**:全虚拟屏幕覆盖的透明置顶窗口 `desktop-annotation-overlay`(用 `GetSystemMetrics` 的 `SM_XVIRTUALSCREEN/SM_YVIRTUALSCREEN/SM_CXVIRTUALSCREEN/SM_CYVIRTUALSCREEN` 覆盖多显示器),鼠标穿透、不抢焦点、不进任务栏;复用 `exclude_from_capture` 从截屏排除,不会污染模型下一帧截图;独立 WebView2 profile `desktop-annotation-overlay-profile`。
-- **标注类型**:`box` 画框、`spotlight` 高亮圈、`arrow` 箭头(含箭头头部)、`label` 文字标注;文案最多 60 字。默认 `persist=false` 显示 2600ms(800–8000ms)后自动消失,新临时标注覆盖旧临时标注;传 `persist=true` 时常驻保留(最多 12 条,可叠加),直到用户说「清除标注」或调用 `overlay_clear`;保持旧点击穿透、独立 profile 与截屏排除不变。
-- **自定义配色**:`overlay_annotate` 可选 `accentColor`(框线/聚光边框/箭头/圆点强调色)、`textColor`(标注文字色)、`backgroundColor`(标注文字背景色),只接受 `#RGB` / `#RRGGBB`(Rust 侧拒绝 `red`、`#12`、`url(x)` 等任意 CSS 字符串后再透传给标注页);不传时保持原有蓝/琥珀默认配色,`desktop-annotation.js` 在框、聚光、箭头、圆点与文字标签上统一应用。
+- **标注类型**:`box` 画框、`spotlight` 高亮圈、`arrow` 箭头(含箭头头部)、`label` 文字标注、`freehand` 自由画笔(2–400 个轨迹点,别名 `pen`,相邻点中位点二次曲线平滑);文案最多 60 字。默认 `persist=false` 显示 2600ms(800–8000ms)后自动消失,新临时标注覆盖旧临时标注,临时标注到期只清临时层;传 `persist=true` 时常驻保留(最多 24 条,超限丢最旧,可叠加),直到单条点 ×、说「清除标注」或调用 `overlay_clear`;保持旧点击穿透、独立 profile 与截屏排除不变。
+- **悬停单条删除**:每条常驻标注分配稳定 `id`,Rust 按类型计算删除小 × 的屏幕物理坐标 `handleX/handleY`;后台线程每 35ms 读取真实鼠标物理坐标,按 `20px × 缩放` 命中半径选中最近的小 ×,通知标注页只显示该条 `.ann-delete` 并临时 `set_ignore_cursor_events(false)`,鼠标移出马上恢复穿透并隐藏按钮;点 × 经既有 `desktop_hud_action("annotation-remove:<id>")` 调到 `desktop_annotation_overlay::remove(id)`,只删这一条并恢复无标注时的穿透/隐藏;不存在的 id 返回「这条标注已经不在了」。
+- **自定义配色**:`overlay_annotate` 可选 `accentColor`(框线/聚光边框/箭头/自由画笔/圆点强调色)、`textColor`(标注文字色)、`backgroundColor`(标注文字背景色),只接受 `#RGB` / `#RRGGBB`(Rust 侧拒绝 `red`、`#12`、`url(x)` 等任意 CSS 字符串后再透传给标注页);不传时保持原有蓝/琥珀默认配色,`desktop-annotation.js` 在框、聚光、箭头、自由画笔、圆点与文字标签上统一应用。
 - **清除入口**:模型可经 `desktop_act` / `overlay_clear` 清除全部屏幕标注;用户可对桌面协作条说「清除标注 / 清除屏幕标注 / 清空标注 / clear annotations」,走本地快捷口令零模型延迟并写入 HUD 与操作时间线;清除不受急停/接管阻断(只清覆盖层,不动键鼠与 AI 会话)。
-- **坐标换算**:工具参数与模型截图使用同一套真实屏幕物理像素;标注页按窗口原点 `originX/originY` 与缩放 `scale` 换算到自身 CSS 坐标,单显示器与同缩放多显示器一致。
-- **入口**:由 `desktop_computer::execute_session_action("overlay_annotate", params)` 调用;急停或用户接管状态下拒绝(`USER_TAKEOVER`);不改键鼠状态,guide(只指不点)模式也允许;动作摘要写入 HUD(`在屏幕上画框标出目标：…`),成功/失败写入现有 AI 操作时间线。
-- **零 IPC 面**:不新增 Tauri 命令/权限,网页与模型只能经 agent-control → MCP `overlay_annotate` 触发。
-- **取证**:`file:///C:/IHUI-AI/apps/desktop/src-tauri/shell/desktop-annotation.html?preview=box|spotlight|arrow|label|custom` 可本地预览(`custom` 展示自定义橙色框与深色文字标签)。
+- **坐标换算**:工具参数与模型截图使用同一套真实屏幕物理像素;标注页按窗口原点 `originX/originY` 与缩放 `scale` 换算到自身 CSS 坐标,单显示器与同缩放多显示器一致;单条删除小 × 也按同一缩放换算命中半径。
+- **入口**:由 `desktop_computer::execute_session_action("overlay_annotate", params)` 调用;急停或用户接管状态下拒绝(`USER_TAKEOVER`);不改键鼠状态,guide(只指不点)模式也允许;动作摘要写入 HUD(`在屏幕上画框标出目标：…`/`在屏幕上画自由曲线标记：…`),成功/失败写入现有 AI 操作时间线。
+- **IPC 边界**:不新增 Tauri 命令或桥清单条目,网页与模型仍只能经 agent-control → MCP `overlay_annotate` 触发;新增 `capabilities/desktop-annotation.json` 仅对本地标注窗口开放既有 `allow-desktop-hud-action`,供点小 × 时调用 `annotation-remove:<id>`,不开放远程 origin。
+- **取证**:`file:///C:/IHUI-AI/apps/desktop/src-tauri/shell/desktop-annotation.html?preview=box|spotlight|arrow|label|custom|freehand` 可本地预览(`custom` 展示自定义橙色框与深色文字标签,`freehand` 展示目标按钮框 + 平滑橙色自由曲线 + 悬停小 ×,点 × 只删曲线保留按钮框)。
 
 ### 7.4 桌面协作条六个 MCP 工具(大总管入口)
 
@@ -143,7 +144,7 @@ desktop_computer 安全内核
 | --- | --- | --- |
 | `desktop_observe` | 组合 `screenshot_screen` + 前台 `active_window`,一次看清屏幕和目标窗口 | 只读观察豁免审批 |
 | `desktop_act` | 按白名单转发一条桌面动作(`COMPUTER_ACTIONS` 10 项 + `overlay_annotate`、`session_*`);另可传 `steps` 一次提交最多 8 步小计划(见 8.7) | 高危审批;未知动作直接 `UNSUPPORTED_ACTION` |
-| `overlay_annotate` | 在真实屏幕上画框/高亮/箭头/文字,默认自动消失;传 `persist:true` 可常驻 | 不改键鼠状态,管理员可用 |
+| `overlay_annotate` | 在真实屏幕上画框/高亮/箭头/文字/自由画笔,默认自动消失;传 `persist:true` 可常驻(最多 24 条,悬停小 × 单删) | 不改键鼠状态,管理员可用 |
 | `overlay_clear` | 立即清除屏幕上全部常驻与临时标注 | 不改键鼠状态,管理员可用 |
 | `session_status` | 读取模式/急停/接管/当前动作等会话状态 | 只读观察豁免审批 |
 | `session_resume` | 恢复被急停或接管的会话;原生侧弹本机确认框,必须用户在电脑前点“是”,模型不能自批 | 高危审批 + 本机确认 |
@@ -692,6 +693,17 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 - **桥登记**:`desktop-commands.ts` 新增 `desktopHudAction: 'desktop_hud_action'`,同步 `native_bridge.rs`、`scripts/check-desktop-invoke-registry.mjs` 与 `native-bridge-handshake.test.ts`;桥清单 36→**37 项**,摘要 `f3ad0336`→`c41bdf85`,预算 37。未新增 Tauri 命令(复用既有 `desktop_hud_action`/`desktop_skydive_settings_get`)。
 - **验证(2026-12-24 现读)**:Rust 本批 4 模块 **70 passed, 2 ignored**——`desktop_skydive_settings` 7、`desktop_hud_window` 13、`native_bridge` 2、`desktop_computer` 48;Web 三文件 **12 passed**(`desktop-custom-instructions` 3、`sidebar-desktop-skydive` 2、`native-bridge-handshake` 7),改动 Web 文件 ESLint 通过;动作契约守门 20 项/10 动作通过;HUD/设置脚本 `node --check` 通过;内置浏览器真实打开 `desktop-settings.html?preview=1`,核对五卡无滚动、点选鼠标速度“快速”与录制 `Ctrl+Alt+K` 均即时显示选中/已记录,截图为 `desktop-settings-batch4.png`。
 - **复用说明**:侧栏四项复用 `desktop_hud_action`/`runDesktopHudAction`;文字对话复用 `getDesktopSkydiveSettings` 并接在 `buildAiStyleDirective` 同一系统提示词合并位置;快捷键复用既有 `tauri-plugin-global-shortcut` 通道与 `lib.rs` 启动注册点;鼠标速度复用 `drag_duration_ms` 单一默认时长入口;设置页复用既有设置窗口与 `skydive-settings.json`,未另建状态存储。平台独占:Windows 桌面端(Web 端桌面壳专属入口,RN 端不暴露桌面操控入口)。
+
+### 8.56 官方 Skydive 对齐第五批:标注自由画笔、悬停小 × 单删、常驻上限 24(平台独占:Windows 桌面端)
+
+沿官方对照表第 5 项原地补齐标注交互余项,复用现有标注窗口与 `desktop_hud_action`,不新增 Tauri 命令/模型工具名/桥清单条目:
+
+- **自由画笔**:`desktop_annotation_overlay.rs` 的 `AnnotationSpec` 增 `points: Vec<(f64, f64)>`,`normalize_annotation` 支持 `kind: "freehand"`(兼容 `pen`),要求 2–400 个点并接受 `[x,y]` 或 `{x,y}` 两种输入,可省略 `x/y` 取首点;`payload()` 多返回 `points/id/handleX/handleY`;`desktop-annotation.js` 用相邻点中位点做二次贝塞尔平滑画 `path`,支持 `accentColor` 描边与光晕,`label` 放在轨迹右上;动作摘要新增「画自由曲线标记」。
+- **悬停单条删除**:常驻列表 `PERSISTENT` 保存 `{id, scale, handle_x, handle_y}`,上限改为 `MAX_PERSISTENT = 24`,超限丢最旧;`handle_point()` 按类型算小 × 物理坐标(框/聚光取右上角,箭头取终点右上偏 14px,文字取左上偏 16px,画笔取轨迹包围盒右上);`init()` 启动 `ihui-annotation-hover` 线程每 35ms 用 `desktop_cursor_overlay::cursor_position()` 读取物理坐标,按 `DELETE_HIT_RADIUS_CSS(20px) × scale` 找最近小 ×,命中则 `eval(window.__ihuiHoverAnnotation(id,true))` 并 `set_ignore_cursor_events(false)`,移出恢复穿透并隐藏;`desktop-annotation.js` 只显示匹配 `data-ann-id` 的小 ×,点 × 先调 `desktop_hud_action({action:"annotation-remove:<id>"})`,旧壳/预览无 Tauri 时本地过滤该条;`desktop_hud_window.rs` 的 `desktop_hud_action` 新增 `annotation-remove:` 分支调用 `desktop_annotation_overlay::remove(id)`,返回 `{ok,removed,id,remaining}`。
+- **状态与能力**:临时标注拆出 `TRANSIENT_DEADLINE`,到期只清临时层不再清常驻;没有常驻和临时标注时才恢复穿透并隐藏;新增 `capabilities/desktop-annotation.json` 仅向本地 `desktop-annotation-overlay` 窗口开放 `core:default` + `allow-desktop-hud-action`,不开放远程 origin;全清仍走 `overlay_clear`/本地口令。
+- **MCP schema 与提示**:`mcp_server.py` 的 `overlay_annotate` 描述补自由画笔、小 × 单删与 24 条常驻上限,`kind.enum` 加 `freehand`,新增 `points` 数组 schema(2–400 项,每项两个数字),`x/y` 说明 freehand 可填首点;`test_desktop_observe_controls.py` 增 schema 断言。
+- **验证(2026-12-24 现读)**:Rust `desktop_annotation_overlay` **7 passed**(新增“自由画笔校验轨迹点并带出坐标与id”“悬停命中按缩放半径选中最近的删除按钮”)、`desktop_computer` **48 passed, 2 ignored**(含自由画笔摘要断言)、`desktop_hud_window` **13 passed**;AI 服务 `test_desktop_act_routes_overlay_clear_and_persist_schema` **1 passed**(因并发会话改坏 `tests/conftest.py`,用 `--noconftest` 单跑,不声称整套 AI 测试通过);`node --check desktop-annotation.js` 通过;内置浏览器真实打开 `desktop-annotation.html?preview=freehand` 确认平滑橙色曲线+目标按钮框+悬停小 ×,点击 × 后只剩按钮框,截图 `annotation-freehand-delete.png` 与 `annotation-single-delete-after.png`。真实 Tauri 窗口的鼠标 hover 端到端尚未实机跑过。
+- **复用说明**:自由画笔/悬停/单删全部扩展现有 `desktop_annotation_overlay.rs`、`desktop-annotation.js/html` 与 `desktop_hud_window.rs` 的 `desktop_hud_action`,未新建第二套标注窗、未新增 Tauri 命令/权限条目到桥清单(仍 37 项、摘要 `c41bdf85`、预算 37);仅新增标注页专属本地能力文件复用既有命令权限。平台独占:Windows 桌面端。
 
 ## 9. 验证
 

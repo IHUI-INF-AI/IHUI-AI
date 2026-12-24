@@ -757,10 +757,15 @@ def test_desktop_act_routes_overlay_clear_and_persist_schema(monkeypatch) -> Non
     for holder in (props, step_props):
         assert "overlay_clear" in holder["action"]["enum"]
     overlay = next(t for t in mcp_server._TOOLS if t.name == "overlay_annotate")
-    persist = overlay.input_schema["properties"]["persist"]
+    overlay_props = overlay.input_schema["properties"]
+    assert "freehand" in overlay_props["kind"]["enum"]
+    assert overlay_props["points"]["minItems"] == 2
+    assert overlay_props["points"]["maxItems"] == 400
+    persist = overlay_props["persist"]
     assert persist["type"] == "boolean"
     for color_key in ("accentColor", "textColor", "backgroundColor"):
-        color_prop = overlay.input_schema["properties"][color_key]
+        color_prop = overlay_props[color_key]
         assert color_prop["type"] == "string"
         assert color_prop["pattern"] == "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
     assert "overlay_clear" in persist["description"]
+    assert "24" in persist["description"] and "×" in persist["description"]

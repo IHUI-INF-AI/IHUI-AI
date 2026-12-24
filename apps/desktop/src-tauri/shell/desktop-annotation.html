@@ -80,6 +80,48 @@
         fill: #38bdf8;
         filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.75));
       }
+      svg.ann-arrow polyline,
+      svg.ann-arrow path {
+        fill: none;
+        stroke: #38bdf8;
+        stroke-width: 3;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.75));
+      }
+      .ann-delete {
+        position: absolute;
+        z-index: 20;
+        width: 22px;
+        height: 22px;
+        margin: -11px 0 0 -11px;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        border-radius: 999px;
+        border: 1px solid rgba(248, 250, 252, 0.85);
+        background: #0f172a;
+        color: #f8fafc;
+        font-family: inherit;
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1;
+        cursor: pointer;
+        pointer-events: none;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+        animation: ann-in 0.14s ease-out both;
+      }
+      .ann-delete.is-visible {
+        display: flex;
+        pointer-events: auto;
+      }
+      .ann-delete:hover,
+      .ann-delete:focus-visible {
+        background: #dc2626;
+        border-color: #fecaca;
+        outline: none;
+      }
       @keyframes ann-in {
         from { opacity: 0; transform: scale(0.96); }
         to { opacity: 1; transform: scale(1); }

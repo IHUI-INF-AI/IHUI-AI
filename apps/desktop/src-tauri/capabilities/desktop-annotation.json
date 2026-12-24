@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "desktop-annotation",
+  "description": "AI 屏幕标注本地窗口能力:只允许经既有 desktop_hud_action 的 annotation-remove 动作删除单条标注,不开放远程 origin。",
+  "windows": ["desktop-annotation-overlay"],
+  "local": true,
+  "permissions": ["core:default", "allow-desktop-hud-action"]
+}
