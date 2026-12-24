@@ -10485,7 +10485,8 @@
       "groupPanel": "Panel",
       "groupTools": "Tools",
       "groupSession": "Session",
-      "openInCanvas": "Open in infinite canvas"
+      "openInCanvas": "Open in infinite canvas",
+      "openWorkbench": "Full-screen chat workbench"
     },
     "floatMode": "Float Mode",
     "handleHint": "Click or drag right to open AI workspace",
@@ -40629,7 +40630,10 @@
     "headerPlaceholder": "Leave empty to hide the header",
     "footerContent": "Footer text",
     "footerPlaceholder": "Leave empty to hide the footer",
-    "pageHint": "Header and footer appear as centered plain text. After changing paper, orientation, or margins, saving applies them to previews and downloaded Word files.",
+    "watermarkContent": "Text watermark",
+    "watermarkPlaceholder": "Leave blank for no watermark (e.g. Internal)",
+    "footerPageNumber": "Show automatic page numbers in footer",
+    "pageHint": "Headers and footers are centered; add a text watermark and automatic footer page numbers. Save after changing paper, orientation, or margins to update the preview and downloaded Word file.",
     "tablesSection": "Document tables",
     "itemCount": "{count}",
     "modifiedTables": "{count} modified",

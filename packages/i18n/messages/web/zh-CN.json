@@ -10481,7 +10481,8 @@
       "groupPanel": "面板",
       "groupTools": "工具",
       "groupSession": "会话",
-      "openInCanvas": "在无限画布中打开"
+      "openInCanvas": "在无限画布中打开",
+      "openWorkbench": "全屏对话工作台"
     },
     "floatMode": "浮窗模式",
     "handleHint": "点击或向右拉出AI工作区",
@@ -40644,7 +40645,10 @@
     "headerPlaceholder": "留空则不显示页眉",
     "footerContent": "页脚内容",
     "footerPlaceholder": "留空则不显示页脚",
-    "pageHint": "页眉页脚以纯文字居中显示；修改纸张、方向或边距后保存，预览与下载的 Word 会同步生效。",
+    "watermarkContent": "文字水印",
+    "watermarkPlaceholder": "留空则不显示水印（如：内部资料）",
+    "footerPageNumber": "页脚显示自动页码",
+    "pageHint": "页眉页脚居中显示；可添加文字水印与页脚自动页码。修改纸张、方向或边距后保存，预览与下载的 Word 会同步生效。",
     "tablesSection": "文档表格",
     "itemCount": "{count} 张",
     "modifiedTables": "已修改 {count} 张",

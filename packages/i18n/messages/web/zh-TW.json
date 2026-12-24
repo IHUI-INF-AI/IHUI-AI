@@ -10481,7 +10481,8 @@
       "groupPanel": "面板",
       "groupTools": "工具",
       "groupSession": "工作階段",
-      "openInCanvas": "在無限畫布中開啟"
+      "openInCanvas": "在無限畫布中開啟",
+      "openWorkbench": "全螢幕對話工作臺"
     },
     "floatMode": "浮窗模式",
     "handleHint": "點擊或向右拉出AI工作區",
@@ -40644,7 +40645,10 @@
     "headerPlaceholder": "留空則不顯示頁首",
     "footerContent": "頁尾內容",
     "footerPlaceholder": "留空則不顯示頁尾",
-    "pageHint": "頁首頁尾以純文字置中顯示；修改紙張、方向或邊界後儲存，預覽與下載的 Word 會同步生效。",
+    "watermarkContent": "文字浮水印",
+    "watermarkPlaceholder": "留空不顯示浮水印（如：內部資料）",
+    "footerPageNumber": "頁尾顯示自動頁碼",
+    "pageHint": "頁首頁尾置中顯示；可加入文字浮水印與頁尾自動頁碼。修改紙張、方向或邊距後儲存，預覽與下載的 Word 會同步生效。",
     "tablesSection": "文件表格",
     "itemCount": "{count} 張",
     "modifiedTables": "已修改 {count} 張",

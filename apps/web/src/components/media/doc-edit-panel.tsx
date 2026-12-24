@@ -50,6 +50,8 @@ const DEFAULT_PAGE_LAYOUT: DocxPageLayout = {
   margin: 'custom',
   header: '',
   footer: '',
+  pageNumber: false,
+  watermark: '',
 }
 
 const TABLE_SHADE_OPTIONS = [
@@ -844,6 +846,8 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
       margin?: DocxPageLayout['margin'] & ('narrow' | 'normal' | 'wide')
       header?: string
       footer?: string
+      pageNumber?: boolean
+      watermark?: string
     } = {}
     if (pageLayout.paper !== originalPageLayout.paper && pageLayout.paper !== 'custom') {
       patch.paper = pageLayout.paper
@@ -859,6 +863,12 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     }
     if (pageLayout.footer.trim() !== originalPageLayout.footer.trim()) {
       patch.footer = pageLayout.footer
+    }
+    if (pageLayout.pageNumber !== originalPageLayout.pageNumber) {
+      patch.pageNumber = pageLayout.pageNumber
+    }
+    if (pageLayout.watermark.trim() !== originalPageLayout.watermark.trim()) {
+      patch.watermark = pageLayout.watermark
     }
     return Object.keys(patch).length > 0 ? patch : undefined
   }, [originalPageLayout, pageLayout])
@@ -1141,6 +1151,32 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                     data-testid="doc-edit-footer-text"
                     className="h-8 rounded border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
                   />
+                </label>
+              </div>
+              <div className="mt-3 grid items-end gap-3 sm:grid-cols-2">
+                <label className="flex flex-col gap-1 text-size-badge text-muted-foreground">
+                  {t('watermarkContent')}
+                  <input
+                    type="text"
+                    value={pageLayout.watermark}
+                    onChange={(event) =>
+                      setPageLayout((prev) => ({ ...prev, watermark: event.target.value }))
+                    }
+                    placeholder={t('watermarkPlaceholder')}
+                    data-testid="doc-edit-watermark-text"
+                    className="h-8 rounded border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground"
+                  />
+                </label>
+                <label className="inline-flex h-8 items-center gap-1.5 text-label text-foreground">
+                  <input
+                    type="checkbox"
+                    checked={pageLayout.pageNumber}
+                    onChange={(event) =>
+                      setPageLayout((prev) => ({ ...prev, pageNumber: event.target.checked }))
+                    }
+                    data-testid="doc-edit-page-number"
+                  />
+                  {t('footerPageNumber')}
                 </label>
               </div>
               <p className="mt-2 text-size-badge text-muted-foreground">{t('pageHint')}</p>

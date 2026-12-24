@@ -797,6 +797,8 @@ describe('docx 页面设置与页眉页脚写回', () => {
       margin: 'normal',
       header: '',
       footer: '',
+      pageNumber: false,
+      watermark: '',
     })
 
     const paragraphs = parseEditorHtmlToParagraphs(initial.html)
@@ -841,8 +843,74 @@ describe('docx 页面设置与页眉页脚写回', () => {
       margin: 'narrow',
       header: '合同 & 附件 <2026>',
       footer: '第 1 页',
+      pageNumber: false,
+      watermark: '',
     })
     expect(after.paragraphs).toEqual(['第一段', '第二段'])
+  })
+
+  it('支持文字水印与页脚自动页码，局部修改时保留已有页眉页脚内容', async () => {
+    const bytes = await makeDocx(['正文内容'])
+    const seed = await extractDocxEditorSeed(bytes)
+    const paragraphs = parseEditorHtmlToParagraphs(seed.html)
+    const baseArgs = [bytes, seed.paragraphs.join('\n'), paragraphs] as const
+
+    const styled = await patchDocxRichParagraphs(...baseArgs, undefined, undefined, {
+      footer: '内部资料',
+      pageNumber: true,
+      watermark: '机密 & 请勿外传',
+    })
+    expect(styled.bytes).toBeTruthy()
+    const zip = await JSZip.loadAsync(styled.bytes!)
+    const headerXml = await zip.file('word/headerIhui1.xml')!.async('string')
+    const footerXml = await zip.file('word/footerIhui1.xml')!.async('string')
+    expect(headerXml).toContain('urn:schemas-microsoft-com:vml')
+    expect(headerXml).toContain('<v:textpath')
+    expect(headerXml).toContain('string="机密 &amp; 请勿外传"')
+    expect(footerXml).toContain('<w:fldSimple w:instr=" PAGE ">')
+    expect(footerXml).toContain('内部资料')
+    const afterStyled = await extractDocxEditorSeed(styled.bytes!)
+    expect(afterStyled.pageLayout).toEqual({
+      paper: 'A4',
+      orientation: 'portrait',
+      margin: 'normal',
+      header: '',
+      footer: '内部资料',
+      pageNumber: true,
+      watermark: '机密 & 请勿外传',
+    })
+
+    const noNumber = await patchDocxRichParagraphs(
+      styled.bytes!,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      { pageNumber: false },
+    )
+    expect(noNumber.bytes).toBeTruthy()
+    const noNumberZip = await JSZip.loadAsync(noNumber.bytes!)
+    const noNumberFooter = await noNumberZip.file('word/footerIhui1.xml')!.async('string')
+    expect(noNumberFooter).not.toContain('<w:fldSimple')
+    expect(noNumberFooter).toContain('内部资料')
+    const afterNoNumber = await extractDocxEditorSeed(noNumber.bytes!)
+    expect(afterNoNumber.pageLayout.pageNumber).toBe(false)
+    expect(afterNoNumber.pageLayout.footer).toBe('内部资料')
+
+    const noWatermark = await patchDocxRichParagraphs(
+      noNumber.bytes!,
+      seed.paragraphs.join('\n'),
+      paragraphs,
+      undefined,
+      undefined,
+      { watermark: '' },
+    )
+    expect(noWatermark.bytes).toBeTruthy()
+    const noWatermarkZip = await JSZip.loadAsync(noWatermark.bytes!)
+    expect(noWatermarkZip.file('word/headerIhui1.xml')).toBeNull()
+    const afterNoWatermark = await extractDocxEditorSeed(noWatermark.bytes!)
+    expect(afterNoWatermark.pageLayout.watermark).toBe('')
+    expect(afterNoWatermark.pageLayout.footer).toBe('内部资料')
   })
 
   it('再次修改页眉复用已有部件，清空后移除引用与部件', async () => {
