@@ -266,7 +266,7 @@ export function MasterCockpit({
 
       {/* 待确认条数变化用读屏播报（视觉上不占位）；数字仍由状态条与动态栏负责展示。 */}
       <p className="sr-only" role="status" aria-live="polite">
-        {(pendingCount ?? 0) > 0 ? t('pendingConfirmAnnounce', { count: pendingCount }) : ''}
+        {(pendingCount ?? 0) > 0 ? t('pendingConfirmAnnounce', { count: pendingCount ?? 0 }) : ''}
       </p>
 
       <div
