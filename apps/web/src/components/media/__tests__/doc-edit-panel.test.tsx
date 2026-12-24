@@ -99,6 +99,7 @@ describe('DocEditPanel 文档图片编辑', () => {
     fireEvent.change(screen.getByTestId('doc-edit-image-crop-right-0'), {
       target: { value: '15' },
     })
+    fireEvent.change(screen.getByTestId('doc-edit-image-wrap-0'), { target: { value: 'square' } })
     fireEvent.click(screen.getByTestId('doc-edit-image-replace-0'))
     fireEvent.change(screen.getByTestId('doc-edit-image-input'), {
       target: { files: [pngFile(FIXTURE_PNG_B_BASE64, '替换.png')] },
@@ -118,6 +119,9 @@ describe('DocEditPanel 文档图片编辑', () => {
     fireEvent.change(screen.getByTestId('doc-edit-image-width-new-0'), {
       target: { value: '8' },
     })
+    fireEvent.change(screen.getByTestId('doc-edit-image-wrap-new-0'), {
+      target: { value: 'behind' },
+    })
 
     fireEvent.click(screen.getByText('保存为 Word'))
     await waitFor(() => expect(saved).toHaveLength(1))
@@ -130,6 +134,9 @@ describe('DocEditPanel 文档图片编辑', () => {
     expect(xml).toContain('cx="4320000" cy="2160000"')
     expect(xml).toContain('rot="1800000"')
     expect(xml).toContain('<a:srcRect l="10000" t="5000" r="15000" b="0"/>')
+    expect(xml).toContain('<wp:wrapSquare wrapText="bothSides"/>')
+    expect(xml).toContain('<wp:wrapNone/>')
+    expect(xml).toContain('behindDoc="1"')
     expect(xml).toContain('name="图片 1"')
     expect(xml).toContain('第一段')
     expect(xml).toContain('第二段')

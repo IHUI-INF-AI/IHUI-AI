@@ -308,6 +308,53 @@ describe('docx 图片编辑写回', () => {
     })
   })
 
+  it('调整图片文字环绕并写回锚点，支持换回嵌入型与紧密型', async () => {
+    const { extractDocxEditorSeed, patchDocxImages } = await import('../docx-revision')
+    const bytes = await makeImageDocx({ paragraphs: ['第一段'] })
+    const patched = await patchDocxImages(bytes, {
+      imageSizeEdits: [{ sourceIndex: 0, wrap: 'square' }],
+      addedImages: [
+        {
+          name: '环绕图',
+          dataUrl: FIXTURE_PNG_A_URL,
+          widthCm: 6,
+          heightCm: 3,
+          wrap: 'behind',
+        },
+      ],
+    })
+    expect(patched.bytes).toBeTruthy()
+    const zip = await JSZip.loadAsync(patched.bytes!)
+    const xml = await zip.file('word/document.xml')!.async('string')
+    expect((xml.match(/<wp:anchor\b/g) ?? []).length).toBe(2)
+    expect(xml).toContain('<wp:wrapSquare wrapText="bothSides"/>')
+    expect(xml).toContain('behindDoc="1"')
+    expect(xml).toContain('<wp:wrapNone/>')
+    expect(xml).toContain('<wp:positionH relativeFrom="column">')
+    let seed = await extractDocxEditorSeed(patched.bytes!)
+    expect(seed.images[0]?.wrap).toBe('square')
+    expect(seed.images[1]?.wrap).toBe('behind')
+
+    const patchedBack = await patchDocxImages(patched.bytes!, {
+      imageSizeEdits: [
+        { sourceIndex: 0, wrap: 'inline' },
+        { sourceIndex: 1, wrap: 'tight' },
+      ],
+    })
+    expect(patchedBack.bytes).toBeTruthy()
+    const zipBack = await JSZip.loadAsync(patchedBack.bytes!)
+    const xmlBack = await zipBack.file('word/document.xml')!.async('string')
+    expect((xmlBack.match(/<wp:inline\b/g) ?? []).length).toBe(1)
+    expect((xmlBack.match(/<wp:anchor\b/g) ?? []).length).toBe(1)
+    expect(xmlBack).not.toContain('<wp:wrapSquare')
+    expect(xmlBack).not.toContain('behindDoc="1"')
+    expect(xmlBack).toContain('<wp:wrapTight wrapText="bothSides">')
+    expect(xmlBack).toContain('<wp:wrapPolygon edited="0">')
+    seed = await extractDocxEditorSeed(patchedBack.bytes!)
+    expect(seed.images[0]?.wrap).toBe('inline')
+    expect(seed.images[1]?.wrap).toBe('tight')
+  })
+
   it('删除图片会移除 drawing 与空的图片 run', async () => {
     const { patchDocxImages } = await import('../docx-revision')
     const bytes = await makeImageDocx({ paragraphs: ['第一段', '第二段'] })
