@@ -15,6 +15,8 @@
 """
 from __future__ import annotations
 
+from typing import Any
+
 from .playwright_base import CookieSpec, PlaywrightBaseAdapter
 
 
@@ -24,7 +26,9 @@ class QqAdapter(PlaywrightBaseAdapter):
     platform_id = "qq"
     platform_name = "企鹅号"
     supported_formats = ["md", "html", "image"]
-    requires_credentials = ["RK", "ptcz", "pgv_pvid"]
+    # 2026-12-24:新版微信扫码登录写的是 om.qq.com 会话 cookie(omtoken/userid/
+    # srcopenid 等),不再下发旧的 RK/ptcz/pgv_pvid 三件套;静态必填清单不能还卡旧名。
+    requires_credentials: list[str] = []
 
     home_url = "https://om.qq.com"
     create_url = "https://om.qq.com/article/articlepublish"
@@ -50,4 +54,33 @@ class QqAdapter(PlaywrightBaseAdapter):
     simulate_read_max = 45.0
     success_url_include = ""
     success_url_exclude = ("/articlepublish", "login")
+
+    def _check_primary(self, credentials: dict[str, Any]) -> str | None:
+        for name in ("RK", "omtoken", "userid", "srcopenid"):
+            value = str(credentials.get(name) or "").strip()
+            if value:
+                return value
+        return None
+
+    def _cookies(self, credentials: dict[str, Any]) -> list[Any]:  # type: ignore[override]
+        from ..cookie_session import build_cookie_list
+
+        built = build_cookie_list("qq", credentials)
+        if built:
+            return built
+        return super()._cookies(credentials)
+
+    async def verify_credentials(self, credentials: dict[str, Any]) -> tuple[bool, str]:  # type: ignore[override]
+        from ..cookie_session import cookie_platform, verify_cookie_session
+        from ..web_fallback import _has_cookie_material
+
+        if cookie_platform("qq") and _has_cookie_material("qq", credentials):
+            if self.db_account_id is None:
+                return False, "cookie 账号缺少 account_id,无法校验网页登录态"
+            return await verify_cookie_session(
+                account_id=int(self.db_account_id),
+                platform="qq",
+                credentials=credentials,
+            )
+        return await super().verify_credentials(credentials)
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

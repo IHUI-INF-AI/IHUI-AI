@@ -109,6 +109,17 @@ class XiaohongshuAdapter(BasePlatformAdapter):
 
     def _cookies(self, credentials: dict[str, Any]) -> list[SetCookieParam]:
         jar = credentials.get("__cookie_jar__") or []
+        extra = {
+            k for k, v in credentials.items()
+            if k not in ("web_session", "__cookie_jar__")
+            and isinstance(v, str) and v.strip()
+        }
+        if not (isinstance(jar, list) and jar) and extra:
+            from ..cookie_session import build_cookie_list
+
+            built = build_cookie_list("xiaohongshu", credentials)
+            if built:
+                return built  # type: ignore[return-value]
         if isinstance(jar, list) and jar:
             out: list[SetCookieParam] = []
             for c in jar:

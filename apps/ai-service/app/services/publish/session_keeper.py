@@ -133,6 +133,25 @@ async def ensure_tables(conn: asyncpg.Connection | None = None) -> None:
     if conn is None:
         raise RuntimeError("publish session keeper: 数据库连接不可用")
     try:
+        # 稳态快速路径:表与新增列都已存在时不再跑 DDL。
+        # ALTER TABLE ... ADD COLUMN IF NOT EXISTS 仍要 ACCESS EXCLUSIVE 锁,
+        # 备份(pg_dump 长事务)期间会被阻塞到命令超时,导致每轮体检/回池全超时。
+        ready = await conn.fetchval(
+            """
+            SELECT to_regclass('publish_pools') IS NOT NULL
+               AND to_regclass('publish_pool_members') IS NOT NULL
+               AND to_regclass('publish_session_state') IS NOT NULL
+               AND to_regclass('publish_session_events') IS NOT NULL
+               AND EXISTS (
+                   SELECT 1 FROM information_schema.columns
+                   WHERE table_schema = current_schema()
+                     AND table_name = 'publish_session_state'
+                     AND column_name = 'cookie_refresh_failures'
+               )
+            """
+        )
+        if ready:
+            return
         # 池表先建:ensure_states 读 publish_pools 的体检间隔,缺表会让启动直接失败。
         from app.services.publish import account_pool
 

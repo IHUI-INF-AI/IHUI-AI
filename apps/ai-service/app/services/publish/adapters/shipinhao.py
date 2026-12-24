@@ -60,7 +60,14 @@ class ShipinhaoAdapter(BasePlatformAdapter):
         支持两种格式:
         1. wechat_channels 为 JSON 字符串 [{"name":"...","value":"..."}]
         2. wechat_channels 为 dict,转 Playwright cookie list
+        3. 2026-12-24 扫码落库的扁平 sessionid/wxuin:按 .weixin.qq.com 域投递
         """
+        if isinstance(credentials.get("sessionid"), str) and credentials["sessionid"].strip():
+            from ..cookie_session import build_cookie_list
+
+            built = build_cookie_list("shipinhao", credentials)
+            if built:
+                return built  # type: ignore[return-value]
         raw = credentials.get("wechat_channels", "")
         if isinstance(raw, str):
             if not raw.strip():

@@ -216,6 +216,14 @@ class CsdnAdapter(BasePlatformAdapter):
         # 编辑器能开、正文能导入，但一点“发布文章”就弹登录框(2026-11-26 实测)。
         # 有完整 cookie jar 时必须整组注入，domain/path/expires 原样保留。
         jar = credentials.get("__cookie_jar__")
+        if not isinstance(jar, list) or not jar:
+            # 2026-12-24:扫码登录落库的是扁平 cookie 对,先交给 cookie_session 单源
+            # 补域并整组投递,不能只挑 UserName/UserToken 三枚。
+            from ..cookie_session import build_cookie_list
+
+            built = build_cookie_list("csdn", credentials)
+            if built:
+                return built  # type: ignore[return-value]
         cookies: list[SetCookieParam] = []
         if isinstance(jar, list):
             for item in jar:
@@ -320,8 +328,8 @@ class CsdnAdapter(BasePlatformAdapter):
                     await context.add_cookies(self._cookies(credentials))
                     page = await context.new_page()
                     logger.info("[%s] 反风控 context 已创建 account=%s", self.platform_id, account_id)
-                    await page.goto("https://mp.csdn.net/", wait_until="networkidle", timeout=30000)
-                    await simulate_reading(page, min_s=2.0, max_s=5.0)
+                    await page.goto("https://mp.csdn.net/", wait_until="domcontentloaded", timeout=25000)
+                    await page.wait_for_timeout(3000)
                     url = page.url
                     if "login" in url.lower() or "/login" in url:
                         return False, "cookie expired (redirected to login)"

@@ -112,7 +112,8 @@ class ZhihuAdapter(BasePlatformAdapter):
                     await context.add_cookies(self._all_cookies(credentials))
                     page = await context.new_page()
                     await human_pause(1.0, 2.0)
-                    await page.goto("https://www.zhihu.com/", wait_until="networkidle", timeout=30000)
+                    await page.goto("https://www.zhihu.com/", wait_until="domcontentloaded", timeout=25000)
+                    await page.wait_for_timeout(3000)
                     content = await page.content()
                     if "登录" in content and "写文章" not in content:
                         return False, "cookie expired or invalid (login button visible)"

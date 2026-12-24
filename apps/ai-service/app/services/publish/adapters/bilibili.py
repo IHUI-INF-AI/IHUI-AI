@@ -50,11 +50,20 @@ class BilibiliAdapter(BasePlatformAdapter):
     supported_formats = ["video", "md", "html"]
     requires_credentials = ["sessdata", "bili_jct", "dedeuserid"]
 
+    @staticmethod
+    def _cred(credentials: dict[str, Any], *names: str) -> str:
+        """按大小写不敏感读取 cookie:扫码落库是 SESSDATA/DedeUserID,旧手工凭证是小写。"""
+        for name in names:
+            value = credentials.get(name)
+            if isinstance(value, str) and value.strip():
+                return value.strip()
+        return ""
+
     def _cookies(self, credentials: dict[str, Any]) -> dict[str, str]:
         return {
-            "SESSDATA": credentials.get("sessdata", ""),
-            "bili_jct": credentials.get("bili_jct", ""),
-            "DedeUserID": credentials.get("dedeuserid", ""),
+            "SESSDATA": self._cred(credentials, "sessdata", "SESSDATA"),
+            "bili_jct": self._cred(credentials, "bili_jct"),
+            "DedeUserID": self._cred(credentials, "dedeuserid", "DedeUserID"),
         }
 
     def _headers(self, credentials: dict[str, Any]) -> dict[str, str]:
@@ -66,7 +75,7 @@ class BilibiliAdapter(BasePlatformAdapter):
         }
 
     async def verify_credentials(self, credentials: dict[str, Any]) -> tuple[bool, str]:
-        sessdata = credentials.get("sessdata", "").strip()
+        sessdata = self._cred(credentials, "sessdata", "SESSDATA")
         if not sessdata:
             return False, "missing sessdata cookie"
 

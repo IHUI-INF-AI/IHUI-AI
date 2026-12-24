@@ -298,6 +298,19 @@ class JuejinAdapter(BasePlatformAdapter):
     needs_browser = True
 
     def _cookies(self, credentials: dict[str, Any]) -> list[SetCookieParam]:
+        # 2026-12-24:扫码落库的是字节系完整扁平 cookie(含 sid_guard/sessionid_ss/
+        # passport_csrf_token 等)。有这些额外 cookie 时整组投递,否则只注三枚会缺登录态。
+        extra = {
+            k for k, v in credentials.items()
+            if k not in ("sessionid", "signatureId", "__cookie_jar__")
+            and isinstance(v, str) and v.strip()
+        }
+        if extra:
+            from ..cookie_session import build_cookie_list
+
+            built = build_cookie_list("juejin", credentials)
+            if built:
+                return built  # type: ignore[return-value]
         return [
             {
                 "name": "sessionid",

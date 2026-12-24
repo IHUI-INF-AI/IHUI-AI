@@ -15,6 +15,8 @@
 """
 from __future__ import annotations
 
+from typing import Any
+
 from .playwright_base import CookieSpec, PlaywrightBaseAdapter
 
 
@@ -50,4 +52,28 @@ class NeteaseAdapter(PlaywrightBaseAdapter):
     simulate_read_max = 45.0
     success_url_include = ""
     success_url_exclude = ("/editor/article", "login")
+
+    def _cookies(self, credentials: dict[str, Any]) -> list[Any]:  # type: ignore[override]
+        # 2026-12-24:扫码登录落库的是完整扁平 cookie(含 NTES_YD_SESS 等),
+        # 只注旧三件套 NTES_SESS 会假过期;统一交给 cookie_session 单源补域。
+        from ..cookie_session import build_cookie_list
+
+        built = build_cookie_list("netease", credentials)
+        if built:
+            return built
+        return super()._cookies(credentials)
+
+    async def verify_credentials(self, credentials: dict[str, Any]) -> tuple[bool, str]:  # type: ignore[override]
+        from ..cookie_session import cookie_platform, verify_cookie_session
+        from ..web_fallback import _has_cookie_material
+
+        if cookie_platform("netease") and _has_cookie_material("netease", credentials):
+            if self.db_account_id is None:
+                return False, "cookie 账号缺少 account_id,无法校验网页登录态"
+            return await verify_cookie_session(
+                account_id=int(self.db_account_id),
+                platform="netease",
+                credentials=credentials,
+            )
+        return await super().verify_credentials(credentials)
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -40,12 +40,9 @@ class WeiboAdapter(BasePlatformAdapter):
     requires_credentials = []
 
     async def _web_cookies(self, credentials: dict[str, Any]) -> list[dict[str, Any]]:
-        jar = credentials.get("__cookie_jar__") or []
-        cookies = [
-            {k: v for k, v in c.items() if k in ("name", "value", "domain", "path", "secure", "httpOnly", "expires", "sameSite")}
-            for c in jar
-        ]
-        return [c for c in cookies if c.get("expires", 0) != -1]
+        from ..cookie_session import build_cookie_list
+
+        return build_cookie_list("weibo", credentials)
 
     async def _verify_web(self, credentials: dict[str, Any]) -> tuple[bool, str]:
         from playwright.async_api import async_playwright
@@ -163,7 +160,9 @@ class WeiboAdapter(BasePlatformAdapter):
     async def verify_credentials(self, credentials: dict[str, Any]) -> tuple[bool, str]:
         access_token = credentials.get("access_token", "").strip()
         if not access_token:
-            if str(credentials.get("__cookie_jar__") or ""):
+            from ..web_fallback import _has_cookie_material
+
+            if _has_cookie_material("weibo", credentials):
                 return await self._verify_web(credentials)
             return False, "missing access_token"
 
