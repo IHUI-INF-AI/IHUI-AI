@@ -36640,9 +36640,7 @@
     "switched": "모델 등급을 {label}(으)로 바꿨습니다",
     "switchedDesc": "슈퍼바이저와 배정된 에이전트가 다음 메시지부터 이 등급으로 실행됩니다",
     "failed": "등급을 바꾸지 못했습니다",
-    "retryLater": "나중에 다시 시도",
-    "triggerAria": "모델 등급: {label}, 클릭하여 전환",
-    "listAria": "모델 등급"
+    "retryLater": "나중에 다시 시도"
   },
   "masterContextCapsule": {
     "labelOff": "이번에는 페이지 제외",
@@ -40920,6 +40918,10 @@
     "sheetRenameAria": "{name}, 두 번 클릭하여 이름 바꾸기",
     "deleteSheetAria": "시트 {name} 삭제",
     "addSheetAria": "시트 추가",
+    "duplicateSheetAria": "워크시트 {name} 복제",
+    "moveSheetLeftAria": "워크시트 {name} 왼쪽으로 이동",
+    "moveSheetRightAria": "워크시트 {name} 오른쪽으로 이동",
+    "sheetCopySuffix": " 사본"
     "sheetLabel": "시트",
     "truncatedHint": "셀이 많아 앞의 {rows}행 / {cols}열만 표시합니다",
     "undoTitle": "실행 취소 (Ctrl+Z)",

@@ -443,6 +443,8 @@ export interface XlsxSheetStructureEdit {
   readonly rename?: ReadonlyArray<{ readonly from: string; readonly to: string }>
   readonly add?: readonly string[]
   readonly delete?: readonly string[]
+  /** 最终工作表顺序；省略时保持原顺序，新增表追加在末尾。 */
+  readonly order?: readonly string[]
 }
 
 export interface XlsxStructurePatchResult extends XlsxPatchResult {
@@ -1031,7 +1033,8 @@ export async function patchXlsxSheetStructure(
   const renames = edit.rename ?? []
   const adds = (edit.add ?? []).map((name) => name.trim())
   const deletes = (edit.delete ?? []).map((name) => name.trim())
-  if (renames.length === 0 && adds.length === 0 && deletes.length === 0) {
+  const order = (edit.order ?? []).map((name) => name.trim()).filter(Boolean)
+  if (renames.length === 0 && adds.length === 0 && deletes.length === 0 && order.length === 0) {
     return { bytes: data, changedSheets: 0 }
   }
 
@@ -1136,9 +1139,27 @@ export async function patchXlsxSheetStructure(
     )
   }
 
+  let orderedRecords = nextRecords
+  if (order.length > 0) {
+    const byName = new Map(nextRecords.map((item) => [item.name, item]))
+    const picked: WorkbookSheetRecord[] = []
+    const used = new Set<string>()
+    for (const name of order) {
+      const record = byName.get(name)
+      if (!record || used.has(record.name)) continue
+      picked.push(record)
+      used.add(record.name)
+    }
+    for (const record of nextRecords) {
+      if (!used.has(record.name)) picked.push(record)
+    }
+    orderedRecords = picked
+  }
+  const orderChanged = orderedRecords.some((item, index) => item !== nextRecords[index])
+
   const nextWorkbookXml = workbookXml.replace(
     /<sheets\b[^>]*>[\s\S]*?<\/sheets>/,
-    `<sheets>${nextRecords.map((item) => item.token).join('')}</sheets>`,
+    `<sheets>${orderedRecords.map((item) => item.token).join('')}</sheets>`,
   )
   if (nextWorkbookXml === workbookXml && !workbookXml.includes('<sheets')) {
     return { bytes: null, reason: 'no-workbook' }
@@ -1189,7 +1210,8 @@ export async function patchXlsxSheetStructure(
     const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
     return {
       bytes,
-      changedSheets: effectiveRenames.length + adds.length + deletes.length,
+      changedSheets:
+        effectiveRenames.length + adds.length + deletes.length + (orderChanged ? 1 : 0),
     }
   } catch {
     return { bytes: null, reason: 'zip-failed' }

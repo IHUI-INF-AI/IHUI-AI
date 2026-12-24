@@ -10,6 +10,9 @@ import {
   AlignLeft,
   AlignRight,
   Bold,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
   Filter,
   Italic,
   ListChecks,
@@ -69,6 +72,7 @@ import {
   deleteSpreadsheetColumn,
   deleteSpreadsheetRow,
   displayValueFromRaw,
+  nextSheetId,
   editedSpreadsheetName,
   filterSpreadsheetRowIndexes,
   insertSpreadsheetColumn,
@@ -305,7 +309,15 @@ function collectSheetStructure(
   for (const [id, origin] of originMap) {
     if (!currentIds.has(id)) remove.push(origin.name)
   }
-  return { rename, add, delete: remove }
+  const renameMap = new Map(rename.map((item) => [item.from, item.to]))
+  const expectedOrder: string[] = []
+  for (const [id, origin] of originMap) {
+    if (currentIds.has(id)) expectedOrder.push(renameMap.get(origin.name) ?? origin.name)
+  }
+  expectedOrder.push(...add)
+  const actualOrder = state.sheets.map((sheet) => sheet.name)
+  const orderChanged = expectedOrder.join('\u0000') !== actualOrder.join('\u0000')
+  return { rename, add, delete: remove, ...(orderChanged ? { order: actualOrder } : {}) }
 }
 
 interface CellChange {
@@ -1604,6 +1616,72 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     [mutate, resetEditSession, sheetsSupported],
   )
 
+  const duplicateSheet = React.useCallback(
+    (sheetId: string) => {
+      if (!sheetsSupported) return
+      const source = stateRef.current.sheets.find((sheet) => sheet.id === sheetId)
+      if (!source) return
+      resetEditSession()
+      mutate((current) => {
+        const names = new Set(current.sheets.map((sheet) => sheet.name.toLowerCase()))
+        const suffix = t('sheetCopySuffix')
+        let index = 1
+        let candidate = ''
+        do {
+          const tail = index === 1 ? suffix : `${suffix}${index}`
+          candidate = `${source.name.slice(0, Math.max(1, 31 - tail.length))}${tail}`
+          index += 1
+        } while (names.has(candidate.toLowerCase()))
+        const copy: SpreadsheetSheetModel = {
+          ...source,
+          id: nextSheetId(),
+          name: candidate,
+          originalName: undefined,
+          rows: source.rows.map((row) => [...row]),
+          raws: source.raws.map((row) => [...row]),
+          styles: { ...source.styles },
+          merges: [...source.merges],
+          colWidths: { ...source.colWidths },
+          rowHeights: { ...source.rowHeights },
+          hiddenRows: source.hiddenRows ? [...source.hiddenRows] : undefined,
+          hiddenCols: source.hiddenCols ? [...source.hiddenCols] : undefined,
+          conditionalFormats: source.conditionalFormats
+            ? source.conditionalFormats.map((rule) => ({ ...rule }))
+            : undefined,
+          dataValidations: source.dataValidations
+            ? source.dataValidations.map((rule) => ({ ...rule }))
+            : undefined,
+        }
+        const position = current.sheets.findIndex((sheet) => sheet.id === sheetId)
+        const sheets = [...current.sheets]
+        sheets.splice(position + 1, 0, copy)
+        return { sheets, activeId: copy.id }
+      })
+      setSelection(null)
+      findCursorRef.current = null
+    },
+    [mutate, resetEditSession, sheetsSupported, t],
+  )
+
+  const moveSheet = React.useCallback(
+    (sheetId: string, delta: number) => {
+      if (!sheetsSupported) return
+      const current = stateRef.current
+      const from = current.sheets.findIndex((sheet) => sheet.id === sheetId)
+      const to = from + delta
+      if (from < 0 || to < 0 || to >= current.sheets.length) return
+      resetEditSession()
+      mutate((state) => {
+        const sheets = [...state.sheets]
+        const [moved] = sheets.splice(from, 1)
+        if (!moved) return state
+        sheets.splice(to, 0, moved)
+        return { ...state, sheets }
+      })
+    },
+    [mutate, resetEditSession, sheetsSupported],
+  )
+
   const switchSheet = React.useCallback(
     (sheetId: string) => {
       resetEditSession()
@@ -2222,7 +2300,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
     const hasStructure =
       (structure.rename?.length ?? 0) +
         (structure.add?.length ?? 0) +
-        (structure.delete?.length ?? 0) >
+        (structure.delete?.length ?? 0) +
+        (structure.order?.length ?? 0) >
       0
     if (
       cellChanges.length === 0 &&
@@ -2556,7 +2635,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-1 border-b border-border bg-muted/30 px-3 py-1.5">
-            {workbookState.sheets.map((sheet) => (
+            {workbookState.sheets.map((sheet, sheetIndex) => (
               <div key={sheet.id} className="inline-flex items-center">
                 {renamingId === sheet.id ? (
                   <input
@@ -2596,6 +2675,50 @@ export function XlsxEditPanel({ file, name, onClose, onSaved }: XlsxEditPanelPro
                     {sheet.name}
                   </button>
                 )}
+                {sheetsSupported ? (
+                  <button
+                    type="button"
+                    data-testid="xlsx-edit-sheet-move-left"
+                    aria-label={t('moveSheetLeftAria', { name: sheet.name })}
+                    disabled={sheetIndex === 0}
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      moveSheet(sheet.id, -1)
+                    }}
+                    className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30"
+                  >
+                    <ChevronLeft className="h-3 w-3" />
+                  </button>
+                ) : null}
+                {sheetsSupported ? (
+                  <button
+                    type="button"
+                    data-testid="xlsx-edit-sheet-move-right"
+                    aria-label={t('moveSheetRightAria', { name: sheet.name })}
+                    disabled={sheetIndex === workbookState.sheets.length - 1}
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      moveSheet(sheet.id, 1)
+                    }}
+                    className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30"
+                  >
+                    <ChevronRight className="h-3 w-3" />
+                  </button>
+                ) : null}
+                {sheetsSupported ? (
+                  <button
+                    type="button"
+                    data-testid="xlsx-edit-sheet-duplicate"
+                    aria-label={t('duplicateSheetAria', { name: sheet.name })}
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      duplicateSheet(sheet.id)
+                    }}
+                    className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                  >
+                    <Copy className="h-3 w-3" />
+                  </button>
+                ) : null}
                 {sheetsSupported && workbookState.sheets.length > 1 ? (
                   <button
                     type="button"

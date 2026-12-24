@@ -260,12 +260,15 @@ function Invoke-RouterWatch([string]$key, [string]$label, [string]$probeUrl, [st
     if ($inStartupGrace) { return $true }
   }
   if ($serviceName -eq $AiServiceName -and $AiFrontServiceName) {
-    $frontAlive = $false
+    $frontProbeOk = $false
+    $frontAlive = $true
     try {
       $aiPort = ([uri]$AiHealthUrl).Port
-      if (Get-NetTCPConnection -LocalPort $aiPort -State Listen -ErrorAction Stop | Select-Object -First 1) { $frontAlive = $true }
+      $frontListeners = @(Get-NetTCPConnection -LocalPort $aiPort -State Listen -ErrorAction Stop)
+      $frontProbeOk = $true
+      $frontAlive = ($frontListeners.Count -gt 0)
     } catch {}
-    if (-not $frontAlive) {
+    if ($frontProbeOk -and -not $frontAlive) {
       Write-GuardLog ($label + " 端口无监听(AI 入口转发器可能已退出) -> 重启服务 " + $AiFrontServiceName)
       try { Restart-Service -Name $AiFrontServiceName -Force -ErrorAction Stop | Out-Null } catch { Write-GuardLog ("重启服务 " + $AiFrontServiceName + " 失败: " + $_.Exception.Message) }
       $ok = $false
