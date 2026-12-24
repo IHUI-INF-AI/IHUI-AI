@@ -8,6 +8,7 @@ import {
   DOCK_SESSION_KEY_LEGACY,
   persistDockSessionEntries,
   pickMissingSessionEntries,
+  prioritizeActiveSessionEntry,
   readDockSessionEntries,
 } from '../dock-session'
 
@@ -61,6 +62,22 @@ describe('dock-session 会话持久化与恢复', () => {
     ])
     expect(pickMissingSessionEntries(saved, ['about:blank'], 2)).toHaveLength(2)
     expect(pickMissingSessionEntries(saved, ['https://a.example/'], 1)).toEqual([])
+  })
+
+  it('恢复时先建上次激活标签，且不改变其余标签的相对顺序', () => {
+    const entries = [
+      { url: 'https://a.example/' },
+      { url: 'https://b.example/' },
+      { url: 'https://c.example/', active: true },
+      { url: 'https://d.example/' },
+    ]
+    expect(prioritizeActiveSessionEntry(entries).map((e) => e.url)).toEqual([
+      'https://c.example/',
+      'https://a.example/',
+      'https://b.example/',
+      'https://d.example/',
+    ])
+    expect(prioritizeActiveSessionEntry(entries.slice(0, 2))).toEqual(entries.slice(0, 2))
   })
 
   it('损坏的会话 JSON 按空会话处理', () => {

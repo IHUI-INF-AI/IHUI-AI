@@ -69,6 +69,13 @@ export function persistDockSessionEntries(
   }
 }
 
+/** 恢复顺序：上次激活的标签优先创建，先让用户看到目标页，其余后台标签随后补回。 */
+export function prioritizeActiveSessionEntry(entries: DockSessionEntry[]): DockSessionEntry[] {
+  const activeIndex = entries.findIndex((e) => e.active)
+  if (activeIndex <= 0) return entries
+  return [entries[activeIndex], ...entries.slice(0, activeIndex), ...entries.slice(activeIndex + 1)]
+}
+
 /** 计算本次要补回的会话：跳过已存在 URL，并受“停靠标签上限”约束。 */
 export function pickMissingSessionEntries(
   saved: DockSessionEntry[],
