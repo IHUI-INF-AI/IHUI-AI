@@ -343,4 +343,50 @@ describe('RN 原生流式无限画布 ChatFlowCanvas', () => {
     expect(match.textContent).toContain('chat.flowCanvas.searchHit')
     expect(match.textContent).toContain('TARGETKEY')
   })
+
+  it('目录多命中时展示搜索导航条，可连续上一个/下一个并关闭', () => {
+    const r = render(
+      createElement(ChatFlowCanvas, {
+        t,
+        messages: [
+          { id: 'u1', role: 'user', content: '请帮我查苹果的价格' },
+          { id: 'a1', role: 'assistant', content: '第一段苹果很甜\n\n第二段没有' },
+          { id: 'a2', role: 'assistant', content: '第三段苹果很脆' },
+        ],
+        isStreaming: false,
+      }),
+    )
+    const view = within(r.container)
+    fireEvent.click(view.getByTestId('flow-directory-button'))
+    fireEvent.change(view.getByTestId('flow-directory-search'), {
+      target: { value: '苹果' },
+    })
+    fireEvent.click(view.getByTestId('flow-directory-item-a2-c-0'))
+
+    expect(view.queryByTestId('flow-directory-search')).toBeNull()
+    expect(view.getByTestId('flow-search-position').textContent).toContain(
+      'chat.flowCanvas.searchPosition',
+    )
+    expect(view.getByTestId('flow-search-position').textContent).toContain('"current":1')
+    expect(view.getByTestId('flow-search-position').textContent).toContain('"total":3')
+    expect(view.getByTestId('flow-node-match-a2-c-0').textContent).toContain('苹果')
+
+    fireEvent.click(view.getByTestId('flow-search-next'))
+    expect(view.getByTestId('flow-search-position').textContent).toContain('"current":2')
+    expect(view.getByTestId('flow-node-match-a1-c-0').textContent).toContain('苹果')
+
+    fireEvent.click(view.getByTestId('flow-search-next'))
+    expect(view.getByTestId('flow-search-position').textContent).toContain('"current":3')
+    expect(view.getByTestId('flow-node-match-u1-u-0').textContent).toContain('苹果')
+
+    fireEvent.click(view.getByTestId('flow-search-next'))
+    expect(view.getByTestId('flow-search-position').textContent).toContain('"current":1')
+    expect(view.getByTestId('flow-node-match-a2-c-0').textContent).toContain('苹果')
+
+    fireEvent.click(view.getByTestId('flow-search-prev'))
+    expect(view.getByTestId('flow-search-position').textContent).toContain('"current":3')
+
+    fireEvent.click(view.getByTestId('flow-search-close'))
+    expect(view.queryByTestId('flow-search-position')).toBeNull()
+  })
 })

@@ -506,6 +506,53 @@ describe('ChatFlowCanvas · 无限画布渲染与交互', () => {
     expect(match.textContent).toContain('TARGETKEY')
     expect(match.querySelector('mark')?.textContent).toBe('TARGETKEY')
   })
+
+  it('目录多命中时展示搜索导航条,可连续上一个/下一个并关闭', () => {
+    render(
+      <ChatFlowCanvas
+        messages={[
+          { id: 'u1', role: 'user', content: '请帮我查苹果的价格', createdAt: 1 } as ChatMessage,
+          assistantMessage({ id: 'a1', content: '第一段苹果很甜\n\n第二段没有' }),
+          assistantMessage({ id: 'a2', content: '第三段苹果很脆' }),
+        ]}
+        isStreaming={false}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: '节点目录' }))
+    fireEvent.change(screen.getByPlaceholderText('搜索节点内容…'), {
+      target: { value: '苹果' },
+    })
+    fireEvent.click(screen.getByTestId('flow-directory-item-a2-c-0'))
+
+    expect(screen.queryByPlaceholderText('搜索节点内容…')).toBeNull()
+    expect(screen.getByTestId('flow-search-position').textContent).toBe('第 1 / 3 个')
+    expect(
+      document.querySelector('[data-flow-node="a2-c-0"]')?.getAttribute('data-flow-highlighted'),
+    ).toBe('1')
+    expect(screen.getByTestId('flow-node-match-a2-c-0').textContent).toContain('苹果')
+
+    fireEvent.click(screen.getByTestId('flow-search-next'))
+    expect(screen.getByTestId('flow-search-position').textContent).toBe('第 2 / 3 个')
+    expect(
+      document.querySelector('[data-flow-node="a1-c-0"]')?.getAttribute('data-flow-highlighted'),
+    ).toBe('1')
+    expect(screen.getByTestId('flow-node-match-a1-c-0').textContent).toContain('苹果')
+
+    fireEvent.click(screen.getByTestId('flow-search-next'))
+    expect(screen.getByTestId('flow-search-position').textContent).toBe('第 3 / 3 个')
+    expect(
+      document.querySelector('[data-flow-node="u1-u-0"]')?.getAttribute('data-flow-highlighted'),
+    ).toBe('1')
+
+    fireEvent.click(screen.getByTestId('flow-search-next'))
+    expect(screen.getByTestId('flow-search-position').textContent).toBe('第 1 / 3 个')
+
+    fireEvent.click(screen.getByTestId('flow-search-prev'))
+    expect(screen.getByTestId('flow-search-position').textContent).toBe('第 3 / 3 个')
+
+    fireEvent.click(screen.getByTestId('flow-search-close'))
+    expect(screen.queryByTestId('flow-search-position')).toBeNull()
+  })
 })
 
 describe('流式画布性能 · 节点复用(2026-12-17 对标 Chrome)', () => {

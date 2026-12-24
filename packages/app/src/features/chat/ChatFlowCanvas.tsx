@@ -548,6 +548,11 @@ export function ChatFlowCanvas({
   const [dirQuery, setDirQuery] = useState('')
   const [dirKind, setDirKind] = useState<FlowNodeKindFilter>('all')
   const [dirOrder, setDirOrder] = useState<FlowDirectoryOrder>('newest')
+  const [searchNav, setSearchNav] = useState<{
+    query: string
+    ids: string[]
+    index: number
+  } | null>(null)
   const dirListRef = useRef<ScrollView | null>(null)
   const [copiedAll, setCopiedAll] = useState(false)
   const [highlightId, setHighlightId] = useState<string | null>(null)
@@ -575,6 +580,7 @@ export function ChatFlowCanvas({
     setDirQuery('')
     setDirKind('all')
     setDirOrder('newest')
+    setSearchNav(null)
     setCopiedAll(false)
     applyViewport({ x: 0, y: 0, zoom: 1 })
   }, [conversationKey, applyViewport])
@@ -804,6 +810,38 @@ export function ChatFlowCanvas({
       }, 1800)
     },
     [applyViewport, closeDirectory, nodes, expandedIds],
+  )
+
+  const jumpFromDirectory = useCallback(
+    (nodeId: string) => {
+      const rawQuery = dirQuery
+      const query = rawQuery.trim()
+      if (query && directoryHits.length > 1) {
+        const index = directoryHits.findIndex((hit) => hit.node.id === nodeId)
+        setSearchNav(
+          index >= 0
+            ? { query, ids: directoryHits.map((hit) => hit.node.id), index }
+            : null,
+        )
+      } else {
+        setSearchNav(null)
+      }
+      jumpToNode(nodeId, rawQuery)
+    },
+    [dirQuery, directoryHits, jumpToNode],
+  )
+
+  const stepSearchNav = useCallback(
+    (delta: number) => {
+      if (!searchNav || searchNav.ids.length < 2) return
+      const total = searchNav.ids.length
+      const index = (searchNav.index + delta + total) % total
+      const nodeId = searchNav.ids[index]
+      if (!nodeId) return
+      setSearchNav({ ...searchNav, index })
+      jumpToNode(nodeId, searchNav.query)
+    },
+    [searchNav, jumpToNode],
   )
 
   const handleQuote = useCallback(
@@ -1114,6 +1152,58 @@ export function ChatFlowCanvas({
         </View>
       </View>
 
+      {searchNav ? (
+        <View style={stylesStatic.searchNavWrap} pointerEvents="box-none">
+          <View
+            style={[
+              stylesStatic.searchNavCard,
+              { backgroundColor: tk.surface.card, borderColor: tk.line.divider },
+            ]}
+          >
+            <Text
+              testID="flow-search-position"
+              style={[stylesStatic.searchNavPosition, { color: tk.text.secondary }]}
+            >
+              {t('chat.flowCanvas.searchPosition', {
+                current: searchNav.index + 1,
+                total: searchNav.ids.length,
+              })}
+            </Text>
+            <Button
+              variant="secondary"
+              size="mini"
+              accessibilityLabel={t('chat.flowCanvas.searchPrev')}
+              testID="flow-search-prev"
+              onPress={() => stepSearchNav(-1)}
+            >
+              <Text style={[stylesStatic.chipText, { color: tk.text.primary }]}>
+                {t('chat.flowCanvas.searchPrev')}
+              </Text>
+            </Button>
+            <Button
+              variant="secondary"
+              size="mini"
+              accessibilityLabel={t('chat.flowCanvas.searchNext')}
+              testID="flow-search-next"
+              onPress={() => stepSearchNav(1)}
+            >
+              <Text style={[stylesStatic.chipText, { color: tk.text.primary }]}>
+                {t('chat.flowCanvas.searchNext')}
+              </Text>
+            </Button>
+            <Button
+              variant="ghost"
+              size="mini"
+              accessibilityLabel={t('common.close')}
+              testID="flow-search-close"
+              onPress={() => setSearchNav(null)}
+            >
+              <X size={ICON_SIZES.sm} color={tk.text.secondary} />
+            </Button>
+          </View>
+        </View>
+      ) : null}
+
       {nodes.length > 0 ? (
         <View style={stylesStatic.zoomControls} pointerEvents="box-none">
           <Button
@@ -1254,7 +1344,7 @@ export function ChatFlowCanvas({
                   returnKeyType="search"
                   onSubmitEditing={() => {
                     const first = directoryHits[0]
-                    if (first) jumpToNode(first.node.id, dirQuery)
+                    if (first) jumpFromDirectory(first.node.id)
                   }}
                   autoCorrect={false}
                   autoCapitalize="none"
@@ -1361,7 +1451,7 @@ export function ChatFlowCanvas({
                         accessibilityRole="button"
                         accessibilityLabel={`${index + 1}. ${nodeKindLabel} ${excerpt}`}
                         testID={`flow-directory-item-${node.id}`}
-                        onPress={() => jumpToNode(node.id, dirQuery)}
+                        onPress={() => jumpFromDirectory(node.id)}
                         style={stylesStatic.dirItemMain}
                       >
                         <View
@@ -1534,6 +1624,33 @@ const stylesStatic = StyleSheet.create({
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
+  },
+  searchNavWrap: {
+    position: 'absolute',
+    top: 56,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    zIndex: 5,
+  },
+  searchNavCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacingFor.gapTight,
+    paddingHorizontal: rnSpacing.sm,
+    paddingVertical: rnSpacing['2xs'],
+    borderRadius: rnRadius.xl,
+    borderWidth: 1,
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  searchNavPosition: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    fontVariant: ['tabular-nums'],
   },
   zoomControls: {
     position: 'absolute',
