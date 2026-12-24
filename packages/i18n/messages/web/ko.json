@@ -11462,6 +11462,32 @@
       "running": "실행 중...",
       "idle": "유휴",
       "clickToStream": "「스트림 실행」을 클릭하여 시작..."
+    },
+    "adminDataMonitor": {
+      "quickVisitStats": "방문 통계",
+      "quickVisitStatsDesc": "PV / UV / IP / 상세",
+      "quickVisitTrend": "방문 추세",
+      "quickVisitTrendDesc": "추세 / 유입 경로 / 인기 페이지",
+      "quickBehavior": "행동 분석",
+      "quickBehaviorDesc": "클릭 / 검색 / 다운로드 / 이벤트",
+      "quickSnapshot": "통계 스냅샷",
+      "quickSnapshotDesc": "운영 데이터 대시보드",
+      "quickOnline": "온라인 사용자",
+      "quickOnlineDesc": "실시간 온라인 세션",
+      "quickMonitor": "시스템 모니터링",
+      "quickMonitorDesc": "서비스 / 터널 / 리소스",
+      "partialUnavailable": "일부 모니터링 데이터를 일시적으로 사용할 수 없어 \"—\"로 표시했습니다. 나중에 새로고침하세요.",
+      "pv7d": "최근 7일 PV",
+      "uv7d": "최근 7일 UV",
+      "behaviorTotal": "전체 행동 이벤트",
+      "behaviorToday": "오늘 행동 이벤트",
+      "hotPagesTop5": "인기 페이지 Top 5",
+      "viewTrend": "추세 보기",
+      "visitUnavailable": "방문 데이터를 일시적으로 사용할 수 없습니다. 나중에 새로고침하세요.",
+      "noVisitData": "방문 데이터 없음(트래킹 08-10 시작)",
+      "visitsCount": "{count}회",
+      "quickEntries": "데이터 모니터링 바로가기",
+      "moreModules": "더 많은 관리 모듈"
     }
   },
   "connectors": {

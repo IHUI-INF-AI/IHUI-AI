@@ -11432,6 +11432,32 @@
       "running": "執行中...",
       "idle": "閒置",
       "clickToStream": "點擊「串流執行」開始..."
+    },
+    "adminDataMonitor": {
+      "quickVisitStats": "訪問統計",
+      "quickVisitStatsDesc": "PV / UV / IP / 明細",
+      "quickVisitTrend": "訪問趨勢",
+      "quickVisitTrendDesc": "趨勢 / 來源 / 熱門頁",
+      "quickBehavior": "行為分析",
+      "quickBehaviorDesc": "點擊 / 搜尋 / 下載 / 事件",
+      "quickSnapshot": "統計快照",
+      "quickSnapshotDesc": "營運資料大盤",
+      "quickOnline": "線上使用者",
+      "quickOnlineDesc": "即時線上工作階段",
+      "quickMonitor": "系統監控",
+      "quickMonitorDesc": "服務 / 隧道 / 資源",
+      "partialUnavailable": "部分監測資料暫不可用，已用「—」佔位，請稍後重新整理",
+      "pv7d": "近 7 天 PV",
+      "uv7d": "近 7 天 UV",
+      "behaviorTotal": "行為事件總數",
+      "behaviorToday": "今日行為事件",
+      "hotPagesTop5": "熱門頁面 Top 5",
+      "viewTrend": "查看趨勢",
+      "visitUnavailable": "訪問資料暫不可用，請稍後重新整理",
+      "noVisitData": "暫無訪問資料(埋點自 08-10 起採集)",
+      "visitsCount": "{count} 次",
+      "quickEntries": "資料監測快捷入口",
+      "moreModules": "更多管理模組"
     }
   },
   "connectors": {

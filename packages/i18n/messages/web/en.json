@@ -11432,6 +11432,32 @@
       "running": "Running...",
       "idle": "Idle",
       "clickToStream": "Click \"Run stream\" to start..."
+    },
+    "adminDataMonitor": {
+      "quickVisitStats": "Visit stats",
+      "quickVisitStatsDesc": "PV / UV / IP / details",
+      "quickVisitTrend": "Visit trends",
+      "quickVisitTrendDesc": "Trends / sources / top pages",
+      "quickBehavior": "Behavior analytics",
+      "quickBehaviorDesc": "Clicks / searches / downloads / events",
+      "quickSnapshot": "Stats snapshot",
+      "quickSnapshotDesc": "Operations data overview",
+      "quickOnline": "Online users",
+      "quickOnlineDesc": "Real-time online sessions",
+      "quickMonitor": "System monitoring",
+      "quickMonitorDesc": "Services / tunnels / resources",
+      "partialUnavailable": "Some monitoring data is temporarily unavailable and shown as \"—\". Please refresh later.",
+      "pv7d": "PV (last 7 days)",
+      "uv7d": "UV (last 7 days)",
+      "behaviorTotal": "Total behavior events",
+      "behaviorToday": "Behavior events today",
+      "hotPagesTop5": "Top 5 pages",
+      "viewTrend": "View trends",
+      "visitUnavailable": "Visit data is temporarily unavailable. Please refresh later.",
+      "noVisitData": "No visit data yet (tracking started on 08-10)",
+      "visitsCount": "{count} visits",
+      "quickEntries": "Data monitoring shortcuts",
+      "moreModules": "More admin modules"
     }
   },
   "connectors": {
