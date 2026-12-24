@@ -18,6 +18,7 @@ import {
   parseEditorHtmlToParagraphs,
   patchDocxRichParagraphs,
   type DocxEditableTable,
+  type DocxImageCrop,
   type DocxImagePatch,
   type DocxImageSizeEdit,
   type DocxNewImage,
@@ -74,7 +75,52 @@ interface UiDocImage {
   readonly patchSrc: string
   readonly widthCm: number
   readonly heightCm: number
+  readonly rotation: number
+  readonly crop: DocxImageCrop
   readonly added?: boolean
+}
+
+interface UiDocImageDraft {
+  readonly widthCm: number
+  readonly heightCm: number
+  readonly rotation: number
+  readonly crop: DocxImageCrop
+}
+
+const EMPTY_IMAGE_CROP: DocxImageCrop = { left: 0, top: 0, right: 0, bottom: 0 }
+
+function normalizeRotation(value: number): number {
+  if (!Number.isFinite(value)) return 0
+  return Math.round((((value % 360) + 360) % 360) * 10) / 10
+}
+
+function normalizeCrop(crop: DocxImageCrop): DocxImageCrop {
+  const clamp = (value: number): number =>
+    Number.isFinite(value) ? Math.round(Math.min(0.98, Math.max(0, value)) * 1000) / 1000 : 0
+  let left = clamp(crop.left)
+  let right = clamp(crop.right)
+  let top = clamp(crop.top)
+  let bottom = clamp(crop.bottom)
+  if (left + right > 0.98) {
+    const scale = 0.98 / (left + right)
+    left = Math.round(left * scale * 1000) / 1000
+    right = Math.round(right * scale * 1000) / 1000
+  }
+  if (top + bottom > 0.98) {
+    const scale = 0.98 / (top + bottom)
+    top = Math.round(top * scale * 1000) / 1000
+    bottom = Math.round(bottom * scale * 1000) / 1000
+  }
+  return { left, top, right, bottom }
+}
+
+function sameCrop(left: DocxImageCrop, right: DocxImageCrop): boolean {
+  return (
+    left.left === right.left &&
+    left.top === right.top &&
+    left.right === right.right &&
+    left.bottom === right.bottom
+  )
 }
 
 function editedFileName(name: string, suffix: string): string {
@@ -82,10 +128,7 @@ function editedFileName(name: string, suffix: string): string {
   return dot > 0 ? `${name.slice(0, dot)}-${suffix}${name.slice(dot)}` : `${name}-${suffix}.docx`
 }
 
-function reasonText(
-  reason: DocxPatchReason | undefined,
-  t: (key: string) => string,
-): string {
+function reasonText(reason: DocxPatchReason | undefined, t: (key: string) => string): string {
   switch (reason) {
     case 'textbox-unsupported':
       return t('reasonTextbox')
@@ -229,9 +272,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
   } | null>(null)
   const [originalImageSources, setOriginalImageSources] = React.useState<number[]>([])
   const [imageDrafts, setImageDrafts] = React.useState<Record<string, string>>({})
-  const [imageSizeDrafts, setImageSizeDrafts] = React.useState<
-    Record<string, { widthCm: number; heightCm: number }>
-  >({})
+  const [imageSizeDrafts, setImageSizeDrafts] = React.useState<Record<string, UiDocImageDraft>>({})
   const [loading, setLoading] = React.useState(true)
   const [loadError, setLoadError] = React.useState('')
   const [saving, setSaving] = React.useState(false)
@@ -279,6 +320,8 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
             patchSrc: image.src,
             widthCm: image.widthCm,
             heightCm: image.heightCm,
+            rotation: image.rotation,
+            crop: image.crop,
           })),
         )
         setOriginalImageSources(seed.images.map((image) => image.sourceIndex))
@@ -298,8 +341,13 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
   }, [file, t])
 
   const imageSrcOf = (image: UiDocImage): string => imageDrafts[image.id] ?? image.src
-  const imageSizeOf = (image: UiDocImage): { widthCm: number; heightCm: number } =>
-    imageSizeDrafts[image.id] ?? { widthCm: image.widthCm, heightCm: image.heightCm }
+  const imageDraftOf = (image: UiDocImage): UiDocImageDraft =>
+    imageSizeDrafts[image.id] ?? {
+      widthCm: image.widthCm,
+      heightCm: image.heightCm,
+      rotation: image.rotation,
+      crop: image.crop,
+    }
 
   const resetImage = (image: UiDocImage) => {
     setImageDrafts((prev) => {
@@ -354,8 +402,28 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
     if (!Number.isFinite(value)) return
     const clamped = Math.min(100, Math.max(0.2, value))
     setImageSizeDrafts((prev) => {
-      const base = prev[image.id] ?? { widthCm: image.widthCm, heightCm: image.heightCm }
+      const base = prev[image.id] ?? imageDraftOf(image)
       return { ...prev, [image.id]: { ...base, [field]: clamped } }
+    })
+  }
+
+  const setImageRotation = (image: UiDocImage, value: number) => {
+    if (!Number.isFinite(value)) return
+    setImageSizeDrafts((prev) => {
+      const base = prev[image.id] ?? imageDraftOf(image)
+      return { ...prev, [image.id]: { ...base, rotation: normalizeRotation(value) } }
+    })
+  }
+
+  const setImageCropSide = (image: UiDocImage, side: keyof DocxImageCrop, percent: number) => {
+    if (!Number.isFinite(percent)) return
+    const ratio = Math.min(0.98, Math.max(0, percent / 100))
+    setImageSizeDrafts((prev) => {
+      const base = prev[image.id] ?? imageDraftOf(image)
+      return {
+        ...prev,
+        [image.id]: { ...base, crop: normalizeCrop({ ...base.crop, [side]: ratio }) },
+      }
     })
   }
 
@@ -386,6 +454,8 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
           patchSrc: dataUrl,
           widthCm: size.widthCm,
           heightCm: size.heightCm,
+          rotation: 0,
+          crop: EMPTY_IMAGE_CROP,
           added: true,
         },
       ])
@@ -405,7 +475,16 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
       }
       if ((imageDrafts[image.id] ?? image.src) !== image.patchSrc) count += 1
       const size = imageSizeDrafts[image.id]
-      if (size && (size.widthCm !== image.widthCm || size.heightCm !== image.heightCm)) count += 1
+      if (size) {
+        if (
+          size.widthCm !== image.widthCm ||
+          size.heightCm !== image.heightCm ||
+          size.rotation !== image.rotation ||
+          !sameCrop(size.crop, image.crop)
+        ) {
+          count += 1
+        }
+      }
     }
     return count
   }, [imageDrafts, imageSizeDrafts, images, originalImageSources])
@@ -775,13 +854,15 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
       const addedImages: DocxNewImage[] = []
       for (const image of images) {
         const currentSrc = imageSrcOf(image)
-        const size = imageSizeOf(image)
+        const size = imageDraftOf(image)
         if (image.added) {
           addedImages.push({
             name: image.name,
             dataUrl: currentSrc,
             widthCm: size.widthCm,
             heightCm: size.heightCm,
+            rotation: size.rotation,
+            crop: size.crop,
           })
           continue
         }
@@ -789,8 +870,19 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
         if (currentSrc !== image.patchSrc) {
           imageEdits.push({ sourceIndex, dataUrl: currentSrc })
         }
-        if (size.widthCm !== image.widthCm || size.heightCm !== image.heightCm) {
-          imageSizeEdits.push({ sourceIndex, widthCm: size.widthCm, heightCm: size.heightCm })
+        if (
+          size.widthCm !== image.widthCm ||
+          size.heightCm !== image.heightCm ||
+          size.rotation !== image.rotation ||
+          !sameCrop(size.crop, image.crop)
+        ) {
+          imageSizeEdits.push({
+            sourceIndex,
+            widthCm: size.widthCm,
+            heightCm: size.heightCm,
+            rotation: size.rotation,
+            crop: size.crop,
+          })
         }
       }
       const deletedImageSources = originalImageSources.filter(
@@ -857,9 +949,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
         <div className="min-w-0 text-label text-muted-foreground">
           <span className="font-medium text-foreground">{t('headerTitle')}</span>
           <span className="mx-1.5">·</span>
-          <span>
-            {t('supportText')}
-          </span>
+          <span>{t('supportText')}</span>
           <span className="ml-2 tabular-nums text-foreground" data-testid="doc-edit-word-count">
             {t('wordCount', { words: stats.words, chars: stats.chars })}
           </span>
@@ -996,9 +1086,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                   />
                 </label>
               </div>
-              <p className="mt-2 text-size-badge text-muted-foreground">
-                {t('pageHint')}
-              </p>
+              <p className="mt-2 text-size-badge text-muted-foreground">{t('pageHint')}</p>
             </div>
             {tables.length > 0 ? (
               <div
@@ -1209,9 +1297,7 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                               </label>
                             </>
                           ) : (
-                            <span className="text-muted-foreground">
-                              {t('cellHint')}
-                            </span>
+                            <span className="text-muted-foreground">{t('cellHint')}</span>
                           )}
                         </div>
                         <div className="overflow-x-auto">
@@ -1239,7 +1325,9 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                                         type="button"
                                         onClick={() => insertTableColumn(table, colIndex, 'right')}
                                         disabled={colCount >= 100}
-                                        aria-label={t('insertColRightAria', { index: colIndex + 1 })}
+                                        aria-label={t('insertColRightAria', {
+                                          index: colIndex + 1,
+                                        })}
                                         title={t('insertColRightAria', { index: colIndex + 1 })}
                                         data-testid={`doc-edit-table-col-right-${table.sourceIndex}-${colIndex}`}
                                         className="rounded px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
@@ -1326,7 +1414,9 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                                         type="button"
                                         onClick={() => insertTableRow(table, rowIndex, 'above')}
                                         disabled={rowCount >= 200}
-                                        aria-label={t('insertRowAboveAria', { index: rowIndex + 1 })}
+                                        aria-label={t('insertRowAboveAria', {
+                                          index: rowIndex + 1,
+                                        })}
                                         title={t('insertRowAboveAria', { index: rowIndex + 1 })}
                                         data-testid={`doc-edit-table-row-above-${table.sourceIndex}-${rowIndex}`}
                                         className="rounded px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
@@ -1337,7 +1427,9 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                                         type="button"
                                         onClick={() => insertTableRow(table, rowIndex, 'below')}
                                         disabled={rowCount >= 200}
-                                        aria-label={t('insertRowBelowAria', { index: rowIndex + 1 })}
+                                        aria-label={t('insertRowBelowAria', {
+                                          index: rowIndex + 1,
+                                        })}
                                         title={t('insertRowBelowAria', { index: rowIndex + 1 })}
                                         data-testid={`doc-edit-table-row-below-${table.sourceIndex}-${rowIndex}`}
                                         className="rounded px-1 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
@@ -1408,19 +1500,20 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                 className="hidden"
               />
               {images.length === 0 ? (
-                <p className="text-size-badge text-muted-foreground">
-                  {t('noImages')}
-                </p>
+                <p className="text-size-badge text-muted-foreground">{t('noImages')}</p>
               ) : (
                 <div className="max-h-72 space-y-2 overflow-y-auto">
                   {images.map((image) => {
                     const key = imageTestKey(image)
                     const currentSrc = imageSrcOf(image)
-                    const size = imageSizeOf(image)
+                    const size = imageDraftOf(image)
                     const srcModified = !image.added && currentSrc !== image.patchSrc
                     const sizeModified =
                       !image.added &&
-                      (size.widthCm !== image.widthCm || size.heightCm !== image.heightCm)
+                      (size.widthCm !== image.widthCm ||
+                        size.heightCm !== image.heightCm ||
+                        size.rotation !== image.rotation ||
+                        !sameCrop(size.crop, image.crop))
                     const modified = srcModified || sizeModified
                     return (
                       <div
@@ -1486,7 +1579,9 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                           </div>
                         </div>
                         <div className="mt-2 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
-                          <span className="shrink-0 font-medium text-foreground">{t('imageSize')}</span>
+                          <span className="shrink-0 font-medium text-foreground">
+                            {t('imageSize')}
+                          </span>
                           {(
                             [
                               { field: 'widthCm', label: t('width'), aria: t('widthAria') },
@@ -1511,11 +1606,76 @@ export function DocEditPanel({ file, name, onClose, onSaved }: DocEditPanelProps
                                     setImageSize(image, item.field, next)
                                   }
                                 }}
-                                aria-label={t('imageFieldAria', { name: image.name, label: item.aria })}
+                                aria-label={t('imageFieldAria', {
+                                  name: image.name,
+                                  label: item.aria,
+                                })}
                                 data-testid={`doc-edit-image-${item.field === 'widthCm' ? 'width' : 'height'}-${key}`}
                                 className="h-5 w-12 bg-transparent text-right tabular-nums text-label text-foreground outline-none"
                               />
                               <span>{t('cm')}</span>
+                            </label>
+                          ))}
+                        </div>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-size-badge text-muted-foreground">
+                          <label
+                            title={t('imageFieldAria', { name: image.name, label: t('rotation') })}
+                            className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-border bg-background px-1.5 hover:bg-muted"
+                          >
+                            <span>{t('rotation')}</span>
+                            <input
+                              type="number"
+                              min={-360}
+                              max={360}
+                              step={1}
+                              value={Math.round(size.rotation * 10) / 10}
+                              onChange={(event) => {
+                                const next = Number(event.target.value)
+                                if (Number.isFinite(next)) setImageRotation(image, next)
+                              }}
+                              aria-label={t('imageFieldAria', {
+                                name: image.name,
+                                label: t('rotation'),
+                              })}
+                              data-testid={`doc-edit-image-rotation-${key}`}
+                              className="h-5 w-12 bg-transparent text-right tabular-nums text-label text-foreground outline-none"
+                            />
+                            <span>°</span>
+                          </label>
+                          <span className="shrink-0 font-medium text-foreground">{t('crop')}</span>
+                          {(
+                            [
+                              { side: 'left', label: t('cropLeft') },
+                              { side: 'top', label: t('cropTop') },
+                              { side: 'right', label: t('cropRight') },
+                              { side: 'bottom', label: t('cropBottom') },
+                            ] as const
+                          ).map((item) => (
+                            <label
+                              key={item.side}
+                              title={t('imageFieldAria', { name: image.name, label: item.label })}
+                              className="inline-flex h-7 cursor-text items-center gap-1 rounded-md border border-border bg-background px-1.5 hover:bg-muted"
+                            >
+                              <span>{item.label}</span>
+                              <input
+                                type="number"
+                                min={0}
+                                max={98}
+                                step={1}
+                                value={Math.round(size.crop[item.side] * 100)}
+                                onChange={(event) => {
+                                  const next = Number(event.target.value)
+                                  if (Number.isFinite(next))
+                                    setImageCropSide(image, item.side, next)
+                                }}
+                                aria-label={t('imageFieldAria', {
+                                  name: image.name,
+                                  label: item.label,
+                                })}
+                                data-testid={`doc-edit-image-crop-${item.side}-${key}`}
+                                className="h-5 w-10 bg-transparent text-right tabular-nums text-label text-foreground outline-none"
+                              />
+                              <span>%</span>
                             </label>
                           ))}
                         </div>

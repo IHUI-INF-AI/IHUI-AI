@@ -219,6 +219,8 @@ describe('docx 图片编辑写回', () => {
       src: FIXTURE_PNG_A_URL,
       widthCm: 10,
       heightCm: 5,
+      rotation: 0,
+      crop: { left: 0, top: 0, right: 0, bottom: 0 },
     })
   })
 
@@ -259,6 +261,51 @@ describe('docx 图片编辑写回', () => {
     const contentTypes = await zip.file('[Content_Types].xml')!.async('string')
     expect((contentTypes.match(/Extension="png"/g) ?? []).length).toBe(1)
     expect(contentTypes.indexOf('Extension="png"')).toBeLessThan(contentTypes.indexOf('<Override'))
+  })
+
+  it('调整图片旋转与四边裁剪，并在新增图片时写回旋转裁剪', async () => {
+    const { extractDocxEditorSeed, patchDocxImages } = await import('../docx-revision')
+    const bytes = await makeImageDocx({ paragraphs: ['第一段'] })
+    const patched = await patchDocxImages(bytes, {
+      imageSizeEdits: [
+        {
+          sourceIndex: 0,
+          widthCm: 11,
+          heightCm: 5.5,
+          rotation: 30,
+          crop: { left: 0.1, top: 0.05, right: 0.15, bottom: 0.1 },
+        },
+      ],
+      addedImages: [
+        {
+          name: '新图',
+          dataUrl: FIXTURE_PNG_A_URL,
+          widthCm: 8,
+          heightCm: 4,
+          rotation: -45,
+          crop: { left: 0, top: 0.2, right: 0, bottom: 0.1 },
+        },
+      ],
+    })
+    expect(patched.bytes).toBeTruthy()
+    expect(patched.changedImages).toBe(2)
+    const zip = await JSZip.loadAsync(patched.bytes!)
+    const xml = await zip.file('word/document.xml')!.async('string')
+    expect(xml).toContain('rot="1800000"')
+    expect(xml).toContain('<a:srcRect l="10000" t="5000" r="15000" b="10000"/>')
+    expect(xml).toContain('rot="18900000"')
+    expect(xml).toContain('<a:srcRect l="0" t="20000" r="0" b="10000"/>')
+    const seed = await extractDocxEditorSeed(patched.bytes!)
+    expect(seed.images[0]).toMatchObject({
+      rotation: 30,
+      crop: { left: 0.1, top: 0.05, right: 0.15, bottom: 0.1 },
+      widthCm: 11,
+      heightCm: 5.5,
+    })
+    expect(seed.images[1]).toMatchObject({
+      rotation: 315,
+      crop: { left: 0, top: 0.2, right: 0, bottom: 0.1 },
+    })
   })
 
   it('删除图片会移除 drawing 与空的图片 run', async () => {

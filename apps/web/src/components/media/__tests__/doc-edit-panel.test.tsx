@@ -13,6 +13,17 @@ vi.mock('@/lib/download', () => ({
 vi.mock('@/components/common', () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }))
+vi.mock('next-intl', async () => {
+  const messages = (await import('../../../../../../packages/i18n/messages/web/zh-CN.json'))
+    .default as { docEdit: Record<string, string> }
+  const translator = (key: string, vars?: Record<string, unknown>): string => {
+    const template = messages.docEdit[key] ?? key
+    return template.replace(/\{(\w+)\}/g, (match, name: string) =>
+      vars && name in vars ? String(vars[name]) : match,
+    )
+  }
+  return { useTranslations: () => translator }
+})
 vi.mock('@/components/editor/RichTextEditor', async () => {
   const React = await import('react')
   return {
@@ -82,6 +93,12 @@ describe('DocEditPanel 文档图片编辑', () => {
 
     fireEvent.change(screen.getByTestId('doc-edit-image-width-0'), { target: { value: '12' } })
     fireEvent.change(screen.getByTestId('doc-edit-image-height-0'), { target: { value: '6' } })
+    fireEvent.change(screen.getByTestId('doc-edit-image-rotation-0'), { target: { value: '30' } })
+    fireEvent.change(screen.getByTestId('doc-edit-image-crop-left-0'), { target: { value: '10' } })
+    fireEvent.change(screen.getByTestId('doc-edit-image-crop-top-0'), { target: { value: '5' } })
+    fireEvent.change(screen.getByTestId('doc-edit-image-crop-right-0'), {
+      target: { value: '15' },
+    })
     fireEvent.click(screen.getByTestId('doc-edit-image-replace-0'))
     fireEvent.change(screen.getByTestId('doc-edit-image-input'), {
       target: { files: [pngFile(FIXTURE_PNG_B_BASE64, '替换.png')] },
@@ -111,6 +128,8 @@ describe('DocEditPanel 文档图片编辑', () => {
     const xml = await zip.file('word/document.xml')!.async('string')
     expect((xml.match(/<w:drawing\b/g) ?? []).length).toBe(2)
     expect(xml).toContain('cx="4320000" cy="2160000"')
+    expect(xml).toContain('rot="1800000"')
+    expect(xml).toContain('<a:srcRect l="10000" t="5000" r="15000" b="0"/>')
     expect(xml).toContain('name="图片 1"')
     expect(xml).toContain('第一段')
     expect(xml).toContain('第二段')
