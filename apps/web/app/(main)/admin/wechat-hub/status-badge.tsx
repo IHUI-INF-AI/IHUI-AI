@@ -4,20 +4,33 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/data'
 import { cn } from '@/lib/utils'
 import type { WechatAccountStatus } from '@ihui/types'
 
-const STATUS_META: Record<
+const STATUS_KEYS: Record<
   WechatAccountStatus,
-  { label: string; variant: 'default' | 'success' | 'warning' | 'danger' }
+  'statusDisconnected' | 'statusConnecting' | 'statusAwaitingScan' | 'statusOnline' | 'statusExpired' | 'statusError'
 > = {
-  disconnected: { label: '未连接', variant: 'default' },
-  connecting: { label: '连接中', variant: 'warning' },
-  awaiting_scan: { label: '等待扫码', variant: 'warning' },
-  online: { label: '在线', variant: 'success' },
-  expired: { label: '已过期', variant: 'danger' },
-  error: { label: '异常', variant: 'danger' },
+  disconnected: 'statusDisconnected',
+  connecting: 'statusConnecting',
+  awaiting_scan: 'statusAwaitingScan',
+  online: 'statusOnline',
+  expired: 'statusExpired',
+  error: 'statusError',
+}
+
+const STATUS_VARIANT: Record<
+  WechatAccountStatus,
+  'default' | 'success' | 'warning' | 'danger'
+> = {
+  disconnected: 'default',
+  connecting: 'warning',
+  awaiting_scan: 'warning',
+  online: 'success',
+  expired: 'danger',
+  error: 'danger',
 }
 
 /** 账号行状态点颜色（与状态徽章同一套语义）。 */
@@ -37,11 +50,11 @@ export function WechatStatusBadge({
   status: WechatAccountStatus
   className?: string
 }) {
-  const meta = STATUS_META[status]
+  const t = useTranslations('admin.wechatCommon')
   return (
-    <Badge variant={meta.variant} className={className}>
+    <Badge variant={STATUS_VARIANT[status]} className={className}>
       <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-80')} aria-hidden />
-      {meta.label}
+      {t(STATUS_KEYS[status])}
     </Badge>
   )
 }
@@ -69,9 +82,4 @@ export function readWechatPushHealth(
 
 /** 主动推送不可用时单独标出来：收信在线不代表现在能主动发消息。 */
 
-export const BACKEND_LABELS: Record<string, string> = {
-  ilink: 'iLink 官方',
-  bridge: '本地桥',
-  mock: 'Mock',
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

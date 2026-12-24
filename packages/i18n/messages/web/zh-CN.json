@@ -10109,6 +10109,17 @@
       "sampleBody": "这是一段示例正文,展示当前主题的视觉效果。",
       "primary": "主按钮",
       "secondary": "次按钮"
+    },
+    "wechatCommon": {
+      "statusDisconnected": "未连接",
+      "statusConnecting": "连接中",
+      "statusAwaitingScan": "等待扫码",
+      "statusOnline": "在线",
+      "statusExpired": "已过期",
+      "statusError": "异常",
+      "backendIlink": "iLink 官方",
+      "backendBridge": "本地桥",
+      "backendMock": "Mock"
     }
   },
   "connectors": {

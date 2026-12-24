@@ -10109,6 +10109,17 @@
       "sampleBody": "This is sample body text showing how the current theme looks.",
       "primary": "Primary button",
       "secondary": "Secondary button"
+    },
+    "wechatCommon": {
+      "statusDisconnected": "Disconnected",
+      "statusConnecting": "Connecting",
+      "statusAwaitingScan": "Awaiting scan",
+      "statusOnline": "Online",
+      "statusExpired": "Expired",
+      "statusError": "Error",
+      "backendIlink": "iLink official",
+      "backendBridge": "Local bridge",
+      "backendMock": "Mock"
     }
   },
   "connectors": {
