@@ -41276,7 +41276,11 @@
     "lineDashSolid": "Solid",
     "lineDashDash": "Dashed",
     "lineDashDot": "Dotted",
-    "lineDashDashDot": "Dash-dot"
+    "lineDashDashDot": "Dash-dot",
+    "shapeShadow": "Shadow",
+    "shapeShadowAria": "Shadow of {name}",
+    "shadowNone": "No shadow",
+    "shadowOuter": "Outer shadow"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "Failed to read the spreadsheet. Make sure the file is not corrupted.",

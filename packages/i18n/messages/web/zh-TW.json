@@ -41289,7 +41289,11 @@
     "lineDashSolid": "實線",
     "lineDashDash": "虛線",
     "lineDashDot": "點線",
-    "lineDashDashDot": "點劃線"
+    "lineDashDashDot": "點劃線",
+    "shapeShadow": "陰影",
+    "shapeShadowAria": "{name} 的陰影",
+    "shadowNone": "無陰影",
+    "shadowOuter": "外陰影"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "讀取試算表檔案失敗，請確認檔案沒有損毀。",
