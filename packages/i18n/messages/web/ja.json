@@ -14768,7 +14768,12 @@
     "voiceCodeBlockOmitted": "コードブロックは省略しました。",
     "contextMenuAria": "メッセージ操作メニュー",
     "contextMenuEmpty": "利用できる操作はありません",
-    "officeConvertFailed": "ドキュメントの変換に失敗しました"
+    "officeConvertFailed": "ドキュメントの変換に失敗しました",
+    "pptxSlideshow": "スライドショー",
+    "pptxSlideshowExit": "スライドショーを終了",
+    "pptxSlideshowPrev": "前のスライド",
+    "pptxSlideshowNext": "次のスライド",
+    "pptxSlideshowHint": "矢印キーで切り替え · Esc で終了"
   },
   "chatHistory": {
     "selectModeAriaLabel": "タスクの複数選択モードを切り替え",

@@ -318,5 +318,36 @@ describe('parsePptxVisual', () => {
     expect(screen.queryByRole('button', { name: /AI 预审第/ })).toBeNull()
     expect(screen.queryByRole('button', { name: 'AI 全文预审' })).toBeNull()
   })
+
+  it('支持全屏幻灯片放映,方向键切页、按钮切页并可退出', async () => {
+    render(<PptxPreview data={await makePptx()} />)
+    await screen.findByTestId('pptx-visual-deck')
+    fireEvent.click(screen.getByTestId('pptx-slideshow-start'))
+
+    const overlay = screen.getByTestId('pptx-slideshow-overlay')
+    expect(overlay).toBeTruthy()
+    expect(screen.getByTestId('pptx-slideshow-counter').textContent).toBe('1 / 2')
+    const stage = screen.getByTestId('pptx-slideshow-slide')
+    expect(stage.textContent).toContain('第二页正文')
+
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    expect(screen.getByTestId('pptx-slideshow-counter').textContent).toBe('2 / 2')
+    expect(stage.textContent).toContain('视觉标题')
+    expect((screen.getByTestId('pptx-slideshow-next') as HTMLButtonElement).disabled).toBe(true)
+
+    fireEvent.click(screen.getByTestId('pptx-slideshow-prev'))
+    expect(screen.getByTestId('pptx-slideshow-counter').textContent).toBe('1 / 2')
+
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByTestId('pptx-slideshow-overlay')).toBeNull()
+  })
+
+  it('退出放映按钮可关闭放映层', async () => {
+    render(<PptxPreview data={await makePptx()} />)
+    await screen.findByTestId('pptx-visual-deck')
+    fireEvent.click(screen.getByTestId('pptx-slideshow-start'))
+    fireEvent.click(screen.getByTestId('pptx-slideshow-exit'))
+    expect(screen.queryByTestId('pptx-slideshow-overlay')).toBeNull()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

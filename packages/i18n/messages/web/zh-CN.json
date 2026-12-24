@@ -14748,7 +14748,12 @@
     "voiceCodeBlockOmitted": "代码块略。",
     "contextMenuAria": "消息操作菜单",
     "contextMenuEmpty": "无可用操作",
-    "officeConvertFailed": "文档转换失败"
+    "officeConvertFailed": "文档转换失败",
+    "pptxSlideshow": "幻灯片放映",
+    "pptxSlideshowExit": "退出放映",
+    "pptxSlideshowPrev": "上一张",
+    "pptxSlideshowNext": "下一张",
+    "pptxSlideshowHint": "方向键切换 · Esc 退出"
   },
   "chatHistory": {
     "moveToGroup": "移动到分组",

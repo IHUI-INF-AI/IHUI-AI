@@ -14738,7 +14738,12 @@
     "voiceCodeBlockOmitted": "程式碼區塊省略。",
     "contextMenuAria": "訊息操作選單",
     "contextMenuEmpty": "沒有可用的操作",
-    "officeConvertFailed": "文件轉換失敗"
+    "officeConvertFailed": "文件轉換失敗",
+    "pptxSlideshow": "投影片放映",
+    "pptxSlideshowExit": "退出放映",
+    "pptxSlideshowPrev": "上一張",
+    "pptxSlideshowNext": "下一張",
+    "pptxSlideshowHint": "方向鍵切換 · Esc 退出"
   },
   "chatHistory": {
     "moveToGroup": "移動到分組",

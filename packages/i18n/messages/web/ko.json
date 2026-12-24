@@ -14768,7 +14768,12 @@
     "voiceCodeBlockOmitted": "코드 블록은 생략했습니다.",
     "contextMenuAria": "메시지 작업 메뉴",
     "contextMenuEmpty": "사용 가능한 작업이 없습니다",
-    "officeConvertFailed": "문서 변환 실패"
+    "officeConvertFailed": "문서 변환 실패",
+    "pptxSlideshow": "슬라이드 쇼",
+    "pptxSlideshowExit": "슬라이드 쇼 종료",
+    "pptxSlideshowPrev": "이전 슬라이드",
+    "pptxSlideshowNext": "다음 슬라이드",
+    "pptxSlideshowHint": "방향키로 전환 · Esc로 종료"
   },
   "chatHistory": {
     "selectModeAriaLabel": "작업 다중 선택 모드 전환",

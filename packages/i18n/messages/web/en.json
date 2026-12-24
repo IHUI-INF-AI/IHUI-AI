@@ -14738,7 +14738,12 @@
     "voiceCodeBlockOmitted": "Code block omitted.",
     "contextMenuAria": "Message actions menu",
     "contextMenuEmpty": "No actions available",
-    "officeConvertFailed": "Document conversion failed"
+    "officeConvertFailed": "Document conversion failed",
+    "pptxSlideshow": "Slideshow",
+    "pptxSlideshowExit": "Exit slideshow",
+    "pptxSlideshowPrev": "Previous slide",
+    "pptxSlideshowNext": "Next slide",
+    "pptxSlideshowHint": "Arrow keys to switch · Esc to exit"
   },
   "chatHistory": {
     "moveToGroup": "Move to group",

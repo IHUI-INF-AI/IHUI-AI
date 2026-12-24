@@ -9,7 +9,7 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
-import { Loader2, MessageSquare, Sparkles } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Loader2, MessageSquare, Play, Sparkles, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { AiReviewFinding, PreviewAnnotationPin } from '@/lib/document-annotations'
 import {
@@ -617,6 +617,7 @@ export function PptxPreview({
   const [failed, setFailed] = React.useState(false)
   const [aiReviewSlide, setAiReviewSlide] = React.useState<number | null>(null)
   const [aiFullReviewBusy, setAiFullReviewBusy] = React.useState(false)
+  const [slideshowIndex, setSlideshowIndex] = React.useState<number | null>(null)
   const [selected, setSelected] = React.useState<{
     readonly slide: number
     readonly element: string
@@ -768,6 +769,7 @@ export function PptxPreview({
     let cancelled = false
     setFailed(false)
     setSelected(null)
+    setSlideshowIndex(null)
     parsePptxVisual(data)
       .then((d) => {
         if (!cancelled) setDeck(d)
@@ -779,6 +781,28 @@ export function PptxPreview({
       cancelled = true
     }
   }, [data])
+
+  React.useEffect(() => {
+    if (slideshowIndex === null || !deck) return
+    const total = deck.slides.length
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setSlideshowIndex(null)
+        return
+      }
+      if (event.key === 'ArrowRight' || event.key === ' ' || event.key === 'PageDown') {
+        event.preventDefault()
+        setSlideshowIndex((index) => (index === null ? null : Math.min(total - 1, index + 1)))
+        return
+      }
+      if (event.key === 'ArrowLeft' || event.key === 'PageUp') {
+        event.preventDefault()
+        setSlideshowIndex((index) => (index === null ? null : Math.max(0, index - 1)))
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [deck, slideshowIndex])
 
   if (failed || !deck) {
     if (failed) {
@@ -797,6 +821,10 @@ export function PptxPreview({
     )
   }
 
+  const slideshowPosition =
+    slideshowIndex === null ? -1 : Math.min(Math.max(0, slideshowIndex), deck.slides.length - 1)
+  const slideshowSlide = slideshowPosition >= 0 ? (deck.slides[slideshowPosition] ?? null) : null
+
   return (
     <div data-testid="pptx-visual-deck">
       {selected ? (
@@ -808,8 +836,8 @@ export function PptxPreview({
           />
         </div>
       ) : null}
-      {documentId && deck.slides.length > 1 ? (
-        <div className="flex justify-end bg-background px-3 py-1.5">
+      <div className="flex items-center justify-end gap-1 bg-background px-3 py-1.5">
+        {documentId && deck.slides.length > 1 ? (
           <Button
             variant="bare"
             type="button"
@@ -825,8 +853,18 @@ export function PptxPreview({
             )}
             {tv('aiReviewFullBtn')}
           </Button>
-        </div>
-      ) : null}
+        ) : null}
+        <Button
+          variant="bare"
+          type="button"
+          onClick={() => setSlideshowIndex(0)}
+          data-testid="pptx-slideshow-start"
+          className="h-auto flex items-center gap-1 rounded-md px-2 py-1 text-size-caption font-medium text-foreground transition-colors hover:bg-muted"
+        >
+          <Play className="h-3.5 w-3.5" />
+          {t('pptxSlideshow')}
+        </Button>
+      </div>
       <div className="max-h-[480px] space-y-4 overflow-auto bg-muted/30 p-3">
         {deck.slides.map((slide) => (
           <VisualSlideView
@@ -849,6 +887,75 @@ export function PptxPreview({
           <PptxOutline data={data} />
         </div>
       </details>
+      {slideshowSlide ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('pptxSlideshow')}
+          data-testid="pptx-slideshow-overlay"
+          className="fixed inset-0 z-[10000] flex flex-col bg-black text-white"
+        >
+          <div className="flex items-center justify-between gap-3 px-4 py-3">
+            <span
+              data-testid="pptx-slideshow-counter"
+              className="text-label font-medium tabular-nums"
+            >
+              {`${slideshowPosition + 1} / ${deck.slides.length}`}
+            </span>
+            <span className="hidden text-size-caption text-white/60 sm:inline">
+              {t('pptxSlideshowHint')}
+            </span>
+            <Button
+              variant="bare"
+              type="button"
+              onClick={() => setSlideshowIndex(null)}
+              aria-label={t('pptxSlideshowExit')}
+              data-testid="pptx-slideshow-exit"
+              className="flex h-8 items-center gap-1 rounded-md border border-white/20 px-2.5 text-label text-white transition-colors hover:bg-white/10"
+            >
+              <X className="h-4 w-4" />
+              {t('pptxSlideshowExit')}
+            </Button>
+          </div>
+          <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto px-4 pb-2">
+            <div
+              className="w-full [&_figure]:max-w-none"
+              style={{ maxWidth: 'min(1180px, 92vw)' }}
+              data-testid="pptx-slideshow-slide"
+            >
+              <VisualSlideView slide={slideshowSlide} cx={deck.cx} cy={deck.cy} />
+            </div>
+          </div>
+          <div className="flex items-center justify-center gap-3 px-4 py-3">
+            <Button
+              variant="bare"
+              type="button"
+              onClick={() => setSlideshowIndex(Math.max(0, slideshowPosition - 1))}
+              disabled={slideshowPosition <= 0}
+              aria-label={t('pptxSlideshowPrev')}
+              data-testid="pptx-slideshow-prev"
+              className="flex h-9 items-center gap-1 rounded-md border border-white/20 px-3 text-label text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ChevronLeft className="h-4 w-4" />
+              {t('pptxSlideshowPrev')}
+            </Button>
+            <Button
+              variant="bare"
+              type="button"
+              onClick={() =>
+                setSlideshowIndex(Math.min(deck.slides.length - 1, slideshowPosition + 1))
+              }
+              disabled={slideshowPosition >= deck.slides.length - 1}
+              aria-label={t('pptxSlideshowNext')}
+              data-testid="pptx-slideshow-next"
+              className="flex h-9 items-center gap-1 rounded-md border border-white/20 px-3 text-label text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {t('pptxSlideshowNext')}
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      ) : null}
     </div>
   )
 }
