@@ -3398,7 +3398,26 @@ function syncActiveWebBuild(force = false) {
   // 切流前备色实例预热出来的新构建原始 HTML：接管为当前构建的待水合缓存，先到先水合，
   // 把原本 50 秒的切流冷窗压到接近 0；备色预热没跑到/失败的页面仍走常规回源。
   const nextRevision = webBuildRevision(next)
-  const stagedForNext = stagedInactiveHtmlByRevision.get(nextRevision)
+  let stagedForNext = stagedInactiveHtmlByRevision.get(nextRevision)
+  let preparedRestoredFromDisk = 0
+  if (!stagedForNext && nextRevision) {
+    // 备色预热完成后内存副本已释放（或边缘刚重启）：优先按同构建预水合快照恢复完整缓存，
+    // 没有预水合快照时退回暂存原始 HTML 交给后台水合，绝不让上一版内存副本与新构建叠加常驻。
+    try { preparedRestoredFromDisk = restorePreparedSnapshotForActiveBuild() } catch {}
+    if (!preparedRestoredFromDisk) {
+      try { restoreStagedSnapshotForActiveBuild() } catch {}
+    }
+    const diskStaged = !preparedRestoredFromDisk && adoptedStagedHtml && adoptedStagedHtml.revision === nextRevision
+      ? adoptedStagedHtml : null
+    if (diskStaged) {
+      stagedForNext = {
+        revision: nextRevision,
+        entries: diskStaged.entries,
+        dynamicEntries: diskStaged.dynamicEntries || new Map(),
+        dynamicRoutes: diskStaged.dynamicRoutes || new Set(),
+      }
+    }
+  }
   const dynamicRoutesForNext = new Set()
   if (stagedForNext) {
     for (const d of (stagedForNext.dynamicEntries || new Map()).keys()) {
@@ -3412,7 +3431,7 @@ function syncActiveWebBuild(force = false) {
   }
   adoptedStagedHtml = stagedForNext
     ? { revision: nextRevision, entries: stagedForNext.entries, dynamicEntries: stagedForNext.dynamicEntries || new Map(), dynamicRoutes: dynamicRoutesForNext }
-    : null
+    : (preparedRestoredFromDisk > 0 ? adoptedStagedHtml : null)
   stagedDynamicHydratePromise = null
   let adoptedPreparedPublic = 0
   let adoptedPreparedDynamic = 0
@@ -9745,15 +9764,27 @@ function prewarmInactiveWebTarget() {
       console.log(`${new Date().toISOString()} staged prehydrate ${targetColor}:${sha.slice(0, 10)} public=${prep.publicPrepared || 0} dynamic=${prep.dynamicPrepared || 0} ${prep.skipped ? 'skipped' : 'done'} ${Date.now() - prepStartedAt}ms`)
       // 切流前把原始暂存快照落盘：哪怕边缘进程随后因为代码更新重启，也能直接接管这份构建，不再冷回源。
       if (!stopped) {
-        await persistStagedHtmlSnapshot(bucket).catch(() => {})
+        const stagedPersisted = await persistStagedHtmlSnapshot(bucket).catch(() => false)
+        let preparedPersisted = false
         const prepManifest = loadStagedPrepManifestOverride(targetColor, sha)
         if (prepManifest && !prep.skipped) {
-          await persistPreparedHtmlSnapshot(bucket, {
+          preparedPersisted = await persistPreparedHtmlSnapshot(bucket, {
             jsBuild: String(prepManifest.jsBundleManifest && prepManifest.jsBundleManifest.build || ''),
             jsBuiltAt: String(prepManifest.jsBundleManifest && prepManifest.jsBundleManifest.builtAt || ''),
             cssBuild: String(prepManifest.cssBundleManifest && prepManifest.cssBundleManifest.build || ''),
             cssBuiltAt: String(prepManifest.cssBundleManifest && prepManifest.cssBundleManifest.builtAt || ''),
-          }).catch(() => {})
+          }).catch(() => false)
+        }
+        // 落盘成功后释放备色桶的内存副本：部署失败重试或新构建接力预热时，上一版 1GB+ 暂存/预水合数据
+        // 若仍挂在内存里，会与下一版叠加再次把边缘推到内存溢出；切流时会按同一份磁盘快照恢复。
+        const diskReady = prep.skipped ? stagedPersisted : preparedPersisted
+        if (diskReady && webBuildRevision(activeWebBuildSignature) !== sha) {
+          if (stagedInactiveHtmlByRevision.get(sha) === bucket) stagedInactiveHtmlByRevision.delete(sha)
+          bucket.entries.clear()
+          bucket.dynamicEntries.clear()
+          bucket.preparedPublic = null
+          bucket.preparedDynamic = null
+          scheduleEdgeAsyncMajorGc('inactive-prewarm-released')
         }
       }
     }
@@ -9762,6 +9793,7 @@ function prewarmInactiveWebTarget() {
     prewarmState.processed = processed
     prewarmState.stopped = stopped
     prewarmState.completed = !stopped
+    prewarmState.phase = stopped ? 'stopped' : 'done'
     prewarmState.staged = stagedCount + adoptedCount
     prewarmState.prepared = (prep.publicPrepared || 0) + (prep.dynamicPrepared || 0)
     prewarmState.finishedAt = Date.now()
