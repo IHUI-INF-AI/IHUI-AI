@@ -27977,7 +27977,16 @@
       "backAria": "返回計畫清單",
       "title": "新建計劃",
       "submit": "建立計劃"
-    }
+    },
+    "statusDraft": "草稿",
+    "statusArchived": "已歸檔",
+    "goalEmpty": "暫無目標描述",
+    "viewDetail": "查看詳情",
+    "stepStatusAria": "步驟狀態",
+    "stepPriorityAria": "步驟優先級",
+    "estimatedMinutes": "約 {count} 分鐘",
+    "totalSteps": "共 {count} 步",
+    "emptyStepsHint": "暫無步驟,點擊下方\"添加步驟\"開始規劃"
   },
   "subagent": {
     "toolCallsTitle": "{n} 次工具呼叫",

@@ -27786,7 +27786,16 @@
       "backAria": "計画一覧に戻る",
       "title": "新しい計画",
       "submit": "計画を作成"
-    }
+    },
+    "statusDraft": "下書き",
+    "statusArchived": "アーカイブ済み",
+    "goalEmpty": "目標の説明はありません",
+    "viewDetail": "詳細を見る",
+    "stepStatusAria": "ステップの状態",
+    "stepPriorityAria": "ステップの優先度",
+    "estimatedMinutes": "約 {count} 分",
+    "totalSteps": "全 {count} ステップ",
+    "emptyStepsHint": "ステップがありません。下の「ステップを追加」から計画を始めましょう。"
   },
   "subagent": {
     "toolCallsTitle": "{n} 回のツール呼び出し",

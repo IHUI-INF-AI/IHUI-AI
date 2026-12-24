@@ -27962,7 +27962,16 @@
       "backAria": "Back to plans",
       "title": "New plan",
       "submit": "Create plan"
-    }
+    },
+    "statusDraft": "Draft",
+    "statusArchived": "Archived",
+    "goalEmpty": "No goal description yet",
+    "viewDetail": "View details",
+    "stepStatusAria": "Step status",
+    "stepPriorityAria": "Step priority",
+    "estimatedMinutes": "About {count} min",
+    "totalSteps": "{count} steps total",
+    "emptyStepsHint": "No steps yet. Click \"Add step\" below to start planning."
   },
   "subagent": {
     "toolCallsTitle": "{n} tool calls",

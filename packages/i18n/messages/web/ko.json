@@ -27786,7 +27786,16 @@
       "backAria": "계획 목록으로 돌아가기",
       "title": "새 계획",
       "submit": "계획 만들기"
-    }
+    },
+    "statusDraft": "초안",
+    "statusArchived": "보관됨",
+    "goalEmpty": "목표 설명 없음",
+    "viewDetail": "세부 보기",
+    "stepStatusAria": "단계 상태",
+    "stepPriorityAria": "단계 우선순위",
+    "estimatedMinutes": "약 {count}분",
+    "totalSteps": "총 {count}단계",
+    "emptyStepsHint": "단계가 없습니다. 아래 \"단계 추가\"를 눌러 계획을 시작하세요."
   },
   "subagent": {
     "toolCallsTitle": "도구 호출 {n}회",

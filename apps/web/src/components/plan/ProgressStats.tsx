@@ -4,6 +4,7 @@
 
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import type { PlanProgressStats } from '@ihui/shared/plan/index'
 
@@ -15,6 +16,7 @@ interface ProgressStatsProps {
 }
 
 export function ProgressStats({ stats, className, compact = false }: ProgressStatsProps) {
+  const t = useTranslations('plan')
   const { total, completed, inProgress, blocked, pending, completionPercent } = stats
 
   return (
@@ -32,11 +34,11 @@ export function ProgressStats({ stats, className, compact = false }: ProgressSta
       </div>
       {!compact && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-label">
-          <StatDot color="bg-emerald-500" label="已完成" value={completed} />
-          <StatDot color="bg-blue-500" label="进行中" value={inProgress} />
-          <StatDot color="bg-rose-500" label="阻塞" value={blocked} />
-          <StatDot color="bg-slate-400" label="待处理" value={pending} />
-          <span className="text-muted-foreground">共 {total} 步</span>
+          <StatDot color="bg-emerald-500" label={t('statusCompleted')} value={completed} />
+          <StatDot color="bg-blue-500" label={t('statusInProgress')} value={inProgress} />
+          <StatDot color="bg-rose-500" label={t('statusBlocked')} value={blocked} />
+          <StatDot color="bg-slate-400" label={t('statusPending')} value={pending} />
+          <span className="text-muted-foreground">{t('totalSteps', { count: total })}</span>
         </div>
       )}
     </div>

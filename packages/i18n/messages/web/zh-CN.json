@@ -27987,7 +27987,16 @@
       "backAria": "返回计划列表",
       "title": "新建计划",
       "submit": "创建计划"
-    }
+    },
+    "statusDraft": "草稿",
+    "statusArchived": "已归档",
+    "goalEmpty": "暂无目标描述",
+    "viewDetail": "查看详情",
+    "stepStatusAria": "步骤状态",
+    "stepPriorityAria": "步骤优先级",
+    "estimatedMinutes": "约 {count} 分钟",
+    "totalSteps": "共 {count} 步",
+    "emptyStepsHint": "暂无步骤,点击下方\"添加步骤\"开始规划"
   },
   "subagent": {
     "toolCallsTitle": "{n} 次工具调用",
