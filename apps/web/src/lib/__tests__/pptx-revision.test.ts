@@ -735,6 +735,95 @@ describe('pptx-revision', () => {
     expect(clearedXml).not.toContain('<p:transition')
   })
 
+  it('在已有幻灯片末尾插入新表格并写回单元格文字与样式', async () => {
+    const original = await makeTablePptx()
+    const bold: PptxTableCellStyle = {
+      fontSizePt: 16,
+      bold: true,
+      italic: false,
+      underline: false,
+      color: '#1D4ED8',
+      align: 'center',
+      fill: '#DBEAFE',
+      borderWidthPt: 1,
+      borderColor: '#1D4ED8',
+    }
+    const result = await patchPptxEdits(original, {
+      deck: [
+        {
+          kind: 'keep',
+          sourceIndex: 1,
+          addedTables: [
+            {
+              name: '汇总表',
+              rowCount: 2,
+              colCount: 2,
+              columnWidths: [2000000, 2500000],
+              rowHeights: [500000, 600000],
+              cells: [
+                { row: 0, col: 0, text: '项目', style: bold },
+                { row: 0, col: 1, text: '合计' },
+                { row: 1, col: 0, text: '一季度' },
+                { row: 1, col: 1, text: '& <900>' },
+              ],
+            },
+          ],
+        },
+      ],
+    })
+    expect(result.reason).toBeUndefined()
+    expect(result.changed).toBe(1)
+    const deck = await extractPptxEditorSeed(result.bytes!.buffer as ArrayBuffer)
+    expect(deck.slides[0]?.tables).toHaveLength(2)
+    const added = deck.slides[0]?.tables[1]
+    expect(added?.name).toBe('汇总表')
+    expect(added?.rowCount).toBe(2)
+    expect(added?.colCount).toBe(2)
+    expect(added?.cells.map((cell) => cell.text)).toEqual(['项目', '合计', '一季度', '& <900>'])
+    expect(added?.cells[0]?.style.bold).toBe(true)
+    expect(added?.cells[0]?.style.color).toBe('#1D4ED8')
+    expect(added?.cells[0]?.style.fill).toBe('#DBEAFE')
+    const zip = await JSZip.loadAsync(result.bytes!)
+    const xml = await zip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(xml).toContain('name="汇总表"')
+    expect(xml).toContain('&amp; &lt;900&gt;')
+  })
+
+  it('在新增空白幻灯片中插入表格并写回合并单元格', async () => {
+    const original = await makePptx()
+    const result = await patchPptxEdits(original, {
+      deck: [
+        { kind: 'keep', sourceIndex: 1 },
+        { kind: 'keep', sourceIndex: 2 },
+        {
+          kind: 'blank',
+          title: '新建页',
+          body: '',
+          addedTables: [
+            {
+              name: '合并表',
+              rowCount: 2,
+              colCount: 2,
+              merges: [{ row: 0, col: 0, rowSpan: 1, colSpan: 2 }],
+              cells: [
+                { row: 0, col: 0, text: '横向合并' },
+                { row: 1, col: 0, text: '左' },
+                { row: 1, col: 1, text: '右' },
+              ],
+            },
+          ],
+        },
+      ],
+    })
+    expect(result.reason).toBeUndefined()
+    const deck = await extractPptxEditorSeed(result.bytes!.buffer as ArrayBuffer)
+    expect(deck.slides).toHaveLength(3)
+    const table = deck.slides[2]?.tables[0]
+    expect(table?.name).toBe('合并表')
+    expect(table?.merges).toEqual([{ row: 0, col: 0, rowSpan: 1, colSpan: 2 }])
+    expect(table?.cells.find((cell) => cell.row === 0 && cell.col === 0)?.text).toBe('横向合并')
+  })
+
   it('写回幻灯片放映隐藏状态并支持取消隐藏', async () => {
     const original = await makePptx()
     const originalDeck = await parsePptxVisual(original)

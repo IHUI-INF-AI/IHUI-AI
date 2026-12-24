@@ -327,6 +327,25 @@ export interface PptxNewImage {
   readonly crop?: PptxImageCrop
 }
 
+export interface PptxNewTableCell {
+  readonly row: number
+  readonly col: number
+  readonly text: string
+  readonly style?: PptxTableCellStyle
+}
+
+export interface PptxNewTable {
+  readonly name?: string
+  readonly rowCount: number
+  readonly colCount: number
+  /** 各列宽度（EMU）；不传时按幻灯片宽度平均分配。 */
+  readonly columnWidths?: readonly number[]
+  /** 各行高度（EMU）；不传时按默认总高度平均分配。 */
+  readonly rowHeights?: readonly number[]
+  readonly merges?: readonly PptxTableMerge[]
+  readonly cells: readonly PptxNewTableCell[]
+}
+
 export type PptxDeckSlide =
   | {
       readonly kind: 'keep' | 'copy'
@@ -363,6 +382,8 @@ export type PptxDeckSlide =
       readonly deletedShapeSources?: readonly number[]
       /** 追加到该页末尾的新基础形状。 */
       readonly addedShapes?: readonly PptxNewShape[]
+      /** 追加到该页末尾的新表格。 */
+      readonly addedTables?: readonly PptxNewTable[]
       /** 调整基础形状的前后层级；在删除与新增之前按原序号应用。 */
       readonly shapeLayerMoves?: readonly PptxSlideLayerMove[]
       /** 演讲备注；未传表示不改动，传空字符串表示清空。 */
@@ -383,6 +404,7 @@ export type PptxDeckSlide =
       readonly extraTextBoxes?: readonly PptxNewTextBox[]
       readonly extraImages?: readonly PptxNewImage[]
       readonly extraShapes?: readonly PptxNewShape[]
+      readonly addedTables?: readonly PptxNewTable[]
       readonly background?: string | null
       readonly transition?: PptxSlideTransition | null
       readonly hidden?: boolean
@@ -1668,6 +1690,187 @@ function appendBasicShapes(
   return null
 }
 
+function normalizeNewTableDims(
+  values: readonly number[] | undefined,
+  count: number,
+  total: number,
+): number[] {
+  const safe = Math.max(1, Math.round(total / Math.max(1, count)))
+  if (
+    values &&
+    values.length === count &&
+    values.every((value) => Number.isFinite(value) && value > 0)
+  ) {
+    return values.map((value) => Math.max(1, Math.round(value)))
+  }
+  return Array.from({ length: count }, () => safe)
+}
+
+function tableCellBorderXml(
+  tag: string,
+  widthPt: number | null | undefined,
+  color: string | null | undefined,
+): string {
+  if (widthPt === null || widthPt === undefined) return ''
+  const width = Math.max(0, Math.round(widthPt * 12700))
+  if (width === 0) return `<a:${tag} w="0"><a:noFill/></a:${tag}>`
+  const hex = tableCellHex(color) ?? '000000'
+  return `<a:${tag} w="${width}"><a:solidFill><a:srgbClr val="${hex}"/></a:solidFill></a:${tag}>`
+}
+
+function newTableCellXml(
+  text: string,
+  style: PptxTableCellStyle,
+  merge: { readonly rowSpan: number; readonly colSpan: number; readonly covered: boolean },
+): string {
+  const color = tableCellHex(style.color) ?? '111827'
+  const align =
+    style.align === 'center'
+      ? 'ctr'
+      : style.align === 'right'
+        ? 'r'
+        : style.align === 'justify'
+          ? 'just'
+          : 'l'
+  const size = Math.max(100, Math.round(style.fontSizePt * 100))
+  const attrs = [
+    `lang="zh-CN"`,
+    `sz="${size}"`,
+    style.bold ? `b="1"` : '',
+    style.italic ? `i="1"` : '',
+    style.underline ? `u="sng"` : '',
+    `dirty="0"`,
+  ]
+    .filter(Boolean)
+    .join(' ')
+  const rPr = `<a:rPr ${attrs}><a:solidFill><a:srgbClr val="${color}"/></a:solidFill></a:rPr>`
+  const txBody = merge.covered
+    ? `<a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr ${attrs}/></a:p></a:txBody>`
+    : `<a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:pPr algn="${align}"/><a:r>${rPr}<a:t>${escapeXmlText(text)}</a:t></a:r></a:p></a:txBody>`
+  const borders = merge.covered
+    ? ''
+    : tableCellBorderXml('lnL', style.borderWidthPt, style.borderColor) +
+      tableCellBorderXml('lnR', style.borderWidthPt, style.borderColor) +
+      tableCellBorderXml('lnT', style.borderWidthPt, style.borderColor) +
+      tableCellBorderXml('lnB', style.borderWidthPt, style.borderColor)
+  const fill = tableCellHex(style.fill)
+  const fillXml = fill ? `<a:solidFill><a:srgbClr val="${fill}"/></a:solidFill>` : ''
+  const mergeAttrs = merge.covered
+    ? ' hMerge="1" vMerge="1"'
+    : `${merge.colSpan > 1 ? ` gridSpan="${merge.colSpan}"` : ''}${merge.rowSpan > 1 ? ` rowSpan="${merge.rowSpan}"` : ''}`
+  return `<a:tc${mergeAttrs}>${txBody}<a:tcPr anchor="ctr">${borders}${fillXml}</a:tcPr></a:tc>`
+}
+
+function buildNewTableElement(
+  doc: Document,
+  id: number,
+  name: string,
+  table: PptxNewTable,
+  x: number,
+  y: number,
+  cx: number,
+  cy: number,
+): Element | null {
+  const rowCount = Math.max(1, Math.min(60, Math.round(table.rowCount)))
+  const colCount = Math.max(1, Math.min(30, Math.round(table.colCount)))
+  const widths = normalizeNewTableDims(table.columnWidths, colCount, cx * 0.76)
+  const heights = normalizeNewTableDims(table.rowHeights, rowCount, cy * 0.42)
+  const covered = new Map<string, { rowSpan: number; colSpan: number; covered: boolean }>()
+  for (let r = 0; r < rowCount; r += 1) {
+    for (let c = 0; c < colCount; c += 1) {
+      covered.set(`${r}:${c}`, { rowSpan: 1, colSpan: 1, covered: false })
+    }
+  }
+  for (const merge of table.merges ?? []) {
+    if (
+      !Number.isFinite(merge.row) ||
+      !Number.isFinite(merge.col) ||
+      merge.rowSpan < 1 ||
+      merge.colSpan < 1 ||
+      merge.row < 0 ||
+      merge.col < 0 ||
+      merge.row + merge.rowSpan > rowCount ||
+      merge.col + merge.colSpan > colCount
+    )
+      continue
+    for (let r = merge.row; r < merge.row + merge.rowSpan; r += 1) {
+      for (let c = merge.col; c < merge.col + merge.colSpan; c += 1) {
+        covered.set(
+          `${r}:${c}`,
+          r === merge.row && c === merge.col
+            ? { rowSpan: merge.rowSpan, colSpan: merge.colSpan, covered: false }
+            : { rowSpan: 1, colSpan: 1, covered: true },
+        )
+      }
+    }
+  }
+  const cellByPos = new Map<string, PptxNewTableCell>()
+  for (const cell of table.cells) cellByPos.set(`${cell.row}:${cell.col}`, cell)
+  const grid = widths.map((width) => `<a:gridCol w="${width}"/>`).join('')
+  const rows = heights
+    .map((height, r) => {
+      const cells = widths
+        .map((_, c) => {
+          const source = cellByPos.get(`${r}:${c}`)
+          return newTableCellXml(
+            source?.text ?? '',
+            source?.style ?? DEFAULT_PPTX_TABLE_CELL_STYLE,
+            covered.get(`${r}:${c}`) ?? { rowSpan: 1, colSpan: 1, covered: false },
+          )
+        })
+        .join('')
+      return `<a:tr h="${height}">${cells}</a:tr>`
+    })
+    .join('')
+  const totalWidth = widths.reduce((sum, value) => sum + value, 0)
+  const totalHeight = heights.reduce((sum, value) => sum + value, 0)
+  const raw = `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${id}" name="${escapeXmlText(name)}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${totalWidth}" cy="${totalHeight}"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1"/><a:tblGrid>${grid}</a:tblGrid>${rows}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`
+  const standalone = raw.replace(
+    '<p:graphicFrame>',
+    `<p:graphicFrame xmlns:a="${A_NS}" xmlns:p="${P_NS}">`,
+  )
+  const fragment = parseXml(standalone)
+  if (!fragment?.documentElement) return null
+  return doc.importNode(fragment.documentElement, true)
+}
+
+function appendNewTables(
+  doc: Document,
+  tables: readonly PptxNewTable[] | undefined,
+  cx: number,
+  cy: number,
+): PptxPatchReason | null {
+  if (!tables || tables.length === 0) return null
+  const spTree = descendants(doc.documentElement, 'spTree')[0]
+  if (!spTree) return 'slide-missing'
+  let maxId = 1
+  const names = new Set<string>()
+  for (const cNvPr of descendants(doc.documentElement, 'cNvPr')) {
+    const numeric = Number.parseInt(cNvPr.getAttribute('id') ?? '', 10)
+    if (Number.isFinite(numeric)) maxId = Math.max(maxId, numeric)
+    const name = cNvPr.getAttribute('name')
+    if (name) names.add(name)
+  }
+  const extLst = directChildren(spTree, 'extLst')[0] ?? null
+  for (let index = 0; index < tables.length; index += 1) {
+    const table = tables[index]
+    if (!table) continue
+    const id = ++maxId
+    let ordinal = 1
+    while (names.has(`表格 ${ordinal}`)) ordinal += 1
+    const requestedName = table.name?.trim()
+    const name = requestedName && !names.has(requestedName) ? requestedName : `表格 ${ordinal}`
+    names.add(name)
+    const x = Math.round(cx * 0.12)
+    const y = Math.round(cy * (0.3 + index * 0.05))
+    const element = buildNewTableElement(doc, id, name, table, x, y, cx, cy)
+    if (!element) return 'xml-failed'
+    if (extLst) spTree.insertBefore(element, extLst)
+    else spTree.appendChild(element)
+  }
+  return null
+}
+
 function buildBlankSlideXml(
   cx: number,
   cy: number,
@@ -1677,6 +1880,7 @@ function buildBlankSlideXml(
   bodyStyle?: PptxTextStyle,
   extraTextBoxes?: readonly PptxNewTextBox[],
   extraShapes?: readonly PptxNewShape[],
+  addedTables?: readonly PptxNewTable[],
   background?: string | null,
   transition?: PptxSlideTransition | null,
   hidden?: boolean,
@@ -1686,7 +1890,8 @@ function buildBlankSlideXml(
     !titleStyle &&
     !bodyStyle &&
     (!extraTextBoxes || extraTextBoxes.length === 0) &&
-    (!extraShapes || extraShapes.length === 0)
+    (!extraShapes || extraShapes.length === 0) &&
+    (!addedTables || addedTables.length === 0)
   )
     return xml
   const doc = parseXml(xml)
@@ -1705,6 +1910,8 @@ function buildBlankSlideXml(
   if (appendError) return null
   const shapesError = appendBasicShapes(doc, extraShapes, cx, cy)
   if (shapesError) return null
+  const tablesError = appendNewTables(doc, addedTables, cx, cy)
+  if (tablesError) return null
   return serializeXml(doc, xml)
 }
 
@@ -2241,6 +2448,8 @@ function applySlideEdits(
     const imageError = applySlideImageOps(doc, imageOps, cx, cy)
     if (imageError) return imageError
   }
+  const tablesError = appendNewTables(doc, plan.addedTables, cx, cy)
+  if (tablesError) return tablesError
   return null
 }
 
@@ -2499,6 +2708,7 @@ async function patchPptxDeck(
         spec.bodyStyle,
         spec.extraTextBoxes,
         spec.extraShapes,
+        spec.addedTables,
         spec.background,
         spec.transition,
         spec.hidden,
@@ -2541,6 +2751,7 @@ async function patchPptxDeck(
       added += 1
       contentEdits += spec.extraTextBoxes?.length ?? 0
       contentEdits += spec.extraShapes?.length ?? 0
+      contentEdits += spec.addedTables?.length ?? 0
       continue
     }
     const source = originalByIndex.get(spec.sourceIndex)
@@ -2573,7 +2784,8 @@ async function patchPptxDeck(
       (spec.deletedTextSources?.length ?? 0) +
       (spec.addedTextBoxes?.length ?? 0) +
       imageEditCount +
-      shapeEditCount
+      shapeEditCount +
+      (spec.addedTables?.length ?? 0)
     const targetPath =
       spec.kind === 'keep' ? source.slidePath : `ppt/slides/slide${nextSlideNum++}.xml`
     let relsXml: string | undefined =

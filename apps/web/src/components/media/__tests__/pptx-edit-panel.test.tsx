@@ -476,6 +476,43 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
     expect(deck.slides[0]?.background).toBe('#DBEAFE')
   })
 
+  it('支持插入新表格并编辑单元格后保存写回', async () => {
+    const bytes = await makePptx()
+    const saved: { blob: Blob; name: string }[] = []
+    render(
+      <PptxEditPanel
+        file={
+          new Blob([bytes], {
+            type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          })
+        }
+        name="插入表格验证.pptx"
+        onClose={() => {}}
+        onSaved={(blob, name) => {
+          saved.push({ blob, name })
+        }}
+      />,
+    )
+
+    await screen.findByTestId('pptx-edit-add-table')
+    fireEvent.click(screen.getByTestId('pptx-edit-add-table'))
+    const firstCell = (await screen.findByTestId(
+      'pptx-edit-cell-1-1000-0-0',
+    )) as HTMLTextAreaElement
+    fireEvent.change(firstCell, { target: { value: '新表格内容' } })
+    fireEvent.click(screen.getByTestId('pptx-edit-save'))
+    await waitFor(() => expect(saved).toHaveLength(1))
+    const deck = await parsePptxVisual(await saved[0]!.blob.arrayBuffer())
+    const tableShape = deck.slides[0]?.shapes.find(
+      (shape) => shape.kind === 'table' && shape.name === '表格 1',
+    )
+    expect(tableShape?.kind).toBe('table')
+    if (tableShape?.kind !== 'table') return
+    expect(tableShape.rows).toHaveLength(3)
+    expect(tableShape.rows[0]).toHaveLength(3)
+    expect(tableShape.cellTexts[0]?.[0]).toBe('新表格内容')
+  })
+
   it('支持将当前幻灯片设为放映时隐藏并写回演示文稿', async () => {
     const bytes = await makePptx()
     const saved: { blob: Blob; name: string }[] = []
