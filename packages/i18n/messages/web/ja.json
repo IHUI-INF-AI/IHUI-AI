@@ -16909,7 +16909,7 @@
     "realtimeVoiceHintIdle": "マイクを押して話しかけてください",
     "realtimeVoiceHintConnecting": "音声を接続しています…",
     "realtimeVoiceHintListening": "どうぞ、聞いています",
-    "realtimeVoiceHintThinking": "聞き取りました、整理しています",
+    "realtimeVoiceHintThinking": "考え中です。話しかければすぐ変更できます",
     "realtimeVoiceHintSpeaking": "話しています。いつでも中断できます",
     "realtimeVoiceHintError": "マイクまたはネットワークを確認してください",
     "realtimeVoiceFirstAudio": "初回応答 {ms} ミリ秒",

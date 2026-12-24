@@ -16889,7 +16889,7 @@
     "realtimeVoiceHintIdle": "点麦克风直接说话",
     "realtimeVoiceHintConnecting": "正在把声音接上…",
     "realtimeVoiceHintListening": "你说，我听着",
-    "realtimeVoiceHintThinking": "听到了，让我组织一下",
+    "realtimeVoiceHintThinking": "还在想，直接开口就能改口",
     "realtimeVoiceHintSpeaking": "我在说，你随时能打断",
     "realtimeVoiceHintError": "检查一下麦克风或网络",
     "realtimeVoiceFirstAudio": "首响 {ms} 毫秒",

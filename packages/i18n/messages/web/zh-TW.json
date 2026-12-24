@@ -16879,7 +16879,7 @@
     "realtimeVoiceHintIdle": "點麥克風直接說話",
     "realtimeVoiceHintConnecting": "正在把聲音接上…",
     "realtimeVoiceHintListening": "你說，我聽著",
-    "realtimeVoiceHintThinking": "聽到了，讓我組織一下",
+    "realtimeVoiceHintThinking": "還在想，直接開口就能改口",
     "realtimeVoiceHintSpeaking": "我在說，你隨時能打斷",
     "realtimeVoiceHintError": "檢查一下麥克風或網路",
     "realtimeVoiceFirstAudio": "首響 {ms} 毫秒",

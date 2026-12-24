@@ -16879,7 +16879,7 @@
     "realtimeVoiceHintIdle": "Tap the mic to start talking",
     "realtimeVoiceHintConnecting": "Connecting your audio…",
     "realtimeVoiceHintListening": "Go ahead, I'm listening",
-    "realtimeVoiceHintThinking": "Got it, let me think",
+    "realtimeVoiceHintThinking": "Still thinking — speak up to change it",
     "realtimeVoiceHintSpeaking": "I'm speaking — interrupt anytime",
     "realtimeVoiceHintError": "Check your microphone or network",
     "realtimeVoiceFirstAudio": "First audio in {ms} ms",
