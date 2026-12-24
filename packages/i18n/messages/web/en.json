@@ -41266,7 +41266,12 @@
     "highlightTitle": "Text highlight",
     "clearHighlightAria": "{name} clear highlight",
     "clearHighlight": "Clear highlight",
-    "cellHighlightAria": "{name} text highlight"
+    "cellHighlightAria": "{name} text highlight",
+    "verticalAlign": "Vertical align",
+    "verticalAlignAria": "{name} vertical alignment",
+    "verticalTop": "Top",
+    "verticalCenter": "Center",
+    "verticalBottom": "Bottom"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "Failed to read the spreadsheet. Make sure the file is not corrupted.",

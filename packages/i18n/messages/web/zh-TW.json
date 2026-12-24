@@ -41281,7 +41281,12 @@
     "highlightTitle": "文字醒目提示",
     "clearHighlightAria": "{name} 清除醒目提示",
     "clearHighlight": "清除醒目提示",
-    "cellHighlightAria": "{name} 文字醒目提示"
+    "cellHighlightAria": "{name} 文字醒目提示",
+    "verticalAlign": "垂直對齊",
+    "verticalAlignAria": "{name} 垂直對齊",
+    "verticalTop": "頂部",
+    "verticalCenter": "居中",
+    "verticalBottom": "底部"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "讀取試算表檔案失敗，請確認檔案沒有損毀。",

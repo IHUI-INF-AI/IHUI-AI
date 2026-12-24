@@ -41270,7 +41270,12 @@
     "highlightTitle": "テキストのハイライト",
     "clearHighlightAria": "{name} のハイライトを解除",
     "clearHighlight": "ハイライトを解除",
-    "cellHighlightAria": "{name} のテキストハイライト"
+    "cellHighlightAria": "{name} のテキストハイライト",
+    "verticalAlign": "垂直方向の配置",
+    "verticalAlignAria": "{name} の垂直方向の配置",
+    "verticalTop": "上揃え",
+    "verticalCenter": "中央揃え",
+    "verticalBottom": "下揃え"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "スプレッドシートの読み込みに失敗しました。ファイルが破損していないか確認してください。",

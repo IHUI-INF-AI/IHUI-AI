@@ -41270,7 +41270,12 @@
     "highlightTitle": "텍스트 강조",
     "clearHighlightAria": "{name} 강조 지우기",
     "clearHighlight": "강조 지우기",
-    "cellHighlightAria": "{name} 텍스트 강조"
+    "cellHighlightAria": "{name} 텍스트 강조",
+    "verticalAlign": "세로 정렬",
+    "verticalAlignAria": "{name} 세로 정렬",
+    "verticalTop": "위쪽",
+    "verticalCenter": "가운데",
+    "verticalBottom": "아래쪽"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "스프레드시트를 읽지 못했습니다. 파일이 손상되지 않았는지 확인하세요.",

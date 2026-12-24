@@ -64,6 +64,7 @@ export type PptxPatchReason =
   | 'deck-failed'
 
 export type PptxTextAlign = 'left' | 'center' | 'right' | 'justify'
+export type PptxVerticalAlign = 'top' | 'center' | 'bottom'
 
 export interface PptxTextStyle {
   readonly fontSizePt?: number
@@ -80,6 +81,8 @@ export interface PptxTextStyle {
   /** 文本高亮底色；传 null 或空字符串表示清除高亮。 */
   readonly highlight?: string | null
   readonly align?: PptxTextAlign
+  /** 文本框内文字的垂直对齐方式。 */
+  readonly verticalAlign?: PptxVerticalAlign
   /** 行距百分比（100 = 单倍行距）。 */
   readonly lineSpacing?: number
   readonly bullet?: PptxBulletStyle
@@ -96,6 +99,7 @@ export interface PptxTextStyleState {
   readonly color: string
   readonly highlight: string | null
   readonly align: PptxTextAlign
+  readonly verticalAlign: PptxVerticalAlign
   readonly lineSpacing: number
   readonly bullet: PptxBulletStyle
 }
@@ -461,6 +465,7 @@ function blockStyle(shape: PptxTextShape): PptxTextStyleState {
     color: firstRun?.color ?? '#111827',
     highlight: firstRun?.highlight ?? null,
     align: firstParagraph?.align ?? 'left',
+    verticalAlign: shape.alignY,
     lineSpacing: firstParagraph?.lineSpacing ?? 100,
     bullet: firstParagraph?.bulletStyle ?? 'none',
   }
@@ -511,6 +516,22 @@ function applyTextStyle(doc: Document, txBody: Element, style: PptxTextStyle): v
     style.bullet === 'none' || style.bullet === 'dot' || style.bullet === 'dash'
       ? style.bullet
       : null
+  const verticalAnchor =
+    style.verticalAlign === 'center'
+      ? 'ctr'
+      : style.verticalAlign === 'bottom'
+        ? 'b'
+        : style.verticalAlign === 'top'
+          ? 't'
+          : null
+  if (verticalAnchor) {
+    let bodyPr = Array.from(txBody.children).find((el) => el.localName === 'bodyPr')
+    if (!bodyPr) {
+      bodyPr = doc.createElementNS(A_NS, 'a:bodyPr')
+      txBody.insertBefore(bodyPr, txBody.firstChild)
+    }
+    bodyPr.setAttribute('anchor', verticalAnchor)
+  }
 
   for (const paragraph of paragraphs) {
     let pPr = Array.from(paragraph.children).find((el) => el.localName === 'pPr')

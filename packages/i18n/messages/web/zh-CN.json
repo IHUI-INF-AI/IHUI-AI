@@ -41281,7 +41281,12 @@
     "highlightTitle": "文本高亮",
     "clearHighlightAria": "{name} 清除高亮",
     "clearHighlight": "清除高亮",
-    "cellHighlightAria": "{name} 文字高亮"
+    "cellHighlightAria": "{name} 文字高亮",
+    "verticalAlign": "垂直对齐",
+    "verticalAlignAria": "{name} 垂直对齐",
+    "verticalTop": "顶部",
+    "verticalCenter": "居中",
+    "verticalBottom": "底部"
   },
   "xlsxEdit": {
     "reasonNotXlsx": "读取表格文件失败，请确认文件没有损坏。",
