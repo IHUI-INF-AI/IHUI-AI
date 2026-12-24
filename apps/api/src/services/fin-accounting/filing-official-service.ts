@@ -19,10 +19,12 @@ import { CdpSession, findOfficialTarget } from '../official-channel/cdp-client.j
 import { isOfficialTaxUrl } from '../official-channel/official-domains.js'
 import {
   ensureTaxPageLoggedIn,
+  openTaxPortalTarget,
   readTaxPageInfo,
   TAX_HOME_URL,
   vaultSessionAvailability,
 } from '../official-channel/tax-session-bootstrap.js'
+import { dispatchDesktopBrowserAction } from '../../routes/agent-control.js'
 import {
   StepError,
   isCommitStep,
@@ -740,13 +742,31 @@ export function buildOfficialScanGuidance(
   return { summary, stepHints, warnings }
 }
 
-export async function openTaxSession(): Promise<CdpSession> {
-  const target = await findOfficialTarget((url) => isOfficialTaxUrl(url))
+export async function openTaxSession(userId?: string | null): Promise<CdpSession> {
+  let target = await findOfficialTarget((url) => isOfficialTaxUrl(url))
+  let autoOpenFailure: string | null = null
+  if (!target) {
+    const opened = await openTaxPortalTarget({
+      userId,
+      initialTarget: target,
+      findTarget: () => findOfficialTarget((url) => isOfficialTaxUrl(url)),
+      openPage: (uid) =>
+        dispatchDesktopBrowserAction({
+          userId: uid,
+          action: 'navigate',
+          params: { url: TAX_HOME_URL },
+          timeoutMs: 20_000,
+        }),
+    })
+    target = opened.target
+    autoOpenFailure = opened.failureReason
+  }
   if (!target) {
     const availability = await vaultSessionAvailability()
+    const autoOpenNote = autoOpenFailure ? `自动打开税局页面未成功：${autoOpenFailure}。` : ''
     const message = availability.hasSession
-      ? `内置浏览器尚未打开电子税务局页面；管理员号池保活会话可用（状态：${availability.state ?? '未知'}），请先在内置浏览器打开 ${TAX_HOME_URL}（可用桌面浏览器导航自动打开），系统会自动用号池会话补种登录态，无需重新登录。`
-      : `内置浏览器里没有电子税务局页面，管理员号池也没有可用登录会话。请先在内置浏览器打开 ${TAX_HOME_URL} 并完成一次企业登录，之后由号池自动保活。`
+      ? `${autoOpenNote}内置浏览器尚未打开电子税务局页面；管理员号池保活会话可用（状态：${availability.state ?? '未知'}），请保持智汇AI桌面端在线并重试，或用桌面浏览器导航打开 ${TAX_HOME_URL}，系统会自动用号池会话补种登录态，无需重新登录。`
+      : `${autoOpenNote}内置浏览器里没有电子税务局页面，管理员号池也没有可用登录会话。请保持智汇AI桌面端在线并打开 ${TAX_HOME_URL} 完成一次企业登录，之后由号池自动保活。`
     throw new AppError(message, 409, 'FILING_OFFICIAL_SESSION_MISSING')
   }
   const session = await CdpSession.open(target)
@@ -769,10 +789,10 @@ export async function openTaxSession(): Promise<CdpSession> {
 }
 
 /** 扫描当前电子税务局页面:只读取按钮/输入项/下拉/iframe 与提示,不点击不提交,供 AI 校准脚本 */
-export async function scanFilingOfficialPage(returnId: string) {
+export async function scanFilingOfficialPage(returnId: string, userId?: string | null) {
   const row = await getReturn(returnId)
   const script = await loadFilingOfficialScript(row.taxType)
-  const session = await openTaxSession()
+  const session = await openTaxSession(userId)
   try {
     const raw = await session.evaluate<unknown>(TAX_PAGE_SCAN_EXPRESSION)
     const scan = normalizeTaxPageScan(raw)
@@ -824,12 +844,12 @@ async function recordOfficialFailure(
 }
 
 /** 预检:真实打开电子税务局页面执行到提交动作之前就停住,不发送申报 */
-export async function preflightFilingReturnOfficial(returnId: string) {
+export async function preflightFilingReturnOfficial(returnId: string, userId?: string | null) {
   const row = await getReturn(returnId)
   const script = await loadFilingOfficialScript(row.taxType)
   const pre = evaluateFilingOfficialPreflight({ status: row.status, steps: script.steps })
   if (!pre.ok) throw new AppError(pre.message, 409, pre.code)
-  const session = await openTaxSession()
+  const session = await openTaxSession(userId)
   try {
     const vars = buildFilingOfficialVars(row)
     const result = await runSteps(session, script.steps, vars, { stopBeforeCommit: true })
@@ -881,7 +901,7 @@ export async function runFilingReturnOfficial(
   })
   if (!readiness.ok) throw new AppError(readiness.message, 409, readiness.code)
 
-  const session = await openTaxSession()
+  const session = await openTaxSession(input.userId)
   let result: StepRunResult
   try {
     const vars = buildFilingOfficialVars(row)

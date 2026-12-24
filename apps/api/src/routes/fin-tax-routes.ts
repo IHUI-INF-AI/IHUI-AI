@@ -633,7 +633,8 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
     '/filing/returns/:id/official/scan',
     async (request, reply) => {
       const { id } = request.params as { id: string }
-      await guard(reply, () => scanFilingOfficialPage(id))
+      const userId = userIdOf(request) ?? undefined
+      await guard(reply, () => scanFilingOfficialPage(id, userId))
     },
   )
 
@@ -641,7 +642,8 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
     '/filing/returns/:id/official/preflight',
     async (request, reply) => {
       const { id } = request.params as { id: string }
-      await guard(reply, () => preflightFilingReturnOfficial(id))
+      const userId = userIdOf(request) ?? undefined
+      await guard(reply, () => preflightFilingReturnOfficial(id, userId))
     },
   )
 
@@ -720,7 +722,8 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
     '/filing-tasks/:id/payment-official/scan',
     async (request, reply) => {
       const { id } = request.params as { id: string }
-      await guard(reply, () => scanFilingTaskPaymentPage(id))
+      const userId = userIdOf(request) ?? undefined
+      await guard(reply, () => scanFilingTaskPaymentPage(id, userId))
     },
   )
 
@@ -728,7 +731,8 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
     '/filing-tasks/:id/payment-official/preflight',
     async (request, reply) => {
       const { id } = request.params as { id: string }
-      await guard(reply, () => preflightFilingTaskPaymentOfficial(id))
+      const userId = userIdOf(request) ?? undefined
+      await guard(reply, () => preflightFilingTaskPaymentOfficial(id, userId))
     },
   )
 
@@ -826,12 +830,14 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
 
   server.post('/filing-tasks/:id/certificate-official/scan', async (request, reply) => {
     const { id } = request.params as { id: string }
-    await guard(reply, () => scanFilingTaskCertificatePage(id))
+    const userId = userIdOf(request) ?? undefined
+    await guard(reply, () => scanFilingTaskCertificatePage(id, userId))
   })
 
   server.post('/filing-tasks/:id/certificate-official/preflight', async (request, reply) => {
     const { id } = request.params as { id: string }
-    await guard(reply, () => preflightFilingTaskCertificate(id))
+    const userId = userIdOf(request) ?? undefined
+    await guard(reply, () => preflightFilingTaskCertificate(id, userId))
   })
 
   server.post('/filing-tasks/:id/certificate-official/run', async (request, reply) => {

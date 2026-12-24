@@ -444,10 +444,10 @@ export async function saveFilingTaskPaymentOfficialScript(
 }
 
 /** 只读扫描当前电子税务局缴款页面,供 AI 依据真实页面编写/校准缴款脚本 */
-export async function scanFilingTaskPaymentPage(taskId: string) {
+export async function scanFilingTaskPaymentPage(taskId: string, userId?: string | null) {
   const task = await getPaymentTask(taskId)
   const script = await loadPaymentOfficialScript(task.taxType)
-  const session = await openTaxSession()
+  const session = await openTaxSession(userId)
   try {
     const raw = await session.evaluate<unknown>(TAX_PAGE_SCAN_EXPRESSION)
     const scan = normalizeTaxPageScan(raw)
@@ -476,12 +476,12 @@ export async function scanFilingTaskPaymentPage(taskId: string) {
 }
 
 /** 缴款预检:真实打开缴款页面执行到最终缴款按钮之前停住,绝不点击付款 */
-export async function preflightFilingTaskPaymentOfficial(taskId: string) {
+export async function preflightFilingTaskPaymentOfficial(taskId: string, userId?: string | null) {
   const task = await getPaymentTask(taskId)
   const script = await loadPaymentOfficialScript(task.taxType)
   const pre = evaluatePaymentPreflight({ status: task.status, steps: script.steps })
   if (!pre.ok) throw new AppError(pre.message, 409, pre.code)
-  const session = await openTaxSession()
+  const session = await openTaxSession(userId)
   try {
     const result = await runSteps(session, script.steps, buildPaymentVars(task), {
       stopBeforeCommit: true,
@@ -588,7 +588,7 @@ export async function runFilingTaskPaymentOfficial(
   })
   if (!readiness.ok) throw new AppError(readiness.message, 409, readiness.code)
 
-  const session = await openTaxSession()
+  const session = await openTaxSession(input.userId)
   let result: Awaited<ReturnType<typeof runSteps>>
   try {
     result = await runSteps(session, script.steps, buildPaymentVars(task))

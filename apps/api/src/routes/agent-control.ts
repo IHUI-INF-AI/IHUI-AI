@@ -48,9 +48,11 @@ import { randomUUID } from 'node:crypto'
 import { secretsEqual } from '../plugins/internal-service-token.js'
 import type {
   AgentActionAssignment,
+  AgentActionErrorCode,
   AgentActionRequest,
   AgentActionResponse,
   AgentControlCapability,
+  DesktopBrowserActionType,
 } from '@ihui/types'
 import { authenticate, checkAuth, checkAuthOrInternalService } from '../plugins/auth.js'
 import { isVerifiedAgentControlInternalCall } from '../utils/internal-principal.js'
@@ -126,6 +128,12 @@ export interface PendingRequest {
 
 /** requestId → PendingRequest */
 const _pending = new Map<string, PendingRequest>()
+
+/**
+ * 路由插件注册时绑定的推送出口(异步进程内调用). 为空表示 API 尚未完成
+ * agent-control 路由装配,内部派发应明确返回未连接,不静默丢指令.
+ */
+let _agentControlPush: ((userId: string, payload: unknown) => void) | null = null
 
 /**
  * 被丢弃/无身份回执的计数(必须可见,不得静默):
@@ -348,6 +356,109 @@ const capabilitySchema = z.object({
   reportedAt: z.string(),
 })
 
+export interface DesktopBrowserActionDispatchInput {
+  userId: string
+  action: DesktopBrowserActionType
+  params?: Record<string, unknown>
+  timeoutMs?: number
+  targetInstanceId?: string
+}
+
+function failedActionResponse(
+  requestId: string,
+  errorMessage: string,
+  errorCode: AgentActionErrorCode,
+  durationMs = 0,
+): AgentActionResponse {
+  return {
+    requestId,
+    success: false,
+    error: errorMessage,
+    errorCode,
+    durationMs,
+    executedBy: 'unknown',
+  }
+}
+
+/**
+ * 派发一条 agent.action 并等待端侧回执. API 路由 /execute 与内部调用(如财税自动打开
+ * 电子税务局)共用此实现,避免两套择端/回执/超时口径漂移.
+ */
+async function dispatchAgentActionWithPush(
+  req: AgentActionRequest,
+  push: (userId: string, payload: unknown) => void,
+): Promise<AgentActionResponse> {
+  const ep = findEndpointByCategory(req.category, req.userId, req.targetInstanceId, req.action)
+  if (!ep) {
+    const anyEp = findEndpointByCategory(req.category, req.userId, req.targetInstanceId)
+    const staleEndpoint = !!anyEp && req.category === 'desktop_browser'
+    return failedActionResponse(
+      req.requestId,
+      staleEndpoint
+        ? `${CATEGORY_LABEL[req.category]}版本过旧,不支持动作 ${req.action},请升级桌面端;或让用户手动完成这一步`
+        : `${CATEGORY_LABEL[req.category]}未连接`,
+      staleEndpoint ? 'UNSUPPORTED_ACTION' : 'TARGET_NOT_CONNECTED',
+    )
+  }
+  const assignment: AgentActionAssignment = {
+    endpoint: ep.capability.endpoint,
+    instanceId: ep.capability.instanceId,
+    token: randomUUID(),
+  }
+  const payload = {
+    type: 'agent.action',
+    request: { ...req, ordinal: ordinalForDispatch(ep.capability.instanceId, req.requestId) },
+    assignment,
+  }
+  try {
+    push(ep.userId, payload)
+  } catch (err) {
+    return failedActionResponse(
+      req.requestId,
+      `Failed to push notification: ${toUserFriendlyMessage(err)}`,
+      'EXECUTION_FAILED',
+    )
+  }
+  const timeoutMs = req.timeout ?? 30000
+  return new Promise<AgentActionResponse>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      if (_pending.has(req.requestId)) {
+        _pending.delete(req.requestId)
+        resolve(failedActionResponse(req.requestId, `执行超时(${timeoutMs} 毫秒)`, 'TIMEOUT', timeoutMs))
+      }
+    }, timeoutMs)
+    _pending.set(req.requestId, {
+      resolve,
+      reject,
+      timer,
+      startedAt: Date.now(),
+      userId: ep.userId,
+      assignment,
+    })
+  })
+}
+
+/** 供 API 内部服务调用桌面端内置浏览器动作(只用于已鉴权的服务端流程,不替代 HTTP /execute 鉴权). */
+export async function dispatchDesktopBrowserAction(
+  input: DesktopBrowserActionDispatchInput,
+): Promise<AgentActionResponse> {
+  const requestId = randomUUID()
+  if (!_agentControlPush) {
+    return failedActionResponse(requestId, '桌面端内置浏览器未连接', 'TARGET_NOT_CONNECTED')
+  }
+  const timeoutMs = Math.min(120000, Math.max(1000, Math.trunc(input.timeoutMs ?? 20000)))
+  const req: AgentActionRequest = {
+    requestId,
+    category: 'desktop_browser',
+    action: input.action,
+    params: input.params ?? {},
+    userId: input.userId,
+    timeout: timeoutMs,
+    ...(input.targetInstanceId ? { targetInstanceId: input.targetInstanceId } : {}),
+  }
+  return dispatchAgentActionWithPush(req, _agentControlPush)
+}
+
 const executeSchema = z.object({
   requestId: z.string().min(1).max(100),
   category: z.enum([
@@ -390,6 +501,8 @@ const resultSchema = z.object({
 // ---------------------------------------------------------------------------
 
 export const agentControlRoutes: FastifyPluginAsync = async (server) => {
+  _agentControlPush = (userId, payload) => server.pushNotification(userId, payload)
+
   // -------------------------------------------------------------------------
   // POST /capability - 上报端能力
   // -------------------------------------------------------------------------
@@ -492,87 +605,11 @@ export const agentControlRoutes: FastifyPluginAsync = async (server) => {
       }
     }
 
-    // 找到对应类型的端(带 userId 过滤,2026-08-16 多用户隔离)
-    // 2026-12-03:再按具体动作过滤 —— 旧桌面壳申报 15 个动作时,
-    // handoff/resume/control 不能投给它(投进去只会得到 UNSUPPORTED_ACTION)。
-    const ep = findEndpointByCategory(req.category, req.userId, req.targetInstanceId, req.action)
-    if (!ep) {
-      // 区分"没连"与"连了但旧版不支持这个动作":后者的出路是升级桌面端,
-      // 不是去检查连接,错误码与文案必须分开,否则用户按错方向排查。
-      const anyEp = findEndpointByCategory(req.category, req.userId, req.targetInstanceId)
-      const staleEndpoint = !!anyEp && req.category === 'desktop_browser'
-      const response: AgentActionResponse = {
-        requestId: req.requestId,
-        success: false,
-        error: staleEndpoint
-          ? `${CATEGORY_LABEL[req.category]}版本过旧,不支持动作 ${req.action},请升级桌面端;或让用户手动完成这一步`
-          : `${CATEGORY_LABEL[req.category]}未连接`,
-        errorCode: staleEndpoint ? 'UNSUPPORTED_ACTION' : 'TARGET_NOT_CONNECTED',
-        durationMs: 0,
-        executedBy: 'unknown',
-      }
-      return reply.send(success(response))
-    }
-
-    // 通过 WebSocket 推送给端。
-    // 定址投递(2026-09-26):WS 会话模型只有 userId→连接集合,pushNotification 结构上
-    // 只能按用户广播,改不了(不得为此动 ws-notifications)。故载荷自带 assignment 目标身份:
-    // 非目标端据此自行忽略(客户端自律),_pending 记下期望身份供 /result 对账(服务端强制)。
-    const assignment: AgentActionAssignment = {
-      endpoint: ep.capability.endpoint,
-      instanceId: ep.capability.instanceId,
-      token: randomUUID(),
-    }
-    // G-86:派发时盖上协议序号(服务端权威,executeSchema 已剥掉调用方自报的 ordinal)。
-    const payload = {
-      type: 'agent.action',
-      request: { ...req, ordinal: ordinalForDispatch(ep.capability.instanceId, req.requestId) },
-      assignment,
-    }
     try {
-      server.pushNotification(ep.userId, payload)
-    } catch (err) {
-      const response: AgentActionResponse = {
-        requestId: req.requestId,
-        success: false,
-        error: `Failed to push notification: ${toUserFriendlyMessage(err)}`,
-        errorCode: 'EXECUTION_FAILED',
-        durationMs: 0,
-        executedBy: 'unknown',
-      }
-      return reply.send(success(response))
-    }
-
-    // 等待结果(用 pending Map + Promise + 超时)
-    const timeoutMs = req.timeout ?? 30000
-    const responsePromise = new Promise<AgentActionResponse>((resolve, reject) => {
-      const timer = setTimeout(() => {
-        if (_pending.has(req.requestId)) {
-          _pending.delete(req.requestId)
-          resolve({
-            requestId: req.requestId,
-            success: false,
-            error: `执行超时(${timeoutMs} 毫秒)`,
-            errorCode: 'TIMEOUT',
-            durationMs: timeoutMs,
-            executedBy: 'unknown',
-          })
-        }
-      }, timeoutMs)
-
-      _pending.set(req.requestId, {
-        resolve,
-        reject,
-        timer,
-        startedAt: Date.now(),
-        // F-08:目标端点属主即唯一可回执者(取注册端点上的 userId,不采信请求体)。
-        userId: ep.userId,
-        assignment,
-      })
-    })
-
-    try {
-      const response = await responsePromise
+      const response = await dispatchAgentActionWithPush(
+        req,
+        (userId, payload) => server.pushNotification(userId, payload),
+      )
       return reply.send(success(response))
     } catch (err) {
       return reply.status(500).send(error(500, toUserFriendlyMessage(err)))
