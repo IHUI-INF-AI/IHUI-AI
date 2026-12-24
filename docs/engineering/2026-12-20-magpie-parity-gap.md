@@ -3937,3 +3937,14 @@
 - **验证读数**：`artifacts-admin-icon.test.ts` **2/2** 通过；Prettier 通过；新前端文件已注入水印；快照不含完整 `apps/web` 依赖图，未运行整站 Web 类型检查。
 - **复用说明**：复用现有管理面板、`AdminArtifact.icon` 类型、`/api/admin/relay/artifacts/meta` 管理接口与 `relay-magpie-artifacts-manage.ts` 的 icon 校验/存储，未新增后端字段、接口或第二套状态。
 - **边界说明**：平台独占：Web 管理端（管理员运维面板，RN/小程序无对应管理屏）；本轮未做真实浏览器截图验收，生产独立服务器尚未部署本批。
+
+### 第 520 批（2026-12-25）：通话管线自动听写语音输入（外壳麦克风采集 + 能量端点检测 + `call` 能力复用听写端点）
+
+- **缺口与目标**：上游 Viewer Shell 的全语音通话里，页面不用自己录音，外壳直接采集麦克风、做语音活动检测并在停顿后自动把话发给模型；本仓此前通话是手动输入管线，外壳虽有 `mute`/`holdTurn`/`endTurn` RPC 与听写端点，但二者互不相通，声明 `call` 的页面无法复用听写做免手打字。
+- **实现**：
+  - `relay-magpie-artifacts-dictation-api.ts` 放宽能力校验：版本声明 `dictation` 或 `call` 任一即可使用 `/_api/dictation`，错误文案同步调整；原有 loopback、外壳令牌、版本号、Content-Type 与语言校验保持不变。
+  - `relay-magpie-artifacts-shell.ts` 新增通话自动听写链路：进入 `listening` 且未静音/未挂起时申请一次麦克风，循环用 `MediaRecorder` 分片录音，同时用 `AnalyserNode` 计算能量做简单端点检测（RMS 阈值 0.025、静音 900ms、单段最长 6 秒、无人声 8 秒重开）；只把人声片段发往 `/{api}/_api/dictation`，识别结果按顺序触发 `sendCallTurn` 走既有 HTTP `turn` 管线并播放回复语音，不并发抢话。
+  - 抽取 `sendCallTurn(text, note)` 统一处理 `type`/`note` 与自动听写：取走挂起画面帧、切到 `thinking`、失败恢复 `listening`、普通话轮套用既有 `deliverCallReply`；`holdTurn`/`endTurn` 真正暂停与恢复采集，`mute`/静音按钮/挂断释放麦克风与录音器，`setLanguage` 同步更新后续听写语言；麦克风被拒或断开时标记 `micFailed` 并向前页发 `call-ev` 错误，不弹出阻塞对话框。
+- **验证读数**：`relay-magpie-artifacts-dictation.test.ts`、`relay-magpie-artifacts-call.test.ts`、`relay-magpie-artifacts-dictation-runtime.test.ts`、`relay-magpie-artifacts-shell-tools.test.ts` 四文件 **11/11** 通过（新增 call-only 版本可调用听写端点用例）；隔离 TypeScript `[api] TOTAL_DIAGS 53 MY_DIAGS 0`；Prettier 通过；外壳脚本经 `new Function` 解析通过。
+- **复用说明**：复用既有 `dictPickType`/`dictFetchPiece` 听写请求构造、`MediaRecorder` 录音、`handleCallRPC` 的 `mute`/`holdTurn`/`endTurn`/`setLanguage`、`deliverCallReply` 与 `emitCallEv`，只新增外壳内部 `callMic*` 状态机与统一 `sendCallTurn`，未新增后端接口或第二套听写端点。
+- **边界说明**：这是 HTTP 管线语音输入，不是全双工实时 WebSocket（`/a/{ref}/_api/call/ws` 仍未实现）；端点检测是本地能量阈值而非服务端 VAD，嘈杂环境下可能误触发或切段；未在真实浏览器/真机做麦克风授权与语音链路截图验收，生产独立服务器尚未部署本批。

@@ -112,14 +112,15 @@ export async function handleArtifactDictation(
         ? askedVersion
         : (meta.versions[meta.versions.length - 1]?.n ?? 0)
     const version = meta.versions.find((v) => v.n === n)
-    if (
-      !version?.capabilities ||
-      !Object.prototype.hasOwnProperty.call(version.capabilities, 'dictation')
-    ) {
+    const declared =
+      !!version?.capabilities &&
+      (Object.prototype.hasOwnProperty.call(version.capabilities, 'dictation') ||
+        Object.prototype.hasOwnProperty.call(version.capabilities, 'call'))
+    if (!declared) {
       throw new ArtifactDictationError(
         403,
         'not_granted',
-        "this version of the page doesn't declare dictation",
+        "this version of the page doesn't declare dictation or call",
       )
     }
     const ctype = (headerOf(request, 'content-type').split(';')[0] ?? '').trim().toLowerCase()
