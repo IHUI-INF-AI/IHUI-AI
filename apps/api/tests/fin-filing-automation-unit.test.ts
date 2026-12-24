@@ -9,6 +9,7 @@ import {
   autoCheckBriefOf,
   clampWithinDays,
   planAccrualBackfill,
+  resolveAutomationDerivationPath,
   resolvePaidDateOf,
   runFinTaxAutomationOnce,
   sortFilingTasksForAutomation,
@@ -83,6 +84,41 @@ describe('报税自动化任务排序', () => {
       'cit',
       'vat-2',
     ])
+  })
+})
+
+describe('报税自动化手工税种取数路径', () => {
+  it('有确定性取数器的税种走自动取数', () => {
+    expect(
+      resolveAutomationDerivationPath({ taxType: 'VAT', taxableBase: null, taxAmount: null }),
+    ).toBe('auto')
+    expect(
+      resolveAutomationDerivationPath({ taxType: 'IIT', taxableBase: '100.00', taxAmount: '10.00' }),
+    ).toBe('auto')
+  })
+
+  it('无确定性取数器:金额齐备则按手工金额直接编表,缺任一金额则继续等录入', () => {
+    expect(
+      resolveAutomationDerivationPath({
+        taxType: 'CONSUMPTION',
+        taxableBase: '1000.00',
+        taxAmount: '100.00',
+      }),
+    ).toBe('manual_ready')
+    expect(
+      resolveAutomationDerivationPath({
+        taxType: 'OTHER',
+        taxableBase: '1000.00',
+        taxAmount: null,
+      }),
+    ).toBe('manual_required')
+    expect(
+      resolveAutomationDerivationPath({
+        taxType: 'OTHER',
+        taxableBase: '  ',
+        taxAmount: '10.00',
+      }),
+    ).toBe('manual_required')
   })
 })
 
