@@ -10091,6 +10091,24 @@
       "dark": "Dark mode",
       "sample": "Sample body text",
       "primary": "Primary button"
+    },
+    "themeForm": {
+      "basic": "Basic info",
+      "name": "Theme name *",
+      "namePlaceholder": "e.g. Default theme",
+      "description": "Description",
+      "descPlaceholder": "What this theme is for",
+      "baseColor": "Base color",
+      "accentColor": "Accent color",
+      "bgColor": "Background",
+      "textColor": "Text",
+      "borderColor": "Border",
+      "radius": "Radius (px)",
+      "font": "Font",
+      "sampleTitle": "Sample heading",
+      "sampleBody": "This is sample body text showing how the current theme looks.",
+      "primary": "Primary button",
+      "secondary": "Secondary button"
     }
   },
   "connectors": {

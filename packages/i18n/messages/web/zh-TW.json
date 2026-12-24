@@ -10091,6 +10091,24 @@
       "dark": "暗色模式",
       "sample": "範例正文內容",
       "primary": "主按鈕"
+    },
+    "themeForm": {
+      "basic": "基本資訊",
+      "name": "主題名稱 *",
+      "namePlaceholder": "例如:預設主題",
+      "description": "描述",
+      "descPlaceholder": "主題用途說明",
+      "baseColor": "基礎色",
+      "accentColor": "強調色",
+      "bgColor": "背景色",
+      "textColor": "文字色",
+      "borderColor": "邊框色",
+      "radius": "圓角 (px)",
+      "font": "字型",
+      "sampleTitle": "範例標題",
+      "sampleBody": "這是一段範例正文，展示目前主題的視覺效果。",
+      "primary": "主按鈕",
+      "secondary": "次按鈕"
     }
   },
   "connectors": {
