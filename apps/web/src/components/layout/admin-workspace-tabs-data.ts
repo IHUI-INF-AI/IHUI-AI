@@ -204,6 +204,15 @@ const RELAY_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/relay-param-ops', labelKey: 'relayParamOps' },
 ]
 
+/**
+ * 网关枢纽页 `/admin/relay` 的「全部分区」入口。
+ * 单一来源 = 上方 RELAY_TABS：此前枢纽页手工维护 19 项（漏了运行总览与参数运维，
+ * 文案还另抄一份中文），现在直接排除自身后派生，新增子页不会再从枢纽页漏掉。
+ */
+export const ADMIN_RELAY_SUB_TABS: AdminWorkspaceTab[] = RELAY_TABS.filter(
+  (tab) => tab.href !== '/admin/relay',
+)
+
 /** 内容审核:评论、日志与应用举报统一入口。 */
 const MODERATION_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/comments', labelKey: 'comments' },
