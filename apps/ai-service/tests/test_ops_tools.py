@@ -131,6 +131,8 @@ def test_route_tables_cover_key_actions():
     assert "filing.task.update" in FINANCE_TAX_ROUTES
     assert "filing.return.generate" in FINANCE_TAX_ROUTES
     assert "filing.return.review" in FINANCE_TAX_ROUTES
+    assert "filing.return.autoCheck" in FINANCE_TAX_ROUTES
+    assert "filing.return.prefillCompare" in FINANCE_TAX_ROUTES
     assert "filing.runAutomation" in FINANCE_TAX_ROUTES
     assert "candidate.hire" in HR_LIFECYCLE_ROUTES
     assert "resign.settle" in HR_LIFECYCLE_ROUTES

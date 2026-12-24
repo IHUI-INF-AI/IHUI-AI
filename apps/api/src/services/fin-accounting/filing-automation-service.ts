@@ -36,6 +36,12 @@ export interface FinTaxAutomationOptions {
 
 export type FinTaxAutomationAction = 'zero_filed' | 'derived' | 'skipped'
 
+export interface FinTaxAutoCheckBrief {
+  ok: boolean
+  errorCount: number
+  warningCount: number
+}
+
 export interface FinTaxAutomationOutcome {
   taskId: string
   clientId: string
@@ -44,6 +50,7 @@ export interface FinTaxAutomationOutcome {
   dueDate: string
   action: FinTaxAutomationAction
   returnId?: string
+  autoCheck?: FinTaxAutoCheckBrief
   errorCode?: string
   message?: string
 }
@@ -58,7 +65,18 @@ export interface FinTaxAutomationSummary {
   derived: number
   drafted: number
   skipped: number
+  autoCheckFailed: number
   outcomes: FinTaxAutomationOutcome[]
+}
+
+export function autoCheckBriefOf(payload: Record<string, unknown> | null): FinTaxAutoCheckBrief | null {
+  const raw = payload?.['autoCheck']
+  if (!raw || typeof raw !== 'object') return null
+  const r = raw as Record<string, unknown>
+  if (typeof r['ok'] !== 'boolean') return null
+  const errorCount = typeof r['errorCount'] === 'number' ? r['errorCount'] : 0
+  const warningCount = typeof r['warningCount'] === 'number' ? r['warningCount'] : 0
+  return { ok: r['ok'], errorCount, warningCount }
 }
 
 export function monthOf(date: Date): string {
@@ -173,6 +191,7 @@ export async function runFinTaxAutomationOnce(
   let derived = 0
   let drafted = 0
   let skipped = 0
+  let autoCheckFailed = 0
   const outcomes: FinTaxAutomationOutcome[] = []
 
   for (const task of ordered) {
@@ -204,8 +223,15 @@ export async function runFinTaxAutomationOnce(
         try {
           await markZeroFiling(task.id, null)
           const ret = await generateReturn({ taskId: task.id })
+          const autoCheck = autoCheckBriefOf(ret.payload)
+          if (autoCheck && !autoCheck.ok) autoCheckFailed += 1
           drafted += 1
-          outcomes.push({ ...base, action: 'zero_filed', returnId: ret.id })
+          outcomes.push({
+            ...base,
+            action: 'zero_filed',
+            returnId: ret.id,
+            ...(autoCheck ? { autoCheck } : {}),
+          })
           continue
         } catch (err) {
           if (!(err instanceof AppError) || err.errorCode !== 'FIN_ZERO_NOT_ELIGIBLE') {
@@ -227,6 +253,8 @@ export async function runFinTaxAutomationOnce(
       await deriveFilingTask(task.id, null)
       derived += 1
       const ret = await generateReturn({ taskId: task.id })
+      const autoCheck = autoCheckBriefOf(ret.payload)
+      if (autoCheck && !autoCheck.ok) autoCheckFailed += 1
       const taskRows = await db
         .select({ status: finFilingTask.status })
         .from(finFilingTask)
@@ -241,7 +269,12 @@ export async function runFinTaxAutomationOnce(
           .where(eq(finFilingTask.id, task.id))
       }
       drafted += 1
-      outcomes.push({ ...base, action: 'derived', returnId: ret.id })
+      outcomes.push({
+        ...base,
+        action: 'derived',
+        returnId: ret.id,
+        ...(autoCheck ? { autoCheck } : {}),
+      })
     } catch (err) {
       skipped += 1
       outcomes.push({
@@ -267,6 +300,7 @@ export async function runFinTaxAutomationOnce(
     derived,
     drafted,
     skipped,
+    autoCheckFailed,
     outcomes,
   }
   log?.info({ ...summary, outcomes: undefined }, 'fin tax: 报税自动化一轮完成')

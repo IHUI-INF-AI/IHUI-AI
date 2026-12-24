@@ -26,9 +26,15 @@
 
 
 
-import { AppError } from '../../errors/AppError.js';
+import { eq } from 'drizzle-orm'
 
-import { fromCents } from './money.js';
+import { finFilingReturn } from '@ihui/database'
+
+import { db } from '../../db/index.js'
+import { AppError } from '../../errors/AppError.js'
+
+import { fromCents, toCents } from './money.js'
+import { autoCheckReturn } from './filing-return-auto-check.js'
 
 
 
@@ -54,6 +60,17 @@ export interface ReconcileResult {
   note: string | null
   at: string
   by: string | null
+}
+
+export interface PrefillInput {
+  /** 税局页面预填的“本期应补(退)税额”,单位元 */
+  amount?: string | number | undefined
+  /** 平台无预填时,操作人勾选已人工核对 */
+  manualChecked?: boolean | undefined
+  /** 人工核对说明 / 预填数来源说明 */
+  note?: string | undefined
+  /** 来源标记,如 etax-screenshot / etax-page / receipt */
+  source?: string | undefined
 }
 
 
@@ -93,16 +110,108 @@ function moneyText(cents: number): string {
 /**
  * 记录一次预填比对。比对不通过也会落痕(ok=false),再抛 409 让复核停下 ——
  * 这样"差多少"能被看见,而不是被一句"参数错误"糊掉。
- */
-/** 记录一次预填比对。比对不通过也会落痕(ok=false),再抛 409 让复核停下 ——
- * 这样"差多少"能被看见,而不是被一句"参数错误"糊掉。
  * 函数名用 Comparison 而非 Reconcile:本函数是业务落痕,不是 DB 行面维护性修复,
  * 避免被 check-db-row-narrow-cas 的 repair-family 词形误收。
  */
+export async function recordPrefillComparison(params: {
+  returnId: string
+  prefill: PrefillInput
+  userId?: string | null | undefined
+}): Promise<ReconcileResult> {
+  const [row] = await db
+    .select()
+    .from(finFilingReturn)
+    .where(eq(finFilingReturn.id, params.returnId))
+  if (!row) throw new AppError('申报表不存在', 404, 'FILING_RETURN_NOT_FOUND')
+  if (row.status === 'approved' || row.status === 'filed') {
+    throw new AppError('申报表已通过,不能再改预填比对结论', 409, 'FILING_RETURN_ALREADY_APPROVED')
+  }
 
+  const source = params.prefill.source?.trim() || 'etax'
+  const note = params.prefill.note?.trim() || null
+  let result: ReconcileResult
 
+  if (params.prefill.manualChecked) {
+    if (!note || note.length < 4) {
+      throw new AppError(
+        '勾选"平台无预填、已人工核对"时必须写核对说明(至少 4 个字)',
+        400,
+        'FILING_RECONCILE_NOTE_REQUIRED',
+      )
+    }
+    result = {
+      ok: true,
+      mode: 'manual_attest',
+      systemAmountCents: row.taxAmount === null ? null : toCents(row.taxAmount),
+      platformAmountCents: null,
+      diffCents: null,
+      toleranceCents: RECONCILE_TOLERANCE_CENTS,
+      source,
+      note,
+      at: new Date().toISOString(),
+      by: params.userId ?? null,
+    }
+  } else {
+    if (params.prefill.amount === undefined || params.prefill.amount === '') {
+      throw new AppError(
+        '请填税局预填的应纳税额;平台确实没有预填时,勾选"已人工核对"并写说明',
+        400,
+        'FILING_RECONCILE_AMOUNT_REQUIRED',
+      )
+    }
+    if (row.taxAmount === null) {
+      throw new AppError(
+        '申报表还没有应纳税额,无法比对(先取数/生成)',
+        409,
+        'FILING_RETURN_NO_TAX_AMOUNT',
+      )
+    }
+    const systemCents = toCents(row.taxAmount)
+    const platformCents = toCents(params.prefill.amount)
+    const cmp = comparePrefill(systemCents, platformCents)
+    result = {
+      ok: cmp.ok,
+      mode: 'amount',
+      systemAmountCents: systemCents,
+      platformAmountCents: platformCents,
+      diffCents: cmp.diffCents,
+      toleranceCents: RECONCILE_TOLERANCE_CENTS,
+      source,
+      note,
+      at: new Date().toISOString(),
+      by: params.userId ?? null,
+    }
+  }
 
+  const prevPayload = row.payload ?? {}
+  const nextPayload: Record<string, unknown> = { ...prevPayload, reconcile: result }
+  nextPayload['autoCheck'] = autoCheckReturn({
+    formCode: row.formCode,
+    taxType: row.taxType,
+    period: row.period,
+    taxableBase: row.taxableBase,
+    taxAmount: row.taxAmount,
+    payload: nextPayload,
+  })
+  // 只有 payload 真变化才落库并推进 updatedAt；序列化一致时不发空写。
+  if (JSON.stringify(prevPayload) !== JSON.stringify(nextPayload)) {
+    await db
+      .update(finFilingReturn)
+      .set({ payload: nextPayload, updatedAt: new Date() })
+      .where(eq(finFilingReturn.id, params.returnId))
+  }
 
+  if (!result.ok) {
+    throw new AppError(
+      `与税局预填不一致:系统 ${moneyText(result.systemAmountCents ?? 0)} 元,平台 ${moneyText(
+        result.platformAmountCents ?? 0,
+      )} 元,差 ${moneyText(result.diffCents ?? 0)} 元(容差 0.01 元)。请先查清口径再复核`,
+      409,
+      'FILING_RECONCILE_MISMATCH',
+    )
+  }
+  return result
+}
 
 /** 复核通过前的闸门:已有 ok 的比对才放行;没有就明确拒绝 */
 export function assertReconcilePassed(payload: Record<string, unknown> | null): ReconcileResult {

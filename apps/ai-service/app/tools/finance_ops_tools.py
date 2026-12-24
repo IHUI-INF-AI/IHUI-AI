@@ -128,6 +128,8 @@ FINANCE_TAX_ROUTES: dict[str, tuple[str, str]] = {
     "filing.return.patch": ("PATCH", "/api/fin-accounting/filing/returns/:id"),
     "filing.return.submit": ("POST", "/api/fin-accounting/filing/returns/:id/submit"),
     "filing.return.review": ("POST", "/api/fin-accounting/filing/returns/:id/review"),
+    "filing.return.autoCheck": ("POST", "/api/fin-accounting/filing/returns/:id/auto-check"),
+    "filing.return.prefillCompare": ("POST", "/api/fin-accounting/filing/returns/:id/prefill-compare"),
 }
 
 FINANCE_LEDGER_DESCRIPTION = (
@@ -170,11 +172,15 @@ FINANCE_TAX_DESCRIPTION = (
     "对照税局申报历史与平台已受理任务,列出疑似漏报及证据,不改任何数据);"
     "要现在就把到期的申报一次备好跑 filing.runAutomation(payload 可传 clientId、withinDays 默认 7 天):"
     "补齐未来 3 个月申报日历,对窗口内未编表任务按 VAT→IIT→CIT→STAMP→SURTAX 依赖顺序"
-    "先核零申报再取数编表,逐任务返回 zero_filed/derived/skipped 与原因;只生成草稿,不自动提交、不自动缴款;"
-    "④ 申报表 = filing.return.generate(按任务编表,草稿可重编)→ filing.return.get / "
-    "filing.return.patch(看表改表体)→ filing.return.submit(提交复核)→ filing.return.review"
-    "(approve=true/false 复核;编表人与复核人按表级规则校验);filing.return.list / "
-    "filing.return.summary 查表清单与审批进度,filing.prepBoard 看到期编表看板。"
+    "先核零申报再取数编表,逐任务返回 zero_filed/derived/skipped、原因与 autoCheck 自动复核结论,"
+    "汇总含 autoCheckFailed 提示有几张草稿仍带阻断项;只生成草稿,不自动提交、不自动缴款;"
+    "④ 申报表 = filing.return.generate(按任务编表,草稿可重编;生成时自动做确定性复核并把结论写入表体 autoCheck)→ "
+    "filing.return.get(看表体与 autoCheck 结论)→ filing.return.patch(草稿/驳回时改表体,改后自动重算 autoCheck)→ "
+    "filing.return.autoCheck(按需重跑复核:查表头/表体合计/表样锚点行/申报任务金额是否一致;有 error 时 submit 与 review 通过会被阻断,"
+    "warning 如人工行未补录、未做预填比对不阻断)→ filing.return.submit(提交复核前自动复跑 autoCheck,有阻断项返回错误原因)→ "
+    "filing.return.prefillCompare(填 amount=税局预填应纳税额,或 manualChecked=true+note 说明平台无预填已人工核对;"
+    "比对不一致会落痕并返回差额,复核通过前应先做)→ filing.return.review(approve=true/false 复核;通过前自动复跑 autoCheck);"
+    "filing.return.list / filing.return.summary 查表清单与审批进度,filing.prepBoard 看到期编表看板。"
 )
 
 
