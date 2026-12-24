@@ -115,7 +115,7 @@ describe('CategoryShell 外观回归锁', () => {
     expect(second.getByText('设置').tagName).toBe('P')
   })
 
-  it('② 激活项走 CTA 令牌;子路径匹配语义保持原口径(精确项 + 父项子树都算激活,旁支不激活)', () => {
+  it('② 激活项走 CTA 令牌;子路径只高亮层级最深的当前项,父项与旁支不激活', () => {
     ;(globalThis as { __shellPath?: string }).__shellPath = '/settings/llm'
     const { container } = shell()
     // 按 href 定位,不按文案 —— 页头的「移动端当前项指示」也会渲染激活项文案,
@@ -127,10 +127,30 @@ describe('CategoryShell 外观回归锁', () => {
     expect(exact.className).toContain('bg-cta')
     expect(exact.className).toContain('text-cta-foreground')
     expect(exact.getAttribute('aria-current')).toBe('page')
-    // 原 isItemActive 口径:pathname.startsWith(href + '/') 同样命中父项(/settings 的子页在 /settings 下)
-    expect(parent.getAttribute('aria-current')).toBe('page')
+    // 父级总览项只匹配自身精确路径,不能与当前子页同时高亮(移动端当前项也不能停留在父项)
+    expect(parent.getAttribute('aria-current')).toBeNull()
+    expect(parent.className).not.toContain('bg-cta')
     expect(sibling.className).not.toContain('bg-cta')
     expect(sibling.getAttribute('aria-current')).toBeNull()
+  })
+
+  it('②b 多层嵌套时只命中最深子项(父项、祖父项均不激活)', () => {
+    ;(globalThis as { __shellPath?: string }).__shellPath = '/developer/relay/keys'
+    const nestedGroups = [
+      {
+        label: '开发者',
+        items: [
+          { href: '/developer', label: '概览', icon: DummyIcon },
+          { href: '/developer/relay', label: '网关概览', icon: DummyIcon },
+          { href: '/developer/relay/keys', label: 'API 密钥', icon: DummyIcon },
+        ],
+      },
+    ]
+    const { container } = shell({ navGroups: nestedGroups })
+    const link = (href: string) => container.querySelector(`a[href="${href}"]`) as HTMLAnchorElement
+    expect(link('/developer/relay/keys').getAttribute('aria-current')).toBe('page')
+    expect(link('/developer/relay').getAttribute('aria-current')).toBeNull()
+    expect(link('/developer').getAttribute('aria-current')).toBeNull()
   })
 
   it('③ 头部图标砖/导航项图标/页标题档位必须来自 workspace-tokens(字面量回潮即红)', () => {
