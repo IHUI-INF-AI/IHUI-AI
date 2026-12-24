@@ -3411,3 +3411,15 @@
 - **验证读数**：`relay-magpie-artifacts-shell-tools.test.ts` **2/2**、`relay-magpie-artifacts-comments.test.ts` **9/9**、`relay-magpie-artifacts-runtime.test.ts` **9/9**，合计 **20/20** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
 - **复用说明**：复用既有 `handleArtifactComments` 外壳令牌鉴权与 `/a/<ref>/_api/comments` 通道、`artifactData` 单存储写入与广播、`openArtifactFile`/`readArtifactMeta` 版本文件读取、`artifactShellHtml`/`ARTIFACT_SHELL_JS` 外壳模板与 `el`/`api` 前端工具；仅在原接口上追加外壳工具操作与抽屉，没有新建第二套数据存储、差异引擎或外壳接口。
 - **边界说明**：差异行算法为自有 LCS 实现（长行截断与 4M 级复杂度判定阈值与上游内部细节未逐字节对齐）；`db_put/db_delete` 以内壳令牌跳过 db 能力声明检查，等价于上游 agent 级数据库写入；`db_browse` 只返回排序后的前 500 条并给 total，未做分页；`Browse data` 入口始终显示（与上游一致），不含表结构/索引/嵌套子集合视图；未做真实浏览器/真机截图验收。
+
+### 第 472 批（2026-12-24）：端点声明式计划任务 `list_schedules`/`run_schedule` 对齐上游
+
+- **缺口与目标**：上游 `endpoints_schedule.go` 支持在 `capabilities.endpoints.schedules` 声明计划任务 `{name, method?, path, everySeconds}`，通过 `RunEndpointSchedule` 带 `x-magpie-schedule` 头调用端点并持久化最近 50 条执行日志到 `endpoint_schedules.json`，MCP `artifact_endpoints` 提供 `list_schedules` 与 `run_schedule`。本仓端点能力只支持 OpenAPI、单次调用与临时脚本，没有声明式计划任务配置、执行日志与对应 MCP 动作。
+- **实现**：
+  - `services/relay-magpie-artifacts-endpoints-config.ts`：新增 `EndpointSchedule` 与 `EndpointsConfig.schedules?`，上限 50 条；`validateEndpointsCapability` 校验数组、每项对象、`name` 非空且不超过 64 字符并全局唯一、`method` 属于既有端点方法集（缺省 GET）、`path` 以 `/` 开头且不超过 200 字符、`everySeconds` 为 1 至 31,536,000 的整数；`parseEndpointsConfig` 同步解析规范化 `schedules`。
+  - `services/relay-magpie-artifacts-endpoints.ts`：重新导出 `EndpointSchedule`；新增 `EndpointScheduleRun`、`ENDPOINT_SCHEDULE_LOG_FILE`、`ENDPOINT_SCHEDULE_MAX_LOGS=50`；新增 `listEndpointScheduleLogs`（缺失或损坏按空表）、串行链 `appendEndpointScheduleLog`（读改写并裁剪到最近 50 条）、`endpointSchedulesOfVersion` 与 `runEndpointSchedule`（按版本与名称定位计划，复用 `invokeArtifactEndpoint` 带 `x-magpie-schedule` 头执行，成功或失败都记录 `status/error/ranAt/durationMs`，失败记录日志后重新抛出）。
+  - `services/relay-magpie-artifacts-mcp.ts`：`artifact_endpoints` schema 的 `action` 枚举增加 `list_schedules`、`run_schedule`，新增 `schedule` 字段；`get_endpoints` 在声明 schedules 时一并返回；`runEndpoints` 新增两个分支，返回 `{id, schedules, recentRuns}` 与 `{run, response}`；工具描述与能力说明同步补齐 schedules 契约。
+  - `tests/relay-magpie-artifacts-endpoints.test.ts`：新增第 4 个用例，覆盖非法 `everySeconds` 与重名 schedule 的 `bad_capabilities` 拒绝、`get_endpoints` 返回 schedules、`list_schedules` 空日志、`run_schedule` 带 `x-magpie-schedule` 命中处理器并返回 run/response、执行后日志落盘、缺失/未命名 schedule 报错。
+- **验证读数**：`relay-magpie-artifacts-endpoints.test.ts` **4/4**、`relay-magpie-artifacts-runtime.test.ts` **9/9**，合计 **13/13** 通过；隔离 TypeScript `[api] TOTAL_DIAGS 51 MY_DIAGS 0`；Prettier 通过。
+- **复用说明**：复用既有 `validateEndpointsCapability`/`parseEndpointsConfig`、`invokeArtifactEndpoint` 隔离沙箱、`artifactFolder` 制品目录与 `artifact_endpoints` MCP 工具；只在原配置、原执行器与原 MCP 工具上原地扩展 schedules 字段和两个动作，没有新建独立任务调度服务或第二套执行引擎。
+- **边界说明**：本批落地声明校验、手动触发、日志持久化与 MCP 查询/执行；上游 `RunDueEndpointSchedules`（进程内定时巡检所有活跃本地制品并自动执行到期计划）的服务启动接线尚未实现，因此当前 schedules 需经 MCP `run_schedule` 触发；未做真实浏览器/真机截图验收。
