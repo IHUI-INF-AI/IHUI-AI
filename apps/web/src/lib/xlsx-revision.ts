@@ -453,6 +453,8 @@ export interface XlsxSheetStructureEdit {
   readonly delete?: readonly string[]
   /** 最终工作表顺序；省略时保持原顺序，新增表追加在末尾。 */
   readonly order?: readonly string[]
+  /** 工作表可见性；键为最终工作表名，true 隐藏、false 取消隐藏。 */
+  readonly hidden?: Readonly<Record<string, boolean>>
 }
 
 export interface XlsxStructurePatchResult extends XlsxPatchResult {
@@ -1087,7 +1089,14 @@ export async function patchXlsxSheetStructure(
   const adds = (edit.add ?? []).map((name) => name.trim())
   const deletes = (edit.delete ?? []).map((name) => name.trim())
   const order = (edit.order ?? []).map((name) => name.trim()).filter(Boolean)
-  if (renames.length === 0 && adds.length === 0 && deletes.length === 0 && order.length === 0) {
+  const hidden = edit.hidden ?? {}
+  if (
+    renames.length === 0 &&
+    adds.length === 0 &&
+    deletes.length === 0 &&
+    order.length === 0 &&
+    Object.keys(hidden).length === 0
+  ) {
     return { bytes: data, changedSheets: 0 }
   }
 
@@ -1208,6 +1217,27 @@ export async function patchXlsxSheetStructure(
     }
     orderedRecords = picked
   }
+  let hiddenChanged = 0
+  const hiddenNames = Object.keys(hidden)
+  if (hiddenNames.length > 0) {
+    const existingNames = new Set(orderedRecords.map((item) => item.name))
+    for (const name of hiddenNames) {
+      if (!existingNames.has(name)) return { bytes: null, reason: 'no-sheet' }
+    }
+    const nextHidden = hidden
+    orderedRecords = orderedRecords.map((item) => {
+      if (!(item.name in nextHidden)) return item
+      hiddenChanged += 1
+      if (nextHidden[item.name]) {
+        return { ...item, token: setOpenTagAttr(item.token, 'state', 'hidden') }
+      }
+      return { ...item, token: item.token.replace(/\sstate="[^"]*"/, '') }
+    })
+    const visibleCount = orderedRecords.filter(
+      (item) => !/\bstate="(?:hidden|veryHidden)"/.test(item.token),
+    ).length
+    if (visibleCount === 0) return { bytes: null, reason: 'last-sheet' }
+  }
   const orderChanged = orderedRecords.some((item, index) => item !== nextRecords[index])
 
   const nextWorkbookXml = workbookXml.replace(
@@ -1264,7 +1294,11 @@ export async function patchXlsxSheetStructure(
     return {
       bytes,
       changedSheets:
-        effectiveRenames.length + adds.length + deletes.length + (orderChanged ? 1 : 0),
+        effectiveRenames.length +
+        adds.length +
+        deletes.length +
+        hiddenChanged +
+        (orderChanged ? 1 : 0),
     }
   } catch {
     return { bytes: null, reason: 'zip-failed' }

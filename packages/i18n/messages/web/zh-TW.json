@@ -42555,7 +42555,10 @@
     "tabColorAmber": "琥珀橙",
     "tabColorGreen": "綠色",
     "tabColorBlue": "藍色",
-    "tabColorViolet": "紫色"
+    "tabColorViolet": "紫色",
+    "cannotHideLastSheet": "至少保留一個可見工作表。",
+    "hideSheetAria": "隱藏工作表 {name}",
+    "showSheetAria": "取消隱藏工作表 {name}"
   },
   "socialInsuranceAssist": {
     "registerRef": "登記受理號",
