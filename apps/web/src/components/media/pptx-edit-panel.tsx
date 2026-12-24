@@ -80,6 +80,30 @@ import {
 
 const PPTX_MIME = 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
 const FONT_SIZE_OPTIONS = [12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 48, 54, 60, 72]
+const FONT_FAMILY_OPTIONS: readonly { readonly value: string; readonly label: string }[] = [
+  { value: '', label: '默认字体' },
+  { value: 'Microsoft YaHei', label: '微软雅黑' },
+  { value: 'SimSun', label: '宋体' },
+  { value: 'SimHei', label: '黑体' },
+  { value: 'KaiTi', label: '楷体' },
+  { value: 'Arial', label: 'Arial' },
+  { value: 'Times New Roman', label: 'Times New Roman' },
+]
+const LETTER_SPACING_OPTIONS: readonly { readonly value: number; readonly label: string }[] = [
+  { value: 0, label: '标准间距' },
+  { value: 1, label: '加宽 1 磅' },
+  { value: 2, label: '加宽 2 磅' },
+  { value: 3, label: '加宽 3 磅' },
+  { value: -1, label: '紧缩 1 磅' },
+]
+const HIGHLIGHT_OPTIONS: readonly { readonly value: string; readonly label: string }[] = [
+  { value: '', label: '无高亮' },
+  { value: '#FFF176', label: '黄色高亮' },
+  { value: '#BBF7D0', label: '绿色高亮' },
+  { value: '#BFDBFE', label: '蓝色高亮' },
+  { value: '#FBCFE8', label: '粉色高亮' },
+  { value: '#FDE68A', label: '橙色高亮' },
+]
 const ALIGN_OPTIONS: readonly { readonly value: PptxTextAlign; readonly labelKey: string }[] = [
   { value: 'left', labelKey: 'alignLeft' },
   { value: 'center', labelKey: 'alignCenter' },
@@ -102,6 +126,8 @@ const BLANK_TITLE_STYLE: PptxTextStyleState = {
   italic: false,
   underline: false,
   strike: false,
+  fontFamily: '',
+  letterSpacingPt: 0,
   color: '#111827',
   highlight: null,
   align: 'left',
@@ -114,6 +140,8 @@ const BLANK_BODY_STYLE: PptxTextStyleState = {
   italic: false,
   underline: false,
   strike: false,
+  fontFamily: '',
+  letterSpacingPt: 0,
   color: '#111827',
   highlight: null,
   align: 'left',
@@ -161,6 +189,10 @@ function sameCellStyle(a: PptxTableCellStyle, b: PptxTableCellStyle): boolean {
     a.bold === b.bold &&
     a.italic === b.italic &&
     a.underline === b.underline &&
+    (a.strike ?? false) === (b.strike ?? false) &&
+    (a.highlight ?? null) === (b.highlight ?? null) &&
+    (a.fontFamily ?? '') === (b.fontFamily ?? '') &&
+    (a.letterSpacingPt ?? 0) === (b.letterSpacingPt ?? 0) &&
     a.color === b.color &&
     a.align === b.align &&
     a.fill === b.fill &&
@@ -499,6 +531,8 @@ function stylePatchOf(base: PptxTextStyleState, next: PptxTextStyleState): PptxT
   if (next.italic !== base.italic) patch.italic = next.italic
   if (next.underline !== base.underline) patch.underline = next.underline
   if (next.strike !== base.strike) patch.strike = next.strike
+  if (next.fontFamily !== base.fontFamily) patch.fontFamily = next.fontFamily
+  if (next.letterSpacingPt !== base.letterSpacingPt) patch.letterSpacingPt = next.letterSpacingPt
   if (next.color !== base.color) patch.color = next.color
   if (next.highlight !== base.highlight) patch.highlight = next.highlight
   if (next.align !== base.align) patch.align = next.align
@@ -1939,9 +1973,8 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
     if (transitionDrafts[active.key] !== undefined) {
       setTransitionDrafts((prev) => ({ ...prev, [key]: transitionDrafts[active.key] ?? null }))
     }
-    const copiedHidden = hiddenDrafts[active.key]
-    if (copiedHidden !== undefined) {
-      setHiddenDrafts((prev) => ({ ...prev, [key]: copiedHidden }))
+    if (hiddenDrafts[active.key] !== undefined) {
+      setHiddenDrafts((prev) => ({ ...prev, [key]: hiddenDrafts[active.key] }))
     }
     insertAfterActive(nextSlide)
   }
@@ -3528,6 +3561,55 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                   </option>
                                 ))}
                               </select>
+                              <select
+                                value={style.fontFamily}
+                                onChange={(event) =>
+                                  setBlockStyle(block, { fontFamily: event.target.value })
+                                }
+                                aria-label={`${block.name} 字体`}
+                                title="字体"
+                                data-testid={`pptx-edit-fontfamily-${activeNumber}-${block.sourceIndex}`}
+                                className="h-7 max-w-[7.5rem] rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                              >
+                                {style.fontFamily &&
+                                !FONT_FAMILY_OPTIONS.some(
+                                  (item) => item.value === style.fontFamily,
+                                ) ? (
+                                  <option value={style.fontFamily}>{style.fontFamily}</option>
+                                ) : null}
+                                {FONT_FAMILY_OPTIONS.map((item) => (
+                                  <option key={item.value} value={item.value}>
+                                    {item.label}
+                                  </option>
+                                ))}
+                              </select>
+                              <select
+                                value={style.letterSpacingPt}
+                                onChange={(event) =>
+                                  setBlockStyle(block, {
+                                    letterSpacingPt: Number(event.target.value),
+                                  })
+                                }
+                                aria-label={`${block.name} 字符间距`}
+                                title="字符间距"
+                                data-testid={`pptx-edit-letterspacing-${activeNumber}-${block.sourceIndex}`}
+                                className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                              >
+                                {!LETTER_SPACING_OPTIONS.some(
+                                  (item) => item.value === style.letterSpacingPt,
+                                ) ? (
+                                  <option value={style.letterSpacingPt}>
+                                    {style.letterSpacingPt > 0
+                                      ? `加宽 ${style.letterSpacingPt} 磅`
+                                      : `紧缩 ${Math.abs(style.letterSpacingPt)} 磅`}
+                                  </option>
+                                ) : null}
+                                {LETTER_SPACING_OPTIONS.map((item) => (
+                                  <option key={item.value} value={item.value}>
+                                    {item.label}
+                                  </option>
+                                ))}
+                              </select>
                               <span className="mx-0.5 h-4 w-px bg-border" aria-hidden />
                               <Button
                                 variant="ghost"
@@ -3961,6 +4043,21 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                 >
                                   <Underline className="h-3.5 w-3.5" />
                                 </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() =>
+                                    setCellStyle(selectedCell, {
+                                      strike: !(selectedCellStyle.strike ?? false),
+                                    })
+                                  }
+                                  aria-label={`${selectedCell.name} 删除线`}
+                                  aria-pressed={selectedCellStyle.strike ?? false}
+                                  data-testid={`pptx-edit-cell-strike-${activeNumber}-${table.sourceIndex}`}
+                                  className={toggleButtonClass(selectedCellStyle.strike ?? false)}
+                                >
+                                  <Strikethrough className="h-3.5 w-3.5" />
+                                </Button>
                                 <span className="mx-0.5 h-4 w-px bg-border" aria-hidden />
                                 {ALIGN_OPTIONS.map((item) => (
                                   <Button
@@ -4005,6 +4102,60 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                   ))}
                                 </select>
                                 <select
+                                  value={selectedCellStyle.fontFamily ?? ''}
+                                  onChange={(event) =>
+                                    setCellStyle(selectedCell, {
+                                      fontFamily: event.target.value,
+                                    })
+                                  }
+                                  aria-label={`${selectedCell.name} 字体`}
+                                  title="字体"
+                                  data-testid={`pptx-edit-cell-fontfamily-${activeNumber}-${table.sourceIndex}`}
+                                  className="h-7 max-w-[7.5rem] rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                                >
+                                  {(selectedCellStyle.fontFamily ?? '') &&
+                                  !FONT_FAMILY_OPTIONS.some(
+                                    (item) => item.value === (selectedCellStyle.fontFamily ?? ''),
+                                  ) ? (
+                                    <option value={selectedCellStyle.fontFamily}>
+                                      {selectedCellStyle.fontFamily}
+                                    </option>
+                                  ) : null}
+                                  {FONT_FAMILY_OPTIONS.map((option) => (
+                                    <option key={option.value} value={option.value}>
+                                      {option.label}
+                                    </option>
+                                  ))}
+                                </select>
+                                <select
+                                  value={selectedCellStyle.letterSpacingPt ?? 0}
+                                  onChange={(event) =>
+                                    setCellStyle(selectedCell, {
+                                      letterSpacingPt: Number(event.target.value),
+                                    })
+                                  }
+                                  aria-label={`${selectedCell.name} 字符间距`}
+                                  title="字符间距"
+                                  data-testid={`pptx-edit-cell-letterspacing-${activeNumber}-${table.sourceIndex}`}
+                                  className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                                >
+                                  {!LETTER_SPACING_OPTIONS.some(
+                                    (item) =>
+                                      item.value === (selectedCellStyle.letterSpacingPt ?? 0),
+                                  ) ? (
+                                    <option value={selectedCellStyle.letterSpacingPt ?? 0}>
+                                      {(selectedCellStyle.letterSpacingPt ?? 0) > 0
+                                        ? `加宽 ${selectedCellStyle.letterSpacingPt} 磅`
+                                        : `紧缩 ${Math.abs(selectedCellStyle.letterSpacingPt ?? 0)} 磅`}
+                                    </option>
+                                  ) : null}
+                                  {LETTER_SPACING_OPTIONS.map((option) => (
+                                    <option key={option.value} value={option.value}>
+                                      {option.label}
+                                    </option>
+                                  ))}
+                                </select>
+                                <select
                                   value={selectedCellStyle.fill ?? ''}
                                   onChange={(event) =>
                                     setCellStyle(selectedCell, {
@@ -4018,6 +4169,26 @@ export function PptxEditPanel({ file, name, onClose, onSaved }: PptxEditPanelPro
                                   {colorOptionsWith(
                                     SHAPE_FILL_OPTIONS,
                                     selectedCellStyle.fill ?? '',
+                                  ).map((option) => (
+                                    <option key={option.value} value={option.value}>
+                                      {option.label}
+                                    </option>
+                                  ))}
+                                </select>
+                                <select
+                                  value={selectedCellStyle.highlight ?? ''}
+                                  onChange={(event) =>
+                                    setCellStyle(selectedCell, {
+                                      highlight: event.target.value || null,
+                                    })
+                                  }
+                                  aria-label={`${selectedCell.name} 文字高亮`}
+                                  data-testid={`pptx-edit-cell-highlight-${activeNumber}-${table.sourceIndex}`}
+                                  className="h-7 rounded-md border border-border bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-primary"
+                                >
+                                  {colorOptionsWith(
+                                    HIGHLIGHT_OPTIONS,
+                                    selectedCellStyle.highlight ?? '',
                                   ).map((option) => (
                                     <option key={option.value} value={option.value}>
                                       {option.label}

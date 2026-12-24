@@ -72,6 +72,10 @@ export interface PptxTextStyle {
   readonly underline?: boolean
   /** 是否带删除线。 */
   readonly strike?: boolean
+  /** 字体名称；传空字符串表示恢复默认字体。 */
+  readonly fontFamily?: string
+  /** 字符间距（磅）；0 表示标准。 */
+  readonly letterSpacingPt?: number
   readonly color?: string
   /** 文本高亮底色；传 null 或空字符串表示清除高亮。 */
   readonly highlight?: string | null
@@ -87,6 +91,8 @@ export interface PptxTextStyleState {
   readonly italic: boolean
   readonly underline: boolean
   readonly strike: boolean
+  readonly fontFamily: string
+  readonly letterSpacingPt: number
   readonly color: string
   readonly highlight: string | null
   readonly align: PptxTextAlign
@@ -443,6 +449,8 @@ function blockStyle(shape: PptxTextShape): PptxTextStyleState {
     italic: firstRun?.italic ?? false,
     underline: firstRun?.underline ?? false,
     strike: firstRun?.strike ?? false,
+    fontFamily: firstRun?.fontFamily ?? '',
+    letterSpacingPt: firstRun?.letterSpacingPt ?? 0,
     color: firstRun?.color ?? '#111827',
     highlight: firstRun?.highlight ?? null,
     align: firstParagraph?.align ?? 'left',
@@ -466,6 +474,17 @@ function applyTextStyle(doc: Document, txBody: Element, style: PptxTextStyle): v
   const highlight =
     typeof style.highlight === 'string' && /^#[0-9a-fA-F]{6}$/.test(style.highlight)
       ? style.highlight.slice(1).toUpperCase()
+      : null
+  const fontFamily =
+    typeof style.fontFamily === 'string'
+      ? style.fontFamily
+          .replace(/["\r\n]/g, '')
+          .trim()
+          .slice(0, 80)
+      : null
+  const letterSpacing =
+    typeof style.letterSpacingPt === 'number' && Number.isFinite(style.letterSpacingPt)
+      ? Math.round(Math.max(-100, Math.min(100, style.letterSpacingPt)) * 100)
       : null
   const align =
     style.align === 'center'
@@ -554,6 +573,23 @@ function applyTextStyle(doc: Document, txBody: Element, style: PptxTextStyle): v
       }
       if (typeof style.strike === 'boolean') {
         rPr.setAttribute('strike', style.strike ? 'sngStrike' : 'noStrike')
+      }
+      if (letterSpacing !== null) rPr.setAttribute('spc', String(letterSpacing))
+      if (fontFamily !== null) {
+        for (const child of Array.from(rPr.children)) {
+          if (child.localName === 'latin' || child.localName === 'ea') rPr.removeChild(child)
+        }
+        if (fontFamily) {
+          const fontAnchor = Array.from(rPr.children).find((el) =>
+            ['cs', 'sym', 'hlinkClick', 'hlinkMouseOver', 'rtl', 'extLst'].includes(el.localName),
+          )
+          for (const tag of ['latin', 'ea']) {
+            const font = doc.createElementNS(A_NS, `a:${tag}`)
+            font.setAttribute('typeface', fontFamily)
+            if (fontAnchor) rPr.insertBefore(font, fontAnchor)
+            else rPr.appendChild(font)
+          }
+        }
       }
       if (color) {
         for (const child of Array.from(rPr.children)) {
@@ -1784,11 +1820,27 @@ function newTableCellXml(
     style.bold ? `b="1"` : '',
     style.italic ? `i="1"` : '',
     style.underline ? `u="sng"` : '',
+    style.strike ? `strike="sngStrike"` : '',
+    typeof style.letterSpacingPt === 'number' && style.letterSpacingPt !== 0
+      ? `spc="${Math.round(Math.max(-100, Math.min(100, style.letterSpacingPt)) * 100)}"`
+      : '',
     `dirty="0"`,
   ]
     .filter(Boolean)
     .join(' ')
-  const rPr = `<a:rPr ${attrs}><a:solidFill><a:srgbClr val="${color}"/></a:solidFill></a:rPr>`
+  const cellFontFamily =
+    typeof style.fontFamily === 'string'
+      ? style.fontFamily
+          .replace(/["\r\n]/g, '')
+          .trim()
+          .slice(0, 80)
+      : ''
+  const fontXml = cellFontFamily
+    ? `<a:latin typeface="${cellFontFamily}"/><a:ea typeface="${cellFontFamily}"/>`
+    : ''
+  const cellHl = tableCellHex(style.highlight)
+  const highlightXml = cellHl ? `<a:highlight><a:srgbClr val="${cellHl}"/></a:highlight>` : ''
+  const rPr = `<a:rPr ${attrs}><a:solidFill><a:srgbClr val="${color}"/></a:solidFill>${highlightXml}${fontXml}</a:rPr>`
   const txBody = merge.covered
     ? `<a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr ${attrs}/></a:p></a:txBody>`
     : `<a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:pPr algn="${align}"/><a:r>${rPr}<a:t>${escapeXmlText(text)}</a:t></a:r></a:p></a:txBody>`
@@ -2076,7 +2128,68 @@ function applyCellRunStyle(
   rPr.setAttribute('b', style.bold ? '1' : '0')
   rPr.setAttribute('i', style.italic ? '1' : '0')
   rPr.setAttribute('u', style.underline ? 'sng' : 'none')
+  if (typeof style.strike === 'boolean') {
+    rPr.setAttribute('strike', style.strike ? 'sngStrike' : 'noStrike')
+  }
   if (fontSize !== null) rPr.setAttribute('sz', String(Math.round(fontSize * 100)))
+  const cellFontFamily =
+    typeof style.fontFamily === 'string'
+      ? style.fontFamily
+          .replace(/["\r\n]/g, '')
+          .trim()
+          .slice(0, 80)
+      : null
+  const cellSpacing =
+    typeof style.letterSpacingPt === 'number' && Number.isFinite(style.letterSpacingPt)
+      ? Math.round(Math.max(-100, Math.min(100, style.letterSpacingPt)) * 100)
+      : null
+  if (cellSpacing !== null) rPr.setAttribute('spc', String(cellSpacing))
+  if (cellFontFamily !== null) {
+    for (const child of Array.from(rPr.children)) {
+      if (child.localName === 'latin' || child.localName === 'ea') rPr.removeChild(child)
+    }
+    if (cellFontFamily) {
+      const fontAnchor = Array.from(rPr.children).find((el) =>
+        ['cs', 'sym', 'hlinkClick', 'hlinkMouseOver', 'rtl', 'extLst'].includes(el.localName),
+      )
+      for (const tag of ['latin', 'ea']) {
+        const font = doc.createElementNS(A_NS, `a:${tag}`)
+        font.setAttribute('typeface', cellFontFamily)
+        if (fontAnchor) rPr.insertBefore(font, fontAnchor)
+        else rPr.appendChild(font)
+      }
+    }
+  }
+  const cellHighlight = tableCellHex(style.highlight)
+  if (cellHighlight || style.highlight === null || style.highlight === '') {
+    for (const child of Array.from(rPr.children)) {
+      if (child.localName === 'highlight') rPr.removeChild(child)
+    }
+    if (cellHighlight) {
+      const hl = doc.createElementNS(A_NS, 'a:highlight')
+      const clr = doc.createElementNS(A_NS, 'a:srgbClr')
+      clr.setAttribute('val', cellHighlight)
+      hl.appendChild(clr)
+      const beforeHl = Array.from(rPr.children).find((el) =>
+        [
+          'uLnTx',
+          'uLn',
+          'uFillTx',
+          'uFill',
+          'latin',
+          'ea',
+          'cs',
+          'sym',
+          'hlinkClick',
+          'hlinkMouseOver',
+          'rtl',
+          'extLst',
+        ].includes(el.localName),
+      )
+      if (beforeHl) rPr.insertBefore(hl, beforeHl)
+      else rPr.appendChild(hl)
+    }
+  }
   if (colorHex) {
     for (const child of Array.from(rPr.children)) {
       if (child.localName === 'solidFill') rPr.removeChild(child)

@@ -33,6 +33,10 @@ interface PptxRun {
   readonly underline: boolean
   /** 是否带删除线。 */
   readonly strike?: boolean
+  /** 字体名称（东亚字体优先，其次拉丁字体）。 */
+  readonly fontFamily?: string
+  /** 字符间距（磅）；正数为加宽，负数为紧缩。 */
+  readonly letterSpacingPt?: number
   readonly color?: string
   /** 文本高亮底色；未设置表示无高亮。 */
   readonly highlight?: string
@@ -83,6 +87,14 @@ export interface PptxTableCellStyle {
   readonly bold: boolean
   readonly italic: boolean
   readonly underline: boolean
+  /** 是否带删除线。 */
+  readonly strike?: boolean
+  /** 文本高亮底色；未设置表示无高亮。 */
+  readonly highlight?: string
+  /** 字体名称。 */
+  readonly fontFamily?: string
+  /** 字符间距（磅）；正数为加宽，负数为紧缩。 */
+  readonly letterSpacingPt?: number
   readonly color: string
   readonly align: 'left' | 'center' | 'right' | 'justify'
   readonly fill: string | null
@@ -627,6 +639,14 @@ function parseParagraphs(
       const size = numAttr(rPr, 'sz')
       const highlightEl = firstDesc(rPr, 'highlight')
       const highlight = highlightEl ? colorOfFill(highlightEl, context) : undefined
+      const fontFamily = (
+        firstKid(rPr, 'ea')?.getAttribute('typeface') ??
+        firstKid(rPr, 'latin')?.getAttribute('typeface') ??
+        ''
+      ).trim()
+      const spacingRaw = numAttr(rPr, 'spc')
+      const letterSpacingPt =
+        spacingRaw !== null && Number.isFinite(spacingRaw) ? spacingRaw / 100 : 0
       runs.push({
         text,
         sizePt: size && size > 0 ? size / 100 : defaultPt,
@@ -640,6 +660,8 @@ function parseParagraphs(
           const strike = rPr?.getAttribute('strike')
           return !!strike && strike !== 'noStrike'
         })(),
+        ...(fontFamily ? { fontFamily } : {}),
+        ...(letterSpacingPt !== 0 ? { letterSpacingPt } : {}),
         color: solidFillOf(rPr, context),
         ...(highlight ? { highlight } : {}),
       })
@@ -867,11 +889,25 @@ function parseTableCellStyle(
       borderWidthPt = 0
     }
   }
+  const strikeRaw = rPr?.getAttribute('strike')
+  const highlightEl = firstDesc(rPr, 'highlight')
+  const highlight = highlightEl ? colorOfFill(highlightEl, context) : undefined
+  const fontFamily = (
+    firstKid(rPr, 'ea')?.getAttribute('typeface') ??
+    firstKid(rPr, 'latin')?.getAttribute('typeface') ??
+    ''
+  ).trim()
+  const spacingRaw = numAttr(rPr, 'spc')
+  const letterSpacingPt = spacingRaw !== null && Number.isFinite(spacingRaw) ? spacingRaw / 100 : 0
   return {
     fontSizePt: sz && sz > 0 ? sz / 100 : DEFAULT_PPTX_TABLE_CELL_STYLE.fontSizePt,
     bold: boolAttr(rPr, 'b'),
     italic: boolAttr(rPr, 'i'),
     underline: !!u && u !== 'none',
+    ...(strikeRaw && strikeRaw !== 'noStrike' ? { strike: true } : {}),
+    ...(highlight ? { highlight } : {}),
+    ...(fontFamily ? { fontFamily } : {}),
+    ...(letterSpacingPt !== 0 ? { letterSpacingPt } : {}),
     color: solidFillOf(rPr, context) ?? DEFAULT_PPTX_TABLE_CELL_STYLE.color,
     align,
     fill,

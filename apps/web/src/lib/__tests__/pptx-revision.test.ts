@@ -251,6 +251,8 @@ describe('pptx-revision', () => {
       italic: false,
       underline: false,
       strike: false,
+      fontFamily: '',
+      letterSpacingPt: 0,
       color: '#111827',
       highlight: null,
       align: 'left',
@@ -292,6 +294,58 @@ describe('pptx-revision', () => {
     const outline = await parsePptx(result.bytes!.buffer as ArrayBuffer)
     expect(outline[0]?.text).toContain('新标题')
     expect(outline[0]?.text).toContain('第二段')
+  })
+
+  it('写回文本字体与字符间距并支持恢复标准间距和默认字体', async () => {
+    const original = await makePptx()
+    const styled = await patchPptxEdits(original, {
+      textEdits: [
+        {
+          slideIndex: 1,
+          sourceIndex: 0,
+          text: '新标题',
+          style: { fontFamily: 'Microsoft YaHei', letterSpacingPt: 2 },
+        },
+      ],
+    })
+    expect(styled.reason).toBeUndefined()
+    expect(styled.changed).toBe(1)
+    const deck = await parsePptxVisual(styled.bytes!.buffer as ArrayBuffer)
+    const title = deck.slides[0]?.shapes[0]
+    expect(title?.kind).toBe('text')
+    if (title?.kind !== 'text') return
+    expect(title.paragraphs[0]?.runs[0]).toMatchObject({
+      text: '新标题',
+      fontFamily: 'Microsoft YaHei',
+      letterSpacingPt: 2,
+    })
+    const zip = await JSZip.loadAsync(styled.bytes!)
+    const slideXml = await zip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(slideXml).toContain('spc="200"')
+    expect(slideXml).toContain('<a:latin typeface="Microsoft YaHei"/>')
+    expect(slideXml).toContain('<a:ea typeface="Microsoft YaHei"/>')
+
+    const reverted = await patchPptxEdits(styled.bytes!.buffer as ArrayBuffer, {
+      textEdits: [
+        {
+          slideIndex: 1,
+          sourceIndex: 0,
+          text: '新标题',
+          style: { fontFamily: '', letterSpacingPt: 0 },
+        },
+      ],
+    })
+    expect(reverted.reason).toBeUndefined()
+    const revertedDeck = await parsePptxVisual(reverted.bytes!.buffer as ArrayBuffer)
+    const revertedTitle = revertedDeck.slides[0]?.shapes[0]
+    expect(revertedTitle?.kind).toBe('text')
+    if (revertedTitle?.kind !== 'text') return
+    expect(revertedTitle.paragraphs[0]?.runs[0]?.fontFamily).toBeUndefined()
+    expect(revertedTitle.paragraphs[0]?.runs[0]?.letterSpacingPt).toBeUndefined()
+    const revertedZip = await JSZip.loadAsync(reverted.bytes!)
+    const revertedXml = await revertedZip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(revertedXml).toContain('spc="0"')
+    expect(revertedXml).not.toContain('Microsoft YaHei')
   })
 
   it('写回字号、加粗、斜体、下划线与颜色，未改的文本框保持原样', async () => {
@@ -763,6 +817,91 @@ describe('pptx-revision', () => {
     expect(slideXml).toContain('a:lnL w="19050"')
     expect(slideXml).toContain('a:lnB w="19050"')
     expect(slideXml).toContain('val="2563EB"')
+  })
+
+  it('写回表格单元格删除线与文字高亮并支持取消', async () => {
+    const original = await makeTablePptx()
+    const result = await patchPptxEdits(original, {
+      cellStyleEdits: [
+        {
+          slideIndex: 1,
+          sourceIndex: 0,
+          row: 0,
+          col: 0,
+          style: {
+            fontSizePt: 14,
+            bold: true,
+            italic: false,
+            underline: false,
+            strike: true,
+            highlight: '#BBF7D0',
+            fontFamily: 'SimSun',
+            letterSpacingPt: 1.5,
+            color: '#111827',
+            align: 'center',
+            fill: null,
+            borderWidthPt: null,
+            borderColor: null,
+          },
+        },
+      ],
+    })
+    expect(result.reason).toBeUndefined()
+    expect(result.changed).toBe(1)
+    const deck = await parsePptxVisual(result.bytes!.buffer as ArrayBuffer)
+    const table = deck.slides[0]?.shapes.find((shape) => shape.kind === 'table')
+    expect(table?.kind).toBe('table')
+    if (table?.kind !== 'table') return
+    expect(table.cellStyles?.[0]?.[0]).toMatchObject({
+      strike: true,
+      highlight: '#BBF7D0',
+      fontFamily: 'SimSun',
+      letterSpacingPt: 1.5,
+    })
+    const zip = await JSZip.loadAsync(result.bytes!)
+    const slideXml = await zip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(slideXml).toContain('spc="150"')
+    expect(slideXml).toContain('<a:ea typeface="SimSun"/>')
+
+    const cleared = await patchPptxEdits(result.bytes!.buffer as ArrayBuffer, {
+      cellStyleEdits: [
+        {
+          slideIndex: 1,
+          sourceIndex: 0,
+          row: 0,
+          col: 0,
+          style: {
+            fontSizePt: 14,
+            bold: true,
+            italic: false,
+            underline: false,
+            strike: false,
+            highlight: null,
+            fontFamily: '',
+            letterSpacingPt: 0,
+            color: '#111827',
+            align: 'center',
+            fill: null,
+            borderWidthPt: null,
+            borderColor: null,
+          },
+        },
+      ],
+    })
+    expect(cleared.reason).toBeUndefined()
+    const clearedDeck = await parsePptxVisual(cleared.bytes!.buffer as ArrayBuffer)
+    const clearedTable = clearedDeck.slides[0]?.shapes.find((shape) => shape.kind === 'table')
+    expect(clearedTable?.kind).toBe('table')
+    if (clearedTable?.kind !== 'table') return
+    expect(clearedTable.cellStyles?.[0]?.[0]?.strike).toBeUndefined()
+    expect(clearedTable.cellStyles?.[0]?.[0]?.highlight).toBeUndefined()
+    expect(clearedTable.cellStyles?.[0]?.[0]?.fontFamily).toBeUndefined()
+    expect(clearedTable.cellStyles?.[0]?.[0]?.letterSpacingPt).toBeUndefined()
+    const clearedZip = await JSZip.loadAsync(cleared.bytes!)
+    const clearedXml = await clearedZip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(clearedXml).toContain('strike="noStrike"')
+    expect(clearedXml).toContain('spc="0"')
+    expect(clearedXml).not.toContain('SimSun')
   })
 
   it('写回幻灯片背景色并支持恢复跟随母版背景', async () => {
