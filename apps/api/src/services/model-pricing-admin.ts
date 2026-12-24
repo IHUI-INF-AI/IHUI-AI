@@ -717,8 +717,11 @@ export interface LiveProfitMinutePoint {
 }
 
 const LIVE_GATEWAY_WRITER = 'ai-service.llm_gateway'
-// 历史管理员测试调用已标记 internalTest=true，不计入经营毛利/成本覆盖率，避免拉低对外口径。
-const LIVE_INTERNAL_TEST_FILTER = sql`and coalesce(metadata->>'internalTest', '') <> 'true'`
+// 经营口径排除内部测试与系统管理员自用：管理员账号一律视为内部调用（含后续新产生的调用），
+// 不只依赖历史 metadata 标记，避免李总自用/回归测试被算成对外收入与毛利。
+const LIVE_INTERNAL_TEST_FILTER = sql`and coalesce(metadata->>'internalTest', '') <> 'true' and not exists (select 1 from users u where u.id = llm_call_logs.user_id and u.is_system_admin = true)`
+const LIVE_COST_RECORD_INTERNAL_TEST_FILTER = sql`and coalesce(metadata::jsonb->>'internalTest', '') <> 'true' and not exists (select 1 from users u where u.id = ai_cost_records.user_id and u.is_system_admin = true)`
+const LIVE_CONSUMER_ADMIN_FILTER = sql`and not exists (select 1 from users u where u.id = zhihui_value_transactions.user_id and u.is_system_admin = true)`
 const SHANGHAI_OFFSET_MS = 8 * 3600_000
 
 function shanghaiDayStart(d: Date): Date {
@@ -831,11 +834,13 @@ function buildLiveProfitTotalsSql(range: { sinceIso: string; untilIso: string })
     and status in ('success', 'partial')
     and refunded = false
     and metadata->>'writer' = ${LIVE_GATEWAY_WRITER}
+    ${LIVE_INTERNAL_TEST_FILTER}
   `
   const mediaWhere = sql`
     created_at >= ${sinceIso}::timestamptz
     and created_at <= ${untilIso}::timestamptz
     and request_type like 'media_%'
+    ${LIVE_COST_RECORD_INTERNAL_TEST_FILTER}
   `
   const mediaCostedCond = sql`
     cost is not null and coalesce(cost_status, '') <> 'unknown'
@@ -905,6 +910,8 @@ function buildLiveProfitTotalsSql(range: { sinceIso: string; untilIso: string })
         and created_at <= ${untilIso}::timestamptz
         and type = 'spend'
         and coalesce(source, '') <> 'ai_media'
+        and coalesce(source, '') not like '%revoke%'
+        ${LIVE_CONSUMER_ADMIN_FILTER}
     ),
     consumer_cost_rows as (
       select distinct on (ref_key) id, cost, cost_status, created_at
@@ -921,6 +928,7 @@ function buildLiveProfitTotalsSql(range: { sinceIso: string; untilIso: string })
         where created_at >= ${sinceIso}::timestamptz
           and created_at <= ${untilIso}::timestamptz
           and request_type not like 'media_%'
+          ${LIVE_COST_RECORD_INTERNAL_TEST_FILTER}
       ) x
       order by ref_key, created_at desc
     ),
@@ -990,11 +998,13 @@ export async function getLiveProfitReport(
     and status in ('success', 'partial')
     and refunded = false
     and metadata->>'writer' = ${LIVE_GATEWAY_WRITER}
+    ${LIVE_INTERNAL_TEST_FILTER}
   `
   const mediaWhere = sql`
     created_at >= ${sinceIso}::timestamptz
     and created_at <= ${untilIso}::timestamptz
     and request_type like 'media_%'
+    ${LIVE_COST_RECORD_INTERNAL_TEST_FILTER}
   `
   const mediaCostedCond = sql`
     cost is not null and coalesce(cost_status, '') <> 'unknown'
